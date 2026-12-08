@@ -46,6 +46,8 @@ const SYSTEM = [
   'A metric stuck at 0 or 1 gives no signal for small changes; make a decisive change to bring it into its band, then fine-tune.',
   'Each past proposal lists the metric values it produced; use them to estimate how strongly each parameter moves each metric.',
   'Base assumptions about how players behave on the brief (player profiles); do not assume behaviour it does not describe.',
+  'Guardrails are hard limits that protect the intended experience: a proposal that breaks any guardrail is rejected however well it meets the targets.',
+  'Meet the targets by game design, not by pushing a guardrail metric past its limit; the latest evaluation lists each guardrail with its limit and current value.',
 ].join(' ');
 
 function section(title, body) {
@@ -56,7 +58,8 @@ export function buildPrompt({ brief, gameMd, schema, locks, params, publicReport
   const ranges = Object.entries(schema.params)
     .map(([k, s]) => `- ${k}: ${s.min}..${s.max} step ${s.step} (${s.unit}, module ${s.module})${(locks.params || []).includes(k) ? ' LOCKED' : ''}`)
     .join('\n');
-  const outcome = (o) => (o ? ` | result: loss ${o.loss}; ${o.targets.map((t) => `${t.metric}=${t.value}`).join(', ')}` : '');
+  const broken = (o) => (o.guardrailsBroken?.length ? `; BROKE ${o.guardrailsBroken.map((g) => `${g.metric}=${g.value}`).join(', ')}` : '');
+  const outcome = (o) => (o ? ` | result: loss ${o.loss}; ${o.targets.map((t) => `${t.metric}=${t.value}`).join(', ')}${broken(o)}` : '');
   const hist = history.slice(-12).map((h) => (
     `- iter ${h.iteration}: ${JSON.stringify(h.changes)} -> ${h.accepted ? 'ACCEPTED' : 'rejected'} (${h.reason})${outcome(h.outcome)}`
   )).join('\n') || '- (none yet)';

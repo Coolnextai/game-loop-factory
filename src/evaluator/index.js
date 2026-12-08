@@ -11,7 +11,7 @@ import { probeStructure } from './structure.js';
 import { computeMetrics, targetGaps, lossOf, checkGuardrails } from './metrics.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const EVALUATOR_VERSION = '0.2.0';
+export const EVALUATOR_VERSION = '0.3.0';
 
 export async function evaluatorFingerprint(evalConfig) {
   const code = await hashDir(here);
@@ -123,7 +123,10 @@ export function publicView(report) {
     loss: round(report.loss),
     targets: report.targets.map((g) => ({ metric: g.metric, goal: g.goal, value: round(g.value), min: g.min, max: g.max, met: g.met })),
     tiers,
-    guardrails: report.guardrails.map((g) => ({ metric: g.metric, value: typeof g.value === 'number' ? round(g.value) : g.value, ok: g.ok })),
+    guardrails: report.guardrails.map((g) => ({
+      metric: g.metric, value: typeof g.value === 'number' ? round(g.value) : g.value, ok: g.ok,
+      ...(g.rule.min !== undefined && { min: g.rule.min }), ...(g.rule.max !== undefined && { max: g.rule.max }), ...(g.rule.equals !== undefined && { equals: g.rule.equals }),
+    })),
     structure: { allReachable: report.structure.allReachable, tourTimeRatio: round(report.structure.tourTimeRatio) },
   };
 }

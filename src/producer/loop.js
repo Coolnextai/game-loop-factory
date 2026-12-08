@@ -261,6 +261,7 @@ export async function runLoop(project, opts = {}) {
         rec.decision = decision;
         rec.predictionScore = scorePredictions(proposal.predictions, baseReport, report);
         rec.targetsAfter = report.targets.map((t) => ({ metric: t.metric, value: round(t.value), met: t.met }));
+        rec.guardrailsBroken = report.guardrails.filter((g) => !g.ok).map((g) => ({ metric: g.metric, value: typeof g.value === 'number' ? round(g.value) : g.value }));
         if (decision.accept) {
           rec.version = await commitAccepted(project, cand, decision, i, runId, baseReport.loss);
           base = cand;
@@ -272,7 +273,7 @@ export async function runLoop(project, opts = {}) {
       improver.feedback({ accepted: !!rec.decision?.accept, lossBefore: rec.lossBefore, lossAfter: rec.lossAfter });
       history.push({
         iteration: i, changes: proposal.changes, accepted: !!rec.decision?.accept, reason: rec.decision?.reason,
-        outcome: rec.targetsAfter ? { loss: round(rec.lossAfter), targets: rec.targetsAfter } : null, // aggregates only
+        outcome: rec.targetsAfter ? { loss: round(rec.lossAfter), targets: rec.targetsAfter, guardrailsBroken: rec.guardrailsBroken } : null, // aggregates only
       });
       rec.durationMs = Date.now() - t0;
       await appendJsonl(iterFile, rec);

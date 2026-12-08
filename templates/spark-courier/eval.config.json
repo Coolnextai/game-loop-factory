@@ -14,7 +14,9 @@
     { "metric": "stability.crashes",             "max": 0 },
     { "metric": "stability.referenceStuckRuns",  "max": 0 },
     { "metric": "stability.selfTestsFailed",     "max": 0 },
-    { "metric": "perf.msPerTickP95",             "max": 2.0 }
+    { "metric": "perf.msPerTickP95",             "max": 2.0 },
+    { "metric": "weak.invulnShare",              "max": 0.35, "$why": "design: normal players must not survive by being invulnerable most of the time" },
+    { "metric": "weak.pressureShare",            "min": 0.65, "$why": "design: drones keep normal players under pressure at least 65% of the time" }
   ],
   "judge": {
     "bootstrapSamples": 2000,

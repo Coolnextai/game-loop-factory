@@ -70,7 +70,10 @@ function printTargets(view) {
     const bandTxt = t.min !== undefined && t.max !== undefined ? `${t.min}–${t.max}` : t.min !== undefined ? `≥${t.min}` : `≤${t.max}`;
     log.info(`  ${t.met ? '✓' : '✗'} #${t.goal} ${t.metric.padEnd(26)} ${String(t.value).padEnd(7)} target ${bandTxt}`);
   }
-  for (const g of view.guardrails) log.info(`  ${g.ok ? '✓' : '✗'} guardrail ${g.metric} = ${g.value}`);
+  for (const g of view.guardrails) {
+    const limit = g.min !== undefined ? ` (≥ ${g.min})` : g.max !== undefined && g.max !== 0 ? ` (≤ ${g.max})` : '';
+    log.info(`  ${g.ok ? '✓' : '✗'} guardrail ${g.metric} = ${g.value}${limit}`);
+  }
   log.info(`  loss = ${view.loss}`);
 }
 

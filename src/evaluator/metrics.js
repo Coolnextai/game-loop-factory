@@ -15,6 +15,8 @@ function quantile(sorted, q) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
+const mean = (runs, k) => (runs.length ? runs.reduce((a, r) => a + (r[k] ?? 0), 0) / runs.length : 0);
+
 export function tierMetrics(runs) {
   const n = runs.length;
   if (n === 0) return { runs: 0 };
@@ -30,6 +32,10 @@ export function tierMetrics(runs) {
     timeUsedRatio: ratios.length ? quantile(ratios, 0.5) : 1,
     hpLostMean: ok.length ? ok.reduce((a, r) => a + r.hpLost, 0) / ok.length : 0,
     collectedMean: ok.length ? ok.reduce((a, r) => a + r.collected, 0) / ok.length : 0,
+    // experience signals (means over runs; see sim-worker.js)
+    pressureShare: mean(ok, 'pressureShare'),
+    enemyActiveShare: mean(ok, 'enemyActiveShare'),
+    invulnShare: mean(ok, 'invulnShare'),
   };
 }
 
