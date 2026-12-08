@@ -33,10 +33,12 @@ export async function buildReport(runDir) {
   const grRows = summary.final.dev.guardrails.map((g) => `<tr><td><code>${esc(g.metric)}</code></td><td>${fmt(g.value)}</td><td class="${g.ok ? 'ok' : 'bad'}">${g.ok ? '通过' : '失败'}</td></tr>`).join('');
 
   const keys = Object.keys(summary.final.params);
+  const bounds = new Map((summary.atBound || []).map((b) => [b.param, b.bound]));
   const paramRows = keys.map((k) => {
     const a = summary.initial.params?.[k];
     const z = summary.final.params[k];
-    return `<tr><td><code>${esc(k)}</code></td><td>${fmt(a)}</td><td class="${a !== z ? 'ok' : ''}">${fmt(z)}</td></tr>`;
+    const flag = bounds.has(k) ? ` <span class="bad">⚠ 推到了${bounds.get(k) === 'max' ? '上限' : '下限'}，请人工确认是否合理</span>` : '';
+    return `<tr><td><code>${esc(k)}</code></td><td>${fmt(a)}</td><td class="${a !== z ? 'ok' : ''}">${fmt(z)}${flag}</td></tr>`;
   }).join('');
 
   const iterRows = iters.map((r) => {

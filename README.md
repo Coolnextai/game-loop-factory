@@ -11,7 +11,7 @@ M0 实现的是架构图里**玩法列**的最小闭环：改参数、构建、�
 
 ```bash
 npm install
-npm test                                     # 31 项测试
+npm test                                     # 33 项测试
 node bin/glf.js doctor                       # 环境检查（Node ≥ 22.13、git、可选 Playwright）
 node bin/glf.js init ~/sc && cd ~/sc         # 从模板新建项目（自带 git 仓库）
 node <本仓库>/bin/glf.js eval                # 当前版本离目标多远

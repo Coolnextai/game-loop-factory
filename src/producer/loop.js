@@ -73,6 +73,12 @@ async function commitAccepted(project, cand, decision, iteration, runId, prevLos
   return n;
 }
 
+function atBound(schema, before, after) {
+  return Object.entries(after)
+    .filter(([k, v]) => schema.params[k] && v !== before[k] && (v === schema.params[k].min || v === schema.params[k].max))
+    .map(([k, v]) => ({ param: k, value: v, bound: v === schema.params[k].max ? 'max' : 'min' }));
+}
+
 // ------------------------------------------------------------ cost
 
 async function readBalance(provider, { failFast = false } = {}) {
@@ -177,6 +183,13 @@ export async function runLoop(project, opts = {}) {
     for (let i = 1; ; i++) {
       if (stopRequested) { stopReason = 'stopped by user'; break; }
       if (baseReport.loss === 0) { stopReason = 'all targets met'; break; }
+      // The judge never accepts a gain smaller than minImprovement, so a
+      // remaining loss below it cannot be closed: stop instead of burning rounds.
+      const resolution = project.evalConfig.judge?.minImprovement ?? 0;
+      if (baseReport.loss < resolution) {
+        stopReason = `targets met within judge resolution (loss ${round(baseReport.loss)} < minImprovement ${resolution})`;
+        break;
+      }
       stopReason = budget.stopReason({ paidCall: !!provider });
       if (stopReason) break;
       budget.countIteration();
@@ -276,6 +289,9 @@ export async function runLoop(project, opts = {}) {
       accepted: accepted.length,
       initial: { id: initial.candidate.id, params: project.params, dev: publicView(initial.report), heldout: publicView(heldoutInitial) },
       final: { id: base.id, dir: base.dir, params, dev: publicView(baseReport), heldout: publicView(heldoutFinal) },
+      // Parameters the run pushed onto a range bound: often a sign of score
+      // chasing ("drones stunned as long as allowed"); the report flags them.
+      atBound: atBound(project.schema, project.params, params),
       scorecard: {
         acceptanceRate: iters.length ? round(accepted.length / iters.length) : 0,
         predictionAccuracy: preds.total ? round(preds.correct / preds.total) : null,

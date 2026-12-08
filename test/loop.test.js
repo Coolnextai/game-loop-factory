@@ -56,3 +56,25 @@ test('three improver failures in a row trip the circuit breaker', async () => {
   const { summary } = await runLoop(project, { improver: 'llm', providerInstance: provider, iterations: 10 });
   assert.match(summary.stopReason, /circuit breaker/);
 });
+
+test('summary and report flag parameters pushed onto a range bound', async () => {
+  const project = await makeProject();
+  const max = project.schema.params.drone_stun_ticks.max;
+  const provider = createMockProvider({
+    script: [{ changes: [{ param: 'drone_count', value: 2 }, { param: 'drone_speed', value: 100 }, { param: 'drone_stun_ticks', value: max }], rationale: 'r', predictions: [] }],
+  });
+  const { summary, runDir } = await runLoop(project, { improver: 'llm', providerInstance: provider, iterations: 1 });
+  assert.equal(summary.accepted, 1);
+  assert.deepEqual(summary.atBound, [{ param: 'drone_stun_ticks', value: max, bound: 'max' }]);
+  const { buildReport } = await import('../src/report/html.js');
+  await buildReport(runDir);
+  assert.match(readFileSync(path.join(runDir, 'report.html'), 'utf8'), /drone_stun_ticks<\/code>.*推到了上限/);
+});
+
+test('loop stops when the remaining loss is below what the judge can accept', async () => {
+  const project = await makeProject();
+  project.evalConfig.judge.minImprovement = 100; // any loss is "within resolution"
+  const { summary } = await runLoop(project, { iterations: 5 });
+  assert.match(summary.stopReason, /within judge resolution/);
+  assert.equal(summary.iterations, 0);
+});
