@@ -11,19 +11,31 @@ import { probeStructure } from './structure.js';
 import { computeMetrics, targetGaps, lossOf, checkGuardrails } from './metrics.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const EVALUATOR_VERSION = '0.1.0';
+export const EVALUATOR_VERSION = '0.2.0';
 
 export async function evaluatorFingerprint(evalConfig) {
   const code = await hashDir(here);
   return hashObject({ code: code.hash, config: evalConfig, version: EVALUATOR_VERSION }).slice(0, 16);
 }
 
+// Seed sets:
+//   dev, dev@<epoch>  the seeds the loop optimises on; the epoch changes when
+//                     the loop rotates them (seeds.rotateEvery rounds)
+//   ext@<epoch>       extra seeds, used only to settle an inconclusive verdict
+//   heldout           never used during the loop; final generalisation check
 export function seedsFor(evalConfig, seedSet, secret) {
-  const n = evalConfig.seeds[seedSet];
-  if (seedSet === 'dev') return Array.from({ length: n }, (_, i) => i + 1);
+  const m = /^(dev|ext)(?:@(\d+))?$/.exec(seedSet);
+  if (m) {
+    const epoch = Number(m[2] || 0);
+    const n = m[1] === 'dev' ? evalConfig.seeds.dev : (evalConfig.seeds.extension ?? evalConfig.seeds.dev);
+    const offset = epoch * 100000 + (m[1] === 'ext' ? 50000 : 0);
+    return Array.from({ length: n }, (_, i) => offset + i + 1);
+  }
+  if (seedSet !== 'heldout') throw new Error(`unknown seed set ${seedSet}`);
+  const n = evalConfig.seeds.heldout;
   // held-out seeds come from a per-project secret the improver never sees
   const base = (secret >>> 0) % 1000000007;
-  return Array.from({ length: n }, (_, i) => ((base + (i + 1) * 7919) % 2147483647) + 1000);
+  return Array.from({ length: n }, (_, i) => ((base + (i + 1) * 7919) % 2000000000) + 100000000);
 }
 
 export async function evaluate({ candidate, evalConfig, seedSet = 'dev', secret = 0, cacheDir, expectFingerprint }) {
@@ -71,6 +83,32 @@ export async function evaluate({ candidate, evalConfig, seedSet = 'dev', secret 
   };
   if (cacheFile) await writeJson(cacheFile, report);
   return report;
+}
+
+// Pool two reports of the same candidate on different seed sets (dev + ext)
+// into one, recomputing every metric from the pooled runs.
+export function combineReports(a, b, evalConfig) {
+  if (a.candidateKey !== b.candidateKey) throw new Error('combineReports: different candidates');
+  const runs = [...a.runs, ...b.runs];
+  const metrics = computeMetrics(runs, evalConfig.tiers);
+  metrics.structure = a.metrics.structure;
+  metrics.stability.selfTestsFailed = a.metrics.stability.selfTestsFailed;
+  const gaps = targetGaps(metrics, evalConfig.targets);
+  const guardrails = checkGuardrails(metrics, evalConfig.guardrails);
+  return {
+    ...a,
+    seedSet: `${a.seedSet}+${b.seedSet}`,
+    seedCount: a.seedCount + b.seedCount,
+    durationMs: a.durationMs + b.durationMs,
+    metrics,
+    targets: gaps,
+    loss: lossOf(gaps),
+    guardrails,
+    guardrailsOk: guardrails.every((g) => g.ok),
+    sandboxErrors: [...(a.sandboxErrors || []), ...(b.sandboxErrors || [])],
+    runs,
+    cached: false,
+  };
 }
 
 // What an improver is allowed to see.

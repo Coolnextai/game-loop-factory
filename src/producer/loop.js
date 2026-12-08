@@ -7,7 +7,7 @@ import { newId, writeJson, appendJsonl, readJson, readJsonl, getPath, round, Glf
 import { log } from '../core/log.js';
 import * as git from '../core/git.js';
 import { generate, readSources } from '../generator/index.js';
-import { evaluate, evaluatorFingerprint, publicView } from '../evaluator/index.js';
+import { evaluate, evaluatorFingerprint, publicView, combineReports } from '../evaluator/index.js';
 import { judge } from '../evaluator/judge.js';
 import { createRuleImprover } from '../improver/rule.js';
 import { createLlmImprover } from '../improver/llm.js';
@@ -158,7 +158,13 @@ export async function runLoop(project, opts = {}) {
     if (!base.ok) {
       throw new GlfError('BASELINE_BROKEN', `current version fails its self-check: ${base.selfCheck.checks.filter((c) => !c.pass).map((c) => c.detail || c.name).join('; ')}`);
     }
-    let baseReport = await evaluate({ candidate: base, evalConfig: project.evalConfig, seedSet: 'dev', secret: project.secret, cacheDir: evalCache, expectFingerprint: fingerprint });
+    // Dev seeds rotate every seeds.rotateEvery rounds (epoch 0 = "dev"), so a
+    // run cannot keep tuning to one fixed batch of games.
+    let epoch = 0;
+    const devSet = () => (epoch ? `dev@${epoch}` : 'dev');
+    const rotateEvery = project.evalConfig.seeds.rotateEvery || 0;
+    const evalOn = (candidate, seedSet) => evaluate({ candidate, evalConfig: project.evalConfig, seedSet, secret: project.secret, cacheDir: evalCache, expectFingerprint: fingerprint });
+    let baseReport = await evalOn(base, devSet());
     const initial = { candidate: base, report: baseReport };
 
     await writeJson(path.join(runDir, 'run.json'), {
@@ -194,7 +200,12 @@ export async function runLoop(project, opts = {}) {
       if (stopReason) break;
       budget.countIteration();
       const t0 = Date.now();
-      const rec = { iteration: i, startedAt: new Date().toISOString(), baseline: base.id, lossBefore: baseReport.loss };
+      if (rotateEvery && i > 1 && (i - 1) % rotateEvery === 0) {
+        epoch++;
+        baseReport = await evalOn(base, devSet());
+        log.info(`[glf] rotated dev seeds (epoch ${epoch}); baseline loss on the new seeds ${baseReport.loss.toFixed(3)}`);
+      }
+      const rec = { iteration: i, startedAt: new Date().toISOString(), baseline: base.id, seedSet: devSet(), lossBefore: baseReport.loss };
 
       // 1. improver (sees only the public view)
       let proposal;
@@ -235,8 +246,16 @@ export async function runLoop(project, opts = {}) {
         rec.decision = { accept: false, reason: `self-check failed: ${cand.selfCheck.checks.filter((c) => !c.pass).map((c) => c.detail || c.name).join('; ')}` };
       } else {
         // 3. evaluator (frozen; fingerprint re-checked) + 4. judge
-        const report = await evaluate({ candidate: cand, evalConfig: project.evalConfig, seedSet: 'dev', secret: project.secret, cacheDir: evalCache, expectFingerprint: fingerprint });
-        const decision = judge(baseReport, report, project.evalConfig);
+        const report = await evalOn(cand, devSet());
+        let decision = judge(baseReport, report, project.evalConfig);
+        if (decision.inconclusive) {
+          // Settle it on extra seeds for both sides, judged at the stricter stage-2 bar.
+          const ext = `ext@${epoch}`;
+          const [baseExt, candExt] = [await evalOn(base, ext), await evalOn(cand, ext)];
+          const stage1 = { pImprove: round(decision.pImprove), reason: decision.reason };
+          decision = judge(combineReports(baseReport, baseExt, project.evalConfig), combineReports(report, candExt, project.evalConfig), project.evalConfig, { stage: 2 });
+          decision.stage1 = stage1;
+        }
         rec.lossAfter = report.loss;
         rec.evalMs = report.durationMs;
         rec.decision = decision;
@@ -261,6 +280,7 @@ export async function runLoop(project, opts = {}) {
       log.info(`[${i}] ${JSON.stringify(proposal.changes)} -> ${mark}: ${rec.decision?.reason}`);
     }
 
+    const initialDev = epoch === 0 ? initial.report : await evalOn(initial.candidate, devSet());
     // held-out check: did improvements on dev seeds generalise?
     const heldoutInitial = await evaluate({ candidate: initial.candidate, evalConfig: project.evalConfig, seedSet: 'heldout', secret: project.secret, cacheDir: evalCache, expectFingerprint: fingerprint });
     const heldoutFinal = base.id === initial.candidate.id ? heldoutInitial
@@ -287,7 +307,9 @@ export async function runLoop(project, opts = {}) {
       evaluatorFingerprint: fingerprint,
       iterations: iters.length,
       accepted: accepted.length,
-      initial: { id: initial.candidate.id, params: project.params, dev: publicView(initial.report), heldout: publicView(heldoutInitial) },
+      // initial and final compared on the same (latest) dev seeds
+      initial: { id: initial.candidate.id, params: project.params, dev: publicView(initialDev), heldout: publicView(heldoutInitial) },
+      seeds: { epochs: epoch + 1, dev: project.evalConfig.seeds.dev, extension: project.evalConfig.seeds.extension ?? null, heldout: project.evalConfig.seeds.heldout },
       final: { id: base.id, dir: base.dir, params, dev: publicView(baseReport), heldout: publicView(heldoutFinal) },
       // Parameters the run pushed onto a range bound: often a sign of score
       // chasing ("drones stunned as long as allowed"); the report flags them.
@@ -300,10 +322,10 @@ export async function runLoop(project, opts = {}) {
       cost: await costSummary(budget, provider, balanceBefore),
       minutes: round(budget.minutes, 2),
       browser: browserResult,
-      overfitWarning: heldoutFinal.loss > heldoutInitial.loss + 1e-9 && baseReport.loss < initial.report.loss,
+      overfitWarning: heldoutFinal.loss > heldoutInitial.loss + 1e-9 && baseReport.loss < initialDev.loss,
     };
     await writeJson(path.join(runDir, 'summary.json'), summary);
-    log.info(`[glf] done: ${stopReason}. accepted ${accepted.length}/${iters.length}. loss dev ${initial.report.loss.toFixed(3)} -> ${baseReport.loss.toFixed(3)}, held-out ${heldoutInitial.loss.toFixed(3)} -> ${heldoutFinal.loss.toFixed(3)}`);
+    log.info(`[glf] done: ${stopReason}. accepted ${accepted.length}/${iters.length}. loss dev ${initialDev.loss.toFixed(3)} -> ${baseReport.loss.toFixed(3)}, held-out ${heldoutInitial.loss.toFixed(3)} -> ${heldoutFinal.loss.toFixed(3)}`);
     return { runId, runDir, summary };
   } finally {
     process.removeListener('SIGINT', onSigint);

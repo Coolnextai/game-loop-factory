@@ -1,7 +1,7 @@
 {
   "$comment": "Evaluation config (human-owned). Targets are ordered like the brief's experience goals; weight expresses priority. Changing this file invalidates all baselines.",
   "version": 1,
-  "seeds": { "dev": 24, "heldout": 24 },
+  "seeds": { "dev": 48, "extension": 48, "heldout": 48, "rotateEvery": 10 },
   "tiers": ["idle", "weak", "reference"],
   "targets": [
     { "metric": "reference.winRate",        "min": 0.9,               "weight": 4, "goal": 1 },
@@ -19,7 +19,8 @@
   "judge": {
     "bootstrapSamples": 2000,
     "confidence": 0.95,
-    "minImprovement": 0.02
+    "minImprovement": 0.02,
+    "extension": { "minP": 0.6, "confidence": 0.97 }
   },
   "sandbox": {
     "runTimeoutMs": 20000,

@@ -6,6 +6,11 @@
 //   1. candidate must pass every guardrail;
 //   2. bootstrap over seeds (same resample for both sides) the loss difference;
 //   3. accept if P(improvement > 0) >= confidence AND mean improvement >= minImprovement.
+//   4. if the gain is big enough but P(better) only reaches extension.minP,
+//      the verdict is "inconclusive": the caller adds extra seeds to both
+//      sides and judges again at stage 2 with the stricter
+//      extension.confidence (a second look at the data must clear a higher
+//      bar, so the extra look does not inflate false accepts).
 import { computeMetrics, targetGaps, lossOf } from './metrics.js';
 
 function rng(seed) {
@@ -28,13 +33,15 @@ function bySeed(runs) {
   return m;
 }
 
-export function judge(baseline, candidate, evalConfig) {
+export function judge(baseline, candidate, evalConfig, { stage = 1 } = {}) {
   const cfg = evalConfig.judge;
+  const confidence = stage === 2 ? (cfg.extension?.confidence ?? cfg.confidence) : cfg.confidence;
+  const tag = stage === 2 ? `with ${candidate.seedCount} seeds: ` : '';
   const failed = candidate.guardrails.filter((g) => !g.ok);
   if (failed.length) {
     return {
       accept: false,
-      reason: `guardrail failed: ${failed.map((g) => `${g.metric}=${g.value}`).join(', ')}`,
+      reason: `${tag}guardrail failed: ${failed.map((g) => `${g.metric}=${g.value}`).join(', ')}`,
       guardrailFailures: failed.map((g) => g.metric),
     };
   }
@@ -60,12 +67,14 @@ export function judge(baseline, candidate, evalConfig) {
   }
   diffs.sort((x, y) => x - y);
   const pImprove = diffs.filter((d) => d > 0).length / diffs.length;
-  const lo = diffs[Math.floor(diffs.length * (1 - cfg.confidence))];
-  const hi = diffs[Math.floor(diffs.length * cfg.confidence) - 1];
-  const accept = pImprove >= cfg.confidence && observed >= cfg.minImprovement;
+  const lo = diffs[Math.floor(diffs.length * (1 - confidence))];
+  const hi = diffs[Math.floor(diffs.length * confidence) - 1];
+  const accept = pImprove >= confidence && observed >= cfg.minImprovement;
+  const inconclusive = !accept && stage === 1 && cfg.extension !== undefined
+    && observed >= cfg.minImprovement && pImprove >= cfg.extension.minP;
   let reason;
-  if (accept) reason = `loss ${baseline.loss.toFixed(3)} -> ${candidate.loss.toFixed(3)} (P(better)=${pImprove.toFixed(3)})`;
-  else if (observed <= 0) reason = `not better: loss ${baseline.loss.toFixed(3)} -> ${candidate.loss.toFixed(3)}`;
-  else reason = `improvement not significant: P(better)=${pImprove.toFixed(3)}, Δ=${observed.toFixed(3)}`;
-  return { accept, reason, improvement: observed, pImprove, ci: [lo, hi], guardrailFailures: [] };
+  if (accept) reason = `${tag}loss ${baseline.loss.toFixed(3)} -> ${candidate.loss.toFixed(3)} (P(better)=${pImprove.toFixed(3)})`;
+  else if (observed <= 0) reason = `${tag}not better: loss ${baseline.loss.toFixed(3)} -> ${candidate.loss.toFixed(3)}`;
+  else reason = `${tag}improvement not significant: P(better)=${pImprove.toFixed(3)}, Δ=${observed.toFixed(3)}`;
+  return { accept, inconclusive, stage, reason, improvement: observed, pImprove, ci: [lo, hi], guardrailFailures: [] };
 }

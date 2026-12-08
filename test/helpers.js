@@ -12,13 +12,15 @@ export async function tempDir(prefix = 'glf-test-') {
 }
 
 // A fresh project with a smaller seed budget so tests stay fast.
-export async function makeProject({ dev = 8, heldout = 4 } = {}) {
+// `seeds` and `judge` are merged over the defaults (no extension, no rotation).
+export async function makeProject({ dev = 8, heldout = 4, seeds = {}, judge = {} } = {}) {
   const dir = path.join(await tempDir(), 'game');
   await initProject(dir);
   const cfgFile = path.join(dir, 'eval.config.json');
   const cfg = await readJson(cfgFile);
-  cfg.seeds = { dev, heldout };
-  cfg.judge.bootstrapSamples = 500;
+  cfg.seeds = { dev, heldout, ...seeds };
+  const { extension, ...judgeRest } = cfg.judge;
+  cfg.judge = { ...judgeRest, bootstrapSamples: 500, ...judge };
   await writeJson(cfgFile, cfg);
   const { git } = await import('../src/core/git.js');
   git(dir, ['commit', '-qam', 'test: smaller seed budget']);
