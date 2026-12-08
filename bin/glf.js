@@ -11,16 +11,18 @@ import { evaluate, evaluatorFingerprint, publicView } from '../src/evaluator/ind
 import { judge } from '../src/evaluator/judge.js';
 import { browserCheck } from '../src/evaluator/browser.js';
 import { runLoop } from '../src/producer/loop.js';
+import { judgeEdits } from '../src/producer/edits.js';
 import { createBudget, money } from '../src/producer/budget.js';
 import { createProvider, defaultProviderName } from '../src/providers/index.js';
 import { buildReport } from '../src/report/html.js';
 import { serveDir } from '../src/core/server.js';
-import { log, setLogLevel } from '../src/core/log.js';
+import { log, setLogLevel, logToStderr } from '../src/core/log.js';
+import { serveStdio } from '../src/mcp/server.js';
 import { writeJson } from '../src/core/util.js';
 import { rateCandidate, loadQuestionnaire, readRatings, importRatings, summarizeRatings, agreement } from '../src/rating/index.js';
 import * as git from '../src/core/git.js';
 
-const HELP = `glf — Game Loop Factory (M0)
+const HELP = `glf — Game Loop Factory (M1)
 
 用法: glf <命令> [选项]
 
@@ -51,6 +53,9 @@ const HELP = `glf — Game Loop Factory (M0)
   baseline [-m 说明]                      手动修改后：作为人类决定提交，并重建基线
   rollback <tag>                          回滚到某个版本（如 glf/v2）
   codegen "<指令>" [--provider ...]       实验：让模型改 logic.js，经契约自检和判定
+  judge [--commit] [-m 说明]              判定未提交的修改（如 coding agent 改的代码）是否比上一个版本好；
+                                          --commit：判定接受就提交并打标签
+  mcp                                     作为 MCP 服务器运行（stdio），供 Claude Code / Codex 等调用
 
 通用选项: --project <dir>（默认当前目录） --quiet --verbose`;
 
@@ -269,6 +274,28 @@ const commands = {
     log.info(`restored params.json and game/ from ${tag} (committed). run "glf eval" to see its scores.`);
   },
 
+  async judge(args, project) {
+    const r = await judgeEdits(project, { commit: !!args.commit, message: args.m || '' });
+    log.info(`changed: ${r.changed.join(', ')}`);
+    if (!r.before) {
+      log.info(`reject: ${r.reason}\n${(r.problems || []).map((p) => `  - ${p}`).join('\n')}`);
+      process.exitCode = 2;
+      return;
+    }
+    log.info(`judge: ${r.accept ? 'ACCEPT' : 'reject'} — ${r.reason}`);
+    printTargets(r.after);
+    if (r.committed) log.info(`committed and tagged glf/v${r.version}`);
+    else if (r.accept) log.info('not committed: run "glf judge --commit -m ..." to keep it as a version');
+    else process.exitCode = 2;
+  },
+
+  // stdout is the protocol channel from here on: every log line goes to stderr
+  async mcp(args, project) {
+    logToStderr();
+    log.info(`glf mcp: serving ${project.root} on stdio`);
+    await serveStdio({ projectDir: project.root });
+  },
+
   async codegen(args, project) {
     const instruction = args._[1];
     if (!instruction) throw new Error('usage: glf codegen "<instruction>" [--provider deepseek|anthropic|claude-cli|mock]');
@@ -319,7 +346,9 @@ async function main() {
     return;
   }
   const needsProject = !['init', 'doctor'].includes(cmd);
-  const project = needsProject ? await loadProject(args.project || process.cwd()) : null;
+  // Claude Code sets CLAUDE_PROJECT_DIR for the MCP servers it starts
+  const dir = args.project || (cmd === 'mcp' && process.env.CLAUDE_PROJECT_DIR) || process.cwd();
+  const project = needsProject ? await loadProject(dir) : null;
   await commands[cmd](args, project);
 }
 

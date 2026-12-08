@@ -130,3 +130,32 @@ URL 带 `?headless=1` 时不启动渲染循环，由外部驱动。
 - `glf loop --rate N`：结束时让 N 个 AI 评分员给初始和最终版本打分，报告里显示每题的变化和评分员写的"最无聊/最不公平的一刻"。
 - `glf rate summary`：每个版本按评分来源（AI / 真人）分别求平均。同一批版本既有 AI 又有真人评分时，给出每题的一致性：各版本平均分的秩相关（至少 3 个版本）和平均差距。
 - 一致性够高之前，AI 分数只作提示。真人评分攒够以后（M4），用分歧样本改评测器和画像。
+
+## 10. MCP 工具（`glf mcp`，给 Claude Code / Codex 等 agent）
+
+**传输**：stdio，按行分隔的 JSON-RPC 2.0；只有工具，没有资源和提示词。stdout 只走协议消息，日志一律写 stderr。协议版本：客户端要的是 `2025-11-25`、`2025-06-18`、`2025-03-26`、`2024-11-05` 之一就照用，否则回 `2025-11-25`。
+
+**绑定**：一个服务器进程只服务一个项目，启动时定：`--project`，没有就用 `CLAUDE_PROJECT_DIR`，再没有就用当前目录。工具参数里没有文件路径。每次调用都重新读项目，所以人在外面改的东西和新接受的版本总能看到。
+
+**参数校验**：按每个工具的 `inputSchema` 校验（类型、枚举、上下限、正则，不认识的参数拒绝）。参数不合格、项目状态不允许（比如循环已在跑）都作为**工具错误**返回（`isError: true` 加一句原因），不是协议错误，agent 能读到原因再改。
+
+| 工具 | 作用 | 限制 |
+|---|---|---|
+| `glf_status` | 参数和区间、锁定、brief、已接受版本数、有没有循环在跑、最近一次运行、评测器指纹 | 评测器指纹和上次运行不同时带 `warning` |
+| `glf_eval` | 开发种子上的公开视图（目标、护栏、损失） | 不提供留出种子评测 |
+| `glf_loop_start` | 后台启动 `glf loop`，等它拿到运行锁再返回；日志写 `.glf/mcp/loop-<时间>.log` | 已有循环在跑就拒绝；付费调用（`improver: llm` 或 `rate > 0`）必须带 `budget` |
+| `glf_loop_status` | 在不在跑；当前运行每轮的改动、结论、损失；日志末尾 8 行 | |
+| `glf_loop_stop` | 给循环发 SIGINT：当前一轮做完就停，照常写总结和报告 | |
+| `glf_report` | 一次运行的精简总结 + HTML 报告路径 | `runId` 只接受 `run-...` 格式 |
+| `glf_judge_edits` | 判定工作区里未提交的修改，见下 | |
+| `glf_history` | 已接受的版本：标签、谁接受的（循环 / 判定过的修改 / 人）、原因 | |
+| `glf_baseline` / `glf_rollback` | 人的决定 | 说明里写明"只在人要求时调用"；循环在跑时拒绝 |
+| `glf_rate_summary` | 试玩评分汇总和 AI/真人一致性 | |
+
+**判定外部修改**（`glf_judge_edits`，命令行 `glf judge`）：
+
+- 比较对象：工作区 vs 上一个提交（`HEAD`）。两边都用当前的冻结评测器、同一批开发种子、和循环一样的两段判定（模糊区加 48 个补测种子）。
+- 可以改：`params.json`、`GAME.md`、`game/` 下的 `logic.js`、`view.js`、`level.json`、`main.js`、`index.html`、`style.css`。
+- 人拥有、改了就整个拒绝：`eval.config.json`、`brief.md`、`locks.json`、`rating.json`、`game/params.schema.json`。要改由人改，再用 `glf baseline` 记下来。
+- 锁定的参数和文件（`locks.json`）不能动。这一条在判定前单独检查，不依赖构建缓存。
+- `commit: true`（命令行 `--commit`）：判定接受才写 `history/vNNN-<id>.json`（`by: "edits"`、说明、判定、改了哪些文件、评测器指纹），提交并打标签 `glf/vN`。判定拒绝时工作区原样保留。

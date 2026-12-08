@@ -1,4 +1,4 @@
-# Game Loop Factory（glf）· M0
+# Game Loop Factory（glf）· M1 进行中
 
 把"改进器 → 生成器 → 评测器 → 判定"这个自动迭代循环用在网页游戏上的工具。
 M0 实现的是架构图里**玩法列**的最小闭环：改参数、构建、让试玩 AI 玩、用配对种子判定、被接受的版本自动成为 git 提交。
@@ -6,6 +6,8 @@ M0 实现的是架构图里**玩法列**的最小闭环：改参数、构建、�
 - 不需要任何 API key 就能跑完整循环（规则改进器）。
 - 有 API key 时可以用大模型当改进器（`--improver llm`）：DeepSeek（已在真实 API 上验证）或 Claude。
 - 评测器在运行中冻结，改进器只能看到汇总数字；候选代码在权限受限的子进程里运行。
+- 两个原创模板：火花信使（躲避、收集）和影子窃贼（潜行），共用同一个评测器、试玩 AI 和判定。
+- 能在 Claude Code / Codex 里用一句中文驱动（MCP）；agent 自己改的代码也交给同一个判定。
 - 实测（DeepSeek，2026-12-08）：大模型改进器 8 次运行中 7 次在 2~8 轮内达成全部体验目标，每次花费 ¥0.02~0.4；规则改进器 20 轮未达成。详见 [docs/03](docs/03-里程碑与验收标准.md#第-11-条验收记录deepseek-真实-api2026-12-08)。
 
 ## 快速开始
@@ -45,6 +47,72 @@ glf loop --improver llm --provider claude-cli
 - DeepSeek 的计费、对账、JSON 模式等细节见 [docs/01](docs/01-产品形态与使用方式.md#deepseek-接入说明)。
 - Claude 默认开启服务端拒答回退（`fallbacks: "default"`）：遇到策略性拒答时，同一次调用内自动换回退模型重试。
 
+## 在 Claude Code / Codex 里用（MCP）
+
+`glf mcp` 是一个 MCP 服务器（stdio），绑定**一个**游戏项目。你在 Claude Code 或 Codex 里用中文说要什么，agent 调 glf 的工具：评测、跑循环、读报告，也可以自己改游戏代码再交给 glf 判定。
+
+**Claude Code**（在你的游戏项目目录里）：
+
+```bash
+claude mcp add glf -- node /绝对路径/game-loop-factory/bin/glf.js mcp --project /绝对路径/my-game
+```
+
+或者把下面这段写进游戏项目的 `.mcp.json`（团队共享）。key 不写进文件，用 `${...}` 从你的 shell 环境里取：
+
+```json
+{
+  "mcpServers": {
+    "glf": {
+      "command": "node",
+      "args": ["/绝对路径/game-loop-factory/bin/glf.js", "mcp", "--project", "/绝对路径/my-game"],
+      "env": { "DEEPSEEK_API_KEY": "${DEEPSEEK_API_KEY}" }
+    }
+  }
+}
+```
+
+不写 `--project` 时，glf 用 Claude Code 给的 `CLAUDE_PROJECT_DIR`，再没有就用当前目录。
+
+**Codex**（`~/.codex/config.toml`）：
+
+```toml
+[mcp_servers.glf]
+command = "node"
+args = ["/绝对路径/game-loop-factory/bin/glf.js", "mcp", "--project", "/绝对路径/my-game"]
+env_vars = ["DEEPSEEK_API_KEY"]   # 把这个变量从你的环境转给 glf，不写进文件
+tool_timeout_sec = 300            # 判定改动可能要几十秒，默认 60 秒偏紧
+```
+
+工具：
+
+| 工具 | 作用 |
+|---|---|
+| `glf_status` | 当前参数和区间、锁定项、brief、已接受版本数、有没有循环在跑、最近一次运行的结果 |
+| `glf_eval` | 在开发种子上评测当前版本：每个体验目标、护栏、损失。**不提供留出种子评测** |
+| `glf_loop_start` | 后台启动循环，立即返回。付费模型（`improver: llm` 或 `rate > 0`）必须带人同意过的 `budget` |
+| `glf_loop_status` | 循环在不在跑；每轮改了什么、接受没有、损失多少；日志末尾 |
+| `glf_loop_stop` | 让循环在当前一轮结束后停下（等于 Ctrl+C），总结和报告照常生成 |
+| `glf_report` | 一次运行的结果：停止原因、开发/留出损失、每个目标前后、护栏、改了哪些参数、被推到边界的参数、AI 评分、花费；附 HTML 报告路径 |
+| `glf_judge_edits` | **agent 自己改了游戏代码或参数后**，用同一个冻结评测器和配对判定，跟上一个提交的版本比；`commit: true` 时判定接受才提交并打标签 |
+| `glf_history` | 已接受的版本，谁接受的、为什么 |
+| `glf_baseline` / `glf_rollback` | 人的决定：只在人要求时调用 |
+| `glf_rate_summary` | 试玩评分（AI 和真人）及两者的一致性 |
+
+agent 能做的和不能做的：
+
+- 它能改 `game/logic.js`、`view.js`、`level.json`、`main.js`、`index.html`、`style.css`、`params.json`、`GAME.md`，然后交给 `glf_judge_edits`。**好不好由判定说了算，不是它自己说了算。**
+- 它不能借这条路改人的东西：`eval.config.json`（体验目标和护栏）、`brief.md`、`locks.json`、`rating.json`、`game/params.schema.json`（参数区间），以及被锁定的参数和文件。改了会被拒绝，要改由人来改，再用 `glf baseline` 记下来。
+- 评测器代码在 glf 仓库里，不在游戏项目里。循环运行中评测器被改，循环会中止；两次运行之间被改，`glf_status` 会提示（比较评测器指纹）。让 agent 在游戏项目目录里工作，不要让它改 glf 仓库。
+- glf 的工具不接受文件路径，只作用于启动时绑定的那个项目。
+
+没有 Claude Code 或 Codex 时，`scripts/mcp-agent.mjs` 是一个最小的 MCP agent（DeepSeek 调工具），用一句话驱动 glf：
+
+```bash
+node scripts/mcp-agent.mjs ~/my-game "先看看离目标多远，用规则改进器跑 20 轮，读报告，用中文解释结果"
+```
+
+命令行里也能用同样的判定：手改或让 agent 改完后跑 `glf judge`（只看结论），或 `glf judge --commit -m "说明"`（接受就提交）。
+
 ## 命令
 
 | 命令 | 作用 |
@@ -62,21 +130,24 @@ glf loop --improver llm --provider claude-cli
 | `rate [--raters N]` | AI 评分员看试玩记录、按问卷 `rating.json` 给当前版本打分（`loop --rate N` 在循环结束时给初始和最终版本打分） |
 | `rate import <file>` | 导入外部评分（真人问卷等），格式见 `docs/contracts.md` 第 9 节 |
 | `rate summary` | 每个版本的平均分；有真人评分时显示 AI 与真人的一致性 |
+| `judge [--commit] [-m 说明]` | 判定未提交的修改（手改或 coding agent 改的代码、关卡、参数）是否比上一个版本好；`--commit` 时接受就提交并打标签 |
+| `mcp` | 作为 MCP 服务器运行（stdio），供 Claude Code / Codex 调用，见上一节 |
 
 ## 目录
 
 ```
 bin/glf.js                 命令行
-src/producer/              制作人循环、预算与账本
+src/producer/              制作人循环、预算与账本、判定外部修改（judge）
 src/improver/              规则改进器、大模型改进器
 src/generator/             构建（内容寻址、缓存、清单、自检）、代码生成
 src/evaluator/             沙箱、试玩 AI、结构探针、指标、判定、浏览器检查（冻结区）
 src/providers/             DeepSeek / Claude API / Claude CLI / 模拟
 src/rating/                试玩评分：问卷、试玩记录、AI 评分员、导入与一致性
 src/report/                HTML 报告
+src/mcp/                   MCP 服务器（stdio，只有工具）
 templates/spark-courier/   原创模板一：火花信使（躲避追击、收集，Three.js）
 templates/shadow-heist/    原创模板二：影子窃贼（潜行：视野扇区、阴影、警报）
-scripts/                   改进器对比实验（同一起点、同一批留出种子）
+scripts/                   改进器对比实验（同一起点、同一批留出种子）；mcp-agent.mjs 最小 MCP agent
 docs/                      方案与工程文档
 test/                      测试
 ```
