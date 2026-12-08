@@ -1,4 +1,5 @@
 // Static HTML report for one loop run (the creator's "看对比" view).
+import { money } from '../producer/budget.js';
 import { promises as fs, existsSync } from 'node:fs';
 import path from 'node:path';
 import { readJson, readJsonl, round } from '../core/util.js';
@@ -6,6 +7,15 @@ import { readJson, readJsonl, round } from '../core/util.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (v) => (typeof v === 'number' ? String(round(v, 3)) : esc(v));
 const band = (t) => (t.min !== undefined && t.max !== undefined ? `${t.min} – ${t.max}` : t.min !== undefined ? `≥ ${t.min}` : `≤ ${t.max}`);
+
+// Old summaries stored cost.usd; new ones store amount + currency.
+const costText = (c) => (c.amount !== undefined ? money(c.amount, c.currency) : money(c.usd || 0, 'USD'));
+const balanceText = (c) => {
+  const b = c.balance;
+  if (!b) return '';
+  const after = b.after == null ? '?' : money(b.after, b.currency);
+  return `<div class="muted">账户余额 ${esc(money(b.before, b.currency))} → ${esc(after)}（扣费可能延迟入账）</div>`;
+};
 
 export async function buildReport(runDir) {
   const summary = existsSync(path.join(runDir, 'summary.json')) ? await readJson(path.join(runDir, 'summary.json')) : null;
@@ -71,7 +81,7 @@ export async function buildReport(runDir) {
   <div class="card"><div class="k">损失（开发种子）</div><div class="v">${fmt(summary.initial.dev.loss)} → ${fmt(summary.final.dev.loss)}</div></div>
   <div class="card"><div class="k">损失（留出种子）</div><div class="v">${fmt(summary.initial.heldout.loss)} → ${fmt(summary.final.heldout.loss)}</div></div>
   <div class="card"><div class="k">接受 / 轮数</div><div class="v">${summary.accepted} / ${summary.iterations}</div></div>
-  <div class="card"><div class="k">花费 · 用时</div><div class="v">$${fmt(summary.cost.usd)} · ${fmt(summary.minutes)} 分钟</div></div>
+  <div class="card"><div class="k">花费 · 用时</div><div class="v">${esc(costText(summary.cost))} · ${fmt(summary.minutes)} 分钟</div>${balanceText(summary.cost)}</div>
 </div>
 ${summary.overfitWarning ? '<div class="warn">留出种子上的结果变差了：开发种子上的提升可能是过拟合，请人工复核。</div>' : ''}
 

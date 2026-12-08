@@ -11,12 +11,12 @@ import { evaluate, evaluatorFingerprint, publicView } from '../src/evaluator/ind
 import { judge } from '../src/evaluator/judge.js';
 import { browserCheck } from '../src/evaluator/browser.js';
 import { runLoop } from '../src/producer/loop.js';
-import { createBudget } from '../src/producer/budget.js';
-import { createProvider } from '../src/providers/index.js';
+import { createBudget, money } from '../src/producer/budget.js';
+import { createProvider, defaultProviderName } from '../src/providers/index.js';
 import { buildReport } from '../src/report/html.js';
 import { serveDir } from '../src/core/server.js';
 import { log, setLogLevel } from '../src/core/log.js';
-import { round, writeJson } from '../src/core/util.js';
+import { writeJson } from '../src/core/util.js';
 import * as git from '../src/core/git.js';
 
 const HELP = `glf — Game Loop Factory (M0)
@@ -30,9 +30,15 @@ const HELP = `glf — Game Loop Factory (M0)
       --iterations N      最多轮数（默认 20）
       --minutes M         最长分钟（默认 30）
       --improver rule|llm 改进器（默认 rule，无需密钥）
-      --provider anthropic|claude-cli|mock   llm 改进器的模型来源（默认 anthropic）
-      --model ID --effort low|medium|high   模型与思考强度（默认 claude-opus-5-5 / medium）
-      --budget-usd X      美元上限，超出前暂停
+      --provider deepseek|anthropic|claude-cli|mock
+                          llm 改进器的模型来源（默认：GLF_PROVIDER；只设了
+                          DEEPSEEK_API_KEY 时用 deepseek；否则 anthropic）
+      --model ID          deepseek: deepseek-flash(默认) | deepseek-v4-pro
+                          anthropic: claude-opus-5-5(默认) 等
+      --effort LEVEL      思考强度。deepseek: none|low|high(默认)|max
+                          anthropic: low|medium(默认)|high|max
+      --budget X          花费上限，按提供方的计费币种（DeepSeek 人民币，Claude 美元）
+                          超出前暂停（--budget-usd 为旧写法，等同 --budget）
       --browser           结束时做浏览器检查并截图
   report [runId]                          生成并打印 HTML 报告路径（默认最近一次）
   play [--port P]                         本地起服务试玩当前版本
@@ -75,8 +81,13 @@ async function latestRunDir(project) {
   return all.length ? path.join(runs, all[all.length - 1]) : null;
 }
 
+const budgetArg = (args) => {
+  const v = args.budget ?? args['budget-usd'];
+  return v !== undefined && v !== true ? Number(v) : Infinity;
+};
+
 function providerFrom(args) {
-  return createProvider(args.provider || 'anthropic', {
+  return createProvider(args.provider || defaultProviderName(), {
     model: args.model || undefined,
     effort: args.effort || undefined,
   });
@@ -100,8 +111,22 @@ const commands = {
       createRequire(import.meta.url)('playwright');
       out.push([true, 'playwright found (browser checks available)']);
     } catch { out.push([false, 'playwright missing: npm i -D playwright && npx playwright install chromium (only needed for --browser)']); }
-    const hasKey = !!process.env.ANTHROPIC_API_KEY;
-    out.push([true, hasKey ? 'ANTHROPIC_API_KEY set (llm improver can run)' : 'no ANTHROPIC_API_KEY: rule improver works; for llm run `ant auth login` or set the key']);
+    const env = process.env;
+    if ((env.HTTPS_PROXY || env.https_proxy) && env.NODE_USE_ENV_PROXY !== '1') {
+      out.push([true, 'HTTPS_PROXY is set but NODE_USE_ENV_PROXY is not: set NODE_USE_ENV_PROXY=1 so API calls go through the proxy']);
+    }
+    if (env.DEEPSEEK_API_KEY) {
+      try {
+        const b = await createProvider('deepseek').balance();
+        out.push([b.available, `DeepSeek key works; balance ${money(b.total, b.currency)}${b.available ? '' : ' (account not available for API calls)'}`]);
+      } catch (e) {
+        out.push([false, `DEEPSEEK_API_KEY set but the balance check failed: ${e.message}`]);
+      }
+    } else {
+      out.push([true, 'no DEEPSEEK_API_KEY (optional: llm improver via DeepSeek)']);
+    }
+    out.push([true, env.ANTHROPIC_API_KEY ? 'ANTHROPIC_API_KEY set' : 'no ANTHROPIC_API_KEY (optional: llm improver via Claude; or `ant auth login`)']);
+    out.push([true, `llm provider when --provider is omitted: ${defaultProviderName()}`]);
     out.push([true, `templates: ${(await listTemplates()).join(', ')}`]);
     for (const [ok, msg] of out) log.info(`${ok ? '✓' : '✗'} ${msg}`);
     if (out.some(([ok]) => !ok)) process.exitCode = 1;
@@ -126,9 +151,9 @@ const commands = {
     const { summary, runDir } = await runLoop(project, {
       iterations: Number(args.iterations || 20),
       minutes: Number(args.minutes || 30),
-      budgetUsd: args['budget-usd'] ? Number(args['budget-usd']) : Infinity,
+      budget: budgetArg(args),
       improver: args.improver || 'rule',
-      provider: args.provider || 'anthropic',
+      provider: args.provider || defaultProviderName(),
       providerOptions: { model: args.model || undefined, effort: args.effort || undefined },
       browser: !!args.browser,
       browserCheck,
@@ -190,9 +215,12 @@ const commands = {
 
   async codegen(args, project) {
     const instruction = args._[1];
-    if (!instruction) throw new Error('usage: glf codegen "<instruction>" [--provider anthropic|claude-cli|mock]');
+    if (!instruction) throw new Error('usage: glf codegen "<instruction>" [--provider deepseek|anthropic|claude-cli|mock]');
     const provider = providerFrom(args);
-    const budget = await createBudget({ glfDir: project.glfDir, maxUsd: args['budget-usd'] ? Number(args['budget-usd']) : Infinity, runId: 'codegen' });
+    if (provider.balance) await provider.balance(); // fail fast on a bad key; picks the account's currency
+    const budget = await createBudget({ glfDir: project.glfDir, maxCost: budgetArg(args), currency: provider.currency, firstCallEstimate: provider.typicalCallCost, runId: 'codegen' });
+    const over = budget.stopReason({ paidCall: true });
+    if (over) throw new Error(over);
     const baselineFiles = await readSources(project.gameDir);
     const result = await generateCode({
       project, provider, instruction,
@@ -220,7 +248,7 @@ const commands = {
     } else {
       log.info(`not adopted. inspect ${cand.dir} or pass --adopt to take it anyway as a human decision`);
     }
-    log.info(`spent $${round(budget.spentUsd, 4)}`);
+    log.info(`spent ${money(budget.spent, budget.currency)}`);
   },
 };
 

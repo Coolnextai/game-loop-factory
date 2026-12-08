@@ -40,6 +40,12 @@ const SYSTEM = [
   'Propose 1 to 3 parameter changes per turn, inside the allowed ranges, never touching locked parameters.',
   'Prefer changes whose effect you can explain from the game rules. Use the history: do not repeat a rejected change.',
   'For each target metric you expect to move, predict its direction (up, down or same).',
+  'How to read the judge: it accepts a change only when the improvement is clear across paired seeds.',
+  '"not significant" with a positive delta usually means the direction is right but the step is too small: push further the same way, or combine it with a related parameter.',
+  '"not better" means that direction does not help from here: try a different lever.',
+  'A metric stuck at 0 or 1 gives no signal for small changes; make a decisive change to bring it into its band, then fine-tune.',
+  'Each past proposal lists the metric values it produced; use them to estimate how strongly each parameter moves each metric.',
+  'Base assumptions about how players behave on the brief (player profiles); do not assume behaviour it does not describe.',
 ].join(' ');
 
 function section(title, body) {
@@ -50,8 +56,9 @@ export function buildPrompt({ brief, gameMd, schema, locks, params, publicReport
   const ranges = Object.entries(schema.params)
     .map(([k, s]) => `- ${k}: ${s.min}..${s.max} step ${s.step} (${s.unit}, module ${s.module})${(locks.params || []).includes(k) ? ' LOCKED' : ''}`)
     .join('\n');
-  const hist = history.slice(-8).map((h) => (
-    `- iter ${h.iteration}: ${JSON.stringify(h.changes)} -> ${h.accepted ? 'ACCEPTED' : 'rejected'} (${h.reason})`
+  const outcome = (o) => (o ? ` | result: loss ${o.loss}; ${o.targets.map((t) => `${t.metric}=${t.value}`).join(', ')}` : '');
+  const hist = history.slice(-12).map((h) => (
+    `- iter ${h.iteration}: ${JSON.stringify(h.changes)} -> ${h.accepted ? 'ACCEPTED' : 'rejected'} (${h.reason})${outcome(h.outcome)}`
   )).join('\n') || '- (none yet)';
   return [
     section('Brief (owned by the human; read-only)', brief),

@@ -23,6 +23,8 @@ export function createAnthropicProvider({ model = 'claude-opus-5-5', effort = 'm
   return {
     name: 'anthropic',
     model,
+    currency: 'USD',
+    typicalCallCost: 0.25,
     async json({ system, prompt, schema }) {
       let message;
       try {
@@ -62,7 +64,7 @@ export function createAnthropicProvider({ model = 'claude-opus-5-5', effort = 'm
         + (u.output_tokens || 0) * price.out) / 1e6;
       return {
         data: JSON.parse(text),
-        usage: { inputTokens, outputTokens: u.output_tokens || 0, usd },
+        usage: { inputTokens, outputTokens: u.output_tokens || 0, cost: usd, currency: 'USD' },
         model: message.model,
       };
     },

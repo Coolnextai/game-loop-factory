@@ -31,13 +31,14 @@ test('llm improver: locked params are refused, valid ones evaluated, cost record
       { changes: [{ param: 'drone_speed', value: 120 }], rationale: 'slower drones', predictions: [{ metric: 'weak.winRate', direction: 'up' }] },
     ],
   });
-  const { summary, runDir } = await runLoop(project, { improver: 'llm', providerInstance: provider, iterations: 10, budgetUsd: 1.0 });
+  const { summary, runDir } = await runLoop(project, { improver: 'llm', providerInstance: provider, iterations: 10, budget: 1.0 });
   const iters = await readJsonl(path.join(runDir, 'iterations.jsonl'));
   assert.match(iters[0].error, /locked param cells_required/);
   assert.equal(iters[1].decision.accept, true);
   assert.equal(iters[1].predictionScore.total, 1);
   assert.match(summary.stopReason, /budget/);
-  assert.ok(summary.cost.usd <= 1.0 + 1e-9);
+  assert.ok(summary.cost.amount <= 1.0 + 1e-9);
+  assert.equal(summary.cost.currency, 'USD');
   assert.equal(provider.calls, 2);
   const ledger = await readJsonl(path.join(project.glfDir, 'ledger.jsonl'));
   assert.equal(ledger.filter((e) => e.worker === 'improver').length, 2);

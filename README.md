@@ -4,14 +4,14 @@
 M0 实现的是架构图里**玩法列**的最小闭环：改参数、构建、让试玩 AI 玩、用配对种子判定、被接受的版本自动成为 git 提交。
 
 - 不需要任何 API key 就能跑完整循环（规则改进器）。
-- 有凭据时可以用 Claude 当改进器（`--improver llm`）。
+- 有 API key 时可以用大模型当改进器（`--improver llm`）：DeepSeek（已在真实 API 上验证）或 Claude。
 - 评测器在运行中冻结，改进器只能看到汇总数字；候选代码在权限受限的子进程里运行。
 
 ## 快速开始
 
 ```bash
 npm install
-npm test                                     # 22 项测试
+npm test                                     # 31 项测试
 node bin/glf.js doctor                       # 环境检查（Node ≥ 22.13、git、可选 Playwright）
 node bin/glf.js init ~/sc && cd ~/sc         # 从模板新建项目（自带 git 仓库）
 node <本仓库>/bin/glf.js eval                # 当前版本离目标多远
@@ -22,24 +22,36 @@ node <本仓库>/bin/glf.js play                # http://127.0.0.1:5180 试玩
 
 在本仓库目录执行一次 `npm link` 后，可以直接用 `glf`。浏览器检查需要 Playwright：`npm i -D playwright && npx playwright install chromium`。
 
-### 用 Claude 当改进器
+### 用大模型当改进器
 
 ```bash
+# DeepSeek（人民币计费；只设了这个 key 时默认用它）
+export DEEPSEEK_API_KEY=sk-...
+glf doctor                                           # 确认 key 可用并显示余额
+glf loop --improver llm --budget 2                   # deepseek-flash，effort high，上限 ¥2
+glf loop --improver llm --model deepseek-v4-pro --budget 5
+glf codegen "无人机追击 3 秒后停顿 20 帧" --budget 1   # 实验：让模型改规则代码
+
+# Claude（美元计费）
 ant auth login            # 或 export ANTHROPIC_API_KEY=...
-glf loop --improver llm --budget-usd 2               # 默认 claude-opus-5-5，effort medium
-glf loop --improver llm --provider claude-cli        # 实验：用本机已登录的 Claude Code CLI
+glf loop --improver llm --provider anthropic --budget 2   # 默认 claude-opus-5-5，effort medium
+
+# 实验：用本机已登录的 Claude Code CLI
+glf loop --improver llm --provider claude-cli
 ```
 
-默认开启服务端拒答回退（`fallbacks: "default"`）：遇到策略性拒答时，同一次调用内自动换回退模型重试。不需要可以在 `src/providers/anthropic.js` 里去掉。
+- 需要走 HTTP(S) 代理的机器，运行前设 `NODE_USE_ENV_PROXY=1`。
+- DeepSeek 的计费、对账、JSON 模式等细节见 [docs/01](docs/01-产品形态与使用方式.md#deepseek-接入说明)。
+- Claude 默认开启服务端拒答回退（`fallbacks: "default"`）：遇到策略性拒答时，同一次调用内自动换回退模型重试。
 
 ## 命令
 
 | 命令 | 作用 |
 |---|---|
 | `init <dir>` | 从模板新建项目 |
-| `doctor` | 环境检查 |
+| `doctor` | 环境检查（含 DeepSeek key 和余额） |
 | `eval [--heldout] [--json]` | 评测当前版本 |
-| `loop` | 迭代循环（`--iterations --minutes --improver rule\|llm --provider --model --effort --budget-usd --browser`） |
+| `loop` | 迭代循环（`--iterations --minutes --improver rule\|llm --provider deepseek\|anthropic\|claude-cli --model --effort --budget --browser`） |
 | `report [runId]` | 生成 HTML 报告 |
 | `play` | 本地试玩当前版本 |
 | `history` | 列出被接受的版本 |
@@ -55,7 +67,7 @@ src/producer/              制作人循环、预算与账本
 src/improver/              规则改进器、大模型改进器
 src/generator/             构建（内容寻址、缓存、清单、自检）、代码生成
 src/evaluator/             沙箱、试玩 AI、结构探针、指标、判定、浏览器检查（冻结区）
-src/providers/             Claude API / Claude CLI / 模拟
+src/providers/             DeepSeek / Claude API / Claude CLI / 模拟
 src/report/                HTML 报告
 templates/spark-courier/   原创模板游戏（Three.js）
 docs/                      方案与工程文档

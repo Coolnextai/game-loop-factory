@@ -38,7 +38,13 @@ export async function generateCode({ project, provider, instruction, baseline, m
       `## Current game/logic.js\n\`\`\`js\n${files['logic.js']}\n\`\`\``,
       feedback ? `## Your previous attempt was rejected\n${feedback}\nFix these problems.` : '',
     ].filter(Boolean).join('\n\n');
-    const res = await provider.json({ system: CONTRACT, prompt, schema: SCHEMA, label: 'codegen' });
+    let res;
+    try {
+      res = await provider.json({ system: CONTRACT, prompt, schema: SCHEMA, label: 'codegen' });
+    } catch (e) {
+      if (e.usage) await onUsage({ ...e.usage, failed: true }, provider.model); // failed calls still cost money
+      throw e;
+    }
     await onUsage(res.usage, res.model);
     const cand = await generate({
       project,

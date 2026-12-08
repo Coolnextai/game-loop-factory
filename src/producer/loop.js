@@ -73,13 +73,38 @@ async function commitAccepted(project, cand, decision, iteration, runId, prevLos
   return n;
 }
 
+// ------------------------------------------------------------ cost
+
+async function readBalance(provider, { failFast = false } = {}) {
+  if (!provider?.balance) return null;
+  try {
+    return await provider.balance();
+  } catch (e) {
+    if (failFast && e.fatal) throw new GlfError('PROVIDER', e.message);
+    log.warn(`[glf] could not read ${provider.name} balance: ${e.message}`);
+    return null;
+  }
+}
+
+async function costSummary(budget, provider, before) {
+  const out = { amount: round(budget.spent, 4), currency: budget.currency, allTime: round(budget.allTime, 4) };
+  if (before) {
+    const after = await readBalance(provider);
+    out.balance = { before: before.total, after: after?.total ?? null, currency: before.currency };
+    // The provider may post deductions with a delay; a delta of 0 right after
+    // a run does not mean the calls were free.
+    if (after && Number.isFinite(after.total)) out.balance.delta = round(before.total - after.total, 4);
+  }
+  return out;
+}
+
 // ------------------------------------------------------------ main loop
 
 export async function runLoop(project, opts = {}) {
   const {
     iterations = 20,
     minutes = 30,
-    budgetUsd = Infinity,
+    budget: budgetAmount = opts.budgetUsd ?? Infinity, // in the provider's currency
     improver: improverKind = 'rule',
     provider: providerName = 'anthropic',
     providerOptions = {},
@@ -107,8 +132,16 @@ export async function runLoop(project, opts = {}) {
 
   try {
     const fingerprint = await evaluatorFingerprint(project.evalConfig);
-    const budget = await createBudget({ glfDir: project.glfDir, maxUsd: budgetUsd, maxMinutes: minutes, maxIterations: iterations, runId });
     const provider = improverKind === 'llm' ? (providerInstance || createProvider(providerName, providerOptions)) : null;
+    // Real account balance before the run (providers that expose it), so the
+    // ledger can be reconciled with what the provider actually deducted. A bad
+    // key fails here, before any work.
+    const balanceBefore = await readBalance(provider, { failFast: true });
+    const currency = provider?.currency ?? 'USD';
+    const budget = await createBudget({
+      glfDir: project.glfDir, maxCost: budgetAmount, currency, firstCallEstimate: provider?.typicalCallCost ?? 0.25,
+      maxMinutes: minutes, maxIterations: iterations, runId,
+    });
     const improver = improverKind === 'llm'
       ? createLlmImprover({ provider, schema: project.schema, locks: project.locks, brief: briefForImprover(project.brief), gameMd: project.gameMd })
       : createRuleImprover({ schema: project.schema, locks: project.locks });
@@ -129,7 +162,8 @@ export async function runLoop(project, opts = {}) {
       improver: improver.name,
       evaluatorFingerprint: fingerprint,
       evalConfig: project.evalConfig,
-      limits: { iterations, minutes, budgetUsd: Number.isFinite(budgetUsd) ? budgetUsd : null },
+      provider: provider ? { name: provider.name, model: provider.model, currency } : null,
+      limits: { iterations, minutes, budget: Number.isFinite(budgetAmount) ? budgetAmount : null, currency },
       baseline: { id: base.id, loss: baseReport.loss },
     });
     log.info(`[glf] run ${runId}`);
@@ -157,8 +191,10 @@ export async function runLoop(project, opts = {}) {
       } catch (e) {
         consecutiveErrors++;
         rec.error = `improver: ${e.message}`;
+        if (e.usage) await budget.record({ worker: 'improver', model: provider?.model, kind: 'llm', failed: true, ...e.usage });
         await appendJsonl(iterFile, rec);
         log.warn(`[${i}] improver error: ${e.message}`);
+        if (e.fatal) { stopReason = `improver: ${e.message}`; break; }
         if (consecutiveErrors >= 3) { stopReason = 'improver failed 3 times in a row (circuit breaker)'; break; }
         continue;
       }
@@ -202,7 +238,10 @@ export async function runLoop(project, opts = {}) {
         }
       }
       improver.feedback({ accepted: !!rec.decision?.accept, lossBefore: rec.lossBefore, lossAfter: rec.lossAfter });
-      history.push({ iteration: i, changes: proposal.changes, accepted: !!rec.decision?.accept, reason: rec.decision?.reason });
+      history.push({
+        iteration: i, changes: proposal.changes, accepted: !!rec.decision?.accept, reason: rec.decision?.reason,
+        outcome: rec.targetsAfter ? { loss: round(rec.lossAfter), targets: rec.targetsAfter } : null, // aggregates only
+      });
       rec.durationMs = Date.now() - t0;
       await appendJsonl(iterFile, rec);
       const mark = rec.decision?.accept ? `ACCEPT v${rec.version}` : 'reject';
@@ -242,7 +281,7 @@ export async function runLoop(project, opts = {}) {
         predictionAccuracy: preds.total ? round(preds.correct / preds.total) : null,
         predictions: preds.total,
       },
-      cost: { usd: round(budget.spentUsd, 4), allTimeUsd: round(budget.allTimeUsd, 4) },
+      cost: await costSummary(budget, provider, balanceBefore),
       minutes: round(budget.minutes, 2),
       browser: browserResult,
       overfitWarning: heldoutFinal.loss > heldoutInitial.loss + 1e-9 && baseReport.loss < initial.report.loss,

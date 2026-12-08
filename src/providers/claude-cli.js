@@ -9,6 +9,8 @@ export function createClaudeCliProvider({ command = 'claude', timeoutMs = 600000
   return {
     name: 'claude-cli',
     model: 'claude-cli (account default)',
+    currency: 'USD',
+    typicalCallCost: 0.25,
     json({ system, prompt, schema }) {
       const full = `${system}\n\n${prompt}\n\nReply with ONLY one JSON object matching this JSON Schema, no prose:\n${JSON.stringify(schema)}`;
       return new Promise((resolve, reject) => {
@@ -30,7 +32,8 @@ export function createClaudeCliProvider({ command = 'claude', timeoutMs = 600000
               usage: {
                 inputTokens: envelope.usage?.input_tokens ?? 0,
                 outputTokens: envelope.usage?.output_tokens ?? 0,
-                usd: envelope.total_cost_usd ?? 0,
+                cost: envelope.total_cost_usd ?? 0,
+                currency: 'USD',
               },
               model: 'claude-cli',
             });
