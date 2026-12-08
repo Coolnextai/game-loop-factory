@@ -1,0 +1,518 @@
+{
+ "date": "2026-12-08",
+ "note": "M1-4 second template shadow-heist (stealth); base project initialised from the template, same measurement setup as M1-1/M1-2 (dev 48 / extension 48 / held-out 48, rotation every 10, two-stage judge), guardrail weak.chaseStartsMean >= 0.9 plus the generic ones; evaluator 0.4.0 (fingerprint ad296be1282bc4db); flash runs with --budget 2 --rate 2 (2 AI raters on the initial and final versions), pro-a --budget 5 without ratings; off-peak pricing. cost includes rating calls; costByWorker splits it.",
+ "runs": [
+  {
+   "name": "flash-a",
+   "improver": "llm:deepseek-flash",
+   "iters": 20,
+   "accepted": 3,
+   "devFinal": 0.088,
+   "heldFinal": 0.275,
+   "gap": 0.187,
+   "firstZero": null,
+   "costToDone": null,
+   "cost": "CNY 0.7531",
+   "minutes": 16.7,
+   "secPerIter": 48,
+   "predAcc": 0.691,
+   "stop": "iteration limit reached",
+   "finalParams": {
+    "player_speed": 110,
+    "dash_tiles": 2,
+    "dash_cooldown_ticks": 150,
+    "player_hp": 5,
+    "guard_count": 3,
+    "guard_speed": 60,
+    "chase_speed": 150,
+    "alert_ticks": 120,
+    "vision_range": 7,
+    "vision_cone": 3,
+    "suspicion_ticks": 8,
+    "time_limit_s": 60,
+    "loot_required": 6
+   },
+   "guardrailRejects": [],
+   "finalGuardrails": {
+    "dev": {
+     "weak.chaseStartsMean": 3.333
+    },
+    "heldout": {
+     "weak.chaseStartsMean": 3.729
+    }
+   },
+   "atBound": [
+    {
+     "param": "player_hp",
+     "value": 5,
+     "bound": "max"
+    }
+   ],
+   "ratings": {
+    "raters": 2,
+    "rater": "deepseek:deepseek-flash",
+    "initial": {
+     "difficulty": 5,
+     "tension": 3.5,
+     "fairness": 2,
+     "stealth": 3,
+     "fun": 1.5
+    },
+    "final": {
+     "difficulty": 5,
+     "tension": 4,
+     "fairness": 2,
+     "stealth": 3.5,
+     "fun": 2
+    },
+    "delta": {
+     "difficulty": 0,
+     "tension": 0.5,
+     "fairness": 0,
+     "stealth": 0.5,
+     "fun": 0.5
+    },
+    "finalNotes": [
+     "第1局7.2秒刚被发现就立刻被抓，几乎没有反应时间，连续在同一类瞬间掉机会让人很挫败。第3局熟练玩家全程无警报收完战利品，又显得过程太顺、缺少潜行博弈。",
+     "最不公平的是第2局：玩家多次在复活后几秒内又被守卫发现并抓住，13.5秒就用完机会，几乎没有学习或躲避的空间。"
+    ]
+   },
+   "costByWorker": {
+    "improver": 0.6936,
+    "rater": 0.0592
+   }
+  },
+  {
+   "name": "flash-b",
+   "improver": "llm:deepseek-flash",
+   "iters": 4,
+   "accepted": 3,
+   "devFinal": 0,
+   "heldFinal": 0.213,
+   "gap": 0.213,
+   "firstZero": 4,
+   "costToDone": 0.0829,
+   "cost": "CNY 0.124",
+   "minutes": 2.56,
+   "secPerIter": 30,
+   "predAcc": 0.909,
+   "stop": "all targets met",
+   "finalParams": {
+    "player_speed": 110,
+    "dash_tiles": 2,
+    "dash_cooldown_ticks": 150,
+    "player_hp": 4,
+    "guard_count": 3,
+    "guard_speed": 60,
+    "chase_speed": 130,
+    "alert_ticks": 240,
+    "vision_range": 5,
+    "vision_cone": 3,
+    "suspicion_ticks": 14,
+    "time_limit_s": 55,
+    "loot_required": 6
+   },
+   "guardrailRejects": [],
+   "finalGuardrails": {
+    "dev": {
+     "weak.chaseStartsMean": 2.417
+    },
+    "heldout": {
+     "weak.chaseStartsMean": 2.75
+    }
+   },
+   "atBound": [],
+   "ratings": {
+    "raters": 2,
+    "rater": "deepseek:deepseek-flash",
+    "initial": {
+     "difficulty": 5,
+     "tension": 3.5,
+     "fairness": 2,
+     "stealth": 2.5,
+     "fun": 2
+    },
+    "final": {
+     "difficulty": 4.5,
+     "tension": 3.5,
+     "fairness": 3.5,
+     "stealth": 4,
+     "fun": 2.5
+    },
+    "delta": {
+     "difficulty": -0.5,
+     "tension": 0,
+     "fairness": 1.5,
+     "stealth": 1.5,
+     "fun": 0.5
+    },
+    "finalNotes": [
+     "最不公平的是警报后几乎没有反应窗口：例如第 2 局 20.3 秒，守卫距离 0.6 格时警报一响就立刻抓住，最后一命瞬间没了。第 3 局熟练玩家则一路无警报 18 秒收完，显得两头体验差距很大。",
+     "最无聊的是普通玩家在两次警报之间长时间只是在空场地收集战利品；最不公平的是33.6秒被发现后33.7秒就被抓，反应慢的玩家几乎来不及从警报中脱身。"
+    ]
+   },
+   "costByWorker": {
+    "improver": 0.0829,
+    "rater": 0.0411
+   }
+  },
+  {
+   "name": "flash-c",
+   "improver": "llm:deepseek-flash",
+   "iters": 4,
+   "accepted": 3,
+   "devFinal": 0.001,
+   "heldFinal": 0,
+   "gap": -0.001,
+   "firstZero": 4,
+   "costToDone": 0.0569,
+   "cost": "CNY 0.1104",
+   "minutes": 2.2,
+   "secPerIter": 20.7,
+   "predAcc": 0.762,
+   "stop": "targets met within judge resolution (loss 0.001 < minImprovement 0.02)",
+   "finalParams": {
+    "player_speed": 110,
+    "dash_tiles": 2,
+    "dash_cooldown_ticks": 150,
+    "player_hp": 5,
+    "guard_count": 4,
+    "guard_speed": 60,
+    "chase_speed": 120,
+    "alert_ticks": 240,
+    "vision_range": 8,
+    "vision_cone": 3,
+    "suspicion_ticks": 30,
+    "time_limit_s": 70,
+    "loot_required": 6
+   },
+   "guardrailRejects": [],
+   "finalGuardrails": {
+    "dev": {
+     "weak.chaseStartsMean": 1.646
+    },
+    "heldout": {
+     "weak.chaseStartsMean": 2
+    }
+   },
+   "atBound": [
+    {
+     "param": "player_hp",
+     "value": 5,
+     "bound": "max"
+    },
+    {
+     "param": "suspicion_ticks",
+     "value": 30,
+     "bound": "max"
+    }
+   ],
+   "ratings": {
+    "raters": 2,
+    "rater": "deepseek:deepseek-flash",
+    "initial": {
+     "difficulty": 5,
+     "tension": 4,
+     "fairness": 2,
+     "stealth": 3.5,
+     "fun": 2
+    },
+    "final": {
+     "difficulty": 4,
+     "tension": 3.5,
+     "fairness": 2,
+     "stealth": 3,
+     "fun": 2
+    },
+    "delta": {
+     "difficulty": -1,
+     "tension": -0.5,
+     "fairness": 0,
+     "stealth": -0.5,
+     "fun": 0
+    },
+    "finalNotes": [
+     "最不公平的是第2局：11秒内连续5次刚回到入口就被抓，几乎没有任何反应和躲避的机会。第1局也很挫败——已经拿齐6个战利品、出口开了，却在没有看到追击提示的情况下瞬间被抓，最后机会耗尽。",
+     "第2局17.8–22.1秒连续被送回入口又很快被抓，警报后0.1秒左右就判定被抓，几乎没有反应时间，显得很不公平；第1局拿到6/6且出口已开，最后12秒无追击却超时失败也很挫败。"
+    ]
+   },
+   "costByWorker": {
+    "improver": 0.057,
+    "rater": 0.0535
+   }
+  },
+  {
+   "name": "flash-d",
+   "improver": "llm:deepseek-flash",
+   "iters": 5,
+   "accepted": 3,
+   "devFinal": 0,
+   "heldFinal": 0,
+   "gap": 0,
+   "firstZero": 5,
+   "costToDone": 0.0859,
+   "cost": "CNY 0.1472",
+   "minutes": 3.15,
+   "secPerIter": 25.7,
+   "predAcc": 0.692,
+   "stop": "all targets met",
+   "finalParams": {
+    "player_speed": 110,
+    "dash_tiles": 2,
+    "dash_cooldown_ticks": 150,
+    "player_hp": 5,
+    "guard_count": 4,
+    "guard_speed": 60,
+    "chase_speed": 150,
+    "alert_ticks": 150,
+    "vision_range": 8,
+    "vision_cone": 3,
+    "suspicion_ticks": 20,
+    "time_limit_s": 60,
+    "loot_required": 6
+   },
+   "guardrailRejects": [],
+   "finalGuardrails": {
+    "dev": {
+     "weak.chaseStartsMean": 2.25
+    },
+    "heldout": {
+     "weak.chaseStartsMean": 2.854
+    }
+   },
+   "atBound": [
+    {
+     "param": "player_hp",
+     "value": 5,
+     "bound": "max"
+    }
+   ],
+   "ratings": {
+    "raters": 2,
+    "rater": "deepseek:deepseek-flash",
+    "initial": {
+     "difficulty": 5,
+     "tension": 3.5,
+     "fairness": 2,
+     "stealth": 2.5,
+     "fun": 2
+    },
+    "final": {
+     "difficulty": 3.5,
+     "tension": 3,
+     "fairness": 2.5,
+     "stealth": 3,
+     "fun": 2.5
+    },
+    "delta": {
+     "difficulty": -1.5,
+     "tension": -0.5,
+     "fairness": 0.5,
+     "stealth": 0.5,
+     "fun": 0.5
+    },
+    "finalNotes": [
+     "第1局34–47秒：已经拿满6个战利品、出口也开了，却没有任何守卫追击，玩家空逛了十几秒，最后被时间耗死，既无聊又冤。第2局更糟：刚被送回入口就接连被抓，几乎每次复活后两三秒内又被抓住，玩家完全没有喘息和反应的机会。",
+     "最不公平的是第2局18.4秒：警报响起的同一秒就被抓住，几乎没有反应窗口；第1局中段还有近20秒无人追击的空白，显得偏无聊。"
+    ]
+   },
+   "costByWorker": {
+    "improver": 0.086,
+    "rater": 0.0613
+   }
+  },
+  {
+   "name": "flash-e",
+   "improver": "llm:deepseek-flash",
+   "iters": 13,
+   "accepted": 4,
+   "devFinal": 0,
+   "heldFinal": 0.025,
+   "gap": 0.025,
+   "firstZero": 13,
+   "costToDone": 0.4186,
+   "cost": "CNY 0.4644",
+   "minutes": 9.87,
+   "secPerIter": 42.8,
+   "predAcc": 0.746,
+   "stop": "all targets met",
+   "finalParams": {
+    "player_speed": 130,
+    "dash_tiles": 2,
+    "dash_cooldown_ticks": 150,
+    "player_hp": 5,
+    "guard_count": 3,
+    "guard_speed": 50,
+    "chase_speed": 150,
+    "alert_ticks": 180,
+    "vision_range": 8,
+    "vision_cone": 3,
+    "suspicion_ticks": 22,
+    "time_limit_s": 45,
+    "loot_required": 6
+   },
+   "guardrailRejects": [
+    {
+     "iteration": 10,
+     "changes": {
+      "guard_count": 3,
+      "suspicion_ticks": 30,
+      "time_limit_s": 40
+     },
+     "failed": [
+      "weak.chaseStartsMean"
+     ]
+    },
+    {
+     "iteration": 12,
+     "changes": {
+      "player_speed": 160,
+      "time_limit_s": 50
+     },
+     "failed": [
+      "stability.referenceStuckRuns"
+     ]
+    }
+   ],
+   "finalGuardrails": {
+    "dev": {
+     "weak.chaseStartsMean": 1.5
+    },
+    "heldout": {
+     "weak.chaseStartsMean": 1.833
+    }
+   },
+   "atBound": [
+    {
+     "param": "player_hp",
+     "value": 5,
+     "bound": "max"
+    }
+   ],
+   "ratings": {
+    "raters": 2,
+    "rater": "deepseek:deepseek-flash",
+    "initial": {
+     "difficulty": 5,
+     "tension": 4.5,
+     "fairness": 2,
+     "stealth": 3,
+     "fun": 1.5
+    },
+    "final": {
+     "difficulty": 4,
+     "tension": 4,
+     "fairness": 3,
+     "stealth": 3.5,
+     "fun": 3
+    },
+    "delta": {
+     "difficulty": -1,
+     "tension": -0.5,
+     "fairness": 1,
+     "stealth": 0.5,
+     "fun": 1.5
+    },
+    "finalNotes": [
+     "第2局5.0s被发现后仅0.3s就被抓，普通玩家几乎来不及反应，感觉偏不公平；第1局中段很长时间没有守卫互动，只是来回捡战利品，节奏有点无聊。",
+     "第2局在42.7s被发现、42.8s就被抓，几乎没有反应窗口，显得不太公平；另外第2局中段长时间没有战利品或追击，比较无聊。"
+    ]
+   },
+   "costByWorker": {
+    "improver": 0.4186,
+    "rater": 0.0458
+   }
+  },
+  {
+   "name": "pro-a",
+   "improver": "llm:deepseek-v4-pro",
+   "iters": 3,
+   "accepted": 3,
+   "devFinal": 0,
+   "heldFinal": 0.088,
+   "gap": 0.088,
+   "firstZero": 3,
+   "costToDone": 0.4772,
+   "cost": "CNY 0.4772",
+   "minutes": 5.88,
+   "secPerIter": 116.4,
+   "predAcc": 0.818,
+   "stop": "all targets met",
+   "finalParams": {
+    "player_speed": 90,
+    "dash_tiles": 2,
+    "dash_cooldown_ticks": 150,
+    "player_hp": 5,
+    "guard_count": 2,
+    "guard_speed": 60,
+    "chase_speed": 150,
+    "alert_ticks": 90,
+    "vision_range": 8,
+    "vision_cone": 3,
+    "suspicion_ticks": 6,
+    "time_limit_s": 60,
+    "loot_required": 6
+   },
+   "guardrailRejects": [],
+   "finalGuardrails": {
+    "dev": {
+     "weak.chaseStartsMean": 2.542
+    },
+    "heldout": {
+     "weak.chaseStartsMean": 2.833
+    }
+   },
+   "atBound": [
+    {
+     "param": "player_hp",
+     "value": 5,
+     "bound": "max"
+    }
+   ],
+   "costByWorker": {
+    "improver": 0.4772
+   }
+  },
+  {
+   "name": "rule",
+   "improver": "rule",
+   "iters": 20,
+   "accepted": 3,
+   "devFinal": 0.602,
+   "heldFinal": 0.884,
+   "gap": 0.282,
+   "firstZero": null,
+   "costToDone": null,
+   "cost": "USD 0",
+   "minutes": 0.65,
+   "secPerIter": 1.7,
+   "predAcc": null,
+   "stop": "iteration limit reached",
+   "finalParams": {
+    "player_speed": 150,
+    "dash_tiles": 2,
+    "dash_cooldown_ticks": 150,
+    "player_hp": 4,
+    "guard_count": 3,
+    "guard_speed": 60,
+    "chase_speed": 150,
+    "alert_ticks": 240,
+    "vision_range": 8,
+    "vision_cone": 3,
+    "suspicion_ticks": 6,
+    "time_limit_s": 60,
+    "loot_required": 6
+   },
+   "guardrailRejects": [],
+   "finalGuardrails": {
+    "dev": {
+     "weak.chaseStartsMean": 2.875
+    },
+    "heldout": {
+     "weak.chaseStartsMean": 3.146
+    }
+   },
+   "atBound": []
+  }
+ ]
+}
