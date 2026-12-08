@@ -6,6 +6,7 @@ M0 实现的是架构图里**玩法列**的最小闭环：改参数、构建、�
 - 不需要任何 API key 就能跑完整循环（规则改进器）。
 - 有 API key 时可以用大模型当改进器（`--improver llm`）：DeepSeek（已在真实 API 上验证）或 Claude。
 - 评测器在运行中冻结，改进器只能看到汇总数字；候选代码在权限受限的子进程里运行。
+- 实测（DeepSeek，2026-12-08）：大模型改进器 8 次运行中 7 次在 2~8 轮内达成全部体验目标，每次花费 ¥0.02~0.4；规则改进器 20 轮未达成。详见 [docs/03](docs/03-里程碑与验收标准.md#第-11-条验收记录deepseek-真实-api2026-12-08)。
 
 ## 快速开始
 
@@ -70,6 +71,7 @@ src/evaluator/             沙箱、试玩 AI、结构探针、指标、判定�
 src/providers/             DeepSeek / Claude API / Claude CLI / 模拟
 src/report/                HTML 报告
 templates/spark-courier/   原创模板游戏（Three.js）
+scripts/                   改进器对比实验（同一起点、同一批留出种子）
 docs/                      方案与工程文档
 test/                      测试
 ```
@@ -78,7 +80,7 @@ test/                      测试
 
 - [01 产品形态与使用方式](docs/01-产品形态与使用方式.md)：API key、本地 CLI agent、云端各放在哪
 - [02 工程施工组织设计](docs/02-工程施工组织设计.md)：每类"工人"的资源、住处、作息、噪音、应急
-- [03 里程碑与验收标准](docs/03-里程碑与验收标准.md)：M0 验收清单，M1~M6 范围与标准
+- [03 里程碑与验收标准](docs/03-里程碑与验收标准.md)：M0 验收清单（含 DeepSeek 实测对比），M1~M6 范围与标准
 - [04 风险登记册](docs/04-风险登记册.md)
 - [契约](docs/contracts.md) · [交接笔记](docs/HANDOFF.md)
 
