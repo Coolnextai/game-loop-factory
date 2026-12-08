@@ -1,0 +1,252 @@
+{
+ "date": "2026-12-08",
+ "note": "M1-2 design guardrails on spark-courier; same base project and measurement setup as M1-1 (dev 48 / extension 48 / held-out 48, rotation every 10, two-stage judge), plus guardrails weak.invulnShare <= 0.35 and weak.pressureShare >= 0.65; evaluator 0.3.0; off-peak pricing. guardrailRejects = proposals rejected because they broke a guardrail.",
+ "runs": [
+  {
+   "name": "flash-a",
+   "improver": "llm:deepseek-flash",
+   "iters": 11,
+   "accepted": 4,
+   "devFinal": 0,
+   "heldFinal": 0,
+   "gap": 0,
+   "firstZero": 11,
+   "costToDone": 0.3136,
+   "cost": "CNY 0.3136",
+   "minutes": 6.74,
+   "secPerIter": 36.5,
+   "predAcc": 0.82,
+   "stop": "all targets met",
+   "finalParams": {
+    "player_speed": 170,
+    "dash_tiles": 1,
+    "dash_cooldown_ticks": 180,
+    "player_hp": 9,
+    "invuln_ticks": 20,
+    "drone_count": 4,
+    "drone_speed": 120,
+    "drone_chase_radius": 10,
+    "drone_stun_ticks": 75,
+    "time_limit_s": 30,
+    "cells_required": 7
+   },
+   "guardrailRejects": 0,
+   "finalGuardrails": {
+    "dev": {
+     "weak.invulnShare": 0.241,
+     "weak.pressureShare": 0.831
+    },
+    "heldout": {
+     "weak.invulnShare": 0.233,
+     "weak.pressureShare": 0.834
+    }
+   },
+   "atBound": []
+  },
+  {
+   "name": "flash-b",
+   "improver": "llm:deepseek-flash",
+   "iters": 3,
+   "accepted": 3,
+   "devFinal": 0,
+   "heldFinal": 0,
+   "gap": 0,
+   "firstZero": 3,
+   "costToDone": 0.0394,
+   "cost": "CNY 0.0394",
+   "minutes": 0.9,
+   "secPerIter": 17.4,
+   "predAcc": 0.611,
+   "stop": "all targets met",
+   "finalParams": {
+    "player_speed": 120,
+    "dash_tiles": 1,
+    "dash_cooldown_ticks": 180,
+    "player_hp": 6,
+    "invuln_ticks": 30,
+    "drone_count": 3,
+    "drone_speed": 70,
+    "drone_chase_radius": 12,
+    "drone_stun_ticks": 60,
+    "time_limit_s": 40,
+    "cells_required": 7
+   },
+   "guardrailRejects": 0,
+   "finalGuardrails": {
+    "dev": {
+     "weak.invulnShare": 0.189,
+     "weak.pressureShare": 0.903
+    },
+    "heldout": {
+     "weak.invulnShare": 0.165,
+     "weak.pressureShare": 0.89
+    }
+   },
+   "atBound": []
+  },
+  {
+   "name": "flash-c",
+   "improver": "llm:deepseek-flash",
+   "iters": 4,
+   "accepted": 3,
+   "devFinal": 0,
+   "heldFinal": 0,
+   "gap": 0,
+   "firstZero": 4,
+   "costToDone": 0.1084,
+   "cost": "CNY 0.1084",
+   "minutes": 2.37,
+   "secPerIter": 35.1,
+   "predAcc": 0.625,
+   "stop": "all targets met",
+   "finalParams": {
+    "player_speed": 140,
+    "dash_tiles": 1,
+    "dash_cooldown_ticks": 180,
+    "player_hp": 8,
+    "invuln_ticks": 20,
+    "drone_count": 3,
+    "drone_speed": 80,
+    "drone_chase_radius": 12,
+    "drone_stun_ticks": 30,
+    "time_limit_s": 35,
+    "cells_required": 7
+   },
+   "guardrailRejects": 1,
+   "finalGuardrails": {
+    "dev": {
+     "weak.invulnShare": 0.203,
+     "weak.pressureShare": 0.895
+    },
+    "heldout": {
+     "weak.invulnShare": 0.188,
+     "weak.pressureShare": 0.879
+    }
+   },
+   "atBound": []
+  },
+  {
+   "name": "flash-d",
+   "improver": "llm:deepseek-flash",
+   "iters": 5,
+   "accepted": 3,
+   "devFinal": 0,
+   "heldFinal": 0,
+   "gap": 0,
+   "firstZero": 5,
+   "costToDone": 0.1507,
+   "cost": "CNY 0.1507",
+   "minutes": 3.5,
+   "secPerIter": 41.5,
+   "predAcc": 0.75,
+   "stop": "all targets met",
+   "finalParams": {
+    "player_speed": 120,
+    "dash_tiles": 1,
+    "dash_cooldown_ticks": 180,
+    "player_hp": 8,
+    "invuln_ticks": 20,
+    "drone_count": 4,
+    "drone_speed": 80,
+    "drone_chase_radius": 14,
+    "drone_stun_ticks": 60,
+    "time_limit_s": 40,
+    "cells_required": 7
+   },
+   "guardrailRejects": 1,
+   "finalGuardrails": {
+    "dev": {
+     "weak.invulnShare": 0.195,
+     "weak.pressureShare": 0.923
+    },
+    "heldout": {
+     "weak.invulnShare": 0.191,
+     "weak.pressureShare": 0.911
+    }
+   },
+   "atBound": []
+  },
+  {
+   "name": "pro-a",
+   "improver": "llm:deepseek-v4-pro",
+   "iters": 5,
+   "accepted": 3,
+   "devFinal": 0,
+   "heldFinal": 0,
+   "gap": 0,
+   "firstZero": 5,
+   "costToDone": 0.6121,
+   "cost": "CNY 0.6121",
+   "minutes": 8.36,
+   "secPerIter": 99.9,
+   "predAcc": 0.842,
+   "stop": "all targets met",
+   "finalParams": {
+    "player_speed": 120,
+    "dash_tiles": 1,
+    "dash_cooldown_ticks": 240,
+    "player_hp": 9,
+    "invuln_ticks": 30,
+    "drone_count": 3,
+    "drone_speed": 80,
+    "drone_chase_radius": 12,
+    "drone_stun_ticks": 30,
+    "time_limit_s": 40,
+    "cells_required": 7
+   },
+   "guardrailRejects": 0,
+   "finalGuardrails": {
+    "dev": {
+     "weak.invulnShare": 0.299,
+     "weak.pressureShare": 0.908
+    },
+    "heldout": {
+     "weak.invulnShare": 0.296,
+     "weak.pressureShare": 0.906
+    }
+   },
+   "atBound": []
+  },
+  {
+   "name": "rule",
+   "improver": "rule",
+   "iters": 20,
+   "accepted": 2,
+   "devFinal": 1.057,
+   "heldFinal": 1.058,
+   "gap": 0.001,
+   "firstZero": null,
+   "costToDone": null,
+   "cost": "USD 0",
+   "minutes": 0.52,
+   "secPerIter": 1.5,
+   "predAcc": null,
+   "stop": "iteration limit reached",
+   "finalParams": {
+    "player_speed": 140,
+    "dash_tiles": 1,
+    "dash_cooldown_ticks": 180,
+    "player_hp": 2,
+    "invuln_ticks": 20,
+    "drone_count": 2,
+    "drone_speed": 140,
+    "drone_chase_radius": 12,
+    "drone_stun_ticks": 30,
+    "time_limit_s": 40,
+    "cells_required": 7
+   },
+   "guardrailRejects": 5,
+   "finalGuardrails": {
+    "dev": {
+     "weak.invulnShare": 0.098,
+     "weak.pressureShare": 0.701
+    },
+    "heldout": {
+     "weak.invulnShare": 0.092,
+     "weak.pressureShare": 0.679
+    }
+   },
+   "atBound": []
+  }
+ ]
+}
