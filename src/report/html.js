@@ -3,6 +3,7 @@ import { money } from '../producer/budget.js';
 import { promises as fs, existsSync } from 'node:fs';
 import path from 'node:path';
 import { readJson, readJsonl, round } from '../core/util.js';
+import { goalLabels, targetLabel, metricLabel, paramLabel, verdictText, changesText, stopText, valueText } from '../core/labels.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (v) => (typeof v === 'number' ? String(round(v, 3)) : esc(v));
@@ -17,20 +18,36 @@ const balanceText = (c) => {
   return `<div class="muted">账户余额 ${esc(money(b.before, b.currency))} → ${esc(after)}（扣费可能延迟入账）</div>`;
 };
 
-export async function buildReport(runDir) {
+// `project` (optional) supplies the brief and parameter schema for names in
+// Chinese; without it the report falls back to metric and parameter ids.
+export async function buildReport(runDir, { project } = {}) {
   const summary = existsSync(path.join(runDir, 'summary.json')) ? await readJson(path.join(runDir, 'summary.json')) : null;
   const iters = await readJsonl(path.join(runDir, 'iterations.jsonl'));
   if (!summary) throw new Error('run has no summary yet (still running or crashed)');
+  const run = existsSync(path.join(runDir, 'run.json')) ? await readJson(path.join(runDir, 'run.json')) : {};
+  const evalConfig = run.evalConfig || project?.evalConfig;
+  const schema = project?.schema;
+  const tickRate = project?.tickRate;
+  const pv = (k, v) => (v === undefined ? fmt(v) : esc(valueText(k, v, schema, tickRate)));
+  const goals = goalLabels(project?.brief);
+  const rule = (m) => (evalConfig?.guardrails || []).find((g) => g.metric === m) || {};
+  const batch = (set) => { const m = /@(\d+)$/.exec(set || ''); return m ? `第 ${Number(m[1]) + 1} 批` : '第 1 批'; };
+  const metDev = summary.final.dev.targets.filter((t) => t.met).length;
+  const metHeld = summary.final.heldout.targets.filter((t) => t.met).length;
+  const nT = summary.final.dev.targets.length;
+  const ratingFile = project ? path.join(project.root, 'rating.json') : null;
+  const shortOf = ratingFile && existsSync(ratingFile) ? Object.fromEntries((await readJson(ratingFile)).questions.map((q) => [q.id, q.short || q.id])) : {};
 
   const tgtRows = summary.final.dev.targets.map((t, i) => {
     const init = summary.initial.dev.targets[i];
     const ho = summary.final.heldout.targets[i];
-    return `<tr><td>${t.goal}</td><td><code>${esc(t.metric)}</code></td><td>${band(t)}</td>
+    return `<tr><td>${t.goal}</td><td>${esc(targetLabel(t, goals))}<br><small><code>${esc(t.metric)}</code></small></td><td>${band(t)}</td>
       <td>${fmt(init.value)}</td><td class="${t.met ? 'ok' : 'bad'}">${fmt(t.value)}</td><td class="${ho.met ? 'ok' : 'bad'}">${fmt(ho.value)}</td>
       <td>${t.met ? '达成' : '未达成'}</td></tr>`;
   }).join('');
 
-  const grRows = summary.final.dev.guardrails.map((g) => `<tr><td><code>${esc(g.metric)}</code></td><td>${fmt(g.value)}</td><td class="${g.ok ? 'ok' : 'bad'}">${g.ok ? '通过' : '失败'}</td></tr>`).join('');
+  const limit = (g) => (g.min !== undefined ? `≥ ${g.min}` : g.max !== undefined ? `≤ ${g.max}` : g.equals !== undefined ? `= ${g.equals}` : '');
+  const grRows = summary.final.dev.guardrails.map((g) => `<tr><td>${esc(metricLabel(g.metric, rule(g.metric)))}<br><small><code>${esc(g.metric)}</code></small></td><td>${esc(limit(g))}</td><td>${fmt(g.value)}</td><td class="${g.ok ? 'ok' : 'bad'}">${g.ok ? '守住' : '越线'}</td></tr>`).join('');
 
   const keys = Object.keys(summary.final.params);
   const bounds = new Map((summary.atBound || []).map((b) => [b.param, b.bound]));
@@ -38,25 +55,26 @@ export async function buildReport(runDir) {
     const a = summary.initial.params?.[k];
     const z = summary.final.params[k];
     const flag = bounds.has(k) ? ` <span class="bad">⚠ 推到了${bounds.get(k) === 'max' ? '上限' : '下限'}，请人工确认是否合理</span>` : '';
-    return `<tr><td><code>${esc(k)}</code></td><td>${fmt(a)}</td><td class="${a !== z ? 'ok' : ''}">${fmt(z)}${flag}</td></tr>`;
+    return `<tr><td>${esc(paramLabel(k, schema))}${paramLabel(k, schema) !== k ? `<br><small><code>${esc(k)}</code></small>` : ''}</td><td>${pv(k, a)}</td><td class="${a !== z ? 'ok' : ''}">${pv(k, z)}${flag}</td></tr>`;
   }).join('');
 
-  const iterRows = iters.map((r) => {
+  const iterRows = iters.map((r, i) => {
     const d = r.decision || {};
-    const changes = r.proposal ? Object.entries(r.proposal.changes || {}).map(([k, v]) => `${k}=${v}`).join(', ') : '';
+    const changes = r.proposal ? changesText(r.proposal.changes, schema, tickRate) : '';
     const cls = d.accept ? 'ok' : r.error ? 'bad' : '';
-    return `<tr><td>${r.iteration}</td><td><code>${esc(changes)}</code></td><td>${esc(r.candidate?.id || '')}</td>
+    const newBatch = i > 0 && iters[i - 1].seedSet !== r.seedSet;
+    return `${newBatch ? `<tr><td colspan="5" class="muted">从这一轮起换成${batch(r.seedSet)}开发种子：差距在新种子上重测为 ${fmt(r.lossBefore)}（不是版本变了）</td></tr>` : ''}<tr><td>${r.iteration}</td><td>${esc(changes)}</td>
       <td>${fmt(r.lossBefore)} → ${r.lossAfter !== undefined ? fmt(r.lossAfter) : '–'}</td>
-      <td>${d.pImprove !== undefined ? fmt(d.pImprove) : '–'}</td>
-      <td class="${cls}">${d.accept ? `接受 v${r.version}` : '拒绝'}</td>
-      <td class="reason">${esc(r.error || d.reason || '')}${r.proposal?.rationale ? `<br><small>${esc(r.proposal.rationale)}</small>` : ''}</td></tr>`;
+      <td class="${cls}">${esc(verdictText(r, { schema, evalConfig }))}</td>
+      <td class="reason"><small>${esc(r.error || d.reason || '')}${r.proposal?.rationale ? `<br>${esc(r.proposal.rationale)}` : ''}${r.candidate?.id ? `<br>候选 ${esc(r.candidate.id)}` : ''}</small></td></tr>`;
   }).join('');
 
   const rt = summary.ratings;
   const rq = rt?.initial?.mean ? Object.keys(rt.initial.mean) : [];
   const ratingRows = rq.map((k) => {
     const d = rt.delta?.[k];
-    return `<tr><td><code>${esc(k)}</code></td><td>${fmt(rt.initial.mean[k])}</td><td>${rt.final?.mean ? fmt(rt.final.mean[k]) : '–'}</td>
+    const qShort = shortOf[k] || k;
+    return `<tr><td>${esc(qShort)}</td><td>${fmt(rt.initial.mean[k])}</td><td>${rt.final?.mean ? fmt(rt.final.mean[k]) : '–'}</td>
       <td class="${d > 0 ? 'ok' : d < 0 ? 'bad' : ''}">${d === undefined || d === null ? '–' : `${d > 0 ? '+' : ''}${fmt(d)}`}</td></tr>`;
   }).join('');
   const ratingNotes = rt ? ['initial', 'final'].flatMap((role) => (rt[role]?.notes || []).map((n) => `<li><b>${role === 'initial' ? '初始' : '最终'}</b>：${esc(n)}</li>`)).join('') : '';
@@ -92,26 +110,28 @@ ${ratingNotes ? `<ul>${ratingNotes}</ul>` : ''}${rt.skipped ? `<p class="muted">
   pre { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; overflow:auto; }
 </style></head><body><main>
 <h1>迭代报告</h1>
-<div class="muted">${esc(summary.runId)} · 改进器 ${esc(summary.improver)} · 评测器指纹 ${esc(summary.evaluatorFingerprint)} · 停止原因：${esc(summary.stopReason)}</div>
+<div class="muted">${esc(summary.runId)} · 改进器 ${esc(summary.improver)} · 评测器指纹 ${esc(summary.evaluatorFingerprint)} · 结束原因：${esc(stopText(summary.stopReason))}</div>
 <div class="cards">
-  <div class="card"><div class="k">损失（开发种子）</div><div class="v">${fmt(summary.initial.dev.loss)} → ${fmt(summary.final.dev.loss)}</div></div>
-  <div class="card"><div class="k">损失（留出种子）</div><div class="v">${fmt(summary.initial.heldout.loss)} → ${fmt(summary.final.heldout.loss)}</div></div>
+  <div class="card"><div class="k">目标达成（开发 / 留出种子）</div><div class="v">${metDev}/${nT} · ${metHeld}/${nT}</div></div>
+  <div class="card"><div class="k">差距（开发种子，0 = 全部达成）</div><div class="v">${fmt(summary.initial.dev.loss)} → ${fmt(summary.final.dev.loss)}</div></div>
+  <div class="card"><div class="k">差距（留出种子：改进器从没见过的局面）</div><div class="v">${fmt(summary.initial.heldout.loss)} → ${fmt(summary.final.heldout.loss)}</div></div>
   <div class="card"><div class="k">接受 / 轮数</div><div class="v">${summary.accepted} / ${summary.iterations}</div></div>
   <div class="card"><div class="k">花费 · 用时</div><div class="v">${esc(costText(summary.cost))} · ${fmt(summary.minutes)} 分钟</div>${balanceText(summary.cost)}</div>
 </div>
 ${summary.overfitWarning ? '<div class="warn">留出种子上的结果变差了：开发种子上的提升可能是过拟合，请人工复核。</div>' : ''}
 
-<h2>体验目标（按 brief 优先级）</h2>
-<table><tr><th>#</th><th>指标</th><th>目标区间</th><th>初始</th><th>最终（开发）</th><th>最终（留出）</th><th>状态</th></tr>${tgtRows}</table>
+<h2>体验目标（brief.md，按优先级）</h2>
+<p class="muted">"初始"和"最终（开发）"在同一批开发种子上测${summary.seeds?.epochs > 1 ? `（本次换过种子，用的是最后一批，所以"初始"和开始时显示的数可能不同）` : ''}。数字在区间边缘时，换一批种子可能落在另一边，留出种子那一列更能说明问题。</p>
+<table><tr><th>#</th><th>目标</th><th>区间</th><th>初始</th><th>最终（开发）</th><th>最终（留出）</th><th>状态</th></tr>${tgtRows}</table>
 
-<h2>护栏（最终版本）</h2>
-<table><tr><th>指标</th><th>值</th><th>结果</th></tr>${grRows}</table>
+<h2>体验底线和硬性要求（最终版本）</h2>
+<table><tr><th>项目</th><th>要求</th><th>值</th><th>结果</th></tr>${grRows}</table>
 
 <h2>参数变化</h2>
 <table><tr><th>参数</th><th>初始</th><th>最终</th></tr>${paramRows}</table>
 
 <h2>每一轮</h2>
-<table><tr><th>轮</th><th>提议</th><th>候选</th><th>损失</th><th>P(更好)</th><th>判定</th><th>原因</th></tr>${iterRows}</table>
+<table><tr><th>轮</th><th>提议</th><th>差距</th><th>判定</th><th>原始记录</th></tr>${iterRows}</table>
 
 <h2>试玩评分</h2>
 ${ratingHtml}
@@ -126,10 +146,13 @@ ${b ? `<table><tr><th>结果</th><th>Node/浏览器哈希一致</th><th>控制�
 ${shot ? `<p><img src="${esc(shot)}" alt="最终版本截图"></p>` : ''}` : '<p class="muted">本次未运行（加 --browser 开启）。</p>'}
 
 <h2>下一步</h2>
-<pre>glf play                 # 在浏览器里试玩当前版本
-glf history              # 查看所有被接受的版本
+<pre>glf play                 # 在浏览器里试玩当前版本，玩完可以直接在页面上打分
+glf play glf/v1          # 试玩某个旧版本，和现在的对比
+${metDev < nT ? `glf loop                 # 接着调
+glf loop --improver llm --budget 1   # 换大模型改进器
+` : ''}glf history              # 查看所有被接受的版本
 glf rollback glf/v3      # 回滚到某个版本
-glf baseline -m "手改"   # 手动修改后，作为人类决定接受并重建基线</pre>
+glf baseline -m "原因"   # 你手改了参数或代码：作为你的决定接受，并以它为新起点</pre>
 </main></body></html>`;
   const out = path.join(runDir, 'report.html');
   await fs.writeFile(out, html);

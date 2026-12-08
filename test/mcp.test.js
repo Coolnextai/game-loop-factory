@@ -75,7 +75,7 @@ test('mcp: handshake, tools, eval, a background loop and its report', { timeout:
 
     const list = await s.request('tools/list', {});
     const names = list.result.tools.map((t) => t.name);
-    for (const n of ['glf_status', 'glf_eval', 'glf_judge_edits', 'glf_loop_start', 'glf_loop_status', 'glf_loop_stop', 'glf_report', 'glf_history', 'glf_baseline', 'glf_rollback', 'glf_rate_summary']) assert.ok(names.includes(n), n);
+    for (const n of ['glf_status', 'glf_eval', 'glf_judge_edits', 'glf_loop_start', 'glf_loop_status', 'glf_loop_stop', 'glf_report', 'glf_history', 'glf_baseline', 'glf_rollback', 'glf_rate_summary', 'glf_play']) assert.ok(names.includes(n), n);
     for (const t of list.result.tools) assert.equal(t.inputSchema.type, 'object');
     assert.ok(!names.some((n) => /heldout/.test(n)), 'held-out seeds are not offered to agents');
 
@@ -105,14 +105,17 @@ test('mcp: handshake, tools, eval, a background loop and its report', { timeout:
     assert.equal(start.data.started, true);
     // start returns once the loop holds its lock, so a second start is refused
     assert.match((await s.call('glf_loop_start', { iterations: 1 })).data, /already running/);
-    let st;
-    for (let i = 0; i < 400; i++) {
-      st = (await s.call('glf_loop_status')).data;
-      if (!st.running && st.finished) break;
-      await sleep(200);
-    }
+    // one call waits for the loop instead of the agent writing a polling loop
+    assert.match((await s.call('glf_loop_status', { wait_seconds: 90 })).data, /wait_seconds must be <= 50/, 'kept under client tool timeouts');
+    let st = (await s.call('glf_loop_status', { wait_seconds: 50 })).data;
+    for (let i = 0; i < 3 && st.running; i++) { assert.match(st.next, /call glf_loop_status/); st = (await s.call('glf_loop_status', { wait_seconds: 50 })).data; }
+    for (let i = 0; i < 50 && !st.finished; i++) { await sleep(100); st = (await s.call('glf_loop_status')).data; }
+    assert.equal(st.running, false, JSON.stringify(st));
     assert.equal(st.finished, true, JSON.stringify(st));
     assert.equal(st.rounds.length, 3);
+    assert.ok(st.rounds.every((r) => r.seedBatch === 1), 'no rotation in a 3-round test run');
+    assert.equal(st.note, undefined);
+    assert.ok(st.log.some((l) => /结束/.test(l)), JSON.stringify(st.log));
 
     const rep = await s.call('glf_report');
     assert.equal(rep.isError, false, JSON.stringify(rep.data));
@@ -141,6 +144,19 @@ test('mcp: handshake, tools, eval, a background loop and its report', { timeout:
     const rs = await s.call('glf_rate_summary');
     assert.equal(rs.isError, false);
     assert.deepEqual(rs.data.builds, []);
+
+    // a link the human can open to play (and rate) a version
+    const play = await s.call('glf_play', { version: 'glf/v0' });
+    assert.equal(play.isError, false, JSON.stringify(play.data));
+    try {
+      assert.match(play.data.url, /^http:\/\/127\.0\.0\.1:\d+\/$/);
+      assert.match(await (await fetch(play.data.url)).text(), /__glf\/panel\.js/);
+      assert.equal((await s.call('glf_play', { version: 'glf/v0' })).data.reused, true);
+      assert.match((await s.call('glf_play', { version: 'v0' })).data, /must match/);
+    } finally {
+      const { pid } = JSON.parse(await readFile(path.join(project.root, '.glf', 'mcp', 'play.json'), 'utf8'));
+      process.kill(pid, 'SIGTERM');
+    }
   } finally {
     await s.close();
   }

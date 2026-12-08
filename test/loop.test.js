@@ -67,8 +67,8 @@ test('summary and report flag parameters pushed onto a range bound', async () =>
   assert.equal(summary.accepted, 1);
   assert.deepEqual(summary.atBound, [{ param: 'drone_stun_ticks', value: max, bound: 'max' }]);
   const { buildReport } = await import('../src/report/html.js');
-  await buildReport(runDir);
-  assert.match(readFileSync(path.join(runDir, 'report.html'), 'utf8'), /drone_stun_ticks<\/code>.*推到了上限/);
+  await buildReport(runDir, { project });
+  assert.match(readFileSync(path.join(runDir, 'report.html'), 'utf8'), /无人机撞人后瘫痪（帧）<br><small><code>drone_stun_ticks<\/code>.*推到了上限/);
 });
 
 test('loop stops when the remaining loss is below what the judge can accept', async () => {

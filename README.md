@@ -14,14 +14,17 @@ M0 实现的是架构图里**玩法列**的最小闭环：改参数、构建、�
 
 ```bash
 npm install
-npm test                                     # 33 项测试
+npm test                                     # 60 项测试
 node bin/glf.js doctor                       # 环境检查（Node ≥ 22.13、git、可选 Playwright）
 node bin/glf.js init ~/sc && cd ~/sc         # 从模板新建项目（自带 git 仓库；--template shadow-heist 换潜行模板）
 node <本仓库>/bin/glf.js eval                # 当前版本离目标多远
 node <本仓库>/bin/glf.js loop --iterations 40 --browser
 node <本仓库>/bin/glf.js report              # 打印 HTML 报告路径
-node <本仓库>/bin/glf.js play                # http://127.0.0.1:5180 试玩
+node <本仓库>/bin/glf.js play                # http://127.0.0.1:5180 试玩，玩完一局弹出问卷，答案记为真人评分
+node <本仓库>/bin/glf.js status              # 一屏看全：当前版本、有没有未提交的修改、循环、评分、目标达成情况
 ```
+
+命令行输出和 HTML 报告都是中文：体验目标用 `brief.md` 里的原话，参数用 `params.schema.json` 里的 `label`，以帧为单位的值同时给出秒数。
 
 在本仓库目录执行一次 `npm link` 后，可以直接用 `glf`。浏览器检查需要 Playwright：`npm i -D playwright && npx playwright install chromium`。
 
@@ -90,13 +93,14 @@ tool_timeout_sec = 300            # 判定改动可能要几十秒，默认 60 �
 | `glf_status` | 当前参数和区间、锁定项、brief、已接受版本数、有没有循环在跑、最近一次运行的结果 |
 | `glf_eval` | 在开发种子上评测当前版本：每个体验目标、护栏、损失。**不提供留出种子评测** |
 | `glf_loop_start` | 后台启动循环，立即返回。付费模型（`improver: llm` 或 `rate > 0`）必须带人同意过的 `budget` |
-| `glf_loop_status` | 循环在不在跑；每轮改了什么、接受没有、损失多少；日志末尾 |
+| `glf_loop_status` | 循环在不在跑；每轮改了什么、接受没有、损失多少、用的第几批开发种子；日志末尾。`wait_seconds`（≤ 50）让它等循环跑完再回答，没跑完就再调一次，agent 不用自己写轮询 |
 | `glf_loop_stop` | 让循环在当前一轮结束后停下（等于 Ctrl+C），总结和报告照常生成 |
 | `glf_report` | 一次运行的结果：停止原因、开发/留出损失、每个目标前后、护栏、改了哪些参数、被推到边界的参数、AI 评分、花费；附 HTML 报告路径 |
 | `glf_judge_edits` | **agent 自己改了游戏代码或参数后**，用同一个冻结评测器和配对判定，跟上一个提交的版本比；`commit: true` 时判定接受才提交并打标签 |
 | `glf_history` | 已接受的版本，谁接受的、为什么 |
-| `glf_baseline` / `glf_rollback` | 人的决定：只在人要求时调用 |
-| `glf_rate_summary` | 试玩评分（AI 和真人）及两者的一致性 |
+| `glf_baseline` / `glf_rollback` | 人的决定：只在人要求时调用。判定没通过、但人看过试玩后要留下的改动，走 `glf_baseline`：照常打 `glf/vN` 标签，历史里标为人的决定 |
+| `glf_play` | 在后台起试玩服务器，返回链接给人；可以指定旧版本（`glf/v2`）。玩完一局页面上弹出问卷，答案记为真人评分 |
+| `glf_rate_summary` | 试玩评分（AI 和真人）：每题平均分、问卷的分值范围和两端含义、试玩者的留言、两者的一致性 |
 
 agent 能做的和不能做的：
 
@@ -104,6 +108,8 @@ agent 能做的和不能做的：
 - 它不能借这条路改人的东西：`eval.config.json`（体验目标和护栏）、`brief.md`、`locks.json`、`rating.json`、`game/params.schema.json`（参数区间），以及被锁定的参数和文件。改了会被拒绝，要改由人来改，再用 `glf baseline` 记下来。
 - 评测器代码在 glf 仓库里，不在游戏项目里。循环运行中评测器被改，循环会中止；两次运行之间被改，`glf_status` 会提示（比较评测器指纹）。让 agent 在游戏项目目录里工作，不要让它改 glf 仓库。
 - glf 的工具不接受文件路径，只作用于启动时绑定的那个项目。
+- 提交和版本标签由 glf 的工具做，agent 不用（也不该）自己 `git commit`。
+- Claude Code 的 MCP 工具调用默认 60 秒超时（实测），所以 `wait_seconds` 上限是 50。
 
 没有 Claude Code 或 Codex 时，`scripts/mcp-agent.mjs` 是一个最小的 MCP agent（DeepSeek 调工具），用一句话驱动 glf：
 
@@ -122,14 +128,15 @@ node scripts/mcp-agent.mjs ~/my-game "先看看离目标多远，用规则改进
 | `eval [--heldout] [--json]` | 评测当前版本 |
 | `loop` | 迭代循环（`--iterations --minutes --improver rule\|llm --provider deepseek\|anthropic\|claude-cli --model --effort --budget --browser`） |
 | `report [runId]` | 生成 HTML 报告 |
-| `play` | 本地试玩当前版本 |
-| `history` | 列出被接受的版本 |
+| `play [glf/vN] [--port P]` | 本地试玩当前版本或某个已接受的版本；玩完一局弹出问卷（`rating.json`），答案记为真人评分 |
+| `status` | 当前版本、未提交的修改、循环、最近一次运行、评分条数、体验目标达成情况 |
+| `history` | 列出被接受的版本：谁接受的（循环第几轮 / 判定过的修改 / 人的决定），差距变化和把握 |
 | `baseline -m 说明` | 手动修改后，作为人类决定提交并重建基线 |
 | `rollback glf/vN` | 回滚 |
 | `codegen "指令"` | 实验：让模型改 `logic.js`，经契约自检和判定 |
 | `rate [--raters N]` | AI 评分员看试玩记录、按问卷 `rating.json` 给当前版本打分（`loop --rate N` 在循环结束时给初始和最终版本打分） |
 | `rate import <file>` | 导入外部评分（真人问卷等），格式见 `docs/contracts.md` 第 9 节 |
-| `rate summary` | 每个版本的平均分；有真人评分时显示 AI 与真人的一致性 |
+| `rate summary` | 每个版本的平均分、最近的留言；有同一版本的 AI 和真人评分时显示两者的一致性 |
 | `judge [--commit] [-m 说明]` | 判定未提交的修改（手改或 coding agent 改的代码、关卡、参数）是否比上一个版本好；`--commit` 时接受就提交并打标签 |
 | `mcp` | 作为 MCP 服务器运行（stdio），供 Claude Code / Codex 调用，见上一节 |
 

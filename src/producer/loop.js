@@ -5,6 +5,7 @@ import { promises as fs, existsSync } from 'node:fs';
 import path from 'node:path';
 import { newId, writeJson, appendJsonl, readJson, readJsonl, getPath, round, GlfError } from '../core/util.js';
 import { log } from '../core/log.js';
+import { changesText, verdictText, stopText } from '../core/labels.js';
 import * as git from '../core/git.js';
 import { generate, readSources } from '../generator/index.js';
 import { evaluate, evaluatorFingerprint, publicView, combineReports } from '../evaluator/index.js';
@@ -52,7 +53,7 @@ function nextVersionNumber(root) {
   return nums.length ? Math.max(...nums) + 1 : 1;
 }
 
-async function commitAccepted(project, cand, decision, iteration, runId, prevLoss) {
+async function commitAccepted(project, cand, decision, iteration, runId, prevLoss, newLoss) {
   const n = nextVersionNumber(project.root);
   await writeJson(path.join(project.root, 'params.json'), cand.params);
   const record = {
@@ -63,6 +64,7 @@ async function commitAccepted(project, cand, decision, iteration, runId, prevLos
     iteration,
     decision: { reason: decision.reason, pImprove: round(decision.pImprove), improvement: round(decision.improvement) },
     lossBefore: round(prevLoss),
+    lossAfter: round(newLoss), // both on the dev seeds; decision.improvement may come from more seeds (stage 2)
     params: cand.params,
     manifest: cand.manifest,
   };
@@ -136,7 +138,7 @@ export async function runLoop(project, opts = {}) {
   const iterFile = path.join(runDir, 'iterations.jsonl');
   const evalCache = path.join(project.glfDir, 'evals');
   let stopRequested = false;
-  const onSigint = () => { stopRequested = true; log.warn('\n[glf] stop requested; finishing the current iteration...'); };
+  const onSigint = () => { stopRequested = true; log.warn('\n[glf] 收到停止请求：做完这一轮就停，报告照常生成…'); };
   process.once('SIGINT', onSigint);
 
   try {
@@ -184,8 +186,8 @@ export async function runLoop(project, opts = {}) {
       limits: { iterations, minutes, budget: Number.isFinite(budgetAmount) ? budgetAmount : null, currency },
       baseline: { id: base.id, loss: baseReport.loss },
     });
-    log.info(`[glf] run ${runId}`);
-    log.info(`[glf] improver=${improver.name} evaluator=${fingerprint} baseline=${base.id} loss=${baseReport.loss.toFixed(3)}`);
+    log.info(`[glf] 开始 ${runId}：改进器 ${improver.name}，起点差距 ${baseReport.loss.toFixed(3)}（0 表示目标全部达成）`);
+    log.debug(`[glf] evaluator=${fingerprint} baseline=${base.id}`);
 
     const history = [];
     let stopReason = null;
@@ -209,7 +211,7 @@ export async function runLoop(project, opts = {}) {
       if (rotateEvery && i > 1 && (i - 1) % rotateEvery === 0) {
         epoch++;
         baseReport = await evalOn(base, devSet());
-        log.info(`[glf] rotated dev seeds (epoch ${epoch}); baseline loss on the new seeds ${baseReport.loss.toFixed(3)}`);
+        log.info(`[glf] 换一批开发种子（第 ${epoch + 1} 批，免得只对一批局面调参）：当前版本在新种子上的差距 ${baseReport.loss.toFixed(3)}`);
       }
       const rec = { iteration: i, startedAt: new Date().toISOString(), baseline: base.id, seedSet: devSet(), lossBefore: baseReport.loss };
 
@@ -223,7 +225,7 @@ export async function runLoop(project, opts = {}) {
         rec.error = `improver: ${e.message}`;
         if (e.usage) await budget.record({ worker: 'improver', model: provider?.model, kind: 'llm', failed: true, ...e.usage });
         await appendJsonl(iterFile, rec);
-        log.warn(`[${i}] improver error: ${e.message}`);
+        log.warn(`[${i}] 改进器出错：${e.message}`);
         if (e.fatal) { stopReason = `improver: ${e.message}`; break; }
         if (consecutiveErrors >= 3) { stopReason = 'improver failed 3 times in a row (circuit breaker)'; break; }
         continue;
@@ -269,7 +271,7 @@ export async function runLoop(project, opts = {}) {
         rec.targetsAfter = report.targets.map((t) => ({ metric: t.metric, value: round(t.value), met: t.met }));
         rec.guardrailsBroken = report.guardrails.filter((g) => !g.ok).map((g) => ({ metric: g.metric, value: typeof g.value === 'number' ? round(g.value) : g.value }));
         if (decision.accept) {
-          rec.version = await commitAccepted(project, cand, decision, i, runId, baseReport.loss);
+          rec.version = await commitAccepted(project, cand, decision, i, runId, baseReport.loss, report.loss);
           base = cand;
           baseReport = report;
           params = candParams;
@@ -283,8 +285,7 @@ export async function runLoop(project, opts = {}) {
       });
       rec.durationMs = Date.now() - t0;
       await appendJsonl(iterFile, rec);
-      const mark = rec.decision?.accept ? `ACCEPT v${rec.version}` : 'reject';
-      log.info(`[${i}] ${JSON.stringify(proposal.changes)} -> ${mark}: ${rec.decision?.reason}`);
+      log.info(`[${i}] ${changesText(proposal.changes, project.schema, project.tickRate)} → ${verdictText(rec, { schema: project.schema, evalConfig: project.evalConfig })}`);
     }
 
     const initialDev = epoch === 0 ? initial.report : await evalOn(initial.candidate, devSet());
@@ -315,7 +316,7 @@ export async function runLoop(project, opts = {}) {
       }
       if (base.id === initial.candidate.id && panel.initial) panel.final = panel.initial;
       ratings = { questionnaire: questionnaire.version, rater: `${rater.name}:${rater.model}`, raters: rate, ...panel, delta: panelDelta(panel.initial, panel.final, questionnaire) };
-      if (ratings.delta) log.info(`[glf] AI panel, final vs initial: ${Object.entries(ratings.delta).map(([k, v]) => `${k} ${v >= 0 ? '+' : ''}${v}`).join(', ')}`);
+      if (ratings.delta) log.info(`[glf] AI 评分员：最终版本比初始版本 ${Object.entries(ratings.delta).map(([k, v]) => `${questionnaire.questions.find((x) => x.id === k)?.short || k} ${v >= 0 ? '+' : ''}${v}`).join('，')}`);
     }
 
     let browserResult = null;
@@ -325,7 +326,7 @@ export async function runLoop(project, opts = {}) {
       } catch (e) {
         browserResult = { ok: false, error: e.message };
       }
-      log.info(`[glf] browser check: ${browserResult.ok ? 'ok' : `FAILED ${browserResult.error || ''}`}`);
+      log.info(`[glf] 浏览器检查：${browserResult.ok ? '通过' : `失败 ${browserResult.error || ''}`}`);
     }
 
     const iters = await readJsonl(iterFile);
@@ -358,7 +359,8 @@ export async function runLoop(project, opts = {}) {
       overfitWarning: heldoutFinal.loss > heldoutInitial.loss + 1e-9 && baseReport.loss < initialDev.loss,
     };
     await writeJson(path.join(runDir, 'summary.json'), summary);
-    log.info(`[glf] done: ${stopReason}. accepted ${accepted.length}/${iters.length}. loss dev ${initialDev.loss.toFixed(3)} -> ${baseReport.loss.toFixed(3)}, held-out ${heldoutInitial.loss.toFixed(3)} -> ${heldoutFinal.loss.toFixed(3)}`);
+    const remeasured = epoch > 0 ? '（起点按最后一批种子重测）' : '';
+    log.info(`[glf] 结束：${stopText(stopReason)}。${iters.length} 轮里接受 ${accepted.length} 个。差距：开发种子 ${initialDev.loss.toFixed(3)} → ${baseReport.loss.toFixed(3)}${remeasured}，留出种子 ${heldoutInitial.loss.toFixed(3)} → ${heldoutFinal.loss.toFixed(3)}`);
     return { runId, runDir, summary };
   } finally {
     process.removeListener('SIGINT', onSigint);

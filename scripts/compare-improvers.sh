@@ -31,7 +31,7 @@ for spec in "$@"; do
   # shellcheck disable=SC2086
   (cd "$out/$name" && node "$glf" loop --iterations 20 --minutes 40 $args > "$out/$name.log" 2>&1) \
     || echo "   $name exited with an error, see $out/$name.log" >&2
-  grep -E 'done:' "$out/$name.log" | sed 's/^/   /' || true
+  grep -E 'done:|结束：' "$out/$name.log" | sed 's/^/   /' || true
 done
 
 node "$here/summarize-runs.mjs" "$out"

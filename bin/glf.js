@@ -4,14 +4,16 @@ import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { initProject, loadProject, listTemplates, TOOL_ROOT } from '../src/project.js';
+import { initProject, loadProject, listTemplates, versionsByKey, TOOL_ROOT } from '../src/project.js';
 import { generate, readSources } from '../src/generator/index.js';
 import { generateCode, adoptLogic } from '../src/generator/codegen.js';
 import { evaluate, evaluatorFingerprint, publicView } from '../src/evaluator/index.js';
 import { judge } from '../src/evaluator/judge.js';
 import { browserCheck } from '../src/evaluator/browser.js';
 import { runLoop } from '../src/producer/loop.js';
-import { judgeEdits } from '../src/producer/edits.js';
+import { judgeEdits, buildAt } from '../src/producer/edits.js';
+import { playRoutes, PANEL_TAG } from '../src/rating/play-panel.js';
+import { goalLabels, targetLabel, metricLabel, paramLabel, band, padW, verdictText, stopText } from '../src/core/labels.js';
 import { createBudget, money } from '../src/producer/budget.js';
 import { createProvider, defaultProviderName } from '../src/providers/index.js';
 import { buildReport } from '../src/report/html.js';
@@ -48,7 +50,8 @@ const HELP = `glf — Game Loop Factory (M1)
   rate import <file>                      导入外部评分（真人问卷等，JSONL 或 JSON 数组）
   rate summary                            每个版本的平均分；有真人评分时显示 AI 与真人的一致性
   report [runId]                          生成并打印 HTML 报告路径（默认最近一次）
-  play [--port P]                         本地起服务试玩当前版本
+  play [glf/vN] [--port P]                浏览器里试玩当前版本（或某个旧版本）；玩完在页面上打分，记为真人评分
+  status                                  现在什么情况：当前版本、未提交的修改、循环在不在跑、离目标多远
   history                                 列出被接受的版本
   baseline [-m 说明]                      手动修改后：作为人类决定提交，并重建基线
   rollback <tag>                          回滚到某个版本（如 glf/v2）
@@ -75,16 +78,43 @@ function parseArgs(argv) {
   return args;
 }
 
-function printTargets(view) {
+function printTargets(view, project) {
+  const goals = goalLabels(project?.brief);
+  const met = view.targets.filter((t) => t.met).length;
+  log.info(`  体验目标（brief.md，按优先级）：达成 ${met}/${view.targets.length}`);
   for (const t of view.targets) {
-    const bandTxt = t.min !== undefined && t.max !== undefined ? `${t.min}–${t.max}` : t.min !== undefined ? `≥${t.min}` : `≤${t.max}`;
-    log.info(`  ${t.met ? '✓' : '✗'} #${t.goal} ${t.metric.padEnd(26)} ${String(t.value).padEnd(7)} target ${bandTxt}`);
+    log.info(`  ${t.met ? '✓' : '✗'} ${t.goal}. ${padW(targetLabel(t, goals), 30)} ${padW(fmtValue(t.value), 7)} 要求 ${padW(band(t), 10)} ${t.metric}`);
   }
+  const broken = view.guardrails.filter((g) => !g.ok);
+  log.info(`  体验底线和硬性要求：${broken.length ? `${broken.length} 条没守住` : `${view.guardrails.length} 条全部守住`}`);
   for (const g of view.guardrails) {
-    const limit = g.min !== undefined ? ` (≥ ${g.min})` : g.max !== undefined && g.max !== 0 ? ` (≤ ${g.max})` : '';
-    log.info(`  ${g.ok ? '✓' : '✗'} guardrail ${g.metric} = ${g.value}${limit}`);
+    const rule = project?.evalConfig?.guardrails?.find((x) => x.metric === g.metric) || g;
+    log.info(`  ${g.ok ? '✓' : '✗'} ${padW(metricLabel(g.metric, rule), 32)} ${padW(fmtValue(g.value), 7)} ${band(g)}`);
   }
-  log.info(`  loss = ${view.loss}`);
+  log.info(`  差距 ${view.loss}（0 表示目标全部达成）`);
+}
+
+const fmtValue = (v) => (typeof v === 'number' ? String(Math.round(v * 1000) / 1000) : String(v));
+
+async function historyRows(project) {
+  const dir = path.join(project.root, 'history');
+  const files = existsSync(dir) ? (await fs.readdir(dir)).filter((f) => f.endsWith('.json')).sort() : [];
+  return files.map((f) => {
+    const r = JSON.parse(readFileSync(path.join(dir, f), 'utf8'));
+    const by = r.runId ? `循环 第 ${r.iteration} 轮` : r.by === 'edits' ? '判定过的修改' : '人的决定';
+    const d = r.decision;
+    let what = r.note || '';
+    if (d && typeof r.lossBefore === 'number' && typeof d.improvement === 'number') {
+      // stage 2 judges on more seeds than lossBefore was measured on: older
+      // records have no lossAfter, so read both numbers from the judge's reason
+      const m = /loss (-?[\d.]+) -> (-?[\d.]+)/.exec(d.reason || '');
+      const [a, b] = typeof r.lossAfter === 'number' ? [r.lossBefore, r.lossAfter] : m ? [Number(m[1]), Number(m[2])] : [r.lossBefore, r.lossBefore - d.improvement];
+      const more = /^with (\d+) seeds/.exec(d.reason || '');
+      const sure = d.pImprove !== undefined ? `（${more ? `加测到 ${more[1]} 局后，` : ''}${Math.round(d.pImprove * 100)}% 把握更好）` : '';
+      what = `差距 ${fmtValue(a)} → ${fmtValue(b)}${sure}${r.by === 'edits' && r.note ? `：${r.note}` : ''}`;
+    } else if (what.startsWith('human: ')) what = what.slice(7);
+    return { tag: `glf/v${r.version}`, by, what };
+  });
 }
 
 async function latestRunDir(project) {
@@ -111,7 +141,7 @@ const commands = {
     const dir = args._[1];
     if (!dir) throw new Error('usage: glf init <dir> [--template name]');
     await initProject(path.resolve(dir), args.template || 'spark-courier');
-    log.info(`created ${path.resolve(dir)}\nnext:\n  cd ${dir}\n  glf eval\n  glf loop --iterations 12 --browser`);
+    log.info(`已创建 ${path.resolve(dir)}\n下一步：\n  cd ${dir}\n  glf eval        看当前版本离 brief.md 里的体验目标有多远\n  glf loop        自动调（规则改进器，不花钱）\n  glf play        浏览器里试玩，玩完可以打分\n目标的文字在 brief.md，数字区间在 eval.config.json（两处都归你，改了用 glf baseline 记下来）。`);
   },
 
   async doctor() {
@@ -156,8 +186,8 @@ const commands = {
     const report = await evaluate({ candidate: cand, evalConfig: project.evalConfig, seedSet, secret: project.secret, cacheDir: path.join(project.glfDir, 'evals') });
     const view = publicView(report);
     if (args.json) { process.stdout.write(`${JSON.stringify(view, null, 2)}\n`); return; }
-    log.info(`build ${cand.id} · ${seedSet} seeds × ${project.evalConfig.tiers.length} agents · ${report.durationMs} ms${report.cached ? ' (cached)' : ''}`);
-    printTargets(view);
+    log.info(`版本 ${cand.id} · ${seedSet === 'dev' ? '开发' : '留出'}种子 ${report.seedCount} 个 × 试玩 AI ${project.evalConfig.tiers.length} 档 · ${report.durationMs} ms${report.cached ? '（缓存）' : ''}`);
+    printTargets(view, project);
   },
 
   async loop(args, project) {
@@ -172,9 +202,23 @@ const commands = {
       browserCheck,
       rate: Number(args.rate || 0),
     });
-    const report = await buildReport(runDir);
-    log.info(`report: ${report}`);
-    if (summary.overfitWarning) log.warn('warning: held-out loss got worse — possible overfitting to dev seeds; review before shipping');
+    const report = await buildReport(runDir, { project });
+    const goals = goalLabels(project.brief);
+    const t = summary.final.dev.targets;
+    const missed = t.filter((x) => !x.met);
+    const heldMet = summary.final.heldout.targets.filter((x) => x.met).length;
+    log.info(`\n目标达成：开发种子 ${t.length - missed.length}/${t.length}，留出种子 ${heldMet}/${t.length}${heldMet !== t.length - missed.length ? '（两批局面结果不同，说明有的目标正卡在区间边缘）' : ''}`);
+    if (missed.length) log.info(`还差：${missed.map((x) => `${targetLabel(x, goals)}（现在 ${fmtValue(x.value)}，要求 ${band(x)}）`).join('；')}`);
+    if (summary.atBound.length) log.warn(`注意：${summary.atBound.map((b) => `${paramLabel(b.param, project.schema)} 到了${b.bound === 'max' ? '上限' : '下限'} ${b.value}`).join('，')}。这常是"刷分"的信号，建议试玩确认。`);
+    if (summary.overfitWarning) log.warn('注意：留出种子上的差距变大了，可能只是对开发种子调得好。上线前请复核。');
+    log.info(`报告：${report}`);
+    log.info('下一步：');
+    log.info('  glf play                    试玩最终版本（玩完可以直接在页面上打分）');
+    if (missed.length) {
+      log.info('  glf loop                    接着调');
+      if (args.improver !== 'llm') log.info('  glf loop --improver llm --budget 1   换大模型改进器（DeepSeek 一般 ¥0.1~0.5 达成）');
+    }
+    log.info('  glf history / glf rollback glf/vN   看版本、回滚');
   },
 
   async rate(args, project) {
@@ -189,21 +233,33 @@ const commands = {
     }
     if (sub === 'summary') {
       const all = await readRatings(project);
-      const rows = summarizeRatings(all, q);
-      if (!rows.length) { log.info(`no ratings for questionnaire v${q.version} yet; run "glf rate"`); return; }
+      const versionsOf = await versionsByKey(project);
+      const rows = summarizeRatings(all, q, { versionsOf });
+      if (!rows.length) { log.info(`问卷 v${q.version} 还没有评分：glf play 自己玩着打分，或 glf rate 请 AI 评审`); return; }
       const ids = q.questions.map((x) => x.id);
-      log.info(`questionnaire v${q.version}; columns: ${ids.join(' ')}`);
+      const name = (x) => x.short || x.id;
+      const nameOf = (r) => (r.candidate.version !== undefined ? `v${r.candidate.version}` : versionsOf.get(r.candidate.key)?.map((v) => `v${v}`).join(',') || r.candidate.id);
+      log.info(`问卷 v${q.version}，${q.scale[0]}~${q.scale[1]} 分。每题两端：${q.questions.map((x) => `${name(x)}（${x.low} → ${x.high}）`).join('；')}`);
+      log.info(`  ${padW('版本', 18)}${padW('谁', 10)}${q.questions.map((x) => padW(name(x), 9)).join('')}`);
       for (const row of rows) {
-        const label = row.versions.length ? `v${row.versions.join(',v')}` : row.ids[0] || row.key.slice(0, 12);
+        const label = row.versions.length ? `v${row.versions.join(',v')}` : `${row.ids[0] || row.key.slice(0, 12)}（未成版本）`;
         for (const kind of ['ai', 'human']) {
-          if (row[kind].n) log.info(`  ${label.padEnd(16)} ${kind.padEnd(5)} n=${String(row[kind].n).padEnd(3)} ${ids.map((id) => String(row[kind].mean[id]).padEnd(5)).join(' ')}`);
+          if (row[kind].n) log.info(`  ${padW(label, 18)}${padW(`${kind === 'ai' ? 'AI' : '真人'} ${row[kind].n} 份`, 10)}${ids.map((id) => padW(String(row[kind].mean[id]), 9)).join('')}`);
+        }
+      }
+      const notes = all.filter((r) => r.notes && r.questionnaire === q.version).slice(-8);
+      if (notes.length) {
+        log.info('最近的留言：');
+        for (const r of notes) {
+          const game = r.source?.kind === 'play' && r.source.plays?.[0] ? `，${{ won: '赢了', lost: '输了' }[r.source.plays[0].result] || '没玩完'}${r.source.plays[0].seconds != null ? ` ${r.source.plays[0].seconds} 秒` : ''}` : '';
+          log.info(`  ${nameOf(r)} ${r.rater.kind === 'ai' ? 'AI' : '真人'} ${r.rater.id}${game}：${r.notes}`);
         }
       }
       const ag = agreement(all, q);
       if (ag.builds) {
-        log.info(`AI vs human over ${ag.builds} build(s) rated by both:`);
-        for (const [id, a] of Object.entries(ag.perQuestion)) log.info(`  ${id.padEnd(12)} spearman ${a.spearman ?? `– (need ${ag.minBuilds} builds)`}  mean gap ${a.meanAbsGap}`);
-      } else log.info('no build has both AI and human ratings yet: agreement unknown');
+        log.info(`AI 和真人的一致性（${ag.builds} 个版本两边都评过）：`);
+        for (const x of q.questions) { const a = ag.perQuestion[x.id]; log.info(`  ${padW(name(x), 10)}排序相关 ${a.spearman ?? `–（要至少 ${ag.minBuilds} 个版本）`}  平均差 ${a.meanAbsGap}`); }
+      } else log.info('还没有哪个版本同时有 AI 和真人评分，暂时比不了两者是否一致');
       return;
     }
     const provider = providerFrom(args);
@@ -227,29 +283,63 @@ const commands = {
   async report(args, project) {
     const dir = args._[1] ? path.join(project.glfDir, 'runs', args._[1]) : await latestRunDir(project);
     if (!dir) throw new Error('no finished runs yet; run "glf loop" first');
-    log.info(await buildReport(dir));
+    log.info(await buildReport(dir, { project }));
   },
 
   async play(args, project) {
-    const cand = await generate({ project, params: project.params, origin: { by: 'human' } });
-    const server = await serveDir(cand.dir, { port: Number(args.port || 5180) });
-    log.info(`playing build ${cand.id}: ${server.url}  (Ctrl+C to stop)`);
+    const ref = args._[1];
+    const cand = ref ? (await buildAt(project, ref)).cand : await generate({ project, params: project.params, origin: { by: 'human' } });
+    if (!cand.ok) throw new Error(`${ref || '当前版本'}没通过自检：${cand.selfCheck.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join('; ')}`);
+    const q = existsSync(path.join(project.root, 'rating.json')) ? await loadQuestionnaire(project) : null;
+    const opts = q ? { inject: PANEL_TAG, routes: playRoutes({ project, candidate: cand, version: ref || null, questionnaire: q }) } : {};
+    const want = Number(args.port ?? 5180);
+    let server;
+    try {
+      server = await serveDir(cand.dir, { ...opts, port: want });
+    } catch (e) {
+      if (e.code !== 'EADDRINUSE') throw e;
+      server = await serveDir(cand.dir, { ...opts, port: 0 });
+    }
+    log.info(`试玩 ${ref || '当前版本'}（构建 ${cand.id}）：${server.url}`);
+    log.info(q ? '玩完一局会弹出问卷，也可以随时点右下角的按钮打分；答案记为真人评分（glf rate summary 查看）。Ctrl+C 结束。' : 'Ctrl+C 结束。');
     await new Promise(() => {});
   },
 
   async history(args, project) {
-    const files = existsSync(path.join(project.root, 'history')) ? (await fs.readdir(path.join(project.root, 'history'))).filter((f) => f.endsWith('.json')).sort() : [];
-    if (!files.length) { log.info('no accepted versions yet'); return; }
-    for (const f of files) {
-      const r = JSON.parse(readFileSync(path.join(project.root, 'history', f), 'utf8'));
-      log.info(`glf/v${r.version}  ${r.candidate}  ${r.decision?.reason || r.note || ''}`);
+    const rows = await historyRows(project);
+    if (!rows.length) { log.info('还没有被接受的版本（glf/v0 是模板原样）'); return; }
+    for (const r of rows) log.info(`${padW(r.tag, 8)} ${padW(r.by, 22)} ${r.what}`);
+  },
+
+  async status(args, project) {
+    const tags = git.listTags(project.root);
+    const dirty = git.dirtyFiles(project.root);
+    const rows = await historyRows(project);
+    log.info(`项目 ${project.root}`);
+    log.info(`当前版本 ${tags[tags.length - 1] || '（无标签）'}${rows.length ? `，最近一次接受：${rows[rows.length - 1].by}` : ''}`);
+    log.info(dirty.length ? `未提交的修改：${dirty.join('，')}（glf judge 看判定结论，glf baseline 作为你的决定接受）` : '没有未提交的修改');
+    const lockFile = path.join(project.glfDir, 'loop.lock');
+    let running = null;
+    if (existsSync(lockFile)) {
+      const { pid, since } = JSON.parse(readFileSync(lockFile, 'utf8'));
+      try { process.kill(pid, 0); running = { pid, since }; } catch { running = null; }
     }
+    log.info(running ? `循环正在跑（进程 ${running.pid}，开始于 ${running.since}）` : '没有循环在跑');
+    const dir = await latestRunDir(project);
+    if (dir) {
+      const s = JSON.parse(readFileSync(path.join(dir, 'summary.json'), 'utf8'));
+      log.info(`最近一次运行 ${s.runId}：${stopText(s.stopReason)}，${s.iterations} 轮里接受 ${s.accepted} 个，报告 ${path.join(dir, 'report.html')}`);
+    }
+    const ratings = existsSync(path.join(project.glfDir, 'ratings.jsonl')) ? readFileSync(path.join(project.glfDir, 'ratings.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+    if (ratings.length) log.info(`试玩评分：AI ${ratings.filter((r) => r.rater.kind === 'ai').length} 条，真人 ${ratings.filter((r) => r.rater.kind === 'human').length} 条（glf rate summary）`);
+    log.info('');
+    printTargets(publicView(await evaluate({ candidate: await generate({ project, params: project.params, origin: { by: 'human' } }), evalConfig: project.evalConfig, seedSet: 'dev', secret: project.secret, cacheDir: path.join(project.glfDir, 'evals') })), project);
   },
 
   async baseline(args, project) {
     const cand = await generate({ project, params: project.params, origin: { by: 'human', note: args.m || 'manual edit' } });
     if (!cand.ok) {
-      log.error(`your version fails the contract self-check, fix it first:\n${cand.selfCheck.checks.filter((c) => !c.pass).map((c) => `  - ${c.name}: ${c.detail}`).join('\n')}`);
+      log.error(`这个版本没通过自检，先修好：\n${cand.selfCheck.checks.filter((c) => !c.pass).map((c) => `  - ${c.name}: ${c.detail}`).join('\n')}`);
       process.exitCode = 2;
       return;
     }
@@ -261,8 +351,8 @@ const commands = {
     git.commitAll(project.root, `glf: human baseline v${n} — ${args.m || 'manual edit'}`);
     git.tag(project.root, `glf/v${n}`, `human baseline: ${args.m || 'manual edit'}`);
     const report = await evaluate({ candidate: cand, evalConfig: project.evalConfig, seedSet: 'dev', secret: project.secret, cacheDir: path.join(project.glfDir, 'evals') });
-    log.info(`accepted your edit as glf/v${n} (human decisions are not judged). new baseline:`);
-    printTargets(publicView(report));
+    log.info(`已记为 glf/v${n}（人的决定，不经裁判；history 里标为人的决定）。从这里重新开始，现在的情况：`);
+    printTargets(publicView(report), project);
   },
 
   async rollback(args, project) {
@@ -276,17 +366,21 @@ const commands = {
 
   async judge(args, project) {
     const r = await judgeEdits(project, { commit: !!args.commit, message: args.m || '' });
-    log.info(`changed: ${r.changed.join(', ')}`);
+    log.info(`改了：${r.changed.join('，')}`);
     if (!r.before) {
-      log.info(`reject: ${r.reason}\n${(r.problems || []).map((p) => `  - ${p}`).join('\n')}`);
+      log.info(`拒绝：构建没通过自检\n${(r.problems || []).map((p) => `  - ${p}`).join('\n')}`);
       process.exitCode = 2;
       return;
     }
-    log.info(`judge: ${r.accept ? 'ACCEPT' : 'reject'} — ${r.reason}`);
-    printTargets(r.after);
-    if (r.committed) log.info(`committed and tagged glf/v${r.version}`);
-    else if (r.accept) log.info('not committed: run "glf judge --commit -m ..." to keep it as a version');
-    else process.exitCode = 2;
+    const rec = { decision: r, lossBefore: r.before.loss, lossAfter: r.after.loss, guardrailsBroken: r.after.guardrails.filter((g) => !g.ok), version: r.version };
+    log.info(`判定：${verdictText(rec, { schema: project.schema, evalConfig: project.evalConfig })}`);
+    printTargets(r.after, project);
+    if (r.committed) log.info(`已提交并打标签 glf/v${r.version}`);
+    else if (r.accept) log.info('还没提交：要保留它，运行 glf judge --commit -m "说明"');
+    else {
+      log.info('没提交，修改还在工作区。如果这是你有意的设计决定（比如为了公平宁可让目标变差），运行 glf baseline -m "原因" 直接接受，再用 glf loop 把目标调回来。');
+      process.exitCode = 2;
+    }
   },
 
   // stdout is the protocol channel from here on: every log line goes to stderr
@@ -324,7 +418,7 @@ const commands = {
     const report = await evaluate({ candidate: cand, evalConfig: project.evalConfig, secret: project.secret, cacheDir: evalCache, expectFingerprint: fp });
     const decision = judge(baseReport, report, project.evalConfig);
     log.info(`judge: ${decision.accept ? 'ACCEPT' : 'reject'} — ${decision.reason}`);
-    printTargets(publicView(report));
+    printTargets(publicView(report), project);
     if (decision.accept || args.adopt) {
       await adoptLogic(project, cand);
       log.info(`wrote game/logic.js from ${cand.id}. review the diff, then run: glf baseline -m "codegen: ${instruction.slice(0, 40)}"`);

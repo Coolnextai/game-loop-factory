@@ -4,12 +4,13 @@
 
 ## 现状
 
-- 代码在 GitHub 私有仓库 `JunyeZzzz/game-loop-factory`，`npm test` 56 项通过。
+- 代码在 GitHub 私有仓库 `JunyeZzzz/game-loop-factory`，`npm test` 60 项通过。
 - **M1-1 测量精度已完成**：48 个开发种子、每 10 轮轮换、两段判定（不确定时加 48 个补测种子再判）。DeepSeek 5 次运行全部达成目标，4 次留出损失为 0。但复查发现 5 个最终配置里 4 个在"刷分"（长时间无敌或只剩 1 架无人机），见 `docs/03` 的"M1 进展记录"。
 - **M1-2 设计护栏已完成**：评测器从观察契约算体验指标；模板加了"无敌时间 ≤ 35%""被追时间 ≥ 65%"两条护栏。DeepSeek 5 次运行全部在护栏内达成目标，留出损失全为 0，没有参数被推到边界。下一个可能的捷径是"血量加满"，要不要限制由人来定（见 `docs/03`）。
 - **M1-3 真人评测入口已完成**（现在由 AI 代打）：问卷 `rating.json`、评分记录 `.glf/ratings.jsonl`、`glf rate` / `rate import` / `rate summary`、`loop --rate N`。AI 评分员能识别"太难、不公平"，但分不出细微的刷分，所以它只是第二意见。真人评分用 `glf rate import` 导入同一格式。
 - **M1-4 第二个模板已完成**：`shadow-heist`（潜行），评测器没为它改一行。DeepSeek flash 5 次里 4 次在 ≤ 13 轮内达成目标，护栏拦下了"让守卫变聋"。两个问题要人定：① 6 次里 5 次把机会数推到上限（和火花信使的"血量加满"同一种捷径）；② AI 评分员指出警报后没有反应时间、复活后马上又被抓，本地复现属实。见 `docs/03` 的 M1-4。
-- **M1-5 MCP 服务器已完成**：`glf mcp` 让 Claude Code / Codex 用一句话驱动 glf（评测、后台跑循环、读报告、解释）。agent 自己改的代码交给 `glf_judge_edits`（命令行 `glf judge`），由冻结评测器判定，人的文件改不了。官方 MCP SDK 客户端和一个 DeepSeek 驱动的 agent（`scripts/mcp-agent.mjs`）都验证过；真正的 Claude Code 客户端还没跑（撞上账号用量上限）。见 `docs/03` 的 M1-5。
+- **M1-5 MCP 服务器已完成**：`glf mcp` 让 Claude Code / Codex 用一句话驱动 glf（评测、后台跑循环、读报告、解释）。agent 自己改的代码交给 `glf_judge_edits`（命令行 `glf judge`），由冻结评测器判定，人的文件改不了。官方 MCP SDK 客户端和一个 DeepSeek 驱动的 agent（`scripts/mcp-agent.mjs`）都验证过；真正的 Claude Code 客户端也跑通了（一句话，规则改进器 20 轮，解释数字全对）。见 `docs/03` 的 M1-5。
+- **人的流程打磨已完成**：扮演开发者在 Claude Code 里多轮对话走完"看差距 → 花钱调参 → 让 agent 改机制 → 试玩打分 → 人拍板留下"，修了 9 处别扭（评测器 `deathRate` 在潜行模板里恒为 0、工具超时、帧秒换算、agent 不知道人拍板该用 `glf_baseline` 等）。新增 `glf status`、`glf play glf/vN`、试玩页内问卷（真人评分）、`glf_play`、中文输出。没定的设计问题（命数上限、达标后手感改动怎么判、agent 能否提议新参数）列在 `docs/03` 的"人的流程打磨"。
 - 规则改进器端到端跑过多次：40 轮约半分钟，开发种子损失 4.5 → 0.3；20 轮停在 1.06。
 - **DeepSeek 已在真实 API 上验证**（2026-12-08）：
   - 改进器：`deepseek-flash` 和 `deepseek-v4-pro` 共 8 次运行，7 次在 2~8 轮内达成全部体验目标，每次成功花费 ¥0.02~0.4；规则改进器 20 轮未达成。对比数据和结论见 `docs/03` 的"第 11 条验收记录"。
@@ -34,7 +35,7 @@
 
 1. 人来决定：两个模板的血量/机会数要不要收窄或锁定（`docs/03` M1-2 结论第 3 条、M1-4 结论第 3 条）。
 2. 人来决定：影子窃贼要不要加"警报后反应窗口"和"送回最近的战利品处"，改完重新校准目标（`docs/03` M1-4 结论第 4 条）。
-3. 在真正的 Claude Code 里跑一次"一句话驱动"（`claude mcp add glf -- node <repo>/bin/glf.js mcp --project <game>`），补完 M1 最后一条验收。
+3. 人来决定：目标全部达成后，手感上的改动怎么判（写成新目标/护栏，还是由人和试玩评分说了算）；agent 能不能提议新参数（`docs/03`"人的流程打磨"）。
 4. M1 剩下的范围：本地网页工作台（并排对比两个版本、接受/拒绝/回滚按钮）、规则改进器的组合步、`glf gc`、性能护栏改成相对基线。
 5. 拿到 Claude 凭据后，用同一套对比脚本测 Claude。
 
@@ -47,5 +48,8 @@
 - 正在运行的循环会在每次评测时从磁盘加载 `src/evaluator/` 下的文件：做对比实验时别在运行中改这些文件。
 - DeepSeek 价格表在 `src/providers/deepseek.js` 的 `PRICES`，需要人工和官网同步。
 - `glf mcp` 的 stdout 是协议通道：`src/` 里不要直接写 stdout，一律用 `log`（MCP 模式下 `logToStderr()` 把它全部转到 stderr）。沙箱子进程和 git 的输出都是管道，不受影响。
-- `glf_loop_start` 启动的循环是脱离的子进程，日志在项目的 `.glf/mcp/loop-<时间>.log`；MCP 服务器退出不会停掉它，要停用 `glf_loop_stop`。
+- `glf_loop_start` 启动的循环是脱离的子进程，日志在项目的 `.glf/mcp/loop-<时间>.log`；MCP 服务器退出不会停掉它，要停用 `glf_loop_stop`。`glf_play` 的试玩服务器同样是脱离的子进程（`.glf/mcp/play.json` 记着 pid）。
+- MCP 客户端的工具调用一般 60 秒超时：会等的工具（`glf_loop_status` 的 `wait_seconds`）上限 50 秒，别调大。
+- 用户看到的文字（`src/core/labels.js`、CLI、报告）放在评测器外面，改它们不影响指纹；判定记录（`iterations.jsonl` 的 reason）保持英文原样，标签层只做翻译。
+- 评测器版本 0.4.1（修了 `deathRate`）：比较新旧运行的指纹时会不同，这是预期的。
 - 在这个云端会话里嵌套运行 `claude -p` 会用掉账号的用量（和当前会话共用一个上限），别拿它做批量测试。

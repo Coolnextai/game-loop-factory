@@ -57,7 +57,22 @@ export async function loadProject(root) {
     evalConfig: await readJson(path.join(root, 'eval.config.json')),
     schema: await readJson(path.join(root, 'game', 'params.schema.json')),
     secret: (await readJson(secretFile)).heldoutSeedBase,
+    // ticks per second, read from the meta block of game/logic.js so values in
+    // ticks can be shown in seconds (presentation only; null if not found)
+    tickRate: Number(/tickRate:\s*(\d+)/.exec(await fs.readFile(path.join(root, 'game', 'logic.js'), 'utf8'))?.[1]) || null,
   };
+}
+
+// Build key -> accepted version numbers, from the records in history/.
+export async function versionsByKey(project) {
+  const dir = path.join(project.root, 'history');
+  const out = new Map();
+  if (!existsSync(dir)) return out;
+  for (const f of (await fs.readdir(dir)).filter((x) => x.endsWith('.json')).sort()) {
+    const h = await readJson(path.join(dir, f));
+    if (h.key) out.set(h.key, [...(out.get(h.key) || []), h.version]);
+  }
+  return out;
 }
 
 // Only the experience-goal part of the brief goes to model-based improvers.

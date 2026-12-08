@@ -23,6 +23,19 @@ export const EDITABLE = ['params.json', 'GAME.md', 'game/logic.js', 'game/view.j
 const BUILD_FILES = ['logic.js', 'view.js', 'main.js', 'index.html', 'style.css', 'level.json', 'params.schema.json'];
 const OVERRIDES = ['logic.js', 'view.js', 'level.json'];
 
+// Build the version recorded at a git ref (a tag such as glf/v2, or HEAD):
+// its params and its logic, view and level. Files byte-exact, because
+// git.git() trims output and that would change the build's hashes.
+export async function buildAt(project, ref) {
+  if (!/^(HEAD|glf\/v\d+)$/.test(ref)) throw new GlfError('BAD_REF', `version must look like glf/v2 (got ${ref})`);
+  const show = (f) => execFileSync('git', ['show', `${ref}:${f}`], { cwd: project.root, encoding: 'utf8', stdio: 'pipe', maxBuffer: 64 * 1024 * 1024 });
+  let params;
+  try { params = JSON.parse(show('params.json')); } catch { throw new GlfError('NO_SUCH_VERSION', `no version ${ref} in this project (glf history lists them)`); }
+  const files = Object.fromEntries(BUILD_FILES.map((f) => [f, show(`game/${f}`)]));
+  const cand = await generate({ project, params, overrides: Object.fromEntries(OVERRIDES.map((f) => [f, files[f]])), origin: { by: 'human', note: `version ${ref}` } });
+  return { cand, params, files };
+}
+
 export async function judgeEdits(project, { commit = false, message = '' } = {}) {
   if (!git.isRepo(project.root)) throw new GlfError('NOT_A_REPO', 'the project is not a git repository');
   const changed = git.dirtyFiles(project.root);
@@ -35,11 +48,7 @@ export async function judgeEdits(project, { commit = false, message = '' } = {})
   if (other.length) throw new GlfError('NOT_IN_BUILD', `only ${EDITABLE.join(', ')} can be judged; also changed: ${other.join(', ')}`);
 
   // the last committed version, rebuilt from git
-  // byte-exact (git.git() trims output, which would change file hashes)
-  const show = (f) => execFileSync('git', ['show', `HEAD:${f}`], { cwd: project.root, encoding: 'utf8', stdio: 'pipe', maxBuffer: 64 * 1024 * 1024 });
-  const headParams = JSON.parse(show('params.json'));
-  const headFiles = Object.fromEntries(BUILD_FILES.map((f) => [f, show(`game/${f}`)]));
-  const base = await generate({ project, params: headParams, overrides: Object.fromEntries(OVERRIDES.map((f) => [f, headFiles[f]])), origin: { by: 'human', note: 'last committed version' } });
+  const { cand: base, params: headParams, files: headFiles } = await buildAt(project, 'HEAD');
   if (!base.ok) throw new GlfError('BASELINE_BROKEN', 'the last committed version fails its self-check');
   // checked here as well as in generate(): a cached build (say, from an
   // earlier `glf eval` of the same edit) skips the generator's lock check
@@ -68,6 +77,8 @@ export async function judgeEdits(project, { commit = false, message = '' } = {})
     accept: decision.accept,
     reason: decision.reason,
     stage: decision.stage,
+    pImprove: decision.pImprove,
+    improvement: decision.improvement,
     evaluatorFingerprint: fingerprint,
     guardrailFailures: decision.guardrailFailures,
     before: publicView(baseReport),
@@ -81,7 +92,7 @@ export async function judgeEdits(project, { commit = false, message = '' } = {})
     await writeJson(path.join(project.root, 'history', `v${String(n).padStart(3, '0')}-${cand.id}.json`), {
       version: n, candidate: cand.id, key: cand.key, by: 'edits', note,
       decision: { reason: decision.reason, pImprove: round(decision.pImprove), improvement: round(decision.improvement), stage: decision.stage },
-      lossBefore: round(baseReport.loss), changed, evaluatorFingerprint: fingerprint, params: cand.params, manifest: cand.manifest,
+      lossBefore: round(baseReport.loss), lossAfter: round(report.loss), changed, evaluatorFingerprint: fingerprint, params: cand.params, manifest: cand.manifest,
     });
     git.commitAll(project.root, `glf: accept edits ${cand.id} as v${n} (${decision.reason}) — ${note}`);
     git.tag(project.root, `glf/v${n}`, `judged edits: ${decision.reason}`);

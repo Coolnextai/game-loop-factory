@@ -1,16 +1,16 @@
 {
   "$comment": "Tunable parameters of the logic module. The generator rejects any params.json that leaves these ranges; locks.json can freeze individual keys.",
   "params": {
-    "player_speed":        { "type": "int", "min": 60,  "max": 260, "step": 10, "module": "movement", "unit": "milli-tiles/tick" },
-    "dash_tiles":          { "type": "int", "min": 0,   "max": 5,   "step": 1,  "module": "dash",     "unit": "tiles" },
-    "dash_cooldown_ticks": { "type": "int", "min": 15,  "max": 300, "step": 15, "module": "dash",     "unit": "ticks" },
-    "player_hp":           { "type": "int", "min": 1,   "max": 10,  "step": 1,  "module": "survival", "unit": "hits" },
-    "invuln_ticks":        { "type": "int", "min": 0,   "max": 90,  "step": 10, "module": "survival", "unit": "ticks" },
-    "drone_count":         { "type": "int", "min": 1,   "max": 4,   "step": 1,  "module": "drones",   "unit": "drones" },
-    "drone_speed":         { "type": "int", "min": 40,  "max": 220, "step": 10, "module": "drones",   "unit": "milli-tiles/tick" },
-    "drone_chase_radius":  { "type": "int", "min": 2,   "max": 20,  "step": 1,  "module": "drones",   "unit": "tiles (path distance)" },
-    "drone_stun_ticks":    { "type": "int", "min": 0,   "max": 120, "step": 15, "module": "drones",   "unit": "ticks" },
-    "time_limit_s":        { "type": "int", "min": 20,  "max": 240, "step": 5,  "module": "objective", "unit": "seconds" },
-    "cells_required":      { "type": "int", "min": 1,   "max": 9,   "step": 1,  "module": "objective", "unit": "cells" }
+    "player_speed":        { "label": "移动速度", "type": "int", "min": 60,  "max": 260, "step": 10, "module": "movement", "unit": "milli-tiles/tick" },
+    "dash_tiles":          { "label": "冲刺距离（格）", "type": "int", "min": 0,   "max": 5,   "step": 1,  "module": "dash",     "unit": "tiles" },
+    "dash_cooldown_ticks": { "label": "冲刺冷却（帧）", "type": "int", "min": 15,  "max": 300, "step": 15, "module": "dash",     "unit": "ticks" },
+    "player_hp":           { "label": "生命值", "type": "int", "min": 1,   "max": 10,  "step": 1,  "module": "survival", "unit": "hits" },
+    "invuln_ticks":        { "label": "受击后无敌（帧）", "type": "int", "min": 0,   "max": 90,  "step": 10, "module": "survival", "unit": "ticks" },
+    "drone_count":         { "label": "无人机数量", "type": "int", "min": 1,   "max": 4,   "step": 1,  "module": "drones",   "unit": "drones" },
+    "drone_speed":         { "label": "无人机速度", "type": "int", "min": 40,  "max": 220, "step": 10, "module": "drones",   "unit": "milli-tiles/tick" },
+    "drone_chase_radius":  { "label": "无人机追踪半径（格）", "type": "int", "min": 2,   "max": 20,  "step": 1,  "module": "drones",   "unit": "tiles (path distance)" },
+    "drone_stun_ticks":    { "label": "无人机撞人后瘫痪（帧）", "type": "int", "min": 0,   "max": 120, "step": 15, "module": "drones",   "unit": "ticks" },
+    "time_limit_s":        { "label": "时限（秒）", "type": "int", "min": 20,  "max": 240, "step": 5,  "module": "objective", "unit": "seconds" },
+    "cells_required":      { "label": "需要的电池数", "type": "int", "min": 1,   "max": 9,   "step": 1,  "module": "objective", "unit": "cells" }
   }
 }

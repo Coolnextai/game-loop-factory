@@ -26,7 +26,9 @@ export function tierMetrics(runs) {
   return {
     runs: n,
     winRate: wins.length / n,
-    deathRate: ok.filter((r) => r.endReason === 'hp').length / n,
+    // any loss that is not a timeout: 'hp' in spark-courier, 'caught' in
+    // shadow-heist (0.4.0 counted only 'hp', so heist always showed 0)
+    deathRate: ok.filter((r) => r.status === 'lost' && r.endReason !== 'time').length / n,
     timeoutRate: ok.filter((r) => r.endReason === 'time').length / n,
     // no wins -> treat as "used all the time" so the gap is visible, not hidden
     timeUsedRatio: ratios.length ? quantile(ratios, 0.5) : 1,

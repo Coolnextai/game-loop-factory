@@ -128,7 +128,9 @@ function means(records, q) {
 }
 
 // Mean answers per build and per rater kind (only records of this questionnaire version).
-export function summarizeRatings(ratings, q, { keys } = {}) {
+// versionsOf: Map build key -> accepted version numbers (from history/), so
+// ratings given before a build became a version are still shown under it
+export function summarizeRatings(ratings, q, { keys, versionsOf } = {}) {
   const rows = new Map();
   for (const r of ratings) {
     if (r.questionnaire !== q.version) continue;
@@ -137,12 +139,13 @@ export function summarizeRatings(ratings, q, { keys } = {}) {
     const row = rows.get(r.candidate.key);
     row.ids.add(r.candidate.id);
     if (r.candidate.version !== undefined) row.versions.add(r.candidate.version);
+    for (const v of versionsOf?.get(r.candidate.key) || []) row.versions.add(v);
     row[r.rater.kind].push(r);
   }
   return [...rows.values()].map((row) => ({
     key: row.key,
     ids: [...row.ids].filter(Boolean),
-    versions: [...row.versions],
+    versions: [...row.versions].sort((a, b) => a - b),
     ai: { n: row.ai.length, mean: row.ai.length ? means(row.ai, q) : null },
     human: { n: row.human.length, mean: row.human.length ? means(row.human, q) : null },
   }));

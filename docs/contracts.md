@@ -25,7 +25,7 @@
   targets: [{ tile, kind }], goal: { tile, open }, collected, required, events[] }
 ```
 
-位置单位为千分之一格。任何网格类游戏只要实现这个观察结构，就能直接复用现有的三档试玩 AI。
+位置单位为千分之一格。`endReason`：赢了是 `exit`；超时输是 `time`（保留字，评测的 timeoutRate 只认它）；其他输法名字由游戏自定（`hp`、`caught`……），评测的 deathRate 统计「输了且不是 time」。任何网格类游戏只要实现这个观察结构，就能直接复用现有的三档试玩 AI。
 
 ## 3. 浏览器接口 `window.__game`
 
@@ -95,13 +95,13 @@ URL 带 `?headless=1` 时不启动渲染循环，由外部驱动。
 { "version": 1,
   "context": "给测试员看的游戏说明（不写目标和指标）",
   "plays": [{ "tier": "weak", "who": "这一局是什么样的玩家" }, ...],
-  "questions": [{ "id": "fun", "text": "玩完愿意再来一局吗？", "low": "不想", "high": "很想" }, ...],
+  "questions": [{ "id": "fun", "short": "想再玩", "text": "玩完愿意再来一局吗？", "low": "不想", "high": "很想" }, ...],
   "scale": [1, 5],
   "labels": { "events": { "hit": "被撞到" }, "endReasons": { "hp": "血量耗尽" }, "collect": "能量" },
   "notes": "开放题" }
 ```
 
-改问题必须升 `version`：不同版本的分数不放在一起比。
+改问题必须升 `version`：不同版本的分数不放在一起比。`short` 是给表头和报告用的短名，可选，改它不用升版本。
 
 **评分记录**（`.glf/ratings.jsonl`，只追加）
 
@@ -109,7 +109,8 @@ URL 带 `?headless=1` 时不启动渲染循环，由外部驱动。
 { id, createdAt, questionnaire: 1,
   candidate: { id, key, version? },          // key 是构建的内容哈希，用它把同一版本的评分归到一起
   rater: { kind: "ai" | "human", id, model? },
-  source: { kind: "digest" | "play", plays?: [{ tier, seed }] },
+  source: { kind: "digest", plays: [{ tier, seed }] }      // AI 读试玩记录
+        | { kind: "play", plays: [{ result, seconds }] },  // 真人在 glf play 的页面上玩完打分（result: won/lost/running，seconds 按游戏内时间）
   answers: { <问题 id>: 整数 },               // 每题必答，在 scale 范围内
   notes?, context?: { runId, role }, usage? }
 ```
@@ -119,7 +120,9 @@ URL 带 `?headless=1` 时不启动渲染循环，由外部驱动。
 - **独立性**：它看不到 brief 里的目标、评测指标、护栏和参数值，所以给出的是"第二意见"，不是评测器的回声。测试会检查提示词里没有这些词。
 - **种子**：评分局用单独的种子区间（5000 万 ~ 1 亿，随项目密钥变化），和开发、补测、留出种子都不重叠。每个评分员看不同的局。
 
-**真人入口**：`glf rate import <file>`，接受 JSONL 或 JSON 数组。
+**真人入口一：`glf play`（或 MCP 的 `glf_play`）**。试玩服务器往游戏页面里注入一个 `<script>`（构建产物本身不改），脚本只读 `window.__game.status()` 和 `observe()`：一局从 `running` 变成别的状态时弹出问卷，也可以随时点右下角按钮打分。提交到同源的 `POST /__glf/rate`（拒绝别的网站发来的请求），服务器按问卷校验后追加为 `rater.kind: "human"` 的记录，`candidate` 是正在玩的那个构建（`glf play glf/v2` 时带 `version: 2`）。表单里的按键不会传给游戏。
+
+**真人入口二：`glf rate import <file>`**，接受 JSONL 或 JSON 数组。
 
 - 记录可以用 `candidate.version`（`glf/vN` 里的 N）代替 key，导入时按 `history/` 换成 key。
 - 全有或全无：一条不合格，整个文件都不导入，并列出每一行的问题。
@@ -128,7 +131,7 @@ URL 带 `?headless=1` 时不启动渲染循环，由外部驱动。
 **怎么用这些分数**（M1）：只记录和展示，不参与判定。
 
 - `glf loop --rate N`：结束时让 N 个 AI 评分员给初始和最终版本打分，报告里显示每题的变化和评分员写的"最无聊/最不公平的一刻"。
-- `glf rate summary`：每个版本按评分来源（AI / 真人）分别求平均。同一批版本既有 AI 又有真人评分时，给出每题的一致性：各版本平均分的秩相关（至少 3 个版本）和平均差距。
+- `glf rate summary`：每个版本按评分来源（AI / 真人）分别求平均，列出最近的留言。评分时还没成为版本的构建，事后成了版本（比如人用 `glf baseline` 留下）也按 `history/` 里的 key 归到那个版本。同一批版本既有 AI 又有真人评分时，给出每题的一致性：各版本平均分的秩相关（至少 3 个版本）和平均差距。
 - 一致性够高之前，AI 分数只作提示。真人评分攒够以后（M4），用分歧样本改评测器和画像。
 
 ## 10. MCP 工具（`glf mcp`，给 Claude Code / Codex 等 agent）
@@ -141,16 +144,17 @@ URL 带 `?headless=1` 时不启动渲染循环，由外部驱动。
 
 | 工具 | 作用 | 限制 |
 |---|---|---|
-| `glf_status` | 参数和区间、锁定、brief、已接受版本数、有没有循环在跑、最近一次运行、评测器指纹 | 评测器指纹和上次运行不同时带 `warning` |
+| `glf_status` | 参数（中文名）和区间、帧和秒的换算、锁定、brief、已接受版本数、有没有循环在跑、最近一次运行、评测器指纹 | 评测器指纹和上次运行不同时带 `warning` |
 | `glf_eval` | 开发种子上的公开视图（目标、护栏、损失） | 不提供留出种子评测 |
 | `glf_loop_start` | 后台启动 `glf loop`，等它拿到运行锁再返回；日志写 `.glf/mcp/loop-<时间>.log` | 已有循环在跑就拒绝；付费调用（`improver: llm` 或 `rate > 0`）必须带 `budget` |
-| `glf_loop_status` | 在不在跑；当前运行每轮的改动、结论、损失；日志末尾 8 行 | |
+| `glf_loop_status` | 在不在跑；当前运行每轮的改动（帧值附秒数）、结论、损失、第几批开发种子（换批时附一句说明：换批后 lossBefore 是同一版本在新种子上重测，不是退步）；跑完时给结束总结，在跑时给日志末尾 8 行 | `wait_seconds` ≤ 50：等循环结束或到时就回答，还在跑时带 `next` 提示再调一次（客户端工具超时一般是 60 秒） |
 | `glf_loop_stop` | 给循环发 SIGINT：当前一轮做完就停，照常写总结和报告 | |
 | `glf_report` | 一次运行的精简总结 + HTML 报告路径 | `runId` 只接受 `run-...` 格式 |
-| `glf_judge_edits` | 判定工作区里未提交的修改，见下 | |
+| `glf_judge_edits` | 判定工作区里未提交的修改，见下 | 拒绝时带 `next`：改、撤，或人决定留下就走 `glf_baseline`，不要自己 `git commit` |
 | `glf_history` | 已接受的版本：标签、谁接受的（循环 / 判定过的修改 / 人）、原因 | |
-| `glf_baseline` / `glf_rollback` | 人的决定 | 说明里写明"只在人要求时调用"；循环在跑时拒绝 |
-| `glf_rate_summary` | 试玩评分汇总和 AI/真人一致性 | |
+| `glf_baseline` / `glf_rollback` | 人的决定。`glf_baseline` 把工作区的修改（不管谁改的）记为新版本：提交、打 `glf/vN`、历史里标为人的决定、重新评测作为新起点 | 说明里写明"只在人说了时调用"；循环在跑时拒绝 |
+| `glf_play` | 后台起 `glf play [glf/vN] --port 0`，返回链接；同一版本已在跑就复用，换版本就关掉旧的 | 状态在 `.glf/mcp/play.json`，日志 `.glf/mcp/play.log` |
+| `glf_rate_summary` | 问卷（分值范围、每题两端含义、短名）、每个构建的 AI/真人平均分、最近 12 条留言、一致性 | |
 
 **判定外部修改**（`glf_judge_edits`，命令行 `glf judge`）：
 
