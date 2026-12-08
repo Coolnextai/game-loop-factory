@@ -59,6 +59,9 @@ glf loop --improver llm --provider claude-cli
 | `baseline -m 说明` | 手动修改后，作为人类决定提交并重建基线 |
 | `rollback glf/vN` | 回滚 |
 | `codegen "指令"` | 实验：让模型改 `logic.js`，经契约自检和判定 |
+| `rate [--raters N]` | AI 评分员看试玩记录、按问卷 `rating.json` 给当前版本打分（`loop --rate N` 在循环结束时给初始和最终版本打分） |
+| `rate import <file>` | 导入外部评分（真人问卷等），格式见 `docs/contracts.md` 第 9 节 |
+| `rate summary` | 每个版本的平均分；有真人评分时显示 AI 与真人的一致性 |
 
 ## 目录
 
@@ -69,6 +72,7 @@ src/improver/              规则改进器、大模型改进器
 src/generator/             构建（内容寻址、缓存、清单、自检）、代码生成
 src/evaluator/             沙箱、试玩 AI、结构探针、指标、判定、浏览器检查（冻结区）
 src/providers/             DeepSeek / Claude API / Claude CLI / 模拟
+src/rating/                试玩评分：问卷、试玩记录、AI 评分员、导入与一致性
 src/report/                HTML 报告
 templates/spark-courier/   原创模板游戏（Three.js）
 scripts/                   改进器对比实验（同一起点、同一批留出种子）

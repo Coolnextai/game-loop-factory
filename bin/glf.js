@@ -17,6 +17,7 @@ import { buildReport } from '../src/report/html.js';
 import { serveDir } from '../src/core/server.js';
 import { log, setLogLevel } from '../src/core/log.js';
 import { writeJson } from '../src/core/util.js';
+import { rateCandidate, loadQuestionnaire, readRatings, importRatings, summarizeRatings, agreement } from '../src/rating/index.js';
 import * as git from '../src/core/git.js';
 
 const HELP = `glf — Game Loop Factory (M0)
@@ -40,6 +41,10 @@ const HELP = `glf — Game Loop Factory (M0)
       --budget X          花费上限，按提供方的计费币种（DeepSeek 人民币，Claude 美元）
                           超出前暂停（--budget-usd 为旧写法，等同 --budget）
       --browser           结束时做浏览器检查并截图
+      --rate N            结束时请 N 个 AI 评分员给初始和最终版本打分（问卷 rating.json）
+  rate [--raters N] [--provider ...]      AI 评分员给当前版本打分（看试玩记录，答问卷）
+  rate import <file>                      导入外部评分（真人问卷等，JSONL 或 JSON 数组）
+  rate summary                            每个版本的平均分；有真人评分时显示 AI 与真人的一致性
   report [runId]                          生成并打印 HTML 报告路径（默认最近一次）
   play [--port P]                         本地起服务试玩当前版本
   history                                 列出被接受的版本
@@ -160,10 +165,58 @@ const commands = {
       providerOptions: { model: args.model || undefined, effort: args.effort || undefined },
       browser: !!args.browser,
       browserCheck,
+      rate: Number(args.rate || 0),
     });
     const report = await buildReport(runDir);
     log.info(`report: ${report}`);
     if (summary.overfitWarning) log.warn('warning: held-out loss got worse — possible overfitting to dev seeds; review before shipping');
+  },
+
+  async rate(args, project) {
+    const q = await loadQuestionnaire(project);
+    const sub = args._[1];
+    if (sub === 'import') {
+      const file = args._[2];
+      if (!file) throw new Error('usage: glf rate import <ratings.jsonl>');
+      const recs = await importRatings(project, path.resolve(file), q);
+      log.info(`imported ${recs.length} rating(s) (${[...new Set(recs.map((r) => r.rater.kind))].join(', ')})`);
+      return;
+    }
+    if (sub === 'summary') {
+      const all = await readRatings(project);
+      const rows = summarizeRatings(all, q);
+      if (!rows.length) { log.info(`no ratings for questionnaire v${q.version} yet; run "glf rate"`); return; }
+      const ids = q.questions.map((x) => x.id);
+      log.info(`questionnaire v${q.version}; columns: ${ids.join(' ')}`);
+      for (const row of rows) {
+        const label = row.versions.length ? `v${row.versions.join(',v')}` : row.ids[0] || row.key.slice(0, 12);
+        for (const kind of ['ai', 'human']) {
+          if (row[kind].n) log.info(`  ${label.padEnd(16)} ${kind.padEnd(5)} n=${String(row[kind].n).padEnd(3)} ${ids.map((id) => String(row[kind].mean[id]).padEnd(5)).join(' ')}`);
+        }
+      }
+      const ag = agreement(all, q);
+      if (ag.builds) {
+        log.info(`AI vs human over ${ag.builds} build(s) rated by both:`);
+        for (const [id, a] of Object.entries(ag.perQuestion)) log.info(`  ${id.padEnd(12)} spearman ${a.spearman ?? `– (need ${ag.minBuilds} builds)`}  mean gap ${a.meanAbsGap}`);
+      } else log.info('no build has both AI and human ratings yet: agreement unknown');
+      return;
+    }
+    const provider = providerFrom(args);
+    if (provider.balance) await provider.balance();
+    const budget = await createBudget({ glfDir: project.glfDir, maxCost: budgetArg(args), currency: provider.currency, firstCallEstimate: provider.typicalCallCost, runId: 'rate' });
+    const raters = Number(args.raters || 1);
+    if (budget.spent + raters * budget.estimateNext() > budgetArg(args)) throw new Error('budget too small for this many raters');
+    const cand = await generate({ project, params: project.params, origin: { by: 'human' } });
+    const { records, errors } = await rateCandidate({
+      project, candidate: cand, provider, raters, questionnaire: q,
+      onUsage: (u, model) => budget.record({ worker: 'rater', model, kind: 'llm', ...u }),
+    });
+    for (const r of records) {
+      log.info(`${r.rater.id}: ${q.questions.map((x) => `${x.id}=${r.answers[x.id]}`).join(' ')}`);
+      if (r.notes) log.info(`  “${r.notes}”`);
+    }
+    if (errors.length) process.exitCode = 1;
+    log.info(`build ${cand.id}: ${records.length} rating(s) saved to .glf/ratings.jsonl · spent ${money(budget.spent, budget.currency)}`);
   },
 
   async report(args, project) {

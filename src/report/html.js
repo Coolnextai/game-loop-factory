@@ -52,6 +52,20 @@ export async function buildReport(runDir) {
       <td class="reason">${esc(r.error || d.reason || '')}${r.proposal?.rationale ? `<br><small>${esc(r.proposal.rationale)}</small>` : ''}</td></tr>`;
   }).join('');
 
+  const rt = summary.ratings;
+  const rq = rt?.initial?.mean ? Object.keys(rt.initial.mean) : [];
+  const ratingRows = rq.map((k) => {
+    const d = rt.delta?.[k];
+    return `<tr><td><code>${esc(k)}</code></td><td>${fmt(rt.initial.mean[k])}</td><td>${rt.final?.mean ? fmt(rt.final.mean[k]) : '–'}</td>
+      <td class="${d > 0 ? 'ok' : d < 0 ? 'bad' : ''}">${d === undefined || d === null ? '–' : `${d > 0 ? '+' : ''}${fmt(d)}`}</td></tr>`;
+  }).join('');
+  const ratingNotes = rt ? ['initial', 'final'].flatMap((role) => (rt[role]?.notes || []).map((n) => `<li><b>${role === 'initial' ? '初始' : '最终'}</b>：${esc(n)}</li>`)).join('') : '';
+  const ratingHtml = !rt ? '<p class="muted">本次未评分（加 --rate N 开启，N 个 AI 评分员各看 3 局试玩记录）。</p>'
+    : rt.error && !rq.length ? `<p class="bad">评分失败：${esc(rt.error)}</p>`
+      : `<p class="muted">评分员 ${esc(rt.rater)} × ${rt.raters}，问卷 v${rt.questionnaire}。AI 评分员只看试玩记录，看不到目标和指标；它们代替真人试玩，直到有真人评分（rater.kind = human）为止。分数只用于参考和发现"指标好但体验差"，不参与判定。</p>
+<table><tr><th>问题</th><th>初始</th><th>最终</th><th>变化</th></tr>${ratingRows}</table>
+${ratingNotes ? `<ul>${ratingNotes}</ul>` : ''}${rt.skipped ? `<p class="muted">${esc(rt.skipped)}</p>` : ''}`;
+
   const b = summary.browser;
   const shot = b?.screenshot && existsSync(b.screenshot) ? path.basename(b.screenshot) : null;
   const html = `<!DOCTYPE html>
@@ -98,6 +112,9 @@ ${summary.overfitWarning ? '<div class="warn">留出种子上的结果变差了�
 
 <h2>每一轮</h2>
 <table><tr><th>轮</th><th>提议</th><th>候选</th><th>损失</th><th>P(更好)</th><th>判定</th><th>原因</th></tr>${iterRows}</table>
+
+<h2>试玩评分</h2>
+${ratingHtml}
 
 <h2>改进器记分卡</h2>
 <table><tr><th>接受率</th><th>预测准确率</th><th>预测条数</th></tr>

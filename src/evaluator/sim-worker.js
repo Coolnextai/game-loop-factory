@@ -66,6 +66,44 @@ function runOne(logic, job, seed, tier) {
   };
 }
 
+// One play for a rater (AI or human panel): what happened, sampled every
+// `sampleEvery` ticks, plus the game's own events. Read from the observation
+// contract only, like the bots. Never used for scoring.
+function digestOne(logic, job, seed, tier) {
+  const state = logic.init(job.params, job.level, seed);
+  const agent = createAgent(tier, seed * 31 + tier.length);
+  const limit = (state.timeLimitTicks ?? 1e5) + 30;
+  const every = job.sampleEvery || 30;
+  const samples = [];
+  const events = [];
+  const snap = (obs) => {
+    const [px, py] = obs.player.pos;
+    const enemies = obs.enemies || [];
+    const chasing = enemies.filter((e) => e.active && e.chasing);
+    const nearest = chasing.length ? Math.min(...chasing.map((e) => Math.hypot(e.pos[0] - px, e.pos[1] - py))) / 1000 : null;
+    return {
+      tick: obs.tick, hp: obs.player.hp, maxHp: obs.player.maxHp, invuln: obs.player.invuln > 0,
+      collected: obs.collected, required: obs.required, goalOpen: !!obs.goal?.open,
+      enemies: enemies.length, active: enemies.filter((e) => e.active).length, chasing: chasing.length,
+      nearestChaser: nearest === null ? null : Math.round(nearest * 10) / 10,
+    };
+  };
+  let ticks = 0;
+  let obs = logic.observe(state);
+  while (logic.status(state) === 'running' && ticks < limit) {
+    if (ticks % every === 0) samples.push(snap(obs));
+    logic.step(state, agent.act(obs));
+    ticks++;
+    obs = logic.observe(state);
+    for (const e of obs.events || []) events.push({ tick: obs.tick, event: String(e), hp: obs.player.hp });
+  }
+  samples.push(snap(obs));
+  return {
+    seed, tier, tickRate: obs.tickRate, timeLimitTicks: obs.timeLimitTicks,
+    status: obs.status, endReason: obs.status === 'running' ? 'no-termination' : obs.endReason, ticks, samples, events,
+  };
+}
+
 async function main() {
   const job = await readStdin();
   const logic = await import(pathToFileURL(job.logicPath).href);
@@ -129,6 +167,19 @@ async function main() {
       report.selfTestsFailed = 1;
     }
     process.stdout.write(JSON.stringify(report));
+    return;
+  }
+
+  if (job.kind === 'digest') {
+    const plays = [];
+    for (const r of job.runs) {
+      try {
+        plays.push(digestOne(logic, job, r.seed, r.tier));
+      } catch (e) {
+        plays.push({ seed: r.seed, tier: r.tier, crash: String(e && e.message) });
+      }
+    }
+    process.stdout.write(JSON.stringify({ ok: true, plays }));
     return;
   }
 

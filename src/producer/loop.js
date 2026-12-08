@@ -14,6 +14,7 @@ import { createLlmImprover } from '../improver/llm.js';
 import { createProvider } from '../providers/index.js';
 import { briefForImprover } from '../project.js';
 import { createBudget } from './budget.js';
+import { rateCandidate, loadQuestionnaire, panelView, panelDelta } from '../rating/index.js';
 
 // ------------------------------------------------------------ run lock
 
@@ -118,6 +119,8 @@ export async function runLoop(project, opts = {}) {
     browser = false,
     browserCheck = null,
     allowDirty = false,
+    rate = 0, // AI raters per build, rating the initial and final versions (0 = off)
+    raterProvider = null,
   } = opts;
 
   if (git.isRepo(project.root) && !allowDirty) {
@@ -139,13 +142,16 @@ export async function runLoop(project, opts = {}) {
   try {
     const fingerprint = await evaluatorFingerprint(project.evalConfig);
     const provider = improverKind === 'llm' ? (providerInstance || createProvider(providerName, providerOptions)) : null;
+    const rater = rate > 0 ? (raterProvider || provider || createProvider(providerName, providerOptions)) : null;
+    const questionnaire = rater ? await loadQuestionnaire(project) : null;
+    const billing = provider || rater;
     // Real account balance before the run (providers that expose it), so the
     // ledger can be reconciled with what the provider actually deducted. A bad
     // key fails here, before any work.
-    const balanceBefore = await readBalance(provider, { failFast: true });
-    const currency = provider?.currency ?? 'USD';
+    const balanceBefore = await readBalance(billing, { failFast: true });
+    const currency = billing?.currency ?? 'USD';
     const budget = await createBudget({
-      glfDir: project.glfDir, maxCost: budgetAmount, currency, firstCallEstimate: provider?.typicalCallCost ?? 0.25,
+      glfDir: project.glfDir, maxCost: budgetAmount, currency, firstCallEstimate: billing?.typicalCallCost ?? 0.25,
       maxMinutes: minutes, maxIterations: iterations, runId,
     });
     const improver = improverKind === 'llm'
@@ -287,6 +293,31 @@ export async function runLoop(project, opts = {}) {
     const heldoutFinal = base.id === initial.candidate.id ? heldoutInitial
       : await evaluate({ candidate: base, evalConfig: project.evalConfig, seedSet: 'heldout', secret: project.secret, cacheDir: evalCache, expectFingerprint: fingerprint });
 
+    // Playtest panel (AI raters now, human testers later): rate the initial and
+    // final versions with the same questionnaire. Recorded and reported, not judged.
+    let ratings = null;
+    if (rater) {
+      const panel = {};
+      const onUsage = (u, model) => budget.record({ worker: 'rater', model, kind: 'llm', ...u });
+      const builds = base.id === initial.candidate.id ? [['initial', initial.candidate]] : [['initial', initial.candidate], ['final', base]];
+      try {
+        for (const [role, cand] of builds) {
+          if (Number.isFinite(budgetAmount) && budget.spent + rate * budget.estimateNext() > budgetAmount) {
+            panel.skipped = `budget: rating the ${role} version would exceed it`;
+            break;
+          }
+          const { records, errors } = await rateCandidate({ project, candidate: cand, provider: rater, raters: rate, questionnaire, onUsage, context: { runId, role } });
+          panel[role] = { ...panelView(records, questionnaire), errors: errors.length ? errors : undefined, notes: records.map((r) => r.notes) };
+        }
+      } catch (e) {
+        panel.error = e.message;
+        log.warn(`[glf] rating failed: ${e.message}`);
+      }
+      if (base.id === initial.candidate.id && panel.initial) panel.final = panel.initial;
+      ratings = { questionnaire: questionnaire.version, rater: `${rater.name}:${rater.model}`, raters: rate, ...panel, delta: panelDelta(panel.initial, panel.final, questionnaire) };
+      if (ratings.delta) log.info(`[glf] AI panel, final vs initial: ${Object.entries(ratings.delta).map(([k, v]) => `${k} ${v >= 0 ? '+' : ''}${v}`).join(', ')}`);
+    }
+
     let browserResult = null;
     if (browser && browserCheck) {
       try {
@@ -320,7 +351,8 @@ export async function runLoop(project, opts = {}) {
         predictionAccuracy: preds.total ? round(preds.correct / preds.total) : null,
         predictions: preds.total,
       },
-      cost: await costSummary(budget, provider, balanceBefore),
+      ratings,
+      cost: await costSummary(budget, billing, balanceBefore),
       minutes: round(budget.minutes, 2),
       browser: browserResult,
       overfitWarning: heldoutFinal.loss > heldoutInitial.loss + 1e-9 && baseReport.loss < initialDev.loss,

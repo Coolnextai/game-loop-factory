@@ -41,7 +41,7 @@ export function judge(baseline, candidate, evalConfig, { stage = 1 } = {}) {
   if (failed.length) {
     return {
       accept: false,
-      reason: `${tag}guardrail failed: ${failed.map((g) => `${g.metric}=${g.value}`).join(', ')}`,
+      reason: `${tag}guardrail failed: ${failed.map((g) => `${g.metric}=${typeof g.value === 'number' ? Math.round(g.value * 1000) / 1000 : g.value}`).join(', ')}`,
       guardrailFailures: failed.map((g) => g.metric),
     };
   }
