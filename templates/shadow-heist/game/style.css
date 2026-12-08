@@ -1,0 +1,44 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0e121a;
+  color: #e8eefc;
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+#view {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+.hud {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 16px;
+  padding: 8px 12px;
+  background: rgba(14, 18, 26, 0.72);
+  border: 1px solid #2a3348;
+  border-radius: 8px;
+}
+.hud b { color: #ffd166; font-variant-numeric: tabular-nums; }
+.banner {
+  position: fixed;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 16px 24px;
+  font-size: 20px;
+  background: rgba(14, 18, 26, 0.85);
+  border: 1px solid #55e39b;
+  border-radius: 10px;
+}
+.help {
+  position: fixed;
+  bottom: 8px;
+  left: 12px;
+  margin: 0;
+  color: #8d98b3;
+  font-size: 12px;
+}

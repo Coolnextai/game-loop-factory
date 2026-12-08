@@ -1,0 +1,32 @@
+{
+  "$comment": "Evaluation config (human-owned). Targets are ordered like the brief's experience goals; weight expresses priority. Changing this file invalidates all baselines.",
+  "version": 1,
+  "seeds": { "dev": 48, "extension": 48, "heldout": 48, "rotateEvery": 10 },
+  "tiers": ["idle", "weak", "reference"],
+  "structure": { "requiredParam": "loot_required", "speedParam": "player_speed", "timeLimitParam": "time_limit_s" },
+  "targets": [
+    { "metric": "reference.winRate",        "min": 0.9,               "weight": 4, "goal": 1 },
+    { "metric": "weak.winRate",             "min": 0.3,  "max": 0.6,  "weight": 3, "goal": 2 },
+    { "metric": "idle.winRate",                          "max": 0.02, "weight": 2, "goal": 3 },
+    { "metric": "reference.pressureShare",               "max": 0.15, "weight": 2, "goal": 4 },
+    { "metric": "reference.timeUsedRatio",  "min": 0.4,  "max": 0.8,  "weight": 1, "goal": 5 }
+  ],
+  "guardrails": [
+    { "metric": "structure.allReachable",        "equals": true },
+    { "metric": "stability.crashes",             "max": 0 },
+    { "metric": "stability.referenceStuckRuns",  "max": 0 },
+    { "metric": "stability.selfTestsFailed",     "max": 0 },
+    { "metric": "perf.msPerTickP95",             "max": 2.0 },
+    { "metric": "weak.chaseStartsMean",          "min": 0.9, "$why": "design: guards must actually notice careless players; a normal player gets spotted about once per game or more" }
+  ],
+  "judge": {
+    "bootstrapSamples": 2000,
+    "confidence": 0.95,
+    "minImprovement": 0.02,
+    "extension": { "minP": 0.6, "confidence": 0.97 }
+  },
+  "sandbox": {
+    "runTimeoutMs": 20000,
+    "workers": 0
+  }
+}

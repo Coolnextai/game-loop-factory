@@ -14,7 +14,7 @@ M0 实现的是架构图里**玩法列**的最小闭环：改参数、构建、�
 npm install
 npm test                                     # 33 项测试
 node bin/glf.js doctor                       # 环境检查（Node ≥ 22.13、git、可选 Playwright）
-node bin/glf.js init ~/sc && cd ~/sc         # 从模板新建项目（自带 git 仓库）
+node bin/glf.js init ~/sc && cd ~/sc         # 从模板新建项目（自带 git 仓库；--template shadow-heist 换潜行模板）
 node <本仓库>/bin/glf.js eval                # 当前版本离目标多远
 node <本仓库>/bin/glf.js loop --iterations 40 --browser
 node <本仓库>/bin/glf.js report              # 打印 HTML 报告路径
@@ -49,7 +49,7 @@ glf loop --improver llm --provider claude-cli
 
 | 命令 | 作用 |
 |---|---|
-| `init <dir>` | 从模板新建项目 |
+| `init <dir> [--template spark-courier\|shadow-heist]` | 从模板新建项目 |
 | `doctor` | 环境检查（含 DeepSeek key 和余额） |
 | `eval [--heldout] [--json]` | 评测当前版本 |
 | `loop` | 迭代循环（`--iterations --minutes --improver rule\|llm --provider deepseek\|anthropic\|claude-cli --model --effort --budget --browser`） |
@@ -74,7 +74,8 @@ src/evaluator/             沙箱、试玩 AI、结构探针、指标、判定�
 src/providers/             DeepSeek / Claude API / Claude CLI / 模拟
 src/rating/                试玩评分：问卷、试玩记录、AI 评分员、导入与一致性
 src/report/                HTML 报告
-templates/spark-courier/   原创模板游戏（Three.js）
+templates/spark-courier/   原创模板一：火花信使（躲避追击、收集，Three.js）
+templates/shadow-heist/    原创模板二：影子窃贼（潜行：视野扇区、阴影、警报）
 scripts/                   改进器对比实验（同一起点、同一批留出种子）
 docs/                      方案与工程文档
 test/                      测试

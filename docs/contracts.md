@@ -59,6 +59,13 @@ URL 带 `?headless=1` 时不启动渲染循环，由外部驱动。
 | `pressureShare` | 有"激活且在追"的敌人的帧数占比（压迫感） |
 | `enemyActiveShare` | 平均每帧激活的敌人比例（敌人没被瘫痪/休眠） |
 | `invulnShare` | 玩家处于无敌状态的帧数占比 |
+| `chaseStartsMean` | 每局"开始被追"的次数（从没有敌人在追，变成有敌人在追） |
+
+**网格模板的约定**（结构探针用，不运行候选代码）：关卡 `grid` 里 `#` 是墙，`S` 是起点（恰好一个），`E` 是出口（恰好一个），`c` 是要收集的东西，其他字符都可通行。"要收集几个""玩家速度""时限"分别是哪个参数，在 `eval.config.json` 里写明，默认是火花信使的名字：
+
+```
+"structure": { "requiredParam": "loot_required", "speedParam": "player_speed", "timeLimitParam": "time_limit_s" }
+```
 
 **设计护栏**写成 `{ "metric": "weak.invulnShare", "max": 0.35, "$why": "..." }`，`$why` 写设计理由，评测器不读。定阈值的规则：
 

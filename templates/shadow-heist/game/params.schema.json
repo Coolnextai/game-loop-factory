@@ -1,0 +1,18 @@
+{
+  "$comment": "Tunable parameters of the logic module. The generator rejects any params.json that leaves these ranges; locks.json can freeze individual keys.",
+  "params": {
+    "player_speed":        { "type": "int", "min": 60,  "max": 220, "step": 10, "module": "movement",  "unit": "milli-tiles/tick" },
+    "dash_tiles":          { "type": "int", "min": 0,   "max": 4,   "step": 1,  "module": "sprint",    "unit": "tiles" },
+    "dash_cooldown_ticks": { "type": "int", "min": 30,  "max": 300, "step": 15, "module": "sprint",    "unit": "ticks" },
+    "player_hp":           { "type": "int", "min": 1,   "max": 5,   "step": 1,  "module": "chances",   "unit": "catches survived + 1" },
+    "guard_count":         { "type": "int", "min": 1,   "max": 6,   "step": 1,  "module": "guards",    "unit": "guards" },
+    "guard_speed":         { "type": "int", "min": 30,  "max": 150, "step": 10, "module": "guards",    "unit": "milli-tiles/tick (patrol)" },
+    "chase_speed":         { "type": "int", "min": 60,  "max": 220, "step": 10, "module": "guards",    "unit": "milli-tiles/tick (alarm)" },
+    "alert_ticks":         { "type": "int", "min": 30,  "max": 300, "step": 15, "module": "guards",    "unit": "ticks a guard keeps hunting after losing sight" },
+    "vision_range":        { "type": "int", "min": 3,   "max": 10,  "step": 1,  "module": "vision",    "unit": "tiles ahead" },
+    "vision_cone":         { "type": "int", "min": 0,   "max": 4,   "step": 1,  "module": "vision",    "unit": "width: tiles to the side per 4 tiles ahead" },
+    "suspicion_ticks":     { "type": "int", "min": 2,   "max": 30,  "step": 2,  "module": "vision",    "unit": "ticks in sight before the alarm" },
+    "time_limit_s":        { "type": "int", "min": 30,  "max": 240, "step": 5,  "module": "objective", "unit": "seconds" },
+    "loot_required":       { "type": "int", "min": 1,   "max": 8,   "step": 1,  "module": "objective", "unit": "pieces of loot" }
+  }
+}

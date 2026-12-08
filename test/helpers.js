@@ -13,9 +13,9 @@ export async function tempDir(prefix = 'glf-test-') {
 
 // A fresh project with a smaller seed budget so tests stay fast.
 // `seeds` and `judge` are merged over the defaults (no extension, no rotation).
-export async function makeProject({ dev = 8, heldout = 4, seeds = {}, judge = {} } = {}) {
+export async function makeProject({ dev = 8, heldout = 4, seeds = {}, judge = {}, template = 'spark-courier' } = {}) {
   const dir = path.join(await tempDir(), 'game');
-  await initProject(dir);
+  await initProject(dir, template);
   const cfgFile = path.join(dir, 'eval.config.json');
   const cfg = await readJson(cfgFile);
   cfg.seeds = { dev, heldout, ...seeds };

@@ -36,6 +36,7 @@ export function tierMetrics(runs) {
     pressureShare: mean(ok, 'pressureShare'),
     enemyActiveShare: mean(ok, 'enemyActiveShare'),
     invulnShare: mean(ok, 'invulnShare'),
+    chaseStartsMean: mean(ok, 'chaseStarts'),
   };
 }
 

@@ -26,14 +26,20 @@ function runOne(logic, job, seed, tier) {
   //   pressure   ticks with at least one active enemy chasing the player
   //   active     sum over ticks of the share of enemies that are active
   //   invuln     ticks the player cannot be hurt
+  //   chases     times the pressure started (no enemy chasing -> one chasing)
   let pressureTicks = 0;
+  let chaseStarts = 0;
+  let wasPressed = false;
   let activeSum = 0;
   let invulnTicks = 0;
   const t0 = performance.now();
   while (logic.status(state) === 'running' && ticks < limit) {
     const obs = logic.observe(state);
     const enemies = obs.enemies || [];
-    if (enemies.some((e) => e.active && e.chasing)) pressureTicks++;
+    const pressed = enemies.some((e) => e.active && e.chasing);
+    if (pressed) pressureTicks++;
+    if (pressed && !wasPressed) chaseStarts++;
+    wasPressed = pressed;
     activeSum += enemies.length ? enemies.filter((e) => e.active).length / enemies.length : 0;
     if (obs.player.invuln > 0) invulnTicks++;
     const action = agent.act(obs);
@@ -61,6 +67,7 @@ function runOne(logic, job, seed, tier) {
     pressureShare: ticks ? pressureTicks / ticks : 0,
     enemyActiveShare: ticks ? activeSum / ticks : 0,
     invulnShare: ticks ? invulnTicks / ticks : 0,
+    chaseStarts,
     msPerTick: ticks ? elapsed / ticks : 0,
     hash: logic.hashState(state),
   };

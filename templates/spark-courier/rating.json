@@ -18,7 +18,10 @@
   "labels": {
     "events": { "dash": "冲刺", "cell": "拿到能量", "hit": "被无人机撞到", "win": "到达出口", "lose": "失败" },
     "endReasons": { "exit": "到达出口", "hp": "血量耗尽", "time": "超时", "no-termination": "没有结束" },
-    "collect": "能量"
+    "collect": "能量",
+    "hp": "血量",
+    "invuln": "无敌中",
+    "enemies": "无人机"
   },
   "notes": "最无聊或最不公平的一刻是什么？（一两句话）"
 }

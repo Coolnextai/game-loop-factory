@@ -11,7 +11,7 @@ import { probeStructure } from './structure.js';
 import { computeMetrics, targetGaps, lossOf, checkGuardrails } from './metrics.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const EVALUATOR_VERSION = '0.3.0';
+export const EVALUATOR_VERSION = '0.4.0';
 
 export async function evaluatorFingerprint(evalConfig) {
   const code = await hashDir(here);
@@ -58,7 +58,7 @@ export async function evaluate({ candidate, evalConfig, seedSet = 'dev', secret 
     { gameDir: candidate.dir, workers: evalConfig.sandbox?.workers, timeoutMs: evalConfig.sandbox?.runTimeoutMs ?? 20000 },
   );
 
-  const structure = probeStructure(candidate.level, candidate.params);
+  const structure = probeStructure(candidate.level, candidate.params, evalConfig.structure);
   const metrics = computeMetrics(results, tiers);
   metrics.structure = { allReachable: structure.allReachable, tourTimeRatio: round(structure.tourTimeRatio) };
   metrics.stability.selfTestsFailed = candidate.selfCheck?.selfTestsFailed ?? 0;

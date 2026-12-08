@@ -1,5 +1,13 @@
 // Structural probe: static checks on level + params, no candidate code runs.
 // "Can it be finished at all?" — reachability and a rough time feasibility.
+//
+// Grid-level convention shared by all grid templates: '#' wall, 'S' spawn
+// (exactly one), 'E' exit (exactly one), 'c' collectible; every other glyph
+// is walkable. Which params hold "how many to collect", "player speed" and
+// "time limit" is set per template in eval.config.json:
+//   "structure": { "requiredParam": "cells_required", "speedParam": "player_speed", "timeLimitParam": "time_limit_s" }
+const DEFAULT_NAMES = { requiredParam: 'cells_required', speedParam: 'player_speed', timeLimitParam: 'time_limit_s' };
+const TICK_RATE = 30;
 
 const DX = [0, 1, 0, -1];
 const DY = [-1, 0, 1, 0];
@@ -41,12 +49,16 @@ function bfs(lv, from) {
   return dist;
 }
 
-export function probeStructure(level, params) {
+export function probeStructure(level, params, names = {}) {
+  const n = { ...DEFAULT_NAMES, ...names };
   const lv = parse(level);
   const problems = [];
   if (lv.ragged) problems.push('grid rows have different lengths');
   if (lv.spawn.length !== 1) problems.push(`expected 1 spawn, found ${lv.spawn.length}`);
   if (lv.exit.length !== 1) problems.push(`expected 1 exit, found ${lv.exit.length}`);
+  for (const k of [n.requiredParam, n.speedParam, n.timeLimitParam]) {
+    if (!Number.isFinite(params[k])) problems.push(`param ${k} missing (set eval.config.json "structure" to this template's names)`);
+  }
   if (problems.length) {
     return { allReachable: false, problems, unreachable: [], cellsAvailable: 0 };
   }
@@ -54,7 +66,7 @@ export function probeStructure(level, params) {
   const at = ([x, y]) => d[y * lv.w + x];
   const unreachable = [...lv.cells, ...lv.exit].filter((p) => at(p) < 0).map((p) => p.join(','));
   const reachableCells = lv.cells.filter((p) => at(p) >= 0);
-  const required = Math.min(params.cells_required, lv.cells.length);
+  const required = Math.min(params[n.requiredParam], lv.cells.length);
   if (reachableCells.length < required) problems.push(`only ${reachableCells.length} reachable cells, ${required} required`);
 
   // greedy nearest-neighbour tour: spawn -> required cells -> exit (an upper-ish bound)
@@ -69,9 +81,9 @@ export function probeStructure(level, params) {
     pos = next;
   }
   tiles += bfs(lv, pos)[lv.exit[0][1] * lv.w + lv.exit[0][0]];
-  const ticksPerTile = 1000 / params.player_speed;
+  const ticksPerTile = 1000 / params[n.speedParam];
   const tourTicks = Math.round(tiles * ticksPerTile);
-  const limitTicks = params.time_limit_s * 30;
+  const limitTicks = params[n.timeLimitParam] * TICK_RATE;
   return {
     allReachable: unreachable.length === 0 && problems.length === 0,
     unreachable,
