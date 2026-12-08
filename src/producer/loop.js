@@ -1,0 +1,257 @@
+// The producer loop: improver -> generator -> evaluator -> judge -> commit.
+// It schedules and records; it never scores (evaluator) and never decides
+// what to change (improver).
+import { promises as fs, existsSync } from 'node:fs';
+import path from 'node:path';
+import { newId, writeJson, appendJsonl, readJson, readJsonl, getPath, round, GlfError } from '../core/util.js';
+import { log } from '../core/log.js';
+import * as git from '../core/git.js';
+import { generate, readSources } from '../generator/index.js';
+import { evaluate, evaluatorFingerprint, publicView } from '../evaluator/index.js';
+import { judge } from '../evaluator/judge.js';
+import { createRuleImprover } from '../improver/rule.js';
+import { createLlmImprover } from '../improver/llm.js';
+import { createProvider } from '../providers/index.js';
+import { briefForImprover } from '../project.js';
+import { createBudget } from './budget.js';
+
+// ------------------------------------------------------------ run lock
+
+async function acquireLock(glfDir) {
+  const file = path.join(glfDir, 'loop.lock');
+  if (existsSync(file)) {
+    const { pid } = await readJson(file);
+    let alive = false;
+    try { process.kill(pid, 0); alive = true; } catch { alive = false; }
+    if (alive && pid !== process.pid) throw new GlfError('LOCKED', `another glf loop (pid ${pid}) is running on this project`);
+  }
+  await writeJson(file, { pid: process.pid, since: new Date().toISOString() });
+  return () => fs.rm(file, { force: true });
+}
+
+// ------------------------------------------------------------ helpers
+
+function scorePredictions(predictions, before, after) {
+  let correct = 0;
+  let total = 0;
+  for (const p of predictions || []) {
+    const a = getPath(before.metrics, p.metric);
+    const b = getPath(after.metrics, p.metric);
+    if (typeof a !== 'number' || typeof b !== 'number') continue;
+    const d = b - a;
+    const actual = d > 0.02 ? 'up' : d < -0.02 ? 'down' : 'same';
+    total++;
+    if (actual === p.direction) correct++;
+  }
+  return { correct, total };
+}
+
+function nextVersionNumber(root) {
+  const nums = git.listTags(root).map((t) => Number(t.split('/v')[1])).filter(Number.isFinite);
+  return nums.length ? Math.max(...nums) + 1 : 1;
+}
+
+async function commitAccepted(project, cand, decision, iteration, runId, prevLoss) {
+  const n = nextVersionNumber(project.root);
+  await writeJson(path.join(project.root, 'params.json'), cand.params);
+  const record = {
+    version: n,
+    candidate: cand.id,
+    key: cand.key,
+    runId,
+    iteration,
+    decision: { reason: decision.reason, pImprove: round(decision.pImprove), improvement: round(decision.improvement) },
+    lossBefore: round(prevLoss),
+    params: cand.params,
+    manifest: cand.manifest,
+  };
+  await writeJson(path.join(project.root, 'history', `v${String(n).padStart(3, '0')}-${cand.id}.json`), record);
+  if (git.isRepo(project.root)) {
+    git.commitAll(project.root, `glf: accept ${cand.id} as v${n} (${decision.reason})`, ['params.json', 'history']);
+    git.tag(project.root, `glf/v${n}`, decision.reason);
+  }
+  return n;
+}
+
+// ------------------------------------------------------------ main loop
+
+export async function runLoop(project, opts = {}) {
+  const {
+    iterations = 20,
+    minutes = 30,
+    budgetUsd = Infinity,
+    improver: improverKind = 'rule',
+    provider: providerName = 'anthropic',
+    providerOptions = {},
+    providerInstance = null,
+    browser = false,
+    browserCheck = null,
+    allowDirty = false,
+  } = opts;
+
+  if (git.isRepo(project.root) && !allowDirty) {
+    const dirty = git.dirtyFiles(project.root);
+    if (dirty.length) {
+      throw new GlfError('DIRTY', `uncommitted changes (${dirty.slice(0, 5).join(', ')}). Run "glf baseline" to accept your manual edits first, or commit them.`);
+    }
+  }
+
+  const releaseLock = await acquireLock(project.glfDir);
+  const runId = newId('run');
+  const runDir = path.join(project.glfDir, 'runs', runId);
+  const iterFile = path.join(runDir, 'iterations.jsonl');
+  const evalCache = path.join(project.glfDir, 'evals');
+  let stopRequested = false;
+  const onSigint = () => { stopRequested = true; log.warn('\n[glf] stop requested; finishing the current iteration...'); };
+  process.once('SIGINT', onSigint);
+
+  try {
+    const fingerprint = await evaluatorFingerprint(project.evalConfig);
+    const budget = await createBudget({ glfDir: project.glfDir, maxUsd: budgetUsd, maxMinutes: minutes, maxIterations: iterations, runId });
+    const provider = improverKind === 'llm' ? (providerInstance || createProvider(providerName, providerOptions)) : null;
+    const improver = improverKind === 'llm'
+      ? createLlmImprover({ provider, schema: project.schema, locks: project.locks, brief: briefForImprover(project.brief), gameMd: project.gameMd })
+      : createRuleImprover({ schema: project.schema, locks: project.locks });
+
+    const baseFiles = await readSources(project.gameDir);
+    const baselineRef = { params: project.params, files: baseFiles };
+    let base = await generate({ project, params: project.params, origin: { by: 'human', note: 'current project state' } });
+    if (!base.ok) {
+      throw new GlfError('BASELINE_BROKEN', `current version fails its self-check: ${base.selfCheck.checks.filter((c) => !c.pass).map((c) => c.detail || c.name).join('; ')}`);
+    }
+    let baseReport = await evaluate({ candidate: base, evalConfig: project.evalConfig, seedSet: 'dev', secret: project.secret, cacheDir: evalCache, expectFingerprint: fingerprint });
+    const initial = { candidate: base, report: baseReport };
+
+    await writeJson(path.join(runDir, 'run.json'), {
+      runId,
+      startedAt: new Date().toISOString(),
+      project: project.root,
+      improver: improver.name,
+      evaluatorFingerprint: fingerprint,
+      evalConfig: project.evalConfig,
+      limits: { iterations, minutes, budgetUsd: Number.isFinite(budgetUsd) ? budgetUsd : null },
+      baseline: { id: base.id, loss: baseReport.loss },
+    });
+    log.info(`[glf] run ${runId}`);
+    log.info(`[glf] improver=${improver.name} evaluator=${fingerprint} baseline=${base.id} loss=${baseReport.loss.toFixed(3)}`);
+
+    const history = [];
+    let stopReason = null;
+    let consecutiveErrors = 0;
+    let params = { ...project.params };
+
+    for (let i = 1; ; i++) {
+      if (stopRequested) { stopReason = 'stopped by user'; break; }
+      if (baseReport.loss === 0) { stopReason = 'all targets met'; break; }
+      stopReason = budget.stopReason({ paidCall: !!provider });
+      if (stopReason) break;
+      budget.countIteration();
+      const t0 = Date.now();
+      const rec = { iteration: i, startedAt: new Date().toISOString(), baseline: base.id, lossBefore: baseReport.loss };
+
+      // 1. improver (sees only the public view)
+      let proposal;
+      try {
+        proposal = await improver.propose({ params, publicReport: publicView(baseReport), history });
+        consecutiveErrors = 0;
+      } catch (e) {
+        consecutiveErrors++;
+        rec.error = `improver: ${e.message}`;
+        await appendJsonl(iterFile, rec);
+        log.warn(`[${i}] improver error: ${e.message}`);
+        if (consecutiveErrors >= 3) { stopReason = 'improver failed 3 times in a row (circuit breaker)'; break; }
+        continue;
+      }
+      if (proposal?.usage) {
+        await budget.record({ worker: 'improver', model: provider?.model, kind: 'llm', ...proposal.usage });
+      }
+      if (!proposal || Object.keys(proposal.changes).length === 0) {
+        if (proposal?.violations?.length) {
+          rec.proposal = proposal;
+          rec.error = `improver proposal invalid: ${proposal.violations.join('; ')}`;
+          await appendJsonl(iterFile, rec);
+          history.push({ iteration: i, changes: {}, accepted: false, reason: rec.error });
+          continue;
+        }
+        stopReason = 'improver has nothing left to try (converged)';
+        break;
+      }
+      rec.proposal = proposal;
+      const candParams = { ...params, ...proposal.changes };
+
+      // 2. generator (contract self-check only)
+      const cand = await generate({ project, params: candParams, baseline: baselineRef, parentKey: base.key, origin: { by: 'improver', worker: proposal.worker } });
+      rec.candidate = { id: cand.id, cacheHit: cand.cacheHit, ok: cand.ok };
+      if (!cand.ok) {
+        rec.decision = { accept: false, reason: `self-check failed: ${cand.selfCheck.checks.filter((c) => !c.pass).map((c) => c.detail || c.name).join('; ')}` };
+      } else {
+        // 3. evaluator (frozen; fingerprint re-checked) + 4. judge
+        const report = await evaluate({ candidate: cand, evalConfig: project.evalConfig, seedSet: 'dev', secret: project.secret, cacheDir: evalCache, expectFingerprint: fingerprint });
+        const decision = judge(baseReport, report, project.evalConfig);
+        rec.lossAfter = report.loss;
+        rec.evalMs = report.durationMs;
+        rec.decision = decision;
+        rec.predictionScore = scorePredictions(proposal.predictions, baseReport, report);
+        rec.targetsAfter = report.targets.map((t) => ({ metric: t.metric, value: round(t.value), met: t.met }));
+        if (decision.accept) {
+          rec.version = await commitAccepted(project, cand, decision, i, runId, baseReport.loss);
+          base = cand;
+          baseReport = report;
+          params = candParams;
+          baselineRef.params = candParams;
+        }
+      }
+      improver.feedback({ accepted: !!rec.decision?.accept, lossBefore: rec.lossBefore, lossAfter: rec.lossAfter });
+      history.push({ iteration: i, changes: proposal.changes, accepted: !!rec.decision?.accept, reason: rec.decision?.reason });
+      rec.durationMs = Date.now() - t0;
+      await appendJsonl(iterFile, rec);
+      const mark = rec.decision?.accept ? `ACCEPT v${rec.version}` : 'reject';
+      log.info(`[${i}] ${JSON.stringify(proposal.changes)} -> ${mark}: ${rec.decision?.reason}`);
+    }
+
+    // held-out check: did improvements on dev seeds generalise?
+    const heldoutInitial = await evaluate({ candidate: initial.candidate, evalConfig: project.evalConfig, seedSet: 'heldout', secret: project.secret, cacheDir: evalCache, expectFingerprint: fingerprint });
+    const heldoutFinal = base.id === initial.candidate.id ? heldoutInitial
+      : await evaluate({ candidate: base, evalConfig: project.evalConfig, seedSet: 'heldout', secret: project.secret, cacheDir: evalCache, expectFingerprint: fingerprint });
+
+    let browserResult = null;
+    if (browser && browserCheck) {
+      try {
+        browserResult = await browserCheck(base, { screenshot: path.join(runDir, `final-${base.id}.png`) });
+      } catch (e) {
+        browserResult = { ok: false, error: e.message };
+      }
+      log.info(`[glf] browser check: ${browserResult.ok ? 'ok' : `FAILED ${browserResult.error || ''}`}`);
+    }
+
+    const iters = await readJsonl(iterFile);
+    const accepted = iters.filter((r) => r.decision?.accept);
+    const preds = iters.reduce((a, r) => ({ correct: a.correct + (r.predictionScore?.correct || 0), total: a.total + (r.predictionScore?.total || 0) }), { correct: 0, total: 0 });
+    const summary = {
+      runId,
+      finishedAt: new Date().toISOString(),
+      stopReason,
+      improver: improver.name,
+      evaluatorFingerprint: fingerprint,
+      iterations: iters.length,
+      accepted: accepted.length,
+      initial: { id: initial.candidate.id, params: project.params, dev: publicView(initial.report), heldout: publicView(heldoutInitial) },
+      final: { id: base.id, dir: base.dir, params, dev: publicView(baseReport), heldout: publicView(heldoutFinal) },
+      scorecard: {
+        acceptanceRate: iters.length ? round(accepted.length / iters.length) : 0,
+        predictionAccuracy: preds.total ? round(preds.correct / preds.total) : null,
+        predictions: preds.total,
+      },
+      cost: { usd: round(budget.spentUsd, 4), allTimeUsd: round(budget.allTimeUsd, 4) },
+      minutes: round(budget.minutes, 2),
+      browser: browserResult,
+      overfitWarning: heldoutFinal.loss > heldoutInitial.loss + 1e-9 && baseReport.loss < initial.report.loss,
+    };
+    await writeJson(path.join(runDir, 'summary.json'), summary);
+    log.info(`[glf] done: ${stopReason}. accepted ${accepted.length}/${iters.length}. loss dev ${initial.report.loss.toFixed(3)} -> ${baseReport.loss.toFixed(3)}, held-out ${heldoutInitial.loss.toFixed(3)} -> ${heldoutFinal.loss.toFixed(3)}`);
+    return { runId, runDir, summary };
+  } finally {
+    process.removeListener('SIGINT', onSigint);
+    await releaseLock();
+  }
+}

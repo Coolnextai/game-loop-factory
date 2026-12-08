@@ -1,0 +1,28 @@
+{
+  "$comment": "Evaluation config (human-owned). Targets are ordered like the brief's experience goals; weight expresses priority. Changing this file invalidates all baselines.",
+  "version": 1,
+  "seeds": { "dev": 24, "heldout": 24 },
+  "tiers": ["idle", "weak", "reference"],
+  "targets": [
+    { "metric": "reference.winRate",        "min": 0.9,               "weight": 4, "goal": 1 },
+    { "metric": "weak.winRate",             "min": 0.35, "max": 0.65, "weight": 3, "goal": 2 },
+    { "metric": "idle.winRate",                          "max": 0.02, "weight": 2, "goal": 3 },
+    { "metric": "reference.timeUsedRatio",  "min": 0.5,  "max": 0.8,  "weight": 1, "goal": 4 }
+  ],
+  "guardrails": [
+    { "metric": "structure.allReachable",        "equals": true },
+    { "metric": "stability.crashes",             "max": 0 },
+    { "metric": "stability.referenceStuckRuns",  "max": 0 },
+    { "metric": "stability.selfTestsFailed",     "max": 0 },
+    { "metric": "perf.msPerTickP95",             "max": 2.0 }
+  ],
+  "judge": {
+    "bootstrapSamples": 2000,
+    "confidence": 0.95,
+    "minImprovement": 0.02
+  },
+  "sandbox": {
+    "runTimeoutMs": 20000,
+    "workers": 0
+  }
+}

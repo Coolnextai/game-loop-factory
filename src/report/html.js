@@ -1,0 +1,108 @@
+// Static HTML report for one loop run (the creator's "看对比" view).
+import { promises as fs, existsSync } from 'node:fs';
+import path from 'node:path';
+import { readJson, readJsonl, round } from '../core/util.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (v) => (typeof v === 'number' ? String(round(v, 3)) : esc(v));
+const band = (t) => (t.min !== undefined && t.max !== undefined ? `${t.min} – ${t.max}` : t.min !== undefined ? `≥ ${t.min}` : `≤ ${t.max}`);
+
+export async function buildReport(runDir) {
+  const summary = existsSync(path.join(runDir, 'summary.json')) ? await readJson(path.join(runDir, 'summary.json')) : null;
+  const iters = await readJsonl(path.join(runDir, 'iterations.jsonl'));
+  if (!summary) throw new Error('run has no summary yet (still running or crashed)');
+
+  const tgtRows = summary.final.dev.targets.map((t, i) => {
+    const init = summary.initial.dev.targets[i];
+    const ho = summary.final.heldout.targets[i];
+    return `<tr><td>${t.goal}</td><td><code>${esc(t.metric)}</code></td><td>${band(t)}</td>
+      <td>${fmt(init.value)}</td><td class="${t.met ? 'ok' : 'bad'}">${fmt(t.value)}</td><td class="${ho.met ? 'ok' : 'bad'}">${fmt(ho.value)}</td>
+      <td>${t.met ? '达成' : '未达成'}</td></tr>`;
+  }).join('');
+
+  const grRows = summary.final.dev.guardrails.map((g) => `<tr><td><code>${esc(g.metric)}</code></td><td>${fmt(g.value)}</td><td class="${g.ok ? 'ok' : 'bad'}">${g.ok ? '通过' : '失败'}</td></tr>`).join('');
+
+  const keys = Object.keys(summary.final.params);
+  const paramRows = keys.map((k) => {
+    const a = summary.initial.params?.[k];
+    const z = summary.final.params[k];
+    return `<tr><td><code>${esc(k)}</code></td><td>${fmt(a)}</td><td class="${a !== z ? 'ok' : ''}">${fmt(z)}</td></tr>`;
+  }).join('');
+
+  const iterRows = iters.map((r) => {
+    const d = r.decision || {};
+    const changes = r.proposal ? Object.entries(r.proposal.changes || {}).map(([k, v]) => `${k}=${v}`).join(', ') : '';
+    const cls = d.accept ? 'ok' : r.error ? 'bad' : '';
+    return `<tr><td>${r.iteration}</td><td><code>${esc(changes)}</code></td><td>${esc(r.candidate?.id || '')}</td>
+      <td>${fmt(r.lossBefore)} → ${r.lossAfter !== undefined ? fmt(r.lossAfter) : '–'}</td>
+      <td>${d.pImprove !== undefined ? fmt(d.pImprove) : '–'}</td>
+      <td class="${cls}">${d.accept ? `接受 v${r.version}` : '拒绝'}</td>
+      <td class="reason">${esc(r.error || d.reason || '')}${r.proposal?.rationale ? `<br><small>${esc(r.proposal.rationale)}</small>` : ''}</td></tr>`;
+  }).join('');
+
+  const b = summary.browser;
+  const shot = b?.screenshot && existsSync(b.screenshot) ? path.basename(b.screenshot) : null;
+  const html = `<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glf 迭代报告 ${esc(summary.runId)}</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1d2433; --muted:#5b6478; --bg:#f6f7fb; --card:#fff; --line:#dde1ea; --ok:#127a46; --bad:#b42318; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6eaf3; --muted:#98a2b8; --bg:#0f131b; --card:#171c27; --line:#2a3242; --ok:#4fd18b; --bad:#ff8a80; } }
+  body { margin:0; font:14px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:1100px; margin:0 auto; padding:24px 20px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:28px 0 10px; }
+  .muted { color:var(--muted); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card .k { color:var(--muted); font-size:12px; } .card .v { font-size:20px; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; font-variant-numeric:tabular-nums; }
+  th { font-size:12px; color:var(--muted); font-weight:600; }
+  td.ok { color:var(--ok); font-weight:600; } td.bad { color:var(--bad); font-weight:600; }
+  td.reason { max-width:420px; } small { color:var(--muted); }
+  code { font-size:12px; }
+  .warn { border-left:4px solid var(--bad); padding:8px 12px; background:var(--card); margin-top:12px; }
+  img { max-width:100%; border-radius:10px; border:1px solid var(--line); }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; overflow:auto; }
+</style></head><body><main>
+<h1>迭代报告</h1>
+<div class="muted">${esc(summary.runId)} · 改进器 ${esc(summary.improver)} · 评测器指纹 ${esc(summary.evaluatorFingerprint)} · 停止原因：${esc(summary.stopReason)}</div>
+<div class="cards">
+  <div class="card"><div class="k">损失（开发种子）</div><div class="v">${fmt(summary.initial.dev.loss)} → ${fmt(summary.final.dev.loss)}</div></div>
+  <div class="card"><div class="k">损失（留出种子）</div><div class="v">${fmt(summary.initial.heldout.loss)} → ${fmt(summary.final.heldout.loss)}</div></div>
+  <div class="card"><div class="k">接受 / 轮数</div><div class="v">${summary.accepted} / ${summary.iterations}</div></div>
+  <div class="card"><div class="k">花费 · 用时</div><div class="v">$${fmt(summary.cost.usd)} · ${fmt(summary.minutes)} 分钟</div></div>
+</div>
+${summary.overfitWarning ? '<div class="warn">留出种子上的结果变差了：开发种子上的提升可能是过拟合，请人工复核。</div>' : ''}
+
+<h2>体验目标（按 brief 优先级）</h2>
+<table><tr><th>#</th><th>指标</th><th>目标区间</th><th>初始</th><th>最终（开发）</th><th>最终（留出）</th><th>状态</th></tr>${tgtRows}</table>
+
+<h2>护栏（最终版本）</h2>
+<table><tr><th>指标</th><th>值</th><th>结果</th></tr>${grRows}</table>
+
+<h2>参数变化</h2>
+<table><tr><th>参数</th><th>初始</th><th>最终</th></tr>${paramRows}</table>
+
+<h2>每一轮</h2>
+<table><tr><th>轮</th><th>提议</th><th>候选</th><th>损失</th><th>P(更好)</th><th>判定</th><th>原因</th></tr>${iterRows}</table>
+
+<h2>改进器记分卡</h2>
+<table><tr><th>接受率</th><th>预测准确率</th><th>预测条数</th></tr>
+<tr><td>${fmt(summary.scorecard.acceptanceRate)}</td><td>${summary.scorecard.predictionAccuracy ?? '–（规则改进器不做预测）'}</td><td>${summary.scorecard.predictions}</td></tr></table>
+
+<h2>浏览器检查（最终版本 ${esc(summary.final.id)}）</h2>
+${b ? `<table><tr><th>结果</th><th>Node/浏览器哈希一致</th><th>控制台错误</th><th>浏览器单步耗时</th></tr>
+<tr><td class="${b.ok ? 'ok' : 'bad'}">${b.ok ? '通过' : '失败'}</td><td>${b.parity ? '一致' : `不一致 ${esc(b.nodeHash)} / ${esc(b.browserHash)}`}</td><td>${(b.consoleErrors || []).length}</td><td>${fmt(b.msPerTick)} ms</td></tr></table>
+${shot ? `<p><img src="${esc(shot)}" alt="最终版本截图"></p>` : ''}` : '<p class="muted">本次未运行（加 --browser 开启）。</p>'}
+
+<h2>下一步</h2>
+<pre>glf play                 # 在浏览器里试玩当前版本
+glf history              # 查看所有被接受的版本
+glf rollback glf/v3      # 回滚到某个版本
+glf baseline -m "手改"   # 手动修改后，作为人类决定接受并重建基线</pre>
+</main></body></html>`;
+  const out = path.join(runDir, 'report.html');
+  await fs.writeFile(out, html);
+  return out;
+}

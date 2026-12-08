@@ -1,0 +1,75 @@
+# Game Loop Factory（glf）· M0
+
+把"改进器 → 生成器 → 评测器 → 判定"这个自动迭代循环用在网页游戏上的工具。
+M0 实现的是架构图里**玩法列**的最小闭环：改参数、构建、让试玩 AI 玩、用配对种子判定、被接受的版本自动成为 git 提交。
+
+- 不需要任何 API key 就能跑完整循环（规则改进器）。
+- 有凭据时可以用 Claude 当改进器（`--improver llm`）。
+- 评测器在运行中冻结，改进器只能看到汇总数字；候选代码在权限受限的子进程里运行。
+
+## 快速开始
+
+```bash
+npm install
+npm test                                     # 22 项测试
+node bin/glf.js doctor                       # 环境检查（Node ≥ 22.13、git、可选 Playwright）
+node bin/glf.js init ~/sc && cd ~/sc         # 从模板新建项目（自带 git 仓库）
+node <本仓库>/bin/glf.js eval                # 当前版本离目标多远
+node <本仓库>/bin/glf.js loop --iterations 40 --browser
+node <本仓库>/bin/glf.js report              # 打印 HTML 报告路径
+node <本仓库>/bin/glf.js play                # http://127.0.0.1:5180 试玩
+```
+
+在本仓库目录执行一次 `npm link` 后，可以直接用 `glf`。浏览器检查需要 Playwright：`npm i -D playwright && npx playwright install chromium`。
+
+### 用 Claude 当改进器
+
+```bash
+ant auth login            # 或 export ANTHROPIC_API_KEY=...
+glf loop --improver llm --budget-usd 2               # 默认 claude-opus-5-5，effort medium
+glf loop --improver llm --provider claude-cli        # 实验：用本机已登录的 Claude Code CLI
+```
+
+默认开启服务端拒答回退（`fallbacks: "default"`）：遇到策略性拒答时，同一次调用内自动换回退模型重试。不需要可以在 `src/providers/anthropic.js` 里去掉。
+
+## 命令
+
+| 命令 | 作用 |
+|---|---|
+| `init <dir>` | 从模板新建项目 |
+| `doctor` | 环境检查 |
+| `eval [--heldout] [--json]` | 评测当前版本 |
+| `loop` | 迭代循环（`--iterations --minutes --improver rule\|llm --provider --model --effort --budget-usd --browser`） |
+| `report [runId]` | 生成 HTML 报告 |
+| `play` | 本地试玩当前版本 |
+| `history` | 列出被接受的版本 |
+| `baseline -m 说明` | 手动修改后，作为人类决定提交并重建基线 |
+| `rollback glf/vN` | 回滚 |
+| `codegen "指令"` | 实验：让模型改 `logic.js`，经契约自检和判定 |
+
+## 目录
+
+```
+bin/glf.js                 命令行
+src/producer/              制作人循环、预算与账本
+src/improver/              规则改进器、大模型改进器
+src/generator/             构建（内容寻址、缓存、清单、自检）、代码生成
+src/evaluator/             沙箱、试玩 AI、结构探针、指标、判定、浏览器检查（冻结区）
+src/providers/             Claude API / Claude CLI / 模拟
+src/report/                HTML 报告
+templates/spark-courier/   原创模板游戏（Three.js）
+docs/                      方案与工程文档
+test/                      测试
+```
+
+## 文档
+
+- [01 产品形态与使用方式](docs/01-产品形态与使用方式.md)：API key、本地 CLI agent、云端各放在哪
+- [02 工程施工组织设计](docs/02-工程施工组织设计.md)：每类"工人"的资源、住处、作息、噪音、应急
+- [03 里程碑与验收标准](docs/03-里程碑与验收标准.md)：M0 验收清单，M1~M6 范围与标准
+- [04 风险登记册](docs/04-风险登记册.md)
+- [契约](docs/contracts.md) · [交接笔记](docs/HANDOFF.md)
+
+## 许可
+
+代码：Apache-2.0。three.js 为 MIT（随构建一起分发，清单里有记录）。

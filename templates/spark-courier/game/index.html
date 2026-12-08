@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spark Courier</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="view" aria-label="Spark Courier game view"></canvas>
+  <div class="hud" role="status">
+    <span>HP <b id="hud-hp">-</b></span>
+    <span>Cells <b id="hud-cells">-</b></span>
+    <span>Time <b id="hud-time">-</b></span>
+    <span>Dash <b id="hud-dash">-</b></span>
+  </div>
+  <div id="banner" class="banner" hidden></div>
+  <p class="help">WASD / arrows to move · Space to dash · collect cells, then reach the ring · R restarts</p>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

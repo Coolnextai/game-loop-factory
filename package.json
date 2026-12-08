@@ -1,0 +1,21 @@
+{
+  "name": "game-loop-factory",
+  "version": "0.1.0",
+  "description": "Game Loop Factory (glf): improver -> generator -> evaluator -> judge loop for web games, with a frozen evaluator and versioned candidates.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "bin": {
+    "glf": "bin/glf.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "selftest": "node bin/glf.js doctor && node --test --test-concurrency=1 \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "three": "^0.187.0"
+  }
+}

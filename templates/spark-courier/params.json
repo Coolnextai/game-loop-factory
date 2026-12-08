@@ -1,0 +1,13 @@
+{
+  "player_speed": 120,
+  "dash_tiles": 1,
+  "dash_cooldown_ticks": 180,
+  "player_hp": 2,
+  "invuln_ticks": 20,
+  "drone_count": 4,
+  "drone_speed": 140,
+  "drone_chase_radius": 12,
+  "drone_stun_ticks": 30,
+  "time_limit_s": 40,
+  "cells_required": 7
+}

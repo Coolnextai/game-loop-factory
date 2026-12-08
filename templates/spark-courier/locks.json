@@ -1,0 +1,5 @@
+{
+  "$comment": "Locked keys may only be changed by a human (glf baseline after a manual edit). Improvers and generators that touch them are rejected.",
+  "params": ["cells_required"],
+  "files": ["game/level.json"]
+}
