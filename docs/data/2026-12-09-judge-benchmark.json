@@ -1,0 +1,394 @@
+{
+  "date": "2026-12-09",
+  "truthSeeds": 1000,
+  "epochs": [
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "judge": {
+    "spark-courier": {
+      "bootstrapSamples": 2000,
+      "confidence": 0.95,
+      "minImprovement": 0.02,
+      "extension": {
+        "minP": 0.6,
+        "confidence": 0.97
+      }
+    },
+    "shadow-heist": {
+      "bootstrapSamples": 2000,
+      "confidence": 0.95,
+      "minImprovement": 0.02,
+      "extension": {
+        "minP": 0.6,
+        "confidence": 0.97
+      }
+    }
+  },
+  "seeds": {
+    "spark-courier": {
+      "dev": 48,
+      "extension": 48,
+      "heldout": 48,
+      "rotateEvery": 10
+    },
+    "shadow-heist": {
+      "dev": 48,
+      "extension": 48,
+      "heldout": 48,
+      "rotateEvery": 10
+    }
+  },
+  "skipped": {
+    "noBuild": 0,
+    "otherTemplate": 0,
+    "outOfRange": 0,
+    "noDecision": 1
+  },
+  "overall": {
+    "pairs": 258,
+    "decisions": 1290,
+    "truthClasses": {
+      "breaksGuardrail": 88,
+      "notBetter": 39,
+      "tiny": 14,
+      "better": 19,
+      "clearlyBetter": 98
+    },
+    "truthNoise": {
+      "medianSe": 0.038559676063090215,
+      "ambiguous": 0.20155038759689922
+    },
+    "acceptRate": 0.28604651162790695,
+    "falseAccept": {
+      "perDecisionWhenNotBetter": 0,
+      "notBetterDecisions": 635,
+      "shareOfAccepts": 0,
+      "acceptsBreakingGuardrailAtTruth": 0,
+      "acceptsTiny": 0,
+      "perDecisionWhenClearlyWorse": 0,
+      "clearlyWorseDecisions": 220
+    },
+    "strictGuardrails": {
+      "pairsFailingStrictOnly": 36
+    },
+    "falseReject": {
+      "clearlyBetterRejected": 0.25918367346938775,
+      "clearlyBetterDecisions": 490,
+      "betterRejected": 0.36923076923076925
+    },
+    "whyClearlyBetterRejected": {
+      "stage2BelowConfidence": 80,
+      "devShowedNoGain": 24,
+      "gainBelowMinImprovement": 6,
+      "devGuardrailTripped": 8,
+      "pTooLowForStage2": 9
+    },
+    "acceptedByTrueGain": {
+      "0.02-0.1": {
+        "decisions": 115,
+        "accepted": 0.08695652173913043
+      },
+      "0.1-0.2": {
+        "decisions": 60,
+        "accepted": 0.23333333333333334
+      },
+      "0.2-0.4": {
+        "decisions": 185,
+        "accepted": 0.6972972972972973
+      },
+      "0.4-1": {
+        "decisions": 100,
+        "accepted": 0.93
+      },
+      "1-Infinity": {
+        "decisions": 125,
+        "accepted": 0.984
+      }
+    },
+    "verdictFlipsAcrossSeedBatches": 0.15891472868217055,
+    "devGuardrailFalseAlarms": 0.01764705882352941,
+    "closeCalls": {
+      "decisions": 70,
+      "accepted": 0,
+      "maxP": 0.9275
+    },
+    "cost": {
+      "stage2Rate": 0.13798449612403102,
+      "candidateGamesPerDecision": 163.86976744186046,
+      "withBaselineExtGames": 183.73953488372092
+    }
+  },
+  "byTemplate": {
+    "spark-courier": {
+      "pairs": 177,
+      "decisions": 885,
+      "truthClasses": {
+        "breaksGuardrail": 88,
+        "notBetter": 25,
+        "tiny": 12,
+        "better": 3,
+        "clearlyBetter": 49
+      },
+      "truthNoise": {
+        "medianSe": 0.03324563333249034,
+        "ambiguous": 0.1807909604519774
+      },
+      "acceptRate": 0.21468926553672316,
+      "falseAccept": {
+        "perDecisionWhenNotBetter": 0,
+        "notBetterDecisions": 565,
+        "shareOfAccepts": 0,
+        "acceptsBreakingGuardrailAtTruth": 0,
+        "acceptsTiny": 0,
+        "perDecisionWhenClearlyWorse": 0,
+        "clearlyWorseDecisions": 175
+      },
+      "strictGuardrails": {
+        "pairsFailingStrictOnly": 0
+      },
+      "falseReject": {
+        "clearlyBetterRejected": 0.22857142857142856,
+        "clearlyBetterDecisions": 245,
+        "betterRejected": 0.2692307692307692
+      },
+      "whyClearlyBetterRejected": {
+        "stage2BelowConfidence": 34,
+        "devShowedNoGain": 9,
+        "gainBelowMinImprovement": 3,
+        "devGuardrailTripped": 6,
+        "pTooLowForStage2": 4
+      },
+      "acceptedByTrueGain": {
+        "0.02-0.1": {
+          "decisions": 35,
+          "accepted": 0.14285714285714285
+        },
+        "0.1-0.2": {
+          "decisions": 15,
+          "accepted": 0.4
+        },
+        "0.2-0.4": {
+          "decisions": 85,
+          "accepted": 0.6823529411764706
+        },
+        "0.4-1": {
+          "decisions": 50,
+          "accepted": 0.96
+        },
+        "1-Infinity": {
+          "decisions": 75,
+          "accepted": 0.9733333333333334
+        }
+      },
+      "verdictFlipsAcrossSeedBatches": 0.11299435028248588,
+      "devGuardrailFalseAlarms": 0.017977528089887642,
+      "closeCalls": {
+        "decisions": 60,
+        "accepted": 0,
+        "maxP": 0.9275
+      },
+      "cost": {
+        "stage2Rate": 0.07005649717514124,
+        "candidateGamesPerDecision": 154.08813559322033,
+        "withBaselineExtGames": 164.1762711864407
+      }
+    },
+    "shadow-heist": {
+      "pairs": 81,
+      "decisions": 405,
+      "truthClasses": {
+        "breaksGuardrail": 0,
+        "notBetter": 14,
+        "tiny": 2,
+        "better": 16,
+        "clearlyBetter": 49
+      },
+      "truthNoise": {
+        "medianSe": 0.04280111059350318,
+        "ambiguous": 0.24691358024691357
+      },
+      "acceptRate": 0.4419753086419753,
+      "falseAccept": {
+        "perDecisionWhenNotBetter": 0,
+        "notBetterDecisions": 70,
+        "shareOfAccepts": 0,
+        "acceptsBreakingGuardrailAtTruth": 0,
+        "acceptsTiny": 0,
+        "perDecisionWhenClearlyWorse": 0,
+        "clearlyWorseDecisions": 45
+      },
+      "strictGuardrails": {
+        "pairsFailingStrictOnly": 36
+      },
+      "falseReject": {
+        "clearlyBetterRejected": 0.2897959183673469,
+        "clearlyBetterDecisions": 245,
+        "betterRejected": 0.4492307692307692
+      },
+      "whyClearlyBetterRejected": {
+        "stage2BelowConfidence": 46,
+        "pTooLowForStage2": 5,
+        "devShowedNoGain": 15,
+        "gainBelowMinImprovement": 3,
+        "devGuardrailTripped": 2
+      },
+      "acceptedByTrueGain": {
+        "0.02-0.1": {
+          "decisions": 80,
+          "accepted": 0.0625
+        },
+        "0.1-0.2": {
+          "decisions": 45,
+          "accepted": 0.17777777777777778
+        },
+        "0.2-0.4": {
+          "decisions": 100,
+          "accepted": 0.71
+        },
+        "0.4-1": {
+          "decisions": 50,
+          "accepted": 0.9
+        },
+        "1-Infinity": {
+          "decisions": 50,
+          "accepted": 1
+        }
+      },
+      "verdictFlipsAcrossSeedBatches": 0.25925925925925924,
+      "devGuardrailFalseAlarms": 0.01728395061728395,
+      "closeCalls": {
+        "decisions": 10,
+        "accepted": 0,
+        "maxP": 0.852
+      },
+      "cost": {
+        "stage2Rate": 0.28641975308641976,
+        "candidateGamesPerDecision": 185.24444444444444,
+        "withBaselineExtGames": 226.48888888888888
+      }
+    }
+  },
+  "perRun": {
+    "runReplays": 205,
+    "withAnyFalseAccept": 0,
+    "rate": 0,
+    "runs": 41
+  },
+  "historical": {
+    "decisions": 187,
+    "accepts": 50,
+    "acceptsNotBetter": 0,
+    "acceptsBreakingGuardrail": 0,
+    "clearlyBetterRejected": 45,
+    "clearlyBetter": 95
+  },
+  "heldoutAgreement": {
+    "runs": 41,
+    "mismatched": 14,
+    "rows": [
+      {
+        "source": "dev/p4/run-20261208-151707-9d6e0d",
+        "tpl": "spark-courier",
+        "dev": 3,
+        "heldout": 2,
+        "of": 4
+      },
+      {
+        "source": "cmp-heist/flash-b/run-20261208-180649-c30f14",
+        "tpl": "shadow-heist",
+        "dev": 5,
+        "heldout": 4,
+        "of": 5
+      },
+      {
+        "source": "cmp-heist/flash-c/run-20261208-180923-0eaa9a",
+        "tpl": "shadow-heist",
+        "dev": 4,
+        "heldout": 5,
+        "of": 5
+      },
+      {
+        "source": "cmp-heist/flash-e/run-20261208-181445-458337",
+        "tpl": "shadow-heist",
+        "dev": 5,
+        "heldout": 4,
+        "of": 5
+      },
+      {
+        "source": "cmp-heist/pro-a/run-20261208-174927-160114",
+        "tpl": "shadow-heist",
+        "dev": 5,
+        "heldout": 4,
+        "of": 5
+      },
+      {
+        "source": "cmp-m1/flash-a/run-20261208-171754-25863c",
+        "tpl": "spark-courier",
+        "dev": 4,
+        "heldout": 3,
+        "of": 4
+      },
+      {
+        "source": "cmp/flash-b/run-20261208-155421-c8e6b1",
+        "tpl": "spark-courier",
+        "dev": 4,
+        "heldout": 3,
+        "of": 4
+      },
+      {
+        "source": "cmp/flash-c/run-20261208-155502-c8e31b",
+        "tpl": "spark-courier",
+        "dev": 3,
+        "heldout": 4,
+        "of": 4
+      },
+      {
+        "source": "cmp/v2-flash-a/run-20261208-155518-f460a9",
+        "tpl": "spark-courier",
+        "dev": 3,
+        "heldout": 2,
+        "of": 4
+      },
+      {
+        "source": "cmp/v2-pro-a/run-20261208-155814-aceb77",
+        "tpl": "spark-courier",
+        "dev": 4,
+        "heldout": 3,
+        "of": 4
+      },
+      {
+        "source": "ds/codegen/run-20261208-155932-283999",
+        "tpl": "spark-courier",
+        "dev": 1,
+        "heldout": 2,
+        "of": 4
+      },
+      {
+        "source": "human/heist/run-20261208-220034-91fc9d",
+        "tpl": "shadow-heist",
+        "dev": 3,
+        "heldout": 2,
+        "of": 5
+      },
+      {
+        "source": "mcpclient/proj/run-20261208-175452-6bb644",
+        "tpl": "shadow-heist",
+        "dev": 2,
+        "heldout": 1,
+        "of": 5
+      },
+      {
+        "source": "mcpclient/proj/run-20261208-175511-0fc098",
+        "tpl": "shadow-heist",
+        "dev": 2,
+        "heldout": 1,
+        "of": 5
+      }
+    ]
+  },
+  "minutes": 0
+}

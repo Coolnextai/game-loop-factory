@@ -285,6 +285,26 @@ function summarize(list) {
     },
     strictGuardrails: { pairsFailingStrictOnly: list.filter((r) => r.truth.candGuardrailsOk && r.truth.candStrictFailures?.length).length },
     falseReject: { clearlyBetterRejected: rate(by('clearlyBetter'), (d) => !d.accept), clearlyBetterDecisions: by('clearlyBetter').length, betterRejected: rate([...by('better'), ...by('clearlyBetter')], (d) => !d.accept) },
+    whyClearlyBetterRejected: (() => {
+      const out = {};
+      const minImp = list.length ? cfgOf(list[0].tpl).minImprovement : 0;
+      for (const d of by('clearlyBetter').filter((x) => !x.accept)) {
+        const why = d.guardrailReject ? 'devGuardrailTripped' : d.devLossDelta <= 0 ? 'devShowedNoGain'
+          : d.stage === 1 && d.devLossDelta < minImp ? 'gainBelowMinImprovement' : d.stage === 1 ? 'pTooLowForStage2' : 'stage2BelowConfidence';
+        out[why] = (out[why] || 0) + 1;
+      }
+      return out;
+    })(),
+    acceptedByTrueGain: Object.fromEntries([[0.02, 0.1], [0.1, 0.2], [0.2, 0.4], [0.4, 1], [1, Infinity]].map(([lo, hi]) => {
+      const xs = ds.filter((d) => d.rec.truth.candGuardrailsOk && d.rec.truth.delta >= lo && d.rec.truth.delta < hi);
+      return [`${lo}-${hi}`, { decisions: xs.length, accepted: rate(xs, (d) => d.accept) }];
+    })),
+    verdictFlipsAcrossSeedBatches: rate(list, (r) => new Set(r.decisions.map((d) => d.accept)).size > 1),
+    devGuardrailFalseAlarms: rate(ds.filter((d) => d.rec.truth.candGuardrailsOk), (d) => d.guardrailReject),
+    closeCalls: (() => {
+      const xs = ds.filter((d) => d.cls === 'notBetter' && d.rec.truth.delta > -0.05);
+      return { decisions: xs.length, accepted: xs.filter((d) => d.accept).length, maxP: Math.max(0, ...xs.map((d) => d.pImprove || 0)) };
+    })(),
     cost: {
       stage2Rate: rate(ds, (d) => d.stage === 2),
       candidateGamesPerDecision: ds.reduce((a, d) => a + d.games, 0) / (ds.length || 1),
