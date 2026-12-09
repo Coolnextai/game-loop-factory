@@ -299,6 +299,61 @@ test('staged job: a link whose verb works on other links goes back to the world,
   assert.match(worldPrompts[1], /link updraft-reed \(sail\): the rules carry the player on updraft-far \([\d.]+ m across/);
 });
 
+test('design: the world\'s own rule comes first; a premise with no system that changes movement or space is refused', () => {
+  const d = structuredClone(ex.design);
+  delete d.premise; delete d.core; delete d.reskin;
+  const p = checkDesign(d);
+  assert.ok(p.some((x) => /^premise:/.test(x)), p.join('\n'));
+  assert.ok(p.some((x) => /^core: 1 to 3 systems/.test(x)));
+  assert.ok(p.some((x) => /^reskin:/.test(x)));
+  // a backdrop is not a system: it must change what the player can do or where they can go, over time
+  const flat = structuredClone(ex.design);
+  flat.core = [{ id: 'jupiter', name: '木星', rule: 'Jupiter hangs in the sky, very large and close', changes: 'none', changesWhat: ['sky'], decision: 'none at all, it is a view', skill: 'none' }];
+  const q = checkDesign(flat);
+  assert.ok(q.some((x) => /core jupiter: say what changes it/.test(x)), q.join('\n'));
+  assert.ok(q.some((x) => /changesWhat: movement or space/.test(x)));
+  assert.ok(q.some((x) => /skill moment/.test(x)));
+  // the model's loose shapes are put right: one system as an object, changesWhat as a sentence
+  const loose = structuredClone(ex.design);
+  loose.core = { id: 'Wind Height', name: '风高', rule: loose.core[0].rule, changes: loose.core[0].changes, changesWhat: 'Movement, space', decision: loose.core[0].decision, skill: loose.core[0].skill };
+  const n = normalizeDesign(loose);
+  assert.equal(n.value.core.length, 1);
+  assert.equal(n.value.core[0].id, 'wind-height');
+  assert.deepEqual(n.value.core[0].changesWhat, ['movement', 'space']);
+});
+
+test('staged job: a review that finds a reskin sends the design back once, with what to change', async () => {
+  const dir = tmp('job-review');
+  await adv.initGameProject(dir, '测试');
+  // the example under another name and other verb ids, so it is not "the same game" as the examples
+  let s = JSON.stringify(ex.design);
+  for (const [a, b] of [['sail', 'soar'], ['strike', 'smash'], ['gust', 'blow']]) s = s.split(`"${a}"`).join(`"${b}"`);
+  const design = { ...JSON.parse(s), title: '别的岛' };
+  const calls = []; const designPrompts = []; const reviewPrompts = [];
+  const reskin = { verdict: 'reskin', generic: ['collect three things, return home'], missing: ['nothing about the wish changes how you move'], sameAs: '风铃群岛', action: 'none', adventure: 'go to the three marks', fix: 'make the cold close the routes as it spreads' };
+  const own = { verdict: 'own', generic: [], missing: [], sameAs: '', action: 'time the crossing', adventure: 'choose which route to open', fix: '' };
+  const provider = createMockProvider({
+    script: (req) => {
+      calls.push(req.label);
+      if (req.label === 'design') { designPrompts.push(req.prompt); return design; }
+      if (req.label === 'review') { reviewPrompts.push(req.prompt); return reviewPrompts.length === 1 ? reskin : own; }
+      return null; // stop here: the world stage is not what this test is about
+    },
+  });
+  const r = await runAdventureJob({ provider, projectDir: dir, text: '测试', browser: false, attempts: 1, review: true });
+  assert.deepEqual(calls.slice(0, 4), ['design', 'review', 'design', 'review']);
+  assert.match(designPrompts[1], /A review found this design is a skin on the usual skeleton/);
+  assert.match(designPrompts[1], /make the cold close the routes as it spreads/);
+  assert.match(reviewPrompts[0], /冰原点火/, 'the critic sees the games it must not be');
+  assert.deepEqual(r.review.map((x) => x.verdict), ['reskin', 'own']);
+  assert.equal(r.stages.design.review, 'own');
+  // the offline provider answers with the example: nothing is reviewed
+  const off = createMockProvider({ script: (req) => { calls.push(`off:${req.label}`); return null; } });
+  off.answersWithExample = true;
+  await runAdventureJob({ provider: off, projectDir: tmp('job-review-off'), text: '测试', browser: false, attempts: 1 });
+  assert.ok(!calls.includes('off:review'));
+});
+
 test('wish service with the adventure3d family: create, then a change keeps the world', async () => {
   const home = tmp('svc');
   const calls = [];

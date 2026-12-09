@@ -194,7 +194,7 @@ async function wishService(args) {
 const WISH_STAGE = {
   queued: '排队', generating: '模型在写游戏', files: '整理文件', build: '构建',
   structure: '检查关卡能走通', evaluate: '机器人试玩', browser: '浏览器检查',
-  design: '设计玩法系统', world: '搭建世界', code: '写规则代码', play: '沙箱试玩检查',
+  design: '设计玩法系统', review: '换皮检查', world: '搭建世界', code: '写规则代码', play: '沙箱试玩检查',
 };
 
 function printWishEvent(e) {

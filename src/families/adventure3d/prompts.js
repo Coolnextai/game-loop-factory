@@ -44,8 +44,17 @@ ${principlesText()}
 ## Directions (pick the one the wish is closest to, or "own")
 ${directionsText()}
 
+## Start from the world's own rule
+The usual skeleton is not a game: a few places to walk to and press a button at, while a meter rises. Every wish names or implies a world that works differently from ours (its physics, climate, time, bodies, society, economy, what is scarce, what is dangerous). Find that difference first and make it the game; design the verbs, actors and objectives after it, to act inside it and against it.
+- premise: one or two Chinese sentences: what in this world works differently, in the wish's own terms. A setting is not a premise ("a frozen planet"); a rule is ("heat exists only next to the engines; gravity grows as the planet nears").
+- core: 1 to 3 systems that carry the premise. Each { id, name (Chinese), rule (what it does, with numbers), changes (what changes it: time, the player's acts, or both; a core system is never static), changesWhat: [some of "movement", "space", "rules", "actors", "sky"], decision (the choice it forces: where to go, in what order, when to risk it), skill (the moment of timing or position it asks for, or "none"), shows (how the player sees it: sky, colours, the HUD, entities) }.
+  At least one core system changes, over time or by the player's acts, what the player can physically do or where they can go (movement or space). At least one asks for a skill moment: a window to act in, a gap to time, a position to hold (action). At least one forces a decision of route, order or risk (adventure).
+- reskin: one sentence: swap this theme for a distant one (a fantasy village, an office, a coral reef): which of your rules stop making sense? If none do, the core is a skin; start again.
+- Objectives are where the core is felt: each is reached or done differently because of it. Avoid a list of similar errands (deliver N things, light N things) unless the core makes each one a different problem.
+
 ## Your design (one JSON object)
 - title, pitch (one sentence), fantasy (who the player is and what they carry): Chinese, player-facing.
+- premise, core, reskin: as above.
 - direction: a direction id or "own".
 - verbs: 3 to 6. Each { id (lowercase-dashes), name (Chinese, 1-3 characters), input ("a: press", "a: hold while falling", "b: press near X", "x: hold", "move while ...": start with the button), unlockedBy? (a progression id), does (what it does, with numbers), uses: [{ context: traversal|combat|interaction|world, how }] with at least 2 uses in 2 different contexts }. No two verbs on the same input. At least the first verbs are available from the start. 4 buttons at most (a, b, x, y); one button can serve two verbs if the situation differs (on the ground / in the air, near a thing / not).
 - combos: at least one advanced move made only by combining existing verbs, timing and the world. { name, verbs: [ids], how }.
@@ -53,17 +62,18 @@ ${directionsText()}
 - materials: { id, name, meaning }: what each ground material means to the rules (the world uses these ids).
 - actors: creatures, people or machines. { id (also the world object kind that marks where each one starts), name, hostile, routine (what it does on its own), notices (how it perceives the player), telegraph (what it shows before it attacks; required if hostile), after, weakTo }.
 - interactions: verb x material/object/actor rules, at least 3, with at least 2 verbs. { verb (a verb id or "any"), with, result, appliesTo?: ["player", actor ids] }.
-- worldResponse: { description, raises, lowers }: how the world reacts to what the player does; raises and lowers are sentences naming the acts.
+- worldResponse (optional; only when it is not already a core system): { description, raises, lowers }: how the world reacts to what the player does; raises and lowers are sentences naming the acts.
 - progression: [{ id, name, grants: [verb ids], where, opens }]: what the player finds that changes what they can do and where they can go. May be empty for a game about mastery of a fixed set.
 - objectives: 2 to 8. { id (also the id of the world object that marks where it is), label (Chinese, short, imperative), approaches: [ways to reach or solve it], optional?, range? (meters: how far from it the player can complete it when a verb acts at a distance, such as a letter thrown into a slot or a target shot; default: next to it) }. Use "where": "none" only for an objective with no place.
 - goal (how to win, one sentence), failure (what happens on a fall or defeat; prefer cheap failure: back to safe ground within seconds).
 - regions: 2 to 5. { id, name (Chinese), landmark (something tall or striking seen from afar), feel }.
-- movement: what the player physically can do AT THE START, measured later by a probe that plays your rules: { climb: highest ledge they get onto (m; every body steps up 0.55 m without jumping), gap: widest gap crossed on level ground (m; 0 if they cannot jump), glide: extra meters across per meter of drop (0 if nothing slows a fall), swim: can they cross deep water, unlocked: the same four numbers with every ability the game grants (omit when abilities do not change movement), notes }. The world will be built for these numbers and the rules must deliver them: places that need an unlocked ability are how progression opens the map.
+- movement: what the player physically can do AT THE START, measured later by a probe that plays your rules: { climb: highest ledge they get onto (m; every body steps up 0.55 m without jumping), gap: widest gap crossed on level ground (m; 0 if they cannot jump), glide: extra meters across per meter of drop (0 if nothing slows a fall), swim: can they cross deep water, unlocked: the same four numbers with every ability the game grants (omit when abilities do not change movement), phases: { <phase id>: the same four numbers } for each named state of the world that changes movement (a tide that lowers gravity, a storm, a night), notes }. The world will be built for these numbers and the rules must deliver them: places that need an unlocked ability are how progression opens the map; places that need a recurring phase are reached when it comes back.
 - principles: at least 5 of the library ids above, each { id, how this game follows it }.
 - distinct: one sentence on what makes this game's system unlike other games.
 - look: { sky: "#rrggbb" (sky and fog colour: a night harbour is dark blue, a dusk desert amber), light: 0.3..1 (how bright the sun is: night 0.35, day 1) }.
 
-Keep it small and complete: a world of a few hundred meters, every verb used, every objective reachable, a clear first objective close to the start that teaches the first verbs.`;
+Keep it small and complete: a world of a few hundred meters, every verb used, every objective reachable, a clear first objective close to the start that teaches the first verbs.
+The platform can also: remove world objects while playing (ice that melts, a bridge that falls, a door that opens), change gravity for any body at any time, and draw a sky the rules drive each tick (its colour, its light, and far bodies such as a planet, a moon or a dying sun that can grow or move). Use them when the premise needs them.`;
 
 const MECHANICS_SECTION = `## How-to library (a reference, not a menu)
 These entries describe how kinds of mechanics are built and tested well on this engine. They are not ideas to add: first invent your verbs and systems from the principles and the wish, then, for each verb or system you already have, cite the entry that describes how that kind of thing works, if one fits. The rules stage gets the cited entries in full (steps, self-tests, parameter ranges, pitfalls), and the world stage gets what they need from the world.
@@ -79,9 +89,12 @@ export const DESIGN_SYSTEM = designSystem();
 
 export const designSchema = {
   type: 'object',
-  required: ['title', 'pitch', 'direction', 'fantasy', 'verbs', 'combos', 'resources', 'materials', 'actors', 'interactions', 'worldResponse', 'progression', 'objectives', 'goal', 'failure', 'regions', 'movement', 'principles', 'distinct'],
+  required: ['title', 'pitch', 'direction', 'fantasy', 'premise', 'core', 'reskin', 'verbs', 'combos', 'resources', 'materials', 'actors', 'interactions', 'progression', 'objectives', 'goal', 'failure', 'regions', 'movement', 'principles', 'distinct'],
   properties: {
     title: { type: 'string' }, pitch: { type: 'string' }, direction: { type: 'string' }, fantasy: { type: 'string' },
+    premise: { type: 'string' },
+    core: { type: 'array', items: { type: 'object', required: ['id', 'name', 'rule', 'changes', 'changesWhat', 'decision', 'skill', 'shows'], properties: { id: { type: 'string' }, name: { type: 'string' }, rule: { type: 'string' }, changes: { type: 'string' }, changesWhat: { type: 'array', items: { type: 'string' } }, decision: { type: 'string' }, skill: { type: 'string' }, shows: { type: 'string' } } } },
+    reskin: { type: 'string' },
     verbs: { type: 'array', items: { type: 'object', required: ['id', 'name', 'input', 'does', 'uses'], properties: { id: { type: 'string' }, name: { type: 'string' }, input: { type: 'string' }, does: { type: 'string' }, uses: { type: 'array', items: { type: 'object', properties: { context: { type: 'string' }, how: { type: 'string' } } } } } } },
     combos: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, verbs: { type: 'array', items: { type: 'string' } }, how: { type: 'string' } } } },
     resources: { type: 'array', items: { type: 'object' } },
@@ -93,7 +106,7 @@ export const designSchema = {
     objectives: { type: 'array', items: { type: 'object', required: ['id', 'label', 'approaches'], properties: { id: { type: 'string' }, label: { type: 'string' }, approaches: { type: 'array', items: { type: 'string' } } } } },
     goal: { type: 'string' }, failure: { type: 'string' },
     regions: { type: 'array', items: { type: 'object' } },
-    movement: { type: 'object', required: ['climb', 'gap', 'glide', 'swim'], properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' }, unlocked: { type: 'object', properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' } } }, notes: { type: 'string' } } },
+    movement: { type: 'object', required: ['climb', 'gap', 'glide', 'swim'], properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' }, unlocked: { type: 'object', properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' } } }, phases: { type: 'object' }, notes: { type: 'string' } } },
     principles: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, how: { type: 'string' } } } },
     distinct: { type: 'string' },
     mechanics: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, for: { type: 'string' } } } },
@@ -116,7 +129,7 @@ const WORLD_FORMAT = `## World spec format (built deterministically by the engin
   "links"?: [ { "id", "from": object id or [x, z], "to": object id or [x, z], "verb": design verb id, "oneWay"?: true, "note" } ],
   "spawn": [x, z]
 }
-x runs 0..W*cell, z runs 0..D*cell. pos is the center of the object's bottom face; [x, z] puts it on the ground. Solid objects block bodies and can be stood on (walls, crates, towers, bridges, platforms); non-solid ones are markers, pickups, zones.
+x runs 0..W*cell, z runs 0..D*cell. pos is the center of the object's bottom face; [x, z] puts it on the ground. Solid objects block bodies and can be stood on (walls, crates, towers, bridges, platforms); non-solid ones are markers, pickups, zones. A solid object the rules can remove while playing (ice that melts, a door that opens, a bridge that falls) is still a world object; give an obstacle the player clears "props": { "clears": "<verb id or what clears it>" }: reachability treats it as passable, so never make one the only floor across a gap.
 Links are routes the rules make, not the terrain: a zipline between two anchors, a ferry, a vent that lifts, a grapple point, a raft crossing. A link starts within 3 m of "from" at about its height and lands at "to"; the checks count it as a way to get there, and the rules must make it work (a probe stands the player next to "from", steers toward "to" and presses the verb's button). Two-way unless "oneWay".
 Terrain ops:
   noise   { amp, scale, seed }                             rolling unevenness
@@ -174,7 +187,8 @@ World (built from the world spec, frozen and shared, never stored in the state):
   E.columnHeight(world, x, z), E.topAt(world, x, z) (terrain or top of a solid object), E.materialAt(world, x, z) -> material id or null, E.isWater(world, x, z), E.regionAt(world, x, z) -> region or null, E.objectById(world, id) -> object or null, E.objectsOfKind(world, kind) -> [], E.boxOf({ id, pos, size }) -> { id, min, max }.
 Bodies (the rules set velocities, the engine moves and collides):
   E.makeBody({ pos, r = 0.4, h = 1.8, grav = 1, step = 0.55, mass = 1 }) -> { pos, vel, r, h, grav, step, mass, onGround, inWater, submerged, hitWall, landed, landSpeed, fallHeight, airPeak, groundY }
-  E.moveBody(world, body, extra = []): one tick. Applies gravity * grav, moves by vel with collision against terrain columns and solid objects (and the extra boxes [{ min, max }] you pass: opened gates, raised bridges, moving platforms), steps up ledges <= step, lands, stops at ceilings; sets onGround, landed (this tick), landSpeed, fallHeight (m fallen at landing), hitWall, inWater (feet below water level), submerged.
+  E.moveBody(world, body, extra = [], dt = E.DT, gone = null): one tick. Applies gravity * grav, moves by vel with collision against terrain columns and solid objects (and the extra boxes [{ min, max }] you pass: opened gates, raised bridges, moving platforms), steps up ledges <= step, lands, stops at ceilings; sets onGround, landed (this tick), landSpeed, fallHeight (m fallen at landing), hitWall, inWater (feet below water level), submerged. gone: ids of solid world objects the rules removed (melted, opened, fallen): keep state.gone = [] and pass it, and bodies pass and fall through them; E.topAt(world, x, z, Infinity, state.gone) agrees.
+  Gravity per body: body.grav multiplies the world's gravity; change it any tick (a tide, a lift, a heavy load).
   A jump: if (body.onGround) body.vel[1] = jumpSpeed. Peak height = jumpSpeed^2 / (2 * gravity) minus about 0.15 m; a ledge counts as climbed when the feet get within 0.27 m of its top. A glide or float: cap body.vel[1] from below. A dash: set horizontal vel for a few ticks. A mount or vehicle: its own body; the player's pos follows it.
   E.separate(a, b) pushes two bodies apart; E.touching(a, b, extra = 0); E.touchingObject(body, object, extra = 0).
   E.raycast(world, from, dir, maxDist) -> { hit, dist, point, objectId }; E.lineOfSight(world, a, b) -> boolean.
@@ -197,11 +211,13 @@ const CONTRACT = `## The rules module logic.js (contract adventure3d/1; checked 
     region: name of E.regionAt(...) or null,
     events: state.events (strings: 'verb:<id>' each time a verb is used, once per use, not per tick held; plus your own: 'hit', 'pickup:<id>', ...),
     messages: [中文 short sentences for the player, only on the ticks something important happens],
-    hud: [{ label (中文), value }] (counters the player needs) }
+    hud: [{ label (中文), value }] (counters the player needs),
+    sky?: { color: '#rrggbb', light: 0.05..1.2, bodies: [{ id, dir: [x, y, z] (toward it; y up, keep y about 0.1..0.4 to be seen), size (degrees across), color }] } (optional: the sky the rules drive each tick; a planet that grows as it nears, a sun that dims, a storm's colour) }
 - export function status(state) -> 'running' | 'won' | 'lost'. Winning sets status 'won' and endReason. Prefer cheap failure (respawn on safe ground) over 'lost'.
 - export function hashState(state) { return E.hashValue(state); }
 - export function unlockAll(state) -> state: grant every ability and item the game can grant (used by tests and the movement probe).
-- export function selfTests() -> [{ name, pass, detail }]: at least 6 tests, one per verb and one per key interaction (the hazard, an actor's telegraph before its attack hurts, the win). Do not test movement numbers (how high the player climbs, how wide a gap a jump or dash crosses, how far a glide goes): the movement probe measures those by playing your rules and the checks compare them with the world; your own geometry for them is easy to get wrong. For a movement verb, test its rule instead: what it costs, when it is allowed, what unlocks it, what it does to other things. Build tiny worlds inside the tests ({ size: [16, 16], cell: 2, quantize: 0.5, base: { height: 1, material: 'grass' }, materials: { grass: { color: '#6aa85a' } }, ops: [], objects: [...], regions: [], spawn: [16, 16] }); never read world.json. Check outcomes with enough ticks, not exact tick counts. All must pass.
+- Optional, for a world that changes how the player moves (a tide, a storm, night, a growing pull): export const phases = [{ id, name (中文), recurs: true if it comes back on its own, false if the game drifts into it for good }] and export function setPhase(state, id) -> state that puts the game into that phase now (for at least 4 seconds). The movement probe measures each phase; places a recurring phase opens count as reachable. The ids must match design.movement.phases.
+- export function selfTests() -> [{ name, pass, detail }]: at least 6 tests: one per verb, one per core system of the design (its rule, and what changes it), and one per key interaction (the hazard, an actor's telegraph before its attack hurts, the win). Do not test movement numbers (how high the player climbs, how wide a gap a jump or dash crosses, how far a glide goes): the movement probe measures those by playing your rules and the checks compare them with the world; your own geometry for them is easy to get wrong. For a movement verb, test its rule instead: what it costs, when it is allowed, what unlocks it, what it does to other things. Build tiny worlds inside the tests ({ size: [16, 16], cell: 2, quantize: 0.5, base: { height: 1, material: 'grass' }, materials: { grass: { color: '#6aa85a' } }, ops: [], objects: [...], regions: [], spawn: [16, 16] }); never read world.json. Check outcomes with enough ticks, not exact tick counts. All must pass.
 - The rules must work on any valid world, including a flat one with no objects at all (tests and the movement probe use such worlds): never assume an object exists.
 - Movement must deliver the design's movement numbers when the player runs at a ledge or gap and presses buttons (a probe tries taps, holds, double taps and two-button patterns): climb, gap on the level, extra distance per meter of drop, swimming; at the start, and movement.unlocked after unlockAll.
 - Every world link must carry the player: with every ability unlocked, a player standing next to "from" who steers toward "to" and taps or holds the link verb's button gets to "to" (within 3 m, about its height) in a few seconds. A probe checks each link this way.
@@ -235,6 +251,14 @@ export const codeSchema = {
 const block = (title, value) => `## ${title}\n${typeof value === 'string' ? value : JSON.stringify(value, null, 1)}`;
 const problemsBlock = (problems) => (problems?.length ? block('Problems the checks found in your previous answer (fix every one; keep what was fine)', problems.map((p) => `- ${p}`).join('\n')) : '');
 
+// one line per game already made: what it is built on, so a new one can be built on something else
+export function otherLine(o) {
+  const verbs = (o.verbs || []).map((v) => (typeof v === 'string' ? v : v.id)).join(', ');
+  const core = (o.core || []).map((c) => c?.name || c?.id).filter(Boolean).join(', ');
+  const objectives = (o.objectives || []).map((x) => x?.label).filter(Boolean).slice(0, 6).join('；');
+  return `- ${o.title}: verbs ${verbs}${core ? `; core ${core}` : ''}${objectives ? `; objectives ${objectives}` : ''}`;
+}
+
 const citedMechanics = (design) => (Array.isArray(design?.mechanics) ? design.mechanics.map((m) => m?.id).filter(Boolean) : []);
 
 /** Compact view of a world for the code stage: everything but the terrain ops. */
@@ -261,10 +285,10 @@ export function designPrompt({ wish, history = [], current, previous, problems, 
     parts.push(block('The current design (change only what the wish needs; keep ids stable so the world and rules can follow)', current.design));
     parts.push('Also return "revise": { "world": true if the world must change for this wish, else false }.');
   } else {
-    const ex = example.design();
-    if (!mechanics) delete ex.mechanics;
-    parts.push(block('A finished design of a DIFFERENT game, for the format and the level of detail only (do not reuse its verbs, fiction, objects or objectives)', ex));
-    if (others.length) parts.push(block('Games already made (yours must differ in verbs and fiction)', others.map((o) => `- ${o.title}: ${(o.verbs || []).map((v) => (typeof v === 'string' ? v : v.id)).join(', ')}`).join('\n')));
+    const exs = [exampleIgnite.design(), example.design()];
+    if (!mechanics) for (const ex of exs) delete ex.mechanics;
+    parts.push(block('Two finished designs of DIFFERENT games, for the format and the level of detail only. Their cores differ on purpose: one is the world\'s physics (a planet\'s pull, a tide, heat), the other the player\'s own height over a sea. Do not reuse their premises, systems, verbs, fiction, objects or objectives', exs));
+    if (others.length) parts.push(block('Games already made (yours must differ in premise, core, verbs and the shape of its objectives)', others.map(otherLine).join('\n')));
     parts.push(`If the wish is vague, choose the direction that fits it best (${DIRECTIONS.map((d) => d.id).join(', ')}) and invent the rest boldly.`);
   }
   if (previous) parts.push(block('Your previous answer', previous));
@@ -275,7 +299,7 @@ export function designPrompt({ wish, history = [], current, previous, problems, 
 export function worldPrompt({ wish, design, current, previous, problems, measured }) {
   const parts = [block('The wish', wish), block('The design', design)];
   if (current?.world) parts.push(block('The current world (change only what the new design needs)', current.world));
-  else parts.push(block('A finished world of a DIFFERENT game, for the format and the level of detail only', example.world()));
+  else parts.push(block('A finished world of a DIFFERENT game ("冰原点火"), for the format and the level of detail only', exampleIgnite.world()));
   if (measured) parts.push(block('The rules as written measure this movement, at the start and with every ability (build for it)', measured));
   const needs = mechanicsWorldText(citedMechanics(design));
   if (needs) parts.push(block('What the mechanics this design builds on need from the world', needs));
@@ -292,7 +316,7 @@ export function codePrompt({ wish, design, world, current, previous, problems, p
     parts.push(block('The current rules (change what the new design needs, keep the rest working)', current.logic_js));
     parts.push(block('The current params schema', current.params_schema));
   } else {
-    parts.push(block('A finished rules module of a DIFFERENT game ("风铃群岛"), for the structure, the contract and the self-test style only (do not reuse its rules)', example.logic()));
+    parts.push(block('A finished rules module of a DIFFERENT game ("冰原点火"), for the structure, the contract and the self-test style only (do not reuse its rules)', exampleIgnite.logic()));
   }
   if (previous) parts.push(block('Your previous answer (fix it; do not start over unless it is unsalvageable)', { ...previous, logic_js: previous.logic_js }));
   parts.push(problemsBlock(problems));
@@ -306,4 +330,47 @@ export function codePrompt({ wish, design, world, current, previous, problems, p
     ].join('\n')));
   }
   return parts.filter(Boolean).join('\n\n');
+}
+
+// ---------- review: is this the wish's own game, or a skin on the usual skeleton?
+export const REVIEW_SYSTEM = `You are a hard, fair critic of game designs for a tool that makes small 3D action-adventure games from one sentence (a "wish"). You get the wish and a design. Decide whether the design's game comes from this wish's world, or is a generic adventure skeleton with the theme painted on (walk to a few places, press a button at each, while a meter rises).
+
+Do the swap test: swap the theme for two distant ones (say, a fantasy village and a coral reef) and, for each core system, verb and objective, ask whether it would still work unchanged with only its names changed. What survives the swap unchanged is generic. Then look for:
+- the wish: what does the wish name or imply that the design ignores or turns into decoration (a backdrop, a sentence in the pitch)?
+- action: a moment of timing or position the player must master (a window, a gap, a hold), not a button that just does a thing.
+- adventure: a choice of route, order or risk that the world forces and that changes over the game.
+- the games already made, if any are listed: is this the same skeleton (the same kind of objectives, the same kind of pressure) with new names?
+
+Be specific: name the systems, verbs and objectives. Answer "reskin" when the core survives the swap, when the wish's own rule is missing or decoration, or when there is no skill moment or no forced decision; otherwise "own". "fix" says what to change so that the game could only be this wish: which rule of the wish's world to make the core, and what it should do to movement, space or the rules over time.`;
+
+export const reviewSchema = {
+  type: 'object',
+  required: ['verdict', 'generic', 'missing', 'action', 'adventure', 'fix'],
+  properties: {
+    verdict: { type: 'string', enum: ['own', 'reskin'] },
+    generic: { type: 'array', items: { type: 'string' }, description: 'systems, verbs and objectives that survive the swap unchanged' },
+    missing: { type: 'array', items: { type: 'string' }, description: 'what the wish names or implies that the design ignores or makes decoration' },
+    sameAs: { type: 'string', description: 'a game already made with the same skeleton, if any' },
+    action: { type: 'string', description: 'the skill moment, or "none"' },
+    adventure: { type: 'string', description: 'the forced decision, or "none"' },
+    fix: { type: 'string' },
+  },
+};
+
+export function reviewPrompt({ wish, design, others = [] }) {
+  const parts = [block('The wish', wish), block('The design', design)];
+  if (others.length) parts.push(block('Games already made', others.map(otherLine).join('\n')));
+  return parts.join('\n\n');
+}
+
+/** A reskin verdict as problems for the design stage. */
+export function reviewProblems(r) {
+  const p = ['A review found this design is a skin on the usual skeleton, not this wish\'s own game. Rework the premise and core first, then what hangs on them.'];
+  if (r.generic?.length) p.push(`Survives a theme swap unchanged: ${r.generic.join('; ')}`);
+  if (r.missing?.length) p.push(`The wish has, the design ignores or leaves as decoration: ${r.missing.join('; ')}`);
+  if (r.sameAs) p.push(`Same skeleton as a game already made: ${r.sameAs}`);
+  if (/^none\b/i.test(String(r.action || '').trim())) p.push('No skill moment: add a window to act in, a gap to time, or a position to hold, made by the core');
+  if (/^none\b/i.test(String(r.adventure || '').trim())) p.push('No forced decision: the core should make route, order or risk a real choice that changes over the game');
+  if (r.fix) p.push(`What to change: ${r.fix}`);
+  return p;
 }

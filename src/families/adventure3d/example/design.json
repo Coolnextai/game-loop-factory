@@ -3,57 +3,163 @@
   "pitch": "风暴让群岛上的三座风铃哑了，你要跳、张帆、敲铃，把它们重新敲响，叫来渡船。",
   "direction": "heights",
   "fantasy": "一个守铃人，带着一把敲铃的小锤和一块能张开的帆布。",
+  "premise": "风暴把群岛的风铃敲哑了：这里的风托得住人，海吞得下一切；站得越高，能去的地方越远。",
+  "core": [
+    {
+      "id": "height",
+      "name": "高度",
+      "rule": "Height is what you spend: an open sail sinks 1.3 m/s and drifts 7 m/s, so every metre of drop buys about 5 m across; a vent lifts a sailing player 14 m above it.",
+      "changes": "the player's acts: climbing earns height, sailing spends it",
+      "changesWhat": [
+        "movement",
+        "space"
+      ],
+      "decision": "climb the peak first to reach the far rock, or ride the vent now past the crabs on its shore",
+      "skill": "open the sail at the edge and not before; land on a crab for a bounce higher than any leap",
+      "shows": "the terraced peak and the far rock are both in view from the start"
+    },
+    {
+      "id": "storm",
+      "name": "风暴",
+      "rule": "Each bell rung makes the crabs 15% faster in walk and lunge; their 0.6 s warning stays as long.",
+      "changes": "the player's acts (each bell rung)",
+      "changesWhat": [
+        "actors"
+      ],
+      "decision": "which bell to leave for last, when the crabs are fastest",
+      "skill": "strike or step aside in the 0.6 s a crab raises its claws",
+      "shows": "the HUD shows the storm"
+    }
+  ],
+  "reskin": "Swap the sea for a city and the sail has nothing to spend: the game is height over water that swallows you and wind that holds you up; a theme without a drop and a wind has none of it.",
   "verbs": [
     {
-      "id": "leap", "name": "跳", "input": "a: press on the ground",
+      "id": "leap",
+      "name": "跳",
+      "input": "a: press on the ground",
       "does": "A short hop, about 1.6 m high and 4 m far.",
       "uses": [
-        { "context": "traversal", "how": "climb ledges up to 1.5 m and cross the stepping stones" },
-        { "context": "combat", "how": "landing on a crab stuns it and bounces you higher than a leap" }
+        {
+          "context": "traversal",
+          "how": "climb ledges up to 1.5 m and cross the stepping stones"
+        },
+        {
+          "context": "combat",
+          "how": "landing on a crab stuns it and bounces you higher than a leap"
+        }
       ]
     },
     {
-      "id": "sail", "name": "张帆", "input": "a: hold while falling",
+      "id": "sail",
+      "name": "张帆",
+      "input": "a: hold while falling",
       "does": "Opens the cloth: you sink slowly and drift forward fast, steering toward the stick. Drains stamina.",
       "uses": [
-        { "context": "traversal", "how": "cross wide water from a height; the higher you start, the farther you get" },
-        { "context": "interaction", "how": "over a steam vent the updraft lifts you" }
+        {
+          "context": "traversal",
+          "how": "cross wide water from a height; the higher you start, the farther you get"
+        },
+        {
+          "context": "interaction",
+          "how": "over a steam vent the updraft lifts you"
+        }
       ]
     },
     {
-      "id": "strike", "name": "敲", "input": "b",
+      "id": "strike",
+      "name": "敲",
+      "input": "b",
       "does": "A short mallet swing in front of you; you stop for a moment while swinging.",
       "uses": [
-        { "context": "combat", "how": "hurts and stuns a crab and knocks it back" },
-        { "context": "interaction", "how": "rings a bell" }
+        {
+          "context": "combat",
+          "how": "hurts and stuns a crab and knocks it back"
+        },
+        {
+          "context": "interaction",
+          "how": "rings a bell"
+        }
       ]
     },
     {
-      "id": "gust", "name": "风", "input": "x", "unlockedBy": "conch",
+      "id": "gust",
+      "name": "风",
+      "input": "x",
+      "unlockedBy": "conch",
       "does": "Blows a cone of wind forward. Costs stamina.",
       "uses": [
-        { "context": "combat", "how": "pushes crabs away, into the sea if one is behind them" },
-        { "context": "traversal", "how": "used in the air it lifts you, a second rise while sailing" }
+        {
+          "context": "combat",
+          "how": "pushes crabs away, into the sea if one is behind them"
+        },
+        {
+          "context": "traversal",
+          "how": "used in the air it lifts you, a second rise while sailing"
+        }
       ]
     }
   ],
   "combos": [
-    { "name": "帆中借风", "verbs": ["sail", "gust"], "how": "sail, then gust in the air: you rise again and sail on" },
-    { "name": "踩蟹高跳", "verbs": ["leap"], "how": "land on a crab: the bounce is higher than any leap and reaches ledges a leap cannot" }
+    {
+      "name": "帆中借风",
+      "verbs": [
+        "sail",
+        "gust"
+      ],
+      "how": "sail, then gust in the air: you rise again and sail on"
+    },
+    {
+      "name": "踩蟹高跳",
+      "verbs": [
+        "leap"
+      ],
+      "how": "land on a crab: the bounce is higher than any leap and reaches ledges a leap cannot"
+    }
   ],
   "resources": [
-    { "id": "stamina", "name": "气力", "max": 100, "spentBy": ["sail", "gust"], "regen": "refills only while standing on ground" }
+    {
+      "id": "stamina",
+      "name": "气力",
+      "max": 100,
+      "spentBy": [
+        "sail",
+        "gust"
+      ],
+      "regen": "refills only while standing on ground"
+    }
   ],
   "materials": [
-    { "id": "grass", "name": "草地", "meaning": "safe ground" },
-    { "id": "sand", "name": "沙滩", "meaning": "crabs live and patrol here" },
-    { "id": "rock", "name": "岩石", "meaning": "terraces to climb; height to spend" },
-    { "id": "wood", "name": "木栈道", "meaning": "the pier where the ferry comes" },
-    { "id": "seabed", "name": "海", "meaning": "anyone who falls in is washed away" }
+    {
+      "id": "grass",
+      "name": "草地",
+      "meaning": "safe ground"
+    },
+    {
+      "id": "sand",
+      "name": "沙滩",
+      "meaning": "crabs live and patrol here"
+    },
+    {
+      "id": "rock",
+      "name": "岩石",
+      "meaning": "terraces to climb; height to spend"
+    },
+    {
+      "id": "wood",
+      "name": "木栈道",
+      "meaning": "the pier where the ferry comes"
+    },
+    {
+      "id": "seabed",
+      "name": "海",
+      "meaning": "anyone who falls in is washed away"
+    }
   ],
   "actors": [
     {
-      "id": "crab", "name": "石蟹", "hostile": true,
+      "id": "crab",
+      "name": "石蟹",
+      "hostile": true,
       "routine": "walks between a few spots of its own beach whether or not you are near",
       "notices": "sees you within 7 m with nothing in between",
       "telegraph": "stops and raises its claws for 0.6 s, then lunges straight ahead",
@@ -62,13 +168,41 @@
     }
   ],
   "interactions": [
-    { "verb": "strike", "with": "bell", "result": "the bell rings" },
-    { "verb": "strike", "with": "crab", "result": "1 damage, stunned, knocked back" },
-    { "verb": "leap", "with": "crab", "result": "landing on it stuns it and bounces you up" },
-    { "verb": "gust", "with": "crab", "result": "pushed away; a crab pushed into the sea is washed away" },
-    { "verb": "gust", "with": "self in the air", "result": "lift" },
-    { "verb": "sail", "with": "vent", "result": "updraft lifts you up to 14 m above the vent" },
-    { "verb": "any", "with": "sea", "result": "the player loses 1 hp and is put back on the last safe ground; a crab is washed away and returns later" }
+    {
+      "verb": "strike",
+      "with": "bell",
+      "result": "the bell rings"
+    },
+    {
+      "verb": "strike",
+      "with": "crab",
+      "result": "1 damage, stunned, knocked back"
+    },
+    {
+      "verb": "leap",
+      "with": "crab",
+      "result": "landing on it stuns it and bounces you up"
+    },
+    {
+      "verb": "gust",
+      "with": "crab",
+      "result": "pushed away; a crab pushed into the sea is washed away"
+    },
+    {
+      "verb": "gust",
+      "with": "self in the air",
+      "result": "lift"
+    },
+    {
+      "verb": "sail",
+      "with": "vent",
+      "result": "updraft lifts you up to 14 m above the vent"
+    },
+    {
+      "verb": "any",
+      "with": "sea",
+      "result": "the player loses 1 hp and is put back on the last safe ground; a crab is washed away and returns later"
+    }
   ],
   "worldResponse": {
     "description": "each bell rung makes the storm angrier: crabs move and lunge faster (their warning stays as long)",
@@ -76,45 +210,164 @@
     "lowers": "nothing; the storm ends when the ferry leaves"
   },
   "progression": [
-    { "id": "conch", "name": "海螺", "grants": ["gust"], "where": "the far side of 芦苇岛, past the crabs", "opens": "a second way to reach 远礁 and a way to clear crab beaches without fighting" }
+    {
+      "id": "conch",
+      "name": "海螺",
+      "grants": [
+        "gust"
+      ],
+      "where": "the far side of 芦苇岛, past the crabs",
+      "opens": "a second way to reach 远礁 and a way to clear crab beaches without fighting"
+    }
   ],
   "objectives": [
-    { "id": "bell-reed", "label": "敲响芦苇岛的风铃", "approaches": ["walk the sandbar, climb the rock spire with leaps"] },
-    { "id": "bell-high", "label": "敲响高塔岛的风铃", "approaches": ["leap across the stepping stones, climb the terraces"] },
-    { "id": "bell-far", "label": "敲响远礁的风铃", "approaches": ["sail from the top of 高塔岛", "ride the vent on 高塔岛's east shore", "sail and gust for a second rise"] },
-    { "id": "ferry", "label": "登上渡船", "approaches": ["after all three bells, walk to the end of the pier"] }
+    {
+      "id": "bell-reed",
+      "label": "敲响芦苇岛的风铃",
+      "approaches": [
+        "walk the sandbar, climb the rock spire with leaps"
+      ]
+    },
+    {
+      "id": "bell-high",
+      "label": "敲响高塔岛的风铃",
+      "approaches": [
+        "leap across the stepping stones, climb the terraces"
+      ]
+    },
+    {
+      "id": "bell-far",
+      "label": "敲响远礁的风铃",
+      "approaches": [
+        "sail from the top of 高塔岛",
+        "ride the vent on 高塔岛's east shore",
+        "sail and gust for a second rise"
+      ]
+    },
+    {
+      "id": "ferry",
+      "label": "登上渡船",
+      "approaches": [
+        "after all three bells, walk to the end of the pier"
+      ]
+    }
   ],
   "goal": "Ring the three bells in any order, then board the ferry at the pier.",
-  "movement": { "climb": 1.5, "gap": 6, "glide": 5, "swim": false, "notes": "leap climbs 1.5 m terraces; sail crosses about 6 m on the level and about 5 m more per meter of drop" },
+  "movement": {
+    "climb": 1.5,
+    "gap": 6,
+    "glide": 5,
+    "swim": false,
+    "notes": "leap climbs 1.5 m terraces; sail crosses about 6 m on the level and about 5 m more per meter of drop"
+  },
   "failure": "Falling in the sea costs 1 hp and puts you back where you last stood safely. At 0 hp you wake at the pier with full hp; rung bells stay rung.",
   "regions": [
-    { "id": "home", "name": "归港岛", "landmark": "the pier and its two posts", "feel": "safe practice ground" },
-    { "id": "reed", "name": "芦苇岛", "landmark": "a rock spire with a bell", "feel": "crab beaches" },
-    { "id": "stones", "name": "跳石", "landmark": "a line of rocks in the sea", "feel": "first test of leaping" },
-    { "id": "high", "name": "高塔岛", "landmark": "a terraced peak seen from everywhere", "feel": "height to climb and to spend" },
-    { "id": "far", "name": "远礁", "landmark": "a lone rock", "feel": "only reachable through the air" }
+    {
+      "id": "home",
+      "name": "归港岛",
+      "landmark": "the pier and its two posts",
+      "feel": "safe practice ground"
+    },
+    {
+      "id": "reed",
+      "name": "芦苇岛",
+      "landmark": "a rock spire with a bell",
+      "feel": "crab beaches"
+    },
+    {
+      "id": "stones",
+      "name": "跳石",
+      "landmark": "a line of rocks in the sea",
+      "feel": "first test of leaping"
+    },
+    {
+      "id": "high",
+      "name": "高塔岛",
+      "landmark": "a terraced peak seen from everywhere",
+      "feel": "height to climb and to spend"
+    },
+    {
+      "id": "far",
+      "name": "远礁",
+      "landmark": "a lone rock",
+      "feel": "only reachable through the air"
+    }
   ],
   "principles": [
-    { "id": "few-verbs-many-uses", "how": "four verbs, each used both to move or interact and to fight" },
-    { "id": "combos-not-buttons", "how": "sail + gust gives a second rise; landing on a crab gives a high bounce" },
-    { "id": "shared-budget", "how": "sail and gust both spend stamina, which only refills on the ground" },
-    { "id": "traversal-is-play", "how": "height is the resource: the far rock is reachable only from high enough" },
-    { "id": "commit-and-telegraph", "how": "crabs raise their claws before lunging; your strike stops you for a moment" },
-    { "id": "one-rulebook", "how": "the sea washes away crabs and the player alike" },
-    { "id": "enemies-use-the-world", "how": "push a crab into the sea instead of fighting it" },
-    { "id": "living-world", "how": "crabs walk their beaches whether or not you are there" },
-    { "id": "landmarks-pull", "how": "the terraced peak and the bell spire are seen from the start" },
-    { "id": "abilities-open-the-map", "how": "the conch's gust opens new ways to the far rock" },
-    { "id": "more-than-one-way", "how": "three ways to reach the far rock" },
-    { "id": "teach-then-test", "how": "a low ledge at home, then stepping stones over the sea, then the peak" },
-    { "id": "cheap-failure", "how": "falling in the sea costs 1 hp and returns you to where you stood" },
-    { "id": "clear-goal-open-route", "how": "three bells in any order, all visible" }
+    {
+      "id": "few-verbs-many-uses",
+      "how": "four verbs, each used both to move or interact and to fight"
+    },
+    {
+      "id": "combos-not-buttons",
+      "how": "sail + gust gives a second rise; landing on a crab gives a high bounce"
+    },
+    {
+      "id": "shared-budget",
+      "how": "sail and gust both spend stamina, which only refills on the ground"
+    },
+    {
+      "id": "traversal-is-play",
+      "how": "height is the resource: the far rock is reachable only from high enough"
+    },
+    {
+      "id": "commit-and-telegraph",
+      "how": "crabs raise their claws before lunging; your strike stops you for a moment"
+    },
+    {
+      "id": "one-rulebook",
+      "how": "the sea washes away crabs and the player alike"
+    },
+    {
+      "id": "enemies-use-the-world",
+      "how": "push a crab into the sea instead of fighting it"
+    },
+    {
+      "id": "living-world",
+      "how": "crabs walk their beaches whether or not you are there"
+    },
+    {
+      "id": "landmarks-pull",
+      "how": "the terraced peak and the bell spire are seen from the start"
+    },
+    {
+      "id": "abilities-open-the-map",
+      "how": "the conch's gust opens new ways to the far rock"
+    },
+    {
+      "id": "more-than-one-way",
+      "how": "three ways to reach the far rock"
+    },
+    {
+      "id": "teach-then-test",
+      "how": "a low ledge at home, then stepping stones over the sea, then the peak"
+    },
+    {
+      "id": "cheap-failure",
+      "how": "falling in the sea costs 1 hp and returns you to where you stood"
+    },
+    {
+      "id": "clear-goal-open-route",
+      "how": "three bells in any order, all visible"
+    }
   ],
   "mechanics": [
-    { "id": "jump-and-land", "for": "leap" },
-    { "id": "slow-descent", "for": "sail, and the vents that lift a sailing player" },
-    { "id": "senses-and-alert", "for": "crabs that notice the player" },
-    { "id": "checkpoints-and-loss", "for": "falling in the sea" }
+    {
+      "id": "jump-and-land",
+      "for": "leap"
+    },
+    {
+      "id": "slow-descent",
+      "for": "sail, and the vents that lift a sailing player"
+    },
+    {
+      "id": "senses-and-alert",
+      "for": "crabs that notice the player"
+    },
+    {
+      "id": "checkpoints-and-loss",
+      "for": "falling in the sea"
+    }
   ],
   "distinct": "A game about spending height: no weapons to collect, no map unlocks besides one tool; the whole challenge is getting high enough and choosing when to open the sail."
 }

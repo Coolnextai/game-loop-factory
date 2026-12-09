@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { git } from '../../core/git.js';
-import { designPrompt, worldPrompt, codePrompt, designSystem, WORLD_SYSTEM, CODE_SYSTEM, designSchema, worldSchema, codeSchema, example } from './prompts.js';
+import { designPrompt, worldPrompt, codePrompt, designSystem, WORLD_SYSTEM, CODE_SYSTEM, designSchema, worldSchema, codeSchema, example, exampleIgnite, REVIEW_SYSTEM, reviewPrompt, reviewSchema, reviewProblems } from './prompts.js';
 import { normalizeDesign, normalizeWorld, normalizeCode } from './normalize.js';
 import { checkDesign, checkWorld, checkLogic } from './checks.js';
 import { buildGame } from './build.js';
@@ -32,12 +32,15 @@ import { writeGameFiles, sourcesOf, controlsLine } from './files.js';
  * @param {object[]} [o.others]   designs ({ title, verbs }) a new game must differ from
  * @param {boolean} [o.mechanics] give the stages the how-to library (mechanics.js); default on,
  *                                GLF_MECHANICS=off turns it off (for comparisons)
+ * @param {boolean} [o.review]    have a critic check a new design is the wish's own game and not a
+ *                                skin on the usual skeleton; one redo if not. Default on (GLF_REVIEW=off)
  * @param {(event:object)=>void} [o.emit]
  * @param {AbortSignal} [o.signal]
  */
 export async function runAdventureJob({
   provider, projectDir, text, history = [], current = null, attempts = 3, browser = true,
   others = [], emit = () => {}, signal, mechanics = process.env.GLF_MECHANICS !== 'off',
+  review = process.env.GLF_REVIEW !== 'off',
 }) {
   const result = { ok: false, attempts: [], cost: 0, currency: provider.currency, problems: [], stages: {} };
   const t0 = Date.now();
@@ -46,7 +49,7 @@ export async function runAdventureJob({
   const cut = {}; // stages whose last answer was cut at the output limit
   // output limits per stage (thinking included): rules are long and are thought
   // through at length; 64K cut most first code answers in the first real runs
-  const MAX_TOKENS = { design: 64000, world: 96000, code: 128000 };
+  const MAX_TOKENS = { design: 64000, review: 32000, world: 96000, code: 128000 };
 
   async function ask(stage, system, prompt, schema) {
     tries[stage] = (tries[stage] || 0) + 1;
@@ -95,11 +98,11 @@ export async function runAdventureJob({
 
   // ---------- design
   let design = null; let reviseWorld = true;
-  {
-    let previous = null; let problems = [];
-    // the offline provider answers with the example itself: nothing to be different from
-    const avoid = current || provider.answersWithExample ? [] : [example.design(), ...others];
-    for (let i = 0; i < attempts && !design && !stopped(); i++) {
+  // the offline provider answers with the example itself: nothing to be different from, nothing to review
+  const avoid = current || provider.answersWithExample ? [] : [example.design(), exampleIgnite.design(), ...others];
+  async function designStage(previous = null, problems = []) {
+    let made = null;
+    for (let i = 0; i < attempts && !made && !stopped(); i++) {
       const { a, data } = await ask('design', designSystem({ mechanics }), designPrompt({ wish: text, history, current, previous, problems, others: avoid, mechanics }), designSchema);
       if (!data) { problems = a.problems; continue; }
       const norm = normalizeDesign(data);
@@ -109,12 +112,37 @@ export async function runAdventureJob({
       previous = norm.value;
       problems = checkDesign(norm.value, { others: avoid });
       if (problems.length) { fail(a, 'design', problems); continue; }
-      design = norm.value;
+      made = norm.value;
       if (current && norm.revise && norm.revise.world === false) reviseWorld = false;
     }
-    if (!design) return finish(problems);
+    return { made, problems };
   }
-  result.stages.design = { verbs: design.verbs.map((v) => v.id), direction: design.direction };
+  // a critic's swap test: does the game survive the theme being swapped? (new games only)
+  async function reviewStage(d) {
+    const { a, data } = await ask('review', REVIEW_SYSTEM, reviewPrompt({ wish: text, design: d, others: avoid.filter((o) => o.title !== d.title) }), reviewSchema);
+    if (!data) return null; // a failed review does not stop the game
+    if (data.verdict === 'reskin') fail(a, 'review', reviewProblems(data));
+    return data;
+  }
+  {
+    const first = await designStage();
+    if (!first.made) return finish(first.problems);
+    design = first.made;
+    if (review && !current && !provider.answersWithExample && !stopped()) {
+      let verdict = await reviewStage(design);
+      const reviews = [verdict];
+      if (verdict?.verdict === 'reskin' && !stopped()) {
+        const again = await designStage(design, reviewProblems(verdict));
+        if (again.made) {
+          design = again.made;
+          verdict = await reviewStage(design);
+          reviews.push(verdict);
+        }
+      }
+      result.review = reviews.filter(Boolean).map((r) => ({ verdict: r.verdict, generic: r.generic, missing: r.missing, action: r.action, adventure: r.adventure }));
+    }
+  }
+  result.stages.design = { verbs: design.verbs.map((v) => v.id), direction: design.direction, core: (design.core || []).map((c) => c.id), review: result.review?.at(-1)?.verdict || null };
 
   // ---------- world
   let world = null;

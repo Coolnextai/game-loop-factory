@@ -40,6 +40,23 @@ export function normalizeDesign(raw) {
     // the checks measure up to 30 m from afar; a longer reach is the same thing at the limit
     if (typeof o.range === 'number' && o.range > 30) { fixes.push(`objective ${o.id}: range ${o.range} -> 30 (the limit)`); o.range = 30; }
   }
+  // core systems: a single object is a list of one; changesWhat as a sentence becomes a list
+  d.core = arr(d.core).filter((c) => c && typeof c === 'object');
+  for (const c of d.core) {
+    const id = slug(c.id || c.name);
+    if (id && id !== c.id) { fixes.push(`core id "${c.id}" -> "${id}"`); c.id = id; }
+    if (typeof c.changesWhat === 'string') c.changesWhat = c.changesWhat.split(/[,;，、\s]+/).filter(Boolean);
+    c.changesWhat = arr(c.changesWhat).map((x) => String(x).trim().toLowerCase());
+    if (c.skill === undefined || c.skill === null) c.skill = 'none';
+  }
+  const ph = d.movement?.phases;
+  if (ph && typeof ph === 'object') {
+    for (const [k, v] of Object.entries(ph)) {
+      const id = slug(k);
+      if (id !== k) { delete ph[k]; ph[id] = v; fixes.push(`movement phase "${k}" -> "${id}"`); }
+      for (const n of ['climb', 'gap', 'glide']) if (v && typeof v === 'object') v[n] = num(v[n]);
+    }
+  }
   d.principles = arr(d.principles).map((p) => (typeof p === 'string' ? { id: p, how: '' } : p));
   // a how-to entry listed among the principles belongs to mechanics
   const misplaced = d.principles.filter((p) => p && MECHANIC_IDS.has(slug(p.id)));

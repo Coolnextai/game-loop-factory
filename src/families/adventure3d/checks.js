@@ -45,6 +45,23 @@ export function checkDesign(d, { others = [] } = {}) {
   }
   if (verbIds.size !== verbs.length) p.push('verb ids must be unique');
 
+  // the world's own rule: a premise and the systems that carry it
+  if (!str(d.premise, 10)) p.push('premise: say in one or two sentences what in this world works differently from ours (a rule, not a setting)');
+  const core = Array.isArray(d.core) ? d.core : [];
+  if (core.length < 1 || core.length > 3) p.push(`core: 1 to 3 systems that carry the premise (now ${core.length})`);
+  const AREAS = ['movement', 'space', 'rules', 'actors', 'sky'];
+  for (const c of core) {
+    if (!c || !ID.test(c.id || '') || !str(c.name)) { p.push(`core system ${JSON.stringify(c?.id)}: id (lowercase) and name are required`); continue; }
+    if (!str(c.rule, 20)) p.push(`core ${c.id}: give its rule with numbers`);
+    if (!str(c.changes, 3) || /^(none|nothing|never|static|无)$/i.test(String(c.changes).trim())) p.push(`core ${c.id}: say what changes it (time, the player's acts); a core system is never static`);
+    const what = (Array.isArray(c.changesWhat) ? c.changesWhat : []).map((x) => String(x).toLowerCase());
+    if (!what.some((x) => AREAS.includes(x))) p.push(`core ${c.id}: changesWhat must name what it changes (${AREAS.join(', ')})`);
+    if (!str(c.decision, 10)) p.push(`core ${c.id}: say what decision it forces (route, order, risk)`);
+  }
+  if (core.length && !core.some((c) => (c?.changesWhat || []).some((x) => ['movement', 'space'].includes(String(x).toLowerCase())))) p.push('at least one core system must change what the player can physically do or where they can go (changesWhat: movement or space)');
+  if (core.length && !core.some((c) => str(c?.skill, 10) && !/^none\b/i.test(String(c.skill).trim()))) p.push('at least one core system must ask for a skill moment (a window to act in, a gap to time, a position to hold)');
+  if (!str(d.reskin, 20)) p.push('reskin: say which of your rules would stop making sense if the theme were swapped for a distant one');
+
   const combos = Array.isArray(d.combos) ? d.combos : [];
   if (!combos.length) p.push('name at least one combo built from the existing verbs and the world (combos-not-buttons)');
   for (const c of combos) {
@@ -89,6 +106,11 @@ export function checkDesign(d, { others = [] } = {}) {
   if (typeof mv.swim !== 'boolean') p.push('movement.swim must be true or false');
   const un = { ...mv, ...(mv.unlocked || {}) };
   if (!(un.climb <= 12 && un.gap <= 40 && un.glide <= 12)) p.push('movement.unlocked (with every ability) must stay within climb 12, gap 40, glide 12');
+  for (const [k, ph] of Object.entries(mv.phases && typeof mv.phases === 'object' ? mv.phases : {})) {
+    if (!ID.test(k)) p.push(`movement.phases: phase id ${JSON.stringify(k)} must be lowercase letters, digits, dashes`);
+    const q = { ...mv, ...(ph || {}) };
+    if (!(q.climb >= 0 && q.climb <= 12 && q.gap >= 0 && q.gap <= 40 && q.glide >= 0 && q.glide <= 12)) p.push(`movement.phases.${k} must stay within climb 12, gap 40, glide 12`);
+  }
 
   // the principles the design claims, and the mechanical part of each
   const claimed = new Map((Array.isArray(d.principles) ? d.principles : []).map((x) => [x?.id, x]));

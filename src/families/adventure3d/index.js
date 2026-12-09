@@ -41,5 +41,6 @@ export async function fakeStageAnswer(stage) {
   if (stage === 'design') return ex.design;
   if (stage === 'world') return { world: ex.world, notes: 'fake: the example world' };
   if (stage === 'code') return { logic_js: ex.logic_js, params: ex.params, params_schema: ex.params_schema, notes: 'fake: the example rules' };
+  if (stage === 'review') return { verdict: 'own', generic: [], missing: [], sameAs: '', action: 'fake: the example', adventure: 'fake: the example', fix: '' };
   return null;
 }

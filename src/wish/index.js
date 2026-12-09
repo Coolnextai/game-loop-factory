@@ -9,6 +9,7 @@
 // leaves the last version as it was.
 import { EventEmitter } from 'node:events';
 import { existsSync } from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createWishStore } from './store.js';
 import { runWishJob } from './pipeline.js';
@@ -87,6 +88,17 @@ export function createWishService({ home, provider, attempts = 3, browser = true
     return fixed;
   }
 
+  // the designs of the latest games of the same family (adventure3d keeps game/design.json)
+  async function otherDesigns(wish, most = 6) {
+    const out = [];
+    for (const w of await store.list()) {
+      if (out.length >= most) break;
+      if (w.id === wish.id || w.family !== wish.family || !w.current) continue;
+      try { out.push(JSON.parse(await fs.readFile(path.join(store.projectDir(w.id), 'game', 'design.json'), 'utf8'))); } catch { /* not a staged family */ }
+    }
+    return out;
+  }
+
   async function runJob(id, kind, text, extra) {
     await emit(id, { type: 'wish', kind, text, ...extra });
     let wish = await update(id, (w) => {
@@ -102,10 +114,12 @@ export function createWishService({ home, provider, attempts = 3, browser = true
       const projectDir = store.projectDir(id);
       if (!existsSync(projectDir)) await family.initGameProject(projectDir, wish.text);
       const current = wish.current ? await family.readCurrentAnswer(projectDir) : null;
+      // a new game is told what the other games already are, so it is not one of them again
+      const others = current ? [] : await otherDesigns(wish);
       const r = await runWishJob({
         family, provider, projectDir, text,
         history: wish.versions.map((v) => v.text),
-        current, attempts, browser,
+        current, others, attempts, browser,
         emit: (e) => { emit(id, e).catch(() => {}); },
       });
       if (r.ok) {
