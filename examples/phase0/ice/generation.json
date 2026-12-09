@@ -1,0 +1,32 @@
+{
+  "idea": "冰窟寻宝：地面是冰，玩家一旦朝某个方向起步就会一直滑到撞墙才停；收集冰晶后到出口，巡逻的雪怪碰到会扣血。",
+  "title": "冰窟寻宝",
+  "controls": "WASD/方向键选择一个滑行方向（在冰上会一直滑到撞墙），空格 = 冰镐急停（把当前滑行收在下一格并停住，有冷却）；滑过冰晶即可收集，收够数量后抵达出口即胜，被雪怪撞到会扣血。",
+  "structure": {
+    "requiredParam": "crystals_required",
+    "speedParam": "player_speed",
+    "timeLimitParam": "time_limit_s"
+  },
+  "model": "deepseek-flash",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "build",
+      "problems": [
+        "selfTests: all pass: a slide keeps going the same way until a wall stops it: stillRight=true tx=4 dir=2"
+      ],
+      "cost": 0.200368,
+      "outputTokens": 48074,
+      "llmSeconds": 214
+    },
+    {
+      "attempt": 2,
+      "stage": "done",
+      "problems": [],
+      "cost": 0.20908828,
+      "outputTokens": 50098,
+      "llmSeconds": 192
+    }
+  ],
+  "notes": "冰窟寻宝：核心机制是“冰面滑行”——朝一个方向起步后不能转向，会一直滑到撞墙；空格是冰镐急停，把当前这段滑行收在下一格并停住（有冷却），这是唯一的主动控制手段。冰晶滑过即拾取，收够 crystals_required 后出口开启；雪怪平时巡逻，玩家进入追踪半径后沿 BFS 最短路追击，接触扣 1 血并给玩家无敌帧、雪怪僵直。关卡 21x15，含 7 个冰晶、3 个雪怪出生点、S 在左上、E 在右下，所有非墙格连通。默认参数（速度 170、急停冷却 30 帧、5/7 冰晶、3 只雪怪速度 70、追踪半径 6、60 秒）是公平起点：站着不动必然超时判负，会用急停的熟练玩家能稳定通关。本轮修复了“滑行”自测：改为固定跑满一段宽裕的帧数并在终点检查（撞墙后 tx=5、dir=0），不再依赖循环中途的中间状态。"
+}

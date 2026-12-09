@@ -1,0 +1,104 @@
+{
+  "$comment": "Tunable parameters of game/logic.js. params.json must stay inside these ranges; locks.json can freeze individual keys.",
+  "params": {
+    "player_speed": {
+      "label": "移动速度",
+      "type": "int",
+      "min": 60,
+      "max": 260,
+      "step": 10,
+      "module": "movement",
+      "unit": "milli-tiles/tick"
+    },
+    "dash_tiles": {
+      "label": "冲刺距离（格）",
+      "type": "int",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "module": "dash",
+      "unit": "tiles"
+    },
+    "dash_cooldown_ticks": {
+      "label": "冲刺冷却（帧）",
+      "type": "int",
+      "min": 15,
+      "max": 150,
+      "step": 15,
+      "module": "dash",
+      "unit": "ticks"
+    },
+    "player_hp": {
+      "label": "生命值",
+      "type": "int",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "module": "survival",
+      "unit": "hits"
+    },
+    "invuln_ticks": {
+      "label": "受击无敌（帧）",
+      "type": "int",
+      "min": 10,
+      "max": 90,
+      "step": 10,
+      "module": "survival",
+      "unit": "ticks"
+    },
+    "guard_count": {
+      "label": "守卫数量",
+      "type": "int",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "module": "guards",
+      "unit": "guards"
+    },
+    "guard_speed": {
+      "label": "守卫速度",
+      "type": "int",
+      "min": 40,
+      "max": 200,
+      "step": 10,
+      "module": "guards",
+      "unit": "milli-tiles/tick"
+    },
+    "guard_chase_radius": {
+      "label": "守卫追踪半径（格）",
+      "type": "int",
+      "min": 1,
+      "max": 14,
+      "step": 1,
+      "module": "guards",
+      "unit": "tiles (path distance)"
+    },
+    "guard_stun_ticks": {
+      "label": "守卫撞人后瘫痪（帧）",
+      "type": "int",
+      "min": 0,
+      "max": 90,
+      "step": 10,
+      "module": "guards",
+      "unit": "ticks"
+    },
+    "time_limit_s": {
+      "label": "时限（秒）",
+      "type": "int",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "module": "objective",
+      "unit": "seconds"
+    },
+    "treasures_required": {
+      "label": "需要的宝物数",
+      "type": "int",
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "module": "objective",
+      "unit": "treasures"
+    }
+  }
+}

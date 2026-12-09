@@ -1,0 +1,13 @@
+{
+  "gems_required": 3,
+  "player_speed": 150,
+  "time_limit_s": 60,
+  "fuse_ticks": 40,
+  "blast_radius": 2,
+  "max_bombs": 2,
+  "player_hp": 3,
+  "invuln_ticks": 30,
+  "enemy_count": 3,
+  "enemy_speed": 85,
+  "stun_ticks": 90
+}

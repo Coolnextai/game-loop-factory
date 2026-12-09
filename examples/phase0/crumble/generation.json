@@ -1,0 +1,42 @@
+{
+  "idea": "塌陷地板：玩家走过的地板过几秒会塌成深坑（不能再走），要规划路线收集金币而不把自己困死。",
+  "title": "碎地寻金 (Crumble Rush)",
+  "controls": "WASD/方向键移动，空格冲刺（跨过的地砖不会塌，有冷却）；踩过的地板几秒后塌成深坑，收够金币再走到出口即胜，掉坑扣血、被困死或超时则败。",
+  "structure": {
+    "requiredParam": "coins_required",
+    "speedParam": "player_speed",
+    "timeLimitParam": "time_limit_s"
+  },
+  "model": "deepseek-flash",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "llm",
+      "problems": [
+        "llm: DeepSeek output hit max_tokens (64000); raise maxTokens"
+      ],
+      "cost": null,
+      "outputTokens": null,
+      "llmSeconds": 303
+    },
+    {
+      "attempt": 2,
+      "stage": "llm",
+      "problems": [
+        "llm: DeepSeek output hit max_tokens (64000); raise maxTokens"
+      ],
+      "cost": null,
+      "outputTokens": null,
+      "llmSeconds": 265
+    },
+    {
+      "attempt": 3,
+      "stage": "done",
+      "problems": [],
+      "cost": 0.39897032,
+      "outputTokens": 49769,
+      "llmSeconds": 205
+    }
+  ],
+  "notes": "核心机制：踏上普通地砖即开始倒计时（collapse_ticks），归零变深坑不可通行；石砖 '='、金币台与出口永不塌陷。玩家需在塌陷前规划路线收集 6/8 枚金币再抵达出口。失败条件：掉坑扣血至 0（fell）、出口变得不可达即被困死（trapped，本作招牌失败方式）、超时（time）。空格冲刺可跨越 dash_tiles 格且不踩塌经过的砖，带冷却，是保命与省地板的工具。默认参数（速度 120、塌陷延迟 45 帧、时限 60 秒、HP 3、冲刺 2 格/60 帧冷却）经过手算路径与自检校准，熟练玩家约 25-35 秒可完成，挂机玩家约 4.5 秒会连续掉坑出局。地图为 21x15 的开阔竞技场，所有墙体为互不相连的孤立块，保证初始全图连通。"
+}

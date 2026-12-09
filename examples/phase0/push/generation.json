@@ -1,0 +1,32 @@
+{
+  "idea": "推箱逃生：玩家能推动箱子（一次推一格，箱子后面是墙或别的箱子就推不动），追兵不能穿过箱子；收集钥匙后到出口。",
+  "title": "推箱逃生 Crate Escape",
+  "controls": "WASD/方向键移动，空格猛推前方箱子；收集足够钥匙后到出口。",
+  "structure": {
+    "requiredParam": "keys_required",
+    "speedParam": "player_speed",
+    "timeLimitParam": "time_limit_s"
+  },
+  "model": "deepseek-flash",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "llm",
+      "problems": [
+        "llm: DeepSeek output hit max_tokens (64000); raise maxTokens"
+      ],
+      "cost": null,
+      "outputTokens": null,
+      "llmSeconds": 321
+    },
+    {
+      "attempt": 2,
+      "stage": "done",
+      "problems": [],
+      "cost": 0.22798068,
+      "outputTokens": 56922,
+      "llmSeconds": 253
+    }
+  ],
+  "notes": "Deterministic push-box escape. Boxes block both player and pursuers; walking into a box pushes it one tile if the destination is free. Space shoves the box directly ahead one extra tile when standing still, on cooldown. Collect keys to open the exit. Default params are tuned for a fair first run; the level has an alternate lower route so a badly placed box cannot permanently seal the exit."
+}

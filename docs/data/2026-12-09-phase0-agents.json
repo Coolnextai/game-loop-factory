@@ -1,0 +1,3463 @@
+{
+ "date": "2026-12-09",
+ "what": "phase 0b: generic look-ahead playtest agent (scripts/phase0/search-agent.mjs) vs the hand-written agents; 24 seeds per set; win rates are per set",
+ "configs": {
+  "v0": {
+   "opts": {},
+   "note": "pure simulation: continuation walks to the next objective"
+  },
+  "v3": {
+   "opts": {
+    "continuation": "reference",
+    "weights": {
+     "margin": 500,
+     "chased": 800
+    }
+   },
+   "note": "continuation = existing reference policy; its move is the default, another move must score 500 better; -800 per chasing enemy at the end"
+  }
+ },
+ "tuning": "tuned on 4 template parameter sets (2 spark, 2 heist) and 2 generated games (keys, switch); everything else is held out",
+ "templatesTrainingSetsV0": {
+  "spark": [
+   {
+    "set": "fd7da703f7c9",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5733333333333334,
+      "msPerGame": 21,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.041666666666666664,
+      "deathRate": 0.9583333333333334,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5633333333333334,
+      "msPerGame": 8,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.42833333333333334,
+      "msPerGame": 498,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "ad8085aa97cd",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5733333333333334,
+      "msPerGame": 23,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.20833333333333334,
+      "deathRate": 0.7916666666666666,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5916666666666667,
+      "msPerGame": 11,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4658333333333333,
+      "msPerGame": 533,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "9d9713657ad5",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.6685714285714286,
+      "msPerGame": 18,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.75,
+      "deathRate": 0.16666666666666666,
+      "timeoutRate": 0.08333333333333333,
+      "timeUsedRatio": 0.7657142857142857,
+      "msPerGame": 9,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5123809523809524,
+      "msPerGame": 432,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "4e3c075f1c8c",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5971428571428572,
+      "msPerGame": 16,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.6666666666666666,
+      "deathRate": 0.3333333333333333,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.7609523809523809,
+      "msPerGame": 8,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4533333333333333,
+      "msPerGame": 436,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "22fee5418dfb",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.39,
+      "msPerGame": 13,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.125,
+      "deathRate": 0.875,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.42916666666666664,
+      "msPerGame": 5,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.31666666666666665,
+      "msPerGame": 402,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "24ba6a912106",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.56,
+      "msPerGame": 15,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.25,
+      "deathRate": 0.75,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5691666666666667,
+      "msPerGame": 6,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.48,
+      "msPerGame": 427,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "2d733c4666f4",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5619047619047619,
+      "msPerGame": 13,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.4583333333333333,
+      "deathRate": 0.5416666666666666,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.7209523809523809,
+      "msPerGame": 6,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.45714285714285713,
+      "msPerGame": 353,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "d4530f8aa547",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4658333333333333,
+      "msPerGame": 12,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 3,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.37666666666666665,
+      "msPerGame": 382,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "cf06d465b224",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4891666666666667,
+      "msPerGame": 13,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 2,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.5833333333333334,
+      "deathRate": 0.4166666666666667,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.44166666666666665,
+      "msPerGame": 329,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "7ef90e4ee25d",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5733333333333334,
+      "msPerGame": 16,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.4166666666666667,
+      "deathRate": 0.5833333333333334,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.6025,
+      "msPerGame": 9,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.44583333333333336,
+      "msPerGame": 498,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "048fcdfde661",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5733333333333334,
+      "msPerGame": 18,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.5,
+      "deathRate": 0.5,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.6633333333333333,
+      "msPerGame": 9,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4633333333333333,
+      "msPerGame": 443,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "4324f83966fa",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5733333333333334,
+      "msPerGame": 20,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.6666666666666666,
+      "deathRate": 0.25,
+      "timeoutRate": 0.08333333333333333,
+      "timeUsedRatio": 0.76,
+      "msPerGame": 13,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4658333333333333,
+      "msPerGame": 488,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "047d5a8a2ade",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5733333333333334,
+      "msPerGame": 17,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.4166666666666667,
+      "deathRate": 0.5833333333333334,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.6183333333333333,
+      "msPerGame": 7,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.46166666666666667,
+      "msPerGame": 501,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "1772803a93f9",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5566666666666666,
+      "msPerGame": 16,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.125,
+      "deathRate": 0.875,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5433333333333333,
+      "msPerGame": 5,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4688888888888889,
+      "msPerGame": 429,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "5b0ae3be6e03",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4140740740740741,
+      "msPerGame": 17,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.08333333333333333,
+      "deathRate": 0.9166666666666666,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.3814814814814815,
+      "msPerGame": 6,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.3414814814814815,
+      "msPerGame": 454,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "16e7ef1d32a5",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.495,
+      "msPerGame": 13,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 2,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.5833333333333334,
+      "deathRate": 0.4166666666666667,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4558333333333333,
+      "msPerGame": 395,
+      "crashes": 0
+     }
+    }
+   }
+  ],
+  "heist": [
+   {
+    "set": "6bf5c85c361b",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 0.4583333333333333,
+      "deathRate": 0.5416666666666666,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5211111111111111,
+      "msPerGame": 35,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 6,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.2916666666666667,
+      "deathRate": 0.6666666666666666,
+      "timeoutRate": 0.041666666666666664,
+      "timeUsedRatio": 0.49333333333333335,
+      "msPerGame": 1695,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "9069dc482500",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4066666666666667,
+      "msPerGame": 25,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.25,
+      "deathRate": 0.75,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.6583333333333333,
+      "msPerGame": 16,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.33111111111111113,
+      "msPerGame": 1074,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "2167269c583d",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4066666666666667,
+      "msPerGame": 29,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.4166666666666667,
+      "deathRate": 0.5833333333333334,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5783333333333334,
+      "msPerGame": 13,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.3277777777777778,
+      "msPerGame": 1210,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "eab4ab4d6915",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.488,
+      "msPerGame": 25,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.375,
+      "deathRate": 0.5416666666666666,
+      "timeoutRate": 0.08333333333333333,
+      "timeUsedRatio": 0.694,
+      "msPerGame": 14,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.3973333333333333,
+      "msPerGame": 1052,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "23b681bd362a",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.535,
+      "msPerGame": 34,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.125,
+      "deathRate": 0.75,
+      "timeoutRate": 0.125,
+      "timeUsedRatio": 0.5883333333333334,
+      "msPerGame": 15,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.36777777777777776,
+      "msPerGame": 1619,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "39743c95060e",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 0.9166666666666666,
+      "deathRate": 0.08333333333333333,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5861111111111111,
+      "msPerGame": 42,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.16666666666666666,
+      "deathRate": 0.75,
+      "timeoutRate": 0.08333333333333333,
+      "timeUsedRatio": 0.5694444444444444,
+      "msPerGame": 12,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.875,
+      "deathRate": 0.125,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4633333333333333,
+      "msPerGame": 1734,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "bd239156768e",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 0.6666666666666666,
+      "deathRate": 0.3333333333333333,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5322222222222223,
+      "msPerGame": 37,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.041666666666666664,
+      "deathRate": 0.9583333333333334,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.6927777777777778,
+      "msPerGame": 9,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.625,
+      "deathRate": 0.375,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5055555555555555,
+      "msPerGame": 1997,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "e015674ec91f",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.37222222222222223,
+      "msPerGame": 21,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.5416666666666666,
+      "deathRate": 0.20833333333333334,
+      "timeoutRate": 0.25,
+      "timeUsedRatio": 0.6283333333333333,
+      "msPerGame": 19,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.31444444444444447,
+      "msPerGame": 1031,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "79a90cad68f9",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 0.8333333333333334,
+      "deathRate": 0.16666666666666666,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5838888888888889,
+      "msPerGame": 47,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.08333333333333333,
+      "deathRate": 0.875,
+      "timeoutRate": 0.041666666666666664,
+      "timeUsedRatio": 0.5694444444444444,
+      "msPerGame": 13,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.75,
+      "deathRate": 0.20833333333333334,
+      "timeoutRate": 0.041666666666666664,
+      "timeUsedRatio": 0.42444444444444446,
+      "msPerGame": 2048,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "9b2d0d1bbbb1",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 0.9583333333333334,
+      "deathRate": 0.041666666666666664,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5394444444444444,
+      "msPerGame": 43,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.041666666666666664,
+      "deathRate": 0.9583333333333334,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5694444444444444,
+      "msPerGame": 13,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.9583333333333334,
+      "deathRate": 0.041666666666666664,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.41888888888888887,
+      "msPerGame": 1792,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "42f201aad985",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 0.875,
+      "deathRate": 0.125,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4577777777777778,
+      "msPerGame": 34,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 8,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.8333333333333334,
+      "deathRate": 0.16666666666666666,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.405,
+      "msPerGame": 1564,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "976ba06f2cbc",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.42074074074074075,
+      "msPerGame": 21,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.4166666666666667,
+      "deathRate": 0.125,
+      "timeoutRate": 0.4583333333333333,
+      "timeUsedRatio": 0.6555555555555556,
+      "msPerGame": 16,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.3940740740740741,
+      "msPerGame": 1115,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "99cc298d6076",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 0.8333333333333334,
+      "deathRate": 0.16666666666666666,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.3322222222222222,
+      "msPerGame": 29,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 8,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.75,
+      "deathRate": 0.25,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.3616666666666667,
+      "msPerGame": 1504,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "d48d1ad5d3e5",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 0.625,
+      "deathRate": 0.375,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.2822222222222222,
+      "msPerGame": 19,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 3,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.3333333333333333,
+      "deathRate": 0.6666666666666666,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.26,
+      "msPerGame": 907,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "60309fa05114",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 0.5833333333333334,
+      "deathRate": 0.4166666666666667,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.42833333333333334,
+      "msPerGame": 33,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 6,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.5833333333333334,
+      "deathRate": 0.4166666666666667,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.3411111111111111,
+      "msPerGame": 1599,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "e69740acfeab",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.44363636363636366,
+      "msPerGame": 29,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.4583333333333333,
+      "deathRate": 0.2916666666666667,
+      "timeoutRate": 0.25,
+      "timeUsedRatio": 0.7181818181818181,
+      "msPerGame": 19,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.3466666666666667,
+      "msPerGame": 1031,
+      "crashes": 0
+     }
+    }
+   }
+  ]
+ },
+ "templatesHeldOut": {
+  "reference": {
+   "spark": [
+    {
+     "set": "6566b779e611",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5733333333333334,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.875,
+       "deathRate": 0.125,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6966666666666667,
+       "msPerGame": 9,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6066666666666667,
+       "msPerGame": 1263,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "40a23439c487",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 0.9583333333333334,
+       "deathRate": 0.041666666666666664,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6016666666666667,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0,
+       "deathRate": 1,
+       "timeoutRate": 0,
+       "timeUsedRatio": null,
+       "msPerGame": 2,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0.875,
+       "deathRate": 0.125,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6975,
+       "msPerGame": 1451,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "e136cf5b23d8",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6685714285714286,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.2916666666666667,
+       "deathRate": 0.6666666666666666,
+       "timeoutRate": 0.041666666666666664,
+       "timeUsedRatio": 0.7714285714285715,
+       "msPerGame": 8,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6828571428571428,
+       "msPerGame": 1382,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "1381265e17c5",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.559047619047619,
+       "msPerGame": 15,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.4583333333333333,
+       "deathRate": 0.5416666666666666,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.7047619047619048,
+       "msPerGame": 9,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0.9166666666666666,
+       "deathRate": 0,
+       "timeoutRate": 0.08333333333333333,
+       "timeUsedRatio": 0.5876190476190476,
+       "msPerGame": 1121,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "fd5a8d3c9ce2",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5283333333333333,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.4166666666666667,
+       "deathRate": 0.5833333333333334,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6325,
+       "msPerGame": 7,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4683333333333333,
+       "msPerGame": 995,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "63b1dafe5982",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.49833333333333335,
+       "msPerGame": 12,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.4583333333333333,
+       "deathRate": 0.5416666666666666,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6516666666666666,
+       "msPerGame": 6,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.61,
+       "msPerGame": 1118,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "265879278b9c",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.49166666666666664,
+       "msPerGame": 11,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.4583333333333333,
+       "deathRate": 0.5416666666666666,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6308333333333334,
+       "msPerGame": 7,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.41583333333333333,
+       "msPerGame": 754,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "69af14fd3ebf",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 0,
+       "deathRate": 1,
+       "timeoutRate": 0,
+       "timeUsedRatio": null,
+       "msPerGame": 3,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0,
+       "deathRate": 1,
+       "timeoutRate": 0,
+       "timeUsedRatio": null,
+       "msPerGame": 1,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0,
+       "deathRate": 1,
+       "timeoutRate": 0,
+       "timeUsedRatio": null,
+       "msPerGame": 218,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "0d63d7e267f9",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 0.875,
+       "deathRate": 0.125,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4658333333333333,
+       "msPerGame": 12,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0,
+       "deathRate": 1,
+       "timeoutRate": 0,
+       "timeUsedRatio": null,
+       "msPerGame": 2,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0.7916666666666666,
+       "deathRate": 0.20833333333333334,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4716666666666667,
+       "msPerGame": 795,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "18f8ab317ba9",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.3477777777777778,
+       "msPerGame": 12,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0,
+       "deathRate": 1,
+       "timeoutRate": 0,
+       "timeUsedRatio": null,
+       "msPerGame": 3,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0.4583333333333333,
+       "deathRate": 0.5416666666666666,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.3338888888888889,
+       "msPerGame": 835,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "d1bdfc8fd5f8",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5758333333333333,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.4583333333333333,
+       "deathRate": 0.5416666666666666,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6816666666666666,
+       "msPerGame": 8,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0.9583333333333334,
+       "deathRate": 0,
+       "timeoutRate": 0.041666666666666664,
+       "timeUsedRatio": 0.6283333333333333,
+       "msPerGame": 1260,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "3cf2c26d6c77",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5708333333333333,
+       "msPerGame": 18,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.08333333333333333,
+       "deathRate": 0.9166666666666666,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.49416666666666664,
+       "msPerGame": 5,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0.9583333333333334,
+       "deathRate": 0,
+       "timeoutRate": 0.041666666666666664,
+       "timeUsedRatio": 0.6516666666666666,
+       "msPerGame": 1678,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "b4720f9ce38b",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5822222222222222,
+       "msPerGame": 17,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.7916666666666666,
+       "deathRate": 0.20833333333333334,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6566666666666666,
+       "msPerGame": 8,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6822222222222222,
+       "msPerGame": 1399,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "5307c762a4c5",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6166666666666667,
+       "msPerGame": 31,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0,
+       "deathRate": 1,
+       "timeoutRate": 0,
+       "timeUsedRatio": null,
+       "msPerGame": 6,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0.875,
+       "deathRate": 0.125,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6675,
+       "msPerGame": 1797,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "2cf7c231a195",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4891666666666667,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0,
+       "deathRate": 1,
+       "timeoutRate": 0,
+       "timeUsedRatio": null,
+       "msPerGame": 3,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4666666666666667,
+       "msPerGame": 1183,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "97b4a9592fb3",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4891666666666667,
+       "msPerGame": 14,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0,
+       "deathRate": 1,
+       "timeoutRate": 0,
+       "timeUsedRatio": null,
+       "msPerGame": 3,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0.9583333333333334,
+       "deathRate": 0.041666666666666664,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.49166666666666664,
+       "msPerGame": 907,
+       "crashes": 0
+      }
+     }
+    }
+   ],
+   "heist": [
+    {
+     "set": "51224094f2cf",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 0.9583333333333334,
+       "deathRate": 0,
+       "timeoutRate": 0.041666666666666664,
+       "timeUsedRatio": 0.5211111111111111,
+       "msPerGame": 32,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.125,
+       "deathRate": 0.875,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5694444444444444,
+       "msPerGame": 11,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0.9583333333333334,
+       "deathRate": 0,
+       "timeoutRate": 0.041666666666666664,
+       "timeUsedRatio": 0.46055555555555555,
+       "msPerGame": 2817,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "d9a8c594e907",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.43277777777777776,
+       "msPerGame": 27,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.20833333333333334,
+       "deathRate": 0.7916666666666666,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6127777777777778,
+       "msPerGame": 13,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 0.9583333333333334,
+       "deathRate": 0,
+       "timeoutRate": 0.041666666666666664,
+       "timeUsedRatio": 0.4527777777777778,
+       "msPerGame": 2936,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "3828a6878ce6",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.1675,
+       "msPerGame": 17,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.7916666666666666,
+       "deathRate": 0.20833333333333334,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.35388888888888886,
+       "msPerGame": 17,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.16722222222222222,
+       "msPerGame": 1453,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "dc73e07c0ce7",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 0.9166666666666666,
+       "deathRate": 0.041666666666666664,
+       "timeoutRate": 0.041666666666666664,
+       "timeUsedRatio": 0.5344444444444445,
+       "msPerGame": 35,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.20833333333333334,
+       "deathRate": 0.75,
+       "timeoutRate": 0.041666666666666664,
+       "timeUsedRatio": 0.6294444444444445,
+       "msPerGame": 13,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.48777777777777775,
+       "msPerGame": 3056,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "baa47be74135",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.29944444444444446,
+       "msPerGame": 22,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.16666666666666666,
+       "deathRate": 0.75,
+       "timeoutRate": 0.08333333333333333,
+       "timeUsedRatio": 0.6122222222222222,
+       "msPerGame": 14,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.31833333333333336,
+       "msPerGame": 1530,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "423cb90f58a5",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5311111111111111,
+       "msPerGame": 31,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.125,
+       "deathRate": 0.7083333333333334,
+       "timeoutRate": 0.16666666666666666,
+       "timeUsedRatio": 0.6683333333333333,
+       "msPerGame": 14,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5044444444444445,
+       "msPerGame": 2735,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "a149ea130264",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5188888888888888,
+       "msPerGame": 32,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.25,
+       "deathRate": 0.5833333333333334,
+       "timeoutRate": 0.16666666666666666,
+       "timeUsedRatio": 0.6533333333333333,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.37277777777777776,
+       "msPerGame": 1856,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "0594602a8434",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4177777777777778,
+       "msPerGame": 24,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.4166666666666667,
+       "deathRate": 0.4166666666666667,
+       "timeoutRate": 0.16666666666666666,
+       "timeUsedRatio": 0.6888888888888889,
+       "msPerGame": 18,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.3638888888888889,
+       "msPerGame": 1807,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "8bef29c1379b",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.41,
+       "msPerGame": 30,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.16666666666666666,
+       "deathRate": 0.75,
+       "timeoutRate": 0.08333333333333333,
+       "timeUsedRatio": 0.6583333333333333,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.41444444444444445,
+       "msPerGame": 2075,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "2ac0da866e1a",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.38,
+       "msPerGame": 24,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.3333333333333333,
+       "deathRate": 0.5416666666666666,
+       "timeoutRate": 0.125,
+       "timeUsedRatio": 0.5972222222222222,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.435,
+       "msPerGame": 2587,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "93d0b01da0e0",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.37066666666666664,
+       "msPerGame": 17,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.16666666666666666,
+       "deathRate": 0.5833333333333334,
+       "timeoutRate": 0.25,
+       "timeUsedRatio": 0.784,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.44666666666666666,
+       "msPerGame": 2141,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "1069a17017cc",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.3516666666666667,
+       "msPerGame": 23,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.041666666666666664,
+       "deathRate": 0.8333333333333334,
+       "timeoutRate": 0.125,
+       "timeUsedRatio": 0.9544444444444444,
+       "msPerGame": 11,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4166666666666667,
+       "msPerGame": 2590,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "b3acb0309c80",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.3516666666666667,
+       "msPerGame": 22,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.041666666666666664,
+       "deathRate": 0.7916666666666666,
+       "timeoutRate": 0.16666666666666666,
+       "timeUsedRatio": 0.9544444444444444,
+       "msPerGame": 14,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4166666666666667,
+       "msPerGame": 2609,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "cb0e531c0e6b",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.225,
+       "msPerGame": 10,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.75,
+       "deathRate": 0.041666666666666664,
+       "timeoutRate": 0.20833333333333334,
+       "timeUsedRatio": 0.6683333333333333,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.22666666666666666,
+       "msPerGame": 769,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "8ea81e758e44",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.45575757575757575,
+       "msPerGame": 31,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.25,
+       "deathRate": 0.4166666666666667,
+       "timeoutRate": 0.3333333333333333,
+       "timeUsedRatio": 0.7066666666666667,
+       "msPerGame": 16,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.3981818181818182,
+       "msPerGame": 1623,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "8442476b12df",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "reference": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.44666666666666666,
+       "msPerGame": 17,
+       "crashes": 0
+      },
+      "weak": {
+       "winRate": 0.4583333333333333,
+       "deathRate": 0.20833333333333334,
+       "timeoutRate": 0.3333333333333333,
+       "timeUsedRatio": 0.7466666666666667,
+       "msPerGame": 15,
+       "crashes": 0
+      },
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.43266666666666664,
+       "msPerGame": 1749,
+       "crashes": 0
+      }
+     }
+    }
+   ]
+  },
+  "v3": {
+   "spark": [
+    {
+     "set": "6566b779e611",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.56,
+       "msPerGame": 1394,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "40a23439c487",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.6016666666666667,
+       "msPerGame": 1745,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "e136cf5b23d8",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 0.9583333333333334,
+       "deathRate": 0,
+       "timeoutRate": 0.041666666666666664,
+       "timeUsedRatio": 0.6371428571428571,
+       "msPerGame": 1436,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "1381265e17c5",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5704761904761905,
+       "msPerGame": 1636,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "fd5a8d3c9ce2",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4141666666666667,
+       "msPerGame": 1078,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "63b1dafe5982",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5175,
+       "msPerGame": 1174,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "265879278b9c",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.40166666666666667,
+       "msPerGame": 867,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "69af14fd3ebf",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 0,
+       "deathRate": 1,
+       "timeoutRate": 0,
+       "timeUsedRatio": null,
+       "msPerGame": 325,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "0d63d7e267f9",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 0.8333333333333334,
+       "deathRate": 0.16666666666666666,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.485,
+       "msPerGame": 1059,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "18f8ab317ba9",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 0.875,
+       "deathRate": 0.125,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.365,
+       "msPerGame": 1039,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "d1bdfc8fd5f8",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5866666666666667,
+       "msPerGame": 1387,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "3cf2c26d6c77",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5841666666666666,
+       "msPerGame": 1468,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "b4720f9ce38b",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5666666666666667,
+       "msPerGame": 1005,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "5307c762a4c5",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5783333333333334,
+       "msPerGame": 1414,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "2cf7c231a195",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.48083333333333333,
+       "msPerGame": 1058,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "97b4a9592fb3",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.48333333333333334,
+       "msPerGame": 1169,
+       "crashes": 0
+      }
+     }
+    }
+   ],
+   "heist": [
+    {
+     "set": "51224094f2cf",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4766666666666667,
+       "msPerGame": 3801,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "d9a8c594e907",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.48,
+       "msPerGame": 3464,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "3828a6878ce6",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.16666666666666666,
+       "msPerGame": 2039,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "dc73e07c0ce7",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.5088888888888888,
+       "msPerGame": 4101,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "baa47be74135",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.29055555555555557,
+       "msPerGame": 2121,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "423cb90f58a5",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.48,
+       "msPerGame": 3462,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "a149ea130264",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.3338888888888889,
+       "msPerGame": 2131,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "0594602a8434",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.34,
+       "msPerGame": 2507,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "8bef29c1379b",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.34555555555555556,
+       "msPerGame": 2376,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "2ac0da866e1a",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.37222222222222223,
+       "msPerGame": 2977,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "93d0b01da0e0",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.346,
+       "msPerGame": 2223,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "1069a17017cc",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.3611111111111111,
+       "msPerGame": 3092,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "b3acb0309c80",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.3611111111111111,
+       "msPerGame": 3099,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "cb0e531c0e6b",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.225,
+       "msPerGame": 1411,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "8ea81e758e44",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4072727272727273,
+       "msPerGame": 2265,
+       "crashes": 0
+      }
+     }
+    },
+    {
+     "set": "8442476b12df",
+     "opts": {
+      "continuation": "reference",
+      "weights": {
+       "margin": 500,
+       "chased": 800
+      }
+     },
+     "seeds": 24,
+     "tiers": {
+      "search": {
+       "winRate": 1,
+       "deathRate": 0,
+       "timeoutRate": 0,
+       "timeUsedRatio": 0.4026666666666667,
+       "msPerGame": 2087,
+       "crashes": 0
+      }
+     }
+    }
+   ]
+  }
+ },
+ "generated": {
+  "v3": [
+   {
+    "set": "bomb",
+    "opts": {
+     "continuation": "reference",
+     "weights": {
+      "margin": 500,
+      "chased": 800
+     }
+    },
+    "seeds": 24,
+    "tiers": {
+     "idle": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 3,
+      "crashes": 0
+     },
+     "reference": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 5,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 3,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.5833333333333334,
+      "deathRate": 0.4166666666666667,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.4411111111111111,
+      "msPerGame": 2327,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "crumble",
+    "opts": {
+     "continuation": "reference",
+     "weights": {
+      "margin": 500,
+      "chased": 800
+     }
+    },
+    "seeds": 24,
+    "tiers": {
+     "idle": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 3,
+      "crashes": 0
+     },
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.21555555555555556,
+      "msPerGame": 11,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.7916666666666666,
+      "deathRate": 0.20833333333333334,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.35555555555555557,
+      "msPerGame": 16,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.17722222222222223,
+      "msPerGame": 1032,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "gas",
+    "opts": {
+     "continuation": "reference",
+     "weights": {
+      "margin": 500,
+      "chased": 800
+     }
+    },
+    "seeds": 24,
+    "tiers": {
+     "idle": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 4,
+      "crashes": 0
+     },
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.1411111111111111,
+      "msPerGame": 5,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.875,
+      "deathRate": 0.125,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.2048148148148148,
+      "msPerGame": 3,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.16407407407407407,
+      "msPerGame": 851,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "hunger",
+    "opts": {
+     "continuation": "reference",
+     "weights": {
+      "margin": 500,
+      "chased": 800
+     }
+    },
+    "seeds": 24,
+    "tiers": {
+     "idle": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 4,
+      "crashes": 0
+     },
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.27037037037037037,
+      "msPerGame": 11,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.08333333333333333,
+      "deathRate": 0.9166666666666666,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.36,
+      "msPerGame": 5,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.44296296296296295,
+      "msPerGame": 1768,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "ice",
+    "opts": {
+     "continuation": "reference",
+     "weights": {
+      "margin": 500,
+      "chased": 800
+     }
+    },
+    "seeds": 24,
+    "tiers": {
+     "idle": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 4,
+      "crashes": 0
+     },
+     "reference": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 14,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 7,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.305,
+      "msPerGame": 1950,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "keys",
+    "opts": {
+     "continuation": "reference",
+     "weights": {
+      "margin": 500,
+      "chased": 800
+     }
+    },
+    "seeds": 24,
+    "tiers": {
+     "idle": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 2,
+      "crashes": 0
+     },
+     "reference": {
+      "winRate": 0.8333333333333334,
+      "deathRate": 0.16666666666666666,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5881481481481482,
+      "msPerGame": 23,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 4,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.9583333333333334,
+      "deathRate": 0,
+      "timeoutRate": 0.041666666666666664,
+      "timeUsedRatio": 0.7466666666666667,
+      "msPerGame": 3219,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "portal",
+    "opts": {
+     "continuation": "reference",
+     "weights": {
+      "margin": 500,
+      "chased": 800
+     }
+    },
+    "seeds": 24,
+    "tiers": {
+     "idle": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 4,
+      "crashes": 0
+     },
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.1328888888888889,
+      "msPerGame": 11,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.5416666666666666,
+      "deathRate": 0.4583333333333333,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.16622222222222222,
+      "msPerGame": 5,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.09155555555555556,
+      "msPerGame": 515,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "push",
+    "opts": {
+     "continuation": "reference",
+     "weights": {
+      "margin": 500,
+      "chased": 800
+     }
+    },
+    "seeds": 24,
+    "tiers": {
+     "idle": {
+      "winRate": 0,
+      "deathRate": 0.6666666666666666,
+      "timeoutRate": 0.3333333333333333,
+      "timeUsedRatio": null,
+      "msPerGame": 17,
+      "crashes": 0
+     },
+     "reference": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.13111111111111112,
+      "msPerGame": 7,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0.625,
+      "deathRate": 0.375,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.23925925925925925,
+      "msPerGame": 8,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.1348148148148148,
+      "msPerGame": 608,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "sheep",
+    "opts": {
+     "continuation": "reference",
+     "weights": {
+      "margin": 500,
+      "chased": 800
+     }
+    },
+    "seeds": 24,
+    "tiers": {
+     "idle": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 19,
+      "crashes": 0
+     },
+     "reference": {
+      "winRate": 0,
+      "deathRate": 0,
+      "timeoutRate": 1,
+      "timeUsedRatio": null,
+      "msPerGame": 108,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 11,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 0.16666666666666666,
+      "deathRate": 0,
+      "timeoutRate": 0.8333333333333334,
+      "timeUsedRatio": 0.6081481481481481,
+      "msPerGame": 14423,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "switch",
+    "opts": {
+     "continuation": "reference",
+     "weights": {
+      "margin": 500,
+      "chased": 800
+     }
+    },
+    "seeds": 24,
+    "tiers": {
+     "idle": {
+      "winRate": 0,
+      "deathRate": 0.5416666666666666,
+      "timeoutRate": 0.4583333333333333,
+      "timeUsedRatio": null,
+      "msPerGame": 22,
+      "crashes": 0
+     },
+     "reference": {
+      "winRate": 0.9583333333333334,
+      "deathRate": 0,
+      "timeoutRate": 0.041666666666666664,
+      "timeUsedRatio": 0.40166666666666667,
+      "msPerGame": 35,
+      "crashes": 0
+     },
+     "weak": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 6,
+      "crashes": 0
+     },
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.2916666666666667,
+      "msPerGame": 1909,
+      "crashes": 0
+     }
+    }
+   }
+  ],
+  "v0": [
+   {
+    "set": "bomb",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "search": {
+      "winRate": 0,
+      "deathRate": 1,
+      "timeoutRate": 0,
+      "timeUsedRatio": null,
+      "msPerGame": 729,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "crumble",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.1638888888888889,
+      "msPerGame": 549,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "gas",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.16407407407407407,
+      "msPerGame": 352,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "hunger",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "search": {
+      "winRate": 0.9583333333333334,
+      "deathRate": 0.041666666666666664,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.42148148148148146,
+      "msPerGame": 1321,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "ice",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.33166666666666667,
+      "msPerGame": 1229,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "keys",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.5251851851851852,
+      "msPerGame": 1301,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "portal",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.08622222222222223,
+      "msPerGame": 282,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "push",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.13111111111111112,
+      "msPerGame": 530,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "sheep",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "search": {
+      "winRate": 0.2916666666666667,
+      "deathRate": 0.041666666666666664,
+      "timeoutRate": 0.6666666666666666,
+      "timeUsedRatio": 0.7585185185185185,
+      "msPerGame": 10796,
+      "crashes": 0
+     }
+    }
+   },
+   {
+    "set": "switch",
+    "opts": {},
+    "seeds": 24,
+    "tiers": {
+     "search": {
+      "winRate": 1,
+      "deathRate": 0,
+      "timeoutRate": 0,
+      "timeUsedRatio": 0.35555555555555557,
+      "msPerGame": 1131,
+      "crashes": 0
+     }
+    }
+   }
+  ]
+ }
+}

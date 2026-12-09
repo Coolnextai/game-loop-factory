@@ -1,0 +1,12 @@
+{
+  "samples_required": 5,
+  "player_speed": 130,
+  "player_hp": 4,
+  "invuln_ticks": 30,
+  "fog_interval_ticks": 75,
+  "fog_damage_interval": 18,
+  "purge_radius": 1,
+  "purge_cooldown_ticks": 120,
+  "fog_delay_s": 4,
+  "time_limit_s": 90
+}

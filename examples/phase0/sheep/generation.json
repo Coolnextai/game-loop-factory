@@ -1,0 +1,22 @@
+{
+  "idea": "牧羊犬：羊会远离靠近的玩家，把羊赶进羊圈算一只，赶够数量后到出口；狼会追咬羊和玩家。",
+  "title": "牧羊犬 Sheepdog",
+  "controls": "WASD/方向键移动，空格朝当前方向扑冲抢位；把羊赶进羊圈（羊踏上羊圈格即算入圈），够 sheep_required 只后走到出口即胜，小心狼咬。",
+  "structure": {
+    "requiredParam": "sheep_required",
+    "speedParam": "player_speed",
+    "timeLimitParam": "time_limit_s"
+  },
+  "model": "deepseek-flash",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "done",
+      "problems": [],
+      "cost": 0.24887772,
+      "outputTokens": 60579,
+      "llmSeconds": 253
+    }
+  ],
+  "notes": "牧羊犬 Sheepdog：把「赶羊」做成纯粹的走位问题——羊在玩家路径距离 ≤ flee_radius 时沿距离场 + 背离方向逃离（不可能被推，只能被逼），踏上 'p' 羊圈格即入圈计数；wolf 优先追玩家、否则追最近的羊（用每帧两条 BFS：从玩家、从全体羊），咬到羊会让羊 panic（1.5 倍速乱跑），咬到玩家扣血并眩晕狼。出口在入圈数达标后开启。空格 = 扑冲（dash_tiles 格，固定 45 帧冷却 + 6 帧无敌），用来抢到羊前面截断。默认值 3 只羊 / 90 秒 / 玩家 170 vs 羊 105 vs 狼 115，两条狼。给改进器的提示：sheep_required 与 flee_radius 是最强的难度旋钮；wolf_count 提到 3~4 时建议放宽 time_limit_s 或提高 player_speed。所有随机仅来自 state.rng，init 会把 sheep_required 夹到关卡 'c' 数量（本关 6 只，4 个狼点最多取 4 只）。"
+}

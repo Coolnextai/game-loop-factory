@@ -1,0 +1,104 @@
+{
+  "$comment": "Tunable parameters of the switch-maze rules module. The generator rejects values outside these ranges.",
+  "params": {
+    "player_speed": {
+      "label": "移动速度",
+      "type": "int",
+      "min": 60,
+      "max": 260,
+      "step": 10,
+      "module": "movement",
+      "unit": "milli-tiles/tick"
+    },
+    "dash_tiles": {
+      "label": "冲刺距离",
+      "type": "int",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "module": "dash",
+      "unit": "tiles"
+    },
+    "dash_cooldown_ticks": {
+      "label": "冲刺冷却",
+      "type": "int",
+      "min": 15,
+      "max": 180,
+      "step": 15,
+      "module": "dash",
+      "unit": "ticks"
+    },
+    "player_hp": {
+      "label": "生命值",
+      "type": "int",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "module": "survival",
+      "unit": "hits"
+    },
+    "invuln_ticks": {
+      "label": "受击无敌帧",
+      "type": "int",
+      "min": 0,
+      "max": 90,
+      "step": 10,
+      "module": "survival",
+      "unit": "ticks"
+    },
+    "hunter_count": {
+      "label": "追兵数量",
+      "type": "int",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "module": "hunters",
+      "unit": "hunters"
+    },
+    "hunter_speed": {
+      "label": "追兵速度",
+      "type": "int",
+      "min": 40,
+      "max": 220,
+      "step": 10,
+      "module": "hunters",
+      "unit": "milli-tiles/tick"
+    },
+    "hunter_chase_radius": {
+      "label": "追兵追踪半径",
+      "type": "int",
+      "min": 2,
+      "max": 24,
+      "step": 1,
+      "module": "hunters",
+      "unit": "tiles (path distance)"
+    },
+    "hunter_stun_ticks": {
+      "label": "追兵眩晕帧",
+      "type": "int",
+      "min": 0,
+      "max": 90,
+      "step": 10,
+      "module": "hunters",
+      "unit": "ticks"
+    },
+    "time_limit_s": {
+      "label": "时限（秒）",
+      "type": "int",
+      "min": 20,
+      "max": 180,
+      "step": 5,
+      "module": "objective",
+      "unit": "seconds"
+    },
+    "cells_required": {
+      "label": "需要的宝石数",
+      "type": "int",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "module": "objective",
+      "unit": "gems"
+    }
+  }
+}

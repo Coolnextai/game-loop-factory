@@ -1,0 +1,14 @@
+{
+  "player_speed": 150,
+  "stamina_max": 100,
+  "stamina_per_tile": 2,
+  "berry_restore": 20,
+  "dash_tiles": 2,
+  "dash_cooldown_ticks": 45,
+  "beast_damage": 20,
+  "beast_count": 3,
+  "beast_speed": 110,
+  "beast_chase_radius": 7,
+  "time_limit_s": 45,
+  "berries_required": 5
+}

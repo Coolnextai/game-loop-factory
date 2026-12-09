@@ -1,0 +1,22 @@
+{
+  "idea": "彩色钥匙：地图上有红蓝两种门，捡到同色钥匙才能通过；宝物藏在门后，守卫在走廊巡逻。",
+  "title": "彩钥迷宫 Chroma Keys",
+  "controls": "WASD/方向键移动，空格冲刺；捡到红、蓝钥匙穿过同色门，收集足够宝物后走到出口 E 获胜。",
+  "structure": {
+    "requiredParam": "treasures_required",
+    "speedParam": "player_speed",
+    "timeLimitParam": "time_limit_s"
+  },
+  "model": "deepseek-flash",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "done",
+      "problems": [],
+      "cost": 0.25621072,
+      "outputTokens": 62414,
+      "llmSeconds": 238
+    }
+  ],
+  "notes": "彩钥迷宫（Chroma Keys）：红/蓝钥匙开门、宝物藏在门后、守卫在走廊巡逻。规则模块完全确定性：唯一随机源是 state.rng（mulberry32），守卫出生点由种子洗牌选出，巡逻转向也走同一 PRNG。门对玩家是条件可通行（拿到同色钥匙后永久打开），对守卫永远不可通行，因此门后既是目标区也是安全屋。出口默认在右下角，`treasures_required` 默认 5 > 单色宝物总数 4，强制红蓝两条支线都要走；空格冲刺是唯一的动作按钮，提供短无敌逃生但不能穿门。8 条自检覆盖：胜利路径、出口未达标无效、超时判负、守卫接触扣血、空格冲刺与冷却、红门需钥匙、守卫不能穿门、同种子同输入同 hash。默认参数下熟练玩家约 25 秒可通关，时限 45 秒留出躲避余量；站着不动会被守卫抓或超时。调参提示：想更难就升 guard_speed / guard_chase_radius / treasures_required，想更松就升 time_limit_s 或降低 player_speed 之外的守卫参数。"
+}

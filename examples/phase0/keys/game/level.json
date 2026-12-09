@@ -1,0 +1,32 @@
+{
+  "id": "chroma-keys-1",
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "S": "player spawn",
+    "E": "exit",
+    "c": "treasure (counted by the win condition)",
+    "r": "red key pickup",
+    "b": "blue key pickup",
+    "R": "red door (passable only with the red key)",
+    "B": "blue door (passable only with the blue key)",
+    "D": "guard spawn"
+  },
+  "grid": [
+    "#####################",
+    "#S..................#",
+    "#.########.########.#",
+    "#.#..c.###r###..c.#.#",
+    "#.R.c..###.###.c..B.#",
+    "#.#....###.###....#.#",
+    "#.########.########.#",
+    "#D........D........D#",
+    "#.########.########.#",
+    "#.#..c.###D###....#.#",
+    "#.R.c..###.###.c..B.#",
+    "#.#....###b###..c.#.#",
+    "#.########.########.#",
+    "#....D.........D...E#",
+    "#####################"
+  ]
+}

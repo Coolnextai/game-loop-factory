@@ -1,0 +1,22 @@
+{
+  "idea": "开关迷宫：踩到地板上的开关会把所有红门和绿门的开关状态互换，追兵会被关上的门挡住。",
+  "title": "开关迷宫 Switch Maze",
+  "controls": "WASD/方向键移动，空格冲刺；踩到地板上的开关会同时切换红门和绿门的开合，收够宝石后走到出口即胜。",
+  "structure": {
+    "requiredParam": "cells_required",
+    "speedParam": "player_speed",
+    "timeLimitParam": "time_limit_s"
+  },
+  "model": "deepseek-flash",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "done",
+      "problems": [],
+      "cost": 0.24181772,
+      "outputTokens": 58816,
+      "llmSeconds": 240
+    }
+  ],
+  "notes": "开关迷宫：踩下地板开关时红门/绿门两组同时翻转（一组开则另一组关），因此开关既是开路的按钮，也是把追兵关在门外的逃跑工具。关卡 21x13：左侧出生房有 1 个普通宝石和 1 个只有绿门（默认关闭）才通的密室（2 个宝石），右房有 3 个普通宝石、出口、一个开关；两房间只通过 (10,4) 红门与 (10,10) 绿门相连。默认 required=5 / 6 个宝石，所以至少要用一次开关；出口本身不锁门，保证拿到足够宝石后总能撤离（对 bot 友好）。追兵用玩家距离场追击、被关着的门挡住，追踪半径外随机巡逻；rng 全部来自 state.rng。init 用 Math.min 把 required 夹到 'c' 数量以内。"
+}

@@ -1,0 +1,13 @@
+{
+  "player_speed": 140,
+  "dash_tiles": 2,
+  "dash_cooldown_ticks": 60,
+  "player_hp": 3,
+  "invuln_ticks": 30,
+  "hunter_count": 2,
+  "hunter_speed": 90,
+  "hunter_chase_radius": 10,
+  "hunter_stun_ticks": 20,
+  "time_limit_s": 60,
+  "cells_required": 5
+}

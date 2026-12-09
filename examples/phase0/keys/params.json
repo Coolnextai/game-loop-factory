@@ -1,0 +1,13 @@
+{
+  "player_speed": 150,
+  "dash_tiles": 2,
+  "dash_cooldown_ticks": 45,
+  "player_hp": 3,
+  "invuln_ticks": 30,
+  "guard_count": 4,
+  "guard_speed": 90,
+  "guard_chase_radius": 6,
+  "guard_stun_ticks": 30,
+  "time_limit_s": 45,
+  "treasures_required": 5
+}

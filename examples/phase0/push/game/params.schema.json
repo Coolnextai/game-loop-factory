@@ -1,0 +1,95 @@
+{
+  "$comment": "Tunable parameters for Crate Escape. Ranges are enforced by the generator; locks.json may freeze keys.",
+  "params": {
+    "keys_required": {
+      "label": "需要钥匙数",
+      "type": "int",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "module": "objective",
+      "unit": "keys"
+    },
+    "player_speed": {
+      "label": "玩家速度",
+      "type": "int",
+      "min": 60,
+      "max": 260,
+      "step": 10,
+      "module": "movement",
+      "unit": "milli-tiles/tick"
+    },
+    "time_limit_s": {
+      "label": "时限（秒）",
+      "type": "int",
+      "min": 30,
+      "max": 180,
+      "step": 5,
+      "module": "objective",
+      "unit": "seconds"
+    },
+    "shove_cooldown_ticks": {
+      "label": "猛推冷却（帧）",
+      "type": "int",
+      "min": 10,
+      "max": 120,
+      "step": 5,
+      "module": "shove",
+      "unit": "ticks"
+    },
+    "player_hp": {
+      "label": "生命值",
+      "type": "int",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "module": "survival",
+      "unit": "hits"
+    },
+    "invuln_ticks": {
+      "label": "受击无敌（帧）",
+      "type": "int",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "module": "survival",
+      "unit": "ticks"
+    },
+    "enemy_count": {
+      "label": "追兵数量",
+      "type": "int",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "module": "pursuers",
+      "unit": "enemies"
+    },
+    "enemy_speed": {
+      "label": "追兵速度",
+      "type": "int",
+      "min": 30,
+      "max": 180,
+      "step": 10,
+      "module": "pursuers",
+      "unit": "milli-tiles/tick"
+    },
+    "enemy_chase_radius": {
+      "label": "追兵追踪半径（格）",
+      "type": "int",
+      "min": 2,
+      "max": 20,
+      "step": 1,
+      "module": "pursuers",
+      "unit": "tiles (path distance)"
+    },
+    "enemy_stun_ticks": {
+      "label": "追兵眩晕（帧）",
+      "type": "int",
+      "min": 0,
+      "max": 90,
+      "step": 10,
+      "module": "pursuers",
+      "unit": "ticks"
+    }
+  }
+}

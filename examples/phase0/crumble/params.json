@@ -1,0 +1,9 @@
+{
+  "coins_required": 6,
+  "player_speed": 120,
+  "time_limit_s": 60,
+  "collapse_ticks": 45,
+  "dash_tiles": 2,
+  "dash_cooldown_ticks": 60,
+  "player_hp": 3
+}

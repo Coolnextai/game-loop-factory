@@ -1,0 +1,651 @@
+{
+ "date": "2026-12-09",
+ "what": "phase 0a: one sentence -> whole grid game (rules, level, params, GAME.md) by deepseek-flash (effort high), checked by the normal generator self-check, structure probe, 48-seed evaluation gates and the browser check; up to 3 attempts with the problems fed back",
+ "unrecordedCost": "3 answers cut at max_tokens (64000) carried no usage before commit c2f6d2b; estimated CNY 0.8-1.3 extra",
+ "games": [
+  {
+   "id": "ice",
+   "idea": "冰窟寻宝：地面是冰，玩家一旦朝某个方向起步就会一直滑到撞墙才停；收集冰晶后到出口，巡逻的雪怪碰到会扣血。",
+   "title": "冰窟寻宝",
+   "ok": true,
+   "attempts": [
+    {
+     "stage": "build",
+     "problems": [
+      "selfTests: all pass: a slide keeps going the same way until a wall stops it: stillRight=true tx=4 dir=2"
+     ],
+     "cost": 0.200368,
+     "inputTokens": 8072,
+     "outputTokens": 48074,
+     "reasoningTokens": 39571,
+     "llmSeconds": 214
+    },
+    {
+     "stage": "done",
+     "problems": [],
+     "cost": 0.20908828,
+     "inputTokens": 16599,
+     "outputTokens": 50098,
+     "reasoningTokens": 41362,
+     "llmSeconds": 192
+    }
+   ],
+   "costCNY": 0.4095,
+   "seconds": 407,
+   "logicLines": 568,
+   "selfTests": 8,
+   "gateMetrics": {
+    "idle": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.29397919123955374
+    },
+    "weak": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.33191570962583244
+    },
+    "reference": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.305876489016979
+    },
+    "perf": {
+     "msPerTickP95": 0.04757319952904591
+    },
+    "stability": {
+     "crashes": 0,
+     "noTermination": 0,
+     "referenceStuckRuns": 0,
+     "selfTestsFailed": 0
+    },
+    "tourTimeRatio": 0.11777777777777777
+   }
+  },
+  {
+   "id": "bomb",
+   "idea": "爆破工：按动作键在脚下放一颗定时炸弹，几秒后十字形爆炸，能炸开可破坏的木箱（宝石藏在箱子里）、炸晕追兵，炸到自己会扣血。",
+   "title": "爆破工 Blast Miner",
+   "ok": true,
+   "attempts": [
+    {
+     "stage": "build",
+     "problems": [
+      "selfTests: all pass: a chaser costs a hit point on contact: hits=0"
+     ],
+     "cost": 0.24766272,
+     "inputTokens": 8076,
+     "outputTokens": 60273,
+     "reasoningTokens": 49889,
+     "llmSeconds": 285
+    },
+    {
+     "stage": "done",
+     "problems": [],
+     "cost": 0.15988328,
+     "inputTokens": 18514,
+     "outputTokens": 37318,
+     "reasoningTokens": 26576,
+     "llmSeconds": 158
+    }
+   ],
+   "costCNY": 0.4075,
+   "seconds": 443,
+   "logicLines": 739,
+   "selfTests": 8,
+   "gateMetrics": {
+    "idle": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.9324132650826747
+    },
+    "weak": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.9200881527533276
+    },
+    "reference": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.922572023702038
+    },
+    "perf": {
+     "msPerTickP95": 0.14075137074710203
+    },
+    "stability": {
+     "crashes": 0,
+     "noTermination": 0,
+     "referenceStuckRuns": 0,
+     "selfTestsFailed": 0
+    },
+    "tourTimeRatio": 0.19277777777777777
+   }
+  },
+  {
+   "id": "push",
+   "idea": "推箱逃生：玩家能推动箱子（一次推一格，箱子后面是墙或别的箱子就推不动），追兵不能穿过箱子；收集钥匙后到出口。",
+   "title": "推箱逃生 Crate Escape",
+   "ok": true,
+   "attempts": [
+    {
+     "stage": "llm",
+     "problems": [
+      "llm: DeepSeek output hit max_tokens (64000); raise maxTokens"
+     ],
+     "cost": null,
+     "inputTokens": null,
+     "outputTokens": null,
+     "reasoningTokens": null,
+     "llmSeconds": 321
+    },
+    {
+     "stage": "done",
+     "problems": [],
+     "cost": 0.22798068,
+     "inputTokens": 8068,
+     "outputTokens": 56922,
+     "reasoningTokens": 48989,
+     "llmSeconds": 253
+    }
+   ],
+   "costCNY": 0.228,
+   "seconds": 576,
+   "logicLines": 565,
+   "selfTests": 7,
+   "gateMetrics": {
+    "idle": {
+     "winRate": 0,
+     "deathRate": 0.7083333333333334,
+     "timeoutRate": 0.2916666666666667,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.10101723297563488
+    },
+    "weak": {
+     "winRate": 0.5208333333333334,
+     "deathRate": 0.4791666666666667,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.23407407407407407,
+     "collectedMean": 3.7708333333333335,
+     "pressureShare": 0.2740508790830198
+    },
+    "reference": {
+     "winRate": 1,
+     "deathRate": 0,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.13111111111111112,
+     "collectedMean": 4.8125,
+     "pressureShare": 0.2659889105516232
+    },
+    "perf": {
+     "msPerTickP95": 0.1020452740330054
+    },
+    "stability": {
+     "crashes": 0,
+     "noTermination": 0,
+     "referenceStuckRuns": 0,
+     "selfTestsFailed": 0
+    },
+    "tourTimeRatio": 0.12185185185185185
+   }
+  },
+  {
+   "id": "gas",
+   "idea": "毒雾实验室：毒雾从几个泄漏点每隔几秒向外蔓延一格，站在毒雾里会持续掉血；要在毒雾吞没整张图之前收集样本并撤离。",
+   "title": "毒雾实验室",
+   "ok": true,
+   "attempts": [
+    {
+     "stage": "done",
+     "problems": [],
+     "cost": 0.1894,
+     "inputTokens": 8072,
+     "outputTokens": 45332,
+     "reasoningTokens": 39093,
+     "llmSeconds": 206
+    }
+   ],
+   "costCNY": 0.1894,
+   "seconds": 208,
+   "logicLines": 399,
+   "selfTests": 6,
+   "gateMetrics": {
+    "idle": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0
+    },
+    "weak": {
+     "winRate": 0.8333333333333334,
+     "deathRate": 0.16666666666666666,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.19944444444444442,
+     "collectedMean": 5,
+     "pressureShare": 0
+    },
+    "reference": {
+     "winRate": 1,
+     "deathRate": 0,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.1411111111111111,
+     "collectedMean": 5,
+     "pressureShare": 0
+    },
+    "perf": {
+     "msPerTickP95": 0.07812848044619407
+    },
+    "stability": {
+     "crashes": 0,
+     "noTermination": 0,
+     "referenceStuckRuns": 0,
+     "selfTestsFailed": 0
+    },
+    "tourTimeRatio": 0.1425925925925926
+   }
+  },
+  {
+   "id": "portal",
+   "idea": "传送门迷宫：地图上有几对传送门，踩上去会瞬移到另一端；追兵不会使用传送门，只能绕路。",
+   "title": "传送门迷宫 Portal Maze",
+   "ok": true,
+   "attempts": [
+    {
+     "stage": "done",
+     "problems": [],
+     "cost": 0.221541,
+     "inputTokens": 8061,
+     "outputTokens": 53370,
+     "reasoningTokens": 44350,
+     "llmSeconds": 240
+    }
+   ],
+   "costCNY": 0.2215,
+   "seconds": 242,
+   "logicLines": 609,
+   "selfTests": 8,
+   "gateMetrics": {
+    "idle": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.2699036754902234
+    },
+    "weak": {
+     "winRate": 0.4583333333333333,
+     "deathRate": 0.5416666666666666,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.17888888888888888,
+     "collectedMean": 3.5,
+     "pressureShare": 0.6068118930383722
+    },
+    "reference": {
+     "winRate": 1,
+     "deathRate": 0,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.14200000000000002,
+     "collectedMean": 4.041666666666667,
+     "pressureShare": 0.5813011424449682
+    },
+    "perf": {
+     "msPerTickP95": 0.15655457838914016
+    },
+    "stability": {
+     "crashes": 0,
+     "noTermination": 0,
+     "referenceStuckRuns": 0,
+     "selfTestsFailed": 0
+    },
+    "tourTimeRatio": 0.09466666666666666
+   }
+  },
+  {
+   "id": "keys",
+   "idea": "彩色钥匙：地图上有红蓝两种门，捡到同色钥匙才能通过；宝物藏在门后，守卫在走廊巡逻。",
+   "title": "彩钥迷宫 Chroma Keys",
+   "ok": true,
+   "attempts": [
+    {
+     "stage": "done",
+     "problems": [],
+     "cost": 0.25621072,
+     "inputTokens": 8060,
+     "outputTokens": 62414,
+     "reasoningTokens": 52893,
+     "llmSeconds": 238
+    }
+   ],
+   "costCNY": 0.2562,
+   "seconds": 240,
+   "logicLines": 643,
+   "selfTests": 8,
+   "gateMetrics": {
+    "idle": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.3917083748666162
+    },
+    "weak": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 1.3333333333333333,
+     "pressureShare": 0.4011703069712629
+    },
+    "reference": {
+     "winRate": 0.8125,
+     "deathRate": 0.1875,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.5896296296296296,
+     "collectedMean": 4.875,
+     "pressureShare": 0.32061471135383324
+    },
+    "perf": {
+     "msPerTickP95": 0.12709974179361178
+    },
+    "stability": {
+     "crashes": 0,
+     "noTermination": 0,
+     "referenceStuckRuns": 0,
+     "selfTestsFailed": 0
+    },
+    "tourTimeRatio": 0.3459259259259259
+   }
+  },
+  {
+   "id": "crumble",
+   "idea": "塌陷地板：玩家走过的地板过几秒会塌成深坑（不能再走），要规划路线收集金币而不把自己困死。",
+   "title": "碎地寻金 (Crumble Rush)",
+   "ok": true,
+   "attempts": [
+    {
+     "stage": "llm",
+     "problems": [
+      "llm: DeepSeek output hit max_tokens (64000); raise maxTokens"
+     ],
+     "cost": null,
+     "inputTokens": null,
+     "outputTokens": null,
+     "reasoningTokens": null,
+     "llmSeconds": 303
+    },
+    {
+     "stage": "llm",
+     "problems": [
+      "llm: DeepSeek output hit max_tokens (64000); raise maxTokens"
+     ],
+     "cost": null,
+     "inputTokens": null,
+     "outputTokens": null,
+     "reasoningTokens": null,
+     "llmSeconds": 265
+    },
+    {
+     "stage": "done",
+     "problems": [],
+     "cost": 0.39897032,
+     "inputTokens": 8061,
+     "outputTokens": 49769,
+     "reasoningTokens": 41491,
+     "llmSeconds": 205
+    }
+   ],
+   "costCNY": 0.399,
+   "seconds": 774,
+   "logicLines": 576,
+   "selfTests": 8,
+   "gateMetrics": {
+    "idle": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0
+    },
+    "weak": {
+     "winRate": 0.8125,
+     "deathRate": 0.1875,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.3227777777777778,
+     "collectedMean": 5.854166666666667,
+     "pressureShare": 0
+    },
+    "reference": {
+     "winRate": 1,
+     "deathRate": 0,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.21555555555555556,
+     "collectedMean": 6,
+     "pressureShare": 0
+    },
+    "perf": {
+     "msPerTickP95": 0.13367159586207567
+    },
+    "stability": {
+     "crashes": 0,
+     "noTermination": 0,
+     "referenceStuckRuns": 0,
+     "selfTestsFailed": 0
+    },
+    "tourTimeRatio": 0.21777777777777776
+   }
+  },
+  {
+   "id": "sheep",
+   "idea": "牧羊犬：羊会远离靠近的玩家，把羊赶进羊圈算一只，赶够数量后到出口；狼会追咬羊和玩家。",
+   "title": "牧羊犬 Sheepdog",
+   "ok": true,
+   "attempts": [
+    {
+     "stage": "done",
+     "problems": [],
+     "cost": 0.24887772,
+     "inputTokens": 8067,
+     "outputTokens": 60579,
+     "reasoningTokens": 49896,
+     "llmSeconds": 253
+    }
+   ],
+   "costCNY": 0.2489,
+   "seconds": 256,
+   "logicLines": 718,
+   "selfTests": 7,
+   "gateMetrics": {
+    "idle": {
+     "winRate": 0,
+     "deathRate": 0.9791666666666666,
+     "timeoutRate": 0.020833333333333332,
+     "timeUsedRatio": 1,
+     "collectedMean": 0.3333333333333333,
+     "pressureShare": 0.20240562624536393
+    },
+    "weak": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0.14583333333333334,
+     "pressureShare": 0.7016009737763694
+    },
+    "reference": {
+     "winRate": 0.08333333333333333,
+     "deathRate": 0,
+     "timeoutRate": 0.9166666666666666,
+     "timeUsedRatio": 0.6570370370370371,
+     "collectedMean": 1,
+     "pressureShare": 0.8976301628784077
+    },
+    "perf": {
+     "msPerTickP95": 0.1109731731481481
+    },
+    "stability": {
+     "crashes": 0,
+     "noTermination": 0,
+     "referenceStuckRuns": 0,
+     "selfTestsFailed": 0
+    },
+    "tourTimeRatio": 0.07851851851851852
+   }
+  },
+  {
+   "id": "hunger",
+   "idea": "饥饿探险：玩家每走一格消耗体力，吃地上的果子能补体力，体力耗尽就输；野兽在附近游荡，被追上会扣血。",
+   "title": "饥饿荒野 Hungry Wilds",
+   "ok": true,
+   "attempts": [
+    {
+     "stage": "build",
+     "problems": [
+      "determinism: identical replay hash: Cannot read properties of undefined (reading 'tx')",
+      "selfTests: all pass: win: 收够果子后走到出口获胜: Cannot read properties of undefined (reading 'tx'); exit 在果子不够时不开: Cannot read properties of undefined (reading 'tx'); 被野兽咬到会掉体力: Cannot read properties of undefined (reading 'tx'); 每走一格扣体力，体力耗尽饿死: Cannot read properties of undefined (reading 'tx'); 吃果子回体力: Cannot read properties of undefined (reading 'tx'); 同种子同输入哈希一致: Cannot read properties of undefined (reading 'tx')"
+     ],
+     "cost": 0.18192872,
+     "inputTokens": 8066,
+     "outputTokens": 43842,
+     "reasoningTokens": 34220,
+     "llmSeconds": 175
+    },
+    {
+     "stage": "done",
+     "problems": [],
+     "cost": 0.19515216,
+     "inputTokens": 17860,
+     "outputTokens": 46236,
+     "reasoningTokens": 36351,
+     "llmSeconds": 182
+    }
+   ],
+   "costCNY": 0.3771,
+   "seconds": 358,
+   "logicLines": 658,
+   "selfTests": 8,
+   "gateMetrics": {
+    "idle": {
+     "winRate": 0,
+     "deathRate": 1,
+     "timeoutRate": 0,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.3850081728835681
+    },
+    "weak": {
+     "winRate": 0.0625,
+     "deathRate": 0.9375,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.36,
+     "collectedMean": 3.25,
+     "pressureShare": 0.6584260903639846
+    },
+    "reference": {
+     "winRate": 1,
+     "deathRate": 0,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.26962962962962966,
+     "collectedMean": 5.083333333333333,
+     "pressureShare": 0.7580587830699922
+    },
+    "perf": {
+     "msPerTickP95": 0.13394578554894174
+    },
+    "stability": {
+     "crashes": 0,
+     "noTermination": 0,
+     "referenceStuckRuns": 0,
+     "selfTestsFailed": 0
+    },
+    "tourTimeRatio": 0.25703703703703706
+   }
+  },
+  {
+   "id": "switch",
+   "idea": "开关迷宫：踩到地板上的开关会把所有红门和绿门的开关状态互换，追兵会被关上的门挡住。",
+   "title": "开关迷宫 Switch Maze",
+   "ok": true,
+   "attempts": [
+    {
+     "stage": "done",
+     "problems": [],
+     "cost": 0.24181772,
+     "inputTokens": 8059,
+     "outputTokens": 58816,
+     "reasoningTokens": 48891,
+     "llmSeconds": 240
+    }
+   ],
+   "costCNY": 0.2418,
+   "seconds": 242,
+   "logicLines": 662,
+   "selfTests": 8,
+   "gateMetrics": {
+    "idle": {
+     "winRate": 0,
+     "deathRate": 0.5833333333333334,
+     "timeoutRate": 0.4166666666666667,
+     "timeUsedRatio": 1,
+     "collectedMean": 0,
+     "pressureShare": 0.256216405654295
+    },
+    "weak": {
+     "winRate": 0.020833333333333332,
+     "deathRate": 0.9791666666666666,
+     "timeoutRate": 0,
+     "timeUsedRatio": 0.32222222222222224,
+     "collectedMean": 1.9375,
+     "pressureShare": 0.6134661784844176
+    },
+    "reference": {
+     "winRate": 0.9791666666666666,
+     "deathRate": 0,
+     "timeoutRate": 0.020833333333333332,
+     "timeUsedRatio": 0.40444444444444444,
+     "collectedMean": 5.020833333333333,
+     "pressureShare": 0.8401686290305356
+    },
+    "perf": {
+     "msPerTickP95": 0.12264452067963445
+    },
+    "stability": {
+     "crashes": 0,
+     "noTermination": 0,
+     "referenceStuckRuns": 0,
+     "selfTestsFailed": 0
+    },
+    "tourTimeRatio": 0.1827777777777778
+   }
+  }
+ ],
+ "summary": {
+  "ideas": 10,
+  "ok": 10,
+  "firstTry": 5,
+  "recordedCostCNY": 2.979,
+  "medianSeconds": 358
+ }
+}

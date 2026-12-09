@@ -1,0 +1,13 @@
+{
+  "sheep_required": 3,
+  "player_speed": 170,
+  "time_limit_s": 90,
+  "sheep_speed": 105,
+  "flee_radius": 6,
+  "wolf_count": 2,
+  "wolf_speed": 115,
+  "wolf_chase_radius": 8,
+  "player_hp": 3,
+  "invuln_ticks": 30,
+  "dash_tiles": 2
+}

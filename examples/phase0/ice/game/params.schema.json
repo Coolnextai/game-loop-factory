@@ -1,0 +1,95 @@
+{
+  "$comment": "冰窟寻宝的可调参数。生成器会拒绝任何超出范围的 params.json；locks.json 可以单独锁定某些项。",
+  "params": {
+    "player_speed": {
+      "label": "滑行速度",
+      "type": "int",
+      "min": 60,
+      "max": 260,
+      "step": 10,
+      "module": "ice",
+      "unit": "milli-tiles/tick"
+    },
+    "brake_cooldown_ticks": {
+      "label": "急停冷却（帧）",
+      "type": "int",
+      "min": 0,
+      "max": 180,
+      "step": 15,
+      "module": "brake",
+      "unit": "ticks"
+    },
+    "crystals_required": {
+      "label": "需要的冰晶数",
+      "type": "int",
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "module": "objective",
+      "unit": "crystals"
+    },
+    "player_hp": {
+      "label": "生命值",
+      "type": "int",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "module": "survival",
+      "unit": "hits"
+    },
+    "invuln_ticks": {
+      "label": "受击后无敌（帧）",
+      "type": "int",
+      "min": 0,
+      "max": 90,
+      "step": 10,
+      "module": "survival",
+      "unit": "ticks"
+    },
+    "monster_count": {
+      "label": "雪怪数量",
+      "type": "int",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "module": "snowbeasts",
+      "unit": "monsters"
+    },
+    "monster_speed": {
+      "label": "雪怪速度",
+      "type": "int",
+      "min": 30,
+      "max": 180,
+      "step": 10,
+      "module": "snowbeasts",
+      "unit": "milli-tiles/tick"
+    },
+    "monster_chase_radius": {
+      "label": "雪怪追踪半径（格）",
+      "type": "int",
+      "min": 2,
+      "max": 14,
+      "step": 1,
+      "module": "snowbeasts",
+      "unit": "tiles (path distance)"
+    },
+    "monster_stun_ticks": {
+      "label": "雪怪撞人后僵直（帧）",
+      "type": "int",
+      "min": 0,
+      "max": 120,
+      "step": 15,
+      "module": "snowbeasts",
+      "unit": "ticks"
+    },
+    "time_limit_s": {
+      "label": "时限（秒）",
+      "type": "int",
+      "min": 20,
+      "max": 180,
+      "step": 5,
+      "module": "objective",
+      "unit": "seconds"
+    }
+  }
+}

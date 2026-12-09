@@ -1,0 +1,12 @@
+{
+  "keys_required": 4,
+  "player_speed": 140,
+  "time_limit_s": 90,
+  "shove_cooldown_ticks": 45,
+  "player_hp": 3,
+  "invuln_ticks": 20,
+  "enemy_count": 2,
+  "enemy_speed": 70,
+  "enemy_chase_radius": 9,
+  "enemy_stun_ticks": 30
+}

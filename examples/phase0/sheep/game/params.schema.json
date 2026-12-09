@@ -1,0 +1,104 @@
+{
+  "$comment": "Tunable parameters of the sheepdog rules module. The generator rejects any params.json outside these ranges.",
+  "params": {
+    "sheep_required": {
+      "label": "需要入圈的羊",
+      "type": "int",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "module": "objective",
+      "unit": "sheep"
+    },
+    "player_speed": {
+      "label": "玩家速度",
+      "type": "int",
+      "min": 60,
+      "max": 260,
+      "step": 10,
+      "module": "movement",
+      "unit": "milli-tiles/tick"
+    },
+    "time_limit_s": {
+      "label": "时限（秒）",
+      "type": "int",
+      "min": 30,
+      "max": 180,
+      "step": 5,
+      "module": "objective",
+      "unit": "seconds"
+    },
+    "sheep_speed": {
+      "label": "羊的速度",
+      "type": "int",
+      "min": 40,
+      "max": 200,
+      "step": 10,
+      "module": "flock",
+      "unit": "milli-tiles/tick"
+    },
+    "flee_radius": {
+      "label": "羊受惊半径（格）",
+      "type": "int",
+      "min": 1,
+      "max": 12,
+      "step": 1,
+      "module": "flock",
+      "unit": "tiles (path distance)"
+    },
+    "wolf_count": {
+      "label": "狼的数量",
+      "type": "int",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "module": "wolves",
+      "unit": "wolves"
+    },
+    "wolf_speed": {
+      "label": "狼的速度",
+      "type": "int",
+      "min": 40,
+      "max": 200,
+      "step": 10,
+      "module": "wolves",
+      "unit": "milli-tiles/tick"
+    },
+    "wolf_chase_radius": {
+      "label": "狼的追击半径（格）",
+      "type": "int",
+      "min": 1,
+      "max": 14,
+      "step": 1,
+      "module": "wolves",
+      "unit": "tiles (path distance)"
+    },
+    "player_hp": {
+      "label": "生命值",
+      "type": "int",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "module": "survival",
+      "unit": "hits"
+    },
+    "invuln_ticks": {
+      "label": "受击后无敌（帧）",
+      "type": "int",
+      "min": 0,
+      "max": 90,
+      "step": 10,
+      "module": "survival",
+      "unit": "ticks"
+    },
+    "dash_tiles": {
+      "label": "扑冲距离（格）",
+      "type": "int",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "module": "dash",
+      "unit": "tiles"
+    }
+  }
+}

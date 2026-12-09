@@ -1,0 +1,13 @@
+{
+  "player_speed": 150,
+  "dash_tiles": 2,
+  "dash_cooldown_ticks": 60,
+  "player_hp": 3,
+  "invuln_ticks": 30,
+  "chaser_count": 2,
+  "chaser_speed": 100,
+  "chaser_chase_radius": 6,
+  "chaser_stun_ticks": 30,
+  "time_limit_s": 75,
+  "crystals_required": 4
+}

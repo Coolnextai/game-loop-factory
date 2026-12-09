@@ -1,0 +1,22 @@
+{
+  "idea": "毒雾实验室：毒雾从几个泄漏点每隔几秒向外蔓延一格，站在毒雾里会持续掉血；要在毒雾吞没整张图之前收集样本并撤离。",
+  "title": "毒雾实验室",
+  "controls": "WASD/方向键移动，空格喷洒净化剂清除周围毒雾；收集足够样本后到出口撤离。",
+  "structure": {
+    "requiredParam": "samples_required",
+    "speedParam": "player_speed",
+    "timeLimitParam": "time_limit_s"
+  },
+  "model": "deepseek-flash",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "done",
+      "problems": [],
+      "cost": 0.1894,
+      "outputTokens": 45332,
+      "llmSeconds": 206
+    }
+  ],
+  "notes": "默认参数要求 5/7 样本，毒雾延迟 4 秒启动，每 2.5 秒扩散一层；空格净化用于应急开路。自检覆盖胜利、出口关闭、超时、毒雾伤害、净化和毒雾扩散。"
+}

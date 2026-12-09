@@ -1,0 +1,22 @@
+{
+  "idea": "传送门迷宫：地图上有几对传送门，踩上去会瞬移到另一端；追兵不会使用传送门，只能绕路。",
+  "title": "传送门迷宫 Portal Maze",
+  "controls": "WASD/方向键移动，空格=相位冲刺（有冷却，落点在传送门上会顺势传送）；踩传送门瞬移到同色另一端，追兵不会用传送门只能绕路；收集够晶体后走到出口 E 即胜。",
+  "structure": {
+    "requiredParam": "crystals_required",
+    "speedParam": "player_speed",
+    "timeLimitParam": "time_limit_s"
+  },
+  "model": "deepseek-flash",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "done",
+      "problems": [],
+      "cost": 0.221541,
+      "outputTokens": 53370,
+      "llmSeconds": 240
+    }
+  ],
+  "notes": "传送门迷宫：核心新机制是成对传送门（glyph P/p、Q/q）——玩家踩到门格立即瞬移到同对的另一端，落地有 8 帧锁门避免反复触发；追兵的 BFS 距离场把传送门格视为不可通行，所以只会绕路，这就是「追兵不会用传送门」的实现。空格键是相位冲刺（沿输入方向瞬移 dash_tiles 格、有冷却、短暂无敌），落点在传送门上会顺势触发传送，因此冲刺+传送门可以连成一次长距离逃脱。胜利条件：收集 >= crystals_required 个晶体后抵达 E；出口在收集足够前 open=false。失败：hp 归零（endReason 'hp'）或超时（'time'）。关卡 21x13，6 个晶体、2 个追兵出生点（D）、出口在右下角，所有 c 与 E 都能不靠传送门走到；init 会把 crystals_required 夹到关卡里 'c' 的数量。随机只用 state.rng（mulberry32）在 init 里打乱追兵出生点，其余全是确定性的整数运算。selfTests 覆盖：胜利路径、出口未开、超时判负、追兵伤害、空格冲刺、传送门传送、追兵不踩传送门、同种子同 hash。"
+}

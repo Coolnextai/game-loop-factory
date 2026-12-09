@@ -1,0 +1,12 @@
+{
+  "player_speed": 170,
+  "brake_cooldown_ticks": 30,
+  "crystals_required": 5,
+  "player_hp": 3,
+  "invuln_ticks": 30,
+  "monster_count": 3,
+  "monster_speed": 70,
+  "monster_chase_radius": 6,
+  "monster_stun_ticks": 45,
+  "time_limit_s": 60
+}

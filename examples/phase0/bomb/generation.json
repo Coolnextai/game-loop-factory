@@ -1,0 +1,32 @@
+{
+  "idea": "爆破工：按动作键在脚下放一颗定时炸弹，几秒后十字形爆炸，能炸开可破坏的木箱（宝石藏在箱子里）、炸晕追兵，炸到自己会扣血。",
+  "title": "爆破工 Blast Miner",
+  "controls": "WASD/方向键移动，空格在脚下放定时炸弹；炸开木箱取出宝石，收够 required 颗后走进出口即胜。",
+  "structure": {
+    "requiredParam": "gems_required",
+    "speedParam": "player_speed",
+    "timeLimitParam": "time_limit_s"
+  },
+  "model": "deepseek-flash",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "build",
+      "problems": [
+        "selfTests: all pass: a chaser costs a hit point on contact: hits=0"
+      ],
+      "cost": 0.24766272,
+      "outputTokens": 60273,
+      "llmSeconds": 285
+    },
+    {
+      "attempt": 2,
+      "stage": "done",
+      "problems": [],
+      "cost": 0.15988328,
+      "outputTokens": 37318,
+      "llmSeconds": 158
+    }
+  ],
+  "notes": "爆破工：空格在脚下放定时炸弹，十字爆炸炸开木箱（宝石掉在地上，要走上去才收）、炸晕追兵，也会炸到自己。核心循环：找木箱 → 贴边放弹 → 撤离 → 捡宝石 → 出口。关卡 21x15，6 个 'c' 宝石木箱，required 默认 3，由 init 夹到 'c' 的数量；所有 'c' 都有可站邻格，炸开后可走上去。默认速度 150，追兵 85（永远追但追不上），引信 1.33s、半径 2、最多 2 颗，允许边跑边炸。observe 里木箱在 walls 中记 1，未开的木箱用「可站邻格」作为 target(kind='crate') 方便 bot 到达，炸开后宝石作为 target(kind='gem')；出口打开后 targets 只剩出口。8 条自检覆盖胜利路径、出口开启条件、超时、追兵伤害（先清掉出生晕眩再测，之前正是这里误报）、自炸伤害、动作键（含 max_bombs）、签名机制（箱内宝石不可穿拿）与确定性哈希。"
+}

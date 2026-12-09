@@ -1,0 +1,95 @@
+{
+  "$comment": "毒雾实验室的可调参数。生成器会拒绝超出范围的 params.json。",
+  "params": {
+    "samples_required": {
+      "label": "需要样本数",
+      "type": "int",
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "module": "objective",
+      "unit": "samples"
+    },
+    "player_speed": {
+      "label": "移动速度",
+      "type": "int",
+      "min": 60,
+      "max": 260,
+      "step": 10,
+      "module": "movement",
+      "unit": "milli-tiles/tick"
+    },
+    "player_hp": {
+      "label": "生命值",
+      "type": "int",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "module": "survival",
+      "unit": "hp"
+    },
+    "invuln_ticks": {
+      "label": "中毒后无敌（帧）",
+      "type": "int",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "module": "survival",
+      "unit": "ticks"
+    },
+    "fog_interval_ticks": {
+      "label": "毒雾蔓延间隔（帧）",
+      "type": "int",
+      "min": 15,
+      "max": 120,
+      "step": 5,
+      "module": "fog",
+      "unit": "ticks"
+    },
+    "fog_damage_interval": {
+      "label": "毒雾伤害间隔（帧）",
+      "type": "int",
+      "min": 6,
+      "max": 60,
+      "step": 2,
+      "module": "fog",
+      "unit": "ticks"
+    },
+    "purge_radius": {
+      "label": "净化半径（格）",
+      "type": "int",
+      "min": 0,
+      "max": 3,
+      "step": 1,
+      "module": "purge",
+      "unit": "tiles"
+    },
+    "purge_cooldown_ticks": {
+      "label": "净化冷却（帧）",
+      "type": "int",
+      "min": 30,
+      "max": 300,
+      "step": 15,
+      "module": "purge",
+      "unit": "ticks"
+    },
+    "fog_delay_s": {
+      "label": "毒雾启动延迟（秒）",
+      "type": "int",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "module": "fog",
+      "unit": "seconds"
+    },
+    "time_limit_s": {
+      "label": "时限（秒）",
+      "type": "int",
+      "min": 20,
+      "max": 180,
+      "step": 5,
+      "module": "objective",
+      "unit": "seconds"
+    }
+  }
+}

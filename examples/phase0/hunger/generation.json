@@ -1,0 +1,33 @@
+{
+  "idea": "饥饿探险：玩家每走一格消耗体力，吃地上的果子能补体力，体力耗尽就输；野兽在附近游荡，被追上会扣血。",
+  "title": "饥饿荒野 Hungry Wilds",
+  "controls": "WASD/方向键移动，每走一格掉体力，踩到果子回体力并计数；吃够果子后走到出口获胜，体力耗尽即饿死。空格冲刺。",
+  "structure": {
+    "requiredParam": "berries_required",
+    "speedParam": "player_speed",
+    "timeLimitParam": "time_limit_s"
+  },
+  "model": "deepseek-flash",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "build",
+      "problems": [
+        "determinism: identical replay hash: Cannot read properties of undefined (reading 'tx')",
+        "selfTests: all pass: win: 收够果子后走到出口获胜: Cannot read properties of undefined (reading 'tx'); exit 在果子不够时不开: Cannot read properties of undefined (reading 'tx'); 被野兽咬到会掉体力: Cannot read properties of undefined (reading 'tx'); 每走一格扣体力，体力耗尽饿死: Cannot read properties of undefined (reading 'tx'); 吃果子回体力: Cannot read properties of undefined (reading 'tx'); 同种子同输入哈希一致: Cannot read properties of undefined (reading 'tx')"
+      ],
+      "cost": 0.18192872,
+      "outputTokens": 43842,
+      "llmSeconds": 175
+    },
+    {
+      "attempt": 2,
+      "stage": "done",
+      "problems": [],
+      "cost": 0.19515216,
+      "outputTokens": 46236,
+      "llmSeconds": 182
+    }
+  ],
+  "notes": "体力(hp)与饥饿条合一：每进入一格扣 stamina_per_tile，吃果子回 berry_restore 并计数，被野兽咬扣 beast_damage；体力归零按死因区分 starved（走死）与 caught（被咬死），另有 time 超时。空格=冲刺，沿当前输入方向连走 dash_tiles 格，逐格结算体力/果子/胜负，带 10 帧无敌与 dash_cooldown_ticks 冷却。野兽在追踪半径内用每帧 BFS 距离场沿最短路追人，否则随机游荡（不走回头路），撞人后自己愣 45 帧、玩家无敌 30 帧。上一版崩溃的原因已修复：advanceMover 的到达回调原先只把 mover 传进去，回调里却当成 state 用（state.player 为 undefined）；现在回调统一签名为 (state, mover)。默认数值心算：最短 5 果子路线约 46 格，耗体力 92，回 100，收支持平偏紧；时限 45 秒足够跑完但不够反复绕远，挂机则超时判负。"
+}
