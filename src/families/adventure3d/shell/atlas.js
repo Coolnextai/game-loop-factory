@@ -96,14 +96,23 @@ export function createAtlas(world, root) {
     fg.putImageData(fi, 0, 0);
     g.imageSmoothingEnabled = true;
     g.drawImage(fog, 0, 0, EX * EXPLORE * s, EZ * EXPLORE * s);
-    const dot = (p, color, r, label) => {
-      g.fillStyle = color; g.beginPath(); g.arc(p[0] * s, p[2] * s, r, 0, Math.PI * 2); g.fill();
-      if (label) { g.font = '12px sans-serif'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 3; g.strokeText(label, p[0] * s + r + 3, p[2] * s + 4); g.fillText(label, p[0] * s + r + 3, p[2] * s + 4); }
-    };
-    for (const pl of world.places || []) if (found.has(pl.id)) dot(pl.pos, '#f4efe1', 4, pl.name);
-    for (const m of marks) if (seen.has(m.id)) dot(m.pos, '#ffd166', 5, m.name);
-    for (const m of obs.marks || []) if (m?.pos) dot(m.pos, '#9ad1ff', 4, m.label);
-    if (obs.goal?.pos) dot(obs.goal.pos, '#ff9f1c', 7, obs.goal.label);
+    // dots first; then labels by importance (goal, marks, landmarks, places), and a label that
+    // would cover one already written is left out (its dot stays)
+    const dots = [];
+    const dot = (p, color, r, label, rank) => dots.push({ p, color, r, label, rank });
+    for (const pl of world.places || []) if (found.has(pl.id)) dot(pl.pos, '#f4efe1', 4, pl.name, 3);
+    for (const m of marks) if (seen.has(m.id)) dot(m.pos, '#ffd166', 5, m.name, 2);
+    for (const m of obs.marks || []) if (m?.pos) dot(m.pos, '#9ad1ff', 4, m.label, 1);
+    if (obs.goal?.pos) dot(obs.goal.pos, '#ff9f1c', 7, obs.goal.label, 0);
+    for (const d of dots) { g.fillStyle = d.color; g.beginPath(); g.arc(d.p[0] * s, d.p[2] * s, d.r, 0, Math.PI * 2); g.fill(); }
+    g.font = '12px sans-serif'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 3;
+    const boxes = [];
+    for (const d of dots.filter((d) => d.label).sort((a, b) => a.rank - b.rank)) {
+      const x = d.p[0] * s + d.r + 3, y = d.p[2] * s + 4, w = g.measureText(d.label).width;
+      if (boxes.some((b) => x < b.x + b.w && b.x < x + w && Math.abs(y - b.y) < 13)) continue;
+      boxes.push({ x, y, w });
+      g.strokeText(d.label, x, y); g.fillText(d.label, x, y);
+    }
     // the player
     const p = obs.player;
     g.save();
@@ -145,7 +154,8 @@ export function createAtlas(world, root) {
       const d = Math.hypot(m.pos[0] - p[0], m.pos[2] - p[2]);
       if (d < 40 || (d <= VIEW && terrainSight(world, [p[0], p[1] + 1.7, p[2]], [m.pos[0], m.pos[1] + Math.max(2, m.height * 0.85), m.pos[2]]))) seen.add(m.id);
     }
-    if (Array.isArray(obs.journal)) journal = obs.journal;
+    // the same words under two ids are shown once
+    if (Array.isArray(obs.journal)) { const seenJ = new Set(); journal = obs.journal.filter((j) => { const k = `${j?.title}|${j?.text}`; if (seenJ.has(k)) return false; seenJ.add(k); return true; }); }
   }
 
   // every frame: the compass, and the map when open

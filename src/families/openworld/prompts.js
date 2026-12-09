@@ -150,7 +150,7 @@ ${WORLD_FORMAT}
 - reach: with the design's movement at the start (climb, gap, glide, swim), from the spawn the player walks to at least ${Math.round(LIMITS.landShare * 100)}% of the dry land and ${Math.round(LIMITS.placesAtStart * 100)}% of the places, in at least ${LIMITS.directions} directions. Steep relief is a wall: a slope steeper than the climb across one 2 m column stops a walker. Keep most biomes walkable (amp a few meters over a broad scale); make cliffs, ridges and deep water the exception that shapes routes, not the rule. When swim is false, rivers need fords or shallows ("depth" small or a "path" with "height" across) or the land beyond is cut off.
 - density: from anywhere on the reachable land the nearest place is within ${LIMITS.placeMedianM} m for half of the land and within ${LIMITS.placeP90M} m for 90% of it. Spread the sites over every biome.
 - horizon: from ${Math.round(LIMITS.horizonShare * 100)}% of the land a landmark is in sight within ${LIMITS.horizonM} m (terrain does not hide it). Make landmarks tall (20 m and more: a tower part with a big sy, a site on a hill) and spread them out.
-- fit: every design biome, site and material id appears here with the same id; every kind used has a look in "kinds"; the goal (if any) is a hand-placed object whose id is the goal's id, with props.landmark; the spawn is on dry land, with something to see and a place within about 100 m.
+- fit: every design biome, site and material id appears here with the same id; every kind used has a look in "kinds"; the goal (if any) is a hand-placed object whose id is the goal's id, with props.landmark; the spawn is on dry land, with something to see and a place within about 100 m, and within about 60 m the ground a core rule needs to show itself the first time (a drop to act from, a gap to cross, a crack, a slope): a newcomer meets the core in the first minute.
 
 ## How to make it good
 - Shape first: where the sea, the mountains, the rivers and the flat lands are; then the biomes on that shape; then sites where the design says; then scatter to fill the land (trees, rocks, bushes: 5 to 60 per hectare is lush; leave open land too).
@@ -201,7 +201,7 @@ const CONTRACT = `## The rules module logic.js (contract openworld/1; checked au
       only what is near the player (within about ${LIMITS.nearM} m; at most a few hundred), plus a few dozen far signs (smoke columns, beacons). An entity with the id of a world object is drawn instead of it.
     objectives: [] (always empty: an open world has no list),
     goal: null or { label (中文), pos?: [x, y, z], done },
-    journal: [{ id, title (中文), text (中文) }] (everything learned so far, oldest first; grows as the player reads, finds and sees things),
+    journal: [{ id, title (中文), text (中文) }] (everything learned so far, oldest first; grows as the player reads, finds and sees things; the first entry, there from the start, says in a sentence or two how to use the core verbs where the player wakes, with their keys and what to look for: 'from a ledge, J sows a cap you can walk on'),
     marks?: [{ id, label (中文), pos }] (things worth a look the compass shows: a fire, a wreck, a signal; a few at most),
     prompt: '中文' or null (what the player can do right here, with its key: 'L 读刻石', 'J 点燃'),
     region: the name of the place or biome the player is in, or null,
