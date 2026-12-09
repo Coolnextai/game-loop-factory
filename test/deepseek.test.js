@@ -82,6 +82,20 @@ test('deepseek: streams JSON, sends JSON mode + effort, prices the usage', async
   } finally { await srv.close(); }
 });
 
+test('deepseek: a connection dropped in the middle of the stream is retried', async () => {
+  const drop = (res) => {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    res.write(`data: ${JSON.stringify({ model: 'deepseek-flash', choices: [{ index: 0, delta: { reasoning_content: 'hm' }, finish_reason: null }] })}\n\n`);
+    setTimeout(() => res.socket.destroy(), 20);
+  };
+  const srv = await fakeServer([drop, sse('{"answer":7,"why":"again"}')]);
+  try {
+    const res = await provider(srv.baseURL).json({ system: 's', prompt: 'p', schema: SCHEMA });
+    assert.equal(res.data.answer, 7);
+    assert.equal(srv.requests.length, 2);
+  } finally { await srv.close(); }
+});
+
 test('deepseek: retries 503, does not retry 402 and marks it fatal', async () => {
   const a = await fakeServer([status(503, 'busy'), sse('{"answer":1,"why":"x"}')]);
   try {

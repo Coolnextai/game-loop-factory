@@ -162,7 +162,9 @@ export function createDeepSeekProvider({
       try {
         out = await readStream(res);
       } catch (e) {
-        const retryable = e.retryable || e.name === 'TimeoutError' || e.name === 'AbortError' || e instanceof SyntaxError;
+        // anything the runtime throws while reading (a dropped connection is a TypeError
+        // "terminated", a cut line a SyntaxError, a timeout) is transport, worth a retry
+        const retryable = e.retryable || !(e instanceof DeepSeekError);
         if (retryable && attempt < maxRetries) { await sleep(backoff); continue; }
         throw e instanceof DeepSeekError ? e : new DeepSeekError(`DeepSeek stream failed: ${e.message}`);
       }
