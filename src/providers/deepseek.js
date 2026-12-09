@@ -204,8 +204,10 @@ ${JSON.stringify(exampleFromSchema(schema))}`;
         total.peak ||= out.peak;
         last = out;
 
-        if (out.finish === 'length') throw new DeepSeekError(`DeepSeek output hit max_tokens (${maxTokens}); raise maxTokens`);
-        if (out.finish === 'content_filter') throw new DeepSeekError('DeepSeek withheld the answer (content_filter)');
+        // a cut or withheld answer was still generated and billed: carry its cost on the error
+        const billed = (err) => Object.assign(err, { usage: { ...total, currency: priceCurrency } });
+        if (out.finish === 'length') throw billed(new DeepSeekError(`DeepSeek output hit max_tokens (${maxTokens}); raise maxTokens`));
+        if (out.finish === 'content_filter') throw billed(new DeepSeekError('DeepSeek withheld the answer (content_filter)'));
 
         let data = null;
         let problems;

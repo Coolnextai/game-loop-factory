@@ -49,22 +49,26 @@ export function createAnthropicProvider({ model = 'claude-opus-5-5', effort = 'm
         }
         throw error;
       }
-      if (message.stop_reason === 'refusal') {
-        throw new Error(`Claude declined (${message.stop_details?.category ?? 'unspecified'})`);
-      }
-      if (message.stop_reason === 'max_tokens') {
-        throw new Error('Claude output hit max_tokens; raise maxTokens');
-      }
-      const text = message.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
       const u = message.usage;
       const inputTokens = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
       const usd = ((u.input_tokens || 0) * price.in
         + (u.cache_creation_input_tokens || 0) * price.in * 1.25
         + (u.cache_read_input_tokens || 0) * price.in * 0.1
         + (u.output_tokens || 0) * price.out) / 1e6;
+      const usage = { inputTokens, outputTokens: u.output_tokens || 0, cost: usd, currency: 'USD' };
+      // a declined or cut answer was still billed: carry its cost on the error so ledgers count it
+      if (message.stop_reason === 'refusal') {
+        throw Object.assign(new Error(`Claude declined (${message.stop_details?.category ?? 'unspecified'})`), { usage });
+      }
+      if (message.stop_reason === 'max_tokens') {
+        throw Object.assign(new Error('Claude output hit max_tokens; raise maxTokens'), { usage });
+      }
+      const text = message.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+      let data;
+      try { data = JSON.parse(text); } catch (e) { throw Object.assign(new Error(`Claude answer is not valid JSON: ${e.message}`), { usage }); }
       return {
-        data: JSON.parse(text),
-        usage: { inputTokens, outputTokens: u.output_tokens || 0, cost: usd, currency: 'USD' },
+        data,
+        usage,
         model: message.model,
       };
     },

@@ -117,7 +117,9 @@ test('deepseek: schema mismatch or blank answer is sent back once; both calls ar
 test('deepseek: output cut at max_tokens is an error, not a parse attempt', async () => {
   const srv = await fakeServer([sse('{"answer":4', { finish: 'length' })]);
   try {
-    await assert.rejects(provider(srv.baseURL).json({ system: 's', prompt: 'p', schema: SCHEMA }), /max_tokens/);
+    // the cut answer was billed: its cost travels on the error so ledgers count it
+    await assert.rejects(provider(srv.baseURL).json({ system: 's', prompt: 'p', schema: SCHEMA }),
+      (e) => /max_tokens/.test(e.message) && e.usage.calls === 1 && e.usage.outputTokens === 500 && e.usage.cost > 0);
     assert.equal(srv.requests.length, 1);
   } finally { await srv.close(); }
 });
