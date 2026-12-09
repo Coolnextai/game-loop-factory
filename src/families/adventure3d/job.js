@@ -261,9 +261,15 @@ export async function runStagedJob(kit, {
   }
 
   let previous = null; let problems = []; let reworkedWorld = false; let passed = [];
+  // an answer cut at the output limit is the provider's failure, not the rules': it costs no try (once)
+  let spare = 1;
   for (let i = 0; i < attempts && !stopped(); i++) {
     const { a, data } = await ask('code', P.CODE_SYSTEM, P.codePrompt({ wish: text, design, world, facts, current, previous, problems, passed }), P.codeSchema);
-    if (!data) { problems = a.problems; continue; }
+    if (!data) {
+      problems = a.problems;
+      if (cut.code && spare > 0) { spare--; i--; }
+      continue;
+    }
     const norm = kit.normalizeCode(data);
     a.fixes = norm.fixes;
     if (norm.fixes.length) emit({ type: 'fixes', attempt: a.attempt, fixes: norm.fixes });
