@@ -82,7 +82,14 @@ export function verdictText(rec, { schema, evalConfig } = {}) {
   const after = rec.lossAfter === undefined ? '?' : fmt(rec.lossAfter);
   const sure = d.pImprove === undefined ? '' : `，有 ${Math.round(d.pImprove * 100)}% 的把握更好`;
   if (d.accept) return `接受${more}：差距 ${before} → ${after}${sure}${rec.version ? `，成为 v${rec.version}` : ''}`;
-  if (!(d.improvement > 0)) return `拒绝：没有变好${more}（差距 ${before} → ${after}）`;
+  if (!(d.improvement > 0)) {
+    // the dev-seed numbers can look better while the pooled seeds say otherwise
+    if (more && typeof rec.lossAfter === 'number' && rec.lossAfter < rec.lossBefore && typeof d.improvement === 'number') {
+      const pooled = d.improvement === 0 ? '合并后差距没变' : `合并后差距反而多了 ${fmt(-d.improvement)}`;
+      return `拒绝：开发种子上差距 ${before} → ${after}，但${more.slice(1, -1)}没有变好（${pooled}）`;
+    }
+    return `拒绝：没有变好${more}（差距 ${before} → ${after}）`;
+  }
   const bar = d.confidence ?? (evalConfig?.judge ? (d.stage === 2 ? (evalConfig.judge.extension?.confidence ?? evalConfig.judge.confidence) : evalConfig.judge.confidence) : null);
   const need = bar ? Math.round(bar * 100) : null;
   if (d.stopped === 'futility') return `拒绝：看起来不会更好，先停${more}（${Math.round(d.pImprove * 100)}% 把握更好，接受要 ${need}%）`;

@@ -34,6 +34,9 @@ test('labels: goals from brief.md, metric and parameter names, verdicts in plain
   assert.equal(verdictText({ lossBefore: 2, lossAfter: 1.5, version: 3, decision: { accept: true, pImprove: 0.99, improvement: 0.5, stage: 1 } }, { evalConfig }), '接受：差距 2 → 1.5，有 99% 的把握更好，成为 v3');
   assert.match(verdictText({ lossBefore: 2, lossAfter: 1.9, decision: { accept: false, pImprove: 0.96, improvement: 0.1, stage: 2 } }, { evalConfig }), /把握不够（加测到两倍局数后）（96%，要 97%）/);
   assert.match(verdictText({ lossBefore: 2, lossAfter: 2.2, decision: { accept: false, pImprove: 0.1, improvement: -0.2 } }, { evalConfig }), /^拒绝：没有变好/);
+  // better on the dev seeds, not on the pooled seeds: say both, not just "not better" next to a smaller gap
+  assert.equal(verdictText({ lossBefore: 0.374, lossAfter: 0.262, decision: { accept: false, pImprove: 0.4, improvement: -0.012, seedCount: 192 } }, { evalConfig: { ...evalConfig, seeds: { dev: 48 } } }),
+    '拒绝：开发种子上差距 0.374 → 0.262，但加测到 192 个种子后没有变好（合并后差距反而多了 0.012）');
   assert.match(verdictText({ lossBefore: 2, lossAfter: 1, guardrailsBroken: [{ metric: 'reference.chaseStartsMean', value: 0.2 }], decision: { accept: false, guardrailFailures: ['reference.chaseStartsMean'] } }, { evalConfig }), /越过体验底线，熟练玩家被追次数 0.2/);
   assert.match(verdictText({ error: 'bad json' }), /没有候选/);
 });
