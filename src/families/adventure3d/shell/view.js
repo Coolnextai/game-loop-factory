@@ -23,7 +23,7 @@ function jitter(color, i, amount) {
   return c.multiplyScalar(k);
 }
 
-export function createView(canvas, world, { sky = '#a9d6ea' } = {}) {
+export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -36,8 +36,9 @@ export function createView(canvas, world, { sky = '#a9d6ea' } = {}) {
   scene.fog = new THREE.Fog(skyColor, span * 0.45, span * 1.6);
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, span * 4);
-  scene.add(new THREE.HemisphereLight('#ffffff', '#55606a', 1.4));
-  const sun = new THREE.DirectionalLight('#fff4dc', 2.2);
+  // light: 1 for day, lower for dusk and night (the design's look)
+  scene.add(new THREE.HemisphereLight('#ffffff', '#55606a', 1.4 * (0.45 + 0.55 * light)));
+  const sun = new THREE.DirectionalLight('#fff4dc', 2.2 * light);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const sc = sun.shadow.camera;

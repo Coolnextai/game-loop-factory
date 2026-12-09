@@ -54,6 +54,7 @@ ${directionsText()}
 - movement: what the player physically can do AT THE START, measured later by a probe that plays your rules: { climb: highest ledge they get onto (m; every body steps up 0.55 m without jumping), gap: widest gap crossed on level ground (m; 0 if they cannot jump), glide: extra meters across per meter of drop (0 if nothing slows a fall), swim: can they cross deep water, unlocked: the same four numbers with every ability the game grants (omit when abilities do not change movement), notes }. The world will be built for these numbers and the rules must deliver them: places that need an unlocked ability are how progression opens the map.
 - principles: at least 5 of the library ids above, each { id, how this game follows it }.
 - distinct: one sentence on what makes this game's system unlike other games.
+- look: { sky: "#rrggbb" (sky and fog colour: a night harbour is dark blue, a dusk desert amber), light: 0.3..1 (how bright the sun is: night 0.35, day 1) }.
 
 Keep it small and complete: a world of a few hundred meters, every verb used, every objective reachable, a clear first objective close to the start that teaches the first verbs.`;
 
@@ -76,6 +77,7 @@ export const designSchema = {
     movement: { type: 'object', required: ['climb', 'gap', 'glide', 'swim'], properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' }, unlocked: { type: 'object', properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' } } }, notes: { type: 'string' } } },
     principles: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, how: { type: 'string' } } } },
     distinct: { type: 'string' },
+    look: { type: 'object', properties: { sky: { type: 'string' }, light: { type: 'number' } } },
   },
 };
 

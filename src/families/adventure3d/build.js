@@ -76,7 +76,8 @@ export async function buildGame({ sources, outRoot, origin = {} }) {
   const config = {
     title: String(design.title || 'adventure'),
     pitch: String(design.pitch || ''),
-    sky: typeof design.look?.sky === 'string' ? design.look.sky : undefined,
+    sky: typeof design.look?.sky === 'string' && /^#[0-9a-f]{6}$/i.test(design.look.sky) ? design.look.sky : undefined,
+    light: Number.isFinite(design.look?.light) ? Math.min(1, Math.max(0.2, design.look.light)) : undefined,
     world,
     params,
     build: { id, key, family: 'adventure3d' },

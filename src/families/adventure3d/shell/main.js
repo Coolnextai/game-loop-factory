@@ -16,7 +16,7 @@ let prev = logic.observe(state);
 let cur = prev;
 
 document.title = config.title || logic.meta.id;
-const view = createView(document.getElementById('view'), world, { sky: config.sky });
+const view = createView(document.getElementById('view'), world, { sky: config.sky, light: config.light });
 const hud = createHud({ meta: logic.meta, title: config.title, pitch: config.pitch, headless });
 
 // ---- camera
