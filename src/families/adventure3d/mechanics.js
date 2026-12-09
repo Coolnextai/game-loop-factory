@@ -45,7 +45,7 @@ export const MECHANICS = [
       'Walk off a ledge and press jump 2 ticks later: the jump still fires (grace).',
       'Press jump 3 ticks before touching the ground: the jump fires on the landing tick, once.',
       'Two presses of the air action in one jump use it once; after landing it is available again.',
-      'From a run, a full jump clears the gap the design promises on level ground (measure with a flat test world: two blocks with the promised gap between them).',
+      'No test of how far or how high: the movement probe measures the real jump by playing, and the checks compare it with the world.',
     ],
     params: [
       ['jump grace after the edge', 0, 3, 5, 'ticks', 'stricter edges / more forgiving'],
@@ -55,8 +55,8 @@ export const MECHANICS = [
     ],
     world: 'Gaps on required routes no wider than the measured jump; landing spots at least 2 m deep.',
     pitfalls: [
-      'The engine body already has a step height; a "vault" that only sets vertical speed may not clear a ledge the design promises: test the promised height with a real wall.',
-      'A self-test that checks only "left the ground and landed" passes even if the jump is useless: check distance or height too.',
+      'The engine body already has a step height; a "vault" that only sets vertical speed may not clear a ledge the design promises. The movement probe will report the real height; declare what the rules really do.',
+      'Self-tests that measured jump distance or ledge height with hand-computed geometry failed again and again in real runs (a 3.5 m dash test failed three fixes in a row) while the probe measured fine. Leave the numbers to the probe.',
     ],
   },
   {
@@ -72,9 +72,9 @@ export const MECHANICS = [
       'At the top edge the player pulls up onto the surface; a jump while climbing kicks off a short distance to another surface.',
     ],
     tests: [
-      'Against a 1.5 m wall: holding forward ends standing on top within 30 ticks.',
-      'Against an 8 m wall with a budget for 5 m: the player lets go before the top and lands back at the foot.',
-      'Climbing at budget 0 is impossible; the budget recovers on the ground after the delay.',
+      'Climbing for 30 ticks spends the stated budget (set the climbing state directly against a tall wall in a tiny world).',
+      'With the budget set to 0 the player lets go and does not climb; on the ground it recovers after the delay.',
+      'No test of how high the player gets: the movement probe measures it.',
     ],
     params: [
       ['climb speed', 0.8, 1.2, 2.5, 'm/s', 'slow, deliberate / fast'],
@@ -100,8 +100,8 @@ export const MECHANICS = [
       'Detaching ends on landing, on hitting a wall, or after a maximum time.',
     ],
     tests: [
-      'Anchor 6 m above and 8 m ahead: press, hold and release at the swing bottom; the player lands at least the promised distance beyond the start (compute the target from the anchor position).',
-      'An anchor beyond reach is not taken; an anchor behind a wall is not taken.',
+      'An anchor within reach in front is taken (tethered flag set, verb event emitted); an anchor beyond reach is not; an anchor behind a wall is not.',
+      'While tethered the distance to the anchor never exceeds the rope length.',
       'Released at rest under the anchor, the player drops straight down (no free distance).',
     ],
     params: [
@@ -127,8 +127,8 @@ export const MECHANICS = [
       'Landing, entering water or the budget running out ends it.',
     ],
     tests: [
-      'Dropped from 10 m and holding, the player travels about glide ratio x 10 m before landing (within 20%).',
       'Holding on the ground does nothing; holding while rising does not start it unless the design says so.',
+      'While descending the fall speed never exceeds the cap; with the budget at 0 the descent ends.',
       'Descending inside a lift zone gains height; the test steers to the zone centre so the player does not drift out.',
     ],
     params: [

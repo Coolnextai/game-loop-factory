@@ -309,8 +309,11 @@ async function main() {
     const rStart = reachability(world, { ...envStart, links: working.filter((l) => atStart.has(l.verb)) }, objectives);
     metrics.reach = { start: rStart.reachable, unlocked: rAll.reachable, unreachable: rAll.unreachable, landShare: rAll.landShare };
     const blocked = rAll.unreachable.filter((u) => required.some((o) => o.id === u.id));
+    const mvText = (e) => `climb ${e.climb} m, gap ${e.gap?.[0] ?? 0} m on level ground${e.swim ? ', swims' : ''}`;
+    const promised = job.design?.movement ? { ...job.design.movement, ...(job.design.movement.unlocked || {}) } : null;
     add('objectives reachable', !blocked.length,
-      blocked.map((u) => `"${u.label}" at [${u.pos.map((v) => Math.round(v)).join(', ')}] (nearest reachable ground ${u.nearestReachableM} m away)`).join('; '));
+      blocked.map((u) => `"${u.label}" at [${u.pos.map((v) => Math.round(v)).join(', ')}] (nearest reachable ground ${u.nearestReachableM} m away)`).join('; ')
+      + (blocked.length ? `. The probe measured the rules with every ability at ${mvText(envAll)}${promised ? `; the design promises climb ${promised.climb} m, gap ${promised.gap} m${promised.swim ? ', swims' : ''}` : ''}` : ''));
     const firstOk = required.length === 0 || required.some((o) => rStart.reachable.includes(o.id));
     add('a first objective is reachable at the start', firstOk, firstOk ? '' : 'no required objective can be reached with the moves the player has at the start');
   } catch (e) {
