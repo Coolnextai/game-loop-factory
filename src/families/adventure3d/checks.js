@@ -5,6 +5,7 @@
 //   checkLogic    the rules use only the engine: no other imports, no clock,
 //                 no Math.random, no host globals
 // Each returns a list of problems written for the model to fix; [] is a pass.
+import vm from 'node:vm';
 import { PRINCIPLE_IDS } from './principles.js';
 import { DIRECTION_IDS } from './directions.js';
 import { specProblems, loadWorld, columnHeight, topAt } from './engine/world.js';
@@ -229,5 +230,27 @@ export function checkLogic(src) {
   for (const name of ['meta', 'init', 'step', 'observe', 'status', 'hashState', 'selfTests']) {
     if (!new RegExp(`export\\s+(const|function|let)\\s+${name}\\b`).test(code)) p.push(`logic.js must export ${name}`);
   }
+  const syntax = syntaxProblem(src);
+  if (syntax) p.push(syntax);
   return p;
+}
+
+// A syntax error with its line, found without loading the module: imports
+// blanked (line count kept), `export` dropped, compiled as a strict script.
+export function syntaxProblem(src) {
+  const blank = (m) => m.replace(/[^\n]/g, ' ');
+  const body = src
+    .replace(/(^|[;}\s])import\s[^;'"]*?from\s*['"][^'"]+['"]\s*;?/g, (m, pre) => pre + blank(m.slice(pre.length)))
+    .replace(/(^|[;}\s])export\s*\{[^}]*\}\s*;?/g, (m, pre) => pre + blank(m.slice(pre.length)))
+    .replace(/(^|[;}\s])export\s+(default\s+)?(?=(const|let|var|function|class|async)\b)/g, '$1');
+  try {
+    new vm.Script(`'use strict';${body}`, { filename: 'logic.js' });
+    return null;
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) return null;
+    const head = String(e.stack).split('\n');
+    const line = Number((head[0].match(/^logic\.js:(\d+)/) || [])[1]);
+    const text = line ? src.split('\n')[line - 1] : '';
+    return `logic.js does not parse: ${e.message}${line ? ` at line ${line}: ${JSON.stringify(text.trim().slice(0, 160))}` : ''}`;
+  }
 }

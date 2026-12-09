@@ -123,6 +123,12 @@ test('logic checks: only the engine may be imported; no clock, no Math.random', 
   assert.match(p, /only from \.\/engine/);
   assert.match(p, /Math\.random/);
   assert.match(p, /wall-clock/);
+  // a syntax error is found before a build, with its line; a module on one line still parses
+  const lines = ex.logic_js.split('\n'); const at = lines.findIndex((l) => /^export function step/.test(l));
+  lines.splice(at + 1, 0, '  const broken = [1,,;');
+  assert.match(checkLogic(lines.join('\n')).join('\n'), new RegExp(`does not parse: .* at line ${at + 2}: "const broken`));
+  const oneLine = ex.logic_js.replace(/\/\/[^\n]*/g, '').replace(/\n/g, ' ');
+  assert.deepEqual(checkLogic(oneLine).filter((x) => /parse/.test(x)), []);
 });
 
 test('normalize: ids, sizes, spawn, fences and param ranges are repaired', () => {

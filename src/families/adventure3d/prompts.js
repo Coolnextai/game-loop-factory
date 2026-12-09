@@ -199,13 +199,13 @@ ${CONTRACT}
 ## Parameters
 params_schema = { "params": { "<snake_case>": { "label": "中文", "type": "number", "min", "max", "step", "unit" } } } with 8 to 16 knobs that change feel and difficulty (speeds, jump, costs, telegraph lengths, actor counts or speeds...). params holds a default inside each range: fair and playable, not trivially easy.
 
-Reply with one JSON object: { "logic_js": the whole module as a string, "params_schema": {...}, "params": {...}, "notes": "anything the next person should know" }.`;
+Reply with one JSON object: { "logic_js": the whole module as normal multi-line code in a string, "params_schema": {...}, "params": {...}, "notes": "anything the next person should know" }.`;
 
 export const codeSchema = {
   type: 'object',
   required: ['logic_js', 'params_schema', 'params'],
   properties: {
-    logic_js: { type: 'string', description: 'the whole logic.js module' },
+    logic_js: { type: 'string', description: 'the whole logic.js module, as normal multi-line code (newlines escaped as \\n in the JSON string)' },
     params_schema: { type: 'object' },
     params: { type: 'object' },
     notes: { type: 'string' },
