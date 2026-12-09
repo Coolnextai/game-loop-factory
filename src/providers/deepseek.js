@@ -14,7 +14,7 @@
 // holidays are off-peak but are not known here, so they are billed as peak in
 // the ledger (an overestimate). balance() reads the real account balance so a
 // run can be reconciled against what was actually deducted.
-import { checkSchema, exampleFromSchema, extractJson } from './json.js';
+import { checkSchema, exampleFromSchema, extractJson, closeAndHoist } from './json.js';
 
 // Keep in sync with https://api-docs.deepseek.com/quick_start/pricing (peak rates).
 export const PRICES = {
@@ -228,7 +228,13 @@ ${JSON.stringify(exampleFromSchema(schema))}`;
         const text = out.content.trim();
         if (!text) problems = ['empty answer (JSON mode blanks out non-JSON output)'];
         else {
-          try { data = JSON.parse(text); } catch { try { data = extractJson(text); } catch (e) { problems = [`not valid JSON: ${e.message}`.slice(0, 400)]; } }
+          try { data = JSON.parse(text); } catch {
+            try { data = extractJson(text); } catch (e) {
+              // a brace left open is mended here rather than by a whole new answer
+              data = closeAndHoist(text, schema);
+              if (data === null) problems = [`not valid JSON: ${e.message}`.slice(0, 400)];
+            }
+          }
           if (data !== null) problems = checkSchema(data, schema);
         }
         if (!problems.length) {

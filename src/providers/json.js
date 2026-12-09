@@ -15,6 +15,67 @@ export function extractJson(text) {
   }
 }
 
+// Mend an answer that left an object open. A key that appears twice in one
+// object is the sure sign: the brace that should have closed that object
+// before it is missing, so it is put back before the key's comma (a schema
+// object that itself has a "params" key, then the real "params" after it,
+// came back this way). What is still open at the end is closed there, and a
+// key the schema requires at the top level that ended up one level down is
+// moved back up. Returns null when this does not give an object.
+export function closeAndHoist(text, schema) {
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  const s = escapeControlChars(text.slice(start));
+  let out = '';
+  const stack = []; // { c: '{' | '[', keys: Set, comma: index in out of the last comma at this level }
+  let inStr = false; let esc = false; let strAt = -1; let mended = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      out += c;
+      if (esc) { esc = false; continue; }
+      if (c === '\\') { esc = true; continue; }
+      if (c !== '"') continue;
+      inStr = false;
+      let j = i + 1; while (j < s.length && /\s/.test(s[j])) j++;
+      const obj = stack.at(-1);
+      if (s[j] !== ':' || !obj || obj.c !== '{') continue;
+      let key; try { key = JSON.parse(out.slice(strAt)); } catch { continue; }
+      if (obj.keys.has(key) && stack.length >= 2 && obj.comma >= 0) {
+        // a repeated key: close this object before the comma that precedes it
+        out = `${out.slice(0, obj.comma)}}${out.slice(obj.comma)}`;
+        stack.pop(); mended = true;
+        const parent = stack.at(-1);
+        if (parent) { parent.comma = obj.comma + 1; if (parent.c === '{') parent.keys.add(key); }
+        continue;
+      }
+      obj.keys.add(key);
+      continue;
+    }
+    if (c === '"') { inStr = true; strAt = out.length; out += c; continue; }
+    if (c === '{' || c === '[') stack.push({ c, keys: new Set(), comma: -1 });
+    else if ((c === '}' || c === ']') && stack.length) stack.pop();
+    else if (c === ',' && stack.length) stack.at(-1).comma = out.length;
+    out += c;
+  }
+  if (!stack.length && !inStr && !mended) return null; // nothing was left open: not this kind of break
+  let tail = inStr ? '"' : '';
+  while (stack.length) tail += stack.pop().c === '{' ? '}' : ']';
+  let data;
+  try { data = JSON.parse(out + tail); } catch { return null; }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  for (const k of schema?.required || []) {
+    if (k in data) continue;
+    for (const [pk, v] of Object.entries(data)) {
+      if (!v || typeof v !== 'object' || Array.isArray(v) || !(k in v)) continue;
+      if (schema.properties?.[pk]?.properties && k in schema.properties[pk].properties) continue; // it belongs there
+      data[k] = v[k]; delete v[k];
+      break;
+    }
+  }
+  return data;
+}
+
 // Escape the control characters that sit inside JSON strings.
 export function escapeControlChars(s) {
   let out = ''; let inStr = false; let esc = false;

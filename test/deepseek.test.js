@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createDeepSeekProvider, costOf, isPeak } from '../src/providers/deepseek.js';
 import { createMockProvider } from '../src/providers/mock.js';
+import { closeAndHoist } from '../src/providers/json.js';
 import { runLoop } from '../src/producer/loop.js';
 import { makeProject } from './helpers.js';
 
@@ -151,6 +152,27 @@ test('deepseek: real newlines inside a JSON string are repaired; a broken answer
       (e) => /not valid JSON: .+/.test(e.message) && e.raw === '{"answer":42,"why":"a" "b"}');
     assert.match(broken.requests[1].body.messages.at(-1).content, /not valid JSON: \S/);
   } finally { await broken.close(); }
+});
+
+test('json: a brace the answer left open is put back, without losing what came after it', () => {
+  const schema = {
+    type: 'object', required: ['logic_js', 'params_schema', 'params'],
+    properties: { logic_js: { type: 'string' }, params_schema: { type: 'object' }, params: { type: 'object' }, notes: { type: 'string' } },
+  };
+  // a real break: params_schema wrapped its entries in "params", then never closed, so the values' "params" sat inside it
+  const real = '{"logic_js":"a, b {","params_schema":{"params":{"speed":{"min":1,"max":9}},"params":{"speed":4},"notes":"one, \\"two\\""}';
+  assert.deepEqual(closeAndHoist(real, schema), {
+    logic_js: 'a, b {', params_schema: { params: { speed: { min: 1, max: 9 } } }, params: { speed: 4 }, notes: 'one, "two"',
+  });
+  // the closing brace missing at the very end
+  assert.deepEqual(closeAndHoist('{"logic_js":"x","params_schema":{"k":1},"params":{"k":2}', schema),
+    { logic_js: 'x', params_schema: { k: 1 }, params: { k: 2 } });
+  // a required key that ended up one level down is moved back up
+  assert.deepEqual(closeAndHoist('{"logic_js":"x","params_schema":{"k":1,"params":{"k":2}', schema),
+    { logic_js: 'x', params_schema: { k: 1 }, params: { k: 2 } });
+  // whole JSON, or a break of another kind, is not this repair's business
+  assert.equal(closeAndHoist('{"logic_js":"x"}', schema), null);
+  assert.equal(closeAndHoist('{"answer":42,"why":"a" "b"}', schema), null);
 });
 
 test('deepseek: output cut at max_tokens is an error, not a parse attempt', async () => {
