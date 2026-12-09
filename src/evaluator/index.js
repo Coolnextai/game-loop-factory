@@ -11,7 +11,7 @@ import { probeStructure } from './structure.js';
 import { computeMetrics, targetGaps, lossOf, checkGuardrails } from './metrics.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const EVALUATOR_VERSION = '0.4.1';
+export const EVALUATOR_VERSION = '0.4.2';
 
 export async function evaluatorFingerprint(evalConfig) {
   const code = await hashDir(here);

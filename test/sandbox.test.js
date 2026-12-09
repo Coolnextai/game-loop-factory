@@ -48,3 +48,20 @@ test('candidate code cannot write files', async () => {
   const r = await runSandboxed({ kind: 'trace', params: {}, level, seed: 1, actions: [] }, { gameDir: dir });
   assert.match(r.hash, /^DENIED:/);
 });
+
+test('runMany: same results whatever the chunking, in input order, never one huge process', { timeout: 120000 }, async () => {
+  const { makeProject } = await import('./helpers.js');
+  const { generate } = await import('../src/generator/index.js');
+  const { runMany } = await import('../src/evaluator/sandbox.js');
+  const project = await makeProject();
+  const cand = await generate({ project, params: project.params });
+  const runs = [];
+  for (let s = 1; s <= 40; s++) for (const tier of ['idle', 'weak', 'reference']) runs.push({ seed: 7000 + s, tier });
+  const job = { params: cand.params, level: cand.level, stuckTicks: 300 };
+  const a = await runMany(job, runs, { gameDir: cand.dir, workers: 3, timeoutMs: 20000 });
+  // 120 runs, at most 9 per process: 14 processes of 3 seeds each, queued over 2 workers
+  const b = await runMany(job, runs, { gameDir: cand.dir, workers: 2, timeoutMs: 20000, maxRunsPerProcess: 9 });
+  assert.equal(a.errors.length + b.errors.length, 0);
+  for (const out of [a, b]) out.results.forEach((r, i) => { assert.equal(r.seed, runs[i].seed); assert.equal(r.tier, runs[i].tier); });
+  assert.deepEqual(b.results.map((r) => r.hash), a.results.map((r) => r.hash));
+});
