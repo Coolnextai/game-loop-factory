@@ -203,7 +203,7 @@ const CONTRACT = `## The rules module logic.js (contract openworld/1; checked au
     goal: null or { label (中文), pos?: [x, y, z], done },
     journal: [{ id, title (中文), text (中文) }] (everything learned so far, oldest first; grows as the player reads, finds and sees things; the first entry, there from the start, says in a sentence or two how to use the core verbs where the player wakes, with their keys and what to look for: 'from a ledge, J sows a cap you can walk on'),
     marks?: [{ id, label (中文), pos }] (things worth a look the compass shows: a fire, a wreck, a signal; a few at most),
-    prompt: '中文' or null (what the player can do right here, with its key: 'L 读刻石', 'J 点燃'),
+    prompt: '中文' or null (what the player can do right here, with its key: 'L 读刻石', 'J 点燃'; when the button must be held, say so: '按住 L 取热'),
     region: the name of the place or biome the player is in, or null,
     events: state.events (strings: 'verb:<id>' each time a verb is used, once per use; plus your own world events: 'storm', 'stampede', 'lightning', ...),
     messages: [中文 short sentences, only on the ticks something happens near the player or to them; never a ticker of what the world does far away; the same sentence at most every 15 s],

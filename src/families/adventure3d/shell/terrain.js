@@ -8,8 +8,11 @@ import * as THREE from './vendor/three.module.js';
 const CH = 32;
 const NEAR = 2; // chunks around the camera's chunk drawn blocky
 
+// very dark ground (black rock) is lifted a little so its tops and sides can be told apart
 function jitterColor(hex, i, amount) {
   const c = new THREE.Color(hex);
+  const hsl = {}; c.getHSL(hsl);
+  if (hsl.l < 0.3) c.setHSL(hsl.h, hsl.s, 0.3 + hsl.l * 0.3);
   const r = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
   return c.multiplyScalar(1 + ((r - Math.floor(r)) - 0.5) * amount);
 }
@@ -51,11 +54,13 @@ export function createTerrain(world, scene) {
         const x0 = cx * c; const x1 = x0 + c; const z0 = cz * c; const z1 = z0 + c;
         const k = colorOf(i);
         quad([x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1], [0, 1, 0], k);
-        const side = k.clone().multiplyScalar(0.78);
-        let n = hAt(cx - 1, cz); if (n < h) quad([x0, n, z0], [x0, n, z1], [x0, h, z1], [x0, h, z0], [-1, 0, 0], side);
-        n = hAt(cx + 1, cz); if (n < h) quad([x1, n, z0], [x1, h, z0], [x1, h, z1], [x1, n, z1], [1, 0, 0], side);
-        n = hAt(cx, cz - 1); if (n < h) quad([x0, n, z0], [x0, h, z0], [x1, h, z0], [x1, n, z0], [0, 0, -1], side);
-        n = hAt(cx, cz + 1); if (n < h) quad([x0, n, z1], [x1, n, z1], [x1, h, z1], [x0, h, z1], [0, 0, 1], side);
+        // a side as tall as a wall (over a meter) is darker than a step, so walls read from afar
+        const low = k.clone().multiplyScalar(0.8); const wall = k.clone().multiplyScalar(0.55);
+        const side = (n) => (h - n > 1 ? wall : low);
+        let n = hAt(cx - 1, cz); if (n < h) quad([x0, n, z0], [x0, n, z1], [x0, h, z1], [x0, h, z0], [-1, 0, 0], side(n));
+        n = hAt(cx + 1, cz); if (n < h) quad([x1, n, z0], [x1, h, z0], [x1, h, z1], [x1, n, z1], [1, 0, 0], side(n));
+        n = hAt(cx, cz - 1); if (n < h) quad([x0, n, z0], [x0, h, z0], [x1, h, z0], [x1, n, z0], [0, 0, -1], side(n));
+        n = hAt(cx, cz + 1); if (n < h) quad([x0, n, z1], [x1, n, z1], [x1, h, z1], [x0, h, z1], [0, 0, 1], side(n));
       }
     }
     const g = new THREE.BufferGeometry();

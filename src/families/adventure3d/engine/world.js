@@ -244,13 +244,20 @@ export function loadWorld(spec) {
   world.boxIndex = indexOf(world, world.boxes);
   world.landmarks = [
     ...world.places.filter((p) => p.landmark).map((p) => ({ id: p.id, name: p.name, pos: p.pos.slice(), height: landmarkHeight(world, p) })),
-    ...world.objects.filter((o) => o.props.landmark).map((o) => ({ id: o.id, name: o.props.name || o.kind, pos: o.pos.slice(), height: o.size[1] })),
+    ...world.objects.filter((o) => o.props.landmark).map((o) => ({ id: o.id, name: landmarkName(world, spec, o), pos: o.pos.slice(), height: o.size[1] })),
   ];
   const [sx, sz] = spec.spawn;
   world.spawn = [sx, topAt(world, sx, sz), sz];
   deepFreeze(world);
   REGISTRY.set(id, world);
   return world;
+}
+
+// an object's own name, else its site's, else its kind's (a part of a wreck is the wreck), else the kind id
+function landmarkName(world, spec, o) {
+  if (o.props.name) return o.props.name;
+  const site = o.props.site && world.places.find((p) => p.id === o.props.site);
+  return site?.name || spec.kinds?.[o.kind]?.name || o.kind;
 }
 
 function landmarkHeight(world, place) {

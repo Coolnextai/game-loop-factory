@@ -121,10 +121,17 @@ export function createHud({ meta, title, pitch, headless, world }) {
     const p = obs.player;
     left.replaceChildren();
     left.append(el('div', 'title', title || meta.id));
-    const hearts = el('div', 'hearts');
-    const maxHp = Math.max(0, Math.min(20, p.maxHp || 0));
-    for (let i = 0; i < maxHp; i++) hearts.append(el('span', i < p.hp ? 'heart on' : 'heart', '♥'));
-    left.append(hearts);
+    // a few hearts; health on a bigger scale (warmth out of 100) is a bar, or nothing when a
+    // resource already shows the same value
+    if ((p.maxHp || 0) <= 10) {
+      const hearts = el('div', 'hearts');
+      for (let i = 0; i < Math.max(0, p.maxHp || 0); i++) hearts.append(el('span', i < p.hp ? 'heart on' : 'heart', '♥'));
+      left.append(hearts);
+    } else if (!(obs.resources || []).some((r) => Math.abs(r.value - p.hp) < 0.5 && Math.abs((r.max || 0) - p.maxHp) < 0.5)) {
+      const row = el('div', 'res');
+      row.append(el('span', 'name', '生命'), bar(p.hp, p.maxHp), el('span', 'num', `${Math.round(p.hp)}`));
+      left.append(row);
+    }
     for (const r of obs.resources || []) {
       const row = el('div', 'res');
       row.append(el('span', 'name', r.name || r.id), bar(r.value, r.max), el('span', 'num', `${Math.round(r.value)}`));
