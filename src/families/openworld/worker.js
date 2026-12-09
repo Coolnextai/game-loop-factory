@@ -172,7 +172,7 @@ export function play(logic, job, world, seed, agent, ticks, { unlock = false, on
   let obs = logic.observe(s);
   const times = [];
   const found = new Set();
-  const drops = []; const jumps = []; let lastDrop = -Infinity;
+  const drops = []; const jumps = []; let lastDrop = -Infinity; let hurt = 0; let counted = false;
   let worst = { drops: 0, jumps: 0, at: 0 };
   let prev = obs;
   for (let t = 0; t < ticks && logic.status(s) === 'running'; t++) {
@@ -190,12 +190,14 @@ export function play(logic, job, world, seed, agent, ticks, { unlock = false, on
     if (pp[1] < -200) throw new Error(`the player fell out of the world (y ${pp[1].toFixed(1)}) at tick ${obs.tick}`);
     // places found: within the place's radius plus 12 m
     if (t % 10 === 0) for (const pl of world.places) if (!found.has(pl.id) && Math.hypot(pl.pos[0] - pp[0], pl.pos[2] - pp[2]) <= pl.radius + 12) found.add(pl.id);
-    // the death loop: hurt or thrown back again and again within moments. A drain that takes a
-    // little every tick (cold, hunger, a burn) is one hurt, not one per tick: drops within 2 ticks
-    // of the last one belong to it
+    // the death loop: hurt or thrown back again and again within moments. A drain (cold, hunger,
+    // a burn) is not a string of hurts: drops within 2 ticks of the last one belong to one hurt,
+    // and a hurt counts only once it has taken at least 5% of the most health
     if (obs.player.hp < prev.player.hp) {
-      if (t - lastDrop > 2) drops.push(t);
+      if (t - lastDrop > 2) { hurt = 0; counted = false; }
+      hurt += prev.player.hp - obs.player.hp;
       lastDrop = t;
+      if (!counted && hurt >= 0.05 * Math.max(obs.player.maxHp || 0, prev.player.hp)) { drops.push(t); counted = true; }
     }
     if (Math.hypot(pp[0] - prev.player.pos[0], pp[2] - prev.player.pos[2]) > 15) jumps.push(t);
     while (drops.length && drops[0] < t - 45) drops.shift();

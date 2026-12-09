@@ -9,7 +9,7 @@ import path from 'node:path';
 import * as ow from '../src/families/openworld/index.js';
 import { checkDesign, checkWorld, checkLogic } from '../src/families/openworld/checks.js';
 import { normalizeDesign, normalizeWorld } from '../src/families/openworld/normalize.js';
-import { observeProblems } from '../src/families/openworld/worker.js';
+import { observeProblems, play } from '../src/families/openworld/worker.js';
 import { LIMITS } from '../src/families/openworld/measure.js';
 import { pickFamily, listFamilies } from '../src/families/index.js';
 import { createMockProvider } from '../src/providers/mock.js';
@@ -112,4 +112,21 @@ test('staged job: design and world problems go back to the model; the result pas
   assert.equal(game.family, 'openworld');
   assert.equal(game.title, '燎原');
   assert.match(readFileSync(path.join(dir, 'GAME.md'), 'utf8'), /## 这个世界/);
+});
+
+test('the death-loop measure: a slow drain is not a string of hurts, repeated bites are', () => {
+  // a stand-in for a game's rules: the player stands still; hp falls by `size` every `every` ticks
+  const rules = (size, every) => ({
+    init: () => ({ tick: 0, hp: 100 }),
+    step: (s) => { s.tick++; if (s.tick % every === 0) s.hp = Math.max(1, s.hp - size); return s; },
+    observe: (s) => ({ tick: s.tick, events: [], player: { pos: [10, 0, 10], hp: s.hp, maxHp: 100 } }),
+    status: () => 'running',
+  });
+  const still = () => ({ move: [0, 0] });
+  const job = { params: {}, world: {} };
+  // cold that takes 0.1 every 8 ticks, and a burn that takes 0.5 every tick: drains
+  assert.equal(play(rules(0.1, 8), job, { places: [] }, 1, still, 300).loop.drops, 0);
+  assert.ok(play(rules(0.5, 1), job, { places: [] }, 1, still, 300).loop.drops <= 1);
+  // a bite of 10 every 5 ticks: a death loop
+  assert.ok(play(rules(10, 5), job, { places: [] }, 1, still, 300).loop.drops >= 4);
 });
