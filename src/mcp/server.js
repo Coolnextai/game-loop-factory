@@ -298,7 +298,7 @@ const TOOLS = [
       const next = r.accept
         ? (r.committed ? undefined : 'accepted but not committed: call again with commit: true to make it a version')
         : 'rejected: the edit is still in the working tree. Revise it, undo it, or, if the human decides to keep it anyway, call glf_baseline (their call, recorded as a human decision and tagged like any version). Do not commit with git yourself.';
-      return text({ accept: r.accept, reason: r.reason, stage: r.stage, committed: r.committed, version: r.version, changed: r.changed, loss: { before: round(r.before.loss), after: round(r.after.loss) }, targets: pair, guardrails: r.after.guardrails, guardrailFailures: r.guardrailFailures, ...(next ? { next } : {}) });
+      return text({ accept: r.accept, reason: r.reason, stage: r.stage, seeds: r.seeds, committed: r.committed, version: r.version, changed: r.changed, loss: { before: round(r.before.loss), after: round(r.after.loss) }, targets: pair, guardrails: r.after.guardrails, guardrailFailures: r.guardrailFailures, ...(next ? { next } : {}) });
     },
   },
   {

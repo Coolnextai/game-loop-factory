@@ -96,3 +96,10 @@ test('status: one screen with version, loop, ratings and where the targets stand
   assert.match(out, /体验目标/);
   assert.match(out, /差距/);
 });
+
+test('verdict text names the seed count of a deeper look and a futility stop', () => {
+  const evalConfig = { seeds: { dev: 48 }, judge: { minImprovement: 0.02, looks: [{ seeds: 48, futility: 0.2 }, { seeds: 192, confidence: 0.975 }] }, guardrails: [] };
+  assert.match(verdictText({ lossBefore: 2, lossAfter: 1.5, decision: { accept: true, pImprove: 0.99, improvement: 0.5, stage: 2, seedCount: 192, confidence: 0.975, stopped: 'accepted' } }, { evalConfig }), /^接受（加测到 192 个种子后）：差距 2 → 1.5/);
+  assert.match(verdictText({ lossBefore: 2, lossAfter: 2.1, decision: { accept: false, pImprove: 0.05, improvement: 0.05, stage: 1, seedCount: 48, confidence: 0.975, stopped: 'futility' } }, { evalConfig }), /^拒绝：看起来不会更好，先停（5% 把握更好，接受要 98%）/);
+  assert.match(verdictText({ lossBefore: 2, lossAfter: 1.9, decision: { accept: false, pImprove: 0.9, improvement: 0.1, stage: 3, seeds: 480, confidence: 0.97, stopped: 'final' } }, { evalConfig }), /把握不够（加测到 480 个种子后）（90%，要 97%）/);
+});

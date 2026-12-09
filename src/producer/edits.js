@@ -72,6 +72,8 @@ export async function judgeEdits(project, { commit = false, message = '' } = {})
     reason: decision.reason,
     stage: decision.stage,
     seeds: decision.seedCount,
+    stopped: decision.stopped,
+    confidence: decision.confidence,
     pImprove: decision.pImprove,
     improvement: decision.improvement,
     evaluatorFingerprint: fingerprint,

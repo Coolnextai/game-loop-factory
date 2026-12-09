@@ -71,7 +71,8 @@ export function verdictText(rec, { schema, evalConfig } = {}) {
   const d = rec.decision;
   if (!d) return '';
   const dev = evalConfig?.seeds?.dev;
-  const more = d.seedCount && dev && d.seedCount > dev ? `（加测到 ${d.seedCount} 个种子后）` : d.stage === 2 ? '（加测到两倍局数后）' : '';
+  const seeds = d.seedCount ?? d.seeds;
+  const more = seeds && dev && seeds > dev ? `（加测到 ${seeds} 个种子后）` : d.stage === 2 ? '（加测到两倍局数后）' : '';
   if (d.guardrailFailures?.length) {
     const broken = (rec.guardrailsBroken || []).map((g) => `${metricLabel(g.metric, ruleOf(evalConfig, g.metric))} ${fmt(g.value)}`);
     return `拒绝：越过体验底线${more}，${broken.length ? broken.join('，') : d.guardrailFailures.map((m) => metricLabel(m, ruleOf(evalConfig, m))).join('，')}`;

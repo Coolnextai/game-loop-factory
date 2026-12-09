@@ -1,7 +1,7 @@
 {
   "$comment": "Evaluation config (human-owned). Targets are ordered like the brief's experience goals; weight expresses priority. Changing this file invalidates all baselines.",
   "version": 1,
-  "seeds": { "dev": 48, "heldout": 48, "rotateEvery": 10 },
+  "seeds": { "dev": 48, "heldout": 480, "rotateEvery": 10 },
   "tiers": ["idle", "weak", "reference"],
   "structure": { "requiredParam": "loot_required", "speedParam": "player_speed", "timeLimitParam": "time_limit_s" },
   "targets": [

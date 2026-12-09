@@ -335,7 +335,7 @@ export async function runLoop(project, opts = {}) {
       accepted: accepted.length,
       // initial and final compared on the same (latest) dev seeds
       initial: { id: initial.candidate.id, params: project.params, dev: publicView(initialDev), heldout: publicView(heldoutInitial) },
-      seeds: { epochs: epoch + 1, dev: project.evalConfig.seeds.dev, extension: project.evalConfig.seeds.extension ?? null, heldout: project.evalConfig.seeds.heldout },
+      seeds: { epochs: epoch + 1, dev: project.evalConfig.seeds.dev, extension: project.evalConfig.seeds.extension ?? null, looks: project.evalConfig.judge?.looks?.map((l) => l.seeds) ?? null, heldout: project.evalConfig.seeds.heldout },
       final: { id: base.id, dir: base.dir, params, dev: publicView(baseReport), heldout: publicView(heldoutFinal) },
       // Parameters the run pushed onto a range bound: often a sign of score
       // chasing ("drones stunned as long as allowed"); the report flags them.
