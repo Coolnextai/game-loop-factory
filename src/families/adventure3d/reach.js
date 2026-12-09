@@ -9,6 +9,8 @@
 // [x, z]. A link starts within 3 m of `from` at about its height and lands at
 // `to`. The world stage declares them; the sandbox checks each one by playing
 // (worker.js) and only links that carry the player count there.
+// A solid object with props.clears (ice the player melts, a door they open) is
+// passable and is never a floor.
 // Anything else the rules do (moving platforms, a vehicle driven anywhere) is
 // not seen: this never claims too much on purpose.
 import { topAt } from './engine/world.js';
@@ -58,7 +60,11 @@ export function reachability(world, env, objectives = []) {
   const { W, D, cell } = world;
   const n = W * D;
   const h = Float64Array.from(world.heights);
+  // an obstacle the player clears (ice that melts, a door that opens: props.clears) is
+  // passable, and never a floor
+  const clears = new Set(world.objects.filter((o) => o.props?.clears).map((o) => o.id));
   for (const b of world.boxes) {
+    if (clears.has(b.id)) continue;
     if (b.max[0] - b.min[0] < 1.5 || b.max[2] - b.min[2] < 1.5) continue;
     for (let cz = 0; cz < D; cz++) {
       const z = (cz + 0.5) * cell;

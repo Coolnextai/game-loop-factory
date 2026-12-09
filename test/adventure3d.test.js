@@ -7,7 +7,7 @@ import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as E from '../src/families/adventure3d/engine/index.js';
-import { probeMovement } from '../src/families/adventure3d/probe.js';
+import { probeMovement, probeMoment } from '../src/families/adventure3d/probe.js';
 import { reachability } from '../src/families/adventure3d/reach.js';
 import { checkDesign, checkWorld, checkLogic } from '../src/families/adventure3d/checks.js';
 import { normalizeDesign, normalizeWorld, normalizeCode } from '../src/families/adventure3d/normalize.js';
@@ -78,6 +78,56 @@ test('second example (冰原点火): the world physics is the game, and every ga
   for (let i = 0; i < 60; i++) E.moveBody(world, body, [], E.DT, ['bridge-e']);
   assert.ok(body.pos[1] < 0, 'falls once the bridge is gone');
   assert.equal(E.topAt(world, 90, 72, Infinity, ['bridge-e']), -6);
+});
+
+test('a world that changes how the player moves: a tide that comes back opens what it reaches; a wall the player clears is passable', async () => {
+  const ig = await adv.exampleAnswer('ignite');
+  // no bridge: the east furnace is across an 8 m crevasse, a jump only the tide's low gravity makes
+  const world = structuredClone(ig.world);
+  world.objects = world.objects.filter((o) => o.id !== 'bridge-e');
+  const play = async (logicJs) => {
+    const b = await buildGame({ sources: { 'logic.js': logicJs, 'world.json': JSON.stringify(world), 'design.json': JSON.stringify(ig.design), 'params.json': JSON.stringify(ig.params) }, outRoot: path.join(tmp('phase'), 'builds') });
+    return runPlayChecks({ buildDir: b.dir, design: ig.design, world, params: ig.params });
+  };
+  const r = await play(ig.logic_js);
+  const reach = r.checks.find((c) => c.name === 'objectives reachable');
+  assert.ok(reach.pass, reach.detail);
+  const tide = r.metrics.movement.phases.tide;
+  assert.ok(tide.recurs && tide.start.gap[0] >= 8 && r.metrics.movement.start.gap[0] < 8, JSON.stringify(r.metrics.movement));
+  assert.ok(r.metrics.movement.phases.late.start.climb < r.metrics.movement.start.climb, 'the late pull is measured, and only reported');
+  // the same rules with the phases not exported: the probe cannot see the tide, and says so
+  const hidden = await play(ig.logic_js.replace('export const phases', 'const phases').replace('export function setPhase', 'function setPhase'));
+  const blocked = hidden.checks.find((c) => c.name === 'objectives reachable');
+  assert.equal(blocked.pass, false);
+  assert.match(blocked.detail, /东炉/);
+  assert.match(blocked.detail, /the design names phase "tide" but the rules do not export it/);
+
+  // an obstacle the player clears (props.clears) is passable for reachability
+  const spec = (props) => flat({ objects: [{ id: 'icewall', kind: 'ice', pos: [16, 0, 16], size: [2, 6, 32], props }], spawn: [6, 16] });
+  const walk = { climb: 0.55, gap: { 0: 0, 4: 0, 10: 0 }, swim: false };
+  const goal = [{ id: 'far', label: 'far', pos: [26, 1, 16] }];
+  assert.equal(reachability(E.loadWorld(spec({})), walk, goal).unreachable.length, 1);
+  assert.deepEqual(reachability(E.loadWorld(spec({ clears: 'thaw' })), walk, goal).reachable, ['far']);
+});
+
+test('skill moments: timing must decide the outcome, in a window a person can hit', async () => {
+  // a bare scene: pressing a while the target is in [from, to] (ticks) hits it
+  const logic = { step(s, a) { if (a.a && s.t >= s.from && s.t <= s.to) s.hit = true; s.t++; }, status: (s) => s.status };
+  const moment = (from, to, extra = {}) => ({ id: 'm', core: 'c', ticks: 300, setup: () => ({ t: 0, from, to, hit: false, status: 'running' }), input: (t) => ({ a: t === Math.round((from + to) / 2) }), done: (s) => s.hit, ...extra });
+  const ok = probeMoment(logic, {}, moment(50, 58));
+  assert.ok(ok.ok, ok.why);
+  assert.ok(ok.window >= 0.2 && ok.window <= 0.4, `window ${ok.window}`);
+  assert.match(probeMoment(logic, {}, moment(50, 58, { done: () => true })).why, /pressing nothing succeeds too/);
+  assert.match(probeMoment(logic, {}, moment(0, 400)).why, /does not depend on when the player acts/);
+  assert.match(probeMoment(logic, {}, moment(54, 54)).why, /window is too tight/);
+  assert.match(probeMoment(logic, {}, moment(50, 58, { input: () => ({}) })).why, /does not succeed/);
+  // both examples carry real ones: the tide leap, the anchor, the crab counter
+  for (const which of ['windchime', 'ignite']) {
+    const a = await adv.exampleAnswer(which);
+    const b = await buildGame({ sources: { 'logic.js': a.logic_js, 'world.json': JSON.stringify(a.world), 'design.json': JSON.stringify(a.design), 'params.json': JSON.stringify(a.params) }, outRoot: path.join(tmp('mom'), 'builds') });
+    const L = await import(path.join(b.dir, 'logic.js'));
+    for (const m of L.moments) { const r = probeMoment(L, a.params, m); assert.ok(r.ok, `${which} ${m.id}: ${r.why}`); }
+  }
 });
 
 test('probe measures the example movement; reachability finds every objective', async () => {

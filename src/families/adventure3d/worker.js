@@ -10,10 +10,13 @@
 //   verbs        every verb of the design shows up as a 'verb:<id>' event when random players play
 //   seeker       walks to open objectives, jumping when blocked: how many it completes (reported)
 //   perf         step + observe time per tick
-//   probe/reach  measured movement, and which objectives that movement reaches from the spawn
+//   probe/reach  measured movement, and which objectives that movement reaches from the spawn;
+//                in each phase the rules export (a tide): a recurring one's moves count for reach
+//   moments      the rules' skill scenes, played as written, idle, and with the timing shifted:
+//                the outcome must depend on when the player acts, in a window a person can hit
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { probeMovement, probeLinks, patterns } from './probe.js';
+import { probeMovement, probeLinks, probeMoment, patterns } from './probe.js';
 import { reachability } from './reach.js';
 
 const REQUIRED = ['meta', 'init', 'step', 'observe', 'status', 'hashState', 'selfTests'];
@@ -292,6 +295,15 @@ async function main() {
     envAll = logic.unlockAll ? probeMovementUnlocked(logic, job.params, world.gravity) : envStart;
     metrics.movement = { start: strip(envStart), unlocked: strip(envAll) };
     for (const p of [...envStart.problems, ...envAll.problems]) add('movement probe', false, p);
+    // states of the world that change how the player moves (a tide, a storm, a growing pull):
+    // a phase that comes back on its own opens what it reaches; one the game drifts into for
+    // good is measured and reported only
+    const phases = probePhases(logic, job.params, world.gravity);
+    if (phases.list.length) metrics.movement.phases = Object.fromEntries(phases.list.map((p) => [p.id, { name: p.name, recurs: p.recurs, start: strip(p.start), unlocked: strip(p.unlocked) }]));
+    for (const p of phases.problems) add('movement probe', false, p);
+    const recurring = phases.list.filter((p) => p.recurs);
+    envStart = union(envStart, recurring.map((p) => p.start));
+    envAll = union(envAll, recurring.map((p) => p.unlocked));
     // routes the rules make (world links): count only the ones that carry the player
     const links = Array.isArray(job.world.links) ? job.world.links : [];
     const verbs = Array.isArray(job.design?.verbs) ? job.design.verbs : [];
@@ -311,9 +323,14 @@ async function main() {
     const blocked = rAll.unreachable.filter((u) => required.some((o) => o.id === u.id));
     const mvText = (e) => `climb ${e.climb} m, gap ${e.gap?.[0] ?? 0} m on level ground${e.swim ? ', swims' : ''}`;
     const promised = job.design?.movement ? { ...job.design.movement, ...(job.design.movement.unlocked || {}) } : null;
+    const promisedPhases = Object.entries(job.design?.movement?.phases && typeof job.design.movement.phases === 'object' ? job.design.movement.phases : {});
+    const phaseText = [
+      ...recurring.map((p) => `in phase "${p.id}" ${mvText(p.unlocked)}`),
+      ...promisedPhases.filter(([id]) => !phases.list.some((p) => p.id === id)).map(([id]) => `the design names phase "${id}" but the rules do not export it (export phases and setPhase so the probe can measure it)`),
+    ].join('; ');
     add('objectives reachable', !blocked.length,
       blocked.map((u) => `"${u.label}" at [${u.pos.map((v) => Math.round(v)).join(', ')}] (nearest reachable ground ${u.nearestReachableM} m away)`).join('; ')
-      + (blocked.length ? `. The probe measured the rules with every ability at ${mvText(envAll)}${promised ? `; the design promises climb ${promised.climb} m, gap ${promised.gap} m${promised.swim ? ', swims' : ''}` : ''}` : ''));
+      + (blocked.length ? `. The probe measured the rules with every ability at ${mvText(envAll)}${phaseText ? ` (best of: ${phaseText})` : ''}${promised ? `; the design promises climb ${promised.climb} m, gap ${promised.gap} m${promised.swim ? ', swims' : ''}` : ''}` : ''));
     const firstOk = required.length === 0 || required.some((o) => rStart.reachable.includes(o.id));
     add('a first objective is reachable at the start', firstOk, firstOk ? '' : 'no required objective can be reached with the moves the player has at the start');
   } catch (e) {
@@ -339,6 +356,24 @@ async function main() {
     };
   } catch (e) {
     add('seeker: no crash', false, e.message);
+  }
+
+  // skill moments: the rules show scenes where the timing of the player's acts decides
+  // the outcome; each is played with its timing shifted (required when a core system of
+  // the design asks for a skill)
+  try {
+    const moments = Array.isArray(logic.moments) ? logic.moments.slice(0, 4) : [];
+    const asks = (job.design?.core || []).filter((c) => c && typeof c.skill === 'string' && c.skill.trim() && !/^none\b/i.test(c.skill.trim()));
+    if (moments.length || asks.length) {
+      const res = moments.map((m) => probeMoment(logic, job.params, m));
+      metrics.moments = res.map((r) => ({ id: r.id, name: r.name, core: r.core, ok: r.ok, window: r.window, idle: r.idle, why: r.why }));
+      const good = res.filter((r) => r.ok);
+      add('skill moments', good.length > 0,
+        !moments.length ? `the design's core asks for skill (${asks.map((c) => `${c.id}: ${c.skill}`).join('; ')}) but the rules export no moments. Export moments: small scenes where the timing of the player's acts decides the outcome`
+          : good.length ? '' : res.map((r) => `moment ${r.id}: ${r.why}`).join('; '));
+    }
+  } catch (e) {
+    add('skill moments', false, `crashed: ${e.message}`);
   }
 
   // a win means the required objectives are done
@@ -370,6 +405,41 @@ async function main() {
 function probeMovementUnlocked(logic, params, gravity) {
   const wrapped = { ...logic, init: (p, spec, seed) => { const s = logic.init(p, spec, seed); logic.unlockAll(s); return s; } };
   return probeMovement(wrapped, params, { gravity, budgetMs: 10000 });
+}
+
+/** Movement in each phase the rules export (logic.phases + logic.setPhase), at the start and with every ability. */
+function probePhases(logic, params, gravity) {
+  const out = { list: [], problems: [] };
+  if (!Array.isArray(logic.phases) || typeof logic.setPhase !== 'function') return out;
+  const ret = (s, r) => (r && typeof r === 'object' ? r : s);
+  for (const ph of logic.phases.filter((p) => p && typeof p.id === 'string').slice(0, 3)) {
+    const at = (unlock) => ({ ...logic, init: (p, spec, seed) => {
+      let s = logic.init(p, spec, seed);
+      if (unlock && logic.unlockAll) s = ret(s, logic.unlockAll(s));
+      return ret(s, logic.setPhase(s, ph.id));
+    } });
+    try {
+      const start = probeMovement(at(false), params, { gravity, budgetMs: 5000 });
+      const unlocked = logic.unlockAll ? probeMovement(at(true), params, { gravity, budgetMs: 5000 }) : start;
+      for (const p of [...start.problems, ...unlocked.problems]) out.problems.push(`phase ${ph.id}: ${p}`);
+      out.list.push({ id: ph.id, name: ph.name, recurs: ph.recurs !== false, start, unlocked });
+    } catch (e) {
+      out.problems.push(`phase ${ph.id}: setPhase or the rules crash in it: ${e.message}`);
+    }
+  }
+  return out;
+}
+
+/** The best of several measured movements: what the player can do in at least one of them. */
+function union(env, more) {
+  let u = env;
+  for (const m of more) {
+    if (!m) continue;
+    const gap = {};
+    for (const k of new Set([...Object.keys(u.gap || {}), ...Object.keys(m.gap || {})])) gap[k] = Math.max(u.gap?.[k] ?? 0, m.gap?.[k] ?? 0);
+    u = { ...u, climb: Math.max(u.climb || 0, m.climb || 0), gap, swim: !!(u.swim || m.swim), speed: Math.max(u.speed || 0, m.speed || 0) };
+  }
+  return u;
 }
 
 function strip(env) {

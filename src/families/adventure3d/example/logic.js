@@ -429,6 +429,21 @@ function tinyWorld(extra = {}) {
   };
 }
 
+// Skill moments: small scenes where the timing of the player's acts decides the outcome.
+// The sandbox plays each as written, with nothing pressed, and with its timing shifted.
+export const moments = [
+  {
+    id: 'crab-counter', name: '趁螃蟹扑来时出手', core: 'storm', ticks: 100,
+    // a crab 5 m ahead has seen you; a far bell keeps the game going
+    setup(params) {
+      return init(params, tinyWorld({ objects: [{ id: 'c1', kind: 'crab', pos: [16, 21], size: [1.2, 0.8, 1.2], solid: false }, { id: 'b1', kind: 'bell', pos: [4, 4], size: [1, 2, 1] }] }), 2);
+    },
+    // turn to face it, let it raise its claws, strike as it lunges
+    input: (t) => (t < 10 ? { move: [0, 0.1] } : { b: t >= 56 && t < 58 }),
+    done: (s) => s.crabs[0].hp < 3 && s.player.hp === s.cfg.maxHp,
+  },
+];
+
 function run(state, n, action = {}) {
   for (let i = 0; i < n; i++) step(state, typeof action === 'function' ? action(i, state) : action);
   return state;

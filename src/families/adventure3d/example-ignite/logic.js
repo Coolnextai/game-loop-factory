@@ -517,6 +517,36 @@ function check(name, fn) {
   }
 }
 
+// Skill moments: small scenes where the timing of the player's acts decides the outcome.
+// The sandbox plays each as written, with nothing pressed, and with its timing shifted.
+export const moments = [
+  {
+    id: 'tide-leap', name: '趁潮汐跳过冰裂', core: 'tide', ticks: 240,
+    // a 10 m crevasse, too wide for a jump at the normal pull; the tide comes in 1 s
+    setup(params) {
+      const s = init(params, tinyWorld({ size: [32, 16], spawn: [12, 16], objects: [FURNACE('far', 60, 28)], ops: [{ op: 'rect', min: [24, 0], max: [34, 32], height: -6, mode: 'set', material: 'abyss' }] }), 1);
+      s.tide = { phase: 'warn', t: 30 };
+      return s;
+    },
+    // wait out the warning, run for the edge, leap at it while gravity is low
+    input: (t) => (t < 20 ? {} : { move: [1, 0], a: t >= 66 && t < 69 }),
+    done: (s) => s.player.body.pos[0] > 34 && s.player.hp === s.cfg.maxHp,
+  },
+  {
+    id: 'anchor-shards', name: '锚定躲过飞冰，再走出冰群', core: 'tide', ticks: 270,
+    // standing where the loose ice circles when the tide lifts it; get out the far side unhurt
+    setup(params) {
+      const s = init(params, tinyWorld({ objects: [{ id: 'sh', kind: 'shards', pos: [16, 16], size: [3, 0.3, 3], solid: false, props: { count: 6 } }, FURNACE('far', 28, 4)] }), 1);
+      s.player.body.pos = [16 + s.shards[0].ring, 1, 16];
+      s.tide = { phase: 'warn', t: 30 };
+      return s;
+    },
+    // anchor before the lift, hold through the fall, then walk out
+    input: (t) => (t < 175 ? { y: t >= 20 } : { move: [1, 0] }),
+    done: (s) => s.player.hp === s.cfg.maxHp && s.player.body.pos[0] > 26,
+  },
+];
+
 const FURNACE = (id, x, z) => ({ id, kind: 'furnace', pos: [x, z], size: [4, 5, 4] });
 const CELL = (id, x, z) => ({ id, kind: 'cell', pos: [x, z], size: [0.8, 1, 0.8], solid: false });
 const calm = (s) => { s.tide = { phase: 'calm', t: 99999 }; return s; };

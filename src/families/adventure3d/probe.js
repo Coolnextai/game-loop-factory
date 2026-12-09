@@ -300,3 +300,68 @@ export function probeLinks(logic, params, spec, world, links, { buttonOf = () =>
 
 const fmt = (p) => `[${Math.round(p[0])}, ${Math.round(p[2])}]`;
 const fmt3 = (p) => `[${p.map((v) => Math.round(v * 10) / 10).join(', ')}]`;
+
+// ---------- skill moments: does the timing of the player's acts decide the outcome?
+// The rules export moments: small scenes ({ id, name, core, ticks, setup(params) -> state,
+// input(t) -> action: the good play as a script of time, done(state) -> boolean }).
+// Each is played as written, with nothing pressed, with the whole script earlier and
+// later (timing against the world), and with only the buttons earlier and later (timing
+// against the player's own movement). A skill moment passes as written, fails with
+// nothing pressed, fails for some shift within 2 s, and survives a shift of 2 ticks.
+const WHOLE = [-60, -30, -15, -2, 2, 15, 30, 60];
+const PRESS = [-24, -16, -10, -6, -4, -2, 2, 4, 6, 10, 16, 24];
+
+function playMoment(logic, params, m, script) {
+  const s = m.setup(params);
+  if (!s || typeof s !== 'object') throw new Error('setup(params) did not return a state');
+  const ticks = Math.min(900, Math.max(1, Math.round(m.ticks) || 300));
+  for (let t = 0; t < ticks; t++) {
+    logic.step(s, script(t) || {});
+    const st = typeof logic.status === 'function' ? logic.status(s) : s.status;
+    if (st && st !== 'running') break;
+  }
+  return !!m.done(s);
+}
+
+/**
+ * @returns {{ id, name, core, ok, plays, idle, timing: { whole: {shift: bool}, press: {shift: bool} },
+ *             window: number|null (s: contiguous button shifts around 0 that still work), why }}
+ */
+export function probeMoment(logic, params, m) {
+  const out = { id: String(m?.id), name: m?.name, core: m?.core, ok: false, plays: false, idle: null, timing: { whole: {}, press: {} }, window: null, why: '' };
+  if (!m || typeof m.setup !== 'function' || typeof m.input !== 'function' || typeof m.done !== 'function') {
+    out.why = 'a moment needs setup(params), input(t) and done(state) functions';
+    return out;
+  }
+  try {
+    const good = (t) => (t >= 0 ? m.input(t) : {});
+    out.plays = playMoment(logic, params, m, good);
+    out.idle = playMoment(logic, params, m, () => ({}));
+    for (const k of WHOLE) out.timing.whole[k] = playMoment(logic, params, m, (t) => good(t - k));
+    for (const k of PRESS) {
+      out.timing.press[k] = playMoment(logic, params, m, (t) => {
+        const a = { ...(good(t) || {}) };
+        const b = good(t - k) || {};
+        for (const btn of BUTTONS) { if (b[btn]) a[btn] = b[btn]; else delete a[btn]; }
+        return a;
+      });
+    }
+  } catch (e) {
+    out.why = `crashed: ${e.message}`;
+    return out;
+  }
+  let lo = 0; let hi = 0;
+  const press = out.timing.press;
+  for (const k of PRESS.filter((x) => x < 0).sort((x, y) => y - x)) { if (press[k]) lo = k; else break; }
+  for (const k of PRESS.filter((x) => x > 0).sort((x, y) => x - y)) { if (press[k]) hi = k; else break; }
+  const shifts = [...Object.entries(out.timing.whole), ...Object.entries(press)];
+  const failsAt = shifts.filter(([k, v]) => !v && Math.abs(k) > 2).map(([k]) => Number(k));
+  out.window = out.plays ? Math.round(((hi - lo) / 30) * 100) / 100 : null;
+  const tight = !out.timing.whole[-2] || !out.timing.whole[2];
+  if (!out.plays) out.why = 'the good play as written does not succeed (done(state) is false after it)';
+  else if (out.idle) out.why = 'pressing nothing succeeds too: nothing here asks for the player';
+  else if (!failsAt.length) out.why = 'every shift of the timing up to 2 s still succeeds: the outcome does not depend on when the player acts';
+  else if (tight) out.why = 'a shift of 2 ticks (0.07 s) already fails: the window is too tight to play';
+  else out.ok = true;
+  return out;
+}
