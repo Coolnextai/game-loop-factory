@@ -183,16 +183,16 @@ export async function runAdventureJob({
     return { ok: true, answer, built, play, bc };
   }
 
-  let previous = null; let problems = []; let reworkedWorld = false;
+  let previous = null; let problems = []; let reworkedWorld = false; let passed = [];
   for (let i = 0; i < attempts && !stopped(); i++) {
-    const { a, data } = await ask('code', CODE_SYSTEM, codePrompt({ wish: text, design, world, current, previous, problems }), codeSchema);
+    const { a, data } = await ask('code', CODE_SYSTEM, codePrompt({ wish: text, design, world, current, previous, problems, passed }), codeSchema);
     if (!data) { problems = a.problems; continue; }
     const norm = normalizeCode(data);
     a.fixes = norm.fixes;
     if (norm.fixes.length) emit({ type: 'fixes', attempt: a.attempt, fixes: norm.fixes });
     previous = norm.value;
     problems = checkLogic(norm.value.logic_js);
-    if (problems.length) { fail(a, 'code', problems); continue; }
+    if (problems.length) { passed = []; fail(a, 'code', problems); continue; }
 
     let r = await evaluate(norm.value, a);
     // objectives out of reach although the rules deliver the promised movement: the world is at fault
@@ -209,7 +209,7 @@ export async function runAdventureJob({
         r = await evaluate(norm.value, a);
       }
     }
-    if (!r.ok) { problems = r.problems; fail(a, r.stage, problems); continue; }
+    if (!r.ok) { problems = r.problems; passed = r.play?.metrics?.selfTests?.passed || []; fail(a, r.stage, problems); continue; }
 
     await writeGameFiles(projectDir, r.answer);
     a.stage = 'done';

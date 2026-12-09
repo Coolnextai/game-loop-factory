@@ -53,6 +53,10 @@ export function normalizeDesign(raw) {
   };
   d.movement = mv;
   if (!d.worldResponse || typeof d.worldResponse !== 'object') d.worldResponse = { description: String(d.worldResponse || '') };
+  for (const k of ['raises', 'lowers']) {
+    // a list of acts is as good as one sentence
+    if (Array.isArray(d.worldResponse[k])) { d.worldResponse[k] = d.worldResponse[k].map(String).join('; '); fixes.push(`worldResponse.${k}: list joined`); }
+  }
   return { value: d, revise, fixes };
 }
 

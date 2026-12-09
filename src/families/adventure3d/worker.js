@@ -223,7 +223,7 @@ async function main() {
   try {
     const tests = logic.selfTests();
     const failed = tests.filter((t) => !t.pass);
-    metrics.selfTests = { total: tests.length, failed: failed.map((t) => `${t.name}: ${t.detail}`) };
+    metrics.selfTests = { total: tests.length, failed: failed.map((t) => `${t.name}: ${t.detail}`), passed: tests.filter((t) => t.pass).map((t) => String(t.name)) };
     add('selftests', tests.length >= 5 && !failed.length,
       tests.length < 5 ? `only ${tests.length} self-tests; write at least 5 (one per verb, one per interaction that matters)` : failed.map((t) => `${t.name}: ${t.detail}`).slice(0, 6).join('; '));
   } catch (e) {

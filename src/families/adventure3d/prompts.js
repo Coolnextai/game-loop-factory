@@ -46,7 +46,7 @@ ${directionsText()}
 - materials: { id, name, meaning }: what each ground material means to the rules (the world uses these ids).
 - actors: creatures, people or machines. { id (also the world object kind that marks where each one starts), name, hostile, routine (what it does on its own), notices (how it perceives the player), telegraph (what it shows before it attacks; required if hostile), after, weakTo }.
 - interactions: verb x material/object/actor rules, at least 3, with at least 2 verbs. { verb (a verb id or "any"), with, result, appliesTo?: ["player", actor ids] }.
-- worldResponse: { description, raises, lowers }: how the world reacts to what the player does.
+- worldResponse: { description, raises, lowers }: how the world reacts to what the player does; raises and lowers are sentences naming the acts.
 - progression: [{ id, name, grants: [verb ids], where, opens }]: what the player finds that changes what they can do and where they can go. May be empty for a game about mastery of a fixed set.
 - objectives: 2 to 8. { id (also the id of the world object that marks where it is), label (Chinese, short, imperative), approaches: [ways to reach or solve it], optional?, range? (meters: how far from it the player can complete it when a verb acts at a distance, such as a letter thrown into a slot or a target shot; default: next to it) }. Use "where": "none" only for an objective with no place.
 - goal (how to win, one sentence), failure (what happens on a fall or defeat; prefer cheap failure: back to safe ground within seconds).
@@ -259,7 +259,7 @@ export function worldPrompt({ wish, design, current, previous, problems, measure
   return parts.filter(Boolean).join('\n\n');
 }
 
-export function codePrompt({ wish, design, world, current, previous, problems }) {
+export function codePrompt({ wish, design, world, current, previous, problems, passed = [] }) {
   const parts = [block('The wish', wish), block('The design (the specification)', design), block('The world (terrain ops omitted; query heights through the engine)', worldSummary(world))];
   if (current?.logic_js) {
     parts.push(block('The current rules (change what the new design needs, keep the rest working)', current.logic_js));
@@ -269,5 +269,13 @@ export function codePrompt({ wish, design, world, current, previous, problems })
   }
   if (previous) parts.push(block('Your previous answer (fix it; do not start over unless it is unsalvageable)', { ...previous, logic_js: previous.logic_js }));
   parts.push(problemsBlock(problems));
+  if (previous && problems?.length) {
+    parts.push(block('How to fix', [
+      '- Change only what the problems name. Keep every other rule and self-test as it is.',
+      '- When a self-test fails, decide first whether the rule or the test is wrong. A test is wrong when it throws or walks from a spot that cannot reach the target, reads a value after the player has moved on, or expects a number the rules never promised. Fix whichever is wrong.',
+      '- Add no new self-tests in a fix unless a problem asks for one: a new test that fails costs a whole try.',
+      ...(passed.length ? ['- These self-tests passed; they must still pass: ' + passed.map((n) => JSON.stringify(n)).join(', ')] : []),
+    ].join('\n')));
+  }
   return parts.filter(Boolean).join('\n\n');
 }
