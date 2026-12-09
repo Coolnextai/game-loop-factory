@@ -36,8 +36,9 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
   scene.fog = new THREE.Fog(skyColor, span * 0.45, span * 1.6);
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, span * 4);
-  // light: 1 for day, lower for dusk and night (the design's look)
-  scene.add(new THREE.HemisphereLight('#ffffff', '#55606a', 1.4 * (0.45 + 0.55 * light)));
+  // light: 1 for day, lower for dusk and night (the design's look); observe().sky may change both
+  const hemi = new THREE.HemisphereLight('#ffffff', '#55606a', 1.4 * (0.45 + 0.55 * light));
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff4dc', 2.2 * light);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -157,6 +158,44 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
 
   const camState = { target: null };
 
+  // ---- the sky the rules report (observe().sky): colour, light and far bodies (a planet, a moon)
+  const skyNow = { color: skyColor.clone(), light };
+  const bodyGeo = new THREE.SphereGeometry(1, 32, 16);
+  const skyBodies = new Map();
+  function updateSky(sky, eye) {
+    if (!sky || typeof sky !== 'object') return;
+    if (typeof sky.color === 'string') {
+      skyNow.color.lerp(new THREE.Color(sky.color), 0.15);
+      scene.background.copy(skyNow.color);
+      scene.fog.color.copy(skyNow.color);
+    }
+    if (Number.isFinite(sky.light)) {
+      skyNow.light += (Math.max(0.05, Math.min(1.2, sky.light)) - skyNow.light) * 0.15;
+      hemi.intensity = 1.4 * (0.45 + 0.55 * skyNow.light);
+      sun.intensity = 2.2 * skyNow.light;
+    }
+    const far = span * 3;
+    const seen = new Set();
+    for (const b of Array.isArray(sky.bodies) ? sky.bodies : []) {
+      if (!b || typeof b.id !== 'string' || !Array.isArray(b.dir)) continue;
+      seen.add(b.id);
+      let m = skyBodies.get(b.id);
+      if (!m) {
+        m = new THREE.Mesh(bodyGeo, new THREE.MeshBasicMaterial({ color: b.color || '#d9a66b', fog: false }));
+        scene.add(m);
+        skyBodies.set(b.id, m);
+      }
+      const l = Math.hypot(b.dir[0], b.dir[1], b.dir[2]) || 1;
+      const deg = Math.max(0.5, Math.min(120, Number(b.size) || 5));
+      const r = far * Math.tan((deg * Math.PI) / 360);
+      m.visible = true;
+      m.material.color.set(b.color || '#d9a66b');
+      m.scale.set(r, r, r);
+      m.position.set(eye[0] + (b.dir[0] / l) * far, eye[1] + (b.dir[1] / l) * far, eye[2] + (b.dir[2] / l) * far);
+    }
+    for (const [id, m] of skyBodies) if (!seen.has(id)) m.visible = false;
+  }
+
   /**
    * Draw one frame. obs: observe() output (positions may be interpolated);
    * cam: { yaw, pitch, dist }; tick: for blinking.
@@ -234,6 +273,7 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     camState.target = target;
     camera.position.set(eye[0], eye[1], eye[2]);
     camera.lookAt(target[0], target[1], target[2]);
+    updateSky(obs.sky, eye);
 
     sun.position.set(target[0] + 30, target[1] + 50, target[2] + 18);
     sun.target.position.set(target[0], target[1], target[2]);

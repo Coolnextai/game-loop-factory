@@ -261,10 +261,11 @@ export function materialAt(world, x, z) {
   return i < 0 ? null : world.materialIds[world.mats[i]];
 }
 
-/** Highest standing surface at (x, z): terrain or the top of a static box. */
-export function topAt(world, x, z, below = Infinity) {
+/** Highest standing surface at (x, z): terrain or the top of a static box (less the `gone` ids). */
+export function topAt(world, x, z, below = Infinity, gone = null) {
   let h = columnHeight(world, x, z);
   for (const b of world.boxes) {
+    if (gone && gone.includes(b.id)) continue;
     if (x >= b.min[0] && x <= b.max[0] && z >= b.min[2] && z <= b.max[2] && b.max[1] > h && b.max[1] <= below) h = b.max[1];
   }
   return h;

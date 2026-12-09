@@ -39,23 +39,27 @@ export function terrainUnder(world, x, z, r) {
 
 const overlapXZ = (b, x, z, r) => x + r > b.min[0] && x - r < b.max[0] && z + r > b.min[2] && z - r < b.max[2];
 
-/** The surface a body at (x, z) with feet at `feet` would stand on (terrain or box tops up to feet + reach). */
-export function floorUnder(world, x, z, r, feet, reach, extra = []) {
+/**
+ * The surface a body at (x, z) with feet at `feet` would stand on (terrain or box tops up to feet + reach).
+ * `gone`: ids of world objects the rules have removed (melted, broken, fallen).
+ */
+export function floorUnder(world, x, z, r, feet, reach, extra = [], gone = null) {
   let g = terrainUnder(world, x, z, r);
-  for (const b of boxesWith(world, extra)) {
+  for (const b of boxesWith(world, extra, gone)) {
     if (overlapXZ(b, x, z, r) && b.max[1] <= feet + reach && b.max[1] > g) g = b.max[1];
   }
   return g;
 }
 
-// static boxes of the world plus the caller's moving or changing ones
-function boxesWith(world, extra) {
-  return extra && extra.length ? world.boxes.concat(extra) : world.boxes;
+// static boxes of the world (less the ones the rules removed) plus the caller's moving or changing ones
+function boxesWith(world, extra, gone) {
+  const base = gone && gone.length ? world.boxes.filter((b) => !gone.includes(b.id)) : world.boxes;
+  return extra && extra.length ? base.concat(extra) : base;
 }
 
-function blockedAt(world, body, x, z, feet, tol, extra) {
+function blockedAt(world, body, x, z, feet, tol, extra, gone) {
   if (terrainUnder(world, x, z, body.r) > feet + tol) return true;
-  for (const b of boxesWith(world, extra)) {
+  for (const b of boxesWith(world, extra, gone)) {
     if (!overlapXZ(b, x, z, body.r)) continue;
     if (b.max[1] <= feet + tol) continue; // low enough to step on
     if (b.min[1] >= feet + body.h) continue; // above the head
@@ -72,8 +76,10 @@ function blockedAt(world, body, x, z, feet, tol, extra) {
  * landing, ceilings, water flags. Sets:
  *   onGround, landed (this tick), landSpeed (m/s at landing), fallHeight (m from the highest point of the jump or fall to here, at landing),
  *   hitWall (this tick), inWater (feet under the water level), submerged (most of the body under), groundY
+ * `gone`: ids of solid world objects the rules have removed (an ice wall melted, a bridge
+ * fell); bodies pass and fall through them. Keep the list in the state (state.gone = []).
  */
-export function moveBody(world, body, extra = [], dt = DT) {
+export function moveBody(world, body, extra = [], dt = DT, gone = null) {
   const wasOnGround = body.onGround;
   body.hitWall = false;
   body.landed = false;
@@ -88,7 +94,7 @@ export function moveBody(world, body, extra = [], dt = DT) {
     if (d === 0) continue;
     const nx = axis === 0 ? body.pos[0] + d : body.pos[0];
     const nz = axis === 2 ? body.pos[2] + d : body.pos[2];
-    if (blockedAt(world, body, nx, nz, body.pos[1], tol, extra)) {
+    if (blockedAt(world, body, nx, nz, body.pos[1], tol, extra, gone)) {
       body.vel[axis] = 0;
       body.hitWall = true;
     } else {
@@ -100,14 +106,14 @@ export function moveBody(world, body, extra = [], dt = DT) {
   // vertical
   let y = body.pos[1] + body.vel[1] * dt;
   if (body.vel[1] > 0) {
-    for (const b of boxesWith(world, extra)) {
+    for (const b of boxesWith(world, extra, gone)) {
       if (overlapXZ(b, body.pos[0], body.pos[2], body.r) && b.min[1] >= feet0 + body.h - 1e-6 && b.min[1] < y + body.h) {
         y = b.min[1] - body.h;
         body.vel[1] = 0;
       }
     }
   }
-  const floor = floorUnder(world, body.pos[0], body.pos[2], body.r, Math.max(feet0, y), body.step, extra);
+  const floor = floorUnder(world, body.pos[0], body.pos[2], body.r, Math.max(feet0, y), body.step, extra, gone);
   // walking down small steps keeps you on the ground
   const snap = wasOnGround && body.vel[1] <= 0 && feet0 - floor <= body.step + 1e-6;
   if (y <= floor || snap) {

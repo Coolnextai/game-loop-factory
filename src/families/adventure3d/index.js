@@ -4,7 +4,7 @@
 // built for it, and rules written on the shared engine (engine/), drawn by the
 // generic three.js shell (shell/). Generation runs in three stages with their
 // own checks (job.js); the gates run the rules in a sandbox and a browser.
-import { example } from './prompts.js';
+import { example, exampleIgnite } from './prompts.js';
 import { controlsLine } from './files.js';
 import { DIRECTIONS } from './directions.js';
 
@@ -20,17 +20,18 @@ export { initGameProject, writeGameFiles, readCurrentAnswer, controlsLine, gameM
 export { DIRECTIONS } from './directions.js';
 export { PRINCIPLES } from './principles.js';
 
-/** The hand-written example game as a full answer. */
-export async function exampleAnswer() {
-  const design = example.design();
+/** A hand-written example game as a full answer: 'windchime' (default) or 'ignite'. */
+export async function exampleAnswer(which = 'windchime') {
+  const ex = which === 'ignite' ? exampleIgnite : example;
+  const design = ex.design();
   return {
     title: design.title,
     controls: controlsLine(design),
     design,
-    world: example.world(),
-    logic_js: example.logic(),
-    params: example.params(),
-    params_schema: example.paramsSchema(),
+    world: ex.world(),
+    logic_js: ex.logic(),
+    params: ex.params(),
+    params_schema: ex.paramsSchema(),
   };
 }
 

@@ -1,0 +1,51 @@
+{
+  "size": [64, 64],
+  "cell": 2,
+  "gravity": 24,
+  "waterLevel": -100,
+  "quantize": 0.5,
+  "base": { "height": 2, "material": "ice" },
+  "materials": {
+    "ice": { "color": "#cfe0ea", "name": "冰原" },
+    "rock": { "color": "#6c727c", "name": "岩" },
+    "plate": { "color": "#8b9098", "name": "钢板" },
+    "abyss": { "color": "#18202c", "name": "裂谷底" }
+  },
+  "ops": [
+    { "op": "noise", "amp": 0.5, "scale": 14, "seed": 3 },
+    { "op": "plateau", "center": [64, 110], "radius": 8, "height": 2.5, "slope": 3, "material": "plate" },
+    { "op": "plateau", "center": [28, 92], "radius": 7, "height": 3, "slope": 4, "material": "plate" },
+    { "op": "plateau", "center": [64, 26], "radius": 14, "height": 8, "slope": 0, "material": "rock" },
+    { "op": "rect", "min": [69, 44], "max": [75, 47], "height": 3.5, "mode": "max", "material": "rock" },
+    { "op": "rect", "min": [69, 41], "max": [75, 44], "height": 5, "mode": "max", "material": "rock" },
+    { "op": "rect", "min": [69, 37], "max": [75, 41], "height": 6.5, "mode": "max", "material": "rock" },
+    { "op": "plateau", "center": [58, 44], "radius": 2.5, "height": 3.5, "slope": 0, "material": "rock" },
+    { "op": "rect", "min": [86, 0], "max": [94, 128], "height": -6, "mode": "set", "material": "abyss" },
+    { "op": "plateau", "center": [108, 72], "radius": 7, "height": 3, "slope": 4, "material": "plate" }
+  ],
+  "objects": [
+    { "id": "hatch", "kind": "hatch", "pos": [64, 113], "size": [6, 1, 5], "color": "#b9a27a", "props": { "heat": 9 } },
+    { "id": "mast", "kind": "mast", "pos": [58, 114], "size": [0.6, 9, 0.6], "color": "#9aa3ad" },
+    { "id": "cell-a", "kind": "cell", "pos": [72, 104], "size": [0.8, 1, 0.8], "solid": false, "color": "#ffb347" },
+    { "id": "furnace-w", "kind": "furnace", "pos": [28, 92], "size": [4, 5, 4], "color": "#4b5563", "props": { "label": "西炉" } },
+    { "id": "furnace-n", "kind": "furnace", "pos": [70, 20], "size": [4, 5, 4], "color": "#4b5563", "props": { "label": "北炉" } },
+    { "id": "furnace-e", "kind": "furnace", "pos": [108, 72], "size": [4, 5, 4], "color": "#4b5563", "props": { "label": "东炉" } },
+    { "id": "ice-w", "kind": "ice", "pos": [22, 80], "size": [2.4, 2.2, 2.4], "color": "#a8d8ef", "props": { "holds": "cell-w", "clears": "thaw" } },
+    { "id": "cell-w", "kind": "cell", "pos": [22, 80], "size": [0.8, 1, 0.8], "solid": false, "color": "#ffb347" },
+    { "id": "ice-n", "kind": "ice", "pos": [58, 20], "size": [2.4, 2.2, 2.4], "color": "#a8d8ef", "props": { "holds": "cell-n", "clears": "thaw" } },
+    { "id": "cell-n", "kind": "cell", "pos": [58, 20], "size": [0.8, 1, 0.8], "solid": false, "color": "#ffb347" },
+    { "id": "icewall-stairs", "kind": "ice", "pos": [72, 6.5, 39], "size": [6, 2.6, 1], "color": "#a8d8ef", "props": { "clears": "thaw" } },
+    { "id": "bridge-e", "kind": "bridge", "pos": [90, 1.5, 72], "size": [11, 0.5, 3], "color": "#9fb4c4", "props": { "quake": "furnace-e" } },
+    { "id": "wreck", "kind": "wreck", "pos": [80, 52], "size": [5, 2.5, 3], "color": "#5b5048" },
+    { "id": "shards-e1", "kind": "shards", "pos": [83, 64], "size": [3, 0.3, 3], "solid": false, "props": { "count": 4 } },
+    { "id": "shards-e2", "kind": "shards", "pos": [97, 80], "size": [3, 0.3, 3], "solid": false, "props": { "count": 4 } },
+    { "id": "shards-n", "kind": "shards", "pos": [56, 48], "size": [3, 0.3, 3], "solid": false, "props": { "count": 4 } }
+  ],
+  "regions": [
+    { "id": "hatch", "name": "避难所口", "center": [64, 110], "radius": 14 },
+    { "id": "west", "name": "西炉台", "center": [28, 90], "radius": 18 },
+    { "id": "north", "name": "北崖", "center": [64, 30], "radius": 22 },
+    { "id": "east", "name": "东裂谷", "center": [104, 72], "radius": 20 }
+  ],
+  "spawn": [64, 105]
+}

@@ -1,0 +1,19 @@
+{
+  "player_speed": 5.5,
+  "jump_speed": 9,
+  "carry_speed_pct": 60,
+  "pull_per_minute": 0.06,
+  "pull_drop_per_furnace": 0.2,
+  "pull_lose": 1.8,
+  "tide_period_s": 40,
+  "tide_warn_s": 3,
+  "tide_len_s": 4,
+  "tide_gravity": 0.3,
+  "tide_drag": 1.5,
+  "first_tide_s": 25,
+  "cold_per_s": 4,
+  "thaw_cost": 30,
+  "thaw_s": 1.5,
+  "furnace_heat_m": 16,
+  "max_hp": 3
+}

@@ -55,6 +55,31 @@ test('example game: its self-tests pass and it is deterministic', async () => {
   assert.equal(run(), run());
 });
 
+test('second example (冰原点火): the world physics is the game, and every gate passes', async () => {
+  const ig = await adv.exampleAnswer('ignite');
+  assert.deepEqual(checkDesign(ig.design), []);
+  assert.deepEqual(checkWorld(ig.world, ig.design).problems, []);
+  assert.deepEqual(checkLogic(ig.logic_js), []);
+  const b = await buildGame({ sources: { 'logic.js': ig.logic_js, 'world.json': JSON.stringify(ig.world), 'design.json': JSON.stringify(ig.design), 'params.json': JSON.stringify(ig.params) }, outRoot: path.join(tmp('ig'), 'builds') });
+  const r = await runPlayChecks({ buildDir: b.dir, design: ig.design, world: ig.world, params: ig.params });
+  assert.deepEqual(r.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`), []);
+  const logic = await import(path.join(b.dir, 'logic.js'));
+  // the sky reports Jupiter, and it grows with the pull
+  const s = logic.init(ig.params, ig.world, 1);
+  const size = () => logic.observe(s).sky.bodies.find((x) => x.id === 'jupiter').size;
+  const before = size();
+  s.pull = 1.5;
+  assert.ok(size() > before + 10);
+  // a removed world object stops holding bodies up: the bridge falls when the east furnace lights
+  const world = E.loadWorld(ig.world);
+  const body = E.makeBody({ pos: [90, 3, 72] });
+  for (let i = 0; i < 30; i++) E.moveBody(world, body);
+  assert.equal(body.pos[1], 2, 'stands on the bridge');
+  for (let i = 0; i < 60; i++) E.moveBody(world, body, [], E.DT, ['bridge-e']);
+  assert.ok(body.pos[1] < 0, 'falls once the bridge is gone');
+  assert.equal(E.topAt(world, 90, 72, Infinity, ['bridge-e']), -6);
+});
+
 test('probe measures the example movement; reachability finds every objective', async () => {
   const { logic } = await exampleLogic();
   const env = probeMovement(logic, ex.params, { gravity: 24, budgetMs: 8000 });

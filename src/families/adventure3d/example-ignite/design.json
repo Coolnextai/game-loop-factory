@@ -1,0 +1,138 @@
+{
+  "title": "冰原点火",
+  "pitch": "地球被推着逃离太阳，木星的引力一天比一天重；在被它拽住之前，把三台熄火的推进炉重新点着。",
+  "direction": "own",
+  "fantasy": "一个地表抢修工，穿着保温服，能扛起一块滚烫的炉芯。",
+  "premise": "地球是一艘被推着走的船：地表冻透，热只在推进炉旁边；木星越来越近，重力一点点变重，每隔一阵它的潮汐又把一切往天上拽几秒。",
+  "core": [
+    {
+      "id": "pull", "name": "木星引力",
+      "rule": "Gravity starts at 1.0x and grows 0.06x a minute; each furnace lit pushes it back 0.2x (never below 0.85x). At 1.8x the Earth is captured and the game is lost. Every body falls by it: at 1.0x a leap rises 1.7 m, at 1.4x 1.2 m.",
+      "changes": "time, and the player lighting furnaces",
+      "changesWhat": ["movement", "sky"],
+      "decision": "the same 1.5 m step is a leap early and a wall later: which furnace first, while you can still climb the stairs to the north cliff; lighting one buys the stairs back for a while",
+      "skill": "none by itself; it sets the stakes of every jump",
+      "shows": "Jupiter in the sky grows with the pull; the HUD shows the pull"
+    },
+    {
+      "id": "tide", "name": "潮汐",
+      "rule": "Every 40 s: 3 s of warning (shards shiver, the sky turns violet), then 4 s at 0.3x gravity: a leap rises 5.6 m and carries 13 m, loose shards lift off and fly, and anyone standing is dragged 1.5 m/s toward Jupiter. Then gravity comes back and the shards fall.",
+      "changes": "a fixed cycle",
+      "changesWhat": ["movement", "actors"],
+      "decision": "wait for the next tide at the crevasse or the cliff, or take the long way now",
+      "skill": "leap inside the 4 s window, through the gaps between flying shards, from the edge before the drag pulls you off it; anchor to sit out the drag",
+      "shows": "violet sky and shivering shards before it, a countdown on the HUD"
+    },
+    {
+      "id": "heat", "name": "热区",
+      "rule": "Warmth 100: the cold takes 4 a second, a heat zone gives 30 a second, at 0 you lose 1 hp every 2 s. The hatch is warm (9 m). A lit furnace's heat grows from 0 to 16 m over 8 s; ice inside it melts in 6 s. Within 4 m of a lit furnace its exhaust blasts every 5 s.",
+      "changes": "the player lighting furnaces",
+      "changesWhat": ["space", "rules"],
+      "decision": "how far you can go before you must turn back; every furnace lit makes the livable map bigger and melts the ice near it",
+      "skill": "step in to the furnace between blasts",
+      "shows": "warmth bar; lit furnaces glow; ice disappears as the heat reaches it"
+    }
+  ],
+  "reskin": "Swap the theme and the game falls apart: gravity that grows as a planet nears, a tide that lifts everything on a cycle, warmth that exists only around the engines you relight, and a quake from each engine that breaks the way you came. A fantasy or a city theme has none of these.",
+  "verbs": [
+    {
+      "id": "leap", "name": "跳", "input": "a: press on the ground",
+      "does": "A jump at 9 m/s up: its height comes from the pull (1.7 m at 1.0x, 1.2 m at 1.4x, 5.6 m in a tide). Not while carrying a core, except in a tide.",
+      "uses": [
+        { "context": "traversal", "how": "the 1.5 m stair steps to the north cliff, the crevasse and the cliff in a tide" },
+        { "context": "combat", "how": "jump over a shard that skids along the ground after a tide" }
+      ]
+    },
+    {
+      "id": "haul", "name": "扛", "input": "b: press near a core, a furnace, or anywhere while carrying",
+      "does": "Lift a free core (slows you to 60% and keeps you warm), set it down, or push it into a dead furnace to light it.",
+      "uses": [
+        { "context": "interaction", "how": "a core pushed into a furnace lights it" },
+        { "context": "traversal", "how": "carrying a core you do not freeze: cross the long cold stretch with it" }
+      ]
+    },
+    {
+      "id": "thaw", "name": "化冰", "input": "x: hold facing ice within 2 m",
+      "does": "Melts ice in front of you over 1.5 s; costs 30 warmth (needs 30).",
+      "uses": [
+        { "context": "traversal", "how": "open the ice wall on top of the stairs" },
+        { "context": "world", "how": "free a core frozen in a block of ice" }
+      ]
+    },
+    {
+      "id": "anchor", "name": "锚定", "input": "y: hold on the ground",
+      "does": "Clamps your boots: you cannot move, the tide's drag cannot move you, and falling shards bounce off you.",
+      "uses": [
+        { "context": "combat", "how": "shards that fall on an anchored worker do nothing" },
+        { "context": "traversal", "how": "hold your place at the crevasse edge while the drag pulls, then let go and leap" }
+      ]
+    }
+  ],
+  "combos": [
+    { "name": "潮中扛跳", "verbs": ["haul", "leap"], "how": "carrying a core you cannot jump, except in a tide: carry it up the cliff or over the crevasse in the 4 s window" },
+    { "name": "锚定起跳", "verbs": ["anchor", "leap"], "how": "anchor at the edge through the drag, let go and leap at the last second of the tide" }
+  ],
+  "resources": [
+    { "id": "warmth", "name": "体温", "max": 100, "spentBy": ["thaw"], "regen": "30 a second in a heat zone; carrying a core stops the cold" }
+  ],
+  "materials": [
+    { "id": "ice", "name": "冰原", "meaning": "cold ground" },
+    { "id": "rock", "name": "岩", "meaning": "cold; cliffs and stairs" },
+    { "id": "plate", "name": "钢板", "meaning": "furnace pads and the hatch" },
+    { "id": "abyss", "name": "裂谷底", "meaning": "falling in costs 1 hp and puts you back on the last safe ground" }
+  ],
+  "actors": [
+    {
+      "id": "shards", "name": "冰屑", "hostile": true,
+      "routine": "lie in drifts until a tide lifts them; they fly around their drift while it lasts and fall when it ends",
+      "notices": "nothing: they are matter, not minds",
+      "telegraph": "they shiver for the 3 s before a tide lifts them",
+      "after": "they lie where they fell, a new drift",
+      "weakTo": "an anchored worker; heat melts them"
+    }
+  ],
+  "interactions": [
+    { "verb": "haul", "with": "furnace", "result": "the core goes in, the furnace lights, its heat grows, the Earth shakes: bridges it shakes fall, the pull drops 0.2x" },
+    { "verb": "thaw", "with": "ice", "result": "the ice melts; a core it held is free" },
+    { "verb": "any", "with": "heat of a lit furnace", "result": "warms the player, melts ice and shards inside it" },
+    { "verb": "anchor", "with": "shards", "result": "falling shards bounce off without harm" },
+    { "verb": "anchor", "with": "tide", "result": "the drag cannot move you" },
+    { "verb": "leap", "with": "tide", "result": "a leap rises 5.6 m and carries 13 m, even carrying a core" }
+  ],
+  "progression": [],
+  "objectives": [
+    { "id": "furnace-w", "label": "点着西炉", "approaches": ["carry the core from the hatch 38 m west", "thaw the core frozen west of it"] },
+    { "id": "furnace-n", "label": "点着北炉", "approaches": ["climb the stairs while the pull is low, thaw the wall on top, thaw the core frozen on the cliff", "leap from the outcrop to the cliff in a tide"] },
+    { "id": "furnace-e", "label": "点着东炉", "approaches": ["carry a core over the ice bridge (it falls when the east furnace lights)", "leap the crevasse in a tide"] }
+  ],
+  "goal": "Light all three furnaces before Jupiter's pull reaches 1.8x.",
+  "failure": "Falling into the crevasse costs 1 hp and puts you back on the last safe ground. At 0 hp you wake at the last warm spot with full warmth, and the pull has grown 0.05x. At 1.8x pull the game is lost.",
+  "movement": {
+    "climb": 1.5, "gap": 4, "glide": 0, "swim": false,
+    "phases": { "tide": { "climb": 5, "gap": 12, "glide": 0, "swim": false } },
+    "notes": "at 1.0x pull; the stairs close at about 1.12x and the tide opens the cliff and the crevasse"
+  },
+  "regions": [
+    { "id": "hatch", "name": "避难所口", "landmark": "the hatch and its radio mast", "feel": "the only warm place at the start" },
+    { "id": "west", "name": "西炉台", "landmark": "the nearest furnace", "feel": "the first walk into the cold" },
+    { "id": "north", "name": "北崖", "landmark": "a 6 m cliff with stairs cut into it", "feel": "a climb that closes as the pull grows" },
+    { "id": "east", "name": "东裂谷", "landmark": "an ice bridge over a black crevasse", "feel": "the way back may not be there" }
+  ],
+  "principles": [
+    { "id": "few-verbs-many-uses", "how": "four verbs; anchor is both defence and a traversal tool, haul both a key and a heater" },
+    { "id": "combos-not-buttons", "how": "haul + leap only in a tide; anchor through the drag, then leap" },
+    { "id": "one-rulebook", "how": "the pull and the tide move the player, the cores and the shards alike" },
+    { "id": "living-world", "how": "the pull grows and the tide comes whatever you do" },
+    { "id": "more-than-one-way", "how": "stairs or the tide jump to the cliff; the bridge or the tide over the crevasse" },
+    { "id": "cheap-failure", "how": "the crevasse and the cold put you back on safe ground; the price is time, which is the pull" },
+    { "id": "clear-goal-open-route", "how": "three furnaces in any order, each order with a different cost" }
+  ],
+  "mechanics": [
+    { "id": "jump-and-land", "for": "leap under a changing pull" },
+    { "id": "needs-over-time", "for": "warmth" },
+    { "id": "breakable-and-collapse", "for": "the bridge the quake drops" },
+    { "id": "checkpoints-and-loss", "for": "the crevasse and the cold" }
+  ],
+  "distinct": "The world's own physics is the clock: gravity grows as Jupiter nears and drops for a few seconds every tide, so where you can go changes over time and with what you have lit.",
+  "look": { "sky": "#1b2230", "light": 0.6 }
+}

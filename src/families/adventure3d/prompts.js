@@ -12,14 +12,20 @@ import { principlesText } from './principles.js';
 import { directionsText, DIRECTIONS } from './directions.js';
 import { mechanicsIndexText, mechanicsText, mechanicsWorldText } from './mechanics.js';
 
-const EX = (f) => readFileSync(fileURLToPath(new URL(`./example/${f}`, import.meta.url)), 'utf8');
-export const example = {
-  design: () => JSON.parse(EX('design.json')),
-  world: () => JSON.parse(EX('world.json')),
-  logic: () => EX('logic.js'),
-  params: () => JSON.parse(EX('params.json')),
-  paramsSchema: () => JSON.parse(EX('params.schema.json')),
+// Two hand-written games with different cores: 风铃群岛 (example/: spending height
+// over a sea) and 冰原点火 (example-ignite/: the world's physics is the clock).
+const exampleFiles = (dir) => {
+  const EX = (f) => readFileSync(fileURLToPath(new URL(`./${dir}/${f}`, import.meta.url)), 'utf8');
+  return {
+    design: () => JSON.parse(EX('design.json')),
+    world: () => JSON.parse(EX('world.json')),
+    logic: () => EX('logic.js'),
+    params: () => JSON.parse(EX('params.json')),
+    paramsSchema: () => JSON.parse(EX('params.schema.json')),
+  };
 };
+export const example = exampleFiles('example');
+export const exampleIgnite = exampleFiles('example-ignite');
 
 const PLATFORM = `## The platform (fixed, shared by every game)
 - A small 3D world seen from a third-person camera behind the player, drawn by a generic renderer from data: terrain columns (cell x cell meters, each with a height and a material), water, solid or non-solid boxes (objects), the player, and entities your rules report. No art, no animation, no sound: shapes, colors, motion and text only. Make the game readable through those.
@@ -177,7 +183,7 @@ Hash: E.hashValue(value) (FNV-1a over the whole value; keys starting with "_" ar
 
 const CONTRACT = `## The rules module logic.js (contract adventure3d/1; checked automatically)
 - First line of code: import * as E from './engine/index.js';  No other imports, no DOM, no Math.random, no Date or performance time, no timers, no eval, no network, no Map or Set (the state must be plain JSON).
-- export const meta = { id, contract: 'adventure3d/1', engine: '0.1.0', tickRate: 30, verbs: [the design's verb ids], controls: { a: '中文 label', b: '...', x: '...', y: '' }, maxTicks: 30 * 60 * 20 };
+- export const meta = { id, contract: 'adventure3d/1', engine: '0.2.0', tickRate: 30, verbs: [the design's verb ids], controls: { a: '中文 label', b: '...', x: '...', y: '' }, maxTicks: 30 * 60 * 20 };
 - export function init(params, spec, seed) -> state. Read every tunable number from params with a fallback (const num = (p, k, d) => Number.isFinite(p?.[k]) ? p[k] : d). The state is plain JSON (objects, arrays, numbers, strings, booleans, null): never put the world, functions, Map, Set or class instances in it.
 - export function step(state, action) -> state: one tick, mutating state. Start by clearing state.events = [] and reading E.readInput(state, action). Do nothing once status is not 'running'.
 - export function observe(state) -> exactly this shape (the renderer, HUD and test bots read it):

@@ -1,0 +1,21 @@
+{
+  "params": {
+    "player_speed": { "label": "跑速", "type": "number", "min": 3, "max": 9, "step": 0.5, "unit": "m/s" },
+    "jump_speed": { "label": "起跳速度", "type": "number", "min": 6, "max": 12, "step": 0.5, "unit": "m/s" },
+    "carry_speed_pct": { "label": "扛炉芯时的速度", "type": "number", "min": 30, "max": 100, "step": 5, "unit": "%" },
+    "pull_per_minute": { "label": "引力每分钟增长", "type": "number", "min": 0.02, "max": 0.15, "step": 0.01, "unit": "倍" },
+    "pull_drop_per_furnace": { "label": "每台炉子推回的引力", "type": "number", "min": 0.05, "max": 0.4, "step": 0.05, "unit": "倍" },
+    "pull_lose": { "label": "被捕获的引力", "type": "number", "min": 1.4, "max": 2.5, "step": 0.1, "unit": "倍" },
+    "tide_period_s": { "label": "潮汐间隔", "type": "number", "min": 20, "max": 90, "step": 5, "unit": "s" },
+    "tide_warn_s": { "label": "潮汐预警", "type": "number", "min": 1, "max": 6, "step": 0.5, "unit": "s" },
+    "tide_len_s": { "label": "潮汐持续", "type": "number", "min": 2, "max": 8, "step": 0.5, "unit": "s" },
+    "tide_gravity": { "label": "潮汐时的重力", "type": "number", "min": 0.1, "max": 0.7, "step": 0.05, "unit": "倍" },
+    "tide_drag": { "label": "潮汐拖拽", "type": "number", "min": 0, "max": 4, "step": 0.25, "unit": "m/s" },
+    "first_tide_s": { "label": "第一次潮汐", "type": "number", "min": 10, "max": 60, "step": 5, "unit": "s" },
+    "cold_per_s": { "label": "寒冷掉体温", "type": "number", "min": 1, "max": 10, "step": 0.5, "unit": "/s" },
+    "thaw_cost": { "label": "化冰耗体温", "type": "number", "min": 10, "max": 60, "step": 5, "unit": "" },
+    "thaw_s": { "label": "化冰时长", "type": "number", "min": 0.5, "max": 4, "step": 0.5, "unit": "s" },
+    "furnace_heat_m": { "label": "炉子热区半径", "type": "number", "min": 8, "max": 24, "step": 1, "unit": "m" },
+    "max_hp": { "label": "生命", "type": "number", "min": 1, "max": 6, "step": 1, "unit": "" }
+  }
+}
