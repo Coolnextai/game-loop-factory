@@ -137,6 +137,22 @@ test('deepseek: schema mismatch or blank answer is sent back once; both calls ar
   } finally { await blank.close(); }
 });
 
+test('deepseek: real newlines inside a JSON string are repaired; a broken answer says where and is kept', async () => {
+  const srv = await fakeServer([sse('{"answer":42,"why":"line one\nline two"}')]);
+  try {
+    const res = await provider(srv.baseURL).json({ system: 's', prompt: 'p', schema: SCHEMA });
+    assert.equal(res.data.why, 'line one\nline two');
+    assert.equal(res.usage.calls, 1);
+  } finally { await srv.close(); }
+
+  const broken = await fakeServer([sse('{"answer":42,"why":"a" "b"}'), sse('{"answer":42,"why":"a" "b"}')]);
+  try {
+    await assert.rejects(provider(broken.baseURL).json({ system: 's', prompt: 'p', schema: SCHEMA }),
+      (e) => /not valid JSON: .+/.test(e.message) && e.raw === '{"answer":42,"why":"a" "b"}');
+    assert.match(broken.requests[1].body.messages.at(-1).content, /not valid JSON: \S/);
+  } finally { await broken.close(); }
+});
+
 test('deepseek: output cut at max_tokens is an error, not a parse attempt', async () => {
   const srv = await fakeServer([sse('{"answer":4', { finish: 'length' })]);
   try {

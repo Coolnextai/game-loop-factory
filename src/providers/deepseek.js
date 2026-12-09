@@ -228,7 +228,7 @@ ${JSON.stringify(exampleFromSchema(schema))}`;
         const text = out.content.trim();
         if (!text) problems = ['empty answer (JSON mode blanks out non-JSON output)'];
         else {
-          try { data = JSON.parse(text); } catch { try { data = extractJson(text); } catch { problems = ['not valid JSON'] } }
+          try { data = JSON.parse(text); } catch { try { data = extractJson(text); } catch (e) { problems = [`not valid JSON: ${e.message}`.slice(0, 400)]; } }
           if (data !== null) problems = checkSchema(data, schema);
         }
         if (!problems.length) {
@@ -240,6 +240,7 @@ ${JSON.stringify(exampleFromSchema(schema))}`;
         } else {
           const err = new DeepSeekError(`DeepSeek answer does not match the schema: ${problems.slice(0, 5).join('; ')}`);
           err.usage = { ...total, currency: priceCurrency };
+          err.raw = out.content; // the last answer as sent, for a look afterwards
           throw err;
         }
       }

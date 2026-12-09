@@ -71,7 +71,7 @@ export async function runAdventureJob({
       usage(e.usage, false);
       if (/max_tokens/.test(e.message)) cut[stage] = effort || true;
       a.problems = [`model: ${e.message}`];
-      keep(stage, a.attempt, { error: e.message });
+      keep(stage, a.attempt, { error: e.message, ...(e.raw ? { raw: e.raw } : {}) });
       emit({ type: 'problems', attempt: a.attempt, stage, problems: a.problems });
       return { a, data: null };
     }

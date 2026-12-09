@@ -2,12 +2,47 @@
 // schema-constrained (DeepSeek JSON mode, CLI agents): extract, describe the
 // expected shape in the prompt, and check the result against the schema.
 
-// Pull the first JSON object out of free text.
+// Pull the first JSON object out of free text. Raw control characters
+// inside strings (a code module with real newlines in it) are escaped first
+// if a plain parse fails. A failure says where, with the text around it.
 export function extractJson(text) {
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
   if (start < 0 || end <= start) throw new Error('no JSON object in model output');
-  return JSON.parse(text.slice(start, end + 1));
+  const body = text.slice(start, end + 1);
+  try { return JSON.parse(body); } catch (first) {
+    try { return JSON.parse(escapeControlChars(body)); } catch { throw new Error(whereJsonFails(body, first)); }
+  }
+}
+
+// Escape the control characters that sit inside JSON strings.
+export function escapeControlChars(s) {
+  let out = ''; let inStr = false; let esc = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      if (esc) { esc = false; out += c; continue; }
+      if (c === '\\') { esc = true; out += c; continue; }
+      if (c === '"') { inStr = false; out += c; continue; }
+      const code = c.charCodeAt(0);
+      if (code < 0x20) { out += c === '\n' ? '\\n' : c === '\r' ? '\\r' : c === '\t' ? '\\t' : `\\u${code.toString(16).padStart(4, '0')}`; continue; }
+      out += c;
+    } else {
+      if (c === '"') inStr = true;
+      out += c;
+    }
+  }
+  return out;
+}
+
+// "Expected ',' ... at position 1234 (line 40 column 7)" plus the text there.
+function whereJsonFails(body, err) {
+  const msg = String(err?.message || err);
+  const m = msg.match(/position (\d+)/);
+  if (!m) return msg;
+  const at = Number(m[1]);
+  const near = body.slice(Math.max(0, at - 60), at + 40).replace(/\s+/g, ' ');
+  return `${msg}; near: ${JSON.stringify(near)}`;
 }
 
 // A placeholder instance of a JSON Schema, used as the "example of the desired
