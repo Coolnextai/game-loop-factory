@@ -106,8 +106,11 @@ function randomAgent(seed) {
   };
 }
 
-/** Walks to the nearest open objective; when blocked, tries the probe's best climbing pattern; mashes a little. */
-function seekerAgent(seed, climbPattern) {
+/**
+ * Walks to an open objective (the nearest, or the first listed); when blocked, tries the
+ * probe's best climbing pattern; mashes a little.
+ */
+function seekerAgent(seed, climbPattern, order = 'nearest') {
   const r = rng(seed);
   let lastPos = null; let stuckTicks = 0; let patStart = -1; let detour = 0; let detourDir = [0, 0];
   const pats = patterns();
@@ -118,7 +121,7 @@ function seekerAgent(seed, climbPattern) {
     let target = null; let best = Infinity;
     for (const o of open) {
       const d = Math.hypot(o.pos[0] - p[0], o.pos[2] - p[2]);
-      if (d < best) { best = d; target = o; }
+      if (order === 'listed' ? !target : d < best) { best = d; target = o; }
     }
     if (lastPos && Math.hypot(p[0] - lastPos[0], p[2] - lastPos[2]) < 0.02) stuckTicks++; else stuckTicks = 0;
     lastPos = p;
@@ -137,8 +140,11 @@ function seekerAgent(seed, climbPattern) {
         if (stuckTicks > 30) { const a = r() * Math.PI * 2; detourDir = [Math.sin(a), Math.cos(a)]; detour = 30 + Math.floor(r() * 30); }
       }
     }
-    // near the target: try every button now and then
-    if (target && best < 4) for (const k of ['a', 'b', 'x', 'y']) if (r() < 0.08) act[k] = true;
+    // near the target: try every button now and then; an eager bot works each button in turn
+    if (target && best < 4) {
+      if (order === 'eager') { const k = ['b', 'x', 'y', 'a'][Math.floor(obs.tick / 30) % 4]; if (obs.tick % 30 < 18) act[k] = true; }
+      else for (const k of ['a', 'b', 'x', 'y']) if (r() < 0.08) act[k] = true;
+    }
     return act;
   };
 }
@@ -163,7 +169,10 @@ function play(logic, job, seed, agent, ticks, { unlock = false, onObs } = {}) {
     if (pp[1] < -200) throw new Error(`the player fell out of the world (y ${pp[1].toFixed(1)}) at tick ${obs.tick}`);
     if (onObs) onObs(obs, t);
   }
-  return { status: logic.status(s), verbs, maxDone, times, obs, state: s };
+  const status = logic.status(s);
+  // a win while required objectives are open: the objectives or the win condition are wrong
+  const winUndone = status === 'won' ? (obs.objectives || []).filter((o) => !o.optional && !o.done).map((o) => o.label || o.id) : [];
+  return { status, verbs, maxDone, times, obs, state: s, seconds: Math.round((obs.tick || 0) / 30), winUndone };
 }
 
 async function main() {
@@ -249,6 +258,8 @@ async function main() {
   // idle, random, unlocked random
   const verbsSeen = new Set(); const verbsSeenUnlocked = new Set();
   let times = [];
+  const wins = []; // every bot win: { who, seconds, undone }
+  const won = (who, r) => { if (r.status === 'won') wins.push({ who, seconds: r.seconds, undone: r.winUndone }); };
   try {
     const idle = play(logic, job, 3, () => ({}), 1800);
     add('idle does not win', idle.status !== 'won', idle.status === 'won' ? 'a player who presses nothing wins within a minute' : '');
@@ -256,6 +267,7 @@ async function main() {
     const runs = [];
     for (const seed of [1, 2, 3]) {
       const r = play(logic, job, seed, randomAgent(seed * 7919), 1800);
+      won('a random player', r);
       r.verbs.forEach((v) => verbsSeen.add(v));
       times = times.concat(r.times);
       runs.push({ status: r.status, done: r.maxDone });
@@ -263,7 +275,10 @@ async function main() {
       if (shapeEnd.length) { add('contract: observe during play', false, shapeEnd.slice(0, 4).join('; ')); break; }
     }
     metrics.random = runs;
+    const randomWin = wins.find((w) => w.who === 'a random player');
+    add('random play does not win', !randomWin, randomWin ? `a player pressing random buttons won after ${randomWin.seconds} s: the goal must need the player's decisions, not happen by itself` : '');
     const u = play(logic, job, 4, randomAgent(4242), 1800, { unlock: true });
+    won('a random player with every ability', u);
     u.verbs.forEach((v) => verbsSeenUnlocked.add(v));
     add('random players: no crash', true);
   } catch (e) {
@@ -306,11 +321,27 @@ async function main() {
   try {
     const climb = envStart?.climbBy || 'tap a';
     const sk = play(logic, job, 5, seekerAgent(5, climb), 30 * 180);
+    won('a bot walking to the nearest objective', sk);
     sk.verbs.forEach((v) => verbsSeen.add(v));
-    metrics.seeker = { status: sk.status, objectivesDone: sk.maxDone };
+    const sk2 = play(logic, job, 6, seekerAgent(6, climb, 'listed'), 30 * 120);
+    won('a bot walking to the objectives in their listed order', sk2);
+    sk2.verbs.forEach((v) => verbsSeen.add(v));
+    // a plain player: taps a when stuck instead of the probe's best climbing pattern
+    const sk3 = play(logic, job, 1, seekerAgent(7, 'tap a', 'eager'), 30 * 120);
+    won('a bot that works each button at the nearest objective', sk3);
+    sk3.verbs.forEach((v) => verbsSeen.add(v));
+    metrics.seeker = {
+      status: sk.status, objectivesDone: sk.maxDone, seconds: sk.seconds,
+      listed: { status: sk2.status, objectivesDone: sk2.maxDone }, eager: { status: sk3.status, objectivesDone: sk3.maxDone },
+    };
   } catch (e) {
     add('seeker: no crash', false, e.message);
   }
+
+  // a win means the required objectives are done
+  const early = wins.find((w) => w.undone.length);
+  add('a win needs the required objectives', !early, early ? `${early.who} won after ${early.seconds} s while these required objectives were not done: ${early.undone.join(', ')}. Make the win need them, or mark them optional` : '');
+  metrics.wins = wins;
 
   // every design verb is used
   if (designVerbs.length) {
