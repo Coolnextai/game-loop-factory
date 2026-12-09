@@ -10,6 +10,7 @@
 //   horizon      from most of the land a landmark is in sight
 //   reach        the movement the rules deliver at the start reaches most of the land and
 //                places in several directions
+//   messages     the same message is not repeated over and over while idle
 //   alive        left alone for five minutes, the world changes by itself: events, creatures
 //                that move, the ground or the sky
 //   wanderer     a player who walks long lines finds places; the journal grows
@@ -303,12 +304,14 @@ async function main() {
     const seenPos = new Map(); let moved = new Set();
     let paints = 0; let gones = 0; let skies = 0; let markN = 0;
     let lastPaint = null; let lastGone = null; let lastSky = null;
+    const said = new Map();
     const idle = play(logic, job, world, 3, () => ({}), 30 * 300, {
       onObs: (o, t) => {
         if (o.paint && o.paint.version !== lastPaint) { if (lastPaint !== null) paints++; lastPaint = o.paint.version; }
         const g = Array.isArray(o.gone) ? o.gone.length : 0; if (lastGone !== null && g !== lastGone) gones++; lastGone = g;
         const sk = o.sky ? `${o.sky.color}|${Math.round((o.sky.light ?? 1) * 20)}` : ''; if (lastSky !== null && sk !== lastSky) skies++; lastSky = sk;
         markN = Math.max(markN, (o.marks || []).length);
+        for (const m of o.messages || []) said.set(m, (said.get(m) || 0) + 1);
         if (t % 150 === 0) {
           for (const e of o.entities || []) {
             const q = seenPos.get(e.id);
@@ -326,6 +329,10 @@ async function main() {
     if (signs < 3) ap.push(`left alone at the spawn for five minutes, the world shows ${signs} kind(s) of change (events: ${[...idle.eventTypes].join(', ') || 'none'}${paints ? ', the ground changes' : ''}${skies ? ', the sky changes' : ''}${gones ? ', things vanish' : ''}); a living world changes by itself: weather, day and night, creatures that act, things that grow or burn, events with their own 'event' strings`);
     if (moved.size < 3) ap.push(`left alone at the spawn, ${moved.size} creature(s) within sight moved; put life near the start and keep the creatures within ${LIMITS.nearM} m of the player acting (graze, patrol, flock, hunt)`);
     add('alive: the world runs without you', !ap.length, ap.join('; '));
+    // messages are for what matters to the player now, not a ticker of everything the world does
+    const loud = [...said.entries()].filter(([, n]) => n > LIMITS.messageRepeats).sort((a, b) => b[1] - a[1]);
+    metrics.messages = { kinds: said.size, total: [...said.values()].reduce((a, b) => a + b, 0), loudest: loud.slice(0, 3).map(([m, n]) => `${n}x ${m}`) };
+    add('messages: not a stream', !loud.length, loud.length ? `left alone for five minutes, the player is told ${loud.slice(0, 3).map(([m, n]) => `"${m}" ${n} times`).join(', ')}; show a message only when something happens near the player or to them, and the same one at most every ${Math.round(300 / LIMITS.messageRepeats)} s (show the rest through entities, the sky, the HUD, marks or the journal)` : '');
   } catch (e) {
     add('alive', false, `crashed: ${e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message}`);
   }

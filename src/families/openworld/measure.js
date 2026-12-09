@@ -12,7 +12,7 @@ export const LIMITS = {
   sideM: 600, biomes: 3, objects: 1000, kinds: 6, places: 10, landmarks: 4,
   placeMedianM: 110, placeP90M: 220, horizonShare: 0.75, horizonM: 700,
   landShare: 0.55, placesAtStart: 0.6, directions: 3, buildMs: 5000,
-  msPerTick: 4, nearM: 260, wandererPlaces: 4,
+  msPerTick: 4, nearM: 260, wandererPlaces: 4, messageRepeats: 20,
 };
 
 function rng(seed) {

@@ -67,10 +67,22 @@ export function createHud({ meta, title, pitch, headless, world }) {
   let regionUntil = 0;
   const toastList = [];
 
+  // a message the rules repeat is shown once with a count, and not again for a while
+  const lastSaid = new Map();
   function toast(text, kind = '') {
+    const now = performance.now();
+    const showing = toastList.find((x) => x.text === text);
+    if (showing) {
+      showing.n++;
+      showing.until = now + 2600;
+      showing.node.textContent = `${text} ×${showing.n}`;
+      return;
+    }
+    if (!kind && now - (lastSaid.get(text) ?? -Infinity) < 20000) return;
+    lastSaid.set(text, now);
     const t = el('div', `toast ${kind}`, text);
     toasts.append(t);
-    toastList.push({ node: t, until: performance.now() + 2600 });
+    toastList.push({ node: t, text, n: 1, until: now + 2600 });
     while (toastList.length > 4) toastList.shift().node.remove();
   }
 
@@ -87,6 +99,7 @@ export function createHud({ meta, title, pitch, headless, world }) {
   }
 
   function onReset(obs) {
+    lastSaid.clear();
     journalSeen = Array.isArray(obs.journal) ? obs.journal.length : 0;
     if (atlas) { atlas.reset(); atlas.track(obs); }
     lastRegion = obs.region;

@@ -206,7 +206,7 @@ const CONTRACT = `## The rules module logic.js (contract openworld/1; checked au
     prompt: '中文' or null (what the player can do right here, with its key: 'L 读刻石', 'J 点燃'),
     region: the name of the place or biome the player is in, or null,
     events: state.events (strings: 'verb:<id>' each time a verb is used, once per use; plus your own world events: 'storm', 'stampede', 'lightning', ...),
-    messages: [中文 short sentences, only on the ticks something important happens],
+    messages: [中文 short sentences, only on the ticks something happens near the player or to them; never a ticker of what the world does far away; the same sentence at most every 15 s],
     hud: [{ label (中文), value }] (the time of day, the weather, counts that matter),
     gone?: [ids of world objects removed while playing],
     paint?: { version (bump it whenever cells change), cells: { "<column index>": material id } } (ground the rules changed; build it only when version changes),
@@ -311,6 +311,7 @@ export function codePrompt({ wish, design, world, facts, current, previous, prob
       '- When a self-test fails, decide first whether the rule or the test is wrong (a test that walks from a spot that cannot reach the target, reads a value after the player moved on, or expects a number the rules never promised is wrong). Fix whichever is wrong.',
       '- A slow tick: find the loop over all columns, all objects or all inhabitants and make it local (E.objectsNear, E.awake, a map of active columns).',
       '- Nothing happens while idle: the world\'s events and inhabitants must run on their own from the first minutes (an event within 2 minutes, inhabitants that move).',
+      '- Messages that repeat: say a thing only when it happens near the player or to them, and the same thing at most every 15 s; show the rest with entities, the sky, the HUD or the journal.',
       '- A death loop: the player is hurt or sent back over and over in a few seconds. Give invulnerability after a hit, respawn on safe ground away from the danger, make hostiles back off after an attack.',
       ...(passed.length ? ['- These self-tests passed; they must still pass: ' + passed.map((n) => JSON.stringify(n)).join(', ')] : []),
     ].join('\n')));
