@@ -8,7 +8,7 @@
 import { PRINCIPLE_IDS } from './principles.js';
 import { DIRECTION_IDS } from './directions.js';
 import { specProblems, loadWorld, columnHeight, topAt } from './engine/world.js';
-import { reachability } from './reach.js';
+import { reachability, linkEnds } from './reach.js';
 
 const ID = /^[a-z][a-z0-9-]{0,31}$/;
 const str = (v, min = 1) => typeof v === 'string' && v.trim().length >= min;
@@ -75,6 +75,7 @@ export function checkDesign(d, { others = [] } = {}) {
   for (const o of objectives) {
     if (!o || !ID.test(o.id || '') || !str(o.label)) p.push(`objective ${JSON.stringify(o?.id)}: id (lowercase) and label are required`);
     else if (!Array.isArray(o.approaches) || !o.approaches.length) p.push(`objective ${o.id}: list how it can be reached (approaches)`);
+    if (o?.range !== undefined && !(o.range >= 0 && o.range <= 30)) p.push(`objective ${o.id}: range (m) must be 0..30`);
   }
 
   const regions = Array.isArray(d.regions) ? d.regions : [];
@@ -152,7 +153,7 @@ export function checkWorld(spec, design) {
     if (o.where === 'none') continue;
     const obj = world.objects.find((x) => x.id === o.id);
     if (!obj) p.push(`objective "${o.id}" needs a world object with the same id that marks where it is (or "where": "none" in the design)`);
-    else objectives.push({ id: o.id, label: o.label, pos: obj.pos, size: obj.size, optional: !!o.optional });
+    else objectives.push({ id: o.id, label: o.label, pos: obj.pos, size: obj.size, range: o.range, optional: !!o.optional });
   }
   const regionIds = new Set((spec.regions || []).map((r) => r.id));
   for (const r of design.regions || []) if (!regionIds.has(r.id)) p.push(`design region "${r.id}" is missing from world.regions`);
@@ -162,15 +163,31 @@ export function checkWorld(spec, design) {
 
   // can the promised movement reach every required objective (with every ability),
   // and a first one with the movement at the start?
+  // routes the rules make: a known verb, ends that exist
+  if (spec.links !== undefined && !Array.isArray(spec.links)) return { problems: ['links must be a list'] };
+  const links = spec.links || [];
+  if (links.length > 12) p.push(`${links.length} links; keep at most 12 (most routes should be terrain)`);
+  const verbs = design.verbs || [];
+  const linkIds = new Set();
+  for (const l of links) {
+    if (!l || typeof l.id !== 'string') { p.push('every link needs a string id'); continue; }
+    if (linkIds.has(l.id)) p.push(`link id "${l.id}" is used twice`);
+    linkIds.add(l.id);
+    if (!verbs.some((v) => v.id === l.verb)) p.push(`link ${l.id}: verb "${l.verb}" is not one of the design's verbs (${verbs.map((v) => v.id).join(', ')})`);
+    const e = linkEnds(world, l);
+    if (e.problem) p.push(e.problem);
+  }
+  if (p.length) return { problems: p };
+  const startVerbs = new Set(verbs.filter((v) => !v.unlockedBy).map((v) => v.id));
   const mv = design.movement || {};
-  const env = envelopeFromDesign({ ...mv, ...(mv.unlocked || {}) });
-  const envStart = envelopeFromDesign(mv);
+  const env = { ...envelopeFromDesign({ ...mv, ...(mv.unlocked || {}) }), links };
+  const envStart = { ...envelopeFromDesign(mv), links: links.filter((l) => startVerbs.has(l.verb)) };
   const how = (e) => `climb ${e.climb} m, gap ${e.gap[0]} m on level ground${e.swim ? ', swimming' : ', no swimming'}`;
   const reach = reachability(world, env, objectives);
   const required = objectives.filter((o) => !o.optional);
   for (const u of reach.unreachable) {
     if (required.some((o) => o.id === u.id)) {
-      p.push(`objective "${u.label}" at [${u.pos.map((v) => Math.round(v)).join(', ')}] cannot be reached from the spawn even with every ability (${how(env)}); nearest reachable ground is ${u.nearestReachableM} m away. Lower the ledges, close the gaps, or add a path, bridge or stepping stones.`);
+      p.push(`objective "${u.label}" at [${u.pos.map((v) => Math.round(v)).join(', ')}] cannot be reached from the spawn even with every ability (${how(env)}${links.length ? ` and the ${links.length} links` : ''}); nearest reachable ground is ${u.nearestReachableM} m away. Lower the ledges, close the gaps, add a path, bridge or stepping stones, or a link where a verb makes a route.`);
     }
   }
   const atStart = reachability(world, envStart, objectives);

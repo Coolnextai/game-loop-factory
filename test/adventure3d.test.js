@@ -74,6 +74,10 @@ test('probe measures the example movement; reachability finds every objective', 
   const at = { id: 'hut', label: '砸开小屋', pos: hut.objects[0].pos };
   assert.equal(reachability(hut, walk, [at]).reachable.length, 0);
   assert.deepEqual(reachability(hut, walk, [{ ...at, size: [10, 4, 10] }]).reachable, ['hut']);
+  // a slot 12 m up a tower is out of reach, unless the objective is done from afar (a thrown letter)
+  const slot = { id: 'slot', label: '投信', pos: [20, 13, 20], size: [1, 1, 1] };
+  assert.equal(reachability(hut, walk, [slot]).reachable.length, 0);
+  assert.deepEqual(reachability(hut, walk, [{ ...slot, range: 14 }]).reachable, ['slot']);
 });
 
 test('design checks: the example passes; missing pieces and copies are named', () => {
@@ -143,6 +147,30 @@ test('build + sandboxed play checks: the example passes every gate', async () =>
   assert.deepEqual(r.checks.filter((c) => !c.pass), []);
   assert.ok(r.metrics.parityHash);
   assert.deepEqual(r.metrics.reach.unreachable, []);
+  // the world's link (rise on the vent, sail to the far reef) carries the player
+  assert.deepEqual(r.metrics.links.map((l) => [l.id, l.ok]), [['updraft-far', true]]);
+});
+
+test('links: a route the rules make counts for reachability, once playing shows it works', async () => {
+  // without the stepping stones the high island is out of reach; a link from home brings it back
+  const far = structuredClone(ex.world);
+  far.ops = far.ops.filter((o) => !(o.op === 'plateau' && o.radius === 2.2));
+  assert.match(checkWorld(far, ex.design).problems.join('\n'), /敲响高塔岛的风铃.*cannot be reached/);
+  far.objects.push({ id: 'ferry-post', kind: 'post', pos: [56, 100], size: [0.6, 2, 0.6] });
+  far.links = [...far.links, { id: 'ferry', from: 'ferry-post', to: 'bell-high', verb: 'strike' }];
+  assert.deepEqual(checkWorld(far, ex.design).problems, []);
+  // a link must name a design verb and real ends
+  const bad = structuredClone(far);
+  bad.links.push({ id: 'x', from: 'nowhere', to: [9999, 1], verb: 'teleport' });
+  const p = checkWorld(bad, ex.design).problems.join('\n');
+  assert.match(p, /verb "teleport" is not one of the design's verbs/);
+  assert.match(p, /"nowhere" is not an object id/);
+  // the rules do not make a ferry: the sandbox says so and does not count it
+  const b = await buildGame({ sources: { 'logic.js': ex.logic_js, 'world.json': JSON.stringify(far), 'design.json': JSON.stringify(ex.design), 'params.json': JSON.stringify(ex.params) }, outRoot: path.join(tmp('ln'), 'builds') });
+  const r = await runPlayChecks({ buildDir: b.dir, design: ex.design, world: far, params: ex.params });
+  const failed = r.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join('\n');
+  assert.match(failed, /links carry the player: link ferry \(strike\): from \[56, 100\] the player does not get to \[68, 32\]/);
+  assert.match(failed, /objectives reachable: .*敲响高塔岛的风铃/);
 });
 
 test('play checks catch broken rules: a crash, a missing verb event, an idle win', async () => {

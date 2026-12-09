@@ -33,7 +33,7 @@ export function normalizeDesign(raw) {
       if (id && id !== x.id) { fixes.push(`${key} id "${x.id}" -> "${id}"`); x.id = id; }
     }
   }
-  for (const o of d.objectives) o.approaches = arr(o.approaches);
+  for (const o of d.objectives) { o.approaches = arr(o.approaches); if (o.range !== undefined) o.range = num(o.range); }
   d.principles = arr(d.principles).map((p) => (typeof p === 'string' ? { id: p, how: '' } : p));
   const mv = d.movement && typeof d.movement === 'object' ? d.movement : {};
   for (const k of ['climb', 'gap', 'glide']) mv[k] = num(mv[k]);
@@ -76,6 +76,7 @@ export function normalizeWorld(raw) {
     else if (Number.isFinite(num(o.size))) { const s = num(o.size); o.size = [s, s, s]; fixes.push(`object ${o.id}: size ${s} -> [${s}, ${s}, ${s}]`); }
   }
   w.regions = arr(w.regions);
+  if (w.links !== undefined) w.links = arr(w.links).filter((l) => l && typeof l === 'object');
   if (Array.isArray(w.spawn) && w.spawn.length === 3) { w.spawn = [w.spawn[0], w.spawn[2]]; fixes.push('spawn [x, y, z] -> [x, z]'); }
   return { value: w, fixes };
 }

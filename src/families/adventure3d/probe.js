@@ -10,6 +10,9 @@
 // The reachability check (reach.js) turns this into "which objectives can be
 // reached from the spawn". Abilities a game unlocks later are not measured:
 // the probe sees the player as the game starts.
+import { linkEnds } from './reach.js';
+import { topAt } from './engine/world.js';
+
 const BUTTONS = ['a', 'b', 'x', 'y'];
 
 /** Button patterns: at(t) -> buttons held t ticks after the pattern starts. */
@@ -161,3 +164,111 @@ export function probeMovement(logic, params, { gravity = 24, budgetMs = 12000 } 
   if (left() <= 0) result.problems.push(`movement probe ran out of time after ${result.ms} ms (rules too slow?)`);
   return result;
 }
+
+/**
+ * Link probe: does each world link (a route the rules make: zipline, ferry,
+ * vent, grapple point) carry the player? With every ability unlocked, the
+ * player starts next to `from` and steers toward `to` while trying the link's
+ * verb button (tap, hold, tap then hold, double, with a jump, from standing).
+ * A two-way link is tried both ways.
+ * @param {object} logic
+ * @param {object} params
+ * @param {object} spec       the game's world spec (the probe only moves the spawn)
+ * @param {object} world      loadWorld(spec)
+ * @param {object[]} links    spec.links
+ * @param {object} o
+ * @param {(verb:string)=>string|null} o.buttonOf   the button a verb is on
+ * @param {(state:object)=>object} [o.unlock]       state with every ability
+ * @returns {{ id, verb, ok, by, why }[]}
+ */
+export function probeLinks(logic, params, spec, world, links, { buttonOf = () => null, unlock = (s) => s, budgetMs = 15000, speed = 4 } = {}) {
+  const t0 = Date.now();
+  const left = () => budgetMs - (Date.now() - t0);
+  const out = [];
+  for (const l of links) {
+    const e = linkEnds(world, l);
+    if (e.problem) { out.push({ id: l.id, verb: l.verb, ok: false, why: e.problem }); continue; }
+    const k = buttonOf(l.verb);
+    const there = carry(e.from, e.fromSize, e.to, e.toSize, k);
+    const back = l.oneWay || !there.ok ? null : carry(e.to, e.toSize, e.from, e.fromSize, k);
+    const ok = there.ok && (l.oneWay || back.ok);
+    out.push({
+      id: l.id, verb: l.verb, ok, by: there.by, backBy: back?.by || null,
+      why: ok ? '' : !there.ok ? `from ${fmt(e.from)} the player does not get to ${fmt(e.to)} (${there.why})` : `the way back from ${fmt(e.to)} to ${fmt(e.from)} does not work (${back.why}); mark the link oneWay if it is one`,
+    });
+  }
+  return out;
+
+  function carry(from, fromSize, to, toSize, k) {
+    const sp = startNear(from, fromSize, to);
+    if (!sp) return { ok: false, why: 'no ground to stand on next to the start' };
+    const keys = k ? [k] : ['a', 'b', 'x', 'y'];
+    const pats = [];
+    for (const b of keys) {
+      pats.push({ name: `hold ${b}`, at: () => ({ [b]: true }) });
+      pats.push({ name: `tap ${b}`, at: (t) => (t < 2 ? { [b]: true } : {}) });
+      pats.push({ name: `tap ${b} standing, then walk`, still: 20, at: (t) => (t < 2 ? { [b]: true } : {}) });
+      pats.push({ name: `tap ${b}, hold ${b} from t8`, at: (t) => (t < 2 || t >= 8 ? { [b]: true } : {}) });
+      pats.push({ name: `double ${b}`, at: (t) => (t < 2 || (t >= 10 && t < 12) ? { [b]: true } : {}) });
+      if (b !== 'a') {
+        pats.push({ name: `jump, then hold ${b}`, at: (t) => ({ ...(t < 2 ? { a: true } : {}), ...(t >= 6 ? { [b]: true } : {}) }) });
+        pats.push({ name: `hold ${b}, tap a at t10`, at: (t) => ({ [b]: true, ...(t >= 10 && t < 12 ? { a: true } : {}) }) });
+      }
+    }
+    pats.push({ name: 'walk', at: () => ({}) });
+    // routes that build up first (rise on a vent, wind up a winch): stay at the start, then go
+    for (const b of keys) {
+      for (const dwell of [45, 90]) {
+        pats.push({ name: `tap a, hold ${b} from t8 over the start for ${dwell} ticks, then go`, dwell, at: (t) => ({ ...(t < 2 ? { a: true } : {}), ...(t >= 8 ? { [b]: true } : {}) }) });
+        pats.push({ name: `hold ${b} at the start for ${dwell} ticks, then go`, dwell, at: () => ({ [b]: true }) });
+      }
+    }
+    const dist = Math.hypot(to[0] - sp.x, to[2] - sp.z);
+    const ticks = Math.max(300, Math.min(900, Math.round((dist / Math.max(1, speed)) * 30 * 3 + 150)));
+    const reachR = 3 + Math.max(toSize[0], toSize[2]) / 2;
+    let why = 'tried ' + pats.map((p) => p.name).join(', ');
+    for (const pat of pats) {
+      if (left() <= 0) return { ok: false, why: 'out of probe time' };
+      let s;
+      try {
+        s = logic.init(params, { ...spec, spawn: [sp.x, sp.z] }, 1);
+        const u = unlock(s);
+        if (u && typeof u === 'object') s = u;
+      } catch (err) { return { ok: false, why: `init or unlockAll threw: ${err.message}` }; }
+      for (let t = 0; t < ticks; t++) {
+        const p = logic.observe(s).player.pos;
+        const aim = pat.dwell && t < pat.dwell ? from : to;
+        const dx = aim[0] - p[0]; const dz = aim[2] - p[2]; const d = Math.hypot(dx, dz);
+        const still = (pat.still && t < pat.still) || d < 0.3;
+        const tt = pat.still ? (t < pat.still ? t : t - pat.still + 2) : t;
+        logic.step(s, { move: still ? [0, 0] : [dx / d, dz / d], ...pat.at(tt) });
+        const o = logic.observe(s);
+        const q = o.player.pos;
+        if (Math.hypot(q[0] - to[0], q[2] - to[2]) <= reachR && Math.abs(q[1] - to[1]) <= 3) return { ok: true, by: pat.name };
+        if (o.status !== 'running') break;
+      }
+    }
+    return { ok: false, why };
+  }
+
+  // a spot to stand on beside `from`, toward `to` if possible, about at its height
+  function startNear(from, size, to) {
+    const r = Math.max(size[0], size[2]) / 2 + 0.9;
+    const toward = Math.atan2(to[2] - from[2], to[0] - from[0]);
+    const tries = [];
+    for (let i = 0; i < 8; i++) {
+      const a = toward + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (Math.PI / 4);
+      tries.push([from[0] + Math.cos(a) * r, from[2] + Math.sin(a) * r]);
+    }
+    tries.push([from[0], from[2]]); // the object's own top last
+    for (const [x, z] of tries) {
+      if (x < 0.5 || z < 0.5 || x > world.sizeM[0] - 0.5 || z > world.sizeM[1] - 0.5) continue;
+      const y = topAt(world, x, z);
+      if (Math.abs(y - from[1]) > 2.5 || y < world.waterLevel) continue;
+      return { x, z };
+    }
+    return null;
+  }
+}
+
+const fmt = (p) => `[${Math.round(p[0])}, ${Math.round(p[2])}]`;

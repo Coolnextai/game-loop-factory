@@ -13,7 +13,7 @@
 //   probe/reach  measured movement, and which objectives that movement reaches from the spawn
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { probeMovement, patterns } from './probe.js';
+import { probeMovement, probeLinks, patterns } from './probe.js';
 import { reachability } from './reach.js';
 
 const REQUIRED = ['meta', 'init', 'step', 'observe', 'status', 'hashState', 'selfTests'];
@@ -207,7 +207,8 @@ async function main() {
   add('contract: observe at start', !shape.length, shape.slice(0, 6).join('; '));
   // the world object an objective is at gives its size (reached from its edge, not its centre)
   const sizeOf = (id) => world.objects.find((x) => x.id === id)?.size || null;
-  metrics.objectives = (o0.objectives || []).map((o) => ({ id: o.id, label: o.label, optional: !!o.optional, pos: o.pos || null, size: sizeOf(o.id) }));
+  const rangeOf = (id) => (job.design?.objectives || []).find((x) => x.id === id)?.range;
+  metrics.objectives = (o0.objectives || []).map((o) => ({ id: o.id, label: o.label, optional: !!o.optional, pos: o.pos || null, size: sizeOf(o.id), range: rangeOf(o.id) }));
 
   // the game's own tests
   try {
@@ -276,10 +277,21 @@ async function main() {
     envAll = logic.unlockAll ? probeMovementUnlocked(logic, job.params, world.gravity) : envStart;
     metrics.movement = { start: strip(envStart), unlocked: strip(envAll) };
     for (const p of [...envStart.problems, ...envAll.problems]) add('movement probe', false, p);
+    // routes the rules make (world links): count only the ones that carry the player
+    const links = Array.isArray(job.world.links) ? job.world.links : [];
+    const verbs = Array.isArray(job.design?.verbs) ? job.design.verbs : [];
+    const buttonOf = (id) => { const m = /^\s*([abxy])\b/.exec(verbs.find((v) => v.id === id)?.input || ''); return m ? m[1] : null; };
+    const unlock = (s) => { if (!logic.unlockAll) return s; const r = logic.unlockAll(s); return r && typeof r === 'object' ? r : s; };
+    const linkRes = links.length ? probeLinks(logic, job.params, job.world, world, links, { buttonOf, unlock, speed: envAll.speed || 4 }) : [];
+    metrics.links = linkRes;
+    const broken = linkRes.filter((r) => !r.ok);
+    if (links.length) add('links carry the player', !broken.length, broken.map((r) => `link ${r.id} (${r.verb}): ${r.why}`).join('; '));
+    const working = links.filter((l) => linkRes.some((r) => r.id === l.id && r.ok));
+    const atStart = new Set(verbs.filter((v) => !v.unlockedBy).map((v) => v.id));
     const objectives = metrics.objectives.filter((o) => o.pos);
     const required = objectives.filter((o) => !o.optional);
-    const rAll = reachability(world, envAll, objectives);
-    const rStart = reachability(world, envStart, objectives);
+    const rAll = reachability(world, { ...envAll, links: working }, objectives);
+    const rStart = reachability(world, { ...envStart, links: working.filter((l) => atStart.has(l.verb)) }, objectives);
     metrics.reach = { start: rStart.reachable, unlocked: rAll.reachable, unreachable: rAll.unreachable, landShare: rAll.landShare };
     const blocked = rAll.unreachable.filter((u) => required.some((o) => o.id === u.id));
     add('objectives reachable', !blocked.length,

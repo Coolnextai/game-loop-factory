@@ -67,5 +67,8 @@
     { "id": "high", "name": "高塔岛", "center": [62, 38], "radius": 22 },
     { "id": "far", "name": "远礁", "center": [104, 34], "radius": 10 }
   ],
+  "links": [
+    { "id": "updraft-far", "from": "vent-high", "to": "bell-far", "verb": "sail", "oneWay": true, "note": "rise on the vent with the sail open, then sail east to the far reef" }
+  ],
   "spawn": [56, 112]
 }

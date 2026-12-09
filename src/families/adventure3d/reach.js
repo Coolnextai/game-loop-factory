@@ -4,9 +4,37 @@
 // (rise <= climb) or drop down to, and, from an edge, to a column across a gap
 // the probe crossed (gap width for that drop). Water is a floor only if the
 // probe swam. Large solid boxes are platforms on top of their columns.
-// It is an estimate from the player's physics only: vents, vehicles, moving
-// platforms and other rules can make more reachable, so a game's rules may
-// still reach places this misses. It never claims too much on purpose.
+// Routes the rules make (a zipline, a ferry, a vent, a grapple point) are the
+// world's "links": { id, from, to, verb, oneWay } with from/to an object id or
+// [x, z]. A link starts within 3 m of `from` at about its height and lands at
+// `to`. The world stage declares them; the sandbox checks each one by playing
+// (worker.js) and only links that carry the player count there.
+// Anything else the rules do (moving platforms, a vehicle driven anywhere) is
+// not seen: this never claims too much on purpose.
+import { topAt } from './engine/world.js';
+
+/**
+ * Where a link starts and lands: { from: [x, y, z], fromSize, to: [x, y, z], toSize } or
+ * { problem } when an end names no object or lies outside the world.
+ */
+export function linkEnds(world, link) {
+  const end = (e, which) => {
+    if (typeof e === 'string') {
+      const o = world.objects.find((x) => x.id === e);
+      if (!o) return { problem: `link ${link.id}: ${which} "${e}" is not an object id` };
+      return { pos: o.pos.slice(), size: o.size.slice() };
+    }
+    if (Array.isArray(e) && e.length >= 2 && e.every(Number.isFinite)) {
+      const [x, z] = e.length === 3 ? [e[0], e[2]] : e;
+      if (x < 0 || z < 0 || x > world.sizeM[0] || z > world.sizeM[1]) return { problem: `link ${link.id}: ${which} [${e.join(', ')}] is outside the world` };
+      return { pos: [x, topAt(world, x, z), z], size: [0, 0, 0] };
+    }
+    return { problem: `link ${link.id}: ${which} must be an object id or [x, z]` };
+  };
+  const a = end(link?.from, 'from'); const b = end(link?.to, 'to');
+  if (a.problem || b.problem) return { problem: a.problem || b.problem };
+  return { from: a.pos, fromSize: a.size, to: b.pos, toSize: b.size };
+}
 
 function gapFor(env, drop) {
   const g = env.gap || {};
@@ -20,8 +48,9 @@ function gapFor(env, drop) {
 
 /**
  * @param {object} world  loadWorld() result
- * @param {object} env    probeMovement() result: { climb, gap: {0,4,10}, swim }
- * @param {object[]} objectives  [{ id, label, pos: [x, y, z] }]
+ * @param {object} env    probeMovement() result: { climb, gap: {0,4,10}, swim }, and
+ *                        optionally links: [{ id, from, to, oneWay }] (world links that count)
+ * @param {object[]} objectives  [{ id, label, pos: [x, y, z], size?, range? }] (range: done from that far, m)
  * @returns {{ reachable: string[], unreachable: object[], landShare: number, ms: number }}
  */
 export function reachability(world, env, objectives = []) {
@@ -60,6 +89,35 @@ export function reachability(world, env, objectives = []) {
   const dirs = [];
   for (let a = 0; a < 16; a++) dirs.push([Math.cos((a * Math.PI) / 8), Math.sin((a * Math.PI) / 8)]);
 
+  // links: columns near a start lead to the columns where it lands
+  const jumpsTo = new Map();
+  const cellsNear = (p, r, dy) => {
+    const out = [];
+    const R = Math.ceil(r / cell);
+    const px = Math.floor(p[0] / cell); const pz = Math.floor(p[2] / cell);
+    for (let dz = -R; dz <= R; dz++) {
+      for (let dx = -R; dx <= R; dx++) {
+        const j = ci(px + dx, pz + dz);
+        if (j < 0 || !node[j]) continue;
+        if (Math.hypot((px + dx + 0.5) * cell - p[0], (pz + dz + 0.5) * cell - p[2]) > r) continue;
+        if (Math.abs(h[j] - p[1]) <= dy) out.push(j);
+      }
+    }
+    return out;
+  };
+  const addLink = (from, fromSize, to, toSize) => {
+    const starts = cellsNear(from, 3 + Math.max(fromSize[0], fromSize[2]) / 2, 2.5);
+    let lands = cellsNear(to, Math.max(cell, Math.max(toSize[0], toSize[2]) / 2 + 1), 3);
+    if (!lands.length) { const j = ci(Math.floor(to[0] / cell), Math.floor(to[2] / cell)); if (j >= 0) { node[j] = 1; h[j] = Math.max(h[j], to[1]); lands = [j]; } }
+    for (const s of starts) jumpsTo.set(s, [...(jumpsTo.get(s) || []), ...lands]);
+  };
+  for (const l of env.links || []) {
+    const e = linkEnds(world, l);
+    if (e.problem) continue;
+    addLink(e.from, e.fromSize, e.to, e.toSize);
+    if (!l.oneWay) addLink(e.to, e.toSize, e.from, e.fromSize);
+  }
+
   const seen = new Uint8Array(n);
   const queue = [start];
   seen[start] = 1;
@@ -77,6 +135,7 @@ export function reachability(world, env, objectives = []) {
         if (node[j] && !seen[j] && h[j] - hi <= climb) { seen[j] = 1; queue.push(j); }
       }
     }
+    for (const j of jumpsTo.get(i) || []) if (!seen[j]) { seen[j] = 1; queue.push(j); }
     if (!edge || K < 2) continue;
     // jumps and glides across gaps, from edges only
     for (const [ux, uz] of dirs) {
@@ -105,8 +164,10 @@ export function reachability(world, env, objectives = []) {
     // reached when the player stands within 3 m of the object's footprint (a hut to
     // break open is reached from its door, not its centre) and level with some part of it
     const [sx, sy, sz] = Array.isArray(o.size) ? o.size.map((v) => Math.max(0, Number(v) || 0)) : [0, 0, 0];
+    // range: an objective done from afar (a letter thrown into a slot, a target shot)
+    const range = Number(o.range) > 3 ? Math.min(30, Number(o.range)) : 0;
     let best = Infinity;
-    const r = Math.ceil((3 + Math.max(sx, sz) / 2) / cell);
+    const r = Math.ceil(((range || 3) + Math.max(sx, sz) / 2) / cell);
     const ocx = Math.floor(ox / cell); const ocz = Math.floor(oz / cell);
     let ok = false;
     for (let dz = -r; dz <= r && !ok; dz++) {
@@ -117,6 +178,8 @@ export function reachability(world, env, objectives = []) {
         const ez = Math.max(0, Math.abs((ocz + dz + 0.5) * cell - oz) - sz / 2);
         const dy = Number.isFinite(oy) ? oy - h[j] : 0;
         if (Math.hypot(ex, ez) <= 3 && dy <= climb + 1.5 && dy + sy >= -3) ok = true;
+        // from afar: the gap between the standing player (1.8 m tall) and the object
+        else if (range && Math.hypot(Math.hypot(ex, ez), Math.max(0, dy - 1.8, -(dy + sy))) <= range) ok = true;
       }
     }
     if (ok) { reachable.push(o.id); continue; }

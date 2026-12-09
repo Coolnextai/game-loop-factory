@@ -48,7 +48,7 @@ ${directionsText()}
 - interactions: verb x material/object/actor rules, at least 3, with at least 2 verbs. { verb (a verb id or "any"), with, result, appliesTo?: ["player", actor ids] }.
 - worldResponse: { description, raises, lowers }: how the world reacts to what the player does.
 - progression: [{ id, name, grants: [verb ids], where, opens }]: what the player finds that changes what they can do and where they can go. May be empty for a game about mastery of a fixed set.
-- objectives: 2 to 8. { id (also the id of the world object that marks where it is), label (Chinese, short, imperative), approaches: [ways to reach or solve it], optional? }. Use "where": "none" only for an objective with no place.
+- objectives: 2 to 8. { id (also the id of the world object that marks where it is), label (Chinese, short, imperative), approaches: [ways to reach or solve it], optional?, range? (meters: how far from it the player can complete it when a verb acts at a distance, such as a letter thrown into a slot or a target shot; default: next to it) }. Use "where": "none" only for an objective with no place.
 - goal (how to win, one sentence), failure (what happens on a fall or defeat; prefer cheap failure: back to safe ground within seconds).
 - regions: 2 to 5. { id, name (Chinese), landmark (something tall or striking seen from afar), feel }.
 - movement: what the player physically can do AT THE START, measured later by a probe that plays your rules: { climb: highest ledge they get onto (m; every body steps up 0.55 m without jumping), gap: widest gap crossed on level ground (m; 0 if they cannot jump), glide: extra meters across per meter of drop (0 if nothing slows a fall), swim: can they cross deep water, unlocked: the same four numbers with every ability the game grants (omit when abilities do not change movement), notes }. The world will be built for these numbers and the rules must deliver them: places that need an unlocked ability are how progression opens the map.
@@ -91,9 +91,11 @@ const WORLD_FORMAT = `## World spec format (built deterministically by the engin
   "ops": [ terrain operations in order; coordinates and sizes in meters, heights in meters ],
   "objects": [ { "id", "kind", "pos": [x, z] or [x, y, z], "size": [sx, sy, sz], "solid"?: true, "color"?: "#rrggbb", "props"?: {} } ],
   "regions": [ { "id", "name", "center": [x, z], "radius" } ],
+  "links"?: [ { "id", "from": object id or [x, z], "to": object id or [x, z], "verb": design verb id, "oneWay"?: true, "note" } ],
   "spawn": [x, z]
 }
 x runs 0..W*cell, z runs 0..D*cell. pos is the center of the object's bottom face; [x, z] puts it on the ground. Solid objects block bodies and can be stood on (walls, crates, towers, bridges, platforms); non-solid ones are markers, pickups, zones.
+Links are routes the rules make, not the terrain: a zipline between two anchors, a ferry, a vent that lifts, a grapple point, a raft crossing. A link starts within 3 m of "from" at about its height and lands at "to"; the checks count it as a way to get there, and the rules must make it work (a probe stands the player next to "from", steers toward "to" and presses the verb's button). Two-way unless "oneWay".
 Terrain ops:
   noise   { amp, scale, seed }                             rolling unevenness
   hill    { center: [x, z], radius, height, material? }    smooth bump (negative height digs)
@@ -115,7 +117,7 @@ ${WORLD_FORMAT}
 - Every design actor has at least one object whose kind equals the actor id: one object per individual, where it starts (usually "solid": false). The rules spawn actors from these markers.
 - Things the design's interactions name (vents, doors, switches, pickups, hazards) are objects with telling kinds and props the rules can read (for example "props": { "lift": 14 }).
 - Every design region is in "regions" with the same id; every design material is in "materials" with the same id.
-- Build for the movement numbers: a ledge the player must climb is at most movement.climb high; a gap they must cross is at most movement.gap wide on the level, wider only if they start higher (glide); deep water is a wall unless movement.swim. Every required objective must be reachable with movement.unlocked (every ability), at least one with the start movement: a place that only an unlocked ability reaches is how an ability opens the map. Heights are absolute: a plateau of height 6 next to ground of height 1.5 is a 4.5 m cliff. Use terraces, ramps (slope), paths and stepping stones to make routes; use cliffs and water to make choices.
+- Build for the movement numbers: a ledge the player must climb is at most movement.climb high; a gap they must cross is at most movement.gap wide on the level, wider only if they start higher (glide); deep water is a wall unless movement.swim. Every required objective must be reachable with movement.unlocked (every ability) and the links, at least one with the start movement and the links of verbs available at the start: a place that only an unlocked ability reaches is how an ability opens the map. Where a design verb makes a route (zipline, ferry, vent, grapple, vehicle), put a link there rather than a footpath. Heights are absolute: a plateau of height 6 next to ground of height 1.5 is a 4.5 m cliff. Use terraces, ramps (slope), paths and stepping stones to make routes; use cliffs and water to make choices.
 - Landmarks: each region has something tall or striking (a plateau, a tower of solid objects, a ridge) seen from afar. Height differences make the world readable from the third-person camera.
 - The spawn is on safe, dry ground, not inside an object, and a first objective is within about 40 m of it.
 - Small and dense: size 48..100 columns per side with cell 2 is usually right. Leave a margin of water or cliff at the borders (the edge of the world is an invisible wall).
@@ -180,6 +182,7 @@ const CONTRACT = `## The rules module logic.js (contract adventure3d/1; checked 
 - export function selfTests() -> [{ name, pass, detail }]: at least 6 tests, one per verb and one per key interaction (the hazard, an actor's telegraph before its attack hurts, the win). Build tiny worlds inside the tests ({ size: [16, 16], cell: 2, quantize: 0.5, base: { height: 1, material: 'grass' }, materials: { grass: { color: '#6aa85a' } }, ops: [], objects: [...], regions: [], spawn: [16, 16] }); never read world.json. Check outcomes with enough ticks, not exact tick counts. All must pass.
 - The rules must work on any valid world, including a flat one with no objects at all (tests and the movement probe use such worlds): never assume an object exists.
 - Movement must deliver the design's movement numbers when the player runs at a ledge or gap and presses buttons (a probe tries taps, holds, double taps and two-button patterns): climb, gap on the level, extra distance per meter of drop, swimming; at the start, and movement.unlocked after unlockAll.
+- Every world link must carry the player: with every ability unlocked, a player standing next to "from" who steers toward "to" and taps or holds the link verb's button gets to "to" (within 3 m, about its height) in a few seconds. A probe checks each link this way.
 - Fast: step + observe well under 1 ms per tick with 30 actors (no per-tick loops over all terrain columns).
 - Emit 'verb:<id>' for every verb of the design, when it starts.`;
 
@@ -214,7 +217,7 @@ const problemsBlock = (problems) => (problems?.length ? block('Problems the chec
 export function worldSummary(spec) {
   return {
     size: spec.size, cell: spec.cell, sizeM: [spec.size[0] * (spec.cell ?? 2), spec.size[1] * (spec.cell ?? 2)], gravity: spec.gravity ?? 24,
-    waterLevel: spec.waterLevel, materials: spec.materials, objects: spec.objects, regions: spec.regions, spawn: spec.spawn,
+    waterLevel: spec.waterLevel, materials: spec.materials, objects: spec.objects, regions: spec.regions, links: spec.links || [], spawn: spec.spawn,
   };
 }
 

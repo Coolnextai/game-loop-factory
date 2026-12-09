@@ -143,24 +143,23 @@ function stepPlayer(state, world, inp) {
     emit(state, 'verb:leap');
   }
 
-  // sail: hold a while falling, with stamina left
-  const canSail = !b.onGround && b.vel[1] < 0 && inp.held.a && pl.stamina > 0 && !b.inWater;
+  // sail: hold a while falling, with stamina left; an updraft keeps a sail open while it lifts
+  const canSail = !b.onGround && (b.vel[1] < 0 || pl.mode === 'sail') && inp.held.a && pl.stamina > 0 && !b.inWater;
   if (canSail && pl.mode !== 'sail') emit(state, 'verb:sail');
   pl.mode = canSail ? 'sail' : b.onGround ? 'walk' : 'air';
 
   if (pl.mode === 'sail') {
     pl.stamina = Math.max(0, pl.stamina - c.sailDrain * E.DT);
+    // an updraft over a vent catches the sail: it lifts and holds you in its column
+    const draft = E.objectsOfKind(world, 'vent').find((v) => E.distXZ(b.pos, v.pos) < v.size[0] / 2 + 1.5 && b.pos[1] < v.pos[1] + (v.props.lift ?? 12));
     const f = E.forward(pl.yaw);
-    b.vel[0] = E.approach(b.vel[0], f[0] * c.sailSpeed, 10 * E.DT);
-    b.vel[2] = E.approach(b.vel[2], f[2] * c.sailSpeed, 10 * E.DT);
+    const sp = draft ? 1.5 : c.sailSpeed;
+    b.vel[0] = E.approach(b.vel[0], f[0] * sp, 10 * E.DT);
+    b.vel[2] = E.approach(b.vel[2], f[2] * sp, 10 * E.DT);
     if (b.vel[1] < -c.sailSink) b.vel[1] = -c.sailSink;
-    // updrafts over vents
-    for (const v of E.objectsOfKind(world, 'vent')) {
-      const lift = v.props.lift ?? 12;
-      if (E.distXZ(b.pos, v.pos) < v.size[0] / 2 + 1.5 && b.pos[1] < v.pos[1] + lift) {
-        if (b.vel[1] <= 0) emit(state, 'updraft');
-        b.vel[1] = Math.min(6, b.vel[1] + 30 * E.DT);
-      }
+    if (draft) {
+      if (b.vel[1] <= 0) emit(state, 'updraft');
+      b.vel[1] = Math.min(6, b.vel[1] + 30 * E.DT);
     }
   } else {
     const accel = (b.onGround ? 45 : 14) * E.DT;
@@ -463,6 +462,18 @@ export function selfTests() {
       run(b, 30, {});
       return a.player.body.pos[1] > b.player.body.pos[1] + 3 && a.player.body.pos[2] > b.player.body.pos[2] + 2 && a.player.stamina < 100
         ? true : `sail y ${a.player.body.pos[1].toFixed(2)} z ${a.player.body.pos[2].toFixed(2)}, fall y ${b.player.body.pos[1].toFixed(2)}`;
+    }),
+    check('a vent lifts a sailing player high', () => {
+      const s = init(params, tinyWorld({ objects: [{ id: 'v', kind: 'vent', pos: [16, 16], size: [3, 0.2, 3], solid: false, props: { lift: 14 } }] }), 1);
+      step(s, { a: true });
+      let top = 0;
+      // a sail always moves forward: circle over the vent by steering at its centre
+      run(s, 150, (i, st) => {
+        const p = st.player.body.pos; const d = Math.hypot(16 - p[0], 16 - p[2]) || 1;
+        top = Math.max(top, p[1]);
+        return { a: i >= 8, move: [(16 - p[0]) / d, (16 - p[2]) / d] };
+      });
+      return top > 8 ? true : `rose only to ${top.toFixed(1)} m`;
     }),
     check('a strike rings a bell in front of you', () => {
       const s = init(params, tinyWorld({ objects: [{ id: 'b1', kind: 'bell', pos: [16, 17.5], size: [0.8, 2.4, 0.8] }] }), 1);
