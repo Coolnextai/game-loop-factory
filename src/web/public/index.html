@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>许愿玩游戏</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <span class="brand">许愿玩游戏</span>
+    <span class="tagline">说一句想玩什么，做一个能玩的小游戏；再说一句，就改它。</span>
+  </header>
+
+  <main class="layout">
+    <aside class="side">
+      <form id="wish-form" class="wish-form">
+        <label for="wish-text">你想玩什么游戏？</label>
+        <textarea id="wish-text" rows="3" maxlength="500" placeholder="比如：在冰面上滑行，推箱子挡住追我的雪怪，收齐鱼干就能回家"></textarea>
+        <div class="row">
+          <button type="submit" id="wish-submit">许愿</button>
+          <span id="wish-hint" class="hint"></span>
+        </div>
+      </form>
+      <div class="examples" id="examples" aria-label="试试这些">
+        <button type="button">躲开巡逻的狗，偷光院子里的骨头</button>
+        <button type="button">地板会塌，捡完金币前别踩同一块砖两次</button>
+        <button type="button">黑暗迷宫里只有提灯照亮一小圈</button>
+      </div>
+      <h2>我的游戏</h2>
+      <ul id="wish-list" class="wish-list"></ul>
+      <p id="list-empty" class="muted">还没有。许个愿试试。</p>
+    </aside>
+
+    <section class="detail">
+      <div id="empty" class="empty">
+        <p>左边写一句想玩的游戏，点“许愿”。</p>
+        <p class="muted">目前能做的是俯视角网格上的实时小游戏：方向键移动，一个动作键，一张关卡。生成通常要几分钟。</p>
+      </div>
+
+      <div id="game" hidden>
+        <div class="game-head">
+          <h1 id="g-title"></h1>
+          <span id="g-status" class="chip"></span>
+        </div>
+        <p id="g-text" class="wish-text"></p>
+
+        <div id="g-progress" class="progress" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="g-stage"></span>
+        </div>
+        <div id="g-error" class="error" hidden>
+          <p id="g-error-text"></p>
+          <details><summary>技术细节</summary><ul id="g-error-list"></ul></details>
+          <button type="button" id="g-retry" hidden>再试一次</button>
+        </div>
+
+        <div class="frame-wrap">
+          <iframe id="g-frame" sandbox="allow-scripts" title="游戏画面"></iframe>
+          <div id="g-frame-empty" class="frame-empty">游戏做好后在这里玩</div>
+        </div>
+        <p id="g-controls" class="controls"></p>
+
+        <nav id="g-versions" class="versions" aria-label="版本"></nav>
+
+        <form id="revise-form" class="revise-form">
+          <input id="revise-text" maxlength="500" placeholder="再许一个愿来改它：比如“敌人慢一点”“加一扇要钥匙的门”">
+          <button type="submit" id="revise-submit">改一改</button>
+        </form>
+
+        <details class="log">
+          <summary>过程记录</summary>
+          <ol id="g-log"></ol>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

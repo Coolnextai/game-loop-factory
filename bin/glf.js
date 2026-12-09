@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // glf — Game Loop Factory command line.
 import path from 'node:path';
+import os from 'node:os';
 import { existsSync, readFileSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -23,6 +24,10 @@ import { serveStdio } from '../src/mcp/server.js';
 import { writeJson } from '../src/core/util.js';
 import { rateCandidate, loadQuestionnaire, readRatings, importRatings, summarizeRatings, agreement } from '../src/rating/index.js';
 import * as git from '../src/core/git.js';
+import { createWishService } from '../src/wish/index.js';
+import { startWishServer } from '../src/web/server.js';
+import { getFamily } from '../src/families/index.js';
+import { createMockProvider } from '../src/providers/mock.js';
 
 const HELP = `glf — Game Loop Factory (M1)
 
@@ -59,6 +64,18 @@ const HELP = `glf — Game Loop Factory (M1)
   judge [--commit] [-m 说明]              判定未提交的修改（如 coding agent 改的代码）是否比上一个版本好；
                                           --commit：判定接受就提交并打标签
   mcp                                     作为 MCP 服务器运行（stdio），供 Claude Code / Codex 等调用
+
+许愿（玩家用，不需要项目目录）:
+  wish "<一句话>"                         许愿：生成一个能玩的小游戏（版本 v1）
+  wish revise <愿望id> "<一句话>"         再许一个愿来改这个游戏（v2、v3…）；没改成就保持原样
+  wish retry <愿望id>                     没做出来的愿望再试一次
+  wishes                                  列出所有愿望和状态
+  serve [--port 4400] [--host 127.0.0.1]  许愿网页：许愿、看进度、在浏览器里玩、再许愿改它
+      --home DIR          愿望存放目录（默认 GLF_WISH_HOME 或 ~/.glf/wishes）
+      --attempts N        每个愿望最多让模型写几次（默认 3）
+      --no-browser        跳过浏览器检查（没装 Playwright 时自动跳过）
+      --fake              不调模型，直接用火花信使当答案（离线演示、调试流程）
+      --provider/--model/--effort 同 loop
 
 通用选项: --project <dir>（默认当前目录） --quiet --verbose`;
 
@@ -134,6 +151,55 @@ function providerFrom(args) {
     model: args.model || undefined,
     effort: args.effort || undefined,
   });
+}
+
+function wishHome(args) {
+  return path.resolve(args.home || process.env.GLF_WISH_HOME || path.join(os.homedir(), '.glf', 'wishes'));
+}
+
+async function wishService(args) {
+  let provider;
+  if (args.fake) {
+    const ex = await getFamily().exampleAnswer();
+    provider = createMockProvider({ script: [{ ...ex, notes: 'fake: the example game, no model call' }], costPerCall: 0, currency: 'CNY' });
+  } else {
+    provider = providerFrom(args);
+  }
+  let browser = !args['no-browser'];
+  if (browser) {
+    try {
+      const { createRequire } = await import('node:module');
+      createRequire(import.meta.url)('playwright');
+    } catch {
+      browser = false;
+      log.warn('没装 Playwright：跳过浏览器检查（npm i -D playwright && npx playwright install chromium 可以补上）');
+    }
+  }
+  return createWishService({
+    home: wishHome(args),
+    provider,
+    attempts: Number(args.attempts || 3),
+    browser,
+    concurrency: Number(args.jobs || 2),
+  });
+}
+
+const WISH_STAGE = {
+  queued: '排队', generating: '模型在写游戏', files: '整理文件', build: '构建 + 游戏自测',
+  structure: '检查关卡能走通', evaluate: '机器人试玩', browser: '浏览器检查',
+};
+
+function printWishEvent(e) {
+  const t = new Date(e.t).toTimeString().slice(0, 8);
+  if (e.type === 'stage') log.info(`  ${t} ${WISH_STAGE[e.stage] || e.stage}${e.attempt > 1 ? `（第 ${e.attempt} 次）` : ''}`);
+  else if (e.type === 'fixes') log.info(`  ${t} 自动修正：${e.fixes.join('；')}`);
+  else if (e.type === 'problems') log.info(`  ${t} 第 ${e.attempt} 次没通过（${WISH_STAGE[e.stage] || e.stage}）：${e.problems.slice(0, 3).join(' | ').slice(0, 400)}`);
+}
+
+function wishLine(w) {
+  const cur = w.versions.find((v) => v.v === w.current);
+  const status = { queued: '排队中', working: '生成中', ready: '可以玩', failed: '没做出来' }[w.status] || w.status;
+  return `${w.id}  ${padW(status, 8)}  ${cur ? `v${cur.v} 《${cur.title}》` : '—'}  ${w.text.slice(0, 50)}`;
 }
 
 const commands = {
@@ -384,6 +450,70 @@ const commands = {
   },
 
   // stdout is the protocol channel from here on: every log line goes to stderr
+  async wish(args) {
+    const sub = args._[1];
+    const service = await wishService(args);
+    let w;
+    let off = () => {};
+    const follow = (id) => { off = service.on((eid, e) => { if (eid === id) printWishEvent(e); }); };
+    if (sub === 'revise') {
+      const [id, ...rest] = args._.slice(2);
+      if (!id || !rest.length) throw new Error('usage: glf wish revise <愿望id> "<一句话>"');
+      w = await service.revise(id, rest.join(' '));
+      log.info(`改 ${w.id}：${rest.join(' ')}`);
+    } else if (sub === 'retry') {
+      const id = args._[2];
+      if (!id) throw new Error('usage: glf wish retry <愿望id>');
+      w = await service.retry(id);
+      log.info(`再试一次 ${w.id}：${w.text}`);
+    } else {
+      const text = args._.slice(1).join(' ');
+      if (!text) throw new Error('usage: glf wish "<一句话>"');
+      w = await service.create(text);
+      log.info(`许愿 ${w.id}：${w.text}`);
+    }
+    follow(w.id);
+    const done = await service.wait(w.id);
+    off();
+    const cur = done.versions.find((v) => v.v === done.current);
+    const ok = done.status === 'ready' && !done.error;
+    if (ok) {
+      log.info(`\n好了：v${cur.v}《${cur.title}》，${cur.attempts} 次尝试，${cur.seconds} 秒，花费 ${money(cur.cost, cur.currency)}`);
+      log.info(`操作：${cur.controls}`);
+      log.info(`玩：glf serve${args.home ? ` --home ${args.home}` : ''} 然后打开网页；或者 glf play --project ${path.join(service.store.projectDir(done.id))}`);
+      log.info(`再改：glf wish revise ${done.id} "<一句话>"`);
+    } else {
+      log.info(`\n${done.error?.kind === 'revise' ? '这次没改成，游戏保持原样' : '没做出来'}（${done.error?.attempts ?? '?'} 次尝试）。最后的问题：`);
+      for (const p of done.error?.problems || []) log.info(`  - ${p.slice(0, 300)}`);
+      if (!done.current) log.info(`再试：glf wish retry ${done.id}`);
+      process.exitCode = 1;
+    }
+  },
+
+  async wishes(args) {
+    const service = await wishService({ ...args, 'no-browser': true });
+    const all = await service.list();
+    if (!all.length) { log.info(`还没有愿望（${service.home}）。许一个：glf wish "<一句话>"`); return; }
+    log.info(`愿望（${service.home}）：`);
+    for (const w of all) log.info(`  ${wishLine(w)}`);
+  },
+
+  async serve(args) {
+    const service = await wishService(args);
+    const want = Number(args.port ?? 4400);
+    const host = args.host || '127.0.0.1';
+    let server;
+    try {
+      server = await startWishServer({ service, port: want, host });
+    } catch (e) {
+      if (e.code !== 'EADDRINUSE') throw e;
+      server = await startWishServer({ service, port: 0, host });
+    }
+    service.on((id, e) => { if (e.type === 'ready' || e.type === 'failed') log.info(`${id} ${e.type === 'ready' ? `好了 v${e.v}《${e.title}》` : '没成'}`); });
+    log.info(`许愿网页：${server.url}\n愿望存放在 ${service.home}。Ctrl+C 结束（正在做的愿望下次打开会标成中断）。`);
+    await new Promise(() => {});
+  },
+
   async mcp(args, project) {
     logToStderr();
     log.info(`glf mcp: serving ${project.root} on stdio`);
@@ -439,7 +569,7 @@ async function main() {
     if (cmd && !commands[cmd]) process.exitCode = 1;
     return;
   }
-  const needsProject = !['init', 'doctor'].includes(cmd);
+  const needsProject = !['init', 'doctor', 'wish', 'wishes', 'serve'].includes(cmd);
   // Claude Code sets CLAUDE_PROJECT_DIR for the MCP servers it starts
   const dir = args.project || (cmd === 'mcp' && process.env.CLAUDE_PROJECT_DIR) || process.cwd();
   const project = needsProject ? await loadProject(dir) : null;

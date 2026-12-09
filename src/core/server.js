@@ -5,7 +5,7 @@ import http from 'node:http';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
-const TYPES = {
+export const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -13,9 +13,9 @@ const TYPES = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
 };
-const MAX_BODY = 64 * 1024;
+export const MAX_BODY = 64 * 1024;
 
-function readBody(req) {
+export function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];

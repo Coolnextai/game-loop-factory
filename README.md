@@ -10,11 +10,25 @@ M0 实现的是架构图里**玩法列**的最小闭环：改参数、构建、�
 - 能在 Claude Code / Codex 里用一句中文驱动（MCP）；agent 自己改的代码也交给同一个判定。
 - 实测（DeepSeek，2026-12-08）：大模型改进器 8 次运行中 7 次在 2~8 轮内达成全部体验目标，每次花费 ¥0.02~0.4；规则改进器 20 轮未达成。详见 [docs/03](docs/03-里程碑与验收标准.md#第-11-条验收记录deepseek-真实-api2026-12-08)。
 
+## 许愿玩游戏（新方向，搭好了骨架）
+
+说一句想玩什么，得到一个能玩的小游戏；再说一句，就改它。工程结构见 [docs/07](docs/07-许愿：工程结构.md)。
+
+```bash
+glf serve                                    # http://127.0.0.1:4400 许愿网页：许愿、看进度、玩、再许愿改它
+glf wish "躲开巡逻的狗，偷光骨头"              # 命令行许愿（要模型 key，同下文）
+glf wish revise <愿望id> "狗慢一点"
+glf wishes
+glf serve --fake                             # 不调模型，用火花信使当答案，离线看流程
+```
+
+现在只会做“俯视角网格上的实时小游戏”这一类；每个愿望生成的游戏也是一个正常的 glf 项目，下面这些开发者命令都能用在它上面。
+
 ## 快速开始
 
 ```bash
 npm install
-npm test                                     # 72 项测试
+npm test                                     # 81 项测试
 node bin/glf.js doctor                       # 环境检查（Node ≥ 22.13、git、可选 Playwright）
 node bin/glf.js init ~/sc && cd ~/sc         # 从模板新建项目（自带 git 仓库；--template shadow-heist 换潜行模板）
 node <本仓库>/bin/glf.js eval                # 当前版本离目标多远
@@ -139,6 +153,9 @@ node scripts/mcp-agent.mjs ~/my-game "先看看离目标多远，用规则改进
 | `rate summary` | 每个版本的平均分、最近的留言；有同一版本的 AI 和真人评分时显示两者的一致性 |
 | `judge [--commit] [-m 说明]` | 判定未提交的修改（手改或 coding agent 改的代码、关卡、参数）是否比上一个版本好；`--commit` 时接受就提交并打标签 |
 | `mcp` | 作为 MCP 服务器运行（stdio），供 Claude Code / Codex 调用，见上一节 |
+| `wish "一句话"` / `wish revise <id> "一句话"` / `wish retry <id>` | 许愿生成一个小游戏 / 改它 / 没做出来的再试（`--home --attempts --no-browser --fake`） |
+| `wishes` | 列出愿望 |
+| `serve [--port 4400]` | 许愿网页 |
 
 ## 目录
 
@@ -152,6 +169,9 @@ src/providers/             DeepSeek / Claude API / Claude CLI / 模拟
 src/rating/                试玩评分：问卷、试玩记录、AI 评分员、导入与一致性
 src/report/                HTML 报告
 src/mcp/                   MCP 服务器（stdio，只有工具）
+src/wish/                  许愿服务：排队、版本（wish/vN）、事件；流水线（提示 → 回答 → 修正 → 检查门 → 回喂）
+src/families/grid/         网格游戏家族：提示词、机械修正、回答⇄项目文件、检查门、通用 2D 画面
+src/web/                   许愿网页服务器和玩家页面
 templates/spark-courier/   原创模板一：火花信使（躲避追击、收集，Three.js）
 templates/shadow-heist/    原创模板二：影子窃贼（潜行：视野扇区、阴影、警报）
 scripts/                   改进器对比实验（同一起点、同一批留出种子）；mcp-agent.mjs 最小 MCP agent
@@ -167,6 +187,7 @@ test/                      测试
 - [04 风险登记册](docs/04-风险登记册.md)
 - [05 素材与动作，以及做 3A 要什么](docs/05-素材与动作，以及做3A要什么.md)：现在的画面和动作怎么做、M2 素材管线、3A 的差距和现实路径
 - [06 生成器方案](docs/06-生成器方案.md)：从一句话到能调的游戏：玩法家族、流水线、生成器基准、分期；第 10 节是阶段 0 的实测（10 个点子全部做成，通用试玩 AI）。生成的 10 款游戏在 [examples/phase0](examples/phase0/)
+- [07 许愿：工程结构](docs/07-许愿：工程结构.md)：一句话 → 能玩的游戏 → 再一句改它：分层、数据流、磁盘布局、接口、还空着的部分、待人决定的问题
 - [契约](docs/contracts.md) · [交接笔记](docs/HANDOFF.md)
 
 ## 许可
