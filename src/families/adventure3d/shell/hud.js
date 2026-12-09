@@ -1,7 +1,12 @@
 // Generic HUD for adventure3d games: intro card, health, resources, mode,
 // the game's own hud items, objectives with distance and direction, region
 // names, player-facing messages, the end banner and touch controls.
-// Built from observe() and meta only.
+// Built from observe() and meta only. Big worlds add the compass and map (atlas.js),
+// the journal (observe().journal) and the prompt of what can be done here (observe().prompt).
+import { createAtlas } from './atlas.js';
+
+// common movement modes in the player's language; any other mode shows as the rules name it
+const MODES = { walk: '步行', run: '奔跑', air: '空中', jump: '空中', glide: '滑翔', swim: '游水', climb: '攀爬', fly: '飞行', fall: '下落', dash: '冲刺', ride: '骑乘', boat: '行船', sled: '滑行' };
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -12,7 +17,7 @@ const el = (tag, cls, text) => {
 
 const BUTTON_KEYS = { a: 'Space', b: 'J', x: 'K', y: 'L' };
 
-export function createHud({ meta, title, pitch, headless }) {
+export function createHud({ meta, title, pitch, headless, world }) {
   const root = document.getElementById('hud');
   const left = el('div', 'panel left');
   const right = el('div', 'panel right');
@@ -21,13 +26,18 @@ export function createHud({ meta, title, pitch, headless }) {
   const banner = el('div', 'banner');
   banner.hidden = true;
   const legend = el('div', 'legend');
-  root.append(left, right, toasts, regionName, banner, legend);
+  const prompt = el('div', 'prompt');
+  prompt.hidden = true;
+  root.append(left, right, toasts, regionName, banner, prompt, legend);
+  const atlas = world ? createAtlas(world, root) : null;
+  let journalSeen = 0;
 
   const controls = Object.entries(meta.controls || {}).filter(([, label]) => label);
   legend.textContent = [
     'WASD 移动',
     ...controls.map(([k, label]) => `${BUTTON_KEYS[k] || k} ${label}`),
     '←→ / 拖动 转镜头',
+    ...(atlas ? ['M 地图'] : []),
     'R 重来',
   ].join('   ·   ');
 
@@ -39,6 +49,7 @@ export function createHud({ meta, title, pitch, headless }) {
   list.append(el('li', '', 'WASD 移动（相对镜头）'));
   for (const [k, label] of controls) list.append(el('li', '', `${BUTTON_KEYS[k] || k}　${label}`));
   list.append(el('li', '', '←→ ↑↓ 或鼠标拖动 转镜头 · C 镜头回正'));
+  if (atlas) list.append(el('li', '', 'M　地图和手记'));
   intro.append(list, el('p', 'start', '点击或按任意键开始'));
   intro.hidden = !!headless;
   document.body.append(intro);
@@ -65,6 +76,10 @@ export function createHud({ meta, title, pitch, headless }) {
 
   function onStep(obs) {
     for (const m of obs.messages || []) toast(String(m));
+    const j = Array.isArray(obs.journal) ? obs.journal : [];
+    for (let k = journalSeen; k < j.length; k++) toast(`手记：${j[k].title || ''}`, 'journal');
+    journalSeen = j.length;
+    if (atlas) atlas.track(obs);
     if (obs.region !== lastRegion) {
       if (obs.region) { regionName.textContent = obs.region; regionUntil = performance.now() + 2200; }
       lastRegion = obs.region;
@@ -72,6 +87,8 @@ export function createHud({ meta, title, pitch, headless }) {
   }
 
   function onReset(obs) {
+    journalSeen = Array.isArray(obs.journal) ? obs.journal.length : 0;
+    if (atlas) { atlas.reset(); atlas.track(obs); }
     lastRegion = obs.region;
     regionName.textContent = obs.region || '';
     regionUntil = performance.now() + 2200;
@@ -101,7 +118,7 @@ export function createHud({ meta, title, pitch, headless }) {
       left.append(row);
     }
     const info = [];
-    if (p.mode) info.push(p.mode);
+    if (p.mode) info.push(MODES[p.mode] || p.mode);
     for (const h of obs.hud || []) info.push(`${h.label} ${h.value}`);
     if (info.length) left.append(el('div', 'info', info.join(' · ')));
 
@@ -121,6 +138,11 @@ export function createHud({ meta, title, pitch, headless }) {
       }
       right.append(row);
     }
+
+    right.hidden = !right.childElementCount;
+    prompt.hidden = !obs.prompt;
+    if (obs.prompt) prompt.textContent = String(obs.prompt);
+    if (atlas) atlas.update(obs, cam);
 
     const now = performance.now();
     regionName.style.opacity = now < regionUntil ? '1' : '0';
@@ -179,5 +201,5 @@ export function createHud({ meta, title, pitch, headless }) {
     return t;
   }
 
-  return { render, onStep, onReset, dismissIntro, touchControls, toast, paused: () => introOpen };
+  return { render, onStep, onReset, dismissIntro, touchControls, toast, paused: () => introOpen, atlas };
 }

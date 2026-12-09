@@ -21,6 +21,7 @@
 //   cam:<deg> | cam:behind      turn the camera, or put it behind the player
 //   pitch:<rad>                 camera pitch
 //   intro                       show the start card and print its text; plays nothing
+//   map:1 | map:0               open (or close) the map for the screenshot
 //
 // Needs playwright with Chromium (the same as the browser gate). A build directory is the one the
 // browser gate checks, e.g. <project>/.glf/builds/<id>.
@@ -34,6 +35,7 @@ try { ({ chromium } = require('playwright')); } catch { console.error('playwrigh
 const [root, sessFile, ...segs] = process.argv.slice(2);
 if (!root || !sessFile) { console.error('usage: node scripts/play.cjs <buildDir> <session.json> [segment ...]'); process.exit(2); }
 const sess = fs.existsSync(sessFile) ? JSON.parse(fs.readFileSync(sessFile, 'utf8')) : { log: [], cam: null, pitch: 0.38, shots: 0 };
+let mapOpen = false;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
 const srv = http.createServer((req, res) => {
@@ -69,7 +71,7 @@ async function main() {
     const msgs = [];
     for (const seg of segs) await play(page, seg, msgs);
     const shot = shotPath(String(++sess.shots).padStart(2, '0'));
-    await page.evaluate(([y, p]) => { const g = window.__game; g.camera.yaw = y; g.camera.pitch = p; g.render(); }, [sess.cam, sess.pitch]);
+    await page.evaluate(([y, p, m]) => { const g = window.__game; g.camera.yaw = y; g.camera.pitch = p; if (g.map) g.map(m); g.render(); }, [sess.cam, sess.pitch, mapOpen]);
     await page.waitForTimeout(250);
     await page.screenshot({ path: shot });
     const o = await page.evaluate(() => {
@@ -107,6 +109,7 @@ async function play(page, seg, msgs) {
     return;
   }
   if (what === 'pitch') { sess.pitch = Number(nStr); return; }
+  if (what === 'map') { mapOpen = nStr === '1'; return; }
   if (/^m-?[\d.]+,-?[\d.]+/.test(what)) {
     const [d, bt = ''] = what.slice(1).split('+');
     const act = { move: d.split(',').map(Number) };

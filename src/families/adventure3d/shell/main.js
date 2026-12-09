@@ -17,7 +17,7 @@ let cur = prev;
 
 document.title = config.title || logic.meta.id;
 const view = createView(document.getElementById('view'), world, { sky: config.sky, light: config.light });
-const hud = createHud({ meta: logic.meta, title: config.title, pitch: config.pitch, headless });
+const hud = createHud({ meta: logic.meta, title: config.title, pitch: config.pitch, headless, world });
 
 // ---- camera
 const cam = { yaw: 0, pitch: 0.38, dist: 9, touched: -1e9 };
@@ -37,6 +37,7 @@ window.addEventListener('keydown', (e) => {
   if (KEY_BUTTON[e.code]) pressedOnce.add(KEY_BUTTON[e.code]);
   if (e.code === 'KeyR') { reset((seed + 1) >>> 0); return; }
   if (e.code === 'KeyC') resetCamera();
+  if (e.code === 'KeyM' && hud.atlas) hud.atlas.toggle();
   keys.add(e.code);
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
@@ -145,6 +146,8 @@ window.__game = {
   runSelfTests: () => logic.selfTests(),
   camera: cam,
   render() { draw(1); },
+  map(open) { if (hud.atlas) { hud.atlas.toggle(open); draw(1); } },
+  known: () => (hud.atlas ? hud.atlas.known() : null),
 };
 
 function lerpObs(a, b, t) {

@@ -20,26 +20,18 @@
 //            pos is the center of the bottom face; y omitted = standing on the ground
 //   regions: [ { id, name, center: [x, z], radius } ]
 //   spawn: [x, z]
+//   seed: 1                 randomness of the blueprint parts below
+//   biomes, borders, kinds, sites, scatter: the blueprint of a big world (gen.js)
 // }
+// Build order: base, biomes, ops, quantize, biome paint (rock, snow, shore), sites (flattened),
+// hand-placed objects, scatter. Objects get a spatial index so collision stays fast with thousands.
 import { hashValue, clamp } from './core.js';
+import { GEN_OPS, valueNoise, applyBiomes, paintBiomes, placeSites, scatterThings, genProblems, mulberry } from './gen.js';
 
 const REGISTRY = new Map();
-const MAX_SIZE = 160;
+const MAX_SIZE = 512;
+const BUCKET = 16;
 
-// smooth deterministic value noise in [-1, 1]
-function hash2(x, z, seed) {
-  let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(seed | 0, 1274126177);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return (((h ^ (h >>> 16)) >>> 0) / 4294967295) * 2 - 1;
-}
-function valueNoise(x, z, seed) {
-  const x0 = Math.floor(x); const z0 = Math.floor(z);
-  const fx = x - x0; const fz = z - z0;
-  const sx = fx * fx * (3 - 2 * fx); const sz = fz * fz * (3 - 2 * fz);
-  const a = hash2(x0, z0, seed); const b = hash2(x0 + 1, z0, seed);
-  const c = hash2(x0, z0 + 1, seed); const d = hash2(x0 + 1, z0 + 1, seed);
-  return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sz;
-}
 const smooth = (t) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
 
 function segDist(px, pz, ax, az, bx, bz) {
@@ -137,6 +129,7 @@ export const OPS = {
       if ((x - cx) ** 2 + (z - cz) ** 2 <= r * r) w.setMat(i, op.material);
     });
   },
+  ...GEN_OPS,
 };
 
 /** Problems with a spec that would make building fail or the world unusable; [] if fine. */
@@ -162,6 +155,7 @@ export function specProblems(spec) {
   for (const r of spec.regions || []) {
     if (typeof r.id !== 'string' || !Array.isArray(r.center) || !Number.isFinite(r.radius)) p.push(`region ${JSON.stringify(r).slice(0, 60)} needs id, center [x, z], radius`);
   }
+  p.push(...genProblems(spec));
   return p;
 }
 
@@ -174,6 +168,7 @@ export function loadWorld(spec) {
   if (problems.length) throw new Error(`bad world spec: ${problems.join('; ')}`);
   const [W, D] = spec.size;
   const cell = spec.cell ?? 2;
+  const waterLevel = spec.waterLevel ?? -1000;
   const materialIds = [];
   const matIndex = new Map();
   const matOf = (m) => {
@@ -183,45 +178,148 @@ export function loadWorld(spec) {
   const base = spec.base || {};
   const heights = new Array(W * D).fill(base.height ?? 1);
   const mats = new Array(W * D).fill(matOf(base.material || 'ground'));
+  const biome = new Array(W * D).fill(-1);
+  const painted = new Uint8Array(W * D);
+  const biomeIds = (spec.biomes || []).map((b) => b.id);
   const w = {
-    heights,
-    setMat: (i, m) => { mats[i] = matOf(m); },
+    W, D, cell, waterLevel, heights, biome, biomeIds, painted,
+    // ops paint (and mark the column painted); biomes paint without marking
+    setMat: (i, m, fromBiome = false) => { mats[i] = matOf(m); if (!fromBiome) painted[i] = 1; },
     // f(index, x, z) with x, z the column's center in meters
     forEach(f) { for (let cz = 0; cz < D; cz++) for (let cx = 0; cx < W; cx++) f(cz * W + cx, (cx + 0.5) * cell, (cz + 0.5) * cell); },
+    forEachCell(f) { for (let cz = 0; cz < D; cz++) for (let cx = 0; cx < W; cx++) f(cz * W + cx, cx, cz, (cx + 0.5) * cell, (cz + 0.5) * cell); },
+    ground(x, z) {
+      const cx = Math.floor(x / cell); const cz = Math.floor(z / cell);
+      return cx < 0 || cz < 0 || cx >= W || cz >= D ? 1e4 : heights[cz * W + cx];
+    },
   };
+  applyBiomes(w, spec);
   for (const op of spec.ops || []) OPS[op.op](w, op);
   const q = spec.quantize ?? 0.5;
-  for (let i = 0; i < heights.length; i++) {
-    let h = heights[i];
-    if (q > 0) h = Math.round(h / q) * q;
-    heights[i] = Math.round(h * 1000) / 1000;
-  }
+  const snap = () => {
+    for (let i = 0; i < heights.length; i++) {
+      let h = heights[i];
+      if (q > 0) h = Math.round(h / q) * q;
+      heights[i] = Math.round(h * 1000) / 1000;
+    }
+  };
+  snap();
+  paintBiomes(w, spec);
+  const rnd = mulberry(((spec.seed ?? 1) * 2654435761) >>> 0);
+  const sites = placeSites(w, spec, rnd);
+  snap();
   const world = {
     id, W, D, cell,
     sizeM: [W * cell, D * cell],
     gravity: spec.gravity ?? 24,
-    waterLevel: spec.waterLevel ?? -1000,
+    waterLevel,
     heights, mats, materialIds,
+    biome: spec.biomes?.length ? biome : null,
+    biomeIds,
     materials: spec.materials || {},
+    kinds: spec.kinds || {},
     regions: (spec.regions || []).map((r) => ({ id: r.id, name: r.name || r.id, center: [r.center[0], r.center[1]], radius: r.radius })),
+    places: sites.places,
     objects: [],
     boxes: [],
     spawn: null,
   };
-  world.objects = (spec.objects || []).map((o) => {
+  const toObject = (o) => {
     const [x, z] = o.pos.length === 3 ? [o.pos[0], o.pos[2]] : [o.pos[0], o.pos[1]];
     const y = o.pos.length === 3 ? o.pos[1] : columnHeight(world, x, z);
-    return {
+    const out = {
       id: o.id, kind: o.kind, pos: [x, y, z], size: o.size.slice(),
       solid: o.solid !== false, color: o.color || null, props: o.props ? JSON.parse(JSON.stringify(o.props)) : {},
     };
-  });
+    if (o.shape) out.shape = o.shape;
+    return out;
+  };
+  const placed = (spec.objects || []).map(toObject);
+  const usedIds = new Set([...placed.map((o) => o.id), ...sites.objects.map((o) => o.id)]);
+  const taken = sites.taken.concat(placed.map((o) => ({ x: o.pos[0], z: o.pos[2], r: Math.max(o.size[0], o.size[2]) / 2 + 1 })));
+  const things = scatterThings(w, spec, rnd, taken, usedIds);
+  world.objects = [...placed, ...sites.objects.map(toObject), ...things.map(toObject)];
   world.boxes = world.objects.filter((o) => o.solid).map(boxOf);
+  world.index = indexOf(world, world.objects.map((o) => boxOf(o)));
+  world.boxIndex = indexOf(world, world.boxes);
+  world.landmarks = [
+    ...world.places.filter((p) => p.landmark).map((p) => ({ id: p.id, name: p.name, pos: p.pos.slice(), height: landmarkHeight(world, p) })),
+    ...world.objects.filter((o) => o.props.landmark).map((o) => ({ id: o.id, name: o.props.name || o.kind, pos: o.pos.slice(), height: o.size[1] })),
+  ];
   const [sx, sz] = spec.spawn;
   world.spawn = [sx, topAt(world, sx, sz), sz];
   deepFreeze(world);
   REGISTRY.set(id, world);
   return world;
+}
+
+function landmarkHeight(world, place) {
+  let top = 0;
+  for (const id of place.parts) {
+    const o = world.objects.find((x) => x.id === id);
+    if (o) top = Math.max(top, o.pos[1] + o.size[1] - place.pos[1]);
+  }
+  return top;
+}
+
+// a bucket grid over the world: buckets[b] lists indices into `boxes` whose footprint touches bucket b
+function indexOf(world, boxes) {
+  const nx = Math.ceil(world.sizeM[0] / BUCKET) + 1; const nz = Math.ceil(world.sizeM[1] / BUCKET) + 1;
+  const buckets = Array.from({ length: nx * nz }, () => []);
+  boxes.forEach((b, k) => {
+    const x0 = clamp(Math.floor(b.min[0] / BUCKET), 0, nx - 1); const x1 = clamp(Math.floor(b.max[0] / BUCKET), 0, nx - 1);
+    const z0 = clamp(Math.floor(b.min[2] / BUCKET), 0, nz - 1); const z1 = clamp(Math.floor(b.max[2] / BUCKET), 0, nz - 1);
+    for (let bz = z0; bz <= z1; bz++) for (let bx = x0; bx <= x1; bx++) buckets[bz * nx + bx].push(k);
+  });
+  return { nx, nz, buckets };
+}
+
+const EMPTY = Object.freeze([]);
+function queryIndex(index, list, x0, z0, x1, z1) {
+  if (!index) return list;
+  const { nx, nz, buckets } = index;
+  const bx0 = clamp(Math.floor(x0 / BUCKET), 0, nx - 1); const bx1 = clamp(Math.floor(x1 / BUCKET), 0, nx - 1);
+  const bz0 = clamp(Math.floor(z0 / BUCKET), 0, nz - 1); const bz1 = clamp(Math.floor(z1 / BUCKET), 0, nz - 1);
+  if (bx0 === bx1 && bz0 === bz1) {
+    const ids = buckets[bz0 * nx + bx0];
+    return ids.length ? ids.map((k) => list[k]) : EMPTY;
+  }
+  const seen = new Set();
+  const out = [];
+  for (let bz = bz0; bz <= bz1; bz++) {
+    for (let bx = bx0; bx <= bx1; bx++) {
+      for (const k of buckets[bz * nx + bx]) if (!seen.has(k)) { seen.add(k); out.push(list[k]); }
+    }
+  }
+  return out;
+}
+
+/** Solid static boxes whose footprint may touch the rectangle [x0, x1] x [z0, z1] (a superset). */
+export function boxesIn(world, x0, z0, x1, z1) {
+  return queryIndex(world.boxIndex, world.boxes, x0, z0, x1, z1);
+}
+
+/** World objects (solid or not) within radius r of (x, z) on the ground plane, nearest first; kind optional. */
+export function objectsNear(world, x, z, r, kind = null) {
+  return queryIndex(world.index, world.objects, x - r, z - r, x + r, z + r)
+    .filter((o) => (!kind || o.kind === kind) && Math.hypot(o.pos[0] - x, o.pos[2] - z) <= r)
+    .sort((a, b) => Math.hypot(a.pos[0] - x, a.pos[2] - z) - Math.hypot(b.pos[0] - x, b.pos[2] - z));
+}
+
+/** The biome id at (x, z), or null (no biomes, or outside). */
+export function biomeAt(world, x, z) {
+  if (!world.biome) return null;
+  const i = cellIndex(world, x, z);
+  return i < 0 ? null : (world.biomeIds[world.biome[i]] ?? null);
+}
+
+/** Places (site instances) whose footprint contains (x, z) or lies within `pad` meters, nearest first. */
+export function placesNear(world, x, z, pad = 0) {
+  return world.places
+    .map((p) => ({ p, d: Math.hypot(p.pos[0] - x, p.pos[2] - z) }))
+    .filter((q) => q.d <= q.p.radius + pad)
+    .sort((a, b) => a.d - b.d)
+    .map((q) => q.p);
 }
 
 /** The world a state belongs to (state.worldId, set by the game's init). */
@@ -261,11 +359,14 @@ export function materialAt(world, x, z) {
   return i < 0 ? null : world.materialIds[world.mats[i]];
 }
 
+/** True if `gone` (an array or a Set of object ids) holds id. */
+export const isGone = (gone, id) => (gone instanceof Set ? gone.has(id) : gone.includes(id));
+
 /** Highest standing surface at (x, z): terrain or the top of a static box (less the `gone` ids). */
 export function topAt(world, x, z, below = Infinity, gone = null) {
   let h = columnHeight(world, x, z);
-  for (const b of world.boxes) {
-    if (gone && gone.includes(b.id)) continue;
+  for (const b of boxesIn(world, x, z, x, z)) {
+    if (gone && isGone(gone, b.id)) continue;
     if (x >= b.min[0] && x <= b.max[0] && z >= b.min[2] && z <= b.max[2] && b.max[1] > h && b.max[1] <= below) h = b.max[1];
   }
   return h;
@@ -286,5 +387,10 @@ export function regionAt(world, x, z) {
   return best;
 }
 
-export const objectById = (world, id) => world.objects.find((o) => o.id === id) || null;
+const BY_ID = new WeakMap();
+export const objectById = (world, id) => {
+  let m = BY_ID.get(world);
+  if (!m) { m = new Map(world.objects.map((o) => [o.id, o])); BY_ID.set(world, m); }
+  return m.get(id) || null;
+};
 export const objectsOfKind = (world, kind) => world.objects.filter((o) => o.kind === kind);

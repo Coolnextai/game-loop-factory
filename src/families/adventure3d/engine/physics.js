@@ -4,7 +4,7 @@
 // a jump, a glide or a vehicle is: the rules make those from velocities,
 // gravity scale and the flags below.
 import { DT, sub, len } from './core.js';
-import { columnHeight } from './world.js';
+import { columnHeight, boxesIn, isGone } from './world.js';
 
 /**
  * A new body. pos is the center of the feet.
@@ -45,21 +45,22 @@ const overlapXZ = (b, x, z, r) => x + r > b.min[0] && x - r < b.max[0] && z + r 
  */
 export function floorUnder(world, x, z, r, feet, reach, extra = [], gone = null) {
   let g = terrainUnder(world, x, z, r);
-  for (const b of boxesWith(world, extra, gone)) {
+  for (const b of boxesWith(world, extra, gone, x - r, z - r, x + r, z + r)) {
     if (overlapXZ(b, x, z, r) && b.max[1] <= feet + reach && b.max[1] > g) g = b.max[1];
   }
   return g;
 }
 
-// static boxes of the world (less the ones the rules removed) plus the caller's moving or changing ones
-function boxesWith(world, extra, gone) {
-  const base = gone && gone.length ? world.boxes.filter((b) => !gone.includes(b.id)) : world.boxes;
+// static boxes of the world near a rectangle (less the ones the rules removed) plus the caller's moving or changing ones
+function boxesWith(world, extra, gone, x0, z0, x1, z1) {
+  const near = boxesIn(world, x0, z0, x1, z1);
+  const base = gone && (gone.size ?? gone.length) && near.length ? near.filter((b) => !isGone(gone, b.id)) : near;
   return extra && extra.length ? base.concat(extra) : base;
 }
 
 function blockedAt(world, body, x, z, feet, tol, extra, gone) {
   if (terrainUnder(world, x, z, body.r) > feet + tol) return true;
-  for (const b of boxesWith(world, extra, gone)) {
+  for (const b of boxesWith(world, extra, gone, x - body.r, z - body.r, x + body.r, z + body.r)) {
     if (!overlapXZ(b, x, z, body.r)) continue;
     if (b.max[1] <= feet + tol) continue; // low enough to step on
     if (b.min[1] >= feet + body.h) continue; // above the head
@@ -106,7 +107,8 @@ export function moveBody(world, body, extra = [], dt = DT, gone = null) {
   // vertical
   let y = body.pos[1] + body.vel[1] * dt;
   if (body.vel[1] > 0) {
-    for (const b of boxesWith(world, extra, gone)) {
+    const r = body.r;
+    for (const b of boxesWith(world, extra, gone, body.pos[0] - r, body.pos[2] - r, body.pos[0] + r, body.pos[2] + r)) {
       if (overlapXZ(b, body.pos[0], body.pos[2], body.r) && b.min[1] >= feet0 + body.h - 1e-6 && b.min[1] < y + body.h) {
         y = b.min[1] - body.h;
         body.vel[1] = 0;
@@ -177,7 +179,7 @@ export function raycast(world, from, dir, maxDist, stepLen = 0.25) {
   for (let t = 0; t <= maxDist; t += stepLen) {
     const p = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
     if (p[1] < columnHeight(world, p[0], p[2])) return { hit: true, dist: t, point: p, objectId: null };
-    for (const b of world.boxes) {
+    for (const b of boxesIn(world, p[0], p[2], p[0], p[2])) {
       if (p[0] >= b.min[0] && p[0] <= b.max[0] && p[1] >= b.min[1] && p[1] <= b.max[1] && p[2] >= b.min[2] && p[2] <= b.max[2]) {
         return { hit: true, dist: t, point: p, objectId: b.id };
       }

@@ -1,0 +1,635 @@
+{
+  "size": [
+    480,
+    480
+  ],
+  "cell": 2,
+  "gravity": 24,
+  "waterLevel": 0,
+  "quantize": 0.5,
+  "seed": 11,
+  "base": {
+    "height": 4,
+    "material": "grass"
+  },
+  "materials": {
+    "grass": {
+      "color": "#a9bd5e",
+      "name": "干草"
+    },
+    "scrub": {
+      "color": "#6f7f45",
+      "name": "刺丛地"
+    },
+    "basalt": {
+      "color": "#4b4a52",
+      "name": "黑石"
+    },
+    "lichen": {
+      "color": "#9fae93",
+      "name": "苔"
+    },
+    "marsh": {
+      "color": "#5d7a58",
+      "name": "湿泥"
+    },
+    "sand": {
+      "color": "#dccb8e",
+      "name": "沙"
+    },
+    "ash": {
+      "color": "#3c3836",
+      "name": "灰"
+    },
+    "fire": {
+      "color": "#ff7a1a",
+      "name": "火"
+    }
+  },
+  "biomes": [
+    {
+      "id": "prairie",
+      "name": "长草原",
+      "at": [
+        [
+          480,
+          640
+        ],
+        [
+          300,
+          720
+        ],
+        [
+          660,
+          700
+        ],
+        [
+          470,
+          330
+        ]
+      ],
+      "height": 5,
+      "amp": 3,
+      "scale": 110,
+      "material": "grass",
+      "shore": "sand"
+    },
+    {
+      "id": "thorn",
+      "name": "刺林",
+      "at": [
+        [
+          190,
+          420
+        ],
+        [
+          770,
+          520
+        ]
+      ],
+      "height": 7,
+      "amp": 4,
+      "scale": 60,
+      "material": "scrub",
+      "rock": "basalt"
+    },
+    {
+      "id": "basalt",
+      "name": "黑石台地",
+      "at": [
+        [
+          830,
+          250
+        ],
+        [
+          160,
+          190
+        ]
+      ],
+      "height": 15,
+      "amp": 12,
+      "scale": 90,
+      "ridged": true,
+      "material": "basalt",
+      "top": {
+        "material": "lichen",
+        "above": 34
+      }
+    },
+    {
+      "id": "fen",
+      "name": "苇沼",
+      "at": [
+        [
+          520,
+          870
+        ],
+        [
+          850,
+          800
+        ]
+      ],
+      "height": 0.8,
+      "amp": 1,
+      "scale": 40,
+      "material": "marsh",
+      "shore": "sand"
+    }
+  ],
+  "borders": {
+    "warp": 80,
+    "blend": 26
+  },
+  "ops": [
+    {
+      "op": "coast",
+      "width": 80,
+      "depth": 5,
+      "beach": "sand"
+    },
+    {
+      "op": "range",
+      "points": [
+        [
+          760,
+          110
+        ],
+        [
+          880,
+          290
+        ],
+        [
+          860,
+          430
+        ]
+      ],
+      "width": 90,
+      "height": 22
+    },
+    {
+      "op": "plateau",
+      "center": [
+        430,
+        196
+      ],
+      "radius": 44,
+      "height": 22,
+      "slope": 0,
+      "material": "grass"
+    },
+    {
+      "op": "plateau",
+      "center": [
+        452,
+        172
+      ],
+      "radius": 34,
+      "height": 34,
+      "slope": 0,
+      "material": "grass"
+    },
+    {
+      "op": "plateau",
+      "center": [
+        480,
+        150
+      ],
+      "radius": 26,
+      "height": 46,
+      "slope": 0,
+      "material": "basalt"
+    },
+    {
+      "op": "river",
+      "points": [
+        [
+          548,
+          190
+        ],
+        [
+          600,
+          330
+        ],
+        [
+          580,
+          480
+        ],
+        [
+          650,
+          640
+        ],
+        [
+          720,
+          800
+        ],
+        [
+          770,
+          960
+        ]
+      ],
+      "width": 12,
+      "bank": 8,
+      "depth": 1.5,
+      "bankMaterial": "sand"
+    }
+  ],
+  "kinds": {
+    "thorn": {
+      "shape": "bush",
+      "color": "#55663a",
+      "name": "刺丛"
+    },
+    "acacia": {
+      "shape": "tree",
+      "color": "#7a8f3c",
+      "name": "伞树"
+    },
+    "boulder": {
+      "shape": "rock",
+      "color": "#5a5860",
+      "name": "黑石块"
+    },
+    "reed": {
+      "shape": "bush",
+      "color": "#8a9a5a",
+      "name": "苇"
+    },
+    "hut": {
+      "shape": "hut",
+      "color": "#a9845a",
+      "name": "牧人棚"
+    },
+    "ruin": {
+      "shape": "box",
+      "color": "#5c534c",
+      "name": "焦墙"
+    },
+    "pit": {
+      "shape": "ring",
+      "color": "#ff9f43",
+      "name": "火塘"
+    },
+    "stone": {
+      "shape": "pillar",
+      "color": "#c9bfa8",
+      "name": "刻石"
+    },
+    "watch": {
+      "shape": "tower",
+      "color": "#9a8f80",
+      "name": "望火石"
+    },
+    "well": {
+      "shape": "cone",
+      "color": "#d9480f",
+      "name": "火眼"
+    },
+    "jar": {
+      "shape": "dome",
+      "color": "#c48a4a",
+      "name": "陶火罐"
+    },
+    "feather": {
+      "shape": "crystal",
+      "color": "#f1e9ff",
+      "name": "鸮羽"
+    },
+    "brazier": {
+      "shape": "ring",
+      "color": "#ffb703",
+      "name": "古火盆"
+    }
+  },
+  "sites": [
+    {
+      "id": "camp",
+      "name": "牧人营地",
+      "count": 6,
+      "biomes": [
+        "prairie"
+      ],
+      "spacing": 170,
+      "parts": [
+        {
+          "kind": "hut",
+          "at": [
+            0,
+            0
+          ],
+          "size": [
+            5,
+            3.6,
+            5
+          ]
+        },
+        {
+          "kind": "pit",
+          "at": [
+            6,
+            2
+          ],
+          "size": [
+            2,
+            1,
+            2
+          ],
+          "solid": false
+        },
+        {
+          "kind": "stone",
+          "at": [
+            -4,
+            5
+          ],
+          "size": [
+            0.8,
+            1.8,
+            0.8
+          ]
+        }
+      ]
+    },
+    {
+      "id": "watch",
+      "name": "望火石",
+      "count": 5,
+      "spacing": 220,
+      "landmark": true,
+      "maxRelief": 10,
+      "parts": [
+        {
+          "kind": "watch",
+          "at": [
+            0,
+            0
+          ],
+          "size": [
+            4,
+            20,
+            4
+          ]
+        },
+        {
+          "kind": "stone",
+          "at": [
+            3.5,
+            3
+          ],
+          "size": [
+            0.8,
+            1.8,
+            0.8
+          ]
+        }
+      ]
+    },
+    {
+      "id": "well",
+      "name": "火眼",
+      "count": 4,
+      "biomes": [
+        "basalt",
+        "thorn"
+      ],
+      "spacing": 200,
+      "maxRelief": 10,
+      "parts": [
+        {
+          "kind": "well",
+          "at": [
+            0,
+            0
+          ],
+          "size": [
+            3,
+            1.5,
+            3
+          ],
+          "solid": false
+        },
+        {
+          "kind": "boulder",
+          "at": [
+            3.5,
+            0
+          ],
+          "size": [
+            2,
+            1.4,
+            2
+          ]
+        },
+        {
+          "kind": "boulder",
+          "at": [
+            -3,
+            2
+          ],
+          "size": [
+            2,
+            1.2,
+            2
+          ]
+        },
+        {
+          "kind": "stone",
+          "at": [
+            0,
+            -4.5
+          ],
+          "size": [
+            0.8,
+            1.8,
+            0.8
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hamlet",
+      "name": "焦村",
+      "count": 3,
+      "biomes": [
+        "thorn"
+      ],
+      "spacing": 220,
+      "parts": [
+        {
+          "kind": "ruin",
+          "at": [
+            0,
+            0
+          ],
+          "size": [
+            6,
+            2.5,
+            4
+          ]
+        },
+        {
+          "kind": "ruin",
+          "at": [
+            7,
+            4
+          ],
+          "size": [
+            4,
+            2,
+            4
+          ]
+        },
+        {
+          "kind": "jar",
+          "at": [
+            2,
+            6
+          ],
+          "size": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "solid": false
+        },
+        {
+          "kind": "stone",
+          "at": [
+            -4,
+            -4
+          ],
+          "size": [
+            0.8,
+            1.8,
+            0.8
+          ]
+        }
+      ]
+    }
+  ],
+  "scatter": [
+    {
+      "kind": "thorn",
+      "biomes": [
+        "thorn"
+      ],
+      "density": 150,
+      "spacing": 2.7,
+      "size": {
+        "min": [
+          1.6,
+          1.2,
+          1.6
+        ],
+        "max": [
+          2.6,
+          2,
+          2.6
+        ]
+      }
+    },
+    {
+      "kind": "acacia",
+      "biomes": [
+        "prairie"
+      ],
+      "density": 3,
+      "spacing": 14,
+      "size": {
+        "min": [
+          4,
+          5,
+          4
+        ],
+        "max": [
+          7,
+          8,
+          7
+        ]
+      }
+    },
+    {
+      "kind": "boulder",
+      "biomes": [
+        "basalt",
+        "prairie"
+      ],
+      "density": 2,
+      "spacing": 8,
+      "size": {
+        "min": [
+          1.5,
+          1,
+          1.5
+        ],
+        "max": [
+          4,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "kind": "reed",
+      "biomes": [
+        "fen"
+      ],
+      "density": 50,
+      "spacing": 2,
+      "size": {
+        "min": [
+          1,
+          1.4,
+          1
+        ],
+        "max": [
+          1.5,
+          2.2,
+          1.5
+        ]
+      },
+      "solid": false,
+      "water": "any"
+    },
+    {
+      "kind": "feather",
+      "biomes": [
+        "basalt",
+        "thorn"
+      ],
+      "count": 14,
+      "spacing": 60,
+      "size": [
+        0.5,
+        0.8,
+        0.5
+      ],
+      "solid": false
+    }
+  ],
+  "objects": [
+    {
+      "id": "brazier",
+      "kind": "brazier",
+      "pos": [
+        480,
+        46,
+        150
+      ],
+      "size": [
+        3,
+        2,
+        3
+      ],
+      "solid": false,
+      "props": {
+        "landmark": true,
+        "name": "古火盆"
+      }
+    }
+  ],
+  "regions": [],
+  "spawn": [
+    470,
+    640
+  ]
+}

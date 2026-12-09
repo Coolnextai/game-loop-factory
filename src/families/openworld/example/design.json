@@ -1,0 +1,89 @@
+{
+  "title": "燎原",
+  "pitch": "一座一公里宽的干草岛：火是你唯一的工具，它顺风跑、烧成灰、两分多钟又长回草；火上的热气托得起披风。",
+  "direction": "own",
+  "fantasy": "一个披着鸮羽披风、带着几颗火种的放火人。",
+  "premise": "岛上的草一年到头是干的。火不等人：它顺风跑，风越大跑得越快；烧过的地方变成灰，两分半钟后又是一片草。白天越晚草越干，夜里露水重，火自己就弱了。火上的热气往上冲，披风能借它飞上去。",
+  "core": [
+    { "id": "wildfire", "name": "野火", "rule": "Dry grass and scrub columns burn for 4-6 s, spreading to their 8 neighbours with a chance that grows downwind and with the wind's strength, scaled by dryness (afternoon 1, dusk 0.75, dawn 0.4, night 0.15) and by the fire's vigor (each column a fire spreads to is one generation older; lightning fires run ~90 generations, struck fires ~40). Burned columns are ash; ash grows back to grass after 150 s.", "skill": "read the wind before striking: the fire runs downwind, comes back upwind only slowly" },
+    { "id": "fire-lift", "name": "热气", "rule": "Gliding over a fire (the heat leans downwind with height) lifts at 30 m/s^2 up to 7 m/s, until 30 m above the flame. An ember well lifts 1.6x harder for 1.5 s of every 4 s, and barely between breaths.", "skill": "jump into a well just before it breathes out; drift onto the ledge before the plume runs out" },
+    { "id": "wild", "name": "草原上的活物", "rule": "Broomhorn herds graze a home range, smell fire within 30 m and stampede away from it, trampling the thorn they run through; ash hyenas hunt the herds when hungry, stalk the player within 18 m (27 at night), crouch 0.6 s, then leap; they will not come within 7 m of a flame. Ember finches flock to the nearest fire.", "skill": "beat a hyena in the leap, not in the crouch" }
+  ],
+  "reskin": "Swap the theme and it falls apart: fire is at once the tool, the ladder (updrafts), the shield (hyenas fear it), the herd driver and the clock (it grows back); the wind decides all of it.",
+  "verbs": [
+    { "id": "glide", "name": "跳 / 滑翔", "input": "a: press to jump, hold in the air", "does": "jump 8.5 m/s; holding caps the fall at 3 m/s (0.3 less per owl feather); over heat it rises" },
+    { "id": "strike", "name": "点火", "input": "b", "does": "spend an ember: light the dry grass or thorn bush 1.8 m ahead, or the old brazier" },
+    { "id": "beat", "name": "扑打", "input": "x", "does": "beat out the fire in a 3x3 patch ahead; strike the nearest hyena within 3.5 m (twice and it runs)" },
+    { "id": "take", "name": "取 / 读", "input": "y", "does": "fill the ember pouch at a camp fire pit, an ember well, a fire or the lit brazier; read a carved stone into the journal" }
+  ],
+  "combos": [
+    { "name": "放火上天", "verbs": ["strike", "glide"], "how": "light the grass downwind of a cliff, jump into the heat, ride it up" },
+    { "name": "火墙", "verbs": ["strike", "beat"], "how": "light a line between you and a hyena pack, beat out what runs your way" },
+    { "name": "赶群开路", "verbs": ["strike"], "how": "set a fire upwind of a herd: it stampedes and flattens the thorn on its way" }
+  ],
+  "resources": [{ "id": "embers", "name": "火种", "max": 3, "spentBy": ["strike"], "regen": "refill at a pit, well, fire or the lit brazier; +2 max per fire jar" }],
+  "materials": [
+    { "id": "grass", "name": "草", "meaning": "burns" }, { "id": "scrub", "name": "刺林地", "meaning": "burns longer" },
+    { "id": "basalt", "name": "黑石", "meaning": "never burns: a firebreak" }, { "id": "lichen", "name": "地衣", "meaning": "high basalt; does not burn" },
+    { "id": "marsh", "name": "沼", "meaning": "wet: does not burn" }, { "id": "sand", "name": "沙", "meaning": "shore: does not burn" },
+    { "id": "ash", "name": "灰", "meaning": "burned; grows back" }, { "id": "fire", "name": "火", "meaning": "burning now" }
+  ],
+  "biomes": [
+    { "id": "prairie", "name": "长草原", "feel": "open, windy, herds everywhere", "terrain": "low rolling grass", "core": ["wildfire", "wild"], "dangers": "fire fronts, hyenas at night", "offers": "herders' camps (rest, embers), fire-watch stones" },
+    { "id": "thorn", "name": "刺林", "feel": "close and scratchy", "terrain": "higher scrub with thorn bushes", "core": ["wildfire", "wild"], "dangers": "hyena packs live here", "offers": "burned hamlets with fire jars" },
+    { "id": "basalt", "name": "黑石台地", "feel": "high, bare, smoking", "terrain": "ridged black rock", "core": ["fire-lift"], "dangers": "long falls", "offers": "ember wells, owl feathers on high ledges" },
+    { "id": "fen", "name": "苇沼", "feel": "quiet and wet", "terrain": "flat marsh by the river mouth", "core": [], "dangers": "none", "offers": "a fire never reaches it" }
+  ],
+  "inhabitants": [
+    { "id": "broomhorn", "name": "帚角牛", "biomes": ["prairie"], "count": "12 herds of 5-7", "routine": "graze a home range", "fears": "fire, hunting hyenas, a running person", "reacts": "stampede 30 m away, trampling thorn", "hostile": false },
+    { "id": "hyena", "name": "灰鬣", "biomes": ["thorn"], "count": "5 packs of 2-3", "routine": "roam; hunt a herd when hungry", "wants": "meat", "fears": "fire within 7 m; two blows", "hostile": true, "telegraph": "crouches low for 0.6 s before it leaps" },
+    { "id": "finch", "name": "火雀", "biomes": ["basalt"], "count": "5 flocks", "routine": "circle their ember well", "wants": "fire", "reacts": "fly to the nearest fire within 300 m", "hostile": false }
+  ],
+  "ecology": [
+    { "a": "fire", "b": "broomhorn", "how": "herds stampede from fire" },
+    { "a": "broomhorn", "b": "thorn", "how": "a stampede flattens thorn; it grows back in 4 min" },
+    { "a": "hyena", "b": "broomhorn", "how": "hungry packs hunt herds; a herd that is eaten is replaced after 2 min" },
+    { "a": "fire", "b": "hyena", "how": "hyenas will not come near a flame" },
+    { "a": "fire", "b": "finch", "how": "finch flocks gather over every fire: smoke and birds mark it from afar" },
+    { "a": "lightning", "b": "fire", "how": "dry storms light wildfires far from you" }
+  ],
+  "things": ["thorn bushes", "acacias", "boulders", "reeds", "owl feathers"],
+  "sites": [
+    { "id": "camp", "name": "牧人营地", "biomes": ["prairie"], "count": 6, "looks": "a hut and a fire pit", "holds": "rest (wake here), embers, a carved stone" },
+    { "id": "watch", "name": "望火石", "biomes": [], "count": 5, "looks": "a 20 m stone tower", "holds": "a carved stone on reading smoke and wind" },
+    { "id": "well", "name": "火眼", "biomes": ["basalt", "thorn"], "count": 4, "looks": "a glowing cone between boulders", "holds": "embers, a breathing updraft, finches" },
+    { "id": "hamlet", "name": "焦村", "biomes": ["thorn"], "count": 3, "looks": "burned walls", "holds": "a fire jar, a carved stone" }
+  ],
+  "landmarks": ["the brazier mesa with its three grass terraces", "five fire-watch towers"],
+  "finds": [
+    { "id": "feather", "name": "鸮羽", "where": "basalt and thorn heights", "gives": "slower glide fall (up to 3)" },
+    { "id": "jar", "name": "陶火罐", "where": "burned hamlets", "gives": "+2 embers carried" },
+    { "id": "stones", "name": "刻石", "where": "every site", "gives": "the island's rules, in the journal" }
+  ],
+  "events": [
+    { "id": "storm", "name": "干雷暴", "every": "~5 min (first at 2.5 min)", "what": "the sky darkens and the wind rises for 12 s, then lightning lights grass 80-260 m away: a wildfire and a compass mark" },
+    { "id": "day", "name": "昼夜", "every": "6 min", "what": "the wind turns with the sun (east at dawn, south at noon, west at dusk, north at night); afternoons burn, nights are damp; hyenas notice you farther at night" },
+    { "id": "regrow", "name": "返青", "every": "continuous", "what": "ash greens in 2.5 min; trampled or burned thorn grows back in 4 min" }
+  ],
+  "journal": "carved stones at sites teach the rules; first sightings (updraft, stampede, lightning, the crouch, regrowth, a kill) are written down",
+  "goal": { "label": "点燃火盆台上的古火盆", "where": "the 46 m basalt mesa in the north, seen from the start", "approaches": ["burn up the three grass terraces on its west, one updraft at a time", "a lightning fire at its foot in the afternoon wind"] },
+  "failure": "Flames cost 1 hp at most every 0.8 s; a long fall without the cloak costs 1. At 0 hp you wake at the last camp you rested at with full health. Nothing is lost.",
+  "interactions": [
+    { "verb": "strike", "with": "grass", "result": "a fire that runs downwind" },
+    { "verb": "strike", "with": "thorn", "result": "the bush burns 3 s and is gone, opening a path" },
+    { "verb": "glide", "with": "fire", "result": "the heat lifts you" },
+    { "verb": "beat", "with": "fire", "result": "a 3x3 patch goes out (ash): a firebreak" },
+    { "verb": "beat", "with": "hyena", "result": "knocked back; twice and it runs" },
+    { "system": "fire x herd", "result": "stampede; thorn trampled" },
+    { "system": "storm x grass", "result": "wildfire far away" },
+    { "system": "night x fire", "result": "dew: fires die down" }
+  ],
+  "movement": { "climb": 0.55, "gap": 5, "glide": 3, "swim": true, "notes": "heights come from heat: fires lift up to 30 m, wells 38 m" },
+  "principles": [
+    { "id": "world-runs-without-you", "how": "storms, wildfires, herds and hunts happen whether or not you watch" },
+    { "id": "one-tool-many-uses", "how": "fire is ladder, shield, path-opener, herd driver" },
+    { "id": "see-it-go-there", "how": "the mesa, five towers and every smoke column are visible from far away" }
+  ],
+  "distinct": "The tool is also the weather: the fire you light changes the ground for minutes, moves the animals, and lifts you — and the day's wind decides where it goes.",
+  "look": { "sky": "#a9cfe6", "light": 1 }
+}

@@ -1,0 +1,29 @@
+{
+  "params": {
+    "player_speed": { "label": "跑速", "type": "number", "min": 3, "max": 9, "step": 0.5, "unit": "m/s" },
+    "jump_speed": { "label": "起跳速度", "type": "number", "min": 6, "max": 12, "step": 0.5, "unit": "m/s" },
+    "glide_fall": { "label": "滑翔下落速度", "type": "number", "min": 1.5, "max": 6, "step": 0.5, "unit": "m/s" },
+    "feather_glide": { "label": "每根鸮羽减慢下落", "type": "number", "min": 0, "max": 0.6, "step": 0.05, "unit": "m/s" },
+    "updraft_accel": { "label": "热气托力", "type": "number", "min": 10, "max": 60, "step": 2, "unit": "m/s²" },
+    "updraft_rise_max": { "label": "热气最大上升速度", "type": "number", "min": 3, "max": 14, "step": 0.5, "unit": "m/s" },
+    "updraft_height": { "label": "热气能托多高", "type": "number", "min": 10, "max": 60, "step": 2, "unit": "m" },
+    "burn_s": { "label": "一格草烧多久", "type": "number", "min": 1, "max": 10, "step": 0.5, "unit": "s" },
+    "spread_base": { "label": "火向四周蔓延的概率", "type": "number", "min": 0, "max": 0.2, "step": 0.01 },
+    "spread_wind": { "label": "顺风加成", "type": "number", "min": 0, "max": 0.4, "step": 0.01 },
+    "wildfire_reach": { "label": "雷火能跑多少格", "type": "number", "min": 20, "max": 200, "step": 5 },
+    "struck_fire_reach": { "label": "手点的火能跑多少格", "type": "number", "min": 5, "max": 120, "step": 5 },
+    "regrow_s": { "label": "灰地返青", "type": "number", "min": 30, "max": 600, "step": 10, "unit": "s" },
+    "thorn_regrow_s": { "label": "刺丛长回", "type": "number", "min": 60, "max": 900, "step": 30, "unit": "s" },
+    "ember_max": { "label": "起始火种上限", "type": "number", "min": 1, "max": 9, "step": 1 },
+    "jar_embers": { "label": "每个陶火罐加火种", "type": "number", "min": 0, "max": 5, "step": 1 },
+    "day_s": { "label": "一天多长", "type": "number", "min": 120, "max": 1200, "step": 30, "unit": "s" },
+    "storm_every_s": { "label": "雷暴间隔", "type": "number", "min": 60, "max": 1200, "step": 30, "unit": "s" },
+    "first_storm_s": { "label": "第一场雷暴", "type": "number", "min": 20, "max": 900, "step": 10, "unit": "s" },
+    "well_breath_s": { "label": "火眼呼吸周期", "type": "number", "min": 2, "max": 10, "step": 0.5, "unit": "s" },
+    "well_exhale_s": { "label": "火眼每次呼气", "type": "number", "min": 0.5, "max": 4, "step": 0.1, "unit": "s" },
+    "hyena_notice": { "label": "灰鬣察觉距离", "type": "number", "min": 6, "max": 40, "step": 1, "unit": "m" },
+    "herds": { "label": "帚角牛群数", "type": "number", "min": 0, "max": 24, "step": 1 },
+    "packs": { "label": "灰鬣群数", "type": "number", "min": 0, "max": 12, "step": 1 },
+    "max_hp": { "label": "生命", "type": "number", "min": 1, "max": 10, "step": 1 }
+  }
+}

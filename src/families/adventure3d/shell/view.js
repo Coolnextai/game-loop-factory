@@ -7,6 +7,8 @@
 // entity is absent). Other objects are static props.
 import * as THREE from './vendor/three.module.js';
 import * as E from './engine/index.js';
+import { createTerrain } from './terrain.js';
+import { shapeGeometry } from './shapes.js';
 
 const KIND_COLORS = ['#e07a5f', '#81b29a', '#f2cc8f', '#6d597a', '#e5989b', '#83c5be', '#b5838d', '#ffb703', '#8ecae6', '#cdb4db'];
 
@@ -33,9 +35,10 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
   const skyColor = new THREE.Color(sky);
   scene.background = skyColor;
   const span = Math.max(world.sizeM[0], world.sizeM[1]);
-  scene.fog = new THREE.Fog(skyColor, span * 0.45, span * 1.6);
+  const fogNear = Math.min(span * 0.45, 260); const fogFar = Math.min(span * 1.6, 1100);
+  scene.fog = new THREE.Fog(skyColor, fogNear, fogFar);
 
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, span * 4);
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, Math.max(fogFar * 1.6, 1500));
   // light: 1 for day, lower for dusk and night (the design's look); observe().sky may change both
   const hemi = new THREE.HemisphereLight('#ffffff', '#55606a', 1.4 * (0.45 + 0.55 * light));
   scene.add(hemi);
@@ -47,27 +50,9 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
   sun.shadow.bias = -0.0008;
   scene.add(sun, sun.target);
 
-  // ---- terrain: one box column per cell
-  let floor = Infinity;
-  for (const h of world.heights) floor = Math.min(floor, h);
-  floor -= 1;
-  const n = world.W * world.D;
-  const terrain = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), n);
-  terrain.castShadow = true;
-  terrain.receiveShadow = true;
-  const m = new THREE.Matrix4();
-  for (let cz = 0; cz < world.D; cz++) {
-    for (let cx = 0; cx < world.W; cx++) {
-      const i = cz * world.W + cx;
-      const h = world.heights[i];
-      const mat = world.materials[world.materialIds[world.mats[i]]] || {};
-      m.makeScale(world.cell, Math.max(0.01, h - floor), world.cell);
-      m.setPosition((cx + 0.5) * world.cell, (h + floor) / 2, (cz + 0.5) * world.cell);
-      terrain.setMatrixAt(i, m);
-      terrain.setColorAt(i, jitter(mat.color || '#8a8f7a', i, 0.08));
-    }
-  }
-  scene.add(terrain);
+  // ---- terrain: blocky near the camera, smooth and coarse far away (terrain.js)
+  const terrain = createTerrain(world, scene);
+  const floor = terrain.floor;
 
   // ground and sea outside the world
   const groundColor = new THREE.Color((world.materials[world.materialIds[0]] || {}).color || '#556');
@@ -87,19 +72,45 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     scene.add(water);
   }
 
-  // ---- static objects
+  // ---- static objects: one instanced mesh per shape, colour and 128 m tile (culled per tile)
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-  const objectMeshes = new Map();
+  const TILE = 128;
+  const groups = new Map();
+  const where = new Map(); // object id -> { mesh, index, matrix }
   for (const o of world.objects) {
-    const color = o.color || o.props.color || kindColor(o.kind);
-    const mat = new THREE.MeshLambertMaterial({ color, transparent: !o.solid, opacity: o.solid ? 1 : 0.6 });
-    const mesh = new THREE.Mesh(boxGeo, mat);
-    mesh.scale.set(o.size[0], o.size[1], o.size[2]);
-    mesh.position.set(o.pos[0], o.pos[1] + o.size[1] / 2, o.pos[2]);
-    mesh.castShadow = o.solid;
+    const kind = world.kinds?.[o.kind] || {};
+    const shape = o.shape || kind.shape || 'box';
+    const color = o.color || kind.color || o.props.color || kindColor(o.kind);
+    const clear = !o.solid && shape === 'box';
+    const key = `${shape}|${color}|${clear}|${Math.floor(o.pos[0] / TILE)},${Math.floor(o.pos[2] / TILE)}`;
+    if (!groups.has(key)) groups.set(key, { shape, color, clear, list: [] });
+    groups.get(key).list.push(o);
+  }
+  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (const g of groups.values()) {
+    const mat = new THREE.MeshLambertMaterial({ color: g.color, vertexColors: true, transparent: g.clear, opacity: g.clear ? 0.6 : 1 });
+    const mesh = new THREE.InstancedMesh(shapeGeometry(g.shape), mat, g.list.length);
+    const m = new THREE.Matrix4();
+    g.list.forEach((o, k) => {
+      m.makeScale(o.size[0], o.size[1], o.size[2]);
+      m.setPosition(o.pos[0], o.pos[1], o.pos[2]);
+      mesh.setMatrixAt(k, m);
+      mesh.setColorAt(k, jitter('#ffffff', k + o.pos[0], 0.12));
+      where.set(o.id, { mesh, index: k, matrix: m.clone() });
+    });
+    mesh.castShadow = !g.clear;
     mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
     scene.add(mesh);
-    objectMeshes.set(o.id, mesh);
+  }
+  const hiddenNow = new Set();
+  function hideObjects(ids) {
+    const touched = new Set();
+    for (const id of ids) if (!hiddenNow.has(id) && where.has(id)) { const w = where.get(id); w.mesh.setMatrixAt(w.index, ZERO); touched.add(w.mesh); }
+    for (const id of hiddenNow) if (!ids.has(id) && where.has(id)) { const w = where.get(id); w.mesh.setMatrixAt(w.index, w.matrix); touched.add(w.mesh); }
+    for (const mesh of touched) mesh.instanceMatrix.needsUpdate = true;
+    hiddenNow.clear();
+    for (const id of ids) hiddenNow.add(id);
   }
   const dynamicIds = new Set();
 
@@ -123,10 +134,14 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     if (g) return g;
     g = new THREE.Group();
     const color = e.color || (e.hostile ? '#c8553d' : kindColor(e.kind));
-    const main = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color }));
-    main.castShadow = true;
-    main.receiveShadow = true;
+    const shape = e.shape || world.kinds?.[e.kind]?.shape || 'box';
+    // e.alpha < 1: see-through (smoke, steam); e.glow: lit from inside (flames); either has no face
+    const clear = Number.isFinite(e.alpha) && e.alpha < 1;
+    const main = new THREE.Mesh(shapeGeometry(shape), new THREE.MeshLambertMaterial({ color, vertexColors: true, transparent: clear, depthWrite: !clear }));
+    main.castShadow = !clear;
+    main.receiveShadow = !clear;
     const face = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: e.hostile ? '#2b2118' : '#fdfcdc' }));
+    face.visible = !clear && !e.glow && !e.plain;
     g.add(main, face);
     g.userData = { main, face, color };
     scene.add(g);
@@ -157,6 +172,7 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
   }
 
   const camState = { target: null };
+  let paintVersion = null;
 
   // ---- the sky the rules report (observe().sky): colour, light and far bodies (a planet, a moon)
   const skyNow = { color: skyColor.clone(), light };
@@ -174,7 +190,7 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
       hemi.intensity = 1.4 * (0.45 + 0.55 * skyNow.light);
       sun.intensity = 2.2 * skyNow.light;
     }
-    const far = span * 3;
+    const far = camera.far * 0.8;
     const seen = new Set();
     for (const b of Array.isArray(sky.bodies) ? sky.bodies : []) {
       if (!b || typeof b.id !== 'string' || !Array.isArray(b.dir)) continue;
@@ -228,7 +244,7 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     const seen = new Set();
     for (const e of obs.entities || []) {
       seen.add(e.id);
-      if (objectMeshes.has(e.id)) dynamicIds.add(e.id);
+      if (where.has(e.id)) dynamicIds.add(e.id);
       const g = entityMesh(e);
       const [sx, sy, sz] = e.size || [1, 1, 1];
       g.visible = true;
@@ -236,17 +252,21 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
       g.rotation.y = e.yaw || 0;
       const { main, face } = g.userData;
       main.scale.set(sx, sy, sz);
-      main.position.set(0, sy / 2, 0);
+      main.position.set(0, 0, 0);
       face.scale.set(Math.min(sx, sz) * 0.3, sy * 0.25, 0.08);
       face.position.set(0, sy * 0.65, sz / 2 + 0.04);
       const color = e.color || g.userData.color;
       main.material.color.set(color);
+      if (main.material.transparent) main.material.opacity = Math.max(0.05, Math.min(1, Number(e.alpha) || 0.5));
       // telegraphs: states that announce an attack flash
       const warn = e.hostile && /wind|charge|aim|tele|warn|ready/i.test(e.state || '');
-      main.material.emissive.set(warn && Math.floor(obs.tick / 3) % 2 === 0 ? '#ff3b1f' : '#000000');
+      main.material.emissive.set(warn && Math.floor(obs.tick / 3) % 2 === 0 ? '#ff3b1f' : e.glow ? color : '#000000');
     }
     for (const [id, g] of entityMeshes) if (!seen.has(id)) g.visible = false;
-    for (const [id, mesh] of objectMeshes) mesh.visible = !dynamicIds.has(id);
+    const hide = new Set(dynamicIds);
+    for (const id of obs.gone || []) hide.add(id);
+    if (hide.size || hiddenNow.size) hideObjects(hide);
+    if (obs.paint && obs.paint.version !== paintVersion) { paintVersion = obs.paint.version; terrain.repaint(obs.paint.cells || {}); }
 
     // beacons over open objectives
     const open = new Set();
@@ -275,6 +295,7 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     camera.lookAt(target[0], target[1], target[2]);
     updateSky(obs.sky, eye);
 
+    terrain.update(eye[0], eye[2]);
     sun.position.set(target[0] + 30, target[1] + 50, target[2] + 18);
     sun.target.position.set(target[0], target[1], target[2]);
     renderer.render(scene, camera);
