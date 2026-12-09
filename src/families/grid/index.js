@@ -9,6 +9,11 @@
 export const id = 'grid';
 export const label = '网格动作小游戏';
 export const description = '俯视角网格上的实时小游戏：方向键移动，一个动作键，一张关卡，收集够了走到出口。';
+export const examples = [
+  { text: '躲开巡逻的狗，偷光院子里的骨头' },
+  { text: '地板会塌，捡完金币前别踩同一块砖两次' },
+  { text: '黑暗迷宫里只有提灯照亮一小圈' },
+];
 
 export { system, schema, buildPrompt, exampleAnswer } from './prompt.js';
 export { normalizeAnswer, normalizeLevel, normalizeParams } from './normalize.js';

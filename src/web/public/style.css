@@ -37,6 +37,9 @@ textarea, input {
 .row { display: flex; align-items: center; gap: 10px; }
 .hint { color: var(--muted); font-size: 13px; }
 .examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.family { display: flex; gap: 6px; margin-bottom: 8px; }
+.family button { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 400; padding: 4px 12px; font-size: 13px; border-radius: 999px; }
+.family button[aria-checked="true"] { color: var(--accent); border-color: var(--accent); }
 .examples button { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 400; padding: 3px 10px; font-size: 13px; }
 .examples button:hover { color: var(--text); border-color: var(--muted); }
 

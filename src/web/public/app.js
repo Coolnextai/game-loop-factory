@@ -172,7 +172,7 @@ $('wish-form').addEventListener('submit', async (e) => {
   $('wish-submit').disabled = true;
   $('wish-hint').textContent = '';
   try {
-    const { wish } = await api('/api/wishes', { method: 'POST', body: JSON.stringify({ text }) });
+    const { wish } = await api('/api/wishes', { method: 'POST', body: JSON.stringify({ text, family }) });
     $('wish-text').value = '';
     $('wish-hint').textContent = '收到，开始做了';
     await refreshList();
@@ -207,9 +207,40 @@ $('g-retry').addEventListener('click', async () => {
   }
 });
 
-for (const b of $('examples').querySelectorAll('button')) {
-  b.addEventListener('click', () => { $('wish-text').value = b.textContent; $('wish-text').focus(); });
+// the kinds of game this server makes; their example wishes become chips
+let families = [];
+let family = null;
+function renderFamilies() {
+  const box = $('family');
+  box.replaceChildren();
+  box.hidden = families.length < 2;
+  for (const f of families) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = f.label;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(f.id === family));
+    b.addEventListener('click', () => { family = f.id; renderFamilies(); });
+    box.append(b);
+  }
+  const f = families.find((x) => x.id === family);
+  $('family-desc').textContent = f ? f.description : '';
+  const ex = $('examples');
+  ex.replaceChildren();
+  for (const e of f?.examples || []) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = e.text;
+    if (e.label) b.title = e.label;
+    b.addEventListener('click', () => { $('wish-text').value = e.text; $('wish-text').focus(); });
+    ex.append(b);
+  }
 }
+api('/api/health').then((h) => {
+  families = h.families || [];
+  family = (families.find((f) => f.default) || families[0])?.id || null;
+  renderFamilies();
+}).catch(() => {});
 
 // a freshly loaded game takes the keyboard, unless the player is typing somewhere
 $('g-frame').addEventListener('load', () => {

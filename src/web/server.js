@@ -2,7 +2,8 @@
 // and the JSON API the page uses.
 //   GET  /                         the page (src/web/public)
 //   GET  /api/wishes               { wishes }
-//   POST /api/wishes               { text }  -> 202 { wish }
+//   POST /api/wishes               { text, family? }  -> 202 { wish }
+//   GET  /api/health               { ok, families } (families with example wishes, default first)
 //   GET  /api/wishes/:id?after=n   { wish, events, next }
 //   POST /api/wishes/:id/revise    { text }  -> 202 { wish }
 //   POST /api/wishes/:id/retry               -> 202 { wish }
@@ -22,7 +23,7 @@ const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.
 
 const STATUS = {
   EMPTY_WISH: 400, WISH_TOO_LONG: 400, BAD_WISH_ID: 404, WISH_NOT_FOUND: 404,
-  WISH_BUSY: 409, NO_VERSION: 409, HAS_VERSION: 409,
+  WISH_BUSY: 409, NO_VERSION: 409, HAS_VERSION: 409, UNKNOWN_FAMILY: 400,
 };
 
 /** What the page may see of a wish (no process ids, no file paths). */
@@ -88,7 +89,10 @@ export function startWishServer({ service, port = 0, host = '127.0.0.1' }) {
     }
     if (!id) {
       if (req.method === 'GET') return [200, { wishes: (await service.list()).map(wishView) }];
-      if (req.method === 'POST') return [202, { wish: wishView(await service.create(body?.text)) }];
+      if (req.method === 'POST') {
+        const family = typeof body?.family === 'string' && body.family ? body.family : undefined;
+        return [202, { wish: wishView(await service.create(body?.text, { family })) }];
+      }
       return [405, { error: 'method not allowed' }];
     }
     if (!isWishId(id)) return [404, { error: 'not found' }];

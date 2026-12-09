@@ -16,8 +16,10 @@ export function getFamily(name = DEFAULT_FAMILY) {
   return f;
 }
 
+/** For people: id, label, description and example wishes ({ label?, text }) of every family, default first. */
 export function listFamilies() {
-  return Object.values(FAMILIES).map((f) => ({ id: f.id, label: f.label, description: f.description }));
+  const all = Object.values(FAMILIES).map((f) => ({ id: f.id, label: f.label, description: f.description, examples: f.examples || [], default: f.id === DEFAULT_FAMILY }));
+  return all.sort((a, b) => Number(b.default) - Number(a.default));
 }
 
 // (wishText, asked) -> family id: the one asked for, else the default
