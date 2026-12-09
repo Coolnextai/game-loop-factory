@@ -123,14 +123,14 @@ export function createDeepSeekProvider({
   }
 
   // One completion with transport-level retries (429/5xx/network/interrupted).
-  async function complete(messages, callEffort = effort) {
+  async function complete(messages, callEffort = effort, callMax = maxTokens) {
     const body = {
       model,
       messages,
       stream: true,
       stream_options: { include_usage: true },
       response_format: { type: 'json_object' },
-      max_tokens: maxTokens,
+      max_tokens: callMax,
       reasoning_effort: callEffort,
     };
     for (let attempt = 0; ; attempt++) {
@@ -138,8 +138,9 @@ export function createDeepSeekProvider({
       const startedAt = new Date();
       let res;
       try {
+        // a long answer streams for longer (about 200 tokens/s): 8 ms per token of the limit
         res = await fetchImpl(`${root}/chat/completions`, {
-          method: 'POST', headers: headers(), body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
+          method: 'POST', headers: headers(), body: JSON.stringify(body), signal: AbortSignal.timeout(Math.max(timeoutMs, callMax * 8)),
         });
       } catch (e) {
         if (e instanceof DeepSeekError) throw e;
@@ -181,9 +182,11 @@ export function createDeepSeekProvider({
     // First-call guess for the budget check, before any real cost is known.
     get typicalCallCost() { return priceCurrency === 'USD' ? 0.01 : 0.05; },
 
-    // effort: this call only (e.g. lower after an answer was cut at max_tokens)
-    async json({ system, prompt, schema, effort: callEffort }) {
+    // effort, maxTokens: this call only (e.g. lower effort after an answer was cut;
+    // a larger output limit for a long answer). The API allows up to 384K output tokens.
+    async json({ system, prompt, schema, effort: callEffort, maxTokens: callMaxTokens }) {
       if (callEffort !== undefined && !EFFORTS.has(callEffort)) throw new Error(`DeepSeek effort must be one of ${[...EFFORTS].join(', ')}`);
+      const callMax = Math.min(384000, Math.max(1, Math.round(callMaxTokens || maxTokens)));
       const sys = `${system}
 
 Output format: reply with one JSON object only (no prose, no code fences). It must conform to this JSON Schema:
@@ -195,7 +198,7 @@ ${JSON.stringify(exampleFromSchema(schema))}`;
       let last = null;
 
       for (let round = 0; round <= schemaRetries; round++) {
-        const out = await complete(messages, callEffort || effort);
+        const out = await complete(messages, callEffort || effort, callMax);
         const u = out.usage || {};
         total.calls++;
         total.inputTokens += u.prompt_tokens || 0;
@@ -208,7 +211,7 @@ ${JSON.stringify(exampleFromSchema(schema))}`;
 
         // a cut or withheld answer was still generated and billed: carry its cost on the error
         const billed = (err) => Object.assign(err, { usage: { ...total, currency: priceCurrency } });
-        if (out.finish === 'length') throw billed(new DeepSeekError(`DeepSeek output hit max_tokens (${maxTokens}); raise maxTokens`));
+        if (out.finish === 'length') throw billed(new DeepSeekError(`DeepSeek output hit max_tokens (${callMax}); raise maxTokens`));
         if (out.finish === 'content_filter') throw billed(new DeepSeekError('DeepSeek withheld the answer (content_filter)'));
 
         let data = null;

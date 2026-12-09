@@ -42,6 +42,9 @@ export async function runAdventureJob({
   const tries = {}; // attempts per stage, for events ("design, 2nd try")
 
   const cut = {}; // stages whose last answer was cut at the output limit
+  // output limits per stage (thinking included): rules are long and are thought
+  // through at length; 64K cut most first code answers in the first real runs
+  const MAX_TOKENS = { design: 64000, world: 96000, code: 128000 };
 
   async function ask(stage, system, prompt, schema) {
     tries[stage] = (tries[stage] || 0) + 1;
@@ -58,7 +61,7 @@ export async function runAdventureJob({
       emit({ type: 'usage', stage, attempt: a.attempt, ok, seconds: a.modelSeconds, cost: u?.cost || 0, currency: u?.currency, inputTokens: u?.inputTokens, outputTokens: u?.outputTokens, reasoningTokens: u?.reasoningTokens, cacheHitTokens: u?.cacheHitTokens, effort: effort || 'default' });
     };
     try {
-      const res = await provider.json({ system, prompt, schema, label: stage, signal, ...(effort ? { effort } : {}) });
+      const res = await provider.json({ system, prompt, schema, label: stage, signal, maxTokens: MAX_TOKENS[stage], ...(effort ? { effort } : {}) });
       usage(res.usage, true);
       cut[stage] = false;
       keep(stage, a.attempt, { answer: res.data });

@@ -66,7 +66,7 @@ test('deepseek: streams JSON, sends JSON mode + effort, prices the usage', async
   const srv = await fakeServer([sse('{"answer": 42, "why": "because"}')]);
   try {
     const p = provider(srv.baseURL, { effort: 'max' });
-    const res = await p.json({ system: 'You answer.', prompt: 'q', schema: SCHEMA });
+    const res = await p.json({ system: 'You answer.', prompt: 'q', schema: SCHEMA, maxTokens: 128000 });
     assert.deepEqual(res.data, { answer: 42, why: 'because' });
     assert.equal(res.usage.currency, 'CNY');
     assert.equal(res.usage.reasoningTokens, 300);
@@ -75,6 +75,7 @@ test('deepseek: streams JSON, sends JSON mode + effort, prices the usage', async
     assert.equal(srv.requests[0].auth, 'Bearer test-key');
     assert.deepEqual(body.response_format, { type: 'json_object' });
     assert.equal(body.reasoning_effort, 'max');
+    assert.equal(body.max_tokens, 128000); // this call's limit, not the provider's 64000
     assert.equal(body.stream, true);
     assert.match(body.messages[0].content, /json/i); // JSON mode requires the word in the prompt
     assert.match(body.messages[0].content, /"answer":0/); // and an example
