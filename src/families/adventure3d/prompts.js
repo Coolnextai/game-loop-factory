@@ -295,6 +295,7 @@ export function codePrompt({ wish, design, world, current, previous, problems, p
       '- Change only what the problems name. Keep every other rule and self-test as it is.',
       '- When a self-test fails, decide first whether the rule or the test is wrong. A test is wrong when it throws or walks from a spot that cannot reach the target, reads a value after the player has moved on, or expects a number the rules never promised. Fix whichever is wrong.',
       '- Add no new self-tests in a fix unless a problem asks for one: a new test that fails costs a whole try.',
+      ...(problems.some((p) => /^links carry the player/.test(p)) ? ['- A link that does not carry the player: read what playing it did. If its verb never fired, the verb is not unlocked by unlockAll, not on its button, or not allowed at that spot. If it fired and the player came up short or dropped back (a respawn), the rule ends the ride too early or too low for that span: make it carry the player the whole way the world declares (from start ground to end ground), still with the rule\'s cost and conditions.'] : []),
       ...(passed.length ? ['- These self-tests passed; they must still pass: ' + passed.map((n) => JSON.stringify(n)).join(', ')] : []),
     ].join('\n')));
   }

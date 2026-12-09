@@ -189,19 +189,19 @@ export function probeLinks(logic, params, spec, world, links, { buttonOf = () =>
     const e = linkEnds(world, l);
     if (e.problem) { out.push({ id: l.id, verb: l.verb, ok: false, why: e.problem }); continue; }
     const k = buttonOf(l.verb);
-    const there = carry(e.from, e.fromSize, e.to, e.toSize, k);
-    const back = l.oneWay || !there.ok ? null : carry(e.to, e.toSize, e.from, e.fromSize, k);
+    const there = carry(e.from, e.fromSize, e.to, e.toSize, k, l.verb);
+    const back = l.oneWay || !there.ok ? null : carry(e.to, e.toSize, e.from, e.fromSize, k, l.verb);
     const ok = there.ok && (l.oneWay || back.ok);
     const r1 = (v) => Math.round(v * 10) / 10;
     out.push({
-      id: l.id, verb: l.verb, ok, by: there.by, backBy: back?.by || null,
+      id: l.id, verb: l.verb, ok, by: there.by, backBy: back?.by || null, near: (!there.ok ? there.near : back?.near) || null,
       span: { across: r1(Math.hypot(e.to[0] - e.from[0], e.to[2] - e.from[2])), rise: r1(e.to[1] - e.from[1]) },
       why: ok ? '' : !there.ok ? `from ${fmt(e.from)} the player does not get to ${fmt(e.to)} (${there.why})` : `the way back from ${fmt(e.to)} to ${fmt(e.from)} does not work (${back.why}); mark the link oneWay if it is one`,
     });
   }
   return out;
 
-  function carry(from, fromSize, to, toSize, k) {
+  function carry(from, fromSize, to, toSize, k, verb) {
     const sp = startNear(from, fromSize, to);
     if (!sp) return { ok: false, why: 'no ground to stand on next to the start' };
     const keys = k ? [k] : ['a', 'b', 'x', 'y'];
@@ -228,17 +228,20 @@ export function probeLinks(logic, params, spec, world, links, { buttonOf = () =>
     const dist = Math.hypot(to[0] - sp.x, to[2] - sp.z);
     const ticks = Math.max(300, Math.min(900, Math.round((dist / Math.max(1, speed)) * 30 * 3 + 150)));
     const reachR = 3 + Math.max(toSize[0], toSize[2]) / 2;
-    let why = 'tried ' + pats.map((p) => p.name).join(', ');
+    const tried = `tried ${pats.length} button patterns: ${pats.map((p) => p.name).join(', ')}`;
+    // what the tries did, so a failure says why and not only that it failed
+    let best = null; let fired = 0; const seen = new Set(); const said = new Set(); let moved = null;
     for (const pat of pats) {
-      if (left() <= 0) return { ok: false, why: 'out of probe time' };
+      if (left() <= 0) return { ok: false, why: `out of probe time${best ? `; ${what()}` : ''}` };
       let s;
       try {
         s = logic.init(params, { ...spec, spawn: [sp.x, sp.z] }, 1);
         const u = unlock(s);
         if (u && typeof u === 'object') s = u;
       } catch (err) { return { ok: false, why: `init or unlockAll threw: ${err.message}` }; }
+      let prev = logic.observe(s).player.pos; let top = prev[1];
       for (let t = 0; t < ticks; t++) {
-        const p = logic.observe(s).player.pos;
+        const p = prev;
         const aim = pat.dwell && t < pat.dwell ? from : to;
         const dx = aim[0] - p[0]; const dz = aim[2] - p[2]; const d = Math.hypot(dx, dz);
         const still = (pat.still && t < pat.still) || d < 0.3;
@@ -246,11 +249,33 @@ export function probeLinks(logic, params, spec, world, links, { buttonOf = () =>
         logic.step(s, { move: still ? [0, 0] : [dx / d, dz / d], ...pat.at(tt) });
         const o = logic.observe(s);
         const q = o.player.pos;
-        if (Math.hypot(q[0] - to[0], q[2] - to[2]) <= reachR && Math.abs(q[1] - to[1]) <= 3) return { ok: true, by: pat.name };
+        for (const ev of o.events || []) {
+          if (typeof ev !== 'string') continue;
+          if (ev === `verb:${verb}`) fired++;
+          else if (seen.size < 8) seen.add(ev);
+        }
+        for (const m of o.messages || []) if (typeof m === 'string' && said.size < 3) said.add(m);
+        if (Math.hypot(q[0] - p[0], q[2] - p[2]) > 4 && !moved) moved = { from: p, to: q, t, pat: pat.name };
+        top = Math.max(top, q[1]);
+        const gap = Math.hypot(q[0] - to[0], q[2] - to[2]);
+        if (gap <= reachR && Math.abs(q[1] - to[1]) <= 3) return { ok: true, by: pat.name };
+        if (!best || gap < best.gap - 0.05) best = { gap, at: q, pat: pat.name, top };
+        else if (best.pat === pat.name) best.top = Math.max(best.top, top);
+        prev = q;
         if (o.status !== 'running') break;
       }
     }
-    return { ok: false, why };
+    return { ok: false, why: `${what()}; ${tried}`, near: what() };
+
+    function what() {
+      const r1 = (v) => Math.round(v * 10) / 10;
+      const parts = [`closest: ${r1(best.gap)} m short of the end, at ${fmt3(best.at)} by "${best.pat}" (start ground ${r1(from[1])}, end ground ${r1(to[1])}, highest point on that try ${r1(best.top)})`];
+      parts.push(fired ? `verb:${verb} fired ${fired} times` : `verb:${verb} never fired (is it unlocked by unlockAll, on the button meta.controls gives it, and allowed here?)`);
+      if (seen.size) parts.push(`other events: ${[...seen].join(', ')}`);
+      if (said.size) parts.push(`messages: ${[...said].join(' / ')}`);
+      if (moved) parts.push(`on "${moved.pat}" the player jumped from ${fmt3(moved.from)} to ${fmt3(moved.to)} in one tick (a respawn?)`);
+      return parts.join('; ');
+    }
   }
 
   // a spot to stand on beside `from`, toward `to` if possible, about at its height
@@ -274,3 +299,4 @@ export function probeLinks(logic, params, spec, world, links, { buttonOf = () =>
 }
 
 const fmt = (p) => `[${Math.round(p[0])}, ${Math.round(p[2])}]`;
+const fmt3 = (p) => `[${p.map((v) => Math.round(v * 10) / 10).join(', ')}]`;

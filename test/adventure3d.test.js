@@ -209,6 +209,9 @@ test('links: a route the rules make counts for reachability, once playing shows 
   const r = await runPlayChecks({ buildDir: b.dir, design: ex.design, world: far, params: ex.params });
   const failed = r.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join('\n');
   assert.match(failed, /links carry the player: link ferry \(strike\): from \[56, 100\] the player does not get to \[68, 32\]/);
+  // and says what playing it did: how close it came, whether the verb fired
+  assert.match(failed, /link ferry \(strike\): [^;]*\(closest: [\d.]+ m short of the end, at \[[-\d., ]+\] by "[^"]+"[^)]*\); verb:strike fired \d+ times/);
+  assert.ok(r.metrics.links.find((l) => l.id === 'ferry').near.startsWith('closest: '));
   assert.match(failed, /objectives reachable: .*敲响高塔岛的风铃/);
 });
 

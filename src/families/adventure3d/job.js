@@ -214,7 +214,7 @@ export async function runAdventureJob({
       reworkedWorld = true;
       const linkProblems = misplaced.map((l) => {
         const good = linkRes.filter((o) => o.ok && o.verb === l.verb);
-        return `link ${l.id} (${l.verb}): the rules carry the player on ${good.map((o) => `${o.id} (${o.span.across} m across, ${o.span.rise} m up)`).join(', ')}, but not on this one (${l.span.across} m across, ${l.span.rise} m up). Move its ends to a span like the working ones, or replace it with ground the player can walk.`;
+        return `link ${l.id} (${l.verb}): the rules carry the player on ${good.map((o) => `${o.id} (${o.span.across} m across, ${o.span.rise} m up)`).join(', ')}, but not on this one (${l.span.across} m across, ${l.span.rise} m up)${l.near ? `; playing it: ${l.near}` : ''}. Move its ends to a span like the working ones, or replace it with ground the player can walk.`;
       });
       const w = await worldStage(mv, [...r.failed.filter((c) => c.name !== 'links carry the player').map((c) => `${c.name}: ${c.detail}`), ...linkProblems]);
       if (w.made) {
