@@ -1,0 +1,15 @@
+{
+  "player_speed": 5.5,
+  "jump_speed": 8.5,
+  "sail_sink": 1.3,
+  "sail_speed": 7,
+  "sail_drain": 8,
+  "gust_cost": 30,
+  "stamina_regen": 35,
+  "crab_speed": 2.2,
+  "crab_notice": 7,
+  "crab_windup_ticks": 18,
+  "crab_lunge_speed": 8,
+  "max_hp": 5,
+  "storm_anger_pct": 15
+}

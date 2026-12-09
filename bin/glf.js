@@ -74,7 +74,8 @@ const HELP = `glf — Game Loop Factory (M1)
       --home DIR          愿望存放目录（默认 GLF_WISH_HOME 或 ~/.glf/wishes）
       --attempts N        每个愿望最多让模型写几次（默认 3）
       --no-browser        跳过浏览器检查（没装 Playwright 时自动跳过）
-      --fake              不调模型，直接用火花信使当答案（离线演示、调试流程）
+      --family F          游戏家族：adventure3d（3D 动作冒险，默认）或 grid（网格小游戏）
+      --fake              不调模型，直接用家族的示例游戏当答案（离线演示、调试流程）
       --provider/--model/--effort 同 loop
 
 通用选项: --project <dir>（默认当前目录） --quiet --verbose`;
@@ -160,8 +161,13 @@ function wishHome(args) {
 async function wishService(args) {
   let provider;
   if (args.fake) {
-    const ex = await getFamily().exampleAnswer();
-    provider = createMockProvider({ script: [{ ...ex, notes: 'fake: the example game, no model call' }], costPerCall: 0, currency: 'CNY' });
+    // each family's example game, by the stage that asks (adventure3d: design, world, code; grid: one answer)
+    const grid = { ...(await getFamily('grid').exampleAnswer()), notes: 'fake: the example game, no model call' };
+    const adv = getFamily('adventure3d');
+    const parts = {};
+    for (const stage of ['design', 'world', 'code']) parts[stage] = await adv.fakeStageAnswer(stage);
+    provider = createMockProvider({ script: (req) => parts[req.label] || grid, costPerCall: 0, currency: 'CNY' });
+    provider.answersWithExample = true;
   } else {
     provider = providerFrom(args);
   }
@@ -181,12 +187,14 @@ async function wishService(args) {
     attempts: Number(args.attempts || 3),
     browser,
     concurrency: Number(args.jobs || 2),
+    family: typeof args.family === 'string' ? args.family : undefined,
   });
 }
 
 const WISH_STAGE = {
-  queued: '排队', generating: '模型在写游戏', files: '整理文件', build: '构建 + 游戏自测',
+  queued: '排队', generating: '模型在写游戏', files: '整理文件', build: '构建',
   structure: '检查关卡能走通', evaluate: '机器人试玩', browser: '浏览器检查',
+  design: '设计玩法系统', world: '搭建世界', code: '写规则代码', play: '沙箱试玩检查',
 };
 
 function printWishEvent(e) {
@@ -480,7 +488,8 @@ const commands = {
     if (ok) {
       log.info(`\n好了：v${cur.v}《${cur.title}》，${cur.attempts} 次尝试，${cur.seconds} 秒，花费 ${money(cur.cost, cur.currency)}`);
       log.info(`操作：${cur.controls}`);
-      log.info(`玩：glf serve${args.home ? ` --home ${args.home}` : ''} 然后打开网页；或者 glf play --project ${path.join(service.store.projectDir(done.id))}`);
+      const playHint = done.family === 'grid' ? `；或者 glf play --project ${path.join(service.store.projectDir(done.id))}` : '';
+      log.info(`玩：glf serve${args.home ? ` --home ${args.home}` : ''} 然后打开网页${playHint}`);
       log.info(`再改：glf wish revise ${done.id} "<一句话>"`);
     } else {
       log.info(`\n${done.error?.kind === 'revise' ? '这次没改成，游戏保持原样' : '没做出来'}（${done.error?.attempts ?? '?'} 次尝试）。最后的问题：`);

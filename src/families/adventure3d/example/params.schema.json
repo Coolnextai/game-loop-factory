@@ -1,0 +1,17 @@
+{
+  "params": {
+    "player_speed": { "label": "跑速", "type": "number", "min": 3, "max": 9, "step": 0.5, "unit": "m/s" },
+    "jump_speed": { "label": "起跳速度", "type": "number", "min": 6, "max": 12, "step": 0.5, "unit": "m/s" },
+    "sail_sink": { "label": "张帆下沉速度", "type": "number", "min": 0.6, "max": 3, "step": 0.1, "unit": "m/s" },
+    "sail_speed": { "label": "张帆前进速度", "type": "number", "min": 4, "max": 10, "step": 0.5, "unit": "m/s" },
+    "sail_drain": { "label": "张帆耗气力", "type": "number", "min": 2, "max": 25, "step": 1, "unit": "/s" },
+    "gust_cost": { "label": "风耗气力", "type": "number", "min": 10, "max": 60, "step": 5, "unit": "" },
+    "stamina_regen": { "label": "气力恢复", "type": "number", "min": 10, "max": 80, "step": 5, "unit": "/s" },
+    "crab_speed": { "label": "石蟹走速", "type": "number", "min": 1, "max": 5, "step": 0.2, "unit": "m/s" },
+    "crab_notice": { "label": "石蟹察觉距离", "type": "number", "min": 3, "max": 12, "step": 0.5, "unit": "m" },
+    "crab_windup_ticks": { "label": "石蟹举钳预兆", "type": "number", "min": 9, "max": 36, "step": 1, "unit": "帧" },
+    "crab_lunge_speed": { "label": "石蟹扑击速度", "type": "number", "min": 4, "max": 14, "step": 0.5, "unit": "m/s" },
+    "max_hp": { "label": "生命", "type": "number", "min": 2, "max": 10, "step": 1, "unit": "" },
+    "storm_anger_pct": { "label": "每敲一座铃风暴加强", "type": "number", "min": 0, "max": 40, "step": 5, "unit": "%" }
+  }
+}

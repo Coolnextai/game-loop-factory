@@ -23,7 +23,7 @@ const renamed = (title) => ({ ...good, title });
 async function service(script, opts = {}) {
   const provider = createMockProvider({ script, costPerCall: 0.01, currency: 'CNY' });
   const home = await tempDir('glf-wish-');
-  return { provider, home, svc: createWishService({ home, provider, browser: false, attempts: 3, ...opts }) };
+  return { provider, home, svc: createWishService({ home, provider, browser: false, attempts: 3, family: 'grid', ...opts }) };
 }
 
 test('normalize: pads short rows, walls the border, keeps one S and one E', () => {

@@ -123,7 +123,7 @@ export function createDeepSeekProvider({
   }
 
   // One completion with transport-level retries (429/5xx/network/interrupted).
-  async function complete(messages) {
+  async function complete(messages, callEffort = effort) {
     const body = {
       model,
       messages,
@@ -131,7 +131,7 @@ export function createDeepSeekProvider({
       stream_options: { include_usage: true },
       response_format: { type: 'json_object' },
       max_tokens: maxTokens,
-      reasoning_effort: effort,
+      reasoning_effort: callEffort,
     };
     for (let attempt = 0; ; attempt++) {
       const backoff = retryBaseMs * 2 ** attempt * (0.75 + Math.random() * 0.5);
@@ -181,7 +181,9 @@ export function createDeepSeekProvider({
     // First-call guess for the budget check, before any real cost is known.
     get typicalCallCost() { return priceCurrency === 'USD' ? 0.01 : 0.05; },
 
-    async json({ system, prompt, schema }) {
+    // effort: this call only (e.g. lower after an answer was cut at max_tokens)
+    async json({ system, prompt, schema, effort: callEffort }) {
+      if (callEffort !== undefined && !EFFORTS.has(callEffort)) throw new Error(`DeepSeek effort must be one of ${[...EFFORTS].join(', ')}`);
       const sys = `${system}
 
 Output format: reply with one JSON object only (no prose, no code fences). It must conform to this JSON Schema:
@@ -193,7 +195,7 @@ ${JSON.stringify(exampleFromSchema(schema))}`;
       let last = null;
 
       for (let round = 0; round <= schemaRetries; round++) {
-        const out = await complete(messages);
+        const out = await complete(messages, callEffort || effort);
         const u = out.usage || {};
         total.calls++;
         total.inputTokens += u.prompt_tokens || 0;

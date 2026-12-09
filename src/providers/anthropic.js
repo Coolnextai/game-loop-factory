@@ -25,7 +25,7 @@ export function createAnthropicProvider({ model = 'claude-opus-5-5', effort = 'm
     model,
     currency: 'USD',
     typicalCallCost: 0.25,
-    async json({ system, prompt, schema }) {
+    async json({ system, prompt, schema, effort: callEffort }) {
       let message;
       try {
         const stream = client.beta.messages.stream({
@@ -34,7 +34,7 @@ export function createAnthropicProvider({ model = 'claude-opus-5-5', effort = 'm
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',
           thinking: { type: 'adaptive' },
-          output_config: { effort, format: { type: 'json_schema', schema } },
+          output_config: { effort: callEffort || effort, format: { type: 'json_schema', schema } },
           system,
           messages: [{ role: 'user', content: prompt }],
         });

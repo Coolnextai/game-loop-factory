@@ -1,0 +1,243 @@
+// Generic three.js view for adventure3d games. It draws what the contract
+// gives it and nothing else: the terrain and objects of the world spec, the
+// player and entities of observe(), objective beacons. It knows no game.
+//
+// Rule for world objects: an object whose id ever appears among observe()
+// entities is drawn from the entity from then on (and hidden while the
+// entity is absent). Other objects are static props.
+import * as THREE from './vendor/three.module.js';
+import * as E from './engine/index.js';
+
+const KIND_COLORS = ['#e07a5f', '#81b29a', '#f2cc8f', '#6d597a', '#e5989b', '#83c5be', '#b5838d', '#ffb703', '#8ecae6', '#cdb4db'];
+
+function kindColor(kind) {
+  let h = 0;
+  for (const ch of String(kind)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return KIND_COLORS[h % KIND_COLORS.length];
+}
+
+function jitter(color, i, amount) {
+  const c = new THREE.Color(color);
+  const r = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+  const k = 1 + ((r - Math.floor(r)) - 0.5) * amount;
+  return c.multiplyScalar(k);
+}
+
+export function createView(canvas, world, { sky = '#a9d6ea' } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const skyColor = new THREE.Color(sky);
+  scene.background = skyColor;
+  const span = Math.max(world.sizeM[0], world.sizeM[1]);
+  scene.fog = new THREE.Fog(skyColor, span * 0.45, span * 1.6);
+
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, span * 4);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#55606a', 1.4));
+  const sun = new THREE.DirectionalLight('#fff4dc', 2.2);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  const sc = sun.shadow.camera;
+  sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.near = 1; sc.far = 200;
+  sun.shadow.bias = -0.0008;
+  scene.add(sun, sun.target);
+
+  // ---- terrain: one box column per cell
+  let floor = Infinity;
+  for (const h of world.heights) floor = Math.min(floor, h);
+  floor -= 1;
+  const n = world.W * world.D;
+  const terrain = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), n);
+  terrain.castShadow = true;
+  terrain.receiveShadow = true;
+  const m = new THREE.Matrix4();
+  for (let cz = 0; cz < world.D; cz++) {
+    for (let cx = 0; cx < world.W; cx++) {
+      const i = cz * world.W + cx;
+      const h = world.heights[i];
+      const mat = world.materials[world.materialIds[world.mats[i]]] || {};
+      m.makeScale(world.cell, Math.max(0.01, h - floor), world.cell);
+      m.setPosition((cx + 0.5) * world.cell, (h + floor) / 2, (cz + 0.5) * world.cell);
+      terrain.setMatrixAt(i, m);
+      terrain.setColorAt(i, jitter(mat.color || '#8a8f7a', i, 0.08));
+    }
+  }
+  scene.add(terrain);
+
+  // ground and sea outside the world
+  const groundColor = new THREE.Color((world.materials[world.materialIds[0]] || {}).color || '#556');
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(span * 8, span * 8), new THREE.MeshLambertMaterial({ color: groundColor.multiplyScalar(0.8) }));
+  outer.rotation.x = -Math.PI / 2;
+  outer.position.set(world.sizeM[0] / 2, floor, world.sizeM[1] / 2);
+  outer.receiveShadow = true;
+  scene.add(outer);
+  if (world.waterLevel > floor) {
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(span * 8, span * 8),
+      new THREE.MeshPhongMaterial({ color: '#2f8fb5', transparent: true, opacity: 0.72, shininess: 90, specular: '#cfefff' }),
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(world.sizeM[0] / 2, world.waterLevel, world.sizeM[1] / 2);
+    water.receiveShadow = true;
+    scene.add(water);
+  }
+
+  // ---- static objects
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const objectMeshes = new Map();
+  for (const o of world.objects) {
+    const color = o.color || o.props.color || kindColor(o.kind);
+    const mat = new THREE.MeshLambertMaterial({ color, transparent: !o.solid, opacity: o.solid ? 1 : 0.6 });
+    const mesh = new THREE.Mesh(boxGeo, mat);
+    mesh.scale.set(o.size[0], o.size[1], o.size[2]);
+    mesh.position.set(o.pos[0], o.pos[1] + o.size[1] / 2, o.pos[2]);
+    mesh.castShadow = o.solid;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    objectMeshes.set(o.id, mesh);
+  }
+  const dynamicIds = new Set();
+
+  // ---- player
+  const player = new THREE.Group();
+  const body = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: '#f4efe1' }));
+  const nose = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: '#d1495b' }));
+  body.castShadow = true;
+  nose.castShadow = true;
+  player.add(body, nose);
+  scene.add(player);
+
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2;
+  scene.add(blob);
+
+  // ---- entities, created on first sight
+  const entityMeshes = new Map();
+  function entityMesh(e) {
+    let g = entityMeshes.get(e.id);
+    if (g) return g;
+    g = new THREE.Group();
+    const color = e.color || (e.hostile ? '#c8553d' : kindColor(e.kind));
+    const main = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color }));
+    main.castShadow = true;
+    main.receiveShadow = true;
+    const face = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: e.hostile ? '#2b2118' : '#fdfcdc' }));
+    g.add(main, face);
+    g.userData = { main, face, color };
+    scene.add(g);
+    entityMeshes.set(e.id, g);
+    return g;
+  }
+
+  // ---- objective beacons
+  const beaconGeo = new THREE.CylinderGeometry(0.35, 0.35, 1, 10, 1, true);
+  const beacons = new Map();
+  function beacon(o) {
+    let b = beacons.get(o.id);
+    if (b) return b;
+    b = new THREE.Mesh(beaconGeo, new THREE.MeshBasicMaterial({ color: o.optional ? '#9ad1ff' : '#ffd166', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+    scene.add(b);
+    beacons.set(o.id, b);
+    return b;
+  }
+
+  function resize() {
+    const w = canvas.clientWidth || window.innerWidth;
+    const h = canvas.clientHeight || window.innerHeight;
+    if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  const camState = { target: null };
+
+  /**
+   * Draw one frame. obs: observe() output (positions may be interpolated);
+   * cam: { yaw, pitch, dist }; tick: for blinking.
+   */
+  function render(obs, cam) {
+    resize();
+    const p = obs.player;
+    const pr = p.radius || 0.4;
+    const ph = p.height || 1.8;
+    body.scale.set(pr * 2, ph * 0.82, pr * 2);
+    body.position.set(0, ph * 0.41, 0);
+    nose.scale.set(pr * 0.7, ph * 0.18, pr * 0.9);
+    nose.position.set(0, ph * 0.7, pr * 0.95);
+    player.position.set(p.pos[0], p.pos[1], p.pos[2]);
+    player.rotation.y = p.yaw || 0;
+    player.visible = !(p.invuln > 0 && Math.floor(obs.tick / 3) % 2 === 0);
+
+    // blob shadow straight down, so jumps can be judged
+    const feet = p.pos[1];
+    let ground = E.floorUnder(world, p.pos[0], p.pos[2], 0.01, feet + 0.05, 0);
+    if (ground > feet + 0.05) ground = feet;
+    if (world.waterLevel > ground) ground = world.waterLevel;
+    const up = Math.max(0, feet - ground);
+    blob.position.set(p.pos[0], ground + 0.03, p.pos[2]);
+    const bs = pr * 1.3 * Math.max(0.35, 1 - up / 14);
+    blob.scale.set(bs, bs, bs);
+    blob.material.opacity = 0.4 * Math.max(0.25, 1 - up / 20);
+
+    // entities
+    const seen = new Set();
+    for (const e of obs.entities || []) {
+      seen.add(e.id);
+      if (objectMeshes.has(e.id)) dynamicIds.add(e.id);
+      const g = entityMesh(e);
+      const [sx, sy, sz] = e.size || [1, 1, 1];
+      g.visible = true;
+      g.position.set(e.pos[0], e.pos[1], e.pos[2]);
+      g.rotation.y = e.yaw || 0;
+      const { main, face } = g.userData;
+      main.scale.set(sx, sy, sz);
+      main.position.set(0, sy / 2, 0);
+      face.scale.set(Math.min(sx, sz) * 0.3, sy * 0.25, 0.08);
+      face.position.set(0, sy * 0.65, sz / 2 + 0.04);
+      const color = e.color || g.userData.color;
+      main.material.color.set(color);
+      // telegraphs: states that announce an attack flash
+      const warn = e.hostile && /wind|charge|aim|tele|warn|ready/i.test(e.state || '');
+      main.material.emissive.set(warn && Math.floor(obs.tick / 3) % 2 === 0 ? '#ff3b1f' : '#000000');
+    }
+    for (const [id, g] of entityMeshes) if (!seen.has(id)) g.visible = false;
+    for (const [id, mesh] of objectMeshes) mesh.visible = !dynamicIds.has(id);
+
+    // beacons over open objectives
+    const open = new Set();
+    for (const o of obs.objectives || []) {
+      if (o.done || o.locked || !o.pos) continue;
+      open.add(o.id);
+      const b = beacon(o);
+      b.visible = true;
+      b.scale.set(1, 60, 1);
+      b.position.set(o.pos[0], o.pos[1] + 30, o.pos[2]);
+    }
+    for (const [id, b] of beacons) if (!open.has(id)) b.visible = false;
+
+    // third-person camera, pulled in when terrain is in the way
+    const target = [p.pos[0], p.pos[1] + ph * 0.8, p.pos[2]];
+    const cp = Math.cos(cam.pitch);
+    const dir = [-Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), -Math.cos(cam.yaw) * cp];
+    let d = cam.dist;
+    const hit = E.raycast(world, target, dir, d);
+    if (hit && hit.hit) d = Math.max(1.2, hit.dist - 0.4);
+    const eye = [target[0] + dir[0] * d, target[1] + dir[1] * d, target[2] + dir[2] * d];
+    const minY = E.columnHeight(world, eye[0], eye[2]);
+    if (minY < 1e3 && eye[1] < minY + 0.4) eye[1] = minY + 0.4;
+    camState.target = target;
+    camera.position.set(eye[0], eye[1], eye[2]);
+    camera.lookAt(target[0], target[1], target[2]);
+
+    sun.position.set(target[0] + 30, target[1] + 50, target[2] + 18);
+    sun.target.position.set(target[0], target[1], target[2]);
+    renderer.render(scene, camera);
+  }
+
+  return { render, camera, renderer };
+}

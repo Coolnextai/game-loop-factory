@@ -1,0 +1,334 @@
+// The checks that run generated rules: started by gates.js in a locked-down
+// child process (Node permission model: read the build and this folder only;
+// no writes, no network, no child processes). The parent kills it on timeout.
+// Input on stdin: { buildDir, design, options }. Output on stdout: one JSON report.
+//   contract     exports, meta, observe() shape, plain-JSON state
+//   selftests    the game's own rule tests
+//   determinism  same seed + same inputs = same hash; a JSON copy of the state plays on identically
+//   idle         a player who does nothing for a minute does not win, nothing crashes
+//   random       button-mashing explorers for a minute each: no crash, no NaN, no fall out of the world
+//   verbs        every verb of the design shows up as a 'verb:<id>' event when random players play
+//   seeker       walks to open objectives, jumping when blocked: how many it completes (reported)
+//   perf         step + observe time per tick
+//   probe/reach  measured movement, and which objectives that movement reaches from the spawn
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+import { probeMovement, patterns } from './probe.js';
+import { reachability } from './reach.js';
+
+const REQUIRED = ['meta', 'init', 'step', 'observe', 'status', 'hashState', 'selfTests'];
+const STATUSES = new Set(['running', 'won', 'lost']);
+
+async function readStdin() {
+  const chunks = [];
+  for await (const c of process.stdin) chunks.push(c);
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+// small deterministic RNG for the agents (not the game's)
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+const vec = (v, n = 3) => Array.isArray(v) && v.length === n && v.every(fin);
+
+/** Problems with one observe() result; [] if it follows the contract. */
+function observeProblems(o) {
+  const p = [];
+  if (!o || typeof o !== 'object') return ['observe() did not return an object'];
+  if (!fin(o.tick)) p.push('observe().tick must be a number');
+  if (o.tickRate !== 30) p.push('observe().tickRate must be 30');
+  if (!STATUSES.has(o.status)) p.push(`observe().status must be running|won|lost, got ${JSON.stringify(o.status)}`);
+  const pl = o.player;
+  if (!pl || typeof pl !== 'object') p.push('observe().player missing');
+  else {
+    if (!vec(pl.pos)) p.push('player.pos must be [x, y, z] numbers');
+    if (!vec(pl.vel)) p.push('player.vel must be [x, y, z] numbers');
+    if (!fin(pl.yaw)) p.push('player.yaw must be a number');
+    if (!fin(pl.radius) || pl.radius <= 0 || !fin(pl.height) || pl.height <= 0) p.push('player.radius and player.height must be numbers > 0');
+    if (!fin(pl.hp) || !fin(pl.maxHp)) p.push('player.hp and player.maxHp must be numbers');
+    if (typeof pl.onGround !== 'boolean') p.push('player.onGround must be a boolean');
+    if (typeof pl.mode !== 'string') p.push('player.mode must be a string');
+  }
+  if (!Array.isArray(o.resources) || o.resources.some((r) => typeof r?.id !== 'string' || !fin(r.value) || !fin(r.max))) p.push('resources must be [{ id, name, value, max }]');
+  if (!Array.isArray(o.abilities) || o.abilities.some((a) => typeof a !== 'string')) p.push('abilities must be an array of verb ids');
+  if (!Array.isArray(o.entities)) p.push('entities must be an array');
+  else {
+    const ids = new Set();
+    for (const e of o.entities) {
+      if (typeof e?.id !== 'string' || typeof e.kind !== 'string') { p.push('every entity needs a string id and kind'); break; }
+      if (ids.has(e.id)) { p.push(`entity id "${e.id}" appears twice in one observe()`); break; }
+      ids.add(e.id);
+      if (!vec(e.pos) || !vec(e.size) || e.size.some((s) => s <= 0)) { p.push(`entity ${e.id}: pos and size must be [x, y, z] (size > 0)`); break; }
+      if (typeof e.hostile !== 'boolean' || typeof e.state !== 'string') { p.push(`entity ${e.id}: hostile (boolean) and state (string) are required`); break; }
+    }
+  }
+  if (!Array.isArray(o.objectives) || !o.objectives.length) p.push('objectives must be a non-empty array');
+  else {
+    for (const x of o.objectives) {
+      if (typeof x?.id !== 'string' || typeof x.label !== 'string' || typeof x.done !== 'boolean') { p.push('every objective needs id, label, done'); break; }
+      if (x.pos !== undefined && x.pos !== null && !vec(x.pos)) { p.push(`objective ${x.id}: pos must be [x, y, z] or absent`); break; }
+    }
+  }
+  if (!o.goal || typeof o.goal.label !== 'string' || typeof o.goal.done !== 'boolean') p.push('goal must be { label, done }');
+  if (o.region !== null && o.region !== undefined && typeof o.region !== 'string') p.push('region must be a string or null');
+  if (!Array.isArray(o.events) || o.events.some((e) => typeof e !== 'string')) p.push('events must be an array of strings');
+  if (o.messages !== undefined && (!Array.isArray(o.messages) || o.messages.some((m) => typeof m !== 'string'))) p.push('messages must be an array of strings');
+  if (o.hud !== undefined && (!Array.isArray(o.hud) || o.hud.some((h) => typeof h?.label !== 'string'))) p.push('hud must be [{ label, value }]');
+  return p;
+}
+
+/** A button-mashing explorer: changes direction now and then, taps and holds buttons. */
+function randomAgent(seed) {
+  const r = rng(seed);
+  let dir = [0, 0]; let until = 0;
+  const hold = { a: 0, b: 0, x: 0, y: 0 };
+  return (obs) => {
+    if (obs.tick >= until) {
+      const a = r() * Math.PI * 2;
+      const m = r() < 0.15 ? 0 : 1;
+      dir = [Math.sin(a) * m, Math.cos(a) * m];
+      until = obs.tick + 15 + Math.floor(r() * 60);
+    }
+    const act = { move: dir };
+    for (const k of ['a', 'b', 'x', 'y']) {
+      if (hold[k] > 0) { hold[k]--; act[k] = true; } else if (r() < 0.04) { hold[k] = r() < 0.5 ? 1 : 2 + Math.floor(r() * 40); act[k] = true; }
+    }
+    return act;
+  };
+}
+
+/** Walks to the nearest open objective; when blocked, tries the probe's best climbing pattern; mashes a little. */
+function seekerAgent(seed, climbPattern) {
+  const r = rng(seed);
+  let lastPos = null; let stuckTicks = 0; let patStart = -1; let detour = 0; let detourDir = [0, 0];
+  const pats = patterns();
+  const pat = pats.find((p) => p.name === climbPattern) || pats[1];
+  return (obs) => {
+    const p = obs.player.pos;
+    const open = (obs.objectives || []).filter((o) => !o.done && !o.locked && o.pos);
+    let target = null; let best = Infinity;
+    for (const o of open) {
+      const d = Math.hypot(o.pos[0] - p[0], o.pos[2] - p[2]);
+      if (d < best) { best = d; target = o; }
+    }
+    if (lastPos && Math.hypot(p[0] - lastPos[0], p[2] - lastPos[2]) < 0.02) stuckTicks++; else stuckTicks = 0;
+    lastPos = p;
+    let move = [0, 0];
+    if (target) {
+      const dx = target.pos[0] - p[0]; const dz = target.pos[2] - p[2]; const l = Math.hypot(dx, dz) || 1;
+      move = [dx / l, dz / l];
+    }
+    if (detour > 0) { detour--; move = detourDir; }
+    const act = { move };
+    if (stuckTicks > 6 && patStart < 0) patStart = obs.tick;
+    if (patStart >= 0) {
+      Object.assign(act, pat.at(obs.tick - patStart));
+      if (obs.tick - patStart > 40) {
+        patStart = -1;
+        if (stuckTicks > 30) { const a = r() * Math.PI * 2; detourDir = [Math.sin(a), Math.cos(a)]; detour = 30 + Math.floor(r() * 30); }
+      }
+    }
+    // near the target: try every button now and then
+    if (target && best < 4) for (const k of ['a', 'b', 'x', 'y']) if (r() < 0.08) act[k] = true;
+    return act;
+  };
+}
+
+function play(logic, job, seed, agent, ticks, { unlock = false, onObs } = {}) {
+  const s = logic.init(job.params, job.world, seed);
+  if (unlock && logic.unlockAll) logic.unlockAll(s);
+  const verbs = new Set();
+  let maxDone = 0;
+  let obs = logic.observe(s);
+  const times = [];
+  for (let t = 0; t < ticks && logic.status(s) === 'running'; t++) {
+    const act = agent(obs);
+    const t0 = performance.now();
+    logic.step(s, act);
+    obs = logic.observe(s);
+    times.push(performance.now() - t0);
+    for (const e of obs.events || []) if (typeof e === 'string' && e.startsWith('verb:')) verbs.add(e.slice(5));
+    maxDone = Math.max(maxDone, obs.objectives.filter((o) => o.done && !o.optional).length);
+    const pp = obs.player.pos;
+    if (!vec(pp)) throw new Error(`player.pos became ${JSON.stringify(pp)} at tick ${obs.tick}`);
+    if (pp[1] < -200) throw new Error(`the player fell out of the world (y ${pp[1].toFixed(1)}) at tick ${obs.tick}`);
+    if (onObs) onObs(obs, t);
+  }
+  return { status: logic.status(s), verbs, maxDone, times, obs, state: s };
+}
+
+async function main() {
+  const job = await readStdin();
+  const checks = [];
+  const metrics = {};
+  const add = (name, pass, detail = '') => checks.push({ name, pass: !!pass, detail: String(detail) });
+  const logic = await import(pathToFileURL(path.join(job.buildDir, 'logic.js')).href);
+  const E = await import(pathToFileURL(path.join(job.buildDir, 'engine', 'index.js')).href);
+  const designVerbs = (job.design?.verbs || []).map((v) => ({ id: v.id, locked: !!v.unlockedBy }));
+
+  // the state hash after the scripted parity inputs (the browser check compares)
+  const parityHash = () => {
+    const s = logic.init(job.params, job.world, 1);
+    for (const a of job.parityActions || []) logic.step(s, a);
+    return logic.hashState(s);
+  };
+
+  // contract
+  const missing = REQUIRED.filter((k) => !(k in logic));
+  const m = logic.meta || {};
+  const metaProblems = [];
+  if (m.contract !== 'adventure3d/1') metaProblems.push("meta.contract must be 'adventure3d/1'");
+  if (m.tickRate !== 30) metaProblems.push('meta.tickRate must be 30');
+  if (!m.controls || typeof m.controls !== 'object') metaProblems.push('meta.controls must be { a, b, x, y } labels');
+  if (!Array.isArray(m.verbs)) metaProblems.push('meta.verbs must list the verb ids');
+  add('contract: exports', !missing.length, missing.length ? `missing exports: ${missing.join(', ')}` : '');
+  add('contract: meta', !metaProblems.length, metaProblems.join('; '));
+  if (missing.length) return { checks, metrics };
+
+  const world = E.loadWorld(job.world);
+  let s;
+  try {
+    s = logic.init(job.params, job.world, 1);
+  } catch (e) {
+    add('contract: init', false, `init threw: ${e.message}`);
+    return { checks, metrics };
+  }
+  const o0 = logic.observe(s);
+  const shape = observeProblems(o0);
+  add('contract: observe at start', !shape.length, shape.slice(0, 6).join('; '));
+  metrics.objectives = (o0.objectives || []).map((o) => ({ id: o.id, label: o.label, optional: !!o.optional, pos: o.pos || null }));
+
+  // the game's own tests
+  try {
+    const tests = logic.selfTests();
+    const failed = tests.filter((t) => !t.pass);
+    metrics.selfTests = { total: tests.length, failed: failed.map((t) => `${t.name}: ${t.detail}`) };
+    add('selftests', tests.length >= 5 && !failed.length,
+      tests.length < 5 ? `only ${tests.length} self-tests; write at least 5 (one per verb, one per interaction that matters)` : failed.map((t) => `${t.name}: ${t.detail}`).slice(0, 6).join('; '));
+  } catch (e) {
+    add('selftests', false, `selfTests threw: ${e.message}`);
+  }
+
+  // determinism and plain-JSON state
+  try {
+    const agent = () => randomAgent(99);
+    const a = logic.init(job.params, job.world, 7); const b = logic.init(job.params, job.world, 7);
+    const ga = agent(); const gb = agent();
+    for (let t = 0; t < 400; t++) {
+      logic.step(a, ga(logic.observe(a)));
+      logic.step(b, gb(logic.observe(b)));
+    }
+    const same = logic.hashState(a) === logic.hashState(b);
+    add('determinism', same, same ? '' : 'two runs with the same seed and inputs ended in different states (randomness or time outside state.rng?)');
+    const copy = JSON.parse(JSON.stringify(a));
+    const sameCopy = logic.hashState(copy) === logic.hashState(a);
+    const g1 = randomAgent(5); const g2 = randomAgent(5);
+    for (let t = 0; t < 200; t++) {
+      logic.step(a, g1(logic.observe(a)));
+      logic.step(copy, g2(logic.observe(copy)));
+    }
+    const plays = logic.hashState(copy) === logic.hashState(a);
+    add('state is plain JSON', sameCopy && plays,
+      !sameCopy ? 'hashState of a JSON copy of the state differs (Map, Set, class or function in the state?)' : !plays ? 'a JSON copy of the state plays on differently (keep everything in plain objects and arrays)' : '');
+  } catch (e) {
+    add('determinism', false, `crashed: ${e.message}`);
+  }
+
+  // idle, random, unlocked random
+  const verbsSeen = new Set(); const verbsSeenUnlocked = new Set();
+  let times = [];
+  try {
+    const idle = play(logic, job, 3, () => ({}), 1800);
+    add('idle does not win', idle.status !== 'won', idle.status === 'won' ? 'a player who presses nothing wins within a minute' : '');
+    metrics.idle = { status: idle.status };
+    const runs = [];
+    for (const seed of [1, 2, 3]) {
+      const r = play(logic, job, seed, randomAgent(seed * 7919), 1800);
+      r.verbs.forEach((v) => verbsSeen.add(v));
+      times = times.concat(r.times);
+      runs.push({ status: r.status, done: r.maxDone });
+      const shapeEnd = observeProblems(r.obs);
+      if (shapeEnd.length) { add('contract: observe during play', false, shapeEnd.slice(0, 4).join('; ')); break; }
+    }
+    metrics.random = runs;
+    const u = play(logic, job, 4, randomAgent(4242), 1800, { unlock: true });
+    u.verbs.forEach((v) => verbsSeenUnlocked.add(v));
+    add('random players: no crash', true);
+  } catch (e) {
+    add('random players: no crash', false, e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message);
+  }
+
+  // movement probe and reachability
+  let envStart = null; let envAll = null;
+  try {
+    envStart = probeMovement(logic, job.params, { gravity: world.gravity, budgetMs: 10000 });
+    envAll = logic.unlockAll ? probeMovementUnlocked(logic, job.params, world.gravity) : envStart;
+    metrics.movement = { start: strip(envStart), unlocked: strip(envAll) };
+    for (const p of [...envStart.problems, ...envAll.problems]) add('movement probe', false, p);
+    const objectives = metrics.objectives.filter((o) => o.pos);
+    const required = objectives.filter((o) => !o.optional);
+    const rAll = reachability(world, envAll, objectives);
+    const rStart = reachability(world, envStart, objectives);
+    metrics.reach = { start: rStart.reachable, unlocked: rAll.reachable, unreachable: rAll.unreachable, landShare: rAll.landShare };
+    const blocked = rAll.unreachable.filter((u) => required.some((o) => o.id === u.id));
+    add('objectives reachable', !blocked.length,
+      blocked.map((u) => `"${u.label}" at [${u.pos.map((v) => Math.round(v)).join(', ')}] (nearest reachable ground ${u.nearestReachableM} m away)`).join('; '));
+    const firstOk = required.length === 0 || required.some((o) => rStart.reachable.includes(o.id));
+    add('a first objective is reachable at the start', firstOk, firstOk ? '' : 'no required objective can be reached with the moves the player has at the start');
+  } catch (e) {
+    add('movement probe', false, `crashed: ${e.message}`);
+  }
+
+  // the seeker: completes objectives on its own? (reported, not gated)
+  try {
+    const climb = envStart?.climbBy || 'tap a';
+    const sk = play(logic, job, 5, seekerAgent(5, climb), 30 * 180);
+    sk.verbs.forEach((v) => verbsSeen.add(v));
+    metrics.seeker = { status: sk.status, objectivesDone: sk.maxDone };
+  } catch (e) {
+    add('seeker: no crash', false, e.message);
+  }
+
+  // every design verb is used
+  if (designVerbs.length) {
+    const missingStart = designVerbs.filter((v) => !v.locked && !verbsSeen.has(v.id)).map((v) => v.id);
+    const missingLocked = designVerbs.filter((v) => v.locked && !verbsSeen.has(v.id) && !verbsSeenUnlocked.has(v.id)).map((v) => v.id);
+    metrics.verbs = { seen: [...verbsSeen], seenUnlocked: [...verbsSeenUnlocked] };
+    add('verbs are used', !missingStart.length && !missingLocked.length,
+      [...missingStart, ...missingLocked].length ? `no 'verb:<id>' event for ${[...missingStart, ...missingLocked].join(', ')} in 4 random minutes of play (emit 'verb:<id>' when the verb happens; check its input)` : '');
+  }
+
+  try { metrics.parityHash = parityHash(); } catch (e) { add('parity run', false, e.message); }
+
+  // perf
+  if (times.length) {
+    times.sort((x, y) => x - y);
+    const p95 = times[Math.floor(times.length * 0.95)];
+    metrics.perf = { msPerTickP95: Math.round(p95 * 1000) / 1000, msPerTickMax: Math.round(times[times.length - 1] * 1000) / 1000 };
+    add('perf', p95 <= 3, p95 > 3 ? `step + observe takes ${p95.toFixed(2)} ms per tick (p95; limit 3)` : '');
+  }
+  return { checks, metrics };
+}
+
+function probeMovementUnlocked(logic, params, gravity) {
+  const wrapped = { ...logic, init: (p, spec, seed) => { const s = logic.init(p, spec, seed); logic.unlockAll(s); return s; } };
+  return probeMovement(wrapped, params, { gravity, budgetMs: 10000 });
+}
+
+function strip(env) {
+  return { speed: env.speed, climb: env.climb, gap: env.gap, swim: env.swim, climbBy: env.climbBy, gapBy: env.gapBy, ms: env.ms };
+}
+
+main().then(
+  (r) => process.stdout.write(JSON.stringify({ ok: r.checks.every((c) => c.pass), ...r })),
+  (e) => process.stdout.write(JSON.stringify({ ok: false, checks: [{ name: 'worker', pass: false, detail: e.stack || e.message }], metrics: {} })),
+);

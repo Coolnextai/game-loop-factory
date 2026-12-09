@@ -1,0 +1,97 @@
+// Mechanical repairs of model answers, before the checks: things a person
+// would fix without thinking (id spelling, a missing default, a number sent
+// as a string, code fences around code). Each returns { value, fixes }.
+// Anything that needs a decision stays a problem for the checks.
+
+const slug = (s) => String(s ?? '').trim().toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '').slice(0, 32);
+const num = (v) => (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : v);
+const arr = (v) => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
+
+export function normalizeDesign(raw) {
+  const fixes = [];
+  const d = raw && typeof raw === 'object' ? structuredClone(raw) : {};
+  const revise = d.revise && typeof d.revise === 'object' ? d.revise : null;
+  delete d.revise;
+  const verbMap = new Map();
+  d.verbs = arr(d.verbs).filter((v) => v && typeof v === 'object');
+  for (const v of d.verbs) {
+    const id = slug(v.id || v.name);
+    if (id !== v.id) { fixes.push(`verb id "${v.id}" -> "${id}"`); verbMap.set(v.id, id); }
+    v.id = id;
+    v.uses = arr(v.uses);
+  }
+  const mapVerb = (x) => (verbMap.has(x) ? verbMap.get(x) : x);
+  d.combos = arr(d.combos).map((c) => ({ ...c, verbs: arr(c?.verbs).map(mapVerb) }));
+  d.resources = arr(d.resources).map((r) => ({ ...r, spentBy: arr(r?.spentBy).map(mapVerb) }));
+  d.interactions = arr(d.interactions).map((i) => ({ ...i, verb: mapVerb(i?.verb) }));
+  d.progression = arr(d.progression).map((p) => ({ ...p, id: slug(p?.id || p?.name), grants: arr(p?.grants).map(mapVerb) }));
+  for (const v of d.verbs) if (v.unlockedBy) v.unlockedBy = slug(v.unlockedBy);
+  for (const key of ['actors', 'objectives', 'regions', 'materials']) {
+    d[key] = arr(d[key]).filter((x) => x && typeof x === 'object');
+    for (const x of d[key]) {
+      const id = slug(x.id || x.name);
+      if (id && id !== x.id) { fixes.push(`${key} id "${x.id}" -> "${id}"`); x.id = id; }
+    }
+  }
+  for (const o of d.objectives) o.approaches = arr(o.approaches);
+  d.principles = arr(d.principles).map((p) => (typeof p === 'string' ? { id: p, how: '' } : p));
+  const mv = d.movement && typeof d.movement === 'object' ? d.movement : {};
+  for (const k of ['climb', 'gap', 'glide']) mv[k] = num(mv[k]);
+  if (mv.glide === undefined) { mv.glide = 0; fixes.push('movement.glide missing: 0'); }
+  if (typeof mv.swim === 'string') mv.swim = mv.swim === 'true';
+  d.movement = mv;
+  if (!d.worldResponse || typeof d.worldResponse !== 'object') d.worldResponse = { description: String(d.worldResponse || '') };
+  return { value: d, revise, fixes };
+}
+
+export function normalizeWorld(raw) {
+  const fixes = [];
+  const w = raw && typeof raw === 'object' ? structuredClone(raw) : {};
+  if (Array.isArray(w.size)) w.size = w.size.map((v) => Math.round(Number(v)));
+  if (w.cell === undefined) { w.cell = 2; fixes.push('world.cell missing: 2'); }
+  if (w.gravity === undefined) w.gravity = 24;
+  if (w.quantize === undefined) w.quantize = 0.5;
+  if (w.waterLevel === undefined) { w.waterLevel = -100; fixes.push('world.waterLevel missing: no water'); }
+  if (Array.isArray(w.materials)) {
+    w.materials = Object.fromEntries(w.materials.filter((m) => m?.id).map((m) => [m.id, { color: m.color || '#888888', name: m.name || m.id }]));
+    fixes.push('world.materials was a list: made a map');
+  }
+  w.ops = arr(w.ops);
+  w.objects = arr(w.objects);
+  for (const o of w.objects) {
+    if (Array.isArray(o.pos)) o.pos = o.pos.map(num);
+    if (Array.isArray(o.size)) o.size = o.size.map(num);
+    else if (Number.isFinite(num(o.size))) { const s = num(o.size); o.size = [s, s, s]; fixes.push(`object ${o.id}: size ${s} -> [${s}, ${s}, ${s}]`); }
+  }
+  w.regions = arr(w.regions);
+  if (Array.isArray(w.spawn) && w.spawn.length === 3) { w.spawn = [w.spawn[0], w.spawn[2]]; fixes.push('spawn [x, y, z] -> [x, z]'); }
+  return { value: w, fixes };
+}
+
+/** Code answer: strip fences, make params numbers inside the schema ranges. */
+export function normalizeCode(raw) {
+  const fixes = [];
+  const a = raw && typeof raw === 'object' ? { ...raw } : {};
+  let src = typeof a.logic_js === 'string' ? a.logic_js : '';
+  const fenced = /^\s*```[a-z]*\n([\s\S]*?)\n```\s*$/.exec(src);
+  if (fenced) { src = fenced[1]; fixes.push('removed code fences around logic_js'); }
+  a.logic_js = src;
+  let schema = a.params_schema && typeof a.params_schema === 'object' ? a.params_schema : {};
+  if (!schema.params) { schema = { params: schema }; }
+  a.params_schema = schema;
+  const params = {};
+  const given = a.params && typeof a.params === 'object' ? a.params : {};
+  for (const [k, spec] of Object.entries(schema.params)) {
+    let v = num(given[k]);
+    const lo = Number(spec?.min); const hi = Number(spec?.max);
+    if (!Number.isFinite(v)) {
+      v = Number.isFinite(lo) && Number.isFinite(hi) ? (lo + hi) / 2 : 0;
+      fixes.push(`param ${k} had no default: ${v}`);
+    }
+    if (Number.isFinite(lo) && v < lo) { fixes.push(`param ${k} ${v} below its min: ${lo}`); v = lo; }
+    if (Number.isFinite(hi) && v > hi) { fixes.push(`param ${k} ${v} above its max: ${hi}`); v = hi; }
+    params[k] = v;
+  }
+  a.params = params;
+  return { value: a, fixes };
+}

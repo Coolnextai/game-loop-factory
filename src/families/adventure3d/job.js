@@ -1,0 +1,219 @@
+// One wish job for an adventure3d game, in stages. Each stage asks the model,
+// repairs the answer mechanically, checks it, and on problems asks again with
+// the problems, up to `attempts` times:
+//   design  -> checkDesign (principles, consistency, differs from other games)
+//   world   -> checkWorld  (builds, fits the design, objectives reachable with the
+//              movement the design promises)
+//   code    -> checkLogic, build, play checks in the sandbox, browser check
+// A failed play check goes back to the code stage, except when every required
+// objective is out of reach although the rules deliver the promised movement:
+// then the world is rebuilt with the measured movement. Same result shape as
+// the single-stage pipeline (src/wish/pipeline.js), so the service treats every
+// family alike.
+import path from 'node:path';
+import { git } from '../../core/git.js';
+import { designPrompt, worldPrompt, codePrompt, DESIGN_SYSTEM, WORLD_SYSTEM, CODE_SYSTEM, designSchema, worldSchema, codeSchema, example } from './prompts.js';
+import { normalizeDesign, normalizeWorld, normalizeCode } from './normalize.js';
+import { checkDesign, checkWorld, checkLogic } from './checks.js';
+import { buildGame } from './build.js';
+import { runPlayChecks, browserCheck } from './gates.js';
+import { writeGameFiles, sourcesOf, controlsLine } from './files.js';
+
+/**
+ * @param {object} o
+ * @param {object} o.provider     { json({ system, prompt, schema, label, signal }) -> { data, usage } }
+ * @param {string} o.projectDir
+ * @param {string} o.text         the wish
+ * @param {string[]} [o.history]  earlier wishes (for a change)
+ * @param {object} [o.current]    the current game (readCurrentAnswer) for a change; null for a new game
+ * @param {number} [o.attempts]   tries per stage
+ * @param {boolean} [o.browser]
+ * @param {object[]} [o.others]   designs ({ title, verbs }) a new game must differ from
+ * @param {(event:object)=>void} [o.emit]
+ * @param {AbortSignal} [o.signal]
+ */
+export async function runAdventureJob({
+  provider, projectDir, text, history = [], current = null, attempts = 3, browser = true,
+  others = [], emit = () => {}, signal,
+}) {
+  const result = { ok: false, attempts: [], cost: 0, currency: provider.currency, problems: [], stages: {} };
+  const t0 = Date.now();
+  const tries = {}; // attempts per stage, for events ("design, 2nd try")
+
+  const cut = {}; // stages whose last answer was cut at the output limit
+
+  async function ask(stage, system, prompt, schema) {
+    tries[stage] = (tries[stage] || 0) + 1;
+    const a = { attempt: tries[stage], stage, problems: [], fixes: [] };
+    result.attempts.push(a);
+    emit({ type: 'stage', stage, attempt: a.attempt });
+    const ts = Date.now();
+    // an answer cut at the output limit spent it thinking: ask the next one to think less
+    const effort = cut[stage] ? 'medium' : undefined;
+    const usage = (u, ok) => {
+      a.usage = u;
+      a.modelSeconds = (Date.now() - ts) / 1000;
+      result.cost += u?.cost || 0;
+      emit({ type: 'usage', stage, attempt: a.attempt, ok, seconds: a.modelSeconds, cost: u?.cost || 0, currency: u?.currency, inputTokens: u?.inputTokens, outputTokens: u?.outputTokens, reasoningTokens: u?.reasoningTokens, cacheHitTokens: u?.cacheHitTokens, effort: effort || 'default' });
+    };
+    try {
+      const res = await provider.json({ system, prompt, schema, label: stage, signal, ...(effort ? { effort } : {}) });
+      usage(res.usage, true);
+      cut[stage] = false;
+      return { a, data: res.data };
+    } catch (e) {
+      usage(e.usage, false);
+      if (/max_tokens/.test(e.message)) cut[stage] = true;
+      a.problems = [`model: ${e.message}`];
+      emit({ type: 'problems', attempt: a.attempt, stage, problems: a.problems });
+      return { a, data: null };
+    }
+  }
+  const fail = (a, stage, problems) => {
+    a.problems = problems;
+    emit({ type: 'problems', attempt: a.attempt, stage, problems });
+  };
+  const stopped = () => signal?.aborted;
+
+  // ---------- design
+  let design = null; let reviseWorld = true;
+  {
+    let previous = null; let problems = [];
+    // the offline provider answers with the example itself: nothing to be different from
+    const avoid = current || provider.answersWithExample ? [] : [example.design(), ...others];
+    for (let i = 0; i < attempts && !design && !stopped(); i++) {
+      const { a, data } = await ask('design', DESIGN_SYSTEM, designPrompt({ wish: text, history, current, previous, problems, others: avoid }), designSchema);
+      if (!data) { problems = a.problems; continue; }
+      const norm = normalizeDesign(data);
+      a.fixes = norm.fixes;
+      if (norm.fixes.length) emit({ type: 'fixes', attempt: a.attempt, fixes: norm.fixes });
+      previous = norm.value;
+      problems = checkDesign(norm.value, { others: avoid });
+      if (problems.length) { fail(a, 'design', problems); continue; }
+      design = norm.value;
+      if (current && norm.revise && norm.revise.world === false) reviseWorld = false;
+    }
+    if (!design) return finish(problems);
+  }
+  result.stages.design = { verbs: design.verbs.map((v) => v.id), direction: design.direction };
+
+  // ---------- world
+  let world = null;
+  async function worldStage(measured, startProblems = []) {
+    let previous = measured ? world : null; let problems = startProblems; let made = null;
+    for (let i = 0; i < attempts && !made && !stopped(); i++) {
+      const { a, data } = await ask('world', WORLD_SYSTEM, worldPrompt({ wish: text, design, current, previous, problems, measured }), worldSchema);
+      if (!data) { problems = a.problems; continue; }
+      const norm = normalizeWorld(data.world);
+      a.fixes = norm.fixes;
+      if (norm.fixes.length) emit({ type: 'fixes', attempt: a.attempt, fixes: norm.fixes });
+      previous = norm.value;
+      const chk = checkWorld(norm.value, design);
+      problems = chk.problems;
+      if (problems.length) { fail(a, 'world', problems); continue; }
+      made = norm.value;
+    }
+    return { made, problems };
+  }
+  if (current && !reviseWorld) {
+    const chk = checkWorld(current.world, design);
+    if (chk.problems.length) reviseWorld = true; else world = current.world;
+  }
+  if (!world) {
+    const w = await worldStage(null);
+    if (!w.made) return finish(w.problems);
+    world = w.made;
+  }
+
+  // ---------- code, build, play, browser
+  async function evaluate(code, a) {
+    const answer = { title: design.title, controls: controlsLine(design), design, world, logic_js: code.logic_js, params: code.params, params_schema: code.params_schema, notes: code.notes || '' };
+    a.stage = 'build';
+    emit({ type: 'stage', stage: 'build', attempt: a.attempt });
+    let built;
+    try {
+      built = await buildGame({ sources: sourcesOf(answer), outRoot: path.join(projectDir, '.glf', 'builds'), origin: { by: 'wish', worker: provider.model, note: text.slice(0, 200) } });
+    } catch (e) {
+      return { ok: false, stage: 'build', problems: [`build: ${e.message}`] };
+    }
+    a.stage = 'play';
+    emit({ type: 'stage', stage: 'play', attempt: a.attempt });
+    const play = await runPlayChecks({ buildDir: built.dir, design, world, params: answer.params });
+    a.metrics = play.metrics;
+    if (!play.ok) {
+      const failed = play.checks.filter((c) => !c.pass);
+      return { ok: false, stage: 'play', play, failed, problems: failed.map((c) => `${c.name}: ${c.detail}`) };
+    }
+    let bc = null;
+    if (browser) {
+      a.stage = 'browser';
+      emit({ type: 'stage', stage: 'browser', attempt: a.attempt });
+      try {
+        bc = await browserCheck(built.dir, { screenshot: path.join(projectDir, '.glf', 'wish-screenshot.png'), expectHash: play.metrics.parityHash });
+      } catch (e) {
+        bc = { ok: false, errors: [e.message], failedSelfTests: [], parity: false };
+      }
+      if (!bc.ok) {
+        return {
+          ok: false, stage: 'browser', play,
+          problems: [
+            ...bc.errors.map((e) => `browser: ${e}`),
+            ...bc.failedSelfTests.map((t) => `browser self-test failed: ${t}`),
+            ...(bc.parity ? [] : ['browser: the same inputs give a different state than in Node (non-determinism)']),
+          ],
+        };
+      }
+    }
+    return { ok: true, answer, built, play, bc };
+  }
+
+  let previous = null; let problems = []; let reworkedWorld = false;
+  for (let i = 0; i < attempts && !stopped(); i++) {
+    const { a, data } = await ask('code', CODE_SYSTEM, codePrompt({ wish: text, design, world, current, previous, problems }), codeSchema);
+    if (!data) { problems = a.problems; continue; }
+    const norm = normalizeCode(data);
+    a.fixes = norm.fixes;
+    if (norm.fixes.length) emit({ type: 'fixes', attempt: a.attempt, fixes: norm.fixes });
+    previous = norm.value;
+    problems = checkLogic(norm.value.logic_js);
+    if (problems.length) { fail(a, 'code', problems); continue; }
+
+    let r = await evaluate(norm.value, a);
+    // objectives out of reach although the rules deliver the promised movement: the world is at fault
+    const mv = r.play?.metrics?.movement?.start;
+    if (!r.ok && r.stage === 'play' && !reworkedWorld && r.failed.every((c) => c.name === 'objectives reachable')
+      && mv && mv.climb >= design.movement.climb - 0.15 && mv.gap?.[0] >= design.movement.gap * 0.85) {
+      fail(a, 'play', r.problems);
+      reworkedWorld = true;
+      const w = await worldStage(mv, r.problems);
+      if (w.made) {
+        world = w.made;
+        r = await evaluate(norm.value, a);
+      }
+    }
+    if (!r.ok) { problems = r.problems; fail(a, r.stage, problems); continue; }
+
+    await writeGameFiles(projectDir, r.answer);
+    a.stage = 'done';
+    a.seconds = (Date.now() - t0) / 1000;
+    const m = r.play.metrics;
+    Object.assign(result, {
+      ok: true, answer: r.answer, problems: [],
+      candidate: { id: r.built.id, dir: r.built.dir },
+      metrics: m,
+      check: {
+        movement: m.movement?.start, reach: m.reach?.unlocked, seeker: m.seeker,
+        verbs: m.verbs?.seen, perf: m.perf?.msPerTickP95, browser: r.bc ? r.bc.ok : null,
+      },
+    });
+    return result;
+  }
+  return finish(problems);
+
+  function finish(problems) {
+    result.problems = stopped() ? ['stopped'] : problems;
+    git(projectDir, ['checkout', '-q', 'HEAD', '--', '.'], { allowFail: true });
+    git(projectDir, ['clean', '-fdq', '-e', '.glf'], { allowFail: true });
+    return result;
+  }
+}

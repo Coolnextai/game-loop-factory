@@ -1,0 +1,186 @@
+// adventure3d family, offline: engine, example game, probe and reachability,
+// static checks, build + sandboxed play checks, the staged job with a scripted
+// provider, and a wish through the service.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import * as E from '../src/families/adventure3d/engine/index.js';
+import { probeMovement } from '../src/families/adventure3d/probe.js';
+import { reachability } from '../src/families/adventure3d/reach.js';
+import { checkDesign, checkWorld, checkLogic } from '../src/families/adventure3d/checks.js';
+import { normalizeDesign, normalizeWorld, normalizeCode } from '../src/families/adventure3d/normalize.js';
+import { buildGame } from '../src/families/adventure3d/build.js';
+import { runPlayChecks } from '../src/families/adventure3d/gates.js';
+import { runAdventureJob } from '../src/families/adventure3d/job.js';
+import * as adv from '../src/families/adventure3d/index.js';
+import { createMockProvider } from '../src/providers/mock.js';
+import { createWishService } from '../src/wish/index.js';
+
+const tmp = (p) => mkdtempSync(path.join(os.tmpdir(), `glf-adv-${p}-`));
+const ex = await adv.exampleAnswer();
+const flat = (extra = {}) => ({ size: [16, 16], cell: 2, quantize: 0.5, base: { height: 1, material: 'g' }, materials: { g: { color: '#888888' } }, ops: [], objects: [], regions: [], spawn: [16, 16], ...extra });
+
+// the example's rules, loaded the way a build loads them (logic.js next to engine/)
+async function exampleLogic() {
+  const b = await buildGame({ sources: { 'logic.js': ex.logic_js, 'world.json': JSON.stringify(ex.world), 'design.json': JSON.stringify(ex.design), 'params.json': JSON.stringify(ex.params) }, outRoot: path.join(tmp('lb'), 'builds') });
+  return { logic: await import(path.join(b.dir, 'logic.js')), build: b };
+}
+
+test('engine: same spec, same world; bodies fall, land, stop at walls, step up', () => {
+  const spec = flat({ ops: [{ op: 'rect', min: [20, 0], max: [32, 32], height: 4 }, { op: 'rect', min: [10, 0], max: [12, 32], height: 1.5 }] });
+  const a = E.loadWorld(spec);
+  assert.equal(E.loadWorld(JSON.parse(JSON.stringify(spec))), a, 'cached by content');
+  assert.equal(E.columnHeight(a, 21, 5), 4);
+  const b = E.makeBody({ pos: [5, 3, 5] });
+  for (let i = 0; i < 30; i++) E.moveBody(a, b);
+  assert.ok(b.onGround && b.pos[1] === 1, 'fell and landed on the ground');
+  let top = 0;
+  for (let i = 0; i < 120; i++) { b.vel[0] = 5; E.moveBody(a, b); top = Math.max(top, b.pos[1]); }
+  assert.equal(top, 1.5, 'stepped up the 0.5 m ledge');
+  assert.ok(b.pos[0] < 20 && b.hitWall, 'stopped at the 2.5 m wall');
+  assert.equal(E.hashValue({ b: 1, a: [1, 2] }), E.hashValue({ a: [1, 2], b: 1 }), 'hash ignores key order');
+});
+
+test('example game: its self-tests pass and it is deterministic', async () => {
+  const { logic } = await exampleLogic();
+  const failed = logic.selfTests().filter((t) => !t.pass);
+  assert.deepEqual(failed, []);
+  const run = () => {
+    const s = logic.init(ex.params, ex.world, 9);
+    for (let i = 0; i < 300; i++) logic.step(s, { move: [Math.sin(i / 20), Math.cos(i / 30)], a: i % 40 < 3, b: i % 25 === 0 });
+    return logic.hashState(s);
+  };
+  assert.equal(run(), run());
+});
+
+test('probe measures the example movement; reachability finds every objective', async () => {
+  const { logic } = await exampleLogic();
+  const env = probeMovement(logic, ex.params, { gravity: 24, budgetMs: 8000 });
+  assert.ok(env.climb >= 1.5 && env.climb < 2, `climb ${env.climb}`);
+  assert.ok(env.gap[0] >= 5 && env.gap[10] > env.gap[0] * 2, `gaps ${JSON.stringify(env.gap)}`);
+  assert.equal(env.swim, false);
+  const world = E.loadWorld(ex.world);
+  const obs = logic.observe(logic.init(ex.params, ex.world, 1));
+  const r = reachability(world, env, obs.objectives);
+  assert.deepEqual(r.unreachable, []);
+  // a world with the far objective behind a wide sea is caught
+  const cut = reachability(world, { climb: 1.6, gap: { 0: 2, 4: 2, 10: 2 }, swim: false }, obs.objectives);
+  assert.ok(cut.unreachable.some((u) => u.id === 'bell-high'));
+});
+
+test('design checks: the example passes; missing pieces and copies are named', () => {
+  assert.deepEqual(checkDesign(ex.design), []);
+  const bad = structuredClone(ex.design);
+  bad.verbs = bad.verbs.slice(0, 2);
+  bad.verbs[0].uses = bad.verbs[0].uses.slice(0, 1);
+  bad.actors[0].telegraph = '';
+  bad.principles = bad.principles.slice(0, 3);
+  const p = checkDesign(bad).join('\n');
+  assert.match(p, /3 to 6 verbs/);
+  assert.match(p, /2 uses in 2 different contexts/);
+  assert.match(p, /telegraph/);
+  assert.match(p, /at least 5 principles/);
+  assert.match(checkDesign(ex.design, { others: [{ title: '别的', verbs: ex.design.verbs }] }).join(), /too close/);
+});
+
+test('world checks: the example passes; unreachable objectives and missing markers are named', () => {
+  assert.deepEqual(checkWorld(ex.world, ex.design).problems, []);
+  const far = structuredClone(ex.world);
+  far.ops = far.ops.filter((o) => !(o.op === 'plateau' && o.radius === 2.2)); // remove the stepping stones
+  const p = checkWorld(far, ex.design).problems.join('\n');
+  assert.match(p, /敲响高塔岛的风铃.*cannot be reached/);
+  const noBell = structuredClone(ex.world);
+  noBell.objects = noBell.objects.filter((o) => o.id !== 'bell-far' && o.kind !== 'crab');
+  const q = checkWorld(noBell, ex.design).problems.join('\n');
+  assert.match(q, /objective "bell-far" needs a world object/);
+  assert.match(q, /kind "crab"/);
+});
+
+test('logic checks: only the engine may be imported; no clock, no Math.random', () => {
+  assert.deepEqual(checkLogic(ex.logic_js), []);
+  const p = checkLogic(`import fs from 'node:fs';\n${ex.logic_js.replace('E.rand(state)', 'Math.random()')}\nconst t = Date.now();`).join('\n');
+  assert.match(p, /only from \.\/engine/);
+  assert.match(p, /Math\.random/);
+  assert.match(p, /wall-clock/);
+});
+
+test('normalize: ids, sizes, spawn, fences and param ranges are repaired', () => {
+  const d = normalizeDesign({ verbs: [{ id: 'Big Jump', name: '跳' }], combos: [{ verbs: ['Big Jump'] }], movement: { climb: '2', gap: 4, swim: 'false' } });
+  assert.equal(d.value.verbs[0].id, 'big-jump');
+  assert.deepEqual(d.value.combos[0].verbs, ['big-jump']);
+  assert.equal(d.value.movement.climb, 2);
+  assert.equal(d.value.movement.swim, false);
+  const w = normalizeWorld({ size: [40.2, 40], spawn: [1, 2, 3], objects: [{ id: 'a', size: 2 }] });
+  assert.deepEqual(w.value.size, [40, 40]);
+  assert.deepEqual(w.value.spawn, [1, 3]);
+  assert.deepEqual(w.value.objects[0].size, [2, 2, 2]);
+  const c = normalizeCode({ logic_js: '```js\nexport const x = 1;\n```', params_schema: { speed: { min: 1, max: 5 } }, params: { speed: 9 } });
+  assert.equal(c.value.logic_js, 'export const x = 1;');
+  assert.equal(c.value.params.speed, 5);
+});
+
+test('build + sandboxed play checks: the example passes every gate', async () => {
+  const b = await buildGame({ sources: { 'logic.js': ex.logic_js, 'world.json': JSON.stringify(ex.world), 'design.json': JSON.stringify(ex.design), 'params.json': JSON.stringify(ex.params) }, outRoot: path.join(tmp('b'), 'builds') });
+  for (const f of ['index.html', 'main.js', 'view.js', 'hud.js', 'config.js', 'engine/index.js', 'vendor/three.module.js']) assert.ok(existsSync(path.join(b.dir, f)), f);
+  const r = await runPlayChecks({ buildDir: b.dir, design: ex.design, world: ex.world, params: ex.params });
+  assert.deepEqual(r.checks.filter((c) => !c.pass), []);
+  assert.ok(r.metrics.parityHash);
+  assert.deepEqual(r.metrics.reach.unreachable, []);
+});
+
+test('play checks catch broken rules: a crash, a missing verb event, an idle win', async () => {
+  const broken = ex.logic_js
+    .replace("emit(state, 'verb:strike')", "emit(state, 'swing')")
+    .replace('export function step(state, action) {', 'export function step(state, action) {\n  if (state.tick > 900) { state.status = \'won\'; }');
+  assert.notEqual(broken, ex.logic_js);
+  const b = await buildGame({ sources: { 'logic.js': broken, 'world.json': JSON.stringify(ex.world), 'design.json': JSON.stringify(ex.design), 'params.json': JSON.stringify(ex.params) }, outRoot: path.join(tmp('x'), 'builds') });
+  const r = await runPlayChecks({ buildDir: b.dir, design: ex.design, world: ex.world, params: ex.params });
+  const failed = r.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join('\n');
+  assert.match(failed, /idle does not win/);
+  assert.match(failed, /verbs are used: .*strike/);
+});
+
+test('staged job: design, world and code problems go back to the model; the result is a playable build', async () => {
+  const dir = tmp('job');
+  await adv.initGameProject(dir, '测试');
+  const calls = [];
+  const badDesign = { ...structuredClone(ex.design), verbs: ex.design.verbs.slice(0, 2) };
+  const provider = createMockProvider({
+    script: (req) => {
+      calls.push(req.label);
+      const n = calls.filter((l) => l === req.label).length;
+      if (req.label === 'design') return n === 1 ? badDesign : ex.design;
+      if (req.label === 'world') return { world: ex.world };
+      return n === 1 ? { logic_js: 'nope', params: {}, params_schema: {} } : { logic_js: ex.logic_js, params: ex.params, params_schema: ex.params_schema };
+    },
+  });
+  provider.answersWithExample = true;
+  const events = [];
+  const r = await runAdventureJob({ provider, projectDir: dir, text: '测试', browser: false, emit: (e) => events.push(e) });
+  assert.equal(r.ok, true, r.problems.join('\n'));
+  assert.deepEqual(calls, ['design', 'design', 'world', 'code', 'code']);
+  assert.ok(events.some((e) => e.type === 'problems' && e.stage === 'design' && /3 to 6 verbs/.test(e.problems.join())));
+  assert.ok(events.some((e) => e.type === 'problems' && e.stage === 'code'));
+  assert.ok(existsSync(path.join(r.candidate.dir, 'index.html')));
+  assert.equal(JSON.parse(readFileSync(path.join(dir, 'game.json'), 'utf8')).title, '风铃群岛');
+});
+
+test('wish service with the adventure3d family: create, then a change keeps the world', async () => {
+  const home = tmp('svc');
+  const calls = [];
+  const parts = { design: await adv.fakeStageAnswer('design'), world: await adv.fakeStageAnswer('world'), code: await adv.fakeStageAnswer('code') };
+  const provider = createMockProvider({ script: (req) => { calls.push(req.label); return req.label === 'design' && calls.length > 3 ? { ...parts.design, revise: { world: false } } : parts[req.label]; }, costPerCall: 0, currency: 'CNY' });
+  provider.answersWithExample = true;
+  const svc = createWishService({ home, provider, browser: false, family: 'adventure3d' });
+  const w = await svc.create('海边的守铃人');
+  const done = await svc.wait(w.id);
+  assert.equal(done.status, 'ready', JSON.stringify(done.error));
+  assert.equal(done.family, 'adventure3d');
+  assert.ok(await svc.buildDir(w.id, 1));
+  await svc.revise(w.id, '螃蟹再多一点');
+  const v2 = await svc.wait(w.id);
+  assert.equal(v2.current, 2, JSON.stringify(v2.error));
+  assert.deepEqual(calls, ['design', 'world', 'code', 'design', 'code'], 'the change did not rebuild the world');
+});

@@ -38,7 +38,7 @@ function cleanText(text) {
  * @param {boolean} [o.browser=true] run the Chromium gate
  * @param {number} [o.concurrency=2] jobs running at once
  */
-export function createWishService({ home, provider, attempts = 3, browser = true, concurrency = 2 }) {
+export function createWishService({ home, provider, attempts = 3, browser = true, concurrency = 2, family: defaultFamily }) {
   const store = createWishStore(home);
   const bus = new EventEmitter();
   const jobs = new Map(); // id -> promise of the running job (this process)
@@ -120,7 +120,7 @@ export function createWishService({ home, provider, attempts = 3, browser = true
           attempts: r.attempts.length, cost: r.cost, currency: r.currency,
           seconds: Math.round((Date.now() - t0) / 100) / 10,
           fixes: r.attempts.flatMap((a) => a.fixes || []),
-          check: { reference: r.metrics?.reference?.winRate, weak: r.metrics?.weak?.winRate, idle: r.metrics?.idle?.winRate },
+          check: r.check || { reference: r.metrics?.reference?.winRate, weak: r.metrics?.weak?.winRate, idle: r.metrics?.idle?.winRate },
         };
         wish = await update(id, (w) => {
           w.versions.push(version);
@@ -174,12 +174,14 @@ export function createWishService({ home, provider, attempts = 3, browser = true
     store,
     home: store.root,
 
-    async create(text) {
+    /** opts.family: the game family to make it with (default: the service's, else the registry default). */
+    async create(text, opts = {}) {
       const t = cleanText(text);
+      const family = pickFamily(t, opts.family || defaultFamily);
       // the job is marked with this process from the start, so another process
       // reading the folder does not take the new wish for an interrupted one
       const job = { kind: 'create', text: t, stage: 'queued', attempt: 0, pid: process.pid, startedAt: new Date().toISOString() };
-      const wish = await store.create({ text: t, family: pickFamily(t), job });
+      const wish = await store.create({ text: t, family, job });
       start(wish.id, 'create', t);
       return wish;
     },

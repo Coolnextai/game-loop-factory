@@ -1,0 +1,71 @@
+{
+  "size": [80, 80],
+  "cell": 2,
+  "gravity": 24,
+  "waterLevel": 0.5,
+  "quantize": 0.5,
+  "base": { "height": -2, "material": "seabed" },
+  "materials": {
+    "seabed": { "color": "#2f5f6e", "name": "海底" },
+    "grass": { "color": "#6aa85a", "name": "草地" },
+    "sand": { "color": "#d8c48a", "name": "沙滩" },
+    "rock": { "color": "#8b9096", "name": "岩石" },
+    "wood": { "color": "#9a6b3f", "name": "木栈道" }
+  },
+  "ops": [
+    { "op": "noise", "amp": 0.6, "scale": 14, "seed": 3 },
+
+    { "op": "plateau", "center": [50, 112], "radius": 18, "height": 1.5, "slope": 6, "material": "grass" },
+    { "op": "paint", "center": [48, 128], "radius": 9, "material": "sand" },
+    { "op": "plateau", "center": [40, 104], "radius": 6, "height": 3, "material": "rock" },
+    { "op": "rect", "min": [62, 118], "max": [79, 121], "height": 1.5, "mode": "set", "material": "wood" },
+
+    { "op": "path", "points": [[64, 108], [84, 106], [102, 104]], "width": 4, "material": "sand", "height": 1 },
+
+    { "op": "plateau", "center": [115, 104], "radius": 14, "height": 1.5, "slope": 5, "material": "sand" },
+    { "op": "paint", "center": [119, 99], "radius": 8, "material": "grass" },
+    { "op": "plateau", "center": [120, 96], "radius": 4, "height": 3, "material": "rock" },
+    { "op": "plateau", "center": [121, 95], "radius": 2.6, "height": 4.5, "material": "rock" },
+    { "op": "plateau", "center": [122, 94], "radius": 1.6, "height": 6, "material": "rock" },
+
+    { "op": "plateau", "center": [59, 89], "radius": 2.2, "height": 1.5, "material": "rock" },
+    { "op": "plateau", "center": [61, 83], "radius": 2.2, "height": 1.5, "material": "rock" },
+    { "op": "plateau", "center": [59, 77], "radius": 2.2, "height": 1.5, "material": "rock" },
+    { "op": "plateau", "center": [61, 70], "radius": 2.2, "height": 1.5, "material": "rock" },
+    { "op": "plateau", "center": [59, 63], "radius": 2.2, "height": 1.5, "material": "rock" },
+
+    { "op": "plateau", "center": [60, 40], "radius": 16, "height": 1.5, "slope": 5, "material": "grass" },
+    { "op": "plateau", "center": [62, 38], "radius": 10, "height": 3, "material": "rock" },
+    { "op": "plateau", "center": [64, 36], "radius": 7, "height": 4.5, "material": "rock" },
+    { "op": "plateau", "center": [66, 34], "radius": 5, "height": 6, "material": "rock" },
+    { "op": "plateau", "center": [67, 33], "radius": 3.5, "height": 7.5, "material": "rock" },
+    { "op": "plateau", "center": [68, 32], "radius": 2.2, "height": 9, "material": "rock" },
+
+    { "op": "plateau", "center": [104, 34], "radius": 7, "height": 2, "material": "rock" },
+    { "op": "paint", "center": [102, 36], "radius": 4, "material": "sand" }
+  ],
+  "objects": [
+    { "id": "bell-reed", "kind": "bell", "pos": [122, 94], "size": [0.8, 2.4, 0.8], "props": { "label": "芦苇岛的风铃" } },
+    { "id": "bell-high", "kind": "bell", "pos": [68, 32], "size": [0.8, 2.4, 0.8], "props": { "label": "高塔岛的风铃" } },
+    { "id": "bell-far", "kind": "bell", "pos": [106, 33], "size": [0.8, 2.4, 0.8], "props": { "label": "远礁的风铃" } },
+    { "id": "conch", "kind": "conch", "pos": [126, 108], "size": [0.6, 0.5, 0.6], "solid": false, "props": { "label": "海螺" } },
+    { "id": "vent-high", "kind": "vent", "pos": [74, 44], "size": [3, 0.2, 3], "solid": false, "props": { "lift": 14 } },
+    { "id": "ferry", "kind": "ferry", "pos": [82, 0.2, 119.5], "size": [3, 1.6, 7], "props": { "label": "渡船" } },
+    { "id": "post-home", "kind": "post", "pos": [62, 122], "size": [0.4, 3, 0.4] },
+    { "id": "post-pier", "kind": "post", "pos": [78, 122], "size": [0.4, 3, 0.4] },
+    { "id": "crab-home", "kind": "crab", "pos": [48, 127], "size": [1.2, 0.8, 1.2], "solid": false },
+    { "id": "crab-reed-1", "kind": "crab", "pos": [108, 109], "size": [1.2, 0.8, 1.2], "solid": false },
+    { "id": "crab-reed-2", "kind": "crab", "pos": [114, 113], "size": [1.2, 0.8, 1.2], "solid": false },
+    { "id": "crab-reed-3", "kind": "crab", "pos": [123, 110], "size": [1.2, 0.8, 1.2], "solid": false },
+    { "id": "crab-far-1", "kind": "crab", "pos": [101, 37], "size": [1.2, 0.8, 1.2], "solid": false },
+    { "id": "crab-far-2", "kind": "crab", "pos": [107, 30], "size": [1.2, 0.8, 1.2], "solid": false }
+  ],
+  "regions": [
+    { "id": "home", "name": "归港岛", "center": [50, 112], "radius": 26 },
+    { "id": "reed", "name": "芦苇岛", "center": [115, 104], "radius": 20 },
+    { "id": "stones", "name": "跳石", "center": [60, 79], "radius": 12 },
+    { "id": "high", "name": "高塔岛", "center": [62, 38], "radius": 22 },
+    { "id": "far", "name": "远礁", "center": [104, 34], "radius": 10 }
+  ],
+  "spawn": [56, 112]
+}

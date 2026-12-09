@@ -25,6 +25,8 @@ export async function runWishJob({
   family, provider, projectDir, text, history = [], current = null,
   attempts = 3, browser = true, emit = () => {}, signal,
 }) {
+  // a family with its own staged job (adventure3d) runs it; the rest use the loop below
+  if (family.runJob) return family.runJob({ provider, projectDir, text, history, current, attempts, browser, emit, signal });
   const result = { ok: false, attempts: [], cost: 0, currency: provider.currency, problems: [] };
   let previous = null;
   let problems = [];
