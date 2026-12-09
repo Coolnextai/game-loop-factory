@@ -70,7 +70,8 @@ export async function evaluate({ candidate, evalConfig, seedSet = 'dev', secret 
   metrics.structure = { allReachable: structure.allReachable, tourTimeRatio: round(structure.tourTimeRatio) };
   metrics.stability.selfTestsFailed = candidate.selfCheck?.selfTestsFailed ?? 0;
   const gaps = targetGaps(metrics, evalConfig.targets);
-  const guardrails = checkGuardrails(metrics, evalConfig.guardrails);
+  // a held-out set larger than the dev set judges stuck runs per dev-size evaluation, like the judge's pooled looks
+  const guardrails = checkGuardrails(metrics, evalConfig.guardrails, { seedCount: seeds.length, devSeeds: evalConfig.seeds?.dev });
   const report = {
     candidateId: candidate.id,
     candidateKey: candidate.key,

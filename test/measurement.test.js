@@ -210,3 +210,13 @@ test('judge.looks is checked', () => {
   assert.throws(bad([{ seeds: 20 }, { seeds: 60 }]), /last judge look needs a confidence/);
   assert.equal(checkLooks(CFG), null);
 });
+
+test('a held-out set bigger than the dev set counts stuck runs per dev-size evaluation', async () => {
+  const { evaluate } = await import('../src/evaluator/index.js');
+  const { generate } = await import('../src/generator/index.js');
+  const project = await makeProject({ dev: 4, heldout: 12 });
+  const cand = await generate({ project, params: project.params, origin: { by: 'test' } });
+  const r = await evaluate({ candidate: cand, evalConfig: project.evalConfig, seedSet: 'heldout', secret: project.secret });
+  const g = r.guardrails.find((x) => x.metric === 'stability.referenceStuckRuns');
+  assert.equal(g.value, Math.round(r.metrics.stability.referenceStuckRuns * 4 / 12));
+});
