@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { principlesText } from './principles.js';
 import { directionsText, DIRECTIONS } from './directions.js';
+import { mechanicsIndexText, mechanicsText, mechanicsWorldText } from './mechanics.js';
 
 const EX = (f) => readFileSync(fileURLToPath(new URL(`./example/${f}`, import.meta.url)), 'utf8');
 export const example = {
@@ -26,7 +27,7 @@ const PLATFORM = `## The platform (fixed, shared by every game)
 - y is up. yaw 0 faces +z, yaw PI/2 faces +x. Distances in meters, speeds in m/s, gravity about 24 m/s^2 (snappy).
 - A wish makes one complete game for 5 to 15 minutes of play.`;
 
-export const DESIGN_SYSTEM = `You are the lead designer of a tool that makes original 3D action-adventure games from one sentence (a "wish"). You design the whole game system as data. Other stages then build the world and write the rules from your design, and automated checks verify it, so be concrete and consistent.
+const designSystemText = `You are the lead designer of a tool that makes original 3D action-adventure games from one sentence (a "wish"). You design the whole game system as data. Other stages then build the world and write the rules from your design, and automated checks verify it, so be concrete and consistent.
 
 ${PLATFORM}
 
@@ -58,6 +59,18 @@ ${directionsText()}
 
 Keep it small and complete: a world of a few hundred meters, every verb used, every objective reachable, a clear first objective close to the start that teaches the first verbs.`;
 
+const MECHANICS_SECTION = `## How-to library (a reference, not a menu)
+These entries describe how kinds of mechanics are built and tested well on this engine. They are not ideas to add: first invent your verbs and systems from the principles and the wish, then, for each verb or system you already have, cite the entry that describes how that kind of thing works, if one fits. The rules stage gets the cited entries in full (steps, self-tests, parameter ranges, pitfalls), and the world stage gets what they need from the world.
+${mechanicsIndexText()}
+
+- mechanics: up to 6 { id (an entry above), for (the verb id or the system of YOUR design it is the how for) }. Never add a verb or a system because an entry exists. Omit what does not fit.`;
+
+/** The design stage's system prompt; `mechanics: false` leaves the how-to library out. */
+export function designSystem({ mechanics = true } = {}) {
+  return mechanics ? `${designSystemText}\n\n${MECHANICS_SECTION}` : designSystemText;
+}
+export const DESIGN_SYSTEM = designSystem();
+
 export const designSchema = {
   type: 'object',
   required: ['title', 'pitch', 'direction', 'fantasy', 'verbs', 'combos', 'resources', 'materials', 'actors', 'interactions', 'worldResponse', 'progression', 'objectives', 'goal', 'failure', 'regions', 'movement', 'principles', 'distinct'],
@@ -77,6 +90,7 @@ export const designSchema = {
     movement: { type: 'object', required: ['climb', 'gap', 'glide', 'swim'], properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' }, unlocked: { type: 'object', properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' } } }, notes: { type: 'string' } } },
     principles: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, how: { type: 'string' } } } },
     distinct: { type: 'string' },
+    mechanics: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, for: { type: 'string' } } } },
     look: { type: 'object', properties: { sky: { type: 'string' }, light: { type: 'number' } } },
   },
 };
@@ -215,6 +229,8 @@ export const codeSchema = {
 const block = (title, value) => `## ${title}\n${typeof value === 'string' ? value : JSON.stringify(value, null, 1)}`;
 const problemsBlock = (problems) => (problems?.length ? block('Problems the checks found in your previous answer (fix every one; keep what was fine)', problems.map((p) => `- ${p}`).join('\n')) : '');
 
+const citedMechanics = (design) => (Array.isArray(design?.mechanics) ? design.mechanics.map((m) => m?.id).filter(Boolean) : []);
+
 /** Compact view of a world for the code stage: everything but the terrain ops. */
 export function worldSummary(spec) {
   return {
@@ -232,7 +248,7 @@ export function worldSummary(spec) {
  * @param {string[]} [o.problems]
  * @param {object[]} [o.others]     designs to be different from
  */
-export function designPrompt({ wish, history = [], current, previous, problems, others = [] }) {
+export function designPrompt({ wish, history = [], current, previous, problems, others = [], mechanics = true }) {
   const parts = [block('The wish', wish)];
   if (current) {
     parts.push(block('This is a change to an existing game. Earlier wishes, oldest first', history.map((h) => `- ${h}`).join('\n') || '(none)'));
@@ -240,6 +256,7 @@ export function designPrompt({ wish, history = [], current, previous, problems, 
     parts.push('Also return "revise": { "world": true if the world must change for this wish, else false }.');
   } else {
     const ex = example.design();
+    if (!mechanics) delete ex.mechanics;
     parts.push(block('A finished design of a DIFFERENT game, for the format and the level of detail only (do not reuse its verbs, fiction, objects or objectives)', ex));
     if (others.length) parts.push(block('Games already made (yours must differ in verbs and fiction)', others.map((o) => `- ${o.title}: ${(o.verbs || []).map((v) => (typeof v === 'string' ? v : v.id)).join(', ')}`).join('\n')));
     parts.push(`If the wish is vague, choose the direction that fits it best (${DIRECTIONS.map((d) => d.id).join(', ')}) and invent the rest boldly.`);
@@ -254,6 +271,8 @@ export function worldPrompt({ wish, design, current, previous, problems, measure
   if (current?.world) parts.push(block('The current world (change only what the new design needs)', current.world));
   else parts.push(block('A finished world of a DIFFERENT game, for the format and the level of detail only', example.world()));
   if (measured) parts.push(block('The rules as written measure this movement, at the start and with every ability (build for it)', measured));
+  const needs = mechanicsWorldText(citedMechanics(design));
+  if (needs) parts.push(block('What the mechanics this design builds on need from the world', needs));
   if (previous) parts.push(block('Your previous answer', previous));
   parts.push(problemsBlock(problems));
   return parts.filter(Boolean).join('\n\n');
@@ -261,6 +280,8 @@ export function worldPrompt({ wish, design, current, previous, problems, measure
 
 export function codePrompt({ wish, design, world, current, previous, problems, passed = [] }) {
   const parts = [block('The wish', wish), block('The design (the specification)', design), block('The world (terrain ops omitted; query heights through the engine)', worldSummary(world))];
+  const how = mechanicsText(citedMechanics(design));
+  if (how) parts.push(block('How to build the mechanics the design cites (a reference: follow the steps, write self-tests like these, keep params inside these ranges unless the design says otherwise)', how));
   if (current?.logic_js) {
     parts.push(block('The current rules (change what the new design needs, keep the rest working)', current.logic_js));
     parts.push(block('The current params schema', current.params_schema));

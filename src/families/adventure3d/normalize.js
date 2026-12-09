@@ -2,6 +2,7 @@
 // would fix without thinking (id spelling, a missing default, a number sent
 // as a string, code fences around code). Each returns { value, fixes }.
 // Anything that needs a decision stays a problem for the checks.
+import { MECHANIC_IDS } from './mechanics.js';
 
 const slug = (s) => String(s ?? '').trim().toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '').slice(0, 32);
 const num = (v) => (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : v);
@@ -53,6 +54,18 @@ export function normalizeDesign(raw) {
   };
   d.movement = mv;
   if (!d.worldResponse || typeof d.worldResponse !== 'object') d.worldResponse = { description: String(d.worldResponse || '') };
+  // cited how-to entries: { id, for }; a bare id is accepted; unknown ids are dropped
+  if (d.mechanics !== undefined) {
+    const seen = new Set();
+    d.mechanics = arr(d.mechanics).map((m) => (typeof m === 'string' ? { id: m, for: '' } : m)).filter((m) => {
+      if (!m || typeof m !== 'object') return false;
+      const id = slug(m.id);
+      if (!MECHANIC_IDS.has(id)) { fixes.push(`mechanic "${m.id}" is not in the library; dropped`); return false; }
+      if (seen.has(id)) return false;
+      seen.add(id); m.id = id; m.for = String(m.for ?? '');
+      return true;
+    }).slice(0, 8);
+  }
   for (const k of ['raises', 'lowers']) {
     // a list of acts is as good as one sentence
     if (Array.isArray(d.worldResponse[k])) { d.worldResponse[k] = d.worldResponse[k].map(String).join('; '); fixes.push(`worldResponse.${k}: list joined`); }

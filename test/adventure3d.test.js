@@ -131,6 +131,34 @@ test('logic checks: only the engine may be imported; no clock, no Math.random', 
   assert.deepEqual(checkLogic(oneLine).filter((x) => /parse/.test(x)), []);
 });
 
+test('mechanics library: complete entries, named by what they do, cited ones reach the world and code stages', async () => {
+  const { MECHANICS, mechanicsText, mechanicsIndexText } = await import('../src/families/adventure3d/mechanics.js');
+  const prompts = await import('../src/families/adventure3d/prompts.js');
+  assert.equal(new Set(MECHANICS.map((m) => m.id)).size, MECHANICS.length);
+  for (const m of MECHANICS) {
+    assert.ok(m.for && m.state && m.steps.length && m.tests.length, m.id);
+    for (const p of m.params) assert.ok(p[1] <= p[2] && p[2] <= p[3], `${m.id}: ${p[0]} low <= start <= high`);
+  }
+  const all = JSON.stringify(MECHANICS);
+  assert.doesNotMatch(all, /glider|grappl|\bwanted\b|zelda|elden|tsushima/i, 'entries describe kinds of mechanics, not features of existing games');
+  for (const m of MECHANICS) assert.match(mechanicsIndexText(), new RegExp(`- ${m.id} `));
+
+  // the design may cite; unknown ids are dropped; a bare id is accepted
+  const d = normalizeDesign({ ...structuredClone(ex.design), mechanics: ['tether-and-swing', { id: 'jetpack', for: 'x' }, { id: 'tether-and-swing', for: 'dup' }] });
+  assert.deepEqual(d.value.mechanics, [{ id: 'tether-and-swing', for: '' }]);
+  assert.ok(d.fixes.some((f) => /jetpack/.test(f)));
+
+  // cited entries go to the world stage (what they need) and the code stage (in full)
+  assert.match(prompts.worldPrompt({ wish: 'w', design: ex.design }), /slow-descent: Launch heights/);
+  const code = prompts.codePrompt({ wish: 'w', design: ex.design, world: ex.world });
+  assert.ok(code.includes(mechanicsText(['slow-descent'])));
+  assert.ok(!code.includes('### tether-and-swing'));
+  // off: no library in the design stage, no citation in the example
+  assert.ok(!prompts.designSystem({ mechanics: false }).includes('How-to library'));
+  assert.ok(prompts.designSystem().includes('How-to library'));
+  assert.ok(!prompts.designPrompt({ wish: 'w', mechanics: false }).includes('"mechanics"'));
+});
+
 test('normalize: ids, sizes, spawn, fences and param ranges are repaired', () => {
   const d = normalizeDesign({ verbs: [{ id: 'Big Jump', name: '跳' }], combos: [{ verbs: ['Big Jump'] }], movement: { climb: '2', gap: 4, swim: 'false' } });
   assert.equal(d.value.verbs[0].id, 'big-jump');

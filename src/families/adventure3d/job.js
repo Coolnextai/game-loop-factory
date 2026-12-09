@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { git } from '../../core/git.js';
-import { designPrompt, worldPrompt, codePrompt, DESIGN_SYSTEM, WORLD_SYSTEM, CODE_SYSTEM, designSchema, worldSchema, codeSchema, example } from './prompts.js';
+import { designPrompt, worldPrompt, codePrompt, designSystem, WORLD_SYSTEM, CODE_SYSTEM, designSchema, worldSchema, codeSchema, example } from './prompts.js';
 import { normalizeDesign, normalizeWorld, normalizeCode } from './normalize.js';
 import { checkDesign, checkWorld, checkLogic } from './checks.js';
 import { buildGame } from './build.js';
@@ -30,12 +30,14 @@ import { writeGameFiles, sourcesOf, controlsLine } from './files.js';
  * @param {number} [o.attempts]   tries per stage
  * @param {boolean} [o.browser]
  * @param {object[]} [o.others]   designs ({ title, verbs }) a new game must differ from
+ * @param {boolean} [o.mechanics] give the stages the how-to library (mechanics.js); default on,
+ *                                GLF_MECHANICS=off turns it off (for comparisons)
  * @param {(event:object)=>void} [o.emit]
  * @param {AbortSignal} [o.signal]
  */
 export async function runAdventureJob({
   provider, projectDir, text, history = [], current = null, attempts = 3, browser = true,
-  others = [], emit = () => {}, signal,
+  others = [], emit = () => {}, signal, mechanics = process.env.GLF_MECHANICS !== 'off',
 }) {
   const result = { ok: false, attempts: [], cost: 0, currency: provider.currency, problems: [], stages: {} };
   const t0 = Date.now();
@@ -98,9 +100,10 @@ export async function runAdventureJob({
     // the offline provider answers with the example itself: nothing to be different from
     const avoid = current || provider.answersWithExample ? [] : [example.design(), ...others];
     for (let i = 0; i < attempts && !design && !stopped(); i++) {
-      const { a, data } = await ask('design', DESIGN_SYSTEM, designPrompt({ wish: text, history, current, previous, problems, others: avoid }), designSchema);
+      const { a, data } = await ask('design', designSystem({ mechanics }), designPrompt({ wish: text, history, current, previous, problems, others: avoid, mechanics }), designSchema);
       if (!data) { problems = a.problems; continue; }
       const norm = normalizeDesign(data);
+      if (!mechanics) delete norm.value.mechanics;
       a.fixes = norm.fixes;
       if (norm.fixes.length) emit({ type: 'fixes', attempt: a.attempt, fixes: norm.fixes });
       previous = norm.value;

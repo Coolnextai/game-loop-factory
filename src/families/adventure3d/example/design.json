@@ -110,5 +110,11 @@
     { "id": "cheap-failure", "how": "falling in the sea costs 1 hp and returns you to where you stood" },
     { "id": "clear-goal-open-route", "how": "three bells in any order, all visible" }
   ],
+  "mechanics": [
+    { "id": "jump-and-land", "for": "leap" },
+    { "id": "slow-descent", "for": "sail, and the vents that lift a sailing player" },
+    { "id": "senses-and-alert", "for": "crabs that notice the player" },
+    { "id": "checkpoints-and-loss", "for": "falling in the sea" }
+  ],
   "distinct": "A game about spending height: no weapons to collect, no map unlocks besides one tool; the whole challenge is getting high enough and choosing when to open the sail."
 }
