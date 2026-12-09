@@ -198,12 +198,22 @@ export async function runAdventureJob({
     // objectives out of reach although the rules deliver the promised movement: the world is at fault
     const mv = r.play?.metrics?.movement;
     const delivers = (got, want) => got && got.climb >= want.climb - 0.15 && got.gap?.[0] >= want.gap * 0.85 && (got.swim || !want.swim);
+    // a link fails where other links of its verb carry the player: the world put its ends too far apart
+    const linkRes = r.play?.metrics?.links || [];
+    const misplaced = linkRes.filter((l) => !l.ok && l.span && linkRes.some((o) => o.ok && o.verb === l.verb));
+    const linksOnlyWorld = !r.failed?.some((c) => c.name === 'links carry the player')
+      || linkRes.filter((l) => !l.ok).every((l) => misplaced.includes(l));
     if (!r.ok && r.stage === 'play' && !reworkedWorld
-      && r.failed.every((c) => c.name === 'objectives reachable' || c.name === 'a first objective is reachable at the start')
+      && r.failed.every((c) => ['objectives reachable', 'a first objective is reachable at the start', 'links carry the player'].includes(c.name))
+      && linksOnlyWorld
       && delivers(mv?.start, design.movement) && delivers(mv?.unlocked, design.movement.unlocked || design.movement)) {
       fail(a, 'play', r.problems);
       reworkedWorld = true;
-      const w = await worldStage(mv, r.problems);
+      const linkProblems = misplaced.map((l) => {
+        const good = linkRes.filter((o) => o.ok && o.verb === l.verb);
+        return `link ${l.id} (${l.verb}): the rules carry the player on ${good.map((o) => `${o.id} (${o.span.across} m across, ${o.span.rise} m up)`).join(', ')}, but not on this one (${l.span.across} m across, ${l.span.rise} m up). Move its ends to a span like the working ones, or replace it with ground the player can walk.`;
+      });
+      const w = await worldStage(mv, [...r.failed.filter((c) => c.name !== 'links carry the player').map((c) => `${c.name}: ${c.detail}`), ...linkProblems]);
       if (w.made) {
         world = w.made;
         r = await evaluate(norm.value, a);

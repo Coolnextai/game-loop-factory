@@ -216,6 +216,28 @@ test('staged job: design, world and code problems go back to the model; the resu
   assert.equal(JSON.parse(readFileSync(path.join(dir, 'game.json'), 'utf8')).title, '风铃群岛');
 });
 
+test('staged job: a link whose verb works on other links goes back to the world, not the code', async () => {
+  const dir = tmp('job-link');
+  await adv.initGameProject(dir, '测试');
+  const calls = []; const worldPrompts = [];
+  const farWorld = structuredClone(ex.world);
+  farWorld.links.push({ id: 'updraft-reed', from: 'vent-high', to: 'conch', verb: 'sail', oneWay: true });
+  const provider = createMockProvider({
+    script: (req) => {
+      calls.push(req.label);
+      if (req.label === 'design') return ex.design;
+      if (req.label === 'world') { worldPrompts.push(req.prompt); return { world: worldPrompts.length === 1 ? farWorld : ex.world }; }
+      return { logic_js: ex.logic_js, params: ex.params, params_schema: ex.params_schema };
+    },
+  });
+  provider.answersWithExample = true;
+  const events = [];
+  const r = await runAdventureJob({ provider, projectDir: dir, text: '测试', browser: false, emit: (e) => events.push(e) });
+  assert.equal(r.ok, true, r.problems.join('\n'));
+  assert.deepEqual(calls, ['design', 'world', 'code', 'world']);
+  assert.match(worldPrompts[1], /link updraft-reed \(sail\): the rules carry the player on updraft-far \([\d.]+ m across/);
+});
+
 test('wish service with the adventure3d family: create, then a change keeps the world', async () => {
   const home = tmp('svc');
   const calls = [];

@@ -192,8 +192,10 @@ export function probeLinks(logic, params, spec, world, links, { buttonOf = () =>
     const there = carry(e.from, e.fromSize, e.to, e.toSize, k);
     const back = l.oneWay || !there.ok ? null : carry(e.to, e.toSize, e.from, e.fromSize, k);
     const ok = there.ok && (l.oneWay || back.ok);
+    const r1 = (v) => Math.round(v * 10) / 10;
     out.push({
       id: l.id, verb: l.verb, ok, by: there.by, backBy: back?.by || null,
+      span: { across: r1(Math.hypot(e.to[0] - e.from[0], e.to[2] - e.from[2])), rise: r1(e.to[1] - e.from[1]) },
       why: ok ? '' : !there.ok ? `from ${fmt(e.from)} the player does not get to ${fmt(e.to)} (${there.why})` : `the way back from ${fmt(e.to)} to ${fmt(e.from)} does not work (${back.why}); mark the link oneWay if it is one`,
     });
   }
