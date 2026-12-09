@@ -205,7 +205,9 @@ async function main() {
   const o0 = logic.observe(s);
   const shape = observeProblems(o0);
   add('contract: observe at start', !shape.length, shape.slice(0, 6).join('; '));
-  metrics.objectives = (o0.objectives || []).map((o) => ({ id: o.id, label: o.label, optional: !!o.optional, pos: o.pos || null }));
+  // the world object an objective is at gives its size (reached from its edge, not its centre)
+  const sizeOf = (id) => world.objects.find((x) => x.id === id)?.size || null;
+  metrics.objectives = (o0.objectives || []).map((o) => ({ id: o.id, label: o.label, optional: !!o.optional, pos: o.pos || null, size: sizeOf(o.id) }));
 
   // the game's own tests
   try {

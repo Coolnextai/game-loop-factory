@@ -102,17 +102,21 @@ export function reachability(world, env, objectives = []) {
   for (const o of objectives) {
     if (!o.pos) continue;
     const [ox, oy, oz] = o.pos;
+    // reached when the player stands within 3 m of the object's footprint (a hut to
+    // break open is reached from its door, not its centre) and level with some part of it
+    const [sx, sy, sz] = Array.isArray(o.size) ? o.size.map((v) => Math.max(0, Number(v) || 0)) : [0, 0, 0];
     let best = Infinity;
-    const r = Math.ceil(3 / cell);
+    const r = Math.ceil((3 + Math.max(sx, sz) / 2) / cell);
     const ocx = Math.floor(ox / cell); const ocz = Math.floor(oz / cell);
     let ok = false;
     for (let dz = -r; dz <= r && !ok; dz++) {
       for (let dx = -r; dx <= r && !ok; dx++) {
         const j = ci(ocx + dx, ocz + dz);
         if (j < 0 || !seen[j]) continue;
-        const dxz = Math.hypot((ocx + dx + 0.5) * cell - ox, (ocz + dz + 0.5) * cell - oz);
+        const ex = Math.max(0, Math.abs((ocx + dx + 0.5) * cell - ox) - sx / 2);
+        const ez = Math.max(0, Math.abs((ocz + dz + 0.5) * cell - oz) - sz / 2);
         const dy = Number.isFinite(oy) ? oy - h[j] : 0;
-        if (dxz <= 3 && dy <= climb + 1.5 && dy >= -3) ok = true;
+        if (Math.hypot(ex, ez) <= 3 && dy <= climb + 1.5 && dy + sy >= -3) ok = true;
       }
     }
     if (ok) { reachable.push(o.id); continue; }

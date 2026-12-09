@@ -51,7 +51,7 @@ ${directionsText()}
 - objectives: 2 to 8. { id (also the id of the world object that marks where it is), label (Chinese, short, imperative), approaches: [ways to reach or solve it], optional? }. Use "where": "none" only for an objective with no place.
 - goal (how to win, one sentence), failure (what happens on a fall or defeat; prefer cheap failure: back to safe ground within seconds).
 - regions: 2 to 5. { id, name (Chinese), landmark (something tall or striking seen from afar), feel }.
-- movement: what the player physically can do AT THE START, measured later by a probe that plays your rules: { climb: highest ledge they get onto (m), gap: widest gap crossed on level ground (m), glide: extra meters across per meter of drop (0 if nothing slows a fall), swim: can they cross deep water, notes }. The world will be built for these numbers and the rules must deliver them.
+- movement: what the player physically can do AT THE START, measured later by a probe that plays your rules: { climb: highest ledge they get onto (m; every body steps up 0.55 m without jumping), gap: widest gap crossed on level ground (m; 0 if they cannot jump), glide: extra meters across per meter of drop (0 if nothing slows a fall), swim: can they cross deep water, unlocked: the same four numbers with every ability the game grants (omit when abilities do not change movement), notes }. The world will be built for these numbers and the rules must deliver them: places that need an unlocked ability are how progression opens the map.
 - principles: at least 5 of the library ids above, each { id, how this game follows it }.
 - distinct: one sentence on what makes this game's system unlike other games.
 
@@ -73,7 +73,7 @@ export const designSchema = {
     objectives: { type: 'array', items: { type: 'object', required: ['id', 'label', 'approaches'], properties: { id: { type: 'string' }, label: { type: 'string' }, approaches: { type: 'array', items: { type: 'string' } } } } },
     goal: { type: 'string' }, failure: { type: 'string' },
     regions: { type: 'array', items: { type: 'object' } },
-    movement: { type: 'object', required: ['climb', 'gap', 'glide', 'swim'], properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' }, notes: { type: 'string' } } },
+    movement: { type: 'object', required: ['climb', 'gap', 'glide', 'swim'], properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' }, unlocked: { type: 'object', properties: { climb: { type: 'number' }, gap: { type: 'number' }, glide: { type: 'number' }, swim: { type: 'boolean' } } }, notes: { type: 'string' } } },
     principles: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, how: { type: 'string' } } } },
     distinct: { type: 'string' },
   },
@@ -104,7 +104,7 @@ Terrain ops:
   lake    { center: [x, z], radius, depth, material? }    dig a basin
   paint   { center: [x, z], radius, material }            material only`;
 
-export const WORLD_SYSTEM = `You build the world of a 3D action-adventure game from its design. Automated checks build your spec, check it against the design and check that every required objective can be reached from the spawn with the design's movement numbers.
+export const WORLD_SYSTEM = `You build the world of a 3D action-adventure game from its design. Automated checks build your spec, check it against the design and check that every required objective can be reached from the spawn with the design's movement numbers (movement.unlocked: with every ability) and that at least one can be reached with the movement at the start.
 
 ${PLATFORM}
 
@@ -115,7 +115,7 @@ ${WORLD_FORMAT}
 - Every design actor has at least one object whose kind equals the actor id: one object per individual, where it starts (usually "solid": false). The rules spawn actors from these markers.
 - Things the design's interactions name (vents, doors, switches, pickups, hazards) are objects with telling kinds and props the rules can read (for example "props": { "lift": 14 }).
 - Every design region is in "regions" with the same id; every design material is in "materials" with the same id.
-- Build for the movement numbers: a ledge the player must climb is at most movement.climb high; a gap they must cross is at most movement.gap wide on the level, wider only if they start higher (glide); deep water is a wall unless movement.swim. Heights are absolute: a plateau of height 6 next to ground of height 1.5 is a 4.5 m cliff. Use terraces, ramps (slope), paths and stepping stones to make routes; use cliffs and water to make choices.
+- Build for the movement numbers: a ledge the player must climb is at most movement.climb high; a gap they must cross is at most movement.gap wide on the level, wider only if they start higher (glide); deep water is a wall unless movement.swim. Every required objective must be reachable with movement.unlocked (every ability), at least one with the start movement: a place that only an unlocked ability reaches is how an ability opens the map. Heights are absolute: a plateau of height 6 next to ground of height 1.5 is a 4.5 m cliff. Use terraces, ramps (slope), paths and stepping stones to make routes; use cliffs and water to make choices.
 - Landmarks: each region has something tall or striking (a plateau, a tower of solid objects, a ridge) seen from afar. Height differences make the world readable from the third-person camera.
 - The spawn is on safe, dry ground, not inside an object, and a first objective is within about 40 m of it.
 - Small and dense: size 48..100 columns per side with cell 2 is usually right. Leave a margin of water or cliff at the borders (the edge of the world is an invisible wall).
@@ -179,7 +179,7 @@ const CONTRACT = `## The rules module logic.js (contract adventure3d/1; checked 
 - export function unlockAll(state) -> state: grant every ability and item the game can grant (used by tests and the movement probe).
 - export function selfTests() -> [{ name, pass, detail }]: at least 6 tests, one per verb and one per key interaction (the hazard, an actor's telegraph before its attack hurts, the win). Build tiny worlds inside the tests ({ size: [16, 16], cell: 2, quantize: 0.5, base: { height: 1, material: 'grass' }, materials: { grass: { color: '#6aa85a' } }, ops: [], objects: [...], regions: [], spawn: [16, 16] }); never read world.json. Check outcomes with enough ticks, not exact tick counts. All must pass.
 - The rules must work on any valid world, including a flat one with no objects at all (tests and the movement probe use such worlds): never assume an object exists.
-- Movement must deliver the design's movement numbers when the player runs at a ledge or gap and presses buttons (a probe tries taps, holds, double taps and two-button patterns): climb, gap on the level, extra distance per meter of drop, swimming.
+- Movement must deliver the design's movement numbers when the player runs at a ledge or gap and presses buttons (a probe tries taps, holds, double taps and two-button patterns): climb, gap on the level, extra distance per meter of drop, swimming; at the start, and movement.unlocked after unlockAll.
 - Fast: step + observe well under 1 ms per tick with 30 actors (no per-tick loops over all terrain columns).
 - Emit 'verb:<id>' for every verb of the design, when it starts.`;
 
@@ -248,7 +248,7 @@ export function worldPrompt({ wish, design, current, previous, problems, measure
   const parts = [block('The wish', wish), block('The design', design)];
   if (current?.world) parts.push(block('The current world (change only what the new design needs)', current.world));
   else parts.push(block('A finished world of a DIFFERENT game, for the format and the level of detail only', example.world()));
-  if (measured) parts.push(block('The rules as written measure this movement at the start (build for it)', measured));
+  if (measured) parts.push(block('The rules as written measure this movement, at the start and with every ability (build for it)', measured));
   if (previous) parts.push(block('Your previous answer', previous));
   parts.push(problemsBlock(problems));
   return parts.filter(Boolean).join('\n\n');

@@ -38,7 +38,19 @@ export function normalizeDesign(raw) {
   const mv = d.movement && typeof d.movement === 'object' ? d.movement : {};
   for (const k of ['climb', 'gap', 'glide']) mv[k] = num(mv[k]);
   if (mv.glide === undefined) { mv.glide = 0; fixes.push('movement.glide missing: 0'); }
+  // every body walks up a small step (engine makeBody step 0.55): less is not a design choice
+  if (typeof mv.climb === 'number' && mv.climb >= 0 && mv.climb < 0.55) { fixes.push(`movement.climb ${mv.climb} -> 0.55 (every body steps up 0.55 m)`); mv.climb = 0.55; }
   if (typeof mv.swim === 'string') mv.swim = mv.swim === 'true';
+  const un = mv.unlocked && typeof mv.unlocked === 'object' ? mv.unlocked : {};
+  for (const k of ['climb', 'gap', 'glide']) un[k] = num(un[k]);
+  if (typeof un.swim === 'string') un.swim = un.swim === 'true';
+  // with every ability the player does at least what they did at the start
+  mv.unlocked = {
+    climb: Math.max(Number(un.climb) || 0, Number(mv.climb) || 0),
+    gap: Math.max(Number(un.gap) || 0, Number(mv.gap) || 0),
+    glide: Math.max(Number(un.glide) || 0, Number(mv.glide) || 0),
+    swim: un.swim === true || mv.swim === true,
+  };
   d.movement = mv;
   if (!d.worldResponse || typeof d.worldResponse !== 'object') d.worldResponse = { description: String(d.worldResponse || '') };
   return { value: d, revise, fixes };

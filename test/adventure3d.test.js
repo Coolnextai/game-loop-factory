@@ -68,6 +68,12 @@ test('probe measures the example movement; reachability finds every objective', 
   // a world with the far objective behind a wide sea is caught
   const cut = reachability(world, { climb: 1.6, gap: { 0: 2, 4: 2, 10: 2 }, swim: false }, obs.objectives);
   assert.ok(cut.unreachable.some((u) => u.id === 'bell-high'));
+  // a marker in the middle of a big hut is reached from beside the hut
+  const hut = E.loadWorld({ size: [30, 30], cell: 2, ops: [], spawn: [10, 10], objects: [{ id: 'hut', kind: 'hut', pos: [40, 0, 40], size: [10, 4, 10] }] });
+  const walk = { climb: 0.55, gap: { 0: 0, 4: 0, 10: 0 }, swim: false };
+  const at = { id: 'hut', label: '砸开小屋', pos: hut.objects[0].pos };
+  assert.equal(reachability(hut, walk, [at]).reachable.length, 0);
+  assert.deepEqual(reachability(hut, walk, [{ ...at, size: [10, 4, 10] }]).reachable, ['hut']);
 });
 
 test('design checks: the example passes; missing pieces and copies are named', () => {
@@ -91,6 +97,15 @@ test('world checks: the example passes; unreachable objectives and missing marke
   far.ops = far.ops.filter((o) => !(o.op === 'plateau' && o.radius === 2.2)); // remove the stepping stones
   const p = checkWorld(far, ex.design).problems.join('\n');
   assert.match(p, /敲响高塔岛的风铃.*cannot be reached/);
+  // a place an unlocked ability reaches is progression, not a broken world
+  const gated = structuredClone(ex.design);
+  gated.movement.unlocked = { swim: true };
+  assert.deepEqual(normalizeDesign(gated).value.movement.unlocked, { climb: 1.5, gap: 6, glide: 5, swim: true });
+  assert.doesNotMatch(checkWorld(far, normalizeDesign(gated).value).problems.join('\n'), /cannot be reached/);
+  // but something must be reachable at the start
+  const onlyFar = normalizeDesign(gated).value;
+  for (const o of onlyFar.objectives) if (!['bell-high', 'bell-far'].includes(o.id)) o.optional = true;
+  assert.match(checkWorld(far, onlyFar).problems.join('\n'), /no required objective can be reached with the movement at the start/);
   const noBell = structuredClone(ex.world);
   noBell.objects = noBell.objects.filter((o) => o.id !== 'bell-far' && o.kind !== 'crab');
   const q = checkWorld(noBell, ex.design).problems.join('\n');

@@ -82,9 +82,11 @@ export function checkDesign(d, { others = [] } = {}) {
 
   const mv = d.movement || {};
   if (!(mv.climb >= 0.5 && mv.climb <= 8)) p.push('movement.climb (highest ledge the player gets onto at the start, m) must be 0.5..8');
-  if (!(mv.gap >= 1 && mv.gap <= 30)) p.push('movement.gap (widest gap crossed on level ground at the start, m) must be 1..30');
+  if (!(mv.gap >= 0 && mv.gap <= 30)) p.push('movement.gap (widest gap crossed on level ground at the start, m; 0 if the player cannot jump) must be 0..30');
   if (!(mv.glide >= 0 && mv.glide <= 10)) p.push('movement.glide (extra meters across per meter of drop; 0 if no glide) must be 0..10');
   if (typeof mv.swim !== 'boolean') p.push('movement.swim must be true or false');
+  const un = { ...mv, ...(mv.unlocked || {}) };
+  if (!(un.climb <= 12 && un.gap <= 40 && un.glide <= 12)) p.push('movement.unlocked (with every ability) must stay within climb 12, gap 40, glide 12');
 
   // the principles the design claims, and the mechanical part of each
   const claimed = new Map((Array.isArray(d.principles) ? d.principles : []).map((x) => [x?.id, x]));
@@ -150,7 +152,7 @@ export function checkWorld(spec, design) {
     if (o.where === 'none') continue;
     const obj = world.objects.find((x) => x.id === o.id);
     if (!obj) p.push(`objective "${o.id}" needs a world object with the same id that marks where it is (or "where": "none" in the design)`);
-    else objectives.push({ id: o.id, label: o.label, pos: obj.pos, optional: !!o.optional });
+    else objectives.push({ id: o.id, label: o.label, pos: obj.pos, size: obj.size, optional: !!o.optional });
   }
   const regionIds = new Set((spec.regions || []).map((r) => r.id));
   for (const r of design.regions || []) if (!regionIds.has(r.id)) p.push(`design region "${r.id}" is missing from world.regions`);
@@ -158,16 +160,24 @@ export function checkWorld(spec, design) {
   for (const m of design.materials || []) if (m?.id && !matIds.has(m.id)) p.push(`design material "${m.id}" is missing from world.materials`);
   if (p.length) return { problems: p };
 
-  // can the promised movement reach every required objective?
-  const env = envelopeFromDesign(design.movement);
+  // can the promised movement reach every required objective (with every ability),
+  // and a first one with the movement at the start?
+  const mv = design.movement || {};
+  const env = envelopeFromDesign({ ...mv, ...(mv.unlocked || {}) });
+  const envStart = envelopeFromDesign(mv);
+  const how = (e) => `climb ${e.climb} m, gap ${e.gap[0]} m on level ground${e.swim ? ', swimming' : ', no swimming'}`;
   const reach = reachability(world, env, objectives);
+  const required = objectives.filter((o) => !o.optional);
   for (const u of reach.unreachable) {
-    const req = objectives.find((o) => o.id === u.id);
-    if (req && !req.optional) {
-      p.push(`objective "${u.label}" at [${u.pos.map((v) => Math.round(v)).join(', ')}] cannot be reached from the spawn with the design's movement (climb ${env.climb} m, gap ${env.gap[0]} m on level ground${env.swim ? ', swimming' : ', no swimming'}); nearest reachable ground is ${u.nearestReachableM} m away. Lower the ledges, close the gaps, or add a path, bridge or stepping stones.`);
+    if (required.some((o) => o.id === u.id)) {
+      p.push(`objective "${u.label}" at [${u.pos.map((v) => Math.round(v)).join(', ')}] cannot be reached from the spawn even with every ability (${how(env)}); nearest reachable ground is ${u.nearestReachableM} m away. Lower the ledges, close the gaps, or add a path, bridge or stepping stones.`);
     }
   }
-  return { problems: p, reach: { reachable: reach.reachable, landShare: reach.landShare } };
+  const atStart = reachability(world, envStart, objectives);
+  if (required.length && !required.some((o) => atStart.reachable.includes(o.id))) {
+    p.push(`no required objective can be reached with the movement at the start (${how(envStart)}); nearest: ${atStart.unreachable.map((u) => `"${u.label}" ${u.nearestReachableM} m from reachable ground`).slice(0, 3).join(', ')}. Put a first objective on ground the player reaches without abilities.`);
+  }
+  return { problems: p, reach: { reachable: reach.reachable, atStart: atStart.reachable, landShare: reach.landShare } };
 }
 
 const FORBIDDEN = [

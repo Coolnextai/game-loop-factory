@@ -10,6 +10,7 @@
 // then the world is rebuilt with the measured movement. Same result shape as
 // the single-stage pipeline (src/wish/pipeline.js), so the service treats every
 // family alike.
+import fs from 'node:fs';
 import path from 'node:path';
 import { git } from '../../core/git.js';
 import { designPrompt, worldPrompt, codePrompt, DESIGN_SYSTEM, WORLD_SYSTEM, CODE_SYSTEM, designSchema, worldSchema, codeSchema, example } from './prompts.js';
@@ -60,14 +61,25 @@ export async function runAdventureJob({
       const res = await provider.json({ system, prompt, schema, label: stage, signal, ...(effort ? { effort } : {}) });
       usage(res.usage, true);
       cut[stage] = false;
+      keep(stage, a.attempt, { answer: res.data });
       return { a, data: res.data };
     } catch (e) {
       usage(e.usage, false);
       if (/max_tokens/.test(e.message)) cut[stage] = true;
       a.problems = [`model: ${e.message}`];
+      keep(stage, a.attempt, { error: e.message });
       emit({ type: 'problems', attempt: a.attempt, stage, problems: a.problems });
       return { a, data: null };
     }
+  }
+  // every answer as the model gave it, before repairs, to see later why a try failed
+  let kept = 0;
+  function keep(stage, attempt, body) {
+    try {
+      const dir = path.join(projectDir, '.glf', 'answers', String(t0));
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, `${String(++kept).padStart(2, '0')}-${stage}-${attempt}.json`), JSON.stringify(body, null, 1));
+    } catch { /* a diagnostic only */ }
   }
   const fail = (a, stage, problems) => {
     a.problems = problems;
@@ -180,9 +192,11 @@ export async function runAdventureJob({
 
     let r = await evaluate(norm.value, a);
     // objectives out of reach although the rules deliver the promised movement: the world is at fault
-    const mv = r.play?.metrics?.movement?.start;
-    if (!r.ok && r.stage === 'play' && !reworkedWorld && r.failed.every((c) => c.name === 'objectives reachable')
-      && mv && mv.climb >= design.movement.climb - 0.15 && mv.gap?.[0] >= design.movement.gap * 0.85) {
+    const mv = r.play?.metrics?.movement;
+    const delivers = (got, want) => got && got.climb >= want.climb - 0.15 && got.gap?.[0] >= want.gap * 0.85 && (got.swim || !want.swim);
+    if (!r.ok && r.stage === 'play' && !reworkedWorld
+      && r.failed.every((c) => c.name === 'objectives reachable' || c.name === 'a first objective is reachable at the start')
+      && delivers(mv?.start, design.movement) && delivers(mv?.unlocked, design.movement.unlocked || design.movement)) {
       fail(a, 'play', r.problems);
       reworkedWorld = true;
       const w = await worldStage(mv, r.problems);
