@@ -82,6 +82,14 @@ test('deepseek: streams JSON, sends JSON mode + effort, prices the usage', async
   } finally { await srv.close(); }
 });
 
+test('deepseek: one effort level lower is a level DeepSeek really has', () => {
+  const p = provider('http://127.0.0.1:1');
+  assert.equal(p.lowerEffort(), 'low'); // default high -> low ("medium" would map back to high)
+  assert.equal(p.lowerEffort('medium'), 'low');
+  assert.equal(p.lowerEffort('max'), 'high');
+  assert.equal(p.lowerEffort('low'), 'low');
+});
+
 test('deepseek: a connection dropped in the middle of the stream is retried', async () => {
   const drop = (res) => {
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });

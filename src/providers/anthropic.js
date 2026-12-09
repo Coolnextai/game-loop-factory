@@ -25,6 +25,12 @@ export function createAnthropicProvider({ model = 'claude-opus-5-5', effort = 'm
     model,
     currency: 'USD',
     typicalCallCost: 0.25,
+    // the effort one step below `from` (default: this provider's)
+    lowerEffort(from = effort) {
+      const order = ['low', 'medium', 'high', 'max'];
+      const i = order.indexOf(from);
+      return i < 0 ? 'medium' : order[Math.max(0, i - 1)];
+    },
     async json({ system, prompt, schema, effort: callEffort }) {
       let message;
       try {

@@ -181,6 +181,13 @@ export function createDeepSeekProvider({
     name: 'deepseek',
     model,
     get currency() { return priceCurrency; },
+    // The effort one step below `from` (default: this provider's). DeepSeek has
+    // three real levels: minimal/low -> low, medium/high/xhigh -> high, max -> max,
+    // so "medium" after high would change nothing.
+    lowerEffort(from = effort) {
+      const real = { none: 'none', minimal: 'low', low: 'low', medium: 'high', high: 'high', xhigh: 'high', max: 'max' }[from] || 'high';
+      return { max: 'high', high: 'low', low: 'low', none: 'none' }[real];
+    },
     // First-call guess for the budget check, before any real cost is known.
     get typicalCallCost() { return priceCurrency === 'USD' ? 0.01 : 0.05; },
 

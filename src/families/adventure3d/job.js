@@ -52,8 +52,9 @@ export async function runAdventureJob({
     result.attempts.push(a);
     emit({ type: 'stage', stage, attempt: a.attempt });
     const ts = Date.now();
-    // an answer cut at the output limit spent it thinking: ask the next one to think less
-    const effort = cut[stage] ? 'medium' : undefined;
+    // an answer cut at the output limit spent it thinking: ask the next one to think
+    // one level less (each provider knows its own levels)
+    const effort = cut[stage] ? (provider.lowerEffort ? provider.lowerEffort(cut[stage] === true ? undefined : cut[stage]) : 'medium') : undefined;
     const usage = (u, ok) => {
       a.usage = u;
       a.modelSeconds = (Date.now() - ts) / 1000;
@@ -68,7 +69,7 @@ export async function runAdventureJob({
       return { a, data: res.data };
     } catch (e) {
       usage(e.usage, false);
-      if (/max_tokens/.test(e.message)) cut[stage] = true;
+      if (/max_tokens/.test(e.message)) cut[stage] = effort || true;
       a.problems = [`model: ${e.message}`];
       keep(stage, a.attempt, { error: e.message });
       emit({ type: 'problems', attempt: a.attempt, stage, problems: a.problems });
