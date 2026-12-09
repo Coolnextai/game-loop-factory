@@ -1,0 +1,115 @@
+// openworld family, offline: the example 燎原 passes the static checks and every gate,
+// the checks name what an errand list or a small world lacks, repairs, the observe
+// contract, and the staged job with a scripted provider.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import * as ow from '../src/families/openworld/index.js';
+import { checkDesign, checkWorld, checkLogic } from '../src/families/openworld/checks.js';
+import { normalizeDesign, normalizeWorld } from '../src/families/openworld/normalize.js';
+import { observeProblems } from '../src/families/openworld/worker.js';
+import { LIMITS } from '../src/families/openworld/measure.js';
+import { pickFamily, listFamilies } from '../src/families/index.js';
+import { createMockProvider } from '../src/providers/mock.js';
+
+const tmp = (p) => mkdtempSync(path.join(os.tmpdir(), `glf-ow-${p}-`));
+const ex = await ow.exampleAnswer();
+
+test('family: openworld is the default; a wish with no family goes to it', () => {
+  assert.equal(pickFamily('一个会下雪的世界'), 'openworld');
+  assert.equal(listFamilies()[0].id, 'openworld');
+  assert.equal(pickFamily('x', 'adventure3d'), 'adventure3d');
+});
+
+test('example 燎原: design, blueprint and rules pass the static checks; the world is big, open and full', () => {
+  assert.deepEqual(checkDesign(ex.design), []);
+  assert.deepEqual(checkLogic(ex.logic_js), []);
+  const w = checkWorld(ex.world, ex.design);
+  assert.deepEqual(w.problems, []);
+  const m = w.measure;
+  assert.ok(m.size.sizeM[0] >= LIMITS.sideM && m.size.objects >= LIMITS.objects && m.size.places >= LIMITS.places);
+  assert.ok(m.reach.landShare >= LIMITS.landShare);
+  assert.ok(m.density.medianM <= LIMITS.placeMedianM && m.horizon.share >= LIMITS.horizonShare);
+});
+
+test('design checks: an errand list, a world with no life and a missing goal object are named', () => {
+  const errands = { ...structuredClone(ex.design), objectives: [{ id: 'a', label: '点亮五座塔' }], ecology: [], events: [] };
+  const p = checkDesign(errands).join('\n');
+  assert.match(p, /no objective list/);
+  assert.match(p, /ecology: list at least 3/);
+  assert.match(p, /events: at least 2/);
+  const tame = { ...structuredClone(ex.design), inhabitants: ex.design.inhabitants.map((a) => ({ ...a, hostile: false })) };
+  assert.match(checkDesign(tame).join(), /at least one inhabitant is a danger/);
+  const few = { ...structuredClone(ex.design), sites: ex.design.sites.map((s) => ({ ...s, count: 1 })) };
+  assert.match(checkDesign(few).join(), /add up to less than/);
+  // the goal names a world object the blueprint does not have
+  const d = { ...structuredClone(ex.design), goal: { ...ex.design.goal, id: 'beacon' } };
+  assert.match(checkWorld(ex.world, d).problems.join(), /needs a world object with id "beacon"/);
+});
+
+test('world checks: a small world and a site missing from the blueprint are named before any measuring', () => {
+  const small = { ...structuredClone(ex.world), size: [120, 120], sites: ex.world.sites.filter((s) => s.id !== 'camp'), scatter: [], objects: [] };
+  const design = { ...ex.design, goal: null, biomes: [...ex.design.biomes, { id: 'glacier', name: '冰川', feel: 'cold', offers: 'ice' }] };
+  const p = checkWorld(small, design).problems.join('\n');
+  assert.match(p, /240 m/);
+  assert.match(p, /design site "camp" is missing/);
+  assert.match(p, /design biome "glacier" is missing/);
+});
+
+test('normalize: objectives dropped, actors become inhabitants, ids slugged; kinds list becomes a map', () => {
+  const raw = { ...structuredClone(ex.design), objectives: [{ id: 'x' }], actors: [{ id: 'Sand Worm', name: '沙虫', biomes: 'Dunes, rock', hostile: 'true' }], biomes: [{ id: 'Dunes', name: '沙丘' }], goal: '点亮灯塔' };
+  delete raw.inhabitants;
+  const { value: d, fixes } = normalizeDesign(raw);
+  assert.equal(d.objectives, undefined);
+  assert.ok(fixes.some((f) => /dropped 1 objectives/.test(f)));
+  assert.equal(d.inhabitants[0].id, 'sand-worm');
+  assert.deepEqual(d.inhabitants[0].biomes, ['dunes', 'rock']);
+  assert.equal(d.inhabitants[0].hostile, true);
+  assert.deepEqual(d.goal, { id: 'goal', label: '点亮灯塔', where: '', approaches: [] });
+  const w = normalizeWorld({ ...structuredClone(ex.world), kinds: [{ id: 'rock', shape: 'rock', color: '#777777' }], biomes: [{ id: 'a', at: [10, 20], height: '3' }] }).value;
+  assert.deepEqual(w.kinds, { rock: { shape: 'rock', color: '#777777', name: undefined } });
+  assert.deepEqual(w.biomes[0].at, [[10, 20]]);
+  assert.equal(w.biomes[0].height, 3);
+});
+
+test('observe contract: an objective list, far entities and a malformed journal are refused', () => {
+  const base = { tick: 0, tickRate: 30, status: 'running', events: [], messages: [], hud: [], player: { pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, radius: 0.4, height: 1.8, hp: 3, maxHp: 3, onGround: true, mode: 'walk' }, resources: [], abilities: [], entities: [], journal: [], goal: null };
+  assert.deepEqual(observeProblems(base), []);
+  assert.match(observeProblems({ ...base, objectives: [{ id: 'a' }] }).join(), /no objective list/);
+  const far = Array.from({ length: 50 }, (_, i) => ({ id: `e${i}`, kind: 'x', pos: [900, 0, 0], size: [1, 1, 1], hostile: false, state: 'idle' }));
+  assert.match(observeProblems({ ...base, entities: far }).join(), /more than 400 m/);
+  assert.match(observeProblems({ ...base, journal: [{ id: 'a' }] }).join(), /journal must be/);
+});
+
+test('staged job: design and world problems go back to the model; the result passes every open-world gate', { timeout: 600000 }, async () => {
+  const dir = tmp('job');
+  await ow.initGameProject(dir, '测试');
+  const calls = [];
+  const badDesign = { ...structuredClone(ex.design), biomes: ex.design.biomes.slice(0, 2) };
+  const smallWorld = { ...structuredClone(ex.world), size: [200, 200] };
+  const provider = createMockProvider({
+    script: (req) => {
+      calls.push(req.label);
+      const n = calls.filter((l) => l === req.label).length;
+      if (req.label === 'design') return n === 1 ? badDesign : ex.design;
+      if (req.label === 'world') return { world: n === 1 ? smallWorld : ex.world };
+      return { logic_js: ex.logic_js, params: ex.params, params_schema: ex.params_schema };
+    },
+  });
+  provider.answersWithExample = true;
+  const events = [];
+  const r = await ow.runJob({ provider, projectDir: dir, text: '测试', browser: false, emit: (e) => events.push(e) });
+  assert.equal(r.ok, true, r.problems.join('\n'));
+  assert.deepEqual(calls, ['design', 'design', 'world', 'world', 'code']);
+  assert.ok(events.some((e) => e.type === 'problems' && e.stage === 'design' && /3 to 7 biomes/.test(e.problems.join())));
+  assert.ok(events.some((e) => e.type === 'problems' && e.stage === 'world' && /at least 600 m/.test(e.problems.join())));
+  assert.ok(r.check.wanderer.some((n) => n >= LIMITS.wandererPlaces), JSON.stringify(r.check.wanderer));
+  assert.ok(r.check.alive.eventTypes >= 3);
+  assert.ok(existsSync(path.join(r.candidate.dir, 'index.html')));
+  const game = JSON.parse(readFileSync(path.join(dir, 'game.json'), 'utf8'));
+  assert.equal(game.family, 'openworld');
+  assert.equal(game.title, '燎原');
+  assert.match(readFileSync(path.join(dir, 'GAME.md'), 'utf8'), /## 这个世界/);
+});

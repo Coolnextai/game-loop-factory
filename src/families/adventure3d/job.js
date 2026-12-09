@@ -13,12 +13,51 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { git } from '../../core/git.js';
-import { designPrompt, worldPrompt, codePrompt, designSystem, WORLD_SYSTEM, CODE_SYSTEM, designSchema, worldSchema, codeSchema, example, exampleIgnite, REVIEW_SYSTEM, reviewPrompt, reviewSchema, reviewProblems } from './prompts.js';
+import * as prompts from './prompts.js';
 import { normalizeDesign, normalizeWorld, normalizeCode } from './normalize.js';
 import { checkDesign, checkWorld, checkLogic } from './checks.js';
 import { buildGame } from './build.js';
 import { runPlayChecks, browserCheck } from './gates.js';
 import { writeGameFiles, sourcesOf, controlsLine } from './files.js';
+
+// Objectives out of reach although the rules deliver the promised movement: the world is at fault.
+// Returns null (the rules are at fault) or { measured, problems } to rebuild the world with.
+function adventureWorldFault(r, design) {
+  const mv = r.play?.metrics?.movement;
+  const delivers = (got, want) => got && got.climb >= want.climb - 0.15 && got.gap?.[0] >= want.gap * 0.85 && (got.swim || !want.swim);
+  // a link fails where other links of its verb carry the player: the world put its ends too far apart
+  const linkRes = r.play?.metrics?.links || [];
+  const misplaced = linkRes.filter((l) => !l.ok && l.span && linkRes.some((o) => o.ok && o.verb === l.verb));
+  const linksOnlyWorld = !r.failed?.some((c) => c.name === 'links carry the player')
+    || linkRes.filter((l) => !l.ok).every((l) => misplaced.includes(l));
+  if (!(r.stage === 'play'
+    && r.failed.every((c) => ['objectives reachable', 'a first objective is reachable at the start', 'links carry the player'].includes(c.name))
+    && linksOnlyWorld
+    && delivers(mv?.start, design.movement) && delivers(mv?.unlocked, design.movement.unlocked || design.movement))) return null;
+  const linkProblems = misplaced.map((l) => {
+    const good = linkRes.filter((o) => o.ok && o.verb === l.verb);
+    return `link ${l.id} (${l.verb}): the rules carry the player on ${good.map((o) => `${o.id} (${o.span.across} m across, ${o.span.rise} m up)`).join(', ')}, but not on this one (${l.span.across} m across, ${l.span.rise} m up)${l.near ? `; playing it: ${l.near}` : ''}. Move its ends to a span like the working ones, or replace it with ground the player can walk.`;
+  });
+  return { measured: mv, problems: [...r.failed.filter((c) => c.name !== 'links carry the player').map((c) => `${c.name}: ${c.detail}`), ...linkProblems] };
+}
+
+/**
+ * What a family gives the staged job: its prompts and schemas, repairs, checks, gates, files,
+ * the designs a new game must differ from, when a failed play check is the world's fault,
+ * and what of the result to show.
+ */
+export const ADVENTURE_KIT = {
+  prompts,
+  normalizeDesign, normalizeWorld, normalizeCode,
+  checkDesign, checkWorld, checkLogic,
+  runPlayChecks, browserCheck,
+  writeGameFiles, sourcesOf, controlsLine,
+  avoid: () => [prompts.example.design(), prompts.exampleIgnite.design()],
+  worldFault: adventureWorldFault,
+  designSummary: (d) => ({ verbs: d.verbs.map((v) => v.id), direction: d.direction, core: (d.core || []).map((c) => c.id) }),
+  reviewSummary: (r) => ({ verdict: r.verdict, generic: r.generic, missing: r.missing, action: r.action, adventure: r.adventure }),
+  checkSummary: (m) => ({ movement: m.movement?.start, reach: m.reach?.unlocked, seeker: m.seeker, verbs: m.verbs?.seen, perf: m.perf?.msPerTickP95 }),
+};
 
 /**
  * @param {object} o
@@ -37,11 +76,17 @@ import { writeGameFiles, sourcesOf, controlsLine } from './files.js';
  * @param {(event:object)=>void} [o.emit]
  * @param {AbortSignal} [o.signal]
  */
-export async function runAdventureJob({
+export function runAdventureJob(opts) {
+  return runStagedJob(ADVENTURE_KIT, opts);
+}
+
+/** The staged job for any family that gives a kit (ADVENTURE_KIT is the shape). Options as runAdventureJob. */
+export async function runStagedJob(kit, {
   provider, projectDir, text, history = [], current = null, attempts = 3, browser = true,
   others = [], emit = () => {}, signal, mechanics = process.env.GLF_MECHANICS !== 'off',
   review = process.env.GLF_REVIEW !== 'off',
 }) {
+  const P = kit.prompts;
   const result = { ok: false, attempts: [], cost: 0, currency: provider.currency, problems: [], stages: {} };
   const t0 = Date.now();
   const tries = {}; // attempts per stage, for events ("design, 2nd try")
@@ -99,18 +144,18 @@ export async function runAdventureJob({
   // ---------- design
   let design = null; let reviseWorld = true;
   // the offline provider answers with the example itself: nothing to be different from, nothing to review
-  const avoid = current || provider.answersWithExample ? [] : [example.design(), exampleIgnite.design(), ...others];
+  const avoid = current || provider.answersWithExample ? [] : [...kit.avoid(), ...others];
   async function designStage(previous = null, problems = []) {
     let made = null;
     for (let i = 0; i < attempts && !made && !stopped(); i++) {
-      const { a, data } = await ask('design', designSystem({ mechanics }), designPrompt({ wish: text, history, current, previous, problems, others: avoid, mechanics }), designSchema);
+      const { a, data } = await ask('design', P.designSystem({ mechanics }), P.designPrompt({ wish: text, history, current, previous, problems, others: avoid, mechanics }), P.designSchema);
       if (!data) { problems = a.problems; continue; }
-      const norm = normalizeDesign(data);
+      const norm = kit.normalizeDesign(data);
       if (!mechanics) delete norm.value.mechanics;
       a.fixes = norm.fixes;
       if (norm.fixes.length) emit({ type: 'fixes', attempt: a.attempt, fixes: norm.fixes });
       previous = norm.value;
-      problems = checkDesign(norm.value, { others: avoid });
+      problems = kit.checkDesign(norm.value, { others: avoid });
       if (problems.length) { fail(a, 'design', problems); continue; }
       made = norm.value;
       if (current && norm.revise && norm.revise.world === false) reviseWorld = false;
@@ -119,9 +164,9 @@ export async function runAdventureJob({
   }
   // a critic's swap test: does the game survive the theme being swapped? (new games only)
   async function reviewStage(d) {
-    const { a, data } = await ask('review', REVIEW_SYSTEM, reviewPrompt({ wish: text, design: d, others: avoid.filter((o) => o.title !== d.title) }), reviewSchema);
+    const { a, data } = await ask('review', P.REVIEW_SYSTEM, P.reviewPrompt({ wish: text, design: d, others: avoid.filter((o) => o.title !== d.title) }), P.reviewSchema);
     if (!data) return null; // a failed review does not stop the game
-    if (data.verdict === 'reskin') fail(a, 'review', reviewProblems(data));
+    if (data.verdict === 'reskin') fail(a, 'review', P.reviewProblems(data));
     return data;
   }
   {
@@ -132,39 +177,40 @@ export async function runAdventureJob({
       let verdict = await reviewStage(design);
       const reviews = [verdict];
       if (verdict?.verdict === 'reskin' && !stopped()) {
-        const again = await designStage(design, reviewProblems(verdict));
+        const again = await designStage(design, P.reviewProblems(verdict));
         if (again.made) {
           design = again.made;
           verdict = await reviewStage(design);
           reviews.push(verdict);
         }
       }
-      result.review = reviews.filter(Boolean).map((r) => ({ verdict: r.verdict, generic: r.generic, missing: r.missing, action: r.action, adventure: r.adventure }));
+      result.review = reviews.filter(Boolean).map(kit.reviewSummary);
     }
   }
-  result.stages.design = { verbs: design.verbs.map((v) => v.id), direction: design.direction, core: (design.core || []).map((c) => c.id), review: result.review?.at(-1)?.verdict || null };
+  result.stages.design = { ...kit.designSummary(design), review: result.review?.at(-1)?.verdict || null };
 
   // ---------- world
-  let world = null;
+  let world = null; let facts; // facts: what the engine built of the world, for the code stage
   async function worldStage(measured, startProblems = []) {
     let previous = measured ? world : null; let problems = startProblems; let made = null;
     for (let i = 0; i < attempts && !made && !stopped(); i++) {
-      const { a, data } = await ask('world', WORLD_SYSTEM, worldPrompt({ wish: text, design, current, previous, problems, measured }), worldSchema);
+      const { a, data } = await ask('world', P.WORLD_SYSTEM, P.worldPrompt({ wish: text, design, current, previous, problems, measured }), P.worldSchema);
       if (!data) { problems = a.problems; continue; }
-      const norm = normalizeWorld(data.world);
+      const norm = kit.normalizeWorld(data.world);
       a.fixes = norm.fixes;
       if (norm.fixes.length) emit({ type: 'fixes', attempt: a.attempt, fixes: norm.fixes });
       previous = norm.value;
-      const chk = checkWorld(norm.value, design);
+      const chk = kit.checkWorld(norm.value, design);
       problems = chk.problems;
       if (problems.length) { fail(a, 'world', problems); continue; }
       made = norm.value;
+      facts = chk.measure?.built;
     }
     return { made, problems };
   }
   if (current && !reviseWorld) {
-    const chk = checkWorld(current.world, design);
-    if (chk.problems.length) reviseWorld = true; else world = current.world;
+    const chk = kit.checkWorld(current.world, design);
+    if (chk.problems.length) reviseWorld = true; else { world = current.world; facts = chk.measure?.built; }
   }
   if (!world) {
     const w = await worldStage(null);
@@ -174,18 +220,18 @@ export async function runAdventureJob({
 
   // ---------- code, build, play, browser
   async function evaluate(code, a) {
-    const answer = { title: design.title, controls: controlsLine(design), design, world, logic_js: code.logic_js, params: code.params, params_schema: code.params_schema, notes: code.notes || '' };
+    const answer = { title: design.title, controls: kit.controlsLine(design), design, world, logic_js: code.logic_js, params: code.params, params_schema: code.params_schema, notes: code.notes || '' };
     a.stage = 'build';
     emit({ type: 'stage', stage: 'build', attempt: a.attempt });
     let built;
     try {
-      built = await buildGame({ sources: sourcesOf(answer), outRoot: path.join(projectDir, '.glf', 'builds'), origin: { by: 'wish', worker: provider.model, note: text.slice(0, 200) } });
+      built = await buildGame({ sources: kit.sourcesOf(answer), outRoot: path.join(projectDir, '.glf', 'builds'), origin: { by: 'wish', worker: provider.model, note: text.slice(0, 200) } });
     } catch (e) {
       return { ok: false, stage: 'build', problems: [`build: ${e.message}`] };
     }
     a.stage = 'play';
     emit({ type: 'stage', stage: 'play', attempt: a.attempt });
-    const play = await runPlayChecks({ buildDir: built.dir, design, world, params: answer.params });
+    const play = await kit.runPlayChecks({ buildDir: built.dir, design, world, params: answer.params });
     a.metrics = play.metrics;
     if (!play.ok) {
       const failed = play.checks.filter((c) => !c.pass);
@@ -196,7 +242,7 @@ export async function runAdventureJob({
       a.stage = 'browser';
       emit({ type: 'stage', stage: 'browser', attempt: a.attempt });
       try {
-        bc = await browserCheck(built.dir, { screenshot: path.join(projectDir, '.glf', 'wish-screenshot.png'), expectHash: play.metrics.parityHash });
+        bc = await kit.browserCheck(built.dir, { screenshot: path.join(projectDir, '.glf', 'wish-screenshot.png'), expectHash: play.metrics.parityHash });
       } catch (e) {
         bc = { ok: false, errors: [e.message], failedSelfTests: [], parity: false };
       }
@@ -216,35 +262,22 @@ export async function runAdventureJob({
 
   let previous = null; let problems = []; let reworkedWorld = false; let passed = [];
   for (let i = 0; i < attempts && !stopped(); i++) {
-    const { a, data } = await ask('code', CODE_SYSTEM, codePrompt({ wish: text, design, world, current, previous, problems, passed }), codeSchema);
+    const { a, data } = await ask('code', P.CODE_SYSTEM, P.codePrompt({ wish: text, design, world, facts, current, previous, problems, passed }), P.codeSchema);
     if (!data) { problems = a.problems; continue; }
-    const norm = normalizeCode(data);
+    const norm = kit.normalizeCode(data);
     a.fixes = norm.fixes;
     if (norm.fixes.length) emit({ type: 'fixes', attempt: a.attempt, fixes: norm.fixes });
     previous = norm.value;
-    problems = checkLogic(norm.value.logic_js);
+    problems = kit.checkLogic(norm.value.logic_js);
     if (problems.length) { passed = []; fail(a, 'code', problems); continue; }
 
     let r = await evaluate(norm.value, a);
-    // objectives out of reach although the rules deliver the promised movement: the world is at fault
-    const mv = r.play?.metrics?.movement;
-    const delivers = (got, want) => got && got.climb >= want.climb - 0.15 && got.gap?.[0] >= want.gap * 0.85 && (got.swim || !want.swim);
-    // a link fails where other links of its verb carry the player: the world put its ends too far apart
-    const linkRes = r.play?.metrics?.links || [];
-    const misplaced = linkRes.filter((l) => !l.ok && l.span && linkRes.some((o) => o.ok && o.verb === l.verb));
-    const linksOnlyWorld = !r.failed?.some((c) => c.name === 'links carry the player')
-      || linkRes.filter((l) => !l.ok).every((l) => misplaced.includes(l));
-    if (!r.ok && r.stage === 'play' && !reworkedWorld
-      && r.failed.every((c) => ['objectives reachable', 'a first objective is reachable at the start', 'links carry the player'].includes(c.name))
-      && linksOnlyWorld
-      && delivers(mv?.start, design.movement) && delivers(mv?.unlocked, design.movement.unlocked || design.movement)) {
+    // a play check the world fails although the rules do what the design promised: rebuild the world once
+    const fault = !r.ok && !reworkedWorld ? kit.worldFault(r, design) : null;
+    if (fault) {
       fail(a, 'play', r.problems);
       reworkedWorld = true;
-      const linkProblems = misplaced.map((l) => {
-        const good = linkRes.filter((o) => o.ok && o.verb === l.verb);
-        return `link ${l.id} (${l.verb}): the rules carry the player on ${good.map((o) => `${o.id} (${o.span.across} m across, ${o.span.rise} m up)`).join(', ')}, but not on this one (${l.span.across} m across, ${l.span.rise} m up)${l.near ? `; playing it: ${l.near}` : ''}. Move its ends to a span like the working ones, or replace it with ground the player can walk.`;
-      });
-      const w = await worldStage(mv, [...r.failed.filter((c) => c.name !== 'links carry the player').map((c) => `${c.name}: ${c.detail}`), ...linkProblems]);
+      const w = await worldStage(fault.measured, fault.problems);
       if (w.made) {
         world = w.made;
         r = await evaluate(norm.value, a);
@@ -252,7 +285,7 @@ export async function runAdventureJob({
     }
     if (!r.ok) { problems = r.problems; passed = r.play?.metrics?.selfTests?.passed || []; fail(a, r.stage, problems); continue; }
 
-    await writeGameFiles(projectDir, r.answer);
+    await kit.writeGameFiles(projectDir, r.answer);
     a.stage = 'done';
     a.seconds = (Date.now() - t0) / 1000;
     const m = r.play.metrics;
@@ -260,10 +293,7 @@ export async function runAdventureJob({
       ok: true, answer: r.answer, problems: [],
       candidate: { id: r.built.id, dir: r.built.dir },
       metrics: m,
-      check: {
-        movement: m.movement?.start, reach: m.reach?.unlocked, seeker: m.seeker,
-        verbs: m.verbs?.seen, perf: m.perf?.msPerTickP95, browser: r.bc ? r.bc.ok : null,
-      },
+      check: { ...kit.checkSummary(m), browser: r.bc ? r.bc.ok : null },
     });
     return result;
   }

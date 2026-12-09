@@ -26,7 +26,7 @@ import { rateCandidate, loadQuestionnaire, readRatings, importRatings, summarize
 import * as git from '../src/core/git.js';
 import { createWishService } from '../src/wish/index.js';
 import { startWishServer } from '../src/web/server.js';
-import { getFamily } from '../src/families/index.js';
+import { getFamily, DEFAULT_FAMILY } from '../src/families/index.js';
 import { createMockProvider } from '../src/providers/mock.js';
 
 const HELP = `glf — Game Loop Factory (M1)
@@ -161,11 +161,12 @@ function wishHome(args) {
 async function wishService(args) {
   let provider;
   if (args.fake) {
-    // each family's example game, by the stage that asks (adventure3d: design, world, code; grid: one answer)
+    // the family's example game, by the stage that asks (staged families: design, review, world, code; grid: one answer)
     const grid = { ...(await getFamily('grid').exampleAnswer()), notes: 'fake: the example game, no model call' };
-    const adv = getFamily('adventure3d');
+    const staged = getFamily(typeof args.family === 'string' ? args.family : DEFAULT_FAMILY);
+    const adv = staged.fakeStageAnswer ? staged : getFamily('adventure3d');
     const parts = {};
-    for (const stage of ['design', 'world', 'code']) parts[stage] = await adv.fakeStageAnswer(stage);
+    for (const stage of ['design', 'review', 'world', 'code']) parts[stage] = await adv.fakeStageAnswer(stage);
     provider = createMockProvider({ script: (req) => parts[req.label] || grid, costPerCall: 0, currency: 'CNY' });
     provider.answersWithExample = true;
   } else {

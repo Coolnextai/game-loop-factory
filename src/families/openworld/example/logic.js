@@ -503,9 +503,11 @@ function stepPlayer(state, world, inp) {
   if (inp.pressed.x && pl.swing === 0) { emit(state, 'verb:beat'); beat(state, world, b); }
 
   if (inp.moving) pl.yaw = E.turnToward(pl.yaw, Math.atan2(inp.move[0], inp.move[1]), 12 * E.DT);
-  const swim = b.inWater && b.pos[1] < world.waterLevel - 0.5;
+  // deep water: the player floats with the feet 0.7 m under the surface (swim is steady, not a flicker)
+  const floor = E.topAt(world, b.pos[0], b.pos[2], b.pos[1] + 0.6, goneSet(state));
+  const swim = world.waterLevel - floor > 1.1 && b.pos[1] < world.waterLevel - 0.2;
 
-  if (inp.pressed.a && (b.onGround || swim)) { b.vel[1] = c.jump; b.onGround = false; emit(state, 'verb:glide'); }
+  if (inp.pressed.a && (b.onGround || swim)) { b.vel[1] = c.jump + (swim ? 2 : 0); b.onGround = false; emit(state, 'verb:glide'); }
   pl.gliding = !b.onGround && !swim && inp.held.a && (b.vel[1] < 1 || pl.gliding);
   if (pl.gliding) {
     const fall = Math.max(1.2, c.glideFall - c.featherGlide * pl.feathers);
@@ -521,11 +523,16 @@ function stepPlayer(state, world, inp) {
   const sp = swim ? 3 : pl.gliding ? c.glideSpeed : c.speed;
   let tx = inp.move[0] * sp; let tz = inp.move[1] * sp;
   if (pl.gliding) { const w = windVec(state); tx += w[0] * 0.8; tz += w[1] * 0.8; }
-  const accel = (b.onGround ? 40 : 9) * E.DT;
+  const accel = (b.onGround ? 40 : swim ? 20 : 9) * E.DT;
   b.vel[0] = E.approach(b.vel[0], tx, accel);
   b.vel[2] = E.approach(b.vel[2], tz, accel);
-  if (swim) b.vel[1] = Math.max(b.vel[1], 1.5);
+  if (swim && !inp.pressed.a && b.vel[1] < 4) b.vel[1] = E.clamp((world.waterLevel - 0.7 - b.pos[1]) * 4, -3, 3) + world.gravity * E.DT;
   E.moveBody(world, b, [], E.DT, goneSet(state));
+  // swimming into a bank climbs out of the water
+  if (swim && b.hitWall && inp.moving) b.vel[1] = Math.max(b.vel[1], 10);
+  // too long in the water (a cliff coast): the waves carry you back to the last safe ground
+  pl.swimTicks = swim ? (pl.swimTicks || 0) + 1 : 0;
+  if (pl.swimTicks > 25 * T) { b.pos = pl.safe.slice(); b.vel = [0, 0, 0]; pl.swimTicks = 0; emit(state, 'washed'); }
   pl.mode = swim ? 'swim' : pl.gliding ? 'glide' : !b.onGround ? 'air' : 'walk';
 
   // a hard landing without the cloak hurts
@@ -817,7 +824,7 @@ const MESSAGES = {
   embers: '取了火种', 'embers-full': '火种已经满了', read: '读了刻石，记进手记', reread: '又读了一遍刻石', nothing: '',
   'beat-out': '扑灭了一片火', 'beat-hit': '一棍打退了灰鬣',
   burn: '被火燎了 −1', bite: '被灰鬣咬了 −1', 'hard-landing': '摔得太狠 −1（落地前按住 Space 滑翔）',
-  knockout: '倒下了，在最后歇脚的营地醒来', washed: '被浪推回了岸上',
+  knockout: '倒下了，在最后歇脚的营地醒来', washed: '游得太久，被浪推回了岸上',
   feather: '捡到鸮羽：披风落得更慢', jar: '捡到陶火罐：能多带火种', camp: '在营地歇脚：倒下会在这里醒来',
   'storm-gather': '天暗下来，风大了：干雷暴要来了', 'storm-end': '雷暴过去了', lightning: '一道干雷落进远处的草里',
   stampede: '帚角牛群惊了', 'hyena-crouch': '灰鬣伏低了身子——要扑了', 'hyena-notice': '灰鬣盯上你了',
@@ -926,7 +933,7 @@ export function observe(state) {
     if (o && E.distXZ(o.pos, p) <= NEAR) entities.push({ id, kind: 'thorn', shape: 'bush', pos: o.pos.slice(), yaw: 0, size: o.size.slice(), color: '#ff6b1a', glow: true, hostile: false, state: 'burning' });
   }
   entities.push(...smokeColumns(state, world), ...flames(state, world));
-  if (state.goalLit) {
+  if (state.goalLit && E.objectById(world, 'brazier')) {
     const br = E.objectById(world, 'brazier');
     entities.push({ id: 'brazier-flame', kind: 'flame', shape: 'cone', glow: true, pos: [br.pos[0], br.pos[1] + 1.5, br.pos[2]], yaw: 0, size: [2.6, 5 + Math.sin(state.tick / 4), 2.6], color: '#ffb703', hostile: false, state: 'lit' });
   }
@@ -948,7 +955,7 @@ export function observe(state) {
     abilities: ['glide', 'strike', 'beat', 'take'],
     entities,
     objectives: [],
-    goal: { label: state.goalLit ? '古火盆已燃' : '点燃火盆台上的古火盆', pos: E.objectById(world, 'brazier').pos.slice(), done: state.goalLit },
+    goal: E.objectById(world, 'brazier') ? { label: state.goalLit ? '古火盆已燃' : '点燃火盆台上的古火盆', pos: E.objectById(world, 'brazier').pos.slice(), done: state.goalLit } : null,
     marks: state.strikes.map((s) => ({ id: s.id, label: '雷火', pos: s.pos.slice() })),
     journal: state.journal.map((j) => ({ ...j })),
     prompt: promptFor(state, world),
@@ -1181,6 +1188,14 @@ export function selfTests() {
       const after24 = s.cfg.maxHp - s.player.hp;
       run(s, 200);
       return after24 <= 1 && s.player.knockouts >= 1 && E.distXZ(s.player.body.pos, [8, 1, 8]) < 3 ? true : `lost in 24 ticks ${after24}, knockouts ${s.player.knockouts}, at ${s.player.body.pos.map((v) => v.toFixed(1))}`;
+    }),
+    check('deep water: the player floats, and swimming into a bank climbs out', () => {
+      const w = tinyWorld({ waterLevel: 0, base: { height: -3, material: 'grass' }, ops: [{ op: 'rect', min: [30, 0], max: [48, 48], height: 1, mode: 'set', material: 'grass' }], spawn: [20, 24] });
+      const s = init(quiet, w, 1);
+      run(s, 60);
+      const floats = s.player.mode === 'swim' && Math.abs(s.player.body.pos[1] + 0.7) < 0.2;
+      run(s, 150, { move: [1, 0] });
+      return floats && s.player.body.onGround && s.player.body.pos[0] > 30 ? true : `floats ${floats} (y ${s.player.body.pos[1].toFixed(2)}, ${s.player.mode}), then at x ${s.player.body.pos[0].toFixed(1)} on ground ${s.player.body.onGround}`;
     }),
     check('a long drop hurts without the cloak; gliding down does not', () => {
       const a = init(quiet, tinyWorld(), 1); a.player.body.pos = [24, 16, 24]; run(a, 60);

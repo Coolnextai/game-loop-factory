@@ -15,10 +15,13 @@ const require = createRequire(import.meta.url);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WORKER = path.join(HERE, 'worker.js');
 
-/** Run worker.js on a build in a locked-down child process. */
-export function runPlayChecks({ buildDir, design, world, params, timeoutMs = 90000 }) {
+/**
+ * Run a checks worker (this family's worker.js unless `worker` names another) on a build in a
+ * locked-down child process that may read only the build and `readDirs` (default: this folder).
+ */
+export function runPlayChecks({ buildDir, design, world, params, timeoutMs = 90000, worker = WORKER, readDirs = [HERE] }) {
   return new Promise((resolve) => {
-    const args = ['--permission', `--allow-fs-read=${HERE}`, `--allow-fs-read=${path.resolve(buildDir)}`, WORKER];
+    const args = ['--permission', ...readDirs.map((d) => `--allow-fs-read=${d}`), `--allow-fs-read=${path.resolve(buildDir)}`, worker];
     const child = spawn(process.execPath, args, { stdio: ['pipe', 'pipe', 'pipe'], env: { PATH: process.env.PATH } });
     let out = ''; let err = ''; let done = false;
     const finish = (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };

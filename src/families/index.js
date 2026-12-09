@@ -1,14 +1,16 @@
 // Registry of game families. A wish is built by one family:
-//   adventure3d  3D action-adventure, a new system per wish (the default)
+//   openworld    a big 3D world to live in, no task list (the default)
+//   adventure3d  a small 3D action-adventure with objectives, a new system per wish
 //   grid         small top-down grid games (the phase-0 family)
 // Picking a family from the wish text is a later step (docs/07 section 6);
 // a wish goes to the family it names or to the default.
 import * as grid from './grid/index.js';
 import * as adventure3d from './adventure3d/index.js';
+import * as openworld from './openworld/index.js';
 import { GlfError } from '../core/util.js';
 
-const FAMILIES = { adventure3d, grid };
-export const DEFAULT_FAMILY = 'adventure3d';
+const FAMILIES = { openworld, adventure3d, grid };
+export const DEFAULT_FAMILY = 'openworld';
 
 export function getFamily(name = DEFAULT_FAMILY) {
   const f = FAMILIES[name];

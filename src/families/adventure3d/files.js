@@ -38,24 +38,27 @@ const sourcesOf = (ans) => ({
 export { sourcesOf };
 
 /** A new, empty project for a wish (dir must not exist or be empty). */
-export async function initGameProject(dir, wish) {
+export async function initGameProject(dir, wish, family = 'adventure3d') {
   if (existsSync(dir) && (await fs.readdir(dir)).length) throw new Error(`${dir} is not empty`);
   await fs.mkdir(path.join(dir, 'game'), { recursive: true });
   await fs.writeFile(path.join(dir, '.gitignore'), '.glf/\nnode_modules/\n');
-  await fs.writeFile(path.join(dir, 'WISH.md'), `# 愿望\n\n> ${wish.replace(/\n/g, ' ')}\n\n这个目录由 glf 的 adventure3d 家族生成：game/ 里是设计、世界、规则和参数，GAME.md 是给人看的说明。\n`);
+  await fs.writeFile(path.join(dir, 'WISH.md'), `# 愿望\n\n> ${wish.replace(/\n/g, ' ')}\n\n这个目录由 glf 的 ${family} 家族生成：game/ 里是设计、世界、规则和参数，GAME.md 是给人看的说明。\n`);
   git.initRepo(dir);
-  git.commitAll(dir, 'glf: new adventure3d wish project');
+  git.commitAll(dir, `glf: new ${family} wish project`);
   return dir;
 }
 
-/** Write a full answer { design, world, logic_js, params, params_schema } into the project. */
-export async function writeGameFiles(dir, ans) {
+/**
+ * Write a full answer { design, world, logic_js, params, params_schema } into the project.
+ * family and md (design -> GAME.md text) are the family's own.
+ */
+export async function writeGameFiles(dir, ans, { family = 'adventure3d', md = gameMd } = {}) {
   const g = path.join(dir, 'game');
   await fs.mkdir(g, { recursive: true });
   for (const [f, s] of Object.entries(sourcesOf(ans))) await fs.writeFile(path.join(g, f), s);
   await fs.writeFile(path.join(g, 'params.schema.json'), `${JSON.stringify(ans.params_schema, null, 1)}\n`);
-  await fs.writeFile(path.join(dir, 'GAME.md'), gameMd(ans.design));
-  await fs.writeFile(path.join(dir, 'game.json'), `${JSON.stringify({ family: 'adventure3d', title: ans.design.title, controls: controlsLine(ans.design) }, null, 1)}\n`);
+  await fs.writeFile(path.join(dir, 'GAME.md'), md(ans.design));
+  await fs.writeFile(path.join(dir, 'game.json'), `${JSON.stringify({ family, title: ans.design.title, controls: controlsLine(ans.design) }, null, 1)}\n`);
   return [];
 }
 

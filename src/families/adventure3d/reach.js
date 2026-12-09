@@ -66,10 +66,11 @@ export function reachability(world, env, objectives = []) {
   for (const b of world.boxes) {
     if (clears.has(b.id)) continue;
     if (b.max[0] - b.min[0] < 1.5 || b.max[2] - b.min[2] < 1.5) continue;
-    for (let cz = 0; cz < D; cz++) {
+    // only the columns under the box's footprint (big worlds have thousands of boxes)
+    for (let cz = Math.max(0, Math.floor(b.min[2] / cell)); cz <= Math.min(D - 1, Math.floor(b.max[2] / cell)); cz++) {
       const z = (cz + 0.5) * cell;
       if (z < b.min[2] || z > b.max[2]) continue;
-      for (let cx = 0; cx < W; cx++) {
+      for (let cx = Math.max(0, Math.floor(b.min[0] / cell)); cx <= Math.min(W - 1, Math.floor(b.max[0] / cell)); cx++) {
         const x = (cx + 0.5) * cell;
         if (x >= b.min[0] && x <= b.max[0] && b.max[1] > h[cz * W + cx]) h[cz * W + cx] = b.max[1];
       }

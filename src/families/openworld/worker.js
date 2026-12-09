@@ -1,0 +1,403 @@
+// The checks that run a generated open-world game: started by gates.js in a
+// locked-down child process (read the build and the families folder only; no
+// writes, no network, no child processes). Input on stdin: { buildDir, design,
+// world, params, parityActions }. Output on stdout: one JSON report.
+//   contract     exports, meta, observe() shape (no objective list), plain-JSON state
+//   selftests    the game's own rule tests
+//   determinism  same seed + same inputs = same hash; a JSON copy plays on identically
+//   world        big (>= 600 m a side), several biomes, thousands of things, places, landmarks
+//   density      from anywhere on reachable land, a place is near (median, 90th percentile)
+//   horizon      from most of the land a landmark is in sight
+//   reach        the movement the rules deliver at the start reaches most of the land and
+//                places in several directions
+//   alive        left alone for five minutes, the world changes by itself: events, creatures
+//                that move, the ground or the sky
+//   wanderer     a player who walks long lines finds places; the journal grows
+//   random       button-mashing players: no crash, no NaN, no fall out of the world
+//   death loop   the player is never hurt or knocked out over and over in a few seconds
+//   verbs        every verb shows up as a 'verb:<id>' event in play
+//   moments      the rules' skill scenes, with the timing shifted
+//   perf         step + observe per tick while wandering
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+import { probeMovement, probeMoment } from '../adventure3d/probe.js';
+import { LIMITS, terrainSight, sizeOf, measureWorld } from './measure.js';
+
+const REQUIRED = ['meta', 'init', 'step', 'observe', 'status', 'hashState', 'selfTests'];
+const STATUSES = new Set(['running', 'won', 'lost']);
+export const CONTRACT = 'openworld/1';
+
+async function readStdin() {
+  const chunks = [];
+  for await (const c of process.stdin) chunks.push(c);
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+const vec = (v, n = 3) => Array.isArray(v) && v.length === n && v.every(fin);
+const r1 = (v) => Math.round(v * 10) / 10;
+const pct = (sorted, q) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] : Infinity);
+
+/** Problems with one observe() result; [] if it follows the openworld/1 contract. */
+export function observeProblems(o) {
+  const p = [];
+  if (!o || typeof o !== 'object') return ['observe() did not return an object'];
+  if (!fin(o.tick)) p.push('observe().tick must be a number');
+  if (o.tickRate !== 30) p.push('observe().tickRate must be 30');
+  if (!STATUSES.has(o.status)) p.push(`observe().status must be running|won|lost, got ${JSON.stringify(o.status)}`);
+  const pl = o.player;
+  if (!pl || typeof pl !== 'object') p.push('observe().player missing');
+  else {
+    if (!vec(pl.pos)) p.push('player.pos must be [x, y, z] numbers');
+    if (!vec(pl.vel)) p.push('player.vel must be [x, y, z] numbers');
+    if (!fin(pl.yaw)) p.push('player.yaw must be a number');
+    if (!fin(pl.radius) || pl.radius <= 0 || !fin(pl.height) || pl.height <= 0) p.push('player.radius and player.height must be numbers > 0');
+    if (!fin(pl.hp) || !fin(pl.maxHp)) p.push('player.hp and player.maxHp must be numbers');
+    if (typeof pl.onGround !== 'boolean') p.push('player.onGround must be a boolean');
+    if (typeof pl.mode !== 'string') p.push('player.mode must be a string');
+  }
+  if (!Array.isArray(o.resources) || o.resources.some((r) => typeof r?.id !== 'string' || !fin(r.value) || !fin(r.max))) p.push('resources must be [{ id, name, value, max }]');
+  if (!Array.isArray(o.abilities) || o.abilities.some((a) => typeof a !== 'string')) p.push('abilities must be an array of verb ids');
+  if (!Array.isArray(o.entities)) p.push('entities must be an array');
+  else {
+    const ids = new Set();
+    for (const e of o.entities) {
+      if (typeof e?.id !== 'string' || typeof e.kind !== 'string') { p.push('every entity needs a string id and kind'); break; }
+      if (ids.has(e.id)) { p.push(`entity id "${e.id}" appears twice in one observe()`); break; }
+      ids.add(e.id);
+      if (!vec(e.pos) || !vec(e.size) || e.size.some((s) => s <= 0)) { p.push(`entity ${e.id}: pos and size must be [x, y, z] (size > 0)`); break; }
+      if (typeof e.hostile !== 'boolean' || typeof e.state !== 'string') { p.push(`entity ${e.id}: hostile (boolean) and state (string) are required`); break; }
+    }
+    if (o.entities.length > 500) p.push(`observe() reports ${o.entities.length} entities; report only those near the player (within about ${LIMITS.nearM} m), at most a few hundred`);
+    if (pl && vec(pl.pos)) {
+      const far = o.entities.filter((e) => vec(e?.pos) && Math.hypot(e.pos[0] - pl.pos[0], e.pos[2] - pl.pos[2]) > 400).length;
+      if (far > 40) p.push(`observe() reports ${far} entities more than 400 m from the player; report only what is near (smoke, a beacon or a flock seen from afar is fine, a few dozen at most)`);
+    }
+  }
+  if (Array.isArray(o.objectives) && o.objectives.length) p.push('an open world has no objective list: observe().objectives must be empty or absent (use the journal, marks and the optional goal)');
+  if (o.goal !== undefined && o.goal !== null) {
+    if (typeof o.goal.label !== 'string' || typeof o.goal.done !== 'boolean') p.push('goal must be null or { label, pos?, done }');
+    else if (o.goal.pos !== undefined && o.goal.pos !== null && !vec(o.goal.pos)) p.push('goal.pos must be [x, y, z] or absent');
+  }
+  if (!Array.isArray(o.journal) || o.journal.some((j) => typeof j?.id !== 'string' || typeof j.title !== 'string' || typeof j.text !== 'string')) p.push('journal must be [{ id, title, text }] (everything learned so far; [] at the start is fine)');
+  if (o.marks !== undefined && (!Array.isArray(o.marks) || o.marks.some((m) => typeof m?.id !== 'string' || !vec(m.pos)))) p.push('marks must be [{ id, label, pos: [x, y, z] }]');
+  if (o.prompt !== undefined && o.prompt !== null && typeof o.prompt !== 'string') p.push('prompt must be a string or null');
+  if (o.paint !== undefined && o.paint !== null && (!fin(o.paint.version) || !o.paint.cells || typeof o.paint.cells !== 'object')) p.push('paint must be { version: number, cells: { <column index>: <material id> } }');
+  if (o.gone !== undefined && (!Array.isArray(o.gone) || o.gone.some((g) => typeof g !== 'string'))) p.push('gone must be an array of world object ids');
+  if (o.region !== null && o.region !== undefined && typeof o.region !== 'string') p.push('region must be a string or null');
+  if (!Array.isArray(o.events) || o.events.some((e) => typeof e !== 'string')) p.push('events must be an array of strings');
+  if (o.messages !== undefined && (!Array.isArray(o.messages) || o.messages.some((m) => typeof m !== 'string'))) p.push('messages must be an array of strings');
+  if (o.hud !== undefined && (!Array.isArray(o.hud) || o.hud.some((h) => typeof h?.label !== 'string'))) p.push('hud must be [{ label, value }]');
+  return p;
+}
+
+/** A button-mashing explorer. */
+function randomAgent(seed) {
+  const r = rng(seed);
+  let dir = [0, 0]; let until = 0;
+  const hold = { a: 0, b: 0, x: 0, y: 0 };
+  return (obs) => {
+    if (obs.tick >= until) {
+      const a = r() * Math.PI * 2;
+      const m = r() < 0.15 ? 0 : 1;
+      dir = [Math.sin(a) * m, Math.cos(a) * m];
+      until = obs.tick + 15 + Math.floor(r() * 60);
+    }
+    const act = { move: dir };
+    for (const k of ['a', 'b', 'x', 'y']) {
+      if (hold[k] > 0) { hold[k]--; act[k] = true; } else if (r() < 0.04) { hold[k] = r() < 0.5 ? 1 : 2 + Math.floor(r() * 40); act[k] = true; }
+    }
+    return act;
+  };
+}
+
+/**
+ * A curious walker: heads for a place it can see (within 160 m, terrain not in the way) that it
+ * has not been to, else walks long straight lines (10 to 25 s); jumps when stuck, turns back
+ * from open water, presses buttons when the game prompts.
+ */
+export function wanderAgent(seed, world = null) {
+  const r = rng(seed);
+  let heading = r() * Math.PI * 2; let until = 0; let last = null; let stuck = 0; let swimming = 0;
+  const been = new Set(); let target = null; let giveUp = 0;
+  return (obs) => {
+    const p = obs.player.pos;
+    if (world) {
+      for (const pl of world.places) if (Math.hypot(pl.pos[0] - p[0], pl.pos[2] - p[2]) <= pl.radius + 12) been.add(pl.id);
+      if (target && (been.has(target.id) || obs.tick > giveUp)) { been.add(target.id); target = null; }
+      if (!target && obs.tick % 150 === 0) {
+        const eye = [p[0], p[1] + 1.7, p[2]];
+        const seen = world.places.filter((pl) => !been.has(pl.id) && Math.hypot(pl.pos[0] - p[0], pl.pos[2] - p[2]) < 160
+          && terrainSight(world, eye, [pl.pos[0], pl.pos[1] + 3, pl.pos[2]]))
+          .sort((a, b) => Math.hypot(a.pos[0] - p[0], a.pos[2] - p[2]) - Math.hypot(b.pos[0] - p[0], b.pos[2] - p[2]));
+        if (seen.length) { target = seen[0]; giveUp = obs.tick + 30 * 60; }
+      }
+      if (target) { heading = Math.atan2(target.pos[0] - p[0], target.pos[2] - p[2]); until = obs.tick + 60; }
+    }
+    if (obs.tick >= until) { heading += (r() - 0.5) * 2.2; until = obs.tick + 300 + Math.floor(r() * 450); }
+    if (last && Math.hypot(p[0] - last[0], p[2] - last[2]) < 0.03) stuck++; else stuck = Math.max(0, stuck - 1);
+    last = p;
+    if (stuck > 45) { heading += Math.PI * (0.5 + r()); stuck = 0; if (target) { been.add(target.id); target = null; } until = obs.tick + 120; }
+    // a person turns back from open water after a few seconds of swimming
+    swimming = obs.player.mode === 'swim' ? swimming + 1 : 0;
+    if (swimming > 90) { heading += Math.PI * (0.75 + r() * 0.5); swimming = 0; until = obs.tick + 300; }
+    const act = { move: [Math.sin(heading), Math.cos(heading)] };
+    if (stuck > 6 && obs.tick % 20 < 3) act.a = true;
+    if (obs.prompt && obs.tick % 40 < 2) act[['y', 'b', 'x'][Math.floor(obs.tick / 40) % 3]] = true;
+    if (r() < 0.004) act[['b', 'x', 'y'][Math.floor(r() * 3)]] = true;
+    return act;
+  };
+}
+
+/**
+ * Plays one game with an agent. Returns what was seen: verbs, events, places found, the death
+ * loop measure, per-tick times.
+ */
+export function play(logic, job, world, seed, agent, ticks, { unlock = false, onObs } = {}) {
+  const s = logic.init(job.params, job.world, seed);
+  if (unlock && logic.unlockAll) logic.unlockAll(s);
+  const verbs = new Set(); const eventTypes = new Set();
+  let obs = logic.observe(s);
+  const times = [];
+  const found = new Set();
+  const drops = []; const jumps = [];
+  let worst = { drops: 0, jumps: 0, at: 0 };
+  let prev = obs;
+  for (let t = 0; t < ticks && logic.status(s) === 'running'; t++) {
+    const act = agent(obs);
+    const t0 = performance.now();
+    logic.step(s, act);
+    obs = logic.observe(s);
+    times.push(performance.now() - t0);
+    for (const e of obs.events || []) {
+      if (typeof e !== 'string') continue;
+      if (e.startsWith('verb:')) verbs.add(e.slice(5)); else eventTypes.add(e.split(':')[0]);
+    }
+    const pp = obs.player.pos;
+    if (!vec(pp)) throw new Error(`player.pos became ${JSON.stringify(pp)} at tick ${obs.tick}`);
+    if (pp[1] < -200) throw new Error(`the player fell out of the world (y ${pp[1].toFixed(1)}) at tick ${obs.tick}`);
+    // places found: within the place's radius plus 12 m
+    if (t % 10 === 0) for (const pl of world.places) if (!found.has(pl.id) && Math.hypot(pl.pos[0] - pp[0], pl.pos[2] - pp[2]) <= pl.radius + 12) found.add(pl.id);
+    // the death loop: hurt or thrown back again and again within moments
+    if (obs.player.hp < prev.player.hp) drops.push(t);
+    if (Math.hypot(pp[0] - prev.player.pos[0], pp[2] - prev.player.pos[2]) > 15) jumps.push(t);
+    while (drops.length && drops[0] < t - 45) drops.shift();
+    while (jumps.length && jumps[0] < t - 150) jumps.shift();
+    if (drops.length > worst.drops || jumps.length > worst.jumps) worst = { drops: Math.max(worst.drops, drops.length), jumps: Math.max(worst.jumps, jumps.length), at: Math.round(t / 3) / 10 };
+    if (onObs) onObs(obs, t, s);
+    prev = obs;
+  }
+  return { status: logic.status(s), verbs, eventTypes, found, times, obs, state: s, seconds: Math.round((obs.tick || 0) / 30), loop: worst };
+}
+
+async function main() {
+  const job = await readStdin();
+  const checks = [];
+  const metrics = {};
+  const add = (name, pass, detail = '') => checks.push({ name, pass: !!pass, detail: String(detail) });
+  const logic = await import(pathToFileURL(path.join(job.buildDir, 'logic.js')).href);
+  const E = await import(pathToFileURL(path.join(job.buildDir, 'engine', 'index.js')).href);
+  const designVerbs = (job.design?.verbs || []).map((v) => ({ id: v.id, locked: !!v.unlockedBy }));
+
+  const parityHash = () => {
+    const s = logic.init(job.params, job.world, 1);
+    for (const a of job.parityActions || []) logic.step(s, a);
+    return logic.hashState(s);
+  };
+
+  // contract
+  const missing = REQUIRED.filter((k) => !(k in logic));
+  const m = logic.meta || {};
+  const metaProblems = [];
+  if (m.contract !== CONTRACT) metaProblems.push(`meta.contract must be '${CONTRACT}'`);
+  if (m.tickRate !== 30) metaProblems.push('meta.tickRate must be 30');
+  if (!m.controls || typeof m.controls !== 'object') metaProblems.push('meta.controls must be { a, b, x, y } labels');
+  if (!Array.isArray(m.verbs)) metaProblems.push('meta.verbs must list the verb ids');
+  add('contract: exports', !missing.length, missing.length ? `missing exports: ${missing.join(', ')}` : '');
+  add('contract: meta', !metaProblems.length, metaProblems.join('; '));
+  if (missing.length) return { checks, metrics };
+
+  const tb = performance.now();
+  const world = E.loadWorld(job.world);
+  metrics.buildMs = Math.round(performance.now() - tb);
+  let s;
+  try {
+    s = logic.init(job.params, job.world, 1);
+  } catch (e) {
+    add('contract: init', false, `init threw: ${e.message}`);
+    return { checks, metrics };
+  }
+  const o0 = logic.observe(s);
+  const shape = observeProblems(o0);
+  add('contract: observe at start', !shape.length, shape.slice(0, 6).join('; '));
+
+  // the game's own tests
+  try {
+    const tests = logic.selfTests();
+    const failed = tests.filter((t) => !t.pass);
+    metrics.selfTests = { total: tests.length, failed: failed.map((t) => `${t.name}: ${t.detail}`), passed: tests.filter((t) => t.pass).map((t) => String(t.name)) };
+    add('selftests', tests.length >= 8 && !failed.length,
+      tests.length < 8 ? `only ${tests.length} self-tests; write at least 8 (one per verb, one per core system, the creatures' behaviour, a world event)` : failed.map((t) => `${t.name}: ${t.detail}`).slice(0, 6).join('; '));
+  } catch (e) {
+    add('selftests', false, `selfTests threw: ${e.message}`);
+  }
+
+  // determinism and plain-JSON state
+  try {
+    const a = logic.init(job.params, job.world, 7); const b = logic.init(job.params, job.world, 7);
+    const ga = randomAgent(99); const gb = randomAgent(99);
+    for (let t = 0; t < 400; t++) { logic.step(a, ga(logic.observe(a))); logic.step(b, gb(logic.observe(b))); }
+    const same = logic.hashState(a) === logic.hashState(b);
+    add('determinism', same, same ? '' : 'two runs with the same seed and inputs ended in different states (randomness or time outside state.rng?)');
+    const copy = JSON.parse(JSON.stringify(a));
+    const sameCopy = logic.hashState(copy) === logic.hashState(a);
+    const g1 = randomAgent(5); const g2 = randomAgent(5);
+    for (let t = 0; t < 200; t++) { logic.step(a, g1(logic.observe(a))); logic.step(copy, g2(logic.observe(copy))); }
+    const plays = logic.hashState(copy) === logic.hashState(a);
+    add('state is plain JSON', sameCopy && plays,
+      !sameCopy ? 'hashState of a JSON copy of the state differs (Map, Set, class or function in the state?)' : !plays ? 'a JSON copy of the state plays on differently (keep everything in plain objects and arrays; caches outside the state must be rebuilt from it)' : '');
+  } catch (e) {
+    add('determinism', false, `crashed: ${e.message}`);
+  }
+
+  // the world: big, varied, full; then reach, density and horizon with the measured movement
+  const size = sizeOf(world);
+  metrics.world = { ...size.numbers, buildMs: metrics.buildMs };
+  add('world: big and full', !size.problems.length, size.problems.join('; '));
+  try {
+    const env = probeMovement(logic, job.params, { gravity: world.gravity, budgetMs: 10000 });
+    for (const p of env.problems) add('movement probe', false, p);
+    metrics.movement = { speed: env.speed, climb: env.climb, gap: env.gap, swim: env.swim };
+    const ms = measureWorld(world, env, { goal: o0.goal?.pos || null, how: 'the movement the rules deliver at the start' });
+    Object.assign(metrics, { reach: ms.reach, density: ms.density, horizon: ms.horizon });
+    const reachP = ms.problems.filter((x) => !/nearest place|landmark is in sight/.test(x));
+    const want = job.design?.movement || {};
+    const short = env.climb < (want.climb ?? 0) - 0.15 || (env.gap?.[0] ?? 0) < (want.gap ?? 0) * 0.85 || (want.swim && !env.swim);
+    if (reachP.length && short) reachP.push(`the rules deliver climb ${env.climb} m, gap ${env.gap?.[0] ?? 0} m, swim ${env.swim}, but the design promises climb ${want.climb} m, gap ${want.gap} m, swim ${want.swim}: make the jump, climb or swim deliver it`);
+    add('reach: the land is open', !reachP.length, reachP.join('; '));
+    const dens = ms.problems.filter((x) => /nearest place/.test(x));
+    add('density: places are near', !dens.length, dens.join('; '));
+    const hor = ms.problems.filter((x) => /landmark is in sight/.test(x));
+    add('horizon: a landmark is in sight', !hor.length, hor.join('; '));
+  } catch (e) {
+    add('movement probe', false, `crashed: ${e.message}`);
+  }
+
+  // alive: five minutes alone at the spawn
+  let times = [];
+  const verbsSeen = new Set(); const verbsSeenUnlocked = new Set();
+  let loop = { drops: 0, jumps: 0, at: 0, who: '' };
+  const loopOf = (who, r) => { if (r.loop.drops > loop.drops || r.loop.jumps > loop.jumps) loop = { ...r.loop, who }; };
+  try {
+    const seenPos = new Map(); let moved = new Set();
+    let paints = 0; let gones = 0; let skies = 0; let markN = 0;
+    let lastPaint = null; let lastGone = null; let lastSky = null;
+    const idle = play(logic, job, world, 3, () => ({}), 30 * 300, {
+      onObs: (o, t) => {
+        if (o.paint && o.paint.version !== lastPaint) { if (lastPaint !== null) paints++; lastPaint = o.paint.version; }
+        const g = Array.isArray(o.gone) ? o.gone.length : 0; if (lastGone !== null && g !== lastGone) gones++; lastGone = g;
+        const sk = o.sky ? `${o.sky.color}|${Math.round((o.sky.light ?? 1) * 20)}` : ''; if (lastSky !== null && sk !== lastSky) skies++; lastSky = sk;
+        markN = Math.max(markN, (o.marks || []).length);
+        if (t % 150 === 0) {
+          for (const e of o.entities || []) {
+            const q = seenPos.get(e.id);
+            if (q && Math.hypot(e.pos[0] - q[0], e.pos[2] - q[2]) >= 3) moved.add(e.id);
+            seenPos.set(e.id, e.pos);
+          }
+        }
+      },
+    });
+    loopOf('a player standing still', idle);
+    const signs = [...idle.eventTypes].length + (paints ? 1 : 0) + (gones ? 1 : 0) + (skies ? 1 : 0) + (markN ? 1 : 0);
+    metrics.alive = { eventTypes: [...idle.eventTypes].slice(0, 20), paintChanges: paints, goneChanges: gones, skyChanges: skies, marks: markN, entitiesMoved: moved.size, status: idle.status };
+    const ap = [];
+    if (idle.status === 'won') ap.push('a player who presses nothing wins within five minutes');
+    if (signs < 3) ap.push(`left alone at the spawn for five minutes, the world shows ${signs} kind(s) of change (events: ${[...idle.eventTypes].join(', ') || 'none'}${paints ? ', the ground changes' : ''}${skies ? ', the sky changes' : ''}${gones ? ', things vanish' : ''}); a living world changes by itself: weather, day and night, creatures that act, things that grow or burn, events with their own 'event' strings`);
+    if (moved.size < 3) ap.push(`left alone at the spawn, ${moved.size} creature(s) within sight moved; put life near the start and keep the creatures within ${LIMITS.nearM} m of the player acting (graze, patrol, flock, hunt)`);
+    add('alive: the world runs without you', !ap.length, ap.join('; '));
+  } catch (e) {
+    add('alive', false, `crashed: ${e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message}`);
+  }
+
+  // wanderers and random players
+  try {
+    const finds = []; let journal = 0; let prompts = 0;
+    for (const seed of [1, 2]) {
+      const w = play(logic, job, world, seed, wanderAgent(seed * 31, world), 30 * 300, { onObs: (o) => { if (o.prompt) prompts++; } });
+      loopOf('a wandering player', w);
+      times = times.concat(w.times);
+      w.verbs.forEach((v) => verbsSeen.add(v));
+      finds.push(w.found.size);
+      journal = Math.max(journal, (w.obs.journal || []).length);
+      const shapeEnd = observeProblems(w.obs);
+      if (shapeEnd.length) { add('contract: observe during play', false, shapeEnd.slice(0, 4).join('; ')); break; }
+    }
+    metrics.wanderer = { placesFound: finds, journal, promptTicks: prompts };
+    add('wanderer: places on the way', Math.max(...finds) >= LIMITS.wandererPlaces, Math.max(...finds) < LIMITS.wandererPlaces ? `a curious player (walking to places it can see, else in long straight lines) found ${Math.max(...finds)} place(s) in five minutes; need ${LIMITS.wandererPlaces}: more places, closer together, on open ground seen from afar, and land that lets a walker through` : '');
+    for (const seed of [1, 2, 3]) {
+      const r = play(logic, job, world, seed, randomAgent(seed * 7919), 1800);
+      loopOf('a random player', r);
+      r.verbs.forEach((v) => verbsSeen.add(v));
+      if (r.status === 'won') { add('random play does not win', false, `a player pressing random buttons won after ${r.seconds} s`); break; }
+    }
+    const u = play(logic, job, world, 4, randomAgent(4242), 1800, { unlock: true });
+    loopOf('a random player with every ability', u);
+    u.verbs.forEach((v) => verbsSeenUnlocked.add(v));
+    add('random players: no crash', true);
+  } catch (e) {
+    add('random players: no crash', false, e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message);
+  }
+  metrics.deathLoop = loop;
+  add('no death loop', loop.drops < 4 && loop.jumps < 3,
+    loop.drops >= 4 ? `${loop.who} lost health ${loop.drops} times within 1.5 s (at ${loop.at} s): give invulnerability after a hit, and respawn away from the hazard`
+      : loop.jumps >= 3 ? `${loop.who} was thrown back or respawned ${loop.jumps} times within 5 s (at ${loop.at} s): a safe point or respawn that sends the player back into the danger again and again; record safe points only on safe ground and give a moment of invulnerability after a respawn` : '');
+
+  // skill moments
+  try {
+    const moments = Array.isArray(logic.moments) ? logic.moments.slice(0, 4) : [];
+    const asks = (job.design?.core || []).filter((c) => c && typeof c.skill === 'string' && c.skill.trim() && !/^none\b/i.test(c.skill.trim()));
+    if (moments.length || asks.length) {
+      const res = moments.map((mm) => probeMoment(logic, job.params, mm));
+      metrics.moments = res.map((r) => ({ id: r.id, name: r.name, core: r.core, ok: r.ok, window: r.window, idle: r.idle, why: r.why }));
+      const good = res.filter((r) => r.ok);
+      add('skill moments', good.length > 0,
+        !moments.length ? `the design's core asks for skill (${asks.map((c) => `${c.id}: ${c.skill}`).join('; ')}) but the rules export no moments` : good.length ? '' : res.map((r) => `moment ${r.id}: ${r.why}`).join('; '));
+    }
+  } catch (e) {
+    add('skill moments', false, `crashed: ${e.message}`);
+  }
+
+  if (designVerbs.length) {
+    const missingVerbs = designVerbs.filter((v) => !verbsSeen.has(v.id) && !verbsSeenUnlocked.has(v.id)).map((v) => v.id);
+    metrics.verbs = { seen: [...verbsSeen], seenUnlocked: [...verbsSeenUnlocked] };
+    add('verbs are used', !missingVerbs.length, missingVerbs.length ? `no 'verb:<id>' event for ${missingVerbs.join(', ')} in play (emit 'verb:<id>' when the verb happens; check its input)` : '');
+  }
+
+  try { metrics.parityHash = parityHash(); } catch (e) { add('parity run', false, e.message); }
+
+  if (times.length) {
+    times.sort((x, y) => x - y);
+    const p95 = pct(times, 0.95);
+    metrics.perf = { msPerTickP95: Math.round(p95 * 1000) / 1000, msPerTickMax: Math.round(times[times.length - 1] * 1000) / 1000 };
+    add('perf', p95 <= LIMITS.msPerTick, p95 > LIMITS.msPerTick ? `step + observe takes ${p95.toFixed(2)} ms per tick while wandering (p95; limit ${LIMITS.msPerTick}): let things far from the player sleep (E.awake), query with E.objectsNear / E.gridOf instead of scanning every object, and cache observe() output that rarely changes` : '');
+  }
+  return { checks, metrics };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().then(
+    (r) => process.stdout.write(JSON.stringify({ ok: r.checks.every((c) => c.pass), ...r })),
+    (e) => process.stdout.write(JSON.stringify({ ok: false, checks: [{ name: 'worker', pass: false, detail: e.stack || e.message }], metrics: {} })),
+  );
+}
