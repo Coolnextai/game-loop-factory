@@ -171,4 +171,4 @@ test/                      测试
 
 ## 许可
 
-代码：Apache-2.0。three.js 为 MIT（随构建一起分发，清单里有记录）。
+代码：Apache-2.0，全文见 [LICENSE](LICENSE)。three.js 为 MIT（随构建一起分发，清单里有记录）。
