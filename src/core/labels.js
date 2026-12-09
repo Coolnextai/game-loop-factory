@@ -70,7 +70,8 @@ export function verdictText(rec, { schema, evalConfig } = {}) {
   if (rec.error) return `没有候选：${rec.error}`;
   const d = rec.decision;
   if (!d) return '';
-  const more = d.stage === 2 ? '（加测到两倍局数后）' : '';
+  const dev = evalConfig?.seeds?.dev;
+  const more = d.seedCount && dev && d.seedCount > dev ? `（加测到 ${d.seedCount} 个种子后）` : d.stage === 2 ? '（加测到两倍局数后）' : '';
   if (d.guardrailFailures?.length) {
     const broken = (rec.guardrailsBroken || []).map((g) => `${metricLabel(g.metric, ruleOf(evalConfig, g.metric))} ${fmt(g.value)}`);
     return `拒绝：越过体验底线${more}，${broken.length ? broken.join('，') : d.guardrailFailures.map((m) => metricLabel(m, ruleOf(evalConfig, m))).join('，')}`;
@@ -81,7 +82,9 @@ export function verdictText(rec, { schema, evalConfig } = {}) {
   const sure = d.pImprove === undefined ? '' : `，有 ${Math.round(d.pImprove * 100)}% 的把握更好`;
   if (d.accept) return `接受${more}：差距 ${before} → ${after}${sure}${rec.version ? `，成为 v${rec.version}` : ''}`;
   if (!(d.improvement > 0)) return `拒绝：没有变好${more}（差距 ${before} → ${after}）`;
-  const need = evalConfig?.judge ? Math.round((d.stage === 2 ? (evalConfig.judge.extension?.confidence ?? evalConfig.judge.confidence) : evalConfig.judge.confidence) * 100) : null;
+  const bar = d.confidence ?? (evalConfig?.judge ? (d.stage === 2 ? (evalConfig.judge.extension?.confidence ?? evalConfig.judge.confidence) : evalConfig.judge.confidence) : null);
+  const need = bar ? Math.round(bar * 100) : null;
+  if (d.stopped === 'futility') return `拒绝：看起来不会更好，先停${more}（${Math.round(d.pImprove * 100)}% 把握更好，接受要 ${need}%）`;
   const tooSmall = evalConfig?.judge && d.improvement < evalConfig.judge.minImprovement;
   if (tooSmall) return `拒绝：改进太小${more}（差距只少了 ${fmt(d.improvement)}）`;
   return `拒绝：可能更好，但把握不够${more}（${Math.round(d.pImprove * 100)}%${need ? `，要 ${need}%` : ''}）`;

@@ -3,7 +3,7 @@
 // a decision cost?
 //
 //   node scripts/bench-judge.mjs --work <dir> [--truth 1000] [--epochs 3,4,5,6,7]
-//        [--limit N] [--out file.json] <project dir> ...
+//        [--limit N] [--out file.json] [--judge judge.json --label name] <project dir> ...
 //
 // 1. Pairs: every round of every finished loop run in the given project dirs:
 //    the baseline's and the candidate's exact params, read from the build
@@ -11,16 +11,18 @@
 // 2. Truth: each version plays `--truth` seeds per tier from a range no other
 //    seed set uses (dev, ext, held-out, rating). The loss difference on those
 //    is the ground truth; its own noise is estimated by a paired bootstrap.
-// 3. Replay: each pair is judged exactly as the loop does (dev seeds, then the
-//    extension seeds if inconclusive), once per epoch in `--epochs`: fresh
-//    seed batches the original runs never saw.
+// 3. Replay: each pair is judged exactly as the loop does (decide(): dev
+//    seeds, then more seeds while the verdict is open), once per epoch in
+//    `--epochs`: fresh seed batches the original runs never saw.
+//    --judge replaces the judge block of every template's eval config (to
+//    compare a new judge on the same pairs); --label names its results file.
 // Everything is cached under --work, so a second run only does what is new.
 import path from 'node:path';
 import { promises as fs, existsSync, readFileSync } from 'node:fs';
 import { initProject, loadProject } from '../src/project.js';
 import { generate } from '../src/generator/index.js';
-import { evaluate, combineReports } from '../src/evaluator/index.js';
-import { judge } from '../src/evaluator/judge.js';
+import { evaluate } from '../src/evaluator/index.js';
+import { decide as judgeDecide } from '../src/evaluator/judge.js';
 import { runMany } from '../src/evaluator/sandbox.js';
 import { probeStructure } from '../src/evaluator/structure.js';
 import { computeMetrics, targetGaps, lossOf, checkGuardrails } from '../src/evaluator/metrics.js';
@@ -58,6 +60,7 @@ for (const tpl of TEMPLATES) {
   const dir = path.join(work, 'projects', tpl);
   if (!existsSync(path.join(dir, 'brief.md'))) await initProject(dir, tpl);
   projects[tpl] = await loadProject(dir);
+  if (args.judge) projects[tpl].evalConfig.judge = await readJson(path.resolve(args.judge));
 }
 const schemaKeys = Object.fromEntries(TEMPLATES.map((t) => [t, Object.keys(projects[t].schema.params).sort().join(',')]));
 
@@ -113,6 +116,8 @@ for (const projDir of args._.map((d) => path.resolve(d))) {
 }
 let pairList = [...pairs.values()].filter((p) => !sameJson(p.base, p.cand));
 say(`${pairList.length} distinct pairs from ${runsSeen.length} runs (${TEMPLATES.map((t) => `${t} ${pairList.filter((p) => p.tpl === t).length}`).join(', ')}; skipped: ${JSON.stringify(skipped)})`);
+await fs.mkdir(work, { recursive: true });
+await writeJson(path.join(work, 'pairs.json'), pairList.map(({ id, tpl, base, cand }) => ({ id, tpl, base, cand })));
 if (Number.isFinite(args.limit)) pairList = pairList.slice(0, args.limit);
 
 // ---------------------------------------------------------------- builds
@@ -202,21 +207,20 @@ async function decide(tpl, bc, cc, epoch) {
   const cfg = projects[tpl].evalConfig;
   const devSet = `dev@${epoch}`;
   const [bDev, cDev] = [await evalOn(tpl, bc, devSet), await evalOn(tpl, cc, devSet)];
-  let d = judge(bDev, cDev, cfg);
-  let games = cDev.runs.length; // the baseline's dev games are shared by every proposal against it
-  let baseExtGames = 0;
-  if (d.inconclusive) {
-    const ext = `ext@${epoch}`;
-    const [bExt, cExt] = [await evalOn(tpl, bc, ext), await evalOn(tpl, cc, ext)];
-    d = judge(combineReports(bDev, bExt, cfg), combineReports(cDev, cExt, cfg), cfg, { stage: 2 });
-    games += cExt.runs.length;
-    baseExtGames = bExt.runs.length;
-  }
-  return { epoch, accept: !!d.accept, stage: d.stage ?? 1, pImprove: d.pImprove ?? null, guardrailReject: !!d.guardrailFailures?.length, devLossDelta: bDev.loss - cDev.loss, games, baseExtGames };
+  const seen = { cand: [], base: [] };
+  const on = async (c, set) => { const r = await evalOn(tpl, c, set); seen[c === bc ? 'base' : 'cand'].push(r); return r; };
+  const d = await judgeDecide({ base: bc, cand: cc, baseReport: bDev, candReport: cDev, evalOn: on, evalConfig: cfg, epoch });
+  const tiers = cfg.tiers.length;
+  // the baseline's dev games are shared by every proposal against it; its
+  // extra seeds are too, within one epoch, but count them separately
+  const games = (cDev.seedCount + seen.cand.reduce((a, r) => a + r.seedCount, 0)) * tiers;
+  const baseExtGames = seen.base.reduce((a, r) => a + r.seedCount, 0) * tiers;
+  const ms = cDev.durationMs + seen.cand.reduce((a, r) => a + r.durationMs, 0);
+  return { epoch, accept: !!d.accept, stage: d.stage ?? 1, seeds: d.seedCount, stopped: d.stopped ?? null, pImprove: d.pImprove ?? null, guardrailReject: !!d.guardrailFailures?.length, devLossDelta: bDev.loss - cDev.loss, games, baseExtGames, ms };
 }
 
 // ---------------------------------------------------------------- main
-const resultsFile = path.join(work, `results-${args.truth}.jsonl`);
+const resultsFile = path.join(work, `results-${args.truth}${args.label ? `-${args.label}` : ''}.jsonl`);
 const done = new Map();
 if (existsSync(resultsFile)) for (const l of readFileSync(resultsFile, 'utf8').trim().split('\n').filter(Boolean)) { const r = JSON.parse(l); done.set(r.id, r); }
 
@@ -289,6 +293,7 @@ function summarize(list) {
       const out = {};
       const minImp = list.length ? cfgOf(list[0].tpl).minImprovement : 0;
       for (const d of by('clearlyBetter').filter((x) => !x.accept)) {
+        if (d.stopped) { const k = `${d.stopped}@${d.seeds}`; out[k] = (out[k] || 0) + 1; continue; }
         const why = d.guardrailReject ? 'devGuardrailTripped' : d.devLossDelta <= 0 ? 'devShowedNoGain'
           : d.stage === 1 && d.devLossDelta < minImp ? 'gainBelowMinImprovement' : d.stage === 1 ? 'pTooLowForStage2' : 'stage2BelowConfidence';
         out[why] = (out[why] || 0) + 1;
@@ -307,6 +312,10 @@ function summarize(list) {
     })(),
     cost: {
       stage2Rate: rate(ds, (d) => d.stage === 2),
+      moreSeedsRate: rate(ds, (d) => d.stage > 1),
+      seedsPerDecision: ds.reduce((a, d) => a + (d.seeds ?? 0), 0) / (ds.length || 1),
+      candidateEvalSecondsMedian: median(ds.filter((d) => d.ms !== undefined).map((d) => d.ms / 1000)),
+      candidateEvalSecondsP90: (() => { const xs = ds.filter((d) => d.ms !== undefined).map((d) => d.ms / 1000).sort((a, b) => a - b); return xs.length ? xs[Math.floor(xs.length * 0.9)] : null; })(),
       candidateGamesPerDecision: ds.reduce((a, d) => a + d.games, 0) / (ds.length || 1),
       withBaselineExtGames: ds.reduce((a, d) => a + d.games + d.baseExtGames, 0) / (ds.length || 1),
     },
@@ -355,6 +364,7 @@ const summary = {
   date: new Date().toISOString().slice(0, 10),
   truthSeeds: args.truth,
   epochs: args.epochs,
+  label: args.label || null,
   judge: Object.fromEntries(TEMPLATES.map((t) => [t, projects[t].evalConfig.judge])),
   seeds: Object.fromEntries(TEMPLATES.map((t) => [t, projects[t].evalConfig.seeds])),
   skipped,

@@ -8,8 +8,8 @@ import { log } from '../core/log.js';
 import { changesText, verdictText, stopText } from '../core/labels.js';
 import * as git from '../core/git.js';
 import { generate, readSources } from '../generator/index.js';
-import { evaluate, evaluatorFingerprint, publicView, combineReports } from '../evaluator/index.js';
-import { judge } from '../evaluator/judge.js';
+import { evaluate, evaluatorFingerprint, publicView } from '../evaluator/index.js';
+import { decide } from '../evaluator/judge.js';
 import { createRuleImprover } from '../improver/rule.js';
 import { createLlmImprover } from '../improver/llm.js';
 import { createProvider } from '../providers/index.js';
@@ -62,9 +62,9 @@ async function commitAccepted(project, cand, decision, iteration, runId, prevLos
     key: cand.key,
     runId,
     iteration,
-    decision: { reason: decision.reason, pImprove: round(decision.pImprove), improvement: round(decision.improvement) },
+    decision: { reason: decision.reason, pImprove: round(decision.pImprove), improvement: round(decision.improvement), seeds: decision.seedCount },
     lossBefore: round(prevLoss),
-    lossAfter: round(newLoss), // both on the dev seeds; decision.improvement may come from more seeds (stage 2)
+    lossAfter: round(newLoss), // both on the dev seeds; decision.improvement may come from more seeds (decision.seeds)
     params: cand.params,
     manifest: cand.manifest,
   };
@@ -255,17 +255,10 @@ export async function runLoop(project, opts = {}) {
       } else {
         // 3. evaluator (frozen; fingerprint re-checked) + 4. judge
         const report = await evalOn(cand, devSet());
-        let decision = judge(baseReport, report, project.evalConfig);
-        if (decision.inconclusive) {
-          // Settle it on extra seeds for both sides, judged at the stricter stage-2 bar.
-          const ext = `ext@${epoch}`;
-          const [baseExt, candExt] = [await evalOn(base, ext), await evalOn(cand, ext)];
-          const stage1 = { pImprove: round(decision.pImprove), reason: decision.reason };
-          decision = judge(combineReports(baseReport, baseExt, project.evalConfig), combineReports(report, candExt, project.evalConfig), project.evalConfig, { stage: 2 });
-          decision.stage1 = stage1;
-        }
+        // more seeds for both sides when the verdict is not yet clear (judge.looks / extension)
+        const decision = await decide({ base, cand, baseReport, candReport: report, evalOn, evalConfig: project.evalConfig, epoch });
         rec.lossAfter = report.loss;
-        rec.evalMs = report.durationMs;
+        rec.evalMs = decision.evalMs;
         rec.decision = decision;
         rec.predictionScore = scorePredictions(proposal.predictions, baseReport, report);
         rec.targetsAfter = report.targets.map((t) => ({ metric: t.metric, value: round(t.value), met: t.met }));

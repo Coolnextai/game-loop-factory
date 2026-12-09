@@ -70,13 +70,24 @@ export function lossOf(gaps) {
   return gaps.reduce((a, g) => a + g.weight * g.gap, 0);
 }
 
-export function checkGuardrails(all, guardrails) {
+// Count-type stability metrics grow with the number of seeds, and "at most 0
+// stuck runs" was written for one dev evaluation. When a report pools more
+// seeds than that (the judge's later looks), a stuck-run count is judged as
+// the count one dev-size evaluation would expect, so a quirk that shows up
+// once in 500 games does not fail a guardrail that 48 seeds would pass.
+// Crashes and endless games stay absolute: one is a bug at any seed count.
+export const PER_EVALUATION_COUNTS = ['stability.referenceStuckRuns'];
+
+export function checkGuardrails(all, guardrails, { seedCount, devSeeds } = {}) {
+  const scale = seedCount && devSeeds && seedCount > devSeeds ? devSeeds / seedCount : 1;
   return guardrails.map((g) => {
-    const value = getPath(all, g.metric);
+    let value = getPath(all, g.metric);
+    const raw = value;
+    if (scale !== 1 && PER_EVALUATION_COUNTS.includes(g.metric) && typeof value === 'number') value = Math.round(value * scale);
     let ok = true;
     if (g.equals !== undefined) ok = value === g.equals;
     if (g.max !== undefined) ok = ok && typeof value === 'number' && value <= g.max;
     if (g.min !== undefined) ok = ok && typeof value === 'number' && value >= g.min;
-    return { metric: g.metric, value, ok, rule: g };
+    return { metric: g.metric, value, ok, rule: g, ...(raw !== value && { raw, perSeeds: devSeeds }) };
   });
 }

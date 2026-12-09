@@ -1,7 +1,7 @@
 {
   "$comment": "Evaluation config (human-owned). Targets are ordered like the brief's experience goals; weight expresses priority. Changing this file invalidates all baselines.",
   "version": 1,
-  "seeds": { "dev": 48, "extension": 48, "heldout": 48, "rotateEvery": 10 },
+  "seeds": { "dev": 48, "heldout": 48, "rotateEvery": 10 },
   "tiers": ["idle", "weak", "reference"],
   "targets": [
     { "metric": "reference.winRate",        "min": 0.9,               "weight": 4, "goal": 1 },
@@ -20,9 +20,13 @@
   ],
   "judge": {
     "bootstrapSamples": 2000,
-    "confidence": 0.95,
     "minImprovement": 0.02,
-    "extension": { "minP": 0.6, "confidence": 0.97 }
+    "$looks": "seeds are added in batches: a clear loser stops after the 48 dev seeds, a promising candidate is judged again on 192 and then 480 seeds (contracts.md section 6)",
+    "looks": [
+      { "seeds": 48,  "futility": 0.2 },
+      { "seeds": 192, "confidence": 0.975, "futility": 0.5 },
+      { "seeds": 480, "confidence": 0.97 }
+    ]
   },
   "sandbox": {
     "runTimeoutMs": 20000,

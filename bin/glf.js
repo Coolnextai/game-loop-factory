@@ -110,7 +110,7 @@ async function historyRows(project) {
       const m = /loss (-?[\d.]+) -> (-?[\d.]+)/.exec(d.reason || '');
       const [a, b] = typeof r.lossAfter === 'number' ? [r.lossBefore, r.lossAfter] : m ? [Number(m[1]), Number(m[2])] : [r.lossBefore, r.lossBefore - d.improvement];
       const more = /^with (\d+) seeds/.exec(d.reason || '');
-      const sure = d.pImprove !== undefined ? `（${more ? `加测到 ${more[1]} 局后，` : ''}${Math.round(d.pImprove * 100)}% 把握更好）` : '';
+      const sure = d.pImprove !== undefined ? `（${more ? `加测到 ${more[1]} 个种子后，` : ''}${Math.round(d.pImprove * 100)}% 把握更好）` : '';
       what = `差距 ${fmtValue(a)} → ${fmtValue(b)}${sure}${r.by === 'edits' && r.note ? `：${r.note}` : ''}`;
     } else if (what.startsWith('human: ')) what = what.slice(7);
     return { tag: `glf/v${r.version}`, by, what };

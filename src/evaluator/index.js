@@ -11,7 +11,7 @@ import { probeStructure } from './structure.js';
 import { computeMetrics, targetGaps, lossOf, checkGuardrails } from './metrics.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const EVALUATOR_VERSION = '0.4.2';
+export const EVALUATOR_VERSION = '0.5.0';
 
 export async function evaluatorFingerprint(evalConfig) {
   const code = await hashDir(here);
@@ -22,13 +22,20 @@ export async function evaluatorFingerprint(evalConfig) {
 //   dev, dev@<epoch>  the seeds the loop optimises on; the epoch changes when
 //                     the loop rotates them (seeds.rotateEvery rounds)
 //   ext@<epoch>       extra seeds, used only to settle an inconclusive verdict
+//   ext@<epoch>/a-b   extra seeds a+1..b of that epoch: the judge's later
+//                     looks (judge.looks) add them slice by slice
 //   heldout           never used during the loop; final generalisation check
 export function seedsFor(evalConfig, seedSet, secret) {
-  const m = /^(dev|ext)(?:@(\d+))?$/.exec(seedSet);
+  const m = /^(dev|ext)(?:@(\d+))?(?:\/(\d+)-(\d+))?$/.exec(seedSet);
   if (m) {
     const epoch = Number(m[2] || 0);
-    const n = m[1] === 'dev' ? evalConfig.seeds.dev : (evalConfig.seeds.extension ?? evalConfig.seeds.dev);
     const offset = epoch * 100000 + (m[1] === 'ext' ? 50000 : 0);
+    if (m[3] !== undefined) {
+      const [from, to] = [Number(m[3]), Number(m[4])];
+      if (m[1] !== 'ext' || !(to > from) || to > 49999) throw new Error(`bad seed slice ${seedSet}`);
+      return Array.from({ length: to - from }, (_, i) => offset + from + i + 1);
+    }
+    const n = m[1] === 'dev' ? evalConfig.seeds.dev : (evalConfig.seeds.extension ?? evalConfig.seeds.dev);
     return Array.from({ length: n }, (_, i) => offset + i + 1);
   }
   if (seedSet !== 'heldout') throw new Error(`unknown seed set ${seedSet}`);
@@ -44,7 +51,7 @@ export async function evaluate({ candidate, evalConfig, seedSet = 'dev', secret 
     throw new GlfError('EVALUATOR_CHANGED',
       `evaluator changed during the run (${expectFingerprint} -> ${fingerprint}); stop, review, and re-run all baselines`);
   }
-  const cacheFile = cacheDir ? path.join(cacheDir, `${candidate.key}-${fingerprint}-${seedSet}.json`) : null;
+  const cacheFile = cacheDir ? path.join(cacheDir, `${candidate.key}-${fingerprint}-${seedSet.replaceAll('/', '_')}.json`) : null;
   if (cacheFile && existsSync(cacheFile)) return { ...(await readJson(cacheFile)), cached: true };
 
   const t0 = Date.now();
@@ -90,15 +97,16 @@ export async function evaluate({ candidate, evalConfig, seedSet = 'dev', secret 
 export function combineReports(a, b, evalConfig) {
   if (a.candidateKey !== b.candidateKey) throw new Error('combineReports: different candidates');
   const runs = [...a.runs, ...b.runs];
+  const seedCount = a.seedCount + b.seedCount;
   const metrics = computeMetrics(runs, evalConfig.tiers);
   metrics.structure = a.metrics.structure;
   metrics.stability.selfTestsFailed = a.metrics.stability.selfTestsFailed;
   const gaps = targetGaps(metrics, evalConfig.targets);
-  const guardrails = checkGuardrails(metrics, evalConfig.guardrails);
+  const guardrails = checkGuardrails(metrics, evalConfig.guardrails, { seedCount, devSeeds: evalConfig.seeds?.dev });
   return {
     ...a,
     seedSet: `${a.seedSet}+${b.seedSet}`,
-    seedCount: a.seedCount + b.seedCount,
+    seedCount,
     durationMs: a.durationMs + b.durationMs,
     metrics,
     targets: gaps,

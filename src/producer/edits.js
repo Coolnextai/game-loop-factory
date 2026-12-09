@@ -12,8 +12,8 @@
 // goalposts; the human changes those and records it with `glf baseline`.
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { evaluate, evaluatorFingerprint, publicView, combineReports } from '../evaluator/index.js';
-import { judge } from '../evaluator/judge.js';
+import { evaluate, evaluatorFingerprint, publicView } from '../evaluator/index.js';
+import { decide } from '../evaluator/judge.js';
 import { generate, readSources, lockViolations } from '../generator/index.js';
 import { writeJson, round, GlfError } from '../core/util.js';
 import * as git from '../core/git.js';
@@ -64,19 +64,14 @@ export async function judgeEdits(project, { commit = false, message = '' } = {})
   const evalOn = (candidate, seedSet) => evaluate({ candidate, evalConfig: project.evalConfig, seedSet, secret: project.secret, cacheDir: path.join(project.glfDir, 'evals'), expectFingerprint: fingerprint });
   const baseReport = await evalOn(base, 'dev');
   const report = await evalOn(cand, 'dev');
-  let decision = judge(baseReport, report, project.evalConfig);
-  if (decision.inconclusive) {
-    const [baseExt, candExt] = [await evalOn(base, 'ext@0'), await evalOn(cand, 'ext@0')];
-    const stage1 = { pImprove: round(decision.pImprove), reason: decision.reason };
-    decision = judge(combineReports(baseReport, baseExt, project.evalConfig), combineReports(report, candExt, project.evalConfig), project.evalConfig, { stage: 2 });
-    decision.stage1 = stage1;
-  }
+  const decision = await decide({ base, cand, baseReport, candReport: report, evalOn, evalConfig: project.evalConfig, epoch: 0 });
 
   const out = {
     ...result,
     accept: decision.accept,
     reason: decision.reason,
     stage: decision.stage,
+    seeds: decision.seedCount,
     pImprove: decision.pImprove,
     improvement: decision.improvement,
     evaluatorFingerprint: fingerprint,
@@ -91,7 +86,7 @@ export async function judgeEdits(project, { commit = false, message = '' } = {})
     const note = message || 'edits judged and accepted';
     await writeJson(path.join(project.root, 'history', `v${String(n).padStart(3, '0')}-${cand.id}.json`), {
       version: n, candidate: cand.id, key: cand.key, by: 'edits', note,
-      decision: { reason: decision.reason, pImprove: round(decision.pImprove), improvement: round(decision.improvement), stage: decision.stage },
+      decision: { reason: decision.reason, pImprove: round(decision.pImprove), improvement: round(decision.improvement), stage: decision.stage, seeds: decision.seedCount },
       lossBefore: round(baseReport.loss), lossAfter: round(report.loss), changed, evaluatorFingerprint: fingerprint, params: cand.params, manifest: cand.manifest,
     });
     git.commitAll(project.root, `glf: accept edits ${cand.id} as v${n} (${decision.reason}) — ${note}`);
