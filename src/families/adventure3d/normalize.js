@@ -34,8 +34,20 @@ export function normalizeDesign(raw) {
       if (id && id !== x.id) { fixes.push(`${key} id "${x.id}" -> "${id}"`); x.id = id; }
     }
   }
-  for (const o of d.objectives) { o.approaches = arr(o.approaches); if (o.range !== undefined) o.range = num(o.range); }
+  for (const o of d.objectives) {
+    o.approaches = arr(o.approaches);
+    if (o.range !== undefined) o.range = num(o.range);
+    // the checks measure up to 30 m from afar; a longer reach is the same thing at the limit
+    if (typeof o.range === 'number' && o.range > 30) { fixes.push(`objective ${o.id}: range ${o.range} -> 30 (the limit)`); o.range = 30; }
+  }
   d.principles = arr(d.principles).map((p) => (typeof p === 'string' ? { id: p, how: '' } : p));
+  // a how-to entry listed among the principles belongs to mechanics
+  const misplaced = d.principles.filter((p) => p && MECHANIC_IDS.has(slug(p.id)));
+  if (misplaced.length) {
+    d.principles = d.principles.filter((p) => !misplaced.includes(p));
+    d.mechanics = [...arr(d.mechanics), ...misplaced.map((p) => ({ id: slug(p.id), for: String(p.how ?? '') }))];
+    fixes.push(`moved from principles to mechanics: ${misplaced.map((p) => p.id).join(', ')}`);
+  }
   const mv = d.movement && typeof d.movement === 'object' ? d.movement : {};
   for (const k of ['climb', 'gap', 'glide']) mv[k] = num(mv[k]);
   if (mv.glide === undefined) { mv.glide = 0; fixes.push('movement.glide missing: 0'); }

@@ -147,6 +147,11 @@ test('mechanics library: complete entries, named by what they do, cited ones rea
   const d = normalizeDesign({ ...structuredClone(ex.design), mechanics: ['tether-and-swing', { id: 'jetpack', for: 'x' }, { id: 'tether-and-swing', for: 'dup' }] });
   assert.deepEqual(d.value.mechanics, [{ id: 'tether-and-swing', for: '' }]);
   assert.ok(d.fixes.some((f) => /jetpack/.test(f)));
+  // a how-to id put among the principles moves to mechanics; a reach past the limit is the limit
+  const m2 = normalizeDesign({ ...structuredClone(ex.design), mechanics: undefined, principles: [...ex.design.principles, { id: 'search-by-signs', how: 'tracks' }], objectives: [{ ...ex.design.objectives[0], range: 70 }] });
+  assert.deepEqual(m2.value.mechanics, [{ id: 'search-by-signs', for: 'tracks' }]);
+  assert.ok(!m2.value.principles.some((p) => p.id === 'search-by-signs'));
+  assert.equal(m2.value.objectives[0].range, 30);
 
   // cited entries go to the world stage (what they need) and the code stage (in full)
   assert.match(prompts.worldPrompt({ wish: 'w', design: ex.design }), /slow-descent: Launch heights/);

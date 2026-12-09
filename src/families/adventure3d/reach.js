@@ -183,12 +183,19 @@ export function reachability(world, env, objectives = []) {
       }
     }
     if (ok) { reachable.push(o.id); continue; }
+    let bestI = -1;
     for (let i = 0; i < n; i++) {
       if (!seen[i]) continue;
       const x = ((i % W) + 0.5) * cell; const z = (Math.floor(i / W) + 0.5) * cell;
-      best = Math.min(best, Math.hypot(x - ox, z - oz));
+      const d = Math.hypot(x - ox, z - oz);
+      if (d < best) { best = d; bestI = i; }
     }
-    unreachable.push({ id: o.id, label: o.label, pos: o.pos, nearestReachableM: Math.round(best * 10) / 10 });
+    const r1 = (v) => Math.round(v * 10) / 10;
+    unreachable.push({
+      id: o.id, label: o.label, pos: o.pos, nearestReachableM: r1(best),
+      // where that ground is and how high, so the world can see the step it must bridge
+      nearest: bestI >= 0 ? [r1(((bestI % W) + 0.5) * cell), r1(h[bestI]), r1((Math.floor(bestI / W) + 0.5) * cell)] : null,
+    });
   }
   return { reachable, unreachable, landShare: land ? Math.round((landSeen / land) * 1000) / 1000 : 0, ms: Date.now() - t0, seen };
 }

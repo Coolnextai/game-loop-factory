@@ -188,7 +188,7 @@ export function checkWorld(spec, design) {
   const required = objectives.filter((o) => !o.optional);
   for (const u of reach.unreachable) {
     if (required.some((o) => o.id === u.id)) {
-      p.push(`objective "${u.label}" at [${u.pos.map((v) => Math.round(v)).join(', ')}] cannot be reached from the spawn even with every ability (${how(env)}${links.length ? ` and the ${links.length} links` : ''}); nearest reachable ground is ${u.nearestReachableM} m away. Lower the ledges, close the gaps, add a path, bridge or stepping stones, or a link where a verb makes a route.`);
+      p.push(`objective "${u.label}" at [${u.pos.map((v) => Math.round(v)).join(', ')}] cannot be reached from the spawn even with every ability (${how(env)}${links.length ? ` and the ${links.length} links` : ''}); nearest reachable ground is ${u.nearestReachableM} m away${whereStuck(u, env)}. Lower the ledges, close the gaps, add a path, bridge or stepping stones, or a link where a verb makes a route.`);
     }
   }
   const atStart = reachability(world, envStart, objectives);
@@ -233,6 +233,17 @@ export function checkLogic(src) {
   const syntax = syntaxProblem(src);
   if (syntax) p.push(syntax);
   return p;
+}
+
+// Where the nearest reachable ground is and what separates it from the objective.
+function whereStuck(u, env) {
+  if (!u.nearest) return '';
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const rise = r1(u.pos[1] - u.nearest[1]);
+  const at = ` at [${u.nearest.join(', ')}], ground height ${u.nearest[1]} m`;
+  if (rise > env.climb) return `${at}; the objective stands at ${r1(u.pos[1])} m, so the way up must rise ${rise} m in steps of at most ${Math.round(env.climb * 100) / 100} m (an object's pos y is its bottom: a stair block must start at the ground it stands on)`;
+  if (rise < -3) return `${at}; the objective stands ${-rise} m BELOW that ground: it is buried in the terrain or under a floor. Give its pos as [x, z] to put it on the ground, or lower the terrain there`;
+  return `${at}; the objective is at about the same height, so a gap wider than the movement crosses, water or a wall is in the way`;
 }
 
 // A syntax error with its line, found without loading the module: imports
