@@ -26,7 +26,7 @@ import * as E from './engine/index.js';
 export const meta = {
   id: 'prairie-fire',
   contract: 'openworld/2',
-  engine: '0.4.3',
+  engine: '0.4.4',
   hero: true,
   tickRate: E.TICK_RATE,
   verbs: ['glide', 'strike', 'beat', 'take'],
