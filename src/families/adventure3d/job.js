@@ -77,6 +77,8 @@ export const ADVENTURE_KIT = {
  *                                skin on the usual skeleton; one redo if not. Default on (GLF_REVIEW=off)
  * @param {boolean} [o.patch]     a rules retry asks for edits to the previous module, not a whole
  *                                new one (patch.js). Default on (GLF_PATCH=off)
+ * @param {string} [o.patchEffort] the thinking effort of a fix (GLF_PATCH_EFFORT, e.g. low); default
+ *                                the provider's own
  * @param {(event:object)=>void} [o.emit]
  * @param {AbortSignal} [o.signal]
  */
@@ -89,6 +91,7 @@ export async function runStagedJob(kit, {
   provider, projectDir, text, history = [], current = null, attempts = 3, browser = true,
   others = [], emit = () => {}, signal, mechanics = process.env.GLF_MECHANICS !== 'off',
   review = process.env.GLF_REVIEW !== 'off', patch = process.env.GLF_PATCH !== 'off',
+  patchEffort = process.env.GLF_PATCH_EFFORT || undefined,
 }) {
   const P = kit.prompts;
   const result = { ok: false, attempts: [], cost: 0, currency: provider.currency, problems: [], stages: {} };
@@ -100,7 +103,7 @@ export async function runStagedJob(kit, {
   // through at length; 64K cut most first code answers in the first real runs
   const MAX_TOKENS = { design: 64000, review: 32000, world: 96000, code: 128000 };
 
-  async function ask(stage, system, prompt, schema, mode) {
+  async function ask(stage, system, prompt, schema, mode, askEffort) {
     tries[stage] = (tries[stage] || 0) + 1;
     const a = { attempt: tries[stage], stage, problems: [], fixes: [], ...(mode ? { mode } : {}) };
     result.attempts.push(a);
@@ -108,7 +111,7 @@ export async function runStagedJob(kit, {
     const ts = Date.now();
     // an answer cut at the output limit spent it thinking: ask the next one to think
     // one level less (each provider knows its own levels)
-    const effort = cut[stage] ? (provider.lowerEffort ? provider.lowerEffort(cut[stage] === true ? undefined : cut[stage]) : 'medium') : undefined;
+    const effort = cut[stage] ? (provider.lowerEffort ? provider.lowerEffort(cut[stage] === true ? undefined : cut[stage]) : 'medium') : askEffort;
     const usage = (u, ok) => {
       a.usage = u;
       a.modelSeconds = (Date.now() - ts) / 1000;
@@ -279,7 +282,7 @@ export async function runStagedJob(kit, {
     const asPatch = patch && checked && previous && problems.length && badPatches < 2;
     const args = { wish: text, design, world, facts, current, previous, problems, passed };
     const { a, data } = asPatch
-      ? await ask('code', patchSystem(P.CODE_SYSTEM), patchPrompt(P.codePrompt, args), patchSchema, 'patch')
+      ? await ask('code', patchSystem(P.CODE_SYSTEM), patchPrompt(P.codePrompt, args), patchSchema, 'patch', patchEffort)
       : await ask('code', P.CODE_SYSTEM, P.codePrompt(args), P.codeSchema);
     if (!data) {
       // a fix that failed keeps the checks' problems for the next fix; a module that failed shows its error
