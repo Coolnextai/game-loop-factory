@@ -231,3 +231,15 @@ test('a foe home the rules wrote as [x, z] is read as a place, not NaN: the foe 
   run(sc, 120); run(copy, 120);
   assert.equal(E.hashValue(copy.state), E.hashValue(s));
 });
+
+test('foes made from one def own their drops and tags: a JSON copy keeps no shared object to split', () => {
+  const s = { tick: 0, seed: 1 };
+  const def = { type: 'skirmisher', drops: [{ item: { id: 'charm', name: '护符', kind: 'thing', mods: { speed: 0.1 } }, chance: 1 }], tags: ['raider'] };
+  const a = E.addFoe(s, def, [10, 1, 10], 'a');
+  const b = E.addFoe(s, def, [20, 1, 20], 'b');
+  assert.notEqual(a.drops, b.drops);
+  assert.notEqual(a.drops[0].item.mods, b.drops[0].item.mods);
+  assert.notEqual(a.tags, def.tags);
+  assert.deepEqual(a.drops, def.drops);
+  assert.deepEqual(b.tags, ['raider']);
+});

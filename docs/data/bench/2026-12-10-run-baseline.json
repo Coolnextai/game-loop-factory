@@ -1,7 +1,7 @@
 {
   "format": "glf-bench-score/1",
   "mode": "run",
-  "at": "2026-12-10T18:55:19.103Z",
+  "at": "2026-12-10T19:42:28.198Z",
   "platform": {
     "commit": "0d91fb7",
     "engine": "0.4.2",
@@ -75,6 +75,10 @@
   "cost": 33.05,
   "wastedCost": 21.67,
   "wasteShareCost": 0.66,
+  "reworkMinutes": 0,
+  "reworkShareTime": 0,
+  "reworkCost": 0,
+  "reworkShareCost": 0,
   "currency": "CNY",
   "classes": [
     {

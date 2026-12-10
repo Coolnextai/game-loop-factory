@@ -693,6 +693,10 @@ export const FOES = {
   beast: { hp: 3, dmg: 1, speed: 6.2, reach: 1.7, windup: 12, active: 8, recover: 18, notice: 18, knock: 5, lunge: 9, poise: 1, flee: 0.34, shape: 'beast', size: [0.8, 1.0, 1.5] },
 };
 
+// each foe owns its drops: foes made from one def must not share an object, or a JSON copy of the
+// state (which splits them) plays on differently
+const plainCopy = (v) => JSON.parse(JSON.stringify(v));
+
 /**
  * Add a foe. def: { type: brute|skirmisher|archer|beast, name, color, size, hp, dmg, speed,
  * notice, drops: [{ item, chance }], respawn (seconds; 0 = stays down), roam (m around home),
@@ -706,8 +710,8 @@ export function addFoe(state, def, pos, id) {
     id: id || `foe-${state.foes.length}`, type: FOES[def?.type] ? def.type : 'skirmisher', name: def?.name || '敌人', kind: def?.kind || def?.type || 'foe',
     color: def?.color || '#7a5c4f', size: size.slice(), shape: base.shape, weapon: def?.weapon ?? base.weapon ?? null,
     hp: def?.hp ?? base.hp, maxHp: def?.hp ?? base.hp, dmg: def?.dmg ?? base.dmg, speed: def?.speed ?? base.speed, notice: def?.notice ?? base.notice,
-    reach: def?.reach ?? base.reach, drops: Array.isArray(def?.drops) ? def.drops : [], respawn: Number.isFinite(def?.respawn) ? def.respawn : 120,
-    roam: def?.roam ?? 22, tags: Array.isArray(def?.tags) ? def.tags : [],
+    reach: def?.reach ?? base.reach, drops: Array.isArray(def?.drops) ? plainCopy(def.drops) : [], respawn: Number.isFinite(def?.respawn) ? def.respawn : 120,
+    roam: def?.roam ?? 22, tags: Array.isArray(def?.tags) ? def.tags.slice() : [],
     body: makeBody({ pos, r: Math.max(0.3, Math.min(size[0], size[2]) / 2), h: size[1] }),
     yaw: 0, home: [pos[0], pos[1], pos[2]], goal: null, state: 'idle', t: 0, hit: false, poise: base.poise, flinch: 0, hurtAt: -999, downAt: -999, threat: null,
   };
