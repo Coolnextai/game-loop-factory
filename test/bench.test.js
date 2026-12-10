@@ -222,3 +222,21 @@ test('replay: recorded answers on today\'s platform; a stage that needs more ans
   assert.equal(job.attempts.find((a) => a.group === 'code').modelSeconds, 200, 'a call takes the time it took the first time');
   assert.equal(job.cost, 0.4);
 });
+
+test('replay with a live model: a stage keeps its first n recorded answers and asks the live model after them', async () => {
+  const { replayProvider } = await import('../src/bench/replay.js');
+  const rec = {
+    answers: [{ stage: 'code', attempt: 1, body: { answer: { n: 'rec1' } } }, { stage: 'code', attempt: 2, body: { answer: { n: 'rec2' } } }, { stage: 'design', attempt: 1, body: { answer: { n: 'd1' } } }],
+    events: [{ type: 'usage', stage: 'code', attempt: 1, seconds: 300, cost: 0.8, currency: 'CNY' }],
+  };
+  const live = { model: 'live', async json() { return { data: { n: 'live' }, usage: { cost: 0.1 } }; } };
+  const fixes = replayProvider(rec, { live, fresh: { code: 1 } });
+  assert.deepEqual([(await fixes.json({ label: 'code' })).data.n, (await fixes.json({ label: 'code' })).data.n, (await fixes.json({ label: 'design' })).data.n], ['rec1', 'live', 'd1']);
+  assert.deepEqual([...fixes.liveCalls], ['code#2']);
+  const all = replayProvider(rec, { live, fresh: { code: 0 } });
+  assert.equal((await all.json({ label: 'code' })).data.n, 'live');
+  // without a live model, past the recording the stage diverges
+  const plain = replayProvider(rec);
+  await plain.json({ label: 'design' });
+  await assert.rejects(plain.json({ label: 'design' }), /no further answer/);
+});

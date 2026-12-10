@@ -1,7 +1,8 @@
-// Rules retries as edits. After the checks find problems in a rules module, the
-// model answers with the few edits that fix them instead of writing the whole
-// module again: a whole module (1000-2000 lines) takes three to five minutes to
-// write, a handful of edits takes seconds. In the records of the first runs the
+// Rules as edits. After the checks find problems in a rules module, the model
+// answers with the few edits that fix them instead of writing the whole module
+// again; and a change to a game ("改一句") edits the current rules instead of
+// rewriting them. A whole module (1000-2000 lines) takes three to six minutes
+// to write; edits take a fraction of that. In the records of the first runs the
 // rules retries were most of the time and money spent on answers that were
 // thrown away (docs/13).
 //
@@ -35,13 +36,14 @@ export const patchSchema = {
   },
 };
 
-export const PATCH_REPLY = `## Reply with edits
+const reply = (where) => `## Reply with edits
 This time do not write the whole module again. Reply with one JSON object: { "edits": [{ "find": "...", "replace": "..." }], "params"?: {...}, "params_schema"?: {...}, "notes": "what you changed and why" }.
-- Each edit replaces one passage of the module under "Your previous answer". "find" is copied exactly from it: two to ten whole lines, enough to occur only once. "replace" is the new text for those lines: complete code, never "..." or "unchanged".
+- Each edit replaces one passage of the module ${where}. "find" is copied exactly from it: two to ten whole lines, enough to occur only once. "replace" is the new text for those lines: complete code, never "..." or "unchanged".
 - Edits apply in order; a later edit may find text an earlier one wrote.
 - To add a function or a self-test, find the line next to where it goes and replace it with that line plus the new code.
 - Give "params" and "params_schema" ({ "params": { ... } }) only with the knobs you add or change; the others stay as they are.
-- Only when the module cannot be fixed with edits: give "logic_js", the whole new module, and an empty "edits".`;
+- Only when the module cannot be changed with edits: give "logic_js", the whole new module, and an empty "edits".`;
+export const PATCH_REPLY = reply('you are fixing or changing');
 
 /** The system prompt of a fix: the rules system with its reply line replaced by the edit format. */
 export function patchSystem(codeSystem) {
@@ -49,12 +51,57 @@ export function patchSystem(codeSystem) {
   return `${i >= 0 ? codeSystem.slice(0, i).trimEnd() : codeSystem}\n\n${PATCH_REPLY}`;
 }
 
-/** The prompt of a fix: the family's rules prompt with the previous module shown as code, plus its params. */
-export function patchPrompt(codePrompt, args) {
+/**
+ * The prompt of a fix: the family's rules prompt with the previous module shown as code, plus
+ * its params. With `change` (the lines designChanges gives), the prompt of a change to a game:
+ * the family's prompt shows the current rules, and the edits go to them.
+ */
+export function patchPrompt(codePrompt, args, { change = null } = {}) {
+  if (change) {
+    const cur = args.current;
+    const base = codePrompt({ ...args, previous: null });
+    const params = `## The current params (they stay unless your answer gives new ones)\n${JSON.stringify(cur.params || {}, null, 1)}`;
+    const what = [
+      '## What the change asks of the rules',
+      'The design above is the new one; the current rules implement the one before it. What changed in the design:',
+      ...(change.length ? change.map((l) => `- ${l}`) : ['- (no field of the design changed: the wish may need only numbers, wording or the world)']),
+      'Change the current rules with edits so they do what the new design says. Keep everything else working, its self-tests included; add a self-test for what the change adds.',
+    ].join('\n');
+    return `${base}\n\n${params}\n\n${what}\n\n${reply('under "The current rules"')}`;
+  }
   const prev = args.previous;
   const base = codePrompt({ ...args, previous: prev.logic_js });
   const params = `## The previous params (they stay unless your answer gives new ones)\n${JSON.stringify({ params_schema: prev.params_schema, params: prev.params }, null, 1)}`;
-  return `${base}\n\n${params}\n\n${PATCH_REPLY}`;
+  return `${base}\n\n${params}\n\n${reply('under "Your previous answer"')}`;
+}
+
+const short = (v, n = 300) => { const t = JSON.stringify(v); return t.length > n ? `${t.slice(0, n)}…` : t; };
+const byId = (x) => Array.isArray(x) && x.length > 0 && x.every((e) => e && typeof e === 'object' && typeof e.id === 'string');
+
+/**
+ * What changed from the current design to the new one, one line per field: in lists of things
+ * with ids, which were added, removed or changed (with what they were before); else the value
+ * before. The new values are in the new design itself.
+ */
+export function designChanges(before = {}, after = {}) {
+  const lines = [];
+  for (const k of new Set([...Object.keys(before || {}), ...Object.keys(after || {})])) {
+    const a = before?.[k]; const b = after?.[k];
+    if (JSON.stringify(a) === JSON.stringify(b)) continue;
+    if (a === undefined) { lines.push(`${k}: new`); continue; }
+    if (b === undefined) { lines.push(`${k}: removed (it was ${short(a)})`); continue; }
+    if (byId(a) && byId(b)) {
+      const A = new Map(a.map((e) => [e.id, e])); const B = new Map(b.map((e) => [e.id, e]));
+      const parts = [];
+      const added = [...B.keys()].filter((id) => !A.has(id));
+      const removed = [...A.keys()].filter((id) => !B.has(id));
+      if (added.length) parts.push(`added ${added.join(', ')}`);
+      if (removed.length) parts.push(`removed ${removed.join(', ')}`);
+      for (const id of B.keys()) if (A.has(id) && JSON.stringify(A.get(id)) !== JSON.stringify(B.get(id))) parts.push(`changed ${id} (it was ${short(A.get(id), 400)})`);
+      lines.push(`${k}: ${parts.join('; ')}`);
+    } else lines.push(`${k}: changed (it was ${short(a)})`);
+  }
+  return lines.slice(0, 40);
 }
 
 const trimLines = (s) => {
@@ -89,7 +136,7 @@ export function locate(code, find) {
     return { start: offs[k], end: offs[last] + lines[last].length };
   }
   if (hits.length > 1) return { error: `the text to find occurs ${hits.length} times; include more lines so it occurs once` };
-  return { error: 'the text to find is not in the module: copy whole lines exactly from "Your previous answer"' };
+  return { error: 'the text to find is not in the module: copy whole lines exactly from it' };
 }
 
 /** Applies edits in order. Returns { code, errors }; with any error the code is the original. */

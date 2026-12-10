@@ -2,7 +2,7 @@
 // a staged job whose second rules try is a fix with edits.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { locate, applyEdits, patchedAnswer, patchSystem, patchPrompt } from '../src/families/adventure3d/patch.js';
+import { locate, applyEdits, patchedAnswer, patchSystem, patchPrompt, designChanges } from '../src/families/adventure3d/patch.js';
 import { runAdventureJob } from '../src/families/adventure3d/job.js';
 import * as adv from '../src/families/adventure3d/index.js';
 import * as owPrompts from '../src/families/openworld/prompts.js';
@@ -138,4 +138,43 @@ test('staged job: edits that do not apply are sent back with why; GLF_PATCH off 
   assert.equal(r2.ok, true, r2.problems.join('\n'));
   assert.equal(schemas.length, 2);
   assert.ok(schemas.every((s) => s.required.includes('logic_js')));
+});
+
+test('design changes: fields and things by id, added, removed and changed with what they were', () => {
+  const before = { title: '岛', verbs: [{ id: 'jump', name: '跳' }, { id: 'swim', name: '游' }], goal: { id: 'bell' } };
+  const after = { title: '岛', verbs: [{ id: 'jump', name: '高跳' }, { id: 'dig', name: '挖' }], goal: { id: 'bell', far: 500 }, gear: [] };
+  const lines = designChanges(before, after);
+  assert.equal(lines.length, 3);
+  assert.match(lines[0], /^verbs: added dig; removed swim; changed jump \(it was \{"id":"jump","name":"跳"\}\)$/);
+  assert.match(lines[1], /^goal: changed \(it was \{"id":"bell"\}\)$/);
+  assert.equal(lines[2], 'gear: new');
+  assert.deepEqual(designChanges(before, before), []);
+});
+
+test('staged job: a change to a game edits its current rules', async () => {
+  const ex = await adv.exampleAnswer();
+  const dir = tempDirSync('job-change');
+  await adv.initGameProject(dir, '测试');
+  const current = { title: ex.design.title, design: ex.design, world: ex.world, logic_js: ex.logic_js, params: ex.params, params_schema: ex.params_schema };
+  const changed = structuredClone(ex.design);
+  changed.verbs[0].name = `${changed.verbs[0].name}二`;
+  const calls = []; let changeRequest = null;
+  const provider = createMockProvider({
+    script: (req) => {
+      calls.push(req.label);
+      if (req.label === 'design') return { ...changed, revise: { world: false } };
+      if (req.label === 'world') return { world: ex.world };
+      changeRequest = req;
+      return { edits: [{ find: 'export function hashState(', replace: '// the change\nexport function hashState(' }], params: { ...ex.params } };
+    },
+  });
+  provider.answersWithExample = true;
+  const events = [];
+  const r = await runAdventureJob({ provider, projectDir: dir, text: '改个名', history: ['测试'], current, browser: false, emit: (e) => events.push(e) });
+  assert.equal(r.ok, true, r.problems.join('\n'));
+  assert.deepEqual(calls, ['design', 'code']);
+  assert.ok(events.some((e) => e.type === 'stage' && e.stage === 'code' && e.attempt === 1 && e.mode === 'change'));
+  assert.match(changeRequest.prompt, /## What the change asks of the rules\n[^\n]*\n- verbs: changed leap /);
+  assert.match(changeRequest.prompt, /under "The current rules"/);
+  assert.match(r.answer.logic_js, /\/\/ the change\nexport function hashState\(/);
 });

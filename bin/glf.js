@@ -97,9 +97,10 @@ const HELP = `glf — Game Loop Factory (M1)
   bench replay [录音目录] [--jobs 2] [--browser] [--save F] [--events DIR]
                                           重放：不调模型，用录下的回答在今天的平台上再走一遍，
                                           看要退回几次、还做不做得成（默认 bench/recordings）
-              [--live-fixes [--provider deepseek]]
-                                          规则只用录下的第一份，之后的修改问真模型（花钱）：
-                                          同样的起点，看今天的改法要几次、多久
+              [--live-fixes | --live-rules] [--provider deepseek]
+                                          --live-fixes：规则只用录下的第一份，之后的修改问真模型（花钱），
+                                          同样的起点看今天的改法要几次、多久；--live-rules：规则全问真模型
+                                          （改一句时改的是现有规则）
 
 通用选项: --project <dir>（默认当前目录） --quiet --verbose`;
 
@@ -599,8 +600,8 @@ const commands = {
       const dir = path.resolve(args._[2] || path.join(TOOL_ROOT, 'bench', 'recordings'));
       const recs = await readRecordings(dir);
       if (!recs.length) throw new Error(`bench: ${dir} 里没有录音（glf bench record 先录）`);
-      const live = args['live-fixes'] ? providerFrom(args) : null;
-      log.info(`重放 ${recs.length} 次生成（${dir}）${live ? `，规则的修改问 ${live.name}` : ''}`);
+      const live = args['live-fixes'] || args['live-rules'] ? providerFrom(args) : null;
+      log.info(`重放 ${recs.length} 次生成（${dir}）${live ? `，${args['live-rules'] ? '规则全部' : '规则的修改'}问 ${live.name}` : ''}`);
       const before = []; const after = [];
       let i = 0;
       const one = async () => {
@@ -608,7 +609,7 @@ const commands = {
           const rec = recs[i++];
           const meta = { wish: rec.wish.id, case: rec.case };
           const was = readJobs(rec.events, meta)[0];
-          const r = await replayRecording(rec, { browser: Boolean(args.browser), attempts: Number(args.attempts || 3), ...(live ? { live, fresh: ['code'] } : {}) });
+          const r = await replayRecording(rec, { browser: Boolean(args.browser), attempts: Number(args.attempts || 3), ...(live ? { live, fresh: { code: args['live-rules'] ? 0 : 1 } } : {}) });
           const now = readJobs(r.events, meta)[0];
           if (args.events) {
             await fs.mkdir(path.resolve(args.events), { recursive: true });

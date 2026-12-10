@@ -20,7 +20,7 @@ import { checkDesign, checkWorld, checkLogic } from './checks.js';
 import { buildGame } from './build.js';
 import { runPlayChecks, browserCheck } from './gates.js';
 import { writeGameFiles, sourcesOf, controlsLine } from './files.js';
-import { patchSchema, patchSystem, patchPrompt, patchedAnswer } from './patch.js';
+import { patchSchema, patchSystem, patchPrompt, patchedAnswer, designChanges } from './patch.js';
 
 // Objectives out of reach although the rules deliver the promised movement: the world is at fault.
 // Returns null (the rules are at fault) or { measured, problems } to rebuild the world with.
@@ -75,8 +75,9 @@ export const ADVENTURE_KIT = {
  *                                GLF_MECHANICS=off turns it off (for comparisons)
  * @param {boolean} [o.review]    have a critic check a new design is the wish's own game and not a
  *                                skin on the usual skeleton; one redo if not. Default on (GLF_REVIEW=off)
- * @param {boolean} [o.patch]     a rules retry asks for edits to the previous module, not a whole
- *                                new one (patch.js). Default on (GLF_PATCH=off)
+ * @param {boolean} [o.patch]     a rules retry asks for edits to the previous module, and a change
+ *                                to a game for edits to its current rules, not a whole new module
+ *                                (patch.js). Default on (GLF_PATCH=off)
  * @param {string} [o.patchEffort] the thinking effort of a fix (GLF_PATCH_EFFORT, e.g. low); default
  *                                the provider's own
  * @param {(event:object)=>void} [o.emit]
@@ -274,15 +275,18 @@ export async function runStagedJob(kit, {
   let previous = null; let problems = []; let reworkedWorld = false; let passed = [];
   // an answer cut at the output limit is the provider's failure, not the rules': it costs no try (once)
   let spare = 1;
-  // a whole module costs one try, a fix with edits half: one module and up to four fixes.
-  // A fix is asked after the checks found problems in a module; after two fixes whose
-  // edits did not apply, the next try is a whole module again.
+  // a whole module costs one try, edits half: one module and up to four fixes. A change to
+  // a game starts with edits to its current rules; a fix is asked after the checks found
+  // problems in a module. After two answers whose edits did not apply, the next try is a
+  // whole module again.
   let budget = attempts; let checked = false; let badPatches = 0;
+  const currentCode = current?.logic_js ? { logic_js: current.logic_js, params: current.params, params_schema: current.params_schema, notes: '' } : null;
   while (budget > 0 && !stopped()) {
-    const asPatch = patch && checked && previous && problems.length && badPatches < 2;
+    const fromCurrent = patch && currentCode && !previous && badPatches < 2;
+    const asPatch = fromCurrent || (patch && checked && previous && problems.length && badPatches < 2);
     const args = { wish: text, design, world, facts, current, previous, problems, passed };
     const { a, data } = asPatch
-      ? await ask('code', patchSystem(P.CODE_SYSTEM), patchPrompt(P.codePrompt, args), patchSchema, 'patch', patchEffort)
+      ? await ask('code', patchSystem(P.CODE_SYSTEM), fromCurrent ? patchPrompt(P.codePrompt, args, { change: designChanges(current.design, design) }) : patchPrompt(P.codePrompt, args), patchSchema, fromCurrent ? 'change' : 'patch', patchEffort)
       : await ask('code', P.CODE_SYSTEM, P.codePrompt(args), P.codeSchema);
     if (!data) {
       // a fix that failed keeps the checks' problems for the next fix; a module that failed shows its error
@@ -292,7 +296,7 @@ export async function runStagedJob(kit, {
     }
     let answer = data;
     if (asPatch) {
-      const p = patchedAnswer(previous, data);
+      const p = patchedAnswer(fromCurrent ? currentCode : previous, data);
       budget -= p.whole ? 1 : 0.5;
       if (p.errors.length) {
         badPatches++;

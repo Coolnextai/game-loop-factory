@@ -19,12 +19,13 @@ export const DIVERGED = 'replay: the recording has no further answer for this st
 
 /**
  * A provider that answers each stage with its recorded answers, in order. With `live`
- * (a real provider), the stages in `fresh` take only their first answer from the
- * recording and ask the live model for every later one (for example the rules fixes:
- * the same first module, today's way of fixing it), and a stage whose recorded
- * answers ran out asks the live model too.
+ * (a real provider), a stage in `fresh` ({ stage: n }) takes only its first n answers
+ * from the recording and asks the live model for every later one: { code: 1 } keeps
+ * the first rules module and asks today's fixes; { code: 0 } asks all the rules (a
+ * change then edits the current rules). A stage whose recorded answers ran out asks
+ * the live model too.
  */
-export function replayProvider(rec, { live = null, fresh = [] } = {}) {
+export function replayProvider(rec, { live = null, fresh = {} } = {}) {
   const queues = {};
   for (const a of [...rec.answers].sort((x, y) => x.attempt - y.attempt)) (queues[a.stage] ||= []).push(a);
   const used = {};
@@ -44,7 +45,7 @@ export function replayProvider(rec, { live = null, fresh = [] } = {}) {
       const { label } = request;
       const n = (used[label] = (used[label] || 0) + 1);
       const a = queues[label]?.[n - 1];
-      if (live && ((fresh.includes(label) && n > 1) || !a)) {
+      if (live && ((label in fresh && n > fresh[label]) || !a)) {
         liveCalls.add(`${label}#${n}`);
         return live.json(request);
       }
@@ -65,9 +66,9 @@ export function replayProvider(rec, { live = null, fresh = [] } = {}) {
  * @param {boolean} [o.browser=false]
  * @param {number} [o.attempts=3]
  * @param {object} [o.live]       a real provider for the answers the recording should not give (replayProvider)
- * @param {string[]} [o.fresh]    stages whose answers after the first come from `live`
+ * @param {object} [o.fresh]      { stage: n }: answers after a stage's first n come from `live`
  */
-export async function replayRecording(rec, { browser = false, attempts = 3, live = null, fresh = [] } = {}) {
+export async function replayRecording(rec, { browser = false, attempts = 3, live = null, fresh = {} } = {}) {
   const family = getFamily(rec.wish.family);
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'glf-replay-'));
   const projectDir = path.join(tmp, 'project');
