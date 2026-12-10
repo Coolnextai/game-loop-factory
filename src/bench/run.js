@@ -25,14 +25,35 @@ async function pool(items, n, fn) {
  * @param {number} [o.jobs=4]              cases at once
  * @param {string[]} [o.only]              case ids to run (default: all)
  * @param {object} [o.platform]            what made it (commit, engine, provider, model), kept in run.json
+ * @param {boolean} [o.resume]           keep the cases an earlier run in this home finished; run
+ *                                         the rest, setting a cut-off case's folder aside in .partial
  * @param {(line:string)=>void} [o.log]
  */
-export async function runBench({ set, home, makeService, jobs = 4, only, platform = {}, log = () => {} }) {
-  const cases = set.cases.filter((c) => !only?.length || only.includes(c.id));
+export async function runBench({ set, home, makeService, jobs = 4, only, resume = false, platform = {}, log = () => {} }) {
+  let cases = set.cases.filter((c) => !only?.length || only.includes(c.id));
   if (!cases.length) throw new Error('bench: no case to run');
   await fs.mkdir(home, { recursive: true });
-  const run = { format: 'glf-bench-run/1', set: set.version ?? null, startedAt: new Date().toISOString(), endedAt: null, platform, cases: [] };
   const file = path.join(home, 'run.json');
+  let run = { format: 'glf-bench-run/1', set: set.version ?? null, startedAt: new Date().toISOString(), endedAt: null, platform, cases: [] };
+  if (resume) {
+    const prev = await fs.readFile(file, 'utf8').then(JSON.parse).catch(() => null);
+    if (prev) {
+      const kept = prev.cases.filter((row) => finished(row, set.cases.find((c) => c.id === row.id)));
+      run = { ...prev, endedAt: null, cases: kept, resumed: [...(prev.resumed || []), { at: run.startedAt, platform }] };
+      if (prev.platform?.commit && platform.commit && prev.platform.commit !== platform.commit) log(`接着跑：上次的平台是 ${prev.platform.commit}，这次是 ${platform.commit}`);
+      const done = new Set(kept.map((r) => r.id));
+      cases = cases.filter((c) => !done.has(c.id));
+      log(`接着跑：${done.size} 个愿望上次已跑完，还剩 ${cases.length} 个`);
+    }
+    // a case cut off half way starts again; what it did so far is kept aside, out of the stats
+    for (const c of cases) {
+      const dir = path.join(home, c.id);
+      if (await fs.stat(dir).catch(() => null)) {
+        await fs.mkdir(path.join(home, '.partial'), { recursive: true });
+        await fs.rename(dir, path.join(home, '.partial', `${c.id}-${Date.now()}`));
+      }
+    }
+  }
   let writing = Promise.resolve();
   const save = () => { writing = writing.then(() => fs.writeFile(file, JSON.stringify(run, null, 1))); return writing; };
   await save();
@@ -76,6 +97,13 @@ export async function runBench({ set, home, makeService, jobs = 4, only, platfor
   run.endedAt = new Date().toISOString();
   await save();
   return run;
+}
+
+// a case is done when its first wish failed (its changes are skipped) or every change was tried
+function finished(row, kase) {
+  if (!row || !kase || row.error || !row.steps.length) return false;
+  if (row.steps[0].ok === false) return true;
+  return row.steps.length >= 1 + (kase.then || []).length;
 }
 
 function pick(ver) {

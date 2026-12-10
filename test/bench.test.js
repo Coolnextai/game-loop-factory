@@ -68,6 +68,41 @@ test('a bench run wishes each case in its own home and changes it with its sente
   assert.deepEqual(JSON.parse(readFileSync(path.join(home, 'run.json'), 'utf8')).cases.length, 2);
 });
 
+test('a bench run cut off half way resumes: finished cases stay, a cut-off case starts again and its first try is set aside', async () => {
+  const home = await tempDir('glf-bench-');
+  let cut = true;
+  const made = [];
+  const makeService = (h) => {
+    made.push(path.basename(h));
+    let w;
+    return {
+      async create(text) {
+        await fs.mkdir(path.join(h, 'wish-1'), { recursive: true });
+        w = { id: 'wish-1', text, current: 1, versions: [{ v: 1, title: 'T', check: { world: { places: 10 } } }] };
+        return w;
+      },
+      async revise(id, text) {
+        if (cut && path.basename(h) === 'a') throw new Error('the process stopped');
+        w.versions.push({ v: 2, title: 'T', check: { world: { places: 12 } } }); w.current = 2;
+        return w;
+      },
+      async wait() { return w; },
+    };
+  };
+  const set = { version: 1, cases: [{ id: 'a', text: '一', then: [{ text: '多些' }] }, { id: 'b', text: '二', then: [{ text: '多些' }] }] };
+  await runBench({ set, home, makeService, jobs: 1 });
+  cut = false; made.length = 0;
+  const run = await runBench({ set, home, makeService, jobs: 1, resume: true, platform: { commit: 'x' } });
+  assert.deepEqual(made, ['a'], 'only the cut-off case runs again');
+  assert.deepEqual(run.cases.map((c) => c.id).sort(), ['a', 'b']);
+  assert.equal(run.cases.find((c) => c.id === 'a').steps.length, 2);
+  assert.equal(run.resumed.length, 1);
+  assert.equal((await fs.readdir(path.join(home, '.partial'))).length, 1);
+  const { loadJobs } = await import('../src/bench/sources.js');
+  const { runs } = await loadJobs([home]);
+  assert.equal(runs[0].cases.length, 2);
+});
+
 // ---------- jobs, classes, scorecard
 import { readJobs } from '../src/bench/jobs.js';
 import { classify, classesOf } from '../src/bench/classify.js';

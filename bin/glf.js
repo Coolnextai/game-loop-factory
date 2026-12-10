@@ -86,8 +86,9 @@ const HELP = `glf — Game Loop Factory (M1)
       --provider/--model/--effort 同 loop
 
 基准（工程用，docs/13）:
-  bench run [--set bench/set.json] [--home DIR] [--jobs 4] [--only id,id]
+  bench run [--set bench/set.json] [--home DIR] [--jobs 4] [--only id,id] [--resume]
                                           重新生成：基准集的每个愿望重新许一遍、按句改，记下每步和验收
+                                          --resume：同一个 --home 里上次跑完的愿望留着，没跑完的重跑
                                           （--fake / --provider / --attempts / --no-browser 同 wish）
   bench stats <目录或文件…> [--save F]   成绩单：读愿望目录、基准目录、events.jsonl 或录音目录，
                                           算做成率、一次过率、浪费的时间和钱、各类退回原因
@@ -563,6 +564,7 @@ const commands = {
         set, home, platform,
         jobs: Number(args.jobs || 4),
         only,
+        resume: Boolean(args.resume),
         makeService: (h) => wishService({ ...args, home: h, jobs: 1 }),
         log: (l) => log.info(`  ${new Date().toTimeString().slice(0, 5)} ${l}`),
       });

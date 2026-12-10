@@ -17,7 +17,7 @@ async function eventFiles(dir, depth = 3) {
   for (const e of entries) {
     const p = path.join(dir, e.name);
     if (e.isFile() && e.name === 'events.jsonl') out.push(p);
-    else if (e.isDirectory() && depth > 0 && !['project', 'node_modules', '.git', '.glf'].includes(e.name)) out.push(...await eventFiles(p, depth - 1));
+    else if (e.isDirectory() && depth > 0 && !['project', 'node_modules', '.git', '.glf', '.partial'].includes(e.name)) out.push(...await eventFiles(p, depth - 1));
   }
   return out.sort();
 }
