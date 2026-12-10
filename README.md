@@ -16,7 +16,7 @@ git clone https://github.com/JunyeZzzz/game-loop-factory.git && cd game-loop-fac
 npm install && npm link                      # 之后可以直接用 glf
 export DEEPSEEK_API_KEY=sk-...               # 你自己的 DeepSeek key
 glf doctor                                   # 检查 Node、git、Playwright、key 和余额
-glf serve                                    # http://127.0.0.1:4400 许愿网页：许愿、看进度、玩、再许愿改它
+glf serve                                    # http://127.0.0.1:4400 许愿网页：许愿、看进度、玩、看设计和地图、再许愿改它
 glf wish "沙漠下面的古代水渠，要让水重新流起来"   # 或者用命令行许愿
 glf wish revise <愿望id> "守卫慢一点"
 glf wishes

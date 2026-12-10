@@ -1,5 +1,8 @@
-// The wish page: make a wish, watch it being built, play it, wish again to change it.
+// The wish page: make a wish, watch it being built, play it, wish again to change it, and
+// look at what was made: the model's design, the world from above, the process with its cost.
 // Talks to the JSON API in src/web/server.js; polls while something is being built.
+import { renderDesign, renderChecks } from './design.js';
+import { drawMap } from './map.js';
 const $ = (id) => document.getElementById(id);
 const BUSY = new Set(['queued', 'working']);
 const STATUS_TEXT = { queued: '排队中', working: '生成中', ready: '可以玩', failed: '没做出来' };
@@ -17,6 +20,34 @@ const STAGE_TEXT = {
   code: '写规则代码',
   play: '在沙箱里试玩：自测、随机乱按、移动能力、目标够不够得着',
 };
+
+// the automated checks by the name they report problems under
+const CHECK_TEXT = {
+  model: '模型调用', selftests: '游戏自带的测试', determinism: '同样的操作结果要一样', 'state is plain JSON': '存档格式',
+  'contract: exports': '代码接口', 'contract: meta': '代码接口', 'contract: observe at start': '画面数据（开局）',
+  'contract: observe during play': '画面数据（玩的时候）', 'world: big and full': '世界够大够满', 'reach: the land is open': '地走得到',
+  'density: places are near': '地方够密', 'horizon: a landmark is in sight': '看得见地标', 'alive: the world runs without you': '世界自己会动',
+  'messages: not a stream': '消息不刷屏', 'wanderer: places on the way': '漫游者找得到地方', 'random players: no crash': '乱按不崩',
+  'no death loop': '没有死亡循环', 'skill moments': '技巧时刻', 'verbs are used': '每个动作都用得上', perf: '速度',
+  'browser self-test failed': '浏览器里的自测', browser: '浏览器检查', selftest: '游戏自带的测试',
+};
+const STAGE_PROBLEM = { design: '设计', review: '换皮检查', world: '世界', code: '规则代码', play: '沙箱试玩', browser: '浏览器检查', generating: '游戏' };
+const hasHan = (t) => /^[\u4e00-\u9fff]/.test(String(t));
+// "no death loop: a player ..." -> "没有死亡循环"; anything else is counted per stage
+function problemNames(stage, problems) {
+  const names = []; let other = 0;
+  for (const p of problems || []) {
+    const t = String(p);
+    if (hasHan(t)) { names.push(t.split('（原始错误')[0]); continue; }
+    if (/^model:.*max_tokens/.test(t)) { names.push('回答写到长度上限被截断'); continue; }
+    const key = Object.keys(CHECK_TEXT).sort((a, b) => b.length - a.length).find((k) => t.startsWith(`${k}:`));
+    if (key) { if (!names.includes(CHECK_TEXT[key])) names.push(CHECK_TEXT[key]); } else other++;
+  }
+  if (other) names.push(`${STAGE_PROBLEM[stage] || ''}有 ${other} 处不合要求`);
+  return names;
+}
+const money = (x, cur) => (cur === 'USD' ? `$${x.toFixed(3)}` : `¥${x.toFixed(2)}`);
+const minutes = (s) => (s >= 90 ? `${(s / 60).toFixed(1)} 分钟` : `${Math.round(s)} 秒`);
 
 let wishes = [];
 let selected = null; // wish id
@@ -52,7 +83,8 @@ function eventText(e) {
     case 'wish': return e.kind === 'revise' ? `再许愿：${e.text}` : e.retry ? '再试一次' : `许愿：${e.text}`;
     case 'stage': return `${STAGE_TEXT[e.stage] || e.stage}${e.attempt > 1 ? `（第 ${e.attempt} 次）` : ''}`;
     case 'fixes': return `自动修正 ${e.fixes.length} 处：${e.fixes.join('；')}`;
-    case 'problems': return `第 ${e.attempt} 次没通过（${STAGE_TEXT[e.stage] || e.stage}）：${e.problems.slice(0, 2).join('；')}`;
+    case 'problems': return `第 ${e.attempt} 次没通过（${STAGE_PROBLEM[e.stage] || STAGE_TEXT[e.stage] || e.stage}）：${problemNames(e.stage, e.problems).join('、')}`;
+    case 'usage': return `模型回答：用时 ${Math.round(e.seconds || 0)} 秒，${money(e.cost || 0, e.currency)}${e.ok === false ? '（这次回答没用上）' : ''}`;
     case 'ready': return `好了：v${e.v}《${e.title}》`;
     case 'failed': return e.kind === 'revise' ? '这次没改成，游戏保持原样' : '没做出来';
     default: return e.type;
@@ -77,6 +109,7 @@ function renderList() {
 }
 
 function renderDetail(w) {
+  lastWish = w;
   $('empty').hidden = true;
   $('game').hidden = false;
   $('g-title').textContent = w.title || (w.status === 'failed' ? '没做出来' : '正在做…');
@@ -94,6 +127,8 @@ function renderDetail(w) {
     $('g-error-text').textContent = w.error.kind === 'revise'
       ? `“${w.error.text}”这次没改成，游戏保持上一个版本。可以换个说法再许一次。`
       : '这个愿望这次没做出来。可以再试一次，或者换个说法重新许愿。';
+    const names = problemNames('', w.error.problems);
+    if (names.length) $('g-error-text').textContent += ` 卡在：${names.join('、')}。`;
     $('g-error-list').replaceChildren(...(w.error.problems || []).map((p) => el('li', { textContent: p })));
   }
   $('g-retry').hidden = !(w.status === 'failed' && !w.current);
@@ -120,10 +155,73 @@ function renderDetail(w) {
   $('revise-submit').disabled = !canRevise;
   $('revise-text').placeholder = canRevise ? '再许一个愿来改它：比如“敌人慢一点”“加一扇要钥匙的门”' : busy ? '等这一轮做完再改' : '先要有一个能玩的版本';
 
-  $('g-log').replaceChildren(...events.map((e) => el('li', {}, [
-    el('time', { textContent: new Date(e.t).toLocaleTimeString('zh-CN', { hour12: false }) }),
-    eventText(e),
-  ])));
+  // what this version cost, and the whole wish with the tries that failed
+  const spent = events.filter((e) => e.type === 'usage').reduce((a, e) => a + (e.cost || 0), 0);
+  const cur = (events.find((e) => e.type === 'usage' && e.currency) || {}).currency || ver?.currency;
+  const parts = [];
+  if (ver) parts.push(`v${ver.v}：调用模型 ${ver.attempts} 次 · ${minutes(ver.seconds || 0)} · ${money(ver.cost || 0, ver.currency)}`);
+  if (spent > 0 && (!ver || Math.abs(spent - (ver.cost || 0)) > 0.005)) parts.push(`这个愿望一共花了 ${money(spent, cur)}（含没做成的尝试）`);
+  $('g-summary').textContent = parts.join('　');
+
+  // the process: a model answer joins the line of the step that asked for it
+  const rows = [];
+  for (const e of events) {
+    const time = new Date(e.t).toLocaleTimeString('zh-CN', { hour12: false });
+    if (e.type === 'usage' && rows.length && rows[rows.length - 1].e.type === 'stage' && rows[rows.length - 1].e.stage === e.stage) {
+      rows[rows.length - 1].extra = `模型用时 ${Math.round(e.seconds || 0)} 秒 · ${money(e.cost || 0, e.currency)}${e.ok === false ? ' · 这次回答没用上' : ''}`;
+      continue;
+    }
+    rows.push({ e, time });
+  }
+  $('g-log').replaceChildren(...rows.map(({ e, time, extra }) => {
+    const li = el('li', { className: e.type === 'problems' ? 'bad' : e.type === 'ready' ? 'good' : '' }, [el('time', { textContent: time }), eventText(e)]);
+    if (extra) li.append(el('span', { className: 'extra', textContent: `　${extra}` }));
+    if (e.type === 'problems' && (e.problems || []).length) {
+      const d = el('details', {}, [el('summary', { textContent: '原文' }), el('ul', {}, e.problems.map((p) => el('li', { textContent: p })))]);
+      li.append(d);
+    }
+    return li;
+  }));
+
+  showTab(tab, w, ver);
+}
+
+// ---- tabs: play, design, map, log
+let tab = 'play';
+const loaded = { design: null, map: null }; // which build each tab shows
+function showTab(name, w, ver) {
+  tab = name;
+  for (const b of document.querySelectorAll('.tabs [role=tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
+  for (const t of ['play', 'design', 'map', 'log']) $(`tab-${t}`).hidden = t !== name;
+  if (!ver) return;
+  const base = ver.play.replace(/index\.html$/, '');
+  if (name === 'design' && loaded.design !== base) {
+    loaded.design = base;
+    fetch(`${base}design.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
+      if (loaded.design !== base) return;
+      const ok = renderDesign($('design'), d);
+      renderChecks($('design'), ver.check, d);
+      $('design-empty').hidden = ok || Boolean(ver.check);
+      if (!ok && !ver.check) $('design-empty').textContent = '这种游戏没有单独的设计文件。';
+    });
+  }
+  if (name === 'map' && loaded.map !== base) {
+    loaded.map = base;
+    $('map-note').textContent = '正在展开世界…';
+    $('map').hidden = true;
+    fetch(`${base}design.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((design) => drawMap($('map'), $('map-legend'), { base, design }))
+      .then((note) => { if (loaded.map === base) { $('map-note').textContent = note; $('map').hidden = false; } })
+      .catch(() => { if (loaded.map === base) { $('map-note').textContent = '这种游戏没有大地图。'; $('map-legend').replaceChildren(); } });
+  }
+}
+let lastWish = null;
+for (const b of document.querySelectorAll('.tabs [role=tab]')) {
+  b.addEventListener('click', () => {
+    if (!lastWish) return;
+    const ver = lastWish.versions.find((v) => v.v === shownVersion);
+    showTab(b.dataset.tab, lastWish, ver);
+  });
 }
 
 async function refreshList() {
@@ -157,6 +255,10 @@ async function tick() {
 
 async function select(id) {
   selected = id;
+  loaded.design = null; loaded.map = null;
+  $('design').replaceChildren(); $('map-legend').replaceChildren(); $('map').hidden = true;
+  $('design-empty').hidden = false; $('design-empty').textContent = '游戏做好后，这里是模型写的设计和自动检查的结果。';
+  $('map-note').textContent = '游戏做好后，这里是整个世界的俯视图。';
   shownVersion = null;
   lastCurrent = null;
   events = [];

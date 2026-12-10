@@ -42,6 +42,8 @@ export function createAtlas(world, root) {
   const strip = el('div', 'strip');
   compass.append(strip);
   root.append(compass);
+  // the corner panels sit under the strip, so a narrow window does not lay one over the other
+  document.body.classList.add('has-compass');
 
   // ---- map overlay
   const overlay = el('div', 'atlas');

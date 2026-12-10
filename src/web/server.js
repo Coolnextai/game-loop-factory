@@ -19,7 +19,7 @@ import { isWishId } from '../wish/store.js';
 import { listFamilies } from '../families/index.js';
 
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
-const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css' };
+const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/design.js': 'design.js', '/map.js': 'map.js', '/style.css': 'style.css' };
 
 const STATUS = {
   EMPTY_WISH: 400, WISH_TOO_LONG: 400, BAD_WISH_ID: 404, WISH_NOT_FOUND: 404,
@@ -45,6 +45,7 @@ export function wishView(w) {
     versions: w.versions.map((v) => ({
       v: v.v, kind: v.kind, text: v.text, at: v.at, title: v.title, controls: v.controls,
       attempts: v.attempts, seconds: v.seconds, cost: v.cost, currency: v.currency, fixes: v.fixes,
+      check: v.check || null,
       play: `/play/${w.id}/v${v.v}/index.html`,
     })),
   };

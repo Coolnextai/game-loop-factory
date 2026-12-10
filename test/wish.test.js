@@ -175,6 +175,11 @@ test('web API: wish, follow progress, play the build; cross-origin and bad input
     const page = await call('/');
     assert.equal(page.status, 200);
     assert.match(await page.text(), /许愿玩游戏/);
+    for (const p of ['/app.js', '/design.js', '/map.js']) {
+      const r = await call(p);
+      assert.equal(r.status, 200, p);
+      assert.match(r.headers.get('content-type') || '', /javascript/, p);
+    }
 
     assert.equal((await call('/api/wishes', { method: 'POST', body: JSON.stringify({ text: '' }) })).status, 400);
     assert.equal((await call('/api/wishes', { method: 'POST', body: JSON.stringify({ text: 'x' }), headers: { origin: 'http://evil.example' } })).status, 403);
@@ -193,6 +198,7 @@ test('web API: wish, follow progress, play the build; cross-origin and bad input
     const again = await (await call(`/api/wishes/${wish.id}?after=${detail.next}`)).json();
     assert.deepEqual(again.events, []);
 
+    assert.ok('check' in detail.wish.versions[0]); // the design tab reads the check summary from here
     const playUrl = detail.wish.versions[0].play;
     const game = await call(playUrl);
     assert.equal(game.status, 200);
