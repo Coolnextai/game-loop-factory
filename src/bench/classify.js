@@ -13,6 +13,10 @@ export const CLASSES = [
     test: [/^the change did not take/],
   },
   {
+    id: 'edits', label: '补丁改不上', fix: '对上更多写法（缩进已容忍）；改不上的几处单独再问，不整份重来',
+    test: [/^patch: edit \d+/, /^patch: the answer has no edits/],
+  },
+  {
     id: 'selftest', label: '自测、技巧时刻和规则对不上', fix: '引擎给自测场景工具和骨架；非主线自测不退回',
     test: [/^selftests\b/, /^skill moments\b/, /^browser self-test failed/],
   },
@@ -41,7 +45,7 @@ export const CLASSES = [
   {
     id: 'contract', label: '契约、确定性、崩溃', fix: '引擎接口和静态检查',
     test: [/^contract\b/, /^determinism/, /^parity run/, /^state is plain JSON/, /^random players: no crash/, /hero kit \(contract/, /^hero: the player is the kit/,
-      /^movement probe/, /^worker\b/, /^build:/, /^browser: the same inputs/, /^logic\.js has \d+ lines/],
+      /^movement probe/, /^worker\b/, /^build:/, /^browser: the same inputs/, /^logic\.js has \d+ lines/, /^logic\.js does not parse/],
   },
   {
     id: 'content', label: '设计缺东西', fix: '填空：结构里写死数量和必填项',

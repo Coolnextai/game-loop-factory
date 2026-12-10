@@ -1,0 +1,259 @@
+{
+ "format": "glf-bench-score/1",
+ "mode": "replay",
+ "at": "2026-12-10T15:38:31.817Z",
+ "platform": {
+  "commit": "3a21d25",
+  "engine": "0.4.4",
+  "note": "bench replay --live-rules on the 7 change recordings: design and world from the recording, every rules answer from the live model (deepseek); a change edits the current rules"
+ },
+ "sources": [
+  "rec-revise"
+ ],
+ "jobs": 7,
+ "excluded": {
+  "interrupted": 0,
+  "open": 0,
+  "diverged": 0
+ },
+ "ready": 7,
+ "firstPass": 3,
+ "byKind": {
+  "create": {
+   "jobs": 0,
+   "ready": 0,
+   "firstPass": 0,
+   "avgMinutes": null,
+   "avgCost": null
+  },
+  "revise": {
+   "jobs": 7,
+   "ready": 7,
+   "firstPass": 3,
+   "avgMinutes": 6,
+   "avgCost": 0.54
+  }
+ },
+ "stages": {
+  "design": {
+   "jobs": 7,
+   "first": 7,
+   "avgTries": 1
+  },
+  "world": {
+   "jobs": 7,
+   "first": 5,
+   "avgTries": 1.29
+  },
+  "code": {
+   "jobs": 7,
+   "first": 3,
+   "avgTries": 2.14
+  }
+ },
+ "codeTries": {
+  "whole": {
+   "n": 0,
+   "avgSeconds": null,
+   "avgCost": null
+  },
+  "patch": {
+   "n": 15,
+   "avgSeconds": 76.2,
+   "avgCost": 0.1
+  }
+ },
+ "selfAccept": {
+  "changes": 7,
+  "said": 0,
+  "met": 0,
+  "shippedUnmet": 0
+ },
+ "minutes": 42.2,
+ "wastedMinutes": 11,
+ "wasteShareTime": 0.26,
+ "cost": 3.78,
+ "wastedCost": 0.97,
+ "wasteShareCost": 0.26,
+ "currency": "CNY",
+ "classes": [
+  {
+   "id": "layout",
+   "label": "世界布局",
+   "rejections": 3,
+   "jobs": 2,
+   "wastedMinutes": 4.2,
+   "wastedCost": 0.38,
+   "fix": "世界生成器保证：地点间距、走得通的路、看得见的地标",
+   "examples": [
+    "wanderer: places on the way: a curious player (walking to places it can see, else in long straight lines) found 3 place(s) in five minutes; need 4: more places,"
+   ]
+  },
+  {
+   "id": "other",
+   "label": "其他",
+   "rejections": 2,
+   "jobs": 2,
+   "wastedMinutes": 2.5,
+   "wastedCost": 0.25,
+   "fix": "归类脚本还不认识：补一条规则",
+   "examples": [
+    "patch: edit 2 (\"if (state.found.includes(pl.id)) continue;\"): the text to find is not in the module: copy whole lines exactly from it",
+    "logic.js does not parse: Identifier 'bell' has already been declared at line 613: \"const bell = nearestObject(state, world, p, ['bell', 'tower'], 5);\""
+   ]
+  },
+  {
+   "id": "selftest",
+   "label": "自测、技巧时刻和规则对不上",
+   "rejections": 4,
+   "jobs": 2,
+   "wastedMinutes": 2.1,
+   "wastedCost": 0.17,
+   "fix": "引擎给自测场景工具和骨架；非主线自测不退回",
+   "examples": [
+    "selftests: sheaf: only a row you sowed and reaped counts one sheaf, up to three: first false, sheaf 3, plots 2; goal: the bell across the water only rings with ",
+    "selftests: goal: three harvests and nine grain buy the hammer, and the bell across the water rings only with it: threw: bad world spec: site bellfoundry: parts ",
+    "selftests: goal: three harvests and nine grain buy the hammer, and the bell across the water rings only with it: noHammer false, hammer false, goal false"
+   ]
+  },
+  {
+   "id": "behavior",
+   "label": "规则行为",
+   "rejections": 2,
+   "jobs": 2,
+   "wastedMinutes": 2.2,
+   "wastedCost": 0.17,
+   "fix": "套件统一给：受伤后无敌、动作事件、消息限频、开局安全、醒来地点",
+   "examples": [
+    "goal: not done on arrival: a newcomer who walks straight at the far goal (287 m away) and presses E is done 52 s after the start; the far goal ends an hour in t",
+    "alive: the world runs without you: left alone at the spawn, 2 creature(s) within sight moved; put life near the start and keep the creatures within 260 m of the"
+   ]
+  }
+ ],
+ "perJob": [
+  {
+   "wish": "wish-20261210-091031-8305c3",
+   "case": null,
+   "kind": "revise",
+   "text": "三眼水脉井都立在盐壳上，L 一挖就说盐壳挖不动，主线做不成：让水脉井的井口不管在",
+   "outcome": "ready",
+   "tries": {
+    "design": 1,
+    "world": 1,
+    "code": 1
+   },
+   "minutes": 2.5,
+   "cost": 0.36,
+   "wastedCost": 0,
+   "classes": []
+  },
+  {
+   "wish": "wish-20261210-091031-8305c3",
+   "case": null,
+   "kind": "revise",
+   "text": "水塔放到离出生点四百米外的城邦另一头，要先挖开三口被埋的井、灌满水袋，风暴过后才",
+   "outcome": "ready",
+   "tries": {
+    "design": 1,
+    "world": 1,
+    "code": 1
+   },
+   "minutes": 4.8,
+   "cost": 0.54,
+   "wastedCost": 0,
+   "classes": []
+  },
+  {
+   "wish": "wish-20261210-091035-8e9e74",
+   "case": null,
+   "kind": "revise",
+   "text": "开局别让熔鳐扑到出生点，头十秒要安全；手记和提示里写玩家按的键（L U I），别",
+   "outcome": "ready",
+   "tries": {
+    "design": 1,
+    "world": 1,
+    "code": 2
+   },
+   "minutes": 5.8,
+   "cost": 0.67,
+   "wastedCost": 0.15,
+   "classes": [
+    "behavior"
+   ]
+  },
+  {
+   "wish": "wish-20261210-091035-8e9e74",
+   "case": null,
+   "kind": "revise",
+   "text": "熔心离出生点太近，走三十秒按 E 就敲响潮钟赢了：把潮钟挪到离出生点五百米外的火",
+   "outcome": "ready",
+   "tries": {
+    "design": 1,
+    "world": 2,
+    "code": 4
+   },
+   "minutes": 7.9,
+   "cost": 0.8,
+   "wastedCost": 0.49,
+   "classes": [
+    "selftest",
+    "layout",
+    "other",
+    "behavior"
+   ]
+  },
+  {
+   "wish": "wish-20261210-091035-8e9e74",
+   "case": null,
+   "kind": "revise",
+   "text": "熔心离出生点太近，走三十秒按 E 就敲响潮钟赢了：把潮钟挪到离出生点五百米外的火",
+   "outcome": "ready",
+   "tries": {
+    "design": 1,
+    "world": 1,
+    "code": 5
+   },
+   "minutes": 11.6,
+   "cost": 0.72,
+   "wastedCost": 0.26,
+   "classes": [
+    "other",
+    "selftest"
+   ]
+  },
+  {
+   "wish": "wish-20261210-091035-8e9e74",
+   "case": null,
+   "kind": "revise",
+   "text": "开局说潮钟在火海对岸五百六十米外，罗盘和地图却把目标标在离出生点一百六十米的火海",
+   "outcome": "ready",
+   "tries": {
+    "design": 1,
+    "world": 1,
+    "code": 1
+   },
+   "minutes": 3.5,
+   "cost": 0.31,
+   "wastedCost": 0,
+   "classes": []
+  },
+  {
+   "wish": "wish-20261210-091035-8e9e74",
+   "case": null,
+   "kind": "revise",
+   "text": "开局说潮钟在火海对岸五百六十米外，罗盘和地图却把目标标在离出生点一百六十米的火海",
+   "outcome": "ready",
+   "tries": {
+    "design": 1,
+    "world": 2,
+    "code": 1
+   },
+   "minutes": 6,
+   "cost": 0.38,
+   "wastedCost": 0.07,
+   "classes": [
+    "layout"
+   ]
+  }
+ ]
+}

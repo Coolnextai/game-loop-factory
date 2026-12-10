@@ -29,3 +29,8 @@ test('the bench knows the world-size and line-limit problems', () => {
   assert.equal(classify('code', 'logic.js has 2518 lines; keep it under 2500'), 'contract');
   assert.equal(classify('change', 'the change did not take: movement.climb is 6.5; it must be > 6.5'), 'change');
 });
+
+test('the bench knows edits that do not apply and modules that do not parse', () => {
+  assert.equal(classify('code', 'patch: edit 2 ("if (x) continue;"): the text to find is not in the module: copy whole lines exactly from it'), 'edits');
+  assert.equal(classify('code', "logic.js does not parse: Identifier 'bell' has already been declared at line 613"), 'contract');
+});
