@@ -28,6 +28,8 @@ import { createWishService } from '../src/wish/index.js';
 import { startWishServer } from '../src/web/server.js';
 import { getFamily, DEFAULT_FAMILY } from '../src/families/index.js';
 import { createMockProvider } from '../src/providers/mock.js';
+import { runBench } from '../src/bench/run.js';
+import { ENGINE_VERSION } from '../src/families/adventure3d/engine/index.js';
 
 const HELP = `glf — Game Loop Factory (M1)
 
@@ -74,9 +76,14 @@ const HELP = `glf — Game Loop Factory (M1)
       --home DIR          愿望存放目录（默认 GLF_WISH_HOME 或 ~/.glf/wishes）
       --attempts N        每个愿望最多让模型写几次（默认 3）
       --no-browser        跳过浏览器检查（没装 Playwright 时自动跳过）
-      --family F          游戏家族：adventure3d（3D 动作冒险，默认）或 grid（网格小游戏）
+      --family F          游戏家族：openworld（开放世界，默认）、adventure3d（3D 动作冒险）或 grid（网格小游戏）
       --fake              不调模型，直接用家族的示例游戏当答案（离线演示、调试流程）
       --provider/--model/--effort 同 loop
+
+基准（工程用，docs/13）:
+  bench run [--set bench/set.json] [--home DIR] [--jobs 4] [--only id,id]
+                                          重新生成：基准集的每个愿望重新许一遍、按句改，记下每步和验收
+                                          （--fake / --provider / --attempts / --no-browser 同 wish）
 
 通用选项: --project <dir>（默认当前目录） --quiet --verbose`;
 
@@ -524,6 +531,33 @@ const commands = {
     await new Promise(() => {});
   },
 
+  async bench(args) {
+    const sub = args._[1];
+    if (sub === 'run') {
+      const set = JSON.parse(await fs.readFile(path.resolve(args.set || path.join(TOOL_ROOT, 'bench', 'set.json')), 'utf8'));
+      const home = path.resolve(args.home || path.join(os.homedir(), '.glf', 'bench', new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)));
+      let commit = null;
+      try { commit = execFileSync('git', ['-C', TOOL_ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
+      const probe = args.fake ? null : providerFrom(args);
+      const platform = { commit, engine: ENGINE_VERSION, provider: args.fake ? 'fake' : probe.name, model: args.fake ? null : probe.model || null };
+      const only = typeof args.only === 'string' ? args.only.split(',') : undefined;
+      log.info(`基准：${set.cases.filter((c) => !only || only.includes(c.id)).length} 个愿望，放在 ${home}`);
+      const run = await runBench({
+        set, home, platform,
+        jobs: Number(args.jobs || 4),
+        only,
+        makeService: (h) => wishService({ ...args, home: h, jobs: 1 }),
+        log: (l) => log.info(`  ${new Date().toTimeString().slice(0, 5)} ${l}`),
+      });
+      const steps = run.cases.flatMap((c) => c.steps);
+      const judged = steps.filter((x) => x.accept);
+      log.info(`\n完成：新做 ${steps.filter((x) => x.kind === 'create' && x.ok).length}/${steps.filter((x) => x.kind === 'create').length}，改成 ${steps.filter((x) => x.kind === 'revise' && x.ok).length}/${steps.filter((x) => x.kind === 'revise').length}，验收过 ${judged.filter((x) => x.accept.pass).length}/${judged.length}`);
+      log.info(`记录在 ${path.join(home, 'run.json')}`);
+      return;
+    }
+    throw new Error('usage: glf bench run [--set bench/set.json] [--home DIR] [--jobs 4] [--only id,id]');
+  },
+
   async mcp(args, project) {
     logToStderr();
     log.info(`glf mcp: serving ${project.root} on stdio`);
@@ -579,7 +613,7 @@ async function main() {
     if (cmd && !commands[cmd]) process.exitCode = 1;
     return;
   }
-  const needsProject = !['init', 'doctor', 'wish', 'wishes', 'serve'].includes(cmd);
+  const needsProject = !['init', 'doctor', 'wish', 'wishes', 'serve', 'bench'].includes(cmd);
   // Claude Code sets CLAUDE_PROJECT_DIR for the MCP servers it starts
   const dir = args.project || (cmd === 'mcp' && process.env.CLAUDE_PROJECT_DIR) || process.cwd();
   const project = needsProject ? await loadProject(dir) : null;

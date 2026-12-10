@@ -1,0 +1,66 @@
+{
+  "about": "The bench set (docs/13 section 6): new wishes, and for half of them two changes said one after another. A change carries a condition the checks can judge: path into the version's check summary, op (>=, <=, >, <, ==, includes), value (a number, a string, true/false, or \"prev\" for the same path in the version before).",
+  "version": 1,
+  "cases": [
+    { "id": "shajing", "text": "沙漠里的游牧城邦，沙暴会把城墙埋掉又挖出来，骑沙蜥的强盗在抢水井",
+      "then": [
+        { "text": "把最终目标挪到离出生点至少四百米远的地方，路上要经过几处有人的地方", "accept": { "path": "straight.goal.distM", "op": ">=", "value": 400 } },
+        { "text": "再加一种会在远处放箭或者扔东西的敌人", "accept": { "path": "foes.types", "op": "includes", "value": "archer" } }
+      ] },
+    { "id": "xilu", "text": "地表冻成冰原，木星越来越近，要在暴风雪里把燃料送到熄火的行星发动机",
+      "then": [
+        { "text": "地方太稀了，走半天什么都碰不到：地点再多一些、近一些", "accept": { "path": "density.medianM", "op": "<", "value": "prev" } },
+        { "text": "世界自己发生的事太少了，再加一两种会自己发生的事，比如天气变化或者动物迁徙", "accept": { "path": "alive.eventTypes", "op": ">", "value": "prev" } }
+      ] },
+    { "id": "rongchao", "text": "火山群岛，熔岩每天退去又涌回，渔民在冷却的熔岩上种田，海盗来抢收成",
+      "then": [
+        { "text": "武器里加一把弓，能远远射中敌人", "accept": { "path": "gear.types", "op": "includes", "value": "bow" } },
+        { "text": "敌人太好打了，挨两三下就倒：让它们更耐打", "accept": { "path": "fight.downAfterS", "op": ">", "value": "prev" } }
+      ] },
+    { "id": "baolu", "text": "巨型蘑菇森林，孢子随风飘，落到哪里就长出新的路",
+      "then": [
+        { "text": "让主角能游过深水", "accept": { "path": "movement.swim", "op": "==", "value": true } },
+        { "text": "再加一种新的地点，里面有能拿走的东西", "accept": { "path": "world.places", "op": ">", "value": "prev" } }
+      ] },
+    { "id": "yundao", "text": "一串漂在云海上的岛，风向决定哪些岛之间能架起绳桥",
+      "then": [
+        { "text": "让主角能爬上更高的崖壁", "accept": { "path": "movement.climb", "op": ">", "value": "prev" } },
+        { "text": "把最终目标挪到离出生点至少四百米远的地方，路上要经过几处有人的地方", "accept": { "path": "straight.goal.distM", "op": ">=", "value": 400 } }
+      ] },
+    { "id": "yantian", "text": "潮水一小时涨落一次的海边盐田，晒盐人和走私船抢同一片滩涂",
+      "then": [
+        { "text": "世界自己发生的事太少了，再加一两种会自己发生的事，比如天气变化或者动物迁徙", "accept": { "path": "alive.eventTypes", "op": ">", "value": "prev" } },
+        { "text": "武器里加一把弓，能远远射中敌人", "accept": { "path": "gear.types", "op": "includes", "value": "bow" } }
+      ] },
+    { "id": "caoyuan", "text": "一片跟着季节挪动的草原，牧群跟着草走，狼群跟着牧群走",
+      "then": [
+        { "text": "再加一种会在远处放箭或者扔东西的敌人", "accept": { "path": "foes.types", "op": "includes", "value": "archer" } },
+        { "text": "地方太稀了，走半天什么都碰不到：地点再多一些、近一些", "accept": { "path": "density.medianM", "op": "<", "value": "prev" } }
+      ] },
+    { "id": "rongdong", "text": "地下溶洞里的城市，靠发光的苔藓照明，苔藓被吃光的地方就陷进黑暗",
+      "then": [
+        { "text": "敌人太好打了，挨两三下就倒：让它们更耐打", "accept": { "path": "fight.downAfterS", "op": ">", "value": "prev" } },
+        { "text": "让主角能爬上更高的崖壁", "accept": { "path": "movement.climb", "op": ">", "value": "prev" } }
+      ] },
+    { "id": "zhuhai", "text": "竹海里的山寨，竹子一夜能长三丈，砍下的竹子能搭桥也能做陷阱",
+      "then": [
+        { "text": "再加一种新的地点，里面有能拿走的东西", "accept": { "path": "world.places", "op": ">", "value": "prev" } },
+        { "text": "让主角能游过深水", "accept": { "path": "movement.swim", "op": "==", "value": true } }
+      ] },
+    { "id": "hongfan", "text": "大河的冲积平原，雨季洪水淹掉村子，旱季河床露出古城的遗迹",
+      "then": [
+        { "text": "把最终目标挪到离出生点至少四百米远的地方，路上要经过几处有人的地方", "accept": { "path": "straight.goal.distM", "op": ">=", "value": 400 } },
+        { "text": "世界自己发生的事太少了，再加一两种会自己发生的事，比如天气变化或者动物迁徙", "accept": { "path": "alive.eventTypes", "op": ">", "value": "prev" } }
+      ] },
+    { "id": "leibao", "text": "雷暴高原，闪电会点着枯草，也会给废弃的铁塔充上电" },
+    { "id": "tengman", "text": "被藤蔓吞掉的废弃都市，藤蔓白天缩回去，夜里疯长" },
+    { "id": "famu", "text": "寒带针叶林里的伐木营地，冬天湖面冻成了路，熊在找过冬的粮" },
+    { "id": "shanhu", "text": "珊瑚礁退潮后露出一座迷宫，蟹人守着珍珠，涨潮前要回到岸上" },
+    { "id": "fengche", "text": "满是风车的丘陵，风推着磨坊和吊桥，盗贼专挑没风的日子出来" },
+    { "id": "huiyuan", "text": "落满火山灰的果园，灰越厚果子越甜，可灰层下面会突然塌下去" },
+    { "id": "miwu", "text": "起雾的沼泽，雾里只能靠声音和萤火认路，沼泽里的老婆婆在雾里收东西" },
+    { "id": "yanhu", "text": "星空下的盐湖，湖面像镜子，夜里倒影里的路才是真的路" },
+    { "id": "huagu", "text": "养蜂人的花谷，蜂群会帮你也会蜇你，野蜂巢挂在悬崖上" },
+    { "id": "chayuan", "text": "高山上的茶园梯田，云雾每天早上漫上来，挑夫要在雾散前把茶送下山" }
+  ]
+}
