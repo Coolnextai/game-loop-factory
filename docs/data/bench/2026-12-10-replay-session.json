@@ -1,0 +1,263 @@
+{
+  "format": "glf-bench-score/1",
+  "mode": "replay",
+  "at": "2026-12-10T14:55:00.563Z",
+  "platform": {
+    "commit": "b53361c",
+    "engine": "0.4.3"
+  },
+  "sources": [
+    "recordings"
+  ],
+  "jobs": 8,
+  "excluded": {
+    "interrupted": 0,
+    "open": 0,
+    "diverged": 2
+  },
+  "ready": 7,
+  "firstPass": 1,
+  "byKind": {
+    "create": {
+      "jobs": 2,
+      "ready": 2,
+      "firstPass": 0,
+      "avgMinutes": 14.1,
+      "avgCost": 1.9
+    },
+    "revise": {
+      "jobs": 6,
+      "ready": 5,
+      "firstPass": 1,
+      "avgMinutes": 10.2,
+      "avgCost": 1.09
+    }
+  },
+  "stages": {
+    "design": {
+      "jobs": 8,
+      "first": 7,
+      "avgTries": 1.13
+    },
+    "world": {
+      "jobs": 8,
+      "first": 8,
+      "avgTries": 1
+    },
+    "code": {
+      "jobs": 8,
+      "first": 1,
+      "avgTries": 2.38
+    }
+  },
+  "minutes": 89.3,
+  "wastedMinutes": 50.3,
+  "wasteShareTime": 0.56,
+  "cost": 10.36,
+  "wastedCost": 6.27,
+  "wasteShareCost": 0.61,
+  "currency": "CNY",
+  "classes": [
+    {
+      "id": "selftest",
+      "label": "自测、技巧时刻和规则对不上",
+      "rejections": 10,
+      "jobs": 7,
+      "wastedMinutes": 31.9,
+      "wastedCost": 4.07,
+      "fix": "引擎给自测场景工具和骨架；非主线自测不退回",
+      "examples": [
+        "selftests: waterline: 井口埋在沙下就汲不上水，挖开三口就重新出水: closed false, water 4; sandcloak: 按住 X 一秒二没入沙下，水袋空了只能撑三秒: cloaked true, after true; 盗匪先起手再伤人，抡几锄就倒下并掉下家伙: windup 86",
+        "selftests: waterline: 井口埋在沙下就汲不上水，挖开三口就重新出水: closed false, water 4",
+        "selftests: 沙瀑：掘坡脚再扇一掌，把下面的人埋住: slide true, events ; 盗匪先起手再伤人，抡几锄就倒下并掉下家伙: windup 105, hurt 24, down false, hp 1"
+      ]
+    },
+    {
+      "id": "behavior",
+      "label": "规则行为",
+      "rejections": 3,
+      "jobs": 3,
+      "wastedMinutes": 12.1,
+      "wastedCost": 1.35,
+      "fix": "套件统一给：受伤后无敌、动作事件、消息限频、开局安全、醒来地点",
+      "examples": [
+        "these params are set (in self-tests or moments) but the rules never read them, so they change nothing: gull_count, ray_count, start_grain; read each with num(pa",
+        "these params are set (in self-tests or moments) but the rules never read them, so they change nothing: start_grain; read each with num(params, '<key>', default)",
+        "verbs are used: no 'verb:<id>' event for haul, pour in play (emit 'verb:<id>' when the verb happens; check its input)"
+      ]
+    },
+    {
+      "id": "layout",
+      "label": "世界布局",
+      "rejections": 2,
+      "jobs": 1,
+      "wastedMinutes": 4,
+      "wastedCost": 0.61,
+      "fix": "世界生成器保证：地点间距、走得通的路、看得见的地标",
+      "examples": [
+        "wanderer: places on the way: a curious player (walking to places it can see, else in long straight lines) found 3 place(s) in five minutes; need 4: more places,"
+      ]
+    },
+    {
+      "id": "fight",
+      "label": "打架",
+      "rejections": 1,
+      "jobs": 1,
+      "wastedMinutes": 2.3,
+      "wastedCost": 0.24,
+      "fix": "敌人从套件原型里选、数值限定区间；生成点由引擎放在走得到的地方",
+      "examples": [
+        "at least one fighting inhabitant is people or machines with weapons the kit runs (fight.type brute, skirmisher or archer, not own)"
+      ]
+    }
+  ],
+  "perJob": [
+    {
+      "wish": "wish-20261210-091031-8305c3",
+      "case": null,
+      "kind": "create",
+      "text": "沙漠里的游牧城邦，沙暴会把城墙埋掉又挖出来，骑沙蜥的强盗在抢水井",
+      "outcome": "ready",
+      "tries": {
+        "design": 2,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 15.9,
+      "cost": 2.15,
+      "wastedCost": 1.52,
+      "classes": [
+        "fight",
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-091031-8305c3",
+      "case": null,
+      "kind": "revise",
+      "text": "水塔放到离出生点四百米外的城邦另一头，要先挖开三口被埋的井、灌满水袋，风暴过后才",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 9.2,
+      "cost": 1.52,
+      "wastedCost": 0.86,
+      "classes": [
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-091031-8305c3",
+      "case": null,
+      "kind": "revise",
+      "text": "三眼水脉井都立在盐壳上，L 一挖就说盐壳挖不动，主线做不成：让水脉井的井口不管在",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 2
+      },
+      "minutes": 7.1,
+      "cost": 1.03,
+      "wastedCost": 0.43,
+      "classes": [
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-091035-8e9e74",
+      "case": null,
+      "kind": "revise",
+      "text": "熔心离出生点太近，走三十秒按 E 就敲响潮钟赢了：把潮钟挪到离出生点五百米外的火",
+      "outcome": "failed",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 11.9,
+      "cost": 1.76,
+      "wastedCost": 1.76,
+      "classes": [
+        "behavior",
+        "selftest",
+        "layout"
+      ]
+    },
+    {
+      "wish": "wish-20261210-091035-8e9e74",
+      "case": null,
+      "kind": "revise",
+      "text": "熔心离出生点太近，走三十秒按 E 就敲响潮钟赢了：把潮钟挪到离出生点五百米外的火",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 2
+      },
+      "minutes": 15.2,
+      "cost": 0.85,
+      "wastedCost": 0.28,
+      "classes": [
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-091035-8e9e74",
+      "case": null,
+      "kind": "revise",
+      "text": "开局说潮钟在火海对岸五百六十米外，罗盘和地图却把目标标在离出生点一百六十米的火海",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 11.5,
+      "cost": 0.92,
+      "wastedCost": 0.58,
+      "classes": [
+        "behavior",
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-091035-8e9e74",
+      "case": null,
+      "kind": "revise",
+      "text": "开局说潮钟在火海对岸五百六十米外，罗盘和地图却把目标标在离出生点一百六十米的火海",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 1
+      },
+      "minutes": 6.1,
+      "cost": 0.48,
+      "wastedCost": 0,
+      "classes": []
+    },
+    {
+      "wish": "wish-20261210-091033-13acee",
+      "case": null,
+      "kind": "create",
+      "text": "地表冻成冰原，木星越来越近，要在暴风雪里把燃料送到熄火的行星发动机",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 2
+      },
+      "minutes": 12.3,
+      "cost": 1.65,
+      "wastedCost": 0.84,
+      "classes": [
+        "selftest",
+        "behavior"
+      ]
+    }
+  ]
+}
