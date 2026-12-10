@@ -6,7 +6,7 @@
 import { createAtlas } from './atlas.js';
 
 // common movement modes in the player's language; any other mode shows as the rules name it
-const MODES = { walk: '步行', run: '奔跑', air: '空中', jump: '空中', glide: '滑翔', swim: '游水', climb: '攀爬', fly: '飞行', fall: '下落', dash: '冲刺', ride: '骑乘', boat: '行船', sled: '滑行' };
+const MODES = { attack: '攻击', heavy: '蓄力', charge: '蓄力', dodge: '翻滚', guard: '格挡', hurt: '受击', down: '倒下', sprint: '疾跑', walk: '步行', run: '奔跑', air: '空中', jump: '空中', glide: '滑翔', swim: '游水', climb: '攀爬', fly: '飞行', fall: '下落', dash: '冲刺', ride: '骑乘', boat: '行船', sled: '滑行' };
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -16,8 +16,11 @@ const el = (tag, cls, text) => {
 };
 
 const BUTTON_KEYS = { a: 'Space', b: 'J', x: 'K', y: 'L' };
+const HERO_KEYS = { a: 'Space', b: 'L', x: 'U', y: 'I' };
+const HERO_CONTROLS = [['J / 左键', '攻击（按住蓄力重击）'], ['K / 右键', '格挡（刚好挡住会弹开）'], ['Shift', '点按翻滚 · 按住疾跑'], ['Space', '跳 · 贴墙按方向攀爬'], ['E', '互动'], ['1-4', '换兵器 / 吃东西'], ['Tab', '背包']];
 
-export function createHud({ meta, title, pitch, headless, world }) {
+export function createHud({ meta, title, pitch, headless, world, heroMode = false, onEquip = () => {} }) {
+  const KEYS = heroMode ? HERO_KEYS : BUTTON_KEYS;
   const root = document.getElementById('hud');
   const left = el('div', 'panel left');
   const right = el('div', 'panel right');
@@ -32,10 +35,12 @@ export function createHud({ meta, title, pitch, headless, world }) {
   const atlas = world ? createAtlas(world, root) : null;
   let journalSeen = 0;
 
-  const controls = Object.entries(meta.controls || {}).filter(([, label]) => label);
+  // in hero games 'a' is the kit's jump: the game's own label for it is kept, the rest come from the kit
+  const controls = Object.entries(meta.controls || {}).filter(([k, label]) => label && (!heroMode || k !== 'a'));
   legend.textContent = [
     'WASD 移动',
-    ...controls.map(([k, label]) => `${BUTTON_KEYS[k] || k} ${label}`),
+    ...(heroMode ? ['J 攻击', 'K 格挡', 'Shift 翻滚/疾跑', 'E 互动', 'Tab 背包'] : []),
+    ...controls.map(([k, label]) => `${KEYS[k] || k} ${label}`),
     '←→ / 拖动 转镜头',
     ...(atlas ? ['M 地图'] : []),
     'R 重来',
@@ -47,7 +52,8 @@ export function createHud({ meta, title, pitch, headless, world }) {
   if (pitch) intro.append(el('p', 'pitch', pitch));
   const list = el('ul', 'keys');
   list.append(el('li', '', 'WASD 移动（相对镜头）'));
-  for (const [k, label] of controls) list.append(el('li', '', `${BUTTON_KEYS[k] || k}　${label}`));
+  if (heroMode) for (const [k, label] of HERO_CONTROLS) list.append(el('li', '', `${k}　${label}`));
+  for (const [k, label] of controls) list.append(el('li', '', `${KEYS[k] || k}　${label}`));
   list.append(el('li', '', '←→ ↑↓ 或鼠标拖动 转镜头 · C 镜头回正'));
   if (atlas) list.append(el('li', '', 'M　地图和手记'));
   intro.append(list, el('p', 'start', '点击或按任意键开始'));
@@ -117,15 +123,97 @@ export function createHud({ meta, title, pitch, headless, world }) {
     return outer;
   }
 
-  function render(obs, cam) {
+  // ---- hero games: stamina wheel by the body, health bars over hurt foes, hotbar, bag
+  const wheel = el('div', 'stamina');
+  wheel.innerHTML = '<svg viewBox="0 0 40 40"><circle class="track" cx="20" cy="20" r="15"/><circle class="fill" cx="20" cy="20" r="15"/></svg>';
+  wheel.hidden = true;
+  const bars = el('div', 'foebars');
+  const hot = el('div', 'hotbar');
+  hot.hidden = !heroMode;
+  const bag = el('div', 'bag');
+  bag.hidden = true;
+  if (heroMode) root.append(wheel, bars, hot, bag);
+  let bagOpen = false; let bagKey = '';
+  function toggleBag(open) {
+    bagOpen = open === undefined ? !bagOpen : !!open;
+    bag.hidden = !bagOpen;
+    bagKey = '';
+  }
+  const KIND_NAMES = { weapon: '兵器', armor: '护甲', charm: '饰物', food: '吃的', thing: '东西' };
+  function renderBag(b) {
+    const key = JSON.stringify(b);
+    if (key === bagKey) return;
+    bagKey = key;
+    bag.replaceChildren(el('div', 'bag-title', '背包 · 点一下穿上 / 吃掉 · Tab 关上'));
+    if (!b.items.length) bag.append(el('div', 'bag-empty', '还是空的'));
+    for (const it of b.items) {
+      const row = el('button', `bag-item${it.worn ? ' worn' : ''}`);
+      const sw = el('span', 'swatch'); sw.style.background = it.color || '#999';
+      row.append(sw, el('span', 'bag-name', `${it.name}${it.count > 1 ? ` ×${it.count}` : ''}`), el('span', 'bag-kind', `${KIND_NAMES[it.kind] || ''}${it.worn ? ' · 穿着' : ''}`), el('span', 'bag-text', it.text || ''));
+      row.addEventListener('click', () => onEquip(it.id));
+      bag.append(row);
+    }
+  }
+  let hotKey = '';
+  function renderHotbar(b) {
+    const key = JSON.stringify([b.hotbar, b.items.map((i) => [i.id, i.count, i.worn])]);
+    if (key === hotKey) return;
+    hotKey = key;
+    hot.replaceChildren();
+    for (let i = 0; i < 4; i++) {
+      const it = b.items.find((x) => x.id === b.hotbar[i]);
+      const slot = el('div', `slot${it?.worn ? ' worn' : ''}${it ? '' : ' empty'}`);
+      slot.append(el('span', 'key', String(i + 1)));
+      if (it) { const sw = el('span', 'swatch'); sw.style.background = it.color || '#999'; slot.append(sw, el('span', 'name', `${it.name}${it.count > 1 ? ` ×${it.count}` : ''}`)); }
+      hot.append(slot);
+    }
+  }
+  function renderHero(obs, project) {
     const p = obs.player;
+    if (obs.bag) { renderHotbar(obs.bag); if (bagOpen) renderBag(obs.bag); }
+    // stamina: shown while it is not full, next to the body
+    const showW = Number.isFinite(p.stamina) && Number.isFinite(p.staminaMax) && p.stamina < p.staminaMax - 0.5 && project;
+    wheel.hidden = !showW;
+    if (showW) {
+      const at = project([p.pos[0], p.pos[1] + (p.height || 1.8) * 0.9, p.pos[2]]);
+      if (at) {
+        wheel.style.transform = `translate(${at[0] + 34}px, ${at[1] - 30}px)`;
+        const f = Math.max(0, p.stamina / p.staminaMax);
+        wheel.querySelector('.fill').style.strokeDasharray = `${(f * 94.25).toFixed(1)} 94.25`;
+        wheel.classList.toggle('tired', !!p.tired);
+      }
+    }
+    // health bars over foes that were hurt lately
+    bars.replaceChildren();
+    if (!project) return;
+    let n = 0;
+    for (const e of obs.entities || []) {
+      if (!e.hostile || !Number.isFinite(e.hp) || !Number.isFinite(e.maxHp) || n >= 10) continue;
+      if (!(e.hurt || e.hp < e.maxHp) || e.state === 'down') continue;
+      if (Math.hypot(e.pos[0] - p.pos[0], e.pos[2] - p.pos[2]) > 40) continue;
+      const at = project([e.pos[0], e.pos[1] + (e.size?.[1] || 1.8) + 0.45, e.pos[2]]);
+      if (!at) continue;
+      const b = el('div', 'foebar');
+      b.style.transform = `translate(${at[0] - 28}px, ${at[1]}px)`;
+      if (e.name) b.append(el('span', 'fname', e.name));
+      const fill = el('span', 'ffill'); fill.style.width = `${Math.max(0, e.hp / e.maxHp) * 100}%`;
+      const track = el('span', 'ftrack'); track.append(fill);
+      b.append(track);
+      bars.append(b);
+      n++;
+    }
+  }
+
+  function render(obs, cam, project) {
+    const p = obs.player;
+    if (heroMode) renderHero(obs, project);
     left.replaceChildren();
     left.append(el('div', 'title', title || meta.id));
     // a few hearts; health on a bigger scale (warmth out of 100) is a bar, or nothing when a
     // resource already shows the same value
     if ((p.maxHp || 0) <= 10) {
       const hearts = el('div', 'hearts');
-      for (let i = 0; i < Math.max(0, p.maxHp || 0); i++) hearts.append(el('span', i < p.hp ? 'heart on' : 'heart', '♥'));
+      for (let i = 0; i < Math.max(0, Math.ceil(p.maxHp || 0)); i++) hearts.append(el('span', p.hp >= i + 1 ? 'heart on' : p.hp > i ? 'heart half' : 'heart', '♥'));
       left.append(hearts);
     } else if (!(obs.resources || []).some((r) => Math.abs(r.value - p.hp) < 0.5 && Math.abs((r.max || 0) - p.maxHp) < 0.5)) {
       const row = el('div', 'res');
@@ -184,8 +272,10 @@ export function createHud({ meta, title, pitch, headless, world }) {
     const knob = el('div', 'knob');
     pad.append(knob);
     const btns = el('div', 'tbuttons');
-    for (const k of ['y', 'x', 'b', 'a']) {
-      const label = meta.controls?.[k];
+    const HERO_TOUCH = { atk: '攻', guard: '挡', dodge: '滚', use: '用', a: '跳' };
+    const order = heroMode ? ['y', 'x', 'b', 'use', 'guard', 'dodge', 'atk', 'a'] : ['y', 'x', 'b', 'a'];
+    for (const k of order) {
+      const label = heroMode && HERO_TOUCH[k] ? HERO_TOUCH[k] : meta.controls?.[k];
       if (!label && k !== 'a') continue;
       const b = el('button', `tb tb-${k}`, (label || k).slice(0, 4));
       b.addEventListener('pointerdown', (e) => { t.buttons.add(k); b.setPointerCapture(e.pointerId); e.preventDefault(); });
@@ -221,5 +311,5 @@ export function createHud({ meta, title, pitch, headless, world }) {
     return t;
   }
 
-  return { render, onStep, onReset, dismissIntro, touchControls, toast, paused: () => introOpen, atlas };
+  return { render, onStep, onReset, dismissIntro, touchControls, toast, toggleBag, paused: () => introOpen, atlas };
 }

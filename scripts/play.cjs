@@ -11,7 +11,9 @@
 // Segments:
 //   <dirs>[+<buttons>]:<ticks>  hold camera-relative directions from f b l r (e.g. fl) and buttons
 //                               from a b x y for that many ticks (30 ticks = 1 s); keys as the
-//                               start card shows them: a = Space, b = J, x = K, y = L
+//                               start card shows them: a = Space, b = J, x = K, y = L; in hero games
+//                               (openworld/2) also J = attack, K = guard, S = dodge/sprint, E = use,
+//                               1-4 = hotbar (use a 1-tick segment for those: e.g. +2:1)
 //   w:<ticks>                   wait
 //   m<x>,<z>[+<buttons>]:<ticks> hold a world-space direction and print the position every 10 ticks
 //   to<k>:<ticks>               steer by objective k's arrow, as a player following the HUD would
@@ -36,6 +38,18 @@ const [root, sessFile, ...segs] = process.argv.slice(2);
 if (!root || !sessFile) { console.error('usage: node scripts/play.cjs <buildDir> <session.json> [segment ...]'); process.exit(2); }
 const sess = fs.existsSync(sessFile) ? JSON.parse(fs.readFileSync(sessFile, 'utf8')) : { log: [], cam: null, pitch: 0.38, shots: 0 };
 let mapOpen = false;
+// segment button letters -> action fields
+function press(act, btns) {
+  for (const c of btns) {
+    if ('abxy'.includes(c)) act[c] = true;
+    else if (c === 'J') act.atk = true;
+    else if (c === 'K') act.guard = true;
+    else if (c === 'S') act.dodge = true;
+    else if (c === 'E') act.use = true;
+    else if (/[1-4]/.test(c)) act.slot = Number(c);
+  }
+  return act;
+}
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
 const srv = http.createServer((req, res) => {
@@ -113,7 +127,7 @@ async function play(page, seg, msgs) {
   if (/^m-?[\d.]+,-?[\d.]+/.test(what)) {
     const [d, bt = ''] = what.slice(1).split('+');
     const act = { move: d.split(',').map(Number) };
-    for (const b of bt) act[b] = true;
+    press(act, bt);
     sess.log.push({ act, n });
     const trace = await page.evaluate(([act, n]) => {
       const g = window.__game; const out = []; let ms = [];
@@ -164,7 +178,7 @@ async function play(page, seg, msgs) {
   const fw = [Math.sin(y), Math.cos(y)];
   const rt = [-Math.cos(y), Math.sin(y)];
   const act = { move: [+(fw[0] * iz + rt[0] * ix).toFixed(4), +(fw[1] * iz + rt[1] * ix).toFixed(4)] };
-  for (const b of btns) act[b] = true;
+  press(act, btns);
   sess.log.push({ act, n });
   const got = await page.evaluate(([act, n]) => {
     const g = window.__game; const out = [];

@@ -9,6 +9,7 @@ import * as THREE from './vendor/three.module.js';
 import * as E from './engine/index.js';
 import { createTerrain } from './terrain.js';
 import { shapeGeometry } from './shapes.js';
+import { createHumanoid, createBeast, createLoot, createShot } from './figure.js';
 
 const KIND_COLORS = ['#e07a5f', '#81b29a', '#f2cc8f', '#6d597a', '#e5989b', '#83c5be', '#b5838d', '#ffb703', '#8ecae6', '#cdb4db'];
 
@@ -114,27 +115,43 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
   }
   const dynamicIds = new Set();
 
-  // ---- player
-  const player = new THREE.Group();
-  const body = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: '#f4efe1' }));
-  const nose = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: '#d1495b' }));
-  body.castShadow = true;
-  nose.castShadow = true;
-  player.add(body, nose);
-  scene.add(player);
+  // ---- player: a body with limbs (figure.js), rebuilt if the rules change its height
+  let hero = null; let heroH = 0;
+  function heroFigure(h) {
+    if (hero && Math.abs(heroH - h) < 0.05) return hero;
+    if (hero) scene.remove(hero.root);
+    hero = createHumanoid(h, { shirt: '#3d6e8a' });
+    hero.root.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+    heroH = h;
+    scene.add(hero.root);
+    return hero;
+  }
 
   const blob = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2;
   scene.add(blob);
 
-  // ---- entities, created on first sight
+  // ---- entities, created on first sight. Shapes humanoid / beast / loot / shot are figures
+  // with limbs (figure.js); everything else is one shape scaled to its size.
+  const FIGURES = new Set(['humanoid', 'beast', 'loot', 'shot']);
   const entityMeshes = new Map();
   function entityMesh(e) {
     let g = entityMeshes.get(e.id);
-    if (g) return g;
+    if (g && g.userData.shape === (e.shape || '')) return g;
+    if (g) { scene.remove(g); entityMeshes.delete(e.id); }
     g = new THREE.Group();
     const color = e.color || (e.hostile ? '#c8553d' : kindColor(e.kind));
     const shape = e.shape || world.kinds?.[e.kind]?.shape || 'box';
+    if (FIGURES.has(e.shape)) {
+      const size = e.size || [0.8, 1.8, 0.8];
+      const fig = e.shape === 'humanoid' ? createHumanoid(size[1], { shirt: color, pants: '#3a332c', skin: e.hostile ? '#b58a6a' : '#e8c39e' })
+        : e.shape === 'beast' ? createBeast(size, color) : e.shape === 'loot' ? createLoot(e.item, color) : createShot(color);
+      g.add(fig.root);
+      g.userData = { fig, color, shape: e.shape, hp: e.hp, flashUntil: 0 };
+      scene.add(g);
+      entityMeshes.set(e.id, g);
+      return g;
+    }
     // e.alpha < 1: see-through (smoke, steam); e.glow: lit from inside (flames); either has no face
     const clear = Number.isFinite(e.alpha) && e.alpha < 1;
     const main = new THREE.Mesh(shapeGeometry(shape), new THREE.MeshLambertMaterial({ color, vertexColors: true, transparent: clear, depthWrite: !clear }));
@@ -143,7 +160,7 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     const face = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: e.hostile ? '#2b2118' : '#fdfcdc' }));
     face.visible = !clear && !e.glow && !e.plain;
     g.add(main, face);
-    g.userData = { main, face, color };
+    g.userData = { main, face, color, shape: e.shape || '' };
     scene.add(g);
     entityMeshes.set(e.id, g);
     return g;
@@ -216,18 +233,17 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
    * Draw one frame. obs: observe() output (positions may be interpolated);
    * cam: { yaw, pitch, dist }; tick: for blinking.
    */
-  function render(obs, cam) {
+  function render(obs, cam, frame = {}) {
     resize();
     const p = obs.player;
     const pr = p.radius || 0.4;
     const ph = p.height || 1.8;
-    body.scale.set(pr * 2, ph * 0.82, pr * 2);
-    body.position.set(0, ph * 0.41, 0);
-    nose.scale.set(pr * 0.7, ph * 0.18, pr * 0.9);
-    nose.position.set(0, ph * 0.7, pr * 0.95);
-    player.position.set(p.pos[0], p.pos[1], p.pos[2]);
-    player.rotation.y = p.yaw || 0;
-    player.visible = !(p.invuln > 0 && Math.floor(obs.tick / 3) % 2 === 0);
+    const ctx = { time: frame.time || performance.now() / 1000, dt: frame.dt || 1 / 60, frac: frame.frac || 0 };
+    const fig = heroFigure(ph);
+    fig.root.position.set(p.pos[0], p.pos[1], p.pos[2]);
+    fig.root.rotation.y = p.yaw || 0;
+    fig.pose(p, ctx);
+    fig.root.visible = !(p.invuln > 0 && !p.down && Math.floor(obs.tick / 3) % 2 === 0);
 
     // blob shadow straight down, so jumps can be judged
     const feet = p.pos[1];
@@ -250,6 +266,18 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
       g.visible = true;
       g.position.set(e.pos[0], e.pos[1], e.pos[2]);
       g.rotation.y = e.yaw || 0;
+      // telegraphs: states that announce an attack flash
+      const warn = e.hostile && /wind|charge|aim|tele|warn|ready/i.test(e.state || '');
+      const blink = Math.floor(obs.tick / 3) % 2 === 0;
+      if (g.userData.fig) {
+        const u = g.userData;
+        if (Number.isFinite(e.hp) && Number.isFinite(u.hp) && e.hp < u.hp) u.flashUntil = ctx.time + 0.15;
+        u.hp = e.hp;
+        const anim = e.anim ? { ...e.anim } : null;
+        u.fig.pose({ ...e, anim, equip: e.weapon ? { weapon: { type: e.weapon, color: null } } : undefined }, { ...ctx, flash: (warn && blink) || ctx.time < u.flashUntil });
+        if (e.shape === 'shot') g.rotation.y = e.yaw || 0;
+        continue;
+      }
       const { main, face } = g.userData;
       main.scale.set(sx, sy, sz);
       main.position.set(0, 0, 0);
@@ -258,9 +286,7 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
       const color = e.color || g.userData.color;
       main.material.color.set(color);
       if (main.material.transparent) main.material.opacity = Math.max(0.05, Math.min(1, Number(e.alpha) || 0.5));
-      // telegraphs: states that announce an attack flash
-      const warn = e.hostile && /wind|charge|aim|tele|warn|ready/i.test(e.state || '');
-      main.material.emissive.set(warn && Math.floor(obs.tick / 3) % 2 === 0 ? '#ff3b1f' : e.glow ? color : '#000000');
+      main.material.emissive.set(warn && blink ? '#ff3b1f' : e.glow ? color : '#000000');
     }
     for (const [id, g] of entityMeshes) if (!seen.has(id)) g.visible = false;
     const hide = new Set(dynamicIds);
@@ -301,5 +327,13 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     renderer.render(scene, camera);
   }
 
-  return { render, camera, renderer };
+  /** Screen position (CSS px) of a world point, or null if behind the camera. */
+  const v3 = new THREE.Vector3();
+  function project(pos) {
+    v3.set(pos[0], pos[1], pos[2]).project(camera);
+    if (v3.z > 1) return null;
+    return [(v3.x * 0.5 + 0.5) * (canvas.clientWidth || window.innerWidth), (-v3.y * 0.5 + 0.5) * (canvas.clientHeight || window.innerHeight)];
+  }
+
+  return { render, camera, renderer, project };
 }

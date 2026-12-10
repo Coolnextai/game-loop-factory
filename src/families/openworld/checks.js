@@ -13,7 +13,8 @@ import { LIMITS, sizeOf, measureWorld } from './measure.js';
 
 const ID = /^[a-z][a-z0-9-]{0,31}$/;
 const str = (v, min = 1) => typeof v === 'string' && v.trim().length >= min;
-const BUTTON = /^\s*(a|b|x|y|move)\b/i;
+// the game's buttons (a jump, b x y its own) and the hero kit's (atk, guard, dodge, use)
+const BUTTON = /^\s*(a|b|x|y|move|atk|guard|dodge|use)\b/i;
 const list = (v) => (Array.isArray(v) ? v : []);
 
 /**
@@ -33,7 +34,7 @@ export function checkDesign(d, { others = [] } = {}) {
   for (const v of verbs) {
     if (!v || !ID.test(v.id || '')) { p.push(`verb id ${JSON.stringify(v?.id)} must be lowercase letters, digits, dashes`); continue; }
     if (!str(v.name) || !str(v.does, 8)) p.push(`verb ${v.id}: name and does are required`);
-    if (!str(v.input) || !BUTTON.test(v.input)) p.push(`verb ${v.id}: input must start with the button it uses (a, b, x, y or move), e.g. "b: press"`);
+    if (!str(v.input) || !BUTTON.test(v.input)) p.push(`verb ${v.id}: input must start with the button it uses (a, b, x, y, move, or the hero kit's atk, guard, dodge, use), e.g. "b: press"`);
     else {
       const key = v.input.trim().toLowerCase();
       if (inputs.has(key)) p.push(`verbs ${inputs.get(key)} and ${v.id} have the same input "${v.input}"`);

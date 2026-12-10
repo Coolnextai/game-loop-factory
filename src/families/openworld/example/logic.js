@@ -14,16 +14,24 @@
 // the ember pouch better. Far to the north, on a mesa you see from the start,
 // an old brazier waits to be lit: three grass terraces lead up to it, one
 // updraft at a time, or the ember well at its foot does it in one breath.
-// Verbs: jump / glide (a), strike a fire (b), beat (x), take / read (y).
+//
+// The player has a body (the engine's hero kit, contract openworld/2): runs,
+// sprints, climbs (not the hot black basalt), swims, rolls, guards, swings a
+// herder's staff or whatever is found. Ash raiders squat in the burned
+// hamlets with bone knives and slings; fire hurts them as it hurts you.
+// Verbs: jump / glide (a), strike a fire (b), beat (the attack: every swing
+// beats out flames), take / read (use).
 import * as E from './engine/index.js';
 
 export const meta = {
   id: 'prairie-fire',
-  contract: 'openworld/1',
-  engine: '0.3.0',
+  contract: 'openworld/2',
+  engine: '0.4.0',
+  hero: true,
   tickRate: E.TICK_RATE,
   verbs: ['glide', 'strike', 'beat', 'take'],
-  controls: { a: '跳 / 按住滑翔', b: '点火', x: '扑打', y: '取火种 / 读刻石' },
+  controls: { a: '跳 / 按住滑翔', b: '点火' },
+  heroVerbs: { atk: 'beat', use: 'take' },
   maxTicks: E.TICK_RATE * 60 * 60,
 };
 
@@ -41,6 +49,24 @@ export function setPhase(state, id) {
 }
 
 const T = E.TICK_RATE;
+
+// things to carry: what the herders, the raiders and the burned hamlets leave
+const ITEMS = {
+  staff: { id: 'staff', name: '牧杖', kind: 'weapon', type: 'blade', dmg: 1, reach: 2.4, color: '#8a6a43', text: '赶牛的长杖，扑火也用它' },
+  knife: { id: 'knife', name: '骨刀', kind: 'weapon', type: 'blade', dmg: 2, color: '#e8e0cc', text: '焦匪的刀，快' },
+  fork: { id: 'fork', name: '牧叉', kind: 'weapon', type: 'spear', dmg: 2, color: '#b8b2a0', text: '远一步就是安全一步' },
+  maul: { id: 'maul', name: '黑石槌', kind: 'weapon', type: 'heavy', dmg: 4, color: '#4b4a52', text: '慢，但一下就让人站不稳' },
+  sling: { id: 'sling', name: '投石索', kind: 'weapon', type: 'bow', dmg: 2, color: '#7a5a3a', text: '远处的灰鬣也够得着' },
+  hide: { id: 'hide', name: '牛皮甲', kind: 'armor', def: 0.25, color: '#8f6a45', text: '挡掉四分之一的伤' },
+  pelt: { id: 'pelt', name: '灰鬣皮披', kind: 'armor', def: 0.15, color: '#6b6f78', mods: { speed: 0.08 }, text: '轻，跑得快一些' },
+  flint: { id: 'flint', name: '火石坠', kind: 'charm', color: '#ff9f1c', mods: { stamina: 40 }, text: '贴着胸口发热，气更长' },
+  root: { id: 'root', name: '烤块根', kind: 'food', heal: 2, color: '#c58b4a' },
+};
+const RAIDERS = [
+  { type: 'skirmisher', name: '焦匪', kind: 'raider', color: '#5a4636', hp: 4, drops: [{ item: ITEMS.root, chance: 0.6 }, { item: ITEMS.knife, chance: 0.25 }, { item: ITEMS.hide, chance: 0.15 }] },
+  { type: 'archer', name: '焦匪投手', kind: 'raider', color: '#6a5040', hp: 3, weapon: 'bow', drops: [{ item: ITEMS.root, chance: 0.5 }, { item: ITEMS.sling, chance: 0.35 }] },
+  { type: 'brute', name: '焦匪头子', kind: 'raider', color: '#3e3129', hp: 9, drops: [{ item: ITEMS.maul, chance: 1 }, { item: ITEMS.flint, chance: 0.5 }, { item: ITEMS.root, chance: 1 }] },
+];
 const num = (p, k, d) => (Number.isFinite(p?.[k]) ? p[k] : d);
 const BURNABLE = new Set(['grass', 'scrub']);
 const NEAR = 220; // things farther from the player than this are reported to no one and mostly sleep
@@ -81,6 +107,7 @@ export function init(params, spec, seed) {
     packs: Math.round(num(params, 'packs', 5)),
     flocks: 5,
     maxHp: Math.round(num(params, 'max_hp', 5)),
+    raiders: Math.round(num(params, 'raiders_per_hamlet', 3)),
     hardLanding: num(params, 'hard_landing_speed', 20),
   };
   const rng = E.seedRng(seed);
@@ -91,11 +118,13 @@ export function init(params, spec, seed) {
     cfg,
     status: 'running',
     endReason: null,
-    player: {
-      body: E.makeBody({ pos: world.spawn, r: 0.4, h: 1.7 }),
-      yaw: Math.PI, mode: 'walk', hp: cfg.maxHp, invuln: 0, embers: 1, emberMax: cfg.embers,
-      feathers: 0, jars: 0, gliding: false, safe: world.spawn.slice(), home: world.spawn.slice(), knockouts: 0, swing: 0, lastHurt: -999,
-    },
+    hero: Object.assign(E.makeHero({ pos: world.spawn, maxHp: cfg.maxHp, speed: cfg.speed, jump: cfg.jump, h: 1.7, items: [ITEMS.staff, { ...ITEMS.root, count: 2 }] }), {
+      yaw: Math.PI, embers: 1, emberMax: cfg.embers, feathers: 0, jars: 0, gliding: false,
+      safe: world.spawn.slice(), home: world.spawn.slice(), knockouts: 0, downT: 0, swimTicks: 0, beatSwing: 0,
+    }),
+    foes: [],
+    loot: [],
+    shots: [],
     fire: {}, // column index -> ticks of burning left
     ash: {}, // column index -> tick it burned out
     fireCount: 0,
@@ -160,9 +189,25 @@ function spawnLife(state, world) {
     const n = 2 + E.randInt(state, 2);
     for (let i = 0; i < n; i++) {
       const x = at[0] + i * 2; const z = at[1];
-      state.hyenas.push({ id: `hyena${p + 1}-${i}`, pack: p, home: at.slice(), body: E.makeBody({ pos: [x, E.topAt(world, x, z), z], r: 0.45, h: 0.9, step: 0.6 }), yaw: 0, state: 'roam', t: 0, goal: at.slice(), target: null, hits: 0, hunger: E.randInt(state, 60 * T), lunge: [0, 0] });
+      state.hyenas.push({ id: `hyena${p + 1}-${i}`, pack: p, home: at.slice(), body: E.makeBody({ pos: [x, E.topAt(world, x, z), z], r: 0.45, h: 0.9, step: 0.6 }), yaw: 0, state: 'roam', t: 0, goal: at.slice(), target: null, hits: 0, hunger: E.randInt(state, 60 * T), lunge: [0, 0], hp: 3, downT: 0, bit: false, hurtAt: -999, downAt: -999 });
     }
   }
+  // ash raiders squat in the burned hamlets; the hamlets and watch stones keep a find each
+  let r = 0;
+  for (const place of world.places.filter((p) => p.site === 'hamlet' || String(p.id).startsWith('hamlet'))) {
+    for (let i = 0; i < c.raiders; i++) {
+      const def = RAIDERS[i === 2 ? 2 : i % 2];
+      const a = (i / Math.max(1, c.raiders)) * Math.PI * 2;
+      const x = place.pos[0] + Math.sin(a) * 6; const z = place.pos[2] + Math.cos(a) * 6;
+      E.addFoe(state, { ...def, roam: 14, respawn: 180 }, [x, E.topAt(world, x, z), z], `raider${++r}`);
+    }
+  }
+  const finds = [ITEMS.fork, ITEMS.hide, ITEMS.pelt, ITEMS.sling, ITEMS.flint];
+  world.places.filter((p) => p.site === 'watch' || String(p.id).startsWith('watch')).forEach((place, i) => {
+    const it = finds[i % finds.length];
+    const x = place.pos[0] + 2.5; const z = place.pos[2] + 1.5;
+    E.dropLoot(state, it, [x, E.topAt(world, x, z), z]);
+  });
   const wells = E.objectsOfKind(world, 'well');
   for (let i = 0; i < c.flocks; i++) {
     const w = wells[i % Math.max(1, wells.length)];
@@ -196,7 +241,7 @@ function markGone(state, id, regrows = false) {
 // burned or trampled thorn grows back after a while, out of the player's sight line
 function stepRegrowThorn(state, world) {
   if (state.tick % 150 !== 0) return;
-  const p = state.player.body.pos;
+  const p = state.hero.body.pos;
   const back = [];
   for (const [id, t] of Object.entries(state.regrow)) {
     if (state.tick - t < state.cfg.thornRegrowTicks) continue;
@@ -354,28 +399,19 @@ function plumeUnder(state, world, b) {
 
 // ---------------------------------------------------------------- the player
 
-function hurt(state, from, amount, why) {
-  const pl = state.player;
-  if (pl.invuln > 0) return false;
-  pl.hp -= amount;
-  pl.invuln = Math.round(0.8 * T);
-  pl.lastHurt = state.tick;
-  if (from) {
-    const away = E.norm([pl.body.pos[0] - from[0], 0, pl.body.pos[2] - from[2]]);
-    pl.body.vel[0] = away[0] * 6; pl.body.vel[2] = away[2] * 6; pl.body.vel[1] = Math.max(pl.body.vel[1], 3);
-  }
-  emit(state, why || 'hit');
-  return true;
+// the world hurts through the hero kit: armor, guard, the roll's safe frames all count
+function hurt(state, from, amount, why, opts = {}) {
+  const r = E.hurtHero(state, amount, from, opts);
+  if (r === 'hit' || r === 'down') { emit(state, why || 'hurt'); return true; }
+  return false;
 }
 
 function knockout(state) {
-  const pl = state.player;
+  const pl = state.hero;
   pl.knockouts++;
-  pl.hp = state.cfg.maxHp;
-  pl.body.pos = pl.home.slice();
-  pl.body.vel = [0, 0, 0];
+  E.reviveHero(state, pl.home);
   pl.safe = pl.home.slice();
-  pl.invuln = 3 * T;
+  pl.downT = 0;
   emit(state, 'knockout');
 }
 
@@ -421,7 +457,7 @@ function nearestInteract(state, world, b) {
 }
 
 function take(state, world, b) {
-  const pl = state.player;
+  const pl = state.hero;
   const o = nearestInteract(state, world, b);
   if (o?.kind === 'stone') {
     const kind = (o.props.site || '').split('-')[0];
@@ -442,7 +478,7 @@ function take(state, world, b) {
 }
 
 function strike(state, world, b) {
-  const pl = state.player;
+  const pl = state.hero;
   const br = E.objectById(world, 'brazier');
   if (br && !state.goalLit && Math.hypot(br.pos[0] - b.pos[0], br.pos[2] - b.pos[2]) < Math.max(br.size[0], br.size[2]) / 2 + 2 && Math.abs(br.pos[1] - b.pos[1]) < 3) {
     if (pl.embers <= 0) { emit(state, 'no-ember'); return; }
@@ -461,87 +497,79 @@ function strike(state, world, b) {
   emit(state, 'wont-burn');
 }
 
-function beat(state, world, b) {
-  const pl = state.player;
-  pl.swing = 10;
-  const f = E.forward(pl.yaw);
+// beat: every swing of whatever the hero holds beats out the flames in front of it
+function beat(state, world, b, strike) {
+  const f = E.forward(strike.yaw);
   let out = 0;
-  const cx = b.pos[0] + f[0] * 1.6; const cz = b.pos[2] + f[2] * 1.6;
-  const W = world.W; const c = world.cell;
-  for (let dz = -1; dz <= 1; dz++) {
-    for (let dx = -1; dx <= 1; dx++) {
+  const reach = Math.min(2.4, strike.reach) * 0.7;
+  const cx = b.pos[0] + f[0] * reach; const cz = b.pos[2] + f[2] * reach;
+  const c = world.cell;
+  const r = strike.heavy ? 2 : 1;
+  for (let dz = -r; dz <= r; dz++) {
+    for (let dx = -r; dx <= r; dx++) {
       const i = colAt(world, cx + dx * c, cz + dz * c);
       if (i >= 0 && state.fire[i] !== undefined) { delete state.fire[i]; state.fireCount--; state.ash[i] = state.tick; out++; }
     }
   }
   if (out) { state.paintDirty = true; emit(state, 'beat-out'); }
-  // the swing turns to the nearest hyena within reach
-  for (const h of state.hyenas) {
-    const d = E.distXZ(h.body.pos, b.pos);
-    if (d > 3.5 || Math.abs(h.body.pos[1] - b.pos[1]) > 2) continue;
-    const dir = E.norm([h.body.pos[0] - b.pos[0], 0, h.body.pos[2] - b.pos[2]]);
-    pl.yaw = Math.atan2(dir[0], dir[2]);
-    h.hits++;
-    h.body.vel[0] = dir[0] * 9; h.body.vel[2] = dir[2] * 9; h.body.vel[1] = 4;
-    h.state = h.hits >= 2 ? 'flee' : 'recover';
-    h.t = h.hits >= 2 ? 10 * T : Math.round(1.5 * T);
-    h.threat = [b.pos[0], b.pos[2]];
-    emit(state, 'beat-hit');
-  }
-  void W;
 }
 
 function stepPlayer(state, world, inp) {
-  const pl = state.player;
+  const pl = state.hero;
   const b = pl.body;
   const c = state.cfg;
-  if (pl.invuln > 0) pl.invuln--;
-  if (pl.swing > 0) pl.swing--;
+
+  // knocked down: a moment on the ground, then awake at the last camp
+  if (pl.down) {
+    E.stepHero(state, world, inp, { gone: goneSet(state) });
+    if (++pl.downT > 1.5 * T) knockout(state);
+    return;
+  }
 
   if (inp.pressed.b) { emit(state, 'verb:strike'); strike(state, world, b); }
-  if (inp.pressed.y) { emit(state, 'verb:take'); take(state, world, b); }
-  if (inp.pressed.x && pl.swing === 0) { emit(state, 'verb:beat'); beat(state, world, b); }
+  if (inp.pressed.use) { emit(state, 'verb:take'); take(state, world, b); }
 
-  if (inp.moving) pl.yaw = E.turnToward(pl.yaw, Math.atan2(inp.move[0], inp.move[1]), 12 * E.DT);
-  // deep water: the player floats with the feet 0.7 m under the surface (swim is steady, not a flicker)
-  const floor = E.topAt(world, b.pos[0], b.pos[2], b.pos[1] + 0.6, goneSet(state));
-  const swim = world.waterLevel - floor > 1.1 && b.pos[1] < world.waterLevel - 0.2;
+  const before = state.events.length;
+  E.stepHero(state, world, inp, {
+    gone: goneSet(state),
+    // the black basalt is too hot and smooth to climb: heights there come from heat
+    noClimb: (x, z) => E.materialAt(world, x, z) === 'basalt' || E.biomeAt(world, x, z) === 'basalt',
+    beforeMove(hero, input, { swim, climbing }) {
+      // holding jump in the air opens the cloak
+      hero.gliding = !b.onGround && !swim && !climbing && input.held.a && (b.vel[1] < 1 || hero.gliding) && !hero.act;
+      if (!hero.gliding) return;
+      const fall = Math.max(1.2, c.glideFall - c.featherGlide * hero.feathers);
+      const g = world.gravity * E.DT; // moveBody adds gravity after this: aim for -fall after it
+      b.vel[1] = Math.max(b.vel[1], -fall + g);
+      const plume = plumeUnder(state, world, b);
+      if (plume && plume.strength > 0) {
+        b.vel[1] = Math.min(c.riseMax * plume.strength + g, b.vel[1] + c.lift * plume.strength * E.DT);
+        if (plume.strength >= 1) first(state, 'updraft');
+      }
+      const w = windVec(state);
+      b.vel[0] = E.approach(b.vel[0], input.move[0] * c.glideSpeed + w[0] * 0.8, 9 * E.DT);
+      b.vel[2] = E.approach(b.vel[2], input.move[1] * c.glideSpeed + w[1] * 0.8, 9 * E.DT);
+    },
+  });
+  // every swing is a beat at the flames; a jump is the first half of the glide
+  const did = state.events.slice(before);
+  if (did.some((e) => e === 'verb:attack' || e === 'verb:heavy')) emit(state, 'verb:beat');
+  if (did.includes('verb:jump')) emit(state, 'verb:glide');
+  if (pl.strike && pl.beatSwing !== pl.strike.swing) { pl.beatSwing = pl.strike.swing; beat(state, world, b, pl.strike); }
+  const swim = pl.mode === 'swim';
+  if (pl.gliding) pl.mode = 'glide';
 
-  if (inp.pressed.a && (b.onGround || swim)) { b.vel[1] = c.jump + (swim ? 2 : 0); b.onGround = false; emit(state, 'verb:glide'); }
-  pl.gliding = !b.onGround && !swim && inp.held.a && (b.vel[1] < 1 || pl.gliding);
-  if (pl.gliding) {
-    const fall = Math.max(1.2, c.glideFall - c.featherGlide * pl.feathers);
-    // moveBody adds gravity after this: aim for -fall after it
-    const g = world.gravity * E.DT;
-    b.vel[1] = Math.max(b.vel[1], -fall + g);
-    const plume = plumeUnder(state, world, b);
-    if (plume && plume.strength > 0) {
-      b.vel[1] = Math.min(c.riseMax * plume.strength + g, b.vel[1] + c.lift * plume.strength * E.DT);
-      if (plume.strength >= 1) first(state, 'updraft');
-    }
-  }
-  const sp = swim ? 3 : pl.gliding ? c.glideSpeed : c.speed;
-  let tx = inp.move[0] * sp; let tz = inp.move[1] * sp;
-  if (pl.gliding) { const w = windVec(state); tx += w[0] * 0.8; tz += w[1] * 0.8; }
-  const accel = (b.onGround ? 40 : swim ? 20 : 9) * E.DT;
-  b.vel[0] = E.approach(b.vel[0], tx, accel);
-  b.vel[2] = E.approach(b.vel[2], tz, accel);
-  if (swim && !inp.pressed.a && b.vel[1] < 4) b.vel[1] = E.clamp((world.waterLevel - 0.7 - b.pos[1]) * 4, -3, 3) + world.gravity * E.DT;
-  E.moveBody(world, b, [], E.DT, goneSet(state));
-  // swimming into a bank climbs out of the water
-  if (swim && b.hitWall && inp.moving) b.vel[1] = Math.max(b.vel[1], 10);
   // too long in the water (a cliff coast): the waves carry you back to the last safe ground
   pl.swimTicks = swim ? (pl.swimTicks || 0) + 1 : 0;
   if (pl.swimTicks > 25 * T) { b.pos = pl.safe.slice(); b.vel = [0, 0, 0]; pl.swimTicks = 0; emit(state, 'washed'); }
-  pl.mode = swim ? 'swim' : pl.gliding ? 'glide' : !b.onGround ? 'air' : 'walk';
 
   // a hard landing without the cloak hurts
-  if (b.landed && b.landSpeed >= c.hardLanding) hurt(state, null, 1, 'hard-landing');
+  if (b.landed && b.landSpeed >= c.hardLanding) hurt(state, null, 1, 'hard-landing', { unblockable: true });
   // standing in flames: 1 hp at most every 0.8 s, never a loop
-  if (b.onGround && burningAt(state, world, b.pos)) hurt(state, null, 1, 'burn');
+  if (b.onGround && burningAt(state, world, b.pos)) hurt(state, null, 1, 'burn', { unblockable: true });
   // the sea's edge: back to safe ground
   if (b.pos[1] < world.waterLevel - 6) { b.pos = pl.safe.slice(); b.vel = [0, 0, 0]; emit(state, 'washed'); }
-  if (b.onGround && !swim && state.tick % SAFE_EVERY === 0 && !fireNear(state, world, b.pos[0], b.pos[2], 6)) pl.safe = b.pos.slice();
+  if (b.onGround && !swim && state.tick % SAFE_EVERY === 0 && !fireNear(state, world, b.pos[0], b.pos[2], 6) && !foeNear(state, b.pos, 14)) pl.safe = b.pos.slice();
 
   // finds: feathers, fire jars, camps
   for (const o of E.objectsNear(world, b.pos[0], b.pos[2], 6)) {
@@ -557,13 +585,24 @@ function stepPlayer(state, world, inp) {
     }
     if (o.kind === 'pit' && d < 5 && E.distXZ(pl.home, o.pos) > 1) { pl.home = [o.pos[0] + 2, o.pos[1], o.pos[2]]; emit(state, 'camp'); }
   }
-  if (pl.hp <= 0) knockout(state);
+}
+
+const foeNear = (state, p, r) => state.foes.some((f) => f.state !== 'down' && E.distXZ(f.body.pos, p) < r);
+
+// raiders: fire burns them too (1 hp a second while they stand in it)
+function stepRaiders(state, world) {
+  E.stepFoes(state, world, { gone: goneSet(state), near: NEAR });
+  if (state.tick % T !== 0) return;
+  for (const f of state.foes) {
+    if (f.state === 'down' || E.distXZ(f.body.pos, state.hero.body.pos) > NEAR) continue;
+    if (burningAt(state, world, f.body.pos)) { E.damageFoe(state, f, 1, null, 0); emit(state, 'raider-burn'); }
+  }
 }
 
 // ---------------------------------------------------------------- herds, hyenas, finches
 
 function stepHerds(state, world) {
-  const pl = state.player;
+  const pl = state.hero;
   const ppos = pl.body.pos;
   for (const [hi, h] of state.herds.entries()) {
     if (!h.alive) {
@@ -647,11 +686,33 @@ function memberById(state, id) {
 
 function stepHyenas(state, world) {
   const c = state.cfg;
-  const pl = state.player;
+  const pl = state.hero;
   const ppos = pl.body.pos;
   const night = isNight(state);
   for (const [k, h] of state.hyenas.entries()) {
     const near = E.distXZ(h.body.pos, ppos) <= NEAR;
+    if (h.state === 'down') {
+      if (--h.downT <= 0 && Math.hypot(h.home[0] - ppos[0], h.home[1] - ppos[2]) > 60) {
+        h.state = 'roam'; h.hp = 3; h.hits = 0;
+        h.body.pos = [h.home[0], E.topAt(world, h.home[0], h.home[1], Infinity, goneSet(state)), h.home[1]]; h.body.vel = [0, 0, 0];
+      } else if (h.downT <= 0) h.downT = 5 * T;
+      continue;
+    }
+    // the hero's swing lands: knocked back; two blows and it runs, three and it is down
+    if (near) {
+      const s = E.struck(state, h.id, h.body);
+      if (s) {
+        const dir = E.norm([h.body.pos[0] - s.pos[0], 0, h.body.pos[2] - s.pos[2]]);
+        h.hits++; h.hp -= s.dmg;
+        h.hurtAt = state.tick;
+        h.body.vel[0] = dir[0] * (s.knock + 4); h.body.vel[2] = dir[2] * (s.knock + 4); h.body.vel[1] = 4;
+        emit(state, 'beat-hit'); emit(state, 'hit');
+        if (h.hp <= 0) { h.state = 'down'; h.downT = 90 * T; h.downAt = state.tick; emit(state, 'hyena-down'); continue; }
+        h.state = h.hits >= 2 ? 'flee' : 'recover';
+        h.t = h.hits >= 2 ? 10 * T : Math.round(1.5 * T);
+        h.threat = [s.pos[0], s.pos[2]];
+      }
+    }
     if (!near && (state.tick + k) % 15 !== 0) continue;
     const dt = near ? 1 : 15;
     if (h.t > 0) h.t -= dt;
@@ -685,11 +746,18 @@ function stepHyenas(state, world) {
         if (h.t <= 0) {
           const l = Math.hypot(h.lunge[0], h.lunge[1]) || 1;
           h.body.vel[0] = (h.lunge[0] / l) * 9; h.body.vel[2] = (h.lunge[1] / l) * 9; h.body.vel[1] = 2.5;
-          h.state = 'lunge'; h.t = Math.round(0.55 * T);
+          h.state = 'lunge'; h.t = Math.round(0.55 * T); h.bit = false;
         }
         break;
       case 'lunge':
-        if (E.touching(h.body, pl.body, 0.3)) { if (hurt(state, h.body.pos, 1, 'bite')) { h.state = 'recover'; h.t = Math.round(1.4 * T); } }
+        if (E.touching(h.body, pl.body, 0.3) && !h.bit) {
+          h.bit = true;
+          const r = E.hurtHero(state, 1, h.body.pos, { knock: 6 });
+          if (r === 'hit' || r === 'down') emit(state, 'bite');
+          // a parry throws it off balance: it runs
+          if (r === 'parried') { h.state = 'flee'; h.t = 4 * T; h.threat = [ppos[0], ppos[2]]; break; }
+          if (r !== 'dodged') { h.state = 'recover'; h.t = Math.round(1.4 * T); }
+        }
         if (h.t <= 0) { h.state = 'recover'; h.t = Math.round(1.2 * T); }
         break;
       case 'recover':
@@ -779,7 +847,7 @@ function stepStorm(state, world) {
 function stepLightning(state, world) {
   const s = state.storm;
   if (s.phase !== 'strike' || s.strikes >= 3 || s.t % (5 * T) !== 0) return;
-  const p = state.player.body.pos;
+  const p = state.hero.body.pos;
   for (let k = 0; k < 30; k++) {
     const a = E.rand(state) * Math.PI * 2; const r = 80 + E.rand(state) * 180;
     const x = p[0] + Math.sin(a) * r; const z = p[2] + Math.cos(a) * r;
@@ -801,7 +869,7 @@ export function step(state, action) {
   state.events = [];
   if (state.status !== 'running') return state;
   const world = E.worldOf(state);
-  const inp = E.readInput(state, action);
+  const inp = E.readHeroInput(state, action);
   state.tick++;
   state.wind = windNow(state);
   stepStorm(state, world);
@@ -809,6 +877,8 @@ export function step(state, action) {
   stepFire(state, world);
   stepRegrowThorn(state, world);
   stepPlayer(state, world, inp);
+  stepRaiders(state, world);
+  E.stepShots(state, world, { gone: goneSet(state) });
   stepHerds(state, world);
   stepHyenas(state, world);
   stepFlocks(state, world);
@@ -820,11 +890,13 @@ export function step(state, action) {
 // ---------------------------------------------------------------- observe
 
 const MESSAGES = {
-  strike: '火着了', 'wont-burn': '这里烧不起来：要干草或刺丛', 'no-ember': '没有火种了：去火塘、火眼或火边按 L 取',
+  ...E.KIT_MESSAGES,
+  strike: '火着了', 'wont-burn': '这里烧不起来：要干草或刺丛', 'no-ember': '没有火种了：去火塘、火眼或火边按 E 取',
   embers: '取了火种', 'embers-full': '火种已经满了', read: '读了刻石，记进手记', reread: '又读了一遍刻石', nothing: '',
-  'beat-out': '扑灭了一片火', 'beat-hit': '一棍打退了灰鬣',
+  'beat-out': '扑灭了一片火', 'beat-hit': '打中了灰鬣', 'hyena-down': '灰鬣倒下了',
+  'raider-burn': '焦匪被火燎了', 'hero:down': '倒下了……',
   burn: '被火燎了 −1', bite: '被灰鬣咬了 −1', 'hard-landing': '摔得太狠 −1（落地前按住 Space 滑翔）',
-  knockout: '倒下了，在最后歇脚的营地醒来', washed: '游得太久，被浪推回了岸上',
+  knockout: '在最后歇脚的营地醒来', washed: '游得太久，被浪推回了岸上',
   feather: '捡到鸮羽：披风落得更慢', jar: '捡到陶火罐：能多带火种', camp: '在营地歇脚：倒下会在这里醒来',
   'storm-gather': '天暗下来，风大了：干雷暴要来了', 'storm-end': '雷暴过去了', lightning: '一道干雷落进远处的草里',
   stampede: '帚角牛群惊了', 'hyena-crouch': '灰鬣伏低了身子——要扑了', 'hyena-notice': '灰鬣盯上你了',
@@ -846,7 +918,7 @@ function paintOf(state) {
 // smoke marks a fire from afar (not over your head); flames show on the burning columns near you
 function smokeColumns(state, world) {
   const buckets = new Map();
-  const me = state.player.body.pos;
+  const me = state.hero.body.pos;
   let n = 0;
   for (const k of Object.keys(state.fire)) {
     if (++n > 1200) break;
@@ -862,7 +934,7 @@ function smokeColumns(state, world) {
 }
 
 function flames(state, world) {
-  const me = state.player.body.pos;
+  const me = state.hero.body.pos;
   const near = [];
   const c = world.cell; const W = world.W;
   const cx = Math.floor(me[0] / c); const cz = Math.floor(me[2] / c); const R = 20;
@@ -893,20 +965,30 @@ function windName(state) {
 }
 void COMPASS;
 
-function promptFor(state, world) {
-  const pl = state.player; const b = pl.body;
-  const o = nearestInteract(state, world, b);
-  if (o?.kind === 'stone') return state.read.includes(o.id) ? 'L 再读刻石' : 'L 读刻石';
-  if (o?.kind === 'brazier' && !state.goalLit) return pl.embers > 0 ? 'J 点燃古火盆' : '要火种才能点燃古火盆';
-  if ((o && (o.kind === 'pit' || o.kind === 'well' || (o.kind === 'brazier' && state.goalLit))) || fireNear(state, world, b.pos[0], b.pos[2], 2.2)) {
-    return pl.embers < pl.emberMax ? 'L 取火种' : null;
+function wallIsBasalt(world, b) {
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const x = b.pos[0] + dx * (b.r + 0.4); const z = b.pos[2] + dz * (b.r + 0.4);
+    if (E.columnHeight(world, x, z) > b.pos[1] + 1 && E.materialAt(world, x, z) === 'basalt') return true;
   }
+  return false;
+}
+
+function promptFor(state, world) {
+  const pl = state.hero; const b = pl.body;
+  const o = nearestInteract(state, world, b);
+  if (o?.kind === 'stone') return state.read.includes(o.id) ? 'E 再读刻石' : 'E 读刻石';
+  if (o?.kind === 'brazier' && !state.goalLit) return pl.embers > 0 ? 'L 点燃古火盆' : '要火种才能点燃古火盆';
+  if ((o && (o.kind === 'pit' || o.kind === 'well' || (o.kind === 'brazier' && state.goalLit))) || fireNear(state, world, b.pos[0], b.pos[2], 2.2)) {
+    return pl.embers < pl.emberMax ? 'E 取火种' : null;
+  }
+  // the basalt will not be climbed: say so when the player pushes against it
+  if (pl.body.hitWall && E.materialAt(world, b.pos[0], b.pos[2]) !== 'basalt' && wallIsBasalt(world, b)) return '黑石烫手爬不上去：找火或火眼的热气';
   return null;
 }
 
 export function observe(state) {
   const world = E.worldOf(state);
-  const pl = state.player;
+  const pl = state.hero;
   const b = pl.body;
   const p = b.pos;
   const entities = [];
@@ -919,8 +1001,10 @@ export function observe(state) {
   }
   for (const h of state.hyenas) {
     if (E.distXZ(h.body.pos, p) > NEAR) continue;
-    entities.push({ id: h.id, kind: 'hyena', pos: h.body.pos.slice(), yaw: h.yaw, size: [0.8, h.state === 'crouch' ? 0.6 : 0.9, 1.5], color: '#6b6f78', hostile: true, state: h.state === 'crouch' ? 'tele' : h.state });
+    if (h.state === 'down' && state.tick - h.downAt > 3 * T) continue;
+    entities.push({ id: h.id, kind: 'hyena', name: '灰鬣', shape: 'beast', pos: h.body.pos.slice(), yaw: h.yaw, size: [0.8, 0.9, 1.5], color: '#6b6f78', hostile: true, state: h.state === 'crouch' ? 'tele' : h.state, hp: Math.max(0, h.hp), maxHp: 3, hurt: state.tick - h.hurtAt < 6 * T });
   }
+  entities.push(...E.kitEntities(state, p, NEAR));
   for (const f of state.flocks) {
     if (E.distXZ(f.pos, p) > NEAR * 1.5) continue;
     for (let i = 0; i < 7; i++) {
@@ -938,7 +1022,10 @@ export function observe(state) {
     entities.push({ id: 'brazier-flame', kind: 'flame', shape: 'cone', glow: true, pos: [br.pos[0], br.pos[1] + 1.5, br.pos[2]], yaw: 0, size: [2.6, 5 + Math.sin(state.tick / 4), 2.6], color: '#ffb703', hostile: false, state: 'lit' });
   }
   const messages = [];
-  for (const e of state.events) if (MESSAGES[e]) messages.push(MESSAGES[e]);
+  for (const e of state.events) {
+    if (MESSAGES[e]) messages.push(MESSAGES[e]);
+    else if (e.startsWith('hero:loot:')) { const it = pl.bag.find((i) => i.id === e.slice(10)); if (it) messages.push(`捡到${it.name}`); }
+  }
   const dp = dayPart(state);
   const storm = state.storm.phase !== 'calm';
   const daylight = dp < 0.05 ? 0.55 : dp < 0.5 ? 1 : dp < 0.65 ? 0.6 : 0.3;
@@ -950,7 +1037,8 @@ export function observe(state) {
     tickRate: T,
     status: state.status,
     endReason: state.endReason,
-    player: { pos: p.slice(), vel: b.vel.slice(), yaw: pl.yaw, radius: b.r, height: b.h, hp: pl.hp, maxHp: state.cfg.maxHp, onGround: b.onGround, mode: pl.mode, invuln: pl.invuln },
+    player: E.heroView(state),
+    bag: E.bagView(state),
     resources: [{ id: 'embers', name: '火种', value: pl.embers, max: pl.emberMax }],
     abilities: ['glide', 'strike', 'beat', 'take'],
     entities,
@@ -988,7 +1076,8 @@ export function status(state) {
 }
 
 export function unlockAll(state) {
-  const pl = state.player;
+  const pl = state.hero;
+  for (const k of ['knife', 'fork', 'maul', 'sling', 'hide', 'flint']) if (!E.countItem(state, k)) E.giveItem(state, ITEMS[k], true);
   pl.feathers = 3;
   pl.emberMax = state.cfg.embers + 3 * state.cfg.jarEmbers;
   pl.embers = pl.emberMax;
@@ -1028,7 +1117,7 @@ function check(name, fn) {
 
 function hyenaScene(params, at) {
   const s = init({ ...quiet, ...params }, tinyWorld(), 1);
-  s.hyenas.push({ id: 'hy', pack: 0, home: [at[0], at[1]], body: E.makeBody({ pos: [at[0], 1, at[1]], r: 0.45, h: 0.9 }), yaw: 0, state: 'stalk', t: 0, goal: [at[0], at[1]], target: null, hits: 0, hunger: 0, lunge: [0, 0] });
+  s.hyenas.push({ id: 'hy', pack: 0, home: [at[0], at[1]], body: E.makeBody({ pos: [at[0], 1, at[1]], r: 0.45, h: 0.9 }), yaw: 0, state: 'stalk', t: 0, goal: [at[0], at[1]], target: null, hits: 0, hunger: 0, lunge: [0, 0], hp: 3, downT: 0, bit: false, hurtAt: -999, downAt: -999 });
   return s;
 }
 
@@ -1050,14 +1139,14 @@ export const moments = [
     },
     // stand on the well, jump just before the breath, hold the glide up the plume, then drift onto the cliff
     input: (t) => (t < 44 ? {} : t < 82 ? { a: true } : { a: true, move: [1, 0] }),
-    done: (s) => s.player.body.pos[0] > 37 && s.player.body.pos[1] > 11.5 && s.player.hp === s.cfg.maxHp,
+    done: (s) => s.hero.body.pos[0] > 37 && s.hero.body.pos[1] > 11.5 && s.hero.hp === s.cfg.maxHp,
   },
   {
     id: 'beat-lunge', name: '在灰鬣扑起的一刻扑打', core: 'wild', ticks: 60,
     setup(params) { return hyenaScene(params, [24, 31]); },
     // stand facing it; swing as it leaps (it crouches for 0.6 s once within 5 m, leaps at tick 30, would bite at 42)
-    input: (t) => (t < 3 ? { move: [0, 1] } : { x: t >= 37 && t < 40 }),
-    done: (s) => s.player.hp === s.cfg.maxHp && s.hyenas[0].hits >= 1,
+    input: (t) => (t < 3 ? { move: [0, 1] } : { atk: t >= 33 && t < 35 }),
+    done: (s) => s.hero.hp === s.cfg.maxHp && s.hyenas[0].hits >= 1,
   },
 ];
 
@@ -1065,13 +1154,13 @@ export function selfTests() {
   return [
     check('strike: lights dry grass in front and spends an ember; black rock will not burn', () => {
       const s = init({ ...quiet, spread_base: 0, spread_wind: 0 }, tinyWorld({ ops: [{ op: 'rect', min: [0, 24.5], max: [48, 48], height: 1, material: 'basalt' }] }), 1);
-      s.player.yaw = Math.PI; run(s, 2);
+      s.hero.yaw = Math.PI; run(s, 2);
       step(s, { b: true });
-      const lit = s.fireCount > 0 && s.player.embers === 0;
-      s.player.embers = 1; s.player.yaw = 0; run(s, 2);
+      const lit = s.fireCount > 0 && s.hero.embers === 0;
+      s.hero.embers = 1; s.hero.yaw = 0; run(s, 2);
       const before = s.fireCount;
       step(s, { b: true });
-      return lit && s.player.embers === 1 && s.events.includes('wont-burn') && s.fireCount <= before ? true : `lit ${lit}, embers ${s.player.embers}, events ${s.events.join(',')}`;
+      return lit && s.hero.embers === 1 && s.events.includes('wont-burn') && s.fireCount <= before ? true : `lit ${lit}, embers ${s.hero.embers}, events ${s.events.join(',')}`;
     }),
     check('fire runs downwind much faster than upwind', () => {
       const s = init({ ...quiet, spread_base: 0.02, spread_wind: 0.3 }, tinyWorld({ size: [80, 16], spawn: [10, 4] }), 1);
@@ -1110,44 +1199,47 @@ export function selfTests() {
     }),
     check('gliding caps the fall; feathers slow it more; over a fire the heat lifts the glider', () => {
       const w = tinyWorld({ spawn: [24, 24] });
-      const a = init(quiet, w, 1); a.player.body.pos = [24, 30, 24];
+      const a = init(quiet, w, 1); a.hero.body.pos = [24, 30, 24];
       run(a, 40, { a: true });
-      const fall = -a.player.body.vel[1];
-      const b = init(quiet, w, 1); b.player.body.pos = [24, 30, 24]; b.player.feathers = 3;
+      const fall = -a.hero.body.vel[1];
+      const b = init(quiet, w, 1); b.hero.body.pos = [24, 30, 24]; b.hero.feathers = 3;
       run(b, 40, { a: true });
-      const c = init({ ...quiet, burn_s: 60, spread_base: 0, spread_wind: 0 }, w, 1); c.player.body.pos = [24, 12, 24];
+      const c = init({ ...quiet, burn_s: 60, spread_base: 0, spread_wind: 0 }, w, 1); c.hero.body.pos = [24, 12, 24];
       const W = E.worldOf(c);
       for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) ignite(c, W, E.cellIndex(W, 24 + dx * 2, 24 + dz * 2));
       c.wind = { dir: 0, strength: 0 };
-      const y0 = c.player.body.pos[1];
+      const y0 = c.hero.body.pos[1];
       run(c, 30, (i, st) => { st.wind = { dir: 0, strength: 0 }; return { a: true }; });
-      return fall <= 3.01 && -b.player.body.vel[1] < fall - 0.5 && c.player.body.pos[1] > y0 ? true : `fall ${fall.toFixed(2)}, feathered ${(-b.player.body.vel[1]).toFixed(2)}, lifted ${y0} -> ${c.player.body.pos[1].toFixed(2)}`;
+      return fall <= 3.01 && -b.hero.body.vel[1] < fall - 0.5 && c.hero.body.pos[1] > y0 ? true : `fall ${fall.toFixed(2)}, feathered ${(-b.hero.body.vel[1]).toFixed(2)}, lifted ${y0} -> ${c.hero.body.pos[1].toFixed(2)}`;
     }),
     check('an ember well lifts strongly only while it breathes out', () => {
       const lift = (offset) => {
         const s = init(quiet, WELL_WORLD(), 1);
         s.tick = s.cfg.wellPeriod * 3 + offset;
-        s.player.body.pos = [30, 6, 16];
-        const y0 = s.player.body.pos[1];
+        s.hero.body.pos = [30, 6, 16];
+        const y0 = s.hero.body.pos[1];
         run(s, 20, { a: true });
-        return s.player.body.pos[1] - y0;
+        return s.hero.body.pos[1] - y0;
       };
       const out = lift(-2); const inn = lift(60);
       return out > 1 && inn < out - 1 ? true : `exhale ${out.toFixed(2)} m, between ${inn.toFixed(2)} m`;
     }),
-    check('beat: puts out the fire in front', () => {
+    check('beat: a swing of the staff puts out the fire in front', () => {
       const s = init({ ...quiet, burn_s: 60, spread_base: 0, spread_wind: 0 }, tinyWorld(), 1);
       const W = E.worldOf(s);
-      s.player.yaw = 0; run(s, 2);
+      s.hero.yaw = 0; s.hero.body.pos = [24, 1, 22.6]; run(s, 2);
       const i = E.cellIndex(W, 24, 25.6);
       ignite(s, W, i);
-      step(s, { x: true });
-      return s.fire[i] === undefined && s.events.includes('beat-out') ? true : `fire ${s.fire[i]}, events ${s.events.join(',')}`;
+      const seen = [];
+      step(s, { atk: true }); seen.push(...s.events);
+      run(s, 8, (k, st) => { seen.push(...st.events); return {}; });
+      seen.push(...s.events);
+      return s.fire[i] === undefined && seen.includes('beat-out') && seen.includes('verb:beat') ? true : `fire ${s.fire[i]}, events ${seen.join(',')}`;
     }),
     check('a hyena crouches before it leaps (a telegraph), and its bite hurts', () => {
       const s = hyenaScene({}, [24, 31]);
       let crouchAt = -1; let hurtAt = -1;
-      run(s, 120, (i, st) => { if (crouchAt < 0 && st.hyenas[0].state === 'crouch') crouchAt = i; if (hurtAt < 0 && st.player.hp < st.cfg.maxHp) hurtAt = i; return {}; });
+      run(s, 120, (i, st) => { if (crouchAt < 0 && st.hyenas[0].state === 'crouch') crouchAt = i; if (hurtAt < 0 && st.hero.hp < st.cfg.maxHp) hurtAt = i; return {}; });
       return crouchAt >= 0 && hurtAt > crouchAt + 12 ? true : `crouch at ${crouchAt}, hurt at ${hurtAt}`;
     }),
     check('a hyena will not come near a fire: a flame beside you keeps it off', () => {
@@ -1155,7 +1247,7 @@ export function selfTests() {
       const W = E.worldOf(s);
       ignite(s, W, E.cellIndex(W, 24, 28));
       run(s, 150);
-      return s.player.hp === s.cfg.maxHp && s.hyenas[0].state === 'flee' || (s.player.hp === s.cfg.maxHp && s.hyenas[0].state !== 'lunge') ? true : `hp ${s.player.hp}, hyena ${s.hyenas[0].state}`;
+      return s.hero.hp === s.cfg.maxHp && s.hyenas[0].state === 'flee' || (s.hero.hp === s.cfg.maxHp && s.hyenas[0].state !== 'lunge') ? true : `hp ${s.hero.hp}, hyena ${s.hyenas[0].state}`;
     }),
     check('a herd smells fire, stampedes away from it, and flattens thorn on the way', () => {
       const w = tinyWorld({ size: [64, 24], spawn: [10, 24], objects: [] });
@@ -1171,50 +1263,91 @@ export function selfTests() {
     check('take: embers at a camp fire pit; reading a carved stone writes the journal', () => {
       const w = tinyWorld({ sites: [{ id: 'camp', name: '牧人营地', at: [[24, 24]], rotate: false, parts: [{ kind: 'pit', at: [0, 2], size: [2, 1, 2], solid: false }, { kind: 'stone', at: [4, 0], size: [0.8, 1.8, 0.8] }] }], spawn: [10, 10] });
       const s = init(quiet, w, 1);
-      s.player.embers = 0;
-      s.player.body.pos = [24, 1, 24.6]; run(s, 2);
-      step(s, { y: true });
-      const got = s.player.embers === s.player.emberMax;
-      s.player.body.pos = [26.8, 1, 24]; run(s, 2);
-      step(s, { y: true });
-      return got && s.journal.some((j) => j.id === 'camp-1-2') ? true : `embers ${s.player.embers}, journal ${s.journal.map((j) => j.id).join(',')}`;
+      s.hero.embers = 0;
+      s.hero.body.pos = [24, 1, 24.6]; run(s, 2);
+      step(s, { use: true });
+      const got = s.hero.embers === s.hero.emberMax;
+      s.hero.body.pos = [26.8, 1, 24]; run(s, 2);
+      step(s, { use: true });
+      return got && s.journal.some((j) => j.id === 'camp-1-2') ? true : `embers ${s.hero.embers}, journal ${s.journal.map((j) => j.id).join(',')}`;
     }),
     check('a knockout wakes you at the last camp with full health; flames cost at most 1 hp per 0.8 s', () => {
       const s = init({ ...quiet, burn_s: 60, spread_base: 0, spread_wind: 0 }, tinyWorld(), 1);
       const W = E.worldOf(s);
-      s.player.home = [8, 1, 8];
+      s.hero.home = [8, 1, 8];
       ignite(s, W, E.cellIndex(W, 24, 24));
       run(s, 24);
-      const after24 = s.cfg.maxHp - s.player.hp;
+      const after24 = s.cfg.maxHp - s.hero.hp;
       run(s, 200);
-      return after24 <= 1 && s.player.knockouts >= 1 && E.distXZ(s.player.body.pos, [8, 1, 8]) < 3 ? true : `lost in 24 ticks ${after24}, knockouts ${s.player.knockouts}, at ${s.player.body.pos.map((v) => v.toFixed(1))}`;
+      return after24 <= 1 && s.hero.knockouts >= 1 && E.distXZ(s.hero.body.pos, [8, 1, 8]) < 3 ? true : `lost in 24 ticks ${after24}, knockouts ${s.hero.knockouts}, at ${s.hero.body.pos.map((v) => v.toFixed(1))}`;
     }),
     check('deep water: the player floats, and swimming into a bank climbs out', () => {
       const w = tinyWorld({ waterLevel: 0, base: { height: -3, material: 'grass' }, ops: [{ op: 'rect', min: [30, 0], max: [48, 48], height: 1, mode: 'set', material: 'grass' }], spawn: [20, 24] });
       const s = init(quiet, w, 1);
       run(s, 60);
-      const floats = s.player.mode === 'swim' && Math.abs(s.player.body.pos[1] + 0.7) < 0.2;
+      const floats = s.hero.mode === 'swim' && Math.abs(s.hero.body.pos[1] + 0.7) < 0.2;
       run(s, 150, { move: [1, 0] });
-      return floats && s.player.body.onGround && s.player.body.pos[0] > 30 ? true : `floats ${floats} (y ${s.player.body.pos[1].toFixed(2)}, ${s.player.mode}), then at x ${s.player.body.pos[0].toFixed(1)} on ground ${s.player.body.onGround}`;
+      return floats && s.hero.body.onGround && s.hero.body.pos[0] > 30 ? true : `floats ${floats} (y ${s.hero.body.pos[1].toFixed(2)}, ${s.hero.mode}), then at x ${s.hero.body.pos[0].toFixed(1)} on ground ${s.hero.body.onGround}`;
     }),
     check('a long drop hurts without the cloak; gliding down does not', () => {
-      const a = init(quiet, tinyWorld(), 1); a.player.body.pos = [24, 16, 24]; run(a, 60);
-      const b = init(quiet, tinyWorld(), 1); b.player.body.pos = [24, 16, 24]; run(b, 120, { a: true });
-      return a.player.hp === a.cfg.maxHp - 1 && b.player.hp === b.cfg.maxHp ? true : `free fall hp ${a.player.hp}, glide hp ${b.player.hp}`;
+      const a = init(quiet, tinyWorld(), 1); a.hero.body.pos = [24, 16, 24]; run(a, 60);
+      const b = init(quiet, tinyWorld(), 1); b.hero.body.pos = [24, 16, 24]; run(b, 120, { a: true });
+      return a.hero.hp === a.cfg.maxHp - 1 && b.hero.hp === b.cfg.maxHp ? true : `free fall hp ${a.hero.hp}, glide hp ${b.hero.hp}`;
     }),
     check('a dry storm darkens first, then lightning lights grass far from the player', () => {
       const s = init({ ...quiet, first_storm_s: 1 }, tinyWorld({ size: [200, 200], spawn: [200, 200] }), 1);
       run(s, 40 * T);
-      const far = s.strikes.length ? E.distXZ(s.strikes[0].pos, s.player.body.pos) : 0;
+      const far = s.strikes.length ? E.distXZ(s.strikes[0].pos, s.hero.body.pos) : 0;
       return s.firsts.includes('lightning') && far > 60 ? true : `strikes ${s.strikes.length}, distance ${far.toFixed(0)}`;
+    }),
+    check('a raider winds up before it strikes; staff swings knock it down and it drops what it carried', () => {
+      const s = init(quiet, tinyWorld(), 1);
+      E.addFoe(s, { ...RAIDERS[0], drops: [{ item: ITEMS.knife, chance: 1 }] }, [24, 1, 27], 'r1');
+      let windup = -1; let hurtAt = -1;
+      run(s, 90, (i, st) => { if (windup < 0 && st.foes[0].state === 'windup') windup = i; if (hurtAt < 0 && st.hero.hp < st.cfg.maxHp) hurtAt = i; return {}; });
+      const telegraph = windup >= 0 && hurtAt > windup + 6;
+      // now fight back: face it and swing until it is down, then walk over the drop
+      const s2 = init(quiet, tinyWorld(), 1);
+      E.addFoe(s2, { ...RAIDERS[0], drops: [{ item: ITEMS.knife, chance: 1 }] }, [24, 1, 26.5], 'r1');
+      run(s2, 150, (i, st) => ({ atk: i % 14 < 2, move: st.foes[0].state === 'down' && st.loot.length ? [st.loot[0].pos[0] - st.hero.body.pos[0], st.loot[0].pos[2] - st.hero.body.pos[2]] : [0, 0] }));
+      const down = s2.foes[0].state === 'down';
+      return telegraph && down && E.countItem(s2, 'knife') === 1 ? true : `windup at ${windup}, hurt at ${hurtAt}, raider ${s2.foes[0].state} hp ${s2.foes[0].hp}, knife ${E.countItem(s2, 'knife')}`;
+    }),
+    check('fire burns a raider standing in it', () => {
+      const s = init({ ...quiet, burn_s: 60, spread_base: 0, spread_wind: 0 }, tinyWorld({ spawn: [6, 6] }), 1);
+      const W = E.worldOf(s);
+      const f = E.addFoe(s, { ...RAIDERS[2], notice: 1, roam: 0 }, [30, 1, 30], 'r1');
+      ignite(s, W, E.cellIndex(W, 30, 30));
+      run(s, 3 * T + 2);
+      return f.hp < f.maxHp ? true : `hp ${f.hp}/${f.maxHp}`;
+    }),
+    check('the body climbs a grass cliff while stamina lasts, but not the hot basalt', () => {
+      const climbTo = (material) => {
+        const s = init(quiet, tinyWorld({ size: [24, 16], spawn: [20, 16], ops: [{ op: 'rect', min: [24, 0], max: [48, 32], height: 7, mode: 'set', material }] }), 1);
+        let top = 0;
+        run(s, 150, (i, st) => { top = Math.max(top, st.hero.body.pos[1]); return { move: [1, 0] }; });
+        return top;
+      };
+      const grass = climbTo('grass'); const basalt = climbTo('basalt');
+      return grass >= 6.9 && basalt < 2 ? true : `grass cliff reached ${grass.toFixed(1)} m, basalt ${basalt.toFixed(1)} m`;
+    }),
+    check('eating a roasted root (key 2) heals; armor found takes part of a bite', () => {
+      const s = init(quiet, tinyWorld(), 1);
+      s.hero.hp = 2;
+      step(s, { slot: 2 });
+      const healed = s.hero.hp === 4 && E.countItem(s, 'root') === 1;
+      E.giveItem(s, ITEMS.hide);
+      s.hero.hp = 5; s.hero.invuln = 0;
+      E.hurtHero(s, 2, null);
+      return healed && s.hero.hp === 3.5 ? true : `healed ${healed} (hp ${s.hero.hp})`;
     }),
     check('lighting the old brazier: the goal is done, its flame lifts and gives embers', () => {
       const s = init(quiet, tinyWorld({ objects: [{ id: 'brazier', kind: 'brazier', pos: [24, 1, 27], size: [3, 2, 3], solid: false }] }), 1);
-      s.player.yaw = 0; run(s, 2);
+      s.hero.yaw = 0; run(s, 2);
       step(s, { b: true });
-      s.player.embers = 0;
-      step(s, {}); step(s, { y: true });
-      return s.goalLit && observe(s).goal.done && s.player.embers > 0 ? true : `lit ${s.goalLit}, embers ${s.player.embers}`;
+      s.hero.embers = 0;
+      step(s, {}); step(s, { use: true });
+      return s.goalLit && observe(s).goal.done && s.hero.embers > 0 ? true : `lit ${s.goalLit}, embers ${s.hero.embers}`;
     }),
   ];
 }

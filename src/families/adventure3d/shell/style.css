@@ -181,3 +181,35 @@ body.touch .legend { display: none; }
 .atlas-side h3 { margin: 14px 0 6px; color: #ffd166; }
 .atlas-entry { margin-bottom: 8px; line-height: 1.45; }
 .atlas-count, .atlas-hint { color: #9aa6c2; }
+
+/* hero games: half hearts, stamina wheel, foe health, hotbar, bag */
+.heart.half { color: #ef476f; opacity: 0.55; }
+.stamina { position: fixed; left: 0; top: 0; width: 34px; height: 34px; pointer-events: none; }
+.stamina[hidden] { display: none; }
+.stamina svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.stamina circle { fill: none; stroke-width: 5; }
+.stamina .track { stroke: rgba(16, 20, 32, 0.55); }
+.stamina .fill { stroke: #7ee081; stroke-linecap: round; transition: stroke 0.2s; }
+.stamina.tired .fill { stroke: #ef6f47; }
+.foebars { position: fixed; inset: 0; pointer-events: none; }
+.foebar { position: absolute; left: 0; top: 0; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.foebar .fname { font-size: 11px; color: #ffd9c9; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.foebar .ftrack { width: 56px; height: 5px; background: rgba(10, 12, 18, 0.7); border-radius: 3px; overflow: hidden; }
+.foebar .ffill { display: block; height: 100%; background: #ef476f; }
+.hotbar { position: fixed; right: 12px; bottom: 40px; display: flex; gap: 6px; }
+.hotbar[hidden] { display: none; }
+.hotbar .slot { min-width: 64px; max-width: 110px; padding: 5px 8px; border-radius: 8px; background: rgba(14, 18, 26, 0.66); border: 1px solid #39415a; display: flex; align-items: center; gap: 5px; font-size: 12px; color: #e3e8f4; }
+.hotbar .slot.worn { border-color: #ffd166; }
+.hotbar .slot.empty { opacity: 0.4; }
+.hotbar .key { color: #9aa6c2; font-weight: 700; }
+.hotbar .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.bag { position: fixed; right: 12px; top: 50px; width: 320px; max-width: calc(100vw - 32px); max-height: 70vh; overflow: auto; padding: 10px; border-radius: 10px; background: rgba(12, 15, 24, 0.9); border: 1px solid #39415a; z-index: 4; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+.bag[hidden] { display: none; }
+.bag-title { color: #ffd166; font-size: 13px; }
+.bag-empty { color: #9aa6c2; font-size: 13px; }
+.bag-item { display: grid; grid-template-columns: 14px 1fr auto; gap: 2px 6px; align-items: center; text-align: left; padding: 6px 8px; border-radius: 8px; border: 1px solid #2c3347; background: rgba(30, 36, 52, 0.8); color: #e9edf7; font: inherit; font-size: 13px; cursor: pointer; }
+.bag-item.worn { border-color: #ffd166; }
+.bag-item .bag-kind { color: #9aa6c2; font-size: 11px; }
+.bag-item .bag-text { grid-column: 2 / 4; color: #b9c2d8; font-size: 11px; }
+body.touch .hotbar { bottom: 160px; }

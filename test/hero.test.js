@@ -1,0 +1,139 @@
+// The engine's hero kit (openworld/2): the body every hero game's player has. Moves,
+// stamina, swings and combos, the charged blow, the roll's safe frames, guard and parry,
+// climbing, the bag, ready-made foes with telegraphs and loot, shots, and plain-JSON state.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as E from '../src/families/adventure3d/engine/index.js';
+
+let n = 0;
+function scene({ objects = [], items = [], size = [48, 48] } = {}) {
+  const spec = { id: `hero-test-${++n}`, size, cell: 1, quantize: 0, base: { height: 1, material: 'g' }, materials: { g: { color: '#888888' } }, objects, regions: [], spawn: [10, 1, 24] };
+  const world = E.loadWorld(spec);
+  const state = { worldId: world.id, rng: E.seedRng(1), tick: 0, events: [], hero: E.makeHero({ pos: [10, 1, 24], items }), foes: [], loot: [], shots: [] };
+  return { world, state };
+}
+function run(sc, n, act = {}, onTick) {
+  const seen = [];
+  for (let i = 0; i < n; i++) {
+    sc.state.events = []; sc.state.tick++;
+    const inp = E.readHeroInput(sc.state, typeof act === 'function' ? act(i) : act);
+    E.stepHero(sc.state, sc.world, inp, sc.opts || {});
+    E.stepFoes(sc.state, sc.world, {});
+    E.stepShots(sc.state, sc.world);
+    seen.push(...sc.state.events);
+    if (onTick) onTick(i);
+  }
+  return seen;
+}
+const SWORD = { id: 'sword', name: '铁刀', kind: 'weapon', type: 'blade' };
+
+test('hero: the first weapon and armor found are worn; food heals and stacks; the hotbar lists weapons then food', () => {
+  const sc = scene({ items: [SWORD, { id: 'bread', name: '面包', kind: 'food', heal: 2, count: 2 }] });
+  const s = sc.state;
+  assert.equal(E.weaponOf(s.hero).id, 'sword');
+  E.giveItem(s, { id: 'bread', name: '面包', kind: 'food', heal: 2 });
+  assert.equal(E.countItem(s, 'bread'), 3);
+  E.giveItem(s, { id: 'mail', name: '锁甲', kind: 'armor', def: 0.5 });
+  assert.equal(s.hero.equip.armor, 'mail');
+  assert.deepEqual(E.hotbar(s.hero), ['sword', 'bread']);
+  s.hero.hp = 2;
+  run(sc, 1, { slot: 2 });
+  assert.equal(s.hero.hp, 4);
+  assert.equal(E.countItem(s, 'bread'), 2);
+  // armor halves a blow (to the nearest quarter)
+  E.hurtHero(s, 2, null);
+  assert.equal(s.hero.hp, 3);
+});
+
+test('hero: tapping attack chains a combo; holding it charges a heavy blow that costs stamina', () => {
+  const sc = scene({ items: [SWORD] });
+  const taps = run(sc, 60, (i) => ({ atk: i % 10 < 2 }));
+  assert.ok(taps.filter((e) => e === 'verb:attack').length >= 4);
+  assert.ok(sc.state.hero.combo >= 2 || taps.filter((e) => e === 'verb:attack').length >= 5);
+  const sc2 = scene({ items: [SWORD] });
+  const st0 = sc2.state.hero.stamina;
+  const held = run(sc2, 50, (i) => ({ atk: i < 30 }));
+  assert.ok(held.includes('verb:heavy'));
+  assert.ok(sc2.state.hero.stamina < st0);
+});
+
+test('hero: a tap of dodge rolls with safe frames; holding it sprints and drains stamina', () => {
+  const sc = scene();
+  const ev = run(sc, 3, (i) => ({ move: [0, 1], dodge: i < 1 }));
+  assert.ok(ev.includes('verb:dodge'));
+  assert.ok(sc.state.hero.iframes > 0);
+  assert.equal(E.hurtHero(sc.state, 1, [10, 1, 30]), 'dodged');
+  const sc2 = scene();
+  run(sc2, 30, { move: [0, 1], dodge: true });
+  assert.equal(sc2.state.hero.mode, 'sprint');
+  assert.ok(sc2.state.hero.stamina < 100);
+});
+
+test('hero: guarding blocks a blow from the front; just after raising the guard it parries and staggers the foe', () => {
+  const sc = scene();
+  const s = sc.state;
+  s.hero.yaw = 0;
+  const foe = E.addFoe(s, { type: 'skirmisher' }, [10, 1, 26], 'f');
+  run(sc, 2, { guard: true });
+  assert.equal(E.hurtHero(s, 1, foe.body.pos, { by: foe }), 'parried');
+  assert.equal(foe.state, 'stagger');
+  run(sc, 10, { guard: true });
+  assert.equal(E.hurtHero(s, 1, foe.body.pos, { by: foe }), 'blocked');
+  assert.equal(s.hero.hp, s.hero.maxHp);
+  // from behind the guard does nothing
+  s.hero.invuln = 0;
+  assert.equal(E.hurtHero(s, 1, [10, 1, 20]), 'hit');
+});
+
+test('hero: pushing into a wall climbs it while stamina lasts and mantles over the top; noClimb walls stop it', () => {
+  const wall = { id: 'wall', kind: 'wall', pos: [14, 1, 24], size: [2, 6, 10], solid: true };
+  const sc = scene({ objects: [wall] });
+  let top = 0;
+  run(sc, 120, { move: [1, 0] }, () => { top = Math.max(top, sc.state.hero.body.pos[1]); });
+  assert.ok(top >= 6.9, `climbed to ${top}`);
+  assert.ok(sc.state.hero.stamina < 100);
+  const sc2 = scene({ objects: [wall] });
+  sc2.opts = { noClimb: (x) => x > 12.5 };
+  let top2 = 0;
+  run(sc2, 120, { move: [1, 0] }, () => { top2 = Math.max(top2, sc2.state.hero.body.pos[1]); });
+  assert.ok(top2 < 2, `climbed a forbidden wall to ${top2}`);
+});
+
+test('foes: notice, wind up (a telegraph) before striking; swings knock them down and they drop loot that is picked up', () => {
+  const sc = scene({ items: [SWORD] });
+  const s = sc.state;
+  E.addFoe(s, { type: 'skirmisher', drops: [{ item: { id: 'hide', name: '皮甲', kind: 'armor', def: 0.2 }, chance: 1 }] }, [14, 1, 24], 'f');
+  let windupAt = -1; let hurtAt = -1;
+  run(sc, 80, {}, (i) => { if (windupAt < 0 && s.foes[0].state === 'windup') windupAt = i; if (hurtAt < 0 && s.hero.hp < s.hero.maxHp) hurtAt = i; });
+  assert.ok(windupAt >= 0 && hurtAt >= windupAt + 8, `windup ${windupAt}, hurt ${hurtAt}`);
+  const ev = run(sc, 200, (i) => (s.foes[0].state === 'down' && s.loot.length ? { move: [s.loot[0].pos[0] - s.hero.body.pos[0], s.loot[0].pos[2] - s.hero.body.pos[2]] } : { atk: i % 12 < 2 }));
+  assert.ok(ev.includes('foe:down'));
+  assert.equal(s.hero.equip.armor, 'hide');
+});
+
+test('foes: an archer keeps its distance and its shots hurt; the hero can shoot back with a bow', () => {
+  const sc = scene({ items: [{ id: 'bow', name: '弓', kind: 'weapon', type: 'bow' }] });
+  const s = sc.state;
+  E.addFoe(s, { type: 'archer', hp: 2 }, [24, 1, 24], 'a');
+  let hurt = false;
+  run(sc, 150, {}, () => { if (s.hero.hp < s.hero.maxHp) hurt = true; });
+  assert.ok(hurt, 'archer never hit');
+  s.hero.yaw = Math.PI / 2;
+  const ev = run(sc, 120, (i) => ({ atk: i % 20 < 2 }));
+  assert.ok(ev.includes('foe:hit'));
+});
+
+test('hero state is plain JSON: a copy plays on identically; the views have what the shell draws', () => {
+  const a = scene({ items: [SWORD] });
+  E.addFoe(a.state, { type: 'brute' }, [16, 1, 24], 'b');
+  run(a, 30, (i) => ({ move: [1, 0], atk: i % 9 < 2 }));
+  const ents = E.kitEntities(a.state, a.state.hero.body.pos);
+  assert.ok(ents.some((e) => e.shape === 'humanoid' && e.hostile && Number.isFinite(e.hp)));
+  const b = { world: a.world, state: JSON.parse(JSON.stringify(a.state)) };
+  const act = (i) => ({ move: [Math.sin(i / 7), Math.cos(i / 5)], atk: i % 11 < 2, dodge: i % 37 < 2, guard: i % 50 > 40 });
+  run(a, 200, act); run(b, 200, act);
+  assert.equal(E.hashValue(a.state), E.hashValue(b.state));
+  const v = E.heroView(a.state);
+  for (const k of ['pos', 'vel', 'yaw', 'hp', 'maxHp', 'stamina', 'staminaMax', 'mode', 'anim', 'equip']) assert.ok(k in v, k);
+  assert.ok(E.bagView(a.state).items.some((i) => i.id === 'sword' && i.worn));
+});

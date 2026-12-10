@@ -30,7 +30,7 @@
       "id": "glide",
       "name": "跳 / 滑翔",
       "input": "a: press to jump, hold in the air",
-      "does": "jump 8.5 m/s; holding caps the fall at 3 m/s (0.3 less per owl feather); over heat it rises"
+      "does": "jump 8.5 m/s; holding in the air caps the fall at 3 m/s (0.3 less per owl feather); over heat it rises. The body climbs any grass or rock wall while stamina lasts, but not the hot basalt"
     },
     {
       "id": "strike",
@@ -41,13 +41,13 @@
     {
       "id": "beat",
       "name": "扑打",
-      "input": "x",
-      "does": "beat out the fire in a 3x3 patch ahead; strike the nearest hyena within 3.5 m (twice and it runs)"
+      "input": "atk: every swing of the held weapon",
+      "does": "every swing (light or held heavy) beats out the fire in a 3x3 patch ahead (5x5 when heavy); the same swing hits hyenas and raiders"
     },
     {
       "id": "take",
       "name": "取 / 读",
-      "input": "y",
+      "input": "use",
       "does": "fill the ember pouch at a camp fire pit, an ember well, a fire or the lit brazier; read a carved stone into the journal"
     }
   ],
@@ -212,6 +212,20 @@
       "wants": "fire",
       "reacts": "fly to the nearest fire within 300 m",
       "hostile": false
+    },
+    {
+      "id": "raider",
+      "name": "焦匪",
+      "biomes": [
+        "prairie"
+      ],
+      "count": "3 in each burned hamlet (a knife, a sling, a chief with a maul)",
+      "routine": "squat in the ruins of the hamlet they burned, roam 14 m",
+      "wants": "what you carry",
+      "fears": "nothing, but standing in fire burns them 1 a second",
+      "reacts": "chase anyone they see within 18 m; slingers keep 11 m away; a parry or a heavy blow staggers them",
+      "hostile": true,
+      "telegraph": "raise the knife, the maul or the sling for half a second before the blow (flashes red)"
     }
   ],
   "ecology": [
@@ -316,6 +330,12 @@
       "name": "刻石",
       "where": "every site",
       "gives": "the island's rules, in the journal"
+    },
+    {
+      "id": "gear",
+      "name": "兵器和护具",
+      "where": "by the watch stones (a fork, hide armor, a hyena pelt, a sling, a flint charm) and on beaten raiders (bone knives, slings, the chief's maul)",
+      "gives": "reach, damage, armor, stamina: the bag (Tab) and keys 1-4"
     }
   ],
   "events": [

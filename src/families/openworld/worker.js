@@ -26,7 +26,9 @@ import { LIMITS, terrainSight, sizeOf, measureWorld } from './measure.js';
 
 const REQUIRED = ['meta', 'init', 'step', 'observe', 'status', 'hashState', 'selfTests'];
 const STATUSES = new Set(['running', 'won', 'lost']);
-export const CONTRACT = 'openworld/1';
+export const CONTRACT = 'openworld/2';
+// openworld/1: the rules own the player's body; openworld/2: the player is the engine's hero kit
+export const CONTRACTS = ['openworld/1', 'openworld/2'];
 
 async function readStdin() {
   const chunks = [];
@@ -107,7 +109,7 @@ export function observeProblems(o) {
 function randomAgent(seed) {
   const r = rng(seed);
   let dir = [0, 0]; let until = 0;
-  const hold = { a: 0, b: 0, x: 0, y: 0 };
+  const hold = { a: 0, b: 0, x: 0, y: 0, atk: 0, guard: 0, dodge: 0, use: 0 };
   return (obs) => {
     if (obs.tick >= until) {
       const a = r() * Math.PI * 2;
@@ -116,9 +118,10 @@ function randomAgent(seed) {
       until = obs.tick + 15 + Math.floor(r() * 60);
     }
     const act = { move: dir };
-    for (const k of ['a', 'b', 'x', 'y']) {
+    for (const k of Object.keys(hold)) {
       if (hold[k] > 0) { hold[k]--; act[k] = true; } else if (r() < 0.04) { hold[k] = r() < 0.5 ? 1 : 2 + Math.floor(r() * 40); act[k] = true; }
     }
+    if (r() < 0.01) act.slot = 1 + Math.floor(r() * 4);
     return act;
   };
 }
@@ -155,8 +158,10 @@ export function wanderAgent(seed, world = null) {
     if (swimming > 90) { heading += Math.PI * (0.75 + r() * 0.5); swimming = 0; until = obs.tick + 300; }
     const act = { move: [Math.sin(heading), Math.cos(heading)] };
     if (stuck > 6 && obs.tick % 20 < 3) act.a = true;
-    if (obs.prompt && obs.tick % 40 < 2) act[['y', 'b', 'x'][Math.floor(obs.tick / 40) % 3]] = true;
-    if (r() < 0.004) act[['b', 'x', 'y'][Math.floor(r() * 3)]] = true;
+    if (obs.prompt && obs.tick % 40 < 2) act[['y', 'b', 'x', 'use'][Math.floor(obs.tick / 40) % 4]] = true;
+    if (r() < 0.004) act[['b', 'x', 'y', 'use'][Math.floor(r() * 4)]] = true;
+    // a person swings at what attacks them
+    if ((obs.entities || []).some((e) => e.hostile && e.state !== 'down' && Math.hypot(e.pos[0] - p[0], e.pos[2] - p[2]) < 3) && obs.tick % 12 < 2) act.atk = true;
     return act;
   };
 }
@@ -228,7 +233,7 @@ async function main() {
   const missing = REQUIRED.filter((k) => !(k in logic));
   const m = logic.meta || {};
   const metaProblems = [];
-  if (m.contract !== CONTRACT) metaProblems.push(`meta.contract must be '${CONTRACT}'`);
+  if (!CONTRACTS.includes(m.contract)) metaProblems.push(`meta.contract must be '${CONTRACT}'`);
   if (m.tickRate !== 30) metaProblems.push('meta.tickRate must be 30');
   if (!m.controls || typeof m.controls !== 'object') metaProblems.push('meta.controls must be { a, b, x, y } labels');
   if (!Array.isArray(m.verbs)) metaProblems.push('meta.verbs must list the verb ids');
