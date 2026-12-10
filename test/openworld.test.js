@@ -59,7 +59,7 @@ test('world checks: a small world and a site missing from the blueprint are name
 });
 
 test('normalize: objectives dropped, actors become inhabitants, ids slugged; kinds list becomes a map', () => {
-  const raw = { ...structuredClone(ex.design), objectives: [{ id: 'x' }], actors: [{ id: 'Sand Worm', name: '沙虫', biomes: 'Dunes, rock', hostile: 'true' }], biomes: [{ id: 'Dunes', name: '沙丘' }], goal: '点亮灯塔' };
+  const raw = { ...structuredClone(ex.design), objectives: [{ id: 'x' }], actors: [{ id: 'Sand Worm', name: '沙虫', biomes: 'Dunes, rock', hostile: 'true' }], biomes: [{ id: 'Dunes', name: '沙丘' }, { id: 'Rock', name: '岩' }], goal: '点亮灯塔' };
   delete raw.inhabitants;
   const { value: d, fixes } = normalizeDesign(raw);
   assert.equal(d.objectives, undefined);
