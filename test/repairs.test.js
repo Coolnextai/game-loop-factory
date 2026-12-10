@@ -34,3 +34,16 @@ test('the bench knows edits that do not apply and modules that do not parse', ()
   assert.equal(classify('code', 'patch: edit 2 ("if (x) continue;"): the text to find is not in the module: copy whole lines exactly from it'), 'edits');
   assert.equal(classify('code', "logic.js does not parse: Identifier 'bell' has already been declared at line 613"), 'contract');
 });
+
+test('an inhabitant in a biome the world does not have keeps the biomes it has', async () => {
+  const { normalizeDesign } = await import('../src/families/openworld/normalize.js');
+  const { checkDesign } = await import('../src/families/openworld/checks.js');
+  const ow = await import('../src/families/openworld/index.js');
+  const d = structuredClone((await ow.exampleAnswer()).design);
+  const a = d.inhabitants[0];
+  a.biomes = [...a.biomes, 'drowned'];
+  const n = normalizeDesign(d);
+  assert.ok(n.fixes.some((f) => f.startsWith(`inhabitant ${a.id}: drowned is not a biome of this world: dropped`)), n.fixes.join('\n'));
+  assert.ok(!n.value.inhabitants[0].biomes.includes('drowned'));
+  assert.deepEqual(checkDesign(n.value).filter((p) => /unknown biomes/.test(p)), []);
+});

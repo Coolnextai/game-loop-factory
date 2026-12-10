@@ -71,6 +71,14 @@ export function normalizeDesign(raw) {
       x.biomes = arr(x.biomes).map((b) => biome(slug(b)) || slug(b));
     }
   }
+  // an inhabitant in a biome the world does not have keeps the biomes it does have (none: anywhere)
+  const knownBiomes = new Set(d.biomes.map((b) => b.id));
+  for (const a of d.inhabitants) {
+    const bad = a.biomes.filter((b) => !knownBiomes.has(b));
+    if (!bad.length || !knownBiomes.size) continue;
+    a.biomes = a.biomes.filter((b) => knownBiomes.has(b));
+    fixes.push(`inhabitant ${a.id}: ${bad.join(', ')} is not a biome of this world: dropped${a.biomes.length ? '' : ' (it lives anywhere)'}`);
+  }
   for (const s of d.sites) s.count = num(s.count);
   for (const c of d.core) {
     if (typeof c.changesWhat === 'string') c.changesWhat = c.changesWhat.split(/[,;，、\s]+/).filter(Boolean);
