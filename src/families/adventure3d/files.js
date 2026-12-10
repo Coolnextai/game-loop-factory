@@ -52,13 +52,13 @@ export async function initGameProject(dir, wish, family = 'adventure3d') {
  * Write a full answer { design, world, logic_js, params, params_schema } into the project.
  * family and md (design -> GAME.md text) are the family's own.
  */
-export async function writeGameFiles(dir, ans, { family = 'adventure3d', md = gameMd } = {}) {
+export async function writeGameFiles(dir, ans, { family = 'adventure3d', md = gameMd, controls = controlsLine } = {}) {
   const g = path.join(dir, 'game');
   await fs.mkdir(g, { recursive: true });
   for (const [f, s] of Object.entries(sourcesOf(ans))) await fs.writeFile(path.join(g, f), s);
   await fs.writeFile(path.join(g, 'params.schema.json'), `${JSON.stringify(ans.params_schema, null, 1)}\n`);
   await fs.writeFile(path.join(dir, 'GAME.md'), md(ans.design));
-  await fs.writeFile(path.join(dir, 'game.json'), `${JSON.stringify({ family, title: ans.design.title, controls: controlsLine(ans.design) }, null, 1)}\n`);
+  await fs.writeFile(path.join(dir, 'game.json'), `${JSON.stringify({ family, title: ans.design.title, controls: controls(ans.design) }, null, 1)}\n`);
   return [];
 }
 

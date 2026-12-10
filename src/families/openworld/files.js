@@ -4,7 +4,18 @@
 import * as adventure from '../adventure3d/files.js';
 
 export const FAMILY = 'openworld';
-export const { controlsLine, sourcesOf, readCurrentAnswer } = adventure;
+export const { sourcesOf, readCurrentAnswer } = adventure;
+
+// hero games (openworld/2): the kit's keys first, then the world's own verbs on L U I (or on the kit's buttons)
+const HERO_KEYS = { a: 'Space', b: 'L', x: 'U', y: 'I', atk: 'J', use: 'E', guard: 'K', dodge: 'Shift' };
+export function controlsLine(design) {
+  const by = {};
+  for (const v of design.verbs || []) {
+    const k = /^\s*(a|b|x|y|atk|use|guard|dodge)\b/i.exec(v.input || '')?.[1]?.toLowerCase();
+    if (k) (by[k] ||= []).push(v.name || v.id);
+  }
+  return ['WASD 移动', 'J 攻击', 'K 格挡', 'Shift 翻滚', ...Object.entries(by).map(([k, names]) => `${HERO_KEYS[k]} ${names.join('/')}`)].join(' · ');
+}
 
 const list = (v) => (Array.isArray(v) ? v : []);
 
@@ -25,4 +36,4 @@ export function gameMd(d) {
 }
 
 export const initGameProject = (dir, wish) => adventure.initGameProject(dir, wish, FAMILY);
-export const writeGameFiles = (dir, ans) => adventure.writeGameFiles(dir, ans, { family: FAMILY, md: gameMd });
+export const writeGameFiles = (dir, ans) => adventure.writeGameFiles(dir, ans, { family: FAMILY, md: gameMd, controls: controlsLine });
