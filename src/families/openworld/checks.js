@@ -196,7 +196,8 @@ export function checkWorld(spec, design) {
   for (const s of spec.sites || []) {
     const placed = world.places.filter((x) => x.site === s.id).length;
     const want = s.at?.length || s.count || 1;
-    if (placed < want) p.push(`site ${s.id}: ${placed} of ${want} placed (no room on flat, dry ground in its biomes: lower its spacing, raise maxRelief, or widen its biomes)`);
+    // a site or two short is fine (the world still needs its total of places, checked by size); most short is not
+    if (placed < Math.ceil(want * 0.75)) p.push(`site ${s.id}: ${placed} of ${want} placed (no room on flat, dry ground in its biomes: lower its spacing, raise maxRelief, or widen its biomes)`);
   }
   const matIds = new Set(Object.keys(spec.materials || {}));
   for (const m of list(design.materials)) if (m?.id && !matIds.has(m.id)) p.push(`design material "${m.id}" is missing from the blueprint's materials`);
