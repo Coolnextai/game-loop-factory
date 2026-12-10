@@ -1,0 +1,894 @@
+{
+  "format": "glf-bench-score/1",
+  "mode": "run",
+  "at": "2026-12-10T18:55:19.103Z",
+  "platform": {
+    "commit": "0d91fb7",
+    "engine": "0.4.2",
+    "provider": "deepseek",
+    "model": "deepseek-flash"
+  },
+  "sources": [
+    "bench-base"
+  ],
+  "jobs": 36,
+  "excluded": {
+    "interrupted": 0,
+    "open": 0
+  },
+  "ready": 29,
+  "firstPass": 5,
+  "byKind": {
+    "create": {
+      "jobs": 20,
+      "ready": 13,
+      "firstPass": 0,
+      "avgMinutes": 17.2,
+      "avgCost": 1.16
+    },
+    "revise": {
+      "jobs": 16,
+      "ready": 16,
+      "firstPass": 5,
+      "avgMinutes": 7.5,
+      "avgCost": 0.62
+    }
+  },
+  "stages": {
+    "design": {
+      "jobs": 36,
+      "first": 28,
+      "avgTries": 1.22
+    },
+    "world": {
+      "jobs": 30,
+      "first": 23,
+      "avgTries": 1.23
+    },
+    "code": {
+      "jobs": 36,
+      "first": 5,
+      "avgTries": 2.47
+    }
+  },
+  "codeTries": {
+    "whole": {
+      "n": 89,
+      "avgSeconds": 217.7,
+      "avgCost": 0.28
+    },
+    "patch": {
+      "n": 0,
+      "avgSeconds": null,
+      "avgCost": null
+    }
+  },
+  "selfAccept": {
+    "changes": 16,
+    "said": 0,
+    "met": 0,
+    "shippedUnmet": 0
+  },
+  "minutes": 462.7,
+  "wastedMinutes": 307.1,
+  "wasteShareTime": 0.66,
+  "cost": 33.05,
+  "wastedCost": 21.67,
+  "wasteShareCost": 0.66,
+  "currency": "CNY",
+  "classes": [
+    {
+      "id": "selftest",
+      "label": "自测、技巧时刻和规则对不上",
+      "rejections": 48,
+      "jobs": 27,
+      "wastedMinutes": 133.3,
+      "wastedCost": 9.95,
+      "fix": "引擎给自测场景工具和骨架；非主线自测不退回",
+      "examples": [
+        "selftests: sow: spores drift downwind and grow a walkable knot bridge after the delay: spores 3, bridges 0; a bridge softens and rots away after its life: born ",
+        "selftests: shake: a swing warns the caps above and bursts a spore pod for +1 spore: capOv {}, spores 3",
+        "selftests: choke: breath runs out and the current washes the hero ashore, costing one life: x 39.99532704900641, spores 1, hp 2"
+      ]
+    },
+    {
+      "id": "behavior",
+      "label": "规则行为",
+      "rejections": 29,
+      "jobs": 20,
+      "wastedMinutes": 77.9,
+      "wastedCost": 4.96,
+      "fix": "套件统一给：受伤后无敌、动作事件、消息限频、开局安全、醒来地点",
+      "examples": [
+        "verbs are used: no 'verb:<id>' event for shake in play (emit 'verb:<id>' when the verb happens; check its input)",
+        "goal: not done on arrival: a newcomer who walks straight at the far goal (231 m away) and presses E is done 60.8 s after the start; the far goal ends an hour in",
+        "goal: where the world put it: observe().goal is at [506, 358] (294 m from the spawn), but the design's goal object \"tea-king\" stands at [480, 400] (257 m from t"
+      ]
+    },
+    {
+      "id": "contract",
+      "label": "契约、确定性、崩溃",
+      "rejections": 15,
+      "jobs": 11,
+      "wastedMinutes": 28,
+      "wastedCost": 2.37,
+      "fix": "引擎接口和静态检查",
+      "examples": [
+        "logic.js has 2518 lines; keep it under 2500",
+        "logic.js has 2669 lines; keep it under 2500",
+        "random players: no crash: TypeError: Cannot read properties of undefined (reading '0') |     at Module.step (file:///tmp/claude-0/s/360832608192/scratchpad/benc"
+      ]
+    },
+    {
+      "id": "layout",
+      "label": "世界布局",
+      "rejections": 9,
+      "jobs": 8,
+      "wastedMinutes": 20,
+      "wastedCost": 1.28,
+      "fix": "世界生成器保证：地点间距、走得通的路、看得见的地标",
+      "examples": [
+        "site sunkentower: 1 of 2 placed (no room on flat, dry ground in its biomes: lower its spacing, raise maxRelief, or widen its biomes)",
+        "site lookout: 2 of 3 placed (no room on flat, dry ground in its biomes: lower its spacing, raise maxRelief, or widen its biomes)",
+        "site iceroad: 1 of 4 placed (no room on flat, dry ground in its biomes: lower its spacing, raise maxRelief, or widen its biomes)"
+      ]
+    },
+    {
+      "id": "fight",
+      "label": "打架",
+      "rejections": 8,
+      "jobs": 7,
+      "wastedMinutes": 15.3,
+      "wastedCost": 1.21,
+      "fix": "敌人从套件原型里选、数值限定区间；生成点由引擎放在走得到的地方",
+      "examples": [
+        "foes: the hero can reach them: 18 of 50 foes stand where the hero cannot get within a swing of them (walls the rules forbid climbing are passed only as high as ",
+        "foes: the hero can reach them: 6 of 17 foes stand where the hero cannot get within a swing of them (walls the rules forbid climbing are passed only as high as a",
+        "fight: a fair fight: crashed: TypeError: Cannot read properties of undefined (reading 'length') |     at sinkholeAt (file:///tmp/claude-0/s/360832608192/scratch"
+      ]
+    },
+    {
+      "id": "xref",
+      "label": "前后对不上号、格式不对",
+      "rejections": 9,
+      "jobs": 6,
+      "wastedMinutes": 16.3,
+      "wastedCost": 0.88,
+      "fix": "规范化时自动修：未知 id、同名、按键写法、漏掉的地点",
+      "examples": [
+        "inhabitant hook-gang: drops name unknown gear copper-coil, copper-coil (gear ids, or the ids of the world's resources and finds)",
+        "inhabitant granny: drops name unknown gear echo-shell (gear ids, or the ids of the world's resources and finds)",
+        "inhabitant crab: drops name unknown gear crabmeat (gear ids, or the ids of the world's resources and finds)"
+      ]
+    },
+    {
+      "id": "provider",
+      "label": "模型出错或被打断",
+      "rejections": 1,
+      "jobs": 1,
+      "wastedMinutes": 7.9,
+      "wastedCost": 0.55,
+      "fix": "不是平台的问题：输出被截断、没有 key、余额不足、进程中断",
+      "examples": [
+        "model: DeepSeek output hit max_tokens (128000); raise maxTokens"
+      ]
+    },
+    {
+      "id": "content",
+      "label": "设计缺东西",
+      "rejections": 3,
+      "jobs": 3,
+      "wastedMinutes": 4.4,
+      "wastedCost": 0.25,
+      "fix": "填空：结构里写死数量和必填项",
+      "examples": [
+        "at least the first verbs must be available from the start",
+        "biome drowned: say how it feels and what it offers the player",
+        "core: 1 to 3 systems that carry the premise (now 4)"
+      ]
+    }
+  ],
+  "accept": {
+    "changes": 20,
+    "made": 16,
+    "judged": 16,
+    "passed": 14,
+    "alreadyBefore": 8,
+    "failed": [
+      "yundao: 让主角能爬上更高的崖壁（6.5 vs 6.5）",
+      "zhuhai: 让主角能游过深水（false vs true）"
+    ]
+  },
+  "perJob": [
+    {
+      "wish": "wish-20261210-143336-50070b",
+      "case": "baolu",
+      "kind": "create",
+      "text": "巨型蘑菇森林，孢子随风飘，落到哪里就长出新的路",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 4
+      },
+      "minutes": 22,
+      "cost": 1.52,
+      "wastedCost": 1.14,
+      "classes": [
+        "provider",
+        "selftest",
+        "fight",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-143336-50070b",
+      "case": "baolu",
+      "kind": "revise",
+      "text": "让主角能游过深水",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 2,
+        "code": 2
+      },
+      "minutes": 13.5,
+      "cost": 1,
+      "wastedCost": 0.64,
+      "classes": [
+        "layout",
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-143336-50070b",
+      "case": "baolu",
+      "kind": "revise",
+      "text": "再加一种新的地点，里面有能拿走的东西",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 2
+      },
+      "minutes": 7,
+      "cost": 0.68,
+      "wastedCost": 0.28,
+      "classes": [
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-150450-61edc2",
+      "case": "caoyuan",
+      "kind": "create",
+      "text": "一片跟着季节挪动的草原，牧群跟着草走，狼群跟着牧群走",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 17.7,
+      "cost": 1.24,
+      "wastedCost": 0.78,
+      "classes": [
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-150450-61edc2",
+      "case": "caoyuan",
+      "kind": "revise",
+      "text": "再加一种会在远处放箭或者扔东西的敌人",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 0,
+        "code": 3
+      },
+      "minutes": 7.4,
+      "cost": 0.77,
+      "wastedCost": 0.5,
+      "classes": [
+        "contract",
+        "fight"
+      ]
+    },
+    {
+      "wish": "wish-20261210-150450-61edc2",
+      "case": "caoyuan",
+      "kind": "revise",
+      "text": "地方太稀了，走半天什么都碰不到：地点再多一些、近一些",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 2
+      },
+      "minutes": 6.6,
+      "cost": 0.71,
+      "wastedCost": 0.28,
+      "classes": [
+        "contract"
+      ]
+    },
+    {
+      "wish": "wish-20261210-162056-9bc8f8",
+      "case": "chayuan",
+      "kind": "create",
+      "text": "高山上的茶园梯田，云雾每天早上漫上来，挑夫要在雾散前把茶送下山",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 2,
+        "code": 3
+      },
+      "minutes": 16.1,
+      "cost": 1.18,
+      "wastedCost": 0.81,
+      "classes": [
+        "layout",
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-155907-f85c25",
+      "case": "famu",
+      "kind": "create",
+      "text": "寒带针叶林里的伐木营地，冬天湖面冻成了路，熊在找过冬的粮",
+      "outcome": "failed",
+      "tries": {
+        "design": 1,
+        "world": 2,
+        "code": 3
+      },
+      "minutes": 21.8,
+      "cost": 1.38,
+      "wastedCost": 1.38,
+      "classes": [
+        "layout",
+        "selftest",
+        "behavior",
+        "contract"
+      ]
+    },
+    {
+      "wish": "wish-20261210-155907-d0bfa4",
+      "case": "fengche",
+      "kind": "create",
+      "text": "满是风车的丘陵，风推着磨坊和吊桥，盗贼专挑没风的日子出来",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 14,
+      "cost": 0.99,
+      "wastedCost": 0.54,
+      "classes": [
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-153108-4487fa",
+      "case": "hongfan",
+      "kind": "create",
+      "text": "大河的冲积平原，雨季洪水淹掉村子，旱季河床露出古城的遗迹",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 12.7,
+      "cost": 0.96,
+      "wastedCost": 0.47,
+      "classes": [
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-153108-4487fa",
+      "case": "hongfan",
+      "kind": "revise",
+      "text": "把最终目标挪到离出生点至少四百米远的地方，路上要经过几处有人的地方",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 2
+      },
+      "minutes": 8.3,
+      "cost": 0.73,
+      "wastedCost": 0.27,
+      "classes": [
+        "selftest",
+        "fight",
+        "behavior",
+        "contract"
+      ]
+    },
+    {
+      "wish": "wish-20261210-153108-4487fa",
+      "case": "hongfan",
+      "kind": "revise",
+      "text": "世界自己发生的事太少了，再加一两种会自己发生的事，比如天气变化或者动物迁徙",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 0,
+        "code": 1
+      },
+      "minutes": 4.9,
+      "cost": 0.38,
+      "wastedCost": 0,
+      "classes": []
+    },
+    {
+      "wish": "wish-20261210-161928-436e8d",
+      "case": "huagu",
+      "kind": "create",
+      "text": "养蜂人的花谷，蜂群会帮你也会蜇你，野蜂巢挂在悬崖上",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 15.5,
+      "cost": 1.11,
+      "wastedCost": 0.64,
+      "classes": [
+        "contract",
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-155907-f09f12",
+      "case": "huiyuan",
+      "kind": "create",
+      "text": "落满火山灰的果园，灰越厚果子越甜，可灰层下面会突然塌下去",
+      "outcome": "failed",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 20.3,
+      "cost": 0.97,
+      "wastedCost": 0.97,
+      "classes": [
+        "behavior",
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-153607-fb00a7",
+      "case": "leibao",
+      "kind": "create",
+      "text": "雷暴高原，闪电会点着枯草，也会给废弃的铁塔充上电",
+      "outcome": "failed",
+      "tries": {
+        "design": 2,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 15.8,
+      "cost": 1.21,
+      "wastedCost": 1.21,
+      "classes": [
+        "xref",
+        "selftest",
+        "fight",
+        "behavior",
+        "contract"
+      ]
+    },
+    {
+      "wish": "wish-20261210-161307-3ea765",
+      "case": "miwu",
+      "kind": "create",
+      "text": "起雾的沼泽，雾里只能靠声音和萤火认路，沼泽里的老婆婆在雾里收东西",
+      "outcome": "failed",
+      "tries": {
+        "design": 2,
+        "world": 2,
+        "code": 3
+      },
+      "minutes": 16.4,
+      "cost": 1.29,
+      "wastedCost": 1.29,
+      "classes": [
+        "xref",
+        "layout",
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-143336-0cca46",
+      "case": "rongchao",
+      "kind": "create",
+      "text": "火山群岛，熔岩每天退去又涌回，渔民在冷却的熔岩上种田，海盗来抢收成",
+      "outcome": "ready",
+      "tries": {
+        "design": 2,
+        "world": 2,
+        "code": 3
+      },
+      "minutes": 18.3,
+      "cost": 1.23,
+      "wastedCost": 0.9,
+      "classes": [
+        "xref",
+        "layout",
+        "selftest",
+        "behavior",
+        "contract"
+      ]
+    },
+    {
+      "wish": "wish-20261210-143336-0cca46",
+      "case": "rongchao",
+      "kind": "revise",
+      "text": "武器里加一把弓，能远远射中敌人",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 0,
+        "code": 2
+      },
+      "minutes": 5.4,
+      "cost": 0.49,
+      "wastedCost": 0.24,
+      "classes": [
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-143336-0cca46",
+      "case": "rongchao",
+      "kind": "revise",
+      "text": "敌人太好打了，挨两三下就倒：让它们更耐打",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 0,
+        "code": 1
+      },
+      "minutes": 2.8,
+      "cost": 0.26,
+      "wastedCost": 0,
+      "classes": []
+    },
+    {
+      "wish": "wish-20261210-151609-a0d59c",
+      "case": "rongdong",
+      "kind": "create",
+      "text": "地下溶洞里的城市，靠发光的苔藓照明，苔藓被吃光的地方就陷进黑暗",
+      "outcome": "failed",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 19.9,
+      "cost": 1.16,
+      "wastedCost": 1.16,
+      "classes": [
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-143336-3abd2c",
+      "case": "shajing",
+      "kind": "create",
+      "text": "沙漠里的游牧城邦，沙暴会把城墙埋掉又挖出来，骑沙蜥的强盗在抢水井",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 15.5,
+      "cost": 1.12,
+      "wastedCost": 0.66,
+      "classes": [
+        "selftest",
+        "layout",
+        "fight",
+        "behavior",
+        "contract"
+      ]
+    },
+    {
+      "wish": "wish-20261210-143336-3abd2c",
+      "case": "shajing",
+      "kind": "revise",
+      "text": "把最终目标挪到离出生点至少四百米远的地方，路上要经过几处有人的地方",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 8.7,
+      "cost": 0.83,
+      "wastedCost": 0.45,
+      "classes": [
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-143336-3abd2c",
+      "case": "shajing",
+      "kind": "revise",
+      "text": "再加一种会在远处放箭或者扔东西的敌人",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 0,
+        "code": 2
+      },
+      "minutes": 7,
+      "cost": 0.58,
+      "wastedCost": 0.29,
+      "classes": [
+        "contract"
+      ]
+    },
+    {
+      "wish": "wish-20261210-155907-7f8c14",
+      "case": "shanhu",
+      "kind": "create",
+      "text": "珊瑚礁退潮后露出一座迷宫，蟹人守着珍珠，涨潮前要回到岸上",
+      "outcome": "ready",
+      "tries": {
+        "design": 2,
+        "world": 2,
+        "code": 3
+      },
+      "minutes": 20,
+      "cost": 1.29,
+      "wastedCost": 0.78,
+      "classes": [
+        "xref",
+        "content",
+        "layout",
+        "selftest",
+        "behavior",
+        "contract"
+      ]
+    },
+    {
+      "wish": "wish-20261210-153631-5fbb4d",
+      "case": "tengman",
+      "kind": "create",
+      "text": "被藤蔓吞掉的废弃都市，藤蔓白天缩回去，夜里疯长",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 19.9,
+      "cost": 1.12,
+      "wastedCost": 0.65,
+      "classes": [
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-143336-9ebba1",
+      "case": "xilu",
+      "kind": "create",
+      "text": "地表冻成冰原，木星越来越近，要在暴风雪里把燃料送到熄火的行星发动机",
+      "outcome": "failed",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 13.2,
+      "cost": 0.95,
+      "wastedCost": 0.95,
+      "classes": [
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-161910-5ceffe",
+      "case": "yanhu",
+      "kind": "create",
+      "text": "星空下的盐湖，湖面像镜子，夜里倒影里的路才是真的路",
+      "outcome": "failed",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 13.3,
+      "cost": 1.01,
+      "wastedCost": 1.01,
+      "classes": [
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-150016-5f1b59",
+      "case": "yantian",
+      "kind": "create",
+      "text": "潮水一小时涨落一次的海边盐田，晒盐人和走私船抢同一片滩涂",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 3
+      },
+      "minutes": 16,
+      "cost": 1.18,
+      "wastedCost": 0.72,
+      "classes": [
+        "selftest",
+        "behavior",
+        "contract"
+      ]
+    },
+    {
+      "wish": "wish-20261210-150016-5f1b59",
+      "case": "yantian",
+      "kind": "revise",
+      "text": "世界自己发生的事太少了，再加一两种会自己发生的事，比如天气变化或者动物迁徙",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 1
+      },
+      "minutes": 7.8,
+      "cost": 0.41,
+      "wastedCost": 0,
+      "classes": []
+    },
+    {
+      "wish": "wish-20261210-150016-5f1b59",
+      "case": "yantian",
+      "kind": "revise",
+      "text": "武器里加一把弓，能远远射中敌人",
+      "outcome": "ready",
+      "tries": {
+        "design": 2,
+        "world": 0,
+        "code": 2
+      },
+      "minutes": 6.9,
+      "cost": 0.67,
+      "wastedCost": 0.36,
+      "classes": [
+        "xref",
+        "selftest"
+      ]
+    },
+    {
+      "wish": "wish-20261210-144651-533df2",
+      "case": "yundao",
+      "kind": "create",
+      "text": "一串漂在云海上的岛，风向决定哪些岛之间能架起绳桥",
+      "outcome": "ready",
+      "tries": {
+        "design": 2,
+        "world": 2,
+        "code": 3
+      },
+      "minutes": 18.5,
+      "cost": 1.32,
+      "wastedCost": 0.95,
+      "classes": [
+        "content",
+        "layout",
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-144651-533df2",
+      "case": "yundao",
+      "kind": "revise",
+      "text": "让主角能爬上更高的崖壁",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 2
+      },
+      "minutes": 8.4,
+      "cost": 0.71,
+      "wastedCost": 0.32,
+      "classes": [
+        "selftest",
+        "fight"
+      ]
+    },
+    {
+      "wish": "wish-20261210-144651-533df2",
+      "case": "yundao",
+      "kind": "revise",
+      "text": "把最终目标挪到离出生点至少四百米远的地方，路上要经过几处有人的地方",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 1
+      },
+      "minutes": 6.1,
+      "cost": 0.47,
+      "wastedCost": 0,
+      "classes": []
+    },
+    {
+      "wish": "wish-20261210-151949-fc8a1a",
+      "case": "zhuhai",
+      "kind": "create",
+      "text": "竹海里的山寨，竹子一夜能长三丈，砍下的竹子能搭桥也能做陷阱",
+      "outcome": "ready",
+      "tries": {
+        "design": 2,
+        "world": 1,
+        "code": 2
+      },
+      "minutes": 16.2,
+      "cost": 0.93,
+      "wastedCost": 0.58,
+      "classes": [
+        "xref",
+        "selftest",
+        "behavior"
+      ]
+    },
+    {
+      "wish": "wish-20261210-151949-fc8a1a",
+      "case": "zhuhai",
+      "kind": "revise",
+      "text": "再加一种新的地点，里面有能拿走的东西",
+      "outcome": "ready",
+      "tries": {
+        "design": 1,
+        "world": 1,
+        "code": 1
+      },
+      "minutes": 6,
+      "cost": 0.35,
+      "wastedCost": 0,
+      "classes": []
+    },
+    {
+      "wish": "wish-20261210-151949-fc8a1a",
+      "case": "zhuhai",
+      "kind": "revise",
+      "text": "让主角能游过深水",
+      "outcome": "ready",
+      "tries": {
+        "design": 2,
+        "world": 1,
+        "code": 2
+      },
+      "minutes": 12.6,
+      "cost": 0.85,
+      "wastedCost": 0.46,
+      "classes": [
+        "content",
+        "fight"
+      ]
+    }
+  ]
+}
