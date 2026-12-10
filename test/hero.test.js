@@ -191,3 +191,29 @@ test('hurts are signed: a foe\'s blow and shot carry its id, the world\'s own hu
   run(sc, 20);
   assert.equal(s.hero.lastHurtBy, 'bowman');
 });
+
+test('hero: a fall wakes the hero where they have been; a wake point near their path is kept', () => {
+  const sc = scene({ size: [160, 48] });
+  // walk east along the field: the kit notes a safe place every 25 m
+  run(sc, 30 * 20, { move: [1, 0] });
+  const trail = sc.state.hero.trail;
+  assert.ok(trail.length >= 3, JSON.stringify(trail));
+  assert.deepEqual(trail[0], [10, 1, 24]);
+  const east = sc.state.hero.body.pos[0];
+  // the rules name a place 600 m away that the hero never saw: they wake at the nearest place they stood
+  sc.state.hero.down = true;
+  E.reviveHero(sc.state, [east + 600, 1, 24]);
+  assert.ok(Math.abs(sc.state.hero.body.pos[0] - trail.at(-1)[0]) < 0.01, `${sc.state.hero.body.pos} vs ${trail.at(-1)}`);
+  // a camp 60 m from where they started is near their path: the rules' choice stands
+  sc.state.hero.down = true;
+  E.reviveHero(sc.state, [10, 1, 84]);
+  assert.deepEqual(sc.state.hero.body.pos, [10, 1, 84]);
+});
+
+test('hero: what the player reads names the keys they press, not the buttons', () => {
+  assert.equal(E.keysInText('B 花一点水引水；按住 X 开渠；（Y 键吹哨）'), 'L 花一点水引水；按住 U 开渠；（I 键吹哨）');
+  assert.equal(E.keysInText('Space 跳，J 挥锄，L 掘沙'), 'Space 跳，J 挥锄，L 掘沙');
+  assert.equal(E.keysInText('XYZ 公司的 B2 楼'), 'XYZ 公司的 B2 楼');
+  const o = E.keysInObs({ prompt: 'E 敲钟', messages: ['按 Y 吹哨'], journal: [{ id: 'j', title: '潮田', text: 'B 泼水冷壳' }], player: { hp: 3 } });
+  assert.deepEqual([o.prompt, o.messages[0], o.journal[0].text, o.player.hp], ['E 敲钟', '按 I 吹哨', 'L 泼水冷壳', 3]);
+});

@@ -102,6 +102,8 @@ export function makeHero({ pos, maxHp = 6, stamina = 100, speed = 5.5, jump = 8.
     sprinting: false, dodgeHeld: 0, atkBuf: 0, dodgeBuf: 0, climbing: false, stride: 0,
     bag: [], equip: { weapon: null, armor: null, charm: null },
     lastHurt: -999,
+    // where the hero has stood safely, oldest first (the start kept): where a fall may wake them
+    trail: Array.isArray(pos) ? [pos.slice()] : [],
   };
   for (const it of items) giveItem({ hero, events: [] }, it, true);
   for (const id of equip) equipItem({ hero, events: [] }, id, true);
@@ -319,6 +321,7 @@ export function stepHero(state, world, inp, opts = {}) {
   // water: deep water is swum, the feet 0.7 m under the surface
   const floor = topAt(world, b.pos[0], b.pos[2], b.pos[1] + 0.6, gone);
   const swim = world.waterLevel - floor > (opts.swimDepth ?? 1.1) && b.pos[1] < world.waterLevel - 0.2;
+  noteSafe(state, hero, swim);
 
   // buffered presses
   if (inp.pressed.atk) hero.atkBuf = BUFFER;
@@ -565,16 +568,64 @@ export function hurtHero(state, amount, from = null, { knock = 6, unblockable = 
   return 'hit';
 }
 
-/** Stand the hero up again at pos (after being knocked down): full health, a moment of safety. */
+// ---- where a fall wakes the hero: somewhere they have been (docs/13: the engine guarantees it)
+const TRAIL_STEP_M = 25; const TRAIL_MAX = 48; const WAKE_FAR_M = 100;
+function noteSafe(state, hero, swim) {
+  const b = hero.body;
+  if (!Array.isArray(hero.trail)) hero.trail = [];
+  if (!hero.trail.length) { hero.trail.push(b.pos.slice()); return; }
+  if (swim || !b.onGround || hero.down || (state.tick ?? 0) - (hero.lastHurt ?? -999) < 3 * T) return;
+  const last = hero.trail[hero.trail.length - 1];
+  if (Math.hypot(b.pos[0] - last[0], b.pos[2] - last[2]) < TRAIL_STEP_M) return;
+  hero.trail.push(b.pos.map((v) => Math.round(v * 10) / 10));
+  if (hero.trail.length > TRAIL_MAX) hero.trail.splice(1, 1);
+}
+/** The rules' wake point, unless it is far (100 m) from everywhere the hero has stood: then the nearest such place to it. */
+export function wakeAt(hero, pos) {
+  const trail = Array.isArray(hero.trail) ? hero.trail : [];
+  if (!trail.length) return pos;
+  const d = (p) => Math.hypot(p[0] - pos[0], p[2] - pos[2]);
+  if (trail.some((p) => d(p) <= WAKE_FAR_M)) return pos;
+  return trail.reduce((best, p) => (d(p) < d(best) ? p : best));
+}
+
+/**
+ * Stand the hero up again at pos (after being knocked down): full health, a moment of safety.
+ * A pos far from everywhere the hero has stood is taken as the nearest place they have been (wakeAt).
+ */
 export function reviveHero(state, pos, hp = null) {
   const hero = state.hero;
   hero.down = false;
   hero.hp = hp ?? hero.maxHp;
-  hero.body.pos = pos.slice();
+  hero.body.pos = wakeAt(hero, pos).slice();
   hero.body.vel = [0, 0, 0];
   hero.act = null; hero.climbing = false; hero.guard = false;
   hero.stamina = hero.staminaMax; hero.tired = false;
   hero.invuln = 3 * T;
+}
+
+// ---------------------------------------------------------------- what the player reads
+
+/** The keys the browser shell gives the hero's buttons (and the kit's own: J attack, K guard, Shift dodge, E use). */
+export const HERO_KEYS = { a: 'Space', b: 'L', x: 'U', y: 'I' };
+// a button letter standing as a word before Chinese: "B 花一点水", "按住 X 开渠", "（Y 键吹）"
+const BUTTON_IN_TEXT = /(^|[\s，。：；、（(]|按住?)([BXYbxy])(\s*(?:键\s*)?)(?=[\u4e00-\u9fff])/g;
+
+/** A text the player reads with the button names (B, X, Y) written as the keys they press. */
+export function keysInText(text, keys = HERO_KEYS) {
+  return typeof text === 'string' ? text.replace(BUTTON_IN_TEXT, (m, pre, b, gap) => `${pre}${keys[b.toLowerCase()] || b}${gap}`) : text;
+}
+
+/** observe() with its prompt, messages and journal written in the keys the player presses. */
+export function keysInObs(obs, keys = HERO_KEYS) {
+  if (!obs || typeof obs !== 'object') return obs;
+  const t = (x) => keysInText(x, keys);
+  return {
+    ...obs,
+    prompt: t(obs.prompt),
+    messages: Array.isArray(obs.messages) ? obs.messages.map(t) : obs.messages,
+    journal: Array.isArray(obs.journal) ? obs.journal.map((j) => (j && typeof j === 'object' ? { ...j, title: t(j.title), text: t(j.text) } : j)) : obs.journal,
+  };
 }
 
 // ---------------------------------------------------------------- shots

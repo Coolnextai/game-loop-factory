@@ -448,7 +448,7 @@ async function main() {
         if (Number.isFinite(hp) && hp0 === null) hp0 = hp;
         const most = Number.isFinite(o.player?.maxHp) ? o.player.maxHp : hp0;
         if (firstHurt === null && Number.isFinite(hp) && hp0 !== null && hp0 - hp >= Math.max(0.5, 0.05 * most)) firstHurt = t;
-        if (heroGame) for (const x of [o.prompt, ...(o.messages || []), ...(o.journal || []).map((j) => j?.text)]) if (typeof x === 'string' && BUTTON_WORD.test(x)) keyText.add(x);
+        if (heroGame) for (const x of [o.prompt, ...(o.messages || []), ...(o.journal || []).map((j) => j?.text)]) if (typeof x === 'string' && BUTTON_WORD.test(E.keysInText ? E.keysInText(x) : x)) keyText.add(x);
         if (o.paint && o.paint.version !== lastPaint) { if (lastPaint !== null) paints++; lastPaint = o.paint.version; }
         const g = Array.isArray(o.gone) ? o.gone.length : 0; if (lastGone !== null && g !== lastGone) gones++; lastGone = g;
         const sk = o.sky ? `${o.sky.color}|${Math.round((o.sky.light ?? 1) * 20)}` : ''; if (lastSky !== null && sk !== lastSky) skies++; lastSky = sk;

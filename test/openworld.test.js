@@ -234,8 +234,9 @@ test('failure: knocked down at the start, where the hero wakes is measured', asy
   const near = wakeAfterFall(game([104, 1, 97]), E, { params: {}, world: {} });
   assert.deepEqual([near.revived, near.fromSpawnM], [true, 5]);
   assert.ok(near.afterS > 1 && near.afterS < 2);
+  // rules that name a far, unvisited place: the kit wakes the hero at the nearest place they have been
   const far = wakeAfterFall(game([700, 1, 300]), E, { params: {}, world: {} });
-  assert.ok(far.fromSpawnM > 600);
+  assert.deepEqual([far.revived, far.fromSpawnM], [true, 0]);
   const never = wakeAfterFall(game(null), E, { params: {}, world: {} });
   assert.deepEqual([never.revived, never.afterS], [false, 15]);
 });

@@ -4,6 +4,7 @@
 // Built from observe() and meta only. Big worlds add the compass and map (atlas.js),
 // the journal (observe().journal) and the prompt of what can be done here (observe().prompt).
 import { createAtlas } from './atlas.js';
+import { HERO_KEYS } from './engine/index.js';
 
 // common movement modes in the player's language; any other mode shows as the rules name it
 const MODES = { attack: '攻击', heavy: '蓄力', charge: '蓄力', dodge: '翻滚', guard: '格挡', hurt: '受击', down: '倒下', sprint: '疾跑', walk: '步行', run: '奔跑', air: '空中', jump: '空中', glide: '滑翔', swim: '游水', climb: '攀爬', fly: '飞行', fall: '下落', dash: '冲刺', ride: '骑乘', boat: '行船', sled: '滑行' };
@@ -16,7 +17,6 @@ const el = (tag, cls, text) => {
 };
 
 const BUTTON_KEYS = { a: 'Space', b: 'J', x: 'K', y: 'L' };
-const HERO_KEYS = { a: 'Space', b: 'L', x: 'U', y: 'I' };
 const HERO_CONTROLS = [['J / 左键', '攻击（按住蓄力重击）'], ['K / 右键', '格挡（刚好挡住会弹开）'], ['Shift', '点按翻滚 · 按住疾跑'], ['Space', '跳 · 贴墙按方向攀爬'], ['E', '互动'], ['Q', '锁定最近的敌人（再按放开）'], ['1-4', '换兵器 / 吃东西'], ['Tab', '背包']];
 
 const shortLabel = (label) => {

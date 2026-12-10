@@ -21,6 +21,10 @@ const view = createView(document.getElementById('view'), world, { sky: config.sk
 // dodge, use, a hotbar and a bag; older games keep the four buttons
 const heroMode = logic.meta.hero === true || /\/2$/.test(String(logic.meta.contract || ''));
 let pendingEquip = null;
+// what the player reads names the keys they press, whatever button names the rules wrote
+const look = (s) => (heroMode ? E.keysInObs(logic.observe(s)) : logic.observe(s));
+prev = look(state);
+cur = prev;
 const hud = createHud({ meta: logic.meta, title: config.title, pitch: config.pitch, headless, world, heroMode, onEquip: (id) => { pendingEquip = id; } });
 
 // ---- camera
@@ -177,7 +181,7 @@ let hitstop = 0; let shake = 0;
 function doStep(action) {
   logic.step(state, action);
   prev = cur;
-  cur = logic.observe(state);
+  cur = look(state);
   hud.onStep(cur);
   if (!headless && (cur.events || []).includes('hit')) { hitstop = 0.06; shake = 0.18; }
 }
@@ -185,7 +189,7 @@ function doStep(action) {
 function reset(nextSeed) {
   seed = nextSeed >>> 0;
   state = logic.init(config.params, config.world, seed);
-  cur = logic.observe(state);
+  cur = look(state);
   prev = cur;
   resetCamera();
   hud.onReset(cur);
@@ -202,7 +206,7 @@ window.__game = {
   },
   hash: () => logic.hashState(state),
   status: () => logic.status(state),
-  observe: () => logic.observe(state),
+  observe: () => look(state),
   getState: () => JSON.parse(JSON.stringify(state)),
   runSelfTests: () => logic.selfTests(),
   camera: cam,
