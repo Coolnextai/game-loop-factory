@@ -128,12 +128,23 @@ export function normalizeWorld(raw) {
 }
 
 /** Code answer: strip fences, make params numbers inside the schema ranges. */
+/** The longest rules module the checks take (checks.js says the same number). */
+export const MAX_LINES = 2500;
+
 export function normalizeCode(raw) {
   const fixes = [];
   const a = raw && typeof raw === 'object' ? { ...raw } : {};
   let src = typeof a.logic_js === 'string' ? a.logic_js : '';
   const fenced = /^\s*```[a-z]*\n([\s\S]*?)\n```\s*$/.exec(src);
   if (fenced) { src = fenced[1]; fixes.push('removed code fences around logic_js'); }
+  // a module a little over the line limit (checks.js) loses its blank lines, then its
+  // whole-line // comments, before it would be sent back for a whole new one
+  if (src.split('\n').length > MAX_LINES) {
+    const was = src.split('\n').length;
+    src = src.split('\n').filter((l) => l.trim()).join('\n');
+    if (src.split('\n').length > MAX_LINES) src = src.split('\n').filter((l) => !/^\s*\/\/(?!\s*@)/.test(l)).join('\n');
+    fixes.push(`logic.js had ${was} lines: dropped blank and comment lines (${src.split('\n').length} now)`);
+  }
   a.logic_js = src;
   let schema = a.params_schema && typeof a.params_schema === 'object' ? a.params_schema : {};
   if (!schema.params) { schema = { params: schema }; }

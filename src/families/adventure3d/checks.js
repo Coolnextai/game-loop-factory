@@ -242,6 +242,7 @@ export function checkLogic(src) {
   if (typeof src !== 'string' || src.trim().length < 200) return ['logic.js is empty or too short'];
   const p = [];
   const lines = src.split('\n').length;
+  // the repairs (normalize.js MAX_LINES) first drop blank and comment lines of a module just over this
   if (lines > 2500) p.push(`logic.js has ${lines} lines; keep it under 2500`);
   const code = stripComments(src);
   for (const m of code.matchAll(/^\s*import\s[^;]*?from\s*['"]([^'"]+)['"]/gm)) {

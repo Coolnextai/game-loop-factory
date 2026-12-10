@@ -1,0 +1,31 @@
+// Repairs instead of rejections (docs/13 section 2, the third rung): what the
+// repairs put right so that an answer does not go back to the model.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeCode, MAX_LINES } from '../src/families/adventure3d/normalize.js';
+import { checkLogic } from '../src/families/adventure3d/checks.js';
+import { classify } from '../src/bench/classify.js';
+
+test('a rules module a little over the line limit loses blank and comment lines, not a try', () => {
+  const body = Array.from({ length: MAX_LINES - 40 }, (_, i) => `const v${i} = ${i};`);
+  const padded = [];
+  body.forEach((l, i) => { padded.push(l); if (i % 50 === 0) padded.push('', '// a note'); });
+  const src = `export const meta = {};\n${padded.join('\n')}\n// @ts-check stays\n`;
+  assert.ok(src.split('\n').length > MAX_LINES);
+  const n = normalizeCode({ logic_js: src, params: {}, params_schema: { params: {} } });
+  const lines = n.value.logic_js.split('\n');
+  assert.ok(lines.length <= MAX_LINES, String(lines.length));
+  assert.ok(n.fixes.some((f) => /dropped blank and comment lines/.test(f)));
+  assert.ok(lines.includes('// @ts-check stays'));
+  assert.deepEqual(checkLogic(n.value.logic_js).filter((p) => /lines; keep it under/.test(p)), []);
+  // under the limit nothing is touched
+  const small = 'export const meta = {};\n\n// note\nconst a = 1;\n';
+  assert.equal(normalizeCode({ logic_js: small }).value.logic_js, small);
+});
+
+test('the bench knows the world-size and line-limit problems', () => {
+  assert.equal(classify('world', '500 objects; scatter at least 1000 (plants, rocks)'), 'layout');
+  assert.equal(classify('world', 'only 10 ha of land above the water; an open world needs most of its area to be land'), 'layout');
+  assert.equal(classify('code', 'logic.js has 2518 lines; keep it under 2500'), 'contract');
+  assert.equal(classify('change', 'the change did not take: movement.climb is 6.5; it must be > 6.5'), 'change');
+});

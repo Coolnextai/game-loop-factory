@@ -19,7 +19,8 @@ export const CLASSES = [
   {
     id: 'layout', label: '世界布局', fix: '世界生成器保证：地点间距、走得通的路、看得见的地标',
     test: [/^wanderer\b/, /^density\b/, /^reach\b/, /^horizon\b/, /^site \S+: \d+ of \d+ placed/, /^links? (carry|\S+ \()/, /sites' counts add up/,
-      /^the spawn is under water/, /^world: big and full/, /takes \d+ ms to build/, /objectives? (is )?reachable/],
+      /^the spawn is under water/, /^world: big and full/, /takes \d+ ms to build/, /objectives? (is )?reachable/,
+      /objects; scatter at least/, /ha of land above the water/],
   },
   {
     id: 'fight', label: '打架', fix: '敌人从套件原型里选、数值限定区间；生成点由引擎放在走得到的地方',
@@ -40,7 +41,7 @@ export const CLASSES = [
   {
     id: 'contract', label: '契约、确定性、崩溃', fix: '引擎接口和静态检查',
     test: [/^contract\b/, /^determinism/, /^parity run/, /^state is plain JSON/, /^random players: no crash/, /hero kit \(contract/, /^hero: the player is the kit/,
-      /^movement probe/, /^worker\b/, /^build:/, /^browser: the same inputs/],
+      /^movement probe/, /^worker\b/, /^build:/, /^browser: the same inputs/, /^logic\.js has \d+ lines/],
   },
   {
     id: 'content', label: '设计缺东西', fix: '填空：结构里写死数量和必填项',
