@@ -85,8 +85,23 @@ export function renderChecks(root, c, d) {
   if (c.alive) rows.push({ head: '放着不动 5 分钟', body: `${c.alive.eventTypes} 种世界事件，${c.alive.entitiesMoved} 个东西在动` });
   if (c.seeker?.seconds) rows.push({ head: '找目标的机器人', body: `玩 ${Math.round(c.seeker.seconds / 60)} 分钟，完成 ${c.seeker.objectivesDone} 个目标` });
   if (Array.isArray(c.wanderer)) rows.push({ head: '漫游者', body: `两个只朝看得见的地方走的机器人，各找到 ${c.wanderer.join('、')} 个地方` });
+  const sw = c.straight;
+  if (sw && sw.tried != null) rows.push({ head: '朝地标直走', body: `从出生点朝最近的 ${sw.tried} 个地标直走（推墙、卡住就跳），走到 ${sw.reached} 个${sw.goal ? `；朝远处目标直走${sw.goal.reached ? `走到了（${sw.goal.seconds} 秒）` : `走不到，停在离出生点 ${sw.goal.walkedM} 米处（要绕路或用这个世界的动作）`}` : ''}` });
   const m = c.movement;
   if (m) rows.push({ head: '移动（探针实测）', body: [m.speed && `速度 ${m.speed} 米/秒`, m.climb != null && `能爬上 ${m.climb} 米`, m.gap && m.gap['0'] != null && `平地跳过 ${m.gap['0']} 米宽的沟`, m.swim ? '会游泳' : '不会游泳'].filter(Boolean).join(' · ') });
+  // the hero kit (openworld/2): foes, a one-on-one fight, foes within reach, weapons
+  const FOE = { brute: '莽汉', skirmisher: '游击', archer: '射手', beast: '野兽' };
+  const WEAPON = { fist: '拳', blade: '刀', spear: '矛', staff: '杖', heavy: '锤', bow: '弓' };
+  if (c.foes) rows.push({ head: '敌人', body: `${c.foes.count} 个，${list(c.foes.types).map((t) => FOE[t] || t).join('、')}` });
+  const f = c.fight;
+  if (f) {
+    const plain = f.downAfterS != null ? `${f.downAfterS} 秒打倒` : f.knockedDown ? '被它打倒了' : '一分钟没打倒';
+    const sk = f.skilled;
+    const skilled = sk ? `；会格挡的测试玩家${sk.downAfterS != null ? ` ${sk.downAfterS} 秒打倒` : sk.knockedDown ? '被打倒' : '一分钟没打倒'}，弹开 ${sk.parries} 次、重击 ${sk.heavyBlows} 次、挨了 ${sk.hitsTaken} 下` : '';
+    rows.push({ head: '一对一', body: `离出生点最近的${f.target}：只会翻滚和砍的测试玩家${plain}${f.unwarnedHits ? `，有 ${f.unwarnedHits} 下没有前摇` : ''}${skilled}` });
+  }
+  if (c.foeReach) rows.push({ head: '敌人够得着', body: c.foeReach.unreachable ? `${c.foeReach.foes} 个里有 ${c.foeReach.unreachable} 个站在主角到不了一刀之内的地方` : `${c.foeReach.foes} 个都在主角走得到、爬得上的地方` });
+  if (c.gear) rows.push({ head: '兵器', body: `开局带的、地上的、敌人掉的一共 ${c.gear.weapons} 件，${list(c.gear.types).map((t) => WEAPON[t] || t).join('、')}；地上放着 ${c.gear.loot} 件东西` });
   if (Array.isArray(c.verbs)) rows.push({ head: '玩的时候用到的动作', body: c.verbs.map((v) => verbName[v] || v).join('、') || '无' });
   if (c.perf != null) rows.push({ head: '速度', body: `每帧规则耗时（95%）${c.perf} 毫秒` });
   if (c.browser != null) rows.push({ head: '浏览器检查', body: c.browser ? '通过' : '没做' });

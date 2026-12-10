@@ -47,7 +47,7 @@ export const KIT = {
   worldFault,
   designSummary: (d) => ({ verbs: d.verbs.map((v) => v.id), core: (d.core || []).map((c) => c.id), biomes: (d.biomes || []).map((b) => b.id), sites: (d.sites || []).reduce((n, s) => n + (Number(s.count) || 0), 0), goal: d.goal?.label || null }),
   reviewSummary: (r) => ({ verdict: r.verdict, generic: r.generic, missing: r.missing, errands: r.errands, action: r.action, adventure: r.adventure }),
-  checkSummary: (m) => ({ world: m.world, movement: m.movement, reach: m.reach, density: m.density, horizon: m.horizon, alive: m.alive && { eventTypes: m.alive.eventTypes?.length, entitiesMoved: m.alive.entitiesMoved }, wanderer: m.wanderer?.placesFound, verbs: m.verbs?.seen, perf: m.perf?.msPerTickP95, foes: m.foes, fight: m.fight, foeReach: m.foeReach, gear: m.gear && { weapons: m.gear.weapons?.length, types: m.gear.types, loot: m.gear.loot } }),
+  checkSummary: (m) => ({ world: m.world, movement: m.movement, reach: m.reach, density: m.density, horizon: m.horizon, alive: m.alive && { eventTypes: m.alive.eventTypes?.length, entitiesMoved: m.alive.entitiesMoved }, wanderer: m.wanderer?.placesFound, straight: m.straight && !m.straight.error ? { tried: m.straight.tried, reached: m.straight.reached, goal: m.straight.goal && { reached: m.straight.goal.reached, seconds: m.straight.goal.seconds, walkedM: m.straight.goal.walkedM, distM: m.straight.goal.distM } } : undefined, verbs: m.verbs?.seen, perf: m.perf?.msPerTickP95, foes: m.foes, fight: m.fight, foeReach: m.foeReach, gear: m.gear && { weapons: m.gear.weapons?.length, types: m.gear.types, loot: m.gear.loot } }),
 };
 
 /** One wish job: design, review, world, code, build, play, browser (see adventure3d/job.js). */

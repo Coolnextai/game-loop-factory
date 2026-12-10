@@ -110,6 +110,10 @@ test('staged job: design and world problems go back to the model; the result pas
   // the hero kit's fight: a plain fighter and a skilled one (parries, heavy blows); foes within reach
   assert.ok(r.check.fight?.skilled?.parries >= 1, JSON.stringify(r.check.fight));
   assert.equal(r.check.foeReach?.unreachable, 0, JSON.stringify(r.check.foeReach));
+  // straight walks at the nearest landmarks and the far goal (measured, not a gate): the fire bowl
+  // on the black mesa takes the heat lift, so walking straight at it does not get there
+  assert.ok(r.check.straight?.tried >= 3 && r.check.straight.reached >= 3, JSON.stringify(r.check.straight));
+  assert.equal(r.check.straight.goal?.reached, false);
   assert.ok(existsSync(path.join(r.candidate.dir, 'index.html')));
   const game = JSON.parse(readFileSync(path.join(dir, 'game.json'), 'utf8'));
   assert.equal(game.family, 'openworld');

@@ -14,6 +14,7 @@
 //   alive        left alone for five minutes, the world changes by itself: events, creatures
 //                that move, the ground or the sky
 //   wanderer     a player who walks long lines finds places; the journal grows
+//   straight     (measured, not a gate) walking straight at the nearest landmarks and the far goal
 //   random       button-mashing players: no crash, no NaN, no fall out of the world
 //   death loop   the player is never hurt or knocked out over and over in a few seconds
 //   verbs        every verb shows up as a 'verb:<id>' event in play
@@ -30,6 +31,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { probeMovement, probeMoment } from '../adventure3d/probe.js';
 import { reachability } from '../adventure3d/reach.js';
+import { straightWalks } from './straight.js';
 import { LIMITS, terrainSight, sizeOf, measureWorld } from './measure.js';
 
 const REQUIRED = ['meta', 'init', 'step', 'observe', 'status', 'hashState', 'selfTests'];
@@ -438,6 +440,13 @@ async function main() {
       if (shapeEnd.length) { add('contract: observe during play', false, shapeEnd.slice(0, 4).join('; ')); break; }
     }
     metrics.wanderer = { placesFound: finds, journal, promptTicks: prompts };
+    // a newcomer walks straight at what they see: report how far that gets (not a gate)
+    try {
+      const sw = straightWalks(logic, job, world, { speed: env?.speed || 5 });
+      metrics.straight = { tried: sw.tried, reached: sw.reached, goal: sw.goal, walks: sw.walks };
+    } catch (e) {
+      metrics.straight = { error: e.message };
+    }
     add('wanderer: places on the way', Math.max(...finds) >= LIMITS.wandererPlaces, Math.max(...finds) < LIMITS.wandererPlaces ? `a curious player (walking to places it can see, else in long straight lines) found ${Math.max(...finds)} place(s) in five minutes; need ${LIMITS.wandererPlaces}: more places, closer together, on open ground seen from afar, and land that lets a walker through` : '');
     for (const seed of [1, 2, 3]) {
       const r = play(logic, job, world, seed, randomAgent(seed * 7919), 1800);
