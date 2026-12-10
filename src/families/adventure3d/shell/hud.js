@@ -17,7 +17,7 @@ const el = (tag, cls, text) => {
 
 const BUTTON_KEYS = { a: 'Space', b: 'J', x: 'K', y: 'L' };
 const HERO_KEYS = { a: 'Space', b: 'L', x: 'U', y: 'I' };
-const HERO_CONTROLS = [['J / 左键', '攻击（按住蓄力重击）'], ['K / 右键', '格挡（刚好挡住会弹开）'], ['Shift', '点按翻滚 · 按住疾跑'], ['Space', '跳 · 贴墙按方向攀爬'], ['E', '互动'], ['1-4', '换兵器 / 吃东西'], ['Tab', '背包']];
+const HERO_CONTROLS = [['J / 左键', '攻击（按住蓄力重击）'], ['K / 右键', '格挡（刚好挡住会弹开）'], ['Shift', '点按翻滚 · 按住疾跑'], ['Space', '跳 · 贴墙按方向攀爬'], ['E', '互动'], ['Q', '锁定最近的敌人（再按放开）'], ['1-4', '换兵器 / 吃东西'], ['Tab', '背包']];
 
 const shortLabel = (label) => {
   const head = String(label).split(/[：:（(，,；;。]/)[0].trim();
@@ -44,7 +44,7 @@ export function createHud({ meta, title, pitch, headless, world, heroMode = fals
   const controls = Object.entries(meta.controls || {}).filter(([k, label]) => label && (!heroMode || k !== 'a'));
   legend.textContent = [
     'WASD 移动',
-    ...(heroMode ? ['J 攻击', 'K 格挡', 'Shift 翻滚/疾跑', 'E 互动', 'Tab 背包'] : []),
+    ...(heroMode ? ['J 攻击', 'K 格挡', 'Shift 翻滚/疾跑', 'E 互动', 'Q 锁定', 'Tab 背包'] : []),
     // the legend keeps the name of each action (rules sometimes write a sentence: '按住 推 / 拖：油桶、雪橇……')
     ...controls.map(([k, label]) => `${KEYS[k] || k} ${shortLabel(label)}`),
     '←→ / 拖动 转镜头',
@@ -174,7 +174,7 @@ export function createHud({ meta, title, pitch, headless, world, heroMode = fals
       hot.append(slot);
     }
   }
-  function renderHero(obs, project) {
+  function renderHero(obs, project, lock = null) {
     const p = obs.player;
     if (obs.bag) { renderHotbar(obs.bag); if (bagOpen) renderBag(obs.bag); }
     // stamina: shown while it is not full, next to the body
@@ -195,12 +195,13 @@ export function createHud({ meta, title, pitch, headless, world, heroMode = fals
     let n = 0;
     for (const e of obs.entities || []) {
       if (!e.hostile || !Number.isFinite(e.hp) || !Number.isFinite(e.maxHp) || n >= 10) continue;
-      if (!(e.hurt || e.hp < e.maxHp) || e.state === 'down') continue;
+      if (!(e.hurt || e.hp < e.maxHp || e.id === lock) || e.state === 'down') continue;
       if (Math.hypot(e.pos[0] - p.pos[0], e.pos[2] - p.pos[2]) > 40) continue;
       const at = project([e.pos[0], e.pos[1] + (e.size?.[1] || 1.8) + 0.45, e.pos[2]]);
       if (!at) continue;
-      const b = el('div', 'foebar');
+      const b = el('div', e.id === lock ? 'foebar locked' : 'foebar');
       b.style.transform = `translate(${at[0] - 28}px, ${at[1]}px)`;
+      if (e.id === lock) b.append(el('span', 'lockmark', '▼'));
       if (e.name) b.append(el('span', 'fname', e.name));
       const fill = el('span', 'ffill'); fill.style.width = `${Math.max(0, e.hp / e.maxHp) * 100}%`;
       const track = el('span', 'ftrack'); track.append(fill);
@@ -212,7 +213,7 @@ export function createHud({ meta, title, pitch, headless, world, heroMode = fals
 
   function render(obs, cam, project) {
     const p = obs.player;
-    if (heroMode) renderHero(obs, project);
+    if (heroMode) renderHero(obs, project, cam?.lock || null);
     left.replaceChildren();
     left.append(el('div', 'title', title || meta.id));
     // a few hearts; health on a bigger scale (warmth out of 100) is a bar, or nothing when a

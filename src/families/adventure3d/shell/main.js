@@ -31,6 +31,34 @@ function resetCamera() {
 }
 resetCamera();
 
+// ---- lock-on (hero games): Q or the right stick's click keeps the camera on one foe; the view
+// only (the rules never see it), released when the foe falls, goes out of sight or Q again
+let lockId = null;
+function toggleLock() {
+  if (lockId) { lockId = null; return; }
+  const p = cur.player.pos;
+  const f = [Math.sin(cam.yaw), Math.cos(cam.yaw)];
+  let best = null; let score = Infinity;
+  for (const e of cur.entities || []) {
+    if (!e.hostile || e.state === 'down' || (Number.isFinite(e.hp) && e.hp <= 0)) continue;
+    const dx = e.pos[0] - p[0]; const dz = e.pos[2] - p[2]; const d = Math.hypot(dx, dz);
+    if (d > 25 || d < 0.1) continue;
+    // nearest, and in front of the camera rather than behind it
+    const s = d + 8 * Math.acos(E.clamp((dx * f[0] + dz * f[1]) / d, -1, 1));
+    if (s < score) { score = s; best = e; }
+  }
+  lockId = best ? best.id : null;
+}
+function followLock(dt) {
+  if (!lockId) return;
+  const p = cur.player.pos;
+  const e = (cur.entities || []).find((x) => x.id === lockId);
+  if (!e || e.state === 'down' || (Number.isFinite(e.hp) && e.hp <= 0) || Math.hypot(e.pos[0] - p[0], e.pos[2] - p[2]) > 30) { lockId = null; return; }
+  const want = Math.atan2(e.pos[0] - p[0], e.pos[2] - p[2]);
+  cam.yaw += E.angleDiff(cam.yaw, want) * Math.min(1, dt * 6);
+  cam.touched = performance.now();
+}
+
 // ---- input
 const keys = new Set();
 const pressedOnce = new Set(); // a press shorter than one tick still counts
@@ -46,6 +74,7 @@ window.addEventListener('keydown', (e) => {
   if (heroMode && /^Digit[1-4]$/.test(e.code)) slotPressed = Number(e.code.slice(5));
   if (e.code === 'KeyR') { reset((seed + 1) >>> 0); return; }
   if (e.code === 'KeyC') resetCamera();
+  if (heroMode && e.code === 'KeyQ') toggleLock();
   if (e.code === 'KeyM' && hud.atlas) hud.atlas.toggle();
   keys.add(e.code);
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
@@ -88,6 +117,7 @@ function gamepad() {
 }
 
 const padSlots = [false, false, false, false];
+let padLock = false;
 const dead = (v) => (Math.abs(v) < 0.15 ? 0 : v);
 
 /** Sample input for one tick: camera-relative stick -> world-space move. */
@@ -111,6 +141,7 @@ function sampleAction(dt) {
     const map = heroMode ? ['a', 'dodge', 'atk', 'use', 'guard', 'b', 'x', 'y'] : ['a', 'b', 'x', 'y'];
     map.forEach((k, i) => { if (pad.buttons[i]?.pressed) held[k] = true; });
     if (heroMode) [12, 15, 13, 14].forEach((b, i) => { if (pad.buttons[b]?.pressed && !padSlots[i]) slotPressed = i + 1; padSlots[i] = !!pad.buttons[b]?.pressed; });
+    if (heroMode) { const r3 = !!pad.buttons[11]?.pressed; if (r3 && !padLock) toggleLock(); padLock = r3; }
   }
   if (touch) {
     ix += touch.stick[0];
@@ -201,7 +232,7 @@ function draw(alpha) {
   const time = performance.now() / 1000;
   const c = shake > 0 ? { ...cam, yaw: cam.yaw + (Math.random() - 0.5) * shake * 0.08, pitch: cam.pitch + (Math.random() - 0.5) * shake * 0.06 } : cam;
   view.render(obs, c, { time, dt: frameDt, frac: alpha });
-  hud.render(obs, cam, view.project);
+  hud.render(obs, { ...cam, lock: lockId }, view.project);
 }
 
 // ---- main loop: fixed ticks, interpolated frames
@@ -222,6 +253,7 @@ function frame(now) {
       n++;
     }
     if (n === 5) acc = 0;
+    followLock(dt);
     // the camera drifts behind a moving player when left alone
     const p = cur.player;
     const speed = Math.hypot(p.vel[0], p.vel[2]);

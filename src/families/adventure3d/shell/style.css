@@ -196,6 +196,8 @@ body.touch .legend { display: none; }
 .foebar .fname { font-size: 11px; color: #ffd9c9; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 .foebar .ftrack { width: 56px; height: 5px; background: rgba(10, 12, 18, 0.7); border-radius: 3px; overflow: hidden; }
 .foebar .ffill { display: block; height: 100%; background: #ef476f; }
+.foebar .lockmark { order: -1; color: #ffd166; font-size: 13px; line-height: 1; text-shadow: 0 1px 3px #000; }
+.foebar.locked .fname { color: #fff; font-weight: 600; }
 .hotbar { position: fixed; right: 12px; bottom: 40px; display: flex; gap: 6px; }
 .hotbar[hidden] { display: none; }
 .hotbar .slot { min-width: 64px; max-width: 110px; padding: 5px 8px; border-radius: 8px; background: rgba(14, 18, 26, 0.66); border: 1px solid #39415a; display: flex; align-items: center; gap: 5px; font-size: 12px; color: #e3e8f4; }
