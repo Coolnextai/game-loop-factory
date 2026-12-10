@@ -80,6 +80,14 @@ export function normalizeDesign(raw) {
   if (d.goal && typeof d.goal === 'object') {
     const id = slug(d.goal.id || 'goal');
     if (id !== d.goal.id) { fixes.push(`goal id "${d.goal.id}" -> "${id}"`); d.goal.id = id; }
+    // the goal is one hand-placed object; a site of the same id would be placed somewhere else
+    const siteIds = new Set(arr(d.sites).map((x) => (x && typeof x === 'object' ? slug(x.id || '') : '')));
+    if (siteIds.has(d.goal.id)) {
+      let g = `${d.goal.id}-goal`;
+      for (let k = 2; siteIds.has(g); k++) g = `${d.goal.id}-goal-${k}`;
+      fixes.push(`goal id "${d.goal.id}" is also a site's id: the goal object is "${g}"`);
+      d.goal.id = g;
+    }
     d.goal.approaches = arr(d.goal.approaches);
   }
   if (d.goal === undefined) d.goal = null;

@@ -209,4 +209,10 @@ test('the goal: a site that shares the goal object\'s id is named; a goal report
   assert.equal(goalPlaceProblem(design, world, { goal: { label: 'x', pos: [692, 12, 283], done: false } }, E), '');
   assert.equal(goalPlaceProblem(design, world, { goal: { label: 'x', done: false } }, E), null);
   assert.equal(goalPlaceProblem({ goal: null }, world, { goal: null }, E), null);
+  // a design whose goal shares a site's id gets the goal its own id, so the blueprint can have both
+  const d = structuredClone(ex.design);
+  d.goal.id = d.sites[0].id;
+  const n = normalizeDesign(d);
+  assert.equal(n.value.goal.id, `${d.sites[0].id}-goal`);
+  assert.match(n.fixes.join(), /also a site's id/);
 });

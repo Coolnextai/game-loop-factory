@@ -72,7 +72,7 @@ Every wish names or implies a world that works differently from ours (its physic
 - finds: at least 2 things found in places that change what the player can do or carry, in any order: { id, name, where, gives }.
 - events: at least 2 things the world does on its own over time: { id, name, every, what }.
 - journal: how the player learns the rules (carved stones, logbooks, first sightings written down): one sentence.
-- goal: null, or one far goal seen from the start: { id (the id of the world object where it is), label (Chinese, short), where, approaches: [at least 2 different ways] }.
+- goal: null, or one far goal seen from the start: { id (the id of the one world object where it is: its own id, never a site's id), label (Chinese, short), where, approaches: [at least 2 different ways] }.
 - failure: what happens on a fall or defeat: cheap, back on safe ground within seconds, nothing important lost.
 - interactions: at least 5: verb x material/thing/inhabitant ({ verb, with, result }) and system x system ({ system: "fire x herd", result }).
 - movement: what the player can physically do AT THE START, measured later by a probe that plays your rules: { climb (highest ledge they get onto without help, m; the hero climbs about 5 m of wall on one breath where walls may be climbed, else steps up 0.55 m), gap (widest gap crossed on level ground, m), glide (extra meters across per meter of drop; 0 if nothing slows a fall), swim (can they cross deep water), notes }. The world is checked with these numbers: most of the land must be reachable on foot from the start.
