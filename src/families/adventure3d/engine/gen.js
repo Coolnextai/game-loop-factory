@@ -328,7 +328,7 @@ export function placeSites(w, spec, rnd) {
         });
       });
       taken.push({ x, z, r: R, site: site.id });
-      places.push({ id: pid, site: site.id, name: site.name || site.id, pos: [x, H, z], radius: R, landmark: !!site.landmark, parts: ids });
+      places.push({ id: pid, site: site.id, name: (Array.isArray(site.names) && typeof site.names[n - 1] === 'string' && site.names[n - 1]) || site.name || site.id, pos: [x, H, z], radius: R, landmark: !!site.landmark, parts: ids });
     }
   }
   return { objects, places, taken };

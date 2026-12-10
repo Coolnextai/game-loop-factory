@@ -235,3 +235,14 @@ test('failure: knocked down at the start, where the hero wakes is measured', asy
   const never = wakeAfterFall(game(null), E, { params: {}, world: {} });
   assert.deepEqual([never.revived, never.afterS], [false, 15]);
 });
+
+test('world: a site with several places can name each one', async () => {
+  const E = await import('../src/families/adventure3d/engine/index.js');
+  const spec = structuredClone(ex.world);
+  const site = spec.sites.find((s) => (s.count || 1) >= 2) || Object.assign(spec.sites[0], { count: 2 });
+  site.names = Array.from({ length: site.count }, (_, i) => `第${i + 1}处`);
+  const world = E.loadWorld(spec);
+  const names = world.places.filter((p) => p.site === site.id).map((p) => p.name);
+  assert.ok(names.length >= 2);
+  assert.deepEqual(names, site.names.slice(0, names.length));
+});

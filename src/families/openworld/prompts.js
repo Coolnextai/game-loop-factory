@@ -129,7 +129,7 @@ const WORLD_FORMAT = `## Blueprint format (the engine expands it deterministical
   "borders": { "warp": 80, "blend": 26 },     how much the biome borders wobble and blend (m)
   "ops": [ landforms in order, meters ],
   "kinds": { "<kind>": { "shape": one of ${SHAPES.join('|')}, "color": "#rrggbb", "name": "中文" } },   the look of every kind of object used anywhere
-  "sites": [ { "id", "name", "count", "biomes"?: [ids], "spacing"?: m between two of this site (default 80), "maxRelief"?: m of slope its ground may flatten (default 8), "landmark"?: true (seen from afar), "rotate"?: false,
+  "sites": [ { "id", "name", "names"?: ["中文", ...] (one per place when count > 1: villages, camps and wells the player tells apart by name), "count", "biomes"?: [ids], "spacing"?: m between two of this site (default 80), "maxRelief"?: m of slope its ground may flatten (default 8), "landmark"?: true (seen from afar), "rotate"?: false,
                "parts": [ { "kind", "at": [dx, dz] or [dx, dy, dz] (relative to the site's center; dy = meters above its flattened ground), "size": [sx, sy, sz], "solid"?: false (default solid), "props"?: {} } ] } ],
   "scatter": [ { "kind", "density" (per hectare of matching land) or "count", "biomes"?: [ids], "size": [sx, sy, sz] or { "min": [..], "max": [..] }, "solid"?: false, "spacing"?: m, "clump"?: { "count", "radius" }, "minHeight"?, "maxHeight"?, "maxSlope"?: m per m, "water"?: "avoid"|"only"|"any", "props"?: {} } ],
   "objects": [ { "id", "kind", "pos": [x, z] or [x, y, z], "size": [sx, sy, sz], "solid"?: true, "props"?: { "landmark": true, "name": "中文" } } ],   a few hand-placed things: the goal, a unique landmark
