@@ -159,6 +159,24 @@ test('a job\'s attempts: what was wasted and why, the first passes, the time and
   assert.match(cmp, /自测.*1 → 0 +好了/);
 });
 
+test('rules tries asked as edits count as edits only when edits came back', () => {
+  const events = [
+    ev(0, { type: 'wish', kind: 'revise', text: '挪远' }),
+    ev(1, { type: 'stage', stage: 'design', attempt: 1 }), use(40, 'design', 1, 39, 0.1),
+    // asked to edit the current rules, answered (or replayed) with a whole module
+    ev(41, { type: 'stage', stage: 'code', attempt: 1, mode: 'change' }), use(300, 'code', 1, 259, 0.5),
+    ev(300, { type: 'answer', stage: 'code', attempt: 1, whole: true }),
+    ev(300, { type: 'stage', stage: 'build', attempt: 1 }), ev(301, { type: 'stage', stage: 'play', attempt: 1 }),
+    ev(320, { type: 'problems', stage: 'play', attempt: 1, problems: ['selftests: sow: grain 3'] }),
+    ev(321, { type: 'stage', stage: 'code', attempt: 2, mode: 'patch' }), use(400, 'code', 2, 79, 0.1),
+    ev(400, { type: 'stage', stage: 'build', attempt: 2 }), ev(401, { type: 'stage', stage: 'play', attempt: 2 }),
+    ev(420, { type: 'ready', kind: 'revise', v: 2, title: '熔潮' }),
+  ];
+  const card = scorecard(readJobs(events));
+  assert.equal(card.codeTries.whole.n, 1);
+  assert.equal(card.codeTries.patch.n, 1);
+});
+
 // ---------- recordings and replay
 import fs from 'node:fs/promises';
 import { recordWish, writeRecordings, readRecordings, splitJobs } from '../src/bench/record.js';

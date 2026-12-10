@@ -35,7 +35,8 @@ export function scorecard(jobs, meta = {}) {
     avgSeconds: list.length ? r1(sum(list, (a) => a.modelSeconds + a.localSeconds) / list.length) : null,
     avgCost: list.length ? r2(sum(list, (a) => a.cost) / list.length) : null,
   });
-  const edits = (a) => a.mode === 'patch' || a.mode === 'change';
+  // asked for edits and answered with edits (a whole module given instead counts as one)
+  const edits = (a) => (a.mode === 'patch' || a.mode === 'change') && !a.whole;
   const codeKinds = { whole: tryStats(codeTries.filter((a) => !edits(a))), patch: tryStats(codeTries.filter(edits)) };
   const classes = new Map();
   for (const j of counted) {

@@ -53,6 +53,8 @@ export function readJobs(events, meta = {}) {
     } else if (e.type === 'problems') {
       const group = GROUP[e.stage] || e.stage;
       j.rejections.push({ t, stage: e.stage, group: group === 'review' ? 'design' : group, attempt: e.attempt, problems: e.problems || [], classes: classesOf(e.stage, e.problems) });
+    } else if (e.type === 'answer') {
+      if (e.whole) attemptOf(GROUP[e.stage] || e.stage, e.attempt, t).whole = true;
     } else if (e.type === 'expect') {
       j.expect = e.results || [];
     } else if (e.type === 'ready') {

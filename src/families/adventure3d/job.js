@@ -304,6 +304,8 @@ export async function runStagedJob(kit, {
     if (asPatch) {
       const p = patchedAnswer(fromCurrent ? currentCode : previous, data);
       budget -= p.whole ? 1 : 0.5;
+      // asked for edits, answered with a whole module (or a recorded one, replayed): the bench counts it as one
+      if (p.whole) { a.whole = true; emit({ type: 'answer', stage: 'code', attempt: a.attempt, whole: true }); }
       if (p.errors.length) {
         badPatches++;
         fail(a, 'code', p.errors.map((e) => `patch: ${e}`));
