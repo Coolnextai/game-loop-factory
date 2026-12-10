@@ -117,6 +117,27 @@ export function observeProblems(o) {
   return p;
 }
 
+/**
+ * Whether the goal observe() reports at the start stands at the design's goal object. null when there
+ * is nothing to compare (no goal in the design, no such object, or no goal.pos), '' when it does, else
+ * the problem. A site with the goal's id is another place: rules that look the goal up among the
+ * places can put it somewhere the design never meant.
+ */
+export function goalPlaceProblem(design, world, o, E) {
+  const id = design?.goal?.id;
+  const obj = id ? E.objectById(world, id) : null;
+  const gp = o?.goal?.pos;
+  if (!obj || !Array.isArray(obj.pos) || !vec(gp)) return null;
+  const [ox, oz] = [obj.pos[0], obj.pos[obj.pos.length - 1]];
+  const d = Math.hypot(gp[0] - ox, gp[2] - oz);
+  const tol = Math.max(25, Math.max(obj.size?.[0] || 0, obj.size?.[2] || 0) / 2 + 10);
+  if (d <= tol) return '';
+  const site = (world.places || []).find((p) => p.site === id);
+  const fromSpawn = (x, z) => Math.round(Math.hypot(x - world.spawn[0], z - world.spawn[2]));
+  return `observe().goal is at [${Math.round(gp[0])}, ${Math.round(gp[2])}] (${fromSpawn(gp[0], gp[2])} m from the spawn), but the design's goal object "${id}" stands at [${Math.round(ox)}, ${Math.round(oz)}] (${fromSpawn(ox, oz)} m from the spawn)`
+    + (site ? `; a site also has the id "${id}" and was placed at [${Math.round(site.pos[0])}, ${Math.round(site.pos[2])}]: read the goal with E.objectById(world, '${id}'), not from the places` : ': report the goal where its object is, and make E work there');
+}
+
 /** Problems with the hero part of observe() in an openworld/2 game. */
 export function heroProblems(o) {
   const p = [];
@@ -333,6 +354,10 @@ async function main() {
   const o0 = logic.observe(s);
   const shape = observeProblems(o0);
   add('contract: observe at start', !shape.length, shape.slice(0, 6).join('; '));
+
+  // the goal the rules report is the one the world put up (a site with the goal's id is another place)
+  const gp = goalPlaceProblem(job.design, world, o0, E);
+  if (gp !== null) add('goal: where the world put it', !gp, gp);
 
   // the game's own tests
   try {

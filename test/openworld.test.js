@@ -196,3 +196,17 @@ test('openworld straight walks: a far goal done by walking up and pressing E is 
   assert.equal(hard.goal.reached, true);
   assert.equal(hard.goal.doneS, null);
 });
+
+test('the goal: a site that shares the goal object\'s id is named; a goal reported away from its object is caught', async () => {
+  const twin = { ...structuredClone(ex.world), sites: [...ex.world.sites, { ...structuredClone(ex.world.sites[0]), id: 'brazier', name: '火盆', count: 1 }] };
+  assert.match(checkWorld(twin, ex.design).problems.join('\n'), /name both a site and a hand-placed object: brazier/);
+  const { goalPlaceProblem } = await import('../src/families/openworld/worker.js');
+  const E = { objectById: (w, id) => w.objects.find((o) => o.id === id) || null };
+  const world = { spawn: [295, 10, 700], objects: [{ id: 'bellcape', pos: [690, 12, 280], size: [8, 8, 8] }], places: [{ site: 'bellcape', pos: [334, 11, 544] }] };
+  const design = { goal: { id: 'bellcape', label: '敲响潮钟' } };
+  const wrong = goalPlaceProblem(design, world, { goal: { label: 'x', pos: [334, 11, 544], done: false } }, E);
+  assert.match(wrong, /161 m from the spawn.*577 m from the spawn.*E\.objectById\(world, 'bellcape'\)/);
+  assert.equal(goalPlaceProblem(design, world, { goal: { label: 'x', pos: [692, 12, 283], done: false } }, E), '');
+  assert.equal(goalPlaceProblem(design, world, { goal: { label: 'x', done: false } }, E), null);
+  assert.equal(goalPlaceProblem({ goal: null }, world, { goal: null }, E), null);
+});
