@@ -29,7 +29,7 @@
 // 'verb:guard' 'verb:jump' 'verb:climb' 'hero:hit' (the hero was hurt),
 // 'hero:blocked' 'hero:parried' 'hero:dodged' 'hero:down' 'hero:equip'
 // 'hero:eat' 'hero:loot' 'hero:tired' 'foe:notice' 'foe:windup' 'foe:hit'
-// 'foe:stagger' 'foe:down' 'foe:respawn' 'hit' (any strike landed: the
+// 'foe:stagger' 'foe:down' (within FOE_NEWS_M of the hero; farther: 'foe:stagger:away' 'foe:down:away') 'foe:respawn' 'hit' (any strike landed: the
 // screen pauses a moment).
 import { DT, TICK_RATE, clamp, approach, turnToward, angleDiff, rand, distXZ } from './core.js';
 import { makeBody, moveBody, floorUnder, lineOfSight } from './physics.js';
@@ -658,10 +658,18 @@ export function addFoe(state, def, pos, id) {
   return f;
 }
 
+// a foe's stagger and fall are news only near the hero: farther away (the world's fire, the tide) they
+// carry ':away', which no message table names, so the player is not told of things out of sight
+export const FOE_NEWS_M = 40;
+function foeNews(state, f, name) {
+  const h = state.hero?.body?.pos;
+  emit(state, h && distXZ(f.body.pos, h) > FOE_NEWS_M ? `${name}:away` : name);
+}
+
 function staggerFoe(state, f, ticks) {
   if (f.state === 'down') return;
   f.state = 'stagger'; f.t = ticks;
-  emit(state, 'foe:stagger');
+  foeNews(state, f, 'foe:stagger');
 }
 
 /** Hurt a foe (by the hero or the world: fire, a falling rock). Returns true if it went down. */
@@ -679,7 +687,7 @@ export function damageFoe(state, f, dmg, from = null, knock = 5, { heavy = false
   emit(state, 'foe:hit'); emit(state, 'hit');
   if (f.hp <= 0) {
     f.state = 'down'; f.t = Math.round(f.respawn * T); f.downAt = state.tick;
-    emit(state, 'foe:down');
+    foeNews(state, f, 'foe:down');
     for (const d of f.drops) {
       if (rand(state) < (d.chance ?? 1)) {
         if (!state.loot) state.loot = [];

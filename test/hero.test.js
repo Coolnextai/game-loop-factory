@@ -152,3 +152,15 @@ test('hero state is plain JSON: a copy plays on identically; the views have what
   for (const k of ['pos', 'vel', 'yaw', 'hp', 'maxHp', 'stamina', 'staminaMax', 'mode', 'anim', 'equip']) assert.ok(k in v, k);
   assert.ok(E.bagView(a.state).items.some((i) => i.id === 'sword' && i.worn));
 });
+
+test('foes: a stagger or fall near the hero is news; far away it carries :away and the kit has no message for it', () => {
+  const sc = scene({ size: [128, 128] });
+  const s = sc.state;
+  const near = E.addFoe(s, { type: 'skirmisher', hp: 2 }, [20, 1, 24], 'near');
+  const far = E.addFoe(s, { type: 'skirmisher', hp: 2 }, [10 + E.FOE_NEWS_M + 30, 1, 24], 'far');
+  s.events = [];
+  E.damageFoe(s, near, 5);
+  E.damageFoe(s, far, 5);
+  assert.deepEqual(s.events.filter((e) => /^foe:down/.test(e)), ['foe:down', 'foe:down:away']);
+  assert.equal(E.KIT_MESSAGES['foe:down:away'], undefined);
+});
