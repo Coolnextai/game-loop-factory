@@ -197,6 +197,33 @@ test('openworld straight walks: a far goal done by walking up and pressing E is 
   assert.equal(hard.goal.doneS, null);
 });
 
+test('sites with no room as asked are placed with less spacing and relief, not sent back; a full site is placed as before', async () => {
+  const { loadWorld } = await import('../src/families/adventure3d/engine/world.js');
+  const base = loadWorld(ex.world);
+  // four places a kilometre apart do not fit; the engine halves and quarters the spacing
+  const far = structuredClone(ex.world);
+  const s0 = far.sites[0];
+  const wide = { ...structuredClone(s0), id: 'lookout', name: '望台', count: 4, spacing: 1200 };
+  delete wide.at;
+  far.sites.push(wide);
+  const built = loadWorld(far);
+  assert.equal(built.places.filter((p) => p.site === 'lookout').length, 4);
+  assert.deepEqual(checkWorld(far, ex.design).problems.filter((p) => /lookout/.test(p)), []);
+  // the sites placed in full on the first pass are where they were
+  const where = (w, id) => w.places.filter((p) => p.site === id).map((p) => p.pos.map(Math.round).join(','));
+  assert.deepEqual(where(built, s0.id), where(base, s0.id));
+});
+
+test('a foe drop that names nothing in the world is dropped by the repairs, not sent back', () => {
+  const d = structuredClone(ex.design);
+  const foe = d.inhabitants.find((a) => a.fight);
+  foe.fight.drops = [...(foe.fight.drops || []), 'crabmeat'];
+  const n = normalizeDesign(d);
+  assert.ok(n.fixes.some((f) => /drop "crabmeat" is not gear, a resource or a find of this world: dropped/.test(f)), n.fixes.join('\n'));
+  assert.ok(!n.value.inhabitants.find((a) => a.id === foe.id).fight.drops.includes('crabmeat'));
+  assert.deepEqual(checkDesign(n.value).filter((p) => /drops name unknown gear/.test(p)), []);
+});
+
 test('the goal: a site that shares the goal object\'s id is that object; a goal reported away from its object is caught', async () => {
   // the site's first place is where the object stands, so either lookup finds the same place
   const twin = { ...structuredClone(ex.world), sites: [...ex.world.sites, { ...structuredClone(ex.world.sites[0]), id: 'brazier', name: '火盆', count: 2 }] };

@@ -298,47 +298,58 @@ export function placeSites(w, spec, rnd) {
       n++;
       places.push({ id: `${site.id}-1`, site: site.id, name: (Array.isArray(site.names) && typeof site.names[0] === 'string' && site.names[0]) || site.name || site.id, pos: [ox, oy, oz], radius: Math.max(4, ...(same.size || [8, 8, 8]).filter((_, k) => k !== 1).map((v) => v / 2)), landmark: !!site.landmark, parts: [same.id] });
     }
-    for (let tries = 0; n < want && tries < want * 80 + 40; tries++) {
-      let x; let z;
-      const fixed = site.at?.length ? site.at[n] : null;
-      if (fixed) { [x, z] = fixed; } else {
-        x = R + 4 + rnd() * (SX - 2 * R - 8);
-        z = R + 4 + rnd() * (SZ - 2 * R - 8);
-      }
-      if (!fixed) {
-        const ci = cellOf(w, x, z);
-        if (ci < 0) continue;
-        if (biomeSet && !biomeSet.has(w.biome[ci])) continue;
-        if (Math.hypot(x - spawn[0], z - spawn[1]) < R + 8) continue;
-        if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < Math.max(t.site === site.id ? spacing : 0, t.r + R + 6))) continue;
-      }
-      // ground: every sample of the footprint above water, relief small enough to flatten
-      const samples = [[x, z]];
-      for (let a = 0; a < 8; a++) samples.push([x + Math.cos(a * Math.PI / 4) * R, z + Math.sin(a * Math.PI / 4) * R]);
-      const hs = samples.map(([sx, sz]) => w.ground(sx, sz));
-      if (!fixed && (hs.some((h) => h < w.waterLevel + 0.4 || h > 1e3) || Math.max(...hs) - Math.min(...hs) > (site.maxRelief ?? 8))) continue;
-      const H = Math.round(hs.slice().sort((a, b) => a - b)[4] * 2) / 2;
-      if (site.flatten !== false) flatten(w, x, z, R, H);
-      const rot = site.rotate === false ? ROT[0] : ROT[Math.floor(rnd() * 4)];
-      n++;
-      const pid = `${site.id}-${n}`;
-      const ids = [];
-      parts.forEach((p, k) => {
-        const at = p.at || [0, 0];
-        const [dx, dy, dz] = at.length === 3 ? at : [at[0], null, at[1]];
-        const rx = dx * rot[0] - dz * rot[1]; const rz = dx * rot[1] + dz * rot[0];
-        let size = sizeOf(p.size || [1, 1, 1], rnd);
-        if (rot[1] !== 0) size = [size[2], size[1], size[0]];
-        const px = x + rx; const pz = z + rz;
-        const id = `${pid}-${k + 1}`;
-        ids.push(id);
-        objects.push({
-          id, kind: p.kind, pos: dy == null ? [px, pz] : [px, H + dy, pz], size, solid: p.solid !== false,
-          color: p.color, shape: p.shape, props: { ...(p.props || {}), site: pid },
+    // when the ground has no room as asked, ask less before the checks send the whole
+    // world back: half the spacing and twice the relief, then no spacing beyond not
+    // overlapping and three times the relief; a site with no place at all then takes
+    // dry ground in any biome. A site placed in full on the first pass is placed
+    // exactly as before.
+    const relief = site.maxRelief ?? 8;
+    const passes = [{ spacing, relief, biomes: biomeSet }];
+    if (!site.at?.length) passes.push({ spacing: spacing / 2, relief: relief * 2, biomes: biomeSet }, { spacing: 0, relief: relief * 3, biomes: biomeSet, anyIfNone: true });
+    for (const pass of passes) {
+      const biomes = pass.anyIfNone && n === 0 ? null : pass.biomes;
+      for (let tries = 0; n < want && tries < want * 80 + 40; tries++) {
+        let x; let z;
+        const fixed = site.at?.length ? site.at[n] : null;
+        if (fixed) { [x, z] = fixed; } else {
+          x = R + 4 + rnd() * (SX - 2 * R - 8);
+          z = R + 4 + rnd() * (SZ - 2 * R - 8);
+        }
+        if (!fixed) {
+          const ci = cellOf(w, x, z);
+          if (ci < 0) continue;
+          if (biomes && !biomes.has(w.biome[ci])) continue;
+          if (Math.hypot(x - spawn[0], z - spawn[1]) < R + 8) continue;
+          if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < Math.max(t.site === site.id ? pass.spacing : 0, t.r + R + 6))) continue;
+        }
+        // ground: every sample of the footprint above water, relief small enough to flatten
+        const samples = [[x, z]];
+        for (let a = 0; a < 8; a++) samples.push([x + Math.cos(a * Math.PI / 4) * R, z + Math.sin(a * Math.PI / 4) * R]);
+        const hs = samples.map(([sx, sz]) => w.ground(sx, sz));
+        if (!fixed && (hs.some((h) => h < w.waterLevel + 0.4 || h > 1e3) || Math.max(...hs) - Math.min(...hs) > pass.relief)) continue;
+        const H = Math.round(hs.slice().sort((a, b) => a - b)[4] * 2) / 2;
+        if (site.flatten !== false) flatten(w, x, z, R, H);
+        const rot = site.rotate === false ? ROT[0] : ROT[Math.floor(rnd() * 4)];
+        n++;
+        const pid = `${site.id}-${n}`;
+        const ids = [];
+        parts.forEach((p, k) => {
+          const at = p.at || [0, 0];
+          const [dx, dy, dz] = at.length === 3 ? at : [at[0], null, at[1]];
+          const rx = dx * rot[0] - dz * rot[1]; const rz = dx * rot[1] + dz * rot[0];
+          let size = sizeOf(p.size || [1, 1, 1], rnd);
+          if (rot[1] !== 0) size = [size[2], size[1], size[0]];
+          const px = x + rx; const pz = z + rz;
+          const id = `${pid}-${k + 1}`;
+          ids.push(id);
+          objects.push({
+            id, kind: p.kind, pos: dy == null ? [px, pz] : [px, H + dy, pz], size, solid: p.solid !== false,
+            color: p.color, shape: p.shape, props: { ...(p.props || {}), site: pid },
+          });
         });
-      });
-      taken.push({ x, z, r: R, site: site.id });
-      places.push({ id: pid, site: site.id, name: (Array.isArray(site.names) && typeof site.names[n - 1] === 'string' && site.names[n - 1]) || site.name || site.id, pos: [x, H, z], radius: R, landmark: !!site.landmark, parts: ids });
+        taken.push({ x, z, r: R, site: site.id });
+        places.push({ id: pid, site: site.id, name: (Array.isArray(site.names) && typeof site.names[n - 1] === 'string' && site.names[n - 1]) || site.name || site.id, pos: [x, H, z], radius: R, landmark: !!site.landmark, parts: ids });
+      }
     }
   }
   return { objects, places, taken };

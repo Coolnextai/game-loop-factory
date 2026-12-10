@@ -111,6 +111,16 @@ export function normalizeDesign(raw) {
     f.drops = arr(f.drops).map((x) => gear(typeof x === 'string' ? x : x?.id));
     f.also = arr(f.also).filter((x) => x && typeof x === 'object').map((x) => ({ ...x, type: FTYPE[String(x.type || '').toLowerCase()] || x.type, drops: arr(x.drops).map((y) => gear(typeof y === 'string' ? y : y?.id)) }));
     if (typeof f.own === 'string') f.own = f.own === 'true';
+    // a drop that names nothing the world has (gear, a resource, a find) is dropped: the foe still
+    // drops the rest, and the design does not go back for a name
+    const known = new Set([...d.gear.map((g) => g.id), ...arr(d.resources).map((r) => r?.id), ...arr(d.finds).map((x) => x?.id)]);
+    const keep = (list, where) => list.filter((g) => {
+      if (known.has(g)) return true;
+      fixes.push(`inhabitant ${a.id}: ${where} "${g}" is not gear, a resource or a find of this world: dropped`);
+      return false;
+    });
+    f.drops = keep(f.drops, 'drop');
+    for (const x of f.also) x.drops = keep(x.drops, 'drop');
   }
   if (typeof d.climb !== 'string') d.climb = d.climb ? JSON.stringify(d.climb) : 'all can be climbed';
 
