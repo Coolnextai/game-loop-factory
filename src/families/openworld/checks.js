@@ -231,5 +231,18 @@ export function checkLogic(src) {
   const missing = Object.entries(need).filter(([k]) => !src.includes(k)).map(([, v]) => v);
   if (missing.length) p.push(`the player is the engine's hero kit (contract openworld/2): ${missing.join('; ')}`);
   if (!/openworld\/2/.test(src)) p.push("meta.contract must be 'openworld/2'");
+  p.push(...unreadParams(src));
   return p;
+}
+
+/**
+ * Param-like keys (snake_case) that the module sets in an object literal (a self-test's params)
+ * but never reads by name: a test that tunes a knob the rules do not have can never pass.
+ */
+export function unreadParams(src) {
+  if (typeof src !== 'string') return [];
+  const read = new Set([...src.matchAll(/['"`]([a-z][a-z0-9]*(?:_[a-z0-9]+)+)['"`]/g)].map((m) => m[1]));
+  const set = new Set([...src.matchAll(/[{,]\s*([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\s*:/g)].map((m) => m[1]));
+  const unread = [...set].filter((k) => !read.has(k));
+  return unread.length ? [`these params are set (in self-tests or moments) but the rules never read them, so they change nothing: ${unread.slice(0, 8).join(', ')}; read each with num(params, '<key>', default) in init, or change the test to use a knob the rules have`] : [];
 }
