@@ -50,7 +50,8 @@ export function scorecard(jobs, meta = {}) {
         classes.set(id, c);
       }
     }
-    for (const a of j.attempts.filter((x) => x.wasted && x.classes.length)) {
+    // what a class cost: the answers thrown away for it and the ones a fix then had to rework
+    for (const a of j.attempts.filter((x) => (x.wasted || x.rework) && x.classes.length)) {
       for (const id of a.classes) {
         const c = classes.get(id) || { id, rejections: 0, jobs: new Set(), wastedSeconds: 0, wastedCost: 0, examples: [] };
         c.wastedSeconds += (a.modelSeconds + a.localSeconds) / a.classes.length;
@@ -63,6 +64,8 @@ export function scorecard(jobs, meta = {}) {
   const cost = sum(counted, (j) => j.cost);
   const wastedSeconds = sum(counted, (j) => j.wastedSeconds);
   const wastedCost = sum(counted, (j) => j.wastedCost);
+  const reworkSeconds = sum(counted, (j) => j.reworkSeconds || 0);
+  const reworkCost = sum(counted, (j) => j.reworkCost || 0);
   return {
     format: 'glf-bench-score/1',
     mode: meta.mode || 'records',
@@ -88,6 +91,11 @@ export function scorecard(jobs, meta = {}) {
     cost: r2(cost),
     wastedCost: r2(wastedCost),
     wasteShareCost: share(wastedCost, cost),
+    // sent back, but kept: a fix edited it (patch.js)
+    reworkMinutes: r1(reworkSeconds / 60),
+    reworkShareTime: share(reworkSeconds, seconds),
+    reworkCost: r2(reworkCost),
+    reworkShareCost: share(reworkCost, cost),
     currency: counted.find((j) => j.currency)?.currency || null,
     classes: [...classes.values()]
       .map((c) => ({ id: c.id, label: classInfo(c.id).label, rejections: c.rejections, jobs: c.jobs.size, wastedMinutes: r1(c.wastedSeconds / 60), wastedCost: r2(c.wastedCost), fix: classInfo(c.id).fix, examples: c.examples }))
@@ -132,14 +140,15 @@ export function formatScorecard(s) {
   const ct = s.codeTries;
   if (ct) lines.push(`  规则每写一次   整份 ${ct.whole.n} 次${ct.whole.n ? `，平均 ${ct.whole.avgSeconds} 秒、${yuan(ct.whole.avgCost, s.currency)}` : ''}${ct.patch.n ? ` · 改动（补丁）${ct.patch.n} 次，平均 ${ct.patch.avgSeconds} 秒、${yuan(ct.patch.avgCost, s.currency)}` : ''}`);
   lines.push(`  平均用时       新做 ${k.create.avgMinutes ?? '—'} 分钟 · 改一句 ${k.revise.avgMinutes ?? '—'} 分钟`);
-  lines.push(`  浪费           时间 ${s.wastedMinutes}/${s.minutes} 分钟（${pct(s.wasteShareTime)}）· 花费 ${yuan(s.wastedCost, s.currency)}/${yuan(s.cost, s.currency)}（${pct(s.wasteShareCost)}）`);
+  lines.push(`  浪费           时间 ${s.wastedMinutes}/${s.minutes} 分钟（${pct(s.wasteShareTime)}）· 花费 ${yuan(s.wastedCost, s.currency)}/${yuan(s.cost, s.currency)}（${pct(s.wasteShareCost)}）：扔掉的回答`);
+  if (s.reworkMinutes) lines.push(`  返工           时间 ${s.reworkMinutes} 分钟（${pct(s.reworkShareTime)}）· 花费 ${yuan(s.reworkCost, s.currency)}（${pct(s.reworkShareCost)}）：被退回、补丁接着在上面改的`);
   const sa = s.selfAccept;
   if (sa?.said) lines.push(`  改一句自己验收 ${sa.said}/${sa.changes} 句说了要动哪个数，动到了 ${sa.met}；没动到但交付了能玩的版本 ${sa.shippedUnmet}`);
   if (s.accept) lines.push(`  改一句的验收   改成 ${s.accept.made}/${s.accept.changes}，能判的 ${s.accept.judged} 句里过 ${s.accept.passed}（旧版就已满足 ${s.accept.alreadyBefore}）`);
   if (s.classes.length) {
-    lines.push('退回的原因（按浪费的钱排序）：');
+    lines.push('退回的原因（按花掉的钱排序：扔掉的加返工的）：');
     for (const c of s.classes) {
-      lines.push(`  ${c.label}：退回 ${c.rejections} 次，涉及 ${c.jobs} 次生成，浪费 ${yuan(c.wastedCost, s.currency)}、${c.wastedMinutes} 分钟`);
+      lines.push(`  ${c.label}：退回 ${c.rejections} 次，涉及 ${c.jobs} 次生成，花掉 ${yuan(c.wastedCost, s.currency)}、${c.wastedMinutes} 分钟`);
       lines.push(`      → ${c.fix}`);
     }
   }
@@ -162,6 +171,9 @@ export function compareScorecards(a, b) {
     lines.push(row(`${{ design: '设计', world: '世界', code: '规则' }[g]}一次过 %`, f(a), f(b), 'up'));
   }
   lines.push(row('浪费的钱 %', a.wasteShareCost == null ? null : Math.round(a.wasteShareCost * 100), b.wasteShareCost == null ? null : Math.round(b.wasteShareCost * 100), 'down'));
+  // thrown away plus reworked: what not being right the first time cost, comparable across whole rewrites and patches
+  const sent = (s) => (s.wasteShareCost == null ? null : Math.round(((s.wasteShareCost || 0) + (s.reworkShareCost || 0)) * 100));
+  lines.push(row('退回花掉的钱 %', sent(a), sent(b), 'down'));
   lines.push(row('新做 分钟', a.byKind.create.avgMinutes, b.byKind.create.avgMinutes, 'down'));
   lines.push(row('改一句 分钟', a.byKind.revise.avgMinutes, b.byKind.revise.avgMinutes, 'down'));
   if (a.accept || b.accept) lines.push(row('验收过', a.accept?.passed ?? null, b.accept?.passed ?? null, 'up'));

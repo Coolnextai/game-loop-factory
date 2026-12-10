@@ -207,9 +207,17 @@ test('rules tries asked as edits count as edits only when edits came back', () =
     ev(400, { type: 'stage', stage: 'build', attempt: 2 }), ev(401, { type: 'stage', stage: 'play', attempt: 2 }),
     ev(420, { type: 'ready', kind: 'revise', v: 2, title: '熔潮' }),
   ];
-  const card = scorecard(readJobs(events));
+  const [job] = readJobs(events);
+  const card = scorecard([job]);
   assert.equal(card.codeTries.whole.n, 1);
   assert.equal(card.codeTries.patch.n, 1);
+  // the module the fix edited was sent back but kept: rework, not waste
+  const first = job.attempts.find((a) => a.group === 'code' && a.attempt === 1);
+  assert.equal(first.wasted, false);
+  assert.equal(first.rework, true);
+  assert.equal(card.reworkCost, 0.5);
+  assert.deepEqual(first.classes, ['selftest']);
+  assert.match(formatScorecard(card), /返工 .*被退回、补丁接着在上面改的/);
 });
 
 // ---------- recordings and replay

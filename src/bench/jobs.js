@@ -73,10 +73,12 @@ function settle(j) {
   const end = j.endT ?? Infinity;
   for (const g of groups) {
     const list = j.attempts.filter((a) => a.group === g).sort((a, b) => a.attempt - b.attempt);
+    const kept = g === 'code' && ready ? lineage(j, list) : new Set();
     list.forEach((a, i) => {
       const last = i === list.length - 1;
-      a.wasted = !ready || !last;
-      if (!a.wasted) return;
+      a.wasted = !ready || !(last || kept.has(a));
+      a.rework = ready && !last && kept.has(a);
+      if (!a.wasted && !a.rework) return;
       const until = last ? end : list[i + 1].t;
       // its own problems (a design's include the review's); else, for an answer set aside, the
       // problems right before the next try of its stage; else, in a failed job, the last problems
@@ -92,6 +94,7 @@ function settle(j) {
   for (const a of j.attempts.filter((x) => x.group === 'review')) a.wasted = !ready;
   const sum = (list, k) => list.reduce((s, a) => s + a[k], 0);
   const wasted = j.attempts.filter((a) => a.wasted);
+  const rework = j.attempts.filter((a) => a.rework);
   const first = {};
   for (const g of groups) {
     const list = j.attempts.filter((a) => a.group === g);
@@ -104,10 +107,32 @@ function settle(j) {
     calls: sum(j.attempts, 'calls'),
     wastedSeconds: sum(wasted, 'modelSeconds') + sum(wasted, 'localSeconds'),
     wastedCost: sum(wasted, 'cost'),
+    reworkSeconds: sum(rework, 'modelSeconds') + sum(rework, 'localSeconds'),
+    reworkCost: sum(rework, 'cost'),
     firstPass: ready && !j.rejections.length,
     first,
     tries: Object.fromEntries(groups.map((g) => [g, j.attempts.filter((a) => a.group === g).length])),
   };
+}
+
+// The rules tries the final version grew from (patch.js): the last try, and back from it each
+// fix's base, the nearest earlier try whose answer was applied, down to a whole module (or, for
+// a change's first try, the current version). Those were sent back but not thrown away: rework.
+function lineage(j, list) {
+  const edits = (a) => (a.mode === 'patch' || a.mode === 'change') && !a.whole;
+  const applied = (a) => a.calls > 0 && !j.rejections.some((r) => r.group === 'code' && r.attempt === a.attempt && r.classes.some((c) => c === 'edits' || c === 'provider'));
+  const kept = new Set();
+  let k = list.length - 1;
+  if (k < 0) return kept;
+  kept.add(list[k]);
+  while (k > 0 && edits(list[k]) && list[k].mode === 'patch') {
+    let b = k - 1;
+    while (b >= 0 && !applied(list[b])) b--;
+    if (b < 0) break;
+    kept.add(list[b]);
+    k = b;
+  }
+  return kept;
 }
 
 /** The lines of an events.jsonl file's text, parsed (a broken line is skipped). */
