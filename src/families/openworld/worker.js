@@ -263,7 +263,8 @@ async function main() {
 
   const parityHash = () => {
     const s = logic.init(job.params, job.world, 1);
-    for (const a of job.parityActions || []) logic.step(s, a);
+    // as the browser plays: observe() after every step (a rule that keeps bookkeeping in observe still matches)
+    for (const a of job.parityActions || []) { logic.step(s, a); logic.observe(s); }
     return logic.hashState(s);
   };
 

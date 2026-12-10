@@ -238,6 +238,7 @@ const CONTRACT = `## The rules module logic.js (contract openworld/2; checked au
     gone?: [ids of world objects removed while playing],
     paint?: { version (bump it whenever cells change), cells: { "<column index>": material id } } (ground the rules changed; build it only when version changes),
     sky?: { color: '#rrggbb', light: 0.05..1.2, bodies: [{ id, dir: [x, y, z], size (degrees), color }] } }
+- observe() only reads: it never changes the state. Keep message cooldowns and "already said" flags in step (decide there which events become messages).
 - Keys the player sees: Space jump, J attack, K guard, Shift roll/sprint, E use, L = b, U = x, I = y, 1-4 hotbar, Tab bag. Prompts and the journal name these keys.
 - export function status(state) -> 'running' | 'won' | 'lost'. Reaching the goal may set 'won' (the world can also keep running after it: then keep 'running' and set goal.done). Never 'lost': failure is cheap (back on safe ground, nothing important lost).
 - export function hashState(state) { return E.hashValue(state); }
