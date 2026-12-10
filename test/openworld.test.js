@@ -114,6 +114,7 @@ test('staged job: design and world problems go back to the model; the result pas
   // on the black mesa takes the heat lift, so walking straight at it does not get there
   assert.ok(r.check.straight?.tried >= 3 && r.check.straight.reached >= 3, JSON.stringify(r.check.straight));
   assert.equal(r.check.straight.goal?.reached, false);
+  assert.equal(r.check.straight.goal?.doneS, null);
   assert.ok(existsSync(path.join(r.candidate.dir, 'index.html')));
   const game = JSON.parse(readFileSync(path.join(dir, 'game.json'), 'utf8'));
   assert.equal(game.family, 'openworld');
@@ -175,4 +176,23 @@ test('openworld design: verb inputs written as the keys a player presses map bac
   assert.ok(!checkDesign(n).some((p) => /input must start/.test(p)));
   // a button name is left alone
   assert.equal(normalizeDesign(structuredClone((await ow.exampleAnswer()).design)).value.verbs[0].input, (await ow.exampleAnswer()).design.verbs[0].input);
+});
+
+test('openworld straight walks: a far goal done by walking up and pressing E is measured', async () => {
+  const { straightWalks } = await import('../src/families/openworld/straight.js');
+  const game = (useWorks) => ({
+    init: () => ({ pos: [0, 0, 0], done: false }),
+    observe: (s) => ({ player: { pos: s.pos, hp: 5 }, goal: { label: 'bell', pos: [60, 0, 0], done: s.done } }),
+    step: (s, a) => {
+      if (a.move) s.pos = [s.pos[0] + a.move[0] * 0.2, 0, s.pos[2] + a.move[1] * 0.2];
+      if (useWorks && a.use && Math.hypot(s.pos[0] - 60, s.pos[2]) < 3) s.done = true;
+    },
+    status: () => 'running',
+  });
+  const easy = straightWalks(game(true), { params: {}, world: {} }, { landmarks: [] }, { speed: 6 });
+  assert.equal(easy.goal.reached, true);
+  assert.ok(easy.goal.doneS > 0 && easy.goal.doneS < 20, JSON.stringify(easy.goal));
+  const hard = straightWalks(game(false), { params: {}, world: {} }, { landmarks: [] }, { speed: 6 });
+  assert.equal(hard.goal.reached, true);
+  assert.equal(hard.goal.doneS, null);
 });
