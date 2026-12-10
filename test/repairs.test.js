@@ -100,3 +100,19 @@ test('a crash in the rules is reported with the line of logic.js it came from', 
   // an error from elsewhere keeps its first frames
   assert.match(crashText(new RangeError('x')), /^RangeError: x \(at /);
 });
+
+test('an engine helper the rules call without E. is bound from E; one the rules declare is left alone', async () => {
+  const { bindBareEngine } = await import('../src/families/adventure3d/normalize.js');
+  const src = "import * as E from './engine/index.js';\nconst clamp = (v, a, b) => Math.min(b, Math.max(a, v));\nexport function step(s) {\n  if (isGone(s.gone, 'gate')) return clamp(s.x, 0, 1);\n  return E.topAt(s.world, 0, 0) + s.obj.topAt(1);\n}\n";
+  const fixes = [];
+  const out = bindBareEngine(src, fixes);
+  assert.equal(out.split('\n')[1], 'const { isGone } = E;');
+  assert.match(fixes[0], /isGone/);
+  // the result runs: isGone is the engine's
+  const E = await import('../src/families/adventure3d/engine/index.js');
+  const step = new Function('E', `${out.replace(/^import .*$/m, '').replace('export function', 'return function')}`)(E);
+  assert.equal(step({ gone: ['gate'], x: 5 }), 1);
+  assert.equal(bindBareEngine("import * as E from './engine/index.js';\nfunction isGone(g, id) { return g.includes(id); }\nisGone([], 'a');\n"), "import * as E from './engine/index.js';\nfunction isGone(g, id) { return g.includes(id); }\nisGone([], 'a');\n");
+  const { value } = normalizeCode({ logic_js: src, params_schema: {}, params: {} });
+  assert.match(value.logic_js, /^const \{ isGone \} = E;$/m);
+});

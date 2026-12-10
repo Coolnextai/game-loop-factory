@@ -3,6 +3,7 @@
 // as a string, code fences around code). Each returns { value, fixes }.
 // Anything that needs a decision stays a problem for the checks.
 import { MECHANIC_IDS } from './mechanics.js';
+import * as ENGINE from './engine/index.js';
 
 const slug = (s) => String(s ?? '').trim().toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '').slice(0, 32);
 const num = (v) => (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : v);
@@ -131,6 +132,29 @@ export function normalizeWorld(raw) {
 /** The longest rules module the checks take (checks.js says the same number). */
 export const MAX_LINES = 2500;
 
+const ENGINE_FNS = Object.keys(ENGINE).filter((k) => typeof ENGINE[k] === 'function');
+const escRe = (t) => t.replace(/[$]/g, '\\$');
+
+/**
+ * An engine helper called bare (isGone(gone, id) for E.isGone(gone, id)) that the module neither
+ * declares nor binds throws "isGone is not defined" in play; the bench saw it in all three runs. It
+ * is bound from E right after the engine import. A name the module declares anywhere is left alone.
+ */
+export function bindBareEngine(src, fixes = []) {
+  const imp = /^import \* as E from '\.\/engine\/index\.js';?[ \t]*$/m.exec(src);
+  if (!imp) return src;
+  const bare = ENGINE_FNS.filter((n) => {
+    const e = escRe(n);
+    if (!new RegExp(`(?<![.\\w$])${e}\\s*\\(`).test(src)) return false;
+    const declared = new RegExp(`(function\\s*\\*?\\s+${e}\\b|\\b(const|let|var|class)\\s+${e}\\b|\\b(const|let|var)\\s*\\{[^}]*\\b${e}\\b[^}]*\\}\\s*=|,\\s*${e}\\s*(=|,|;)|\\b${e}\\s*(=>|\\)\\s*=>))`);
+    return !declared.test(src);
+  });
+  if (!bare.length) return src;
+  const at = imp.index + imp[0].length;
+  fixes.push(`engine helpers called without E.: ${bare.join(', ')}; bound from E after the import`);
+  return `${src.slice(0, at)}\nconst { ${bare.join(', ')} } = E;${src.slice(at)}`;
+}
+
 export function normalizeCode(raw) {
   const fixes = [];
   const a = raw && typeof raw === 'object' ? { ...raw } : {};
@@ -145,6 +169,7 @@ export function normalizeCode(raw) {
     if (src.split('\n').length > MAX_LINES) src = src.split('\n').filter((l) => !/^\s*\/\/(?!\s*@)/.test(l)).join('\n');
     fixes.push(`logic.js had ${was} lines: dropped blank and comment lines (${src.split('\n').length} now)`);
   }
+  src = bindBareEngine(src, fixes);
   a.logic_js = src;
   let schema = a.params_schema && typeof a.params_schema === 'object' ? a.params_schema : {};
   if (!schema.params) { schema = { params: schema }; }
