@@ -138,6 +138,24 @@ export function goalPlaceProblem(design, world, o, E) {
     + (site ? `; a site also has the id "${id}" and was placed at [${Math.round(site.pos[0])}, ${Math.round(site.pos[2])}]: read the goal with E.objectById(world, '${id}'), not from the places` : ': report the goal where its object is, and make E work there');
 }
 
+/**
+ * Knock the hero down one tick after the start and stand still until it is up again (at most 15 s):
+ * { revived, afterS, fromSpawnM }, or null when the rules keep no hero kit state.
+ */
+export function wakeAfterFall(logic, E, job) {
+  const s = logic.init(job.params, job.world, 1);
+  if (!s?.hero?.body) return null;
+  logic.step(s, {});
+  const sp = s.hero.body.pos.slice();
+  s.hero.invuln = 0; s.hero.iframes = 0;
+  E.hurtHero(s, 1e6, null, { unblockable: true });
+  if (!s.hero.down) return null;
+  let t = 0;
+  for (; t < 30 * 15 && s.hero.down; t++) logic.step(s, {});
+  const p = s.hero.body.pos;
+  return { revived: !s.hero.down, afterS: Math.round(t / 3) / 10, fromSpawnM: Math.round(Math.hypot(p[0] - sp[0], p[2] - sp[2])) };
+}
+
 /** Problems with the hero part of observe() in an openworld/2 game. */
 export function heroProblems(o) {
   const p = [];
@@ -453,6 +471,16 @@ async function main() {
       firstHurt === null ? '' : `a player standing still at the spawn loses health ${Math.round(firstHurt / 3) / 10} s in; nothing should hurt the player in the first ten seconds: start foes, hazards and storms at least 20 m from the spawn, or later`);
     if (heroGame) add('text: keys as the player presses them', !keyText.size,
       keyText.size ? `the text the player reads names the input buttons, not the keys: ${[...keyText].slice(0, 3).map((t) => JSON.stringify(t.length > 60 ? `${t.slice(0, 60)}…` : t)).join('; ')}; the player presses Space, L, U, I (for a, b, x, y), J, K, E, Shift: write those` : '');
+    // falling is cheap, not a free journey: knocked down at the start, the hero wakes near where it has been
+    if (heroGame) {
+      const wk = wakeAfterFall(logic, E, job);
+      if (wk) {
+        metrics.wake = wk;
+        add('failure: wake where you have been', wk.revived && wk.fromSpawnM <= LIMITS.wakeM,
+          !wk.revived ? `knocked down at the spawn, the hero is still down ${wk.afterS} s later: when state.hero.down, wait a second or two and E.reviveHero(state, homePos)`
+            : wk.fromSpawnM > LIMITS.wakeM ? `knocked down at the spawn before going anywhere, the hero wakes ${wk.fromSpawnM} m away; wake at the spawn or the last place the player rested at or passed, never a place they have not been (waking there is a free journey)` : '');
+      }
+    }
     const ap = [];
     if (idle.status === 'won') ap.push('a player who presses nothing wins within five minutes');
     if (signs < 3) ap.push(`left alone at the spawn for five minutes, the world shows ${signs} kind(s) of change (events: ${[...idle.eventTypes].join(', ') || 'none'}${paints ? ', the ground changes' : ''}${skies ? ', the sky changes' : ''}${gones ? ', things vanish' : ''}); a living world changes by itself: weather, day and night, creatures that act, things that grow or burn, events with their own 'event' strings`);

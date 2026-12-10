@@ -216,3 +216,22 @@ test('the goal: a site that shares the goal object\'s id is named; a goal report
   assert.equal(n.value.goal.id, `${d.sites[0].id}-goal`);
   assert.match(n.fixes.join(), /also a site's id/);
 });
+
+test('failure: knocked down at the start, where the hero wakes is measured', async () => {
+  const { wakeAfterFall } = await import('../src/families/openworld/worker.js');
+  const E = await import('../src/families/adventure3d/engine/index.js');
+  const game = (home) => ({
+    init: () => ({ tick: 0, events: [], hero: E.makeHero({ pos: [100, 1, 100] }), downT: 0 }),
+    step: (s) => {
+      s.tick++; s.events = [];
+      if (s.hero.down && ++s.downT > 45 && home) { s.downT = 0; E.reviveHero(s, home); }
+    },
+  });
+  const near = wakeAfterFall(game([104, 1, 97]), E, { params: {}, world: {} });
+  assert.deepEqual([near.revived, near.fromSpawnM], [true, 5]);
+  assert.ok(near.afterS > 1 && near.afterS < 2);
+  const far = wakeAfterFall(game([700, 1, 300]), E, { params: {}, world: {} });
+  assert.ok(far.fromSpawnM > 600);
+  const never = wakeAfterFall(game(null), E, { params: {}, world: {} });
+  assert.deepEqual([never.revived, never.afterS], [false, 15]);
+});
