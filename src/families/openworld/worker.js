@@ -397,12 +397,14 @@ async function main() {
     let paints = 0; let gones = 0; let skies = 0; let markN = 0;
     let lastPaint = null; let lastGone = null; let lastSky = null;
     const said = new Map();
-    let lastHp = null; let firstHurt = null; const keyText = new Set();
+    let hp0 = null; let firstHurt = null; const keyText = new Set();
     const idle = play(logic, job, world, 3, () => ({}), 30 * 300, {
       onObs: (o, t) => {
+        // hurt: a real loss (half a point and 5% of the most), not a slow drain the world is about
         const hp = o.player?.hp;
-        if (firstHurt === null && Number.isFinite(hp) && lastHp !== null && hp < lastHp) firstHurt = t;
-        if (Number.isFinite(hp)) lastHp = hp;
+        if (Number.isFinite(hp) && hp0 === null) hp0 = hp;
+        const most = Number.isFinite(o.player?.maxHp) ? o.player.maxHp : hp0;
+        if (firstHurt === null && Number.isFinite(hp) && hp0 !== null && hp0 - hp >= Math.max(0.5, 0.05 * most)) firstHurt = t;
         if (heroGame) for (const x of [o.prompt, ...(o.messages || []), ...(o.journal || []).map((j) => j?.text)]) if (typeof x === 'string' && BUTTON_WORD.test(x)) keyText.add(x);
         if (o.paint && o.paint.version !== lastPaint) { if (lastPaint !== null) paints++; lastPaint = o.paint.version; }
         const g = Array.isArray(o.gone) ? o.gone.length : 0; if (lastGone !== null && g !== lastGone) gones++; lastGone = g;

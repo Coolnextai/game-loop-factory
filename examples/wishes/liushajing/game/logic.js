@@ -7,6 +7,8 @@ import * as E from './engine/index.js';
 // and a spring wells up for a few minutes. The three qanat wells feed the cistern under the
 // water tower 400 m west of the spawn camp; when all three are open the tower's leeward foot
 // seeps, and a storm-piled sand ramp there stays wet and walkable long enough to climb.
+//
+// 井口那一圈井淤算在井上，不跟脚下的地面走：盐壳盆地上的三眼水脉井照样三下就开。
 
 const T = E.TICK_RATE;
 const TAU = Math.PI * 2;
@@ -22,7 +24,7 @@ export const meta = {
   verbs: ['dig', 'sandcloak', 'fling', 'harden', 'draw'],
   controls: {
     a: '跳；从沙坡上落下来沙会接住你',
-    b: '掘：挖沙、挖开被沙埋住的井口与城门，对着坡脚挖会塌方',
+    b: '掘：挖沙、挖开被沙埋住的城门与井口——井口那圈井淤压在盐壳上也照样三下挖得开',
     x: '按住伏沙：没入沙下，让风把你带走，每 6 秒 1 水',
     y: '凝沙：花 1 水，把一片沙浇成二十五秒的硬壳',
   },
@@ -69,7 +71,11 @@ const RAIDER_SLING = { type: 'archer', name: '沙蜥投索手', kind: 'raider', 
 const RAIDER_BRUTE = { type: 'brute', name: '井霸', kind: 'raider', color: '#4e3a2c', hp: 8, dmg: 2, drops: [{ item: copy('maul'), chance: 0.5 }, { item: copy('lizardhide'), chance: 0.3 }, { item: copy('salt'), chance: 0.6 }] };
 const LIZARD_FOE = { type: 'beast', name: '沙蜥', kind: 'lizard', color: '#b8a06a', hp: 4, dmg: 1, drops: [{ item: copy('lizardhide'), chance: 0.3 }, { item: copy('meat'), chance: 0.4 }, { item: copy('salt'), chance: 0.3 }] };
 
-const TRACK = new Set(['wellrim', 'door', 'stela', 'burrow', 'wellpost', 'wetring']);
+const TRACK = new Set(['wellrim', 'wellsilt', 'door', 'stela', 'burrow', 'wellpost', 'wetring']);
+const OBS_SHAPE = { wellrim: 'ring', wellsilt: 'ring', wetring: 'ring', door: 'box', stela: 'box', wellpost: 'pillar', burrow: 'dome' };
+const WELL_KINDS = new Set(['wellrim', 'wellsilt']);
+const DIG_TARGET_KINDS = new Set(['wellrim', 'wellsilt', 'door', 'burrow']);
+const isWell = (o) => !!o && WELL_KINDS.has(o.kind);
 const BIOME_NAMES = { saltpan: '盐壳盆地', dunesea: '流丘海', yardang: '风蚀石林', wadi: '干河床', gravel: '黑砾漠' };
 const WIND_NAMES = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
 
@@ -252,7 +258,7 @@ export function init(params, spec, seed) {
     goneVer: 0,
   };
   addJournal(state, 'start', '醒在盐壳上',
-    '你背着一只水袋、扛着一把沙锄，在盐壳盆地的井边醒来。L 掘沙：挖开被沙埋住的井口，也挖坑躲沙暴。按住 U 伏沙：没入沙下，随风走，每 6 秒 1 水。I 凝沙：花 1 水，把一片沙浇成二十五秒的硬壳。E 汲水、读刻石、骑上跪着的沙蜥；J 的每一击都会扇出一片沙。风每两分钟转一次向，沙丘把井口埋掉又刨出来。城邦另一头四百米外那座五十五米的水塔一直露在沙外：先挖开三眼水脉井，把水袋灌满，等一场沙暴在塔基堆起沙坡，顺着它走上去开闸。');
+    '你背着一只水袋、扛着一把沙锄，在盐壳盆地的井边醒来。L 掘沙：挖开被沙埋住的井口，也挖坑躲沙暴——井口那圈井淤算在井上，不跟脚下的地面走，盐壳上的水脉井照样三下就开，挖不动的永远是地面。按住 U 伏沙：没入沙下，随风走，每 6 秒 1 水。I 凝沙：花 1 水，把一片沙浇成二十五秒的硬壳。E 汲水、读刻石、骑上跪着的沙蜥；J 的每一击都会扇出一片沙。风每两分钟转一次向，沙丘把井口埋掉又刨出来。城邦另一头四百米外那座五十五米的水塔一直露在沙外：先挖开三眼水脉井，把水袋灌满，等一场沙暴在塔基堆起沙坡，顺着它走上去开闸。');
   spawnLife(state, world);
   return state;
 }
@@ -267,6 +273,7 @@ const FIRSTS = {
   storm: ['沙暴', '地平线上一堵褐色的墙压过来：站在里面每秒掉气力，每四秒掉一点血。挖个坑（L）、钻进毡帐、躲到墙的背风面就没事。'],
   turn: ['风转', '风每两分钟顺时针转九十度，整片沙丘跟着换方向：刚才被埋的东西开始往外冒，另一些开始沉下去。'],
   buried: ['被埋的井口', '井口没进沙下就一滴不出，也看不见；沙谷走过去，它自己又冒出来。对着埋沙按三下 L，也能挖开。'],
+  wellsilt: ['井淤', '井口那一圈井淤算在井上，不跟脚下的地面走：盐壳、黑砾、风蚀岩上的井口都一样，L 三下就开。挖不动的永远是地面，不是井。'],
   spring: ['时泉', '沙被刨到水线以下的任何地方，泉自己就冒出来，只存在三五分钟；风隼会先在上面打转。'],
   ride: ['骑沙蜥', '扔一块盐给沙蜥，它会跪下二十秒，这时候按 E 就能骑上去：沙上快得多，还能横穿沙丘。'],
   ramp: ['塔基沙坡', '沙暴在塔的背风面堆起一道沙坡，坡顶接上塔身二十二米的豁口。干沙一分钟就滑平；三眼水脉井都开着，坡脚渗水，湿沙站得住四分钟。'],
@@ -526,15 +533,46 @@ function revive(state, world) {
   emit(state, 'revive');
 }
 
-function buriedNear(state, world, x, z, r) {
+// 井口是井自己那一圈井淤：它在什么地面上都算「井」，不算「地面」。
+// 所以先找可掘的目标，再谈脚下的地面。
+function digTargetNear(state, world, x, z, r) {
   let best = null;
   let bd = r;
   for (const o of E.objectsNear(world, x, z, r)) {
-    if (!TRACK.has(o.kind)) continue;
+    if (!(DIG_TARGET_KINDS.has(o.kind) || (o.props && (o.props.dig || o.props.buried) && o.kind !== 'stela'))) continue;
+    if (o.props && o.props.wetsand) continue;
     const d = E.distXZ(o.pos, [x, 0, z]);
     if (d < bd) { bd = d; best = o; }
   }
   return best;
+}
+
+function digInto(state, world, o, hasPick, hardGround) {
+  const c = state.cfg;
+  const well = isWell(o);
+  state.dug[o.id] = (state.dug[o.id] || 0) + c.digDepth;
+  state.paintVersion++;
+  if (well && hardGround) first(state, 'wellsilt');
+  if (well && o.props && o.props.qanat && state.qanatOpen.indexOf(o.id) < 0) {
+    const need = hasPick ? 2 : Math.max(1, Math.round(o.props.dig || 3));
+    state.qanatDigs[o.id] = (state.qanatDigs[o.id] || 0) + 1;
+    if (state.qanatDigs[o.id] >= need) {
+      state.qanatOpen.push(o.id);
+      emit(state, 'qanat-open');
+      addJournal(state, 'qanat', '水脉井', '一眼水脉井开了。三眼全开，暗渠的水才流到塔底水柜，从基座渗出来，把风暴堆起的那道沙坡打湿、定住。');
+      if (state.qanatOpen.length >= 3 && !state.qanatAll) {
+        state.qanatAll = true;
+        emit(state, 'qanat-all');
+        addJournal(state, 'qanat-all', '三眼齐开', '三眼水脉井全开了：塔基开始渗水。等一场沙暴在塔的背风面堆起沙坡，坡脚是湿的，站得住人。');
+        first(state, 'qanatAll');
+      }
+    } else emit(state, 'qanat-dig');
+    return;
+  }
+  if (buriedBy(state, world, o)) {
+    emit(state, 'still-buried');
+    if (well) first(state, 'buried');
+  } else emit(state, 'dig-open');
 }
 
 function doDig(state, world) {
@@ -546,34 +584,21 @@ function doDig(state, world) {
   const f = E.forward(pl.yaw);
   const x = b.pos[0] + f[0] * 1.8;
   const z = b.pos[2] + f[2] * 1.8;
-  const mat = E.materialAt(world, x, z);
   const hasPick = E.countItem(state, 'pick') > 0;
-  if (mat === 'salt' || mat === 'rock' || mat === 'water' || (mat === 'gravel' && !hasPick)) {
+  const mat = E.materialAt(world, x, z);
+  const hardGround = mat === 'salt' || mat === 'rock' || mat === 'water' || (mat === 'gravel' && !hasPick);
+  const o = digTargetNear(state, world, x, z, 4.2);
+  if (o) {
+    // 挖的是井口/埋沙，不是地面：地面再硬也照样三下
+    pl.stamina = Math.max(0, pl.stamina - c.digCost);
+    digInto(state, world, o, hasPick, hardGround);
+    if (hardGround) return;
+  } else if (hardGround) {
     pl.stamina = Math.max(0, pl.stamina - c.digCost * 0.35);
     emit(state, 'dig-hard');
     return;
-  }
-  pl.stamina = Math.max(0, pl.stamina - c.digCost);
-  const o = buriedNear(state, world, x, z, 3.5);
-  if (o) {
-    state.dug[o.id] = (state.dug[o.id] || 0) + c.digDepth;
-    if (o.props && o.props.qanat && o.kind === 'wellrim' && state.qanatOpen.indexOf(o.id) < 0) {
-      const need = hasPick ? 2 : 3;
-      state.qanatDigs[o.id] = (state.qanatDigs[o.id] || 0) + 1;
-      if (state.qanatDigs[o.id] >= need) {
-        state.qanatOpen.push(o.id);
-        emit(state, 'qanat-open');
-        addJournal(state, 'qanat', '水脉井', '一眼水脉井开了。三眼全开，暗渠的水才流到塔底水柜，从基座渗出来，把风暴堆起的那道沙坡打湿、定住。');
-        if (state.qanatOpen.length >= 3 && !state.qanatAll) {
-          state.qanatAll = true;
-          emit(state, 'qanat-all');
-          addJournal(state, 'qanat-all', '三眼齐开', '三眼水脉井全开了：塔基开始渗水。等一场沙暴在塔的背风面堆起沙坡，坡脚是湿的，站得住人。');
-          first(state, 'qanatAll');
-        }
-      } else emit(state, 'qanat-dig');
-    }
-    if (buriedBy(state, world, o)) emit(state, 'still-buried'); else emit(state, 'dig-open');
-    if (o.kind === 'wellrim' && buriedBy(state, world, o)) first(state, 'buried');
+  } else {
+    pl.stamina = Math.max(0, pl.stamina - c.digCost);
   }
   const key = cellKey(world, x, z);
   if (key >= 0) state.dug[key] = (state.dug[key] || 0) + c.digDepth;
@@ -604,7 +629,7 @@ function doHarden(state, world) {
 
 function drawSource(state, world, pos) {
   for (const o of E.objectsNear(world, pos[0], pos[2], 5)) {
-    if (o.kind === 'wellrim' && E.distXZ(o.pos, pos) < 3.8 && !buriedBy(state, world, o)) return { kind: 'well', id: o.id, pos: o.pos };
+    if (isWell(o) && E.distXZ(o.pos, pos) < 3.8 && !buriedBy(state, world, o)) return { kind: 'well', id: o.id, pos: o.pos };
   }
   for (const s of state.seeps) {
     if (E.distXZ(s.pos, pos) < 4.5) return { kind: 'seep', id: s.id, pos: s.pos };
@@ -651,7 +676,7 @@ function towerUse(state, world) {
 
 const STONE_TEXT = {
   sandtide: '风每两分钟顺时针转一次（白天东、南、西，夜里北），整片沙丘跟着换方向：迎风面越堆越高，背风面被刨空。沙面高过井口，那口井就干了。',
-  waterline: '水在地下一道固定的线：盐盆三米、流丘六米、黑砾九米。夜里涨一米，正午落一米。沙被刨到水线以下，时泉自己就冒出来，只存在三五分钟。三眼水脉井全开，暗渠才把水送到塔底水柜。',
+  waterline: '水在地下一道固定的线：盐盆三米、流丘六米、黑砾九米。夜里涨一米，正午落一米。沙被刨到水线以下，时泉自己就冒出来，只存在三五分钟。三眼水脉井全开，暗渠才把水送到塔底水柜。井口挖的是井自己那圈井淤，不跟脚下的地面走：盐壳上的三眼照样三下就开。',
   gate: '迎风面埋到门楣，背风面刨成坑：城门一会儿埋一会儿开。沙暴在塔的背风面堆起沙坡，湿的留得住四分钟。',
   storm: '沙暴先来六秒的褐色墙。挖一个坑（L）、钻进毡帐、或者躲在墙的背风面，就没事。',
   default: '刻石上的字被沙磨掉一半：沙会走，水不会。',
@@ -975,7 +1000,7 @@ export function step(state, action) {
   stepFalcons(state, world);
   if (state.tick % 30 === 0) {
     for (const o of E.objectsNear(world, state.hero.body.pos[0], state.hero.body.pos[2], 18)) {
-      if ((o.kind === 'wellrim' || o.kind === 'door') && buriedBy(state, world, o)) { first(state, 'buried'); break; }
+      if ((isWell(o) || o.kind === 'door') && buriedBy(state, world, o)) { first(state, 'buried'); break; }
     }
   }
   stepMessages(state);
@@ -989,7 +1014,7 @@ const MSG = {
   ...E.KIT_MESSAGES,
   'verb:dig': '',
   'dig-sand': '挖走一锄沙',
-  'dig-hard': '这里挖不动：盐壳、风蚀岩、黑砾只磨锄头',
+  'dig-hard': '这里的地面挖不动：盐壳、风蚀岩、黑砾只磨锄头——井口的井淤不算地面，靠近井口再按 L',
   'dig-tired': '气力不够了',
   'dig-open': '挖开了',
   'still-buried': '还埋着，再挖',
@@ -1111,14 +1136,15 @@ function promptFor(state, world) {
       return state.qanatAll ? 'E 开闸放水' : 'E 试着开闸（水柜还是干的）';
     }
   }
-  for (const o of E.objectsNear(world, b.pos[0], b.pos[2], 3.4)) {
+  for (const o of E.objectsNear(world, b.pos[0], b.pos[2], 4.2)) {
     if (o.kind === 'stela') return state.read.indexOf(o.id) >= 0 ? 'E 再读刻石' : 'E 读刻石';
-    if (o.kind === 'wellrim') {
-      if (buriedBy(state, world, o)) return 'L 掘开被沙埋住的井口';
+    if (isWell(o)) {
       if (o.props && o.props.qanat && state.qanatOpen.indexOf(o.id) < 0) {
-        const need = E.countItem(state, 'pick') > 0 ? 2 : 3;
-        return 'L 挖开这眼水脉井（还差 ' + Math.max(1, need - (state.qanatDigs[o.id] || 0)) + ' 下）';
+        const need = E.countItem(state, 'pick') > 0 ? 2 : Math.max(1, Math.round(o.props.dig || 3));
+        const left = Math.max(1, need - (state.qanatDigs[o.id] || 0));
+        return 'L 挖开这眼水脉井（还差 ' + left + ' 下；井淤不跟地面走）';
       }
+      if (buriedBy(state, world, o)) return 'L 掘开被沙埋住的井口';
       return '按住 E 汲水';
     }
     if (o.kind === 'door' && buriedBy(state, world, o)) return 'L 挖开被埋的城门';
@@ -1162,6 +1188,7 @@ export function observe(state) {
     entities.push({
       id: o.id,
       kind: o.kind,
+      shape: OBS_SHAPE[o.kind],
       pos: o.pos.slice(),
       yaw: 0,
       size: (o.size || [1, 1, 1]).slice(),
@@ -1334,6 +1361,23 @@ export const moments = [
     done: (s) => s.hero.water >= s.cfg.waterStart + 1,
   },
   {
+    id: 'silt-well',
+    name: '盐壳上的水脉井：地面挖不动，井口三下挖开',
+    core: 'waterline',
+    ticks: 120,
+    setup() {
+      const s = init({ ...quiet, sand_amp: 0, sand_speed: 0 }, tinyWorld({
+        spawn: [16, 18],
+        ops: [{ op: 'rect', min: [0, 0], max: [32, 32], height: 1, mode: 'set', material: 'salt' }],
+        objects: [{ id: 'q1', kind: 'wellsilt', pos: [16, 16], size: [3.6, 1.1, 3.6], solid: false, props: { waterline: -3, draw: true, qanat: true, buried: true, dig: 3, diggableOn: 'any', digIgnoresGround: true } }],
+      }), 6);
+      s.hero.yaw = Math.PI;
+      return s;
+    },
+    input: (t) => (((t - 4) % 12 === 0 && t >= 4) ? { b: true } : {}),
+    done: (s) => s.qanatOpen.indexOf('q1') >= 0,
+  },
+  {
     id: 'storm-dash',
     name: '沙暴压过来的最后一秒：冲进毡帐',
     core: 'storm',
@@ -1394,6 +1438,43 @@ export function selfTests() {
       step(s, { b: true });
       const hard = s.events.indexOf('dig-hard') >= 0;
       return dugSand && hard ? true : 'sand ' + dugSand + ', hard ' + hard + ', events ' + s.events.join(',');
+    }),
+    check('盐壳上的水脉井：地面挖不动，井口照样三下挖开', () => {
+      const s = init({ ...quiet, sand_amp: 0, sand_speed: 0, surge_settle: 0, draw_s: 0.5 }, tinyWorld({
+        spawn: [16, 18],
+        ops: [{ op: 'rect', min: [0, 0], max: [32, 32], height: 1, mode: 'set', material: 'salt' }],
+        objects: [{ id: 'q1', kind: 'wellsilt', pos: [16, 16], size: [3.6, 1.1, 3.6], solid: false, props: { waterline: -3, draw: true, qanat: true, buried: true, dig: 3, diggableOn: 'any', digIgnoresGround: true } }],
+      }), 2);
+      const w = E.worldOf(s);
+      // bare salt crust away from any well: the hoe only grinds
+      s.hero.body.pos = [8, E.topAt(w, 8, 8), 8];
+      s.hero.yaw = 0;
+      run(s, 2);
+      step(s, { b: true });
+      const bareHard = s.events.indexOf('dig-hard') >= 0 && s.events.indexOf('dig-sand') < 0;
+      // let the button come back up before the next stroke
+      run(s, 5);
+      // now the well mouth pressed into that same salt: three strokes open it
+      s.hero.body.pos = [16, E.topAt(w, 16, 18), 18];
+      s.hero.yaw = Math.PI;
+      s.hero.stamina = 100;
+      let qdigs = 0;
+      let hardAtWell = false;
+      for (let i = 0; i < 3; i++) {
+        step(s, { b: true });
+        if (s.events.indexOf('dig-hard') >= 0) hardAtWell = true;
+        if (s.events.indexOf('qanat-dig') >= 0 || s.events.indexOf('qanat-open') >= 0) qdigs++;
+        run(s, 3);
+      }
+      const open = s.qanatOpen.indexOf('q1') >= 0;
+      // and once open it gives water even standing on the salt
+      s.hero.water = 0;
+      s.hero.drawT = 0;
+      run(s, 40, { use: true });
+      const wet = s.hero.water > 0;
+      return bareHard && !hardAtWell && open && qdigs === 3 && wet
+        ? true
+        : 'bareHard ' + bareHard + ', hardAtWell ' + hardAtWell + ', open ' + open + ', digs ' + qdigs + ', water ' + s.hero.water;
     }),
     check('沙潮：风每两分钟顺时针转九十度，沙面跟着换方向', () => {
       const s = init({ ...quiet, wind_turn_s: 2, sand_speed: 0.6 }, tinyWorld(), 1);
@@ -1511,8 +1592,6 @@ export function selfTests() {
       return wet > dry && dry > 0 ? true : 'wet ' + wet + ', dry ' + dry;
     }),
     check('盗匪先起手再伤人，抡几锄就倒下并掉下家伙', () => {
-      // only our own test raider: the world's default three foes would shoot or bite the
-      // hero from the side and give a false 'hurt' tick before our foe ever winds up.
       const s = init(quiet, tinyWorld(), 1);
       s.foes.length = 0;
       s.shots.length = 0;

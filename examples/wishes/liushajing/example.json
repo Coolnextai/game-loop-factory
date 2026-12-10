@@ -8,20 +8,24 @@
     {
       "v": 2,
       "text": "水塔放到离出生点四百米外的城邦另一头，要先挖开三口被埋的井、灌满水袋，风暴过后才能顺着看得见的沙坡上塔；手记和提示里写玩家按的键（L U I），别写 X"
+    },
+    {
+      "v": 3,
+      "text": "三眼水脉井都立在盐壳上，L 一挖就说盐壳挖不动，主线做不成：让水脉井的井口不管在什么地面上都挖得开，别的规则不变"
     }
   ],
   "made": "2026-12-10",
   "provider": "deepseek",
   "controls": "WASD 移动 · J 攻击/扬沙 · K 格挡 · Shift 翻滚 · L 掘 · U 伏沙 · I 凝沙 · E 汲 / 驯",
   "version": {
-    "calls": 5,
-    "seconds": 550,
-    "cost": 1.52,
+    "calls": 4,
+    "seconds": 421,
+    "cost": 1.03,
     "currency": "CNY"
   },
   "wishTotal": {
-    "calls": 12,
-    "cost": 3.67,
+    "calls": 16,
+    "cost": 4.7,
     "currency": "CNY"
   },
   "check": {
@@ -33,10 +37,10 @@
       "landHa": 92,
       "biomes": 5,
       "objects": 1649,
-      "kinds": 28,
+      "kinds": 29,
       "places": 55,
       "landmarks": 10,
-      "buildMs": 549
+      "buildMs": 503
     },
     "movement": {
       "speed": 5.21,
@@ -53,11 +57,11 @@
       "places": "55/55",
       "directions": 4,
       "goal": false,
-      "ms": 732
+      "ms": 812
     },
     "density": {
       "samples": 300,
-      "medianM": 51.2,
+      "medianM": 53.4,
       "p90M": 107.8
     },
     "horizon": {
@@ -66,7 +70,7 @@
     },
     "alive": {
       "eventTypes": 11,
-      "entitiesMoved": 45
+      "entitiesMoved": 41
     },
     "wanderer": [
       7,
@@ -79,7 +83,8 @@
         "reached": false,
         "seconds": null,
         "walkedM": 284,
-        "distM": 400
+        "distM": 400,
+        "doneS": null
       }
     },
     "verbs": [
@@ -95,7 +100,7 @@
       "dodge",
       "heavy"
     ],
-    "perf": 0.157,
+    "perf": 0.177,
     "foes": {
       "count": 66,
       "types": [
@@ -106,19 +111,19 @@
       ]
     },
     "fight": {
-      "target": "沙蜥投索手 (archer)",
-      "downAfterS": 5.8,
-      "heroHitFirstS": 1.2,
+      "target": "沙蜥盗 (skirmisher)",
+      "downAfterS": 4.6,
+      "heroHitFirstS": null,
       "unwarnedHits": 0,
       "knockedDown": 0,
-      "hitsTaken": 2,
-      "hpLeft": 3,
+      "hitsTaken": 0,
+      "hpLeft": 5,
       "skilled": {
-        "downAfterS": 4.1,
+        "downAfterS": 4.6,
         "knockedDown": 0,
         "parries": 1,
-        "blocks": 1,
-        "heavyBlows": 0,
+        "blocks": 0,
+        "heavyBlows": 1,
         "hitsTaken": 0,
         "hpLeft": 5
       }

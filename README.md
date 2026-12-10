@@ -14,7 +14,37 @@ node bin/glf.js serve        # 打开 http://127.0.0.1:4400 ，点左下角的"�
 
 ## 范例：一句话做出来的游戏
 
-下面四个游戏都是 DeepSeek 从一句话做出来的：设计书、世界蓝图和 1200\~2000 行规则代码都由模型写成，原样放在 [examples/wishes](examples/wishes/)。每个都附了生成时的每一步，以及我只看屏幕试玩的报告，问题照实写，没有替模型修过。
+这些游戏都是 DeepSeek 从一句话做出来的：设计书、世界蓝图和 1000\~2000 行规则代码都由模型写成，原样放在 [examples/wishes](examples/wishes/)。每个都附了生成时的每一步，以及只看屏幕试玩的报告。问题照实写，没有替模型修过；要改，就像玩家一样再许一句话。
+
+### 主角套件上的三款（2026-12-10）
+
+主角有身体：能跑跳攀爬、打架、格挡、穿戴，敌人会先摆出前摇再出手。
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<a href="examples/wishes/xilu/"><img src="docs/img/showcase/xilu.jpg" alt="熄炉"></a>
+<p><b><a href="examples/wishes/xilu/">《熄炉》</a></b></p>
+<p>愿望：<i>地表冻成冰原，木星越来越近，要在暴风雪里把燃料送到熄火的行星发动机</i></p>
+<p>热是唯一还在流动的东西：背着燃料就不冷，点着一格能暖四十五秒，热羽流也会把霜犬和拾荒队引过来。黑滩尽头三百米的发动机，塔脚有六个进油口。</p>
+<p><sub>一句话 · 5 次调用 · 12 分钟 · ¥1.65</sub></p>
+</td>
+<td width="33%" valign="top">
+<a href="examples/wishes/liushajing/"><img src="docs/img/showcase/liushajing.jpg" alt="流沙井"></a>
+<p><b><a href="examples/wishes/liushajing/">《流沙井》</a></b></p>
+<p>愿望：<i>沙漠里的游牧城邦，沙暴会把城墙埋掉又挖出来，骑沙蜥的强盗在抢水井</i></p>
+<p>风每两分钟转一次向，沙丘把井口埋掉又刨出来。挖开三眼水脉井，躲过一场沙暴，顺着它在塔脚堆起的湿沙坡爬上水塔开闸。我只看屏幕打通用了 9 分钟。</p>
+<p><sub>一句话 + 再改两句 · 16 次调用 · 32 分钟 · ¥4.70</sub></p>
+</td>
+<td width="33%" valign="top">
+<!-- RONGCHAO-CELL -->
+</td>
+</tr>
+</table>
+
+### 主角套件之前的四款（2026-12-09）
+
+玩家是人形，但还没有战斗和背包。
 
 <table>
 <tr>
