@@ -97,6 +97,9 @@ test('a crash in the rules is reported with the line of logic.js it came from', 
   let text = '';
   try { logic.step({}); } catch (e) { text = crashText(e); }
   assert.match(text, /^TypeError: Cannot read properties of undefined \(reading '0'\) at logic\.js line 5 \(in castAt\): const foe = s\.foes\[0\]\.pos\[0\];$/);
+  // the engine's own form, for a self-test that catches: line and function, no file read
+  const E = await import('../src/families/adventure3d/engine/index.js');
+  try { logic.step({}); } catch (e) { assert.equal(E.errorWhere(e), "TypeError: Cannot read properties of undefined (reading '0') at logic.js line 5 in castAt"); }
   // an error from elsewhere keeps its first frames
   assert.match(crashText(new RangeError('x')), /^RangeError: x \(at /);
 });

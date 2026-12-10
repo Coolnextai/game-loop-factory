@@ -193,7 +193,8 @@ Bodies (the rules set velocities, the engine moves and collides):
   E.separate(a, b) pushes two bodies apart; E.touching(a, b, extra = 0); E.touchingObject(body, object, extra = 0).
   E.raycast(world, from, dir, maxDist) -> { hit, dist, point, objectId }; E.lineOfSight(world, a, b) -> boolean.
   E.within(list, pos, radius, filter?) -> items with .pos, nearest first; E.nearest(list, pos, maxDist?, filter?); E.inCone(from, yaw, halfAngle, range, target) -> boolean.
-Hash: E.hashValue(value) (FNV-1a over the whole value; keys starting with "_" are skipped).`;
+Hash: E.hashValue(value) (FNV-1a over the whole value; keys starting with "_" are skipped).
+Errors: E.errorWhere(e) -> the message and the line of the rules it came from; a self-test that catches reports \`threw: \${E.errorWhere(e)}\`.`;
 
 const CONTRACT = `## The rules module logic.js (contract adventure3d/1; checked automatically)
 - First line of code: import * as E from './engine/index.js';  No other imports, no DOM, no Math.random, no Date or performance time, no timers, no eval, no network, no Map or Set (the state must be plain JSON).

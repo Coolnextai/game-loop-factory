@@ -513,7 +513,7 @@ function check(name, fn) {
     const detail = fn();
     return { name, pass: detail === true, detail: detail === true ? '' : String(detail) };
   } catch (e) {
-    return { name, pass: false, detail: `threw: ${e.message}` };
+    return { name, pass: false, detail: `threw: ${E.errorWhere(e)}` };
   }
 }
 

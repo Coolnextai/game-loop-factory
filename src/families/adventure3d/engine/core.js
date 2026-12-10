@@ -121,3 +121,17 @@ export function hashValue(value) {
   walk(value);
   return h.toString(16).padStart(8, '0');
 }
+
+/**
+ * An error as a self-test reports it: the message and where in the rules it came from
+ * ("TypeError: Cannot read properties of undefined (reading '0') at logic.js line 583 in doCast"),
+ * so a fix need not guess among two thousand lines.
+ */
+export function errorWhere(e) {
+  const msg = `${e?.name && e.name !== 'Error' ? `${e.name}: ` : ''}${e?.message ?? String(e)}`;
+  const frame = String(e?.stack || '').split('\n').find((l) => /logic\.js:\d+:\d+/.test(l));
+  if (!frame) return msg;
+  const line = frame.match(/logic\.js:(\d+):\d+/)[1];
+  const fn = frame.trim().match(/^at (?:async )?([\w$.<>]+) \(/)?.[1];
+  return `${msg} at logic.js line ${line}${fn ? ` in ${fn}` : ''}`;
+}
