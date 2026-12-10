@@ -74,7 +74,7 @@ export function checkDesign(d, { others = [] } = {}) {
     if (!str(b.feel, 4) || !str(b.offers, 4)) p.push(`biome ${b.id}: say how it feels and what it offers the player`);
   }
   const life = list(d.inhabitants);
-  if (life.length < 2) p.push(`have at least 2 kinds of inhabitants (creatures, people or machines that live in the world; now ${life.length})`);
+  if (life.length < 3) p.push(`have at least 3 kinds of inhabitants (creatures, people or machines that live in the world; now ${life.length})`);
   for (const a of life) {
     if (!a || !ID.test(a.id || '')) { p.push(`inhabitant id ${JSON.stringify(a?.id)} must be lowercase letters, digits, dashes`); continue; }
     if (!str(a.routine, 6)) p.push(`inhabitant ${a.id}: describe its routine (what it does when the player is not involved)`);
@@ -84,6 +84,41 @@ export function checkDesign(d, { others = [] } = {}) {
     if (bad.length) p.push(`inhabitant ${a.id}: unknown biomes ${bad.join(', ')}`);
   }
   if (life.length && !life.some((a) => a?.hostile)) p.push('at least one inhabitant is a danger (hostile, with a telegraph)');
+  // the hero kit: foes to fight, gear to carry and find
+  const FIGHT = new Set(['brute', 'skirmisher', 'archer', 'beast']);
+  const gearList = list(d.gear);
+  const gearIds = new Set(gearList.map((g) => g?.id));
+  const fighters = life.filter((a) => a?.hostile);
+  for (const a of fighters) {
+    const f = a.fight;
+    if (!f || typeof f !== 'object') { p.push(`inhabitant ${a.id} is hostile: give it a fight { type (brute|skirmisher|archer|beast), hp, dmg, drops: [gear ids] }`); continue; }
+    if (!FIGHT.has(f.type)) p.push(`inhabitant ${a.id}: fight.type must be brute, skirmisher, archer or beast (got ${JSON.stringify(f.type)})`);
+    if (!(f.hp >= 1 && f.hp <= 15) || !(f.dmg > 0 && f.dmg <= 4)) p.push(`inhabitant ${a.id}: fight.hp 1..15 and fight.dmg 0.5..4`);
+    const bad = [...list(f.drops), ...list(f.also).flatMap((x) => list(x?.drops))].filter((g) => !gearIds.has(g));
+    if (bad.length) p.push(`inhabitant ${a.id}: drops name unknown gear ${bad.join(', ')}`);
+  }
+  if (life.length && fighters.length < 2) p.push(`at least two kinds of inhabitants are dangerous and fight (now ${fighters.length}): a fight is part of the adventure`);
+  const fightTypes = new Set(fighters.flatMap((a) => [a.fight?.type, ...list(a.fight?.also).map((x) => x?.type)]).filter((t) => FIGHT.has(t)));
+  if (fighters.length && fightTypes.size < 2) p.push('the foes fight in at least 2 different ways (fight types brute, skirmisher, archer, beast; a band can mix them with fight.also)');
+  if (fighters.length && !fighters.some((a) => a.fight && !a.fight.own && a.fight.type !== 'beast')) p.push('at least one fighting inhabitant is people or machines with weapons the kit runs (fight.type brute, skirmisher or archer, not own)');
+  const weapons = gearList.filter((g) => g?.kind === 'weapon');
+  const wTypes = new Set(weapons.map((g) => g.type));
+  for (const g of gearList) {
+    if (!g || !ID.test(g.id || '') || !str(g.name)) { p.push(`gear ${JSON.stringify(g?.id)}: id (lowercase) and name are required`); continue; }
+    if (!['weapon', 'armor', 'charm', 'food'].includes(g.kind)) p.push(`gear ${g.id}: kind must be weapon, armor, charm or food`);
+    if (g.kind === 'weapon' && !['fist', 'blade', 'spear', 'heavy', 'bow'].includes(g.type)) p.push(`gear ${g.id}: a weapon's type is fist, blade, spear, heavy or bow`);
+    if (!str(g.where)) p.push(`gear ${g.id}: say where it is (start, a site id, or the inhabitant that drops it)`);
+  }
+  if (gearList.length < 5) p.push(`gear: 6 to 12 things to carry and find, made for this world (now ${gearList.length})`);
+  if (weapons.length < 3 || wTypes.size < 2) p.push(`gear: at least 3 weapons of at least 2 types (now ${weapons.length} of ${wTypes.size})`);
+  if (!gearList.some((g) => g?.kind === 'armor')) p.push('gear: at least one armor');
+  if (!gearList.some((g) => g?.kind === 'food')) p.push('gear: at least one food');
+  const start = list(d.start);
+  const badStart = start.filter((g) => !gearIds.has(g));
+  if (badStart.length) p.push(`start names unknown gear ${badStart.join(', ')}`);
+  if (!start.some((g) => gearList.find((x) => x?.id === g)?.kind === 'weapon')) p.push('start: the player wakes with at least one weapon (a tool of this world is fine)');
+  if (!str(d.climb, 3)) p.push('climb: say which walls cannot be climbed and why, or "all can be climbed"');
+
   const eco = list(d.ecology);
   if (eco.length < 3) p.push(`ecology: list at least 3 ways the world's parts affect each other without the player ({ a, b, how }: a herd flees fire, wolves follow the herd, rain fills the river...); now ${eco.length}`);
 
@@ -183,7 +218,16 @@ export function checkWorld(spec, design) {
   return { problems: m.problems, measure: { ...m, buildMs: ms, size: sizeOf(world).numbers, built } };
 }
 
-/** As adventure3d's, but caches outside the state may use Map, Set and WeakMap (the plain-JSON gate catches one in the state). */
+/**
+ * As adventure3d's, but caches outside the state may use Map, Set and WeakMap (the plain-JSON gate
+ * catches one in the state); and the player is the engine's hero kit (openworld/2).
+ */
 export function checkLogic(src) {
-  return checkAdventureLogic(src).filter((x) => !/Map\/Set/.test(x));
+  const p = checkAdventureLogic(src).filter((x) => !/Map\/Set/.test(x));
+  if (typeof src !== 'string') return p;
+  const need = { 'E.makeHero': 'make the player with E.makeHero', 'E.readHeroInput': 'read input with E.readHeroInput', 'E.stepHero': 'move the player with E.stepHero', 'E.stepFoes': 'run the foes with E.stepFoes', 'E.heroView': 'report the player with E.heroView', 'E.kitEntities': 'report foes, loot and shots with E.kitEntities' };
+  const missing = Object.entries(need).filter(([k]) => !src.includes(k)).map(([, v]) => v);
+  if (missing.length) p.push(`the player is the engine's hero kit (contract openworld/2): ${missing.join('; ')}`);
+  if (!/openworld\/2/.test(src)) p.push("meta.contract must be 'openworld/2'");
+  return p;
 }

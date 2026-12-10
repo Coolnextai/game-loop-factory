@@ -52,7 +52,7 @@ const T = E.TICK_RATE;
 
 // things to carry: what the herders, the raiders and the burned hamlets leave
 const ITEMS = {
-  staff: { id: 'staff', name: '牧杖', kind: 'weapon', type: 'blade', dmg: 1, reach: 2.4, color: '#8a6a43', text: '赶牛的长杖，扑火也用它' },
+  staff: { id: 'staff', name: '牧杖', kind: 'weapon', type: 'blade', dmg: 1.5, reach: 2.4, color: '#8a6a43', text: '赶牛的长杖，扑火也用它' },
   knife: { id: 'knife', name: '骨刀', kind: 'weapon', type: 'blade', dmg: 2, color: '#e8e0cc', text: '焦匪的刀，快' },
   fork: { id: 'fork', name: '牧叉', kind: 'weapon', type: 'spear', dmg: 2, color: '#b8b2a0', text: '远一步就是安全一步' },
   maul: { id: 'maul', name: '黑石槌', kind: 'weapon', type: 'heavy', dmg: 4, color: '#4b4a52', text: '慢，但一下就让人站不稳' },
@@ -65,7 +65,7 @@ const ITEMS = {
 const RAIDERS = [
   { type: 'skirmisher', name: '焦匪', kind: 'raider', color: '#5a4636', hp: 4, drops: [{ item: ITEMS.root, chance: 0.6 }, { item: ITEMS.knife, chance: 0.25 }, { item: ITEMS.hide, chance: 0.15 }] },
   { type: 'archer', name: '焦匪投手', kind: 'raider', color: '#6a5040', hp: 3, weapon: 'bow', drops: [{ item: ITEMS.root, chance: 0.5 }, { item: ITEMS.sling, chance: 0.35 }] },
-  { type: 'brute', name: '焦匪头子', kind: 'raider', color: '#3e3129', hp: 9, drops: [{ item: ITEMS.maul, chance: 1 }, { item: ITEMS.flint, chance: 0.5 }, { item: ITEMS.root, chance: 1 }] },
+  { type: 'brute', name: '焦匪头子', kind: 'raider', color: '#3e3129', hp: 7, dmg: 1.5, drops: [{ item: ITEMS.maul, chance: 1 }, { item: ITEMS.flint, chance: 0.5 }, { item: ITEMS.root, chance: 1 }] },
 ];
 const num = (p, k, d) => (Number.isFinite(p?.[k]) ? p[k] : d);
 const BURNABLE = new Set(['grass', 'scrub']);

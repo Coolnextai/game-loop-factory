@@ -199,7 +199,15 @@
       "wants": "meat",
       "fears": "fire within 7 m; two blows",
       "hostile": true,
-      "telegraph": "crouches low for 0.6 s before it leaps"
+      "telegraph": "crouches low for 0.6 s before it leaps",
+      "fight": {
+        "type": "beast",
+        "hp": 3,
+        "dmg": 1,
+        "drops": [],
+        "own": true,
+        "note": "written by the rules (it hunts herds and fears fire); takes the hero's swings through E.struck"
+      }
     },
     {
       "id": "finch",
@@ -225,7 +233,39 @@
       "fears": "nothing, but standing in fire burns them 1 a second",
       "reacts": "chase anyone they see within 18 m; slingers keep 11 m away; a parry or a heavy blow staggers them",
       "hostile": true,
-      "telegraph": "raise the knife, the maul or the sling for half a second before the blow (flashes red)"
+      "telegraph": "raise the knife, the maul or the sling for half a second before the blow (flashes red)",
+      "fight": {
+        "type": "skirmisher",
+        "hp": 4,
+        "dmg": 1,
+        "drops": [
+          "root",
+          "knife",
+          "hide"
+        ],
+        "also": [
+          {
+            "type": "archer",
+            "name": "焦匪投手",
+            "hp": 3,
+            "drops": [
+              "root",
+              "sling"
+            ]
+          },
+          {
+            "type": "brute",
+            "name": "焦匪头子",
+            "hp": 7,
+            "drops": [
+              "maul",
+              "flint",
+              "root"
+            ],
+            "dmg": 1.5
+          }
+        ]
+      }
     }
   ],
   "ecology": [
@@ -409,11 +449,11 @@
     }
   ],
   "movement": {
-    "climb": 0.55,
+    "climb": 5,
     "gap": 5,
     "glide": 3,
     "swim": true,
-    "notes": "heights come from heat: fires lift up to 30 m, wells 38 m"
+    "notes": "the hero climbs grass and rock walls for a few seconds of stamina (not basalt); heights on the mesa come from heat: fires lift up to 30 m, wells 38 m"
   },
   "principles": [
     {
@@ -445,5 +485,95 @@
   "look": {
     "sky": "#a9cfe6",
     "light": 1
-  }
+  },
+  "gear": [
+    {
+      "id": "staff",
+      "name": "牧杖",
+      "kind": "weapon",
+      "type": "blade",
+      "dmg": 1.5,
+      "reach": 2.4,
+      "where": "start",
+      "text": "赶牛的长杖，扑火也用它"
+    },
+    {
+      "id": "knife",
+      "name": "骨刀",
+      "kind": "weapon",
+      "type": "blade",
+      "dmg": 2,
+      "where": "raider",
+      "text": "焦匪的刀，快"
+    },
+    {
+      "id": "fork",
+      "name": "牧叉",
+      "kind": "weapon",
+      "type": "spear",
+      "dmg": 2,
+      "where": "watch",
+      "text": "远一步就是安全一步"
+    },
+    {
+      "id": "maul",
+      "name": "黑石槌",
+      "kind": "weapon",
+      "type": "heavy",
+      "dmg": 4,
+      "where": "raider",
+      "text": "慢，但一下就让人站不稳"
+    },
+    {
+      "id": "sling",
+      "name": "投石索",
+      "kind": "weapon",
+      "type": "bow",
+      "dmg": 2,
+      "where": "watch",
+      "text": "远处的灰鬣也够得着"
+    },
+    {
+      "id": "hide",
+      "name": "牛皮甲",
+      "kind": "armor",
+      "def": 0.25,
+      "where": "watch",
+      "text": "挡掉四分之一的伤"
+    },
+    {
+      "id": "pelt",
+      "name": "灰鬣皮披",
+      "kind": "armor",
+      "def": 0.15,
+      "mods": {
+        "speed": 0.08
+      },
+      "where": "watch",
+      "text": "轻，跑得快一些"
+    },
+    {
+      "id": "flint",
+      "name": "火石坠",
+      "kind": "charm",
+      "mods": {
+        "stamina": 40
+      },
+      "where": "raider",
+      "text": "贴着胸口发热，气更长"
+    },
+    {
+      "id": "root",
+      "name": "烤块根",
+      "kind": "food",
+      "heal": 2,
+      "where": "start",
+      "text": "回两点生命"
+    }
+  ],
+  "start": [
+    "staff",
+    "root"
+  ],
+  "climb": "grass and rock walls can be climbed while stamina lasts; the black basalt is too hot and smooth: the mesa and the brazier terraces are reached only on the heat of fires and ember wells"
 }

@@ -9,7 +9,7 @@ import path from 'node:path';
 import * as ow from '../src/families/openworld/index.js';
 import { checkDesign, checkWorld, checkLogic } from '../src/families/openworld/checks.js';
 import { normalizeDesign, normalizeWorld } from '../src/families/openworld/normalize.js';
-import { observeProblems, play } from '../src/families/openworld/worker.js';
+import { observeProblems, play, heroProblems } from '../src/families/openworld/worker.js';
 import { LIMITS } from '../src/families/openworld/measure.js';
 import { pickFamily, listFamilies } from '../src/families/index.js';
 import { createMockProvider } from '../src/providers/mock.js';
@@ -140,4 +140,21 @@ test('staged job: with no usable model key the wish stops at the first call and 
   assert.equal(r.ok, false);
   assert.equal(calls, 1);
   assert.match(r.problems.join('\n'), /DEEPSEEK_API_KEY.*--fake/);
+});
+
+test('hero kit checks: a design with no gear, no fight and no start weapon is named; rules that write their own player are named', () => {
+  const bare = structuredClone(ex.design);
+  bare.gear = [{ id: 'stick', name: '棍', kind: 'weapon', type: 'blade', where: 'start' }];
+  bare.start = ['stone'];
+  bare.inhabitants = bare.inhabitants.map((a) => { const { fight, ...rest } = a; return rest; });
+  const p = checkDesign(bare).join('\n');
+  assert.match(p, /give it a fight/);
+  assert.match(p, /at least 3 weapons of at least 2 types/);
+  assert.match(p, /at least one armor/);
+  assert.match(p, /start names unknown gear stone/);
+  const n = normalizeDesign({ ...structuredClone(ex.design), gear: [{ id: 'Heat Pick', name: '热镐', kind: 'tool', type: 'axe', dmg: '3', where: 'start' }], start: ['Heat Pick'] }).value;
+  assert.deepEqual([n.gear[0].id, n.gear[0].kind, n.gear[0].type, n.gear[0].dmg, n.start[0]], ['heat-pick', 'weapon', 'blade', 3, 'heat-pick']);
+  const old = ex.logic_js.replace(/E\.stepHero/g, 'stepMine').replace("contract: 'openworld/2'", "contract: 'openworld/1'");
+  assert.match(checkLogic(old).join(), /hero kit.*E\.stepHero/);
+  assert.match(heroProblems({ player: { pos: [0, 0, 0] } }).join(), /E\.heroView/);
 });

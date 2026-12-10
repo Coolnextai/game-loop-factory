@@ -5,7 +5,7 @@
 //   review  a critic: is it this wish's own world, and is it a world rather than an errand list?
 //   world   a compact blueprint (biomes, landforms, kinds, sites, scatter) the engine expands
 //           into a world about a kilometre across
-//   code    the rules on the shared engine (contract openworld/1)
+//   code    the rules on the shared engine and its hero kit (contract openworld/2)
 // The hand-written example 燎原 (example/) is the format reference at every stage.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -24,9 +24,11 @@ export const example = {
 };
 
 const PLATFORM = `## The platform (fixed, shared by every game)
-- A big 3D world, about a kilometre across, seen from a third-person camera behind the player. A generic renderer draws it from data: terrain columns (cell x cell meters, each with a height and a material) in chunks out to the horizon, water, thousands of objects as simple shapes (${SHAPES.join(', ')}), the player, and the entities the rules report. No art, no animation, no sound: shapes, colours, motion, light and text only. Make the world readable through those: tall landmarks, coloured ground, smoke, glow, the sky.
-- The screen shows a compass strip (landmarks in sight, the goal, the rules' marks), a map (key M: the explored land, places found, the journal), the journal (new entries pop up), a prompt line ("L 读刻石": what can be done right here), resources, a HUD of short counters, and messages.
-- 30 ticks per second, deterministic. Input each tick: { move: [x, z] (world space, from the stick or WASD relative to the camera, length <= 1), a, b, x, y } where a, b, x, y are buttons held this tick. Keyboard: a = Space, b = J, x = K, y = L.
+- A big 3D world, about a kilometre across, seen from a third-person camera behind the player. A generic renderer draws it from data: terrain columns (cell x cell meters, each with a height and a material) in chunks out to the horizon, water, thousands of objects as simple shapes (${SHAPES.join(', ')}), the player (a person with arms and legs, animated from what the body does), and the entities the rules report (people and beasts can be drawn with limbs too). No art assets, no sound: shapes, colours, motion, light and text only. Make the world readable through those: tall landmarks, coloured ground, smoke, glow, the sky.
+- The screen shows a compass strip (landmarks in sight, the goal, the rules' marks), a map (key M: the explored land, places found, the journal), the journal (new entries pop up), a prompt line ("E 读刻石": what can be done right here), resources, a HUD of short counters, and messages.
+- The player is a person with a body, the engine's hero kit, the same in every world: run, sprint (hold Shift, costs stamina), jump (a = Space), climb any wall by pushing into it while stamina lasts (the rules may forbid some walls: ice, hot rock), swim, light attack combos (J), a charged heavy blow (hold J), a dodge roll with a moment of safety (tap Shift), guard (hold K; raised just in time it parries and staggers the attacker), interact (E), a bag (Tab) of weapons, armor, charms and food, a hotbar (1-4). Weapons come in five types: fist, blade, spear, heavy, bow (bow shoots). Ready-made foes come in four types: brute (slow, heavy, tough), skirmisher (quick), archer (keeps away and shoots), beast (lunges, flees when hurt); they notice, chase, wind up (a telegraph the screen flashes), strike, recover, stagger, flee, fall, drop loot and come back later. The body is drawn with arms and legs, holds its weapon, shows its armor.
+- The world's own verbs sit on top of the kit: b, x, y (keys L, U, I) are free for them; a verb may also hang on the kit's atk or use (every swing beats out flames; E reads a stone) or on a held in the air (a glide).
+- 30 ticks per second, deterministic. Input each tick: { move: [x, z] (world space, from the stick or WASD relative to the camera, length <= 1), a, b, x, y, atk, guard, dodge, use (held this tick), slot (1-4), equip (an item id) }.
 - y is up. yaw 0 faces +z, yaw PI/2 faces +x. Distances in meters, speeds in m/s, gravity about 24 m/s^2.
 - One wish makes one world to live in for an hour or more: no level to finish, no list of tasks.`;
 
@@ -42,7 +44,7 @@ A big world is not a big map with a task list. People keep walking because:
 - the player's few verbs work on everything the same way, so they make their own plans and tricks;
 - what they find changes what they can do and where they can go, in any order;
 - at most one far goal, visible from the start, that can be reached many ways. Never a list.
-These principles are learned from the best games of the genre; follow them by inventing your own system. Never copy a feature of an existing game (no glider/paraglider, stamina wheel, shrines, towers that reveal the map, wanted stars, grappling hook, quest givers with markers) unless the wish asks for exactly that.
+These principles are learned from the best games of the genre; follow them by inventing your own system. Never copy a feature of an existing game (no glider/paraglider, shrines, towers that reveal the map, wanted stars, grappling hook, quest givers with markers) unless the wish asks for exactly that.
 ${principlesText()}
 
 ## Start from the world's own rule
@@ -54,12 +56,15 @@ Every wish names or implies a world that works differently from ours (its physic
 ## Your design (one JSON object)
 - title, pitch (one sentence), fantasy (who the player is and what they carry): Chinese, player-facing.
 - premise, core, reskin: as above.
-- verbs: 3 to 5. Each { id (lowercase-dashes), name (Chinese, 1-3 characters), input ("a: press", "a: hold in the air", "b: press near X", "y: press": start with the button), does (with numbers) }. No two verbs on the same input; one button can serve two verbs when the situation differs. At least the first verbs are available from the start; a verb may be unlockedBy a find.
+- verbs: 3 to 5: the world's own verbs, on top of the hero kit (do not list run, jump, climb, attack, roll or guard themselves). Each { id (lowercase-dashes), name (Chinese, 1-3 characters), input ("b: press", "x: hold", "y: press near X", "a: hold in the air", "atk: every swing ...", "use: press near X": start with the button), does (with numbers) }. No two verbs on the same input; one button can serve two verbs when the situation differs. At least the first verbs are available from the start; a verb may be unlockedBy a find.
+- gear: what the player carries, finds and takes from foes, made for this world (a heat pick on an ice world, a spore lance in a fungus forest): 6 to 12 items. Each { id, name (Chinese), kind: weapon|armor|charm|food, type (weapons: fist|blade|spear|heavy|bow), dmg (weapons: 1..5), reach? (m), def (armor: 0.1..0.5, the share of damage taken away), heal (food: 1..3), mods? ({ speed, stamina, maxHp, climb, swim, jump }: charms and light armor, small numbers), where (start, a site id, or the id of the inhabitant that drops it), text (one Chinese line) }. At least 3 weapons of at least 2 types, 1 armor, 1 food. A world's own tool can be a weapon too (the staff that beats fire).
+- start: [gear ids] the player wakes up with (one weapon at least, some food).
+- climb: which walls cannot be climbed and why, or "all can be climbed". Use it to keep the core in charge of heights: if the core lifts or carries the player up, the high ground's walls should not be climbable.
 - combos: at least one advanced move made only by combining verbs, timing and the world. { name, verbs: [ids], how }.
 - resources: { id, name, max, spentBy: [verb ids], regen }.
 - materials: { id, name, meaning }: every ground material and what it means to the rules (burns, slippery, deep snow, safe...).
 - biomes: 3 to 6 regions that look, feel and play differently. { id, name (Chinese), feel, terrain (how the ground is shaped: low rolling grass, jagged ridges, a frozen sea...), core: [core ids felt strongly here], dangers, offers }.
-- inhabitants: the creatures, people or machines that live in the world, at least 2 kinds, at least one dangerous. { id, name, biomes: [ids], count ("12 herds of 5-7"), routine (what it does on its own, over the day), wants, fears, reacts (to the player, to the core systems, to the other inhabitants), hostile, telegraph (what it shows before it attacks; required if hostile) }.
+- inhabitants: the creatures, people or machines that live in the world, at least 3 kinds, at least two dangerous, at least one of them people or machines with weapons (a fight the player can win with skill). { id, name, biomes: [ids], count ("12 herds of 5-7"), routine (what it does on its own, over the day), wants, fears, reacts (to the player, to the core systems, to the other inhabitants), hostile, telegraph (what it shows before it attacks; required if hostile), fight (required if hostile): { type: brute|skirmisher|archer|beast, hp (2..12), dmg (1..3), drops: [gear ids], also?: [{ type, name, hp, drops }] (other ranks of the same band: a chief, a slinger), own?: true (the rules write this creature themselves, as 燎原's hyenas that hunt herds; it still takes the hero's blows) } }. Foes should meet the core: fire burns them, the cold slows them, the tide strands them.
 - ecology: at least 3 ways the parts of the world affect each other without the player: [{ a, b, how }] (a and b are core systems, inhabitants, events or materials).
 - things: what grows or lies around in thousands (trees, rocks, wrecks, crystals...): short phrases.
 - sites: kinds of places, stamped many times over the map: at least 3 kinds, ${LIMITS.places}+ places in all (a 1 km world wants 15 to 40). { id, name (Chinese), biomes: [ids] (or [] for anywhere), count, looks (the parts it is built from), holds (what the player finds, learns or does there) }. Some sites are landmarks: tall, seen from far (a tower, a beacon, a great tree).
@@ -70,7 +75,7 @@ Every wish names or implies a world that works differently from ours (its physic
 - goal: null, or one far goal seen from the start: { id (the id of the world object where it is), label (Chinese, short), where, approaches: [at least 2 different ways] }.
 - failure: what happens on a fall or defeat: cheap, back on safe ground within seconds, nothing important lost.
 - interactions: at least 5: verb x material/thing/inhabitant ({ verb, with, result }) and system x system ({ system: "fire x herd", result }).
-- movement: what the player can physically do AT THE START, measured later by a probe that plays your rules: { climb (highest ledge they get onto without help, m; every body steps up 0.55 m), gap (widest gap crossed on level ground, m), glide (extra meters across per meter of drop; 0 if nothing slows a fall), swim (can they cross deep water), notes }. The world is checked with these numbers: most of the land must be reachable on foot from the start.
+- movement: what the player can physically do AT THE START, measured later by a probe that plays your rules: { climb (highest ledge they get onto without help, m; the hero climbs about 5 m of wall on one breath where walls may be climbed, else steps up 0.55 m), gap (widest gap crossed on level ground, m), glide (extra meters across per meter of drop; 0 if nothing slows a fall), swim (can they cross deep water), notes }. The world is checked with these numbers: most of the land must be reachable on foot from the start.
 - principles: at least 5 of the library ids above, each { id, how this world follows it }.
 - distinct: one sentence on what makes this world unlike other games.
 - look: { sky: "#rrggbb", light: 0.3..1 }.
@@ -83,7 +88,7 @@ const arrOf = (items) => ({ type: 'array', items });
 const obj = { type: 'object' };
 export const designSchema = {
   type: 'object',
-  required: ['title', 'pitch', 'fantasy', 'premise', 'core', 'reskin', 'verbs', 'combos', 'resources', 'materials', 'biomes', 'inhabitants', 'ecology', 'sites', 'landmarks', 'finds', 'events', 'journal', 'goal', 'failure', 'interactions', 'movement', 'principles', 'distinct', 'look'],
+  required: ['title', 'pitch', 'fantasy', 'premise', 'core', 'reskin', 'verbs', 'combos', 'resources', 'materials', 'biomes', 'inhabitants', 'ecology', 'sites', 'landmarks', 'finds', 'events', 'journal', 'goal', 'failure', 'interactions', 'movement', 'principles', 'distinct', 'look', 'gear', 'start', 'climb'],
   properties: {
     title: { type: 'string' }, pitch: { type: 'string' }, fantasy: { type: 'string' }, premise: { type: 'string' }, reskin: { type: 'string' },
     core: arrOf({ type: 'object', required: ['id', 'name', 'rule', 'changes', 'changesWhat', 'decision', 'skill', 'shows'], properties: { id: { type: 'string' }, name: { type: 'string' }, rule: { type: 'string' }, changes: { type: 'string' }, changesWhat: arrOf({ type: 'string' }), decision: { type: 'string' }, skill: { type: 'string' }, shows: { type: 'string' } } }),
@@ -91,7 +96,10 @@ export const designSchema = {
     combos: arrOf({ type: 'object', properties: { name: { type: 'string' }, verbs: arrOf({ type: 'string' }), how: { type: 'string' } } }),
     resources: arrOf(obj), materials: arrOf(obj),
     biomes: arrOf({ type: 'object', required: ['id', 'name', 'feel', 'offers'], properties: { id: { type: 'string' }, name: { type: 'string' }, feel: { type: 'string' }, terrain: { type: 'string' }, offers: { type: 'string' } } }),
-    inhabitants: arrOf({ type: 'object', required: ['id', 'name', 'routine', 'hostile'], properties: { id: { type: 'string' }, name: { type: 'string' }, routine: { type: 'string' }, hostile: { type: 'boolean' }, telegraph: { type: 'string' } } }),
+    inhabitants: arrOf({ type: 'object', required: ['id', 'name', 'routine', 'hostile'], properties: { id: { type: 'string' }, name: { type: 'string' }, routine: { type: 'string' }, hostile: { type: 'boolean' }, telegraph: { type: 'string' }, fight: { type: 'object', properties: { type: { type: 'string' }, hp: { type: 'number' }, dmg: { type: 'number' }, drops: arrOf({ type: 'string' }), own: { type: 'boolean' }, also: arrOf(obj) } } } }),
+    gear: arrOf({ type: 'object', required: ['id', 'name', 'kind', 'where'], properties: { id: { type: 'string' }, name: { type: 'string' }, kind: { type: 'string' }, type: { type: 'string' }, dmg: { type: 'number' }, reach: { type: 'number' }, def: { type: 'number' }, heal: { type: 'number' }, mods: obj, where: { type: 'string' }, text: { type: 'string' } } }),
+    start: arrOf({ type: 'string' }),
+    climb: { type: 'string' },
     ecology: arrOf({ type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' }, how: { type: 'string' } } }),
     things: arrOf({ type: 'string' }),
     sites: arrOf({ type: 'object', required: ['id', 'name', 'count', 'holds'], properties: { id: { type: 'string' }, name: { type: 'string' }, biomes: arrOf({ type: 'string' }), count: { type: 'number' }, looks: { type: 'string' }, holds: { type: 'string' } } }),
@@ -186,42 +194,62 @@ const BIG_API = `## Big-world API (also on E)
   E.isGone(gone, id): gone may be an array or a Set. state.gone is an array (plain JSON); keep a Set of it in a cache outside the state (a WeakMap keyed by the state) when it grows past a few hundred.
   Columns: index i = cz * world.W + cx (cx = Math.floor(x / world.cell)). Ground the rules change (ash, snow, flood) is kept in the state as a map { "<i>": ... } and reported in observe().paint.`;
 
-const CONTRACT = `## The rules module logic.js (contract openworld/1; checked automatically)
+const HERO_API = `## The hero kit (on E): the player's body. Do not write the player's movement or combat yourself
+  state.hero = Object.assign(E.makeHero({ pos: world.spawn, maxHp, speed, jump, climb, items: [the design's start gear as item objects] }), { yaw, ...your own player fields (resources, finds, home, safe) });
+  state.foes = []; state.loot = []; state.shots = [];   // the kit keeps foes, things on the ground and arrows here
+  Items: { id, name, kind: 'weapon'|'armor'|'charm'|'food'|'thing', type (weapon: 'fist'|'blade'|'spear'|'heavy'|'bow'), dmg, reach?, def (armor), heal (food), count?, mods?: { speed, stamina, maxHp, climb, swim, jump }, color, text }. Keep the design's gear in a const ITEMS table.
+  Each tick:
+    const inp = E.readHeroInput(state, action);   // { move, moving, held, pressed, released, slot, equip } over a b x y atk guard dodge use
+    E.stepHero(state, world, inp, { gone, noClimb: (x, z) => true for walls that cannot be climbed (asked about the wall ahead), speed: multiplier, beforeMove(hero, inp, { swim, climbing }) { change hero.body.vel for a glide, a lift, wind }, locked });
+    E.stepFoes(state, world, { gone, near: 220, fear: (foe) => [x, z] of something it runs from now or null, calm: (foe) => true if it must not attack now });
+    E.stepShots(state, world, { gone });
+  The kit emits 'verb:attack' 'verb:heavy' 'verb:dodge' 'verb:guard' 'verb:jump' 'verb:climb', 'hero:hit' 'hero:blocked' 'hero:parried' 'hero:dodged' 'hero:down' 'hero:loot:<item id>' 'hero:eat', 'foe:notice' 'foe:windup' 'foe:hit' 'foe:stagger' 'foe:down', 'hit'. Emit your own 'verb:<id>' for a design verb that hangs on the kit (every 'verb:attack' is also your 'verb:beat').
+  state.hero: body (pos, vel, onGround, landed, landSpeed, hitWall, inWater), yaw, hp, maxHp, stamina, mode ('walk' 'run' 'sprint' 'air' 'climb' 'swim' 'attack' 'heavy' 'dodge' 'guard' 'hurt' 'down'; you may set your own after stepHero: 'glide'), act, strike, down, bag, equip.
+  E.addFoe(state, { type: 'brute'|'skirmisher'|'archer'|'beast', name, kind, color, size?, hp, dmg, speed?, notice?, roam?, respawn (s), drops: [{ item, chance }], weapon? }, pos, id) -> foe   (spawn the design's fighting inhabitants with it, near their sites or in their biomes, from the real world)
+  E.damageFoe(state, foe, dmg, fromPos, knock) (fire, a falling rock hurts a foe), E.dropLoot(state, item, pos) (a find lying in a place; walking over it picks it up), E.giveItem(state, item), E.takeItem(state, id, n), E.countItem(state, id), E.weaponOf(hero).
+  Your own creatures (written by you, like 燎原's hyenas) take the same swings: const s = E.struck(state, id, body); if (s) { hurt it by s.dmg, push it by s.knock away from s.pos }. They and the world hurt the hero only through E.hurtHero(state, amount, fromPos, { knock, unblockable }) -> 'hit'|'down'|'blocked'|'parried'|'dodged'|'immune' (armor, guard and the roll count; a parried creature should stagger or flee). Fire, falls and cold are unblockable.
+  When state.hero.down: wait a second or two, then E.reviveHero(state, homePos) (cheap failure: nothing important lost).
+  observe(): player: E.heroView(state) (add or override mode: 'glide'), bag: E.bagView(state), entities: [...yours, ...E.kitEntities(state, playerPos, near)]. Messages: start from { ...E.KIT_MESSAGES } and add yours; for 'hero:loot:<id>' say 捡到<name>.
+  Your own creatures may use shape 'humanoid' (people, drawn with limbs) or 'beast' (four legs) and report hp, maxHp, name and state ('windup' before an attack) so the screen draws them and their health bar.`;
+
+const CONTRACT = `## The rules module logic.js (contract openworld/2; checked automatically)
 - First line of code: import * as E from './engine/index.js';  No other imports, no DOM, no Math.random, no Date or performance time, no timers, no eval, no network.
 - The state is plain JSON (objects, arrays, numbers, strings, booleans, null): never the world, functions, Map, Set or class instances in it. Caches outside the state are allowed (a module-level WeakMap keyed by the state, rebuilt when missing), as long as a JSON copy of the state plays on identically.
-- export const meta = { id, contract: 'openworld/1', engine: '0.3.0', tickRate: 30, verbs: [the design's verb ids], controls: { a: '中文 label', b: '...', x: '...', y: '...' }, maxTicks: 30 * 60 * 60 };
-- export function init(params, spec, seed) -> state. Read every tunable number from params with a fallback (const num = (p, k, d) => Number.isFinite(p?.[k]) ? p[k] : d). Spawn the inhabitants from the world: herds and packs spread over their biomes (pick spots from world.places, E.objectsNear or random dry columns), never from a list of markers you assume exists.
-- export function step(state, action) -> state: one tick, mutating state. Clear state.events = [] and read E.readInput(state, action) once. Do nothing once status is not 'running'.
+- export const meta = { id, contract: 'openworld/2', engine: '0.4.0', hero: true, tickRate: 30, verbs: [the design's verb ids], controls: { a: '中文 label for jump and what a does in the air', b: '...', x: '...', y: '...' (only the buttons your verbs use) }, maxTicks: 30 * 60 * 60 };
+- export function init(params, spec, seed) -> state. Read every tunable number from params with a fallback (const num = (p, k, d) => Number.isFinite(p?.[k]) ? p[k] : d). Make state.hero with E.makeHero and the start gear. Spawn the inhabitants from the world: herds, packs and bands spread over their biomes and sites (pick spots from world.places, E.objectsNear or random dry columns), never from a list of markers you assume exists. Fighting inhabitants go in with E.addFoe (at least 3 foes in the world, of at least 2 types) unless the design marks them own. Lay the gear the design puts in sites with E.dropLoot near those places.
+- export function step(state, action) -> state: one tick, mutating state. Clear state.events = [] and read E.readHeroInput(state, action) once; call E.stepHero, your systems, E.stepFoes, E.stepShots. Do nothing once status is not 'running'.
 - export function observe(state) -> this shape (the renderer, HUD and test bots read it):
   { tick, tickRate: 30, status, endReason,
-    player: { pos, vel, yaw, radius, height, hp, maxHp, onGround, mode (walk, air, glide, swim, climb, ride...), invuln },
+    player: E.heroView(state) (pos, vel, yaw, radius, height, hp, maxHp, onGround, mode, invuln, stamina, staminaMax, anim, equip...),
+    bag: E.bagView(state),
     resources: [{ id, name (中文), value, max }],
     abilities: [verb ids usable now],
-    entities: [{ id, kind, pos: [x, y, z] (bottom center), yaw, size: [sx, sy, sz], hostile, state (short English word; a hostile about to attack uses a state containing "windup", "charge", "aim", "warn" or "tele": the renderer flashes it), color?, shape? (${SHAPES.join(', ')}), alpha? (< 1: see-through, for smoke, fog, light), glow? (true: lit from inside: flames, lamps, crystals), plain? (true: no face) }]
+    entities: [{ id, kind, pos: [x, y, z] (bottom center), yaw, size: [sx, sy, sz], hostile, state (short English word; a hostile about to attack uses a state containing "windup", "charge", "aim", "warn" or "tele": the renderer flashes it), color?, shape? (${SHAPES.join(', ')}, humanoid, beast), name?, hp?, maxHp?, alpha? (< 1: see-through, for smoke, fog, light), glow? (true: lit from inside: flames, lamps, crystals), plain? (true: no face) }, ...E.kitEntities(state, playerPos, near)]
       only what is near the player (within about ${LIMITS.nearM} m; at most a few hundred), plus a few dozen far signs (smoke columns, beacons). An entity with the id of a world object is drawn instead of it.
     objectives: [] (always empty: an open world has no list),
     goal: null or { label (中文), pos?: [x, y, z], done },
-    journal: [{ id, title (中文), text (中文) }] (everything learned so far, oldest first; grows as the player reads, finds and sees things; the first entry, there from the start, says in a sentence or two how to use the core verbs where the player wakes, with their keys and what to look for: 'from a ledge, J sows a cap you can walk on'),
+    journal: [{ id, title (中文), text (中文) }] (everything learned so far, oldest first; grows as the player reads, finds and sees things; the first entry, there from the start, says in a sentence or two how to use the core verbs where the player wakes, with their keys and what to look for: 'from a ledge, L sows a cap you can walk on'),
     marks?: [{ id, label (中文), pos }] (things worth a look the compass shows: a fire, a wreck, a signal; a few at most),
-    prompt: '中文' or null (what the player can do right here, with its key: 'L 读刻石', 'J 点燃'; when the button must be held, say so: '按住 L 取热'),
+    prompt: '中文' or null (what the player can do right here, with its key: 'E 读刻石', 'L 点燃'; when the button must be held, say so: '按住 U 取热'),
     region: the name of the place or biome the player is in, or null,
-    events: state.events (strings: 'verb:<id>' each time a verb is used, once per use; plus your own world events: 'storm', 'stampede', 'lightning', ...),
+    events: state.events (strings: 'verb:<id>' each time a verb is used, once per use; the kit's events; your own world events: 'storm', 'stampede', 'lightning', ...),
     messages: [中文 short sentences, only on the ticks something happens near the player or to them; never a ticker of what the world does far away; the same sentence at most every 15 s],
     hud: [{ label (中文), value }] (the time of day, the weather, counts that matter),
     gone?: [ids of world objects removed while playing],
     paint?: { version (bump it whenever cells change), cells: { "<column index>": material id } } (ground the rules changed; build it only when version changes),
     sky?: { color: '#rrggbb', light: 0.05..1.2, bodies: [{ id, dir: [x, y, z], size (degrees), color }] } }
+- Keys the player sees: Space jump, J attack, K guard, Shift roll/sprint, E use, L = b, U = x, I = y, 1-4 hotbar, Tab bag. Prompts and the journal name these keys.
 - export function status(state) -> 'running' | 'won' | 'lost'. Reaching the goal may set 'won' (the world can also keep running after it: then keep 'running' and set goal.done). Never 'lost': failure is cheap (back on safe ground, nothing important lost).
 - export function hashState(state) { return E.hashValue(state); }
-- export function unlockAll(state) -> state: grant every find and ability (used by tests).
+- export function unlockAll(state) -> state: grant every find, ability and the design's gear (E.giveItem; used by tests).
 - Optional: export const phases = [{ id, name, recurs }] and export function setPhase(state, id) for named states of the world (night, storm) the tests can jump to.
 - export const moments = [{ id, name (中文), core: '<core id>', ticks (<= 900), setup(params) -> state, input(t) -> action, done(state) -> boolean }]: at least one per core system that asks for a skill: a small scene (init on a tiny world) where the timing of the player's acts decides the outcome. input(t) is the good play as a script of time only; done says whether it worked. The sandbox plays it as written (must succeed), with nothing pressed (must fail), shifted up to 2 s and with only the buttons shifted up to 0.8 s (some shift must fail), and shifted by 2 ticks (must still succeed).
-- export function selfTests() -> [{ name, pass, detail }]: at least 8: one per verb, one per core system (its rule and what changes it), the inhabitants' routine and their reaction, a world event, a find. Build tiny worlds inside the tests (size [32, 32] or more, cell 2, with the biomes, materials, objects and sites the test needs); never read world.json. Do not test movement numbers (the probe measures them). All must pass.
+- export function selfTests() -> [{ name, pass, detail }]: at least 10: one per verb, one per core system (its rule and what changes it), the inhabitants' routine and their reaction, a world event, a find, a fight (a foe winds up before it hurts; swings bring it down; it drops its gear), and one where the core meets the fight (fire burns a foe, the cold slows it). Build tiny worlds inside the tests (size [32, 32] or more, cell 2, with the biomes, materials, objects and sites the test needs); never read world.json. In a tiny test world put the hero where the test needs it (state.hero.body.pos) and face it (state.hero.yaw); a swing lands about 4 ticks after atk is pressed. Do not test movement numbers (the probe measures them). All must pass.
 - The rules must work on any valid world, including a flat one with no objects, no biomes, no places and no water: never assume an object, a site or a biome exists (guard every lookup).
-- What the checks do with your rules: build the real world; idle for 5 minutes (the world must change by itself: world events, inhabitants moving, ground or sky changing, and the player not winning by waiting); send curious walkers who head to the places they see for 5 minutes each (they must find places, with no death loop: not hurt again and again within seconds, not sent back over and over); button-mashing players; the movement probe; every verb seen in play; speed.
+- What the checks do with your rules: build the real world; idle for 5 minutes (the world must change by itself: world events, inhabitants moving, ground or sky changing, and the player not winning by waiting); send curious walkers who head to the places they see for 5 minutes each (they must find places, with no death loop: not hurt again and again within seconds, not sent back over and over); button-mashing players; a fighter dropped next to the nearest foe (the foe must wind up before it hurts, and must fall to swings and rolls within a minute); the gear (at least 2 weapon types to carry or find); the movement probe; every verb seen in play; speed.
 - Fast: step + observe under ${LIMITS.msPerTick} ms per tick at the 95th percentile with every inhabitant of the world alive. Simulate near the player every tick and the rest coarsely (E.awake); never loop over all columns or all objects in a tick; a system that spreads over the ground (fire, frost, water) keeps a map of its active columns and caps them.`;
 
-export const CODE_SYSTEM = `You write the rules of an open-world 3D game as one deterministic JavaScript module on a shared engine, from its design and world. The design is the specification: implement every core system over the whole map, every verb, combo, resource, inhabitant (routine, reactions, telegraph, attack, recovery), the ecology between them, the events, the sites' uses, the finds, the journal, the optional goal and cheap failure. Automated checks run your module in a sandbox on the real world.
+export const CODE_SYSTEM = `You write the rules of an open-world 3D game as one deterministic JavaScript module on a shared engine, from its design and world. The design is the specification: implement every core system over the whole map, every verb, combo, resource, inhabitant (routine, reactions, telegraph, attack, recovery), the gear and where it lies or who drops it, the ecology between them, the events, the sites' uses, the finds, the journal, the optional goal and cheap failure. The player's body, weapons, bag and the ready-made foes are the engine's hero kit: use it, never rewrite it. Automated checks run your module in a sandbox on the real world.
 
 ${PLATFORM}
 
@@ -229,10 +257,12 @@ ${ENGINE_API.replace(/^## Engine API.*\n/, '## Engine API (import * as E from \'
 
 ${BIG_API}
 
+${HERO_API}
+
 ${CONTRACT}
 
 ## Parameters
-params_schema = { "params": { "<snake_case>": { "label": "中文", "type": "number", "min", "max", "step", "unit" } } } with 10 to 20 knobs (speeds, jump, costs, how fast the systems run, counts of inhabitants, the length of the day, telegraph lengths). params holds a default inside each range: fair and playable.
+params_schema = { "params": { "<snake_case>": { "label": "中文", "type": "number", "min", "max", "step", "unit" } } } with 10 to 20 knobs (speeds, jump, costs, how fast the systems run, counts of inhabitants and foes, foe health and damage, the length of the day, telegraph lengths). params holds a default inside each range: fair and playable.
 
 Reply with one JSON object: { "logic_js": the whole module as normal multi-line code in a string, "params_schema": {...}, "params": {...}, "notes": "anything the next person should know" }.`;
 
@@ -301,7 +331,7 @@ export function codePrompt({ wish, design, world, facts, current, previous, prob
     parts.push(block('The current rules (change what the new design needs, keep the rest working)', current.logic_js));
     parts.push(block('The current params schema', current.params_schema));
   } else {
-    parts.push(block('A finished rules module of a DIFFERENT world ("燎原"), for the structure, the contract, how a big world is simulated near and far, and the self-test and moment style only (do not reuse its rules)', example.logic()));
+    parts.push(block('A finished rules module of a DIFFERENT world ("燎原"), for the structure, the contract, the hero kit (makeHero, stepHero, addFoe, struck, hurtHero, the views), how a big world is simulated near and far, and the self-test and moment style only (do not reuse its rules, items or foes)', example.logic()));
   }
   if (previous) parts.push(block('Your previous answer (fix it; do not start over unless it is unsalvageable)', previous));
   parts.push(problemsBlock(problems));
@@ -312,7 +342,8 @@ export function codePrompt({ wish, design, world, facts, current, previous, prob
       '- A slow tick: find the loop over all columns, all objects or all inhabitants and make it local (E.objectsNear, E.awake, a map of active columns).',
       '- Nothing happens while idle: the world\'s events and inhabitants must run on their own from the first minutes (an event within 2 minutes, inhabitants that move).',
       '- Messages that repeat: say a thing only when it happens near the player or to them, and the same thing at most every 15 s; show the rest with entities, the sky, the HUD or the journal.',
-      '- A death loop: the player is hurt or sent back over and over in a few seconds. Give invulnerability after a hit, respawn on safe ground away from the danger, make hostiles back off after an attack.',
+      '- A death loop: the player is hurt or sent back over and over in a few seconds. Hurt the hero only through E.hurtHero (it gives invulnerability after a hit), respawn on safe ground away from the danger, make hostiles back off after an attack.',
+      '- A fight problem: spawn the fighting inhabitants with E.addFoe (they wind up before they strike and can be knocked down); your own creatures must take the hero\'s swings through E.struck and hurt only through E.hurtHero, after a windup state.',
       ...(passed.length ? ['- These self-tests passed; they must still pass: ' + passed.map((n) => JSON.stringify(n)).join(', ')] : []),
     ].join('\n')));
   }

@@ -17,6 +17,10 @@
 //   random       button-mashing players: no crash, no NaN, no fall out of the world
 //   death loop   the player is never hurt or knocked out over and over in a few seconds
 //   verbs        every verb shows up as a 'verb:<id>' event in play
+//   hero         (openworld/2) the player is the hero kit: its view and bag in observe()
+//   fight        (openworld/2) a fighter dropped next to the nearest foe: the foe winds up before
+//                it hurts, and falls to swings and rolls within a minute
+//   gear         (openworld/2) at least 3 weapons of 2 types to start with, find or take
 //   moments      the rules' skill scenes, with the timing shifted
 //   perf         step + observe per tick while wandering
 import { pathToFileURL } from 'node:url';
@@ -103,6 +107,40 @@ export function observeProblems(o) {
   if (o.messages !== undefined && (!Array.isArray(o.messages) || o.messages.some((m) => typeof m !== 'string'))) p.push('messages must be an array of strings');
   if (o.hud !== undefined && (!Array.isArray(o.hud) || o.hud.some((h) => typeof h?.label !== 'string'))) p.push('hud must be [{ label, value }]');
   return p;
+}
+
+/** Problems with the hero part of observe() in an openworld/2 game. */
+export function heroProblems(o) {
+  const p = [];
+  const pl = o?.player || {};
+  if (!fin(pl.stamina) || !fin(pl.staminaMax)) p.push('player must be E.heroView(state) (stamina, staminaMax missing)');
+  if (!pl.anim || typeof pl.anim.name !== 'string') p.push('player must be E.heroView(state) (anim missing)');
+  if (!pl.equip || typeof pl.equip !== 'object') p.push('player must be E.heroView(state) (equip missing)');
+  if (!o?.bag || !Array.isArray(o.bag.items) || !Array.isArray(o.bag.hotbar)) p.push('observe().bag must be E.bagView(state)');
+  return p;
+}
+
+/**
+ * A plain fighter: walks to the nearest hostile it sees, rolls sideways when one winds up close by,
+ * swings when in reach, guards now and then. Uses only observe().
+ */
+export function fighterAgent() {
+  let rolled = -99;
+  return (obs) => {
+    const p = obs.player.pos;
+    const foes = (obs.entities || []).filter((e) => e.hostile && e.state !== 'down' && (e.hp === undefined || e.hp > 0))
+      .map((e) => ({ e, d: Math.hypot(e.pos[0] - p[0], e.pos[2] - p[2]) })).sort((a, b) => a.d - b.d);
+    const near = foes[0];
+    if (!near || near.d > 40) return {};
+    const dir = [(near.e.pos[0] - p[0]) / (near.d || 1), (near.e.pos[2] - p[2]) / (near.d || 1)];
+    const warn = /wind|charge|aim|tele|warn|ready/i.test(near.e.state || '');
+    // roll just before the blow when the windup's length is known (kit foes report anim t / len), else at once
+    const left = near.e.anim && near.e.anim.len > 1 ? near.e.anim.len - near.e.anim.t : 0;
+    if (warn && near.d < 6 && left <= 6 && obs.tick - rolled > 20) { rolled = obs.tick; return { move: [-dir[1], dir[0]], dodge: true }; }
+    if (warn && near.d < 6 && left > 6) return {};
+    if (near.d > 2.2) return { move: dir };
+    return { atk: obs.tick % 8 < 2 };
+  };
 }
 
 /** A button-mashing explorer. */
@@ -395,6 +433,62 @@ async function main() {
     }
   } catch (e) {
     add('skill moments', false, `crashed: ${e.message}`);
+  }
+
+  // the hero kit: its view, a fair fight, gear to find
+  if (m.contract === 'openworld/2') {
+    try {
+      const hp = heroProblems(o0);
+      add('hero: the player is the kit', !hp.length, hp.join('; '));
+      const s0 = logic.init(job.params, job.world, 5);
+      const foes = Array.isArray(s0.foes) ? s0.foes : [];
+      const types = new Set(foes.map((f) => f.type));
+      metrics.foes = { count: foes.length, types: [...types] };
+      if (foes.length < 3 || types.size < 2) add('fight: foes to fight', false, `the world has ${foes.length} foe(s) of ${types.size} type(s) from E.addFoe; spawn the design's fighting inhabitants with E.addFoe: at least 3, of at least 2 types`);
+      else {
+        // the fighter is dropped 7 m from the foe nearest the spawn
+        const sp = s0.hero.body.pos;
+        const target = foes.map((f) => ({ f, d: Math.hypot(f.body.pos[0] - sp[0], f.body.pos[2] - sp[2]) })).sort((a, b) => a.d - b.d)[0].f;
+        let at = null;
+        for (const a of [0, 1, 2, 3, 4, 5, 6, 7]) {
+          const x = target.body.pos[0] + Math.sin(a * Math.PI / 4) * 7; const z = target.body.pos[2] + Math.cos(a * Math.PI / 4) * 7;
+          const y = E.topAt(world, x, z);
+          if (y > world.waterLevel + 0.3 && y < 1e3 && Math.abs(y - target.body.pos[1]) < 2.5) { at = [x, y, z]; break; }
+        }
+        if (!at) at = [target.body.pos[0], target.body.pos[1] + 0.2, target.body.pos[2] + 3];
+        s0.hero.body.pos = at; s0.hero.body.vel = [0, 0, 0];
+        // one on one: the rest of its band (kit foes within 60 m) is set aside for this check
+        for (const f of foes) if (f !== target && Math.hypot(f.body.pos[0] - target.body.pos[0], f.body.pos[2] - target.body.pos[2]) < 60) { f.state = 'down'; f.t = 1e9; f.downAt = -1e9; }
+        const agent = fighterAgent();
+        let warnSeen = -999; let firstHit = -1; let unwarned = 0; let downAt = -1; let knocked = 0;
+        for (let t = 0; t < 60 * 30 && downAt < 0; t++) {
+          const o = logic.observe(s0);
+          if ((o.entities || []).some((e) => e.hostile && /wind|charge|aim|tele|warn|ready/i.test(e.state || '') && Math.hypot(e.pos[0] - o.player.pos[0], e.pos[2] - o.player.pos[2]) < 25)) warnSeen = t;
+          logic.step(s0, agent(o));
+          const ev = s0.events || [];
+          if (ev.includes('hero:hit')) { if (firstHit < 0) firstHit = t; if (t - warnSeen > 45) unwarned++; }
+          if (ev.includes('hero:down')) { knocked++; break; }
+          if (target.state === 'down') downAt = t;
+        }
+        metrics.fight = { target: `${target.name} (${target.type})`, downAfterS: downAt < 0 ? null : Math.round(downAt / 3) / 10, heroHitFirstS: firstHit < 0 ? null : Math.round(firstHit / 3) / 10, unwarnedHits: unwarned, knockedDown: knocked };
+        const fp = [];
+        if (downAt < 0 && !knocked) fp.push(`a fighter who rolls when it winds up and swings in reach did not bring down ${target.name} (${target.type}, hp ${target.maxHp}) within a minute (its hp is now ${Math.round(target.hp * 10) / 10}): lower its hp or make the start weapon land`);
+        if (unwarned) fp.push(`the hero was hurt ${unwarned} time(s) with no foe in a windup state within 1.5 s before; foes must wind up (a state with "windup") before they hurt`);
+        if (knocked) fp.push(`one on one, ${target.name} (${target.type}, dmg ${target.dmg}) knocked down a fighter who rolls when it winds up and swings in reach, before it fell (its hp ${Math.round(target.hp * 10) / 10} of ${target.maxHp}); a foe near the start must be beatable: lower its dmg or hp, lengthen its windup, or give the start weapon more damage`);
+        add('fight: a fair fight', !fp.length, fp.join('; '));
+      }
+      // gear: weapons to carry, find or take
+      const weap = [];
+      for (const i of s0.hero.bag || []) if (i.kind === 'weapon') weap.push(i);
+      for (const l of s0.loot || []) if (l.item?.kind === 'weapon') weap.push(l.item);
+      for (const f of foes) for (const d of f.drops || []) if (d.item?.kind === 'weapon') weap.push(d.item);
+      const byId = new Map(weap.map((w) => [w.id, w]));
+      const wt = new Set([...byId.values()].map((w) => w.type));
+      metrics.gear = { weapons: [...byId.keys()], types: [...wt], loot: (s0.loot || []).length };
+      add('gear: weapons to find', byId.size >= 3 && wt.size >= 2, byId.size >= 3 && wt.size >= 2 ? '' : `the hero can carry, find or take ${byId.size} weapon(s) of ${wt.size} type(s) (start items, E.dropLoot in places, foes' drops); need 3 of 2 types`);
+    } catch (e) {
+      add('fight: a fair fight', false, `crashed: ${e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message}`);
+    }
   }
 
   if (designVerbs.length) {

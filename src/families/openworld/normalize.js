@@ -68,6 +68,34 @@ export function normalizeDesign(raw) {
   d.principles = arr(d.principles).map((p) => (typeof p === 'string' ? { id: p, how: '' } : p)).filter((p) => p && typeof p === 'object');
   for (const p of d.principles) p.id = slug(p.id);
 
+  // the hero kit's gear and the foes' fight: ids slugged, numbers as numbers, kinds and types in its vocabulary
+  const KIND = { weapon: 'weapon', weapons: 'weapon', tool: 'weapon', armor: 'armor', armour: 'armor', charm: 'charm', trinket: 'charm', amulet: 'charm', food: 'food', consumable: 'food', potion: 'food', thing: 'thing' };
+  const WTYPE = { fist: 'fist', blade: 'blade', sword: 'blade', knife: 'blade', axe: 'blade', dagger: 'blade', spear: 'spear', lance: 'spear', pike: 'spear', staff: 'spear', polearm: 'spear', heavy: 'heavy', hammer: 'heavy', maul: 'heavy', club: 'heavy', mace: 'heavy', bow: 'bow', sling: 'bow', crossbow: 'bow', gun: 'bow', ranged: 'bow' };
+  const FTYPE = { brute: 'brute', tank: 'brute', heavy: 'brute', skirmisher: 'skirmisher', melee: 'skirmisher', fighter: 'skirmisher', archer: 'archer', ranged: 'archer', shooter: 'archer', beast: 'beast', animal: 'beast', creature: 'beast' };
+  d.gear = arr(d.gear).filter((g) => g && typeof g === 'object');
+  const gearIds = new Map();
+  for (const g of d.gear) {
+    const id = slug(g.id || g.name);
+    if (id !== g.id) { fixes.push(`gear id "${g.id}" -> "${id}"`); gearIds.set(g.id, id); g.id = id; }
+    const k = KIND[String(g.kind || '').toLowerCase()];
+    if (k && k !== g.kind) { fixes.push(`gear ${id}: kind "${g.kind}" -> "${k}"`); g.kind = k; }
+    if (g.kind === 'weapon') { const t = WTYPE[String(g.type || '').toLowerCase()]; if (t && t !== g.type) { fixes.push(`gear ${id}: type "${g.type}" -> "${t}"`); g.type = t; } }
+    for (const n of ['dmg', 'reach', 'def', 'heal']) if (g[n] !== undefined) g[n] = num(g[n]);
+  }
+  const gear = (x) => gearIds.get(x) ?? slug(x);
+  d.start = arr(d.start).map((x) => gear(typeof x === 'string' ? x : x?.id));
+  for (const a of d.inhabitants) {
+    if (!a.fight || typeof a.fight !== 'object') continue;
+    const f = a.fight;
+    const t = FTYPE[String(f.type || '').toLowerCase()];
+    if (t && t !== f.type) { fixes.push(`inhabitant ${a.id}: fight type "${f.type}" -> "${t}"`); f.type = t; }
+    for (const n of ['hp', 'dmg']) if (f[n] !== undefined) f[n] = num(f[n]);
+    f.drops = arr(f.drops).map((x) => gear(typeof x === 'string' ? x : x?.id));
+    f.also = arr(f.also).filter((x) => x && typeof x === 'object').map((x) => ({ ...x, type: FTYPE[String(x.type || '').toLowerCase()] || x.type, drops: arr(x.drops).map((y) => gear(typeof y === 'string' ? y : y?.id)) }));
+    if (typeof f.own === 'string') f.own = f.own === 'true';
+  }
+  if (typeof d.climb !== 'string') d.climb = d.climb ? JSON.stringify(d.climb) : 'all can be climbed';
+
   const mv = d.movement && typeof d.movement === 'object' ? d.movement : {};
   for (const k of ['climb', 'gap', 'glide']) mv[k] = num(mv[k]);
   if (mv.glide === undefined) { mv.glide = 0; fixes.push('movement.glide missing: 0'); }
