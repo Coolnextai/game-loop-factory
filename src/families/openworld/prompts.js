@@ -232,7 +232,7 @@ const CONTRACT = `## The rules module logic.js (contract openworld/2; checked au
     marks?: [{ id, label (中文), pos }] (things worth a look the compass shows: a fire, a wreck, a signal; a few at most),
     prompt: '中文' or null (what the player can do right here, with its key: 'E 读刻石', 'L 点燃'; when the button must be held, say so: '按住 U 取热'),
     region: the name of the place or biome the player is in, or null,
-    events: state.events (strings: 'verb:<id>' each time a verb is used, once per use (for the checks: no message of its own; the message says what the verb did, or why nothing happened); the kit's events; your own world events: 'storm', 'stampede', 'lightning', ...),
+    events: state.events (strings: 'verb:<id>' each time the verb's button is pressed (a hold: when it starts; a verb on atk: each swing), also when nothing comes of it there, never only when it works (for the checks: no message of its own; the message says what the verb did, or why nothing happened); the kit's events; your own world events: 'storm', 'stampede', 'lightning', ...),
     messages: [中文 short sentences, only on the ticks something happens near the player or to them; never a ticker of what the world does far away; the same sentence at most every 15 s],
     hud: [{ label (中文), value }] (the time of day, the weather, counts that matter),
     gone?: [ids of world objects removed while playing],

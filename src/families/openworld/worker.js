@@ -514,6 +514,7 @@ async function main() {
   }
 
   // wanderers and random players
+  let playRan = false; // a crash in these runs is reported once; the verbs they did not see say nothing more
   try {
     const finds = []; let journal = 0; let prompts = 0;
     for (const seed of [1, 2]) {
@@ -548,6 +549,7 @@ async function main() {
     const u = play(logic, job, world, 4, randomAgent(4242), 1800, { unlock: true });
     loopOf('a random player with every ability', u);
     u.verbs.forEach((v) => verbsSeenUnlocked.add(v));
+    playRan = true;
     add('random players: no crash', true);
   } catch (e) {
     add('random players: no crash', false, e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message);
@@ -673,10 +675,11 @@ async function main() {
     }
   }
 
-  if (designVerbs.length) {
+  if (designVerbs.length && playRan) {
     const missingVerbs = designVerbs.filter((v) => !verbsSeen.has(v.id) && !verbsSeenUnlocked.has(v.id)).map((v) => v.id);
     metrics.verbs = { seen: [...verbsSeen], seenUnlocked: [...verbsSeenUnlocked] };
-    add('verbs are used', !missingVerbs.length, missingVerbs.length ? `no 'verb:<id>' event for ${missingVerbs.join(', ')} in play (emit 'verb:<id>' when the verb happens; check its input)` : '');
+    // the usual cause: the event is sent only when the verb works (next to a stone, with water in the pouch)
+    add('verbs are used', !missingVerbs.length, missingVerbs.length ? `no 'verb:<id>' event for ${missingVerbs.join(', ')} while test players pressed and held every button (and the prompted key wherever a prompt showed) for minutes: emit 'verb:<id>' on every press of the verb's button (a hold: when it starts; atk: every swing), also when nothing comes of it there (the message then says why), not only when it works` : '');
   }
 
   try { metrics.parityHash = parityHash(); } catch (e) { add('parity run', false, e.message); }

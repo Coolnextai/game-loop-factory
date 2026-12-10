@@ -398,7 +398,7 @@ async function main() {
     const missingLocked = designVerbs.filter((v) => v.locked && !verbsSeen.has(v.id) && !verbsSeenUnlocked.has(v.id)).map((v) => v.id);
     metrics.verbs = { seen: [...verbsSeen], seenUnlocked: [...verbsSeenUnlocked] };
     add('verbs are used', !missingStart.length && !missingLocked.length,
-      [...missingStart, ...missingLocked].length ? `no 'verb:<id>' event for ${[...missingStart, ...missingLocked].join(', ')} in 4 random minutes of play (emit 'verb:<id>' when the verb happens; check its input)` : '');
+      [...missingStart, ...missingLocked].length ? `no 'verb:<id>' event for ${[...missingStart, ...missingLocked].join(', ')} in 4 random minutes of play: emit 'verb:<id>' on every press of the verb's button (a hold: when it starts), also when nothing comes of it there (the message then says why), not only when it works` : '');
   }
 
   try { metrics.parityHash = parityHash(); } catch (e) { add('parity run', false, e.message); }

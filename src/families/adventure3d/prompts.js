@@ -209,7 +209,7 @@ const CONTRACT = `## The rules module logic.js (contract adventure3d/1; checked 
     objectives: [{ id (the design objective id), label (中文), pos: [x, y, z] (from the world object with that id), done, optional?, locked? }],
     goal: { label (中文), done },
     region: name of E.regionAt(...) or null,
-    events: state.events (strings: 'verb:<id>' each time a verb is used, once per use, not per tick held; plus your own: 'hit', 'pickup:<id>', ...),
+    events: state.events (strings: 'verb:<id>' each time a verb's button is pressed, once per use, not per tick held, also when nothing comes of it there (never only when it works); plus your own: 'hit', 'pickup:<id>', ...),
     messages: [中文 short sentences for the player, only on the ticks something important happens],
     hud: [{ label (中文), value }] (counters the player needs),
     sky?: { color: '#rrggbb', light: 0.05..1.2, bodies: [{ id, dir: [x, y, z] (toward it; y up, keep y about 0.1..0.4 to be seen), size (degrees across), color }] } (optional: the sky the rules drive each tick; a planet that grows as it nears, a sun that dims, a storm's colour) }
