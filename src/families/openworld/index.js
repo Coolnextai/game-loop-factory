@@ -28,7 +28,8 @@ export { initGameProject, writeGameFiles, readCurrentAnswer, controlsLine, gameM
 
 // the play checks report reach, density and horizon with the movement the rules deliver;
 // when the rules deliver what the design promised and only those fail, the world is at fault
-const WORLD_CHECKS = ['reach: the land is open', 'density: places are near', 'horizon: a landmark is in sight'];
+// play checks the world's layout fails (where the sites are, what lies between): the rules cannot fix them
+const WORLD_CHECKS = ['reach: the land is open', 'density: places are near', 'horizon: a landmark is in sight', 'wanderer: places on the way'];
 function worldFault(r, design) {
   if (r.stage !== 'play' || !r.failed?.length || !r.failed.every((c) => WORLD_CHECKS.includes(c.name))) return null;
   const got = r.play?.metrics?.movement; const want = design.movement || {};

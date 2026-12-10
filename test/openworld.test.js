@@ -246,3 +246,14 @@ test('world: a site with several places can name each one', async () => {
   assert.ok(names.length >= 2);
   assert.deepEqual(names, site.names.slice(0, names.length));
 });
+
+test('a play check the world layout fails goes back to the world, not the rules', () => {
+  const design = { movement: { climb: 1, gap: 2, swim: false } };
+  const r = (names) => ({
+    stage: 'play', failed: names.map((name) => ({ name, detail: 'x' })),
+    play: { metrics: { movement: { climb: 1, gap: [2], swim: false } } },
+  });
+  assert.ok(ow.KIT.worldFault(r(['wanderer: places on the way']), design));
+  assert.ok(ow.KIT.worldFault(r(['density: places are near', 'wanderer: places on the way']), design));
+  assert.equal(ow.KIT.worldFault(r(['wanderer: places on the way', 'fight: brings foes down']), design), null);
+});
