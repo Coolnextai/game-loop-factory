@@ -123,7 +123,14 @@ export function observeProblems(o) {
     if (typeof o.goal.label !== 'string' || typeof o.goal.done !== 'boolean') p.push('goal must be null or { label, pos?, done }');
     else if (o.goal.pos !== undefined && o.goal.pos !== null && !vec(o.goal.pos)) p.push('goal.pos must be [x, y, z] or absent');
   }
-  if (!Array.isArray(o.journal) || o.journal.some((j) => typeof j?.id !== 'string' || typeof j.title !== 'string' || typeof j.text !== 'string')) p.push('journal must be [{ id, title, text }] (everything learned so far; [] at the start is fine)');
+  const badEntry = Array.isArray(o.journal) ? o.journal.findIndex((j) => typeof j?.id !== 'string' || typeof j.title !== 'string' || typeof j.text !== 'string') : -1;
+  if (!Array.isArray(o.journal)) p.push(`journal must be [{ id, title, text }] (everything learned so far; [] at the start is fine); it is ${o.journal === null ? 'null' : typeof o.journal}`);
+  else if (badEntry >= 0) {
+    const e = o.journal[badEntry];
+    const wrong = e && typeof e === 'object' ? ['id', 'title', 'text'].filter((k) => typeof e[k] !== 'string').map((k) => `${k} is ${e[k] === undefined ? 'missing' : JSON.stringify(e[k])}`).join(', ') : `it is ${JSON.stringify(e)}`;
+    const shown = JSON.stringify(e) ?? String(e);
+    p.push(`journal must be [{ id, title, text }] (everything learned so far; [] at the start is fine); journal[${badEntry}] is ${shown.length > 120 ? `${shown.slice(0, 120)}…` : shown}: ${wrong} (each of id, title and text a string)`);
+  }
   if (o.marks !== undefined && (!Array.isArray(o.marks) || o.marks.some((m) => typeof m?.id !== 'string' || !vec(m.pos)))) p.push('marks must be [{ id, label, pos: [x, y, z] }]');
   if (o.prompt !== undefined && o.prompt !== null && typeof o.prompt !== 'string') p.push('prompt must be a string or null');
   if (o.paint !== undefined && o.paint !== null && (!fin(o.paint.version) || !o.paint.cells || typeof o.paint.cells !== 'object')) p.push('paint must be { version: number, cells: { <column index>: <material id> } }');

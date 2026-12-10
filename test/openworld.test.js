@@ -78,6 +78,8 @@ test('observe contract: an objective list, far entities and a malformed journal 
   const base = { tick: 0, tickRate: 30, status: 'running', events: [], messages: [], hud: [], player: { pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, radius: 0.4, height: 1.8, hp: 3, maxHp: 3, onGround: true, mode: 'walk' }, resources: [], abilities: [], entities: [], journal: [], goal: null };
   assert.deepEqual(observeProblems(base), []);
   assert.match(observeProblems({ ...base, objectives: [{ id: 'a' }] }).join(), /no objective list/);
+  assert.match(observeProblems({ ...base, journal: [{ id: 'a', title: 'A', text: 'x' }, { id: 'stone-2', title: '刻石' }] }).join(), /journal\[1\] is \{"id":"stone-2","title":"刻石"\}: text is missing/);
+  assert.match(observeProblems({ ...base, journal: null }).join(), /journal must be .*; it is null/);
   const far = Array.from({ length: 50 }, (_, i) => ({ id: `e${i}`, kind: 'x', pos: [900, 0, 0], size: [1, 1, 1], hostile: false, state: 'idle' }));
   assert.match(observeProblems({ ...base, entities: far }).join(), /more than 400 m/);
   assert.match(observeProblems({ ...base, journal: [{ id: 'a' }] }).join(), /journal must be/);
