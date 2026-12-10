@@ -2,7 +2,7 @@
 // numbers the change moves; the job judges them against the current version.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { judge, normalizeExpect, unmetExpectations } from '../src/core/expect.js';
+import { judge, normalizeExpect, unmetExpectations, againstNow } from '../src/core/expect.js';
 import { EXPECT_MENU } from '../src/families/openworld/measure.js';
 import { normalizeDesign } from '../src/families/openworld/normalize.js';
 import { designPrompt } from '../src/families/openworld/prompts.js';
@@ -79,4 +79,22 @@ test('staged job: a change that did not move it goes back as a fix; if none does
   assert.equal(r.unmet[0].path, 'movement.climb');
   assert.equal(r.unmet[0].want, 99);
   assert.match(r.answer.logic_js, /\/\/ try 1\n/);
+});
+
+test('"more than" a number the current version already beats is judged against the current version', () => {
+  const now = { movement: { climb: 11.5, speed: 6 }, straight: { goal: { distM: 500 } } };
+  const [climb, speed, far] = againstNow([
+    { path: 'movement.climb', op: '>', value: 5, says: '爬更高' },
+    { path: 'movement.speed', op: '>', value: 7, says: '跑更快' },
+    { path: 'straight.goal.distM', op: '>=', value: 400, says: '至少四百米' },
+  ], now);
+  assert.deepEqual(climb, { path: 'movement.climb', op: '>', value: 'prev', asked: 5, says: '爬更高' });
+  assert.equal(speed.value, 7);
+  assert.equal(far.value, 400);
+  // the change that climbed 7.75 against a measured 11.5 does not take
+  assert.equal(judge(climb, { movement: { climb: 7.75 } }, now).pass, false);
+  assert.match(unmetExpectations([climb], { movement: { climb: 7.75 } }, now)[0].line, /movement\.climb is 7\.75; it must be > 11\.5/);
+  // the menu shows the model what the current version measures
+  const p = designPrompt({ wish: '爬高点', current: { design: {}, check: now } });
+  assert.match(p, /movement\.climb: [^\n]*\(now: 11\.5\)/);
 });

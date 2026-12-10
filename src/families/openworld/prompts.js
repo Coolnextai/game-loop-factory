@@ -13,6 +13,7 @@ import { principlesText } from '../adventure3d/principles.js';
 import { ENGINE_API } from '../adventure3d/prompts.js';
 import { SHAPES } from '../adventure3d/engine/gen.js';
 import { LIMITS, EXPECT_MENU } from './measure.js';
+import { at } from '../../core/expect.js';
 
 const EX = (f) => readFileSync(fileURLToPath(new URL(`./example/${f}`, import.meta.url)), 'utf8');
 export const example = {
@@ -302,6 +303,14 @@ export function worldSummary(spec, facts = null) {
   };
 }
 
+// what the current version measured at a menu path, for the change's expectations
+function measuredNow(check, k) {
+  const v = check ? at(check, k) : undefined;
+  if (v === undefined || v === null) return '';
+  const shown = Array.isArray(v) ? v.join(', ') : typeof v === 'number' ? String(Math.round(v * 100) / 100) : String(v);
+  return ` (now: ${shown})`;
+}
+
 export function designPrompt({ wish, history = [], current, previous, problems, others = [] }) {
   const parts = [block('The wish', wish)];
   if (current) {
@@ -311,8 +320,9 @@ export function designPrompt({ wish, history = [], current, previous, problems, 
     parts.push([
       'Also return "revise": { "world": true if the terrain, biomes or sites must change for this wish, else false, "expect": [...] }.',
       '"expect" says which measured numbers this wish must move, so the platform can check the new version did what was asked: up to 3 of { "path", "op" (">", ">=", "<", "<=", "==", "includes"), "value" (a number, true/false, a type name, or "prev" for the current version\'s value), "says" (中文：这句话要的哪一点) }, with path from:',
-      ...Object.entries(EXPECT_MENU).map(([k, v]) => `  - ${k}: ${v}`),
+      ...Object.entries(EXPECT_MENU).map(([k, v]) => `  - ${k}: ${v}${measuredNow(current.check, k)}`),
       'Only what the wish asks for ("跑快一点": movement.speed > prev; "加个大块头敌人": foes.types includes brute; "多几种兵器": gear.weapons > prev). [] when nothing it asks is measured here (a story, a look, a feeling).',
+      'More or less than now is "prev", never a number from the current design: the numbers above are what the platform measured the current version doing, and they can differ from the design\'s (a design that says climb 5 can deliver 11.5). A number is for a bound the wish names ("至少四百米": >= 400).',
     ].join('\n'));
   } else {
     parts.push(block('A finished design of a DIFFERENT world ("燎原"), for the format and the level of detail only. Do not reuse its premise (fire, wind, grass), systems, verbs, inhabitants, sites or fiction', example.design()));

@@ -56,6 +56,21 @@ export function normalizeExpect(raw, menu) {
   return { expect: expect.slice(0, 3), fixes };
 }
 
+/**
+ * "More than" a number the current version already beats means more than now: a design can say
+ * climb 5 while its rules deliver 11.5, and "> 5" then passes a change that climbs lower than
+ * before. So a > (or <) against a number the current version is already past is judged against
+ * the current version ("prev"). >= and <= are bounds the wish names ("至少四百米") and stay.
+ */
+export function againstNow(expect, prev) {
+  return expect.map((e) => {
+    const now = prev ? at(prev, e.path) : undefined;
+    if (typeof e.value !== 'number' || typeof now !== 'number') return e;
+    if ((e.op === '>' && e.value < now) || (e.op === '<' && e.value > now)) return { ...e, value: 'prev', asked: e.value };
+    return e;
+  });
+}
+
 const show = (v) => (Array.isArray(v) ? `[${v.join(', ')}]` : typeof v === 'number' ? String(Math.round(v * 100) / 100) : JSON.stringify(v));
 
 /** One line per expectation a new version does not meet; [] when all are met or cannot be judged. */

@@ -21,7 +21,7 @@ import { buildGame } from './build.js';
 import { runPlayChecks, browserCheck } from './gates.js';
 import { writeGameFiles, sourcesOf, controlsLine } from './files.js';
 import { patchSchema, patchSystem, patchPrompt, patchedAnswer, designChanges } from './patch.js';
-import { judge, unmetExpectations } from '../../core/expect.js';
+import { judge, unmetExpectations, againstNow } from '../../core/expect.js';
 
 // Objectives out of reach although the rules deliver the promised movement: the world is at fault.
 // Returns null (the rules are at fault) or { measured, problems } to rebuild the world with.
@@ -175,7 +175,7 @@ export async function runStagedJob(kit, {
       if (problems.length) { fail(a, 'design', problems); continue; }
       made = norm.value;
       if (current && norm.revise && norm.revise.world === false) reviseWorld = false;
-      if (current) expect = norm.revise?.expect || [];
+      if (current) expect = againstNow(norm.revise?.expect || [], current.check);
     }
     return { made, problems };
   }
