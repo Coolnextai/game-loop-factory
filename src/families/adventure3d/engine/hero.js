@@ -530,7 +530,7 @@ export function struck(state, id, body) {
  * unblockable (fire, falls, poison), by (a foe, which a parry staggers).
  * Returns 'dodged' | 'immune' | 'parried' | 'blocked' | 'hit' | 'down'.
  */
-export function hurtHero(state, amount, from = null, { knock = 6, unblockable = false, by = null } = {}) {
+export function hurtHero(state, amount, from = null, { knock = 6, unblockable = false, by = null, byId = null } = {}) {
   const hero = state.hero;
   const b = hero.body;
   if (hero.down) return 'immune';
@@ -553,6 +553,8 @@ export function hurtHero(state, amount, from = null, { knock = 6, unblockable = 
   const armor = hero.equip.armor && itemIn(hero, hero.equip.armor);
   const dmg = Math.max(0.25, Math.round(amount * (1 - (armor?.def || 0)) * 4) / 4);
   hero.hp = Math.max(0, hero.hp - dmg);
+  // who it was (a kit foe's id, a shot's owner), null for the world's own hurts: the checks read it
+  hero.lastHurtBy = by?.id ?? byId ?? null;
   hero.invuln = Math.round(0.8 * T);
   hero.lastHurt = state.tick;
   hero.climbing = false;
@@ -617,7 +619,7 @@ export function stepShots(state, world, opts = {}) {
     } else if (!dead && s.from === 'foe') {
       const hb = state.hero.body;
       if (Math.hypot(hb.pos[0] - n[0], hb.pos[2] - n[2]) < hb.r + 0.35 && n[1] > hb.pos[1] - 0.2 && n[1] < hb.pos[1] + hb.h + 0.2) {
-        hurtHero(state, s.dmg, s.pos, { knock: s.knock });
+        hurtHero(state, s.dmg, s.pos, { knock: s.knock, byId: s.owner ?? null });
         dead = true;
       }
     }

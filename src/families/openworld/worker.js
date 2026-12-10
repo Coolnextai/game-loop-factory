@@ -171,11 +171,11 @@ export function heroProblems(o) {
  * A plain fighter: walks to the nearest hostile it sees, rolls sideways when one winds up close by,
  * swings when in reach, guards now and then. Uses only observe().
  */
-export function fighterAgent() {
+export function fighterAgent(targetId = null) {
   let rolled = -99;
   return (obs) => {
     const p = obs.player.pos;
-    const foes = (obs.entities || []).filter((e) => e.hostile && e.state !== 'down' && (e.hp === undefined || e.hp > 0))
+    const foes = (obs.entities || []).filter((e) => e.hostile && e.state !== 'down' && (e.hp === undefined || e.hp > 0) && (!targetId || e.id === targetId))
       .map((e) => ({ e, d: Math.hypot(e.pos[0] - p[0], e.pos[2] - p[2]) })).sort((a, b) => a.d - b.d);
     const near = foes[0];
     if (!near || near.d > 40) return {};
@@ -195,11 +195,11 @@ export function fighterAgent() {
  * with a charged heavy blow, otherwise swings in reach. Uses only observe(). Measures whether
  * the kit's guard, parry and heavy blow pay off against this world's foes.
  */
-export function skilledFighterAgent() {
+export function skilledFighterAgent(targetId = null) {
   let guardUntil = -1; let chargeUntil = -1;
   return (obs) => {
     const p = obs.player.pos;
-    const foes = (obs.entities || []).filter((e) => e.hostile && e.state !== 'down' && (e.hp === undefined || e.hp > 0))
+    const foes = (obs.entities || []).filter((e) => e.hostile && e.state !== 'down' && (e.hp === undefined || e.hp > 0) && (!targetId || e.id === targetId))
       .map((e) => ({ e, d: Math.hypot(e.pos[0] - p[0], e.pos[2] - p[2]) })).sort((a, b) => a.d - b.d);
     const near = foes[0];
     if (obs.tick < guardUntil) return { guard: true };
@@ -580,9 +580,9 @@ async function main() {
           if (!at) at = [target.body.pos[0], target.body.pos[1] + 0.2, target.body.pos[2] + 3];
           st.hero.body.pos = at; st.hero.body.vel = [0, 0, 0];
           for (const f of st.foes) if (f !== target && Math.hypot(f.body.pos[0] - target.body.pos[0], f.body.pos[2] - target.body.pos[2]) < 60) { f.state = 'down'; f.t = 1e9; f.downAt = -1e9; }
-          const agent = makeAgent();
+          const agent = makeAgent(target.id);
           let warnSeen = -999; let firstHit = -1; let unwarned = 0; let downAt = -1; let knocked = 0;
-          const n = { parried: 0, blocked: 0, heavy: 0, hits: 0 };
+          const n = { parried: 0, blocked: 0, heavy: 0, hits: 0, byTarget: 0 };
           for (let t = 0; t < 60 * 30 && downAt < 0; t++) {
             const o = logic.observe(st);
             if ((o.entities || []).some((e) => e.hostile && /wind|charge|aim|tele|warn|ready/i.test(e.state || '') && Math.hypot(e.pos[0] - o.player.pos[0], e.pos[2] - o.player.pos[2]) < 25)) warnSeen = t;
@@ -591,22 +591,28 @@ async function main() {
             if (ev.includes('hero:parried')) n.parried++;
             if (ev.includes('hero:blocked')) n.blocked++;
             if (ev.includes('verb:heavy')) n.heavy++;
-            if (ev.includes('hero:hit')) { n.hits++; if (firstHit < 0) firstHit = t; if (t - warnSeen > 45) unwarned++; }
+            if (ev.includes('hero:hit')) {
+              n.hits++;
+              // the world's own hurts (hot ground, the rules' creatures) are not the target's doing
+              if (st.hero.lastHurtBy === target.id) { n.byTarget++; if (firstHit < 0) firstHit = t; if (t - warnSeen > 45) unwarned++; }
+            }
             if (ev.includes('hero:down')) { knocked++; break; }
             if (target.state === 'down') downAt = t;
           }
-          return { target, downAt, firstHit, unwarned, knocked, n, hpLeft: Math.round(st.hero.hp * 10) / 10 };
+          // a fall mostly to other things says nothing about this foe
+          const byOthers = knocked && n.byTarget * 2 < n.hits;
+          return { target, downAt, firstHit, unwarned, knocked: byOthers ? 0 : knocked, downByOthers: byOthers ? 1 : 0, n, hpLeft: Math.round(st.hero.hp * 10) / 10 };
         };
         const plain = duel(fighterAgent);
         const skilled = duel(skilledFighterAgent);
         const target = plain.target;
         const secs = (t) => (t < 0 ? null : Math.round(t / 3) / 10);
         metrics.fight = {
-          target: `${target.name} (${target.type})`, downAfterS: secs(plain.downAt), heroHitFirstS: secs(plain.firstHit), unwarnedHits: plain.unwarned, knockedDown: plain.knocked, hitsTaken: plain.n.hits, hpLeft: plain.hpLeft,
+          target: `${target.name} (${target.type})`, downAfterS: secs(plain.downAt), heroHitFirstS: secs(plain.firstHit), unwarnedHits: plain.unwarned, knockedDown: plain.knocked, hitsTaken: plain.n.hits, hitsByTarget: plain.n.byTarget, downByOthers: plain.downByOthers, hpLeft: plain.hpLeft,
           skilled: { downAfterS: secs(skilled.downAt), knockedDown: skilled.knocked, parries: skilled.n.parried, blocks: skilled.n.blocked, heavyBlows: skilled.n.heavy, hitsTaken: skilled.n.hits, hpLeft: skilled.hpLeft },
         };
         const fp = [];
-        if (plain.downAt < 0 && !plain.knocked) fp.push(`a fighter who rolls when it winds up and swings in reach did not bring down ${target.name} (${target.type}, hp ${target.maxHp}) within a minute (its hp is now ${Math.round(target.hp * 10) / 10}): lower its hp or make the start weapon land`);
+        if (plain.downAt < 0 && !plain.knocked && !plain.downByOthers) fp.push(`a fighter who rolls when it winds up and swings in reach did not bring down ${target.name} (${target.type}, hp ${target.maxHp}) within a minute (its hp is now ${Math.round(target.hp * 10) / 10}): lower its hp or make the start weapon land`);
         if (plain.unwarned) fp.push(`the hero was hurt ${plain.unwarned} time(s) with no foe in a windup state within 1.5 s before; foes must wind up (a state with "windup") before they hurt`);
         if (plain.knocked) fp.push(`one on one, ${target.name} (${target.type}, dmg ${target.dmg}) knocked down a fighter who rolls when it winds up and swings in reach, before it fell (its hp ${Math.round(target.hp * 10) / 10} of ${target.maxHp}); a foe near the start must be beatable: lower its dmg or hp, lengthen its windup, or give the start weapon more damage`);
         add('fight: a fair fight', !fp.length, fp.join('; '));

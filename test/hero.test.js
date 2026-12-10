@@ -176,3 +176,18 @@ test('hero: out of breath at a ledge, the hero rests and then climbs it, instead
   assert.ok(onTop > 0, `still below the ledge at ${sc.state.hero.body.pos.map((v) => v.toFixed(2))}, stamina ${sc.state.hero.stamina.toFixed(1)}`);
   assert.ok(said.includes('hero:tired'), 'the player is told why the climb stopped');
 });
+
+test('hurts are signed: a foe\'s blow and shot carry its id, the world\'s own hurt carries none', () => {
+  const sc = scene();
+  const s = sc.state;
+  const f = E.addFoe(s, { type: 'skirmisher' }, [12, 1, 24], 'raider');
+  E.hurtHero(s, 1, f.body.pos, { by: f });
+  assert.equal(s.hero.lastHurtBy, 'raider');
+  s.hero.invuln = 0;
+  E.hurtHero(s, 1, null, { unblockable: true });
+  assert.equal(s.hero.lastHurtBy, null);
+  s.hero.invuln = 0;
+  E.fireShot(s, [14, 2, 24], [10, 2, 24], { owner: 'bowman', speed: 30, arc: false });
+  run(sc, 20);
+  assert.equal(s.hero.lastHurtBy, 'bowman');
+});
