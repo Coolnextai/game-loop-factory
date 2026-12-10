@@ -83,6 +83,8 @@ export const ADVENTURE_KIT = {
  *                                (patch.js). Default on (GLF_PATCH=off)
  * @param {string} [o.patchEffort] the thinking effort of a fix (GLF_PATCH_EFFORT, e.g. low); default
  *                                the provider's own
+ * @param {string} [o.codeEffort] the thinking effort of a whole rules module (GLF_CODE_EFFORT, e.g. low);
+ *                                default the provider's own
  * @param {(event:object)=>void} [o.emit]
  * @param {AbortSignal} [o.signal]
  */
@@ -96,6 +98,7 @@ export async function runStagedJob(kit, {
   others = [], emit = () => {}, signal, mechanics = process.env.GLF_MECHANICS !== 'off',
   review = process.env.GLF_REVIEW !== 'off', patch = process.env.GLF_PATCH !== 'off',
   patchEffort = process.env.GLF_PATCH_EFFORT || undefined,
+  codeEffort = process.env.GLF_CODE_EFFORT || undefined,
 }) {
   const P = kit.prompts;
   const result = { ok: false, attempts: [], cost: 0, currency: provider.currency, problems: [], stages: {} };
@@ -293,7 +296,7 @@ export async function runStagedJob(kit, {
     const args = { wish: text, design, world, facts, current, previous, problems, passed };
     const { a, data } = asPatch
       ? await ask('code', patchSystem(P.CODE_SYSTEM), fromCurrent ? patchPrompt(P.codePrompt, args, { change: designChanges(current.design, design) }) : patchPrompt(P.codePrompt, args), patchSchema, fromCurrent ? 'change' : 'patch', patchEffort)
-      : await ask('code', P.CODE_SYSTEM, P.codePrompt(args), P.codeSchema);
+      : await ask('code', P.CODE_SYSTEM, P.codePrompt(args), P.codeSchema, undefined, codeEffort);
     if (!data) {
       // a fix that failed keeps the checks' problems for the next fix; a module that failed shows its error
       if (!asPatch) { problems = a.problems; checked = false; }
