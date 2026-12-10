@@ -108,6 +108,17 @@ test('a world that changes how the player moves: a tide that comes back opens wh
   const goal = [{ id: 'far', label: 'far', pos: [26, 1, 16] }];
   assert.equal(reachability(E.loadWorld(spec({})), walk, goal).unreachable.length, 1);
   assert.deepEqual(reachability(E.loadWorld(spec({ clears: 'thaw' })), walk, goal).reachable, ['far']);
+
+  // a wall the rules forbid climbing (the hero kit's noClimb) is passed only as high as a jump
+  const mesa = E.loadWorld(flat({ ops: [{ op: 'rect', min: [20, 0], max: [32, 32], height: 7 }], spawn: [6, 16] }));
+  const climber = { climb: 8, gap: { 0: 3, 4: 4, 10: 6 }, swim: false };
+  const onTop = [{ id: 'top', label: 'on the mesa', pos: [26, 7, 16], rise: 2.2 }];
+  assert.deepEqual(reachability(mesa, climber, onTop).reachable, ['top']);
+  assert.equal(reachability(mesa, { ...climber, noClimb: (x) => x >= 19, step: 1.4 }, onTop).reachable.length, 0);
+  assert.equal(reachability(mesa, { ...climber, noClimb: true, step: 1.4 }, onTop).reachable.length, 0);
+  assert.deepEqual(reachability(mesa, { ...climber, noClimb: (x) => x < 0, step: 1.4 }, onTop).reachable, ['top']);
+  // rise: a foe on the mesa is not "reached" from the ground below it
+  assert.equal(reachability(mesa, { climb: 0.55, gap: { 0: 0, 4: 0, 10: 0 } }, onTop).reachable.length, 0);
 });
 
 test('skill moments: timing must decide the outcome, in a window a person can hit', async () => {

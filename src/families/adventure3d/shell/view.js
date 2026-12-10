@@ -115,6 +115,21 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
   }
   const dynamicIds = new Set();
 
+  // non-solid objects of 3 m and more whose box the segment eye -> target crosses, unless the
+  // player stands inside it (then it is around them, not in front)
+  function occluders(eye, target, dist) {
+    const out = [];
+    const mx = (eye[0] + target[0]) / 2; const mz = (eye[2] + target[2]) / 2;
+    for (const o of E.objectsNear(world, mx, mz, dist / 2 + 20)) {
+      if (o.solid || Math.max(o.size[0], o.size[1], o.size[2]) < 3) continue;
+      const min = [o.pos[0] - o.size[0] / 2, o.pos[1], o.pos[2] - o.size[2] / 2];
+      const max = [o.pos[0] + o.size[0] / 2, o.pos[1] + o.size[1], o.pos[2] + o.size[2] / 2];
+      if (target.every((v, k) => v >= min[k] && v <= max[k])) continue;
+      if (segmentHitsBox(eye, target, min, max)) out.push(o.id);
+    }
+    return out;
+  }
+
   // ---- player: a body with limbs (figure.js), rebuilt if the rules change its height
   let hero = null; let heroH = 0;
   function heroFigure(h) {
@@ -291,7 +306,6 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     for (const [id, g] of entityMeshes) if (!seen.has(id)) g.visible = false;
     const hide = new Set(dynamicIds);
     for (const id of obs.gone || []) hide.add(id);
-    if (hide.size || hiddenNow.size) hideObjects(hide);
     if (obs.paint && obs.paint.version !== paintVersion) { paintVersion = obs.paint.version; terrain.repaint(obs.paint.cells || {}); }
 
     // beacons over open objectives
@@ -316,6 +330,10 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     const eye = [target[0] + dir[0] * d, target[1] + dir[1] * d, target[2] + dir[2] * d];
     const minY = E.columnHeight(world, eye[0], eye[2]);
     if (minY < 1e3 && eye[1] < minY + 0.4) eye[1] = minY + 0.4;
+    // big things the camera passes through (a dune, a canopy: not solid, so the ray above does not
+    // pull in for them) are hidden while they stand between the eye and the player
+    for (const id of occluders(eye, target, d)) hide.add(id);
+    if (hide.size || hiddenNow.size) hideObjects(hide);
     camState.target = target;
     camera.position.set(eye[0], eye[1], eye[2]);
     camera.lookAt(target[0], target[1], target[2]);
@@ -325,6 +343,20 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     sun.position.set(target[0] + 30, target[1] + 50, target[2] + 18);
     sun.target.position.set(target[0], target[1], target[2]);
     renderer.render(scene, camera);
+  }
+
+  /** True if the segment a -> b crosses the box [min, max] (slab test). */
+  function segmentHitsBox(a, b, min, max) {
+    let t0 = 0; let t1 = 1;
+    for (let k = 0; k < 3; k++) {
+      const d = b[k] - a[k];
+      if (Math.abs(d) < 1e-9) { if (a[k] < min[k] || a[k] > max[k]) return false; continue; }
+      let lo = (min[k] - a[k]) / d; let hi = (max[k] - a[k]) / d;
+      if (lo > hi) [lo, hi] = [hi, lo];
+      t0 = Math.max(t0, lo); t1 = Math.min(t1, hi);
+      if (t0 > t1) return false;
+    }
+    return true;
   }
 
   /** Screen position (CSS px) of a world point, or null if behind the camera. */

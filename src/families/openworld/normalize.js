@@ -70,7 +70,7 @@ export function normalizeDesign(raw) {
 
   // the hero kit's gear and the foes' fight: ids slugged, numbers as numbers, kinds and types in its vocabulary
   const KIND = { weapon: 'weapon', weapons: 'weapon', tool: 'weapon', armor: 'armor', armour: 'armor', charm: 'charm', trinket: 'charm', amulet: 'charm', food: 'food', consumable: 'food', potion: 'food', thing: 'thing' };
-  const WTYPE = { fist: 'fist', blade: 'blade', sword: 'blade', knife: 'blade', axe: 'blade', dagger: 'blade', spear: 'spear', lance: 'spear', pike: 'spear', staff: 'spear', polearm: 'spear', heavy: 'heavy', hammer: 'heavy', maul: 'heavy', club: 'heavy', mace: 'heavy', bow: 'bow', sling: 'bow', crossbow: 'bow', gun: 'bow', ranged: 'bow' };
+  const WTYPE = { fist: 'fist', blade: 'blade', sword: 'blade', knife: 'blade', axe: 'blade', dagger: 'blade', spear: 'spear', lance: 'spear', pike: 'spear', staff: 'staff', stick: 'staff', rod: 'staff', cane: 'staff', pole: 'staff', polearm: 'spear', heavy: 'heavy', hammer: 'heavy', maul: 'heavy', club: 'heavy', mace: 'heavy', bow: 'bow', sling: 'bow', crossbow: 'bow', gun: 'bow', ranged: 'bow' };
   const FTYPE = { brute: 'brute', tank: 'brute', heavy: 'brute', skirmisher: 'skirmisher', melee: 'skirmisher', fighter: 'skirmisher', archer: 'archer', ranged: 'archer', shooter: 'archer', beast: 'beast', animal: 'beast', creature: 'beast' };
   d.gear = arr(d.gear).filter((g) => g && typeof g === 'object');
   const gearIds = new Map();

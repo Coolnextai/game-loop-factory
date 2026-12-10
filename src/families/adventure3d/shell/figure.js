@@ -32,6 +32,10 @@ function weaponMesh(type, color) {
   } else if (type === 'spear') {
     g.add(part(cyl, wood, 0.05, 2.2, 0.05, 0.45));
     g.add(part(cone, metal, 0.11, 0.32, 0.11, 1.68));
+  } else if (type === 'staff') {
+    // held a third of the way up: the long end reaches forward
+    g.add(part(cyl, color || wood, 0.055, 2.0, 0.055, 0.35));
+    g.add(part(ball, color || wood, 0.11, 0.11, 0.11, 1.36));
   } else if (type === 'heavy') {
     g.add(part(cyl, wood, 0.06, 1.0, 0.06, 0.35));
     g.add(part(box, metal, 0.42, 0.3, 0.24, 0.9));

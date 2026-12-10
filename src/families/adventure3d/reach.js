@@ -11,6 +11,8 @@
 // (worker.js) and only links that carry the player count there.
 // A solid object with props.clears (ice the player melts, a door they open) is
 // passable and is never a floor.
+// Walls the rules forbid climbing (the hero kit's noClimb: ice, hot rock) are
+// passed only up to env.step, the height a jump lands on without climbing.
 // Anything else the rules do (moving platforms, a vehicle driven anywhere) is
 // not seen: this never claims too much on purpose.
 import { topAt } from './engine/world.js';
@@ -51,8 +53,11 @@ function gapFor(env, drop) {
 /**
  * @param {object} world  loadWorld() result
  * @param {object} env    probeMovement() result: { climb, gap: {0,4,10}, swim }, and
- *                        optionally links: [{ id, from, to, oneWay }] (world links that count)
- * @param {object[]} objectives  [{ id, label, pos: [x, y, z], size?, range? }] (range: done from that far, m)
+ *                        optionally links: [{ id, from, to, oneWay }] (world links that count),
+ *                        noClimb (true, or (x, z) -> true for a wall that cannot be climbed) with
+ *                        step (the rise a jump lands on without climbing, m)
+ * @param {object[]} objectives  [{ id, label, pos: [x, y, z], size?, range?, rise? }] (range: done from
+ *                        that far, m; rise: how far above the ground the player stands on it may be, m)
  * @returns {{ reachable: string[], unreachable: object[], landShare: number, ms: number }}
  */
 export function reachability(world, env, objectives = []) {
@@ -84,6 +89,22 @@ export function reachability(world, env, objectives = []) {
   }
   const climb = (env.climb || 0) + 0.01;
   const ci = (cx, cz) => (cx < 0 || cz < 0 || cx >= W || cz >= D ? -1 : cz * W + cx);
+  // a rise above the jump needs a wall the rules let the player climb; the rule is asked about
+  // the wall face, just past the edge between the two columns (as the hero kit asks it)
+  const banned = env.noClimb === true ? () => true : typeof env.noClimb === 'function' ? env.noClimb : null;
+  const step = banned ? Math.min(climb, Math.max(0.55, Number(env.step) || 0) + 0.01) : climb;
+  const canRise = (i, j, rise) => {
+    if (rise <= step) return true;
+    if (rise > climb) return false;
+    if (!banned) return true;
+    // column centres in cell units; the wall face is where the line enters column j
+    const ax = (i % W) + 0.5; const az = Math.floor(i / W) + 0.5;
+    const bx = (j % W) + 0.5; const bz = Math.floor(j / W) + 0.5;
+    const l = Math.hypot(bx - ax, bz - az) || 1;
+    const back = Math.max(0, 0.5 - 0.3 / cell) / l;
+    const x = (bx - (bx - ax) * back) * cell; const z = (bz - (bz - az) * back) * cell;
+    try { return !banned(x, z); } catch { return true; }
+  };
   const sx = Math.min(W - 1, Math.max(0, Math.floor(world.spawn[0] / cell)));
   const sz = Math.min(D - 1, Math.max(0, Math.floor(world.spawn[2] / cell)));
   const start = sz * W + sx;
@@ -139,7 +160,7 @@ export function reachability(world, env, objectives = []) {
         const j = ci(cx + dx, cz + dz);
         if (j < 0) continue;
         if (!node[j] || h[j] < hi - 0.25) edge = true;
-        if (node[j] && !seen[j] && h[j] - hi <= climb) { seen[j] = 1; queue.push(j); }
+        if (node[j] && !seen[j] && canRise(i, j, h[j] - hi)) { seen[j] = 1; queue.push(j); }
       }
     }
     for (const j of jumpsTo.get(i) || []) if (!seen[j]) { seen[j] = 1; queue.push(j); }
@@ -155,7 +176,7 @@ export function reachability(world, env, objectives = []) {
         // the column right before the target must not stick up above the arc
         if (h[j] > hi + climb + 0.5 && k > 1) blocked = true;
         if (!node[j] || seen[j]) continue;
-        if (h[j] - hi > climb) continue;
+        if (!canRise(i, j, h[j] - hi)) continue;
         if (span <= gapFor(env, hi - h[j])) { seen[j] = 1; queue.push(j); }
       }
     }
@@ -184,7 +205,7 @@ export function reachability(world, env, objectives = []) {
         const ex = Math.max(0, Math.abs((ocx + dx + 0.5) * cell - ox) - sx / 2);
         const ez = Math.max(0, Math.abs((ocz + dz + 0.5) * cell - oz) - sz / 2);
         const dy = Number.isFinite(oy) ? oy - h[j] : 0;
-        if (Math.hypot(ex, ez) <= 3 && dy <= climb + 1.5 && dy + sy >= -3) ok = true;
+        if (Math.hypot(ex, ez) <= 3 && dy <= (Number.isFinite(o.rise) ? o.rise : climb + 1.5) && dy + sy >= -3) ok = true;
         // from afar: the gap between the standing player (1.8 m tall) and the object
         else if (range && Math.hypot(Math.hypot(ex, ez), Math.max(0, dy - 1.8, -(dy + sy))) <= range) ok = true;
       }

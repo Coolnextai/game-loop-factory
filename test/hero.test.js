@@ -98,6 +98,20 @@ test('hero: pushing into a wall climbs it while stamina lasts and mantles over t
   const said = run(sc2, 120, { move: [1, 0] }, () => { top2 = Math.max(top2, sc2.state.hero.body.pos[1]); });
   assert.ok(top2 < 2, `climbed a forbidden wall to ${top2}`);
   assert.equal(said.filter((e) => e === 'hero:noclimb').length, 1);
+  // the checks can ask which walls the rules forbid (reach.js uses it)
+  assert.equal(E.lastClimbRule(), sc2.opts.noClimb);
+});
+
+test('hero: a staff is its own weapon type: wider and longer than a blade, a bigger shove, less damage', () => {
+  const st = E.WEAPONS.staff; const bl = E.WEAPONS.blade;
+  assert.equal(st.name, '杖');
+  assert.ok(st.reach > bl.reach && st.arc > bl.arc && st.knock > bl.knock && st.dmg < bl.dmg);
+  const sc = scene({ items: [{ id: 'crook', name: '牧杖', kind: 'weapon', type: 'staff' }] });
+  assert.equal(sc.state.hero.bag[0].type, 'staff');
+  E.addFoe(sc.state, { type: 'brute', hp: 20 }, [12.5, 1, 24]);
+  sc.state.hero.yaw = Math.PI / 2;
+  const seen = run(sc, 20, (i) => ({ atk: i < 2 }));
+  assert.ok(seen.includes('foe:hit'), seen.join(' '));
 });
 
 test('foes: notice, wind up (a telegraph) before striking; swings knock them down and they drop loot that is picked up', () => {

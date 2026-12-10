@@ -7,7 +7,7 @@
 //   fight    light attack combos (tap atk), charged heavy attack (hold atk),
 //            dodge roll with invulnerable frames (tap dodge), guard (hold guard)
 //            with a parry window, hit reactions, knock-back, being knocked down
-//   carry    a bag of items: weapons (fist, blade, spear, heavy, bow), armor,
+//   carry    a bag of items: weapons (fist, blade, spear, staff, heavy, bow), armor,
 //            charms, food; a hotbar (1-4), equipment you see on the body
 //   foes     ready-made enemies (brute, skirmisher, archer, beast) that notice,
 //            chase, wind up (a telegraph), strike, recover, stagger, flee, drop loot
@@ -50,6 +50,8 @@ export const WEAPONS = {
   fist: { name: '拳', reach: 1.5, arc: 1.4, dmg: 1, knock: 4, windup: 3, active: 3, recover: 7, combo: 3, heavy: 2, lunge: 2.5 },
   blade: { name: '刀', reach: 2.2, arc: 2.0, dmg: 2, knock: 5, windup: 4, active: 4, recover: 8, combo: 3, heavy: 2.2, lunge: 3 },
   spear: { name: '矛', reach: 3.1, arc: 0.8, dmg: 2, knock: 7, windup: 5, active: 4, recover: 9, combo: 2, heavy: 2, lunge: 4 },
+  // a long pole swung wide: less damage than a blade, more reach and a bigger shove
+  staff: { name: '杖', reach: 2.6, arc: 2.3, dmg: 1.5, knock: 8, windup: 4, active: 4, recover: 9, combo: 3, heavy: 2, lunge: 2.5 },
   heavy: { name: '锤', reach: 2.5, arc: 2.4, dmg: 4, knock: 11, windup: 9, active: 5, recover: 14, combo: 2, heavy: 1.8, lunge: 2 },
   bow: { name: '弓', ranged: true, dmg: 2, speed: 34, windup: 6, active: 1, recover: 10, combo: 1, heavy: 2, lunge: 0 },
 };
@@ -275,6 +277,12 @@ function swingTimes(hero, act) {
   return { windup, active: Math.round(wt.active * k), recover: Math.round(wt.recover * k), wt, w };
 }
 
+// The noClimb the rules gave the last stepHero: the checks ask it which walls are forbidden
+// (reach.js). Never read by the game itself and not part of any state.
+let climbRule = null;
+/** The noClimb option of the last stepHero call (true, a function (x, z) -> bool, or null). */
+export function lastClimbRule() { return climbRule; }
+
 /**
  * Advance the hero one tick. opts:
  *   gone      ids of removed world objects (array or Set)
@@ -288,6 +296,7 @@ function swingTimes(hero, act) {
  * Returns { strike } (the active swing this tick, or null).
  */
 export function stepHero(state, world, inp, opts = {}) {
+  climbRule = opts.noClimb ?? null;
   const hero = state.hero;
   const b = hero.body;
   const gone = opts.gone || null; const extra = opts.extra || [];

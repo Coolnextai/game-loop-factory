@@ -26,7 +26,7 @@ import * as E from './engine/index.js';
 export const meta = {
   id: 'prairie-fire',
   contract: 'openworld/2',
-  engine: '0.4.0',
+  engine: '0.4.1',
   hero: true,
   tickRate: E.TICK_RATE,
   verbs: ['glide', 'strike', 'beat', 'take'],
@@ -52,7 +52,7 @@ const T = E.TICK_RATE;
 
 // things to carry: what the herders, the raiders and the burned hamlets leave
 const ITEMS = {
-  staff: { id: 'staff', name: '牧杖', kind: 'weapon', type: 'blade', dmg: 1.5, reach: 2.4, color: '#8a6a43', text: '赶牛的长杖，扑火也用它' },
+  staff: { id: 'staff', name: '牧杖', kind: 'weapon', type: 'staff', dmg: 1.5, reach: 2.4, color: '#8a6a43', text: '赶牛的长杖，扑火也用它' },
   knife: { id: 'knife', name: '骨刀', kind: 'weapon', type: 'blade', dmg: 2, color: '#e8e0cc', text: '焦匪的刀，快' },
   fork: { id: 'fork', name: '牧叉', kind: 'weapon', type: 'spear', dmg: 2, color: '#b8b2a0', text: '远一步就是安全一步' },
   maul: { id: 'maul', name: '黑石槌', kind: 'weapon', type: 'heavy', dmg: 4, color: '#4b4a52', text: '慢，但一下就让人站不稳' },

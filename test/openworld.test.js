@@ -107,6 +107,9 @@ test('staged job: design and world problems go back to the model; the result pas
   assert.ok(events.some((e) => e.type === 'problems' && e.stage === 'world' && /at least 600 m/.test(e.problems.join())));
   assert.ok(r.check.wanderer.some((n) => n >= LIMITS.wandererPlaces), JSON.stringify(r.check.wanderer));
   assert.ok(r.check.alive.eventTypes >= 3);
+  // the hero kit's fight: a plain fighter and a skilled one (parries, heavy blows); foes within reach
+  assert.ok(r.check.fight?.skilled?.parries >= 1, JSON.stringify(r.check.fight));
+  assert.equal(r.check.foeReach?.unreachable, 0, JSON.stringify(r.check.foeReach));
   assert.ok(existsSync(path.join(r.candidate.dir, 'index.html')));
   const game = JSON.parse(readFileSync(path.join(dir, 'game.json'), 'utf8'));
   assert.equal(game.family, 'openworld');

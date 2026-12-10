@@ -19,13 +19,17 @@
 //   verbs        every verb shows up as a 'verb:<id>' event in play
 //   hero         (openworld/2) the player is the hero kit: its view and bag in observe()
 //   fight        (openworld/2) a fighter dropped next to the nearest foe: the foe winds up before
-//                it hurts, and falls to swings and rolls within a minute
+//                it hurts, and falls to swings and rolls within a minute; a skilled fighter
+//                (parries, heavy blows) is measured too
+//   foes         (openworld/2) the hero can get within a swing of the foes: walls the rules
+//                forbid climbing are passed only as high as a jump
 //   gear         (openworld/2) at least 3 weapons of 2 types to start with, find or take
 //   moments      the rules' skill scenes, with the timing shifted
 //   perf         step + observe per tick while wandering
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { probeMovement, probeMoment } from '../adventure3d/probe.js';
+import { reachability } from '../adventure3d/reach.js';
 import { LIMITS, terrainSight, sizeOf, measureWorld } from './measure.js';
 
 const REQUIRED = ['meta', 'init', 'step', 'observe', 'status', 'hashState', 'selfTests'];
@@ -138,6 +142,37 @@ export function fighterAgent() {
     const left = near.e.anim && near.e.anim.len > 1 ? near.e.anim.len - near.e.anim.t : 0;
     if (warn && near.d < 6 && left <= 6 && obs.tick - rolled > 20) { rolled = obs.tick; return { move: [-dir[1], dir[0]], dodge: true }; }
     if (warn && near.d < 6 && left > 6) return {};
+    if (near.d > 2.2) return { move: dir };
+    return { atk: obs.tick % 8 < 2 };
+  };
+}
+
+/**
+ * A skilled fighter: raises the guard just before a blow lands (a parry), answers a stagger
+ * with a charged heavy blow, otherwise swings in reach. Uses only observe(). Measures whether
+ * the kit's guard, parry and heavy blow pay off against this world's foes.
+ */
+export function skilledFighterAgent() {
+  let guardUntil = -1; let chargeUntil = -1;
+  return (obs) => {
+    const p = obs.player.pos;
+    const foes = (obs.entities || []).filter((e) => e.hostile && e.state !== 'down' && (e.hp === undefined || e.hp > 0))
+      .map((e) => ({ e, d: Math.hypot(e.pos[0] - p[0], e.pos[2] - p[2]) })).sort((a, b) => a.d - b.d);
+    const near = foes[0];
+    if (obs.tick < guardUntil) return { guard: true };
+    if (obs.tick < chargeUntil) return { atk: true };
+    if (!near || near.d > 40) return {};
+    const dir = [(near.e.pos[0] - p[0]) / (near.d || 1), (near.e.pos[2] - p[2]) / (near.d || 1)];
+    const st = near.e.state || '';
+    const left = near.e.anim && near.e.anim.len > 1 ? near.e.anim.len - near.e.anim.t : 0;
+    const stamina = obs.player.stamina ?? 100;
+    if (/wind|charge|aim|tele|warn|ready/i.test(st) && near.d < 7) {
+      // the blow lands when the windup runs out: raise the guard 2 ticks before
+      if (left > 0 && left <= 2 && stamina > 10) { guardUntil = obs.tick + left + 8; return { guard: true }; }
+      if (left === 0 && stamina > 10) { guardUntil = obs.tick + 10; return { guard: true }; }
+      return {};
+    }
+    if (/stagger/i.test(st) && near.d < 2.8 && stamina > 30) { chargeUntil = obs.tick + 16; return { atk: true }; }
     if (near.d > 2.2) return { move: dir };
     return { atk: obs.tick % 8 < 2 };
   };
@@ -327,8 +362,9 @@ async function main() {
   const size = sizeOf(world);
   metrics.world = { ...size.numbers, buildMs: metrics.buildMs };
   add('world: big and full', !size.problems.length, size.problems.join('; '));
+  let env = null;
   try {
-    const env = probeMovement(logic, job.params, { gravity: world.gravity, budgetMs: 10000 });
+    env = probeMovement(logic, job.params, { gravity: world.gravity, budgetMs: 10000 });
     for (const p of env.problems) add('movement probe', false, p);
     metrics.movement = { speed: env.speed, climb: env.climb, gap: env.gap, swim: env.swim };
     const ms = measureWorld(world, env, { goal: o0.goal?.pos || null, how: 'the movement the rules deliver at the start' });
@@ -447,36 +483,75 @@ async function main() {
       metrics.foes = { count: foes.length, types: [...types] };
       if (foes.length < 3 || types.size < 2) add('fight: foes to fight', false, `the world has ${foes.length} foe(s) of ${types.size} type(s) from E.addFoe; spawn the design's fighting inhabitants with E.addFoe: at least 3, of at least 2 types`);
       else {
-        // the fighter is dropped 7 m from the foe nearest the spawn
+        // a fighter is dropped 7 m from the foe nearest the spawn; one on one: the rest of its band
+        // (kit foes within 60 m) is set aside. Each fighter gets a fresh copy of the same start.
         const sp = s0.hero.body.pos;
-        const target = foes.map((f) => ({ f, d: Math.hypot(f.body.pos[0] - sp[0], f.body.pos[2] - sp[2]) })).sort((a, b) => a.d - b.d)[0].f;
-        let at = null;
-        for (const a of [0, 1, 2, 3, 4, 5, 6, 7]) {
-          const x = target.body.pos[0] + Math.sin(a * Math.PI / 4) * 7; const z = target.body.pos[2] + Math.cos(a * Math.PI / 4) * 7;
-          const y = E.topAt(world, x, z);
-          if (y > world.waterLevel + 0.3 && y < 1e3 && Math.abs(y - target.body.pos[1]) < 2.5) { at = [x, y, z]; break; }
-        }
-        if (!at) at = [target.body.pos[0], target.body.pos[1] + 0.2, target.body.pos[2] + 3];
-        s0.hero.body.pos = at; s0.hero.body.vel = [0, 0, 0];
-        // one on one: the rest of its band (kit foes within 60 m) is set aside for this check
-        for (const f of foes) if (f !== target && Math.hypot(f.body.pos[0] - target.body.pos[0], f.body.pos[2] - target.body.pos[2]) < 60) { f.state = 'down'; f.t = 1e9; f.downAt = -1e9; }
-        const agent = fighterAgent();
-        let warnSeen = -999; let firstHit = -1; let unwarned = 0; let downAt = -1; let knocked = 0;
-        for (let t = 0; t < 60 * 30 && downAt < 0; t++) {
-          const o = logic.observe(s0);
-          if ((o.entities || []).some((e) => e.hostile && /wind|charge|aim|tele|warn|ready/i.test(e.state || '') && Math.hypot(e.pos[0] - o.player.pos[0], e.pos[2] - o.player.pos[2]) < 25)) warnSeen = t;
-          logic.step(s0, agent(o));
-          const ev = s0.events || [];
-          if (ev.includes('hero:hit')) { if (firstHit < 0) firstHit = t; if (t - warnSeen > 45) unwarned++; }
-          if (ev.includes('hero:down')) { knocked++; break; }
-          if (target.state === 'down') downAt = t;
-        }
-        metrics.fight = { target: `${target.name} (${target.type})`, downAfterS: downAt < 0 ? null : Math.round(downAt / 3) / 10, heroHitFirstS: firstHit < 0 ? null : Math.round(firstHit / 3) / 10, unwarnedHits: unwarned, knockedDown: knocked };
+        const nearest = foes.map((f, i) => ({ i, d: Math.hypot(f.body.pos[0] - sp[0], f.body.pos[2] - sp[2]) })).sort((x, y) => x.d - y.d)[0].i;
+        const duel = (makeAgent) => {
+          const st = JSON.parse(JSON.stringify(s0));
+          const target = st.foes[nearest];
+          let at = null;
+          for (const a of [0, 1, 2, 3, 4, 5, 6, 7]) {
+            const x = target.body.pos[0] + Math.sin(a * Math.PI / 4) * 7; const z = target.body.pos[2] + Math.cos(a * Math.PI / 4) * 7;
+            const y = E.topAt(world, x, z);
+            if (y > world.waterLevel + 0.3 && y < 1e3 && Math.abs(y - target.body.pos[1]) < 2.5) { at = [x, y, z]; break; }
+          }
+          if (!at) at = [target.body.pos[0], target.body.pos[1] + 0.2, target.body.pos[2] + 3];
+          st.hero.body.pos = at; st.hero.body.vel = [0, 0, 0];
+          for (const f of st.foes) if (f !== target && Math.hypot(f.body.pos[0] - target.body.pos[0], f.body.pos[2] - target.body.pos[2]) < 60) { f.state = 'down'; f.t = 1e9; f.downAt = -1e9; }
+          const agent = makeAgent();
+          let warnSeen = -999; let firstHit = -1; let unwarned = 0; let downAt = -1; let knocked = 0;
+          const n = { parried: 0, blocked: 0, heavy: 0, hits: 0 };
+          for (let t = 0; t < 60 * 30 && downAt < 0; t++) {
+            const o = logic.observe(st);
+            if ((o.entities || []).some((e) => e.hostile && /wind|charge|aim|tele|warn|ready/i.test(e.state || '') && Math.hypot(e.pos[0] - o.player.pos[0], e.pos[2] - o.player.pos[2]) < 25)) warnSeen = t;
+            logic.step(st, agent(o));
+            const ev = st.events || [];
+            if (ev.includes('hero:parried')) n.parried++;
+            if (ev.includes('hero:blocked')) n.blocked++;
+            if (ev.includes('verb:heavy')) n.heavy++;
+            if (ev.includes('hero:hit')) { n.hits++; if (firstHit < 0) firstHit = t; if (t - warnSeen > 45) unwarned++; }
+            if (ev.includes('hero:down')) { knocked++; break; }
+            if (target.state === 'down') downAt = t;
+          }
+          return { target, downAt, firstHit, unwarned, knocked, n, hpLeft: Math.round(st.hero.hp * 10) / 10 };
+        };
+        const plain = duel(fighterAgent);
+        const skilled = duel(skilledFighterAgent);
+        const target = plain.target;
+        const secs = (t) => (t < 0 ? null : Math.round(t / 3) / 10);
+        metrics.fight = {
+          target: `${target.name} (${target.type})`, downAfterS: secs(plain.downAt), heroHitFirstS: secs(plain.firstHit), unwarnedHits: plain.unwarned, knockedDown: plain.knocked, hitsTaken: plain.n.hits, hpLeft: plain.hpLeft,
+          skilled: { downAfterS: secs(skilled.downAt), knockedDown: skilled.knocked, parries: skilled.n.parried, blocks: skilled.n.blocked, heavyBlows: skilled.n.heavy, hitsTaken: skilled.n.hits, hpLeft: skilled.hpLeft },
+        };
         const fp = [];
-        if (downAt < 0 && !knocked) fp.push(`a fighter who rolls when it winds up and swings in reach did not bring down ${target.name} (${target.type}, hp ${target.maxHp}) within a minute (its hp is now ${Math.round(target.hp * 10) / 10}): lower its hp or make the start weapon land`);
-        if (unwarned) fp.push(`the hero was hurt ${unwarned} time(s) with no foe in a windup state within 1.5 s before; foes must wind up (a state with "windup") before they hurt`);
-        if (knocked) fp.push(`one on one, ${target.name} (${target.type}, dmg ${target.dmg}) knocked down a fighter who rolls when it winds up and swings in reach, before it fell (its hp ${Math.round(target.hp * 10) / 10} of ${target.maxHp}); a foe near the start must be beatable: lower its dmg or hp, lengthen its windup, or give the start weapon more damage`);
+        if (plain.downAt < 0 && !plain.knocked) fp.push(`a fighter who rolls when it winds up and swings in reach did not bring down ${target.name} (${target.type}, hp ${target.maxHp}) within a minute (its hp is now ${Math.round(target.hp * 10) / 10}): lower its hp or make the start weapon land`);
+        if (plain.unwarned) fp.push(`the hero was hurt ${plain.unwarned} time(s) with no foe in a windup state within 1.5 s before; foes must wind up (a state with "windup") before they hurt`);
+        if (plain.knocked) fp.push(`one on one, ${target.name} (${target.type}, dmg ${target.dmg}) knocked down a fighter who rolls when it winds up and swings in reach, before it fell (its hp ${Math.round(target.hp * 10) / 10} of ${target.maxHp}); a foe near the start must be beatable: lower its dmg or hp, lengthen its windup, or give the start weapon more damage`);
         add('fight: a fair fight', !fp.length, fp.join('; '));
+      }
+      // foes the hero can get at: within a swing of ground it reaches, walls the rules forbid
+      // climbing passed only as high as a jump (the probe climbs a plain wall; the rules' noClimb
+      // is what the hero meets in this world)
+      if (env && foes.length) {
+        const sr = logic.init(job.params, job.world, 5);
+        logic.step(sr, {});
+        const rule = typeof E.lastClimbRule === 'function' ? E.lastClimbRule() : null;
+        const jump = Math.max(0, ...(env.distinct || []).map((d) => d.rise || 0));
+        const renv = { ...env, noClimb: rule, step: Math.max(0.55, jump - 0.1) };
+        const targets = foes.map((f) => ({ id: f.id, label: f.name, pos: f.body.pos, size: f.size || [1, 2, 1], rise: 2.2 }));
+        const r = reachability(world, renv, targets);
+        const out = r.unreachable;
+        // bands: unreachable foes within 40 m of each other are one band
+        const bands = [];
+        for (const u of out) {
+          const b = bands.find((x) => Math.hypot(x.pos[0] - u.pos[0], x.pos[2] - u.pos[2]) < 40);
+          if (b) b.n++; else bands.push({ pos: u.pos, n: 1, label: u.label, nearest: u.nearest, gap: u.nearestReachableM });
+        }
+        metrics.foeReach = { foes: foes.length, unreachable: out.length, bands: bands.length, climbRule: rule === true ? 'none' : typeof rule === 'function' ? 'some walls' : 'all', jumpM: Math.round(jump * 100) / 100 };
+        const share = out.length / foes.length;
+        add('foes: the hero can reach them', share <= 0.1,
+          share <= 0.1 ? '' : `${out.length} of ${foes.length} foes stand where the hero cannot get within a swing of them (walls the rules forbid climbing are passed only as high as a jump, ${Math.round(jump * 10) / 10} m): ${bands.slice(0, 4).map((b) => `${b.n} x ${b.label} at [${Math.round(b.pos[0])}, ${Math.round(b.pos[1])}, ${Math.round(b.pos[2])}] (nearest reachable ground ${b.gap} m away${b.nearest ? ` at height ${b.nearest[1]}` : ''})`).join('; ')}; spawn those foes on ground the hero can walk or climb to, or let those walls be climbed`);
       }
       // gear: weapons to carry, find or take
       const weap = [];

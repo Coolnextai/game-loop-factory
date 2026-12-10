@@ -3,7 +3,7 @@
 // It holds the medium (world, gravity, collision, queries, input, randomness,
 // hashing), never gameplay. Version it like a contract: games are built
 // against ENGINE_VERSION and the build records it.
-export const ENGINE_VERSION = '0.4.0';
+export const ENGINE_VERSION = '0.4.1';
 export * from './core.js';
 export * from './world.js';
 export * from './physics.js';

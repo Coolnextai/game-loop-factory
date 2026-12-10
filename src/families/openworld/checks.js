@@ -110,7 +110,7 @@ export function checkDesign(d, { others = [] } = {}) {
   for (const g of gearList) {
     if (!g || !ID.test(g.id || '') || !str(g.name)) { p.push(`gear ${JSON.stringify(g?.id)}: id (lowercase) and name are required`); continue; }
     if (!['weapon', 'armor', 'charm', 'food'].includes(g.kind)) p.push(`gear ${g.id}: kind must be weapon, armor, charm or food`);
-    if (g.kind === 'weapon' && !['fist', 'blade', 'spear', 'heavy', 'bow'].includes(g.type)) p.push(`gear ${g.id}: a weapon's type is fist, blade, spear, heavy or bow`);
+    if (g.kind === 'weapon' && !['fist', 'blade', 'spear', 'staff', 'heavy', 'bow'].includes(g.type)) p.push(`gear ${g.id}: a weapon's type is fist, blade, spear, staff, heavy or bow`);
     if (!str(g.where)) p.push(`gear ${g.id}: say where it is (start, a site id, or the inhabitant that drops it)`);
   }
   if (gearList.length < 5) p.push(`gear: 6 to 12 things to carry and find, made for this world (now ${gearList.length})`);
