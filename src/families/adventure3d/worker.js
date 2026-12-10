@@ -460,5 +460,5 @@ function strip(env) {
 
 main().then(
   (r) => process.stdout.write(JSON.stringify({ ok: r.checks.every((c) => c.pass), ...r })),
-  (e) => process.stdout.write(JSON.stringify({ ok: false, checks: [{ name: 'worker', pass: false, detail: e.stack || e.message }], metrics: {} })),
+  (e) => process.stdout.write(JSON.stringify({ ok: false, checks: [{ name: 'worker', pass: false, detail: crashText(e) }], metrics: {} })),
 );
