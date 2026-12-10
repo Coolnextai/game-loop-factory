@@ -29,6 +29,8 @@ import { startWishServer } from '../src/web/server.js';
 import { getFamily, DEFAULT_FAMILY } from '../src/families/index.js';
 import { createMockProvider } from '../src/providers/mock.js';
 import { runBench } from '../src/bench/run.js';
+import { loadJobs } from '../src/bench/sources.js';
+import { scorecard, formatScorecard, compareScorecards, acceptSummary } from '../src/bench/score.js';
 import { ENGINE_VERSION } from '../src/families/adventure3d/engine/index.js';
 
 const HELP = `glf — Game Loop Factory (M1)
@@ -84,6 +86,9 @@ const HELP = `glf — Game Loop Factory (M1)
   bench run [--set bench/set.json] [--home DIR] [--jobs 4] [--only id,id]
                                           重新生成：基准集的每个愿望重新许一遍、按句改，记下每步和验收
                                           （--fake / --provider / --attempts / --no-browser 同 wish）
+  bench stats <目录或文件…> [--save F]   成绩单：读愿望目录、基准目录、events.jsonl 或录音目录，
+                                          算做成率、一次过率、浪费的时间和钱、各类退回原因
+  bench compare <成绩单 A> <成绩单 B>     两份成绩单并排比，标出变好变差
 
 通用选项: --project <dir>（默认当前目录） --quiet --verbose`;
 
@@ -555,7 +560,25 @@ const commands = {
       log.info(`记录在 ${path.join(home, 'run.json')}`);
       return;
     }
-    throw new Error('usage: glf bench run [--set bench/set.json] [--home DIR] [--jobs 4] [--only id,id]');
+    if (sub === 'stats') {
+      const paths = args._.slice(2);
+      if (!paths.length) throw new Error('usage: glf bench stats <愿望目录 | 基准目录 | events.jsonl | 录音目录>… [--save 成绩单.json]');
+      const { jobs, runs, sources } = await loadJobs(paths);
+      const accept = runs.length ? acceptSummary({ cases: runs.flatMap((r) => r.cases) }) : null;
+      const card = scorecard(jobs, { mode: runs.length ? 'run' : 'records', platform: runs[0]?.platform || null, sources, accept });
+      process.stdout.write(`${formatScorecard(card)}\n`);
+      if (args.json) process.stdout.write(`${JSON.stringify(card, null, 1)}\n`);
+      if (args.save) { await writeJson(path.resolve(args.save), card); log.info(`存在 ${args.save}`); }
+      return;
+    }
+    if (sub === 'compare') {
+      const [a, b] = args._.slice(2);
+      if (!a || !b) throw new Error('usage: glf bench compare <成绩单 A.json> <成绩单 B.json>');
+      const read = async (f) => JSON.parse(await fs.readFile(path.resolve(f), 'utf8'));
+      process.stdout.write(`${compareScorecards(await read(a), await read(b))}\n`);
+      return;
+    }
+    throw new Error('usage: glf bench run | stats | compare（glf --help 看选项）');
   },
 
   async mcp(args, project) {
