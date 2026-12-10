@@ -422,7 +422,10 @@ export function stepHero(state, world, inp, opts = {}) {
     const top = wallAhead(world, b, dir, extra, gone);
     // noClimb(x, z) is asked about the wall itself, just ahead of the body
     const banned = typeof opts.noClimb === 'function' && opts.noClimb(b.pos[0] + dir[0] * (b.r + 0.3), b.pos[2] + dir[1] * (b.r + 0.3));
-    const into = !banned && (hero.climbing || b.hitWall || !b.onGround) && top - b.pos[1] > b.step + 0.05;
+    const tall = top - b.pos[1] > b.step + 0.05;
+    const into = !banned && (hero.climbing || b.hitWall || !b.onGround) && tall;
+    // pushing against a wall the rules forbid: say so once, after half a second
+    if (banned && b.hitWall && tall) { hero.pushT = (hero.pushT || 0) + 1; if (hero.pushT === 15) emit(state, 'hero:noclimb'); } else hero.pushT = 0;
     if (into && canSpend(hero, 1)) {
       climbing = true;
       hero.yaw = Math.atan2(dir[0], dir[1]);
@@ -892,5 +895,5 @@ export function kitEntities(state, pos, near = 220) {
 /** Messages for the kit's own events (Chinese), for a game's MESSAGES table. */
 export const KIT_MESSAGES = {
   'hero:blocked': '挡住了', 'hero:parried': '弹开了！它露出了破绽', 'hero:dodged': '闪开了', 'hero:tired': '没力气了，先歇一口气',
-  'hero:equip': '换上了', 'hero:eat': '吃了，回了些生命', 'hero:full': '现在不饿', 'foe:down': '打倒了', 'foe:stagger': '它站不稳了',
+  'hero:noclimb': '这面墙爬不上去，绕路或另想办法', 'hero:equip': '换上了', 'hero:eat': '吃了，回了些生命', 'hero:full': '现在不饿', 'foe:down': '打倒了', 'foe:stagger': '它站不稳了',
 };

@@ -95,8 +95,9 @@ test('hero: pushing into a wall climbs it while stamina lasts and mantles over t
   const sc2 = scene({ objects: [wall] });
   sc2.opts = { noClimb: (x) => x > 12.5 };
   let top2 = 0;
-  run(sc2, 120, { move: [1, 0] }, () => { top2 = Math.max(top2, sc2.state.hero.body.pos[1]); });
+  const said = run(sc2, 120, { move: [1, 0] }, () => { top2 = Math.max(top2, sc2.state.hero.body.pos[1]); });
   assert.ok(top2 < 2, `climbed a forbidden wall to ${top2}`);
+  assert.equal(said.filter((e) => e === 'hero:noclimb').length, 1);
 });
 
 test('foes: notice, wind up (a telegraph) before striking; swings knock them down and they drop loot that is picked up', () => {

@@ -221,6 +221,8 @@ export function createHud({ meta, title, pitch, headless, world, heroMode = fals
       left.append(row);
     }
     for (const r of obs.resources || []) {
+      // the hero kit shows stamina by the body; a resource that repeats it is left out
+      if (heroMode && Number.isFinite(p.staminaMax) && (/^(stamina|气|体力)$/i.test(String(r.id)) || /^(气|体力)$/.test(String(r.name || ''))) && Math.abs((r.max || 0) - p.staminaMax) < 0.5) continue;
       const row = el('div', 'res');
       row.append(el('span', 'name', r.name || r.id), bar(r.value, r.max), el('span', 'num', `${Math.round(r.value)}`));
       left.append(row);

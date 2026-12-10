@@ -222,7 +222,7 @@ const CONTRACT = `## The rules module logic.js (contract openworld/2; checked au
   { tick, tickRate: 30, status, endReason,
     player: E.heroView(state) (pos, vel, yaw, radius, height, hp, maxHp, onGround, mode, invuln, stamina, staminaMax, anim, equip...),
     bag: E.bagView(state),
-    resources: [{ id, name (中文), value, max }],
+    resources: [{ id, name (中文), value, max }] (the world's own: water, heat, poles; not health or stamina, the kit shows those),
     abilities: [verb ids usable now],
     entities: [{ id, kind, pos: [x, y, z] (bottom center), yaw, size: [sx, sy, sz], hostile, state (short English word; a hostile about to attack uses a state containing "windup", "charge", "aim", "warn" or "tele": the renderer flashes it), color?, shape? (${SHAPES.join(', ')}, humanoid, beast), name?, hp?, maxHp?, alpha? (< 1: see-through, for smoke, fog, light), glow? (true: lit from inside: flames, lamps, crystals), plain? (true: no face) }, ...E.kitEntities(state, playerPos, near)]
       only what is near the player (within about ${LIMITS.nearM} m; at most a few hundred), plus a few dozen far signs (smoke columns, beacons). An entity with the id of a world object is drawn instead of it.
