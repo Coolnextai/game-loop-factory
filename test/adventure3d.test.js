@@ -3,8 +3,7 @@
 // provider, and a wish through the service.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
-import os from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import * as E from '../src/families/adventure3d/engine/index.js';
 import { probeMovement, probeMoment } from '../src/families/adventure3d/probe.js';
@@ -16,9 +15,10 @@ import { runPlayChecks } from '../src/families/adventure3d/gates.js';
 import { runAdventureJob } from '../src/families/adventure3d/job.js';
 import * as adv from '../src/families/adventure3d/index.js';
 import { createMockProvider } from '../src/providers/mock.js';
+import { tempDirSync } from './tmp.js';
 import { createWishService } from '../src/wish/index.js';
 
-const tmp = (p) => mkdtempSync(path.join(os.tmpdir(), `glf-adv-${p}-`));
+const tmp = (p) => tempDirSync(`glf-adv-${p}-`);
 const ex = await adv.exampleAnswer();
 const flat = (extra = {}) => ({ size: [16, 16], cell: 2, quantize: 0.5, base: { height: 1, material: 'g' }, materials: { g: { color: '#888888' } }, ops: [], objects: [], regions: [], spawn: [16, 16], ...extra });
 

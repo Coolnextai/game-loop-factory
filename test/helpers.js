@@ -1,15 +1,12 @@
-import os from 'node:os';
 import path from 'node:path';
-import { promises as fs } from 'node:fs';
 import { initProject, loadProject } from '../src/project.js';
 import { writeJson, readJson } from '../src/core/util.js';
 import { setLogLevel } from '../src/core/log.js';
+import { tempDir } from './tmp.js';
 
 setLogLevel('error');
 
-export async function tempDir(prefix = 'glf-test-') {
-  return fs.mkdtemp(path.join(os.tmpdir(), prefix));
-}
+export { tempDir };
 
 // A fresh project with a smaller seed budget so tests stay fast.
 // `seeds` and `judge` are merged over the defaults (one look at 0.95: no

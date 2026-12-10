@@ -3,8 +3,7 @@
 // contract, and the staged job with a scripted provider.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
-import os from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import * as ow from '../src/families/openworld/index.js';
 import { checkDesign, checkWorld, checkLogic } from '../src/families/openworld/checks.js';
@@ -13,8 +12,9 @@ import { observeProblems, play, heroProblems } from '../src/families/openworld/w
 import { LIMITS } from '../src/families/openworld/measure.js';
 import { pickFamily, listFamilies } from '../src/families/index.js';
 import { createMockProvider } from '../src/providers/mock.js';
+import { tempDirSync } from './tmp.js';
 
-const tmp = (p) => mkdtempSync(path.join(os.tmpdir(), `glf-ow-${p}-`));
+const tmp = (p) => tempDirSync(`glf-ow-${p}-`);
 const ex = await ow.exampleAnswer();
 
 test('family: openworld is the default; a wish with no family goes to it', () => {
