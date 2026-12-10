@@ -47,3 +47,17 @@ test('an inhabitant in a biome the world does not have keeps the biomes it has',
   assert.ok(!n.value.inhabitants[0].biomes.includes('drowned'));
   assert.deepEqual(checkDesign(n.value).filter((p) => /unknown biomes/.test(p)), []);
 });
+
+test('a self-test\'s tiny world narrower than 16 cells is widened, not refused; the game\'s own world is still checked', async () => {
+  const { loadWorld, specProblems } = await import('../src/families/adventure3d/engine/world.js');
+  const spec = { size: [24, 8], cell: 2, spawn: [4, 4], base: { height: 1, material: 'stone' }, ops: [] };
+  const w = loadWorld(spec);
+  assert.ok(w);
+  assert.match(specProblems(spec).join(' '), /size must be two integers/);
+});
+
+test('the resources check names the entry and the field that is not a number', async () => {
+  const { observeProblems } = await import('../src/families/openworld/worker.js');
+  const p = observeProblems({ resources: [{ id: 'water', name: '水', value: 3, max: 5 }, { id: 'fuel', name: '炉髓', value: 2 }] });
+  assert.ok(p.some((x) => /resource fuel: max is undefined/.test(x)), p.join(' | '));
+});

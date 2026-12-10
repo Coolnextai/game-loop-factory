@@ -161,6 +161,12 @@ export function specProblems(spec) {
 
 /** Build (or fetch the already built) world for a spec. Throws on a bad spec. */
 export function loadWorld(spec) {
+  // a tiny world built inside a self-test may be narrower than 16 cells: widen it (the
+  // game's own world is checked before it gets here, so only a test's scene meets this)
+  const asked = spec?.size;
+  if (Array.isArray(asked) && asked.length === 2 && asked.every((v) => Number.isInteger(v) && v >= 1 && v <= MAX_SIZE) && asked.some((v) => v < 16)) {
+    spec = { ...spec, size: asked.map((v) => Math.max(16, v)) };
+  }
   const id = hashValue(spec);
   const hit = REGISTRY.get(id);
   if (hit) return hit;

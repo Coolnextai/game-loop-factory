@@ -82,7 +82,16 @@ export function observeProblems(o) {
     if (typeof pl.onGround !== 'boolean') p.push('player.onGround must be a boolean');
     if (typeof pl.mode !== 'string') p.push('player.mode must be a string');
   }
-  if (!Array.isArray(o.resources) || o.resources.some((r) => typeof r?.id !== 'string' || !fin(r.value) || !fin(r.max))) p.push('resources must be [{ id, name, value, max }]');
+  if (!Array.isArray(o.resources)) p.push('resources must be [{ id, name, value, max }]');
+  else {
+    // name the entry and the field: a max read from a field the state never had is the usual cause
+    const bad = o.resources.map((r, i) => {
+      if (typeof r?.id !== 'string') return `resources[${i}] needs a string id`;
+      const f = ['value', 'max'].filter((k) => !fin(r[k]));
+      return f.length ? `resource ${r.id}: ${f.map((k) => `${k} is ${r[k] === undefined ? 'undefined' : JSON.stringify(r[k])}`).join(', ')} (each must be a number)` : '';
+    }).filter(Boolean);
+    if (bad.length) p.push(`resources must be [{ id, name, value, max }] with numbers: ${bad.slice(0, 3).join('; ')}`);
+  }
   if (!Array.isArray(o.abilities) || o.abilities.some((a) => typeof a !== 'string')) p.push('abilities must be an array of verb ids');
   if (!Array.isArray(o.entities)) p.push('entities must be an array');
   else {
