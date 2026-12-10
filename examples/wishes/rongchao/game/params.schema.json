@@ -151,6 +151,14 @@
    "max": 4,
    "step": 1,
    "unit": "船"
+  },
+  "start_calm_s": {
+   "label": "开局安全时间",
+   "type": "number",
+   "min": 0,
+   "max": 20,
+   "step": 1,
+   "unit": "s"
   }
  }
 }

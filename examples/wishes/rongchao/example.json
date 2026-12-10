@@ -4,18 +4,24 @@
   "title": "熔潮",
   "family": "openworld",
   "wish": "火山群岛，熔岩每天退去又涌回，渔民在冷却的熔岩上种田，海盗来抢收成",
+  "revisions": [
+    {
+      "v": 2,
+      "text": "开局别让熔鳐扑到出生点，头十秒要安全；手记和提示里写玩家按的键（L U I），别写 B X Y；熔心那根红柱要能走过去"
+    }
+  ],
   "made": "2026-12-10",
   "provider": "deepseek",
   "controls": "WASD 移动 · J 攻击 · K 格挡 · Shift 翻滚 · L 引水 · U 开渠 · I 撒网 · E 播种",
   "version": {
-    "calls": 7,
-    "seconds": 962.9,
-    "cost": 2.01,
+    "calls": 5,
+    "seconds": 518.8,
+    "cost": 1.36,
     "currency": "CNY"
   },
   "wishTotal": {
-    "calls": 7,
-    "cost": 2.01,
+    "calls": 12,
+    "cost": 3.37,
     "currency": "CNY"
   },
   "check": {
@@ -24,72 +30,72 @@
         960,
         960
       ],
-      "landHa": 66,
+      "landHa": 68,
       "biomes": 5,
-      "objects": 3838,
-      "kinds": 30,
-      "places": 56,
+      "objects": 3489,
+      "kinds": 31,
+      "places": 43,
       "landmarks": 10,
-      "buildMs": 649
+      "buildMs": 444
     },
     "movement": {
-      "speed": 5.35,
+      "speed": 5.5,
       "climb": 11.5,
       "gap": {
         "0": 6,
-        "4": 8,
-        "10": 9
+        "4": 7,
+        "10": 8
       },
       "swim": true
     },
     "reach": {
       "landShare": 1,
-      "places": "56/56",
+      "places": "43/43",
       "directions": 4,
       "goal": true,
-      "ms": 502
+      "ms": 545
     },
     "density": {
       "samples": 300,
-      "medianM": 44.2,
-      "p90M": 78.7
+      "medianM": 49.8,
+      "p90M": 96
     },
     "horizon": {
       "samples": 150,
-      "share": 0.99
+      "share": 0.95
     },
     "alive": {
-      "eventTypes": 11,
-      "entitiesMoved": 32
+      "eventTypes": 9,
+      "entitiesMoved": 10
     },
     "wanderer": [
-      12,
-      15
+      5,
+      5
     ],
     "straight": {
       "tried": 6,
-      "reached": 2,
+      "reached": 5,
       "goal": {
-        "reached": false,
-        "seconds": null,
-        "walkedM": 30,
-        "distM": 58
+        "reached": true,
+        "seconds": 27.8,
+        "walkedM": 148,
+        "distM": 173,
+        "doneS": 29.5
       }
     },
     "verbs": [
       "net",
-      "attack",
       "pour",
       "ditch",
       "sow",
-      "climb",
+      "attack",
       "jump",
-      "read",
+      "climb",
       "guard",
       "dodge",
       "heavy"
     ],
-    "perf": 0.73,
+    "perf": 0.203,
     "foes": {
       "count": 8,
       "types": [
@@ -100,21 +106,21 @@
       ]
     },
     "fight": {
-      "target": "潮蟹 (beast)",
-      "downAfterS": 1.9,
-      "heroHitFirstS": 1,
+      "target": "掠潮头目 (brute)",
+      "downAfterS": 3,
+      "heroHitFirstS": 0.8,
       "unwarnedHits": 0,
       "knockedDown": 0,
-      "hitsTaken": 1,
-      "hpLeft": 11,
+      "hitsTaken": 3,
+      "hpLeft": 9,
       "skilled": {
-        "downAfterS": 2.9,
+        "downAfterS": 4,
         "knockedDown": 0,
-        "parries": 1,
+        "parries": 0,
         "blocks": 0,
-        "heavyBlows": 1,
-        "hitsTaken": 0,
-        "hpLeft": 12
+        "heavyBlows": 0,
+        "hitsTaken": 4,
+        "hpLeft": 8
       }
     },
     "foeReach": {
@@ -133,7 +139,7 @@
         "bow",
         "heavy"
       ],
-      "loot": 63
+      "loot": 53
     },
     "browser": true
   }

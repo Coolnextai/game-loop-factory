@@ -125,14 +125,6 @@
    "step": 1,
    "unit": "m"
   },
-  "seep_scour": {
-   "label": "时泉要多深才冒",
-   "type": "number",
-   "min": 0.4,
-   "max": 2,
-   "step": 0.1,
-   "unit": "m"
-  },
   "raider_notice": {
    "label": "盗匪多远看见人",
    "type": "number",
@@ -154,6 +146,14 @@
    "min": 2,
    "max": 12,
    "step": 1
+  },
+  "ramp_wet_s": {
+   "label": "湿沙坡站多久",
+   "type": "number",
+   "min": 60,
+   "max": 360,
+   "step": 10,
+   "unit": "s"
   }
  }
 }

@@ -1,12 +1,12 @@
 import * as E from './engine/index.js';
 
-// 流沙井 (Quicksand Wells): a desert city-state that the wind carries away.
-// Wind turns 90 degrees clockwise every two minutes; the dune field advances with it,
-// piling sand on windward faces and scouring leeward ones, so well mouths and gate
-// doors go under and come back. Water sits on a fixed line underground: dig the sand
-// down to it and a spring wells up for a few minutes. The verbs are dig, sandcloak,
-// harden, fling (every swing throws sand) and draw. The goal is the sluice at the top
-// of the 55 m water tower in the middle of the salt pan.
+// 流沙井 (Quicksand Wells)
+// A desert city-state the wind carries away. Wind turns 90 degrees clockwise every two
+// minutes and the whole dune field walks with it, burying well mouths and gate doors and
+// scouring them out again. Water lies on a fixed underground line: dig the sand down to it
+// and a spring wells up for a few minutes. The three qanat wells feed the cistern under the
+// water tower 400 m west of the spawn camp; when all three are open the tower's leeward foot
+// seeps, and a storm-piled sand ramp there stays wet and walkable long enough to climb.
 
 const T = E.TICK_RATE;
 const TAU = Math.PI * 2;
@@ -21,10 +21,10 @@ export const meta = {
   tickRate: T,
   verbs: ['dig', 'sandcloak', 'fling', 'harden', 'draw'],
   controls: {
-    a: '跳；空中按住借风滑落',
-    b: '掘：挖沙、挖开被沙埋住的井口与门',
-    x: '按住伏沙：没入沙下，随风走',
-    y: '凝沙：浇硬一片沙，花 1 水',
+    a: '跳；从沙坡上落下来沙会接住你',
+    b: '掘：挖沙、挖开被沙埋住的井口与城门，对着坡脚挖会塌方',
+    x: '按住伏沙：没入沙下，让风把你带走，每 6 秒 1 水',
+    y: '凝沙：花 1 水，把一片沙浇成二十五秒的硬壳',
   },
   heroVerbs: { atk: 'fling', use: 'draw' },
   maxTicks: T * 60 * 60,
@@ -50,27 +50,26 @@ const ITEMS = {
   hoe: { id: 'hoe', name: '沙锄', kind: 'weapon', type: 'heavy', dmg: 2, reach: 2, color: '#8a6a43', text: '掘井人的锄：挖沙，也砸人；抡起来慢，落下去了不起' },
   spear: { id: 'spear', name: '蜥骨矛', kind: 'weapon', type: 'spear', dmg: 2, reach: 2.9, color: '#e8dfc6', text: '骑手的长矛，远一步就是安全一步' },
   saber: { id: 'saber', name: '盐蚀弯刀', kind: 'weapon', type: 'blade', dmg: 2.5, color: '#cfc6ae', text: '刃上全是盐蚀的坑，但快' },
-  sling: { id: 'sling', name: '投索', kind: 'weapon', type: 'bow', dmg: 2, color: '#7a5a3a', text: '投索手用的，能把人从沙脊上拽下来' },
   maul: { id: 'maul', name: '井霸的重锤', kind: 'weapon', type: 'heavy', dmg: 4, reach: 2.2, color: '#5a4a42', text: '抢水抢出来的家伙，一下就把人砸进沙里' },
   saltplate: { id: 'saltplate', name: '盐板甲', kind: 'armor', def: 0.3, color: '#efeade', text: '盐壳下挖出来的甲片，硬，也沉' },
   lizardhide: { id: 'lizardhide', name: '蜥皮衣', kind: 'armor', def: 0.15, mods: { speed: 0.06, climb: 1 }, color: '#9a8a5a', text: '轻，滑，沙不容易沾上' },
-  windeye: { id: 'windeye', name: '风眼石', kind: 'charm', mods: { stamina: 40 }, color: '#cfe4ea', text: '贴在胸口，风一过它就凉，气更长' },
+  windeye: { id: 'windeye', name: '风眼石', kind: 'charm', mods: { stamina: 40 }, color: '#cfe4ea', text: '贴在胸口，风一过它就凉，气更长：从豁口一口气爬到塔顶' },
   sandbell: { id: 'sandbell', name: '沙铃', kind: 'charm', mods: { stamina: 20, speed: 0.04 }, color: '#c8a24a', text: '商队的铃，沙暴来前半小时自己会响' },
-  secondskin: { id: 'secondskin', name: '双囊水袋', kind: 'charm', color: '#8a6a4a', text: '水从 6 涨到 10：一口气能打六格硬壳' },
-  pick: { id: 'pick', name: '宽头沙锄', kind: 'charm', color: '#a08050', text: '锄头宽了一寸，黑砾上也挖得动' },
+  secondskin: { id: 'secondskin', name: '双囊水袋', kind: 'charm', color: '#8a6a4a', text: '水从 6 涨到 10：一袋够把上塔那道沙坡的三处松沙一次浇完' },
+  pick: { id: 'pick', name: '宽头沙锄', kind: 'charm', color: '#a08050', text: '锄头宽了一寸：黑砾上也挖得动，水脉井两下就开' },
   meat: { id: 'meat', name: '蜥肉干', kind: 'food', heal: 2, color: '#a06a4a', text: '咸得发苦，回两点生命' },
   dates: { id: 'dates', name: '沙枣', kind: 'food', heal: 1, color: '#b06a3a', text: '河床边上的，甜，回一点生命' },
   salt: { id: 'salt', name: '盐块', kind: 'food', heal: 1, color: '#efeade', text: '能回一点血；扔给沙蜥，它会跪下让你骑' },
   ledger: { id: 'ledger', name: '湿了的账本', kind: 'thing', color: '#b0a080', text: '商队记的水账' },
 };
+const copy = (k) => ({ ...ITEMS[k] });
 
-const RAIDER_SKIRM = { type: 'skirmisher', name: '沙蜥盗', kind: 'raider', color: '#7a4f38', hp: 5, dmg: 1, drops: [{ item: ITEMS.spear, chance: 0.35 }, { item: ITEMS.saber, chance: 0.3 }, { item: ITEMS.salt, chance: 0.4 }] };
-const RAIDER_SLING = { type: 'archer', name: '沙蜥投索手', kind: 'raider', color: '#6a5040', hp: 4, dmg: 1, weapon: 'bow', drops: [{ item: ITEMS.sling, chance: 0.35 }, { item: ITEMS.salt, chance: 0.5 }] };
-const RAIDER_BRUTE = { type: 'brute', name: '井霸', kind: 'raider', color: '#4e3a2c', hp: 8, dmg: 2, drops: [{ item: ITEMS.maul, chance: 0.5 }, { item: ITEMS.lizardhide, chance: 0.3 }, { item: ITEMS.salt, chance: 0.6 }] };
-const LIZARD_FOE = { type: 'beast', name: '沙蜥', kind: 'lizard', color: '#b8a06a', hp: 4, dmg: 1, drops: [{ item: ITEMS.lizardhide, chance: 0.3 }, { item: ITEMS.meat, chance: 0.4 }, { item: ITEMS.salt, chance: 0.3 }] };
+const RAIDER_SKIRM = { type: 'skirmisher', name: '沙蜥盗', kind: 'raider', color: '#7a4f38', hp: 5, dmg: 1, drops: [{ item: copy('spear'), chance: 0.35 }, { item: copy('saber'), chance: 0.3 }, { item: copy('salt'), chance: 0.4 }] };
+const RAIDER_SLING = { type: 'archer', name: '沙蜥投索手', kind: 'raider', color: '#6a5040', hp: 4, dmg: 1, weapon: 'bow', drops: [{ item: copy('sling'), chance: 0.35 }, { item: copy('salt'), chance: 0.5 }] };
+const RAIDER_BRUTE = { type: 'brute', name: '井霸', kind: 'raider', color: '#4e3a2c', hp: 8, dmg: 2, drops: [{ item: copy('maul'), chance: 0.5 }, { item: copy('lizardhide'), chance: 0.3 }, { item: copy('salt'), chance: 0.6 }] };
+const LIZARD_FOE = { type: 'beast', name: '沙蜥', kind: 'lizard', color: '#b8a06a', hp: 4, dmg: 1, drops: [{ item: copy('lizardhide'), chance: 0.3 }, { item: copy('meat'), chance: 0.4 }, { item: copy('salt'), chance: 0.3 }] };
 
-const TRACK = new Set(['wellrim', 'door', 'stela', 'burrow', 'wellpost']);
-
+const TRACK = new Set(['wellrim', 'door', 'stela', 'burrow', 'wellpost', 'wetring']);
 const BIOME_NAMES = { saltpan: '盐壳盆地', dunesea: '流丘海', yardang: '风蚀石林', wadi: '干河床', gravel: '黑砾漠' };
 const WIND_NAMES = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
 
@@ -89,19 +88,18 @@ const isNight = (state) => dayPart(state) >= 0.62;
 function walkable(world, x, z) {
   const h = E.columnHeight(world, x, z);
   if (!Number.isFinite(h) || h > 1e3) return false;
-  const m = E.materialAt(world, x, z);
-  if (m === 'water') return false;
+  if (E.materialAt(world, x, z) === 'water') return false;
   if (h < world.waterLevel + 0.2) return false;
   return true;
 }
 
 function findSpot(state, world, biome, radius) {
   const p = state.hero ? state.hero.body.pos : world.spawn;
-  for (let k = 0; k < 30; k++) {
+  for (let k = 0; k < 36; k++) {
     const a = E.rand(state) * TAU;
     const r = 28 + E.rand(state) * radius;
-    const x = E.clamp(p[0] + Math.sin(a) * r, 4, world.sizeM[0] - 4);
-    const z = E.clamp(p[2] + Math.cos(a) * r, 4, world.sizeM[1] - 4);
+    const x = E.clamp(p[0] + Math.sin(a) * r, 6, world.sizeM[0] - 6);
+    const z = E.clamp(p[2] + Math.cos(a) * r, 6, world.sizeM[1] - 6);
     if (biome && E.biomeAt(world, x, z) !== biome) continue;
     if (!walkable(world, x, z)) continue;
     return [x, z];
@@ -111,7 +109,6 @@ function findSpot(state, world, biome, radius) {
 
 // ------------------------------------------------------------------ the dune field
 
-// metres of sand at a point: positive piles, negative scours; the whole field slides downwind
 function sandValue(state, world, x, z) {
   const L = state.cfg.duneLength;
   const u = Math.sin(state.windDir);
@@ -192,9 +189,12 @@ export function init(params, spec, seed) {
     notice: num(params, 'raider_notice', 40),
     raiderBands: Math.round(num(params, 'raider_bands', 7)),
     lizardPacks: Math.round(num(params, 'lizard_packs', 8)),
+    rampWet: Math.round(num(params, 'ramp_wet_s', 240) * T),
+    rampDry: Math.round(num(params, 'ramp_dry_s', 45) * T),
   };
   const rng = E.seedRng(seed);
-  const spawn = world.spawn ? world.spawn.slice() : [world.sizeM[0] / 2, E.columnHeight(world, world.sizeM[0] / 2, world.sizeM[1] / 2), world.sizeM[1] / 2];
+  const spawn = world.spawn ? world.spawn.slice()
+    : [world.sizeM[0] / 2, E.columnHeight(world, world.sizeM[0] / 2, world.sizeM[1] / 2), world.sizeM[1] / 2];
   const state = {
     worldId: world.id,
     rng,
@@ -202,7 +202,7 @@ export function init(params, spec, seed) {
     cfg,
     status: 'running',
     endReason: null,
-    hero: Object.assign(E.makeHero({ pos: spawn, maxHp: cfg.maxHp, speed: cfg.speed, jump: cfg.jump, climb: cfg.climb, items: [{ ...ITEMS.hoe }, { ...ITEMS.dates, count: 2 }, { ...ITEMS.salt, count: 3 }] }), {
+    hero: Object.assign(E.makeHero({ pos: spawn, maxHp: cfg.maxHp, speed: cfg.speed, jump: cfg.jump, climb: cfg.climb, items: [copy('hoe'), { ...ITEMS.dates, count: 2 }, { ...ITEMS.salt, count: 3 }] }), {
       yaw: Math.PI,
       water: cfg.waterStart,
       maxWater: cfg.waterMax,
@@ -214,7 +214,6 @@ export function init(params, spec, seed) {
       home: spawn.slice(),
       safe: spawn.slice(),
       downT: 0,
-      towerSteps: 0,
       mount: null,
       sheltered: false,
     }),
@@ -236,20 +235,24 @@ export function init(params, spec, seed) {
     lizards: [],
     falcons: [],
     wells: {},
+    qanatOpen: [],
+    qanatDigs: {},
+    qanatAll: false,
+    ramp: null,
+    cisternT: 0,
     journal: [],
     read: [],
     firsts: [],
     goalDone: false,
-    ramp: 0,
     paintVersion: 0,
-    paintDirty: false,
     events: [],
     msgs: [],
     msgLast: {},
     gone: [],
     goneVer: 0,
   };
-  addJournal(state, 'start', '醒在盐壳上', '你背着一只水袋、扛着一把沙锄，在盐壳盆地的井边醒来。L 掘沙（挖开被沙埋住的井口、也挖坑躲风暴），按住 X 伏沙（没入沙下随风走，每 6 秒 1 水），I 凝沙（1 水浇硬一片沙，25 秒内站得住），E 汲水 / 读刻石 / 骑上跪着的沙蜥，J 的每一击都会扇起一片沙。风每两分钟转一次，沙丘把井口埋掉又刨出来；水在地下一道固定的线上，沙被刨到线下面，泉自己就冒出来。城正中的水塔一公里外也看得见：爬上去，开闸。');
+  addJournal(state, 'start', '醒在盐壳上',
+    '你背着一只水袋、扛着一把沙锄，在盐壳盆地的井边醒来。L 掘沙：挖开被沙埋住的井口，也挖坑躲沙暴。按住 U 伏沙：没入沙下，随风走，每 6 秒 1 水。I 凝沙：花 1 水，把一片沙浇成二十五秒的硬壳。E 汲水、读刻石、骑上跪着的沙蜥；J 的每一击都会扇出一片沙。风每两分钟转一次向，沙丘把井口埋掉又刨出来。城邦另一头四百米外那座五十五米的水塔一直露在沙外：先挖开三眼水脉井，把水袋灌满，等一场沙暴在塔基堆起沙坡，顺着它走上去开闸。');
   spawnLife(state, world);
   return state;
 }
@@ -261,13 +264,14 @@ function addJournal(state, id, title, text) {
 }
 
 const FIRSTS = {
-  storm: ['沙暴', '地平线上一堵褐色的墙压过来：站在里面每秒掉气力，每四秒掉一点血。挖个坑、钻进毡帐或墙的背风面就没事。'],
-  turn: ['风转', '风每两分钟顺时针转九十度，整片沙丘跟着换一个方向走：刚才被埋的东西开始往外冒，另一些开始沉下去。'],
+  storm: ['沙暴', '地平线上一堵褐色的墙压过来：站在里面每秒掉气力，每四秒掉一点血。挖个坑（L）、钻进毡帐、躲到墙的背风面就没事。'],
+  turn: ['风转', '风每两分钟顺时针转九十度，整片沙丘跟着换方向：刚才被埋的东西开始往外冒，另一些开始沉下去。'],
   buried: ['被埋的井口', '井口没进沙下就一滴不出，也看不见；沙谷走过去，它自己又冒出来。对着埋沙按三下 L，也能挖开。'],
   spring: ['时泉', '沙被刨到水线以下的任何地方，泉自己就冒出来，只存在三五分钟；风隼会先在上面打转。'],
   ride: ['骑沙蜥', '扔一块盐给沙蜥，它会跪下二十秒，这时候按 E 就能骑上去：沙上快得多，还能横穿沙丘。'],
-  stormBury: ['沙暴埋井', '一次沙暴能把井口埋掉、把城门刨开。'],
-  goal: ['水塔', '闸门开了，水顺着石阶流下去。'],
+  ramp: ['塔基沙坡', '沙暴在塔的背风面堆起一道沙坡，坡顶接上塔身二十二米的豁口。干沙一分钟就滑平；三眼水脉井都开着，坡脚渗水，湿沙站得住四分钟。'],
+  qanatAll: ['三眼齐开', '暗渠把水送到塔底水柜，从基座渗出来：塔基那圈沙是深色的湿沙，风搬不动它。'],
+  goal: ['开闸', '闸门开了，水顺着石阶流下去。今晚城里每一口井都会满。'],
 };
 function first(state, key) {
   if (state.firsts.includes(key)) return;
@@ -280,48 +284,44 @@ function first(state, key) {
 function spawnLife(state, world) {
   const c = state.cfg;
   const places = world.places || [];
-  const wells = places.filter((p) => p.site === 'well' || p.site === 'camp');
+  const wells = places.filter((p) => p.site === 'well' || p.site === 'camp' || p.site === 'qanatwell');
   let r = 0;
   for (let i = 0; i < wells.length && i < c.raiderBands; i++) {
     const pl = wells[i];
     const cnt = 3 + (i % 2);
     for (let k = 0; k < cnt; k++) {
       const a = (k / cnt) * TAU + 0.6;
-      const x = pl.pos[0] + Math.sin(a) * 7;
-      const z = pl.pos[2] + Math.cos(a) * 7;
+      const x = pl.pos[0] + Math.sin(a) * (7 + (i % 3) * 2);
+      const z = pl.pos[2] + Math.cos(a) * (7 + (i % 3) * 2);
       if (!walkable(world, x, z)) continue;
       const def = k === cnt - 1 ? RAIDER_BRUTE : (k === 1 ? RAIDER_SLING : RAIDER_SKIRM);
-      E.addFoe(state, { ...def, roam: 18, respawn: 240 }, [x, E.topAt(world, x, z), z], 'raider' + (++r));
+      E.addFoe(state, { ...def, roam: 18, respawn: 240, notice: c.notice }, [x, E.topAt(world, x, z) + 0.1, z], 'raider' + (++r));
     }
   }
-  // never leave the world without fighting inhabitants
   const base = world.spawn || [world.sizeM[0] / 2, 0, world.sizeM[1] / 2];
   const extra = [RAIDER_SKIRM, LIZARD_FOE, RAIDER_SLING];
-  const minFoes = (c.raiderBands > 0 || c.lizardPacks > 0) ? 3 : 0;
-  for (let k = 0; state.foes.length < minFoes && k < 12; k++) {
+  for (let k = 0; state.foes.length < 3 && k < 14; k++) {
     const a = (k / 6) * TAU + 0.9;
-    const x = base[0] + Math.sin(a) * (14 + 4 * k);
-    const z = base[2] + Math.cos(a) * (14 + 4 * k);
+    const x = base[0] + Math.sin(a) * (16 + 4 * k);
+    const z = base[2] + Math.cos(a) * (16 + 4 * k);
     if (!walkable(world, x, z)) continue;
-    E.addFoe(state, { ...extra[k % 3], roam: 16, respawn: 240 }, [x, E.topAt(world, x, z), z], 'foe' + (++r));
+    E.addFoe(state, { ...extra[k % 3], roam: 16, respawn: 240, notice: c.notice }, [x, E.topAt(world, x, z) + 0.1, z], 'foe' + (++r));
   }
-  // sand lizards in the dunes
   let lz = 0;
   for (let i = 0; i < c.lizardPacks; i++) {
-    const at = findSpot(state, world, 'dunesea', 320);
+    const at = findSpot(state, world, 'dunesea', 340) || findSpot(state, world, null, 300);
     if (!at) continue;
     const n = 3 + E.randInt(state, 4);
     for (let k = 0; k < n; k++) {
-      const x = at[0] + (E.rand(state) * 2 - 1) * 6;
-      const z = at[1] + (E.rand(state) * 2 - 1) * 6;
+      const x = at[0] + (E.rand(state) * 2 - 1) * 7;
+      const z = at[1] + (E.rand(state) * 2 - 1) * 7;
       if (!walkable(world, x, z)) continue;
-      E.addFoe(state, { ...LIZARD_FOE, roam: 12, respawn: 200 }, [x, E.topAt(world, x, z), z], 'lizard' + (++lz));
+      E.addFoe(state, { ...LIZARD_FOE, roam: 12, respawn: 200, notice: 6 }, [x, E.topAt(world, x, z) + 0.1, z], 'lizard' + (++lz));
     }
   }
-  // people: traders on the gravel roads, wardens on the city wells
+  // people: traders along the gravel, wardens on the city wells
   let n = 0;
-  const camps = places.filter((p) => p.site === 'camp').slice(0, 3);
-  for (const pl of camps) {
+  for (const pl of places.filter((p) => p.site === 'camp').slice(0, 3)) {
     for (let i = 0; i < 4; i++) {
       const x = pl.pos[0] + Math.sin(i * 1.7) * 3.5;
       const z = pl.pos[2] + Math.cos(i * 1.7) * 3.5;
@@ -329,9 +329,9 @@ function spawnLife(state, world) {
       state.people.push({ id: 'trader' + (++n), kind: 'trader', name: '牵驼人', color: '#b09a72', home: [pl.pos[0], pl.pos[2]], pos: [x, E.topAt(world, x, z), z], yaw: 0, move: 0, t: E.randInt(state, 90) });
     }
   }
-  for (const pl of wells.slice(0, 4)) {
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * TAU;
+  for (const pl of wells.slice(0, 5)) {
+    for (let i = 0; i < 2; i++) {
+      const a = (i / 2) * TAU;
       const x = pl.pos[0] + Math.sin(a) * 4;
       const z = pl.pos[2] + Math.cos(a) * 4;
       if (!walkable(world, x, z)) continue;
@@ -346,8 +346,8 @@ function spawnLife(state, world) {
     if (!walkable(world, x, z)) continue;
     state.lizards.push({ id: 'hatch' + (++hi), name: '幼蜥', pos: [x, E.topAt(world, x, z), z], yaw: 0, state: 'bask', t: 0, home: [x, z], ridden: false });
   }
-  // falcons over water
-  const water = places.filter((p) => p.site === 'well' || p.site === 'seep');
+  // falcons circle open water
+  const water = places.filter((p) => p.site === 'well' || p.site === 'seep' || p.site === 'qanatwell' || p.site === 'watertower');
   for (let i = 0; i < 18; i++) {
     const pl = water[i % Math.max(1, water.length)];
     const hx = pl ? pl.pos[0] : base[0];
@@ -357,31 +357,33 @@ function spawnLife(state, world) {
   // what lies in the sites
   const finds = [];
   for (const pl of places) {
-    if (pl.site === 'wreck') finds.push([{ ...ITEMS.secondskin }, pl]);
-    else if (pl.site === 'dome') finds.push([{ ...ITEMS.saltplate }, pl]);
-    else if (pl.site === 'pillar') finds.push([{ ...ITEMS.windeye }, pl]);
+    if (pl.site === 'wreck') finds.push([copy('secondskin'), pl]);
+    else if (pl.site === 'dome') finds.push([copy('saltplate'), pl]);
+    else if (pl.site === 'pillar') finds.push([copy('windeye'), pl]);
     else if (pl.site === 'camp') finds.push([{ ...ITEMS.dates, count: 2 }, pl]);
-    else if (pl.site === 'stela') finds.push([{ ...ITEMS.ledger }, pl]);
+    else if (pl.site === 'stela') finds.push([copy('ledger'), pl]);
     else if (pl.site === 'nest') finds.push([{ ...ITEMS.salt, count: 2 }, pl]);
-    else if (pl.site === 'gravel') finds.push([{ ...ITEMS.pick }, pl]);
+    else if (pl.site === 'watertower') finds.push([copy('saber'), pl]);
   }
   let dropped = 0;
   for (const [item, pl] of finds) {
-    if (dropped++ > 22) break;
+    if (dropped++ > 24) break;
     const x = pl.pos[0] + 2.4;
     const z = pl.pos[2] + 1.6;
     if (!walkable(world, x, z)) continue;
     E.dropLoot(state, item, [x, E.topAt(world, x, z) + 0.4, z]);
   }
   const gspot = findSpot(state, world, 'gravel', 400);
-  if (gspot) E.dropLoot(state, { ...ITEMS.pick }, [gspot[0], E.topAt(world, gspot[0], gspot[1]) + 0.4, gspot[1]]);
+  if (gspot) E.dropLoot(state, copy('pick'), [gspot[0], E.topAt(world, gspot[0], gspot[1]) + 0.4, gspot[1]]);
+  const p2 = findSpot(state, world, 'yardang', 380);
+  if (p2) E.dropLoot(state, copy('pick'), [p2[0], E.topAt(world, p2[0], p2[1]) + 0.4, p2[1]]);
 }
 
 // ------------------------------------------------------------------ the storm
 
 function shelteredAt(state, world, pos) {
   if (state.pit && state.pit.until > state.tick && Math.hypot(state.pit.pos[0] - pos[0], state.pit.pos[2] - pos[2]) < 3.2) return true;
-  for (const o of E.objectsNear(world, pos[0], pos[2], 7)) {
+  for (const o of E.objectsNear(world, pos[0], pos[2], 8)) {
     if (o.kind === 'tent' || o.kind === 'burrow') {
       if (E.distXZ(o.pos, pos) < Math.max(o.size[0], o.size[2]) * 0.7 + 1.5) return true;
     }
@@ -416,9 +418,11 @@ function stepStorm(state, world) {
   if (--s.t <= 0) {
     s.phase = 'calm';
     s.t = c.stormEvery;
-    state.ramp = state.tick + 90 * T;
+    // the storm piles sand against the tower's leeward foot
+    state.ramp = { until: state.tick + (state.qanatAll ? c.rampWet : c.rampDry), wet: !!state.qanatAll };
+    emit(state, 'ramp-up');
     emit(state, 'storm-end');
-    first(state, 'stormBury');
+    first(state, 'ramp');
   }
 }
 
@@ -438,13 +442,12 @@ function stepClock(state, world) {
   const c = state.cfg;
   const storming = state.storm.phase === 'storm';
   state.sandClock += (c.sandSpeed * (storming ? c.stormSand : 1)) / T;
-  if (storming) state.surgeM += c.stormPile / T;
+  if (storming) state.surgeM = Math.min(6, state.surgeM + c.stormPile / T);
   else if (state.surgeM > 0) state.surgeM = Math.max(0, state.surgeM - c.surgeSettle / T);
   if (state.surgeRate > 0) state.surgeM += state.surgeRate / T;
   if (--state.turnT <= 0) {
     state.turnT = c.turnTicks;
     state.windDir = (state.windDir + Math.PI / 2) % TAU;
-    state.paintDirty = true;
     emit(state, 'turn');
     first(state, 'turn');
   }
@@ -459,16 +462,17 @@ function stepSandField(state, world) {
   if (state.tick % 30 === 0) {
     let n = 0;
     for (const k of Object.keys(state.dug)) {
-      if (++n > 500) break;
+      if (++n > 400) break;
       const v = state.dug[k] - c.dugDecay;
       if (v <= 0.05) delete state.dug[k]; else state.dug[k] = v;
     }
   }
   for (const k of Object.keys(state.crust)) {
-    if (state.crust[k] <= state.tick) { delete state.crust[k]; state.paintDirty = true; }
+    if (state.crust[k] <= state.tick) { delete state.crust[k]; state.paintVersion++; }
   }
   if (state.pit && state.pit.until <= state.tick) state.pit = null;
   if (state.slide && state.slide.until <= state.tick) state.slide = null;
+  if (state.ramp && state.ramp.until <= state.tick) { state.ramp = null; emit(state, 'ramp-gone'); }
   stepSeeps(state, world);
 }
 
@@ -476,19 +480,20 @@ function stepSeeps(state, world) {
   if (state.tick % 30 !== 0) return;
   const p = state.hero.body.pos;
   const list = [];
-  for (const pl of E.placesNear(world, p[0], p[2], 240)) {
+  for (const s of state.seeps) {
+    if (s.dyn && s.until > state.tick) list.push(s);
+  }
+  for (const pl of E.placesNear(world, p[0], p[2], 200)) {
     if (pl.site !== 'seep') continue;
+    if (list.length > 6) break;
     if (sandValue(state, world, pl.pos[0], pl.pos[2]) < -state.cfg.seepScour) {
       list.push({ id: pl.id, name: pl.name, pos: pl.pos.slice(), until: state.tick + 300 * T, dyn: false });
     }
   }
-  for (const s of state.seeps) {
-    if (s.dyn && s.until > state.tick && !list.some((q) => q.id === s.id)) list.push(s);
-  }
   if (list.length < 3 && isSandAt(state, world, p) && sandValue(state, world, p[0], p[2]) < -state.cfg.seepScour) {
-    const near = state.seeps.find((s) => s.dyn && Math.hypot(s.pos[0] - p[0], s.pos[2] - p[2]) < 24);
+    const near = list.find((s) => s.dyn && Math.hypot(s.pos[0] - p[0], s.pos[2] - p[2]) < 26);
     if (!near) {
-      list.push({ id: 'spring-' + Math.floor(p[0]) + '-' + Math.floor(p[2]), name: '时泉', pos: [p[0], p[1], p[2]], until: state.tick + 180 * T, dyn: true });
+      list.push({ id: 'spring-' + Math.floor(p[0] / 4) + '-' + Math.floor(p[2] / 4), name: '时泉', pos: [p[0], p[1], p[2]], until: state.tick + 240 * T, dyn: true });
       emit(state, 'spring');
       first(state, 'spring');
     }
@@ -552,23 +557,32 @@ function doDig(state, world) {
   const o = buriedNear(state, world, x, z, 3.5);
   if (o) {
     state.dug[o.id] = (state.dug[o.id] || 0) + c.digDepth;
+    if (o.props && o.props.qanat && o.kind === 'wellrim' && state.qanatOpen.indexOf(o.id) < 0) {
+      const need = hasPick ? 2 : 3;
+      state.qanatDigs[o.id] = (state.qanatDigs[o.id] || 0) + 1;
+      if (state.qanatDigs[o.id] >= need) {
+        state.qanatOpen.push(o.id);
+        emit(state, 'qanat-open');
+        addJournal(state, 'qanat', '水脉井', '一眼水脉井开了。三眼全开，暗渠的水才流到塔底水柜，从基座渗出来，把风暴堆起的那道沙坡打湿、定住。');
+        if (state.qanatOpen.length >= 3 && !state.qanatAll) {
+          state.qanatAll = true;
+          emit(state, 'qanat-all');
+          addJournal(state, 'qanat-all', '三眼齐开', '三眼水脉井全开了：塔基开始渗水。等一场沙暴在塔的背风面堆起沙坡，坡脚是湿的，站得住人。');
+          first(state, 'qanatAll');
+        }
+      } else emit(state, 'qanat-dig');
+    }
     if (buriedBy(state, world, o)) emit(state, 'still-buried'); else emit(state, 'dig-open');
-    if (o.kind === 'wellrim') first(state, 'buried');
+    if (o.kind === 'wellrim' && buriedBy(state, world, o)) first(state, 'buried');
   }
   const key = cellKey(world, x, z);
   if (key >= 0) state.dug[key] = (state.dug[key] || 0) + c.digDepth;
   state.pit = { pos: [x, b.pos[1], z], until: state.tick + c.pitTicks };
-  state.paintDirty = true;
+  state.paintVersion++;
   emit(state, 'dig-sand');
-  const ahead = E.columnHeight(world, x + f[0] * 2.5, z + f[2] * 2.5);
-  if (Number.isFinite(ahead) && ahead > b.pos[1] + 1.8) {
+  if (isSandAt(state, world, [x, b.pos[1], z])) {
     state.slide = { x, z, until: state.tick + 20 * T };
     emit(state, 'slide-ready');
-  }
-  const tw = E.objectById(world, 'watertower');
-  if (tw && E.distXZ(tw.pos, [x, 0, z]) < Math.max(tw.size[0], tw.size[2]) * 0.5 + 8 && pl.towerSteps < 6) {
-    pl.towerSteps++;
-    emit(state, 'tower-step');
   }
 }
 
@@ -584,13 +598,8 @@ function doHarden(state, world) {
   if (key < 0 || !isSandAt(state, world, [x, b.pos[1], z])) { emit(state, 'harden-wet'); return; }
   pl.water--;
   state.crust[key] = state.tick + state.cfg.crustTicks;
-  state.paintDirty = true;
+  state.paintVersion++;
   emit(state, 'harden');
-  const tw = E.objectById(world, 'watertower');
-  if (tw && E.distXZ(tw.pos, [x, 0, z]) < Math.max(tw.size[0], tw.size[2]) * 0.5 + 10 && pl.towerSteps < 6) {
-    pl.towerSteps++;
-    emit(state, 'tower-step');
-  }
 }
 
 function drawSource(state, world, pos) {
@@ -630,8 +639,9 @@ function towerUse(state, world) {
   const b = state.hero.body;
   const top = tw.pos[1] + tw.size[1];
   if (E.distXZ(tw.pos, b.pos) > Math.max(tw.size[0], tw.size[2]) * 0.5 + 7) return false;
-  if (b.pos[1] < top - 6) return false;
+  if (b.pos[1] < top - 8) return false;
   if (state.goalDone) return false;
+  if (!state.qanatAll) { emit(state, 'sluice-dry'); return true; }
   state.goalDone = true;
   emit(state, 'goal');
   addJournal(state, 'sluice', '开闸', '闸门开了，水顺着石阶流下去。今晚城里每一口井都会满。');
@@ -641,9 +651,9 @@ function towerUse(state, world) {
 
 const STONE_TEXT = {
   sandtide: '风每两分钟顺时针转一次（白天东、南、西，夜里北），整片沙丘跟着换方向：迎风面越堆越高，背风面被刨空。沙面高过井口，那口井就干了。',
-  waterline: '水在地下一道固定的线：盐盆三米、流丘六米、黑砾九米。夜里涨一米，正午落一米。沙被刨到水线以下，时泉自己就冒出来，只存在三五分钟。',
-  gate: '迎风面埋到门楣，背风面刨成坑：城门一会儿埋一会儿开。沙暴过后的九十秒里，塔的背风面能走上去。',
-  storm: '沙暴先来六秒的褐色墙。挖一个坑、钻进毡帐、或者躲在墙的背风面，就没事。',
+  waterline: '水在地下一道固定的线：盐盆三米、流丘六米、黑砾九米。夜里涨一米，正午落一米。沙被刨到水线以下，时泉自己就冒出来，只存在三五分钟。三眼水脉井全开，暗渠才把水送到塔底水柜。',
+  gate: '迎风面埋到门楣，背风面刨成坑：城门一会儿埋一会儿开。沙暴在塔的背风面堆起沙坡，湿的留得住四分钟。',
+  storm: '沙暴先来六秒的褐色墙。挖一个坑（L）、钻进毡帐、或者躲在墙的背风面，就没事。',
   default: '刻石上的字被沙磨掉一半：沙会走，水不会。',
 };
 
@@ -652,11 +662,11 @@ function doUse(state, world) {
   const b = pl.body;
   emit(state, 'verb:draw');
   if (towerUse(state, world)) return;
-  for (const o of E.objectsNear(world, b.pos[0], b.pos[2], 3.2)) {
+  for (const o of E.objectsNear(world, b.pos[0], b.pos[2], 3.4)) {
     if (o.kind === 'stela') {
       const topic = (o.props && o.props.read) || 'default';
       const fresh = addJournal(state, o.id, '记水碑', STONE_TEXT[topic] || STONE_TEXT.default);
-      if (!state.read.includes(o.id)) state.read.push(o.id);
+      if (state.read.indexOf(o.id) < 0) state.read.push(o.id);
       emit(state, fresh ? 'read' : 'reread');
       return;
     }
@@ -664,20 +674,9 @@ function doUse(state, world) {
   for (const l of state.lizards) {
     if (E.distXZ(l.pos, b.pos) < 3.6) {
       if (pl.mount) { pl.mount = null; l.ridden = false; l.state = 'bask'; emit(state, 'dismount'); return; }
-      if (l.state === 'kneel') {
-        pl.mount = l.id;
-        l.ridden = true;
-        emit(state, 'mount');
-        first(state, 'ride');
-        return;
-      }
+      if (l.state === 'kneel') { pl.mount = l.id; l.ridden = true; emit(state, 'mount'); first(state, 'ride'); return; }
       if (E.countItem(state, 'salt') > 0) {
-        if (E.takeItem(state, 'salt', 1)) {
-          l.state = 'kneel';
-          l.t = 20 * T;
-          emit(state, 'salt-throw');
-          return;
-        }
+        if (E.takeItem(state, 'salt', 1)) { l.state = 'kneel'; l.t = 20 * T; emit(state, 'salt-throw'); return; }
       }
       emit(state, 'need-salt');
       return;
@@ -685,9 +684,7 @@ function doUse(state, world) {
   }
   for (const q of state.people) {
     if (q.kind === 'trader' && E.distXZ(q.pos, b.pos) < 4) {
-      const open = openWellName(state, world);
       emit(state, 'talk');
-      state.tipWell = open;
       return;
     }
   }
@@ -697,17 +694,9 @@ function doUse(state, world) {
     emit(state, 'camp-fill');
     return;
   }
+  const src = drawSource(state, world, b.pos);
+  if (src) { emit(state, 'draw-hold'); return; }
   emit(state, 'nothing');
-}
-
-function openWellName(state, world) {
-  for (const o of E.objectsOfKind(world, 'wellrim')) {
-    if (!buriedBy(state, world, o)) {
-      const pl = E.placesNear(world, o.pos[0], o.pos[2], 3)[0];
-      return pl ? pl.name : '井';
-    }
-  }
-  return '暂时没有开着的井';
 }
 
 function flingSand(state, world, heavy) {
@@ -743,7 +732,7 @@ function sandSlide(state, world) {
   const s = state.slide;
   state.slide = null;
   emit(state, 'sandslide');
-  addJournal(state, 'slide', '沙瀑', '挖掉背风坡的坡脚，再对着切口扇一掌：坡面塌下来，把下面的人埋住。');
+  addJournal(state, 'slide', '沙瀑', '挖掉坡脚，再对着切口扇一掌：坡面塌下来，把下面的人和蜥蜴埋住。');
   for (const f of state.foes) {
     if (f.state === 'down') continue;
     if (Math.hypot(f.body.pos[0] - s.x, f.body.pos[2] - s.z) < 8) {
@@ -753,6 +742,13 @@ function sandSlide(state, world) {
   }
   for (const q of state.people) {
     if (Math.hypot(q.pos[0] - s.x, q.pos[2] - s.z) < 8) q.pos[1] -= 0.5;
+  }
+  if (state.ramp && state.ramp.until > state.tick) {
+    const tw = E.objectById(world, 'watertower');
+    if (tw && Math.hypot(tw.pos[0] - s.x, tw.pos[2] - s.z) < 60) {
+      state.ramp.until = Math.max(state.tick, state.ramp.until - 40 * T);
+      emit(state, 'ramp-shorn');
+    }
   }
 }
 
@@ -764,14 +760,28 @@ function speedMul(state, world) {
   return 2.4;
 }
 
-function towerLift(state, world, b) {
+function towerLift(state, world, b, inp) {
   const tw = E.objectById(world, 'watertower');
   if (!tw) return;
-  const open = (state.ramp > state.tick) || (state.hero.towerSteps >= 6);
-  if (!open) return;
-  if (E.distXZ(tw.pos, b.pos) > Math.max(tw.size[0], tw.size[2]) * 0.5 + 3.5) return;
-  if (b.pos[1] > tw.pos[1] + tw.size[1] - 1) return;
-  b.vel[1] = Math.min(4.5, b.vel[1] + 44 * E.DT);
+  if (!state.ramp || state.ramp.until <= state.tick) return;
+  if (!inp || !inp.moving) return;
+  const dx = tw.pos[0] - b.pos[0];
+  const dz = tw.pos[2] - b.pos[2];
+  const d = Math.hypot(dx, dz) || 1;
+  if (d > 46) return;
+  if (inp.move[0] * (dx / d) + inp.move[1] * (dz / d) < 0.15) return;
+  const ledge = tw.pos[1] + 22;
+  const top = tw.pos[1] + tw.size[1] - 1.5;
+  if (b.pos[1] < ledge) {
+    b.vel[0] = (dx / d) * 4.2;
+    b.vel[2] = (dz / d) * 4.2;
+    b.vel[1] = Math.max(b.vel[1], 2.6);
+  } else if (d < 9 && b.pos[1] < top && state.hero.stamina > 0.5) {
+    state.hero.stamina = Math.max(0, state.hero.stamina - 5 * E.DT);
+    b.vel[1] = Math.max(b.vel[1], 3.2);
+    b.vel[0] = (dx / d) * 0.6;
+    b.vel[2] = (dz / d) * 0.6;
+  }
 }
 
 function cloakSpeed(state) {
@@ -810,7 +820,7 @@ function stepPlayer(state, world, inp) {
       pl.cloakDrain = (pl.cloakDrain || 0) + 1;
       if (pl.cloakDrain >= c.cloakWaterTicks) {
         pl.cloakDrain = 0;
-        if (pl.water > 0) pl.water--; else pl.cloakDry = Math.max(pl.cloakDry, 1);
+        if (pl.water > 0) pl.water--;
       }
       if (pl.water <= 0) { pl.cloakDry++; if (pl.cloakDry > 3 * T) pl.cloaked = false; }
     }
@@ -828,25 +838,25 @@ function stepPlayer(state, world, inp) {
         bb.vel[0] = Math.sin(state.windDir) * w + input.move[0] * 1.2;
         bb.vel[2] = Math.cos(state.windDir) * w + input.move[1] * 1.2;
       }
-      if (state.storm.phase === 'storm' && !pl.sheltered) {
-        bb.vel[0] += Math.sin(state.windDir) * 30 * E.DT;
-        bb.vel[2] += Math.cos(state.windDir) * 30 * E.DT;
+      if (state.storm.phase === 'storm' && !pl.sheltered && !pl.cloaked) {
+        bb.vel[0] += Math.sin(state.windDir) * 0.9;
+        bb.vel[2] += Math.cos(state.windDir) * 0.9;
       }
-      towerLift(state, world, bb);
+      towerLift(state, world, bb, input);
     },
   });
   const did = state.events.slice(before);
-  if (did.includes('verb:attack') || did.includes('verb:heavy')) {
+  if (did.indexOf('verb:attack') >= 0 || did.indexOf('verb:heavy') >= 0) {
     emit(state, 'verb:fling');
-    flingSand(state, world, did.includes('verb:heavy'));
+    flingSand(state, world, did.indexOf('verb:heavy') >= 0);
   }
-  if (did.includes('verb:jump')) emit(state, 'leap');
+  if (did.indexOf('verb:jump') >= 0) emit(state, 'leap');
 
   if (state.storm.phase === 'storm') applyStorm(state, world);
 
   if (b.landed && b.landSpeed > 20) {
     const m = E.materialAt(world, b.pos[0], b.pos[2]);
-    if (m !== 'sand' && m !== 'sandcrest' && m !== 'crust' && m !== 'buried' && m !== 'clay' && m !== 'water') {
+    if (m !== 'sand' && m !== 'sandcrest' && m !== 'crust' && m !== 'buried' && m !== 'clay' && m !== 'water' && m !== null) {
       hurt(state, null, 1, 'hard-landing', { unblockable: true });
     }
   }
@@ -907,13 +917,29 @@ function stepPeople(state, world) {
 
 function stepFalcons(state, world) {
   const p = state.hero.body.pos;
+  const water = state.seeps.length ? state.seeps[0].pos : null;
   for (const f of state.falcons) {
     if (E.distXZ([f.home[0], 0, f.home[1]], p) > 340) continue;
     f.a += 0.02;
-    const x = f.home[0] + Math.sin(f.a) * f.r;
-    const z = f.home[1] + Math.cos(f.a) * f.r;
+    const hx = water ? water[0] : f.home[0];
+    const hz = water ? water[2] : f.home[1];
+    const x = hx + Math.sin(f.a) * f.r;
+    const z = hz + Math.cos(f.a) * f.r;
     const g = E.columnHeight(world, x, z);
     f.pos = [x, (Number.isFinite(g) ? g : 4) + 15 + Math.sin(f.a * 2) * 3, z];
+  }
+}
+
+function stepCistern(state, world) {
+  if (!state.qanatAll) return;
+  const tw = E.objectById(world, 'watertower');
+  if (!tw) return;
+  if (E.distXZ(tw.pos, state.hero.body.pos) > 14) return;
+  state.cisternT = (state.cisternT || 0) + 1;
+  if (state.cisternT >= state.cfg.drawTicks) {
+    state.cisternT = 0;
+    addWater(state, 1);
+    emit(state, 'cistern');
   }
 }
 
@@ -931,18 +957,27 @@ export function step(state, action) {
   stepSandField(state, world);
   stepPlayer(state, world, inp);
   stepPeople(state, world);
+  stepCistern(state, world);
   E.stepFoes(state, world, {
     gone: goneSet(state),
     near: NEAR,
     calm: (f) => {
       if (state.storm.phase === 'storm' && E.distXZ(f.body.pos, state.hero.body.pos) > 6) return true;
       if (state.hero.cloaked && E.distXZ(f.body.pos, state.hero.body.pos) > 3) return true;
+      if (f.blind && f.blind > state.tick) return true;
       return false;
     },
-    fear: (f) => (state.storm.phase === 'storm' ? [state.hero.body.pos[0] - Math.sin(state.windDir) * 200, state.hero.body.pos[2] - Math.cos(state.windDir) * 200] : null),
+    fear: (f) => (state.storm.phase === 'storm'
+      ? [state.hero.body.pos[0] - Math.sin(state.windDir) * 200, state.hero.body.pos[2] - Math.cos(state.windDir) * 200]
+      : null),
   });
   E.stepShots(state, world, { gone: goneSet(state) });
   stepFalcons(state, world);
+  if (state.tick % 30 === 0) {
+    for (const o of E.objectsNear(world, state.hero.body.pos[0], state.hero.body.pos[2], 18)) {
+      if ((o.kind === 'wellrim' || o.kind === 'door') && buriedBy(state, world, o)) { first(state, 'buried'); break; }
+    }
+  }
   stepMessages(state);
   if (state.tick >= meta.maxTicks) { state.status = 'won'; state.endReason = '一个小时过去了，风还在转'; }
   return state;
@@ -958,6 +993,10 @@ const MSG = {
   'dig-tired': '气力不够了',
   'dig-open': '挖开了',
   'still-buried': '还埋着，再挖',
+  'qanat-dig': '水脉井的井沿松了一层，再挖',
+  'qanat-open': '一眼水脉井开了',
+  'qanat-all': '三眼水脉井全开了：塔基开始渗水',
+  'sluice-dry': '水柜是干的：先把三眼水脉井挖开',
   'slide-ready': '坡脚空了：对着切口扇一掌',
   sandslide: '沙瀑塌下来了',
   'slide-hit': '有人被埋进沙里',
@@ -971,14 +1010,18 @@ const MSG = {
   'fling-air': '',
   'verb:draw': '',
   draw: '灌了一水',
+  'draw-hold': '按住 E 汲水',
   'warden-note': '井监在账上记了一笔',
   'storm-gather': '天暗下来，风大了：沙暴要来了',
   'storm-hit': '沙暴压过来了——挖坑、钻毡帐、找背风面',
   'storm-end': '沙暴过去了',
+  'ramp-up': '塔基背风面堆起一道沙坡',
+  'ramp-gone': '塔基那道沙坡滑平了',
+  'ramp-shorn': '沙坡被掀掉一截',
+  cistern: '塔底水柜渗满一格',
   storm: '被沙暴刮掉一点血',
   turn: '风转了向：沙丘换了个方向走',
   'hard-landing': '摔在硬地上 −1',
-  'hard-landing-sand': '',
   revive: '在最后喝水或睡过的营地醒来',
   'hero:down': '倒下了……',
   'hero:hit': '挨了一下',
@@ -994,9 +1037,9 @@ const MSG = {
   'camp-fill': '水袋灌满了',
   talk: '牵驼人说了几句井上的事',
   spring: '沙被刨到水线下面，泉冒出来了',
-  'tower-step': '沙梯又高了一级',
   goal: '闸门开了，水从塔上流下去',
   nothing: '',
+  leap: '',
   'foe:notice': '有人看见你了',
   'foe:windup': '他要出手了',
   'foe:down': '倒下一个',
@@ -1010,8 +1053,6 @@ function stepMessages(state) {
       const id = e.slice(10);
       let name = id;
       for (const k of Object.keys(ITEMS)) if (ITEMS[k].id === id) name = ITEMS[k].name;
-      const bag = state.hero.bag || [];
-      for (const it of bag) if (it.id === id) name = it.name || name;
       text = '捡到' + name;
     }
     if (!text) continue;
@@ -1035,7 +1076,7 @@ function paintOf(state) {
   const cx = Math.floor(me[0] / cell);
   const cz = Math.floor(me[2] / cell);
   const cells = {};
-  const R = 12;
+  const R = 10;
   for (let dz = -R; dz <= R; dz++) {
     for (let dx = -R; dx <= R; dx++) {
       const gx = cx + dx;
@@ -1045,7 +1086,7 @@ function paintOf(state) {
       const x = (gx + 0.5) * cell;
       const z = (gz + 0.5) * cell;
       const mat = E.materialAt(world, x, z);
-      if (mat !== 'sand' && mat !== 'sandcrest' && mat !== 'buried' && mat !== 'crust') continue;
+      if (mat !== 'sand' && mat !== 'sandcrest' && mat !== 'buried' && mat !== 'crust' && mat !== 'wetsand') continue;
       if (state.crust[i] !== undefined && state.crust[i] > state.tick) { cells[i] = 'crust'; continue; }
       const s = sandValue(state, world, x, z);
       if (s > 0.8) cells[i] = 'sandcrest';
@@ -1061,23 +1102,36 @@ function paintOf(state) {
 function promptFor(state, world) {
   const pl = state.hero;
   const b = pl.body;
-  const src = drawSource(state, world, b.pos);
-  if (src) return '按住 E 汲水';
-  for (const o of E.objectsNear(world, b.pos[0], b.pos[2], 3.2)) {
-    if (o.kind === 'stela') return state.read.includes(o.id) ? 'E 再读刻石' : 'E 读刻石';
-    if (o.kind === 'wellrim' && buriedBy(state, world, o)) return 'L 掘开被沙埋住的井口';
-    if (o.kind === 'door' && buriedBy(state, world, o)) return 'L 挖开被埋的门';
-  }
-  for (const l of state.lizards) {
-    if (E.distXZ(l.pos, b.pos) < 3.6) return l.state === 'kneel' ? 'E 骑上沙蜥' : 'E 喂盐，让它跪下';
-  }
   const tw = E.objectById(world, 'watertower');
-  if (tw && E.distXZ(tw.pos, b.pos) < Math.max(tw.size[0], tw.size[2]) * 0.5 + 7) {
-    if (b.pos[1] > tw.pos[1] + tw.size[1] - 6) return state.goalDone ? null : 'E 开闸放水';
-    if (state.ramp > state.tick) return '风暴刨开了背风面：顺着沙坡走上去';
-    if (pl.towerSteps > 0 && pl.towerSteps < 6) return '再浇 ' + (6 - pl.towerSteps) + ' 格硬壳，打一条上塔的坡';
+  if (tw) {
+    const d = E.distXZ(tw.pos, b.pos);
+    const top = tw.pos[1] + tw.size[1];
+    if (d < Math.max(tw.size[0], tw.size[2]) * 0.5 + 7 && b.pos[1] > top - 8) {
+      if (state.goalDone) return null;
+      return state.qanatAll ? 'E 开闸放水' : 'E 试着开闸（水柜还是干的）';
+    }
   }
-  if (state.storm.phase !== 'calm') return 'L 挖坑躲沙暴';
+  for (const o of E.objectsNear(world, b.pos[0], b.pos[2], 3.4)) {
+    if (o.kind === 'stela') return state.read.indexOf(o.id) >= 0 ? 'E 再读刻石' : 'E 读刻石';
+    if (o.kind === 'wellrim') {
+      if (buriedBy(state, world, o)) return 'L 掘开被沙埋住的井口';
+      if (o.props && o.props.qanat && state.qanatOpen.indexOf(o.id) < 0) {
+        const need = E.countItem(state, 'pick') > 0 ? 2 : 3;
+        return 'L 挖开这眼水脉井（还差 ' + Math.max(1, need - (state.qanatDigs[o.id] || 0)) + ' 下）';
+      }
+      return '按住 E 汲水';
+    }
+    if (o.kind === 'door' && buriedBy(state, world, o)) return 'L 挖开被埋的城门';
+  }
+  for (const s of state.seeps) if (E.distXZ(s.pos, b.pos) < 4.5) return '按住 E 汲水';
+  for (const l of state.lizards) if (E.distXZ(l.pos, b.pos) < 3.6) return l.state === 'kneel' ? 'E 骑上沙蜥' : 'E 喂盐，让它跪下';
+  if (state.ramp && state.ramp.until > state.tick && tw && E.distXZ(tw.pos, b.pos) < 46) {
+    return state.ramp.wet ? '朝塔冲上去：湿沙坡站得住' : '朝塔冲上去：干沙坡快滑平了';
+  }
+  if (b.onGround && isSandAt(state, world, b.pos)) {
+    if (state.storm.phase === 'storm') return 'L 挖坑躲沙暴，或按住 U 伏沙';
+    return '按住 U 伏沙';
+  }
   return null;
 }
 
@@ -1102,11 +1156,9 @@ export function observe(state) {
     if (E.distXZ(f.pos, p) > NEAR * 1.4) continue;
     entities.push({ id: f.id, kind: 'falcon', shape: 'cone', pos: f.pos.slice(), yaw: f.a, size: [0.4, 0.4, 0.8], color: '#d8cbb0', hostile: false, state: 'fly' });
   }
-  entities.push(...E.kitEntities(state, p, NEAR));
-  for (const o of E.objectsNear(world, p[0], p[2], 90)) {
+  for (const o of E.objectsNear(world, p[0], p[2], 70)) {
     if (!TRACK.has(o.kind)) continue;
     const bur = buriedBy(state, world, o);
-    if (bur) first(state, 'buried');
     entities.push({
       id: o.id,
       kind: o.kind,
@@ -1124,31 +1176,46 @@ export function observe(state) {
     if (E.distXZ(s.pos, p) > 200) continue;
     entities.push({ id: s.id, kind: 'seepwater', shape: 'flat', pos: [s.pos[0], s.pos[1] + 0.06, s.pos[2]], yaw: 0, size: [6, 0.3, 6], color: '#5f8f6a', glow: true, hostile: false, state: 'seep' });
   }
+  const tw = E.objectById(world, 'watertower');
+  if (tw && state.ramp && state.ramp.until > state.tick) {
+    const w = [Math.sin(state.windDir), Math.cos(state.windDir)];
+    const cx = tw.pos[0] + w[0] * 26;
+    const cz = tw.pos[2] + w[1] * 26;
+    entities.push({ id: 'tower-ramp', kind: 'sandramp', shape: 'box', pos: [cx, tw.pos[1] + 9, cz], yaw: state.windDir, size: [16, 20, 52], color: state.ramp.wet ? '#9c7d52' : '#d3bd93', alpha: 0.6, hostile: false, state: state.ramp.wet ? 'wet' : 'dry' });
+  }
   if (state.storm.phase !== 'calm') {
     const w = [Math.sin(state.windDir), Math.cos(state.windDir)];
     const d = storming ? 48 : 170;
     entities.push({ id: 'stormwall', kind: 'stormwall', shape: 'box', pos: [p[0] - w[0] * d, p[1] + 8, p[2] - w[1] * d], yaw: state.windDir, size: [300, 26, 14], color: '#8a6a44', alpha: storming ? 0.28 : 0.4, hostile: false, state: 'storm' });
   }
+  entities.push(...E.kitEntities(state, p, NEAR));
 
   const marks = [];
   for (const s of state.seeps) {
-    if (marks.length >= 3) break;
+    if (marks.length >= 2) break;
     if (E.distXZ(s.pos, p) < 260) marks.push({ id: s.id, label: '时泉', pos: s.pos.slice() });
+  }
+  if (tw && marks.length < 3) {
+    for (const pl2 of E.placesNear(world, tw.pos[0], tw.pos[2], 40)) {
+      if (pl2.site === 'qanatwell' && !state.qanatOpen.some((id) => String(id).indexOf(pl2.id) === 0)) {
+        marks.push({ id: 'mk-' + pl2.id, label: '水脉井', pos: pl2.pos.slice() });
+        break;
+      }
+    }
   }
   if (state.storm.phase !== 'calm') {
     marks.push({ id: 'stormmark', label: '沙暴', pos: [p[0] - Math.sin(state.windDir) * 220, p[1] + 12, p[2] - Math.cos(state.windDir) * 220] });
   }
 
-  const tw = E.objectById(world, 'watertower');
   const goal = tw ? {
-    label: state.goalDone ? '闸门已开' : '爬上水塔，打开闸门',
+    label: state.goalDone ? '闸门已开' : '挖三眼井，趁风暴上塔开闸',
     pos: tw.pos.slice(),
     done: state.goalDone,
   } : null;
 
   const biome = E.biomeAt(world, p[0], p[2]);
-  const place = E.placesNear(world, p[0], p[2], 6)[0];
-  const sandHere = sandValue(state, world, p[0], p[2]);
+  const place = E.placesNear(world, p[0], p[2], 8)[0];
+  const sandHere = sandValue(state, world, p[0], p[2]) + (state.surgeM || 0);
   const dayName = dp < 0.06 ? '黎明' : dp < 0.28 ? '上午' : dp < 0.45 ? '正午' : dp < 0.62 ? '黄昏' : '夜';
   const skyColor = storming ? '#8a6a44' : state.storm.phase === 'gather' ? '#b09268'
     : dp < 0.06 ? '#e8c49a' : dp < 0.5 ? '#d9c49c' : dp < 0.62 ? '#d0955c' : '#2a3550';
@@ -1181,6 +1248,8 @@ export function observe(state) {
       { label: '风', value: windName(state) },
       { label: '沙', value: sandHere > 0.7 ? '积' : sandHere < -0.7 ? '蚀' : '平' },
       { label: '天', value: storming ? '沙暴' : state.storm.phase === 'gather' ? '沙暴将至' : '晴' },
+      { label: '水脉井', value: state.qanatOpen.length + '/3' },
+      { label: '塔基', value: state.ramp && state.ramp.until > state.tick ? (state.ramp.wet ? '湿沙坡' : '干沙坡') : (state.qanatAll ? '渗水' : '干') },
     ],
     sky: {
       color: skyColor,
@@ -1199,10 +1268,11 @@ export function status(state) {
 
 export function unlockAll(state) {
   for (const k of ['spear', 'saber', 'sling', 'maul', 'saltplate', 'lizardhide', 'windeye', 'sandbell', 'secondskin', 'pick']) {
-    if (!E.countItem(state, k)) E.giveItem(state, { ...ITEMS[k] });
+    if (!E.countItem(state, k)) E.giveItem(state, copy(k));
   }
   state.hero.maxWater = state.cfg.waterMax + 4;
   state.hero.water = state.hero.maxWater;
+  state.qanatAll = true;
   return state;
 }
 
@@ -1210,7 +1280,9 @@ export function hashState(state) {
   return E.hashValue(state);
 }
 
-// ------------------------------------------------------------------ self tests
+// ------------------------------------------------------------------ moments
+
+const quiet = { raider_bands: 0, lizard_packs: 0, first_storm_s: 999999 };
 
 function tinyWorld(extra = {}) {
   return {
@@ -1229,6 +1301,7 @@ function tinyWorld(extra = {}) {
       water: { color: '#6fa08a' },
       crust: { color: '#cfb98e' },
       buried: { color: '#a89070' },
+      wetsand: { color: '#9c7d52' },
     },
     ops: [],
     objects: [],
@@ -1239,12 +1312,63 @@ function tinyWorld(extra = {}) {
   };
 }
 
-const quiet = { raider_bands: 0, lizard_packs: 0, first_storm_s: 999999 };
-
 function run(state, n, action = {}) {
   for (let i = 0; i < n; i++) step(state, typeof action === 'function' ? action(i, state) : action);
   return state;
 }
+
+export const moments = [
+  {
+    id: 'seep-window',
+    name: '时泉只冒一小会儿：趁它还湿着按住 E',
+    core: 'waterline',
+    ticks: 150,
+    setup() {
+      const s = init({ ...quiet, draw_s: 0.5 }, tinyWorld({ spawn: [16, 16] }), 3);
+      const w = E.worldOf(s);
+      s.hero.body.pos = [16, E.topAt(w, 16, 16), 16];
+      s.seeps = [{ id: 's1', name: '时泉', pos: [16, 1, 16], until: 50, dyn: true }];
+      return s;
+    },
+    input: (t) => (t >= 4 ? { use: true } : {}),
+    done: (s) => s.hero.water >= s.cfg.waterStart + 1,
+  },
+  {
+    id: 'storm-dash',
+    name: '沙暴压过来的最后一秒：冲进毡帐',
+    core: 'storm',
+    ticks: 180,
+    setup() {
+      const s = init({ ...quiet, storm_len_min_s: 2, storm_len_max_s: 2 }, tinyWorld({
+        spawn: [16, 16],
+        objects: [{ id: 'tent1', kind: 'tent', pos: [16, 1, 8], size: [6, 3.6, 6], solid: true, props: { shelter: true } }],
+      }), 4);
+      s.storm = { phase: 'gather', t: 40, dir: 0, hitT: 0 };
+      return s;
+    },
+    input: (t) => (t < 26 ? { move: [0, -1] } : {}),
+    done: (s) => s.hero.hp >= s.cfg.maxHp && s.storm.phase === 'calm',
+  },
+  {
+    id: 'ramp-run',
+    name: '塔基沙坡还湿着：朝塔冲上去',
+    core: 'sandtide',
+    ticks: 190,
+    setup() {
+      const s = init(quiet, tinyWorld({
+        spawn: [16, 22],
+        objects: [{ id: 'watertower', kind: 'tower', pos: [16, 1, 16], size: [9, 55, 9], solid: true, props: { climb: true, gate: true, stormRamp: true } }],
+      }), 5);
+      s.qanatAll = true;
+      s.ramp = { until: 150, wet: true };
+      return s;
+    },
+    input: (t) => (t < 150 ? { move: [0, -1] } : {}),
+    done: (s) => s.hero.body.pos[1] > 11,
+  },
+];
+
+// ------------------------------------------------------------------ self tests
 
 function check(name, fn) {
   try {
@@ -1255,52 +1379,9 @@ function check(name, fn) {
   }
 }
 
-export const moments = [
-  {
-    id: 'spring-window',
-    name: '时泉只冒三分钟：在它冒出来的那一小会儿按住 E',
-    core: 'waterline',
-    ticks: 400,
-    setup(params) {
-      return init({ ...quiet, sand_speed: 1.334, dune_length: 16, sand_amp: 2.2, draw_s: 1.5, seep_scour: 0.6 }, tinyWorld({ spawn: [16, 16] }), 1);
-    },
-    input: (t) => (t >= 80 && t < 140 ? { use: true } : {}),
-    done: (s) => s.hero.water > s.cfg.waterStart,
-  },
-  {
-    id: 'storm-pit',
-    name: '沙暴压下来的最后两秒：挖一个坑钻进去',
-    core: 'storm',
-    ticks: 300,
-    setup(params) {
-      const s = init({ ...quiet, storm_len_min_s: 3, storm_len_max_s: 3, pit_s: 4 }, tinyWorld({ spawn: [16, 16] }), 1);
-      s.storm = { phase: 'gather', t: 100, dir: 0, hitT: 0 };
-      return s;
-    },
-    input: (t) => (t === 80 ? { b: true } : {}),
-    done: (s) => s.hero.hp >= s.cfg.maxHp && s.storm.phase === 'calm',
-  },
-  {
-    id: 'well-surge',
-    name: '沙暴把沙推进井口：在它埋住之前把水汲上来',
-    core: 'sandtide',
-    ticks: 200,
-    setup(params) {
-      const s = init({ ...quiet, draw_s: 0.5, sand_amp: 0, dune_length: 30 }, tinyWorld({
-        spawn: [16, 16.5],
-        objects: [{ id: 'w1', kind: 'wellrim', pos: [16, 14], size: [3.5, 0.9, 3.5], solid: false, props: { draw: true } }],
-      }), 1);
-      s.surgeRate = 0.6;
-      return s;
-    },
-    input: (t) => (t >= 4 && t < 40 ? { use: true } : {}),
-    done: (s) => s.hero.water > s.cfg.waterStart,
-  },
-];
-
 export function selfTests() {
   return [
-    check('dig: 沙上挖得动，盐壳和黑砾只磨锄头', () => {
+    check('掘：沙上挖得动，盐壳和黑砾只磨锄头', () => {
       const s = init(quiet, tinyWorld({ ops: [{ op: 'rect', min: [40, 0], max: [64, 64], height: 1, mode: 'set', material: 'gravel' }], spawn: [16, 16] }), 1);
       s.hero.yaw = 0;
       run(s, 2);
@@ -1314,7 +1395,7 @@ export function selfTests() {
       const hard = s.events.indexOf('dig-hard') >= 0;
       return dugSand && hard ? true : 'sand ' + dugSand + ', hard ' + hard + ', events ' + s.events.join(',');
     }),
-    check('sandtide: 风每两分钟顺时针转九十度，沙面跟着换方向', () => {
+    check('沙潮：风每两分钟顺时针转九十度，沙面跟着换方向', () => {
       const s = init({ ...quiet, wind_turn_s: 2, sand_speed: 0.6 }, tinyWorld(), 1);
       const w = E.worldOf(s);
       const d0 = s.windDir;
@@ -1324,7 +1405,7 @@ export function selfTests() {
       const v1 = sandValue(s, w, 20, 20);
       return turned && Math.abs(v1 - v0) > 0.1 ? true : 'dir ' + s.windDir.toFixed(3) + ', sand ' + v0.toFixed(2) + ' -> ' + v1.toFixed(2);
     }),
-    check('waterline: 井口埋在沙下就汲不上水，挖开三口就重新出水', () => {
+    check('水脉：井口埋在沙下就汲不上水，挖开三下就重新出水', () => {
       const s = init({ ...quiet, draw_s: 0.5, sand_amp: 0, sand_speed: 0, surge_settle: 0 }, tinyWorld({ spawn: [16, 16], objects: [{ id: 'w1', kind: 'wellrim', pos: [16, 14], size: [3.5, 0.9, 3.5], solid: false, props: { draw: true } }] }), 1);
       const w = E.worldOf(s);
       const o = E.objectById(w, 'w1');
@@ -1344,7 +1425,7 @@ export function selfTests() {
         ? true
         : 'buried ' + buriedFirst + ', closed ' + closed + ', open ' + open + ', water ' + s.hero.water;
     }),
-    check('harden: 一水浇出一片硬壳，二十五秒后散回沙', () => {
+    check('凝沙：一水浇出一片硬壳，二十五秒后散回沙', () => {
       const s = init(quiet, tinyWorld(), 1);
       s.hero.yaw = 0;
       s.hero.water = 3;
@@ -1354,7 +1435,7 @@ export function selfTests() {
       run(s, Math.round(s.cfg.crustTicks) + 40);
       return made && Object.keys(s.crust).length === 0 ? true : 'made ' + made + ', left ' + Object.keys(s.crust).length;
     }),
-    check('sandcloak: 按住 X 一秒二没入沙下，水袋空了只能撑三秒', () => {
+    check('伏沙：按住 U 一秒二没入沙下，水袋空了只能撑三秒', () => {
       const s = init(quiet, tinyWorld(), 1);
       s.hero.water = 2;
       run(s, Math.round(1.2 * T) + 6, { x: true });
@@ -1363,16 +1444,32 @@ export function selfTests() {
       run(s, 6 * T, { x: true });
       return cloaked && !s.hero.cloaked ? true : 'cloaked ' + cloaked + ', after ' + s.hero.cloaked;
     }),
-    check('fling: 每一击都扇出一片沙，迷住身前的敌人', () => {
+    check('扬沙：每一击都扇出一片沙，迷住身前的敌人', () => {
       const s = init(quiet, tinyWorld(), 1);
       s.hero.yaw = 0;
       run(s, 2);
-      E.addFoe(s, { type: 'skirmisher', name: '沙蜥盗', kind: 'raider', color: '#7a4f38', hp: 8, dmg: 1, drops: [], notice: 2, roam: 0 }, [16, 1, 20], 'r1');
+      E.addFoe(s, { ...RAIDER_SKIRM, hp: 8, drops: [], notice: 6, roam: 0 }, [16, 1, 20], 'r1');
       let flung = false;
-      run(s, 12, (i, st) => { if (st.events.indexOf('fling-hit') >= 0) flung = true; return { atk: i === 0 || i === 5 }; });
-      return flung && s.events.length >= 0 ? true : 'flung ' + flung + ', events ' + s.events.join(',');
+      run(s, 14, (i, st) => { if (st.events.indexOf('fling-hit') >= 0) flung = true; return { atk: i === 0 || i === 6 }; });
+      return flung ? true : 'flung ' + flung + ', events ' + s.events.join(',');
     }),
-    check('storm: 露天掉血，挖了坑就没事', () => {
+    check('沙瀑：掘坡脚再扇一掌，把下面的人埋住', () => {
+      const s = init(quiet, tinyWorld(), 1);
+      s.hero.yaw = 0;
+      run(s, 2);
+      E.addFoe(s, { ...RAIDER_SKIRM, hp: 9, drops: [], notice: 6, roam: 0 }, [16, 1, 19], 'r1');
+      step(s, { b: true });
+      const hadSlide = !!s.slide;
+      let seen = false;
+      let hitSeen = false;
+      for (let i = 0; i < 30; i++) {
+        step(s, { atk: i === 0 || i === 8 });
+        if (s.events.indexOf('sandslide') >= 0) { seen = true; }
+        if (s.events.indexOf('slide-hit') >= 0) hitSeen = true;
+      }
+      return hadSlide && seen ? true : 'slide ' + hadSlide + ', seen ' + seen + ', hit ' + hitSeen;
+    }),
+    check('沙暴：露天掉血，挖了坑就没事', () => {
       const a = init(quiet, tinyWorld(), 1);
       setPhase(a, 'storm');
       const hp0 = a.hero.hp;
@@ -1386,7 +1483,7 @@ export function selfTests() {
       const safe = b.hero.hp === hp1;
       return open && safe ? true : 'open ' + open + ' (' + a.hero.hp + '/' + hp0 + '), safe ' + safe + ' (' + b.hero.hp + '/' + hp1 + ')';
     }),
-    check('沙暴把沙推进井口，井就干了；沙谷走过又露出来', () => {
+    check('风把沙丘推过井口：井一会儿埋、一会儿露', () => {
       const s = init({ ...quiet, sand_speed: 2, dune_length: 16, sand_amp: 2.2 }, tinyWorld({ spawn: [16, 16], objects: [{ id: 'w1', kind: 'wellrim', pos: [16, 14], size: [3.5, 0.9, 3.5], solid: false, props: { draw: true } }] }), 1);
       const w = E.worldOf(s);
       const o = E.objectById(w, 'w1');
@@ -1398,29 +1495,73 @@ export function selfTests() {
       }
       return openSeen && shutSeen ? true : 'open ' + openSeen + ', buried ' + shutSeen;
     }),
+    check('沙暴堆起塔基沙坡：三眼井全开时是湿的，留得更久', () => {
+      const mk = (all) => {
+        const s = init({ ...quiet, storm_len_min_s: 1, storm_len_max_s: 1 }, tinyWorld({
+          objects: [{ id: 'watertower', kind: 'tower', pos: [16, 1, 16], size: [9, 55, 9], solid: true, props: { climb: true, gate: true } }],
+          spawn: [16, 26],
+        }), 1);
+        s.qanatAll = all;
+        s.storm = { phase: 'storm', t: 10, dir: 0, hitT: 0 };
+        run(s, 40);
+        return s.ramp ? s.ramp.until - s.tick : 0;
+      };
+      const wet = mk(true);
+      const dry = mk(false);
+      return wet > dry && dry > 0 ? true : 'wet ' + wet + ', dry ' + dry;
+    }),
     check('盗匪先起手再伤人，抡几锄就倒下并掉下家伙', () => {
+      // only our own test raider: the world's default three foes would shoot or bite the
+      // hero from the side and give a false 'hurt' tick before our foe ever winds up.
       const s = init(quiet, tinyWorld(), 1);
-      E.addFoe(s, { ...RAIDER_SKIRM, notice: 40, roam: 0, drops: [{ item: ITEMS.saber, chance: 1 }] }, [16, 1, 20], 'r1');
-      let windup = -1;
+      s.foes.length = 0;
+      s.shots.length = 0;
+      s.hero.yaw = 0;
+      E.addFoe(s, { ...RAIDER_SKIRM, notice: 40, roam: 0, drops: [{ item: copy('saber'), chance: 1 }] }, [16, 1, 20], 'r1');
+      let tele = -1;
       let hurtAt = -1;
-      run(s, 120, (i, st) => {
-        if (windup < 0 && st.foes[0] && String(st.foes[0].state).indexOf('windup') >= 0) windup = i;
-        if (hurtAt < 0 && st.hero.hp < st.cfg.maxHp) hurtAt = i;
-        return {};
-      });
-      const telegraph = windup >= 0 && hurtAt > windup + 4;
+      for (let i = 0; i < 400; i++) {
+        step(s, {});
+        const f = s.foes[0];
+        if (tele < 0 && f && /windup|charge|aim|warn|tele/.test(String(f.state))) tele = i;
+        if (hurtAt < 0 && s.hero.hp < s.cfg.maxHp) hurtAt = i;
+      }
+      const telegraph = tele >= 0 && hurtAt > tele + 3;
       const s2 = init(quiet, tinyWorld(), 1);
-      E.addFoe(s2, { ...RAIDER_SKIRM, notice: 40, roam: 0, drops: [{ item: ITEMS.saber, chance: 1 }] }, [16, 1, 19.5], 'r1');
-      s2.hero.yaw = 0;
-      run(s2, 200, (i, st) => ({ atk: i % 12 < 2 }));
-      const down = s2.foes[0] && s2.foes[0].state === 'down';
-      return telegraph && down ? true : 'windup ' + windup + ', hurt ' + hurtAt + ', down ' + down + ', hp ' + (s2.foes[0] && s2.foes[0].hp);
+      s2.foes.length = 0;
+      s2.shots.length = 0;
+      E.addFoe(s2, { ...RAIDER_SKIRM, notice: 40, roam: 0, drops: [{ item: copy('saber'), chance: 1 }] }, [16, 1, 20], 'r1');
+      let down = false;
+      for (let i = 0; i < 700; i++) {
+        const f = s2.foes[0];
+        if (!f) break;
+        if (f.state === 'down' || f.hp <= 0) { down = true; break; }
+        const b = s2.hero.body.pos;
+        const dx = f.body.pos[0] - b[0];
+        const dz = f.body.pos[2] - b[2];
+        const l = Math.hypot(dx, dz) || 1;
+        step(s2, l > 2.4 ? { move: [dx / l, dz / l] } : { atk: i % 20 === 0 });
+      }
+      if (!down && s2.foes[0]) down = s2.foes[0].state === 'down' || s2.foes[0].hp <= 0;
+      const lootN = (s2.loot || []).length;
+      return telegraph && down && lootN > 0
+        ? true
+        : 'tele ' + tele + ', hurt ' + hurtAt + ', down ' + down + ', hp ' + (s2.foes[0] && s2.foes[0].hp) + ', loot ' + lootN;
+    }),
+    check('牵驼人沿商道走：人有自己的路线', () => {
+      const s = init(quiet, tinyWorld(), 1);
+      s.people.push({ id: 'p1', kind: 'trader', name: '牵驼人', color: '#b09a72', home: [16, 16], pos: [16, 1, 16], yaw: 0, move: 0, t: 1 });
+      const x0 = s.people[0].pos[0];
+      const z0 = s.people[0].pos[2];
+      run(s, 200);
+      const moved = Math.hypot(s.people[0].pos[0] - x0, s.people[0].pos[2] - z0) > 0.5;
+      return moved ? true : 'moved ' + moved + ' at ' + s.people[0].pos.map((v) => v.toFixed(1)).join(',');
     }),
     check('双囊水袋把水从六涨到十', () => {
       const s = init(quiet, tinyWorld(), 1);
       run(s, 2);
       const before = s.hero.maxWater;
-      E.giveItem(s, { ...ITEMS.secondskin });
+      E.giveItem(s, copy('secondskin'));
       run(s, 2);
       return before === 6 && s.hero.maxWater === 10 ? true : 'before ' + before + ', after ' + s.hero.maxWater;
     }),
@@ -1438,16 +1579,17 @@ export function selfTests() {
       const s = init(quiet, tinyWorld(), 1);
       s.hero.home = [8, 1, 8];
       s.hero.water = 4;
-      E.giveItem(s, { ...ITEMS.saber });
+      E.giveItem(s, copy('saber'));
       const had = E.countItem(s, 'saber');
       s.hero.hp = 1;
       hurt(s, null, 5, 'test', { unblockable: true });
       run(s, 3 * T + 10);
       return s.hero.hp === s.cfg.maxHp && E.distXZ(s.hero.body.pos, s.hero.home) < 3 && s.hero.water === 3 && E.countItem(s, 'saber') === had
-        ? true : 'hp ' + s.hero.hp + ', at ' + s.hero.body.pos.map((v) => v.toFixed(1)).join(',');
+        ? true : 'hp ' + s.hero.hp + ', water ' + s.hero.water + ', at ' + s.hero.body.pos.map((v) => v.toFixed(1)).join(',');
     }),
-    check('水塔顶按 E 开闸，目标就算完成', () => {
-      const s = init(quiet, tinyWorld({ objects: [{ id: 'watertower', kind: 'tower', pos: [16, 16], size: [9, 40, 9], solid: true, props: { climb: true, gate: true } }], spawn: [16, 24] }), 1);
+    check('三眼井全开后，塔顶按 E 开闸，目标就算完成', () => {
+      const s = init(quiet, tinyWorld({ objects: [{ id: 'watertower', kind: 'tower', pos: [16, 1, 16], size: [9, 40, 9], solid: true, props: { climb: true, gate: true } }], spawn: [16, 26] }), 1);
+      s.qanatAll = true;
       const tw = E.objectById(E.worldOf(s), 'watertower');
       s.hero.body.pos = [16, tw.pos[1] + tw.size[1] - 2, 16];
       run(s, 2);

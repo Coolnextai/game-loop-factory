@@ -114,6 +114,7 @@ const MESSAGES = {
   'ditch-bridge': '沟划到熔岩边，冷海水灌进去，石台硬了',
   'too-hot-ditch': '壳太烫，沟开不动',
   lava: '踩进熔岩！快退出去',
+  hot: '烫壳灼脚',
   'steam-hit': '蒸汽里有人被烫得踉跄',
   'ray-windup': '壳下鼓起一个发红的包——熔鳐要扑了',
   'ray-down': '熔鳐干死了',
@@ -175,8 +176,6 @@ function markGone(state, id) {
 }
 function isGone(state, id) { return goneSet(state).has(id); }
 
-// ---------------------------------------------------------------- the tide
-
 function tideInfo(state) {
   const c = state.cfg;
   const cyc = c.tideCycle;
@@ -225,7 +224,7 @@ function updateColumn(state, world, x, z) {
     return state.heat[i];
   }
   let rec = state.heat[i];
-  if (!rec) { rec = { m: 'warm', h: 40, last: state.tick }; state.heat[i] = rec; }
+  if (!rec) { rec = { m: 'hot', h: 100, last: state.tick }; state.heat[i] = rec; state.paintDirty = true; }
   else if (rec.m === 'lava') { rec = { m: 'hot', h: 100, last: state.tick }; state.heat[i] = rec; state.paintDirty = true; }
   let dt = (state.tick - (Number.isFinite(rec.last) ? rec.last : state.tick)) / T;
   if (dt < 0) dt = 0;
@@ -253,7 +252,7 @@ function peekColumn(state, world, x, z) {
   const h = E.columnHeight(world, x, z);
   if (state.platformUntil[i] > state.tick) return { m: 'cold', h: 0 };
   if (h <= info.level) return { m: 'lava', h: 100 };
-  return { m: 'warm', h: 40 };
+  return { m: 'hot', h: 100 };
 }
 
 function refreshTideAround(state, world, pos, radius) {
@@ -293,7 +292,17 @@ function drySpot(state, world, near, radius, biome) {
   return fallback || [world.spawn[0], world.spawn[1], world.spawn[2]];
 }
 
-// ---------------------------------------------------------------- places, fields, finds, life
+function farSpot(state, world, near, radius, minFromSpawn) {
+  for (let k = 0; k < 40; k++) {
+    const at = drySpot(state, world, near, radius, null);
+    if (E.distXZ(at, world.spawn) > minFromSpawn) return at;
+  }
+  for (let k = 0; k < 40; k++) {
+    const at = drySpot(state, world, null, 0, null);
+    if (E.distXZ(at, world.spawn) > minFromSpawn) return at;
+  }
+  return drySpot(state, world, near, radius, null);
+}
 
 function buildFields(state, world) {
   const places = (world.places || []).filter((p) => p.site === 'field');
@@ -353,18 +362,18 @@ function spawnFoes(state, world) {
   const base = (i) => (fieldPlaces.length ? fieldPlaces[i % fieldPlaces.length] : world.spawn);
   let n = 0;
   for (let i = 0; i < state.cfg.raiderCount; i++) {
-    const at = drySpot(state, world, base(i), 16, null);
+    const at = farSpot(state, world, base(i), 16, 90);
     E.addFoe(state, foeDef(RAIDERS[i % RAIDERS.length]), [at[0], at[1], at[2]], `raider-${i}`);
     n++;
   }
   for (let i = 0; i < state.cfg.crabCount; i++) {
-    const at = drySpot(state, world, base(i + 1), 20, 'tideflat');
+    const at = farSpot(state, world, base(i + 1), 20, 90);
     E.addFoe(state, foeDef(CRABS), [at[0], at[1], at[2]], `crab-${i}`);
     n++;
   }
   let guard = 0;
   while (n > 0 && n < 3 && guard++ < 6) {
-    const at = drySpot(state, world, world.spawn, 60, null);
+    const at = farSpot(state, world, world.spawn, 60, 90);
     const def = RAIDERS[n % RAIDERS.length];
     E.addFoe(state, foeDef(def), [at[0], at[1], at[2]], `extra-raider-${guard}`);
     n++;
@@ -386,7 +395,12 @@ function spawnRays(state, world) {
   if (!caldera.length) return;
   for (let i = 0; i < state.cfg.rayCount; i++) {
     const base = caldera[i % caldera.length].pos;
-    const at = drySpot(state, world, base, 30, 'caldera');
+    let at = null;
+    for (let k = 0; k < 30; k++) {
+      const q = drySpot(state, world, base, 30, 'caldera');
+      if (E.distXZ(q, world.spawn) > 80) { at = q; break; }
+    }
+    if (!at) continue;
     state.rays.push({ id: `ray-${i}`, body: E.makeBody({ pos: [at[0], Math.max(at[1], state.cfg.tideLow) + 0.5, at[2]], r: 0.6, h: 0.7, grav: 0, mass: 3 }), yaw: E.rand(state) * PI * 2, hp: 5, maxHp: 5, state: 'swim', t: 0, home: [at[0], at[2]], downAt: -999, hurtAt: -999, bit: false });
   }
 }
@@ -398,12 +412,12 @@ export function init(params, spec, seed) {
     jump: num(params, 'jump_speed', 8.2),
     maxHp: Math.round(num(params, 'max_hp', 12)),
     tideCycle: Math.round(num(params, 'tide_cycle_s', 300) * T),
-    tideLow: num(params, 'tide_low_level', -2.6),
-    tideHigh: num(params, 'tide_high_level', 0.9),
-    tideBigExtra: num(params, 'tide_big_extra', 3),
+    tideLow: num(params, 'tide_low_level', -6),
+    tideHigh: num(params, 'tide_high_level', 2),
+    tideBigExtra: num(params, 'tide_big_extra', 4),
     coolDay: num(params, 'heat_cool_per_s', 1),
     coolNight: num(params, 'heat_night_cool', 0.5),
-    lavaDps: num(params, 'lava_damage', 2),
+    lavaDps: num(params, 'lava_damage', 3),
     growTicks: Math.round(num(params, 'sow_grow_s', 40) * T),
     waterMax: Math.round(num(params, 'water_max', 6)),
     waterskinBonus: Math.round(num(params, 'waterskin_bonus', 4)),
@@ -422,6 +436,7 @@ export function init(params, spec, seed) {
     geyserEvery: Math.round(num(params, 'geyser_every_s', 12) * T),
     geyserOn: Math.round(num(params, 'geyser_on_s', 4) * T),
     reviveWait: Math.round(num(params, 'revive_wait_s', 1.6) * T),
+    calmTicks: Math.round(num(params, 'start_calm_s', 10) * T),
   };
   const rng = E.seedRng(seed);
   const state = {
@@ -434,7 +449,7 @@ export function init(params, spec, seed) {
     tidePhase: '', tideLevel: cfg.tideLow, bigTide: false, tideIndex: 0,
     raidCycle: -1, raid: { active: false, start: -1 }, bells: 0, goalDone: false, seq: 0,
     paintVersion: 0, paintDirty: false, momentCalm: false,
-    waterTimer: 0, geyserOn: false, heatPain: 0, msgAt: {},
+    waterTimer: 0, geyserOn: false, heatPain: 0, msgAt: {}, calmUntil: cfg.calmTicks,
   };
   state.hero = Object.assign(E.makeHero({ pos: world.spawn, maxHp: cfg.maxHp, speed: cfg.speed, jump: cfg.jump, climb: 5, items: [ITEMS.hoe, { ...ITEMS.grilled, count: 2 }] }), {
     yaw: 0, water: cfg.waterMax, waterMax: cfg.waterMax, grain: cfg.startGrain,
@@ -449,7 +464,7 @@ export function init(params, spec, seed) {
   spawnFoes(state, world);
   spawnGulls(state, world);
   spawnRays(state, world);
-  addJournal(state, 'start', '潮耕人', 'Space 跳，J 挥锄，K 格挡，Shift 滚。B 花一点水引水，把烫壳冷成能走的路，也能在熔岩边浇出石台；按住 X 一边退一边开渠；Y 先浸网、再撒网、两秒内再按收网拖人；E 在温壳上播种，熟了再按 E 收。看潮表石和熔心那根红柱。');
+  addJournal(state, 'start', '潮耕人', 'Space 跳，J 挥锄，K 格挡，Shift 滚。按 L 引水，把烫壳冷成能走的路，也能在熔岩边浇出石台；按住 U 一边退一边开渠；按 I 先浸网、再撒网、两秒内再按一次收网拖人；E 在温壳上播种，熟了再按 E 收。看村口的潮表石和熔心那根红柱。');
   return state;
 }
 
@@ -511,13 +526,17 @@ function canSowAt(state, world, x, z) {
   return Number.isFinite(h) && h > tideInfo(state).level && (m === 'warm' || m === 'mud' || m === 'ash' || m === 'cold' || m === 'moss' || m === 'sand');
 }
 
-// ---------------------------------------------------------------- verbs
+function heartAt(state, world, p) {
+  const place = (world.places || []).find((pl) => pl.site === 'heart');
+  const obj = E.objectById(world, 'heart') || nearestObject(state, world, p, ['heartcone'], 18);
+  return { place, obj };
+}
 
 function doUse(state, world) {
   const hero = state.hero;
   const p = hero.body.pos;
-  const heart = (world.places || []).find((pl) => pl.site === 'heart');
-  if (heart && E.distXZ(heart.pos, p) < 14) {
+  const heart = heartAt(state, world, p);
+  if ((heart.place && E.distXZ(heart.place.pos, p) < 16) || (heart.obj && E.distXZ(heart.obj.pos, p) < 16)) {
     if (!state.goalDone) { state.goalDone = true; first(state, 'goal'); emit(state, 'goal'); }
     else emit(state, 'bell');
     return;
@@ -735,8 +754,6 @@ function stepDitch(state, world, inp) {
   }
 }
 
-// ---------------------------------------------------------------- hazards, water, plots, people
-
 function stepHeroHazards(state, world) {
   const hero = state.hero;
   if (hero.down) {
@@ -749,19 +766,23 @@ function stepHeroHazards(state, world) {
       hero.safe = hero.home.slice();
       hero.downT = 0;
       hero.heatPain = 0;
+      state.calmUntil = state.tick + state.cfg.calmTicks;
       emit(state, 'revive');
     }
     return;
   }
   const p = hero.body.pos;
   const rec = updateColumn(state, world, p[0], p[2]);
-  if (rec && rec.m === 'lava') {
-    hero.heatPain = (hero.heatPain || 0) + state.cfg.lavaDps * E.DT;
+  let dps = 0;
+  if (rec && rec.m === 'lava') dps = state.cfg.lavaDps;
+  else if (rec && rec.m === 'hot' && (!hero.hasColdstone || rec.h > 90)) dps = 1.2;
+  if (dps > 0) {
+    hero.heatPain = (hero.heatPain || 0) + dps * E.DT;
     if (hero.heatPain >= 1) {
       const n = Math.floor(hero.heatPain);
       hero.heatPain -= n;
       E.hurtHero(state, n, null, { unblockable: true });
-      emit(state, 'lava');
+      emit(state, rec && rec.m === 'lava' ? 'lava' : 'hot');
     }
   } else hero.heatPain = 0;
   if (hero.body.pos[1] < world.waterLevel - 18) {
@@ -769,7 +790,8 @@ function stepHeroHazards(state, world) {
     hero.body.vel = [0, 0, 0];
     emit(state, 'washed');
   }
-  if (hero.body.onGround && state.tick % 20 === 0 && (!rec || rec.m !== 'lava') && !foeIsNear(state, p, 14)) hero.safe = p.slice();
+  const recSafe = peekColumn(state, world, p[0], p[2]);
+  if (hero.body.onGround && state.tick % 20 === 0 && (!recSafe || recSafe.m === 'cold') && !foeIsNear(state, p, 14)) hero.safe = p.slice();
 }
 
 function foeIsNear(state, p, r) {
@@ -881,9 +903,21 @@ function stepRays(state, world) {
       r.hurtAt = state.tick;
       if (r.hp <= 0) { r.downAt = state.tick; E.dropLoot(state, { ...ITEMS.rayhide, count: 1 }, r.body.pos); emit(state, 'ray-down'); continue; }
     }
+    const calm = state.tick < state.calmUntil || state.momentCalm === true || E.distXZ(r.body.pos, state.hero.safe) < 80;
     r.body.grav = 0;
     const info = tideInfo(state);
     r.body.pos[1] = Math.max(E.topAt(world, r.body.pos[0], r.body.pos[2], Infinity, state.gone), info.level + 0.4);
+    if (calm) {
+      const tx = r.home[0];
+      const tz = r.home[1];
+      const dx = tx - r.body.pos[0];
+      const dz = tz - r.body.pos[2];
+      const l = Math.hypot(dx, dz);
+      if (l > 1) { r.body.pos[0] += (dx / l) * 2 * E.DT; r.body.pos[2] += (dz / l) * 2 * E.DT; }
+      r.state = 'swim';
+      r.t = 0;
+      continue;
+    }
     const d = E.distXZ(r.body.pos, p);
     const rec = peekColumn(state, world, r.body.pos[0], r.body.pos[2]);
     const stranded = rec && (rec.m === 'cold' || rec.h < 30);
@@ -954,7 +988,7 @@ function startRaid(state, world, info) {
   for (let boat = 0; boat < state.cfg.raidBoats; boat++) {
     for (let k = 0; k < 3; k++) {
       if (state.foes.length >= state.cfg.maxFoes) break;
-      const at = drySpot(state, world, base, 16, null);
+      const at = farSpot(state, world, base, 16, 90);
       const def = RAIDERS[added % RAIDERS.length];
       E.addFoe(state, foeDef(def), [at[0], at[1], at[2]], `raid-${info.index}-${added}`);
       added++;
@@ -1080,17 +1114,20 @@ export function step(state, action) {
     speed: hotFeet ? 0.85 : 1,
     noClimb: (x, z) => {
       const m = E.materialAt(world, x, z);
-      if (m === 'basalt' || m === 'obsidian') return true;
+      const b = E.biomeAt(world, x, z);
       const rec = peekColumn(state, world, x, z);
-      if (!rec) return false;
-      if (rec.m === 'lava') return true;
-      return rec.h > 70 && !state.hero.hasColdstone;
+      if (rec) {
+        if (rec.m === 'lava') return true;
+        if (rec.h > 70 && !state.hero.hasColdstone) return true;
+      }
+      if (b === 'outersea' && (m === 'basalt' || m === 'obsidian')) return true;
+      return false;
     },
   });
   stepDitch(state, world, inp);
   stepHeroHazards(state, world);
   stepWater(state, world);
-  E.stepFoes(state, world, { gone: goneSet(state), near: NEAR, calm: () => state.momentCalm === true });
+  E.stepFoes(state, world, { gone: goneSet(state), near: NEAR, calm: (foe) => state.tick < state.calmUntil || state.momentCalm === true || (foe.body && E.distXZ(foe.body.pos, state.hero.safe) < 80) });
   E.stepShots(state, world, { gone: goneSet(state) });
   stepNetHold(state);
   stepFoeTide(state, world);
@@ -1107,8 +1144,6 @@ export function step(state, action) {
   if (state.tick >= meta.maxTicks) { state.status = 'won'; state.endReason = '一个小时过去了'; }
   return state;
 }
-
-// ---------------------------------------------------------------- observe
 
 const PAINT = new WeakMap();
 function paintOf(state) {
@@ -1129,8 +1164,8 @@ function paintOf(state) {
 function promptFor(state, world) {
   const hero = state.hero;
   const p = hero.body.pos;
-  const heart = (world.places || []).find((pl) => pl.site === 'heart');
-  if (heart && E.distXZ(heart.pos, p) < 14) return state.goalDone ? 'E 再敲潮钟' : 'E 敲响潮钟';
+  const heart = heartAt(state, world, p);
+  if ((heart.place && E.distXZ(heart.place.pos, p) < 16) || (heart.obj && E.distXZ(heart.obj.pos, p) < 16)) return state.goalDone ? 'E 再敲潮钟' : 'E 敲响潮钟';
   if (nearestObject(state, world, p, ['slate'], 3.2)) return state.read.length ? 'E 再读潮表石' : 'E 读潮表石';
   if (nearestObject(state, world, p, ['bell', 'tower'], 5)) return 'E 敲钟';
   if (nearestObject(state, world, p, ['dome', 'spring', 'pool'], 4)) return 'E 灌水';
@@ -1138,8 +1173,8 @@ function promptFor(state, world) {
   const rec = peekColumn(state, world, p[0], p[2]);
   if (rec && rec.m !== 'lava' && rec.h < 40) return hero.grain > 0 ? 'E 播种' : '没有谷可播';
   if (nearestObject(state, world, p, ['hut'], 4)) return 'E 歇脚';
-  if (hero.water > 0) return 'B 引水';
-  return null;
+  if (hero.water > 0) return 'L 引水 · U 开渠 · I 撒网';
+  return 'U 开渠 · I 撒网 · 去水窖取水';
 }
 
 export function observe(state) {
@@ -1166,8 +1201,11 @@ export function observe(state) {
   }
   for (const pl of world.places || []) {
     if (pl.site !== 'spring' || E.distXZ(pl.pos, p) > NEAR) continue;
-    const on = state.tick % state.cfg.geyserEvery < state.cfg.geyserOn;
-    if (on) entities.push({ id: `geyser-${pl.id}`, kind: 'geyser', shape: 'cone', pos: [pl.pos[0], pl.pos[1] + 2, pl.pos[2]], yaw: 0, size: [3, 38, 3], color: '#e8eeee', alpha: 0.5, hostile: false, state: 'spout' });
+    const phase = state.tick % state.cfg.geyserEvery;
+    const on = phase < state.cfg.geyserOn;
+    const soon = phase >= state.cfg.geyserEvery - 16;
+    if (on) entities.push({ id: `geyser-${pl.id}`, kind: 'geyser', shape: 'cone', pos: [pl.pos[0], pl.pos[1] + 2, pl.pos[2]], yaw: 0, size: [3, 38, 3], color: '#e8eeee', alpha: 0.5, hostile: true, state: 'spout' });
+    else if (soon) entities.push({ id: `geyser-${pl.id}`, kind: 'geyser', shape: 'cone', pos: [pl.pos[0], pl.pos[1] + 2, pl.pos[2]], yaw: 0, size: [1.6, 5, 1.6], color: '#f0f4f0', alpha: 0.35, hostile: true, state: 'warn' });
   }
   for (const r of state.rays) {
     if (r.hp <= 0 || E.distXZ(r.body.pos, p) > NEAR) continue;
@@ -1195,16 +1233,21 @@ export function observe(state) {
   entities.push(...E.kitEntities(state, p, NEAR));
   const info = tideInfo(state);
   const heat = peekColumn(state, world, p[0], p[2]);
+  if (heat && !hero.down) {
+    const harmful = heat.m === 'lava' || (heat.m === 'hot' && (heat.h > 90 || !hero.hasColdstone));
+    if (harmful) entities.push({ id: 'hazard-heat', kind: 'hazard', name: heat.m === 'lava' ? '熔岩' : '烫壳', shape: 'flat', pos: [p[0], p[1] + 0.05, p[2]], yaw: 0, size: [2.2, 0.2, 2.2], color: heat.m === 'lava' ? '#ff3d12' : '#c2410f', glow: true, hostile: true, state: 'warn' });
+  }
   const biome = E.biomeAt(world, p[0], p[2]);
   const place = E.placesNear(world, p[0], p[2], 6)[0];
-  const heart = (world.places || []).find((pl) => pl.site === 'heart');
+  const heart = heartAt(state, world, p);
   const marks = [];
   for (const pl of E.placesNear(world, p[0], p[2], 300)) {
     if (marks.length >= 3) break;
-    if (heart && pl.id === heart.id) continue;
+    if (heart.place && pl.id === heart.place.id) continue;
     marks.push({ id: `mark-${pl.id}`, label: pl.name, pos: pl.pos.slice() });
   }
-  if (heart) marks.unshift({ id: 'mark-heart', label: '熔心红柱', pos: heart.pos.slice() });
+  if (heart.place) marks.unshift({ id: 'mark-heart', label: '熔心红柱', pos: heart.place.pos.slice() });
+  else if (heart.obj) marks.unshift({ id: 'mark-heart', label: '熔心红柱', pos: heart.obj.pos.slice() });
   const next = info.phase === 'low' ? info.lowT - info.t : info.phase === 'pre' ? info.lowT + info.preT - info.t : info.phase === 'rise' ? info.lowT + info.preT + info.riseT - info.t : info.cycle - info.t;
   const dp = (state.tick % state.cfg.dayTicks) / state.cfg.dayTicks;
   const dawn = dp < 0.08;
@@ -1223,7 +1266,7 @@ export function observe(state) {
     abilities: ['pour', 'ditch', 'net', 'sow'],
     entities,
     objectives: [],
-    goal: heart ? { label: state.goalDone ? '潮钟已响' : '走到熔心，敲响潮钟', pos: heart.pos.slice(), done: state.goalDone } : null,
+    goal: heart.place || heart.obj ? { label: state.goalDone ? '潮钟已响' : '走到熔心，敲响潮钟', pos: (heart.place || heart.obj).pos.slice(), done: state.goalDone } : null,
     marks,
     journal: state.journal.map((j) => ({ ...j })),
     prompt: promptFor(state, world),
@@ -1262,8 +1305,6 @@ export function unlockAll(state) {
   return state;
 }
 
-// ---------------------------------------------------------------- self tests and moments
-
 function check(name, fn) {
   try {
     const detail = fn();
@@ -1300,6 +1341,10 @@ export const moments = [
       s.hero.grain = 3;
       s.momentStartGrain = 3;
       s.plots = [{ id: 'moment-plot', pos: [16, 16], y: 1, alive: true, matureAt: 0, watered: 0, harvestedAt: 0 }];
+      const w = E.worldOf(s);
+      const hi = idx(w, 16, 16);
+      s.heat[hi] = { m: 'cold', h: 0, last: s.tick };
+      s.coldUntil[hi] = s.tick + 999999;
       return s;
     },
     input(t) { return t >= 58 && t <= 62 ? { use: true } : {}; },
@@ -1331,7 +1376,14 @@ export const moments = [
       s.hero.yaw = 0;
       s.hero.water = 3;
       s.momentCalm = true;
-      const f = E.addFoe(s, { ...RAIDERS[0], hp: 8, dmg: 0, speed: 0.1, notice: 0, roam: 0, drops: [], weapon: 'blade' }, [16, 1, 22], 'moment-raider');
+      const w = E.worldOf(s);
+      const hi = idx(w, 16, 16);
+      s.heat[hi] = { m: 'cold', h: 0, last: s.tick };
+      s.coldUntil[hi] = s.tick + 999999;
+      const fi = idx(w, 16, 22);
+      s.heat[fi] = { m: 'warm', h: 20, last: s.tick };
+      s.coldUntil[fi] = s.tick + 999999;
+      const f = E.addFoe(s, { ...RAIDERS[0], hp: 20, dmg: 0, speed: 0.1, notice: 0, roam: 0, drops: [], weapon: 'blade' }, [16, 1, 22], 'moment-raider');
       s.momentFoe = f.id;
       s.momentStartDist = E.distXZ(f.body.pos, s.hero.body.pos);
       return s;
@@ -1356,7 +1408,7 @@ export function selfTests() {
       const rec = s.heat[i];
       return s.events.includes('verb:pour') && s.hero.water === 5 && rec && rec.h <= 5 && s.steams.length > 0 ? true : `water ${s.hero.water}, rec ${rec && rec.h}, steam ${s.steams.length}, events ${s.events.join(',')}`;
     }),
-    check('ditch: holding X on warm ground cuts a ditch and emits the verb once', () => {
+    check('ditch: holding U on warm ground cuts a ditch and emits the verb once', () => {
       const s = init({ ...quiet }, testWorld(), 1);
       s.hero.body.pos = [16, 1, 16]; s.hero.yaw = 0;
       const world = E.worldOf(s);
@@ -1444,7 +1496,13 @@ export function selfTests() {
     }),
     check('fight: a raider winds up, falls to swings, and leaves a weapon on the ground', () => {
       const s = init({ ...quiet, max_hp: 30 }, testWorld(), 1);
+      s.calmUntil = 0;
+      s.hero.safe = [100, 1, 100];
       s.hero.body.pos = [16, 1, 16]; s.hero.yaw = 0;
+      const w = E.worldOf(s);
+      const hi = idx(w, 16, 16);
+      s.heat[hi] = { m: 'cold', h: 0, last: s.tick };
+      s.coldUntil[hi] = s.tick + 999999;
       const f = E.addFoe(s, { ...RAIDERS[0], hp: 6, dmg: 1, speed: 4, notice: 20, roam: 0, drops: [{ item: ITEMS.hook, chance: 1 }], weapon: 'blade' }, [16, 1, 20], 'fight-target');
       let windup = false;
       let hurt = false;
@@ -1461,6 +1519,8 @@ export function selfTests() {
     }),
     check('core meets fight: a pour burns and staggers a raider in the steam', () => {
       const s = init({ ...quiet }, testWorld(), 1);
+      s.calmUntil = 0;
+      s.hero.safe = [100, 1, 100];
       s.hero.body.pos = [16, 1, 16]; s.hero.yaw = 0; s.hero.water = 6;
       const f = E.addFoe(s, { ...RAIDERS[0], hp: 5, dmg: 0, speed: 0.1, notice: 0, roam: 0, drops: [], weapon: 'blade' }, [16, 1, 18], 'steam-target');
       step(s, { b: true });
@@ -1472,6 +1532,10 @@ export function selfTests() {
       s.hero.body.pos = [16, 1, 16];
       run(s, 40);
       return s.journal.some((j) => j.id.startsWith('place-')) ? true : `journal ${s.journal.map((j) => j.id).join(',')}, places ${(E.placesNear(E.worldOf(s), 16, 16, 8) || []).length}`;
+    }),
+    check('start: the first ten seconds are calm and no ray waits at spawn', () => {
+      const s = init({ ...quiet }, testWorld(), 1);
+      return s.calmUntil >= 10 * T && s.rays.every((r) => E.distXZ(r.body.pos, s.hero.safe) > 80) ? true : `calm ${s.calmUntil}, rays ${s.rays.length}`;
     }),
   ];
 }

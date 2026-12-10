@@ -4,18 +4,24 @@
   "title": "流沙井",
   "family": "openworld",
   "wish": "沙漠里的游牧城邦，沙暴会把城墙埋掉又挖出来，骑沙蜥的强盗在抢水井",
+  "revisions": [
+    {
+      "v": 2,
+      "text": "水塔放到离出生点四百米外的城邦另一头，要先挖开三口被埋的井、灌满水袋，风暴过后才能顺着看得见的沙坡上塔；手记和提示里写玩家按的键（L U I），别写 X"
+    }
+  ],
   "made": "2026-12-10",
   "provider": "deepseek",
-  "controls": "WASD 移动 · J 攻击 · K 格挡 · Shift 翻滚 · L 掘 · U 伏沙 · J 扬沙 · I 凝沙 · E 汲 / 驯",
+  "controls": "WASD 移动 · J 攻击/扬沙 · K 格挡 · Shift 翻滚 · L 掘 · U 伏沙 · I 凝沙 · E 汲 / 驯",
   "version": {
-    "calls": 7,
-    "seconds": 951.9,
-    "cost": 2.15,
+    "calls": 5,
+    "seconds": 550,
+    "cost": 1.52,
     "currency": "CNY"
   },
   "wishTotal": {
-    "calls": 7,
-    "cost": 2.15,
+    "calls": 12,
+    "cost": 3.67,
     "currency": "CNY"
   },
   "check": {
@@ -26,62 +32,62 @@
       ],
       "landHa": 92,
       "biomes": 5,
-      "objects": 1775,
-      "kinds": 25,
-      "places": 63,
+      "objects": 1649,
+      "kinds": 28,
+      "places": 55,
       "landmarks": 10,
-      "buildMs": 527
+      "buildMs": 549
     },
     "movement": {
-      "speed": 5.5,
+      "speed": 5.21,
       "climb": 8.13,
       "gap": {
-        "0": 6,
+        "0": 5,
         "4": 7,
         "10": 9
       },
       "swim": true
     },
     "reach": {
-      "landShare": 0.998,
-      "places": "63/63",
+      "landShare": 0.997,
+      "places": "55/55",
       "directions": 4,
       "goal": false,
-      "ms": 765
+      "ms": 732
     },
     "density": {
       "samples": 300,
-      "medianM": 41.8,
-      "p90M": 93.2
+      "medianM": 51.2,
+      "p90M": 107.8
     },
     "horizon": {
       "samples": 150,
-      "share": 0.98
+      "share": 0.97
     },
     "alive": {
-      "eventTypes": 9,
-      "entitiesMoved": 42
+      "eventTypes": 11,
+      "entitiesMoved": 45
     },
     "wanderer": [
-      16,
+      7,
       17
     ],
     "straight": {
       "tried": 6,
-      "reached": 6,
+      "reached": 5,
       "goal": {
-        "reached": true,
-        "seconds": 13.9,
-        "walkedM": 71,
-        "distM": 96
+        "reached": false,
+        "seconds": null,
+        "walkedM": 284,
+        "distM": 400
       }
     },
     "verbs": [
-      "harden",
-      "jump",
       "dig",
-      "climb",
       "draw",
+      "harden",
+      "climb",
+      "jump",
       "attack",
       "fling",
       "guard",
@@ -89,9 +95,9 @@
       "dodge",
       "heavy"
     ],
-    "perf": 0.175,
+    "perf": 0.157,
     "foes": {
-      "count": 55,
+      "count": 66,
       "types": [
         "skirmisher",
         "archer",
@@ -100,39 +106,38 @@
       ]
     },
     "fight": {
-      "target": "井霸 (brute)",
-      "downAfterS": 8.1,
-      "heroHitFirstS": null,
+      "target": "沙蜥投索手 (archer)",
+      "downAfterS": 5.8,
+      "heroHitFirstS": 1.2,
       "unwarnedHits": 0,
       "knockedDown": 0,
-      "hitsTaken": 0,
-      "hpLeft": 5,
+      "hitsTaken": 2,
+      "hpLeft": 3,
       "skilled": {
-        "downAfterS": 10.7,
+        "downAfterS": 4.1,
         "knockedDown": 0,
-        "parries": 3,
-        "blocks": 0,
-        "heavyBlows": 3,
+        "parries": 1,
+        "blocks": 1,
+        "heavyBlows": 0,
         "hitsTaken": 0,
         "hpLeft": 5
       }
     },
     "foeReach": {
-      "foes": 55,
+      "foes": 66,
       "unreachable": 0,
       "bands": 0,
       "climbRule": "some walls",
       "jumpM": 1.4
     },
     "gear": {
-      "weapons": 5,
+      "weapons": 4,
       "types": [
         "heavy",
-        "spear",
         "blade",
-        "bow"
+        "spear"
       ],
-      "loot": 24
+      "loot": 27
     },
     "browser": true
   }

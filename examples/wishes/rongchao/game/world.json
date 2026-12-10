@@ -80,20 +80,20 @@
    "name": "外海",
    "at": [
     [
-     60,
-     60
+     80,
+     80
     ],
     [
-     900,
-     60
+     880,
+     80
     ],
     [
-     60,
-     900
+     80,
+     880
     ],
     [
-     900,
-     900
+     880,
+     880
     ]
    ],
    "height": -6,
@@ -108,23 +108,23 @@
    "at": [
     [
      480,
-     300
+     200
     ],
     [
-     480,
-     660
-    ],
-    [
-     300,
+     760,
      480
     ],
     [
-     660,
+     480,
+     760
+    ],
+    [
+     200,
      480
     ]
    ],
    "height": 1.5,
-   "amp": 0.8,
+   "amp": 0.6,
    "scale": 45,
    "material": "warm",
    "rock": "basalt",
@@ -135,16 +135,16 @@
    "name": "高岛",
    "at": [
     [
-     260,
-     260
+     200,
+     200
     ],
     [
-     700,
-     260
+     760,
+     200
     ],
     [
-     260,
-     700
+     200,
+     760
     ]
    ],
    "height": 10,
@@ -166,14 +166,14 @@
      480
     ]
    ],
-   "height": 16,
-   "amp": 6,
+   "height": 14,
+   "amp": 3,
    "scale": 90,
    "material": "basalt",
    "rock": "basalt",
    "top": {
     "material": "ash",
-    "above": 40
+    "above": 34
    }
   },
   {
@@ -181,8 +181,8 @@
    "name": "烟林",
    "at": [
     [
-     700,
-     700
+     760,
+     760
     ]
    ],
    "height": 12,
@@ -192,7 +192,7 @@
    "rock": "basalt",
    "top": {
     "material": "salt",
-    "above": 28
+    "above": 26
    }
   }
  ],
@@ -204,46 +204,47 @@
   {
    "op": "coast",
    "width": 70,
-   "depth": 6,
+   "depth": 8,
+   "wobble": 60,
    "beach": "sand"
   },
   {
    "op": "mountain",
    "center": [
-    260,
-    260
+    200,
+    200
    ],
-   "radius": 130,
-   "height": 16,
-   "material": "cold"
-  },
-  {
-   "op": "mountain",
-   "center": [
-    700,
-    260
-   ],
-   "radius": 130,
+   "radius": 120,
    "height": 18,
    "material": "cold"
   },
   {
    "op": "mountain",
    "center": [
-    260,
-    700
+    760,
+    200
    ],
-   "radius": 130,
-   "height": 16,
-   "material": "moss"
+   "radius": 120,
+   "height": 18,
+   "material": "cold"
   },
   {
    "op": "mountain",
    "center": [
-    700,
-    700
+    200,
+    760
    ],
    "radius": 120,
+   "height": 18,
+   "material": "cold"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    760,
+    760
+   ],
+   "radius": 115,
    "height": 20,
    "material": "sulfur"
   },
@@ -253,8 +254,8 @@
     480,
     480
    ],
-   "radius": 190,
-   "height": 26,
+   "radius": 170,
+   "height": 24,
    "material": "basalt"
   },
   {
@@ -263,65 +264,68 @@
     480,
     480
    ],
-   "radius": 85,
-   "rim": 8,
-   "depth": 10,
-   "material": "lava"
+   "radius": 68,
+   "rim": 5,
+   "depth": 7,
+   "material": "cold"
   },
   {
    "op": "crater",
    "center": [
-    530,
-    590
+    480,
+    480
    ],
-   "radius": 14,
-   "rim": 2,
-   "depth": 4,
+   "radius": 10,
+   "rim": 1,
+   "depth": 3,
    "material": "lava"
   },
   {
-   "op": "mountain",
-   "center": [
-    150,
-    480
+   "op": "path",
+   "points": [
+    [
+     480,
+     700
+    ],
+    [
+     480,
+     640
+    ],
+    [
+     480,
+     580
+    ],
+    [
+     480,
+     545
+    ]
    ],
-   "radius": 35,
-   "height": 10,
-   "material": "basalt"
-  },
-  {
-   "op": "mountain",
-   "center": [
-    810,
-    480
-   ],
-   "radius": 35,
-   "height": 10,
-   "material": "basalt"
+   "width": 8,
+   "material": "cold"
   },
   {
    "op": "river",
    "points": [
     [
-     360,
-     360
-    ],
-    [
      400,
-     450
-    ],
-    [
-     380,
-     540
+     70
     ],
     [
      420,
-     620
+     150
+    ],
+    [
+     430,
+     230
+    ],
+    [
+     445,
+     300
     ]
    ],
-   "width": 10,
-   "bank": 6,
-   "depth": 2.5,
+   "width": 12,
+   "bank": 8,
+   "depth": 3,
    "material": "sea",
    "bankMaterial": "mud"
   },
@@ -329,25 +333,25 @@
    "op": "river",
    "points": [
     [
-     600,
-     360
+     520,
+     660
     ],
     [
-     560,
-     450
+     540,
+     740
     ],
     [
-     580,
-     540
+     520,
+     820
     ],
     [
-     600,
-     620
+     540,
+     890
     ]
    ],
-   "width": 10,
-   "bank": 6,
-   "depth": 2.5,
+   "width": 12,
+   "bank": 8,
+   "depth": 3,
    "material": "sea",
    "bankMaterial": "mud"
   },
@@ -360,20 +364,23 @@
   {
    "op": "paintBy",
    "material": "hot",
-   "above": 28,
-   "below": 36,
-   "biome": "tideflat"
+   "biome": "tideflat",
+   "noise": {
+    "scale": 60,
+    "seed": 11,
+    "above": 0.55
+   }
   },
   {
    "op": "paintBy",
    "material": "ash",
-   "above": 42,
+   "above": 30,
    "biome": "caldera"
   },
   {
    "op": "paintBy",
    "material": "salt",
-   "above": 28,
+   "above": 24,
    "biome": "steamfield"
   }
  ],
@@ -476,7 +483,7 @@
   "flat": {
    "shape": "flat",
    "color": "#5c534c",
-   "name": "石台"
+   "name": "冷石台"
   },
   "wreck": {
    "shape": "flat",
@@ -497,6 +504,11 @@
    "shape": "dome",
    "color": "#d8d0b0",
    "name": "硫泉口"
+  },
+  "geyser": {
+   "shape": "cone",
+   "color": "#eef4f2",
+   "name": "汽柱"
   },
   "raft": {
    "shape": "flat",
@@ -521,7 +533,7 @@
   "heartcone": {
    "shape": "cone",
    "color": "#ff4a1a",
-   "name": "熔心"
+   "name": "熔心红柱"
   },
   "bridge": {
    "shape": "flat",
@@ -533,11 +545,11 @@
   {
    "id": "field",
    "name": "潮田",
-   "count": 14,
+   "count": 8,
    "biomes": [
     "tideflat"
    ],
-   "spacing": 80,
+   "spacing": 70,
    "maxRelief": 2,
    "parts": [
     {
@@ -609,13 +621,27 @@
   {
    "id": "village",
    "name": "高岛村",
-   "count": 7,
+   "count": 6,
    "biomes": [
     "highisle"
    ],
-   "spacing": 110,
+   "spacing": 100,
    "maxRelief": 10,
    "parts": [
+    {
+     "kind": "flat",
+     "at": [
+      0,
+      0.5,
+      0
+     ],
+     "size": [
+      20,
+      0.6,
+      20
+     ],
+     "solid": false
+    },
     {
      "kind": "hut",
      "at": [
@@ -678,13 +704,25 @@
       1.5
      ],
      "solid": false
+    },
+    {
+     "kind": "slate",
+     "at": [
+      -6,
+      -7
+     ],
+     "size": [
+      0.9,
+      4.5,
+      0.9
+     ]
     }
    ]
   },
   {
    "id": "cistern",
    "name": "水窖",
-   "count": 10,
+   "count": 6,
    "biomes": [
     "tideflat",
     "highisle"
@@ -737,11 +775,11 @@
   {
    "id": "tideslate",
    "name": "潮表石",
-   "count": 7,
+   "count": 6,
    "biomes": [
     "highisle",
     "tideflat",
-    "steamfield"
+    "caldera"
    ],
    "spacing": 110,
    "maxRelief": 6,
@@ -777,7 +815,7 @@
   {
    "id": "wreck",
    "name": "沉船",
-   "count": 5,
+   "count": 4,
    "biomes": [
     "tideflat",
     "outersea"
@@ -847,6 +885,19 @@
      "solid": false
     },
     {
+     "kind": "geyser",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      2.5,
+      34,
+      2.5
+     ],
+     "solid": false
+    },
+    {
      "kind": "crystal",
      "at": [
       2,
@@ -876,7 +927,7 @@
   {
    "id": "raft",
    "name": "浮石礁",
-   "count": 4,
+   "count": 3,
    "biomes": [
     "caldera",
     "outersea"
@@ -933,7 +984,7 @@
     "caldera",
     "steamfield"
    ],
-   "spacing": 200,
+   "spacing": 170,
    "maxRelief": 12,
    "landmark": true,
    "parts": [
@@ -985,7 +1036,7 @@
     "caldera"
    ],
    "spacing": 20,
-   "maxRelief": 18,
+   "maxRelief": 6,
    "landmark": true,
    "parts": [
     {
@@ -1072,7 +1123,7 @@
    "biomes": [
     "highisle"
    ],
-   "density": 18,
+   "density": 20,
    "spacing": 6,
    "size": {
     "min": [
@@ -1113,10 +1164,10 @@
   {
    "kind": "bush",
    "biomes": [
-    "tideflat",
-    "highisle"
+    "highisle",
+    "tideflat"
    ],
-   "density": 30,
+   "density": 26,
    "spacing": 2.5,
    "size": {
     "min": [
@@ -1180,7 +1231,7 @@
    "biomes": [
     "caldera"
    ],
-   "density": 4,
+   "density": 5,
    "spacing": 8,
    "size": {
     "min": [
@@ -1190,7 +1241,7 @@
     ],
     "max": [
      1.5,
-     8,
+     9,
      1.5
     ]
    }
@@ -1298,20 +1349,20 @@
    "solid": false,
    "props": {
     "landmark": true,
-    "name": "熔心"
+    "name": "熔心红柱"
    }
   },
   {
    "id": "brokenbridge",
    "kind": "bridge",
    "pos": [
-    480,
-    380
+    418,
+    175
    ],
    "size": [
-    28,
+    30,
     3,
-    6
+    7
    ],
    "solid": true,
    "props": {
@@ -1323,13 +1374,13 @@
    "id": "seastack-w",
    "kind": "obsidian",
    "pos": [
-    150,
+    140,
     480
    ],
    "size": [
-    6,
+    7,
     30,
-    6
+    7
    ],
    "solid": true,
    "props": {
@@ -1341,13 +1392,13 @@
    "id": "seastack-e",
    "kind": "obsidian",
    "pos": [
-    810,
+    820,
     480
    ],
    "size": [
-    6,
+    7,
     28,
-    6
+    7
    ],
    "solid": true,
    "props": {
@@ -1356,42 +1407,145 @@
    }
   },
   {
-   "id": "spawnslate",
+   "id": "spawn-platform",
+   "kind": "flat",
+   "pos": [
+    295,
+    700
+   ],
+   "size": [
+    18,
+    0.6,
+    18
+   ],
+   "solid": false,
+   "props": {
+    "name": "冷石村台"
+   }
+  },
+  {
+   "id": "spawn-slate",
    "kind": "slate",
    "pos": [
-    470,
-    600
+    303,
+    704
    ],
    "size": [
     0.9,
-    4,
+    4.5,
     0.9
    ],
+   "solid": false,
    "props": {
     "name": "潮表石"
    }
   },
   {
-   "id": "spawnfield",
-   "kind": "grain",
+   "id": "spawn-bell",
+   "kind": "bell",
    "pos": [
-    500,
-    620
+    300,
+    692
    ],
    "size": [
-    3,
-    1.2,
-    1
+    1.5,
+    1.5,
+    1.5
    ],
    "solid": false,
    "props": {
-    "name": "潮田"
+    "name": "村口铜钟"
+   }
+  },
+  {
+   "id": "spawn-hut",
+   "kind": "hut",
+   "pos": [
+    285,
+    709
+   ],
+   "size": [
+    6,
+    3.5,
+    5
+   ],
+   "solid": true,
+   "props": {
+    "name": "潮屋"
+   }
+  },
+  {
+   "id": "spawn-hut2",
+   "kind": "hut",
+   "pos": [
+    305,
+    691
+   ],
+   "size": [
+    5,
+    3,
+    4
+   ],
+   "solid": true,
+   "props": {
+    "name": "潮屋"
+   }
+  },
+  {
+   "id": "spawn-dome",
+   "kind": "dome",
+   "pos": [
+    288,
+    694
+   ],
+   "size": [
+    3,
+    1.6,
+    3
+   ],
+   "solid": false,
+   "props": {
+    "name": "水窖"
+   }
+  },
+  {
+   "id": "spawn-rack",
+   "kind": "fishrack",
+   "pos": [
+    306,
+    706
+   ],
+   "size": [
+    4,
+    2,
+    0.5
+   ],
+   "solid": false,
+   "props": {
+    "name": "晒鱼架"
+   }
+  },
+  {
+   "id": "spawn-oldditch",
+   "kind": "ditch",
+   "pos": [
+    316,
+    706
+   ],
+   "size": [
+    16,
+    0.2,
+    1.4
+   ],
+   "solid": false,
+   "props": {
+    "name": "旧渠"
    }
   }
  ],
  "regions": [],
  "spawn": [
-  480,
-  600
+  295,
+  700
  ]
 }

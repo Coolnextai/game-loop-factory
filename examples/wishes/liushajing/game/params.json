@@ -15,8 +15,8 @@
  "sand_speed": 0.1,
  "sand_amp": 2.2,
  "dune_length": 30,
- "seep_scour": 1.1,
  "raider_notice": 40,
  "raider_bands": 7,
- "lizard_packs": 8
+ "lizard_packs": 8,
+ "ramp_wet_s": 240
 }

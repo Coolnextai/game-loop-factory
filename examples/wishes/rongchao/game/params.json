@@ -3,12 +3,12 @@
  "jump_speed": 8.2,
  "max_hp": 12,
  "tide_cycle_s": 300,
- "tide_low_level": -2.6,
- "tide_high_level": 0.9,
- "tide_big_extra": 3,
+ "tide_low_level": -6,
+ "tide_high_level": 2,
+ "tide_big_extra": 4,
  "heat_cool_per_s": 1,
  "heat_night_cool": 0.5,
- "lava_damage": 2,
+ "lava_damage": 3,
  "sow_grow_s": 40,
  "water_max": 6,
  "waterskin_bonus": 4,
@@ -17,5 +17,6 @@
  "farmer_count": 12,
  "raider_count": 4,
  "crab_count": 4,
- "raid_boats": 2
+ "raid_boats": 2,
+ "start_calm_s": 10
 }
