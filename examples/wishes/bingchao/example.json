@@ -30,7 +30,7 @@
       "kinds": 27,
       "places": 32,
       "landmarks": 16,
-      "buildMs": 696
+      "buildMs": 542
     },
     "movement": {
       "speed": 5.5,
@@ -47,7 +47,7 @@
       "places": "32/32",
       "directions": 4,
       "goal": false,
-      "ms": 425
+      "ms": 436
     },
     "density": {
       "samples": 300,
@@ -64,15 +64,26 @@
     },
     "wanderer": [
       9,
-      9
+      10
     ],
+    "straight": {
+      "tried": 6,
+      "reached": 5,
+      "goal": {
+        "reached": false,
+        "seconds": null,
+        "walkedM": 136,
+        "distM": 500,
+        "doneS": null
+      }
+    },
     "verbs": [
       "chip",
       "skid",
       "tap",
       "vent"
     ],
-    "perf": 0.181,
+    "perf": 0.228,
     "browser": true
   }
 }

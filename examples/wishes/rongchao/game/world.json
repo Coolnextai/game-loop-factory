@@ -382,6 +382,31 @@
    "material": "salt",
    "above": 24,
    "biome": "steamfield"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    690,
+    280
+   ],
+   "radius": 50,
+   "height": 14,
+   "material": "cold"
+  },
+  {
+   "op": "path",
+   "points": [
+    [
+     640,
+     330
+    ],
+    [
+     690,
+     280
+    ]
+   ],
+   "width": 90,
+   "material": "warm"
   }
  ],
  "kinds": {
@@ -1053,66 +1078,313 @@
      "solid": false
     },
     {
-     "kind": "bell",
+     "kind": "flat",
      "at": [
       0,
-      3,
+      1,
       0
      ],
      "size": [
-      2,
-      2,
+      4,
+      0.4,
+      4
+     ],
+     "solid": false,
+     "props": {
+      "name": "空钟座"
+     }
+    },
+    {
+     "kind": "slate",
+     "at": [
+      0,
+      1,
+      3
+     ],
+     "size": [
+      0.9,
+      4,
+      0.9
+     ],
+     "solid": true,
+     "props": {
+      "name": "刻石「钟在对岸」"
+     }
+    },
+    {
+     "kind": "obsidian",
+     "at": [
+      6,
+      6
+     ],
+     "size": [
+      1,
+      9,
+      1
+     ]
+    },
+    {
+     "kind": "obsidian",
+     "at": [
+      -6,
+      6
+     ],
+     "size": [
+      1,
+      9,
+      1
+     ]
+    },
+    {
+     "kind": "obsidian",
+     "at": [
+      6,
+      -6
+     ],
+     "size": [
+      1,
+      9,
+      1
+     ]
+    },
+    {
+     "kind": "obsidian",
+     "at": [
+      -6,
+      -6
+     ],
+     "size": [
+      1,
+      9,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bellfoundry",
+   "name": "铸钟棚",
+   "count": 1,
+   "biomes": [
+    "highisle"
+   ],
+   "spacing": 80,
+   "maxRelief": 8,
+   "parts": [
+    {
+     "kind": "hut",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      8,
+      4,
+      6
+     ]
+    },
+    {
+     "kind": "crate",
+     "at": [
+      5,
       2
+     ],
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ]
+    },
+    {
+     "kind": "crate",
+     "at": [
+      5,
+      -2
+     ],
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ]
+    },
+    {
+     "kind": "fishrack",
+     "at": [
+      -4,
+      3
+     ],
+     "size": [
+      4,
+      2,
+      0.5
+     ],
+     "solid": false
+    },
+    {
+     "kind": "fishrack",
+     "at": [
+      -4,
+      4.5
+     ],
+     "size": [
+      4,
+      2,
+      0.5
+     ],
+     "solid": false
+    },
+    {
+     "kind": "fishrack",
+     "at": [
+      -4,
+      6
+     ],
+     "size": [
+      4,
+      2,
+      0.5
+     ],
+     "solid": false
+    },
+    {
+     "kind": "bell",
+     "at": [
+      0,
+      4,
+      0
+     ],
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "solid": false
+    },
+    {
+     "kind": "slate",
+     "at": [
+      3,
+      5
+     ],
+     "size": [
+      0.9,
+      4,
+      0.9
+     ]
+    },
+    {
+     "kind": "dome",
+     "at": [
+      -5,
+      -2
+     ],
+     "size": [
+      2,
+      1.5,
+      2
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "bellcape",
+   "name": "潮钟岬",
+   "count": 1,
+   "biomes": [
+    "caldera",
+    "outersea"
+   ],
+   "spacing": 100,
+   "maxRelief": 8,
+   "landmark": true,
+   "parts": [
+    {
+     "kind": "tower",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      6,
+      24,
+      6
+     ]
+    },
+    {
+     "kind": "ring",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      8,
+      1,
+      8
      ],
      "solid": false
     },
     {
      "kind": "obsidian",
      "at": [
-      6,
-      6
+      4,
+      4
      ],
      "size": [
       1,
-      9,
+      5,
       1
      ]
     },
     {
      "kind": "obsidian",
      "at": [
-      -6,
-      6
+      -4,
+      4
      ],
      "size": [
       1,
-      9,
+      5,
       1
      ]
     },
     {
      "kind": "obsidian",
      "at": [
-      6,
-      -6
+      4,
+      -4
      ],
      "size": [
       1,
-      9,
+      5,
       1
      ]
     },
     {
      "kind": "obsidian",
      "at": [
-      -6,
-      -6
+      -4,
+      -4
      ],
      "size": [
       1,
-      9,
+      5,
       1
      ]
+    },
+    {
+     "kind": "flat",
+     "at": [
+      0,
+      0.5,
+      0
+     ],
+     "size": [
+      12,
+      0.3,
+      12
+     ],
+     "solid": false
     }
    ]
   }
@@ -1540,6 +1812,229 @@
    "solid": false,
    "props": {
     "name": "旧渠"
+   }
+  },
+  {
+   "id": "bellcape",
+   "kind": "bell",
+   "pos": [
+    690,
+    280
+   ],
+   "size": [
+    8,
+    8,
+    8
+   ],
+   "solid": true,
+   "props": {
+    "landmark": true,
+    "name": "潮钟"
+   }
+  },
+  {
+   "id": "belltower",
+   "kind": "tower",
+   "pos": [
+    696,
+    286
+   ],
+   "size": [
+    6,
+    24,
+    6
+   ],
+   "solid": true,
+   "props": {
+    "landmark": true,
+    "name": "钟岬石塔"
+   }
+  },
+  {
+   "id": "bellcape-platform",
+   "kind": "flat",
+   "pos": [
+    690,
+    280
+   ],
+   "size": [
+    24,
+    0.6,
+    24
+   ],
+   "solid": false,
+   "props": {
+    "name": "钟岬冷石台"
+   }
+  },
+  {
+   "id": "heart-inscription",
+   "kind": "slate",
+   "pos": [
+    484,
+    480
+   ],
+   "size": [
+    0.9,
+    4,
+    0.9
+   ],
+   "solid": true,
+   "props": {
+    "name": "刻石「钟在对岸」"
+   }
+  },
+  {
+   "id": "foundry-hut",
+   "kind": "hut",
+   "pos": [
+    625,
+    340
+   ],
+   "size": [
+    8,
+    4,
+    6
+   ],
+   "solid": true,
+   "props": {
+    "name": "铸钟棚"
+   }
+  },
+  {
+   "id": "foundry-plaques",
+   "kind": "fishrack",
+   "pos": [
+    630,
+    344
+   ],
+   "size": [
+    4,
+    2,
+    0.5
+   ],
+   "solid": false,
+   "props": {
+    "name": "刻痕木牌架"
+   }
+  },
+  {
+   "id": "foundry-molds",
+   "kind": "crate",
+   "pos": [
+    621,
+    344
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "solid": true,
+   "props": {
+    "name": "泥范与铜锭"
+   }
+  },
+  {
+   "id": "foundry-slate",
+   "kind": "slate",
+   "pos": [
+    630,
+    336
+   ],
+   "size": [
+    0.9,
+    4,
+    0.9
+   ],
+   "solid": true,
+   "props": {
+    "name": "潮表石"
+   }
+  },
+  {
+   "id": "foundry-bellows",
+   "kind": "dome",
+   "pos": [
+    620,
+    336
+   ],
+   "size": [
+    2,
+    1.5,
+    2
+   ],
+   "solid": false,
+   "props": {
+    "name": "风箱"
+   }
+  },
+  {
+   "id": "foundry-bell",
+   "kind": "bell",
+   "pos": [
+    625,
+    344
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "solid": false,
+   "props": {
+    "name": "试音小钟"
+   }
+  },
+  {
+   "id": "blackbeach-shell",
+   "kind": "shell",
+   "pos": [
+    660,
+    310
+   ],
+   "size": [
+    0.3,
+    0.2,
+    0.3
+   ],
+   "solid": false,
+   "props": {
+    "name": "贝壳"
+   }
+  },
+  {
+   "id": "blackbeach-wreck",
+   "kind": "wreckwood",
+   "pos": [
+    650,
+    320
+   ],
+   "size": [
+    2,
+    0.4,
+    0.8
+   ],
+   "solid": false,
+   "props": {
+    "name": "焦船板"
+   }
+  },
+  {
+   "id": "blackbeach-bone",
+   "kind": "fishbone",
+   "pos": [
+    670,
+    300
+   ],
+   "size": [
+    1.2,
+    0.3,
+    0.4
+   ],
+   "solid": false,
+   "props": {
+    "name": "鱼骨"
    }
   }
  ],

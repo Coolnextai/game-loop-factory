@@ -30,7 +30,7 @@
       "kinds": 35,
       "places": 40,
       "landmarks": 34,
-      "buildMs": 562
+      "buildMs": 447
     },
     "movement": {
       "speed": 5.28,
@@ -47,7 +47,7 @@
       "places": "40/40",
       "directions": 4,
       "goal": false,
-      "ms": 652
+      "ms": 552
     },
     "density": {
       "samples": 300,
@@ -73,7 +73,8 @@
         "reached": true,
         "seconds": 109.5,
         "walkedM": 530,
-        "distM": 555
+        "distM": 555,
+        "doneS": null
       }
     },
     "verbs": [

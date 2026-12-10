@@ -1,14 +1,14 @@
 import * as E from './engine/index.js';
 
 export const meta = {
-  id: 'lava-tide-isles',
+  id: 'lava-tide-isles-bellcape',
   contract: 'openworld/2',
   engine: '0.4.1',
   hero: true,
   tickRate: E.TICK_RATE,
   verbs: ['pour', 'ditch', 'net', 'sow'],
   controls: {
-    a: '跳（这一界没有滑翔，风托不住人）',
+    a: '跳；这一界没有滑翔，风托不住人',
     b: '引水：花一点水冷却前方热壳、在熔岩边浇出石台、喷出蒸汽',
     x: '按住开渠：在温壳或潮泥上开沟，沟边渗水变冷',
     y: '撒网：先浸湿，再撒出，两秒内再按一次收网拖人',
@@ -49,6 +49,7 @@ const ITEMS = {
   hook: { id: 'hook', name: '船钩', kind: 'weapon', type: 'blade', dmg: 2.5, color: '#6a5a4a', text: '弯钩勾船板，也勾人' },
   axe: { id: 'axe', name: '板斧', kind: 'weapon', type: 'heavy', dmg: 4, color: '#4b4a52', text: '砍缆绳的斧，慢，一下就把人打得站不住' },
   crossbow: { id: 'crossbow', name: '弩', kind: 'weapon', type: 'bow', dmg: 2, color: '#7a5a3a', text: '在汽外打你；你在汽里它打不着' },
+  bellhammer: { id: 'bellhammer', name: '钟锤', kind: 'weapon', type: 'heavy', dmg: 3, color: '#c9a24a', text: '铸铜的锤，沉；砸得开人，也敲得响钟' },
   fishmail: { id: 'fishmail', name: '鱼皮甲', kind: 'armor', def: 0.2, mods: { swim: 0.1 }, color: '#4a6f8a', text: '挡两成伤，在水里不拖人' },
   shellmail: { id: 'shellmail', name: '硫壳甲', kind: 'armor', def: 0.35, mods: { speed: -0.05 }, color: '#d8cf7a', text: '沉，可它把热气也一起挡在外头' },
   rayhide: { id: 'rayhide', name: '熔鳐皮', kind: 'armor', def: 0.15, mods: { speed: 0.05 }, color: '#b05a4a', text: '薄而有弹性，贴着热气也不烫' },
@@ -84,7 +85,9 @@ const PLACE_TEXT = {
   spring: '发白的硫坡，泉眼十二秒冲一次四十米高的汽柱。泼水进去会喷呛汽。',
   raft: '一片灰白的浮石在岩浆上慢慢转，边上立着一根撑篙。',
   watchtower: '十二米的石塔，顶上一口铜钟和一张潮表。敲钟把耕潮人叫回高处，也会把抢潮的人引来。',
-  heart: '一圈黑石环，中间一根不停喷红柱的锥，环里挂着一口潮钟。',
+  heart: '一圈黑石环，环心空着钟座，石上刻着「钟在对岸」。真正的潮钟在火海对岸的钟岬。',
+  bellfoundry: '半开的石棚，泥范、铜锭和三排刻痕木牌；守钟人只认三茬与九穗谷。',
+  bellcape: '火海对岸的黑石崖，八米青铜钟架；崖脚一道九十米黑滩只在低潮露出。',
 };
 
 const MESSAGES = {
@@ -93,6 +96,7 @@ const MESSAGES = {
   'verb:ditch': '开渠：沟底渗水，两侧冷下来',
   'verb:net': '撒网',
   'verb:sow': '播下一把谷',
+  'verb:ring': '九声钟响压过火海',
   'tide-low': '落潮了，黑滩一层层露出来',
   'tide-pre': '涨潮前的热风来了，壳开始发红',
   'tide-high': '涨潮了，低处的石面都盖回熔岩',
@@ -127,13 +131,20 @@ const MESSAGES = {
   'no-grain': '没有谷可播了',
   'not-warm': '这里还太烫，种不下去',
   'place-found': '在手记上记下了这处地方',
+  'credit': '木牌上多刻一道：这一茬算你的',
+  'hammer-got': '守钟人把钟锤交到你手里：沉甸甸的',
+  'need-credits': '守钟人摇头：木牌上还差几道刻痕',
+  'need-grain': '守钟人看着谷堆：还差几穗',
+  'need-hammer': '钟只认钟锤：先去铸钟棚换锤',
+  'foundry-talk': '守钟人：钟在对岸的钟岬，低潮过黑滩',
+  'heart-read': '刻石上四个字：钟在对岸',
   'first': '',
 };
 
 const FIRSTS = {
   high: ['涨潮', '熔潮盖过黑滩，低处的石面都成了熔岩；下一潮露出来的是新壳。'],
   low: ['落潮', '黑滩退出来还烫，六七十秒后才温到能种。'],
-  spring: ['大潮', '每第三潮更低四米，熔心的黑石环只露六十秒。'],
+  spring: ['大潮', '每第三潮更低四米，低潮多四十秒，熔心的石脊宽到五米。'],
   raid: ['抢潮', '低潮前一百秒，长船靠滩，专抢立着的谷最多的田。'],
   ditch: ['开渠', '沟底渗水，能把两侧一米冷到二十；沟划到熔岩边会硬出石台。'],
   steam: ['蒸汽', '泼水进热壳会起四米汽云，汽里看不见人。'],
@@ -141,8 +152,13 @@ const FIRSTS = {
   net: ['撒网', '网要先用一点水浸湿；网住后两秒内再按一次收网。'],
   geyser: ['硫喷', '烟林的泉眼每十二秒冲一次，四秒喷、八秒停。'],
   ray: ['熔鳐', '熔鳐跟着潮线游；引上冷石会搁浅、僵住、干死。'],
-  goal: ['潮钟', '熔心的潮钟在等一只手。'],
+  goal: ['潮钟', '熔心的潮钟早已搬到火海对岸的钟岬。'],
   place: ['手记', '走过一处地方，手记里就会记下它。'],
+  credit: ['三茬', '自己播下、撑过四十秒、亲手收下的谷，才算一茬。木牌上多一道刻痕。'],
+  hammer: ['钟锤', '三刻九穗换来的钟锤。趁低潮过钟岬崖脚的黑滩，按 E 敲钟。'],
+  bellcape: ['潮钟岬', '火海对岸的钟岬，崖脚九十米黑滩只在低潮露出。钟只认钟锤。'],
+  heart: ['空钟座', '熔心的钟座空了，石上刻着四个字：钟在对岸。'],
+  ring: ['九声', '九声压过火海，各村的钟一起应和。'],
 };
 
 function addJournal(state, id, title, text) {
@@ -154,7 +170,7 @@ function addJournal(state, id, title, text) {
 function first(state, key) {
   if (!FIRSTS[key] || state.firsts.includes(key)) return;
   state.firsts.push(key);
-  addJournal(state, `first-${key}`, FIRSTS[key][0], FIRSTS[key][1]);
+  addJournal(state, 'first-' + key, FIRSTS[key][0], FIRSTS[key][1]);
 }
 
 const GONE = new WeakMap();
@@ -270,6 +286,19 @@ function refreshTideAround(state, world, pos, radius) {
   }
 }
 
+function pruneHeat(state, world) {
+  const keys = Object.keys(state.heat);
+  if (keys.length <= 4500) return;
+  const p = state.hero.body.pos;
+  const arr = [];
+  for (const k of keys) { const q = colPos(world, Number(k)); arr.push([k, E.distXZ(q, p)]); }
+  arr.sort((a, b) => a[1] - b[1]);
+  const keep = new Set();
+  for (let i = 0; i < arr.length && i < 3500; i++) keep.add(arr[i][0]);
+  for (const k of keys) if (!keep.has(k) && !(state.platformUntil[k] > state.tick)) delete state.heat[k];
+  state.paintDirty = true;
+}
+
 function cycleEnd(state) { const info = tideInfo(state); return (info.index + 1) * info.cycle; }
 
 function drySpot(state, world, near, radius, biome) {
@@ -306,7 +335,7 @@ function farSpot(state, world, near, radius, minFromSpawn) {
 
 function buildFields(state, world) {
   const places = (world.places || []).filter((p) => p.site === 'field');
-  state.fields = places.map((p, i) => ({ id: `field-${i}`, placeId: p.id, pos: [p.pos[0], p.pos[2]], y: p.pos[1], crop: 3, covered: false }));
+  state.fields = places.map((p, i) => ({ id: 'field-' + i, placeId: p.id, pos: [p.pos[0], p.pos[2]], y: p.pos[1], crop: 3, covered: false }));
   if (!state.fields.length) {
     const at = drySpot(state, world, world.spawn, 24, null);
     state.fields.push({ id: 'field-fallback', placeId: null, pos: [at[0], at[2]], y: at[1], crop: 1, covered: false });
@@ -325,10 +354,15 @@ function buildFinds(state, world) {
   const places = world.places || [];
   let otherWeapon = false;
   for (const p of places) {
-    if (p.site === 'wreck') { dropFind(state, world, p, ITEMS.waterskin, 2, 0); dropFind(state, world, p, ITEMS.longhoe, -2, 1); dropFind(state, world, p, ITEMS.saltcharm, 0, -2); }
+    if (p.site === 'wreck') {
+      dropFind(state, world, p, ITEMS.waterskin, 2, 0);
+      dropFind(state, world, p, ITEMS.longhoe, -2, 1);
+      dropFind(state, world, p, ITEMS.saltcharm, 0, -2);
+      dropFind(state, world, p, { ...ITEMS.grain, count: 2 }, 1, 2);
+    }
     if (p.site === 'spring') { dropFind(state, world, p, ITEMS.coldpendant, 1.5, 0); dropFind(state, world, p, ITEMS.shellmail, -1.5, 1); dropFind(state, world, p, ITEMS.coldstone, 0, 2.2); }
     if (p.site === 'watchtower') { dropFind(state, world, p, ITEMS.tidedial, 2, 0); }
-    if (p.site === 'village') { dropFind(state, world, p, ITEMS.fishspear, 4, 0); dropFind(state, world, p, ITEMS.fishmail, -4, 2); dropFind(state, world, p, ITEMS.cake, 0, -4); otherWeapon = true; }
+    if (p.site === 'village') { dropFind(state, world, p, ITEMS.fishspear, 4, 0); dropFind(state, world, p, ITEMS.fishmail, -4, 2); dropFind(state, world, p, ITEMS.cake, 0, -4); dropFind(state, world, p, { ...ITEMS.grain, count: 2 }, -3, -3); otherWeapon = true; }
     if (p.site === 'cistern') { dropFind(state, world, p, ITEMS.waterskin, 1.4, 0); }
   }
   if (!otherWeapon) {
@@ -345,7 +379,7 @@ function spawnFarmers(state, world) {
     const field = fields.length ? fields[i % fields.length] : null;
     const at = drySpot(state, world, home, 8, null);
     state.farmers.push({
-      id: `farmer-${i}`, home: [home[0], home[2]], fieldPos: field ? field.pos.slice() : [home[0], home[2]], fieldId: field ? field.id : null,
+      id: 'farmer-' + i, home: [home[0], home[2]], fieldPos: field ? field.pos.slice() : [home[0], home[2]], fieldId: field ? field.id : null,
       body: E.makeBody({ pos: [at[0], E.topAt(world, at[0], at[2], Infinity, state.gone), at[2]], r: 0.35, h: 1.7, mass: 1 }),
       yaw: E.rand(state) * PI * 2, state: 'home', alive: true, carry: 0, bellAt: -999, respawnAt: 0, workAt: 0,
     });
@@ -363,19 +397,19 @@ function spawnFoes(state, world) {
   let n = 0;
   for (let i = 0; i < state.cfg.raiderCount; i++) {
     const at = farSpot(state, world, base(i), 16, 90);
-    E.addFoe(state, foeDef(RAIDERS[i % RAIDERS.length]), [at[0], at[1], at[2]], `raider-${i}`);
+    E.addFoe(state, foeDef(RAIDERS[i % RAIDERS.length]), [at[0], at[1], at[2]], 'raider-' + i);
     n++;
   }
   for (let i = 0; i < state.cfg.crabCount; i++) {
     const at = farSpot(state, world, base(i + 1), 20, 90);
-    E.addFoe(state, foeDef(CRABS), [at[0], at[1], at[2]], `crab-${i}`);
+    E.addFoe(state, foeDef(CRABS), [at[0], at[1], at[2]], 'crab-' + i);
     n++;
   }
   let guard = 0;
   while (n > 0 && n < 3 && guard++ < 6) {
     const at = farSpot(state, world, world.spawn, 60, 90);
     const def = RAIDERS[n % RAIDERS.length];
-    E.addFoe(state, foeDef(def), [at[0], at[1], at[2]], `extra-raider-${guard}`);
+    E.addFoe(state, foeDef(def), [at[0], at[1], at[2]], 'extra-raider-' + guard);
     n++;
   }
 }
@@ -386,7 +420,7 @@ function spawnGulls(state, world) {
   const homes = springs.length ? springs.map((p) => p.pos) : heart ? [heart.pos] : [world.spawn];
   for (let i = 0; i < state.cfg.gullCount; i++) {
     const h = homes[i % homes.length];
-    state.gulls.push({ id: `gull-${i}`, home: [h[0], h[2]], pos: [h[0], h[1] + 14, h[2]], look: E.randInt(state, 90) });
+    state.gulls.push({ id: 'gull-' + i, home: [h[0], h[2]], pos: [h[0], h[1] + 14, h[2]], look: E.randInt(state, 90) });
   }
 }
 
@@ -401,7 +435,7 @@ function spawnRays(state, world) {
       if (E.distXZ(q, world.spawn) > 80) { at = q; break; }
     }
     if (!at) continue;
-    state.rays.push({ id: `ray-${i}`, body: E.makeBody({ pos: [at[0], Math.max(at[1], state.cfg.tideLow) + 0.5, at[2]], r: 0.6, h: 0.7, grav: 0, mass: 3 }), yaw: E.rand(state) * PI * 2, hp: 5, maxHp: 5, state: 'swim', t: 0, home: [at[0], at[2]], downAt: -999, hurtAt: -999, bit: false });
+    state.rays.push({ id: 'ray-' + i, body: E.makeBody({ pos: [at[0], Math.max(at[1], state.cfg.tideLow) + 0.5, at[2]], r: 0.6, h: 0.7, grav: 0, mass: 3 }), yaw: E.rand(state) * PI * 2, hp: 5, maxHp: 5, state: 'swim', t: 0, home: [at[0], at[2]], downAt: -999, hurtAt: -999, bit: false });
   }
 }
 
@@ -422,7 +456,7 @@ export function init(params, spec, seed) {
     waterMax: Math.round(num(params, 'water_max', 6)),
     waterskinBonus: Math.round(num(params, 'waterskin_bonus', 4)),
     grainMax: Math.round(num(params, 'grain_max', 30)),
-    startGrain: Math.round(num(params, 'start_grain', 3)),
+    startGrain: Math.round(num(params, 'start_grain', 5)),
     ditchMax: num(params, 'ditch_max_m', 8),
     netRange: num(params, 'net_range', 8),
     dayTicks: Math.round(num(params, 'day_s', 600) * T),
@@ -437,6 +471,8 @@ export function init(params, spec, seed) {
     geyserOn: Math.round(num(params, 'geyser_on_s', 4) * T),
     reviveWait: Math.round(num(params, 'revive_wait_s', 1.6) * T),
     calmTicks: Math.round(num(params, 'start_calm_s', 10) * T),
+    marksNeeded: Math.round(num(params, 'marks_needed', 3)),
+    hammerCost: Math.round(num(params, 'hammer_grain_cost', 9)),
   };
   const rng = E.seedRng(seed);
   const state = {
@@ -450,21 +486,36 @@ export function init(params, spec, seed) {
     raidCycle: -1, raid: { active: false, start: -1 }, bells: 0, goalDone: false, seq: 0,
     paintVersion: 0, paintDirty: false, momentCalm: false,
     waterTimer: 0, geyserOn: false, heatPain: 0, msgAt: {}, calmUntil: cfg.calmTicks,
+    harvestCredits: 0, hammerGiven: false, bellRung: false, foundryPos: null, bellPos: null, keeper: null,
   };
   state.hero = Object.assign(E.makeHero({ pos: world.spawn, maxHp: cfg.maxHp, speed: cfg.speed, jump: cfg.jump, climb: 5, items: [ITEMS.hoe, { ...ITEMS.grilled, count: 2 }] }), {
     yaw: 0, water: cfg.waterMax, waterMax: cfg.waterMax, grain: cfg.startGrain,
     safe: world.spawn.slice(), home: world.spawn.slice(), downT: 0, knockouts: 0,
-    hasColdstone: false, hasLonghoe: false, hasWaterskin: false, hasDial: false, hasSail: false, swimTicks: 0,
+    hasColdstone: false, hasLonghoe: false, hasWaterskin: false, hasDial: false, hasSail: false, hasHammer: false, swimTicks: 0,
   });
   buildFields(state, world);
   const villages = (world.places || []).filter((p) => p.site === 'village');
   if (villages.length) state.hero.home = [villages[0].pos[0] + 2, villages[0].pos[1], villages[0].pos[2] + 2];
+  const foundryPlace = (world.places || []).find((p) => p.site === 'bellfoundry');
+  if (foundryPlace) {
+    state.foundryPos = foundryPlace.pos.slice();
+    const kx = foundryPlace.pos[0] + 2;
+    const kz = foundryPlace.pos[2] + 2;
+    const ky = E.topAt(world, kx, kz, Infinity, state.gone);
+    state.keeper = { id: 'bellkeeper', name: '守钟人', pos: [kx, Number.isFinite(ky) ? ky : foundryPlace.pos[1], kz], home: [kx, kz], yaw: 0, state: 'work' };
+  }
+  const bellPlace = (world.places || []).find((p) => p.site === 'bellcape');
+  if (bellPlace) state.bellPos = bellPlace.pos.slice();
+  else {
+    const bellObj = E.objectById(world, 'bellcape');
+    if (bellObj) state.bellPos = bellObj.pos.slice();
+  }
   buildFinds(state, world);
   spawnFarmers(state, world);
   spawnFoes(state, world);
   spawnGulls(state, world);
   spawnRays(state, world);
-  addJournal(state, 'start', '潮耕人', 'Space 跳，J 挥锄，K 格挡，Shift 滚。按 L 引水，把烫壳冷成能走的路，也能在熔岩边浇出石台；按住 U 一边退一边开渠；按 I 先浸网、再撒网、两秒内再按一次收网拖人；E 在温壳上播种，熟了再按 E 收。看村口的潮表石和熔心那根红柱。');
+  addJournal(state, 'start', '潮耕人', 'Space 跳，J 挥锄，K 格挡，Shift 滚。L 引水，U 开渠，I 撒网。E 在温壳上播种，熟了再按 E 收；自己种熟三茬，去火海对岸村尾的铸钟棚交九穗谷换钟锤，再趁低潮过钟岬崖脚的黑滩，按 E 敲响潮钟。潮钟在出生村约五百六十米外的火海对岸。');
   return state;
 }
 
@@ -475,6 +526,7 @@ function syncGear(state) {
   state.hero.hasWaterskin = has('waterskin');
   state.hero.hasDial = has('tidedial');
   state.hero.hasSail = has('sail');
+  state.hero.hasHammer = has('bellhammer');
   state.hero.waterMax = state.cfg.waterMax + (state.hero.hasWaterskin ? state.cfg.waterskinBonus : 0);
   if (state.hero.water > state.hero.waterMax) state.hero.water = state.hero.waterMax;
 }
@@ -482,16 +534,21 @@ function syncGear(state) {
 function addPlot(state, x, z) {
   const y = E.topAt(E.worldOf(state), x, z, Infinity, state.gone);
   state.seq++;
-  state.plots.push({ id: `plot-${state.tick}-${state.seq}`, pos: [x, z], y: Number.isFinite(y) ? y : 1, alive: true, matureAt: state.tick + state.cfg.growTicks, watered: 0, harvestedAt: 0 });
+  state.plots.push({ id: 'plot-' + state.tick + '-' + state.seq, pos: [x, z], y: Number.isFinite(y) ? y : 1, alive: true, matureAt: state.tick + state.cfg.growTicks, watered: 0, harvestedAt: 0, mine: true, credited: false });
 }
 
 function harvestPlot(state, p) {
   p.alive = false;
   p.harvestedAt = state.tick;
-  const n = 2 + E.randInt(state, 3);
+  const n = 3 + E.randInt(state, 2);
   state.hero.grain = Math.min(state.cfg.grainMax, state.hero.grain + n);
+  if (p.mine && !p.credited) {
+    p.credited = true;
+    state.harvestCredits = Math.min(state.cfg.marksNeeded, state.harvestCredits + 1);
+    first(state, 'credit');
+    emit(state, 'credit');
+  }
   emit(state, 'harvest');
-  emit(state, 'verb:sow');
 }
 
 function nearestObject(state, world, pos, kinds, r) {
@@ -535,17 +592,53 @@ function heartAt(state, world, p) {
 function doUse(state, world) {
   const hero = state.hero;
   const p = hero.body.pos;
+  if (state.bellPos && E.distXZ(state.bellPos, p) < 12) {
+    if (state.goalDone) { emit(state, 'bell'); return; }
+    if (E.countItem(state, 'bellhammer') > 0 || hero.hasHammer) {
+      state.goalDone = true;
+      state.bellRung = true;
+      state.status = 'won';
+      state.endReason = '九声压过火海';
+      first(state, 'bellcape');
+      first(state, 'ring');
+      emit(state, 'goal');
+      emit(state, 'verb:ring');
+      return;
+    }
+    first(state, 'bellcape');
+    emit(state, 'need-hammer');
+    return;
+  }
+  if (state.foundryPos && E.distXZ(state.foundryPos, p) < 9) {
+    if (E.countItem(state, 'bellhammer') > 0 || hero.hasHammer) { emit(state, 'foundry-talk'); return; }
+    if (state.harvestCredits < state.cfg.marksNeeded) { emit(state, 'need-credits'); return; }
+    if (hero.grain < state.cfg.hammerCost) { emit(state, 'need-grain'); return; }
+    hero.grain -= state.cfg.hammerCost;
+    E.giveItem(state, { ...ITEMS.bellhammer, count: 1 });
+    state.hammerGiven = true;
+    first(state, 'hammer');
+    emit(state, 'hammer-got');
+    return;
+  }
   const heart = heartAt(state, world, p);
   if ((heart.place && E.distXZ(heart.place.pos, p) < 16) || (heart.obj && E.distXZ(heart.obj.pos, p) < 16)) {
-    if (!state.goalDone) { state.goalDone = true; first(state, 'goal'); emit(state, 'goal'); }
-    else emit(state, 'bell');
+    first(state, 'heart');
+    emit(state, 'heart-read');
     return;
   }
   const slate = nearestObject(state, world, p, ['slate'], 3.2);
   if (slate) {
-    const lines = ['潮水三百秒一轮：低一百五十秒，涨前三十秒发烫，高九十秒。', '新露的壳一百热，六十秒后才温到能种；四十以下才安全。', '低潮前一百秒长船靠滩，专抢立着的谷最多的田。', '大潮每第三潮：再低三四米，熔心的石环只露六十秒。', '水泼热壳会冷三格并起汽；水碰熔岩边能浇出站二十五秒的石台。'];
-    const n = Number((slate.id.match(/\d+/) || [1])[0]);
-    const fresh = addJournal(state, `slate-${slate.id}`, '潮表石', lines[(n - 1) % lines.length]);
+    const lines = [
+      '潮水三百秒一轮：低一百五十秒，涨前三十秒发烫，高九十秒。',
+      '新露的壳一百热，六十秒后才温到能种；四十以下才安全。',
+      '低潮前一百秒长船靠滩，专抢立着的谷最多的田。',
+      '大潮每第三潮：再低四米，低潮多四十秒，石脊宽到五米。',
+      '潮钟在火海对岸的钟岬：自己种熟三茬、交九穗谷换钟锤，趁低潮过黑滩。',
+    ];
+    const sid = String(slate.id);
+    const parts = sid.split('-');
+    const n = Number(parts[parts.length - 1]) || 1;
+    const fresh = addJournal(state, 'slate-' + slate.id, '潮表石', lines[(n - 1) % lines.length]);
     if (!state.read.includes(slate.id)) state.read.push(slate.id);
     emit(state, fresh ? 'verb:read' : 'reread');
     return;
@@ -566,9 +659,9 @@ function doUse(state, world) {
       return;
     }
   }
-  if (tideInfo(state).phase === 'low') {
+  if (tideInfo(state).phase === 'low' && nearestObject(state, world, p, ['grain'], 3.2)) {
     for (const f of state.fields) {
-      if (f.crop > 0 && Math.hypot(f.pos[0] - p[0], f.pos[1] - p[2]) < 5) {
+      if (f.crop > 0 && Math.hypot(f.pos[0] - p[0], f.pos[1] - p[2]) < 6) {
         f.crop = Math.max(0, f.crop - 1);
         hero.grain = Math.min(state.cfg.grainMax, hero.grain + 1 + E.randInt(state, 2));
         emit(state, 'harvest-field');
@@ -617,7 +710,7 @@ function doPour(state, world) {
         state.heat[i] = { m: 'cold', h: 0, last: state.tick };
         state.coldUntil[i] = state.tick + 25 * T;
         state.platformUntil[i] = state.tick + 25 * T;
-        state.platforms.push({ id: `plat-${i}-${state.tick}`, i, pos: [x, E.topAt(world, x, z, Infinity, state.gone), z], t: state.tick });
+        state.platforms.push({ id: 'plat-' + i + '-' + state.tick, i, pos: [x, E.topAt(world, x, z, Infinity, state.gone), z], t: state.tick });
         state.paintDirty = true;
       } else {
         state.heat[i] = { m: 'cold', h: 0, last: state.tick };
@@ -627,7 +720,7 @@ function doPour(state, world) {
     }
   }
   const y = E.topAt(world, cx, cz, Infinity, state.gone);
-  state.steams.push({ id: `steam-${state.tick}`, pos: [cx, Number.isFinite(y) ? y + 1 : p[1] + 1, cz], r: 4, until: state.tick + 4 * T });
+  state.steams.push({ id: 'steam-' + state.tick, pos: [cx, Number.isFinite(y) ? y + 1 : p[1] + 1, cz], r: 4, until: state.tick + 4 * T });
   if (state.steams.length > 16) state.steams.shift();
   first(state, 'steam');
   for (const foe of state.foes) {
@@ -646,7 +739,7 @@ function doPour(state, world) {
   }
   const spring = nearestObject(state, world, [cx, p[1], cz], ['spring'], 4);
   if (spring) {
-    state.steams.push({ id: `springsteam-${state.tick}`, pos: [spring.pos[0], spring.pos[1] + 2, spring.pos[2]], r: 6, until: state.tick + 5 * T });
+    state.steams.push({ id: 'springsteam-' + state.tick, pos: [spring.pos[0], spring.pos[1] + 2, spring.pos[2]], r: 6, until: state.tick + 5 * T });
     for (const foe of state.foes) if (foe.state !== 'down' && foe.body && E.distXZ(foe.body.pos, spring.pos) < 6) E.damageFoe(state, foe, 1, spring.pos, 3);
     emit(state, 'geyser');
   }
@@ -731,7 +824,7 @@ function stepDitch(state, world, inp) {
         state.heat[j] = { m: 'cold', h: 0, last: state.tick };
         state.platformUntil[j] = state.tick + 999999 * T;
         state.coldUntil[j] = state.tick + 999999 * T;
-        state.platforms.push({ id: `ditchplat-${j}`, i: j, pos: colPos(world, j), t: state.tick });
+        state.platforms.push({ id: 'ditchplat-' + j, i: j, pos: colPos(world, j), t: state.tick });
       }
     }
     state.ditch.hitLava = true;
@@ -824,7 +917,8 @@ function stepPlots(state, world) {
     for (const f of state.fields) {
       const covered = info.level > f.y + 0.2;
       if (covered && !f.covered) { f.covered = true; f.crop = 0; emit(state, 'field-flood'); first(state, 'high'); }
-      if (!covered && f.covered) { f.covered = false; f.crop = 0; }
+      if (!covered && f.covered) { f.covered = false; f.crop = 3; }
+      if (!covered && f.crop <= 0) f.crop = 3;
     }
   }
 }
@@ -862,6 +956,28 @@ function stepFarmers(state, world) {
     E.moveBody(world, f.body, [], near ? E.DT : E.DT * 5, goneSet(state));
     if (!Number.isFinite(f.body.pos[1]) || f.body.pos[1] < world.waterLevel - 8) f.body.pos = [f.home[0], E.topAt(world, f.home[0], f.home[1]), f.home[1]];
   }
+}
+
+function stepKeeper(state, world) {
+  const k = state.keeper;
+  if (!k) return;
+  const info = tideInfo(state);
+  k.state = info.phase === 'low' ? 'watch' : 'work';
+  const p = state.hero.body.pos;
+  const near = E.distXZ(k.pos, p) < NEAR;
+  if (!near && state.tick % 30 !== 0) return;
+  const target = info.phase === 'low' ? [k.home[0] + Math.sin(state.tick / 300) * 3, k.home[1] + Math.cos(state.tick / 300) * 3] : k.home;
+  const dx = target[0] - k.pos[0];
+  const dz = target[1] - k.pos[2];
+  const l = Math.hypot(dx, dz);
+  if (l > 0.5) {
+    const sp = Math.min(l, 1.4 * E.DT * (near ? 1 : 5));
+    k.pos[0] += (dx / l) * sp;
+    k.pos[2] += (dz / l) * sp;
+    k.yaw = Math.atan2(dx, dz);
+  }
+  const y = E.topAt(world, k.pos[0], k.pos[2], Infinity, state.gone);
+  if (Number.isFinite(y)) k.pos[1] = y;
 }
 
 function stepGulls(state, world) {
@@ -990,7 +1106,7 @@ function startRaid(state, world, info) {
       if (state.foes.length >= state.cfg.maxFoes) break;
       const at = farSpot(state, world, base, 16, 90);
       const def = RAIDERS[added % RAIDERS.length];
-      E.addFoe(state, foeDef(def), [at[0], at[1], at[2]], `raid-${info.index}-${added}`);
+      E.addFoe(state, foeDef(def), [at[0], at[1], at[2]], 'raid-' + info.index + '-' + added);
       added++;
     }
   }
@@ -1007,7 +1123,7 @@ function updateTide(state, world) {
       emit(state, info.big ? 'springtide' : 'tide-low');
       first(state, 'low');
       if (info.big) first(state, 'spring');
-      for (const f of state.fields) { f.covered = false; f.crop = 0; }
+      for (const f of state.fields) { f.covered = false; f.crop = 3; }
     } else if (info.phase === 'pre') emit(state, 'tide-pre');
     else if (info.phase === 'high') { emit(state, 'tide-high'); first(state, 'high'); }
   }
@@ -1057,7 +1173,7 @@ function stepPlaces(state, world) {
     if (state.found.includes(pl.id)) continue;
     state.found.push(pl.id);
     const name = pl.name || '一处地方';
-    addJournal(state, `place-${pl.id}`, `发现${name}`, PLACE_TEXT[pl.site] || '这里有些什么。');
+    addJournal(state, 'place-' + pl.id, '发现' + name, PLACE_TEXT[pl.site] || '这里有些什么。');
     emit(state, 'place-found');
     first(state, 'place');
     if (state.found.length > 300) state.found.shift();
@@ -1080,7 +1196,7 @@ function collectMessages(state) {
     if (!text && e.startsWith('hero:loot:')) {
       const id = e.slice(10);
       const it = state.hero.bag.find((x) => x.id === id);
-      if (it) text = `捡到${it.name}`;
+      if (it) text = '捡到' + it.name;
     }
     if (!text) continue;
     const last = state.msgAt[e] === undefined ? -99999 : state.msgAt[e];
@@ -1101,6 +1217,7 @@ export function step(state, action) {
   const hero = state.hero;
   refreshTideAround(state, world, hero.body.pos, 12);
   if (state.tick % 10 === 0) refreshTideAround(state, world, hero.body.pos, 30);
+  if (state.tick % 300 === 0) pruneHeat(state, world);
   syncGear(state);
   if (!hero.down) {
     if (inp.pressed.b) doPour(state, world);
@@ -1133,6 +1250,7 @@ export function step(state, action) {
   stepFoeTide(state, world);
   stepPlots(state, world);
   stepFarmers(state, world);
+  stepKeeper(state, world);
   stepGulls(state, world);
   stepRays(state, world);
   stepGeyser(state, world);
@@ -1164,12 +1282,21 @@ function paintOf(state) {
 function promptFor(state, world) {
   const hero = state.hero;
   const p = hero.body.pos;
+  if (state.bellPos && E.distXZ(state.bellPos, p) < 12) {
+    return E.countItem(state, 'bellhammer') > 0 || hero.hasHammer ? 'E 敲响潮钟' : 'E 敲钟（需钟锤）';
+  }
+  if (state.foundryPos && E.distXZ(state.foundryPos, p) < 9) {
+    if (E.countItem(state, 'bellhammer') > 0 || hero.hasHammer) return 'E 与守钟人说话';
+    if (state.harvestCredits >= state.cfg.marksNeeded && hero.grain >= state.cfg.hammerCost) return 'E 交三刻九穗换钟锤';
+    return 'E 见守钟人';
+  }
   const heart = heartAt(state, world, p);
-  if ((heart.place && E.distXZ(heart.place.pos, p) < 16) || (heart.obj && E.distXZ(heart.obj.pos, p) < 16)) return state.goalDone ? 'E 再敲潮钟' : 'E 敲响潮钟';
+  if ((heart.place && E.distXZ(heart.place.pos, p) < 16) || (heart.obj && E.distXZ(heart.obj.pos, p) < 16)) return 'E 读刻石「钟在对岸」';
   if (nearestObject(state, world, p, ['slate'], 3.2)) return state.read.length ? 'E 再读潮表石' : 'E 读潮表石';
   if (nearestObject(state, world, p, ['bell', 'tower'], 5)) return 'E 敲钟';
   if (nearestObject(state, world, p, ['dome', 'spring', 'pool'], 4)) return 'E 灌水';
   for (const plot of state.plots) if (plot.alive && plot.matureAt <= state.tick && Math.hypot(plot.pos[0] - p[0], plot.pos[1] - p[2]) < 2.4) return 'E 收谷';
+  if (tideInfo(state).phase === 'low' && nearestObject(state, world, p, ['grain'], 3.2)) return 'E 抢收田里的谷';
   const rec = peekColumn(state, world, p[0], p[2]);
   if (rec && rec.m !== 'lava' && rec.h < 40) return hero.grain > 0 ? 'E 播种' : '没有谷可播';
   if (nearestObject(state, world, p, ['hut'], 4)) return 'E 歇脚';
@@ -1186,9 +1313,12 @@ export function observe(state) {
     if (!f.alive || E.distXZ(f.body.pos, p) > NEAR) continue;
     entities.push({ id: f.id, kind: 'farmer', name: '耕潮人', shape: 'humanoid', pos: f.body.pos.slice(), yaw: f.yaw, size: [0.7, 1.7, 0.7], color: '#8a9a6a', hostile: false, state: f.state === 'flee' ? 'flee' : f.state === 'field' ? 'work' : 'walk' });
   }
+  if (state.keeper && E.distXZ(state.keeper.pos, p) <= NEAR) {
+    entities.push({ id: 'bellkeeper', kind: 'keeper', name: '守钟人', shape: 'humanoid', pos: state.keeper.pos.slice(), yaw: state.keeper.yaw, size: [0.75, 1.8, 0.75], color: '#c9a24a', hostile: false, state: state.keeper.state });
+  }
   for (const f of state.fields) {
     if (f.covered || f.crop <= 0 || E.distXZ([f.pos[0], f.y, f.pos[1]], p) > NEAR) continue;
-    for (let k = -1; k <= 1; k++) entities.push({ id: `${f.id}-g${k}`, kind: 'grain', shape: 'bush', pos: [f.pos[0] + k * 3, f.y, f.pos[1]], yaw: 0, size: [2.4, 1.1, 0.8], color: '#9fbf5a', hostile: false, state: 'grow' });
+    for (let k = -1; k <= 1; k++) entities.push({ id: f.id + '-g' + k, kind: 'grain', shape: 'bush', pos: [f.pos[0] + k * 3, f.y, f.pos[1]], yaw: 0, size: [2.4, 1.1, 0.8], color: '#9fbf5a', hostile: false, state: 'grow' });
   }
   for (const plot of state.plots) {
     if (!plot.alive || E.distXZ([plot.pos[0], plot.y, plot.pos[1]], p) > NEAR) continue;
@@ -1204,8 +1334,8 @@ export function observe(state) {
     const phase = state.tick % state.cfg.geyserEvery;
     const on = phase < state.cfg.geyserOn;
     const soon = phase >= state.cfg.geyserEvery - 16;
-    if (on) entities.push({ id: `geyser-${pl.id}`, kind: 'geyser', shape: 'cone', pos: [pl.pos[0], pl.pos[1] + 2, pl.pos[2]], yaw: 0, size: [3, 38, 3], color: '#e8eeee', alpha: 0.5, hostile: true, state: 'spout' });
-    else if (soon) entities.push({ id: `geyser-${pl.id}`, kind: 'geyser', shape: 'cone', pos: [pl.pos[0], pl.pos[1] + 2, pl.pos[2]], yaw: 0, size: [1.6, 5, 1.6], color: '#f0f4f0', alpha: 0.35, hostile: true, state: 'warn' });
+    if (on) entities.push({ id: 'geyser-' + pl.id, kind: 'geyser', shape: 'cone', pos: [pl.pos[0], pl.pos[1] + 2, pl.pos[2]], yaw: 0, size: [3, 38, 3], color: '#e8eeee', alpha: 0.5, hostile: true, state: 'spout' });
+    else if (soon) entities.push({ id: 'geyser-' + pl.id, kind: 'geyser', shape: 'cone', pos: [pl.pos[0], pl.pos[1] + 2, pl.pos[2]], yaw: 0, size: [1.6, 5, 1.6], color: '#f0f4f0', alpha: 0.35, hostile: true, state: 'warn' });
   }
   for (const r of state.rays) {
     if (r.hp <= 0 || E.distXZ(r.body.pos, p) > NEAR) continue;
@@ -1215,7 +1345,7 @@ export function observe(state) {
     if (E.distXZ(g.pos, p) > NEAR * 1.4) continue;
     for (let i = 0; i < 5; i++) {
       const a = state.tick / 20 + (i * PI * 2) / 5;
-      entities.push({ id: `${g.id}-${i}`, kind: 'gull', shape: 'cone', pos: [g.pos[0] + Math.sin(a) * 4, g.pos[1] + (i % 3) * 0.6, g.pos[2] + Math.cos(a) * 4], yaw: a + PI / 2, size: [0.35, 0.35, 0.55], color: '#e8e0d0', hostile: false, state: 'fly' });
+      entities.push({ id: g.id + '-' + i, kind: 'gull', shape: 'cone', pos: [g.pos[0] + Math.sin(a) * 4, g.pos[1] + (i % 3) * 0.6, g.pos[2] + Math.cos(a) * 4], yaw: a + PI / 2, size: [0.35, 0.35, 0.55], color: '#e8e0d0', hostile: false, state: 'fly' });
     }
   }
   for (const plat of state.platforms) {
@@ -1228,7 +1358,7 @@ export function observe(state) {
     const i = Number(dk[n]);
     const q = colPos(world, i);
     if (E.distXZ(q, p) > NEAR) continue;
-    entities.push({ id: `ditch-${dk[n]}`, kind: 'ditch', shape: 'flat', pos: [q[0], q[1] + 0.05, q[2]], yaw: 0, size: [1.8, 0.12, 1.8], color: '#4a6f8a', hostile: false, state: 'water' });
+    entities.push({ id: 'ditch-' + dk[n], kind: 'ditch', shape: 'flat', pos: [q[0], q[1] + 0.05, q[2]], yaw: 0, size: [1.8, 0.12, 1.8], color: '#4a6f8a', hostile: false, state: 'water' });
   }
   entities.push(...E.kitEntities(state, p, NEAR));
   const info = tideInfo(state);
@@ -1241,13 +1371,15 @@ export function observe(state) {
   const place = E.placesNear(world, p[0], p[2], 6)[0];
   const heart = heartAt(state, world, p);
   const marks = [];
+  if (state.bellPos) marks.push({ id: 'mark-bell', label: '潮钟岬', pos: state.bellPos.slice() });
+  if (heart.place) marks.push({ id: 'mark-heart', label: '熔心红柱', pos: heart.place.pos.slice() });
+  else if (heart.obj) marks.push({ id: 'mark-heart', label: '熔心红柱', pos: heart.obj.pos.slice() });
+  if (state.foundryPos) marks.push({ id: 'mark-foundry', label: '铸钟棚', pos: state.foundryPos.slice() });
   for (const pl of E.placesNear(world, p[0], p[2], 300)) {
-    if (marks.length >= 3) break;
-    if (heart.place && pl.id === heart.place.id) continue;
-    marks.push({ id: `mark-${pl.id}`, label: pl.name, pos: pl.pos.slice() });
+    if (marks.length >= 4) break;
+    if (marks.some((m) => m.id === 'mark-' + pl.id)) continue;
+    marks.push({ id: 'mark-' + pl.id, label: pl.name, pos: pl.pos.slice() });
   }
-  if (heart.place) marks.unshift({ id: 'mark-heart', label: '熔心红柱', pos: heart.place.pos.slice() });
-  else if (heart.obj) marks.unshift({ id: 'mark-heart', label: '熔心红柱', pos: heart.obj.pos.slice() });
   const next = info.phase === 'low' ? info.lowT - info.t : info.phase === 'pre' ? info.lowT + info.preT - info.t : info.phase === 'rise' ? info.lowT + info.preT + info.riseT - info.t : info.cycle - info.t;
   const dp = (state.tick % state.cfg.dayTicks) / state.cfg.dayTicks;
   const dawn = dp < 0.08;
@@ -1266,8 +1398,8 @@ export function observe(state) {
     abilities: ['pour', 'ditch', 'net', 'sow'],
     entities,
     objectives: [],
-    goal: heart.place || heart.obj ? { label: state.goalDone ? '潮钟已响' : '走到熔心，敲响潮钟', pos: (heart.place || heart.obj).pos.slice(), done: state.goalDone } : null,
-    marks,
+    goal: state.bellPos ? { label: state.goalDone ? '潮钟已响（九声压过火海）' : '种熟三茬谷，换钟锤，过黑滩，敲响潮钟', pos: state.bellPos.slice(), done: state.goalDone } : null,
+    marks: marks.slice(0, 4),
     journal: state.journal.map((j) => ({ ...j })),
     prompt: promptFor(state, world),
     region: place ? place.name : biome && BIOME_NAMES[biome] ? BIOME_NAMES[biome] : biome || null,
@@ -1278,10 +1410,12 @@ export function observe(state) {
     hud: [
       { label: '时辰', value: dp < 0.08 ? '清晨' : dp < 0.55 ? '白天' : dp < 0.68 ? '黄昏' : '夜' },
       { label: '潮', value: info.big ? '大潮' : info.phase === 'low' ? '低潮' : info.phase === 'pre' ? '涨前' : info.phase === 'rise' ? '涨潮' : '高潮' },
-      { label: '水位', value: `${info.level.toFixed(1)}m` },
-      { label: '下一次', value: `${Math.max(0, Math.ceil(next / T))}s` },
-      { label: '脚下', value: heat ? heat.m === 'lava' ? '熔岩' : heat.h > 60 ? `热${Math.round(heat.h)}` : heat.h > 25 ? `温${Math.round(heat.h)}` : '冷' : '老岩' },
-      { label: '田', value: `${state.fields.reduce((n, f) => n + (f.covered ? 0 : f.crop), 0) + state.plots.filter((x) => x.alive).length}` },
+      { label: '水位', value: info.level.toFixed(1) + 'm' },
+      { label: '下一次', value: Math.max(0, Math.ceil(next / T)) + 's' },
+      { label: '脚下', value: heat ? heat.m === 'lava' ? '熔岩' : heat.h > 60 ? '热' + Math.round(heat.h) : heat.h > 25 ? '温' + Math.round(heat.h) : '冷' : '老岩' },
+      { label: '田', value: String(state.fields.reduce((n, f) => n + (f.covered ? 0 : f.crop), 0) + state.plots.filter((x) => x.alive).length) },
+      { label: '刻痕', value: state.harvestCredits + '/' + state.cfg.marksNeeded },
+      { label: '钟锤', value: hero.hasHammer ? '有' : '无' },
     ],
     sky: {
       color: skyColor, light,
@@ -1297,9 +1431,10 @@ export function status(state) { return state.status; }
 export function hashState(state) { return E.hashValue(state); }
 
 export function unlockAll(state) {
-  for (const id of ['fishspear', 'hook', 'axe', 'crossbow', 'fishmail', 'shellmail', 'rayhide', 'saltcharm', 'coldpendant', 'waterskin', 'longhoe', 'tidedial', 'sail', 'coldstone', 'cake']) {
+  for (const id of ['fishspear', 'hook', 'axe', 'crossbow', 'fishmail', 'shellmail', 'rayhide', 'saltcharm', 'coldpendant', 'waterskin', 'longhoe', 'tidedial', 'sail', 'coldstone', 'cake', 'bellhammer']) {
     if (!E.countItem(state, id)) E.giveItem(state, ITEMS[id]);
   }
+  state.harvestCredits = state.cfg.marksNeeded;
   state.hero.grain = state.cfg.grainMax;
   state.hero.water = state.cfg.waterMax + state.cfg.waterskinBonus;
   return state;
@@ -1310,7 +1445,7 @@ function check(name, fn) {
     const detail = fn();
     return { name, pass: detail === true, detail: detail === true ? '' : String(detail) };
   } catch (e) {
-    return { name, pass: false, detail: `threw: ${e.message}` };
+    return { name, pass: false, detail: 'threw: ' + e.message };
   }
 }
 
@@ -1340,7 +1475,7 @@ export const moments = [
       s.hero.yaw = 0;
       s.hero.grain = 3;
       s.momentStartGrain = 3;
-      s.plots = [{ id: 'moment-plot', pos: [16, 16], y: 1, alive: true, matureAt: 0, watered: 0, harvestedAt: 0 }];
+      s.plots = [{ id: 'moment-plot', pos: [16, 16], y: 1, alive: true, matureAt: 0, watered: 0, harvestedAt: 0, mine: true, credited: false }];
       const w = E.worldOf(s);
       const hi = idx(w, 16, 16);
       s.heat[hi] = { m: 'cold', h: 0, last: s.tick };
@@ -1406,7 +1541,7 @@ export function selfTests() {
       s.heat[i] = { m: 'hot', h: 100, last: 0 };
       step(s, { b: true });
       const rec = s.heat[i];
-      return s.events.includes('verb:pour') && s.hero.water === 5 && rec && rec.h <= 5 && s.steams.length > 0 ? true : `water ${s.hero.water}, rec ${rec && rec.h}, steam ${s.steams.length}, events ${s.events.join(',')}`;
+      return s.events.includes('verb:pour') && s.hero.water === 5 && rec && rec.h <= 5 && s.steams.length > 0 ? true : 'water ' + s.hero.water + ', rec ' + (rec && rec.h) + ', steam ' + s.steams.length + ', events ' + s.events.join(',');
     }),
     check('ditch: holding U on warm ground cuts a ditch and emits the verb once', () => {
       const s = init({ ...quiet }, testWorld(), 1);
@@ -1417,7 +1552,7 @@ export function selfTests() {
       step(s, { x: true });
       const got = s.events.includes('verb:ditch');
       run(s, 20, { x: true });
-      return got && Object.keys(s.ditches).length > 0 ? true : `event ${got}, ditches ${Object.keys(s.ditches).length}`;
+      return got && Object.keys(s.ditches).length > 0 ? true : 'event ' + got + ', ditches ' + Object.keys(s.ditches).length;
     }),
     check('net: wet, throw, pull; it spends water and pulls a target closer', () => {
       const s = init({ ...quiet }, testWorld(), 1);
@@ -1431,7 +1566,7 @@ export function selfTests() {
       const target = !!s.net.target;
       step(s, {});
       step(s, { y: true });
-      return wet && target && s.net.pulledAt > 0 && E.distXZ(foe.body.pos, s.hero.body.pos) < start - 2 ? true : `wet ${wet}, target ${target}, pull ${s.net.pulledAt}, d ${E.distXZ(foe.body.pos, s.hero.body.pos).toFixed(2)}`;
+      return wet && target && s.net.pulledAt > 0 && E.distXZ(foe.body.pos, s.hero.body.pos) < start - 2 ? true : 'wet ' + wet + ', target ' + target + ', pull ' + s.net.pulledAt + ', d ' + E.distXZ(foe.body.pos, s.hero.body.pos).toFixed(2);
     }),
     check('sow: E on warm ground spends grain and makes a growing row', () => {
       const s = init({ ...quiet }, testWorld(), 1);
@@ -1440,14 +1575,14 @@ export function selfTests() {
       const i = idx(world, 16, 16);
       s.heat[i] = { m: 'warm', h: 20, last: 0 };
       step(s, { use: true });
-      return s.events.includes('verb:sow') && s.hero.grain === 2 && s.plots.length === 1 ? true : `grain ${s.hero.grain}, plots ${s.plots.length}, events ${s.events.join(',')}`;
+      return s.events.includes('verb:sow') && s.hero.grain === 2 && s.plots.length === 1 ? true : 'grain ' + s.hero.grain + ', plots ' + s.plots.length + ', events ' + s.events.join(',');
     }),
     check('tide: high is above low, and every third low drops deeper', () => {
       const s = init({ ...quiet }, testWorld(), 1);
       s.tick = 10; const a = tideInfo(s);
       s.tick = Math.round(s.cfg.tideCycle * 0.9); const b = tideInfo(s);
       s.tick = s.cfg.tideCycle * 2 + 10; const c = tideInfo(s);
-      return a.phase === 'low' && a.level < b.level && c.big && c.level < a.level ? true : `low ${a.level} ${a.phase}, high ${b.level} ${b.phase}, spring ${c.level} big ${c.big}`;
+      return a.phase === 'low' && a.level < b.level && c.big && c.level < a.level ? true : 'low ' + a.level + ' ' + a.phase + ', high ' + b.level + ' ' + b.phase + ', spring ' + c.level + ' big ' + c.big;
     }),
     check('crust: hot column cools to cold when the tide pours over it', () => {
       const s = init({ ...quiet }, testWorld(), 1);
@@ -1457,7 +1592,7 @@ export function selfTests() {
       s.heat[i] = { m: 'hot', h: 90, last: 0 };
       step(s, { b: true });
       const rec = s.heat[i];
-      return rec && rec.m === 'cold' && rec.h === 0 ? true : `rec ${rec && rec.m}/${rec && rec.h}`;
+      return rec && rec.m === 'cold' && rec.h === 0 ? true : 'rec ' + (rec && rec.m) + '/' + (rec && rec.h);
     }),
     check('raid: the low tide brings boats, and the world event is reported', () => {
       const s = init({ ...quiet, raid_boats: 1 }, testWorld(), 1);
@@ -1465,7 +1600,7 @@ export function selfTests() {
       s.tick = s.cfg.tideCycle + 10;
       const before = s.foes.length;
       startRaid(s, world, tideInfo(s));
-      return s.events.includes('raid') && s.foes.length > before ? true : `events ${s.events.join(',')}, foes ${before}->${s.foes.length}`;
+      return s.events.includes('raid') && s.foes.length > before ? true : 'events ' + s.events.join(',') + ', foes ' + before + '->' + s.foes.length;
     }),
     check('inhabitants: a farmer works the field at low tide and flees a raider with the bell', () => {
       const s = init({ ...quiet }, testWorld(), 1);
@@ -1477,7 +1612,7 @@ export function selfTests() {
       E.addFoe(s, { ...RAIDERS[0], hp: 4, dmg: 0, notice: 20, roam: 0, drops: [] }, [20, 1, 18], 'threat');
       s.events = [];
       stepFarmers(s, world);
-      return work && s.farmers[0].state === 'flee' && s.events.includes('bell') ? true : `work ${work}, state ${s.farmers[0].state}, events ${s.events.join(',')}`;
+      return work && s.farmers[0].state === 'flee' && s.events.includes('bell') ? true : 'work ' + work + ', state ' + s.farmers[0].state + ', events ' + s.events.join(',');
     }),
     check('world event: every third tide rings the spring tide event', () => {
       const s = init({ ...quiet }, testWorld(), 1);
@@ -1485,14 +1620,14 @@ export function selfTests() {
       s.tick = s.cfg.tideCycle * 2 + 10;
       s.tidePhase = '';
       updateTide(s, world);
-      return s.events.includes('springtide') && s.bigTide ? true : `events ${s.events.join(',')}, big ${s.bigTide}`;
+      return s.events.includes('springtide') && s.bigTide ? true : 'events ' + s.events.join(',') + ', big ' + s.bigTide;
     }),
     check('find: a dropped fish spear is picked up from the ground', () => {
       const s = init({ ...quiet }, testWorld(), 1);
       const p = s.hero.body.pos;
       E.dropLoot(s, { ...ITEMS.fishspear, count: 1 }, [p[0], p[1] + 0.1, p[2]]);
       step(s, {});
-      return E.countItem(s, 'fishspear') === 1 ? true : `count ${E.countItem(s, 'fishspear')}`;
+      return E.countItem(s, 'fishspear') === 1 ? true : 'count ' + E.countItem(s, 'fishspear');
     }),
     check('fight: a raider winds up, falls to swings, and leaves a weapon on the ground', () => {
       const s = init({ ...quiet, max_hp: 30 }, testWorld(), 1);
@@ -1515,7 +1650,7 @@ export function selfTests() {
         s.hero.yaw = E.yawTo(s.hero.body.pos, f.body.pos);
         step(s, { atk: i % 12 < 2 });
       }
-      return windup && f.state === 'down' && s.loot.some((l) => l.item && l.item.id === 'hook') ? true : `windup ${windup}, hurt ${hurt}, state ${f.state}, loot ${s.loot.map((l) => l.item && l.item.id).join(',')}`;
+      return windup && f.state === 'down' && s.loot.some((l) => l.item && l.item.id === 'hook') ? true : 'windup ' + windup + ', hurt ' + hurt + ', state ' + f.state + ', loot ' + s.loot.map((l) => l.item && l.item.id).join(',');
     }),
     check('core meets fight: a pour burns and staggers a raider in the steam', () => {
       const s = init({ ...quiet }, testWorld(), 1);
@@ -1524,18 +1659,50 @@ export function selfTests() {
       s.hero.body.pos = [16, 1, 16]; s.hero.yaw = 0; s.hero.water = 6;
       const f = E.addFoe(s, { ...RAIDERS[0], hp: 5, dmg: 0, speed: 0.1, notice: 0, roam: 0, drops: [], weapon: 'blade' }, [16, 1, 18], 'steam-target');
       step(s, { b: true });
-      return f.hp < f.maxHp && s.events.includes('steam-hit') ? true : `hp ${f.hp}/${f.maxHp}, events ${s.events.join(',')}`;
+      return f.hp < f.maxHp && s.events.includes('steam-hit') ? true : 'hp ' + f.hp + '/' + f.maxHp + ', events ' + s.events.join(',');
     }),
     check('places write themselves into the journal as the player walks past', () => {
       const w = testWorld({ sites: [{ id: 'cistern', name: '水窖', at: [[16, 16]], rotate: false, parts: [{ kind: 'dome', at: [0, 0], size: [3, 1.6, 3], solid: false }] }] });
       const s = init({ ...quiet }, w, 1);
       s.hero.body.pos = [16, 1, 16];
       run(s, 40);
-      return s.journal.some((j) => j.id.startsWith('place-')) ? true : `journal ${s.journal.map((j) => j.id).join(',')}, places ${(E.placesNear(E.worldOf(s), 16, 16, 8) || []).length}`;
+      return s.journal.some((j) => j.id.startsWith('place-')) ? true : 'journal ' + s.journal.map((j) => j.id).join(',') + ', places ' + (E.placesNear(E.worldOf(s), 16, 16, 8) || []).length;
     }),
     check('start: the first ten seconds are calm and no ray waits at spawn', () => {
       const s = init({ ...quiet }, testWorld(), 1);
-      return s.calmUntil >= 10 * T && s.rays.every((r) => E.distXZ(r.body.pos, s.hero.safe) > 80) ? true : `calm ${s.calmUntil}, rays ${s.rays.length}`;
+      return s.calmUntil >= 10 * T && s.rays.every((r) => E.distXZ(r.body.pos, s.hero.safe) > 80) ? true : 'calm ' + s.calmUntil + ', rays ' + s.rays.length;
+    }),
+    check('credits: a personally sown mature row adds one notch and grain', () => {
+      const s = init({ ...quiet }, testWorld(), 1);
+      s.hero.body.pos = [16, 1, 16]; s.hero.yaw = 0; s.hero.grain = 2;
+      const w = E.worldOf(s);
+      const i = idx(w, 16, 16);
+      s.heat[i] = { m: 'cold', h: 0, last: s.tick };
+      s.coldUntil[i] = s.tick + 999999;
+      s.plots = [{ id: 'plot-credit', pos: [16, 16], y: 1, alive: true, matureAt: 0, watered: 0, harvestedAt: 0, mine: true, credited: false }];
+      step(s, { use: true });
+      return s.harvestCredits === 1 && s.hero.grain >= 4 ? true : 'credits ' + s.harvestCredits + ', grain ' + s.hero.grain;
+    }),
+    check('foundry: three notches and nine grain buy the bellhammer', () => {
+      const w = testWorld({ sites: [{ id: 'bellfoundry', name: '铸钟棚', at: [[10, 10]], rotate: false, parts: [{ kind: 'hut', at: [0, 0], size: [4, 3, 4] }] }], spawn: [10, 10] });
+      const s = init({ ...quiet }, w, 1);
+      s.hero.body.pos = [10, 1, 10]; s.hero.yaw = 0; s.hero.grain = 9; s.harvestCredits = 3;
+      step(s, { use: true });
+      return E.countItem(s, 'bellhammer') > 0 && s.hero.grain === 0 && s.events.includes('hammer-got') ? true : 'hammer ' + E.countItem(s, 'bellhammer') + ', grain ' + s.hero.grain + ', events ' + s.events.join(',');
+    }),
+    check('bell: without hammer it only rings wind; with hammer the goal is done', () => {
+      const w = testWorld({ sites: [
+        { id: 'bellfoundry', name: '铸钟棚', at: [[10, 10]], rotate: false, parts: [{ kind: 'hut', at: [0, 0], size: [4, 3, 4] }] },
+        { id: 'bellcape', name: '潮钟岬', at: [[40, 40]], rotate: false, parts: [{ kind: 'bell', at: [0, 0], size: [4, 4, 4] }] },
+      ], spawn: [10, 10] });
+      const s = init({ ...quiet }, w, 1);
+      s.hero.body.pos = [40, 1, 40]; s.hero.yaw = 0;
+      step(s, { use: true });
+      const noHammer = s.events.includes('need-hammer') && !s.goalDone;
+      step(s, {});
+      E.giveItem(s, { ...ITEMS.bellhammer, count: 1 });
+      step(s, { use: true });
+      return noHammer && s.goalDone && s.events.includes('verb:ring') ? true : 'noHammer ' + noHammer + ', goal ' + s.goalDone + ', events ' + s.events.join(',');
     }),
   ];
 }

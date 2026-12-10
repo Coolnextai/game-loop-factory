@@ -30,7 +30,7 @@
       "kinds": 27,
       "places": 35,
       "landmarks": 16,
-      "buildMs": 610
+      "buildMs": 568
     },
     "movement": {
       "speed": 6.2,
@@ -47,7 +47,7 @@
       "places": "35/35",
       "directions": 4,
       "goal": false,
-      "ms": 418
+      "ms": 430
     },
     "density": {
       "samples": 300,
@@ -63,16 +63,27 @@
       "entitiesMoved": 31
     },
     "wanderer": [
-      13,
+      10,
       10
     ],
+    "straight": {
+      "tried": 6,
+      "reached": 5,
+      "goal": {
+        "reached": false,
+        "seconds": null,
+        "walkedM": 237,
+        "distM": 480,
+        "doneS": null
+      }
+    },
     "verbs": [
       "draw",
       "sow",
       "leap",
       "cut"
     ],
-    "perf": 0.116,
+    "perf": 0.117,
     "browser": true
   }
 }

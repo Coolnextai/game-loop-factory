@@ -41,3 +41,38 @@
 {"t":"2026-12-10T09:42:45.297Z","type":"stage","stage":"play","attempt":2}
 {"t":"2026-12-10T09:42:56.792Z","type":"stage","stage":"browser","attempt":2}
 {"t":"2026-12-10T09:43:01.193Z","type":"ready","kind":"revise","v":2,"title":"熔潮"}
+{"t":"2026-12-10T09:47:48.417Z","type":"wish","kind":"revise","text":"熔心离出生点太近，走三十秒按 E 就敲响潮钟赢了：把潮钟挪到离出生点五百米外的火海对岸，要先种熟三茬谷、换来钟锤，再趁低潮过黑滩才能敲；别的规则不变"}
+{"t":"2026-12-10T09:47:48.438Z","type":"stage","stage":"design","attempt":1}
+{"t":"2026-12-10T09:49:12.190Z","type":"usage","stage":"design","attempt":1,"ok":true,"seconds":83.763,"cost":0.16758416,"currency":"CNY","inputTokens":16014,"outputTokens":18293,"reasoningTokens":8220,"cacheHitTokens":5504,"effort":"default"}
+{"t":"2026-12-10T09:49:12.199Z","type":"stage","stage":"world","attempt":1}
+{"t":"2026-12-10T09:50:54.062Z","type":"usage","stage":"world","attempt":1,"ok":true,"seconds":101.867,"cost":0.22522464,"currency":"CNY","inputTokens":22456,"outputTokens":23229,"reasoningTokens":18652,"cacheHitTokens":2816,"effort":"default"}
+{"t":"2026-12-10T09:50:54.902Z","type":"stage","stage":"code","attempt":1}
+{"t":"2026-12-10T09:54:52.001Z","type":"usage","stage":"code","attempt":1,"ok":true,"seconds":237.109,"cost":0.5372176,"currency":"CNY","inputTokens":52048,"outputTokens":66841,"reasoningTokens":33376,"cacheHitTokens":51840,"effort":"default"}
+{"t":"2026-12-10T09:54:52.020Z","type":"problems","attempt":1,"stage":"code","problems":["these params are set (in self-tests or moments) but the rules never read them, so they change nothing: gull_count, ray_count, start_grain; read each with num(params, '<key>', default) in init, or change the test to use a knob the rules have"]}
+{"t":"2026-12-10T09:54:52.020Z","type":"stage","stage":"code","attempt":2}
+{"t":"2026-12-10T09:56:15.270Z","type":"usage","stage":"code","attempt":2,"ok":true,"seconds":83.253,"cost":0.35639871999999995,"currency":"CNY","inputTokens":86432,"outputTokens":35674,"reasoningTokens":1879,"cacheHitTokens":51968,"effort":"default"}
+{"t":"2026-12-10T09:56:15.279Z","type":"stage","stage":"build","attempt":2}
+{"t":"2026-12-10T09:56:15.301Z","type":"stage","stage":"play","attempt":2}
+{"t":"2026-12-10T09:56:29.483Z","type":"problems","attempt":2,"stage":"play","problems":["selftests: sow: E on warm ground spends grain and plants a row: grain 3, plots 0, events nothing,hero:loot:fishspear; harvest: a plot you sowed and reaped yourself counts one sheaf: no plot planted; tide: high is above low, and every third low drops deeper: low 1.7333333333333334 fall, high 2 high, spring 1.6 big true; raid: the low tide brings boats onto the flat: events , foes 0->0; world event: every third tide rings the spring tide event: events , big true; fight: a raider winds up, falls to swings, and leaves its gear on the ground: windup false, state down, loot hook,grain","wanderer: places on the way: a curious player (walking to places it can see, else in long straight lines) found 3 place(s) in five minutes; need 4: more places, closer together, on open ground seen from afar, and land that lets a walker through","skill moments: moment harvest-before-flood: the good play as written does not succeed (done(state) is false after it); moment sow-when-cool: the good play as written does not succeed (done(state) is false after it); moment net-before-deadline: the good play as written does not succeed (done(state) is false after it)"]}
+{"t":"2026-12-10T09:56:29.484Z","type":"stage","stage":"code","attempt":3}
+{"t":"2026-12-10T09:59:11.746Z","type":"usage","stage":"code","attempt":3,"ok":true,"seconds":162.264,"cost":0.4738636,"currency":"CNY","inputTokens":86811,"outputTokens":52583,"reasoningTokens":18314,"cacheHitTokens":61440,"effort":"default"}
+{"t":"2026-12-10T09:59:11.754Z","type":"stage","stage":"build","attempt":3}
+{"t":"2026-12-10T09:59:11.770Z","type":"stage","stage":"play","attempt":3}
+{"t":"2026-12-10T09:59:25.447Z","type":"problems","attempt":3,"stage":"play","problems":["selftests: sow: E on warm ground spends grain and plants a row: grain 5, plots 0, events tide-low,harvest-field,hero:loot:fishspear; harvest: a plot you sowed and reaped yourself counts one sheaf: no plot planted; crust: a hot column is painted lava by the flood, a poured one stays cold: rec lava; goal: the bell is silent without the hammer and rings with it: silent true, done false; trade: the keeper takes three sheaves and six grain for the bell hammer: hammer 0, sheaf 3, grain 8","wanderer: places on the way: a curious player (walking to places it can see, else in long straight lines) found 3 place(s) in five minutes; need 4: more places, closer together, on open ground seen from afar, and land that lets a walker through"]}
+{"t":"2026-12-10T09:59:25.450Z","type":"failed","kind":"revise","problems":["selftests: sow: E on warm ground spends grain and plants a row: grain 5, plots 0, events tide-low,harvest-field,hero:loot:fishspear; harvest: a plot you sowed and reaped yourself counts one sheaf: no plot planted; crust: a hot column is painted lava by the flood, a poured one stays cold: rec lava; goal: the bell is silent without the hammer and rings with it: silent true, done false; trade: the keeper takes three sheaves and six grain for the bell hammer: hammer 0, sheaf 3, grain 8","wanderer: places on the way: a curious player (walking to places it can see, else in long straight lines) found 3 place(s) in five minutes; need 4: more places, closer together, on open ground seen from afar, and land that lets a walker through"]}
+{"t":"2026-12-10T09:59:42.360Z","type":"wish","kind":"revise","text":"熔心离出生点太近，走三十秒按 E 就敲响潮钟赢了：把潮钟挪到离出生点五百米外的火海对岸，要先种熟三茬谷、换来钟锤，再趁低潮过黑滩才能敲；别的规则不变"}
+{"t":"2026-12-10T09:59:42.377Z","type":"stage","stage":"design","attempt":1}
+{"t":"2026-12-10T10:01:19.941Z","type":"usage","stage":"design","attempt":1,"ok":true,"seconds":97.572,"cost":0.18818288,"currency":"CNY","inputTokens":16014,"outputTokens":23408,"reasoningTokens":11650,"cacheHitTokens":15872,"effort":"default"}
+{"t":"2026-12-10T10:01:19.952Z","type":"stage","stage":"world","attempt":1}
+{"t":"2026-12-10T10:07:00.187Z","type":"usage","stage":"world","attempt":1,"ok":true,"seconds":340.242,"cost":0.19386688,"currency":"CNY","inputTokens":22512,"outputTokens":43560,"reasoningTokens":35529,"cacheHitTokens":2944,"effort":"default"}
+{"t":"2026-12-10T10:07:00.966Z","type":"stage","stage":"code","attempt":1}
+{"t":"2026-12-10T10:11:15.201Z","type":"usage","stage":"code","attempt":1,"ok":true,"seconds":254.237,"cost":0.28488432,"currency":"CNY","inputTokens":53720,"outputTokens":59265,"reasoningTokens":26661,"cacheHitTokens":6016,"effort":"default"}
+{"t":"2026-12-10T10:11:15.213Z","type":"stage","stage":"build","attempt":1}
+{"t":"2026-12-10T10:11:15.245Z","type":"stage","stage":"play","attempt":1}
+{"t":"2026-12-10T10:11:25.841Z","type":"problems","attempt":1,"stage":"play","problems":["selftests: sow: E on warm ground spends grain and makes a growing row: grain 4, plots 0, events tide-low,raid,harvest-field; bell: without hammer it only rings wind; with hammer the goal is done: noHammer true, goal false, events "]}
+{"t":"2026-12-10T10:11:25.845Z","type":"stage","stage":"code","attempt":2}
+{"t":"2026-12-10T10:14:32.402Z","type":"usage","stage":"code","attempt":2,"ok":true,"seconds":186.562,"cost":0.18194964000000002,"currency":"CNY","inputTokens":87501,"outputTokens":36752,"reasoningTokens":4053,"cacheHitTokens":53632,"effort":"default"}
+{"t":"2026-12-10T10:14:32.409Z","type":"stage","stage":"build","attempt":2}
+{"t":"2026-12-10T10:14:32.428Z","type":"stage","stage":"play","attempt":2}
+{"t":"2026-12-10T10:14:43.905Z","type":"stage","stage":"browser","attempt":2}
+{"t":"2026-12-10T10:14:48.521Z","type":"ready","kind":"revise","v":3,"title":"熔潮"}

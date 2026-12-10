@@ -8,20 +8,24 @@
     {
       "v": 2,
       "text": "开局别让熔鳐扑到出生点，头十秒要安全；手记和提示里写玩家按的键（L U I），别写 B X Y；熔心那根红柱要能走过去"
+    },
+    {
+      "v": 3,
+      "text": "熔心离出生点太近，走三十秒按 E 就敲响潮钟赢了：把潮钟挪到离出生点五百米外的火海对岸，要先种熟三茬谷、换来钟锤，再趁低潮过黑滩才能敲；别的规则不变"
     }
   ],
   "made": "2026-12-10",
   "provider": "deepseek",
   "controls": "WASD 移动 · J 攻击 · K 格挡 · Shift 翻滚 · L 引水 · U 开渠 · I 撒网 · E 播种",
   "version": {
-    "calls": 5,
-    "seconds": 518.8,
-    "cost": 1.36,
+    "calls": 4,
+    "seconds": 906.2,
+    "cost": 0.85,
     "currency": "CNY"
   },
   "wishTotal": {
-    "calls": 12,
-    "cost": 3.37,
+    "calls": 21,
+    "cost": 5.98,
     "currency": "CNY"
   },
   "check": {
@@ -32,11 +36,11 @@
       ],
       "landHa": 68,
       "biomes": 5,
-      "objects": 3489,
+      "objects": 3519,
       "kinds": 31,
-      "places": 43,
-      "landmarks": 10,
-      "buildMs": 444
+      "places": 45,
+      "landmarks": 13,
+      "buildMs": 566
     },
     "movement": {
       "speed": 5.5,
@@ -49,27 +53,27 @@
       "swim": true
     },
     "reach": {
-      "landShare": 1,
-      "places": "43/43",
+      "landShare": 0.999,
+      "places": "45/45",
       "directions": 4,
       "goal": true,
-      "ms": 545
+      "ms": 583
     },
     "density": {
       "samples": 300,
-      "medianM": 49.8,
-      "p90M": 96
+      "medianM": 51.7,
+      "p90M": 104.1
     },
     "horizon": {
       "samples": 150,
       "share": 0.95
     },
     "alive": {
-      "eventTypes": 9,
+      "eventTypes": 10,
       "entitiesMoved": 10
     },
     "wanderer": [
-      5,
+      7,
       5
     ],
     "straight": {
@@ -77,10 +81,10 @@
       "reached": 5,
       "goal": {
         "reached": true,
-        "seconds": 27.8,
-        "walkedM": 148,
-        "distM": 173,
-        "doneS": 29.5
+        "seconds": 27.2,
+        "walkedM": 136,
+        "distM": 161,
+        "doneS": null
       }
     },
     "verbs": [
@@ -88,14 +92,15 @@
       "pour",
       "ditch",
       "sow",
-      "attack",
-      "jump",
       "climb",
+      "jump",
+      "attack",
+      "read",
       "guard",
       "dodge",
       "heavy"
     ],
-    "perf": 0.203,
+    "perf": 0.186,
     "foes": {
       "count": 8,
       "types": [
@@ -139,7 +144,7 @@
         "bow",
         "heavy"
       ],
-      "loot": 53
+      "loot": 63
     },
     "browser": true
   }
