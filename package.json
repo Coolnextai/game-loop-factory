@@ -1,7 +1,7 @@
 {
   "name": "game-loop-factory",
   "version": "0.1.0",
-  "description": "Game Loop Factory (glf): improver -> generator -> evaluator -> judge loop for web games, with a frozen evaluator and versioned candidates.",
+  "description": "Game Loop Factory (glf): wish for a game in one sentence; a model writes its world and rules, a fixed engine runs it as a 3D browser game, checks play it in a sandbox, and the next wish changes it.",
   "type": "module",
   "license": "Apache-2.0",
   "bin": {
