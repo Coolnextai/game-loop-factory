@@ -36,4 +36,10 @@
   game/            模型写的：design.json、world.json、logic.js、params.json、params.schema.json
 ```
 
-想把自己许愿做出来的游戏加进来：它在 `~/.glf/wishes/<愿望id>/` 下。把 `project/game/` 里的这 5 个文件复制到 `game/`，再把 `events.jsonl` 复制过来，`example.json` 照着上面的格式写。
+想把自己许愿做出来的游戏加进来：它在 `~/.glf/wishes/<愿望id>/` 下（云端容器重开后这个目录就没了，值得留的要尽早存进来）。
+
+```bash
+node scripts/save-example.mjs ~/.glf/wishes/<愿望id> <范例id> --order 5
+```
+
+它复制 `project/game/` 里的 5 个文件和 `events.jsonl`，写好 `example.json`（这一版和整个愿望的调用次数、用时、花费，检查结果）；`README.md` 留给试玩的人写。
