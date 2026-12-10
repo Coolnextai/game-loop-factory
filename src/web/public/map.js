@@ -1,6 +1,7 @@
 // The map tab: the whole world from above, drawn from the build's own world.json with the
 // build's own engine (the same expansion the game does), with places, landmarks, the spawn
-// and the far goal. Names the model wrote go on the canvas as text.
+// and the far goal (or, in a small adventure world, its objectives). Names the model wrote
+// go on the canvas as text.
 
 function hex(c) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(c || ''));
@@ -57,7 +58,7 @@ export async function drawMap(canvas, legend, { base, design }) {
   canvas.style.width = `${Math.round(W * scale)}px`; canvas.style.height = `${Math.round(D * scale)}px`;
   const g = canvas.getContext('2d');
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
-  g.imageSmoothingEnabled = true;
+  g.imageSmoothingEnabled = scale < 3; // a small world shows its cells instead of a blur
   g.drawImage(px, 0, 0, W * scale, D * scale);
   const at = (p) => [p[0] / cell * scale, p[2] / cell * scale];
 
@@ -69,6 +70,10 @@ export async function drawMap(canvas, legend, { base, design }) {
   const goalId = design?.goal && typeof design.goal === 'object' ? design.goal.id : null;
   const goalObj = goalId ? (w.objects || []).find((o) => o.id === goalId) : null;
   if (goalObj) marks.push({ pos: goalObj.pos, name: `目标：${design.goal.label || ''}`, color: '#ff9f1c', r: 7, rank: 0 });
+  // a small adventure world: each objective that names an object
+  const byId = new Map((w.objects || []).map((o) => [o.id, o]));
+  const objectives = (Array.isArray(design?.objectives) ? design.objectives : []).filter((o) => byId.has(o.id));
+  objectives.forEach((o, i) => marks.push({ pos: byId.get(o.id).pos, name: `${i + 1}. ${o.label || o.id}`, color: '#ff9f1c', r: 5, rank: 0 }));
   for (const m of marks) {
     const [x, y] = at(m.pos);
     g.fillStyle = m.color; g.strokeStyle = m.color; g.lineWidth = 2;
@@ -86,10 +91,11 @@ export async function drawMap(canvas, legend, { base, design }) {
     boxes.push({ x, y, w: tw });
     g.strokeText(m.name, x, y); g.fillText(m.name, x, y);
   }
-  // a 100 m scale bar
-  const bar = 100 / cell * scale;
+  // a scale bar of a round length, at most a third of the map
+  const meters = [200, 100, 50, 20, 10, 5].find((m) => m / cell * scale <= W * scale / 3) || 5;
+  const bar = meters / cell * scale;
   g.fillStyle = '#fff'; g.fillRect(12, D * scale - 18, bar, 3);
-  g.strokeText('100 米', 12 + bar + 6, D * scale - 13); g.fillText('100 米', 12 + bar + 6, D * scale - 13);
+  g.strokeText(`${meters} 米`, 12 + bar + 6, D * scale - 13); g.fillText(`${meters} 米`, 12 + bar + 6, D * scale - 13);
 
   // legend: the ground the world is made of, most first
   legend.replaceChildren();
@@ -107,6 +113,13 @@ export async function drawMap(canvas, legend, { base, design }) {
     add((w.materials[id] || {}).color || '#8a8f7a', `${(w.materials[id] || {}).name || id} ${Math.round((n / total) * 100)}%`);
   }
   if (water > -Infinity) add('#28588a', '水');
-  add('#f4efe1', '地方'); add('#ffd166', '地标'); if (goalObj) add('#ff9f1c', '远处目标');
-  return `${Math.round(W * cell)} × ${Math.round(D * cell)} 米 · ${(w.places || []).length} 个地方 · ${(w.landmarks || []).length} 个地标 · ${(w.objects || []).length} 个物件`;
+  if ((w.places || []).length) add('#f4efe1', '地方');
+  if ((w.landmarks || []).length) add('#ffd166', '地标');
+  if (goalObj) add('#ff9f1c', '远处目标');
+  if (objectives.length) add('#ff9f1c', '目标');
+  const size2 = `${Math.round(W * cell)} × ${Math.round(D * cell)} 米`;
+  const what = (w.places || []).length
+    ? `${w.places.length} 个地方 · ${(w.landmarks || []).length} 个地标`
+    : `${objectives.length} 个目标`;
+  return `${size2} · ${what} · ${(w.objects || []).length} 个物件`;
 }

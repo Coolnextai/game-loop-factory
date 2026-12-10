@@ -1,0 +1,132 @@
+{
+ "params": {
+  "player_speed": {
+   "label": "步行速度",
+   "type": "number",
+   "min": 3,
+   "max": 7,
+   "step": 0.1,
+   "unit": "m/s"
+  },
+  "jump_speed": {
+   "label": "蹬冰上冲",
+   "type": "number",
+   "min": 5.5,
+   "max": 9,
+   "step": 0.1,
+   "unit": "m/s"
+  },
+  "slide_speed": {
+   "label": "蹬冰水平加力",
+   "type": "number",
+   "min": 3,
+   "max": 7,
+   "step": 0.1,
+   "unit": "m/s"
+  },
+  "freeze_start_s": {
+   "label": "开始凝固",
+   "type": "number",
+   "min": 1.5,
+   "max": 5,
+   "step": 0.1,
+   "unit": "s"
+  },
+  "freeze_full_s": {
+   "label": "完全冻实",
+   "type": "number",
+   "min": 3,
+   "max": 10,
+   "step": 0.1,
+   "unit": "s"
+  },
+  "pour_rate": {
+   "label": "注料速率",
+   "type": "number",
+   "min": 6,
+   "max": 20,
+   "step": 0.5,
+   "unit": "/s"
+  },
+  "chisel_rate": {
+   "label": "凿冰速率",
+   "type": "number",
+   "min": 0.25,
+   "max": 1.2,
+   "step": 0.05,
+   "unit": "m/s"
+  },
+  "battery_regen": {
+   "label": "充电速率",
+   "type": "number",
+   "min": 4,
+   "max": 15,
+   "step": 0.5,
+   "unit": "/s"
+  },
+  "winch_cost": {
+   "label": "绞盘耗电",
+   "type": "number",
+   "min": 10,
+   "max": 30,
+   "step": 1,
+   "unit": "/s"
+  },
+  "winch_pull_speed": {
+   "label": "绞盘拉力",
+   "type": "number",
+   "min": 0.8,
+   "max": 3,
+   "step": 0.1,
+   "unit": "m/s"
+  },
+  "lane_push": {
+   "label": "风道推力",
+   "type": "number",
+   "min": 4,
+   "max": 10,
+   "step": 0.5,
+   "unit": "m/s"
+  },
+  "lane_period_s": {
+   "label": "风道换向周期",
+   "type": "number",
+   "min": 20,
+   "max": 45,
+   "step": 1,
+   "unit": "s"
+  },
+  "shadow_period_s": {
+   "label": "影子周期",
+   "type": "number",
+   "min": 40,
+   "max": 80,
+   "step": 1,
+   "unit": "s"
+  },
+  "shadow_first_s": {
+   "label": "初影时长",
+   "type": "number",
+   "min": 5,
+   "max": 12,
+   "step": 0.5,
+   "unit": "s"
+  },
+  "shellback_windup_s": {
+   "label": "壳兽张壳预警",
+   "type": "number",
+   "min": 0.5,
+   "max": 1.5,
+   "step": 0.1,
+   "unit": "s"
+  },
+  "max_hp": {
+   "label": "最大生命",
+   "type": "number",
+   "min": 2,
+   "max": 5,
+   "step": 1,
+   "unit": "点"
+  }
+ }
+}

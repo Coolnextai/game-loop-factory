@@ -26,13 +26,16 @@
       <div class="examples" id="examples" aria-label="试试这些"></div>
       <h2>我的游戏</h2>
       <ul id="wish-list" class="wish-list"></ul>
-      <p id="list-empty" class="muted">还没有。许个愿试试。</p>
+      <p id="list-empty" class="muted">还没有。许个愿试试，或者先玩下面的范例。</p>
+      <h2 id="example-head" hidden>范例：不用 key 就能玩</h2>
+      <ul id="example-list" class="wish-list"></ul>
     </aside>
 
     <section class="detail">
       <div id="empty" class="empty">
         <p>左边写一句想玩的游戏，点“许愿”。</p>
         <p class="muted"><span id="family-desc"></span> 生成通常要几分钟到十几分钟。</p>
+        <p class="muted">没有 key 也可以先玩左下角的范例：都是模型从一句话做出来的，过程和花费都在。</p>
       </div>
 
       <div id="game" hidden>
@@ -53,6 +56,7 @@
         </div>
 
         <p id="g-summary" class="summary"></p>
+        <p id="g-example-note" class="example-note" hidden></p>
         <nav id="g-versions" class="versions" aria-label="版本"></nav>
 
         <div class="tabs" role="tablist" aria-label="看什么">

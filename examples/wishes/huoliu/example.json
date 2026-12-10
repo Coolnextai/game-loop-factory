@@ -1,0 +1,66 @@
+{
+  "order": 4,
+  "id": "huoliu",
+  "title": "活流：烛龙补燃",
+  "family": "adventure3d",
+  "wish": "地表冻成冰原，木星越来越近，要在暴风雪里把燃料送到熄火的行星发动机",
+  "made": "2026-12-09",
+  "provider": "deepseek",
+  "controls": "WASD 移动 · Space 滑 · J 注 · K 凿 · L 拖",
+  "version": {
+    "calls": 6,
+    "seconds": 2100.6,
+    "cost": 1.09,
+    "currency": "CNY"
+  },
+  "wishTotal": {
+    "calls": 6,
+    "cost": 1.09,
+    "currency": "CNY"
+  },
+  "check": {
+    "movement": {
+      "speed": 4.6,
+      "climb": 1.25,
+      "gap": {
+        "0": 7,
+        "4": 10,
+        "10": 14
+      },
+      "swim": false,
+      "climbBy": "tap a",
+      "gapBy": {
+        "0": "hold b, tap a at t10",
+        "4": "hold b, tap a at t10",
+        "10": "hold b, tap a at t10"
+      },
+      "ms": 453
+    },
+    "reach": [
+      "crust",
+      "intake-low",
+      "throat",
+      "igniter"
+    ],
+    "seeker": {
+      "status": "running",
+      "objectivesDone": 1,
+      "seconds": 180,
+      "listed": {
+        "status": "running",
+        "objectivesDone": 1
+      },
+      "eager": {
+        "status": "running",
+        "objectivesDone": 1
+      }
+    },
+    "verbs": [
+      "slide",
+      "chisel",
+      "pour"
+    ],
+    "perf": 0.053,
+    "browser": true
+  }
+}

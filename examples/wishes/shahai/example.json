@@ -1,0 +1,66 @@
+{
+  "order": 3,
+  "id": "shahai",
+  "title": "刹海",
+  "family": "adventure3d",
+  "wish": "流浪地球",
+  "made": "2026-12-09",
+  "provider": "deepseek",
+  "controls": "WASD 移动 · Space 撑 · K 潜 · L 测 · J 抛",
+  "version": {
+    "calls": 4,
+    "seconds": 891.7,
+    "cost": 0.77,
+    "currency": "CNY"
+  },
+  "wishTotal": {
+    "calls": 4,
+    "cost": 0.77,
+    "currency": "CNY"
+  },
+  "check": {
+    "movement": {
+      "speed": 4.5,
+      "climb": 2.88,
+      "gap": {
+        "0": 4,
+        "4": 6,
+        "10": 7
+      },
+      "swim": false,
+      "climbBy": "tap a",
+      "gapBy": {
+        "0": "tap a",
+        "4": "hold b, tap a at t10",
+        "10": "hold b, tap a at t10"
+      },
+      "ms": 146
+    },
+    "reach": [
+      "pin-w",
+      "pin-n",
+      "pin-e",
+      "axis"
+    ],
+    "seeker": {
+      "status": "running",
+      "objectivesDone": 2,
+      "seconds": 180,
+      "listed": {
+        "status": "running",
+        "objectivesDone": 1
+      },
+      "eager": {
+        "status": "running",
+        "objectivesDone": 1
+      }
+    },
+    "verbs": [
+      "pole",
+      "throw",
+      "sound"
+    ],
+    "perf": 0.068,
+    "browser": true
+  }
+}

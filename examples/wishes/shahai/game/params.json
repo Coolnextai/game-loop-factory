@@ -1,0 +1,17 @@
+{
+ "player_speed": 4.5,
+ "pole_cost": 10,
+ "air_max": 100,
+ "air_max_pack": 160,
+ "air_regen": 7,
+ "dive_cost": 8,
+ "hp_max": 6,
+ "notch_hold_s": 3,
+ "pin_hold_s": 3,
+ "rustbot_speed": 2.2,
+ "rustbot_telegraph_s": 0.7,
+ "crust_load_s": 1.5,
+ "sound_range_m": 22,
+ "surge_seconds": 4,
+ "throw_range_m": 18
+}

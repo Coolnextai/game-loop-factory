@@ -216,3 +216,40 @@ test('web API: wish, follow progress, play the build; cross-origin and bad input
     await server.close();
   }
 });
+
+test('web API: the examples kept in the repository play without a key', async () => {
+  const { svc } = await service([good]);
+  const server = await startWishServer({ service: svc, exampleBuilds: path.join(await tempDir('glf-ex-'), 'builds') });
+  try {
+    const call = (p) => fetch(new URL(p, server.url));
+    const { examples } = await (await call('/api/examples')).json();
+    assert.deepEqual(examples.map((e) => e.id), ['bingchao', 'baolu', 'shahai', 'huoliu', 'liaoyuan']);
+    for (const e of examples) {
+      assert.equal(e.example, true);
+      assert.equal(e.status, 'ready');
+      assert.ok(e.title && e.text && e.versions[0].play.startsWith(`/examples/${e.id}/`));
+      assert.equal('dir' in e, false); // no file paths on the page
+    }
+    assert.equal(examples[0].by, 'deepseek');
+    assert.equal(examples.at(-1).by, 'hand');
+    assert.ok(examples[0].versions[0].check?.reach, 'a made example carries its check summary');
+
+    const one = await (await call('/api/examples/bingchao')).json();
+    assert.equal(one.wish.title, '冰潮送热');
+    assert.ok(one.events.some((e) => e.type === 'usage'), 'the log of how it was made');
+    assert.ok(one.events.some((e) => e.type === 'ready'));
+    assert.equal((await call('/api/examples/nope')).status, 404);
+    assert.equal((await call('/api/examples/..%2Fwishes')).status, 404);
+
+    const page = await call('/examples/shahai/index.html');
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get('access-control-allow-origin'), '*');
+    assert.match(await page.text(), /<canvas/);
+    for (const f of ['world.json', 'design.json', 'engine/index.js', 'config.js']) assert.equal((await call(`/examples/shahai/${f}`)).status, 200, f);
+    assert.equal((await call('/examples/liaoyuan/index.html')).status, 200);
+    assert.equal((await call('/examples/shahai/..%2F..%2Fpackage.json')).status, 403);
+    assert.equal((await call('/examples/nope/index.html')).status, 404);
+  } finally {
+    await server.close();
+  }
+});

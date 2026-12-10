@@ -1,0 +1,1375 @@
+{
+ "size": [
+  64,
+  64
+ ],
+ "cell": 2,
+ "gravity": 24,
+ "waterLevel": 0.5,
+ "quantize": 0.5,
+ "base": {
+  "height": 1,
+  "material": "sand"
+ },
+ "materials": {
+  "sand": {
+   "color": "#b9a97c",
+   "name": "湿砂"
+  },
+  "salt-crust": {
+   "color": "#eae7d8",
+   "name": "盐壳"
+  },
+  "steel": {
+   "color": "#7c8794",
+   "name": "钢"
+  },
+  "water": {
+   "color": "#2f6f8f",
+   "name": "海"
+  },
+  "rock": {
+   "color": "#6b7079",
+   "name": "混凝土海墙"
+  },
+  "wreck": {
+   "color": "#5a4a3f",
+   "name": "沉船"
+  }
+ },
+ "ops": [
+  {
+   "op": "noise",
+   "amp": 0.6,
+   "scale": 20,
+   "seed": 7
+  },
+  {
+   "op": "rect",
+   "min": [
+    0,
+    0
+   ],
+   "max": [
+    128,
+    5
+   ],
+   "height": -3,
+   "mode": "set",
+   "material": "sand"
+  },
+  {
+   "op": "rect",
+   "min": [
+    0,
+    123
+   ],
+   "max": [
+    128,
+    128
+   ],
+   "height": -3,
+   "mode": "set",
+   "material": "sand"
+  },
+  {
+   "op": "rect",
+   "min": [
+    0,
+    0
+   ],
+   "max": [
+    5,
+    128
+   ],
+   "height": -3,
+   "mode": "set",
+   "material": "sand"
+  },
+  {
+   "op": "rect",
+   "min": [
+    123,
+    0
+   ],
+   "max": [
+    128,
+    128
+   ],
+   "height": -3,
+   "mode": "set",
+   "material": "sand"
+  },
+  {
+   "op": "lake",
+   "center": [
+    30,
+    88
+   ],
+   "radius": 22,
+   "depth": 4.5,
+   "material": "sand"
+  },
+  {
+   "op": "lake",
+   "center": [
+    102,
+    84
+   ],
+   "radius": 18,
+   "depth": 7,
+   "material": "sand"
+  },
+  {
+   "op": "path",
+   "points": [
+    [
+     64,
+     116
+    ],
+    [
+     64,
+     52
+    ]
+   ],
+   "width": 12,
+   "material": "steel",
+   "height": 2.5
+  },
+  {
+   "op": "path",
+   "points": [
+    [
+     58,
+     100
+    ],
+    [
+     32,
+     90
+    ]
+   ],
+   "width": 6,
+   "material": "salt-crust",
+   "height": 1.2
+  },
+  {
+   "op": "path",
+   "points": [
+    [
+     70,
+     96
+    ],
+    [
+     98,
+     78
+    ]
+   ],
+   "width": 6,
+   "material": "steel",
+   "height": 1.5
+  },
+  {
+   "op": "plateau",
+   "center": [
+    32,
+    90
+   ],
+   "radius": 9,
+   "height": 2.5,
+   "slope": 5,
+   "material": "steel"
+  },
+  {
+   "op": "plateau",
+   "center": [
+    98,
+    78
+   ],
+   "radius": 10,
+   "height": 3,
+   "slope": 5,
+   "material": "steel"
+  },
+  {
+   "op": "plateau",
+   "center": [
+    64,
+    108
+   ],
+   "radius": 10,
+   "height": 3,
+   "slope": 8,
+   "material": "steel"
+  },
+  {
+   "op": "ridge",
+   "from": [
+    22,
+    46
+   ],
+   "to": [
+    106,
+    46
+   ],
+   "width": 10,
+   "height": 24,
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    101,
+    48
+   ],
+   "max": [
+    104,
+    60
+   ],
+   "height": 3,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    98,
+    48
+   ],
+   "max": [
+    101,
+    60
+   ],
+   "height": 5,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    95,
+    48
+   ],
+   "max": [
+    98,
+    60
+   ],
+   "height": 7,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    92,
+    48
+   ],
+   "max": [
+    95,
+    60
+   ],
+   "height": 9,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    89,
+    48
+   ],
+   "max": [
+    92,
+    60
+   ],
+   "height": 11,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    86,
+    48
+   ],
+   "max": [
+    89,
+    60
+   ],
+   "height": 13,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    83,
+    48
+   ],
+   "max": [
+    86,
+    60
+   ],
+   "height": 15,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    80,
+    48
+   ],
+   "max": [
+    83,
+    60
+   ],
+   "height": 17,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    77,
+    48
+   ],
+   "max": [
+    80,
+    60
+   ],
+   "height": 19,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    74,
+    48
+   ],
+   "max": [
+    77,
+    60
+   ],
+   "height": 21,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    71,
+    48
+   ],
+   "max": [
+    74,
+    60
+   ],
+   "height": 23,
+   "mode": "set",
+   "material": "rock"
+  },
+  {
+   "op": "plateau",
+   "center": [
+    64,
+    20
+   ],
+   "radius": 8,
+   "height": 26,
+   "slope": 0,
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    72,
+    28
+   ],
+   "max": [
+    80,
+    36
+   ],
+   "height": 3,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    64,
+    28
+   ],
+   "max": [
+    72,
+    36
+   ],
+   "height": 5,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    56,
+    28
+   ],
+   "max": [
+    64,
+    36
+   ],
+   "height": 7,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    48,
+    28
+   ],
+   "max": [
+    56,
+    36
+   ],
+   "height": 9,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    48,
+    20
+   ],
+   "max": [
+    56,
+    28
+   ],
+   "height": 11,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    48,
+    12
+   ],
+   "max": [
+    56,
+    20
+   ],
+   "height": 13,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    48,
+    4
+   ],
+   "max": [
+    56,
+    12
+   ],
+   "height": 15,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    56,
+    4
+   ],
+   "max": [
+    64,
+    12
+   ],
+   "height": 17,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    64,
+    4
+   ],
+   "max": [
+    72,
+    12
+   ],
+   "height": 19,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    72,
+    4
+   ],
+   "max": [
+    80,
+    12
+   ],
+   "height": 21,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    72,
+    12
+   ],
+   "max": [
+    80,
+    20
+   ],
+   "height": 23,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    72,
+    20
+   ],
+   "max": [
+    80,
+    28
+   ],
+   "height": 25,
+   "mode": "set",
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    12,
+    70
+   ],
+   "max": [
+    24,
+    80
+   ],
+   "height": 1.4,
+   "mode": "set",
+   "material": "salt-crust"
+  },
+  {
+   "op": "rect",
+   "min": [
+    36,
+    98
+   ],
+   "max": [
+    46,
+    106
+   ],
+   "height": 1.4,
+   "mode": "set",
+   "material": "salt-crust"
+  },
+  {
+   "op": "rect",
+   "min": [
+    78,
+    84
+   ],
+   "max": [
+    96,
+    92
+   ],
+   "height": 0.8,
+   "mode": "set",
+   "material": "sand"
+  },
+  {
+   "op": "paint",
+   "center": [
+    30,
+    88
+   ],
+   "radius": 14,
+   "material": "salt-crust"
+  },
+  {
+   "op": "paint",
+   "center": [
+    102,
+    84
+   ],
+   "radius": 10,
+   "material": "wreck"
+  }
+ ],
+ "objects": [
+  {
+   "id": "pin-w",
+   "kind": "pin",
+   "pos": [
+    32,
+    2.5,
+    92
+   ],
+   "size": [
+    0.9,
+    2,
+    0.9
+   ],
+   "solid": false,
+   "color": "#e3b341",
+   "props": {
+    "verb": "pole",
+    "hold": 3,
+    "label": "西闸配重销"
+   }
+  },
+  {
+   "id": "pin-n",
+   "kind": "pin",
+   "pos": [
+    84,
+    24,
+    45
+   ],
+   "size": [
+    0.9,
+    2,
+    0.9
+   ],
+   "solid": false,
+   "color": "#e3b341",
+   "props": {
+    "verb": "pole",
+    "hold": 3,
+    "label": "北墙配重销"
+   }
+  },
+  {
+   "id": "pin-e",
+   "kind": "pin",
+   "pos": [
+    98,
+    3,
+    76
+   ],
+   "size": [
+    0.9,
+    2,
+    0.9
+   ],
+   "solid": false,
+   "color": "#e3b341",
+   "props": {
+    "verb": "pole",
+    "hold": 3,
+    "label": "东峡配重销"
+   }
+  },
+  {
+   "id": "axis",
+   "kind": "axis",
+   "pos": [
+    67,
+    26,
+    23
+   ],
+   "size": [
+    2,
+    3,
+    2
+   ],
+   "solid": false,
+   "color": "#7fd1ff",
+   "props": {
+    "verb": "pole",
+    "label": "主轴拨轮"
+   }
+  },
+  {
+   "id": "dive-pack",
+   "kind": "dive-pack",
+   "pos": [
+    35,
+    2.5,
+    89
+   ],
+   "size": [
+    0.8,
+    0.7,
+    0.8
+   ],
+   "solid": false,
+   "color": "#6ee7b7",
+   "props": {
+    "grants": "dive",
+    "label": "潜行囊"
+   }
+  },
+  {
+   "id": "gauge",
+   "kind": "gauge",
+   "pos": [
+    56,
+    108
+   ],
+   "size": [
+    1.6,
+    40,
+    1.6
+   ],
+   "color": "#dfe7ec",
+   "props": {
+    "label": "水位柱"
+   }
+  },
+  {
+   "id": "notch-lock",
+   "kind": "notch-wheel",
+   "pos": [
+    68,
+    112
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.2
+   ],
+   "solid": false,
+   "color": "#e8a33d",
+   "props": {
+    "gears": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "verb": "pole"
+   }
+  },
+  {
+   "id": "notch-w",
+   "kind": "notch-wheel",
+   "pos": [
+    29,
+    2.5,
+    88
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.2
+   ],
+   "solid": false,
+   "color": "#e8a33d",
+   "props": {
+    "gears": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "verb": "pole"
+   }
+  },
+  {
+   "id": "notch-e",
+   "kind": "notch-wheel",
+   "pos": [
+    96,
+    3,
+    80
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.2
+   ],
+   "solid": false,
+   "color": "#e8a33d",
+   "props": {
+    "gears": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "verb": "pole"
+   }
+  },
+  {
+   "id": "notch-n-top",
+   "kind": "notch-wheel",
+   "pos": [
+    92,
+    24,
+    45
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.2
+   ],
+   "solid": false,
+   "color": "#e8a33d",
+   "props": {
+    "gears": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "verb": "pole"
+   }
+  },
+  {
+   "id": "notch-n-base",
+   "kind": "notch-wheel",
+   "pos": [
+    94,
+    62
+   ],
+   "size": [
+    1.2,
+    1.8,
+    1.2
+   ],
+   "solid": false,
+   "color": "#e8a33d",
+   "props": {
+    "gears": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "verb": "pole"
+   }
+  },
+  {
+   "id": "rustbot-w1",
+   "kind": "rustbot",
+   "pos": [
+    40,
+    100
+   ],
+   "size": [
+    1.6,
+    1.8,
+    1.6
+   ],
+   "solid": false,
+   "color": "#c47a3d",
+   "props": {
+    "patrol": [
+     [
+      38,
+      98
+     ],
+     [
+      44,
+      104
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rustbot-w2",
+   "kind": "rustbot",
+   "pos": [
+    18,
+    74
+   ],
+   "size": [
+    1.6,
+    1.8,
+    1.6
+   ],
+   "solid": false,
+   "color": "#c47a3d",
+   "props": {
+    "patrol": [
+     [
+      14,
+      72
+     ],
+     [
+      22,
+      78
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rustbot-n1",
+   "kind": "rustbot",
+   "pos": [
+    98,
+    66
+   ],
+   "size": [
+    1.6,
+    1.8,
+    1.6
+   ],
+   "solid": false,
+   "color": "#c47a3d",
+   "props": {
+    "patrol": [
+     [
+      92,
+      62
+     ],
+     [
+      100,
+      70
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rustbot-e1",
+   "kind": "rustbot",
+   "pos": [
+    90,
+    90
+   ],
+   "size": [
+    1.6,
+    1.8,
+    1.6
+   ],
+   "solid": false,
+   "color": "#c47a3d",
+   "props": {
+    "patrol": [
+     [
+      82,
+      86
+     ],
+     [
+      94,
+      92
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rustbot-a1",
+   "kind": "rustbot",
+   "pos": [
+    76,
+    32
+   ],
+   "size": [
+    1.6,
+    1.8,
+    1.6
+   ],
+   "solid": false,
+   "color": "#c47a3d",
+   "props": {
+    "patrol": [
+     [
+      74,
+      30
+     ],
+     [
+      78,
+      34
+     ]
+    ]
+   }
+  },
+  {
+   "id": "crane",
+   "kind": "crane",
+   "pos": [
+    40,
+    102
+   ],
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "solid": false,
+   "color": "#d0a25a",
+   "props": {
+    "period": 8,
+    "latch": "crane-latch"
+   }
+  },
+  {
+   "id": "keeper",
+   "kind": "keeper",
+   "pos": [
+    60,
+    104
+   ],
+   "size": [
+    1.4,
+    1.8,
+    1.4
+   ],
+   "solid": false,
+   "color": "#9fb8c8",
+   "props": {
+    "label": "老闸"
+   }
+  },
+  {
+   "id": "crane-mast",
+   "kind": "mast",
+   "pos": [
+    40,
+    102
+   ],
+   "size": [
+    1.6,
+    16,
+    1.6
+   ],
+   "color": "#8a8f98"
+  },
+  {
+   "id": "crane-latch",
+   "kind": "latch",
+   "pos": [
+    40,
+    14,
+    102
+   ],
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "solid": false,
+   "color": "#ffcc33",
+   "props": {
+    "verb": "throw",
+    "drops": "cargo-hang"
+   }
+  },
+  {
+   "id": "cargo-hang",
+   "kind": "cargo",
+   "pos": [
+    44,
+    10,
+    102
+   ],
+   "size": [
+    2.2,
+    2.2,
+    2.2
+   ],
+   "color": "#a3713b",
+   "props": {
+    "held": "crane"
+   }
+  },
+  {
+   "id": "cargo-1",
+   "kind": "cargo",
+   "pos": [
+    42,
+    104
+   ],
+   "size": [
+    2.4,
+    2.4,
+    2.4
+   ],
+   "color": "#a3713b"
+  },
+  {
+   "id": "cargo-2",
+   "kind": "cargo",
+   "pos": [
+    38,
+    99
+   ],
+   "size": [
+    2.4,
+    2.4,
+    2.4
+   ],
+   "color": "#a3713b"
+  },
+  {
+   "id": "skybridge-w",
+   "kind": "skybridge",
+   "pos": [
+    46,
+    1.2,
+    97
+   ],
+   "size": [
+    5,
+    1.8,
+    5
+   ],
+   "color": "#8b98a5"
+  },
+  {
+   "id": "raft-w",
+   "kind": "raft",
+   "pos": [
+    38,
+    0.4,
+    86
+   ],
+   "size": [
+    4,
+    0.6,
+    4
+   ],
+   "color": "#8a6b4a",
+   "props": {
+    "speed": 4,
+    "verb": "pole"
+   }
+  },
+  {
+   "id": "raft-e",
+   "kind": "raft",
+   "pos": [
+    88,
+    0.4,
+    78
+   ],
+   "size": [
+    4,
+    0.6,
+    4
+   ],
+   "color": "#8a6b4a",
+   "props": {
+    "speed": 4,
+    "verb": "pole"
+   }
+  },
+  {
+   "id": "wreck",
+   "kind": "wreck",
+   "pos": [
+    86,
+    -1,
+    86
+   ],
+   "size": [
+    14,
+    7,
+    5
+   ],
+   "color": "#5a4a3f"
+  },
+  {
+   "id": "threshold",
+   "kind": "threshold",
+   "pos": [
+    90,
+    0.5,
+    72
+   ],
+   "size": [
+    6,
+    1,
+    6
+   ],
+   "solid": false,
+   "color": "#9fd8e8",
+   "props": {
+    "current": 4,
+    "label": "门槛落水流"
+   }
+  },
+  {
+   "id": "lift-bucket",
+   "kind": "lift",
+   "pos": [
+    44,
+    1,
+    20
+   ],
+   "size": [
+    3,
+    3,
+    3
+   ],
+   "color": "#6f7a86",
+   "props": {
+    "lift": 22,
+    "verb": "pole"
+   }
+  },
+  {
+   "id": "crust-a",
+   "kind": "crust",
+   "pos": [
+    34,
+    94
+   ],
+   "size": [
+    4,
+    0.3,
+    4
+   ],
+   "solid": false,
+   "color": "#eae7d8",
+   "props": {
+    "collapses": "pole"
+   }
+  },
+  {
+   "id": "crust-b",
+   "kind": "crust",
+   "pos": [
+    24,
+    84
+   ],
+   "size": [
+    4,
+    0.3,
+    4
+   ],
+   "solid": false,
+   "color": "#eae7d8",
+   "props": {
+    "collapses": "pole"
+   }
+  },
+  {
+   "id": "crust-c",
+   "kind": "crust",
+   "pos": [
+    44,
+    92
+   ],
+   "size": [
+    4,
+    0.3,
+    4
+   ],
+   "solid": false,
+   "color": "#eae7d8",
+   "props": {
+    "collapses": "pole"
+   }
+  },
+  {
+   "id": "cover-1",
+   "kind": "cover",
+   "pos": [
+    52,
+    70
+   ],
+   "size": [
+    3,
+    2.5,
+    3
+   ],
+   "color": "#6b7079"
+  }
+ ],
+ "regions": [
+  {
+   "id": "lock",
+   "name": "水闸口",
+   "center": [
+    64,
+    108
+   ],
+   "radius": 16
+  },
+  {
+   "id": "west-yard",
+   "name": "西盆 · 旧货场",
+   "center": [
+    32,
+    90
+   ],
+   "radius": 26
+  },
+  {
+   "id": "sea-wall",
+   "name": "北墙 · 海墙",
+   "center": [
+    64,
+    46
+   ],
+   "radius": 28
+  },
+  {
+   "id": "strait",
+   "name": "东峡 · 锚地",
+   "center": [
+    98,
+    78
+   ],
+   "radius": 22
+  },
+  {
+   "id": "axis",
+   "name": "主轴塔",
+   "center": [
+    64,
+    20
+   ],
+   "radius": 20
+  }
+ ],
+ "links": [
+  {
+   "id": "surge-north",
+   "from": "notch-n-base",
+   "to": "pin-n",
+   "verb": "pole",
+   "note": "在北墙底把档位拨到 3 再拨回 0，4 秒内跑进楼梯井，22 m 的涌水把人托上 +24 m 墙顶"
+  },
+  {
+   "id": "dive-west",
+   "from": [
+    52,
+    94
+   ],
+   "to": "pin-w",
+   "verb": "dive",
+   "note": "拿到潜行囊后从装货廊道下潜，从西销平台底下翻上来"
+  },
+  {
+   "id": "throw-west",
+   "from": "skybridge-w",
+   "to": "pin-w",
+   "verb": "throw",
+   "note": "站在西盆钢天桥上，用铅锤打掉西销的插销（16 m 内）"
+  },
+  {
+   "id": "raft-east",
+   "from": "raft-e",
+   "to": "pin-e",
+   "verb": "pole",
+   "note": "撑筏出水闸口，让浪头把筏抬过 2.5 m 门槛，靠上东浮台"
+  },
+  {
+   "id": "lift-axis",
+   "from": "lift-bucket",
+   "to": "axis",
+   "verb": "pole",
+   "note": "档位 3 时站进升降斗，塔基 12 m 的水把人一路送到主轴塔顶"
+  }
+ ],
+ "spawn": [
+  64,
+  106
+ ]
+}

@@ -75,10 +75,15 @@ export function renderChecks(root, c, d) {
   const w = c.world;
   if (w) rows.push({ head: '世界', body: [w.sizeM && `${w.sizeM[0]} × ${w.sizeM[1]} 米`, w.landHa && `陆地 ${w.landHa} 公顷`, w.biomes && `${w.biomes} 个群落`, w.objects && `${w.objects} 个物件（${w.kinds} 种）`, w.places && `${w.places} 个地方`, w.landmarks && `${w.landmarks} 个地标`].filter(Boolean).join(' · ') });
   const r = c.reach;
-  if (r) rows.push({ head: '走得到', body: [r.landShare != null && `陆地 ${pct(r.landShare)}`, r.places && `地方 ${r.places}`, r.directions && `${r.directions} 个方向`, r.goal === false ? '远处目标：分析认为走不到（规则造的路不算）' : r.goal === true ? '远处目标走得到' : ''].filter(Boolean).join(' · ') });
+  if (Array.isArray(r)) {
+    // a small adventure world: the objectives every route check reached
+    const label = Object.fromEntries(list(d?.objectives).map((o) => [o.id, o.label || o.id]));
+    rows.push({ head: '走得到', body: r.length ? `${r.length} 个目标都有路：${r.map((id) => label[id] || id).join('、')}` : '无' });
+  } else if (r) rows.push({ head: '走得到', body: [r.landShare != null && `陆地 ${pct(r.landShare)}`, r.places && `地方 ${r.places}`, r.directions && `${r.directions} 个方向`, r.goal === false ? '远处目标：分析认为走不到（规则造的路不算）' : r.goal === true ? '远处目标走得到' : ''].filter(Boolean).join(' · ') });
   if (c.density) rows.push({ head: '地方的密度', body: `随便站在哪，到最近的地方：中位 ${c.density.medianM} 米，九成在 ${c.density.p90M} 米内` });
   if (c.horizon) rows.push({ head: '地平线', body: `${pct(c.horizon.share)} 的位置看得见至少一个地标` });
   if (c.alive) rows.push({ head: '放着不动 5 分钟', body: `${c.alive.eventTypes} 种世界事件，${c.alive.entitiesMoved} 个东西在动` });
+  if (c.seeker?.seconds) rows.push({ head: '找目标的机器人', body: `玩 ${Math.round(c.seeker.seconds / 60)} 分钟，完成 ${c.seeker.objectivesDone} 个目标` });
   if (Array.isArray(c.wanderer)) rows.push({ head: '漫游者', body: `两个只朝看得见的地方走的机器人，各找到 ${c.wanderer.join('、')} 个地方` });
   const m = c.movement;
   if (m) rows.push({ head: '移动（探针实测）', body: [m.speed && `速度 ${m.speed} 米/秒`, m.climb != null && `能爬上 ${m.climb} 米`, m.gap && m.gap['0'] != null && `平地跳过 ${m.gap['0']} 米宽的沟`, m.swim ? '会游泳' : '不会游泳'].filter(Boolean).join(' · ') });

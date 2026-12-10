@@ -50,7 +50,9 @@ const money = (x, cur) => (cur === 'USD' ? `$${x.toFixed(3)}` : `¥${x.toFixed(2
 const minutes = (s) => (s >= 90 ? `${(s / 60).toFixed(1)} 分钟` : `${Math.round(s)} 秒`);
 
 let wishes = [];
-let selected = null; // wish id
+let examples = []; // games kept in the repository, shaped like wishes
+let selected = null; // wish id, or example id when selectedExample
+let selectedExample = false;
 let shownVersion = null; // version number in the frame
 let lastCurrent = null;
 let events = [];
@@ -101,11 +103,28 @@ function renderList() {
       ]),
       el('span', { className: 's', textContent: w.text }),
     ]);
-    b.setAttribute('aria-current', String(w.id === selected));
+    b.setAttribute('aria-current', String(!selectedExample && w.id === selected));
     b.addEventListener('click', () => select(w.id));
     return el('li', {}, b);
   }));
   $('list-empty').hidden = wishes.length > 0;
+}
+
+const BY_TEXT = { deepseek: 'DeepSeek 做的', anthropic: 'Claude 做的', hand: '手写' };
+function renderExamples() {
+  $('example-head').hidden = examples.length === 0;
+  $('example-list').replaceChildren(...examples.map((x) => {
+    const b = el('button', { type: 'button' }, [
+      el('span', { className: 't' }, [
+        el('span', { textContent: x.title }),
+        el('span', { className: `chip ${x.by === 'hand' ? 'hand' : 'made'}`, textContent: BY_TEXT[x.by] || '模型做的' }),
+      ]),
+      el('span', { className: 's', textContent: x.text }),
+    ]);
+    b.setAttribute('aria-current', String(selectedExample && x.id === selected));
+    b.addEventListener('click', () => select(x.id, true));
+    return el('li', {}, b);
+  }));
 }
 
 function renderDetail(w) {
@@ -150,6 +169,15 @@ function renderDetail(w) {
     return b;
   }));
 
+  // an example is played and read, not changed: wish your own to change one
+  $('revise-form').hidden = Boolean(w.example);
+  $('g-versions').hidden = Boolean(w.example);
+  $('g-example-note').hidden = !w.example;
+  if (w.example) {
+    $('g-example-note').textContent = w.by === 'hand'
+      ? '手写的范例：不是模型做的。生成规则代码时，它是给模型看的格式参考（提示里写明不许照搬）。'
+      : `仓库里的范例：${w.made || ''} 用这一句话许愿，模型（${BY_TEXT[w.by] || '模型做的'}）写出设计、世界和全部规则代码，过了自动检查。现在用最新的引擎和画面重新构建。“过程”里是当时的每一步。想改它，把这句话复制到左边自己许一次。`;
+  }
   const canRevise = Boolean(w.current) && !busy;
   $('revise-text').disabled = !canRevise;
   $('revise-submit').disabled = !canRevise;
@@ -159,8 +187,9 @@ function renderDetail(w) {
   const spent = events.filter((e) => e.type === 'usage').reduce((a, e) => a + (e.cost || 0), 0);
   const cur = (events.find((e) => e.type === 'usage' && e.currency) || {}).currency || ver?.currency;
   const parts = [];
-  if (ver) parts.push(`v${ver.v}：调用模型 ${ver.attempts} 次 · ${minutes(ver.seconds || 0)} · ${money(ver.cost || 0, ver.currency)}`);
+  if (ver && ver.attempts != null) parts.push(`v${ver.v}：调用模型 ${ver.attempts} 次 · ${minutes(ver.seconds || 0)} · ${money(ver.cost || 0, ver.currency)}`);
   if (spent > 0 && (!ver || Math.abs(spent - (ver.cost || 0)) > 0.005)) parts.push(`这个愿望一共花了 ${money(spent, cur)}（含没做成的尝试）`);
+  if (w.example && w.by === 'hand') parts.push('没有调用模型');
   $('g-summary').textContent = parts.join('　');
 
   // the process: a model answer joins the line of the step that asked for it
@@ -231,6 +260,14 @@ async function refreshList() {
 
 async function refreshSelected() {
   if (!selected) return;
+  if (selectedExample) {
+    // an example never changes: read it once
+    if (events.length || lastWish?.id === selected) return;
+    const r = await api(`/api/examples/${selected}`);
+    events = r.events;
+    renderDetail(r.wish);
+    return;
+  }
   const r = await api(`/api/wishes/${selected}?after=${next}`);
   events.push(...r.events);
   next = r.next;
@@ -253,8 +290,10 @@ async function tick() {
   }
 }
 
-async function select(id) {
+async function select(id, example = false) {
   selected = id;
+  selectedExample = example;
+  lastWish = null;
   loaded.design = null; loaded.map = null;
   $('design').replaceChildren(); $('map-legend').replaceChildren(); $('map').hidden = true;
   $('design-empty').hidden = false; $('design-empty').textContent = '游戏做好后，这里是模型写的设计和自动检查的结果。';
@@ -263,8 +302,10 @@ async function select(id) {
   lastCurrent = null;
   events = [];
   next = 0;
-  if (location.hash.slice(1) !== id) history.replaceState(null, '', `#${id}`);
+  const hash = example ? `example/${id}` : id;
+  if (location.hash.slice(1) !== hash) history.replaceState(null, '', `#${hash}`);
   renderList();
+  renderExamples();
   await refreshSelected().catch((e) => { $('wish-hint').textContent = e.message; });
 }
 
@@ -350,10 +391,27 @@ $('g-frame').addEventListener('load', () => {
   if ($('g-frame').getAttribute('src') !== 'about:blank' && document.activeElement === document.body) $('g-frame').focus();
 });
 
+// a link to #<wish id> or #example/<id> opens that game, also when the page is already open
+function fromHash() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('example/')) {
+    const x = examples.find((e) => e.id === h.slice(8));
+    return x ? { id: x.id, example: true } : null;
+  }
+  const w = wishes.find((e) => e.id === h);
+  return w ? { id: w.id, example: false } : null;
+}
+window.addEventListener('hashchange', () => {
+  const t = fromHash();
+  if (t && (t.id !== selected || t.example !== selectedExample)) select(t.id, t.example);
+});
+
 (async () => {
-  await refreshList().catch(() => {});
-  const fromHash = location.hash.slice(1);
-  const first = wishes.find((w) => w.id === fromHash) || null;
-  if (first) await select(first.id);
+  await Promise.all([
+    refreshList().catch(() => {}),
+    api('/api/examples').then((r) => { examples = r.examples || []; renderExamples(); }).catch(() => {}),
+  ]);
+  const t = fromHash();
+  if (t) await select(t.id, t.example);
   schedule();
 })();

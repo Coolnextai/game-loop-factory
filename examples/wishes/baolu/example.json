@@ -1,0 +1,78 @@
+{
+  "order": 2,
+  "id": "baolu",
+  "title": "孢路",
+  "family": "openworld",
+  "wish": "巨型蘑菇森林，孢子随风飘，落到哪里就长出新的路",
+  "made": "2026-12-09",
+  "provider": "deepseek",
+  "controls": "WASD 移动 · Space 弹 · J 播孢 · K 割 · L 取",
+  "version": {
+    "calls": 5,
+    "seconds": 934.2,
+    "cost": 1,
+    "currency": "CNY"
+  },
+  "wishTotal": {
+    "calls": 5,
+    "cost": 1,
+    "currency": "CNY"
+  },
+  "check": {
+    "world": {
+      "sizeM": [
+        960,
+        960
+      ],
+      "landHa": 77,
+      "biomes": 5,
+      "objects": 4261,
+      "kinds": 27,
+      "places": 35,
+      "landmarks": 16,
+      "buildMs": 610
+    },
+    "movement": {
+      "speed": 6.2,
+      "climb": 1.38,
+      "gap": {
+        "0": 5,
+        "4": 6,
+        "10": 8
+      },
+      "swim": false
+    },
+    "reach": {
+      "landShare": 0.989,
+      "places": "35/35",
+      "directions": 4,
+      "goal": false,
+      "ms": 418
+    },
+    "density": {
+      "samples": 300,
+      "medianM": 57.3,
+      "p90M": 120.7
+    },
+    "horizon": {
+      "samples": 150,
+      "share": 1
+    },
+    "alive": {
+      "eventTypes": 11,
+      "entitiesMoved": 31
+    },
+    "wanderer": [
+      13,
+      10
+    ],
+    "verbs": [
+      "draw",
+      "sow",
+      "leap",
+      "cut"
+    ],
+    "perf": 0.116,
+    "browser": true
+  }
+}

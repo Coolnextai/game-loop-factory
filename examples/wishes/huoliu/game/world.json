@@ -1,0 +1,771 @@
+{
+ "size": [
+  64,
+  64
+ ],
+ "cell": 2,
+ "gravity": 24,
+ "waterLevel": -100,
+ "quantize": 0.5,
+ "base": {
+  "height": 2,
+  "material": "ice"
+ },
+ "materials": {
+  "ice": {
+   "color": "#cfe0ea",
+   "name": "冰原"
+  },
+  "rock": {
+   "color": "#6c727c",
+   "name": "岩"
+  },
+  "steel": {
+   "color": "#8b9098",
+   "name": "钢板"
+  },
+  "crust": {
+   "color": "#b8e2f0",
+   "name": "冻壳"
+  },
+  "chasm": {
+   "color": "#18202c",
+   "name": "裂谷"
+  }
+ },
+ "ops": [
+  {
+   "op": "noise",
+   "amp": 0.4,
+   "scale": 20,
+   "seed": 7
+  },
+  {
+   "op": "plateau",
+   "center": [
+    30,
+    104
+   ],
+   "radius": 16,
+   "height": 3,
+   "slope": 6,
+   "material": "rock"
+  },
+  {
+   "op": "ridge",
+   "from": [
+    34,
+    64
+   ],
+   "to": [
+    64,
+    64
+   ],
+   "width": 4,
+   "height": 5,
+   "material": "rock"
+  },
+  {
+   "op": "ridge",
+   "from": [
+    34,
+    108
+   ],
+   "to": [
+    64,
+    108
+   ],
+   "width": 4,
+   "height": 5,
+   "material": "rock"
+  },
+  {
+   "op": "rect",
+   "min": [
+    70,
+    10
+   ],
+   "max": [
+    80,
+    102
+   ],
+   "height": -8,
+   "mode": "set",
+   "material": "chasm"
+  },
+  {
+   "op": "path",
+   "points": [
+    [
+     64,
+     86
+    ],
+    [
+     86,
+     86
+    ]
+   ],
+   "width": 5,
+   "height": 2,
+   "material": "ice"
+  },
+  {
+   "op": "plateau",
+   "center": [
+    98,
+    30
+   ],
+   "radius": 16,
+   "height": 4,
+   "slope": 12,
+   "material": "rock"
+  },
+  {
+   "op": "paint",
+   "center": [
+    98,
+    30
+   ],
+   "radius": 10,
+   "material": "steel"
+  },
+  {
+   "op": "plateau",
+   "center": [
+    96,
+    86
+   ],
+   "radius": 11,
+   "height": 3,
+   "slope": 8,
+   "material": "steel"
+  },
+  {
+   "op": "rect",
+   "min": [
+    108,
+    66
+   ],
+   "max": [
+    116,
+    94
+   ],
+   "height": -6,
+   "mode": "set",
+   "material": "chasm"
+  },
+  {
+   "op": "plateau",
+   "center": [
+    121,
+    80
+   ],
+   "radius": 5,
+   "height": 3,
+   "slope": 4,
+   "material": "rock"
+  },
+  {
+   "op": "paint",
+   "center": [
+    121,
+    80
+   ],
+   "radius": 3,
+   "material": "steel"
+  }
+ ],
+ "objects": [
+  {
+   "id": "crust",
+   "kind": "well-crust",
+   "pos": [
+    30,
+    114
+   ],
+   "size": [
+    5,
+    0.8,
+    5
+   ],
+   "solid": true,
+   "color": "#b8e2f0",
+   "props": {
+    "clears": "chisel",
+    "covers": "fuel-pool",
+    "label": "冰封油井"
+   }
+  },
+  {
+   "id": "fuel-pool",
+   "kind": "fuel-pool",
+   "pos": [
+    30,
+    114
+   ],
+   "size": [
+    4,
+    0.3,
+    4
+   ],
+   "solid": false,
+   "color": "#2b8cbe",
+   "props": {
+    "fuel": 30,
+    "under": "crust"
+   }
+  },
+  {
+   "id": "headframe",
+   "kind": "headframe",
+   "pos": [
+    36,
+    116
+   ],
+   "size": [
+    3,
+    14,
+    3
+   ],
+   "solid": true,
+   "color": "#9aa3ad"
+  },
+  {
+   "id": "flag",
+   "kind": "flag",
+   "pos": [
+    22,
+    104
+   ],
+   "size": [
+    0.2,
+    4,
+    0.2
+   ],
+   "solid": false,
+   "color": "#d94f4f"
+  },
+  {
+   "id": "intake-low",
+   "kind": "intake",
+   "pos": [
+    106,
+    30
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "solid": false,
+   "color": "#6ee7ff",
+   "props": {
+    "pour": 45,
+    "ring": "low"
+   }
+  },
+  {
+   "id": "throat",
+   "kind": "exhaust-throat",
+   "pos": [
+    90,
+    30
+   ],
+   "size": [
+    4,
+    3,
+    4
+   ],
+   "solid": true,
+   "color": "#9fd3e6",
+   "props": {
+    "clears": "chisel",
+    "label": "排气喉"
+   }
+  },
+  {
+   "id": "igniter",
+   "kind": "igniter-ring",
+   "pos": [
+    98,
+    12,
+    39
+   ],
+   "size": [
+    1.5,
+    0.6,
+    1.5
+   ],
+   "solid": false,
+   "color": "#ffd166",
+   "props": {
+    "pour": 20,
+    "ring": "ignite"
+   }
+  },
+  {
+   "id": "shoulder",
+   "kind": "shoulder-platform",
+   "pos": [
+    98,
+    11,
+    39
+   ],
+   "size": [
+    10,
+    1,
+    6
+   ],
+   "solid": true,
+   "color": "#7d8a96"
+  },
+  {
+   "id": "candle-tower",
+   "kind": "engine-tower",
+   "pos": [
+    98,
+    4,
+    30
+   ],
+   "size": [
+    14,
+    120,
+    14
+   ],
+   "solid": true,
+   "color": "#59636e",
+   "props": {
+    "label": "烛龙"
+   }
+  },
+  {
+   "id": "vent",
+   "kind": "exhaust-vent",
+   "pos": [
+    98,
+    4,
+    44
+   ],
+   "size": [
+    3,
+    0.5,
+    3
+   ],
+   "solid": true,
+   "color": "#a8d8ef",
+   "props": {
+    "lift": 14,
+    "clears": "slide",
+    "verb": "slide"
+   }
+  },
+  {
+   "id": "winch",
+   "kind": "tool-cabinet",
+   "pos": [
+    92,
+    3,
+    94
+   ],
+   "size": [
+    2,
+    2.5,
+    1.5
+   ],
+   "solid": true,
+   "color": "#8b9098",
+   "props": {
+    "clears": "chisel",
+    "grants": "winch"
+   }
+  },
+  {
+   "id": "crane",
+   "kind": "crane",
+   "pos": [
+    102,
+    3,
+    92
+   ],
+   "size": [
+    2,
+    16,
+    2
+   ],
+   "solid": true,
+   "color": "#9aa3ad"
+  },
+  {
+   "id": "crawler",
+   "kind": "crawler",
+   "pos": [
+    96,
+    3,
+    86
+   ],
+   "size": [
+    2,
+    1.5,
+    3
+   ],
+   "solid": false,
+   "color": "#d59a4a",
+   "props": {
+    "route": "yard-tower"
+   }
+  },
+  {
+   "id": "shellback-1",
+   "kind": "shellback",
+   "pos": [
+    54,
+    90
+   ],
+   "size": [
+    2,
+    1.5,
+    2
+   ],
+   "solid": false,
+   "color": "#6f8c9c",
+   "props": {
+    "patrol": "corridor"
+   }
+  },
+  {
+   "id": "shellback-2",
+   "kind": "shellback",
+   "pos": [
+    88,
+    60
+   ],
+   "size": [
+    2,
+    1.5,
+    2
+   ],
+   "solid": false,
+   "color": "#6f8c9c",
+   "props": {
+    "patrol": "tower-approach"
+   }
+  },
+  {
+   "id": "barrel-a",
+   "kind": "fuel-barrel",
+   "pos": [
+    99,
+    3,
+    89
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "solid": false,
+   "color": "#ffb347",
+   "props": {
+    "fuel": 40,
+    "requires": "winch"
+   }
+  },
+  {
+   "id": "barrel-b",
+   "kind": "fuel-barrel",
+   "pos": [
+    101,
+    3,
+    87
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "solid": false,
+   "color": "#ffb347",
+   "props": {
+    "fuel": 40,
+    "requires": "winch"
+   }
+  },
+  {
+   "id": "floe",
+   "kind": "floating-ice",
+   "pos": [
+    104,
+    3,
+    80
+   ],
+   "size": [
+    5,
+    1,
+    5
+   ],
+   "solid": true,
+   "color": "#dff6ff",
+   "props": {
+    "draggable": "winch",
+    "bridge": "far-well"
+   }
+  },
+  {
+   "id": "far-well",
+   "kind": "oil-well",
+   "pos": [
+    121,
+    3,
+    80
+   ],
+   "size": [
+    3,
+    0.5,
+    3
+   ],
+   "solid": false,
+   "color": "#2b8cbe",
+   "props": {
+    "fuel": 30,
+    "label": "远井"
+   }
+  },
+  {
+   "id": "lane-1",
+   "kind": "wind-lane",
+   "pos": [
+    48,
+    2.4,
+    88
+   ],
+   "size": [
+    6,
+    0.2,
+    32
+   ],
+   "solid": false,
+   "color": "#bfe9ff",
+   "props": {
+    "axis": "z",
+    "push": 7,
+    "period": 30,
+    "verb": "slide"
+   }
+  },
+  {
+   "id": "lane-2",
+   "kind": "wind-lane",
+   "pos": [
+    52,
+    2.4,
+    86
+   ],
+   "size": [
+    28,
+    0.2,
+    6
+   ],
+   "solid": false,
+   "color": "#bfe9ff",
+   "props": {
+    "axis": "x",
+    "push": 7,
+    "period": 30,
+    "verb": "slide"
+   }
+  },
+  {
+   "id": "lane-3",
+   "kind": "wind-lane",
+   "pos": [
+    62,
+    2.4,
+    85
+   ],
+   "size": [
+    6,
+    0.2,
+    30
+   ],
+   "solid": false,
+   "color": "#bfe9ff",
+   "props": {
+    "axis": "z",
+    "push": 7,
+    "period": 30,
+    "verb": "slide"
+   }
+  },
+  {
+   "id": "ridge-n",
+   "kind": "pressure-ridge",
+   "pos": [
+    52,
+    74
+   ],
+   "size": [
+    14,
+    3,
+    2
+   ],
+   "solid": true,
+   "color": "#b8e2f0",
+   "props": {
+    "clears": "chisel",
+    "storm": -1
+   }
+  },
+  {
+   "id": "ridge-s",
+   "kind": "pressure-ridge",
+   "pos": [
+    48,
+    100
+   ],
+   "size": [
+    12,
+    3,
+    2
+   ],
+   "solid": true,
+   "color": "#b8e2f0",
+   "props": {
+    "clears": "chisel",
+    "storm": -1
+   }
+  },
+  {
+   "id": "icewall-shortcut",
+   "kind": "ice-wall",
+   "pos": [
+    88,
+    56
+   ],
+   "size": [
+    4,
+    3,
+    1.5
+   ],
+   "solid": true,
+   "color": "#b8e2f0",
+   "props": {
+    "clears": "chisel"
+   }
+  },
+  {
+   "id": "snowdrift-a",
+   "kind": "snowdrift",
+   "pos": [
+    44,
+    82
+   ],
+   "size": [
+    3,
+    2.5,
+    3
+   ],
+   "solid": true,
+   "color": "#e8f4fb"
+  },
+  {
+   "id": "snowdrift-b",
+   "kind": "snowdrift",
+   "pos": [
+    60,
+    94
+   ],
+   "size": [
+    3,
+    2.2,
+    2.5
+   ],
+   "solid": true,
+   "color": "#e8f4fb"
+  },
+  {
+   "id": "crate-a",
+   "kind": "crate",
+   "pos": [
+    90,
+    88
+   ],
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "solid": true,
+   "color": "#7a6a58"
+  }
+ ],
+ "regions": [
+  {
+   "id": "camp",
+   "name": "井口营地",
+   "center": [
+    30,
+    104
+   ],
+   "radius": 16
+  },
+  {
+   "id": "corridor",
+   "name": "风廊",
+   "center": [
+    52,
+    86
+   ],
+   "radius": 24
+  },
+  {
+   "id": "yard",
+   "name": "泵场",
+   "center": [
+    96,
+    86
+   ],
+   "radius": 16
+  },
+  {
+   "id": "tower",
+   "name": "烛龙",
+   "center": [
+    98,
+    30
+   ],
+   "radius": 24
+  }
+ ],
+ "links": [
+  {
+   "id": "vent-launch",
+   "from": "vent",
+   "to": "igniter",
+   "verb": "slide",
+   "oneWay": true,
+   "note": "踩上排气口，喷发把人弹上九米肩台，落到点火环旁"
+  },
+  {
+   "id": "shoulder-return",
+   "from": "igniter",
+   "to": [
+    98,
+    54
+   ],
+   "verb": "slide",
+   "oneWay": true,
+   "note": "从肩台沿冰脊滑回塔基"
+  },
+  {
+   "id": "floe-ferry",
+   "from": "floe",
+   "to": "far-well",
+   "verb": "winch",
+   "note": "绞盘把浮冰拖到渠上架桥，去远井补料"
+  }
+ ],
+ "spawn": [
+  30,
+  102
+ ]
+}

@@ -121,3 +121,9 @@ textarea, input {
   .side { border-right: 0; border-bottom: 1px solid var(--line); }
   .detail { padding: 12px; }
 }
+
+/* examples kept in the repository */
+#example-head { margin-top: 22px; }
+.chip.made { color: #9ecbff; border-color: #2c4a6b; }
+.chip.hand { color: #d8c08a; border-color: #5a4a2a; }
+.example-note { margin: 4px 0 12px; padding: 8px 12px; border-left: 3px solid #2c4a6b; color: #b7c3d0; font-size: 13px; line-height: 1.6; background: #111a24; border-radius: 0 6px 6px 0; }

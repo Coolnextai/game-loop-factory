@@ -1,0 +1,22 @@
+{
+ "player_speed": 5.5,
+ "snow_speed": 3.2,
+ "skid_speed": 12,
+ "jump_height": 0.6,
+ "fuel_max": 20,
+ "body_max": 100,
+ "vent_fuel_rate": 0.6,
+ "vent_body_gain": 6,
+ "exposure_loss": 0.35,
+ "wind_fuel_leak_base": 0.04,
+ "wind_fuel_leak_per": 0.02,
+ "tide_period_s": 95,
+ "tide_first_s": 40,
+ "tide_open_s": 35,
+ "whiteout_every_s": 240,
+ "whiteout_len_s": 50,
+ "hound_packs": 9,
+ "herd_groups": 7,
+ "scavenger_teams": 5,
+ "hound_telegraph_s": 0.8
+}

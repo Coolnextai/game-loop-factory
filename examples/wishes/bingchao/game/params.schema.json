@@ -1,0 +1,164 @@
+{
+ "params": {
+  "player_speed": {
+   "label": "步行速度",
+   "type": "number",
+   "min": 3,
+   "max": 8,
+   "step": 0.1,
+   "unit": "米/秒"
+  },
+  "snow_speed": {
+   "label": "雪地速度",
+   "type": "number",
+   "min": 1.5,
+   "max": 5,
+   "step": 0.1,
+   "unit": "米/秒"
+  },
+  "skid_speed": {
+   "label": "蓝冰滑行速度",
+   "type": "number",
+   "min": 6,
+   "max": 18,
+   "step": 0.5,
+   "unit": "米/秒"
+  },
+  "jump_height": {
+   "label": "小跳高度",
+   "type": "number",
+   "min": 0.3,
+   "max": 1,
+   "step": 0.05,
+   "unit": "米"
+  },
+  "fuel_max": {
+   "label": "温热盐水上限",
+   "type": "number",
+   "min": 10,
+   "max": 30,
+   "step": 1,
+   "unit": "单位"
+  },
+  "body_max": {
+   "label": "体温上限",
+   "type": "number",
+   "min": 60,
+   "max": 140,
+   "step": 5,
+   "unit": "体温"
+  },
+  "vent_fuel_rate": {
+   "label": "放热耗热",
+   "type": "number",
+   "min": 0.2,
+   "max": 1.5,
+   "step": 0.1,
+   "unit": "单位/秒"
+  },
+  "vent_body_gain": {
+   "label": "放热回暖",
+   "type": "number",
+   "min": 2,
+   "max": 12,
+   "step": 0.5,
+   "unit": "体温/秒"
+  },
+  "exposure_loss": {
+   "label": "暴露失温",
+   "type": "number",
+   "min": 0.1,
+   "max": 1.5,
+   "step": 0.05,
+   "unit": "体温/秒"
+  },
+  "wind_fuel_leak_base": {
+   "label": "风漏基础",
+   "type": "number",
+   "min": 0,
+   "max": 0.2,
+   "step": 0.01,
+   "unit": "单位/秒"
+  },
+  "wind_fuel_leak_per": {
+   "label": "风漏加速",
+   "type": "number",
+   "min": 0,
+   "max": 0.1,
+   "step": 0.005,
+   "unit": "单位/秒每风速"
+  },
+  "tide_period_s": {
+   "label": "冰潮间隔",
+   "type": "number",
+   "min": 45,
+   "max": 180,
+   "step": 5,
+   "unit": "秒"
+  },
+  "tide_first_s": {
+   "label": "第一次冰潮",
+   "type": "number",
+   "min": 10,
+   "max": 120,
+   "step": 5,
+   "unit": "秒"
+  },
+  "tide_open_s": {
+   "label": "冰潮开口时长",
+   "type": "number",
+   "min": 15,
+   "max": 60,
+   "step": 1,
+   "unit": "秒"
+  },
+  "whiteout_every_s": {
+   "label": "白毛风间隔",
+   "type": "number",
+   "min": 120,
+   "max": 420,
+   "step": 10,
+   "unit": "秒"
+  },
+  "whiteout_len_s": {
+   "label": "白毛风时长",
+   "type": "number",
+   "min": 20,
+   "max": 90,
+   "step": 5,
+   "unit": "秒"
+  },
+  "hound_packs": {
+   "label": "霜獠群数",
+   "type": "number",
+   "min": 0,
+   "max": 12,
+   "step": 1,
+   "unit": "群"
+  },
+  "herd_groups": {
+   "label": "暖背兽群数",
+   "type": "number",
+   "min": 0,
+   "max": 10,
+   "step": 1,
+   "unit": "群"
+  },
+  "scavenger_teams": {
+   "label": "拾热人队数",
+   "type": "number",
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "unit": "队"
+  },
+  "hound_telegraph_s": {
+   "label": "霜獠预警时长",
+   "type": "number",
+   "min": 0.3,
+   "max": 2,
+   "step": 0.1,
+   "unit": "秒"
+  }
+ }
+}
