@@ -164,3 +164,15 @@ test('foes: a stagger or fall near the hero is news; far away it carries :away a
   assert.deepEqual(s.events.filter((e) => /^foe:down/.test(e)), ['foe:down', 'foe:down:away']);
   assert.equal(E.KIT_MESSAGES['foe:down:away'], undefined);
 });
+
+test('hero: out of breath at a ledge, the hero rests and then climbs it, instead of hopping at it forever', () => {
+  // a 1.5 m ledge and almost no stamina (after a long sprint): each try used to drain it below 1 and stop
+  const ledge = { id: 'ledge', kind: 'rock', pos: [14, 1, 24], size: [6, 1.5, 10], solid: true };
+  const sc = scene({ objects: [ledge] });
+  // pressed against it, a fast climber (熔潮's hero climbs 4.2 m/s), half a point of stamina
+  sc.state.hero.stamina = 0.5; sc.state.hero.climbSpeed = 4.2; sc.state.hero.body.pos[0] = 10.55;
+  let onTop = -1;
+  const said = run(sc, 150, { move: [1, 0] }, (i) => { if (onTop < 0 && sc.state.hero.body.pos[1] > 2.4 && sc.state.hero.body.onGround) onTop = i; });
+  assert.ok(onTop > 0, `still below the ledge at ${sc.state.hero.body.pos.map((v) => v.toFixed(2))}, stamina ${sc.state.hero.stamina.toFixed(1)}`);
+  assert.ok(said.includes('hero:tired'), 'the player is told why the climb stopped');
+});

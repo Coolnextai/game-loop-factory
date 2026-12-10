@@ -449,6 +449,10 @@ export function stepHero(state, world, inp, opts = {}) {
         spend(hero, CLIMB_DRAIN * DT);
         if (!hero.climbing) emit(state, 'verb:climb');
       }
+    } else if (into && !hero.tired) {
+      // too little breath for a climb: rest until a third is back, or every try ends a hand's width up
+      hero.tired = true;
+      if (!hero.climbing) emit(state, 'hero:tired');
     }
   }
   if (hero.climbing && !climbing && hero.tired) emit(state, 'hero:tired');
