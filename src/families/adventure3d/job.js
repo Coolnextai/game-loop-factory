@@ -21,6 +21,7 @@ import { buildGame } from './build.js';
 import { runPlayChecks, browserCheck } from './gates.js';
 import { writeGameFiles, sourcesOf, controlsLine } from './files.js';
 import { patchSchema, patchSystem, patchPrompt, patchedAnswer, designChanges } from './patch.js';
+import { judge, unmetExpectations } from '../../core/expect.js';
 
 // Objectives out of reach although the rules deliver the promised movement: the world is at fault.
 // Returns null (the rules are at fault) or { measured, problems } to rebuild the world with.
@@ -67,7 +68,9 @@ export const ADVENTURE_KIT = {
  * @param {string} o.projectDir
  * @param {string} o.text         the wish
  * @param {string[]} [o.history]  earlier wishes (for a change)
- * @param {object} [o.current]    the current game (readCurrentAnswer) for a change; null for a new game
+ * @param {object} [o.current]    the current game (readCurrentAnswer) for a change; null for a new game.
+ *                                With current.check (the current version's check summary), the
+ *                                numbers the change says it moves (design revise.expect) are judged
  * @param {number} [o.attempts]   tries per stage
  * @param {boolean} [o.browser]
  * @param {object[]} [o.others]   designs ({ title, verbs }) a new game must differ from
@@ -155,6 +158,7 @@ export async function runStagedJob(kit, {
 
   // ---------- design
   let design = null; let reviseWorld = true;
+  let expect = []; // what a change says it moves (src/core/expect.js)
   // the offline provider answers with the example itself: nothing to be different from, nothing to review
   const avoid = current || provider.answersWithExample ? [] : [...kit.avoid(), ...others];
   async function designStage(previous = null, problems = []) {
@@ -171,6 +175,7 @@ export async function runStagedJob(kit, {
       if (problems.length) { fail(a, 'design', problems); continue; }
       made = norm.value;
       if (current && norm.revise && norm.revise.world === false) reviseWorld = false;
+      if (current) expect = norm.revise?.expect || [];
     }
     return { made, problems };
   }
@@ -280,6 +285,7 @@ export async function runStagedJob(kit, {
   // problems in a module. After two answers whose edits did not apply, the next try is a
   // whole module again.
   let budget = attempts; let checked = false; let badPatches = 0;
+  let working = null; // a try that passed every check but did not move all the change asked
   const currentCode = current?.logic_js ? { logic_js: current.logic_js, params: current.params, params_schema: current.params_schema, notes: '' } : null;
   while (budget > 0 && !stopped()) {
     const fromCurrent = patch && currentCode && !previous && badPatches < 2;
@@ -328,19 +334,39 @@ export async function runStagedJob(kit, {
     }
     if (!r.ok) { problems = r.problems; passed = r.play?.metrics?.selfTests?.passed || []; fail(a, r.stage, problems); continue; }
 
+    // a change: did the new version move what the change says it moves?
+    const check = { ...kit.checkSummary(r.play.metrics), browser: r.bc ? r.bc.ok : null };
+    if (expect.length && current?.check) {
+      emit({ type: 'expect', attempt: a.attempt, results: expect.map((e) => ({ path: e.path, op: e.op, value: e.value, says: e.says, ...judge(e, check, current.check) })) });
+      const unmet = unmetExpectations(expect, check, current.check);
+      if (unmet.length) {
+        // it works but did not do all that was asked: keep it in case no try does, and fix it
+        working = { r, a, check, unmet };
+        problems = unmet.map((u) => u.line);
+        passed = r.play?.metrics?.selfTests?.passed || [];
+        fail(a, 'change', problems);
+        continue;
+      }
+    }
+    return succeed(r, a, check, []);
+  }
+  // no try did all the change asked, but one works: it is the new version, and says what did not take
+  if (working && !signal?.aborted) return succeed(working.r, working.a, working.check, working.unmet);
+  return finish(problems);
+
+  async function succeed(r, a, check, unmet) {
     await kit.writeGameFiles(projectDir, r.answer);
     a.stage = 'done';
     a.seconds = (Date.now() - t0) / 1000;
-    const m = r.play.metrics;
     Object.assign(result, {
       ok: true, answer: r.answer, problems: [],
       candidate: { id: r.built.id, dir: r.built.dir },
-      metrics: m,
-      check: { ...kit.checkSummary(m), browser: r.bc ? r.bc.ok : null },
+      metrics: r.play.metrics,
+      check,
+      ...(unmet.length ? { unmet: unmet.map((u) => ({ path: u.path, says: u.says, got: u.got, want: u.want })) } : {}),
     });
     return result;
   }
-  return finish(problems);
 
   function finish(problems) {
     result.problems = signal?.aborted ? ['stopped'] : problems;

@@ -6,34 +6,10 @@
 // whether each change did what its sentence asked.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { at, judge } from '../core/expect.js';
 
-/** The value at a dotted path ('straight.goal.distM') of a check summary, or undefined. */
-export function at(obj, p) {
-  return String(p).split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
-}
-
-/**
- * Whether a check summary meets a change's condition.
- * accept: { path, op (>=, <=, >, <, ==, includes), value | "prev" }; prev: the summary of the version before.
- * -> { pass, got, want }
- */
-export function judge(accept, check, prev) {
-  const got = at(check, accept.path);
-  const want = accept.value === 'prev' ? at(prev, accept.path) : accept.value;
-  let pass = false;
-  if (got !== undefined && want !== undefined) {
-    switch (accept.op) {
-      case '>=': pass = got >= want; break;
-      case '<=': pass = got <= want; break;
-      case '>': pass = got > want; break;
-      case '<': pass = got < want; break;
-      case '==': pass = got === want; break;
-      case 'includes': pass = Array.isArray(got) && got.includes(want); break;
-      default: throw new Error(`bench: unknown op ${accept.op}`);
-    }
-  }
-  return { pass, got: got ?? null, want: want ?? null };
-}
+// the same judge as a change's own expectations (src/core/expect.js)
+export { at, judge };
 
 async function pool(items, n, fn) {
   let i = 0;

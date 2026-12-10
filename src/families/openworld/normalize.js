@@ -3,6 +3,8 @@
 // needs a decision stays a problem for the checks. World and code answers are repaired
 // as in adventure3d, plus the blueprint parts.
 import { normalizeWorld as normalizeAdventureWorld, normalizeCode } from '../adventure3d/normalize.js';
+import { normalizeExpect } from '../../core/expect.js';
+import { EXPECT_MENU } from './measure.js';
 
 export { normalizeCode };
 
@@ -20,6 +22,12 @@ export function normalizeDesign(raw) {
   const d = raw && typeof raw === 'object' ? structuredClone(raw) : {};
   const revise = d.revise && typeof d.revise === 'object' ? d.revise : null;
   delete d.revise;
+  // what the change must move, kept to the numbers the sandbox measures
+  if (revise) {
+    const ex = normalizeExpect(revise.expect, EXPECT_MENU);
+    revise.expect = ex.expect;
+    fixes.push(...ex.fixes);
+  }
   // an open world has no list; a model used to adventures may still send one
   if (Array.isArray(d.objectives) && d.objectives.length) fixes.push(`dropped ${d.objectives.length} objectives (an open world has none)`);
   delete d.objectives;

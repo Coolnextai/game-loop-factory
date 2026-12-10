@@ -114,6 +114,8 @@ export function createWishService({ home, provider, attempts = 3, browser = true
       const projectDir = store.projectDir(id);
       if (!existsSync(projectDir)) await family.initGameProject(projectDir, wish.text);
       const current = wish.current ? await family.readCurrentAnswer(projectDir) : null;
+      // what the current version measured: a change is judged against it (src/core/expect.js)
+      if (current) current.check = wish.versions.find((v) => v.v === wish.current)?.check || null;
       // a new game is told what the other games already are, so it is not one of them again
       const others = current ? [] : await otherDesigns(wish);
       const r = await runWishJob({
@@ -135,6 +137,8 @@ export function createWishService({ home, provider, attempts = 3, browser = true
           seconds: Math.round((Date.now() - t0) / 100) / 10,
           fixes: r.attempts.flatMap((a) => a.fixes || []),
           check: r.check || { reference: r.metrics?.reference?.winRate, weak: r.metrics?.weak?.winRate, idle: r.metrics?.idle?.winRate },
+          // what the change said it would move and did not (the version works; the rest did not take)
+          ...(r.unmet?.length ? { unmet: r.unmet } : {}),
         };
         wish = await update(id, (w) => {
           w.versions.push(version);
@@ -143,7 +147,7 @@ export function createWishService({ home, provider, attempts = 3, browser = true
           w.job = null;
           w.error = null;
         });
-        await emit(id, { type: 'ready', kind, v, title: version.title });
+        await emit(id, { type: 'ready', kind, v, title: version.title, ...(version.unmet ? { unmet: version.unmet } : {}) });
       } else {
         wish = await update(id, (w) => {
           w.status = w.current ? 'ready' : 'failed';

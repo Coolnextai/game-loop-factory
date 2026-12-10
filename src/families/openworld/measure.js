@@ -15,6 +15,27 @@ export const LIMITS = {
   msPerTick: 4, nearM: 260, wandererPlaces: 4, messageRepeats: 20, wakeM: 100,
 };
 
+/**
+ * What a change can say it moves (src/core/expect.js): the paths of the check summary
+ * (openworld index.js checkSummary) the sandbox measures on every version.
+ */
+export const EXPECT_MENU = {
+  'movement.climb': 'the highest wall the hero climbs, m',
+  'movement.speed': 'run speed, m/s',
+  'movement.swim': 'whether the hero swims across deep water (true/false)',
+  'straight.goal.distM': 'how far the goal stands from the spawn, m',
+  'world.places': 'how many places the world has',
+  'density.medianM': 'from walkable land, how far the nearest place is (median), m',
+  'alive.eventTypes': 'how many kinds of world events happen while the player waits',
+  'alive.entitiesMoved': 'how many creatures near the start move while the player waits',
+  'foes.count': 'how many foes the world has',
+  'foes.types': 'the foes\' fight types (brute, skirmisher, archer, beast)',
+  'fight.downAfterS': 'seconds a fighter needs to bring the nearest foe down',
+  'fight.hitsTaken': 'hits a fighter takes in that fight',
+  'gear.weapons': 'how many kinds of weapon the world has',
+  'gear.types': 'the weapon types in the world (blade, spear, staff, bow, heavy)',
+};
+
 function rng(seed) {
   let a = seed >>> 0;
   return () => {

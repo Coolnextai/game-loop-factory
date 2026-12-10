@@ -75,6 +75,12 @@ export function scorecard(jobs, meta = {}) {
     byKind: { create: kind('create'), revise: kind('revise') },
     stages,
     codeTries: codeKinds,
+    // a change judging itself: what its design said it moves (src/core/expect.js)
+    selfAccept: (() => {
+      const revs = counted.filter((j) => j.kind === 'revise');
+      const said = revs.filter((j) => (j.expect || []).length);
+      return { changes: revs.length, said: said.length, met: said.filter((j) => j.outcome === 'ready' && !(j.unmet || []).length).length, shippedUnmet: revs.filter((j) => (j.unmet || []).length).length };
+    })(),
     minutes: r1(seconds / 60),
     wastedMinutes: r1(wastedSeconds / 60),
     wasteShareTime: share(wastedSeconds, seconds),
@@ -126,6 +132,8 @@ export function formatScorecard(s) {
   if (ct) lines.push(`  规则每写一次   整份 ${ct.whole.n} 次${ct.whole.n ? `，平均 ${ct.whole.avgSeconds} 秒、${yuan(ct.whole.avgCost, s.currency)}` : ''}${ct.patch.n ? ` · 改动（补丁）${ct.patch.n} 次，平均 ${ct.patch.avgSeconds} 秒、${yuan(ct.patch.avgCost, s.currency)}` : ''}`);
   lines.push(`  平均用时       新做 ${k.create.avgMinutes ?? '—'} 分钟 · 改一句 ${k.revise.avgMinutes ?? '—'} 分钟`);
   lines.push(`  浪费           时间 ${s.wastedMinutes}/${s.minutes} 分钟（${pct(s.wasteShareTime)}）· 花费 ${yuan(s.wastedCost, s.currency)}/${yuan(s.cost, s.currency)}（${pct(s.wasteShareCost)}）`);
+  const sa = s.selfAccept;
+  if (sa?.said) lines.push(`  改一句自己验收 ${sa.said}/${sa.changes} 句说了要动哪个数，动到了 ${sa.met}；没动到但交付了能玩的版本 ${sa.shippedUnmet}`);
   if (s.accept) lines.push(`  改一句的验收   改成 ${s.accept.made}/${s.accept.changes}，能判的 ${s.accept.judged} 句里过 ${s.accept.passed}（旧版就已满足 ${s.accept.alreadyBefore}）`);
   if (s.classes.length) {
     lines.push('退回的原因（按浪费的钱排序）：');

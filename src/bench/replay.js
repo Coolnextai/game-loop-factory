@@ -82,6 +82,7 @@ export async function replayRecording(rec, { browser = false, attempts = 3, live
       for (const [f, text] of Object.entries(rec.current)) await fs.writeFile(path.join(projectDir, 'game', f), text);
       git.commitAll(projectDir, 'replay: the version the change started from');
       current = await family.readCurrentAnswer(projectDir);
+      current.check = rec.currentCheck || null;
     }
     push({ type: 'wish', kind: rec.job.kind, text: rec.job.text, replay: true });
     const r = await runWishJob({

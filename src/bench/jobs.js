@@ -53,8 +53,10 @@ export function readJobs(events, meta = {}) {
     } else if (e.type === 'problems') {
       const group = GROUP[e.stage] || e.stage;
       j.rejections.push({ t, stage: e.stage, group: group === 'review' ? 'design' : group, attempt: e.attempt, problems: e.problems || [], classes: classesOf(e.stage, e.problems) });
+    } else if (e.type === 'expect') {
+      j.expect = e.results || [];
     } else if (e.type === 'ready') {
-      Object.assign(j, { outcome: 'ready', v: e.v ?? null, title: e.title ?? null, endT: t });
+      Object.assign(j, { outcome: 'ready', v: e.v ?? null, title: e.title ?? null, endT: t, unmet: e.unmet || [] });
     } else if (e.type === 'failed') {
       const final = e.problems || [];
       Object.assign(j, { outcome: final.some((p) => STOPPED.test(p)) ? 'interrupted' : 'failed', final, endT: t });

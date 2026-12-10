@@ -9,6 +9,10 @@ export const CLASSES = [
     test: [/^model:/, /^interrupted/, /^stopped$/, /余额|没有可用的模型 key/],
   },
   {
+    id: 'change', label: '改一句没改到', fix: '设计说要动的数没动：补丁直接改到；改不到就交付能玩的版本并说明哪点没改到',
+    test: [/^the change did not take/],
+  },
+  {
     id: 'selftest', label: '自测、技巧时刻和规则对不上', fix: '引擎给自测场景工具和骨架；非主线自测不退回',
     test: [/^selftests\b/, /^skill moments\b/, /^browser self-test failed/],
   },

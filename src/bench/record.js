@@ -6,6 +6,7 @@
 //   events  the job's lines of events.jsonl (what happened the first time)
 //   answers [{ stage, attempt, body }]    every model answer as it came, before repairs
 //   current the game files the change started from (null for a new game)
+//   currentCheck  what that version measured (its check summary), or null
 // A job that was interrupted, or whose answers were not kept, is left out.
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -77,6 +78,8 @@ export async function recordWish(wishDir, { caseId = null } = {}) {
       events: evs,
       answers,
       current: head.kind === 'revise' && before ? filesAt(projectDir, before) : null,
+      // what that version measured, so a replayed change is judged as the service judges it
+      currentCheck: head.kind === 'revise' && before ? wish.versions?.find((v) => v.v === before)?.check || null : null,
     });
   }
   return out;
