@@ -31,7 +31,11 @@ const CHECK_TEXT = {
   'no death loop': '没有死亡循环', 'skill moments': '技巧时刻', 'verbs are used': '每个动作都用得上', perf: '速度',
   'browser self-test failed': '浏览器里的自测', browser: '浏览器检查', selftest: '游戏自带的测试',
 };
-const STAGE_PROBLEM = { design: '设计', review: '换皮检查', world: '世界', code: '规则代码', play: '沙箱试玩', browser: '浏览器检查', generating: '游戏' };
+const STAGE_PROBLEM = { design: '设计', review: '换皮检查', world: '世界', code: '规则代码', play: '沙箱试玩', browser: '浏览器检查', generating: '游戏', change: '这句话要的改动' };
+// a rules try that edits a module instead of writing a whole one (patch.js)
+const MODE_TEXT = { patch: '只改规则代码里有问题的几处', change: '在现有规则代码上改' };
+// what a change said it would move, by the measures' names (openworld measure.js EXPECT_MENU)
+const says = (u) => u.says || u.path;
 const hasHan = (t) => /^[\u4e00-\u9fff]/.test(String(t));
 // "no death loop: a player ..." -> "没有死亡循环"; anything else is counted per stage
 function problemNames(stage, problems) {
@@ -40,6 +44,8 @@ function problemNames(stage, problems) {
     const t = String(p);
     if (hasHan(t)) { names.push(t.split('（原始错误')[0]); continue; }
     if (/^model:.*max_tokens/.test(t)) { names.push('回答写到长度上限被截断'); continue; }
+    const took = /^the change did not take(?: \((.+?)\))?:/.exec(t);
+    if (took) { names.push(`没改到：${took[1] || t.split(': ')[1]}`); continue; }
     const key = Object.keys(CHECK_TEXT).sort((a, b) => b.length - a.length).find((k) => t.startsWith(`${k}:`));
     if (key) { if (!names.includes(CHECK_TEXT[key])) names.push(CHECK_TEXT[key]); } else other++;
   }
@@ -83,11 +89,12 @@ function stageText(job) {
 function eventText(e) {
   switch (e.type) {
     case 'wish': return e.kind === 'revise' ? `再许愿：${e.text}` : e.retry ? '再试一次' : `许愿：${e.text}`;
-    case 'stage': return `${STAGE_TEXT[e.stage] || e.stage}${e.attempt > 1 ? `（第 ${e.attempt} 次）` : ''}`;
+    case 'stage': return `${MODE_TEXT[e.mode] || STAGE_TEXT[e.stage] || e.stage}${e.attempt > 1 ? `（第 ${e.attempt} 次）` : ''}`;
+    case 'expect': return `验收这句话要的改动：${(e.results || []).map((r) => `${says(r)}${r.pass ? ' ✓' : ' ✗'}`).join('，')}`;
     case 'fixes': return `自动修正 ${e.fixes.length} 处：${e.fixes.join('；')}`;
     case 'problems': return `第 ${e.attempt} 次没通过（${STAGE_PROBLEM[e.stage] || STAGE_TEXT[e.stage] || e.stage}）：${problemNames(e.stage, e.problems).join('、')}`;
     case 'usage': return `模型回答：用时 ${Math.round(e.seconds || 0)} 秒，${money(e.cost || 0, e.currency)}${e.ok === false ? '（这次回答没用上）' : ''}`;
-    case 'ready': return `好了：v${e.v}《${e.title}》`;
+    case 'ready': return `好了：v${e.v}《${e.title}》${e.unmet?.length ? `；这几点没改到：${e.unmet.map(says).join('、')}` : ''}`;
     case 'failed': return e.kind === 'revise' ? '这次没改成，游戏保持原样' : '没做出来';
     default: return e.type;
   }
