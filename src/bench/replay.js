@@ -17,24 +17,37 @@ import * as git from '../core/git.js';
 
 export const DIVERGED = 'replay: the recording has no further answer for this stage';
 
-/** A provider that answers each stage with its recorded answers, in order. */
-export function replayProvider(rec) {
+/**
+ * A provider that answers each stage with its recorded answers, in order. With `live`
+ * (a real provider), the stages in `fresh` take only their first answer from the
+ * recording and ask the live model for every later one (for example the rules fixes:
+ * the same first module, today's way of fixing it), and a stage whose recorded
+ * answers ran out asks the live model too.
+ */
+export function replayProvider(rec, { live = null, fresh = [] } = {}) {
   const queues = {};
   for (const a of [...rec.answers].sort((x, y) => x.attempt - y.attempt)) (queues[a.stage] ||= []).push(a);
   const used = {};
   const recorded = {}; // what each answer cost the first time
   for (const e of rec.events) if (e.type === 'usage') recorded[`${e.stage}#${e.attempt}`] = { seconds: e.seconds || 0, cost: e.cost || 0, currency: e.currency };
   const currency = Object.values(recorded).find((u) => u.currency)?.currency || 'CNY';
+  const liveCalls = new Set(); // `${stage}#${n}` answered by the live model
   return {
     name: 'replay',
-    model: 'replay',
+    model: live ? `replay+${live.model}` : 'replay',
     currency,
     recorded,
+    liveCalls,
     // a recording of an offline run (--fake) answered with the example game, which a new game must not copy
     answersWithExample: Boolean(rec.fake),
-    async json({ label }) {
+    async json(request) {
+      const { label } = request;
       const n = (used[label] = (used[label] || 0) + 1);
       const a = queues[label]?.[n - 1];
+      if (live && ((fresh.includes(label) && n > 1) || !a)) {
+        liveCalls.add(`${label}#${n}`);
+        return live.json(request);
+      }
       const u = recorded[`${label}#${n}`] || { seconds: 0, cost: 0 };
       const usage = { inputTokens: 0, outputTokens: 0, cost: u.cost, currency };
       if (!a) { const e = new Error(DIVERGED); e.usage = { cost: 0, currency }; throw e; }
@@ -51,12 +64,14 @@ export function replayProvider(rec) {
  * @param {object} [o]
  * @param {boolean} [o.browser=false]
  * @param {number} [o.attempts=3]
+ * @param {object} [o.live]       a real provider for the answers the recording should not give (replayProvider)
+ * @param {string[]} [o.fresh]    stages whose answers after the first come from `live`
  */
-export async function replayRecording(rec, { browser = false, attempts = 3 } = {}) {
+export async function replayRecording(rec, { browser = false, attempts = 3, live = null, fresh = [] } = {}) {
   const family = getFamily(rec.wish.family);
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'glf-replay-'));
   const projectDir = path.join(tmp, 'project');
-  const provider = replayProvider(rec);
+  const provider = replayProvider(rec, { live, fresh });
   const events = [];
   const push = (e) => events.push({ t: new Date().toISOString(), ...e });
   try {
@@ -71,7 +86,8 @@ export async function replayRecording(rec, { browser = false, attempts = 3 } = {
     const r = await runWishJob({
       family, provider, projectDir, text: rec.job.text, history: rec.job.history || [], current, others: [], attempts, browser,
       // a model call takes the time it took the first time
-      emit: (e) => push(e.type === 'usage' ? { ...e, seconds: provider.recorded[`${e.stage}#${e.attempt}`]?.seconds ?? 0 } : e),
+      // a recorded answer took the time it took the first time; a live one its own
+      emit: (e) => push(e.type === 'usage' && !provider.liveCalls.has(`${e.stage}#${e.attempt}`) ? { ...e, seconds: provider.recorded[`${e.stage}#${e.attempt}`]?.seconds ?? 0 } : e),
     });
     if (r.ok) push({ type: 'ready', kind: rec.job.kind, v: null, title: r.answer?.title || null });
     else push({ type: 'failed', kind: rec.job.kind, problems: r.problems });

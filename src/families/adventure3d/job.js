@@ -20,6 +20,7 @@ import { checkDesign, checkWorld, checkLogic } from './checks.js';
 import { buildGame } from './build.js';
 import { runPlayChecks, browserCheck } from './gates.js';
 import { writeGameFiles, sourcesOf, controlsLine } from './files.js';
+import { patchSchema, patchSystem, patchPrompt, patchedAnswer } from './patch.js';
 
 // Objectives out of reach although the rules deliver the promised movement: the world is at fault.
 // Returns null (the rules are at fault) or { measured, problems } to rebuild the world with.
@@ -74,6 +75,8 @@ export const ADVENTURE_KIT = {
  *                                GLF_MECHANICS=off turns it off (for comparisons)
  * @param {boolean} [o.review]    have a critic check a new design is the wish's own game and not a
  *                                skin on the usual skeleton; one redo if not. Default on (GLF_REVIEW=off)
+ * @param {boolean} [o.patch]     a rules retry asks for edits to the previous module, not a whole
+ *                                new one (patch.js). Default on (GLF_PATCH=off)
  * @param {(event:object)=>void} [o.emit]
  * @param {AbortSignal} [o.signal]
  */
@@ -85,7 +88,7 @@ export function runAdventureJob(opts) {
 export async function runStagedJob(kit, {
   provider, projectDir, text, history = [], current = null, attempts = 3, browser = true,
   others = [], emit = () => {}, signal, mechanics = process.env.GLF_MECHANICS !== 'off',
-  review = process.env.GLF_REVIEW !== 'off',
+  review = process.env.GLF_REVIEW !== 'off', patch = process.env.GLF_PATCH !== 'off',
 }) {
   const P = kit.prompts;
   const result = { ok: false, attempts: [], cost: 0, currency: provider.currency, problems: [], stages: {} };
@@ -97,11 +100,11 @@ export async function runStagedJob(kit, {
   // through at length; 64K cut most first code answers in the first real runs
   const MAX_TOKENS = { design: 64000, review: 32000, world: 96000, code: 128000 };
 
-  async function ask(stage, system, prompt, schema) {
+  async function ask(stage, system, prompt, schema, mode) {
     tries[stage] = (tries[stage] || 0) + 1;
-    const a = { attempt: tries[stage], stage, problems: [], fixes: [] };
+    const a = { attempt: tries[stage], stage, problems: [], fixes: [], ...(mode ? { mode } : {}) };
     result.attempts.push(a);
-    emit({ type: 'stage', stage, attempt: a.attempt });
+    emit({ type: 'stage', stage, attempt: a.attempt, ...(mode ? { mode } : {}) });
     const ts = Date.now();
     // an answer cut at the output limit spent it thinking: ask the next one to think
     // one level less (each provider knows its own levels)
@@ -110,7 +113,7 @@ export async function runStagedJob(kit, {
       a.usage = u;
       a.modelSeconds = (Date.now() - ts) / 1000;
       result.cost += u?.cost || 0;
-      emit({ type: 'usage', stage, attempt: a.attempt, ok, seconds: a.modelSeconds, cost: u?.cost || 0, currency: u?.currency, inputTokens: u?.inputTokens, outputTokens: u?.outputTokens, reasoningTokens: u?.reasoningTokens, cacheHitTokens: u?.cacheHitTokens, effort: effort || 'default' });
+      emit({ type: 'usage', stage, attempt: a.attempt, ...(mode ? { mode } : {}), ok, seconds: a.modelSeconds, cost: u?.cost || 0, currency: u?.currency, inputTokens: u?.inputTokens, outputTokens: u?.outputTokens, reasoningTokens: u?.reasoningTokens, cacheHitTokens: u?.cacheHitTokens, effort: effort || 'default' });
     };
     try {
       const res = await provider.json({ system, prompt, schema, label: stage, signal, maxTokens: MAX_TOKENS[stage], ...(effort ? { effort } : {}) });
@@ -268,17 +271,39 @@ export async function runStagedJob(kit, {
   let previous = null; let problems = []; let reworkedWorld = false; let passed = [];
   // an answer cut at the output limit is the provider's failure, not the rules': it costs no try (once)
   let spare = 1;
-  for (let i = 0; i < attempts && !stopped(); i++) {
-    const { a, data } = await ask('code', P.CODE_SYSTEM, P.codePrompt({ wish: text, design, world, facts, current, previous, problems, passed }), P.codeSchema);
+  // a whole module costs one try, a fix with edits half: one module and up to four fixes.
+  // A fix is asked after the checks found problems in a module; after two fixes whose
+  // edits did not apply, the next try is a whole module again.
+  let budget = attempts; let checked = false; let badPatches = 0;
+  while (budget > 0 && !stopped()) {
+    const asPatch = patch && checked && previous && problems.length && badPatches < 2;
+    const args = { wish: text, design, world, facts, current, previous, problems, passed };
+    const { a, data } = asPatch
+      ? await ask('code', patchSystem(P.CODE_SYSTEM), patchPrompt(P.codePrompt, args), patchSchema, 'patch')
+      : await ask('code', P.CODE_SYSTEM, P.codePrompt(args), P.codeSchema);
     if (!data) {
-      problems = a.problems;
-      if (cut.code && spare > 0) { spare--; i--; }
+      // a fix that failed keeps the checks' problems for the next fix; a module that failed shows its error
+      if (!asPatch) { problems = a.problems; checked = false; }
+      if (cut.code && spare > 0) spare--; else budget -= asPatch ? 0.5 : 1;
       continue;
     }
-    const norm = kit.normalizeCode(data);
+    let answer = data;
+    if (asPatch) {
+      const p = patchedAnswer(previous, data);
+      budget -= p.whole ? 1 : 0.5;
+      if (p.errors.length) {
+        badPatches++;
+        fail(a, 'code', p.errors.map((e) => `patch: ${e}`));
+        problems = [...p.errors.map((e) => `your edits were not applied, ${e}`), ...problems.filter((x) => !/^your edits were not applied/.test(x))];
+        continue;
+      }
+      answer = p.value;
+    } else budget -= 1;
+    const norm = kit.normalizeCode(answer);
     a.fixes = norm.fixes;
     if (norm.fixes.length) emit({ type: 'fixes', attempt: a.attempt, fixes: norm.fixes });
     previous = norm.value;
+    checked = true;
     problems = kit.checkLogic(norm.value.logic_js);
     if (problems.length) { passed = []; fail(a, 'code', problems); continue; }
 

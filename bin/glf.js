@@ -94,9 +94,12 @@ const HELP = `glf — Game Loop Factory (M1)
   bench compare <成绩单 A> <成绩单 B>     两份成绩单并排比，标出变好变差
   bench record <愿望目录或基准目录> --out DIR
                                           录音：把每次生成的模型回答、事件和起点版本存成 .json.gz
-  bench replay [录音目录] [--jobs 2] [--browser] [--save F]
+  bench replay [录音目录] [--jobs 2] [--browser] [--save F] [--events DIR]
                                           重放：不调模型，用录下的回答在今天的平台上再走一遍，
                                           看要退回几次、还做不做得成（默认 bench/recordings）
+              [--live-fixes [--provider deepseek]]
+                                          规则只用录下的第一份，之后的修改问真模型（花钱）：
+                                          同样的起点，看今天的改法要几次、多久
 
 通用选项: --project <dir>（默认当前目录） --quiet --verbose`;
 
@@ -596,7 +599,8 @@ const commands = {
       const dir = path.resolve(args._[2] || path.join(TOOL_ROOT, 'bench', 'recordings'));
       const recs = await readRecordings(dir);
       if (!recs.length) throw new Error(`bench: ${dir} 里没有录音（glf bench record 先录）`);
-      log.info(`重放 ${recs.length} 次生成（${dir}）`);
+      const live = args['live-fixes'] ? providerFrom(args) : null;
+      log.info(`重放 ${recs.length} 次生成（${dir}）${live ? `，规则的修改问 ${live.name}` : ''}`);
       const before = []; const after = [];
       let i = 0;
       const one = async () => {
@@ -604,8 +608,12 @@ const commands = {
           const rec = recs[i++];
           const meta = { wish: rec.wish.id, case: rec.case };
           const was = readJobs(rec.events, meta)[0];
-          const r = await replayRecording(rec, { browser: Boolean(args.browser), attempts: Number(args.attempts || 3) });
+          const r = await replayRecording(rec, { browser: Boolean(args.browser), attempts: Number(args.attempts || 3), ...(live ? { live, fresh: ['code'] } : {}) });
           const now = readJobs(r.events, meta)[0];
+          if (args.events) {
+            await fs.mkdir(path.resolve(args.events), { recursive: true });
+            await fs.writeFile(path.join(path.resolve(args.events), `${rec.file.replace(/\.json\.gz$/, '')}.events.jsonl`), r.events.map((e) => JSON.stringify(e)).join('\n') + '\n');
+          }
           if (r.diverged) now.outcome = 'diverged';
           before.push(was); after.push(now);
           const tries = (j) => `设计 ${j.tries.design} 世界 ${j.tries.world} 规则 ${j.tries.code}`;

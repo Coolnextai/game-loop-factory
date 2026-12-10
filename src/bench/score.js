@@ -28,6 +28,14 @@ export function scorecard(jobs, meta = {}) {
     const list = counted.filter((j) => g in j.first);
     stages[g] = { jobs: list.length, first: list.filter((j) => j.first[g]).length, avgTries: list.length ? r2(sum(list, (j) => j.tries[g]) / list.length) : null };
   }
+  // rules tries: whole modules and fixes with edits (patch.js), how long and how much each
+  const codeTries = counted.flatMap((j) => j.attempts.filter((a) => a.group === 'code'));
+  const tryStats = (list) => ({
+    n: list.length,
+    avgSeconds: list.length ? r1(sum(list, (a) => a.modelSeconds + a.localSeconds) / list.length) : null,
+    avgCost: list.length ? r2(sum(list, (a) => a.cost) / list.length) : null,
+  });
+  const codeKinds = { whole: tryStats(codeTries.filter((a) => a.mode !== 'patch')), patch: tryStats(codeTries.filter((a) => a.mode === 'patch')) };
   const classes = new Map();
   for (const j of counted) {
     for (const r of j.rejections) {
@@ -65,6 +73,7 @@ export function scorecard(jobs, meta = {}) {
     firstPass: counted.filter((j) => j.firstPass).length,
     byKind: { create: kind('create'), revise: kind('revise') },
     stages,
+    codeTries: codeKinds,
     minutes: r1(seconds / 60),
     wastedMinutes: r1(wastedSeconds / 60),
     wasteShareTime: share(wastedSeconds, seconds),
@@ -112,6 +121,8 @@ export function formatScorecard(s) {
   lines.push(`  做成          ${frac(s.ready, s.jobs)}：新做 ${k.create.ready}/${k.create.jobs}，改一句 ${k.revise.ready}/${k.revise.jobs}`);
   lines.push(`  每一步一次过   ${frac(s.firstPass, s.jobs)}`);
   lines.push(`  分步一次过     设计 ${s.stages.design.first}/${s.stages.design.jobs} · 世界 ${s.stages.world.first}/${s.stages.world.jobs} · 规则 ${s.stages.code.first}/${s.stages.code.jobs}（规则平均写 ${s.stages.code.avgTries ?? '—'} 次）`);
+  const ct = s.codeTries;
+  if (ct) lines.push(`  规则每写一次   整份 ${ct.whole.n} 次${ct.whole.n ? `，平均 ${ct.whole.avgSeconds} 秒、${yuan(ct.whole.avgCost, s.currency)}` : ''}${ct.patch.n ? ` · 补丁 ${ct.patch.n} 次，平均 ${ct.patch.avgSeconds} 秒、${yuan(ct.patch.avgCost, s.currency)}` : ''}`);
   lines.push(`  平均用时       新做 ${k.create.avgMinutes ?? '—'} 分钟 · 改一句 ${k.revise.avgMinutes ?? '—'} 分钟`);
   lines.push(`  浪费           时间 ${s.wastedMinutes}/${s.minutes} 分钟（${pct(s.wasteShareTime)}）· 花费 ${yuan(s.wastedCost, s.currency)}/${yuan(s.cost, s.currency)}（${pct(s.wasteShareCost)}）`);
   if (s.accept) lines.push(`  改一句的验收   改成 ${s.accept.made}/${s.accept.changes}，能判的 ${s.accept.judged} 句里过 ${s.accept.passed}（旧版就已满足 ${s.accept.alreadyBefore}）`);

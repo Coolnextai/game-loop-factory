@@ -43,7 +43,7 @@ export function readJobs(events, meta = {}) {
     if (!j) continue;
     if (e.type === 'stage') {
       if (LOCAL.has(e.stage)) local = { attempt: e.attempt, t };
-      else if (GROUP[e.stage]) attemptOf(GROUP[e.stage], e.attempt, t);
+      else if (GROUP[e.stage]) { const a = attemptOf(GROUP[e.stage], e.attempt, t); if (e.mode) a.mode = e.mode; }
     } else if (e.type === 'usage') {
       const a = attemptOf(GROUP[e.stage] || e.stage, e.attempt, t);
       a.modelSeconds += e.seconds || 0;
