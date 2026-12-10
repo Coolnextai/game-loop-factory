@@ -223,7 +223,7 @@ test('web API: the examples kept in the repository play without a key', async ()
   try {
     const call = (p) => fetch(new URL(p, server.url));
     const { examples } = await (await call('/api/examples')).json();
-    assert.deepEqual(examples.map((e) => e.id), ['bingchao', 'baolu', 'shahai', 'huoliu', 'liaoyuan']);
+    assert.deepEqual(examples.map((e) => e.id), ['xilu', 'liushajing', 'rongchao', 'bingchao', 'baolu', 'shahai', 'huoliu', 'liaoyuan']);
     for (const e of examples) {
       assert.equal(e.example, true);
       assert.equal(e.status, 'ready');
@@ -232,6 +232,7 @@ test('web API: the examples kept in the repository play without a key', async ()
     }
     assert.equal(examples[0].by, 'deepseek');
     assert.equal(examples.at(-1).by, 'hand');
+    assert.match(examples.at(-1).controls || '', /J 攻击/, 'the hand-written hero game lists the kit keys');
     assert.ok(examples[0].versions[0].check?.reach, 'a made example carries its check summary');
 
     const one = await (await call('/api/examples/bingchao')).json();

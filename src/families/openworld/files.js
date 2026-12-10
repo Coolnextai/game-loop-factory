@@ -8,13 +8,14 @@ export const { sourcesOf, readCurrentAnswer } = adventure;
 
 // hero games (openworld/2): the kit's keys first, then the world's own verbs on L U I (or on the kit's buttons)
 const HERO_KEYS = { a: 'Space', b: 'L', x: 'U', y: 'I', atk: 'J', use: 'E', guard: 'K', dodge: 'Shift' };
+// a verb on one of the kit's own buttons shares its key: 'J 攻击/扬沙', not a second 'J 扬沙'
 export function controlsLine(design) {
-  const by = {};
+  const by = { atk: ['攻击'], guard: ['格挡'], dodge: ['翻滚'] };
   for (const v of design.verbs || []) {
     const k = /^\s*(a|b|x|y|atk|use|guard|dodge)\b/i.exec(v.input || '')?.[1]?.toLowerCase();
     if (k) (by[k] ||= []).push(v.name || v.id);
   }
-  return ['WASD 移动', 'J 攻击', 'K 格挡', 'Shift 翻滚', ...Object.entries(by).map(([k, names]) => `${HERO_KEYS[k]} ${names.join('/')}`)].join(' · ');
+  return ['WASD 移动', ...Object.entries(by).map(([k, names]) => `${HERO_KEYS[k]} ${names.join('/')}`)].join(' · ');
 }
 
 const list = (v) => (Array.isArray(v) ? v : []);

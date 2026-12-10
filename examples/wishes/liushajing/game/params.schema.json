@@ -1,0 +1,159 @@
+{
+ "params": {
+  "player_speed": {
+   "label": "行走速度",
+   "type": "number",
+   "min": 3,
+   "max": 8,
+   "step": 0.1,
+   "unit": "m/s"
+  },
+  "jump_speed": {
+   "label": "跳跃速度",
+   "type": "number",
+   "min": 5,
+   "max": 12,
+   "step": 0.1,
+   "unit": "m/s"
+  },
+  "max_hp": {
+   "label": "生命上限",
+   "type": "number",
+   "min": 3,
+   "max": 10,
+   "step": 1
+  },
+  "dig_cost": {
+   "label": "一锄的气力",
+   "type": "number",
+   "min": 4,
+   "max": 30,
+   "step": 1
+  },
+  "water_max": {
+   "label": "水袋容量",
+   "type": "number",
+   "min": 4,
+   "max": 10,
+   "step": 1
+  },
+  "draw_s": {
+   "label": "汲一水要多久",
+   "type": "number",
+   "min": 1,
+   "max": 6,
+   "step": 0.5,
+   "unit": "s"
+  },
+  "cloak_water_s": {
+   "label": "伏沙每几秒耗一水",
+   "type": "number",
+   "min": 2,
+   "max": 12,
+   "step": 0.5,
+   "unit": "s"
+  },
+  "crust_s": {
+   "label": "硬壳存在多久",
+   "type": "number",
+   "min": 10,
+   "max": 45,
+   "step": 1,
+   "unit": "s"
+  },
+  "wind_turn_s": {
+   "label": "风多久转一次向",
+   "type": "number",
+   "min": 30,
+   "max": 240,
+   "step": 5,
+   "unit": "s"
+  },
+  "day_s": {
+   "label": "一昼夜",
+   "type": "number",
+   "min": 120,
+   "max": 600,
+   "step": 10,
+   "unit": "s"
+  },
+  "first_storm_s": {
+   "label": "第一场沙暴",
+   "type": "number",
+   "min": 30,
+   "max": 300,
+   "step": 5,
+   "unit": "s"
+  },
+  "storm_every_s": {
+   "label": "沙暴间隔",
+   "type": "number",
+   "min": 60,
+   "max": 400,
+   "step": 10,
+   "unit": "s"
+  },
+  "storm_len_max_s": {
+   "label": "沙暴最长",
+   "type": "number",
+   "min": 10,
+   "max": 60,
+   "step": 1,
+   "unit": "s"
+  },
+  "sand_speed": {
+   "label": "沙丘移动速度",
+   "type": "number",
+   "min": 0.02,
+   "max": 0.6,
+   "step": 0.01,
+   "unit": "m/s"
+  },
+  "sand_amp": {
+   "label": "沙丘起伏幅度",
+   "type": "number",
+   "min": 0.8,
+   "max": 5,
+   "step": 0.1,
+   "unit": "m"
+  },
+  "dune_length": {
+   "label": "沙丘波长",
+   "type": "number",
+   "min": 8,
+   "max": 60,
+   "step": 1,
+   "unit": "m"
+  },
+  "seep_scour": {
+   "label": "时泉要多深才冒",
+   "type": "number",
+   "min": 0.4,
+   "max": 2,
+   "step": 0.1,
+   "unit": "m"
+  },
+  "raider_notice": {
+   "label": "盗匪多远看见人",
+   "type": "number",
+   "min": 10,
+   "max": 80,
+   "step": 2,
+   "unit": "m"
+  },
+  "raider_bands": {
+   "label": "盗匪队数",
+   "type": "number",
+   "min": 2,
+   "max": 10,
+   "step": 1
+  },
+  "lizard_packs": {
+   "label": "沙蜥群数",
+   "type": "number",
+   "min": 2,
+   "max": 12,
+   "step": 1
+  }
+ }
+}

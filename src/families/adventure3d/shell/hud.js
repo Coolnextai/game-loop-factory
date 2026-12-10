@@ -24,6 +24,9 @@ const shortLabel = (label) => {
   return head.length > 10 ? `${head.slice(0, 10)}…` : head;
 };
 
+// rules sometimes put the key in the label ('L 燃一格燃料'): the HUD adds the key itself
+const dropKey = (label, key) => String(label).replace(new RegExp(`^\\s*${key}\\s*[：:·、]?\\s+|^\\s*${key}\\s*[：:·、]\\s*`, 'i'), '');
+
 export function createHud({ meta, title, pitch, headless, world, heroMode = false, onEquip = () => {} }) {
   const KEYS = heroMode ? HERO_KEYS : BUTTON_KEYS;
   const root = document.getElementById('hud');
@@ -41,7 +44,8 @@ export function createHud({ meta, title, pitch, headless, world, heroMode = fals
   let journalSeen = 0;
 
   // in hero games 'a' is the kit's jump: the game's own label for it is kept, the rest come from the kit
-  const controls = Object.entries(meta.controls || {}).filter(([k, label]) => label && (!heroMode || k !== 'a'));
+  const controls = Object.entries(meta.controls || {}).filter(([k, label]) => label && (!heroMode || k !== 'a'))
+    .map(([k, label]) => [k, dropKey(label, KEYS[k] || k)]);
   legend.textContent = [
     'WASD 移动',
     ...(heroMode ? ['J 攻击', 'K 格挡', 'Shift 翻滚/疾跑', 'E 互动', 'Q 锁定', 'Tab 背包'] : []),

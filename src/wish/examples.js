@@ -9,7 +9,7 @@ import { promises as fs, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildGame, SOURCE_FILES } from '../families/adventure3d/build.js';
-import { controlsLine } from '../families/adventure3d/files.js';
+import { controlsLine } from '../families/openworld/files.js';
 
 const ROOT = fileURLToPath(new URL('../../examples/wishes/', import.meta.url));
 const HAND = fileURLToPath(new URL('../families/openworld/example/', import.meta.url));

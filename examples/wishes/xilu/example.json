@@ -1,0 +1,140 @@
+{
+  "order": 1,
+  "id": "xilu",
+  "title": "熄炉",
+  "family": "openworld",
+  "wish": "地表冻成冰原，木星越来越近，要在暴风雪里把燃料送到熄火的行星发动机",
+  "made": "2026-12-10",
+  "provider": "deepseek",
+  "controls": "WASD 移动 · J 攻击/凿 · K 格挡 · Shift 翻滚 · L 燃 · U 拖 · I 伏 · E 灌",
+  "version": {
+    "calls": 5,
+    "seconds": 740,
+    "cost": 1.65,
+    "currency": "CNY"
+  },
+  "wishTotal": {
+    "calls": 5,
+    "cost": 1.65,
+    "currency": "CNY"
+  },
+  "check": {
+    "world": {
+      "sizeM": [
+        960,
+        960
+      ],
+      "landHa": 92,
+      "biomes": 4,
+      "objects": 4993,
+      "kinds": 35,
+      "places": 40,
+      "landmarks": 34,
+      "buildMs": 562
+    },
+    "movement": {
+      "speed": 5.28,
+      "climb": 6.13,
+      "gap": {
+        "0": 9,
+        "4": 10,
+        "10": 12
+      },
+      "swim": true
+    },
+    "reach": {
+      "landShare": 0.997,
+      "places": "40/40",
+      "directions": 4,
+      "goal": false,
+      "ms": 652
+    },
+    "density": {
+      "samples": 300,
+      "medianM": 65.2,
+      "p90M": 208.2
+    },
+    "horizon": {
+      "samples": 150,
+      "share": 1
+    },
+    "alive": {
+      "eventTypes": 4,
+      "entitiesMoved": 4
+    },
+    "wanderer": [
+      8,
+      9
+    ],
+    "straight": {
+      "tried": 6,
+      "reached": 6,
+      "goal": {
+        "reached": true,
+        "seconds": 109.5,
+        "walkedM": 530,
+        "distM": 555
+      }
+    },
+    "verbs": [
+      "flat",
+      "haul",
+      "pour",
+      "kindle",
+      "climb",
+      "jump",
+      "attack",
+      "pick",
+      "guard",
+      "dodge",
+      "heavy"
+    ],
+    "perf": 0.09,
+    "foes": {
+      "count": 38,
+      "types": [
+        "beast",
+        "brute",
+        "skirmisher",
+        "archer"
+      ]
+    },
+    "fight": {
+      "target": "撬棍手 (skirmisher)",
+      "downAfterS": 2.7,
+      "heroHitFirstS": null,
+      "unwarnedHits": 0,
+      "knockedDown": 0,
+      "hitsTaken": 0,
+      "hpLeft": 8,
+      "skilled": {
+        "downAfterS": 4.1,
+        "knockedDown": 0,
+        "parries": 1,
+        "blocks": 0,
+        "heavyBlows": 1,
+        "hitsTaken": 1,
+        "hpLeft": 7
+      }
+    },
+    "foeReach": {
+      "foes": 38,
+      "unreachable": 0,
+      "bands": 0,
+      "climbRule": "some walls",
+      "jumpM": 2.01
+    },
+    "gear": {
+      "weapons": 5,
+      "types": [
+        "heavy",
+        "blade",
+        "bow",
+        "staff",
+        "spear"
+      ],
+      "loot": 20
+    },
+    "browser": true
+  }
+}

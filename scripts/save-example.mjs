@@ -52,6 +52,8 @@ const example = {
   title: v.title,
   family: wish.family,
   wish: wish.text,
+  // the sentences that changed it after the first version (glf wish revise), oldest first
+  ...(v.v > 1 ? { revisions: wish.versions.filter((x) => x.v > 1 && x.v <= v.v).map((x) => ({ v: x.v, text: x.text })) } : {}),
   made: date || String(v.at || wish.createdAt).slice(0, 10),
   provider: 'deepseek',
   controls: v.controls,

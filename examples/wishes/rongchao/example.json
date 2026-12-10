@@ -1,0 +1,140 @@
+{
+  "order": 3,
+  "id": "rongchao",
+  "title": "熔潮",
+  "family": "openworld",
+  "wish": "火山群岛，熔岩每天退去又涌回，渔民在冷却的熔岩上种田，海盗来抢收成",
+  "made": "2026-12-10",
+  "provider": "deepseek",
+  "controls": "WASD 移动 · J 攻击 · K 格挡 · Shift 翻滚 · L 引水 · U 开渠 · I 撒网 · E 播种",
+  "version": {
+    "calls": 7,
+    "seconds": 962.9,
+    "cost": 2.01,
+    "currency": "CNY"
+  },
+  "wishTotal": {
+    "calls": 7,
+    "cost": 2.01,
+    "currency": "CNY"
+  },
+  "check": {
+    "world": {
+      "sizeM": [
+        960,
+        960
+      ],
+      "landHa": 66,
+      "biomes": 5,
+      "objects": 3838,
+      "kinds": 30,
+      "places": 56,
+      "landmarks": 10,
+      "buildMs": 649
+    },
+    "movement": {
+      "speed": 5.35,
+      "climb": 11.5,
+      "gap": {
+        "0": 6,
+        "4": 8,
+        "10": 9
+      },
+      "swim": true
+    },
+    "reach": {
+      "landShare": 1,
+      "places": "56/56",
+      "directions": 4,
+      "goal": true,
+      "ms": 502
+    },
+    "density": {
+      "samples": 300,
+      "medianM": 44.2,
+      "p90M": 78.7
+    },
+    "horizon": {
+      "samples": 150,
+      "share": 0.99
+    },
+    "alive": {
+      "eventTypes": 11,
+      "entitiesMoved": 32
+    },
+    "wanderer": [
+      12,
+      15
+    ],
+    "straight": {
+      "tried": 6,
+      "reached": 2,
+      "goal": {
+        "reached": false,
+        "seconds": null,
+        "walkedM": 30,
+        "distM": 58
+      }
+    },
+    "verbs": [
+      "net",
+      "attack",
+      "pour",
+      "ditch",
+      "sow",
+      "climb",
+      "jump",
+      "read",
+      "guard",
+      "dodge",
+      "heavy"
+    ],
+    "perf": 0.73,
+    "foes": {
+      "count": 8,
+      "types": [
+        "skirmisher",
+        "archer",
+        "brute",
+        "beast"
+      ]
+    },
+    "fight": {
+      "target": "潮蟹 (beast)",
+      "downAfterS": 1.9,
+      "heroHitFirstS": 1,
+      "unwarnedHits": 0,
+      "knockedDown": 0,
+      "hitsTaken": 1,
+      "hpLeft": 11,
+      "skilled": {
+        "downAfterS": 2.9,
+        "knockedDown": 0,
+        "parries": 1,
+        "blocks": 0,
+        "heavyBlows": 1,
+        "hitsTaken": 0,
+        "hpLeft": 12
+      }
+    },
+    "foeReach": {
+      "foes": 8,
+      "unreachable": 0,
+      "bands": 0,
+      "climbRule": "some walls",
+      "jumpM": 1.27
+    },
+    "gear": {
+      "weapons": 5,
+      "types": [
+        "staff",
+        "spear",
+        "blade",
+        "bow",
+        "heavy"
+      ],
+      "loot": 63
+    },
+    "browser": true
+  }
+}

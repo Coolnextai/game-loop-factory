@@ -57,6 +57,8 @@ function rng(seed) {
   };
 }
 
+// a button's name where a hero game's player reads a key: 'B 引水', '按住 X 开渠' (they press L, U)
+const BUTTON_WORD = /(?:^|[\s，。：；、（(]|按住?)[BXYbxy]\s*(?:键\s*)?[\u4e00-\u9fff]/;
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const vec = (v, n = 3) => Array.isArray(v) && v.length === n && v.every(fin);
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -308,6 +310,7 @@ async function main() {
   // contract
   const missing = REQUIRED.filter((k) => !(k in logic));
   const m = logic.meta || {};
+  const heroGame = m.hero === true;
   const metaProblems = [];
   if (!CONTRACTS.includes(m.contract)) metaProblems.push(`meta.contract must be '${CONTRACT}'`);
   if (m.tickRate !== 30) metaProblems.push('meta.tickRate must be 30');
@@ -394,8 +397,13 @@ async function main() {
     let paints = 0; let gones = 0; let skies = 0; let markN = 0;
     let lastPaint = null; let lastGone = null; let lastSky = null;
     const said = new Map();
+    let lastHp = null; let firstHurt = null; const keyText = new Set();
     const idle = play(logic, job, world, 3, () => ({}), 30 * 300, {
       onObs: (o, t) => {
+        const hp = o.player?.hp;
+        if (firstHurt === null && Number.isFinite(hp) && lastHp !== null && hp < lastHp) firstHurt = t;
+        if (Number.isFinite(hp)) lastHp = hp;
+        if (heroGame) for (const x of [o.prompt, ...(o.messages || []), ...(o.journal || []).map((j) => j?.text)]) if (typeof x === 'string' && BUTTON_WORD.test(x)) keyText.add(x);
         if (o.paint && o.paint.version !== lastPaint) { if (lastPaint !== null) paints++; lastPaint = o.paint.version; }
         const g = Array.isArray(o.gone) ? o.gone.length : 0; if (lastGone !== null && g !== lastGone) gones++; lastGone = g;
         const sk = o.sky ? `${o.sky.color}|${Math.round((o.sky.light ?? 1) * 20)}` : ''; if (lastSky !== null && sk !== lastSky) skies++; lastSky = sk;
@@ -412,7 +420,12 @@ async function main() {
     });
     loopOf('a player standing still', idle);
     const signs = [...idle.eventTypes].length + (paints ? 1 : 0) + (gones ? 1 : 0) + (skies ? 1 : 0) + (markN ? 1 : 0);
-    metrics.alive = { eventTypes: [...idle.eventTypes].slice(0, 20), paintChanges: paints, goneChanges: gones, skyChanges: skies, marks: markN, entitiesMoved: moved.size, status: idle.status };
+    metrics.alive = { eventTypes: [...idle.eventTypes].slice(0, 20), paintChanges: paints, goneChanges: gones, skyChanges: skies, marks: markN, entitiesMoved: moved.size, status: idle.status, firstHurtS: firstHurt === null ? null : Math.round(firstHurt / 3) / 10 };
+    // the first look at the world is the player's: nothing hurts them while they read the start card's world
+    add('start: the first ten seconds are safe', firstHurt === null || firstHurt >= 30 * 10,
+      firstHurt === null ? '' : `a player standing still at the spawn loses health ${Math.round(firstHurt / 3) / 10} s in; nothing should hurt the player in the first ten seconds: start foes, hazards and storms at least 20 m from the spawn, or later`);
+    if (heroGame) add('text: keys as the player presses them', !keyText.size,
+      keyText.size ? `the text the player reads names the input buttons, not the keys: ${[...keyText].slice(0, 3).map((t) => JSON.stringify(t.length > 60 ? `${t.slice(0, 60)}…` : t)).join('; ')}; the player presses Space, L, U, I (for a, b, x, y), J, K, E, Shift: write those` : '');
     const ap = [];
     if (idle.status === 'won') ap.push('a player who presses nothing wins within five minutes');
     if (signs < 3) ap.push(`left alone at the spawn for five minutes, the world shows ${signs} kind(s) of change (events: ${[...idle.eventTypes].join(', ') || 'none'}${paints ? ', the ground changes' : ''}${skies ? ', the sky changes' : ''}${gones ? ', things vanish' : ''}); a living world changes by itself: weather, day and night, creatures that act, things that grow or burn, events with their own 'event' strings`);

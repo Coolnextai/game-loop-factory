@@ -1,0 +1,22 @@
+{
+ "player_speed": 5.5,
+ "jump_speed": 8.6,
+ "max_hp": 5,
+ "dig_cost": 12,
+ "water_max": 6,
+ "draw_s": 3,
+ "cloak_water_s": 6,
+ "crust_s": 25,
+ "wind_turn_s": 120,
+ "day_s": 360,
+ "first_storm_s": 100,
+ "storm_every_s": 180,
+ "storm_len_max_s": 40,
+ "sand_speed": 0.1,
+ "sand_amp": 2.2,
+ "dune_length": 30,
+ "seep_scour": 1.1,
+ "raider_notice": 40,
+ "raider_bands": 7,
+ "lizard_packs": 8
+}

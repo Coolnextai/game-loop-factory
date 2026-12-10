@@ -1,0 +1,164 @@
+{
+ "params": {
+  "player_speed": {
+   "label": "平地跑速",
+   "type": "number",
+   "min": 3,
+   "max": 10,
+   "step": 0.1,
+   "unit": "米/秒"
+  },
+  "jump_speed": {
+   "label": "跳跃初速",
+   "type": "number",
+   "min": 5,
+   "max": 12,
+   "step": 0.1,
+   "unit": "米/秒"
+  },
+  "max_hp": {
+   "label": "生命上限",
+   "type": "number",
+   "min": 3,
+   "max": 20,
+   "step": 1,
+   "unit": "点"
+  },
+  "start_fuel": {
+   "label": "初始燃料",
+   "type": "number",
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "unit": "格"
+  },
+  "fuel_max": {
+   "label": "燃料上限",
+   "type": "number",
+   "min": 1,
+   "max": 8,
+   "step": 1,
+   "unit": "格"
+  },
+  "tide_period_s": {
+   "label": "潮汐周期",
+   "type": "number",
+   "min": 60,
+   "max": 180,
+   "step": 5,
+   "unit": "秒"
+  },
+  "tide_apex_s": {
+   "label": "潮汐顶点时长",
+   "type": "number",
+   "min": 3,
+   "max": 15,
+   "step": 1,
+   "unit": "秒"
+  },
+  "tide_light": {
+   "label": "潮汐顶点重力倍率",
+   "type": "number",
+   "min": 0.4,
+   "max": 1,
+   "step": 0.05,
+   "unit": "倍"
+  },
+  "first_blizzard_s": {
+   "label": "首场白毛风时刻",
+   "type": "number",
+   "min": 20,
+   "max": 180,
+   "step": 5,
+   "unit": "秒"
+  },
+  "blizzard_every_s": {
+   "label": "白毛风间隔",
+   "type": "number",
+   "min": 60,
+   "max": 240,
+   "step": 5,
+   "unit": "秒"
+  },
+  "blizzard_len_s": {
+   "label": "白毛风持续",
+   "type": "number",
+   "min": 10,
+   "max": 90,
+   "step": 5,
+   "unit": "秒"
+  },
+  "blizzard_wind_accel": {
+   "label": "白毛风推力",
+   "type": "number",
+   "min": 1,
+   "max": 30,
+   "step": 1,
+   "unit": "米/秒²"
+  },
+  "warmth_outdoor": {
+   "label": "露天体温流失",
+   "type": "number",
+   "min": 0.2,
+   "max": 4,
+   "step": 0.1,
+   "unit": "/秒"
+  },
+  "warmth_blizzard": {
+   "label": "白毛风体温流失",
+   "type": "number",
+   "min": 1,
+   "max": 10,
+   "step": 0.5,
+   "unit": "/秒"
+  },
+  "warmth_fire_gain": {
+   "label": "火光回温",
+   "type": "number",
+   "min": 1,
+   "max": 8,
+   "step": 0.5,
+   "unit": "/秒"
+  },
+  "kindle_s": {
+   "label": "一格燃料燃烧时长",
+   "type": "number",
+   "min": 20,
+   "max": 90,
+   "step": 5,
+   "unit": "秒"
+  },
+  "hound_packs": {
+   "label": "霜犬群数",
+   "type": "number",
+   "min": 0,
+   "max": 14,
+   "step": 1,
+   "unit": "群"
+  },
+  "borer_count": {
+   "label": "掘冰虫数",
+   "type": "number",
+   "min": 0,
+   "max": 12,
+   "step": 1,
+   "unit": "只"
+  },
+  "scav_bands": {
+   "label": "拾荒队数",
+   "type": "number",
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "unit": "队"
+  },
+  "day_s": {
+   "label": "昼夜长度",
+   "type": "number",
+   "min": 180,
+   "max": 900,
+   "step": 30,
+   "unit": "秒"
+  }
+ }
+}

@@ -1,0 +1,1397 @@
+{
+ "size": [
+  480,
+  480
+ ],
+ "cell": 2,
+ "gravity": 24,
+ "waterLevel": 0,
+ "quantize": 0.5,
+ "seed": 41,
+ "base": {
+  "height": 3,
+  "material": "basalt"
+ },
+ "materials": {
+  "lava": {
+   "color": "#ff3d12",
+   "name": "熔岩"
+  },
+  "hot": {
+   "color": "#7a1f12",
+   "name": "热壳"
+  },
+  "warm": {
+   "color": "#2a2528",
+   "name": "温壳"
+  },
+  "cold": {
+   "color": "#6f7378",
+   "name": "冷石"
+  },
+  "basalt": {
+   "color": "#3b3a42",
+   "name": "老岩"
+  },
+  "mud": {
+   "color": "#3f3a30",
+   "name": "潮泥"
+  },
+  "sea": {
+   "color": "#234c5c",
+   "name": "海水"
+  },
+  "steam": {
+   "color": "#d7e0df",
+   "name": "汽"
+  },
+  "sulfur": {
+   "color": "#d8cf7a",
+   "name": "硫壳"
+  },
+  "moss": {
+   "color": "#6f8a5a",
+   "name": "岛苔"
+  },
+  "ash": {
+   "color": "#4a4540",
+   "name": "灰"
+  },
+  "obsidian": {
+   "color": "#1e1e24",
+   "name": "黑曜"
+  },
+  "pumice": {
+   "color": "#b0a89c",
+   "name": "浮石"
+  },
+  "sand": {
+   "color": "#3a3430",
+   "name": "黑沙"
+  },
+  "salt": {
+   "color": "#e8e0c0",
+   "name": "盐晶"
+  }
+ },
+ "biomes": [
+  {
+   "id": "outersea",
+   "name": "外海",
+   "at": [
+    [
+     60,
+     60
+    ],
+    [
+     900,
+     60
+    ],
+    [
+     60,
+     900
+    ],
+    [
+     900,
+     900
+    ]
+   ],
+   "height": -6,
+   "amp": 1.5,
+   "scale": 110,
+   "material": "sea",
+   "shore": "sand"
+  },
+  {
+   "id": "tideflat",
+   "name": "潮田滩",
+   "at": [
+    [
+     480,
+     300
+    ],
+    [
+     480,
+     660
+    ],
+    [
+     300,
+     480
+    ],
+    [
+     660,
+     480
+    ]
+   ],
+   "height": 1.5,
+   "amp": 0.8,
+   "scale": 45,
+   "material": "warm",
+   "rock": "basalt",
+   "shore": "mud"
+  },
+  {
+   "id": "highisle",
+   "name": "高岛",
+   "at": [
+    [
+     260,
+     260
+    ],
+    [
+     700,
+     260
+    ],
+    [
+     260,
+     700
+    ]
+   ],
+   "height": 10,
+   "amp": 4,
+   "scale": 70,
+   "material": "moss",
+   "rock": "basalt",
+   "top": {
+    "material": "cold",
+    "above": 20
+   }
+  },
+  {
+   "id": "caldera",
+   "name": "火海",
+   "at": [
+    [
+     480,
+     480
+    ]
+   ],
+   "height": 16,
+   "amp": 6,
+   "scale": 90,
+   "material": "basalt",
+   "rock": "basalt",
+   "top": {
+    "material": "ash",
+    "above": 40
+   }
+  },
+  {
+   "id": "steamfield",
+   "name": "烟林",
+   "at": [
+    [
+     700,
+     700
+    ]
+   ],
+   "height": 12,
+   "amp": 5,
+   "scale": 55,
+   "material": "sulfur",
+   "rock": "basalt",
+   "top": {
+    "material": "salt",
+    "above": 28
+   }
+  }
+ ],
+ "borders": {
+  "warp": 80,
+  "blend": 26
+ },
+ "ops": [
+  {
+   "op": "coast",
+   "width": 70,
+   "depth": 6,
+   "beach": "sand"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    260,
+    260
+   ],
+   "radius": 130,
+   "height": 16,
+   "material": "cold"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    700,
+    260
+   ],
+   "radius": 130,
+   "height": 18,
+   "material": "cold"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    260,
+    700
+   ],
+   "radius": 130,
+   "height": 16,
+   "material": "moss"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    700,
+    700
+   ],
+   "radius": 120,
+   "height": 20,
+   "material": "sulfur"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    480,
+    480
+   ],
+   "radius": 190,
+   "height": 26,
+   "material": "basalt"
+  },
+  {
+   "op": "crater",
+   "center": [
+    480,
+    480
+   ],
+   "radius": 85,
+   "rim": 8,
+   "depth": 10,
+   "material": "lava"
+  },
+  {
+   "op": "crater",
+   "center": [
+    530,
+    590
+   ],
+   "radius": 14,
+   "rim": 2,
+   "depth": 4,
+   "material": "lava"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    150,
+    480
+   ],
+   "radius": 35,
+   "height": 10,
+   "material": "basalt"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    810,
+    480
+   ],
+   "radius": 35,
+   "height": 10,
+   "material": "basalt"
+  },
+  {
+   "op": "river",
+   "points": [
+    [
+     360,
+     360
+    ],
+    [
+     400,
+     450
+    ],
+    [
+     380,
+     540
+    ],
+    [
+     420,
+     620
+    ]
+   ],
+   "width": 10,
+   "bank": 6,
+   "depth": 2.5,
+   "material": "sea",
+   "bankMaterial": "mud"
+  },
+  {
+   "op": "river",
+   "points": [
+    [
+     600,
+     360
+    ],
+    [
+     560,
+     450
+    ],
+    [
+     580,
+     540
+    ],
+    [
+     600,
+     620
+    ]
+   ],
+   "width": 10,
+   "bank": 6,
+   "depth": 2.5,
+   "material": "sea",
+   "bankMaterial": "mud"
+  },
+  {
+   "op": "paintBy",
+   "material": "mud",
+   "below": 1,
+   "biome": "tideflat"
+  },
+  {
+   "op": "paintBy",
+   "material": "hot",
+   "above": 28,
+   "below": 36,
+   "biome": "tideflat"
+  },
+  {
+   "op": "paintBy",
+   "material": "ash",
+   "above": 42,
+   "biome": "caldera"
+  },
+  {
+   "op": "paintBy",
+   "material": "salt",
+   "above": 28,
+   "biome": "steamfield"
+  }
+ ],
+ "kinds": {
+  "palm": {
+   "shape": "tree",
+   "color": "#6a8f4a",
+   "name": "潮棕"
+  },
+  "pine": {
+   "shape": "pine",
+   "color": "#3f5f3a",
+   "name": "黑松"
+  },
+  "bush": {
+   "shape": "bush",
+   "color": "#5f7a45",
+   "name": "盐灌"
+  },
+  "saltbush": {
+   "shape": "bush",
+   "color": "#8a9a6a",
+   "name": "碱蓬"
+  },
+  "rock": {
+   "shape": "rock",
+   "color": "#3a3638",
+   "name": "黑石"
+  },
+  "obsidian": {
+   "shape": "pillar",
+   "color": "#1e1e24",
+   "name": "黑曜柱"
+  },
+  "pumice": {
+   "shape": "rock",
+   "color": "#b0a89c",
+   "name": "浮石"
+  },
+  "crystal": {
+   "shape": "crystal",
+   "color": "#e8e05a",
+   "name": "硫晶"
+  },
+  "shell": {
+   "shape": "flat",
+   "color": "#e8e0c0",
+   "name": "贝壳"
+  },
+  "wreckwood": {
+   "shape": "flat",
+   "color": "#5a4a3a",
+   "name": "焦船板"
+  },
+  "fishbone": {
+   "shape": "flat",
+   "color": "#d8d0b0",
+   "name": "鱼骨"
+  },
+  "grain": {
+   "shape": "bush",
+   "color": "#9fbf5a",
+   "name": "谷垄"
+  },
+  "ditch": {
+   "shape": "flat",
+   "color": "#4a6f8a",
+   "name": "水沟"
+  },
+  "hut": {
+   "shape": "hut",
+   "color": "#8a6a4a",
+   "name": "潮屋"
+  },
+  "dome": {
+   "shape": "dome",
+   "color": "#9a8a70",
+   "name": "水窖"
+  },
+  "fishrack": {
+   "shape": "box",
+   "color": "#8a7a5a",
+   "name": "晒鱼架"
+  },
+  "bell": {
+   "shape": "ring",
+   "color": "#c9a24a",
+   "name": "铜钟"
+  },
+  "slab": {
+   "shape": "flat",
+   "color": "#6f7378",
+   "name": "冷石盖"
+  },
+  "slate": {
+   "shape": "pillar",
+   "color": "#6d6a66",
+   "name": "潮表石"
+  },
+  "flat": {
+   "shape": "flat",
+   "color": "#5c534c",
+   "name": "石台"
+  },
+  "wreck": {
+   "shape": "flat",
+   "color": "#5a4a3a",
+   "name": "沉船骨"
+  },
+  "mast": {
+   "shape": "pillar",
+   "color": "#6a5a4a",
+   "name": "斜桅"
+  },
+  "crate": {
+   "shape": "box",
+   "color": "#8a6a4a",
+   "name": "货箱"
+  },
+  "spring": {
+   "shape": "dome",
+   "color": "#d8d0b0",
+   "name": "硫泉口"
+  },
+  "raft": {
+   "shape": "flat",
+   "color": "#b0aaa0",
+   "name": "浮石礁"
+  },
+  "pole": {
+   "shape": "pillar",
+   "color": "#8a7a5a",
+   "name": "撑篙"
+  },
+  "tower": {
+   "shape": "tower",
+   "color": "#7a7268",
+   "name": "望潮塔"
+  },
+  "ring": {
+   "shape": "ring",
+   "color": "#2e2b2b",
+   "name": "黑石环"
+  },
+  "heartcone": {
+   "shape": "cone",
+   "color": "#ff4a1a",
+   "name": "熔心"
+  },
+  "bridge": {
+   "shape": "flat",
+   "color": "#2b2b30",
+   "name": "断桥"
+  }
+ },
+ "sites": [
+  {
+   "id": "field",
+   "name": "潮田",
+   "count": 14,
+   "biomes": [
+    "tideflat"
+   ],
+   "spacing": 80,
+   "maxRelief": 2,
+   "parts": [
+    {
+     "kind": "grain",
+     "at": [
+      -3,
+      0
+     ],
+     "size": [
+      3,
+      1.2,
+      1
+     ],
+     "solid": false
+    },
+    {
+     "kind": "grain",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      3,
+      1.2,
+      1
+     ],
+     "solid": false
+    },
+    {
+     "kind": "grain",
+     "at": [
+      3,
+      0
+     ],
+     "size": [
+      3,
+      1.2,
+      1
+     ],
+     "solid": false
+    },
+    {
+     "kind": "rock",
+     "at": [
+      0,
+      -4
+     ],
+     "size": [
+      1,
+      1.2,
+      1
+     ]
+    },
+    {
+     "kind": "ditch",
+     "at": [
+      0,
+      3
+     ],
+     "size": [
+      9,
+      0.2,
+      1
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "village",
+   "name": "高岛村",
+   "count": 7,
+   "biomes": [
+    "highisle"
+   ],
+   "spacing": 110,
+   "maxRelief": 10,
+   "parts": [
+    {
+     "kind": "hut",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      6,
+      3.5,
+      5
+     ]
+    },
+    {
+     "kind": "hut",
+     "at": [
+      8,
+      4
+     ],
+     "size": [
+      5,
+      3,
+      4
+     ]
+    },
+    {
+     "kind": "dome",
+     "at": [
+      -5,
+      4
+     ],
+     "size": [
+      3,
+      1.6,
+      3
+     ],
+     "solid": false
+    },
+    {
+     "kind": "fishrack",
+     "at": [
+      4,
+      -6
+     ],
+     "size": [
+      4,
+      2,
+      0.5
+     ],
+     "solid": false
+    },
+    {
+     "kind": "bell",
+     "at": [
+      0,
+      -8
+     ],
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "cistern",
+   "name": "水窖",
+   "count": 10,
+   "biomes": [
+    "tideflat",
+    "highisle"
+   ],
+   "spacing": 80,
+   "maxRelief": 4,
+   "parts": [
+    {
+     "kind": "dome",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      3,
+      1.6,
+      3
+     ],
+     "solid": false
+    },
+    {
+     "kind": "slab",
+     "at": [
+      0,
+      1.6,
+      0
+     ],
+     "size": [
+      1.5,
+      0.3,
+      1.5
+     ],
+     "solid": false
+    },
+    {
+     "kind": "rock",
+     "at": [
+      2,
+      2
+     ],
+     "size": [
+      0.8,
+      1,
+      0.8
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "tideslate",
+   "name": "潮表石",
+   "count": 7,
+   "biomes": [
+    "highisle",
+    "tideflat",
+    "steamfield"
+   ],
+   "spacing": 110,
+   "maxRelief": 6,
+   "parts": [
+    {
+     "kind": "slate",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      0.9,
+      4.5,
+      0.9
+     ]
+    },
+    {
+     "kind": "flat",
+     "at": [
+      0,
+      0.2,
+      0
+     ],
+     "size": [
+      2,
+      0.3,
+      2
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "wreck",
+   "name": "沉船",
+   "count": 5,
+   "biomes": [
+    "tideflat",
+    "outersea"
+   ],
+   "spacing": 120,
+   "maxRelief": 4,
+   "parts": [
+    {
+     "kind": "wreck",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      9,
+      2,
+      4
+     ]
+    },
+    {
+     "kind": "mast",
+     "at": [
+      3,
+      1
+     ],
+     "size": [
+      0.6,
+      7,
+      0.6
+     ]
+    },
+    {
+     "kind": "crate",
+     "at": [
+      -3,
+      2
+     ],
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spring",
+   "name": "硫泉",
+   "count": 4,
+   "biomes": [
+    "steamfield"
+   ],
+   "spacing": 80,
+   "maxRelief": 6,
+   "parts": [
+    {
+     "kind": "spring",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      3,
+      1.2,
+      3
+     ],
+     "solid": false
+    },
+    {
+     "kind": "crystal",
+     "at": [
+      2,
+      2
+     ],
+     "size": [
+      1,
+      2,
+      1
+     ],
+     "solid": false
+    },
+    {
+     "kind": "obsidian",
+     "at": [
+      -3,
+      -2
+     ],
+     "size": [
+      1,
+      5,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "raft",
+   "name": "浮石礁",
+   "count": 4,
+   "biomes": [
+    "caldera",
+    "outersea"
+   ],
+   "spacing": 130,
+   "maxRelief": 4,
+   "parts": [
+    {
+     "kind": "raft",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      6,
+      0.5,
+      5
+     ],
+     "solid": false
+    },
+    {
+     "kind": "pole",
+     "at": [
+      2,
+      1
+     ],
+     "size": [
+      0.3,
+      4,
+      0.3
+     ]
+    },
+    {
+     "kind": "pumice",
+     "at": [
+      -2,
+      0
+     ],
+     "size": [
+      1.5,
+      1,
+      1.5
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "watchtower",
+   "name": "望潮塔",
+   "count": 5,
+   "biomes": [
+    "highisle",
+    "caldera",
+    "steamfield"
+   ],
+   "spacing": 200,
+   "maxRelief": 12,
+   "landmark": true,
+   "parts": [
+    {
+     "kind": "tower",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      5,
+      26,
+      5
+     ]
+    },
+    {
+     "kind": "bell",
+     "at": [
+      0,
+      26,
+      0
+     ],
+     "size": [
+      1.8,
+      1.8,
+      1.8
+     ],
+     "solid": false
+    },
+    {
+     "kind": "slate",
+     "at": [
+      3,
+      2
+     ],
+     "size": [
+      0.9,
+      4,
+      0.9
+     ]
+    }
+   ]
+  },
+  {
+   "id": "heart",
+   "name": "熔心",
+   "count": 1,
+   "biomes": [
+    "caldera"
+   ],
+   "spacing": 20,
+   "maxRelief": 18,
+   "landmark": true,
+   "parts": [
+    {
+     "kind": "ring",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      13,
+      2,
+      13
+     ],
+     "solid": false
+    },
+    {
+     "kind": "bell",
+     "at": [
+      0,
+      3,
+      0
+     ],
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "solid": false
+    },
+    {
+     "kind": "obsidian",
+     "at": [
+      6,
+      6
+     ],
+     "size": [
+      1,
+      9,
+      1
+     ]
+    },
+    {
+     "kind": "obsidian",
+     "at": [
+      -6,
+      6
+     ],
+     "size": [
+      1,
+      9,
+      1
+     ]
+    },
+    {
+     "kind": "obsidian",
+     "at": [
+      6,
+      -6
+     ],
+     "size": [
+      1,
+      9,
+      1
+     ]
+    },
+    {
+     "kind": "obsidian",
+     "at": [
+      -6,
+      -6
+     ],
+     "size": [
+      1,
+      9,
+      1
+     ]
+    }
+   ]
+  }
+ ],
+ "scatter": [
+  {
+   "kind": "palm",
+   "biomes": [
+    "highisle"
+   ],
+   "density": 18,
+   "spacing": 6,
+   "size": {
+    "min": [
+     3,
+     5,
+     3
+    ],
+    "max": [
+     5,
+     8,
+     5
+    ]
+   },
+   "maxSlope": 1.5
+  },
+  {
+   "kind": "pine",
+   "biomes": [
+    "highisle",
+    "steamfield"
+   ],
+   "density": 12,
+   "spacing": 5,
+   "size": {
+    "min": [
+     2,
+     4,
+     2
+    ],
+    "max": [
+     4,
+     7,
+     4
+    ]
+   },
+   "maxSlope": 1.5
+  },
+  {
+   "kind": "bush",
+   "biomes": [
+    "tideflat",
+    "highisle"
+   ],
+   "density": 30,
+   "spacing": 2.5,
+   "size": {
+    "min": [
+     1,
+     0.8,
+     1
+    ],
+    "max": [
+     2,
+     1.5,
+     2
+    ]
+   },
+   "solid": false
+  },
+  {
+   "kind": "saltbush",
+   "biomes": [
+    "tideflat"
+   ],
+   "density": 20,
+   "spacing": 3,
+   "size": {
+    "min": [
+     0.8,
+     0.6,
+     0.8
+    ],
+    "max": [
+     1.6,
+     1.2,
+     1.6
+    ]
+   },
+   "solid": false
+  },
+  {
+   "kind": "rock",
+   "biomes": [
+    "caldera",
+    "highisle",
+    "tideflat"
+   ],
+   "density": 8,
+   "spacing": 5,
+   "size": {
+    "min": [
+     1,
+     1,
+     1
+    ],
+    "max": [
+     3,
+     2.5,
+     3
+    ]
+   }
+  },
+  {
+   "kind": "obsidian",
+   "biomes": [
+    "caldera"
+   ],
+   "density": 4,
+   "spacing": 8,
+   "size": {
+    "min": [
+     0.8,
+     3,
+     0.8
+    ],
+    "max": [
+     1.5,
+     8,
+     1.5
+    ]
+   }
+  },
+  {
+   "kind": "pumice",
+   "biomes": [
+    "caldera",
+    "outersea"
+   ],
+   "density": 5,
+   "spacing": 6,
+   "size": {
+    "min": [
+     0.8,
+     0.6,
+     0.8
+    ],
+    "max": [
+     2,
+     1.5,
+     2
+    ]
+   },
+   "water": "avoid"
+  },
+  {
+   "kind": "crystal",
+   "biomes": [
+    "steamfield"
+   ],
+   "density": 15,
+   "spacing": 4,
+   "size": {
+    "min": [
+     0.5,
+     1,
+     0.5
+    ],
+    "max": [
+     1.2,
+     2.5,
+     1.2
+    ]
+   },
+   "solid": false,
+   "clump": {
+    "count": 3,
+    "radius": 4
+   }
+  },
+  {
+   "kind": "shell",
+   "biomes": [
+    "tideflat"
+   ],
+   "count": 60,
+   "size": [
+    0.3,
+    0.2,
+    0.3
+   ],
+   "solid": false
+  },
+  {
+   "kind": "wreckwood",
+   "biomes": [
+    "tideflat"
+   ],
+   "count": 40,
+   "size": [
+    1.5,
+    0.4,
+    0.6
+   ],
+   "solid": false
+  },
+  {
+   "kind": "fishbone",
+   "biomes": [
+    "tideflat"
+   ],
+   "count": 30,
+   "size": [
+    1.2,
+    0.3,
+    0.4
+   ],
+   "solid": false
+  }
+ ],
+ "objects": [
+  {
+   "id": "heart",
+   "kind": "heartcone",
+   "pos": [
+    480,
+    480
+   ],
+   "size": [
+    10,
+    40,
+    10
+   ],
+   "solid": false,
+   "props": {
+    "landmark": true,
+    "name": "熔心"
+   }
+  },
+  {
+   "id": "brokenbridge",
+   "kind": "bridge",
+   "pos": [
+    480,
+    380
+   ],
+   "size": [
+    28,
+    3,
+    6
+   ],
+   "solid": true,
+   "props": {
+    "landmark": true,
+    "name": "断桥"
+   }
+  },
+  {
+   "id": "seastack-w",
+   "kind": "obsidian",
+   "pos": [
+    150,
+    480
+   ],
+   "size": [
+    6,
+    30,
+    6
+   ],
+   "solid": true,
+   "props": {
+    "landmark": true,
+    "name": "黑曜海柱"
+   }
+  },
+  {
+   "id": "seastack-e",
+   "kind": "obsidian",
+   "pos": [
+    810,
+    480
+   ],
+   "size": [
+    6,
+    28,
+    6
+   ],
+   "solid": true,
+   "props": {
+    "landmark": true,
+    "name": "黑曜海柱"
+   }
+  },
+  {
+   "id": "spawnslate",
+   "kind": "slate",
+   "pos": [
+    470,
+    600
+   ],
+   "size": [
+    0.9,
+    4,
+    0.9
+   ],
+   "props": {
+    "name": "潮表石"
+   }
+  },
+  {
+   "id": "spawnfield",
+   "kind": "grain",
+   "pos": [
+    500,
+    620
+   ],
+   "size": [
+    3,
+    1.2,
+    1
+   ],
+   "solid": false,
+   "props": {
+    "name": "潮田"
+   }
+  }
+ ],
+ "regions": [],
+ "spawn": [
+  480,
+  600
+ ]
+}

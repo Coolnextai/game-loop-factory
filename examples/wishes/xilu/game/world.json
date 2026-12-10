@@ -1,0 +1,1774 @@
+{
+ "size": [
+  480,
+  480
+ ],
+ "cell": 2,
+ "gravity": 24,
+ "waterLevel": -100,
+ "quantize": 0.5,
+ "seed": 37,
+ "base": {
+  "height": 5,
+  "material": "snow"
+ },
+ "materials": {
+  "snow": {
+   "color": "#e6edf5",
+   "name": "白雪"
+  },
+  "packed": {
+   "color": "#b6c4d2",
+   "name": "压实冰"
+  },
+  "whiteice": {
+   "color": "#dbe7f0",
+   "name": "白冰"
+  },
+  "blueice": {
+   "color": "#4a7fa6",
+   "name": "蓝冰"
+  },
+  "rime": {
+   "color": "#cde8ec",
+   "name": "霜壳"
+  },
+  "permafrost": {
+   "color": "#6a6052",
+   "name": "冻土"
+  },
+  "ashsand": {
+   "color": "#2e2a27",
+   "name": "黑砂"
+  },
+  "melt": {
+   "color": "#123039",
+   "name": "融水"
+  },
+  "steel": {
+   "color": "#6b6e74",
+   "name": "钢板"
+  },
+  "ventrock": {
+   "color": "#4c4238",
+   "name": "地热石"
+  }
+ },
+ "biomes": [
+  {
+   "id": "plain",
+   "name": "白原",
+   "at": [
+    [
+     470,
+     560
+    ],
+    [
+     280,
+     880
+    ],
+    [
+     680,
+     910
+    ],
+    [
+     900,
+     820
+    ]
+   ],
+   "height": 6,
+   "amp": 3,
+   "scale": 110,
+   "material": "snow",
+   "rock": "whiteice"
+  },
+  {
+   "id": "ridge",
+   "name": "冰脊",
+   "at": [
+    [
+     160,
+     690
+    ],
+    [
+     820,
+     660
+    ]
+   ],
+   "height": 16,
+   "amp": 9,
+   "scale": 85,
+   "ridged": true,
+   "material": "blueice",
+   "rock": "blueice",
+   "top": {
+    "material": "rime",
+    "above": 21
+   }
+  },
+  {
+   "id": "yard",
+   "name": "钢墟",
+   "at": [
+    [
+     220,
+     410
+    ],
+    [
+     760,
+     390
+    ]
+   ],
+   "height": 8,
+   "amp": 2.5,
+   "scale": 60,
+   "material": "permafrost",
+   "rock": "steel"
+  },
+  {
+   "id": "flat",
+   "name": "黑滩",
+   "at": [
+    [
+     480,
+     170
+    ],
+    [
+     330,
+     250
+    ],
+    [
+     640,
+     250
+    ]
+   ],
+   "height": 4,
+   "amp": 1.5,
+   "scale": 50,
+   "material": "ashsand",
+   "rock": "ventrock"
+  }
+ ],
+ "borders": {
+  "warp": 80,
+  "blend": 26
+ },
+ "ops": [
+  {
+   "op": "plateau",
+   "center": [
+    480,
+    190
+   ],
+   "radius": 95,
+   "height": 10,
+   "slope": 0.9,
+   "material": "ashsand"
+  },
+  {
+   "op": "plateau",
+   "center": [
+    220,
+    410
+   ],
+   "radius": 62,
+   "height": 14,
+   "slope": 1.2,
+   "material": "steel"
+  },
+  {
+   "op": "plateau",
+   "center": [
+    760,
+    390
+   ],
+   "radius": 56,
+   "height": 13,
+   "slope": 1.2,
+   "material": "steel"
+  },
+  {
+   "op": "crater",
+   "center": [
+    505,
+    700
+   ],
+   "radius": 32,
+   "rim": 2.5,
+   "depth": 4,
+   "material": "packed"
+  },
+  {
+   "op": "range",
+   "points": [
+    [
+     120,
+     760
+    ],
+    [
+     210,
+     860
+    ],
+    [
+     320,
+     930
+    ]
+   ],
+   "width": 80,
+   "height": 12,
+   "material": "blueice"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    620,
+    790
+   ],
+   "radius": 80,
+   "height": 7,
+   "ridged": false
+  },
+  {
+   "op": "paintBy",
+   "material": "packed",
+   "slopeBelow": 0.05,
+   "biome": "plain"
+  },
+  {
+   "op": "paintBy",
+   "material": "rime",
+   "above": 20,
+   "biome": "ridge"
+  }
+ ],
+ "kinds": {
+  "shed": {
+   "shape": "hut",
+   "color": "#6f7681",
+   "name": "铁皮棚"
+  },
+  "chimney": {
+   "shape": "pillar",
+   "color": "#5b6068",
+   "name": "烟囱"
+  },
+  "furnace": {
+   "shape": "box",
+   "color": "#b4552a",
+   "name": "铁炉子"
+  },
+  "stele": {
+   "shape": "pillar",
+   "color": "#9aa5ad",
+   "name": "刻字钢板"
+  },
+  "barrel": {
+   "shape": "dome",
+   "color": "#a8703c",
+   "name": "油桶"
+  },
+  "icepillar": {
+   "shape": "pillar",
+   "color": "#cfe8f5",
+   "name": "冰柱"
+  },
+  "spire": {
+   "shape": "pillar",
+   "color": "#dbeaf6",
+   "name": "冰峰"
+  },
+  "truck": {
+   "shape": "box",
+   "color": "#6b5a3f",
+   "name": "翻倒的油罐车"
+  },
+  "beam": {
+   "shape": "box",
+   "color": "#6f7076",
+   "name": "钢梁"
+  },
+  "cable": {
+   "shape": "flat",
+   "color": "#55565c",
+   "name": "钢缆"
+  },
+  "iceplate": {
+   "shape": "flat",
+   "color": "#bcd7e4",
+   "name": "冰板"
+  },
+  "boneheap": {
+   "shape": "rock",
+   "color": "#e6dfd0",
+   "name": "兽骨堆"
+  },
+  "derricktower": {
+   "shape": "tower",
+   "color": "#7d8b96",
+   "name": "冰芯塔"
+  },
+  "flag": {
+   "shape": "pillar",
+   "color": "#c0392b",
+   "name": "冻旗"
+  },
+  "pump": {
+   "shape": "box",
+   "color": "#7a6a55",
+   "name": "油泵"
+  },
+  "pipeline": {
+   "shape": "flat",
+   "color": "#8a8f96",
+   "name": "冻管"
+  },
+  "icecore": {
+   "shape": "pillar",
+   "color": "#9fd7e8",
+   "name": "冰芯管"
+  },
+  "ventring": {
+   "shape": "ring",
+   "color": "#4c4238",
+   "name": "汽孔圈"
+  },
+  "steamvent": {
+   "shape": "cone",
+   "color": "#d8e3e8",
+   "name": "地热汽柱"
+  },
+  "boulder": {
+   "shape": "rock",
+   "color": "#4c4238",
+   "name": "地热石"
+  },
+  "mothswarm": {
+   "shape": "crystal",
+   "color": "#ffe9a8",
+   "name": "热蛾群"
+  },
+  "denmound": {
+   "shape": "dome",
+   "color": "#cfd9de",
+   "name": "霜犬巢"
+  },
+  "canopy": {
+   "shape": "flat",
+   "color": "#6b6f75",
+   "name": "天棚"
+  },
+  "gantry": {
+   "shape": "tower",
+   "color": "#8a6a4a",
+   "name": "吊架"
+  },
+  "oiltank": {
+   "shape": "dome",
+   "color": "#5f6a72",
+   "name": "大油罐"
+  },
+  "skiff": {
+   "shape": "box",
+   "color": "#c9d6de",
+   "name": "风帆雪橇"
+  },
+  "rimepatch": {
+   "shape": "flat",
+   "color": "#cde8ec",
+   "name": "霜壳湖面"
+  },
+  "apron": {
+   "shape": "flat",
+   "color": "#5a5d63",
+   "name": "发动机甲板"
+  },
+  "port": {
+   "shape": "ring",
+   "color": "#ff8c1a",
+   "name": "进油口"
+  },
+  "nozzle": {
+   "shape": "ring",
+   "color": "#3a3f45",
+   "name": "熄掉的喷口"
+  },
+  "blacktower": {
+   "shape": "tower",
+   "color": "#24272c",
+   "name": "黑塔"
+  },
+  "flamefall": {
+   "shape": "cone",
+   "color": "#b9d8e8",
+   "name": "冻住的尾焰"
+  },
+  "cracklight": {
+   "shape": "flat",
+   "color": "#3fe0c8",
+   "name": "裂缝青光"
+  },
+  "snowmound": {
+   "shape": "dome",
+   "color": "#eef4fa",
+   "name": "雪丘"
+  },
+  "icechunk": {
+   "shape": "rock",
+   "color": "#dce9f2",
+   "name": "碎冰"
+  }
+ },
+ "sites": [
+  {
+   "id": "depot",
+   "name": "油站",
+   "count": 7,
+   "biomes": [
+    "plain",
+    "ridge"
+   ],
+   "spacing": 150,
+   "maxRelief": 8,
+   "parts": [
+    {
+     "kind": "shed",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      5,
+      3.2,
+      5
+     ]
+    },
+    {
+     "kind": "chimney",
+     "at": [
+      2.6,
+      0.6
+     ],
+     "size": [
+      0.8,
+      6,
+      0.8
+     ]
+    },
+    {
+     "kind": "furnace",
+     "at": [
+      -3,
+      1.5
+     ],
+     "size": [
+      1.6,
+      1.5,
+      1.4
+     ],
+     "props": {
+      "fire": true
+     }
+    },
+    {
+     "kind": "stele",
+     "at": [
+      -2.4,
+      2.2
+     ],
+     "size": [
+      1.2,
+      1.8,
+      0.3
+     ],
+     "props": {
+      "read": true
+     }
+    },
+    {
+     "kind": "barrel",
+     "at": [
+      3.4,
+      -2.2
+     ],
+     "size": [
+      1,
+      1.4,
+      1
+     ],
+     "props": {
+      "fuel": 1
+     }
+    },
+    {
+     "kind": "barrel",
+     "at": [
+      4.6,
+      -2.8
+     ],
+     "size": [
+      1,
+      1.4,
+      1
+     ],
+     "props": {
+      "fuel": 1
+     }
+    },
+    {
+     "kind": "icepillar",
+     "at": [
+      -5,
+      -3
+     ],
+     "size": [
+      1.2,
+      4,
+      1.2
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wreck",
+   "name": "冻车",
+   "count": 6,
+   "biomes": [
+    "plain",
+    "yard"
+   ],
+   "spacing": 160,
+   "maxRelief": 8,
+   "parts": [
+    {
+     "kind": "truck",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      3.2,
+      2.8,
+      7.5
+     ],
+     "props": {
+      "fuel": 2
+     }
+    },
+    {
+     "kind": "barrel",
+     "at": [
+      3,
+      -3
+     ],
+     "size": [
+      1,
+      1.4,
+      1
+     ],
+     "props": {
+      "fuel": 1
+     }
+    },
+    {
+     "kind": "barrel",
+     "at": [
+      -2.6,
+      3.4
+     ],
+     "size": [
+      1,
+      1.4,
+      1
+     ]
+    },
+    {
+     "kind": "beam",
+     "at": [
+      2.8,
+      2
+     ],
+     "size": [
+      0.6,
+      0.5,
+      5
+     ],
+     "solid": false
+    },
+    {
+     "kind": "stele",
+     "at": [
+      -3.4,
+      -2
+     ],
+     "size": [
+      1.2,
+      1.8,
+      0.3
+     ],
+     "props": {
+      "read": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "lee",
+   "name": "冰檐",
+   "count": 6,
+   "biomes": [
+    "ridge",
+    "plain"
+   ],
+   "spacing": 150,
+   "maxRelief": 10,
+   "parts": [
+    {
+     "kind": "iceplate",
+     "at": [
+      -2,
+      3,
+      0
+     ],
+     "size": [
+      9,
+      1,
+      7
+     ],
+     "props": {
+      "shelter": true
+     }
+    },
+    {
+     "kind": "iceplate",
+     "at": [
+      2,
+      5,
+      0
+     ],
+     "size": [
+      8,
+      1,
+      6
+     ]
+    },
+    {
+     "kind": "iceplate",
+     "at": [
+      0,
+      1.6,
+      -4.5
+     ],
+     "size": [
+      6,
+      1,
+      3
+     ]
+    },
+    {
+     "kind": "stele",
+     "at": [
+      3,
+      -3
+     ],
+     "size": [
+      1.1,
+      1.7,
+      0.28
+     ],
+     "props": {
+      "read": true
+     }
+    },
+    {
+     "kind": "boneheap",
+     "at": [
+      -3,
+      -2
+     ],
+     "size": [
+      1.4,
+      0.6,
+      1.4
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "derrick",
+   "name": "冰芯塔",
+   "count": 4,
+   "biomes": [
+    "plain",
+    "ridge"
+   ],
+   "spacing": 220,
+   "maxRelief": 12,
+   "landmark": true,
+   "parts": [
+    {
+     "kind": "derricktower",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      5,
+      58,
+      5
+     ]
+    },
+    {
+     "kind": "flag",
+     "at": [
+      0,
+      58,
+      0
+     ],
+     "size": [
+      0.25,
+      3,
+      0.25
+     ],
+     "solid": false
+    },
+    {
+     "kind": "pump",
+     "at": [
+      4.6,
+      0.8
+     ],
+     "size": [
+      2.2,
+      1.6,
+      1.8
+     ],
+     "props": {
+      "pump": true
+     }
+    },
+    {
+     "kind": "pipeline",
+     "at": [
+      -7,
+      0.4,
+      0
+     ],
+     "size": [
+      14,
+      0.7,
+      1.1
+     ]
+    },
+    {
+     "kind": "icecore",
+     "at": [
+      -3.4,
+      -2.6
+     ],
+     "size": [
+      1.1,
+      4.5,
+      1.1
+     ]
+    },
+    {
+     "kind": "barrel",
+     "at": [
+      2.4,
+      -3.6
+     ],
+     "size": [
+      1,
+      1.4,
+      1
+     ],
+     "props": {
+      "fuel": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "vent",
+   "name": "汽孔",
+   "count": 5,
+   "biomes": [
+    "flat",
+    "ridge"
+   ],
+   "spacing": 180,
+   "maxRelief": 10,
+   "parts": [
+    {
+     "kind": "ventring",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      8,
+      1,
+      8
+     ],
+     "solid": false,
+     "props": {
+      "warm": true
+     }
+    },
+    {
+     "kind": "steamvent",
+     "at": [
+      0,
+      3,
+      0
+     ],
+     "size": [
+      1.6,
+      6,
+      1.6
+     ],
+     "solid": false
+    },
+    {
+     "kind": "boulder",
+     "at": [
+      4,
+      3
+     ],
+     "size": [
+      1.8,
+      1.3,
+      1.8
+     ]
+    },
+    {
+     "kind": "boulder",
+     "at": [
+      -3.6,
+      -2.6
+     ],
+     "size": [
+      1.6,
+      1.1,
+      1.6
+     ]
+    },
+    {
+     "kind": "mothswarm",
+     "at": [
+      2,
+      2.4,
+      -3
+     ],
+     "size": [
+      1.6,
+      1,
+      1.6
+     ],
+     "solid": false
+    },
+    {
+     "kind": "stele",
+     "at": [
+      -4.4,
+      2.6
+     ],
+     "size": [
+      1.1,
+      1.7,
+      0.28
+     ],
+     "props": {
+      "read": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "den",
+   "name": "霜犬巢",
+   "count": 4,
+   "biomes": [
+    "ridge"
+   ],
+   "spacing": 150,
+   "maxRelief": 10,
+   "parts": [
+    {
+     "kind": "denmound",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      4.5,
+      2.2,
+      4.5
+     ]
+    },
+    {
+     "kind": "boneheap",
+     "at": [
+      3,
+      -2
+     ],
+     "size": [
+      2,
+      0.6,
+      2
+     ],
+     "solid": false
+    },
+    {
+     "kind": "barrel",
+     "at": [
+      -2.6,
+      2.4
+     ],
+     "size": [
+      1,
+      1.4,
+      1
+     ],
+     "props": {
+      "fuel": 2
+     }
+    },
+    {
+     "kind": "icepillar",
+     "at": [
+      3.6,
+      2.6
+     ],
+     "size": [
+      1.2,
+      5,
+      1.2
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yard",
+   "name": "钢墟天棚",
+   "count": 3,
+   "biomes": [
+    "yard"
+   ],
+   "spacing": 230,
+   "maxRelief": 10,
+   "landmark": true,
+   "parts": [
+    {
+     "kind": "canopy",
+     "at": [
+      0,
+      7,
+      0
+     ],
+     "size": [
+      18,
+      1,
+      15
+     ],
+     "props": {
+      "shelter": true
+     }
+    },
+    {
+     "kind": "gantry",
+     "at": [
+      -9,
+      0,
+      -7
+     ],
+     "size": [
+      3,
+      26,
+      3
+     ]
+    },
+    {
+     "kind": "gantry",
+     "at": [
+      9,
+      0,
+      -7
+     ],
+     "size": [
+      2.6,
+      22,
+      2.6
+     ]
+    },
+    {
+     "kind": "oiltank",
+     "at": [
+      8,
+      4
+     ],
+     "size": [
+      6,
+      5.5,
+      6
+     ],
+     "props": {
+      "fuel": 4
+     }
+    },
+    {
+     "kind": "skiff",
+     "at": [
+      -5,
+      -5
+     ],
+     "size": [
+      2.6,
+      1.8,
+      5.5
+     ],
+     "props": {
+      "sail": true
+     }
+    },
+    {
+     "kind": "stele",
+     "at": [
+      2,
+      -8
+     ],
+     "size": [
+      1.2,
+      1.8,
+      0.3
+     ],
+     "props": {
+      "read": true
+     }
+    },
+    {
+     "kind": "barrel",
+     "at": [
+      4.4,
+      6
+     ],
+     "size": [
+      1,
+      1.4,
+      1
+     ],
+     "props": {
+      "fuel": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "lake",
+   "name": "冰湖",
+   "count": 4,
+   "biomes": [
+    "plain"
+   ],
+   "spacing": 210,
+   "maxRelief": 8,
+   "parts": [
+    {
+     "kind": "rimepatch",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      20,
+      0.4,
+      14
+     ],
+     "solid": false,
+     "props": {
+      "thinice": true
+     }
+    },
+    {
+     "kind": "icepillar",
+     "at": [
+      7,
+      4
+     ],
+     "size": [
+      1,
+      6,
+      1
+     ]
+    },
+    {
+     "kind": "icepillar",
+     "at": [
+      -6,
+      -5
+     ],
+     "size": [
+      0.9,
+      4.5,
+      0.9
+     ]
+    },
+    {
+     "kind": "stele",
+     "at": [
+      9,
+      -3
+     ],
+     "size": [
+      1.1,
+      1.7,
+      0.28
+     ],
+     "props": {
+      "read": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "engine",
+   "name": "行星发动机",
+   "count": 1,
+   "biomes": [
+    "flat"
+   ],
+   "spacing": 400,
+   "maxRelief": 8,
+   "landmark": true,
+   "parts": [
+    {
+     "kind": "apron",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      44,
+      0.4,
+      44
+     ],
+     "solid": false
+    },
+    {
+     "kind": "nozzle",
+     "at": [
+      18,
+      0
+     ],
+     "size": [
+      7,
+      2,
+      7
+     ],
+     "solid": false
+    },
+    {
+     "kind": "nozzle",
+     "at": [
+      -18,
+      0
+     ],
+     "size": [
+      7,
+      2,
+      7
+     ],
+     "solid": false
+    },
+    {
+     "kind": "nozzle",
+     "at": [
+      0,
+      18
+     ],
+     "size": [
+      7,
+      2,
+      7
+     ],
+     "solid": false
+    },
+    {
+     "kind": "nozzle",
+     "at": [
+      0,
+      -18
+     ],
+     "size": [
+      7,
+      2,
+      7
+     ],
+     "solid": false
+    },
+    {
+     "kind": "gantry",
+     "at": [
+      24,
+      -24
+     ],
+     "size": [
+      2.5,
+      24,
+      2.5
+     ]
+    },
+    {
+     "kind": "stele",
+     "at": [
+      -22,
+      22
+     ],
+     "size": [
+      1.4,
+      2.2,
+      0.4
+     ],
+     "props": {
+      "read": true
+     }
+    }
+   ]
+  }
+ ],
+ "scatter": [
+  {
+   "kind": "icepillar",
+   "density": 9,
+   "biomes": [
+    "plain",
+    "ridge",
+    "flat"
+   ],
+   "spacing": 7,
+   "size": {
+    "min": [
+     0.8,
+     1.6,
+     0.8
+    ],
+    "max": [
+     1.8,
+     7,
+     1.8
+    ]
+   }
+  },
+  {
+   "kind": "snowmound",
+   "density": 14,
+   "biomes": [
+    "plain",
+    "ridge"
+   ],
+   "spacing": 6,
+   "solid": false,
+   "size": {
+    "min": [
+     2,
+     0.8,
+     2
+    ],
+    "max": [
+     6,
+     2.6,
+     6
+    ]
+   }
+  },
+  {
+   "kind": "cracklight",
+   "count": 130,
+   "biomes": [
+    "plain",
+    "flat"
+   ],
+   "spacing": 25,
+   "solid": false,
+   "size": {
+    "min": [
+     3,
+     0.35,
+     8
+    ],
+    "max": [
+     9,
+     0.5,
+     60
+    ]
+   }
+  },
+  {
+   "kind": "boulder",
+   "density": 10,
+   "biomes": [
+    "flat",
+    "ridge"
+   ],
+   "spacing": 5,
+   "size": {
+    "min": [
+     1,
+     0.8,
+     1
+    ],
+    "max": [
+     3.5,
+     3,
+     3.5
+    ]
+   }
+  },
+  {
+   "kind": "beam",
+   "density": 16,
+   "biomes": [
+    "yard"
+   ],
+   "spacing": 4,
+   "solid": false,
+   "size": {
+    "min": [
+     0.5,
+     0.4,
+     3
+    ],
+    "max": [
+     0.8,
+     0.7,
+     9
+    ]
+   }
+  },
+  {
+   "kind": "cable",
+   "density": 8,
+   "biomes": [
+    "yard"
+   ],
+   "spacing": 6,
+   "solid": false,
+   "size": {
+    "min": [
+     0.4,
+     0.4,
+     4
+    ],
+    "max": [
+     0.6,
+     0.6,
+     12
+    ]
+   }
+  },
+  {
+   "kind": "icecore",
+   "density": 5,
+   "biomes": [
+    "plain",
+    "ridge",
+    "flat"
+   ],
+   "spacing": 12,
+   "size": {
+    "min": [
+     0.6,
+     2,
+     0.6
+    ],
+    "max": [
+     1.2,
+     6,
+     1.2
+    ]
+   }
+  },
+  {
+   "kind": "barrel",
+   "count": 110,
+   "biomes": [
+    "plain",
+    "yard",
+    "flat"
+   ],
+   "spacing": 18,
+   "size": [
+    1,
+    1.4,
+    1
+   ],
+   "props": {
+    "fuel": 1
+   }
+  },
+  {
+   "kind": "flag",
+   "count": 45,
+   "biomes": [
+    "plain"
+   ],
+   "spacing": 40,
+   "solid": false,
+   "size": [
+    0.2,
+    2.4,
+    0.2
+   ]
+  },
+  {
+   "kind": "stele",
+   "count": 38,
+   "biomes": [
+    "plain",
+    "ridge",
+    "flat",
+    "yard"
+   ],
+   "spacing": 45,
+   "size": [
+    1.1,
+    1.7,
+    0.28
+   ],
+   "props": {
+    "read": true
+   }
+  },
+  {
+   "kind": "truck",
+   "count": 22,
+   "biomes": [
+    "plain",
+    "yard"
+   ],
+   "spacing": 60,
+   "size": [
+    3.2,
+    2.8,
+    7.5
+   ],
+   "props": {
+    "fuel": 2
+   }
+  },
+  {
+   "kind": "gantry",
+   "count": 10,
+   "biomes": [
+    "yard"
+   ],
+   "spacing": 70,
+   "size": {
+    "min": [
+     2,
+     14,
+     2
+    ],
+    "max": [
+     3,
+     26,
+     3
+    ]
+   },
+   "props": {
+    "landmark": true
+   }
+  },
+  {
+   "kind": "spire",
+   "count": 14,
+   "biomes": [
+    "plain",
+    "ridge"
+   ],
+   "spacing": 90,
+   "size": {
+    "min": [
+     3,
+     18,
+     3
+    ],
+    "max": [
+     5,
+     30,
+     5
+    ]
+   },
+   "props": {
+    "landmark": true
+   }
+  },
+  {
+   "kind": "mothswarm",
+   "count": 40,
+   "biomes": [
+    "flat",
+    "plain",
+    "ridge"
+   ],
+   "spacing": 30,
+   "solid": false,
+   "size": [
+    1.5,
+    1,
+    1.5
+   ]
+  },
+  {
+   "kind": "boneheap",
+   "density": 4,
+   "biomes": [
+    "ridge",
+    "plain"
+   ],
+   "spacing": 9,
+   "solid": false,
+   "size": {
+    "min": [
+     0.8,
+     0.3,
+     0.8
+    ],
+    "max": [
+     2.2,
+     0.7,
+     2.2
+    ]
+   }
+  },
+  {
+   "kind": "icechunk",
+   "density": 18,
+   "biomes": [
+    "plain",
+    "ridge",
+    "yard",
+    "flat"
+   ],
+   "spacing": 4,
+   "solid": false,
+   "size": {
+    "min": [
+     0.4,
+     0.3,
+     0.4
+    ],
+    "max": [
+     1.2,
+     0.9,
+     1.2
+    ]
+   }
+  }
+ ],
+ "objects": [
+  {
+   "id": "engine",
+   "kind": "blacktower",
+   "pos": [
+    480,
+    190
+   ],
+   "size": [
+    46,
+    300,
+    46
+   ],
+   "solid": true,
+   "props": {
+    "landmark": true,
+    "name": "行星发动机"
+   }
+  },
+  {
+   "id": "port-1",
+   "kind": "port",
+   "pos": [
+    514,
+    190
+   ],
+   "size": [
+    2.4,
+    1.8,
+    2.4
+   ],
+   "solid": false,
+   "props": {
+    "port": true
+   }
+  },
+  {
+   "id": "port-2",
+   "kind": "port",
+   "pos": [
+    497,
+    219
+   ],
+   "size": [
+    2.4,
+    1.8,
+    2.4
+   ],
+   "solid": false,
+   "props": {
+    "port": true
+   }
+  },
+  {
+   "id": "port-3",
+   "kind": "port",
+   "pos": [
+    463,
+    219
+   ],
+   "size": [
+    2.4,
+    1.8,
+    2.4
+   ],
+   "solid": false,
+   "props": {
+    "port": true
+   }
+  },
+  {
+   "id": "port-4",
+   "kind": "port",
+   "pos": [
+    446,
+    190
+   ],
+   "size": [
+    2.4,
+    1.8,
+    2.4
+   ],
+   "solid": false,
+   "props": {
+    "port": true
+   }
+  },
+  {
+   "id": "port-5",
+   "kind": "port",
+   "pos": [
+    463,
+    161
+   ],
+   "size": [
+    2.4,
+    1.8,
+    2.4
+   ],
+   "solid": false,
+   "props": {
+    "port": true
+   }
+  },
+  {
+   "id": "port-6",
+   "kind": "port",
+   "pos": [
+    497,
+    161
+   ],
+   "size": [
+    2.4,
+    1.8,
+    2.4
+   ],
+   "solid": false,
+   "props": {
+    "port": true
+   }
+  },
+  {
+   "id": "flamefall",
+   "kind": "flamefall",
+   "pos": [
+    520,
+    214
+   ],
+   "size": [
+    28,
+    120,
+    12
+   ],
+   "solid": false,
+   "props": {
+    "landmark": true,
+    "name": "冻住的尾焰"
+   }
+  },
+  {
+   "id": "spawn-crack",
+   "kind": "cracklight",
+   "pos": [
+    445,
+    690
+   ],
+   "size": [
+    7,
+    0.4,
+    50
+   ],
+   "solid": false,
+   "props": {
+    "crack": true
+   }
+  },
+  {
+   "id": "spawn-pillar-1",
+   "kind": "icepillar",
+   "pos": [
+    430,
+    712
+   ],
+   "size": [
+    1.6,
+    6,
+    1.6
+   ]
+  },
+  {
+   "id": "spawn-pillar-2",
+   "kind": "icepillar",
+   "pos": [
+    500,
+    748
+   ],
+   "size": [
+    1.4,
+    4.5,
+    1.4
+   ]
+  },
+  {
+   "id": "spawn-barrel",
+   "kind": "barrel",
+   "pos": [
+    486,
+    756
+   ],
+   "size": [
+    1,
+    1.4,
+    1
+   ],
+   "props": {
+    "fuel": 1
+   }
+  }
+ ],
+ "regions": [],
+ "spawn": [
+  470,
+  745
+ ]
+}

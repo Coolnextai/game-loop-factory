@@ -165,3 +165,14 @@ test('hero kit checks: a design with no gear, no fight and no start weapon is na
   assert.match(checkLogic(old).join(), /hero kit.*E\.stepHero/);
   assert.match(heroProblems({ player: { pos: [0, 0, 0] } }).join(), /E\.heroView/);
 });
+
+test('openworld design: verb inputs written as the keys a player presses map back to buttons', async () => {
+  const d = structuredClone((await ow.exampleAnswer()).design);
+  const [v0, v1, v2] = d.verbs;
+  v0.input = 'L: press'; v1.input = '按住 U 开渠'; v2.input = 'E: press near a stone';
+  const n = normalizeDesign(d).value;
+  assert.deepEqual(n.verbs.slice(0, 3).map((v) => v.input), ['b: press', 'x: hold, 开渠', 'use: press near a stone']);
+  assert.ok(!checkDesign(n).some((p) => /input must start/.test(p)));
+  // a button name is left alone
+  assert.equal(normalizeDesign(structuredClone((await ow.exampleAnswer()).design)).value.verbs[0].input, (await ow.exampleAnswer()).design.verbs[0].input);
+});

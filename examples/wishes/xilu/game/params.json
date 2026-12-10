@@ -1,0 +1,22 @@
+{
+ "player_speed": 6,
+ "jump_speed": 8.5,
+ "max_hp": 8,
+ "start_fuel": 2,
+ "fuel_max": 4,
+ "tide_period_s": 100,
+ "tide_apex_s": 8,
+ "tide_light": 0.7,
+ "first_blizzard_s": 60,
+ "blizzard_every_s": 110,
+ "blizzard_len_s": 40,
+ "blizzard_wind_accel": 6,
+ "warmth_outdoor": 1.2,
+ "warmth_blizzard": 4,
+ "warmth_fire_gain": 3,
+ "kindle_s": 45,
+ "hound_packs": 6,
+ "borer_count": 5,
+ "scav_bands": 4,
+ "day_s": 480
+}

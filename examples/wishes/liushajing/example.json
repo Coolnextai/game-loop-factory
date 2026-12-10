@@ -1,0 +1,139 @@
+{
+  "order": 2,
+  "id": "liushajing",
+  "title": "流沙井",
+  "family": "openworld",
+  "wish": "沙漠里的游牧城邦，沙暴会把城墙埋掉又挖出来，骑沙蜥的强盗在抢水井",
+  "made": "2026-12-10",
+  "provider": "deepseek",
+  "controls": "WASD 移动 · J 攻击 · K 格挡 · Shift 翻滚 · L 掘 · U 伏沙 · J 扬沙 · I 凝沙 · E 汲 / 驯",
+  "version": {
+    "calls": 7,
+    "seconds": 951.9,
+    "cost": 2.15,
+    "currency": "CNY"
+  },
+  "wishTotal": {
+    "calls": 7,
+    "cost": 2.15,
+    "currency": "CNY"
+  },
+  "check": {
+    "world": {
+      "sizeM": [
+        960,
+        960
+      ],
+      "landHa": 92,
+      "biomes": 5,
+      "objects": 1775,
+      "kinds": 25,
+      "places": 63,
+      "landmarks": 10,
+      "buildMs": 527
+    },
+    "movement": {
+      "speed": 5.5,
+      "climb": 8.13,
+      "gap": {
+        "0": 6,
+        "4": 7,
+        "10": 9
+      },
+      "swim": true
+    },
+    "reach": {
+      "landShare": 0.998,
+      "places": "63/63",
+      "directions": 4,
+      "goal": false,
+      "ms": 765
+    },
+    "density": {
+      "samples": 300,
+      "medianM": 41.8,
+      "p90M": 93.2
+    },
+    "horizon": {
+      "samples": 150,
+      "share": 0.98
+    },
+    "alive": {
+      "eventTypes": 9,
+      "entitiesMoved": 42
+    },
+    "wanderer": [
+      16,
+      17
+    ],
+    "straight": {
+      "tried": 6,
+      "reached": 6,
+      "goal": {
+        "reached": true,
+        "seconds": 13.9,
+        "walkedM": 71,
+        "distM": 96
+      }
+    },
+    "verbs": [
+      "harden",
+      "jump",
+      "dig",
+      "climb",
+      "draw",
+      "attack",
+      "fling",
+      "guard",
+      "sandcloak",
+      "dodge",
+      "heavy"
+    ],
+    "perf": 0.175,
+    "foes": {
+      "count": 55,
+      "types": [
+        "skirmisher",
+        "archer",
+        "brute",
+        "beast"
+      ]
+    },
+    "fight": {
+      "target": "井霸 (brute)",
+      "downAfterS": 8.1,
+      "heroHitFirstS": null,
+      "unwarnedHits": 0,
+      "knockedDown": 0,
+      "hitsTaken": 0,
+      "hpLeft": 5,
+      "skilled": {
+        "downAfterS": 10.7,
+        "knockedDown": 0,
+        "parries": 3,
+        "blocks": 0,
+        "heavyBlows": 3,
+        "hitsTaken": 0,
+        "hpLeft": 5
+      }
+    },
+    "foeReach": {
+      "foes": 55,
+      "unreachable": 0,
+      "bands": 0,
+      "climbRule": "some walls",
+      "jumpM": 1.4
+    },
+    "gear": {
+      "weapons": 5,
+      "types": [
+        "heavy",
+        "spear",
+        "blade",
+        "bow"
+      ],
+      "loot": 24
+    },
+    "browser": true
+  }
+}

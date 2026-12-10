@@ -11,6 +11,9 @@ import { createTerrain } from './terrain.js';
 import { shapeGeometry } from './shapes.js';
 import { createHumanoid, createBeast, createLoot, createShot } from './figure.js';
 
+// where the camera looks for ground higher than itself (the near plane reaches about this far)
+const EYE_AROUND = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.75, 0.75], [-0.75, 0.75], [0.75, -0.75], [-0.75, -0.75]];
+
 const KIND_COLORS = ['#e07a5f', '#81b29a', '#f2cc8f', '#6d597a', '#e5989b', '#83c5be', '#b5838d', '#ffb703', '#8ecae6', '#cdb4db'];
 
 function kindColor(kind) {
@@ -328,8 +331,14 @@ export function createView(canvas, world, { sky = '#a9d6ea', light = 1 } = {}) {
     const hit = E.raycast(world, target, dir, d);
     if (hit && hit.hit) d = Math.max(1.2, hit.dist - 0.4);
     const eye = [target[0] + dir[0] * d, target[1] + dir[1] * d, target[2] + dir[2] * d];
-    const minY = E.columnHeight(world, eye[0], eye[2]);
-    if (minY < 1e3 && eye[1] < minY + 0.4) eye[1] = minY + 0.4;
+    // the eye clears the ground around it, not only under it: pulled in on a slope, a column beside
+    // the eye that stands higher than it otherwise fills half the screen
+    let minY = -Infinity;
+    for (const [ox, oz] of EYE_AROUND) {
+      const h = E.columnHeight(world, eye[0] + ox, eye[2] + oz);
+      if (h < 1e3 && h > minY) minY = h;
+    }
+    if (eye[1] < minY + 0.4) eye[1] = minY + 0.4;
     // big things the camera passes through (a dune, a canopy: not solid, so the ray above does not
     // pull in for them) are hidden while they stand between the eye and the player
     for (const id of occluders(eye, target, d)) hide.add(id);

@@ -1,0 +1,1351 @@
+{
+ "size": [
+  480,
+  480
+ ],
+ "cell": 2,
+ "gravity": 24,
+ "waterLevel": -100,
+ "quantize": 0.5,
+ "seed": 7,
+ "base": {
+  "height": 4,
+  "material": "sand"
+ },
+ "materials": {
+  "sand": {
+   "color": "#d9c184",
+   "name": "沙"
+  },
+  "sandcrest": {
+   "color": "#ead9a8",
+   "name": "亮沙脊"
+  },
+  "salt": {
+   "color": "#efeade",
+   "name": "盐壳"
+  },
+  "gravel": {
+   "color": "#4a4640",
+   "name": "黑砾"
+  },
+  "rock": {
+   "color": "#b08858",
+   "name": "风蚀岩"
+  },
+  "clay": {
+   "color": "#8a7150",
+   "name": "河泥"
+  },
+  "water": {
+   "color": "#6fa08a",
+   "name": "浅水"
+  },
+  "crust": {
+   "color": "#cfb98e",
+   "name": "沙壳"
+  },
+  "buried": {
+   "color": "#a89070",
+   "name": "埋沙"
+  }
+ },
+ "biomes": [
+  {
+   "id": "saltpan",
+   "name": "盐壳盆地",
+   "at": [
+    [
+     480,
+     480
+    ],
+    [
+     500,
+     440
+    ]
+   ],
+   "height": 4,
+   "amp": 1.2,
+   "scale": 90,
+   "material": "salt"
+  },
+  {
+   "id": "dunesea",
+   "name": "流丘海",
+   "at": [
+    [
+     780,
+     240
+    ],
+    [
+     200,
+     260
+    ],
+    [
+     800,
+     760
+    ]
+   ],
+   "height": 7,
+   "amp": 8,
+   "scale": 70,
+   "material": "sand",
+   "rock": "rock",
+   "top": {
+    "material": "sandcrest",
+    "above": 12
+   }
+  },
+  {
+   "id": "yardang",
+   "name": "风蚀石林",
+   "at": [
+    [
+     140,
+     560
+    ],
+    [
+     180,
+     720
+    ]
+   ],
+   "height": 8,
+   "amp": 6,
+   "scale": 55,
+   "ridged": true,
+   "material": "rock",
+   "top": {
+    "material": "sand",
+    "above": 13
+   }
+  },
+  {
+   "id": "wadi",
+   "name": "干河床",
+   "at": [
+    [
+     460,
+     880
+    ],
+    [
+     660,
+     880
+    ]
+   ],
+   "height": 3,
+   "amp": 1.6,
+   "scale": 80,
+   "material": "clay",
+   "rock": "gravel"
+  },
+  {
+   "id": "gravel",
+   "name": "黑砾漠",
+   "at": [
+    [
+     880,
+     880
+    ],
+    [
+     880,
+     560
+    ]
+   ],
+   "height": 5,
+   "amp": 1.5,
+   "scale": 100,
+   "material": "gravel"
+  }
+ ],
+ "borders": {
+  "warp": 90,
+  "blend": 30
+ },
+ "ops": [
+  {
+   "op": "range",
+   "points": [
+    [
+     120,
+     140
+    ],
+    [
+     380,
+     100
+    ],
+    [
+     660,
+     120
+    ],
+    [
+     860,
+     200
+    ]
+   ],
+   "width": 170,
+   "height": 18,
+   "material": "rock"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    700,
+    430
+   ],
+   "radius": 180,
+   "height": 14,
+   "material": "sand"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    150,
+    660
+   ],
+   "radius": 140,
+   "height": 12,
+   "material": "rock"
+  },
+  {
+   "op": "mountain",
+   "center": [
+    560,
+    640
+   ],
+   "radius": 95,
+   "height": 7,
+   "material": "sand"
+  },
+  {
+   "op": "plateau",
+   "center": [
+    480,
+    480
+   ],
+   "radius": 70,
+   "height": 8,
+   "slope": 0.6,
+   "material": "rock"
+  },
+  {
+   "op": "crater",
+   "center": [
+    480,
+    480
+   ],
+   "radius": 230,
+   "rim": 2.5,
+   "depth": 1.2,
+   "material": "salt"
+  },
+  {
+   "op": "paintBy",
+   "material": "clay",
+   "below": 3.2,
+   "biome": "wadi"
+  },
+  {
+   "op": "paintBy",
+   "material": "rock",
+   "slopeAbove": 1
+  }
+ ],
+ "kinds": {
+  "wall": {
+   "shape": "box",
+   "color": "#c8b088",
+   "name": "城墙"
+  },
+  "gatehouse": {
+   "shape": "box",
+   "color": "#b49a72",
+   "name": "门楼"
+  },
+  "door": {
+   "shape": "box",
+   "color": "#6b4a2e",
+   "name": "木门"
+  },
+  "stela": {
+   "shape": "box",
+   "color": "#d8ceb4",
+   "name": "记水碑"
+  },
+  "wellrim": {
+   "shape": "ring",
+   "color": "#b3a894",
+   "name": "井口"
+  },
+  "wellpost": {
+   "shape": "pillar",
+   "color": "#7d5a38",
+   "name": "井架"
+  },
+  "tower": {
+   "shape": "tower",
+   "color": "#c2a878",
+   "name": "蓄水塔"
+  },
+  "dome": {
+   "shape": "dome",
+   "color": "#c9a878",
+   "name": "穹顶"
+  },
+  "tent": {
+   "shape": "dome",
+   "color": "#ded3b6",
+   "name": "毡帐"
+  },
+  "yardang": {
+   "shape": "pillar",
+   "color": "#b98f62",
+   "name": "风蚀石柱"
+  },
+  "boulder": {
+   "shape": "rock",
+   "color": "#8a7159",
+   "name": "风蚀岩"
+  },
+  "crystal": {
+   "shape": "crystal",
+   "color": "#e9e2ee",
+   "name": "盐晶"
+  },
+  "bush": {
+   "shape": "bush",
+   "color": "#8a8f4a",
+   "name": "骆驼刺"
+  },
+  "deadbush": {
+   "shape": "bush",
+   "color": "#6f6440",
+   "name": "枯柽柳"
+  },
+  "tamarisk": {
+   "shape": "tree",
+   "color": "#6f8a4a",
+   "name": "柽柳"
+  },
+  "reed": {
+   "shape": "bush",
+   "color": "#7fa05a",
+   "name": "芦苇"
+  },
+  "pebble": {
+   "shape": "rock",
+   "color": "#4a4642",
+   "name": "黑砾石"
+  },
+  "cart": {
+   "shape": "box",
+   "color": "#7a5c3a",
+   "name": "车架"
+  },
+  "cloth": {
+   "shape": "flat",
+   "color": "#b9a98a",
+   "name": "破布"
+  },
+  "pot": {
+   "shape": "dome",
+   "color": "#a97a4a",
+   "name": "陶罐"
+  },
+  "burrow": {
+   "shape": "dome",
+   "color": "#6a5744",
+   "name": "蜥巢洞口"
+  },
+  "bone": {
+   "shape": "rock",
+   "color": "#e3ddcf",
+   "name": "白骨"
+  },
+  "seepwater": {
+   "shape": "flat",
+   "color": "#5f8f6a",
+   "name": "时泉"
+  },
+  "slab": {
+   "shape": "box",
+   "color": "#b8a888",
+   "name": "石阶"
+  },
+  "arch": {
+   "shape": "ring",
+   "color": "#c9b18a",
+   "name": "半埋巨拱"
+  }
+ },
+ "sites": [
+  {
+   "id": "gate",
+   "name": "半埋城门",
+   "count": 4,
+   "biomes": [
+    "saltpan"
+   ],
+   "spacing": 90,
+   "maxRelief": 6,
+   "parts": [
+    {
+     "kind": "wall",
+     "at": [
+      -13,
+      0
+     ],
+     "size": [
+      20,
+      10,
+      4
+     ]
+    },
+    {
+     "kind": "wall",
+     "at": [
+      13,
+      0
+     ],
+     "size": [
+      20,
+      10,
+      4
+     ]
+    },
+    {
+     "kind": "gatehouse",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      6,
+      9,
+      6
+     ]
+    },
+    {
+     "kind": "door",
+     "at": [
+      0,
+      3.2
+     ],
+     "size": [
+      4,
+      5,
+      0.6
+     ],
+     "solid": false,
+     "props": {
+      "buried": true
+     }
+    },
+    {
+     "kind": "stela",
+     "at": [
+      6,
+      8
+     ],
+     "size": [
+      1.6,
+      3,
+      1.6
+     ],
+     "props": {
+      "lift": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "well",
+   "name": "井",
+   "count": 14,
+   "spacing": 70,
+   "maxRelief": 8,
+   "parts": [
+    {
+     "kind": "wellrim",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      3.5,
+      0.9,
+      3.5
+     ],
+     "solid": false,
+     "props": {
+      "waterline": -3,
+      "draw": true
+     }
+    },
+    {
+     "kind": "wellpost",
+     "at": [
+      -1.6,
+      0
+     ],
+     "size": [
+      0.4,
+      2.6,
+      0.4
+     ]
+    },
+    {
+     "kind": "wellpost",
+     "at": [
+      1.6,
+      0
+     ],
+     "size": [
+      0.4,
+      2.6,
+      0.4
+     ]
+    },
+    {
+     "kind": "pot",
+     "at": [
+      2.6,
+      1.2
+     ],
+     "size": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "stela",
+   "name": "记水碑",
+   "count": 12,
+   "spacing": 70,
+   "maxRelief": 8,
+   "parts": [
+    {
+     "kind": "stela",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      1.8,
+      3.4,
+      0.9
+     ],
+     "props": {
+      "read": "sandtide"
+     }
+    },
+    {
+     "kind": "boulder",
+     "at": [
+      2,
+      1
+     ],
+     "size": [
+      1.4,
+      0.8,
+      1.4
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nest",
+   "name": "沙蜥巢",
+   "count": 5,
+   "biomes": [
+    "dunesea"
+   ],
+   "spacing": 110,
+   "maxRelief": 10,
+   "parts": [
+    {
+     "kind": "burrow",
+     "at": [
+      -2,
+      -1
+     ],
+     "size": [
+      2.4,
+      1.6,
+      2.4
+     ],
+     "solid": false,
+     "props": {
+      "shelter": true
+     }
+    },
+    {
+     "kind": "burrow",
+     "at": [
+      2,
+      -2
+     ],
+     "size": [
+      2,
+      1.4,
+      2
+     ],
+     "solid": false
+    },
+    {
+     "kind": "bone",
+     "at": [
+      0,
+      2
+     ],
+     "size": [
+      1.2,
+      0.5,
+      1.2
+     ],
+     "solid": false
+    },
+    {
+     "kind": "crystal",
+     "at": [
+      3,
+      2
+     ],
+     "size": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "solid": false,
+     "props": {
+      "salt": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "wreck",
+   "name": "商队残骸",
+   "count": 5,
+   "biomes": [
+    "dunesea",
+    "gravel"
+   ],
+   "spacing": 120,
+   "maxRelief": 10,
+   "parts": [
+    {
+     "kind": "cart",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      3.6,
+      1.8,
+      2.2
+     ]
+    },
+    {
+     "kind": "cloth",
+     "at": [
+      2.4,
+      1.5
+     ],
+     "size": [
+      3,
+      0.2,
+      3
+     ],
+     "solid": false
+    },
+    {
+     "kind": "pot",
+     "at": [
+      -2.2,
+      1.4
+     ],
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "solid": false
+    },
+    {
+     "kind": "pot",
+     "at": [
+      -3,
+      2.6
+     ],
+     "size": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "solid": false,
+     "props": {
+      "find": "secondskin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "pillar",
+   "name": "风蚀望柱",
+   "count": 5,
+   "biomes": [
+    "yardang"
+   ],
+   "spacing": 140,
+   "maxRelief": 12,
+   "landmark": true,
+   "parts": [
+    {
+     "kind": "yardang",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      7,
+      32,
+      7
+     ]
+    },
+    {
+     "kind": "boulder",
+     "at": [
+      4,
+      3
+     ],
+     "size": [
+      3,
+      2,
+      3
+     ]
+    },
+    {
+     "kind": "crystal",
+     "at": [
+      0,
+      32
+     ],
+     "size": [
+      1,
+      1.2,
+      1
+     ],
+     "solid": false,
+     "props": {
+      "find": "windeye"
+     }
+    }
+   ]
+  },
+  {
+   "id": "seep",
+   "name": "时泉",
+   "count": 6,
+   "biomes": [
+    "dunesea",
+    "wadi"
+   ],
+   "spacing": 110,
+   "maxRelief": 8,
+   "parts": [
+    {
+     "kind": "seepwater",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      6,
+      0.35,
+      6
+     ],
+     "solid": false,
+     "props": {
+      "draw": true,
+      "ephemeral": true
+     }
+    },
+    {
+     "kind": "reed",
+     "at": [
+      2.2,
+      1.8
+     ],
+     "size": [
+      1.2,
+      1.8,
+      1.2
+     ],
+     "solid": false
+    },
+    {
+     "kind": "reed",
+     "at": [
+      -1.8,
+      2.2
+     ],
+     "size": [
+      1.2,
+      1.6,
+      1.2
+     ],
+     "solid": false
+    },
+    {
+     "kind": "reed",
+     "at": [
+      0,
+      -3
+     ],
+     "size": [
+      1.2,
+      2,
+      1.2
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "camp",
+   "name": "游牧营地",
+   "count": 6,
+   "biomes": [
+    "wadi",
+    "saltpan"
+   ],
+   "spacing": 120,
+   "maxRelief": 8,
+   "parts": [
+    {
+     "kind": "tent",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      6,
+      3.6,
+      6
+     ],
+     "props": {
+      "shelter": true
+     }
+    },
+    {
+     "kind": "tent",
+     "at": [
+      7,
+      3
+     ],
+     "size": [
+      5,
+      3,
+      5
+     ],
+     "props": {
+      "shelter": true
+     }
+    },
+    {
+     "kind": "tent",
+     "at": [
+      -6,
+      4
+     ],
+     "size": [
+      4.5,
+      2.8,
+      4.5
+     ],
+     "props": {
+      "shelter": true
+     }
+    },
+    {
+     "kind": "wellrim",
+     "at": [
+      3,
+      -6
+     ],
+     "size": [
+      2.6,
+      0.8,
+      2.6
+     ],
+     "solid": false,
+     "props": {
+      "waterline": -3,
+      "draw": true
+     }
+    },
+    {
+     "kind": "bush",
+     "at": [
+      -2,
+      -5
+     ],
+     "size": [
+      1.6,
+      1.2,
+      1.6
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "dome",
+   "name": "半埋穹顶",
+   "count": 5,
+   "biomes": [
+    "dunesea",
+    "saltpan"
+   ],
+   "spacing": 120,
+   "maxRelief": 10,
+   "parts": [
+    {
+     "kind": "dome",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      11,
+      7,
+      11
+     ],
+     "props": {
+      "buried": true,
+      "find": "saltplate"
+     }
+    },
+    {
+     "kind": "slab",
+     "at": [
+      6,
+      0
+     ],
+     "size": [
+      2.6,
+      1.2,
+      2.6
+     ]
+    },
+    {
+     "kind": "pot",
+     "at": [
+      7,
+      2
+     ],
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "solid": false
+    }
+   ]
+  },
+  {
+   "id": "watertower",
+   "name": "蓄水塔",
+   "count": 1,
+   "biomes": [
+    "saltpan"
+   ],
+   "spacing": 200,
+   "maxRelief": 6,
+   "parts": [
+    {
+     "kind": "slab",
+     "at": [
+      0,
+      0
+     ],
+     "size": [
+      7,
+      1.2,
+      7
+     ]
+    },
+    {
+     "kind": "wellrim",
+     "at": [
+      5,
+      0
+     ],
+     "size": [
+      3,
+      0.8,
+      3
+     ],
+     "solid": false,
+     "props": {
+      "waterline": -3,
+      "draw": true
+     }
+    },
+    {
+     "kind": "stela",
+     "at": [
+      -5,
+      2
+     ],
+     "size": [
+      1.6,
+      3.2,
+      1.6
+     ],
+     "props": {
+      "read": "waterline"
+     }
+    },
+    {
+     "kind": "yardang",
+     "at": [
+      -6,
+      -4
+     ],
+     "size": [
+      2.4,
+      12,
+      2.4
+     ]
+    }
+   ]
+  }
+ ],
+ "scatter": [
+  {
+   "kind": "bush",
+   "biomes": [
+    "dunesea",
+    "wadi",
+    "gravel",
+    "saltpan"
+   ],
+   "density": 9,
+   "spacing": 4,
+   "size": {
+    "min": [
+     0.8,
+     0.6,
+     0.8
+    ],
+    "max": [
+     1.8,
+     1.5,
+     1.8
+    ]
+   },
+   "solid": false,
+   "maxSlope": 1.2
+  },
+  {
+   "kind": "deadbush",
+   "biomes": [
+    "saltpan",
+    "gravel",
+    "yardang"
+   ],
+   "density": 4,
+   "spacing": 6,
+   "size": {
+    "min": [
+     0.9,
+     0.7,
+     0.9
+    ],
+    "max": [
+     1.8,
+     1.4,
+     1.8
+    ]
+   },
+   "solid": false,
+   "maxSlope": 1.2
+  },
+  {
+   "kind": "boulder",
+   "biomes": [
+    "yardang",
+    "gravel",
+    "dunesea"
+   ],
+   "density": 3,
+   "spacing": 9,
+   "size": {
+    "min": [
+     1.2,
+     0.8,
+     1.2
+    ],
+    "max": [
+     3.6,
+     2.6,
+     3.6
+    ]
+   }
+  },
+  {
+   "kind": "pebble",
+   "biomes": [
+    "gravel"
+   ],
+   "density": 12,
+   "spacing": 3,
+   "size": {
+    "min": [
+     0.4,
+     0.25,
+     0.4
+    ],
+    "max": [
+     1,
+     0.7,
+     1
+    ]
+   },
+   "solid": false
+  },
+  {
+   "kind": "crystal",
+   "biomes": [
+    "saltpan"
+   ],
+   "density": 3,
+   "spacing": 8,
+   "size": {
+    "min": [
+     0.5,
+     0.6,
+     0.5
+    ],
+    "max": [
+     1.2,
+     1.8,
+     1.2
+    ]
+   },
+   "solid": false
+  },
+  {
+   "kind": "tamarisk",
+   "biomes": [
+    "wadi"
+   ],
+   "density": 3,
+   "spacing": 12,
+   "size": {
+    "min": [
+     3,
+     3,
+     3
+    ],
+    "max": [
+     5,
+     6,
+     5
+    ]
+   }
+  },
+  {
+   "kind": "reed",
+   "biomes": [
+    "wadi"
+   ],
+   "density": 14,
+   "spacing": 3,
+   "size": {
+    "min": [
+     0.8,
+     1.2,
+     0.8
+    ],
+    "max": [
+     1.5,
+     2.4,
+     1.5
+    ]
+   },
+   "solid": false,
+   "maxSlope": 1.2
+  },
+  {
+   "kind": "yardang",
+   "biomes": [
+    "yardang"
+   ],
+   "density": 2,
+   "spacing": 20,
+   "size": {
+    "min": [
+     2.5,
+     7,
+     2.5
+    ],
+    "max": [
+     6,
+     22,
+     6
+    ]
+   }
+  },
+  {
+   "kind": "bone",
+   "biomes": [
+    "dunesea",
+    "gravel",
+    "wadi"
+   ],
+   "density": 1,
+   "spacing": 14,
+   "size": {
+    "min": [
+     0.6,
+     0.4,
+     0.6
+    ],
+    "max": [
+     1.6,
+     1,
+     1.6
+    ]
+   },
+   "solid": false
+  },
+  {
+   "kind": "pot",
+   "biomes": [
+    "saltpan",
+    "dunesea"
+   ],
+   "density": 0.8,
+   "spacing": 16,
+   "size": {
+    "min": [
+     0.6,
+     0.6,
+     0.6
+    ],
+    "max": [
+     1.2,
+     1.2,
+     1.2
+    ]
+   },
+   "solid": false
+  }
+ ],
+ "objects": [
+  {
+   "id": "watertower",
+   "kind": "tower",
+   "pos": [
+    480,
+    480
+   ],
+   "size": [
+    9,
+    55,
+    9
+   ],
+   "solid": true,
+   "props": {
+    "landmark": true,
+    "name": "蓄水塔",
+    "gate": true,
+    "climb": true
+   }
+  },
+  {
+   "id": "arch",
+   "kind": "arch",
+   "pos": [
+    350,
+    620
+   ],
+   "size": [
+    34,
+    20,
+    34
+   ],
+   "solid": false,
+   "props": {
+    "landmark": true,
+    "name": "半埋巨拱",
+    "buried": true
+   }
+  },
+  {
+   "id": "whaleback",
+   "kind": "yardang",
+   "pos": [
+    700,
+    430
+   ],
+   "size": [
+    7,
+    26,
+    7
+   ],
+   "solid": true,
+   "props": {
+    "landmark": true,
+    "name": "白鲸背孤石"
+   }
+  },
+  {
+   "id": "beacon-north",
+   "kind": "tower",
+   "pos": [
+    520,
+    150
+   ],
+   "size": [
+    6,
+    24,
+    6
+   ],
+   "solid": true,
+   "props": {
+    "landmark": true,
+    "name": "北岭烽燧"
+   }
+  },
+  {
+   "id": "beacon-south",
+   "kind": "tower",
+   "pos": [
+    560,
+    830
+   ],
+   "size": [
+    6,
+    24,
+    6
+   ],
+   "solid": true,
+   "props": {
+    "landmark": true,
+    "name": "南门望楼"
+   }
+  }
+ ],
+ "regions": [],
+ "spawn": [
+  470,
+  575
+ ]
+}

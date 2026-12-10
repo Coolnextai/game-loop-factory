@@ -10,6 +10,11 @@ const slug = (s) => String(s ?? '').trim().toLowerCase().replace(/[\s_]+/g, '-')
 const num = (v) => (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : v);
 const arr = (v) => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
 
+const BUTTON = /^\s*(a|b|x|y|move|atk|guard|dodge|use)\b/i;
+// hero games: the keys a player presses, as a model may write them in a verb's input
+const KEY_TO_BUTTON = { space: 'a', '空格': 'a', l: 'b', u: 'x', i: 'y', j: 'atk', k: 'guard', shift: 'dodge', e: 'use' };
+const KEY_INPUT = /^\s*(?:按住?\s*)?(space|空格|shift|[luijke])(?![a-z])\s*(?:键)?/i;
+
 export function normalizeDesign(raw) {
   const fixes = [];
   const d = raw && typeof raw === 'object' ? structuredClone(raw) : {};
@@ -22,6 +27,19 @@ export function normalizeDesign(raw) {
   delete d.actors;
   if (Array.isArray(d.regions) && !d.biomes) { d.biomes = d.regions; fixes.push('regions -> biomes'); }
   delete d.regions;
+
+  // a verb's input names the button (b: press); a model that thinks in the keys the player presses
+  // (L: press, 按住 U) gets them mapped back
+  for (const v of arr(d.verbs)) {
+    if (!v || typeof v.input !== 'string' || BUTTON.test(v.input)) continue;
+    const k = KEY_INPUT.exec(v.input);
+    if (!k) continue;
+    const to = KEY_TO_BUTTON[k[1].toLowerCase()];
+    const rest = v.input.slice(k[0].length).replace(/^\s*[:：]?\s*/, '');
+    const input = `${to}: ${/按住/.test(k[0]) ? 'hold' : ''}${/按住/.test(k[0]) && rest ? ', ' : ''}${rest || (/按住/.test(k[0]) ? '' : 'press')}`;
+    fixes.push(`verb ${v.id || v.name}: input "${v.input}" -> "${input}"`);
+    v.input = input;
+  }
 
   const ids = new Map(); // old id -> new id, per list
   const fix = (key, x) => {

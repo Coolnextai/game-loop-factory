@@ -1,0 +1,156 @@
+{
+ "params": {
+  "player_speed": {
+   "label": "玩家速度",
+   "type": "number",
+   "min": 3.5,
+   "max": 8,
+   "step": 0.1,
+   "unit": "m/s"
+  },
+  "jump_speed": {
+   "label": "跳跃力度",
+   "type": "number",
+   "min": 6,
+   "max": 11,
+   "step": 0.2,
+   "unit": "m/s"
+  },
+  "max_hp": {
+   "label": "生命上限",
+   "type": "number",
+   "min": 6,
+   "max": 30,
+   "step": 1,
+   "unit": "hp"
+  },
+  "tide_cycle_s": {
+   "label": "熔潮周期",
+   "type": "number",
+   "min": 180,
+   "max": 420,
+   "step": 10,
+   "unit": "s"
+  },
+  "tide_low_level": {
+   "label": "低潮水位",
+   "type": "number",
+   "min": -8,
+   "max": -1,
+   "step": 0.1,
+   "unit": "m"
+  },
+  "tide_high_level": {
+   "label": "高潮水位",
+   "type": "number",
+   "min": -1,
+   "max": 4,
+   "step": 0.1,
+   "unit": "m"
+  },
+  "tide_big_extra": {
+   "label": "大潮额外水位",
+   "type": "number",
+   "min": 1,
+   "max": 7,
+   "step": 0.5,
+   "unit": "m"
+  },
+  "heat_cool_per_s": {
+   "label": "白天壳冷速度",
+   "type": "number",
+   "min": 0.2,
+   "max": 3,
+   "step": 0.1,
+   "unit": "热/s"
+  },
+  "heat_night_cool": {
+   "label": "夜里壳冷速度",
+   "type": "number",
+   "min": 0.1,
+   "max": 2,
+   "step": 0.1,
+   "unit": "热/s"
+  },
+  "lava_damage": {
+   "label": "熔岩伤害",
+   "type": "number",
+   "min": 1,
+   "max": 8,
+   "step": 0.1,
+   "unit": "hp/s"
+  },
+  "sow_grow_s": {
+   "label": "谷成熟时间",
+   "type": "number",
+   "min": 15,
+   "max": 90,
+   "step": 5,
+   "unit": "s"
+  },
+  "water_max": {
+   "label": "水上限",
+   "type": "number",
+   "min": 2,
+   "max": 12,
+   "step": 1,
+   "unit": "点"
+  },
+  "waterskin_bonus": {
+   "label": "水囊加成",
+   "type": "number",
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "unit": "点"
+  },
+  "ditch_max_m": {
+   "label": "开渠最长",
+   "type": "number",
+   "min": 4,
+   "max": 16,
+   "step": 1,
+   "unit": "m"
+  },
+  "day_s": {
+   "label": "昼夜长度",
+   "type": "number",
+   "min": 240,
+   "max": 1200,
+   "step": 60,
+   "unit": "s"
+  },
+  "farmer_count": {
+   "label": "耕潮人数",
+   "type": "number",
+   "min": 0,
+   "max": 24,
+   "step": 1,
+   "unit": "人"
+  },
+  "raider_count": {
+   "label": "初始掠潮帮",
+   "type": "number",
+   "min": 0,
+   "max": 12,
+   "step": 1,
+   "unit": "人"
+  },
+  "crab_count": {
+   "label": "潮蟹群数",
+   "type": "number",
+   "min": 0,
+   "max": 12,
+   "step": 1,
+   "unit": "群"
+  },
+  "raid_boats": {
+   "label": "每潮长船数",
+   "type": "number",
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "unit": "船"
+  }
+ }
+}
