@@ -205,9 +205,6 @@ export function checkWorld(spec, design) {
   const used = new Set([...world.objects.map((o) => o.kind)]);
   const noLook = [...used].filter((k) => !kinds[k]?.shape && !kinds[k]?.color);
   if (noLook.length) p.push(`give these kinds a look in "kinds" ({ shape (${SHAPES.join(', ')}), color, name }): ${noLook.slice(0, 12).join(', ')}`);
-  const objIds = new Set((spec.objects || []).map((o) => o?.id).filter(Boolean));
-  const both = (spec.sites || []).map((s) => s?.id).filter((id) => objIds.has(id));
-  if (both.length) p.push(`these ids name both a site and a hand-placed object: ${both.join(', ')}; the site is placed somewhere else than the object, so the rules may find the wrong one: give the site and the object different ids`);
   if (design.goal?.id && !world.objects.some((o) => o.id === design.goal.id)) p.push(`the goal "${design.goal.label}" needs a world object with id "${design.goal.id}" where it is (in "objects", with props.landmark so it is seen from afar)`);
   if (p.length) return { problems: p };
 

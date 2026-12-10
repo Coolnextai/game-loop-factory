@@ -197,9 +197,19 @@ test('openworld straight walks: a far goal done by walking up and pressing E is 
   assert.equal(hard.goal.doneS, null);
 });
 
-test('the goal: a site that shares the goal object\'s id is named; a goal reported away from its object is caught', async () => {
-  const twin = { ...structuredClone(ex.world), sites: [...ex.world.sites, { ...structuredClone(ex.world.sites[0]), id: 'brazier', name: '火盆', count: 1 }] };
-  assert.match(checkWorld(twin, ex.design).problems.join('\n'), /name both a site and a hand-placed object: brazier/);
+test('the goal: a site that shares the goal object\'s id is that object; a goal reported away from its object is caught', async () => {
+  // the site's first place is where the object stands, so either lookup finds the same place
+  const twin = { ...structuredClone(ex.world), sites: [...ex.world.sites, { ...structuredClone(ex.world.sites[0]), id: 'brazier', name: '火盆', count: 2 }] };
+  const chk = checkWorld(twin, ex.design);
+  assert.deepEqual(chk.problems, []);
+  const { loadWorld } = await import('../src/families/adventure3d/engine/world.js');
+  const built = loadWorld(twin);
+  const obj = built.objects.find((o) => o.id === 'brazier');
+  const places = built.places.filter((p) => p.site === 'brazier');
+  assert.equal(places.length, 2);
+  assert.deepEqual([places[0].pos[0], places[0].pos[2]], [obj.pos[0], obj.pos[2]]);
+  assert.deepEqual(places[0].parts, ['brazier']);
+  assert.ok(Math.hypot(places[1].pos[0] - obj.pos[0], places[1].pos[2] - obj.pos[2]) > 20, 'the other places of the site are placed as usual');
   const { goalPlaceProblem } = await import('../src/families/openworld/worker.js');
   const E = { objectById: (w, id) => w.objects.find((o) => o.id === id) || null };
   const world = { spawn: [295, 10, 700], objects: [{ id: 'bellcape', pos: [690, 12, 280], size: [8, 8, 8] }], places: [{ site: 'bellcape', pos: [334, 11, 544] }] };
@@ -209,12 +219,6 @@ test('the goal: a site that shares the goal object\'s id is named; a goal report
   assert.equal(goalPlaceProblem(design, world, { goal: { label: 'x', pos: [692, 12, 283], done: false } }, E), '');
   assert.equal(goalPlaceProblem(design, world, { goal: { label: 'x', done: false } }, E), null);
   assert.equal(goalPlaceProblem({ goal: null }, world, { goal: null }, E), null);
-  // a design whose goal shares a site's id gets the goal its own id, so the blueprint can have both
-  const d = structuredClone(ex.design);
-  d.goal.id = d.sites[0].id;
-  const n = normalizeDesign(d);
-  assert.equal(n.value.goal.id, `${d.sites[0].id}-goal`);
-  assert.match(n.fixes.join(), /also a site's id/);
 });
 
 test('failure: knocked down at the start, where the hero wakes is measured', async () => {

@@ -158,3 +158,67 @@ test('a job\'s attempts: what was wasted and why, the first passes, the time and
   assert.match(cmp, /一次过率 %.*0 → 50 +好了/);
   assert.match(cmp, /自测.*1 → 0 +好了/);
 });
+
+// ---------- recordings and replay
+import fs from 'node:fs/promises';
+import { recordWish, writeRecordings, readRecordings, splitJobs } from '../src/bench/record.js';
+import { replayRecording, DIVERGED } from '../src/bench/replay.js';
+import { fakeStageAnswer } from '../src/families/openworld/index.js';
+import * as git from '../src/core/git.js';
+
+test('a wish folder is recorded job by job: its answers, its events, and the version a change started from', async () => {
+  const dir = await tempDir('glf-rec-');
+  const project = path.join(dir, 'project');
+  await fs.mkdir(path.join(project, 'game'), { recursive: true });
+  git.initRepo(project);
+  for (const f of ['design.json', 'world.json', 'params.json', 'params.schema.json']) await fs.writeFile(path.join(project, 'game', f), '{"v":1}');
+  await fs.writeFile(path.join(project, 'game', 'logic.js'), '// v1');
+  git.commitAll(project, 'v1');
+  git.tag(project, 'wish/v1', 'first');
+  const t = (s) => new Date(T0 + s * 1000).toISOString();
+  const keep = async (t0, files) => {
+    const d = path.join(project, '.glf', 'answers', String(t0));
+    await fs.mkdir(d, { recursive: true });
+    for (const [f, body] of Object.entries(files)) await fs.writeFile(path.join(d, f), JSON.stringify(body));
+  };
+  await keep(T0 + 2000, { '01-design-1.json': { answer: { title: 'A' } }, '02-world-1.json': { answer: { world: {} } }, '03-code-1.json': { error: 'cut' }, '04-code-2.json': { answer: { logic_js: 'x' } } });
+  await keep(T0 + 101000, { '01-design-1.json': { answer: { title: 'B' } } });
+  const events = [
+    { t: t(0), type: 'wish', kind: 'create', text: '一' }, { t: t(2), type: 'stage', stage: 'design', attempt: 1 }, { t: t(50), type: 'ready', kind: 'create', v: 1 },
+    { t: t(100), type: 'wish', kind: 'revise', text: '二' }, { t: t(101), type: 'stage', stage: 'design', attempt: 1 }, { t: t(150), type: 'failed', kind: 'revise', problems: ['x'] },
+    { t: t(200), type: 'wish', kind: 'revise', text: '三' }, { t: t(210), type: 'failed', kind: 'revise', problems: ['interrupted: the process running this job stopped'] },
+  ];
+  await fs.writeFile(path.join(dir, 'wish.json'), JSON.stringify({ id: 'w1', family: 'openworld', text: '一' }));
+  await fs.writeFile(path.join(dir, 'events.jsonl'), events.map((e) => JSON.stringify(e)).join('\n'));
+  assert.equal(splitJobs(events).length, 3);
+  const recs = await recordWish(dir, { caseId: 'c1' });
+  assert.equal(recs.length, 2, 'the interrupted job is left out');
+  assert.deepEqual(recs[0].answers.map((a) => `${a.stage}${a.attempt}`), ['design1', 'world1', 'code1', 'code2']);
+  assert.equal(recs[0].current, null);
+  assert.deepEqual(recs[1].job, { index: 2, kind: 'revise', text: '二', history: ['一'] });
+  assert.equal(recs[1].current['logic.js'], '// v1');
+  const out = path.join(dir, 'rec');
+  assert.deepEqual(await writeRecordings(out, recs), ['c1-01.json.gz', 'c1-02.json.gz']);
+  assert.equal((await readRecordings(out))[1].answers[0].body.answer.title, 'B');
+});
+
+test('replay: recorded answers on today\'s platform; a stage that needs more answers than were recorded diverges', async () => {
+  const answers = [];
+  for (const stage of ['design', 'world', 'code']) answers.push({ stage, attempt: 1, body: { answer: await fakeStageAnswer(stage) } });
+  const rec = {
+    fake: true, wish: { id: 'w', family: 'openworld', text: '燎原' }, job: { index: 1, kind: 'create', text: '燎原', history: [] },
+    events: [{ t: new Date(T0).toISOString(), type: 'usage', stage: 'code', attempt: 1, seconds: 200, cost: 0.4, currency: 'CNY' }],
+    answers, current: null,
+  };
+  // no rules recorded: the code stage asks and gets nothing
+  const cut = await replayRecording({ ...rec, answers: answers.filter((a) => a.stage !== 'code') });
+  assert.equal(cut.ok, false);
+  assert.equal(cut.diverged, true);
+  assert.ok(cut.events.some((e) => e.type === 'problems' && e.problems.some((p) => p.includes(DIVERGED))));
+  const r = await replayRecording(rec);
+  assert.equal(r.ok, true, JSON.stringify(r.events.filter((e) => e.type === 'problems')));
+  const [job] = readJobs(r.events);
+  assert.deepEqual(job.tries, { design: 1, world: 1, code: 1 });
+  assert.equal(job.attempts.find((a) => a.group === 'code').modelSeconds, 200, 'a call takes the time it took the first time');
+  assert.equal(job.cost, 0.4);
+});

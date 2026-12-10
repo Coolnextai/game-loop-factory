@@ -267,6 +267,9 @@ function sizeOf(spec, rnd) {
 /**
  * Stamp the blueprint's sites on the built heightfield (flattening their ground) and return
  * { objects, places }. w: { W, D, cell, heights, biome, biomeIds, waterLevel, ground(x, z), spawn }.
+ * A site with the id of a hand-placed object is that object first: its first place is where the
+ * object stands (nothing stamped there), the rest are placed as usual. So a site and an object
+ * that share an id are one place, whichever of the two the rules look up.
  */
 export function placeSites(w, spec, rnd) {
   const objects = []; const places = [];
@@ -288,6 +291,13 @@ export function placeSites(w, spec, rnd) {
     const spacing = site.spacing ?? 80;
     const want = site.at?.length ? site.at.length : Math.max(0, Math.min(60, site.count ?? 1));
     let n = 0;
+    const same = (spec.objects || []).find((o) => o?.id === site.id && Array.isArray(o.pos));
+    if (same && !site.at?.length && want > 0) {
+      const [ox, oz] = same.pos.length === 3 ? [same.pos[0], same.pos[2]] : same.pos;
+      const oy = same.pos.length === 3 ? same.pos[1] : w.ground(ox, oz);
+      n++;
+      places.push({ id: `${site.id}-1`, site: site.id, name: (Array.isArray(site.names) && typeof site.names[0] === 'string' && site.names[0]) || site.name || site.id, pos: [ox, oy, oz], radius: Math.max(4, ...(same.size || [8, 8, 8]).filter((_, k) => k !== 1).map((v) => v / 2)), landmark: !!site.landmark, parts: [same.id] });
+    }
     for (let tries = 0; n < want && tries < want * 80 + 40; tries++) {
       let x; let z;
       const fixed = site.at?.length ? site.at[n] : null;

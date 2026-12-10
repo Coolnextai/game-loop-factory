@@ -30,6 +30,9 @@ import { getFamily, DEFAULT_FAMILY } from '../src/families/index.js';
 import { createMockProvider } from '../src/providers/mock.js';
 import { runBench } from '../src/bench/run.js';
 import { loadJobs } from '../src/bench/sources.js';
+import { recordWish, writeRecordings, readRecordings, wishFolders } from '../src/bench/record.js';
+import { replayRecording } from '../src/bench/replay.js';
+import { readJobs } from '../src/bench/jobs.js';
 import { scorecard, formatScorecard, compareScorecards, acceptSummary } from '../src/bench/score.js';
 import { ENGINE_VERSION } from '../src/families/adventure3d/engine/index.js';
 
@@ -89,6 +92,11 @@ const HELP = `glf — Game Loop Factory (M1)
   bench stats <目录或文件…> [--save F]   成绩单：读愿望目录、基准目录、events.jsonl 或录音目录，
                                           算做成率、一次过率、浪费的时间和钱、各类退回原因
   bench compare <成绩单 A> <成绩单 B>     两份成绩单并排比，标出变好变差
+  bench record <愿望目录或基准目录> --out DIR
+                                          录音：把每次生成的模型回答、事件和起点版本存成 .json.gz
+  bench replay [录音目录] [--jobs 2] [--browser] [--save F]
+                                          重放：不调模型，用录下的回答在今天的平台上再走一遍，
+                                          看要退回几次、还做不做得成（默认 bench/recordings）
 
 通用选项: --project <dir>（默认当前目录） --quiet --verbose`;
 
@@ -569,6 +577,51 @@ const commands = {
       process.stdout.write(`${formatScorecard(card)}\n`);
       if (args.json) process.stdout.write(`${JSON.stringify(card, null, 1)}\n`);
       if (args.save) { await writeJson(path.resolve(args.save), card); log.info(`存在 ${args.save}`); }
+      return;
+    }
+    if (sub === 'record') {
+      const home = args._[2];
+      if (!home || !args.out) throw new Error('usage: glf bench record <愿望目录 | 基准目录> --out <录音目录>');
+      let n = 0;
+      for (const { dir, caseId } of await wishFolders(path.resolve(home))) {
+        const recs = await recordWish(dir, { caseId });
+        const names = await writeRecordings(path.resolve(args.out), recs);
+        n += names.length;
+        log.info(`  ${caseId || path.basename(dir)}：${names.length} 次生成`);
+      }
+      log.info(`录了 ${n} 次生成，放在 ${args.out}`);
+      return;
+    }
+    if (sub === 'replay') {
+      const dir = path.resolve(args._[2] || path.join(TOOL_ROOT, 'bench', 'recordings'));
+      const recs = await readRecordings(dir);
+      if (!recs.length) throw new Error(`bench: ${dir} 里没有录音（glf bench record 先录）`);
+      log.info(`重放 ${recs.length} 次生成（${dir}）`);
+      const before = []; const after = [];
+      let i = 0;
+      const one = async () => {
+        while (i < recs.length) {
+          const rec = recs[i++];
+          const meta = { wish: rec.wish.id, case: rec.case };
+          const was = readJobs(rec.events, meta)[0];
+          const r = await replayRecording(rec, { browser: Boolean(args.browser), attempts: Number(args.attempts || 3) });
+          const now = readJobs(r.events, meta)[0];
+          if (r.diverged) now.outcome = 'diverged';
+          before.push(was); after.push(now);
+          const tries = (j) => `设计 ${j.tries.design} 世界 ${j.tries.world} 规则 ${j.tries.code}`;
+          const out = { ready: '做成', failed: '没成', diverged: '今天会多退回（录音里没有下一个回答）' };
+          log.info(`  ${rec.file}：原来${out[was.outcome] || was.outcome}（${tries(was)}）→ 今天${out[now.outcome] || now.outcome}（${tries(now)}）`);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.max(1, Number(args.jobs || 2)) }, one));
+      let commit = null;
+      try { commit = execFileSync('git', ['-C', TOOL_ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
+      const sources = [path.basename(dir)];
+      const was = scorecard(before, { mode: 'records', sources });
+      const now = scorecard(after.filter((j) => j.outcome !== 'diverged'), { mode: 'replay', sources, platform: { commit, engine: ENGINE_VERSION } });
+      now.excluded.diverged = after.filter((j) => j.outcome === 'diverged').length;
+      process.stdout.write(`${formatScorecard(now)}\n${now.excluded.diverged ? `  另有 ${now.excluded.diverged} 次今天会多退回，录音里没有下一个回答，不算\n` : ''}\n${compareScorecards(was, now)}\n`);
+      if (args.save) { await writeJson(path.resolve(args.save), now); log.info(`存在 ${args.save}`); }
       return;
     }
     if (sub === 'compare') {
