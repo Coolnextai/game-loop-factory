@@ -12,6 +12,7 @@
 // the probe sees the player as the game starts.
 import { linkEnds } from './reach.js';
 import { topAt } from './engine/world.js';
+import { crashText } from './crash.js';
 
 const BUTTONS = ['a', 'b', 'x', 'y'];
 
@@ -94,7 +95,7 @@ export function probeMovement(logic, params, { gravity = 24, budgetMs = 12000 } 
       }
     }
   } catch (e) {
-    result.problems.push(`the rules crash in a flat test world with no objects: ${e.message}`);
+    result.problems.push(`the rules crash in a flat test world with no objects: ${crashText(e)}`);
     result.ms = Date.now() - t0;
     return result;
   }

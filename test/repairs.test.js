@@ -84,3 +84,19 @@ test('a ridge written with points builds like one with from/to; an op that does 
   assert.ok(Math.max(...b.heights) >= 6);
   assert.throws(() => loadWorld({ ...base, ops: [{ op: 'hill', radius: 5, height: 3 }] }), /ops\[0\] \(hill\) does not build: .*hill takes \{ center: \[x, z\]/);
 });
+
+test('a crash in the rules is reported with the line of logic.js it came from', async () => {
+  const { crashText } = await import('../src/families/adventure3d/crash.js');
+  const { tempDir } = await import('./tmp.js');
+  const { writeFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const dir = await tempDir();
+  await writeFile(join(dir, 'logic.js'), 'export function step(s) {\n  return castAt(s);\n}\nfunction castAt(s) {\n  const foe = s.foes[0].pos[0];\n  return foe;\n}\n');
+  const logic = await import(pathToFileURL(join(dir, 'logic.js')).href);
+  let text = '';
+  try { logic.step({}); } catch (e) { text = crashText(e); }
+  assert.match(text, /^TypeError: Cannot read properties of undefined \(reading '0'\) at logic\.js line 5 \(in castAt\): const foe = s\.foes\[0\]\.pos\[0\];$/);
+  // an error from elsewhere keeps its first frames
+  assert.match(crashText(new RangeError('x')), /^RangeError: x \(at /);
+});

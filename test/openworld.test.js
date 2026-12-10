@@ -332,3 +332,15 @@ test('a walker held at the start is the rules\' to fix, not the world\'s: its ch
   const r = { stage: 'play', failed: [{ name: 'start: a newcomer walks out', detail: 'x' }], play: { metrics: { movement: { climb: 1, gap: [2], swim: false } } } };
   assert.equal(ow.KIT.worldFault(r, design), null);
 });
+
+test('a swimming walker makes for the nearest shore', async () => {
+  const { shoreHeading } = await import('../src/families/openworld/worker.js');
+  // a 200 m lake with dry land only to the east (+x)
+  const W = 100; const cell = 2;
+  const heights = new Float32Array(W * W).fill(-5);
+  for (let cz = 0; cz < W; cz++) for (let cx = 70; cx < W; cx++) heights[cz * W + cx] = 2;
+  const world = { W, D: W, cell, heights, waterLevel: 0 };
+  const a = shoreHeading(world, [100, 0, 100]);
+  assert.ok(Math.abs(Math.sin(a) - 1) < 0.05, `heading ${a}`);
+  assert.equal(shoreHeading({ ...world, heights: new Float32Array(W * W).fill(-5) }, [100, 0, 100]), null);
+});

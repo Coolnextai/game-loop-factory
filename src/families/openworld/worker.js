@@ -34,6 +34,8 @@ import { reachability } from '../adventure3d/reach.js';
 import { straightWalks } from './straight.js';
 import { LIMITS, terrainSight, sizeOf, measureWorld } from './measure.js';
 import { nonPlain, firstDiff } from '../adventure3d/plainstate.js';
+import { crashText } from '../adventure3d/crash.js';
+import { isWater } from '../adventure3d/engine/world.js';
 
 // where a JSON copy parts from the original: the first difference after 200 ticks, and what the copy changed
 const plainWhy = (a, copy, split) => {
@@ -263,6 +265,20 @@ function randomAgent(seed) {
  * has not been to, else walks long straight lines (10 to 25 s); jumps when stuck, turns back
  * from open water, presses buttons when the game prompts.
  */
+/** The heading to the nearest dry ground within 160 m (16 directions), or null. */
+export function shoreHeading(world, p) {
+  let best = null;
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    for (let d = 6; d <= 160; d += 6) {
+      const x = p[0] + Math.sin(a) * d; const z = p[2] + Math.cos(a) * d;
+      if (x < 0 || z < 0 || x >= world.W * world.cell || z >= world.D * world.cell) break;
+      if (!isWater(world, x, z)) { if (!best || d < best.d) best = { a, d }; break; }
+    }
+  }
+  return best ? best.a : null;
+}
+
 export function wanderAgent(seed, world = null) {
   const r = rng(seed);
   let heading = r() * Math.PI * 2; let until = 0; let last = null; let stuck = 0; let swimming = 0;
@@ -285,9 +301,15 @@ export function wanderAgent(seed, world = null) {
     if (last && Math.hypot(p[0] - last[0], p[2] - last[2]) < 0.03) stuck++; else stuck = Math.max(0, stuck - 1);
     last = p;
     if (stuck > 45) { heading += Math.PI * (0.5 + r()); stuck = 0; if (target) { been.add(target.id); target = null; } until = obs.tick + 120; }
-    // a person turns back from open water after a few seconds of swimming
+    // a person makes for the nearest shore after a few seconds of swimming (turning about alone
+    // keeps a walker in a lake for minutes)
     swimming = obs.player.mode === 'swim' ? swimming + 1 : 0;
-    if (swimming > 90) { heading += Math.PI * (0.75 + r() * 0.5); swimming = 0; until = obs.tick + 300; }
+    if (swimming > 90) {
+      const shore = world ? shoreHeading(world, p) : null;
+      heading = shore ?? heading + Math.PI * (0.75 + r() * 0.5);
+      swimming = 0; until = obs.tick + 300;
+      if (target) { been.add(target.id); target = null; }
+    }
     const act = { move: [Math.sin(heading), Math.cos(heading)] };
     if (stuck > 6 && obs.tick % 20 < 3) act.a = true;
     if (obs.prompt && obs.tick % 40 < 2) act[['y', 'b', 'x', 'use'][Math.floor(obs.tick / 40) % 4]] = true;
@@ -441,7 +463,7 @@ async function main() {
   try {
     s = logic.init(job.params, job.world, 1);
   } catch (e) {
-    add('contract: init', false, `init threw: ${e.message}`);
+    add('contract: init', false, `init threw: ${crashText(e)}`);
     return { checks, metrics };
   }
   const o0 = logic.observe(s);
@@ -460,7 +482,7 @@ async function main() {
     add('selftests', tests.length >= 8 && !failed.length,
       tests.length < 8 ? `only ${tests.length} self-tests; write at least 8 (one per verb, one per core system, the creatures' behaviour, a world event)` : failed.map((t) => `${t.name}: ${t.detail}`).slice(0, 6).join('; '));
   } catch (e) {
-    add('selftests', false, `selfTests threw: ${e.message}`);
+    add('selftests', false, `selfTests threw: ${crashText(e)}`);
   }
 
   // determinism and plain-JSON state
@@ -481,7 +503,7 @@ async function main() {
       !sameCopy ? `hashState of a JSON copy of the state differs (Map, Set, class or function in the state?)${split.length ? `: ${split.join('; ')}` : ''}`
         : !plays ? `a JSON copy of the state plays on differently (keep everything in plain objects and arrays; caches outside the state must be rebuilt from it)${plainWhy(a, copy, split)}` : '');
   } catch (e) {
-    add('determinism', false, `crashed: ${e.message}`);
+    add('determinism', false, `crashed: ${crashText(e)}`);
   }
 
   // the world: big, varied, full; then reach, density and horizon with the measured movement
@@ -505,7 +527,7 @@ async function main() {
     const hor = ms.problems.filter((x) => /landmark is in sight/.test(x));
     add('horizon: a landmark is in sight', !hor.length, hor.join('; '));
   } catch (e) {
-    add('movement probe', false, `crashed: ${e.message}`);
+    add('movement probe', false, `crashed: ${crashText(e)}`);
   }
 
   // alive: five minutes alone at the spawn
@@ -569,7 +591,7 @@ async function main() {
     metrics.messages = { kinds: said.size, total: [...said.values()].reduce((a, b) => a + b, 0), loudest: loud.slice(0, 3).map(([m, n]) => `${n}x ${m}`) };
     add('messages: not a stream', !loud.length, loud.length ? `left alone for five minutes, the player is told ${loud.slice(0, 3).map(([m, n]) => `"${m}" ${n} times`).join(', ')}; show a message only when something happens near the player or to them, and the same one at most every ${Math.round(300 / LIMITS.messageRepeats)} s (show the rest through entities, the sky, the HUD, marks or the journal)` : '');
   } catch (e) {
-    add('alive', false, `crashed: ${e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message}`);
+    add('alive', false, `crashed: ${crashText(e)}`);
   }
 
   // wanderers and random players
@@ -620,7 +642,7 @@ async function main() {
     playRan = true;
     add('random players: no crash', true);
   } catch (e) {
-    add('random players: no crash', false, e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message);
+    add('random players: no crash', false, crashText(e));
   }
   metrics.deathLoop = loop;
   add('no death loop', loop.drops < 4 && loop.jumps < 3,
@@ -639,7 +661,7 @@ async function main() {
         !moments.length ? `the design's core asks for skill (${asks.map((c) => `${c.id}: ${c.skill}`).join('; ')}) but the rules export no moments` : good.length ? '' : res.map((r) => `moment ${r.id}: ${r.why}`).join('; '));
     }
   } catch (e) {
-    add('skill moments', false, `crashed: ${e.message}`);
+    add('skill moments', false, `crashed: ${crashText(e)}`);
   }
 
   // the hero kit: its view, a fair fight, gear to find
@@ -739,7 +761,7 @@ async function main() {
       metrics.gear = { weapons: [...byId.keys()], types: [...wt], loot: (s0.loot || []).length };
       add('gear: weapons to find', byId.size >= 3 && wt.size >= 2, byId.size >= 3 && wt.size >= 2 ? '' : `the hero can carry, find or take ${byId.size} weapon(s) of ${wt.size} type(s) (start items, E.dropLoot in places, foes' drops); need 3 of 2 types`);
     } catch (e) {
-      add('fight: a fair fight', false, `crashed: ${e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message}`);
+      add('fight: a fair fight', false, `crashed: ${crashText(e)}`);
     }
   }
 
@@ -750,7 +772,7 @@ async function main() {
     add('verbs are used', !missingVerbs.length, missingVerbs.length ? `no 'verb:<id>' event for ${missingVerbs.join(', ')} while test players pressed and held every button (and the prompted key wherever a prompt showed) for minutes: emit 'verb:<id>' on every press of the verb's button (a hold: when it starts; atk: every swing), also when nothing comes of it there (the message then says why), not only when it works` : '');
   }
 
-  try { metrics.parityHash = parityHash(); } catch (e) { add('parity run', false, e.message); }
+  try { metrics.parityHash = parityHash(); } catch (e) { add('parity run', false, crashText(e)); }
 
   if (times.length) {
     times.sort((x, y) => x - y);

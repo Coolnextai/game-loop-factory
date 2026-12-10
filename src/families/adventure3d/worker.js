@@ -19,6 +19,7 @@ import path from 'node:path';
 import { probeMovement, probeLinks, probeMoment, patterns } from './probe.js';
 import { reachability } from './reach.js';
 import { nonPlain, firstDiff } from './plainstate.js';
+import { crashText } from './crash.js';
 
 // where a JSON copy parts from the original: the first difference after 200 ticks, and what the copy changed
 const plainWhy = (a, copy, split) => {
@@ -219,7 +220,7 @@ async function main() {
   try {
     s = logic.init(job.params, job.world, 1);
   } catch (e) {
-    add('contract: init', false, `init threw: ${e.message}`);
+    add('contract: init', false, `init threw: ${crashText(e)}`);
     return { checks, metrics };
   }
   const o0 = logic.observe(s);
@@ -238,7 +239,7 @@ async function main() {
     add('selftests', tests.length >= 5 && !failed.length,
       tests.length < 5 ? `only ${tests.length} self-tests; write at least 5 (one per verb, one per interaction that matters)` : failed.map((t) => `${t.name}: ${t.detail}`).slice(0, 6).join('; '));
   } catch (e) {
-    add('selftests', false, `selfTests threw: ${e.message}`);
+    add('selftests', false, `selfTests threw: ${crashText(e)}`);
   }
 
   // determinism and plain-JSON state
@@ -266,7 +267,7 @@ async function main() {
       !sameCopy ? `hashState of a JSON copy of the state differs (Map, Set, class or function in the state?)${split.length ? `: ${split.join('; ')}` : ''}`
         : !plays ? `a JSON copy of the state plays on differently (keep everything in plain objects and arrays)${plainWhy(a, copy, split)}` : '');
   } catch (e) {
-    add('determinism', false, `crashed: ${e.message}`);
+    add('determinism', false, `crashed: ${crashText(e)}`);
   }
 
   // idle, random, unlocked random
@@ -296,7 +297,7 @@ async function main() {
     u.verbs.forEach((v) => verbsSeenUnlocked.add(v));
     add('random players: no crash', true);
   } catch (e) {
-    add('random players: no crash', false, e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message);
+    add('random players: no crash', false, crashText(e));
   }
 
   // movement probe and reachability
@@ -345,7 +346,7 @@ async function main() {
     const firstOk = required.length === 0 || required.some((o) => rStart.reachable.includes(o.id));
     add('a first objective is reachable at the start', firstOk, firstOk ? '' : 'no required objective can be reached with the moves the player has at the start');
   } catch (e) {
-    add('movement probe', false, `crashed: ${e.message}`);
+    add('movement probe', false, `crashed: ${crashText(e)}`);
   }
 
   // the seeker: completes objectives on its own? (reported, not gated)
@@ -366,7 +367,7 @@ async function main() {
       listed: { status: sk2.status, objectivesDone: sk2.maxDone }, eager: { status: sk3.status, objectivesDone: sk3.maxDone },
     };
   } catch (e) {
-    add('seeker: no crash', false, e.message);
+    add('seeker: no crash', false, crashText(e));
   }
 
   // skill moments: the rules show scenes where the timing of the player's acts decides
@@ -384,7 +385,7 @@ async function main() {
           : good.length ? '' : res.map((r) => `moment ${r.id}: ${r.why}`).join('; '));
     }
   } catch (e) {
-    add('skill moments', false, `crashed: ${e.message}`);
+    add('skill moments', false, `crashed: ${crashText(e)}`);
   }
 
   // a win means the required objectives are done
@@ -401,7 +402,7 @@ async function main() {
       [...missingStart, ...missingLocked].length ? `no 'verb:<id>' event for ${[...missingStart, ...missingLocked].join(', ')} in 4 random minutes of play: emit 'verb:<id>' on every press of the verb's button (a hold: when it starts), also when nothing comes of it there (the message then says why), not only when it works` : '');
   }
 
-  try { metrics.parityHash = parityHash(); } catch (e) { add('parity run', false, e.message); }
+  try { metrics.parityHash = parityHash(); } catch (e) { add('parity run', false, crashText(e)); }
 
   // perf
   if (times.length) {
@@ -435,7 +436,7 @@ function probePhases(logic, params, gravity) {
       for (const p of [...start.problems, ...unlocked.problems]) out.problems.push(`phase ${ph.id}: ${p}`);
       out.list.push({ id: ph.id, name: ph.name, recurs: ph.recurs !== false, start, unlocked });
     } catch (e) {
-      out.problems.push(`phase ${ph.id}: setPhase or the rules crash in it: ${e.message}`);
+      out.problems.push(`phase ${ph.id}: setPhase or the rules crash in it: ${crashText(e)}`);
     }
   }
   return out;
