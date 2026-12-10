@@ -217,3 +217,17 @@ test('hero: what the player reads names the keys they press, not the buttons', (
   const o = E.keysInObs({ prompt: 'E 敲钟', messages: ['按 Y 吹哨'], journal: [{ id: 'j', title: '潮田', text: 'B 泼水冷壳' }], player: { hp: 3 } });
   assert.deepEqual([o.prompt, o.messages[0], o.journal[0].text, o.player.hp], ['E 敲钟', '按 I 吹哨', 'L 泼水冷壳', 3]);
 });
+
+test('a foe home the rules wrote as [x, z] is read as a place, not NaN: the foe roams and a JSON copy plays on the same', () => {
+  const sc = scene();
+  const s = sc.state;
+  const f = E.addFoe(s, { type: 'skirmisher', roam: 6 }, [30, 1, 30], 'crab');
+  f.home = [30, 30];
+  s.hero.body.pos = [5, 1, 5];
+  run(sc, 120);
+  assert.deepEqual(f.home, [30, 1, 30]);
+  assert.ok(f.body.pos.every(Number.isFinite) && (!f.goal || f.goal.every(Number.isFinite)), JSON.stringify(f.goal));
+  const copy = { ...sc, state: JSON.parse(JSON.stringify(s)) };
+  run(sc, 120); run(copy, 120);
+  assert.equal(E.hashValue(copy.state), E.hashValue(s));
+});

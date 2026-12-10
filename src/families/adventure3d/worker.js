@@ -18,6 +18,13 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { probeMovement, probeLinks, probeMoment, patterns } from './probe.js';
 import { reachability } from './reach.js';
+import { nonPlain, firstDiff } from './plainstate.js';
+
+// where a JSON copy parts from the original: the first difference after 200 ticks, and what the copy changed
+const plainWhy = (a, copy, split) => {
+  const d = firstDiff(a, copy);
+  return `${d ? `; after 200 ticks, original vs copy: ${d}` : ''}${split.length ? `; what the copy changed: ${split.join('; ')}` : ''}`;
+};
 
 const REQUIRED = ['meta', 'init', 'step', 'observe', 'status', 'hashState', 'selfTests'];
 const STATUSES = new Set(['running', 'won', 'lost']);
@@ -244,7 +251,9 @@ async function main() {
       logic.step(b, gb(logic.observe(b)));
     }
     const same = logic.hashState(a) === logic.hashState(b);
-    add('determinism', same, same ? '' : 'two runs with the same seed and inputs ended in different states (randomness or time outside state.rng?)');
+    const where = same ? null : firstDiff(a, b);
+    add('determinism', same, same ? '' : `two runs with the same seed and inputs ended in different states (randomness or time outside state.rng?)${where ? `; first difference after 400 ticks: ${where}` : ''}`);
+    const split = nonPlain(a);
     const copy = JSON.parse(JSON.stringify(a));
     const sameCopy = logic.hashState(copy) === logic.hashState(a);
     const g1 = randomAgent(5); const g2 = randomAgent(5);
@@ -254,7 +263,8 @@ async function main() {
     }
     const plays = logic.hashState(copy) === logic.hashState(a);
     add('state is plain JSON', sameCopy && plays,
-      !sameCopy ? 'hashState of a JSON copy of the state differs (Map, Set, class or function in the state?)' : !plays ? 'a JSON copy of the state plays on differently (keep everything in plain objects and arrays)' : '');
+      !sameCopy ? `hashState of a JSON copy of the state differs (Map, Set, class or function in the state?)${split.length ? `: ${split.join('; ')}` : ''}`
+        : !plays ? `a JSON copy of the state plays on differently (keep everything in plain objects and arrays)${plainWhy(a, copy, split)}` : '');
   } catch (e) {
     add('determinism', false, `crashed: ${e.message}`);
   }

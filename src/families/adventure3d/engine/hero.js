@@ -786,6 +786,11 @@ export function stepFoes(state, world, opts = {}) {
   const strike = hero.strike;
   for (const [k, f] of state.foes.entries()) {
     const base = FOES[f.type] || FOES.skirmisher;
+    // rules that move a foe's home often write it as [x, z]: the kit keeps [x, y, z]
+    if (!Array.isArray(f.home) || !(f.home.length === 3 && f.home.every(Number.isFinite))) {
+      const h = Array.isArray(f.home) ? f.home : [];
+      f.home = h.length === 2 && h.every(Number.isFinite) ? [h[0], f.body.pos[1], h[1]] : f.body.pos.slice();
+    }
     const dHero = distXZ(f.body.pos, hb.pos);
     if (f.state === 'down') {
       if (f.respawn > 0 && --f.t <= 0) {

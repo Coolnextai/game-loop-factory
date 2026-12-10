@@ -61,3 +61,16 @@ test('the resources check names the entry and the field that is not a number', a
   const p = observeProblems({ resources: [{ id: 'water', name: '水', value: 3, max: 5 }, { id: 'fuel', name: '炉髓', value: 2 }] });
   assert.ok(p.some((x) => /resource fuel: max is undefined/.test(x)), p.join(' | '));
 });
+
+test('the plain-JSON check says where: what a copy changes, and where two states part', async () => {
+  const { nonPlain, firstDiff } = await import('../src/families/adventure3d/plainstate.js');
+  const pos = [1, 2, 3];
+  const s = { hero: { pos, home: pos, hp: NaN }, list: [1, undefined], when: new Map() };
+  const lines = nonPlain(s, 6);
+  assert.ok(lines.some((l) => /state\.hero\.home is the same array as state\.hero\.pos/.test(l)), lines.join(' | '));
+  assert.ok(lines.some((l) => /state\.hero\.hp is NaN/.test(l)));
+  assert.ok(lines.some((l) => /state\.list\[1\] is undefined/.test(l)));
+  assert.ok(lines.some((l) => /state\.when is a Map/.test(l)));
+  assert.equal(firstDiff({ a: { b: [1, 2] }, c: 1 }, { a: { b: [1, 3] }, c: 1 }), 'state.a.b[1]: 2 vs 3');
+  assert.equal(firstDiff({ a: 1 }, { a: 1 }), null);
+});
