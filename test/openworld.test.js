@@ -8,7 +8,7 @@ import path from 'node:path';
 import * as ow from '../src/families/openworld/index.js';
 import { checkDesign, checkWorld, checkLogic } from '../src/families/openworld/checks.js';
 import { normalizeDesign, normalizeWorld } from '../src/families/openworld/normalize.js';
-import { observeProblems, play, heroProblems } from '../src/families/openworld/worker.js';
+import { observeProblems, play, heroProblems, walkLog } from '../src/families/openworld/worker.js';
 import { LIMITS } from '../src/families/openworld/measure.js';
 import { pickFamily, listFamilies } from '../src/families/index.js';
 import { createMockProvider } from '../src/providers/mock.js';
@@ -288,4 +288,47 @@ test('a play check the world layout fails goes back to the world, not the rules'
   assert.ok(ow.KIT.worldFault(r(['wanderer: places on the way']), design));
   assert.ok(ow.KIT.worldFault(r(['density: places are near', 'wanderer: places on the way']), design));
   assert.equal(ow.KIT.worldFault(r(['wanderer: places on the way', 'fight: brings foes down']), design), null);
+});
+
+test('repeating sites put a few places round the spawn; a site added after the others does not move theirs', async () => {
+  const { loadWorld } = await import('../src/families/adventure3d/engine/world.js');
+  const { NEAR_PLACES, NEAR_M } = await import('../src/families/adventure3d/engine/gen.js');
+  const spec = structuredClone(ex.world);
+  // a big map where uniform placement alone would leave the start empty
+  spec.sites.push({ id: 'cairn', name: '石堆', count: 6, spacing: 60, parts: [{ kind: 'rock', at: [0, 0], size: [3, 3, 3] }] });
+  const w = loadWorld(spec);
+  const [sx, sz] = spec.spawn;
+  const near = w.places.filter((p) => Math.hypot(p.pos[0] - sx, p.pos[2] - sz) <= NEAR_M);
+  assert.ok(near.length >= Math.min(NEAR_PLACES, 2), near.map((p) => p.id).join(' '));
+  const more = structuredClone(spec);
+  more.sites.push({ id: 'post', name: '路标', count: 3, parts: [{ kind: 'post', at: [0, 0], size: [1, 3, 1] }] });
+  const where = (x, id) => x.places.filter((p) => p.site === id).map((p) => p.pos.map(Math.round).join(','));
+  assert.deepEqual(where(loadWorld(more), 'cairn'), where(w, 'cairn'));
+});
+
+test('the walk log says how far a walker got and what held it: a foe by name, else the world\'s event', () => {
+  const world = { places: [{ id: 'well-1', pos: [40, 0, 0], radius: 4 }, { id: 'far-1', pos: [400, 0, 0], radius: 4 }] };
+  const log = walkLog(world);
+  const s = { hero: { lastHurtBy: null }, foes: [{ id: 'f1', name: '盐丁' }] };
+  let hp = 10;
+  for (let t = 0; t < 300; t++) {
+    const x = Math.min(t * 0.2, 20);
+    if (t === 50) { hp -= 2; s.hero.lastHurtBy = 'f1'; }
+    if (t === 80) { hp -= 1; s.hero.lastHurtBy = null; }
+    log.see({ player: { pos: [x, 0, 0], hp, mode: t > 200 ? 'climb' : 'walk' }, events: t === 80 ? ['hero:hit', 'fall-hole'] : [] }, t, s);
+  }
+  const w = log.sum();
+  assert.equal(w.farthestM, 20);
+  assert.equal(w.hpLost, 3);
+  assert.deepEqual(w.hurtBy, [{ by: '盐丁', hp: 2 }, { by: "'fall-hole'", hp: 1 }]);
+  assert.deepEqual(w.near, [{ id: 'well-1', fromSpawnM: 40, closestM: 16 }]);
+  assert.ok(w.stillS >= 6);
+});
+
+test('a walker held at the start is the rules\' to fix, not the world\'s: its check is not a world check', async () => {
+  const { classify } = await import('../src/bench/classify.js');
+  assert.equal(classify('play', 'start: a newcomer walks out: a curious player found 0 place(s) and never got farther than 48 m'), 'behavior');
+  const design = { movement: { climb: 1, gap: 2, swim: false } };
+  const r = { stage: 'play', failed: [{ name: 'start: a newcomer walks out', detail: 'x' }], play: { metrics: { movement: { climb: 1, gap: [2], swim: false } } } };
+  assert.equal(ow.KIT.worldFault(r, design), null);
 });

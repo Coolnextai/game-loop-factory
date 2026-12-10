@@ -39,7 +39,7 @@ export const CLASSES = [
   },
   {
     id: 'behavior', label: '规则行为', fix: '套件统一给：受伤后无敌、动作事件、消息限频、开局安全、醒来地点',
-    test: [/^no death loop/, /^verbs are used/, /^alive\b/, /^messages\b/, /^start: the first ten seconds/, /^goal: (not done|where)/, /^failure:/,
+    test: [/^no death loop/, /^verbs are used/, /^alive\b/, /^messages\b/, /^start: the first ten seconds/, /^start: a newcomer walks out/, /^goal: (not done|where)/, /^failure:/,
       /^random play does not win/, /^text: keys/, /^perf\b/, /params are set .* but the rules never read/],
   },
   {

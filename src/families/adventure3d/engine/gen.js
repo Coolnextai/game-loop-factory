@@ -271,8 +271,16 @@ function sizeOf(spec, rnd) {
  * object stands (nothing stamped there), the rest are placed as usual. So a site and an object
  * that share an id are one place, whichever of the two the rules look up.
  */
+// the first minutes: a newcomer who walks anywhere from the spawn comes on a few places. Sites that
+// repeat (count 2 or more, not placed by hand) put their first places in a ring round the spawn,
+// up to NEAR_PLACES in all, each under its own rules (biomes, ground, spacing); what finds no room
+// there goes anywhere, as the rest do
+export const NEAR_PLACES = 4;
+export const NEAR_M = 130;
+
 export function placeSites(w, spec, rnd) {
   const objects = []; const places = [];
+  let nearLeft = NEAR_PLACES;
   // hand-placed objects keep a clear ring: sites never stamp over them
   const taken = (spec.objects || []).filter((o) => Array.isArray(o.pos) && Array.isArray(o.size)).map((o) => ({
     x: o.pos[0], z: o.pos.length === 3 ? o.pos[2] : o.pos[1], r: Math.max(o.size[0], o.size[2]) / 2 + 24, site: null,
@@ -301,17 +309,27 @@ export function placeSites(w, spec, rnd) {
     // when the ground has no room as asked, ask less before the checks send the whole
     // world back: half the spacing and twice the relief, then no spacing beyond not
     // overlapping and three times the relief; a site with no place at all then takes
-    // dry ground in any biome. A site placed in full on the first pass is placed
-    // exactly as before.
+    // dry ground in any biome. A later pass never moves what an earlier one placed, and
+    // a site added after the others does not move theirs.
     const relief = site.maxRelief ?? 8;
-    const passes = [{ spacing, relief, biomes: biomeSet }];
+    const passes = [];
+    const nearWant = !site.at?.length && !same && want >= 2 ? Math.min(2, Math.ceil(want / 2), nearLeft) : 0;
+    const nearFrom = Math.max(40, R + 20);
+    if (nearWant && nearFrom < NEAR_M) passes.push({ spacing, relief, biomes: biomeSet, near: nearWant });
+    passes.push({ spacing, relief, biomes: biomeSet });
     if (!site.at?.length) passes.push({ spacing: spacing / 2, relief: relief * 2, biomes: biomeSet }, { spacing: 0, relief: relief * 3, biomes: biomeSet, anyIfNone: true });
     for (const pass of passes) {
       const biomes = pass.anyIfNone && n === 0 ? null : pass.biomes;
-      for (let tries = 0; n < want && tries < want * 80 + 40; tries++) {
+      const upTo = pass.near ? Math.min(want, n + pass.near) : want;
+      const before = n;
+      for (let tries = 0; n < upTo && tries < (pass.near ? pass.near * 60 : want * 80 + 40); tries++) {
         let x; let z;
         const fixed = site.at?.length ? site.at[n] : null;
-        if (fixed) { [x, z] = fixed; } else {
+        if (fixed) { [x, z] = fixed; } else if (pass.near) {
+          const a = rnd() * Math.PI * 2; const d = nearFrom + rnd() * (NEAR_M - nearFrom);
+          x = spawn[0] + Math.sin(a) * d; z = spawn[1] + Math.cos(a) * d;
+          if (x < R + 4 || z < R + 4 || x > SX - R - 4 || z > SZ - R - 4) continue;
+        } else {
           x = R + 4 + rnd() * (SX - 2 * R - 8);
           z = R + 4 + rnd() * (SZ - 2 * R - 8);
         }
@@ -350,6 +368,7 @@ export function placeSites(w, spec, rnd) {
         taken.push({ x, z, r: R, site: site.id });
         places.push({ id: pid, site: site.id, name: (Array.isArray(site.names) && typeof site.names[n - 1] === 'string' && site.names[n - 1]) || site.name || site.id, pos: [x, H, z], radius: R, landmark: !!site.landmark, parts: ids });
       }
+      if (pass.near) nearLeft -= n - before;
     }
   }
   return { objects, places, taken };

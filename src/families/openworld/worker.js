@@ -299,6 +299,65 @@ export function wanderAgent(seed, world = null) {
 }
 
 /**
+ * What kept a walker where it was: how far it got from the start, how long it stood stuck, what
+ * hurt it (a foe by name, else the world's event of that moment), how often it went down, how long
+ * it swam, and how close it came to the places round the start.
+ */
+export function walkLog(world) {
+  let spawn = null; let prev = null; let prevHp = null; let farthest = 0; let still = 0; let swim = 0; let climb = 0; let downs = 0; let wasDown = false;
+  const hurt = new Map(); const closest = new Map();
+  const QUIET = new Set(['hit', 'hurt', 'damage']);
+  return {
+    see(o, t, s) {
+      const p = o.player.pos;
+      if (!spawn) spawn = p.slice();
+      farthest = Math.max(farthest, Math.hypot(p[0] - spawn[0], p[2] - spawn[2]));
+      if (prev && Math.hypot(p[0] - prev[0], p[2] - prev[2]) < 0.03) still++;
+      if (o.player.mode === 'swim') swim++;
+      if (o.player.mode === 'climb') climb++;
+      const down = o.player.mode === 'down' || s?.hero?.down === true;
+      if (down && !wasDown) downs++;
+      wasDown = down;
+      const hp = o.player.hp;
+      if (Number.isFinite(hp) && Number.isFinite(prevHp) && hp < prevHp) {
+        const by = s?.hero?.lastHurtBy ? (s.foes || []).find((f) => f.id === s.hero.lastHurtBy) : null;
+        const ev = (o.events || []).find((e) => typeof e === 'string' && !e.startsWith('verb:') && !e.startsWith('hero:') && !QUIET.has(e.split(':')[0]));
+        const k = by ? by.name || by.id : ev ? `'${ev}'` : 'the world';
+        hurt.set(k, (hurt.get(k) || 0) + (prevHp - hp));
+      }
+      prevHp = hp; prev = p;
+      if (t % 10 === 0) for (const pl of world.places) {
+        if (Math.hypot(pl.pos[0] - spawn[0], pl.pos[2] - spawn[2]) > 150) continue;
+        const d = Math.hypot(pl.pos[0] - p[0], pl.pos[2] - p[2]) - pl.radius;
+        if (!closest.has(pl.id) || d < closest.get(pl.id)) closest.set(pl.id, d);
+      }
+    },
+    sum() {
+      const total = [...hurt.values()].reduce((a, b) => a + b, 0);
+      return {
+        farthestM: Math.round(farthest), stillS: Math.round(still / 30), swimS: Math.round(swim / 30), climbS: Math.round(climb / 30), downs,
+        hpLost: Math.round(total * 10) / 10,
+        hurtBy: [...hurt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => ({ by: k, hp: Math.round(v * 10) / 10 })),
+        near: [...closest.entries()].map(([id, d]) => {
+          const pl = world.places.find((q) => q.id === id);
+          return { id, fromSpawnM: Math.round(Math.hypot(pl.pos[0] - spawn[0], pl.pos[2] - spawn[2])), closestM: Math.max(0, Math.round(d)) };
+        }).sort((a, b) => a.fromSpawnM - b.fromSpawnM).slice(0, 6),
+      };
+    },
+  };
+}
+
+function walkWhy(w) {
+  const parts = [];
+  if (w.hpLost > 0) parts.push(`it lost ${w.hpLost} health (${w.hurtBy.map((h) => `${h.by} ${h.hp}`).join(', ')})`);
+  if (w.downs) parts.push(`went down ${w.downs} time(s)`);
+  if (w.stillS >= 30) parts.push(`stood stuck ${w.stillS} s of 300`);
+  if (w.swimS >= 30) parts.push(`swam ${w.swimS} s`);
+  if (w.climbS >= 30) parts.push(`climbed ${w.climbS} s (walls or steps in the way)`);
+  return parts.join(', ') || 'nothing hurt or held it';
+}
+
+/**
  * Plays one game with an agent. Returns what was seen: verbs, events, places found, the death
  * loop measure, per-tick times.
  */
@@ -516,9 +575,11 @@ async function main() {
   // wanderers and random players
   let playRan = false; // a crash in these runs is reported once; the verbs they did not see say nothing more
   try {
-    const finds = []; let journal = 0; let prompts = 0;
+    const finds = []; let journal = 0; let prompts = 0; const walks = [];
     for (const seed of [1, 2]) {
-      const w = play(logic, job, world, seed, wanderAgent(seed * 31, world), 30 * 300, { onObs: (o) => { if (o.prompt) prompts++; } });
+      const walk = walkLog(world);
+      const w = play(logic, job, world, seed, wanderAgent(seed * 31, world), 30 * 300, { onObs: (o, t, st) => { if (o.prompt) prompts++; walk.see(o, t, st); } });
+      walks.push(walk.sum());
       loopOf('a wandering player', w);
       times = times.concat(w.times);
       w.verbs.forEach((v) => verbsSeen.add(v));
@@ -527,7 +588,7 @@ async function main() {
       const shapeEnd = observeProblems(w.obs);
       if (shapeEnd.length) { add('contract: observe during play', false, shapeEnd.slice(0, 4).join('; ')); break; }
     }
-    metrics.wanderer = { placesFound: finds, journal, promptTicks: prompts };
+    metrics.wanderer = { placesFound: finds, journal, promptTicks: prompts, walks };
     // a newcomer walks straight at what they see: report how far that gets (not a gate)
     try {
       const sw = straightWalks(logic, job, world, { speed: env?.speed || 5 });
@@ -539,7 +600,14 @@ async function main() {
     const sg = metrics.straight?.goal;
     if (sg) add('goal: not done on arrival', !(sg.doneS !== null && sg.doneS < 180),
       sg.doneS !== null && sg.doneS < 180 ? `a newcomer who walks straight at the far goal (${sg.distM} m away) and presses E is done ${sg.doneS} s after the start; the far goal ends an hour in this world: put it far from the spawn (several hundred meters) and behind what the world's rules ask (the design's approaches: things to get, open or wait for first)` : '');
-    add('wanderer: places on the way', Math.max(...finds) >= LIMITS.wandererPlaces, Math.max(...finds) < LIMITS.wandererPlaces ? `a curious player (walking to places it can see, else in long straight lines) found ${Math.max(...finds)} place(s) in five minutes; need ${LIMITS.wandererPlaces}: more places, closer together, on open ground seen from afar, and land that lets a walker through` : '');
+    // too few places found: kept near the start by the rules (hurt, holes, stuck), or a world too
+    // sparse round the start. The first is the rules' to fix, the second the world's
+    const few = Math.max(...finds) < LIMITS.wandererPlaces;
+    const best = walks[finds.indexOf(Math.max(...finds))] || walks[0];
+    const pinned = few && walks.length && walks.every((w) => w.farthestM < LIMITS.pinnedM);
+    metrics.wanderer.pinned = pinned;
+    if (pinned) add('start: a newcomer walks out', false, `a curious player (walking to places it can see, else in long straight lines) found ${Math.max(...finds)} place(s) in five minutes and never got farther than ${Math.max(...walks.map((w) => w.farthestM))} m from the spawn: ${walkWhy(best)}; a newcomer must be able to walk out of the start: keep what hurts, holds or blocks them (holes, hazards, foes, walls) sparse in the first ${LIMITS.pinnedM} m, seen before it bites and easy to step round`);
+    else add('wanderer: places on the way', !few, few ? `a curious player (walking to places it can see, else in long straight lines) found ${Math.max(...finds)} place(s) in five minutes; need ${LIMITS.wandererPlaces}. It got as far as ${best.farthestM} m from the spawn (${walkWhy(best)}); places within 150 m of the spawn: ${best.near.length ? best.near.map((n) => `${n.id} ${n.fromSpawnM} m away (came within ${n.closestM} m)`).join(', ') : 'none'}: more places, closer together, on open ground seen from afar, and land that lets a walker through` : '');
     for (const seed of [1, 2, 3]) {
       const r = play(logic, job, world, seed, randomAgent(seed * 7919), 1800);
       loopOf('a random player', r);
