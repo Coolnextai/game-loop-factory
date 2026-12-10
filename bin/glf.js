@@ -609,15 +609,20 @@ const commands = {
           if (r.diverged) now.outcome = 'diverged';
           before.push(was); after.push(now);
           const tries = (j) => `设计 ${j.tries.design} 世界 ${j.tries.world} 规则 ${j.tries.code}`;
-          const out = { ready: '做成', failed: '没成', diverged: '今天会多退回（录音里没有下一个回答）' };
-          log.info(`  ${rec.file}：原来${out[was.outcome] || was.outcome}（${tries(was)}）→ 今天${out[now.outcome] || now.outcome}（${tries(now)}）`);
+          const out = { ready: '做成', failed: '没成', diverged: '会多退回一次，录音里没有下一个回答' };
+          // what today sends back that the first run did not
+          const said = new Set(was.rejections.flatMap((x) => x.problems.map((q) => q.slice(0, 60))));
+          const fresh = now.rejections.flatMap((x) => x.problems).find((q) => !q.startsWith('model: replay') && !said.has(q.slice(0, 60)));
+          log.info(`  ${rec.file}：原来${out[was.outcome] || was.outcome}（${tries(was)}）→ 今天${out[now.outcome] || now.outcome}（${tries(now)}）${fresh && now.outcome !== was.outcome ? `\n      今天多出的退回：${fresh.slice(0, 160)}` : ''}`);
         }
       };
       await Promise.all(Array.from({ length: Math.max(1, Number(args.jobs || 2)) }, one));
       let commit = null;
       try { commit = execFileSync('git', ['-C', TOOL_ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
       const sources = [path.basename(dir)];
-      const was = scorecard(before, { mode: 'records', sources });
+      // the same jobs on both sides: those the replay could run to the end
+      const kept = new Set(after.filter((j) => j.outcome !== 'diverged').map((j) => `${j.wish}|${j.text}`));
+      const was = scorecard(before.filter((j) => kept.has(`${j.wish}|${j.text}`)), { mode: 'records', sources });
       const now = scorecard(after.filter((j) => j.outcome !== 'diverged'), { mode: 'replay', sources, platform: { commit, engine: ENGINE_VERSION } });
       now.excluded.diverged = after.filter((j) => j.outcome === 'diverged').length;
       process.stdout.write(`${formatScorecard(now)}\n${now.excluded.diverged ? `  另有 ${now.excluded.diverged} 次今天会多退回，录音里没有下一个回答，不算\n` : ''}\n${compareScorecards(was, now)}\n`);

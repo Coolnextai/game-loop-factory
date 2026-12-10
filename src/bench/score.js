@@ -130,7 +130,7 @@ export function compareScorecards(a, b) {
   const row = (label, x, y, better) => {
     const d = typeof x === 'number' && typeof y === 'number' ? y - x : null;
     const mark = d == null || d === 0 ? '' : (better === 'up' ? d > 0 : d < 0) ? '  好了' : '  差了';
-    return `  ${label.padEnd(12, '　')} ${String(x ?? '—').padStart(8)} → ${String(y ?? '—').padEnd(8)}${mark}`;
+    return `  ${label.padEnd(14, '　')} ${String(x ?? '—').padStart(8)} → ${String(y ?? '—').padEnd(8)}${mark}`;
   };
   const rate = (s, k) => (s.jobs ? Math.round((s[k] / s.jobs) * 100) : null);
   const lines = [`对比：${a.mode} ${a.platform?.commit || ''}（${a.jobs} 次） → ${b.mode} ${b.platform?.commit || ''}（${b.jobs} 次）`];
@@ -148,7 +148,7 @@ export function compareScorecards(a, b) {
   if (ids.length) lines.push('各类退回（次数）：');
   for (const id of CLASSES.map((c) => c.id).filter((x) => ids.includes(x))) {
     const n = (s) => s.classes.find((c) => c.id === id)?.rejections ?? 0;
-    lines.push(row(classInfo(id).label.slice(0, 12), n(a), n(b), 'down'));
+    lines.push(row(classInfo(id).label.slice(0, 14), n(a), n(b), 'down'));
   }
   return lines.join('\n');
 }
