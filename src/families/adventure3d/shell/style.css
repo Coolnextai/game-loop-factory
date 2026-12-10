@@ -29,6 +29,7 @@ html, body {
 }
 .left { left: 12px; }
 .right { right: 12px; }
+body.has-compass .panel { top: 44px; }
 .title { font-weight: 600; margin-bottom: 4px; }
 .hearts { font-size: 18px; letter-spacing: 1px; }
 .heart { color: #4a4f5c; }

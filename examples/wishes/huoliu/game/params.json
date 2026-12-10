@@ -1,0 +1,18 @@
+{
+ "player_speed": 5,
+ "jump_speed": 7.4,
+ "slide_speed": 4.5,
+ "freeze_start_s": 3,
+ "freeze_full_s": 6,
+ "pour_rate": 12,
+ "chisel_rate": 0.5,
+ "battery_regen": 9,
+ "winch_cost": 18,
+ "winch_pull_speed": 1.5,
+ "lane_push": 7,
+ "lane_period_s": 30,
+ "shadow_period_s": 55,
+ "shadow_first_s": 8,
+ "shellback_windup_s": 0.8,
+ "max_hp": 3
+}

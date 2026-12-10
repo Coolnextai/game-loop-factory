@@ -8,18 +8,23 @@
 //   POST /api/wishes/:id/revise    { text }  -> 202 { wish }
 //   POST /api/wishes/:id/retry               -> 202 { wish }
 //   GET  /play/:id/v:n/<file>      version n's build (open .../index.html)
+//   GET  /api/examples             { examples } the games kept in the repository, shaped like wishes
+//   GET  /api/examples/:id         { wish, events } one of them and the log of how it was made
+//   GET  /examples/:id/<file>      its build with today's engine (made on first visit; no key needed)
 // Games run in a sandboxed iframe with an opaque origin, so a game's code
 // cannot call the API as the page; that is why /play answers with CORS *.
 import http from 'node:http';
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TYPES, readBody } from '../core/server.js';
 import { isWishId } from '../wish/store.js';
 import { listFamilies } from '../families/index.js';
+import { listExamples, readExample, exampleBuild } from '../wish/examples.js';
 
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
-const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css' };
+const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/design.js': 'design.js', '/map.js': 'map.js', '/style.css': 'style.css' };
 
 const STATUS = {
   EMPTY_WISH: 400, WISH_TOO_LONG: 400, BAD_WISH_ID: 404, WISH_NOT_FOUND: 404,
@@ -45,8 +50,25 @@ export function wishView(w) {
     versions: w.versions.map((v) => ({
       v: v.v, kind: v.kind, text: v.text, at: v.at, title: v.title, controls: v.controls,
       attempts: v.attempts, seconds: v.seconds, cost: v.cost, currency: v.currency, fixes: v.fixes,
+      check: v.check || null,
       play: `/play/${w.id}/v${v.v}/index.html`,
     })),
+  };
+}
+
+/** An example game as the page sees a wish: one ready version, played from /examples/<id>/. */
+export function exampleView(e) {
+  if (!e) return null;
+  const v = e.version || {};
+  return {
+    id: e.id, example: true, by: e.by, made: e.made, text: e.wish, family: e.family, status: 'ready',
+    current: 1, title: e.title, controls: e.controls, job: null, error: null, wishTotal: e.wishTotal || null,
+    versions: [{
+      v: 1, kind: 'create', text: e.wish, at: e.made, title: e.title, controls: e.controls,
+      attempts: v.calls ?? null, seconds: v.seconds ?? null, cost: v.cost ?? null, currency: v.currency || null, fixes: [],
+      check: e.check || null,
+      play: `/examples/${e.id}/index.html`,
+    }],
   };
 }
 
@@ -72,10 +94,16 @@ async function sendFile(res, file, headers = {}) {
  * @param {number} [o.port=0]
  * @param {string} [o.host='127.0.0.1']
  */
-export function startWishServer({ service, port = 0, host = '127.0.0.1' }) {
+export function startWishServer({ service, port = 0, host = '127.0.0.1', exampleBuilds = path.join(os.tmpdir(), 'glf-example-builds', 'builds') }) {
   async function api(req, url) {
     const parts = url.pathname.split('/').filter(Boolean); // ['api', 'wishes', id?, action?]
     if (parts[1] === 'health' && parts.length === 2 && req.method === 'GET') return [200, { ok: true, families: listFamilies() }];
+    if (parts[1] === 'examples' && req.method === 'GET') {
+      if (parts.length === 2) return [200, { examples: (await listExamples()).map(exampleView) }];
+      const e = parts.length === 3 ? await readExample(parts[2]) : null;
+      if (!e) return [404, { error: 'not found' }];
+      return [200, { wish: exampleView(e), events: e.events, next: e.events.length }];
+    }
     if (parts[1] !== 'wishes' || parts.length > 4) return [404, { error: 'not found' }];
     const [, , id, action] = parts;
     if (req.method === 'POST') {
@@ -114,7 +142,19 @@ export function startWishServer({ service, port = 0, host = '127.0.0.1' }) {
     if (!m || !isWishId(m[1])) { send(res, 404, 'not found'); return; }
     const dir = await service.buildDir(m[1], Number(m[2]));
     if (!dir) { send(res, 404, 'this version has no build on disk'); return; }
-    let rel = decodeURIComponent(m[3] || 'index.html');
+    await serveFrom(res, dir, m[3]);
+  }
+
+  async function example(req, res, url) {
+    // /examples/<id>/<file...>
+    const m = /^\/examples\/([^/]+)\/(.*)$/.exec(url.pathname);
+    const build = m ? await exampleBuild(m[1], exampleBuilds) : null;
+    if (!build) { send(res, 404, 'not found'); return; }
+    await serveFrom(res, build.dir, m[2]);
+  }
+
+  async function serveFrom(res, dir, raw) {
+    let rel = decodeURIComponent(raw || 'index.html');
     if (rel.endsWith('/') || rel === '') rel += 'index.html';
     const file = path.resolve(dir, rel);
     if (!file.startsWith(dir + path.sep)) { send(res, 403, 'forbidden'); return; }
@@ -132,6 +172,7 @@ export function startWishServer({ service, port = 0, host = '127.0.0.1' }) {
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, 'method not allowed'); return; }
       if (url.pathname.startsWith('/play/')) { await play(req, res, url); return; }
+      if (url.pathname.startsWith('/examples/')) { await example(req, res, url); return; }
       const page = PAGES[url.pathname];
       if (page) { await sendFile(res, path.join(PUBLIC, page)); return; }
       send(res, 404, 'not found');

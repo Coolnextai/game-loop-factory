@@ -26,13 +26,16 @@
       <div class="examples" id="examples" aria-label="试试这些"></div>
       <h2>我的游戏</h2>
       <ul id="wish-list" class="wish-list"></ul>
-      <p id="list-empty" class="muted">还没有。许个愿试试。</p>
+      <p id="list-empty" class="muted">还没有。许个愿试试，或者先玩下面的范例。</p>
+      <h2 id="example-head" hidden>范例：不用 key 就能玩</h2>
+      <ul id="example-list" class="wish-list"></ul>
     </aside>
 
     <section class="detail">
       <div id="empty" class="empty">
         <p>左边写一句想玩的游戏，点“许愿”。</p>
         <p class="muted"><span id="family-desc"></span> 生成通常要几分钟到十几分钟。</p>
+        <p class="muted">没有 key 也可以先玩左下角的范例：都是模型从一句话做出来的，过程和花费都在。</p>
       </div>
 
       <div id="game" hidden>
@@ -52,23 +55,44 @@
           <button type="button" id="g-retry" hidden>再试一次</button>
         </div>
 
-        <div class="frame-wrap">
-          <iframe id="g-frame" sandbox="allow-scripts" allow="gamepad" title="游戏画面"></iframe>
-          <div id="g-frame-empty" class="frame-empty">游戏做好后在这里玩</div>
-        </div>
-        <p id="g-controls" class="controls"></p>
-
+        <p id="g-summary" class="summary"></p>
+        <p id="g-example-note" class="example-note" hidden></p>
         <nav id="g-versions" class="versions" aria-label="版本"></nav>
+
+        <div class="tabs" role="tablist" aria-label="看什么">
+          <button type="button" role="tab" data-tab="play" aria-selected="true">玩</button>
+          <button type="button" role="tab" data-tab="design" aria-selected="false">设计</button>
+          <button type="button" role="tab" data-tab="map" aria-selected="false">地图</button>
+          <button type="button" role="tab" data-tab="log" aria-selected="false">过程</button>
+        </div>
+
+        <div id="tab-play" class="tab" role="tabpanel">
+          <div class="frame-wrap">
+            <iframe id="g-frame" sandbox="allow-scripts" allow="gamepad" title="游戏画面"></iframe>
+            <div id="g-frame-empty" class="frame-empty">游戏做好后在这里玩</div>
+          </div>
+          <p id="g-controls" class="controls"></p>
+        </div>
+
+        <div id="tab-design" class="tab" role="tabpanel" hidden>
+          <p id="design-empty" class="muted">游戏做好后，这里是模型写的设计和自动检查的结果。</p>
+          <div id="design"></div>
+        </div>
+
+        <div id="tab-map" class="tab" role="tabpanel" hidden>
+          <p id="map-note" class="muted">游戏做好后，这里是整个世界的俯视图。</p>
+          <div class="map-wrap"><canvas id="map" hidden></canvas></div>
+          <div id="map-legend" class="legend"></div>
+        </div>
+
+        <div id="tab-log" class="tab" role="tabpanel" hidden>
+          <ol id="g-log" class="log"></ol>
+        </div>
 
         <form id="revise-form" class="revise-form">
           <input id="revise-text" maxlength="500" placeholder="再许一个愿来改它：比如“敌人慢一点”“加一扇要钥匙的门”">
           <button type="submit" id="revise-submit">改一改</button>
         </form>
-
-        <details class="log">
-          <summary>过程记录</summary>
-          <ol id="g-log"></ol>
-        </details>
       </div>
     </section>
   </main>

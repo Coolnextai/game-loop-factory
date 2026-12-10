@@ -1,0 +1,78 @@
+{
+  "order": 1,
+  "id": "bingchao",
+  "title": "冰潮送热",
+  "family": "openworld",
+  "wish": "地表冻成冰原，木星越来越近，要在暴风雪里把燃料送到熄火的行星发动机",
+  "made": "2026-12-09",
+  "provider": "deepseek",
+  "controls": "WASD 移动 · Space 滑 · J 凿 · K 放热 · L 接管",
+  "version": {
+    "calls": 5,
+    "seconds": 715.4,
+    "cost": 0.8,
+    "currency": "CNY"
+  },
+  "wishTotal": {
+    "calls": 12,
+    "cost": 2.15,
+    "currency": "CNY"
+  },
+  "check": {
+    "world": {
+      "sizeM": [
+        960,
+        960
+      ],
+      "landHa": 92,
+      "biomes": 5,
+      "objects": 2498,
+      "kinds": 27,
+      "places": 32,
+      "landmarks": 16,
+      "buildMs": 696
+    },
+    "movement": {
+      "speed": 5.5,
+      "climb": 0.75,
+      "gap": {
+        "0": 3,
+        "4": 5,
+        "10": 6
+      },
+      "swim": false
+    },
+    "reach": {
+      "landShare": 0.985,
+      "places": "32/32",
+      "directions": 4,
+      "goal": false,
+      "ms": 425
+    },
+    "density": {
+      "samples": 300,
+      "medianM": 76.3,
+      "p90M": 158.9
+    },
+    "horizon": {
+      "samples": 150,
+      "share": 1
+    },
+    "alive": {
+      "eventTypes": 9,
+      "entitiesMoved": 42
+    },
+    "wanderer": [
+      9,
+      9
+    ],
+    "verbs": [
+      "chip",
+      "skid",
+      "tap",
+      "vent"
+    ],
+    "perf": 0.181,
+    "browser": true
+  }
+}

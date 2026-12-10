@@ -1,0 +1,22 @@
+{
+ "player_speed": 6.2,
+ "jump_speed": 8,
+ "bounce_max": 16,
+ "breath_max": 100,
+ "breath_regen": 18,
+ "breath_still_regen": 26,
+ "spore_max": 5,
+ "sac_bonus": 3,
+ "sow_range": 12,
+ "mat_grow_s": 10,
+ "rot_grow_s": 6,
+ "cap_soft_s": 150,
+ "cap_collapse_s": 210,
+ "sporefall_every_s": 480,
+ "windturn_s": 480,
+ "collapse_every_s": 240,
+ "herd_count": 10,
+ "spider_count": 7,
+ "max_hp": 3,
+ "day_s": 1920
+}

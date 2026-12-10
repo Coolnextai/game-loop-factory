@@ -175,6 +175,11 @@ test('web API: wish, follow progress, play the build; cross-origin and bad input
     const page = await call('/');
     assert.equal(page.status, 200);
     assert.match(await page.text(), /许愿玩游戏/);
+    for (const p of ['/app.js', '/design.js', '/map.js']) {
+      const r = await call(p);
+      assert.equal(r.status, 200, p);
+      assert.match(r.headers.get('content-type') || '', /javascript/, p);
+    }
 
     assert.equal((await call('/api/wishes', { method: 'POST', body: JSON.stringify({ text: '' }) })).status, 400);
     assert.equal((await call('/api/wishes', { method: 'POST', body: JSON.stringify({ text: 'x' }), headers: { origin: 'http://evil.example' } })).status, 403);
@@ -193,6 +198,7 @@ test('web API: wish, follow progress, play the build; cross-origin and bad input
     const again = await (await call(`/api/wishes/${wish.id}?after=${detail.next}`)).json();
     assert.deepEqual(again.events, []);
 
+    assert.ok('check' in detail.wish.versions[0]); // the design tab reads the check summary from here
     const playUrl = detail.wish.versions[0].play;
     const game = await call(playUrl);
     assert.equal(game.status, 200);
@@ -206,6 +212,43 @@ test('web API: wish, follow progress, play the build; cross-origin and bad input
     assert.equal(list.wishes.length, 1);
     assert.equal((await call(`/api/wishes/${wish.id}/retry`, { method: 'POST', body: '{}' })).status, 409);
     assert.equal((await call('/api/wishes/not-a-wish')).status, 404);
+  } finally {
+    await server.close();
+  }
+});
+
+test('web API: the examples kept in the repository play without a key', async () => {
+  const { svc } = await service([good]);
+  const server = await startWishServer({ service: svc, exampleBuilds: path.join(await tempDir('glf-ex-'), 'builds') });
+  try {
+    const call = (p) => fetch(new URL(p, server.url));
+    const { examples } = await (await call('/api/examples')).json();
+    assert.deepEqual(examples.map((e) => e.id), ['bingchao', 'baolu', 'shahai', 'huoliu', 'liaoyuan']);
+    for (const e of examples) {
+      assert.equal(e.example, true);
+      assert.equal(e.status, 'ready');
+      assert.ok(e.title && e.text && e.versions[0].play.startsWith(`/examples/${e.id}/`));
+      assert.equal('dir' in e, false); // no file paths on the page
+    }
+    assert.equal(examples[0].by, 'deepseek');
+    assert.equal(examples.at(-1).by, 'hand');
+    assert.ok(examples[0].versions[0].check?.reach, 'a made example carries its check summary');
+
+    const one = await (await call('/api/examples/bingchao')).json();
+    assert.equal(one.wish.title, '冰潮送热');
+    assert.ok(one.events.some((e) => e.type === 'usage'), 'the log of how it was made');
+    assert.ok(one.events.some((e) => e.type === 'ready'));
+    assert.equal((await call('/api/examples/nope')).status, 404);
+    assert.equal((await call('/api/examples/..%2Fwishes')).status, 404);
+
+    const page = await call('/examples/shahai/index.html');
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get('access-control-allow-origin'), '*');
+    assert.match(await page.text(), /<canvas/);
+    for (const f of ['world.json', 'design.json', 'engine/index.js', 'config.js']) assert.equal((await call(`/examples/shahai/${f}`)).status, 200, f);
+    assert.equal((await call('/examples/liaoyuan/index.html')).status, 200);
+    assert.equal((await call('/examples/shahai/..%2F..%2Fpackage.json')).status, 403);
+    assert.equal((await call('/examples/nope/index.html')).status, 404);
   } finally {
     await server.close();
   }

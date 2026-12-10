@@ -1,0 +1,13 @@
+{"t":"2026-12-09T18:55:17.514Z","type":"wish","kind":"create","text":"流浪地球"}
+{"t":"2026-12-09T18:55:17.696Z","type":"stage","stage":"design","attempt":1}
+{"t":"2026-12-09T18:58:42.304Z","type":"usage","stage":"design","attempt":1,"ok":true,"seconds":204.625,"cost":0.15861983999999998,"currency":"CNY","inputTokens":12060,"outputTokens":37079,"reasoningTokens":32112,"cacheHitTokens":1792,"effort":"default"}
+{"t":"2026-12-09T18:58:42.311Z","type":"stage","stage":"review","attempt":1}
+{"t":"2026-12-09T18:58:57.435Z","type":"usage","stage":"review","attempt":1,"ok":true,"seconds":15.128,"cost":0.016943,"currency":"CNY","inputTokens":6871,"outputTokens":2518,"reasoningTokens":2053,"cacheHitTokens":0,"effort":"default"}
+{"t":"2026-12-09T18:58:57.438Z","type":"stage","stage":"world","attempt":1}
+{"t":"2026-12-09T19:02:14.368Z","type":"usage","stage":"world","attempt":1,"ok":true,"seconds":196.932,"cost":0.1691798,"currency":"CNY","inputTokens":10415,"outputTokens":42200,"reasoningTokens":38362,"cacheHitTokens":10240,"effort":"default"}
+{"t":"2026-12-09T19:02:14.462Z","type":"stage","stage":"code","attempt":1}
+{"t":"2026-12-09T19:10:03.772Z","type":"usage","stage":"code","attempt":1,"ok":true,"seconds":469.314,"cost":0.42350268,"currency":"CNY","inputTokens":26211,"outputTokens":105689,"reasoningTokens":84908,"cacheHitTokens":25984,"effort":"default"}
+{"t":"2026-12-09T19:10:03.780Z","type":"stage","stage":"build","attempt":1}
+{"t":"2026-12-09T19:10:03.798Z","type":"stage","stage":"play","attempt":1}
+{"t":"2026-12-09T19:10:05.101Z","type":"stage","stage":"browser","attempt":1}
+{"t":"2026-12-09T19:10:09.203Z","type":"ready","kind":"create","v":1,"title":"刹海"}

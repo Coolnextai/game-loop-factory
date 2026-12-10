@@ -1,0 +1,164 @@
+{
+ "params": {
+  "player_speed": {
+   "label": "奔跑速度",
+   "type": "number",
+   "min": 4,
+   "max": 8,
+   "step": 0.1,
+   "unit": "m/s"
+  },
+  "jump_speed": {
+   "label": "起跳速度",
+   "type": "number",
+   "min": 6,
+   "max": 10,
+   "step": 0.1,
+   "unit": "m/s"
+  },
+  "bounce_max": {
+   "label": "压冠最高弹速",
+   "type": "number",
+   "min": 10,
+   "max": 18,
+   "step": 0.1,
+   "unit": "m/s"
+  },
+  "breath_max": {
+   "label": "气力上限",
+   "type": "number",
+   "min": 50,
+   "max": 150,
+   "step": 5,
+   "unit": ""
+  },
+  "breath_regen": {
+   "label": "停手后气力恢复",
+   "type": "number",
+   "min": 8,
+   "max": 30,
+   "step": 1,
+   "unit": "/s"
+  },
+  "breath_still_regen": {
+   "label": "静立时气力恢复",
+   "type": "number",
+   "min": 15,
+   "max": 40,
+   "step": 1,
+   "unit": "/s"
+  },
+  "spore_max": {
+   "label": "孢子上限",
+   "type": "number",
+   "min": 3,
+   "max": 8,
+   "step": 1,
+   "unit": ""
+  },
+  "sac_bonus": {
+   "label": "厚孢囊加成",
+   "type": "number",
+   "min": 1,
+   "max": 4,
+   "step": 1,
+   "unit": ""
+  },
+  "sow_range": {
+   "label": "播孢距离",
+   "type": "number",
+   "min": 8,
+   "max": 16,
+   "step": 0.5,
+   "unit": "m"
+  },
+  "mat_grow_s": {
+   "label": "菌毯生根",
+   "type": "number",
+   "min": 5,
+   "max": 15,
+   "step": 0.5,
+   "unit": "s"
+  },
+  "rot_grow_s": {
+   "label": "腐土生根",
+   "type": "number",
+   "min": 3,
+   "max": 10,
+   "step": 0.5,
+   "unit": "s"
+  },
+  "cap_soft_s": {
+   "label": "伞变软时间",
+   "type": "number",
+   "min": 60,
+   "max": 200,
+   "step": 5,
+   "unit": "s"
+  },
+  "cap_collapse_s": {
+   "label": "伞塌落时间",
+   "type": "number",
+   "min": 120,
+   "max": 300,
+   "step": 5,
+   "unit": "s"
+  },
+  "sporefall_every_s": {
+   "label": "孢雨间隔",
+   "type": "number",
+   "min": 120,
+   "max": 600,
+   "step": 10,
+   "unit": "s"
+  },
+  "windturn_s": {
+   "label": "风向转换",
+   "type": "number",
+   "min": 120,
+   "max": 600,
+   "step": 10,
+   "unit": "s"
+  },
+  "collapse_every_s": {
+   "label": "塌伞间隔",
+   "type": "number",
+   "min": 60,
+   "max": 360,
+   "step": 10,
+   "unit": "s"
+  },
+  "herd_count": {
+   "label": "冠角兽群",
+   "type": "number",
+   "min": 0,
+   "max": 15,
+   "step": 1,
+   "unit": "群"
+  },
+  "spider_count": {
+   "label": "缠丝蛛",
+   "type": "number",
+   "min": 0,
+   "max": 12,
+   "step": 1,
+   "unit": "只"
+  },
+  "max_hp": {
+   "label": "心",
+   "type": "number",
+   "min": 2,
+   "max": 5,
+   "step": 1,
+   "unit": "颗"
+  },
+  "day_s": {
+   "label": "一日",
+   "type": "number",
+   "min": 600,
+   "max": 2400,
+   "step": 60,
+   "unit": "s"
+  }
+ }
+}
