@@ -50,7 +50,7 @@ export async function drawMap(canvas, legend, { base, design }) {
   px.getContext('2d').putImageData(img, 0, 0);
 
   // fits the panel's width and the window's height
-  const size = Math.min(900, canvas.parentElement.clientWidth || 900, Math.max(420, window.innerHeight - 320));
+  const size = Math.min(900, canvas.parentElement.clientWidth || 900, Math.max(420, window.innerHeight - 380));
   const scale = size / Math.max(W, D);
   const ratio = window.devicePixelRatio || 1;
   canvas.width = Math.round(W * scale * ratio); canvas.height = Math.round(D * scale * ratio);
