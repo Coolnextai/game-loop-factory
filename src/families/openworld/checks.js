@@ -96,8 +96,10 @@ export function checkDesign(d, { others = [] } = {}) {
     if (!f || typeof f !== 'object') { p.push(`inhabitant ${a.id} is hostile: give it a fight { type (brute|skirmisher|archer|beast), hp, dmg, drops: [gear ids] }`); continue; }
     if (!FIGHT.has(f.type)) p.push(`inhabitant ${a.id}: fight.type must be brute, skirmisher, archer or beast (got ${JSON.stringify(f.type)})`);
     if (!(f.hp >= 1 && f.hp <= 15) || !(f.dmg > 0 && f.dmg <= 4)) p.push(`inhabitant ${a.id}: fight.hp 1..15 and fight.dmg 0.5..4`);
-    const bad = [...list(f.drops), ...list(f.also).flatMap((x) => list(x?.drops))].filter((g) => !gearIds.has(g));
-    if (bad.length) p.push(`inhabitant ${a.id}: drops name unknown gear ${bad.join(', ')}`);
+    // a foe may drop gear, or one of the world's own things (a resource, a find): fuel, embers
+    const things = new Set([...list(d.resources).map((r) => r?.id), ...list(d.finds).map((x) => x?.id)]);
+    const bad = [...list(f.drops), ...list(f.also).flatMap((x) => list(x?.drops))].filter((g) => !gearIds.has(g) && !things.has(g));
+    if (bad.length) p.push(`inhabitant ${a.id}: drops name unknown gear ${bad.join(', ')} (gear ids, or the ids of the world's resources and finds)`);
   }
   if (life.length && fighters.length < 2) p.push(`at least two kinds of inhabitants are dangerous and fight (now ${fighters.length}): a fight is part of the adventure`);
   const fightTypes = new Set(fighters.flatMap((a) => [a.fight?.type, ...list(a.fight?.also).map((x) => x?.type)]).filter((t) => FIGHT.has(t)));
