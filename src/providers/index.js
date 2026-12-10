@@ -25,11 +25,23 @@ export function createProvider(name, options = {}) {
 
 export { extractJson } from './json.js';
 
-// Which provider to use when --provider is not given: GLF_PROVIDER, else the
-// first one with a key in the environment, else anthropic (which can also use
-// an `ant auth login` profile).
+// Which provider to use when --provider is not given: GLF_PROVIDER, else
+// DeepSeek when its key is set (the only provider run on the real API so far),
+// else anthropic (a key, or an `ant auth login` profile).
 export function defaultProviderName(env = process.env) {
   if (env.GLF_PROVIDER) return env.GLF_PROVIDER;
-  if (env.DEEPSEEK_API_KEY && !env.ANTHROPIC_API_KEY) return 'deepseek';
+  if (env.DEEPSEEK_API_KEY) return 'deepseek';
   return 'anthropic';
+}
+
+// An error that no retry can fix (no key, a wrong key, no balance): the Chinese
+// sentence to show instead, or null for an error worth another try.
+export function accessError(e) {
+  const m = String(e?.message || e);
+  if (e?.status === 402 || /insufficient balance/i.test(m)) return '模型账户余额不足：充值后再试';
+  if (e?.status === 401 || e?.status === 403 || /authentication|api[ _-]?key|unauthori[sz]ed|permission denied|credentials/i.test(m)) {
+    return '没有可用的模型 key：设 DEEPSEEK_API_KEY（DeepSeek）或 ANTHROPIC_API_KEY（Claude，或用 ant auth login 登录）后再许愿；'
+      + '只想离线看流程，加 --fake。glf doctor 可以检查 key 是否可用。（原始错误：' + m.slice(0, 160) + '）';
+  }
+  return null;
 }

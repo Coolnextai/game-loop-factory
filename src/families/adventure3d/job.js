@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { git } from '../../core/git.js';
+import { accessError } from '../../providers/index.js';
 import * as prompts from './prompts.js';
 import { normalizeDesign, normalizeWorld, normalizeCode } from './normalize.js';
 import { checkDesign, checkWorld, checkLogic } from './checks.js';
@@ -120,7 +121,9 @@ export async function runStagedJob(kit, {
     } catch (e) {
       usage(e.usage, false);
       if (/max_tokens/.test(e.message)) cut[stage] = effort || true;
-      a.problems = [`model: ${e.message}`];
+      const fatal = accessError(e);
+      if (fatal) noAccess = true;
+      a.problems = [fatal || `model: ${e.message}`];
       keep(stage, a.attempt, { error: e.message, ...(e.raw ? { raw: e.raw } : {}) });
       emit({ type: 'problems', attempt: a.attempt, stage, problems: a.problems });
       return { a, data: null };
@@ -139,7 +142,9 @@ export async function runStagedJob(kit, {
     a.problems = problems;
     emit({ type: 'problems', attempt: a.attempt, stage, problems });
   };
-  const stopped = () => signal?.aborted;
+  // no key or no balance: no further try can succeed
+  let noAccess = false;
+  const stopped = () => signal?.aborted || noAccess;
 
   // ---------- design
   let design = null; let reviseWorld = true;
@@ -306,7 +311,7 @@ export async function runStagedJob(kit, {
   return finish(problems);
 
   function finish(problems) {
-    result.problems = stopped() ? ['stopped'] : problems;
+    result.problems = signal?.aborted ? ['stopped'] : problems;
     git(projectDir, ['checkout', '-q', 'HEAD', '--', '.'], { allowFail: true });
     git(projectDir, ['clean', '-fdq', '-e', '.glf'], { allowFail: true });
     return result;

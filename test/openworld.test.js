@@ -130,3 +130,14 @@ test('the death-loop measure: a slow drain is not a string of hurts, repeated bi
   // a bite of 10 every 5 ticks: a death loop
   assert.ok(play(rules(10, 5), job, { places: [] }, 1, still, 300).loop.drops >= 4);
 });
+
+test('staged job: with no usable model key the wish stops at the first call and says what to set', async () => {
+  const dir = tmp('nokey');
+  await ow.initGameProject(dir, '测试');
+  let calls = 0;
+  const provider = { currency: 'CNY', json: async () => { calls++; throw Object.assign(new Error('DeepSeek 401 authentication failed (check DEEPSEEK_API_KEY)'), { status: 401 }); } };
+  const r = await ow.runJob({ provider, projectDir: dir, text: '冰原', browser: false });
+  assert.equal(r.ok, false);
+  assert.equal(calls, 1);
+  assert.match(r.problems.join('\n'), /DEEPSEEK_API_KEY.*--fake/);
+});

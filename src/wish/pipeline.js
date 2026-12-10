@@ -7,6 +7,7 @@
 import path from 'node:path';
 import { loadProject } from '../project.js';
 import { git } from '../core/git.js';
+import { accessError } from '../providers/index.js';
 
 /**
  * @param {object} o
@@ -45,9 +46,11 @@ export async function runWishJob({
       result.cost += res.usage?.cost || 0;
     } catch (e) {
       if (e.usage) { a.usage = e.usage; result.cost += e.usage.cost || 0; }
-      a.problems = problems = [`model: ${e.message}`];
+      const fatal = accessError(e);
+      a.problems = problems = [fatal || `model: ${e.message}`];
       a.seconds = (Date.now() - t0) / 1000;
       emit({ type: 'problems', attempt: n, stage: 'generating', problems });
+      if (fatal) { result.problems = problems; break; }
       continue;
     }
     a.modelSeconds = (Date.now() - t0) / 1000;
