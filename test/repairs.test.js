@@ -74,3 +74,13 @@ test('the plain-JSON check says where: what a copy changes, and where two states
   assert.equal(firstDiff({ a: { b: [1, 2] }, c: 1 }, { a: { b: [1, 3] }, c: 1 }), 'state.a.b[1]: 2 vs 3');
   assert.equal(firstDiff({ a: 1 }, { a: 1 }), null);
 });
+
+test('a ridge written with points builds like one with from/to; an op that does not build says which and what it takes', async () => {
+  const { loadWorld } = await import('../src/families/adventure3d/engine/world.js');
+  const base = { size: [32, 32], cell: 2, spawn: [4, 4], base: { height: 1, material: 'g' } };
+  const a = loadWorld({ ...base, ops: [{ op: 'ridge', from: [10, 10], to: [50, 10], width: 4, height: 6 }] });
+  const b = loadWorld({ ...base, ops: [{ op: 'ridge', points: [[10, 10], [50, 10]], width: 4, height: 6 }] });
+  assert.deepEqual(Array.from(b.heights), Array.from(a.heights));
+  assert.ok(Math.max(...b.heights) >= 6);
+  assert.throws(() => loadWorld({ ...base, ops: [{ op: 'hill', radius: 5, height: 3 }] }), /ops\[0\] \(hill\) does not build: .*hill takes \{ center: \[x, z\]/);
+});

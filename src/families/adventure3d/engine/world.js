@@ -93,13 +93,18 @@ export const OPS = {
     });
   },
   ridge(w, op) {
-    const [ax, az] = op.from; const [bx, bz] = op.to; const half = Math.max(0.5, (op.width ?? 2) / 2);
-    w.forEach((i, x, z) => {
-      if (segDist(x, z, ax, az, bx, bz).d <= half) {
-        w.heights[i] = Math.max(w.heights[i], op.height ?? 4);
-        if (op.material) w.setMat(i, op.material);
-      }
-    });
+    // from/to, or points like path, range and river take (a blueprint often writes it so)
+    const pts = op.from && op.to ? [op.from, op.to] : op.points;
+    const half = Math.max(0.5, (op.width ?? 2) / 2);
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const [ax, az] = pts[k]; const [bx, bz] = pts[k + 1];
+      w.forEach((i, x, z) => {
+        if (segDist(x, z, ax, az, bx, bz).d <= half) {
+          w.heights[i] = Math.max(w.heights[i], op.height ?? 4);
+          if (op.material) w.setMat(i, op.material);
+        }
+      });
+    }
   },
   path(w, op) {
     const pts = op.points || []; const half = Math.max(0.5, (op.width ?? 3) / 2);
@@ -130,6 +135,24 @@ export const OPS = {
     });
   },
   ...GEN_OPS,
+};
+
+// what each op takes (as the world prompts say), for the error when one does not build
+const OP_TAKES = {
+  noise: '{ amp, scale, seed }',
+  hill: '{ center: [x, z], radius, height, material? }',
+  plateau: '{ center: [x, z], radius, height, slope?, material? }',
+  rect: '{ min: [x, z], max: [x, z], height, mode?, material? }',
+  ridge: '{ from: [x, z], to: [x, z] (or points: [[x, z], ...]), width, height, material? }',
+  path: '{ points: [[x, z], ...], width, material, height? }',
+  lake: '{ center: [x, z], radius, depth, material? }',
+  paint: '{ center: [x, z], radius, material }',
+  mountain: '{ center: [x, z], radius, height, material?, ridged? }',
+  range: '{ points: [[x, z], ...], width, height, material? }',
+  river: '{ points: [[x, z], ...], width, bank, depth, material?, bankMaterial? }',
+  coast: '{ width, depth, wobble?, beach? }',
+  crater: '{ center: [x, z], radius, rim, depth, material? }',
+  paintBy: '{ material, above?, below?, slopeAbove?, slopeBelow?, biome?, noise? }',
 };
 
 /** Problems with a spec that would make building fail or the world unusable; [] if fine. */
@@ -200,7 +223,10 @@ export function loadWorld(spec) {
     },
   };
   applyBiomes(w, spec);
-  for (const op of spec.ops || []) OPS[op.op](w, op);
+  for (const [k, op] of (spec.ops || []).entries()) {
+    // an op missing what it takes fails deep inside; say which op and what it takes
+    try { OPS[op.op](w, op); } catch (e) { throw new Error(`ops[${k}] (${op.op}) does not build: ${e.message}${OP_TAKES[op.op] ? `; ${op.op} takes ${OP_TAKES[op.op]}` : ''}`); }
+  }
   const q = spec.quantize ?? 0.5;
   const snap = () => {
     for (let i = 0; i < heights.length; i++) {
