@@ -16,6 +16,7 @@ const str = (v, min = 1) => typeof v === 'string' && v.trim().length >= min;
 // the game's buttons (a jump, b x y its own) and the hero kit's (atk, guard, dodge, use)
 const BUTTON = /^\s*(a|b|x|y|move|atk|guard|dodge|use)\b/i;
 const list = (v) => (Array.isArray(v) ? v : []);
+const KIT_MOVES = new Set(['atk', 'attack', 'heavy', 'guard', 'parry', 'dodge', 'roll', 'sprint', 'jump', 'climb', 'swim', 'use']);
 
 /**
  * @param {object} d        design
@@ -57,8 +58,9 @@ export function checkDesign(d, { others = [] } = {}) {
   const combos = list(d.combos);
   if (!combos.length) p.push('name at least one combo built from the existing verbs and the world');
   for (const c of combos) {
-    const bad = list(c?.verbs).filter((v) => !verbIds.has(v));
-    if (bad.length || !list(c?.verbs).length) p.push(`combo ${JSON.stringify(c?.name)} must list existing verb ids (unknown: ${bad.join(', ') || 'none listed'})`);
+    // a combo may use the hero kit's moves too
+    const bad = list(c?.verbs).filter((v) => !verbIds.has(v) && !KIT_MOVES.has(v));
+    if (bad.length || !list(c?.verbs).length) p.push(`combo ${JSON.stringify(c?.name)} must list existing verb ids or the kit's moves (${[...KIT_MOVES].join(', ')}) (unknown: ${bad.join(', ') || 'none listed'})`);
   }
   for (const r of list(d.resources)) {
     const bad = list(r?.spentBy).filter((v) => !verbIds.has(v));
