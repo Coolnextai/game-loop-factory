@@ -63,8 +63,8 @@ export function checkDesign(d, { others = [] } = {}) {
     if (bad.length || !list(c?.verbs).length) p.push(`combo ${JSON.stringify(c?.name)} must list existing verb ids or the kit's moves (${[...KIT_MOVES].join(', ')}) (unknown: ${bad.join(', ') || 'none listed'})`);
   }
   for (const r of list(d.resources)) {
-    const bad = list(r?.spentBy).filter((v) => !verbIds.has(v));
-    if (bad.length) p.push(`resource ${r?.id}: spentBy names unknown verbs ${bad.join(', ')}`);
+    const bad = list(r?.spentBy).filter((v) => !verbIds.has(v) && !KIT_MOVES.has(v));
+    if (bad.length) p.push(`resource ${r?.id}: spentBy names unknown verbs ${bad.join(', ')} (the world's verbs or the kit's moves: ${[...KIT_MOVES].join(', ')})`);
   }
 
   // the world: biomes, the life in them, how they affect each other
