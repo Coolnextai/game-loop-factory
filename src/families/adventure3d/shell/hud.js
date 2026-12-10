@@ -19,6 +19,11 @@ const BUTTON_KEYS = { a: 'Space', b: 'J', x: 'K', y: 'L' };
 const HERO_KEYS = { a: 'Space', b: 'L', x: 'U', y: 'I' };
 const HERO_CONTROLS = [['J / 左键', '攻击（按住蓄力重击）'], ['K / 右键', '格挡（刚好挡住会弹开）'], ['Shift', '点按翻滚 · 按住疾跑'], ['Space', '跳 · 贴墙按方向攀爬'], ['E', '互动'], ['1-4', '换兵器 / 吃东西'], ['Tab', '背包']];
 
+const shortLabel = (label) => {
+  const head = String(label).split(/[：:（(，,；;。]/)[0].trim();
+  return head.length > 10 ? `${head.slice(0, 10)}…` : head;
+};
+
 export function createHud({ meta, title, pitch, headless, world, heroMode = false, onEquip = () => {} }) {
   const KEYS = heroMode ? HERO_KEYS : BUTTON_KEYS;
   const root = document.getElementById('hud');
@@ -40,7 +45,8 @@ export function createHud({ meta, title, pitch, headless, world, heroMode = fals
   legend.textContent = [
     'WASD 移动',
     ...(heroMode ? ['J 攻击', 'K 格挡', 'Shift 翻滚/疾跑', 'E 互动', 'Tab 背包'] : []),
-    ...controls.map(([k, label]) => `${KEYS[k] || k} ${label}`),
+    // the legend keeps the name of each action (rules sometimes write a sentence: '按住 推 / 拖：油桶、雪橇……')
+    ...controls.map(([k, label]) => `${KEYS[k] || k} ${shortLabel(label)}`),
     '←→ / 拖动 转镜头',
     ...(atlas ? ['M 地图'] : []),
     'R 重来',
