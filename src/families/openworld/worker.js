@@ -460,6 +460,10 @@ async function main() {
     } catch (e) {
       metrics.straight = { error: e.message };
     }
+    // the far goal is the end of an hour in the world, not of the first minutes
+    const sg = metrics.straight?.goal;
+    if (sg) add('goal: not done on arrival', !(sg.doneS !== null && sg.doneS < 180),
+      sg.doneS !== null && sg.doneS < 180 ? `a newcomer who walks straight at the far goal (${sg.distM} m away) and presses E is done ${sg.doneS} s after the start; the far goal ends an hour in this world: put it far from the spawn (several hundred meters) and behind what the world's rules ask (the design's approaches: things to get, open or wait for first)` : '');
     add('wanderer: places on the way', Math.max(...finds) >= LIMITS.wandererPlaces, Math.max(...finds) < LIMITS.wandererPlaces ? `a curious player (walking to places it can see, else in long straight lines) found ${Math.max(...finds)} place(s) in five minutes; need ${LIMITS.wandererPlaces}: more places, closer together, on open ground seen from afar, and land that lets a walker through` : '');
     for (const seed of [1, 2, 3]) {
       const r = play(logic, job, world, seed, randomAgent(seed * 7919), 1800);
