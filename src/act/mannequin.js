@@ -134,6 +134,10 @@ export function createMannequin({ color = BODY, scale = 1, weapon = null } = {})
   let tintK = 0; let tintColor = new THREE.Color(0, 0, 0);
   return {
     root,
+    // the joints, for copying the pose onto another skeleton (figure.js)
+    joints: { body, pelvis, spine, neck, L, R: Rt },
+    /** Back to standing still, the springs at rest. */
+    reset() { Object.assign(cur, neutral()); for (const k of Object.keys(vel)) vel[k] = 0; gaitState.phase = 0; Object.assign(fit, { l: 0, r: 0, drop: 0 }); },
     /** Glows the whole figure toward `hex` by k (0 none .. 1 strong). */
     tint(hex, k) {
       if (k === tintK && (k === 0 || tintColor.getHex() === new THREE.Color(hex).getHex())) return;

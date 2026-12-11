@@ -1,14 +1,14 @@
 // Whitebox view: every solid drawn flat-shaded with a 1 m grid (bolder every
 // 5 m) so sizes read at a glance, water as a see-through volume, labels for
-// the anchors, the mannequin, and a dark disc under the hero to judge jumps.
-// In a fight: the foes (mannequins coloured by kind, the brute bigger), a bar
+// the anchors, the figure (figure.js), and a dark disc under the hero to judge jumps.
+// In a fight: the foes (figures coloured by kind, the brute bigger), a bar
 // over each foe that has noticed the hero or been hurt, arrows, a marker on
 // the locked-on foe, and plain colour cues (a foe winding up glows orange, a
 // body that is hit flashes red, one that is stunned yellow).
 // No textures, no shadows, no post effects.
 import * as THREE from 'three';
 import { DEG } from './level.js';
-import { createMannequin } from './mannequin.js';
+import { createFigure } from './figure.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 export const FOE_LOOK = {
@@ -91,7 +91,7 @@ function barSprite(color, w = 0.9, h = 0.09) {
   return { g, set(k) { fill.scale.x = Math.max(0.001, w * k); } };
 }
 
-export function createView(canvas, level, { combat = null } = {}) {
+export function createView(canvas, level, { combat = null, lib } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
@@ -123,11 +123,11 @@ export function createView(canvas, level, { combat = null } = {}) {
   const labels = new THREE.Group(); scene.add(labels);
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
 
-  const hero = createMannequin({ weapon: combat ? 'blade' : null }); scene.add(hero.root);
+  const hero = createFigure(lib, { weapon: combat ? 'blade' : null }); scene.add(hero.root);
   // the foes: a mannequin, a shadow and a health bar each
   const foes = (combat?.foes || []).map((f) => {
     const look = FOE_LOOK[f.type] || {};
-    const m = createMannequin({ color: look.color, scale: f.def.scale || 1, weapon: look.weapon });
+    const m = createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon });
     scene.add(m.root);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32 * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);

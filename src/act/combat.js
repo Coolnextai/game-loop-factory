@@ -56,15 +56,15 @@ export const COMBAT = {
 export const WEAPON = {
   name: '刀', reach: 2.1, arc: 110,
   combo: [
-    { dmg: 2, knock: 3.5, poise: 1, windup: 0.12, active: 0.1, recover: 0.26, lunge: 2.6, swing: 'r2l' },
-    { dmg: 2, knock: 3.5, poise: 1, windup: 0.11, active: 0.1, recover: 0.28, lunge: 2.6, swing: 'l2r' },
-    { dmg: 3, knock: 6, poise: 2.5, windup: 0.16, active: 0.12, recover: 0.42, lunge: 3.2, swing: 'down' },
+    { dmg: 2, knock: 3.5, poise: 1, windup: 0.18, active: 0.1, recover: 0.26, lunge: 2.6, swing: 'r2l', anim: 'Sword_Regular_A' },
+    { dmg: 2, knock: 3.5, poise: 1, windup: 0.17, active: 0.1, recover: 0.28, lunge: 2.6, swing: 'l2r', anim: 'Sword_Regular_B' },
+    { dmg: 3, knock: 6, poise: 2.5, windup: 0.32, active: 0.12, recover: 0.42, lunge: 3.2, swing: 'spin', anim: 'Sword_Regular_C' },
   ],
-  heavy: { dmg: 5, knock: 9, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 4.2, swing: 'down', reach: 2.4, arc: 140 },
+  heavy: { dmg: 5, knock: 9, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 4.2, swing: 'down', reach: 2.4, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
   // at a run: the body keeps its speed through the blow (the combo goes on with its second)
-  dash: { dmg: 3, knock: 6, poise: 2, windup: 0.1, active: 0.14, recover: 0.36, lunge: 0, swing: 'r2l', reach: 2.4, arc: 120, dash: true },
+  dash: { dmg: 3, knock: 6, poise: 2, windup: 0.14, active: 0.14, recover: 0.36, lunge: 0, swing: 'thrust', reach: 2.4, arc: 120, dash: true, anim: 'Sword_Dash' },
   // in the air: straight down, onto a foe below as well
-  air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.1, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.0, arc: 140, air: true },
+  air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.0, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
   stopsArrows: false, // a blade's guard does not stop an arrow (a shield will)
 };
 
@@ -72,13 +72,13 @@ export const FOES = {
   dummy: { name: '木桩', hp: 20, poise: 3, speed: 0, scale: 1, rooted: true, notice: 0 },
   brute: {
     name: '莽汉', hp: 14, poise: 8, speed: 2.6, scale: 1.25, notice: 13, armor: true, cooldown: [1.2, 2.2],
-    attacks: [{ dmg: 3, knock: 8, poise: 4, windup: 0.8, active: 0.14, recover: 0.85, lunge: 2.4, reach: 2.6, arc: 120, swing: 'down' }],
+    attacks: [{ dmg: 3, knock: 8, poise: 4, windup: 0.8, active: 0.14, recover: 0.85, lunge: 2.4, reach: 2.6, arc: 120, swing: 'down', anim: 'Sword_Attack' }],
   },
   skirmisher: {
     name: '游击', hp: 6, poise: 1.5, speed: 4.6, scale: 0.95, notice: 15, cooldown: [0.8, 1.6], retreat: 0.7,
     attacks: [
-      { dmg: 1, knock: 3, poise: 1, windup: 0.38, active: 0.1, recover: 0.3, lunge: 3.2, reach: 1.9, arc: 100, swing: 'r2l' },
-      { dmg: 1, knock: 4, poise: 1, windup: 0.22, active: 0.1, recover: 0.55, lunge: 3.2, reach: 1.9, arc: 100, swing: 'l2r' },
+      { dmg: 1, knock: 3, poise: 1, windup: 0.38, active: 0.1, recover: 0.3, lunge: 3.2, reach: 1.9, arc: 100, swing: 'r2l', anim: 'Sword_Regular_A' },
+      { dmg: 1, knock: 4, poise: 1, windup: 0.22, active: 0.1, recover: 0.55, lunge: 3.2, reach: 1.9, arc: 100, swing: 'l2r', anim: 'Sword_Regular_B' },
     ],
   },
   archer: {
@@ -199,6 +199,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function land(att, def, blow, from, { arrow = false } = {}) {
     if (!alive(def)) return 'none';
     const da = def.act;
+    def.hitFrom = yawTo(def.ch.feet, from);
     if (da?.kind === 'roll' && da.t >= C.rollIFrom && da.t <= C.rollITo) { emit('dodge', { by: att.id, to: def.id }); return 'dodge'; }
     // a guard facing the blow
     const facingIt = Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, from))) <= (C.guardArc / 2) * DEG;
@@ -656,12 +657,13 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         const { phase, u } = swingPhase(a); const s = a.spec;
         // drawing (0..1): the first half of the windup, where the hand goes back for the blade
         const drawing = s.draw && phase === 'windup' && a.t < s.windup * 0.5 ? Math.max(0.001, a.t / (s.windup * 0.5)) : 0;
-        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing };
+        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, w: [s.windup, s.active, s.recover] };
       }
       case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1) };
       case 'roll': return { pose: 'roll', u: a.t / C.rollTime };
       case 'shoot': return { pose: 'draw', u: a.fired ? 1 : a.t / a.spec.windup, fired: a.fired };
-      default: return { pose: a.kind, u: a.dur ? a.t / a.dur : a.t };
+      // dir: where the blow came from, against the facing (0 ahead, + to the left)
+      default: return { pose: a.kind, u: a.dur ? a.t / a.dur : a.t, dir: f.hitFrom == null ? null : angleTo(f.ch.yaw, f.hitFrom) };
     }
   }
 

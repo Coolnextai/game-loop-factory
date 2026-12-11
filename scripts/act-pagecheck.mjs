@@ -118,6 +118,16 @@ try {
     const runUp = await p.evaluate(() => window.__act.ch.T.runUp);
     check(runUp === 0.5, `${name}: a feel preset applies (runUp ${runUp})`);
     await shot(p, `${name}-feel`);
+    // the move bench: opens over the game, plays a move, lays it out, and closes again
+    await p.locator('.bench-btn').tap(); await p.waitForTimeout(300);
+    check(await p.locator('.bench').isVisible(), `${name}: the move bench opens`);
+    await p.locator('.bench-list button[data-id="combo1"]').tap(); await p.waitForTimeout(700);
+    const tPlayed = Number((await p.locator('.bench-ctl .time').textContent()).split(' ')[0]);
+    check(tPlayed > 0.2, `${name}: a move in the bench plays (${tPlayed} s in)`);
+    await p.locator('.bench-ctl .sheet').tap(); await p.waitForTimeout(600);
+    await shot(p, `${name}-bench`);
+    await p.locator('.bench-top .close').tap(); await p.waitForTimeout(200);
+    check(!(await p.locator('.bench').isVisible()), `${name}: the bench closes back to the test field`);
     await ctx.close();
   }
   {

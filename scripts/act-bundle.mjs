@@ -33,8 +33,11 @@ while (todo.length) {
 await fs.rm(out, { recursive: true, force: true });
 await fs.mkdir(path.join(out, 'levels'), { recursive: true });
 for (const f of files) await fs.copyFile(path.join(SRC, f), path.join(out, f));
-for (const f of await fs.readdir(path.join(SRC, 'levels'))) {
-  if (f.endsWith('.json')) await fs.copyFile(path.join(SRC, 'levels', f), path.join(out, 'levels', f));
+for (const dir of ['levels', 'anim']) {
+  await fs.mkdir(path.join(out, dir), { recursive: true });
+  for (const f of await fs.readdir(path.join(SRC, dir))) {
+    if (f.endsWith('.json')) await fs.copyFile(path.join(SRC, dir, f), path.join(out, dir, f));
+  }
 }
 
 const three = path.dirname(require.resolve('three'));

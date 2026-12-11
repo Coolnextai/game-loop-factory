@@ -13,6 +13,8 @@ import { createView } from './view.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createFeelPanel } from './feel.js';
+import { loadLibrary } from './clips.js';
+import { createMoveBench } from './bench.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -20,6 +22,8 @@ const boot = document.getElementById('boot');
 const say = (t) => { if (boot) boot.textContent = t; };
 say('加载关卡…');
 const spec = await (await fetch(`levels/${params.get('level') || 'gym'}.json`)).json();
+say('加载动作…');
+const lib = loadLibrary(await (await fetch('anim/ual.json')).json());
 // which version this is (written by the bundle; absent when served by glf act)
 const build = await fetch('build.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
 say('启动物理引擎…');
@@ -31,7 +35,7 @@ const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
-const view = createView(canvas, level, { combat: cb });
+const view = createView(canvas, level, { combat: cb, lib });
 const input = createInput(canvas);
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };
 let prevFeet = [...ch.feet];
@@ -57,8 +61,10 @@ function goTo(id) {
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); fresh(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 const hud = createHud(level, { onView: goTo, onSpawn: goHome, build });
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
+const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
 if (params.get('view')) goTo(params.get('view'));
+if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
 let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, flick: 0 };
@@ -66,6 +72,7 @@ let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   frames++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
+  if (bench.open) { bench.frame(dt); last = now; requestAnimationFrame(frame); return; }
   const inp = input.read(dt);
 
   for (const k of inp.pressed) {

@@ -13,8 +13,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .views button { text-align: left; border: 0; background: #eef1f4; border-radius: 5px; padding: 3px 8px; font: inherit; color: inherit; cursor: pointer; }
 .views .bar { display: flex; gap: 6px; align-items: center; }
 .views button.head { background: none; font-weight: 700; padding: 2px 4px; flex: 1; }
-.views button.feel-btn { font-weight: 700; background: #dfe5ea; }
-.views button.feel-btn.on { background: #2f6fb3; color: #fff; }
+.views button.feel-btn, .views button.bench-btn { font-weight: 700; background: #dfe5ea; }
+.views button.feel-btn.on, .views button.bench-btn.on { background: #2f6fb3; color: #fff; }
 .feel { top: 58px; right: 10px; width: 330px; max-height: calc(100% - 68px); overflow-y: auto; pointer-events: auto; z-index: 3; }
 .feel[hidden] { display: none; }
 .feel .row { display: flex; gap: 6px; margin: 4px 0 8px; }
@@ -67,3 +67,32 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 @media (max-height: 500px) { .views .list { display: grid; grid-template-columns: 1fr 1fr; } }
 /* narrow screens: the bars go bottom left (under the thumb's stick area, they let touches through) */
 @media (max-width: 600px) { .vitals { top: auto; bottom: 14px; left: 12px; transform: none; width: 140px; } }
+/* the move bench (动作台): a full-screen view of one move, the list on the right, the controls along the bottom */
+.bench { position: fixed; inset: 0; z-index: 4; }
+.bench[hidden] { display: none; }
+.bench-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.bench .hud { pointer-events: auto; }
+.bench-top { top: 10px; left: 10px; max-width: calc(100% - 270px); }
+.bench-top .close { border: 0; border-radius: 6px; padding: 6px 10px; background: #dfe5ea; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
+.bench-top .title { font-size: 18px; font-weight: 700; margin-top: 4px; }
+.bench-top .info { color: #4a535c; font-size: 12px; }
+.bench-list { top: 10px; right: 10px; bottom: 128px; width: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+.bench-list .g { font-weight: 700; color: #4a535c; margin: 6px 0 1px; font-size: 12px; }
+.bench-list button { text-align: left; border: 0; background: #eef1f4; border-radius: 5px; padding: 5px 8px; font: inherit; color: inherit; cursor: pointer; }
+.bench-list button.on { background: #2f6fb3; color: #fff; }
+.bench-ctl { left: 10px; right: 10px; bottom: 10px; }
+.bench-ctl .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.bench-ctl button { border: 0; border-radius: 6px; padding: 7px 11px; background: #e4e9ee; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
+.bench-ctl button.on { background: #2f6fb3; color: #fff; }
+.bench-ctl button.play { min-width: 84px; }
+.bench-ctl .scrub { margin-top: 8px; }
+.bench-ctl .bands { position: relative; height: 7px; background: #e4e9ee; border-radius: 4px; overflow: hidden; margin: 0 8px; }
+.bench-ctl .bands i { position: absolute; top: 0; bottom: 0; }
+.bench-ctl .scrub input { width: 100%; height: 30px; margin: 2px 0 0; accent-color: #2f6fb3; }
+.bench-ctl .time { font-variant-numeric: tabular-nums; color: #4a535c; font-size: 12px; }
+@media (max-width: 600px) {
+  .bench-top { right: 10px; max-width: none; }
+  .bench-list { top: auto; bottom: 150px; left: 10px; right: 10px; width: auto; max-height: 26%; flex-direction: row; flex-wrap: wrap; }
+  .bench-list .g { width: 100%; }
+  .bench-ctl button { padding: 7px 8px; }
+}
