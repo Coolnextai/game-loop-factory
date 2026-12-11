@@ -1,12 +1,22 @@
 // Whitebox view: every solid drawn flat-shaded with a 1 m grid (bolder every
 // 5 m) so sizes read at a glance, water as a see-through volume, labels for
 // the anchors, the mannequin, and a dark disc under the hero to judge jumps.
+// In a fight: the foes (mannequins coloured by kind, the brute bigger), a bar
+// over each foe that has noticed the hero or been hurt, arrows, a marker on
+// the locked-on foe, and plain colour cues (a foe winding up glows orange, a
+// body that is hit flashes red, one that is stunned yellow).
 // No textures, no shadows, no post effects.
 import * as THREE from 'three';
 import { DEG } from './level.js';
 import { createMannequin } from './mannequin.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
+export const FOE_LOOK = {
+  dummy: { color: '#d4b98c', weapon: null },
+  brute: { color: '#cf8f7c', weapon: 'blade' },
+  skirmisher: { color: '#8faed1', weapon: 'blade' },
+  archer: { color: '#a3c48d', weapon: 'bow' },
+};
 
 const gridMaterial = (color) => new THREE.ShaderMaterial({
   uniforms: { color: { value: new THREE.Color(color) }, light: { value: new THREE.Vector3(0.45, 0.8, 0.35).normalize() } },
@@ -69,7 +79,19 @@ function labelSprite(text) {
   return s;
 }
 
-export function createView(canvas, level) {
+/** A bar that faces the camera: a dark back and a fill that shrinks toward its left end. */
+function barSprite(color, w = 0.9, h = 0.09) {
+  const g = new THREE.Group();
+  const back = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#1e2228', transparent: true, opacity: 0.7, depthTest: false }));
+  back.scale.set(w + 0.04, h + 0.04, 1);
+  const fill = new THREE.Sprite(new THREE.SpriteMaterial({ color, depthTest: false }));
+  fill.center.set(0, 0.5); fill.position.x = -w / 2; fill.scale.set(w, h, 1);
+  back.renderOrder = 20; fill.renderOrder = 21;
+  g.add(back, fill);
+  return { g, set(k) { fill.scale.x = Math.max(0.001, w * k); } };
+}
+
+export function createView(canvas, level, { combat = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
@@ -101,7 +123,22 @@ export function createView(canvas, level) {
   const labels = new THREE.Group(); scene.add(labels);
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
 
-  const hero = createMannequin(); scene.add(hero.root);
+  const hero = createMannequin({ weapon: combat ? 'blade' : null }); scene.add(hero.root);
+  // the foes: a mannequin, a shadow and a health bar each
+  const foes = (combat?.foes || []).map((f) => {
+    const look = FOE_LOOK[f.type] || {};
+    const m = createMannequin({ color: look.color, scale: f.def.scale || 1, weapon: look.weapon });
+    scene.add(m.root);
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32 * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+    const bar = barSprite('#d94b3d'); scene.add(bar.g);
+    return { f, m, shadow, bar, hitT: 0 };
+  });
+  const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
+  lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
+  const arrowGeo = new THREE.BoxGeometry(0.03, 0.03, 0.75); const arrowMat = new THREE.MeshLambertMaterial({ color: '#4a3b2c' });
+  const arrowMeshes = [];
+  let heroHitT = 0;
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; scene.add(blob);
 
@@ -128,7 +165,7 @@ export function createView(canvas, level) {
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, phys = null } = {}) {
+    render(ch, cam, dt, { feet = ch.feet, phys = null, feetOf = null, events = null } = {}) {
       resize();
       movers.forEach(({ mv, m }, i) => {
         const p = phys?.movers[i]?.pos || mv.at;
@@ -140,6 +177,48 @@ export function createView(canvas, level) {
       const ground = phys ? (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, ch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : null;
       hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground });
       hero.root.visible = !cam.tooClose;
+      if (combat) {
+        // colour cues: hurt red, stunned yellow, winding up orange
+        const cue = (f, hitT) => {
+          const a = f.act;
+          if (hitT > 0) return ['#ff2a1a', hitT / 0.18 * 0.9];
+          if (a?.kind === 'parried' || a?.kind === 'stagger') return ['#ffd21a', 0.35 + 0.2 * Math.sin(combat.time * 18)];
+          if (f.side === 'foe' && a?.kind === 'swing' && a.t < a.spec.windup) return ['#ff7a00', 0.15 + 0.6 * (a.t / a.spec.windup)];
+          if (f.side === 'foe' && a?.kind === 'shoot' && !a.fired) return ['#ff7a00', 0.1 + 0.5 * (a.t / a.spec.windup)];
+          return ['#000000', 0];
+        };
+        for (const e of events || combat.events) {
+          if (e.type !== 'hit') continue;
+          if (e.to === 'hero') heroHitT = 0.18;
+          const v = foes.find((x) => x.f.id === e.to); if (v) v.hitT = 0.18;
+        }
+        heroHitT = Math.max(0, heroHitT - dt);
+        hero.tint(...cue(combat.hero, heroHitT));
+        const ground2 = phys ? (fch) => (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, fch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : () => null;
+        for (const v of foes) {
+          const f = v.f; const p = feetOf ? feetOf(f) : f.ch.feet;
+          v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = f.ch.yaw;
+          v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch) });
+          v.hitT = Math.max(0, v.hitT - dt);
+          v.m.tint(...cue(f, v.hitT));
+          const below = Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
+          v.shadow.visible = !f.gone && below < 30;
+          v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
+          const top = f.ch.T.height + 0.35;
+          v.bar.g.visible = !f.gone && f.act?.kind !== 'down' && (f.aware || f.hp < f.hpMax);
+          v.bar.g.position.set(p[0], p[1] + top, p[2]); v.bar.set(f.hp / f.hpMax);
+        }
+        const lk = combat.lock;
+        lockMark.visible = !!lk;
+        if (lk) { const p = feetOf ? feetOf(lk) : lk.ch.feet; lockMark.position.set(p[0], p[1] + lk.ch.T.height + 0.62 + 0.05 * Math.sin(combat.time * 6), p[2]); lockMark.rotation.y = combat.time * 3; }
+        combat.arrows.forEach((ar, i) => {
+          if (!arrowMeshes[i]) { arrowMeshes[i] = new THREE.Mesh(arrowGeo, arrowMat); scene.add(arrowMeshes[i]); }
+          const m = arrowMeshes[i]; m.visible = true;
+          m.position.set(...ar.pos);
+          m.lookAt(ar.pos[0] + ar.vel[0], ar.pos[1] + ar.vel[1], ar.pos[2] + ar.vel[2]);
+        });
+        for (let i = combat.arrows.length; i < arrowMeshes.length; i++) arrowMeshes[i].visible = false;
+      }
       const below = Number.isFinite(ch.below) ? ch.below : 1e9;
       blob.visible = below < 30 && ch.mode !== 'swim';
       blob.position.set(feet[0], feet[1] - below + 0.02, feet[2]);

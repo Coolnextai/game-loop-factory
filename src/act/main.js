@@ -1,12 +1,13 @@
-// Boots the whitebox runtime in the browser: level -> physics -> hero ->
-// camera -> view, stepped at a fixed 60 Hz and drawn every frame with the
-// hero's position interpolated between steps.
+// Boots the whitebox runtime in the browser: level -> physics -> hero (and
+// the fight: the foes, combat.js) -> camera -> view, stepped at a fixed 60 Hz
+// and drawn every frame with every body's position interpolated between steps.
 //   ?level=gym      which levels/<name>.json to load
 //   ?view=stairs    start at an anchor
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
+import { createCombat } from './combat.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
 import { createInput } from './input.js';
@@ -27,29 +28,40 @@ await RAPIER.init();
 const level = buildLevel(spec);
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
+const cb = createCombat(phys, level, { hero: ch });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
-const view = createView(canvas, level);
+const view = createView(canvas, level, { combat: cb });
 const input = createInput(canvas);
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };
 let prevFeet = [...ch.feet];
+const prevOf = new Map(cb.fighters.map((f) => [f, [...f.ch.feet]]));
 
+// going somewhere starts the fights there afresh; getting knocked down brings the hero back there
+function fresh(at, yaw) {
+  cb.respawnAt = { at: [...at], yaw };
+  cb.resetFoes();
+  Object.assign(cb.hero, { hp: cb.hero.hpMax, stamina: cb.hero.staminaMax, act: null, guard: false });
+  cb.lock = null;
+  for (const f of cb.fighters) prevOf.set(f, [...f.ch.feet]);
+}
 function goTo(id) {
   const v = level.views[id];
   if (!v) return;
   ch.teleport(v.at, v.yaw);
+  fresh(v.at, v.yaw);
   prevFeet = [...ch.feet];
   cam.reset({ target: ch.feet, yaw: v.camYaw ?? v.yaw, pitch: v.pitch ?? cam.C.pitch, dist: v.dist ?? cam.C.dist });
   hud.flash(v.name);
 }
-function goHome() { ch.teleport(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
+function goHome() { ch.teleport(level.spawn, level.spawnYaw); fresh(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 const hud = createHud(level, { onView: goTo, onSpawn: goHome, build });
-const feel = createFeelPanel({ T: ch.T, C: cam.C, bar: hud.bar, onOpen: () => hud.fold(false) });
+const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
 if (params.get('view')) goTo(params.get('view'));
 
 let acc = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-let edge = { jump: false, crouch: false };
+let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false };
 
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -61,9 +73,9 @@ function frame(now) {
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
     if (k === 'KeyP') flags.暂停 = !flags.暂停;
     if (k === 'KeyG') { flags.碰撞体 = !flags.碰撞体; view.setColliders(flags.碰撞体, phys); }
-    if (k === 'KeyL') view.labels.visible = !view.labels.visible;
+    if (k === 'KeyB') view.labels.visible = !view.labels.visible;
     if (k === 'KeyH') hud.toggleHelp();
-    if (k === 'KeyK') feel.toggle();
+    if (k === 'KeyF') feel.toggle();
     const m = /^Digit(\d)$/.exec(k);
     if (m) goTo(hud.ids[(Number(m[1]) + 9) % 10]);
   }
@@ -71,23 +83,41 @@ function frame(now) {
   // edges of held buttons go to exactly one physics step
   if (inp.jumpPressed) edge.jump = true;
   if (inp.crouchPressed) edge.crouch = true;
+  if (inp.attackPressed) edge.attack = true;
+  if (inp.rollPressed) edge.roll = true;
+  if (inp.lockPressed) edge.lock = true;
 
   const scale = flags.慢放 ? 0.25 : 1;
   if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
   const move = cam.toWorld(inp.stick);
+  const events = [];
   while (acc >= DT) {
     prevFeet = [...ch.feet];
+    for (const f of cb.fighters) prevOf.set(f, [...f.ch.feet]);
     phys.step(DT);
-    ch.step({ move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch }, DT);
-    edge = { jump: false, crouch: false };
+    cb.step({
+      move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
+      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, camYaw: cam.yaw,
+    }, DT);
+    events.push(...cb.events);
+    edge = { jump: false, crouch: false, attack: false, roll: false, lock: false };
     acc -= DT;
   }
+  for (const e of events) {
+    if (e.type === 'parry' && e.by === 'hero') hud.flash('弹开！');
+    if (e.type === 'down' && e.to === 'hero') hud.flash('倒下了…');
+    if (e.type === 'guardBreak' && e.to === 'hero') hud.flash('防被破了');
+  }
   const a = acc / DT;
-  const feet = [prevFeet[0] + (ch.feet[0] - prevFeet[0]) * a, prevFeet[1] + (ch.feet[1] - prevFeet[1]) * a, prevFeet[2] + (ch.feet[2] - prevFeet[2]) * a];
+  const lerp3 = (p, q) => [p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a, p[2] + (q[2] - p[2]) * a];
+  const feet = lerp3(prevFeet, ch.feet);
+  const feetOf = (f) => lerp3(prevOf.get(f) || f.ch.feet, f.ch.feet);
   const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? 1.25 : 1.55;
-  const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom });
-  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys });
-  hud.update(ch.readout(), { fps, flags, dt });
+  const lk = cb.lock; const lockAt = lk ? feetOf(lk) : null;
+  const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom, lockAt });
+  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events });
+  const fr = cb.readout();
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name } });
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);
 }
@@ -95,4 +125,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, ch, cam, phys, level, goTo, feel, build };
+window.__act = { ready: true, ch, cb, cam, phys, level, goTo, feel, build };

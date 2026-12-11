@@ -65,5 +65,24 @@ if (!only?.length || only.includes('moves')) {
   // camera pulled in by the narrow corridor's walls
   await goTo('corridor'); await wait(200); await hold(['KeyW'], 1500); await shot('move-corridor');
 }
+if (!only?.length || only.includes('fight')) {
+  // the fight: the combo on a dummy, a charge, a roll, the guard, a brute winding up, an archer drawing, the brawl
+  const side = (yaw, pitch = 0.18, dist = 4.5) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
+  await goTo('dummies'); await wait(300); await side(Math.PI - 1.2);
+  await page.keyboard.press('KeyJ'); await wait(150); await shot('fight-slash1');
+  await wait(220); await page.keyboard.press('KeyJ'); await wait(150); await shot('fight-slash2');
+  await wait(260); await page.keyboard.press('KeyJ'); await wait(200); await shot('fight-slash3'); await wait(700);
+  await page.keyboard.down('KeyJ'); await wait(1000); await shot('fight-charge'); await page.keyboard.up('KeyJ'); await wait(200); await shot('fight-heavy'); await wait(800);
+  await page.keyboard.down('KeyA'); await page.keyboard.press('KeyL'); await wait(170); await shot('fight-roll'); await page.keyboard.up('KeyA'); await wait(600);
+  await page.keyboard.down('KeyK'); await wait(400); await shot('fight-guard'); await page.keyboard.up('KeyK');
+  await goTo('brute'); await wait(200); await page.keyboard.press('KeyQ');
+  await page.waitForFunction(() => window.__act.cb.foes.find((f) => f.id === 'brute').act?.kind === 'swing', null, { timeout: 15000 });
+  await wait(450); await side(Math.PI - 1.4, 0.15, 6); await wait(100); await shot('fight-brute-windup');
+  await wait(900); await shot('fight-brute-after');
+  await goTo('archer'); await wait(200);
+  await page.waitForFunction(() => window.__act.cb.foes.find((f) => f.id === 'archer').act?.kind === 'shoot', null, { timeout: 15000 });
+  await wait(500); await shot('fight-archer-draw');
+  await goTo('brawl'); await wait(200); await page.keyboard.press('KeyQ'); await wait(3500); await shot('fight-brawl');
+}
 console.log(errors.length ? `page errors:\n${errors.join('\n')}` : 'no page errors');
 await browser.close(); await srv.close();

@@ -7,13 +7,20 @@ export const POSE_NAMES = {
   climb: '攀爬', climbIdle: '攀住', swim: '游泳', tread: '踩水',
 };
 
+// what the fight is doing, by the act's pose (combat.js)
+export const FIGHT_NAMES = {
+  swing: '出招', heavy: '重击', charge: '蓄力', roll: '翻滚', guard: '格挡', block: '挡住', hurt: '受击',
+  stagger: '踉跄', parried: '被弹开', down: '倒下', draw: '拉弓',
+};
+
 const KEYS = [
   ['WASD / 方向键', '移动（镜头方向为前）'], ['鼠标', '转镜头（先点一下画面）'], ['滚轮', '镜头远近'],
   ['空格', '跳；贴着矮墙按是翻越'], ['Shift', '冲刺'], ['Ctrl / C', '蹲（按住）；扒边时松手'], ['Z', '慢走'],
-  ['数字键', '传送到锚点'], ['K', '手感面板（滑块、预设、曲线）'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['L', '标签'], ['H', '收起说明'],
+  ['J / 左键', '攻击，连按三连击；按住蓄力，松开重击'], ['K / 右键', '格挡（按住）；刚好挡在出手时是弹开'], ['L / E', '翻滚（朝摇杆方向）'], ['Q / 中键', '锁定敌人；再按松开'],
+  ['数字键', '传送到锚点'], ['F', '手感面板（滑块、预设、曲线）'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['B', '标签'], ['H', '收起说明'],
 ];
 
-const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头<br>右下角跳、蹲；贴着矮墙跳是翻越，扒边时按蹲松手<br>右上角：手感面板、选地点';
+const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头<br>攻：点按连击，按住蓄力松开重击　挡：按住格挡　滚：翻滚　锁：锁定敌人<br>右上角：手感面板、选地点（有木桩和几种敌人）';
 
 export function createHud(level, { onView, onSpawn, build } = {}) {
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
@@ -45,17 +52,28 @@ export function createHud(level, { onView, onSpawn, build } = {}) {
   }
   const flash = el('div', 'hud flash');
   let flashT = 0;
+  // the hero's health and stamina, top middle
+  const vitals = el('div', 'hud vitals');
+  vitals.innerHTML = '<div class="v hp"><i></i></div><div class="v st"><i></i></div>';
+  const [hpBar, stBar] = vitals.querySelectorAll('i');
 
   return {
     ids, bar, fold,
     toggleHelp() { help.classList.toggle('hidden'); },
     flash(text) { flash.textContent = text; flash.style.opacity = 1; flashT = 1.2; },
-    update(r, { fps, flags, dt }) {
+    update(r, { fps, flags, dt, fight = null }) {
       flashT -= dt; if (flashT <= 0) flash.style.opacity = 0;
+      if (fight) {
+        hpBar.style.width = `${Math.max(0, fight.hp / fight.hpMax) * 100}%`;
+        stBar.style.width = `${Math.max(0, fight.stamina / fight.staminaMax) * 100}%`;
+        vitals.classList.toggle('low', fight.stamina < 20);
+      }
+      const fp = r.fight ? FIGHT_NAMES[r.fight] : null;
       const f = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : '—');
       const on = Object.entries(flags).filter(([, v]) => v).map(([k]) => k).join(' · ');
       stats.innerHTML = `
-        <div class="pose">${POSE_NAMES[r.pose] || r.pose}<span>${r.mode}</span></div>
+        <div class="pose">${fp || POSE_NAMES[r.pose] || r.pose}<span>${r.mode}</span></div>
+        ${fight ? `<div>生命 <b>${f(fight.hp, 0)}</b>/${fight.hpMax}　体力 <b>${f(fight.stamina, 0)}</b>${fight.lock ? `　锁定 <b>${fight.lockName}</b>` : ''}${fight.act ? `　<b>${fight.act}</b>` : ''}</div>` : ''}
         <div>水平速度 <b>${f(r.speed, 1)}</b> m/s　竖直 <b>${f(r.vy, 1)}</b> m/s</div>
         <div>着地 <b>${r.grounded ? '是' : '否'}</b>　坡度 <b>${f(r.slope, 0)}°</b>　离地 <b>${f(r.below)}</b> m</div>
         <div>上次落差 <b>${f(r.fell, 1)}</b> m　水深 <b>${f(r.depth)}</b> m</div>

@@ -36,8 +36,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .help kbd { display: inline-block; min-width: 86px; font: 600 12px system-ui, sans-serif; color: #33404d; }
 .flash { top: 16%; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700; opacity: 0; transition: opacity 0.3s; }
 .touch-btn { touch-action: none; position: fixed; bottom: 28px; width: 72px; height: 72px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.7); font-size: 20px; font-weight: 700; }
-.touch-btn.jump { right: 28px; }
-.touch-btn.crouch { right: 116px; width: 56px; height: 56px; bottom: 36px; }
+.touch-btn.attack { right: 16px; bottom: 16px; width: 84px; height: 84px; font-size: 24px; }
+.touch-btn.jump { right: 112px; bottom: 14px; width: 64px; height: 64px; }
+.touch-btn.roll { right: 24px; bottom: 112px; width: 60px; height: 60px; }
+.touch-btn.guard { right: 106px; bottom: 90px; width: 60px; height: 60px; }
+.touch-btn.crouch { right: 188px; bottom: 18px; width: 50px; height: 50px; font-size: 17px; }
+.touch-btn.lock { right: 30px; bottom: 186px; width: 48px; height: 48px; font-size: 17px; }
+.vitals { top: 10px; left: 50%; transform: translateX(-50%); width: 190px; padding: 6px 8px; display: grid; gap: 4px; pointer-events: none; }
+.vitals .v { height: 7px; background: rgba(0, 0, 0, 0.35); border-radius: 4px; overflow: hidden; }
+.vitals .v i { display: block; height: 100%; width: 100%; }
+.vitals .hp i { background: #e0503f; }
+.vitals .st i { background: #6cc46a; }
+.vitals.low .st i { background: #e0b23f; }
 .hint { bottom: 120px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); text-align: center; transition: opacity 0.6s; }
 #boot { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; font-size: 16px; color: #33404d; background: #b9c4cf; z-index: 5; white-space: pre-wrap; }
 #boot.err { color: #8a1c1c; font-size: 14px; }
@@ -51,7 +61,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
   .feel { font-size: 12px; }
 }
 @media (max-width: 600px) { .feel { left: 10px; right: 10px; width: auto; top: auto; bottom: 10px; max-height: 52%; } }
-/* on a touch screen the panel stays clear of the jump and crouch buttons */
-@media (pointer: coarse) { .feel { max-height: calc(100% - 58px - 112px); } }
-@media (pointer: coarse) and (max-width: 600px) { .feel { bottom: 112px; max-height: 45%; } }
+/* on a touch screen the panel goes on the left, clear of the buttons on the right */
+@media (pointer: coarse) { .feel { left: 10px; right: auto; width: min(380px, 52%); max-height: calc(100% - 70px); } }
+@media (pointer: coarse) and (max-width: 600px) { .feel { left: 10px; right: 10px; width: auto; top: 58px; bottom: auto; max-height: calc(100% - 58px - 250px); } }
 @media (max-height: 500px) { .views .list { display: grid; grid-template-columns: 1fr 1fr; } }
+/* narrow screens: the bars go bottom left (under the thumb's stick area, they let touches through) */
+@media (max-width: 600px) { .vitals { top: auto; bottom: 14px; left: 12px; transform: none; width: 140px; } }

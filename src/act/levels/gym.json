@@ -83,7 +83,29 @@
     { "kind": "ramp", "at": [-4.5, 0, -25.25], "size": [3, 2, 3.5] },
     { "kind": "box", "at": [-4.5, 0, -22], "size": [3, 2, 3] },
     { "kind": "box", "at": [2, 1.7, -22], "size": [10, 0.3, 0.3], "label": "窄梁 0.3m" },
-    { "kind": "box", "at": [8.5, 0, -22], "size": [3, 2, 3] }
+    { "kind": "box", "at": [8.5, 0, -22], "size": [3, 2, 3] },
+
+    { "kind": "label", "at": [-3, 2.8, -33], "text": "木桩" },
+    { "kind": "foe", "type": "dummy", "id": "dummy-1", "at": [-6, 0, -33], "yaw": 0 },
+    { "kind": "foe", "type": "dummy", "id": "dummy-2", "at": [-3, 0, -33], "yaw": 0 },
+    { "kind": "foe", "type": "dummy", "id": "dummy-3", "at": [0, 0, -33], "yaw": 0 },
+
+    { "kind": "label", "at": [-38, 3.6, -46], "text": "莽汉" },
+    { "kind": "foe", "type": "brute", "id": "brute", "at": [-38, 0, -46], "yaw": 0 },
+
+    { "kind": "label", "at": [-14, 3.2, -46], "text": "游击" },
+    { "kind": "foe", "type": "skirmisher", "id": "skirmisher", "at": [-14, 0, -46], "yaw": 0 },
+
+    { "kind": "label", "at": [14, 3.2, -48], "text": "射手（有掩体）" },
+    { "kind": "foe", "type": "archer", "id": "archer", "at": [14, 0, -48], "yaw": 0 },
+    { "kind": "box", "at": [11, 0, -41], "size": [1.6, 1.8, 0.6] },
+    { "kind": "box", "at": [17, 0, -42], "size": [1.6, 1.8, 0.6] },
+
+    { "kind": "label", "at": [42, 3.6, -49], "text": "群战" },
+    { "kind": "foe", "type": "skirmisher", "id": "brawl-s1", "at": [38, 0, -47], "yaw": 0 },
+    { "kind": "foe", "type": "skirmisher", "id": "brawl-s2", "at": [46, 0, -47], "yaw": 0 },
+    { "kind": "foe", "type": "brute", "id": "brawl-b", "at": [42, 0, -51], "yaw": 0 },
+    { "kind": "foe", "type": "archer", "id": "brawl-a", "at": [42, 0, -57], "yaw": 0 }
   ],
   "views": {
     "start": { "at": [0, 0, -3], "yaw": 0, "name": "起点" },
@@ -96,6 +118,11 @@
     "pool": { "at": [-8, 0, 19.5], "yaw": 0, "name": "水池" },
     "movers": { "at": [11.5, 1, 28], "yaw": 90, "name": "移动平台" },
     "corridor": { "at": [-36, 0, -4], "yaw": 180, "name": "窄廊" },
-    "beam": { "at": [-4.5, 2, -22], "yaw": 90, "name": "窄梁" }
+    "beam": { "at": [-4.5, 2, -22], "yaw": 90, "name": "窄梁" },
+    "dummies": { "at": [-3, 0, -31.2], "yaw": 180, "name": "木桩" },
+    "brute": { "at": [-38, 0, -37], "yaw": 180, "name": "莽汉" },
+    "skirm": { "at": [-14, 0, -37], "yaw": 180, "name": "游击" },
+    "archer": { "at": [14, 0, -34], "yaw": 180, "name": "射手" },
+    "brawl": { "at": [42, 0, -36], "yaw": 180, "name": "群战" }
   }
 }

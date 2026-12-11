@@ -1,8 +1,9 @@
 // Checks a bundle of the whitebox runtime the way it is played: served with a
 // strict content policy like a claude.ai page, on a phone in landscape and
-// portrait (touch stick, sprint, turning, the jump button, the anchor list, a
-// feel preset) and on a desktop inside a sandboxed frame (no pointer lock: drag
-// to turn). Exits 1 if anything fails.
+// portrait (touch stick, sprint, turning, the jump button, the anchor list, the
+// fight buttons on the dummies, a feel preset) and on a desktop inside a
+// sandboxed frame (no pointer lock: drag to turn; J attacks, K guards). Exits
+// 1 if anything fails.
 //   node scripts/act-pagecheck.mjs <bundle dir> [screenshot dir]
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -84,6 +85,34 @@ try {
     check(at.feet[2] < -4, `${name}: an anchor in the list takes the hero there (${at.feet})`);
     check(await p.locator('.views .list').isHidden(), `${name}: the list folds away again`);
     await shot(p, `${name}-ledges`);
+    // the fight buttons: on screen, apart from each other, and each does its thing on the dummies
+    const boxes = {};
+    for (const b of ['attack', 'jump', 'roll', 'guard', 'crouch', 'lock']) boxes[b] = await p.locator(`.touch-btn.${b}`).boundingBox();
+    const size = p.viewportSize();
+    const inside = Object.values(boxes).every((b) => b && b.x >= 0 && b.y >= 0 && b.x + b.width <= size.width && b.y + b.height <= size.height);
+    const apart = Object.values(boxes).every((a, i, all) => all.every((b, j) => j <= i || a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y));
+    check(inside && apart, `${name}: six touch buttons on screen, none over another`);
+    const press = async (b, ms = 80, id = 4) => {
+      const r = boxes[b]; await touch('touchStart', [{ x: r.x + r.width / 2, y: r.y + r.height / 2, id }]);
+      await p.waitForTimeout(ms); await touch('touchEnd', []);
+    };
+    await p.locator('.views .head').tap(); await p.waitForTimeout(200);
+    await p.locator('.views .list button', { hasText: '木桩' }).first().tap(); await p.waitForTimeout(800);
+    await press('attack'); await p.waitForTimeout(500);
+    const hurt = await p.evaluate(() => window.__act.cb.foes.filter((f) => f.type === 'dummy' && f.hp < f.hpMax).length);
+    check(hurt >= 1, `${name}: the attack button hits a dummy (${hurt} hurt)`);
+    await press('roll', 60); await p.waitForTimeout(60);
+    const rolled = await p.evaluate(() => window.__act.cb.hero.act?.kind);
+    await p.waitForTimeout(600);
+    check(rolled === 'roll', `${name}: the roll button rolls (${rolled})`);
+    const g = boxes.guard; await touch('touchStart', [{ x: g.x + g.width / 2, y: g.y + g.height / 2, id: 5 }]); await p.waitForTimeout(150);
+    const guarding = await p.evaluate(() => window.__act.cb.hero.guard); await touch('touchEnd', []);
+    check(guarding, `${name}: holding the guard button guards`);
+    await press('lock'); await p.waitForTimeout(150);
+    const locked = await p.evaluate(() => window.__act.cb.lock?.type);
+    check(locked === 'dummy', `${name}: the lock button locks on to a dummy (${locked})`);
+    await shot(p, `${name}-fight`);
+    await press('lock');
     await p.locator('.feel-btn').tap(); await p.waitForTimeout(200);
     await p.locator('.feel .presets button', { hasText: '沉稳' }).tap();
     const runUp = await p.evaluate(() => window.__act.ch.T.runUp);
@@ -105,6 +134,13 @@ try {
     await p.keyboard.down('KeyW'); await p.waitForTimeout(800);
     const sp = await f.evaluate(() => window.__act.ch.readout().speed); await p.keyboard.up('KeyW');
     check(sp > 4, `desktop frame: W runs (${sp.toFixed(2)} m/s)`);
+    await f.evaluate(() => window.__act.goTo('dummies')); await p.waitForTimeout(300);
+    await p.keyboard.press('KeyJ'); await p.waitForTimeout(400);
+    const hit = await f.evaluate(() => window.__act.cb.foes.some((x) => x.type === 'dummy' && x.hp < x.hpMax));
+    check(hit, 'desktop frame: J attacks the dummy in front');
+    await p.keyboard.down('KeyK'); await p.waitForTimeout(150);
+    const gd = await f.evaluate(() => window.__act.cb.hero.guard); await p.keyboard.up('KeyK');
+    check(gd, 'desktop frame: K guards');
     await shot(p, 'desktop-frame');
   }
   check(errs.length === 0, `no page errors${errs.length ? `: ${errs.join(' | ')}` : ''}`);

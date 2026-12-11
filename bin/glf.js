@@ -577,7 +577,7 @@ const commands = {
       const values = JSON.parse(src.trim().startsWith('{') ? src : await fsm.readFile(src, 'utf8'));
       const { setDefaults } = await import('../src/act/tune.js');
       const used = new Set();
-      for (const [file, name] of [['controller.js', 'MOVE'], ['camera.js', 'CAMERA']]) {
+      for (const [file, name] of [['controller.js', 'MOVE'], ['camera.js', 'CAMERA'], ['combat.js', 'COMBAT']]) {
         const p = new URL(`../src/act/${file}`, import.meta.url);
         const r = setDefaults(await fsm.readFile(p, 'utf8'), name, values);
         r.used.forEach((k) => used.add(k));

@@ -1,6 +1,7 @@
 // The hero's abilities, measured by playing them in small generated levels:
 // the highest step walked up, the steepest slope walked, how high and how far
-// a jump goes, the highest ledge vaulted and grabbed. These numbers are what a
+// a jump goes, the highest ledge vaulted and grabbed, how far a roll carries
+// and how far off a foe the first blow still lands. These numbers are what a
 // level generator must respect for a level to be passable, so they come from
 // the controller itself, never from a table someone keeps by hand.
 import { makeScene, run } from './sim.js';
@@ -53,10 +54,22 @@ export function measureAbilities(R, tune = {}) {
     return tr.some((s) => s.pose === 'vault') && sc.ch.feet[1] > h - 0.05;
   }, 0.05);
 
+  // the fight: a roll from standing; the farthest dummy (its middle) the first blow from standing lands on
+  const roll = (() => {
+    const sc = makeScene(R, level([]), { at: [0, 0, 0], tune, combat: true });
+    run(sc, 1.2, (t) => ({ roll: t < 0.05 }));
+    return sc.ch.feet[2];
+  })();
+  const reach = highest(0.6, 5, (d) => {
+    const sc = makeScene(R, level([{ kind: 'foe', type: 'dummy', at: [0, 0, d], yaw: 180 }]), { at: [0, 0, 0], tune, combat: true });
+    run(sc, 0.8, (t) => ({ attack: t < 0.05 }));
+    return sc.cb.foes[0].hp < sc.cb.foes[0].hpMax;
+  }, 0.02);
+
   const T = makeScene(R, level([]), { tune }).ch.T;
   return {
     stepUp: step, maxSlope: slope, jumpHeight: jumpHigh,
-    runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb,
+    runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb, roll, reach,
     height: T.height, crouchHeight: T.crouchHeight, swimDepth: T.swimDepth,
     speeds: { walk: T.walk, run: T.run, sprint: T.sprint, crouch: T.crouchSpeed, swim: T.swim, climb: T.climb },
   };
@@ -65,5 +78,6 @@ export function measureAbilities(R, tune = {}) {
 export const ABILITY_NAMES = {
   stepUp: ['直接走上的台阶', 'm'], maxSlope: ['能走上的坡', '°'], jumpHeight: ['原地跳高', 'm'],
   runGap: ['跑跳过的沟', 'm'], sprintGap: ['冲刺跳过的沟', 'm'], vault: ['一跳翻上的矮墙', 'm'], climbOnto: ['跳起扒边再爬上的墙', 'm'],
+  roll: ['一次翻滚的距离', 'm'], reach: ['站着出第一刀能砍到的敌人（到它中心）', 'm'],
   height: ['身高', 'm'], crouchHeight: ['蹲下高度（能钻的洞要高过它）', 'm'], swimDepth: ['水深超过它就游泳', 'm'],
 };

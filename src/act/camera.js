@@ -4,10 +4,11 @@
 // The follow lags a little, so a start and a stop show on screen as the hero
 // moving in the frame. When the player leaves the view alone for a moment,
 // a hero running across it slowly drags the view round behind them, as if
-// on a leash (leash 1 is a full leash, 0 none).
+// on a leash (leash 1 is a full leash, 0 none). Locked on to a foe (lockAt),
+// the view turns to look past the hero at it; the player keeps the pitch.
 // No rendering and no DOM here: it returns a position and a look-at point.
 //
-// update(dt, { target: [x, y, z] (feet), focusHeight, look: [dYaw, dPitch], zoom }) -> { pos, look }
+// update(dt, { target: [x, y, z] (feet), focusHeight, look: [dYaw, dPitch], zoom, lockAt? }) -> { pos, look }
 
 export const CAMERA = {
   dist: 5.2, minDist: 1.6, maxDist: 12, pitch: 0.28, minPitch: -1.1, maxPitch: 1.25,
@@ -16,7 +17,9 @@ export const CAMERA = {
   leash: 0.5, leashAfter: 0.8, // how much the view swings after a hero crossing it; seconds of no look input first
   ballR: 0.22, margin: 0.08, outRate: 5, // collision ball radius; pull-in margin; ease-out rate (1/s)
   nearHero: 0.9, // closer than this, the hero is hidden by the view (camera inside the head)
+  lockTurn: 7, // 1/s, how fast a locked-on view swings round to the foe
 };
+const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 
 export function createFollowCamera(phys, { exclude = null, tune = {} } = {}) {
   const C = { ...CAMERA, ...tune };
@@ -45,11 +48,15 @@ export function createFollowCamera(phys, { exclude = null, tune = {} } = {}) {
     cam.look = [...cam.focus];
   }
 
-  cam.update = (dt, { target, focusHeight = C.height, look = [0, 0], zoom = 0 }) => {
-    cam.yaw += look[0];
+  cam.update = (dt, { target, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null }) => {
+    if (lockAt) {
+      // locked on: the view's yaw belongs to the line from the hero to the foe
+      const want = Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2]);
+      cam.yaw += angleTo(cam.yaw, want) * (1 - Math.exp(-C.lockTurn * dt));
+    } else cam.yaw += look[0];
     // leash: the hero's sideways motion across the view turns it, once the player lets go of it
     cam.idle = look[0] || look[1] ? 0 : cam.idle + dt;
-    if (cam.last && dt > 0 && cam.idle > C.leashAfter && C.leash > 0) {
+    if (!lockAt && cam.last && dt > 0 && cam.idle > C.leashAfter && C.leash > 0) {
       const vx = (target[0] - cam.last[0]) / dt; const vz = (target[2] - cam.last[2]) / dt;
       const across = vx * -Math.cos(cam.yaw) + vz * Math.sin(cam.yaw); // toward the view's right
       cam.yaw -= C.leash * across / Math.max(2, cam.cur) * dt;

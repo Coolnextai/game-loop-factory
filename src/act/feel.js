@@ -6,9 +6,10 @@
 // apply at once, are kept in this browser, and can be copied out as JSON.
 import { MOVE, derived } from './controller.js';
 import { CAMERA } from './camera.js';
+import { COMBAT } from './combat.js';
 
 const DEG = 180 / Math.PI;
-// [key, label, unit, min, max, step, on ('T' hero or 'C' camera), shown as (v) -> number, stored from (n) -> v]
+// [key, label, unit, min, max, step, on ('T' hero, 'C' camera, 'B' the fight), shown as (v) -> number, stored from (n) -> v]
 const PARAMS = [
   ['run', '跑速', 'm/s', 3.5, 8, 0.1, 'T'],
   ['sprint', '冲刺速度', 'm/s', 5, 12, 0.1, 'T'],
@@ -23,11 +24,16 @@ const PARAMS = [
   ['airAccel', '空中改方向', 'm/s²', 0, 25, 0.5, 'T'],
   ['followXZ', '镜头跟得多紧', '1/s', 3, 25, 0.5, 'C'],
   ['leash', '镜头自动转到身后', '', 0, 1.5, 0.05, 'C'],
+  ['hitstop', '打中时的停顿', 's', 0, 0.15, 0.01, 'B'],
+  ['rollSpeed', '翻滚初速', 'm/s', 5, 11, 0.1, 'B'],
+  ['parryWindow', '弹开要多准（窗口）', 's', 0.06, 0.4, 0.01, 'B'],
+  ['foeWindup', '敌人出招前摇', '×', 0.5, 2, 0.05, 'B'],
 ];
+const SOURCE = { T: MOVE, C: CAMERA, B: COMBAT };
 
 export const PRESETS = {
   轻快: { run: 6, sprint: 8.6, runUp: 0.2, stopTime: 0.14, turnRun: 8.5, turnStill: 16, jumpHeight: 1.4, apexTime: 0.38, fallMul: 1.45, apexMul: 0.6, airAccel: 10, followXZ: 12, leash: 0.4 },
-  均衡: Object.fromEntries(PARAMS.map(([k, , , , , , on]) => [k, (on === 'T' ? MOVE : CAMERA)[k]])),
+  均衡: Object.fromEntries(PARAMS.map(([k, , , , , , on]) => [k, SOURCE[on][k]])),
   沉稳: { run: 5, sprint: 7.2, runUp: 0.5, stopTime: 0.34, turnRun: 4.5, turnStill: 10, jumpHeight: 1.0, apexTime: 0.34, fallMul: 2.0, apexMul: 0.85, airAccel: 3, followXZ: 7, leash: 0.6 },
 };
 
@@ -35,8 +41,8 @@ const STORE = 'act.feel.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch { return {}; } };
 const save = (v) => { try { localStorage.setItem(STORE, JSON.stringify(v)); } catch { /* not kept */ } };
 
-export function createFeelPanel({ T, C, bar, onOpen }) {
-  const target = (on) => (on === 'T' ? T : C);
+export function createFeelPanel({ T, C, B = { ...COMBAT }, bar, onOpen }) {
+  const target = (on) => ({ T, C, B })[on];
   const values = () => Object.fromEntries(PARAMS.map(([k, , , , , , on]) => [k, +target(on)[k].toFixed(4)]));
   const apply = (v) => { for (const [k, , , , , , on] of PARAMS) if (Number.isFinite(v[k])) target(on)[k] = v[k]; };
   apply(load());

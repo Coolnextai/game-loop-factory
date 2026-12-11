@@ -37,6 +37,7 @@ export const COMBAT = {
   softAim: 4.5, softArc: 75, lockRange: 16, lockKeep: 22,
   riposte: 2, // damage times this on a foe that is parried or staggered
   respawn: 2.6, foeVanish: 2.5, foeBack: 8, dummyUp: 1.5,
+  foeWindup: 1, // the foes' windups (their warning) times this: below 1 they are quicker to read
 };
 
 // the hero's blade: a combo of three, then a heavy blow (hold the attack)
@@ -136,6 +137,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     return !hit || hit.dist > l - 0.3;
   }
   const emit = (type, e = {}) => events.push({ type, t: time, ...e });
+  const slow = (spec) => (C.foeWindup === 1 ? spec : { ...spec, windup: spec.windup * C.foeWindup });
   const spend = (f, n) => { f.stamina = Math.max(0, f.stamina - n); f.spentT = 0; };
 
   /** Does a blow from `a` (reach, arc) land on `b`? Measured from a's feet along its facing. */
@@ -417,7 +419,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (a.kind === 'shoot' && !a.fired) a.yaw += clamp(angleTo(a.yaw, yawH), -5 * dt, 5 * dt);
       // a combo goes on into its next blow
       if (a.kind === 'swing' && swingPhase(a).phase === 'recover' && def.attacks && a.step + 1 < def.attacks.length && !a.chained) {
-        a.chained = true; startSwing(f, def.attacks[a.step + 1], a.step + 1, yawH, H);
+        a.chained = true; startSwing(f, slow(def.attacks[a.step + 1]), a.step + 1, yawH, H);
       }
       return actIntent(f) || { move: [0, 0] };
     }
@@ -437,7 +439,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (def.shot) {
       const keep = def.keep;
       if (f.cool <= 0 && dist < def.notice && canSee(f, H)) {
-        f.act = { kind: 'shoot', spec: def.shot, t: 0, yaw: yawH, fired: false };
+        f.act = { kind: 'shoot', spec: slow(def.shot), t: 0, yaw: yawH, fired: false };
         f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]) + def.shot.windup;
         emit('draw', { by: f.id });
         return actIntent(f);
@@ -452,7 +454,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.retreat > 0) return go(away, { face: yawH, speedCap: def.speed * 0.8 });
     const swinging = foes.filter((g) => g.act?.kind === 'swing' && swingPhase(g.act).phase !== 'recover').length;
     if (f.cool <= 0 && heroUp && dist <= reach * 0.95 && swinging < 2 && Math.abs(angleTo(ch.yaw, yawH)) < 50 * DEG) {
-      startSwing(f, atk, 0, yawH, H);
+      startSwing(f, slow(atk), 0, yawH, H);
       f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]);
       return actIntent(f);
     }
@@ -567,7 +569,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.gone) return { pose: 'gone' };
     if (!a) {
       if (f.guard) return { pose: 'guard', t: f.guardT };
-      return f.side === 'hero' || f.aware ? { pose: 'ready' } : null;
+      // ready for a fight: a foe that has noticed the hero, or the hero with one about
+      return (f.side === 'hero' ? cb.lock || foes.some((g) => g.aware && alive(g)) : f.aware) ? { pose: 'ready' } : null;
     }
     switch (a.kind) {
       case 'swing': { const { phase, u } = swingPhase(a); return { pose: a.heavy ? 'heavy' : 'swing', swing: a.spec.swing, phase, u, step: a.step }; }
@@ -581,7 +584,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   /** The hero's fight in numbers, for the panel and the tests. */
   cb.readout = () => ({
     hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax,
-    act: H.act ? (H.act.kind === 'swing' ? `${H.act.heavy ? 'heavy' : `swing${H.act.step + 1}`}:${swingPhase(H.act).phase}` : H.act.kind) : H.guard ? 'guard' : '',
+    act: H.act?.kind === 'swing' ? `${H.act.heavy ? '重击' : `第 ${H.act.step + 1} 击`} · ${{ windup: '前摇', active: '出手', recover: '收招' }[swingPhase(H.act).phase]}` : '',
     lock: cb.lock ? cb.lock.id : null,
   });
 
