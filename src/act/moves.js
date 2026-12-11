@@ -25,6 +25,7 @@ const phasesOf = (spec, t0 = 0) => [
 ];
 const total = (s) => s.windup + s.active + s.recover;
 const ready = { pose: 'ready', anim: WEAPON.ready.anim };
+const swordGuard = (t) => ({ pose: 'guard', t, anim: WEAPON.guard.anim, at: WEAPON.guard.at, loop: WEAPON.guard.loop });
 
 /** A move that is one blow from standing, then the figure stands on. */
 function oneBlow(id, name, spec, { after = 1.3, step = 0, info = '' } = {}) {
@@ -165,7 +166,7 @@ export const MOVES = [
   {
     id: 'heavy', group: '单手剑', name: '蓄力重击', dur: 0.9 + total(heavy) + 1.4, phases: [[0, 0.9, 'charge'], ...phasesOf(heavy, 0.9)],
     at(t) {
-      if (t < 0.9) return calm('idle', 0, { t, fight: { pose: 'charge', k: Math.max(0, (t + COMBAT.chargeAfter - COMBAT.chargeMin) / (COMBAT.chargeMax - COMBAT.chargeMin)) } });
+      if (t < 0.9) return calm('idle', 0, { t, fight: { pose: 'charge', k: Math.max(0, (t + COMBAT.chargeAfter - COMBAT.chargeMin) / (COMBAT.chargeMax - COMBAT.chargeMin)), anim: heavy.anim } });
       return calm('idle', 0, { t, fight: blow(heavy, t - 0.9) || ready });
     },
   },
@@ -187,15 +188,16 @@ export const MOVES = [
       return calm('run', 5.5, { t });
     },
   },
-  { id: 'guard', group: '单手剑', name: '举刀格挡', dur: 2.4, at: (t) => calm('idle', 0, { t, fight: t > 0.3 && t < 1.9 ? { pose: 'guard', t } : ready }) },
-  { id: 'guardwalk', group: '单手剑', name: '举着格挡走', dur: 2, loop: true, at: (t) => calm('walk', 1.6, { t, fight: { pose: 'guard', t } }) },
+  { id: 'ready', group: '单手剑', name: '战斗站姿', dur: 2.5, loop: true, at: (t) => calm('idle', 0, { t, fight: ready }) },
+  { id: 'guard', group: '单手剑', name: '举刀格挡', dur: 2.4, at: (t) => calm('idle', 0, { t, fight: t > 0.3 && t < 1.9 ? swordGuard(t) : ready }) },
+  { id: 'guardwalk', group: '单手剑', name: '举着格挡走', dur: 2, loop: true, at: (t) => calm('walk', 1.6, { t, fight: swordGuard(t) }) },
   {
     id: 'block', group: '单手剑', name: '挡住一刀', dur: 1.6, phases: [[0.5, 0.5 + COMBAT.blockTime, 'block']],
-    at: (t) => calm('idle', 0, { t, fight: t >= 0.5 && t < 0.5 + COMBAT.blockTime ? { pose: 'block', u: (t - 0.5) / COMBAT.blockTime, dir: 0 } : { pose: 'guard', t } }),
+    at: (t) => calm('idle', 0, { t, fight: t >= 0.5 && t < 0.5 + COMBAT.blockTime ? { ...swordGuard(t), pose: 'block', u: (t - 0.5) / COMBAT.blockTime, dir: 0 } : swordGuard(t) }),
   },
   // the other weapons and the shield
   ...gearMoves('sword', 'shield', '剑和盾', 'shield-'),
-  ...gearMoves('axe', 'none', '双手斧', 'axe-'),
+  ...gearMoves('hammer', 'none', '双手斧锤', 'hammer-'),
   ...gearMoves('fists', 'none', '拳', 'fists-'),
   // being hit
   ...[['hurtfront', '从前面挨一刀', 0], ['hurtleft', '从左边挨一刀', Math.PI / 2], ['hurtback', '从背后挨一刀', Math.PI], ['hurtright', '从右边挨一刀', -Math.PI / 2]].map(([id, name, dir]) => ({

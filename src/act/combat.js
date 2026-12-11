@@ -61,40 +61,44 @@ export const COMBAT = {
   foeWindup: 1, // the foes' windups (their warning) times this: below 1 they are quicker to read
 };
 
-// The main-hand weapons. Each: a light combo (tap), a heavy blow (hold), the running blow (attack at
-// a run), the jump attack, the guard (what a block costs in stamina per point of damage, how wide
-// it covers, whether it stops arrows) and the stance when a fight is on. Every blow names the clip
-// it plays (anim; animFrom: where in it the blow starts); its timings are the game's, and the
-// figure warps the clip so the clip's strike falls in the active window. hands: 2 leaves no hand for
-// a shield. model: what the figure holds (none: bare fists, nothing to draw).
+// The main-hand weapons, by class (as in Skyrim: a class, not each weapon). Each: a light combo
+// (tap), a heavy blow (hold), the running blow (attack at a run), the jump attack, the guard (what a
+// block costs in stamina per point of damage, how wide it covers, whether it stops arrows) and the
+// stance when a fight is on. Every blow names what it plays (anim): '@class.blow' is a swing of the
+// class's own (swings.js; the weapon crosses the target inside the active window), any other name
+// a clip of the library (animFrom: where in it the blow starts), warped so its strike falls in the
+// active window. hands: 2 leaves no hand for a shield. model: what the figure holds (rig.js BARS;
+// none: bare fists, nothing to draw).
 export const WEAPONS = {
   sword: {
     name: '单手剑', hands: 1, model: 'sword', reach: 2.1, arc: 110,
     combo: [
-      { dmg: 2, knock: 3.5, poise: 1, windup: 0.18, active: 0.1, recover: 0.26, lunge: 2.6, swing: 'r2l', anim: 'Sword_Regular_A' },
-      { dmg: 2, knock: 3.5, poise: 1, windup: 0.17, active: 0.1, recover: 0.28, lunge: 2.6, swing: 'l2r', anim: 'Sword_Regular_B' },
-      { dmg: 3, knock: 6, poise: 2.5, windup: 0.32, active: 0.12, recover: 0.42, lunge: 3.2, swing: 'spin', anim: 'Sword_Regular_C' },
+      { dmg: 2, knock: 3.5, poise: 1, windup: 0.2, active: 0.1, recover: 0.28, lunge: 2.6, swing: 'r2l', anim: '@sword.a' },
+      { dmg: 2, knock: 3.5, poise: 1, windup: 0.18, active: 0.1, recover: 0.3, lunge: 2.6, swing: 'l2r', anim: '@sword.b' },
+      { dmg: 3, knock: 6, poise: 2.5, windup: 0.3, active: 0.11, recover: 0.45, lunge: 3.2, swing: 'down', anim: '@sword.c' },
     ],
-    heavy: { dmg: 5, knock: 9, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 4.2, swing: 'down', reach: 2.4, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
+    heavy: { dmg: 5, knock: 9, poise: 5, windup: 0.12, active: 0.13, recover: 0.5, lunge: 4.2, swing: 'down', reach: 2.4, arc: 140, anim: '@sword.heavy' },
     // at a run: the body keeps its speed through the blow (the combo goes on with its second)
-    dash: { dmg: 3, knock: 6, poise: 2, windup: 0.14, active: 0.14, recover: 0.36, lunge: 0, swing: 'thrust', reach: 2.4, arc: 120, dash: true, anim: 'Sword_Dash' },
+    dash: { dmg: 3, knock: 6, poise: 2, windup: 0.14, active: 0.12, recover: 0.36, lunge: 0, swing: 'rise', reach: 2.4, arc: 120, dash: true, anim: '@sword.dash' },
     // in the air: straight down, onto a foe below as well
-    air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.0, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
-    guard: { cost: 9, arc: 120, anim: 'Sword_Block', at: 0.45 },
-    ready: { anim: 'Sword_Idle' },
+    air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.14, active: 0.14, recover: 0.3, lunge: 0, swing: 'down', reach: 2.0, arc: 140, air: true, anim: '@sword.air' },
+    guard: { cost: 9, arc: 120, anim: '@sword.guard' },
+    ready: { anim: '@sword.ready' },
   },
-  // slow and heavy: two big blows, a long reach, hard to stand up to; the haft guards a little cheaper
-  axe: {
-    name: '双手斧', hands: 2, model: 'axe', reach: 2.5, arc: 120,
+  // two-handed axe or hammer: slow and heavy, two big blows, a long reach, hard to stand up to; the
+  // haft guards a little cheaper. The weight is in the timing: a long rise to a held top, a blow
+  // that crosses its whole arc in a blink, and a follow-through into the ground that takes its time
+  hammer: {
+    name: '双手斧锤', hands: 2, model: 'hammer', reach: 2.6, arc: 120,
     combo: [
-      { dmg: 4, knock: 6, poise: 3, windup: 0.45, active: 0.12, recover: 0.45, lunge: 2.2, swing: 'down', anim: 'TreeChopping_Loop' },
-      { dmg: 5, knock: 8, poise: 4, windup: 0.4, active: 0.14, recover: 0.55, lunge: 2.8, swing: 'spin', anim: 'Sword_Regular_C' },
+      { dmg: 4, knock: 6, poise: 3, windup: 0.5, active: 0.11, recover: 0.6, lunge: 2.2, swing: 'down', anim: '@hammer.a' },
+      { dmg: 5, knock: 8, poise: 4, windup: 0.46, active: 0.13, recover: 0.66, lunge: 2.6, swing: 'spin', anim: '@hammer.b' },
     ],
-    heavy: { dmg: 8, knock: 11, poise: 7, windup: 0.16, active: 0.14, recover: 0.6, lunge: 3.6, swing: 'down', reach: 2.8, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
-    dash: { dmg: 5, knock: 8, poise: 4, windup: 0.18, active: 0.14, recover: 0.5, lunge: 0, swing: 'down', reach: 2.7, arc: 130, dash: true, anim: 'Sword_Attack', animFrom: 0.2 },
-    air: { dmg: 5, knock: 7, poise: 4, windup: 0.14, active: 0.18, recover: 0.4, lunge: 0, swing: 'down', reach: 2.3, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
-    guard: { cost: 7, arc: 120, anim: 'Sword_Block', at: 0.45 },
-    ready: { anim: 'Sword_Idle' },
+    heavy: { dmg: 8, knock: 11, poise: 7, windup: 0.16, active: 0.13, recover: 0.8, lunge: 3.4, swing: 'down', reach: 2.9, arc: 140, anim: '@hammer.heavy' },
+    dash: { dmg: 5, knock: 8, poise: 4, windup: 0.22, active: 0.13, recover: 0.55, lunge: 0, swing: 'spin', reach: 2.8, arc: 140, dash: true, anim: '@hammer.dash' },
+    air: { dmg: 5, knock: 7, poise: 4, windup: 0.18, active: 0.14, recover: 0.5, lunge: 0, swing: 'down', reach: 2.3, arc: 140, air: true, anim: '@hammer.air' },
+    guard: { cost: 7, arc: 120, anim: '@hammer.guard' },
+    ready: { anim: '@hammer.ready' },
   },
   // quick and short: jab, cross, hook; blocking with the forearms is dear
   fists: {
@@ -137,14 +141,14 @@ export function gearOf(main = 'sword', off = 'none') {
 export const FOES = {
   dummy: { name: '木桩', hp: 20, poise: 3, speed: 0, scale: 1, rooted: true, notice: 0 },
   brute: {
-    name: '莽汉', hp: 14, poise: 8, speed: 2.6, scale: 1.25, notice: 13, armor: true, cooldown: [1.2, 2.2], weapon: 'axe',
-    attacks: [{ dmg: 3, knock: 8, poise: 4, windup: 0.8, active: 0.14, recover: 0.85, lunge: 2.4, reach: 2.6, arc: 120, swing: 'down', anim: 'TreeChopping_Loop' }],
+    name: '莽汉', hp: 14, poise: 8, speed: 2.6, scale: 1.25, notice: 13, armor: true, cooldown: [1.2, 2.2], weapon: 'hammer',
+    attacks: [{ dmg: 3, knock: 8, poise: 4, windup: 0.8, active: 0.13, recover: 0.85, lunge: 2.4, reach: 2.6, arc: 120, swing: 'down', anim: '@hammer.a' }],
   },
   skirmisher: {
     name: '游击', hp: 6, poise: 1.5, speed: 4.6, scale: 0.95, notice: 15, cooldown: [0.8, 1.6], retreat: 0.7, weapon: 'sword',
     attacks: [
-      { dmg: 1, knock: 3, poise: 1, windup: 0.38, active: 0.1, recover: 0.3, lunge: 3.2, reach: 1.9, arc: 100, swing: 'r2l', anim: 'Sword_Regular_A' },
-      { dmg: 1, knock: 4, poise: 1, windup: 0.22, active: 0.1, recover: 0.55, lunge: 3.2, reach: 1.9, arc: 100, swing: 'l2r', anim: 'Sword_Regular_B' },
+      { dmg: 1, knock: 3, poise: 1, windup: 0.38, active: 0.1, recover: 0.3, lunge: 3.2, reach: 1.9, arc: 100, swing: 'r2l', anim: '@sword.a' },
+      { dmg: 1, knock: 4, poise: 1, windup: 0.22, active: 0.1, recover: 0.55, lunge: 3.2, reach: 1.9, arc: 100, swing: 'l2r', anim: '@sword.b' },
     ],
   },
   archer: {
@@ -187,6 +191,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, gear = le
       home, homeYaw, aware: false, cool: 0, unseen: 0, orbit: 1, orbitT: 0, retreat: 0,
       gone: false, goneT: 0, rand: rng(seed * 7919 + n * 104729), buf: { attack: 0, roll: 0 }, holdT: 0,
       armed: side === 'foe', calmT: 0, airSwung: false,
+      // a foe stands in its weapon's stance when it has seen the hero (the hero's comes with gearUp)
+      ready: side === 'foe' ? WEAPONS[def.weapon]?.ready ?? null : null,
     };
     fighters.push(f);
     return f;

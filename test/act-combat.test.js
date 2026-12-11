@@ -364,20 +364,20 @@ test('what a blocked blow costs depends on what guards: a shield least, a blade 
   assert.equal(shield, FOES.brute.attacks[0].dmg * OFFHANDS.shield.guard.cost);
 });
 
-test('each weapon lands its first blow on a dummy: the fists soonest, the axe hardest; the axe reaches a dummy the fists do not', () => {
+test('each weapon lands its first blow on a dummy: the fists soonest, the hammer hardest; the hammer reaches a dummy the fists do not', () => {
   const first = (main) => {
     const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.6], yaw: 180, id: 'd' }], { gear: { main } });
     return of(events(run(sc, 1.2, (t) => ({ attack: tap(0.05)(t) }))), 'hit', 'd')[0];
   };
-  const [fists, sword, axe] = ['fists', 'sword', 'axe'].map(first);
-  assert.ok(fists && sword && axe, 'every weapon hits');
-  assert.ok(fists.t < sword.t && sword.t < axe.t, `first hit at fists ${fists.t.toFixed(2)}, sword ${sword.t.toFixed(2)}, axe ${axe.t.toFixed(2)} s`);
-  assert.ok(axe.dmg > sword.dmg && sword.dmg > fists.dmg, `damage fists ${fists.dmg}, sword ${sword.dmg}, axe ${axe.dmg}`);
+  const [fists, sword, hammer] = ['fists', 'sword', 'hammer'].map(first);
+  assert.ok(fists && sword && hammer, 'every weapon hits');
+  assert.ok(fists.t < sword.t && sword.t < hammer.t, `first hit at fists ${fists.t.toFixed(2)}, sword ${sword.t.toFixed(2)}, hammer ${hammer.t.toFixed(2)} s`);
+  assert.ok(hammer.dmg > sword.dmg && sword.dmg > fists.dmg, `damage fists ${fists.dmg}, sword ${sword.dmg}, hammer ${hammer.dmg}`);
   const reaches = (main) => {
     const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 2.7], yaw: 180, id: 'd' }], { gear: { main } });
     return of(events(run(sc, 1.5, (t) => ({ attack: tap(0.05)(t) }))), 'hit', 'd').length > 0;
   };
-  assert.equal(reaches('axe'), true, 'the axe reaches 2.7 m');
+  assert.equal(reaches('hammer'), true, 'the hammer reaches 2.7 m');
   assert.equal(reaches('fists'), false, 'the fists do not');
 });
 
@@ -402,8 +402,8 @@ test('each weapon\'s combo is as long as its table, and every blow lands', () =>
 test('equipment: a two-handed weapon leaves no hand for a shield; no change in the middle of a blow; a change puts the weapon away', () => {
   const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.6], yaw: 180 }], { gear: { main: 'sword', off: 'shield' } });
   assert.deepEqual(sc.cb.gear, { main: 'sword', off: 'shield' });
-  assert.equal(sc.cb.equip('axe', 'shield'), true);
-  assert.deepEqual(sc.cb.gear, { main: 'axe', off: 'none' });
+  assert.equal(sc.cb.equip('hammer', 'shield'), true);
+  assert.deepEqual(sc.cb.gear, { main: 'hammer', off: 'none' });
   run(sc, 0.15, (t) => ({ attack: tap(0.02)(t) }));
   assert.equal(sc.cb.hero.act?.kind, 'swing');
   assert.equal(sc.cb.equip('fists'), false, 'not mid-blow');
@@ -411,7 +411,7 @@ test('equipment: a two-handed weapon leaves no hand for a shield; no change in t
   assert.equal(sc.cb.hero.armed, true);
   assert.equal(sc.cb.equip('fists'), true);
   assert.equal(sc.cb.hero.armed, false, 'put away');
-  assert.equal(sc.cb.hero.ch.anim.gear?.main, 'axe', 'the figure is told at the next step');
+  assert.equal(sc.cb.hero.ch.anim.gear?.main, 'hammer', 'the figure is told at the next step');
   run(sc, DT);
   assert.equal(sc.cb.hero.ch.anim.gear?.main, 'fists');
 });

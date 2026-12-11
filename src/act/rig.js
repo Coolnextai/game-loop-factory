@@ -4,19 +4,28 @@
 // Same look as before: light limbs, a body in the figure's colour, dark hands
 // and feet, a dark plate for the face (which way it looks). Faces +z, the
 // hero's left is +x, about 1.8 m tall.
-// The weapons (combat.js WEAPONS / OFFHANDS) sit in the right fist along the
-// thumb (the hand bone's +z), the grip in the palm; put away, the sword hangs
-// across the back with the hilt over the right shoulder, the axe with its head
-// up over it, the shield flat on the back behind them. The shield is held by
-// its centre grip in the left fist. An archer holds a bow in the left hand.
+// The weapons are whitebox too: each class one plain bar (BARS), as long and as
+// thick as the class is, nothing more. It sits in the right fist along the
+// thumb (the hand bone's +z), the grip in the palm (a two-handed one: the left
+// fist further down the same bar, figure.js); put away, it hangs across the
+// back over the right shoulder, the shield flat on the back behind it. The
+// shield is held by its centre grip in the left fist. An archer holds a bow in
+// the left hand.
 import * as THREE from 'three';
 
 const BODY = '#eeeeee'; const DARK = '#3a3f45'; const LIMB = '#d9dde2';
-// the blade in the fist: along the hand's +z (the thumb), the grip this far along the fingers
-export const GRIP = { axis: [0, 0, 1], along: 0.085, length: 0.9 };
+// a weapon in the fist: along the hand's +z (the thumb), the grip this far along the fingers
+export const GRIP = { axis: [0, 0, 1], along: 0.085 };
+// Each weapon class: one bar from span[0] (behind the fist, the pommel or the end of the haft) to
+// span[1] (the tip) along the weapon, w across and d deep (m). The back: where the grip hangs
+// (figure space) and which way the bar runs from it.
+export const BARS = {
+  sword: { span: [-0.12, 0.95], w: 0.035, d: 0.07, back: { at: [-0.2, 1.56, -0.17], y: [0.45, -0.89, 0] } },
+  hammer: { span: [-0.45, 1.15], w: 0.06, d: 0.06, back: { at: [0.15, 0.94, -0.21], y: [-0.42, 0.9, 0] } },
+};
 
 /**
- * opts: color (the body), scale, weapon: the main weapon ('sword' | 'axe' | 'bow' | null; 'blade' is the
+ * opts: color (the body), scale, weapon: the main weapon (a class of BARS, 'bow' or null; 'blade' is the
  * sword), shield: a shield as well, all: every weapon and the shield (the hero, who can change them; the
  * figure shows the ones in use).
  */
@@ -93,14 +102,11 @@ export function createRig(lib, { color = BODY, scale = 1, weapon = null, shield 
     attach(B('spine_03'), g, new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z).setPosition(...at));
     return g;
   };
-  const want = all ? ['sword', 'axe', 'shield'] : [main, shield && 'shield'].filter(Boolean);
+  const want = all ? [...Object.keys(BARS), 'shield'] : [main, shield && 'shield'].filter(Boolean);
   for (const m of want) {
-    if (m === 'sword') {
-      // down and across to the left hip, the hilt up over the right shoulder (the hero's right is -x)
-      models.sword = { hand: inFist(bladeGroup(material), 'hand_r'), back: onTheBack(bladeGroup(material), [0.45, -0.89, 0], [-0.2, 1.56, -0.17]) };
-    } else if (m === 'axe') {
-      // the head up over the right shoulder, the haft down to the left hip
-      models.axe = { hand: inFist(axeGroup(material), 'hand_r'), back: onTheBack(axeGroup(material), [-0.42, 0.9, 0], [0.3, 0.82, -0.19]) };
+    if (BARS[m]) {
+      const b = BARS[m];
+      models[m] = { hand: inFist(barGroup(material, b), 'hand_r'), back: onTheBack(barGroup(material, b), b.back.y, b.back.at) };
     } else if (m === 'shield') {
       // gripped at its centre in the left fist. The shield clips hold the forearm across the chest
       // with the back of the fist forward: measured from Idle_Shield_Loop, what is forward then is
@@ -125,21 +131,10 @@ export function createRig(lib, { color = BODY, scale = 1, weapon = null, shield 
   return { root, bones, B, mats, models, main: main || null, inHand, onBack, rest: P };
 }
 
-// an axe: the grip at the origin, the haft along +y, the head at the far end on the edge side (+z)
-function axeGroup(material) {
+// a weapon class's bar: the grip at the origin, the bar along +y
+function barGroup(material, b) {
   const g = new THREE.Group();
-  const haft = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.08, 0.045), material('#6f5a44')); haft.position.y = 0.42; g.add(haft);
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.28, 0.26), material('#8d969e')); head.position.set(0, 0.84, 0.13); g.add(head);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.07), material(DARK)); back.position.set(0, 0.84, -0.03); g.add(back);
-  return g;
-}
-
-// a blade: the hilt at the origin, the blade along +y
-function bladeGroup(material) {
-  const g = new THREE.Group();
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.035, GRIP.length, 0.08), material('#8d969e'));
-  blade.position.y = 0.12 + GRIP.length / 2; g.add(blade);
-  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.035), material(DARK)); guard.position.y = 0.1; g.add(guard);
-  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, 0.035), material(DARK)); grip.position.y = 0.0; g.add(grip);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.span[1] - b.span[0], b.d), material('#8d969e'));
+  bar.position.y = (b.span[0] + b.span[1]) / 2; g.add(bar);
   return g;
 }

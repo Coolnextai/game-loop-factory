@@ -3,7 +3,7 @@
 // and drawn every frame with every body's position interpolated between steps.
 //   ?level=gym      which levels/<name>.json to load
 //   ?view=stairs    start at an anchor
-//   ?gear=axe       what the hero fights with (sword | axe | fists, +shield: sword+shield)
+//   ?gear=hammer    what the hero fights with (sword | hammer | fists, +shield: sword+shield)
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';

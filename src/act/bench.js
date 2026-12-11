@@ -8,14 +8,14 @@
 // library's clips as recorded.
 // ?moves=<id> opens the page on a move (&sheet=1 laid out, &t=<seconds> paused there).
 import * as THREE from 'three';
-import { createFigure, blowRates } from './figure.js';
+import { createFigure, blowRates, isClip } from './figure.js';
 import { MOVES, PHASE_NAMES, PHASE_COLORS } from './moves.js';
 import { FOES } from './combat.js';
 
 const DT = 1 / 60;
 const LOOKS = {
   hero: { color: undefined, scale: 1, weapon: 'sword', all: true },
-  brute: { color: '#cf8f7c', scale: FOES.brute.scale, weapon: 'axe' },
+  brute: { color: '#cf8f7c', scale: FOES.brute.scale, weapon: 'hammer' },
   skirmisher: { color: '#8faed1', scale: FOES.skirmisher.scale, weapon: 'blade' },
   archer: { color: '#a3c48d', scale: FOES.archer.scale, weapon: 'bow' },
 };
@@ -149,6 +149,7 @@ export function createMoveBench({ lib, bar, onOpen, onClose }) {
   function info(m) {
     if (m.raw) { const c = lib.clips[m.raw]; return `原始片段 · ${c.dur.toFixed(2)} 秒${Math.abs(c.travel) > 0.05 ? ` · 录的时候往前走了 ${c.travel.toFixed(2)} 米` : ''}`; }
     const s = m.spec;
+    if (s?.anim && !isClip(s.anim)) return `前摇 ${s.windup.toFixed(2)} 秒 · 出手 ${s.active.toFixed(2)} · 收招 ${s.recover.toFixed(2)}；自制招式 ${s.anim.slice(1)}（swings.js）`;
     if (s?.anim) {
       const r = blowRates(lib, s);
       return `前摇 ${s.windup.toFixed(2)} 秒 · 出手 ${s.active.toFixed(2)} · 收招 ${s.recover.toFixed(2)}；片段 ${s.anim}，前摇按 ${r.windup.toFixed(2)} 倍速放`;

@@ -13,7 +13,7 @@ import { createFigure } from './figure.js';
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 export const FOE_LOOK = {
   dummy: { color: '#d4b98c', weapon: null },
-  brute: { color: '#cf8f7c', weapon: 'axe' },
+  brute: { color: '#cf8f7c', weapon: 'hammer' },
   skirmisher: { color: '#8faed1', weapon: 'sword' },
   archer: { color: '#a3c48d', weapon: 'bow' },
 };

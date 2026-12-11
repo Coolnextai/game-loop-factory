@@ -8,7 +8,7 @@ import { WEAPONS, OFFHANDS, gearOf } from './combat.js';
 const KEY = 'glf-act-gear';
 const ABOUT = {
   sword: '三连击，出手快，距离中等',
-  axe: '双手：两下重劈，慢但重、够得远，打得动莽汉',
+  hammer: '双手：慢，但每一下都重、够得远，打得动莽汉；举到顶会停一下，砍完收不住',
   fists: '双手：刺拳、直拳、勾拳，最快但最短，格挡最费体力',
   none: '格挡只挡近战，挡不住箭',
   shield: '举盾挡得更宽、更省体力，正面能挡箭；跑着攻击是盾冲',
