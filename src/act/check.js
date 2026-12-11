@@ -1,11 +1,14 @@
 // `glf act check`: everything to run after changing the whitebox runtime, in one go.
-//   1. the runtime's tests (test/act.test.js, test/act-combat.test.js, test/act-anim.test.js, test/act-nav.test.js)
+//   1. the runtime's tests (test/act.test.js, test/act-combat.test.js, test/act-anim.test.js, test/act-nav.test.js,
+//      test/act-look.test.js: the weapon out of the body through the real fight)
 //   2. the ability table, measured again and compared with src/act/abilities.json (what
 //      levels are built to; `glf act abilities --save` updates it once a change is meant)
 //   3. a bundle for the app page (three.js and Rapier from jsDelivr)
 //   4. that bundle played on a phone and in a sandboxed desktop frame (scripts/act-pagecheck.mjs)
 //   5. the side views of the poses on one sheet, for a person to look at (scripts/act-poses.mjs)
-// 4 and 5 need Playwright with Chromium; without it they are skipped and say so.
+//   6. the fight from the game's camera and from the side, each weapon class on its own sheet
+//      (scripts/act-fightsheet.mjs): look at them before showing a change to the fight to anyone
+// 4 to 6 need Playwright with Chromium; without it they are skipped and say so.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,7 +29,7 @@ export async function runActCheck({ log = console.log, out = path.join(os.tmpdir
   const done = (name, ok, note = '') => { results.push([name, ok]); log(`${ok === null ? '跳过' : ok ? '通过' : '没过'}  ${name}${note ? `：${note}` : ''}`); };
 
   // 1. tests
-  const t = node(['--test', '--test-concurrency=1', 'test/act.test.js', 'test/act-combat.test.js', 'test/act-anim.test.js', 'test/act-nav.test.js']);
+  const t = node(['--test', '--test-concurrency=1', 'test/act.test.js', 'test/act-combat.test.js', 'test/act-anim.test.js', 'test/act-nav.test.js', 'test/act-look.test.js']);
   const num = (k) => Number(new RegExp(`^# ${k} (\\d+)`, 'm').exec(t.stdout)?.[1] ?? NaN);
   const failed = [...t.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map((m) => m[1]);
   done('测试', t.status === 0, `${num('pass')}/${num('tests')}${failed.length ? `，没过：${failed.join('；')}` : ''}`);
@@ -51,12 +54,16 @@ export async function runActCheck({ log = console.log, out = path.join(os.tmpdir
   if (!hasPlaywright()) {
     done('页面检查', null, '没装 Playwright');
     done('姿势侧视图', null, '没装 Playwright');
+    done('战斗分解图', null, '没装 Playwright');
   } else {
     const pc = node(['scripts/act-pagecheck.mjs', bundle, path.join(out, 'page')]);
     const bad = pc.stdout.split('\n').filter((l) => l.startsWith('FAIL'));
     done('页面检查（手机横竖屏、桌面沙箱框）', pc.status === 0, bad.length ? bad.join('；') : (pc.status === 0 ? '' : (pc.stderr || pc.stdout).trim().split('\n').slice(-3).join(' ')));
     const ps = node(['scripts/act-poses.mjs', path.join(out, 'poses')]);
     done('姿势侧视图', ps.status === 0, ps.status === 0 ? path.join(out, 'poses', 'poses.png') : (ps.stderr || ps.stdout).trim().split('\n').slice(-3).join(' '));
+    const fs1 = node(['scripts/act-fightsheet.mjs', path.join(out, 'fight')]);
+    const fs2 = fs1.status === 0 ? node(['scripts/act-fightsheet.mjs', path.join(out, 'fight'), '--side']) : fs1;
+    done('战斗分解图（游戏镜头和侧面）', fs2.status === 0, fs2.status === 0 ? path.join(out, 'fight') : (fs2.stderr || fs2.stdout).trim().split('\n').slice(-3).join(' '));
   }
   const ok = results.every(([, r]) => r !== false);
   log(ok ? `都过了。要发布的页面在 ${bundle}` : '有没过的，先别发布。');

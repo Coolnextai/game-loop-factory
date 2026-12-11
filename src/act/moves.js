@@ -17,7 +17,7 @@ function blow(spec, t, step = 0, extra = {}) {
   if (t < 0 || t >= W + A + R) return null;
   const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / R];
   const drawing = spec.draw && phase === 'windup' && t < W * 0.5 ? Math.max(0.001, t / (W * 0.5)) : 0;
-  return { pose: spec.heavyBlow ? 'heavy' : 'swing', swing: spec.swing, phase, u, step, air: !!spec.air, dash: !!spec.dash, drawing, anim: spec.anim, animFrom: spec.animFrom, w: [W, A, R], ...extra };
+  return { pose: spec.heavyBlow ? 'heavy' : 'swing', swing: spec.swing, phase, u, step, air: !!spec.air, dash: !!spec.dash, drawing, anim: spec.anim, animFrom: spec.animFrom, hold: spec.hold, w: [W, A, R], ...extra };
 }
 const phasesOf = (spec, t0 = 0) => [
   [t0, t0 + spec.windup, 'windup'], [t0 + spec.windup, t0 + spec.windup + spec.active, 'active'],

@@ -1,8 +1,8 @@
 // The animated figure (src/act/figure.js on the clips of src/act/anim/ual.json):
-// the clips decode to what was recorded, every blow names a clip or a swing of
-// its class's own and strikes in its active window (a made swing: the weapon's
-// tip at its fastest there; a two-handed one held in both fists all the way),
-// the weapons are plain bars, every move of the move bench plays without falling apart,
+// the clips decode to what was recorded, every blow names an animator's clip and
+// strikes in its active window (the weapon's tip, or the fist, at its fastest
+// there), a two-handed weapon is held in both fists, the weapons are plain bars,
+// every move of the move bench plays without falling apart,
 // the feet stand on flat ground and on slopes, a blow from behind throws the
 // body forward, and the blade is in the hand or on the back as it should be.
 import { test } from 'node:test';
@@ -10,9 +10,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { loadLibrary, sample, newPose } from '../src/act/clips.js';
-import { createFigure, blowRates, blowTimes, BLOW_CLIPS, isClip } from '../src/act/figure.js';
-import { swingName, swingAt, SWINGS } from '../src/act/swings.js';
-import { BARS } from '../src/act/rig.js';
+import { createFigure, blowRates, blowTimes, BLOW_CLIPS } from '../src/act/figure.js';
+import { BARS, GRIP } from '../src/act/rig.js';
 import { WEAPONS, OFFHANDS, FOES } from '../src/act/combat.js';
 import { MOVES } from '../src/act/moves.js';
 
@@ -33,92 +32,101 @@ test('clips: they decode to what was recorded (how far the root travels, unit ro
   }
 });
 
-// every weapon's blows, the shield charge, the foes'
+// every weapon's blows, the shield charge, the foes': [name, blow, who, the weapon class in the fist]
 const blows = [
-  ...Object.values(WEAPONS).flatMap((W) => [
-    ...W.combo.map((s, i) => [`${W.name} 第 ${i + 1} 击`, s, 'hero']), [`${W.name} 重击`, W.heavy, 'hero'], [`${W.name} 冲刺攻击`, W.dash, 'hero'], [`${W.name} 跳劈`, W.air, 'hero'],
+  ...Object.entries(WEAPONS).flatMap(([cls, W]) => [
+    ...W.combo.map((s, i) => [`${W.name} 第 ${i + 1} 击`, s, 'hero', cls]), [`${W.name} 重击`, W.heavy, 'hero', cls], [`${W.name} 冲刺攻击`, W.dash, 'hero', cls], [`${W.name} 跳劈`, W.air, 'hero', cls],
   ]),
-  ['盾冲', OFFHANDS.shield.dash, 'hero'],
-  ...FOES.brute.attacks.map((s) => ['莽汉', s, 'foe']), ...FOES.skirmisher.attacks.map((s) => ['游击', s, 'foe']),
+  ['盾冲', OFFHANDS.shield.dash, 'hero', 'sword'],
+  ...FOES.brute.attacks.map((s) => ['莽汉', s, 'foe', FOES.brute.weapon || 'hammer']), ...FOES.skirmisher.attacks.map((s) => ['游击', s, 'foe', 'sword']),
 ];
+const modelOf = (cls) => (BARS[cls] ? cls : null);
 
-const clipBlows = blows.filter(([, s]) => isClip(s.anim));
-const madeBlows = blows.filter(([, s]) => !isClip(s.anim));
-
-test('blows: each names a clip or a swing of its own that is there; a clip is played near the speed it was recorded at (a foe\'s long warning may hold the raised blade)', () => {
-  assert.ok(madeBlows.length >= 12, 'the sword and the hammer swing their own way');
-  for (const [name, s] of madeBlows) for (const p of [0, 1, 1.5, 2, 3]) assert.ok(swingAt(s.anim, p), `${name}: no swing ${s.anim}`);
-  for (const [name, s, who] of clipBlows) {
+test('blows: each names an animator\'s clip that is there, played near the speed it was recorded at (a hold keeps the weapon still at the top; a foe\'s long warning may hold it too); the classes do not share their blows', () => {
+  for (const [name, s, who] of blows) {
     assert.ok(lib.clips[s.anim]?.strike, `${name}: clip ${s.anim} has no strike`);
     const r = blowRates(lib, s);
     if (who === 'hero') assert.ok(r.windup >= 0.75 && r.windup <= 1.6, `${name}: windup played at ${r.windup.toFixed(2)}×`);
     else assert.ok(r.windup <= 1.6, `${name}: windup played at ${r.windup.toFixed(2)}×`);
     assert.ok(r.active >= 0.5 && r.active <= 1.6, `${name}: active played at ${r.active.toFixed(2)}×`);
   }
+  // the sword's and the hammer's combos, heavies and dashes are not the same clips
+  const own = (W) => new Set([...W.combo, W.heavy, W.dash].map((b) => b.anim));
+  const a = own(WEAPONS.sword); const b = own(WEAPONS.hammer);
+  assert.deepEqual([...a].filter((x) => b.has(x)), [], 'the sword and the hammer share a blow');
+  // the heavy class waits at the top of its rise
+  assert.ok(WEAPONS.hammer.combo.every((c) => c.hold > 0), 'the hammer holds at the top');
 });
 
 test('blows: the clip\'s strike (the hand at its fastest) falls in the blow\'s active window, in the game\'s own timing', () => {
-  for (const [name, s] of clipBlows) {
+  for (const [name, s, , cls] of blows) {
     // (the shield charge strikes with the whole body: no hand to time)
     if (BLOW_CLIPS[s.anim].body) continue;
-    const fig = createFigure(lib, { weapon: 'blade' });
+    const model = modelOf(cls); const fig = createFigure(lib, { weapon: model });
     const T = blowTimes(lib, s.anim, s.animFrom);
+    // KayKit's blows were timed on the weapon's tip, the library's on the hand
+    const tipped = s.anim.startsWith('KK_') && model;
     const hand = `hand_${lib.clips[s.anim].strike.hand || 'r'}`;
+    const at0 = () => {
+      if (!tipped) return fig.joint(hand);
+      const m = fig.rig.models[model].hand; m.updateWorldMatrix(true, false);
+      return new THREE.Vector3(0, BARS[model].span[1], 0).applyMatrix4(m.matrixWorld);
+    };
     // the striking hand's speed over the blow, as the figure plays it
     let prev = null; let best = 0; let at = 0;
     const total = s.windup + s.active + s.recover;
     for (let t = 0; t < total; t += DT) {
       const W = s.windup; const A = s.active;
       const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / s.recover];
-      const anim = { pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'swing', phase, u, step: 0, anim: s.anim, animFrom: s.animFrom, w: [W, A, s.recover] } };
+      const anim = { pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, gear: { main: cls, off: 'none' }, fight: { pose: 'swing', phase, u, step: 0, anim: s.anim, animFrom: s.animFrom, hold: s.hold, w: [W, A, s.recover] } };
       fig.update(anim, DT, { pos: [0, 0, 0], yaw: 0, ground: flat });
-      const h = fig.joint(hand);
+      const h = at0();
       if (prev && t > 0.05) { const v = h.distanceTo(prev) / DT; if (v > best) { best = v; at = t; } }
       prev = h;
     }
-    assert.ok(at >= s.windup - 0.06 && at <= s.windup + s.active + 0.06, `${name}: the hand is fastest at ${at.toFixed(2)} s, the blow is active ${s.windup.toFixed(2)}–${(s.windup + s.active).toFixed(2)} s (clip strike ${T.t1 + 0.05} s)`);
+    assert.ok(at >= s.windup - 0.06 && at <= s.windup + s.active + 0.06, `${name}: the ${tipped ? 'tip' : 'hand'} is fastest at ${at.toFixed(2)} s, the blow is active ${s.windup.toFixed(2)}–${(s.windup + s.active).toFixed(2)} s (clip strike ${T.t1 + 0.05} s)`);
   }
 });
 
-/** A made blow played from its start (a heavy one let go from the charge): the weapon's tip (figure space), the left fist's distance off the bar, each frame. */
-function playMade(s, cls, heavy = false) {
-  const fig = createFigure(lib, { weapon: cls });
-  const out = []; const total = s.windup + s.active + s.recover;
-  for (let t = 0; t < total; t += DT) {
-    const [phase, u] = t < s.windup ? ['windup', t / s.windup] : t < s.windup + s.active ? ['active', (t - s.windup) / s.active] : ['recover', (t - s.windup - s.active) / s.recover];
-    fig.update({ pose: s.air ? 'fall' : 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, gear: { main: cls, off: 'none' }, fight: { pose: heavy ? 'heavy' : 'swing', phase, u, step: 0, air: !!s.air, anim: s.anim, w: [s.windup, s.active, s.recover] } }, DT, { pos: [0, 0, 0], yaw: 0, ground: flat });
-    const m = fig.rig.models[cls].hand; m.updateWorldMatrix(true, false);
-    const tip = new THREE.Vector3(0, BARS[cls].span[1], 0).applyMatrix4(m.matrixWorld);
-    const g0 = new THREE.Vector3().applyMatrix4(m.matrixWorld); const ax = new THREE.Vector3(0, 1, 0).applyMatrix4(m.matrixWorld).sub(g0);
-    const rel = fig.joint('hand_l').sub(g0); const off = rel.addScaledVector(ax, -rel.dot(ax)).length();
-    out.push({ t, tip, off, visible: m.visible });
-  }
-  return out;
+/** The left fist's grip off the haft's line (m): a two-handed weapon is held in both fists. */
+function leftOff(fig) {
+  const hr = fig.rig.root.getObjectByName('hand_r'); const hl = fig.rig.root.getObjectByName('hand_l');
+  hr.updateWorldMatrix(true, false); hl.updateWorldMatrix(true, false);
+  const qr = hr.getWorldQuaternion(new THREE.Quaternion()); const ql = hl.getWorldQuaternion(new THREE.Quaternion());
+  const aim = new THREE.Vector3(...GRIP.axis).applyQuaternion(qr);
+  const gr = new THREE.Vector3(0, GRIP.along, 0).applyQuaternion(qr).add(hr.getWorldPosition(new THREE.Vector3()));
+  const gl = new THREE.Vector3(0, GRIP.along, 0).applyQuaternion(ql).add(hl.getWorldPosition(new THREE.Vector3())).sub(gr);
+  return { off: gl.addScaledVector(aim, -gl.dot(aim)).length(), along: new THREE.Vector3(0, GRIP.along, 0).applyQuaternion(ql).add(hl.getWorldPosition(new THREE.Vector3())).sub(gr).dot(aim) };
 }
 
-test('made swings: the weapon\'s tip is fastest inside the active window, at a speed a swing could have', () => {
-  for (const [name, s] of madeBlows) {
-    const cls = swingName(s.anim)[0];
-    const fr = playMade(s, cls, name.endsWith('重击'));
-    let best = 0; let at = 0;
-    for (let i = 3; i < fr.length; i++) { const v = fr[i].tip.distanceTo(fr[i - 1].tip) / DT; if (v > best) { best = v; at = fr[i].t; } }
-    assert.ok(fr.every((f) => f.visible && Number.isFinite(f.tip.x + f.tip.y + f.tip.z)), `${name}: the weapon is shown and where it should be`);
-    assert.ok(at >= s.windup - 0.04 && at <= s.windup + s.active + 0.04, `${name}: the tip is fastest at ${at.toFixed(2)} s, the blow is active ${s.windup.toFixed(2)}–${(s.windup + s.active).toFixed(2)} s`);
-    assert.ok(best > 8 && best < 70, `${name}: the tip moves at ${best.toFixed(1)} m/s at its fastest`);
+test('two-handed: both fists on the haft through every blow, the guard and the stance, standing and running', () => {
+  const W = WEAPONS.hammer;
+  const seqs = [
+    ...[...W.combo, W.heavy, W.dash].map((s) => ['swing', s]),
+    ['guard', W.guard], ['ready', W.ready],
+  ];
+  for (const [pose, s] of seqs) for (const speed of [0, 5.5]) {
+    if (pose === 'swing' && speed) continue;
+    const fig = createFigure(lib, { weapon: 'hammer' });
+    let worst = 0; let at = 0;
+    const total = pose === 'swing' ? s.windup + s.active + s.recover : 1.2;
+    for (let t = 0; t < total; t += DT) {
+      let f;
+      if (pose === 'swing') {
+        const [phase, u] = t < s.windup ? ['windup', t / s.windup] : t < s.windup + s.active ? ['active', (t - s.windup) / s.active] : ['recover', (t - s.windup - s.active) / s.recover];
+        f = { pose: 'swing', phase, u, step: 0, anim: s.anim, animFrom: s.animFrom, hold: s.hold, w: [s.windup, s.active, s.recover] };
+      } else f = { pose, t, anim: s.anim, at: s.at, loop: s.loop };
+      fig.update({ pose: speed ? 'run' : 'idle', speed, t, acc: 0, turn: 0, armed: true, gear: { main: 'hammer', off: 'none' }, fight: f }, DT, { pos: [0, 0, 0], yaw: 0, ground: flat });
+      const { off } = leftOff(fig);
+      if (t > 0.1 && off > worst) { worst = off; at = t; }
+    }
+    // (the palm within the haft's own half-width of its line: the fist is round it)
+    assert.ok(worst < 0.03, `${pose} ${s.anim}${speed ? ' running' : ''}: the left fist is ${worst.toFixed(3)} m off the haft at ${at.toFixed(2)} s`);
   }
-});
-
-test('made swings: a two-handed weapon is held in both fists through every blow; the heavy one stays down after it', () => {
-  for (const [name, s] of madeBlows.filter(([, b]) => SWINGS[swingName(b.anim)[0]].hands === 2)) {
-    const fr = playMade(s, swingName(s.anim)[0], name.endsWith('重击'));
-    const worst = Math.max(...fr.map((f) => f.off));
-    // (the wrist is a hand's length from the bar it grips)
-    assert.ok(worst < 0.16, `${name}: the left fist comes ${worst.toFixed(3)} m off the haft`);
-  }
-  // the sledgehammer's first blow ends with its head on the ground well ahead, and stays there a while
-  const hm = WEAPONS.hammer.combo[0]; const fr = playMade(hm, 'hammer');
-  const after = fr.filter((f) => f.t > hm.windup + hm.active + 0.2 * hm.recover && f.t < hm.windup + hm.active + 0.55 * hm.recover);
-  assert.ok(after.every((f) => f.tip.y < 0.25 && f.tip.z > 0.9), `the head stays down ahead: ${after.map((f) => `${f.tip.y.toFixed(2)}/${f.tip.z.toFixed(2)}`).join(' ')}`);
+  // out of a fight, just carrying it
+  const fig = createFigure(lib, { weapon: 'hammer' });
+  for (let t = 0; t < 1; t += DT) fig.update({ pose: 'run', speed: 5.5, t, acc: 0, turn: 0, armed: true, gear: { main: 'hammer', off: 'none' }, fight: null }, DT, { pos: [0, 0, 0], yaw: 0, ground: flat });
+  assert.ok(leftOff(fig).off < 0.03, 'running with it out: both fists on the haft');
 });
 
 test('weapons are whitebox: each class is one plain bar, the two-handed one longer and thicker', () => {

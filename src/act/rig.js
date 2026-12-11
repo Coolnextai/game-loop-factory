@@ -21,7 +21,8 @@ export const GRIP = { axis: [0, 0, 1], along: 0.085 };
 // (figure space) and which way the bar runs from it.
 export const BARS = {
   sword: { span: [-0.12, 0.95], w: 0.035, d: 0.07, back: { at: [-0.2, 1.56, -0.17], y: [0.45, -0.89, 0] } },
-  hammer: { span: [-0.45, 1.15], w: 0.06, d: 0.06, back: { at: [0.15, 0.94, -0.21], y: [-0.42, 0.9, 0] } },
+  // (the right fist at the end of the haft, the left one further up it: KayKit's two-handed grip)
+  hammer: { span: [-0.06, 1.45], w: 0.06, d: 0.06, back: { at: [0.28, 0.66, -0.21], y: [-0.42, 0.9, 0] } },
 };
 
 /**
