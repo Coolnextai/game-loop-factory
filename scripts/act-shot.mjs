@@ -15,7 +15,8 @@ async function loadPlaywright() {
 const { chromium } = await loadPlaywright();
 
 const args = process.argv.slice(2);
-const out = path.resolve(args.find((a) => !a.startsWith('--')) || 'act-shots');
+// the out dir: the first argument that is not an option or an option's value
+const out = path.resolve(args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--'))) || 'act-shots');
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const level = opt('level', 'gym'); const scale = Number(opt('scale', 1)); const only = opt('only', '')?.split(',').filter(Boolean);
 await fs.mkdir(out, { recursive: true });
