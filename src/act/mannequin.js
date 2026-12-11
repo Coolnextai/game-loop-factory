@@ -175,7 +175,7 @@ export function createMannequin({ color = BODY, scale = 1, weapon = null } = {})
 // from the line of the forearm.
 function neutral() {
   return {
-    hipY: 0, hipZ: 0, pitch: 0, roll: 0, lean: 0, head: 0, twist: 0, wr: 1.0,
+    hipY: 0, hipZ: 0, pitch: 0, roll: 0, lean: 0, head: 0, twist: 0, wr: 0.35,
     lSh: 0, lShOut: 0.08, lEl: 0.15, rSh: 0, rShOut: 0.08, rEl: 0.15,
     lHip: 0, lHipOut: 0, lKnee: 0.05, lAnk: 0, rHip: 0, rHipOut: 0, rKnee: 0.05, rAnk: 0,
   };
@@ -334,8 +334,8 @@ function poseFor(a, g, dt, weapon) {
   if (moving || a.pose === 'crouchWalk') p.lean += clamp((a.slopeAlong || 0) * 0.6, -0.12, 0.4);
   // bank into a turn as hard as the turn pulls (speed times turn rate)
   if (moving) p.roll = clamp(-a.speed * a.turn * 0.012, -0.3, 0.3);
-  // holding a blade: the right forearm carries it forward
-  if (weapon === 'blade' && !['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'swim'].includes(a.pose)) { p.rEl = Math.max(p.rEl, 0.7); p.rSh = p.rSh * 0.6 + 0.15; }
+  // holding a blade, out of a fight: carried low, the tip down and ahead
+  if (weapon === 'blade' && !['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'swim'].includes(a.pose)) { p.rEl = Math.max(p.rEl, 0.45); p.rSh = p.rSh * 0.6 + 0.1; }
   if (a.fight) fightPose(p, a.fight, a, weapon);
   return p;
 }
