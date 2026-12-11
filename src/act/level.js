@@ -13,12 +13,27 @@
 //     { kind: 'mover',  at, size, path: [[dx, dy, dz], ...], period }  goes along the path and back
 //     { kind: 'label',  at, text }
 //     { kind: 'foe',    at, type: dummy|brute|skirmisher|archer, yaw?, id? }   (combat.js)
+//   mechanisms (mechs.js), each with an id:
+//     { kind: 'door',       id, at, size?: [w, h, d], yaw?, key?: keyId, by?: [switch/plate ids] }
+//     { kind: 'key',        id, at, name? }          picked up by walking into it
+//     { kind: 'switch',     id, at, yaw? }           a post: a blow turns it on (it stays on)
+//     { kind: 'plate',      id, at, size?: [w, d] }  down while the hero or a crate stands on it
+//     { kind: 'crate',      id, at, size?: [s, s, s] }   pushed by walking into it, along one axis
+//     { kind: 'breakable',  id, at, size?, yaw?, hp? }   a wall that blows break (a heavy one counts 2)
+//     { kind: 'checkpoint', id, at, yaw? }           where the hero comes back after falling down
+//     { kind: 'goal',       id, at }                 the end
 //   ],
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
 // }
 // `at` is the center of a piece's bottom face; yaw is in degrees around +y.
 
 export const DEG = Math.PI / 180;
+
+/** The mechanisms' default sizes ([w, h, d]; a plate [w, d]; null: no size). */
+export const MECH_SIZES = {
+  door: [4, 5, 0.4], key: null, switch: null, plate: [1.6, 1.6], crate: [1.2, 1.2, 1.2],
+  breakable: [4, 5, 0.4], checkpoint: null, goal: null,
+};
 
 function rotY([x, y, z], yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
@@ -30,7 +45,7 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export function buildLevel(spec) {
   const out = {
     name: spec.name || 'level', spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
-    solids: [], waters: [], movers: [], labels: [], foes: [], views: {}, killY: spec.killY ?? -30,
+    solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], views: {}, killY: spec.killY ?? -30,
   };
   let n = 0;
   const solid = (s) => { out.solids.push({ id: s.id || `p${n++}`, tag: 'solid', yaw: 0, ...s }); };
@@ -71,6 +86,10 @@ export function buildLevel(spec) {
       out.foes.push({ id: p.id, type: p.type, at, yaw });
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
+    } else if (MECH_SIZES[p.kind] !== undefined) {
+      if (!p.id) throw new Error(`a ${p.kind} needs an id`);
+      if (out.mechs.some((m) => m.id === p.id)) throw new Error(`two mechanisms are called ${p.id}`);
+      out.mechs.push({ ...p, at, yaw, size: p.size || MECH_SIZES[p.kind] });
     } else {
       throw new Error(`unknown piece kind: ${p.kind}`);
     }

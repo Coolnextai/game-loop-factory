@@ -1,6 +1,6 @@
-// Rapier world for a whitebox level: fixed colliders for the solids and
-// the movers (moved by hand each step), and the queries the character and the
-// camera need. Rapier is passed in (the browser and Node load it differently).
+// Rapier world for a whitebox level: fixed colliders for the solids, the
+// movers (moved by hand each step) and the mechanisms' boxes (mechs.js), and
+// the queries the character, the camera and the mechanisms need. Rapier is passed in (the browser and Node load it differently).
 import { moverAt, waterAt } from './level.js';
 
 const quatY = (yaw) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
@@ -101,6 +101,26 @@ export function createPhysics(R, level) {
     },
 
     waterAt: (p) => waterAt(level, p),
+
+    /** A box the mechanisms move by hand (a door, a crate, a breakable wall, a switch's post); at: bottom-centre. */
+    addBox(meta, at, half, yaw = 0) {
+      const c = world.createCollider(R.ColliderDesc.cuboid(...half).setTranslation(at[0], at[1] + half[1], at[2]).setRotation(quatY(yaw)).setFriction(0));
+      info.set(c.handle, meta);
+      return c;
+    },
+    /** Puts such a box's bottom-centre at p. */
+    placeBox(c, p, half) { c.setTranslation({ x: p[0], y: p[1] + half[1], z: p[2] }); },
+
+    /** What overlaps a box (bottom-centre at, half extents, yaw), but `exclude`: [{ tag, id, body }]. */
+    overlaps(at, half, yaw = 0, exclude = null) {
+      const out = [];
+      world.intersectionsWithShape(
+        { x: at[0], y: at[1] + half[1], z: at[2] }, quatY(yaw), new R.Cuboid(...half),
+        (c) => { const m = info.get(c.handle) || {}; out.push({ tag: m.tag || 'solid', id: m.id, body: bodies.has(c.handle) }); return true; },
+        R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined,
+      );
+      return out;
+    },
 
     /** Collider outlines for the debug view: { vertices, colors } from Rapier. */
     debugLines() { return world.debugRender(); },

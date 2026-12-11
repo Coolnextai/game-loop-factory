@@ -137,7 +137,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const foes = fighters.filter((f) => f.side === 'foe');
 
   const cb = {
-    C, fighters, hero: H, foes, arrows, events, lock: null,
+    C, fighters, hero: H, foes, arrows, events, lock: null, strikables: null,
     respawnAt: { at: [...level.spawn], yaw: level.spawnYaw },
     get time() { return time; },
   };
@@ -181,6 +181,23 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (d - b.ch.T.radius > reach || dy < -low || dy > 1.8) return false;
     if (d < a.ch.T.radius + b.ch.T.radius + 0.15) return true; // body to body: always
     return Math.abs(angleTo(a.ch.yaw, Math.atan2(dx, dz))) <= (arc / 2) * DEG;
+  }
+
+  /** The same for a spot in the level (the near side of a wall, a switch's post). */
+  function reachesPoint(a, q, reach, arc, low = 1.2) {
+    const dx = q[0] - a.ch.feet[0]; const dz = q[2] - a.ch.feet[2]; const dy = q[1] - a.ch.feet[1];
+    const d = hyp(dx, dz);
+    if (d > reach || dy < -low || dy > 1.8) return false;
+    if (d < a.ch.T.radius + 0.15) return true;
+    return Math.abs(angleTo(a.ch.yaw, Math.atan2(dx, dz))) <= (arc / 2) * DEG;
+  }
+  /** Nothing but the thing itself (id) between a's chest and the spot q, at chest height. */
+  function clearTo(a, q, id) {
+    const o = chest(a); const t = [q[0], o[1], q[2]];
+    const d = [t[0] - o[0], 0, t[2] - o[2]]; const l = Math.hypot(...d);
+    if (l < 1e-3) return true;
+    const hit = phys.ray(o, [d[0] / l, 0, d[2] / l], l + 0.05, a.ch.collider);
+    return !hit || hit.id === id || hit.dist > l - 0.05;
   }
 
   function startSwing(f, spec, step, yaw, target) {
@@ -629,6 +646,19 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         if (!inReach(f, g, reach, arc, a.spec.air ? 2.2 : 1.2) || !clearLine(f, g)) continue;
         a.hit.add(g.id);
         if (land(f, g, a.spec, f.ch.feet) === 'parry') break;
+      }
+      // the hero's blows land on the level too: switches, breakable walls (mechs.js)
+      if (f === H && cb.strikables) {
+        for (const s of cb.strikables()) {
+          const key = `mech:${s.id}`;
+          if (a.hit.has(key)) continue;
+          const q = s.point(f.ch.feet);
+          if (!reachesPoint(f, q, reach, arc, a.spec.air ? 2.2 : 1.2) || !clearTo(f, q, s.id)) continue;
+          a.hit.add(key);
+          f.freeze = Math.max(f.freeze, C.hitstop);
+          s.hit({ heavy: a.heavy, by: f.id });
+          emit('strike', { by: f.id, to: s.id });
+        }
       }
     }
     stepArrows(dt);

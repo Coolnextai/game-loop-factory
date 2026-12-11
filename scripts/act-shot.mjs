@@ -1,6 +1,6 @@
 // Screenshots of the whitebox runtime, for review: each anchor of a level,
-// plus a few moves played with real key presses.
-//   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id]
+// plus a few moves, the fight and the mechanisms corridor played with real key presses.
+//   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id|moves|fight|mechs]
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -94,6 +94,43 @@ if (!only?.length || only.includes('fight')) {
   await page.waitForFunction(() => window.__act.cb.foes.find((f) => f.id === 'archer').act?.kind === 'shoot', null, { timeout: 15000 });
   await wait(500); await shot('fight-archer-draw');
   await goTo('brawl'); await wait(200); await page.keyboard.press('KeyQ'); await wait(3500); await shot('fight-brawl');
+}
+if (!only?.length || only.includes('mechs')) {
+  // the mechanisms corridor, played with key presses: the key and its door, the switch, a crate onto
+  // the plate, the breakable wall, a crate under the 4.2 m ledge and up to the goal
+  const put = (at, yaw) => page.evaluate(([p, y]) => { window.__act.ch.teleport(p, y); }, [at, yaw]);
+  const cam = (yaw, pitch, dist) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
+  const until = (fn, ms = 8000) => page.waitForFunction(fn, null, { timeout: ms });
+  await goTo('mechs'); await page.keyboard.press('KeyR'); await goTo('mechs'); await wait(300);
+  await cam(Math.PI, 0.5, 11); await wait(500); await shot('mech-overview');
+  await cam(Math.PI, 0.25, 5.5);
+  await page.keyboard.down('KeyW'); await until(() => window.__act.mx.byId.get('gym-key').done); await shot('mech-key');
+  await until(() => window.__act.mx.byId.get('gym-keydoor').drop > 2); await page.keyboard.up('KeyW'); await shot('mech-keydoor'); await wait(600);
+  await put([49.8, 0, 6.5], -Math.PI / 2); await cam(-Math.PI / 2 + 1.2, 0.2, 4.5); await wait(300);
+  await page.keyboard.press('KeyJ'); await wait(160); await shot('mech-switch-strike');
+  await wait(500); await shot('mech-switch-on');
+  // (W goes the way the view looks: behind the hero until the crate gives, then to the side for the shot)
+  await put([49.4, 0, 0.1], Math.PI); await cam(Math.PI, 0.25, 5.5); await wait(300);
+  await page.keyboard.down('KeyW'); await until(() => window.__act.mx.byId.get('gym-crate-a').pos[2] < -1.3);
+  await cam(Math.PI - 0.6, 0.3, 5.5); await wait(700); await shot('mech-push');
+  await until(() => window.__act.mx.byId.get('gym-plate').down, 10000); await wait(600); await page.keyboard.up('KeyW');
+  await cam(Math.PI - 0.5, 0.35, 7); await wait(300); await shot('mech-plate');
+  await put([50, 0, -10.8], Math.PI); await cam(Math.PI - 0.8, 0.2, 5); await wait(300);
+  await page.keyboard.press('KeyJ'); await wait(900); await shot('mech-wall-cracked');
+  await page.keyboard.press('KeyJ'); await wait(900); await page.keyboard.press('KeyJ'); await wait(500); await shot('mech-wall-broken');
+  await put([50, 0, -16.3], Math.PI); await cam(Math.PI, 0.3, 6); await wait(300);
+  await page.keyboard.down('KeyW'); await until(() => window.__act.mx.byId.get('gym-crate-b').pos[2] < -17.8);
+  await cam(Math.PI - 0.6, 0.3, 6);
+  await until(() => window.__act.mx.byId.get('gym-crate-b').pos[2] < -21.3, 10000); await wait(300);
+  await shot('mech-crate-at-ledge');
+  // (a crate that no longer gives lets the hero slide along it: square up behind it for the climb)
+  await page.keyboard.up('KeyW'); await put([50, 0, -20.4], Math.PI); await cam(Math.PI, 0.25, 6); await wait(300);
+  await page.keyboard.down('KeyW'); await wait(100); await page.keyboard.press('Space'); await wait(1100); await page.keyboard.press('Space');
+  await until(() => window.__act.ch.mode === 'hang' || window.__act.ch.mode === 'mantle' || window.__act.ch.feet[1] > 4, 4000).catch(() => {});
+  await wait(150); await shot('mech-climb');
+  await until(() => window.__act.mx.byId.get('gym-goal').done, 6000).catch(() => {}); await page.keyboard.up('KeyW');
+  await cam(Math.PI + 0.6, 0.3, 6); await wait(500); await shot('mech-goal');
+  console.log('goal reached:', await page.evaluate(() => window.__act.mx.byId.get('gym-goal').done));
 }
 console.log(errors.length ? `page errors:\n${errors.join('\n')}` : 'no page errors');
 await browser.close(); await srv.close();

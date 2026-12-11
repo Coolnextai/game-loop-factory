@@ -111,7 +111,32 @@
     { "kind": "foe", "type": "skirmisher", "id": "brawl-s1", "at": [38, 0, -47], "yaw": 0 },
     { "kind": "foe", "type": "skirmisher", "id": "brawl-s2", "at": [46, 0, -47], "yaw": 0 },
     { "kind": "foe", "type": "brute", "id": "brawl-b", "at": [42, 0, -51], "yaw": 0 },
-    { "kind": "foe", "type": "archer", "id": "brawl-a", "at": [42, 0, -57], "yaw": 0 }
+    { "kind": "foe", "type": "archer", "id": "brawl-a", "at": [42, 0, -57], "yaw": 0 },
+
+    { "kind": "label", "at": [50, 6, 18.5], "text": "机关区" },
+    { "kind": "box", "at": [47.8, 0, -4], "size": [0.4, 5, 44] },
+    { "kind": "box", "at": [52.2, 0, -4], "size": [0.4, 5, 44] },
+    { "kind": "box", "at": [50, 0, -26.2], "size": [4.8, 5, 0.4] },
+    { "kind": "key", "id": "gym-key", "at": [50, 0, 14], "name": "铜钥匙" },
+    { "kind": "label", "at": [50, 1.9, 14], "text": "钥匙" },
+    { "kind": "door", "id": "gym-keydoor", "at": [50, 0, 10], "key": "gym-key" },
+    { "kind": "label", "at": [50, 5.6, 10.2], "text": "钥匙门：拿着钥匙走近就开" },
+    { "kind": "switch", "id": "gym-switch", "at": [48.7, 0, 6.5] },
+    { "kind": "label", "at": [48.7, 2.0, 6.5], "text": "开关：砍一下" },
+    { "kind": "door", "id": "gym-switchdoor", "at": [50, 0, 3], "by": ["gym-switch"] },
+    { "kind": "label", "at": [50, 5.6, 3.2], "text": "开关门" },
+    { "kind": "crate", "id": "gym-crate-a", "at": [49.4, 0, -1] },
+    { "kind": "plate", "id": "gym-plate", "at": [49.4, 0, -6] },
+    { "kind": "label", "at": [49.4, 1.0, -6], "text": "压板：把箱子推上来" },
+    { "kind": "door", "id": "gym-platedoor", "at": [50, 0, -9], "by": ["gym-plate"] },
+    { "kind": "label", "at": [50, 5.6, -8.8], "text": "压板门：有东西压着才开" },
+    { "kind": "breakable", "id": "gym-wall", "at": [50, 0, -12], "hp": 3 },
+    { "kind": "label", "at": [50, 5.6, -11.8], "text": "可破坏的墙：砍 3 下，重击算 2 下" },
+    { "kind": "checkpoint", "id": "gym-checkpoint", "at": [50, 0, -14.5], "yaw": 180 },
+    { "kind": "crate", "id": "gym-crate-b", "at": [50, 0, -17.5] },
+    { "kind": "box", "at": [50, 0, -24], "size": [4, 4.2, 4] },
+    { "kind": "label", "at": [50, 5.3, -21.6], "text": "高台 4.2m：推箱子过去垫脚" },
+    { "kind": "goal", "id": "gym-goal", "at": [50, 4.2, -24] }
   ],
   "views": {
     "start": { "at": [0, 0, -3], "yaw": 0, "name": "起点" },
@@ -130,6 +155,8 @@
     "brute": { "at": [-38, 0, -37], "yaw": 180, "name": "莽汉" },
     "skirm": { "at": [-14, 0, -37], "yaw": 180, "name": "游击" },
     "archer": { "at": [14, 0, -34], "yaw": 180, "name": "射手" },
-    "brawl": { "at": [42, 0, -36], "yaw": 180, "name": "群战" }
+    "brawl": { "at": [42, 0, -36], "yaw": 180, "name": "群战" },
+    "mechs": { "at": [50, 0, 17], "yaw": 180, "name": "机关区" },
+    "mechsCrate": { "at": [50, 0, -15.5], "yaw": 180, "name": "推箱上高台" }
   }
 }

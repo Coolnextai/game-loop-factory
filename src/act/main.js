@@ -1,5 +1,6 @@
 // Boots the whitebox runtime in the browser: level -> physics -> hero (and
-// the fight: the foes, combat.js) -> camera -> view, stepped at a fixed 60 Hz
+// the fight: the foes, combat.js; the mechanisms: doors, keys, crates...,
+// mechs.js) -> camera -> view, stepped at a fixed 60 Hz
 // and drawn every frame with every body's position interpolated between steps.
 //   ?level=gym      which levels/<name>.json to load
 //   ?view=stairs    start at an anchor
@@ -8,6 +9,7 @@ import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
+import { createMechs } from './mechs.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
 import { createInput } from './input.js';
@@ -33,9 +35,11 @@ const level = buildLevel(spec);
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
+const mx = createMechs(phys, level, { hero: ch, combat: cb });
+cb.strikables = mx.strikables;
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
-const view = createView(canvas, level, { combat: cb, lib });
+const view = createView(canvas, level, { combat: cb, lib, mechs: mx });
 const input = createInput(canvas);
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };
 let prevFeet = [...ch.feet];
@@ -58,7 +62,8 @@ function goTo(id) {
   cam.reset({ target: ch.feet, yaw: v.camYaw ?? v.yaw, pitch: v.pitch ?? cam.C.pitch, dist: v.dist ?? cam.C.dist });
   hud.flash(v.name);
 }
-function goHome() { ch.teleport(level.spawn, level.spawnYaw); fresh(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
+// home: the level as it starts, mechanisms too (doors shut, keys and crates back)
+function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); fresh(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 const hud = createHud(level, { onView: goTo, onSpawn: goHome, build });
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
@@ -98,7 +103,7 @@ function frame(now) {
   const scale = flags.慢放 ? 0.25 : 1;
   if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
   const move = cam.toWorld(inp.stick);
-  const events = [];
+  const events = []; const mechEvents = [];
   while (acc >= DT) {
     prevFeet = [...ch.feet];
     for (const f of cb.fighters) prevOf.set(f, [...f.ch.feet]);
@@ -108,6 +113,8 @@ function frame(now) {
       attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw,
     }, DT);
     events.push(...cb.events);
+    mx.step(DT);
+    mechEvents.push(...mx.events);
     edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, flick: 0 };
     acc -= DT;
   }
@@ -115,6 +122,10 @@ function frame(now) {
     if (e.type === 'parry' && e.by === 'hero') hud.flash('弹开！');
     if (e.type === 'down' && e.to === 'hero') hud.flash('倒下了…');
     if (e.type === 'guardBreak' && e.to === 'hero') hud.flash('防被破了');
+  }
+  for (const e of mechEvents) {
+    const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type];
+    if (text) hud.flash(text);
   }
   const a = acc / DT;
   const lerp3 = (p, q) => [p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a, p[2] + (q[2] - p[2]) * a];
@@ -125,7 +136,7 @@ function frame(now) {
   const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom, lockAt });
   view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events });
   const fr = cb.readout();
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name } });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout() });
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);
 }
@@ -133,4 +144,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, ch, cb, cam, phys, level, goTo, feel, build };
+window.__act = { ready: true, ch, cb, mx, cam, phys, level, goTo, feel, build };

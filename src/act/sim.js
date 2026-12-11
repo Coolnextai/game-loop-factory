@@ -4,17 +4,23 @@ import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
+import { createMechs } from './mechs.js';
 
 export const DT = 1 / 60;
 
-/** A level with the hero in it; with combat, its foes too (sc.cb) and run() steps the fight. */
+/**
+ * A level with the hero in it; with combat, its foes too (sc.cb) and run() steps the fight; with
+ * mechanisms in the level (doors, keys, crates...), sc.mx and run() steps them.
+ */
 export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, combatTune } = {}) {
   const level = buildLevel(spec);
   const phys = createPhysics(R, level);
   const v = view ? level.views[view] : null;
   const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune });
   const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
-  return { level, phys, ch, cb, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false } };
+  const mx = level.mechs.length ? createMechs(phys, level, { hero: ch, combat: cb }) : null;
+  if (cb && mx) cb.strikables = mx.strikables;
+  return { level, phys, ch, cb, mx, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false } };
 }
 
 /**
@@ -31,7 +37,11 @@ export function run(sc, seconds, input = () => ({})) {
     sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock };
     sc.phys.step(DT);
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
-    trace.push({ t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet], events: sc.cb ? sc.cb.events.map((e) => ({ ...e })) : undefined });
+    if (sc.mx) sc.mx.step(DT);
+    trace.push({
+      t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet],
+      events: sc.cb ? sc.cb.events.map((e) => ({ ...e })) : undefined, mechs: sc.mx ? sc.mx.events.map((e) => ({ ...e })) : undefined,
+    });
   }
   return trace;
 }

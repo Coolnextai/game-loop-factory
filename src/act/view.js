@@ -4,11 +4,13 @@
 // In a fight: the foes (figures coloured by kind, the brute bigger), a bar
 // over each foe that has noticed the hero or been hurt, arrows, a marker on
 // the locked-on foe, and plain colour cues (a foe winding up glows orange, a
-// body that is hit flashes red, one that is stunned yellow).
+// body that is hit flashes red, one that is stunned yellow). The mechanisms
+// (doors, keys, crates...) are drawn by mechview.js.
 // No textures, no shadows, no post effects.
 import * as THREE from 'three';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
+import { addMechMeshes } from './mechview.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 export const FOE_LOOK = {
@@ -91,7 +93,7 @@ function barSprite(color, w = 0.9, h = 0.09) {
   return { g, set(k) { fill.scale.x = Math.max(0.001, w * k); } };
 }
 
-export function createView(canvas, level, { combat = null, lib } = {}) {
+export function createView(canvas, level, { combat = null, lib, mechs = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
@@ -120,6 +122,8 @@ export function createView(canvas, level, { combat = null, lib } = {}) {
     m.position.set((w.min[0] + w.max[0]) / 2, (w.min[1] + w.max[1]) / 2, (w.min[2] + w.max[2]) / 2);
     scene.add(m);
   }
+  const updateMechs = mechs ? addMechMeshes(scene, mechs, mat) : null;
+  let clock = 0;
   const labels = new THREE.Group(); scene.add(labels);
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
 
@@ -167,6 +171,8 @@ export function createView(canvas, level, { combat = null, lib } = {}) {
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
     render(ch, cam, dt, { feet = ch.feet, phys = null, feetOf = null, events = null } = {}) {
       resize();
+      clock += dt;
+      updateMechs?.(clock);
       movers.forEach(({ mv, m }, i) => {
         const p = phys?.movers[i]?.pos || mv.at;
         m.position.set(p[0], p[1] + mv.half[1], p[2]);

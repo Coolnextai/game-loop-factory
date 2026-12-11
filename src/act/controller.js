@@ -70,6 +70,8 @@ export function derived(T) {
 const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 const ease = (u) => u * u * (3 - 2 * u);
 
+const MOVES_AWAY = new Set(['crate', 'door', 'breakable']);
+
 export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = {}) {
   const R = phys.R; const T = { ...MOVE, ...tune };
   const hhStand = T.height / 2;
@@ -317,7 +319,10 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
 
   function stepBody(intent, dt) {
     const mv = intent.move; const mag = hyp(mv[0], mv[1]);
-    const dir = mag > 0.05 ? [mv[0] / mag, 0, mv[1] / mag] : null;
+    let dir = mag > 0.05 ? [mv[0] / mag, 0, mv[1] / mag] : null;
+    ch.wish = dir; // where the player wants to go (mechs.js: pushing a crate)
+    // leaning on a crate (mechs.js, last step): the body goes straight along the push, not off its corner
+    if (dir && ch.pushAxis && dir[0] * ch.pushAxis[0] + dir[2] * ch.pushAxis[2] > 0.7) dir = [...ch.pushAxis];
     const wasGrounded = ch.grounded;
     const drive = intent.drive || null; const face = intent.face ?? null;
 
@@ -521,6 +526,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
 
   ch.step = (intent, dt) => {
     ch.anim.t += dt;
+    ch.wish = null;
     if (intent.jumpPressed) ch.buffer = T.buffer; else ch.buffer = Math.max(0, ch.buffer - dt);
     ch.grabCool = Math.max(0, ch.grabCool - dt);
     ch.land = Math.max(0, ch.land - dt);
@@ -551,7 +557,8 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
 
     // safety: back to the last safe ground when falling out of the level
     if (ch.feet[1] < phys.level.killY) ch.teleport(ch.lastSafe, ch.yaw);
-    if (ch.mode === 'ground' && !ch.onMover && ch.depth < T.wadeDepth) {
+    // (not on something that moves or goes away: a crate, a door, a breakable wall)
+    if (ch.mode === 'ground' && !ch.onMover && ch.depth < T.wadeDepth && !MOVES_AWAY.has(ch.ground?.tag)) {
       ch.safeT += dt; if (ch.safeT > 0.5) { ch.lastSafe = [...ch.feet]; ch.safeT = 0; }
     }
     updateAnim(dt);
@@ -585,7 +592,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
         if (ch.land > 0) pose = ch.landHard ? 'landHard' : 'land';
         else if (ch.crouch) pose = sp > 0.3 ? 'crouchWalk' : 'crouch';
         else if (ch.skid) pose = 'skid';
-        else if (ch.blocked > 0.15) pose = 'push';
+        else if (ch.blocked > 0.15 || ch.pushing) pose = 'push';
         else pose = sp < 0.2 ? 'idle' : sp < 3.3 ? 'walk' : sp < 6.8 ? 'run' : 'sprint';
     }
     a.pose = pose;
