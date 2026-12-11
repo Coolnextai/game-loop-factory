@@ -23,7 +23,9 @@
 // dummy, a brute (slow, hard to interrupt), a skirmisher (quick, circles,
 // two-hit combo, backs off), an archer (keeps its distance, shoots). At most
 // two foes swing at the hero at once. A hit stops both fighters for a few
-// hundredths of a second (hit-stop).
+// hundredths of a second (hit-stop). A foe that cannot walk straight to the
+// hero (a wall, a ledge too high for it) goes round by a way that fits its own
+// body (nav.js); with no way there, it waits on the nearest floor it can reach.
 //
 // No rendering here, no randomness but a seeded one: the same inputs give the
 // same fight, in Node and in the browser.
@@ -35,6 +37,7 @@
 //   lockSwitch (-1 / 1: a flick to the foe on the left / right of the screen)
 import { createCharacter } from './controller.js';
 import { DEG } from './level.js';
+import { createNav } from './nav.js';
 
 export const COMBAT = {
   hp: 10, stamina: 100, regen: 45, rest: 0.6, // stamina back per second, after rest s without spending
@@ -541,6 +544,57 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, gear = le
   // ------------------------------------------------------------ the foes
 
   /** Ground ahead to step onto (not a drop, not water)? */
+  // ------------------------------------------------------------ finding the way
+  // each body size has its own map of where it can walk (nav.js), stepping off no more than
+  // safeAhead lets it (a metre)
+  const navs = new Map();
+  function navFor(f) {
+    const T = f.ch.T; const k = `${T.radius.toFixed(3)},${T.height.toFixed(3)}`;
+    if (!navs.has(k)) navs.set(k, createNav(phys, { radius: T.radius, height: T.height, stepUp: T.stepUp, maxSlope: T.maxSlope }, { drop: 0.95 }));
+    return navs.get(k);
+  }
+  /**
+   * Going to `to`: straight there when the body can walk it (checked every 0.3 s), else along a
+   * way round, searched a few dozen cells a step and searched again when `to` moves on a metre or
+   * the way is 2 s old. At the end of a way that does not get there it waits, facing `to`. A step
+   * it gets no nearer to the end of for a second is left out of its map, and it searches again.
+   */
+  function seek(f, to, dt, go, extra = {}) {
+    const nav = navFor(f); const p = f.ch.feet;
+    const w = f.way || (f.way = { check: 0, straight: true, to: null, search: null, points: null, i: 0, reached: false, age: 0 });
+    w.check -= dt; w.age += dt;
+    const moved = !w.to || hyp(to[0] - w.to[0], to[2] - w.to[2]) > 1 || Math.abs(to[1] - w.to[1]) > 0.6;
+    if (w.check <= 0 || moved) { w.check = 0.3; w.straight = nav.straight(p, to); w.to = [to[0], to[1], to[2]]; }
+    const toward = (q, x) => go([q[0] - p[0], q[2] - p[2]], x);
+    if (w.straight) { w.points = null; w.search = null; return toward(to, extra); }
+    if (!w.search && (!w.points || moved || w.age > 2)) w.search = nav.find(p, to);
+    if (w.search) {
+      const res = w.search.step(60);
+      if (res) { Object.assign(w, { points: res.points, reached: res.reached, i: 0, age: 0, search: null }); }
+    }
+    const pts = w.points;
+    if (!pts) return w.search ? { move: [0, 0], face: Math.atan2(to[0] - p[0], to[2] - p[2]) } : toward(to, extra);
+    // on along the way: past the points it has reached, and those it can cut straight to
+    const i0 = w.i;
+    while (w.i < pts.length && hyp(pts[w.i][0] - p[0], pts[w.i][2] - p[2]) < 0.4 && Math.abs(pts[w.i][1] - p[1]) < 0.6) w.i++;
+    if (w.i + 1 < pts.length && nav.straight(p, pts[w.i + 1])) w.i++;
+    if (w.i !== i0 || w.near == null) { w.near = Infinity; w.stall = 0; }
+    if (w.i < pts.length) {
+      const d = hyp(pts[w.i][0] - p[0], pts[w.i][2] - p[2]);
+      if (d < w.near - 0.1) { w.near = d; w.stall = 0; } else if ((w.stall += dt) > 1) {
+        nav.forbid(p, pts[w.i]);
+        Object.assign(w, { points: null, near: null, search: nav.find(p, to) });
+        return { move: [0, 0], face: Math.atan2(to[0] - p[0], to[2] - p[2]) };
+      }
+    }
+    if (w.i >= pts.length) {
+      if (w.reached) { w.points = null; return toward(to, extra); }
+      return { move: [0, 0], face: Math.atan2(to[0] - p[0], to[2] - p[2]) };
+    }
+    const { face, ...rest } = extra;
+    return toward(pts[w.i], rest);
+  }
+
   function safeAhead(f, dir) {
     const p = f.ch.feet; const r = f.ch.T.radius + 0.45;
     const at = [p[0] + dir[0] * r, p[1] + 0.6, p[2] + dir[1] * r];
@@ -562,7 +616,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, gear = le
       for (const g of foes) if (g !== f && !g.aware && alive(g) && g.def.notice && flatDist(f, g) < 10) { g.aware = true; g.cool = 0.6 + g.rand(); }
     }
     if (f.aware) {
-      f.unseen = canSee(f, H) ? 0 : f.unseen + dt;
+      // out of sight it gives up after 5 s, slower while it is going round to the hero
+      f.unseen = canSee(f, H) ? 0 : f.unseen + dt * (f.way?.points && f.way.reached ? 0.4 : 1);
       if (!heroUp || heroFromHome > (def.notice || 10) * 2 || f.unseen > 5) f.aware = false;
     }
 
@@ -588,7 +643,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, gear = le
     if (def.rooted || !def.speed) return { move: [0, 0] };
     if (!f.aware) {
       // home, facing the way it was placed
-      if (homeD > 0.6) return go([f.home[0] - ch.feet[0], f.home[2] - ch.feet[2]], { speedCap: def.speed * 0.6 });
+      if (homeD > 0.6) return seek(f, f.home, dt, go, { speedCap: def.speed * 0.6 });
       if (f.hp < f.hpMax) f.hp = f.hpMax;
       return { move: [0, 0], face: f.homeYaw };
     }
@@ -607,7 +662,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, gear = le
         return actIntent(f);
       }
       if (dist < keep * 0.6) return go(away, { face: yawH });
-      if (dist > keep * 1.4) return go(toHero);
+      if (dist > keep * 1.4) return seek(f, H.ch.feet, dt, go);
       return go(side, { face: yawH, speedCap: def.speed * 0.5 });
     }
 
@@ -621,7 +676,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, gear = le
       return actIntent(f);
     }
     const ring = reach + 1.2;
-    if (dist > ring + 0.5 || (f.cool <= 0 && swinging < 2)) return go(toHero, dist < reach + 1.5 ? { face: yawH } : {});
+    if (dist > ring + 0.5 || (f.cool <= 0 && swinging < 2)) return seek(f, H.ch.feet, dt, go, dist < reach + 1.5 ? { face: yawH } : {});
     // waiting its turn: circle at the edge of reach, facing the hero
     const inOut = dist < ring - 0.5 ? away : [0, 0];
     return go([side[0] * 0.7 + inOut[0] / (dist || 1), side[1] * 0.7 + inOut[1] / (dist || 1)], { face: yawH, speedCap: def.speed * 0.55 });
@@ -682,7 +737,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, gear = le
   function resetFoe(f) {
     f.ch.collider.setEnabled(true);
     f.ch.teleport(f.home, f.homeYaw);
-    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0 });
+    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, way: null });
   }
 
   // ------------------------------------------------------------ tick

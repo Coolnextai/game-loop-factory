@@ -267,8 +267,9 @@ test('a blow does not pass through a wall, the hero\'s or a foe\'s', () => {
   // without the wall the same blows land
   const sc2 = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.75], yaw: 180, id: 'd' }]);
   assert.ok(of(events(run(sc2, 1, (t) => ({ attack: tap(0.05)(t) }))), 'hit', 'd').length >= 1);
-  // a brute on the far side of a wall it can see over swings at nothing
-  const low = [{ kind: 'box', at: [0, 0, 1.1], size: [6, 1.25, 0.3] }];
+  // a brute on the far side of a wall it can see over swings at nothing (the wall too long to go
+  // round in the time: a shorter one it walks round, act-nav.test.js)
+  const low = [{ kind: 'box', at: [0, 0, 1.1], size: [40, 1.25, 0.3] }];
   const sc3 = fight([{ kind: 'foe', type: 'brute', at: [0, 0, 2.2], yaw: 180, id: 'b' }], { extra: low });
   const ev3 = events(run(sc3, 4));
   assert.equal(of(ev3, 'hit', 'hero').length, 0);
