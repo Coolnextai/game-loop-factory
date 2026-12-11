@@ -36,6 +36,7 @@ for (const f of files) await fs.copyFile(path.join(SRC, f), path.join(out, f));
 for (const dir of ['levels', 'anim']) {
   await fs.mkdir(path.join(out, dir), { recursive: true });
   for (const f of await fs.readdir(path.join(SRC, dir))) {
+    if (dir === 'levels' && f !== 'gym.json') continue; // the page shows the test field only
     if (f.endsWith('.json')) await fs.copyFile(path.join(SRC, dir, f), path.join(out, dir, f));
   }
 }

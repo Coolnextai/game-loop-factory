@@ -124,12 +124,12 @@ test('build: every room has a floor at its height, every mechanism is in, things
 });
 
 test('include: a level takes dungeons in, each with one anchor at its start', async () => {
-  const gym = read('../src/act/levels/gym.json');
-  const merged = await resolveLevel(gym, async (name) => read(`../src/act/levels/${name}.json`));
-  const added = merged.pieces.length - gym.pieces.length;
-  const specs = gym.include.map((i) => read(`../src/act/levels/${i.dungeon}.json`));
+  const lv = read('../src/act/levels/dungeons.json');
+  const merged = await resolveLevel(lv, async (name) => read(`../src/act/levels/${name}.json`));
+  const added = merged.pieces.length - lv.pieces.length;
+  const specs = lv.include.map((i) => read(`../src/act/levels/${i.dungeon}.json`));
   assert.equal(added, specs.reduce((n, d) => n + buildDungeon(d).level.pieces.length, 0));
-  const anchors = Object.entries(merged.views).filter(([k]) => !(k in gym.views));
+  const anchors = Object.entries(merged.views).filter(([k]) => !(k in lv.views));
   assert.deepEqual(anchors.map(([, v]) => v.name), specs.map((d) => `地牢：${d.name}`));
   assert.equal(anchors[0][1].name, '地牢：第一座地牢');
   assert.ok(buildLevel(merged).mechs.some((m) => m.id === 'd1-goal'));

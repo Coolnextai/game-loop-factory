@@ -56,8 +56,9 @@ function fresh(at, yaw) {
   cb.lock = null;
   for (const f of cb.fighters) prevOf.set(f, [...f.ch.feet]);
 }
+// an anchor of the level by id, or (scripts) any { at, yaw, name } with the yaw in radians
 function goTo(id) {
-  const v = level.views[id];
+  const v = typeof id === 'string' ? level.views[id] : id;
   if (!v) return;
   ch.teleport(v.at, v.yaw);
   fresh(v.at, v.yaw);

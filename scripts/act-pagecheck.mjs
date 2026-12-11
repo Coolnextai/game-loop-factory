@@ -79,12 +79,12 @@ try {
     await touch('touchEnd', []);
     check(jump.mode === 'air', `${name}: the jump button jumps (${jump.mode})`);
     await p.locator('.views .head').tap(); await p.waitForTimeout(200);
-    await p.locator('.views .list button', { hasText: '高台' }).first().tap();
+    await p.locator('.views .list button', { hasText: '机关' }).first().tap();
     await p.waitForTimeout(1500);
     const at = await st(p);
-    check(at.feet[2] < -4, `${name}: an anchor in the list takes the hero there (${at.feet})`);
+    check(at.feet[0] > 40, `${name}: an anchor in the list takes the hero there (${at.feet})`);
     check(await p.locator('.views .list').isHidden(), `${name}: the list folds away again`);
-    await shot(p, `${name}-ledges`);
+    await shot(p, `${name}-mechs`);
     // the fight buttons: on screen, apart from each other, and each does its thing on the dummies
     const boxes = {};
     for (const b of ['attack', 'jump', 'roll', 'guard', 'crouch', 'lock']) boxes[b] = await p.locator(`.touch-btn.${b}`).boundingBox();
@@ -97,7 +97,7 @@ try {
       await p.waitForTimeout(ms); await touch('touchEnd', []);
     };
     await p.locator('.views .head').tap(); await p.waitForTimeout(200);
-    await p.locator('.views .list button', { hasText: '木桩' }).first().tap(); await p.waitForTimeout(800);
+    await p.locator('.views .list button', { hasText: '战斗' }).first().tap(); await p.waitForTimeout(800);
     await press('attack'); await p.waitForTimeout(500);
     const hurt = await p.evaluate(() => window.__act.cb.foes.filter((f) => f.type === 'dummy' && f.hp < f.hpMax).length);
     check(hurt >= 1, `${name}: the attack button hits a dummy (${hurt} hurt)`);
@@ -144,7 +144,7 @@ try {
     await p.keyboard.down('KeyW'); await p.waitForTimeout(800);
     const sp = await f.evaluate(() => window.__act.ch.readout().speed); await p.keyboard.up('KeyW');
     check(sp > 4, `desktop frame: W runs (${sp.toFixed(2)} m/s)`);
-    await f.evaluate(() => window.__act.goTo('dummies')); await p.waitForTimeout(300);
+    await f.evaluate(() => window.__act.goTo('fight')); await p.waitForTimeout(300);
     await p.keyboard.press('KeyJ'); await p.waitForTimeout(400);
     const hit = await f.evaluate(() => window.__act.cb.foes.some((x) => x.type === 'dummy' && x.hp < x.hpMax));
     check(hit, 'desktop frame: J attacks the dummy in front');

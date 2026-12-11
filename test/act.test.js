@@ -80,10 +80,10 @@ test('hero: a hang lets go when pulled back and moves along the ledge', () => {
 });
 
 test('hero: only fits the 1.2 m tunnel crouched, and stays crouched under its roof', () => {
-  let sc = makeScene(R, gym, { view: 'tunnel' });
+  let sc = makeScene(R, gym, { at: [20, 0, -8], yaw: 180 });
   run(sc, 2, () => ({ move: [0, -1] }));
   assert.ok(sc.ch.feet[2] > -11, `standing is stopped at the roof: ${sc.ch.feet[2]}`);
-  sc = makeScene(R, gym, { view: 'tunnel' });
+  sc = makeScene(R, gym, { at: [20, 0, -8], yaw: 180 });
   run(sc, 3.5, () => ({ move: [0, -1], crouch: true }));
   assert.ok(sc.ch.feet[2] < -12 && sc.ch.feet[2] > -16, `crouched into the tunnel: ${sc.ch.feet[2]}`);
   run(sc, 0.5);
@@ -100,7 +100,7 @@ test('hero: climbs the climbable wall and gets onto its top', () => {
 });
 
 test('hero: swims in deep water with the head out, wades in shallow, climbs out at the edge', () => {
-  const sc = makeScene(R, gym, { view: 'pool' });
+  const sc = makeScene(R, gym, { view: 'water' });
   run(sc, 2.5, () => ({ move: [0, 1] }));
   assert.equal(sc.ch.mode, 'swim');
   assert.ok(sc.ch.feet[1] + sc.ch.T.height > -0.25 + 0.2, 'head above the surface');
@@ -309,4 +309,14 @@ test('controller hooks: a driven body goes at the driven speed and cannot jump; 
   sc = makeScene(R, flat, { at: [0, 0, 0], yaw: 0 });
   run(sc, 1.5, () => ({ move: [0, 1], speedCap: 1.5 }));
   near(speedOf(sc.ch), 1.5, 0.02, 'capped');
+});
+
+test('test field: atomic abilities only, one anchor per module, each standing on ground', () => {
+  assert.equal(gym.include, undefined, 'no dungeons or other compositions in the test field');
+  assert.deepEqual(Object.values(gym.views).map((v) => v.name), ['地形', '水', '移动平台', '战斗', '机关']);
+  for (const id of Object.keys(gym.views)) {
+    const sc = makeScene(R, gym, { view: id });
+    run(sc, 1);
+    assert.ok(['ground', 'swim', 'wade'].includes(sc.ch.mode) || sc.ch.grounded, `${id}: ${sc.ch.mode}`);
+  }
 });

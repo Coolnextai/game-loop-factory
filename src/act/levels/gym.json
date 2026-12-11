@@ -3,12 +3,6 @@
   "spawn": [0, 0, -3],
   "spawnYaw": 0,
   "killY": -20,
-  "include": [
-    { "dungeon": "dungeon-1", "at": [80, 0, -20] },
-    { "dungeon": "gen-xilu", "at": [130, 0, -20] },
-    { "dungeon": "gen-rongdong", "at": [192, 0, -20] },
-    { "dungeon": "gen-shajing", "at": [254, 0, -20] }
-  ],
   "pieces": [
     { "kind": "box", "id": "ground-s", "at": [0, -4, -19], "size": [120, 4, 82], "tag": "ground" },
     { "kind": "box", "id": "ground-n", "at": [0, -4, 47], "size": [120, 4, 26], "tag": "ground" },
@@ -145,24 +139,10 @@
     { "kind": "goal", "id": "gym-goal", "at": [50, 4.2, -24] }
   ],
   "views": {
-    "start": { "at": [0, 0, -3], "yaw": 0, "name": "起点" },
-    "stairs": { "at": [0, 0, 1.5], "yaw": 0, "name": "台阶" },
-    "slopes": { "at": [24, 0, 0.5], "yaw": 0, "name": "坡" },
-    "ledges": { "at": [0, 0, -5.5], "yaw": 180, "name": "高台" },
-    "gaps": { "at": [-24, 1, -11], "yaw": 0, "name": "跳远" },
-    "tunnel": { "at": [20, 0, -8], "yaw": 180, "name": "矮洞" },
-    "climb": { "at": [29, 0, -11], "yaw": 180, "name": "可攀墙" },
-    "pool": { "at": [-8, 0, 19.5], "yaw": 0, "name": "水池" },
+    "start": { "at": [0, 0, -3], "yaw": 0, "name": "地形" },
+    "water": { "at": [-8, 0, 19.5], "yaw": 0, "name": "水" },
     "movers": { "at": [11.5, 1, 28], "yaw": 90, "name": "移动平台" },
-    "corridor": { "at": [-36, 0, -4], "yaw": 180, "name": "窄廊" },
-    "beam": { "at": [-4.5, 2, -22], "yaw": 90, "name": "窄梁" },
-    "dummies": { "at": [-3, 0, -31.2], "yaw": 180, "name": "木桩" },
-    "ledgeFight": { "at": [10, 1.2, -30.2], "yaw": 180, "name": "台上跳劈" },
-    "brute": { "at": [-38, 0, -37], "yaw": 180, "name": "莽汉" },
-    "skirm": { "at": [-14, 0, -37], "yaw": 180, "name": "游击" },
-    "archer": { "at": [14, 0, -34], "yaw": 180, "name": "射手" },
-    "brawl": { "at": [42, 0, -36], "yaw": 180, "name": "群战" },
-    "mechs": { "at": [50, 0, 17], "yaw": 180, "name": "机关区" },
-    "mechsCrate": { "at": [50, 0, -15.5], "yaw": 180, "name": "推箱上高台" }
+    "fight": { "at": [-3, 0, -31.2], "yaw": 180, "name": "战斗" },
+    "mechs": { "at": [50, 0, 17], "yaw": 180, "name": "机关" }
   }
 }

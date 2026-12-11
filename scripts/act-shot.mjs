@@ -1,6 +1,7 @@
 // Screenshots of the whitebox runtime, for review: each anchor of a level,
 // plus a few moves, the fight and the mechanisms corridor played with real key presses.
-//   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id|moves|fight|mechs|dungeon|dungeons]
+//   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id|moves|fight|mechs]
+//   node scripts/act-shot.mjs <out dir> --level dungeons --only dungeon|dungeons
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -33,6 +34,12 @@ await page.keyboard.press('KeyH'); // hide the key list
 
 const wait = (ms) => page.waitForTimeout(ms);
 const goTo = (id) => page.evaluate((v) => window.__act.goTo(v), id);
+// spots inside the test field's modules (not in its anchor list): [at, yaw in degrees]
+const SPOTS = {
+  tunnel: [[20, 0, -8], 180], climb: [[29, 0, -11], 180], corridor: [[-36, 0, -4], 180],
+  ledgeFight: [[10, 1.2, -30.2], 180], brute: [[-38, 0, -37], 180], archer: [[14, 0, -34], 180], brawl: [[42, 0, -36], 180],
+};
+const goSpot = (k) => page.evaluate(([at, yaw, name]) => window.__act.goTo({ at, yaw, name }), [SPOTS[k][0], SPOTS[k][1] * Math.PI / 180, k]);
 const shot = async (name) => { await page.screenshot({ path: path.join(out, `${name}.png`) }); console.log('shot', name); };
 const hold = async (keys, ms) => { for (const k of keys) await page.keyboard.down(k); await wait(ms); for (const k of keys) await page.keyboard.up(k); };
 
@@ -54,22 +61,22 @@ if (!only?.length || only.includes('moves')) {
   await wait(400); await shot('move-hang');
   await page.keyboard.press('Space'); await wait(330); await shot('move-climbup'); await wait(600);
   // crouch in the low tunnel
-  await goTo('tunnel'); await wait(200);
+  await goSpot('tunnel'); await wait(200);
   await page.keyboard.down('ControlLeft'); await hold(['KeyW'], 1600); await shot('move-crouch'); await page.keyboard.up('ControlLeft');
   // climbable wall
-  await goTo('climb'); await wait(200);
+  await goSpot('climb'); await wait(200);
   await page.evaluate(() => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: Math.PI + 0.5, pitch: 0.1, dist: 6 }));
   await hold(['KeyW'], 2200); await shot('move-climb');
   // swim
-  await goTo('pool'); await wait(200); await hold(['KeyW'], 2600);
+  await goTo('water'); await wait(200); await hold(['KeyW'], 2600);
   await page.evaluate(() => { const c = window.__act.cam; c.yaw += 1.3; c.pitch = 0.2; }); await wait(400); await shot('move-swim');
   // camera pulled in by the narrow corridor's walls
-  await goTo('corridor'); await wait(200); await hold(['KeyW'], 1500); await shot('move-corridor');
+  await goSpot('corridor'); await wait(200); await hold(['KeyW'], 1500); await shot('move-corridor');
 }
 if (!only?.length || only.includes('fight')) {
   // the fight: the combo on a dummy, a charge, a roll, the guard, a brute winding up, an archer drawing, the brawl
   const side = (yaw, pitch = 0.18, dist = 4.5) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
-  await goTo('dummies'); await wait(300); await side(Math.PI - 1.2);
+  await goTo('fight'); await wait(300); await side(Math.PI - 1.2);
   await shot('fight-sheathed');
   await page.keyboard.press('KeyJ'); await wait(70); await shot('fight-draw'); await wait(80); await shot('fight-slash1');
   await wait(220); await page.keyboard.press('KeyJ'); await wait(150); await shot('fight-slash2');
@@ -82,18 +89,18 @@ if (!only?.length || only.includes('fight')) {
   await page.evaluate(() => window.__act.ch.teleport([-3, 0, -24], Math.PI)); await wait(100); await side(Math.PI);
   await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__act.ch.feet[2] < -29.4, null, { timeout: 5000 });
   await page.keyboard.press('KeyJ'); await page.keyboard.up('KeyW'); await side(Math.PI - 1.5, 0.15, 6); await wait(110); await shot('fight-dash'); await wait(900);
-  await goTo('ledgeFight'); await wait(300); await side(Math.PI);
+  await goSpot('ledgeFight'); await wait(300); await side(Math.PI);
   await page.keyboard.down('KeyW'); await wait(150); await page.keyboard.press('Space');
   await page.waitForFunction(() => window.__act.ch.mode === 'air' && window.__act.ch.vel[1] < 1, null, { timeout: 3000 });
   await page.keyboard.press('KeyJ'); await page.keyboard.up('KeyW'); await side(Math.PI - 1.5, 0.1, 6.5); await wait(150); await shot('fight-air'); await wait(800);
-  await goTo('brute'); await wait(200); await page.keyboard.press('KeyQ');
+  await goSpot('brute'); await wait(200); await page.keyboard.press('KeyQ');
   await page.waitForFunction(() => window.__act.cb.foes.find((f) => f.id === 'brute').act?.kind === 'swing', null, { timeout: 15000 });
   await wait(450); await side(Math.PI - 1.4, 0.15, 6); await wait(100); await shot('fight-brute-windup');
   await wait(900); await shot('fight-brute-after');
-  await goTo('archer'); await wait(200);
+  await goSpot('archer'); await wait(200);
   await page.waitForFunction(() => window.__act.cb.foes.find((f) => f.id === 'archer').act?.kind === 'shoot', null, { timeout: 15000 });
   await wait(500); await shot('fight-archer-draw');
-  await goTo('brawl'); await wait(200); await page.keyboard.press('KeyQ'); await wait(3500); await shot('fight-brawl');
+  await goSpot('brawl'); await wait(200); await page.keyboard.press('KeyQ'); await wait(3500); await shot('fight-brawl');
 }
 if (!only?.length || only.includes('mechs')) {
   // the mechanisms corridor, played with key presses: the key and its door, the switch, a crate onto
@@ -133,7 +140,7 @@ if (!only?.length || only.includes('mechs')) {
   console.log('goal reached:', await page.evaluate(() => window.__act.mx.byId.get('gym-goal').done));
 }
 if (only?.includes('dungeon')) {
-  // the hand-made dungeon (levels/dungeon-1.json, in the test field at [80, 0, -20]) played with key
+  // the hand-made dungeon (levels/dungeon-1.json, in levels/dungeons.json at [80, 0, -20]: --level dungeons) played with key
   // presses along the solver's plan: the gap, the ledge, the key and its door, the breakable wall, the
   // switch, a crate onto the plate, a crate under the 4 m ledge and up to the goal. The foes are taken
   // away after the first view (they are there in the game); positions are in the dungeon's own frame.

@@ -1,0 +1,17 @@
+{
+  "name": "地牢",
+  "about": "the hand-made dungeon and the three DeepSeek wrote in the D0 trial (docs/14 §16-17), side by side; not in the test field or the app page: ?level=dungeons",
+  "spawn": [0, 0, 0],
+  "spawnYaw": 90,
+  "killY": -20,
+  "include": [
+    { "dungeon": "dungeon-1", "at": [80, 0, -20] },
+    { "dungeon": "gen-xilu", "at": [130, 0, -20] },
+    { "dungeon": "gen-rongdong", "at": [192, 0, -20] },
+    { "dungeon": "gen-shajing", "at": [254, 0, -20] }
+  ],
+  "pieces": [
+    { "kind": "box", "at": [0, -4, 0], "size": [12, 4, 12] }
+  ],
+  "views": {}
+}
