@@ -15,7 +15,9 @@
 // the blows (wound up, struck, followed through), the charge, the roll (a
 // somersault), the guard over the legs' steps, flinching, staggering, being
 // parried, lying down. The torso twists for the sweeping blows; the right
-// hand holds a blade on a wrist, an archer's left a bow. Hit-stop
+// hand holds a blade on a wrist, an archer's left a bow. A sheathed blade
+// (anim.armed false) hangs across the back, hilt over the right shoulder;
+// a blow out of the sheath reaches back for it first. Hit-stop
 // (anim.freeze) holds the pose where it is.
 import * as THREE from 'three';
 
@@ -66,10 +68,17 @@ export function createMannequin({ color = BODY, scale = 1, weapon = null } = {})
   };
   // the hero's left is +x when facing +z
   const L = { ...arm(1), ...leg(1) }; const Rt = { ...arm(-1), ...leg(-1) };
+  let inHand = null; let onBack = null;
   if (weapon === 'blade') {
     // along the line of the forearm from the fist; the wrist tilts it forward
-    Rt.wr.add(box(0.035, 0.9, 0.08, '#8d969e', -0.5));
-    Rt.wr.add(box(0.16, 0.035, 0.035, DARK, -0.05));
+    inHand = new THREE.Group(); Rt.wr.add(inHand);
+    inHand.add(box(0.035, 0.9, 0.08, '#8d969e', -0.5));
+    inHand.add(box(0.16, 0.035, 0.035, DARK, -0.05));
+    // sheathed: across the back, the hilt up over the right shoulder (the hero's right is -x)
+    onBack = new THREE.Group(); onBack.position.set(0, 0.3, -0.15); onBack.rotation.z = 0.5; spine.add(onBack);
+    onBack.add(box(0.05, 0.92, 0.1, '#6f777e', -0.05));
+    onBack.add(box(0.16, 0.035, 0.035, DARK, 0.42));
+    onBack.add(box(0.035, 0.14, 0.035, DARK, 0.51));
   } else if (weapon === 'bow') {
     L.wr.add(box(0.035, 0.05, 1.15, '#7a5a3a', 0, 0.02));
   }
@@ -151,6 +160,8 @@ export function createMannequin({ color = BODY, scale = 1, weapon = null } = {})
       // the roll's somersault goes all the way round (no spring back), and counts as upright after
       if (anim.fight?.pose === 'roll') { cur.pitch = want.pitch; vel.pitch = 0; } else if (cur.pitch > Math.PI) cur.pitch -= Math.PI * 2;
       root.visible = anim.fight?.pose !== 'gone';
+      // the blade in the hand or on the back (reaching back for it, still on the back)
+      if (inHand) { const held = anim.armed !== false && !(anim.fight?.drawing > 0 && anim.fight.drawing < 0.85); inHand.visible = held; onBack.visible = !held; }
       body.position.y = HIPS + cur.hipY; body.position.z = cur.hipZ;
       body.rotation.x = cur.pitch; body.rotation.z = cur.roll;
       // the head stays level: it takes back most of the lean
@@ -335,7 +346,7 @@ function poseFor(a, g, dt, weapon) {
   // bank into a turn as hard as the turn pulls (speed times turn rate)
   if (moving) p.roll = clamp(-a.speed * a.turn * 0.012, -0.3, 0.3);
   // holding a blade, out of a fight: carried low, the tip down and ahead
-  if (weapon === 'blade' && !['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'swim'].includes(a.pose)) { p.rEl = Math.max(p.rEl, 0.45); p.rSh = p.rSh * 0.6 + 0.1; }
+  if (weapon === 'blade' && a.armed !== false && !['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'swim'].includes(a.pose)) { p.rEl = Math.max(p.rEl, 0.45); p.rSh = p.rSh * 0.6 + 0.1; }
   if (a.fight) fightPose(p, a.fight, a, weapon);
   return p;
 }
@@ -365,6 +376,8 @@ const BLOWS = {
   },
 };
 const READY = { rSh: 0.35, rEl: 0.9, wr: 1.0 };
+// the right hand up behind the right shoulder, on the hilt of the blade on the back
+const REACH_BACK = { rSh: 2.75, rShOut: 0.15, rEl: 2.3, wr: 0.2, twist: -0.25 };
 
 function fightPose(p, f, a, weapon) {
   const u = Math.max(0, Math.min(1, f.u ?? 0));
@@ -372,10 +385,16 @@ function fightPose(p, f, a, weapon) {
     case 'ready': if (weapon === 'blade' && a.pose === 'idle') { blend(p, {}, READY, 1); p.lHip = 0.12; p.rHip = -0.12; p.lKnee = p.rKnee = 0.18; p.hipY = -0.03; } break;
     case 'swing': case 'heavy': {
       const B = BLOWS[f.swing] || BLOWS.r2l;
-      if (f.phase === 'windup') blend(p, READY, B.wind, ease(Math.min(1, u * 1.4)));
+      // out of the sheath: the hand goes back for the hilt, then on into the windup
+      if (f.phase === 'windup' && f.drawing > 0) blend(p, REACH_BACK, B.wind, ease(Math.max(0, (f.drawing - 0.6) / 0.4)));
+      else if (f.phase === 'windup') blend(p, READY, B.wind, ease(Math.min(1, u * 1.4)));
       else if (f.phase === 'active') blend(p, B.wind, B.hit, ease(u));
       else blend(p, B.hit, READY, ease(Math.max(0, (u - 0.25) / 0.75)));
       if (f.pose === 'heavy') { p.lSh = p.rSh; p.lShOut = -0.1; p.lEl = p.rEl + 0.3; p.lean *= 1.3; p.hipY -= 0.06; }
+      // the running slash: further forward, one leg out ahead
+      if (f.dash && f.phase !== 'recover') { p.lean += 0.18; p.lHip = 0.9; p.lKnee = 0.7; p.rHip = -0.6; p.rKnee = 0.35; }
+      // in the air: the legs tucked up under the blow
+      if (f.air && a.pose !== 'land' && a.pose !== 'landHard' && a.pose !== 'idle' && a.pose !== 'walk') { p.lHip = 1.0; p.lKnee = 1.5; p.rHip = 0.35; p.rKnee = 1.1; p.hipY = 0; }
       break;
     }
     case 'charge': {

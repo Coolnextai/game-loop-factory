@@ -41,7 +41,7 @@ const prevOf = new Map(cb.fighters.map((f) => [f, [...f.ch.feet]]));
 function fresh(at, yaw) {
   cb.respawnAt = { at: [...at], yaw };
   cb.resetFoes();
-  Object.assign(cb.hero, { hp: cb.hero.hpMax, stamina: cb.hero.staminaMax, act: null, guard: false });
+  Object.assign(cb.hero, { hp: cb.hero.hpMax, stamina: cb.hero.staminaMax, act: null, guard: false, armed: false, calmT: 0 });
   cb.lock = null;
   for (const f of cb.fighters) prevOf.set(f, [...f.ch.feet]);
 }
@@ -61,7 +61,7 @@ cam.reset({ target: ch.feet, yaw: ch.yaw });
 if (params.get('view')) goTo(params.get('view'));
 
 let acc = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false };
+let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, flick: 0 };
 
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -86,6 +86,7 @@ function frame(now) {
   if (inp.attackPressed) edge.attack = true;
   if (inp.rollPressed) edge.roll = true;
   if (inp.lockPressed) edge.lock = true;
+  if (inp.flick) edge.flick = inp.flick;
 
   const scale = flags.慢放 ? 0.25 : 1;
   if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
@@ -97,10 +98,10 @@ function frame(now) {
     phys.step(DT);
     cb.step({
       move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
-      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, camYaw: cam.yaw,
+      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw,
     }, DT);
     events.push(...cb.events);
-    edge = { jump: false, crouch: false, attack: false, roll: false, lock: false };
+    edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, flick: 0 };
     acc -= DT;
   }
   for (const e of events) {

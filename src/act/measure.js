@@ -1,7 +1,7 @@
 // The hero's abilities, measured by playing them in small generated levels:
 // the highest step walked up, the steepest slope walked, how high and how far
 // a jump goes, the highest ledge vaulted and grabbed, how far a roll carries
-// and how far off a foe the first blow still lands. These numbers are what a
+// (from standing and out of a run) and how far off a foe the first blow still lands. These numbers are what a
 // level generator must respect for a level to be passable, so they come from
 // the controller itself, never from a table someone keeps by hand.
 import { makeScene, run } from './sim.js';
@@ -60,6 +60,14 @@ export function measureAbilities(R, tune = {}) {
     run(sc, 1.2, (t) => ({ roll: t < 0.05 }));
     return sc.ch.feet[2];
   })();
+  // a roll out of a run: how far the roll itself goes (it comes out running)
+  const rollRun = (() => {
+    const sc = makeScene(R, level([]), { at: [0, 0, 0], tune, combat: true });
+    run(sc, 1.5, () => ({ move: [0, 1] }));
+    const z0 = sc.ch.feet[2]; let z1 = null;
+    run(sc, 0.8, (t) => { if (z1 == null && t > 0.05 && sc.cb.hero.act?.kind !== 'roll') z1 = sc.ch.feet[2]; return { move: [0, 1], roll: t < 0.05 }; });
+    return z1 - z0;
+  })();
   const reach = highest(0.6, 5, (d) => {
     const sc = makeScene(R, level([{ kind: 'foe', type: 'dummy', at: [0, 0, d], yaw: 180 }]), { at: [0, 0, 0], tune, combat: true });
     run(sc, 0.8, (t) => ({ attack: t < 0.05 }));
@@ -69,7 +77,7 @@ export function measureAbilities(R, tune = {}) {
   const T = makeScene(R, level([]), { tune }).ch.T;
   return {
     stepUp: step, maxSlope: slope, jumpHeight: jumpHigh,
-    runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb, roll, reach,
+    runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb, roll, rollRun, reach,
     height: T.height, crouchHeight: T.crouchHeight, swimDepth: T.swimDepth,
     speeds: { walk: T.walk, run: T.run, sprint: T.sprint, crouch: T.crouchSpeed, swim: T.swim, climb: T.climb },
   };
@@ -78,6 +86,6 @@ export function measureAbilities(R, tune = {}) {
 export const ABILITY_NAMES = {
   stepUp: ['直接走上的台阶', 'm'], maxSlope: ['能走上的坡', '°'], jumpHeight: ['原地跳高', 'm'],
   runGap: ['跑跳过的沟', 'm'], sprintGap: ['冲刺跳过的沟', 'm'], vault: ['一跳翻上的矮墙', 'm'], climbOnto: ['跳起扒边再爬上的墙', 'm'],
-  roll: ['一次翻滚的距离', 'm'], reach: ['站着出第一刀能砍到的敌人（到它中心）', 'm'],
+  roll: ['站着翻滚一次的距离', 'm'], rollRun: ['跑动中翻滚一次的距离（滚完接着跑）', 'm'], reach: ['站着出第一刀能砍到的敌人（到它中心）', 'm'],
   height: ['身高', 'm'], crouchHeight: ['蹲下高度（能钻的洞要高过它）', 'm'], swimDepth: ['水深超过它就游泳', 'm'],
 };

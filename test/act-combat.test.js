@@ -97,6 +97,19 @@ test('the guard: held early it blocks for stamina; raised just in time it parrie
   assert.equal(riposte.dmg, WEAPON.combo[0].dmg * COMBAT.riposte);
 });
 
+test('the guard cuts a light blow\'s recovery short', () => {
+  const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.8], yaw: 180 }]);
+  let guardAt = null;
+  run(sc, 1, (t) => {
+    const a = sc.cb.hero.act; const rec = a?.kind === 'swing' && a.t > a.spec.windup + a.spec.active + 0.02;
+    if (guardAt == null && sc.cb.hero.guard) guardAt = t;
+    return { attack: tap(0.05)(t), guard: rec || guardAt != null };
+  });
+  // the blow (out of the sheath) and its hit-stop, then a little of the recovery and no more
+  const c = WEAPON.combo[0]; const struck = 0.05 + c.windup + COMBAT.drawTime + c.active + COMBAT.hitstop;
+  assert.ok(guardAt != null && guardAt < struck + 0.1 && guardAt < struck + c.recover - 0.1, `guarding at ${guardAt?.toFixed(2)} s`);
+});
+
 test('lock-on: the hero keeps facing the foe and strafes round it no faster than the strafe speed', () => {
   const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 6], yaw: 180, id: 'd' }]);
   run(sc, 0.2, (t) => ({ lock: tap(0)(t), camYaw: 0 }));
@@ -125,7 +138,7 @@ test('a brute walks up to a hero who stands still and hits; a skirmisher circles
   assert.ok(far > 3.5, `it backs off after its combo (to ${far.toFixed(1)} m)`);
 });
 
-test('an archer keeps its distance and shoots; arrows hit, a guard blocks them, a wall stops them', () => {
+test('an archer keeps its distance and shoots; arrows hit, a blade\'s guard does not stop them, a wall does', () => {
   const sc = fight([{ kind: 'foe', type: 'archer', at: [0, 0, 6], yaw: 180, id: 'a' }]);
   let near = Infinity;
   const ev = events(run(sc, 6, (t) => { if (t > 2) near = Math.min(near, Math.hypot(...[0, 2].map((i) => sc.cb.foes[0].ch.feet[i] - sc.ch.feet[i]))); return {}; }));
@@ -134,7 +147,9 @@ test('an archer keeps its distance and shoots; arrows hit, a guard blocks them, 
   assert.ok(of(ev, 'arrowHit', 'hero').length >= 1);
   const sc2 = fight([{ kind: 'foe', type: 'archer', at: [0, 0, 10], yaw: 180 }]);
   const ev2 = events(run(sc2, 4, () => ({ guard: true })));
-  assert.ok(of(ev2, 'block', 'hero').length >= 1); assert.equal(sc2.cb.hero.hp, COMBAT.hp);
+  assert.equal(of(ev2, 'block', 'hero').length, 0, 'a blade does not block an arrow');
+  assert.ok(of(ev2, 'arrowHit', 'hero').some((e) => e.result === 'hit'));
+  assert.ok(sc2.cb.hero.hp < COMBAT.hp);
   // behind a wall it does not see the hero, so it does not shoot
   const sc3 = fight([{ kind: 'foe', type: 'archer', at: [0, 0, 10], yaw: 180 }], { extra: [{ kind: 'box', at: [0, 0, 5], size: [8, 4, 0.5] }] });
   assert.equal(of(events(run(sc3, 4)), 'shoot').length, 0);
@@ -192,4 +207,128 @@ test('the same inputs give the same fight', () => {
   };
   assert.equal(play(), play());
   assert.ok(DT > 0);
+});
+
+// ------------------------------------------------------------ batch 1: rules and feel
+
+const speed = (ch) => Math.hypot(ch.vel[0], ch.vel[2]);
+
+test('a roll carries the speed it starts with: longer out of a run, longer still out of a sprint, and it comes out running', () => {
+  const rollFrom = (input) => {
+    const sc = fight([]);
+    run(sc, 1.6, () => ({ move: [0, 1], ...input }));
+    const z0 = sc.ch.feet[2]; const v0 = speed(sc.ch);
+    let end = null;
+    run(sc, 0.8, (t) => {
+      if (end == null && t > 0.05 && sc.cb.hero.act?.kind !== 'roll') end = { z: sc.ch.feet[2] - z0, v: speed(sc.ch) };
+      return { move: [0, 1], ...input, roll: tap(0)(t) };
+    });
+    return { before: v0, ...end };
+  };
+  const still = (() => { const sc = fight([]); run(sc, 0.3); run(sc, 0.5, (t) => ({ roll: tap(0)(t) })); return sc.ch.feet[2]; })();
+  const runRoll = rollFrom({}); const sprintRoll = rollFrom({ sprint: true });
+  assert.ok(still > 2.0 && still < 2.6, `standing roll ${still.toFixed(2)} m`);
+  assert.ok(runRoll.z > still + 0.3, `a roll out of a run goes ${runRoll.z.toFixed(2)} m`);
+  assert.ok(sprintRoll.z > runRoll.z + 0.4, `out of a sprint ${sprintRoll.z.toFixed(2)} m`);
+  assert.ok(runRoll.v > runRoll.before * 0.85, `it comes out at ${runRoll.v.toFixed(1)} m/s (went in at ${runRoll.before.toFixed(1)})`);
+});
+
+test('attacking at a run is a running slash: the body keeps going into the blow and it lands', () => {
+  const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 9], yaw: 180, id: 'd' }]);
+  let during = 0;
+  const ev = events(run(sc, 2.5, (t, ch) => {
+    const a = sc.cb.hero.act; if (a?.kind === 'swing' && a.t < a.spec.windup) during = Math.max(during, speed(ch));
+    return { move: sc.cb.hero.act || ch.feet[2] > 6 ? [0, 0] : [0, 1], attack: ch.feet[2] > 5.6 && ch.feet[2] < 6 };
+  }));
+  const sw = of(ev, 'swing')[0];
+  assert.ok(sw, 'a swing');
+  assert.ok(during > COMBAT.dashAt, `moving at ${during.toFixed(1)} m/s in its windup`);
+  assert.equal(of(ev, 'hit', 'd')[0]?.dmg, WEAPON.dash.dmg);
+  // from standing it is the first blow of the combo
+  const sc2 = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.8], yaw: 180, id: 'd' }]);
+  assert.equal(of(events(run(sc2, 1, (t) => ({ attack: tap(0.05)(t) }))), 'hit', 'd')[0]?.dmg, WEAPON.combo[0].dmg);
+});
+
+test('a blow\'s lunge stops at a ledge: swinging at the edge of a platform does not carry the hero off it', () => {
+  const plat = [{ kind: 'box', at: [0, 0, -3], size: [4, 1.5, 6] }];
+  for (const dash of [false, true]) {
+    const sc = makeScene(R, arena([], plat), { combat: true, at: [0, 1.5, dash ? -5.5 : -0.5], yaw: 0 });
+    run(sc, 2, (t, ch) => ({ move: dash && t < 0.45 ? [0, 1] : [0, 0], attack: dash ? tap(0.4)(t) : [0.05, 0.4, 0.75].some((p) => tap(p)(t)) }));
+    assert.ok(sc.ch.feet[1] > 1.4, `${dash ? 'running slash' : 'combo'}: still on top (y ${sc.ch.feet[1].toFixed(2)}, z ${sc.ch.feet[2].toFixed(2)})`);
+  }
+});
+
+test('a blow does not pass through a wall, the hero\'s or a foe\'s', () => {
+  const wall = [{ kind: 'box', at: [0, 0, 0.95], size: [3, 2.5, 0.2] }];
+  const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.75], yaw: 180, id: 'd' }], { extra: wall });
+  const ev = events(run(sc, 2, (t) => ({ attack: [0.05, 0.4, 0.75].some((p) => tap(p)(t)) })));
+  assert.ok(of(ev, 'swing').length >= 1);
+  assert.equal(of(ev, 'hit', 'd').length, 0);
+  // without the wall the same blows land
+  const sc2 = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.75], yaw: 180, id: 'd' }]);
+  assert.ok(of(events(run(sc2, 1, (t) => ({ attack: tap(0.05)(t) }))), 'hit', 'd').length >= 1);
+  // a brute on the far side of a wall it can see over swings at nothing
+  const low = [{ kind: 'box', at: [0, 0, 1.1], size: [6, 1.25, 0.3] }];
+  const sc3 = fight([{ kind: 'foe', type: 'brute', at: [0, 0, 2.2], yaw: 180, id: 'b' }], { extra: low });
+  const ev3 = events(run(sc3, 4));
+  assert.equal(of(ev3, 'hit', 'hero').length, 0);
+});
+
+test('the blade: sheathed at first; an attack draws and strikes in one, the guard draws it; a calm spell or a climb puts it away', () => {
+  const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.8], yaw: 180, id: 'd' }]);
+  assert.equal(sc.cb.hero.armed, false);
+  const ev = events(run(sc, 1, (t) => ({ attack: tap(0.05)(t) })));
+  assert.equal(of(ev, 'unsheathe').length, 1);
+  const hit = of(ev, 'hit', 'd')[0];
+  assert.ok(hit, 'the first blow lands');
+  assert.ok(hit.t < 0.05 + WEAPON.combo[0].windup + COMBAT.drawTime + 0.05, `out of the sheath and onto the dummy by ${hit.t.toFixed(2)} s`);
+  assert.equal(sc.cb.hero.armed, true);
+  const ev2 = events(run(sc, COMBAT.sheatheAfter + 0.5));
+  assert.equal(of(ev2, 'sheathe').length, 1); assert.equal(sc.cb.hero.armed, false);
+  // the guard draws it
+  run(sc, 0.3, () => ({ guard: true }));
+  assert.equal(sc.cb.hero.armed, true);
+  // hanging from a ledge puts it away at once
+  const sc2 = makeScene(R, arena([], [{ kind: 'box', at: [0, 0, 3], size: [4, 2.2, 2] }]), { combat: true, at: [0, 0, 0], yaw: 0 });
+  run(sc2, 0.2, () => ({ guard: true }));
+  assert.equal(sc2.cb.hero.armed, true);
+  let hung = false;
+  run(sc2, 2, (t, ch) => { if (ch.mode === 'hang') hung = true; return { move: [0, 1], jump: t > 0.3 && t < 0.4 }; });
+  assert.ok(hung, 'it grabbed the ledge');
+  assert.equal(sc2.cb.hero.armed, false);
+});
+
+test('locked on, a flick moves the lock to the next foe on that side of the screen', () => {
+  // the view looks along +z: screen right is -x
+  const sc = fight([
+    { kind: 'foe', type: 'dummy', at: [3, 0, 6], yaw: 180, id: 'left' },
+    { kind: 'foe', type: 'dummy', at: [0, 0, 6], yaw: 180, id: 'mid' },
+    { kind: 'foe', type: 'dummy', at: [-3, 0, 6], yaw: 180, id: 'right' },
+  ]);
+  run(sc, 0.1, (t) => ({ lock: tap(0)(t), camYaw: 0 }));
+  assert.equal(sc.cb.lock?.id, 'mid');
+  run(sc, 0.1, (t) => ({ lockSwitch: t === 0 ? 1 : 0 }));
+  assert.equal(sc.cb.lock?.id, 'right');
+  run(sc, 0.1, (t) => ({ lockSwitch: t === 0 ? 1 : 0 }));
+  assert.equal(sc.cb.lock?.id, 'right', 'nothing further right: it stays');
+  run(sc, 0.1, (t) => ({ lockSwitch: t === 0 ? -1 : 0 }));
+  assert.equal(sc.cb.lock?.id, 'mid');
+  run(sc, 0.1, (t) => ({ lockSwitch: t === 0 ? -1 : 0 }));
+  assert.equal(sc.cb.lock?.id, 'left');
+});
+
+test('a jump attack: attack in the air strikes once on the way down, onto a foe below as well', () => {
+  const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.9], yaw: 180, id: 'd' }]);
+  const tr = run(sc, 1.5, (t) => ({ jump: tap(0.05, 0.1)(t), attack: tap(0.3)(t) || tap(0.45)(t) }));
+  const ev = events(tr);
+  const air = of(ev, 'swing');
+  assert.equal(air.length, 1, 'one swing a jump');
+  const hitAt = of(ev, 'hit', 'd')[0];
+  assert.ok(hitAt, 'it lands');
+  assert.equal(hitAt.dmg, WEAPON.air.dmg);
+  assert.ok(tr.some((s) => s.t > 0.3 && s.t < hitAt.t && s.mode === 'air'), 'swung in the air');
+  // from a ledge onto a dummy standing below
+  const sc2 = makeScene(R, arena([{ kind: 'foe', type: 'dummy', at: [0, 0, 2.2], yaw: 180, id: 'd' }], [{ kind: 'box', at: [0, 0, -1], size: [4, 1.2, 2.6] }]), { combat: true, at: [0, 1.2, -0.5], yaw: 0 });
+  const ev2 = events(run(sc2, 1.6, (t, ch) => ({ move: t < 0.35 ? [0, 1] : [0, 0], jump: tap(0.18, 0.1)(t), attack: ch.mode === 'air' && ch.vel[1] < 0 })));
+  assert.equal(of(ev2, 'hit', 'd').length, 1);
 });

@@ -1,7 +1,8 @@
 // Keyboard + mouse (pointer lock), gamepad and touch, read once per frame into
 //   { stick: [x, y] (x right, y forward, length <= 1), look: [dYaw, dPitch] (radians),
 //     zoom, jump, crouch, sprint, walk, attack, guard (held) and jumpPressed, crouchPressed,
-//     attackPressed, rollPressed, lockPressed, pressed: Set of keys pressed this frame }
+//     attackPressed, rollPressed, lockPressed, flick (-1 / 1: a quick sideways flick of the view
+//     this frame, to the left / right: locked on, it moves the lock), pressed: Set of keys pressed this frame }
 // The caller turns stick into a world direction with the camera.
 //   keyboard: J attack (hold: heavy), K guard, L or E roll, Q lock on
 //   mouse (once the pointer is locked): left attack, right guard, middle lock on
@@ -10,6 +11,7 @@
 const MOUSE = 0.0024; // radians per pixel
 const PAD_LOOK = 3.2; // radians per second at full right stick
 const DEAD = 0.15;
+const FLICK = 55; // px of quick sideways look (mouse, or a swipe on the right half) that make a flick
 
 export function createInput(canvas) {
   const keys = new Set();
@@ -17,6 +19,7 @@ export function createInput(canvas) {
   let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false };
   const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false };
   const mouse = { attack: false, guard: false };
+  let flickX = 0; let flickCool = 0; let lastRX = 0;
 
   // keys typed into the page's own controls (the feel sliders) are not the hero's
   const ours = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
@@ -45,7 +48,7 @@ export function createInput(canvas) {
   addEventListener('mouseup', (e) => { if (e.button === 0) { drag = false; mouse.attack = false; } if (e.button === 2) mouse.guard = false; });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('mousemove', (e) => {
-    if (document.pointerLockElement === canvas || drag) { look[0] -= e.movementX * MOUSE; look[1] += e.movementY * MOUSE; }
+    if (document.pointerLockElement === canvas || drag) { look[0] -= e.movementX * MOUSE; look[1] += e.movementY * MOUSE; flickX += e.movementX; }
   });
   canvas.addEventListener('wheel', (e) => { zoom += Math.sign(e.deltaY) * 0.12; e.preventDefault(); }, { passive: false });
 
@@ -70,7 +73,10 @@ export function createInput(canvas) {
   canvas.addEventListener('touchmove', (e) => {
     for (const t of e.changedTouches) {
       if (touch.move?.id === t.identifier) { touch.move.x = t.clientX; touch.move.y = t.clientY; }
-      if (touch.look?.id === t.identifier) { look[0] -= (t.clientX - touch.look.x) * 0.006; look[1] += (t.clientY - touch.look.y) * 0.006; touch.look.x = t.clientX; touch.look.y = t.clientY; }
+      if (touch.look?.id === t.identifier) {
+        look[0] -= (t.clientX - touch.look.x) * 0.006; look[1] += (t.clientY - touch.look.y) * 0.006;
+        flickX += (t.clientX - touch.look.x) * 1.3; touch.look.x = t.clientX; touch.look.y = t.clientY;
+      }
     }
     e.preventDefault();
   }, { passive: false });
@@ -100,7 +106,15 @@ export function createInput(canvas) {
       let guard = keys.has('KeyK') || mouse.guard;
       let roll = keys.has('KeyL') || keys.has('KeyE');
       let lock = keys.has('KeyQ');
+      // a flick: a quick sideways look (it dies away in a tenth of a second or so), or the right stick snapped over
+      flickCool -= dt; flickX *= Math.exp(-dt * 10);
+      let flick = 0;
       const g = pad();
+      const rx = g ? dz(g.axes[2] || 0) : 0;
+      if (Math.abs(rx) > 0.75 && Math.abs(lastRX) < 0.4) flick = Math.sign(rx);
+      lastRX = rx;
+      if (!flick && Math.abs(flickX) > FLICK && flickCool <= 0) flick = Math.sign(flickX);
+      if (flick) { flickX = 0; flickCool = 0.3; }
       if (g) {
         const lx = dz(g.axes[0] || 0); const ly = dz(g.axes[1] || 0);
         if (lx || ly) { sx = lx; sy = -ly; }
@@ -129,7 +143,7 @@ export function createInput(canvas) {
       const rollPressed = pressed.has('KeyL') || pressed.has('KeyE') || (roll && !last.roll);
       const lockPressed = pressed.has('KeyQ') || pressed.has('Mouse1') || (lock && !last.lock);
       last = { jump, crouch, attack, guard, roll, lock };
-      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, pressed };
+      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, flick, pressed };
       look = [0, 0]; zoom = 0; pressed = new Set();
       return out;
     },

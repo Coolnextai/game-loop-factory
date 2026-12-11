@@ -69,12 +69,22 @@ if (!only?.length || only.includes('fight')) {
   // the fight: the combo on a dummy, a charge, a roll, the guard, a brute winding up, an archer drawing, the brawl
   const side = (yaw, pitch = 0.18, dist = 4.5) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
   await goTo('dummies'); await wait(300); await side(Math.PI - 1.2);
-  await page.keyboard.press('KeyJ'); await wait(150); await shot('fight-slash1');
+  await shot('fight-sheathed');
+  await page.keyboard.press('KeyJ'); await wait(70); await shot('fight-draw'); await wait(80); await shot('fight-slash1');
   await wait(220); await page.keyboard.press('KeyJ'); await wait(150); await shot('fight-slash2');
   await wait(260); await page.keyboard.press('KeyJ'); await wait(200); await shot('fight-slash3'); await wait(700);
   await page.keyboard.down('KeyJ'); await wait(1000); await shot('fight-charge'); await page.keyboard.up('KeyJ'); await wait(200); await shot('fight-heavy'); await wait(800);
   await page.keyboard.down('KeyA'); await page.keyboard.press('KeyL'); await wait(170); await shot('fight-roll'); await page.keyboard.up('KeyA'); await wait(600);
   await page.keyboard.down('KeyK'); await wait(400); await shot('fight-guard'); await page.keyboard.up('KeyK');
+  // the running slash, and a jump attack off the ledge onto the dummy below
+  // (W runs the way the view looks: the view looks along -z first, then turns to the side for the shot)
+  await page.evaluate(() => window.__act.ch.teleport([-3, 0, -24], Math.PI)); await wait(100); await side(Math.PI);
+  await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.__act.ch.feet[2] < -29.4, null, { timeout: 5000 });
+  await page.keyboard.press('KeyJ'); await page.keyboard.up('KeyW'); await side(Math.PI - 1.5, 0.15, 6); await wait(110); await shot('fight-dash'); await wait(900);
+  await goTo('ledgeFight'); await wait(300); await side(Math.PI);
+  await page.keyboard.down('KeyW'); await wait(150); await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.__act.ch.mode === 'air' && window.__act.ch.vel[1] < 1, null, { timeout: 3000 });
+  await page.keyboard.press('KeyJ'); await page.keyboard.up('KeyW'); await side(Math.PI - 1.5, 0.1, 6.5); await wait(150); await shot('fight-air'); await wait(800);
   await goTo('brute'); await wait(200); await page.keyboard.press('KeyQ');
   await page.waitForFunction(() => window.__act.cb.foes.find((f) => f.id === 'brute').act?.kind === 'swing', null, { timeout: 15000 });
   await wait(450); await side(Math.PI - 1.4, 0.15, 6); await wait(100); await shot('fight-brute-windup');
