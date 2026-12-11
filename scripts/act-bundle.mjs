@@ -1,0 +1,64 @@
+// Copies the whitebox runtime into one folder of static files that any static
+// host can serve as it is (no glf, no node_modules): the page, the modules it
+// imports, the levels, and three.js and Rapier with their licences.
+//   node scripts/act-bundle.mjs <out dir> [--cdn]
+// --cdn leaves the two libraries out and loads the same versions from jsDelivr
+// instead, for hosts that allow it (a claude.ai artifact does).
+// The Rapier build inlines its WebAssembly: the host must allow 'wasm-unsafe-eval'.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'act');
+const args = process.argv.slice(2);
+const out = path.resolve(args.find((a) => !a.startsWith('--')) || 'act-bundle');
+const cdn = args.includes('--cdn');
+
+// the page's own modules: follow relative imports from main.js
+const files = new Set(['index.html', 'style.css']);
+const todo = ['main.js'];
+while (todo.length) {
+  const f = todo.pop();
+  if (files.has(f)) continue;
+  files.add(f);
+  const text = await fs.readFile(path.join(SRC, f), 'utf8');
+  for (const m of text.matchAll(/^\s*import\s[^'"]*['"](\.\/[^'"]+)['"]/gm)) todo.push(path.normalize(m[1]));
+}
+
+await fs.rm(out, { recursive: true, force: true });
+await fs.mkdir(path.join(out, 'levels'), { recursive: true });
+for (const f of files) await fs.copyFile(path.join(SRC, f), path.join(out, f));
+for (const f of await fs.readdir(path.join(SRC, 'levels'))) {
+  if (f.endsWith('.json')) await fs.copyFile(path.join(SRC, 'levels', f), path.join(out, 'levels', f));
+}
+
+const three = path.dirname(require.resolve('three'));
+const rapier = path.dirname(require.resolve('@dimforge/rapier3d-compat'));
+const version = async (dir) => JSON.parse(await fs.readFile(path.join(dir, '..', 'package.json'), 'utf8')).version;
+if (cdn) {
+  const page = path.join(out, 'index.html');
+  const html = (await fs.readFile(page, 'utf8'))
+    .replace('./vendor/three/three.module.js', `https://cdn.jsdelivr.net/npm/three@${await version(three)}/build/three.module.js`)
+    .replace('./vendor/rapier/rapier.mjs', `https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@${await version(rapier)}/dist/rapier.mjs`);
+  if (html.includes('./vendor/')) throw new Error('index.html: an import still points at ./vendor/');
+  await fs.writeFile(page, html);
+}
+const vendor = cdn ? [] : [
+  [path.join(three, 'three.module.js'), 'vendor/three/three.module.js'],
+  [path.join(three, 'three.core.js'), 'vendor/three/three.core.js'],
+  [path.join(three, '..', 'LICENSE'), 'vendor/three/LICENSE'],
+  [path.join(rapier, 'rapier.mjs'), 'vendor/rapier/rapier.mjs'],
+  [path.join(rapier, '..', 'LICENSE'), 'vendor/rapier/LICENSE'],
+];
+for (const [from, to] of vendor) {
+  await fs.mkdir(path.dirname(path.join(out, to)), { recursive: true });
+  await fs.copyFile(from, path.join(out, to));
+}
+
+const all = [...files, ...(await fs.readdir(path.join(out, 'levels'))).map((f) => `levels/${f}`), ...vendor.map(([, to]) => to)];
+let bytes = 0;
+for (const f of all) bytes += (await fs.stat(path.join(out, f))).size;
+console.log(`${all.length} files, ${(bytes / 1048576).toFixed(1)} MB in ${out}`);
+for (const f of all) console.log(' ', f);

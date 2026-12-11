@@ -20,20 +20,29 @@ export function createInput(canvas) {
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
-  canvas.addEventListener('click', () => { if (!matchMedia('(pointer: coarse)').matches) canvas.requestPointerLock?.(); });
+  // mouse: click locks the pointer; where the page may not lock it (an embedded
+  // frame), dragging with the button down turns the view instead
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  let drag = false;
+  canvas.addEventListener('click', () => {
+    if (coarse) return;
+    try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch { /* refused: drag instead */ }
+  });
+  canvas.addEventListener('mousedown', (e) => { if (e.button === 0) drag = true; });
+  addEventListener('mouseup', () => { drag = false; });
   addEventListener('mousemove', (e) => {
-    if (document.pointerLockElement === canvas) { look[0] -= e.movementX * MOUSE; look[1] += e.movementY * MOUSE; }
+    if (document.pointerLockElement === canvas || drag) { look[0] -= e.movementX * MOUSE; look[1] += e.movementY * MOUSE; }
   });
   canvas.addEventListener('wheel', (e) => { zoom += Math.sign(e.deltaY) * 0.12; e.preventDefault(); }, { passive: false });
 
-  // touch: left half is a floating stick, right half drags the view; two buttons
+  // touch: left half is a floating stick (pushed far, a sprint), right half drags the view; two buttons
   const btn = (label, cls, prop) => {
     const b = document.createElement('button'); b.textContent = label; b.className = `touch-btn ${cls}`;
     b.addEventListener('touchstart', (e) => { touch[prop] = true; e.preventDefault(); e.stopPropagation(); }, { passive: false });
     b.addEventListener('touchend', (e) => { touch[prop] = false; e.preventDefault(); e.stopPropagation(); }, { passive: false });
     document.body.appendChild(b);
   };
-  if (matchMedia('(pointer: coarse)').matches) { btn('跳', 'jump', 'jump'); btn('蹲', 'crouch', 'crouch'); }
+  if (coarse) { btn('跳', 'jump', 'jump'); btn('蹲', 'crouch', 'crouch'); }
   canvas.addEventListener('touchstart', (e) => {
     for (const t of e.changedTouches) {
       if (t.clientX < innerWidth / 2 && !touch.move) touch.move = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY };
@@ -80,8 +89,10 @@ export function createInput(canvas) {
         sprint = sprint || !!g.buttons[10]?.pressed || !!g.buttons[5]?.pressed;
       }
       if (touch.move) {
+        // full run at 60 px from where the thumb landed; past 100 px is a sprint
         const R = 60; const dx = (touch.move.x - touch.move.x0) / R; const dy = (touch.move.y - touch.move.y0) / R;
         sx = Math.max(-1, Math.min(1, dx)); sy = Math.max(-1, Math.min(1, -dy));
+        if (Math.hypot(dx, dy) > 100 / R) sprint = true;
       }
       jump = jump || touch.jump; crouch = crouch || touch.crouch;
       const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }

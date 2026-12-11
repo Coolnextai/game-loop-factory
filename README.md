@@ -173,6 +173,7 @@ glf wishes
 glf serve --fake                             # 不调模型，用《燎原》当答案，离线看流程
 glf act                                      # http://127.0.0.1:4500 白模测试场：动作冒险的角色、镜头和世界交互（不需要 key）
 glf act abilities                            # 角色实测的能力表：台阶、坡、跳高、跳远、翻越、扒边
+node scripts/act-bundle.mjs <目录> [--cdn]   # 把测试场打包成静态文件夹，放到任何静态网站上就能玩
 ```
 
 - 浏览器检查需要 Playwright（`npm i -D playwright && npx playwright install chromium`）；没装会自动跳过这一项。

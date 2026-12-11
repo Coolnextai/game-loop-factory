@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>白模 · 动作冒险</title>
+  <title>白模测试场</title>
+  <meta name="claude:search" content="动作冒险游戏的白模测试场：一个灰白方块小人在网格地面上走、跑、跳、翻越、扒边、攀墙、游泳和乘移动平台，镜头是自由第三人称。左上角实时显示姿势、速度和离地高度，右上角可传送到台阶、坡、高台、跳远、矮洞、水池等测试区。支持键盘鼠标、手柄和手机触屏，像一个第三人称平台跳跃的手感调试场。">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
     { "imports": { "three": "./vendor/three/three.module.js", "@dimforge/rapier3d-compat": "./vendor/rapier/rapier.mjs" } }
@@ -11,6 +12,14 @@
 </head>
 <body>
   <canvas id="view"></canvas>
+  <div id="boot">加载中…</div>
+  <script>
+    // a page that fails to start says why instead of staying blank
+    const fail = (m) => { const b = document.getElementById('boot'); if (b) { b.className = 'err'; b.textContent = '没能启动：' + m; } };
+    addEventListener('error', (e) => fail(e.message || String(e.error)));
+    addEventListener('unhandledrejection', (e) => fail(String(e.reason?.stack || e.reason)));
+    setTimeout(() => { if (!window.__act) fail('加载超过 40 秒。网络慢的话再等等，或者刷新一下。'); }, 40000);
+  </script>
   <script type="module" src="main.js"></script>
 </body>
 </html>

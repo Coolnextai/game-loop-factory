@@ -14,7 +14,11 @@ import { createHud } from './hud.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
+const boot = document.getElementById('boot');
+const say = (t) => { if (boot) boot.textContent = t; };
+say('加载关卡…');
 const spec = await (await fetch(`levels/${params.get('level') || 'gym'}.json`)).json();
+say('启动物理引擎…');
 await RAPIER.init();
 
 const level = buildLevel(spec);
@@ -35,7 +39,8 @@ function goTo(id) {
   cam.reset({ target: ch.feet, yaw: v.camYaw ?? v.yaw, pitch: v.pitch ?? cam.C.pitch, dist: v.dist ?? cam.C.dist });
   hud.flash(v.name);
 }
-const hud = createHud(level, { onView: goTo });
+function goHome() { ch.teleport(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
+const hud = createHud(level, { onView: goTo, onSpawn: goHome });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
 if (params.get('view')) goTo(params.get('view'));
 
@@ -48,7 +53,7 @@ function frame(now) {
   const inp = input.read(dt);
 
   for (const k of inp.pressed) {
-    if (k === 'KeyR') { ch.teleport(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
+    if (k === 'KeyR') goHome();
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
     if (k === 'KeyP') flags.暂停 = !flags.暂停;
     if (k === 'KeyG') { flags.碰撞体 = !flags.碰撞体; view.setColliders(flags.碰撞体, phys); }
@@ -81,6 +86,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
 window.__act = { ready: true, ch, cam, phys, level, goTo };

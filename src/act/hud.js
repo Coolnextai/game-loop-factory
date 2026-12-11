@@ -13,19 +13,34 @@ const KEYS = [
   ['数字键', '传送到锚点'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['L', '标签'], ['H', '收起说明'],
 ];
 
-export function createHud(level, { onView } = {}) {
+const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头<br>右下角跳、蹲；贴着矮墙跳是翻越，扒边时按蹲松手　右上角选地点';
+
+export function createHud(level, { onView, onSpawn } = {}) {
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
+  const coarse = matchMedia('(pointer: coarse)').matches;
   const stats = el('div', 'hud stats');
   const views = el('div', 'hud views');
   const ids = Object.keys(level.views);
-  views.innerHTML = `<b>${level.name}</b>`;
+  // the anchor list folds away; on a phone it starts folded
+  const head = el('button', 'head', views);
+  const list = el('div', 'list', views);
+  const fold = (open) => { list.hidden = !open; head.textContent = `${level.name}　${open ? '▴' : '▾'}`; };
+  fold(!coarse && innerWidth > 700);
+  head.onclick = (e) => { e.stopPropagation(); fold(list.hidden); };
+  const pick = (fn) => (e) => { e.stopPropagation(); fn(); if (coarse || innerWidth <= 700) fold(false); };
+  const home = el('button', 'home', list); home.textContent = 'R 回起点'; home.onclick = pick(() => onSpawn?.());
   ids.forEach((id, i) => {
-    const b = el('button', '', views);
+    const b = el('button', '', list);
     b.textContent = `${(i + 1) % 10} ${level.views[id].name}`;
-    b.onclick = (e) => { e.stopPropagation(); onView?.(id); };
+    b.onclick = pick(() => onView?.(id));
   });
   const help = el('div', 'hud help');
   help.innerHTML = KEYS.map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join('');
+  if (coarse) {
+    const hint = el('div', 'hud hint'); hint.innerHTML = TOUCH_HINT;
+    const hide = () => { hint.style.opacity = 0; removeEventListener('touchstart', hide); };
+    addEventListener('touchstart', hide); setTimeout(hide, 15000);
+  }
   const flash = el('div', 'hud flash');
   let flashT = 0;
 
