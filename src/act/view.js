@@ -136,7 +136,9 @@ export function createView(canvas, level) {
       });
       hero.root.position.set(feet[0], feet[1], feet[2]);
       hero.root.rotation.y = ch.yaw;
-      hero.update(ch.anim, dt);
+      // the legs are fitted to the ground under each foot
+      const ground = phys ? (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, ch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : null;
+      hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground });
       hero.root.visible = !cam.tooClose;
       const below = Number.isFinite(ch.below) ? ch.below : 1e9;
       blob.visible = below < 30 && ch.mode !== 'swim';

@@ -178,3 +178,91 @@ test('feel: a run turns in an arc, and a U-turn brakes before it goes back', () 
   assert.ok(minS > 4, `keeps its speed through the turn: ${minS.toFixed(2)}`);
   assert.ok(sc2.ch.feet[2] - z0 > 0.5, 'carries on forward while turning');
 });
+
+// a flat floor and whatever else a test needs
+const floorWith = (pieces) => ({ name: 't', spawn: [0, 0, 0], killY: -10, pieces: [{ kind: 'box', at: [0, -1, 0], size: [200, 1, 200] }, ...pieces] });
+
+test('platforms: the hero walks on one standing, sliding or rising (it does not stick to it)', () => {
+  for (const path of [[[0, 0, 0]], [[9, 0, 0]], [[0, 6, 0]]]) {
+    const sc = makeScene(R, floorWith([{ kind: 'mover', at: [0, 0.6, 0], size: [3, 0.4, 6], path, period: 8 }]), { at: [0, 1.0, -2] });
+    run(sc, 1.5);
+    assert.ok(sc.ch.onMover, `standing on the platform (path ${JSON.stringify(path)})`);
+    const rel = () => sc.ch.feet[2] - sc.phys.movers[0].pos[2]; const r0 = rel();
+    run(sc, 0.5, () => ({ move: [0, 1] }));
+    assert.ok(rel() - r0 > 1.5, `walked ${(rel() - r0).toFixed(2)} m along it in 0.5 s (path ${JSON.stringify(path)})`);
+  }
+});
+
+test('platforms: jumping off a moving one keeps its speed', () => {
+  const sc = makeScene(R, floorWith([{ kind: 'mover', at: [0, 0.6, 0], size: [3, 0.4, 3], path: [[12, 0, 0]], period: 8 }]), { at: [0, 1.0, 0] });
+  run(sc, 1.0);
+  const x0 = sc.phys.movers[0].pos[0]; run(sc, 0.1); const vp = (sc.phys.movers[0].pos[0] - x0) / 0.1;
+  run(sc, 0.2, (t) => ({ jump: t < 0.05 }));
+  assert.equal(sc.ch.mode, 'air');
+  near(sc.ch.vel[0], vp, 0.3, 'sideways speed in the air: the platform\'s');
+});
+
+test('beam: walking a 0.3 m beam a little off its line stays on it, drawn back to the middle', () => {
+  for (const deg of [0, 5, 10]) {
+    const sc = makeScene(R, gym, { at: [-2.5, 2.0, -22], yaw: 90 });
+    const a = deg * Math.PI / 180; let off = 0;
+    const tr = run(sc, 1.6, (t, ch) => { off = Math.max(off, Math.abs(ch.feet[2] + 22)); return { move: [Math.cos(a), Math.sin(a)] }; });
+    assert.ok(sc.ch.feet[1] > 1.9 && sc.ch.mode === 'ground', `still on the beam at ${deg}°`);
+    assert.ok(!poses(tr).has('fall'), `no falling pose at ${deg}°: ${[...poses(tr)]}`);
+    assert.ok(off < 0.1, `kept within ${off.toFixed(2)} m of the middle at ${deg}°`);
+  }
+  // nothing under the feet, only the body's rim on it: it slips off
+  const sc = makeScene(R, gym, { at: [0, 2.0, -21.6], yaw: 90 });
+  run(sc, 1.0);
+  assert.ok(sc.ch.feet[1] < 1, `slipped off: ${sc.ch.feet[1].toFixed(2)}`);
+});
+
+test('slopes: too steep to stand on, it slides down facing down and steps off the foot without a hard landing', () => {
+  const sc = makeScene(R, floorWith([{ kind: 'ramp', at: [0, 0, 5], size: [4, 11.9, 10] }]), { at: [0, 9, 7.5], yaw: 0 });
+  let top = 0; let facing = 0;
+  const tr = run(sc, 2.6, (t, ch) => { top = Math.max(top, Math.hypot(...ch.vel)); if (ch.mode === 'slide') facing = Math.cos(ch.yaw); return {}; });
+  assert.ok(tr.filter((s) => s.pose === 'slide').length > 60, 'slides for more than a second');
+  assert.ok(!poses(tr).has('fall') && !poses(tr).has('landHard'), `no falling, no hard landing: ${[...poses(tr)]}`);
+  assert.ok(top <= 8.01, `slide speed at most 8 m/s: ${top.toFixed(2)}`);
+  assert.ok(facing < -0.9, 'faces down the slope (-z)');
+  near(sc.ch.feet[1], 0, 0.05, 'at the foot'); assert.equal(sc.ch.mode, 'ground');
+});
+
+test('slopes: running into one too steep to climb, it leans into it', () => {
+  const sc = makeScene(R, floorWith([{ kind: 'ramp', at: [0, 0, 5], size: [4, 17.3, 10] }]), { at: [0, 0, -2] });
+  const tr = run(sc, 2, () => ({ move: [0, 1] }));
+  assert.equal(tr.at(-1).pose, 'push'); assert.ok(sc.ch.feet[1] < 0.1);
+});
+
+test('mannequin: on a 30° slope the feet stand on it, uphill and down (without fitting, standing they float 5-9 cm)', async () => {
+  const THREE = await import('three');
+  const { createMannequin } = await import('../src/act/mannequin.js');
+  for (const [pose, speed, deg] of [['idle', 0, 30], ['walk', 1.7, 30], ['idle', 0, -30], ['walk', 2.2, -30]]) {
+    const m = createMannequin(); const a = deg * Math.PI / 180; const tan = Math.tan(a);
+    // the body rests on its uphill rim, its middle radius·tan(slope) above the slope
+    const pos = [0, 0.3 * Math.abs(tan), 0];
+    const ground = (x, z) => ({ y: z * tan, n: [0, Math.cos(a), -Math.sin(a)] });
+    const anim = { pose, speed, dist: 0, vy: 0, t: 0, side: 0, up: 0, turn: 0, wade: 0, acc: 0, impact: 0, jumpT: 99, below: pos[1], slopeAlong: a };
+    m.root.position.set(...pos);
+    let sum = 0; let cnt = 0;
+    for (let i = 0; i < 240; i++) {
+      anim.t += 1 / 60; anim.dist += speed / 60;
+      m.update(anim, 1 / 60, { pos, yaw: 0, ground });
+      if (i < 120) continue;
+      m.root.updateMatrixWorld(true);
+      // the lowest corner of either foot, measured square to the slope
+      let low = Infinity;
+      m.root.traverse((o) => {
+        const g = o.geometry?.parameters;
+        if (!o.isMesh || !g || Math.abs(g.width - 0.11) > 1e-6 || Math.abs(g.depth - 0.25) > 1e-6) return;
+        o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox;
+        for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+          const v = new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld); low = Math.min(low, (v.y - v.z * tan) * Math.cos(a));
+        }
+      });
+      sum += low; cnt++;
+    }
+    const mean = sum / cnt;
+    assert.ok(Math.abs(mean) < (pose === 'idle' ? 0.04 : 0.08), `${pose} on ${deg}°: the lower foot is ${mean.toFixed(3)} m off the slope on average`);
+  }
+});

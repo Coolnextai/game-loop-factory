@@ -6,6 +6,11 @@
 // settle is most of what reads as weight. On top of the poses the body leans
 // into acceleration and back from braking, banks into turns at speed, keeps
 // its head level, and sinks on landing as deep as the impact was hard.
+// On the ground the legs are fitted to the ground under each foot (two-bone
+// IK in the leg's plane): the hips drop to the lower foot, the higher leg
+// bends, and a planted foot lies along the slope. The body itself is a flat
+// cylinder that rests on its uphill rim, so on a slope its base floats above
+// the ground under its middle: without this the figure would hover there.
 import * as THREE from 'three';
 
 const BODY = '#eeeeee'; const DARK = '#3a3f45'; const LIMB = '#d9dde2';
@@ -17,7 +22,9 @@ function box(w, h, d, color, y = 0, z = 0) {
 }
 function joint(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
 
-const HIPS = 0.95;
+const HIPS = 0.95; const THIGH = 0.42; const SHIN = 0.42; const FOOT = 0.07;
+// poses whose feet are on the ground: the legs are fitted to it
+const FIT_POSES = new Set(['idle', 'walk', 'run', 'sprint', 'skid', 'push', 'land', 'landHard', 'crouch', 'crouchWalk', 'slide']);
 
 export function createMannequin() {
   const root = new THREE.Group();
@@ -49,12 +56,59 @@ export function createMannequin() {
   // the hero's left is +x when facing +z
   const L = { ...arm(1), ...leg(1) }; const Rt = { ...arm(-1), ...leg(-1) };
 
+  function fitLegs(anim, dt, env) {
+    const on = env?.ground && FIT_POSES.has(anim.pose);
+    const k = 1 - Math.exp(-dt * 20);
+    const [px, py, pz] = env?.pos || [0, 0, 0]; const yaw = env?.yaw || 0;
+    const cy = Math.cos(yaw); const sy = Math.sin(yaw); const f = [sy, cy];
+    const hipY = HIPS + cur.hipY - 0.05; // hip joint above the feet
+    const legs = [['l', L, 1], ['r', Rt, -1]].map(([s, P, side]) => {
+      const h = cur[`${s}Hip`]; const kn = cur[`${s}Knee`];
+      // the ankle where the pose puts it, in the hip's plane (z forward, y up)
+      const z = THIGH * Math.sin(h) + SHIN * Math.sin(h - kn);
+      const y = -THIGH * Math.cos(h) - SHIN * Math.cos(h - kn);
+      let off = 0; let slope = 0;
+      if (on) {
+        const lx = side * 0.1; const lz = cur.hipZ + z;
+        const g = env.ground(px + lx * cy + lz * sy, pz - lx * sy + lz * cy, py + 0.7);
+        if (g) {
+          off = Math.max(-0.6, Math.min(0.6, g.y - py));
+          slope = Math.atan2(-(g.n[0] * f[0] + g.n[2] * f[1]), Math.max(0.2, g.n[1]));
+        }
+      }
+      fit[s] += (off - fit[s]) * k;
+      return { s, P, h, kn, z, y, slope, sole: hipY + y - FOOT };
+    });
+    // the hips go down to the lower foot (not further than a deep knee bend)
+    // (sliding, the body rests on its uphill rim well above the slope: they go lower)
+    const drop = on ? Math.max(anim.pose === 'slide' ? -0.6 : -0.45, Math.min(0, fit.l, fit.r)) : 0;
+    fit.drop += (drop - fit.drop) * (1 - Math.exp(-dt * 14));
+    body.position.y += fit.drop;
+    if (Math.abs(fit.l) + Math.abs(fit.r) + Math.abs(fit.drop) < 1e-3) return;
+    for (const { s, P, z, y, slope, sole } of legs) {
+      const yt = y + fit[s] - fit.drop; // the ankle raised by how much higher its ground is than the hips went
+      const d = Math.min(THIGH + SHIN - 1e-3, Math.max(0.2, Math.hypot(z, yt)));
+      const kn = Math.PI - Math.acos(Math.max(-1, Math.min(1, (THIGH * THIGH + SHIN * SHIN - d * d) / (2 * THIGH * SHIN))));
+      const a = Math.acos(Math.max(-1, Math.min(1, (THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d))));
+      const h = Math.atan2(z, -yt) + a;
+      P.hip.rotation.x = -h; P.knee.rotation.x = kn;
+      // a foot on the ground lies along it
+      const contact = Math.max(0, Math.min(1, 1 - sole / 0.12));
+      const flat = -slope + h - kn;
+      P.ankle.rotation.x = P.ankle.rotation.x * (1 - contact) + flat * contact;
+    }
+  }
+
   const cur = neutral(); const vel = Object.fromEntries(Object.keys(cur).map((k) => [k, 0]));
   const gaitState = { phase: 0 };
+  const fit = { l: 0, r: 0, drop: 0 }; // smoothed ground offsets under each foot, and the hips' drop
   return {
     root,
-    /** Poses the mannequin for the controller's anim and facing. */
-    update(anim, dt) {
+    /**
+     * Poses the mannequin for the controller's anim and facing. env (optional): { pos, yaw,
+     * ground(x, z, fromY) -> { y, n } | null } to fit the legs to the ground.
+     */
+    update(anim, dt, env = null) {
       const want = poseFor(anim, gaitState, dt);
       const hard = anim.pose === 'landHard' || anim.pose === 'land' || anim.pose === 'skid';
       // springs, in small steps so a long frame cannot blow them up
@@ -75,6 +129,7 @@ export function createMannequin() {
         P.knee.rotation.x = cur[`${s}Knee`];
         P.ankle.rotation.x = -cur[`${s}Ank`];
       }
+      fitLegs(anim, dt, env);
     },
   };
 }
@@ -134,6 +189,14 @@ function poseFor(a, g, dt) {
       // feet planted ahead, body back, arms out: braking hard before turning round
       p.hipY = -0.16; p.lean = -0.25; p.lHip = 0.75; p.lKnee = 0.35; p.lAnk = 0.25; p.rHip = -0.1; p.rKnee = 1.0; p.rAnk = -0.3;
       p.lSh = 0.6; p.rSh = -0.2; p.lShOut = p.rShOut = 0.55; p.lEl = p.rEl = 0.5; break;
+    case 'push': {
+      // leaning into what stops it, hands against it, the feet working at the ground
+      const w = Math.sin(t * 5);
+      p.lean = 0.38; p.hipY = -0.05; p.head = 0.1;
+      p.lHip = 0.5 + 0.12 * w; p.lKnee = 0.7 + 0.15 * Math.max(0, w);
+      p.rHip = -0.4 - 0.08 * w; p.rKnee = 0.2 + 0.1 * Math.max(0, -w);
+      p.lSh = p.rSh = 1.3; p.lShOut = p.rShOut = 0.18; p.lEl = p.rEl = 0.75; break;
+    }
     case 'crouch':
     case 'crouchWalk': {
       const ph = a.dist / 1.0 * Math.PI * 2; const m = a.pose === 'crouchWalk' ? 1 : 0;
@@ -170,8 +233,10 @@ function poseFor(a, g, dt) {
       p.hipY = -0.48; p.lean = 0.7; p.lHip = p.rHip = 1.35; p.lKnee = p.rKnee = 2.2; p.lAnk = p.rAnk = -0.8;
       p.lSh = 1.0; p.rSh = 0.7; p.lEl = p.rEl = 0.2; p.head = -0.3; break;
     case 'slide':
-      p.lean = -0.25; p.roll = 0.08; p.lHip = 0.7; p.lKnee = 0.3; p.rHip = 0.15; p.rKnee = 1.0;
-      p.lShOut = p.rShOut = 1.0; p.lSh = p.rSh = 0.3; p.lEl = p.rEl = 0.4; p.hipY = -0.15; break;
+      // facing down the slope, weight back, one foot ahead, knees soft, arms out for balance
+      p.lean = -0.2; p.roll = 0.06; p.hipY = -0.12;
+      p.lHip = 0.45; p.lKnee = 0.45; p.rHip = -0.05; p.rKnee = 0.9;
+      p.lShOut = p.rShOut = 1.0; p.lSh = 0.45; p.rSh = 0.15; p.lEl = p.rEl = 0.4; break;
     case 'hang':
     case 'shimmy': {
       const sw = a.pose === 'shimmy' ? Math.sin(a.dist / 0.5 * Math.PI * 2) : 0;
@@ -221,6 +286,8 @@ function poseFor(a, g, dt) {
     p.lean += clamp(a.acc * 0.022, -0.3, 0.28);
     if (a.acc < -10) { p.lKnee += 0.25; p.rKnee += 0.25; p.hipY -= 0.04; }
   }
+  // lean into an uphill, a little back going down
+  if (moving || a.pose === 'crouchWalk') p.lean += clamp((a.slopeAlong || 0) * 0.6, -0.12, 0.4);
   // bank into a turn as hard as the turn pulls (speed times turn rate)
   if (moving) p.roll = clamp(-a.speed * a.turn * 0.012, -0.3, 0.3);
   return p;

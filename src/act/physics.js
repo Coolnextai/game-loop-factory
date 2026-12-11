@@ -26,9 +26,10 @@ export function createPhysics(R, level) {
 
   const movers = level.movers.map((m) => {
     const p = moverAt(m, 0);
-    const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(p[0], p[1] + m.half[1], p[2]));
-    const collider = world.createCollider(R.ColliderDesc.cuboid(...m.half), body);
-    const mv = { ...m, body, collider, pos: p, delta: [0, 0, 0] };
+    // a collider with no body, moved by hand like the hero's: Rapier's character controller
+    // sticks to a kinematic body's top (every move along it hits it again at distance 0)
+    const collider = world.createCollider(R.ColliderDesc.cuboid(...m.half).setTranslation(p[0], p[1] + m.half[1], p[2]).setFriction(0));
+    const mv = { ...m, collider, pos: p, delta: [0, 0, 0] };
     info.set(collider.handle, { tag: 'mover', id: m.id, mover: mv });
     return mv;
   });
@@ -48,7 +49,7 @@ export function createPhysics(R, level) {
         const p = moverAt(m, t);
         m.delta = [p[0] - m.pos[0], p[1] - m.pos[1], p[2] - m.pos[2]];
         m.pos = p;
-        m.body.setNextKinematicTranslation({ x: p[0], y: p[1] + m.half[1], z: p[2] });
+        m.collider.setTranslation({ x: p[0], y: p[1] + m.half[1], z: p[2] });
       }
       world.step();
     },

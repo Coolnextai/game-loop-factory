@@ -2,7 +2,7 @@
 // and the keys. Plain DOM over the canvas.
 
 export const POSE_NAMES = {
-  idle: '站立', walk: '走', run: '跑', sprint: '冲刺', skid: '急停转身', crouch: '蹲', crouchWalk: '蹲走', jump: '起跳', fall: '下落',
+  idle: '站立', walk: '走', run: '跑', sprint: '冲刺', skid: '急停转身', push: '顶住', crouch: '蹲', crouchWalk: '蹲走', jump: '起跳', fall: '下落',
   land: '落地', landHard: '重落地', slide: '滑坡', hang: '扒边', shimmy: '扒边横移', climbUp: '爬上去', vault: '翻越',
   climb: '攀爬', climbIdle: '攀住', swim: '游泳', tread: '踩水',
 };
