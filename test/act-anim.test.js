@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { loadLibrary, sample, newPose } from '../src/act/clips.js';
-import { createFigure, blowRates, blowTimes } from '../src/act/figure.js';
-import { WEAPON, FOES } from '../src/act/combat.js';
+import { createFigure, blowRates, blowTimes, BLOW_CLIPS } from '../src/act/figure.js';
+import { WEAPONS, OFFHANDS, FOES } from '../src/act/combat.js';
 import { MOVES } from '../src/act/moves.js';
 
 const lib = loadLibrary(JSON.parse(fs.readFileSync(new URL('../src/act/anim/ual.json', import.meta.url), 'utf8')));
@@ -29,8 +29,12 @@ test('clips: they decode to what was recorded (how far the root travels, unit ro
   }
 });
 
+// every weapon's blows, the shield charge, the foes'
 const blows = [
-  ...WEAPON.combo.map((s, i) => [`第 ${i + 1} 击`, s, 'hero']), ['重击', WEAPON.heavy, 'hero'], ['冲刺斩', WEAPON.dash, 'hero'], ['跳劈', WEAPON.air, 'hero'],
+  ...Object.values(WEAPONS).flatMap((W) => [
+    ...W.combo.map((s, i) => [`${W.name} 第 ${i + 1} 击`, s, 'hero']), [`${W.name} 重击`, W.heavy, 'hero'], [`${W.name} 冲刺攻击`, W.dash, 'hero'], [`${W.name} 跳劈`, W.air, 'hero'],
+  ]),
+  ['盾冲', OFFHANDS.shield.dash, 'hero'],
   ...FOES.brute.attacks.map((s) => ['莽汉', s, 'foe']), ...FOES.skirmisher.attacks.map((s) => ['游击', s, 'foe']),
 ];
 
@@ -46,9 +50,12 @@ test('blows: each names a clip, played near the speed it was recorded at (a foe\
 
 test('blows: the clip\'s strike (the hand at its fastest) falls in the blow\'s active window, in the game\'s own timing', () => {
   for (const [name, s] of blows) {
+    // (the shield charge strikes with the whole body: no hand to time)
+    if (BLOW_CLIPS[s.anim].body) continue;
     const fig = createFigure(lib, { weapon: 'blade' });
     const T = blowTimes(lib, s.anim, s.animFrom);
-    // the right hand's speed over the blow, as the figure plays it
+    const hand = `hand_${lib.clips[s.anim].strike.hand || 'r'}`;
+    // the striking hand's speed over the blow, as the figure plays it
     let prev = null; let best = 0; let at = 0;
     const total = s.windup + s.active + s.recover;
     for (let t = 0; t < total; t += DT) {
@@ -56,7 +63,7 @@ test('blows: the clip\'s strike (the hand at its fastest) falls in the blow\'s a
       const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / s.recover];
       const anim = { pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'swing', phase, u, step: 0, anim: s.anim, animFrom: s.animFrom, w: [W, A, s.recover] } };
       fig.update(anim, DT, { pos: [0, 0, 0], yaw: 0, ground: flat });
-      const h = fig.joint('hand_r');
+      const h = fig.joint(hand);
       if (prev && t > 0.05) { const v = h.distanceTo(prev) / DT; if (v > best) { best = v; at = t; } }
       prev = h;
     }

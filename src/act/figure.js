@@ -44,20 +44,27 @@ const PROCEDURAL = new Set(['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', '
 // Each blow's clip (combat.js names it): where in the clip the blow starts, and the recovery
 // clip that follows the blow's own clip. The strike is where the right hand moves fastest
 // (scripts/act-anims.mjs measured it); the blow's active window is HALF either side of it.
+// A looping clip (the axe's chop) starts in one round and strikes in the next (peak, end: its own
+// seconds); the shield charge strikes with the whole body, not a hand (body: its peak is the lunge).
 export const BLOW_CLIPS = {
   Sword_Regular_A: { start: 0, rec: 'Sword_Regular_A_Rec' },
   Sword_Regular_B: { start: 0, rec: 'Sword_Regular_B_Rec' },
   Sword_Regular_C: { start: 0.2 },
   Sword_Attack: { start: 0 },
   Sword_Dash: { start: 0.1 },
+  TreeChopping_Loop: { start: 0.5, loop: true, peak: 1.1, end: 1.5 },
+  Punch_Jab: { start: 0 },
+  Punch_Cross: { start: 0 },
+  Melee_Hook: { start: 0, rec: 'Melee_Hook_Rec' },
+  Shield_Dash: { start: 0, peak: 0.3, body: true },
 };
 export const HALF = 0.05;
 
 /** The clip seconds where a blow starts (from: the blow's own start, if it has one), its active window, and the end. */
 export function blowTimes(lib, name, from = null) {
   const c = lib.clips[name]; const b = BLOW_CLIPS[name];
-  const peak = c.strike.peak; const rec = b.rec ? lib.clips[b.rec].dur : 0;
-  return { start: from ?? b.start, t1: peak - HALF, t2: peak + HALF, end: c.dur + rec };
+  const peak = b.peak ?? c.strike.peak; const rec = b.rec ? lib.clips[b.rec].dur : 0;
+  return { start: from ?? b.start, t1: peak - HALF, t2: peak + HALF, end: b.end ?? c.dur + rec };
 }
 
 /** The playback rates of a blow's windup, active and recover against its clip (1 = as recorded). */
@@ -72,7 +79,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 // the swimming clips have the water at their feet's level: in the game the surface is this far above the feet
 const WATERLINE = 1.3;
 
-/** opts: color, scale, weapon ('blade' | 'bow' | null). */
+/** opts: color, scale, weapon ('sword' | 'axe' | 'bow' | null; 'blade' is the sword), shield, all (see rig.js). */
 export function createFigure(lib, opts = {}) {
   const rig = createRig(lib, opts);
   const scale = opts.scale || 1;
@@ -109,7 +116,7 @@ export function createFigure(lib, opts = {}) {
   const rootInv = rootQ.clone().invert();
 
   // ---------------------------------------------------------------- the mannequin, for poses without clips
-  const man = createMannequin({ weapon: opts.weapon });
+  const man = createMannequin({ weapon: opts.weapon === 'bow' ? 'bow' : 'blade' });
   const MJ = man.joints;
   const rest = restPose(lib); fk(rest);
   const restW = Wq.map((q) => q.clone());
@@ -215,9 +222,9 @@ export function createFigure(lib, opts = {}) {
   }
   /** A blow's clip (and its recovery clip after it) at clip seconds t. */
   function blowPose(name, t, p) {
-    const c = clip(name); const r = BLOW_CLIPS[name].rec;
-    if (t > c.dur && r) return sample(clip(r), t - c.dur, p);
-    return sample(c, t, p);
+    const c = clip(name); const b = BLOW_CLIPS[name];
+    if (t > c.dur && b.rec) return sample(clip(b.rec), t - c.dur, p);
+    return sample(c, t, p, !!b.loop);
   }
 
   // ---------------------------------------------------------------- the pose for this frame
@@ -234,8 +241,8 @@ export function createFigure(lib, opts = {}) {
         }
         st.phase += dir * dt * sp / stride(LOCO, LOCO_SPEED, sp);
         loops(p, LOCO, LOCO_SPEED, sp, st.phase);
-        // standing with the blade drawn and a fight on: the sword stance
-        if (f?.pose === 'ready' && opts.weapon === 'blade' && sp < 0.5) { sample(clip('Sword_Idle'), st.keyT, a1, true); blend(p, p, a1, clamp(1 - sp / 0.5, 0, 1)); }
+        // standing with the weapon out and a fight on: its stance (fists up, the shield raised, the sword stance)
+        if (f?.pose === 'ready' && f.anim && sp < 0.5) { sample(clip(f.anim), f.at ?? st.keyT, a1, f.at == null); blend(p, p, a1, clamp(1 - sp / 0.5, 0, 1)); }
         return 'loco';
       }
       case 'crouch': case 'crouchWalk':
@@ -286,8 +293,10 @@ export function createFigure(lib, opts = {}) {
         return `blow:${f.anim}:${f.step}`;
       }
       case 'charge': {
-        const Tm = blowTimes(lib, 'Sword_Attack');
-        sample(clip('Sword_Attack'), Tm.t1 - 0.1, a1);
+        // the heavy blow's own clip held just before its strike
+        const name = f.anim && BLOW_CLIPS[f.anim] ? f.anim : 'Sword_Attack';
+        const Tm = blowTimes(lib, name, f.animFrom);
+        blowPose(name, Math.max(Tm.start, Tm.t1 - 0.1), a1);
         shake(a1, f.k ?? 0, f.k >= 1 ? 2.5 : 1);
         copyPose(p, a1); return 'charge';
       }
@@ -296,7 +305,10 @@ export function createFigure(lib, opts = {}) {
         const c = clip('Roll'); sample(c, 0.25 + clamp(f.u, 0, 1) * 0.85, p); return 'roll';
       }
       case 'guard': case 'block': {
-        const c = clip('Sword_Block'); sample(c, 0.45, a1);
+        // what guards: the blade across (Sword_Block), the fists up, the shield raised (a loop);
+        // a blow on the shield knocks it back (its own clip)
+        const c = clip(f.anim || 'Sword_Block');
+        if (f.pose === 'block' && f.hit) { const h = clip(f.hit); sample(h, 0.12 + clamp(f.u, 0, 1) * 0.35, a1); } else sample(c, f.loop ? st.time : (f.at ?? 0.45), a1, !!f.loop);
         blend(p, p, a1, 1, UPPER);
         return f.pose;
       }
@@ -462,6 +474,15 @@ export function createFigure(lib, opts = {}) {
 
   st.time = 0;
   const fresh = { ...st, fit: { ...st.fit } };
+  // what is shown: the weapon in use (anim.gear, the hero's; otherwise the one made) and the shield
+  const defGear = { main: rig.main, off: opts.shield ? 'shield' : 'none' };
+  function showGear(g, held) {
+    for (const [k, m] of Object.entries(rig.models)) {
+      const on = k === 'shield' ? g.off === 'shield' : k === g.main;
+      if (m.hand) m.hand.visible = on && (held || k === 'bow');
+      if (m.back) m.back.visible = on && !held;
+    }
+  }
   function writeBones(p) {
     for (let i = 0; i < n; i++) rig.bones[i].quaternion.fromArray(p.q, i * 4);
     rig.bones[PEL].position.fromArray(p.p);
@@ -476,7 +497,7 @@ export function createFigure(lib, opts = {}) {
     /** A clip as it was recorded, at t seconds (looped), on the bones; nothing else. */
     showClip(name, t) {
       const c = clip(name); sample(c, t, out, true); writeBones(out); fk(out);
-      if (rig.inHand) { rig.inHand.visible = true; rig.onBack.visible = false; }
+      showGear(defGear, true);
     },
     /** The pose in figure space (after update): joint positions by bone name. */
     joint: (name) => Wp[I[name]].clone(),
@@ -523,8 +544,8 @@ export function createFigure(lib, opts = {}) {
       fitLegs(anim, out, env, dt);
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';
-      // the blade in the hand or on the back (reaching back for it, still on the back)
-      if (rig.inHand) { const held = anim.armed !== false && !(f?.drawing > 0 && f.drawing < 0.5); rig.inHand.visible = held; rig.onBack.visible = !held; }
+      // the weapon (and the shield) in hand or on the back (reaching back for it, still on the back)
+      showGear(anim.gear || defGear, anim.armed !== false && !(f?.drawing > 0 && f.drawing < 0.5));
       fk(out);
     },
   };

@@ -1,6 +1,7 @@
 {
   "name": "测试场",
   "spawn": [0, 0, -3],
+  "gear": { "main": "sword", "off": "shield" },
   "spawnYaw": 0,
   "killY": -20,
   "pieces": [

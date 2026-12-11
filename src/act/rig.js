@@ -4,17 +4,23 @@
 // Same look as before: light limbs, a body in the figure's colour, dark hands
 // and feet, a dark plate for the face (which way it looks). Faces +z, the
 // hero's left is +x, about 1.8 m tall.
-// The blade sits in the right fist along the thumb (the hand bone's +z), the
-// grip in the palm; sheathed, it hangs across the back with the hilt over the
-// right shoulder. An archer holds a bow in the left hand.
+// The weapons (combat.js WEAPONS / OFFHANDS) sit in the right fist along the
+// thumb (the hand bone's +z), the grip in the palm; put away, the sword hangs
+// across the back with the hilt over the right shoulder, the axe with its head
+// up over it, the shield flat on the back behind them. The shield is held by
+// its centre grip in the left fist. An archer holds a bow in the left hand.
 import * as THREE from 'three';
 
 const BODY = '#eeeeee'; const DARK = '#3a3f45'; const LIMB = '#d9dde2';
 // the blade in the fist: along the hand's +z (the thumb), the grip this far along the fingers
 export const GRIP = { axis: [0, 0, 1], along: 0.085, length: 0.9 };
 
-/** opts: color (the body), scale, weapon: 'blade' | 'bow' | null. */
-export function createRig(lib, { color = BODY, scale = 1, weapon = null } = {}) {
+/**
+ * opts: color (the body), scale, weapon: the main weapon ('sword' | 'axe' | 'bow' | null; 'blade' is the
+ * sword), shield: a shield as well, all: every weapon and the shield (the hero, who can change them; the
+ * figure shows the ones in use).
+ */
+export function createRig(lib, { color = BODY, scale = 1, weapon = null, shield = false, all = false } = {}) {
   const root = new THREE.Group();
   const bones = lib.bones.map((b) => { const o = new THREE.Object3D(); o.name = b.name; o.position.fromArray(b.t); o.quaternion.fromArray(b.r); return o; });
   lib.bones.forEach((b, i) => (b.parent >= 0 ? bones[b.parent] : root).add(bones[i]));
@@ -74,28 +80,58 @@ export function createRig(lib, { color = BODY, scale = 1, weapon = null } = {}) 
     box(B(`ball_${s}`), ball.clone().lerp(toe, 0.5).setY(0.03), [0.105, 0.06, toe.z - ball.z], DARK);
   }
 
-  // what is held
-  let inHand = null; let onBack = null;
-  if (weapon === 'blade') {
-    inHand = bladeGroup(material);
-    const g = new THREE.Vector3(0, GRIP.along, 0); const ax = new THREE.Vector3(...GRIP.axis);
-    inHand.position.copy(g); inHand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
-    B('hand_r').add(inHand);
-    // across the back, the hilt up over the right shoulder (the hero's right is -x)
-    onBack = bladeGroup(material);
-    // the group's +y runs from the hilt toward the tip: down and across to the left hip
-    const y = new THREE.Vector3(0.45, -0.89, 0).normalize(); const z = new THREE.Vector3(0, 0, -1);
-    const back = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z).setPosition(-0.2, 1.56, -0.17);
-    attach(B('spine_03'), onBack, back);
-  } else if (weapon === 'bow') {
-    const bow = new THREE.Group();
-    // upright in the fist: along the thumb, like the blade
-    bow.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 1.15), material('#7a5a3a')));
-    bow.position.set(0, GRIP.along, 0);
-    B('hand_l').add(bow);
+  // what is held: per weapon, the one in the hand and the one put away
+  const main = weapon === 'blade' ? 'sword' : weapon;
+  const models = {};
+  const inFist = (g, hand) => {
+    g.position.set(0, GRIP.along, 0); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...GRIP.axis));
+    B(hand).add(g); return g;
+  };
+  // on the back: the group's +y along `y` (figure space), its +z back from the body, the grip at `at`
+  const onTheBack = (g, y, at) => {
+    y = new THREE.Vector3(...y).normalize(); const z = new THREE.Vector3(0, 0, -1);
+    attach(B('spine_03'), g, new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z).setPosition(...at));
+    return g;
+  };
+  const want = all ? ['sword', 'axe', 'shield'] : [main, shield && 'shield'].filter(Boolean);
+  for (const m of want) {
+    if (m === 'sword') {
+      // down and across to the left hip, the hilt up over the right shoulder (the hero's right is -x)
+      models.sword = { hand: inFist(bladeGroup(material), 'hand_r'), back: onTheBack(bladeGroup(material), [0.45, -0.89, 0], [-0.2, 1.56, -0.17]) };
+    } else if (m === 'axe') {
+      // the head up over the right shoulder, the haft down to the left hip
+      models.axe = { hand: inFist(axeGroup(material), 'hand_r'), back: onTheBack(axeGroup(material), [-0.42, 0.9, 0], [0.3, 0.82, -0.19]) };
+    } else if (m === 'shield') {
+      // gripped at its centre in the left fist. The shield clips hold the forearm across the chest
+      // with the back of the fist forward: measured from Idle_Shield_Loop, what is forward then is
+      // +y at rest and what is up is +z, so the face is broad across x and z and thin along y, a
+      // hand's depth in front of the fist
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.6), material('#9c8c74'));
+      attach(B('hand_l'), arm, new THREE.Matrix4().setPosition(P.hand_l.clone().add(new THREE.Vector3(0, 0.07, 0))));
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.05), material('#9c8c74'));
+      attach(B('spine_03'), back, new THREE.Matrix4().setPosition(0, 1.22, -0.28));
+      models.shield = { hand: arm, back };
+    } else if (m === 'bow') {
+      const bow = new THREE.Group();
+      // upright in the fist: along the thumb, like the blade
+      bow.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 1.15), material('#7a5a3a')));
+      bow.position.set(0, GRIP.along, 0);
+      B('hand_l').add(bow);
+      models.bow = { hand: bow, back: null };
+    }
   }
+  const inHand = models[main]?.hand ?? null; const onBack = models[main]?.back ?? null;
   root.scale.setScalar(scale);
-  return { root, bones, B, mats, inHand, onBack, rest: P };
+  return { root, bones, B, mats, models, main: main || null, inHand, onBack, rest: P };
+}
+
+// an axe: the grip at the origin, the haft along +y, the head at the far end on the edge side (+z)
+function axeGroup(material) {
+  const g = new THREE.Group();
+  const haft = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.08, 0.045), material('#6f5a44')); haft.position.y = 0.42; g.add(haft);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.28, 0.26), material('#8d969e')); head.position.set(0, 0.84, 0.13); g.add(head);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.07), material(DARK)); back.position.set(0, 0.84, -0.03); g.add(back);
+  return g;
 }
 
 // a blade: the hilt at the origin, the blade along +y

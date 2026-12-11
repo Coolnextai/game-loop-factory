@@ -2,8 +2,9 @@
 // state the game gives the figure (the controller's anim and combat's
 // anim.fight), so what the bench shows is what the game plays. The blows use
 // the game's own numbers (combat.js), with the phases marked for the scrubber.
-// The last group is the library's clips as they were recorded.
-import { WEAPON, FOES, COMBAT } from './combat.js';
+// Every weapon and the shield have a group of their own (gearMoves). The last
+// group is the library's clips as they were recorded.
+import { WEAPON, WEAPONS, OFFHANDS, FOES, COMBAT } from './combat.js';
 
 const calm = (pose, speed = 0, extra = {}) => ({
   pose, speed, t: 0, dist: 0, acc: 0, turn: 0, k: 0, below: 9, impact: 0, jumpT: 99, fwd: speed, lat: 0, slopeAlong: 0,
@@ -23,12 +24,12 @@ const phasesOf = (spec, t0 = 0) => [
   [t0 + spec.windup + spec.active, t0 + spec.windup + spec.active + spec.recover, 'recover'],
 ];
 const total = (s) => s.windup + s.active + s.recover;
-const ready = { pose: 'ready' };
+const ready = { pose: 'ready', anim: WEAPON.ready.anim };
 
 /** A move that is one blow from standing, then the figure stands on. */
 function oneBlow(id, name, spec, { after = 1.3, step = 0, info = '' } = {}) {
   return {
-    id, group: '主角出招', name, dur: total(spec) + after, info, phases: phasesOf(spec), spec,
+    id, group: '单手剑', name, dur: total(spec) + after, info, phases: phasesOf(spec), spec,
     at(t) { const f = blow(spec, t, step); return calm('idle', 0, { t, fight: f || ready }); },
   };
 }
@@ -39,6 +40,55 @@ const C3 = WEAPON.combo; const startAt = [0];
 for (let i = 1; i < 3; i++) startAt.push(startAt[i - 1] + C3[i - 1].windup + C3[i - 1].active + 0.06);
 const heavy = { ...WEAPON.heavy, heavyBlow: true };
 const brute = FOES.brute.attacks[0]; const sk = FOES.skirmisher.attacks;
+
+/** A weapon's (and off hand's) own moves: its combo, the heavy blow, the running blow, the guard and a block. */
+function gearMoves(main, off, group, idp) {
+  const W = WEAPONS[main]; const O = OFFHANDS[off];
+  const gear = { main, off };
+  const gs = O.guard || W.guard; const rd = O.ready || W.ready;
+  const fill = (b) => ({ reach: W.reach, arc: W.arc, ...b });
+  const st = (pose, speed, extra) => calm(pose, speed, { gear, ...extra });
+  const rdy = { pose: 'ready', anim: rd.anim, at: rd.at };
+  const guard = (t) => ({ pose: 'guard', t, anim: gs.anim, at: gs.at, loop: gs.loop });
+  const C = W.combo.map(fill); const at = [0];
+  for (let i = 1; i < C.length; i++) at.push(at[i - 1] + C[i - 1].windup + C[i - 1].active + 0.06);
+  const hv = { ...fill(W.heavy), heavyBlow: true }; const dash = fill(O.dash || W.dash);
+  const out = [
+    {
+      id: `${idp}combo`, group, gear, name: `连击（${C.length} 下）`, dur: at[C.length - 1] + total(C[C.length - 1]) + 1.4,
+      phases: C.flatMap((b, i) => phasesOf(b, at[i])).filter(([a], i, all) => !all[i + 1] || all[i + 1][0] >= a),
+      at(t) {
+        let f = null;
+        for (let i = C.length - 1; i >= 0 && !f; i--) if (t >= at[i]) f = blow(C[i], t - at[i], i);
+        return st('idle', 0, { t, fight: f || rdy });
+      },
+    },
+    {
+      id: `${idp}heavy`, group, gear, name: '蓄力重击', dur: 0.9 + total(hv) + 1.4, phases: [[0, 0.9, 'charge'], ...phasesOf(hv, 0.9)],
+      at(t) {
+        if (t < 0.9) return st('idle', 0, { t, fight: { pose: 'charge', k: Math.max(0, (t + COMBAT.chargeAfter - COMBAT.chargeMin) / (COMBAT.chargeMax - COMBAT.chargeMin)), anim: hv.anim, animFrom: hv.animFrom } });
+        return st('idle', 0, { t, fight: blow(hv, t - 0.9) || rdy });
+      },
+    },
+    {
+      id: `${idp}dash`, group, gear, name: dash.swing === 'bash' ? '盾冲（跑着攻击）' : '冲刺攻击（跑着攻击）', dur: 0.6 + total(dash) + 1.2, phases: phasesOf(dash, 0.6),
+      at(t) {
+        if (t < 0.6) return st('run', 6, { t });
+        const f = blow(dash, t - 0.6);
+        const sp = f ? Math.max(0, 6 * (1 - Math.max(0, t - 0.6 - dash.windup) / 0.3)) : 0;
+        return st(sp > 3.3 ? 'run' : sp > 0.2 ? 'walk' : 'idle', sp, { t, fight: f || rdy });
+      },
+    },
+    { id: `${idp}guard`, group, gear, name: '格挡', dur: 2.4, at: (t) => st('idle', 0, { t, fight: t > 0.3 && t < 1.9 ? guard(t) : rdy }) },
+    { id: `${idp}guardwalk`, group, gear, name: '举着格挡走', dur: 2, loop: true, at: (t) => st('walk', 1.6, { t, fight: guard(t) }) },
+    {
+      id: `${idp}block`, group, gear, name: '挡住一下', dur: 1.6, phases: [[0.5, 0.5 + COMBAT.blockTime, 'block']],
+      at: (t) => st('idle', 0, { t, fight: t >= 0.5 && t < 0.5 + COMBAT.blockTime ? { ...guard(t), pose: 'block', u: (t - 0.5) / COMBAT.blockTime, hit: gs.block, dir: 0 } : guard(t) }),
+    },
+    { id: `${idp}ready`, group, gear, name: '战斗站姿', dur: 2.5, loop: true, at: (t) => st('idle', 0, { t, fight: rdy }) },
+  ];
+  return out;
+}
 
 export const MOVES = [
   // on foot
@@ -94,7 +144,7 @@ export const MOVES = [
   oneBlow('combo2', '第二击', C3[1], { step: 1 }),
   oneBlow('combo3', '第三击（收尾）', C3[2], { step: 2 }),
   {
-    id: 'combo', group: '主角出招', name: '三连击', dur: startAt[2] + total(C3[2]) + 1.4,
+    id: 'combo', group: '单手剑', name: '三连击', dur: startAt[2] + total(C3[2]) + 1.4,
     phases: C3.flatMap((s, i) => phasesOf(s, startAt[i])).filter(([a, b], i, all) => !all[i + 1] || all[i + 1][0] >= a),
     at(t) {
       let f = null;
@@ -104,7 +154,7 @@ export const MOVES = [
   },
   { ...oneBlow('draw', '拔刀出第一击', drawn), at(t) { const f = blow(drawn, t, 0); return calm('idle', 0, { t, armed: t > drawn.windup * 0.5, fight: f || ready }); } },
   {
-    id: 'dash', group: '主角出招', name: '冲刺斩', dur: 0.6 + total(WEAPON.dash) + 1.2, phases: phasesOf(WEAPON.dash, 0.6),
+    id: 'dash', group: '单手剑', name: '冲刺斩', dur: 0.6 + total(WEAPON.dash) + 1.2, phases: phasesOf(WEAPON.dash, 0.6),
     at(t) {
       if (t < 0.6) return calm('run', 6, { t });
       const f = blow(WEAPON.dash, t - 0.6);
@@ -113,14 +163,14 @@ export const MOVES = [
     },
   },
   {
-    id: 'heavy', group: '主角出招', name: '蓄力重击', dur: 0.9 + total(heavy) + 1.4, phases: [[0, 0.9, 'charge'], ...phasesOf(heavy, 0.9)],
+    id: 'heavy', group: '单手剑', name: '蓄力重击', dur: 0.9 + total(heavy) + 1.4, phases: [[0, 0.9, 'charge'], ...phasesOf(heavy, 0.9)],
     at(t) {
       if (t < 0.9) return calm('idle', 0, { t, fight: { pose: 'charge', k: Math.max(0, (t + COMBAT.chargeAfter - COMBAT.chargeMin) / (COMBAT.chargeMax - COMBAT.chargeMin)) } });
       return calm('idle', 0, { t, fight: blow(heavy, t - 0.9) || ready });
     },
   },
   {
-    id: 'air', group: '主角出招', name: '跳劈', dur: 2, phases: phasesOf(WEAPON.air, 0.2),
+    id: 'air', group: '单手剑', name: '跳劈', dur: 2, phases: phasesOf(WEAPON.air, 0.2),
     at(t) {
       const f = blow(WEAPON.air, t - 0.2);
       if (t < 0.3) return calm('jump', 0, { t, jumpT: t, fight: f || ready });
@@ -130,19 +180,23 @@ export const MOVES = [
     },
   },
   {
-    id: 'roll', group: '主角出招', name: '翻滚（跑着滚）', dur: 2, phases: [[0.5, 0.5 + COMBAT.rollTime, 'roll']],
+    id: 'roll', group: '单手剑', name: '翻滚（跑着滚）', dur: 2, phases: [[0.5, 0.5 + COMBAT.rollTime, 'roll']],
     at(t) {
       if (t < 0.5) return calm('run', 5.5, { t });
       if (t < 0.5 + COMBAT.rollTime) return calm('run', 7, { t, fight: { pose: 'roll', u: (t - 0.5) / COMBAT.rollTime } });
       return calm('run', 5.5, { t });
     },
   },
-  { id: 'guard', group: '主角出招', name: '举刀格挡', dur: 2.4, at: (t) => calm('idle', 0, { t, fight: t > 0.3 && t < 1.9 ? { pose: 'guard', t } : ready }) },
-  { id: 'guardwalk', group: '主角出招', name: '举着格挡走', dur: 2, loop: true, at: (t) => calm('walk', 1.6, { t, fight: { pose: 'guard', t } }) },
+  { id: 'guard', group: '单手剑', name: '举刀格挡', dur: 2.4, at: (t) => calm('idle', 0, { t, fight: t > 0.3 && t < 1.9 ? { pose: 'guard', t } : ready }) },
+  { id: 'guardwalk', group: '单手剑', name: '举着格挡走', dur: 2, loop: true, at: (t) => calm('walk', 1.6, { t, fight: { pose: 'guard', t } }) },
   {
-    id: 'block', group: '主角出招', name: '挡住一刀', dur: 1.6, phases: [[0.5, 0.5 + COMBAT.blockTime, 'block']],
+    id: 'block', group: '单手剑', name: '挡住一刀', dur: 1.6, phases: [[0.5, 0.5 + COMBAT.blockTime, 'block']],
     at: (t) => calm('idle', 0, { t, fight: t >= 0.5 && t < 0.5 + COMBAT.blockTime ? { pose: 'block', u: (t - 0.5) / COMBAT.blockTime, dir: 0 } : { pose: 'guard', t } }),
   },
+  // the other weapons and the shield
+  ...gearMoves('sword', 'shield', '剑和盾', 'shield-'),
+  ...gearMoves('axe', 'none', '双手斧', 'axe-'),
+  ...gearMoves('fists', 'none', '拳', 'fists-'),
   // being hit
   ...[['hurtfront', '从前面挨一刀', 0], ['hurtleft', '从左边挨一刀', Math.PI / 2], ['hurtback', '从背后挨一刀', Math.PI], ['hurtright', '从右边挨一刀', -Math.PI / 2]].map(([id, name, dir]) => ({
     id, group: '受击', name, dur: 1.3, phases: [[0.3, 0.3 + COMBAT.hurtTime, 'hurt']],

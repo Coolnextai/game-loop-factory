@@ -21,10 +21,12 @@ const KEEP = ['root', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', '
 const CLIPS = {
   UAL1: ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Crouch_Idle_Loop', 'Crouch_Fwd_Loop',
     'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Roll', 'Swim_Fwd_Loop', 'Swim_Idle_Loop', 'Push_Loop',
-    'Hit_Chest', 'Hit_Head', 'Death01', 'Sword_Attack', 'Sword_Idle'],
+    'Hit_Chest', 'Hit_Head', 'Death01', 'Sword_Attack', 'Sword_Idle', 'Punch_Jab', 'Punch_Cross'],
   UAL2: ['ClimbUp_1m', 'Hit_Knockback', 'Idle_Shield_Break', 'LayToIdle', 'Slide_Loop',
     'Sword_Block', 'Sword_Dash', 'Sword_Heavy_Combo', 'Sword_Regular_A', 'Sword_Regular_A_Rec',
-    'Sword_Regular_B', 'Sword_Regular_B_Rec', 'Sword_Regular_C', 'NinjaJump_Land'],
+    'Sword_Regular_B', 'Sword_Regular_B_Rec', 'Sword_Regular_C', 'NinjaJump_Land',
+    'Idle_Shield_Loop', 'Shield_Dash', 'Shield_OneShot', 'Sword_Regular_Combo', 'Melee_Hook', 'Melee_Hook_Rec',
+    'TreeChopping_Loop', 'OverhandThrow'],
 };
 
 function readGlb(file) {
@@ -110,31 +112,39 @@ function main() {
   fs.writeFileSync(file, `${JSON.stringify(out)}\n`);
   const size = fs.statSync(file).size;
   console.log(`${Object.keys(out.clips).length} clips, ${out.bones.length} bones, ${(size / 1024).toFixed(0)} KB -> src/act/anim/ual.json`);
-  for (const [k, c] of Object.entries(out.clips)) console.log(`${k.padEnd(22)} ${c.dur.toFixed(2)} s  travel ${c.travel.toFixed(2)} m${c.strike ? `  strike ${c.strike.peak.toFixed(2)} s (${c.strike.from.toFixed(2)}–${c.strike.to.toFixed(2)})` : ''}`);
+  for (const [k, c] of Object.entries(out.clips)) console.log(`${k.padEnd(22)} ${c.dur.toFixed(2)} s  travel ${c.travel.toFixed(2)} m${c.strike ? `  strike ${c.strike.peak.toFixed(2)} s (${c.strike.from.toFixed(2)}–${c.strike.to.toFixed(2)}) ${c.strike.hand}` : ''}`);
 }
 
-/** Per clip: how far the root travels forward; for the blows, when the right hand moves fastest. */
+// the blows: clips a weapon (combat.js) plays as an attack; their strike is measured
+const BLOWS = /^(Sword_(Regular_[ABC]$|Dash|Attack|Heavy)|Punch_|Melee_Hook$|TreeChopping_Loop|Shield_Dash)/;
+// the striking hand where the fastest one is not it (the shield charge: the sword arm swings back as the shield goes in)
+const STRIKE_HAND = { Shield_Dash: 'l' };
+
+/** Per clip: how far the root travels forward; for the blows, when a hand moves fastest (whichever hand strikes). */
 function analyse(out) {
   const bones = out.bones.map((b) => { const o = new THREE.Object3D(); o.position.fromArray(b.t); o.quaternion.fromArray(b.r); return o; });
   out.bones.forEach((b, i) => { if (b.parent >= 0) bones[b.parent].add(bones[i]); });
-  const hand = bones[KEEP.indexOf('hand_r')];
-  const tip = new THREE.Object3D(); tip.position.set(0, 0.12, 0); hand.add(tip);
+  // a point just past each fist (where a blade's grip or a knuckle is)
+  const tips = ['hand_r', 'hand_l'].map((h) => { const o = new THREE.Object3D(); o.position.set(0, 0.12, 0); bones[KEEP.indexOf(h)].add(o); return o; });
   for (const [name, c] of Object.entries(out.clips)) {
     const rot = unpack(c.rot); const pel = unpack(c.pel); const rm = unpack(c.rm);
     c.travel = +(rm[(c.frames - 1) * 3 + 2] / out.rmScale).toFixed(3);
-    if (!/^Sword_(Regular_[ABC]$|Dash|Attack|Heavy)/.test(name)) continue;
-    const pos = [];
+    if (!BLOWS.test(name)) continue;
+    const pos = [[], []];
     for (let k = 0; k < c.frames; k++) {
       bones.forEach((b, i) => b.quaternion.set(...[0, 1, 2, 3].map((q) => rot[(k * bones.length + i) * 4 + q] / out.rotScale)));
       bones[1].position.set(pel[k * 3] / out.posScale, pel[k * 3 + 1] / out.posScale, pel[k * 3 + 2] / out.posScale);
       bones[0].updateMatrixWorld(true);
-      pos.push(tip.getWorldPosition(new THREE.Vector3()));
+      tips.forEach((t, h) => pos[h].push(t.getWorldPosition(new THREE.Vector3())));
     }
-    const sp = pos.map((p, k) => (k ? p.distanceTo(pos[k - 1]) * out.fps : 0));
+    const speeds = pos.map((ps) => ps.map((p, k) => (k ? p.distanceTo(ps[k - 1]) * out.fps : 0)));
+    // the striking hand: the one that moves fastest (the right for a blade; a jab may be the left)
+    const top = speeds.map((sp) => Math.max(...sp));
+    const hand = STRIKE_HAND[name] ? (STRIKE_HAND[name] === 'l' ? 1 : 0) : top[1] > top[0] * 1.15 ? 1 : 0; const sp = speeds[hand];
     let peak = 1; for (let k = 1; k < sp.length; k++) if (sp[k] > sp[peak]) peak = k;
     let from = peak; while (from > 1 && sp[from - 1] > sp[peak] * 0.5) from--;
     let to = peak; while (to < sp.length - 1 && sp[to + 1] > sp[peak] * 0.5) to++;
-    c.strike = { peak: +(peak / out.fps).toFixed(3), from: +(from / out.fps).toFixed(3), to: +(to / out.fps).toFixed(3), speed: +sp[peak].toFixed(2) };
+    c.strike = { peak: +(peak / out.fps).toFixed(3), from: +(from / out.fps).toFixed(3), to: +(to / out.fps).toFixed(3), speed: +sp[peak].toFixed(2), hand: hand ? 'l' : 'r' };
   }
 }
 

@@ -14,8 +14,8 @@ import { FOES } from './combat.js';
 
 const DT = 1 / 60;
 const LOOKS = {
-  hero: { color: undefined, scale: 1, weapon: 'blade' },
-  brute: { color: '#cf8f7c', scale: FOES.brute.scale, weapon: 'blade' },
+  hero: { color: undefined, scale: 1, weapon: 'sword', all: true },
+  brute: { color: '#cf8f7c', scale: FOES.brute.scale, weapon: 'axe' },
   skirmisher: { color: '#8faed1', scale: FOES.skirmisher.scale, weapon: 'blade' },
   archer: { color: '#a3c48d', scale: FOES.archer.scale, weapon: 'bow' },
 };
@@ -90,7 +90,7 @@ export function createMoveBench({ lib, bar, onOpen, onClose }) {
   function lookOf(m) { return LOOKS[m.look || 'hero']; }
   function figure(m) {
     const L = lookOf(m);
-    const f = createFigure(lib, { color: L.color, scale: L.scale, weapon: m.raw ? 'blade' : L.weapon });
+    const f = createFigure(lib, { color: L.color, scale: L.scale, weapon: m.raw ? 'sword' : L.weapon, all: !!L.all });
     gl.scene.add(f.root);
     return f;
   }

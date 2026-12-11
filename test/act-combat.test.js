@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run, DT } from '../src/act/sim.js';
-import { COMBAT, WEAPON, FOES } from '../src/act/combat.js';
+import { COMBAT, WEAPON, WEAPONS, OFFHANDS, FOES } from '../src/act/combat.js';
 import { MOVE } from '../src/act/controller.js';
 
 await R.init();
@@ -331,4 +331,93 @@ test('a jump attack: attack in the air strikes once on the way down, onto a foe 
   const sc2 = makeScene(R, arena([{ kind: 'foe', type: 'dummy', at: [0, 0, 2.2], yaw: 180, id: 'd' }], [{ kind: 'box', at: [0, 0, -1], size: [4, 1.2, 2.6] }]), { combat: true, at: [0, 1.2, -0.5], yaw: 0 });
   const ev2 = events(run(sc2, 1.6, (t, ch) => ({ move: t < 0.35 ? [0, 1] : [0, 0], jump: tap(0.18, 0.1)(t), attack: ch.mode === 'air' && ch.vel[1] < 0 })));
   assert.equal(of(ev2, 'hit', 'd').length, 1);
+});
+
+// ------------------------------------------------------------ equipment (WEAPONS, OFFHANDS)
+
+test('a shield stops arrows from in front but not from behind; a blade\'s guard stops none', () => {
+  const shield = { main: 'sword', off: 'shield' };
+  const front = fight([{ kind: 'foe', type: 'archer', at: [0, 0, 10], yaw: 180 }], { gear: shield });
+  const ev = events(run(front, 4, () => ({ guard: true })));
+  assert.ok(of(ev, 'block', 'hero').length >= 1, 'blocked on the shield');
+  assert.equal(front.cb.hero.hp, COMBAT.hp);
+  const behind = fight([{ kind: 'foe', type: 'archer', at: [0, 0, -10], yaw: 0 }], { gear: shield });
+  run(behind, 4, () => ({ guard: true }));
+  assert.ok(behind.cb.hero.hp < COMBAT.hp, 'shot in the back');
+  const blade = fight([{ kind: 'foe', type: 'archer', at: [0, 0, 10], yaw: 180 }], { gear: { main: 'sword', off: 'none' } });
+  run(blade, 4, () => ({ guard: true }));
+  assert.ok(blade.cb.hero.hp < COMBAT.hp, 'a blade does not stop an arrow');
+});
+
+test('what a blocked blow costs depends on what guards: a shield least, a blade more, bare fists most', () => {
+  const cost = (gear) => {
+    const sc = fight([{ kind: 'foe', type: 'brute', at: [0, 0, 2.2], yaw: 180 }], { gear });
+    for (let i = 0; i < 400; i++) {
+      const tr = run(sc, DT, () => ({ guard: true }));
+      if (tr[0].events.some((e) => e.type === 'block' && e.to === 'hero')) return COMBAT.stamina - sc.cb.hero.stamina;
+    }
+    return null;
+  };
+  const shield = cost({ main: 'sword', off: 'shield' }); const sword = cost({ main: 'sword' }); const fists = cost({ main: 'fists' });
+  assert.ok(shield > 0 && shield < sword && sword < fists, `stamina per block: shield ${shield}, sword ${sword}, fists ${fists}`);
+  assert.equal(shield, FOES.brute.attacks[0].dmg * OFFHANDS.shield.guard.cost);
+});
+
+test('each weapon lands its first blow on a dummy: the fists soonest, the axe hardest; the axe reaches a dummy the fists do not', () => {
+  const first = (main) => {
+    const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.6], yaw: 180, id: 'd' }], { gear: { main } });
+    return of(events(run(sc, 1.2, (t) => ({ attack: tap(0.05)(t) }))), 'hit', 'd')[0];
+  };
+  const [fists, sword, axe] = ['fists', 'sword', 'axe'].map(first);
+  assert.ok(fists && sword && axe, 'every weapon hits');
+  assert.ok(fists.t < sword.t && sword.t < axe.t, `first hit at fists ${fists.t.toFixed(2)}, sword ${sword.t.toFixed(2)}, axe ${axe.t.toFixed(2)} s`);
+  assert.ok(axe.dmg > sword.dmg && sword.dmg > fists.dmg, `damage fists ${fists.dmg}, sword ${sword.dmg}, axe ${axe.dmg}`);
+  const reaches = (main) => {
+    const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 2.7], yaw: 180, id: 'd' }], { gear: { main } });
+    return of(events(run(sc, 1.5, (t) => ({ attack: tap(0.05)(t) }))), 'hit', 'd').length > 0;
+  };
+  assert.equal(reaches('axe'), true, 'the axe reaches 2.7 m');
+  assert.equal(reaches('fists'), false, 'the fists do not');
+});
+
+test('each weapon\'s combo is as long as its table, and every blow lands', () => {
+  for (const [main, W] of Object.entries(WEAPONS)) {
+    const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.4], yaw: 180, id: 'd' }], { gear: { main } });
+    // press again as each blow reaches its recovery
+    let n = 0;
+    const ev = events(run(sc, 4, () => {
+      const a = sc.cb.hero.act;
+      const want = !a ? n === 0 : a.kind === 'swing' && a.t > a.spec.windup + a.spec.active && a.step + 1 === n;
+      if (want && n < W.combo.length) { n++; return { attack: true }; }
+      return { attack: false };
+    }));
+    // (a blow on a dummy the last one staggered does double: the riposte)
+    const hits = of(ev, 'hit', 'd');
+    assert.equal(hits.length, W.combo.length, `${W.name}: ${hits.length} hits`);
+    hits.forEach((e, i) => assert.ok([W.combo[i].dmg, W.combo[i].dmg * COMBAT.riposte].includes(e.dmg), `${W.name}: blow ${i + 1} did ${e.dmg}`));
+  }
+});
+
+test('equipment: a two-handed weapon leaves no hand for a shield; no change in the middle of a blow; a change puts the weapon away', () => {
+  const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.6], yaw: 180 }], { gear: { main: 'sword', off: 'shield' } });
+  assert.deepEqual(sc.cb.gear, { main: 'sword', off: 'shield' });
+  assert.equal(sc.cb.equip('axe', 'shield'), true);
+  assert.deepEqual(sc.cb.gear, { main: 'axe', off: 'none' });
+  run(sc, 0.15, (t) => ({ attack: tap(0.02)(t) }));
+  assert.equal(sc.cb.hero.act?.kind, 'swing');
+  assert.equal(sc.cb.equip('fists'), false, 'not mid-blow');
+  run(sc, 2);
+  assert.equal(sc.cb.hero.armed, true);
+  assert.equal(sc.cb.equip('fists'), true);
+  assert.equal(sc.cb.hero.armed, false, 'put away');
+  assert.equal(sc.cb.hero.ch.anim.gear?.main, 'axe', 'the figure is told at the next step');
+  run(sc, DT);
+  assert.equal(sc.cb.hero.ch.anim.gear?.main, 'fists');
+});
+
+test('with a shield, attacking at a run is a shield charge that staggers', () => {
+  const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 9], yaw: 180, id: 'd' }], { gear: { main: 'sword', off: 'shield' } });
+  const ev = events(run(sc, 2.5, (t, ch) => ({ move: sc.cb.hero.act || ch.feet[2] > 6 ? [0, 0] : [0, 1], attack: ch.feet[2] > 5.6 && ch.feet[2] < 6 })));
+  assert.equal(of(ev, 'hit', 'd')[0]?.dmg, OFFHANDS.shield.dash.dmg);
+  assert.equal(of(ev, 'stagger', 'd').length, 1);
 });
