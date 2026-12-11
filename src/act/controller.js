@@ -118,7 +118,8 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     const hit = phys.ray([ch.feet[0], ch.feet[1] + up, ch.feet[2]], [0, -1, 0], 60, collider);
     ch.below = hit ? Math.max(0, hit.dist - up) : Infinity;
     ch.ground = hit && ch.below < 0.2 ? hit : null;
-    ch.slope = hit && ch.below < 0.6 ? Math.acos(Math.min(1, Math.max(-1, hit.normal[1]))) : 0;
+    // (a ray that starts inside something reports no normal: that is not a wall underfoot)
+    ch.slope = hit && ch.below < 0.6 && Math.hypot(...hit.normal) > 0.5 ? Math.acos(Math.min(1, Math.max(-1, hit.normal[1]))) : 0;
     ch.groundHit = hit;
   }
 
@@ -497,6 +498,18 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     if (intent.jumpPressed) ch.buffer = T.buffer; else ch.buffer = Math.max(0, ch.buffer - dt);
     ch.grabCool = Math.max(0, ch.grabCool - dt);
     ch.land = Math.max(0, ch.land - dt);
+
+    // a moving platform that came into the body shoves it along (one it stands on carries it instead)
+    const shove = phys.moverInBody(ch.feet, T.radius, height(), collider);
+    if (shove && shove !== ch.onMover) {
+      const d = shove.delta; const dl = Math.hypot(d[0], d[1], d[2]);
+      if (dl > 0) {
+        for (const k of [1, 2, 4]) {
+          const to = [ch.feet[0] + d[0] * k + d[0] / dl * 0.02, ch.feet[1] + Math.max(0, d[1]) * k, ch.feet[2] + d[2] * k + d[2] / dl * 0.02];
+          if (!phys.bodyBlocked(to, T.radius, height(), collider)) { setFeet(to); break; }
+        }
+      }
+    }
 
     const surface = phys.waterAt([ch.feet[0], ch.feet[1] + 0.05, ch.feet[2]]);
     ch.water = surface; ch.depth = surface != null ? surface - ch.feet[1] : 0;

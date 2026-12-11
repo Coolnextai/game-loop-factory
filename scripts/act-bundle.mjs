@@ -5,7 +5,10 @@
 // --cdn leaves the two libraries out and loads the same versions from jsDelivr
 // instead, for hosts that allow it (a claude.ai artifact does).
 // The Rapier build inlines its WebAssembly: the host must allow 'wasm-unsafe-eval'.
+// build.json says which commit it is (the page shows it), and whether the working
+// tree had changes on top of it.
 import fs from 'node:fs/promises';
+import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -56,6 +59,18 @@ for (const [from, to] of vendor) {
   await fs.mkdir(path.dirname(path.join(out, to)), { recursive: true });
   await fs.copyFile(from, path.join(out, to));
 }
+
+// which version this is: the page shows it, so feedback names the version it is about
+const git = (cmd) => { try { return execSync(`git ${cmd}`, { cwd: SRC, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
+const build = {
+  commit: git('rev-parse --short HEAD') || 'unknown',
+  dirty: git('status --porcelain -- .') !== '',
+  date: git('log -1 --format=%cs') || new Date().toISOString().slice(0, 10),
+  built: new Date().toISOString(),
+};
+await fs.writeFile(path.join(out, 'build.json'), `${JSON.stringify(build, null, 2)}\n`);
+files.add('build.json');
+if (build.dirty) console.log('note: src/act has uncommitted changes; the page shows the version as', `${build.commit}+`);
 
 const all = [...files, ...(await fs.readdir(path.join(out, 'levels'))).map((f) => `levels/${f}`), ...vendor.map(([, to]) => to)];
 let bytes = 0;

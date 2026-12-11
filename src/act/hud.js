@@ -15,7 +15,8 @@ const KEYS = [
 
 const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头<br>右下角跳、蹲；贴着矮墙跳是翻越，扒边时按蹲松手<br>右上角：手感面板、选地点';
 
-export function createHud(level, { onView, onSpawn } = {}) {
+export function createHud(level, { onView, onSpawn, build } = {}) {
+  const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
   const coarse = matchMedia('(pointer: coarse)').matches;
   const stats = el('div', 'hud stats');
@@ -58,7 +59,8 @@ export function createHud(level, { onView, onSpawn } = {}) {
         <div>水平速度 <b>${f(r.speed, 1)}</b> m/s　竖直 <b>${f(r.vy, 1)}</b> m/s</div>
         <div>着地 <b>${r.grounded ? '是' : '否'}</b>　坡度 <b>${f(r.slope, 0)}°</b>　离地 <b>${f(r.below)}</b> m</div>
         <div>上次落差 <b>${f(r.fell, 1)}</b> m　水深 <b>${f(r.depth)}</b> m</div>
-        <div class="dim">位置 ${r.feet.map((v) => v.toFixed(1)).join(', ')}　${fps} fps${on ? `　${on}` : ''}</div>`;
+        <div class="dim">位置 ${r.feet.map((v) => v.toFixed(1)).join(', ')}　${fps} fps${on ? `　${on}` : ''}</div>
+        <div class="ver">${version}</div>`;
     },
   };
 }

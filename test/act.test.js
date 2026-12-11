@@ -266,3 +266,32 @@ test('mannequin: on a 30° slope the feet stand on it, uphill and down (without 
     assert.ok(Math.abs(mean) < (pose === 'idle' ? 0.04 : 0.08), `${pose} on ${deg}°: the lower foot is ${mean.toFixed(3)} m off the slope on average`);
   }
 });
+
+test('platforms: one that sweeps into the hero shoves it along instead of swallowing it', () => {
+  // a platform at chest height slides along z through where the hero walks toward it
+  // (without the shove it swallowed the body and the controller lifted it on top)
+  const sc = makeScene(R, floorWith([{ kind: 'mover', at: [0, 0.6, 4], size: [3, 0.4, 3], path: [[0, 0, -8]], period: 6 }]), { at: [0, 0, 0] });
+  const tr = run(sc, 3, () => ({ move: [0, 1], walk: true }));
+  assert.ok(!poses(tr).has('slide'), `no sliding pose: ${[...poses(tr)]}`);
+  assert.ok(tr.every((s) => s.feet[1] < 0.05), 'stays on the floor');
+  assert.ok(Math.min(...tr.map((s) => s.feet[2])) < -2, 'pushed back out of its way');
+  assert.ok(!sc.phys.bodyBlocked(sc.ch.feet, 0.3, 1.8, sc.ch.collider), 'not inside the platform');
+});
+
+test('tune: tuned numbers go back into the defaults, only where the object has them', async () => {
+  const { setDefaults } = await import('../src/act/tune.js');
+  const src = 'const x = 1;\nexport const MOVE = {\n  run: 5.5, turnRun: 6.5, // turning\n  jumpHeight: 1.2,\n};\nconst run = 3;\n';
+  const r = setDefaults(src, 'MOVE', { run: 6, jumpHeight: 1.2, followXZ: 12, turnRun: 7.12345678 });
+  assert.deepEqual(r.changed, [['run', 5.5, 6], ['turnRun', 6.5, 7.1235]]);
+  assert.deepEqual(r.used, ['run', 'jumpHeight', 'turnRun']);
+  assert.ok(r.text.includes('run: 6, turnRun: 7.1235, // turning') && r.text.endsWith('const run = 3;\n'));
+  assert.throws(() => setDefaults(src, 'CAMERA', {}), /not found/);
+  // the real files: every number the feel panel can tune is written exactly once
+  const { MOVE } = await import('../src/act/controller.js'); const { CAMERA } = await import('../src/act/camera.js');
+  const same = { run: MOVE.run, sprint: MOVE.sprint, runUp: MOVE.runUp, stopTime: MOVE.stopTime, turnRun: MOVE.turnRun, turnStill: MOVE.turnStill, jumpHeight: MOVE.jumpHeight, apexTime: MOVE.apexTime, fallMul: MOVE.fallMul, apexMul: MOVE.apexMul, airAccel: MOVE.airAccel };
+  const ctl = fs.readFileSync(new URL('../src/act/controller.js', import.meta.url), 'utf8');
+  const r2 = setDefaults(ctl, 'MOVE', same);
+  assert.equal(r2.changed.length, 0); assert.equal(r2.used.length, Object.keys(same).length);
+  const cam = fs.readFileSync(new URL('../src/act/camera.js', import.meta.url), 'utf8');
+  assert.equal(setDefaults(cam, 'CAMERA', { followXZ: CAMERA.followXZ, leash: CAMERA.leash }).used.length, 2);
+});

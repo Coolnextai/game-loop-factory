@@ -79,7 +79,10 @@ const HELP = `glf — Game Loop Factory (M1)
   wishes                                  列出所有愿望和状态
   serve [--port 4400] [--host 127.0.0.1]  许愿网页：许愿、看进度、在浏览器里玩、再许愿改它
   act [--port 4500] [--level gym]         白模动作冒险：在浏览器里跑测试场（角色、镜头、和世界的交互）
-  act abilities                           量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）
+  act abilities [--save]                  量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）；--save 写进 src/act/abilities.json
+  act check [--out 目录]                  改完白模后跑一遍：测试、能力表、打包、手机和桌面上的页面检查、姿势侧视图
+  act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
+  act feel '<JSON>'                       把手感面板"复制数值"得到的 JSON 写成默认值
       --home DIR          愿望存放目录（默认 GLF_WISH_HOME 或 ~/.glf/wishes）
       --attempts N        每个愿望最多让模型写几次（默认 3）
       --no-browser        跳过浏览器检查（没装 Playwright 时自动跳过）
@@ -552,12 +555,53 @@ const commands = {
   },
 
   async act(args) {
-    if (args._[1] === 'abilities') {
+    const sub = args._[1];
+    if (sub === 'check') {
+      const { runActCheck } = await import('../src/act/check.js');
+      const ok = await runActCheck({ log: (t) => process.stdout.write(`${t}\n`), ...(args.out ? { out: path.resolve(args.out) } : {}) });
+      process.exitCode = ok ? 0 : 1;
+      return;
+    }
+    if (sub === 'bundle') {
+      const out = args._[2];
+      if (!out) throw new Error('用法：glf act bundle <目录> [--cdn]');
+      const { spawnSync } = await import('node:child_process');
+      const r = spawnSync(process.execPath, [new URL('../scripts/act-bundle.mjs', import.meta.url).pathname, out, ...(args.cdn ? ['--cdn'] : [])], { stdio: 'inherit' });
+      process.exitCode = r.status ?? 1;
+      return;
+    }
+    if (sub === 'feel') {
+      const src = args._[2];
+      if (!src) throw new Error("用法：glf act feel '<手感面板复制的 JSON>'（或一个 .json 文件）");
+      const fsm = await import('node:fs/promises');
+      const values = JSON.parse(src.trim().startsWith('{') ? src : await fsm.readFile(src, 'utf8'));
+      const { setDefaults } = await import('../src/act/tune.js');
+      const used = new Set();
+      for (const [file, name] of [['controller.js', 'MOVE'], ['camera.js', 'CAMERA']]) {
+        const p = new URL(`../src/act/${file}`, import.meta.url);
+        const r = setDefaults(await fsm.readFile(p, 'utf8'), name, values);
+        r.used.forEach((k) => used.add(k));
+        if (r.changed.length) await fsm.writeFile(p, r.text);
+        for (const [k, a, b] of r.changed) process.stdout.write(`${name}.${k}: ${a} → ${b}\n`);
+      }
+      const unknown = Object.keys(values).filter((k) => !used.has(k));
+      if (unknown.length) process.stdout.write(`没有这些参数，没改：${unknown.join(', ')}\n`);
+      process.stdout.write('改好了。接着跑 glf act check，再打包发布。\n');
+      return;
+    }
+    if (sub === 'abilities') {
       const { default: R } = await import('@dimforge/rapier3d-compat');
       const { measureAbilities, ABILITY_NAMES } = await import('../src/act/measure.js');
       await R.init();
       const a = measureAbilities(R);
       for (const [k, [name, unit]] of Object.entries(ABILITY_NAMES)) process.stdout.write(`${name}：${a[k] == null ? '—' : a[k].toFixed(2)} ${unit}\n`);
+      if (args.save) {
+        // what levels are built to, to the centimetre (down: a reach is never overstated)
+        const keep = Object.fromEntries(Object.keys(ABILITY_NAMES).map((k) => [k, a[k] == null ? null : Math.floor(a[k] * 100) / 100]));
+        const { writeFile } = await import('node:fs/promises');
+        await writeFile(new URL('../src/act/abilities.json', import.meta.url), `${JSON.stringify({ ...keep, speeds: a.speeds }, null, 2)}\n`);
+        process.stdout.write('已写入 src/act/abilities.json\n');
+      }
       return;
     }
     const { serveAct } = await import('../src/act/serve.js');

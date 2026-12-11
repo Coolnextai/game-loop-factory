@@ -1,0 +1,20 @@
+{
+  "stepUp": 0.36,
+  "maxSlope": 45.72,
+  "jumpHeight": 1.2,
+  "runGap": 4.77,
+  "sprintGap": 6.76,
+  "vault": 1.95,
+  "climbOnto": 3.48,
+  "height": 1.8,
+  "crouchHeight": 1.1,
+  "swimDepth": 1.2,
+  "speeds": {
+    "walk": 2.2,
+    "run": 5.5,
+    "sprint": 8,
+    "crouch": 1.8,
+    "swim": 2.4,
+    "climb": 1.7
+  }
+}

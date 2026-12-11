@@ -1,5 +1,5 @@
-// Rapier world for a whitebox level: fixed colliders for the solids,
-// kinematic bodies for the movers, and the queries the character and the
+// Rapier world for a whitebox level: fixed colliders for the solids and
+// the movers (moved by hand each step), and the queries the character and the
 // camera need. Rapier is passed in (the browser and Node load it differently).
 import { moverAt, waterAt } from './level.js';
 
@@ -80,6 +80,17 @@ export function createPhysics(R, level) {
         () => { blocked = true; return false; }, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined,
       );
       return blocked;
+    },
+
+    /** The moving platform overlapping an upright cylinder body (feet at p), or null. */
+    moverInBody(p, radius, height, exclude = null) {
+      let found = null;
+      world.intersectionsWithShape(
+        { x: p[0], y: p[1] + height / 2 + 0.03, z: p[2] }, { x: 0, y: 0, z: 0, w: 1 }, new R.Cylinder(height / 2 - 0.02, radius - 0.02),
+        (c) => { const m = info.get(c.handle)?.mover; if (m) { found = m; return false; } return true; },
+        R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined,
+      );
+      return found;
     },
 
     waterAt: (p) => waterAt(level, p),

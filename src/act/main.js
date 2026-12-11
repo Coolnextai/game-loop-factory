@@ -19,6 +19,8 @@ const boot = document.getElementById('boot');
 const say = (t) => { if (boot) boot.textContent = t; };
 say('加载关卡…');
 const spec = await (await fetch(`levels/${params.get('level') || 'gym'}.json`)).json();
+// which version this is (written by the bundle; absent when served by glf act)
+const build = await fetch('build.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
 say('启动物理引擎…');
 await RAPIER.init();
 
@@ -41,7 +43,7 @@ function goTo(id) {
   hud.flash(v.name);
 }
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
-const hud = createHud(level, { onView: goTo, onSpawn: goHome });
+const hud = createHud(level, { onView: goTo, onSpawn: goHome, build });
 const feel = createFeelPanel({ T: ch.T, C: cam.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
 if (params.get('view')) goTo(params.get('view'));
@@ -93,4 +95,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, ch, cam, phys, level, goTo, feel };
+window.__act = { ready: true, ch, cam, phys, level, goTo, feel, build };
