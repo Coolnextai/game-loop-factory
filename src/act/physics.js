@@ -1,0 +1,90 @@
+// Rapier world for a whitebox level: fixed colliders for the solids,
+// kinematic bodies for the movers, and the queries the character and the
+// camera need. Rapier is passed in (the browser and Node load it differently).
+import { moverAt, waterAt } from './level.js';
+
+const quatY = (yaw) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
+const v3 = (a) => ({ x: a[0], y: a[1], z: a[2] });
+
+export function createPhysics(R, level) {
+  const world = new R.World({ x: 0, y: 0, z: 0 }); // gravity is the character's own business
+  const info = new Map(); // collider handle -> { tag, id, mover? }
+
+  for (const s of level.solids) {
+    let desc;
+    if (s.shape === 'box') {
+      desc = R.ColliderDesc.cuboid(...s.half).setTranslation(s.at[0], s.at[1] + s.half[1], s.at[2]);
+    } else if (s.shape === 'cyl') {
+      desc = R.ColliderDesc.cylinder(s.h / 2, s.r).setTranslation(s.at[0], s.at[1] + s.h / 2, s.at[2]);
+    } else if (s.shape === 'wedge') {
+      desc = R.ColliderDesc.convexHull(new Float32Array(s.points.flat())).setTranslation(...s.at);
+    }
+    desc.setRotation(quatY(s.yaw || 0)).setFriction(0);
+    const c = world.createCollider(desc);
+    info.set(c.handle, { tag: s.tag, id: s.id });
+  }
+
+  const movers = level.movers.map((m) => {
+    const p = moverAt(m, 0);
+    const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(p[0], p[1] + m.half[1], p[2]));
+    const collider = world.createCollider(R.ColliderDesc.cuboid(...m.half), body);
+    const mv = { ...m, body, collider, pos: p, delta: [0, 0, 0] };
+    info.set(collider.handle, { tag: 'mover', id: m.id, mover: mv });
+    return mv;
+  });
+
+  world.step();
+  let t = 0;
+
+  const phys = {
+    R, world, level, info, movers,
+    get time() { return t; },
+
+    /** Moves the movers to time t + dt and steps the world. */
+    step(dt) {
+      t += dt;
+      world.timestep = dt;
+      for (const m of movers) {
+        const p = moverAt(m, t);
+        m.delta = [p[0] - m.pos[0], p[1] - m.pos[1], p[2] - m.pos[2]];
+        m.pos = p;
+        m.body.setNextKinematicTranslation({ x: p[0], y: p[1] + m.half[1], z: p[2] });
+      }
+      world.step();
+    },
+
+    /** First hit along a ray: { dist, point, normal, tag, mover } or null. */
+    ray(origin, dir, max, exclude = null) {
+      const hit = world.castRayAndGetNormal(new R.Ray(v3(origin), v3(dir)), max, true, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined);
+      if (!hit) return null;
+      const d = hit.timeOfImpact;
+      const meta = info.get(hit.collider.handle) || {};
+      return {
+        dist: d, point: [origin[0] + dir[0] * d, origin[1] + dir[1] * d, origin[2] + dir[2] * d],
+        normal: [hit.normal.x, hit.normal.y, hit.normal.z], tag: meta.tag || 'solid', id: meta.id, mover: meta.mover || null,
+      };
+    },
+
+    /** How far a ball of radius r can travel from origin along dir (unit) before touching something. */
+    sweepBall(origin, dir, max, r, exclude = null) {
+      const hit = world.castShape(v3(origin), { x: 0, y: 0, z: 0, w: 1 }, v3(dir), new R.Ball(r), 0, max, false, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined);
+      return hit ? hit.time_of_impact ?? hit.timeOfImpact : max;
+    },
+
+    /** Does an upright cylinder body (feet at p) overlap anything? */
+    bodyBlocked(p, radius, height, exclude = null) {
+      let blocked = false;
+      world.intersectionsWithShape(
+        { x: p[0], y: p[1] + height / 2 + 0.03, z: p[2] }, { x: 0, y: 0, z: 0, w: 1 }, new R.Cylinder(height / 2 - 0.02, radius - 0.02),
+        () => { blocked = true; return false; }, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined,
+      );
+      return blocked;
+    },
+
+    waterAt: (p) => waterAt(level, p),
+
+    /** Collider outlines for the debug view: { vertices, colors } from Rapier. */
+    debugLines() { return world.debugRender(); },
+  };
+  return phys;
+}

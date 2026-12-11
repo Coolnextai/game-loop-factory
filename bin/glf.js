@@ -78,6 +78,8 @@ const HELP = `glf — Game Loop Factory (M1)
   wish retry <愿望id>                     没做出来的愿望再试一次
   wishes                                  列出所有愿望和状态
   serve [--port 4400] [--host 127.0.0.1]  许愿网页：许愿、看进度、在浏览器里玩、再许愿改它
+  act [--port 4500] [--level gym]         白模动作冒险：在浏览器里跑测试场（角色、镜头、和世界的交互）
+  act abilities                           量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）
       --home DIR          愿望存放目录（默认 GLF_WISH_HOME 或 ~/.glf/wishes）
       --attempts N        每个愿望最多让模型写几次（默认 3）
       --no-browser        跳过浏览器检查（没装 Playwright 时自动跳过）
@@ -549,6 +551,26 @@ const commands = {
     await new Promise(() => {});
   },
 
+  async act(args) {
+    if (args._[1] === 'abilities') {
+      const { default: R } = await import('@dimforge/rapier3d-compat');
+      const { measureAbilities, ABILITY_NAMES } = await import('../src/act/measure.js');
+      await R.init();
+      const a = measureAbilities(R);
+      for (const [k, [name, unit]] of Object.entries(ABILITY_NAMES)) process.stdout.write(`${name}：${a[k] == null ? '—' : a[k].toFixed(2)} ${unit}\n`);
+      return;
+    }
+    const { serveAct } = await import('../src/act/serve.js');
+    const host = args.host || '127.0.0.1';
+    let srv;
+    try { srv = await serveAct({ port: Number(args.port ?? 4500), host }); } catch (e) {
+      if (e.code !== 'EADDRINUSE') throw e;
+      srv = await serveAct({ port: 0, host });
+    }
+    log.info(`白模测试场：${srv.url}${args.level ? `?level=${args.level}` : ''}\nCtrl+C 结束。`);
+    await new Promise(() => {});
+  },
+
   async bench(args) {
     const sub = args._[1];
     if (sub === 'run') {
@@ -705,7 +727,7 @@ async function main() {
     if (cmd && !commands[cmd]) process.exitCode = 1;
     return;
   }
-  const needsProject = !['init', 'doctor', 'wish', 'wishes', 'serve', 'bench'].includes(cmd);
+  const needsProject = !['init', 'doctor', 'wish', 'wishes', 'serve', 'bench', 'act'].includes(cmd);
   // Claude Code sets CLAUDE_PROJECT_DIR for the MCP servers it starts
   const dir = args.project || (cmd === 'mcp' && process.env.CLAUDE_PROJECT_DIR) || process.cwd();
   const project = needsProject ? await loadProject(dir) : null;

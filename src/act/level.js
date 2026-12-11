@@ -1,0 +1,118 @@
+// A whitebox level: a short list of pieces (boxes, ramps, stairs, cylinders,
+// water, moving platforms, labels) that the physics and the view both read.
+// Pure data in, pure data out: no three.js, no Rapier, runs in Node.
+//
+// spec = {
+//   name, spawn: [x, y, z], spawnYaw: degrees (0 faces +z, 90 faces +x),
+//   pieces: [
+//     { kind: 'box',    at: [x, y, z], size: [sx, sy, sz], yaw?, tag?, color?, label? }
+//     { kind: 'ramp',   at, size: [width, height, length], yaw? }      rises toward local +z
+//     { kind: 'stairs', at, steps, rise, run, width, landing?, yaw? }  rises toward local +z
+//     { kind: 'cyl',    at, r, h, tag?, color? }
+//     { kind: 'water',  at, size: [sx, depth, sz] }                     surface at at.y + depth
+//     { kind: 'mover',  at, size, path: [[dx, dy, dz], ...], period }  goes along the path and back
+//     { kind: 'label',  at, text }
+//   ],
+//   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
+// }
+// `at` is the center of a piece's bottom face; yaw is in degrees around +y.
+
+export const DEG = Math.PI / 180;
+
+function rotY([x, y, z], yaw) {
+  const c = Math.cos(yaw); const s = Math.sin(yaw);
+  return [x * c + z * s, y, -x * s + z * c];
+}
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
+/** Turns a level spec into solids, water volumes, movers and labels. */
+export function buildLevel(spec) {
+  const out = {
+    name: spec.name || 'level', spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
+    solids: [], waters: [], movers: [], labels: [], views: {}, killY: spec.killY ?? -30,
+  };
+  let n = 0;
+  const solid = (s) => { out.solids.push({ id: s.id || `p${n++}`, tag: 'solid', yaw: 0, ...s }); };
+
+  for (const p of spec.pieces || []) {
+    const yaw = (p.yaw || 0) * DEG;
+    const at = p.at || [0, 0, 0];
+    if (p.kind === 'box') {
+      const [sx, sy, sz] = p.size;
+      solid({ id: p.id, shape: 'box', at, half: [sx / 2, sy / 2, sz / 2], yaw, tag: p.tag || 'solid', color: p.color });
+    } else if (p.kind === 'cyl') {
+      solid({ id: p.id, shape: 'cyl', at, r: p.r, h: p.h, tag: p.tag || 'solid', color: p.color });
+    } else if (p.kind === 'ramp') {
+      const [w, h, l] = p.size;
+      // a wedge: flat bottom, slope rising from local z = -l/2 (height 0) to z = +l/2 (height h)
+      const points = [
+        [-w / 2, 0, -l / 2], [w / 2, 0, -l / 2], [-w / 2, 0, l / 2], [w / 2, 0, l / 2],
+        [-w / 2, h, l / 2], [w / 2, h, l / 2],
+      ];
+      solid({ id: p.id, shape: 'wedge', at, points, size: [w, h, l], yaw, tag: p.tag || 'solid', color: p.color });
+    } else if (p.kind === 'stairs') {
+      const { steps = 4, rise = 0.2, run = 0.4, width = 2, landing = 0 } = p;
+      // solid steps: step i spans from the ground to (i + 1) * rise
+      for (let i = 0; i < steps; i++) {
+        const top = (i + 1) * rise;
+        const len = i === steps - 1 ? run + landing : run;
+        const local = [0, 0, i * run + len / 2];
+        solid({ shape: 'box', at: add(at, rotY(local, yaw)), half: [width / 2, top / 2, len / 2], yaw, tag: p.tag || 'solid', color: p.color });
+      }
+    } else if (p.kind === 'water') {
+      const [sx, depth, sz] = p.size;
+      out.waters.push({ min: [at[0] - sx / 2, at[1], at[2] - sz / 2], max: [at[0] + sx / 2, at[1] + depth, at[2] + sz / 2] });
+    } else if (p.kind === 'mover') {
+      const [sx, sy, sz] = p.size;
+      const pts = [[0, 0, 0], ...(p.path || [])];
+      out.movers.push({ id: p.id || `m${out.movers.length}`, at, half: [sx / 2, sy / 2, sz / 2], points: pts, period: p.period || 6, tag: 'mover', color: p.color });
+    } else if (p.kind === 'label') {
+      out.labels.push({ at, text: p.text });
+    } else {
+      throw new Error(`unknown piece kind: ${p.kind}`);
+    }
+    if (p.label && p.kind !== 'label') {
+      const top = p.size ? p.size[1] : p.h || (p.steps || 0) * (p.rise || 0);
+      out.labels.push({ at: [at[0], at[1] + top + 0.7, at[2]], text: p.label });
+    }
+  }
+  for (const [id, v] of Object.entries(spec.views || {})) {
+    out.views[id] = { at: v.at, yaw: (v.yaw || 0) * DEG, pitch: v.pitch != null ? v.pitch * DEG : null, dist: v.dist ?? null, camYaw: v.camYaw != null ? v.camYaw * DEG : null, name: v.name || id };
+  }
+  return out;
+}
+
+/** Where a mover's bottom-center is at time t (seconds): along its points and back, easing at the ends. */
+export function moverAt(m, t) {
+  const pts = m.points;
+  if (pts.length < 2) return add(m.at, pts[0] || [0, 0, 0]);
+  const legs = []; let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]);
+    legs.push(d); total += d;
+  }
+  // 0..1..0 over one period, with a short rest at each end
+  const ph = ((t / m.period) % 1 + 1) % 1;
+  const tri = ph < 0.5 ? ph * 2 : 2 - ph * 2;
+  const rest = 0.12;
+  const u = Math.min(1, Math.max(0, (tri - rest / 2) / (1 - rest)));
+  const e = u * u * (3 - 2 * u);
+  let along = e * total;
+  for (let i = 0; i < legs.length; i++) {
+    if (along <= legs[i] || i === legs.length - 1) {
+      const k = legs[i] ? Math.min(1, along / legs[i]) : 0;
+      const a = pts[i]; const b = pts[i + 1];
+      return add(m.at, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]);
+    }
+    along -= legs[i];
+  }
+  return add(m.at, pts[pts.length - 1]);
+}
+
+/** The water surface above p, or null: p is inside a water volume's footprint and below its surface. */
+export function waterAt(level, p) {
+  for (const w of level.waters) {
+    if (p[0] >= w.min[0] && p[0] <= w.max[0] && p[2] >= w.min[2] && p[2] <= w.max[2] && p[1] < w.max[1] && p[1] > w.min[1] - 0.5) return w.max[1];
+  }
+  return null;
+}

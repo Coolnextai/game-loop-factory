@@ -1,0 +1,66 @@
+// Free third-person camera: orbits the hero at the player's yaw and pitch,
+// follows smoothly (looser vertically, so jumps do not bob the view), pulls
+// in when a wall or ceiling is between it and the hero, and eases back out.
+// No rendering and no DOM here: it returns a position and a look-at point.
+//
+// update(dt, { target: [x, y, z] (feet), focusHeight, look: [dYaw, dPitch], zoom }) -> { pos, look }
+
+export const CAMERA = {
+  dist: 5.2, minDist: 1.6, maxDist: 12, pitch: 0.28, minPitch: -1.1, maxPitch: 1.25,
+  height: 1.55, // the point looked at, above the feet
+  followXZ: 14, followUp: 7, followDown: 14, // 1/s, how fast the focus catches the hero
+  ballR: 0.22, margin: 0.08, outRate: 5, // collision ball radius; pull-in margin; ease-out rate (1/s)
+  nearHero: 0.9, // closer than this, the hero is hidden by the view (camera inside the head)
+};
+
+export function createFollowCamera(phys, { exclude = null, tune = {} } = {}) {
+  const C = { ...CAMERA, ...tune };
+  const cam = {
+    C, yaw: 0, pitch: C.pitch, dist: C.dist, cur: C.dist,
+    focus: null, pos: [0, 0, 0], look: [0, 0, 0],
+  };
+
+  cam.reset = ({ target, yaw = cam.yaw, pitch = C.pitch, dist = C.dist, focusHeight = C.height }) => {
+    cam.yaw = yaw; cam.pitch = pitch; cam.dist = dist; cam.cur = dist;
+    cam.focus = [target[0], target[1] + focusHeight, target[2]];
+    place(true);
+  };
+
+  /** The unit vector the camera looks along. */
+  const forward = () => [Math.sin(cam.yaw) * Math.cos(cam.pitch), -Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
+
+  function place(snap) {
+    const f = forward();
+    const back = [-f[0], -f[1], -f[2]];
+    // how far back the camera can go before touching geometry
+    const free = phys.sweepBall(cam.focus, back, cam.dist, C.ballR, exclude);
+    const allowed = Math.max(0.2, free - C.margin);
+    if (snap || allowed < cam.cur) cam.cur = allowed;
+    cam.pos = [cam.focus[0] + back[0] * cam.cur, cam.focus[1] + back[1] * cam.cur, cam.focus[2] + back[2] * cam.cur];
+    cam.look = [...cam.focus];
+  }
+
+  cam.update = (dt, { target, focusHeight = C.height, look = [0, 0], zoom = 0 }) => {
+    cam.yaw += look[0];
+    cam.pitch = Math.min(C.maxPitch, Math.max(C.minPitch, cam.pitch + look[1]));
+    cam.dist = Math.min(C.maxDist, Math.max(C.minDist, cam.dist * Math.exp(zoom)));
+    const want = [target[0], target[1] + focusHeight, target[2]];
+    if (!cam.focus) cam.focus = want;
+    const kxz = 1 - Math.exp(-C.followXZ * dt);
+    const ky = 1 - Math.exp(-(want[1] < cam.focus[1] ? C.followDown : C.followUp) * dt);
+    cam.focus = [cam.focus[0] + (want[0] - cam.focus[0]) * kxz, cam.focus[1] + (want[1] - cam.focus[1]) * ky, cam.focus[2] + (want[2] - cam.focus[2]) * kxz];
+    // ease back out after a pull-in
+    cam.cur = Math.min(cam.dist, cam.cur + (cam.dist - cam.cur) * (1 - Math.exp(-C.outRate * dt)));
+    place(false);
+    return { pos: cam.pos, look: cam.look, tooClose: cam.cur < C.nearHero };
+  };
+
+  /** Turns stick input (x right, y forward) into a world direction [x, z] relative to the camera. */
+  cam.toWorld = ([sx, sy]) => {
+    const fx = Math.sin(cam.yaw); const fz = Math.cos(cam.yaw);
+    const rx = -Math.cos(cam.yaw); const rz = Math.sin(cam.yaw);
+    return [fx * sy + rx * sx, fz * sy + rz * sx];
+  };
+
+  return cam;
+}

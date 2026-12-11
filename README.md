@@ -171,6 +171,8 @@ glf wish "沙漠下面的古代水渠，要让水重新流起来"   # 或者用�
 glf wish revise <愿望id> "守卫慢一点"
 glf wishes
 glf serve --fake                             # 不调模型，用《燎原》当答案，离线看流程
+glf act                                      # http://127.0.0.1:4500 白模测试场：动作冒险的角色、镜头和世界交互（不需要 key）
+glf act abilities                            # 角色实测的能力表：台阶、坡、跳高、跳远、翻越、扒边
 ```
 
 - 浏览器检查需要 Playwright（`npm i -D playwright && npx playwright install chromium`）；没装会自动跳过这一项。
@@ -200,6 +202,7 @@ src/web/                   许愿网页服务器和玩家页面（玩 / 设计 /
 src/families/openworld/    开放世界家族：提示词、蓝图检查、大小/可达/密度/地平线测量、沙箱试玩、手写范例《燎原》
 src/families/adventure3d/  3D 动作冒险家族；引擎底座和画面外壳两个家族共用
 src/families/grid/         网格小游戏家族
+src/act/                   白模运行时（动作冒险的新地基）：关卡格式、Rapier 物理、角色状态机、自由第三人称镜头、测试场
 src/providers/             DeepSeek / Claude API / Claude CLI / 模拟
 src/producer/ src/improver/ src/generator/ src/evaluator/ src/rating/ src/report/ src/mcp/
                            开发者循环：制作人、改进器、构建、冻结的评测器、评分、报告、MCP 服务器
@@ -217,6 +220,7 @@ test/                      测试
 - [11 主角套件](docs/11-主角套件.md)：主角的身体、动作、装备和战斗；生成流程怎么用它；真实许愿和还没做的。
 - [12 越许越大的一个世界](docs/12-越许越大的一个世界.md)（设计稿）：基础世界加一层层叠上去，每层只写新增的部分，旧的不动、回归检查；要人定的问题。
 - [13 工程化与反馈优化](docs/13-工程化与反馈优化.md)：问题要在生成时避开，不靠 AI 试玩把关；基准集和 `glf bench`（成绩单、录音、重放、重新生成）；阶段 1 做了什么、三轮重新生成量出来怎样；下一步让模型少写代码。
+- [14 白模运行时](docs/14-白模运行时.md)：动作冒险重新起的地基。白模、自由第三人称镜头、重力和姿势、测试场、实测的能力表；还没有战斗。
 - [10 开发者循环、MCP 和全部命令](docs/10-开发者循环与MCP.md)
 - [06 生成器方案](docs/06-生成器方案.md)：从一句话到能调的游戏；第 10 节是第一阶段的实测。
 - [05 素材与动作，以及做 3A 要什么](docs/05-素材与动作，以及做3A要什么.md)
@@ -227,4 +231,5 @@ test/                      测试
 
 - 代码：Apache-2.0，全文见 [LICENSE](LICENSE)。
 - three.js 为 MIT，随构建一起分发，清单里有记录。
+- Rapier（`@dimforge/rapier3d-compat`）为 Apache-2.0，白模运行时用它做物理。
 - `examples/wishes` 里的游戏内容由模型生成，随仓库一起提供。
