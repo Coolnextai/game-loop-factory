@@ -3,28 +3,35 @@
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
+import { createCombat } from './combat.js';
 
 export const DT = 1 / 60;
 
-export function makeScene(R, spec, { at, yaw = 0, view, tune } = {}) {
+/** A level with the hero in it; with combat, its foes too (sc.cb) and run() steps the fight. */
+export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, combatTune } = {}) {
   const level = buildLevel(spec);
   const phys = createPhysics(R, level);
   const v = view ? level.views[view] : null;
   const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune });
-  return { level, phys, ch, prev: { jump: false, crouch: false } };
+  const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
+  return { level, phys, ch, cb, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false } };
 }
 
-/** Steps the scene for `seconds`; input(t, ch) returns { move: [x, z], jump, crouch, sprint, walk }. Returns a trace. */
+/**
+ * Steps the scene for `seconds`; input(t, ch) returns { move: [x, z], jump, crouch, sprint, walk } and,
+ * in a fight, attack, guard, roll, lock (held: the presses are worked out here). Returns a trace.
+ */
 export function run(sc, seconds, input = () => ({})) {
   const trace = [];
   const n = Math.round(seconds / DT);
   for (let i = 0; i < n; i++) {
     const it = { move: [0, 0], jump: false, crouch: false, sprint: false, walk: false, ...input(i * DT, sc.ch) };
     it.jumpPressed = it.jump && !sc.prev.jump; it.crouchPressed = it.crouch && !sc.prev.crouch;
-    sc.prev = { jump: it.jump, crouch: it.crouch };
+    it.attackPressed = !!it.attack && !sc.prev.attack; it.rollPressed = !!it.roll && !sc.prev.roll; it.lockPressed = !!it.lock && !sc.prev.lock;
+    sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock };
     sc.phys.step(DT);
-    sc.ch.step(it, DT);
-    trace.push({ t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet] });
+    if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
+    trace.push({ t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet], events: sc.cb ? sc.cb.events.map((e) => ({ ...e })) : undefined });
   }
   return trace;
 }

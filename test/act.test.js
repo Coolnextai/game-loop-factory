@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
 import { buildLevel, moverAt } from '../src/act/level.js';
 import { makeScene, run } from '../src/act/sim.js';
+import { MOVE } from '../src/act/controller.js';
 import { measureAbilities } from '../src/act/measure.js';
 
 await R.init();
@@ -294,4 +295,18 @@ test('tune: tuned numbers go back into the defaults, only where the object has t
   assert.equal(r2.changed.length, 0); assert.equal(r2.used.length, Object.keys(same).length);
   const cam = fs.readFileSync(new URL('../src/act/camera.js', import.meta.url), 'utf8');
   assert.equal(setDefaults(cam, 'CAMERA', { followXZ: CAMERA.followXZ, leash: CAMERA.leash }).used.length, 2);
+});
+
+test('controller hooks: a driven body goes at the driven speed and cannot jump; locked on it strafes; a cap caps', () => {
+  let sc = makeScene(R, flat, { at: [0, 0, 0], yaw: 0 });
+  run(sc, 0.3, (t) => ({ move: [0, 1], jump: t > 0.1, drive: { vel: [6, 0], yaw: Math.PI / 2 } }));
+  near(sc.ch.feet[0], 1.8, 0.12, 'driven 0.3 s at 6 m/s along x'); near(sc.ch.feet[2], 0, 0.01, 'the stick does nothing');
+  assert.equal(sc.ch.mode, 'ground', 'no jump while driven'); near(sc.ch.yaw, Math.PI / 2, 1e-6, 'facing set by the drive');
+  sc = makeScene(R, flat, { at: [0, 0, 0], yaw: 0 });
+  run(sc, 1.5, () => ({ move: [1, 0], face: 0 }));
+  near(speedOf(sc.ch), MOVE.strafe, 0.05, 'strafing speed'); near(sc.ch.vel[0], MOVE.strafe, 0.05, 'sideways');
+  near(sc.ch.yaw, 0, 0.01, 'still facing +z');
+  sc = makeScene(R, flat, { at: [0, 0, 0], yaw: 0 });
+  run(sc, 1.5, () => ({ move: [0, 1], speedCap: 1.5 }));
+  near(speedOf(sc.ch), 1.5, 0.02, 'capped');
 });

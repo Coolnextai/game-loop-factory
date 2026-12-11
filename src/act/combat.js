@@ -1,0 +1,591 @@
+// Whitebox combat: the hero and the foes are fighters on one set of rules.
+// Every fighter is a character from controller.js (so slopes, steps, gravity
+// and walls are the same for all of them) with an act on top: a swing
+// (windup -> active -> recover), a charge, a roll, a flinch, a stagger, a
+// parried stun, down. While an act runs it drives the body through the
+// controller's hooks (drive / face / speedCap); with no act the body moves as
+// the input or the brain says.
+//
+// The hero: a light combo of three, hold to charge a heavy blow, a roll with
+// invulnerable frames, a guard whose first moments parry, lock-on, and soft
+// aim (a swing turns toward the nearest foe in front). Stamina pays for
+// rolls, heavy blows and blocked hits; sprinting is free. The foes: a training
+// dummy, a brute (slow, hard to interrupt), a skirmisher (quick, circles,
+// two-hit combo, backs off), an archer (keeps its distance, shoots). At most
+// two foes swing at the hero at once. A hit stops both fighters for a few
+// hundredths of a second (hit-stop).
+//
+// No rendering here, no randomness but a seeded one: the same inputs give the
+// same fight, in Node and in the browser.
+//
+// step(input, dt): input = the controller's intent (move, jump, ...) and
+//   attack (held), attackPressed, guard (held), rollPressed, lockPressed, camYaw
+import { createCharacter } from './controller.js';
+import { DEG } from './level.js';
+
+export const COMBAT = {
+  hp: 10, stamina: 100, regen: 45, rest: 0.6, // stamina back per second, after rest s without spending
+  rollCost: 20, rollTime: 0.42, rollSpeed: 8, rollIFrom: 0.02, rollITo: 0.3,
+  heavyCost: 25, chargeAfter: 0.2, chargeMin: 0.35, chargeMax: 1.1, chargeSpeed: 1.2,
+  // guard: raised within parryWindow s of a blow parries it (only if it was down guardRest s first);
+  // otherwise a blocked blow costs guardCost stamina per point of damage; empty, the guard breaks
+  parryWindow: 0.18, guardRest: 0.25, guardSpeed: 1.6, guardArc: 120, guardCost: 9,
+  hurtTime: 0.32, staggerTime: 0.85, parriedTime: 1.1, breakTime: 1.0, blockTime: 0.18,
+  knockTime: 0.35, // a knock-back dies away over this long
+  hitstop: 0.06, heavyHitstop: 0.11, parryHitstop: 0.14,
+  buffer: 0.25, // a press this early still counts
+  softAim: 4.5, softArc: 75, lockRange: 16, lockKeep: 22,
+  riposte: 2, // damage times this on a foe that is parried or staggered
+  respawn: 2.6, foeVanish: 2.5, foeBack: 8, dummyUp: 1.5,
+};
+
+// the hero's blade: a combo of three, then a heavy blow (hold the attack)
+export const WEAPON = {
+  name: '刀', reach: 2.1, arc: 110,
+  combo: [
+    { dmg: 2, knock: 3.5, poise: 1, windup: 0.12, active: 0.1, recover: 0.26, lunge: 2.6, swing: 'r2l' },
+    { dmg: 2, knock: 3.5, poise: 1, windup: 0.11, active: 0.1, recover: 0.28, lunge: 2.6, swing: 'l2r' },
+    { dmg: 3, knock: 6, poise: 2.5, windup: 0.16, active: 0.12, recover: 0.42, lunge: 3.2, swing: 'down' },
+  ],
+  heavy: { dmg: 5, knock: 9, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 4.2, swing: 'down', reach: 2.4, arc: 140 },
+};
+
+export const FOES = {
+  dummy: { name: '木桩', hp: 20, poise: 3, speed: 0, scale: 1, rooted: true, notice: 0 },
+  brute: {
+    name: '莽汉', hp: 14, poise: 8, speed: 2.6, scale: 1.25, notice: 13, armor: true, cooldown: [1.2, 2.2],
+    attacks: [{ dmg: 3, knock: 8, poise: 4, windup: 0.8, active: 0.14, recover: 0.85, lunge: 2.4, reach: 2.6, arc: 120, swing: 'down' }],
+  },
+  skirmisher: {
+    name: '游击', hp: 6, poise: 1.5, speed: 4.6, scale: 0.95, notice: 15, cooldown: [0.8, 1.6], retreat: 0.7,
+    attacks: [
+      { dmg: 1, knock: 3, poise: 1, windup: 0.38, active: 0.1, recover: 0.3, lunge: 3.2, reach: 1.9, arc: 100, swing: 'r2l' },
+      { dmg: 1, knock: 4, poise: 1, windup: 0.22, active: 0.1, recover: 0.55, lunge: 3.2, reach: 1.9, arc: 100, swing: 'l2r' },
+    ],
+  },
+  archer: {
+    name: '射手', hp: 4, poise: 1, speed: 3.6, scale: 0.95, notice: 22, keep: 9, cooldown: [1.4, 2.4],
+    shot: { dmg: 1, knock: 3, poise: 1, windup: 0.85, recover: 0.9, speed: 24 },
+  },
+};
+
+const hyp = (x, z) => Math.hypot(x, z);
+const yawTo = (from, to) => Math.atan2(to[0] - from[0], to[2] - from[2]);
+const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+// a small seeded generator (mulberry32): the fights repeat exactly
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** Which part of a swing it is in: 'windup', 'active' or 'recover', and how far through it (0..1). */
+export function swingPhase(a) {
+  const s = a.spec;
+  if (a.t < s.windup) return { phase: 'windup', u: a.t / s.windup };
+  if (a.t < s.windup + s.active) return { phase: 'active', u: (a.t - s.windup) / s.active };
+  return { phase: 'recover', u: Math.min(1, (a.t - s.windup - s.active) / s.recover) };
+}
+
+export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
+  const C = { ...COMBAT, ...tune };
+  const fighters = [];
+  const events = [];
+  const arrows = [];
+  let time = 0;
+
+  function makeFighter({ id, side, type, ch, def, home, homeYaw, n }) {
+    const f = {
+      id, side, type, ch, def, name: def.name,
+      hp: def.hp, hpMax: def.hp, poise: def.poise ?? 0, poiseMax: def.poise ?? 0, poiseT: 0,
+      stamina: side === 'hero' ? C.stamina : 0, staminaMax: side === 'hero' ? C.stamina : 0, spentT: 9,
+      act: null, freeze: 0, guard: false, guardT: 0, guardDown: 9,
+      home, homeYaw, aware: false, cool: 0, unseen: 0, orbit: 1, orbitT: 0, retreat: 0,
+      gone: false, goneT: 0, rand: rng(seed * 7919 + n * 104729), buf: { attack: 0, roll: 0 }, holdT: 0,
+    };
+    fighters.push(f);
+    return f;
+  }
+
+  const H = makeFighter({ id: 'hero', side: 'hero', type: 'hero', ch: hero, def: { name: '主角', hp: C.hp }, home: [...hero.feet], homeYaw: hero.yaw, n: 0 });
+  (level.foes || []).forEach((s, i) => {
+    const def = FOES[s.type];
+    if (!def) throw new Error(`unknown foe type ${s.type}`);
+    const sc = def.scale || 1;
+    const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: { radius: 0.3 * sc, height: 1.8 * sc, crouchHeight: 1.1 * sc } });
+    makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1 });
+  });
+  const foes = fighters.filter((f) => f.side === 'foe');
+
+  const cb = {
+    C, fighters, hero: H, foes, arrows, events, lock: null,
+    respawnAt: { at: [...level.spawn], yaw: level.spawnYaw },
+    get time() { return time; },
+  };
+
+  // ------------------------------------------------------------ helpers
+
+  const alive = (f) => !f.gone && f.act?.kind !== 'down';
+  const eye = (f) => [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height * 0.85, f.ch.feet[2]];
+  const flatDist = (a, b) => hyp(b.ch.feet[0] - a.ch.feet[0], b.ch.feet[2] - a.ch.feet[2]);
+  function canSee(a, b) {
+    const o = eye(a); const t = eye(b);
+    const d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]]; const l = Math.hypot(...d);
+    if (l < 1e-3) return true;
+    const hit = phys.ray(o, [d[0] / l, d[1] / l, d[2] / l], l, a.ch.collider);
+    return !hit || hit.dist > l - 0.3;
+  }
+  const emit = (type, e = {}) => events.push({ type, t: time, ...e });
+  const spend = (f, n) => { f.stamina = Math.max(0, f.stamina - n); f.spentT = 0; };
+
+  /** Does a blow from `a` (reach, arc) land on `b`? Measured from a's feet along its facing. */
+  function inReach(a, b, reach, arc) {
+    const dx = b.ch.feet[0] - a.ch.feet[0]; const dz = b.ch.feet[2] - a.ch.feet[2];
+    const dy = b.ch.feet[1] - a.ch.feet[1];
+    const d = hyp(dx, dz);
+    if (d - b.ch.T.radius > reach || dy < -1.2 || dy > 1.8) return false;
+    if (d < a.ch.T.radius + b.ch.T.radius + 0.15) return true; // body to body: always
+    return Math.abs(angleTo(a.ch.yaw, Math.atan2(dx, dz))) <= (arc / 2) * DEG;
+  }
+
+  function startSwing(f, spec, step, yaw, target) {
+    f.act = { kind: 'swing', spec, step, t: 0, yaw, target, hit: new Set(), heavy: !!spec.heavyBlow };
+    f.guard = false;
+    emit('swing', { by: f.id, step, heavy: f.act.heavy });
+  }
+
+  function knockOf(a, b, blow) {
+    const dx = b.ch.feet[0] - a[0]; const dz = b.ch.feet[2] - a[2]; const l = hyp(dx, dz) || 1;
+    const k = (b.def.rooted ? 0 : blow.knock);
+    return [dx / l * k, dz / l * k];
+  }
+
+  /** A blow from `att` (a fighter, or an arrow's shooter) at `from` lands on `def`. */
+  function land(att, def, blow, from, { arrow = false } = {}) {
+    if (!alive(def)) return 'none';
+    const da = def.act;
+    if (da?.kind === 'roll' && da.t >= C.rollIFrom && da.t <= C.rollITo) { emit('dodge', { by: att.id, to: def.id }); return 'dodge'; }
+    // a guard facing the blow
+    const facingIt = Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, from))) <= (C.guardArc / 2) * DEG;
+    if (def.guard && facingIt) {
+      if (!arrow && def.guardT <= C.parryWindow && def.parryOk) {
+        att.act = { kind: 'parried', t: 0, dur: C.parriedTime };
+        att.freeze = def.freeze = C.parryHitstop;
+        emit('parry', { by: def.id, to: att.id });
+        return 'parry';
+      }
+      spend(def, blow.dmg * C.guardCost);
+      if (def.stamina <= 0) {
+        def.guard = false; def.act = { kind: 'stagger', t: 0, dur: C.breakTime, knock: knockOf(from, def, blow) };
+        emit('guardBreak', { by: att.id, to: def.id });
+      } else {
+        def.act = { kind: 'block', t: 0, dur: C.blockTime, knock: knockOf(from, def, { knock: blow.knock * 0.35 }) };
+        emit('block', { by: att.id, to: def.id });
+      }
+      if (!arrow) att.freeze = def.freeze = C.hitstop;
+      return 'block';
+    }
+    const open = da?.kind === 'parried' || da?.kind === 'stagger';
+    const dmg = blow.dmg * (open && !arrow ? C.riposte : 1);
+    def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
+    const stop = blow.heavyBlow ? C.heavyHitstop : C.hitstop;
+    if (!arrow) att.freeze = stop;
+    def.freeze = stop;
+    emit('hit', { by: att.id, to: def.id, dmg, at: [...def.ch.feet] });
+    const knock = knockOf(from, def, blow);
+    const bodyMode = ['ground', 'air', 'slide'].includes(def.ch.mode);
+    if (def.hp <= 0) {
+      def.hp = 0; def.act = { kind: 'down', t: 0, knock };
+      def.guard = false;
+      emit('down', { by: att.id, to: def.id });
+      if (cb.lock === def) cb.lock = null;
+      return 'down';
+    }
+    if (!bodyMode) return 'hit';
+    const armored = def.def.armor && da?.kind === 'swing';
+    if (def.side === 'hero' ? blow.poise >= 4 : def.poise <= 0) {
+      def.poise = def.poiseMax; def.guard = false;
+      def.act = { kind: 'stagger', t: 0, dur: C.staggerTime, knock };
+      emit('stagger', { by: att.id, to: def.id });
+    } else if (!armored && !open) {
+      def.guard = false;
+      def.act = { kind: 'hurt', t: 0, dur: def.def.armor ? C.hurtTime * 0.6 : C.hurtTime, knock };
+    }
+    return 'hit';
+  }
+
+  // ------------------------------------------------------------ acts
+
+  /** Advances the fighter's act by dt; ends it when it is done. */
+  function tickAct(f, dt) {
+    const a = f.act; if (!a) return;
+    a.t += dt;
+    switch (a.kind) {
+      case 'swing': {
+        const s = a.spec;
+        // a skirmisher backs off once its combo is over
+        if (a.t >= s.windup + s.active + s.recover) { f.act = null; if (f.def.retreat) f.retreat = f.def.retreat; }
+        break;
+      }
+      case 'roll': if (a.t >= C.rollTime) f.act = null; break;
+      case 'hurt': case 'stagger': case 'parried': case 'block': if (a.t >= a.dur) f.act = null; break;
+      case 'shoot': {
+        const s = a.spec;
+        if (!a.fired && a.t >= s.windup) { a.fired = true; fire(f, s); }
+        if (a.t >= s.windup + s.recover) f.act = null;
+        break;
+      }
+      case 'down':
+        if (f.side === 'hero') { if (a.t >= C.respawn) respawnAll(); } else if (f.def.rooted) {
+          if (a.t >= C.dummyUp) { f.act = null; f.hp = f.hpMax; f.poise = f.poiseMax; }
+        } else if (a.t >= C.foeVanish) {
+          f.gone = true; f.goneT = 0; f.ch.collider.setEnabled(false); f.act = null; f.aware = false;
+        }
+        break;
+      default: break;
+    }
+  }
+
+  /** The body's intent while an act runs (null: the act leaves the body to the input or the brain). */
+  function actIntent(f) {
+    const a = f.act; const ch = f.ch;
+    const still = { drive: { vel: [0, 0] } };
+    if (!a) return null;
+    switch (a.kind) {
+      case 'swing': {
+        const s = a.spec; const { phase, u } = swingPhase(a);
+        // the lunge: the windup's last half and the blow, easing off; not into the target
+        let v = 0;
+        if (phase === 'windup' && u > 0.5) v = s.lunge;
+        else if (phase === 'active') v = s.lunge * (1 - u * 0.5);
+        if (v && a.target && alive(a.target)) {
+          const d = flatDist(f, a.target) - a.target.ch.T.radius;
+          v *= clamp((d - (s.reach || WEAPON.reach) * 0.55) / 0.8, 0, 1);
+        }
+        return { drive: { vel: [Math.sin(a.yaw) * v, Math.cos(a.yaw) * v], yaw: a.yaw } };
+      }
+      case 'roll': {
+        const u = a.t / C.rollTime; const v = C.rollSpeed * (1 - 0.65 * u);
+        return { drive: { vel: [Math.sin(a.yaw) * v, Math.cos(a.yaw) * v], yaw: a.yaw } };
+      }
+      case 'hurt': case 'stagger': case 'block': case 'down': {
+        const k = a.knock ? Math.max(0, 1 - a.t / C.knockTime) ** 2 : 0;
+        return { drive: { vel: a.knock ? [a.knock[0] * k, a.knock[1] * k] : [0, 0] } };
+      }
+      case 'parried': return still;
+      case 'charge': return null;
+      case 'shoot': return { drive: { vel: [0, 0], yaw: a.yaw } };
+      default: return still;
+    }
+  }
+
+  // ------------------------------------------------------------ the hero
+
+  function pickLock(camYaw) {
+    let best = null; let bestScore = Infinity;
+    for (const f of foes) {
+      if (!alive(f)) continue;
+      const d = flatDist(H, f);
+      if (d > C.lockRange) continue;
+      const off = Math.abs(angleTo(camYaw, yawTo(H.ch.feet, f.ch.feet)));
+      if (off > 100 * DEG || !canSee(H, f)) continue;
+      const score = off * 2 + d / C.lockRange;
+      if (score < bestScore) { bestScore = score; best = f; }
+    }
+    return best;
+  }
+
+  /** The foe a swing turns toward with no lock-on: the nearest in front, within reach of a step. */
+  function softTarget(dirYaw) {
+    let best = null; let bestScore = Infinity;
+    for (const f of foes) {
+      if (!alive(f)) continue;
+      const d = flatDist(H, f) - f.ch.T.radius;
+      const off = Math.abs(angleTo(dirYaw, yawTo(H.ch.feet, f.ch.feet)));
+      if (d > C.softAim || off > (C.softArc) * DEG || Math.abs(f.ch.feet[1] - H.ch.feet[1]) > 1.5) continue;
+      const score = off + d * 0.15;
+      if (score < bestScore) { bestScore = score; best = f; }
+    }
+    return best;
+  }
+
+  function heroThink(input, dt) {
+    const ch = H.ch; const mv = input.move || [0, 0]; const mag = hyp(mv[0], mv[1]);
+    if (input.attackPressed) { H.buf.attack = C.buffer; H.holdT = 0; }
+    if (input.attack) H.holdT += dt;
+    if (input.rollPressed) H.buf.roll = C.buffer;
+    // lock-on: press to lock the best foe in view, again to let go
+    if (input.lockPressed) cb.lock = cb.lock ? null : pickLock(input.camYaw ?? ch.yaw);
+    if (cb.lock && (!alive(cb.lock) || flatDist(H, cb.lock) > C.lockKeep)) cb.lock = null;
+    const lockYaw = cb.lock ? yawTo(ch.feet, cb.lock.ch.feet) : null;
+
+    const a = H.act; const onGround = ch.mode === 'ground';
+    const recover = a?.kind === 'swing' && swingPhase(a).phase === 'recover';
+    const free = !a;
+    const wantYaw = lockYaw ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw);
+    const swingAt = (spec, step) => {
+      const t = cb.lock || softTarget(mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw);
+      startSwing(H, spec, step, t ? yawTo(ch.feet, t.ch.feet) : wantYaw, t);
+    };
+    if (H.freeze <= 0 && a?.kind !== 'down') {
+      if (H.buf.roll > 0 && onGround && H.stamina > 0 && (free || recover || a.kind === 'charge' || a.kind === 'block')) {
+        H.buf.roll = 0; H.guard = false; spend(H, C.rollCost);
+        // the roll goes where the stick points (with no stick: straight ahead)
+        H.act = { kind: 'roll', t: 0, yaw: mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw };
+        emit('roll', { by: H.id });
+      } else if (recover && H.buf.attack > 0 && !a.heavy && a.step + 1 < WEAPON.combo.length) {
+        H.buf.attack = 0; swingAt(WEAPON.combo[a.step + 1], a.step + 1);
+      } else if (a?.kind === 'swing' && !a.heavy && recover && input.attack && H.holdT >= C.chargeAfter) {
+        H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw };
+      } else if (a?.kind === 'charge') {
+        a.t = H.holdT;
+        if (!input.attack) {
+          if (H.holdT >= C.chargeMin && H.stamina > 0) {
+            const lvl = clamp((H.holdT - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1);
+            const hv = WEAPON.heavy;
+            spend(H, C.heavyCost);
+            swingAt({ ...hv, dmg: hv.dmg * (1 + 0.5 * lvl), heavyBlow: true, lvl }, 0);
+          } else H.act = null;
+        }
+      } else if (free && H.buf.attack > 0 && onGround) {
+        H.buf.attack = 0; swingAt(WEAPON.combo[0], 0);
+      } else if (free && onGround && input.attack && H.holdT >= C.chargeMin) {
+        H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw };
+      }
+    }
+    H.buf.attack = Math.max(0, H.buf.attack - dt); H.buf.roll = Math.max(0, H.buf.roll - dt);
+    // the guard: held, on the ground, doing nothing else
+    const guardNow = !!input.guard && onGround && (!H.act || H.act.kind === 'block');
+    if (guardNow && !H.guard) { H.guardT = 0; H.parryOk = H.guardDown >= C.guardRest; H.guardYaw = ch.yaw; }
+    if (guardNow) { H.guardT += dt; H.guardDown = 0; } else { H.guardDown += dt; }
+    H.guard = guardNow;
+
+    const base = {
+      move: mv, jump: input.jump, jumpPressed: !!input.jumpPressed && !H.act && !H.guard,
+      crouch: !!input.crouch && !H.act && !H.guard, crouchPressed: !!input.crouchPressed && !H.act,
+      sprint: !!input.sprint, walk: !!input.walk,
+    };
+    if (H.freeze > 0) return { ...base, move: [0, 0], jumpPressed: false, drive: { vel: [0, 0] } };
+    const ai = actIntent(H);
+    if (ai) return { ...base, ...ai, jumpPressed: false };
+    if (H.act?.kind === 'charge') return { ...base, speedCap: C.chargeSpeed, face: lockYaw ?? H.act.yaw, jumpPressed: false };
+    if (H.guard) return { ...base, speedCap: C.guardSpeed, face: lockYaw ?? H.guardYaw, sprint: false };
+    if (lockYaw != null && !input.sprint) return { ...base, face: lockYaw };
+    return base;
+  }
+
+  // ------------------------------------------------------------ the foes
+
+  /** Ground ahead to step onto (not a drop, not water)? */
+  function safeAhead(f, dir) {
+    const p = f.ch.feet; const r = f.ch.T.radius + 0.45;
+    const at = [p[0] + dir[0] * r, p[1] + 0.6, p[2] + dir[1] * r];
+    const hit = phys.ray(at, [0, -1, 0], 2.0, f.ch.collider);
+    return !!hit && hit.dist < 1.6 && phys.waterAt([at[0], p[1] + 0.2, at[2]]) == null;
+  }
+
+  function foeThink(f, dt) {
+    const ch = f.ch; const def = f.def;
+    f.cool -= dt; f.retreat -= dt;
+    const heroUp = alive(H);
+    const toHero = [H.ch.feet[0] - ch.feet[0], H.ch.feet[2] - ch.feet[2]];
+    const dist = hyp(toHero[0], toHero[1]);
+    const homeD = hyp(f.home[0] - ch.feet[0], f.home[2] - ch.feet[2]);
+    const heroFromHome = hyp(H.ch.feet[0] - f.home[0], H.ch.feet[2] - f.home[2]);
+    // noticing: in range and in sight; a foe that notices wakes those near it
+    if (!f.aware && def.notice && heroUp && dist < def.notice && canSee(f, H)) {
+      f.aware = true; f.cool = Math.max(f.cool, 0.4 + f.rand() * 0.6);
+      for (const g of foes) if (g !== f && !g.aware && alive(g) && g.def.notice && flatDist(f, g) < 10) { g.aware = true; g.cool = 0.6 + g.rand(); }
+    }
+    if (f.aware) {
+      f.unseen = canSee(f, H) ? 0 : f.unseen + dt;
+      if (!heroUp || heroFromHome > (def.notice || 10) * 2 || f.unseen > 5) f.aware = false;
+    }
+
+    const yawH = Math.atan2(toHero[0], toHero[1]);
+    const go = (dir, extra = {}) => {
+      const l = hyp(dir[0], dir[1]);
+      if (l < 1e-3) return { move: [0, 0], ...extra };
+      const d = [dir[0] / l, dir[1] / l];
+      return { move: safeAhead(f, d) ? d : [0, 0], speedCap: def.speed, ...extra };
+    };
+
+    if (f.act) {
+      // a swing tracks the hero through most of its windup, then commits
+      const a = f.act;
+      if (a.kind === 'swing' && swingPhase(a).phase === 'windup' && swingPhase(a).u < 0.7) a.yaw += clamp(angleTo(a.yaw, yawH), -4 * dt, 4 * dt);
+      if (a.kind === 'shoot' && !a.fired) a.yaw += clamp(angleTo(a.yaw, yawH), -5 * dt, 5 * dt);
+      // a combo goes on into its next blow
+      if (a.kind === 'swing' && swingPhase(a).phase === 'recover' && def.attacks && a.step + 1 < def.attacks.length && !a.chained) {
+        a.chained = true; startSwing(f, def.attacks[a.step + 1], a.step + 1, yawH, H);
+      }
+      return actIntent(f) || { move: [0, 0] };
+    }
+    if (def.rooted || !def.speed) return { move: [0, 0] };
+    if (!f.aware) {
+      // home, facing the way it was placed
+      if (homeD > 0.6) return go([f.home[0] - ch.feet[0], f.home[2] - ch.feet[2]], { speedCap: def.speed * 0.6 });
+      if (f.hp < f.hpMax) f.hp = f.hpMax;
+      return { move: [0, 0], face: f.homeYaw };
+    }
+
+    // circling: now and then it changes direction
+    f.orbitT -= dt; if (f.orbitT <= 0) { f.orbit = f.rand() < 0.5 ? -1 : 1; f.orbitT = 1.5 + f.rand() * 1.5; }
+    const side = [toHero[1] / (dist || 1) * f.orbit, -toHero[0] / (dist || 1) * f.orbit];
+    const away = [-toHero[0], -toHero[1]];
+
+    if (def.shot) {
+      const keep = def.keep;
+      if (f.cool <= 0 && dist < def.notice && canSee(f, H)) {
+        f.act = { kind: 'shoot', spec: def.shot, t: 0, yaw: yawH, fired: false };
+        f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]) + def.shot.windup;
+        emit('draw', { by: f.id });
+        return actIntent(f);
+      }
+      if (dist < keep * 0.6) return go(away, { face: yawH });
+      if (dist > keep * 1.4) return go(toHero);
+      return go(side, { face: yawH, speedCap: def.speed * 0.5 });
+    }
+
+    const atk = def.attacks[0];
+    const reach = atk.reach + H.ch.T.radius;
+    if (f.retreat > 0) return go(away, { face: yawH, speedCap: def.speed * 0.8 });
+    const swinging = foes.filter((g) => g.act?.kind === 'swing' && swingPhase(g.act).phase !== 'recover').length;
+    if (f.cool <= 0 && heroUp && dist <= reach * 0.95 && swinging < 2 && Math.abs(angleTo(ch.yaw, yawH)) < 50 * DEG) {
+      startSwing(f, atk, 0, yawH, H);
+      f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]);
+      return actIntent(f);
+    }
+    const ring = reach + 1.2;
+    if (dist > ring + 0.5 || (f.cool <= 0 && swinging < 2)) return go(toHero, dist < reach + 1.5 ? { face: yawH } : {});
+    // waiting its turn: circle at the edge of reach, facing the hero
+    const inOut = dist < ring - 0.5 ? away : [0, 0];
+    return go([side[0] * 0.7 + inOut[0] / (dist || 1), side[1] * 0.7 + inOut[1] / (dist || 1)], { face: yawH, speedCap: def.speed * 0.55 });
+  }
+
+  // ------------------------------------------------------------ arrows
+
+  function fire(f, s) {
+    const o = [f.ch.feet[0] + Math.sin(f.ch.yaw) * 0.4, f.ch.feet[1] + f.ch.T.height * 0.8, f.ch.feet[2] + Math.cos(f.ch.yaw) * 0.4];
+    const d0 = hyp(H.ch.feet[0] - o[0], H.ch.feet[2] - o[2]);
+    // lead the hero by half the flight
+    const lead = (d0 / s.speed) * 0.5;
+    const tgt = [H.ch.feet[0] + H.ch.vel[0] * lead, H.ch.feet[1] + 1.15, H.ch.feet[2] + H.ch.vel[2] * lead];
+    const d = [tgt[0] - o[0], tgt[1] - o[1], tgt[2] - o[2]]; const l = Math.hypot(...d);
+    arrows.push({ pos: o, vel: [d[0] / l * s.speed, d[1] / l * s.speed, d[2] / l * s.speed], t: 0, from: f, spec: s, stuck: -1 });
+    emit('shoot', { by: f.id });
+  }
+
+  function stepArrows(dt) {
+    for (const ar of arrows) {
+      ar.t += dt;
+      if (ar.stuck >= 0) { ar.stuck += dt; continue; }
+      const seg = [ar.vel[0] * dt, ar.vel[1] * dt, ar.vel[2] * dt]; const sl = Math.hypot(...seg);
+      // fighters of the other side
+      let landed = false;
+      for (let i = 1; i <= 4 && !landed; i++) {
+        const p = [ar.pos[0] + seg[0] * i / 4, ar.pos[1] + seg[1] * i / 4, ar.pos[2] + seg[2] * i / 4];
+        for (const g of fighters) {
+          if (g.side === ar.from.side || !alive(g)) continue;
+          const f = g.ch.feet;
+          if (hyp(p[0] - f[0], p[2] - f[2]) < g.ch.T.radius + 0.1 && p[1] > f[1] && p[1] < f[1] + g.ch.T.height) {
+            const r = land(ar.from, g, ar.spec, ar.pos, { arrow: true });
+            if (r === 'dodge') continue;
+            emit('arrowHit', { to: g.id, result: r });
+            ar.done = true; landed = true; break;
+          }
+        }
+      }
+      if (landed) continue;
+      const hit = phys.ray(ar.pos, [seg[0] / sl, seg[1] / sl, seg[2] / sl], sl, ar.from.ch.collider);
+      if (hit) { ar.pos = hit.point; ar.stuck = 0; continue; }
+      ar.pos = [ar.pos[0] + seg[0], ar.pos[1] + seg[1], ar.pos[2] + seg[2]];
+      if (ar.t > 2.5) ar.done = true;
+    }
+    for (let i = arrows.length - 1; i >= 0; i--) if (arrows[i].done || arrows[i].stuck > 1.5) arrows.splice(i, 1);
+  }
+
+  // ------------------------------------------------------------ respawn
+
+  function respawnAll() {
+    const r = cb.respawnAt;
+    H.ch.teleport(r.at, r.yaw);
+    Object.assign(H, { hp: H.hpMax, stamina: H.staminaMax, act: null, guard: false, freeze: 0 });
+    for (const f of foes) resetFoe(f);
+    arrows.length = 0; cb.lock = null;
+    emit('respawn', { to: H.id });
+  }
+  function resetFoe(f) {
+    f.ch.collider.setEnabled(true);
+    f.ch.teleport(f.home, f.homeYaw);
+    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0 });
+  }
+
+  // ------------------------------------------------------------ tick
+
+  cb.step = (input, dt) => {
+    time += dt; events.length = 0;
+    const frozen = new Map(fighters.map((f) => [f, f.freeze > 0]));
+    for (const f of fighters) {
+      if (frozen.get(f)) f.freeze = Math.max(0, f.freeze - dt);
+      else if (!f.gone) tickAct(f, dt);
+    }
+    // the hero
+    H.ch.step(heroThink(input, dt), dt);
+    // the foes
+    for (const f of foes) {
+      if (f.gone) { f.goneT += dt; if (f.goneT >= C.foeBack) resetFoe(f); continue; }
+      const it = frozen.get(f) ? { move: [0, 0], drive: { vel: [0, 0] } } : foeThink(f, dt);
+      f.ch.step({ move: [0, 0], ...it }, dt);
+    }
+    // blows land on the bodies where they now are
+    for (const f of fighters) {
+      const a = f.act;
+      if (f.gone || frozen.get(f) || a?.kind !== 'swing' || swingPhase(a).phase !== 'active') continue;
+      const reach = a.spec.reach ?? WEAPON.reach; const arc = a.spec.arc ?? WEAPON.arc;
+      for (const g of fighters) {
+        if (g.side === f.side || a.hit.has(g.id) || g.gone) continue;
+        if (!inReach(f, g, reach, arc)) continue;
+        a.hit.add(g.id);
+        if (land(f, g, a.spec, f.ch.feet) === 'parry') break;
+      }
+    }
+    stepArrows(dt);
+    // stamina and poise come back
+    for (const f of fighters) {
+      f.spentT += dt; f.poiseT += dt;
+      if (f.staminaMax && f.spentT > C.rest && !f.act) f.stamina = Math.min(f.staminaMax, f.stamina + C.regen * (f.guard ? 0.4 : 1) * dt);
+      if (f.poiseT > 2 && f.poise < f.poiseMax) f.poise = f.poiseMax;
+      // for the view: what the fight is doing to this body
+      f.ch.anim.fight = fightAnim(f);
+      f.ch.anim.freeze = f.freeze > 0;
+    }
+  };
+
+  function fightAnim(f) {
+    const a = f.act;
+    if (f.gone) return { pose: 'gone' };
+    if (!a) {
+      if (f.guard) return { pose: 'guard', t: f.guardT };
+      return f.side === 'hero' || f.aware ? { pose: 'ready' } : null;
+    }
+    switch (a.kind) {
+      case 'swing': { const { phase, u } = swingPhase(a); return { pose: a.heavy ? 'heavy' : 'swing', swing: a.spec.swing, phase, u, step: a.step }; }
+      case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1) };
+      case 'roll': return { pose: 'roll', u: a.t / C.rollTime };
+      case 'shoot': return { pose: 'draw', u: a.fired ? 1 : a.t / a.spec.windup, fired: a.fired };
+      default: return { pose: a.kind, u: a.dur ? a.t / a.dur : a.t };
+    }
+  }
+
+  /** The hero's fight in numbers, for the panel and the tests. */
+  cb.readout = () => ({
+    hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax,
+    act: H.act ? (H.act.kind === 'swing' ? `${H.act.heavy ? 'heavy' : `swing${H.act.step + 1}`}:${swingPhase(H.act).phase}` : H.act.kind) : H.guard ? 'guard' : '',
+    lock: cb.lock ? cb.lock.id : null,
+  });
+
+  cb.resetFoes = () => { for (const f of foes) resetFoe(f); arrows.length = 0; };
+
+  return cb;
+}

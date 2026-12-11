@@ -12,6 +12,7 @@
 //     { kind: 'water',  at, size: [sx, depth, sz] }                     surface at at.y + depth
 //     { kind: 'mover',  at, size, path: [[dx, dy, dz], ...], period }  goes along the path and back
 //     { kind: 'label',  at, text }
+//     { kind: 'foe',    at, type: dummy|brute|skirmisher|archer, yaw?, id? }   (combat.js)
 //   ],
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
 // }
@@ -29,7 +30,7 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export function buildLevel(spec) {
   const out = {
     name: spec.name || 'level', spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
-    solids: [], waters: [], movers: [], labels: [], views: {}, killY: spec.killY ?? -30,
+    solids: [], waters: [], movers: [], labels: [], foes: [], views: {}, killY: spec.killY ?? -30,
   };
   let n = 0;
   const solid = (s) => { out.solids.push({ id: s.id || `p${n++}`, tag: 'solid', yaw: 0, ...s }); };
@@ -66,6 +67,8 @@ export function buildLevel(spec) {
       const [sx, sy, sz] = p.size;
       const pts = [[0, 0, 0], ...(p.path || [])];
       out.movers.push({ id: p.id || `m${out.movers.length}`, at, half: [sx / 2, sy / 2, sz / 2], points: pts, period: p.period || 6, tag: 'mover', color: p.color });
+    } else if (p.kind === 'foe') {
+      out.foes.push({ id: p.id, type: p.type, at, yaw });
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
     } else {

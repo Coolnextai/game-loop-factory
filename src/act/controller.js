@@ -5,6 +5,13 @@
 // shimmy, climb up), climbable walls, water (wade, swim) and riding moving
 // platforms. No rendering here: the view reads ch.anim. Runs in Node.
 //
+// step(intent, dt): intent = { move: [x, z] (world, length <= 1), jump, jumpPressed, crouch,
+// crouchPressed, sprint, walk } and, from a fighter (combat.js):
+//   drive: { vel: [vx, vz], yaw? }  the body is driven (a roll, a lunge, a knock-back): that is
+//                                   its level speed, no steering, no jumping or grabbing
+//   face: yaw                       keep facing this way and move any way (locked on): strafing
+//   speedCap: m/s                   no faster than this (guarding, charging a blow)
+//
 // Units: meters, seconds, radians. Facing: yaw 0 looks toward +z, yaw 90deg toward +x.
 import { DEG } from './level.js';
 
@@ -41,6 +48,8 @@ export const MOVE = {
   vaultTime: 0.32, climbUpTime: 0.62,
   climb: 1.7, // climbable walls (tag 'climb')
   wadeDepth: 0.45, wade: 0.55, swimDepth: 1.2, floatDepth: 1.4, swim: 2.4, swimFast: 4.0, swimAccel: 7, swimReach: 2.3,
+  // facing one way and moving another (locked on to a foe): at most strafe m/s
+  strafe: 3.4,
 };
 
 const hyp = (x, z) => Math.hypot(x, z);
@@ -66,6 +75,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   const hhStand = T.height / 2;
   const hhCrouch = T.crouchHeight / 2;
   const collider = phys.world.createCollider(R.ColliderDesc.cylinder(hhStand, T.radius).setTranslation(pos[0], pos[1] + hhStand + T.skin, pos[2]));
+  phys.addBody?.(collider);
   const kcc = phys.world.createCharacterController(T.skin);
   kcc.enableAutostep(T.stepUp, 0.12, false);
   kcc.enableSnapToGround(T.snap);
@@ -309,15 +319,18 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     const mv = intent.move; const mag = hyp(mv[0], mv[1]);
     const dir = mag > 0.05 ? [mv[0] / mag, 0, mv[1] / mag] : null;
     const wasGrounded = ch.grounded;
+    const drive = intent.drive || null; const face = intent.face ?? null;
 
     // crouch: held on the ground; stand up whenever there is room
-    if (intent.crouch && wasGrounded) setCrouch(true);
+    if (drive) { /* a driven body keeps its height */ } else if (intent.crouch && wasGrounded) setCrouch(true);
     else if (ch.crouch) setCrouch(false);
 
     const D = derived(T);
     // target ground speed
     let base = ch.crouch ? T.crouchSpeed : intent.sprint ? T.sprint : T.run;
     if (intent.walk) base = Math.min(base, T.walk);
+    if (face != null) base = Math.min(base, T.strafe);
+    if (intent.speedCap != null) base = Math.min(base, intent.speedCap);
     let target = dir ? base * Math.min(1, mag) : 0;
     if (ch.depth > T.wadeDepth) target *= T.wade;
     if (ch.land > 0) target *= ch.landHard ? 0.2 : 0.7;
@@ -342,6 +355,19 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       ch.vel = [down[0] * s + across[0] * l, down[1] * s, down[2] * s + across[2] * l];
       const dl = hyp(down[0], down[2]);
       ch.anim.turn = turnToward([down[0] / dl, 0, down[2] / dl], T.slideTurn, dt);
+    } else if (drive) {
+      // driven: this is the level speed, on the ground and off it
+      ch.skid = false;
+      ch.vel[0] = drive.vel[0]; ch.vel[2] = drive.vel[1];
+      ch.anim.turn = drive.yaw != null ? angleTo(ch.yaw, drive.yaw) / Math.max(dt, 1e-6) : 0;
+      if (drive.yaw != null) ch.yaw = drive.yaw;
+    } else if (wasGrounded && face != null) {
+      // strafing: the body keeps facing `face`, the feet go where the input says
+      ch.skid = false;
+      ch.anim.turn = turnToward([Math.sin(face), 0, Math.cos(face)], T.turnStill, dt);
+      const dvx = want[0] - vx; const dvz = want[1] - vz; const dl = hyp(dvx, dvz);
+      const mx = (hyp(want[0], want[1]) >= speed ? Math.max(D.runAccel, T.kick / 0.1) : D.decel) * dt;
+      if (dl > mx) { ch.vel[0] += dvx / dl * mx; ch.vel[2] += dvz / dl * mx; } else { ch.vel[0] = want[0]; ch.vel[2] = want[1]; }
     } else if (wasGrounded) {
       // the body turns first, slower the faster it goes; it runs where it faces
       const offFrom = (f) => (dir ? Math.acos(Math.max(-1, Math.min(1, f[0] * dir[0] + f[2] * dir[2]))) / DEG : 0);
@@ -371,11 +397,11 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     }
 
     // facing in the air (on the ground and sliding it turned above)
-    if (!wasGrounded && !sliding) ch.anim.turn = dir ? turnToward(dir, T.turnAir, dt) : 0;
+    if (!wasGrounded && !sliding && !drive) ch.anim.turn = dir ? turnToward(dir, T.turnAir, dt) : 0;
 
     // jumping: buffered, with coyote time; a low wall in front is vaulted instead
     if (wasGrounded) ch.coyote = T.coyote; else ch.coyote -= dt;
-    if (ch.buffer > 0 && (wasGrounded || ch.coyote > 0) && !sliding) {
+    if (ch.buffer > 0 && (wasGrounded || ch.coyote > 0) && !sliding && !drive) {
       if (dir) {
         const low = findLedge(dir, T.vaultMax, T.stepUp + 0.05);
         if (low) { ch.buffer = 0; startMantle(low, 'vault'); return; }
@@ -475,7 +501,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     ch.blocked = pushing ? (ch.blocked || 0) + dt : 0;
 
     // grab a ledge or a climbable wall while pushing toward it
-    if (dir && ch.grabCool <= 0) {
+    if (dir && ch.grabCool <= 0 && !drive) {
       const w = wallAhead(dir, 1.0);
       if (w && w.tag === 'climb' && -(w.n[0] * dir[0] + w.n[2] * dir[2]) > 0.7) {
         ch.mode = 'climb'; ch.climb = { n: w.n }; ch.vel = [0, 0, 0]; ch.jumping = false; setCrouch(false); faceAway(w.n);
@@ -539,6 +565,9 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     const accNow = dt > 0 ? (sp - a.speed) / dt : 0;
     a.acc += (accNow - a.acc) * (1 - Math.exp(-dt * 14));
     a.speed = sp; a.vy = ch.vel[1]; a.wade = Math.min(1, ch.depth / T.swimDepth);
+    // the level velocity in the body's frame: forward, and toward its left (+x when facing +z)
+    a.fwd = ch.vel[0] * Math.sin(ch.yaw) + ch.vel[2] * Math.cos(ch.yaw);
+    a.lat = ch.vel[0] * Math.cos(ch.yaw) - ch.vel[2] * Math.sin(ch.yaw);
     a.impact = ch.impact; a.jumpT = ch.jumping ? ch.jumpT : 99; a.below = ch.below;
     // how steep the ground is along the facing (+ uphill), for the lean
     const n = ch.grounded && ch.groundHit ? ch.groundHit.normal : null;

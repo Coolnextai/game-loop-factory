@@ -9,6 +9,10 @@ const v3 = (a) => ({ x: a[0], y: a[1], z: a[2] });
 export function createPhysics(R, level) {
   const world = new R.World({ x: 0, y: 0, z: 0 }); // gravity is the character's own business
   const info = new Map(); // collider handle -> { tag, id, mover? }
+  // the bodies of characters (hero, foes): they block each other, but the world's queries (the
+  // ground under the feet, ledges, the camera) look through them
+  const bodies = new Set();
+  const notBody = (c) => !bodies.has(c.handle);
 
   for (const s of level.solids) {
     let desc;
@@ -41,6 +45,9 @@ export function createPhysics(R, level) {
     R, world, level, info, movers,
     get time() { return t; },
 
+    /** Registers a character's collider: rays and the camera sweep look through it. */
+    addBody(collider) { bodies.add(collider.handle); info.set(collider.handle, { tag: 'body' }); },
+
     /** Moves the movers to time t + dt and steps the world. */
     step(dt) {
       t += dt;
@@ -54,9 +61,9 @@ export function createPhysics(R, level) {
       world.step();
     },
 
-    /** First hit along a ray: { dist, point, normal, tag, mover } or null. */
+    /** First hit along a ray (characters' bodies are looked through): { dist, point, normal, tag, mover } or null. */
     ray(origin, dir, max, exclude = null) {
-      const hit = world.castRayAndGetNormal(new R.Ray(v3(origin), v3(dir)), max, true, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined);
+      const hit = world.castRayAndGetNormal(new R.Ray(v3(origin), v3(dir)), max, true, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, notBody);
       if (!hit) return null;
       const d = hit.timeOfImpact;
       const meta = info.get(hit.collider.handle) || {};
@@ -68,7 +75,7 @@ export function createPhysics(R, level) {
 
     /** How far a ball of radius r can travel from origin along dir (unit) before touching something. */
     sweepBall(origin, dir, max, r, exclude = null) {
-      const hit = world.castShape(v3(origin), { x: 0, y: 0, z: 0, w: 1 }, v3(dir), new R.Ball(r), 0, max, false, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined);
+      const hit = world.castShape(v3(origin), { x: 0, y: 0, z: 0, w: 1 }, v3(dir), new R.Ball(r), 0, max, false, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, notBody);
       return hit ? hit.time_of_impact ?? hit.timeOfImpact : max;
     },
 
