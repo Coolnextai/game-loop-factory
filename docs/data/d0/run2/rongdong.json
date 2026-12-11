@@ -1,0 +1,237 @@
+{
+ "id": "rongdong",
+ "wish": "地下溶洞里的城市，靠发光的苔藓照明，苔藓被吃光的地方就陷进黑暗",
+ "rounds": [
+  {
+   "secs": 106.1,
+   "cost": 0.0251,
+   "outTokens": 6201,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "rongdong",
+     "name": "苔光溶城",
+     "start": "mossgate",
+     "goal": "mossheart",
+     "rooms": [
+      {
+       "id": "mossgate",
+       "name": "苔门",
+       "at": [
+        0,
+        0
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "lightmarket",
+       "name": "光市",
+       "at": [
+        1,
+        0
+       ],
+       "floor": 0,
+       "foes": [
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "gnawcave",
+       "name": "食窟",
+       "at": [
+        2,
+        0
+       ],
+       "floor": 0,
+       "foes": [
+        "brute"
+       ]
+      },
+      {
+       "id": "mosshoard",
+       "name": "藏苔",
+       "at": [
+        1,
+        1
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "key",
+         "id": "rongdong-key",
+         "name": "苔光钥匙"
+        }
+       ]
+      },
+      {
+       "id": "lampwell",
+       "name": "灯井",
+       "at": [
+        0,
+        1
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "rongdong-switch",
+         "name": "灯苔开关"
+        }
+       ]
+      },
+      {
+       "id": "sporebridge",
+       "name": "菌桥",
+       "at": [
+        2,
+        1
+       ],
+       "floor": 0,
+       "foes": [
+        "archer",
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "darklane",
+       "name": "暗巷",
+       "at": [
+        3,
+        1
+       ],
+       "floor": 0,
+       "foes": [
+        "brute"
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "fallcourt",
+       "name": "坠庭",
+       "at": [
+        3,
+        2
+       ],
+       "floor": -4,
+       "foes": [
+        "dummy"
+       ]
+      },
+      {
+       "id": "mossheart",
+       "name": "苔心",
+       "at": [
+        2,
+        2
+       ],
+       "floor": 0
+      }
+     ],
+     "links": [
+      {
+       "a": "mossgate",
+       "b": "lightmarket",
+       "via": "gap",
+       "width": 3
+      },
+      {
+       "a": "lightmarket",
+       "b": "mosshoard",
+       "via": "open"
+      },
+      {
+       "a": "mossgate",
+       "b": "lampwell",
+       "via": "open"
+      },
+      {
+       "a": "lightmarket",
+       "b": "gnawcave",
+       "via": "key",
+       "key": "rongdong-key"
+      },
+      {
+       "a": "gnawcave",
+       "b": "sporebridge",
+       "via": "switch",
+       "switch": "rongdong-switch"
+      },
+      {
+       "a": "sporebridge",
+       "b": "darklane",
+       "via": "breakable"
+      },
+      {
+       "a": "darklane",
+       "b": "fallcourt",
+       "via": "drop"
+      },
+      {
+       "a": "fallcourt",
+       "b": "mossheart",
+       "via": "crateLedge"
+      }
+     ]
+    },
+    "expressed": [
+     "地下溶洞城市：用高低错落的房间和“光市”“菌桥”“暗巷”“坠庭”等街巷式名字与排列表达。",
+     "发光苔藓照明：用“灯井”开关、“藏苔”钥匙和“苔心”终点表达苔光作为城市核心。",
+     "苔藓被吃光就陷进黑暗：用“食窟”“暗巷”“坠庭”等名字，以及通往低处暗区的落差和敌人表达。",
+     "城市与溶洞的层次：用 gap、drop、crateLedge 表达地面断裂、坑洞和高台。",
+     "被苔光维护的路径：用钥匙门、开关门和可砍碎的墙组成必须逐步点亮的通路。"
+    ],
+    "unexpressed": [
+     "格式没有光照与明暗字段，做不出苔藓实时发光、被吃光后逐渐变暗的视觉效果。",
+     "不能做可采集、可吃掉并改变环境亮度的苔藓资源。",
+     "不能做会移动、可交谈的溶洞城市居民或商人。",
+     "不能做钟乳石、水滴、回声、雾气等装饰与声音氛围。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": true,
+ "secs": 106.1,
+ "cost": 0.0251,
+ "rooms": 9,
+ "links": 8,
+ "vias": [
+  "gap",
+  "open",
+  "key",
+  "switch",
+  "breakable",
+  "drop",
+  "crateLedge"
+ ],
+ "expressed": [
+  "地下溶洞城市：用高低错落的房间和“光市”“菌桥”“暗巷”“坠庭”等街巷式名字与排列表达。",
+  "发光苔藓照明：用“灯井”开关、“藏苔”钥匙和“苔心”终点表达苔光作为城市核心。",
+  "苔藓被吃光就陷进黑暗：用“食窟”“暗巷”“坠庭”等名字，以及通往低处暗区的落差和敌人表达。",
+  "城市与溶洞的层次：用 gap、drop、crateLedge 表达地面断裂、坑洞和高台。",
+  "被苔光维护的路径：用钥匙门、开关门和可砍碎的墙组成必须逐步点亮的通路。"
+ ],
+ "unexpressed": [
+  "格式没有光照与明暗字段，做不出苔藓实时发光、被吃光后逐渐变暗的视觉效果。",
+  "不能做可采集、可吃掉并改变环境亮度的苔藓资源。",
+  "不能做会移动、可交谈的溶洞城市居民或商人。",
+  "不能做钟乳石、水滴、回声、雾气等装饰与声音氛围。"
+ ],
+ "plan": 14,
+ "states": 29,
+ "play": {
+  "ok": true,
+  "time": 61.2,
+  "failed": []
+ }
+}

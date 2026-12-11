@@ -1,0 +1,224 @@
+{
+ "id": "zhuhai",
+ "wish": "竹海里的山寨，竹子一夜能长三丈，砍下的竹子能搭桥也能做陷阱",
+ "rounds": [
+  {
+   "secs": 63.8,
+   "cost": 0.0356,
+   "outTokens": 8837,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "zhuhai",
+     "name": "竹海山寨",
+     "start": "entry",
+     "goal": "peak",
+     "rooms": [
+      {
+       "id": "entry",
+       "name": "寨门",
+       "at": [
+        0,
+        0
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "path",
+       "name": "竹径",
+       "at": [
+        1,
+        0
+       ],
+       "floor": 0,
+       "foes": [
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "fork",
+       "name": "岔口",
+       "at": [
+        2,
+        0
+       ],
+       "floor": 0,
+       "foes": [
+        "archer"
+       ]
+      },
+      {
+       "id": "trap",
+       "name": "竹阱",
+       "at": [
+        2,
+        1
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "key",
+         "id": "zhuhai-key",
+         "name": "青竹钥"
+        }
+       ],
+       "foes": [
+        "brute"
+       ]
+      },
+      {
+       "id": "hall",
+       "name": "聚义",
+       "at": [
+        1,
+        1
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "zhuhai-switch",
+         "name": "竹节柱"
+        }
+       ],
+       "foes": [
+        "brute",
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "hut",
+       "name": "竹寮",
+       "at": [
+        0,
+        1
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "watch",
+       "name": "望楼",
+       "at": [
+        1,
+        2
+       ],
+       "floor": 0,
+       "foes": [
+        "archer",
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "peak",
+       "name": "竹巅",
+       "at": [
+        2,
+        2
+       ],
+       "floor": 4
+      }
+     ],
+     "links": [
+      {
+       "a": "entry",
+       "b": "path",
+       "via": "gap",
+       "width": 2.5
+      },
+      {
+       "a": "path",
+       "b": "fork",
+       "via": "open"
+      },
+      {
+       "a": "fork",
+       "b": "trap",
+       "via": "plate"
+      },
+      {
+       "a": "trap",
+       "b": "hall",
+       "via": "breakable"
+      },
+      {
+       "a": "hall",
+       "b": "hut",
+       "via": "key",
+       "key": "zhuhai-key"
+      },
+      {
+       "a": "hall",
+       "b": "watch",
+       "via": "switch",
+       "switch": "zhuhai-switch"
+      },
+      {
+       "a": "watch",
+       "b": "peak",
+       "via": "crateLedge"
+      }
+     ]
+    },
+    "expressed": [
+     "竹海山寨：地牢名“竹海山寨”，房间名“寨门、竹径、竹阱、竹寮、望楼、竹巅”沿格网排成山寨与竹林路线。",
+     "山寨防御：用 gap 表示寨门外溪沟，用 breakable 表示可砍开的竹墙，用 key 与 switch 门控制寨内分区。",
+     "砍竹搭桥：寨门到竹径用 gap 表示溪沟上架倒竹、竹桥后仍需跑跳通过的窄口，表现竹子搭出的临时通道。",
+     "竹子一夜拔节：望楼到竹巅设 4 米高差的 crateLedge，需要把竹捆箱推到台下垫脚才能爬上高台。",
+     "砍竹做陷阱：岔口到竹阱用 plate，把竹箱推上压板才开启竹阱入口，竹阱里放青竹钥。",
+     "守寨敌人：竹径有游击，岔口有望楼射手，竹阱有莽汉，聚义厅和望楼有守寨敌人。"
+    ],
+    "unexpressed": [
+     "竹子一夜长三丈的真实生长过程：格式没有随时间改变地形或房间高度的机制。",
+     "砍下竹子后自由搭桥、搭台或布置陷阱：格式没有采集、建造和自定义机关，只能用固定的 gap、plate、breakable 等代替。",
+     "三丈（约十米）的完整高差：受 ledge/crateLedge 高度上限限制，只能用 4 米高台暗示。",
+     "山寨中可交谈的人物、寨规和交易：格式没有对话与人物系统。",
+     "竹海的风声、雾气、天气和昼夜变化：格式没有天气、光照与音效字段。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": false,
+ "secs": 63.8,
+ "cost": 0.0356,
+ "rooms": 8,
+ "links": 7,
+ "vias": [
+  "gap",
+  "open",
+  "plate",
+  "breakable",
+  "key",
+  "switch",
+  "crateLedge"
+ ],
+ "expressed": [
+  "竹海山寨：地牢名“竹海山寨”，房间名“寨门、竹径、竹阱、竹寮、望楼、竹巅”沿格网排成山寨与竹林路线。",
+  "山寨防御：用 gap 表示寨门外溪沟，用 breakable 表示可砍开的竹墙，用 key 与 switch 门控制寨内分区。",
+  "砍竹搭桥：寨门到竹径用 gap 表示溪沟上架倒竹、竹桥后仍需跑跳通过的窄口，表现竹子搭出的临时通道。",
+  "竹子一夜拔节：望楼到竹巅设 4 米高差的 crateLedge，需要把竹捆箱推到台下垫脚才能爬上高台。",
+  "砍竹做陷阱：岔口到竹阱用 plate，把竹箱推上压板才开启竹阱入口，竹阱里放青竹钥。",
+  "守寨敌人：竹径有游击，岔口有望楼射手，竹阱有莽汉，聚义厅和望楼有守寨敌人。"
+ ],
+ "unexpressed": [
+  "竹子一夜长三丈的真实生长过程：格式没有随时间改变地形或房间高度的机制。",
+  "砍下竹子后自由搭桥、搭台或布置陷阱：格式没有采集、建造和自定义机关，只能用固定的 gap、plate、breakable 等代替。",
+  "三丈（约十米）的完整高差：受 ledge/crateLedge 高度上限限制，只能用 4 米高台暗示。",
+  "山寨中可交谈的人物、寨规和交易：格式没有对话与人物系统。",
+  "竹海的风声、雾气、天气和昼夜变化：格式没有天气、光照与音效字段。"
+ ],
+ "notOk": [
+  "link 5 (hall - hut): the key door can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way"
+ ]
+}

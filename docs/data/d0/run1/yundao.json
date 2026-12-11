@@ -1,0 +1,207 @@
+{
+ "id": "yundao",
+ "wish": "一串漂在云海上的岛，风向决定哪些岛之间能架起绳桥",
+ "rounds": [
+  {
+   "secs": 38.8,
+   "cost": 0.0218,
+   "outTokens": 5053,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "yundao",
+     "name": "云海绳岛",
+     "start": "cloudport",
+     "goal": "gate",
+     "rooms": [
+      {
+       "id": "cloudport",
+       "name": "云港",
+       "at": [
+        0,
+        0
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "windstep",
+       "name": "风阶",
+       "at": [
+        1,
+        0
+       ],
+       "floor": 1,
+       "foes": [
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "east",
+       "name": "东台",
+       "at": [
+        2,
+        0
+       ],
+       "floor": 1,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "yundao-wind",
+         "name": "风向标"
+        }
+       ]
+      },
+      {
+       "id": "ropes",
+       "name": "绳桥",
+       "at": [
+        0,
+        1
+       ],
+       "floor": 0
+      },
+      {
+       "id": "west",
+       "name": "西台",
+       "at": [
+        1,
+        1
+       ],
+       "floor": 1,
+       "foes": [
+        "brute"
+       ]
+      },
+      {
+       "id": "eye",
+       "name": "风眼",
+       "at": [
+        2,
+        1
+       ],
+       "floor": 1,
+       "foes": [
+        "archer"
+       ]
+      },
+      {
+       "id": "cargo",
+       "name": "货岛",
+       "at": [
+        0,
+        2
+       ],
+       "floor": 0
+      },
+      {
+       "id": "gate",
+       "name": "天门",
+       "at": [
+        1,
+        2
+       ],
+       "floor": 4
+      }
+     ],
+     "links": [
+      {
+       "a": "cloudport",
+       "b": "windstep",
+       "via": "ledge"
+      },
+      {
+       "a": "windstep",
+       "b": "east",
+       "via": "gap",
+       "width": 3
+      },
+      {
+       "a": "windstep",
+       "b": "west",
+       "via": "breakable"
+      },
+      {
+       "a": "cloudport",
+       "b": "ropes",
+       "via": "open"
+      },
+      {
+       "a": "ropes",
+       "b": "west",
+       "via": "ledge"
+      },
+      {
+       "a": "east",
+       "b": "eye",
+       "via": "switch",
+       "switch": "yundao-wind"
+      },
+      {
+       "a": "ropes",
+       "b": "cargo",
+       "via": "plate"
+      },
+      {
+       "a": "cargo",
+       "b": "gate",
+       "via": "crateLedge"
+      }
+     ]
+    },
+    "expressed": [
+     "用八间彼此分离、地面高度不同的房间（云港、风阶、东台、绳桥、西台、风眼、货岛、天门）表达一串漂在云海上的岛。",
+     "用 gap 绳桥口、ledge 台地和 crateLedge 高台表达岛与岛之间的高低差，以及需要跑跳或垫箱才能接上的绳桥。",
+     "用名为“风向标”的开关控制东台到风眼的开关门，表达风向决定哪段绳桥能被架起。",
+     "用压板门（绳桥到货岛）和可砍碎的墙（风阶到西台）表达云路上需要操作和开辟的通道。",
+     "用游击、莽汉、射手等敌人在风阶、西台、风眼把守，表达岛间的危险。",
+     "用高低错落的浮岛和断口表达云海之中只能靠绳桥与跳跃串联的路线。"
+    ],
+    "unexpressed": [
+     "缺少真正会随时间改变的风向和实时判断“哪两座岛能连起来”的动态连接机制；只能用固定开关门和固定路线近似。",
+     "缺少可移动或漂浮的岛，以及会摇摆的绳桥，房间位置与连接在游戏里是静态的。",
+     "缺少云海、云雾和绳桥材质的视觉表现，白色方块只能靠房间名和高度差暗示。",
+     "缺少天气与风力对跳跃距离、桥是否可用或敌人行为的实时影响。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": false,
+ "secs": 38.8,
+ "cost": 0.0218,
+ "rooms": 8,
+ "links": 8,
+ "vias": [
+  "ledge",
+  "gap",
+  "breakable",
+  "open",
+  "switch",
+  "plate",
+  "crateLedge"
+ ],
+ "expressed": [
+  "用八间彼此分离、地面高度不同的房间（云港、风阶、东台、绳桥、西台、风眼、货岛、天门）表达一串漂在云海上的岛。",
+  "用 gap 绳桥口、ledge 台地和 crateLedge 高台表达岛与岛之间的高低差，以及需要跑跳或垫箱才能接上的绳桥。",
+  "用名为“风向标”的开关控制东台到风眼的开关门，表达风向决定哪段绳桥能被架起。",
+  "用压板门（绳桥到货岛）和可砍碎的墙（风阶到西台）表达云路上需要操作和开辟的通道。",
+  "用游击、莽汉、射手等敌人在风阶、西台、风眼把守，表达岛间的危险。",
+  "用高低错落的浮岛和断口表达云海之中只能靠绳桥与跳跃串联的路线。"
+ ],
+ "unexpressed": [
+  "缺少真正会随时间改变的风向和实时判断“哪两座岛能连起来”的动态连接机制；只能用固定开关门和固定路线近似。",
+  "缺少可移动或漂浮的岛，以及会摇摆的绳桥，房间位置与连接在游戏里是静态的。",
+  "缺少云海、云雾和绳桥材质的视觉表现，白色方块只能靠房间名和高度差暗示。",
+  "缺少天气与风力对跳跃距离、桥是否可用或敌人行为的实时影响。"
+ ],
+ "notOk": [
+  "link 3 (windstep - west): the breakable wall can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way",
+  "link 6 (east - eye): the switch door can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way"
+ ]
+}

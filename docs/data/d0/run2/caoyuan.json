@@ -1,0 +1,208 @@
+{
+ "id": "caoyuan",
+ "wish": "一片跟着季节挪动的草原，牧群跟着草走，狼群跟着牧群走",
+ "rounds": [
+  {
+   "secs": 30.3,
+   "cost": 0.0299,
+   "outTokens": 7414,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "caoyuan",
+     "name": "四时牧野",
+     "start": "mudao",
+     "goal": "xincao",
+     "rooms": [
+      {
+       "id": "mudao",
+       "name": "牧道",
+       "at": [
+        0,
+        0
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "chuncao",
+       "name": "春草",
+       "at": [
+        1,
+        0
+       ],
+       "items": [
+        {
+         "kind": "key",
+         "id": "caoyuan-key",
+         "name": "转场钥"
+        }
+       ]
+      },
+      {
+       "id": "xiayuan",
+       "name": "夏原",
+       "at": [
+        2,
+        0
+       ],
+       "items": [
+        {
+         "kind": "switch",
+         "id": "caoyuan-switch",
+         "name": "季风柱"
+        }
+       ]
+      },
+      {
+       "id": "qiuai",
+       "name": "秋隘",
+       "at": [
+        2,
+        1
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "dongjiao",
+       "name": "冬窖",
+       "at": [
+        2,
+        2
+       ],
+       "floor": 3.5
+      },
+      {
+       "id": "muqun",
+       "name": "牧群",
+       "at": [
+        1,
+        2
+       ],
+       "floor": 3.5,
+       "foes": [
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "langxue",
+       "name": "狼穴",
+       "at": [
+        0,
+        2
+       ],
+       "floor": 3.5,
+       "foes": [
+        "brute",
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "xincao",
+       "name": "新草",
+       "at": [
+        0,
+        3
+       ],
+       "floor": 5.5
+      }
+     ],
+     "links": [
+      {
+       "a": "mudao",
+       "b": "chuncao",
+       "via": "gap",
+       "width": 2.5
+      },
+      {
+       "a": "chuncao",
+       "b": "xiayuan",
+       "via": "key",
+       "key": "caoyuan-key"
+      },
+      {
+       "a": "xiayuan",
+       "b": "qiuai",
+       "via": "switch",
+       "switch": "caoyuan-switch"
+      },
+      {
+       "a": "qiuai",
+       "b": "dongjiao",
+       "via": "crateLedge"
+      },
+      {
+       "a": "dongjiao",
+       "b": "muqun",
+       "via": "breakable"
+      },
+      {
+       "a": "muqun",
+       "b": "langxue",
+       "via": "open"
+      },
+      {
+       "a": "langxue",
+       "b": "xincao",
+       "via": "ledge"
+      }
+     ]
+    },
+    "expressed": [
+     "季节挪动的草原：春草、夏原、秋隘、冬窖四间依次相连，并用逐级抬高的地面表达草场随季节迁移。",
+     "牧群跟着草走：路线从春草经夏原、秋隘到冬窖，再到牧群和新草，牧群房间放在草场尽头，表达牧群追着草迁。",
+     "狼群跟着牧群走：狼穴紧接牧群之后，并在牧群与狼穴放游击和莽汉敌人，表达狼群尾随牧群。",
+     "季节边界与转场障碍：用沟、钥匙门、开关门、碎墙、高台和台坎把四季草场串成一条必须逐段通过的牧道。"
+    ],
+    "unexpressed": [
+     "草原真的会随季节移动、改换地形，这个格式只能改房间名、顺序和地面高度，不能让草场自己挪动。",
+     "四季天气、风向与昼夜变化，格式里没有天气或光照字段。",
+     "牧群作为会自行移动、吃草和迁徙的中立动物群体，格式只能放固定敌人或木桩，做不出跟随草走的兽群。",
+     "狼群动态追踪牧群的生态 AI，格式没有路径跟随、捕猎关系或群体迁徙行为。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": true,
+ "secs": 30.3,
+ "cost": 0.0299,
+ "rooms": 8,
+ "links": 7,
+ "vias": [
+  "gap",
+  "key",
+  "switch",
+  "crateLedge",
+  "breakable",
+  "open",
+  "ledge"
+ ],
+ "expressed": [
+  "季节挪动的草原：春草、夏原、秋隘、冬窖四间依次相连，并用逐级抬高的地面表达草场随季节迁移。",
+  "牧群跟着草走：路线从春草经夏原、秋隘到冬窖，再到牧群和新草，牧群房间放在草场尽头，表达牧群追着草迁。",
+  "狼群跟着牧群走：狼穴紧接牧群之后，并在牧群与狼穴放游击和莽汉敌人，表达狼群尾随牧群。",
+  "季节边界与转场障碍：用沟、钥匙门、开关门、碎墙、高台和台坎把四季草场串成一条必须逐段通过的牧道。"
+ ],
+ "unexpressed": [
+  "草原真的会随季节移动、改换地形，这个格式只能改房间名、顺序和地面高度，不能让草场自己挪动。",
+  "四季天气、风向与昼夜变化，格式里没有天气或光照字段。",
+  "牧群作为会自行移动、吃草和迁徙的中立动物群体，格式只能放固定敌人或木桩，做不出跟随草走的兽群。",
+  "狼群动态追踪牧群的生态 AI，格式没有路径跟随、捕猎关系或群体迁徙行为。"
+ ],
+ "plan": 11,
+ "states": 22,
+ "play": {
+  "ok": true,
+  "time": 48.1,
+  "failed": []
+ }
+}

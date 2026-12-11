@@ -3,7 +3,12 @@
   "spawn": [0, 0, -3],
   "spawnYaw": 0,
   "killY": -20,
-  "include": [{ "dungeon": "dungeon-1", "at": [80, 0, -20] }],
+  "include": [
+    { "dungeon": "dungeon-1", "at": [80, 0, -20] },
+    { "dungeon": "gen-xilu", "at": [130, 0, -20] },
+    { "dungeon": "gen-rongdong", "at": [192, 0, -20] },
+    { "dungeon": "gen-shajing", "at": [254, 0, -20] }
+  ],
   "pieces": [
     { "kind": "box", "id": "ground-s", "at": [0, -4, -19], "size": [120, 4, 82], "tag": "ground" },
     { "kind": "box", "id": "ground-n", "at": [0, -4, 47], "size": [120, 4, 26], "tag": "ground" },

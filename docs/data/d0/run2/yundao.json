@@ -1,0 +1,206 @@
+{
+ "id": "yundao",
+ "wish": "一串漂在云海上的岛，风向决定哪些岛之间能架起绳桥",
+ "rounds": [
+  {
+   "secs": 46.2,
+   "cost": 0.0285,
+   "outTokens": 6832,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "yundao",
+     "name": "风引云岛",
+     "start": "entry",
+     "goal": "peak",
+     "rooms": [
+      {
+       "id": "entry",
+       "name": "云岸",
+       "at": [
+        0,
+        0
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "key",
+         "id": "yundao-key",
+         "name": "风羽钥匙"
+        }
+       ]
+      },
+      {
+       "id": "gust",
+       "name": "风眼",
+       "at": [
+        1,
+        0
+       ],
+       "foes": [
+        "archer"
+       ]
+      },
+      {
+       "id": "against",
+       "name": "逆风",
+       "at": [
+        1,
+        1
+       ],
+       "foes": [
+        "brute"
+       ]
+      },
+      {
+       "id": "bell",
+       "name": "开关台",
+       "at": [
+        0,
+        1
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "yundao-switch",
+         "name": "风铃开关"
+        }
+       ]
+      },
+      {
+       "id": "bridge",
+       "name": "云桥",
+       "at": [
+        2,
+        1
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ],
+       "foes": [
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "shatter",
+       "name": "碎云",
+       "at": [
+        2,
+        2
+       ],
+       "foes": [
+        "archer"
+       ]
+      },
+      {
+       "id": "high",
+       "name": "高台",
+       "at": [
+        3,
+        2
+       ],
+       "floor": 4
+      },
+      {
+       "id": "peak",
+       "name": "云巅",
+       "at": [
+        3,
+        3
+       ],
+       "floor": 5
+      }
+     ],
+     "links": [
+      {
+       "a": "entry",
+       "b": "gust",
+       "via": "key",
+       "key": "yundao-key"
+      },
+      {
+       "a": "gust",
+       "b": "against",
+       "via": "gap",
+       "width": 3
+      },
+      {
+       "a": "against",
+       "b": "bell",
+       "via": "ledge"
+      },
+      {
+       "a": "against",
+       "b": "bridge",
+       "via": "switch",
+       "switch": "yundao-switch"
+      },
+      {
+       "a": "bridge",
+       "b": "shatter",
+       "via": "breakable"
+      },
+      {
+       "a": "shatter",
+       "b": "high",
+       "via": "crateLedge"
+      },
+      {
+       "a": "high",
+       "b": "peak",
+       "via": "ledge"
+      }
+     ]
+    },
+    "expressed": [
+     "用“云岸、风眼、逆风、云桥、碎云、高台、云巅”等房间名和错落地面高度，表现一串漂在云海上的岛。",
+     "用风眼—逆风—云桥的线性排布和“逆风”房间，表现风向主导岛间通行顺序。",
+     "用 gap 的 3 米宽口、ledge 的高低台和 key/switch/breakable/crateLedge 门，表现岛与岛之间要按风向阶段逐一架起或解锁的绳桥通路。"
+    ],
+    "unexpressed": [
+     "做不出随时间变化的风向，也无法让风向动态决定哪两座岛之间能架起绳桥。",
+     "做不出真正可摆动、可架设的绳桥模型，只能用 gap、ledge 和各类门抽象表达岛间通路。",
+     "做不出云海、漂浮动画、天气和远景氛围。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": true,
+ "secs": 46.2,
+ "cost": 0.0285,
+ "rooms": 8,
+ "links": 7,
+ "vias": [
+  "key",
+  "gap",
+  "ledge",
+  "switch",
+  "breakable",
+  "crateLedge"
+ ],
+ "expressed": [
+  "用“云岸、风眼、逆风、云桥、碎云、高台、云巅”等房间名和错落地面高度，表现一串漂在云海上的岛。",
+  "用风眼—逆风—云桥的线性排布和“逆风”房间，表现风向主导岛间通行顺序。",
+  "用 gap 的 3 米宽口、ledge 的高低台和 key/switch/breakable/crateLedge 门，表现岛与岛之间要按风向阶段逐一架起或解锁的绳桥通路。"
+ ],
+ "unexpressed": [
+  "做不出随时间变化的风向，也无法让风向动态决定哪两座岛之间能架起绳桥。",
+  "做不出真正可摆动、可架设的绳桥模型，只能用 gap、ledge 和各类门抽象表达岛间通路。",
+  "做不出云海、漂浮动画、天气和远景氛围。"
+ ],
+ "plan": 12,
+ "states": 24,
+ "play": {
+  "ok": true,
+  "time": 52.9,
+  "failed": []
+ }
+}

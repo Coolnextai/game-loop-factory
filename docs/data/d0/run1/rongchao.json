@@ -1,0 +1,222 @@
+{
+ "id": "rongchao",
+ "wish": "火山群岛，熔岩每天退去又涌回，渔民在冷却的熔岩上种田，海盗来抢收成",
+ "rounds": [
+  {
+   "secs": 52.8,
+   "cost": 0.029,
+   "outTokens": 6854,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "rongchao",
+     "name": "熔潮田",
+     "start": "entry",
+     "goal": "fort",
+     "rooms": [
+      {
+       "id": "entry",
+       "name": "渔渡",
+       "at": [
+        0,
+        0
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "field",
+       "name": "熔田",
+       "at": [
+        1,
+        0
+       ],
+       "items": [
+        {
+         "kind": "switch",
+         "id": "rongchao-switch",
+         "name": "熔潮闸"
+        }
+       ],
+       "foes": [
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "tide",
+       "name": "潮滩",
+       "at": [
+        2,
+        0
+       ],
+       "foes": [
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "cool",
+       "name": "黑台",
+       "at": [
+        0,
+        1
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "key",
+         "id": "rongchao-key",
+         "name": "黑曜钥匙"
+        }
+       ]
+      },
+      {
+       "id": "cellar",
+       "name": "砂窖",
+       "at": [
+        1,
+        1
+       ]
+      },
+      {
+       "id": "pier",
+       "name": "盗栈",
+       "at": [
+        2,
+        1
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ],
+       "foes": [
+        "archer"
+       ]
+      },
+      {
+       "id": "vent",
+       "name": "火口",
+       "at": [
+        0,
+        2
+       ],
+       "floor": -2
+      },
+      {
+       "id": "fort",
+       "name": "盗堡",
+       "at": [
+        1,
+        2
+       ],
+       "foes": [
+        "brute",
+        "skirmisher"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "entry",
+       "b": "field",
+       "via": "gap",
+       "width": 2.5
+      },
+      {
+       "a": "entry",
+       "b": "cool",
+       "via": "ledge"
+      },
+      {
+       "a": "field",
+       "b": "tide",
+       "via": "plate"
+      },
+      {
+       "a": "field",
+       "b": "cellar",
+       "via": "switch",
+       "switch": "rongchao-switch"
+      },
+      {
+       "a": "tide",
+       "b": "pier",
+       "via": "key",
+       "key": "rongchao-key"
+      },
+      {
+       "a": "cool",
+       "b": "vent",
+       "via": "drop"
+      },
+      {
+       "a": "cellar",
+       "b": "fort",
+       "via": "breakable"
+      },
+      {
+       "a": "vent",
+       "b": "fort",
+       "via": "ledge"
+      }
+     ]
+    },
+    "expressed": [
+     "火山群岛：用“黑台”“火口”“潮滩”三处高低错落的房间，以及 2 米到 -2 米的地面高差表现火山岛台。",
+     "熔岩每天退去又涌回：用入口到熔田的熔岩沟 gap、黑台到火口的 drop 和潮滩布局表现熔岩涨落留下的断层。",
+     "渔民在冷却的熔岩上种田：用“熔田”房间、压板与箱子（plate）和可跳过的沟渠表现推箱过田、在冷却熔岩上耕作。",
+     "海盗来抢收成：用“盗栈”“盗堡”两个房间和 skirmisher、archer、brute 敌人表现海盗从栈桥登陆并袭击收成。",
+     "钥匙与闸门：用黑台的黑曜钥匙开盗栈门、熔田的熔潮闸开砂窖，表现渔民设闸护田与海盗夺路。"
+    ],
+    "unexpressed": [
+     "熔岩真正每天退去又涌回的动态潮汐变化，格式没有随时间改变地形或地面的机制。",
+     "火山群岛周围的海水、船只和登岛过程，格式没有水域、载具或移动场景。",
+     "渔民实际播种、生长和收获的农作过程，格式没有种植与收成系统。",
+     "海盗主动抢粮、搬运战利品的行为，格式只有战斗敌人，没有偷取或搬运资源的 AI。",
+     "与渔民或海盗交谈、接受委托的人物对话，格式没有对话或 NPC。",
+     "天气、火山灰、烟雾和熔岩发光等视觉氛围，格式没有天气与光照字段。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": false,
+ "secs": 52.8,
+ "cost": 0.029,
+ "rooms": 8,
+ "links": 8,
+ "vias": [
+  "gap",
+  "ledge",
+  "plate",
+  "switch",
+  "key",
+  "drop",
+  "breakable"
+ ],
+ "expressed": [
+  "火山群岛：用“黑台”“火口”“潮滩”三处高低错落的房间，以及 2 米到 -2 米的地面高差表现火山岛台。",
+  "熔岩每天退去又涌回：用入口到熔田的熔岩沟 gap、黑台到火口的 drop 和潮滩布局表现熔岩涨落留下的断层。",
+  "渔民在冷却的熔岩上种田：用“熔田”房间、压板与箱子（plate）和可跳过的沟渠表现推箱过田、在冷却熔岩上耕作。",
+  "海盗来抢收成：用“盗栈”“盗堡”两个房间和 skirmisher、archer、brute 敌人表现海盗从栈桥登陆并袭击收成。",
+  "钥匙与闸门：用黑台的黑曜钥匙开盗栈门、熔田的熔潮闸开砂窖，表现渔民设闸护田与海盗夺路。"
+ ],
+ "unexpressed": [
+  "熔岩真正每天退去又涌回的动态潮汐变化，格式没有随时间改变地形或地面的机制。",
+  "火山群岛周围的海水、船只和登岛过程，格式没有水域、载具或移动场景。",
+  "渔民实际播种、生长和收获的农作过程，格式没有种植与收成系统。",
+  "海盗主动抢粮、搬运战利品的行为，格式只有战斗敌人，没有偷取或搬运资源的 AI。",
+  "与渔民或海盗交谈、接受委托的人物对话，格式没有对话或 NPC。",
+  "天气、火山灰、烟雾和熔岩发光等视觉氛围，格式没有天气与光照字段。"
+ ],
+ "notOk": [
+  "link 3 (field - tide): the plate door can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way",
+  "link 4 (field - cellar): the switch door can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way",
+  "link 5 (tide - pier): the key door can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way",
+  "link 7 (cellar - fort): the breakable wall can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way"
+ ]
+}

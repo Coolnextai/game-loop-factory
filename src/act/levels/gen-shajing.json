@@ -1,0 +1,176 @@
+{
+ "about": "Written by DeepSeek in the D0 trial (docs/14 section 17) from the wish below; unchanged.",
+ "wish": "沙漠里的游牧城邦，沙暴会把城墙埋掉又挖出来，骑沙蜥的强盗在抢水井",
+ "id": "shajing",
+ "name": "沙埋城邦",
+ "start": "gate",
+ "goal": "sanctum",
+ "rooms": [
+  {
+   "id": "gate",
+   "name": "城门",
+   "at": [
+    0,
+    0
+   ],
+   "floor": 0,
+   "items": [
+    {
+     "kind": "checkpoint"
+    }
+   ]
+  },
+  {
+   "id": "dune",
+   "name": "沙沟",
+   "at": [
+    1,
+    0
+   ],
+   "floor": 0,
+   "foes": [
+    "skirmisher"
+   ]
+  },
+  {
+   "id": "well",
+   "name": "水井",
+   "at": [
+    2,
+    0
+   ],
+   "floor": 2,
+   "items": [
+    {
+     "kind": "key",
+     "id": "shajing-key",
+     "name": "井钥"
+    }
+   ],
+   "foes": [
+    "archer",
+    "skirmisher"
+   ]
+  },
+  {
+   "id": "market",
+   "name": "市集",
+   "at": [
+    2,
+    1
+   ],
+   "floor": 2,
+   "foes": [
+    "brute"
+   ]
+  },
+  {
+   "id": "sandwall",
+   "name": "埋墙",
+   "at": [
+    1,
+    1
+   ],
+   "floor": 2,
+   "items": [
+    {
+     "kind": "switch",
+     "id": "shajing-switch",
+     "name": "沙闸"
+    }
+   ]
+  },
+  {
+   "id": "stable",
+   "name": "蜥厩",
+   "at": [
+    0,
+    1
+   ],
+   "floor": 2,
+   "foes": [
+    "skirmisher"
+   ]
+  },
+  {
+   "id": "tower",
+   "name": "沙塔",
+   "at": [
+    0,
+    2
+   ],
+   "floor": 6,
+   "foes": [
+    "archer"
+   ]
+  },
+  {
+   "id": "buried",
+   "name": "埋城",
+   "at": [
+    1,
+    2
+   ],
+   "floor": 0,
+   "items": [
+    {
+     "kind": "checkpoint"
+    }
+   ]
+  },
+  {
+   "id": "sanctum",
+   "name": "沙坛",
+   "at": [
+    2,
+    2
+   ],
+   "floor": 0
+  }
+ ],
+ "links": [
+  {
+   "a": "gate",
+   "b": "dune",
+   "via": "gap",
+   "width": 3
+  },
+  {
+   "a": "dune",
+   "b": "well",
+   "via": "ledge"
+  },
+  {
+   "a": "well",
+   "b": "market",
+   "via": "key",
+   "key": "shajing-key"
+  },
+  {
+   "a": "market",
+   "b": "sandwall",
+   "via": "breakable"
+  },
+  {
+   "a": "sandwall",
+   "b": "stable",
+   "via": "switch",
+   "switch": "shajing-switch"
+  },
+  {
+   "a": "stable",
+   "b": "tower",
+   "via": "crateLedge"
+  },
+  {
+   "a": "tower",
+   "b": "buried",
+   "via": "drop"
+  },
+  {
+   "a": "buried",
+   "b": "sanctum",
+   "via": "plate"
+  }
+ ]
+}

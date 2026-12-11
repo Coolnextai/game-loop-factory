@@ -123,13 +123,14 @@ test('build: every room has a floor at its height, every mechanism is in, things
   assert.throws(() => buildDungeon(row([0, 2], ['open'])), /needs both floors at one height/);
 });
 
-test('include: a level takes a dungeon in, with one anchor at its start', async () => {
+test('include: a level takes dungeons in, each with one anchor at its start', async () => {
   const gym = read('../src/act/levels/gym.json');
   const merged = await resolveLevel(gym, async (name) => read(`../src/act/levels/${name}.json`));
   const added = merged.pieces.length - gym.pieces.length;
-  assert.equal(added, buildDungeon(d1).level.pieces.length);
+  const specs = gym.include.map((i) => read(`../src/act/levels/${i.dungeon}.json`));
+  assert.equal(added, specs.reduce((n, d) => n + buildDungeon(d).level.pieces.length, 0));
   const anchors = Object.entries(merged.views).filter(([k]) => !(k in gym.views));
-  assert.equal(anchors.length, 1);
+  assert.deepEqual(anchors.map(([, v]) => v.name), specs.map((d) => `地牢：${d.name}`));
   assert.equal(anchors[0][1].name, '地牢：第一座地牢');
   assert.ok(buildLevel(merged).mechs.some((m) => m.id === 'd1-goal'));
   // a dungeon on its own is built into a level
@@ -157,4 +158,21 @@ test('play: the solver\'s plan, played by a player\'s inputs, reaches the goal',
   assert.deepEqual(failed, []);
   assert.ok(res.ok, `the goal was reached (ended at ${res.at.map((v) => v.toFixed(1))})`);
   assert.ok(res.time < 120, `in ${res.time.toFixed(0)} s of game time`);
+});
+
+test('the dungeons DeepSeek wrote (levels/gen-*.json): solved with every lock needed, played to the goal', () => {
+  const dir = new URL('../src/act/levels/', import.meta.url);
+  const gens = fs.readdirSync(dir).filter((f) => f.startsWith('gen-'));
+  assert.ok(gens.length >= 3);
+  for (const f of gens) {
+    const spec = read(`../src/act/levels/${f}`);
+    const s = solveDungeon(spec);
+    assert.ok(s.ok, `${f}: ${s.problems.join('; ')}`);
+    assert.deepEqual(s.bypassed, [], `${f}: no lock can be gone around`);
+    const { level, geo } = buildDungeon(spec, { foes: false });
+    const sc = makeScene(R, level, { combat: true });
+    run(sc, 0.5);
+    const res = playPlan(sc, geo, s.plan);
+    assert.ok(res.ok, `${f}: played to the goal (stopped at ${res.steps.filter((x) => !x.ok).map((x) => x.do).join(', ')})`);
+  }
 });

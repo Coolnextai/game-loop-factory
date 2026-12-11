@@ -1,0 +1,254 @@
+{
+ "id": "xilu",
+ "wish": "地表冻成冰原，木星越来越近，要在暴风雪里把燃料送到熄火的行星发动机",
+ "rounds": [
+  {
+   "secs": 42.1,
+   "cost": 0.0393,
+   "outTokens": 9421,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "xilu",
+     "name": "冰原送燃",
+     "start": "entry",
+     "goal": "engine",
+     "rooms": [
+      {
+       "id": "entry",
+       "name": "雪原",
+       "at": [
+        0,
+        0
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "cache",
+       "name": "燃料",
+       "at": [
+        0,
+        1
+       ],
+       "items": [
+        {
+         "kind": "key",
+         "id": "xilu-key",
+         "name": "燃料钥匙"
+        }
+       ],
+       "foes": [
+        "brute"
+       ]
+      },
+      {
+       "id": "ridge",
+       "name": "冰脊",
+       "at": [
+        1,
+        0
+       ],
+       "foes": [
+        "skirmisher"
+       ]
+      },
+      {
+       "id": "relay",
+       "name": "中继",
+       "at": [
+        1,
+        1
+       ],
+       "items": [
+        {
+         "kind": "switch",
+         "id": "xilu-switch",
+         "name": "点火闸"
+        },
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "storm",
+       "name": "暴风",
+       "at": [
+        2,
+        1
+       ],
+       "foes": [
+        "archer",
+        "skirmisher"
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "engine",
+       "name": "机心",
+       "at": [
+        2,
+        2
+       ],
+       "floor": 2
+      },
+      {
+       "id": "vault",
+       "name": "冰窖",
+       "at": [
+        0,
+        2
+       ],
+       "foes": [
+        "brute"
+       ]
+      },
+      {
+       "id": "shaft",
+       "name": "竖井",
+       "at": [
+        1,
+        2
+       ]
+      },
+      {
+       "id": "jupiter",
+       "name": "木影",
+       "at": [
+        2,
+        0
+       ],
+       "floor": 4,
+       "foes": [
+        "archer"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "entry",
+       "b": "cache",
+       "via": "open"
+      },
+      {
+       "a": "entry",
+       "b": "ridge",
+       "via": "gap",
+       "width": 2.5
+      },
+      {
+       "a": "ridge",
+       "b": "relay",
+       "via": "key",
+       "key": "xilu-key"
+      },
+      {
+       "a": "relay",
+       "b": "storm",
+       "via": "switch",
+       "switch": "xilu-switch"
+      },
+      {
+       "a": "storm",
+       "b": "engine",
+       "via": "ledge"
+      },
+      {
+       "a": "cache",
+       "b": "vault",
+       "via": "breakable"
+      },
+      {
+       "a": "vault",
+       "b": "shaft",
+       "via": "plate"
+      },
+      {
+       "a": "ridge",
+       "b": "jupiter",
+       "via": "crateLedge"
+      },
+      {
+       "a": "jupiter",
+       "b": "storm",
+       "via": "drop"
+      }
+     ]
+    },
+    "expressed": [
+     "冻成冰原的地表：用雪原、冰脊、冰窖等地名和白色方块地面表达。",
+     "暴风雪：用暴风房间名以及其中的射手、游击敌人表达。",
+     "木星越来越近：用高处的木影房间悬在暴风上方，并以高台和坠落表达压迫感。",
+     "熄火的行星发动机：用机心房间作为终点，需从中继打开点火闸后再攀上台地进入。",
+     "送燃料：用燃料房间里的燃料钥匙和通往中继的钥匙门表达。",
+     "冰原沟壑：用雪原到冰脊的沟表达，需要跑跳过去。",
+     "冰墙阻路：用燃料到冰窖的破墙表达。",
+     "推箱压板：用冰窖到竖井的压板门表达。",
+     "推箱垫脚爬高台：用冰脊到木影的箱台表达。"
+    ],
+    "unexpressed": [
+     "真正的暴风雪天气、能见度变化和风雪粒子：格式没有天气、粒子或光照字段。",
+     "木星在天空中逐渐变大的动态天象：格式没有天空盒、背景或天体运动。",
+     "燃料作为可搬运、可消耗的资源：格式只有钥匙、开关和存档点，没有可携带燃料道具。",
+     "行星发动机点火时的机械动画、火焰和轰鸣：格式没有可交互机械或动画。",
+     "寒冷值、冻伤和体力等生存系统：格式没有角色状态或环境伤害。",
+     "会开裂、移动或塌陷的冰面地形：格式没有动态地形。",
+     "能交谈的NPC、广播或指挥语音：格式没有对话人物或音频。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": false,
+ "secs": 42.1,
+ "cost": 0.0393,
+ "rooms": 9,
+ "links": 9,
+ "vias": [
+  "open",
+  "gap",
+  "key",
+  "switch",
+  "ledge",
+  "breakable",
+  "plate",
+  "crateLedge",
+  "drop"
+ ],
+ "expressed": [
+  "冻成冰原的地表：用雪原、冰脊、冰窖等地名和白色方块地面表达。",
+  "暴风雪：用暴风房间名以及其中的射手、游击敌人表达。",
+  "木星越来越近：用高处的木影房间悬在暴风上方，并以高台和坠落表达压迫感。",
+  "熄火的行星发动机：用机心房间作为终点，需从中继打开点火闸后再攀上台地进入。",
+  "送燃料：用燃料房间里的燃料钥匙和通往中继的钥匙门表达。",
+  "冰原沟壑：用雪原到冰脊的沟表达，需要跑跳过去。",
+  "冰墙阻路：用燃料到冰窖的破墙表达。",
+  "推箱压板：用冰窖到竖井的压板门表达。",
+  "推箱垫脚爬高台：用冰脊到木影的箱台表达。"
+ ],
+ "unexpressed": [
+  "真正的暴风雪天气、能见度变化和风雪粒子：格式没有天气、粒子或光照字段。",
+  "木星在天空中逐渐变大的动态天象：格式没有天空盒、背景或天体运动。",
+  "燃料作为可搬运、可消耗的资源：格式只有钥匙、开关和存档点，没有可携带燃料道具。",
+  "行星发动机点火时的机械动画、火焰和轰鸣：格式没有可交互机械或动画。",
+  "寒冷值、冻伤和体力等生存系统：格式没有角色状态或环境伤害。",
+  "会开裂、移动或塌陷的冰面地形：格式没有动态地形。",
+  "能交谈的NPC、广播或指挥语音：格式没有对话人物或音频。"
+ ],
+ "notOk": [
+  "link 3 (ridge - relay): the key door can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way",
+  "link 4 (relay - storm): the switch door can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way",
+  "link 6 (cache - vault): the breakable wall can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way",
+  "link 7 (vault - shaft): the plate door can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way",
+  "link 8 (ridge - jupiter): the crate ledge can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way"
+ ]
+}

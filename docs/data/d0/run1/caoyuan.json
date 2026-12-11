@@ -1,0 +1,217 @@
+{
+ "id": "caoyuan",
+ "wish": "一片跟着季节挪动的草原，牧群跟着草走，狼群跟着牧群走",
+ "rounds": [
+  {
+   "secs": 42.4,
+   "cost": 0.0375,
+   "outTokens": 9319,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "caoyuan",
+     "name": "逐草狼原",
+     "start": "spring",
+     "goal": "wolfhill",
+     "rooms": [
+      {
+       "id": "spring",
+       "name": "春草",
+       "at": [
+        0,
+        0
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "herd",
+       "name": "牧群",
+       "at": [
+        1,
+        0
+       ],
+       "floor": 0
+      },
+      {
+       "id": "summer",
+       "name": "夏场",
+       "at": [
+        2,
+        0
+       ],
+       "floor": 0
+      },
+      {
+       "id": "autumn",
+       "name": "秋迁",
+       "at": [
+        3,
+        0
+       ],
+       "floor": 0
+      },
+      {
+       "id": "winter",
+       "name": "冬营",
+       "at": [
+        0,
+        1
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "caoyuan-switch",
+         "name": "换季闸"
+        }
+       ]
+      },
+      {
+       "id": "cache",
+       "name": "草窖",
+       "at": [
+        1,
+        1
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "key",
+         "id": "caoyuan-key",
+         "name": "转场钥"
+        }
+       ]
+      },
+      {
+       "id": "wolfpath",
+       "name": "狼径",
+       "at": [
+        2,
+        1
+       ],
+       "floor": 2,
+       "foes": [
+        "skirmisher",
+        "skirmisher",
+        "brute"
+       ]
+      },
+      {
+       "id": "wolfhill",
+       "name": "狼丘",
+       "at": [
+        3,
+        1
+       ],
+       "floor": 6,
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ],
+       "foes": [
+        "skirmisher",
+        "brute",
+        "archer"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "spring",
+       "b": "herd",
+       "via": "gap",
+       "width": 2.5
+      },
+      {
+       "a": "herd",
+       "b": "summer",
+       "via": "key",
+       "key": "caoyuan-key"
+      },
+      {
+       "a": "summer",
+       "b": "autumn",
+       "via": "switch",
+       "switch": "caoyuan-switch"
+      },
+      {
+       "a": "spring",
+       "b": "winter",
+       "via": "breakable"
+      },
+      {
+       "a": "herd",
+       "b": "cache",
+       "via": "plate"
+      },
+      {
+       "a": "cache",
+       "b": "wolfpath",
+       "via": "ledge"
+      },
+      {
+       "a": "wolfpath",
+       "b": "wolfhill",
+       "via": "crateLedge"
+      }
+     ]
+    },
+    "expressed": [
+     "季节挪动的草原：用房名春草、夏场、秋迁、冬营和从地面 0 米到 6 米的层级上升，表现草场随季节一格格迁走。",
+     "牧群跟着草走：把牧群房放在春草与夏场之间，逐草路线沿着季节房名推进。",
+     "狼群跟着牧群走：狼径和狼丘紧接在牧群、草窖之后，并用 skirmisher、brute、archer 表示尾随的狼群。",
+     "转场与换季：草窖里的转场钥开夏场，冬营里的换季闸开秋迁，把钥匙和开关嵌入季节迁移路线。",
+     "地形阻碍：春草到牧群用沟，草窖到狼径用台，狼径到狼丘用更高台和箱子垫脚，表现逐草路上的地形变化。"
+    ],
+    "unexpressed": [
+     "真正的季节循环和草地自动移动：格式没有时间流或可移动地形，只能用静态房名和高度差表现。",
+     "牧群自主逐草迁移：格式没有中立动物群或自定义 AI，只有固定敌人类型。",
+     "狼群实时追踪牧群：格式没有生态链、巡逻迁移或敌群跟随逻辑，只能放置固定敌人。",
+     "风、草浪、天气与远景地平线：格式没有天气、粒子、音效或背景素材。",
+     "可交谈的牧民与牲畜：格式没有对话人物或中立 NPC。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": false,
+ "secs": 42.4,
+ "cost": 0.0375,
+ "rooms": 8,
+ "links": 7,
+ "vias": [
+  "gap",
+  "key",
+  "switch",
+  "breakable",
+  "plate",
+  "ledge",
+  "crateLedge"
+ ],
+ "expressed": [
+  "季节挪动的草原：用房名春草、夏场、秋迁、冬营和从地面 0 米到 6 米的层级上升，表现草场随季节一格格迁走。",
+  "牧群跟着草走：把牧群房放在春草与夏场之间，逐草路线沿着季节房名推进。",
+  "狼群跟着牧群走：狼径和狼丘紧接在牧群、草窖之后，并用 skirmisher、brute、archer 表示尾随的狼群。",
+  "转场与换季：草窖里的转场钥开夏场，冬营里的换季闸开秋迁，把钥匙和开关嵌入季节迁移路线。",
+  "地形阻碍：春草到牧群用沟，草窖到狼径用台，狼径到狼丘用更高台和箱子垫脚，表现逐草路上的地形变化。"
+ ],
+ "unexpressed": [
+  "真正的季节循环和草地自动移动：格式没有时间流或可移动地形，只能用静态房名和高度差表现。",
+  "牧群自主逐草迁移：格式没有中立动物群或自定义 AI，只有固定敌人类型。",
+  "狼群实时追踪牧群：格式没有生态链、巡逻迁移或敌群跟随逻辑，只能放置固定敌人。",
+  "风、草浪、天气与远景地平线：格式没有天气、粒子、音效或背景素材。",
+  "可交谈的牧民与牲畜：格式没有对话人物或中立 NPC。"
+ ],
+ "notOk": [
+  "link 2 (herd - summer): the key door can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way",
+  "link 3 (summer - autumn): the switch door can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way",
+  "link 4 (spring - winter): the breakable wall can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way"
+ ]
+}

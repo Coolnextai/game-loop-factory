@@ -1,6 +1,6 @@
 // Screenshots of the whitebox runtime, for review: each anchor of a level,
 // plus a few moves, the fight and the mechanisms corridor played with real key presses.
-//   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id|moves|fight|mechs|dungeon]
+//   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id|moves|fight|mechs|dungeon|dungeons]
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -197,6 +197,26 @@ if (only?.includes('dungeon')) {
   await until(() => window.__act.mx.byId.get('d1-goal').done, null, 6000).catch(() => {}); await page.keyboard.up('KeyW');
   await cam(-Math.PI / 2 + 0.6, 0.3, 6); await wait(500); await shot('dg-goal');
   console.log('dungeon goal reached:', await mech('d1-goal', 'done'));
+}
+if (only?.includes('dungeons')) {
+  // every dungeon the level includes, from above (foes and all), one shot each
+  const lv = JSON.parse(await fs.readFile(new URL(`../src/act/levels/${level}.json`, import.meta.url), 'utf8'));
+  await page.evaluate(() => { const C = window.__act.cam.C; C.maxDist = 120; C.ballR0 = C.ballR; C.ballR = 0.01; });
+  for (const inc of lv.include || []) {
+    const d = JSON.parse(await fs.readFile(new URL(`../src/act/levels/${inc.dungeon}.json`, import.meta.url), 'utf8'));
+    let x0 = 1e9; let z0 = 1e9; let x1 = -1e9; let z1 = -1e9;
+    for (const r of d.rooms) { const sz = r.size || [1, 1]; x0 = Math.min(x0, r.at[0]); z0 = Math.min(z0, r.at[1]); x1 = Math.max(x1, r.at[0] + sz[0]); z1 = Math.max(z1, r.at[1] + sz[1]); }
+    // the middle of the cell nearest the dungeon's middle (not on a wall)
+    const mid = (a, b) => (Math.floor((a + b) / 2 - 0.5) + 0.5) * 12;
+    const c = [inc.at[0] + mid(x0, x1), inc.at[1], inc.at[2] + mid(z0, z1)];
+    const far = Math.max(x1 - x0, z1 - z0) * 12 * 1.25 + 10;
+    const highest = Math.max(0, ...d.rooms.map((r) => r.floor || 0));
+    // (the middle may be outside every room: the shot is taken before the hero has fallen far)
+    await page.evaluate(([p, f]) => { window.__act.ch.teleport(p, 0); window.__act.cam.reset({ target: p, yaw: Math.PI, pitch: 1.22, dist: f }); }, [[c[0], c[1] + highest + 1, c[2]], far]);
+    await wait(250); await shot(`dungeon-${inc.dungeon}`);
+    await goTo(`${d.id || 'dg'}-${d.start}`); await wait(200);
+  }
+  await page.evaluate(() => { const C = window.__act.cam.C; C.maxDist = 12; C.ballR = C.ballR0; });
 }
 console.log(errors.length ? `page errors:\n${errors.join('\n')}` : 'no page errors');
 await browser.close(); await srv.close();

@@ -1,0 +1,148 @@
+{
+ "about": "Written by DeepSeek in the D0 trial (docs/14 section 17) from the wish below; unchanged.",
+ "wish": "地表冻成冰原，木星越来越近，要在暴风雪里把燃料送到熄火的行星发动机",
+ "id": "xilu",
+ "name": "冰原送燃",
+ "start": "r1",
+ "goal": "r8",
+ "rooms": [
+  {
+   "id": "r1",
+   "name": "冰原",
+   "at": [
+    0,
+    0
+   ],
+   "items": [
+    {
+     "kind": "checkpoint"
+    }
+   ]
+  },
+  {
+   "id": "r2",
+   "name": "风廊",
+   "at": [
+    1,
+    0
+   ],
+   "foes": [
+    "skirmisher"
+   ]
+  },
+  {
+   "id": "r3",
+   "name": "钥站",
+   "at": [
+    2,
+    0
+   ],
+   "items": [
+    {
+     "kind": "key",
+     "id": "xilu-key",
+     "name": "燃料钥匙"
+    }
+   ]
+  },
+  {
+   "id": "r4",
+   "name": "闸门",
+   "at": [
+    3,
+    0
+   ]
+  },
+  {
+   "id": "r5",
+   "name": "阀室",
+   "at": [
+    3,
+    1
+   ],
+   "foes": [
+    "brute"
+   ],
+   "items": [
+    {
+     "kind": "switch",
+     "id": "xilu-switch",
+     "name": "燃料阀"
+    }
+   ]
+  },
+  {
+   "id": "r6",
+   "name": "压板",
+   "at": [
+    3,
+    2
+   ],
+   "items": [
+    {
+     "kind": "checkpoint"
+    }
+   ]
+  },
+  {
+   "id": "r7",
+   "name": "矮台",
+   "at": [
+    3,
+    3
+   ]
+  },
+  {
+   "id": "r8",
+   "name": "炉心",
+   "at": [
+    3,
+    4
+   ],
+   "floor": 4,
+   "foes": [
+    "archer"
+   ]
+  }
+ ],
+ "links": [
+  {
+   "a": "r1",
+   "b": "r2",
+   "via": "gap",
+   "width": 3
+  },
+  {
+   "a": "r2",
+   "b": "r3",
+   "via": "open"
+  },
+  {
+   "a": "r3",
+   "b": "r4",
+   "via": "key",
+   "key": "xilu-key"
+  },
+  {
+   "a": "r4",
+   "b": "r5",
+   "via": "breakable"
+  },
+  {
+   "a": "r5",
+   "b": "r6",
+   "via": "switch",
+   "switch": "xilu-switch"
+  },
+  {
+   "a": "r6",
+   "b": "r7",
+   "via": "plate"
+  },
+  {
+   "a": "r7",
+   "b": "r8",
+   "via": "crateLedge"
+  }
+ ]
+}
