@@ -16,11 +16,11 @@ export const FIGHT_NAMES = {
 const KEYS = [
   ['WASD / 方向键', '移动（镜头方向为前）'], ['鼠标', '转镜头（先点一下画面）'], ['滚轮', '镜头远近'],
   ['空格', '跳；贴着矮墙按是翻越'], ['Shift', '冲刺'], ['Ctrl / C', '蹲（按住）；扒边时松手'], ['Z', '慢走'],
-  ['J / 左键', '攻击（武器收着时拔出来就打），连按出连击；按住蓄力，松开重击；跑着按是冲刺攻击（有盾是盾冲），空中按是跳劈'], ['K / 右键', '格挡（按住）；刚好挡在出手时是弹开；只有盾挡得住箭'], ['L / E', '翻滚（朝摇杆方向，带着当前速度）'], ['Q / 中键', '锁定敌人；再按松开；锁定后鼠标左右一甩换目标'],
-  ['数字键', '传送到锚点'], ['右上角"装备"', '换主手（单手剑、双手斧锤、拳）和副手（盾、空手）'], ['F', '手感面板（滑块、预设、曲线）'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['B', '标签'], ['H', '收起说明'],
+  ['J / 左键', '攻击（刀收着时拔刀就砍），连按三连击；按住蓄力，松开重击；跑着按是冲刺斩，空中按是跳劈'], ['K / 右键', '格挡（按住）；刚好挡在出手时是弹开；刀挡不住箭'], ['L / E', '翻滚（朝摇杆方向，带着当前速度）'], ['Q / 中键', '锁定敌人；再按松开；锁定后鼠标左右一甩换目标'],
+  ['数字键', '传送到锚点'], ['F', '手感面板（滑块、预设、曲线）'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['B', '标签'], ['H', '收起说明'],
 ];
 
-const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头<br>攻：点按连击，按住蓄力松开重击，跑着按冲刺攻击，空中按跳劈　挡：按住格挡（只有盾挡得住箭）　滚：翻滚　锁：锁定，锁定后右半屏左右快划换目标<br>右上角：装备（剑、斧、拳、盾）、手感面板、动作台、选地点（有木桩和几种敌人）';
+const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头<br>攻：点按连击，按住蓄力松开重击，跑着按冲刺斩，空中按跳劈　挡：按住格挡（挡不住箭）　滚：翻滚　锁：锁定，锁定后右半屏左右快划换目标<br>右上角：手感面板、选地点（有木桩和几种敌人）';
 
 export function createHud(level, { onView, onSpawn, build } = {}) {
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
@@ -73,7 +73,7 @@ export function createHud(level, { onView, onSpawn, build } = {}) {
       const on = Object.entries(flags).filter(([, v]) => v).map(([k]) => k).join(' · ');
       stats.innerHTML = `
         <div class="pose">${fp || POSE_NAMES[r.pose] || r.pose}<span>${r.mode}</span></div>
-        ${fight ? `<div>生命 <b>${f(fight.hp, 0)}</b>/${fight.hpMax}　体力 <b>${f(fight.stamina, 0)}</b>　${fight.gear || '武器'} <b>${fight.armed ? '在手' : '收着'}</b>${fight.lock ? `　锁定 <b>${fight.lockName}</b>` : ''}${fight.act ? `　<b>${fight.act}</b>` : ''}</div>` : ''}
+        ${fight ? `<div>生命 <b>${f(fight.hp, 0)}</b>/${fight.hpMax}　体力 <b>${f(fight.stamina, 0)}</b>　刀 <b>${fight.armed ? '在手' : '收着'}</b>${fight.lock ? `　锁定 <b>${fight.lockName}</b>` : ''}${fight.act ? `　<b>${fight.act}</b>` : ''}</div>` : ''}
         <div>水平速度 <b>${f(r.speed, 1)}</b> m/s　竖直 <b>${f(r.vy, 1)}</b> m/s</div>
         <div>着地 <b>${r.grounded ? '是' : '否'}</b>　坡度 <b>${f(r.slope, 0)}°</b>　离地 <b>${f(r.below)}</b> m</div>
         <div>上次落差 <b>${f(r.fell, 1)}</b> m　水深 <b>${f(r.depth)}</b> m</div>

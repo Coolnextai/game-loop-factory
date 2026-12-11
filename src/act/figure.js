@@ -9,10 +9,9 @@
 //   in the air   the jump's push, the loop at the top, the landing (a hard one
 //                deeper); a vault is the 1 m climb-over
 //   water        swimming and treading water
-//   fight        each blow plays its clip (an animator's: the UAL's sword and
-//                fist blows, KayKit's one- and two-handed ones), warped so the clip's strike lands on
-//                the blow's active window (a blow with a hold, or a long warning, holds the
-//                raised weapon at the top, shaking on a long one); after the blow the clip's own recovery runs on
+//   fight        each blow plays its clip, warped so the clip's strike lands on
+//                the blow's active window (a long warning holds the raised blade
+//                and shakes it); after the blow the clip's own recovery runs on
 //                until the figure moves; the charge holds the raised blade; the
 //                guard is the block clip on the upper body over the legs' steps;
 //                a hit from in front plays the flinch, from the side or behind
@@ -28,11 +27,9 @@
 // on to a foe the legs walk the way the body moves while the chest keeps facing
 // the foe. On the ground the legs are fitted to the ground under each foot
 // (two-bone IK): the hips drop to the lower foot and a planted foot lies along
-// the slope. Hit-stop (anim.freeze) holds the pose. A two-handed weapon: its
-// stance's arms over the legs' steps while it is out, and last of all the left
-// fist closed on the haft where the clip put it near (the weapon runs from the right fist).
+// the slope. Hit-stop (anim.freeze) holds the pose.
 import * as THREE from 'three';
-import { createRig, GRIP, BARS } from './rig.js';
+import { createRig } from './rig.js';
 import { createMannequin } from './mannequin.js';
 import { newPose, copyPose, sample, blend, maskOf, restPose } from './clips.js';
 
@@ -47,47 +44,26 @@ const PROCEDURAL = new Set(['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', '
 // Each blow's clip (combat.js names it): where in the clip the blow starts, and the recovery
 // clip that follows the blow's own clip. The strike is where the right hand moves fastest
 // (scripts/act-anims.mjs measured it); the blow's active window is HALF either side of it.
-// A looping clip (a chop) starts in one round and strikes in the next (peak, end: its own
-// seconds); the shield charge strikes with the whole body, not a hand (body: its peak is the lunge).
 export const BLOW_CLIPS = {
   Sword_Regular_A: { start: 0, rec: 'Sword_Regular_A_Rec' },
   Sword_Regular_B: { start: 0, rec: 'Sword_Regular_B_Rec' },
   Sword_Regular_C: { start: 0.2 },
   Sword_Attack: { start: 0 },
   Sword_Dash: { start: 0.1 },
-  TreeChopping_Loop: { start: 0.5, loop: true, peak: 1.1, end: 1.5 },
-  Punch_Jab: { start: 0 },
-  Punch_Cross: { start: 0 },
-  Melee_Hook: { start: 0, rec: 'Melee_Hook_Rec' },
-  Shield_Dash: { start: 0, peak: 0.3, body: true },
-  // KayKit (scripts/act-anims.mjs retargets them): the strike is the weapon's tip
-  KK_1H_Chop: { start: 0 },
-  KK_1H_Diagonal: { start: 0 },
-  KK_1H_Horizontal: { start: 0 },
-  KK_1H_Stab: { start: 0 },
-  KK_1H_JumpChop: { start: 0.4 },
-  KK_2H_Chop: { start: 0 },
-  KK_2H_Slice: { start: 0 },
-  KK_2H_Stab: { start: 0 },
-  KK_2H_Spin: { start: 0 },
 };
-// weapon classes held in both fists, and the stance their arms keep while the weapon is out
-const TWO_HANDED = { hammer: 'KK_2H_Idle' };
 export const HALF = 0.05;
 
 /** The clip seconds where a blow starts (from: the blow's own start, if it has one), its active window, and the end. */
 export function blowTimes(lib, name, from = null) {
   const c = lib.clips[name]; const b = BLOW_CLIPS[name];
-  const peak = b.peak ?? c.strike.peak; const rec = b.rec ? lib.clips[b.rec].dur : 0;
-  return { start: from ?? b.start, t1: peak - HALF, t2: peak + HALF, end: b.end ?? c.dur + rec };
+  const peak = c.strike.peak; const rec = b.rec ? lib.clips[b.rec].dur : 0;
+  return { start: from ?? b.start, t1: peak - HALF, t2: peak + HALF, end: c.dur + rec };
 }
 
 /** The playback rates of a blow's windup, active and recover against its clip (1 = as recorded). */
 export function blowRates(lib, spec) {
   const T = blowTimes(lib, spec.anim, spec.animFrom);
-  // (a hold is the weapon still at the top: not played)
-  const hold = Math.min(spec.hold || 0, spec.windup * 0.6);
-  return { windup: (T.t1 - T.start) / (spec.windup - hold), active: (T.t2 - T.t1) / spec.active, recover: Math.min(T.end - T.t2, spec.recover * 1.2) / spec.recover };
+  return { windup: (T.t1 - T.start) / spec.windup, active: (T.t2 - T.t1) / spec.active, recover: Math.min(T.end - T.t2, spec.recover * 1.2) / spec.recover };
 }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -96,7 +72,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 // the swimming clips have the water at their feet's level: in the game the surface is this far above the feet
 const WATERLINE = 1.3;
 
-/** opts: color, scale, weapon (a class of rig.js BARS, 'bow' or null; 'blade' is the sword), shield, all (see rig.js). */
+/** opts: color, scale, weapon ('blade' | 'bow' | null). */
 export function createFigure(lib, opts = {}) {
   const rig = createRig(lib, opts);
   const scale = opts.scale || 1;
@@ -105,10 +81,6 @@ export function createFigure(lib, opts = {}) {
   const UPPER = maskOf(lib, ['spine_01']); // the trunk, arms and head
   UPPER[PEL] = 0;
   const ARMS = maskOf(lib, ['clavicle_l', 'clavicle_r', 'neck_01']);
-  const RARM = maskOf(lib, ['clavicle_r']);
-  // how far into a draw the weapon is in the fist: once the arm is coming forward off the back,
-  // so the blade does not sweep through the head
-  const DRAWN = 0.7;
 
   // ---------------------------------------------------------------- forward kinematics (figure space)
   const T = lib.bones.map((b) => new THREE.Vector3().fromArray(b.t));
@@ -137,7 +109,7 @@ export function createFigure(lib, opts = {}) {
   const rootInv = rootQ.clone().invert();
 
   // ---------------------------------------------------------------- the mannequin, for poses without clips
-  const man = createMannequin({ weapon: opts.weapon === 'bow' ? 'bow' : 'blade' });
+  const man = createMannequin({ weapon: opts.weapon });
   const MJ = man.joints;
   const rest = restPose(lib); fk(rest);
   const restW = Wq.map((q) => q.clone());
@@ -180,72 +152,6 @@ export function createFigure(lib, opts = {}) {
     return out;
   }
 
-  // ---------------------------------------------------------------- arms by IK
-  // A two-handed weapon's left fist closed on the haft (offHand): the arm reached there by
-  // two-bone IK, the fist turned round the bar.
-  const kA = new THREE.Vector3(); const kB = new THREE.Vector3(); const kS = new THREE.Vector3(); const kE = new THREE.Vector3();
-  const kW = new THREE.Vector3(); const kX = new THREE.Vector3(); const kY = new THREE.Vector3(); const kV = new THREE.Vector3();
-  const hF = new THREE.Vector3(); const hX = new THREE.Vector3(); const hG = new THREE.Vector3(); const hAim = new THREE.Vector3(); const hPole = new THREE.Vector3();
-  const hM = new THREE.Matrix4(); const hQ = new THREE.Quaternion(); const kQ = new THREE.Quaternion();
-  /** The arm s ('l' | 'r') reaching its wrist to target, the elbow toward pole (figure space). */
-  function armTo(p, s, target, pole) {
-    const ui = I[`upperarm_${s}`]; const li = I[`lowerarm_${s}`]; const hi = I[`hand_${s}`];
-    fk(p);
-    kS.copy(Wp[ui]);
-    const l1 = Wp[li].distanceTo(kS); const l2 = Wp[hi].distanceTo(Wp[li]);
-    kA.copy(target).sub(kS);
-    const d = clamp(kA.length(), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3); kA.normalize();
-    const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d); const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
-    kB.copy(pole).addScaledVector(kA, -pole.dot(kA));
-    if (kB.lengthSq() < 1e-6) kB.set(0, -1, 0).addScaledVector(kA, kA.y);
-    kB.normalize();
-    kE.copy(kS).addScaledVector(kA, a).addScaledVector(kB, h);
-    kW.copy(kS).addScaledVector(kA, d); // the wrist, as far as the arm reaches
-    turn(p, ui, kQ.setFromUnitVectors(kX.copy(Wp[li]).sub(kS).normalize(), kY.copy(kE).sub(kS).normalize()));
-    fk(p);
-    turn(p, li, kQ.setFromUnitVectors(kX.copy(Wp[hi]).sub(Wp[li]).normalize(), kY.copy(kW).sub(Wp[li]).normalize()));
-    fk(p);
-  }
-  /** The fist s around the bar at grip, the weapon along aim: the thumb (+z) up the bar, the fingers on from the arm. */
-  function fistOn(p, s, grip, aim, pole) {
-    const hi = I[`hand_${s}`];
-    fk(p);
-    hF.copy(grip).sub(Wp[I[`upperarm_${s}`]]); hF.addScaledVector(aim, -hF.dot(aim));
-    if (hF.lengthSq() < 1e-4) hF.set(0, -1, 0).addScaledVector(aim, aim.y);
-    hF.normalize(); hX.crossVectors(hF, aim);
-    hQ.setFromRotationMatrix(hM.makeBasis(hX, hF, aim));
-    kV.copy(grip).addScaledVector(hF, -GRIP.along);
-    armTo(p, s, kV, pole);
-    kQ.copy(Wq[parent[hi]]).invert().multiply(hQ).normalize().toArray(p.q, hi * 4);
-    fk(p);
-  }
-  /** The weapon class in the fist (anim.gear, else the figure's own). */
-  const clsOf = (anim) => anim.gear?.main || (rig.main === 'blade' ? 'sword' : rig.main);
-  // poses where a two-handed weapon is held in both fists
-  const BOTH = new Set(['idle', 'walk', 'run', 'sprint', 'crouch', 'crouchWalk', 'jump', 'fall', 'land', 'landHard', 'skid', 'push']);
-  const BOTH_FIGHT = new Set(['swing', 'heavy', 'charge', 'guard', 'block', 'ready']);
-  /**
-   * A two-handed weapon: the left fist closed on the haft. The weapon runs from the right fist
-   * (rig.js GRIP); the left grip is the point of the haft nearest where the clip put the left fist,
-   * kept between 0.15 and 0.7 m up from the right one (the one nearest the shoulder if that is out of
-   * the arm's reach); the elbow stays the way it was bent.
-   */
-  function offHand(p) {
-    fk(p);
-    hAim.set(0, 0, 1).applyQuaternion(Wq[I.hand_r]).normalize();
-    hG.set(0, GRIP.along, 0).applyQuaternion(Wq[I.hand_r]).add(Wp[I.hand_r]);
-    kV.set(0, GRIP.along, 0).applyQuaternion(Wq[I.hand_l]).add(Wp[I.hand_l]).sub(hG);
-    const along = clamp(kV.dot(hAim), 0.15, 0.7);
-    hX.copy(hG).addScaledVector(hAim, along);
-    // out of the arm's reach (a thrust, the haft far out in front): the point of the haft nearest the shoulder
-    const reach = Wp[I.lowerarm_l].distanceTo(Wp[I.upperarm_l]) + Wp[I.hand_l].distanceTo(Wp[I.lowerarm_l]) + GRIP.along * 0.9;
-    // (choked all the way down to the right fist if it must be)
-    if (hX.distanceTo(Wp[I.upperarm_l]) > reach) hX.copy(hG).addScaledVector(hAim, clamp(kA.copy(Wp[I.upperarm_l]).sub(hG).dot(hAim), 0.08, 0.7));
-    hPole.copy(Wp[I.lowerarm_l]).sub(kA.copy(Wp[I.upperarm_l]).lerp(Wp[I.hand_l], 0.5));
-    if (hPole.lengthSq() < 1e-6) hPole.set(0.5, -1, -0.25);
-    fistOn(p, 'l', kB.copy(hX), hAim, hPole.normalize());
-  }
-
   // ---------------------------------------------------------------- clip bookkeeping
   // where the left foot is furthest forward in each loop: the phase all the loops share starts there
   const footPhase = {};
@@ -270,7 +176,7 @@ export function createFigure(lib, opts = {}) {
     tail: null, blowEnd: null, lastFight: null,
     fit: { l: 0, r: 0, drop: 0 }, swim: 0, strafe: 0, hurtSide: 1,
   };
-  const out = newPose(n); const a1 = newPose(n); const a2 = newPose(n); const a3 = newPose(n); const a4 = newPose(n); const a5 = newPose(n); const procPose = newPose(n);
+  const out = newPose(n); const a1 = newPose(n); const a2 = newPose(n); const a3 = newPose(n); const a4 = newPose(n); const procPose = newPose(n);
   copyPose(st.last, rest);
 
   /** Blends loops (names, own speeds) by speed into p, all on one shared phase. */
@@ -297,14 +203,6 @@ export function createFigure(lib, opts = {}) {
     const u = clamp(f.u ?? 0, 0, 1);
     if (f.phase === 'windup') {
       const N = Tm.t1 - Tm.start; const tw = u * W;
-      // a hold: the raise (quicker if it must be), the weapon held at the top, the last bit into the strike
-      const hold = Math.min(f.hold || 0, W * 0.6);
-      if (hold > 0) {
-        const last = Math.min(0.12, N * 0.4); const lastW = Math.min(last, (W - hold) * 0.4); const up = W - hold - lastW;
-        if (tw < up) return Tm.start + (tw / up) * (N - last);
-        if (tw < up + hold) return Tm.start + N - last;
-        return Tm.start + N - last + ((tw - up - hold) / lastW) * last;
-      }
       if (N / W >= 0.75) return Tm.start + u * N;
       // a long warning: raised at the clip's own speed, held (shaking), then the last bit into the strike
       const last = Math.min(0.12, N * 0.4); const pre = N - last;
@@ -317,9 +215,9 @@ export function createFigure(lib, opts = {}) {
   }
   /** A blow's clip (and its recovery clip after it) at clip seconds t. */
   function blowPose(name, t, p) {
-    const c = clip(name); const b = BLOW_CLIPS[name];
-    if (t > c.dur && b.rec) return sample(clip(b.rec), t - c.dur, p);
-    return sample(c, t, p, !!b.loop);
+    const c = clip(name); const r = BLOW_CLIPS[name].rec;
+    if (t > c.dur && r) return sample(clip(r), t - c.dur, p);
+    return sample(c, t, p);
   }
 
   // ---------------------------------------------------------------- the pose for this frame
@@ -336,26 +234,15 @@ export function createFigure(lib, opts = {}) {
         }
         st.phase += dir * dt * sp / stride(LOCO, LOCO_SPEED, sp);
         loops(p, LOCO, LOCO_SPEED, sp, st.phase);
-        // a two-handed weapon out: its stance's arms over the steps
-        const two = anim.armed !== false && TWO_HANDED[clsOf(anim)];
-        if (two && (!f || f.pose === 'ready')) { sample(clip(two), st.time, a5, true); blend(p, p, a5, 1, UPPER); }
-        // a one-handed weapon out: the arm that holds it stays near its stance (the blade low and
-        // out to the side) and keeps a little of the swing of the steps; swung freely it would go
-        // through the head
-        else if (anim.armed !== false && BARS[clsOf(anim)] && (!f || f.pose === 'ready')) { sample(clip('Sword_Idle'), st.time, a5, true); blend(p, p, a5, 0.8, RARM); }
-        // standing with the weapon out and a fight on: its stance (fists up, the shield raised, the class's own)
-        if (f?.pose === 'ready' && f.anim && sp < 0.5) { sample(clip(f.anim), f.at ?? st.keyT, a1, f.at == null); blend(p, p, a1, clamp(1 - sp / 0.5, 0, 1)); }
+        // standing with the blade drawn and a fight on: the sword stance
+        if (f?.pose === 'ready' && opts.weapon === 'blade' && sp < 0.5) { sample(clip('Sword_Idle'), st.keyT, a1, true); blend(p, p, a1, clamp(1 - sp / 0.5, 0, 1)); }
         return 'loco';
       }
       case 'crouch': case 'crouchWalk':
         st.crouchPhase += dt * sp / stride(CROUCH, CROUCH_SPEED, sp);
         loops(p, CROUCH, CROUCH_SPEED, sp, st.crouchPhase);
         return 'crouch';
-      case 'push':
-        sample(clip('Push_Loop'), st.keyT, p, true);
-        // a weapon out: its arm keeps the stance (both hands flat on the wall would put the blade through the other)
-        if (anim.armed !== false && BARS[clsOf(anim)] && !TWO_HANDED[clsOf(anim)]) { sample(clip('Sword_Idle'), st.time, a5, true); blend(p, p, a5, 1, RARM); }
-        return 'push';
+      case 'push': sample(clip('Push_Loop'), st.keyT, p, true); return 'push';
       case 'jump': {
         // the push off the ground is already done when the body leaves it: start where the legs straighten
         const c = clip('Jump_Start'); sample(c, Math.min(c.dur, 0.3 + st.keyT * 1.4), p);
@@ -391,19 +278,16 @@ export function createFigure(lib, opts = {}) {
         st.blowEnd = { name: f.anim, t };
         blowPose(f.anim, t, a1);
         // a long warning shakes the raised blade
-        if (f.phase === 'windup' && f.w[0] > 0.4 && (!f.hold || (f.u ?? 0) > 0.4)) shake(a1, f.u);
+        if (f.phase === 'windup' && f.w[0] > 0.4) shake(a1, f.u);
         if (air || f.air) { blend(p, p, a1, 1, UPPER); return `blow:${f.anim}:${f.step}:air`; }
         copyPose(p, a1);
         // out of the sheath: the hand goes back over the shoulder for the hilt first
-        // (not a two-handed one: its long haft would sweep through the head; it swings down off the back into the blow)
-        if (f.drawing > 0 && f.drawing < 0.85 && !TWO_HANDED[clsOf(anim)]) blend(p, p, procPose, f.drawing < 0.6 ? 1 : (0.85 - f.drawing) / 0.25, ARMS);
+        if (f.drawing > 0 && f.drawing < 0.85) blend(p, p, procPose, f.drawing < 0.6 ? 1 : (0.85 - f.drawing) / 0.25, ARMS);
         return `blow:${f.anim}:${f.step}`;
       }
       case 'charge': {
-        // the heavy blow's own clip held just before its strike
-        const name = f.anim && BLOW_CLIPS[f.anim] ? f.anim : 'Sword_Attack';
-        const Tm = blowTimes(lib, name, f.animFrom);
-        blowPose(name, Math.max(Tm.start, Tm.t1 - 0.1), a1);
+        const Tm = blowTimes(lib, 'Sword_Attack');
+        sample(clip('Sword_Attack'), Tm.t1 - 0.1, a1);
         shake(a1, f.k ?? 0, f.k >= 1 ? 2.5 : 1);
         copyPose(p, a1); return 'charge';
       }
@@ -412,10 +296,7 @@ export function createFigure(lib, opts = {}) {
         const c = clip('Roll'); sample(c, 0.25 + clamp(f.u, 0, 1) * 0.85, p); return 'roll';
       }
       case 'guard': case 'block': {
-        // what guards: the blade across (Sword_Block), the fists up, the shield raised (a loop);
-        // a blow on the shield knocks it back (its own clip)
-        const c = clip(f.anim || 'Sword_Block');
-        if (f.pose === 'block' && f.hit) { const h = clip(f.hit); sample(h, 0.12 + clamp(f.u, 0, 1) * 0.35, a1); } else sample(c, f.loop ? st.time : (f.at ?? 0.45), a1, !!f.loop);
+        const c = clip('Sword_Block'); sample(c, 0.45, a1);
         blend(p, p, a1, 1, UPPER);
         return f.pose;
       }
@@ -581,15 +462,6 @@ export function createFigure(lib, opts = {}) {
 
   st.time = 0;
   const fresh = { ...st, fit: { ...st.fit } };
-  // what is shown: the weapon in use (anim.gear, the hero's; otherwise the one made) and the shield
-  const defGear = { main: rig.main, off: opts.shield ? 'shield' : 'none' };
-  function showGear(g, held) {
-    for (const [k, m] of Object.entries(rig.models)) {
-      const on = k === 'shield' ? g.off === 'shield' : k === g.main;
-      if (m.hand) m.hand.visible = on && (held || k === 'bow');
-      if (m.back) m.back.visible = on && !held;
-    }
-  }
   function writeBones(p) {
     for (let i = 0; i < n; i++) rig.bones[i].quaternion.fromArray(p.q, i * 4);
     rig.bones[PEL].position.fromArray(p.p);
@@ -604,7 +476,7 @@ export function createFigure(lib, opts = {}) {
     /** A clip as it was recorded, at t seconds (looped), on the bones; nothing else. */
     showClip(name, t) {
       const c = clip(name); sample(c, t, out, true); writeBones(out); fk(out);
-      showGear(defGear, true);
+      if (rig.inHand) { rig.inHand.visible = true; rig.onBack.visible = false; }
     },
     /** The pose in figure space (after update): joint positions by bone name. */
     joint: (name) => Wp[I[name]].clone(),
@@ -649,11 +521,10 @@ export function createFigure(lib, opts = {}) {
       additive(anim, out, key, dt);
       copyPose(st.last, out);
       fitLegs(anim, out, env, dt);
-      if (TWO_HANDED[clsOf(anim)] && anim.armed !== false && !(f?.drawing > 0) && (f ? BOTH_FIGHT.has(f.pose) : BOTH.has(anim.pose))) offHand(out);
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';
-      // the weapon (and the shield) in hand or on the back (reaching back for it, still on the back)
-      showGear(anim.gear || defGear, anim.armed !== false && !(f?.drawing > 0 && f.drawing < DRAWN));
+      // the blade in the hand or on the back (reaching back for it, still on the back)
+      if (rig.inHand) { const held = anim.armed !== false && !(f?.drawing > 0 && f.drawing < 0.5); rig.inHand.visible = held; rig.onBack.visible = !held; }
       fk(out);
     },
   };

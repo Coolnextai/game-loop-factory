@@ -31,7 +31,6 @@ export function buildLevel(spec) {
   const out = {
     name: spec.name || 'level', spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
     solids: [], waters: [], movers: [], labels: [], foes: [], views: {}, killY: spec.killY ?? -30,
-    gear: spec.gear || null, // what the hero starts with ({ main, off }: combat.js WEAPONS / OFFHANDS)
   };
   let n = 0;
   const solid = (s) => { out.solids.push({ id: s.id || `p${n++}`, tag: 'solid', yaw: 0, ...s }); };

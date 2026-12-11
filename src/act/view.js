@@ -13,8 +13,8 @@ import { createFigure } from './figure.js';
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 export const FOE_LOOK = {
   dummy: { color: '#d4b98c', weapon: null },
-  brute: { color: '#cf8f7c', weapon: 'hammer' },
-  skirmisher: { color: '#8faed1', weapon: 'sword' },
+  brute: { color: '#cf8f7c', weapon: 'blade' },
+  skirmisher: { color: '#8faed1', weapon: 'blade' },
   archer: { color: '#a3c48d', weapon: 'bow' },
 };
 
@@ -123,8 +123,7 @@ export function createView(canvas, level, { combat = null, lib } = {}) {
   const labels = new THREE.Group(); scene.add(labels);
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
 
-  // the hero carries every weapon and the shield; the figure shows the ones equipped (anim.gear)
-  const hero = createFigure(lib, combat ? { weapon: 'sword', all: true } : {}); scene.add(hero.root);
+  const hero = createFigure(lib, { weapon: combat ? 'blade' : null }); scene.add(hero.root);
   // the foes: a mannequin, a shadow and a health bar each
   const foes = (combat?.foes || []).map((f) => {
     const look = FOE_LOOK[f.type] || {};

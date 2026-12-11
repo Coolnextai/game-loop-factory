@@ -13,18 +13,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .views button { text-align: left; border: 0; background: #eef1f4; border-radius: 5px; padding: 3px 8px; font: inherit; color: inherit; cursor: pointer; }
 .views .bar { display: flex; gap: 6px; align-items: center; }
 .views button.head { background: none; font-weight: 700; padding: 2px 4px; flex: 1; }
-.views button.feel-btn, .views button.bench-btn, .views button.gear-btn { font-weight: 700; background: #dfe5ea; }
-.views button.feel-btn.on, .views button.bench-btn.on, .views button.gear-btn.on { background: #2f6fb3; color: #fff; }
-/* the equipment panel: main hand, off hand */
-.gear { top: 58px; right: 10px; width: 330px; max-height: calc(100% - 68px); overflow-y: auto; pointer-events: auto; z-index: 3; background: #f9fafb; }
-.gear[hidden] { display: none; }
-.gear .g { font-weight: 700; color: #4a535c; margin: 4px 0 3px; font-size: 12px; }
-.gear .row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
-.gear .row button { text-align: left; border: 0; border-radius: 6px; padding: 7px 9px; background: #eef1f4; font: inherit; color: inherit; cursor: pointer; }
-.gear .row button span { display: block; font-size: 12px; color: #5a636c; }
-.gear .row button.on { background: #2f6fb3; color: #fff; } .gear .row button.on span { color: #dce8f5; }
-.gear .row button:disabled { opacity: 0.4; cursor: default; }
-.gear .dim { font-size: 12px; color: #6a737d; }
+.views button.feel-btn, .views button.bench-btn { font-weight: 700; background: #dfe5ea; }
+.views button.feel-btn.on, .views button.bench-btn.on { background: #2f6fb3; color: #fff; }
 .feel { top: 58px; right: 10px; width: 330px; max-height: calc(100% - 68px); overflow-y: auto; pointer-events: auto; z-index: 3; }
 .feel[hidden] { display: none; }
 .feel .row { display: flex; gap: 6px; margin: 4px 0 8px; }

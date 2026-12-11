@@ -13,9 +13,6 @@ export function createPhysics(R, level) {
   // ground under the feet, ledges, the camera) look through them
   const bodies = new Set();
   const notBody = (c) => !bodies.has(c.handle);
-  // the level's solids alone: no bodies, no movers (they come and go: the map of where a foe can
-  // walk does not keep them)
-  const fixedOnly = (c) => !bodies.has(c.handle) && !info.get(c.handle)?.mover;
 
   for (const s of level.solids) {
     let desc;
@@ -76,18 +73,18 @@ export function createPhysics(R, level) {
       };
     },
 
-    /** How far a ball of radius r can travel from origin along dir (unit) before touching something (fixed: the level's solids alone). */
-    sweepBall(origin, dir, max, r, exclude = null, fixed = false) {
-      const hit = world.castShape(v3(origin), { x: 0, y: 0, z: 0, w: 1 }, v3(dir), new R.Ball(r), 0, max, false, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, fixed ? fixedOnly : notBody);
+    /** How far a ball of radius r can travel from origin along dir (unit) before touching something. */
+    sweepBall(origin, dir, max, r, exclude = null) {
+      const hit = world.castShape(v3(origin), { x: 0, y: 0, z: 0, w: 1 }, v3(dir), new R.Ball(r), 0, max, false, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, notBody);
       return hit ? hit.time_of_impact ?? hit.timeOfImpact : max;
     },
 
-    /** Does an upright cylinder body (feet at p) overlap anything (fixed: any of the level's solids)? */
-    bodyBlocked(p, radius, height, exclude = null, fixed = false) {
+    /** Does an upright cylinder body (feet at p) overlap anything? */
+    bodyBlocked(p, radius, height, exclude = null) {
       let blocked = false;
       world.intersectionsWithShape(
         { x: p[0], y: p[1] + height / 2 + 0.03, z: p[2] }, { x: 0, y: 0, z: 0, w: 1 }, new R.Cylinder(height / 2 - 0.02, radius - 0.02),
-        () => { blocked = true; return false; }, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, fixed ? fixedOnly : undefined,
+        () => { blocked = true; return false; }, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined,
       );
       return blocked;
     },

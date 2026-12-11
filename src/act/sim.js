@@ -8,12 +8,12 @@ import { createCombat } from './combat.js';
 export const DT = 1 / 60;
 
 /** A level with the hero in it; with combat, its foes too (sc.cb) and run() steps the fight. */
-export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, combatTune, gear } = {}) {
+export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, combatTune } = {}) {
   const level = buildLevel(spec);
   const phys = createPhysics(R, level);
   const v = view ? level.views[view] : null;
   const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune });
-  const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune, ...(gear ? { gear } : {}) }) : null;
+  const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
   return { level, phys, ch, cb, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false } };
 }
 

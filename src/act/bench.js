@@ -14,8 +14,8 @@ import { FOES } from './combat.js';
 
 const DT = 1 / 60;
 const LOOKS = {
-  hero: { color: undefined, scale: 1, weapon: 'sword', all: true },
-  brute: { color: '#cf8f7c', scale: FOES.brute.scale, weapon: 'hammer' },
+  hero: { color: undefined, scale: 1, weapon: 'blade' },
+  brute: { color: '#cf8f7c', scale: FOES.brute.scale, weapon: 'blade' },
   skirmisher: { color: '#8faed1', scale: FOES.skirmisher.scale, weapon: 'blade' },
   archer: { color: '#a3c48d', scale: FOES.archer.scale, weapon: 'bow' },
 };
@@ -90,7 +90,7 @@ export function createMoveBench({ lib, bar, onOpen, onClose }) {
   function lookOf(m) { return LOOKS[m.look || 'hero']; }
   function figure(m) {
     const L = lookOf(m);
-    const f = createFigure(lib, { color: L.color, scale: L.scale, weapon: m.raw ? 'sword' : L.weapon, all: !!L.all });
+    const f = createFigure(lib, { color: L.color, scale: L.scale, weapon: m.raw ? 'blade' : L.weapon });
     gl.scene.add(f.root);
     return f;
   }
@@ -151,7 +151,7 @@ export function createMoveBench({ lib, bar, onOpen, onClose }) {
     const s = m.spec;
     if (s?.anim) {
       const r = blowRates(lib, s);
-      return `前摇 ${s.windup.toFixed(2)} 秒${s.hold ? `（其中顶点停 ${s.hold.toFixed(2)}）` : ''} · 出手 ${s.active.toFixed(2)} · 收招 ${s.recover.toFixed(2)}；片段 ${s.anim}，前摇按 ${r.windup.toFixed(2)} 倍速放`;
+      return `前摇 ${s.windup.toFixed(2)} 秒 · 出手 ${s.active.toFixed(2)} · 收招 ${s.recover.toFixed(2)}；片段 ${s.anim}，前摇按 ${r.windup.toFixed(2)} 倍速放`;
     }
     const legend = [...new Set((m.phases || []).map((p) => p[2]))].map((k) => PHASE_NAMES[k]).join('、');
     return legend ? `进度条上标了：${legend}` : '';

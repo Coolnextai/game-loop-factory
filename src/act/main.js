@@ -3,7 +3,6 @@
 // and drawn every frame with every body's position interpolated between steps.
 //   ?level=gym      which levels/<name>.json to load
 //   ?view=stairs    start at an anchor
-//   ?gear=hammer    what the hero fights with (sword | hammer | fists, +shield: sword+shield)
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
@@ -16,7 +15,6 @@ import { createHud } from './hud.js';
 import { createFeelPanel } from './feel.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
-import { createGearPanel, startGear } from './gear.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -34,7 +32,7 @@ await RAPIER.init();
 const level = buildLevel(spec);
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
-const cb = createCombat(phys, level, { hero: ch, gear: startGear(params, level) });
+const cb = createCombat(phys, level, { hero: ch });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
 const view = createView(canvas, level, { combat: cb, lib });
@@ -62,9 +60,8 @@ function goTo(id) {
 }
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); fresh(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 const hud = createHud(level, { onView: goTo, onSpawn: goHome, build });
-const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => { hud.fold(false); if (gear.open) gear.toggle(); } });
-const gear = createGearPanel({ cb, bar: hud.bar, say: (t) => hud.flash(t), onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
-const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); if (gear.open) gear.toggle(); } });
+const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
+const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
 if (params.get('view')) goTo(params.get('view'));
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });

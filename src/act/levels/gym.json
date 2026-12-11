@@ -1,7 +1,6 @@
 {
   "name": "测试场",
   "spawn": [0, 0, -3],
-  "gear": { "main": "sword", "off": "shield" },
   "spawnYaw": 0,
   "killY": -20,
   "pieces": [
@@ -9,7 +8,6 @@
     { "kind": "box", "id": "ground-n", "at": [0, -4, 47], "size": [120, 4, 26], "tag": "ground" },
     { "kind": "box", "id": "ground-w", "at": [-37, -4, 28], "size": [46, 4, 12], "tag": "ground" },
     { "kind": "box", "id": "ground-e", "at": [29, -4, 28], "size": [62, 4, 12], "tag": "ground" },
-    { "kind": "box", "id": "ground-ss", "at": [0, -4, -75], "size": [60, 4, 30], "tag": "ground" },
 
     { "kind": "label", "at": [0, 3.2, 4], "text": "台阶" },
     { "kind": "stairs", "at": [-8, 0, 4], "steps": 4, "rise": 0.1, "run": 0.45, "width": 2.6, "landing": 2, "label": "0.1m" },
@@ -113,15 +111,7 @@
     { "kind": "foe", "type": "skirmisher", "id": "brawl-s1", "at": [38, 0, -47], "yaw": 0 },
     { "kind": "foe", "type": "skirmisher", "id": "brawl-s2", "at": [46, 0, -47], "yaw": 0 },
     { "kind": "foe", "type": "brute", "id": "brawl-b", "at": [42, 0, -51], "yaw": 0 },
-    { "kind": "foe", "type": "archer", "id": "brawl-a", "at": [42, 0, -57], "yaw": 0 },
-
-    { "kind": "label", "at": [-10, 2.4, -78], "text": "绕路：矮墙 1m" },
-    { "kind": "box", "at": [-10, 0, -78], "size": [10, 1, 0.4] },
-    { "kind": "foe", "type": "skirmisher", "id": "detour-wall", "at": [-10, 0, -82], "yaw": 0 },
-    { "kind": "label", "at": [10, 3.4, -82], "text": "绕路：高台 1.2m，坡在后面" },
-    { "kind": "box", "at": [10, 0, -78], "size": [7, 1.2, 7] },
-    { "kind": "ramp", "at": [10, 0, -83], "size": [2.6, 1.2, 3] },
-    { "kind": "foe", "type": "brute", "id": "detour-high", "at": [10, 0, -68], "yaw": 180 }
+    { "kind": "foe", "type": "archer", "id": "brawl-a", "at": [42, 0, -57], "yaw": 0 }
   ],
   "views": {
     "start": { "at": [0, 0, -3], "yaw": 0, "name": "起点" },
@@ -140,8 +130,6 @@
     "brute": { "at": [-38, 0, -37], "yaw": 180, "name": "莽汉" },
     "skirm": { "at": [-14, 0, -37], "yaw": 180, "name": "游击" },
     "archer": { "at": [14, 0, -34], "yaw": 180, "name": "射手" },
-    "brawl": { "at": [42, 0, -36], "yaw": 180, "name": "群战" },
-    "detourWall": { "at": [-10, 0, -74.5], "yaw": 180, "name": "绕墙" },
-    "detourHigh": { "at": [10, 1.2, -78], "yaw": 0, "name": "上高台" }
+    "brawl": { "at": [42, 0, -36], "yaw": 180, "name": "群战" }
   }
 }
