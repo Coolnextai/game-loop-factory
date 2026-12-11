@@ -1,7 +1,11 @@
 // A whitebox mannequin (boxes on a joint hierarchy, 1.8 m, facing +z) and
 // procedural poses for every state of the controller. Each frame the pose
-// function gives target joint angles; the joints ease toward them, so states
-// blend into each other without keyframes.
+// function gives target joint angles and every joint follows its target on a
+// damped spring, so states blend without keyframes and the body carries
+// through a little past where it stops (arms most, legs least): that lag and
+// settle is most of what reads as weight. On top of the poses the body leans
+// into acceleration and back from braking, banks into turns at speed, keeps
+// its head level, and sinks on landing as deep as the impact was hard.
 import * as THREE from 'three';
 
 const BODY = '#eeeeee'; const DARK = '#3a3f45'; const LIMB = '#d9dde2';
@@ -45,17 +49,24 @@ export function createMannequin() {
   // the hero's left is +x when facing +z
   const L = { ...arm(1), ...leg(1) }; const Rt = { ...arm(-1), ...leg(-1) };
 
-  const cur = neutral();
+  const cur = neutral(); const vel = Object.fromEntries(Object.keys(cur).map((k) => [k, 0]));
+  const gaitState = { phase: 0 };
   return {
     root,
     /** Poses the mannequin for the controller's anim and facing. */
     update(anim, dt) {
-      const want = poseFor(anim);
-      const k = 1 - Math.exp(-dt * (anim.pose === 'landHard' || anim.pose === 'land' ? 30 : 18));
-      for (const key of Object.keys(cur)) cur[key] += (want[key] - cur[key]) * k;
+      const want = poseFor(anim, gaitState, dt);
+      const hard = anim.pose === 'landHard' || anim.pose === 'land' || anim.pose === 'skid';
+      // springs, in small steps so a long frame cannot blow them up
+      const n = Math.max(1, Math.ceil(dt / (1 / 120))); const h = dt / n;
+      for (const key of Object.keys(cur)) {
+        const [w0, z] = SPRING[springOf(key)]; const w = hard ? w0 * 1.5 : w0;
+        for (let i = 0; i < n; i++) { vel[key] += (w * w * (want[key] - cur[key]) - 2 * z * w * vel[key]) * h; cur[key] += vel[key] * h; }
+      }
       body.position.y = HIPS + cur.hipY; body.position.z = cur.hipZ;
       body.rotation.x = cur.pitch; body.rotation.z = cur.roll;
-      spine.rotation.x = cur.lean; neck.rotation.x = cur.head;
+      // the head stays level: it takes back most of the lean
+      spine.rotation.x = cur.lean; neck.rotation.x = cur.head - 0.7 * cur.lean;
       for (const [s, P] of [['l', L], ['r', Rt]]) {
         const side = s === 'l' ? 1 : -1;
         P.sh.rotation.x = -cur[`${s}Sh`]; P.sh.rotation.z = side * cur[`${s}ShOut`];
@@ -78,6 +89,25 @@ function neutral() {
   };
 }
 
+// spring per joint group: [natural frequency (rad/s), damping ratio]; lower damping overshoots more
+const SPRING = { legs: [24, 0.85], arms: [13, 0.5], hips: [15, 0.5], body: [12, 0.65] };
+const springOf = (key) => (/Hip|Knee|Ank/.test(key) ? 'legs' : /Sh|El/.test(key) ? 'arms' : key === 'hipY' || key === 'hipZ' ? 'hips' : 'body');
+
+// one gait for every speed: stride, swing and bounce grow with speed, so walk, run and sprint
+// blend without a pop; the phase advances with the distance the stride covers
+const GAIT = [ // speed m/s, stride m per cycle (two steps), hip swing, knee, arm swing, elbow, lean, bob
+  [0.0, 1.1, 0.25, 0.4, 0.15, 0.2, 0.02, 0.01],
+  [2.2, 1.6, 0.45, 0.7, 0.35, 0.25, 0.05, 0.03],
+  [5.5, 3.0, 0.85, 1.5, 0.85, 1.3, 0.16, 0.06],
+  [8.0, 3.8, 1.05, 1.8, 1.1, 1.5, 0.28, 0.075],
+];
+function gaitAt(speed) {
+  let i = 0; while (i < GAIT.length - 2 && speed > GAIT[i + 1][0]) i++;
+  const a = GAIT[i]; const b = GAIT[i + 1]; const u = Math.max(0, Math.min(1, (speed - a[0]) / (b[0] - a[0])));
+  const m = a.map((v, j) => v + (b[j] - v) * u);
+  return { stride: m[1], A: m[2], K: m[3], arm: m[4], el: m[5], lean: m[6], bob: m[7] };
+}
+
 function gait(p, phase, { A, K, arm, el, lean, bob }) {
   const s = Math.sin(phase); const c = Math.cos(phase);
   p.lHip = A * s; p.rHip = -A * s;
@@ -88,15 +118,22 @@ function gait(p, phase, { A, K, arm, el, lean, bob }) {
   return p;
 }
 
-function poseFor(a) {
+function poseFor(a, g, dt) {
   const p = neutral();
   const t = a.t;
+  const moving = ['walk', 'run', 'sprint'].includes(a.pose);
+  if (moving) { const G = gaitAt(a.speed); g.phase += (a.speed / G.stride) * Math.PI * 2 * dt; }
   switch (a.pose) {
     case 'idle':
-      p.lean = 0.02 + 0.015 * Math.sin(t * 1.8); p.lShOut = p.rShOut = 0.1; break;
-    case 'walk': gait(p, a.dist / 1.4 * Math.PI * 2, { A: 0.45, K: 0.7, arm: 0.35, el: 0.25, lean: 0.05, bob: 0.03 }); break;
-    case 'run': gait(p, a.dist / 2.6 * Math.PI * 2, { A: 0.8, K: 1.5, arm: 0.85, el: 1.3, lean: 0.2, bob: 0.06 }); break;
-    case 'sprint': gait(p, a.dist / 3.3 * Math.PI * 2, { A: 1.0, K: 1.8, arm: 1.1, el: 1.5, lean: 0.35, bob: 0.07 }); break;
+      // breathing and a slow shift of weight from foot to foot
+      p.lean = 0.02 + 0.015 * Math.sin(t * 1.8); p.lShOut = p.rShOut = 0.1;
+      p.roll = 0.025 * Math.sin(t * 0.7); p.hipY = -0.008 * (1 + Math.sin(t * 1.8));
+      p.lKnee = 0.05 + 0.06 * Math.max(0, Math.sin(t * 0.7)); p.rKnee = 0.05 + 0.06 * Math.max(0, -Math.sin(t * 0.7)); break;
+    case 'walk': case 'run': case 'sprint': gait(p, g.phase, gaitAt(a.speed)); break;
+    case 'skid':
+      // feet planted ahead, body back, arms out: braking hard before turning round
+      p.hipY = -0.16; p.lean = -0.25; p.lHip = 0.75; p.lKnee = 0.35; p.lAnk = 0.25; p.rHip = -0.1; p.rKnee = 1.0; p.rAnk = -0.3;
+      p.lSh = 0.6; p.rSh = -0.2; p.lShOut = p.rShOut = 0.55; p.lEl = p.rEl = 0.5; break;
     case 'crouch':
     case 'crouchWalk': {
       const ph = a.dist / 1.0 * Math.PI * 2; const m = a.pose === 'crouchWalk' ? 1 : 0;
@@ -106,16 +143,29 @@ function poseFor(a) {
       p.lAnk = p.rAnk = -0.7; p.lSh = p.rSh = 0.4; p.lEl = p.rEl = 0.9; break;
     }
     case 'jump':
-      p.lHip = 1.1; p.lKnee = 1.5; p.rHip = -0.15; p.rKnee = 0.5; p.rAnk = -0.4;
-      p.lSh = 2.3; p.rSh = 1.6; p.lEl = p.rEl = 0.4; p.lean = 0.05; break;
+      if (a.jumpT < 0.1) {
+        // the push: legs straighten under the body, arms swing up
+        p.lHip = 0.25; p.lKnee = 0.15; p.lAnk = -0.6; p.rHip = -0.3; p.rKnee = 0.2; p.rAnk = -0.7;
+        p.lSh = 1.4; p.rSh = 1.1; p.lEl = p.rEl = 0.5; p.lean = 0.12; p.hipY = 0.03;
+      } else {
+        // tucked at the top
+        p.lHip = 1.1; p.lKnee = 1.5; p.rHip = -0.15; p.rKnee = 0.5; p.rAnk = -0.4;
+        p.lSh = 2.3; p.rSh = 1.6; p.lEl = p.rEl = 0.4; p.lean = 0.05;
+      }
+      break;
     case 'fall': {
       const w = Math.sin(t * 9) * 0.12;
-      p.lHip = 0.45; p.lKnee = 0.7; p.rHip = 0.1; p.rKnee = 0.4;
+      // legs reach for the ground as it comes close
+      const reach = Math.max(0, Math.min(1, (1.5 - a.below) / 1.2));
+      p.lHip = 0.45 - 0.25 * reach; p.lKnee = 0.7 - 0.4 * reach; p.rHip = 0.1 + 0.15 * reach; p.rKnee = 0.4 - 0.1 * reach; p.lAnk = p.rAnk = -0.2 * reach;
       p.lSh = 0.4 + w; p.rSh = 0.4 - w; p.lShOut = p.rShOut = 1.15; p.lEl = p.rEl = 0.35; break;
     }
-    case 'land':
-      p.hipY = -0.22; p.lean = 0.3; p.lHip = p.rHip = 0.75; p.lKnee = p.rKnee = 1.3; p.lAnk = p.rAnk = -0.5;
-      p.lSh = p.rSh = 0.5; p.lEl = p.rEl = 0.4; break;
+    case 'land': {
+      // as deep as the impact was hard
+      const d = Math.max(0.35, Math.min(1, (a.impact - 3) / 9));
+      p.hipY = -0.26 * d; p.lean = 0.32 * d; p.lHip = p.rHip = 0.8 * d; p.lKnee = p.rKnee = 1.4 * d; p.lAnk = p.rAnk = -0.55 * d;
+      p.lSh = p.rSh = 0.5 * d; p.lEl = p.rEl = 0.4; break;
+    }
     case 'landHard':
       p.hipY = -0.48; p.lean = 0.7; p.lHip = p.rHip = 1.35; p.lKnee = p.rKnee = 2.2; p.lAnk = p.rAnk = -0.8;
       p.lSh = 1.0; p.rSh = 0.7; p.lEl = p.rEl = 0.2; p.head = -0.3; break;
@@ -165,7 +215,13 @@ function poseFor(a) {
     }
     default: break;
   }
-  // lean into turns while moving fast
-  if (['run', 'sprint'].includes(a.pose)) p.roll = Math.max(-0.25, Math.min(0.25, -a.turn * 0.05));
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  if (moving || a.pose === 'idle' || a.pose === 'crouchWalk') {
+    // lean into speeding up, back from slowing down; the knees take a hard brake
+    p.lean += clamp(a.acc * 0.022, -0.3, 0.28);
+    if (a.acc < -10) { p.lKnee += 0.25; p.rKnee += 0.25; p.hipY -= 0.04; }
+  }
+  // bank into a turn as hard as the turn pulls (speed times turn rate)
+  if (moving) p.roll = clamp(-a.speed * a.turn * 0.012, -0.3, 0.3);
   return p;
 }

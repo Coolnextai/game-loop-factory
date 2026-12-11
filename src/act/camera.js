@@ -1,6 +1,10 @@
 // Free third-person camera: orbits the hero at the player's yaw and pitch,
 // follows smoothly (looser vertically, so jumps do not bob the view), pulls
 // in when a wall or ceiling is between it and the hero, and eases back out.
+// The follow lags a little, so a start and a stop show on screen as the hero
+// moving in the frame. When the player leaves the view alone for a moment,
+// a hero running across it slowly drags the view round behind them, as if
+// on a leash (leash 1 is a full leash, 0 none).
 // No rendering and no DOM here: it returns a position and a look-at point.
 //
 // update(dt, { target: [x, y, z] (feet), focusHeight, look: [dYaw, dPitch], zoom }) -> { pos, look }
@@ -8,7 +12,8 @@
 export const CAMERA = {
   dist: 5.2, minDist: 1.6, maxDist: 12, pitch: 0.28, minPitch: -1.1, maxPitch: 1.25,
   height: 1.55, // the point looked at, above the feet
-  followXZ: 14, followUp: 7, followDown: 14, // 1/s, how fast the focus catches the hero
+  followXZ: 9, followUp: 7, followDown: 14, // 1/s, how fast the focus catches the hero
+  leash: 0.5, leashAfter: 0.8, // how much the view swings after a hero crossing it; seconds of no look input first
   ballR: 0.22, margin: 0.08, outRate: 5, // collision ball radius; pull-in margin; ease-out rate (1/s)
   nearHero: 0.9, // closer than this, the hero is hidden by the view (camera inside the head)
 };
@@ -16,12 +21,12 @@ export const CAMERA = {
 export function createFollowCamera(phys, { exclude = null, tune = {} } = {}) {
   const C = { ...CAMERA, ...tune };
   const cam = {
-    C, yaw: 0, pitch: C.pitch, dist: C.dist, cur: C.dist,
+    C, yaw: 0, pitch: C.pitch, dist: C.dist, cur: C.dist, idle: 0, last: null,
     focus: null, pos: [0, 0, 0], look: [0, 0, 0],
   };
 
   cam.reset = ({ target, yaw = cam.yaw, pitch = C.pitch, dist = C.dist, focusHeight = C.height }) => {
-    cam.yaw = yaw; cam.pitch = pitch; cam.dist = dist; cam.cur = dist;
+    cam.yaw = yaw; cam.pitch = pitch; cam.dist = dist; cam.cur = dist; cam.last = null;
     cam.focus = [target[0], target[1] + focusHeight, target[2]];
     place(true);
   };
@@ -42,6 +47,14 @@ export function createFollowCamera(phys, { exclude = null, tune = {} } = {}) {
 
   cam.update = (dt, { target, focusHeight = C.height, look = [0, 0], zoom = 0 }) => {
     cam.yaw += look[0];
+    // leash: the hero's sideways motion across the view turns it, once the player lets go of it
+    cam.idle = look[0] || look[1] ? 0 : cam.idle + dt;
+    if (cam.last && dt > 0 && cam.idle > C.leashAfter && C.leash > 0) {
+      const vx = (target[0] - cam.last[0]) / dt; const vz = (target[2] - cam.last[2]) / dt;
+      const across = vx * -Math.cos(cam.yaw) + vz * Math.sin(cam.yaw); // toward the view's right
+      cam.yaw -= C.leash * across / Math.max(2, cam.cur) * dt;
+    }
+    cam.last = [...target];
     cam.pitch = Math.min(C.maxPitch, Math.max(C.minPitch, cam.pitch + look[1]));
     cam.dist = Math.min(C.maxDist, Math.max(C.minDist, cam.dist * Math.exp(zoom)));
     const want = [target[0], target[1] + focusHeight, target[2]];

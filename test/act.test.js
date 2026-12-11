@@ -128,7 +128,53 @@ test('abilities: measured from the controller, in a sane order', () => {
   const a = measureAbilities(R);
   assert.ok(a.stepUp >= 0.28 && a.stepUp <= 0.45, `step ${a.stepUp}`);
   near(a.maxSlope, 46, 2, 'slope');
-  assert.ok(a.tapJumpHeight > 0.5 && a.tapJumpHeight < a.jumpHeight, 'a tap jumps lower than a held jump');
+  near(a.jumpHeight, 1.2, 0.05, 'the jump reaches its set height');
   assert.ok(a.runGap > 2.5 && a.sprintGap > a.runGap, 'sprinting jumps further');
   assert.ok(a.stepUp < a.vault && a.vault < a.climbOnto, 'step < vault < climb');
+});
+
+// feel: the numbers a player feels, checked where they are set
+const flat = { name: 'flat', spawn: [0, 0, 0], killY: -10, pieces: [{ kind: 'box', at: [0, -1, 0], size: [400, 1, 400] }] };
+const speedOf = (ch) => Math.hypot(ch.vel[0], ch.vel[2]);
+
+test('feel: one jump height, however long the button is held', () => {
+  const peak = (hold) => { const sc = makeScene(R, flat, { at: [0, 0, 0] }); let p = 0; run(sc, 1.2, (t, ch) => { p = Math.max(p, ch.feet[1]); return { jump: t < hold }; }); return p; };
+  near(peak(1 / 60), peak(0.6), 0.01, 'a tap and a hold');
+});
+
+test('feel: a run builds up and winds down instead of switching on and off', () => {
+  const sc = makeScene(R, flat, { at: [0, 0, 0], yaw: 0 });
+  const T = sc.ch.T; let reached = null; let stopped = null; let from = null;
+  run(sc, 2.5, (t, ch) => {
+    if (reached == null && speedOf(ch) >= T.run - 0.05) reached = t;
+    if (t < 1.5) return { move: [0, 1] };
+    if (from == null) from = ch.feet[2];
+    if (stopped == null && speedOf(ch) < 0.05) stopped = { t: t - 1.5, d: ch.feet[2] - from };
+    return {};
+  });
+  near(reached, T.runUp, 0.05, 'standing to a run');
+  near(stopped.t, T.stopTime, 0.05, 'a run to standing');
+  assert.ok(stopped.d > 0.4 && stopped.d < 1, `slides to a stop over ${stopped.d.toFixed(2)} m`);
+});
+
+test('feel: a diagonal is exactly as fast as straight ahead', () => {
+  const go = (move) => { const sc = makeScene(R, flat, { at: [0, 0, 0], yaw: Math.atan2(move[0], move[1]) * 180 / Math.PI }); run(sc, 1.5, () => ({ move })); return speedOf(sc.ch); };
+  near(go([Math.SQRT1_2, Math.SQRT1_2]), go([0, 1]), 1e-6, 'diagonal vs straight');
+});
+
+test('feel: a run turns in an arc, and a U-turn brakes before it goes back', () => {
+  const sc = makeScene(R, flat, { at: [0, 0, 0], yaw: 0 });
+  run(sc, 1.2, () => ({ move: [0, 1] }));
+  const tr = []; run(sc, 1.2, (t, ch) => { tr.push({ t, vz: ch.vel[2], s: speedOf(ch) }); return { move: [0, -1] }; });
+  const back = tr.find((x) => x.vz < 0);
+  assert.ok(back.t > 0.15, `still going forward for ${back.t.toFixed(2)} s`);
+  assert.ok(Math.min(...tr.map((x) => x.s)) < 1, 'nearly stops to turn');
+  assert.ok(sc.ch.vel[2] < -5, 'then runs the other way');
+  // a 90 degree turn at a run keeps most of the speed and draws an arc
+  const sc2 = makeScene(R, flat, { at: [0, 0, 0], yaw: 0 });
+  run(sc2, 1.2, () => ({ move: [0, 1] }));
+  const z0 = sc2.ch.feet[2]; let minS = 99;
+  run(sc2, 0.6, (t, ch) => { minS = Math.min(minS, speedOf(ch)); return { move: [1, 0] }; });
+  assert.ok(minS > 4, `keeps its speed through the turn: ${minS.toFixed(2)}`);
+  assert.ok(sc2.ch.feet[2] - z0 > 0.5, 'carries on forward while turning');
 });

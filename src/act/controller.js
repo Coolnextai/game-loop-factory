@@ -11,9 +11,19 @@ import { DEG } from './level.js';
 export const MOVE = {
   radius: 0.3, height: 1.8, crouchHeight: 1.1, skin: 0.02,
   walk: 2.2, run: 5.5, sprint: 8.0, crouchSpeed: 1.8,
-  accel: 45, decel: 60, airAccel: 14, airDrag: 0.4,
-  turn: 14, turnAir: 5,
-  gravity: 26, fallMul: 1.5, jumpHeight: 1.3, jumpCut: 0.45, jumpMinHold: 0.09, maxFall: 34,
+  // the body's mass on the ground: a crisp first step (up to kick m/s at kickAccel), then
+  // runUp s from standing to a run, sprintUp s more to a sprint; stopTime s from a run to standing
+  kick: 1.6, kickAccel: 30, runUp: 0.32, sprintUp: 0.5, stopTime: 0.22,
+  // grip: how fast sideways sliding dies (m/s^2); turning slows with speed (rad/s standing, at a
+  // run, at a sprint), so a run turns in an arc. An input more than pivotAt degrees off the
+  // facing while moving faster than kick is a skid: brake to a stop, barely turning (skidTurn),
+  // then turn round where it stands. Slower than kick it sets off fully once the facing is within
+  // startFull degrees of the input, not at all beyond startNone (it turns first)
+  grip: 30, turnStill: 14, turnRun: 6.5, turnSprint: 4, skidTurn: 1.5, pivotAt: 100, startFull: 45, startNone: 120,
+  airAccel: 6, airDrag: 0.2, turnAir: 3.5,
+  // one jump height, reached in apexTime s; falling is fallMul times faster; inside apexBand m/s
+  // of the top gravity is apexMul of itself (a short float)
+  jumpHeight: 1.2, apexTime: 0.36, fallMul: 1.7, apexBand: 1.0, apexMul: 0.7, maxFall: 34,
   coyote: 0.12, buffer: 0.14,
   stepUp: 0.35, snap: 0.3, maxSlope: 46, slideAccel: 16, slideControl: 0.3,
   softLand: 5, hardLand: 15, softLandTime: 0.12, hardLandTime: 0.34,
@@ -25,6 +35,20 @@ export const MOVE = {
 };
 
 const hyp = (x, z) => Math.hypot(x, z);
+const lerp = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
+
+/** Numbers that follow from the tuning: gravity and take-off speed from the jump's height and time. */
+export function derived(T) {
+  const gravity = 2 * T.jumpHeight / (T.apexTime ** 2);
+  const jumpV = 2 * T.jumpHeight / T.apexTime;
+  const fallTime = Math.sqrt(2 * T.jumpHeight / (gravity * T.fallMul));
+  return {
+    gravity, jumpV, airTime: T.apexTime + fallTime,
+    runAccel: (T.run - T.kick) / Math.max(0.02, T.runUp - T.kick / T.kickAccel),
+    sprintAccel: (T.sprint - T.run) / Math.max(0.02, T.sprintUp),
+    decel: T.run / Math.max(0.02, T.stopTime),
+  };
+}
 const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 const ease = (u) => u * u * (3 - 2 * u);
 
@@ -45,10 +69,10 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     T, collider, kcc,
     feet: [...pos], vel: [0, 0, 0], yaw, mode: 'ground', crouch: false, grounded: false,
     ground: null, below: Infinity, slope: 0, onMover: null,
-    coyote: 0, buffer: 0, jumping: false, cut: false, land: 0, landHard: false, peakY: pos[1], fell: 0,
+    coyote: 0, buffer: 0, jumping: false, jumpT: 0, land: 0, landHard: false, impact: 0, peakY: pos[1], fell: 0,
     grabCool: 0, hang: null, mantle: null, climb: null, water: null, depth: 0,
     lastSafe: [...pos], safeT: 0, spawn: [...pos], spawnYaw: yaw,
-    anim: { pose: 'idle', speed: 0, dist: 0, vy: 0, t: 0, side: 0, up: 0, k: 0, turn: 0, wade: 0 },
+    anim: { pose: 'idle', speed: 0, dist: 0, vy: 0, t: 0, side: 0, up: 0, k: 0, turn: 0, wade: 0, acc: 0, impact: 0, jumpT: 0, below: 0 },
   };
 
   const hh = () => (ch.crouch ? hhCrouch : hhStand);
@@ -140,7 +164,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   function letGo(push = 1, up = 0) {
     const n = ch.hang?.n || ch.climb?.n || [0, 0, 0];
     ch.mode = 'air'; ch.hang = null; ch.climb = null; ch.grabCool = 0.4;
-    ch.vel = [n[0] * push, up, n[2] * push]; ch.jumping = up > 0; ch.cut = true; ch.peakY = ch.feet[1];
+    ch.vel = [n[0] * push, up, n[2] * push]; ch.jumping = up > 0; ch.jumpT = 0; ch.peakY = ch.feet[1];
   }
 
   function wallAhead(dir, y = 1.0) {
@@ -244,7 +268,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     const dvx = want[0] - ch.vel[0]; const dvz = want[1] - ch.vel[2];
     const dl = hyp(dvx, dvz); const mx = T.swimAccel * dt;
     if (dl > mx) { ch.vel[0] += dvx / dl * mx; ch.vel[2] += dvz / dl * mx; } else { ch.vel[0] = want[0]; ch.vel[2] = want[1]; }
-    if (mag > 0.1) ch.anim.turn = turnToward([mv[0], 0, mv[1]], T.turn * 0.6, dt);
+    if (mag > 0.1) ch.anim.turn = turnToward([mv[0], 0, mv[1]], T.turnStill * 0.5, dt);
     const res = kccMove([ch.vel[0] * dt, ch.vel[1] * dt, ch.vel[2] * dt]);
     ch.anim.dist += hyp(res.m[0], res.m[2]);
     if (mag > 0.3) {
@@ -265,22 +289,42 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     if (intent.crouch && wasGrounded) setCrouch(true);
     else if (ch.crouch) setCrouch(false);
 
+    const D = derived(T);
     // target ground speed
     let base = ch.crouch ? T.crouchSpeed : intent.sprint ? T.sprint : T.run;
     if (intent.walk) base = Math.min(base, T.walk);
     let target = dir ? base * Math.min(1, mag) : 0;
     if (ch.depth > T.wadeDepth) target *= T.wade;
-    if (ch.land > 0 && ch.landHard) target *= 0.2;
+    if (ch.land > 0) target *= ch.landHard ? 0.2 : 0.7;
     const steep = wasGrounded && ch.slope > T.maxSlope * DEG;
     if (steep) target *= T.slideControl;
     const want = dir ? [dir[0] * target, dir[2] * target] : [0, 0];
 
     // horizontal velocity
-    const vx = ch.vel[0]; const vz = ch.vel[2];
-    if (wasGrounded) {
+    const vx = ch.vel[0]; const vz = ch.vel[2]; const speed = hyp(vx, vz);
+    if (wasGrounded && !steep) {
+      // the body turns first, slower the faster it goes; it runs where it faces
+      const offFrom = (f) => (dir ? Math.acos(Math.max(-1, Math.min(1, f[0] * dir[0] + f[2] * dir[2]))) / DEG : 0);
+      ch.skid = dir != null && offFrom(facing()) > T.pivotAt && speed > T.kick;
+      const turnRate = ch.skid ? T.skidTurn : speed < T.run ? lerp(T.turnStill, T.turnRun, speed / T.run) : lerp(T.turnRun, T.turnSprint, (speed - T.run) / (T.sprint - T.run));
+      ch.anim.turn = dir ? turnToward(dir, turnRate, dt) : 0;
+      const f = facing(); const off = offFrom(f);
+      const tgt = ch.skid ? 0 : speed > T.kick ? target : target * lerp(1, 0, (off - T.startFull) / (T.startNone - T.startFull));
+      // along the facing: speed up (crisp first step, then the run, then the sprint) or brake
+      let along = vx * f[0] + vz * f[2];
+      const side = [vx - along * f[0], vz - along * f[2]];
+      if (along < tgt) {
+        const a = along < T.kick ? T.kickAccel : along < T.run ? D.runAccel : D.sprintAccel;
+        along = Math.min(tgt, along + a * dt);
+      } else along = Math.max(tgt, along - D.decel * dt);
+      // across it: the feet grip
+      const sl = hyp(side[0], side[1]); const keep = sl > 0 ? Math.max(0, sl - T.grip * dt) / sl : 0;
+      ch.vel[0] = f[0] * along + side[0] * keep; ch.vel[2] = f[2] * along + side[1] * keep;
+    } else if (wasGrounded) {
+      ch.skid = false;
+      // a slope too steep to stand on: little control, the slope pulls
       const dvx = want[0] - vx; const dvz = want[1] - vz; const dl = hyp(dvx, dvz);
-      const speeding = hyp(want[0], want[1]) >= hyp(vx, vz) && (want[0] * vx + want[1] * vz) >= 0;
-      const mx = (speeding ? T.accel : T.decel) * dt;
+      const mx = D.decel * dt;
       if (dl > mx) { ch.vel[0] += dvx / dl * mx; ch.vel[2] += dvz / dl * mx; } else { ch.vel[0] = want[0]; ch.vel[2] = want[1]; }
     } else if (dir) {
       // air: steer toward the input, never faster than the larger of the take-off speed and the target
@@ -296,8 +340,9 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       ch.vel[0] += n[0] / nl * T.slideAccel * dt; ch.vel[2] += n[2] / nl * T.slideAccel * dt;
     }
 
-    // facing
-    if (dir && !steep) ch.anim.turn = turnToward(dir, wasGrounded ? T.turn : T.turnAir, dt); else ch.anim.turn = 0;
+    // facing in the air (on the ground it turned above)
+    if (!wasGrounded) ch.anim.turn = dir ? turnToward(dir, T.turnAir, dt) : 0;
+    else if (steep) ch.anim.turn = 0;
 
     // jumping: buffered, with coyote time; a low wall in front is vaulted instead
     if (wasGrounded) ch.coyote = T.coyote; else ch.coyote -= dt;
@@ -307,16 +352,17 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
         if (low) { ch.buffer = 0; startMantle(low, 'vault'); return; }
       }
       if (!ch.crouch || setCrouch(false)) {
-        ch.vel[1] = Math.sqrt(2 * T.gravity * T.jumpHeight);
-        ch.jumping = true; ch.cut = false; ch.buffer = 0; ch.coyote = 0; ch.peakY = ch.feet[1]; ch.jumpT = 0;
+        // one height for every jump, however long the button is held
+        ch.vel[1] = D.jumpV;
+        ch.jumping = true; ch.buffer = 0; ch.coyote = 0; ch.peakY = ch.feet[1]; ch.jumpT = 0;
       }
     }
-    // a short tap still gives a real hop: the cut comes only after the minimum hold
-    if (ch.jumping) ch.jumpT = (ch.jumpT || 0) + dt;
-    if (ch.jumping && !intent.jump && ch.vel[1] > 0 && !ch.cut && ch.jumpT >= T.jumpMinHold) { ch.vel[1] *= T.jumpCut; ch.cut = true; }
+    if (ch.jumping) ch.jumpT += dt;
     const rising = ch.vel[1] > 0;
+    const vyStart = ch.vel[1];
     if (!wasGrounded || rising || steep) {
-      ch.vel[1] -= T.gravity * (ch.vel[1] > 0 ? 1 : T.fallMul) * dt;
+      const float = ch.jumping && Math.abs(ch.vel[1]) < T.apexBand;
+      ch.vel[1] -= D.gravity * (float ? T.apexMul : ch.vel[1] > 0 ? 1 : T.fallMul) * dt;
       if (ch.vel[1] < -T.maxFall) ch.vel[1] = -T.maxFall;
     } else ch.vel[1] = 0;
 
@@ -326,7 +372,8 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       const to = [ch.feet[0] + d[0], ch.feet[1] + d[1], ch.feet[2] + d[2]];
       if (!phys.bodyBlocked(to, T.radius, height(), collider)) setFeet(to); else kccMove(d);
     }
-    const want3 = [ch.vel[0] * dt, wasGrounded && !rising && !steep ? 0 : ch.vel[1] * dt, ch.vel[2] * dt];
+    // the step's average vertical speed (exact under constant gravity: the jump reaches its height)
+    const want3 = [ch.vel[0] * dt, wasGrounded && !rising && !steep ? 0 : (vyStart + ch.vel[1]) / 2 * dt, ch.vel[2] * dt];
     const vyBefore = ch.vel[1];
     const res = kccMove(want3);
 
@@ -351,7 +398,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     if (ch.grounded) {
       if (!wasGrounded) {
         const impact = -vyBefore;
-        ch.fell = ch.peakY - ch.feet[1];
+        ch.fell = ch.peakY - ch.feet[1]; ch.impact = impact;
         if (impact > T.hardLand) { ch.land = T.hardLandTime; ch.landHard = true; } else if (impact > T.softLand) { ch.land = T.softLandTime; ch.landHard = false; }
       }
       ch.vel[1] = 0; ch.jumping = false; ch.peakY = ch.feet[1];
@@ -411,7 +458,11 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     const a = ch.anim;
     // what the body actually did: pushing into a wall is standing still
     const sp = ch.mode === 'swim' ? hyp(ch.vel[0], ch.vel[2]) : Math.min(hyp(ch.vel[0], ch.vel[2]), ch.moved ?? 0);
+    // forward acceleration, smoothed: the body leans into it and back from braking
+    const accNow = dt > 0 ? (sp - a.speed) / dt : 0;
+    a.acc += (accNow - a.acc) * (1 - Math.exp(-dt * 14));
     a.speed = sp; a.vy = ch.vel[1]; a.wade = Math.min(1, ch.depth / T.swimDepth);
+    a.impact = ch.impact; a.jumpT = ch.jumping ? ch.jumpT : 99; a.below = ch.below;
     if (ch.mode === 'ground' || ch.mode === 'slide' || ch.mode === 'air') a.dist += sp * dt;
     let pose;
     switch (ch.mode) {
@@ -424,6 +475,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       default:
         if (ch.land > 0) pose = ch.landHard ? 'landHard' : 'land';
         else if (ch.crouch) pose = sp > 0.3 ? 'crouchWalk' : 'crouch';
+        else if (ch.skid) pose = 'skid';
         else pose = sp < 0.2 ? 'idle' : sp < 3.3 ? 'walk' : sp < 6.8 ? 'run' : 'sprint';
     }
     a.pose = pose;
@@ -431,7 +483,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
 
   ch.teleport = (p, yaw = ch.yaw) => {
     ch.mode = 'ground'; ch.hang = null; ch.mantle = null; ch.climb = null;
-    ch.vel = [0, 0, 0]; ch.jumping = false; ch.land = 0; ch.yaw = yaw;
+    ch.vel = [0, 0, 0]; ch.jumping = false; ch.land = 0; ch.yaw = yaw; ch.anim.acc = 0; ch.skid = false;
     if (ch.crouch) { ch.crouch = false; collider.setHalfHeight(hhStand); }
     setFeet(p); ch.peakY = p[1]; ch.grounded = false;
     kccMove([0, -0.05, 0]);

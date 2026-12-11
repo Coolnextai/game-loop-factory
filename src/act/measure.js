@@ -34,17 +34,13 @@ export function measureAbilities(R, tune = {}) {
     run(sc, 1.2, (t, ch) => { peak = Math.max(peak, ch.feet[1]); return { jump: t < 0.6 }; });
     return peak;
   })();
-  const tapHigh = (() => {
-    const sc = makeScene(R, level([]), { at: [0, 0, 0], tune }); let peak = 0;
-    run(sc, 1.2, (t, ch) => { peak = Math.max(peak, ch.feet[1]); return { jump: t < 1 / 60 }; });
-    return peak;
-  })();
 
   // running jump across a gap between two platforms 1 m high (take-off at the edge)
   const gap = (sprint) => highest(0.5, 8, (g) => {
     const pieces = [{ kind: 'box', at: [0, 0, 0], size: [3, 1, 20] }, { kind: 'box', at: [0, 0, 10 + g + 20], size: [3, 1, 40] }];
-    const ch = walkTo(pieces, [0, 1, -8], 4, (t, c) => ({ move: [0, 1], sprint, jump: c.feet[2] > 9.7 && c.feet[2] < 10 }));
-    return ch.feet[1] > 0.9;
+    // long enough to reach the edge and land; on the far side means across
+    const ch = walkTo(pieces, [0, 1, -8], 7, (t, c) => ({ move: [0, 1], sprint, jump: c.feet[2] > 9.7 && c.feet[2] < 10 }));
+    return ch.feet[1] > 0.9 && ch.feet[2] > 10 + g;
   }, 0.05);
 
   // a wall of height h ahead: on top after a jump (vault or hang and climb)?
@@ -59,7 +55,7 @@ export function measureAbilities(R, tune = {}) {
 
   const T = makeScene(R, level([]), { tune }).ch.T;
   return {
-    stepUp: step, maxSlope: slope, jumpHeight: jumpHigh, tapJumpHeight: tapHigh,
+    stepUp: step, maxSlope: slope, jumpHeight: jumpHigh,
     runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb,
     height: T.height, crouchHeight: T.crouchHeight, swimDepth: T.swimDepth,
     speeds: { walk: T.walk, run: T.run, sprint: T.sprint, crouch: T.crouchSpeed, swim: T.swim, climb: T.climb },
@@ -67,7 +63,7 @@ export function measureAbilities(R, tune = {}) {
 }
 
 export const ABILITY_NAMES = {
-  stepUp: ['直接走上的台阶', 'm'], maxSlope: ['能走上的坡', '°'], jumpHeight: ['原地跳高（按住）', 'm'], tapJumpHeight: ['原地跳高（点按）', 'm'],
+  stepUp: ['直接走上的台阶', 'm'], maxSlope: ['能走上的坡', '°'], jumpHeight: ['原地跳高', 'm'],
   runGap: ['跑跳过的沟', 'm'], sprintGap: ['冲刺跳过的沟', 'm'], vault: ['一跳翻上的矮墙', 'm'], climbOnto: ['跳起扒边再爬上的墙', 'm'],
   height: ['身高', 'm'], crouchHeight: ['蹲下高度（能钻的洞要高过它）', 'm'], swimDepth: ['水深超过它就游泳', 'm'],
 };

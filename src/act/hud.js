@@ -2,7 +2,7 @@
 // and the keys. Plain DOM over the canvas.
 
 export const POSE_NAMES = {
-  idle: '站立', walk: '走', run: '跑', sprint: '冲刺', crouch: '蹲', crouchWalk: '蹲走', jump: '起跳', fall: '下落',
+  idle: '站立', walk: '走', run: '跑', sprint: '冲刺', skid: '急停转身', crouch: '蹲', crouchWalk: '蹲走', jump: '起跳', fall: '下落',
   land: '落地', landHard: '重落地', slide: '滑坡', hang: '扒边', shimmy: '扒边横移', climbUp: '爬上去', vault: '翻越',
   climb: '攀爬', climbIdle: '攀住', swim: '游泳', tread: '踩水',
 };
@@ -10,10 +10,10 @@ export const POSE_NAMES = {
 const KEYS = [
   ['WASD / 方向键', '移动（镜头方向为前）'], ['鼠标', '转镜头（先点一下画面）'], ['滚轮', '镜头远近'],
   ['空格', '跳；贴着矮墙按是翻越'], ['Shift', '冲刺'], ['Ctrl / C', '蹲（按住）；扒边时松手'], ['Z', '慢走'],
-  ['数字键', '传送到锚点'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['L', '标签'], ['H', '收起说明'],
+  ['数字键', '传送到锚点'], ['K', '手感面板（滑块、预设、曲线）'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['L', '标签'], ['H', '收起说明'],
 ];
 
-const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头<br>右下角跳、蹲；贴着矮墙跳是翻越，扒边时按蹲松手　右上角选地点';
+const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头<br>右下角跳、蹲；贴着矮墙跳是翻越，扒边时按蹲松手<br>右上角：手感面板、选地点';
 
 export function createHud(level, { onView, onSpawn } = {}) {
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -22,7 +22,8 @@ export function createHud(level, { onView, onSpawn } = {}) {
   const views = el('div', 'hud views');
   const ids = Object.keys(level.views);
   // the anchor list folds away; on a phone it starts folded
-  const head = el('button', 'head', views);
+  const bar = el('div', 'bar', views);
+  const head = el('button', 'head', bar);
   const list = el('div', 'list', views);
   const fold = (open) => { list.hidden = !open; head.textContent = `${level.name}　${open ? '▴' : '▾'}`; };
   fold(!coarse && innerWidth > 700);
@@ -45,7 +46,7 @@ export function createHud(level, { onView, onSpawn } = {}) {
   let flashT = 0;
 
   return {
-    ids,
+    ids, bar, fold,
     toggleHelp() { help.classList.toggle('hidden'); },
     flash(text) { flash.textContent = text; flash.style.opacity = 1; flashT = 1.2; },
     update(r, { fps, flags, dt }) {

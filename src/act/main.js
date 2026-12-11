@@ -11,6 +11,7 @@ import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
+import { createFeelPanel } from './feel.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -41,6 +42,7 @@ function goTo(id) {
 }
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 const hud = createHud(level, { onView: goTo, onSpawn: goHome });
+const feel = createFeelPanel({ T: ch.T, C: cam.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
 if (params.get('view')) goTo(params.get('view'));
 
@@ -59,6 +61,7 @@ function frame(now) {
     if (k === 'KeyG') { flags.碰撞体 = !flags.碰撞体; view.setColliders(flags.碰撞体, phys); }
     if (k === 'KeyL') view.labels.visible = !view.labels.visible;
     if (k === 'KeyH') hud.toggleHelp();
+    if (k === 'KeyK') feel.toggle();
     const m = /^Digit(\d)$/.exec(k);
     if (m) goTo(hud.ids[(Number(m[1]) + 9) % 10]);
   }
@@ -83,10 +86,11 @@ function frame(now) {
   const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom });
   view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys });
   hud.update(ch.readout(), { fps, flags, dt });
+  feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, ch, cam, phys, level, goTo };
+window.__act = { ready: true, ch, cam, phys, level, goTo, feel };

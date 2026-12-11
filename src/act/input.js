@@ -13,8 +13,10 @@ export function createInput(canvas) {
   let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false };
   const touch = { move: null, look: null, jump: false, crouch: false };
 
+  // keys typed into the page's own controls (the feel sliders) are not the hero's
+  const ours = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
   addEventListener('keydown', (e) => {
-    if (e.repeat) return;
+    if (e.repeat || ours(e)) return;
     keys.add(e.code); pressed.add(e.code);
     if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   });
