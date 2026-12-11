@@ -8,3 +8,5 @@
 | [玩法库数据.json](玩法库数据.json) | 同一份手册的结构化数据（176 条，每条有 `id`、`family`、`name`、`core`、`deps`、`state`、`logic`、`test`、`params`、`feel`……） | 同上；以后要按条目查表、挑机制时从这里读 |
 
 手册里的"代表作"一栏只是指出处，生成的游戏不照搬任何一款游戏的功能、名字或画面（`docs/08` 第 1 节）。
+
+玩法库 176 条和白模底座（`src/act`）的逐条对照在 [docs/16](../16-玩法库分类.md)，机器读的版本在 `docs/data/playbook-classes.json`。
