@@ -7,6 +7,7 @@
 // many pass at once and after fixes, and whether the passing ones play through.
 //
 //   DEEPSEEK_API_KEY=... NODE_USE_ENV_PROXY=1 node scripts/act-spec-trial.mjs <out dir> [--n 10] [--effort high]
+//   node scripts/act-spec-trial.mjs <out dir> --replay     (no model: the saved specs judged and played again)
 //
 // Writes <out>/<case>.json (each round's answer, problems, timing, cost) and <out>/summary.json.
 import fs from 'node:fs/promises';
@@ -22,6 +23,7 @@ const out = args[0];
 if (!out || out.startsWith('--')) { console.error('usage: node scripts/act-spec-trial.mjs <out dir> [--n 10] [--effort high]'); process.exit(2); }
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const N = Number(opt('n', 10)); const effort = opt('effort', 'high'); const FIXES = 2;
+const replay = args.includes('--replay');
 await fs.mkdir(out, { recursive: true });
 await R.init();
 
@@ -52,6 +54,7 @@ const SYSTEM = `你为一个白模动作冒险游戏设计一座小地牢。玩�
 
 - 6 到 10 个房间。从起点出发每个房间都走得到，终点一定走得到，不能有走进去就再也到不了终点的情况。
 - 至少用 4 种不同的 via，至少一把钥匙或一个开关，至少两个房间有敌人。
+- 每一道锁（key、switch、plate、breakable、crateLedge）都必须挡在去终点的路上：不经过它就到不了终点。不要留能绕过锁的近路。
 - 房间名字（中文，两三个字）和地牢名字要贴合愿望。
 - expressed：愿望里的东西你用什么表达了（一条一句）。unexpressed：愿望里你想表达、但这个格式做不出来的东西（比如会动的地形、天气、昼夜、能交谈的人物、新的工具或能力），一条一句，写清缺什么。不要编造格式里没有的字段。
 
@@ -84,7 +87,7 @@ const SCHEMA = {
   },
 };
 
-const ai = createDeepSeekProvider({ effort, maxTokens: 32000 });
+const ai = replay ? null : createDeepSeekProvider({ effort, maxTokens: 32000 });
 
 /** Problems of a spec, as the checker and solver say them; and the plan. */
 function judge(spec) {
@@ -92,6 +95,13 @@ function judge(spec) {
   if (c.problems.length) return { problems: c.problems, stage: 'check' };
   const s = solveDungeon(spec);
   if (!s.ok) return { problems: s.problems, stage: 'solve', plan: s.plan };
+  const names = { key: 'key door', switch: 'switch door', plate: 'plate door', breakable: 'breakable wall', crateLedge: 'crate ledge' };
+  if (s.bypassed.length) {
+    return {
+      problems: s.bypassed.map((b) => `link ${b.link + 1} (${b.a} - ${b.b}): the ${names[b.via]} can be bypassed: the goal is reached without going through it. Every lock must be on the way to the goal: move it, or close the other way`),
+      stage: 'bypassed', plan: s.plan,
+    };
+  }
   try { buildDungeon(spec); } catch (e) { return { problems: [e.message], stage: 'build' }; }
   return { problems: [], stage: 'ok', plan: s.plan, states: s.states };
 }
@@ -105,7 +115,23 @@ function play(spec, plan) {
   return { ok: r.ok, time: +r.time.toFixed(1), failed: r.steps.filter((s) => !s.ok).map((s) => `${s.do} ${s.id ?? s.link}${s.from ? ` ${s.from}->${s.to}` : ''}`) };
 }
 
+/** A case recorded before, its last answer judged and played again with the code as it is now. */
+async function again(c) {
+  const rec = JSON.parse(await fs.readFile(path.join(out, `${c.id}.json`), 'utf8'));
+  const last = rec.rounds.filter((r) => r.answer).at(-1);
+  delete rec.play; delete rec.plan; delete rec.states;
+  if (last) {
+    const j = judge(last.answer.dungeon);
+    rec.ok = j.stage === 'ok';
+    if (rec.ok) { rec.plan = j.plan.length; rec.states = j.states; rec.play = play(last.answer.dungeon, j.plan); } else rec.notOk = j.problems;
+  }
+  await fs.writeFile(path.join(out, `${c.id}.json`), JSON.stringify(rec, null, 1));
+  console.log(`${c.id}: ${rec.ok ? 'ok' : 'NOT OK'}${rec.play ? `, played: ${rec.play.ok ? `goal in ${rec.play.time} s` : `failed ${rec.play.failed.join(', ')}`}` : ''}`);
+  return rec;
+}
+
 async function one(c) {
+  if (replay) return again(c);
   const rec = { id: c.id, wish: c.text, rounds: [] };
   let prompt = `愿望：${c.text}\n\n地牢的 id 用 "${c.id}"，钥匙、开关的 id 用 "${c.id}-" 开头。`;
   let last = null;

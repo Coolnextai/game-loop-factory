@@ -57,6 +57,25 @@ test('solve: the hand-made dungeon has a way through and no way to get stuck', (
   assert.deepEqual(s.softlocks, []);
   assert.deepEqual(s.plan.map((p) => p.do), ['go', 'go', 'take', 'go', 'go', 'break', 'go', 'strike', 'go', 'go', 'plate', 'go', 'crate', 'go']);
   assert.equal(s.plan.at(-1).to, d1.goal);
+  assert.deepEqual(s.bypassed, [], 'every lock is on the way to the goal');
+});
+
+test('solve: a lock with a way around it is found', () => {
+  // r0 - r1 through a key door, and r0 - r2 - r1 open around it; the key is in r2
+  const spec = {
+    id: 'b', start: 'r0', goal: 'r1',
+    rooms: [{ id: 'r0', at: [0, 0] }, { id: 'r1', at: [1, 0] }, { id: 'r2', at: [0, 1], items: [{ kind: 'key', id: 'k' }] }, { id: 'r3', at: [1, 1] }],
+    links: [{ a: 'r0', b: 'r1', via: 'key', key: 'k' }, { a: 'r0', b: 'r2', via: 'open' }, { a: 'r2', b: 'r3', via: 'open' }, { a: 'r3', b: 'r1', via: 'open' }],
+  };
+  const s = solveDungeon(spec);
+  assert.ok(s.ok, 'it can be played');
+  assert.deepEqual(s.bypassed, [{ link: 0, via: 'key', a: 'r0', b: 'r1' }]);
+  // two ways, each with a lock: either can be gone around by the other
+  spec.links[3].via = 'breakable';
+  assert.deepEqual(solveDungeon(spec).bypassed.map((b) => b.via), ['key', 'breakable']);
+  // the way around gone: the key door is needed
+  spec.links.splice(2, 2);
+  assert.deepEqual(solveDungeon(spec).bypassed, []);
 });
 
 test('solve: a key behind its own door, and a drop taken too early, are found', () => {
@@ -93,6 +112,13 @@ test('build: every room has a floor at its height, every mechanism is in, things
   const ground = (x, z) => { const h = sc.phys.ray([x, 30, z], [0, -1, 0], 60); return h ? h.point[1] : null; };
   for (const r of Object.values(geo.rooms)) assert.ok(Math.abs(ground(r.c[0] + 100, r.c[2]) - r.floor) < 0.01, `room ${r.id}'s floor`);
   for (const it of Object.values(geo.items)) assert.ok(Math.abs(ground(it.at[0] + 100, it.at[2]) - geo.rooms[it.room].floor) < 0.01, `${it.id} stands on its room's floor`);
+  // floors below 0 stand on solid ground too
+  const low = row([0, -4, -2], ['drop', 'ledge']);
+  const built = buildDungeon(low);
+  const sl = makeScene(R, built.level);
+  const g2 = (x, z) => sl.phys.ray([x, 30, z], [0, -1, 0], 60)?.point[1];
+  for (const r of Object.values(built.geo.rooms)) assert.ok(Math.abs(g2(r.c[0], r.c[2]) - r.floor) < 0.01, `room ${r.id} at ${r.floor} m`);
+  assert.ok(built.level.killY < -4);
   // a spec with problems is not built
   assert.throws(() => buildDungeon(row([0, 2], ['open'])), /needs both floors at one height/);
 });
@@ -109,6 +135,16 @@ test('include: a level takes a dungeon in, with one anchor at its start', async 
   // a dungeon on its own is built into a level
   assert.ok((await resolveLevel(d1, () => null)).pieces.length > 0);
   assert.equal(withDungeons({ pieces: [] }).pieces.length, 0);
+});
+
+test('play: down a drop and a crate ledge, the player lands before going on', () => {
+  for (const via of ['drop', 'crateLedge']) {
+    const spec = row([4, 0], [via]);
+    const { level, geo } = buildDungeon(spec, { foes: false });
+    const sc = makeScene(R, level, { combat: true });
+    run(sc, 0.5);
+    assert.ok(playPlan(sc, geo, solveDungeon(spec).plan).ok, `down a ${via}`);
+  }
 });
 
 test('play: the solver\'s plan, played by a player\'s inputs, reaches the goal', () => {

@@ -36,6 +36,8 @@ export function playPlan(sc, geo, plan, { log = () => {} } = {}) {
     }
     step({}, 0.25);
   }
+  /** Until the feet are on the ground again (after a drop, a jump), then a moment more. */
+  const land = (max = 3) => { for (let s = 0; s < max && ch.mode !== 'ground'; s += DT) step({}); step({}, 0.2); };
   const strike = () => { step({ attack: true }, 0.08); step({}, 0.85); };
   const room = (id) => geo.rooms[id];
   const mid = (id) => W(room(id).c);
@@ -98,9 +100,10 @@ export function playPlan(sc, geo, plan, { log = () => {} } = {}) {
       step({}, 0.3);
       return inRoom(to) && fromLane(g, to);
     }
-    // through the opening: walking, or walking off the edge down to the lower floor
+    // through the opening: walking, or walking off the edge down to the lower floor (the point
+    // past the opening can be passed in the air, so it lands first)
     if (!walkTo(P(g, to), { max: 10 })) return false;
-    step({}, 0.2);
+    land();
     return inRoom(to) && fromLane(g, to);
   }
 

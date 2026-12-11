@@ -24,7 +24,7 @@
 import { MECH_SIZES } from './level.js';
 
 export const CELL = 12;
-const OPEN_W = 4; const WALL_T = 0.4; const BASE = -2;
+const OPEN_W = 4; const WALL_T = 0.4; const UNDER = 2; // floors are solid down to UNDER m below the lowest
 const VIAS = ['open', 'key', 'switch', 'plate', 'breakable', 'gap', 'ledge', 'crateLedge', 'drop'];
 const LEVEL_VIAS = new Set(['open', 'key', 'switch', 'plate', 'breakable', 'gap']);
 const FOE_TYPES = new Set(['dummy', 'brute', 'skirmisher', 'archer']);
@@ -122,11 +122,15 @@ export function checkDungeon(spec, lim = LIMITS) {
 
 // ---------------------------------------------------------------- solving
 
+// The links that lock the way: something has to be found or done before going through.
+const LOCKS = new Set(['key', 'switch', 'plate', 'breakable', 'crateLedge']);
+
 /**
  * Searches (room × what has been done) for the shortest way from the start to the goal, in steps:
  * { do: 'take' | 'strike' | 'plate' | 'crate' | 'break', id?, link?, room } and { do: 'go', link, from, to }.
  * Everything done stays done (keys are not used up, switches stay on), so a state is a room and a
- * set of flags. softlocks: states that can be reached from which the goal cannot.
+ * set of flags. softlocks: states that can be reached from which the goal cannot. bypassed: the
+ * locks (LOCKS) the goal can be reached without going through: the dungeon does not need them.
  */
 export function solveDungeon(spec, lim = LIMITS) {
   const c = checkDungeon(spec, lim);
@@ -136,8 +140,8 @@ export function solveDungeon(spec, lim = LIMITS) {
   for (const it of c.items.values()) flag(`${it.kind}:${it.id}`);
   for (const l of c.links) if (['plate', 'crateLedge', 'breakable'].includes(l.via)) flag(`${l.via}:${l.i}`);
 
-  /** What can be done in room r with flags F: [{ step, to (room), F }]. */
-  function moves(r, F) {
+  /** What can be done in room r with flags F: [{ step, to (room), F }]; the links in `shut` are not gone through. */
+  function moves(r, F, shut = null) {
     const out = [];
     const room = c.byId.get(r);
     for (const it of room.items) {
@@ -164,6 +168,7 @@ export function solveDungeon(spec, lim = LIMITS) {
         crateLedge: () => !up || !!(F & flag(`crateLedge:${l.i}`)),
         drop: () => !up,
       }[l.via];
+      if (shut?.has(l.i)) continue;
       if (can === true || can()) out.push({ step: { do: 'go', link: l.i, from: r, to: o }, to: o, F });
     }
     return out;
@@ -200,11 +205,22 @@ export function solveDungeon(spec, lim = LIMITS) {
     room: s.r, done: names.filter((n, i) => s.F & (1n << BigInt(i))),
   }));
   const reached = new Set([...seen.values()].map((s) => s.r));
+  // a lock is needed when the goal cannot be reached with that link shut
+  const goalWithout = (i) => {
+    const shut = new Set([i]); const seen2 = new Set([keyOf(spec.start, 0n)]); const q = [{ r: spec.start, F: 0n }];
+    while (q.length) {
+      const s = q.shift();
+      if (s.r === spec.goal) return true;
+      for (const m of moves(s.r, s.F, shut)) { const k = keyOf(m.to, m.F); if (!seen2.has(k)) { seen2.add(k); q.push({ r: m.to, F: m.F }); } }
+    }
+    return false;
+  };
+  const bypassed = plan ? c.links.filter((l) => LOCKS.has(l.via) && goalWithout(l.i)).map((l) => ({ link: l.i, via: l.via, a: l.a, b: l.b })) : [];
   const problems = [];
   if (!plan) problems.push(`the goal (${spec.goal}) cannot be reached from the start (${spec.start})`);
   for (const r of c.rooms) if (!reached.has(r.id)) problems.push(`room ${r.id} cannot be reached`);
   for (const s of softlocks.slice(0, 5)) problems.push(`stuck in ${s.room} after ${s.done.join(', ') || 'nothing'}: the goal can no longer be reached`);
-  return { ok: !!plan && softlocks.length === 0 && problems.length === 0, problems, plan, softlocks, states: seen.size };
+  return { ok: !!plan && softlocks.length === 0 && problems.length === 0, problems, plan, softlocks, bypassed, states: seen.size };
 }
 
 // ---------------------------------------------------------------- building
@@ -232,6 +248,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
   const pieces = []; const views = {};
   const maxFloor = Math.max(...c.rooms.map((r) => r.floor));
   const top = maxFloor + 6;
+  const BASE = Math.min(0, ...c.rooms.map((r) => r.floor)) - UNDER;
   const geo = { rooms: {}, links: [], items: {}, at };
   const reserved = new Map(c.rooms.map((r) => [r.id, []])); // [x, z, radius] kept clear in each room
 
