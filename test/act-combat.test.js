@@ -178,15 +178,25 @@ test('down: the hero gets back up at the respawn point with everything full, and
   assert.ok(Math.hypot(sc.cb.foes[0].ch.feet[0], sc.cb.foes[0].ch.feet[2] - 2.2) < 1.5, 'the brute is home');
 });
 
-test('a felled foe goes, then comes back home', () => {
+test('a felled foe stays gone: it is back only after the hero falls, or the level is reset', () => {
   const sc = fight([{ kind: 'foe', type: 'archer', at: [0, 0, 1.6], yaw: 180, id: 'a' }]);
   sc.cb.foes[0].hp = 1;
   run(sc, 0.6, (t) => ({ attack: tap(0.02)(t) }));
   assert.equal(sc.cb.foes[0].act?.kind, 'down');
   run(sc, COMBAT.foeVanish);
   assert.ok(sc.cb.foes[0].gone);
-  run(sc, COMBAT.foeBack + 0.2);
+  run(sc, 60);
+  assert.ok(sc.cb.foes[0].gone, 'still gone a minute later');
+  // the hero knocked down and up again: the foes are all back home
+  sc.cb.hero.hp = 0; sc.cb.hero.act = { kind: 'down', t: 0, knock: [0, 0] };
+  run(sc, COMBAT.respawn + 0.2);
   assert.ok(!sc.cb.foes[0].gone); assert.equal(sc.cb.foes[0].hp, FOES.archer.hp);
+  // felled again (here directly), then the level reset (R, or a jump to an anchor)
+  Object.assign(sc.cb.foes[0], { hp: 0, act: { kind: 'down', t: 0, knock: [0, 0] } });
+  run(sc, COMBAT.foeVanish + 0.2);
+  assert.ok(sc.cb.foes[0].gone);
+  sc.cb.resetFoes();
+  assert.ok(!sc.cb.foes[0].gone);
 });
 
 test('bodies: the hero cannot walk through a foe, but the ground under it and the camera look through', () => {

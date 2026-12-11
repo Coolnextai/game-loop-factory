@@ -48,7 +48,7 @@ export const COMBAT = {
   buffer: 0.25, // a press this early still counts
   softAim: 4.5, softArc: 75, lockRange: 16, lockKeep: 22,
   riposte: 2, // damage times this on a foe that is parried or staggered
-  respawn: 2.6, foeVanish: 2.5, foeBack: 8, dummyUp: 1.5,
+  respawn: 2.6, foeVanish: 2.5, dummyUp: 1.5, // a felled foe stays gone until the hero's respawn or a reset
   foeWindup: 1, // the foes' windups (their warning) times this: below 1 they are quicker to read
 };
 
@@ -632,7 +632,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     H.ch.step(heroThink(input, dt), dt);
     // the foes
     for (const f of foes) {
-      if (f.gone) { f.goneT += dt; if (f.goneT >= C.foeBack) resetFoe(f); continue; }
+      if (f.gone) continue;
       const it = frozen.get(f) ? { move: [0, 0], drive: { vel: [0, 0] } } : foeThink(f, dt);
       f.ch.step({ move: [0, 0], ...it }, dt);
     }

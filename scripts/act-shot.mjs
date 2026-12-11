@@ -150,7 +150,7 @@ if (only?.includes('dungeon')) {
   await page.evaluate(() => { window.__act.cam.C.maxDist = 12; });
   await goTo('d1-entry'); await wait(300);
   await page.evaluate(() => {
-    const cb = window.__act.cb; cb.C.foeBack = 1e9;
+    const cb = window.__act.cb;
     for (const f of cb.foes) if (f.id.startsWith('d1-')) { f.gone = true; f.goneT = 0; f.ch.collider.setEnabled(false); f.act = null; f.aware = false; }
   });
   // the gap: a sprint and a jump at the pit's edge
