@@ -16,7 +16,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .views button.feel-btn, .views button.bench-btn, .views button.gear-btn { font-weight: 700; background: #dfe5ea; }
 .views button.feel-btn.on, .views button.bench-btn.on, .views button.gear-btn.on { background: #2f6fb3; color: #fff; }
 /* the equipment panel: main hand, off hand */
-.gear { top: 58px; right: 10px; width: 330px; max-height: calc(100% - 68px); overflow-y: auto; pointer-events: auto; z-index: 3; }
+.gear { top: 58px; right: 10px; width: 330px; max-height: calc(100% - 68px); overflow-y: auto; pointer-events: auto; z-index: 3; background: #f9fafb; }
 .gear[hidden] { display: none; }
 .gear .g { font-weight: 700; color: #4a535c; margin: 4px 0 3px; font-size: 12px; }
 .gear .row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }

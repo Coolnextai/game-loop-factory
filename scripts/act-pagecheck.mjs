@@ -118,6 +118,19 @@ try {
     const runUp = await p.evaluate(() => window.__act.ch.T.runUp);
     check(runUp === 0.5, `${name}: a feel preset applies (runUp ${runUp})`);
     await shot(p, `${name}-feel`);
+    // the equipment panel: the axe takes both hands (the shield goes, its button greys out);
+    // the sword again takes the shield back up
+    await p.locator('.gear-btn').tap(); await p.waitForTimeout(200);
+    check(await p.locator('.gear').isVisible() && await p.locator('.feel').isHidden(), `${name}: the equipment panel opens, the feel panel closes`);
+    await p.locator('.gear button[data-main="axe"]').tap(); await p.waitForTimeout(150);
+    const axe = await p.evaluate(() => window.__act.cb.gear);
+    check(axe.main === 'axe' && axe.off === 'none' && await p.locator('.gear button[data-off="shield"]').isDisabled(), `${name}: the axe takes both hands (${axe.main} + ${axe.off})`);
+    await shot(p, `${name}-gear`);
+    await p.locator('.gear button[data-main="sword"]').tap(); await p.waitForTimeout(150);
+    const sword = await p.evaluate(() => window.__act.cb.gear);
+    check(sword.main === 'sword' && sword.off === 'shield', `${name}: back to the sword, the shield is taken up again (${sword.main} + ${sword.off})`);
+    await p.locator('.gear-btn').tap(); await p.waitForTimeout(150);
+    check(await p.locator('.gear').isHidden(), `${name}: the equipment panel closes`);
     // the move bench: opens over the game, plays a move, lays it out, and closes again
     await p.locator('.bench-btn').tap(); await p.waitForTimeout(300);
     check(await p.locator('.bench').isVisible(), `${name}: the move bench opens`);
