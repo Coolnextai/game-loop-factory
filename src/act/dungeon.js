@@ -1,0 +1,381 @@
+// A dungeon: rooms on a grid and the links between them, written as data
+// (what a person or a model writes), checked against what the hero's body
+// can do (abilities.json), solved, and built into the level format
+// (level.js) with the mechanisms (mechs.js). Pure data in, pure data out.
+//
+// spec = {
+//   name, start: roomId, goal: roomId,
+//   rooms: [{ id, name?, at: [gx, gz], size?: [w, d] (cells, default [1, 1]), floor?: m (default 0),
+//             items?: [{ kind: 'key', id, name? } | { kind: 'switch', id } | { kind: 'checkpoint' }],
+//             foes?: ['skirmisher', ...] }],
+//   links: [{ a: roomId, b: roomId, via, key?, switch?, width? }],
+// }
+// A cell is CELL m square. Two linked rooms share a wall; the link is a
+// 4 m opening in it. via:
+//   open        nothing in the way (same floor)
+//   key         a door that opens for the key named (same floor)
+//   switch      a door that opens when the switch named is struck (same floor)
+//   plate       a door held open by a plate; a crate to push onto it stands in room a (same floor)
+//   breakable   a wall in the opening that blows break (same floor)
+//   gap         a pit `width` m wide across room a's side of the opening (same floor)
+//   ledge       the floors differ by no more than the hero climbs: up by climbing, down by dropping
+//   crateLedge  they differ by more, but no more than a crate's height more: a crate in the lower room
+//   drop        they differ by more than that: down only
+import { MECH_SIZES } from './level.js';
+
+export const CELL = 12;
+const OPEN_W = 4; const WALL_T = 0.4; const BASE = -2;
+const VIAS = ['open', 'key', 'switch', 'plate', 'breakable', 'gap', 'ledge', 'crateLedge', 'drop'];
+const LEVEL_VIAS = new Set(['open', 'key', 'switch', 'plate', 'breakable', 'gap']);
+const FOE_TYPES = new Set(['dummy', 'brute', 'skirmisher', 'archer']);
+
+/** What a dungeon may ask of the hero, from the measured abilities, with room to spare. */
+export function limitsFrom(ab) {
+  const crate = MECH_SIZES.crate[1];
+  const climb = Math.floor((ab.climbOnto - 0.45) * 10) / 10;
+  return { climb, gap: Math.floor((ab.runGap - 1.25) * 10) / 10, crate, crateClimb: +(crate + climb).toFixed(2) };
+}
+/** limitsFrom(abilities.json) as it is now (a test keeps the two the same). */
+export const LIMITS = { climb: 3, gap: 3.5, crate: 1.2, crateClimb: 4.2 };
+
+const bounds = (r) => ({ x0: r.at[0] * CELL, z0: r.at[1] * CELL, x1: (r.at[0] + r.size[0]) * CELL, z1: (r.at[1] + r.size[1]) * CELL });
+
+/** Where two rooms touch: the wall between them and the opening on it, or null. */
+function shared(a, b) {
+  const A = bounds(a); const B = bounds(b);
+  const overlap = (p0, p1, q0, q1) => [Math.max(p0, q0), Math.min(p1, q1)];
+  let wall = null;
+  if (A.x1 === B.x0 || A.x0 === B.x1) {
+    const [s, e] = overlap(A.z0, A.z1, B.z0, B.z1);
+    if (e - s >= CELL) wall = { axis: 'x', pos: A.x1 === B.x0 ? A.x1 : A.x0, s, e, na: [A.x1 === B.x0 ? -1 : 1, 0, 0] };
+  } else if (A.z1 === B.z0 || A.z0 === B.z1) {
+    const [s, e] = overlap(A.x0, A.x1, B.x0, B.x1);
+    if (e - s >= CELL) wall = { axis: 'z', pos: A.z1 === B.z0 ? A.z1 : A.z0, s, e, na: [0, 0, A.z1 === B.z0 ? -1 : 1] };
+  }
+  if (!wall) return null;
+  // the opening: in the middle of the cell of the shared stretch nearest its middle
+  const mid = (wall.s + wall.e) / 2;
+  const seg = Math.min(wall.e - CELL, Math.max(wall.s, Math.floor((mid - CELL / 2) / CELL + 0.5) * CELL));
+  const lat = seg + CELL / 2;
+  const O = wall.axis === 'x' ? [wall.pos, 0, lat] : [lat, 0, wall.pos];
+  const t = wall.axis === 'x' ? [0, 0, 1] : [1, 0, 0]; // along the wall
+  return { ...wall, seg, O, t };
+}
+
+/** Checks a spec; returns { problems: [text], rooms, links } with the geometry worked out. */
+export function checkDungeon(spec, lim = LIMITS) {
+  const problems = [];
+  const say = (t) => problems.push(t);
+  const rooms = (spec.rooms || []).map((r) => ({ ...r, size: r.size || [1, 1], floor: r.floor || 0, items: r.items || [], foes: r.foes || [] }));
+  const byId = new Map();
+  for (const r of rooms) {
+    if (!r.id) say('a room has no id');
+    else if (byId.has(r.id)) say(`two rooms are called ${r.id}`);
+    else byId.set(r.id, r);
+    if (!Array.isArray(r.at) || r.at.length !== 2) say(`room ${r.id}: at should be [gx, gz]`);
+    for (const f of r.foes) if (!FOE_TYPES.has(f)) say(`room ${r.id}: no foe called ${f}`);
+  }
+  for (let i = 0; i < rooms.length; i++) {
+    for (let j = i + 1; j < rooms.length; j++) {
+      const A = bounds(rooms[i]); const B = bounds(rooms[j]);
+      if (A.x0 < B.x1 && B.x0 < A.x1 && A.z0 < B.z1 && B.z0 < A.z1) say(`rooms ${rooms[i].id} and ${rooms[j].id} overlap`);
+    }
+  }
+  const items = new Map();
+  for (const r of rooms) {
+    for (const it of r.items) {
+      if (it.kind === 'checkpoint') continue;
+      if (!['key', 'switch'].includes(it.kind)) { say(`room ${r.id}: no item kind ${it.kind}`); continue; }
+      if (!it.id) { say(`room ${r.id}: a ${it.kind} has no id`); continue; }
+      if (items.has(it.id)) say(`two things are called ${it.id}`);
+      items.set(it.id, { ...it, room: r.id });
+    }
+  }
+  for (const k of ['start', 'goal']) if (!byId.has(spec[k])) say(`${k}: no room called ${spec[k]}`);
+
+  const links = [];
+  const openings = new Set();
+  (spec.links || []).forEach((l, i) => {
+    const name = `link ${i + 1} (${l.a} - ${l.b})`;
+    const a = byId.get(l.a); const b = byId.get(l.b);
+    if (!a || !b) { say(`${name}: no room called ${!a ? l.a : l.b}`); return; }
+    if (!VIAS.includes(l.via)) { say(`${name}: via should be one of ${VIAS.join(', ')}`); return; }
+    const w = shared(a, b);
+    if (!w) { say(`${name}: the rooms do not share a wall`); return; }
+    const key = `${w.axis}:${w.pos}:${w.seg}`;
+    if (openings.has(key)) say(`${name}: another link already goes through that wall`);
+    openings.add(key);
+    const diff = b.floor - a.floor; const h = Math.abs(diff);
+    if (LEVEL_VIAS.has(l.via) && h > 0.01) say(`${name}: ${l.via} needs both floors at one height (they differ by ${h} m); use ledge, crateLedge or drop`);
+    if (l.via === 'ledge' && (h < 0.01 || h > lim.climb)) say(`${name}: a ledge is up to ${lim.climb} m (this is ${h} m)`);
+    if (l.via === 'crateLedge' && (h <= lim.climb || h > lim.crateClimb)) say(`${name}: a crate ledge is more than ${lim.climb} m and up to ${lim.crateClimb} m (this is ${h} m)`);
+    if (l.via === 'drop' && h <= lim.climb) say(`${name}: a drop is more than ${lim.climb} m (this is ${h} m); use ledge`);
+    if (l.via === 'gap' && !((l.width ?? 3) > 0.5 && (l.width ?? 3) <= lim.gap)) say(`${name}: a gap is up to ${lim.gap} m wide (this is ${l.width})`);
+    if (l.via === 'key' && items.get(l.key)?.kind !== 'key') say(`${name}: no key called ${l.key}`);
+    if (l.via === 'switch' && items.get(l.switch)?.kind !== 'switch') say(`${name}: no switch called ${l.switch}`);
+    // the lower room and the higher (for ledges, crate ledges and drops)
+    const [low, high] = diff >= 0 ? [a, b] : [b, a];
+    links.push({ ...l, i, name, w, diff, h, low: low.id, high: high.id, width: l.via === 'gap' ? l.width ?? 3 : undefined });
+  });
+  return { problems, rooms, byId, items, links };
+}
+
+// ---------------------------------------------------------------- solving
+
+/**
+ * Searches (room × what has been done) for the shortest way from the start to the goal, in steps:
+ * { do: 'take' | 'strike' | 'plate' | 'crate' | 'break', id?, link?, room } and { do: 'go', link, from, to }.
+ * Everything done stays done (keys are not used up, switches stay on), so a state is a room and a
+ * set of flags. softlocks: states that can be reached from which the goal cannot.
+ */
+export function solveDungeon(spec, lim = LIMITS) {
+  const c = checkDungeon(spec, lim);
+  if (c.problems.length) return { ok: false, problems: c.problems, plan: null, softlocks: [] };
+  const flags = new Map(); // name -> bit
+  const flag = (n) => { if (!flags.has(n)) flags.set(n, flags.size); return 1n << BigInt(flags.get(n)); };
+  for (const it of c.items.values()) flag(`${it.kind}:${it.id}`);
+  for (const l of c.links) if (['plate', 'crateLedge', 'breakable'].includes(l.via)) flag(`${l.via}:${l.i}`);
+
+  /** What can be done in room r with flags F: [{ step, to (room), F }]. */
+  function moves(r, F) {
+    const out = [];
+    const room = c.byId.get(r);
+    for (const it of room.items) {
+      if (it.kind === 'checkpoint') continue;
+      const f = flag(`${it.kind}:${it.id}`);
+      if (!(F & f)) out.push({ step: { do: it.kind === 'key' ? 'take' : 'strike', id: it.id, room: r }, to: r, F: F | f });
+    }
+    for (const l of c.links) {
+      if (l.a !== r && l.b !== r) continue;
+      const o = l.a === r ? l.b : l.a;
+      // puzzles worked on this side
+      if (l.via === 'plate' && l.a === r && !(F & flag(`plate:${l.i}`))) out.push({ step: { do: 'plate', link: l.i, room: r }, to: r, F: F | flag(`plate:${l.i}`) });
+      if (l.via === 'crateLedge' && l.low === r && !(F & flag(`crateLedge:${l.i}`))) out.push({ step: { do: 'crate', link: l.i, room: r }, to: r, F: F | flag(`crateLedge:${l.i}`) });
+      if (l.via === 'breakable' && !(F & flag(`breakable:${l.i}`))) out.push({ step: { do: 'break', link: l.i, room: r }, to: r, F: F | flag(`breakable:${l.i}`) });
+      // through
+      const up = o === l.high && l.h > 0.01;
+      const can = {
+        open: true, gap: true,
+        key: () => !!(F & flag(`key:${l.key}`)),
+        switch: () => !!(F & flag(`switch:${l.switch}`)),
+        plate: () => !!(F & flag(`plate:${l.i}`)),
+        breakable: () => !!(F & flag(`breakable:${l.i}`)),
+        ledge: true,
+        crateLedge: () => !up || !!(F & flag(`crateLedge:${l.i}`)),
+        drop: () => !up,
+      }[l.via];
+      if (can === true || can()) out.push({ step: { do: 'go', link: l.i, from: r, to: o }, to: o, F });
+    }
+    return out;
+  }
+
+  // breadth first over every state that can be reached
+  const keyOf = (r, F) => `${r}|${F}`;
+  const start = { r: spec.start, F: 0n };
+  const seen = new Map([[keyOf(start.r, start.F), { ...start, prev: null, step: null }]]);
+  const edges = new Map(); // state -> next states (for the softlocks)
+  const queue = [start];
+  while (queue.length) {
+    const s = queue.shift(); const k = keyOf(s.r, s.F);
+    const next = [];
+    for (const m of moves(s.r, s.F)) {
+      const nk = keyOf(m.to, m.F); next.push(nk);
+      if (!seen.has(nk)) { seen.set(nk, { r: m.to, F: m.F, prev: k, step: m.step }); queue.push({ r: m.to, F: m.F }); }
+    }
+    edges.set(k, next);
+  }
+  const goals = [...seen.entries()].filter(([, s]) => s.r === spec.goal).map(([k]) => k);
+  let plan = null;
+  if (goals.length) {
+    plan = [];
+    for (let k = goals[0]; seen.get(k).prev; k = seen.get(k).prev) plan.unshift(seen.get(k).step);
+  }
+  // the states the goal can be reached from: backward from the goal states
+  const back = new Map();
+  for (const [k, ns] of edges) for (const n of ns) { if (!back.has(n)) back.set(n, []); back.get(n).push(k); }
+  const fine = new Set(goals); const todo = [...goals];
+  while (todo.length) for (const p of back.get(todo.pop()) || []) if (!fine.has(p)) { fine.add(p); todo.push(p); }
+  const names = [...flags.keys()];
+  const softlocks = [...seen.entries()].filter(([k]) => !fine.has(k)).map(([, s]) => ({
+    room: s.r, done: names.filter((n, i) => s.F & (1n << BigInt(i))),
+  }));
+  const reached = new Set([...seen.values()].map((s) => s.r));
+  const problems = [];
+  if (!plan) problems.push(`the goal (${spec.goal}) cannot be reached from the start (${spec.start})`);
+  for (const r of c.rooms) if (!reached.has(r.id)) problems.push(`room ${r.id} cannot be reached`);
+  for (const s of softlocks.slice(0, 5)) problems.push(`stuck in ${s.room} after ${s.done.join(', ') || 'nothing'}: the goal can no longer be reached`);
+  return { ok: !!plan && softlocks.length === 0 && problems.length === 0, problems, plan, softlocks, states: seen.size };
+}
+
+// ---------------------------------------------------------------- building
+
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+
+/** A rectangle [x0, z0, x1, z1] minus another: up to four rectangles. */
+function cut(r, h) {
+  const [x0, z0, x1, z1] = r; const [hx0, hz0, hx1, hz1] = [Math.max(x0, h[0]), Math.max(z0, h[1]), Math.min(x1, h[2]), Math.min(z1, h[3])];
+  if (hx0 >= hx1 || hz0 >= hz1) return [r];
+  return [[x0, z0, x1, hz0], [x0, hz1, x1, z1], [x0, hz0, hx0, hz1], [hx1, hz0, x1, hz1]].filter((q) => q[2] - q[0] > 1e-6 && q[3] - q[1] > 1e-6);
+}
+
+/**
+ * Builds the level spec (level.js format) of a checked dungeon, at offset `at` ([x, y, z]); also the
+ * geometry the headless player needs: rooms (centre, floor), links (opening, which way is in, where
+ * the crate and plate are), items (where). Throws on a spec with problems.
+ */
+export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS } = {}) {
+  const c = checkDungeon(spec, lim);
+  if (c.problems.length) throw new Error(`dungeon ${spec.name || ''}: ${c.problems.join('; ')}`);
+  const P = (p) => add3(p, at);
+  const pieces = []; const views = {};
+  const maxFloor = Math.max(...c.rooms.map((r) => r.floor));
+  const top = maxFloor + 6;
+  const geo = { rooms: {}, links: [], items: {}, at };
+  const reserved = new Map(c.rooms.map((r) => [r.id, []])); // [x, z, radius] kept clear in each room
+
+  // rooms: their centres, and the floor rectangles (pits are cut out of them below)
+  const floors = new Map();
+  for (const r of c.rooms) {
+    const B = bounds(r);
+    geo.rooms[r.id] = { id: r.id, name: r.name || r.id, floor: r.floor, b: B, c: [(B.x0 + B.x1) / 2, r.floor, (B.z0 + B.z1) / 2] };
+    floors.set(r.id, [[B.x0, B.z0, B.x1, B.z1]]);
+    reserved.get(r.id).push([geo.rooms[r.id].c[0], geo.rooms[r.id].c[2], 1.5]);
+  }
+
+  // links: the openings and what stands in them
+  for (const l of c.links) {
+    const { w } = l; const a = c.byId.get(l.a); const b = c.byId.get(l.b);
+    const nA = w.na; const nB = mul3(nA, -1);
+    const n = { [l.a]: nA, [l.b]: nB };
+    const O = [w.O[0], 0, w.O[2]];
+    const g = { i: l.i, via: l.via, a: l.a, b: l.b, low: l.low, high: l.high, h: l.h, O, t: w.t, n, width: l.width };
+    // the lanes into the opening from both sides are kept clear
+    for (const [rid, nn] of [[l.a, nA], [l.b, nB]]) {
+      for (const d of [1.5, 3]) reserved.get(rid).push([O[0] + nn[0] * d, O[2] + nn[2] * d, 1.6]);
+      const q = add3(add3(O, mul3(nn, 2)), mul3(w.t, -2.8));
+      reserved.get(rid).push([q[0], q[2], 1.2]);
+    }
+    const yaw = w.axis === 'x' ? 90 : 0; // a door's width along the wall
+    const id = `${spec.id || 'dg'}-${l.i}`;
+    if (l.via === 'key') pieces.push({ kind: 'door', id: `${id}-door`, at: P([O[0], a.floor, O[2]]), yaw, key: l.key });
+    if (l.via === 'switch') pieces.push({ kind: 'door', id: `${id}-door`, at: P([O[0], a.floor, O[2]]), yaw, by: [l.switch] });
+    if (l.via === 'breakable') { g.wall = `${id}-wall`; pieces.push({ kind: 'breakable', id: g.wall, at: P([O[0], a.floor, O[2]]), yaw, hp: 3 }); }
+    if (l.via === 'plate') {
+      // in room a, to one side of the lane: the plate near the wall, the crate further in
+      const plate = add3(add3(O, mul3(nA, 2.2)), mul3(w.t, 3));
+      const crate = add3(add3(O, mul3(nA, 4.6)), mul3(w.t, 3));
+      g.plate = `${id}-plate`; g.crate = `${id}-crate`; g.plateAt = [plate[0], a.floor, plate[2]]; g.crateAt = [crate[0], a.floor, crate[2]];
+      pieces.push({ kind: 'plate', id: g.plate, at: P(g.plateAt) }, { kind: 'crate', id: g.crate, at: P(g.crateAt) });
+      pieces.push({ kind: 'door', id: `${id}-door`, at: P([O[0], a.floor, O[2]]), yaw, by: [g.plate] });
+      for (const p of [plate, crate]) reserved.get(l.a).push([p[0], p[2], 1.8]);
+    }
+    if (l.via === 'crateLedge') {
+      // in the lower room, on the lane: pushed straight in, it ends against the higher floor's face
+      const low = c.byId.get(l.low); const nl = n[l.low];
+      const crate = add3(O, mul3(nl, 4.2));
+      g.crate = `${id}-crate`; g.crateAt = [crate[0], low.floor, crate[2]];
+      pieces.push({ kind: 'crate', id: g.crate, at: P(g.crateAt) });
+      reserved.get(l.low).push([crate[0], crate[2], 1.8]);
+    }
+    if (l.via === 'gap') {
+      // a pit on room a's side, across the lane, 6 m wide
+      const wd = l.width; const half = 3;
+      const p0 = add3(O, mul3(w.t, -half)); const p1 = add3(add3(O, mul3(w.t, half)), mul3(nA, wd));
+      const hole = [Math.min(p0[0], p1[0]), Math.min(p0[2], p1[2]), Math.max(p0[0], p1[0]), Math.max(p0[2], p1[2])];
+      floors.set(l.a, floors.get(l.a).flatMap((rc) => cut(rc, hole)));
+      const pc = add3(O, mul3(nA, wd / 2));
+      reserved.get(l.a).push([pc[0], pc[2], Math.hypot(half, wd / 2) + 0.6]);
+    }
+    geo.links.push(g);
+  }
+
+  // floors
+  for (const r of c.rooms) {
+    for (const [x0, z0, x1, z1] of floors.get(r.id)) {
+      pieces.push({ kind: 'box', at: P([(x0 + x1) / 2, BASE, (z0 + z1) / 2]), size: [x1 - x0, r.floor - BASE, z1 - z0], tag: 'ground' });
+    }
+  }
+  // walls: every cell of every room's sides, once; an opening leaves 4 m out of the middle
+  const done = new Set();
+  const opening = new Map(c.links.map((l) => [`${l.w.axis}:${l.w.pos}:${l.w.seg}`, l]));
+  const wallPiece = (axis, pos, s, e) => {
+    const len = e - s; const mid = (s + e) / 2;
+    pieces.push({
+      kind: 'box', at: P(axis === 'x' ? [pos, BASE, mid] : [mid, BASE, pos]),
+      size: axis === 'x' ? [WALL_T, top - BASE, len] : [len, top - BASE, WALL_T],
+    });
+  };
+  for (const r of c.rooms) {
+    const B = bounds(r);
+    const sides = [['x', B.x0, B.z0, B.z1], ['x', B.x1, B.z0, B.z1], ['z', B.z0, B.x0, B.x1], ['z', B.z1, B.x0, B.x1]];
+    for (const [axis, pos, s0, s1] of sides) {
+      for (let s = s0; s < s1; s += CELL) {
+        const k = `${axis}:${pos}:${s}`;
+        if (done.has(k)) continue;
+        done.add(k);
+        if (opening.has(k)) {
+          wallPiece(axis, pos, s - WALL_T / 2, s + (CELL - OPEN_W) / 2);
+          wallPiece(axis, pos, s + (CELL + OPEN_W) / 2, s + CELL + WALL_T / 2);
+        } else wallPiece(axis, pos, s - WALL_T / 2, s + CELL + WALL_T / 2);
+      }
+    }
+  }
+
+  // items, foes, checkpoints in each room: on free spots away from the lanes and the puzzles
+  const SPOTS = [[-3.5, -3.5], [3.5, 3.5], [-3.5, 3.5], [3.5, -3.5], [-4.5, 0], [4.5, 0], [0, 4.5], [0, -4.5], [-2, -2], [2, 2], [-2, 2], [2, -2]];
+  for (const r of c.rooms) {
+    const G = geo.rooms[r.id];
+    const free = SPOTS.map(([dx, dz]) => [G.c[0] + dx, G.c[2] + dz]).filter(([x, z]) => reserved.get(r.id).every(([rx, rz, rr]) => Math.hypot(x - rx, z - rz) > rr));
+    const take = (what) => {
+      if (!free.length) throw new Error(`dungeon ${spec.name || ''}: room ${r.id} has no room left for ${what}`);
+      const [x, z] = free.shift(); return [x, r.floor, z];
+    };
+    let cp = 0;
+    for (const it of r.items) {
+      const p = take(it.kind);
+      if (it.kind === 'checkpoint') { pieces.push({ kind: 'checkpoint', id: `${spec.id || 'dg'}-${r.id}-cp${cp++}`, at: P(p) }); continue; }
+      geo.items[it.id] = { ...it, room: r.id, at: p };
+      pieces.push({ kind: it.kind, id: it.id, at: P(p), ...(it.name ? { name: it.name } : {}) });
+    }
+    if (foes) r.foes.forEach((type, k) => pieces.push({ kind: 'foe', type, id: `${spec.id || 'dg'}-${r.id}-foe${k}`, at: P(take(type)), yaw: 0 }));
+    pieces.push({ kind: 'label', at: P([G.c[0], r.floor + 3.4, G.c[2]]), text: G.name });
+    views[`${spec.id || 'dg'}-${r.id}`] = { at: P(G.c), yaw: 0, name: G.name };
+  }
+  const goalRoom = geo.rooms[spec.goal];
+  pieces.push({ kind: 'goal', id: `${spec.id || 'dg'}-goal`, at: P(goalRoom.c) });
+  const start = geo.rooms[spec.start];
+  return {
+    level: { name: spec.name || '地牢', spawn: P(start.c), spawnYaw: 0, killY: BASE - 20 + at[1], pieces, views },
+    geo,
+  };
+}
+
+/**
+ * A level spec with `include: [{ dungeon: <spec>, at }]` (the specs already loaded): the pieces merged
+ * in, and one anchor per dungeon, at its start.
+ */
+export function withDungeons(spec, opts = {}) {
+  if (!spec.include?.length) return spec;
+  const out = { ...spec, pieces: [...(spec.pieces || [])], views: { ...(spec.views || {}) } };
+  for (const inc of spec.include) {
+    const d = inc.dungeon;
+    const { level } = buildDungeon(d, { ...opts, at: inc.at || [0, 0, 0] });
+    out.pieces.push(...level.pieces);
+    out.views[`${d.id || 'dg'}-${d.start}`] = { ...level.views[`${d.id || 'dg'}-${d.start}`], name: `地牢：${d.name || d.id}` };
+  }
+  delete out.include;
+  return out;
+}
+
+/**
+ * A level as the page and the tests load it: a dungeon spec (with rooms) is built; a level's included
+ * dungeons, named, are loaded with load(name) and merged in.
+ */
+export async function resolveLevel(spec, load, opts = {}) {
+  if (spec.rooms) return buildDungeon(spec, opts).level;
+  if (!spec.include?.length) return spec;
+  const include = await Promise.all(spec.include.map(async (i) => ({ ...i, dungeon: typeof i.dungeon === 'string' ? await load(i.dungeon) : i.dungeon })));
+  return withDungeons({ ...spec, include }, opts);
+}

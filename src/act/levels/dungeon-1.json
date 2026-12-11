@@ -1,0 +1,25 @@
+{
+  "id": "d1",
+  "name": "第一座地牢",
+  "start": "entry",
+  "goal": "loft",
+  "rooms": [
+    { "id": "entry", "name": "入口", "at": [0, 0], "items": [{ "kind": "checkpoint" }] },
+    { "id": "hall", "name": "大厅", "at": [1, 0], "foes": ["skirmisher"] },
+    { "id": "well", "name": "井台", "at": [2, 0], "floor": 2, "items": [{ "kind": "key", "id": "d1-key", "name": "铜钥匙" }] },
+    { "id": "crypt", "name": "墓室", "at": [1, 1], "foes": ["brute"] },
+    { "id": "vault", "name": "暗室", "at": [0, 1], "items": [{ "kind": "switch", "id": "d1-switch" }] },
+    { "id": "gallery", "name": "回廊", "at": [2, 1], "items": [{ "kind": "checkpoint" }] },
+    { "id": "tower", "name": "塔底", "at": [2, 2], "foes": ["archer"] },
+    { "id": "loft", "name": "钟楼", "at": [1, 2], "floor": 4 }
+  ],
+  "links": [
+    { "a": "entry", "b": "hall", "via": "gap", "width": 3 },
+    { "a": "hall", "b": "well", "via": "ledge" },
+    { "a": "hall", "b": "crypt", "via": "key", "key": "d1-key" },
+    { "a": "crypt", "b": "vault", "via": "breakable" },
+    { "a": "crypt", "b": "gallery", "via": "switch", "switch": "d1-switch" },
+    { "a": "gallery", "b": "tower", "via": "plate" },
+    { "a": "tower", "b": "loft", "via": "crateLedge" }
+  ]
+}

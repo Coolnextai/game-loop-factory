@@ -2,7 +2,7 @@
 // the fight: the foes, combat.js; the mechanisms: doors, keys, crates...,
 // mechs.js) -> camera -> view, stepped at a fixed 60 Hz
 // and drawn every frame with every body's position interpolated between steps.
-//   ?level=gym      which levels/<name>.json to load
+//   ?level=gym      which levels/<name>.json to load (a level, or a dungeon: dungeon.js)
 //   ?view=stairs    start at an anchor
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
@@ -10,6 +10,7 @@ import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
+import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
 import { createInput } from './input.js';
@@ -23,7 +24,9 @@ const params = new URLSearchParams(location.search);
 const boot = document.getElementById('boot');
 const say = (t) => { if (boot) boot.textContent = t; };
 say('加载关卡…');
-const spec = await (await fetch(`levels/${params.get('level') || 'gym'}.json`)).json();
+const loadLevel = async (name) => (await fetch(`levels/${name}.json`)).json();
+// a dungeon (rooms and links, dungeon.js) is built into a level; a level can include dungeons
+const spec = await resolveLevel(await loadLevel(params.get('level') || 'gym'), loadLevel);
 say('加载动作…');
 const lib = loadLibrary(await (await fetch('anim/ual.json')).json());
 // which version this is (written by the bundle; absent when served by glf act)

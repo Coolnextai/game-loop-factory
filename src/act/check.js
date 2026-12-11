@@ -1,5 +1,5 @@
 // `glf act check`: everything to run after changing the whitebox runtime, in one go.
-//   1. the runtime's tests (test/act.test.js, test/act-combat.test.js, test/act-anim.test.js, test/act-mechs.test.js)
+//   1. the runtime's tests (test/act.test.js, test/act-combat.test.js, test/act-anim.test.js, test/act-mechs.test.js, test/act-dungeon.test.js)
 //   2. the ability table, measured again and compared with src/act/abilities.json (what
 //      levels are built to; `glf act abilities --save` updates it once a change is meant)
 //   3. a bundle for the app page (three.js and Rapier from jsDelivr)
@@ -26,7 +26,7 @@ export async function runActCheck({ log = console.log, out = path.join(os.tmpdir
   const done = (name, ok, note = '') => { results.push([name, ok]); log(`${ok === null ? '跳过' : ok ? '通过' : '没过'}  ${name}${note ? `：${note}` : ''}`); };
 
   // 1. tests
-  const t = node(['--test', '--test-concurrency=1', 'test/act.test.js', 'test/act-combat.test.js', 'test/act-anim.test.js', 'test/act-mechs.test.js']);
+  const t = node(['--test', '--test-concurrency=1', 'test/act.test.js', 'test/act-combat.test.js', 'test/act-anim.test.js', 'test/act-mechs.test.js', 'test/act-dungeon.test.js']);
   const num = (k) => Number(new RegExp(`^# ${k} (\\d+)`, 'm').exec(t.stdout)?.[1] ?? NaN);
   const failed = [...t.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map((m) => m[1]);
   done('测试', t.status === 0, `${num('pass')}/${num('tests')}${failed.length ? `，没过：${failed.join('；')}` : ''}`);

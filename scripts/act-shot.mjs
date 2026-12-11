@@ -1,6 +1,6 @@
 // Screenshots of the whitebox runtime, for review: each anchor of a level,
 // plus a few moves, the fight and the mechanisms corridor played with real key presses.
-//   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id|moves|fight|mechs]
+//   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id|moves|fight|mechs|dungeon]
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -131,6 +131,72 @@ if (!only?.length || only.includes('mechs')) {
   await until(() => window.__act.mx.byId.get('gym-goal').done, 6000).catch(() => {}); await page.keyboard.up('KeyW');
   await cam(Math.PI + 0.6, 0.3, 6); await wait(500); await shot('mech-goal');
   console.log('goal reached:', await page.evaluate(() => window.__act.mx.byId.get('gym-goal').done));
+}
+if (only?.includes('dungeon')) {
+  // the hand-made dungeon (levels/dungeon-1.json, in the test field at [80, 0, -20]) played with key
+  // presses along the solver's plan: the gap, the ledge, the key and its door, the breakable wall, the
+  // switch, a crate onto the plate, a crate under the 4 m ledge and up to the goal. The foes are taken
+  // away after the first view (they are there in the game); positions are in the dungeon's own frame.
+  const O = [80, 0, -20];
+  const W = (x, y, z) => [x + O[0], y + O[1], z + O[2]];
+  const put = (at, yaw) => page.evaluate(([p, y]) => { window.__act.ch.teleport(p, y); }, [at, yaw]);
+  const cam = (yaw, pitch, dist) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
+  const until = (fn, arg, ms = 8000) => page.waitForFunction(fn, arg, { timeout: ms });
+  const mech = (id, k) => page.evaluate(([i, kk]) => window.__act.mx.byId.get(i)[kk], [id, k]);
+  await goTo('d1-entry'); await page.keyboard.press('KeyR'); await goTo('d1-entry'); await wait(300);
+  // the whole dungeon from above, foes and all
+  await page.evaluate(() => { window.__act.cam.C.maxDist = 80; });
+  await put(W(18, 0, 16), 0); await cam(Math.PI, 1.2, 52); await wait(700); await shot('dg-overview');
+  await page.evaluate(() => { window.__act.cam.C.maxDist = 12; });
+  await goTo('d1-entry'); await wait(300);
+  await page.evaluate(() => {
+    const cb = window.__act.cb; cb.C.foeBack = 1e9;
+    for (const f of cb.foes) if (f.id.startsWith('d1-')) { f.gone = true; f.goneT = 0; f.ch.collider.setEnabled(false); f.act = null; f.aware = false; }
+  });
+  // the gap: a sprint and a jump at the pit's edge
+  // (W goes the way the view looks: the view stays behind the hero until each move is done)
+  await put(W(5.5, 0, 6), Math.PI / 2); await cam(Math.PI / 2, 0.45, 6); await wait(300);
+  await page.keyboard.down('ShiftLeft'); await page.keyboard.down('KeyW');
+  await until((x) => window.__act.ch.feet[0] > x, O[0] + 8.75); await page.keyboard.press('Space');
+  await until((x) => window.__act.ch.feet[0] > x, O[0] + 10.3).catch(() => {}); await shot('dg-gap-jump');
+  await until((x) => window.__act.ch.feet[0] > x && window.__act.ch.mode === 'ground', O[0] + 13);
+  await page.keyboard.up('KeyW'); await page.keyboard.up('ShiftLeft'); await wait(400);
+  // the ledge up to the well, the key on it
+  await put(W(21.5, 0, 6), Math.PI / 2); await cam(Math.PI / 2, 0.3, 5.5); await wait(300);
+  await page.keyboard.down('KeyW'); await until((x) => window.__act.ch.feet[0] > x, O[0] + 23.1); await page.keyboard.press('Space');
+  await until(() => ['hang', 'mantle'].includes(window.__act.ch.mode), null, 3000).catch(() => {}); await wait(120); await shot('dg-ledge');
+  await until(() => window.__act.ch.feet[1] > 1.9 && window.__act.ch.mode === 'ground', null, 4000); await page.keyboard.up('KeyW');
+  await put(W(32, 2, 8), Math.PI / 4); await cam(Math.PI / 4, 0.3, 5); await page.keyboard.down('KeyW');
+  await until(() => window.__act.mx.keys.has('d1-key')); await page.keyboard.up('KeyW'); await shot('dg-key');
+  // the key's door from the hall into the crypt
+  await put(W(18, 0, 7.5), 0); await cam(0.5, 0.25, 6); await wait(300); await page.keyboard.down('KeyW');
+  await until(() => window.__act.mx.byId.get('d1-2-door').drop > 2.5); await page.keyboard.up('KeyW'); await shot('dg-keydoor');
+  // the breakable wall from the crypt into the vault
+  await put(W(14, 0, 18), -Math.PI / 2); await cam(-Math.PI / 2 + 0.9, 0.2, 5.5); await wait(300);
+  for (let k = 0; k < 6 && !(await mech('d1-3-wall', 'broken')); k++) { await page.keyboard.press('KeyJ'); await wait(900); if (k === 0) await shot('dg-wall-cracked'); }
+  await shot('dg-wall-broken');
+  // the switch in the vault opens the door from the crypt into the gallery
+  await put(W(3.21, 0, 15.21), -3 * Math.PI / 4); await cam(-3 * Math.PI / 4 + 1.1, 0.2, 5); await wait(300);
+  await page.keyboard.press('KeyJ'); await wait(700); await shot('dg-switch');
+  await put(W(21, 0, 18), Math.PI / 2); await cam(Math.PI / 2, 0.25, 6); await wait(1200); await shot('dg-switchdoor');
+  // a crate onto the plate in the gallery opens the door into the tower
+  await put(W(33, 0, 18.25), 0); await cam(0, 0.25, 5.5); await wait(300); await page.keyboard.down('KeyW');
+  await until(() => window.__act.mx.byId.get('d1-5-crate').pos[2] > -0.2); await cam(-0.55, 0.3, 6);
+  await until(() => window.__act.mx.byId.get('d1-5-plate').down, null, 10000); await wait(500); await page.keyboard.up('KeyW');
+  await cam(-1.2, 0.35, 8); await wait(900); await shot('dg-plate');
+  // a crate pushed against the loft's face in the tower, up onto it and onto the loft
+  await put(W(29.4, 0, 30), -Math.PI / 2); await cam(-Math.PI / 2, 0.25, 5.5); await wait(300); await page.keyboard.down('KeyW');
+  await until((x) => window.__act.mx.byId.get('d1-6-crate').pos[0] < x, O[0] + 27.5); await cam(-Math.PI / 2 - 0.55, 0.3, 6);
+  await until((x) => window.__act.mx.byId.get('d1-6-crate').pos[0] < x, O[0] + 24.7, 10000); await wait(300); await page.keyboard.up('KeyW');
+  await shot('dg-crate-at-ledge');
+  await put(W(26.4, 0, 30), -Math.PI / 2); await cam(-Math.PI / 2, 0.25, 6); await wait(300);
+  await page.keyboard.down('KeyW'); await wait(100); await page.keyboard.press('Space'); await wait(1100); await page.keyboard.press('Space');
+  await until(() => ['hang', 'mantle'].includes(window.__act.ch.mode) || window.__act.ch.feet[1] > 3.9, null, 4000).catch(() => {});
+  await wait(150); await shot('dg-climb');
+  await until(() => window.__act.ch.feet[1] > 3.9 && window.__act.ch.mode === 'ground', null, 5000).catch(() => {});
+  await until(() => window.__act.mx.byId.get('d1-goal').done, null, 6000).catch(() => {}); await page.keyboard.up('KeyW');
+  await cam(-Math.PI / 2 + 0.6, 0.3, 6); await wait(500); await shot('dg-goal');
+  console.log('dungeon goal reached:', await mech('d1-goal', 'done'));
 }
 console.log(errors.length ? `page errors:\n${errors.join('\n')}` : 'no page errors');
 await browser.close(); await srv.close();
