@@ -36,7 +36,7 @@ for (const f of files) { await fs.mkdir(path.dirname(path.join(out, f)), { recur
 for (const dir of ['levels', 'anim']) {
   await fs.mkdir(path.join(out, dir), { recursive: true });
   for (const f of await fs.readdir(path.join(SRC, dir))) {
-    if (dir === 'levels' && f !== 'gym.json' && !f.startsWith('mod-')) continue; // the test field and the modules' levels
+    if (dir === 'levels' && f === 'poses.json') continue; // every level (the test field, the dungeons); not the pose sheet's
     if (f.endsWith('.json')) await fs.copyFile(path.join(SRC, dir, f), path.join(out, dir, f));
   }
 }

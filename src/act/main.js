@@ -5,6 +5,7 @@
 //   ?level=gym      which levels/<name>.json to load (a level, or a dungeon: dungeon.js); #level=... too
 //                   (the test field has every module in it: the page lists no other level)
 //   ?view=stairs    start at an anchor
+//   #spec=...       a level or dungeon spec handed over in the link, base64url of its UTF-8 JSON
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
@@ -28,9 +29,12 @@ const boot = document.getElementById('boot');
 const say = (t) => { if (boot) boot.textContent = t; };
 say('加载关卡…');
 const loadLevel = async (name) => (await fetch(`levels/${name}.json`)).json();
+// #spec=<base64 of a level or dungeon spec, UTF-8>: one handed over in the link (the platform's 生成 page)
+const handed = new URLSearchParams(location.hash.slice(1)).get('spec');
+const fromLink = (b64) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
 // a dungeon (rooms and links, dungeon.js) is built into a level; a level can include dungeons
 const levelName = hashLevel || params.get('level') || 'gym';
-const spec = await resolveLevel(await loadLevel(levelName), loadLevel);
+const spec = await resolveLevel(handed ? fromLink(handed) : await loadLevel(levelName), loadLevel);
 say('加载动作…');
 const lib = loadLibrary(await (await fetch('anim/ual.json')).json());
 // which version this is (written by the bundle; absent when served by glf act)
