@@ -23,7 +23,7 @@ const KEYS = [
 
 const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头　蹲：跑快了按是滑行<br>攻：点按连击，按住蓄力松开重击，跑着按冲刺斩，空中按跳劈　挡：按住格挡（挡不住箭）　滚：翻滚　锁：锁定，锁定后右半屏左右快划换目标　说：走近人物时出现，点按交谈<br>右上角：手感面板、选地点（有木桩和几种敌人）';
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null } = {}) {
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -62,6 +62,10 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const talkBox = el('div', 'hud talkbox'); talkBox.hidden = true;
   const talkKey = coarse ? '点“说”' : '按 F ';
   let talkShown = '';
+  // a choice (an altar's cards): one button each, also 1/2/3 on a keyboard (main.js)
+  const choiceBox = el('div', 'hud choice'); choiceBox.hidden = true;
+  let choiceShown = '';
+  choiceBox.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) onChoose?.(Number(b.dataset.i)); });
   // the crosshair (the hook, aiming)
   const cross = el('div', 'crosshair'); cross.hidden = true;
   let flashT = 0;
@@ -74,11 +78,15 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     ids, bar, fold,
     toggleHelp() { help.classList.toggle('hidden'); },
     flash(text) { flash.textContent = text; flash.style.opacity = 1; flashT = 1.2; },
-    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null, talk = null }) {
+    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null, talk = null, cards = null }) {
       flashT -= dt; if (flashT <= 0) flash.style.opacity = 0;
       const o = talk?.open;
       const html = o ? `<b>${o.name}</b>${o.line}${o.kind === 'person' ? `<span class="more">${talkKey}${o.i + 1 < o.n ? '继续' : '结束'}　${o.i + 1}/${o.n}</span>` : ''}`
-        : talk?.near ? `<span class="prompt">${talkKey}和${talk.near.name}说话</span>` : '';
+        : talk?.near ? `<span class="prompt">${talkKey}和${talk.near.name}说话</span>`
+        : cards?.near ? `<span class="prompt">${talkKey}在${cards.near.name}选一张卡</span>` : '';
+      const cc = cards?.choice;
+      const cHtml = cc ? `<div class="title">${cc.title}</div>${cc.options.map((o, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${o.name}</b><span>${o.text}</span></button>`).join('')}` : '';
+      if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; }
       if (html !== talkShown) { talkShown = html; talkBox.innerHTML = html; talkBox.hidden = !html; talkBox.classList.toggle('sign', o?.kind === 'sign'); }
       cross.hidden = !aim; if (aim) cross.classList.toggle('ok', !!aim.ok);
       if (fight) {

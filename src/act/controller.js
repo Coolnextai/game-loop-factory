@@ -43,6 +43,9 @@ export const MOVE = {
   // of the top gravity is apexMul of itself (a short float)
   jumpHeight: 1.2, apexTime: 0.36, fallMul: 1.7, apexBand: 1.0, apexMul: 0.7, maxFall: 34,
   coyote: 0.12, buffer: 0.14, wallCoyote: 0.3, // (a hook's pull that ends against a wall: a jump off it)
+  // more jumps in the air before the feet are back on the ground, and more hook ropes in the air (read
+  // by mods/hook.js): none in the base, given by modifiers (modifiers.js: a card)
+  airJumps: 0, hookAir: 0,
   stepUp: 0.35, snap: 0.3, maxSlope: 46,
   // a slope steeper than maxSlope: the feet skid down it, the body turns to face down; speed
   // grows with the steepness (gravity's pull along it less slideDrag) up to slideMax; the
@@ -111,7 +114,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     T, collider, kcc,
     feet: [...pos], vel: [0, 0, 0], yaw, mode: 'ground', crouch: false, grounded: false, powerSlide: null,
     ground: null, below: Infinity, slope: 0, onMover: null,
-    coyote: 0, buffer: 0, jumping: false, jumpT: 0, land: 0, landHard: false, impact: 0, peakY: pos[1], fell: 0,
+    coyote: 0, buffer: 0, airLeft: 0, jumping: false, jumpT: 0, land: 0, landHard: false, impact: 0, peakY: pos[1], fell: 0,
     grabCool: 0, hang: null, mantle: null, climb: null, pull: null, water: null, depth: 0,
     lastSafe: [...pos], safeT: 0, spawn: [...pos], spawnYaw: yaw,
     // s with the head under water; drowned: this step it ran out (onDrown: who brings it back, the
@@ -454,7 +457,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     if (!wasGrounded && !sliding && !drive) ch.anim.turn = dir ? turnToward(dir, T.turnAir, dt) : 0;
 
     // jumping: buffered, with coyote time; a low wall in front is vaulted instead
-    if (wasGrounded) ch.coyote = T.coyote; else ch.coyote -= dt;
+    if (wasGrounded) { ch.coyote = T.coyote; ch.airLeft = T.airJumps; } else ch.coyote -= dt;
     if (ch.buffer > 0 && (wasGrounded || ch.coyote > 0) && !sliding && !drive) {
       if (dir) {
         const low = findLedge(dir, T.vaultMax, T.stepUp + 0.05);
@@ -466,6 +469,10 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
         ch.vel[1] = Math.max(D.jumpV, ch.vel[1] + 0.5 * D.jumpV);
         ch.jumping = true; ch.buffer = 0; ch.coyote = 0; ch.peakY = ch.feet[1]; ch.jumpT = 0; ch.powerSlide = null;
       }
+    } else if (ch.buffer > 0 && ch.airLeft > 0 && !sliding && !drive && !ch.crouch) {
+      // a jump in the air (airJumps): a fresh take-off from where the body is
+      ch.vel[1] = Math.max(D.jumpV, ch.vel[1]);
+      ch.airLeft -= 1; ch.jumping = true; ch.buffer = 0; ch.peakY = ch.feet[1]; ch.jumpT = 0;
     }
     if (ch.jumping) ch.jumpT += dt;
     const rising = ch.vel[1] > 0;

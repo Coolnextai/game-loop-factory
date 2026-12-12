@@ -52,7 +52,7 @@ const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods });
-const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.id === 'people') });
+const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.id === 'people' || m.id === 'cards') });
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };
 let prevFeet = [...ch.feet];
 const prevOf = new Map(cb.fighters.map((f) => [f, [...f.ch.feet]]));
@@ -80,7 +80,7 @@ function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (c
 // (scripts: another level, e.g. a dungeon, by reloading the page on it)
 const levels = [];
 const openLevel = (id) => { location.hash = `level=${id}`; location.reload(); };
-const hud = createHud(level, { onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel });
+const hud = createHud(level, { onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i) });
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
@@ -91,6 +91,9 @@ let acc = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps
 let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, flick: 0 };
 const hookMod = mods.find((m) => m.id === 'hook');
 const peopleMod = mods.find((m) => m.id === 'people');
+const cardsMod = mods.find((m) => m.id === 'cards');
+// an altar's choice open: the game waits; 1/2/3 (or a click, a tap) picks, Escape walks away
+const choosing = () => !!cardsMod?.readout().choice;
 
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -107,7 +110,8 @@ function frame(now) {
     if (k === 'KeyH') hud.toggleHelp();
     if (k === 'Backquote') feel.toggle();
     const m = /^Digit(\d)$/.exec(k);
-    if (m) goTo(hud.ids[(Number(m[1]) + 9) % 10]);
+    if (m) { if (choosing()) cardsMod.choose(Number(m[1]) - 1); else goTo(hud.ids[(Number(m[1]) + 9) % 10]); }
+    if (k === 'Escape' && choosing()) cardsMod.cancel();
   }
 
   // edges of held buttons go to exactly one physics step
@@ -126,7 +130,7 @@ function frame(now) {
   const aiming = !!(hk?.has && inp.hook);
   const airAim = aiming && !['ground', 'swim', 'hang', 'climb', 'mantle'].includes(ch.mode);
   const scale = (flags.慢放 ? 0.25 : 1) * (airAim ? 0.3 : 1);
-  if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
+  if (choosing()) { acc = 0; if (document.pointerLockElement) document.exitPointerLock(); } else if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
   const move = cam.toWorld(inp.stick);
   const events = []; const mechEvents = [];
   while (acc >= DT) {
@@ -164,8 +168,9 @@ function frame(now) {
   view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events });
   const fr = cb.readout();
   const talk = peopleMod?.readout();
-  input.showTalk(!!(talk?.near || talk?.open?.kind === 'person'));
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk });
+  const cardsOut = cardsMod?.readout();
+  input.showTalk(!!(talk?.near || talk?.open?.kind === 'person' || cardsOut?.near));
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut });
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);
 }

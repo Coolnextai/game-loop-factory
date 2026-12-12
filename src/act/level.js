@@ -51,7 +51,7 @@ export const MECH_SIZES = {
 };
 
 /** The kinds of spot the gameplay modules read. */
-export const SPOT_KINDS = new Set(['ring', 'person', 'sign']);
+export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar']);
 
 function rotY([x, y, z], yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
@@ -66,6 +66,7 @@ export function buildLevel(spec) {
     solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], spots: [], views: {}, killY: spec.killY ?? -30,
     give: [...(spec.give || [])],
     gives: [], // what people hand over: { item, name, by } (a door may want one of these as its key)
+    cards: [...(spec.cards || [])], // the level's own cards, beside the base's (mods/cards.js)
   };
   let n = 0;
   let nohook = false; // the piece being read
@@ -118,6 +119,7 @@ export function buildLevel(spec) {
         if (p.give) out.gives.push({ item: p.give.item, name: p.give.name || p.give.item, by: s.id });
       }
       if (p.kind === 'sign' && !p.text) throw new Error(`sign ${s.id}: needs a text`);
+      if (p.kind === 'altar') out.labels.push({ at: [at[0], at[1] + 1.9, at[2]], text: p.name || '选卡台' });
     } else if (MECH_SIZES[p.kind] !== undefined) {
       if (!p.id) throw new Error(`a ${p.kind} needs an id`);
       if (out.mechs.some((m) => m.id === p.id)) throw new Error(`two mechanisms are called ${p.id}`);

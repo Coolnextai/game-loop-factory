@@ -112,3 +112,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .crosshair.ok { border-color: #3d9a41; }
 .crosshair.ok::after { background: #3d9a41; }
 .stats .warn b { color: #ff8a6a; }
+
+/* an altar's choice (mods/cards.js): cards side by side in the middle, picked by click, tap or 1/2/3 */
+.choice { top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: min(760px, 94vw); padding: 14px; background: rgba(20, 22, 26, 0.88); color: #fff; z-index: 4; }
+.choice .title { width: 100%; text-align: center; font-weight: 600; margin-bottom: 2px; }
+.choice button { width: 200px; min-height: 96px; padding: 10px 12px; border: 1px solid #d4a73c; border-radius: 8px; background: #2a2d33; color: #fff; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.choice button:hover { background: #3a3e46; }
+.choice button b { color: #ffd27a; }
+.choice button span { font-size: 13px; color: #d8dbe0; }
+@media (pointer: coarse) { .choice button { width: 44vw; min-height: 80px; } }

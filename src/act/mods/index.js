@@ -14,8 +14,9 @@
 import { MOD as tide } from './tide.js';
 import { MOD as hook } from './hook.js';
 import { MOD as people } from './people.js';
+import { MOD as cards } from './cards.js';
 
-export const MODS = [tide, hook, people];
+export const MODS = [tide, hook, people, cards];
 
 /** The modules this level uses, made for this scene. */
 export function createMods(ctx) {

@@ -1,0 +1,88 @@
+// Gameplay: picking cards (肉鸽选卡, docs/19). An altar (a spot { kind: 'altar' }) offers `offer`
+// cards from its pool when the hero stands by it and presses talk (F, the 说 button); one is picked
+// (1/2/3, a click or a tap) and becomes a modifier on the hero (modifiers.js) for the rest of the run.
+// The page waits while the choice is open. A card is data, so a level (and later the model) can
+// bring its own in level.cards: { id, name, text, move?, fight? }.
+//   altar { kind: 'altar', id, at, yaw, pool?: [card ids], reset?: true (offers "clear all") }
+import { createModifiers } from '../modifiers.js';
+
+export const CARDS = [
+  { id: 'feather', name: '羽落', text: '跳起来更慢、落下更慢，像羽毛', move: { apexTime: 'x1.7', fallMul: 'x0.6', maxFall: 'x0.45' } },
+  { id: 'moon', name: '月面', text: '重力只剩三分之一，一跳很高很久', move: { jumpHeight: 'x1.5', apexTime: 'x2.2', fallMul: 'x0.5', airAccel: 'x1.6' } },
+  { id: 'spring', name: '弹簧腿', text: '跳得高八成', move: { jumpHeight: 'x1.8' } },
+  { id: 'double', name: '二段跳', text: '空中能再跳一次', move: { airJumps: '+1' } },
+  { id: 'wind', name: '疾风', text: '跑和冲刺快三成，起步更快', move: { run: 'x1.3', sprint: 'x1.3', runUp: 'x0.7' } },
+  { id: 'rope', name: '飞索', text: '空中多钩两次', move: { hookAir: '+2' } },
+  { id: 'heavy', name: '重手', text: '每一下伤害多六成', fight: { dmgMul: 'x1.6' } },
+  { id: 'stout', name: '体魄', text: '体力多六十', fight: { staminaMax: '+60' } },
+];
+export const CARD_RULES = { reach: 2.4, offer: 3, size: [1.2, 1, 1.2] };
+
+export function createCards({ phys, level, hero, combat = null, tune = {} }) {
+  const R = { ...CARD_RULES, ...tune };
+  const modifiers = createModifiers({ hero, combat });
+  const pool = new Map([...CARDS, ...(level.cards || [])].map((c) => [c.id, c]));
+  const altars = level.spots.filter((s) => s.kind === 'altar').map((s) => ({ ...s, used: 0 }));
+  for (const a of altars) phys.addBox({ tag: 'altar', id: a.id, nohook: true }, a.at, R.size.map((v) => v / 2), a.yaw);
+  for (const a of altars) for (const id of a.pool || []) if (!pool.has(id)) throw new Error(`altar ${a.id}: no card ${id}`);
+  let open = null; // { altar, options: [card], reset }
+  const events = [];
+
+  const dist = (a) => (Math.abs(hero.feet[1] - a.at[1]) > 1.6 ? Infinity : Math.hypot(hero.feet[0] - a.at[0], hero.feet[2] - a.at[2]));
+  const near = () => altars.find((a) => dist(a) <= R.reach) || null;
+  // the next `offer` cards of the pool not held yet, going round it: each visit shows others
+  function offerOf(a) {
+    const ids = (a.pool || [...pool.keys()]).filter((id) => !modifiers.has(id));
+    const k = ids.length ? (a.used * R.offer) % ids.length : 0;
+    return [...ids.slice(k), ...ids.slice(0, k)].slice(0, R.offer).map((id) => pool.get(id));
+  }
+
+  function readout() {
+    const a = near();
+    return {
+      near: a && !open ? { id: a.id, name: a.name || '选卡台' } : null,
+      choice: open && {
+        title: open.altar.name || '选一张卡',
+        options: [...open.options.map((c) => ({ id: c.id, name: c.name, text: c.text })), ...(open.reset ? [{ id: 'clear', name: '清掉所有卡', text: '回到底座本来的样子' }] : [])],
+      },
+      cards: modifiers.list.map((m) => ({ id: m.id, name: m.name })),
+    };
+  }
+
+  return {
+    modifiers, events, readout,
+    step(dt, { talkPressed = false } = {}) {
+      events.length = 0;
+      if (open) { if (dist(open.altar) > R.reach * 2) open = null; return; }
+      const a = near();
+      if (a && talkPressed) open = { altar: a, options: offerOf(a), reset: !!a.reset && modifiers.list.length > 0 };
+    },
+    /** Picks option i of the open choice; false when there is none. */
+    choose(i) {
+      if (!open) return false;
+      const n = open.options.length;
+      if (i >= 0 && i < n) {
+        const c = open.options[i];
+        modifiers.add({ ...c, from: 'card' });
+        events.push({ type: 'card', id: c.id, text: `拿到卡：${c.name}` });
+      } else if (open.reset && i === n) {
+        modifiers.clear();
+        events.push({ type: 'cards-cleared', text: '卡都清掉了' });
+      } else return false;
+      open.altar.used += 1; open = null;
+      return true;
+    },
+    cancel() { open = null; },
+    text() {
+      const held = modifiers.list.map((m) => m.name).join('、');
+      return held ? `卡：<b>${held}</b>` : near() ? '卡：走到选卡台前按 F 选一张' : '';
+    },
+    shapes: () => altars.map((a) => ({ type: 'altar', id: a.id, at: a.at, yaw: a.yaw, size: R.size, open: open?.altar === a })),
+  };
+}
+
+export const MOD = {
+  id: 'cards', name: '选卡',
+  uses: (level) => level.spots.some((s) => s.kind === 'altar'),
+  create: (ctx) => createCards(ctx),
+};

@@ -240,7 +240,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       return 'block';
     }
     const open = da?.kind === 'parried' || da?.kind === 'stagger';
-    const dmg = blow.dmg * (open && !arrow ? C.riposte : 1);
+    const dmg = blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
     const stop = blow.heavyBlow ? C.heavyHitstop : C.hitstop;
     if (!arrow) att.freeze = stop;

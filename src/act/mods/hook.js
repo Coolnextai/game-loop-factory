@@ -65,6 +65,7 @@ function raySphere(o, d, c, r) {
 
 export function createHook({ phys, level, hero, combat = null, mechs = null, tune = {}, given = false }) {
   const H = { ...HOOK, ...tune };
+  const airMax = () => H.airMax + (hero.T.hookAir || 0); // more ropes in the air: a modifier (modifiers.js)
   const rings = level.spots.filter((s) => s.kind === 'ring').map((s) => ({ id: s.id, at: s.at }));
   const events = [];
   let aim = null; let shot = null; let pulling = null; let left = null; let air = 0; let aiming = false;
@@ -97,7 +98,7 @@ export function createHook({ phys, level, hero, combat = null, mechs = null, tun
     if (block && (ring || block.dist < dist - 0.2)) { hit = block; ring = null; point = block.point; d = sub(point, c); dist = block.dist; }
     if (dist > H.reach) return { ok: false, why: 'far', point, dist };
     if (!ring && hit.nohook) return { ok: false, why: 'nohook', point, dist };
-    if (!footed() && air >= H.airMax) return { ok: false, why: 'air', point, dist };
+    if (!footed() && air >= airMax()) return { ok: false, why: 'air', point, dist };
     if (ring) return { ok: true, kind: 'ring', id: ring.id, point, dist, to: [point[0], point[1] - H.hands, point[2]], exit: 'carry' };
     const n = hit.normal; const id = hit.id ?? hit.tag;
     if (n[1] > 0.6) return { ok: true, kind: 'ground', id, point, dist, to: [point[0], point[1] + 0.02, point[2]], exit: 'flat' };
@@ -164,12 +165,12 @@ export function createHook({ phys, level, hero, combat = null, mechs = null, tun
     target: () => aim,
     readout: () => ({
       has: has(), aiming, target: aim?.ok ? aim.id : null, kind: aim?.ok ? aim.kind : null, why: aim && !aim.ok ? aim.why : null,
-      dist: aim?.dist ?? null, shot: !!shot, pulling: pulling?.id ?? null, airLeft: H.airMax - air,
+      dist: aim?.dist ?? null, shot: !!shot, pulling: pulling?.id ?? null, airLeft: airMax() - air,
     }),
     text() {
       if (!has()) return '钩索：还没拿到';
       if (shot) return '钩索：射出去…';
-      const airNote = footed() ? '' : `　空中还能钩 <b>${H.airMax - air}</b> 次`;
+      const airNote = footed() ? '' : `　空中还能钩 <b>${airMax() - air}</b> 次`;
       if (pulling) return `钩索：拉过去…　跳：甩出去　X：松手${aim?.ok ? '，接着钩准星上的' : ''}　蹲：松手${airNote}`;
       if (!aim) return '钩索：准星上没有东西';
       if (aim.ok) return `钩索：${KIND_NAMES[aim.kind]} <b>${aim.dist.toFixed(1)}</b> m，按 X 射出（按住瞄准）${airNote}`;
