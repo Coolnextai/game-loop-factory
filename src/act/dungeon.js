@@ -6,7 +6,8 @@
 // spec = {
 //   name, start: roomId, goal: roomId,
 //   rooms: [{ id, name?, at: [gx, gz], size?: [w, d] (cells, default [1, 1]), floor?: m (default 0),
-//             items?: [{ kind: 'key', id, name? } | { kind: 'switch', id } | { kind: 'checkpoint' }],
+//             items?: [{ kind: 'key', id, name? } | { kind: 'switch', id } | { kind: 'checkpoint' }
+//                      | { kind: 'hook', name? } (the hook, mods/hook.js: one a dungeon, its id is hook)],
 //             foes?: ['skirmisher', ...] }],
 //   links: [{ a: roomId, b: roomId, via, key?, switch?, width? }],
 // }
@@ -21,11 +22,15 @@
 //   ledge       the floors differ by no more than the hero climbs: up by climbing, down by dropping
 //   crateLedge  they differ by more, but no more than a crate's height more: a crate in the lower room
 //   drop        they differ by more than that: down only
+//   hook        (needs the hook) on one floor: a pit `width` m wide across room a's side, wider than a
+//               sprint jumps, with a hook point on each far edge (room a is 2 cells deep that way); or
+//               floors that differ by more than the hero climbs: a hook point on the higher floor's
+//               edge, down by dropping
 import { MECH_SIZES } from './level.js';
 
 export const CELL = 12;
 const OPEN_W = 4; const WALL_T = 0.4; const UNDER = 2; // floors are solid down to UNDER m below the lowest
-const VIAS = ['open', 'key', 'switch', 'plate', 'breakable', 'gap', 'ledge', 'crateLedge', 'drop'];
+const VIAS = ['open', 'key', 'switch', 'plate', 'breakable', 'gap', 'ledge', 'crateLedge', 'drop', 'hook'];
 const LEVEL_VIAS = new Set(['open', 'key', 'switch', 'plate', 'breakable', 'gap']);
 const FOE_TYPES = new Set(['dummy', 'brute', 'skirmisher', 'archer']);
 
@@ -33,10 +38,14 @@ const FOE_TYPES = new Set(['dummy', 'brute', 'skirmisher', 'archer']);
 export function limitsFrom(ab) {
   const crate = MECH_SIZES.crate[1];
   const climb = Math.floor((ab.climbOnto - 0.45) * 10) / 10;
-  return { climb, gap: Math.floor((ab.runGap - 1.25) * 10) / 10, crate, crateClimb: +(crate + climb).toFixed(2) };
+  return {
+    climb, gap: Math.floor((ab.runGap - 1.25) * 10) / 10, crate, crateClimb: +(crate + climb).toFixed(2),
+    // a hook pit is wider than a sprint jumps (with room to spare) and no wider than the hook pulls across
+    jump: Math.ceil((ab.sprintGap + 0.5) * 10) / 10, hookGap: Math.floor((ab.hookGap - 2) * 10) / 10, hookUp: Math.floor((ab.hookUp - 2) * 10) / 10,
+  };
 }
 /** limitsFrom(abilities.json) as it is now (a test keeps the two the same). */
-export const LIMITS = { climb: 3, gap: 3.5, crate: 1.2, crateClimb: 4.2 };
+export const LIMITS = { climb: 3, gap: 3.5, crate: 1.2, crateClimb: 4.2, jump: 7.3, hookGap: 10.9, hookUp: 11.1 };
 
 const bounds = (r) => ({ x0: r.at[0] * CELL, z0: r.at[1] * CELL, x1: (r.at[0] + r.size[0]) * CELL, z1: (r.at[1] + r.size[1]) * CELL });
 
@@ -85,10 +94,11 @@ export function checkDungeon(spec, lim = LIMITS) {
   for (const r of rooms) {
     for (const it of r.items) {
       if (it.kind === 'checkpoint') continue;
-      if (!['key', 'switch'].includes(it.kind)) { say(`room ${r.id}: no item kind ${it.kind}`); continue; }
-      if (!it.id) { say(`room ${r.id}: a ${it.kind} has no id`); continue; }
-      if (items.has(it.id)) say(`two things are called ${it.id}`);
-      items.set(it.id, { ...it, room: r.id });
+      if (!['key', 'switch', 'hook'].includes(it.kind)) { say(`room ${r.id}: no item kind ${it.kind}`); continue; }
+      const id = it.kind === 'hook' ? 'hook' : it.id;
+      if (!id) { say(`room ${r.id}: a ${it.kind} has no id`); continue; }
+      if (items.has(id)) say(it.kind === 'hook' ? 'there is more than one hook' : `two things are called ${id}`);
+      items.set(id, { ...it, id, room: r.id });
     }
   }
   for (const k of ['start', 'goal']) if (!byId.has(spec[k])) say(`${k}: no room called ${spec[k]}`);
@@ -113,9 +123,17 @@ export function checkDungeon(spec, lim = LIMITS) {
     if (l.via === 'gap' && !((l.width ?? 3) > 0.5 && (l.width ?? 3) <= lim.gap)) say(`${name}: a gap is up to ${lim.gap} m wide (this is ${l.width})`);
     if (l.via === 'key' && items.get(l.key)?.kind !== 'key') say(`${name}: no key called ${l.key}`);
     if (l.via === 'switch' && items.get(l.switch)?.kind !== 'switch') say(`${name}: no switch called ${l.switch}`);
+    if (l.via === 'hook') {
+      if (items.get('hook')?.kind !== 'hook') say(`${name}: a hook link needs the hook in some room (items: [{ kind: 'hook' }])`);
+      if (h < 0.01 && !((l.width ?? 0) >= lim.jump && l.width <= lim.hookGap)) say(`${name}: a hook pit is ${lim.jump} to ${lim.hookGap} m wide (this is ${l.width}): narrower can be jumped, wider is out of the hook's reach`);
+      // the pit is cut out of room a: its middle (where things stand) stays clear of it
+      const deep = (w.axis === 'x' ? a.size[0] : a.size[1]) * CELL;
+      if (h < 0.01 && deep < 2 * (l.width ?? 0) + 3) say(`${name}: room ${a.id} is ${deep} m deep across this link; a hook pit ${l.width} m wide is cut out of it and needs it at least ${2 * l.width + 3} m deep (make it 2 cells deep that way)`);
+      if (h >= 0.01 && (h <= lim.climb || h > lim.hookUp)) say(`${name}: a hook wall is more than ${lim.climb} m and up to ${lim.hookUp} m high (this is ${h} m)`);
+    }
     // the lower room and the higher (for ledges, crate ledges and drops)
     const [low, high] = diff >= 0 ? [a, b] : [b, a];
-    links.push({ ...l, i, name, w, diff, h, low: low.id, high: high.id, width: l.via === 'gap' ? l.width ?? 3 : undefined });
+    links.push({ ...l, i, name, w, diff, h, low: low.id, high: high.id, width: l.via === 'gap' ? l.width ?? 3 : l.via === 'hook' && h < 0.01 ? l.width : undefined });
   });
   return { problems, rooms, byId, items, links };
 }
@@ -123,7 +141,7 @@ export function checkDungeon(spec, lim = LIMITS) {
 // ---------------------------------------------------------------- solving
 
 // The links that lock the way: something has to be found or done before going through.
-const LOCKS = new Set(['key', 'switch', 'plate', 'breakable', 'crateLedge']);
+const LOCKS = new Set(['key', 'switch', 'plate', 'breakable', 'crateLedge', 'hook']);
 
 /**
  * Searches (room × what has been done) for the shortest way from the start to the goal, in steps:
@@ -146,8 +164,9 @@ export function solveDungeon(spec, lim = LIMITS) {
     const room = c.byId.get(r);
     for (const it of room.items) {
       if (it.kind === 'checkpoint') continue;
-      const f = flag(`${it.kind}:${it.id}`);
-      if (!(F & f)) out.push({ step: { do: it.kind === 'key' ? 'take' : 'strike', id: it.id, room: r }, to: r, F: F | f });
+      const f = flag(`${it.kind}:${it.kind === 'hook' ? 'hook' : it.id}`);
+      const id = it.kind === 'hook' ? 'hook' : it.id;
+      if (!(F & f)) out.push({ step: { do: it.kind === 'switch' ? 'strike' : 'take', id, room: r }, to: r, F: F | f });
     }
     for (const l of c.links) {
       if (l.a !== r && l.b !== r) continue;
@@ -167,6 +186,7 @@ export function solveDungeon(spec, lim = LIMITS) {
         ledge: true,
         crateLedge: () => !up || !!(F & flag(`crateLedge:${l.i}`)),
         drop: () => !up,
+        hook: () => (l.h > 0.01 && !up) || !!(F & flag('hook:hook')),
       }[l.via];
       if (shut?.has(l.i)) continue;
       if (can === true || can()) out.push({ step: { do: 'go', link: l.i, from: r, to: o }, to: o, F });
@@ -296,7 +316,12 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
       pieces.push({ kind: 'crate', id: g.crate, at: P(g.crateAt) });
       reserved.get(l.low).push([crate[0], crate[2], 1.8]);
     }
-    if (l.via === 'gap') {
+    if (l.via === 'hook') {
+      // a hook point on each far edge of the pit (a pit is cut out below, as for a gap), or on the higher floor's edge
+      const pole = (p, floor, k) => pieces.push({ kind: 'hookpoint', id: `${id}-hook${k}`, at: P([p[0], floor, p[2]]) });
+      if (l.h < 0.01) { pole(add3(O, mul3(nB, 0.05)), b.floor, 'b'); pole(add3(O, mul3(nA, l.width + 0.05)), a.floor, 'a'); } else pole(add3(O, mul3(n[l.high], 0.05)), c.byId.get(l.high).floor, 'up');
+    }
+    if (l.via === 'gap' || (l.via === 'hook' && l.h < 0.01)) {
       // a pit on room a's side, across the lane, 6 m wide
       const wd = l.width; const half = 3;
       const p0 = add3(O, mul3(w.t, -half)); const p1 = add3(add3(O, mul3(w.t, half)), mul3(nA, wd));
@@ -353,8 +378,10 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
     for (const it of r.items) {
       const p = take(it.kind);
       if (it.kind === 'checkpoint') { pieces.push({ kind: 'checkpoint', id: `${spec.id || 'dg'}-${r.id}-cp${cp++}`, at: P(p) }); continue; }
-      geo.items[it.id] = { ...it, room: r.id, at: p };
-      pieces.push({ kind: it.kind, id: it.id, at: P(p), ...(it.name ? { name: it.name } : {}) });
+      // (the hook is a key called hook: mods/hook.js)
+      const id = it.kind === 'hook' ? 'hook' : it.id;
+      geo.items[id] = { ...it, id, room: r.id, at: p };
+      pieces.push({ kind: it.kind === 'hook' ? 'key' : it.kind, id, at: P(p), ...(it.name || it.kind === 'hook' ? { name: it.name || '钩索' } : {}) });
     }
     if (foes) r.foes.forEach((type, k) => pieces.push({ kind: 'foe', type, id: `${spec.id || 'dg'}-${r.id}-foe${k}`, at: P(take(type)), yaw: 0 }));
     pieces.push({ kind: 'label', at: P([G.c[0], r.floor + 3.4, G.c[2]]), text: G.name });

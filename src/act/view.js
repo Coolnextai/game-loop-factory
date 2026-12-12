@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
 import { addMechMeshes } from './mechview.js';
+import { addModMeshes } from './modview.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 export const FOE_LOOK = {
@@ -93,7 +94,7 @@ function barSprite(color, w = 0.9, h = 0.09) {
   return { g, set(k) { fill.scale.x = Math.max(0.001, w * k); } };
 }
 
-export function createView(canvas, level, { combat = null, lib, mechs = null } = {}) {
+export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [] } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
@@ -131,6 +132,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null } =
   };
   updateWaters();
   const updateMechs = mechs ? addMechMeshes(scene, mechs, mat) : null;
+  const updateMods = addModMeshes(scene, mods, mat);
   let clock = 0;
   const labels = new THREE.Group(); scene.add(labels);
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
@@ -182,6 +184,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null } =
       clock += dt;
       updateMechs?.(clock);
       updateWaters();
+      updateMods?.(feet, camera.position);
       movers.forEach(({ mv, m }, i) => {
         const p = phys?.movers[i]?.pos || mv.at;
         m.position.set(p[0], p[1] + mv.half[1], p[2]);

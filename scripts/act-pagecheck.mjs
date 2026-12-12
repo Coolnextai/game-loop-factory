@@ -1,9 +1,11 @@
 // Checks a bundle of the whitebox runtime the way it is played: served with a
 // strict content policy like a claude.ai page, on a phone in landscape and
 // portrait (touch stick, sprint, turning, the jump button, the anchor list, the
-// fight buttons on the dummies, a feel preset) and on a desktop inside a
-// sandboxed frame (no pointer lock: drag to turn; J attacks, K guards). Exits
-// 1 if anything fails.
+// fight buttons on the dummies, a feel preset, the move bench, the hook button
+// in the hook module's level) and on a desktop inside a sandboxed frame (no
+// pointer lock: drag to turn; J attacks, K guards; the list switches to the
+// modules' levels: the tide comes in, X hooks across the gap, and back).
+// Exits 1 if anything fails.
 //   node scripts/act-pagecheck.mjs <bundle dir> [screenshot dir]
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -128,6 +130,20 @@ try {
     await shot(p, `${name}-bench`);
     await p.locator('.bench-top .close').tap(); await p.waitForTimeout(200);
     check(!(await p.locator('.bench').isVisible()), `${name}: the bench closes back to the test field`);
+    // the hook module's level: a seventh button, 钩, that pulls the hero across the gap
+    await p.goto('about:blank'); await p.goto(`${url}/index.html#level=mod-hook`);
+    await p.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
+    const hb = await p.locator('.touch-btn.hook').boundingBox();
+    const hookApart = hb && hb.x >= 0 && hb.y >= 0 && hb.x + hb.width <= size.width && hb.y + hb.height <= size.height
+      && Object.values(boxes).every((b) => hb.x + hb.width <= b.x || b.x + b.width <= hb.x || hb.y + hb.height <= b.y || b.y + b.height <= hb.y);
+    check(hookApart, `${name}: the hook level adds a 钩 button, on screen and clear of the others`);
+    await p.evaluate(() => { const a = window.__act; a.mx.keys.add('hook'); a.goTo({ at: [0, 0, 6.5], yaw: 0, name: '' }); });
+    await p.waitForTimeout(300);
+    await touch('touchStart', [{ x: hb.x + hb.width / 2, y: hb.y + hb.height / 2, id: 6 }]); await p.waitForTimeout(80); await touch('touchEnd', []);
+    await p.waitForTimeout(1600);
+    const across = await st(p);
+    check(across.feet[2] > 17.3 && across.feet[1] > -0.1, `${name}: the 钩 button pulls the hero across the gap (${across.feet})`);
+    await shot(p, `${name}-hook`);
     await ctx.close();
   }
   {
@@ -169,7 +185,25 @@ try {
     await f2.locator('.views .list button[data-level="gym"]').click();
     await p.waitForTimeout(500); const f3 = p.frames()[1];
     await f3.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
-    check((await f3.evaluate(() => window.__act.level.name)) === '测试场', 'desktop frame: and back to the test field');
+    // the hook's level: X with the hook, looking across the gap
+    if (await f3.locator('.views .list').isHidden()) await f3.locator('.views .head').click();
+    await f3.locator('.views .list button[data-level="mod-hook"]').click();
+    await p.waitForTimeout(500); const f4 = p.frames()[1];
+    await f4.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
+    const lh = await f4.evaluate(() => ({ name: window.__act.level.name, mods: window.__act.mods.map((m) => m.id) }));
+    check(lh.name === '钩索' && lh.mods.join() === 'hook', `desktop frame: the list opens the hook module's level (${lh.name}, ${lh.mods})`);
+    await f4.evaluate(() => { const a = window.__act; a.mx.keys.add('hook'); a.goTo({ at: [0, 0, 6.5], yaw: 0, name: '' }); });
+    await p.waitForTimeout(300);
+    check((await f4.locator('.hud.stats').textContent()).includes('钩点'), 'desktop frame: the panel shows the hook point in reach');
+    await p.keyboard.press('KeyX'); await p.waitForTimeout(1600);
+    const fh = await f4.evaluate(() => window.__act.ch.feet);
+    check(fh[2] > 17.3 && fh[1] > -0.1, `desktop frame: X hooks across the gap (${fh.map((v) => v.toFixed(2))})`);
+    await shot(p, 'desktop-hook');
+    if (await f4.locator('.views .list').isHidden()) await f4.locator('.views .head').click();
+    await f4.locator('.views .list button[data-level="gym"]').click();
+    await p.waitForTimeout(500); const f5 = p.frames()[1];
+    await f5.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
+    check((await f5.evaluate(() => window.__act.level.name)) === '测试场', 'desktop frame: and back to the test field');
   }
   check(errs.length === 0, `no page errors${errs.length ? `: ${errs.join(' | ')}` : ''}`);
 } finally {

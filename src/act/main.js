@@ -47,8 +47,8 @@ cb.strikables = mx.strikables;
 const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
-const view = createView(canvas, level, { combat: cb, lib, mechs: mx });
-const input = createInput(canvas);
+const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods });
+const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook') });
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };
 let prevFeet = [...ch.feet];
 const prevOf = new Map(cb.fighters.map((f) => [f, [...f.ch.feet]]));
@@ -84,7 +84,7 @@ if (params.get('view')) goTo(params.get('view'));
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, flick: 0 };
+let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, flick: 0 };
 
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -110,6 +110,7 @@ function frame(now) {
   if (inp.attackPressed) edge.attack = true;
   if (inp.rollPressed) edge.roll = true;
   if (inp.lockPressed) edge.lock = true;
+  if (inp.hookPressed) edge.hook = true;
   if (inp.flick) edge.flick = inp.flick;
 
   const scale = flags.慢放 ? 0.25 : 1;
@@ -127,8 +128,8 @@ function frame(now) {
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    for (const m of mods) { m.step(DT); mechEvents.push(...m.events); }
-    edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, flick: 0 };
+    for (const m of mods) { m.step(DT, { hookPressed: edge.hook, aimYaw: cam.yaw }); mechEvents.push(...m.events); }
+    edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, flick: 0 };
     acc -= DT;
   }
   for (const e of events) {

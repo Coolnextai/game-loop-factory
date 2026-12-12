@@ -455,7 +455,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // the blade goes away after a calm spell, and at once for climbing, hanging and swimming
     const fighting = !!cb.lock || foes.some((g) => g.aware && alive(g));
     H.calmT = H.act || H.guard || fighting ? 0 : H.calmT + dt;
-    const handsBusy = ch.mode === 'hang' || ch.mode === 'climb' || ch.mode === 'swim' || (ch.mode === 'mantle' && ch.mantle?.kind === 'climbUp');
+    const handsBusy = ch.mode === 'hang' || ch.mode === 'climb' || ch.mode === 'swim' || ch.mode === 'pull' || (ch.mode === 'mantle' && ch.mantle?.kind === 'climbUp');
     if (H.armed && !H.act && (H.calmT > C.sheatheAfter || handsBusy)) { H.armed = false; emit('sheathe', { by: H.id }); }
 
     const base = {

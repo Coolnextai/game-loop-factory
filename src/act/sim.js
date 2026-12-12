@@ -22,12 +22,13 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   const mx = level.mechs.length ? createMechs(phys, level, { hero: ch, combat: cb }) : null;
   if (cb && mx) cb.strikables = mx.strikables;
   const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx });
-  return { level, phys, ch, cb, mx, mods, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false } };
+  return { level, phys, ch, cb, mx, mods, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false } };
 }
 
 /**
  * Steps the scene for `seconds`; input(t, ch) returns { move: [x, z], jump, crouch, sprint, walk } and,
- * in a fight, attack, guard, roll, lock (held: the presses are worked out here). Returns a trace.
+ * in a fight, attack, guard, roll, lock; for the modules, hook and aimYaw (held: the presses are
+ * worked out here). Returns a trace.
  */
 export function run(sc, seconds, input = () => ({})) {
   const trace = [];
@@ -36,11 +37,12 @@ export function run(sc, seconds, input = () => ({})) {
     const it = { move: [0, 0], jump: false, crouch: false, sprint: false, walk: false, ...input(i * DT, sc.ch) };
     it.jumpPressed = it.jump && !sc.prev.jump; it.crouchPressed = it.crouch && !sc.prev.crouch;
     it.attackPressed = !!it.attack && !sc.prev.attack; it.rollPressed = !!it.roll && !sc.prev.roll; it.lockPressed = !!it.lock && !sc.prev.lock;
-    sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock };
+    it.hookPressed = !!it.hook && !sc.prev.hook;
+    sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock, hook: !!it.hook };
     sc.phys.step(DT);
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
     if (sc.mx) sc.mx.step(DT);
-    for (const m of sc.mods) m.step(DT);
+    for (const m of sc.mods) m.step(DT, it);
     trace.push({
       t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet],
       events: sc.cb ? sc.cb.events.map((e) => ({ ...e })) : undefined, mechs: sc.mx ? sc.mx.events.map((e) => ({ ...e })) : undefined,

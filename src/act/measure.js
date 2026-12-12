@@ -80,10 +80,27 @@ export function measureAbilities(R, tune = {}) {
     return walkTo(pieces, [0, 0, 0], 4, forward).feet[1] > 3 + h - 0.05;
   }, 0.02);
 
+  // the hook (mods/hook.js), picked up where the hero stands: the widest gap crossed by hooking the far
+  // edge's hook point from 1 m back from the near edge (both 1 m high), and the highest wall gone up by
+  // hooking the point on its edge from 1.5 m out
+  const hooked = (pieces, at, ok) => {
+    const sc = makeScene(R, level([...pieces, { kind: 'key', id: 'hook', at }]), { at, yaw: 0, tune });
+    run(sc, 0.2); run(sc, 3, (t) => ({ hook: t < 0.05 }));
+    return ok(sc.ch);
+  };
+  const hookGap = highest(4, 24, (g) => hooked(
+    [{ kind: 'box', at: [0, 0, 0], size: [3, 1, 20] }, { kind: 'box', at: [0, 0, 10 + g + 20], size: [3, 1, 40] }, { kind: 'hookpoint', at: [0, 1, 10 + g] }],
+    [0, 1, 9], (ch) => ch.feet[1] > 0.9 && ch.feet[2] > 10 + g && ch.mode === 'ground',
+  ), 0.05);
+  const hookUp = highest(1, 24, (h) => hooked(
+    [{ kind: 'box', at: [0, 0, 17], size: [3, h, 30] }, { kind: 'hookpoint', at: [0, h, 2] }],
+    [0, 0, 0.5], (ch) => ch.feet[1] > h - 0.05 && ch.mode === 'ground',
+  ), 0.05);
+
   const T = makeScene(R, level([]), { tune }).ch.T;
   return {
     stepUp: step, maxSlope: slope, jumpHeight: jumpHigh,
-    runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb, swimOut, roll, rollRun, reach,
+    runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb, swimOut, roll, rollRun, reach, hookGap, hookUp,
     height: T.height, crouchHeight: T.crouchHeight, swimDepth: T.swimDepth,
     speeds: { walk: T.walk, run: T.run, sprint: T.sprint, crouch: T.crouchSpeed, swim: T.swim, climb: T.climb },
   };
@@ -92,6 +109,7 @@ export function measureAbilities(R, tune = {}) {
 export const ABILITY_NAMES = {
   stepUp: ['直接走上的台阶', 'm'], maxSlope: ['能走上的坡', '°'], jumpHeight: ['原地跳高', 'm'],
   runGap: ['跑跳过的沟', 'm'], sprintGap: ['冲刺跳过的沟', 'm'], vault: ['一跳翻上的矮墙', 'm'], climbOnto: ['跳起扒边再爬上的墙', 'm'], swimOut: ['游泳时爬得上的岸（高出水面）', 'm'],
+  hookGap: ['用钩索拉过的沟', 'm'], hookUp: ['用钩索拉上的墙', 'm'],
   roll: ['站着翻滚一次的距离', 'm'], rollRun: ['跑动中翻滚一次的距离（滚完接着跑）', 'm'], reach: ['站着出第一刀能砍到的敌人（到它中心）', 'm'],
   height: ['身高', 'm'], crouchHeight: ['蹲下高度（能钻的洞要高过它）', 'm'], swimDepth: ['水深超过它就游泳', 'm'],
 };

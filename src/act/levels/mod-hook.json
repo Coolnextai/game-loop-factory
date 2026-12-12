@@ -1,0 +1,28 @@
+{
+  "name": "钩索",
+  "spawn": [0, 0, -5],
+  "spawnYaw": 0,
+  "killY": -20,
+  "pieces": [
+    { "kind": "box", "at": [0, -2, 0], "size": [16, 2, 16], "tag": "ground" },
+    { "kind": "box", "at": [-14, -2, 0], "size": [12, 2, 4], "tag": "ground" },
+    { "kind": "box", "at": [-23, -2, 0], "size": [6, 2, 6], "tag": "ground" },
+    { "kind": "box", "at": [0, -2, 25], "size": [16, 2, 16], "tag": "ground" },
+    { "kind": "box", "at": [0, 0, 33.5], "size": [16, 8, 7] },
+
+    { "kind": "key", "id": "hook", "at": [-23, 0, 0], "name": "钩索" },
+    { "kind": "hookpoint", "id": "h-gap", "at": [0, 0, 17] },
+    { "kind": "hookpoint", "id": "h-wall", "at": [0, 8, 30] },
+    { "kind": "goal", "id": "hook-goal", "at": [0, 8, 34] },
+
+    { "kind": "label", "at": [0, 3.2, -1], "text": "拿到钩索后，对准钩点按 X（触屏：钩）" },
+    { "kind": "label", "at": [0, 1.2, 12.5], "text": "沟 9 米：跳不过去" },
+    { "kind": "label", "at": [-23, 1.6, 0], "text": "钩索" },
+    { "kind": "label", "at": [-12, 1.6, 0], "text": "← 钩索在这边" },
+    { "kind": "label", "at": [0, 4, 29.5], "text": "墙 8 米：扒不上去" },
+    { "kind": "label", "at": [0, 11, 34], "text": "终点" }
+  ],
+  "views": {
+    "hook": { "at": [0, 0, -5], "yaw": 0, "name": "钩索" }
+  }
+}

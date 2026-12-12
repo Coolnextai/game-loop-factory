@@ -1,23 +1,24 @@
 // Keyboard + mouse (pointer lock), gamepad and touch, read once per frame into
 //   { stick: [x, y] (x right, y forward, length <= 1), look: [dYaw, dPitch] (radians),
 //     zoom, jump, crouch, sprint, walk, attack, guard (held) and jumpPressed, crouchPressed,
-//     attackPressed, rollPressed, lockPressed, flick (-1 / 1: a quick sideways flick of the view
+//     attackPressed, rollPressed, lockPressed, hookPressed, flick (-1 / 1: a quick sideways flick of the view
 //     this frame, to the left / right: locked on, it moves the lock), pressed: Set of keys pressed this frame }
 // The caller turns stick into a world direction with the camera.
-//   keyboard: J attack (hold: heavy), K guard, L or E roll, Q lock on
+//   keyboard: J attack (hold: heavy), K guard, L or E roll, Q lock on, X the hook (a gameplay module's)
 //   mouse (once the pointer is locked): left attack, right guard, middle lock on
-//   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint
+//   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook
+// createInput(canvas, { hook }): with hook, a touch button 钩 too (a level with hook points)
 
 const MOUSE = 0.0024; // radians per pixel
 const PAD_LOOK = 3.2; // radians per second at full right stick
 const DEAD = 0.15;
 const FLICK = 55; // px of quick sideways look (mouse, or a swipe on the right half) that make a flick
 
-export function createInput(canvas) {
+export function createInput(canvas, { hook: hookBtn = false } = {}) {
   const keys = new Set();
   let pressed = new Set();
-  let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false };
-  const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false };
+  let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false };
+  const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false };
   const mouse = { attack: false, guard: false };
   let flickX = 0; let flickCool = 0; let lastRX = 0;
 
@@ -62,6 +63,7 @@ export function createInput(canvas) {
   if (coarse) {
     btn('攻', 'attack', 'attack'); btn('跳', 'jump', 'jump'); btn('滚', 'roll', 'roll');
     btn('挡', 'guard', 'guard'); btn('蹲', 'crouch', 'crouch'); btn('锁', 'lock', 'lock');
+    if (hookBtn) btn('钩', 'hook', 'hook');
   }
   canvas.addEventListener('touchstart', (e) => {
     for (const t of e.changedTouches) {
@@ -106,6 +108,7 @@ export function createInput(canvas) {
       let guard = keys.has('KeyK') || mouse.guard;
       let roll = keys.has('KeyL') || keys.has('KeyE');
       let lock = keys.has('KeyQ');
+      let hook = keys.has('KeyX');
       // a flick: a quick sideways look (it dies away in a tenth of a second or so), or the right stick snapped over
       flickCool -= dt; flickX *= Math.exp(-dt * 10);
       let flick = 0;
@@ -125,6 +128,7 @@ export function createInput(canvas) {
         crouch = crouch || !!g.buttons[3]?.pressed;
         guard = guard || !!g.buttons[4]?.pressed || (g.buttons[6]?.value || 0) > 0.4;
         lock = lock || !!g.buttons[11]?.pressed;
+        hook = hook || (g.buttons[7]?.value || 0) > 0.4;
         sprint = sprint || !!g.buttons[10]?.pressed || !!g.buttons[5]?.pressed;
       }
       if (touch.move) {
@@ -134,7 +138,7 @@ export function createInput(canvas) {
         if (Math.hypot(dx, dy) > 100 / R) sprint = true;
       }
       jump = jump || touch.jump; crouch = crouch || touch.crouch;
-      attack = attack || touch.attack; guard = guard || touch.guard; roll = roll || touch.roll; lock = lock || touch.lock;
+      attack = attack || touch.attack; guard = guard || touch.guard; roll = roll || touch.roll; lock = lock || touch.lock; hook = hook || touch.hook;
       const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }
       // a key tapped between two frames is down for no frame: count its keydown
       const jumpPressed = pressed.has('Space') || (jump && !last.jump);
@@ -142,8 +146,9 @@ export function createInput(canvas) {
       const attackPressed = pressed.has('KeyJ') || pressed.has('Mouse0') || (attack && !last.attack);
       const rollPressed = pressed.has('KeyL') || pressed.has('KeyE') || (roll && !last.roll);
       const lockPressed = pressed.has('KeyQ') || pressed.has('Mouse1') || (lock && !last.lock);
-      last = { jump, crouch, attack, guard, roll, lock };
-      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, flick, pressed };
+      const hookPressed = pressed.has('KeyX') || (hook && !last.hook);
+      last = { jump, crouch, attack, guard, roll, lock, hook };
+      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hookPressed, flick, pressed };
       look = [0, 0]; zoom = 0; pressed = new Set();
       return out;
     },

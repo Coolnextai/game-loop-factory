@@ -2,8 +2,9 @@
 // moved by Rapier's character controller, and a
 // small state machine on top of it. Ground (idle, walk, run, sprint, crouch,
 // slide on steep slopes, land), air (jump, fall), ledge (vault, hang,
-// shimmy, climb up), climbable walls, water (wade, swim) and riding moving
-// platforms. No rendering here: the view reads ch.anim. Runs in Node.
+// shimmy, climb up), climbable walls, water (wade, swim), riding moving
+// platforms, and being pulled along a line (a gameplay module's hook: ch.pullTo).
+// No rendering here: the view reads ch.anim. Runs in Node.
 //
 // step(intent, dt): intent = { move: [x, z] (world, length <= 1), jump, jumpPressed, crouch,
 // crouchPressed, sprint, walk } and, from a fighter (combat.js):
@@ -11,6 +12,8 @@
 //                                   its level speed, no steering, no jumping or grabbing
 //   face: yaw                       keep facing this way and move any way (locked on): strafing
 //   speedCap: m/s                   no faster than this (guarding, charging a blow)
+// ch.pullTo(to, { speed, exit }): pulled in a straight line to `to` (the feet) at speed m/s, the
+// input aside; something in the way stops it there (it falls). Arrived, it leaves with velocity exit.
 //
 // Units: meters, seconds, radians. Facing: yaw 0 looks toward +z, yaw 90deg toward +x.
 import { DEG } from './level.js';
@@ -91,7 +94,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     feet: [...pos], vel: [0, 0, 0], yaw, mode: 'ground', crouch: false, grounded: false,
     ground: null, below: Infinity, slope: 0, onMover: null,
     coyote: 0, buffer: 0, jumping: false, jumpT: 0, land: 0, landHard: false, impact: 0, peakY: pos[1], fell: 0,
-    grabCool: 0, hang: null, mantle: null, climb: null, water: null, depth: 0,
+    grabCool: 0, hang: null, mantle: null, climb: null, pull: null, water: null, depth: 0,
     lastSafe: [...pos], safeT: 0, spawn: [...pos], spawnYaw: yaw,
     anim: { pose: 'idle', speed: 0, dist: 0, vy: 0, t: 0, side: 0, up: 0, k: 0, turn: 0, wade: 0, acc: 0, impact: 0, jumpT: 0, below: 0 },
   };
@@ -522,6 +525,30 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     }
   }
 
+  // pulled along a line (mods/hook.js): through nothing, so something in the way ends it
+  function stepPull(dt) {
+    const P = ch.pull; P.t += dt;
+    const d = [P.to[0] - ch.feet[0], P.to[1] - ch.feet[1], P.to[2] - ch.feet[2]];
+    const l = Math.hypot(d[0], d[1], d[2]); const s = P.speed * dt;
+    const want = l <= s ? d : [d[0] / l * s, d[1] / l * s, d[2] / l * s];
+    const res = kccMove(want);
+    const moved = Math.hypot(res.m[0], res.m[1], res.m[2]);
+    ch.vel = [want[0] / dt, want[1] / dt, want[2] / dt];
+    if (hyp(d[0], d[2]) > 0.3) turnToward([d[0] / hyp(d[0], d[2]), 0, d[2] / hyp(d[0], d[2])], 12, dt);
+    P.stuck = moved < Math.min(s, l) * 0.3 ? P.stuck + dt : 0;
+    const arrived = l <= s + 0.02 && moved > Math.min(s, l) * 0.5;
+    if (arrived || P.stuck > 0.1 || P.t > 4) {
+      ch.mode = 'air'; ch.vel = arrived ? [...P.exit] : [0, 0, 0]; ch.jumping = arrived; ch.jumpT = 0;
+      ch.peakY = ch.feet[1]; ch.pullEnd = arrived ? 'arrived' : 'stopped'; ch.pull = null; ch.grabCool = 0;
+    }
+    probeGround();
+  }
+  ch.pullTo = (to, { speed = 18, exit = [0, 0, 0] } = {}) => {
+    if (ch.crouch) setCrouch(false);
+    ch.mode = 'pull'; ch.pull = { to: [...to], speed, exit: [...exit], t: 0, stuck: 0 }; ch.pullEnd = null;
+    ch.hang = null; ch.mantle = null; ch.climb = null; ch.jumping = false; ch.grounded = false; ch.onMover = null; ch.vel = [0, 0, 0];
+  };
+
   // ---------------------------------------------------------------- tick
 
   ch.step = (intent, dt) => {
@@ -546,7 +573,8 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     const surface = phys.waterAt([ch.feet[0], ch.feet[1] + 0.05, ch.feet[2]]);
     ch.water = surface; ch.depth = surface != null ? surface - ch.feet[1] : 0;
 
-    if (ch.mode === 'mantle') stepMantle(dt);
+    if (ch.mode === 'pull') stepPull(dt);
+    else if (ch.mode === 'mantle') stepMantle(dt);
     else if (ch.mode === 'hang') stepHang(intent, dt);
     else if (ch.mode === 'climb') stepClimb(intent, dt);
     else if (ch.mode === 'swim' || (surface != null && ch.depth > T.swimDepth)) {
@@ -588,6 +616,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       case 'swim': pose = sp > 0.4 ? 'swim' : 'tread'; break;
       case 'slide': pose = 'slide'; break;
       case 'air': pose = ch.vel[1] > 0.5 ? 'jump' : 'fall'; break;
+      case 'pull': pose = 'pull'; break;
       default:
         if (ch.land > 0) pose = ch.landHard ? 'landHard' : 'land';
         else if (ch.crouch) pose = sp > 0.3 ? 'crouchWalk' : 'crouch';
@@ -599,7 +628,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   }
 
   ch.teleport = (p, yaw = ch.yaw) => {
-    ch.mode = 'ground'; ch.hang = null; ch.mantle = null; ch.climb = null;
+    ch.mode = 'ground'; ch.hang = null; ch.mantle = null; ch.climb = null; ch.pull = null;
     ch.vel = [0, 0, 0]; ch.jumping = false; ch.land = 0; ch.yaw = yaw; ch.anim.acc = 0; ch.skid = false; ch.blocked = 0;
     if (ch.crouch) { ch.crouch = false; collider.setHalfHeight(hhStand); }
     setFeet(p); ch.peakY = p[1]; ch.grounded = false;

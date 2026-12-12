@@ -7,6 +7,8 @@
   "vault": 1.95,
   "climbOnto": 3.48,
   "swimOut": 0.89,
+  "hookGap": 12.94,
+  "hookUp": 13.12,
   "roll": 2.48,
   "rollRun": 3.02,
   "reach": 2.88,

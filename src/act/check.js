@@ -27,7 +27,7 @@ export async function runActCheck({ log = console.log, out = path.join(os.tmpdir
   const done = (name, ok, note = '') => { results.push([name, ok]); log(`${ok === null ? '跳过' : ok ? '通过' : '没过'}  ${name}${note ? `：${note}` : ''}`); };
 
   // 1. tests
-  const t = node(['--test', '--test-concurrency=1', 'test/act.test.js', 'test/act-combat.test.js', 'test/act-anim.test.js', 'test/act-mechs.test.js', 'test/act-dungeon.test.js', 'test/act-mod-tide.test.js']);
+  const t = node(['--test', '--test-concurrency=1', 'test/act.test.js', 'test/act-combat.test.js', 'test/act-anim.test.js', 'test/act-mechs.test.js', 'test/act-dungeon.test.js', 'test/act-mod-tide.test.js', 'test/act-mod-hook.test.js']);
   const num = (k) => Number(new RegExp(`^# ${k} (\\d+)`, 'm').exec(t.stdout)?.[1] ?? NaN);
   const failed = [...t.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map((m) => m[1]);
   done('测试', t.status === 0, `${num('pass')}/${num('tests')}${failed.length ? `，没过：${failed.join('；')}` : ''}`);

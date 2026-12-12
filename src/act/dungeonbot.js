@@ -50,7 +50,7 @@ export function playPlan(sc, geo, plan, { log = () => {} } = {}) {
     const b = room(id).b; const f = ch.feet;
     return f[0] > b.x0 + off[0] && f[0] < b.x1 + off[0] && f[2] > b.z0 + off[2] && f[2] < b.z1 + off[2] && Math.abs(f[1] - (room(id).floor + off[1])) < 0.4;
   };
-  const pitSide = (g, id) => g.via === 'gap' && g.a === id;
+  const pitSide = (g, id) => (g.via === 'gap' || (g.via === 'hook' && !(g.h > 0.01))) && g.a === id;
 
   /** Into the opening's lane from this room's middle. */
   function toLane(g, id) {
@@ -83,6 +83,17 @@ export function playPlan(sc, geo, plan, { log = () => {} } = {}) {
       return inRoom(to) && fromLane(g, to);
     }
     const up = g.h > 0.01 && to === g.high;
+    if (g.via === 'hook' && (up || !(g.h > 0.01))) {
+      // from in front of the pit (or the wall), looking across: hook the point on the far edge
+      const from0 = pitSide(g, from) ? P(g, from, g.width + 1.5) : P(g, from, 2.5);
+      if (!walkTo(from0)) return false;
+      face(toward);
+      const aimYaw = Math.atan2(toward[0], toward[2]);
+      step({ hook: true, aimYaw }, 0.05); step({ aimYaw }, 0.2);
+      for (let s2 = 0; s2 < 4 && (ch.mode === 'pull' || ch.mode === 'air'); s2 += DT) step({});
+      step({}, 0.3);
+      return inRoom(to) && fromLane(g, to);
+    }
     if (up && g.via === 'ledge') {
       face(toward);
       for (let s2 = 0; s2 < 3 && !inRoom(to); s2 += DT) step({ move: [toward[0], toward[2]], jump: depth(g, from) < 0.9 && ch.mode === 'ground' });

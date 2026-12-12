@@ -43,6 +43,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .touch-btn.guard { right: 106px; bottom: 90px; width: 60px; height: 60px; }
 .touch-btn.crouch { right: 188px; bottom: 18px; width: 50px; height: 50px; font-size: 17px; }
 .touch-btn.lock { right: 30px; bottom: 186px; width: 48px; height: 48px; font-size: 17px; }
+.touch-btn.hook { right: 116px; bottom: 166px; width: 56px; height: 56px; font-size: 19px; background: rgba(214, 238, 214, 0.8); }
 .vitals { top: 10px; left: 50%; transform: translateX(-50%); width: 190px; padding: 6px 8px; display: grid; gap: 4px; pointer-events: none; }
 .vitals .v { height: 7px; background: rgba(0, 0, 0, 0.35); border-radius: 4px; overflow: hidden; }
 .vitals .v i { display: block; height: 100%; width: 100%; }

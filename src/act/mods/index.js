@@ -5,10 +5,13 @@
 // (docs/14 §8, docs/16, docs/17).
 //
 // A module: { id, name, level, uses(level), create({ phys, level, hero, combat, mechs }) }
-// and what create returns: { step(dt), reset(), events, readout(), text() }.
+// and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()? }.
+// intent: the buttons a module may use (hookPressed) and aimYaw, where the player looks.
+// shapes(): what the view draws for it (modview.js): rings on poles, a rope.
 import { MOD as tide } from './tide.js';
+import { MOD as hook } from './hook.js';
 
-export const MODS = [tide];
+export const MODS = [tide, hook];
 
 /** The modules this level uses, made for this scene. */
 export function createMods(ctx) {

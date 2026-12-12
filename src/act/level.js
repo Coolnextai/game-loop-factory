@@ -25,6 +25,9 @@
 //     { kind: 'breakable',  id, at, size?, yaw?, hp? }   a wall that blows break (a heavy one counts 2)
 //     { kind: 'checkpoint', id, at, yaw? }           where the hero comes back after falling down
 //     { kind: 'goal',       id, at }                 the end
+//   spots that gameplay modules read (mods/), drawn by them:
+//     { kind: 'hookpoint', id?, at }   a ring on a pole standing at `at`, on a ledge's edge: with the
+//                                      hook (a key called hook), the hero is pulled up to it (mods/hook.js)
 //   ],
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
 // }
@@ -38,6 +41,9 @@ export const MECH_SIZES = {
   breakable: [4, 5, 0.4], checkpoint: null, goal: null,
 };
 
+/** The kinds of spot the gameplay modules read. */
+export const SPOT_KINDS = new Set(['hookpoint']);
+
 function rotY([x, y, z], yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
   return [x * c + z * s, y, -x * s + z * c];
@@ -48,7 +54,7 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export function buildLevel(spec) {
   const out = {
     name: spec.name || 'level', spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
-    solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], views: {}, killY: spec.killY ?? -30,
+    solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], spots: [], views: {}, killY: spec.killY ?? -30,
   };
   let n = 0;
   const solid = (s) => { out.solids.push({ id: s.id || `p${n++}`, tag: 'solid', yaw: 0, ...s }); };
@@ -90,6 +96,8 @@ export function buildLevel(spec) {
       out.foes.push({ id: p.id, type: p.type, at, yaw });
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
+    } else if (SPOT_KINDS.has(p.kind)) {
+      out.spots.push({ ...p, id: p.id || `${p.kind}${out.spots.length}`, at, yaw });
     } else if (MECH_SIZES[p.kind] !== undefined) {
       if (!p.id) throw new Error(`a ${p.kind} needs an id`);
       if (out.mechs.some((m) => m.id === p.id)) throw new Error(`two mechanisms are called ${p.id}`);

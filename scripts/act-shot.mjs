@@ -3,6 +3,7 @@
 //   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id|moves|fight|mechs]
 //   node scripts/act-shot.mjs <out dir> --level dungeons --only dungeon|dungeons
 //   node scripts/act-shot.mjs <out dir> --level mod-tide --only tide
+//   node scripts/act-shot.mjs <out dir> --level mod-hook --only hook
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -164,6 +165,26 @@ if (only?.includes('tide')) {
   await cam(Math.PI + 0.5, 0.35, 6); await wait(400); await shot('tide-goal');
   console.log('tide goal reached:', await page.evaluate(() => window.__act.mx.byId.get('tide-goal').done));
   await clock(14); await put([0, -4.5, 30], 0); await cam(Math.PI - 0.7, 0.15, 5); await wait(1800); await shot('tide-under');
+}
+if (only?.includes('hook')) {
+  // the hook module's level (--level mod-hook), with key presses: the gap seen from the start, the hook
+  // picked up down the side path, aimed at the far ring (green), mid-pull, across; the wall, up it, the goal
+  const put = (at, yaw) => page.evaluate(([p, y]) => { window.__act.ch.teleport(p, y); }, [at, yaw]);
+  const cam = (yaw, pitch, dist) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
+  const until = (fn, ms = 8000) => page.waitForFunction(fn, null, { timeout: ms });
+  await goTo('hook'); await page.keyboard.press('KeyR'); await cam(0, 0.32, 7); await wait(500); await shot('hook-start');
+  await put([-19, 0, 0], -Math.PI / 2); await cam(-Math.PI / 2, 0.3, 5); await wait(200);
+  await page.keyboard.down('KeyW'); await until(() => window.__act.mx.keys.has('hook')); await page.keyboard.up('KeyW');
+  await cam(-Math.PI / 2 + 0.9, 0.3, 5); await wait(300); await shot('hook-item');
+  await put([0, 0, 6.5], 0); await cam(0, 0.25, 5); await wait(500); await shot('hook-aim');
+  await page.keyboard.press('KeyX'); await until(() => window.__act.ch.mode === 'pull'); await wait(250); await shot('hook-pull');
+  await until(() => window.__act.ch.mode === 'ground', 4000); await wait(300); await cam(Math.PI, 0.3, 6); await wait(300); await shot('hook-across');
+  await put([0, 0, 26.5], 0); await cam(0.75, 0.02, 9); await wait(500); await shot('hook-wall-aim');
+  await page.keyboard.press('KeyX'); await until(() => window.__act.ch.mode === 'pull'); await wait(220); await cam(0.9, 0.1, 8); await shot('hook-up');
+  await until(() => window.__act.ch.mode === 'ground', 4000); await cam(0, 0.3, 6); await wait(100);
+  await page.keyboard.down('KeyW'); await until(() => window.__act.mx.byId.get('hook-goal').done, 6000).catch(() => {}); await page.keyboard.up('KeyW');
+  await cam(Math.PI * 0.75, 0.5, 9); await wait(400); await shot('hook-top');
+  console.log('hook goal reached:', await page.evaluate(() => window.__act.mx.byId.get('hook-goal').done));
 }
 if (only?.includes('dungeon')) {
   // the hand-made dungeon (levels/dungeon-1.json, in levels/dungeons.json at [80, 0, -20]: --level dungeons) played with key

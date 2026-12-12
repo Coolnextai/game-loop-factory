@@ -296,6 +296,10 @@ function poseFor(a, g, dt, weapon) {
       p.lean = -0.2; p.roll = 0.06; p.hipY = -0.12;
       p.lHip = 0.45; p.lKnee = 0.45; p.rHip = -0.05; p.rKnee = 0.9;
       p.lShOut = p.rShOut = 1.0; p.lSh = 0.45; p.rSh = 0.15; p.lEl = p.rEl = 0.4; break;
+    case 'pull':
+      // pulled up the rope: both hands on it above the head, the legs trailing a little
+      p.lSh = p.rSh = 2.85; p.lEl = p.rEl = 0.35; p.lShOut = 0.05; p.rShOut = 0.05;
+      p.lHip = 0.35; p.rHip = -0.1; p.lKnee = 0.7; p.rKnee = 0.25; p.lAnk = p.rAnk = -0.4; p.head = -0.35; p.lean = 0.1; break;
     case 'hang':
     case 'shimmy': {
       const sw = a.pose === 'shimmy' ? Math.sin(a.dist / 0.5 * Math.PI * 2) : 0;
@@ -350,7 +354,7 @@ function poseFor(a, g, dt, weapon) {
   // bank into a turn as hard as the turn pulls (speed times turn rate)
   if (moving) p.roll = clamp(-a.speed * a.turn * 0.012, -0.3, 0.3);
   // holding a blade, out of a fight: carried low, the tip down and ahead
-  if (weapon === 'blade' && a.armed !== false && !['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'swim'].includes(a.pose)) { p.rEl = Math.max(p.rEl, 0.45); p.rSh = p.rSh * 0.6 + 0.1; }
+  if (weapon === 'blade' && a.armed !== false && !['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'swim', 'pull'].includes(a.pose)) { p.rEl = Math.max(p.rEl, 0.45); p.rSh = p.rSh * 0.6 + 0.1; }
   if (a.fight) fightPose(p, a.fight, a, weapon);
   return p;
 }

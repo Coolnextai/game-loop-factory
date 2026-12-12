@@ -39,7 +39,7 @@ const CROUCH = ['Crouch_Idle_Loop', 'Crouch_Fwd_Loop'];
 // poses whose feet are on the ground: the legs are fitted to it
 const FIT = new Set(['idle', 'walk', 'run', 'sprint', 'skid', 'push', 'land', 'landHard', 'crouch', 'crouchWalk']);
 // poses with no clip: the mannequin's
-const PROCEDURAL = new Set(['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'skid', 'slide']);
+const PROCEDURAL = new Set(['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'skid', 'slide', 'pull']);
 
 // Each blow's clip (combat.js names it): where in the clip the blow starts, and the recovery
 // clip that follows the blow's own clip. The strike is where the right hand moves fastest
