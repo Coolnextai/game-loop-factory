@@ -44,13 +44,28 @@ export const countsOf = (e) => {
 };
 const KEY = { chest: 'id', 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
 
-export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, body: null, charm: null }, flags: {}, quests: {} });
+export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, body: null, charm: null }, flags: {}, quests: {}, stats: {}, world: {} });
 
 // Made before the systems (their conditions read its state), then attach()ed to them. items: the
 // level's or game's item definitions (items.js); the world's bag holds them in state.bag. With the
 // hero (and its fighter), the world keeps the hero's one modifier list (cards and gear) and what it wears.
-export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests: bounties = [], seed = 1, hero = null, combat: fight = null } = {}) {
-  const state = { ...meta, quests: { ...(meta.quests || {}) }, counts: {} };
+/**
+ * What a fresh game starts with (样板关 SP.4): a level's start { gold?, bag?: [{ item, n }], equip?: { slot: item },
+ * flags?, stats? } on an empty meta, so the hero's sword is in its slot from the first second.
+ */
+export function startMeta(spec = {}) {
+  const m = emptyMeta(); const s = spec.start || {};
+  m.wallet.gold = s.gold || 0;
+  m.bag = (s.bag || []).map((x) => ({ item: x.item, n: x.n || 1 }));
+  Object.assign(m.equip, s.equip || {}); Object.assign(m.flags, s.flags || {}); Object.assign(m.stats, s.stats || {});
+  return m;
+}
+
+// place: the level's name (what is kept of it: chests opened, things on the ground, stock sold, under
+// state.world[place]); phase: day or night, whose count (stats.day, stats.night) says which day or night
+// it is, so a chest opened tonight is open until tomorrow night (样板关 SP.4)
+export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests: bounties = [], seed = 1, hero = null, combat: fight = null, place = 'level', phase = 'day' } = {}) {
+  const state = { ...meta, quests: { ...(meta.quests || {}) }, stats: { ...(meta.stats || {}) }, world: structuredClone(meta.world || {}), counts: {} };
   const table = itemTable(items);
   const wrong = checkQuests(bounties, { items: new Set(table.keys()) });
   if (wrong.length) throw new Error(wrong.join('; '));
@@ -107,7 +122,11 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
   const equip = createEquip({ state, bag, items: table, modifiers, emit });
 
   const world = {
-    state, events, emit, bag, equip, modifiers, heal, items: table, loot: tables, countsOf,
+    state, events, emit, bag, equip, modifiers, heal, items: table, loot: tables, countsOf, place, phase,
+    /** what is kept of this level between visits (state.world[place]), made on first use */
+    kept() { return (state.world[place] ||= {}); },
+    /** which day or night this is: 'night:3' (a chest opened in it stays open until the next) */
+    period() { return `${phase}:${state.stats[phase] || 0}`; },
     /** the systems whose events come onto the bus */
     attach(sys) {
       ({ combat = null, mechs = null, mods = [] } = sys);

@@ -35,6 +35,10 @@ export function cleanMeta(raw, { items = new Map(), quests = [] } = {}) {
     if (d?.kind === 'gear' && d.slot === slot) meta.equip[slot] = id; else dropped++;
   }
   if (raw?.flags && typeof raw.flags === 'object') meta.flags = { ...raw.flags };
+  // kept numbers (wanted, night, act...) and the world as it was left (样板关 SP.4: chests opened, stock
+  // sold, things dropped on the ground, a raid under way): plain data, kept as it is
+  for (const [k, v] of Object.entries(raw?.stats || {})) if (Number.isFinite(v)) meta.stats[k] = v;
+  if (raw?.world && typeof raw.world === 'object') meta.world = structuredClone(raw.world);
   const known = new Set(quests);
   const STATES = new Set(['active', 'ready', 'done']);
   for (const [id, q] of Object.entries(raw?.quests || {})) {

@@ -14,7 +14,7 @@ import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods, fAction } from './mods/index.js';
-import { createWorld } from './world.js';
+import { createWorld, startMeta } from './world.js';
 import { itemTable } from './items.js';
 import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT } from './trip.js';
@@ -64,14 +64,16 @@ const build = await fetch('build.json').then((r) => (r.ok ? r.json() : null)).ca
 say('启动物理引擎…');
 await RAPIER.init();
 
-const level = buildLevel(spec);
+// the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
+// by its name; a camp and the dungeons entered from it share the camp's: trip.js). Read before the level is built:
+// what stands in it (a smithy paid for) and whether it is night (a raid under way) come from it (样板关 SP.4)
+const saved = readSave(store, game, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
+const meta0 = saved.meta || (spec.start ? startMeta(spec) : null);
+const level = buildLevel(spec, { meta: meta0, phase: meta0?.stats?.raid ? 'night' : null });
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
-// the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
-// by its name; a camp and the dungeons entered from it share the camp's: trip.js)
-const saved = readSave(store, game, { items: itemTable(level.items), quests: (level.quests || []).map((q) => q.id) });
-const world = createWorld({ ...(saved.meta ? { meta: saved.meta } : {}), items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb }); // the one event bus and the state (docs/21 3.1); conditions read it
+const world = createWorld({ ...(meta0 ? { meta: meta0 } : {}), items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase }); // the one event bus and the state (docs/21 3.1); conditions read it
 const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
 cb.strikables = mx.strikables;
 const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });

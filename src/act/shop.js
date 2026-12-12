@@ -6,15 +6,23 @@
 //   price paid    = floor(value × sell); a quest item, or one worth nothing, is not bought
 // The stock comes back when the level starts again (R; W2.12: each visit to the camp).
 // Events on the bus: bought { item, gold, from }, sold { item, gold, to }.
-import { apply } from './rules.js';
+import { apply, test as testCond } from './rules.js';
 
 export const SHOP = { buy: 1, sell: 0.5 };
 
-export function createShop({ person, world }) {
+// keep (a level that keeps its world, 样板关 SP.4): what was bought stays bought until the next day; the
+// stock comes back each morning, not on a refresh. stock entries may have show (a condition: the smith's
+// spears once the smithy is open).
+export function createShop({ person, world, keep = false }) {
   const s = person.shop; const items = world.items;
   const left = new Map();
-  const reset = () => { left.clear(); for (const x of s.stock) left.set(x.item, (left.get(x.item) || 0) + (x.n ?? 1)); };
+  const K = keep ? ((world.kept().stock ||= {})) : null;
+  const shows = (x) => !x.show || testCond(x.show, { state: world.state, bag: world.bag });
+  const reset = () => { left.clear(); for (const x of s.stock) if (shows(x)) left.set(x.item, (left.get(x.item) || 0) + (x.n ?? 1)); };
   reset();
+  const now = keep ? world.period() : null;
+  if (K && K[person.id]?.period === now) for (const [item, n] of Object.entries(K[person.id].left)) if (left.has(item)) left.set(item, n);
+  const remember = () => { if (K) K[person.id] = { period: now, left: Object.fromEntries(left) }; };
   const env = () => ({ state: world.state, bag: world.bag, emit: world.emit });
   const gold = () => world.state.wallet.gold;
   const buyPrice = (id) => Math.max(1, Math.round((items.get(id).value || 0) * (s.buy ?? SHOP.buy)));
@@ -45,7 +53,7 @@ export function createShop({ person, world }) {
       const why = whyNotBuy(id); if (why) return why;
       const p = buyPrice(id);
       if (!apply([{ pay: p }, { give: id }], env())) return '买不了';
-      left.set(id, left.get(id) - 1);
+      left.set(id, left.get(id) - 1); remember();
       world.emit('bought', { item: id, gold: p, from: person.id });
       return '';
     },

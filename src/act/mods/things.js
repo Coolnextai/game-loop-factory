@@ -72,6 +72,20 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   }
   const events = [];
   const bag = world.bag;
+  // a level that keeps its world (level.keep, 样板关 SP.4): what was opened, taken and left lying stays so
+  // across a refresh or a trip away and back. A chest refills once the day or night it was opened in is
+  // over (restock: 'never' for a secret one); a pickup placed in the level is gone for good once taken
+  // (restock: 'period' brings it back with the next one); what fell or was thrown lies where it fell.
+  const K = level.keep ? world.kept() : null;
+  const now = world.period();
+  if (K) {
+    K.chests ||= {}; K.taken ||= {}; K.ground ||= []; K.thrown ||= 0;
+    for (const c of chests) if (K.chests[c.id] && (c.restock === 'never' || K.chests[c.id] === now)) c.opened = true;
+    for (const p of pickups) if (K.taken[p.id] && (p.restock !== 'period' || K.taken[p.id] === now)) p.taken = true;
+    for (const g of K.ground) pickups.push({ ...g, kind: 'pickup', taken: false, placed: false });
+  }
+  const lie = (p) => { if (K) K.ground.push({ id: p.id, at: p.at, ...(p.gold !== undefined ? { gold: p.gold } : { item: p.item, n: p.n || 1 }) }); };
+  const gone = (p) => { if (!K) return; if (p.placed) K.taken[p.id] = now; else K.ground = K.ground.filter((g) => g.id !== p.id); };
 
   const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
   const dist = (x, up = 0.5) => { const m = mid(); return Math.abs(m[1] - (x.at[1] + up)) > 1.6 ? Infinity : hyp(x.at[0] - m[0], x.at[2] - m[2]); };
@@ -93,30 +107,33 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   // taken again until the hero has stepped away from it (else it would go straight back in)
   let thrown = 0; let handed = 0;
   world.on('dropped', (e) => {
-    const k = thrown++;
+    const k = K ? K.thrown++ : thrown++;
     const a = (k % 6) * (Math.PI / 3); const r = k ? 0.35 : 0;
-    pickups.push({ kind: 'pickup', id: `thrown-${k}`, item: e.item, n: e.n || 1, at: [hero.feet[0] + Math.sin(a) * r, hero.feet[1], hero.feet[2] + Math.cos(a) * r], taken: false, placed: false, away: true });
+    const p = { kind: 'pickup', id: `thrown-${k}`, item: e.item, n: e.n || 1, at: [hero.feet[0] + Math.sin(a) * r, hero.feet[1], hero.feet[2] + Math.cos(a) * r], taken: false, placed: false, away: true };
+    pickups.push(p); lie(p);
     events.push({ type: 'thrown', id: `thrown-${k}`, item: e.item, n: e.n || 1, text: `${bag.def(e.item).name}扔在脚边了` });
   });
 
   function take(p) {
     if (p.gold !== undefined) {
-      apply([{ earn: p.gold }], env); p.taken = true;
+      apply([{ earn: p.gold }], env); p.taken = true; gone(p);
       events.push({ type: 'earned', n: p.gold, id: p.id, text: `捡到 ${p.gold} 金` });
       return;
     }
     if (bag.give(p.item, p.n || 1, { id: p.id })) {
-      p.taken = true;
+      p.taken = true; gone(p);
       events.push({ type: 'picked', id: p.id, item: p.item, n: p.n || 1, text: `捡到${bag.def(p.item).name}${(p.n || 1) > 1 ? ` ×${p.n}` : ''}` });
     } else if (full !== p.id) { full = p.id; events.push({ type: 'full', id: p.id, item: p.item, text: '背包满了，捡不起来' }); }
   }
   // what falls out: in a row across `at` (facing yaw), `ahead` m in front
   const fall = (id, drops, at, yaw, ahead) => drops.forEach((d, i) => {
     const x = (i - (drops.length - 1) / 2) * 0.6;
-    pickups.push({ ...d, kind: 'pickup', id: `${id}-d${i}`, at: local({ at, yaw }, x, ahead), taken: false, placed: false });
+    const p = { ...d, kind: 'pickup', id: `${id}-d${i}${K ? `-${now}` : ''}`, at: local({ at, yaw }, x, ahead), taken: false, placed: false };
+    pickups.push(p); lie(p);
   });
   function open(c) {
     c.opened = true;
+    if (K) K.chests[c.id] = now;
     const drops = [...(c.drops || []), ...(c.loot !== undefined ? world.loot.roll(c.loot, c.id) : [])];
     events.push({ type: 'chest', id: c.id, text: drops.length ? '箱子打开了' : '箱子是空的' });
     fall(c.id, drops, c.at, c.yaw, T.spread);
@@ -171,7 +188,9 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       handed = events.length;
     },
     reset() {
-      events.length = 0; handed = 0; full = null; looted.clear();
+      events.length = 0; handed = 0; full = null;
+      if (K) return; // a kept world stays as it was left
+      looted.clear();
       for (let i = pickups.length - 1; i >= 0; i--) if (!pickups[i].placed) pickups.splice(i, 1);
       for (const p of pickups) p.taken = false;
       for (const c of chests) c.opened = false;

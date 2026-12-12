@@ -56,7 +56,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     if (p.give && !mechs) throw new Error(`person ${p.id}: gives ${p.give.item}, but the scene has no mechanisms to hold it`);
     phys.addBox({ tag: 'person', id: p.id, nohook: true }, p.at, [P.body[0] / 2, P.body[1] / 2, P.body[2] / 2], p.yaw);
   }
-  const shops = new Map(people.filter((p) => p.shop).map((p) => [p.id, createShop({ person: p, world })]));
+  const shops = new Map(people.filter((p) => p.shop).map((p) => [p.id, createShop({ person: p, world, keep: !!level.keep })]));
   for (const s of signs) phys.addBox({ tag: 'sign', id: s.id, nohook: true }, s.at, [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2], s.yaw);
   const events = [];
   let open = null; // { kind, id, name, lines, i }
@@ -156,7 +156,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
       events.length = 0; open = null;
       for (const p of people) Object.assign(p, { face: p.home, talked: false, seen: false, remarked: false });
       for (const s of signs) s.read = false;
-      for (const sh of shops.values()) sh.reset();
+      if (!level.keep) for (const sh of shops.values()) sh.reset();
     },
     text() {
       const r = readout();

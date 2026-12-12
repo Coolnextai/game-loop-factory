@@ -6,7 +6,7 @@ import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods } from './mods/index.js';
-import { createWorld } from './world.js';
+import { createWorld, startMeta } from './world.js';
 
 export const DT = 1 / 60;
 
@@ -14,13 +14,15 @@ export const DT = 1 / 60;
  * A level with the hero in it; with combat, its foes too (sc.cb) and run() steps the fight; with
  * mechanisms in the level (doors, keys, crates...), sc.mx and run() steps them.
  */
-export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, combatTune, meta } = {}) {
-  const level = buildLevel(spec);
+export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, combatTune, meta: given, phase } = {}) {
+  const meta = given || (spec.start ? startMeta(spec) : null);
+  const ph = phase || (meta?.stats?.raid ? 'night' : null);
+  const level = buildLevel(spec, { meta, phase: ph });
   const phys = createPhysics(R, level);
   const v = view ? level.views[view] : null;
   const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune });
   const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
-  const world = createWorld({ ...(meta ? { meta } : {}), items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb });
+  const world = createWorld({ ...(meta ? { meta } : {}), items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase });
   const mx = level.mechs.length || level.gives.length ? createMechs(phys, level, { hero: ch, combat: cb, world }) : null;
   if (cb && mx) cb.strikables = mx.strikables;
   const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
