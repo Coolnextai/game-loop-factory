@@ -41,7 +41,9 @@ const loadLevel = async (name) => (await fetch(`levels/${name}.json`)).json();
 const handed = new URLSearchParams(location.hash.slice(1)).get('spec');
 const fromLink = (b64) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
 // a dungeon (rooms and links, dungeon.js) is built into a level; a level can include dungeons
-const levelName = hashLevel || params.get('level') || 'gym';
+// which version this is (written by the bundle; absent when served by glf act); its start: the level opened first
+const build = await fetch('build.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const levelName = hashLevel || params.get('level') || build?.start || 'gym';
 let store = null; try { store = localStorage; } catch { /* no save on this device */ }
 // a camp and its dungeons (trip.js, W2.12): #level=<dungeon>&game=<camp>&home=<camp>; a camp is its own game.
 // A camp's game as changed by sentences in the chat (edit.js, W2.20) is kept in the browser: its levels come from there
@@ -59,8 +61,6 @@ const spec = home ? withGame(resolved, campSpec) : resolved;
 const campGame = campSpec && !handed ? { camp: structuredClone(campSpec), dungeons: Object.fromEntries(await Promise.all((campSpec.pieces || []).filter((p) => p.kind === 'gate').map(async (g) => [g.to, await fromGame(game, g.to).catch(() => null)]))) } : null;
 say('加载动作…');
 const lib = loadLibrary(await (await fetch('anim/ual.json')).json());
-// which version this is (written by the bundle; absent when served by glf act)
-const build = await fetch('build.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
 say('启动物理引擎…');
 await RAPIER.init();
 

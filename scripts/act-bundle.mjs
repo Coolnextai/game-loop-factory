@@ -1,9 +1,10 @@
 // Copies the whitebox runtime into one folder of static files that any static
 // host can serve as it is (no glf, no node_modules): the page, the modules it
 // imports, the levels, and three.js and Rapier with their licences.
-//   node scripts/act-bundle.mjs <out dir> [--cdn]
+//   node scripts/act-bundle.mjs <out dir> [--cdn] [--start=<level>]
 // --cdn leaves the two libraries out and loads the same versions from jsDelivr
 // instead, for hosts that allow it (a claude.ai artifact does).
+// --start=<level> writes the level the page opens with (no #level= in its address) into build.json
 // The Rapier build inlines its WebAssembly: the host must allow 'wasm-unsafe-eval'.
 // build.json says which commit it is (the page shows it), and whether the working
 // tree had changes on top of it.
@@ -16,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'act');
 const args = process.argv.slice(2);
+const start = args.find((a) => a.startsWith('--start='))?.slice(8) || null; // --start=harbor: the level the page opens with
 const out = path.resolve(args.find((a) => !a.startsWith('--')) || 'act-bundle');
 const cdn = args.includes('--cdn');
 
@@ -71,6 +73,7 @@ const build = {
   dirty: git('status --porcelain -- .') !== '',
   date: git('log -1 --format=%cs') || new Date().toISOString().slice(0, 10),
   built: new Date().toISOString(),
+  ...(start ? { start } : {}),
 };
 await fs.writeFile(path.join(out, 'build.json'), `${JSON.stringify(build, null, 2)}\n`);
 files.add('build.json');
