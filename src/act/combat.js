@@ -126,9 +126,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const arrows = [];
   let time = 0;
 
-  function makeFighter({ id, side, type, ch, def, home, homeYaw, n }) {
+  function makeFighter({ id, side, type, ch, def, home, homeYaw, n, room }) {
     const f = {
-      id, side, type, ch, def, base: def, raged: false, name: def.name,
+      id, side, type, ch, def, room, base: def, raged: false, name: def.name,
       hp: def.hp, hpMax: def.hp, poise: def.poise ?? 0, poiseMax: def.poise ?? 0, poiseT: 0,
       stamina: side === 'hero' ? C.stamina : 0, staminaMax: side === 'hero' ? C.stamina : 0, spentT: 9,
       act: null, freeze: 0, guard: false, guardT: 0, guardDown: 9,
@@ -146,7 +146,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (!def) throw new Error(`unknown foe type ${s.type}`);
     const sc = def.scale || 1;
     const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: { radius: 0.3 * sc, height: 1.8 * sc, crouchHeight: 1.1 * sc } });
-    makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1 });
+    makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room });
   });
   const foes = fighters.filter((f) => f.side === 'foe');
 

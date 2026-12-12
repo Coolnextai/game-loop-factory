@@ -19,7 +19,7 @@
 //        or, with by, it rises while every switch or plate named is on: { low, high, by: [ids], speed?: m/s }
 //     { kind: 'mover',  at, size, path: [[dx, dy, dz], ...], period }  goes along the path and back
 //     { kind: 'label',  at, text }
-//     { kind: 'foe',    at, type: dummy|brute|skirmisher|archer|boss, yaw?, id? }   (combat.js)
+//     { kind: 'foe',    at, type: dummy|brute|skirmisher|archer|boss, yaw?, id?, room? }   (combat.js; room: a dungeon room, world.js)
 //   mechanisms (mechs.js), each with an id:
 //     { kind: 'door',       id, at, size?: [w, h, d], yaw?, key?: keyId, by?: [switch/plate ids] }
 //     { kind: 'key',        id, at, name? }          picked up by walking into it
@@ -107,7 +107,7 @@ export function buildLevel(spec) {
       const pts = [[0, 0, 0], ...(p.path || [])];
       out.movers.push({ id: p.id || `m${out.movers.length}`, at, half: [sx / 2, sy / 2, sz / 2], points: pts, period: p.period || 6, tag: 'mover', color: p.color });
     } else if (p.kind === 'foe') {
-      out.foes.push({ id: p.id, type: p.type, at, yaw });
+      out.foes.push({ id: p.id, type: p.type, at, yaw, ...(p.room ? { room: p.room } : {}) });
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
     } else if (SPOT_KINDS.has(p.kind)) {

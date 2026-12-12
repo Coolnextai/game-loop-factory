@@ -496,7 +496,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
         ...(foes && r.foes.length ? { foes: r.foes.map((_, k) => `${spec.id || 'dg'}-${r.id}-foe${k}`) } : {}),
       });
     }
-    if (foes) r.foes.forEach((type, k) => pieces.push({ kind: 'foe', type, id: `${spec.id || 'dg'}-${r.id}-foe${k}`, at: P(take(type)), yaw: 0 }));
+    if (foes) r.foes.forEach((type, k) => pieces.push({ kind: 'foe', type, id: `${spec.id || 'dg'}-${r.id}-foe${k}`, room: r.id, at: P(take(type)), yaw: 0 }));
     pieces.push({ kind: 'label', at: P([G.c[0], r.floor + 3.4, G.c[2]]), text: G.name });
     views[`${spec.id || 'dg'}-${r.id}`] = { at: P(G.c), yaw: 0, name: G.name };
   }

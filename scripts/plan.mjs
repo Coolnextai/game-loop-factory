@@ -73,13 +73,16 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
     const mine = plan.items.filter((it) => it.stage === st.id);
     if (st.status === 'done' && mine.some((it) => it.status !== 'done')) bad.push(`${st.id} 标成完成，但还有没做完的工作项`);
   }
-  // a finished item has at least one commit whose message starts with its id ("W2.3: ...")
+  // an item already committed as finished has at least one commit whose message starts with its id
+  // ("W2.3: ..."); one finished in the working tree gets it with the commit being made
   if (git) {
-    let log = null;
-    try { log = execFileSync('git', ['log', '--format=%s'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { /* no git here */ }
-    if (log) {
+    let log = null; let committed = null;
+    const sh = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    try { log = sh('log', '--format=%s'); committed = JSON.parse(sh('show', 'HEAD:docs/plan.json')); } catch { /* no git here, or no plan in HEAD yet */ }
+    if (log && committed) {
       const subjects = log.split('\n');
-      for (const it of plan.items.filter((x) => x.status === 'done' && x.stage.slice(1) >= 2)) {
+      const doneInHead = new Set(committed.items.filter((x) => x.status === 'done').map((x) => x.id));
+      for (const it of plan.items.filter((x) => x.status === 'done' && doneInHead.has(x.id))) {
         if (!subjects.some((s) => s.startsWith(`${it.id}:`) || s.startsWith(`${it.id} `))) bad.push(`${it.id} 标成完成，但找不到以"${it.id}:"开头的提交`);
       }
     }

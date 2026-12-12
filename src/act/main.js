@@ -13,6 +13,7 @@ import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods } from './mods/index.js';
+import { createWorld } from './world.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
@@ -49,6 +50,7 @@ const cb = createCombat(phys, level, { hero: ch });
 const mx = createMechs(phys, level, { hero: ch, combat: cb });
 cb.strikables = mx.strikables;
 const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx });
+const world = createWorld({ combat: cb, mechs: mx, mods }); // the one event bus and the state (docs/21 3.1)
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods });
@@ -77,7 +79,7 @@ function goTo(id) {
   hud.flash(v.name);
 }
 // home: the level as it starts, mechanisms too (doors shut, keys and crates back)
-function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); fresh(level.spawn, level.spawnYaw, true); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
+function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); world.reset(); fresh(level.spawn, level.spawnYaw, true); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 // (scripts: another level, e.g. a dungeon, by reloading the page on it)
 const levels = [];
 const openLevel = (id) => { location.hash = `level=${id}`; location.reload(); };
@@ -146,6 +148,7 @@ function frame(now) {
     mx.step(DT);
     mechEvents.push(...mx.events);
     for (const m of mods) { m.step(DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, aim: cam.aimRay() }); mechEvents.push(...m.events); }
+    world.step();
     edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, flick: 0 };
     acc -= DT;
   }
@@ -180,4 +183,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, ch, cb, mx, mods, cam, phys, level, levelName, goTo, openLevel, feel, build };
+window.__act = { ready: true, ch, cb, mx, mods, world, cam, phys, level, levelName, goTo, openLevel, feel, build };
