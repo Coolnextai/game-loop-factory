@@ -1,6 +1,8 @@
 // Bounties (docs/21 3.7; plan W2.10; A2, A8, A10): what the hero is asked to do, taken at a board
 // or from a person, followed on the bus, turned in for a reward. A bounty is data:
-//   { id, name, text?, goal: condition (rules.js), reward: [effects] }
+//   { id, name, text?, goal: condition (rules.js), reward: [effects], where?, phase? }
+// where (a spot's or foe's id, or [x, z]) and phase ('day' | 'night'): where and when it is done, for the map
+// and the way (guide.js)
 // Three kinds of goal, all plain conditions:
 //   felling   { count: "foe-down:archer", n: 3 }
 //   bringing  { has: "pelt", n: 3 }               (turned in, those things are handed over)
@@ -23,6 +25,8 @@ export function checkQuests(list, ctx = {}) {
     seen.add(q.id);
     if (typeof q.name !== 'string' || !q.name) out.push(`${w}: needs a name`);
     out.push(...checkCond(q.goal, { items: ctx.items }, `${w}.goal`));
+    if (q.where !== undefined && !(typeof q.where === 'string' || (Array.isArray(q.where) && q.where.length === 2 && q.where.every(Number.isFinite)))) out.push(`${w}.where: a spot's or foe's id, or [x, z] (the map marks it, guide.js)`);
+    if (q.phase !== undefined && q.phase !== 'day' && q.phase !== 'night') out.push(`${w}.phase: 'day' or 'night'`);
     out.push(...checkEffects(q.reward || [], { items: ctx.items }, `${w}.reward`));
   }
   return out;

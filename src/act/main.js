@@ -29,6 +29,8 @@ import { createFeelPanel } from './feel.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
 import { createPanel, bagPanel, shopPanel, questPanel } from './panel.js';
+import { createMapView } from './mapview.js';
+import { nextThing } from './guide.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -147,6 +149,10 @@ let edge = { ...NO_EDGE };
 const hookMod = mods.find((m) => m.id === 'hook');
 const peopleMod = mods.find((m) => m.id === 'people');
 const cardsMod = mods.find((m) => m.id === 'cards');
+const thingsMod = mods.find((m) => m.id === 'things');
+// the minimap, the map (M) and the next thing (样板关 SP.13): only where the level has ground to show
+const mapView = level.terrains?.length ? createMapView(level, { coarse: matchMedia('(pointer: coarse)').matches }) : null;
+let nextAt = 0; let next = null;
 let turning = false;
 // an altar's choice open: the game waits; 1/2/3 (or a click, a tap) picks, Escape walks away
 const choosing = () => !!cardsMod?.readout().choice;
@@ -162,7 +168,9 @@ function frame(now) {
   for (const k of inp.pressed) {
     // a panel open takes every key; I (Back on a gamepad) opens the bag
     if (panel.isOpen()) { panel.key(k); continue; }
+    if (mapView?.open && (k === 'KeyM' || k === 'Escape')) { mapView.toggle(false); continue; }
     if ((k === 'KeyI' || k === 'Pad8') && hasBag && !choosing()) { panel.open(bagPanel(world)); continue; }
+    if (k === 'KeyM' && mapView) { mapView.toggle(); continue; }
     if (k === 'KeyR') goHome();
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
     if (k === 'KeyP') flags.暂停 = !flags.暂停;
@@ -258,6 +266,14 @@ function frame(now) {
   const cardsOut = cardsMod?.readout();
   input.showAct(panel.isOpen() || chat?.isOpen() ? null : fAction(mods)); // the F button, named for what F would do (opens a chest, talks…)
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: [...mods.map((m) => m.text?.()).filter(Boolean), ...world.quests.lines()], aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut });
+  if (mapView) {
+    // the next thing is worked out a few times a second; the map each frame
+    nextAt -= dt; if (nextAt <= 0) { nextAt = 0.25; next = nextThing({ level, world, quests: spec.quests || [] }); }
+    const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
+    const spots = level.spots.map((s) => ({ kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
+    const foes = cb.foes.filter((f) => f.hp > 0 && Math.hypot(f.ch.feet[0] - ch.feet[0], f.ch.feet[2] - ch.feet[2]) < 40).map((f) => ({ at: f.ch.feet, alert: f.aware }));
+    mapView.update({ feet, yaw: ch.yaw, camYaw: cam.yaw, next, spots, foes });
+  }
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);
 }

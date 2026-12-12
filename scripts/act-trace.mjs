@@ -167,12 +167,12 @@ if (map) {
     x0 = Math.min(...boxes.map((b) => b.cx - b.hx)); x1 = Math.max(...boxes.map((b) => b.cx + b.hx)); z0 = Math.min(...boxes.map((b) => b.cz - b.hz)); z1 = Math.max(...boxes.map((b) => b.cz + b.hz));
   }
   const span = Math.max(x1 - x0, z1 - z0); const mx = (x0 + x1) / 2; const mz = (z0 + z1) / 2;
-  // north (+z) up the picture, east (+x) to the right
+  // +z up the picture, +x to the left: as the player sees it facing +z (guide.js mapPicture)
   for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
-    const wx = mx + ((x + 0.5) / W - 0.5) * span; const wz = mz - ((y + 0.5) / Hh - 0.5) * span;
+    const wx = mx - ((x + 0.5) / W - 0.5) * span; const wz = mz - ((y + 0.5) / Hh - 0.5) * span;
     put(x, y, trace([wx, 300, wz], [0, -1, 0]));
   }
-  project = (p) => [Math.round(((p[0] - mx) / span + 0.5) * W), Math.round((0.5 - (p[2] - mz) / span) * Hh)];
+  project = (p) => [Math.round((0.5 - (p[0] - mx) / span) * W), Math.round((0.5 - (p[2] - mz) / span) * Hh)];
 } else {
   const v = opt('view', 'spawn');
   const at = v === 'spawn' ? lv.spawn : (lv.views?.[v]?.at && [lv.views[v].at[0], lv.views[v].at[1] + (lv.views[v].ground ? ground(lv.views[v].at[0], lv.views[v].at[2]) ?? 0 : 0), lv.views[v].at[2]]);

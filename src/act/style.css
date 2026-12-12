@@ -171,3 +171,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
   .panel .cell { min-height: 40px; }
 }
 @media (max-width: 520px) { .panel .body { flex-direction: column; align-items: stretch; } .panel .detail { flex-basis: auto; width: 100%; box-sizing: border-box; } }
+/* the minimap, the next thing, the map panel (mapview.js, 样板关 SP.13) */
+.minimap { left: 12px; bottom: 12px; padding: 0; background: none; border-radius: 50%; pointer-events: auto; cursor: pointer; }
+@media (pointer: coarse) { .minimap { left: 10px; bottom: auto; top: 54px; } }
+.goal { top: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 5px 12px; background: rgba(24, 27, 31, 0.78); color: #f3f4f5; font-size: 15px; white-space: nowrap; }
+.goal[hidden] { display: none; }
+.goal .arrow { display: inline-block; color: #ff6a4d; font-size: 14px; transition: transform 0.12s linear; }
+.goal .arrow[hidden] { display: none; }
+.goal .far { color: #c9cdd2; font-size: 13px; }
+.mappanel { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(12, 18, 26, 0.72); border-radius: 0; pointer-events: auto; }
+.mappanel[hidden] { display: none; }
+.mappanel canvas { border-radius: 10px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.45); }
+.mappanel .hint { color: #e8eaec; font-size: 14px; }

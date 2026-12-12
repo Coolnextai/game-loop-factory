@@ -225,6 +225,8 @@
     "has": "ledger",
     "n": 1
    },
+   "where": "ledger-box",
+   "phase": "night",
    "reward": [
     {
      "take": "ledger"
@@ -242,6 +244,8 @@
     "count": "foe-down:foreman",
     "n": 1
    },
+   "where": "foreman",
+   "phase": "night",
    "reward": [
     {
      "earn": 100
@@ -262,6 +266,8 @@
     "has": "silver",
     "n": 3
    },
+   "where": "wh-b-2",
+   "phase": "night",
    "reward": [
     {
      "take": "silver",
