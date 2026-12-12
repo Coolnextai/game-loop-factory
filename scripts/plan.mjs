@@ -34,7 +34,9 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
     if (items.has(it.id)) bad.push(`${it.id} 出现了两次`);
     items.set(it.id, it);
   }
-  const actions = new Set(plan.loop.actions.map((a) => a.id));
+  // each stage planned in detail has its own player script (docs/21 the camp's, docs/22 the sample level's)
+  const loops = plan.loops ?? [plan.loop];
+  const actions = new Set(loops.flatMap((l) => l.actions.map((a) => a.id)));
   const subs = new Map(plan.substrate.map((f) => [f.id, f]));
   const cap = JSON.parse(fs.readFileSync(at('docs/data/capability-map.json'), 'utf8'));
   for (const it of plan.items) {
@@ -68,8 +70,8 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
   // a stage planned in detail covers its whole loop, its substrate and the systems docs/20 gives it
   for (const st of plan.stages.filter((s) => s.detail)) {
     const mine = plan.items.filter((it) => it.stage === st.id);
-    if (plan.loop.stage === st.id) {
-      for (const a of actions) if (!mine.some((it) => it.serves.includes(a))) bad.push(`${st.id}：玩家动作 ${a} 没有工作项负责`);
+    for (const l of loops.filter((l) => l.stage === st.id)) {
+      for (const a of l.actions.map((x) => x.id)) if (!mine.some((it) => it.serves.includes(a))) bad.push(`${st.id}：玩家动作 ${a} 没有工作项负责`);
     }
     for (const f of plan.substrate.filter((f) => f.stage === st.id)) {
       if (!mine.some((it) => it.serves.includes(f.id))) bad.push(`${st.id}：地基 ${f.id} ${f.name} 没有工作项负责`);
@@ -148,7 +150,8 @@ export function where(plan = readPlan()) {
   const items = new Map(plan.items.map((it) => [it.id, it]));
   const stage = plan.stages.find((s) => s.status === 'doing') ?? plan.stages.find((s) => s.status === 'todo');
   const doing = plan.items.find((it) => it.status === 'doing');
-  const ready = plan.items.filter((it) => it.status === 'todo' && it.deps.every((d) => items.get(d)?.status === 'done'));
+  const paused = new Set(plan.stages.filter((s) => s.status === 'paused').map((s) => s.id));
+  const ready = plan.items.filter((it) => it.status === 'todo' && !paused.has(it.stage) && it.deps.every((d) => items.get(d)?.status === 'done'));
   const mine = plan.items.filter((it) => it.stage === stage?.id);
   return [
     `这一步：${stage ? `${stage.id} ${stage.name}` : '全部做完'}（${mine.filter((it) => it.status === 'done').length}/${mine.length} 项完成）`,
