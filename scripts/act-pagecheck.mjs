@@ -4,7 +4,7 @@
 // fight buttons on the dummies, a feel preset, the move bench, the hook button
 // on the hook course: a tap shoots where the crosshair is; the F button, named for
 // what F would do: 说话 by the keeper, taps talk it through and it hands over the key; 开箱 by
-// the chest, a tap opens it; 悬赏 by the board; 买卖 by the peddler; 扔 in the bag drops a thing at the feet) and on a desktop
+// the chest, a tap opens it; 悬赏 by the board, a tap opens its bounties and 接 takes one; 买卖 by the peddler; 扔 in the bag drops a thing at the feet) and on a desktop
 // inside a sandboxed frame (no pointer lock: drag to turn; J attacks, K guards;
 // the tide pool's water comes in, C held dives in it with the breath shown;
 // X held shows the crosshair and let go hooks across the gap by its far edge;
@@ -219,6 +219,18 @@ try {
     await p.waitForTimeout(400);
     const said2 = (await p.locator('.touch-btn.talk').textContent()).trim();
     check(said2 === '悬赏', `${name}: by the board the F button reads 悬赏 (${said2})`);
+    // a tap on 悬赏 opens the bounty panel; 接 takes the first bounty (收狼皮); 关
+    const bb3 = await p.locator('.touch-btn.talk').boundingBox();
+    if (bb3) { await touch('touchStart', [{ x: bb3.x + bb3.width / 2, y: bb3.y + bb3.height / 2, id: 10 }]); await p.waitForTimeout(80); await touch('touchEnd', []); await p.waitForTimeout(250); }
+    const boardTitle = await p.evaluate(() => window.__act.panel.readout()?.title);
+    check(boardTitle === '悬赏板', `${name}: a tap on 悬赏 opens the bounty panel (${boardTitle})`);
+    if (boardTitle) {
+      await p.locator('.hud.panel .acts button', { hasText: '接' }).tap(); await p.waitForTimeout(150);
+      const taken = await p.evaluate(() => window.__act.world.quests.stateOf('q-pelts'));
+      check(taken === 'active', `${name}: 接 takes the bounty (${taken})`);
+      await shot(p, `${name}-bounty`);
+      await p.locator('.hud.panel .x').tap(); await p.waitForTimeout(200);
+    }
     // the peddler: the F button reads 买卖; two taps talk it through and its shop opens; a tap on 买 buys a potion
     await p.evaluate(() => { window.__act.world.state.wallet.gold = 20; window.__act.goTo({ at: [27, 0, 44.6], yaw: 0, name: '' }); });
     await p.waitForTimeout(400);

@@ -91,10 +91,10 @@ test('a chest opens once at F; what it holds falls out in front and is picked up
 });
 
 test('a board and a merchant say so on the bus; F goes to the nearest thing only', () => {
-  const sc = makeScene(R, lvl([
+  const sc = makeScene(R, { ...lvl([
     { kind: 'board', id: 'b', at: [-1.2, 0, 2.6], quests: ['q-archers'] },
     { kind: 'person', id: 'smith', name: '老铁匠', say: ['要点什么？'], at: [1.4, 0, 2.6], shop: { stock: [{ item: 'potion', n: 5 }], sell: 0.5 } },
-  ]));
+  ]), quests: [{ id: 'q-archers', name: '射手', goal: { count: 'foe-down:archer', n: 3 }, reward: [] }] });
   // nearer the board: F looks at the board, the merchant says nothing
   walk(sc, -1.1, 1.1);
   let ev = bus(press(sc));

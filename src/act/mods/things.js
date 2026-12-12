@@ -56,7 +56,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     ]),
     ...level.foes.filter((f) => f.loot !== undefined && !world.loot.has(f.loot)).map((f) => `foe ${f.id}: no loot table ${f.loot}`),
     ...gates.flatMap((g) => [...(g.to ? [] : [`gate ${g.id}: where does it go (to)?`]), ...(g.when ? checkCond(g.when, { foes, items }, `gate ${g.id}`) : [])]),
-    ...boards.flatMap((b) => (Array.isArray(b.quests) ? [] : [`board ${b.id}: quests is a list of bounty ids`])),
+    ...boards.flatMap((b) => (Array.isArray(b.quests) ? b.quests.filter((q) => !world?.quests.has(q)).map((q) => `board ${b.id}: no bounty ${q}`) : [`board ${b.id}: quests is a list of bounty ids`])),
   ];
   if (bad.length) throw new Error(bad.join('; '));
   const box = (tag, id, at, size, yaw, up = 0) => phys.addBox({ tag, id, nohook: true }, [at[0], at[1] + up, at[2]], [size[0] / 2, size[1] / 2, size[2] / 2], yaw);
@@ -160,7 +160,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       if (intent.talkPressed) {
         const n = nearest();
         if (n?.kind === 'chest') open(n);
-        else if (n?.kind === 'board') events.push({ type: 'board', id: n.id, quests: [...n.quests], text: `${n.name}（悬赏在 W2.10 做）` });
+        else if (n?.kind === 'board') events.push({ type: 'board', id: n.id, name: n.name, quests: [...n.quests] });
       }
       for (const g of gates) {
         const was = g.inside; g.inside = inGate(g);

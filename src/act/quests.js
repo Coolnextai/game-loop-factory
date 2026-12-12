@@ -1,0 +1,107 @@
+// Bounties (docs/21 3.7; plan W2.10; A2, A8, A10): what the hero is asked to do, taken at a board
+// or from a person, followed on the bus, turned in for a reward. A bounty is data:
+//   { id, name, text?, goal: condition (rules.js), reward: [effects] }
+// Three kinds of goal, all plain conditions:
+//   felling   { count: "foe-down:archer", n: 3 }
+//   bringing  { has: "pelt", n: 3 }               (turned in, those things are handed over)
+//   reaching  { count: "checkpoint:<id>", n: 1 } (or "goal", "chest:<id>": what the bus counts there)
+// States: offered → active (taken) → ready (goal met) → done (turned in, reward given). A count only
+// counts what happens after the bounty is taken: each active bounty keeps its own counts from the bus.
+// A ready one goes back to active if its goal stops holding (the pelts sold). The bounties and their
+// state are kept between runs (meta: state.quests); R does not clear them.
+// Events on the bus: quest { id, state } at every change.
+import { test, apply, checkCond, checkEffects } from './rules.js';
+
+/** What is wrong with a level's bounties; ctx: { items, foes } (Sets) for names. */
+export function checkQuests(list, ctx = {}) {
+  if (!Array.isArray(list)) return ['quests: a list of bounties like [{ id, name, goal, reward }]'];
+  const out = []; const seen = new Set();
+  for (const q of list) {
+    const w = `bounty ${q?.id}`;
+    if (!q || typeof q.id !== 'string' || !q.id) { out.push('a bounty needs an id'); continue; }
+    if (seen.has(q.id)) out.push(`${w}: two bounties with this id`);
+    seen.add(q.id);
+    if (typeof q.name !== 'string' || !q.name) out.push(`${w}: needs a name`);
+    out.push(...checkCond(q.goal, { items: ctx.items }, `${w}.goal`));
+    out.push(...checkEffects(q.reward || [], { items: ctx.items }, `${w}.reward`));
+  }
+  return out;
+}
+
+// the has-leaves of a goal (top level or under all): handed over when it is turned in
+const brought = (c) => (c?.has !== undefined ? [{ take: c.has, n: c.n || 1 }] : c?.all ? c.all.flatMap(brought) : []);
+// the first leaf with a number, for the progress shown ("1/3")
+const measured = (c) => (c?.count !== undefined || c?.has !== undefined ? c : c?.all ? c.all.map(measured).find(Boolean) : null);
+
+export function createQuests({ list = [], world }) {
+  const defs = new Map(list.map((q) => [q.id, q]));
+  const st = () => world.state.quests;
+  const of = (id) => st()[id] || { state: 'offered' };
+  const env = (q) => ({ state: { ...world.state, counts: of(q.id).counts || {} }, bag: world.bag });
+  const set = (id, fields) => { st()[id] = { ...of(id), ...fields }; world.emit('quest', { id, state: st()[id].state }); };
+
+  // every event on the bus counts for each active bounty, under the same names the world counts
+  world.on('*', (e) => {
+    if (e.type === 'quest') return;
+    for (const [id, q] of Object.entries(st())) {
+      if (q.state !== 'active' && q.state !== 'ready') continue;
+      const c = q.counts || (q.counts = {});
+      for (const [name, n] of world.countsOf(e)) c[name] = (c[name] || 0) + n;
+    }
+  });
+
+  /** Moves bounties between active and ready as their goals hold or stop holding (after each step). */
+  function step() {
+    for (const [id, q] of Object.entries(st())) {
+      const d = defs.get(id); if (!d) continue;
+      const met = test(d.goal, env(d));
+      if (q.state === 'active' && met) set(id, { state: 'ready' });
+      else if (q.state === 'ready' && !met) set(id, { state: 'active' });
+    }
+  }
+  /** Why it cannot be taken now ('' when it can). */
+  const whyNotTake = (id) => (!defs.has(id) ? '没有这个悬赏' : of(id).state === 'offered' ? '' : of(id).state === 'done' ? '已经交过了' : '已经接了');
+  /** Why it cannot be turned in now ('' when it can). */
+  function whyNotTurnIn(id) {
+    const d = defs.get(id); const s = of(id).state;
+    if (!d) return '没有这个悬赏';
+    if (s === 'offered') return '还没接';
+    if (s === 'done') return '已经交过了';
+    if (s !== 'ready') return `还没做完：${progress(id)}`;
+    return '';
+  }
+  function take(id) {
+    const why = whyNotTake(id); if (why) return why;
+    set(id, { state: 'active', counts: {} });
+    step();
+    return '';
+  }
+  function turnIn(id) {
+    const why = whyNotTurnIn(id); if (why) return why;
+    const d = defs.get(id);
+    if (!apply([...brought(d.goal), ...(d.reward || [])], { state: world.state, bag: world.bag, emit: world.emit, heal: world.heal })) return '背包满了，领不了奖励';
+    set(id, { state: 'done' });
+    return '';
+  }
+  /** "1/3" (how far the goal's first counted thing is), or 做完了 / 没做完. */
+  function progress(id) {
+    const d = defs.get(id); const q = of(id);
+    if (q.state === 'done') return '交过了';
+    const m = measured(d.goal);
+    if (!m || q.state === 'offered') return q.state === 'ready' ? '做完了' : '';
+    const need = m.n || 1;
+    const have = m.count !== undefined ? (q.counts?.[m.count] || 0) : world.bag.count(m.has);
+    return `${Math.min(have, need)}/${need}`;
+  }
+  const NAMES = { offered: '可接', active: '进行中', ready: '可交', done: '完成' };
+  return {
+    defs, step, take, turnIn, whyNotTake, whyNotTurnIn, progress,
+    has: (id) => defs.has(id),
+    stateOf: (id) => of(id).state,
+    /** For the HUD: one line per taken bounty, while it is not done. */
+    lines: () => Object.entries(st()).filter(([id, q]) => defs.has(id) && (q.state === 'active' || q.state === 'ready'))
+      .map(([id, q]) => `悬赏：<b>${defs.get(id).name}</b> ${progress(id)}${q.state === 'ready' ? ' · 可交' : ''}`),
+    /** For the tests: every bounty with its state and progress. */
+    readout: () => [...defs.values()].map((d) => ({ id: d.id, name: d.name, state: of(d.id).state, stateName: NAMES[of(d.id).state], progress: progress(d.id) })),
+  };
+}

@@ -41,7 +41,8 @@
 //       (a person with shop: { stock: [{ item, n }], buy?, sell? } is a merchant: mods/people.js)
 //     { kind: 'pickup' | 'chest' | 'board' | 'gate', ... }   things the world's state reads (mods/things.js)
 //   ],
-//   items: [item definitions] (items.js), for the bag; loot: [loot tables] (loot.js), seed: what they roll with
+//   items: [item definitions] (items.js), for the bag; loot: [loot tables] (loot.js), seed: what they roll with;
+//   quests: [bounties] (quests.js), taken at a board or from a person
 //   (a foe may have loot: a table, rolled where it falls: mods/things.js)
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
 // }
@@ -73,7 +74,7 @@ export function buildLevel(spec) {
     gives: [], // what people hand over: { item, name, by } (a door may want one of these as its key)
     cards: [...(spec.cards || [])], // the level's own cards, beside the base's (mods/cards.js)
     items: [...(spec.items || [])], // the level's item definitions (items.js), for the world's bag
-    loot: [...(spec.loot || [])], seed: spec.seed ?? 1, // its loot tables (loot.js) and the seed they roll with
+    loot: [...(spec.loot || [])], quests: [...(spec.quests || [])], seed: spec.seed ?? 1, // its loot tables (loot.js) and the seed they roll with
   };
   let n = 0;
   let nohook = false; // the piece being read

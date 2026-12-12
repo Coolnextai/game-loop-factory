@@ -12,6 +12,11 @@
   "loot": [
     { "id": "gym-chest", "rolls": 2, "entries": [{ "gold": [3, 10], "w": 3 }, { "item": "potion", "w": 2 }, { "item": "pelt", "n": [1, 3], "w": 2 }] }
   ],
+  "quests": [
+    { "id": "q-pelts", "name": "收狼皮", "text": "带 3 块狼皮回来。", "goal": { "has": "pelt", "n": 3 }, "reward": [{ "earn": 20 }, { "give": "potion" }] },
+    { "id": "q-archer", "name": "射手的赏金", "text": "打倒 1 个射手（敌人那片的最右边）。", "goal": { "count": "foe-down:archer", "n": 1 }, "reward": [{ "earn": 30 }] },
+    { "id": "q-reach", "name": "去存档点看看", "text": "走到机关区的存档点。", "goal": { "count": "checkpoint:gym-checkpoint", "n": 1 }, "reward": [{ "earn": 10 }] }
+  ],
   "pieces": [
     { "kind": "box", "id": "ground-s", "at": [0, -4, -30], "size": [120, 4, 60], "tag": "ground" },
     { "kind": "box", "id": "ground-s2", "at": [14, -4, 11], "size": [92, 4, 22], "tag": "ground" },
@@ -191,13 +196,13 @@
       "text": "人物与文字：人物会说几句话，会给你东西，会记住你做过的一件事。碑文走近、面朝它就能读。" },
     { "kind": "label", "at": [41, 3.6, 41.5], "text": "人物：走近按 F 交谈（手机点黄色按钮）" },
     { "kind": "altar", "id": "gym-altar", "name": "选卡台", "at": [3.5, 0, -2], "yaw": 270, "reset": true },
-    { "kind": "label", "at": [22, 3.8, 44], "text": "物件：走过去捡东西，按 F（手机点黄色按钮）开箱子、看悬赏板、和货郎买卖；背包里扔掉的东西落在脚边" },
+    { "kind": "label", "at": [22, 3.8, 44], "text": "物件：走过去捡东西，按 F（手机点黄色按钮）开箱子、在悬赏板接和交悬赏、和货郎买卖；背包里扔掉的东西落在脚边" },
     { "kind": "pickup", "id": "gym-pelts", "at": [15, 0, 41], "item": "pelt", "n": 3 },
     { "kind": "pickup", "id": "gym-gold", "at": [16.5, 0, 41], "gold": 10 },
     { "kind": "pickup", "id": "gym-potion", "at": [18, 0, 41], "item": "potion" },
     { "kind": "chest", "id": "gym-chest", "at": [16, 0, 47], "yaw": 180, "drops": [{ "item": "potion", "n": 2 }, { "item": "blade" }, { "gold": 15 }] },
     { "kind": "chest", "id": "gym-chest-loot", "at": [12.5, 0, 47], "yaw": 180, "loot": "gym-chest" },
-    { "kind": "board", "id": "gym-board", "at": [22, 0, 49], "yaw": 180, "quests": ["q-pelts"] },
+    { "kind": "board", "id": "gym-board", "at": [22, 0, 49], "yaw": 180, "quests": ["q-pelts", "q-archer", "q-reach"] },
     { "kind": "person", "id": "gym-peddler", "name": "货郎", "at": [27, 0, 46], "yaw": 180, "say": ["看看有什么要的？"], "shop": { "stock": [{ "item": "potion", "n": 5 }, { "item": "blade", "n": 1 }], "sell": 0.5 } },
     { "kind": "gate", "id": "gym-gate-out", "name": "通往营地", "at": [31, 0, 49.6], "yaw": 180, "to": "camp", "when": { "has": "blade" }, "lockedText": "背包里没有铁刃，门不开（箱子里有一把）" }
   ],

@@ -192,3 +192,32 @@ export function shopPanel(world, shop) {
     },
   };
 }
+
+/**
+ * A bounty panel (A2, A8, A10), at a board or from a person: each bounty with its state and progress;
+ * take one, turn in a ready one (the reward said in words). title: whose; ids: the bounties there.
+ */
+export function questPanel(world, { title, ids }) {
+  const qs = world.quests; const { items } = world;
+  const SUB = { offered: '可接', active: '进行中', ready: '可交', done: '完成' };
+  return {
+    title,
+    info: () => `钱 ${world.state.wallet.gold}　背包 ${world.bag.slots.length}/${world.bag.size} 格`,
+    sections: () => [{ title: '悬赏', kind: 'list', cells: ids.map((id) => {
+      const st = qs.stateOf(id); const p = qs.progress(id);
+      return { name: qs.defs.get(id).name, sub: `${SUB[st]}${p && st !== 'done' ? ` · ${p}` : ''}`, quest: id };
+    }) }],
+    detail(c) {
+      const d = qs.defs.get(c.quest); const st = qs.stateOf(c.quest);
+      const reward = describeEffects(d.reward, items);
+      const lines = [d.text, reward.length ? `奖励：${reward.join('，')}` : null, st === 'active' ? `进度 ${qs.progress(c.quest)}` : null, st === 'done' ? '已经交过了' : null];
+      const acts = st === 'offered' ? [{ id: 'take', label: '接' }] : st === 'ready' ? [{ id: 'turnIn', label: '交' }] : [];
+      return { name: d.name, lines, actions: acts };
+    },
+    act(c, id) {
+      if (id === 'take') return world.quests.take(c.quest);
+      if (id === 'turnIn') return world.quests.turnIn(c.quest);
+      return '';
+    },
+  };
+}

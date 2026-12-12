@@ -22,7 +22,7 @@ import { createHud } from './hud.js';
 import { createFeelPanel } from './feel.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
-import { createPanel, bagPanel, shopPanel } from './panel.js';
+import { createPanel, bagPanel, shopPanel, questPanel } from './panel.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -48,7 +48,7 @@ const level = buildLevel(spec);
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
-const world = createWorld({ items: level.items, loot: level.loot, seed: level.seed, hero: ch, combat: cb }); // the one event bus and the state (docs/21 3.1); conditions read it
+const world = createWorld({ items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb }); // the one event bus and the state (docs/21 3.1); conditions read it
 const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
 cb.strikables = mx.strikables;
 const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
@@ -89,6 +89,8 @@ function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (c
 const levels = [];
 const openLevel = (id) => { location.hash = `level=${id}`; location.reload(); };
 const hud = createHud(level, { onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i) });
+// a bounty taken, done, turned in: said on screen
+world.on('quest', (e) => { const n = world.quests.defs.get(e.id)?.name; const t = { active: `接了悬赏：${n}`, ready: `悬赏做完了，回去交：${n}`, done: `交了悬赏：${n}` }[e.state]; if (t) hud.flash(t); });
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
@@ -175,6 +177,9 @@ function frame(now) {
   // a talk with a merchant ends: its shop opens (a panel: the game waits)
   const shopEv = mechEvents.find((e) => e.type === 'shop');
   if (shopEv && !panel.isOpen() && peopleMod?.shop(shopEv.id)) panel.open(shopPanel(world, peopleMod.shop(shopEv.id)));
+  // a bounty board looked at, or a talk with a person who has bounties ends: the bounty panel
+  const questEv = mechEvents.find((e) => e.type === 'board' || e.type === 'quests');
+  if (questEv && !panel.isOpen() && questEv.quests.length) panel.open(questPanel(world, { title: questEv.type === 'board' ? questEv.name : `${questEv.name}的悬赏`, ids: questEv.quests }));
   for (const e of mechEvents) {
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
     if (text) hud.flash(text);
@@ -191,7 +196,7 @@ function frame(now) {
   const talk = peopleMod?.readout();
   const cardsOut = cardsMod?.readout();
   input.showAct(panel.isOpen() ? null : fAction(mods)); // the F button, named for what F would do (opens a chest, talks…)
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: [...mods.map((m) => m.text?.()).filter(Boolean), ...world.quests.lines()], aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut });
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);
 }

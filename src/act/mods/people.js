@@ -24,6 +24,7 @@
 // events (this step): { type: 'talk', id, name } { type: 'give', id, item, text }
 //   { type: 'remember', id, on } { type: 'read', id, name } (the first time a sign is read)
 //   { type: 'shop', id, name } (a talk with a merchant ends)
+//   { type: 'quests', id, name, quests } (a talk with a person with quests: [bounty ids] ends: its bounties, quests.js)
 import { createShop } from '../shop.js';
 
 export const PEOPLE = {
@@ -42,6 +43,10 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
   const people = level.spots.filter((s) => s.kind === 'person').map((s) => ({ ...s, home: s.yaw, face: s.yaw, talked: false, seen: false, remarked: false }));
   const signs = level.spots.filter((s) => s.kind === 'sign').map((s) => ({ ...s, name: s.name || '碑文', size: s.size || P.sign, read: false }));
   for (const p of people) {
+    if (p.quests !== undefined) {
+      if (!Array.isArray(p.quests)) throw new Error(`person ${p.id}: quests is a list of bounty ids`);
+      for (const q of p.quests) if (!world?.quests.has(q)) throw new Error(`person ${p.id}: no bounty ${q}`);
+    }
     if (p.shop) {
       const st = p.shop.stock;
       if (!Array.isArray(st) || !st.length) throw new Error(`person ${p.id}: a shop needs stock: [{ item, n }]`);
@@ -90,6 +95,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     }
     if (p.seen) p.remarked = true;
     if (p.shop) events.push({ type: 'shop', id: p.id, name: p.name });
+    else if (p.quests?.length) events.push({ type: 'quests', id: p.id, name: p.name, quests: [...p.quests] });
   }
 
   /** For the tests and the HUD: who is in reach, the talk or sign open now, what has happened. */
