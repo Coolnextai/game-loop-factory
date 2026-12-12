@@ -1,0 +1,266 @@
+{
+ "id": "rongdong",
+ "wish": "地下溶洞里的城市，靠发光的苔藓照明，苔藓被吃光的地方就陷进黑暗",
+ "rounds": [
+  {
+   "secs": 42.8,
+   "cost": 0.0394,
+   "outTokens": 9762,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "rongdong",
+     "name": "苔灯地下城",
+     "start": "mossgate",
+     "goal": "darkcourt",
+     "rooms": [
+      {
+       "id": "mossgate",
+       "name": "苔门",
+       "at": [
+        0,
+        0
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "苔门碑",
+         "text": "溶洞里的城靠发光苔藓照明。苔藓被吃光的地方，就陷进黑暗。清完房间，选卡台会亮；打倒暗庭首领才能出去。"
+        }
+       ]
+      },
+      {
+       "id": "lampway",
+       "name": "灯巷",
+       "at": [
+        1,
+        0
+       ],
+       "foes": [
+        "skirmisher",
+        "skirmisher"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "market",
+       "name": "菌市",
+       "at": [
+        2,
+        0
+       ],
+       "foes": [
+        "archer",
+        "brute"
+       ],
+       "items": [
+        {
+         "kind": "sign",
+         "name": "菌市碑",
+         "text": "苔藓被采光后，菌市沉进黑暗；只有苔柱还在发微光。"
+        }
+       ]
+      },
+      {
+       "id": "mossrest",
+       "name": "余苔",
+       "at": [
+        1,
+        1
+       ],
+       "items": [
+        {
+         "kind": "key",
+         "id": "rongdong-key",
+         "name": "苔光钥匙"
+        },
+        {
+         "kind": "sign",
+         "name": "余苔碑",
+         "text": "这是最后一片没被吃掉的苔藓，钥匙藏在它的光里。"
+        }
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "darkwell",
+       "name": "暗井",
+       "at": [
+        2,
+        1
+       ],
+       "items": [
+        {
+         "kind": "switch",
+         "id": "rongdong-switch",
+         "name": "苔柱开关"
+        }
+       ]
+      },
+      {
+       "id": "lampheart",
+       "name": "灯心",
+       "at": [
+        3,
+        1
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ],
+       "foes": [
+        "brute",
+        "skirmisher"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "stonebridge",
+       "name": "石桥",
+       "at": [
+        4,
+        1
+       ],
+       "items": [
+        {
+         "kind": "sign",
+         "name": "石桥碑",
+         "text": "桥后是暗庭，苔光最薄。首领在黑暗里等。"
+        }
+       ]
+      },
+      {
+       "id": "darkcourt",
+       "name": "暗庭",
+       "at": [
+        4,
+        2
+       ],
+       "floor": 2,
+       "foes": [
+        "boss"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "mossgate",
+       "b": "lampway",
+       "via": "open"
+      },
+      {
+       "a": "lampway",
+       "b": "market",
+       "via": "breakable"
+      },
+      {
+       "a": "market",
+       "b": "darkwell",
+       "via": "key",
+       "key": "rongdong-key"
+      },
+      {
+       "a": "darkwell",
+       "b": "lampheart",
+       "via": "switch",
+       "switch": "rongdong-switch"
+      },
+      {
+       "a": "lampheart",
+       "b": "stonebridge",
+       "via": "gap",
+       "width": 3
+      },
+      {
+       "a": "stonebridge",
+       "b": "darkcourt",
+       "via": "ledge"
+      },
+      {
+       "a": "lampway",
+       "b": "mossrest",
+       "via": "open"
+      }
+     ],
+     "cards": [
+      {
+       "id": "rongdong-mosslight",
+       "name": "苔光",
+       "text": "苔光护体，血上限多四十",
+       "fight": {
+        "hpMax": "+40"
+       }
+      },
+      {
+       "id": "rongdong-chewmoss",
+       "name": "嚼苔",
+       "text": "吃下发光苔藓，每一下伤害多六成",
+       "fight": {
+        "dmgMul": "x1.6"
+       }
+      },
+      {
+       "id": "rongdong-darkstep",
+       "name": "暗步",
+       "text": "在无苔的暗处也跑得更快",
+       "move": {
+        "run": "x1.3",
+        "sprint": "x1.3"
+       }
+      }
+     ]
+    },
+    "expressed": [
+     "地下溶洞城市：地牢名“苔灯地下城”和苔门、灯巷、菌市、暗井、灯心、石桥、暗庭等房间组成一条穿过洞中城的路线。",
+     "发光苔藓照明：石碑文字点明苔光规则，并用“苔光”“嚼苔”“苔柱开关”“苔光钥匙”等名字把苔藓当成光与资源。",
+     "苔藓被吃光的地方陷进黑暗：用“暗井”“暗庭”和灯心到石桥的 gap 沟表现断光处，黑暗里安排敌人与首领。",
+     "肉鸽清房拿卡：灯巷、灯心、余苔三间奖励房，清完敌人后选卡变强。"
+    ],
+    "unexpressed": [
+     "苔藓被吃后实时光照变化和地形变暗：格式只有房间、机关和敌人，没有光照/黑暗机制。",
+     "会吃苔藓的生物和城市居民生态：敌人类型固定为木桩、莽汉、游击、射手、首领，不能新增食苔虫或居民。",
+     "商店、交易和托付：格式没有商店/货币，也没有可反复交易的人物。",
+     "可攀爬的多层洞屋和动态城市结构：只能用 floor、ledge、crateLedge 表示高度差，不能做真正可攀爬的建筑。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": true,
+ "secs": 42.8,
+ "cost": 0.0394,
+ "rooms": 8,
+ "links": 7,
+ "vias": [
+  "open",
+  "breakable",
+  "key",
+  "switch",
+  "gap",
+  "ledge"
+ ],
+ "expressed": [
+  "地下溶洞城市：地牢名“苔灯地下城”和苔门、灯巷、菌市、暗井、灯心、石桥、暗庭等房间组成一条穿过洞中城的路线。",
+  "发光苔藓照明：石碑文字点明苔光规则，并用“苔光”“嚼苔”“苔柱开关”“苔光钥匙”等名字把苔藓当成光与资源。",
+  "苔藓被吃光的地方陷进黑暗：用“暗井”“暗庭”和灯心到石桥的 gap 沟表现断光处，黑暗里安排敌人与首领。",
+  "肉鸽清房拿卡：灯巷、灯心、余苔三间奖励房，清完敌人后选卡变强。"
+ ],
+ "unexpressed": [
+  "苔藓被吃后实时光照变化和地形变暗：格式只有房间、机关和敌人，没有光照/黑暗机制。",
+  "会吃苔藓的生物和城市居民生态：敌人类型固定为木桩、莽汉、游击、射手、首领，不能新增食苔虫或居民。",
+  "商店、交易和托付：格式没有商店/货币，也没有可反复交易的人物。",
+  "可攀爬的多层洞屋和动态城市结构：只能用 floor、ledge、crateLedge 表示高度差，不能做真正可攀爬的建筑。"
+ ],
+ "plan": 11,
+ "states": 23,
+ "play": {
+  "ok": true,
+  "time": 46.9,
+  "failed": []
+ }
+}

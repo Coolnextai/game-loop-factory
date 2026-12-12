@@ -1,0 +1,487 @@
+{
+ "id": "rongchao",
+ "wish": "火山群岛，熔岩每天退去又涌回，渔民在冷却的熔岩上种田，海盗来抢收成",
+ "rounds": [
+  {
+   "secs": 101.1,
+   "cost": 0.0566,
+   "outTokens": 13386,
+   "stage": "build",
+   "problems": [
+    "dungeon 熔潮群岛: room b-field has no room left for dummy"
+   ],
+   "answer": {
+    "dungeon": {
+     "id": "rongchao",
+     "name": "熔潮群岛",
+     "start": "a-village",
+     "goal": "g-pirate",
+     "rooms": [
+      {
+       "id": "a-village",
+       "name": "渔村",
+       "at": [
+        0,
+        0
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "潮碑",
+         "text": "熔岩每天退去又涌回。退潮时，渔民在冷却的熔岩上种田；涨潮前必须收完。"
+        },
+        {
+         "kind": "person",
+         "name": "老渔",
+         "say": [
+          "熔岩退了就种，涨了就收，祖祖辈辈都这样。",
+          "海盗每年都来抢收成，你得穿过潮闸去贼船。"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "b-field",
+       "name": "熔田",
+       "at": [
+        1,
+        0
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "key",
+         "id": "rongchao-key",
+         "name": "熔田钥匙"
+        }
+       ],
+       "foes": [
+        "skirmisher",
+        "dummy"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "f-fire",
+       "name": "渔火",
+       "at": [
+        1,
+        1
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "sign",
+         "name": "火碑",
+         "text": "退潮时渔火照在冷却的熔岩田上；收成堆在田边，海盗船就在栈桥外。"
+        }
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "c-gate",
+       "name": "潮闸",
+       "at": [
+        2,
+        0
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "rongchao-switch",
+         "name": "潮闸绞盘"
+        }
+       ],
+       "foes": [
+        "brute"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "d-kiln",
+       "name": "冷窑",
+       "at": [
+        3,
+        0
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "窑碑",
+         "text": "凿开冷却的熔岩墙，就能走到海盗抢收成用的栈桥。"
+        }
+       ]
+      },
+      {
+       "id": "e-dock",
+       "name": "栈桥",
+       "at": [
+        4,
+        0
+       ],
+       "floor": 2,
+       "foes": [
+        "archer",
+        "skirmisher"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "g-pirate",
+       "name": "贼船",
+       "at": [
+        5,
+        0
+       ],
+       "floor": 2,
+       "foes": [
+        "boss"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "a-village",
+       "b": "b-field",
+       "via": "ledge"
+      },
+      {
+       "a": "b-field",
+       "b": "f-fire",
+       "via": "gap",
+       "width": 2.5
+      },
+      {
+       "a": "b-field",
+       "b": "c-gate",
+       "via": "key",
+       "key": "rongchao-key"
+      },
+      {
+       "a": "c-gate",
+       "b": "d-kiln",
+       "via": "switch",
+       "switch": "rongchao-switch"
+      },
+      {
+       "a": "d-kiln",
+       "b": "e-dock",
+       "via": "breakable"
+      },
+      {
+       "a": "e-dock",
+       "b": "g-pirate",
+       "via": "plate"
+      }
+     ],
+     "cards": [
+      {
+       "id": "rongchao-tide-step",
+       "name": "退潮步",
+       "text": "跳得更高，落地更轻。",
+       "move": {
+        "jumpHeight": "x1.5",
+        "fallMul": "x0.7"
+       }
+      },
+      {
+       "id": "rongchao-harvest",
+       "name": "渔获",
+       "text": "血上限多二十点。",
+       "fight": {
+        "hpMax": "+20"
+       }
+      },
+      {
+       "id": "rongchao-raid",
+       "name": "掠潮",
+       "text": "跑和冲刺快三成。",
+       "move": {
+        "run": "x1.3",
+        "sprint": "x1.3"
+       }
+      }
+     ]
+    },
+    "expressed": [
+     "用低处的渔村、高两米的熔田与栈桥，以及连接高低台地的 ledge，表现火山群岛高低错落的岛屿。",
+     "用熔田到渔火之间的熔岩沟、潮闸开关和冷却熔岩墙，表现熔岩退去又涌回、退潮才能过人的地形。",
+     "用熔田、渔火、潮闸、栈桥这些房间名和石碑文字，表现渔民在冷却熔岩上种田、守火与收成。",
+     "用终点贼船、首领以及栈桥的射手和游击，表现海盗来抢收成。",
+     "用退潮步、渔获、掠潮三张卡，表现借潮汐、渔获和海盗式速度变强。"
+    ],
+    "unexpressed": [
+     "熔岩每天真正涨落、让可走地面时隐时现的动态地形和时间循环，格式做不出来。",
+     "渔民实际种田、收成、交易和海盗抢走资源的经营或任务系统，格式做不出来。",
+     "海盗船航行、群岛间海上移动以及天气、昼夜变化，格式做不出来。",
+     "新的敌人或招式（如撒网、火枪、潮汐机关）格式做不出来。"
+    ]
+   }
+  },
+  {
+   "secs": 12.2,
+   "cost": 0.0126,
+   "outTokens": 2855,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "rongchao",
+     "name": "熔潮群岛",
+     "start": "a-village",
+     "goal": "g-pirate",
+     "rooms": [
+      {
+       "id": "a-village",
+       "name": "渔村",
+       "at": [
+        0,
+        0
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "潮碑",
+         "text": "熔岩每天退去又涌回。退潮时，渔民在冷却的熔岩上种田；涨潮前必须收完。"
+        },
+        {
+         "kind": "person",
+         "name": "老渔",
+         "say": [
+          "熔岩退了就种，涨了就收，祖祖辈辈都这样。",
+          "海盗每年都来抢收成，你得穿过潮闸去贼船。"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "b-field",
+       "name": "熔田",
+       "at": [
+        1,
+        0
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "key",
+         "id": "rongchao-key",
+         "name": "熔田钥匙"
+        }
+       ],
+       "foes": [
+        "skirmisher"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "f-fire",
+       "name": "渔火",
+       "at": [
+        1,
+        1
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "sign",
+         "name": "火碑",
+         "text": "退潮时渔火照在冷却的熔岩田上；收成堆在田边，海盗船就在栈桥外。"
+        }
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "c-gate",
+       "name": "潮闸",
+       "at": [
+        2,
+        0
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "rongchao-switch",
+         "name": "潮闸绞盘"
+        }
+       ],
+       "foes": [
+        "brute"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "d-kiln",
+       "name": "冷窑",
+       "at": [
+        3,
+        0
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "窑碑",
+         "text": "凿开冷却的熔岩墙，就能走到海盗抢收成用的栈桥。"
+        }
+       ]
+      },
+      {
+       "id": "e-dock",
+       "name": "栈桥",
+       "at": [
+        4,
+        0
+       ],
+       "floor": 2,
+       "foes": [
+        "archer",
+        "skirmisher"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "g-pirate",
+       "name": "贼船",
+       "at": [
+        5,
+        0
+       ],
+       "floor": 2,
+       "foes": [
+        "boss"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "a-village",
+       "b": "b-field",
+       "via": "ledge"
+      },
+      {
+       "a": "b-field",
+       "b": "f-fire",
+       "via": "gap",
+       "width": 2.5
+      },
+      {
+       "a": "b-field",
+       "b": "c-gate",
+       "via": "key",
+       "key": "rongchao-key"
+      },
+      {
+       "a": "c-gate",
+       "b": "d-kiln",
+       "via": "switch",
+       "switch": "rongchao-switch"
+      },
+      {
+       "a": "d-kiln",
+       "b": "e-dock",
+       "via": "breakable"
+      },
+      {
+       "a": "e-dock",
+       "b": "g-pirate",
+       "via": "plate"
+      }
+     ],
+     "cards": [
+      {
+       "id": "rongchao-tide-step",
+       "name": "退潮步",
+       "text": "跳得更高，落地更轻。",
+       "move": {
+        "jumpHeight": "x1.5",
+        "fallMul": "x0.7"
+       }
+      },
+      {
+       "id": "rongchao-harvest",
+       "name": "渔获",
+       "text": "血上限多二十点。",
+       "fight": {
+        "hpMax": "+20"
+       }
+      },
+      {
+       "id": "rongchao-raid",
+       "name": "掠潮",
+       "text": "跑和冲刺快三成。",
+       "move": {
+        "run": "x1.3",
+        "sprint": "x1.3"
+       }
+      }
+     ]
+    },
+    "expressed": [
+     "用低处的渔村、高两米的熔田与栈桥，以及连接高低台地的 ledge，表现火山群岛高低错落的岛屿。",
+     "用熔田到渔火之间的熔岩沟、潮闸开关和冷却熔岩墙，表现熔岩退去又涌回、退潮才能过人的地形。",
+     "用熔田、渔火、潮闸、栈桥这些房间名和石碑文字，表现渔民在冷却熔岩上种田、守火与收成。",
+     "用终点贼船、首领以及栈桥的射手和游击，表现海盗来抢收成。",
+     "用退潮步、渔获、掠潮三张卡，表现借潮汐、渔获和海盗式速度变强。"
+    ],
+    "unexpressed": [
+     "熔岩每天真正涨落、让可走地面时隐时现的动态地形和时间循环，格式做不出来。",
+     "渔民实际种田、收成、交易和海盗抢走资源的经营或任务系统，格式做不出来。",
+     "海盗船航行、群岛间海上移动以及天气、昼夜变化，格式做不出来。",
+     "新的敌人或招式（如撒网、火枪、潮汐机关）格式做不出来。"
+    ]
+   }
+  }
+ ],
+ "okFirst": false,
+ "ok": true,
+ "secs": 113.3,
+ "cost": 0.0692,
+ "rooms": 7,
+ "links": 6,
+ "vias": [
+  "ledge",
+  "gap",
+  "key",
+  "switch",
+  "breakable",
+  "plate"
+ ],
+ "expressed": [
+  "用低处的渔村、高两米的熔田与栈桥，以及连接高低台地的 ledge，表现火山群岛高低错落的岛屿。",
+  "用熔田到渔火之间的熔岩沟、潮闸开关和冷却熔岩墙，表现熔岩退去又涌回、退潮才能过人的地形。",
+  "用熔田、渔火、潮闸、栈桥这些房间名和石碑文字，表现渔民在冷却熔岩上种田、守火与收成。",
+  "用终点贼船、首领以及栈桥的射手和游击，表现海盗来抢收成。",
+  "用退潮步、渔获、掠潮三张卡，表现借潮汐、渔获和海盗式速度变强。"
+ ],
+ "unexpressed": [
+  "熔岩每天真正涨落、让可走地面时隐时现的动态地形和时间循环，格式做不出来。",
+  "渔民实际种田、收成、交易和海盗抢走资源的经营或任务系统，格式做不出来。",
+  "海盗船航行、群岛间海上移动以及天气、昼夜变化，格式做不出来。",
+  "新的敌人或招式（如撒网、火枪、潮汐机关）格式做不出来。"
+ ],
+ "plan": 9,
+ "states": 25,
+ "play": {
+  "ok": true,
+  "time": 38.5,
+  "failed": []
+ }
+}

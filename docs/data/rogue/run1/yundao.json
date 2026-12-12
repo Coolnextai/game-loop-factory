@@ -1,0 +1,279 @@
+{
+ "id": "yundao",
+ "wish": "一串漂在云海上的岛，风向决定哪些岛之间能架起绳桥",
+ "rounds": [
+  {
+   "secs": 47.6,
+   "cost": 0.047,
+   "outTokens": 10982,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "yundao",
+     "name": "风渡云岛",
+     "start": "s",
+     "goal": "seat",
+     "rooms": [
+      {
+       "id": "s",
+       "name": "风门",
+       "at": [
+        0,
+        0
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "风门碑",
+         "text": "云海上的岛靠风连起来。风向变了，绳桥才架得起来；没桥的地方，就借风跳过去。清完一间的敌人，选卡台才会亮。"
+        }
+       ]
+      },
+      {
+       "id": "p1",
+       "name": "浮坪",
+       "at": [
+        1,
+        0
+       ],
+       "floor": 0,
+       "foes": [
+        "skirmisher"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "p2",
+       "name": "绳桥",
+       "at": [
+        2,
+        0
+       ],
+       "floor": 0,
+       "foes": [
+        "archer"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "eye",
+       "name": "风眼",
+       "at": [
+        2,
+        1
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "key",
+         "id": "yundao-key",
+         "name": "风眼钥匙"
+        },
+        {
+         "kind": "sign",
+         "name": "风眼碑",
+         "text": "风眼里的钥匙，能开云台的门。等风稳住，再往高处走。"
+        }
+       ]
+      },
+      {
+       "id": "cloud",
+       "name": "云台",
+       "at": [
+        1,
+        1
+       ],
+       "floor": 0,
+       "foes": [
+        "brute"
+       ],
+       "items": [
+        {
+         "kind": "switch",
+         "id": "yundao-switch",
+         "name": "南风标"
+        }
+       ]
+      },
+      {
+       "id": "south",
+       "name": "南风",
+       "at": [
+        0,
+        1
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "high",
+       "name": "高台",
+       "at": [
+        0,
+        2
+       ],
+       "floor": 3,
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "高台碑",
+         "text": "前面就是云座。风墙一破，首领便会醒来。"
+        }
+       ]
+      },
+      {
+       "id": "seat",
+       "name": "云座",
+       "at": [
+        1,
+        2
+       ],
+       "floor": 3,
+       "foes": [
+        "boss"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "s",
+       "b": "p1",
+       "via": "open"
+      },
+      {
+       "a": "p1",
+       "b": "p2",
+       "via": "gap",
+       "width": 2
+      },
+      {
+       "a": "p2",
+       "b": "eye",
+       "via": "open"
+      },
+      {
+       "a": "eye",
+       "b": "cloud",
+       "via": "key",
+       "key": "yundao-key"
+      },
+      {
+       "a": "cloud",
+       "b": "south",
+       "via": "switch",
+       "switch": "yundao-switch"
+      },
+      {
+       "a": "south",
+       "b": "high",
+       "via": "ledge"
+      },
+      {
+       "a": "high",
+       "b": "seat",
+       "via": "breakable"
+      }
+     ],
+     "cards": [
+      {
+       "id": "yundao-card-gale",
+       "name": "顺风",
+       "text": "跑得更快，冲刺也更远。",
+       "move": {
+        "run": "x1.3",
+        "sprint": "x1.3"
+       }
+      },
+      {
+       "id": "yundao-card-cloud",
+       "name": "云履",
+       "text": "落得慢，摔得轻。",
+       "move": {
+        "fallMul": "x0.7",
+        "maxFall": "x0.7"
+       }
+      },
+      {
+       "id": "yundao-card-rope",
+       "name": "风绳",
+       "text": "空中能再跳一次，像被风托住。",
+       "move": {
+        "airJumps": "+1"
+       }
+      },
+      {
+       "id": "yundao-card-edge",
+       "name": "风刃",
+       "text": "每一下伤害多一半。",
+       "fight": {
+        "dmgMul": "x1.5"
+       }
+      }
+     ]
+    },
+    "expressed": [
+     "云海浮岛：地牢名“风渡云岛”和房间名“浮坪”“云台”“南风”“高台”“云座”把一串浮在云上的小岛排成地牢。",
+     "风向决定绳桥：浮坪到绳桥之间用 gap 的断口表示只有风向合适才架得起的绳桥，石碑写明借风跃过。",
+     "高处攀爬：南风到高台用 ledge 高差 3 米，表现岛与岛之间的高低台。",
+     "转风开门：云台的“南风标”开关门、风眼钥匙门和风墙 breakable 表现风信、风锁与破风前行。",
+     "风助身手：卡“顺风”“云履”“风绳”让跑、落、空中跳跃更轻，贴合乘风。",
+     "清怪选卡：浮坪、绳桥、南风放选卡台，把肉鸽式变强放进云岛路线。"
+    ],
+    "unexpressed": [
+     "无法让风向实时变化并动态增删岛与岛之间的绳桥。",
+     "没有真正的绳桥、云海和浮岛运动，只能用房间名字、连接方式和石碑文字表达。",
+     "没有风把角色吹偏或影响跳跃轨迹的物理效果。",
+     "没有天气、昼夜、商店或可反复对话的人物系统。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": true,
+ "secs": 47.6,
+ "cost": 0.047,
+ "rooms": 8,
+ "links": 7,
+ "vias": [
+  "open",
+  "gap",
+  "key",
+  "switch",
+  "ledge",
+  "breakable"
+ ],
+ "expressed": [
+  "云海浮岛：地牢名“风渡云岛”和房间名“浮坪”“云台”“南风”“高台”“云座”把一串浮在云上的小岛排成地牢。",
+  "风向决定绳桥：浮坪到绳桥之间用 gap 的断口表示只有风向合适才架得起的绳桥，石碑写明借风跃过。",
+  "高处攀爬：南风到高台用 ledge 高差 3 米，表现岛与岛之间的高低台。",
+  "转风开门：云台的“南风标”开关门、风眼钥匙门和风墙 breakable 表现风信、风锁与破风前行。",
+  "风助身手：卡“顺风”“云履”“风绳”让跑、落、空中跳跃更轻，贴合乘风。",
+  "清怪选卡：浮坪、绳桥、南风放选卡台，把肉鸽式变强放进云岛路线。"
+ ],
+ "unexpressed": [
+  "无法让风向实时变化并动态增删岛与岛之间的绳桥。",
+  "没有真正的绳桥、云海和浮岛运动，只能用房间名字、连接方式和石碑文字表达。",
+  "没有风把角色吹偏或影响跳跃轨迹的物理效果。",
+  "没有天气、昼夜、商店或可反复对话的人物系统。"
+ ],
+ "plan": 10,
+ "states": 24,
+ "play": {
+  "ok": true,
+  "time": 43.4,
+  "failed": []
+ }
+}

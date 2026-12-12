@@ -127,6 +127,7 @@ export function checkDungeon(spec, lim = LIMITS) {
     for (const f of r.foes) if (!FOE_TYPES.has(f)) say(`room ${r.id}: no foe called ${f}`);
     if (r.reward !== undefined && r.reward !== 'card') say(`room ${r.id}: reward can only be 'card'`);
   }
+  if (rooms.flatMap((r) => r.foes).filter((f) => f === 'boss').length > 1) say('there is more than one boss (one a dungeon)');
   const cardIds = new Set();
   for (const c of spec.cards || []) {
     for (const t of checkCard(c)) say(t);
@@ -364,6 +365,9 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
       for (const d of [1.5, 3]) reserved.get(rid).push([O[0] + nn[0] * d, O[2] + nn[2] * d, 1.6]);
       const q = add3(add3(O, mul3(nn, 2)), mul3(w.t, -2.8));
       reserved.get(rid).push([q[0], q[2], 1.2]);
+      // and the ways on from there to the room's middle (the player walks them: nothing solid on them)
+      const cen = geo.rooms[rid].c;
+      for (const s0 of [add3(O, mul3(nn, 3)), q]) for (let k = 1; k < 4; k++) reserved.get(rid).push([s0[0] + (cen[0] - s0[0]) * k / 4, s0[2] + (cen[2] - s0[2]) * k / 4, 1.3]);
     }
     const yaw = w.axis === 'x' ? 90 : 0; // a door's width along the wall
     const id = `${spec.id || 'dg'}-${l.i}`;
@@ -448,18 +452,26 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
   // items, foes, checkpoints in each room: on free spots away from the lanes and the puzzles
   // the run's cards: the dungeon's own first, then the base's (the hook's only with the hook)
   const cardPool = [...(spec.cards || []), ...CARDS].filter((x) => !(x.move?.hookAir && !c.items.has('hook'))).map((x) => x.id);
-  const SPOTS = [[-3.5, -3.5], [3.5, 3.5], [-3.5, 3.5], [3.5, -3.5], [-4.5, 0], [4.5, 0], [0, 4.5], [0, -4.5], [-2, -2], [2, 2], [-2, 2], [2, -2]];
+  const SPOTS = [[-3.5, -3.5], [3.5, 3.5], [-3.5, 3.5], [3.5, -3.5], [-4.5, 0], [4.5, 0], [0, 4.5], [0, -4.5], [-2, -2], [2, 2], [-2, 2], [2, -2], [-4.6, -4.6], [4.6, 4.6], [-4.6, 4.6], [4.6, -4.6]];
   for (const r of c.rooms) {
     const G = geo.rooms[r.id];
-    const free = SPOTS.map(([dx, dz]) => [G.c[0] + dx, G.c[2] + dz]).filter(([x, z]) => reserved.get(r.id).every(([rx, rz, rr]) => Math.hypot(x - rx, z - rz) > rr));
+    let free = SPOTS.map(([dx, dz]) => [G.c[0] + dx, G.c[2] + dz]).filter(([x, z]) => reserved.get(r.id).every(([rx, rz, rr]) => Math.hypot(x - rx, z - rz) > rr));
+    // the player walks from the middle to what it takes, strikes or talks to: nothing solid goes on that line
+    const keepOff = (p) => {
+      const [ax, az] = [G.c[0], G.c[2]]; const [dx, dz] = [p[0] - ax, p[2] - az]; const l2 = dx * dx + dz * dz || 1;
+      free = free.filter(([x, z]) => { const u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)); return Math.hypot(x - ax - dx * u, z - az - dz * u) > 1.3; });
+    };
     const take = (what) => {
       if (!free.length) throw new Error(`dungeon ${spec.name || ''}: room ${r.id} has no room left for ${what}`);
       const [x, z] = free.shift(); return [x, r.floor, z];
     };
     let cp = 0; let np = 0; let ns = 0;
     const yawTo = (p) => Math.atan2(G.c[0] - p[0], G.c[2] - p[2]) * 180 / Math.PI; // facing the room's middle
-    for (const it of r.items) {
+    // what is walked to first (keys, switches, the hook, checkpoints), then people (talked to), then signs
+    const order = { person: 1, sign: 2 };
+    for (const it of [...r.items].sort((x, y) => (order[x.kind] || 0) - (order[y.kind] || 0))) {
       const p = take(it.kind);
+      if (it.kind !== 'sign') keepOff(p);
       if (it.kind === 'checkpoint') { pieces.push({ kind: 'checkpoint', id: `${spec.id || 'dg'}-${r.id}-cp${cp++}`, at: P(p) }); continue; }
       if (it.kind === 'sign') { pieces.push({ kind: 'sign', id: `${spec.id || 'dg'}-${r.id}-sign${ns++}`, ...(it.name ? { name: it.name } : {}), at: P(p), yaw: yawTo(p), text: it.text }); continue; }
       if (it.kind === 'person') {

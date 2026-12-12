@@ -1,0 +1,312 @@
+{
+ "id": "zhuhai",
+ "wish": "竹海里的山寨，竹子一夜能长三丈，砍下的竹子能搭桥也能做陷阱",
+ "rounds": [
+  {
+   "secs": 72.8,
+   "cost": 0.038,
+   "outTokens": 9434,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "zhuhai",
+     "name": "竹海寨",
+     "start": "gate",
+     "goal": "hall",
+     "rooms": [
+      {
+       "id": "gate",
+       "name": "竹门",
+       "at": [
+        0,
+        0
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "寨门碑",
+         "text": "竹海寨：竹子一夜能长三丈。清完一间的敌人，选卡台才会亮，三选一。尽头聚义厅里有寨主。"
+        }
+       ]
+      },
+      {
+       "id": "path",
+       "name": "笋径",
+       "at": [
+        1,
+        0
+       ],
+       "foes": [
+        "skirmisher",
+        "dummy"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "hut",
+       "name": "竹寮",
+       "at": [
+        1,
+        1
+       ],
+       "items": [
+        {
+         "kind": "key",
+         "id": "zhuhai-key",
+         "name": "竹牌钥匙"
+        },
+        {
+         "kind": "sign",
+         "name": "老匠碑",
+         "text": "砍竹留节，三根扎一排就是桥；削尖埋坑，就是竹签陷。"
+        }
+       ]
+      },
+      {
+       "id": "bridge",
+       "name": "断桥",
+       "at": [
+        2,
+        0
+       ],
+       "foes": [
+        "archer"
+       ],
+       "reward": "card",
+       "items": [
+        {
+         "kind": "sign",
+         "name": "断桥碑",
+         "text": "竹桥一夜长成，也一夜枯断；跑起来才跳得过断口。"
+        }
+       ]
+      },
+      {
+       "id": "stockade",
+       "name": "寨门",
+       "at": [
+        3,
+        0
+       ],
+       "items": [
+        {
+         "kind": "sign",
+         "name": "寨门碑",
+         "text": "竹闸落下，先寻绞盘。"
+        }
+       ]
+      },
+      {
+       "id": "lock",
+       "name": "竹闸",
+       "at": [
+        3,
+        1
+       ],
+       "floor": 1.5,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "zhuhai-switch",
+         "name": "竹制绞盘"
+        }
+       ]
+      },
+      {
+       "id": "trap",
+       "name": "陷阵",
+       "at": [
+        4,
+        0
+       ],
+       "foes": [
+        "brute",
+        "skirmisher"
+       ],
+       "reward": "card",
+       "items": [
+        {
+         "kind": "sign",
+         "name": "陷阵碑",
+         "text": "竹箱推到高台下垫脚，踩着才能上竹牢。"
+        }
+       ]
+      },
+      {
+       "id": "cage",
+       "name": "竹牢",
+       "at": [
+        4,
+        1
+       ],
+       "floor": 4,
+       "foes": [
+        "archer",
+        "brute"
+       ],
+       "reward": "card",
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "竹牢碑",
+         "text": "高台竹牢，砍断吊索便能落下去；跳下去就回不来。"
+        }
+       ]
+      },
+      {
+       "id": "hall",
+       "name": "聚义厅",
+       "at": [
+        5,
+        1
+       ],
+       "floor": 0,
+       "foes": [
+        "boss"
+       ],
+       "items": [
+        {
+         "kind": "sign",
+         "name": "寨主碑",
+         "text": "寨主：竹子一夜三丈，人心一夜三变。打倒我，才算出寨。"
+        }
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "gate",
+       "b": "path",
+       "via": "open"
+      },
+      {
+       "a": "path",
+       "b": "hut",
+       "via": "open"
+      },
+      {
+       "a": "path",
+       "b": "bridge",
+       "via": "key",
+       "key": "zhuhai-key"
+      },
+      {
+       "a": "bridge",
+       "b": "stockade",
+       "via": "gap",
+       "width": 3
+      },
+      {
+       "a": "stockade",
+       "b": "lock",
+       "via": "ledge"
+      },
+      {
+       "a": "stockade",
+       "b": "trap",
+       "via": "switch",
+       "switch": "zhuhai-switch"
+      },
+      {
+       "a": "trap",
+       "b": "cage",
+       "via": "crateLedge"
+      },
+      {
+       "a": "cage",
+       "b": "hall",
+       "via": "drop"
+      }
+     ],
+     "cards": [
+      {
+       "id": "zhuhai-night",
+       "name": "夜长",
+       "text": "跳得更高，像一夜长三丈。",
+       "move": {
+        "jumpHeight": "x1.8"
+       }
+      },
+      {
+       "id": "zhuhai-bridge",
+       "name": "竹桥",
+       "text": "空中多跳一次，断处自有竹桥。",
+       "move": {
+        "airJumps": "+1"
+       }
+      },
+      {
+       "id": "zhuhai-spike",
+       "name": "竹刺",
+       "text": "每一下伤害多六成，竹签扎得深。",
+       "fight": {
+        "dmgMul": "x1.6"
+       }
+      },
+      {
+       "id": "zhuhai-armor",
+       "name": "篾甲",
+       "text": "血多四十，竹篾编成护身甲。",
+       "fight": {
+        "hpMax": "+40"
+       }
+      }
+     ]
+    },
+    "expressed": [
+     "竹海：竹门、笋径、竹寮、竹牢等房间名和石碑里的“竹海寨”。",
+     "山寨：寨门、竹闸、聚义厅、竹牌钥匙和拦路竹闸。",
+     "竹子一夜能长三丈：石碑文字与卡“夜长”让跳跃更高，竹牢用高台表现竹台高耸。",
+     "砍下的竹子能搭桥：断桥的沟、卡“竹桥”让空中多跳一次，石碑提示削竹为桥。",
+     "砍下的竹子能做陷阱：陷阵房间、卡“竹刺”提高伤害，敌人守在竹林险处。"
+    ],
+    "unexpressed": [
+     "竹子真正随时间一夜生长、改变地形高度：格式没有时间流逝与动态地形。",
+     "玩家砍竹后自由搭桥、拆桥、埋设陷阱：格式没有采集、建造和放置系统。",
+     "竹海与山寨的视觉氛围：只有白色方块，没有竹子、山势、旗帜等素材。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": true,
+ "secs": 72.8,
+ "cost": 0.038,
+ "rooms": 9,
+ "links": 8,
+ "vias": [
+  "open",
+  "key",
+  "gap",
+  "ledge",
+  "switch",
+  "crateLedge",
+  "drop"
+ ],
+ "expressed": [
+  "竹海：竹门、笋径、竹寮、竹牢等房间名和石碑里的“竹海寨”。",
+  "山寨：寨门、竹闸、聚义厅、竹牌钥匙和拦路竹闸。",
+  "竹子一夜能长三丈：石碑文字与卡“夜长”让跳跃更高，竹牢用高台表现竹台高耸。",
+  "砍下的竹子能搭桥：断桥的沟、卡“竹桥”让空中多跳一次，石碑提示削竹为桥。",
+  "砍下的竹子能做陷阱：陷阵房间、卡“竹刺”提高伤害，敌人守在竹林险处。"
+ ],
+ "unexpressed": [
+  "竹子真正随时间一夜生长、改变地形高度：格式没有时间流逝与动态地形。",
+  "玩家砍竹后自由搭桥、拆桥、埋设陷阱：格式没有采集、建造和放置系统。",
+  "竹海与山寨的视觉氛围：只有白色方块，没有竹子、山势、旗帜等素材。"
+ ],
+ "plan": 13,
+ "states": 25,
+ "play": {
+  "ok": true,
+  "time": 54.2,
+  "failed": []
+ }
+}

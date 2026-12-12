@@ -1,0 +1,281 @@
+{
+ "id": "caoyuan",
+ "wish": "一片跟着季节挪动的草原，牧群跟着草走，狼群跟着牧群走",
+ "rounds": [
+  {
+   "secs": 36.9,
+   "cost": 0.035,
+   "outTokens": 8686,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "caoyuan",
+     "name": "逐季草原",
+     "start": "spring",
+     "goal": "kingtent",
+     "rooms": [
+      {
+       "id": "spring",
+       "name": "春甸",
+       "at": [
+        0,
+        0
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "季碑",
+         "text": "草随季走，牧群随草走，狼群随牧群走。清空一间，选卡台就亮；尽头王帐里是狼王。"
+        }
+       ]
+      },
+      {
+       "id": "grass",
+       "name": "草浪",
+       "at": [
+        1,
+        0
+       ],
+       "foes": [
+        "skirmisher",
+        "skirmisher"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "herd",
+       "name": "牧道",
+       "at": [
+        2,
+        0
+       ],
+       "foes": [
+        "brute"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "wolf",
+       "name": "狼丘",
+       "at": [
+        2,
+        1
+       ],
+       "foes": [
+        "skirmisher",
+        "archer"
+       ]
+      },
+      {
+       "id": "summer",
+       "name": "夏滩",
+       "at": [
+        2,
+        2
+       ],
+       "floor": 2,
+       "reward": "card"
+      },
+      {
+       "id": "turn",
+       "name": "转场",
+       "at": [
+        1,
+        2
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "caoyuan-switch",
+         "name": "转场闸"
+        },
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "oldherd",
+       "name": "老牧",
+       "at": [
+        0,
+        2
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "person",
+         "name": "老牧人",
+         "say": [
+          "草场每季换地方，牧群就跟着草走。",
+          "狼群又跟着牧群走，王帐也跟着狼群扎下。",
+          "拿上这把转场钥匙，穿过开关门和钥匙门，去把狼王赶走。"
+         ],
+         "give": {
+          "kind": "key",
+          "id": "caoyuan-key",
+          "name": "转场钥匙"
+         }
+        }
+       ]
+      },
+      {
+       "id": "winter",
+       "name": "冬窝",
+       "at": [
+        1,
+        3
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "kingtent",
+       "name": "王帐",
+       "at": [
+        0,
+        3
+       ],
+       "floor": 2,
+       "foes": [
+        "boss"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "spring",
+       "b": "grass",
+       "via": "open"
+      },
+      {
+       "a": "grass",
+       "b": "herd",
+       "via": "gap",
+       "width": 2.5
+      },
+      {
+       "a": "herd",
+       "b": "wolf",
+       "via": "breakable"
+      },
+      {
+       "a": "wolf",
+       "b": "summer",
+       "via": "ledge"
+      },
+      {
+       "a": "summer",
+       "b": "turn",
+       "via": "open"
+      },
+      {
+       "a": "turn",
+       "b": "oldherd",
+       "via": "open"
+      },
+      {
+       "a": "turn",
+       "b": "winter",
+       "via": "switch",
+       "switch": "caoyuan-switch"
+      },
+      {
+       "a": "winter",
+       "b": "kingtent",
+       "via": "key",
+       "key": "caoyuan-key"
+      }
+     ],
+     "cards": [
+      {
+       "id": "caoyuan-card-grass",
+       "name": "逐草",
+       "text": "跳得更轻更远，像被风吹过草尖。",
+       "move": {
+        "jumpHeight": "x1.3",
+        "airAccel": "x1.4"
+       }
+      },
+      {
+       "id": "caoyuan-card-herd",
+       "name": "牧群",
+       "text": "跑和冲刺更快，跟着队伍不落单。",
+       "move": {
+        "run": "x1.3",
+        "sprint": "x1.3"
+       }
+      },
+      {
+       "id": "caoyuan-card-wolf",
+       "name": "狼影",
+       "text": "每一下伤害更狠，血也厚一点。",
+       "fight": {
+        "dmgMul": "x1.6",
+        "hpMax": "+20"
+       }
+      }
+     ]
+    },
+    "expressed": [
+     "用春甸、草浪、夏滩、冬窝的房间顺序，表达草原跟着季节一季季挪动。",
+     "用牧道、转场和老牧人把钥匙托付给玩家，表达牧群跟着草走、人也跟着牧群转场。",
+     "用狼丘、狼影卡和王帐首领，表达狼群跟着牧群走、最后追到狼王帐下。",
+     "用草浪的沟、狼丘后的断墙、夏滩的台地和两道门，表达迁徙路上的地形阻隔与换场。",
+     "用三张选卡和清一间亮一台，表达逐季变强、一路跟草换场。"
+    ],
+    "unexpressed": [
+     "真正会随季节移动的草原地形做不出来，房间和格子是固定的。",
+     "会自行迁徙的牧群和狼群做不出来，没有中立动物群或跟随移动的 AI。",
+     "草的生长、天气变化和昼夜交替做不出来，格式里没有这些状态。",
+     "以物易物或商店做不出来，老牧人只会把钥匙交给玩家。",
+     "新的敌人类型或新招式做不出来，只能用现有的木桩、莽汉、游击、射手和首领。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": true,
+ "secs": 36.9,
+ "cost": 0.035,
+ "rooms": 9,
+ "links": 8,
+ "vias": [
+  "open",
+  "gap",
+  "breakable",
+  "ledge",
+  "switch",
+  "key"
+ ],
+ "expressed": [
+  "用春甸、草浪、夏滩、冬窝的房间顺序，表达草原跟着季节一季季挪动。",
+  "用牧道、转场和老牧人把钥匙托付给玩家，表达牧群跟着草走、人也跟着牧群转场。",
+  "用狼丘、狼影卡和王帐首领，表达狼群跟着牧群走、最后追到狼王帐下。",
+  "用草浪的沟、狼丘后的断墙、夏滩的台地和两道门，表达迁徙路上的地形阻隔与换场。",
+  "用三张选卡和清一间亮一台，表达逐季变强、一路跟草换场。"
+ ],
+ "unexpressed": [
+  "真正会随季节移动的草原地形做不出来，房间和格子是固定的。",
+  "会自行迁徙的牧群和狼群做不出来，没有中立动物群或跟随移动的 AI。",
+  "草的生长、天气变化和昼夜交替做不出来，格式里没有这些状态。",
+  "以物易物或商店做不出来，老牧人只会把钥匙交给玩家。",
+  "新的敌人类型或新招式做不出来，只能用现有的木桩、莽汉、游击、射手和首领。"
+ ],
+ "plan": 12,
+ "states": 34,
+ "play": {
+  "ok": true,
+  "time": 52.3,
+  "failed": []
+ }
+}

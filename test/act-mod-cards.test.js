@@ -220,3 +220,30 @@ test('the roguelike dungeon (levels/rogue-1.json): solved, played to the goal; t
   assert.deepEqual(offers[0], ['rg-blade', 'rg-heart', 'feather']);
   assert.notDeepEqual(offers[1], offers[0]); assert.notDeepEqual(offers[2], offers[1]);
 });
+
+test('the generator\'s words (specgen.js) teach the roguelike parts and judge a roguelike dungeon as fine', async () => {
+  const { specSystem, SPEC_SCHEMA, judgeSpec } = await import('../src/act/specgen.js');
+  const read = (n) => JSON.parse(fs.readFileSync(new URL(`../src/act/levels/${n}.json`, import.meta.url), 'utf8'));
+  const sys = specSystem([read('dungeon-1'), read('rogue-1')]);
+  for (const w of ['reward', '"card"', 'boss', 'cards', 'hook', 'person', 'sign', 'dmgMul', 'airJumps', '羽落']) assert.ok(sys.includes(w), `the prompt says ${w}`);
+  assert.ok(!sys.includes('"about"'), 'the examples go without their notes');
+  const dprops = SPEC_SCHEMA.properties.dungeon.properties;
+  assert.ok(dprops.cards && dprops.rooms.items.properties.reward, 'the answer format has cards and rewards');
+  assert.equal(judgeSpec(read('rogue-1')).stage, 'ok');
+  const two = read('rogue-1'); two.rooms[1].foes = ['boss'];
+  assert.match(judgeSpec(two).problems.join(' | '), /more than one boss/);
+});
+
+test('roguelike dungeons DeepSeek wrote (docs/data/rogue/run1): nothing solid stands on the way; played to the goal', () => {
+  // these three once had an altar or a sign on the player's way (docs/19 2.3)
+  for (const id of ['rongchao', 'hongfan', 'shajing']) {
+    const rec = JSON.parse(fs.readFileSync(new URL(`../docs/data/rogue/run1/${id}.json`, import.meta.url), 'utf8'));
+    const spec = rec.rounds.filter((x) => x.answer).at(-1).answer.dungeon;
+    const s = solveDungeon(spec);
+    assert.ok(s.ok, `${id}: ${s.problems.join('; ')}`);
+    const b = buildDungeon(spec, { foes: false });
+    const sc = makeScene(R, b.level, { combat: true }); run(sc, 0.5);
+    const res = playPlan(sc, b.geo, s.plan);
+    assert.ok(res.ok, `${id}: ${res.steps.filter((x) => !x.ok).map((x) => `${x.do} ${x.id ?? x.link}`).join(', ')}`);
+  }
+});

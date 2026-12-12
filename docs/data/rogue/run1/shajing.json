@@ -1,0 +1,274 @@
+{
+ "id": "shajing",
+ "wish": "沙漠里的游牧城邦，沙暴会把城墙埋掉又挖出来，骑沙蜥的强盗在抢水井",
+ "rounds": [
+  {
+   "secs": 32.9,
+   "cost": 0.031,
+   "outTokens": 6973,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "shajing",
+     "name": "沙埋城",
+     "start": "gate",
+     "goal": "tent",
+     "rooms": [
+      {
+       "id": "gate",
+       "name": "沙门",
+       "at": [
+        0,
+        0
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "沙门石碑",
+         "text": "沙暴把城墙埋下又挖开。沙蜥帮抢了水井，王帐在城心。清空一间，选卡台才亮；打倒王帐首领才能离开。"
+        }
+       ]
+      },
+      {
+       "id": "well",
+       "name": "井院",
+       "at": [
+        1,
+        0
+       ],
+       "foes": [
+        "skirmisher",
+        "archer"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "wind",
+       "name": "风墙",
+       "at": [
+        2,
+        0
+       ]
+      },
+      {
+       "id": "market",
+       "name": "旧市",
+       "at": [
+        2,
+        1
+       ],
+       "items": [
+        {
+         "kind": "key",
+         "id": "shajing-key",
+         "name": "水窖钥匙"
+        },
+        {
+         "kind": "sign",
+         "name": "旧市石碑",
+         "text": "货栈下埋着水窖钥匙。沙暴退去时，旧市的断墙才露出来。"
+        }
+       ],
+       "foes": [
+        "brute"
+       ]
+      },
+      {
+       "id": "vault",
+       "name": "水窖",
+       "at": [
+        1,
+        1
+       ],
+       "items": [
+        {
+         "kind": "switch",
+         "id": "shajing-switch",
+         "name": "水闸开关"
+        },
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "水窖石碑",
+         "text": "井水被抢空了。砍开这根水闸柱，沙渠的门才会开。"
+        }
+       ]
+      },
+      {
+       "id": "nest",
+       "name": "蜥巢",
+       "at": [
+        1,
+        2
+       ],
+       "foes": [
+        "skirmisher",
+        "skirmisher"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "channel",
+       "name": "沙渠",
+       "at": [
+        0,
+        1
+       ],
+       "items": [
+        {
+         "kind": "sign",
+         "name": "沙渠石碑",
+         "text": "王帐高台被沙埋得太高。把沙箱推到台下垫脚，才爬得上去。"
+        }
+       ]
+      },
+      {
+       "id": "tent",
+       "name": "王帐",
+       "at": [
+        0,
+        2
+       ],
+       "floor": 4,
+       "foes": [
+        "boss"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "gate",
+       "b": "well",
+       "via": "open"
+      },
+      {
+       "a": "well",
+       "b": "wind",
+       "via": "breakable"
+      },
+      {
+       "a": "wind",
+       "b": "market",
+       "via": "gap",
+       "width": 2.5
+      },
+      {
+       "a": "market",
+       "b": "vault",
+       "via": "key",
+       "key": "shajing-key"
+      },
+      {
+       "a": "vault",
+       "b": "channel",
+       "via": "switch",
+       "switch": "shajing-switch"
+      },
+      {
+       "a": "vault",
+       "b": "nest",
+       "via": "open"
+      },
+      {
+       "a": "channel",
+       "b": "tent",
+       "via": "crateLedge"
+      }
+     ],
+     "cards": [
+      {
+       "id": "shajing-lizardstep",
+       "name": "蜥步",
+       "text": "跑和冲刺更快，像沙蜥贴地掠过。",
+       "move": {
+        "run": "x1.3",
+        "sprint": "x1.2"
+       }
+      },
+      {
+       "id": "shajing-windwrap",
+       "name": "风裹",
+       "text": "落得更慢，沙暴像布一样兜住你。",
+       "move": {
+        "fallMul": "x0.6"
+       }
+      },
+      {
+       "id": "shajing-sandfist",
+       "name": "沙拳",
+       "text": "每一下伤害多六成。",
+       "fight": {
+        "dmgMul": "x1.6"
+       }
+      },
+      {
+       "id": "shajing-waterbag",
+       "name": "水囊",
+       "text": "水囊补体，血上限多四十。",
+       "fight": {
+        "hpMax": "+40"
+       }
+      }
+     ]
+    },
+    "expressed": [
+     "沙漠游牧城邦：地牢名“沙埋城”和沙门、井院、旧市、水窖、王帐等房间名，配合石碑文字写成逐水而居的沙城。",
+     "沙暴把城墙埋掉又挖出来：用“风墙”的 breakable 沙埋墙、沙渠到王帐的 crateLedge 高台，以及风墙/沙渠的排列表达被沙掩埋和重新露出的通路。",
+     "骑沙蜥的强盗抢水井：井院、蜥巢里的游击与射手，旧市的莽汉，以及“蜥步”“水囊”等卡名和井院/水窖的水井意象表达。",
+     "清完一间拿一张卡变强：井院和蜥巢都设 reward 为 card，敌人都倒下后亮选卡台。",
+     "钥匙与开关守在水路上：旧市埋水窖钥匙，水窖有“水闸开关”，分别开旧市到水窖、水窖到沙渠的锁。",
+     "高台王帐与首领：王帐设在地牢尽头的 4 米高台上，用 crateLedge 爬上去，里面放 boss。"
+    ],
+    "unexpressed": [
+     "会周期性自动掩埋和挖出房间的沙暴：格式没有会动的地形或天气，只能用静态的 breakable、gap 和房间名暗示。",
+     "真正骑沙蜥的坐骑、冲撞和沙蜥敌人：敌人类型只有 dummy、brute、skirmisher、archer、boss，不能新增坐骑敌人或骑乘动作。",
+     "抢水井的动态事件、阵营关系和水井争夺：格式没有事件系统，只能用石碑、钥匙、开关和敌人布置来暗示。",
+     "沙暴降低视野、改变风向或影响移动：格式没有天气、能见度、风力等效果。",
+     "商店、交易或游牧迁徙路线：格式没有商店与路线系统，也没有可移动的城邦。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": true,
+ "secs": 32.9,
+ "cost": 0.031,
+ "rooms": 8,
+ "links": 7,
+ "vias": [
+  "open",
+  "breakable",
+  "gap",
+  "key",
+  "switch",
+  "crateLedge"
+ ],
+ "expressed": [
+  "沙漠游牧城邦：地牢名“沙埋城”和沙门、井院、旧市、水窖、王帐等房间名，配合石碑文字写成逐水而居的沙城。",
+  "沙暴把城墙埋掉又挖出来：用“风墙”的 breakable 沙埋墙、沙渠到王帐的 crateLedge 高台，以及风墙/沙渠的排列表达被沙掩埋和重新露出的通路。",
+  "骑沙蜥的强盗抢水井：井院、蜥巢里的游击与射手，旧市的莽汉，以及“蜥步”“水囊”等卡名和井院/水窖的水井意象表达。",
+  "清完一间拿一张卡变强：井院和蜥巢都设 reward 为 card，敌人都倒下后亮选卡台。",
+  "钥匙与开关守在水路上：旧市埋水窖钥匙，水窖有“水闸开关”，分别开旧市到水窖、水窖到沙渠的锁。",
+  "高台王帐与首领：王帐设在地牢尽头的 4 米高台上，用 crateLedge 爬上去，里面放 boss。"
+ ],
+ "unexpressed": [
+  "会周期性自动掩埋和挖出房间的沙暴：格式没有会动的地形或天气，只能用静态的 breakable、gap 和房间名暗示。",
+  "真正骑沙蜥的坐骑、冲撞和沙蜥敌人：敌人类型只有 dummy、brute、skirmisher、archer、boss，不能新增坐骑敌人或骑乘动作。",
+  "抢水井的动态事件、阵营关系和水井争夺：格式没有事件系统，只能用石碑、钥匙、开关和敌人布置来暗示。",
+  "沙暴降低视野、改变风向或影响移动：格式没有天气、能见度、风力等效果。",
+  "商店、交易或游牧迁徙路线：格式没有商店与路线系统，也没有可移动的城邦。"
+ ],
+ "plan": 10,
+ "states": 27,
+ "play": {
+  "ok": true,
+  "time": 43.1,
+  "failed": []
+ }
+}

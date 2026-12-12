@@ -1,0 +1,267 @@
+{
+ "id": "hongfan",
+ "wish": "大河的冲积平原，雨季洪水淹掉村子，旱季河床露出古城的遗迹",
+ "rounds": [
+  {
+   "secs": 61.9,
+   "cost": 0.0322,
+   "outTokens": 7965,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "hongfan",
+     "name": "洪泛遗城",
+     "start": "dukou",
+     "goal": "wangtai",
+     "rooms": [
+      {
+       "id": "dukou",
+       "name": "渡口",
+       "at": [
+        0,
+        0
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "洪水碑",
+         "text": "雨季，大河漫过冲积平原，堤村沉在水下；旱季水退，河床裂开，沉城的石阶才露出来。清完一间，选卡台就会亮，三选一。尽头的王台是古城祭台，首领守着退水的秘密。"
+        }
+       ]
+      },
+      {
+       "id": "ticun",
+       "name": "堤村",
+       "at": [
+        1,
+        0
+       ],
+       "floor": 0,
+       "foes": [
+        "skirmisher",
+        "archer"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "gujing",
+       "name": "古井",
+       "at": [
+        1,
+        1
+       ],
+       "floor": 0,
+       "items": [
+        {
+         "kind": "key",
+         "id": "hongfan-key",
+         "name": "水纹钥"
+        }
+       ]
+      },
+      {
+       "id": "ganhe",
+       "name": "干河",
+       "at": [
+        2,
+        0
+       ],
+       "floor": 0,
+       "foes": [
+        "brute"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "chengcheng",
+       "name": "沉城",
+       "at": [
+        3,
+        0
+       ],
+       "floor": 4,
+       "foes": [
+        "archer",
+        "skirmisher"
+       ],
+       "reward": "card",
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "退水碑",
+         "text": "水退之后，沉城的门才看得见。暗渠里还留着旧石闸，闸开，王台的路才通。"
+        }
+       ]
+      },
+      {
+       "id": "anqu",
+       "name": "暗渠",
+       "at": [
+        3,
+        1
+       ],
+       "floor": 4,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "hongfan-switch",
+         "name": "石闸开关"
+        }
+       ]
+      },
+      {
+       "id": "zhamen",
+       "name": "闸门",
+       "at": [
+        4,
+        0
+       ],
+       "floor": 4,
+       "items": [
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "wangtai",
+       "name": "王台",
+       "at": [
+        5,
+        0
+       ],
+       "floor": 6,
+       "foes": [
+        "boss"
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "dukou",
+       "b": "ticun",
+       "via": "open"
+      },
+      {
+       "a": "ticun",
+       "b": "gujing",
+       "via": "open"
+      },
+      {
+       "a": "ticun",
+       "b": "ganhe",
+       "via": "key",
+       "key": "hongfan-key"
+      },
+      {
+       "a": "ganhe",
+       "b": "chengcheng",
+       "via": "crateLedge"
+      },
+      {
+       "a": "chengcheng",
+       "b": "anqu",
+       "via": "breakable"
+      },
+      {
+       "a": "chengcheng",
+       "b": "zhamen",
+       "via": "switch",
+       "switch": "hongfan-switch"
+      },
+      {
+       "a": "zhamen",
+       "b": "wangtai",
+       "via": "ledge"
+      }
+     ],
+     "cards": [
+      {
+       "id": "hongfan-flood",
+       "name": "洪势",
+       "text": "奔跑和冲刺快三成，像洪水推着你走",
+       "move": {
+        "run": "x1.3",
+        "sprint": "x1.3"
+       }
+      },
+      {
+       "id": "hongfan-silt",
+       "name": "淤甲",
+       "text": "最大生命增加六十",
+       "fight": {
+        "hpMax": "+60"
+       }
+      },
+      {
+       "id": "hongfan-drift",
+       "name": "漂木",
+       "text": "跳得更高，落地更轻，像抓住漂木浮起",
+       "move": {
+        "jumpHeight": "x1.4",
+        "fallMul": "x0.7"
+       }
+      }
+     ]
+    },
+    "expressed": [
+     "大河冲积平原：渡口、堤村、干河沿一格排开，石碑讲河水漫过平原与村子的关系。",
+     "雨季洪水淹村：堤村、古井、暗渠、闸门这些名字和石碑文字表达水患、排水与旧石闸。",
+     "旱季河床露出古城遗迹：干河到沉城用四米高差的 crateLedge，表示水退后要垫箱爬上露出的古城台地；沉城、王台是遗迹。",
+     "肉鸽清房拿卡：堤村、干河、沉城都有敌人和 reward card，清完敌人才亮选卡台。",
+     "机关与锁：水纹钥开堤村到干河的门，暗渠要砍碎墙才能进，石闸开关开沉城到闸门，干河垫箱上万台，最后一段台地通向王台。",
+     "愿望里的变强：三张卡洪势、淤甲、漂木分别让移动、生命和跳跃落地更贴合洪水与漂木的感觉。"
+    ],
+    "unexpressed": [
+     "做不出真正的动态水位与季节切换，无法让同一座地牢在雨季淹水、旱季退水时改变房间高度或开放新路线。",
+     "没有真实水体、水流、浑浊洪水和雨声，游动与溺水也只是底座的移动能力，不能表现洪水本身。",
+     "做不出可独立探索的村舍、残墙、石柱和古城街巷，只能用房间名、石碑和高低差暗示遗迹。",
+     "没有会随水退而移动的地形或机关，暗渠石闸只能做成固定开关。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": true,
+ "secs": 61.9,
+ "cost": 0.0322,
+ "rooms": 8,
+ "links": 7,
+ "vias": [
+  "open",
+  "key",
+  "crateLedge",
+  "breakable",
+  "switch",
+  "ledge"
+ ],
+ "expressed": [
+  "大河冲积平原：渡口、堤村、干河沿一格排开，石碑讲河水漫过平原与村子的关系。",
+  "雨季洪水淹村：堤村、古井、暗渠、闸门这些名字和石碑文字表达水患、排水与旧石闸。",
+  "旱季河床露出古城遗迹：干河到沉城用四米高差的 crateLedge，表示水退后要垫箱爬上露出的古城台地；沉城、王台是遗迹。",
+  "肉鸽清房拿卡：堤村、干河、沉城都有敌人和 reward card，清完敌人才亮选卡台。",
+  "机关与锁：水纹钥开堤村到干河的门，暗渠要砍碎墙才能进，石闸开关开沉城到闸门，干河垫箱上万台，最后一段台地通向王台。",
+  "愿望里的变强：三张卡洪势、淤甲、漂木分别让移动、生命和跳跃落地更贴合洪水与漂木的感觉。"
+ ],
+ "unexpressed": [
+  "做不出真正的动态水位与季节切换，无法让同一座地牢在雨季淹水、旱季退水时改变房间高度或开放新路线。",
+  "没有真实水体、水流、浑浊洪水和雨声，游动与溺水也只是底座的移动能力，不能表现洪水本身。",
+  "做不出可独立探索的村舍、残墙、石柱和古城街巷，只能用房间名、石碑和高低差暗示遗迹。",
+  "没有会随水退而移动的地形或机关，暗渠石闸只能做成固定开关。"
+ ],
+ "plan": 13,
+ "states": 26,
+ "play": {
+  "ok": true,
+  "time": 57.1,
+  "failed": []
+ }
+}

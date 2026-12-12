@@ -29,7 +29,7 @@ await fs.mkdir(out, { recursive: true });
 await R.init();
 
 const set = JSON.parse(await fs.readFile(new URL('../bench/set.json', import.meta.url), 'utf8'));
-const example = JSON.parse(await fs.readFile(new URL('../src/act/levels/dungeon-1.json', import.meta.url), 'utf8'));
+const example = await Promise.all(['dungeon-1', 'rogue-1'].map(async (n) => JSON.parse(await fs.readFile(new URL(`../src/act/levels/${n}.json`, import.meta.url), 'utf8'))));
 
 const SYSTEM = specSystem(example);
 

@@ -33,7 +33,7 @@ $('#baseCard').append(
   h('img', { src: 'img/fight.jpg', alt: '白模底座：战斗' }),
   h('div', { class: 'body' },
     h('h4', {}, '白模动作冒险底座'),
-    h('p', {}, '走、跑、冲刺、跳、蹲、攀爬、游泳潜水、滑行、钩索；轻重连击、翻滚、格挡弹开、锁定，四种敌人；机关、水、会说话的人物。每个游戏按需要开哪些，能力表写明跳多高、多远，生成时拿它证明走得通。'),
+    h('p', {}, '走、跑、冲刺、跳、蹲、攀爬、游泳潜水、滑行、钩索；轻重连击、翻滚、格挡弹开、锁定，四种敌人和首领；机关、水、会说话的人物。每个游戏按需要开哪些，能力表写明跳多高、多远，生成时拿它证明走得通。'),
     BASE_SPOTS.map(([v, n]) => h('a', { class: 'btn', href: `act/?view=${v}` }, n)),
     h('a', { class: 'btn primary', href: 'act/' }, '全部'),
   ),
@@ -64,7 +64,8 @@ function mapSvg(d) {
     const fill = r.id === d.start ? '#e6f0ff' : r.id === d.goal ? '#e6f5ec' : '#fff';
     svg.append(s('rect', { x: X(r.at[0]) + 3, y: Z(r.at[1]) + 3, width: w - 6, height: hh - 6, rx: 6, fill, stroke: '#9aa1ad' }));
     svg.append(s('text', { x: X(r.at[0]) + w / 2, y: Z(r.at[1]) + hh / 2 + 4, 'text-anchor': 'middle', 'font-size': 12, fill: '#16181d' }, r.name || r.id));
-    const marks = [(r.items || []).some((i) => i.kind === 'key') && '钥', (r.items || []).some((i) => i.kind === 'switch') && '关', r.foes?.length && `敌${r.foes.length}`].filter(Boolean).join(' ');
+    const it = r.items || []; const boss = (r.foes || []).includes('boss'); const others = (r.foes || []).length - (boss ? 1 : 0);
+    const marks = [it.some((i) => i.kind === 'key') && '钥', it.some((i) => i.kind === 'switch') && '关', it.some((i) => i.kind === 'hook') && '索', it.some((i) => i.kind === 'person') && '人', boss && '首领', others && `敌${others}`, r.reward === 'card' && '卡'].filter(Boolean).join(' ');
     if (marks) svg.append(s('text', { x: X(r.at[0]) + w / 2, y: Z(r.at[1]) + hh / 2 + 19, 'text-anchor': 'middle', 'font-size': 10, fill: '#646b78' }, marks));
   }
   for (const l of d.links || []) {
@@ -106,7 +107,11 @@ function showProcess(rec) {
   }
   if (rec.ok) {
     steps.append(h('li', { class: 'ok' }, h('b', {}, '求解：证明能通关'), h('br'), h('small', {}, `从起点 ${rec.plan} 步走到终点，搜过 ${rec.states} 个状态；每道锁都挡在路上`)));
-    steps.append(h('li', { class: 'ok' }, h('b', {}, '搭成关卡'), h('br'), h('small', {}, `${rec.dungeon.rooms.length} 个房间、${rec.dungeon.links.length} 道连接`)));
+    const d = rec.dungeon; const rooms = d.rooms || [];
+    const rewards = rooms.filter((r) => r.reward === 'card').length; const boss = rooms.some((r) => (r.foes || []).includes('boss'));
+    const extras = [rewards ? `${rewards} 个奖励房` : '', d.cards?.length ? `自带 ${d.cards.length} 张卡` : '', boss ? '有首领' : '', rooms.some((r) => (r.items || []).some((i) => i.kind === 'hook')) ? '有钩索' : '', rooms.some((r) => (r.items || []).some((i) => i.kind === 'person')) ? '有人物' : ''].filter(Boolean);
+    steps.append(h('li', { class: 'ok' }, h('b', {}, '搭成关卡'), h('br'), h('small', {}, `${rooms.length} 个房间、${d.links.length} 道连接${extras.length ? `；${extras.join('、')}` : ''}`)));
+    if (d.cards?.length) steps.append(h('li', { class: 'ok' }, h('b', {}, '这座地牢的卡'), h('ul', { class: 'cards' }, d.cards.map((c) => h('li', {}, h('b', {}, c.name), '：', c.text)))));
   }
   const map = mapSvg(rec.dungeon);
   box.append(h('div', { class: 'card' },
@@ -116,7 +121,7 @@ function showProcess(rec) {
       h('div', {}, h('h4', {}, '过程'), steps,
         rec.ok ? h('a', { class: 'btn primary', href: playHref(rec.dungeon) }, '开始玩') : null),
       h('div', {},
-        map ? [h('h4', {}, '地图'), map, h('div', { class: 'legend' }, '蓝：起点　绿：终点　圆点：房间之间的口（红圈是锁）　钥：钥匙　关：开关　敌n：敌人数')] : null,
+        map ? [h('h4', {}, '地图'), map, h('div', { class: 'legend' }, '蓝：起点　绿：终点　圆点：房间之间的口（红圈是锁）　钥：钥匙　关：开关　索：钩索　人：会说话的人　敌n：敌人数　卡：奖励房')] : null,
         rec.expressed?.length ? [h('h4', { style: 'margin-top:16px' }, '愿望变成了什么'), h('ul', { class: 'says' }, rec.expressed.map((t) => h('li', {}, t)))] : null,
         rec.unexpressed?.length ? [h('h4', {}, '这个格式还做不出来的'), h('ul', { class: 'says' }, rec.unexpressed.map((t) => h('li', {}, t)))] : null)),
   ));
@@ -143,8 +148,8 @@ async function ask(key, system, prompt) {
 
 async function generate(wish, key) {
   const id = `w${Date.now().toString(36)}`;
-  const example = await (await fetch('act/levels/dungeon-1.json')).json();
-  const system = `${specSystem(example)}\n\nOutput format: reply with one JSON object only (no prose, no code fences). It must conform to this JSON Schema:\n${JSON.stringify(SPEC_SCHEMA)}`;
+  const examples = await Promise.all(['dungeon-1', 'rogue-1'].map(async (n) => (await fetch(`act/levels/${n}.json`)).json()));
+  const system = `${specSystem(examples)}\n\nOutput format: reply with one JSON object only (no prose, no code fences). It must conform to this JSON Schema:\n${JSON.stringify(SPEC_SCHEMA)}`;
   const rec = { wish, rounds: [] };
   let prompt = firstPrompt(wish, id);
   try {
@@ -183,5 +188,6 @@ fetch('gen/examples.json').then((r) => r.json()).then((list) => {
     h('span', { class: `tag ${rec.ok ? 'ok' : 'bad'}` }, rec.ok ? '能通关' : '没做成'),
     h('span', { class: 'tag' }, `《${rec.dungeon?.name || rec.id}》`),
     h('span', { class: 'tag' }, `${rec.dungeon?.rooms?.length || 0} 个房间`),
+    rec.dungeon?.cards?.length ? h('span', { class: 'tag' }, `${rec.dungeon.cards.length} 张卡`) : null,
     h('span', { class: 'tag' }, `${rec.rounds.reduce((a, r) => a + (r.secs || 0), 0).toFixed(0)} 秒`))));
 }).catch(() => { $('#madeGrid').append(h('p', { class: 'note' }, '生成记录没加载出来。')); });

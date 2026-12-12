@@ -2,7 +2,7 @@
 //   index.html, app.js, style.css   the home page (platform/)
 //   act/                            the whitebox runtime (glf act bundle, with three.js and Rapier) and the spec generator's words
 //   img/                            the pictures of the base and the modules (docs/img/act)
-//   gen/examples.json               the recorded generations (docs/data/d0/run2), every round kept
+//   gen/examples.json               the recorded generations (docs/data/rogue/run1), every round kept
 //
 //   node scripts/platform-build.mjs <out dir> [--serve [port]]    (--serve: then serve it at http://127.0.0.1:4600)
 import fs from 'node:fs/promises';
@@ -24,7 +24,7 @@ if (r.status !== 0) process.exit(r.status || 1);
 await fs.copyFile(at('src/act/specgen.js'), path.join(out, 'act/specgen.js'));
 await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });
 
-const runDir = at('docs/data/d0/run2');
+const runDir = at('docs/data/rogue/run1'); // the roguelike dungeons DeepSeek wrote (docs/19 2.3)
 const recs = [];
 for (const f of (await fs.readdir(runDir)).sort()) {
   if (!f.endsWith('.json') || f === 'summary.json') continue;

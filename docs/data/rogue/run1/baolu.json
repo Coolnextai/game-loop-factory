@@ -1,0 +1,278 @@
+{
+ "id": "baolu",
+ "wish": "巨型蘑菇森林，孢子随风飘，落到哪里就长出新的路",
+ "rounds": [
+  {
+   "secs": 41.6,
+   "cost": 0.0404,
+   "outTokens": 9327,
+   "stage": "ok",
+   "problems": [],
+   "answer": {
+    "dungeon": {
+     "id": "baolu",
+     "name": "孢落菌林",
+     "start": "baolu-gate",
+     "goal": "baolu-nest",
+     "rooms": [
+      {
+       "id": "baolu-gate",
+       "name": "孢门",
+       "at": [
+        0,
+        0
+       ],
+       "items": [
+        {
+         "kind": "checkpoint"
+        },
+        {
+         "kind": "sign",
+         "name": "孢门石碑",
+         "text": "巨菌成林。风把孢子吹到哪里，哪里就拱出新的路。清光一间的敌人，选卡台才会亮；菌母巢在最深处。"
+        }
+       ]
+      },
+      {
+       "id": "baolu-cap",
+       "name": "菌盖廊",
+       "at": [
+        1,
+        0
+       ],
+       "foes": [
+        "skirmisher",
+        "archer"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "baolu-drop",
+       "name": "孢落台",
+       "at": [
+        1,
+        1
+       ],
+       "items": [
+        {
+         "kind": "key",
+         "id": "baolu-key",
+         "name": "孢生钥匙"
+        }
+       ]
+      },
+      {
+       "id": "baolu-stem",
+       "name": "菌柄阶",
+       "at": [
+        1,
+        2
+       ],
+       "foes": [
+        "brute",
+        "skirmisher"
+       ],
+       "reward": "card"
+      },
+      {
+       "id": "baolu-wind",
+       "name": "风沟",
+       "at": [
+        0,
+        2
+       ],
+       "items": [
+        {
+         "kind": "sign",
+         "name": "风沟石碑",
+         "text": "风沟上孢子纷飞。它们落在对岸，长成你脚下的菌桥；跑起来才跳得过。"
+        }
+       ]
+      },
+      {
+       "id": "baolu-high",
+       "name": "高菌台",
+       "at": [
+        0,
+        3
+       ],
+       "floor": 2,
+       "items": [
+        {
+         "kind": "switch",
+         "id": "baolu-switch",
+         "name": "风孢开关"
+        },
+        {
+         "kind": "checkpoint"
+        }
+       ]
+      },
+      {
+       "id": "baolu-thread",
+       "name": "孢丝廊",
+       "at": [
+        1,
+        3
+       ],
+       "floor": 2,
+       "foes": [
+        "archer",
+        "brute"
+       ],
+       "items": [
+        {
+         "kind": "sign",
+         "name": "孢丝石碑",
+         "text": "孢丝在墙角结出一口菌箱。把它推到高台下，踩着菌盖才够得着菌母巢的边。"
+        }
+       ]
+      },
+      {
+       "id": "baolu-nest",
+       "name": "菌母巢",
+       "at": [
+        1,
+        4
+       ],
+       "size": [
+        2,
+        1
+       ],
+       "floor": 6,
+       "foes": [
+        "boss"
+       ],
+       "items": [
+        {
+         "kind": "sign",
+         "name": "菌母石碑",
+         "text": "菌母盘踞处，最后的路才真正长成。"
+        }
+       ]
+      }
+     ],
+     "links": [
+      {
+       "a": "baolu-gate",
+       "b": "baolu-cap",
+       "via": "open"
+      },
+      {
+       "a": "baolu-cap",
+       "b": "baolu-drop",
+       "via": "breakable"
+      },
+      {
+       "a": "baolu-drop",
+       "b": "baolu-stem",
+       "via": "key",
+       "key": "baolu-key"
+      },
+      {
+       "a": "baolu-stem",
+       "b": "baolu-wind",
+       "via": "gap",
+       "width": 3
+      },
+      {
+       "a": "baolu-wind",
+       "b": "baolu-high",
+       "via": "ledge"
+      },
+      {
+       "a": "baolu-high",
+       "b": "baolu-thread",
+       "via": "switch",
+       "switch": "baolu-switch"
+      },
+      {
+       "a": "baolu-thread",
+       "b": "baolu-nest",
+       "via": "crateLedge"
+      }
+     ],
+     "cards": [
+      {
+       "id": "baolu-spore",
+       "name": "孢落轻身",
+       "text": "下落速度减半，落地像孢子一样轻。",
+       "move": {
+        "fallMul": "x0.5"
+       }
+      },
+      {
+       "id": "baolu-spring",
+       "name": "弹菌腿",
+       "text": "跳得高一半，够到更高的菌盖。",
+       "move": {
+        "jumpHeight": "x1.5"
+       }
+      },
+      {
+       "id": "baolu-wind",
+       "name": "顺风孢",
+       "text": "跑和冲刺快三成，像被风推着走。",
+       "move": {
+        "run": "x1.3",
+        "sprint": "x1.3"
+       }
+      },
+      {
+       "id": "baolu-husk",
+       "name": "厚菌壳",
+       "text": "体力上限多四十，扛得住更多孢击。",
+       "fight": {
+        "staminaMax": "+40"
+       }
+      }
+     ]
+    },
+    "expressed": [
+     "巨型蘑菇森林：地牢名“孢落菌林”，房间名孢门、菌盖廊、菌柄阶、高菌台、菌母巢，首领是菌母。",
+     "孢子随风飘：石碑写到风孢与孢落轻身，风沟用 gap 表示孢子被风带过沟壑，高菌台用 ledge 表示孢子落在高处长成台。",
+     "落到哪里就长出新的路：菌盖廊到孢落台用 breakable 菌丝墙，孢丝廊到菌母巢用 crateLedge 菌箱高台，都是孢子落定后拱出的新通道。"
+    ],
+    "unexpressed": [
+     "真正会随风飘动、随机落地并生成新房间或新连接的孢子系统，格式只能固定房间与连接。",
+     "可随时间生长、覆盖或消失的菌丝地形，格式没有动态地形字段。",
+     "风向和风力实时影响跳跃与移动，格式没有天气或风场字段。",
+     "蘑菇森林的视觉质感，游戏只有白色方块，只能靠房间名、石碑与卡名表达。"
+    ]
+   }
+  }
+ ],
+ "okFirst": true,
+ "ok": true,
+ "secs": 41.6,
+ "cost": 0.0404,
+ "rooms": 8,
+ "links": 7,
+ "vias": [
+  "open",
+  "breakable",
+  "key",
+  "gap",
+  "ledge",
+  "switch",
+  "crateLedge"
+ ],
+ "expressed": [
+  "巨型蘑菇森林：地牢名“孢落菌林”，房间名孢门、菌盖廊、菌柄阶、高菌台、菌母巢，首领是菌母。",
+  "孢子随风飘：石碑写到风孢与孢落轻身，风沟用 gap 表示孢子被风带过沟壑，高菌台用 ledge 表示孢子落在高处长成台。",
+  "落到哪里就长出新的路：菌盖廊到孢落台用 breakable 菌丝墙，孢丝廊到菌母巢用 crateLedge 菌箱高台，都是孢子落定后拱出的新通道。"
+ ],
+ "unexpressed": [
+  "真正会随风飘动、随机落地并生成新房间或新连接的孢子系统，格式只能固定房间与连接。",
+  "可随时间生长、覆盖或消失的菌丝地形，格式没有动态地形字段。",
+  "风向和风力实时影响跳跃与移动，格式没有天气或风场字段。",
+  "蘑菇森林的视觉质感，游戏只有白色方块，只能靠房间名、石碑与卡名表达。"
+ ],
+ "plan": 11,
+ "states": 26,
+ "play": {
+  "ok": true,
+  "time": 49.1,
+  "failed": []
+ }
+}
