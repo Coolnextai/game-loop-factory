@@ -277,7 +277,7 @@
         "每种组件在测试场里有一块地方、一项测试",
         "地牢说明里能写它们，求解器知道它们"
       ],
-      "note": "src/act/mods/things.js（可拾取物、箱子、悬赏板、门）；人物带 shop 就是商人；按 F 只给最近的（stepMods）；白模外观在 modview.js；测试场第 10 个地点“物件”；地牢说明能写箱子、可拾取物、商人和 items，求解器不当步骤。test/act-things.test.js 7 项。顺手：act check 现在跑全部 act-*.test.js（以前漏了 W2.2 以后的地基测试）。"
+      "note": "src/act/mods/things.js（可拾取物、箱子、悬赏板、门）；人物带 shop 就是商人；按 F 只给最近的（stepMods）；白模外观在 modview.js；测试场第 10 个地点“物件”；地牢说明能写箱子、可拾取物、商人和 items，求解器不当步骤。test/act-things.test.js 7 项。顺手：act check 现在跑全部 act-*.test.js（以前漏了 W2.2 以后的地基测试）。组件页面 1797090813-cbf8。"
     },
     {
       "id": "W2.7",
