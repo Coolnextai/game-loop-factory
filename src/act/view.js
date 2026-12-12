@@ -16,7 +16,8 @@ import { addModMeshes } from './modview.js';
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 const NOHOOK = '#737c86';
 // terrain colours by height and slope (a level's terrain may bring its own: { sand, grass, rock, low })
-const GROUND = { sand: '#e3d3a8', grass: '#a9c48a', rock: '#9a958c', low: '#8fa6a8' };
+const GROUND = { sand: '#e3d3a8', grass: '#a9c48a', rock: '#9a958c', low: '#8fa6a8', path: '#b89c70', stone: '#bdb5a5' };
+// (path: roads, worn dirt; stone: a paved flat, paint: 'stone' — terrain.js)
 function terrainGeometry(s) {
   const t = s.terrain; const C = Object.fromEntries(Object.entries({ ...GROUND, ...(t.colors || {}) }).map(([k, v]) => [k, new THREE.Color(v)]));
   const g = new THREE.BufferGeometry();
@@ -28,6 +29,7 @@ function terrainGeometry(s) {
     const y = s.vertices[i * 3 + 1]; const up = n.getY(i);
     if (y < -0.6) c.copy(C.low); else if (y < 1.0) c.copy(C.sand).lerp(C.grass, Math.max(0, Math.min(1, (y - 0.4) / 0.6))); else c.copy(C.grass);
     if (up < 0.8) c.lerp(C.rock, Math.min(1, (0.8 - up) / 0.2));
+    const pt = t.paint; if (pt) { if (pt.stone[i] > 0) c.lerp(C.stone, pt.stone[i]); if (pt.path[i] > 0) c.lerp(C.path, pt.path[i] * 0.9); }
     col.set([c.r, c.g, c.b], i * 3);
   }
   g.setAttribute('vcolor', new THREE.BufferAttribute(col, 3));

@@ -112,10 +112,12 @@ export function describeEffects(list = [], items = new Map()) {
 }
 
 // what an item is, in lines: its kind, what it changes or does, its text (worth: the price line or none)
-const itemLines = (d, items, worth = d.value ? `价值 ${d.value} 金` : null) => [
+// a set (items.js): what wearing the whole of it adds, and whether it is worn whole now (on: the sets worn)
+const setLine = (d, on) => d.set && `${d.set.name}：穿齐 ${d.set.n} 件，${describeChanges(d.set).join('，')}${on?.includes(d.set.id) ? '（已穿齐）' : ''}`;
+const itemLines = (d, items, worth = d.value ? `价值 ${d.value} 金` : null, on = null) => [
   KIND_NAMES[d.kind] + (d.slot ? ` · ${SLOT_NAMES[d.slot]}` : ''),
-  ...describeChanges(d), ...describeEffects(d.use, items), d.text, worth,
-];
+  ...describeChanges(d), ...describeEffects(d.use, items), setLine(d, on), d.text, worth,
+].filter(Boolean);
 
 /**
  * The bag panel (A4, A7): the three slots worn, the bag's slots, the purse; put on, take off, use,
@@ -123,7 +125,7 @@ const itemLines = (d, items, worth = d.value ? `价值 ${d.value} 金` : null) =
  */
 export function bagPanel(world) {
   const { bag, equip, items } = world;
-  const lines = (d) => itemLines(d, items);
+  const lines = (d) => itemLines(d, items, undefined, equip.sets?.());
   return {
     title: '背包',
     info: () => `钱 ${world.state.wallet.gold}　${bag.slots.length}/${bag.size} 格`,

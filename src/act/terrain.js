@@ -92,8 +92,19 @@ export function makeTerrain(p) {
       h[n] += (fbm(x / p.noise.scale, z / p.noise.scale, seed) - 0.5) * 2 * p.noise.amp * land * (1 - calm);
     }
   }
-  const t = { id: p.id || 'terrain', at, cell, nx, nz, x0, z0, h, base, colors: p.colors || null };
+  // paint: how much each grid point is a dirt path (roads) or paving (a feature with paint: 'stone'), 0..1, for the view's colours
+  const path = new Float32Array(nx * nz); const stone = new Float32Array(nx * nz);
+  for (const f of feats) {
+    if (f.type !== 'road' && !f.paint) continue;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const x = x0 + i * cell; const z = z0 + j * cell; const n = j * nx + i;
+      const k = f.type === 'road' ? 1 - smooth(f.w / 2 - 0.6, f.w / 2 + 0.8, roadAlong(f, x, z).d) : smooth(-1.5, 0, inside(f, x, z, seed));
+      if (f.type === 'road' || f.paint === 'path') path[n] = Math.max(path[n], k); else stone[n] = Math.max(stone[n], k);
+    }
+  }
+  const t = { id: p.id || 'terrain', at, cell, nx, nz, x0, z0, h, base, colors: p.colors || null, paint: { path, stone } };
   t.heightAt = (x, z) => sample(t, x, z);
+  t.paintAt = (x, z) => ({ path: sample({ ...t, h: path }, x, z), stone: sample({ ...t, h: stone }, x, z) });
   return t;
 }
 

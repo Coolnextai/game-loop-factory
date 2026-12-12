@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { withGame } from '../src/act/trip.js';
+import { bagPanel } from '../src/act/panel.js';
 
 await R.init();
 const HARBOR = JSON.parse(fs.readFileSync(new URL('../src/act/levels/harbor.json', import.meta.url)));
@@ -126,4 +127,28 @@ test('the fortress yard: in at the gate, round the yard, up the tower to its che
   const g = sc().level.spots.find((s) => s.id === 'back');
   assert.equal(g.to, 'harbor'); assert.equal(g.view, 'fort');
   assert.equal(sc().level.spots.find((s) => s.id === 'keep-door').when.flag, 'keep-key');
+});
+
+test('harbor: what the player reads: the bag shows the cutlass worn and the potions, the purse line, a chest\'s prompt, the pirate set', () => {
+  const sc = makeScene(R, HARBOR, { combat: true });
+  run(sc, 0.5);
+  const panel = bagPanel(sc.world);
+  const [worn, bag] = panel.sections();
+  assert.deepEqual(worn.cells.map((c) => c.name), ['弯刀', '空', '空']);
+  assert.equal(worn.cells[0].name, '弯刀', 'the cutlass shows as worn, not just set in the state');
+  assert.ok(bag.cells.some((c) => c.name && c.n === 2 && c.item === 'potion'), 'two potions in the bag');
+  assert.match(panel.info(), /钱 20/);
+  const things = mod(sc, 'things');
+  assert.match(things.text(), /钱 <b>20<\/b> · 背包 1\//);
+  // walked up to the hidden cove's chest, the line says what F does
+  const chest = spot(sc, 'cove-chest');
+  sc.ch.teleport([chest.at[0] + 1.2, chest.at[1] + 0.5, chest.at[2]], -Math.PI / 2); run(sc, 0.5);
+  assert.match(things.text(), /箱子：按 F 打开/);
+  // the jacket put on: the set is told on the flash and in the bag's lines
+  const told = []; sc.world.on('setOn', (e) => told.push(e.name));
+  sc.world.bag.give('jacket', 1, { quiet: true });
+  assert.ok(sc.world.equip.put('jacket'));
+  assert.deepEqual(told, ['海盗行头（弯刀加皮甲）']);
+  const jacket = panel.sections()[0].cells.find((c) => c.item === 'jacket');
+  assert.ok(panel.detail(jacket).lines.some((l) => /海盗行头.*穿齐 2 件.*（已穿齐）/.test(l)), panel.detail(jacket).lines.join(' / '));
 });
