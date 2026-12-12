@@ -362,6 +362,24 @@ try {
     const home = await f.evaluate(() => { const a = window.__act; return { at: a.ch.feet.map((v) => +v.toFixed(1)), d: Math.hypot(a.ch.feet[0] - a.level.spawn[0], a.ch.feet[2] - a.level.spawn[2]) }; });
     check(home.d < 1.5, `desktop frame: R goes back to the start (${home.at})`);
   }
+  {
+    // the camp (W2.12, W2.20): one sentence in the chat box changes the game; the page loads it again with the change; undone
+    const p = await browser.newPage({ viewport: { width: 1280, height: 720 } }); watch(p);
+    await p.goto(`${url}/index.html#level=camp`);
+    await p.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
+    const blades = () => p.evaluate(() => window.__act.mods.find((m) => m.id === 'people').shop('camp-peddler').stock().find((s) => s.item === 'blade')?.n);
+    check((await blades()) === 1, 'camp: the peddler has one blade');
+    await p.locator('.views .head').click(); await p.locator('.views button.chat').click();
+    await p.locator('.chat input').fill('货郎多卖一把铁刃'); await p.locator('.chat .say button').click();
+    check((await p.locator('.chat .note').innerText()).includes('1 个 → 2 个'), 'camp: the chat box says what the sentence changed');
+    await p.waitForFunction(() => window.__act?.ready && window.__act.mods.find((m) => m.id === 'people').shop('camp-peddler').stock().find((s) => s.item === 'blade')?.n === 2, null, { timeout: 60000 });
+    check(true, 'camp: loaded again, the peddler has two blades');
+    await shot(p, 'camp-chat');
+    await p.locator('.views .head').click(); await p.locator('.views button.chat').click();
+    await p.locator('.chat [data-undo]').click();
+    await p.waitForFunction(() => window.__act?.ready && window.__act.mods.find((m) => m.id === 'people').shop('camp-peddler').stock().find((s) => s.item === 'blade')?.n === 1, null, { timeout: 60000 });
+    check(true, 'camp: undone, one blade again');
+  }
   check(errs.length === 0, `no page errors${errs.length ? `: ${errs.join(' | ')}` : ''}`);
 } finally {
   await browser.close(); srv.close();

@@ -18,7 +18,7 @@
   ],
   "foeLoot": { "skirmisher": "foe-small", "archer": "foe-small", "brute": "foe-big", "boss": "foe-big" },
   "quests": [
-    { "id": "q-brute", "name": "大块头的赏金", "text": "第一座地牢的墓室里有个大块头，打倒它。", "goal": { "count": "foe-down:brute", "n": 1 }, "reward": [{ "earn": 30 }, { "give": "potion" }] },
+    { "id": "q-brute", "name": "莽汉的赏金", "text": "第一座地牢的墓室里有个莽汉，打倒它。", "goal": { "count": "foe-down:brute", "n": 1 }, "reward": [{ "earn": 30 }, { "give": "potion" }] },
     { "id": "q-pelts", "name": "收狼皮", "text": "带 2 块狼皮回来（地牢里的敌人会掉）。", "goal": { "has": "pelt", "n": 2 }, "reward": [{ "earn": 15 }] },
     { "id": "q-out", "name": "走出第一座地牢", "text": "从第一座地牢的终点走出来。", "goal": { "flag": "cleared:dungeon-1" }, "reward": [{ "earn": 20 }] }
   ],
@@ -28,11 +28,11 @@
     { "kind": "box", "id": "camp-wall-s", "at": [0, 0, -15.5], "size": [32, 3, 1] },
     { "kind": "box", "id": "camp-wall-e", "at": [15.5, 0, 0], "size": [1, 3, 30] },
     { "kind": "box", "id": "camp-wall-w", "at": [-15.5, 0, 0], "size": [1, 3, 30] },
-    { "kind": "sign", "id": "camp-stele", "name": "营地石碑", "at": [0, 0, -5], "yaw": 180, "text": "左边的悬赏板接活，右边的货郎买卖东西。北边两道门通往地牢：第一座一直开着，第二座要交了大块头的赏金才开。在地牢里倒下会被抬回来，东西都还在。" },
+    { "kind": "sign", "id": "camp-stele", "name": "营地石碑", "at": [0, 0, -5], "yaw": 180, "text": "左边的悬赏板接活，右边的货郎买卖东西。北边两道门通往地牢：第一座一直开着，第二座要交了莽汉的赏金才开。在地牢里倒下会被抬回来，东西都还在。" },
     { "kind": "board", "id": "camp-board", "name": "悬赏板", "at": [-6, 0, 2], "yaw": 180, "quests": ["q-brute", "q-pelts", "q-out"] },
     { "kind": "person", "id": "camp-peddler", "name": "货郎", "at": [6, 0, 2], "yaw": 180, "say": ["看看有什么要的？东西我也收。"], "shop": { "stock": [{ "item": "potion", "n": 5 }, { "item": "blade", "n": 1 }, { "item": "mail", "n": 1 }], "sell": 0.5 } },
     { "kind": "gate", "id": "camp-gate-1", "name": "第一座地牢", "at": [-6, 0, 14.4], "yaw": 180, "to": "dungeon-1" },
-    { "kind": "gate", "id": "camp-gate-2", "name": "第二座地牢：试炼之路", "at": [6, 0, 14.4], "yaw": 180, "to": "rogue-1", "when": { "quest": "q-brute", "state": "done" }, "lockedText": "交了「大块头的赏金」才开" },
+    { "kind": "gate", "id": "camp-gate-2", "name": "第二座地牢：试炼之路", "at": [6, 0, 14.4], "yaw": 180, "to": "rogue-1", "when": { "quest": "q-brute", "state": "done" }, "lockedText": "交了「莽汉的赏金」才开" },
     { "kind": "label", "at": [-6, 4.2, 14], "text": "第一座地牢" },
     { "kind": "label", "at": [6, 4.2, 14], "text": "第二座地牢（更难）" }
   ],

@@ -18,6 +18,8 @@ import { createWorld } from './world.js';
 import { itemTable } from './items.js';
 import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT } from './trip.js';
+import { readEdits, editAndKeep, undoLast } from './edit.js';
+import { createChat } from './chat.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
@@ -40,14 +42,21 @@ const handed = new URLSearchParams(location.hash.slice(1)).get('spec');
 const fromLink = (b64) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
 // a dungeon (rooms and links, dungeon.js) is built into a level; a level can include dungeons
 const levelName = hashLevel || params.get('level') || 'gym';
-const raw = handed ? fromLink(handed) : await loadLevel(levelName);
-// a camp and its dungeons (trip.js, W2.12): #level=<dungeon>&game=<camp>&home=<camp>; a camp is its own game
+let store = null; try { store = localStorage; } catch { /* no save on this device */ }
+// a camp and its dungeons (trip.js, W2.12): #level=<dungeon>&game=<camp>&home=<camp>; a camp is its own game.
+// A camp's game as changed by sentences in the chat (edit.js, W2.20) is kept in the browser: its levels come from there
 const tripQ = new URLSearchParams(location.hash.slice(1));
+const fromGame = async (g, name) => { const e = handed ? null : readEdits(store, g); return structuredClone(e && (name === g ? e.game.camp : e.game.dungeons?.[name])) || loadLevel(name); };
+let raw = handed ? fromLink(handed) : await fromGame(tripQ.get('game') || levelName, levelName);
+if (raw.camp && !handed && tripQ.get('game') && tripQ.get('game') !== levelName) raw = await fromGame(levelName, levelName); // a gate from elsewhere into a camp
 const home = raw.camp ? null : tripQ.get('home');
 const ownName = handed ? `link:${raw.name || 'game'}` : levelName;
 const game = raw.camp ? ownName : tripQ.get('game') || ownName;
+const campSpec = raw.camp ? raw : home ? await fromGame(game, home) : null;
 const resolved = await resolveLevel(raw, loadLevel);
-const spec = home ? withGame(resolved, await loadLevel(home)) : resolved;
+const spec = home ? withGame(resolved, campSpec) : resolved;
+// the game a sentence changes: the camp and the dungeons behind its gates (as they are now)
+const campGame = campSpec && !handed ? { camp: structuredClone(campSpec), dungeons: Object.fromEntries(await Promise.all((campSpec.pieces || []).filter((p) => p.kind === 'gate').map(async (g) => [g.to, await fromGame(game, g.to).catch(() => null)]))) } : null;
 say('加载动作…');
 const lib = loadLibrary(await (await fetch('anim/ual.json')).json());
 // which version this is (written by the bundle; absent when served by glf act)
@@ -61,7 +70,6 @@ const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
 // the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
 // by its name; a camp and the dungeons entered from it share the camp's: trip.js)
-let store = null; try { store = localStorage; } catch { /* no save on this device */ }
 const saved = readSave(store, game, { items: itemTable(level.items), quests: (level.quests || []).map((q) => q.id) });
 const world = createWorld({ ...(saved.meta ? { meta: saved.meta } : {}), items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb }); // the one event bus and the state (docs/21 3.1); conditions read it
 const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
@@ -110,9 +118,17 @@ let leaving = false;
 const leave = (hash) => { if (leaving) return; leaving = true; saver.now(); location.hash = hash; location.reload(); };
 addEventListener('pagehide', () => saver.now());
 const wipe = () => { saver.wipe(); location.reload(); };
-const hud = createHud(level, { onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i) });
+// one sentence changes the game (edit.js, chat.js, W2.20): kept, then the page loads the game again (the save goes along)
+const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catch { /* */ } const q = new URLSearchParams(location.hash.slice(1)); q.delete('back'); setTimeout(() => leave(q.toString()), 900); };
+const chat = campGame && store ? createChat({
+  send: (text) => { const e = readEdits(store, game); const r = editAndKeep(store, game, e?.game || campGame, e?.history || [], text); if (!r.why) again(`改好了：${r.said.join('；')}`); return r; },
+  undo: () => { const r = undoLast(store, game); if (!r.why) again(`撤销了：${r.said.join('；')}`); return r; },
+  history: () => readEdits(store, game)?.history || [],
+}) : null;
+const hud = createHud(level, { onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i) });
 // a bounty taken, done, turned in: said on screen
-const back = BACK_TEXT[tripQ.get('back')];
+let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
+const back = justSaid || BACK_TEXT[tripQ.get('back')];
 if (back || saved.note) setTimeout(() => hud.flash(back || saved.note, 3), 500);
 if (home) world.on('goal', () => hud.flash('走出地牢，回营地…', 2));
 world.on('quest', (e) => { const n = world.quests.defs.get(e.id)?.name; const t = { active: `接了悬赏：${n}`, ready: `悬赏做完了，回去交：${n}`, done: `交了悬赏：${n}` }[e.state]; if (t) hud.flash(t); });
@@ -131,7 +147,7 @@ const cardsMod = mods.find((m) => m.id === 'cards');
 // an altar's choice open: the game waits; 1/2/3 (or a click, a tap) picks, Escape walks away
 const choosing = () => !!cardsMod?.readout().choice;
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
-const waiting = () => choosing() || panel.isOpen();
+const waiting = () => choosing() || panel.isOpen() || !!chat?.isOpen();
 
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -223,7 +239,7 @@ function frame(now) {
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   const cardsOut = cardsMod?.readout();
-  input.showAct(panel.isOpen() ? null : fAction(mods)); // the F button, named for what F would do (opens a chest, talks…)
+  input.showAct(panel.isOpen() || chat?.isOpen() ? null : fAction(mods)); // the F button, named for what F would do (opens a chest, talks…)
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: [...mods.map((m) => m.text?.()).filter(Boolean), ...world.quests.lines()], aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut });
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);

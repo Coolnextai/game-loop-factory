@@ -23,7 +23,7 @@ const KEYS = [
 
 const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头　下蹲：跑快了按是滑行<br>攻击：点按连击，按住蓄力松开重击，跑着按冲刺斩，空中按跳劈　格挡：按住（挡不住箭）　翻滚　锁定：锁定后右半屏左右快划换目标<br>黄色按钮：走近箱子、悬赏板、人物、货郎时出现，字就是它要做的事（开箱、悬赏、说话、买卖），点它　背包：右上<br>右上角：手感面板、选地点（有木桩和几种敌人）';
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onWipe = null } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onWipe = null, onChat = null } = {}) {
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -40,6 +40,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const pick = (fn) => (e) => { e.stopPropagation(); fn(); if (coarse || innerWidth <= 700) fold(false); };
   const home = el('button', 'home', list); home.textContent = 'R 回起点'; home.onclick = pick(() => onSpawn?.());
   // a fresh start: the save (gold, bag, gear, bounties) forgotten, the page loaded again (W2.11)
+  // one sentence changes the game (a camp's game: chat.js, W2.20)
+  if (onChat) { const c = el('button', 'chat', list); c.textContent = '说一句改游戏'; c.onclick = pick(onChat); }
   // two taps, so it is not done by a slip (a page inside another may not show a confirm box)
   if (onWipe) {
     const w = el('button', 'wipe', list); w.textContent = '清空存档';
