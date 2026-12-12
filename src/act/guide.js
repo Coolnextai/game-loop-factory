@@ -11,8 +11,9 @@
 //   gate that has just opened. why: 'turn-in' | 'go' | 'boat' | 'take' | 'gate'.
 //
 // mapPicture(level, { size }) → { w, h, data (RGBA, row by row), toPx(x, z), toWorld(px, py), x0, z0, span }
-//   +z up the picture and +x to the LEFT: as the player sees it facing +z (the view is three.js's, where facing
-//   +z the +x side is on the left), so the map is never a mirror of the world; the terrain by height and slope, roads and paving,
+//   north up and east on the right, as every game's map. In this world north is +z and EAST IS -x: the view is
+//   three.js's, where facing +z the -x side is on the right, so a level's text that says east means -x (the
+//   lighthouse at x -76 is on the east cliffs); the map is never a mirror of what the player sees; the terrain by height and slope, roads and paving,
 //   the sea, and every solid's footprint, the taller drawn over the lower.
 import { test } from './rules.js';
 

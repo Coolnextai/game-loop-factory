@@ -167,7 +167,7 @@ if (map) {
     x0 = Math.min(...boxes.map((b) => b.cx - b.hx)); x1 = Math.max(...boxes.map((b) => b.cx + b.hx)); z0 = Math.min(...boxes.map((b) => b.cz - b.hz)); z1 = Math.max(...boxes.map((b) => b.cz + b.hz));
   }
   const span = Math.max(x1 - x0, z1 - z0); const mx = (x0 + x1) / 2; const mz = (z0 + z1) / 2;
-  // +z up the picture, +x to the left: as the player sees it facing +z (guide.js mapPicture)
+  // north (+z) up, east (-x) on the right: as the player sees it (guide.js mapPicture)
   for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
     const wx = mx - ((x + 0.5) / W - 0.5) * span; const wz = mz - ((y + 0.5) / Hh - 0.5) * span;
     put(x, y, trace([wx, 300, wz], [0, -1, 0]));

@@ -49,4 +49,8 @@ test('guide: the map from above shows the sea round the island, the paved square
   const keep = px(0, 86); assert.ok(!green(keep) && !blue(keep), `the fortress keep is stone from above ${keep}`);
   // north is up: the fortress is above the town in the picture
   assert.ok(m.toPx(0, 86)[1] < m.toPx(0, -44)[1]);
+  // east on the right, as the people say it: the fisher's cove is under the east cliffs, the lighthouse on them
+  const fisher = HARBOR.pieces.find((p) => p.id === 'fisher');
+  assert.match(fisher.say[0], /东边悬崖/);
+  assert.ok(m.toPx(-105, 27)[0] > m.w / 2 && m.toPx(-76, 4)[0] > m.w / 2, 'the cove and the lighthouse on the right (east) of the map');
 });

@@ -44,7 +44,7 @@ export function createMapView(level, { coarse = false } = {}) {
       ctx.beginPath(); ctx.arc(x, y, (6 + 6 * t) * s, 0, Math.PI * 2); ctx.strokeStyle = `rgba(230,40,30,${1 - t})`; ctx.lineWidth = 2.5 * s; ctx.stroke();
       ctx.beginPath(); ctx.arc(x, y, 3.5 * s, 0, Math.PI * 2); ctx.fillStyle = '#e6281e'; ctx.fill();
     }
-    // the hero: a white arrow its way (+x on the left of the map: guide.js)
+    // the hero: a white arrow its way (north up, east = -x on the right: guide.js)
     const [hx, hy] = toCanvas(feet);
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(-yaw);
     ctx.beginPath(); ctx.moveTo(0, -7 * s); ctx.lineTo(5 * s, 5 * s); ctx.lineTo(0, 2.5 * s); ctx.lineTo(-5 * s, 5 * s); ctx.closePath();
@@ -95,7 +95,7 @@ export function createMapView(level, { coarse = false } = {}) {
         if (gText.textContent !== next.text) gText.textContent = next.text;
         if (next.at) {
           const dx = next.at[0] - feet[0]; const dz = next.at[2] - feet[2]; const d = Math.hypot(dx, dz);
-          // the arrow turned as the camera looks: facing +z, +x is on the left (three.js)
+          // the arrow turned as the camera looks: facing +z (north), -x (east) is on the right (three.js)
           const rel = Math.atan2(dx, dz) - camYaw;
           arrow.style.transform = `rotate(${-rel}rad)`; arrow.hidden = d < 3;
           gFar.textContent = d < 3 ? '就在这儿' : `${Math.round(d)} 米`;
