@@ -21,7 +21,7 @@ const KEYS = [
   ['数字键', '传送到锚点'], ['`', '手感面板（滑块、预设、曲线）'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['B', '标签'], ['H', '收起说明'],
 ];
 
-const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头　蹲：跑快了按是滑行<br>攻：点按连击，按住蓄力松开重击，跑着按冲刺斩，空中按跳劈　挡：按住格挡（挡不住箭）　滚：翻滚　锁：锁定，锁定后右半屏左右快划换目标　说：走近人物时出现，点按交谈<br>右上角：手感面板、选地点（有木桩和几种敌人）';
+const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头　下蹲：跑快了按是滑行<br>攻击：点按连击，按住蓄力松开重击，跑着按冲刺斩，空中按跳劈　格挡：按住（挡不住箭）　翻滚　锁定：锁定后右半屏左右快划换目标<br>黄色按钮：走近箱子、悬赏板、人物、货郎时出现，字就是它要做的事（开箱、悬赏、说话、买卖），点它　背包：右上<br>右上角：手感面板、选地点（有木桩和几种敌人）';
 
 export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null } = {}) {
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
@@ -60,7 +60,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const flash = el('div', 'hud flash');
   // a talk (who says what, a line a press) or a sign's text; near someone, what to press
   const talkBox = el('div', 'hud talkbox'); talkBox.hidden = true;
-  const talkKey = coarse ? '点“说”' : '按 F ';
+  const talkKey = coarse ? '点黄色按钮' : '按 F ';
   let talkShown = '';
   // a choice (an altar's cards): one button each, also 1/2/3 on a keyboard (main.js)
   const choiceBox = el('div', 'hud choice'); choiceBox.hidden = true;
@@ -102,7 +102,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         <div class="pose">${fp || POSE_NAMES[r.pose] || r.pose}<span>${r.mode}</span></div>
         ${fight ? `<div>生命 <b>${f(fight.hp, 0)}</b>/${fight.hpMax}　体力 <b>${f(fight.stamina, 0)}</b>　刀 <b>${fight.armed ? '在手' : '收着'}</b>${fight.lock ? `　锁定 <b>${fight.lockName}</b>` : ''}${fight.act ? `　<b>${fight.act}</b>` : ''}</div>` : ''}
         ${mechs && (mechs.keys.length || mechs.goal) ? `<div>${mechs.keys.length ? `带着 <b>${mechs.keys.join('、')}</b>　` : ''}${mechs.goal ? '<b>已通关</b>' : ''}</div>` : ''}
-        ${mods.map((t) => `<div>${t}</div>`).join('')}
+        ${mods.map((t) => `<div>${coarse ? t.replaceAll('按 F ', '点黄色按钮') : t}</div>`).join('')}
         <div>水平速度 <b>${f(r.speed, 1)}</b> m/s　竖直 <b>${f(r.vy, 1)}</b> m/s</div>
         <div>着地 <b>${r.grounded ? '是' : '否'}</b>　坡度 <b>${f(r.slope, 0)}°</b>　离地 <b>${f(r.below)}</b> m</div>
         <div>上次落差 <b>${f(r.fell, 1)}</b> m　水深 <b>${f(r.depth)}</b> m${r.breath != null ? `　<span class="${r.breath < 3 ? 'warn' : ''}">憋气 <b>${f(r.breath, 1)}</b> s</span>` : ''}</div>

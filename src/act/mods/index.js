@@ -26,9 +26,24 @@ export const MODS = [tide, hook, people, cards, things];
  * a board, or a chest by an altar, does not open both.
  */
 export function stepMods(mods, dt, intent) {
-  let to = null; let best = Infinity;
-  if (intent.talkPressed) for (const m of mods) { const d = m.reach ? m.reach() : Infinity; if (d < best) { best = d; to = m; } }
+  const to = intent.talkPressed ? fTarget(mods) : null;
   for (const m of mods) m.step(dt, m === to || !intent.talkPressed ? intent : { ...intent, talkPressed: false });
+}
+
+/** The module F would go to now (the nearest thing in reach), or null: nothing. */
+export function fTarget(mods) {
+  let to = null; let best = Infinity;
+  for (const m of mods) { const d = m.reach ? m.reach() : Infinity; if (d < best) { best = d; to = m; } }
+  return to;
+}
+
+/**
+ * What F would do now, in a word for the touch button (each module's act(): 开箱, 说话, 买卖…),
+ * or null: nothing in reach, so the button hides. The phone and the keyboard reach the same thing.
+ */
+export function fAction(mods) {
+  const m = fTarget(mods);
+  return m ? (m.act?.() || '互动') : null;
 }
 
 /** The modules this level uses, made for this scene. */

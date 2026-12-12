@@ -144,7 +144,7 @@ export function bagPanel(world) {
       const acts = [];
       if (d.kind === 'gear') { const old = equip.slots[d.slot]; acts.push({ id: 'wear', label: old ? `穿上（换下${items.get(old).name}）` : '穿上' }); }
       if (d.kind === 'consumable') acts.push({ id: 'use', label: '用' });
-      if (d.kind !== 'quest') acts.push({ id: 'drop', label: '扔', confirm: `扔掉${d.name}${c.n > 1 ? ` ×${c.n}` : ''}？扔了就没了` });
+      if (d.kind !== 'quest') acts.push({ id: 'drop', label: '扔', confirm: `扔掉${d.name}${c.n > 1 ? ` ×${c.n}` : ''}？会扔在脚边，走开再回来能捡起` });
       return { name: d.name, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : lines(d), actions: acts };
     },
     act(c, id) {

@@ -9,6 +9,7 @@ import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { checkDungeon, solveDungeon, buildDungeon } from '../src/act/dungeon.js';
 import { playPlan } from '../src/act/dungeonbot.js';
+import { fAction } from '../src/act/mods/index.js';
 
 await R.init();
 const ITEMS = [
@@ -57,8 +58,8 @@ test('walked over, a pickup goes into the bag or the wallet; a full bag leaves i
   assert.equal(world.bag.count('potion'), 0, 'no room for the potion');
   assert.deepEqual(things(sc).readout().pickups, ['p2'], 'it is still lying there');
   assert.match(things(sc).text(), /背包满了/);
-  // make room, step off and back on: now it is taken
-  world.bag.drop('blade');
+  // make room (taken out, not thrown: a thrown thing would land here too), step off and back on: now it is taken
+  world.bag.take('blade');
   walk(sc, 0, 4); walk(sc, 0, 6.2);
   assert.equal(world.bag.count('potion'), 1);
   assert.deepEqual(things(sc).readout().pickups, []);
@@ -105,6 +106,33 @@ test('a board and a merchant say so on the bus; F goes to the nearest thing only
   assert.ok(ev.some((e) => e.type === 'talked' && e.person === 'smith'));
   assert.ok(ev.some((e) => e.type === 'shop' && e.person === 'smith'), 'the talk ends in the shop');
   assert.ok(!ev.some((e) => e.type === 'board'));
+});
+
+test('the phone\'s F button is named for what F does: 开箱, 悬赏, 买卖 then 继续…, 说话; hidden with nothing in reach', () => {
+  const sc = makeScene(R, lvl([
+    { kind: 'chest', id: 'c', at: [-3, 0, 3], drops: [{ item: 'potion' }] },
+    { kind: 'board', id: 'b', at: [0, 0, 3], quests: [] },
+    { kind: 'person', id: 'smith', name: '老铁匠', say: ['要点什么？', '刀不错'], at: [3, 0, 3], shop: { stock: [{ item: 'potion', n: 5 }] } },
+    { kind: 'person', id: 'kid', name: '小孩', say: ['你好'], at: [3, 0, 9] },
+  ]));
+  assert.equal(fAction(sc.mods), null, 'nothing in reach: no button');
+  walk(sc, -3, 1.5);
+  assert.equal(fAction(sc.mods), '开箱');
+  bus(press(sc));
+  assert.ok(things(sc).readout().opened.includes('c'), 'the tap does what the button says');
+  assert.notEqual(fAction(sc.mods), '开箱', 'an opened chest is done with');
+  walk(sc, 0, 1.5);
+  assert.equal(fAction(sc.mods), '悬赏');
+  walk(sc, 3, 1.5);
+  assert.equal(fAction(sc.mods), '买卖');
+  bus(press(sc));
+  assert.equal(fAction(sc.mods), '继续', 'in a talk, the next line');
+  bus(press(sc));
+  assert.equal(fAction(sc.mods), '买卖', 'the last line ends in the shop');
+  const ev = bus(press(sc));
+  assert.ok(ev.some((e) => e.type === 'shop'));
+  walk(sc, 6, 3); walk(sc, 3, 7.5);
+  assert.equal(fAction(sc.mods), '说话');
 });
 
 test('a gate takes the hero on only while its condition holds, once a walk in', () => {
@@ -193,4 +221,33 @@ test('a dungeon can hold chests, pickups and a merchant: checked, not in the way
   walk(sc2, chest[0] - dx / l * 1.5, chest[2] - dz / l * 1.5, 8);
   const ev = [...bus(press(sc2)), ...bus(run(sc2, 0.5))];
   assert.ok(ev.some((e) => e.type === 'chest'), 'the chest opened');
+});
+
+test('thrown out of the bag, a thing lands at the hero\'s feet; stepped away from and come back to, it goes back in', () => {
+  const sc = makeScene(R, { name: 't', spawn: [0, 0, 0], spawnYaw: 0, killY: -20, items: ITEMS, pieces: [floor] });
+  const { world } = sc;
+  assert.ok(things(sc), 'a level with a bag has somewhere for thrown things to land');
+  world.bag.give('pelt', 3, { quiet: true });
+  run(sc, 0.3);
+  const at = [...sc.ch.feet];
+  assert.ok(world.bag.drop('pelt', 3), 'thrown away (the bag panel\'s 扔)');
+  assert.equal(world.bag.count('pelt'), 0);
+  const tr = run(sc, 1);
+  const lying = things(sc).readout().pickups;
+  assert.equal(lying.length, 1, 'it lies on the floor');
+  const shape = things(sc).shapes().find((s) => s.id === lying[0]);
+  assert.ok(Math.hypot(shape.at[0] - at[0], shape.at[2] - at[2]) < 0.5, 'at the hero\'s feet');
+  assert.ok(tr.flatMap((s) => s.mods || []).some((e) => e.type === 'thrown' && e.item === 'pelt' && e.n === 3), 'and says so');
+  assert.equal(world.bag.count('pelt'), 0, 'standing on it does not take it straight back');
+  // walk off, then back over it
+  walk(sc, 0, 4); run(sc, 0.2);
+  assert.equal(world.bag.count('pelt'), 0, 'still lying there while the hero is away');
+  walk(sc, at[0], at[2]); run(sc, 0.3);
+  assert.equal(world.bag.count('pelt'), 3, 'walked back over: all three pelts back in the bag');
+  assert.deepEqual(things(sc).readout().pickups, []);
+  // a second throw lands too, and R clears what lies on the floor
+  world.bag.drop('pelt', 1); run(sc, 0.1);
+  assert.equal(things(sc).readout().pickups.length, 1);
+  things(sc).reset();
+  assert.equal(things(sc).readout().pickups.length, 0);
 });

@@ -2,14 +2,15 @@
 // strict content policy like a claude.ai page, on a phone in landscape and
 // portrait (touch stick, sprint, turning, the jump button, the anchor list, the
 // fight buttons on the dummies, a feel preset, the move bench, the hook button
-// on the hook course: a tap shoots where the crosshair is; the 说 button by the
-// keeper: taps talk it through and it hands over the key) and on a desktop
+// on the hook course: a tap shoots where the crosshair is; the F button, named for
+// what F would do: 说话 by the keeper, taps talk it through and it hands over the key; 开箱 by
+// the chest, a tap opens it; 悬赏 by the board; 买卖 by the peddler; 扔 in the bag drops a thing at the feet) and on a desktop
 // inside a sandboxed frame (no pointer lock: drag to turn; J attacks, K guards;
 // the tide pool's water comes in, C held dives in it with the breath shown;
 // X held shows the crosshair and let go hooks across the gap by its far edge;
 // F talks to the keeper a line a press, the key handed over; ` opens the feel panel; I opens the bag, the game
 // waits, E wears and uses, E on the pelts asks and E again throws them away, Escape closes; F through the
-// peddler's talk opens its shop: E buys a potion, E sells a pelt; on a phone the 包 button, taps on a cell and 穿上, 关).
+// peddler's talk opens its shop: E buys a potion, E sells a pelt; on a phone the 背包 button, taps on a cell and 穿上, 关).
 // The gameplay modules are in the test field: the list switches to no other level.
 // Exits 1 if anything fails.
 //   node scripts/act-pagecheck.mjs <bundle dir> [screenshot dir]
@@ -159,18 +160,20 @@ try {
     const across = await st(p);
     check(across.feet[2] > 61.3 && across.feet[1] > -0.1, `${name}: the 钩 button pulls the hero across the gap (${across.feet})`);
     await shot(p, `${name}-hook`);
-    // the people's yard: by the keeper a 说 button shows; taps talk it through, and the key is handed over
-    check(!(await p.locator('.touch-btn.talk').isVisible()), `${name}: no 说 button with nobody to talk to`);
+    // the F button (named for what F would do): hidden with nothing in reach; by the keeper it reads 说话, taps talk it through, the key is handed over
+    check(!(await p.locator('.touch-btn.talk').isVisible()), `${name}: no F button with nothing in reach`);
     await p.evaluate(() => window.__act.goTo({ at: [37.5, 0, 37.4], yaw: 0, name: '' }));
     await p.waitForTimeout(400);
     const tb = await p.locator('.touch-btn.talk').boundingBox();
     const talkApart = tb && tb.x >= 0 && tb.y >= 0 && tb.x + tb.width <= size.width && tb.y + tb.height <= size.height
       && [...Object.values(boxes), hb].every((b) => tb.x + tb.width <= b.x || b.x + b.width <= tb.x || tb.y + tb.height <= b.y || b.y + b.height <= tb.y);
-    check(talkApart, `${name}: by the keeper a 说 button shows, on screen and clear of the others`);
+    check(talkApart, `${name}: by the keeper the F button shows, on screen and clear of the others`);
+    const said0 = (await p.locator('.touch-btn.talk').textContent()).trim();
+    check(said0 === '说话', `${name}: by the keeper the F button reads 说话 (${said0})`);
     for (let i = 0; i < 3 && tb; i++) {
       await touch('touchStart', [{ x: tb.x + tb.width / 2, y: tb.y + tb.height / 2, id: 7 }]); await p.waitForTimeout(80); await touch('touchEnd', []);
       await p.waitForTimeout(200);
-      if (i === 0) { check((await p.locator('.hud.talkbox').textContent()).includes('守门人'), `${name}: a tap on 说 opens the talk`); await shot(p, `${name}-talk`); }
+      if (i === 0) { check((await p.locator('.hud.talkbox').textContent()).includes('守门人'), `${name}: a tap on 说话 opens the talk`); await shot(p, `${name}-talk`); }
     }
     const kept = await p.evaluate(() => window.__act.mx.readout().keys);
     check(kept.includes('院门钥匙'), `${name}: talked through, the keeper hands over the key (${kept})`);
@@ -193,9 +196,34 @@ try {
     await p.locator('.hud.panel .x').tap(); await p.waitForTimeout(400);
     const n1 = await p.evaluate(() => window.__act.steps);
     check(!(await p.locator('.hud.panel').isVisible()) && n1 > n0, `${name}: 关 closes the bag and the game goes on`);
-    // the peddler: two taps on 说 talk it through and its shop opens; a tap on 买 buys a potion
+    // a thing thrown out of the bag lands at the hero's feet as a pickup: 背包, the potion, 扔, 是
+    await p.locator('.touch-btn.bag').tap(); await p.waitForTimeout(250);
+    await p.locator('.hud.panel .cell', { hasText: '回春药' }).tap(); await p.waitForTimeout(150);
+    await p.locator('.hud.panel .acts button', { hasText: '扔' }).tap(); await p.waitForTimeout(150);
+    await p.locator('.hud.panel button[data-yes]').tap(); await p.waitForTimeout(150);
+    await p.locator('.hud.panel .x').tap(); await p.waitForTimeout(400);
+    const thrown = await p.evaluate(() => window.__act.mods.find((m) => m.id === 'things').readout().pickups.filter((id) => id.startsWith('thrown')));
+    check(thrown.length === 1, `${name}: 扔 in the bag drops the potion at the hero's feet as a pickup (${thrown})`);
+    await shot(p, `${name}-thrown`);
+    // a chest: the F button reads 开箱, a tap opens it; by the board it reads 悬赏
+    await p.evaluate(() => window.__act.goTo({ at: [16, 0, 45.4], yaw: 0, name: '' }));
+    await p.waitForTimeout(400);
+    const said1 = (await p.locator('.touch-btn.talk').textContent()).trim();
+    check(said1 === '开箱', `${name}: by the chest the F button reads 开箱 (${said1})`);
+    await shot(p, `${name}-chest`);
+    const cb3 = await p.locator('.touch-btn.talk').boundingBox();
+    if (cb3) { await touch('touchStart', [{ x: cb3.x + cb3.width / 2, y: cb3.y + cb3.height / 2, id: 9 }]); await p.waitForTimeout(80); await touch('touchEnd', []); await p.waitForTimeout(250); }
+    const opened = await p.evaluate(() => window.__act.mods.find((m) => m.id === 'things').readout().opened);
+    check(opened.includes('gym-chest'), `${name}: a tap on 开箱 opens the chest (${opened})`);
+    await p.evaluate(() => window.__act.goTo({ at: [22, 0, 47.6], yaw: 0, name: '' }));
+    await p.waitForTimeout(400);
+    const said2 = (await p.locator('.touch-btn.talk').textContent()).trim();
+    check(said2 === '悬赏', `${name}: by the board the F button reads 悬赏 (${said2})`);
+    // the peddler: the F button reads 买卖; two taps talk it through and its shop opens; a tap on 买 buys a potion
     await p.evaluate(() => { window.__act.world.state.wallet.gold = 20; window.__act.goTo({ at: [27, 0, 44.6], yaw: 0, name: '' }); });
     await p.waitForTimeout(400);
+    const said3 = (await p.locator('.touch-btn.talk').textContent()).trim();
+    check(said3 === '买卖', `${name}: by the peddler the F button reads 买卖 (${said3})`);
     const tb2 = await p.locator('.touch-btn.talk').boundingBox();
     for (let i = 0; i < 2 && tb2; i++) { await touch('touchStart', [{ x: tb2.x + tb2.width / 2, y: tb2.y + tb2.height / 2, id: 8 }]); await p.waitForTimeout(80); await touch('touchEnd', []); await p.waitForTimeout(250); }
     const shopTitle = await p.evaluate(() => window.__act.panel.readout()?.title);

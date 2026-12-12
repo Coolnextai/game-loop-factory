@@ -10,9 +10,11 @@
 //     again: the next line)
 //   mouse (once the pointer is locked): left attack, right guard, middle lock on
 //   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook, d-pad up talk, Back the bag
-// createInput(canvas, { hook, talk, bag }): with bag, a touch button 包 (a tap is I: the bag panel); with hook, a touch button 钩 too (a level with the hook): held, a drag
-// on it turns the view to aim, and letting go shoots; with talk, a touch button 说 that shows while
-// there is someone to talk to (showTalk(on))
+// Touch buttons, each named for what it does, as its key does: 攻击 J, 跳跃 Space, 翻滚 L, 格挡 K,
+//   下蹲 C, 锁定 Q; createInput(canvas, { hook, talk, bag }): with bag, 背包 (a tap is I: the bag panel); with hook, 钩索
+//   (a level with the hook: held, a drag on it turns the view to aim, and letting go shoots); with talk, the F button,
+//   shown only while F would do something and named for it: 开箱, 悬赏, 说话, 买卖, 继续, 选卡 (showAct(word),
+//   from mods/index.js fAction: the phone reaches what the keyboard reaches)
 
 const MOUSE = 0.0024; // radians per pixel
 const PAD_LOOK = 3.2; // radians per second at full right stick
@@ -66,10 +68,10 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     document.body.appendChild(b);
   };
   if (coarse) {
-    btn('攻', 'attack', 'attack'); btn('跳', 'jump', 'jump'); btn('滚', 'roll', 'roll');
-    btn('挡', 'guard', 'guard'); btn('蹲', 'crouch', 'crouch'); btn('锁', 'lock', 'lock');
+    btn('攻击', 'attack', 'attack'); btn('跳跃', 'jump', 'jump'); btn('翻滚', 'roll', 'roll');
+    btn('格挡', 'guard', 'guard'); btn('下蹲', 'crouch', 'crouch'); btn('锁定', 'lock', 'lock');
     if (hookBtn) {
-      btn('钩', 'hook', 'hook');
+      btn('钩索', 'hook', 'hook');
       // the thumb on 钩 aims: dragging it turns the view, lifting it shoots
       const b = document.querySelector('.touch-btn.hook'); let at = null;
       b.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; at = { x: t.clientX, y: t.clientY }; });
@@ -80,9 +82,9 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       }, { passive: false });
       b.addEventListener('touchend', () => { at = null; });
     }
-    if (talkBtn) { btn('说', 'talk', 'talk'); document.querySelector('.touch-btn.talk').hidden = true; }
+    if (talkBtn) { btn('互动', 'talk', 'talk'); document.querySelector('.touch-btn.talk').hidden = true; }
     if (bagBtn) {
-      const b = document.createElement('button'); b.textContent = '包'; b.className = 'touch-btn bag';
+      const b = document.createElement('button'); b.textContent = '背包'; b.className = 'touch-btn bag';
       b.addEventListener('touchstart', (e) => { pressed.add('KeyI'); e.preventDefault(); e.stopPropagation(); }, { passive: false });
       document.body.appendChild(b);
     }
@@ -115,8 +117,12 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
 
   return {
     keys,
-    /** The touch button 说: shown while there is someone to talk to or a talk is open. */
-    showTalk(on) { const b = document.querySelector('.touch-btn.talk'); if (b && b.hidden === on) b.hidden = !on; },
+    /** The F touch button: word, what F would do now (开箱, 说话…), shown under that name; null hides it. */
+    showAct(word) {
+      const b = document.querySelector('.touch-btn.talk'); if (!b) return;
+      if (b.hidden !== !word) b.hidden = !word;
+      if (word && b.textContent !== word) b.textContent = word;
+    },
     /** Reads this frame's input; dt is the frame time in seconds. */
     read(dt) {
       let sx = 0; let sy = 0;

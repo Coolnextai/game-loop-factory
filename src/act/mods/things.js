@@ -2,6 +2,8 @@
 // They are spots in the level (level.js):
 //   { kind: 'pickup', id, at, item, n? } or { kind: 'pickup', id, at, gold }
 //        walked over: into the bag (gold: the wallet); a full bag leaves it lying there
+//   what the hero throws out of the bag lands at its feet as a pickup (taken again once the hero has
+//        stepped away and comes back); like what chests and foes drop, R clears it
 //   { kind: 'chest', id, at, yaw?, drops?: [{ item, n? } | { gold }], loot?: table }
 //        F in reach: opens, once; what it holds (drops, and what its loot table rolls: loot.js) falls out
 //        in front of it as pickups
@@ -87,6 +89,15 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     return Math.abs(x) <= G.w / 2 && z >= -G.deep / 2 && z <= -G.deep / 2 + G.zone && Math.abs(hero.feet[1] - g.at[1]) < 1;
   };
   let full = null; // the pickup left lying, for the text
+  // what is thrown out of the bag (items.js drop) lands at the hero's feet as a pickup; it is not
+  // taken again until the hero has stepped away from it (else it would go straight back in)
+  let thrown = 0; let handed = 0;
+  world.on('dropped', (e) => {
+    const k = thrown++;
+    const a = (k % 6) * (Math.PI / 3); const r = k ? 0.35 : 0;
+    pickups.push({ kind: 'pickup', id: `thrown-${k}`, item: e.item, n: e.n || 1, at: [hero.feet[0] + Math.sin(a) * r, hero.feet[1], hero.feet[2] + Math.cos(a) * r], taken: false, placed: false, away: true });
+    events.push({ type: 'thrown', id: `thrown-${k}`, item: e.item, n: e.n || 1, text: `${bag.def(e.item).name}扔在脚边了` });
+  });
 
   function take(p) {
     if (p.gold !== undefined) {
@@ -129,15 +140,22 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     events, readout,
     /** How near the hero is to what F would work on here (0: something is open), Infinity: nothing. */
     reach() { const n = nearest(); return n ? dist(n) : Infinity; },
+    /** F's word for the touch button: 开箱 by a chest, 悬赏 by a board (mods/index.js fAction). */
+    act() { const n = nearest(); return n ? (n.kind === 'board' ? '悬赏' : '开箱') : null; },
     step(dt, intent = {}) {
-      events.length = 0;
+      events.splice(0, handed); // what came between steps (a throw from the bag panel) is this step's too
       for (const e of combat?.events || []) {
         if (e.type !== 'down' || !lootOf.has(e.to) || looted.has(e.to)) continue;
         looted.add(e.to);
         const f = combat.foes.find((x) => x.id === e.to);
         fall(e.to, world.loot.roll(lootOf.get(e.to), e.to), f.ch.feet, f.ch.yaw ?? 0, 0);
       }
-      for (const p of pickups) if (!p.taken && dist(p, 0.2) <= T.pick) take(p);
+      for (const p of pickups) {
+        if (p.taken) continue;
+        const d = dist(p, 0.2);
+        if (p.away) { if (d > T.pick + 0.6) p.away = false; continue; }
+        if (d <= T.pick) take(p);
+      }
       if (full && !pickups.some((p) => p.id === full && !p.taken && dist(p, 0.2) <= T.pick)) full = null;
       if (intent.talkPressed) {
         const n = nearest();
@@ -150,9 +168,10 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
         if (!g.when || test(g.when, env)) events.push({ type: 'travel', id: g.id, to: g.to, text: `${g.name}` });
         else events.push({ type: 'gateLocked', id: g.id, text: g.lockedText || '还进不去' });
       }
+      handed = events.length;
     },
     reset() {
-      events.length = 0; full = null; looted.clear();
+      events.length = 0; handed = 0; full = null; looted.clear();
       for (let i = pickups.length - 1; i >= 0; i--) if (!pickups[i].placed) pickups.splice(i, 1);
       for (const p of pickups) p.taken = false;
       for (const c of chests) c.opened = false;
@@ -180,6 +199,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
 
 export const MOD = {
   id: 'things', name: '物件',
-  uses: (level) => level.spots.some((s) => ['pickup', 'chest', 'board', 'gate'].includes(s.kind)) || level.foes.some((f) => f.loot !== undefined),
+  // a level with a bag has it too: what is thrown out of the bag lands somewhere
+  uses: (level) => level.spots.some((s) => ['pickup', 'chest', 'board', 'gate'].includes(s.kind)) || level.foes.some((f) => f.loot !== undefined) || (level.items || []).length > 0,
   create: (ctx) => createThings(ctx),
 };

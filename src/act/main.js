@@ -12,7 +12,7 @@ import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
-import { createMods, stepMods } from './mods/index.js';
+import { createMods, stepMods, fAction } from './mods/index.js';
 import { createWorld } from './world.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
@@ -190,7 +190,7 @@ function frame(now) {
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   const cardsOut = cardsMod?.readout();
-  input.showTalk(!!(talk?.near || talk?.open?.kind === 'person' || cardsOut?.near));
+  input.showAct(panel.isOpen() ? null : fAction(mods)); // the F button, named for what F would do (opens a chest, talks…)
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut });
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);
