@@ -11,7 +11,8 @@
 //   mouse (once the pointer is locked): left attack, right guard, middle lock on
 //   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook, d-pad up talk, Back the bag
 // Touch buttons, each named for what it does, as its key does: 攻击 J, 跳跃 Space, 翻滚 L, 格挡 K,
-//   下蹲 C, 锁定 Q; createInput(canvas, { hook, talk, bag }): with bag, 背包 (a tap is I: the bag panel); with hook, 钩索
+//   下蹲 C, 锁定 Q; createInput(canvas, { hook, talk, bag }): with bag, 背包 (a tap is I: the bag panel) and 换武器
+//   (a tap is V, shown while the bag holds another weapon); with hook, 钩索
 //   (a level with the hook: held, a drag on it turns the view to aim, and letting go shoots); with talk, the F button,
 //   shown only while F would do something and named for it: 开箱, 悬赏, 说话, 买卖, 继续, 选卡 (showAct(word),
 //   from mods/index.js fAction: the phone reaches what the keyboard reaches)
@@ -87,6 +88,10 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       const b = document.createElement('button'); b.textContent = '背包'; b.className = 'touch-btn bag';
       b.addEventListener('touchstart', (e) => { pressed.add('KeyI'); e.preventDefault(); e.stopPropagation(); }, { passive: false });
       document.body.appendChild(b);
+      // a quick weapon swap (样板关 SP.18): a tap is V; shown only while the bag holds another weapon
+      const w = document.createElement('button'); w.textContent = '换武器'; w.className = 'touch-btn swap'; w.hidden = true;
+      w.addEventListener('touchstart', (e) => { pressed.add('KeyV'); e.preventDefault(); e.stopPropagation(); }, { passive: false });
+      document.body.appendChild(w);
     }
   }
   canvas.addEventListener('touchstart', (e) => {
@@ -122,6 +127,11 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       const b = document.querySelector('.touch-btn.talk'); if (!b) return;
       if (b.hidden !== !word) b.hidden = !word;
       if (word && b.textContent !== word) b.textContent = word;
+    },
+    /** The attack button's word (攻击, 开枪 with a loaded gun, 枪托 while it reloads) and whether 换武器 shows. */
+    showWeapon(word, swap) {
+      const a = document.querySelector('.touch-btn.attack'); if (a && word && a.textContent !== word) a.textContent = word;
+      const w = document.querySelector('.touch-btn.swap'); if (w && w.hidden !== !swap) w.hidden = !swap;
     },
     /** Reads this frame's input; dt is the frame time in seconds. */
     read(dt) {

@@ -159,6 +159,20 @@ export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
       emit('equipped', { item: id, slot: d.slot });
       return true;
     },
+    /** The next weapon in the bag (the first that is not the one worn), or null: what a quick swap would take up. */
+    spareWeapon() {
+      const e = state.bag.find((x) => x.n > 0 && x.item !== slots.weapon && items.get(x.item)?.kind === 'gear' && items.get(x.item).slot === 'weapon');
+      return e ? e.item : null;
+    },
+    /** A quick swap (样板关 SP.18): takes up the next weapon in the bag, the one worn goes to the back of it. Its id, or null. */
+    swapWeapon() {
+      const id = this.spareWeapon(); const old = slots.weapon;
+      if (!id || !this.put(id)) return null;
+      // the one put down goes behind the others, so pressing again goes round them all
+      const i = old ? state.bag.findIndex((x) => x.item === old) : -1;
+      if (i >= 0) state.bag.push(...state.bag.splice(i, 1));
+      return id;
+    },
     /** Takes off what is in a slot, back into the bag. false if nothing is there or the bag is full. */
     off(slot) {
       const id = slots[slot];

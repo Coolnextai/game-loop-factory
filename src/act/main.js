@@ -180,6 +180,7 @@ function frame(now) {
     if (mapView?.open && (k === 'KeyM' || k === 'Escape')) { mapView.toggle(false); continue; }
     if ((k === 'KeyI' || k === 'Pad8') && hasBag && !choosing()) { panel.open(bagPanel(world)); continue; }
     if (k === 'KeyM' && mapView) { mapView.toggle(); continue; }
+    if (k === 'KeyV' && hasBag) { const id = world.equip.swapWeapon(); hud.flash(id ? `拿起${world.items.get(id)?.name || id}` : '背包里没有别的武器'); continue; }
     if (k === 'KeyN' && !flags.暂停) { hud.flash(audio.toggleMute() ? '静音' : '声音开了'); continue; }
     if (k === 'KeyR') goHome();
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
@@ -291,6 +292,8 @@ function frame(now) {
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   const cardsOut = cardsMod?.readout();
+  // the attack button says what it does with the weapon in hand; 换武器 while there is another
+  if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '枪托' : '开枪') : '攻击', !!world.equip.spareWeapon()); }
   input.showAct(panel.isOpen() || chat?.isOpen() ? null : fAction(mods)); // the F button, named for what F would do (opens a chest, talks…)
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: [...mods.map((m) => m.text?.()).filter(Boolean), ...world.quests.lines()], aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut });
   if (mapView) {

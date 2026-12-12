@@ -62,8 +62,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .touch-btn.lock { right: 30px; bottom: 186px; width: 50px; height: 50px; font-size: 14px; }
 .touch-btn.hook { right: 116px; bottom: 166px; width: 56px; height: 56px; font-size: 15px; background: rgba(214, 238, 214, 0.8); }
 /* the F button: named for what F would do now (开箱, 说话, 买卖…), a wide warm pill so it reads first */
-.touch-btn.talk { right: 184px; bottom: 98px; width: 76px; height: 56px; border-radius: 28px; font-size: 19px; background: rgba(255, 214, 120, 0.95); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6); }
+.touch-btn.talk { right: 176px; bottom: 98px; width: 76px; height: 56px; border-radius: 28px; font-size: 19px; background: rgba(255, 214, 120, 0.95); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6); }
 .touch-btn[hidden] { display: none; }
+/* an upright phone is narrow: the hook goes up the right edge, above lock, clear of the hero in the middle */
+@media (pointer: coarse) and (max-width: 600px) { .touch-btn.hook { right: 26px; bottom: 246px; } }
 .vitals { top: 10px; left: 50%; transform: translateX(-50%); width: 190px; padding: 6px 8px; display: grid; gap: 4px; pointer-events: none; }
 .vitals .v { height: 7px; background: rgba(0, 0, 0, 0.35); border-radius: 4px; overflow: hidden; }
 .vitals .v i { display: block; height: 100%; width: 100%; }
@@ -163,6 +165,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .panel .acts button:hover { background: #4a4f58; }
 .panel .ask { color: #fff; }
 .panel .note { margin-top: 8px; color: #ff9a7a; }
+.touch-btn.swap { top: 54px; right: 74px; bottom: auto; width: 52px; height: 52px; font-size: 12px; background: rgba(230, 226, 214, 0.85); }
 .touch-btn.bag { top: 54px; right: 14px; bottom: auto; width: 52px; height: 52px; font-size: 14px; background: rgba(230, 226, 214, 0.85); }
 @media (max-width: 640px), (max-height: 480px) {
   .panel { padding: 8px 10px; font-size: 13px; }
@@ -176,6 +179,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 @media (pointer: coarse) { .minimap { left: 10px; bottom: auto; top: 54px; } }
 .goal { top: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 5px 12px; background: rgba(24, 27, 31, 0.78); color: #f3f4f5; font-size: 15px; white-space: nowrap; }
 .goal[hidden] { display: none; }
+/* an upright phone: the top row is full (the minimap on the left, the bag and the swap on the right), so the line goes under the minimap */
+@media (pointer: coarse) and (max-width: 600px) { .goal { top: 182px; left: 10px; transform: none; max-width: calc(100% - 20px); white-space: normal; } }
 .goal .arrow { display: inline-block; color: #ff6a4d; font-size: 14px; transition: transform 0.12s linear; }
 .goal .arrow[hidden] { display: none; }
 .goal .far { color: #c9cdd2; font-size: 13px; }
