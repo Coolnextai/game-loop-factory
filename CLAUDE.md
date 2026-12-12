@@ -22,7 +22,7 @@
 1. 测试要测真结果：真打出来的伤害、真走得到的终点、真存得住的存档，而不只是数字对。
 2. `npm test` 全过（里面包括计划检查）；改了 `src/act` 还要跑 `node bin/glf.js act check`。
 3. 不退步：已有的地牢和生成记录的重放都还能走通。
-4. 提交说明以工作项编号开头（`W2.3: …`）。同一个提交里更新 `docs/plan.json` 的状态和 `note`，并跑 `node scripts/plan.mjs --write`。
+4. 提交说明以工作项编号开头（`W2.3: …`）。同一个提交里更新 `docs/plan.json` 的状态和 `note`，并跑 `node scripts/plan.mjs --write`。做完一项时跑 `node scripts/plan.mjs --log W2.3`，记下这一项用了多久、花了多少（不给数字就按提交时间和 `plan.rate` 估，标成估算；知道真实用量就写 `--log W2.3 分钟 美元`）。
 5. 改了 `src/act`，main、平台、claude.ai 组件三处要同步，流程见 `docs/14` 第 11 节。
 6. 每一步的最后一项是用户试玩。用户说可以，这一步才算完。
 

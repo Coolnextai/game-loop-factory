@@ -2,6 +2,9 @@
 // and keep the table in docs/21 in step with it.
 //   node scripts/plan.mjs          where we are: the stage, the item being done, what is ready next
 //   node scripts/plan.mjs --write  rewrite the table in docs/21 from docs/plan.json
+//   node scripts/plan.mjs --log W2.6 [分钟] [美元]
+//                                  write what an item took into docs/plan.json (spent); with no minutes they
+//                                  come from its commits, with no dollars from the minutes at plan.rate
 // test/plan.test.js runs checkPlan() in npm test, so a plan that drifts fails the tests.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +17,10 @@ export const DOC = 'docs/21-实施计划.md';
 const BEGIN = '<!-- plan:begin（由 node scripts/plan.mjs --write 生成，不要手改） -->';
 const END = '<!-- plan:end -->';
 const STATUS = { todo: '未开始', doing: '**进行中**', done: '完成' };
+const money = (usd) => `${usd < 10 ? usd.toFixed(1) : Math.round(usd)} 美元`;
+const span = (min) => (min < 90 ? `${Math.round(min)} 分钟` : `${(min / 60).toFixed(1)} 小时`);
+/** What an item took, as the table shows it: "47 分钟，约 12 美元（估）". */
+export const spentText = (sp) => (sp ? `${span(sp.min)}，约 ${money(sp.usd)}${sp.est ? '（估）' : ''}` : '');
 
 export const readPlan = () => JSON.parse(fs.readFileSync(at('docs/plan.json'), 'utf8'));
 
@@ -37,6 +44,8 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
     for (const s of it.serves ?? []) if (!actions.has(s) && !subs.has(s)) bad.push(`${it.id}：服务的 ${s} 不存在`);
     for (const s of it.systems ?? []) if (!cap.systems[s]) bad.push(`${it.id}：系统 ${s} 不在 capability-map 里`);
     if (!it.done?.length) bad.push(`${it.id}：没写怎样才算做完`);
+    if (it.status === 'done' && !it.spent) bad.push(`${it.id} 完成了，但没记用时和用量：跑 node scripts/plan.mjs --log ${it.id}`);
+    if (it.spent && !(it.spent.min >= 0 && it.spent.usd >= 0)) bad.push(`${it.id}：用时和用量要写成 { min, usd }`);
     for (const d of it.deps ?? []) {
       const dep = items.get(d);
       if (!dep) { bad.push(`${it.id}：依赖的 ${d} 不存在`); continue; }
@@ -101,11 +110,38 @@ export function table(plan) {
     lines.push(`**${st.id} ${st.name}**`, '', '| 项 | 做什么 | 服务于 | 依赖 | 怎样算做完 | 状态 |', '|---|---|---|---|---|---|');
     for (const it of plan.items.filter((x) => x.stage === st.id)) {
       const note = it.note ? `<br>${it.note}` : '';
-      lines.push(`| ${it.id} | ${it.title} | ${it.serves.join(' ')} | ${it.deps.join(' ') || '—'} | ${it.done.join('；')} | ${STATUS[it.status]}${note} |`);
+      const spent = it.spent ? `<br>用了 ${spentText(it.spent)}` : '';
+      lines.push(`| ${it.id} | ${it.title} | ${it.serves.join(' ')} | ${it.deps.join(' ') || '—'} | ${it.done.join('；')} | ${STATUS[it.status]}${spent}${note} |`);
     }
     lines.push('');
   }
   return lines.join('\n');
+}
+
+// what the stage has cost so far, and what its items left would cost at the same pace
+function costLines(plan, mine) {
+  const sum = (xs) => xs.reduce((a, it) => ({ min: a.min + it.spent.min, usd: a.usd + it.spent.usd, est: a.est || !!it.spent.est }), { min: 0, usd: 0, est: false });
+  const spent = mine.filter((it) => it.spent);
+  if (!spent.length) return [];
+  const here = sum(spent);
+  const left = mine.filter((it) => it.status !== 'done').length;
+  const per = { min: here.min / spent.length, usd: here.usd / spent.length };
+  const all = sum(plan.items.filter((it) => it.spent));
+  return [
+    `花了：这一步 ${spent.length} 项共 ${spentText(here)}；全部记下的共 ${spentText(all)}`,
+    ...(left ? [`照这个速度：剩下 ${left} 项还要约 ${spentText({ min: per.min * left, usd: per.usd * left, est: true })}（按已完成项的平均数外推，是下限：后面的项更大，返工和试玩不在里面）`] : []),
+  ];
+}
+
+/** Minutes an item took by its commits: from the commit before its first to its last ("W2.3: ..."). */
+export function minutesFromGit(id) {
+  const out = execFileSync('git', ['log', '--reverse', '--format=%ct %s'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
+  const rows = out.map((l) => ({ t: Number(l.slice(0, l.indexOf(' '))), s: l.slice(l.indexOf(' ') + 1) }));
+  const mine = rows.map((r, i) => [r, i]).filter(([r]) => r.s.startsWith(`${id}:`) || r.s.startsWith(`${id} `));
+  if (!mine.length) return null;
+  const first = mine[0][1];
+  const start = first > 0 ? rows[first - 1].t : mine[0][0].t;
+  return Math.max(1, Math.round((mine.at(-1)[0].t - start) / 60));
 }
 
 export function where(plan = readPlan()) {
@@ -118,12 +154,25 @@ export function where(plan = readPlan()) {
     `这一步：${stage ? `${stage.id} ${stage.name}` : '全部做完'}（${mine.filter((it) => it.status === 'done').length}/${mine.length} 项完成）`,
     `正在做：${doing ? `${doing.id} ${doing.title}${doing.note ? `（${doing.note}）` : ''}` : '无'}`,
     `可以开始：${ready.length ? ready.map((it) => `${it.id} ${it.title}`).join('\n          ') : '无（先做完正在做的）'}`,
+    ...costLines(plan, mine),
   ].join('\n');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const plan = readPlan();
-  if (process.argv.includes('--write')) {
+  const log = process.argv.indexOf('--log');
+  if (log > 0) {
+    const [id, minArg, usdArg] = process.argv.slice(log + 1);
+    const it = plan.items.find((x) => x.id === id);
+    if (!it) throw new Error(`--log: no item ${id}`);
+    const min = minArg != null ? Number(minArg) : minutesFromGit(id);
+    if (!(min >= 0)) throw new Error(`--log ${id}: no minutes given and no commits starting with "${id}:" to count them from`);
+    const usd = usdArg != null ? Number(usdArg) : Math.round(min / 60 * plan.rate.usdPerHour * 10) / 10;
+    it.spent = { min, usd, ...(minArg == null || usdArg == null ? { est: true, how: [minArg == null && '分钟按提交时间', usdArg == null && `美元按每小时 ${plan.rate.usdPerHour}`].filter(Boolean).join('，') } : {}) };
+    fs.writeFileSync(at('docs/plan.json'), `${JSON.stringify(plan, null, 2)}\n`);
+    console.log(`${id}：${spentText(it.spent)}\n`);
+  }
+  if (process.argv.includes('--write') || log > 0) {
     const doc = fs.readFileSync(at(DOC), 'utf8');
     const a = doc.indexOf(BEGIN), b = doc.indexOf(END);
     if (a < 0 || b < a) throw new Error(`${DOC}: no plan markers`);

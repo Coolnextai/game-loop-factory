@@ -23,4 +23,6 @@ test('the check catches the drifts it is there for', () => {
   assert.match(bad({ ...plan, items: [...items, items[2]] }), /出现了两次/);
   assert.match(bad({ ...plan, items: items.map((it) => (it.id === 'W2.2' ? { ...it, deps: ['W2.3'] } : it)) }), /绕成了圈/);
   assert.match(bad({ ...plan, items: items.map((it) => (it.id === 'W2.2' ? { ...it, status: 'doing' } : it)) }), /一次只做一项|还没做完/);
+  // a finished item with no record of what it took
+  assert.match(bad({ ...plan, items: items.map((it) => (it.id === 'W2.2' ? { ...it, spent: undefined } : it)) }), /W2\.2 完成了，但没记用时和用量/);
 });
