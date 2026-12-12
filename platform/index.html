@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>玩法工坊 · 动作冒险底座 + 玩法模块</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#">玩法工坊</a>
+    <nav><a href="#base">动作底座</a><a href="#mods">玩法模块</a><a href="#make">一句话生成</a><a href="#made">生成记录</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>动作冒险底座 + 玩法模块 = 你的游戏</h1>
+    <p>所有游戏共用一套白模动作冒险底座：跑、跳、攀、游、钩、打都做好了。在它上面接玩法模块，再用一句话让模型把它们拼成一个能通关的关卡。</p>
+    <div class="cta"><a class="btn primary" href="act/">进入白模试玩</a><a class="btn" href="#make">一句话生成</a></div>
+  </section>
+
+  <section id="base">
+    <h2>动作底座</h2>
+    <p class="lead">官方白模。它不是一款游戏，是每个游戏都站在上面的动作基础。物理、角色和世界的交互、自由第三人称镜头、战斗，都在这里调好。</p>
+    <div class="card wide" id="baseCard"></div>
+  </section>
+
+  <section id="mods">
+    <h2>玩法模块</h2>
+    <p class="lead">每个模块是一份数据加少量代码，接在底座上，自带测试。点“试玩”直接跳到测试场里那一区。</p>
+    <div class="grid" id="modGrid"></div>
+    <h3>规划中</h3>
+    <div class="grid small" id="planGrid"></div>
+  </section>
+
+  <section id="make">
+    <h2>一句话生成</h2>
+    <p class="lead">说一句愿望，DeepSeek 写出一份地牢说明；这里的程序检查它、证明能通关、搭出来，你就能玩。每一步都摊开给你看。</p>
+    <form id="makeForm" class="card">
+      <textarea id="wish" rows="2" placeholder="比如：沉在海底的古城，退潮时才露出回家的路" required></textarea>
+      <div class="row">
+        <input id="key" type="password" placeholder="DeepSeek API key（sk-…）" autocomplete="off" required>
+        <button class="btn primary" id="go">生成</button>
+      </div>
+      <p class="note">key 只存在这个浏览器里，只发给 api.deepseek.com。一次约 30~90 秒、¥0.03 左右。现在模型只会用机关和敌人；潮水、钩索、人物还没教给它。</p>
+    </form>
+  </section>
+
+  <section id="process" hidden></section>
+
+  <section id="made">
+    <h2>生成记录</h2>
+    <p class="lead">DeepSeek 按 10 句愿望写的地牢，每一轮的回答、检查和求解都留着。点开看过程，或者直接玩。</p>
+    <div class="grid" id="madeGrid"></div>
+  </section>
+</main>
+
+<footer class="wrap">白模底座用 three.js、Rapier 和 Quaternius 通用动画库（CC0），其余是这个项目自己写的。代码在 <a href="https://github.com/Coolnextai/game-loop-factory">GitHub</a>。</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
