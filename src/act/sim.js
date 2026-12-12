@@ -5,7 +5,7 @@ import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
-import { createMods } from './mods/index.js';
+import { createMods, stepMods } from './mods/index.js';
 import { createWorld } from './world.js';
 
 export const DT = 1 / 60;
@@ -46,7 +46,7 @@ export function run(sc, seconds, input = () => ({})) {
     sc.phys.step(DT);
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
     if (sc.mx) sc.mx.step(DT);
-    for (const m of sc.mods) m.step(DT, it);
+    stepMods(sc.mods, DT, it);
     sc.world.step();
     trace.push({
       t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet], vel: [...sc.ch.vel],

@@ -1,0 +1,168 @@
+// Gameplay module: things in a level that the world's state reads and changes (docs/21 3.5; plan W2.6).
+// They are spots in the level (level.js):
+//   { kind: 'pickup', id, at, item, n? } or { kind: 'pickup', id, at, gold }
+//        walked over: into the bag (gold: the wallet); a full bag leaves it lying there
+//   { kind: 'chest', id, at, yaw?, drops: [{ item, n? } | { gold }] }
+//        F in reach: opens, once; what it holds falls out in front of it as pickups (W2.7: a loot table rolls them)
+//   { kind: 'board', id, name?, at, yaw?, quests: [ids] }
+//        F in reach: the bounties posted there (the panel and the bounties: W2.10)
+//   { kind: 'gate', id, name?, at, yaw?, to, when?, lockedText? }
+//        a doorway into a dark wall: walked into while its condition (rules.js) holds, it takes the hero
+//        to `to` (another level: W2.12); while it does not, it says lockedText or 还进不去
+// A merchant is a person with a shop (mods/people.js).
+//
+// step(dt, intent), after the hero; intent.talkPressed (given to the module whose thing is nearest:
+// mods/index.js). events (this step): { type: 'earned', n, id } (gold picked up; items picked up are the
+// bag's got), { type: 'full', id, item } (left lying: the bag is full), { type: 'chest', id },
+// { type: 'board', id, quests }, { type: 'travel', id, to }, { type: 'gateLocked', id, text }.
+import { apply, checkCond, test, envOf } from '../rules.js';
+
+export const THINGS = {
+  reach: 2.2, // m between the hero's middle and a chest or a board: F works
+  pick: 1.1, // m: walked this near, a pickup is taken
+  chest: [1.0, 0.8, 0.7], board: [2.0, 2.2, 0.2], // m: what stands in the way
+  gate: { w: 2.4, h: 3.2, post: 0.4, deep: 0.6, zone: 0.9 }, // the opening's width and height, the posts, the wall behind, the trigger in front
+  spread: 1.1, // m in front of a chest its drops land
+};
+const hyp = (x, z) => Math.sqrt(x * x + z * z);
+const checkDrop = (d, items, where) => {
+  if (d.gold !== undefined) return Number.isInteger(d.gold) && d.gold > 0 ? [] : [`${where}: gold must be a whole number above 0`];
+  if (!items.has(d.item)) return [`${where}: no item ${d.item}`];
+  if (d.n !== undefined && !(Number.isInteger(d.n) && d.n > 0)) return [`${where}: n must be a whole number above 0`];
+  return [];
+};
+
+export function createThings({ phys, level, hero, combat = null, world, tune = {} }) {
+  if (!world) throw new Error('things need the world (its bag and wallet)');
+  const T = { ...THINGS, ...tune };
+  const spots = (k) => level.spots.filter((s) => s.kind === k).map((s) => ({ ...s }));
+  const pickups = spots('pickup').map((p) => ({ ...p, taken: false, placed: true }));
+  const chests = spots('chest').map((c) => ({ ...c, opened: false }));
+  const boards = spots('board').map((b) => ({ ...b, name: b.name || '悬赏板', quests: b.quests || [] }));
+  const gates = spots('gate').map((g) => ({ ...g, name: g.name || `通往${g.to}`, inside: false }));
+  const env = envOf({ world, combat });
+  const foes = combat ? new Set(combat.foes.map((f) => f.id)) : undefined;
+  const items = new Set(world.items.keys());
+  const bad = [
+    ...pickups.flatMap((p) => checkDrop(p, items, `pickup ${p.id}`)),
+    ...chests.flatMap((c) => (Array.isArray(c.drops) ? c.drops.flatMap((d, i) => checkDrop(d, items, `chest ${c.id}.drops[${i}]`)) : [`chest ${c.id}: drops is a list like [{ "item": "potion" }, { "gold": 10 }]`])),
+    ...gates.flatMap((g) => [...(g.to ? [] : [`gate ${g.id}: where does it go (to)?`]), ...(g.when ? checkCond(g.when, { foes, items }, `gate ${g.id}`) : [])]),
+    ...boards.flatMap((b) => (Array.isArray(b.quests) ? [] : [`board ${b.id}: quests is a list of bounty ids`])),
+  ];
+  if (bad.length) throw new Error(bad.join('; '));
+  const box = (tag, id, at, size, yaw, up = 0) => phys.addBox({ tag, id, nohook: true }, [at[0], at[1] + up, at[2]], [size[0] / 2, size[1] / 2, size[2] / 2], yaw);
+  for (const c of chests) box('chest', c.id, c.at, T.chest, c.yaw);
+  for (const b of boards) box('board', b.id, b.at, T.board, b.yaw);
+  // a gate: two posts, a lintel and a dark wall behind the opening; the opening is walked into
+  const G = T.gate;
+  const local = (g, x, z) => [g.at[0] + Math.cos(g.yaw) * x + Math.sin(g.yaw) * z, g.at[1], g.at[2] - Math.sin(g.yaw) * x + Math.cos(g.yaw) * z];
+  for (const g of gates) {
+    for (const s of [-1, 1]) box('gate', g.id, local(g, s * (G.w + G.post) / 2, 0), [G.post, G.h + 0.4, G.deep + 0.2], g.yaw);
+    box('gate', g.id, local(g, 0, 0), [G.w + 2 * G.post, 0.4, G.deep + 0.2], g.yaw, G.h);
+    box('gate', g.id, local(g, 0, -G.deep / 2), [G.w, G.h, 0.1], g.yaw);
+  }
+  const events = [];
+  const bag = world.bag;
+
+  const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
+  const dist = (x, up = 0.5) => { const m = mid(); return Math.abs(m[1] - (x.at[1] + up)) > 1.6 ? Infinity : hyp(x.at[0] - m[0], x.at[2] - m[2]); };
+  // a chest or a board in reach (an opened chest is done with)
+  const usable = () => [...chests.filter((c) => !c.opened), ...boards];
+  const nearest = () => {
+    let best = null; let bd = T.reach;
+    for (const x of usable()) { const d = dist(x); if (d <= bd) { best = x; bd = d; } }
+    return best;
+  };
+  // the hero's feet in a gate's opening (in front of its wall, between its posts)
+  const inGate = (g) => {
+    const dx = hero.feet[0] - g.at[0]; const dz = hero.feet[2] - g.at[2];
+    const x = Math.cos(g.yaw) * dx - Math.sin(g.yaw) * dz; const z = Math.sin(g.yaw) * dx + Math.cos(g.yaw) * dz;
+    return Math.abs(x) <= G.w / 2 && z >= -G.deep / 2 && z <= -G.deep / 2 + G.zone && Math.abs(hero.feet[1] - g.at[1]) < 1;
+  };
+  let full = null; // the pickup left lying, for the text
+
+  function take(p) {
+    if (p.gold !== undefined) {
+      apply([{ earn: p.gold }], env); p.taken = true;
+      events.push({ type: 'earned', n: p.gold, id: p.id, text: `捡到 ${p.gold} 金` });
+      return;
+    }
+    if (bag.give(p.item, p.n || 1, { id: p.id })) {
+      p.taken = true;
+      events.push({ type: 'picked', id: p.id, item: p.item, n: p.n || 1, text: `捡到${bag.def(p.item).name}${(p.n || 1) > 1 ? ` ×${p.n}` : ''}` });
+    } else if (full !== p.id) { full = p.id; events.push({ type: 'full', id: p.id, item: p.item, text: '背包满了，捡不起来' }); }
+  }
+  function open(c) {
+    c.opened = true;
+    events.push({ type: 'chest', id: c.id, text: '箱子打开了' });
+    // what it holds lands in front of it, spread across
+    const k = c.drops.length;
+    c.drops.forEach((d, i) => {
+      const x = (i - (k - 1) / 2) * 0.6;
+      pickups.push({ ...d, kind: 'pickup', id: `${c.id}-d${i}`, at: local({ at: c.at, yaw: c.yaw }, x, T.spread), taken: false, placed: false });
+    });
+  }
+
+  function readout() {
+    const n = nearest();
+    return {
+      near: n ? { id: n.id, kind: n.kind, name: n.kind === 'board' ? n.name : '箱子' } : null,
+      pickups: pickups.filter((p) => !p.taken).map((p) => p.id),
+      opened: chests.filter((c) => c.opened).map((c) => c.id),
+      gates: Object.fromEntries(gates.map((g) => [g.id, !g.when || test(g.when, env) ? 'open' : 'locked'])),
+      gold: world.state.wallet.gold, bag: bag.slots.length, size: bag.size,
+    };
+  }
+
+  return {
+    events, readout,
+    /** How near the hero is to what F would work on here (0: something is open), Infinity: nothing. */
+    reach() { const n = nearest(); return n ? dist(n) : Infinity; },
+    step(dt, intent = {}) {
+      events.length = 0;
+      for (const p of pickups) if (!p.taken && dist(p, 0.2) <= T.pick) take(p);
+      if (full && !pickups.some((p) => p.id === full && !p.taken && dist(p, 0.2) <= T.pick)) full = null;
+      if (intent.talkPressed) {
+        const n = nearest();
+        if (n?.kind === 'chest') open(n);
+        else if (n?.kind === 'board') events.push({ type: 'board', id: n.id, quests: [...n.quests], text: `${n.name}（悬赏在 W2.10 做）` });
+      }
+      for (const g of gates) {
+        const was = g.inside; g.inside = inGate(g);
+        if (!g.inside || was) continue;
+        if (!g.when || test(g.when, env)) events.push({ type: 'travel', id: g.id, to: g.to, text: `${g.name}` });
+        else events.push({ type: 'gateLocked', id: g.id, text: g.lockedText || '还进不去' });
+      }
+    },
+    reset() {
+      events.length = 0; full = null;
+      for (let i = pickups.length - 1; i >= 0; i--) if (!pickups[i].placed) pickups.splice(i, 1);
+      for (const p of pickups) p.taken = false;
+      for (const c of chests) c.opened = false;
+      for (const g of gates) g.inside = false;
+    },
+    text() {
+      const r = readout();
+      const purse = `钱 <b>${r.gold}</b> · 背包 ${r.bag}/${r.size}`;
+      if (full) return `${purse} · 背包满了，捡不起来`;
+      if (r.near) return `${purse} · ${r.near.name}：按 F ${r.near.kind === 'board' ? '看悬赏' : '打开'}`;
+      return purse;
+    },
+    /** What the view draws: pickups (bobbing), chests (lid up once opened), boards, gates (lit while open). */
+    shapes() {
+      const st = readout().gates;
+      return [
+        ...pickups.filter((p) => !p.taken).map((p) => ({ id: p.id, type: 'pickup', at: p.at, gold: p.gold !== undefined, kind: p.item && bag.has(p.item) ? bag.def(p.item).kind : null })),
+        ...chests.map((c) => ({ id: c.id, type: 'chest', at: c.at, yaw: c.yaw, size: T.chest, opened: c.opened })),
+        ...boards.map((b) => ({ id: b.id, type: 'board', at: b.at, yaw: b.yaw, size: T.board })),
+        ...gates.map((g) => ({ id: g.id, type: 'gate', at: g.at, yaw: g.yaw, gate: G, open: st[g.id] === 'open' })),
+      ];
+    },
+  };
+}
+
+export const MOD = {
+  id: 'things', name: '物件',
+  uses: (level) => level.spots.some((s) => ['pickup', 'chest', 'board', 'gate'].includes(s.kind)),
+  create: (ctx) => createThings(ctx),
+};

@@ -4,6 +4,11 @@
   "spawnYaw": 0,
   "killY": -20,
   "give": ["hook"],
+  "items": [
+    { "id": "potion", "name": "回春药", "kind": "consumable", "stack": 5, "value": 8, "use": [{ "heal": 5 }] },
+    { "id": "pelt", "name": "狼皮", "kind": "material", "stack": 10, "value": 4 },
+    { "id": "blade", "name": "铁刃", "kind": "gear", "slot": "weapon", "value": 30, "fight": { "dmgMul": "x1.3" } }
+  ],
   "pieces": [
     { "kind": "box", "id": "ground-s", "at": [0, -4, -30], "size": [120, 4, 60], "tag": "ground" },
     { "kind": "box", "id": "ground-s2", "at": [14, -4, 11], "size": [92, 4, 22], "tag": "ground" },
@@ -182,7 +187,15 @@
     { "kind": "sign", "id": "gym-stele", "name": "石碑", "at": [41, 0, 48], "yaw": 180,
       "text": "人物与文字：人物会说几句话，会给你东西，会记住你做过的一件事。碑文走近、面朝它就能读。" },
     { "kind": "label", "at": [41, 3.6, 41.5], "text": "人物：走近按 F 交谈（手机点“说”）" },
-    { "kind": "altar", "id": "gym-altar", "name": "选卡台", "at": [3.5, 0, -2], "yaw": 270, "reset": true }
+    { "kind": "altar", "id": "gym-altar", "name": "选卡台", "at": [3.5, 0, -2], "yaw": 270, "reset": true },
+    { "kind": "label", "at": [22, 3.8, 44], "text": "物件：走过去捡东西，按 F 开箱子、看悬赏板、和货郎说话" },
+    { "kind": "pickup", "id": "gym-pelts", "at": [15, 0, 41], "item": "pelt", "n": 3 },
+    { "kind": "pickup", "id": "gym-gold", "at": [16.5, 0, 41], "gold": 10 },
+    { "kind": "pickup", "id": "gym-potion", "at": [18, 0, 41], "item": "potion" },
+    { "kind": "chest", "id": "gym-chest", "at": [16, 0, 47], "yaw": 180, "drops": [{ "item": "potion", "n": 2 }, { "item": "blade" }, { "gold": 15 }] },
+    { "kind": "board", "id": "gym-board", "at": [22, 0, 49], "yaw": 180, "quests": ["q-pelts"] },
+    { "kind": "person", "id": "gym-peddler", "name": "货郎", "at": [27, 0, 46], "yaw": 180, "say": ["看看有什么要的？"], "shop": { "stock": [{ "item": "potion", "n": 5 }, { "item": "blade", "n": 1 }], "sell": 0.5 } },
+    { "kind": "gate", "id": "gym-gate-out", "name": "通往营地", "at": [31, 0, 49.6], "yaw": 180, "to": "camp", "when": { "has": "blade" }, "lockedText": "背包里没有铁刃，门不开（箱子里有一把）" }
   ],
   "views": {
     "start": { "at": [0, 0, -3], "yaw": 0, "name": "地形" },
@@ -193,6 +206,7 @@
     "hook": { "at": [0, 0, 44], "yaw": 0, "name": "钩索" },
     "tide": { "at": [-45, 0, -2], "yaw": 0, "name": "潮水" },
     "people": { "at": [38, 0, 36], "yaw": 0, "name": "人物" },
-    "cards": { "at": [3.5, 0, -4.2], "yaw": 0, "name": "选卡" }
+    "cards": { "at": [3.5, 0, -4.2], "yaw": 0, "name": "选卡" },
+    "things": { "at": [22, 0, 38], "yaw": 0, "name": "物件" }
   }
 }

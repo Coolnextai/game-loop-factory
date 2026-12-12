@@ -7,7 +7,8 @@
 // intent.talkPressed: the talk button (F), for the people module.
 //
 // A module: { id, name, uses(level), create({ phys, level, hero, combat, mechs }) }
-// and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()? }.
+// and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()?, reach()? }
+// (reach: a module that F works on; stepMods).
 // intent: the buttons a module may use (hook held, hookPressed, hookReleased) and aim ({ from, dir }:
 // the line through the crosshair) or aimAt (a point, for the headless player).
 // shapes(): what the view draws for it (modview.js): rings, the crosshair's mark, a rope.
@@ -15,8 +16,20 @@ import { MOD as tide } from './tide.js';
 import { MOD as hook } from './hook.js';
 import { MOD as people } from './people.js';
 import { MOD as cards } from './cards.js';
+import { MOD as things } from './things.js';
 
-export const MODS = [tide, hook, people, cards];
+export const MODS = [tide, hook, people, cards, things];
+
+/**
+ * Steps the modules. F (talkPressed) goes to one module only: the one whose thing is nearest (its
+ * reach(): 0 while it has something open, Infinity when nothing of it is in reach), so a merchant by
+ * a board, or a chest by an altar, does not open both.
+ */
+export function stepMods(mods, dt, intent) {
+  let to = null; let best = Infinity;
+  if (intent.talkPressed) for (const m of mods) { const d = m.reach ? m.reach() : Infinity; if (d < best) { best = d; to = m; } }
+  for (const m of mods) m.step(dt, m === to || !intent.talkPressed ? intent : { ...intent, talkPressed: false });
+}
 
 /** The modules this level uses, made for this scene. */
 export function createMods(ctx) {

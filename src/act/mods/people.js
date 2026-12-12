@@ -9,6 +9,8 @@
 //   { kind: 'person', id, name, at, yaw?, say: [lines], then?: [lines],
 //     give?: { item, name }, remember?: { on: 'type:id' | 'type', say: [lines] } }
 //   { kind: 'sign', id, name?, at, yaw?, size?, text }
+// A person with shop: { stock: [{ item, n }], buy?: 1, sell?: 0.5 } is a merchant: each talk with it
+// ends in its shop (the panel and buying and selling: W2.9); what it stocks must be items of the level.
 // remember.on names an event of the base: a mechanism's (break:wallId, open:doorId, unlock:doorId,
 // pickup:keyId, switch:switchId, press:plateId, checkpoint:id, goal), the fight's (down:foeId: a
 // foe felled), or the bare type (goal, drown).
@@ -20,6 +22,7 @@
 // step(dt, intent), after the hero, the fight and the mechanisms; intent.talkPressed.
 // events (this step): { type: 'talk', id, name } { type: 'give', id, item, text }
 //   { type: 'remember', id, on } { type: 'read', id, name } (the first time a sign is read)
+//   { type: 'shop', id, name } (a talk with a merchant ends)
 export const PEOPLE = {
   reach: 2.4, // m between the hero's middle and a person's: close enough to talk
   leave: 4, // m: walking that far off ends a talk
@@ -31,11 +34,17 @@ export const PEOPLE = {
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function createPeople({ phys, level, hero, combat = null, mechs = null, tune = {} }) {
+export function createPeople({ phys, level, hero, combat = null, mechs = null, world = null, tune = {} }) {
   const P = { ...PEOPLE, ...tune };
   const people = level.spots.filter((s) => s.kind === 'person').map((s) => ({ ...s, home: s.yaw, face: s.yaw, talked: false, seen: false, remarked: false }));
   const signs = level.spots.filter((s) => s.kind === 'sign').map((s) => ({ ...s, name: s.name || '碑文', size: s.size || P.sign, read: false }));
   for (const p of people) {
+    if (p.shop) {
+      const st = p.shop.stock;
+      if (!Array.isArray(st) || !st.length) throw new Error(`person ${p.id}: a shop needs stock: [{ item, n }]`);
+      for (const x of st) if (!world?.items.has(x.item)) throw new Error(`person ${p.id}: the shop stocks ${x.item}, no item of the level`);
+      for (const k of ['buy', 'sell']) if (p.shop[k] !== undefined && !(p.shop[k] > 0)) throw new Error(`person ${p.id}: shop.${k} must be above 0`);
+    }
     if (p.give && !mechs) throw new Error(`person ${p.id}: gives ${p.give.item}, but the scene has no mechanisms to hold it`);
     phys.addBox({ tag: 'person', id: p.id, nohook: true }, p.at, [P.body[0] / 2, P.body[1] / 2, P.body[2] / 2], p.yaw);
   }
@@ -76,6 +85,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, t
       if (p.give) { mechs.give(p.give.item); events.push({ type: 'give', id: p.id, item: p.give.item, text: `${p.name}给了你${p.give.name || p.give.item}` }); }
     }
     if (p.seen) p.remarked = true;
+    if (p.shop) events.push({ type: 'shop', id: p.id, name: p.name, text: `${p.name}的店（买卖在 W2.9 做）` });
   }
 
   /** For the tests and the HUD: who is in reach, the talk or sign open now, what has happened. */
@@ -92,6 +102,8 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, t
 
   return {
     events, readout,
+    /** How near the hero is to whom F would talk to (0 while a talk is open), Infinity: no one (mods/index.js). */
+    reach() { if (open?.kind === 'person') return 0; const p = nearest(people, P.reach); return p ? dist(p) : Infinity; },
     step(dt, intent = {}) {
       events.length = 0;
       const did = done();

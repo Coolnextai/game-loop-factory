@@ -9,12 +9,19 @@
 //   sign  a stone slab of `size` standing at `at`, facing `yaw`
 //   altar  a gold block of `size` (an altar's cards: mods/cards.js), its top cube turning while it is open;
 //          grey while its room's foes stand, grey with no top cube once spent
+//   pickup  a small thing bobbing and turning over the floor: a gold coin, or a cube coloured by what
+//           it is (a potion red, gear steel, a material tan, a quest item violet) (mods/things.js)
+//   chest   a brown box of `size`, its lid up once opened
+//   board   a wooden board on two posts with notes pinned on it
+//   gate    a stone frame round a wall of the opening's size: blue while it can be walked into, dark while not
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import * as THREE from 'three';
 import { createFigure } from './figure.js';
 
-const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478', altar: '#d4a73c', altarOff: '#6f675a' };
+const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478', altar: '#d4a73c', altarOff: '#6f675a',
+  gold: '#e0b840', consumable: '#e05a6a', gear: '#8fb3d9', material: '#b09a7a', quest: '#c78ae0', chest: '#8a5a2b', lid: '#6e4520',
+  wood: '#9a7a4e', note: '#efe6cf', stone: '#7d7a74', gateOpen: '#5b8fd6', gateShut: '#3a3d42' };
 
 export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
   const list = mods.filter((m) => m.shapes);
@@ -48,6 +55,27 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
       const block = new THREE.Mesh(new THREE.BoxGeometry(...s.size), on); block.position.y = s.size[1] / 2; g.add(block);
       const top = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), on); top.position.y = s.size[1] + 0.45; g.add(top);
       Object.assign(g.userData, { top, block, on, off });
+    } else if (s.type === 'pickup') {
+      const m = s.gold ? new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 16), flat(COLORS.gold)) : new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), flat(COLORS[s.kind] || COLORS.material));
+      if (s.gold) m.rotation.x = Math.PI / 2;
+      g.add(m); g.userData.thing = m;
+    } else if (s.type === 'chest') {
+      const [w, h, d] = s.size;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.7, d), flat(COLORS.chest)); body.position.y = h * 0.35; g.add(body);
+      const hinge = new THREE.Group(); hinge.position.set(0, h * 0.7, -d / 2); g.add(hinge);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.3, d), flat(COLORS.lid)); lid.position.set(0, h * 0.15, d / 2); hinge.add(lid);
+      g.userData.hinge = hinge;
+    } else if (s.type === 'board') {
+      const [w, h, d] = s.size;
+      for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.12), flat(COLORS.wood)); post.position.set(x, h / 2, -0.04); g.add(post); }
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.5, d), flat(COLORS.wood)); plank.position.y = h * 0.7; g.add(plank);
+      for (const [x, y] of [[-0.5, 0.78], [0.05, 0.66], [0.55, 0.76]]) { const note = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.02), flat(COLORS.note)); note.position.set(x, h * y, d / 2 + 0.01); g.add(note); }
+    } else if (s.type === 'gate') {
+      const G = s.gate; const stone = flat(COLORS.stone);
+      for (const k of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(G.post, G.h + 0.4, G.deep + 0.2), stone); post.position.set(k * (G.w + G.post) / 2, (G.h + 0.4) / 2, 0); g.add(post); }
+      const top = new THREE.Mesh(new THREE.BoxGeometry(G.w + 2 * G.post, 0.4, G.deep + 0.2), stone); top.position.y = G.h + 0.2; g.add(top);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(G.w, G.h, 0.1), flat(COLORS.gateShut)); wall.position.set(0, G.h / 2, -G.deep / 2); g.add(wall);
+      Object.assign(g.userData, { wall, lit: flat(COLORS.gateOpen), shut: wall.material });
     }
     return g;
   }
@@ -81,6 +109,17 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
           u.block.material = u.top.material = lit ? u.on : u.off;
           u.top.visible = s.state !== 'spent';
           u.top.rotation.y += s.open ? 0.08 : lit ? 0.01 : 0;
+        } else if (s.type === 'pickup') {
+          g.position.set(s.at[0], s.at[1] + 0.35 + 0.08 * Math.sin(clock * 3 + s.at[0]), s.at[2]);
+          g.rotation.y += dt * 2;
+        } else if (s.type === 'chest') {
+          g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+          const want = s.opened ? -1.9 : 0; const h = g.userData.hinge; h.rotation.x += (want - h.rotation.x) * Math.min(1, dt * 6);
+        } else if (s.type === 'board') {
+          g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+        } else if (s.type === 'gate') {
+          g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+          g.userData.wall.material = s.open ? g.userData.lit : g.userData.shut;
         } else if (s.type === 'person' || s.type === 'sign') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           g.userData.fig?.update({ pose: 'idle', speed: 0, t: clock, acc: 0, turn: 0, armed: false }, dt, null);

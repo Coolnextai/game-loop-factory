@@ -5,6 +5,7 @@
 //   node scripts/act-shot.mjs <out dir> --only tide      (the tide pool in the test field, diving)
 //   node scripts/act-shot.mjs <out dir> --only hook      (the hook course in the test field)
 //   node scripts/act-shot.mjs <out dir> --only people    (the people's yard in the test field: talk, gate, stele)
+//   node scripts/act-shot.mjs <out dir> --only things    (the things area: pickups, the chest, the gate, the board, the peddler)
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -204,6 +205,35 @@ if (only?.includes('people')) {
   await put([37.5, 0, 37.4], 0); await cam(0.35, 0.18, 5); await wait(500);
   await F(); await wait(150); await shot('people-remember');
   console.log('the keeper:', JSON.stringify((await ppl()).open));
+}
+if (only?.includes('things')) {
+  // the things area in the test field, with key presses: walked over the pelts, the gold and a potion
+  // (into the bag and the wallet); the gate tried without the blade (locked); the chest opened at F (its
+  // lid up, what it held at the hero's feet); the gate again with the blade (open: blue); the board and
+  // the peddler at F (the bus says board and shop)
+  const put = (at, yaw) => page.evaluate(([p, y]) => { window.__act.ch.teleport(p, y); }, [at, yaw]);
+  const cam = (yaw, pitch, dist) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
+  const until = (fn, ms = 8000) => page.waitForFunction(fn, null, { timeout: ms });
+  const th = () => page.evaluate(() => window.__act.mods.find((m) => m.id === 'things').readout());
+  const F = async () => { await page.keyboard.press('KeyF'); await wait(250); };
+  const heard = () => page.evaluate(() => (window.__heard || []).slice());
+  await page.evaluate(() => { window.__heard = []; window.__act.world.on('*', (e) => window.__heard.push(e.type)); });
+  await goTo('things'); await wait(300);
+  // (W goes where the view looks: the view straight along the way while walking)
+  await put([15, 0, 38], 0); await cam(0, 0.2, 5); await wait(300);
+  await page.keyboard.down('KeyW'); await until(() => window.__act.ch.feet[2] > 41.3, 6000); await page.keyboard.up('KeyW');
+  await put([16.5, 0, 39], 0); await page.keyboard.down('KeyW'); await until(() => window.__act.ch.feet[2] > 41.3, 6000); await page.keyboard.up('KeyW');
+  await put([18, 0, 39], 0); await page.keyboard.down('KeyW'); await until(() => window.__act.ch.feet[2] > 41.3, 6000); await page.keyboard.up('KeyW');
+  await wait(300); await cam(0.5, 0.25, 5); await shot('things-picked');
+  console.log('picked:', JSON.stringify(await th()));
+  await put([31, 0, 46], 0); await cam(0, 0.2, 5); await wait(300);
+  await page.keyboard.down('KeyW'); await wait(1200); await page.keyboard.up('KeyW'); await wait(300); await shot('things-gate-locked');
+  await put([16, 0, 45.4], 0); await cam(0.4, 0.3, 4.5); await wait(400); await F(); await wait(800); await shot('things-chest');
+  await put([31, 0, 46], 0); await cam(0, 0.2, 5); await wait(300);
+  await page.keyboard.down('KeyW'); await wait(1200); await page.keyboard.up('KeyW'); await wait(300); await shot('things-gate-open');
+  await put([22, 0, 47.3], 0); await cam(0.3, 0.2, 5); await wait(300); await F();
+  await put([27, 0, 44.6], 0); await cam(0.3, 0.2, 5); await wait(300); await F(); await F(); await shot('things-peddler');
+  console.log('the bus heard:', JSON.stringify((await heard()).filter((t) => ['got', 'earned', 'chest', 'gateLocked', 'travel', 'board', 'talked', 'shop'].includes(t))), 'bag:', JSON.stringify(await page.evaluate(() => window.__act.world.state.bag)));
 }
 if (only?.includes('hook')) {
   // the hook course in the test field (the hero has the hook from the start), with key presses: the gap

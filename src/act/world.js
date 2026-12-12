@@ -20,11 +20,18 @@
 //   used        { item }                          a consumable is used (items.js)
 //   dropped     { item, n }                       something is thrown out of the bag
 //   equipped, unequipped { item, slot }            gear put on, taken off
+//   earned      { n, id }                         gold picked up (mods/things.js)
+//   chest       { id }                            a chest opened                 counted as chest:<id>
+//   board       { id, quests }                    a bounty board looked at
+//   travel      { id, to }                        a gate walked into while it is open
+//   gateLocked  { id }                            a gate walked into while it is not
+//   shop        { person }                        a talk with a merchant ends: its shop (W2.9)
 // Anything may also emit its own (emit(type, fields)).
 import { itemTable, createBag, createEquip } from './items.js';
 import { createModifiers } from './modifiers.js';
 
-const KEY = { 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
+const THING_EVENTS = new Set(['earned', 'chest', 'board', 'travel', 'gateLocked']);
+const KEY = { chest: 'id', 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
 
 export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, body: null, charm: null }, flags: {}, quests: {} });
 
@@ -74,7 +81,10 @@ export function createWorld({ meta = emptyMeta(), items = [], hero = null, comba
     if (m.id === 'people' && e.type === 'talk') emit('talked', { person: e.id, name: e.name });
     else if (m.id === 'people' && e.type === 'give') emit('got', { item: e.item, n: 1, from: e.id });
     else if (m.id === 'people' && e.type === 'read') emit('read', { id: e.id, name: e.name });
+    else if (m.id === 'people' && e.type === 'shop') emit('shop', { person: e.id });
     else if (m.id === 'cards' && (e.type === 'card' || e.type === 'altar-ready')) emit(e.type, { id: e.id });
+    // things: what is picked up is already the bag's got
+    else if (m.id === 'things' && THING_EVENTS.has(e.type)) { const { text, ...rest } = e; emit(e.type, rest); }
   };
 
   // what a consumable's effects need: the state, the bus, healing the hero

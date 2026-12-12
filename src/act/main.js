@@ -12,7 +12,7 @@ import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
-import { createMods } from './mods/index.js';
+import { createMods, stepMods } from './mods/index.js';
 import { createWorld } from './world.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
@@ -55,7 +55,7 @@ world.attach({ combat: cb, mechs: mx, mods });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods });
-const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.id === 'people' || m.id === 'cards') });
+const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.id === 'people' || m.id === 'cards' || m.id === 'things') });
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };
 let prevFeet = [...ch.feet];
 const prevOf = new Map(cb.fighters.map((f) => [f, [...f.ch.feet]]));
@@ -148,7 +148,8 @@ function frame(now) {
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    for (const m of mods) { m.step(DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, aim: cam.aimRay() }); mechEvents.push(...m.events); }
+    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, aim: cam.aimRay() });
+    for (const m of mods) mechEvents.push(...m.events);
     world.step();
     edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, flick: 0 };
     acc -= DT;

@@ -38,7 +38,10 @@
 //                                 floats over its head. give: what it hands over at the end of the
 //                                 first talk (a key the doors know, or the hook)
 //     { kind: 'sign', id, name?, at, yaw?, size?, text }   a stele, a note: read by walking up to it
+//       (a person with shop: { stock: [{ item, n }], buy?, sell? } is a merchant: mods/people.js)
+//     { kind: 'pickup' | 'chest' | 'board' | 'gate', ... }   things the world's state reads (mods/things.js)
 //   ],
+//   items: [item definitions] (items.js), for the bag
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
 // }
 // `at` is the center of a piece's bottom face; yaw is in degrees around +y.
@@ -52,7 +55,7 @@ export const MECH_SIZES = {
 };
 
 /** The kinds of spot the gameplay modules read. */
-export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar']);
+export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar', 'pickup', 'chest', 'board', 'gate']);
 
 function rotY([x, y, z], yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
@@ -122,6 +125,8 @@ export function buildLevel(spec) {
       }
       if (p.kind === 'sign' && !p.text) throw new Error(`sign ${s.id}: needs a text`);
       if (p.kind === 'altar') out.labels.push({ at: [at[0], at[1] + 1.9, at[2]], text: p.name || '选卡台' });
+      if (p.kind === 'board') out.labels.push({ at: [at[0], at[1] + 2.7, at[2]], text: p.name || '悬赏板' });
+      if (p.kind === 'gate') out.labels.push({ at: [at[0], at[1] + 4.1, at[2]], text: p.name || `通往${p.to}` });
     } else if (MECH_SIZES[p.kind] !== undefined) {
       if (!p.id) throw new Error(`a ${p.kind} needs an id`);
       if (out.mechs.some((m) => m.id === p.id)) throw new Error(`two mechanisms are called ${p.id}`);
