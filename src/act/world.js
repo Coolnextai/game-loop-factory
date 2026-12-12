@@ -19,16 +19,19 @@
 //   unlock open close press release switch checkpoint goal goalLocked   { id, name, at? } from the mechanisms
 //   used        { item }                          a consumable is used (items.js)
 //   dropped     { item, n }                       something is thrown out of the bag
+//   equipped, unequipped { item, slot }            gear put on, taken off
 // Anything may also emit its own (emit(type, fields)).
-import { itemTable, createBag } from './items.js';
+import { itemTable, createBag, createEquip } from './items.js';
+import { createModifiers } from './modifiers.js';
 
 const KEY = { 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
 
 export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, body: null, charm: null }, flags: {}, quests: {} });
 
 // Made before the systems (their conditions read its state), then attach()ed to them. items: the
-// level's or game's item definitions (items.js); the world's bag holds them in state.bag.
-export function createWorld({ meta = emptyMeta(), items = [] } = {}) {
+// level's or game's item definitions (items.js); the world's bag holds them in state.bag. With the
+// hero (and its fighter), the world keeps the hero's one modifier list (cards and gear) and what it wears.
+export function createWorld({ meta = emptyMeta(), items = [], hero = null, combat: fight = null } = {}) {
   const state = { ...meta, counts: {} };
   const table = itemTable(items);
   const events = []; // this step's, and what was emitted since the last step (a potion drunk from the bag)
@@ -77,9 +80,11 @@ export function createWorld({ meta = emptyMeta(), items = [] } = {}) {
   // what a consumable's effects need: the state, the bus, healing the hero
   const heal = (n) => { const h = combat?.hero; if (h && h.hp > 0) h.hp = Math.min(h.hpMax, h.hp + n); };
   const bag = createBag({ state, items: table, emit, env: () => ({ state, emit, heal }) });
+  const modifiers = hero ? createModifiers({ hero, combat: fight }) : null;
+  const equip = createEquip({ state, bag, items: table, modifiers, emit });
 
   return {
-    state, events, emit, bag, heal, items: table,
+    state, events, emit, bag, equip, modifiers, heal, items: table,
     /** the systems whose events come onto the bus */
     attach(sys) {
       ({ combat = null, mechs = null, mods = [] } = sys);

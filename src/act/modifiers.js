@@ -50,8 +50,12 @@ export function createModifiers({ hero, combat = null }) {
     }
     Object.assign(hero.T, move);
     if (H) {
+      // blood keeps its share of the most: armour put on in the middle of a fight brings its share,
+      // and taking it off and on again gives none back
+      const was = H.hpMax;
       Object.assign(H, fight);
-      H.stamina = Math.min(H.stamina, H.staminaMax); H.hp = Math.min(H.hp, H.hpMax);
+      H.stamina = Math.min(H.stamina, H.staminaMax);
+      if (H.hpMax !== was && H.hp > 0) H.hp = Math.min(H.hpMax, H.hp * H.hpMax / was);
     }
   }
 
@@ -66,7 +70,8 @@ export function createModifiers({ hero, combat = null }) {
       list.push(m); apply();
     },
     remove(id) { const i = list.findIndex((x) => x.id === id); if (i >= 0) { list.splice(i, 1); apply(); } },
-    clear() { list.length = 0; apply(); },
+    /** Takes every modifier off, or only those from one source ('card'). */
+    clear(from) { for (let i = list.length - 1; i >= 0; i--) if (!from || list[i].from === from) list.splice(i, 1); apply(); },
     has: (id) => list.some((x) => x.id === id),
   };
 }

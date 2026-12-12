@@ -23,7 +23,8 @@ export const CARD_RULES = { reach: 2.4, offer: 3, size: [1.2, 1, 1.2] };
 
 export function createCards({ phys, level, hero, combat = null, world = null, tune = {} }) {
   const R = { ...CARD_RULES, ...tune };
-  const modifiers = createModifiers({ hero, combat });
+  const modifiers = world?.modifiers || createModifiers({ hero, combat }); // the hero's one list: cards and gear (world.js)
+  const held = () => modifiers.list.filter((m) => m.from === 'card');
   const pool = new Map([...CARDS, ...(level.cards || [])].map((c) => [c.id, c]));
   const altars = level.spots.filter((s) => s.kind === 'altar').map((s, n) => ({ ...s, used: 0, n }));
   for (const a of altars) phys.addBox({ tag: 'altar', id: a.id, nohook: true }, a.at, R.size.map((v) => v / 2), a.yaw);
@@ -55,7 +56,7 @@ export function createCards({ phys, level, hero, combat = null, world = null, tu
         title: open.altar.name || '选一张卡',
         options: [...open.options.map((c) => ({ id: c.id, name: c.name, text: c.text })), ...(open.reset ? [{ id: 'clear', name: '清掉所有卡', text: '回到底座本来的样子' }] : [])],
       },
-      cards: modifiers.list.map((m) => ({ id: m.id, name: m.name })),
+      cards: held().map((m) => ({ id: m.id, name: m.name })),
     };
   }
 
@@ -72,7 +73,7 @@ export function createCards({ phys, level, hero, combat = null, world = null, tu
       const a = near();
       if (a && talkPressed && stateOf(a) === 'ready') {
         const options = offerOf(a);
-        if (options.length) open = { altar: a, options, reset: !!a.reset && modifiers.list.length > 0 };
+        if (options.length) open = { altar: a, options, reset: !!a.reset && held().length > 0 };
       }
     },
     /** Picks option i of the open choice; false when there is none. */
@@ -84,18 +85,18 @@ export function createCards({ phys, level, hero, combat = null, world = null, tu
         modifiers.add({ ...c, from: 'card' });
         events.push({ type: 'card', id: c.id, text: `拿到卡：${c.name}` });
       } else if (open.reset && i === n) {
-        modifiers.clear();
+        modifiers.clear('card');
         events.push({ type: 'cards-cleared', text: '卡都清掉了' });
       } else return false;
       open.altar.used += 1; open = null;
       return true;
     },
     cancel() { open = null; },
-    /** The level as it starts: no cards held, every altar unused. */
-    reset() { modifiers.clear(); open = null; events.length = 0; for (const a of altars) { a.used = 0; a.was = stateOf(a); } },
+    /** The level as it starts: no cards held (gear stays on), every altar unused. */
+    reset() { modifiers.clear('card'); open = null; events.length = 0; for (const a of altars) { a.used = 0; a.was = stateOf(a); } },
     text() {
-      const held = modifiers.list.map((m) => m.name).join('、');
-      return held ? `卡：<b>${held}</b>` : near() ? '卡：走到选卡台前按 F 选一张' : '';
+      const names = held().map((m) => m.name).join('、');
+      return names ? `卡：<b>${names}</b>` : near() ? '卡：走到选卡台前按 F 选一张' : '';
     },
     /** Each altar's state, for checks and the player: { id: 'ready' | 'locked' | 'spent' }. */
     states() { return Object.fromEntries(altars.map((a) => [a.id, stateOf(a)])); 

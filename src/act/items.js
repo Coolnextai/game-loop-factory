@@ -70,12 +70,13 @@ export function createBag({ state, items = new Map(), size = BAG_SIZE, emit = ()
     }
     return true;
   }
-  function give(id, n = 1) {
+  // quiet: back from being worn, not newly got (no got event, nothing counted for a bounty)
+  function give(id, n = 1, { quiet = false } = {}) {
     if (!fits([[id, n]])) return false;
     let left = n; const st = stackOf(id);
     for (const s of slots) if (s.item === id && s.n < st && left > 0) { const k = Math.min(st - s.n, left); s.n += k; left -= k; }
     while (left > 0) { const k = Math.min(st, left); slots.push({ item: id, n: k }); left -= k; }
-    emit('got', { item: id, n });
+    if (!quiet) emit('got', { item: id, n });
     return true;
   }
   function take(id, n = 1) {
@@ -108,4 +109,45 @@ export function createBag({ state, items = new Map(), size = BAG_SIZE, emit = ()
     },
   };
   return bag;
+}
+
+/**
+ * What the hero wears (docs/21 3.4; plan W2.5): three slots over state.equip, each worn item one
+ * modifier on the hero's list (modifiers.js), so its numbers change while it is on and come back
+ * when it is off. Gear comes out of the bag to be worn and goes back into it when taken off (what
+ * was worn in that slot before swaps with it). Gear already worn in the state (a save) is put on
+ * at once. Events: equipped { item, slot }, unequipped { item, slot }.
+ */
+export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
+  const slots = state.equip;
+  const modOf = (slot, d) => ({ id: `gear:${slot}`, name: d.name, from: 'gear', move: d.move, fight: d.fight });
+  const wear = (slot, id) => { slots[slot] = id; if (id) modifiers?.add(modOf(slot, items.get(id))); else modifiers?.remove(`gear:${slot}`); };
+  for (const slot of SLOTS) {
+    const id = slots[slot] ?? null;
+    if (id && items.get(id)?.kind !== 'gear') throw new Error(`worn ${slot}: no gear ${id}`);
+    if (id && items.get(id).slot !== slot) throw new Error(`worn ${slot}: ${id} goes in ${items.get(id).slot}`);
+    wear(slot, id);
+  }
+  return {
+    slots,
+    /** Puts on gear from the bag; what was in its slot goes back into the bag. false if it is not gear or not in the bag. */
+    put(id) {
+      const d = items.get(id);
+      if (d?.kind !== 'gear' || bag.count(id) < 1) return false;
+      const old = slots[d.slot];
+      bag.take(id, 1);
+      if (old) { bag.give(old, 1, { quiet: true }); emit('unequipped', { item: old, slot: d.slot }); } // a slot was just freed
+      wear(d.slot, id);
+      emit('equipped', { item: id, slot: d.slot });
+      return true;
+    },
+    /** Takes off what is in a slot, back into the bag. false if nothing is there or the bag is full. */
+    off(slot) {
+      const id = slots[slot];
+      if (!id || !bag.give(id, 1, { quiet: true })) return false;
+      wear(slot, null);
+      emit('unequipped', { item: id, slot });
+      return true;
+    },
+  };
 }
