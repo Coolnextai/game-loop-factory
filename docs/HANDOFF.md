@@ -157,3 +157,5 @@
 
 - DeepSeek 价格表在 `src/providers/deepseek.js` 的 `PRICES`，需要人工和官网同步。
 - 在云端会话里嵌套运行 `claude -p` 会用掉账号的用量（和当前会话共用一个上限），别拿它做批量测试。
+
+平台（2026-12-12 起）：玩法工坊，静态网站（`platform/`，`docs/18`）：底座和玩法模块的试玩、浏览器里一句话生成地牢、生成记录。`node scripts/platform-build.mjs site --serve` 本地看；推到 main 时由 `.github/workflows/platform.yml` 发布到 GitHub Pages（要先在仓库设置里打开 Pages）。

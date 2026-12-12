@@ -69,3 +69,5 @@ footer { color: var(--mute); font-size: 13px; padding: 48px 20px 40px; }
   .card.wide, .proc { grid-template-columns: 1fr; }
   .row { flex-direction: column; }
 }
+.steps ul li { border: 0; padding: 0; margin: 0; }
+.steps ul li::before { display: none; }
