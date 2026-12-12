@@ -26,6 +26,8 @@
 //   travel      { id, to }                        a gate walked into while it is open
 //   gateLocked  { id }                            a gate walked into while it is not
 //   shop        { person }                        a talk with a merchant ends: its shop (W2.9)
+//   bought      { item, gold, from }              bought from a merchant (shop.js)
+//   sold        { item, gold, to }                sold to a merchant (shop.js)
 // Anything may also emit its own (emit(type, fields)).
 import { itemTable, createBag, createEquip } from './items.js';
 import { createModifiers } from './modifiers.js';

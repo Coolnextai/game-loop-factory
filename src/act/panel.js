@@ -111,17 +111,19 @@ export function describeEffects(list = [], items = new Map()) {
     : e.take ? `交出${nm(e.take)}${(e.n || 1) > 1 ? ` ×${e.n}` : ''}` : e.say ? e.say : null)).filter(Boolean);
 }
 
+// what an item is, in lines: its kind, what it changes or does, its text (worth: the price line or none)
+const itemLines = (d, items, worth = d.value ? `价值 ${d.value} 金` : null) => [
+  KIND_NAMES[d.kind] + (d.slot ? ` · ${SLOT_NAMES[d.slot]}` : ''),
+  ...describeChanges(d), ...describeEffects(d.use, items), d.text, worth,
+];
+
 /**
  * The bag panel (A4, A7): the three slots worn, the bag's slots, the purse; put on, take off, use,
  * throw away. world: world.js (bag, equip, state, items).
  */
 export function bagPanel(world) {
   const { bag, equip, items } = world;
-  const lines = (d) => [
-    KIND_NAMES[d.kind] + (d.slot ? ` · ${SLOT_NAMES[d.slot]}` : ''),
-    ...describeChanges(d), ...describeEffects(d.use, items),
-    d.text, d.value ? `价值 ${d.value} 金` : null,
-  ];
+  const lines = (d) => itemLines(d, items);
   return {
     title: '背包',
     info: () => `钱 ${world.state.wallet.gold}　${bag.slots.length}/${bag.size} 格`,
@@ -151,6 +153,41 @@ export function bagPanel(world) {
       if (id === 'wear') return equip.put(c.item) ? '' : `穿不上${d.name}`;
       if (id === 'use') return bag.use(c.item) ? '' : `现在用不了${d.name}`;
       if (id === 'drop') return bag.drop(c.item, c.n) ? '' : `扔不掉${d.name}`;
+      return '';
+    },
+  };
+}
+
+/**
+ * A merchant's shop panel (A3, A10): what it sells, with the price and how many are left; the bag's
+ * things, with what it pays; buy one, sell one. shop: shop.js. What cannot be done says why
+ * (not enough gold, the bag full, sold out, a quest item).
+ */
+export function shopPanel(world, shop) {
+  const { bag, items } = world;
+  return {
+    title: `${shop.name}的店`,
+    info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
+    sections: () => {
+      const mine = bag.slots.map((s) => { const p = shop.sellPrice(s.item); return { name: items.get(s.item).name, n: s.n, sub: p ? `卖 ${p} 金` : '不收', item: s.item, sell: true }; });
+      return [
+        { title: '买', kind: 'grid', cols: 3, cells: shop.stock().map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} 金 · 剩 ${x.n}` : '卖完了', item: x.item, buy: true })) },
+        { title: '卖', kind: 'grid', cols: 5, cells: mine.length ? mine : [{ name: '背包是空的', empty: true }] },
+      ];
+    },
+    detail(c) {
+      if (c.empty) return null;
+      const d = items.get(c.item);
+      if (c.buy) {
+        const x = shop.stock().find((y) => y.item === c.item);
+        return { name: d.name, lines: [...itemLines(d, items, `买价 ${x.price} 金`), x.n ? `还剩 ${x.n}` : '卖完了'], actions: [{ id: 'buy', label: `买（${x.price} 金）` }] };
+      }
+      const no = shop.whyNotSell(c.item); const p = shop.sellPrice(c.item);
+      return { name: d.name, lines: [...itemLines(d, items, p ? `卖价 ${p} 金` : null), no], actions: no ? [] : [{ id: 'sell', label: `卖（${p} 金）` }] };
+    },
+    act(c, id) {
+      if (id === 'buy') return shop.buy(c.item);
+      if (id === 'sell') return shop.sell(c.item);
       return '';
     },
   };

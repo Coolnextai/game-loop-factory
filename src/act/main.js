@@ -22,7 +22,7 @@ import { createHud } from './hud.js';
 import { createFeelPanel } from './feel.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
-import { createPanel, bagPanel } from './panel.js';
+import { createPanel, bagPanel, shopPanel } from './panel.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -172,6 +172,9 @@ function frame(now) {
     if (e.type === 'guardBreak' && e.to === 'hero') hud.flash('防被破了');
     if (e.type === 'drown' && e.to === 'hero') hud.flash('淹没了…');
   }
+  // a talk with a merchant ends: its shop opens (a panel: the game waits)
+  const shopEv = mechEvents.find((e) => e.type === 'shop');
+  if (shopEv && !panel.isOpen() && peopleMod?.shop(shopEv.id)) panel.open(shopPanel(world, peopleMod.shop(shopEv.id)));
   for (const e of mechEvents) {
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
     if (text) hud.flash(text);
