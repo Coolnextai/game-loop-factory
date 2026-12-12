@@ -15,19 +15,17 @@ const h = (tag, attrs = {}, ...kids) => {
 };
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* a sandbox */ } } };
 
-// ---- the base and the modules (the test field's spots: src/act/levels/gym.json views)
-const BASE_SPOTS = [['start', '地形'], ['water', '水'], ['movers', '移动平台'], ['fight', '战斗']];
+// ---- the base (what every game stands on; a game turns on what it needs) and the gameplay on top
+const BASE_SPOTS = [['start', '地形'], ['water', '水'], ['movers', '移动平台'], ['fight', '战斗'], ['mechs', '机关'], ['hook', '钩索'], ['people', '人物']];
 const MODULES = [
-  { name: '机关与地牢', img: 'img/dungeon-overview.jpg', text: '门、钥匙、开关、压板、推箱、可破坏的墙、存档点。一座地牢写成一份说明，程序证明每道锁都绕不过去、能通关，再搭出来。', play: [['机关区', 'act/?view=mechs'], ['地牢', 'act/?level=dungeons']] },
-  { name: '潮水涨落', img: 'img/tide.jpg', text: '水面按时间或水闸涨落：满潮时游上够不着的高台，低潮时露出被淹的路，也能潜过淹没的洞。', play: [['试玩', 'act/?view=tide']] },
-  { name: '钩索', img: 'img/hook.jpg', text: '什么都能钩：按住瞄准、松开射出。拉的途中随时松手，速度留着，能接跳、空中劈、再钩下一处。', play: [['试玩', 'act/?view=hook']] },
-  { name: '人物与文字', img: 'img/people.jpg', text: '人物会说几句话、给你东西、记住你做过的一件事；碑文走近、面朝它就读。', play: [['试玩', 'act/?view=people']] },
+  { name: '肉鸽选卡', tag: '在做', img: 'img/cards.jpg', text: '清完一个房间三选一张卡，越打越强。卡就是改底座的数：羽落、月面（失重感）、二段跳、疾风、飞索、重手……现在能在选卡台试每一张。', play: [['选卡台', 'act/?view=cards']] },
+  { name: '机关地牢', tag: '已有', img: 'img/dungeon-overview.jpg', text: '门、钥匙、开关、压板、推箱、可破坏的墙。一座地牢写成一份说明，程序证明每道锁都绕不过去、能通关，再搭出来。', play: [['地牢', 'act/?level=dungeons']] },
 ];
 const PLANNED = [
+  ['营地、商店、悬赏', '打出钱和装备，回营地找商人买卖、接悬赏，再进更难的地牢。'],
   ['首领战', '多阶段的大首领，以后可以几个人一起打。'],
   ['搜打撤', '进图搜刮、打怪，带着东西活着撤出去。'],
   ['捉精灵', '削弱、投掷、收进图鉴，带着它们一起打。'],
-  ['肉鸽选卡', '每过一关三选一，强化叠起来，越打越强。'],
   ['建造与塔防', '建自己的家，摆防御塔，守住一波波怪。'],
 ];
 
@@ -35,14 +33,14 @@ $('#baseCard').append(
   h('img', { src: 'img/fight.jpg', alt: '白模底座：战斗' }),
   h('div', { class: 'body' },
     h('h4', {}, '白模动作冒险底座'),
-    h('p', {}, '走、跑、冲刺、跳、蹲、攀爬、游泳和潜水、滑行；轻重连击、翻滚、格挡弹开、锁定，四种敌人。能力表写明跳多高、多远，生成关卡时拿它证明走得通。'),
+    h('p', {}, '走、跑、冲刺、跳、蹲、攀爬、游泳潜水、滑行、钩索；轻重连击、翻滚、格挡弹开、锁定，四种敌人；机关、水、会说话的人物。每个游戏按需要开哪些，能力表写明跳多高、多远，生成时拿它证明走得通。'),
     BASE_SPOTS.map(([v, n]) => h('a', { class: 'btn', href: `act/?view=${v}` }, n)),
     h('a', { class: 'btn primary', href: 'act/' }, '全部'),
   ),
 );
 $('#modGrid').append(...MODULES.map((m) => h('div', { class: 'card' },
   h('img', { src: m.img, alt: m.name, loading: 'lazy' }),
-  h('div', { class: 'body' }, h('h4', {}, m.name), h('p', {}, m.text), m.play.map(([n, u]) => h('a', { class: 'btn', href: u }, n))),
+  h('div', { class: 'body' }, h('h4', {}, m.name, ' ', h('span', { class: 'tag' }, m.tag)), h('p', {}, m.text), m.play.map(([n, u]) => h('a', { class: 'btn', href: u }, n))),
 )));
 $('#planGrid').append(...PLANNED.map(([n, t]) => h('div', { class: 'card' }, h('h4', {}, n), h('p', {}, t))));
 

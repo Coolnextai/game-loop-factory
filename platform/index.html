@@ -10,26 +10,26 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" href="#">玩法工坊</a>
-    <nav><a href="#base">动作底座</a><a href="#mods">玩法模块</a><a href="#make">一句话生成</a><a href="#made">生成记录</a></nav>
+    <nav><a href="#base">动作底座</a><a href="#mods">玩法</a><a href="#make">一句话生成</a><a href="#made">生成记录</a></nav>
   </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
     <h1>动作冒险底座 + 玩法模块 = 你的游戏</h1>
-    <p>所有游戏共用一套白模动作冒险底座：跑、跳、攀、游、钩、打都做好了。在它上面接玩法模块，再用一句话让模型把它们拼成一个能通关的关卡。</p>
+    <p>所有游戏共用一套白模动作冒险底座：跑、跳、攀、游、钩、打都做好了。在它上面接玩法：肉鸽、商店悬赏、首领、搜打撤……再用一句话让模型把它们拼成一个游戏。</p>
     <div class="cta"><a class="btn primary" href="act/">进入白模试玩</a><a class="btn" href="#make">一句话生成</a></div>
   </section>
 
   <section id="base">
     <h2>动作底座</h2>
-    <p class="lead">官方白模。它不是一款游戏，是每个游戏都站在上面的动作基础。物理、角色和世界的交互、自由第三人称镜头、战斗，都在这里调好。</p>
+    <p class="lead">官方白模。它不是一款游戏，是每个游戏都站在上面的动作基础：物理、角色和世界的交互、自由第三人称镜头、战斗、机关、钩索、水、人物交互。一个游戏开哪些由它自己定。</p>
     <div class="card wide" id="baseCard"></div>
   </section>
 
   <section id="mods">
-    <h2>玩法模块</h2>
-    <p class="lead">每个模块是一份数据加少量代码，接在底座上，自带测试。点“试玩”直接跳到测试场里那一区。</p>
+    <h2>玩法</h2>
+    <p class="lead">玩法接在底座上。系统只有几种零件（修改器、物品和货币、事件和条件、选择面板），卡、装备、商品、悬赏都是数据，正好让模型按愿望来写。</p>
     <div class="grid" id="modGrid"></div>
     <h3>规划中</h3>
     <div class="grid small" id="planGrid"></div>
@@ -44,7 +44,7 @@
         <input id="key" type="password" placeholder="DeepSeek API key（sk-…）" autocomplete="off" required>
         <button class="btn primary" id="go">生成</button>
       </div>
-      <p class="note">key 只存在这个浏览器里，只发给 api.deepseek.com。一次约 30~90 秒、¥0.03 左右。现在模型只会用机关和敌人；潮水、钩索、人物还没教给它。</p>
+      <p class="note">key 只存在这个浏览器里，只发给 api.deepseek.com。一次约 30~90 秒、¥0.03 左右。现在模型只会写机关和敌人；选卡、钩索这些还没教给它。</p>
     </form>
   </section>
 

@@ -113,9 +113,8 @@ test('an altar offers three, the pick becomes a modifier, the next visit offers 
 test('the test field has an altar by the start, with every card and clear', () => {
   const sc = makeScene(R, gym, { combat: true, view: 'cards' });
   const cm = cardsOf(sc);
-  run(sc, 0.5, () => ({ move: [1, 0] }));
   run(sc, 0.3);
-  assert.equal(cm.readout().near?.id, 'gym-altar');
+  assert.equal(cm.readout().near?.id, 'gym-altar', 'the spot stands by the altar');
   run(sc, 1 / 60, () => ({ talk: true })); run(sc, 1 / 60);
   assert.equal(cm.readout().choice.options.length, 3);
 });
