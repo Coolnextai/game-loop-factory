@@ -13,6 +13,8 @@
 //     { kind: 'ramp',   at, size: [width, height, length], yaw? }      rises toward local +z
 //     { kind: 'stairs', at, steps, rise, run, width, landing?, yaw? }  rises toward local +z
 //     { kind: 'cyl',    at, r, h, tag?, color? }
+//     { kind: 'terrain', at, size: [sx, sz], features: [...] }   ground made of a height grid (terrain.js)
+//   any piece with ground: true stands on the terrain: its at[1] is added to the ground height under it
 //     { kind: 'water',  at, size: [sx, depth, sz], id?, tide? }        surface at at.y + depth
 //        tide (a gameplay module, mods/tide.js): the surface moves between two heights
 //        { low, high (surface heights), period?: s, hold?: share of the period at each end, phase?: 0..1 }
@@ -48,6 +50,10 @@
 // }
 // `at` is the center of a piece's bottom face; yaw is in degrees around +y.
 
+import { makeTerrain, meshOf } from './terrain.js';
+import { KIT, expandKit } from './kit.js';
+import { test as holds } from './rules.js';
+
 export const DEG = Math.PI / 180;
 
 /** The mechanisms' default sizes ([w, h, d]; a plate [w, d]; null: no size). */
@@ -65,28 +71,52 @@ function rotY([x, y, z], yaw) {
 }
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
-/** Turns a level spec into solids, water volumes, movers and labels. */
-export function buildLevel(spec) {
+/**
+ * Turns a level spec into solids, water volumes, movers and labels. meta: the kept state (world.js) that
+ * a piece's show condition reads (rules.js; a smithy there once it is paid for); phase: 'day' or 'night'
+ * (a piece with phase is there only then). Kit pieces (kit.js: houses, towers, walls...) become plain ones.
+ */
+export function buildLevel(spec, { meta = null, phase = null } = {}) {
   const out = {
     name: spec.name || 'level', spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
     solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], spots: [], views: {}, killY: spec.killY ?? -30,
-    give: [...(spec.give || [])],
+    give: [...(spec.give || [])], keep: !!spec.keep, // keep: the level keeps its world (样板关 SP.4: mods/things.js, shop.js)
     gives: [], // what people hand over: { item, name, by } (a door may want one of these as its key)
     cards: [...(spec.cards || [])], // the level's own cards, beside the base's (mods/cards.js)
     items: [...(spec.items || [])], // the level's item definitions (items.js), for the world's bag
     loot: [...(spec.loot || [])], quests: [...(spec.quests || [])], seed: spec.seed ?? 1, // its loot tables (loot.js) and the seed they roll with
   };
+  // the terrain first: the pieces standing on it need its heights
+  out.terrains = (spec.pieces || []).filter((p) => p.kind === 'terrain').map(makeTerrain);
+  out.groundAt = (x, z) => groundAt(out, x, z);
+  out.phase = phase || spec.phase || 'day';
+  out.lamps = [];
+  const here = (p) => (!p.phase || p.phase === out.phase) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));
+  const flat = [];
+  for (const p of spec.pieces || []) {
+    if (!here(p)) continue;
+    if (!KIT.has(p.kind)) { flat.push(p); continue; }
+    const k = expandKit(p, out.groundAt);
+    flat.push(...k.pieces.filter(here));
+    out.lamps.push(...k.lamps.filter(here));
+  }
+  const onGround = (p) => (p.ground && p.at ? { ...p, at: [p.at[0], p.at[1] + (out.groundAt(p.at[0], p.at[2]) ?? 0), p.at[2]] } : p);
+  if (spec.spawnGround) out.spawn = [out.spawn[0], out.spawn[1] + (out.groundAt(out.spawn[0], out.spawn[2]) ?? 0), out.spawn[2]];
   let n = 0;
   let nohook = false; // the piece being read
-  const solid = (s) => { out.solids.push({ id: s.id || `p${n++}`, tag: 'solid', yaw: 0, ...s, ...(nohook ? { nohook: true } : {}) }); };
+  const solid = (s) => { out.solids.push({ tag: 'solid', yaw: 0, ...s, id: s.id || `p${n++}`, ...(nohook ? { nohook: true } : {}) }); };
 
-  for (const p of spec.pieces || []) {
+  for (const p0 of flat) {
+    const p = onGround(p0);
     nohook = !!p.nohook;
     const yaw = (p.yaw || 0) * DEG;
     const at = p.at || [0, 0, 0];
     if (p.kind === 'box') {
       const [sx, sy, sz] = p.size;
       solid({ id: p.id, shape: 'box', at, half: [sx / 2, sy / 2, sz / 2], yaw, tag: p.tag || 'solid', color: p.color });
+    } else if (p.kind === 'terrain') {
+      const t = out.terrains.find((x) => x.id === (p.id || 'terrain'));
+      solid({ id: t.id, shape: 'mesh', at: [0, 0, 0], terrain: t, ...meshOf(t), tag: p.tag || 'ground' });
     } else if (p.kind === 'cyl') {
       solid({ id: p.id, shape: 'cyl', at, r: p.r, h: p.h, tag: p.tag || 'solid', color: p.color });
     } else if (p.kind === 'ramp') {
@@ -142,7 +172,8 @@ export function buildLevel(spec) {
       out.labels.push({ at: [at[0], at[1] + top + 0.7, at[2]], text: p.label });
     }
   }
-  for (const [id, v] of Object.entries(spec.views || {})) {
+  for (const [id, v0] of Object.entries(spec.views || {})) {
+    const v = onGround(v0);
     out.views[id] = { at: v.at, yaw: (v.yaw || 0) * DEG, pitch: v.pitch != null ? v.pitch * DEG : null, dist: v.dist ?? null, camYaw: v.camYaw != null ? v.camYaw * DEG : null, name: v.name || id };
   }
   return out;
@@ -181,4 +212,15 @@ export function waterAt(level, p) {
     if (p[0] >= w.min[0] && p[0] <= w.max[0] && p[2] >= w.min[2] && p[2] <= w.max[2] && p[1] < w.max[1] && p[1] > w.min[1] - 0.5) return w.max[1];
   }
   return null;
+}
+
+/** The terrain's height at (x, z) (the highest, where terrains overlap), or null off every terrain. */
+export function groundAt(level, x, z) {
+  let best = null;
+  for (const t of level.terrains || []) {
+    if (x < t.x0 || z < t.z0 || x > t.x0 + (t.nx - 1) * t.cell || z > t.z0 + (t.nz - 1) * t.cell) continue;
+    const y = t.heightAt(x, z);
+    if (best == null || y > best) best = y;
+  }
+  return best;
 }

@@ -14,7 +14,25 @@ import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
-const NOHOOK = '#737c86'; // a surface the hook does not hold on (mods/hook.js): darker
+const NOHOOK = '#737c86';
+// terrain colours by height and slope (a level's terrain may bring its own: { sand, grass, rock, low })
+const GROUND = { sand: '#e3d3a8', grass: '#a9c48a', rock: '#9a958c', low: '#8fa6a8' };
+function terrainGeometry(s) {
+  const t = s.terrain; const C = Object.fromEntries(Object.entries({ ...GROUND, ...(t.colors || {}) }).map(([k, v]) => [k, new THREE.Color(v)]));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(s.vertices, 3));
+  g.setIndex(new THREE.BufferAttribute(s.indices, 1));
+  g.computeVertexNormals();
+  const n = g.getAttribute('normal'); const col = new Float32Array(s.vertices.length); const c = new THREE.Color();
+  for (let i = 0; i < s.vertices.length / 3; i++) {
+    const y = s.vertices[i * 3 + 1]; const up = n.getY(i);
+    if (y < -0.6) c.copy(C.low); else if (y < 1.0) c.copy(C.sand).lerp(C.grass, Math.max(0, Math.min(1, (y - 0.4) / 0.6))); else c.copy(C.grass);
+    if (up < 0.8) c.lerp(C.rock, Math.min(1, (0.8 - up) / 0.2));
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute('vcolor', new THREE.BufferAttribute(col, 3));
+  return g;
+} // a surface the hook does not hold on (mods/hook.js): darker
 export const FOE_LOOK = {
   dummy: { color: '#d4b98c', weapon: null },
   brute: { color: '#cf8f7c', weapon: 'blade' },
@@ -23,18 +41,38 @@ export const FOE_LOOK = {
   boss: { color: '#9c5f86', weapon: 'blade' },
 };
 
-const gridMaterial = (color) => new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color(color) }, light: { value: new THREE.Vector3(0.45, 0.8, 0.35).normalize() } },
+// what every surface shares: the light of the hour (day 1, night ~0.25, with a tint), the fog, and up to
+// 24 lamps (lanterns, fires) that light a pool around them at night (样板关 SP.6)
+export const LAMPS = 24;
+export const SKY = {
+  day: { value: 1 }, tint: { value: new THREE.Color('#ffffff') }, fogColor: { value: new THREE.Color('#b9c4cf') },
+  fogNear: { value: 140 }, fogFar: { value: 520 },
+  lamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -999, 0, 0)) }, lampColor: { value: new THREE.Color('#ffc370') },
+};
+const gridMaterial = (color, vcol = false) => new THREE.ShaderMaterial({
+  uniforms: { color: { value: new THREE.Color(color) }, light: { value: new THREE.Vector3(0.45, 0.8, 0.35).normalize() }, ...SKY },
+  defines: vcol ? { VCOL: 1 } : {},
   vertexShader: `
     varying vec3 vPos; varying vec3 vNormal;
+    #ifdef VCOL
+    attribute vec3 vcolor; varying vec3 vCol;
+    #endif
     void main() {
+      #ifdef VCOL
+      vCol = vcolor;
+      #endif
       vec4 w = modelMatrix * vec4(position, 1.0);
       vPos = w.xyz; vNormal = normalize(mat3(modelMatrix) * normal);
       gl_Position = projectionMatrix * viewMatrix * w;
     }`,
   fragmentShader: `
     uniform vec3 color; uniform vec3 light;
+    uniform float day; uniform vec3 tint; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar;
+    uniform vec4 lamps[${LAMPS}]; uniform vec3 lampColor;
     varying vec3 vPos; varying vec3 vNormal;
+    #ifdef VCOL
+    varying vec3 vCol;
+    #endif
     float lines(vec2 uv, float scale) {
       vec2 p = uv / scale; vec2 g = abs(fract(p - 0.5) - 0.5) / fwidth(p);
       return 1.0 - min(min(g.x, g.y), 1.0);
@@ -43,10 +81,20 @@ const gridMaterial = (color) => new THREE.ShaderMaterial({
       vec3 n = normalize(vNormal); vec3 a = abs(n);
       vec2 uv = a.y >= max(a.x, a.z) ? vPos.xz : (a.x >= a.z ? vPos.zy : vPos.xy);
       float shade = 0.62 + 0.38 * max(dot(n, light), 0.0) + 0.06 * n.y;
+      #ifdef VCOL
+      vec3 c = vCol * shade;
+      #else
       vec3 c = color * shade;
+      #endif
       c = mix(c, c * 0.8, lines(uv, 1.0) * 0.55);
       c = mix(c, c * 0.62, lines(uv, 5.0) * 0.75);
-      gl_FragColor = vec4(c, 1.0);
+      // the hour: night is dim and blue; a lamp's pool (xyz: where, w: its reach) is warm
+      float pool = 0.0;
+      for (int i = 0; i < ${LAMPS}; i++) { vec4 L = lamps[i]; if (L.w > 0.0) { float d = distance(vPos, L.xyz); pool += smoothstep(L.w, L.w * 0.25, d); } }
+      pool = min(pool, 1.2);
+      vec3 lit = c * tint * day + c * lampColor * pool * (1.0 - day) * 1.1;
+      float f = smoothstep(fogNear, fogFar, distance(vPos, cameraPosition));
+      gl_FragColor = vec4(mix(lit, fogColor, f), 1.0);
     }`,
 });
 
@@ -109,6 +157,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const mat = (color) => { if (!mats.has(color)) mats.set(color, gridMaterial(color)); return mats.get(color); };
 
   for (const s of level.solids) {
+    if (s.shape === 'mesh') { scene.add(new THREE.Mesh(terrainGeometry(s), gridMaterial('#ffffff', true))); continue; }
     let geo; let y = 0;
     if (s.shape === 'box') { geo = new THREE.BoxGeometry(s.half[0] * 2, s.half[1] * 2, s.half[2] * 2); y = s.half[1]; } else if (s.shape === 'cyl') { geo = new THREE.CylinderGeometry(s.r, s.r, s.h, 24); y = s.h / 2; } else geo = wedgeGeometry(s.size);
     const m = new THREE.Mesh(geo, mat(s.nohook ? NOHOOK : s.color || TAG_COLORS[s.tag] || TAG_COLORS.solid));

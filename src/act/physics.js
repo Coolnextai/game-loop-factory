@@ -22,6 +22,8 @@ export function createPhysics(R, level) {
       desc = R.ColliderDesc.cylinder(s.h / 2, s.r).setTranslation(s.at[0], s.at[1] + s.h / 2, s.at[2]);
     } else if (s.shape === 'wedge') {
       desc = R.ColliderDesc.convexHull(new Float32Array(s.points.flat())).setTranslation(...s.at);
+    } else if (s.shape === 'mesh') {
+      desc = R.ColliderDesc.trimesh(s.vertices, s.indices);
     }
     desc.setRotation(quatY(s.yaw || 0)).setFriction(0);
     const c = world.createCollider(desc);
