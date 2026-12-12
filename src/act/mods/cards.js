@@ -4,8 +4,10 @@
 // The page waits while the choice is open. A card is data, so a level (and later the model) can
 // bring its own in level.cards: { id, name, text, move?, fight? }.
 //   altar { kind: 'altar', id, at, yaw, pool?: [card ids], reset?: true (offers "clear all"),
-//           foes?: [foe ids] (dark until those are down: a room's reward), once?: true (one pick, then spent) }
+//           when?: a condition (rules.js; dark until it holds: a room's reward is { down: [its foes] }),
+//           once?: true (one pick, then spent) }
 import { createModifiers } from '../modifiers.js';
+import { checkCond, test, envOf } from '../rules.js';
 
 export const CARDS = [
   { id: 'feather', name: '羽落', text: '跳起来更慢、落下更慢，像羽毛', move: { apexTime: 'x1.7', fallMul: 'x0.6', maxFall: 'x0.45' } },
@@ -19,18 +21,18 @@ export const CARDS = [
 ];
 export const CARD_RULES = { reach: 2.4, offer: 3, size: [1.2, 1, 1.2] };
 
-export function createCards({ phys, level, hero, combat = null, tune = {} }) {
+export function createCards({ phys, level, hero, combat = null, world = null, tune = {} }) {
   const R = { ...CARD_RULES, ...tune };
   const modifiers = createModifiers({ hero, combat });
   const pool = new Map([...CARDS, ...(level.cards || [])].map((c) => [c.id, c]));
   const altars = level.spots.filter((s) => s.kind === 'altar').map((s, n) => ({ ...s, used: 0, n }));
   for (const a of altars) phys.addBox({ tag: 'altar', id: a.id, nohook: true }, a.at, R.size.map((v) => v / 2), a.yaw);
   for (const a of altars) for (const id of a.pool || []) if (!pool.has(id)) throw new Error(`altar ${a.id}: no card ${id}`);
-  const foeById = new Map((combat?.foes || []).map((f) => [f.id, f]));
-  if (combat) for (const a of altars) for (const id of a.foes || []) if (!foeById.has(id)) throw new Error(`altar ${a.id}: no foe ${id}`);
-  const standing = (f) => !f.gone && f.act?.kind !== 'down';
-  // ready, locked (foes of its room still standing) or spent (a once altar picked from)
-  const stateOf = (a) => (a.once && a.used > 0 ? 'spent' : (a.foes || []).some((id) => foeById.has(id) && standing(foeById.get(id))) ? 'locked' : 'ready');
+  const foes = combat ? new Set(combat.foes.map((f) => f.id)) : undefined;
+  for (const a of altars) if (a.when) { const bad = checkCond(a.when, { foes }, `altar ${a.id}`); if (bad.length) throw new Error(bad.join('; ')); }
+  const env = envOf({ world, combat });
+  // ready, locked (its condition does not hold yet: foes of its room still standing) or spent (a once altar picked from)
+  const stateOf = (a) => (a.once && a.used > 0 ? 'spent' : a.when && !test(a.when, env) ? 'locked' : 'ready');
   for (const a of altars) a.was = stateOf(a);
   let open = null; // { altar, options: [card], reset }
   const events = [];

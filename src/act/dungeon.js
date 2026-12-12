@@ -493,7 +493,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
       const p = take('an altar');
       pieces.push({
         kind: 'altar', id: `${spec.id || 'dg'}-${r.id}-altar`, at: P(p), yaw: yawTo(p), once: true, pool: cardPool,
-        ...(foes && r.foes.length ? { foes: r.foes.map((_, k) => `${spec.id || 'dg'}-${r.id}-foe${k}`) } : {}),
+        ...(foes && r.foes.length ? { when: { down: r.foes.map((_, k) => `${spec.id || 'dg'}-${r.id}-foe${k}`) } } : {}),
       });
     }
     if (foes) r.foes.forEach((type, k) => pieces.push({ kind: 'foe', type, id: `${spec.id || 'dg'}-${r.id}-foe${k}`, room: r.id, at: P(take(type)), yaw: 0 }));
@@ -503,7 +503,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
   const goalRoom = geo.rooms[spec.goal];
   // in a room with foes (a boss's), the goal waits for them to be down
   const goalFoes = foes ? c.byId.get(spec.goal).foes.map((_, k) => `${spec.id || 'dg'}-${spec.goal}-foe${k}`) : [];
-  pieces.push({ kind: 'goal', id: `${spec.id || 'dg'}-goal`, at: P(goalRoom.c), ...(goalFoes.length ? { foes: goalFoes } : {}) });
+  pieces.push({ kind: 'goal', id: `${spec.id || 'dg'}-goal`, at: P(goalRoom.c), ...(goalFoes.length ? { when: { down: goalFoes } } : {}) });
   const start = geo.rooms[spec.start];
   return {
     level: { name: spec.name || '地牢', spawn: P(start.c), spawnYaw: 0, killY: BASE - 20 + at[1], pieces, views, ...(spec.cards?.length ? { cards: spec.cards } : {}) },

@@ -47,10 +47,11 @@ const level = buildLevel(spec);
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
-const mx = createMechs(phys, level, { hero: ch, combat: cb });
+const world = createWorld(); // the one event bus and the state (docs/21 3.1); conditions read it
+const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
 cb.strikables = mx.strikables;
-const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx });
-const world = createWorld({ combat: cb, mechs: mx, mods }); // the one event bus and the state (docs/21 3.1)
+const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
+world.attach({ combat: cb, mechs: mx, mods });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods });

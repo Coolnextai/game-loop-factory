@@ -20,10 +20,11 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   const v = view ? level.views[view] : null;
   const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune });
   const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
-  const mx = level.mechs.length || level.gives.length ? createMechs(phys, level, { hero: ch, combat: cb }) : null;
+  const world = createWorld();
+  const mx = level.mechs.length || level.gives.length ? createMechs(phys, level, { hero: ch, combat: cb, world }) : null;
   if (cb && mx) cb.strikables = mx.strikables;
-  const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx });
-  const world = createWorld({ combat: cb, mechs: mx, mods });
+  const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
+  world.attach({ combat: cb, mechs: mx, mods });
   return { level, phys, ch, cb, mx, mods, world, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, talk: false } };
 }
 

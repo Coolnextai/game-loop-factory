@@ -742,6 +742,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   });
 
   /** Foes back home, healed; revive: the felled ones too (the level as it starts). */
+  /** Whether the foe with this id is down for good (a condition's { down: [...] }, rules.js). */
+  cb.isDown = (id) => { const f = foes.find((x) => x.id === id); return !!f && felled(f); };
   cb.resetFoes = (revive = true) => { for (const f of foes) if (revive || !felled(f)) resetFoe(f); arrows.length = 0; };
   // the hero back at the last checkpoint with everything reset, as after falling down (a module: drowning)
   cb.respawn = () => respawnAll();

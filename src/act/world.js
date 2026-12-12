@@ -22,13 +22,14 @@ const KEY = { 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'pe
 
 export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, body: null, charm: null }, flags: {}, quests: {} });
 
-export function createWorld({ combat = null, mechs = null, mods = [], meta = emptyMeta() } = {}) {
+// Made before the systems (their conditions read its state), then attach()ed to them.
+export function createWorld({ meta = emptyMeta() } = {}) {
   const state = { ...meta, counts: {} };
   const events = []; // this step's
   const listeners = new Map();
-  const foeById = new Map((combat?.foes || []).map((f) => [f.id, f]));
+  let combat = null; let mechs = null; let mods = [];
+  const foeById = new Map();
   const roomFoes = new Map();
-  for (const f of combat?.foes || []) if (f.room) roomFoes.set(f.room, [...(roomFoes.get(f.room) || []), f.id]);
   const downed = new Set();
   const cleared = new Set();
 
@@ -68,6 +69,15 @@ export function createWorld({ combat = null, mechs = null, mods = [], meta = emp
 
   return {
     state, events, emit,
+    /** the systems whose events come onto the bus */
+    attach(sys) {
+      ({ combat = null, mechs = null, mods = [] } = sys);
+      for (const f of combat?.foes || []) {
+        foeById.set(f.id, f);
+        if (f.room) roomFoes.set(f.room, [...(roomFoes.get(f.room) || []), f.id]);
+      }
+      return this;
+    },
     /** fn(event) for every event of a type ('*' for all); returns a function that stops it */
     on(type, fn) {
       listeners.set(type, [...(listeners.get(type) || []), fn]);

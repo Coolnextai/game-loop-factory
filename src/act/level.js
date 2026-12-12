@@ -28,7 +28,8 @@
 //     { kind: 'crate',      id, at, size?: [s, s, s] }   pushed by walking into it, along one axis
 //     { kind: 'breakable',  id, at, size?, yaw?, hp? }   a wall that blows break (a heavy one counts 2)
 //     { kind: 'checkpoint', id, at, yaw? }           where the hero comes back after falling down
-//     { kind: 'goal',       id, at }                 the end
+//     { kind: 'goal',       id, at, when?, lockedText? }  the end (when: a condition, rules.js, e.g. a boss down;
+//                                                 lockedText: what it says while it does not hold)
 //   spots that gameplay modules read (mods/), drawn by them:
 //     { kind: 'ring', id?, at }   a ring hanging in the air at `at`: the hook holds on it and the hero
 //                                 flies past it with the pull's speed (mods/hook.js)

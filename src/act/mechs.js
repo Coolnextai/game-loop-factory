@@ -14,13 +14,14 @@
 //   past an edge it tips off and falls. A crate pushed onto a plate stops on
 //   its middle and stays there until the stick lets go and pushes again. When
 //   the hero comes back after a fall the crates go back where they started.
-//   A checkpoint is where the hero comes back; the goal is the end (with foes: [ids], only once those
-//   are down: a boss's room).
+//   A checkpoint is where the hero comes back; the goal is the end (with when: a condition, rules.js,
+//   only once it holds: a boss's room is { down: [its foes] }).
 // Blows land through strikables() (combat.js): a switch turns on, a breakable
 // wall loses hp (a heavy blow counts 2) and is gone at 0.
 //
 // events (this step): pickup, unlock, open, close, switch, press, release,
 // break, crack, checkpoint, goal; each { type, id, name? }.
+import { checkCond, test, envOf } from './rules.js';
 export const MECH = {
   pushSpeed: 1.3, pushDelay: 0.25, // m/s a crate slides; how long the hero leans on it first
   doorSpeed: 7, // m/s into the floor and back
@@ -42,10 +43,13 @@ function nearestOn(at, half, yaw, p) {
   return [at[0] + qx * c + qz * s, at[1], at[2] - qx * s + qz * c];
 }
 
-export function createMechs(phys, level, { hero, combat = null, tune = {} } = {}) {
+export function createMechs(phys, level, { hero, combat = null, world = null, tune = {} } = {}) {
   const M = { ...MECH, ...tune };
   const list = level.mechs.map((m) => ({ ...m, name: m.name || NAMES[m.kind] }));
   const byId = new Map(list.map((m) => [m.id, m]));
+  const foeIds = combat ? new Set(combat.foes.map((f) => f.id)) : undefined;
+  for (const m of list) if (m.when) { const bad = checkCond(m.when, { foes: foeIds }, `${m.kind} ${m.id}`); if (bad.length) throw new Error(bad.join('; ')); }
+  const env = envOf({ world, combat });
   const keys = new Set();
   // what people hand over (mods/people.js): a door may want one of these as its key
   const gifts = new Map((level.gives || []).map((g) => [g.item, g.name]));
@@ -199,10 +203,13 @@ export function createMechs(phys, level, { hero, combat = null, tune = {} } = {}
           emit('checkpoint', m);
         }
         if (m.kind === 'goal' && !m.done) {
-          // a goal locked on foes (a boss's room): reached only once they are down
-          const standing = (m.foes || []).filter((id) => combat?.foes.some((f) => f.id === id && !f.gone && f.act?.kind !== 'down'));
-          if (near(m, 1.3) && !standing.length) { m.done = true; emit('goal', m); }
-          else if (near(m, 1.3) && !m.told) { m.told = true; emit('goalLocked', { ...m, text: `打倒${combat.foes.find((f) => f.id === standing[0]).name}才能离开` }); }
+          // a goal with a condition (a boss's room: its foes down) is reached only once it holds
+          if (near(m, 1.3) && (!m.when || test(m.when, env))) { m.done = true; emit('goal', m); }
+          else if (near(m, 1.3) && !m.told) {
+            m.told = true;
+            const first = (m.when.down || []).map((id) => combat?.foes.find((f) => f.id === id)).find((f) => f && !combat.isDown(f.id));
+            emit('goalLocked', { ...m, text: first ? `打倒${first.name}才能离开` : m.lockedText || '现在还不能离开' });
+          }
           else if (!near(m, 3)) m.told = false;
         }
         if (m.kind === 'crate') stepCrate(m, dt);

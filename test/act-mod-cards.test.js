@@ -124,7 +124,7 @@ test('the test field has an altar by the start, with every card and clear', () =
 test('a room\'s altar is dark while its foes stand, lights up when they are down, and gives one pick', () => {
   const sc = makeScene(R, flat([
     { kind: 'foe', type: 'dummy', id: 'd1', at: [3, 0, 3] }, { kind: 'foe', type: 'dummy', id: 'd2', at: [-3, 0, 3] },
-    { kind: 'altar', id: 'al', at: [0, 0, 2], foes: ['d1', 'd2'], once: true },
+    { kind: 'altar', id: 'al', at: [0, 0, 2], when: { down: ['d1', 'd2'] }, once: true },
   ]), { combat: true });
   const cm = cardsOf(sc);
   run(sc, 0.3);
@@ -144,7 +144,7 @@ test('a room\'s altar is dark while its foes stand, lights up when they are down
   run(sc, 0.2); run(sc, 1 / 60, () => ({ talk: true })); run(sc, 1 / 60);
   assert.equal(cm.readout().choice, null, 'a spent altar offers nothing');
   assert.equal(cm.readout().cards.length, 1);
-  assert.throws(() => makeScene(R, flat([{ kind: 'altar', id: 'x', at: [0, 0, 2], foes: ['nobody'] }]), { combat: true }), /no foe nobody/);
+  assert.throws(() => makeScene(R, flat([{ kind: 'altar', id: 'x', at: [0, 0, 2], when: { down: ['nobody'] } }]), { combat: true }), /no foe nobody/);
 });
 
 test('a dungeon\'s own cards: checked to only make the hero stronger, offered first', () => {
@@ -172,8 +172,8 @@ test('a dungeon\'s own cards: checked to only make the hero stronger, offered fi
   const { level } = buildDungeon(spec);
   const altars = level.pieces.filter((p) => p.kind === 'altar');
   assert.equal(altars.length, 2);
-  assert.deepEqual(altars[0].foes, ['rg-b-foe0', 'rg-b-foe1']);
-  assert.equal(altars[1].foes, undefined, 'a room with no foes: lit from the start');
+  assert.deepEqual(altars[0].when, { down: ['rg-b-foe0', 'rg-b-foe1'] });
+  assert.equal(altars[1].when, undefined, 'a room with no foes: lit from the start');
   assert.equal(altars[0].pool[0], 'lava', 'the dungeon\'s own card comes first');
   assert.ok(!altars[0].pool.includes('rope'), 'no hook in this dungeon: no card for the hook');
   // played: the altar in b lights up once both dummies are down, and offers the dungeon's card
@@ -201,9 +201,9 @@ test('the roguelike dungeon (levels/rogue-1.json): solved, played to the goal; t
   const { level } = buildDungeon(spec);
   const altars = level.pieces.filter((p) => p.kind === 'altar');
   assert.deepEqual(altars.map((a) => a.id), ['rg1-yard-altar', 'rg1-hall-altar', 'rg1-shrine-altar']);
-  assert.equal(altars[2].foes, undefined, 'the shrine\'s card is free');
+  assert.equal(altars[2].when, undefined, 'the shrine\'s card is free');
   const goal = level.pieces.find((p) => p.kind === 'goal');
-  assert.deepEqual(goal.foes, ['rg1-throne-foe0']);
+  assert.deepEqual(goal.when, { down: ['rg1-throne-foe0'] });
   // the goal: not while the boss stands, then yes
   const sc = makeScene(R, level, { combat: true, at: goal.at });
   run(sc, 0.3);
