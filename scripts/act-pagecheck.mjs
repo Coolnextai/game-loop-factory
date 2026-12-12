@@ -4,7 +4,7 @@
 // fight buttons on the dummies, a feel preset, the move bench, the hook button
 // on the hook course: a tap shoots where the crosshair is; the F button, named for
 // what F would do: 说话 by the keeper, taps talk it through and it hands over the key; 开箱 by
-// the chest, a tap opens it; 悬赏 by the board, a tap opens its bounties and 接 takes one; 买卖 by the peddler; 扔 in the bag drops a thing at the feet) and on a desktop
+// the chest, a tap opens it; 悬赏 by the board, a tap opens its bounties and 接 takes one; 买卖 by the peddler; 扔 in the bag drops a thing at the feet; the page loaded again keeps the save) and on a desktop
 // inside a sandboxed frame (no pointer lock: drag to turn; J attacks, K guards;
 // the tide pool's water comes in, C held dives in it with the breath shown;
 // X held shows the crosshair and let go hooks across the gap by its far edge;
@@ -247,6 +247,12 @@ try {
       check(got[0] === 12 && got[1] >= 1, `${name}: a tap on 买 buys a potion for 8 (${got[0]} gold left)`);
       await p.locator('.hud.panel .x').tap(); await p.waitForTimeout(200);
     }
+    // the save (W2.11): the page loaded again keeps the gold, the potion and the bounty taken
+    await p.waitForTimeout(1000);
+    const before = await p.evaluate(() => [window.__act.world.state.wallet.gold, window.__act.world.bag.count('potion'), window.__act.world.quests.stateOf('q-pelts')]);
+    await p.reload(); await p.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
+    const after = await p.evaluate(() => [window.__act.world.state.wallet.gold, window.__act.world.bag.count('potion'), window.__act.world.quests.stateOf('q-pelts')]);
+    check(JSON.stringify(after) === JSON.stringify(before), `${name}: loaded again, the save is still there (${after.join(', ')})`);
     await ctx.close();
   }
   {

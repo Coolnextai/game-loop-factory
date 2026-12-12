@@ -1,0 +1,88 @@
+// The save (docs/21 3.1; plan W2.11, foundation F8): what is kept between runs (the world's meta:
+// gold, the bag, what is worn, flags, bounties) goes into the browser under one key per game, with a
+// version. What belongs to a run (the hero's health, felled foes, opened doors, counts) is not saved:
+// a refresh starts the level again with the meta as it was.
+//
+//   localStorage["glf-save:<game>"] = { v: 1, at: <ms>, meta: { wallet, bag, equip, flags, quests } }
+//
+// Reading is forgiving where it can be and says so where it cannot:
+//   - another version, or unreadable: nothing is read, and note says to start again
+//   - things the game no longer has (an item gone from the table, a bounty gone from the list, gear in
+//     the wrong slot): left out, and note names how many
+import { emptyMeta } from './world.js';
+
+export const SAVE_V = 1;
+export const saveKey = (game) => `glf-save:${game}`;
+
+/**
+ * meta from a save made by an older or other version of the game, cleaned against what the game has now.
+ * items: Map id -> item (items.js itemTable); quests: the bounty ids. Returns { meta, dropped }.
+ */
+export function cleanMeta(raw, { items = new Map(), quests = [] } = {}) {
+  const meta = emptyMeta();
+  let dropped = 0;
+  const gold = Number(raw?.wallet?.gold);
+  meta.wallet.gold = Number.isFinite(gold) && gold > 0 ? Math.floor(gold) : 0;
+  for (const s of Array.isArray(raw?.bag) ? raw.bag : []) {
+    const n = Math.floor(Number(s?.n));
+    if (items.has(s?.item) && n > 0) meta.bag.push({ item: s.item, n: Math.min(n, items.get(s.item).stack || 1) });
+    else dropped++;
+  }
+  for (const slot of Object.keys(meta.equip)) {
+    const id = raw?.equip?.[slot] ?? null;
+    if (id == null) continue;
+    const d = items.get(id);
+    if (d?.kind === 'gear' && d.slot === slot) meta.equip[slot] = id; else dropped++;
+  }
+  if (raw?.flags && typeof raw.flags === 'object') meta.flags = { ...raw.flags };
+  const known = new Set(quests);
+  const STATES = new Set(['active', 'ready', 'done']);
+  for (const [id, q] of Object.entries(raw?.quests || {})) {
+    if (known.has(id) && STATES.has(q?.state)) meta.quests[id] = { state: q.state, counts: { ...(q.counts || {}) } };
+    else dropped++;
+  }
+  return { meta, dropped };
+}
+
+/**
+ * What the save of this game holds: { meta, note }. meta is null when there is none, or it cannot be
+ * read (then note says so); note also names what was left out of a save that was read.
+ */
+export function readSave(store, game, ctx = {}) {
+  let text = null;
+  try { text = store?.getItem(saveKey(game)) ?? null; } catch { return { meta: null, note: '这台设备不让存档，这次玩的东西刷新后不在' }; }
+  if (text == null) return { meta: null, note: null };
+  let save;
+  try { save = JSON.parse(text); } catch { return { meta: null, note: '存档坏了，读不出来，从头开始' }; }
+  if (save?.v !== SAVE_V) return { meta: null, note: '存档是别的版本的，读不进来，从头开始' };
+  const { meta, dropped } = cleanMeta(save.meta, ctx);
+  return { meta, note: dropped ? `读了存档；有 ${dropped} 样东西这个版本已经没有了，去掉了` : '读了存档' };
+}
+
+/** Writes the meta now. false when the browser would not keep it. */
+export function writeSave(store, game, meta) {
+  try { store.setItem(saveKey(game), JSON.stringify({ v: SAVE_V, at: Date.now(), meta })); return true; } catch { return false; }
+}
+
+export function wipeSave(store, game) { try { store.removeItem(saveKey(game)); } catch { /* nothing kept */ } }
+
+/**
+ * Keeps the world's meta saved: tick() every frame writes it when it has changed (looked at every
+ * `every` ticks), now() writes it at once (the page going away).
+ */
+export function createSaver({ store, game, world, every = 30 }) {
+  let last = JSON.stringify(world.meta());
+  let t = 0;
+  const now = () => {
+    const text = JSON.stringify(world.meta());
+    if (text === last) return false;
+    last = text;
+    return writeSave(store, game, JSON.parse(text));
+  };
+  return {
+    now,
+    tick() { if (++t >= every) { t = 0; return now(); } return false; },
+    /** forget the save (a fresh start); the page reloads after */
+    wipe() { wipeSave(store, game); last = JSON.stringify(world.meta()); },
+  };
+}

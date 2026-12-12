@@ -23,7 +23,7 @@ const KEYS = [
 
 const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头　下蹲：跑快了按是滑行<br>攻击：点按连击，按住蓄力松开重击，跑着按冲刺斩，空中按跳劈　格挡：按住（挡不住箭）　翻滚　锁定：锁定后右半屏左右快划换目标<br>黄色按钮：走近箱子、悬赏板、人物、货郎时出现，字就是它要做的事（开箱、悬赏、说话、买卖），点它　背包：右上<br>右上角：手感面板、选地点（有木桩和几种敌人）';
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onWipe = null } = {}) {
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -39,6 +39,18 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   head.onclick = (e) => { e.stopPropagation(); fold(list.hidden); };
   const pick = (fn) => (e) => { e.stopPropagation(); fn(); if (coarse || innerWidth <= 700) fold(false); };
   const home = el('button', 'home', list); home.textContent = 'R 回起点'; home.onclick = pick(() => onSpawn?.());
+  // a fresh start: the save (gold, bag, gear, bounties) forgotten, the page loaded again (W2.11)
+  // two taps, so it is not done by a slip (a page inside another may not show a confirm box)
+  if (onWipe) {
+    const w = el('button', 'wipe', list); w.textContent = '清空存档';
+    let armed = 0;
+    w.onclick = (e) => {
+      e.stopPropagation();
+      if (Date.now() < armed) { onWipe(); return; }
+      armed = Date.now() + 3000; w.textContent = '再点一次：钱、背包、装备、悬赏都从头来';
+      setTimeout(() => { w.textContent = '清空存档'; }, 3000);
+    };
+  }
   ids.forEach((id, i) => {
     const b = el('button', '', list);
     b.textContent = `${(i + 1) % 10} ${level.views[id].name}`;
@@ -77,7 +89,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   return {
     ids, bar, fold,
     toggleHelp() { help.classList.toggle('hidden'); },
-    flash(text) { flash.textContent = text; flash.style.opacity = 1; flashT = 1.2; },
+    flash(text, t = 1.2) { flash.textContent = text; flash.style.opacity = 1; flashT = t; },
     update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null, talk = null, cards = null }) {
       flashT -= dt; if (flashT <= 0) flash.style.opacity = 0;
       const o = talk?.open;

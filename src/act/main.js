@@ -14,6 +14,8 @@ import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods, fAction } from './mods/index.js';
 import { createWorld } from './world.js';
+import { itemTable } from './items.js';
+import { readSave, createSaver } from './save.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
@@ -48,7 +50,11 @@ const level = buildLevel(spec);
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
-const world = createWorld({ items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb }); // the one event bus and the state (docs/21 3.1); conditions read it
+// the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link by its name)
+const game = handed ? `link:${spec.name || 'game'}` : levelName;
+let store = null; try { store = localStorage; } catch { /* no save on this device */ }
+const saved = readSave(store, game, { items: itemTable(level.items), quests: (level.quests || []).map((q) => q.id) });
+const world = createWorld({ ...(saved.meta ? { meta: saved.meta } : {}), items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb }); // the one event bus and the state (docs/21 3.1); conditions read it
 const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
 cb.strikables = mx.strikables;
 const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
@@ -88,8 +94,12 @@ function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (c
 // (scripts: another level, e.g. a dungeon, by reloading the page on it)
 const levels = [];
 const openLevel = (id) => { location.hash = `level=${id}`; location.reload(); };
-const hud = createHud(level, { onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i) });
+const saver = createSaver({ store, game, world });
+addEventListener('pagehide', () => saver.now());
+const wipe = () => { saver.wipe(); location.reload(); };
+const hud = createHud(level, { onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i) });
 // a bounty taken, done, turned in: said on screen
+if (saved.note) setTimeout(() => hud.flash(saved.note, 3), 500);
 world.on('quest', (e) => { const n = world.quests.defs.get(e.id)?.name; const t = { active: `接了悬赏：${n}`, ready: `悬赏做完了，回去交：${n}`, done: `交了悬赏：${n}` }[e.state]; if (t) hud.flash(t); });
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
@@ -164,6 +174,7 @@ function frame(now) {
     stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, aim: cam.aimRay() });
     for (const m of mods) mechEvents.push(...m.events);
     world.step();
+    saver.tick();
     edge = { ...NO_EDGE };
     acc -= DT;
   }
