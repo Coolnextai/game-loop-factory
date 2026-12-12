@@ -1,6 +1,6 @@
 // The platform as one static folder (docs/18), for GitHub Pages or any static host:
 //   index.html, app.js, style.css   the home page (platform/)
-//   act/                            the whitebox runtime (glf act bundle --cdn) and the spec generator's words
+//   act/                            the whitebox runtime (glf act bundle, with three.js and Rapier) and the spec generator's words
 //   img/                            the pictures of the base and the modules (docs/img/act)
 //   gen/examples.json               the recorded generations (docs/data/d0/run2), every round kept
 //
@@ -17,7 +17,9 @@ const at = (...p) => path.join(ROOT, ...p);
 
 await fs.rm(out, { recursive: true, force: true });
 await fs.cp(at('platform'), out, { recursive: true });
-const r = spawnSync(process.execPath, [at('scripts/act-bundle.mjs'), path.join(out, 'act'), '--cdn'], { stdio: 'inherit' });
+// three.js and Rapier go in the folder too (not --cdn): the site then needs no host but its own, which
+// matters where cdn.jsdelivr.net is slow or blocked (mainland China)
+const r = spawnSync(process.execPath, [at('scripts/act-bundle.mjs'), path.join(out, 'act')], { stdio: 'inherit' });
 if (r.status !== 0) process.exit(r.status || 1);
 await fs.copyFile(at('src/act/specgen.js'), path.join(out, 'act/specgen.js'));
 await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });
@@ -40,7 +42,7 @@ console.log(`platform: ${out} (${recs.length} recorded generations)`);
 
 if (args.includes('--serve')) {
   const port = Number(args[args.indexOf('--serve') + 1]) || 4600;
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
   http.createServer(async (req, res) => {
     let p = path.join(out, decodeURIComponent(new URL(req.url, 'http://x').pathname));
     if (!p.startsWith(out)) { res.writeHead(403).end(); return; }
