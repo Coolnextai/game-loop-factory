@@ -42,6 +42,11 @@ export const FOE_LOOK = {
   archer: { color: '#a3c48d', weapon: 'bow' },
   boss: { color: '#9c5f86', weapon: 'blade' },
   foreman: { color: '#6b4d3a', weapon: 'blade' },
+  musketeer: { color: '#7f93b0', weapon: 'gun' },
+  shield: { color: '#8c8f99', weapon: 'blade', shield: true },
+  captain: { color: '#b0563f', weapon: 'blade' },
+  commander: { color: '#3d4f78', weapon: 'blade', shield: true },
+  dog: { color: '#8a6b4a', weapon: null },
 };
 
 // what every surface shares: the light of the hour (day 1, night ~0.25, with a tint), the fog, and up to
@@ -210,8 +215,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null }); scene.add(hero.root);
   // the foes: a mannequin, a shadow and a health bar each
   const foes = (combat?.foes || []).map((f) => {
-    const look = FOE_LOOK[f.type] || {};
-    const m = createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon });
+    const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
+    const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
+    const m = createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield });
     scene.add(m.root);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32 * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);

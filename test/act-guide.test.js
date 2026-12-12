@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { buildLevel } from '../src/act/level.js';
 import { createWorld } from '../src/act/world.js';
 import { nextThing, mapPicture } from '../src/act/guide.js';
+import { withGame } from '../src/act/trip.js';
 
 const HARBOR = JSON.parse(fs.readFileSync(new URL('../src/act/levels/harbor.json', import.meta.url)));
 const at = (phase, meta) => {
@@ -33,8 +34,37 @@ test('guide: the next thing follows the first act as it is played', () => {
   n = at('night', meta({ 'q-ledger': { state: 'done' }, 'q-foreman': { state: 'active' } }));
   assert.equal(n.text, '打倒码头监工'); assert.ok(near(n.at, sp('foreman').at));
   const all = { 'q-ledger': { state: 'done' }, 'q-foreman': { state: 'done' }, 'q-silver': { state: 'done' } };
+  // act 2: the fortress open, the keeper has the next bounty; a bounty done in another level points at the
+  // gate one step along its way (the keep is three levels in: fortress, sewer, keep)
   n = at('day', meta(all, { 'fort-open': true }));
+  assert.equal(n.why, 'take'); assert.ok(near(n.at, sp('keeper').at));
+  n = at('day', meta({ ...all, 'q-plan': { state: 'active' } }, { 'fort-open': true }));
+  assert.equal(n.text, '偷要塞布防图：走礁石要塞'); assert.ok(near(n.at, sp('fort-gate').at));
+  const act2 = { ...all, 'q-plan': { state: 'done' } };
+  n = at('day', meta({ ...act2, 'q-commander': { state: 'active' } }, { 'fort-open': true, 'sewer-known': true }));
+  assert.equal(n.text, '打倒要塞司令：走礁石要塞');
+  n = at('day', meta({ ...act2, 'q-commander': { state: 'done' } }, { 'fort-open': true, 'sewer-known': true, 'keep-key': true }));
   assert.equal(n.why, 'gate'); assert.equal(n.text, '去礁石要塞');
+});
+
+test('guide: inside the fortress the way goes on through the sewer to the keep, and back out once it is done', () => {
+  const lv = (name, phase, m) => {
+    const spec = withGame(JSON.parse(fs.readFileSync(new URL(`../src/act/levels/${name}.json`, import.meta.url))), HARBOR);
+    const level = buildLevel(spec, { phase, meta: m });
+    const world = createWorld({ meta: m, items: spec.items, quests: spec.quests, phase: level.phase });
+    return nextThing({ level, world, quests: spec.quests });
+  };
+  const flags = { 'fort-open': true, 'sewer-known': true };
+  const going = meta({ 'q-plan': { state: 'done' }, 'q-commander': { state: 'active' } }, flags);
+  assert.equal(lv('harbor-fort', null, going).text, '打倒要塞司令：走下水道铁栅栏');
+  assert.equal(lv('harbor-sewer', null, going).text, '打倒要塞司令：走内堡地窖');
+  const k = lv('harbor-keep', null, going); assert.equal(k.text, '打倒要塞司令'); assert.ok(k.at[2] > 35, 'the commander himself');
+  const back = meta({ 'q-plan': { state: 'done' }, 'q-commander': { state: 'ready' } }, flags);
+  assert.equal(lv('harbor-keep', null, back).text, '打倒要塞司令办好了，回去交：走内堡大门（回前院）');
+  assert.equal(lv('harbor-fort', null, back).text, '打倒要塞司令办好了，回去交：走回外港岛');
+  // the plan in the fortress's powder store: where it is
+  const plan = lv('harbor-fort', null, meta({ 'q-plan': { state: 'active' } }, { 'fort-open': true }));
+  assert.equal(plan.text, '偷要塞布防图'); assert.ok(plan.at);
 });
 
 test('guide: the map from above shows the sea round the island, the paved square and the fortress on its rock', () => {

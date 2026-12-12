@@ -81,6 +81,16 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
       const stake = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.6, 0.15), flat(COLORS.wood)); stake.position.y = 0.8; g.add(stake);
       const plank = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 0.08), flat(COLORS.note)); plank.position.y = 1.35; g.add(plank);
       g.userData.plank = plank; g.userData.built = flat('#7fc27a'); g.userData.open = plank.material;
+    } else if (s.type === 'cask') {
+      const [w, h] = s.size;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2 * 0.85, h, 14), flat(COLORS.wood)); body.position.y = h / 2; g.add(body);
+      for (const y of [0.2, 0.8]) { const hoop = new THREE.Mesh(new THREE.CylinderGeometry(w / 2 + 0.02, w / 2 + 0.02, 0.06, 14), flat(COLORS.stone)); hoop.position.y = h * y; g.add(hoop); }
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(w / 2 - 0.05, w / 2 - 0.05, 0.03, 14), flat('#5a3b22')); top.position.y = h + 0.01; g.add(top);
+      g.userData.top = top; g.userData.spiked = flat('#7bc47f');
+    } else if (s.type === 'keg') {
+      const keg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.55, 12), flat('#3a2c22')); keg.position.y = 0.28; g.add(keg);
+      const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), hotMat); fuse.position.y = 0.62; g.add(fuse);
+      g.userData.fuse = fuse;
     } else if (s.type === 'gate') {
       const G = s.gate; const stone = flat(COLORS.stone);
       for (const k of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(G.post, G.h + 0.4, G.deep + 0.2), stone); post.position.set(k * (G.w + G.post) / 2, (G.h + 0.4) / 2, 0); g.add(post); }
@@ -131,6 +141,12 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
         } else if (s.type === 'plot') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           g.userData.plank.material = s.built ? g.userData.built : g.userData.open;
+        } else if (s.type === 'cask') {
+          g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+          if (s.spiked) g.userData.top.material = g.userData.spiked;
+        } else if (s.type === 'keg') {
+          g.position.set(...s.at);
+          g.userData.fuse.visible = Math.sin(clock * 20) > -0.3;
         } else if (s.type === 'gate') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           g.userData.wall.material = s.open ? g.userData.lit : g.userData.shut;

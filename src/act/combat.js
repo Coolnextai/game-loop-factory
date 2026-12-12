@@ -42,6 +42,7 @@ export const COMBAT = {
   // guard: raised within parryWindow s of a blow parries it (only if it was down guardRest s first);
   // otherwise a blocked blow costs guardCost stamina per point of damage; empty, the guard breaks
   parryWindow: 0.18, guardRest: 0.25, guardSpeed: 1.6, guardArc: 120, guardCost: 9,
+  shieldArc: 150, shieldDown: 3.5, // a foe's shield: how wide it covers (deg), how long a heavy blow knocks it aside (s)
   hurtTime: 0.32, staggerTime: 0.85, parriedTime: 1.1, breakTime: 1.0, blockTime: 0.18,
   knockTime: 0.35, // a knock-back dies away over this long
   hitstop: 0.06, heavyHitstop: 0.11, parryHitstop: 0.14,
@@ -158,7 +159,59 @@ export const FOES = {
     name: '射手', hp: 4, poise: 1, speed: 3.6, scale: 0.95, notice: 22, keep: 9, cooldown: [1.4, 2.4],
     shot: { dmg: 1, knock: 3, poise: 1, windup: 0.85, recover: 0.9, speed: 24 },
   },
+  // the fort's men (样板关 SP.16, act 2). The musketeer: a long aim, then one heavy ball, then a long reload
+  // (the time to close in); it hits hard and far but is soft up close
+  musketeer: {
+    name: '火枪手', hp: 5, poise: 1.5, speed: 3.2, scale: 1, notice: 24, keep: 12, cooldown: [2.6, 3.6],
+    shot: { dmg: 3, knock: 6, poise: 3, windup: 1.25, recover: 1.4, speed: 40 },
+  },
+  // the shield bearer: its shield stops every blow and ball from the front (shield, combat land());
+  // a heavy blow, the spear's lift, the hook's yank or a blade from behind gets past it
+  shield: {
+    name: '盾兵', hp: 10, poise: 6, speed: 2.4, scale: 1.1, notice: 14, cooldown: [1.3, 2.2], shield: true,
+    attacks: [{ dmg: 2, knock: 7, poise: 3, windup: 0.6, active: 0.14, recover: 0.7, lunge: 1.8, reach: 2.2, arc: 110, swing: 'r2l', anim: 'Sword_Regular_A' }],
+  },
+  // the elite captain: a quick two-cut fencer in armour, the fort's sergeant
+  captain: {
+    name: '精英队长', hp: 22, poise: 9, speed: 3.4, scale: 1.2, notice: 18, armor: true, cooldown: [0.9, 1.6], elite: true,
+    attacks: [
+      { dmg: 2, knock: 5, poise: 3, windup: 0.42, active: 0.12, recover: 0.25, lunge: 3.0, reach: 2.2, arc: 120, swing: 'r2l', anim: 'Sword_Regular_A' },
+      { dmg: 3, knock: 8, poise: 4, windup: 0.5, active: 0.14, recover: 0.8, lunge: 2.6, reach: 2.4, arc: 120, swing: 'down', anim: 'Sword_Attack' },
+    ],
+  },
+  // the fort commander (act 2's boss): sabre and pistol. At two thirds it calls the guard (wake:
+  // 'commander-call'); at a third it raises its shield and only a heavy blow or the hook opens it
+  commander: {
+    name: '要塞司令', hp: 70, poise: 14, speed: 2.7, scale: 1.5, notice: 18, armor: true, cooldown: [1.2, 2.0], boss: true,
+    attacks: [
+      { dmg: 3, knock: 8, poise: 5, windup: 0.7, active: 0.16, recover: 0.6, lunge: 2.8, reach: 3.0, arc: 130, swing: 'down', anim: 'Sword_Attack' },
+      { dmg: 2, knock: 5, poise: 3, windup: 0.45, active: 0.14, recover: 0.5, lunge: 3.0, reach: 2.8, arc: 140, swing: 'r2l', anim: 'Sword_Regular_A' },
+    ],
+    phases: [
+      { at: 0.66, text: '要塞司令拉响铜铃：卫兵从两边的门里冲出来', wake: 'commander-call', speed: 3.0, cooldown: [1.0, 1.7] },
+      {
+        at: 0.33, text: '要塞司令举起铁盾：正面打不动，用重击、长枪挑或钩索', shield: true, speed: 3.2, cooldown: [0.8, 1.4],
+        attacks: [
+          { dmg: 3, knock: 10, poise: 5, windup: 0.55, active: 0.2, recover: 0.5, lunge: 3.4, reach: 3.4, arc: 200, swing: 'r2l', anim: 'Sword_Regular_A' },
+          { dmg: 4, knock: 10, poise: 6, windup: 0.6, active: 0.16, recover: 0.9, lunge: 2.6, reach: 3.1, arc: 130, swing: 'down', anim: 'Sword_Attack' },
+        ],
+      },
+    ],
+  },
 };
+
+/**
+ * A foe kind by name: a level's own kinds first (level.foeKinds: { name: { base: a kind here, ...what
+ * differs } }, so a one-sentence edit can make a new foe from old parts), then the built-in ones.
+ */
+export function foeKind(type, level = {}) {
+  const k = level.foeKinds?.[type];
+  if (!k) return FOES[type] || null;
+  const base = FOES[k.base] || null;
+  if (!base) return null;
+  const { base: _b, look: _l, ...over } = k;
+  return { ...base, ...over };
+}
 
 const hyp = (x, z) => Math.hypot(x, z);
 const yawTo = (from, to) => Math.atan2(to[0] - from[0], to[2] - from[2]);
@@ -189,7 +242,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const f = {
       id, side, type, ch, def, room, base: def, raged: false, name: def.name, phaseN: 0,
       patrol, pi: 0, wake, watch, sus: 0, heard: null, lookT: 0, spottedT: 0, dormant: !!wake,
-      hp: def.hp, hpMax: def.hp, poise: def.poise ?? 0, poiseMax: def.poise ?? 0, poiseT: 0,
+      hp: def.hp, hpMax: def.hp, poise: def.poise ?? 0, poiseMax: def.poise ?? 0, poiseT: 0, shieldT: 0,
       stamina: side === 'hero' ? C.stamina : 0, staminaMax: side === 'hero' ? C.stamina : 0, spentT: 9,
       act: null, freeze: 0, guard: false, guardT: 0, guardDown: 9,
       home, homeYaw, aware: false, cool: 0, unseen: 0, orbit: 1, orbitT: 0, retreat: 0,
@@ -202,7 +255,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   const H = makeFighter({ id: 'hero', side: 'hero', type: 'hero', ch: hero, def: { name: '主角', hp: C.hp }, home: [...hero.feet], homeYaw: hero.yaw, n: 0 });
   (level.foes || []).forEach((s, i) => {
-    const def = FOES[s.type];
+    const def = foeKind(s.type, level);
     if (!def) throw new Error(`unknown foe type ${s.type}`);
     const sc = def.scale || 1;
     const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: { radius: 0.3 * sc, height: 1.8 * sc, crouchHeight: 1.1 * sc } });
@@ -246,7 +299,14 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
    */
   cb.yank = (id) => {
     const f = foes.find((g) => g.id === id);
-    if (!f || !alive(f) || f.def.boss || f.def.rooted || (f.def.scale || 1) > 1.25) return false;
+    if (!f || !alive(f)) return false;
+    // a big one with a shield up: the hook tears the shield aside, the body stays (样板关 SP.16)
+    if (f.def.shield && f.shieldT <= 0 && (f.def.boss || (f.def.scale || 1) > 1.25)) {
+      f.shieldT = C.shieldDown; f.act = { kind: 'stagger', t: 0, dur: C.breakTime, knock: null }; f.aware = true;
+      emit('shieldBreak', { by: H.id, to: f.id, hook: true });
+      return true;
+    }
+    if (f.def.boss || f.def.rooted || (f.def.scale || 1) > 1.25) return false;
     f.act = { kind: 'yanked', t: 0 }; f.guard = false; f.aware = true;
     return true;
   };
@@ -263,11 +323,38 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     return out.sort((a, b) => a.dist - b.dist);
   };
+  /**
+   * A loud sound at `at` (样板关 SP.16: a powder keg going off): every guard on watch within r m that is not
+   * already after the hero turns to it and goes to look. Returns how many heard it.
+   */
+  cb.noise = (at, r) => {
+    let n = 0;
+    for (const g of foes) {
+      if (!alive(g) || g.asleep || !g.watch || g.aware || g.gone) continue;
+      if (hyp(g.ch.feet[0] - at[0], g.ch.feet[2] - at[2]) > r) continue;
+      g.sus = Math.max(g.sus, C.suspect + 0.05); g.heard = [...at]; n++;
+      if (!g.suspected) { g.suspected = true; emit('suspect', { by: g.id }); }
+    }
+    return n;
+  };
+  /**
+   * The named guards fall asleep where they stand (样板关 SP.16: the sleeping draught in their cask): they see
+   * and hear nothing, and a blow takes one down at once from any side. Returns the ids that fell asleep.
+   */
+  cb.sleep = (ids) => {
+    const out = [];
+    for (const g of foes) {
+      if (!ids.includes(g.id) || !alive(g) || g.def.boss || g.asleep) continue;
+      g.asleep = true; g.aware = false; g.sus = 0; g.act = null; g.guard = false;
+      emit('asleep', { to: g.id }); out.push(g.id);
+    }
+    return out;
+  };
   /** Raises the alarm: every guard knows where the hero is. */
   function raiseAlarm(by) {
     if (cb.alarm) return;
     cb.alarm = true; calmT = 0;
-    for (const g of foes) if (alive(g) && g.def.notice) { g.aware = true; g.sus = 1; }
+    for (const g of foes) if (alive(g) && g.def.notice && !g.asleep) { g.aware = true; g.sus = 1; }
     emit('alarm', { by: by.id });
   }
 
@@ -373,10 +460,26 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (!arrow) att.freeze = def.freeze = C.hitstop;
       return 'block';
     }
+    // a shield (样板关 SP.16: the shield bearer, the commander's last phase): from the front it stops blows and
+    // balls; a heavy blow or a lifting one knocks it aside for a while (shieldT) and the bearer reels
+    if (def.def.shield && def.shieldT <= 0 && da?.kind !== 'stagger' && da?.kind !== 'parried' && !(da?.kind === 'yanked')
+      && Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, from))) <= (C.shieldArc / 2) * DEG) {
+      if (!arrow && (blow.heavyBlow || blow.lift)) {
+        def.shieldT = C.shieldDown;
+        def.act = { kind: 'stagger', t: 0, dur: C.breakTime, knock: knockOf(from, def, blow) };
+        emit('shieldBreak', { by: att.id, to: def.id });
+        att.freeze = def.freeze = C.heavyHitstop;
+        return 'shieldBreak';
+      }
+      emit('shieldBlock', { by: att.id, to: def.id, arrow });
+      if (!arrow) { att.freeze = def.freeze = C.hitstop; if (att.act?.kind === 'swing') att.act = { kind: 'parried', t: 0, dur: C.parriedTime * 0.5 }; }
+      return 'block';
+    }
     const open = da?.kind === 'parried' || da?.kind === 'stagger';
     // a takedown: a guard that has not seen the hero, struck from behind, goes down at once (not a boss)
-    const sneak = att === H && def.side === 'foe' && def.watch && !def.aware && !def.def.boss && !arrow
-      && Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, att.ch.feet))) > C.behind * DEG;
+    const sneak = att === H && def.side === 'foe' && !def.def.boss && !arrow && (def.asleep || (def.watch && !def.aware
+      && Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, att.ch.feet))) > C.behind * DEG));
+    if (def.asleep && !sneak) { def.asleep = false; emit('woke', { to: def.id }); }
     const dmg = sneak ? def.hp : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
     if (sneak) emit('takedown', { by: att.id, to: def.id });
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
@@ -660,6 +763,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   function foeThink(f, dt) {
     const ch = f.ch; const def = f.def;
+    if (f.asleep) return { move: [0, 0], drive: { vel: [0, 0] } };
     f.cool -= dt; f.retreat -= dt;
     const heroUp = alive(H);
     const toHero = [H.ch.feet[0] - ch.feet[0], H.ch.feet[2] - ch.feet[2]];
@@ -859,7 +963,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function resetFoe(f) {
     f.ch.collider.setEnabled(true);
     f.ch.teleport(f.home, f.homeYaw);
-    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false });
+    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0 });
     f.raged = true; rage(f, false);
     if (f.wake) sleep(f);
   }
@@ -919,7 +1023,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     // stamina and poise come back
     for (const f of fighters) {
-      f.spentT += dt; f.poiseT += dt;
+      f.spentT += dt; f.poiseT += dt; if (f.shieldT > 0) f.shieldT -= dt;
       if (f.reloadT > 0) f.reloadT = Math.max(0, f.reloadT - dt);
       if (f.staminaMax && f.spentT > C.rest && !f.act) f.stamina = Math.min(f.staminaMax, f.stamina + C.regen * (f.guard ? 0.4 : 1) * dt);
       if (f.poiseT > 2 && f.poise < f.poiseMax) f.poise = f.poiseMax;
@@ -933,6 +1037,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function fightAnim(f) {
     const a = f.act;
     if (f.gone) return { pose: 'gone' };
+    if (f.asleep && !a) return { pose: 'down', u: 1 }; // slumped where it stood
     if (!a) {
       if (f.guard) return { pose: 'guard', t: f.guardT };
       // ready for a fight: a foe that has noticed the hero, or the hero with one about

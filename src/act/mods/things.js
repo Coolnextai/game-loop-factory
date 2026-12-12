@@ -4,7 +4,8 @@
 //        walked over: into the bag (gold: the wallet); a full bag leaves it lying there
 //   what the hero throws out of the bag lands at its feet as a pickup (taken again once the hero has
 //        stepped away and comes back); like what chests and foes drop, R clears it
-//   { kind: 'chest', id, at, yaw?, drops?: [{ item, n? } | { gold }], loot?: table }
+//   { kind: 'chest', id, at, yaw?, drops?: [{ item, n? } | { gold }], loot?: table, lock?: item }
+//        lock (样板关 SP.16): it opens only with that item in the bag (a lockpick), used up as it opens
 //        F in reach: opens, once; what it holds (drops, and what its loot table rolls: loot.js) falls out
 //        in front of it as pickups
 // A foe with loot (level.js) drops what its table rolls where it falls.
@@ -53,6 +54,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       ...(c.drops === undefined && c.loot === undefined ? [`chest ${c.id}: drops ([{ "item": "potion" }, { "gold": 10 }]) or loot (a table) say what it holds`] : []),
       ...(c.drops !== undefined && !Array.isArray(c.drops) ? [`chest ${c.id}: drops is a list like [{ "item": "potion" }, { "gold": 10 }]`] : (c.drops || []).flatMap((d, i) => checkDrop(d, items, `chest ${c.id}.drops[${i}]`))),
       ...(c.loot !== undefined && !world.loot.has(c.loot) ? [`chest ${c.id}: no loot table ${c.loot}`] : []),
+      ...(c.lock !== undefined && !items.has(c.lock) ? [`chest ${c.id}: lock: no item ${c.lock}`] : []),
     ]),
     ...level.foes.filter((f) => f.loot !== undefined && !world.loot.has(f.loot)).map((f) => `foe ${f.id}: no loot table ${f.loot}`),
     ...gates.flatMap((g) => [...(g.to ? [] : [`gate ${g.id}: where does it go (to)?`]), ...(g.when ? checkCond(g.when, { foes, items }, `gate ${g.id}`) : [])]),
@@ -158,7 +160,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     /** How near the hero is to what F would work on here (0: something is open), Infinity: nothing. */
     reach() { const n = nearest(); return n ? dist(n) : Infinity; },
     /** F's word for the touch button: 开箱 by a chest, 悬赏 by a board (mods/index.js fAction). */
-    act() { const n = nearest(); return n ? (n.kind === 'board' ? '悬赏' : '开箱') : null; },
+    act() { const n = nearest(); return n ? (n.kind === 'board' ? '悬赏' : n.lock ? '撬锁' : '开箱') : null; },
     step(dt, intent = {}) {
       events.splice(0, handed); // what came between steps (a throw from the bag panel) is this step's too
       for (const e of combat?.events || []) {
@@ -176,7 +178,10 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       if (full && !pickups.some((p) => p.id === full && !p.taken && dist(p, 0.2) <= T.pick)) full = null;
       if (intent.talkPressed) {
         const n = nearest();
-        if (n?.kind === 'chest') open(n);
+        if (n?.kind === 'chest' && n.lock && !n.opened) {
+          if (bag.count(n.lock) < 1) events.push({ type: 'locked', id: n.id, item: n.lock, text: `箱子锁着，要${bag.def(n.lock).name}` });
+          else { bag.take(n.lock, 1); events.push({ type: 'picklock', id: n.id, item: n.lock, text: `用掉一个${bag.def(n.lock).name}，锁开了` }); open(n); }
+        } else if (n?.kind === 'chest') open(n);
         else if (n?.kind === 'board') events.push({ type: 'board', id: n.id, name: n.name, quests: [...n.quests] });
       }
       for (const g of gates) {

@@ -1,8 +1,9 @@
 // Bounties (docs/21 3.7; plan W2.10; A2, A8, A10): what the hero is asked to do, taken at a board
 // or from a person, followed on the bus, turned in for a reward. A bounty is data:
-//   { id, name, text?, goal: condition (rules.js), reward: [effects], where?, phase? }
+//   { id, name, text?, goal: condition (rules.js), reward: [effects], where?, phase?, way? }
 // where (a spot's or foe's id, or [x, z]) and phase ('day' | 'night'): where and when it is done, for the map
-// and the way (guide.js)
+// and the way (guide.js). when (a condition, 样板关 SP.16): it is offered only once that holds (the keeper's next
+// job after the first is done); until then it is not shown, and lockedText says why if asked
 // Three kinds of goal, all plain conditions:
 //   felling   { count: "foe-down:archer", n: 3 }
 //   bringing  { has: "pelt", n: 3 }               (turned in, those things are handed over)
@@ -25,8 +26,10 @@ export function checkQuests(list, ctx = {}) {
     seen.add(q.id);
     if (typeof q.name !== 'string' || !q.name) out.push(`${w}: needs a name`);
     out.push(...checkCond(q.goal, { items: ctx.items }, `${w}.goal`));
+    if (q.way !== undefined && !(Array.isArray(q.way) && q.way.length && q.way.every((x) => typeof x === 'string' && x))) out.push(`${w}.way: the levels on the way to it, in order, like ["harbor-fort"] (guide.js)`);
     if (q.where !== undefined && !(typeof q.where === 'string' || (Array.isArray(q.where) && q.where.length === 2 && q.where.every(Number.isFinite)))) out.push(`${w}.where: a spot's or foe's id, or [x, z] (the map marks it, guide.js)`);
     if (q.phase !== undefined && q.phase !== 'day' && q.phase !== 'night') out.push(`${w}.phase: 'day' or 'night'`);
+    if (q.when !== undefined) out.push(...checkCond(q.when, { items: ctx.items }, `${w}.when`));
     out.push(...checkEffects(q.reward || [], { items: ctx.items }, `${w}.reward`));
   }
   return out;
@@ -63,8 +66,10 @@ export function createQuests({ list = [], world }) {
       else if (q.state === 'ready' && !met) set(id, { state: 'active' });
     }
   }
+  /** Whether it is offered yet (its when holds), or was taken already. */
+  const open = (id) => { const d = defs.get(id); return !!d && (of(id).state !== 'offered' || !d.when || test(d.when, { state: world.state, bag: world.bag })); };
   /** Why it cannot be taken now ('' when it can). */
-  const whyNotTake = (id) => (!defs.has(id) ? '没有这个悬赏' : of(id).state === 'offered' ? '' : of(id).state === 'done' ? '已经交过了' : '已经接了');
+  const whyNotTake = (id) => (!defs.has(id) ? '没有这个悬赏' : !open(id) ? (defs.get(id).lockedText || '还不能接') : of(id).state === 'offered' ? '' : of(id).state === 'done' ? '已经交过了' : '已经接了');
   /** Why it cannot be turned in now ('' when it can). */
   function whyNotTurnIn(id) {
     const d = defs.get(id); const s = of(id).state;
@@ -99,13 +104,13 @@ export function createQuests({ list = [], world }) {
   }
   const NAMES = { offered: '可接', active: '进行中', ready: '可交', done: '完成' };
   return {
-    defs, step, take, turnIn, whyNotTake, whyNotTurnIn, progress,
+    defs, step, take, turnIn, whyNotTake, whyNotTurnIn, progress, open,
     has: (id) => defs.has(id),
     stateOf: (id) => of(id).state,
     /** For the HUD: one line per taken bounty, while it is not done. */
     lines: () => Object.entries(st()).filter(([id, q]) => defs.has(id) && (q.state === 'active' || q.state === 'ready'))
       .map(([id, q]) => `悬赏：<b>${defs.get(id).name}</b> ${progress(id)}${q.state === 'ready' ? ' · 可交' : ''}`),
     /** For the tests: every bounty with its state and progress. */
-    readout: () => [...defs.values()].map((d) => ({ id: d.id, name: d.name, state: of(d.id).state, stateName: NAMES[of(d.id).state], progress: progress(d.id) })),
+    readout: () => [...defs.values()].map((d) => ({ id: d.id, name: d.name, state: of(d.id).state, stateName: NAMES[of(d.id).state], progress: progress(d.id), open: open(d.id) })),
   };
 }

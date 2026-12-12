@@ -205,7 +205,7 @@ export function questPanel(world, { title, ids }) {
   return {
     title,
     info: () => `钱 ${world.state.wallet.gold}　背包 ${world.bag.slots.length}/${world.bag.size} 格`,
-    sections: () => [{ title: '悬赏', kind: 'list', cells: ids.map((id) => {
+    sections: () => [{ title: '悬赏', kind: 'list', cells: ids.filter((id) => qs.has(id) && qs.open(id)).map((id) => {
       const st = qs.stateOf(id); const p = qs.progress(id);
       return { name: qs.defs.get(id).name, sub: `${SUB[st]}${p && st !== 'done' ? ` · ${p}` : ''}`, quest: id };
     }) }],

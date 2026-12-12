@@ -28,7 +28,8 @@
 //     { kind: 'switch',     id, at, yaw? }           a post: a blow turns it on (it stays on)
 //     { kind: 'plate',      id, at, size?: [w, d] }  down while the hero or a crate stands on it
 //     { kind: 'crate',      id, at, size?: [s, s, s] }   pushed by walking into it, along one axis
-//     { kind: 'breakable',  id, at, size?, yaw?, hp? }   a wall that blows break (a heavy one counts 2)
+//     { kind: 'breakable',  id, at, size?, yaw?, hp?, bomb?, flag? }   a wall that blows break (a heavy one counts 2);
+//                                 bomb: only powder breaks it (mods/tricks.js), flag: set when it is blown, so it stays gone
 //     { kind: 'checkpoint', id, at, yaw? }           where the hero comes back after falling down
 //     { kind: 'goal',       id, at, when?, lockedText? }  the end (when: a condition, rules.js, e.g. a boss down;
 //                                                 lockedText: what it says while it does not hold)
@@ -42,6 +43,7 @@
 //     { kind: 'sign', id, name?, at, yaw?, size?, text }   a stele, a note: read by walking up to it
 //       (a person with shop: { stock: [{ item, n }], buy?, sell? } is a merchant: mods/people.js)
 //     { kind: 'pickup' | 'chest' | 'board' | 'gate', ... }   things the world's state reads (mods/things.js)
+//     { kind: 'cask', id, at, name?, guards: [foe ids], item? }   the guards' drink: a sleeping draught in it (mods/tricks.js)
 //   ],
 //   items: [item definitions] (items.js), for the bag; loot: [loot tables] (loot.js), seed: what they roll with;
 //   quests: [bounties] (quests.js), taken at a board or from a person
@@ -63,7 +65,7 @@ export const MECH_SIZES = {
 };
 
 /** The kinds of spot the gameplay modules read. */
-export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar', 'pickup', 'chest', 'board', 'gate', 'boat', 'invest']);
+export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar', 'pickup', 'chest', 'board', 'gate', 'boat', 'invest', 'cask']);
 
 function rotY([x, y, z], yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
@@ -85,6 +87,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     cards: [...(spec.cards || [])], // the level's own cards, beside the base's (mods/cards.js)
     items: [...(spec.items || [])], // the level's item definitions (items.js), for the world's bag
     loot: [...(spec.loot || [])], quests: [...(spec.quests || [])], seed: spec.seed ?? 1, // its loot tables (loot.js) and the seed they roll with
+    foeKinds: { ...(spec.foeKinds || {}) }, // the level's own kinds of foe: { name: { base, ...what differs, look? } } (combat.js foeKind)
   };
   // the terrain first: the pieces standing on it need its heights
   out.terrains = (spec.pieces || []).filter((p) => p.kind === 'terrain').map(makeTerrain);

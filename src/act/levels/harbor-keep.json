@@ -1,0 +1,672 @@
+{
+ "name": "harbor-keep",
+ "phase": "night",
+ "keep": true,
+ "spawn": [
+  0,
+  0,
+  2.5
+ ],
+ "spawnYaw": 0,
+ "killY": -20,
+ "about": "样板关第二幕的终点：礁石要塞内堡。地窖里守卫守着酒桶；楼梯上去是大厅，回廊上有火枪手，盾兵在中间，要塞司令在北头，打到三分之二拉铃叫人，三分之一举盾。打倒他，内堡大门从里面打开。",
+ "pieces": [
+  {
+   "kind": "box",
+   "id": "cellar-floor",
+   "at": [
+    0,
+    -1,
+    7.5
+   ],
+   "size": [
+    12,
+    1,
+    15
+   ],
+   "color": "#7a7368"
+  },
+  {
+   "kind": "box",
+   "id": "cellar-e",
+   "at": [
+    -6.5,
+    -1,
+    7.5
+   ],
+   "size": [
+    1,
+    14,
+    15
+   ],
+   "color": "#5a554e",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "id": "cellar-w",
+   "at": [
+    6.5,
+    -1,
+    7.5
+   ],
+   "size": [
+    1,
+    14,
+    15
+   ],
+   "color": "#5a554e",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "id": "cellar-s",
+   "at": [
+    0,
+    -1,
+    -0.5
+   ],
+   "size": [
+    14,
+    14,
+    1
+   ],
+   "color": "#5a554e",
+   "nohook": true
+  },
+  {
+   "kind": "stairs",
+   "id": "hall-stairs",
+   "at": [
+    0,
+    0,
+    9.1
+   ],
+   "steps": 13,
+   "rise": 0.3076923076923077,
+   "run": 0.46,
+   "width": 4,
+   "color": "#7a7368"
+  },
+  {
+   "kind": "crates",
+   "at": [
+    3.5,
+    0,
+    3
+   ],
+   "n": 3
+  },
+  {
+   "kind": "crates",
+   "at": [
+    -4,
+    0,
+    13
+   ],
+   "n": 2,
+   "yaw": 20
+  },
+  {
+   "kind": "gate",
+   "id": "keep-cellar",
+   "name": "回下水道",
+   "at": [
+    0,
+    0,
+    0.8
+   ],
+   "yaw": 0,
+   "to": "harbor-sewer",
+   "view": "cellar"
+  },
+  {
+   "kind": "cask",
+   "id": "cellar-cask",
+   "name": "地窖的酒桶",
+   "at": [
+    -4.6,
+    0,
+    8.5
+   ],
+   "guards": [
+    "cellar-a",
+    "cellar-b"
+   ]
+  },
+  {
+   "kind": "foe",
+   "id": "cellar-a",
+   "type": "skirmisher",
+   "at": [
+    -3.4,
+    0,
+    9.6
+   ],
+   "yaw": 0,
+   "show": {
+    "not": {
+     "flag": "keep-key"
+    }
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "cellar-b",
+   "type": "brute",
+   "at": [
+    3.4,
+    0,
+    8.6
+   ],
+   "yaw": 30,
+   "show": {
+    "not": {
+     "flag": "keep-key"
+    }
+   }
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    4.5,
+    0,
+    11
+   ],
+   "r": 8
+  },
+  {
+   "kind": "box",
+   "id": "hall-floor",
+   "at": [
+    0,
+    3,
+    30
+   ],
+   "size": [
+    28,
+    1,
+    30
+   ],
+   "color": "#7a7368"
+  },
+  {
+   "kind": "box",
+   "id": "hall-e",
+   "at": [
+    -14.5,
+    3,
+    30
+   ],
+   "size": [
+    1,
+    10,
+    30
+   ],
+   "color": "#5a554e",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "id": "hall-w",
+   "at": [
+    14.5,
+    3,
+    30
+   ],
+   "size": [
+    1,
+    10,
+    30
+   ],
+   "color": "#5a554e",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "id": "hall-n",
+   "at": [
+    0,
+    3,
+    45.5
+   ],
+   "size": [
+    30,
+    10,
+    1
+   ],
+   "color": "#5a554e",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "id": "hall-s1",
+   "at": [
+    -10.25,
+    3,
+    14.5
+   ],
+   "size": [
+    8.5,
+    10,
+    1
+   ],
+   "color": "#5a554e",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "id": "hall-s2",
+   "at": [
+    10.25,
+    3,
+    14.5
+   ],
+   "size": [
+    8.5,
+    10,
+    1
+   ],
+   "color": "#5a554e",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "id": "gallery",
+   "at": [
+    12,
+    4,
+    32
+   ],
+   "size": [
+    4,
+    4,
+    22
+   ],
+   "color": "#8a6a48"
+  },
+  {
+   "kind": "stairs",
+   "id": "gallery-stairs",
+   "at": [
+    12,
+    4,
+    15.7
+   ],
+   "steps": 13,
+   "rise": 0.3076923076923077,
+   "run": 0.4,
+   "width": 3,
+   "landing": 0.4,
+   "color": "#8a6a48"
+  },
+  {
+   "kind": "cyl",
+   "at": [
+    -7,
+    4,
+    22
+   ],
+   "r": 0.8,
+   "h": 9,
+   "color": "#7a7368"
+  },
+  {
+   "kind": "cyl",
+   "at": [
+    -7,
+    4,
+    34
+   ],
+   "r": 0.8,
+   "h": 9,
+   "color": "#7a7368"
+  },
+  {
+   "kind": "cyl",
+   "at": [
+    5,
+    4,
+    22
+   ],
+   "r": 0.8,
+   "h": 9,
+   "color": "#7a7368"
+  },
+  {
+   "kind": "cyl",
+   "at": [
+    5,
+    4,
+    34
+   ],
+   "r": 0.8,
+   "h": 9,
+   "color": "#7a7368"
+  },
+  {
+   "kind": "box",
+   "id": "dais",
+   "at": [
+    0,
+    4,
+    41
+   ],
+   "size": [
+    10,
+    0.6,
+    6
+   ],
+   "color": "#7a2e2a"
+  },
+  {
+   "kind": "box",
+   "id": "banner",
+   "at": [
+    0,
+    6,
+    44.6
+   ],
+   "size": [
+    4,
+    5,
+    0.2
+   ],
+   "color": "#7a2e2a"
+  },
+  {
+   "kind": "label",
+   "at": [
+    0,
+    12,
+    44
+   ],
+   "text": "要塞司令"
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -12,
+    4,
+    18
+   ],
+   "r": 10
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -12,
+    4,
+    42
+   ],
+   "r": 10
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    8,
+    4,
+    42
+   ],
+   "r": 10
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -3,
+    4,
+    26
+   ],
+   "r": 10
+  },
+  {
+   "kind": "foe",
+   "id": "hall-cap",
+   "type": "captain",
+   "at": [
+    0,
+    4,
+    24
+   ],
+   "yaw": 180,
+   "show": {
+    "not": {
+     "flag": "keep-key"
+    }
+   },
+   "loot": "guard",
+   "patrol": [
+    [
+     0,
+     24
+    ],
+    [
+     -10,
+     24
+    ],
+    [
+     -10,
+     36
+    ],
+    [
+     0,
+     36
+    ]
+   ]
+  },
+  {
+   "kind": "foe",
+   "id": "hall-sh1",
+   "type": "shield",
+   "at": [
+    -4,
+    4,
+    32
+   ],
+   "yaw": 180,
+   "show": {
+    "not": {
+     "flag": "keep-key"
+    }
+   },
+   "loot": "guard"
+  },
+  {
+   "kind": "foe",
+   "id": "hall-sh2",
+   "type": "shield",
+   "at": [
+    3,
+    4,
+    32
+   ],
+   "yaw": 180,
+   "show": {
+    "not": {
+     "flag": "keep-key"
+    }
+   },
+   "loot": "guard"
+  },
+  {
+   "kind": "foe",
+   "id": "gal-1",
+   "type": "musketeer",
+   "at": [
+    12,
+    8,
+    26
+   ],
+   "yaw": -90,
+   "show": {
+    "not": {
+     "flag": "keep-key"
+    }
+   },
+   "loot": "guard"
+  },
+  {
+   "kind": "foe",
+   "id": "gal-2",
+   "type": "musketeer",
+   "at": [
+    12,
+    8,
+    38
+   ],
+   "yaw": -90,
+   "show": {
+    "not": {
+     "flag": "keep-key"
+    }
+   },
+   "loot": "guard"
+  },
+  {
+   "kind": "foe",
+   "id": "commander",
+   "type": "commander",
+   "at": [
+    0,
+    4.6,
+    40
+   ],
+   "yaw": 180,
+   "watch": false,
+   "show": {
+    "not": {
+     "flag": "keep-key"
+    }
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "call-1",
+   "type": "skirmisher",
+   "at": [
+    -12.5,
+    4,
+    36
+   ],
+   "yaw": 90,
+   "wake": "commander-call",
+   "show": {
+    "not": {
+     "flag": "keep-key"
+    }
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "call-2",
+   "type": "shield",
+   "at": [
+    8,
+    4,
+    44
+   ],
+   "yaw": 180,
+   "wake": "commander-call",
+   "show": {
+    "not": {
+     "flag": "keep-key"
+    }
+   }
+  },
+  {
+   "kind": "chest",
+   "id": "commander-chest",
+   "name": "司令的箱子",
+   "at": [
+    3.5,
+    4.6,
+    43
+   ],
+   "yaw": 180,
+   "restock": "never",
+   "drops": [
+    {
+     "item": "relic-bell"
+    },
+    {
+     "gold": 120
+    },
+    {
+     "item": "powder"
+    }
+   ]
+  },
+  {
+   "kind": "gate",
+   "id": "keep-out",
+   "name": "内堡大门（回前院）",
+   "at": [
+    -13,
+    4,
+    18
+   ],
+   "yaw": 90,
+   "to": "harbor-fort",
+   "view": "keep",
+   "when": {
+    "any": [
+     {
+      "down": [
+       "commander"
+      ]
+     },
+     {
+      "flag": "keep-key"
+     },
+     {
+      "quest": "q-commander",
+      "state": "ready"
+     },
+     {
+      "quest": "q-commander",
+      "state": "done"
+     }
+    ]
+   },
+   "lockedText": "大门从里面闩着，钥匙在要塞司令身上"
+  }
+ ],
+ "views": {
+  "cellar": {
+   "at": [
+    0,
+    0,
+    2.5
+   ],
+   "yaw": 0,
+   "name": "地窖"
+  },
+  "hall": {
+   "at": [
+    -9.5,
+    4,
+    19
+   ],
+   "yaw": 90,
+   "name": "内堡大门里"
+  },
+  "throne": {
+   "at": [
+    0,
+    4,
+    34
+   ],
+   "yaw": 0,
+   "name": "司令面前"
+  },
+  "gallery": {
+   "at": [
+    12,
+    8,
+    30
+   ],
+   "yaw": -90,
+   "name": "回廊"
+  }
+ }
+}

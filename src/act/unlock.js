@@ -37,6 +37,29 @@ export const REACH = {
   near: 2.6, nearY: 2.6, // a spot is in reach within this of a place the hero stands
 };
 
+/**
+ * reachMap over a level whose water has tides (mods/tide.js): flooded at low water and at high water in
+ * turn, each from where the other got to, until neither gets further (low water opens ways under the
+ * surface, high water lifts the hero to ledges). One map: near() holds where either does.
+ */
+export function tideReach(R, level, starts, phys) {
+  if (!level.waters.some((w) => w.tide)) return reachMap(R, level, starts, { phys });
+  const at = (k) => ({ ...level, waters: level.waters.map((w) => (w.tide ? { ...w, max: [w.max[0], w.tide[k], w.max[2]] } : w)) });
+  const lv = { low: at('low'), high: at('high') };
+  let from = [...starts]; let maps = []; let size = -1;
+  for (let i = 0; i < 4; i++) {
+    maps = ['low', 'high'].map((k) => reachMap(R, lv[k], from, { phys }));
+    const total = maps.reduce((a, m) => a + m.size, 0);
+    if (total === size) break;
+    size = total;
+    from = [...starts];
+    for (const m of maps) for (const [kk, ys] of m.nodes) { const [ix, iz] = kk.split(',').map(Number); for (const y of ys) from.push([ix * REACH.cell, y, iz * REACH.cell]); }
+  }
+  const nodes = new Map();
+  for (const m of maps) for (const [kk, ys] of m.nodes) nodes.set(kk, [...(nodes.get(kk) || []), ...ys]);
+  return { nodes, near: (p, r, dy) => maps.some((m) => m.near(p, r, dy)), size };
+}
+
 /** Where the hero can stand in a built level, flooded from starts ([x, y, z] feet). */
 export function reachMap(R, level, starts, { phys = null, ...over } = {}) {
   const N = { ...REACH, ...over };
@@ -145,6 +168,8 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
     const sig = `${lv}|${phase}|${JSON.stringify(state.flags)}|${JSON.stringify(state.stats)}`;
     if (!builtCache.has(sig)) {
       const level = buildLevel(specOf(lv), { meta: state, phase });
+      // a wall only powder breaks stands in the way until it is blown (its flag hides it: mods/tricks.js)
+      for (const m of level.mechs) if (m.kind === 'breakable' && m.bomb && m.size) level.solids.push({ tag: 'solid', shape: 'box', id: `bomb:${m.id}`, at: m.at, half: m.size.map((v) => v / 2), yaw: m.yaw || 0 });
       // the same solids and water (a flag changed only who stands where, talk or prices): the same flood
       const h = level.solids.reduce((a, x) => a + x.at[0] * 3.1 + x.at[1] * 5.7 + x.at[2] * 7.3, 0);
       level.__sig = `${lv}|${phase}|${level.solids.length}|${level.waters.length}|${h.toFixed(2)}`;
@@ -162,7 +187,7 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
       const { level, phys } = build(lv, phase);
       // a flood of the same ground that already covers every start serves again
       let map = (floodCache.get(level.__sig) || []).find((f) => starts.every((p) => f.near([p[0], level.groundAt?.(p[0], p[2]) ?? p[1], p[2]], 1.5)));
-      if (!map) { map = reachMap(R, level, starts, { phys }); floodCache.set(level.__sig, [...(floodCache.get(level.__sig) || []), map]); }
+      if (!map) { map = tideReach(R, level, starts, phys); floodCache.set(level.__sig, [...(floodCache.get(level.__sig) || []), map]); }
       lastSeen.set(k, { level, map });
       const where = `${PHASE[phase] || phase}在${levels[lv].name || lv}`;
       const once = (id, text, fn) => { const dk = `${k}|${id}`; if (done.has(dk)) return; done.add(dk); fn?.(); if (text) steps.push(`${where}：${text}`); changed = true; };
@@ -172,12 +197,14 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
         // bounties: offered by the people and boards that list them, turned in to them
         for (const qid of s.quests || []) {
           const q = quests.get(qid); if (!q) continue;
-          if (qState(qid) === 'offered') { setQ(qid, 'active'); steps.push(`${where}：在${s.name || s.id}接下悬赏「${q.name}」`); changed = true; }
+          if (qState(qid) === 'offered' && ok(q.when)) { setQ(qid, 'active'); steps.push(`${where}：在${s.name || s.id}接下悬赏「${q.name}」`); changed = true; }
           if (qState(qid) === 'ready') { setQ(qid, 'done'); apply(q.reward); steps.push(`${where}：把悬赏「${q.name}」交给${s.name || s.id}`); changed = true; }
         }
         if (s.kind === 'chest') {
           const again = s.restock !== 'never';
-          once(s.id, `打开箱子 ${s.id}`, () => {
+          // a locked one wants its pick (used up, unless a chest gives picks every night)
+          if (s.lock && !done.has(`${k}|${s.id}`)) { if (bagCount(s.lock) < 1) continue; take(s.lock, 1); }
+          once(s.id, s.lock ? `撬开箱子 ${s.id}` : `打开箱子 ${s.id}`, () => {
             for (const d of s.drops || []) {
               if (d.item) { give(d.item, d.n || 1); if (again) endless.add(d.item); }
               if (d.gold) { state.wallet.gold += d.gold; if (again) endless.add('gold'); }
@@ -203,6 +230,13 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
           const at = view ? view.at : target.spawn;
           if (visit(s.to, tPhase, at)) { steps.push(`${where}：从${s.name || s.id}去${target.name || s.to}`); changed = true; }
         }
+      }
+      // a wall only powder breaks, reached with powder in the bag: blown (its flag set)
+      for (const m of level.mechs) {
+        if (m.kind !== 'breakable' || !m.bomb || !m.flag || state.flags[m.flag]) continue;
+        if (bagCount('powder') < 1 || !map.near(m.at, 3.2)) continue;
+        take('powder', 1); state.flags[m.flag] = true;
+        steps.push(`${where}：用炸药炸开${m.name || m.id}`); changed = true;
       }
       for (const f of level.foes) {
         if (!map.near(f.at, 3)) continue;
@@ -230,7 +264,12 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
   const whyNotAt = ({ lv, phase, s, seen }) => {
     const nm = `${s.name || s.def?.name || s.id}（${levels[lv].name || lv}，${PHASE[phase]}）`;
     if (!seen) return `${nm}：没去过${levels[lv].name || lv}的${PHASE[phase]}`;
-    if (!seen.map.near(s.at, s.kind ? REACH.near : 3)) return `${nm}：走不到，位置 ${s.at.map((v) => +v.toFixed(1)).join(',')}`;
+    if (!seen.map.near(s.at, s.kind ? REACH.near : 3)) {
+      // a wall only powder breaks still standing in that level may be what is in the way
+      const wall = (levels[lv].pieces || []).find((p) => p.kind === 'breakable' && p.bomb && !(p.flag && state.flags[p.flag]));
+      const hint = wall ? `（${wall.name || wall.id}还没炸开：${bagCount('powder') < 1 ? '没有炸药' : '走不到它跟前'}）` : '';
+      return `${nm}：走不到，位置 ${s.at.map((v) => +v.toFixed(1)).join(',')}${hint}`;
+    }
     return null;
   };
   const sourcesOf = (item) => spotsEverywhere((s) => s.kind === 'chest' && (s.drops || []).some((d) => d.item === item));
@@ -239,6 +278,8 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
     if (c.flag) {
       const by = [...quests.values()].filter((q) => (q.reward || []).some((e) => e.flag === c.flag));
       const inv = spotsEverywhere((s) => s.kind === 'invest' && s.flag === c.flag);
+      const blown = Object.entries(levels).flatMap(([lv, sp]) => (sp.pieces || []).filter((p) => p.kind === 'breakable' && p.bomb && p.flag === c.flag).map((p) => ({ lv, p })));
+      if (blown.length) return `要炸开${blown[0].p.name || blown[0].p.id}（${levels[blown[0].lv].name || blown[0].lv}）：${bagCount('powder') < 1 ? '没有炸药' : '走不到它跟前'}`;
       if (!by.length && !inv.length) return `要旗标 ${c.flag}，没有东西给它`;
       return `要旗标 ${c.flag}（由${[...by.map((q) => `悬赏「${q.name}」`), ...inv.map((x) => x.s.name)].join('、')}给），还没拿到`;
     }

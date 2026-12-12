@@ -6,6 +6,10 @@
 //   quests: the level's bounty list; a bounty may say where it is done and when:
 //     where: a spot's id, a foe's id, or [x, z]       (the map marks it)
 //     phase: 'night' | 'day'                         (it can only be done then; the way there is a boat)
+//     way: [level names]                             (where in the game: the levels walked through to its
+//                                                     place, in order; away from it the guide points at the
+//                                                     open gate one step along, and back the other way when
+//                                                     it is done; 样板关 SP.16, the keep is three levels in)
 //   In this order: a bounty done → back to whoever gave it; a bounty taken → where it is done (or the
 //   boat that takes the hero there, at the wrong time of day); none taken → whoever gives bounties; then a
 //   gate that has just opened. why: 'turn-in' | 'go' | 'boat' | 'take' | 'gate'.
@@ -31,6 +35,19 @@ function placeOf(level, where) {
   return null;
 }
 const stateOf = (world, id) => world.state.quests?.[id]?.state || 'offered';
+// an open gate in this level one step along a bounty's way (toward its place), or back toward the camp
+function gateAlong(level, world, way, back) {
+  const gates = level.spots.filter((s) => s.kind === 'gate' && holds(s.when, world));
+  if (!back) {
+    const i = way.indexOf(level.name);
+    const to = way[i + 1]; // i -1: not on the way yet, so its first level
+    return to ? gates.find((g) => g.to === to) || null : null;
+  }
+  // back: the gate whose level is nearest the camp (one not on the way at all is the camp's side)
+  let best = null; let bi = Infinity;
+  for (const g of gates) { const i = way.indexOf(g.to); if (i < bi) { bi = i; best = g; } }
+  return best && bi < way.indexOf(level.name) ? best : null;
+}
 
 export function nextThing({ level, world, quests = [] }) {
   const phase = level.phase || world.phase || 'day';
@@ -44,6 +61,8 @@ export function nextThing({ level, world, quests = [] }) {
     if (stateOf(world, q.id) !== 'ready') continue;
     const g = giverOf(q.id) || boards.find((b) => b.quests.includes(q.id));
     if (g) return { text: `${q.name}办好了：回去交给${g.name}`, at: g.at, why: 'turn-in' };
+    const out = q.way?.length && gateAlong(level, world, q.way, true);
+    if (out) return { text: `${q.name}办好了，回去交：走${out.name}`, at: out.at, why: 'turn-in' };
     return viaBoat(`${q.name}办好了，回去交`);
   }
   // a bounty taken: where it is done
@@ -51,10 +70,12 @@ export function nextThing({ level, world, quests = [] }) {
     if (stateOf(world, q.id) !== 'active') continue;
     if (q.phase && q.phase !== phase) return viaBoat(`${q.name}（${q.phase === 'night' ? '要等天黑' : '要等天亮'}）`);
     const at = placeOf(level, q.where);
+    const g = !at && q.way?.length ? gateAlong(level, world, q.way, false) : null;
+    if (g) return { text: `${q.name}：走${g.name}`, at: g.at, why: 'go' };
     return { text: q.name, at, why: 'go' };
   }
   // nothing taken: whoever gives bounties
-  const open = quests.filter((q) => stateOf(world, q.id) === 'offered');
+  const open = quests.filter((q) => stateOf(world, q.id) === 'offered' && holds(q.when, world));
   if (open.length) {
     const g = people.find((p) => p.quests.some((id) => open.some((q) => q.id === id))) || boards.find((b) => b.quests.some((id) => open.some((q) => q.id === id)));
     if (g) return { text: `找${g.name}接悬赏`, at: g.at, why: 'take' };

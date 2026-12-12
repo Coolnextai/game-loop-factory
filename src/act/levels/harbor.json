@@ -98,13 +98,76 @@
   {
    "id": "relic-hook",
    "name": "监工的铁钩（遗物）",
-   "kind": "gear",
-   "slot": "charm",
+   "kind": "relic",
    "value": 0,
    "fight": {
     "dmgMul": "x1.25",
     "staminaMax": "+30"
+   },
+   "set": {
+    "id": "trophy",
+    "name": "战利品（铁钩加铜铃）",
+    "n": 2,
+    "fight": {
+     "staminaMax": "+25",
+     "dmgMul": "x1.1"
+    }
    }
+  },
+  {
+   "id": "relic-tide",
+   "name": "潮汐护符（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "move": {
+    "breath": "x2"
+   }
+  },
+  {
+   "id": "relic-bell",
+   "name": "司令的铜铃（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "fight": {
+    "hpMax": "+6"
+   },
+   "set": {
+    "id": "trophy",
+    "name": "战利品（铁钩加铜铃）",
+    "n": 2,
+    "fight": {
+     "staminaMax": "+25",
+     "dmgMul": "x1.1"
+    }
+   }
+  },
+  {
+   "id": "lockpick",
+   "name": "撬锁工具",
+   "kind": "material",
+   "stack": 5,
+   "value": 15
+  },
+  {
+   "id": "powder",
+   "name": "炸药",
+   "kind": "material",
+   "stack": 5,
+   "value": 30
+  },
+  {
+   "id": "draught",
+   "name": "迷药",
+   "kind": "material",
+   "stack": 5,
+   "value": 20
+  },
+  {
+   "id": "fort-plan",
+   "name": "要塞布防图",
+   "kind": "quest",
+   "stack": 1,
+   "value": 0
   },
   {
    "id": "potion",
@@ -275,6 +338,61 @@
     },
     {
      "earn": 90
+    }
+   ]
+  },
+  {
+   "id": "q-plan",
+   "name": "偷要塞布防图",
+   "text": "要塞前院的火药库里有个上锁的铁箱，布防图就在里面。带撬锁工具去，把图拿回来给老板娘。",
+   "when": {
+    "flag": "fort-open"
+   },
+   "lockedText": "要塞的门还没开",
+   "goal": {
+    "has": "fort-plan",
+    "n": 1
+   },
+   "where": "plan-box",
+   "way": [
+    "harbor-fort"
+   ],
+   "reward": [
+    {
+     "take": "fort-plan"
+    },
+    {
+     "earn": 80
+    },
+    {
+     "flag": "sewer-known"
+    }
+   ]
+  },
+  {
+   "id": "q-commander",
+   "name": "打倒要塞司令",
+   "text": "从下水道摸进内堡地窖，炸开后砌的墙，上楼打倒要塞司令。",
+   "when": {
+    "flag": "sewer-known"
+   },
+   "lockedText": "先弄清楚怎么进内堡",
+   "goal": {
+    "count": "foe-down:commander",
+    "n": 1
+   },
+   "where": "commander",
+   "way": [
+    "harbor-fort",
+    "harbor-sewer",
+    "harbor-keep"
+   ],
+   "reward": [
+    {
+     "earn": 200
+    },
+    {
+     "flag": "keep-key"
     }
    ]
   }
@@ -1405,9 +1523,28 @@
    "quests": [
     "q-ledger",
     "q-foreman",
-    "q-silver"
+    "q-silver",
+    "q-plan",
+    "q-commander"
    ],
    "news": [
+    {
+     "when": {
+      "flag": "keep-key"
+     },
+     "say": [
+      "要塞司令倒了！整个外港都在喝酒。可南边海上起了风暴，有人看见一面黑帆。"
+     ]
+    },
+    {
+     "when": {
+      "flag": "sewer-known"
+     },
+     "say": [
+      "布防图上画着：要塞底下有条老下水道，从东墙的铁栅栏进去，退潮时渠底能走，一直通到内堡的地窖。",
+      "地窖那堵墙是后砌的，刀砍不动，得用炸药。守地窖的爱喝酒，老周那儿有迷药。"
+     ]
+    },
     {
      "when": {
       "flag": "fort-open"
@@ -1482,6 +1619,27 @@
       "show": {
        "flag": "smithy"
       }
+     },
+     {
+      "item": "lockpick",
+      "n": 3,
+      "show": {
+       "flag": "fort-open"
+      }
+     },
+     {
+      "item": "draught",
+      "n": 2,
+      "show": {
+       "flag": "sewer-known"
+      }
+     },
+     {
+      "item": "powder",
+      "n": 2,
+      "show": {
+       "flag": "sewer-known"
+      }
      }
     ],
     "sell": 0.6
@@ -1489,10 +1647,26 @@
    "news": [
     {
      "when": {
+      "flag": "sewer-known"
+     },
+     "say": [
+      "炸药和迷药都有。炸药点了就跑远点，响声半个要塞都听得见。"
+     ]
+    },
+    {
+     "when": {
       "flag": "smithy"
      },
      "say": [
-      "铁匠铺开张了，长枪和火枪都摆上来了。"
+      "铁匠铺开张了，长枪和火枪都摆上来了。要进要塞的话，撬锁的家伙我这儿也有。"
+     ]
+    },
+    {
+     "when": {
+      "flag": "fort-open"
+     },
+     "say": [
+      "要进要塞？撬锁的家伙我这儿有，要塞的箱子都上锁。"
      ]
     }
    ]
@@ -1588,7 +1762,9 @@
    "quests": [
     "q-ledger",
     "q-foreman",
-    "q-silver"
+    "q-silver",
+    "q-plan",
+    "q-commander"
    ]
   },
   {

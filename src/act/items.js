@@ -6,12 +6,15 @@
 //     move?/fight? (gear: the same as a card's, modifiers.js; worn, W2.5), text?,
 //     set?: { id, name, n, move?, fight? } (gear, 样板关 SP.10: n pieces of the same set worn together
 //     give the set's own modifier on top; each piece of the set carries the same set) }
+//   kind relic (样板关 SP.16): a lasting power, not worn: while it is in the bag its move/fight is on the
+//     hero, every relic at once; relics with the same set count together (act 3's set). Like a quest item
+//     it cannot be thrown away or sold.
 // The bag keeps its slots in the world's state (state.bag: [{ item, n }]), so what the world keeps
 // is what the bag has. A quest item cannot be thrown away (nor sold, W2.9).
 import { checkEffects, apply } from './rules.js';
 import { checkModifier } from './modifiers.js';
 
-export const KINDS = ['material', 'consumable', 'gear', 'quest'];
+export const KINDS = ['material', 'consumable', 'gear', 'quest', 'relic'];
 export const SLOTS = ['weapon', 'body', 'charm'];
 export const BAG_SIZE = 20;
 const posInt = (n) => Number.isInteger(n) && n > 0;
@@ -37,7 +40,11 @@ export function checkItem(it, ids) {
       if (!st?.id || !st.name || !(st.n >= 2)) out.push(`${w}: a set is { id, name, n (2 or more), fight?, move? }`);
       else out.push(...checkModifier({ id: `set:${st.id}`, name: st.name, move: st.move, fight: st.fight }).map((p) => `${w}: set ${p}`));
     }
-  } else if (it?.slot || it?.move || it?.fight) out.push(`${w}: only gear has a slot, move or fight`);
+  } else if (it?.kind === 'relic') {
+    if (it.slot) out.push(`${w}: a relic is not worn (no slot)`);
+    out.push(...checkModifier({ id: it.id, name: it.name, move: it.move, fight: it.fight }).map((p) => `${w}: ${p}`));
+    if (it.set !== undefined && (!it.set?.id || !it.set.name || !(it.set.n >= 2))) out.push(`${w}: a set is { id, name, n (2 or more), fight?, move? }`);
+  } else if (it?.slot || it?.move || it?.fight) out.push(`${w}: only gear has a slot; only gear and relics have move or fight`);
   return out;
 }
 
@@ -103,7 +110,7 @@ export function createBag({ state, items = new Map(), size = BAG_SIZE, emit = ()
     free: () => size - slots.length,
     /** Throws n away (what lands on the floor is the level's, W2.6). A quest item is kept: false. */
     drop(id, n = 1) {
-      if (items.get(id)?.kind === 'quest' || !take(id, n)) return false;
+      if (items.get(id)?.kind === 'quest' || items.get(id)?.kind === 'relic' || !take(id, n)) return false;
       emit('dropped', { item: id, n });
       return true;
     },
@@ -144,8 +151,28 @@ export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
     if (id && items.get(id).slot !== slot) throw new Error(`worn ${slot}: ${id} goes in ${items.get(id).slot}`);
     wear(slot, id);
   }
+  // the relics in the bag, each its own modifier; a relic set whole (n relics of it held) its set's too
+  const relicOn = new Set();
+  const syncRelics = () => {
+    const held = new Set(state.bag.filter((x) => x.n > 0 && items.get(x.item)?.kind === 'relic').map((x) => x.item));
+    const sets = new Map();
+    for (const id of held) { const st = items.get(id).set; if (st) sets.set(st.id, { st, n: (sets.get(st.id)?.n || 0) + 1 }); }
+    const want = new Map([...held].map((id) => [`relic:${id}`, items.get(id)]));
+    for (const [sid, { st, n }] of sets) if (n >= st.n) want.set(`relicset:${sid}`, { id: sid, name: st.name, move: st.move, fight: st.fight, isSet: true });
+    for (const k of [...relicOn]) if (!want.has(k)) { relicOn.delete(k); modifiers?.remove(k); }
+    for (const [k, d] of want) {
+      if (relicOn.has(k)) continue;
+      relicOn.add(k); modifiers?.add({ id: k, name: d.name, from: 'relic', move: d.move, fight: d.fight });
+      emit(d.isSet ? 'setOn' : 'relicOn', d.isSet ? { set: d.id, name: d.name } : { item: d.id, name: d.name });
+    }
+  };
+  syncRelics();
   return {
     slots,
+    /** The relics' powers again after the bag changed (the world calls it on got). */
+    syncRelics,
+    /** The relic modifiers on now (relic:<id>, relicset:<set>). */
+    relics: () => [...relicOn],
     /** The sets worn whole now (their ids). */
     sets: () => [...sets],
     /** Puts on gear from the bag; what was in its slot goes back into the bag. false if it is not gear or not in the bag. */

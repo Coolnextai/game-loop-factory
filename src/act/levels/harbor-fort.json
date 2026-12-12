@@ -1,5 +1,6 @@
 {
  "name": "harbor-fort",
+ "keep": true,
  "spawnGround": true,
  "spawn": [
   0,
@@ -8,7 +9,7 @@
  ],
  "spawnYaw": 0,
  "killY": -30,
- "about": "样板关第二幕开头：礁石要塞第一道墙里的前院（docs/22 第 6 节：走得进要塞第一段）。从外港岛的要塞门进来；南门回岛上。",
+ "about": "样板关第二幕：礁石要塞第一道墙里的前院。火枪手和盾兵白天也在站岗；火药库锁着的铁箱里是要塞布防图；东墙下的铁栅栏通老下水道，内堡的门要等要塞司令倒了才开。南门回岛上。",
  "pieces": [
   {
    "kind": "terrain",
@@ -194,10 +195,11 @@
    ],
    "yaw": 180,
    "to": "harbor-keep",
+   "view": "hall",
    "when": {
     "flag": "keep-key"
    },
-   "lockedText": "内堡的门从里面闩着。守卫说钥匙在要塞司令身上，他只在涨潮的夜里下来巡视"
+   "lockedText": "内堡的门从里面闩着。老板娘说要塞底下有条老下水道，退潮的时候能钻过去"
   },
   {
    "kind": "house",
@@ -347,45 +349,61 @@
    ]
   },
   {
-   "kind": "box",
-   "id": "grate",
+   "ground": true,
+   "kind": "gate",
+   "id": "sewer-gate",
+   "name": "下水道铁栅栏",
    "at": [
-    -30.5,
+    -30.6,
     0,
     14
    ],
-   "size": [
-    0.4,
-    3,
-    4
-   ],
-   "color": "#4a4a4a",
-   "ground": true
+   "yaw": 90,
+   "to": "harbor-sewer",
+   "view": "grate",
+   "when": {
+    "flag": "sewer-known"
+   },
+   "lockedText": "铁栅栏锈死了，后面黑洞洞的全是水声。先弄清楚这条下水道通哪儿"
   },
   {
    "ground": true,
    "kind": "sign",
    "id": "grate-sign",
-   "name": "下水道铁栅栏",
+   "name": "下水道",
    "at": [
-    -28,
+    -27,
     0,
-    10
+    9
    ],
    "yaw": -90,
-   "text": "铁栅栏后面是下水道，水一直漫到顶。渔夫说退潮的时候水会退下去。"
+   "text": "铁栅栏后面是老下水道，通到内堡底下。水跟着潮水涨落：退潮的时候渠底能走，涨潮的时候只能潜过去。"
   },
   {
    "ground": true,
    "kind": "foe",
    "id": "gunner",
-   "type": "archer",
+   "type": "musketeer",
    "at": [
     22,
     1.4,
     -12
    ],
-   "yaw": 180
+   "yaw": 180,
+   "watch": true
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "rock-gun",
+   "type": "musketeer",
+   "at": [
+    12,
+    0,
+    38
+   ],
+   "yaw": 180,
+   "watch": true
   },
   {
    "ground": true,
@@ -398,6 +416,7 @@
     -6
    ],
    "yaw": 180,
+   "watch": true,
    "patrol": [
     [
      -4,
@@ -427,19 +446,131 @@
     0,
     16
    ],
-   "yaw": -90
+   "yaw": -90,
+   "watch": true,
+   "patrol": [
+    [
+     14,
+     16
+    ],
+    [
+     24,
+     16
+    ],
+    [
+     24,
+     4
+    ],
+    [
+     14,
+     4
+    ]
+   ]
   },
   {
    "ground": true,
    "kind": "foe",
    "id": "steps",
-   "type": "brute",
+   "type": "shield",
    "at": [
     0,
     0,
     28
    ],
-   "yaw": 180
+   "yaw": 180,
+   "watch": true
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "store-g",
+   "type": "brute",
+   "at": [
+    24,
+    0,
+    10
+   ],
+   "yaw": 90,
+   "watch": true
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "fw1-a",
+   "type": "musketeer",
+   "at": [
+    -22,
+    0,
+    24
+   ],
+   "yaw": 180,
+   "watch": true,
+   "show": {
+    "stat": "wanted",
+    "n": 1
+   }
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "fw1-b",
+   "type": "shield",
+   "at": [
+    -12,
+    0,
+    -4
+   ],
+   "yaw": 180,
+   "watch": true,
+   "show": {
+    "stat": "wanted",
+    "n": 1
+   },
+   "patrol": [
+    [
+     -12,
+     -4
+    ],
+    [
+     -12,
+     16
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "fw2-a",
+   "type": "captain",
+   "at": [
+    6,
+    0,
+    8
+   ],
+   "yaw": 180,
+   "watch": true,
+   "show": {
+    "stat": "wanted",
+    "n": 2
+   },
+   "patrol": [
+    [
+     6,
+     8
+    ],
+    [
+     -14,
+     8
+    ],
+    [
+     -14,
+     22
+    ],
+    [
+     6,
+     22
+    ]
+   ]
   },
   {
    "ground": true,
@@ -479,6 +610,52 @@
     {
      "item": "rum",
      "n": 2
+    },
+    {
+     "item": "lockpick"
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "chest",
+   "id": "plan-box",
+   "name": "火药库的铁箱",
+   "at": [
+    17,
+    0,
+    10
+   ],
+   "yaw": 90,
+   "restock": "never",
+   "lock": "lockpick",
+   "drops": [
+    {
+     "item": "fort-plan"
+    },
+    {
+     "item": "powder",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "chest",
+   "id": "powder-box",
+   "at": [
+    20,
+    0,
+    12
+   ],
+   "yaw": 90,
+   "lock": "lockpick",
+   "drops": [
+    {
+     "item": "powder"
+    },
+    {
+     "gold": 10
     }
    ]
   },
@@ -540,6 +717,26 @@
    "yaw": 54,
    "pitch": 22,
    "name": "东南塔楼顶"
+  },
+  "sewer": {
+   "at": [
+    -26,
+    0,
+    14
+   ],
+   "yaw": -90,
+   "name": "下水道铁栅栏",
+   "ground": true
+  },
+  "keep": {
+   "at": [
+    0,
+    0,
+    30
+   ],
+   "yaw": 0,
+   "name": "内堡门口",
+   "ground": true
   }
  }
 }

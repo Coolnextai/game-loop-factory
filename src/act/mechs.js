@@ -20,7 +20,7 @@
 // wall loses hp (a heavy blow counts 2) and is gone at 0.
 //
 // events (this step): pickup, unlock, open, close, switch, press, release,
-// break, crack, checkpoint, goal; each { type, id, name? }.
+// break, crack, tough (a powder-only wall struck), checkpoint, goal; each { type, id, name? }.
 import { checkCond, test, envOf } from './rules.js';
 export const MECH = {
   pushSpeed: 1.3, pushDelay: 0.25, // m/s a crate slides; how long the hero leans on it first
@@ -234,6 +234,8 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
           out.push({
             id: m.id, point: (p) => nearestOn(m.at, m.half, m.yaw, p),
             hit: ({ heavy }) => {
+              // a wall that only powder breaks (样板关 SP.16, mods/tricks.js): a blade does nothing to it
+              if (m.bomb) { pending.push({ type: 'tough', id: m.id, name: m.name, text: `${m.name}砍不动，要炸药` }); return; }
               m.hp -= heavy ? 2 : 1;
               if (m.hp > 0) { pending.push({ type: 'crack', id: m.id, name: m.name, hp: m.hp }); return; }
               m.broken = true; m.collider.setEnabled(false);
@@ -245,6 +247,14 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
       return out;
     },
 
+    /** A powder keg goes off at a breakable wall (mods/tricks.js): it is gone. false if there is none standing. */
+    blast(id) {
+      const m = byId.get(id);
+      if (m?.kind !== 'breakable' || m.broken) return false;
+      m.hp = 0; m.broken = true; m.collider.setEnabled(false);
+      pending.push({ type: 'break', id: m.id, name: m.name, boom: true });
+      return true;
+    },
     /** The crates back where they started (where that is clear). */
     resetCrates() {
       for (const m of list) {

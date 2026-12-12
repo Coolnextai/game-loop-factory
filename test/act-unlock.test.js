@@ -12,7 +12,7 @@ import { buildLevel } from '../src/act/level.js';
 
 await R.init();
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../src/act/levels/${n}.json`, import.meta.url)));
-const game = (edit = (h) => h) => ({ harbor: edit(load('harbor')), 'harbor-fort': load('harbor-fort') });
+const game = (edit = (h) => h) => ({ harbor: edit(load('harbor')), 'harbor-fort': load('harbor-fort'), 'harbor-sewer': load('harbor-sewer'), 'harbor-keep': load('harbor-keep') });
 const idx = (steps, re) => steps.findIndex((s) => re.test(s));
 
 test('unlock: act 1 plays through in order and opens the fortress; everything reached can be walked to', () => {
@@ -27,8 +27,28 @@ test('unlock: act 1 plays through in order and opens the fortress; everything re
   assert.ok(r.places.has('harbor-fort|day'));
   assert.ok(r.state.flags['fort-open'] && r.state.flags.smithy, 'the fortress open, the smithy paid for');
   assert.deepEqual(r.unreached, [], 'every chest, person, boat and gate in reach');
-  // what is left is act 2's: the keep's key
-  assert.deepEqual(r.stuck, ['门「内堡」去不了：要旗标 keep-key，没有东西给它']);
+  assert.deepEqual(r.stuck, []);
+});
+
+test('unlock: act 2 plays through: the plan stolen with a lockpick, the sewer at low water, the wall blown, the commander down', () => {
+  const r = solveGame(R, game(), { start: 'harbor' });
+  for (const q of ['q-plan', 'q-commander']) assert.equal(r.state.quests[q]?.state, 'done', q);
+  const order = [/撬开箱子 plan-box/, /把悬赏「偷要塞布防图」交给/, /从下水道铁栅栏去harbor-sewer/, /用炸药炸开后砌的墙/, /从内堡地窖去harbor-keep/, /打倒 commander/, /把悬赏「打倒要塞司令」交给/].map((re) => idx(r.steps, re));
+  assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), r.steps.join('\n'));
+  for (const p of ['harbor-sewer|night', 'harbor-keep|night']) assert.ok(r.places.has(p), p);
+  assert.ok(r.state.bag.some((s) => s.item === 'relic-tide' && s.n > 0), 'the tide charm, from the channel at low water');
+  assert.ok(r.state.bag.some((s) => s.item === 'relic-bell' && s.n > 0), 'the commander\'s bell');
+  assert.ok(r.state.flags['cellar-blown'] && r.state.flags['keep-key']);
+});
+
+test('unlock: no powder anywhere: the cellar wall stays, and it says why', () => {
+  const noPowder = (sp) => ({ ...sp, pieces: sp.pieces.map((p) => (p.drops ? { ...p, drops: p.drops.filter((d) => d.item !== 'powder') } : p)) });
+  const levels = game();
+  for (const k of Object.keys(levels)) levels[k] = noPowder(levels[k]);
+  const r = solveGame(R, levels, { start: 'harbor' });
+  assert.equal(r.done, false);
+  assert.ok(!r.places.has('harbor-keep|night'));
+  assert.ok(r.stuck.some((s) => /后砌的墙.*没有炸药/.test(s)), r.stuck.join('\n'));
 });
 
 test('unlock: the ledger\'s chest taken out: the ledger bounty cannot be finished, and it says why', () => {

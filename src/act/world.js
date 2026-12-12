@@ -40,7 +40,7 @@ import { createModifiers } from './modifiers.js';
 import { createLoot } from './loot.js';
 import { createQuests, checkQuests } from './quests.js';
 
-const THING_EVENTS = new Set(['earned', 'chest', 'board', 'travel', 'gateLocked']);
+const THING_EVENTS = new Set(['earned', 'chest', 'board', 'travel', 'gateLocked', 'locked', 'picklock']);
 // the names an event is counted under: its type, and type:<who> (got counts how many)
 export const countsOf = (e) => {
   const k = KEY[e.type] && e[KEY[e.type]];
@@ -103,8 +103,10 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
     // sneaking (样板关 SP.7/SP.8) and a boss's phases (SP.11)
     else if (e.type === 'alarm' || e.type === 'spotted' || e.type === 'bark' || e.type === 'phase' || e.type === 'calm') emit(e.type, { id: e.by, ...(e.text ? { text: e.text } : {}) });
     else if (e.type === 'takedown') emit('takedown', { id: e.to });
+    // act 2 (样板关 SP.16): a shield knocked aside, a guard drugged asleep or woken
+    else if (e.type === 'shieldBreak' || e.type === 'asleep' || e.type === 'woke') emit(e.type, { id: e.to });
   };
-  const MECH = new Set(['unlock', 'open', 'close', 'press', 'release', 'switch', 'checkpoint', 'goal', 'goalLocked']);
+  const MECH = new Set(['unlock', 'open', 'close', 'press', 'release', 'switch', 'checkpoint', 'goal', 'goalLocked', 'break']);
   const fromMech = (e) => {
     const at = mechs.byId.get(e.id)?.at;
     const where = at ? { at: [...at] } : {};
@@ -127,6 +129,8 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
   const bag = createBag({ state, items: table, emit, env: () => ({ state, emit, heal }) });
   const modifiers = hero ? createModifiers({ hero, combat: fight }) : null;
   const equip = createEquip({ state, bag, items: table, modifiers, emit });
+  // a relic picked up is on at once (items.js: relics)
+  (listeners.get('got') || listeners.set('got', []).get('got')).push((e) => { if (table.get(e.item)?.kind === 'relic') equip.syncRelics(); });
 
   const world = {
     state, events, emit, bag, equip, modifiers, heal, items: table, loot: tables, countsOf, place, phase,

@@ -14,7 +14,7 @@ const BODY = '#eeeeee'; const DARK = '#3a3f45'; const LIMB = '#d9dde2';
 export const GRIP = { axis: [0, 0, 1], along: 0.085, length: 0.9 };
 
 /** opts: color (the body), scale, weapon: 'blade' | 'bow' | null. */
-export function createRig(lib, { color = BODY, scale = 1, weapon = null } = {}) {
+export function createRig(lib, { color = BODY, scale = 1, weapon = null, shield = false } = {}) {
   const root = new THREE.Group();
   const bones = lib.bones.map((b) => { const o = new THREE.Object3D(); o.name = b.name; o.position.fromArray(b.t); o.quaternion.fromArray(b.r); return o; });
   lib.bones.forEach((b, i) => (b.parent >= 0 ? bones[b.parent] : root).add(bones[i]));
@@ -93,6 +93,19 @@ export function createRig(lib, { color = BODY, scale = 1, weapon = null } = {}) 
     bow.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 1.15), material('#7a5a3a')));
     bow.position.set(0, GRIP.along, 0);
     B('hand_l').add(bow);
+  } else if (weapon === 'gun') {
+    // a long gun: a barrel and a stock, held in both hands along the forearm (样板关 SP.16: the musketeer)
+    const gun = new THREE.Group();
+    gun.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.25), material('#4a4f55')));
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.35), material('#6b4a2f')); stock.position.set(0, -0.03, -0.5); gun.add(stock);
+    gun.position.set(0, GRIP.along, 0.25);
+    B('hand_r').add(gun);
+  }
+  if (shield) {
+    // a round-ish board on the left forearm, facing out (the shield bearer, the commander)
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.7, 0.06), material('#7d6a4c'));
+    sh.position.set(0.08, GRIP.along, 0.12);
+    B('hand_l').add(sh);
   }
   root.scale.setScalar(scale);
   return { root, bones, B, mats, inHand, onBack, rest: P };

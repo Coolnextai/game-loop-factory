@@ -22,6 +22,7 @@ export function withGame(spec, camp) {
     items: merge(spec.items, camp.items),
     loot: merge(spec.loot, camp.loot),
     quests: merge(spec.quests, camp.quests),
+    foeKinds: { ...(camp.foeKinds || {}), ...(spec.foeKinds || {}) },
     give: [...new Set([...(camp.give || []), ...(spec.give || [])])],
     pieces: (spec.pieces || []).map((p) => (p.kind === 'foe' && p.loot === undefined && drop[p.type] ? { ...p, loot: drop[p.type] } : p)),
   };
