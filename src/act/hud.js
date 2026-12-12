@@ -56,7 +56,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     b.textContent = `${(i + 1) % 10} ${level.views[id].name}`;
     b.onclick = pick(() => onView?.(id));
   });
-  // other levels to switch to (none on the page today: the test field has every module in it)
+  // other levels to switch to (the camp: main.js)
   for (const lv of levels) {
     if (lv.id === current) continue;
     const b = el('button', 'level', list); b.textContent = `▸ ${lv.name}`; b.dataset.level = lv.id;

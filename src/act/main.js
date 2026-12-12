@@ -3,7 +3,8 @@
 // mechs.js) -> camera -> view, stepped at a fixed 60 Hz
 // and drawn every frame with every body's position interpolated between steps.
 //   ?level=gym      which levels/<name>.json to load (a level, or a dungeon: dungeon.js); #level=... too
-//                   (the test field has every module in it: the page lists no other level)
+//                   (the test field has every module in it; the menu also lists the camp, levels/camp.json)
+//   #level=dungeon-1&game=camp&home=camp   a dungeon entered from a camp (trip.js): the camp's game and save
 //   ?view=stairs    start at an anchor
 //   #spec=...       a level or dungeon spec handed over in the link, base64url of its UTF-8 JSON
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -16,6 +17,7 @@ import { createMods, stepMods, fAction } from './mods/index.js';
 import { createWorld } from './world.js';
 import { itemTable } from './items.js';
 import { readSave, createSaver } from './save.js';
+import { withGame, createTrip, BACK_TEXT } from './trip.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
@@ -38,7 +40,14 @@ const handed = new URLSearchParams(location.hash.slice(1)).get('spec');
 const fromLink = (b64) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
 // a dungeon (rooms and links, dungeon.js) is built into a level; a level can include dungeons
 const levelName = hashLevel || params.get('level') || 'gym';
-const spec = await resolveLevel(handed ? fromLink(handed) : await loadLevel(levelName), loadLevel);
+const raw = handed ? fromLink(handed) : await loadLevel(levelName);
+// a camp and its dungeons (trip.js, W2.12): #level=<dungeon>&game=<camp>&home=<camp>; a camp is its own game
+const tripQ = new URLSearchParams(location.hash.slice(1));
+const home = raw.camp ? null : tripQ.get('home');
+const ownName = handed ? `link:${raw.name || 'game'}` : levelName;
+const game = raw.camp ? ownName : tripQ.get('game') || ownName;
+const resolved = await resolveLevel(raw, loadLevel);
+const spec = home ? withGame(resolved, await loadLevel(home)) : resolved;
 say('加载动作…');
 const lib = loadLibrary(await (await fetch('anim/ual.json')).json());
 // which version this is (written by the bundle; absent when served by glf act)
@@ -50,8 +59,8 @@ const level = buildLevel(spec);
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
-// the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link by its name)
-const game = handed ? `link:${spec.name || 'game'}` : levelName;
+// the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
+// by its name; a camp and the dungeons entered from it share the camp's: trip.js)
 let store = null; try { store = localStorage; } catch { /* no save on this device */ }
 const saved = readSave(store, game, { items: itemTable(level.items), quests: (level.quests || []).map((q) => q.id) });
 const world = createWorld({ ...(saved.meta ? { meta: saved.meta } : {}), items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb }); // the one event bus and the state (docs/21 3.1); conditions read it
@@ -91,15 +100,21 @@ function goTo(id) {
 }
 // home: the level as it starts, mechanisms too (doors shut, keys and crates back)
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); world.reset(); fresh(level.spawn, level.spawnYaw, true); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
-// (scripts: another level, e.g. a dungeon, by reloading the page on it)
-const levels = [];
+// other levels in the menu, by reloading the page on them: the camp (a camp and its dungeons, W2.12)
+const levels = [{ id: 'camp', name: '营地：营地和地牢来回' }];
 const openLevel = (id) => { location.hash = `level=${id}`; location.reload(); };
 const saver = createSaver({ store, game, world });
+// where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
+const trip = createTrip({ world, level: levelName, game, home });
+let leaving = false;
+const leave = (hash) => { if (leaving) return; leaving = true; saver.now(); location.hash = hash; location.reload(); };
 addEventListener('pagehide', () => saver.now());
 const wipe = () => { saver.wipe(); location.reload(); };
 const hud = createHud(level, { onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i) });
 // a bounty taken, done, turned in: said on screen
-if (saved.note) setTimeout(() => hud.flash(saved.note, 3), 500);
+const back = BACK_TEXT[tripQ.get('back')];
+if (back || saved.note) setTimeout(() => hud.flash(back || saved.note, 3), 500);
+if (home) world.on('goal', () => hud.flash('走出地牢，回营地…', 2));
 world.on('quest', (e) => { const n = world.quests.defs.get(e.id)?.name; const t = { active: `接了悬赏：${n}`, ready: `悬赏做完了，回去交：${n}`, done: `交了悬赏：${n}` }[e.state]; if (t) hud.flash(t); });
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
@@ -175,6 +190,8 @@ function frame(now) {
     for (const m of mods) mechEvents.push(...m.events);
     world.step();
     saver.tick();
+    const to = trip.step(DT);
+    if (to) leave(to.hash);
     edge = { ...NO_EDGE };
     acc -= DT;
   }
