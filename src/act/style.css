@@ -121,3 +121,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .choice button b { color: #ffd27a; }
 .choice button span { font-size: 13px; color: #d8dbe0; }
 @media (pointer: coarse) { .choice button { width: 44vw; min-height: 80px; } }
+.choice[hidden] { display: none; } /* display: flex above would otherwise show the empty box */
