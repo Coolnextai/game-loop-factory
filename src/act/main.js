@@ -150,6 +150,7 @@ function frame(now) {
   }
   for (const e of events) {
     if (e.type === 'parry' && e.by === 'hero') hud.flash('弹开！');
+    if (e.type === 'rage') hud.flash(e.text);
     if (e.type === 'down' && e.to === 'hero') hud.flash('倒下了…');
     if (e.type === 'guardBreak' && e.to === 'hero') hud.flash('防被破了');
     if (e.type === 'drown' && e.to === 'hero') hud.flash('淹没了…');

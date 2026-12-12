@@ -342,3 +342,17 @@ test('a jump attack: attack in the air strikes once on the way down, onto a foe 
   const ev2 = events(run(sc2, 1.6, (t, ch) => ({ move: t < 0.35 ? [0, 1] : [0, 0], jump: tap(0.18, 0.1)(t), attack: ch.mode === 'air' && ch.vel[1] < 0 })));
   assert.equal(of(ev2, 'hit', 'd').length, 1);
 });
+
+test('the boss: at half its health it rages (quicker, a sweep into the downswing), and calms when reset', () => {
+  const sc = makeScene(R, { name: 'b', spawn: [0, 0, 0], spawnYaw: 0, killY: -20, pieces: [{ kind: 'box', at: [0, -1, 0], size: [60, 1, 60] }, { kind: 'foe', type: 'boss', id: 'boss', at: [0, 0, 2.4], yaw: 180 }] }, { combat: true });
+  const b = sc.cb.foes.find((f) => f.id === 'boss');
+  assert.equal(b.hpMax, 40); assert.equal(b.def.attacks.length, 1);
+  b.hp = 21; // one blow from half
+  const tr = run(sc, 1.0, (t) => ({ attack: t < 0.05 }));
+  assert.ok(b.hp <= 20, `the blow lands (${b.hp})`);
+  assert.ok(b.raged, 'it rages');
+  assert.ok(tr.some((x) => x.events.some((e) => e.type === 'rage' && e.by === 'boss')), 'it says so');
+  assert.equal(b.def.speed, 3.6); assert.equal(b.def.attacks.length, 2); assert.equal(b.def.name, '首领');
+  sc.cb.resetFoes();
+  assert.ok(!b.raged); assert.equal(b.def.speed, 2.4); assert.equal(b.hp, 40);
+});

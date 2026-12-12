@@ -17,6 +17,7 @@
 //             reward?: 'card' (an altar in the room, dark until the room's foes are down, one pick:
 //                      mods/cards.js; the run's cards come from `cards`, then the base's) }],
 //   links: [{ a: roomId, b: roomId, via, key?, switch?, width? }],
+// The goal stands in the middle of the goal room; foes in the goal room (a boss) must be down first.
 //   cards?: [{ id, name, text, move?: { key: 'x1.5' | '+1' }, fight?: { ... } }] (the dungeon's own cards,
 //            offered first: a card only makes the hero stronger, CARD_KEYS, so the way the solver
 //            found stays open; it may make some locks easier to go round),
@@ -48,7 +49,7 @@ export const CELL = 12;
 const OPEN_W = 4; const WALL_T = 0.4; const UNDER = 2; // floors are solid down to UNDER m below the lowest
 const VIAS = ['open', 'key', 'switch', 'plate', 'breakable', 'gap', 'ledge', 'crateLedge', 'drop', 'hook'];
 const LEVEL_VIAS = new Set(['open', 'key', 'switch', 'plate', 'breakable', 'gap']);
-const FOE_TYPES = new Set(['dummy', 'brute', 'skirmisher', 'archer']);
+const FOE_TYPES = new Set(['dummy', 'brute', 'skirmisher', 'archer', 'boss']);
 // What a dungeon's own card may change, and which way: up (more is better, x1 to x3, or + up to the
 // number given) or down (less is better, x0.3 to x1). Nothing a card does takes a way away.
 export const CARD_KEYS = {
@@ -488,7 +489,9 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
     views[`${spec.id || 'dg'}-${r.id}`] = { at: P(G.c), yaw: 0, name: G.name };
   }
   const goalRoom = geo.rooms[spec.goal];
-  pieces.push({ kind: 'goal', id: `${spec.id || 'dg'}-goal`, at: P(goalRoom.c) });
+  // in a room with foes (a boss's), the goal waits for them to be down
+  const goalFoes = foes ? c.byId.get(spec.goal).foes.map((_, k) => `${spec.id || 'dg'}-${spec.goal}-foe${k}`) : [];
+  pieces.push({ kind: 'goal', id: `${spec.id || 'dg'}-goal`, at: P(goalRoom.c), ...(goalFoes.length ? { foes: goalFoes } : {}) });
   const start = geo.rooms[spec.start];
   return {
     level: { name: spec.name || '地牢', spawn: P(start.c), spawnYaw: 0, killY: BASE - 20 + at[1], pieces, views, ...(spec.cards?.length ? { cards: spec.cards } : {}) },

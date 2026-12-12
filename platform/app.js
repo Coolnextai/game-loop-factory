@@ -18,12 +18,12 @@ const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catc
 // ---- the base (what every game stands on; a game turns on what it needs) and the gameplay on top
 const BASE_SPOTS = [['start', '地形'], ['water', '水'], ['movers', '移动平台'], ['fight', '战斗'], ['mechs', '机关'], ['hook', '钩索'], ['people', '人物']];
 const MODULES = [
-  { name: '肉鸽选卡', tag: '在做', img: 'img/cards.jpg', text: '清完一个房间三选一张卡，越打越强。卡就是改底座的数：羽落、月面（失重感）、二段跳、疾风、飞索、重手……现在能在选卡台试每一张。', play: [['选卡台', 'act/?view=cards']] },
+  { name: '肉鸽地牢', tag: '在做', img: 'img/rogue.jpg', text: '清完一个房间，这间的选卡台亮起来，三选一张卡，越打越强；尽头是首领，半血会发怒，打倒它才能离开。卡就是改底座的数：羽落、月面（失重感）、二段跳、疾风、重手……地牢也能带自己的卡。', play: [['试炼之路', 'act/?level=rogue-1'], ['选卡台', 'act/?view=cards']] },
   { name: '机关地牢', tag: '已有', img: 'img/dungeon-overview.jpg', text: '门、钥匙、开关、压板、推箱、可破坏的墙。一座地牢写成一份说明，程序证明每道锁都绕不过去、能通关，再搭出来。', play: [['地牢', 'act/?level=dungeons']] },
 ];
 const PLANNED = [
   ['营地、商店、悬赏', '打出钱和装备，回营地找商人买卖、接悬赏，再进更难的地牢。'],
-  ['首领战', '多阶段的大首领，以后可以几个人一起打。'],
+  ['首领战', '第一个首领在试炼之路里（半血发怒）；以后更多阶段和招式，几个人一起打。'],
   ['搜打撤', '进图搜刮、打怪，带着东西活着撤出去。'],
   ['捉精灵', '削弱、投掷、收进图鉴，带着它们一起打。'],
   ['建造与塔防', '建自己的家，摆防御塔，守住一波波怪。'],

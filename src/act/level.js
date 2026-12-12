@@ -19,7 +19,7 @@
 //        or, with by, it rises while every switch or plate named is on: { low, high, by: [ids], speed?: m/s }
 //     { kind: 'mover',  at, size, path: [[dx, dy, dz], ...], period }  goes along the path and back
 //     { kind: 'label',  at, text }
-//     { kind: 'foe',    at, type: dummy|brute|skirmisher|archer, yaw?, id? }   (combat.js)
+//     { kind: 'foe',    at, type: dummy|brute|skirmisher|archer|boss, yaw?, id? }   (combat.js)
 //   mechanisms (mechs.js), each with an id:
 //     { kind: 'door',       id, at, size?: [w, h, d], yaw?, key?: keyId, by?: [switch/plate ids] }
 //     { kind: 'key',        id, at, name? }          picked up by walking into it

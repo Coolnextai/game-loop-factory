@@ -20,6 +20,7 @@ export const FOE_LOOK = {
   brute: { color: '#cf8f7c', weapon: 'blade' },
   skirmisher: { color: '#8faed1', weapon: 'blade' },
   archer: { color: '#a3c48d', weapon: 'bow' },
+  boss: { color: '#9c5f86', weapon: 'blade' },
 };
 
 const gridMaterial = (color) => new THREE.ShaderMaterial({

@@ -1,0 +1,24 @@
+{
+  "id": "rg1",
+  "name": "试炼之路",
+  "about": "slice one of the roguelike dungeon (docs/19): rooms of foes, each cleared lights its altar for one card, a free card in the shrine, the boss last; the goal waits for the boss. ?level=rogue-1",
+  "start": "gate",
+  "goal": "throne",
+  "rooms": [
+    { "id": "gate", "name": "入口", "at": [0, 0], "items": [{ "kind": "checkpoint" }, { "kind": "sign", "name": "石碑", "text": "清完一间，这间的选卡台就会亮，三选一。尽头的王座厅里是首领，打倒它才能离开。" }] },
+    { "id": "yard", "name": "前院", "at": [1, 0], "foes": ["skirmisher", "skirmisher"], "reward": "card" },
+    { "id": "hall", "name": "箭厅", "at": [2, 0], "foes": ["archer", "brute"], "reward": "card" },
+    { "id": "shrine", "name": "祭坛", "at": [2, 1], "floor": 2, "items": [{ "kind": "checkpoint" }], "reward": "card" },
+    { "id": "throne", "name": "王座厅", "at": [0, 1], "size": [2, 1], "floor": 2, "foes": ["boss"] }
+  ],
+  "links": [
+    { "a": "gate", "b": "yard", "via": "open" },
+    { "a": "yard", "b": "hall", "via": "breakable" },
+    { "a": "hall", "b": "shrine", "via": "ledge" },
+    { "a": "shrine", "b": "throne", "via": "open" }
+  ],
+  "cards": [
+    { "id": "rg-blade", "name": "试炼之刃", "text": "每一下伤害翻倍", "fight": { "dmgMul": "x2" } },
+    { "id": "rg-heart", "name": "铁心", "text": "血多五点", "fight": { "hpMax": "+5" } }
+  ]
+}

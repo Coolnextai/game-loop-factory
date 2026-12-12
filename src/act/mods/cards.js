@@ -23,7 +23,7 @@ export function createCards({ phys, level, hero, combat = null, tune = {} }) {
   const R = { ...CARD_RULES, ...tune };
   const modifiers = createModifiers({ hero, combat });
   const pool = new Map([...CARDS, ...(level.cards || [])].map((c) => [c.id, c]));
-  const altars = level.spots.filter((s) => s.kind === 'altar').map((s) => ({ ...s, used: 0 }));
+  const altars = level.spots.filter((s) => s.kind === 'altar').map((s, n) => ({ ...s, used: 0, n }));
   for (const a of altars) phys.addBox({ tag: 'altar', id: a.id, nohook: true }, a.at, R.size.map((v) => v / 2), a.yaw);
   for (const a of altars) for (const id of a.pool || []) if (!pool.has(id)) throw new Error(`altar ${a.id}: no card ${id}`);
   const foeById = new Map((combat?.foes || []).map((f) => [f.id, f]));
@@ -37,10 +37,11 @@ export function createCards({ phys, level, hero, combat = null, tune = {} }) {
 
   const dist = (a) => (Math.abs(hero.feet[1] - a.at[1]) > 1.6 ? Infinity : Math.hypot(hero.feet[0] - a.at[0], hero.feet[2] - a.at[2]));
   const near = () => altars.find((a) => dist(a) <= R.reach) || null;
-  // the next `offer` cards of the pool not held yet, going round it: each visit shows others
+  // the next `offer` cards of the pool not held yet, going round it: each visit, and each altar
+  // after the first, shows others
   function offerOf(a) {
     const ids = (a.pool || [...pool.keys()]).filter((id) => !modifiers.has(id));
-    const k = ids.length ? (a.used * R.offer) % ids.length : 0;
+    const k = ids.length ? ((a.used + a.n) * R.offer) % ids.length : 0;
     return [...ids.slice(k), ...ids.slice(0, k)].slice(0, R.offer).map((id) => pool.get(id));
   }
 

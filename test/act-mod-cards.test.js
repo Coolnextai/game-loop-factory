@@ -11,6 +11,7 @@ import { MOVE } from '../src/act/controller.js';
 import { createModifiers, checkModifier } from '../src/act/modifiers.js';
 import { CARDS } from '../src/act/mods/cards.js';
 import { checkDungeon, buildDungeon, solveDungeon, checkCard } from '../src/act/dungeon.js';
+import { playPlan } from '../src/act/dungeonbot.js';
 
 await R.init();
 const gym = JSON.parse(fs.readFileSync(new URL('../src/act/levels/gym.json', import.meta.url), 'utf8'));
@@ -185,4 +186,37 @@ test('a dungeon\'s own cards: checked to only make the hero stronger, offered fi
   run(sc, 0.1);
   run(sc, 1 / 60, () => ({ talk: true })); run(sc, 1 / 60);
   assert.equal(cm.readout().choice?.options[0].id, 'lava');
+});
+
+test('the roguelike dungeon (levels/rogue-1.json): solved, played to the goal; three altars, the goal waits for the boss', () => {
+  const spec = JSON.parse(fs.readFileSync(new URL('../src/act/levels/rogue-1.json', import.meta.url), 'utf8'));
+  const s = solveDungeon(spec);
+  assert.ok(s.ok, s.problems.join('; '));
+  { // the solver's plan played by a player's inputs (foes off, as for every dungeon)
+    const b = buildDungeon(spec, { foes: false });
+    const sp = makeScene(R, b.level, { combat: true }); run(sp, 0.5);
+    const res = playPlan(sp, b.geo, s.plan);
+    assert.ok(res.ok, `played to the goal: ${res.steps.filter((x) => !x.ok).map((x) => `${x.do} ${x.id ?? x.link}`).join(', ')}`);
+  }
+  const { level } = buildDungeon(spec);
+  const altars = level.pieces.filter((p) => p.kind === 'altar');
+  assert.deepEqual(altars.map((a) => a.id), ['rg1-yard-altar', 'rg1-hall-altar', 'rg1-shrine-altar']);
+  assert.equal(altars[2].foes, undefined, 'the shrine\'s card is free');
+  const goal = level.pieces.find((p) => p.kind === 'goal');
+  assert.deepEqual(goal.foes, ['rg1-throne-foe0']);
+  // the goal: not while the boss stands, then yes
+  const sc = makeScene(R, level, { combat: true, at: goal.at });
+  run(sc, 0.3);
+  assert.ok(!sc.mx.readout().goal, 'the boss still stands');
+  const boss = sc.cb.foes.find((f) => f.type === 'boss');
+  boss.gone = true; run(sc, 0.2);
+  assert.ok(sc.mx.readout().goal, 'reached once the boss is down');
+  // each altar offers its own three (the first lit one: the dungeon's own cards first)
+  const sc2 = makeScene(R, level, { combat: true });
+  const cm = cardsOf(sc2);
+  for (const f of sc2.cb.foes) if (f.type !== 'boss') f.gone = true;
+  run(sc2, 0.1);
+  const offers = altars.map((a) => { sc2.ch.teleport([a.at[0], a.at[1], a.at[2] + 1.5], 0); run(sc2, 0.2); run(sc2, 1 / 60, () => ({ talk: true })); run(sc2, 1 / 60); const o = cm.readout().choice.options.map((x) => x.id); cm.cancel(); return o; });
+  assert.deepEqual(offers[0], ['rg-blade', 'rg-heart', 'feather']);
+  assert.notDeepEqual(offers[1], offers[0]); assert.notDeepEqual(offers[2], offers[1]);
 });

@@ -16,7 +16,7 @@
 // away. A blade does not stop arrows: they are dodged. Blows do not pass
 // through walls, and a lunge stops at a ledge. Stamina pays for rolls, heavy
 // blows and blocked hits; sprinting is free. The foes: a training
-// dummy, a brute (slow, hard to interrupt), a skirmisher (quick, circles,
+// dummy, a brute (slow, hard to interrupt), a boss (a bigger brute that rages at half health), a skirmisher (quick, circles,
 // two-hit combo, backs off), an archer (keeps its distance, shoots). At most
 // two foes swing at the hero at once. A hit stops both fighters for a few
 // hundredths of a second (hit-stop).
@@ -82,6 +82,19 @@ export const FOES = {
       { dmg: 1, knock: 4, poise: 1, windup: 0.22, active: 0.1, recover: 0.55, lunge: 3.2, reach: 1.9, arc: 100, swing: 'l2r', anim: 'Sword_Regular_B' },
     ],
   },
+  // the boss: a bigger, tougher brute; at half its health it rages: quicker on its feet, a quick
+  // sweep into the downswing, shorter rests (a foe's `rage` is laid over it once, then off when it heals)
+  boss: {
+    name: '首领', hp: 40, poise: 14, speed: 2.4, scale: 1.55, notice: 16, armor: true, cooldown: [1.5, 2.5], boss: true,
+    attacks: [{ dmg: 3, knock: 9, poise: 5, windup: 0.9, active: 0.16, recover: 0.8, lunge: 2.8, reach: 3.2, arc: 140, swing: 'down', anim: 'Sword_Attack' }],
+    rage: {
+      at: 0.5, text: '首领发怒了：更快，连着砍', speed: 3.6, cooldown: [0.7, 1.3],
+      attacks: [
+        { dmg: 2, knock: 6, poise: 3, windup: 0.55, active: 0.14, recover: 0.3, lunge: 3.2, reach: 3.0, arc: 150, swing: 'r2l', anim: 'Sword_Regular_A' },
+        { dmg: 3, knock: 9, poise: 5, windup: 0.45, active: 0.16, recover: 0.9, lunge: 2.8, reach: 3.2, arc: 140, swing: 'down', anim: 'Sword_Attack' },
+      ],
+    },
+  },
   archer: {
     name: '射手', hp: 4, poise: 1, speed: 3.6, scale: 0.95, notice: 22, keep: 9, cooldown: [1.4, 2.4],
     shot: { dmg: 1, knock: 3, poise: 1, windup: 0.85, recover: 0.9, speed: 24 },
@@ -115,7 +128,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   function makeFighter({ id, side, type, ch, def, home, homeYaw, n }) {
     const f = {
-      id, side, type, ch, def, name: def.name,
+      id, side, type, ch, def, base: def, raged: false, name: def.name,
       hp: def.hp, hpMax: def.hp, poise: def.poise ?? 0, poiseMax: def.poise ?? 0, poiseT: 0,
       stamina: side === 'hero' ? C.stamina : 0, staminaMax: side === 'hero' ? C.stamina : 0, spentT: 9,
       act: null, freeze: 0, guard: false, guardT: 0, guardDown: 9,
@@ -171,6 +184,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     return !!hit && hit.dist < 1.1 && hit.normal[1] > 0.6;
   }
   const emit = (type, e = {}) => events.push({ type, t: time, ...e });
+  /** A foe's rage on (its `rage` laid over its kind) or off. */
+  function rage(f, on) {
+    if (f.raged === on) return;
+    f.raged = on; f.def = on ? { ...f.base, ...f.base.rage } : f.base;
+    if (on) { f.cool = Math.min(f.cool, 0.5); emit('rage', { by: f.id, text: f.base.rage.text }); }
+  }
   const slow = (spec) => (C.foeWindup === 1 ? spec : { ...spec, windup: spec.windup * C.foeWindup });
   const spend = (f, n) => { f.stamina = Math.max(0, f.stamina - n); f.spentT = 0; };
 
@@ -242,6 +261,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const open = da?.kind === 'parried' || da?.kind === 'stagger';
     const dmg = blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
+    if (def.base.rage && !def.raged && def.hp > 0 && def.hp <= def.hpMax * def.base.rage.at) rage(def, true);
     const stop = blow.heavyBlow ? C.heavyHitstop : C.hitstop;
     if (!arrow) att.freeze = stop;
     def.freeze = stop;
@@ -534,7 +554,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (!f.aware) {
       // home, facing the way it was placed
       if (homeD > 0.6) return go([f.home[0] - ch.feet[0], f.home[2] - ch.feet[2]], { speedCap: def.speed * 0.6 });
-      if (f.hp < f.hpMax) f.hp = f.hpMax;
+      if (f.hp < f.hpMax) { f.hp = f.hpMax; rage(f, false); }
       return { move: [0, 0], face: f.homeYaw };
     }
 
@@ -628,6 +648,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     f.ch.collider.setEnabled(true);
     f.ch.teleport(f.home, f.homeYaw);
     Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0 });
+    rage(f, false);
   }
 
   // ------------------------------------------------------------ tick

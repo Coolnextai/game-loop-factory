@@ -14,7 +14,8 @@
 //   past an edge it tips off and falls. A crate pushed onto a plate stops on
 //   its middle and stays there until the stick lets go and pushes again. When
 //   the hero comes back after a fall the crates go back where they started.
-//   A checkpoint is where the hero comes back; the goal is the end.
+//   A checkpoint is where the hero comes back; the goal is the end (with foes: [ids], only once those
+//   are down: a boss's room).
 // Blows land through strikables() (combat.js): a switch turns on, a breakable
 // wall loses hp (a heavy blow counts 2) and is gone at 0.
 //
@@ -197,7 +198,13 @@ export function createMechs(phys, level, { hero, combat = null, tune = {} } = {}
           if (combat) combat.respawnAt = r; else Object.assign(respawnAt, r);
           emit('checkpoint', m);
         }
-        if (m.kind === 'goal' && !m.done && near(m, 1.3)) { m.done = true; emit('goal', m); }
+        if (m.kind === 'goal' && !m.done) {
+          // a goal locked on foes (a boss's room): reached only once they are down
+          const standing = (m.foes || []).filter((id) => combat?.foes.some((f) => f.id === id && !f.gone && f.act?.kind !== 'down'));
+          if (near(m, 1.3) && !standing.length) { m.done = true; emit('goal', m); }
+          else if (near(m, 1.3) && !m.told) { m.told = true; emit('goalLocked', { ...m, text: `打倒${combat.foes.find((f) => f.id === standing[0]).name}才能离开` }); }
+          else if (!near(m, 3)) m.told = false;
+        }
         if (m.kind === 'crate') stepCrate(m, dt);
       }
       // plates, after the crates have moved
