@@ -29,7 +29,7 @@ export function createCards({ phys, level, hero, combat = null, world = null, tu
   for (const a of altars) phys.addBox({ tag: 'altar', id: a.id, nohook: true }, a.at, R.size.map((v) => v / 2), a.yaw);
   for (const a of altars) for (const id of a.pool || []) if (!pool.has(id)) throw new Error(`altar ${a.id}: no card ${id}`);
   const foes = combat ? new Set(combat.foes.map((f) => f.id)) : undefined;
-  for (const a of altars) if (a.when) { const bad = checkCond(a.when, { foes }, `altar ${a.id}`); if (bad.length) throw new Error(bad.join('; ')); }
+  for (const a of altars) if (a.when) { const bad = checkCond(a.when, { foes, items: world && new Set(world.items.keys()) }, `altar ${a.id}`); if (bad.length) throw new Error(bad.join('; ')); }
   const env = envOf({ world, combat });
   // ready, locked (its condition does not hold yet: foes of its room still standing) or spent (a once altar picked from)
   const stateOf = (a) => (a.once && a.used > 0 ? 'spent' : a.when && !test(a.when, env) ? 'locked' : 'ready');

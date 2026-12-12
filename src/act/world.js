@@ -17,15 +17,22 @@
 //   card        { id }                            a card is chosen
 //   altar-ready { id }
 //   unlock open close press release switch checkpoint goal goalLocked   { id, name, at? } from the mechanisms
+//   used        { item }                          a consumable is used (items.js)
+//   dropped     { item, n }                       something is thrown out of the bag
 // Anything may also emit its own (emit(type, fields)).
+import { itemTable, createBag } from './items.js';
+
 const KEY = { 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
 
 export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, body: null, charm: null }, flags: {}, quests: {} });
 
-// Made before the systems (their conditions read its state), then attach()ed to them.
-export function createWorld({ meta = emptyMeta() } = {}) {
+// Made before the systems (their conditions read its state), then attach()ed to them. items: the
+// level's or game's item definitions (items.js); the world's bag holds them in state.bag.
+export function createWorld({ meta = emptyMeta(), items = [] } = {}) {
   const state = { ...meta, counts: {} };
-  const events = []; // this step's
+  const table = itemTable(items);
+  const events = []; // this step's, and what was emitted since the last step (a potion drunk from the bag)
+  let handed = 0; // how many of them the last step handed out
   const listeners = new Map();
   let combat = null; let mechs = null; let mods = [];
   const foeById = new Map();
@@ -67,8 +74,12 @@ export function createWorld({ meta = emptyMeta() } = {}) {
     else if (m.id === 'cards' && (e.type === 'card' || e.type === 'altar-ready')) emit(e.type, { id: e.id });
   };
 
+  // what a consumable's effects need: the state, the bus, healing the hero
+  const heal = (n) => { const h = combat?.hero; if (h && h.hp > 0) h.hp = Math.min(h.hpMax, h.hp + n); };
+  const bag = createBag({ state, items: table, emit, env: () => ({ state, emit, heal }) });
+
   return {
-    state, events, emit,
+    state, events, emit, bag, heal, items: table,
     /** the systems whose events come onto the bus */
     attach(sys) {
       ({ combat = null, mechs = null, mods = [] } = sys);
@@ -85,13 +96,14 @@ export function createWorld({ meta = emptyMeta() } = {}) {
     },
     /** after the systems have stepped: their events onto the bus */
     step() {
-      events.length = 0;
+      events.splice(0, handed);
       for (const e of combat?.events || []) fromFight(e);
       for (const e of mechs?.events || []) fromMech(e);
       for (const m of mods) for (const e of m.events) fromMod(m, e);
+      handed = events.length;
     },
     /** the level from the start (R): this run's counts and rooms go; meta stays */
-    reset() { state.counts = {}; downed.clear(); cleared.clear(); events.length = 0; },
+    reset() { state.counts = {}; downed.clear(); cleared.clear(); events.length = 0; handed = 0; },
     /** what is kept between runs */
     meta() { const { counts, ...meta } = state; return meta; },
   };

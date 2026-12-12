@@ -68,6 +68,7 @@ export function buildLevel(spec) {
     give: [...(spec.give || [])],
     gives: [], // what people hand over: { item, name, by } (a door may want one of these as its key)
     cards: [...(spec.cards || [])], // the level's own cards, beside the base's (mods/cards.js)
+    items: [...(spec.items || [])], // the level's item definitions (items.js), for the world's bag
   };
   let n = 0;
   let nohook = false; // the piece being read

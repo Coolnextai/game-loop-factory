@@ -4,7 +4,7 @@
 // wrong), tested and applied against an env made of the parts at hand:
 //   env = { state?   the world's state (world.js): wallet, bag, flags, counts, quests
 //           felled?  (foe id) => true once that foe is down for good (combat)
-//           bag?     { count(item), give(item, n), take(item, n) } (the inventory; until then, give/take have none)
+//           bag?     the world's bag (items.js): count, fits, give, take
 //           open?    (door id), addMod? (card id), heal? (n), emit? (type, fields) }
 //
 // Conditions:
@@ -20,7 +20,7 @@
 //   { open: door }  { mod: card }  { heal: n }  { say: text }
 /** The env a system tests and applies with: the world's state, the fight's felled foes, the bus. */
 export const envOf = ({ world = null, combat = null } = {}) => ({
-  state: world?.state, felled: (id) => !!combat?.isDown(id), emit: world?.emit,
+  state: world?.state, felled: (id) => !!combat?.isDown(id), emit: world?.emit, bag: world?.bag, heal: world?.heal,
 });
 
 const QUEST_STATES = ['offered', 'active', 'ready', 'done'];
@@ -87,15 +87,17 @@ export function checkEffects(list, ctx = {}, where = 'effects') {
   return out;
 }
 
-/** Whether the effects can all be done now (enough gold to pay, enough of what is taken). */
+/** Whether the effects can all be done now (enough gold to pay, enough of what is taken, room in the bag for what is given). */
 export function canApply(list, env = {}) {
-  const need = new Map(); let pay = 0;
+  const need = new Map(); const changes = []; let pay = 0;
   for (const e of list) {
     if (e.pay) pay += e.pay;
-    if (e.take) need.set(e.take, (need.get(e.take) || 0) + (e.n || 1));
+    if (e.take) { need.set(e.take, (need.get(e.take) || 0) + (e.n || 1)); changes.push([e.take, -(e.n || 1)]); }
+    if (e.give) changes.push([e.give, e.n || 1]);
   }
   if (pay > (env.state?.wallet?.gold || 0)) return false;
   for (const [item, n] of need) if (count(env, item) < n) return false;
+  if (env.bag && changes.length && !env.bag.fits(changes)) return false;
   return true;
 }
 

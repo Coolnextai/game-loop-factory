@@ -48,7 +48,7 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
   const list = level.mechs.map((m) => ({ ...m, name: m.name || NAMES[m.kind] }));
   const byId = new Map(list.map((m) => [m.id, m]));
   const foeIds = combat ? new Set(combat.foes.map((f) => f.id)) : undefined;
-  for (const m of list) if (m.when) { const bad = checkCond(m.when, { foes: foeIds }, `${m.kind} ${m.id}`); if (bad.length) throw new Error(bad.join('; ')); }
+  for (const m of list) if (m.when) { const bad = checkCond(m.when, { foes: foeIds, items: world && new Set(world.items.keys()) }, `${m.kind} ${m.id}`); if (bad.length) throw new Error(bad.join('; ')); }
   const env = envOf({ world, combat });
   const keys = new Set();
   // what people hand over (mods/people.js): a door may want one of these as its key
