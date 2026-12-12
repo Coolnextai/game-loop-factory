@@ -1,0 +1,1639 @@
+{
+ "about": "玩法库 176 条按 docs/20 的系统分层重新对照。class: base = 底座已有；fuse = 能融合到动作底座上（列出要的系统）；later = 要联网多人或服务器，以后；no = 不是这个平台的（音乐和身体输入、抽象棋盘谜题、桌游、竞速、射击、问答、现实定位）。stage = 路线上第几步之后能做（所要的系统都有了）。人手按条目判断，docs/20 第 4 节。",
+ "systems": {
+  "base": {
+   "layer": "身体与世界",
+   "name": "移动、战斗、机关、镜头",
+   "now": "有",
+   "stage": 0
+  },
+  "mod": {
+   "layer": "成长",
+   "name": "修改器与状态效果",
+   "now": "有（卡、可叠加）",
+   "stage": 0
+  },
+  "pick": {
+   "layer": "成长",
+   "name": "局内构筑（三选一）",
+   "now": "有（选卡台）",
+   "stage": 0
+  },
+  "lore": {
+   "layer": "目标与叙事",
+   "name": "文字、碑、线索",
+   "now": "有（碑文）",
+   "stage": 0
+  },
+  "npc": {
+   "layer": "世界里的东西",
+   "name": "NPC：对话、给东西、商人、发任务的人",
+   "now": "有一半（会说、给一次东西）",
+   "stage": 1
+  },
+  "item": {
+   "layer": "物品与经济",
+   "name": "物品与背包",
+   "now": "无（只有钥匙和钩索两种\"东西\"）",
+   "stage": 1
+  },
+  "equip": {
+   "layer": "物品与经济",
+   "name": "装备",
+   "now": "无（做过，已回滚）",
+   "stage": 1
+  },
+  "econ": {
+   "layer": "物品与经济",
+   "name": "货币、商店、交易",
+   "now": "无",
+   "stage": 1
+  },
+  "loot": {
+   "layer": "物品与经济",
+   "name": "掉落表、容器",
+   "now": "无",
+   "stage": 1
+  },
+  "quest": {
+   "layer": "目标与叙事",
+   "name": "任务、悬赏",
+   "now": "无",
+   "stage": 1
+  },
+  "meta": {
+   "layer": "成长",
+   "name": "局外成长、营地、跨局保留",
+   "now": "无",
+   "stage": 1
+  },
+  "run": {
+   "layer": "规则与局",
+   "name": "局的规则：胜负、计时、撤离、永久死亡、缩圈",
+   "now": "有一点（终点、首领锁）",
+   "stage": 2
+  },
+  "boss": {
+   "layer": "世界里的东西",
+   "name": "首领阶段与招式",
+   "now": "有一点（半血发怒）",
+   "stage": 3
+  },
+  "spawn": {
+   "layer": "规则与局",
+   "name": "刷怪：波次、遭遇预算、导演",
+   "now": "无（敌人固定站位）",
+   "stage": 3
+  },
+  "ally": {
+   "layer": "世界里的东西",
+   "name": "伙伴、捕获、图鉴",
+   "now": "无",
+   "stage": 4
+  },
+  "ai": {
+   "layer": "世界里的东西",
+   "name": "行为：感知、寻路、逃跑、阵营",
+   "now": "有一点（追和打，做过寻路已回滚）",
+   "stage": 4
+  },
+  "place": {
+   "layer": "建造",
+   "name": "放置与建筑",
+   "now": "无",
+   "stage": 5
+  },
+  "craft": {
+   "layer": "物品与经济",
+   "name": "制作与配方",
+   "now": "无",
+   "stage": 6
+  },
+  "grow": {
+   "layer": "成长",
+   "name": "等级、技能树、解锁",
+   "now": "无",
+   "stage": 6
+  },
+  "time": {
+   "layer": "世界与时间",
+   "name": "时间、昼夜、日程",
+   "now": "无（只有潮水按时间涨落）",
+   "stage": 6
+  },
+  "env": {
+   "layer": "世界与时间",
+   "name": "区域、环境、天气、元素",
+   "now": "有一点（水、潮水）",
+   "stage": 6
+  },
+  "map": {
+   "layer": "界面",
+   "name": "地图、地标、快速旅行",
+   "now": "无",
+   "stage": 6
+  },
+  "mount": {
+   "layer": "世界里的东西",
+   "name": "坐骑与载具",
+   "now": "无",
+   "stage": 6
+  },
+  "faction": {
+   "layer": "世界与时间",
+   "name": "阵营、声望、通缉",
+   "now": "无",
+   "stage": 6
+  },
+  "gen": {
+   "layer": "规则与局",
+   "name": "程序生成（房间、路线、种子）",
+   "now": "有一点（模型写说明、程序搭）",
+   "stage": 6
+  },
+  "diff": {
+   "layer": "规则与局",
+   "name": "难度、无障碍、新手引导",
+   "now": "无",
+   "stage": 6
+  },
+  "dialog": {
+   "layer": "目标与叙事",
+   "name": "对话分支与后果",
+   "now": "无（只有一串话）",
+   "stage": 6
+  }
+ },
+ "stages": [
+  "现在已有",
+  "地基 + 营地、商店、悬赏",
+  "搜打撤",
+  "首领战",
+  "捉精灵",
+  "建造塔防",
+  "之后按统计补"
+ ],
+ "entries": [
+  {
+   "id": "01.01",
+   "name": "识别动作与把握时机",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "01.02",
+   "name": "平台跳跃与落点",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "01.03",
+   "name": "连续跑酷与换道",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "01.04",
+   "name": "弹幕穿隙与空间预判",
+   "class": "fuse",
+   "systems": [
+    "boss",
+    "spawn"
+   ],
+   "stage": 3
+  },
+  {
+   "id": "01.05",
+   "name": "瞄准与目标切换",
+   "class": "fuse",
+   "systems": [
+    "equip"
+   ],
+   "stage": 1
+  },
+  {
+   "id": "01.06",
+   "name": "格斗距离与攻防读招",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "01.07",
+   "name": "连段衔接与资源回收",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "01.08",
+   "name": "隐蔽移动与视野管理",
+   "class": "fuse",
+   "systems": [
+    "ai"
+   ],
+   "stage": 4
+  },
+  {
+   "id": "01.09",
+   "name": "自动攻击与走位聚怪",
+   "class": "fuse",
+   "systems": [
+    "spawn",
+    "pick",
+    "run"
+   ],
+   "stage": 3
+  },
+  {
+   "id": "01.10",
+   "name": "占色、圈地与地表控制",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "01.11",
+   "name": "挡板回击与角度控制",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "02.01",
+   "name": "跟拍与方向输入",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "02.02",
+   "name": "听辨与复现乐句",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "02.03",
+   "name": "歌唱音高与持续控制",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "02.04",
+   "name": "身体动作与空间姿态",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "02.05",
+   "name": "音乐创作与循环叠加",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "03.01",
+   "name": "球权、空间与得分",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "03.02",
+   "name": "赛道走线与速度管理",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "03.03",
+   "name": "道具竞速与位置交换",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "03.04",
+   "name": "技巧动作与落地结算",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "03.05",
+   "name": "弹道、力度与落点",
+   "class": "fuse",
+   "systems": [
+    "equip",
+    "env"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "03.06",
+   "name": "轨迹反弹与保球",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "03.07",
+   "name": "垂钓的咬钩与张力控制",
+   "class": "fuse",
+   "systems": [
+    "item"
+   ],
+   "stage": 1
+  },
+  {
+   "id": "04.01",
+   "name": "交换三消与连锁",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.02",
+   "name": "滑动合成与空位管理",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.03",
+   "name": "落块拼接与消行",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.04",
+   "name": "推箱与不可逆站位",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "04.05",
+   "name": "约束排除与唯一解",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.06",
+   "name": "词汇构造与交叉约束",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.07",
+   "name": "路径连接与空间占用",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.08",
+   "name": "透视、尺度与空间重构",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.09",
+   "name": "改写规则与验证假设",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.10",
+   "name": "物理机关与因果链",
+   "class": "fuse",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "04.11",
+   "name": "物品组合与环境谜题",
+   "class": "fuse",
+   "systems": [
+    "item",
+    "npc",
+    "lore"
+   ],
+   "stage": 1
+  },
+  {
+   "id": "04.12",
+   "name": "隐藏物与视觉检索",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.13",
+   "name": "排序、收纳与容量约束",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.14",
+   "name": "弹射同色与悬挂消除",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.15",
+   "name": "二合一物品链与订单",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "04.16",
+   "name": "遮挡叠牌与有限暂存",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "05.01",
+   "name": "开放区域中的任务选择",
+   "class": "fuse",
+   "systems": [
+    "quest",
+    "npc",
+    "dialog",
+    "map"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "05.02",
+   "name": "制作工具以打开探索空间",
+   "class": "fuse",
+   "systems": [
+    "craft",
+    "item",
+    "equip"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "05.03",
+   "name": "地图探索与地标定向",
+   "class": "fuse",
+   "systems": [
+    "map"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "05.04",
+   "name": "能力门与回访",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "05.05",
+   "name": "知识门与时间循环",
+   "class": "fuse",
+   "systems": [
+    "time",
+    "lore",
+    "meta"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "05.06",
+   "name": "位置探索与现实移动",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.01",
+   "name": "回合制目标攻防",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.02",
+   "name": "分线发育与集结推进",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.03",
+   "name": "实时经济与兵力调度",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.04",
+   "name": "长期势力经营与扩张",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.05",
+   "name": "预告波次与防线配置",
+   "class": "fuse",
+   "systems": [
+    "place",
+    "spawn",
+    "ai",
+    "econ",
+    "run"
+   ],
+   "stage": 5
+  },
+  {
+   "id": "06.06",
+   "name": "回合格战与行动经济",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.07",
+   "name": "队伍指令、属性与资源轮换",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.08",
+   "name": "自动战斗前的阵容部署",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.09",
+   "name": "路线选择与分支事件",
+   "class": "fuse",
+   "systems": [
+    "gen",
+    "pick",
+    "run"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "06.10",
+   "name": "异步布防与挑战他人阵地",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.11",
+   "name": "区域围合与连通",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.12",
+   "name": "棋子走法与局面交换",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.13",
+   "name": "视野侦察与信息投资",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "06.14",
+   "name": "联盟、外交与共同胜利条件",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "07.01",
+   "name": "有限手牌或技能的应对顺序",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "07.02",
+   "name": "牌局前构筑与一致性",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "07.03",
+   "name": "轮抽与机会成本",
+   "class": "fuse",
+   "systems": [
+    "pick"
+   ],
+   "stage": 0
+  },
+  {
+   "id": "07.04",
+   "name": "牌型构成与摸弃",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "07.05",
+   "name": "吃墩与出牌权",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "07.06",
+   "name": "单人接龙与信息揭露",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "07.07",
+   "name": "竞价与估值",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "07.08",
+   "name": "工人放置与行动位竞争",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "07.09",
+   "name": "下注、诈唬与退出",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "08.01",
+   "name": "有限日程与多方需求",
+   "class": "fuse",
+   "systems": [
+    "time",
+    "npc",
+    "econ"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "08.02",
+   "name": "生产链设计与瓶颈优化",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "08.03",
+   "name": "排程与限时订单",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "08.04",
+   "name": "价格、库存与需求",
+   "class": "fuse",
+   "systems": [
+    "econ",
+    "item",
+    "npc"
+   ],
+   "stage": 1
+  },
+  {
+   "id": "08.05",
+   "name": "交通网络与线路规划",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "08.06",
+   "name": "城市分区与公共服务",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "08.07",
+   "name": "市场交易与跨地套利",
+   "class": "fuse",
+   "systems": [
+    "econ",
+    "item",
+    "map"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "08.08",
+   "name": "养殖、种植与繁育",
+   "class": "fuse",
+   "systems": [
+    "time",
+    "place",
+    "item"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "08.09",
+   "name": "布置装饰与审美表达",
+   "class": "fuse",
+   "systems": [
+    "place"
+   ],
+   "stage": 5
+  },
+  {
+   "id": "08.10",
+   "name": "牧场照护与陪伴回应",
+   "class": "fuse",
+   "systems": [
+    "ally",
+    "time"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "08.11",
+   "name": "清洁、修复与可视完成度",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "08.12",
+   "name": "政策取舍与公众反应",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "09.01",
+   "name": "不完全信息下的风险判断",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "09.02",
+   "name": "对话分支与延迟后果",
+   "class": "fuse",
+   "systems": [
+    "dialog",
+    "npc"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "09.03",
+   "name": "调查取证与排除假说",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "09.04",
+   "name": "证词矛盾与出示证物",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "09.05",
+   "name": "关系培养与角色路线",
+   "class": "fuse",
+   "systems": [
+    "npc",
+    "dialog",
+    "time"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "09.06",
+   "name": "环境叙事与碎片重组",
+   "class": "fuse",
+   "systems": [
+    "lore"
+   ],
+   "stage": 0
+  },
+  {
+   "id": "09.07",
+   "name": "资料检索与非线性叙事",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "09.08",
+   "name": "交互文本与指令解析",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.01",
+   "name": "围绕公共目标的团队分工",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.02",
+   "name": "合作闯关与互救",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.03",
+   "name": "追逐压力下完成任务",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.04",
+   "name": "隐藏身份与发言投票",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.05",
+   "name": "信息不对称的沟通协作",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.06",
+   "name": "语言联想、暗示与猜词",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.07",
+   "name": "自由创作与同伴投票",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.08",
+   "name": "淘汰赛与多轮派对挑战",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.09",
+   "name": "交易谈判与多边交换",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.10",
+   "name": "共同叙事与主持裁定",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.11",
+   "name": "异步互助与留下痕迹",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "10.12",
+   "name": "大型首领协作与分摊职责",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "11.01",
+   "name": "低频关注与积累反馈",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "11.02",
+   "name": "单局奖励驱动的构筑",
+   "class": "fuse",
+   "systems": [
+    "pick",
+    "run"
+   ],
+   "stage": 2
+  },
+  {
+   "id": "11.03",
+   "name": "反复挑战与装备迭代",
+   "class": "fuse",
+   "systems": [
+    "equip",
+    "loot",
+    "econ"
+   ],
+   "stage": 1
+  },
+  {
+   "id": "11.04",
+   "name": "持续角色养成与内容解锁",
+   "class": "fuse",
+   "systems": [
+    "grow",
+    "meta"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "11.05",
+   "name": "收集伙伴并利用能力",
+   "class": "fuse",
+   "systems": [
+    "ally",
+    "ai"
+   ],
+   "stage": 4
+  },
+  {
+   "id": "11.06",
+   "name": "角色技能树与机会成本",
+   "class": "fuse",
+   "systems": [
+    "grow"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "11.07",
+   "name": "失败后的跨局成长",
+   "class": "fuse",
+   "systems": [
+    "meta",
+    "run"
+   ],
+   "stage": 2
+  },
+  {
+   "id": "11.08",
+   "name": "挂机产出与主动再投资",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "11.09",
+   "name": "重置换取永久倍率",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "11.10",
+   "name": "图鉴收集与集合完成",
+   "class": "fuse",
+   "systems": [
+    "meta",
+    "ally"
+   ],
+   "stage": 4
+  },
+  {
+   "id": "11.11",
+   "name": "随机获取与保底资源规划",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "12.01",
+   "name": "逐步缩小的生存空间",
+   "class": "fuse",
+   "systems": [
+    "run",
+    "env"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "12.02",
+   "name": "可争夺的据点积累",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "12.03",
+   "name": "带出战利品的撤离",
+   "class": "fuse",
+   "systems": [
+    "item",
+    "loot",
+    "run",
+    "econ",
+    "meta"
+   ],
+   "stage": 2
+  },
+  {
+   "id": "12.04",
+   "name": "持续消耗下的生存规划",
+   "class": "fuse",
+   "systems": [
+    "env",
+    "time",
+    "item",
+    "mod"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "12.05",
+   "name": "噪声、注意力与危险管理",
+   "class": "fuse",
+   "systems": [
+    "ai"
+   ],
+   "stage": 4
+  },
+  {
+   "id": "12.06",
+   "name": "背包形状与携带取舍",
+   "class": "fuse",
+   "systems": [
+    "item"
+   ],
+   "stage": 1
+  },
+  {
+   "id": "12.07",
+   "name": "随机房间与永久死亡",
+   "class": "fuse",
+   "systems": [
+    "gen",
+    "run",
+    "meta"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "12.08",
+   "name": "搜寻、定位与近距离校验",
+   "class": "fuse",
+   "systems": [
+    "lore",
+    "map"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "12.09",
+   "name": "试配、制作与配方发现",
+   "class": "fuse",
+   "systems": [
+    "craft",
+    "item"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "13.01",
+   "name": "创作、分享与他人试玩",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "13.02",
+   "name": "材料与物理反馈的操作模拟",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "13.03",
+   "name": "自由建造与自由目标",
+   "class": "fuse",
+   "systems": [
+    "place"
+   ],
+   "stage": 5
+  },
+  {
+   "id": "13.04",
+   "name": "工程搭建与压力测试",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "13.05",
+   "name": "编程、调试与自动执行",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "13.06",
+   "name": "驾驶舱操作与仪表控制",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "13.07",
+   "name": "长程运输与交付质量",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "13.08",
+   "name": "载具部件搭配与性能权衡",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "14.01",
+   "name": "知识问答与置信度下注",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "14.02",
+   "name": "地图辨识与地理估距",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "14.03",
+   "name": "打字输入与优先级",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "14.04",
+   "name": "观察变化与短时记忆",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "14.05",
+   "name": "寻对翻牌与位置记忆",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "14.06",
+   "name": "拆分微游戏与快速读题",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "15.01",
+   "name": "伤害公式与减伤",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "15.02",
+   "name": "状态效果叠加与属性乘区",
+   "class": "fuse",
+   "systems": [
+    "mod"
+   ],
+   "stage": 0
+  },
+  {
+   "id": "15.03",
+   "name": "韧性、硬直与架势崩溃",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "15.04",
+   "name": "体力管理与闪避无敌帧",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "15.05",
+   "name": "锁定目标与目标切换",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "15.06",
+   "name": "受击反馈与顿帧",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "15.07",
+   "name": "技能冷却、资源与大招充能",
+   "class": "fuse",
+   "systems": [
+    "mod",
+    "grow"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "16.01",
+   "name": "后坐力、扩散与压枪",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "16.02",
+   "name": "击杀时间、伤害衰减与部位倍率",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "16.03",
+   "name": "命中判定：即时、弹道与延迟补偿",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "16.04",
+   "name": "掩体与探身射击",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "16.05",
+   "name": "辅助瞄准（手柄）",
+   "class": "fuse",
+   "systems": [
+    "equip"
+   ],
+   "stage": 1
+  },
+  {
+   "id": "16.06",
+   "name": "装填、切枪与弹药经济",
+   "class": "fuse",
+   "systems": [
+    "equip",
+    "item"
+   ],
+   "stage": 1
+  },
+  {
+   "id": "17.01",
+   "name": "感知与警觉状态机",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "17.02",
+   "name": "仇恨与威胁值",
+   "class": "fuse",
+   "systems": [
+    "ally",
+    "ai"
+   ],
+   "stage": 4
+  },
+  {
+   "id": "17.03",
+   "name": "攻击令牌与群敌节奏",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "17.04",
+   "name": "Boss 阶段与招式设计",
+   "class": "fuse",
+   "systems": [
+    "boss"
+   ],
+   "stage": 3
+  },
+  {
+   "id": "17.05",
+   "name": "导演 AI 与动态节奏",
+   "class": "fuse",
+   "systems": [
+    "spawn"
+   ],
+   "stage": 3
+  },
+  {
+   "id": "17.06",
+   "name": "遭遇预算与敌群编排",
+   "class": "fuse",
+   "systems": [
+    "spawn"
+   ],
+   "stage": 3
+  },
+  {
+   "id": "18.01",
+   "name": "攀爬与跑酷",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "18.02",
+   "name": "钩爪、滑翔与机动工具",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "18.03",
+   "name": "坐骑与召唤载具",
+   "class": "fuse",
+   "systems": [
+    "mount"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "18.04",
+   "name": "通缉与犯罪系统",
+   "class": "fuse",
+   "systems": [
+    "faction",
+    "ai",
+    "npc"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "18.05",
+   "name": "阵营声望",
+   "class": "fuse",
+   "systems": [
+    "faction",
+    "quest",
+    "econ"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "18.06",
+   "name": "NPC 日程与生活模拟",
+   "class": "fuse",
+   "systems": [
+    "npc",
+    "time",
+    "ai"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "18.07",
+   "name": "快速旅行与地图揭示",
+   "class": "fuse",
+   "systems": [
+    "map"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "19.01",
+   "name": "元素反应与环境状态传播",
+   "class": "fuse",
+   "systems": [
+    "env",
+    "mod"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "19.02",
+   "name": "物理可破坏与连锁",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "19.03",
+   "name": "对话技能检定",
+   "class": "fuse",
+   "systems": [
+    "dialog",
+    "grow"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "19.04",
+   "name": "同伴 AI 与指令",
+   "class": "fuse",
+   "systems": [
+    "ally",
+    "ai"
+   ],
+   "stage": 4
+  },
+  {
+   "id": "19.05",
+   "name": "QTE 与电影化交互",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "20.01",
+   "name": "MMR 匹配与排位",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "20.02",
+   "name": "赛季通行证",
+   "class": "no",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "20.03",
+   "name": "每日／每周任务",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "20.04",
+   "name": "公会与社交组织",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "20.05",
+   "name": "经济产出与消耗平衡",
+   "class": "fuse",
+   "systems": [
+    "econ",
+    "loot"
+   ],
+   "stage": 1
+  },
+  {
+   "id": "20.06",
+   "name": "限时活动",
+   "class": "later",
+   "systems": [],
+   "stage": null
+  },
+  {
+   "id": "21.01",
+   "name": "难度设置与动态难度",
+   "class": "fuse",
+   "systems": [
+    "diff"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "21.02",
+   "name": "无障碍选项",
+   "class": "fuse",
+   "systems": [
+    "diff"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "21.03",
+   "name": "存档、检查点与死亡惩罚",
+   "class": "base",
+   "systems": [],
+   "stage": 0
+  },
+  {
+   "id": "21.04",
+   "name": "新手引导",
+   "class": "fuse",
+   "systems": [
+    "diff",
+    "lore"
+   ],
+   "stage": 6
+  },
+  {
+   "id": "21.05",
+   "name": "等级缩放",
+   "class": "fuse",
+   "systems": [
+    "grow"
+   ],
+   "stage": 6
+  }
+ ],
+ "counts": {
+  "class": {
+   "base": 18,
+   "no": 81,
+   "fuse": 61,
+   "later": 16
+  },
+  "need": {
+   "item": 11,
+   "ai": 8,
+   "run": 8,
+   "npc": 8,
+   "econ": 8,
+   "time": 7,
+   "equip": 6,
+   "meta": 6,
+   "spawn": 5,
+   "lore": 5,
+   "map": 5,
+   "ally": 5,
+   "grow": 5,
+   "pick": 4,
+   "env": 4,
+   "dialog": 4,
+   "place": 4,
+   "mod": 4,
+   "loot": 3,
+   "diff": 3,
+   "boss": 2,
+   "quest": 2,
+   "craft": 2,
+   "gen": 2,
+   "faction": 2,
+   "mount": 1
+  },
+  "doableAfterStage": {
+   "现在已有": 22,
+   "地基 + 营地、商店、悬赏": 31,
+   "搜打撤": 34,
+   "首领战": 39,
+   "捉精灵": 45,
+   "建造塔防": 48,
+   "之后按统计补": 79
+  }
+ }
+}
