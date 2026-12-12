@@ -31,6 +31,7 @@ import { createMoveBench } from './bench.js';
 import { createPanel, bagPanel, shopPanel, questPanel } from './panel.js';
 import { createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
+import { createAudio, moodOf } from './audio.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -129,7 +130,7 @@ const chat = campGame && store && campSpec.chat !== false ? createChat({
   undo: () => { const r = undoLast(store, game); if (!r.why) again(`撤销了：${r.said.join('；')}`); return r; },
   history: () => readEdits(store, game)?.history || [],
 }) : null;
-const hud = createHud(level, { onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i) });
+const hud = createHud(level, { onMute: () => hud.flash(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i) });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -153,6 +154,14 @@ const thingsMod = mods.find((m) => m.id === 'things');
 // the minimap, the map (M) and the next thing (样板关 SP.13): only where the level has ground to show
 const mapView = level.terrains?.length ? createMapView(level, { coarse: matchMedia('(pointer: coarse)').matches }) : null;
 let nextAt = 0; let next = null;
+// music and sound (样板关 SP.14): made by the page; the browser lets it start only after a press; N mutes
+const audio = createAudio({ store: (() => { try { return localStorage; } catch { return null; } })() });
+for (const t of ['keydown', 'pointerdown', 'touchstart']) addEventListener(t, () => audio.unlock(), { passive: true });
+world.on('chest', () => audio.sfx('chest'));
+world.on('earned', () => audio.sfx('coin'));
+world.on('alarm', () => audio.sfx('bell'));
+world.on('bark', () => audio.sfx('bark'));
+let stepT = 0; let wasSwim = false;
 let turning = false;
 // an altar's choice open: the game waits; 1/2/3 (or a click, a tap) picks, Escape walks away
 const choosing = () => !!cardsMod?.readout().choice;
@@ -171,6 +180,7 @@ function frame(now) {
     if (mapView?.open && (k === 'KeyM' || k === 'Escape')) { mapView.toggle(false); continue; }
     if ((k === 'KeyI' || k === 'Pad8') && hasBag && !choosing()) { panel.open(bagPanel(world)); continue; }
     if (k === 'KeyM' && mapView) { mapView.toggle(); continue; }
+    if (k === 'KeyN' && !flags.暂停) { hud.flash(audio.toggleMute() ? '静音' : '声音开了'); continue; }
     if (k === 'KeyR') goHome();
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
     if (k === 'KeyP') flags.暂停 = !flags.暂停;
@@ -231,6 +241,23 @@ function frame(now) {
     }
     edge = { ...NO_EDGE };
     acc -= DT;
+  }
+  for (const e of events) {
+    if (e.type === 'hit') audio.sfx('hit', { big: e.dmg >= 4 });
+    else if (e.type === 'block' || e.type === 'parry') audio.sfx('block');
+    else if (e.type === 'swing' && e.by === 'hero') audio.sfx('swing');
+    else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : 'swing');
+    else if (e.type === 'down') audio.sfx('down');
+  }
+  for (const e of mechEvents) if (e.type === 'hook') audio.sfx('hook');
+  {
+    // footsteps by the hero's speed, soft crouching; a splash going into the water; the piece the world calls for
+    const r = ch.readout(); const swim = ch.mode === 'swim';
+    if (swim && !wasSwim) audio.sfx('splash'); wasSwim = swim;
+    stepT -= dt * (r.grounded && !swim ? Math.min(2.6, r.speed / 2.2) : 0);
+    if (stepT <= 0 && r.grounded && r.speed > 0.8 && !swim) { stepT = 0.5; audio.sfx('step', { soft: ch.crouch }); }
+    const boss = cb.foes.some((f) => f.def?.boss && f.hp > 0 && f.aware && Math.hypot(f.ch.feet[0] - ch.feet[0], f.ch.feet[2] - ch.feet[2]) < 30);
+    audio.setMood(moodOf({ phase: level.phase, alarm: cb.alarm, boss, storm: level.weather === 'storm' }));
   }
   for (const e of events) {
     if (e.type === 'parry' && e.by === 'hero') hud.flash('弹开！');
