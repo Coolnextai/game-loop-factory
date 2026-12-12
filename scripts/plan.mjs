@@ -135,8 +135,8 @@ function costLines(plan, mine) {
 
 /** Minutes an item took by its commits: from the commit before its first to its last ("W2.3: ..."). */
 export function minutesFromGit(id) {
-  const out = execFileSync('git', ['log', '--reverse', '--format=%ct %s'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
-  const rows = out.map((l) => ({ t: Number(l.slice(0, l.indexOf(' '))), s: l.slice(l.indexOf(' ') + 1) }));
+  const out = execFileSync('git', ['log', '--reverse', '--date-order', '--no-merges', '--format=%ct %s'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
+  const rows = out.map((l) => ({ t: Number(l.slice(0, l.indexOf(' '))), s: l.slice(l.indexOf(' ') + 1) })).sort((a, b) => a.t - b.t);
   const mine = rows.map((r, i) => [r, i]).filter(([r]) => r.s.startsWith(`${id}:`) || r.s.startsWith(`${id} `));
   if (!mine.length) return null;
   const first = mine[0][1];
@@ -166,7 +166,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const it = plan.items.find((x) => x.id === id);
     if (!it) throw new Error(`--log: no item ${id}`);
     const min = minArg != null ? Number(minArg) : minutesFromGit(id);
-    if (!(min >= 0)) throw new Error(`--log ${id}: no minutes given and no commits starting with "${id}:" to count them from`);
+    if (min == null || !(min >= 0)) throw new Error(`--log ${id}: no minutes given and no commits starting with "${id}:" to count them from`);
     const usd = usdArg != null ? Number(usdArg) : Math.round(min / 60 * plan.rate.usdPerHour * 10) / 10;
     it.spent = { min, usd, ...(minArg == null || usdArg == null ? { est: true, how: [minArg == null && '分钟按提交时间', usdArg == null && `美元按每小时 ${plan.rate.usdPerHour}`].filter(Boolean).join('，') } : {}) };
     fs.writeFileSync(at('docs/plan.json'), `${JSON.stringify(plan, null, 2)}\n`);
