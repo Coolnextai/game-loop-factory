@@ -5,7 +5,7 @@ import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
-import { createMods } from './mods/index.js';
+import { createMods, stepMods } from './mods/index.js';
 import { createWorld } from './world.js';
 
 export const DT = 1 / 60;
@@ -20,7 +20,7 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   const v = view ? level.views[view] : null;
   const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune });
   const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
-  const world = createWorld({ items: level.items, hero: ch, combat: cb });
+  const world = createWorld({ items: level.items, loot: level.loot, seed: level.seed, hero: ch, combat: cb });
   const mx = level.mechs.length || level.gives.length ? createMechs(phys, level, { hero: ch, combat: cb, world }) : null;
   if (cb && mx) cb.strikables = mx.strikables;
   const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
@@ -46,7 +46,7 @@ export function run(sc, seconds, input = () => ({})) {
     sc.phys.step(DT);
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
     if (sc.mx) sc.mx.step(DT);
-    for (const m of sc.mods) m.step(DT, it);
+    stepMods(sc.mods, DT, it);
     sc.world.step();
     trace.push({
       t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet], vel: [...sc.ch.vel],

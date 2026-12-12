@@ -1,0 +1,88 @@
+// The bag panel (src/act/panel.js bagPanel, docs/21 3.7, plan W2.8): what it shows and what its actions
+// really do. A blade worn through the panel makes the same real blow take 1.3 times as much off a
+// dummy; a potion used through it heals the hero 5; the pelts thrown away are gone; a quest item has
+// no 扔; with the bag full, 脱下 says why it cannot. (The page with keys, taps and the game waiting
+// while it is open is checked in a browser: scripts/act-pagecheck.mjs.)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import R from '@dimforge/rapier3d-compat';
+import { makeScene, run } from '../src/act/sim.js';
+import { bagPanel, describeEffects } from '../src/act/panel.js';
+import { describeChanges } from '../src/act/modifiers.js';
+
+await R.init();
+const ITEMS = [
+  { id: 'blade', name: '铁刃', kind: 'gear', slot: 'weapon', value: 30, fight: { dmgMul: 'x1.3' } },
+  { id: 'mail', name: '锁子甲', kind: 'gear', slot: 'body', value: 40, fight: { hpMax: '+5' } },
+  { id: 'potion', name: '回春药', kind: 'consumable', stack: 5, value: 8, use: [{ heal: 5 }] },
+  { id: 'pelt', name: '狼皮', kind: 'material', stack: 10, value: 4 },
+  { id: 'seal', name: '王印', kind: 'quest' },
+];
+const scene = (pieces = []) => makeScene(R, { name: 'bag', spawn: [0, 0, 0], spawnYaw: 0, killY: -20, items: ITEMS, pieces: [{ kind: 'box', at: [0, -1, 5], size: [30, 1, 30] }, ...pieces] }, { combat: true });
+const cellsOf = (bp) => bp.sections().flatMap((s) => s.cells);
+const cell = (bp, name) => cellsOf(bp).find((c) => c.name === name && !c.worn);
+const worn = (bp, slot) => cellsOf(bp).find((c) => c.slot === slot);
+
+test('the bag panel shows the three slots, every bag slot, the purse; and says what things do', () => {
+  const sc = scene(); const w = sc.world;
+  w.bag.give('blade'); w.bag.give('potion', 3); w.state.wallet.gold = 42;
+  const bp = bagPanel(w);
+  const [slots, bag] = bp.sections();
+  assert.deepEqual(slots.cells.map((c) => c.sub), ['武器', '身上', '饰品']);
+  assert.equal(bag.cells.length, 20);
+  assert.equal(bag.cells.filter((c) => !c.empty).length, 2);
+  assert.equal(bp.info(), '钱 42　2/20 格');
+  const blade = bp.detail(cell(bp, '铁刃'));
+  assert.deepEqual(blade.lines.filter(Boolean), ['装备 · 武器', '伤害 ×1.3', '价值 30 金']);
+  assert.deepEqual(blade.actions.map((a) => a.label), ['穿上', '扔']);
+  assert.deepEqual(bp.detail(cell(bp, '回春药')).actions.map((a) => a.label), ['用', '扔']);
+  assert.deepEqual(describeEffects([{ heal: 5 }, { give: 'pelt', n: 2 }, { earn: 9 }], w.items), ['回血 5', '得到狼皮 ×2', '得到 9 金']);
+  assert.deepEqual(describeChanges({ fight: { hpMax: '+5' }, move: { run: 'x1.2' } }), ['血量上限 +5', '跑速 ×1.2']);
+});
+
+test('worn through the panel, the blade makes the same real blow take 1.3 times as much', () => {
+  const blow = (wear) => {
+    const sc = scene([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.8] }]);
+    sc.world.bag.give('blade');
+    if (wear) { const bp = bagPanel(sc.world); assert.equal(bp.act(cell(bp, '铁刃'), 'wear'), ''); assert.equal(worn(bp, 'weapon').name, '铁刃'); }
+    const d = sc.cb.fighters.find((x) => x.type === 'dummy'); const hp0 = d.hp;
+    run(sc, 1.2, (t) => ({ attack: t < 0.05 }));
+    return hp0 - d.hp;
+  };
+  const bare = blow(false); const armed = blow(true);
+  assert.ok(bare > 0, 'the blow lands');
+  assert.ok(Math.abs(armed - bare * 1.3) < 1e-6, `${armed} against ${bare}`);
+});
+
+test('used through the panel a potion heals 5; thrown away the pelts are gone; a quest item cannot be thrown', () => {
+  const sc = scene(); const w = sc.world;
+  w.bag.give('potion', 2); w.bag.give('pelt', 3); w.bag.give('seal');
+  sc.cb.hero.hp = 4;
+  const bp = bagPanel(w);
+  assert.equal(bp.act(cell(bp, '回春药'), 'use'), '');
+  assert.equal(sc.cb.hero.hp, 9);
+  assert.equal(w.bag.count('potion'), 1);
+  const drop = bp.detail(cell(bp, '狼皮')).actions.find((a) => a.id === 'drop');
+  assert.match(drop.confirm, /扔掉狼皮 ×3/, 'throwing away asks first');
+  assert.equal(bp.act(cell(bp, '狼皮'), 'drop'), '');
+  assert.equal(w.bag.count('pelt'), 0);
+  const seal = bp.detail(cell(bp, '王印'));
+  assert.deepEqual(seal.actions, [], 'a quest item: nothing to do with it');
+  assert.ok(seal.lines.includes('任务要用，扔不掉'));
+  w.step();
+  assert.deepEqual(w.events.filter((e) => e.type === 'used' || e.type === 'dropped').map((e) => `${e.type}:${e.item}`), ['used:potion', 'dropped:pelt']);
+});
+
+test('with the bag full, 脱下 says why it cannot, and nothing changes', () => {
+  const sc = scene(); const w = sc.world;
+  w.bag.give('mail'); w.equip.put('mail');
+  for (let i = 0; i < 20; i++) w.bag.give('blade');
+  const bp = bagPanel(w);
+  const hpMax = sc.cb.hero.hpMax;
+  assert.equal(bp.detail(worn(bp, 'body')).actions[0].label, '脱下');
+  assert.equal(bp.act(worn(bp, 'body'), 'off'), '背包满了，脱不下来');
+  assert.equal(w.state.equip.body, 'mail');
+  assert.equal(sc.cb.hero.hpMax, hpMax);
+  assert.equal(bp.detail(cell(bp, '铁刃')).actions[0].label, '穿上');
+  assert.equal(bp.detail(worn(bp, 'charm')).actions.length, 0, 'an empty slot has nothing to do');
+});

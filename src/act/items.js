@@ -70,13 +70,14 @@ export function createBag({ state, items = new Map(), size = BAG_SIZE, emit = ()
     }
     return true;
   }
-  // quiet: back from being worn, not newly got (no got event, nothing counted for a bounty)
-  function give(id, n = 1, { quiet = false } = {}) {
+  // quiet: back from being worn, not newly got (no got event, nothing counted for a bounty);
+  // the rest goes with the got event (id: the pickup it was, from: who gave it)
+  function give(id, n = 1, { quiet = false, ...also } = {}) {
     if (!fits([[id, n]])) return false;
     let left = n; const st = stackOf(id);
     for (const s of slots) if (s.item === id && s.n < st && left > 0) { const k = Math.min(st - s.n, left); s.n += k; left -= k; }
     while (left > 0) { const k = Math.min(st, left); slots.push({ item: id, n: k }); left -= k; }
-    if (!quiet) emit('got', { item: id, n });
+    if (!quiet) emit('got', { item: id, n, ...also });
     return true;
   }
   function take(id, n = 1) {

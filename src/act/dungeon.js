@@ -12,12 +12,19 @@
 //                          remember?: { on: 'pickup:keyId' | 'switch:switchId' | 'down' | 'goal', say: [lines] } }
 //                        (mods/people.js: talked to, it hands over what it gives: to the solver that is the
 //                        key or the hook found in its room)
-//                      | { kind: 'sign', text, name? } (read by walking up to it)],
+//                      | { kind: 'sign', text, name? } (read by walking up to it)
+//                      | { kind: 'chest', drops?: [{ item, n? } | { gold }], loot?: table } (F opens it: mods/things.js)
+//                      | { kind: 'pickup', item, n? } | { kind: 'pickup', gold } (walked over: into the bag)
+//                      a person may have shop: { stock: [{ item, n }], buy?, sell? } (a merchant)],
 //             foes?: ['skirmisher', ...],
 //             reward?: 'card' (an altar in the room, dark until the room's foes are down, one pick:
 //                      mods/cards.js; the run's cards come from `cards`, then the base's) }],
 //   links: [{ a: roomId, b: roomId, via, key?, switch?, width? }],
 // The goal stands in the middle of the goal room; foes in the goal room (a boss) must be down first.
+//   loot?: [loot tables] (loot.js), foeLoot?: { foe type: table } (what each kind of foe drops where it falls),
+//   items?: [item definitions] (items.js): what chests, pickups and shops name; none of it opens a
+//            way (keys are not items), so to the solver chests, pickups and shops are things to have,
+//            not steps to take
 //   cards?: [{ id, name, text, move?: { key: 'x1.5' | '+1' }, fight?: { ... } }] (the dungeon's own cards,
 //            offered first: a card only makes the hero stronger, CARD_KEYS, so the way the solver
 //            found stays open; it may make some locks easier to go round),
@@ -44,6 +51,8 @@
 import { MECH_SIZES } from './level.js';
 import { checkModifier } from './modifiers.js';
 import { CARDS } from './mods/cards.js';
+import { itemTable } from './items.js';
+import { checkLoot } from './loot.js';
 
 export const CELL = 12;
 const OPEN_W = 4; const WALL_T = 0.4; const UNDER = 2; // floors are solid down to UNDER m below the lowest
@@ -140,13 +149,37 @@ export function checkDungeon(spec, lim = LIMITS) {
       if (A.x0 < B.x1 && B.x0 < A.x1 && A.z0 < B.z1 && B.z0 < A.z1) say(`rooms ${rooms[i].id} and ${rooms[j].id} overlap`);
     }
   }
+  let itemIds = new Set();
+  try { itemIds = new Set(itemTable(spec.items || []).keys()); } catch (e) { say(`items: ${e.message}`); }
+  for (const t of checkLoot(spec.loot || [], itemIds)) say(t);
+  const lootIds = new Set((spec.loot || []).map((t) => t.id));
+  for (const [type, t] of Object.entries(spec.foeLoot || {})) {
+    if (!FOE_TYPES.has(type)) say(`foeLoot: no foe called ${type}`);
+    if (!lootIds.has(t)) say(`foeLoot.${type}: no loot table ${t}`);
+  }
+  const drop = (d, where) => {
+    if (d?.gold !== undefined) { if (!(Number.isInteger(d.gold) && d.gold > 0)) say(`${where}: gold must be a whole number above 0`); return; }
+    if (!itemIds.has(d?.item)) say(`${where}: no item ${d?.item} (the dungeon's items: ${[...itemIds].join(', ') || 'none'})`);
+    else if (d.n !== undefined && !(Number.isInteger(d.n) && d.n > 0)) say(`${where}: n must be a whole number above 0`);
+  };
   const items = new Map();
   for (const r of rooms) {
     for (const it of r.items) {
       if (it.kind === 'checkpoint') continue;
+      if (it.kind === 'chest') {
+        if (it.loot !== undefined && !lootIds.has(it.loot)) say(`room ${r.id}: a chest's loot: no loot table ${it.loot}`);
+        if (it.loot === undefined && (!Array.isArray(it.drops) || !it.drops.length)) say(`room ${r.id}: a chest needs drops: [{ item } or { gold }] or loot: a table`);
+        else (it.drops || []).forEach((d, k) => drop(d, `room ${r.id}: chest drops[${k}]`));
+        continue;
+      }
+      if (it.kind === 'pickup') { drop(it, `room ${r.id}: pickup`); continue; }
       if (it.kind === 'sign') { if (!it.text) say(`room ${r.id}: a sign has no text`); continue; }
       if (it.kind === 'person') {
         if (!it.name || !it.say?.length) say(`room ${r.id}: a person needs a name and something to say`);
+        if (it.shop) {
+          if (!Array.isArray(it.shop.stock) || !it.shop.stock.length) say(`room ${r.id}: ${it.name || 'a person'}'s shop needs stock: [{ item, n }]`);
+          else it.shop.stock.forEach((x, k) => drop({ item: x.item, n: x.n }, `room ${r.id}: ${it.name || 'a person'}'s shop stock[${k}]`));
+        }
         const g = it.give; if (!g) continue;
         if (!['key', 'hook'].includes(g.kind)) { say(`room ${r.id}: ${it.name || 'a person'} can give a key or the hook`); continue; }
         const id = g.kind === 'hook' ? 'hook' : g.id;
@@ -155,7 +188,7 @@ export function checkDungeon(spec, lim = LIMITS) {
         items.set(id, { ...g, id, room: r.id, by: it.name });
         continue;
       }
-      if (!['key', 'switch', 'hook'].includes(it.kind)) { say(`room ${r.id}: no item kind ${it.kind}`); continue; }
+      if (!['key', 'switch', 'hook'].includes(it.kind)) { say(`room ${r.id}: no item kind ${it.kind} (key, switch, hook, checkpoint, person, sign, chest, pickup)`); continue; }
       const id = it.kind === 'hook' ? 'hook' : it.id;
       if (!id) { say(`room ${r.id}: a ${it.kind} has no id`); continue; }
       if (items.has(id)) say(it.kind === 'hook' ? 'there is more than one hook' : `two things are called ${id}`);
@@ -225,7 +258,7 @@ export function solveDungeon(spec, lim = LIMITS) {
     const out = [];
     const room = c.byId.get(r);
     for (const it of room.items) {
-      if (it.kind === 'checkpoint' || it.kind === 'sign' || (it.kind === 'person' && !it.give)) continue;
+      if (['checkpoint', 'sign', 'chest', 'pickup'].includes(it.kind) || (it.kind === 'person' && !it.give)) continue;
       if (it.kind === 'person') {
         const id = it.give.kind === 'hook' ? 'hook' : it.give.id; const f = flag(`${it.give.kind}:${id}`);
         if (!(F & f)) out.push({ step: { do: 'talk', id, room: r }, to: r, F: F | f });
@@ -341,7 +374,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
   const top = maxFloor + (sealed ? 18 : 6);
   const seal = sealed ? { nohook: true } : {};
   const BASE = Math.min(0, ...c.rooms.map((r) => r.floor)) - UNDER;
-  const geo = { rooms: {}, links: [], items: {}, at };
+  const geo = { rooms: {}, links: [], items: {}, things: [], at };
   const reserved = new Map(c.rooms.map((r) => [r.id, []])); // [x, z, radius] kept clear in each room
 
   // rooms: their centres, and the floor rectangles (pits are cut out of them below)
@@ -465,7 +498,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
       if (!free.length) throw new Error(`dungeon ${spec.name || ''}: room ${r.id} has no room left for ${what}`);
       const [x, z] = free.shift(); return [x, r.floor, z];
     };
-    let cp = 0; let np = 0; let ns = 0;
+    let cp = 0; let np = 0; let ns = 0; let nc = 0; let nu = 0;
     const yawTo = (p) => Math.atan2(G.c[0] - p[0], G.c[2] - p[2]) * 180 / Math.PI; // facing the room's middle
     // what is walked to first (keys, switches, the hook, checkpoints), then people (talked to), then signs
     const order = { person: 1, sign: 2 };
@@ -474,6 +507,13 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
       if (it.kind !== 'sign') keepOff(p);
       if (it.kind === 'checkpoint') { pieces.push({ kind: 'checkpoint', id: `${spec.id || 'dg'}-${r.id}-cp${cp++}`, at: P(p) }); continue; }
       if (it.kind === 'sign') { pieces.push({ kind: 'sign', id: `${spec.id || 'dg'}-${r.id}-sign${ns++}`, ...(it.name ? { name: it.name } : {}), at: P(p), yaw: yawTo(p), text: it.text }); continue; }
+      if (it.kind === 'chest' || it.kind === 'pickup') {
+        const id = `${spec.id || 'dg'}-${r.id}-${it.kind}${it.kind === 'chest' ? nc++ : nu++}`;
+        const { kind, ...what } = it;
+        geo.things.push({ id, kind, room: r.id, at: p });
+        pieces.push(kind === 'chest' ? { kind, id, at: P(p), yaw: yawTo(p), ...what } : { kind, id, at: P(p), ...what });
+        continue;
+      }
       if (it.kind === 'person') {
         const pid = `${spec.id || 'dg'}-${r.id}-person${np++}`; const g = it.give;
         const gid = g ? (g.kind === 'hook' ? 'hook' : g.id) : null;
@@ -481,6 +521,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
         pieces.push({
           kind: 'person', id: pid, name: it.name, at: P(p), yaw: yawTo(p), say: it.say, ...(it.then ? { then: it.then } : {}),
           ...(g ? { give: { item: gid, name: g.name || (g.kind === 'hook' ? '钩索' : '钥匙') } } : {}), ...(it.remember ? { remember: it.remember } : {}),
+          ...(it.shop ? { shop: it.shop } : {}),
         });
         continue;
       }
@@ -496,7 +537,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
         ...(foes && r.foes.length ? { when: { down: r.foes.map((_, k) => `${spec.id || 'dg'}-${r.id}-foe${k}`) } } : {}),
       });
     }
-    if (foes) r.foes.forEach((type, k) => pieces.push({ kind: 'foe', type, id: `${spec.id || 'dg'}-${r.id}-foe${k}`, room: r.id, at: P(take(type)), yaw: 0 }));
+    if (foes) r.foes.forEach((type, k) => pieces.push({ kind: 'foe', type, id: `${spec.id || 'dg'}-${r.id}-foe${k}`, room: r.id, at: P(take(type)), yaw: 0, ...(spec.foeLoot?.[type] ? { loot: spec.foeLoot[type] } : {}) }));
     pieces.push({ kind: 'label', at: P([G.c[0], r.floor + 3.4, G.c[2]]), text: G.name });
     views[`${spec.id || 'dg'}-${r.id}`] = { at: P(G.c), yaw: 0, name: G.name };
   }
@@ -506,7 +547,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
   pieces.push({ kind: 'goal', id: `${spec.id || 'dg'}-goal`, at: P(goalRoom.c), ...(goalFoes.length ? { when: { down: goalFoes } } : {}) });
   const start = geo.rooms[spec.start];
   return {
-    level: { name: spec.name || '地牢', spawn: P(start.c), spawnYaw: 0, killY: BASE - 20 + at[1], pieces, views, ...(spec.cards?.length ? { cards: spec.cards } : {}) },
+    level: { name: spec.name || '地牢', spawn: P(start.c), spawnYaw: 0, killY: BASE - 20 + at[1], pieces, views, ...(spec.cards?.length ? { cards: spec.cards } : {}), ...(spec.items?.length ? { items: spec.items } : {}), ...(spec.loot?.length ? { loot: spec.loot } : {}) },
     geo,
   };
 }
@@ -523,6 +564,8 @@ export function withDungeons(spec, opts = {}) {
     const { level } = buildDungeon(d, { ...opts, at: inc.at || [0, 0, 0] });
     out.pieces.push(...level.pieces);
     if (level.cards) out.cards = [...(out.cards || []), ...level.cards];
+    for (const it of level.items || []) if (!(out.items || []).some((x) => x.id === it.id)) out.items = [...(out.items || []), it];
+    for (const t of level.loot || []) if (!(out.loot || []).some((x) => x.id === t.id)) out.loot = [...(out.loot || []), t];
     out.views[`${d.id || 'dg'}-${d.start}`] = { ...level.views[`${d.id || 'dg'}-${d.start}`], name: `地牢：${d.name || d.id}` };
   }
   delete out.include;

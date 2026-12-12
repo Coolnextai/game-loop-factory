@@ -62,6 +62,8 @@ export function createCards({ phys, level, hero, combat = null, world = null, tu
 
   return {
     modifiers, events, readout,
+    /** How near the hero is to an altar F would open (0 while a choice is open), Infinity: none (mods/index.js). */
+    reach() { if (open) return 0; const a = near(); return a && stateOf(a) === 'ready' ? dist(a) : Infinity; },
     step(dt, { talkPressed = false } = {}) {
       events.length = 0;
       for (const b of altars) {

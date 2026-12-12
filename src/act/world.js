@@ -20,20 +20,31 @@
 //   used        { item }                          a consumable is used (items.js)
 //   dropped     { item, n }                       something is thrown out of the bag
 //   equipped, unequipped { item, slot }            gear put on, taken off
+//   earned      { n, id }                         gold picked up (mods/things.js)
+//   chest       { id }                            a chest opened                 counted as chest:<id>
+//   board       { id, quests }                    a bounty board looked at
+//   travel      { id, to }                        a gate walked into while it is open
+//   gateLocked  { id }                            a gate walked into while it is not
+//   shop        { person }                        a talk with a merchant ends: its shop (W2.9)
+//   bought      { item, gold, from }              bought from a merchant (shop.js)
+//   sold        { item, gold, to }                sold to a merchant (shop.js)
 // Anything may also emit its own (emit(type, fields)).
 import { itemTable, createBag, createEquip } from './items.js';
 import { createModifiers } from './modifiers.js';
+import { createLoot } from './loot.js';
 
-const KEY = { 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
+const THING_EVENTS = new Set(['earned', 'chest', 'board', 'travel', 'gateLocked']);
+const KEY = { chest: 'id', 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
 
 export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, body: null, charm: null }, flags: {}, quests: {} });
 
 // Made before the systems (their conditions read its state), then attach()ed to them. items: the
 // level's or game's item definitions (items.js); the world's bag holds them in state.bag. With the
 // hero (and its fighter), the world keeps the hero's one modifier list (cards and gear) and what it wears.
-export function createWorld({ meta = emptyMeta(), items = [], hero = null, combat: fight = null } = {}) {
+export function createWorld({ meta = emptyMeta(), items = [], loot = [], seed = 1, hero = null, combat: fight = null } = {}) {
   const state = { ...meta, counts: {} };
   const table = itemTable(items);
+  const tables = createLoot(loot, { items: new Set(table.keys()), seed });
   const events = []; // this step's, and what was emitted since the last step (a potion drunk from the bag)
   let handed = 0; // how many of them the last step handed out
   const listeners = new Map();
@@ -74,7 +85,10 @@ export function createWorld({ meta = emptyMeta(), items = [], hero = null, comba
     if (m.id === 'people' && e.type === 'talk') emit('talked', { person: e.id, name: e.name });
     else if (m.id === 'people' && e.type === 'give') emit('got', { item: e.item, n: 1, from: e.id });
     else if (m.id === 'people' && e.type === 'read') emit('read', { id: e.id, name: e.name });
+    else if (m.id === 'people' && e.type === 'shop') emit('shop', { person: e.id });
     else if (m.id === 'cards' && (e.type === 'card' || e.type === 'altar-ready')) emit(e.type, { id: e.id });
+    // things: what is picked up is already the bag's got
+    else if (m.id === 'things' && THING_EVENTS.has(e.type)) { const { text, ...rest } = e; emit(e.type, rest); }
   };
 
   // what a consumable's effects need: the state, the bus, healing the hero
@@ -84,7 +98,7 @@ export function createWorld({ meta = emptyMeta(), items = [], hero = null, comba
   const equip = createEquip({ state, bag, items: table, modifiers, emit });
 
   return {
-    state, events, emit, bag, equip, modifiers, heal, items: table,
+    state, events, emit, bag, equip, modifiers, heal, items: table, loot: tables,
     /** the systems whose events come onto the bus */
     attach(sys) {
       ({ combat = null, mechs = null, mods = [] } = sys);

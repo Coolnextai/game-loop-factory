@@ -35,6 +35,18 @@ export function checkModifier(m) {
   return out;
 }
 
+// what the numbers are called, in words (gear in the bag panel, panel.js); one not named here shows its key
+const NAMES = {
+  dmgMul: '伤害', staminaMax: '体力上限', hpMax: '血量上限', walk: '走速', run: '跑速', sprint: '冲刺速度', crouchSpeed: '蹲走速度',
+  jumpHeight: '跳跃高度', apexTime: '滞空', fallMul: '下落加速', maxFall: '最快下落', airJumps: '空中跳跃次数', hookAir: '空中钩索次数',
+  airAccel: '空中转向', climb: '攀爬速度', swim: '游速', swimFast: '快游速度', dive: '下潜速度', breath: '憋气',
+};
+/** A modifier's (or gear's) changes in words: ['伤害 ×1.3', '血量上限 +5']. */
+export function describeChanges(m) {
+  const say = (k, op) => { const s = String(op); return `${NAMES[k] || k} ${s[0] === 'x' ? '×' : s[0] === '=' ? '= ' : '+'}${s.slice(1)}`; };
+  return [...Object.entries(m?.fight || {}), ...Object.entries(m?.move || {})].map(([k, op]) => say(k, op));
+}
+
 export function createModifiers({ hero, combat = null }) {
   const baseMove = { ...hero.T };
   const H = combat?.hero || null;

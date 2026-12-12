@@ -7,7 +7,9 @@
 // inside a sandboxed frame (no pointer lock: drag to turn; J attacks, K guards;
 // the tide pool's water comes in, C held dives in it with the breath shown;
 // X held shows the crosshair and let go hooks across the gap by its far edge;
-// F talks to the keeper a line a press, the key handed over; ` opens the feel panel).
+// F talks to the keeper a line a press, the key handed over; ` opens the feel panel; I opens the bag, the game
+// waits, E wears and uses, E on the pelts asks and E again throws them away, Escape closes; F through the
+// peddler's talk opens its shop: E buys a potion, E sells a pelt; on a phone the 包 button, taps on a cell and 穿上, 关).
 // The gameplay modules are in the test field: the list switches to no other level.
 // Exits 1 if anything fails.
 //   node scripts/act-pagecheck.mjs <bundle dir> [screenshot dir]
@@ -172,6 +174,39 @@ try {
     }
     const kept = await p.evaluate(() => window.__act.mx.readout().keys);
     check(kept.includes('院门钥匙'), `${name}: talked through, the keeper hands over the key (${kept})`);
+    // the bag (the test field has items): a 包 button; a tap opens it and the game waits; a tap on the blade, then 穿上; 关
+    const bb = await p.locator('.touch-btn.bag').boundingBox();
+    const bagApart = bb && bb.x >= 0 && bb.y >= 0 && bb.x + bb.width <= size.width && bb.y + bb.height <= size.height
+      && [...Object.values(boxes), hb, tb].filter(Boolean).every((b) => bb.x + bb.width <= b.x || b.x + b.width <= bb.x || bb.y + bb.height <= b.y || b.y + b.height <= bb.y);
+    check(bagApart, `${name}: a 包 button, on screen and clear of the others`);
+    await p.evaluate(() => { const w = window.__act.world; w.bag.give('blade'); w.bag.give('potion', 2); });
+    await p.locator('.touch-btn.bag').tap(); await p.waitForTimeout(250);
+    const pb = await p.locator('.hud.panel').boundingBox();
+    check(!!pb && pb.x >= 0 && pb.y >= 0 && pb.x + pb.width <= size.width + 1, `${name}: a tap on 包 opens the bag, on screen (${pb && [pb.x, pb.y, pb.width, pb.height].map(Math.round)})`);
+    const n0 = await p.evaluate(() => window.__act.steps); await p.waitForTimeout(500);
+    check(n0 === await p.evaluate(() => window.__act.steps), `${name}: the game waits while the bag is open`);
+    await shot(p, `${name}-bag`);
+    await p.locator('.hud.panel .cell', { hasText: '铁刃' }).tap(); await p.waitForTimeout(150);
+    await p.locator('.hud.panel .acts button', { hasText: '穿上' }).tap(); await p.waitForTimeout(150);
+    const worn = await p.evaluate(() => [window.__act.world.state.equip.weapon, window.__act.cb.hero.dmgMul]);
+    check(worn[0] === 'blade' && Math.abs(worn[1] - 1.3) < 1e-9, `${name}: a tap on the blade, then 穿上, wears it (${worn})`);
+    await p.locator('.hud.panel .x').tap(); await p.waitForTimeout(400);
+    const n1 = await p.evaluate(() => window.__act.steps);
+    check(!(await p.locator('.hud.panel').isVisible()) && n1 > n0, `${name}: 关 closes the bag and the game goes on`);
+    // the peddler: two taps on 说 talk it through and its shop opens; a tap on 买 buys a potion
+    await p.evaluate(() => { window.__act.world.state.wallet.gold = 20; window.__act.goTo({ at: [27, 0, 44.6], yaw: 0, name: '' }); });
+    await p.waitForTimeout(400);
+    const tb2 = await p.locator('.touch-btn.talk').boundingBox();
+    for (let i = 0; i < 2 && tb2; i++) { await touch('touchStart', [{ x: tb2.x + tb2.width / 2, y: tb2.y + tb2.height / 2, id: 8 }]); await p.waitForTimeout(80); await touch('touchEnd', []); await p.waitForTimeout(250); }
+    const shopTitle = await p.evaluate(() => window.__act.panel.readout()?.title);
+    check(shopTitle === '货郎的店', `${name}: talked through, the peddler's shop opens (${shopTitle})`);
+    await shot(p, `${name}-shop`);
+    if (shopTitle) {
+      await p.locator('.hud.panel .acts button', { hasText: '买' }).tap(); await p.waitForTimeout(150);
+      const got = await p.evaluate(() => [window.__act.world.state.wallet.gold, window.__act.world.bag.count('potion')]);
+      check(got[0] === 12 && got[1] >= 1, `${name}: a tap on 买 buys a potion for 8 (${got[0]} gold left)`);
+      await p.locator('.hud.panel .x').tap(); await p.waitForTimeout(200);
+    }
     await ctx.close();
   }
   {
@@ -236,6 +271,43 @@ try {
     await p.keyboard.press('KeyF'); await p.waitForTimeout(200); await p.keyboard.press('KeyF'); await p.waitForTimeout(250);
     const keys = await f.evaluate(() => window.__act.mx.readout().keys);
     check(keys.includes('院门钥匙'), `desktop frame: talked through, the keeper hands over the key (${keys})`);
+    // the bag: I opens it and the game waits (W held moves nothing); E wears the blade, E uses a potion; on the pelts E asks, E throws away; Escape
+    await f.evaluate(() => { const a = window.__act; a.world.bag.give('blade'); a.world.bag.give('potion', 2); a.world.bag.give('pelt', 3); a.cb.hero.hp = 4; });
+    await p.keyboard.press('KeyI'); await p.waitForTimeout(250);
+    check(await f.locator('.hud.panel').isVisible(), 'desktop frame: I opens the bag');
+    const m0 = await f.evaluate(() => ({ n: window.__act.steps, at: window.__act.ch.feet.join() }));
+    await p.keyboard.down('KeyW'); await p.waitForTimeout(500); await p.keyboard.up('KeyW');
+    const m1 = await f.evaluate(() => ({ n: window.__act.steps, at: window.__act.ch.feet.join() }));
+    check(m0.n === m1.n && m0.at === m1.at, 'desktop frame: the game waits while the bag is open (W held moves nothing)');
+    await p.keyboard.press('ArrowDown'); // (W moved the focus up to the weapon's slot: back down to the blade)
+    await shot(p, 'desktop-bag');
+    await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    const w1 = await f.evaluate(() => [window.__act.world.state.equip.weapon, window.__act.cb.hero.dmgMul]);
+    check(w1[0] === 'blade' && Math.abs(w1[1] - 1.3) < 1e-9, `desktop frame: E wears the blade (${w1})`);
+    await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    const hp = await f.evaluate(() => [window.__act.cb.hero.hp, window.__act.world.bag.count('potion')]);
+    check(hp[0] === 9 && hp[1] === 1, `desktop frame: E then uses a potion (hp ${hp[0]}, ${hp[1]} left)`);
+    await p.keyboard.press('ArrowRight'); await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    const ask = await f.evaluate(() => window.__act.panel.readout().asking);
+    await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    const pelts = await f.evaluate(() => window.__act.world.bag.count('pelt'));
+    check(!!ask && ask.includes('狼皮') && pelts === 0, `desktop frame: on the pelts E asks first (${ask}), E again throws them away (${pelts} left)`);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    check(!(await f.locator('.hud.panel').isVisible()) && (await f.evaluate(() => window.__act.steps)) > m1.n, 'desktop frame: Escape closes the bag and the game goes on');
+    // the peddler: F through its talk opens its shop; E buys a potion (8 gold); down to the bag, E sells a pelt (2)
+    await f.evaluate(() => { const a = window.__act; a.world.state.wallet.gold = 20; while (a.world.bag.slots.length) a.world.bag.take(a.world.bag.slots[0].item, a.world.bag.slots[0].n); a.world.bag.give('pelt', 2); a.goTo({ at: [27, 0, 44.6], yaw: 0, name: '' }); });
+    await p.waitForTimeout(400);
+    await p.keyboard.press('KeyF'); await p.waitForTimeout(200); await p.keyboard.press('KeyF'); await p.waitForTimeout(300);
+    const sh = await f.evaluate(() => window.__act.panel.readout());
+    check(sh?.title === '货郎的店' && sh.cell === '回春药', `desktop frame: F through the peddler's talk opens its shop (${sh?.title}, on ${sh?.cell})`);
+    await shot(p, 'desktop-shop');
+    await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    const b1 = await f.evaluate(() => [window.__act.world.state.wallet.gold, window.__act.world.bag.count('potion')]);
+    check(b1[0] === 12 && b1[1] === 1, `desktop frame: E buys a potion for 8 (${b1})`);
+    await p.keyboard.press('ArrowDown'); await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    const sold = await f.evaluate(() => [window.__act.world.state.wallet.gold, window.__act.world.bag.count('pelt')]);
+    check(sold[0] === 14 && sold[1] === 1, `desktop frame: down to the bag, E sells a pelt for 2 (${sold})`);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await p.keyboard.press('Backquote'); await p.waitForTimeout(200);
     check(await f.locator('.feel').isVisible(), 'desktop frame: ` opens the feel panel');
     await p.keyboard.press('Backquote'); await p.waitForTimeout(150);
