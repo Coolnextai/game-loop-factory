@@ -2,14 +2,15 @@
 //   { stick: [x, y] (x right, y forward, length <= 1), look: [dYaw, dPitch] (radians),
 //     zoom, jump, crouch, sprint, walk, attack, guard (held) and jumpPressed, crouchPressed,
 //     attackPressed, rollPressed, lockPressed, hook (held), hookPressed, hookReleased, talkPressed, flick (-1 / 1: a quick sideways flick of the view
-//     this frame, to the left / right: locked on, it moves the lock), pressed: Set of keys pressed this frame }
+//     this frame, to the left / right: locked on, it moves the lock), pressed: Set of keys pressed this frame
+//     (a gamepad button pressed this frame is in it as Pad<n>: the panels read them, panel.js) }
 // The caller turns stick into a world direction with the camera.
 //   keyboard: J attack (hold: heavy), K guard, L or E roll, Q lock on, X the hook (a gameplay module's:
 //     hold to aim at the crosshair, let go to shoot; a tap shoots at once), F talk (to the person in reach;
 //     again: the next line)
 //   mouse (once the pointer is locked): left attack, right guard, middle lock on
-//   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook, d-pad up talk
-// createInput(canvas, { hook, talk }): with hook, a touch button 钩 too (a level with the hook): held, a drag
+//   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook, d-pad up talk, Back the bag
+// createInput(canvas, { hook, talk, bag }): with bag, a touch button 包 (a tap is I: the bag panel); with hook, a touch button 钩 too (a level with the hook): held, a drag
 // on it turns the view to aim, and letting go shoots; with talk, a touch button 说 that shows while
 // there is someone to talk to (showTalk(on))
 
@@ -18,13 +19,13 @@ const PAD_LOOK = 3.2; // radians per second at full right stick
 const DEAD = 0.15;
 const FLICK = 55; // px of quick sideways look (mouse, or a swipe on the right half) that make a flick
 
-export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = false } = {}) {
+export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = false, bag: bagBtn = false } = {}) {
   const keys = new Set();
   let pressed = new Set(); let released = new Set();
   let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
   const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
   const mouse = { attack: false, guard: false };
-  let flickX = 0; let flickCool = 0; let lastRX = 0;
+  let flickX = 0; let flickCool = 0; let lastRX = 0; let lastPad = [];
 
   // keys typed into the page's own controls (the feel sliders) are not the hero's
   const ours = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
@@ -80,6 +81,11 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       b.addEventListener('touchend', () => { at = null; });
     }
     if (talkBtn) { btn('说', 'talk', 'talk'); document.querySelector('.touch-btn.talk').hidden = true; }
+    if (bagBtn) {
+      const b = document.createElement('button'); b.textContent = '包'; b.className = 'touch-btn bag';
+      b.addEventListener('touchstart', (e) => { pressed.add('KeyI'); e.preventDefault(); e.stopPropagation(); }, { passive: false });
+      document.body.appendChild(b);
+    }
   }
   canvas.addEventListener('touchstart', (e) => {
     for (const t of e.changedTouches) {
@@ -138,6 +144,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       if (!flick && Math.abs(flickX) > FLICK && flickCool <= 0) flick = Math.sign(flickX);
       if (flick) { flickX = 0; flickCool = 0.3; }
       if (g) {
+        g.buttons.forEach((b, i) => { const on = !!b?.pressed; if (on && !lastPad[i]) pressed.add(`Pad${i}`); lastPad[i] = on; });
         const lx = dz(g.axes[0] || 0); const ly = dz(g.axes[1] || 0);
         if (lx || ly) { sx = lx; sy = -ly; }
         look[0] -= dz(g.axes[2] || 0) * PAD_LOOK * dt; look[1] += dz(g.axes[3] || 0) * PAD_LOOK * 0.7 * dt;

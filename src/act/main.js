@@ -22,6 +22,7 @@ import { createHud } from './hud.js';
 import { createFeelPanel } from './feel.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
+import { createPanel, bagPanel } from './panel.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -55,7 +56,10 @@ world.attach({ combat: cb, mechs: mx, mods });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods });
-const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.id === 'people' || m.id === 'cards' || m.id === 'things') });
+// a level with items has a bag (I, the touch button 包, the gamepad's Back): the bag panel (panel.js)
+const hasBag = world.items.size > 0;
+const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.id === 'people' || m.id === 'cards' || m.id === 'things'), bag: hasBag });
+const panel = createPanel({ coarse: matchMedia('(pointer: coarse)').matches });
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };
 let prevFeet = [...ch.feet];
 const prevOf = new Map(cb.fighters.map((f) => [f, [...f.ch.feet]]));
@@ -91,13 +95,16 @@ cam.reset({ target: ch.feet, yaw: ch.yaw });
 if (params.get('view')) goTo(params.get('view'));
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
-let acc = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, flick: 0 };
+let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
+const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, flick: 0 };
+let edge = { ...NO_EDGE };
 const hookMod = mods.find((m) => m.id === 'hook');
 const peopleMod = mods.find((m) => m.id === 'people');
 const cardsMod = mods.find((m) => m.id === 'cards');
 // an altar's choice open: the game waits; 1/2/3 (or a click, a tap) picks, Escape walks away
 const choosing = () => !!cardsMod?.readout().choice;
+// the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
+const waiting = () => choosing() || panel.isOpen();
 
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -106,6 +113,9 @@ function frame(now) {
   const inp = input.read(dt);
 
   for (const k of inp.pressed) {
+    // a panel open takes every key; I (Back on a gamepad) opens the bag
+    if (panel.isOpen()) { panel.key(k); continue; }
+    if ((k === 'KeyI' || k === 'Pad8') && hasBag && !choosing()) { panel.open(bagPanel(world)); continue; }
     if (k === 'KeyR') goHome();
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
     if (k === 'KeyP') flags.暂停 = !flags.暂停;
@@ -134,10 +144,11 @@ function frame(now) {
   const aiming = !!(hk?.has && inp.hook);
   const airAim = aiming && !['ground', 'swim', 'hang', 'climb', 'mantle'].includes(ch.mode);
   const scale = (flags.慢放 ? 0.25 : 1) * (airAim ? 0.3 : 1);
-  if (choosing()) { acc = 0; if (document.pointerLockElement) document.exitPointerLock(); } else if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
+  if (waiting()) { acc = 0; edge = { ...NO_EDGE }; if (document.pointerLockElement) document.exitPointerLock(); } else if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
   const move = cam.toWorld(inp.stick);
   const events = []; const mechEvents = [];
   while (acc >= DT) {
+    steps++;
     prevFeet = [...ch.feet];
     for (const f of cb.fighters) prevOf.set(f, [...f.ch.feet]);
     phys.step(DT);
@@ -151,7 +162,7 @@ function frame(now) {
     stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, aim: cam.aimRay() });
     for (const m of mods) mechEvents.push(...m.events);
     world.step();
-    edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, flick: 0 };
+    edge = { ...NO_EDGE };
     acc -= DT;
   }
   for (const e of events) {
@@ -185,4 +196,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, ch, cb, mx, mods, world, cam, phys, level, levelName, goTo, openLevel, feel, build };
+window.__act = { ready: true, ch, cb, mx, mods, world, panel, cam, phys, level, levelName, goTo, openLevel, feel, build, get steps() { return steps; } };

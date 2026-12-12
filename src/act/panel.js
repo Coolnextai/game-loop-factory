@@ -1,0 +1,157 @@
+// The panel kit (docs/21 3.7; plan W2.8; F5): one panel at a time over the game, drawn from a spec.
+// While one is open the game waits (main.js: the same rule as an altar's cards).
+//   spec = { title, info?() -> a line (the purse...), sections() -> [{ title?, kind: 'grid' | 'list', cols?, cells: [cell] }],
+//            detail(cell) -> { name, lines: [text], actions: [{ id, label, confirm?: text }] },
+//            act(cell, id) -> a note to show (what went wrong) or nothing }
+//   cell = { name, n?, sub?, empty?, ...whatever detail and act need }
+// Keys (main.js hands every key pressed while it is open): arrows / WASD and the d-pad move;
+// Enter, Space, E and A do the first action, 1-3 (X, Y) the others; Escape, I, B and Back close.
+// A click or a tap on a cell picks it, on an action does it. An action with confirm asks first:
+// yes with Enter / A / the button, no with Escape / B.
+import { SLOTS } from './items.js';
+import { describeChanges } from './modifiers.js';
+
+const MOVE_KEYS = { up: ['ArrowUp', 'KeyW', 'Pad12'], down: ['ArrowDown', 'KeyS', 'Pad13'], left: ['ArrowLeft', 'KeyA', 'Pad14'], right: ['ArrowRight', 'KeyD', 'Pad15'] };
+const DO_KEYS = ['Enter', 'NumpadEnter', 'Space', 'KeyE', 'Pad0'];
+const CLOSE_KEYS = ['Escape', 'KeyI', 'Pad1', 'Pad8', 'Tab'];
+const NTH_KEYS = { Digit1: 0, Digit2: 1, Digit3: 2, Pad2: 1, Pad3: 2 };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+export function createPanel({ coarse = false } = {}) {
+  const box = document.createElement('div'); box.className = 'hud panel'; box.hidden = true;
+  document.body.appendChild(box);
+  let spec = null; let cells = []; let at = 0; let asking = null; let note = ''; let onClose = null;
+  let layout = []; // per section: [first cell index, count, cols]
+
+  function draw() {
+    const secs = spec.sections();
+    cells = []; layout = [];
+    const parts = secs.map((s) => {
+      const from = cells.length; cells.push(...s.cells);
+      const cols = s.kind === 'grid' ? (s.cols || 5) : 1;
+      layout.push([from, s.cells.length, cols]);
+      const cs = s.cells.map((c, j) => `<button class="cell${c.empty ? ' empty' : ''}${from + j === at ? ' on' : ''}" data-c="${from + j}"><b>${esc(c.name)}</b>${c.n > 1 ? `<i>×${c.n}</i>` : ''}${c.sub ? `<span>${esc(c.sub)}</span>` : ''}</button>`).join('');
+      return `${s.title ? `<div class="sec">${esc(s.title)}</div>` : ''}<div class="${s.kind}" style="--cols:${cols}">${cs}</div>`;
+    });
+    at = Math.max(0, Math.min(at, cells.length - 1));
+    const d = cells[at] ? spec.detail(cells[at]) : null;
+    const acts = d?.actions || [];
+    const keyOf = (i) => (coarse ? '' : `<kbd>${i === 0 ? 'E' : i + 1}</kbd>`);
+    const detail = asking
+      ? `<div class="ask">${esc(asking.text)}<div class="acts"><button data-yes="1">${coarse ? '' : '<kbd>E</kbd>'}是</button><button data-no="1">${coarse ? '' : '<kbd>Esc</kbd>'}否</button></div></div>`
+      : d ? `<b>${esc(d.name)}</b>${d.lines.filter(Boolean).map((l) => `<div>${esc(l)}</div>`).join('')}<div class="acts">${acts.map((a, i) => `<button data-a="${i}">${keyOf(i)}${esc(a.label)}</button>`).join('')}</div>` : '';
+    box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>I</kbd>'}关</button></div>
+      <div class="body"><div class="cells">${parts.join('')}</div><div class="detail">${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
+  }
+  function doAction(i) {
+    const c = cells[at]; const a = c && spec.detail(c)?.actions?.[i];
+    if (!a) return;
+    if (a.confirm) { asking = { text: a.confirm, run: () => spec.act(c, a.id) }; draw(); return; }
+    note = spec.act(c, a.id) || ''; draw();
+  }
+  function answer(yes) { const run = asking?.run; asking = null; note = yes && run ? run() || '' : ''; draw(); }
+  function move(dir) {
+    const sec = layout.findIndex(([from, n]) => at >= from && at < from + n);
+    const [from, n, cols] = layout[sec];
+    if (dir === 'left') at = Math.max(0, at - 1);
+    if (dir === 'right') at = Math.min(cells.length - 1, at + 1);
+    if (dir === 'up') at = at - cols >= from ? at - cols : sec > 0 ? layout[sec - 1][0] + Math.min(at - from, layout[sec - 1][1] - 1) : at;
+    if (dir === 'down') at = at + cols < from + n ? at + cols : sec < layout.length - 1 ? layout[sec + 1][0] + Math.min((at - from) % cols, layout[sec + 1][1] - 1) : at;
+    note = ''; draw();
+  }
+  box.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    e.stopPropagation();
+    if (t.dataset.x) panel.close();
+    else if (t.dataset.yes) answer(true);
+    else if (t.dataset.no) answer(false);
+    else if (t.dataset.a !== undefined) doAction(Number(t.dataset.a));
+    else if (t.dataset.c !== undefined && !asking) { at = Number(t.dataset.c); note = ''; draw(); }
+  });
+  for (const ev of ['touchstart', 'mousedown', 'wheel']) box.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+
+  const panel = {
+    el: box,
+    isOpen: () => !!spec,
+    /** Opens a panel (closing the one open); onClose runs when it is closed. */
+    open(s, { onClose: done = null } = {}) {
+      spec = s; asking = null; note = ''; onClose = done; box.hidden = false;
+      const all = s.sections().flatMap((x) => x.cells); const first = all.findIndex((c) => !c.empty); // the focus starts on the first thing there is
+      at = Math.max(0, first); draw();
+    },
+    close() { if (!spec) return; spec = null; asking = null; box.hidden = true; box.innerHTML = ''; const f = onClose; onClose = null; f?.(); },
+    /** Draws it again (what it shows changed). */
+    refresh() { if (spec) draw(); },
+    /** One key pressed (a key's code, or Pad<n> for a gamepad button): what the open panel does with it. */
+    key(k) {
+      if (!spec) return;
+      if (asking) { if (DO_KEYS.includes(k) || k === 'KeyY') answer(true); else if (CLOSE_KEYS.includes(k) || k === 'KeyN') answer(false); return; }
+      for (const [dir, ks] of Object.entries(MOVE_KEYS)) if (ks.includes(k)) { move(dir); return; }
+      if (DO_KEYS.includes(k)) doAction(0);
+      else if (k in NTH_KEYS) doAction(NTH_KEYS[k]);
+      else if (CLOSE_KEYS.includes(k)) panel.close();
+    },
+    /** What it shows, for scripts and tests: the focused cell, the detail's actions, a question, the note. */
+    readout() {
+      if (!spec) return null;
+      const c = cells[at]; const d = c ? spec.detail(c) : null;
+      return { title: spec.title, at, cell: c?.name ?? null, actions: (d?.actions || []).map((a) => a.label), asking: asking?.text ?? null, note };
+    },
+  };
+  return panel;
+}
+
+const SLOT_NAMES = { weapon: '武器', body: '身上', charm: '饰品' };
+const KIND_NAMES = { material: '材料', consumable: '消耗品', gear: '装备', quest: '任务物品' };
+
+/** What effects do, in words (a consumable's use). */
+export function describeEffects(list = [], items = new Map()) {
+  const nm = (id) => items.get(id)?.name || id;
+  return list.map((e) => (e.heal ? `回血 ${e.heal}` : e.earn ? `得到 ${e.earn} 金` : e.pay ? `花 ${e.pay} 金` : e.give ? `得到${nm(e.give)}${(e.n || 1) > 1 ? ` ×${e.n}` : ''}`
+    : e.take ? `交出${nm(e.take)}${(e.n || 1) > 1 ? ` ×${e.n}` : ''}` : e.say ? e.say : null)).filter(Boolean);
+}
+
+/**
+ * The bag panel (A4, A7): the three slots worn, the bag's slots, the purse; put on, take off, use,
+ * throw away. world: world.js (bag, equip, state, items).
+ */
+export function bagPanel(world) {
+  const { bag, equip, items } = world;
+  const lines = (d) => [
+    KIND_NAMES[d.kind] + (d.slot ? ` · ${SLOT_NAMES[d.slot]}` : ''),
+    ...describeChanges(d), ...describeEffects(d.use, items),
+    d.text, d.value ? `价值 ${d.value} 金` : null,
+  ];
+  return {
+    title: '背包',
+    info: () => `钱 ${world.state.wallet.gold}　${bag.slots.length}/${bag.size} 格`,
+    sections: () => [
+      { title: '穿戴', kind: 'grid', cols: 3, cells: SLOTS.map((slot) => {
+        const id = equip.slots[slot];
+        return id ? { name: items.get(id).name, sub: SLOT_NAMES[slot], slot, item: id, worn: true } : { name: '空', sub: SLOT_NAMES[slot], slot, empty: true };
+      }) },
+      { title: '背包', kind: 'grid', cols: 5, cells: Array.from({ length: bag.size }, (_, i) => {
+        const s = bag.slots[i];
+        return s ? { name: items.get(s.item).name, n: s.n, item: s.item } : { name: '', empty: true };
+      }) },
+    ],
+    detail(c) {
+      if (c.empty) return c.slot ? { name: `${SLOT_NAMES[c.slot]}：空`, lines: ['从背包里选一件装备穿上'], actions: [] } : null;
+      const d = items.get(c.item);
+      if (c.worn) return { name: d.name, lines: lines(d), actions: [{ id: 'off', label: '脱下' }] };
+      const acts = [];
+      if (d.kind === 'gear') { const old = equip.slots[d.slot]; acts.push({ id: 'wear', label: old ? `穿上（换下${items.get(old).name}）` : '穿上' }); }
+      if (d.kind === 'consumable') acts.push({ id: 'use', label: '用' });
+      if (d.kind !== 'quest') acts.push({ id: 'drop', label: '扔', confirm: `扔掉${d.name}${c.n > 1 ? ` ×${c.n}` : ''}？扔了就没了` });
+      return { name: d.name, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : lines(d), actions: acts };
+    },
+    act(c, id) {
+      const d = items.get(c.item);
+      if (id === 'off') return equip.off(c.slot) ? '' : '背包满了，脱不下来';
+      if (id === 'wear') return equip.put(c.item) ? '' : `穿不上${d.name}`;
+      if (id === 'use') return bag.use(c.item) ? '' : `现在用不了${d.name}`;
+      if (id === 'drop') return bag.drop(c.item, c.n) ? '' : `扔不掉${d.name}`;
+      return '';
+    },
+  };
+}
