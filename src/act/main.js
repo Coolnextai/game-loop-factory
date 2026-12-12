@@ -2,7 +2,8 @@
 // the fight: the foes, combat.js; the mechanisms: doors, keys, crates...,
 // mechs.js) -> camera -> view, stepped at a fixed 60 Hz
 // and drawn every frame with every body's position interpolated between steps.
-//   ?level=gym      which levels/<name>.json to load (a level, or a dungeon: dungeon.js)
+//   ?level=gym      which levels/<name>.json to load (a level, or a dungeon: dungeon.js); #level=... too
+//                   (the page's own switch between the test field and the modules' levels uses the hash)
 //   ?view=stairs    start at an anchor
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
@@ -10,6 +11,7 @@ import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
+import { MODS, createMods } from './mods/index.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
@@ -21,12 +23,14 @@ import { createMoveBench } from './bench.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
+const hashLevel = new URLSearchParams(location.hash.slice(1)).get('level');
 const boot = document.getElementById('boot');
 const say = (t) => { if (boot) boot.textContent = t; };
 say('加载关卡…');
 const loadLevel = async (name) => (await fetch(`levels/${name}.json`)).json();
 // a dungeon (rooms and links, dungeon.js) is built into a level; a level can include dungeons
-const spec = await resolveLevel(await loadLevel(params.get('level') || 'gym'), loadLevel);
+const levelName = hashLevel || params.get('level') || 'gym';
+const spec = await resolveLevel(await loadLevel(levelName), loadLevel);
 say('加载动作…');
 const lib = loadLibrary(await (await fetch('anim/ual.json')).json());
 // which version this is (written by the bundle; absent when served by glf act)
@@ -40,6 +44,7 @@ const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
 const mx = createMechs(phys, level, { hero: ch, combat: cb });
 cb.strikables = mx.strikables;
+const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx });
@@ -67,8 +72,11 @@ function goTo(id) {
   hud.flash(v.name);
 }
 // home: the level as it starts, mechanisms too (doors shut, keys and crates back)
-function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); fresh(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
-const hud = createHud(level, { onView: goTo, onSpawn: goHome, build });
+function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); fresh(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
+// the test field and the modules' levels: switching reloads the page on the other level
+const levels = [{ id: 'gym', name: '测试场' }, ...MODS.map((m) => ({ id: m.level, name: `玩法：${m.name}` }))];
+const openLevel = (id) => { location.hash = `level=${id}`; location.reload(); };
+const hud = createHud(level, { onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel });
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
@@ -119,6 +127,7 @@ function frame(now) {
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
+    for (const m of mods) { m.step(DT); mechEvents.push(...m.events); }
     edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, flick: 0 };
     acc -= DT;
   }
@@ -128,7 +137,7 @@ function frame(now) {
     if (e.type === 'guardBreak' && e.to === 'hero') hud.flash('防被破了');
   }
   for (const e of mechEvents) {
-    const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type];
+    const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
     if (text) hud.flash(text);
   }
   const a = acc / DT;
@@ -140,7 +149,7 @@ function frame(now) {
   const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom, lockAt });
   view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events });
   const fr = cb.readout();
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout() });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean) });
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);
 }
@@ -148,4 +157,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, ch, cb, mx, cam, phys, level, goTo, feel, build };
+window.__act = { ready: true, ch, cb, mx, mods, cam, phys, level, levelName, goTo, openLevel, feel, build };

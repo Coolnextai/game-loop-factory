@@ -116,12 +116,20 @@ export function createView(canvas, level, { combat = null, lib, mechs = null } =
     const m = new THREE.Mesh(new THREE.BoxGeometry(mv.half[0] * 2, mv.half[1] * 2, mv.half[2] * 2), mat(mv.color || TAG_COLORS.mover));
     scene.add(m); return { mv, m };
   });
-  for (const w of level.waters) {
-    const size = [w.max[0] - w.min[0], w.max[1] - w.min[1], w.max[2] - w.min[2]];
-    const m = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ color: '#3d86c6', transparent: true, opacity: 0.35, depthWrite: false }));
-    m.position.set((w.min[0] + w.max[0]) / 2, (w.min[1] + w.max[1]) / 2, (w.min[2] + w.max[2]) / 2);
-    scene.add(m);
-  }
+  // water: a unit box scaled to the volume each frame (a tide moves the surface: mods/tide.js)
+  const waters = level.waters.map((w) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#3d86c6', transparent: true, opacity: 0.35, depthWrite: false }));
+    scene.add(m); return { w, m };
+  });
+  const updateWaters = () => {
+    for (const { w, m } of waters) {
+      const h = Math.max(0.01, w.max[1] - w.min[1]);
+      m.scale.set(w.max[0] - w.min[0], h, w.max[2] - w.min[2]);
+      m.position.set((w.min[0] + w.max[0]) / 2, w.min[1] + h / 2, (w.min[2] + w.max[2]) / 2);
+      m.visible = w.max[1] > w.min[1] + 0.005;
+    }
+  };
+  updateWaters();
   const updateMechs = mechs ? addMechMeshes(scene, mechs, mat) : null;
   let clock = 0;
   const labels = new THREE.Group(); scene.add(labels);
@@ -173,6 +181,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null } =
       resize();
       clock += dt;
       updateMechs?.(clock);
+      updateWaters();
       movers.forEach(({ mv, m }, i) => {
         const p = phys?.movers[i]?.pos || mv.at;
         m.position.set(p[0], p[1] + mv.half[1], p[2]);

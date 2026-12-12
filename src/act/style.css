@@ -30,6 +30,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .feel .sliders input { grid-column: 1 / -1; width: 100%; margin: 2px 0 6px; height: 26px; accent-color: #2f6fb3; }
 .feel .out { width: 100%; height: 70px; font: 11px/1.3 ui-monospace, monospace; }
 .views button.home { background: #dfe5ea; }
+.views button.level { background: #e3ecf5; }
 .views button:hover { background: #dfe5ea; }
 .help { bottom: 10px; left: 10px; display: grid; grid-template-columns: repeat(2, auto); gap: 2px 18px; }
 .help.hidden { display: none; }

@@ -2,6 +2,7 @@
 // plus a few moves, the fight and the mechanisms corridor played with real key presses.
 //   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id|moves|fight|mechs]
 //   node scripts/act-shot.mjs <out dir> --level dungeons --only dungeon|dungeons
+//   node scripts/act-shot.mjs <out dir> --level mod-tide --only tide
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -138,6 +139,31 @@ if (!only?.length || only.includes('mechs')) {
   await until(() => window.__act.mx.byId.get('gym-goal').done, 6000).catch(() => {}); await page.keyboard.up('KeyW');
   await cam(Math.PI + 0.6, 0.3, 6); await wait(500); await shot('mech-goal');
   console.log('goal reached:', await page.evaluate(() => window.__act.mx.byId.get('gym-goal').done));
+}
+if (only?.includes('tide')) {
+  // the tide module's level (--level mod-tide), with key presses: low and high water, swimming out at
+  // high water and climbing onto the island for the key, the tunnel at low water, its door, the goal;
+  // then the hero caught in the tunnel as the water comes in (holding its breath). The clock is jumped.
+  const put = (at, yaw) => page.evaluate(([p, y]) => { window.__act.ch.teleport(p, y); }, [at, yaw]);
+  const cam = (yaw, pitch, dist) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
+  const until = (fn, ms = 8000) => page.waitForFunction(fn, null, { timeout: ms });
+  const clock = (t) => page.evaluate((x) => window.__act.mods[0].setTime(x), t);
+  await page.evaluate(() => { window.__act.cam.C.maxDist = 40; });
+  await goTo('bay'); await page.keyboard.press('KeyR'); await clock(0); await put([2.5, 0, -1.2], 0); await cam(-0.35, 0.18, 7); await wait(500); await shot('tide-low');
+  await clock(20); await wait(400); await shot('tide-high');
+  await page.evaluate(() => { window.__act.cam.C.maxDist = 12; });
+  await put([0, 0, -0.8], 0); await cam(0, 0.3, 6); await wait(300);
+  await page.keyboard.down('KeyW');
+  await until(() => window.__act.ch.mode === 'swim'); await wait(900); await shot('tide-swim');
+  await until(() => ['mantle', 'hang'].includes(window.__act.ch.mode) || window.__act.ch.feet[1] > -0.1, 10000); await wait(150); await shot('tide-climb');
+  await until(() => window.__act.mx.keys.size > 0, 8000); await page.keyboard.up('KeyW'); await cam(0.6, 0.3, 6); await wait(300); await shot('tide-key');
+  await clock(0); await put([0, -4.5, 19], 0); await cam(0, 0.2, 6); await wait(400);
+  await page.keyboard.down('KeyW');
+  await until(() => window.__act.mx.byId.get('tide-door').drop > 1.5, 8000); await shot('tide-door');
+  await until(() => window.__act.mx.byId.get('tide-goal').done, 10000).catch(() => {}); await page.keyboard.up('KeyW');
+  await cam(Math.PI + 0.5, 0.35, 6); await wait(400); await shot('tide-goal');
+  console.log('tide goal reached:', await page.evaluate(() => window.__act.mx.byId.get('tide-goal').done));
+  await clock(14); await put([0, -4.5, 30], 0); await cam(Math.PI - 0.7, 0.15, 5); await wait(1800); await shot('tide-under');
 }
 if (only?.includes('dungeon')) {
   // the hand-made dungeon (levels/dungeon-1.json, in levels/dungeons.json at [80, 0, -20]: --level dungeons) played with key

@@ -22,7 +22,7 @@ const KEYS = [
 
 const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头<br>攻：点按连击，按住蓄力松开重击，跑着按冲刺斩，空中按跳劈　挡：按住格挡（挡不住箭）　滚：翻滚　锁：锁定，锁定后右半屏左右快划换目标<br>右上角：手感面板、选地点（有木桩和几种敌人）';
 
-export function createHud(level, { onView, onSpawn, build } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel } = {}) {
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -43,6 +43,12 @@ export function createHud(level, { onView, onSpawn, build } = {}) {
     b.textContent = `${(i + 1) % 10} ${level.views[id].name}`;
     b.onclick = pick(() => onView?.(id));
   });
+  // the other levels: the test field and each gameplay module's own level
+  for (const lv of levels) {
+    if (lv.id === current) continue;
+    const b = el('button', 'level', list); b.textContent = `▸ ${lv.name}`; b.dataset.level = lv.id;
+    b.onclick = pick(() => onLevel?.(lv.id));
+  }
   const help = el('div', 'hud help');
   help.innerHTML = KEYS.map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join('');
   if (coarse) {
@@ -61,7 +67,7 @@ export function createHud(level, { onView, onSpawn, build } = {}) {
     ids, bar, fold,
     toggleHelp() { help.classList.toggle('hidden'); },
     flash(text) { flash.textContent = text; flash.style.opacity = 1; flashT = 1.2; },
-    update(r, { fps, flags, dt, fight = null, mechs = null }) {
+    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [] }) {
       flashT -= dt; if (flashT <= 0) flash.style.opacity = 0;
       if (fight) {
         hpBar.style.width = `${Math.max(0, fight.hp / fight.hpMax) * 100}%`;
@@ -75,6 +81,7 @@ export function createHud(level, { onView, onSpawn, build } = {}) {
         <div class="pose">${fp || POSE_NAMES[r.pose] || r.pose}<span>${r.mode}</span></div>
         ${fight ? `<div>生命 <b>${f(fight.hp, 0)}</b>/${fight.hpMax}　体力 <b>${f(fight.stamina, 0)}</b>　刀 <b>${fight.armed ? '在手' : '收着'}</b>${fight.lock ? `　锁定 <b>${fight.lockName}</b>` : ''}${fight.act ? `　<b>${fight.act}</b>` : ''}</div>` : ''}
         ${mechs && (mechs.keys.length || mechs.goal) ? `<div>${mechs.keys.length ? `钥匙 <b>${mechs.keys.length}</b>　` : ''}${mechs.goal ? '<b>已通关</b>' : ''}</div>` : ''}
+        ${mods.map((t) => `<div>${t}</div>`).join('')}
         <div>水平速度 <b>${f(r.speed, 1)}</b> m/s　竖直 <b>${f(r.vy, 1)}</b> m/s</div>
         <div>着地 <b>${r.grounded ? '是' : '否'}</b>　坡度 <b>${f(r.slope, 0)}°</b>　离地 <b>${f(r.below)}</b> m</div>
         <div>上次落差 <b>${f(r.fell, 1)}</b> m　水深 <b>${f(r.depth)}</b> m</div>

@@ -9,7 +9,10 @@
 //     { kind: 'ramp',   at, size: [width, height, length], yaw? }      rises toward local +z
 //     { kind: 'stairs', at, steps, rise, run, width, landing?, yaw? }  rises toward local +z
 //     { kind: 'cyl',    at, r, h, tag?, color? }
-//     { kind: 'water',  at, size: [sx, depth, sz] }                     surface at at.y + depth
+//     { kind: 'water',  at, size: [sx, depth, sz], id?, tide? }        surface at at.y + depth
+//        tide (a gameplay module, mods/tide.js): the surface moves between two heights
+//        { low, high (surface heights), period?: s, hold?: share of the period at each end, phase?: 0..1 }
+//        or, with by, it rises while every switch or plate named is on: { low, high, by: [ids], speed?: m/s }
 //     { kind: 'mover',  at, size, path: [[dx, dy, dz], ...], period }  goes along the path and back
 //     { kind: 'label',  at, text }
 //     { kind: 'foe',    at, type: dummy|brute|skirmisher|archer, yaw?, id? }   (combat.js)
@@ -77,7 +80,8 @@ export function buildLevel(spec) {
       }
     } else if (p.kind === 'water') {
       const [sx, depth, sz] = p.size;
-      out.waters.push({ min: [at[0] - sx / 2, at[1], at[2] - sz / 2], max: [at[0] + sx / 2, at[1] + depth, at[2] + sz / 2] });
+      // max[1] is the surface; a tide moves it (mods/tide.js), the physics and the view read it as it is
+      out.waters.push({ id: p.id || `w${out.waters.length}`, min: [at[0] - sx / 2, at[1], at[2] - sz / 2], max: [at[0] + sx / 2, at[1] + depth, at[2] + sz / 2], tide: p.tide || null });
     } else if (p.kind === 'mover') {
       const [sx, sy, sz] = p.size;
       const pts = [[0, 0, 0], ...(p.path || [])];

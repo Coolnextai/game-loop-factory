@@ -74,10 +74,16 @@ export function measureAbilities(R, tune = {}) {
     return sc.cb.foes[0].hp < sc.cb.foes[0].hpMax;
   }, 0.02);
 
+  // swimming in deep water (3 m), a bank h over the surface ahead: climbed out onto it?
+  const swimOut = highest(0.3, 2, (h) => {
+    const pieces = [{ kind: 'water', at: [0, 0, 0], size: [10, 3, 10] }, { kind: 'box', at: [0, 0, 16.5], size: [3, 3 + h, 30] }];
+    return walkTo(pieces, [0, 0, 0], 4, forward).feet[1] > 3 + h - 0.05;
+  }, 0.02);
+
   const T = makeScene(R, level([]), { tune }).ch.T;
   return {
     stepUp: step, maxSlope: slope, jumpHeight: jumpHigh,
-    runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb, roll, rollRun, reach,
+    runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb, swimOut, roll, rollRun, reach,
     height: T.height, crouchHeight: T.crouchHeight, swimDepth: T.swimDepth,
     speeds: { walk: T.walk, run: T.run, sprint: T.sprint, crouch: T.crouchSpeed, swim: T.swim, climb: T.climb },
   };
@@ -85,7 +91,7 @@ export function measureAbilities(R, tune = {}) {
 
 export const ABILITY_NAMES = {
   stepUp: ['直接走上的台阶', 'm'], maxSlope: ['能走上的坡', '°'], jumpHeight: ['原地跳高', 'm'],
-  runGap: ['跑跳过的沟', 'm'], sprintGap: ['冲刺跳过的沟', 'm'], vault: ['一跳翻上的矮墙', 'm'], climbOnto: ['跳起扒边再爬上的墙', 'm'],
+  runGap: ['跑跳过的沟', 'm'], sprintGap: ['冲刺跳过的沟', 'm'], vault: ['一跳翻上的矮墙', 'm'], climbOnto: ['跳起扒边再爬上的墙', 'm'], swimOut: ['游泳时爬得上的岸（高出水面）', 'm'],
   roll: ['站着翻滚一次的距离', 'm'], rollRun: ['跑动中翻滚一次的距离（滚完接着跑）', 'm'], reach: ['站着出第一刀能砍到的敌人（到它中心）', 'm'],
   height: ['身高', 'm'], crouchHeight: ['蹲下高度（能钻的洞要高过它）', 'm'], swimDepth: ['水深超过它就游泳', 'm'],
 };

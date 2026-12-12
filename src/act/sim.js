@@ -5,6 +5,7 @@ import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
+import { createMods } from './mods/index.js';
 
 export const DT = 1 / 60;
 
@@ -20,7 +21,8 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
   const mx = level.mechs.length ? createMechs(phys, level, { hero: ch, combat: cb }) : null;
   if (cb && mx) cb.strikables = mx.strikables;
-  return { level, phys, ch, cb, mx, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false } };
+  const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx });
+  return { level, phys, ch, cb, mx, mods, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false } };
 }
 
 /**
@@ -38,9 +40,11 @@ export function run(sc, seconds, input = () => ({})) {
     sc.phys.step(DT);
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
     if (sc.mx) sc.mx.step(DT);
+    for (const m of sc.mods) m.step(DT);
     trace.push({
       t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet],
       events: sc.cb ? sc.cb.events.map((e) => ({ ...e })) : undefined, mechs: sc.mx ? sc.mx.events.map((e) => ({ ...e })) : undefined,
+      mods: sc.mods.length ? sc.mods.flatMap((m) => m.events.map((e) => ({ mod: m.id, ...e }))) : undefined,
     });
   }
   return trace;

@@ -706,6 +706,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   });
 
   cb.resetFoes = () => { for (const f of foes) resetFoe(f); arrows.length = 0; };
+  // the hero back at the last checkpoint with everything reset, as after falling down (a module: drowning)
+  cb.respawn = () => respawnAll();
 
   return cb;
 }
