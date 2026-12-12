@@ -41,7 +41,8 @@
 //       (a person with shop: { stock: [{ item, n }], buy?, sell? } is a merchant: mods/people.js)
 //     { kind: 'pickup' | 'chest' | 'board' | 'gate', ... }   things the world's state reads (mods/things.js)
 //   ],
-//   items: [item definitions] (items.js), for the bag
+//   items: [item definitions] (items.js), for the bag; loot: [loot tables] (loot.js), seed: what they roll with
+//   (a foe may have loot: a table, rolled where it falls: mods/things.js)
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
 // }
 // `at` is the center of a piece's bottom face; yaw is in degrees around +y.
@@ -72,6 +73,7 @@ export function buildLevel(spec) {
     gives: [], // what people hand over: { item, name, by } (a door may want one of these as its key)
     cards: [...(spec.cards || [])], // the level's own cards, beside the base's (mods/cards.js)
     items: [...(spec.items || [])], // the level's item definitions (items.js), for the world's bag
+    loot: [...(spec.loot || [])], seed: spec.seed ?? 1, // its loot tables (loot.js) and the seed they roll with
   };
   let n = 0;
   let nohook = false; // the piece being read
@@ -112,7 +114,7 @@ export function buildLevel(spec) {
       const pts = [[0, 0, 0], ...(p.path || [])];
       out.movers.push({ id: p.id || `m${out.movers.length}`, at, half: [sx / 2, sy / 2, sz / 2], points: pts, period: p.period || 6, tag: 'mover', color: p.color });
     } else if (p.kind === 'foe') {
-      out.foes.push({ id: p.id, type: p.type, at, yaw, ...(p.room ? { room: p.room } : {}) });
+      out.foes.push({ id: p.id, type: p.type, at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot ? { loot: p.loot } : {}) });
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
     } else if (SPOT_KINDS.has(p.kind)) {

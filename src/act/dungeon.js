@@ -13,7 +13,7 @@
 //                        (mods/people.js: talked to, it hands over what it gives: to the solver that is the
 //                        key or the hook found in its room)
 //                      | { kind: 'sign', text, name? } (read by walking up to it)
-//                      | { kind: 'chest', drops: [{ item, n? } | { gold }] } (F opens it: mods/things.js)
+//                      | { kind: 'chest', drops?: [{ item, n? } | { gold }], loot?: table } (F opens it: mods/things.js)
 //                      | { kind: 'pickup', item, n? } | { kind: 'pickup', gold } (walked over: into the bag)
 //                      a person may have shop: { stock: [{ item, n }], buy?, sell? } (a merchant)],
 //             foes?: ['skirmisher', ...],
@@ -21,6 +21,7 @@
 //                      mods/cards.js; the run's cards come from `cards`, then the base's) }],
 //   links: [{ a: roomId, b: roomId, via, key?, switch?, width? }],
 // The goal stands in the middle of the goal room; foes in the goal room (a boss) must be down first.
+//   loot?: [loot tables] (loot.js), foeLoot?: { foe type: table } (what each kind of foe drops where it falls),
 //   items?: [item definitions] (items.js): what chests, pickups and shops name; none of it opens a
 //            way (keys are not items), so to the solver chests, pickups and shops are things to have,
 //            not steps to take
@@ -51,6 +52,7 @@ import { MECH_SIZES } from './level.js';
 import { checkModifier } from './modifiers.js';
 import { CARDS } from './mods/cards.js';
 import { itemTable } from './items.js';
+import { checkLoot } from './loot.js';
 
 export const CELL = 12;
 const OPEN_W = 4; const WALL_T = 0.4; const UNDER = 2; // floors are solid down to UNDER m below the lowest
@@ -149,6 +151,12 @@ export function checkDungeon(spec, lim = LIMITS) {
   }
   let itemIds = new Set();
   try { itemIds = new Set(itemTable(spec.items || []).keys()); } catch (e) { say(`items: ${e.message}`); }
+  for (const t of checkLoot(spec.loot || [], itemIds)) say(t);
+  const lootIds = new Set((spec.loot || []).map((t) => t.id));
+  for (const [type, t] of Object.entries(spec.foeLoot || {})) {
+    if (!FOE_TYPES.has(type)) say(`foeLoot: no foe called ${type}`);
+    if (!lootIds.has(t)) say(`foeLoot.${type}: no loot table ${t}`);
+  }
   const drop = (d, where) => {
     if (d?.gold !== undefined) { if (!(Number.isInteger(d.gold) && d.gold > 0)) say(`${where}: gold must be a whole number above 0`); return; }
     if (!itemIds.has(d?.item)) say(`${where}: no item ${d?.item} (the dungeon's items: ${[...itemIds].join(', ') || 'none'})`);
@@ -159,8 +167,9 @@ export function checkDungeon(spec, lim = LIMITS) {
     for (const it of r.items) {
       if (it.kind === 'checkpoint') continue;
       if (it.kind === 'chest') {
-        if (!Array.isArray(it.drops) || !it.drops.length) say(`room ${r.id}: a chest needs drops: [{ item } or { gold }]`);
-        else it.drops.forEach((d, k) => drop(d, `room ${r.id}: chest drops[${k}]`));
+        if (it.loot !== undefined && !lootIds.has(it.loot)) say(`room ${r.id}: a chest's loot: no loot table ${it.loot}`);
+        if (it.loot === undefined && (!Array.isArray(it.drops) || !it.drops.length)) say(`room ${r.id}: a chest needs drops: [{ item } or { gold }] or loot: a table`);
+        else (it.drops || []).forEach((d, k) => drop(d, `room ${r.id}: chest drops[${k}]`));
         continue;
       }
       if (it.kind === 'pickup') { drop(it, `room ${r.id}: pickup`); continue; }
@@ -502,7 +511,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
         const id = `${spec.id || 'dg'}-${r.id}-${it.kind}${it.kind === 'chest' ? nc++ : nu++}`;
         const { kind, ...what } = it;
         geo.things.push({ id, kind, room: r.id, at: p });
-        pieces.push(kind === 'chest' ? { kind, id, at: P(p), yaw: yawTo(p), drops: what.drops } : { kind, id, at: P(p), ...what });
+        pieces.push(kind === 'chest' ? { kind, id, at: P(p), yaw: yawTo(p), ...what } : { kind, id, at: P(p), ...what });
         continue;
       }
       if (it.kind === 'person') {
@@ -528,7 +537,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
         ...(foes && r.foes.length ? { when: { down: r.foes.map((_, k) => `${spec.id || 'dg'}-${r.id}-foe${k}`) } } : {}),
       });
     }
-    if (foes) r.foes.forEach((type, k) => pieces.push({ kind: 'foe', type, id: `${spec.id || 'dg'}-${r.id}-foe${k}`, room: r.id, at: P(take(type)), yaw: 0 }));
+    if (foes) r.foes.forEach((type, k) => pieces.push({ kind: 'foe', type, id: `${spec.id || 'dg'}-${r.id}-foe${k}`, room: r.id, at: P(take(type)), yaw: 0, ...(spec.foeLoot?.[type] ? { loot: spec.foeLoot[type] } : {}) }));
     pieces.push({ kind: 'label', at: P([G.c[0], r.floor + 3.4, G.c[2]]), text: G.name });
     views[`${spec.id || 'dg'}-${r.id}`] = { at: P(G.c), yaw: 0, name: G.name };
   }
@@ -538,7 +547,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
   pieces.push({ kind: 'goal', id: `${spec.id || 'dg'}-goal`, at: P(goalRoom.c), ...(goalFoes.length ? { when: { down: goalFoes } } : {}) });
   const start = geo.rooms[spec.start];
   return {
-    level: { name: spec.name || '地牢', spawn: P(start.c), spawnYaw: 0, killY: BASE - 20 + at[1], pieces, views, ...(spec.cards?.length ? { cards: spec.cards } : {}), ...(spec.items?.length ? { items: spec.items } : {}) },
+    level: { name: spec.name || '地牢', spawn: P(start.c), spawnYaw: 0, killY: BASE - 20 + at[1], pieces, views, ...(spec.cards?.length ? { cards: spec.cards } : {}), ...(spec.items?.length ? { items: spec.items } : {}), ...(spec.loot?.length ? { loot: spec.loot } : {}) },
     geo,
   };
 }
@@ -556,6 +565,7 @@ export function withDungeons(spec, opts = {}) {
     out.pieces.push(...level.pieces);
     if (level.cards) out.cards = [...(out.cards || []), ...level.cards];
     for (const it of level.items || []) if (!(out.items || []).some((x) => x.id === it.id)) out.items = [...(out.items || []), it];
+    for (const t of level.loot || []) if (!(out.loot || []).some((x) => x.id === t.id)) out.loot = [...(out.loot || []), t];
     out.views[`${d.id || 'dg'}-${d.start}`] = { ...level.views[`${d.id || 'dg'}-${d.start}`], name: `地牢：${d.name || d.id}` };
   }
   delete out.include;

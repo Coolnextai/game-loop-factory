@@ -29,6 +29,7 @@
 // Anything may also emit its own (emit(type, fields)).
 import { itemTable, createBag, createEquip } from './items.js';
 import { createModifiers } from './modifiers.js';
+import { createLoot } from './loot.js';
 
 const THING_EVENTS = new Set(['earned', 'chest', 'board', 'travel', 'gateLocked']);
 const KEY = { chest: 'id', 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
@@ -38,9 +39,10 @@ export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon:
 // Made before the systems (their conditions read its state), then attach()ed to them. items: the
 // level's or game's item definitions (items.js); the world's bag holds them in state.bag. With the
 // hero (and its fighter), the world keeps the hero's one modifier list (cards and gear) and what it wears.
-export function createWorld({ meta = emptyMeta(), items = [], hero = null, combat: fight = null } = {}) {
+export function createWorld({ meta = emptyMeta(), items = [], loot = [], seed = 1, hero = null, combat: fight = null } = {}) {
   const state = { ...meta, counts: {} };
   const table = itemTable(items);
+  const tables = createLoot(loot, { items: new Set(table.keys()), seed });
   const events = []; // this step's, and what was emitted since the last step (a potion drunk from the bag)
   let handed = 0; // how many of them the last step handed out
   const listeners = new Map();
@@ -94,7 +96,7 @@ export function createWorld({ meta = emptyMeta(), items = [], hero = null, comba
   const equip = createEquip({ state, bag, items: table, modifiers, emit });
 
   return {
-    state, events, emit, bag, equip, modifiers, heal, items: table,
+    state, events, emit, bag, equip, modifiers, heal, items: table, loot: tables,
     /** the systems whose events come onto the bus */
     attach(sys) {
       ({ combat = null, mechs = null, mods = [] } = sys);

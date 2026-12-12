@@ -2,8 +2,10 @@
 // They are spots in the level (level.js):
 //   { kind: 'pickup', id, at, item, n? } or { kind: 'pickup', id, at, gold }
 //        walked over: into the bag (gold: the wallet); a full bag leaves it lying there
-//   { kind: 'chest', id, at, yaw?, drops: [{ item, n? } | { gold }] }
-//        F in reach: opens, once; what it holds falls out in front of it as pickups (W2.7: a loot table rolls them)
+//   { kind: 'chest', id, at, yaw?, drops?: [{ item, n? } | { gold }], loot?: table }
+//        F in reach: opens, once; what it holds (drops, and what its loot table rolls: loot.js) falls out
+//        in front of it as pickups
+// A foe with loot (level.js) drops what its table rolls where it falls.
 //   { kind: 'board', id, name?, at, yaw?, quests: [ids] }
 //        F in reach: the bounties posted there (the panel and the bounties: W2.10)
 //   { kind: 'gate', id, name?, at, yaw?, to, when?, lockedText? }
@@ -45,7 +47,12 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   const items = new Set(world.items.keys());
   const bad = [
     ...pickups.flatMap((p) => checkDrop(p, items, `pickup ${p.id}`)),
-    ...chests.flatMap((c) => (Array.isArray(c.drops) ? c.drops.flatMap((d, i) => checkDrop(d, items, `chest ${c.id}.drops[${i}]`)) : [`chest ${c.id}: drops is a list like [{ "item": "potion" }, { "gold": 10 }]`])),
+    ...chests.flatMap((c) => [
+      ...(c.drops === undefined && c.loot === undefined ? [`chest ${c.id}: drops ([{ "item": "potion" }, { "gold": 10 }]) or loot (a table) say what it holds`] : []),
+      ...(c.drops !== undefined && !Array.isArray(c.drops) ? [`chest ${c.id}: drops is a list like [{ "item": "potion" }, { "gold": 10 }]`] : (c.drops || []).flatMap((d, i) => checkDrop(d, items, `chest ${c.id}.drops[${i}]`))),
+      ...(c.loot !== undefined && !world.loot.has(c.loot) ? [`chest ${c.id}: no loot table ${c.loot}`] : []),
+    ]),
+    ...level.foes.filter((f) => f.loot !== undefined && !world.loot.has(f.loot)).map((f) => `foe ${f.id}: no loot table ${f.loot}`),
     ...gates.flatMap((g) => [...(g.to ? [] : [`gate ${g.id}: where does it go (to)?`]), ...(g.when ? checkCond(g.when, { foes, items }, `gate ${g.id}`) : [])]),
     ...boards.flatMap((b) => (Array.isArray(b.quests) ? [] : [`board ${b.id}: quests is a list of bounty ids`])),
   ];
@@ -92,16 +99,20 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       events.push({ type: 'picked', id: p.id, item: p.item, n: p.n || 1, text: `捡到${bag.def(p.item).name}${(p.n || 1) > 1 ? ` ×${p.n}` : ''}` });
     } else if (full !== p.id) { full = p.id; events.push({ type: 'full', id: p.id, item: p.item, text: '背包满了，捡不起来' }); }
   }
+  // what falls out: in a row across `at` (facing yaw), `ahead` m in front
+  const fall = (id, drops, at, yaw, ahead) => drops.forEach((d, i) => {
+    const x = (i - (drops.length - 1) / 2) * 0.6;
+    pickups.push({ ...d, kind: 'pickup', id: `${id}-d${i}`, at: local({ at, yaw }, x, ahead), taken: false, placed: false });
+  });
   function open(c) {
     c.opened = true;
-    events.push({ type: 'chest', id: c.id, text: '箱子打开了' });
-    // what it holds lands in front of it, spread across
-    const k = c.drops.length;
-    c.drops.forEach((d, i) => {
-      const x = (i - (k - 1) / 2) * 0.6;
-      pickups.push({ ...d, kind: 'pickup', id: `${c.id}-d${i}`, at: local({ at: c.at, yaw: c.yaw }, x, T.spread), taken: false, placed: false });
-    });
+    const drops = [...(c.drops || []), ...(c.loot !== undefined ? world.loot.roll(c.loot, c.id) : [])];
+    events.push({ type: 'chest', id: c.id, text: drops.length ? '箱子打开了' : '箱子是空的' });
+    fall(c.id, drops, c.at, c.yaw, T.spread);
   }
+  // foes with loot: what their table rolls lies where they fell
+  const lootOf = new Map(level.foes.filter((f) => f.loot !== undefined).map((f) => [f.id, f.loot]));
+  const looted = new Set();
 
   function readout() {
     const n = nearest();
@@ -120,6 +131,12 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     reach() { const n = nearest(); return n ? dist(n) : Infinity; },
     step(dt, intent = {}) {
       events.length = 0;
+      for (const e of combat?.events || []) {
+        if (e.type !== 'down' || !lootOf.has(e.to) || looted.has(e.to)) continue;
+        looted.add(e.to);
+        const f = combat.foes.find((x) => x.id === e.to);
+        fall(e.to, world.loot.roll(lootOf.get(e.to), e.to), f.ch.feet, f.ch.yaw ?? 0, 0);
+      }
       for (const p of pickups) if (!p.taken && dist(p, 0.2) <= T.pick) take(p);
       if (full && !pickups.some((p) => p.id === full && !p.taken && dist(p, 0.2) <= T.pick)) full = null;
       if (intent.talkPressed) {
@@ -135,7 +152,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       }
     },
     reset() {
-      events.length = 0; full = null;
+      events.length = 0; full = null; looted.clear();
       for (let i = pickups.length - 1; i >= 0; i--) if (!pickups[i].placed) pickups.splice(i, 1);
       for (const p of pickups) p.taken = false;
       for (const c of chests) c.opened = false;
@@ -163,6 +180,6 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
 
 export const MOD = {
   id: 'things', name: '物件',
-  uses: (level) => level.spots.some((s) => ['pickup', 'chest', 'board', 'gate'].includes(s.kind)),
+  uses: (level) => level.spots.some((s) => ['pickup', 'chest', 'board', 'gate'].includes(s.kind)) || level.foes.some((f) => f.loot !== undefined),
   create: (ctx) => createThings(ctx),
 };
