@@ -243,6 +243,7 @@ export function createFigure(lib, opts = {}) {
         loops(p, CROUCH, CROUCH_SPEED, sp, st.crouchPhase);
         return 'crouch';
       case 'push': sample(clip('Push_Loop'), st.keyT, p, true); return 'push';
+      case 'powerSlide': sample(clip('Slide_Loop'), st.keyT, p, true); return 'powerSlide';
       case 'jump': {
         // the push off the ground is already done when the body leaves it: start where the legs straighten
         const c = clip('Jump_Start'); sample(c, Math.min(c.dur, 0.3 + st.keyT * 1.4), p);

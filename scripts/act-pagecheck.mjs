@@ -2,9 +2,11 @@
 // strict content policy like a claude.ai page, on a phone in landscape and
 // portrait (touch stick, sprint, turning, the jump button, the anchor list, the
 // fight buttons on the dummies, a feel preset, the move bench, the hook button
-// in the hook module's level) and on a desktop inside a sandboxed frame (no
+// in the hook module's level: a tap shoots where the crosshair is) and on a
+// desktop inside a sandboxed frame (no
 // pointer lock: drag to turn; J attacks, K guards; the list switches to the
-// modules' levels: the tide comes in, X hooks across the gap, and back).
+// modules' levels: the tide comes in, X held shows the crosshair and let go
+// hooks across the gap by its far edge, and back).
 // Exits 1 if anything fails.
 //   node scripts/act-pagecheck.mjs <bundle dir> [screenshot dir]
 import http from 'node:http';
@@ -43,6 +45,15 @@ const errs = [];
 // a sandboxed frame refuses pointer lock: expected, the page falls back to dragging
 const expected = (t) => /pointer lock/i.test(t);
 const watch = (p) => { p.on('pageerror', (e) => errs.push(e.stack || String(e))); p.on('console', (m) => { if (m.type() === 'error' && !expected(m.text())) errs.push(m.text()); }); };
+// the view tilted until the crosshair (the hook's target) is on what is asked: the pitch, or null
+const aimFor = (pg, kind) => pg.evaluate(async (kind) => {
+  const a = window.__act; const h = a.mods.find((m) => m.id === 'hook');
+  for (let p = -0.2; p < 0.7; p += 0.01) {
+    a.cam.pitch = p; await new Promise((r) => setTimeout(r, 50));
+    const t = h.target(); if (t?.ok && t.kind === kind) return p;
+  }
+  return null;
+}, kind);
 const st = (p) => p.evaluate(() => { const a = window.__act; return { feet: a.ch.feet.map((v) => +v.toFixed(2)), mode: a.ch.mode, pose: a.ch.anim.pose, speed: +a.ch.readout().speed.toFixed(2), yaw: +a.cam.yaw.toFixed(3) }; });
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -139,6 +150,7 @@ try {
     check(hookApart, `${name}: the hook level adds a 钩 button, on screen and clear of the others`);
     await p.evaluate(() => { const a = window.__act; a.mx.keys.add('hook'); a.goTo({ at: [0, 0, 6.5], yaw: 0, name: '' }); });
     await p.waitForTimeout(300);
+    check((await aimFor(p, 'ledge')) != null, `${name}: the crosshair finds the far edge across the gap`);
     await touch('touchStart', [{ x: hb.x + hb.width / 2, y: hb.y + hb.height / 2, id: 6 }]); await p.waitForTimeout(80); await touch('touchEnd', []);
     await p.waitForTimeout(1600);
     const across = await st(p);
@@ -194,10 +206,14 @@ try {
     check(lh.name === '钩索' && lh.mods.join() === 'hook', `desktop frame: the list opens the hook module's level (${lh.name}, ${lh.mods})`);
     await f4.evaluate(() => { const a = window.__act; a.mx.keys.add('hook'); a.goTo({ at: [0, 0, 6.5], yaw: 0, name: '' }); });
     await p.waitForTimeout(300);
-    check((await f4.locator('.hud.stats').textContent()).includes('钩点'), 'desktop frame: the panel shows the hook point in reach');
-    await p.keyboard.press('KeyX'); await p.waitForTimeout(1600);
+    check((await aimFor(f4, 'ledge')) != null, 'desktop frame: the crosshair finds the far edge across the gap');
+    check((await f4.locator('.hud.stats').textContent()).includes('墙沿'), 'desktop frame: the panel says the edge is what it holds');
+    await p.keyboard.down('KeyX'); await p.waitForTimeout(250);
+    check(await f4.locator('.crosshair.ok').isVisible(), 'desktop frame: X held shows the crosshair, green on the edge');
+    await shot(p, 'desktop-hook-aim');
+    await p.keyboard.up('KeyX'); await p.waitForTimeout(1600);
     const fh = await f4.evaluate(() => window.__act.ch.feet);
-    check(fh[2] > 17.3 && fh[1] > -0.1, `desktop frame: X hooks across the gap (${fh.map((v) => v.toFixed(2))})`);
+    check(fh[2] > 17.3 && fh[1] > -0.1, `desktop frame: X let go hooks across the gap (${fh.map((v) => v.toFixed(2))})`);
     await shot(p, 'desktop-hook');
     if (await f4.locator('.views .list').isHidden()) await f4.locator('.views .head').click();
     await f4.locator('.views .list button[data-level="gym"]').click();

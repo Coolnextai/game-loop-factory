@@ -14,6 +14,7 @@ import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
+const NOHOOK = '#737c86'; // a surface the hook does not hold on (mods/hook.js): darker
 export const FOE_LOOK = {
   dummy: { color: '#d4b98c', weapon: null },
   brute: { color: '#cf8f7c', weapon: 'blade' },
@@ -109,7 +110,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   for (const s of level.solids) {
     let geo; let y = 0;
     if (s.shape === 'box') { geo = new THREE.BoxGeometry(s.half[0] * 2, s.half[1] * 2, s.half[2] * 2); y = s.half[1]; } else if (s.shape === 'cyl') { geo = new THREE.CylinderGeometry(s.r, s.r, s.h, 24); y = s.h / 2; } else geo = wedgeGeometry(s.size);
-    const m = new THREE.Mesh(geo, mat(s.color || TAG_COLORS[s.tag] || TAG_COLORS.solid));
+    const m = new THREE.Mesh(geo, mat(s.nohook ? NOHOOK : s.color || TAG_COLORS[s.tag] || TAG_COLORS.solid));
     m.position.set(s.at[0], s.at[1] + y, s.at[2]); m.rotation.y = s.yaw || 0;
     scene.add(m);
   }

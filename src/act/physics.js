@@ -25,7 +25,7 @@ export function createPhysics(R, level) {
     }
     desc.setRotation(quatY(s.yaw || 0)).setFriction(0);
     const c = world.createCollider(desc);
-    info.set(c.handle, { tag: s.tag, id: s.id });
+    info.set(c.handle, { tag: s.tag, id: s.id, nohook: !!s.nohook });
   }
 
   const movers = level.movers.map((m) => {
@@ -61,7 +61,7 @@ export function createPhysics(R, level) {
       world.step();
     },
 
-    /** First hit along a ray (characters' bodies are looked through): { dist, point, normal, tag, mover } or null. */
+    /** First hit along a ray (characters' bodies are looked through): { dist, point, normal, tag, id, mover, nohook } or null. */
     ray(origin, dir, max, exclude = null) {
       const hit = world.castRayAndGetNormal(new R.Ray(v3(origin), v3(dir)), max, true, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, notBody);
       if (!hit) return null;
@@ -69,7 +69,7 @@ export function createPhysics(R, level) {
       const meta = info.get(hit.collider.handle) || {};
       return {
         dist: d, point: [origin[0] + dir[0] * d, origin[1] + dir[1] * d, origin[2] + dir[2] * d],
-        normal: [hit.normal.x, hit.normal.y, hit.normal.z], tag: meta.tag || 'solid', id: meta.id, mover: meta.mover || null,
+        normal: [hit.normal.x, hit.normal.y, hit.normal.z], tag: meta.tag || 'solid', id: meta.id, mover: meta.mover || null, nohook: !!meta.nohook,
       };
     },
 

@@ -84,12 +84,12 @@ export function playPlan(sc, geo, plan, { log = () => {} } = {}) {
     }
     const up = g.h > 0.01 && to === g.high;
     if (g.via === 'hook' && (up || !(g.h > 0.01))) {
-      // from in front of the pit (or the wall), looking across: hook the point on the far edge
+      // from in front of the pit (or the wall), looking across: a tap of the hook at the far edge's face
       const from0 = pitSide(g, from) ? P(g, from, g.width + 1.5) : P(g, from, 2.5);
       if (!walkTo(from0)) return false;
       face(toward);
-      const aimYaw = Math.atan2(toward[0], toward[2]);
-      step({ hook: true, aimYaw }, 0.05); step({ aimYaw }, 0.2);
+      const aimAt = g.aim[from];
+      step({ hook: true, aimAt }, 0.05); step({ aimAt }, 0.2);
       for (let s2 = 0; s2 < 4 && (ch.mode === 'pull' || ch.mode === 'air'); s2 += DT) step({});
       step({}, 0.3);
       return inRoom(to) && fromLane(g, to);

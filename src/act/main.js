@@ -84,7 +84,8 @@ if (params.get('view')) goTo(params.get('view'));
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, flick: 0 };
+let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, flick: 0 };
+const hookMod = mods.find((m) => m.id === 'hook');
 
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -111,9 +112,14 @@ function frame(now) {
   if (inp.rollPressed) edge.roll = true;
   if (inp.lockPressed) edge.lock = true;
   if (inp.hookPressed) edge.hook = true;
+  if (inp.hookReleased) edge.hookUp = true;
   if (inp.flick) edge.flick = inp.flick;
 
-  const scale = flags.慢放 ? 0.25 : 1;
+  // aiming the hook off the ground (in the air, on the line) slows time down
+  const hk = hookMod?.readout();
+  const aiming = !!(hk?.has && inp.hook);
+  const airAim = aiming && !['ground', 'swim', 'hang', 'climb', 'mantle'].includes(ch.mode);
+  const scale = (flags.慢放 ? 0.25 : 1) * (airAim ? 0.3 : 1);
   if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
   const move = cam.toWorld(inp.stick);
   const events = []; const mechEvents = [];
@@ -128,8 +134,8 @@ function frame(now) {
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    for (const m of mods) { m.step(DT, { hookPressed: edge.hook, aimYaw: cam.yaw }); mechEvents.push(...m.events); }
-    edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, flick: 0 };
+    for (const m of mods) { m.step(DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, aim: cam.aimRay() }); mechEvents.push(...m.events); }
+    edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, flick: 0 };
     acc -= DT;
   }
   for (const e of events) {
@@ -147,10 +153,10 @@ function frame(now) {
   const feetOf = (f) => lerp3(prevOf.get(f) || f.ch.feet, f.ch.feet);
   const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? 1.25 : 1.55;
   const lk = cb.lock; const lockAt = lk ? feetOf(lk) : null;
-  const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom, lockAt });
+  const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom, lockAt, aim: aiming });
   view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events });
   const fr = cb.readout();
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean) });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), aim: aiming ? { ok: !!hookMod.target()?.ok } : null });
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);
 }

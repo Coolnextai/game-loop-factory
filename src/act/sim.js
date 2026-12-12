@@ -27,8 +27,8 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
 
 /**
  * Steps the scene for `seconds`; input(t, ch) returns { move: [x, z], jump, crouch, sprint, walk } and,
- * in a fight, attack, guard, roll, lock; for the modules, hook and aimYaw (held: the presses are
- * worked out here). Returns a trace.
+ * in a fight, attack, guard, roll, lock; for the modules, hook (held: aiming; let go: the shot) and
+ * aimAt (the point the crosshair is on) or aim ({ from, dir }). The presses are worked out here. Returns a trace.
  */
 export function run(sc, seconds, input = () => ({})) {
   const trace = [];
@@ -37,7 +37,7 @@ export function run(sc, seconds, input = () => ({})) {
     const it = { move: [0, 0], jump: false, crouch: false, sprint: false, walk: false, ...input(i * DT, sc.ch) };
     it.jumpPressed = it.jump && !sc.prev.jump; it.crouchPressed = it.crouch && !sc.prev.crouch;
     it.attackPressed = !!it.attack && !sc.prev.attack; it.rollPressed = !!it.roll && !sc.prev.roll; it.lockPressed = !!it.lock && !sc.prev.lock;
-    it.hookPressed = !!it.hook && !sc.prev.hook;
+    it.hookPressed = !!it.hook && !sc.prev.hook; it.hookHeld = !!it.hook; it.hookReleased = !it.hook && sc.prev.hook;
     sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock, hook: !!it.hook };
     sc.phys.step(DT);
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);

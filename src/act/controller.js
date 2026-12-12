@@ -1,7 +1,7 @@
 // The hero's body: an upright cylinder (flat feet: no riding up step corners)
 // moved by Rapier's character controller, and a
 // small state machine on top of it. Ground (idle, walk, run, sprint, crouch,
-// slide on steep slopes, land), air (jump, fall), ledge (vault, hang,
+// slide on steep slopes, the power slide: crouch at speed, land), air (jump, fall), ledge (vault, hang,
 // shimmy, climb up), climbable walls, water (wade, swim), riding moving
 // platforms, and being pulled along a line (a gameplay module's hook: ch.pullTo).
 // No rendering here: the view reads ch.anim. Runs in Node.
@@ -14,8 +14,11 @@
 //   speedCap: m/s                   no faster than this (guarding, charging a blow)
 // ch.pullTo(to, { speed, accel, exit }): pulled along the line to `to` (the feet), the input aside:
 // the speed along it builds at accel m/s^2 to speed m/s (from the speed it already had that way),
-// what it had across the line dies away. Something in the way stops it there (it falls). Arrived,
-// it leaves with velocity exit, or with the speed it has (exit 'carry': a ring in the air).
+// what it had across the line dies away. Arrived, it leaves with velocity exit (an array: off onto
+// a ledge), 'carry' (the speed it has: a ring, a ceiling), 'flat' (that speed, level: the ground)
+// or 'wall' (stopped against a wall: it takes hold of a ledge there if it can, else drops, a jump
+// just after still counting). Something in the way stops it there: it takes hold of a ledge
+// there if it can, else falls.
 // ch.letGo({ jump }): off the line on the way, with all its speed (pullEnd 'released'); jump, or a
 // jump pressed while on the line, adds a jump on top. The base lets go itself on jump (a jump)
 // and crouch; a jump just after letting go still counts (coyote).
@@ -39,12 +42,19 @@ export const MOVE = {
   // one jump height, reached in apexTime s; falling is fallMul times faster; inside apexBand m/s
   // of the top gravity is apexMul of itself (a short float)
   jumpHeight: 1.2, apexTime: 0.36, fallMul: 1.7, apexBand: 1.0, apexMul: 0.7, maxFall: 34,
-  coyote: 0.12, buffer: 0.14,
+  coyote: 0.12, buffer: 0.14, wallCoyote: 0.3, // (a hook's pull that ends against a wall: a jump off it)
   stepUp: 0.35, snap: 0.3, maxSlope: 46,
   // a slope steeper than maxSlope: the feet skid down it, the body turns to face down; speed
   // grows with the steepness (gravity's pull along it less slideDrag) up to slideMax; the
   // player steers across at slideControl of the run speed, slideSteer m/s² to get there
   slideMax: 8, slideDrag: 3, slideControl: 0.35, slideSteer: 6, slideTurn: 5,
+  // the power slide: crouch on the ground going at least powerMin m/s (or land crouching that
+  // fast). Low (the crouch's height: under low roofs), the speed bleeding at powerFric +
+  // powerDrag * speed m/s^2, a slope adding powerGrav * its pull along the slide (down: faster,
+  // to powerMax at most from the slope; up: slower), the stick bending it at powerTurn rad/s
+  // (back against it: powerBrake m/s^2 more). Over below powerEnd m/s, or when the crouch is let
+  // go where there is room to stand. A jump or an action out of it keeps the speed
+  powerMin: 6.2, powerFric: 2.2, powerDrag: 0.22, powerGrav: 16, powerMax: 16, powerTurn: 1.6, powerBrake: 7, powerEnd: 2.6,
   softLand: 5, hardLand: 15, softLandTime: 0.12, hardLandTime: 0.34,
   // the feet are within footR of the middle. Standing where part of that circle has no ground
   // (a beam, an edge) draws the hero toward the ground at footPull m/s, unless the player heads
@@ -96,7 +106,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
 
   const ch = {
     T, collider, kcc,
-    feet: [...pos], vel: [0, 0, 0], yaw, mode: 'ground', crouch: false, grounded: false,
+    feet: [...pos], vel: [0, 0, 0], yaw, mode: 'ground', crouch: false, grounded: false, powerSlide: null,
     ground: null, below: Infinity, slope: 0, onMover: null,
     coyote: 0, buffer: 0, jumping: false, jumpT: 0, land: 0, landHard: false, impact: 0, peakY: pos[1], fell: 0,
     grabCool: 0, hang: null, mantle: null, climb: null, pull: null, water: null, depth: 0,
@@ -334,8 +344,12 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     const wasGrounded = ch.grounded;
     const drive = intent.drive || null; const face = intent.face ?? null;
 
+    // the power slide: started by a crouch at speed; over off the ground, driven, slow, or let go with room to stand
+    const flatV = hyp(ch.vel[0], ch.vel[2]);
+    if (ch.powerSlide && (!wasGrounded || drive || flatV < T.powerEnd || (!intent.crouch && !phys.bodyBlocked(ch.feet, T.radius, T.height, collider)))) ch.powerSlide = null;
+    if (!ch.powerSlide && wasGrounded && !drive && intent.crouchPressed && flatV >= T.powerMin && ch.mode !== 'slide') ch.powerSlide = { t: 0 };
     // crouch: held on the ground; stand up whenever there is room
-    if (drive) { /* a driven body keeps its height */ } else if (intent.crouch && wasGrounded) setCrouch(true);
+    if (drive) { /* a driven body keeps its height */ } else if ((intent.crouch || ch.powerSlide) && wasGrounded) setCrouch(true);
     else if (ch.crouch) setCrouch(false);
 
     const D = derived(T);
@@ -374,6 +388,21 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       ch.vel[0] = drive.vel[0]; ch.vel[2] = drive.vel[1];
       ch.anim.turn = drive.yaw != null ? angleTo(ch.yaw, drive.yaw) / Math.max(dt, 1e-6) : 0;
       if (drive.yaw != null) ch.yaw = drive.yaw;
+    } else if (wasGrounded && ch.powerSlide) {
+      // power slide: the speed runs on along where it goes, bleeding; a slope pulls it; the stick bends it
+      ch.skid = false; ch.powerSlide.t += dt;
+      let s = speed; let ang = s > 1e-3 ? Math.atan2(vx, vz) : ch.yaw;
+      const n = ch.groundHit?.normal;
+      const pull = n ? T.powerGrav * (n[0] * Math.sin(ang) + n[2] * Math.cos(ang)) : 0; // + downhill
+      s += ((pull > 0 && s >= T.powerMax ? 0 : pull) - T.powerFric - T.powerDrag * s) * dt;
+      if (dir) {
+        const off = angleTo(ang, Math.atan2(dir[0], dir[2]));
+        if (Math.abs(off) > 100 * DEG) s -= T.powerBrake * dt;
+        else ang += Math.max(-T.powerTurn * dt, Math.min(T.powerTurn * dt, off));
+      }
+      s = Math.max(0, s);
+      ch.vel[0] = Math.sin(ang) * s; ch.vel[2] = Math.cos(ang) * s;
+      ch.anim.turn = turnToward([Math.sin(ang), 0, Math.cos(ang)], 12, dt);
     } else if (wasGrounded && face != null) {
       // strafing: the body keeps facing `face`, the feet go where the input says
       ch.skid = false;
@@ -423,7 +452,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
         // one height for every jump, however long the button is held; just off a hook's line while
         // going up fast, the jump adds to that
         ch.vel[1] = Math.max(D.jumpV, ch.vel[1] + 0.5 * D.jumpV);
-        ch.jumping = true; ch.buffer = 0; ch.coyote = 0; ch.peakY = ch.feet[1]; ch.jumpT = 0;
+        ch.jumping = true; ch.buffer = 0; ch.coyote = 0; ch.peakY = ch.feet[1]; ch.jumpT = 0; ch.powerSlide = null;
       }
     }
     if (ch.jumping) ch.jumpT += dt;
@@ -496,6 +525,8 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
         const impact = -vyBefore;
         ch.fell = ch.peakY - ch.feet[1]; ch.impact = impact;
         if (impact > T.hardLand) { ch.land = T.hardLandTime; ch.landHard = true; } else if (impact > T.softLand) { ch.land = T.softLandTime; ch.landHard = false; }
+        // landing crouched and fast: straight into a power slide (no landing to stand up from)
+        if (!sliding && !drive && intent.crouch && hyp(ch.vel[0], ch.vel[2]) >= T.powerMin) { ch.powerSlide = { t: 0 }; ch.land = 0; setCrouch(true); }
       }
       ch.vel[1] = 0; ch.jumping = false; ch.peakY = ch.feet[1];
       ch.onMover = ch.ground?.mover || null;
@@ -554,15 +585,24 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     P.stuck = moved < wl * 0.3 ? P.stuck + dt : 0;
     const arrived = arriving && moved > wl * 0.5;
     if (arrived || P.stuck > 0.1 || P.t > 4) {
-      ch.mode = 'air'; ch.vel = !arrived ? [0, 0, 0] : P.exit === 'carry' ? vel : [...P.exit];
-      ch.jumping = arrived && P.exit !== 'carry'; ch.jumpT = 0; ch.coyote = arrived ? T.coyote : 0;
-      ch.peakY = ch.feet[1]; ch.pullEnd = arrived ? 'arrived' : 'stopped'; ch.pull = null; ch.grabCool = 0;
+      const ex = P.exit; const hop = Array.isArray(ex);
+      ch.mode = 'air'; ch.pull = null; ch.grabCool = 0; ch.jumpT = 0; ch.peakY = ch.feet[1];
+      ch.vel = !arrived || ex === 'wall' ? [0, 0, 0] : ex === 'carry' ? vel : ex === 'flat' ? [vel[0], 0, vel[2]] : [...ex];
+      ch.jumping = arrived && hop; ch.coyote = arrived ? (ex === 'wall' ? T.wallCoyote : T.coyote) : 0;
+      ch.pullEnd = arrived ? 'arrived' : 'stopped';
+      // against a wall (there on purpose, or stopped by one): hold on to a ledge within reach
+      if (!arrived || ex === 'wall') {
+        const fl = hyp(d[0], d[2]) > 0.05 ? [d[0] / hyp(d[0], d[2]), 0, d[2] / hyp(d[0], d[2])] : facing();
+        const ledge = findLedge(fl, T.grabReach, 0.1);
+        if (ledge) { if (ledge.h <= T.vaultMax) startMantle(ledge, 'vault'); else startHang(ledge); ch.pullEnd = 'ledge'; }
+      }
     }
     probeGround();
   }
   ch.pullTo = (to, { speed = 18, accel = 90, exit = [0, 0, 0] } = {}) => {
     if (ch.crouch) setCrouch(false);
-    ch.mode = 'pull'; ch.pull = { to: [...to], speed, accel, sideDie: 8, exit: exit === 'carry' ? 'carry' : [...exit], t: 0, stuck: 0 }; ch.pullEnd = null;
+    ch.powerSlide = null;
+    ch.mode = 'pull'; ch.pull = { to: [...to], speed, accel, sideDie: 8, exit: typeof exit === 'string' ? exit : [...exit], t: 0, stuck: 0 }; ch.pullEnd = null;
     // the speed it had comes along (stepPull turns it onto the line)
     ch.hang = null; ch.mantle = null; ch.climb = null; ch.jumping = false; ch.grounded = false; ch.onMover = null;
   };
@@ -646,7 +686,8 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       case 'air': pose = ch.vel[1] > 0.5 ? 'jump' : 'fall'; break;
       case 'pull': pose = 'pull'; break;
       default:
-        if (ch.land > 0) pose = ch.landHard ? 'landHard' : 'land';
+        if (ch.powerSlide) pose = 'powerSlide';
+        else if (ch.land > 0) pose = ch.landHard ? 'landHard' : 'land';
         else if (ch.crouch) pose = sp > 0.3 ? 'crouchWalk' : 'crouch';
         else if (ch.skid) pose = 'skid';
         else if (ch.blocked > 0.15 || ch.pushing) pose = 'push';
@@ -656,7 +697,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   }
 
   ch.teleport = (p, yaw = ch.yaw) => {
-    ch.mode = 'ground'; ch.hang = null; ch.mantle = null; ch.climb = null; ch.pull = null;
+    ch.mode = 'ground'; ch.hang = null; ch.mantle = null; ch.climb = null; ch.pull = null; ch.powerSlide = null;
     ch.vel = [0, 0, 0]; ch.jumping = false; ch.land = 0; ch.yaw = yaw; ch.anim.acc = 0; ch.skid = false; ch.blocked = 0;
     if (ch.crouch) { ch.crouch = false; collider.setHalfHeight(hhStand); }
     setFeet(p); ch.peakY = p[1]; ch.grounded = false;
@@ -667,7 +708,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   /** Numbers for the debug panel and the tests. */
   ch.readout = () => ({
     mode: ch.mode, pose: ch.anim.pose, speed: ch.anim.speed, vy: ch.vel[1], grounded: ch.grounded,
-    slope: ch.slope / DEG, below: ch.below, feet: [...ch.feet], crouch: ch.crouch, depth: ch.depth, fell: ch.fell,
+    slope: ch.slope / DEG, below: ch.below, feet: [...ch.feet], crouch: ch.crouch, depth: ch.depth, fell: ch.fell, powerSlide: !!ch.powerSlide,
   });
 
   setFeet(pos);

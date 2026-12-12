@@ -80,21 +80,21 @@ export function measureAbilities(R, tune = {}) {
     return walkTo(pieces, [0, 0, 0], 4, forward).feet[1] > 3 + h - 0.05;
   }, 0.02);
 
-  // the hook (mods/hook.js), picked up where the hero stands: the widest gap crossed by hooking the far
-  // edge's hook point from 1 m back from the near edge (both 1 m high), and the highest wall gone up by
-  // hooking the point on its edge from 1.5 m out
-  const hooked = (pieces, at, ok) => {
+  // the hook (mods/hook.js), picked up where the hero stands, shot (a tap) at the face of a far edge
+  // 0.3 m under its top: the widest gap crossed from 1 m back from the near edge (both 1 m high), and
+  // the highest wall gone up from 1.5 m out
+  const hooked = (pieces, at, aimAt, ok) => {
     const sc = makeScene(R, level([...pieces, { kind: 'key', id: 'hook', at }]), { at, yaw: 0, tune });
-    run(sc, 0.2); run(sc, 3, (t) => ({ hook: t < 0.05 }));
+    run(sc, 0.2); run(sc, 3, (t) => ({ hook: t < 0.05, aimAt }));
     return ok(sc.ch);
   };
   const hookGap = highest(4, 24, (g) => hooked(
-    [{ kind: 'box', at: [0, 0, 0], size: [3, 1, 20] }, { kind: 'box', at: [0, 0, 10 + g + 20], size: [3, 1, 40] }, { kind: 'hookpoint', at: [0, 1, 10 + g] }],
-    [0, 1, 9], (ch) => ch.feet[1] > 0.9 && ch.feet[2] > 10 + g && ch.mode === 'ground',
+    [{ kind: 'box', at: [0, 0, 0], size: [3, 1, 20] }, { kind: 'box', at: [0, 0, 10 + g + 20], size: [3, 1, 40] }],
+    [0, 1, 9], [0, 0.7, 10 + g], (ch) => ch.feet[1] > 0.9 && ch.feet[2] > 10 + g && ch.mode === 'ground',
   ), 0.05);
   const hookUp = highest(1, 24, (h) => hooked(
-    [{ kind: 'box', at: [0, 0, 17], size: [3, h, 30] }, { kind: 'hookpoint', at: [0, h, 2] }],
-    [0, 0, 0.5], (ch) => ch.feet[1] > h - 0.05 && ch.mode === 'ground',
+    [{ kind: 'box', at: [0, 0, 17], size: [3, h, 30] }],
+    [0, 0, 0.5], [0, h - 0.3, 2], (ch) => ch.feet[1] > h - 0.05 && ch.mode === 'ground',
   ), 0.05);
 
   const T = makeScene(R, level([]), { tune }).ch.T;

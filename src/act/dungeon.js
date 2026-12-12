@@ -23,9 +23,13 @@
 //   crateLedge  they differ by more, but no more than a crate's height more: a crate in the lower room
 //   drop        they differ by more than that: down only
 //   hook        (needs the hook) on one floor: a pit `width` m wide across room a's side, wider than a
-//               sprint jumps, with a hook point on each far edge (room a is 2 cells deep that way); or
-//               floors that differ by more than the hero climbs: a hook point on the higher floor's
+//               sprint jumps, hooked across by its far edge (room a is 2 cells deep that way); or
+//               floors that differ by more than the hero climbs: up by hooking the higher floor's
 //               edge, down by dropping
+// The hook holds anything (mods/hook.js), so with the hook in a dungeon its walls, the lintels over
+// its openings, its doors and breakable walls are made of what the hook does not hold (nohook), and
+// its walls stand higher than a fling off a line reaches: no lock is gone round by hooking. With
+// the hook, a crate ledge and a drop are gone up by hooking too (the solver knows).
 import { MECH_SIZES } from './level.js';
 
 export const CELL = 12;
@@ -45,7 +49,7 @@ export function limitsFrom(ab) {
   };
 }
 /** limitsFrom(abilities.json) as it is now (a test keeps the two the same). */
-export const LIMITS = { climb: 3, gap: 3.5, crate: 1.2, crateClimb: 4.2, jump: 7.3, hookGap: 10.9, hookUp: 11.1 };
+export const LIMITS = { climb: 3, gap: 3.5, crate: 1.2, crateClimb: 4.2, jump: 7.3, hookGap: 10.8, hookUp: 13.6 };
 
 const bounds = (r) => ({ x0: r.at[0] * CELL, z0: r.at[1] * CELL, x1: (r.at[0] + r.size[0]) * CELL, z1: (r.at[1] + r.size[1]) * CELL });
 
@@ -184,8 +188,8 @@ export function solveDungeon(spec, lim = LIMITS) {
         plate: () => !!(F & flag(`plate:${l.i}`)),
         breakable: () => !!(F & flag(`breakable:${l.i}`)),
         ledge: true,
-        crateLedge: () => !up || !!(F & flag(`crateLedge:${l.i}`)),
-        drop: () => !up,
+        crateLedge: () => !up || !!(F & flag(`crateLedge:${l.i}`)) || (!!(F & flag('hook:hook')) && l.h <= lim.hookUp),
+        drop: () => !up || (!!(F & flag('hook:hook')) && l.h <= lim.hookUp),
         hook: () => (l.h > 0.01 && !up) || !!(F & flag('hook:hook')),
       }[l.via];
       if (shut?.has(l.i)) continue;
@@ -267,7 +271,12 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
   const P = (p) => add3(p, at);
   const pieces = []; const views = {};
   const maxFloor = Math.max(...c.rooms.map((r) => r.floor));
-  const top = maxFloor + 6;
+  // with the hook in it, sealed against it: higher than a fling off a line goes (the head about 14.3 m
+  // over the highest edge it holds: a test), and walls, lintels, doors and breakable walls the hook
+  // does not hold
+  const sealed = c.items.has('hook');
+  const top = maxFloor + (sealed ? 18 : 6);
+  const seal = sealed ? { nohook: true } : {};
   const BASE = Math.min(0, ...c.rooms.map((r) => r.floor)) - UNDER;
   const geo = { rooms: {}, links: [], items: {}, at };
   const reserved = new Map(c.rooms.map((r) => [r.id, []])); // [x, z, radius] kept clear in each room
@@ -296,16 +305,16 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
     }
     const yaw = w.axis === 'x' ? 90 : 0; // a door's width along the wall
     const id = `${spec.id || 'dg'}-${l.i}`;
-    if (l.via === 'key') pieces.push({ kind: 'door', id: `${id}-door`, at: P([O[0], a.floor, O[2]]), yaw, key: l.key });
-    if (l.via === 'switch') pieces.push({ kind: 'door', id: `${id}-door`, at: P([O[0], a.floor, O[2]]), yaw, by: [l.switch] });
-    if (l.via === 'breakable') { g.wall = `${id}-wall`; pieces.push({ kind: 'breakable', id: g.wall, at: P([O[0], a.floor, O[2]]), yaw, hp: 3 }); }
+    if (l.via === 'key') pieces.push({ kind: 'door', id: `${id}-door`, at: P([O[0], a.floor, O[2]]), yaw, key: l.key, ...seal });
+    if (l.via === 'switch') pieces.push({ kind: 'door', id: `${id}-door`, at: P([O[0], a.floor, O[2]]), yaw, by: [l.switch], ...seal });
+    if (l.via === 'breakable') { g.wall = `${id}-wall`; pieces.push({ kind: 'breakable', id: g.wall, at: P([O[0], a.floor, O[2]]), yaw, hp: 3, ...seal }); }
     if (l.via === 'plate') {
       // in room a, to one side of the lane: the plate near the wall, the crate further in
       const plate = add3(add3(O, mul3(nA, 2.2)), mul3(w.t, 3));
       const crate = add3(add3(O, mul3(nA, 4.6)), mul3(w.t, 3));
       g.plate = `${id}-plate`; g.crate = `${id}-crate`; g.plateAt = [plate[0], a.floor, plate[2]]; g.crateAt = [crate[0], a.floor, crate[2]];
       pieces.push({ kind: 'plate', id: g.plate, at: P(g.plateAt) }, { kind: 'crate', id: g.crate, at: P(g.crateAt) });
-      pieces.push({ kind: 'door', id: `${id}-door`, at: P([O[0], a.floor, O[2]]), yaw, by: [g.plate] });
+      pieces.push({ kind: 'door', id: `${id}-door`, at: P([O[0], a.floor, O[2]]), yaw, by: [g.plate], ...seal });
       for (const p of [plate, crate]) reserved.get(l.a).push([p[0], p[2], 1.8]);
     }
     if (l.via === 'crateLedge') {
@@ -317,9 +326,10 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
       reserved.get(l.low).push([crate[0], crate[2], 1.8]);
     }
     if (l.via === 'hook') {
-      // a hook point on each far edge of the pit (a pit is cut out below, as for a gap), or on the higher floor's edge
-      const pole = (p, floor, k) => pieces.push({ kind: 'hookpoint', id: `${id}-hook${k}`, at: P([p[0], floor, p[2]]) });
-      if (l.h < 0.01) { pole(add3(O, mul3(nB, 0.05)), b.floor, 'b'); pole(add3(O, mul3(nA, l.width + 0.05)), a.floor, 'a'); } else pole(add3(O, mul3(n[l.high], 0.05)), c.byId.get(l.high).floor, 'up');
+      // where the headless player aims from each side: the face of the far edge, 0.3 m under its top
+      // (the pit's far edges: the wall line on b's side, the pit's end on a's; or the higher floor's edge)
+      const face = (p, floor) => P([p[0], floor - 0.3, p[2]]);
+      g.aim = l.h < 0.01 ? { [l.a]: face(O, b.floor), [l.b]: face(add3(O, mul3(nA, l.width)), a.floor) } : { [l.low]: face(O, c.byId.get(l.high).floor) };
     }
     if (l.via === 'gap' || (l.via === 'hook' && l.h < 0.01)) {
       // a pit on room a's side, across the lane, 6 m wide
@@ -342,11 +352,12 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
   // walls: every cell of every room's sides, once; an opening leaves 4 m out of the middle
   const done = new Set();
   const opening = new Map(c.links.map((l) => [`${l.w.axis}:${l.w.pos}:${l.w.seg}`, l]));
-  const wallPiece = (axis, pos, s, e) => {
+  const wallPiece = (axis, pos, s, e, y0 = BASE) => {
     const len = e - s; const mid = (s + e) / 2;
     pieces.push({
-      kind: 'box', at: P(axis === 'x' ? [pos, BASE, mid] : [mid, BASE, pos]),
-      size: axis === 'x' ? [WALL_T, top - BASE, len] : [len, top - BASE, WALL_T],
+      kind: 'box', at: P(axis === 'x' ? [pos, y0, mid] : [mid, y0, pos]),
+      size: axis === 'x' ? [WALL_T, top - y0, len] : [len, top - y0, WALL_T],
+      ...seal,
     });
   };
   for (const r of c.rooms) {
@@ -360,6 +371,13 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
         if (opening.has(k)) {
           wallPiece(axis, pos, s - WALL_T / 2, s + (CELL - OPEN_W) / 2);
           wallPiece(axis, pos, s + (CELL + OPEN_W) / 2, s + CELL + WALL_T / 2);
+          // sealed: a lintel from the top of what stands in the opening (a door, 5 m) or 5 m over the
+          // higher floor, up to the top, so nothing is flung over a door
+          if (sealed) {
+            const l = opening.get(k); const fa = c.byId.get(l.a).floor; const fb = c.byId.get(l.b).floor;
+            const shut = ['key', 'switch', 'plate', 'breakable'].includes(l.via);
+            wallPiece(axis, pos, s + (CELL - OPEN_W) / 2 - 0.01, s + (CELL + OPEN_W) / 2 + 0.01, (shut ? fa : Math.max(fa, fb)) + MECH_SIZES.door[1]);
+          }
         } else wallPiece(axis, pos, s - WALL_T / 2, s + CELL + WALL_T / 2);
       }
     }

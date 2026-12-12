@@ -320,3 +320,49 @@ test('test field: atomic abilities only, one anchor per module, each standing on
     assert.ok(['ground', 'swim', 'wade'].includes(sc.ch.mode) || sc.ch.grounded, `${id}: ${sc.ch.mode}`);
   }
 });
+
+const flatRun = { name: 'flat', spawn: [0, 0, 0], killY: -20, pieces: [{ kind: 'box', at: [0, -1, 40], size: [20, 1, 120] }] };
+const hs = (v) => Math.hypot(v[0], v[2]);
+
+test('slide: crouch at a sprint slides on (not at a run), slowing down on the flat into a crouched walk', () => {
+  const sc = makeScene(R, flatRun);
+  run(sc, 1.5, () => ({ move: [0, 1], sprint: true }));
+  const v0 = hs(sc.ch.vel); const z0 = sc.ch.feet[2];
+  assert.ok(v0 >= MOVE.powerMin, `fast enough: ${v0}`);
+  const tr = run(sc, 3, () => ({ move: [0, 1], sprint: true, crouch: true }));
+  const sl = tr.filter((s) => s.pose === 'powerSlide');
+  assert.ok(sl.length > 30, `slid: ${sl.length} frames`);
+  assert.ok(sl.every((s, i) => i === 0 || hs(s.vel) <= hs(sl[i - 1].vel) + 1e-6), 'slowing all the way on the flat');
+  assert.ok(sl.at(-1).feet[2] - z0 > 5, `and far: ${(sl.at(-1).feet[2] - z0).toFixed(1)} m`);
+  assert.equal(tr.at(-1).pose, 'crouchWalk');
+  // at a run, a crouch is a crouch
+  const r = makeScene(R, flatRun);
+  run(r, 1.5, () => ({ move: [0, 1] }));
+  assert.ok(!run(r, 1, () => ({ move: [0, 1], crouch: true })).some((s) => s.pose === 'powerSlide'));
+});
+
+test('slide: a jump out of it keeps the speed; down a slope it gains speed', () => {
+  const sc = makeScene(R, flatRun);
+  run(sc, 1.5, () => ({ move: [0, 1], sprint: true }));
+  run(sc, 0.4, () => ({ move: [0, 1], crouch: true }));
+  assert.ok(sc.ch.powerSlide);
+  const v = hs(sc.ch.vel);
+  run(sc, 0.1, (t) => ({ move: [0, 1], crouch: true, jump: t < 0.02 }));
+  assert.equal(sc.ch.mode, 'air');
+  assert.ok(hs(sc.ch.vel) > v - 0.6 && sc.ch.vel[1] > 3, `jumped out with the speed: ${hs(sc.ch.vel).toFixed(2)} of ${v.toFixed(2)}`);
+
+  const hill = makeScene(R, { name: 'hill', spawn: [0, 10.2, 0], killY: -40, pieces: [{ kind: 'box', at: [0, 9, 0], size: [10, 1, 10] }, { kind: 'ramp', at: [0, 0, 18], size: [10, 10, 26], yaw: 180 }, { kind: 'box', at: [0, -1, 60], size: [10, 1, 60] }] });
+  run(hill, 1.2, () => ({ move: [0, 1], sprint: true }));
+  const tr = run(hill, 1.5, () => ({ move: [0, 1], crouch: true }));
+  const on = tr.filter((s) => s.pose === 'powerSlide' && s.feet[1] > 0.5 && s.feet[1] < 8);
+  assert.ok(on.length > 10 && hs(on.at(-1).vel) > hs(on[0].vel) + 1, `faster down the slope: ${hs(on[0]?.vel || [0, 0, 0]).toFixed(1)} -> ${hs(on.at(-1)?.vel || [0, 0, 0]).toFixed(1)}`);
+});
+
+test('slide: at a sprint into the 1.2 m tunnel, crouched under its roof', () => {
+  const sc = makeScene(R, gym, { at: [20, 0, -2], yaw: 180 });
+  run(sc, 1.2, () => ({ move: [0, -1], sprint: true }));
+  const tr = run(sc, 2.5, (t, ch) => ({ move: [0, -1], sprint: true, crouch: ch.feet[2] < -8 }));
+  const k = tr.findIndex((s) => s.feet[2] < -12);
+  assert.ok(k > 0 && tr[k].pose === 'powerSlide', `slid in: ${tr[k]?.pose}`);
+  assert.ok(sc.ch.feet[2] < -14, `through: ${sc.ch.feet[2]}`);
+});

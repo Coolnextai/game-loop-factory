@@ -57,16 +57,16 @@ export function createMechs(phys, level, { hero, combat = null, tune = {} } = {}
     const half = m.size && m.kind !== 'plate' ? [m.size[0] / 2, m.size[1] / 2, m.size[2] / 2] : null;
     if (m.kind === 'door') {
       m.half = half; m.drop = 0; m.unlocked = false; m.isOpen = false;
-      m.collider = phys.addBox({ tag: 'door', id: m.id }, m.at, half, m.yaw);
+      m.collider = phys.addBox({ tag: 'door', id: m.id, nohook: !!m.nohook }, m.at, half, m.yaw);
     } else if (m.kind === 'crate') {
       m.half = half; m.home = [...m.at]; m.pos = [...m.at]; m.vy = 0; m.pushT = 0; m.tip = null; m.settled = null;
-      m.collider = phys.addBox({ tag: 'crate', id: m.id }, m.at, half, 0);
+      m.collider = phys.addBox({ tag: 'crate', id: m.id, nohook: !!m.nohook }, m.at, half, 0);
     } else if (m.kind === 'breakable') {
       m.half = half; m.hpMax = m.hp ?? 3; m.hp = m.hpMax; m.broken = false;
-      m.collider = phys.addBox({ tag: 'breakable', id: m.id }, m.at, half, m.yaw);
+      m.collider = phys.addBox({ tag: 'breakable', id: m.id, nohook: !!m.nohook }, m.at, half, m.yaw);
     } else if (m.kind === 'switch') {
       m.half = [0.15, 0.65, 0.15]; m.on = false;
-      m.collider = phys.addBox({ tag: 'switch', id: m.id }, m.at, m.half, m.yaw);
+      m.collider = phys.addBox({ tag: 'switch', id: m.id, nohook: !!m.nohook }, m.at, m.half, m.yaw);
     } else if (m.kind === 'plate') {
       m.half = [m.size[0] / 2, 0.03, m.size[1] / 2]; m.down = false;
     } else m.done = false; // key (taken), checkpoint (reached), goal (reached)

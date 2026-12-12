@@ -1,13 +1,15 @@
 // Keyboard + mouse (pointer lock), gamepad and touch, read once per frame into
 //   { stick: [x, y] (x right, y forward, length <= 1), look: [dYaw, dPitch] (radians),
 //     zoom, jump, crouch, sprint, walk, attack, guard (held) and jumpPressed, crouchPressed,
-//     attackPressed, rollPressed, lockPressed, hookPressed, flick (-1 / 1: a quick sideways flick of the view
+//     attackPressed, rollPressed, lockPressed, hook (held), hookPressed, hookReleased, flick (-1 / 1: a quick sideways flick of the view
 //     this frame, to the left / right: locked on, it moves the lock), pressed: Set of keys pressed this frame }
 // The caller turns stick into a world direction with the camera.
-//   keyboard: J attack (hold: heavy), K guard, L or E roll, Q lock on, X the hook (a gameplay module's)
+//   keyboard: J attack (hold: heavy), K guard, L or E roll, Q lock on, X the hook (a gameplay module's:
+//     hold to aim at the crosshair, let go to shoot; a tap shoots at once)
 //   mouse (once the pointer is locked): left attack, right guard, middle lock on
 //   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook
-// createInput(canvas, { hook }): with hook, a touch button 钩 too (a level with hook points)
+// createInput(canvas, { hook }): with hook, a touch button 钩 too (a level with the hook): held, a drag
+// on it turns the view to aim, and letting go shoots
 
 const MOUSE = 0.0024; // radians per pixel
 const PAD_LOOK = 3.2; // radians per second at full right stick
@@ -16,7 +18,7 @@ const FLICK = 55; // px of quick sideways look (mouse, or a swipe on the right h
 
 export function createInput(canvas, { hook: hookBtn = false } = {}) {
   const keys = new Set();
-  let pressed = new Set();
+  let pressed = new Set(); let released = new Set();
   let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false };
   const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false };
   const mouse = { attack: false, guard: false };
@@ -29,7 +31,7 @@ export function createInput(canvas, { hook: hookBtn = false } = {}) {
     keys.add(e.code); pressed.add(e.code);
     if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   });
-  addEventListener('keyup', (e) => keys.delete(e.code));
+  addEventListener('keyup', (e) => { keys.delete(e.code); released.add(e.code); });
   addEventListener('blur', () => keys.clear());
   // mouse: click locks the pointer; where the page may not lock it (an embedded
   // frame), dragging with the button down turns the view instead
@@ -63,7 +65,18 @@ export function createInput(canvas, { hook: hookBtn = false } = {}) {
   if (coarse) {
     btn('攻', 'attack', 'attack'); btn('跳', 'jump', 'jump'); btn('滚', 'roll', 'roll');
     btn('挡', 'guard', 'guard'); btn('蹲', 'crouch', 'crouch'); btn('锁', 'lock', 'lock');
-    if (hookBtn) btn('钩', 'hook', 'hook');
+    if (hookBtn) {
+      btn('钩', 'hook', 'hook');
+      // the thumb on 钩 aims: dragging it turns the view, lifting it shoots
+      const b = document.querySelector('.touch-btn.hook'); let at = null;
+      b.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; at = { x: t.clientX, y: t.clientY }; });
+      b.addEventListener('touchmove', (e) => {
+        const t = e.changedTouches[0]; if (!at) return;
+        look[0] -= (t.clientX - at.x) * 0.005; look[1] += (t.clientY - at.y) * 0.005; at = { x: t.clientX, y: t.clientY };
+        e.preventDefault(); e.stopPropagation();
+      }, { passive: false });
+      b.addEventListener('touchend', () => { at = null; });
+    }
   }
   canvas.addEventListener('touchstart', (e) => {
     for (const t of e.changedTouches) {
@@ -147,9 +160,10 @@ export function createInput(canvas, { hook: hookBtn = false } = {}) {
       const rollPressed = pressed.has('KeyL') || pressed.has('KeyE') || (roll && !last.roll);
       const lockPressed = pressed.has('KeyQ') || pressed.has('Mouse1') || (lock && !last.lock);
       const hookPressed = pressed.has('KeyX') || (hook && !last.hook);
+      const hookReleased = (released.has('KeyX') && !hook) || (!hook && last.hook);
       last = { jump, crouch, attack, guard, roll, lock, hook };
-      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hookPressed, flick, pressed };
-      look = [0, 0]; zoom = 0; pressed = new Set();
+      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, flick, pressed };
+      look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();
       return out;
     },
   };

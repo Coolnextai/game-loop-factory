@@ -1,141 +1,188 @@
-// Gameplay module: the hook. Hook points (a ring on a pole at a ledge's edge,
-// or a ring in the air: `air: true`; level.js spots) and the hook itself, a
-// thing picked up like a key (a key called `hook`, mechs.js). With it, pressing
-// the hook button (X; touch 钩) while a hook point is in reach, in view and in
-// front of where the player looks shoots the rope; the base pulls the hero up
-// the line (ch.pullTo), the speed building from what it had. A pole's pull ends
-// just short of it, hopping off onto the ledge; a ring in the air is flown past
-// with all the speed. Something in the way on the line stops the pull there.
+// Gameplay module: the hook. Anything holds it (but a surface marked nohook,
+// drawn darker: level.js) and rings hanging in the air (`ring` spots). The hook
+// itself is a thing picked up like a key (a key called `hook`, mechs.js).
 //
-// On the line, at any time: hook again lets go with all the speed, and shoots
-// at another hook point in sight if there is one (so they chain); jump lets go
-// with a jump on top (a fast pull flings the hero far); crouch lets go; attack
-// lets go into the jump attack (combat.js). Off the line it is in the air with
-// its speed: a ledge, a wall, the water, a jump just after (coyote) all follow.
+// Aiming: the aim line is the view's (the crosshair in the middle of the screen,
+// intent.aim = { from, dir }), or, for the headless player, a point (intent.aimAt).
+// What it meets first, if the rope from the chest reaches it (reach m, nothing in
+// the way: else what is in the way), is the target; this step's `target()` says
+// what and whether it holds, so the page marks it. Holding the hook button aims
+// (the page brings the view over the shoulder, slows time in the air); letting
+// go shoots, a tap shoots at once.
 //
-// So the hook is a key that opens every gap too wide to jump and every wall
-// too high to climb that has a hook point across it: the ability table has
-// how wide and how high (hookGap, hookUp, measure.js), the dungeon solver
-// treats a `hook` link as locked until the hook is taken (dungeon.js).
+// Where the pull ends follows from what was hit:
+//   a ring          the hands to it, flown past with all the speed
+//   a wall's face   with a top it can stand on just above: up onto it (a hop off the line);
+//                   without: against the wall, holding a ledge within reach, else dropping
+//                   (a jump just after kicks off it)
+//   the ground      there, with the speed, level (a dash)
+//   a ceiling       up under it, on with the speed it had across (it drops from there)
+// Something in the way on the line stops it there (a ledge within reach is held).
 //
-// step(dt, intent): intent.hookPressed, intent.aimYaw (where the player looks; the hero's facing
-// if absent). Events (this step):
-//   { type: 'hook', id }                     the rope is out to hook point id
-//   { type: 'hooked', id, arrived, text? }   the pull is over: there, or stopped on the way
+// On the line, at any time: the hook button again lets go with all the speed and
+// shoots at what the crosshair is on if that holds (so they chain); jump lets go
+// with a jump on top (a fast pull flings the hero far); crouch lets go; attack lets
+// go into the jump attack (combat.js). Off the line it is in the air with its speed.
+// At most airMax ropes are shot before the feet are back on something (ground, a
+// ledge, a climbable wall, the water): the highest and farthest it gets has a bound.
+//
+// step(dt, intent): intent.hookHeld, hookPressed, hookReleased (a tap: pressed and released),
+// intent.aim | intent.aimAt. Events (this step):
+//   { type: 'hook', id, kind, at }            the rope is out (id: what it holds; kind: ring|ledge|wall|ground|ceiling)
+//   { type: 'hooked', id, end, arrived }      the pull is over: end arrived|ledge|stopped|released
+//   { type: 'miss', why, text }               a shot with nothing that holds under the crosshair
 export const HOOK = {
   item: 'hook', // the key that is the hook
-  reach: 14, // m from the chest to the ring
-  cone: 55, // degrees either side of where the player looks
-  ring: 2.2, // m: the ring above the pole's foot
+  reach: 14, // m from the chest to where it holds
+  view: 60, // m the aim line looks along
   chest: 1.45, // m: where the rope leaves the hero, above the feet
   shoot: 0.12, // s the rope flies before the pull
   speed: 18, // m/s the pull
   accel: 90, // m/s^2 the pull's speed builds at (from what the hero had along the line)
-  hop: [4, 4.5], // m/s on, and up, when it arrives: onto the ledge
-  stand: 0.45, // m short of the pole the pull ends (the body clear of the ledge's face)
-  hands: 2.05, // m above the feet the hands are on the line (a ring in the air: the feet go under it)
-  again: 0.5, // s a hook point just left is not picked again
+  hop: [4, 4.5], // m/s on, and up, off the line onto a top
+  stand: 0.45, // m off a wall's face the pull onto its top ends (the body clear of the face)
+  lip: 1.4, // m: a face hit this close under a top to stand on is pulled up onto it
+  hands: 2.05, // m above the feet the hands are on the line (a ring, a wall's face, a ceiling)
+  ringR: 0.7, // m: the aim line passing this close to a ring is on it
+  airMax: 2, // ropes shot off the ground before the feet are back on something
+  again: 0.5, // s a ring just left is not picked again
 };
-const DEG = Math.PI / 180;
-const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+const KIND_NAMES = { ring: '环', ledge: '墙沿（拉上去）', wall: '墙面', ground: '地面', ceiling: '顶上' };
+const WHY = { far: '太远', nohook: '这个面钩不住', air: '空中连钩用完了，落地再钩', none: '准星上没有东西', near: '太近', behind: '在背后' };
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const len = (v) => Math.hypot(v[0], v[1], v[2]);
+const norm = (v) => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** Where along a ray (unit dir) it passes within r of c, or null. */
+function raySphere(o, d, c, r) {
+  const oc = sub(c, o); const t = dot(oc, d);
+  if (t < 0) return null;
+  const miss = len(sub(oc, [d[0] * t, d[1] * t, d[2] * t]));
+  return miss <= r ? t : null;
+}
 
 export function createHook({ phys, level, hero, combat = null, mechs = null, tune = {}, given = false }) {
   const H = { ...HOOK, ...tune };
-  const points = level.spots.filter((s) => s.kind === 'hookpoint')
-    .map((s) => ({ id: s.id, at: s.at, air: !!s.air, ring: s.air ? [...s.at] : [s.at[0], s.at[1] + H.ring, s.at[2]] }));
+  const rings = level.spots.filter((s) => s.kind === 'ring').map((s) => ({ id: s.id, at: s.at }));
   const events = [];
-  let target = null; let shot = null; let pulling = null; let left = null; // left: { id, t } just let go of
+  let aim = null; let shot = null; let pulling = null; let left = null; let air = 0; let aiming = false;
   const has = () => given || !!mechs?.keys.has(H.item);
   const chest = () => [hero.feet[0], hero.feet[1] + H.chest, hero.feet[2]];
   const free = () => ['ground', 'air', 'swim'].includes(hero.mode) && (!combat || (!combat.hero.act && combat.hero.hp > 0));
+  const footed = () => ['ground', 'swim', 'hang', 'climb', 'mantle'].includes(hero.mode);
 
-  /** The best hook point from here, looking along yaw: in reach, in front, nothing in the way. */
-  function pick(yaw, skip = null) {
-    const c = chest(); let best = null;
-    for (const p of points) {
-      if (p.id === skip || p.id === left?.id) continue;
-      const d = [p.ring[0] - c[0], p.ring[1] - c[1], p.ring[2] - c[2]];
-      const dist = Math.hypot(d[0], d[1], d[2]); const flat = Math.hypot(d[0], d[2]);
-      if (dist > H.reach || dist < (p.air ? 2.5 : 1)) continue;
-      // already there: standing by its pole, at its height or above
-      const footFlat = Math.hypot(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]);
-      if (!p.air && footFlat < 4 && hero.feet[1] > p.at[1] - 0.5) continue;
-      // right under one up a wall it may be behind the line of sight's cone
-      const off = flat < 1.5 ? 0 : Math.abs(angleTo(yaw, Math.atan2(d[0], d[2])));
-      if (off > H.cone * DEG) continue;
-      const hit = phys.ray(c, [d[0] / dist, d[1] / dist, d[2] / dist], dist, hero.collider);
-      if (hit && hit.dist < dist - 0.25) continue;
-      const score = dist + off * 6;
-      if (!best || score < best.score) best = { p, dist, score };
+  /** What the aim line holds: { ok, kind, id, point, to, exit, dist } or { ok: false, why, point? }. */
+  function find(intent) {
+    const c = chest();
+    let from; let dir;
+    if (intent.aim) { from = intent.aim.from; dir = norm(intent.aim.dir); } else {
+      from = c; dir = intent.aimAt ? norm(sub(intent.aimAt, c)) : [Math.sin(hero.yaw), 0, Math.cos(hero.yaw)];
     }
-    return best;
+    let hit = phys.ray(from, dir, H.view, hero.collider);
+    let ring = null; let best = hit ? hit.dist : H.view;
+    for (const r of rings) {
+      if (r.id === left?.id) continue;
+      const t = raySphere(from, dir, r.at, H.ringR);
+      if (t != null && t < best) { best = t; ring = r; }
+    }
+    if (!ring && !hit) return { ok: false, why: 'none' };
+    let point = ring ? ring.at : hit.point;
+    // from the chest: the rope holds what it meets first on its way there
+    let d = sub(point, c); let dist = len(d);
+    if (dot(d, dir) < 0 && intent.aim) return { ok: false, why: 'behind', point };
+    if (dist < 1.2) return { ok: false, why: 'near', point };
+    const block = phys.ray(c, norm(d), dist - 0.05, hero.collider);
+    if (block && (ring || block.dist < dist - 0.2)) { hit = block; ring = null; point = block.point; d = sub(point, c); dist = block.dist; }
+    if (dist > H.reach) return { ok: false, why: 'far', point, dist };
+    if (!ring && hit.nohook) return { ok: false, why: 'nohook', point, dist };
+    if (!footed() && air >= H.airMax) return { ok: false, why: 'air', point, dist };
+    if (ring) return { ok: true, kind: 'ring', id: ring.id, point, dist, to: [point[0], point[1] - H.hands, point[2]], exit: 'carry' };
+    const n = hit.normal; const id = hit.id ?? hit.tag;
+    if (n[1] > 0.6) return { ok: true, kind: 'ground', id, point, dist, to: [point[0], point[1] + 0.02, point[2]], exit: 'flat' };
+    if (n[1] < -0.6) return { ok: true, kind: 'ceiling', id, point, dist, to: [point[0], point[1] - H.hands, point[2]], exit: 'flat' };
+    // a wall's face: is there a top to stand on just above?
+    const nl = Math.hypot(n[0], n[2]) || 1; const nf = [n[0] / nl, 0, n[2] / nl];
+    const probe = [point[0] - nf[0] * 0.3, point[1] + H.lip + 0.3, point[2] - nf[2] * 0.3];
+    const top = phys.ray(probe, [0, -1, 0], H.lip + 0.4, hero.collider);
+    if (top && top.dist > 0.05 && top.normal[1] > 0.75 && !phys.bodyBlocked([probe[0], top.point[1] + 0.02, probe[2]], hero.T.radius, hero.T.crouchHeight, hero.collider)) {
+      const y = top.point[1];
+      return { ok: true, kind: 'ledge', id, point, dist, to: [point[0] + nf[0] * H.stand, y + 0.35, point[2] + nf[2] * H.stand], exit: [-nf[0] * H.hop[0], H.hop[1], -nf[2] * H.hop[0]], face: nf };
+    }
+    return { ok: true, kind: 'wall', id, point, dist, to: [point[0] + nf[0] * (hero.T.radius + 0.12), point[1] - H.hands, point[2] + nf[2] * (hero.T.radius + 0.12)], exit: 'wall', face: nf };
   }
 
-  function startPull(p) {
-    if (p.air) {
-      // the hands to the ring, the feet under it; past it with all the speed
-      const to = [p.ring[0], p.ring[1] - H.hands, p.ring[2]];
-      const fl = Math.hypot(to[0] - hero.feet[0], to[2] - hero.feet[2]);
-      if (fl > 0.2) hero.yaw = Math.atan2(to[0] - hero.feet[0], to[2] - hero.feet[2]);
-      hero.pullTo(to, { speed: H.speed, accel: H.accel, exit: 'carry' });
-      pulling = p; return;
-    }
-    // to just short of the pole on the hero's side of it, a little above its foot; off it onto the ledge
-    let away = [hero.feet[0] - p.at[0], 0, hero.feet[2] - p.at[2]]; let l = Math.hypot(away[0], away[2]);
-    if (l < 0.2) { away = [-Math.sin(hero.yaw), 0, -Math.cos(hero.yaw)]; l = 1; }
-    away = [away[0] / l, 0, away[2] / l];
-    const to = [p.at[0] + away[0] * H.stand, p.at[1] + 0.35, p.at[2] + away[2] * H.stand];
-    hero.yaw = Math.atan2(-away[0], -away[2]);
-    hero.pullTo(to, { speed: H.speed, accel: H.accel, exit: [-away[0] * H.hop[0], H.hop[1], -away[2] * H.hop[0]] });
-    pulling = p;
+  function fire(t) {
+    if (!footed()) air += 1;
+    shot = { t: 0, plan: t };
+    events.push({ type: 'hook', id: t.id, kind: t.kind, at: [...t.point] });
   }
-  const leave = (p) => { left = { id: p.id, t: H.again }; };
+
+  function startPull(t) {
+    const fl = Math.hypot(t.to[0] - hero.feet[0], t.to[2] - hero.feet[2]);
+    if (t.face) hero.yaw = Math.atan2(-t.face[0], -t.face[2]);
+    else if (fl > 0.2) hero.yaw = Math.atan2(t.to[0] - hero.feet[0], t.to[2] - hero.feet[2]);
+    hero.pullTo(t.to, { speed: H.speed, accel: H.accel, exit: t.exit });
+    pulling = t;
+  }
 
   return {
-    points,
+    rings,
     events,
     step(dt, intent = {}) {
       events.length = 0;
       if (left && (left.t -= dt) <= 0) left = null;
-      // on the line too: another hook point to go on to
-      const aiming = has() && !shot && (pulling ? hero.mode === 'pull' : free());
-      const pk = aiming ? pick(intent.aimYaw ?? hero.yaw, pulling?.id) : null;
-      target = pk ? { id: pk.p.id, dist: pk.dist, p: pk.p } : null;
+      if (footed() && !pulling && !shot) air = 0;
+      aiming = has() && !!intent.hookHeld;
+      aim = has() && !shot ? find(intent) : null;
+      const release = intent.hookReleased || (intent.hookPressed && !intent.hookHeld);
       if (shot) {
         shot.t += dt;
-        if (!free()) shot = null; // knocked about, or grabbed something, while the rope flew
-        else if (shot.t >= H.shoot) { startPull(shot.p); shot = null; }
+        if (!free() && hero.mode !== 'pull') shot = null; // knocked about, or took hold of something, while the rope flew
+        else if (shot.t >= H.shoot) { const p = shot.plan; shot = null; startPull(p); }
       } else if (pulling && hero.mode !== 'pull') {
-        // over: there, stopped on the way, or let go (jump, crouch, attack)
+        // over: there, holding a ledge, stopped on the way, or let go (jump, crouch, attack)
         const end = hero.pullEnd || 'stopped';
-        events.push({ type: 'hooked', id: pulling.id, arrived: end === 'arrived', end, ...(end === 'stopped' ? { text: '钩索被挡住了' } : {}) });
-        leave(pulling); pulling = null;
-      } else if (intent.hookPressed && pulling) {
-        // hook again on the line: let go with the speed, and on to the next hook point if there is one
+        events.push({ type: 'hooked', id: pulling.id, kind: pulling.kind, end, arrived: end === 'arrived' || end === 'ledge' });
+        if (pulling.kind === 'ring') left = { id: pulling.id, t: H.again };
+        pulling = null;
+      } else if (release && pulling) {
+        // the button again on the line: let go with the speed, and on to what the crosshair holds
         hero.letGo();
-        events.push({ type: 'hooked', id: pulling.id, arrived: false, end: 'released' });
-        leave(pulling); pulling = null;
-        if (target) { shot = { p: target.p, t: 0 }; events.push({ type: 'hook', id: target.id }); }
-      } else if (intent.hookPressed && target) {
-        shot = { p: target.p, t: 0 };
-        events.push({ type: 'hook', id: target.id });
+        events.push({ type: 'hooked', id: pulling.id, kind: pulling.kind, end: 'released', arrived: false });
+        if (pulling.kind === 'ring') left = { id: pulling.id, t: H.again };
+        pulling = null;
+        if (aim?.ok) fire(aim); else events.push({ type: 'miss', why: aim?.why || 'none', text: WHY[aim?.why || 'none'] });
+      } else if (release && has() && free()) {
+        if (aim?.ok) fire(aim);
+        else events.push({ type: 'miss', why: aim?.why || 'none', text: WHY[aim?.why || 'none'] });
       }
     },
-    reset() { shot = null; pulling = null; target = null; left = null; },
-    readout: () => ({ has: has(), target: target?.id ?? null, dist: target?.dist ?? null, shot: !!shot, pulling: pulling?.id ?? null }),
+    reset() { shot = null; pulling = null; aim = null; left = null; air = 0; },
+    /** This step's target under the crosshair (null without the hook). */
+    target: () => aim,
+    readout: () => ({
+      has: has(), aiming, target: aim?.ok ? aim.id : null, kind: aim?.ok ? aim.kind : null, why: aim && !aim.ok ? aim.why : null,
+      dist: aim?.dist ?? null, shot: !!shot, pulling: pulling?.id ?? null, airLeft: H.airMax - air,
+    }),
     text() {
       if (!has()) return '钩索：还没拿到';
       if (shot) return '钩索：射出去…';
-      if (pulling) return target ? `钩索：拉过去…　钩：换到下一个钩点　跳：甩出去` : '钩索：拉过去…　跳：甩出去　钩、蹲：松手';
-      return target ? `钩索：钩点 <b>${target.dist.toFixed(1)}</b> m，按 X（触屏：钩）` : '钩索：没有够得着的钩点（对准钩点，在 14 m 内）';
+      const airNote = footed() ? '' : `　空中还能钩 <b>${H.airMax - air}</b> 次`;
+      if (pulling) return `钩索：拉过去…　跳：甩出去　X：松手${aim?.ok ? '，接着钩准星上的' : ''}　蹲：松手${airNote}`;
+      if (!aim) return '钩索：准星上没有东西';
+      if (aim.ok) return `钩索：${KIND_NAMES[aim.kind]} <b>${aim.dist.toFixed(1)}</b> m，按 X 射出（按住瞄准）${airNote}`;
+      return `钩索：${WHY[aim.why]}${aim.why === 'far' ? `（${aim.dist.toFixed(1)} m，最远 ${H.reach} m）` : ''}${airNote}`;
     },
-    /** What the view draws: the rings on their poles (hot: the one a press would shoot at), the rope. */
+    /** What the view draws: the rings, the mark where the crosshair holds (ok: green), the rope. */
     shapes() {
-      const out = points.map((p) => ({ id: p.id, type: 'ring', at: p.at, ring: p.ring, air: p.air, hot: target?.id === p.id }));
-      const to = shot?.p || pulling;
-      if (to) {
+      const out = rings.map((r) => ({ id: r.id, type: 'ring', at: r.at, ring: r.at, air: true, hot: aim?.ok && aim.kind === 'ring' && aim.id === r.id }));
+      if (has() && aim?.point && !shot) out.push({ id: 'mark', type: 'mark', at: aim.point, ok: !!aim.ok });
+      const p = shot?.plan || pulling;
+      if (p) {
         const c = chest(); const k = shot ? Math.min(1, shot.t / H.shoot) : 1;
-        out.push({ id: 'rope', type: 'rope', chest: H.chest, at: c, to: [c[0] + (to.ring[0] - c[0]) * k, c[1] + (to.ring[1] - c[1]) * k, c[2] + (to.ring[2] - c[2]) * k] });
+        out.push({ id: 'rope', type: 'rope', chest: H.chest, at: c, to: [c[0] + (p.point[0] - c[0]) * k, c[1] + (p.point[1] - c[1]) * k, c[2] + (p.point[2] - c[2]) * k] });
       }
       return out;
     },
@@ -144,6 +191,7 @@ export function createHook({ phys, level, hero, combat = null, mechs = null, tun
 
 export const MOD = {
   id: 'hook', name: '钩索', level: 'mod-hook',
-  uses: (level) => level.spots.some((s) => s.kind === 'hookpoint'),
+  // a level with the hook in it (a key called hook) or a ring
+  uses: (level) => level.mechs.some((m) => m.kind === 'key' && m.id === HOOK.item) || level.spots.some((s) => s.kind === 'ring'),
   create: (ctx) => createHook(ctx),
 };

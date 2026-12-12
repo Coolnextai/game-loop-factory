@@ -5,7 +5,9 @@
 // spec = {
 //   name, spawn: [x, y, z], spawnYaw: degrees (0 faces +z, 90 faces +x),
 //   pieces: [
-//     { kind: 'box',    at: [x, y, z], size: [sx, sy, sz], yaw?, tag?, color?, label? }
+//     { kind: 'box',    at: [x, y, z], size: [sx, sy, sz], yaw?, tag?, color?, label?, nohook? }
+//        nohook (box, cyl, ramp, stairs, and the mechanisms too): the hook does not hold on it
+//        (mods/hook.js; drawn darker). Everything else holds it
 //     { kind: 'ramp',   at, size: [width, height, length], yaw? }      rises toward local +z
 //     { kind: 'stairs', at, steps, rise, run, width, landing?, yaw? }  rises toward local +z
 //     { kind: 'cyl',    at, r, h, tag?, color? }
@@ -26,8 +28,8 @@
 //     { kind: 'checkpoint', id, at, yaw? }           where the hero comes back after falling down
 //     { kind: 'goal',       id, at }                 the end
 //   spots that gameplay modules read (mods/), drawn by them:
-//     { kind: 'hookpoint', id?, at }   a ring on a pole standing at `at`, on a ledge's edge: with the
-//                                      hook (a key called hook), the hero is pulled up to it (mods/hook.js)
+//     { kind: 'ring', id?, at }   a ring hanging in the air at `at`: the hook holds on it and the hero
+//                                 flies past it with the pull's speed (mods/hook.js)
 //   ],
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
 // }
@@ -42,7 +44,7 @@ export const MECH_SIZES = {
 };
 
 /** The kinds of spot the gameplay modules read. */
-export const SPOT_KINDS = new Set(['hookpoint']);
+export const SPOT_KINDS = new Set(['ring']);
 
 function rotY([x, y, z], yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
@@ -57,9 +59,11 @@ export function buildLevel(spec) {
     solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], spots: [], views: {}, killY: spec.killY ?? -30,
   };
   let n = 0;
-  const solid = (s) => { out.solids.push({ id: s.id || `p${n++}`, tag: 'solid', yaw: 0, ...s }); };
+  let nohook = false; // the piece being read
+  const solid = (s) => { out.solids.push({ id: s.id || `p${n++}`, tag: 'solid', yaw: 0, ...s, ...(nohook ? { nohook: true } : {}) }); };
 
   for (const p of spec.pieces || []) {
+    nohook = !!p.nohook;
     const yaw = (p.yaw || 0) * DEG;
     const at = p.at || [0, 0, 0];
     if (p.kind === 'box') {

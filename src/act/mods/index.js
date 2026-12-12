@@ -6,8 +6,9 @@
 //
 // A module: { id, name, level, uses(level), create({ phys, level, hero, combat, mechs }) }
 // and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()? }.
-// intent: the buttons a module may use (hookPressed) and aimYaw, where the player looks.
-// shapes(): what the view draws for it (modview.js): rings on poles, a rope.
+// intent: the buttons a module may use (hook held, hookPressed, hookReleased) and aim ({ from, dir }:
+// the line through the crosshair) or aimAt (a point, for the headless player).
+// shapes(): what the view draws for it (modview.js): rings, the crosshair's mark, a rope.
 import { MOD as tide } from './tide.js';
 import { MOD as hook } from './hook.js';
 

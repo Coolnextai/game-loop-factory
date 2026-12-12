@@ -4,7 +4,7 @@
 export const POSE_NAMES = {
   idle: '站立', walk: '走', run: '跑', sprint: '冲刺', skid: '急停转身', push: '顶住', crouch: '蹲', crouchWalk: '蹲走', jump: '起跳', fall: '下落', pull: '钩索拉过去',
   land: '落地', landHard: '重落地', slide: '滑坡', hang: '扒边', shimmy: '扒边横移', climbUp: '爬上去', vault: '翻越',
-  climb: '攀爬', climbIdle: '攀住', swim: '游泳', tread: '踩水',
+  climb: '攀爬', climbIdle: '攀住', swim: '游泳', tread: '踩水', powerSlide: '滑行',
 };
 
 // what the fight is doing, by the act's pose (combat.js)
@@ -15,12 +15,12 @@ export const FIGHT_NAMES = {
 
 const KEYS = [
   ['WASD / 方向键', '移动（镜头方向为前）'], ['鼠标', '转镜头（先点一下画面）'], ['滚轮', '镜头远近'],
-  ['空格', '跳；贴着矮墙按是翻越'], ['Shift', '冲刺'], ['Ctrl / C', '蹲（按住）；扒边时松手'], ['Z', '慢走'],
-  ['J / 左键', '攻击（刀收着时拔刀就砍），连按三连击；按住蓄力，松开重击；跑着按是冲刺斩，空中按是跳劈'], ['K / 右键', '格挡（按住）；刚好挡在出手时是弹开；刀挡不住箭'], ['L / E', '翻滚（朝摇杆方向，带着当前速度）'], ['Q / 中键', '锁定敌人；再按松开；锁定后鼠标左右一甩换目标'], ['X', '钩索（拿到以后，对准 14 m 内的钩点，环变绿时按）'], ['拉的途中', '跳：带着速度跳出去　X：松手，前面有钩点就接着钩　蹲：松手　攻：空中劈'],
+  ['空格', '跳；贴着矮墙按是翻越'], ['Shift', '冲刺'], ['Ctrl / C', '蹲（按住）；跑快了按是滑行（能接跳、接钩）；扒边时松手'], ['Z', '慢走'],
+  ['J / 左键', '攻击（刀收着时拔刀就砍），连按三连击；按住蓄力，松开重击；跑着按是冲刺斩，空中按是跳劈'], ['K / 右键', '格挡（按住）；刚好挡在出手时是弹开；刀挡不住箭'], ['L / E', '翻滚（朝摇杆方向，带着当前速度）'], ['Q / 中键', '锁定敌人；再按松开；锁定后鼠标左右一甩换目标'], ['X', '钩索（拿到以后）：按住瞄准（准星，空中会慢放），松开射出；点按直接射向画面中间。什么都能钩，深色的面钩不住；点变绿是能钩，14 m 内；空中最多连钩 2 次'], ['拉的途中', '跳：带着速度跳出去　X：松手，准星上能钩就接着钩　蹲：松手　攻：空中劈'],
   ['数字键', '传送到锚点'], ['F', '手感面板（滑块、预设、曲线）'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['B', '标签'], ['H', '收起说明'],
 ];
 
-const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头<br>攻：点按连击，按住蓄力松开重击，跑着按冲刺斩，空中按跳劈　挡：按住格挡（挡不住箭）　滚：翻滚　锁：锁定，锁定后右半屏左右快划换目标<br>右上角：手感面板、选地点（有木桩和几种敌人）';
+const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头　蹲：跑快了按是滑行<br>攻：点按连击，按住蓄力松开重击，跑着按冲刺斩，空中按跳劈　挡：按住格挡（挡不住箭）　滚：翻滚　锁：锁定，锁定后右半屏左右快划换目标<br>右上角：手感面板、选地点（有木桩和几种敌人）';
 
 export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel } = {}) {
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
@@ -57,6 +57,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     addEventListener('touchstart', hide); setTimeout(hide, 15000);
   }
   const flash = el('div', 'hud flash');
+  // the crosshair (the hook, aiming)
+  const cross = el('div', 'crosshair'); cross.hidden = true;
   let flashT = 0;
   // the hero's health and stamina, top middle
   const vitals = el('div', 'hud vitals');
@@ -67,8 +69,9 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     ids, bar, fold,
     toggleHelp() { help.classList.toggle('hidden'); },
     flash(text) { flash.textContent = text; flash.style.opacity = 1; flashT = 1.2; },
-    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [] }) {
+    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null }) {
       flashT -= dt; if (flashT <= 0) flash.style.opacity = 0;
+      cross.hidden = !aim; if (aim) cross.classList.toggle('ok', !!aim.ok);
       if (fight) {
         hpBar.style.width = `${Math.max(0, fight.hp / fight.hpMax) * 100}%`;
         stBar.style.width = `${Math.max(0, fight.stamina / fight.staminaMax) * 100}%`;

@@ -1,13 +1,15 @@
 // What the gameplay modules draw (their shapes(), mods/index.js), in whitebox:
-//   ring  a ring on a thin pole standing at `at` (a hook point), or hanging in the air at `ring`
-//         (air: no pole); `hot`: the one a press would shoot at, drawn in green. The pole is only
+//   ring  a ring on a thin pole standing at `at`, or hanging in the air at `ring` (air: no pole);
+//         `hot`: the one the crosshair is on, drawn in green. The pole is only
 //         drawn: nothing stands in the way there.
+//   mark  where the crosshair holds (a small ball at `at`): green when a shot would hold there,
+//         grey when not (too far, a surface the hook does not hold, no ropes left in the air).
 //   rope  a thin line from the hero's chest (chest m above the feet drawn this frame) to `to`.
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import * as THREE from 'three';
 
-const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44' };
+const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8' };
 
 export function addModMeshes(scene, mods, mat) {
   const list = mods.filter((m) => m.shapes);
@@ -15,7 +17,7 @@ export function addModMeshes(scene, mods, mat) {
   const meshes = new Map();
   // plain colours: the grid of the level's material turns a thin ring into mostly lines
   const flat = (color) => new THREE.MeshLambertMaterial({ color });
-  const ringMat = flat(COLORS.ring); const hotMat = flat(COLORS.hot); const ropeMat = flat(COLORS.rope);
+  const ringMat = flat(COLORS.ring); const hotMat = flat(COLORS.hot); const ropeMat = flat(COLORS.rope); const noMat = flat(COLORS.no);
   const Y = new THREE.Vector3(0, 1, 0);
 
   function make(s) {
@@ -25,6 +27,9 @@ export function addModMeshes(scene, mods, mat) {
       if (!s.air) { const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, h - 0.3, 0.08), mat(COLORS.pole)); pole.position.y = (h - 0.3) / 2; g.add(pole); }
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 20), ringMat); ring.position.y = h; g.add(ring);
       g.userData.ring = ring;
+    } else if (s.type === 'mark') {
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), hotMat); g.add(ball);
+      g.userData.ball = ball;
     } else if (s.type === 'rope') {
       const line = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), ropeMat); g.add(line);
       g.userData.line = line;
@@ -44,6 +49,9 @@ export function addModMeshes(scene, mods, mat) {
           if (eye && Math.hypot(eye.x - s.at[0], eye.z - s.at[2]) < 1.8 && eye.y > Math.min(s.at[1], s.ring[1] - 1) - 0.5 && eye.y < s.ring[1] + 1) g.visible = false;
           g.userData.ring.material = s.hot ? hotMat : ringMat;
           g.userData.ring.rotation.y += s.hot ? 0.04 : 0;
+        } else if (s.type === 'mark') {
+          g.position.set(...s.at);
+          g.userData.ball.material = s.ok ? hotMat : noMat;
         } else if (s.type === 'rope') {
           const a = new THREE.Vector3(feet[0], feet[1] + (s.chest ?? 1.45), feet[2]); const b = new THREE.Vector3(...s.to);
           const d = b.clone().sub(a); const l = d.length();
