@@ -168,7 +168,8 @@ if (only?.includes('tide')) {
 }
 if (only?.includes('hook')) {
   // the hook module's level (--level mod-hook), with key presses: the gap seen from the start, the hook
-  // picked up down the side path, aimed at the far ring (green), mid-pull, across; the wall, up it, the goal
+  // picked up down the side path, aimed at the far ring (green), mid-pull, across; the wall, up it; the
+  // wide gap three ways: flown past the ring in the air, a jump off the line, on to the far pole; the goal
   const put = (at, yaw) => page.evaluate(([p, y]) => { window.__act.ch.teleport(p, y); }, [at, yaw]);
   const cam = (yaw, pitch, dist) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
   const until = (fn, ms = 8000) => page.waitForFunction(fn, null, { timeout: ms });
@@ -181,9 +182,32 @@ if (only?.includes('hook')) {
   await until(() => window.__act.ch.mode === 'ground', 4000); await wait(300); await cam(Math.PI, 0.3, 6); await wait(300); await shot('hook-across');
   await put([0, 0, 26.5], 0); await cam(0.75, 0.02, 9); await wait(500); await shot('hook-wall-aim');
   await page.keyboard.press('KeyX'); await until(() => window.__act.ch.mode === 'pull'); await wait(220); await cam(0.9, 0.1, 8); await shot('hook-up');
-  await until(() => window.__act.ch.mode === 'ground', 4000); await cam(0, 0.3, 6); await wait(100);
-  await page.keyboard.down('KeyW'); await until(() => window.__act.mx.byId.get('hook-goal').done, 6000).catch(() => {}); await page.keyboard.up('KeyW');
+  await until(() => window.__act.ch.mode === 'ground', 4000); await wait(300);
   await cam(Math.PI * 0.75, 0.5, 9); await wait(400); await shot('hook-top');
+  // the wide gap: the ring in the air. Flown past with the speed (no other press), from the side
+  const z = () => window.__act.ch.feet[2];
+  await put([0, 8, 35.8], 0); await cam(0.15, -0.05, 6); await wait(500); await shot('hook-ring-aim');
+  await page.keyboard.press('KeyX'); await until(() => window.__act.ch.mode === 'pull'); await cam(Math.PI / 2, 0.05, 14);
+  await until(() => window.__act.ch.feet[2] > 43.5, 3000); await shot('hook-fling-pull');
+  await until(() => window.__act.ch.feet[2] > 50, 3000); await shot('hook-fling-air');
+  await until(() => window.__act.ch.mode === 'ground', 4000); await wait(200); await shot('hook-fling-land');
+  console.log('flung across to z', (await page.evaluate(z)).toFixed(1));
+  // again, with a jump just before the ring: higher and farther
+  await put([0, 8, 35.8], 0); await cam(0.15, -0.05, 6); await wait(400);
+  await page.keyboard.press('KeyX'); await until(() => window.__act.ch.mode === 'pull'); await cam(Math.PI / 2, 0.05, 14);
+  await until(() => window.__act.ch.feet[2] > 44, 3000); await page.keyboard.press('Space');
+  await until(() => window.__act.ch.feet[2] > 50, 3000); await shot('hook-jump-air');
+  await until(() => window.__act.ch.mode === 'ground', 4000);
+  console.log('jumped off the line, landed at z', (await page.evaluate(z)).toFixed(1));
+  // and on to the far pole: hook again on the line once it turns green
+  await put([0, 8, 35.8], 0); await cam(0.15, -0.05, 6); await wait(400);
+  await page.keyboard.press('KeyX'); await until(() => window.__act.ch.mode === 'pull');
+  await until(() => window.__act.mods[0].readout().target === 'h-far', 3000); await shot('hook-chain-next');
+  await page.keyboard.press('KeyX'); await wait(250); await cam(Math.PI / 2, 0.1, 12); await shot('hook-chain-pull');
+  await until(() => window.__act.ch.mode === 'ground', 4000); await cam(0, 0.3, 6); await wait(100);
+  console.log('chained to the far pole, at z', (await page.evaluate(z)).toFixed(1));
+  await page.keyboard.down('KeyW'); await until(() => window.__act.mx.byId.get('hook-goal').done, 6000).catch(() => {}); await page.keyboard.up('KeyW');
+  await cam(Math.PI * 0.75, 0.5, 9); await wait(400); await shot('hook-goal');
   console.log('hook goal reached:', await page.evaluate(() => window.__act.mx.byId.get('hook-goal').done));
 }
 if (only?.includes('dungeon')) {

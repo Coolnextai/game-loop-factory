@@ -2,7 +2,10 @@
 // with it, a hook point in reach and in view pulls the hero across a gap no
 // jump crosses and up a wall no climb gets over; out of reach, behind a wall
 // or behind the player's back it is not picked; something on the line stops
-// the pull. The module's level (levels/mod-hook.json) played through; and the
+// the pull. On the line it lets go at any time with its speed: a jump on top
+// flings it far, an attack is the jump attack in flight (landing skids it
+// out), hook again goes on to the next hook point; a ring in the air is flown
+// past. The module's level (levels/mod-hook.json) played through; and the
 // dungeon's `hook` link: checked, solved as a lock the hook opens, built and
 // played by the headless player.
 import test from 'node:test';
@@ -111,10 +114,97 @@ test('hook: something that comes onto the line stops the pull there, and the her
   assert.ok(sc.ch.feet[2] < 15, `not across: ${sc.ch.feet}`);
 });
 
-test('hook level: the heights keep the ability table: the gap and the wall only with the hook', () => {
+const speedOf = (v) => Math.hypot(v[0], v[2]);
+
+test('hook: let go on the line (crouch) keeps all the speed; a jump on the line flings the hero past the hook point', () => {
+  const sc = makeScene(R, gapLevel(9), { combat: true });
+  run(sc, 0.2); run(sc, 0.4, press());
+  assert.equal(sc.ch.mode, 'pull');
+  const v = speedOf(sc.ch.vel);
+  assert.ok(v > 15, `fast on the line: ${v}`);
+  run(sc, 1 / 60, () => ({ crouch: true }));
+  assert.equal(sc.ch.mode, 'air'); assert.equal(sc.ch.pullEnd, 'released');
+  assert.ok(speedOf(sc.ch.vel) > v - 0.5, `the speed kept: ${speedOf(sc.ch.vel)}`);
+
+  // a jump on the line, past the middle of the gap: a jump on top of the speed, landing well past the pole
+  const j = makeScene(R, gapLevel(9), { combat: true });
+  run(j, 0.2);
+  const tr = run(j, 3, (t, ch) => ({ hook: t < 0.05, jump: ch.mode === 'pull' && ch.feet[2] > 15 }));
+  const off = tr.findIndex((s) => s.mode === 'air');
+  assert.ok(off > 0 && tr[off].vel[1] > 5 && speedOf(tr[off].vel) > 15, `jumped off the line with the speed: ${tr[off]?.vel}`);
+  assert.equal(j.ch.mode, 'ground');
+  assert.ok(j.ch.feet[2] > 24 && Math.abs(j.ch.feet[1] - 1) < 0.05, `flung well past the pole (an arrival stops by it): ${j.ch.feet}`);
+});
+
+test('hook: a jump just after letting go still counts; an attack on the line is the jump attack in flight, and landing skids out', () => {
+  const sc = makeScene(R, gapLevel(9), { combat: true });
+  run(sc, 0.2); run(sc, 0.4, press());
+  run(sc, 1 / 60, () => ({ crouch: true }));
+  run(sc, 0.05);
+  run(sc, 1 / 60, () => ({ jump: true }));
+  assert.ok(sc.ch.vel[1] > 5 && sc.ch.jumping, `jumped: ${sc.ch.vel}`);
+
+  // a pole far along one long floor: the line runs low over it, so the blow lands soon
+  const a = makeScene(R, {
+    name: 'floor', spawn: [0, 1, 4], killY: -20,
+    pieces: [{ kind: 'box', at: [0, 0, 0], size: [6, 1, 80] }, { kind: 'hookpoint', id: 'pole', at: [0, 1, 17] }, { kind: 'key', id: 'hook', at: [0, 1, 4] }],
+  }, { combat: true });
+  run(a, 0.2);
+  const acts = [];
+  const tr = run(a, 2.5, (t, ch) => { acts.push(a.cb.hero.act?.spec?.air ? 'air-blow' : a.cb.hero.act?.kind || '-'); return { hook: t < 0.05, attack: ch.mode === 'pull' && ch.feet[2] > 8 }; });
+  const off = tr.findIndex((s, i) => i > 0 && tr[i - 1].mode === 'pull' && s.mode === 'air');
+  assert.ok(off > 0, 'off the line');
+  assert.equal(acts[off + 1], 'air-blow', 'the jump attack');
+  const flying = tr.slice(off, off + 15);
+  assert.ok(flying.every((s) => s.mode !== 'air' || speedOf(s.vel) > 12), 'the speed kept through the blow');
+  // landed still in the blow: it skids out, not a dead stop
+  const land = tr.findIndex((s, i) => i > off && s.mode === 'ground');
+  assert.ok(land > 0, 'landed');
+  assert.equal(acts[land + 1], 'air-blow', 'still in the blow');
+  assert.ok(speedOf(tr[land + 3].vel) > 4, `skidding: ${speedOf(tr[land + 3].vel)}`);
+  assert.ok(speedOf(tr[tr.length - 1].vel) < 0.1, 'and stopped');
+});
+
+test('hook: hook again on the line goes on to the next hook point; a ring in the air is flown past with the speed', () => {
+  const lv = {
+    name: 'chain', spawn: [0, 8, 35.5], killY: -20,
+    pieces: [
+      { kind: 'box', at: [0, 0, 33.5], size: [16, 8, 7] }, { kind: 'box', at: [0, 6, 64], size: [16, 2, 20] },
+      { kind: 'hookpoint', id: 'air', at: [0, 12.5, 46], air: true }, { kind: 'hookpoint', id: 'far', at: [0, 8, 54] },
+      { kind: 'key', id: 'hook', at: [0, 8, 35.5] },
+    ],
+  };
+  const sc = makeScene(R, lv, { combat: true });
+  run(sc, 0.2);
+  assert.equal(hookOf(sc).readout().target, 'air', 'the far pole is out of reach from here');
+  let again = false;
+  const tr = run(sc, 3, (t, ch) => {
+    const go2 = !again && ch.mode === 'pull' && hookOf(sc).readout().target === 'far';
+    if (go2) again = true;
+    return { hook: t < 0.05 || go2 };
+  });
+  assert.ok(again, 'the far pole came into reach on the line');
+  const ev = tr.flatMap((s) => s.mods || []);
+  assert.deepEqual(ev.filter((e) => e.type === 'hook').map((e) => e.id), ['air', 'far']);
+  assert.ok(sc.ch.feet[2] > 54 && sc.ch.feet[2] < 58 && Math.abs(sc.ch.feet[1] - 8) < 0.05, `by the far pole: ${sc.ch.feet}`);
+
+  // the ring alone: flown past, with the speed, and across
+  const fl = makeScene(R, lv, { combat: true });
+  run(fl, 0.2);
+  const t2 = run(fl, 3, press());
+  const past = t2.find((s, i) => i > 0 && t2[i - 1].mode === 'pull' && s.mode === 'air');
+  assert.ok(past && speedOf(past.vel) > 15, `past the ring fast: ${past?.vel}`);
+  assert.ok(fl.ch.feet[2] > 55 && Math.abs(fl.ch.feet[1] - 8) < 0.05, `across: ${fl.ch.feet}`);
+});
+
+test('hook level: the heights keep the ability table: the gap and the wall only with the hook, the wide gap only by the ring', () => {
   const gap = 17 - 8; const wall = 8;
   assert.ok(gap > abilities.sprintGap + 1 && gap <= abilities.hookGap - 2, 'the gap');
   assert.ok(wall > abilities.climbOnto + 2 && wall <= abilities.hookUp - 2, 'the wall');
+  // from the wall's edge the far pole is out of the hook's reach: the ring in the air is the way
+  const far = lvl.pieces.find((p) => p.id === 'h-far').at; const edge = 37;
+  assert.ok(Math.hypot(far[2] - edge, HOOK.ring - HOOK.chest) > HOOK.reach + 1, 'the far pole out of reach');
+  assert.ok(far[2] - edge > abilities.hookGap + 2, 'the wide gap');
 });
 
 test('hook level: played through: no jump across; the hook down the side path; across the gap, up the wall, the goal', () => {
@@ -130,7 +220,11 @@ test('hook level: played through: no jump across; the hook down the side path; a
   run(sc, 4, go(0, 27));
   run(sc, 2.5, press());
   assert.ok(sc.ch.feet[1] > 7.9, `on the wall: ${sc.ch.feet}`);
-  run(sc, 2, go(0, 34));
+  run(sc, 2.5, go(0, 36));
+  // the wide gap: the ring in the air flings the hero across
+  run(sc, 3, press());
+  assert.ok(sc.ch.feet[2] > 54 && sc.ch.feet[1] > 7.9, `across the wide gap: ${sc.ch.feet}`);
+  run(sc, 4, go(0, 66));
   assert.equal(sc.mx.readout().goal, true);
 });
 

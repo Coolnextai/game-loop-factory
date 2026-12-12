@@ -44,7 +44,7 @@ export function run(sc, seconds, input = () => ({})) {
     if (sc.mx) sc.mx.step(DT);
     for (const m of sc.mods) m.step(DT, it);
     trace.push({
-      t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet],
+      t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet], vel: [...sc.ch.vel],
       events: sc.cb ? sc.cb.events.map((e) => ({ ...e })) : undefined, mechs: sc.mx ? sc.mx.events.map((e) => ({ ...e })) : undefined,
       mods: sc.mods.length ? sc.mods.flatMap((m) => m.events.map((e) => ({ mod: m.id, ...e }))) : undefined,
     });

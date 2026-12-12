@@ -1,6 +1,7 @@
 // What the gameplay modules draw (their shapes(), mods/index.js), in whitebox:
-//   ring  a ring on a thin pole standing at `at` (a hook point); `hot`: the one a press would
-//         shoot at, drawn in green. The pole is only drawn: nothing stands in the way there.
+//   ring  a ring on a thin pole standing at `at` (a hook point), or hanging in the air at `ring`
+//         (air: no pole); `hot`: the one a press would shoot at, drawn in green. The pole is only
+//         drawn: nothing stands in the way there.
 //   rope  a thin line from the hero's chest (chest m above the feet drawn this frame) to `to`.
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
@@ -21,7 +22,7 @@ export function addModMeshes(scene, mods, mat) {
     const g = new THREE.Group(); scene.add(g);
     if (s.type === 'ring') {
       const h = s.ring[1] - s.at[1];
-      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, h - 0.3, 0.08), mat(COLORS.pole)); pole.position.y = (h - 0.3) / 2; g.add(pole);
+      if (!s.air) { const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, h - 0.3, 0.08), mat(COLORS.pole)); pole.position.y = (h - 0.3) / 2; g.add(pole); }
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 20), ringMat); ring.position.y = h; g.add(ring);
       g.userData.ring = ring;
     } else if (s.type === 'rope') {
@@ -40,7 +41,7 @@ export function addModMeshes(scene, mods, mat) {
         const g = meshes.get(id); g.visible = true;
         if (s.type === 'ring') {
           g.position.set(...s.at);
-          if (eye && Math.hypot(eye.x - s.at[0], eye.z - s.at[2]) < 1.8 && eye.y > s.at[1] - 0.5 && eye.y < s.ring[1] + 1) g.visible = false;
+          if (eye && Math.hypot(eye.x - s.at[0], eye.z - s.at[2]) < 1.8 && eye.y > Math.min(s.at[1], s.ring[1] - 1) - 0.5 && eye.y < s.ring[1] + 1) g.visible = false;
           g.userData.ring.material = s.hot ? hotMat : ringMat;
           g.userData.ring.rotation.y += s.hot ? 0.04 : 0;
         } else if (s.type === 'rope') {

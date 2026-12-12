@@ -46,6 +46,7 @@ export const COMBAT = {
   knockTime: 0.35, // a knock-back dies away over this long
   hitstop: 0.06, heavyHitstop: 0.11, parryHitstop: 0.14,
   buffer: 0.25, // a press this early still counts
+  airSkid: 0.3, // s a jump attack that lands slides to a stop over (the speed it flew at)
   softAim: 4.5, softArc: 75, lockRange: 16, lockKeep: 22,
   riposte: 2, // damage times this on a foe that is parried or staggered
   respawn: 2.6, foeVanish: 2.5, dummyUp: 1.5, // a felled foe stays gone until the hero's respawn or a reset
@@ -308,8 +309,16 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       case 'swing': {
         const s = a.spec; const { phase, u } = swingPhase(a);
         // the lunge: the windup's last half and the blow, easing off; not into the target
-        // in the air the body keeps its flight (no steering)
+        // in the air the body keeps its flight (no steering); landed in the blow, the flight's
+        // speed runs out over a short skid (not at once: off a hook's line that is fast)
         if (s.air && ch.mode === 'air') return { move: [0, 0] };
+        if (s.air) {
+          if (!a.skid) a.skid = { v: [ch.vel[0], ch.vel[2]], t: a.t };
+          const k = Math.max(0, 1 - (a.t - a.skid.t) / C.airSkid) ** 2;
+          let sv = [a.skid.v[0] * k, a.skid.v[1] * k]; const sp = hyp(sv[0], sv[1]);
+          if (sp > 0.01 && !groundAhead(f, Math.atan2(sv[0], sv[1]), Math.max(0.2, sp * 0.12))) sv = [0, 0];
+          return { drive: { vel: sv, yaw: a.yaw } };
+        }
         let v = 0;
         if (phase === 'windup' && u > 0.5) v = s.lunge;
         else if (phase === 'active') v = s.lunge * (1 - u * 0.5);
@@ -398,6 +407,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (cb.lock && input.lockSwitch) switchLock(Math.sign(input.lockSwitch));
     const lockYaw = cb.lock ? yawTo(ch.feet, cb.lock.ch.feet) : null;
 
+    // on a hook's line an attack lets go of it, with all its speed: the jump attack, in flight
+    if (ch.mode === 'pull' && input.attackPressed && H.freeze <= 0 && !H.act) ch.letGo?.();
     const a = H.act; const onGround = ch.mode === 'ground'; const inAir = ch.mode === 'air';
     if (!inAir) H.airSwung = false; // one jump attack a jump
     const recover = a?.kind === 'swing' && swingPhase(a).phase === 'recover';

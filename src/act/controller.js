@@ -12,8 +12,13 @@
 //                                   its level speed, no steering, no jumping or grabbing
 //   face: yaw                       keep facing this way and move any way (locked on): strafing
 //   speedCap: m/s                   no faster than this (guarding, charging a blow)
-// ch.pullTo(to, { speed, exit }): pulled in a straight line to `to` (the feet) at speed m/s, the
-// input aside; something in the way stops it there (it falls). Arrived, it leaves with velocity exit.
+// ch.pullTo(to, { speed, accel, exit }): pulled along the line to `to` (the feet), the input aside:
+// the speed along it builds at accel m/s^2 to speed m/s (from the speed it already had that way),
+// what it had across the line dies away. Something in the way stops it there (it falls). Arrived,
+// it leaves with velocity exit, or with the speed it has (exit 'carry': a ring in the air).
+// ch.letGo({ jump }): off the line on the way, with all its speed (pullEnd 'released'); jump, or a
+// jump pressed while on the line, adds a jump on top. The base lets go itself on jump (a jump)
+// and crouch; a jump just after letting go still counts (coyote).
 //
 // Units: meters, seconds, radians. Facing: yaw 0 looks toward +z, yaw 90deg toward +x.
 import { DEG } from './level.js';
@@ -415,8 +420,9 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
         if (low) { ch.buffer = 0; startMantle(low, 'vault'); return; }
       }
       if (!ch.crouch || setCrouch(false)) {
-        // one height for every jump, however long the button is held
-        ch.vel[1] = D.jumpV;
+        // one height for every jump, however long the button is held; just off a hook's line while
+        // going up fast, the jump adds to that
+        ch.vel[1] = Math.max(D.jumpV, ch.vel[1] + 0.5 * D.jumpV);
         ch.jumping = true; ch.buffer = 0; ch.coyote = 0; ch.peakY = ch.feet[1]; ch.jumpT = 0;
       }
     }
@@ -529,24 +535,43 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   function stepPull(dt) {
     const P = ch.pull; P.t += dt;
     const d = [P.to[0] - ch.feet[0], P.to[1] - ch.feet[1], P.to[2] - ch.feet[2]];
-    const l = Math.hypot(d[0], d[1], d[2]); const s = P.speed * dt;
-    const want = l <= s ? d : [d[0] / l * s, d[1] / l * s, d[2] / l * s];
+    const l = Math.hypot(d[0], d[1], d[2]);
+    const dir = l > 1e-6 ? [d[0] / l, d[1] / l, d[2] / l] : [0, 0, 0];
+    // along the line: from the speed it had that way, up to the pull's (faster than that it keeps);
+    // across it: dying away, so a line taken on the move bends the path round
+    let along = ch.vel[0] * dir[0] + ch.vel[1] * dir[1] + ch.vel[2] * dir[2];
+    const k = Math.exp(-P.sideDie * dt);
+    const side = [(ch.vel[0] - along * dir[0]) * k, (ch.vel[1] - along * dir[1]) * k, (ch.vel[2] - along * dir[2]) * k];
+    along = along >= P.speed ? along : Math.min(P.speed, Math.max(0, along) + P.accel * dt);
+    const vel = [dir[0] * along + side[0], dir[1] * along + side[1], dir[2] * along + side[2]];
+    const s = along * dt; const arriving = l <= s + 0.02;
+    const want = arriving ? d : [vel[0] * dt, vel[1] * dt, vel[2] * dt];
+    const wl = Math.hypot(want[0], want[1], want[2]);
     const res = kccMove(want);
     const moved = Math.hypot(res.m[0], res.m[1], res.m[2]);
-    ch.vel = [want[0] / dt, want[1] / dt, want[2] / dt];
+    ch.vel = vel;
     if (hyp(d[0], d[2]) > 0.3) turnToward([d[0] / hyp(d[0], d[2]), 0, d[2] / hyp(d[0], d[2])], 12, dt);
-    P.stuck = moved < Math.min(s, l) * 0.3 ? P.stuck + dt : 0;
-    const arrived = l <= s + 0.02 && moved > Math.min(s, l) * 0.5;
+    P.stuck = moved < wl * 0.3 ? P.stuck + dt : 0;
+    const arrived = arriving && moved > wl * 0.5;
     if (arrived || P.stuck > 0.1 || P.t > 4) {
-      ch.mode = 'air'; ch.vel = arrived ? [...P.exit] : [0, 0, 0]; ch.jumping = arrived; ch.jumpT = 0;
+      ch.mode = 'air'; ch.vel = !arrived ? [0, 0, 0] : P.exit === 'carry' ? vel : [...P.exit];
+      ch.jumping = arrived && P.exit !== 'carry'; ch.jumpT = 0; ch.coyote = arrived ? T.coyote : 0;
       ch.peakY = ch.feet[1]; ch.pullEnd = arrived ? 'arrived' : 'stopped'; ch.pull = null; ch.grabCool = 0;
     }
     probeGround();
   }
-  ch.pullTo = (to, { speed = 18, exit = [0, 0, 0] } = {}) => {
+  ch.pullTo = (to, { speed = 18, accel = 90, exit = [0, 0, 0] } = {}) => {
     if (ch.crouch) setCrouch(false);
-    ch.mode = 'pull'; ch.pull = { to: [...to], speed, exit: [...exit], t: 0, stuck: 0 }; ch.pullEnd = null;
-    ch.hang = null; ch.mantle = null; ch.climb = null; ch.jumping = false; ch.grounded = false; ch.onMover = null; ch.vel = [0, 0, 0];
+    ch.mode = 'pull'; ch.pull = { to: [...to], speed, accel, sideDie: 8, exit: exit === 'carry' ? 'carry' : [...exit], t: 0, stuck: 0 }; ch.pullEnd = null;
+    // the speed it had comes along (stepPull turns it onto the line)
+    ch.hang = null; ch.mantle = null; ch.climb = null; ch.jumping = false; ch.grounded = false; ch.onMover = null;
+  };
+  ch.letGo = ({ jump = false } = {}) => {
+    if (ch.mode !== 'pull') return false;
+    ch.mode = 'air'; ch.pull = null; ch.pullEnd = 'released'; ch.grabCool = 0;
+    ch.peakY = ch.feet[1]; ch.jumping = false; ch.jumpT = 0; ch.coyote = T.coyote;
+    if (jump) { const jv = derived(T).jumpV; ch.vel[1] = Math.max(jv, ch.vel[1] + 0.5 * jv); ch.jumping = true; ch.coyote = 0; ch.buffer = 0; }
+    return true;
   };
 
   // ---------------------------------------------------------------- tick
@@ -573,6 +598,9 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     const surface = phys.waterAt([ch.feet[0], ch.feet[1] + 0.05, ch.feet[2]]);
     ch.water = surface; ch.depth = surface != null ? surface - ch.feet[1] : 0;
 
+    // on a hook's line: jump lets go with a jump on top, crouch lets go
+    if (ch.mode === 'pull' && intent.jumpPressed) ch.letGo({ jump: true });
+    else if (ch.mode === 'pull' && intent.crouchPressed) ch.letGo();
     if (ch.mode === 'pull') stepPull(dt);
     else if (ch.mode === 'mantle') stepMantle(dt);
     else if (ch.mode === 'hang') stepHang(intent, dt);
