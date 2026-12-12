@@ -89,6 +89,8 @@ export function createCards({ phys, level, hero, combat = null, tune = {} }) {
       return true;
     },
     cancel() { open = null; },
+    /** The level as it starts: no cards held, every altar unused. */
+    reset() { modifiers.clear(); open = null; events.length = 0; for (const a of altars) { a.used = 0; a.was = stateOf(a); } },
     text() {
       const held = modifiers.list.map((m) => m.name).join('、');
       return held ? `卡：<b>${held}</b>` : near() ? '卡：走到选卡台前按 F 选一张' : '';

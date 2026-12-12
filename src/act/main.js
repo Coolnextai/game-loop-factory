@@ -57,10 +57,11 @@ const flags = { 慢放: false, 暂停: false, 碰撞体: false };
 let prevFeet = [...ch.feet];
 const prevOf = new Map(cb.fighters.map((f) => [f, [...f.ch.feet]]));
 
-// going somewhere starts the fights there afresh; getting knocked down brings the hero back there
-function fresh(at, yaw) {
+// going somewhere: the hero comes back there when knocked down, full; foes standing go home, healed;
+// felled foes stay felled until the level is reset (R: revive)
+function fresh(at, yaw, revive = false) {
   cb.respawnAt = { at: [...at], yaw };
-  cb.resetFoes();
+  cb.resetFoes(revive);
   Object.assign(cb.hero, { hp: cb.hero.hpMax, stamina: cb.hero.staminaMax, act: null, guard: false, armed: false, calmT: 0 });
   cb.lock = null;
   for (const f of cb.fighters) prevOf.set(f, [...f.ch.feet]);
@@ -76,7 +77,7 @@ function goTo(id) {
   hud.flash(v.name);
 }
 // home: the level as it starts, mechanisms too (doors shut, keys and crates back)
-function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); fresh(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
+function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); fresh(level.spawn, level.spawnYaw, true); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 // (scripts: another level, e.g. a dungeon, by reloading the page on it)
 const levels = [];
 const openLevel = (id) => { location.hash = `level=${id}`; location.reload(); };

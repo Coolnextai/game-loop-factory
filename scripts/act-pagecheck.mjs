@@ -239,6 +239,10 @@ try {
     await p.keyboard.press('Backquote'); await p.waitForTimeout(200);
     check(await f.locator('.feel').isVisible(), 'desktop frame: ` opens the feel panel');
     await p.keyboard.press('Backquote'); await p.waitForTimeout(150);
+    // R: the level as it starts (every module reset: the cards module with them)
+    await p.keyboard.press('KeyR'); await p.waitForTimeout(300);
+    const home = await f.evaluate(() => { const a = window.__act; return { at: a.ch.feet.map((v) => +v.toFixed(1)), d: Math.hypot(a.ch.feet[0] - a.level.spawn[0], a.ch.feet[2] - a.level.spawn[2]) }; });
+    check(home.d < 1.5, `desktop frame: R goes back to the start (${home.at})`);
   }
   check(errs.length === 0, `no page errors${errs.length ? `: ${errs.join(' | ')}` : ''}`);
 } finally {

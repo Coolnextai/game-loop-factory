@@ -49,7 +49,7 @@ export const COMBAT = {
   airSkid: 0.3, // s a jump attack that lands slides to a stop over (the speed it flew at)
   softAim: 4.5, softArc: 75, lockRange: 16, lockKeep: 22,
   riposte: 2, // damage times this on a foe that is parried or staggered
-  respawn: 2.6, foeVanish: 2.5, dummyUp: 1.5, // a felled foe stays gone until the hero's respawn or a reset
+  respawn: 2.6, foeVanish: 2.5, dummyUp: 1.5, // a felled foe stays gone until the level is reset (R)
   foeWindup: 1, // the foes' windups (their warning) times this: below 1 they are quicker to read
 };
 
@@ -640,10 +640,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const r = cb.respawnAt;
     H.ch.teleport(r.at, r.yaw);
     Object.assign(H, { hp: H.hpMax, stamina: H.staminaMax, act: null, guard: false, freeze: 0, armed: false, calmT: 0 });
-    for (const f of foes) resetFoe(f);
+    // a felled foe stays felled (the rooms the hero cleared stay cleared); those standing go home, healed
+    for (const f of foes) if (!felled(f)) resetFoe(f);
     arrows.length = 0; cb.lock = null;
     emit('respawn', { to: H.id });
   }
+  const felled = (f) => f.gone || (f.act?.kind === 'down' && !f.def.rooted);
   function resetFoe(f) {
     f.ch.collider.setEnabled(true);
     f.ch.teleport(f.home, f.homeYaw);
@@ -739,7 +741,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     lock: cb.lock ? cb.lock.id : null, armed: H.armed,
   });
 
-  cb.resetFoes = () => { for (const f of foes) resetFoe(f); arrows.length = 0; };
+  /** Foes back home, healed; revive: the felled ones too (the level as it starts). */
+  cb.resetFoes = (revive = true) => { for (const f of foes) if (revive || !felled(f)) resetFoe(f); arrows.length = 0; };
   // the hero back at the last checkpoint with everything reset, as after falling down (a module: drowning)
   cb.respawn = () => respawnAll();
   H.ch.onDrown = () => {}; // the step above brings it back

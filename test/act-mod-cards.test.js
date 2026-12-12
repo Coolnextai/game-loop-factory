@@ -247,3 +247,15 @@ test('roguelike dungeons DeepSeek wrote (docs/data/rogue/run1): nothing solid st
     assert.ok(res.ok, `${id}: ${res.steps.filter((x) => !x.ok).map((x) => `${x.do} ${x.id ?? x.link}`).join(', ')}`);
   }
 });
+
+test('the level reset (R) takes the cards back and makes every altar new', () => {
+  const sc = makeScene(R, flat([{ kind: 'altar', id: 'al', at: [0, 0, 2], once: true }]), { combat: true });
+  const cm = cardsOf(sc);
+  run(sc, 0.3); run(sc, 1 / 60, () => ({ talk: true })); run(sc, 1 / 60);
+  assert.ok(cm.choose(1));
+  assert.equal(cm.states().al, 'spent');
+  for (const m of sc.mods) m.reset();
+  assert.deepEqual(cm.readout().cards, []);
+  assert.equal(sc.ch.T.apexTime, MOVE.apexTime);
+  assert.equal(cm.states().al, 'ready');
+});
