@@ -7,6 +7,7 @@
   "vault": 1.95,
   "climbOnto": 3.48,
   "swimOut": 0.89,
+  "diveDist": 27.63,
   "hookGap": 12.86,
   "hookUp": 15.64,
   "roll": 2.48,
@@ -15,6 +16,7 @@
   "height": 1.8,
   "crouchHeight": 1.1,
   "swimDepth": 1.2,
+  "breath": 8,
   "speeds": {
     "walk": 2.2,
     "run": 5.5,

@@ -50,6 +50,8 @@ export function createMechs(phys, level, { hero, combat = null, tune = {} } = {}
   let pending = []; // what blows did during the fight's step, reported with this step's events
   const emit = (type, m, more = {}) => events.push({ type, id: m.id, name: m.name, ...more });
   const respawnAt = combat ? null : { at: [...level.spawn], yaw: level.spawnYaw };
+  // drowned (controller.js) with no fight to bring it back: back at the last checkpoint or the start
+  if (!combat) hero.onDrown = () => { hero.teleport(respawnAt.at, respawnAt.yaw); pending.push({ type: 'drown', text: '淹没了' }); };
 
   for (const m of list) {
     if (m.by) for (const id of m.by) if (!byId.has(id)) throw new Error(`door ${m.id}: no switch or plate called ${id}`);

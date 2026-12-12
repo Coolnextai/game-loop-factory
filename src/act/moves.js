@@ -89,6 +89,7 @@ export const MOVES = [
   { id: 'climb', group: '攀爬', name: '攀墙', dur: 2, loop: true, at: (t) => calm('climb', 0, { t, dist: t * 1.1, up: 1, armed: false }) },
   { id: 'swim', group: '水里', name: '游泳', dur: 2.7, loop: true, at: (t) => calm('swim', 2.4, { t, armed: false }) },
   { id: 'tread', group: '水里', name: '踩水', dur: 3.3, loop: true, at: (t) => calm('tread', 0, { t, armed: false }) },
+  { id: 'dive', group: '水里', name: '潜水（往下）', dur: 2.7, loop: true, at: (t) => calm('dive', 1.2, { t, vy: -2.2, pitch: 1.07, armed: false }) },
   // the hero's blows
   oneBlow('combo1', '第一击', C3[0]),
   oneBlow('combo2', '第二击', C3[1], { step: 1 }),

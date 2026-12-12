@@ -120,7 +120,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   });
   // water: a unit box scaled to the volume each frame (a tide moves the surface: mods/tide.js)
   const waters = level.waters.map((w) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#3d86c6', transparent: true, opacity: 0.35, depthWrite: false }));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#3d86c6', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
     scene.add(m); return { w, m };
   });
   const updateWaters = () => {

@@ -190,8 +190,9 @@ export function createHook({ phys, level, hero, combat = null, mechs = null, tun
 }
 
 export const MOD = {
-  id: 'hook', name: '钩索', level: 'mod-hook',
-  // a level with the hook in it (a key called hook) or a ring
-  uses: (level) => level.mechs.some((m) => m.kind === 'key' && m.id === HOOK.item) || level.spots.some((s) => s.kind === 'ring'),
-  create: (ctx) => createHook(ctx),
+  id: 'hook', name: '钩索',
+  // a level that gives the hero the hook from the start (the test field), has it to pick up (a key
+  // called hook) or has a ring
+  uses: (level) => level.give.includes(HOOK.item) || level.mechs.some((m) => m.kind === 'key' && m.id === HOOK.item) || level.spots.some((s) => s.kind === 'ring'),
+  create: (ctx) => createHook({ ...ctx, given: ctx.level.give.includes(HOOK.item) }),
 };

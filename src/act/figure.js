@@ -174,7 +174,7 @@ export function createFigure(lib, opts = {}) {
   const st = {
     phase: 0, crouchPhase: 0, key: '', keyT: 0, fade: null, fadeFrom: newPose(n), last: newPose(n),
     tail: null, blowEnd: null, lastFight: null,
-    fit: { l: 0, r: 0, drop: 0 }, swim: 0, strafe: 0, hurtSide: 1,
+    fit: { l: 0, r: 0, drop: 0 }, swim: 0, strafe: 0, pitch: 0, hurtSide: 1,
   };
   const out = newPose(n); const a1 = newPose(n); const a2 = newPose(n); const a3 = newPose(n); const a4 = newPose(n); const procPose = newPose(n);
   copyPose(st.last, rest);
@@ -264,6 +264,12 @@ export function createFigure(lib, opts = {}) {
         sample(c, st.swim * c.dur, p, true); p.p[2] += WATERLINE; return 'swim';
       }
       case 'tread': sample(clip('Swim_Idle_Loop'), st.keyT, p, true); p.p[2] += WATERLINE; return 'tread';
+      case 'dive': {
+        // under water: the stroke kept going (slower at rest), the body pitched by additive()
+        const c = clip('Swim_Fwd_Loop'); const v = Math.hypot(sp, anim.vy || 0);
+        st.swim += dt * Math.max(0.45, v / Math.max(0.5, speedOf('Swim_Fwd_Loop')));
+        sample(c, st.swim * c.dur, p, true); p.p[2] += WATERLINE * 0.6; return 'dive';
+      }
       default: copyPose(p, procPose); return `proc:${pose}`;
     }
   }
@@ -365,6 +371,9 @@ export function createFigure(lib, opts = {}) {
       if (Math.abs(bank) > 1e-3) { turn(p, PEL, rx.setFromAxisAngle(v2.set(0, 0, 1), bank)); fk(p); }
       if (Math.abs(lean) > 1e-3) { turn(p, I.spine_01, rx.setFromAxisAngle(v2.set(1, 0, 0), lean)); fk(p); }
     } else st.strafe *= Math.exp(-dt * 10);
+    // under water: nose down diving, head up rising (controller.js: anim.pitch; the swim clip is already a flat crawl)
+    st.pitch += ((key === 'dive' ? anim.pitch || 0 : 0) - st.pitch) * (1 - Math.exp(-dt * 6));
+    if (Math.abs(st.pitch) > 1e-3) { turn(p, PEL, rx.setFromAxisAngle(v2.set(1, 0, 0), st.pitch)); fk(p); }
     // a blow from the side or behind: the trunk thrown away from it, the head after
     const f = anim.fight;
     if (f && (f.pose === 'hurt' || f.pose === 'block') && f.dir != null) {

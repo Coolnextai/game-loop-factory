@@ -1,10 +1,11 @@
 // Gameplay modules: data in a level plus a little code, hooked onto the base
 // (the hero, the fight, the mechanisms) through step(dt) and their events.
-// Each has its own tests and a small level that proves it (levels/mod-<id>.json);
-// none is in the test field, which proves the base's atomic abilities only
-// (docs/14 §8, docs/16, docs/17).
+// Each has its own tests and a section of the test field that proves it there,
+// next to the base's atomic abilities and with them (docs/14 §8, docs/17): the
+// hook is the hero's from the start there (level give), the tide pool is one
+// more pool.
 //
-// A module: { id, name, level, uses(level), create({ phys, level, hero, combat, mechs }) }
+// A module: { id, name, uses(level), create({ phys, level, hero, combat, mechs }) }
 // and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()? }.
 // intent: the buttons a module may use (hook held, hookPressed, hookReleased) and aim ({ from, dir }:
 // the line through the crosshair) or aimAt (a point, for the headless player).

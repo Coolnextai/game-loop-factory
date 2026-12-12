@@ -150,3 +150,15 @@ test('the guard raises the blade: the right hand comes up to the chest', () => {
   for (let t = 0; t < 0.5; t += DT) fig.update({ pose: 'idle', speed: 0, t, armed: true, fight: { pose: 'guard', t } }, DT, { pos: [0, 0, 0], yaw: 0, ground: flat });
   assert.ok(fig.joint('hand_r').y > 1.1, `the hand is at ${fig.joint('hand_r').y.toFixed(2)} m`);
 });
+
+test('under water the body lies flat swimming level and goes head first diving (from behind a flat body looks upright)', () => {
+  const at = (pitch, vy) => {
+    const fig = createFigure(lib, { weapon: 'blade' });
+    for (let i = 0; i < 120; i++) fig.update({ pose: 'dive', pitch, speed: 2.4, vy, t: i * DT, acc: 0, turn: 0, armed: false }, DT, null);
+    return { head: fig.joint('Head'), pelvis: fig.joint('pelvis'), foot: fig.joint('foot_l') };
+  };
+  const level = at(0, 0);
+  assert.ok(level.head.z - level.foot.z > 0.8 && Math.abs(level.head.y - level.foot.y) < 0.5, `flat: head ${level.head.toArray()} foot ${level.foot.toArray()}`);
+  const down = at(0.7, -2.2);
+  assert.ok(down.head.y < down.pelvis.y - 0.2 && down.foot.y > down.pelvis.y, `head first: head ${down.head.y.toFixed(2)} pelvis ${down.pelvis.y.toFixed(2)} foot ${down.foot.y.toFixed(2)}`);
+});

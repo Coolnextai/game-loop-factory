@@ -80,6 +80,20 @@ export function measureAbilities(R, tune = {}) {
     return walkTo(pieces, [0, 0, 0], 4, forward).feet[1] > 3 + h - 0.05;
   }, 0.02);
 
+  // diving (crouch held, sprinting ahead) in water 4 m deep: how far the hero gets from where its
+  // head went under to where its breath ran out
+  const diveDist = (() => {
+    const sc = makeScene(R, level([{ kind: 'water', at: [0, 0, 40], size: [10, 4, 100] }]), { at: [0, 2.6, 0], yaw: 0, tune });
+    let from = null; let to = null;
+    for (let i = 0; i < 60 * 30 && to == null; i++) {
+      const before = [...sc.ch.feet];
+      run(sc, 1 / 60, () => ({ move: [0, 1], sprint: true, crouch: true }));
+      if (from == null && sc.ch.headUnder) from = before[2];
+      if (sc.ch.drowned) to = before[2];
+    }
+    return Math.round((to - from) * 100) / 100;
+  })();
+
   // the hook (mods/hook.js), picked up where the hero stands, shot (a tap) at the face of a far edge
   // 0.3 m under its top: the widest gap crossed from 1 m back from the near edge (both 1 m high), and
   // the highest wall gone up from 1.5 m out
@@ -100,8 +114,8 @@ export function measureAbilities(R, tune = {}) {
   const T = makeScene(R, level([]), { tune }).ch.T;
   return {
     stepUp: step, maxSlope: slope, jumpHeight: jumpHigh,
-    runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb, swimOut, roll, rollRun, reach, hookGap, hookUp,
-    height: T.height, crouchHeight: T.crouchHeight, swimDepth: T.swimDepth,
+    runGap: gap(false), sprintGap: gap(true), vault, climbOnto: climb, swimOut, diveDist, roll, rollRun, reach, hookGap, hookUp,
+    height: T.height, crouchHeight: T.crouchHeight, swimDepth: T.swimDepth, breath: T.breath,
     speeds: { walk: T.walk, run: T.run, sprint: T.sprint, crouch: T.crouchSpeed, swim: T.swim, climb: T.climb },
   };
 }
@@ -109,7 +123,9 @@ export function measureAbilities(R, tune = {}) {
 export const ABILITY_NAMES = {
   stepUp: ['直接走上的台阶', 'm'], maxSlope: ['能走上的坡', '°'], jumpHeight: ['原地跳高', 'm'],
   runGap: ['跑跳过的沟', 'm'], sprintGap: ['冲刺跳过的沟', 'm'], vault: ['一跳翻上的矮墙', 'm'], climbOnto: ['跳起扒边再爬上的墙', 'm'], swimOut: ['游泳时爬得上的岸（高出水面）', 'm'],
+  diveDist: ['憋一口气潜过的距离（冲刺游）', 'm'],
   hookGap: ['用钩索拉过的沟', 'm'], hookUp: ['用钩索拉上的墙', 'm'],
   roll: ['站着翻滚一次的距离', 'm'], rollRun: ['跑动中翻滚一次的距离（滚完接着跑）', 'm'], reach: ['站着出第一刀能砍到的敌人（到它中心）', 'm'],
   height: ['身高', 'm'], crouchHeight: ['蹲下高度（能钻的洞要高过它）', 'm'], swimDepth: ['水深超过它就游泳', 'm'],
+  breath: ['憋气', 's'],
 };

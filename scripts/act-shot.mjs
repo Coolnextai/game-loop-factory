@@ -2,8 +2,8 @@
 // plus a few moves, the fight and the mechanisms corridor played with real key presses.
 //   node scripts/act-shot.mjs <out dir> [--level gym] [--scale 1] [--only id,id|moves|fight|mechs]
 //   node scripts/act-shot.mjs <out dir> --level dungeons --only dungeon|dungeons
-//   node scripts/act-shot.mjs <out dir> --level mod-tide --only tide
-//   node scripts/act-shot.mjs <out dir> --level mod-hook --only hook
+//   node scripts/act-shot.mjs <out dir> --only tide      (the tide pool in the test field, diving)
+//   node scripts/act-shot.mjs <out dir> --only hook      (the hook course in the test field)
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -142,36 +142,41 @@ if (!only?.length || only.includes('mechs')) {
   console.log('goal reached:', await page.evaluate(() => window.__act.mx.byId.get('gym-goal').done));
 }
 if (only?.includes('tide')) {
-  // the tide module's level (--level mod-tide), with key presses: low and high water, swimming out at
-  // high water and climbing onto the island for the key, the tunnel at low water, its door, the goal;
-  // then the hero caught in the tunnel as the water comes in (holding its breath). The clock is jumped.
+  // the tide pool in the test field, with key presses: low and high water; at high water swum to the
+  // wall across it and out onto its top; at low water through its tunnel on foot; at high water
+  // diving through the tunnel (C held); caught in the tunnel as the water comes in. The clock is jumped.
   const put = (at, yaw) => page.evaluate(([p, y]) => { window.__act.ch.teleport(p, y); }, [at, yaw]);
   const cam = (yaw, pitch, dist) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
   const until = (fn, ms = 8000) => page.waitForFunction(fn, null, { timeout: ms });
-  const clock = (t) => page.evaluate((x) => window.__act.mods[0].setTime(x), t);
+  const clock = (t) => page.evaluate((x) => window.__act.mods.find((m) => m.id === 'tide').setTime(x), t);
   await page.evaluate(() => { window.__act.cam.C.maxDist = 40; });
-  await goTo('bay'); await page.keyboard.press('KeyR'); await clock(0); await put([2.5, 0, -1.2], 0); await cam(-0.35, 0.18, 7); await wait(500); await shot('tide-low');
+  await goTo('tide'); await clock(0); await put([-40, 0, -1.5], 0); await cam(-0.45, 0.35, 12); await wait(500); await shot('tide-low');
   await clock(20); await wait(400); await shot('tide-high');
   await page.evaluate(() => { window.__act.cam.C.maxDist = 12; });
-  await put([0, 0, -0.8], 0); await cam(0, 0.3, 6); await wait(300);
+  await put([-50, 0, -0.6], 0); await cam(0, 0.3, 6); await wait(300);
   await page.keyboard.down('KeyW');
   await until(() => window.__act.ch.mode === 'swim'); await wait(900); await shot('tide-swim');
-  await until(() => ['mantle', 'hang'].includes(window.__act.ch.mode) || window.__act.ch.feet[1] > -0.1, 10000); await wait(150); await shot('tide-climb');
-  await until(() => window.__act.mx.keys.size > 0, 8000); await page.keyboard.up('KeyW'); await cam(0.6, 0.3, 6); await wait(300); await shot('tide-key');
-  await clock(0); await put([0, -4.5, 19], 0); await cam(0, 0.2, 6); await wait(400);
+  await until(() => window.__act.ch.feet[1] > -0.1 && window.__act.ch.feet[2] > 10, 10000); await page.keyboard.up('KeyW'); await cam(0.7, 0.3, 6); await wait(300); await shot('tide-wall-top');
+  // (W goes where the view looks: the view straight along the way while walking)
+  await clock(0); await put([-45, -4.5, 8], 0); await cam(0, 0.15, 5); await wait(400);
   await page.keyboard.down('KeyW');
-  await until(() => window.__act.mx.byId.get('tide-door').drop > 1.5, 8000); await shot('tide-door');
-  await until(() => window.__act.mx.byId.get('tide-goal').done, 10000).catch(() => {}); await page.keyboard.up('KeyW');
-  await cam(Math.PI + 0.5, 0.35, 6); await wait(400); await shot('tide-goal');
-  console.log('tide goal reached:', await page.evaluate(() => window.__act.mx.byId.get('tide-goal').done));
-  await clock(14); await put([0, -4.5, 30], 0); await cam(Math.PI - 0.7, 0.15, 5); await wait(1800); await shot('tide-under');
+  await until(() => window.__act.ch.feet[2] > 12.5, 6000); await page.keyboard.up('KeyW'); await cam(Math.PI + 0.3, 0.1, 4); await wait(200); await shot('tide-tunnel');
+  console.log('through the tunnel at low water, at z', (await page.evaluate(() => window.__act.ch.feet[2])).toFixed(1));
+  // diving in open water (C held: nose down), seen from the side; then on through the tunnel
+  await clock(20); await put([-45, -1.8, 5], 0); await cam(-Math.PI / 2, 0.05, 6); await wait(400);
+  await page.keyboard.down('KeyC'); await wait(650); await shot('tide-dive');
+  await cam(0, 0.2, 6); await wait(300); await page.keyboard.down('KeyW');
+  await until(() => window.__act.ch.feet[2] > 12, 6000); await shot('tide-dive-tunnel');
+  await until(() => window.__act.ch.feet[2] > 17.5, 6000); await page.keyboard.up('KeyW'); await page.keyboard.up('KeyC');
+  console.log('dived through the tunnel at high water:', JSON.stringify(await page.evaluate(() => ({ z: +window.__act.ch.feet[2].toFixed(1), under: +window.__act.ch.under.toFixed(1) }))));
+  await clock(14); await put([-45, -4.5, 14], 0); await cam(Math.PI - 0.7, 0.15, 5); await wait(1800); await shot('tide-under');
 }
 if (only?.includes('hook')) {
-  // the hook module's level (--level mod-hook), with key presses: the gap seen from the start, the hook
-  // picked up down the side path; X held: the view over the shoulder, the crosshair on the far edge
-  // (green), let go: mid-pull, across; the dark wall (grey); the wall, up it by its edge; the wide gap
-  // three ways: flown past the ring in the air, a jump off the line, on to the far edge aimed on the line
-  // (slowed down); a slide into a hook across the gap; the goal
+  // the hook course in the test field (the hero has the hook from the start), with key presses: the gap
+  // seen from its anchor; X held: the view over the shoulder, the crosshair on the far edge (green), let
+  // go: mid-pull, across; the dark wall (grey); the wall, up it by its edge; the wide gap three ways:
+  // flown past the ring in the air, a jump off the line, on to the far edge aimed on the line (slowed
+  // down); a slide into a hook across the gap
   const put = (at, yaw) => page.evaluate(([p, y]) => { window.__act.ch.teleport(p, y); }, [at, yaw]);
   const cam = (yaw, pitch, dist) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
   const until = (fn, ms = 8000) => page.waitForFunction(fn, null, { timeout: ms });
@@ -187,58 +192,53 @@ if (only?.includes('hook')) {
     return t && { ok: t.ok, kind: t.kind, why: t.why };
   }, p);
   const z = () => window.__act.ch.feet[2];
-  await goTo('hook'); await page.keyboard.press('KeyR'); await cam(0, 0.32, 7); await wait(500); await shot('hook-start');
-  await put([-19, 0, 0], -Math.PI / 2); await cam(-Math.PI / 2, 0.3, 5); await wait(200);
-  await page.keyboard.down('KeyW'); await until(() => window.__act.mx.keys.has('hook')); await page.keyboard.up('KeyW');
-  await cam(-Math.PI / 2 + 0.9, 0.3, 5); await wait(300); await shot('hook-item');
+  await goTo('hook'); await cam(0, 0.32, 7); await wait(500); await shot('hook-start');
   // the gap: X held, the crosshair on the far edge's face; let go
-  await put([0, 0, 6.5], 0); await cam(0, 0.25, 5); await wait(300);
-  await page.keyboard.down('KeyX'); console.log('aimed at the far edge:', JSON.stringify(await aim([0, -0.3, 17]))); await wait(150); await shot('hook-aim');
+  await put([0, 0, 50.5], 0); await cam(0, 0.25, 5); await wait(300);
+  await page.keyboard.down('KeyX'); console.log('aimed at the far edge:', JSON.stringify(await aim([0, -0.3, 61]))); await wait(150); await shot('hook-aim');
   await page.keyboard.up('KeyX'); await until(() => window.__act.ch.mode === 'pull'); await wait(250); await shot('hook-pull');
   await until(() => window.__act.ch.mode === 'ground', 4000); await wait(300); await cam(Math.PI, 0.3, 6); await wait(300); await shot('hook-across');
   // the dark wall does not hold
-  await put([0, 0, 0], Math.PI / 2); await cam(Math.PI / 2, 0.2, 5); await wait(300);
-  await page.keyboard.down('KeyX'); console.log('aimed at the dark wall:', JSON.stringify(await aim([7, 3, 2]))); await wait(150); await shot('hook-nohook'); await page.keyboard.up('KeyX'); await wait(300);
+  await put([0, 0, 44], Math.PI / 2); await cam(Math.PI / 2, 0.2, 5); await wait(300);
+  await page.keyboard.down('KeyX'); console.log('aimed at the dark wall:', JSON.stringify(await aim([7, 3, 46]))); await wait(150); await shot('hook-nohook'); await page.keyboard.up('KeyX'); await wait(300);
   // the wall, by the face under its top
-  await put([0, 0, 26.5], 0); await cam(0, 0.1, 5); await wait(300);
-  await page.keyboard.down('KeyX'); console.log('aimed at the wall\'s edge:', JSON.stringify(await aim([0, 7.7, 30]))); await wait(150); await shot('hook-wall-aim');
+  await put([0, 0, 70.5], 0); await cam(0, 0.1, 5); await wait(300);
+  await page.keyboard.down('KeyX'); console.log('aimed at the wall\'s edge:', JSON.stringify(await aim([0, 7.7, 74]))); await wait(150); await shot('hook-wall-aim');
   await page.keyboard.up('KeyX'); await until(() => window.__act.ch.mode === 'pull'); await wait(220); await cam(0.9, 0.1, 8); await shot('hook-up');
   await until(() => window.__act.ch.mode === 'ground', 4000); await wait(300);
   await cam(Math.PI * 0.75, 0.5, 9); await wait(400); await shot('hook-top');
   // the wide gap: the ring in the air. Flown past with the speed (no other press), from the side
-  await put([0, 8, 35.8], 0); await cam(0.15, -0.05, 6); await wait(300);
-  await page.keyboard.down('KeyX'); console.log('aimed at the ring:', JSON.stringify(await aim([0, 12.5, 46]))); await wait(150); await shot('hook-ring-aim');
+  await put([0, 8, 79.8], 0); await cam(0.15, -0.05, 6); await wait(300);
+  await page.keyboard.down('KeyX'); console.log('aimed at the ring:', JSON.stringify(await aim([0, 12.5, 90]))); await wait(150); await shot('hook-ring-aim');
   await page.keyboard.up('KeyX'); await until(() => window.__act.ch.mode === 'pull'); await cam(Math.PI / 2, 0.05, 14);
-  await until(() => window.__act.ch.feet[2] > 43.5, 3000); await shot('hook-fling-pull');
-  await until(() => window.__act.ch.feet[2] > 50, 3000); await shot('hook-fling-air');
+  await until(() => window.__act.ch.feet[2] > 87.5, 3000); await shot('hook-fling-pull');
+  await until(() => window.__act.ch.feet[2] > 94, 3000); await shot('hook-fling-air');
   await until(() => window.__act.ch.mode === 'ground', 4000); await wait(200); await shot('hook-fling-land');
   console.log('flung across to z', (await page.evaluate(z)).toFixed(1));
   // again, with a jump just before the ring: higher and farther
-  await put([0, 8, 35.8], 0); await cam(0.15, -0.05, 6); await wait(300);
-  await page.keyboard.down('KeyX'); await aim([0, 12.5, 46]); await page.keyboard.up('KeyX');
+  await put([0, 8, 79.8], 0); await cam(0.15, -0.05, 6); await wait(300);
+  await page.keyboard.down('KeyX'); await aim([0, 12.5, 90]); await page.keyboard.up('KeyX');
   await until(() => window.__act.ch.mode === 'pull'); await cam(Math.PI / 2, 0.05, 14);
-  await until(() => window.__act.ch.feet[2] > 44, 3000); await page.keyboard.press('Space');
-  await until(() => window.__act.ch.feet[2] > 50, 3000); await shot('hook-jump-air');
+  await until(() => window.__act.ch.feet[2] > 88, 3000); await page.keyboard.press('Space');
+  await until(() => window.__act.ch.feet[2] > 94, 3000); await shot('hook-jump-air');
   await until(() => window.__act.ch.mode === 'ground', 4000);
   console.log('jumped off the line, landed at z', (await page.evaluate(z)).toFixed(1));
   // and on to the far edge: on the line, X held (time slows), the crosshair on it, let go
-  await put([0, 8, 35.8], 0); await cam(0.15, -0.05, 6); await wait(300);
-  await page.keyboard.down('KeyX'); await aim([0, 12.5, 46]); await page.keyboard.up('KeyX');
-  await until(() => window.__act.ch.mode === 'pull'); await until(() => window.__act.ch.feet[2] > 41.5, 3000);
-  await page.keyboard.down('KeyX'); console.log('on the line, aimed at the far edge:', JSON.stringify(await aim([0, 7.7, 54]))); await shot('hook-chain-next');
+  await put([0, 8, 79.8], 0); await cam(0.15, -0.05, 6); await wait(300);
+  await page.keyboard.down('KeyX'); await aim([0, 12.5, 90]); await page.keyboard.up('KeyX');
+  await until(() => window.__act.ch.mode === 'pull'); await until(() => window.__act.ch.feet[2] > 85.5, 3000);
+  await page.keyboard.down('KeyX'); console.log('on the line, aimed at the far edge:', JSON.stringify(await aim([0, 7.7, 98]))); await shot('hook-chain-next');
   await page.keyboard.up('KeyX'); await wait(250); await cam(Math.PI / 2, 0.1, 12); await shot('hook-chain-pull');
   await until(() => window.__act.ch.mode === 'ground', 6000); await cam(0, 0.3, 6); await wait(100);
   console.log('chained to the far edge, at z', (await page.evaluate(z)).toFixed(1));
-  await page.keyboard.down('KeyW'); await until(() => window.__act.mx.byId.get('hook-goal').done, 6000).catch(() => {}); await page.keyboard.up('KeyW');
-  await cam(Math.PI * 0.75, 0.5, 9); await wait(400); await shot('hook-goal');
-  console.log('hook goal reached:', await page.evaluate(() => window.__act.mx.byId.get('hook-goal').done));
+  await cam(Math.PI * 0.75, 0.5, 9); await wait(400); await shot('hook-end');
   // a slide into a hook: a sprint at the gap, C (a slide), X at the far edge on the way
-  await put([0, 0, -7], 0); await cam(0, 0.25, 5); await wait(300);
+  await put([0, 0, 35.5], 0); await cam(0, 0.25, 5); await wait(300);
   await page.keyboard.down('KeyW'); await page.keyboard.down('ShiftLeft');
-  await until(() => window.__act.ch.feet[2] > -1, 3000); await page.keyboard.down('KeyC');
+  await until(() => window.__act.ch.feet[2] > 41.5, 3000); await page.keyboard.down('KeyC');
   await until(() => !!window.__act.ch.powerSlide, 2000); await wait(150); await cam(Math.PI / 2, 0.15, 7); await shot('slide');
   await page.keyboard.up('ShiftLeft'); await page.keyboard.up('KeyW');
-  await page.keyboard.down('KeyX'); console.log('sliding, aimed at the far edge:', JSON.stringify(await aim([0, -0.3, 17])));
+  await page.keyboard.down('KeyX'); console.log('sliding, aimed at the far edge:', JSON.stringify(await aim([0, -0.3, 61])));
   await page.keyboard.up('KeyX'); await page.keyboard.up('KeyC');
   await until(() => window.__act.ch.mode === 'pull', 2000); await wait(120); await cam(Math.PI / 2, 0.15, 9); await shot('slide-hook');
   await until(() => window.__act.ch.mode === 'ground', 4000);

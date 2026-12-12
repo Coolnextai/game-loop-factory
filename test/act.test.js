@@ -111,6 +111,67 @@ test('hero: swims in deep water with the head out, wades in shallow, climbs out 
   assert.equal(sh.ch.mode, 'ground'); assert.ok(sh.ch.depth > 0.45, 'wading on the shelf');
 });
 
+/** Water 5 m deep over a floor, 40 m long; the hero floating at its surface (y 5). */
+const deep = (extra = []) => ({
+  name: 'deep', spawn: [0, 0, -6], killY: -20,
+  pieces: [{ kind: 'box', at: [0, -1, 10], size: [30, 1, 60] }, { kind: 'water', at: [0, 0, 20], size: [10, 5, 40] }, ...extra],
+});
+
+test('hero: dives with crouch held, rises with jump held, floats back up with neither; the body points the way it swims', () => {
+  const sc = makeScene(R, deep(), { at: [0, 3.6, 5] });
+  run(sc, 0.5);
+  assert.equal(sc.ch.mode, 'swim'); near(sc.ch.feet[1], 5 - sc.ch.T.floatDepth, 0.1, 'floating at the surface');
+  let tr = run(sc, 1, () => ({ crouch: true, move: [0, 1] }));
+  assert.ok(sc.ch.feet[1] < 3.6 - 1.5, `dived: ${sc.ch.feet[1]}`);
+  assert.equal(sc.ch.anim.pose, 'dive'); assert.ok(sc.ch.headUnder);
+  assert.ok(sc.ch.anim.pitch > 0.3, `nose down, diving forward and down: ${sc.ch.anim.pitch}`);
+  run(sc, 1.5, () => ({ crouch: true, move: [0, 1] }));
+  assert.ok(sc.ch.feet[1] < 0.05 && Math.abs(sc.ch.anim.pitch) < 0.1, `level, swimming along the bottom: ${sc.ch.anim.pitch}`);
+  run(sc, 1, () => ({ crouch: true }));
+  near(sc.ch.feet[1], 0, 0.05, 'down on the bottom'); assert.equal(sc.ch.mode, 'swim');
+  const y0 = sc.ch.feet[1];
+  run(sc, 0.8, () => ({ jump: true })); const upJump = sc.ch.feet[1] - y0;
+  const sc2 = makeScene(R, deep(), { at: [0, 0, 5] }); run(sc2, 0.8); const upFloat = sc2.ch.feet[1];
+  assert.ok(upJump > upFloat + 0.3, `jump rises faster than floating: ${upJump.toFixed(2)} vs ${upFloat.toFixed(2)}`);
+  assert.ok(sc.ch.anim.pitch < -0.3, `head up rising: ${sc.ch.anim.pitch}`);
+  tr = run(sc, 5);
+  near(sc.ch.feet[1], 5 - sc.ch.T.floatDepth, 0.1, 'floated back to the surface');
+  assert.equal(sc.ch.headUnder, false); assert.equal(sc.ch.under, 0, 'breath back');
+  assert.ok(['tread', 'swim'].includes(sc.ch.anim.pose));
+});
+
+test('hero: under water it holds its breath; run out, it has drowned: in a fight back where it comes back after a knock-down, else at the start', () => {
+  const B = makeScene(R, deep(), { at: [0, 3.6, 5] }).ch.T.breath;
+  const sc = makeScene(R, deep(), { at: [0, 3.6, 5], combat: true });
+  sc.cb.respawnAt = { at: [0, 0, -6], yaw: 0 };
+  let under = 0; let drown = null;
+  for (let t = 0; t < B + 3 && drown == null; t += 0.25) {
+    const tr = run(sc, 0.25, () => ({ crouch: true }));
+    under = Math.max(under, ...tr.map(() => sc.ch.under));
+    const e = tr.flatMap((s) => s.events).find((x) => x.type === 'drown');
+    if (e) drown = t;
+  }
+  assert.ok(drown != null && drown > B - 0.5 && drown < B + 1, `drowned after about ${B} s: ${drown}`);
+  assert.equal(sc.ch.mode, 'ground'); near(sc.ch.feet[2], -6, 0.1, 'back on the shore');
+  // no fight: back where it started
+  const bare = makeScene(R, deep(), { at: [0, 3.6, 9] });
+  run(bare, 0.5, () => ({ crouch: true, move: [0, -1] }));
+  let back = null;
+  for (let i = 0; i < 60 * (B + 2) && !back; i++) { run(bare, 1 / 60, () => ({ crouch: true })); if (bare.ch.drowned) back = [...bare.ch.feet]; }
+  assert.ok(back && Math.abs(back[2] - 9) < 0.05 && back[1] > 3, `back where it started: ${back}`);
+  // the head out at the surface: no breath held
+  const top = makeScene(R, deep(), { at: [0, 3.6, 5] }); run(top, B + 2);
+  assert.equal(top.ch.mode, 'swim'); assert.equal(top.ch.under, 0);
+});
+
+test('hero: deep under water it does not climb out onto a ledge it swims past; from the surface it does', () => {
+  // a ledge 1.2 m under the surface along the way
+  const sc = makeScene(R, deep([{ kind: 'box', at: [0, 0, 14], size: [10, 3.8, 2] }]), { at: [0, 3.6, 5] });
+  run(sc, 0.4, () => ({ crouch: true }));
+  const tr = run(sc, 3, () => ({ crouch: true, move: [0, 1] }));
+  assert.ok(!poses(tr).has('climbUp'), 'swam on under it');
+});
+
 test('hero: rides the sliding platform and the lift', () => {
   let sc = makeScene(R, gym, { at: [14.5, 1, 28], yaw: 90 });
   run(sc, 4);
@@ -311,9 +372,11 @@ test('controller hooks: a driven body goes at the driven speed and cannot jump; 
   near(speedOf(sc.ch), 1.5, 0.02, 'capped');
 });
 
-test('test field: atomic abilities only, one anchor per module, each standing on ground', () => {
+test('test field: the base\'s atomic abilities and the gameplay modules side by side, one anchor per module, each standing on ground', () => {
   assert.equal(gym.include, undefined, 'no dungeons or other compositions in the test field');
-  assert.deepEqual(Object.values(gym.views).map((v) => v.name), ['地形', '水', '移动平台', '战斗', '机关']);
+  assert.deepEqual(Object.values(gym.views).map((v) => v.name), ['地形', '水', '移动平台', '战斗', '机关', '钩索', '潮水']);
+  assert.deepEqual(gym.give, ['hook'], 'the hook is the hero\'s from the start');
+  assert.deepEqual(makeScene(R, gym).mods.map((m) => m.id).sort(), ['hook', 'tide']);
   for (const id of Object.keys(gym.views)) {
     const sc = makeScene(R, gym, { view: id });
     run(sc, 1);

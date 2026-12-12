@@ -2,11 +2,11 @@
 // strict content policy like a claude.ai page, on a phone in landscape and
 // portrait (touch stick, sprint, turning, the jump button, the anchor list, the
 // fight buttons on the dummies, a feel preset, the move bench, the hook button
-// in the hook module's level: a tap shoots where the crosshair is) and on a
-// desktop inside a sandboxed frame (no
-// pointer lock: drag to turn; J attacks, K guards; the list switches to the
-// modules' levels: the tide comes in, X held shows the crosshair and let go
-// hooks across the gap by its far edge, and back).
+// on the hook course: a tap shoots where the crosshair is) and on a desktop
+// inside a sandboxed frame (no pointer lock: drag to turn; J attacks, K guards;
+// the tide pool's water comes in, C held dives in it with the breath shown;
+// X held shows the crosshair and let go hooks across the gap by its far edge).
+// The gameplay modules are in the test field: the list switches to no other level.
 // Exits 1 if anything fails.
 //   node scripts/act-pagecheck.mjs <bundle dir> [screenshot dir]
 import http from 'node:http';
@@ -141,20 +141,18 @@ try {
     await shot(p, `${name}-bench`);
     await p.locator('.bench-top .close').tap(); await p.waitForTimeout(200);
     check(!(await p.locator('.bench').isVisible()), `${name}: the bench closes back to the test field`);
-    // the hook module's level: a seventh button, 钩, that pulls the hero across the gap
-    await p.goto('about:blank'); await p.goto(`${url}/index.html#level=mod-hook`);
-    await p.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
+    // the hook is the hero's from the start in the test field: a seventh button, 钩, that pulls it across the gap
     const hb = await p.locator('.touch-btn.hook').boundingBox();
     const hookApart = hb && hb.x >= 0 && hb.y >= 0 && hb.x + hb.width <= size.width && hb.y + hb.height <= size.height
       && Object.values(boxes).every((b) => hb.x + hb.width <= b.x || b.x + b.width <= hb.x || hb.y + hb.height <= b.y || b.y + b.height <= hb.y);
-    check(hookApart, `${name}: the hook level adds a 钩 button, on screen and clear of the others`);
-    await p.evaluate(() => { const a = window.__act; a.mx.keys.add('hook'); a.goTo({ at: [0, 0, 6.5], yaw: 0, name: '' }); });
+    check(hookApart, `${name}: the test field has a 钩 button, on screen and clear of the others`);
+    await p.evaluate(() => window.__act.goTo({ at: [0, 0, 50.5], yaw: 0, name: '' }));
     await p.waitForTimeout(300);
     check((await aimFor(p, 'ledge')) != null, `${name}: the crosshair finds the far edge across the gap`);
     await touch('touchStart', [{ x: hb.x + hb.width / 2, y: hb.y + hb.height / 2, id: 6 }]); await p.waitForTimeout(80); await touch('touchEnd', []);
     await p.waitForTimeout(1600);
     const across = await st(p);
-    check(across.feet[2] > 17.3 && across.feet[1] > -0.1, `${name}: the 钩 button pulls the hero across the gap (${across.feet})`);
+    check(across.feet[2] > 61.3 && across.feet[1] > -0.1, `${name}: the 钩 button pulls the hero across the gap (${across.feet})`);
     await shot(p, `${name}-hook`);
     await ctx.close();
   }
@@ -180,46 +178,35 @@ try {
     const gd = await f.evaluate(() => window.__act.cb.hero.guard); await p.keyboard.up('KeyK');
     check(gd, 'desktop frame: K guards');
     await shot(p, 'desktop-frame');
-    // the list goes to a gameplay module's own level (the page reloads on it) and back to the test field
-    const listOpen = async () => { if (await f.locator('.views .list').isHidden()) await f.locator('.views .head').click(); };
-    await listOpen(); await f.locator('.views .list button[data-level="mod-tide"]').click();
-    await p.waitForTimeout(500); const f2 = p.frames()[1];
-    await f2.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
-    const lv = await f2.evaluate(() => ({ name: window.__act.level.name, mods: window.__act.mods.map((m) => m.id) }));
-    check(lv.name === '潮水涨落' && lv.mods.join() === 'tide', `desktop frame: the list opens the tide module's level (${lv.name}, ${lv.mods})`);
-    const s0 = await f2.evaluate(() => window.__act.level.waters[0].max[1]);
-    await f2.evaluate(() => window.__act.mods[0].setTime(20)); await p.waitForTimeout(300);
-    const s1 = await f2.evaluate(() => window.__act.level.waters[0].max[1]);
-    check(s0 < -3.5 && s1 > -0.5, `desktop frame: the bay's water is low, then high (${s0.toFixed(2)} -> ${s1.toFixed(2)})`);
-    check((await f2.locator('.hud.stats').textContent()).includes('潮水'), 'desktop frame: the panel shows the tide');
+    // the tide pool, in the test field: low water, then high; diving in it holds the breath
+    await f.evaluate(() => window.__act.goTo('tide')); await p.waitForTimeout(300);
+    const tideW = () => f.evaluate(() => window.__act.level.waters.find((w) => w.id === 'tide').max[1]);
+    const s0 = await tideW();
+    await f.evaluate(() => window.__act.mods.find((m) => m.id === 'tide').setTime(20)); await p.waitForTimeout(300);
+    const s1 = await tideW();
+    check(s0 < -3.5 && s1 > -0.5, `desktop frame: the tide pool's water is low, then high (${s0.toFixed(2)} -> ${s1.toFixed(2)})`);
+    check((await f.locator('.hud.stats').textContent()).includes('潮水'), 'desktop frame: the panel shows the tide');
     await shot(p, 'desktop-tide');
-    if (await f2.locator('.views .list').isHidden()) await f2.locator('.views .head').click();
-    await f2.locator('.views .list button[data-level="gym"]').click();
-    await p.waitForTimeout(500); const f3 = p.frames()[1];
-    await f3.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
-    // the hook's level: X with the hook, looking across the gap
-    if (await f3.locator('.views .list').isHidden()) await f3.locator('.views .head').click();
-    await f3.locator('.views .list button[data-level="mod-hook"]').click();
-    await p.waitForTimeout(500); const f4 = p.frames()[1];
-    await f4.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
-    const lh = await f4.evaluate(() => ({ name: window.__act.level.name, mods: window.__act.mods.map((m) => m.id) }));
-    check(lh.name === '钩索' && lh.mods.join() === 'hook', `desktop frame: the list opens the hook module's level (${lh.name}, ${lh.mods})`);
-    await f4.evaluate(() => { const a = window.__act; a.mx.keys.add('hook'); a.goTo({ at: [0, 0, 6.5], yaw: 0, name: '' }); });
+    await f.evaluate(() => window.__act.ch.teleport([-50, -1.8, 6], 0)); await p.waitForTimeout(400);
+    await p.keyboard.down('KeyC'); await p.waitForTimeout(1500);
+    const dv = await f.evaluate(() => ({ pose: window.__act.ch.anim.pose, under: window.__act.ch.under }));
+    const breathShown = (await f.locator('.hud.stats').textContent()).includes('憋气');
+    await shot(p, 'desktop-dive');
+    await p.keyboard.up('KeyC');
+    check(dv.pose === 'dive' && dv.under > 0.5 && breathShown, `desktop frame: C held in deep water dives, holding the breath (${dv.pose}, ${dv.under.toFixed(1)} s, panel ${breathShown})`);
+    // the hook course: X held aims, let go hooks across the gap
+    await f.evaluate(() => window.__act.goTo({ at: [0, 0, 50.5], yaw: 0, name: '' }));
     await p.waitForTimeout(300);
-    check((await aimFor(f4, 'ledge')) != null, 'desktop frame: the crosshair finds the far edge across the gap');
-    check((await f4.locator('.hud.stats').textContent()).includes('墙沿'), 'desktop frame: the panel says the edge is what it holds');
+    check((await aimFor(f, 'ledge')) != null, 'desktop frame: the crosshair finds the far edge across the gap');
+    check((await f.locator('.hud.stats').textContent()).includes('墙沿'), 'desktop frame: the panel says the edge is what it holds');
     await p.keyboard.down('KeyX'); await p.waitForTimeout(250);
-    check(await f4.locator('.crosshair.ok').isVisible(), 'desktop frame: X held shows the crosshair, green on the edge');
+    check(await f.locator('.crosshair.ok').isVisible(), 'desktop frame: X held shows the crosshair, green on the edge');
     await shot(p, 'desktop-hook-aim');
     await p.keyboard.up('KeyX'); await p.waitForTimeout(1600);
-    const fh = await f4.evaluate(() => window.__act.ch.feet);
-    check(fh[2] > 17.3 && fh[1] > -0.1, `desktop frame: X let go hooks across the gap (${fh.map((v) => v.toFixed(2))})`);
+    const fh = await f.evaluate(() => window.__act.ch.feet);
+    check(fh[2] > 61.3 && fh[1] > -0.1, `desktop frame: X let go hooks across the gap (${fh.map((v) => v.toFixed(2))})`);
     await shot(p, 'desktop-hook');
-    if (await f4.locator('.views .list').isHidden()) await f4.locator('.views .head').click();
-    await f4.locator('.views .list button[data-level="gym"]').click();
-    await p.waitForTimeout(500); const f5 = p.frames()[1];
-    await f5.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
-    check((await f5.evaluate(() => window.__act.level.name)) === '测试场', 'desktop frame: and back to the test field');
+    check(!(await f.locator('.views .list button.level').count()), 'desktop frame: no other level to switch to: the modules are in the test field');
   }
   check(errs.length === 0, `no page errors${errs.length ? `: ${errs.join(' | ')}` : ''}`);
 } finally {

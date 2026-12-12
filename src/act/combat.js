@@ -641,6 +641,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     // the hero
     H.ch.step(heroThink(input, dt), dt);
+    // drowned (controller.js): back where it comes back after being knocked down, as then
+    if (H.ch.drowned) { emit('drown', { to: H.id }); respawnAll(); }
     // the foes
     for (const f of foes) {
       if (f.gone) continue;
@@ -719,6 +721,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   cb.resetFoes = () => { for (const f of foes) resetFoe(f); arrows.length = 0; };
   // the hero back at the last checkpoint with everything reset, as after falling down (a module: drowning)
   cb.respawn = () => respawnAll();
+  H.ch.onDrown = () => {}; // the step above brings it back
 
   return cb;
 }

@@ -330,7 +330,7 @@ function poseFor(a, g, dt, weapon) {
       p.lHip = 0.8 - 0.45 * s; p.rHip = 0.8 + 0.45 * s; p.lKnee = 1.3 - 0.4 * s; p.rKnee = 1.3 + 0.4 * s;
       p.lHipOut = p.rHipOut = 0.2; p.lAnk = p.rAnk = -0.3; p.lean = 0.12; p.head = -0.3; break;
     }
-    case 'swim': {
+    case 'swim': case 'dive': {
       const ph = t * 4.5; const s = Math.sin(ph); const f = Math.sin(ph * 3) * 0.3;
       p.pitch = 1.25; p.hipY = 0.35; p.head = -0.9;
       p.lSh = 1.7 + 1.5 * s; p.rSh = 1.7 - 1.5 * s; p.lEl = p.rEl = 0.3;

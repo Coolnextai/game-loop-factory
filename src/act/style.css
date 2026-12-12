@@ -102,3 +102,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .crosshair::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(60, 64, 70, 0.9); }
 .crosshair.ok { border-color: #3d9a41; }
 .crosshair.ok::after { background: #3d9a41; }
+.stats .warn b { color: #ff8a6a; }

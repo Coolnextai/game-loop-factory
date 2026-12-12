@@ -1,20 +1,21 @@
 // Gameplay module: tides (src/act/mods/tide.js). The clock's round, a sluice
 // that follows its switch or plate, the base's answer to moving water (lifted
-// into swimming, set down again), drowning under a way the water has closed,
-// and the module's own level (levels/mod-tide.json) played through: the key on
-// the island only high water reaches, the goal through the tunnel only low
-// water leaves open.
+// into swimming, set down again; diving and the breath: controller.js), and the
+// tide pool in the test field played through: at low water the tunnel on foot,
+// at high water over the wall's top or diving through the tunnel; caught in
+// the tunnel as the water comes in, drowned.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
-import { tidePhase, TIDE } from '../src/act/mods/tide.js';
+import { tidePhase } from '../src/act/mods/tide.js';
 import { MODS } from '../src/act/mods/index.js';
 
 await R.init();
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
-const lvl = read('../src/act/levels/mod-tide.json');
+const gym = read('../src/act/levels/gym.json');
+const pool = gym.pieces.find((p) => p.id === 'tide');
 const abilities = read('../src/act/abilities.json');
 const tideOf = (sc) => sc.mods.find((m) => m.id === 'tide');
 const surface = (sc) => tideOf(sc).readout().tides[0].surface;
@@ -23,6 +24,12 @@ const state = (sc) => tideOf(sc).readout().tides[0].state;
 const go = (x, z, extra = {}) => (t, ch) => {
   const dx = x - ch.feet[0]; const dz = z - ch.feet[2]; const d = Math.hypot(dx, dz);
   return d < 0.3 ? { ...extra } : { move: [dx / d, dz / d], ...extra };
+};
+/** Heads for (x, z) until there (or max s); the trace. */
+const reach = (sc, x, z, extra = {}, max = 6) => {
+  const tr = [];
+  for (let t = 0; t < max && Math.hypot(sc.ch.feet[0] - x, sc.ch.feet[2] - z) > 0.4; t += 1 / 60) tr.push(...run(sc, 1 / 60, go(x, z, extra)));
+  return tr;
 };
 const until = (sc, fn, max = 60) => { for (let t = 0; t < max && !fn(); t += 0.25) run(sc, 0.25); assert.ok(fn(), 'waited too long'); };
 
@@ -41,11 +48,10 @@ const pit = (tide) => ({
   ],
 });
 
-test('tide module: listed with its own level, used by a level with a tide only', () => {
-  const m = MODS.find((x) => x.id === 'tide');
-  assert.ok(m && fs.existsSync(new URL(`../src/act/levels/${m.level}.json`, import.meta.url)));
-  assert.equal(makeScene(R, lvl).mods.length, 1);
-  assert.equal(makeScene(R, read('../src/act/levels/gym.json')).mods.length, 0, 'the test field has no module in it');
+test('tide module: listed; used by a level with a tide only (the test field\'s tide pool)', () => {
+  assert.ok(MODS.find((x) => x.id === 'tide'));
+  assert.ok(makeScene(R, gym).mods.some((m) => m.id === 'tide'));
+  assert.equal(makeScene(R, { ...pit(), pieces: pit().pieces.filter((x) => x.kind !== 'water') }).mods.length, 0, 'no tide: no module');
 });
 
 test('tide: the clock goes low, rising, high, falling, and round again; the surface follows', () => {
@@ -86,61 +92,72 @@ test('tide: rising water lifts a hero standing in it into swimming, and falling 
   assert.equal(sc.ch.mode, 'ground'); assert.ok(Math.abs(sc.ch.feet[1] + 3) < 0.05, 'back on the pit floor');
 });
 
-test('tide level: the heights keep the ability table: the island and the shore only from high water, the tunnel only at low water', () => {
-  const t = lvl.pieces.find((p) => p.kind === 'water').tide;
-  const floor = -4.5; const island = 0; const shore = 0; const ceiling = -2.3;
-  assert.ok(island - floor > abilities.climbOnto + 0.5, 'the island is out of reach from the floor');
-  assert.ok(island - t.high <= abilities.swimOut - 0.3 && island - t.high >= 0.3, 'the island is climbed onto from high water');
-  assert.ok(shore - t.high <= abilities.swimOut - 0.3, 'the shore is climbed onto from high water');
-  assert.ok(island - t.low > abilities.swimOut + 0.5 && t.low - floor < abilities.swimDepth, 'low water is shallow and far below the island');
-  assert.ok(ceiling - floor >= abilities.height + 0.3 && t.low < floor + abilities.height - 0.6, 'the tunnel is walked at low water, the head well out');
-  assert.ok(t.high > ceiling + 1, 'high water closes the tunnel');
+// the tide pool: x -58..-32, z 0..22, its floor at -4.5 and its rim at 0; a ramp down at the
+// south-west; a wall across it (z 11..17, its top at 0) with a tunnel (x -46.2..-43.8, 2.2 m high)
+const FLOOR = -4.5; const TOP = 0; const CEILING = -2.3; const TUNNEL = 6;
+
+test('tide pool (test field): the heights keep the ability table: the wall only from high water or through the tunnel; the tunnel walked at low water, dived at high water', () => {
+  const t = pool.tide;
+  assert.ok(TOP - FLOOR > abilities.climbOnto + 0.5, 'the wall (and the rim) out of reach from the floor');
+  assert.ok(TOP - t.high <= abilities.swimOut - 0.3 && TOP - t.high >= 0.3, 'the wall and the rim are climbed onto from high water');
+  assert.ok(TOP - t.low > abilities.swimOut + 0.5 && t.low - FLOOR < abilities.swimDepth, 'low water is shallow and far below the top');
+  assert.ok(CEILING - FLOOR >= abilities.height + 0.3 && t.low < FLOOR + abilities.height - 0.6, 'the tunnel is walked at low water, the head well out');
+  assert.ok(t.high > CEILING + 1, 'high water closes the tunnel over');
+  assert.ok(TUNNEL + 4 < abilities.diveDist - 5, 'but it is a dive well within a breath');
+  assert.ok(gym.pieces.filter((p) => /^tide-(wall|lintel)/.test(p.id || '')).every((p) => p.nohook), 'the hook does not hold on the wall');
 });
 
-test('tide level: at low water the island cannot be climbed from the bay floor', () => {
-  const sc = makeScene(R, lvl, { at: [0, -4.5, 8.5], combat: true });
+test('tide pool: at low water the wall cannot be climbed from the pool floor', () => {
+  const sc = makeScene(R, gym, { at: [-51, FLOOR, 9], combat: true });
   run(sc, 4, (t) => ({ move: [0, 1], jump: Math.floor(t * 2) % 2 === 0 }));
   assert.equal(state(sc), 'low');
-  assert.ok(sc.ch.feet[1] < -4, `still on the floor: ${sc.ch.feet[1]}`);
+  assert.ok(sc.ch.feet[1] < -4 && sc.ch.feet[2] < 11, `still on the floor: ${sc.ch.feet}`);
 });
 
-test('tide level: at high water the tunnel is under the surface and cannot be swum into', () => {
-  const sc = makeScene(R, lvl, { combat: true });
-  until(sc, () => state(sc) === 'high');
-  sc.ch.teleport([0, -1.8, 20], 0);
-  run(sc, 6, () => ({ move: [0, 1] }));
-  assert.equal(sc.ch.mode, 'swim');
-  assert.ok(sc.ch.feet[2] < 24, `kept out of the tunnel: z ${sc.ch.feet[2]}`);
-});
-
-test('tide level: caught in the tunnel as the water comes in, the hero drowns and is back on the shore', () => {
-  const sc = makeScene(R, lvl, { at: [0, -4.5, 29], combat: true });
-  let drownedAt = null; let deepest = 0;
-  for (let t = 0; t < 30 && drownedAt == null; t += 0.25) {
+test('tide pool: caught in the tunnel as the water comes in, the hero holds its breath, drowns and is back where it comes back', () => {
+  const sc = makeScene(R, gym, { at: [-45, FLOOR, 14], combat: true });
+  sc.cb.respawnAt = { at: [...gym.views.tide.at], yaw: 0 };
+  let drownedAt = null; let held = 0;
+  for (let t = 0; t < 40 && drownedAt == null; t += 0.25) {
     const tr = run(sc, 0.25);
-    deepest = Math.max(deepest, tideOf(sc).readout().under);
-    if (tr.some((s) => (s.mods || []).some((e) => e.type === 'drown'))) drownedAt = t;
+    held = Math.max(held, sc.ch.under);
+    if (tr.some((s) => s.events.some((e) => e.type === 'drown'))) drownedAt = t;
   }
   assert.ok(drownedAt != null, 'drowned');
-  assert.ok(deepest >= TIDE.breath - 0.3, `held its breath first (${deepest.toFixed(1)} s)`);
+  assert.ok(held >= sc.ch.T.breath - 0.3, `held its breath first (${held.toFixed(1)} s)`);
   run(sc, 0.5);
-  assert.ok(Math.hypot(sc.ch.feet[0] - lvl.spawn[0], sc.ch.feet[2] - lvl.spawn[2]) < 0.5 && sc.ch.feet[1] > -0.1, `on the shore: ${sc.ch.feet}`);
+  assert.ok(Math.hypot(sc.ch.feet[0] + 45, sc.ch.feet[2] + 2) < 0.5 && sc.ch.feet[1] > -0.1, `on the shore: ${sc.ch.feet}`);
 });
 
-test('tide level: played through: wait for high water, swim to the island for the key, then at low water through the tunnel to the goal', () => {
-  const sc = makeScene(R, lvl, { combat: true });
-  const mech = () => sc.mx.readout();
-  run(sc, 1.5, go(0, -0.6));
-  until(sc, () => surface(sc) > -0.6);
-  run(sc, 6, go(0, 12));
-  assert.ok(sc.ch.feet[1] > -0.1, `climbed out onto the island: ${sc.ch.feet}`);
-  run(sc, 2, go(0, 13));
-  assert.equal(mech().keys.length, 1, 'the key');
-  until(sc, () => state(sc) === 'low');
-  run(sc, 3, go(0, 18));
-  assert.ok(sc.ch.feet[1] < -4, 'down on the bay floor behind the island');
-  const tr = run(sc, 10, go(0, 38));
-  const ev = tr.flatMap((s) => s.mechs || []).map((e) => e.type);
-  assert.ok(ev.includes('unlock') && ev.includes('goal'), `the door and the goal: ${ev}`);
-  assert.equal(mech().goal, true);
+test('tide pool: played through: down the ramp and through the tunnel at low water; at high water over the wall\'s top, and back diving through the tunnel', () => {
+  const sc = makeScene(R, gym, { view: 'tide', combat: true });
+  reach(sc, -54, -1, { sprint: true });
+  reach(sc, -54, 9, { sprint: true });
+  assert.ok(sc.ch.feet[1] < -4, `down on the pool floor: ${sc.ch.feet}`);
+  reach(sc, -45, 9, { sprint: true });
+  let crossed = null;
+  for (const s of reach(sc, -45, 19.5, { sprint: true })) if (!crossed && s.feet[2] > 14) crossed = { mode: s.mode, y: s.feet[1], t: tideOf(sc).readout().time };
+  assert.ok(sc.ch.feet[2] > 17.5, `through the tunnel: ${sc.ch.feet}`);
+  assert.ok(crossed.mode === 'ground' && crossed.y < -4.4, `on foot, before the water closed it: ${JSON.stringify(crossed)}`);
+  // high water: swum to the wall, out onto its top and down the other side
+  until(sc, () => state(sc) === 'high');
+  run(sc, 0.5);
+  assert.equal(sc.ch.mode, 'swim');
+  reach(sc, -50, 14);
+  assert.ok(sc.ch.feet[1] > TOP - 0.05, `up on the wall's top: ${sc.ch.feet}`);
+  reach(sc, -50, 8, {}, 3);
+  assert.ok(sc.ch.feet[2] < 10 && sc.ch.mode === 'swim', `over it and in the water again: ${sc.ch.feet}`);
+  // diving: down to the floor and through the tunnel, the tunnel under the water all the way
+  run(sc, 1.2, go(-45, 8, { crouch: true }));
+  let highest = -Infinity; let low = Infinity;
+  const tr = reach(sc, -45, 20, { crouch: true, sprint: true });
+  for (const st of tr) if (st.feet[2] > 11 && st.feet[2] < 17) highest = Math.max(highest, st.feet[1]);
+  low = surface(sc);
+  assert.ok(sc.ch.feet[2] > 17.5, `through the tunnel diving: ${sc.ch.feet}`);
+  assert.ok(highest < CEILING - 0.5, `under the lintel all the way: ${highest}`);
+  assert.ok(low > CEILING + 1, `the tunnel under the water: the surface at ${low}`);
+  assert.ok(tr.some((st) => st.pose === 'dive'), 'diving');
+  assert.ok(!tr.some((st) => st.events.some((e) => e.type === 'drown')), 'not drowned');
+  run(sc, 2.5);
+  assert.ok(sc.ch.headUnder === false && sc.ch.mode === 'swim', `floated up on the other side: ${sc.ch.mode} ${sc.ch.feet}`);
 });

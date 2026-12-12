@@ -4,7 +4,7 @@
 export const POSE_NAMES = {
   idle: '站立', walk: '走', run: '跑', sprint: '冲刺', skid: '急停转身', push: '顶住', crouch: '蹲', crouchWalk: '蹲走', jump: '起跳', fall: '下落', pull: '钩索拉过去',
   land: '落地', landHard: '重落地', slide: '滑坡', hang: '扒边', shimmy: '扒边横移', climbUp: '爬上去', vault: '翻越',
-  climb: '攀爬', climbIdle: '攀住', swim: '游泳', tread: '踩水', powerSlide: '滑行',
+  climb: '攀爬', climbIdle: '攀住', swim: '游泳', tread: '踩水', dive: '潜水', powerSlide: '滑行',
 };
 
 // what the fight is doing, by the act's pose (combat.js)
@@ -43,7 +43,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     b.textContent = `${(i + 1) % 10} ${level.views[id].name}`;
     b.onclick = pick(() => onView?.(id));
   });
-  // the other levels: the test field and each gameplay module's own level
+  // other levels to switch to (none on the page today: the test field has every module in it)
   for (const lv of levels) {
     if (lv.id === current) continue;
     const b = el('button', 'level', list); b.textContent = `▸ ${lv.name}`; b.dataset.level = lv.id;
@@ -87,7 +87,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         ${mods.map((t) => `<div>${t}</div>`).join('')}
         <div>水平速度 <b>${f(r.speed, 1)}</b> m/s　竖直 <b>${f(r.vy, 1)}</b> m/s</div>
         <div>着地 <b>${r.grounded ? '是' : '否'}</b>　坡度 <b>${f(r.slope, 0)}°</b>　离地 <b>${f(r.below)}</b> m</div>
-        <div>上次落差 <b>${f(r.fell, 1)}</b> m　水深 <b>${f(r.depth)}</b> m</div>
+        <div>上次落差 <b>${f(r.fell, 1)}</b> m　水深 <b>${f(r.depth)}</b> m${r.breath != null ? `　<span class="${r.breath < 3 ? 'warn' : ''}">憋气 <b>${f(r.breath, 1)}</b> s</span>` : ''}</div>
         <div class="dim">位置 ${r.feet.map((v) => v.toFixed(1)).join(', ')}　${fps} fps${on ? `　${on}` : ''}</div>
         <div class="ver">${version}</div>`;
     },

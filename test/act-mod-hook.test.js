@@ -7,8 +7,8 @@
 // Something on the line stops the pull. On the line it lets go at any time with
 // its speed: a jump on top flings it far, an attack is the jump attack in
 // flight (landing skids it out), hook again goes on to what the crosshair
-// holds; a ring in the air is flown past. The module's level
-// (levels/mod-hook.json) played through; and the dungeon's `hook` link:
+// holds; a ring in the air is flown past. The hook course in the test field
+// (the hero has the hook there from the start) played through; and the dungeon's `hook` link:
 // checked, solved as a lock the hook opens, built sealed against the hook and
 // played by the headless player.
 import test from 'node:test';
@@ -23,7 +23,7 @@ import { playPlan } from '../src/act/dungeonbot.js';
 
 await R.init();
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
-const lvl = read('../src/act/levels/mod-hook.json');
+const gym = read('../src/act/levels/gym.json');
 const abilities = read('../src/act/abilities.json');
 const hookOf = (sc) => sc.mods.find((m) => m.id === 'hook');
 const go = (x, z, extra = {}) => (t, ch) => {
@@ -43,12 +43,13 @@ const gapLevel = (g, { hook = true, extra = [] } = {}) => ({
 });
 const FACE = (g) => [0, 0.7, 10 + g];
 
-test('hook module: listed with its own level, used only by a level with the hook or a ring; the test field has none', () => {
-  const m = MODS.find((x) => x.id === 'hook');
-  assert.ok(m && m.level === 'mod-hook');
-  assert.equal(makeScene(R, read('../src/act/levels/gym.json')).mods.length, 0);
-  assert.deepEqual(makeScene(R, lvl).mods.map((x) => x.id), ['hook']);
-  assert.ok(!lvl.pieces.some((p) => p.kind === 'hookpoint'), 'no hook points: anything holds');
+test('hook module: listed; the hero has it from the start in the test field (the level gives it); a level without the hook or a ring has no hook', () => {
+  assert.ok(MODS.find((x) => x.id === 'hook'));
+  const sc = makeScene(R, gym);
+  assert.ok(sc.mods.some((x) => x.id === 'hook'));
+  assert.equal(hookOf(sc).readout().has, true, 'from the start, nothing picked up');
+  assert.equal(makeScene(R, { name: 'bare', pieces: [{ kind: 'box', at: [0, -1, 0], size: [10, 1, 10] }] }).mods.length, 0);
+  assert.ok(!gym.pieces.some((p) => p.kind === 'hookpoint' || (p.kind === 'key' && p.id === HOOK.item)), 'no hook points, no hook to pick up: anything holds');
 });
 
 test('hook: across a 9 m gap no jump crosses, by the far edge\'s face, standing on the far side; without the hook nothing happens', () => {
@@ -285,39 +286,38 @@ test('hook: hook again on the line goes on to what the crosshair holds; a ring i
   assert.ok(fl.ch.feet[2] > 55 && Math.abs(fl.ch.feet[1] - 8) < 0.05, `across: ${fl.ch.feet}`);
 });
 
-test('hook level: the heights keep the ability table: the gap and the wall only with the hook, the wide gap only by the ring', () => {
-  const gap = 17 - 8; const wall = 8;
+test('hook course (test field): the heights keep the ability table: the gap and the wall only with the hook, the wide gap only by the ring', () => {
+  const gap = 61 - 52; const wall = 8;
   assert.ok(gap > abilities.sprintGap + 1 && gap <= abilities.hookGap - 2, 'the gap');
   assert.ok(wall > abilities.climbOnto + 2 && wall <= abilities.hookUp - 2, 'the wall');
   // from the wall's edge the far edge is out of the hook's reach: the ring in the air is the way
-  const far = 54; const edge = 37; const ring = lvl.pieces.find((p) => p.id === 'h-air').at;
+  const far = 98; const edge = 81; const ring = gym.pieces.find((p) => p.id === 'h-air').at;
   assert.ok(Math.hypot(far - edge, 8 + HOOK.chest - 7.7) > HOOK.reach + 1, 'the far edge out of reach');
   assert.ok(far - edge > abilities.hookGap + 2, 'the wide gap');
   assert.ok(Math.hypot(ring[2] - edge, ring[1] - 8 - HOOK.chest) < HOOK.reach - 2, 'the ring in reach');
   // and the dark wall at the start does not hold
-  const sc = makeScene(R, lvl); sc.mx.keys.add(HOOK.item); run(sc, 0.1);
-  assert.equal(aimed(sc, [7, 3, 2]).why, 'nohook');
+  const sc = makeScene(R, gym, { view: 'hook' }); run(sc, 0.1);
+  assert.equal(aimed(sc, [7, 3, 46]).why, 'nohook');
+  // nor do the mechanisms' walls and doors: their locks are not gone round with the hook
+  const mx = makeScene(R, gym, { at: [56, 0, 0], yaw: -90 }); run(mx, 0.1);
+  assert.equal(aimed(mx, [52.4, 4.7, 0]).why, 'nohook');
 });
 
-test('hook level: played through: no jump across; the hook down the side path; across the gap, up the wall, the goal', () => {
-  const sc = makeScene(R, lvl, { combat: true });
-  run(sc, 2.5, (t, ch) => ({ move: [0, 1], sprint: true, jump: ch.feet[2] > 7.5 }));
-  run(sc, 1.5);
-  assert.ok(sc.ch.feet[2] < 8 && sc.ch.feet[1] > -0.1, `back on the near side: ${sc.ch.feet}`);
-  run(sc, 4, go(0, -1)); run(sc, 6, go(-23, 0));
-  assert.ok(sc.mx.keys.has(HOOK.item), 'the hook');
-  run(sc, 3, go(-7, 0)); run(sc, 4, go(0, 6.5));
-  run(sc, 2.5, tap([0, -0.3, 17]));
-  assert.ok(sc.ch.feet[2] > 17.5 && sc.ch.feet[1] > -0.1, `across: ${sc.ch.feet}`);
-  run(sc, 4, go(0, 27));
-  run(sc, 2.5, tap([0, 7.7, 30]));
+test('hook course (test field): played through: no jump across (back where it fell from); across the gap, up the wall, by the ring over the wide gap', () => {
+  const sc = makeScene(R, gym, { view: 'hook', combat: true });
+  run(sc, 2.5, (t, ch) => ({ move: [0, 1], sprint: true, jump: ch.feet[2] > 51.5 }));
+  run(sc, 2.5);
+  assert.ok(sc.ch.feet[2] < 52 && sc.ch.feet[1] > -0.1, `back on the near side: ${sc.ch.feet}`);
+  run(sc, 4, go(0, 50.5));
+  run(sc, 2.5, tap([0, -0.3, 61]));
+  assert.ok(sc.ch.feet[2] > 61.5 && sc.ch.feet[1] > -0.1, `across: ${sc.ch.feet}`);
+  run(sc, 4, go(0, 71));
+  run(sc, 2.5, tap([0, 7.7, 74]));
   assert.ok(sc.ch.feet[1] > 7.9, `on the wall: ${sc.ch.feet}`);
-  run(sc, 2.5, go(0, 36));
+  run(sc, 2.5, go(0, 80));
   // the wide gap: the ring in the air flings the hero across
-  run(sc, 3, tap([0, 12.5, 46]));
-  assert.ok(sc.ch.feet[2] > 54 && sc.ch.feet[1] > 7.9, `across the wide gap: ${sc.ch.feet}`);
-  run(sc, 4, go(0, 66));
-  assert.equal(sc.mx.readout().goal, true);
+  run(sc, 3, tap([0, 12.5, 90]));
+  assert.ok(sc.ch.feet[2] > 98 && sc.ch.feet[1] > 7.9, `across the wide gap: ${sc.ch.feet}`);
 });
 
 const hookDungeon = (extra = {}) => ({

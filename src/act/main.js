@@ -3,7 +3,7 @@
 // mechs.js) -> camera -> view, stepped at a fixed 60 Hz
 // and drawn every frame with every body's position interpolated between steps.
 //   ?level=gym      which levels/<name>.json to load (a level, or a dungeon: dungeon.js); #level=... too
-//                   (the page's own switch between the test field and the modules' levels uses the hash)
+//                   (the test field has every module in it: the page lists no other level)
 //   ?view=stairs    start at an anchor
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
@@ -11,7 +11,7 @@ import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
-import { MODS, createMods } from './mods/index.js';
+import { createMods } from './mods/index.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
@@ -73,8 +73,8 @@ function goTo(id) {
 }
 // home: the level as it starts, mechanisms too (doors shut, keys and crates back)
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); fresh(level.spawn, level.spawnYaw); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
-// the test field and the modules' levels: switching reloads the page on the other level
-const levels = [{ id: 'gym', name: '测试场' }, ...MODS.map((m) => ({ id: m.level, name: `玩法：${m.name}` }))];
+// (scripts: another level, e.g. a dungeon, by reloading the page on it)
+const levels = [];
 const openLevel = (id) => { location.hash = `level=${id}`; location.reload(); };
 const hud = createHud(level, { onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel });
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
@@ -142,6 +142,7 @@ function frame(now) {
     if (e.type === 'parry' && e.by === 'hero') hud.flash('弹开！');
     if (e.type === 'down' && e.to === 'hero') hud.flash('倒下了…');
     if (e.type === 'guardBreak' && e.to === 'hero') hud.flash('防被破了');
+    if (e.type === 'drown' && e.to === 'hero') hud.flash('淹没了…');
   }
   for (const e of mechEvents) {
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
@@ -151,7 +152,7 @@ function frame(now) {
   const lerp3 = (p, q) => [p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a, p[2] + (q[2] - p[2]) * a];
   const feet = lerp3(prevFeet, ch.feet);
   const feetOf = (f) => lerp3(prevOf.get(f) || f.ch.feet, f.ch.feet);
-  const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? 1.25 : 1.55;
+  const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? (ch.headUnder ? 0.9 : 1.25) : 1.55;
   const lk = cb.lock; const lockAt = lk ? feetOf(lk) : null;
   const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom, lockAt, aim: aiming });
   view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events });

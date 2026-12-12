@@ -66,6 +66,9 @@ export const MOVE = {
   vaultTime: 0.32, climbUpTime: 0.62,
   climb: 1.7, // climbable walls (tag 'climb')
   wadeDepth: 0.45, wade: 0.55, swimDepth: 1.2, floatDepth: 1.4, swim: 2.4, swimFast: 4.0, swimAccel: 7, swimReach: 2.3,
+  // under water: crouch held dives at dive m/s, jump held rises at rise m/s, neither floats back
+  // up at buoy m/s; with the head under the surface for breath s the hero has drowned
+  dive: 2.2, rise: 2.8, buoy: 1.0, diveAccel: 8, breath: 8,
   // facing one way and moving another (locked on to a foe): at most strafe m/s
   strafe: 3.4,
 };
@@ -111,6 +114,9 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     coyote: 0, buffer: 0, jumping: false, jumpT: 0, land: 0, landHard: false, impact: 0, peakY: pos[1], fell: 0,
     grabCool: 0, hang: null, mantle: null, climb: null, pull: null, water: null, depth: 0,
     lastSafe: [...pos], safeT: 0, spawn: [...pos], spawnYaw: yaw,
+    // s with the head under water; drowned: this step it ran out (onDrown: who brings it back, the
+    // fight or the mechanisms; with neither, back at the start)
+    under: 0, headUnder: false, drowned: false, onDrown: null,
     anim: { pose: 'idle', speed: 0, dist: 0, vy: 0, t: 0, side: 0, up: 0, k: 0, turn: 0, wade: 0, acc: 0, impact: 0, jumpT: 0, below: 0 },
   };
 
@@ -317,7 +323,11 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   function stepSwim(intent, dt, surface) {
     const mv = intent.move; const mag = hyp(mv[0], mv[1]);
     const target = surface - T.floatDepth;
-    ch.vel[1] += ((target - ch.feet[1]) * 30 - ch.vel[1] * 9) * dt;
+    // up and down: crouch held dives, jump held rises, neither floats back up; at the surface it bobs there
+    const under = target - ch.feet[1];
+    const vyWant = intent.crouch ? -T.dive : under > 0.15 ? (intent.jump ? T.rise : T.buoy) : null;
+    if (vyWant == null) ch.vel[1] += ((target - ch.feet[1]) * 30 - ch.vel[1] * 9) * dt;
+    else { const dv = vyWant - ch.vel[1]; const mx = T.diveAccel * dt; ch.vel[1] += Math.abs(dv) > mx ? Math.sign(dv) * mx : dv; }
     const sp = intent.sprint ? T.swimFast : T.swim;
     const want = [mv[0] * sp, mv[1] * sp];
     const dvx = want[0] - ch.vel[0]; const dvz = want[1] - ch.vel[2];
@@ -326,7 +336,9 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     if (mag > 0.1) ch.anim.turn = turnToward([mv[0], 0, mv[1]], T.turnStill * 0.5, dt);
     const res = kccMove([ch.vel[0] * dt, ch.vel[1] * dt, ch.vel[2] * dt]);
     ch.anim.dist += hyp(res.m[0], res.m[2]);
-    if (mag > 0.3) {
+    if (res.grounded && ch.vel[1] < 0) ch.vel[1] = 0; // on the bottom
+    // out onto an edge: only from the surface, not onto a ledge deep under it
+    if (mag > 0.3 && under < 0.4) {
       const d = [mv[0] / mag, 0, mv[1] / mag];
       const ledge = findLedge(d, T.swimReach, 0.3);
       if (ledge) { startMantle(ledge, 'climbUp'); return; }
@@ -651,6 +663,16 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       probeGround();
     } else stepBody(intent, dt);
 
+    // the breath: held while the head is under the surface; run out, the hero has drowned
+    const sNow = phys.waterAt([ch.feet[0], ch.feet[1] + 0.05, ch.feet[2]]);
+    ch.headUnder = sNow != null && ch.feet[1] + height() < sNow - 0.05;
+    ch.drowned = false;
+    if (ch.headUnder) ch.under += dt; else ch.under = 0;
+    if (ch.under >= T.breath) {
+      ch.under = 0; ch.drowned = true;
+      if (ch.onDrown) ch.onDrown(); else ch.teleport(ch.spawn, ch.spawnYaw);
+    }
+
     // safety: back to the last safe ground when falling out of the level
     if (ch.feet[1] < phys.level.killY) ch.teleport(ch.lastSafe, ch.yaw);
     // (not on something that moves or goes away: a crate, a door, a breakable wall)
@@ -668,6 +690,9 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     const accNow = dt > 0 ? (sp - a.speed) / dt : 0;
     a.acc += (accNow - a.acc) * (1 - Math.exp(-dt * 14));
     a.speed = sp; a.vy = ch.vel[1]; a.wade = Math.min(1, ch.depth / T.swimDepth);
+    // under water the body points the way it swims: nose down diving, head up rising (the swim clip is already
+    // a flat crawl, so 0 is lying flat; seen from behind a flat body looks upright, check it from the side)
+    a.pitch = ch.mode === 'swim' && ch.headUnder ? Math.max(-1.2, Math.min(1.2, Math.atan2(-ch.vel[1], Math.max(sp, 0.8)))) : 0;
     // the level velocity in the body's frame: forward, and toward its left (+x when facing +z)
     a.fwd = ch.vel[0] * Math.sin(ch.yaw) + ch.vel[2] * Math.cos(ch.yaw);
     a.lat = ch.vel[0] * Math.cos(ch.yaw) - ch.vel[2] * Math.sin(ch.yaw);
@@ -681,7 +706,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       case 'mantle': pose = ch.mantle.kind; break;
       case 'hang': pose = a.side ? 'shimmy' : 'hang'; break;
       case 'climb': pose = Math.abs(a.up) + Math.abs(a.side) > 0.1 ? 'climb' : 'climbIdle'; break;
-      case 'swim': pose = sp > 0.4 ? 'swim' : 'tread'; break;
+      case 'swim': pose = ch.headUnder ? 'dive' : sp > 0.4 ? 'swim' : 'tread'; break;
       case 'slide': pose = 'slide'; break;
       case 'air': pose = ch.vel[1] > 0.5 ? 'jump' : 'fall'; break;
       case 'pull': pose = 'pull'; break;
@@ -698,7 +723,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
 
   ch.teleport = (p, yaw = ch.yaw) => {
     ch.mode = 'ground'; ch.hang = null; ch.mantle = null; ch.climb = null; ch.pull = null; ch.powerSlide = null;
-    ch.vel = [0, 0, 0]; ch.jumping = false; ch.land = 0; ch.yaw = yaw; ch.anim.acc = 0; ch.skid = false; ch.blocked = 0;
+    ch.vel = [0, 0, 0]; ch.jumping = false; ch.land = 0; ch.yaw = yaw; ch.anim.acc = 0; ch.skid = false; ch.blocked = 0; ch.under = 0;
     if (ch.crouch) { ch.crouch = false; collider.setHalfHeight(hhStand); }
     setFeet(p); ch.peakY = p[1]; ch.grounded = false;
     kccMove([0, -0.05, 0]);
@@ -709,6 +734,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   ch.readout = () => ({
     mode: ch.mode, pose: ch.anim.pose, speed: ch.anim.speed, vy: ch.vel[1], grounded: ch.grounded,
     slope: ch.slope / DEG, below: ch.below, feet: [...ch.feet], crouch: ch.crouch, depth: ch.depth, fell: ch.fell, powerSlide: !!ch.powerSlide,
+    under: ch.under, breath: ch.headUnder ? Math.max(0, T.breath - ch.under) : null,
   });
 
   setFeet(pos);

@@ -4,6 +4,8 @@
 //
 // spec = {
 //   name, spawn: [x, y, z], spawnYaw: degrees (0 faces +z, 90 faces +x),
+//   give?: ['hook']   what the hero has from the start, without picking it up (the test field
+//                     gives it the hook: mods/hook.js)
 //   pieces: [
 //     { kind: 'box',    at: [x, y, z], size: [sx, sy, sz], yaw?, tag?, color?, label?, nohook? }
 //        nohook (box, cyl, ramp, stairs, and the mechanisms too): the hook does not hold on it
@@ -57,6 +59,7 @@ export function buildLevel(spec) {
   const out = {
     name: spec.name || 'level', spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
     solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], spots: [], views: {}, killY: spec.killY ?? -30,
+    give: [...(spec.give || [])],
   };
   let n = 0;
   let nohook = false; // the piece being read
