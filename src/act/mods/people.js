@@ -7,7 +7,8 @@
 // facing it: its text shows while the hero stands there. Both are spots in the
 // level (level.js):
 //   { kind: 'person', id, name, at, yaw?, say: [lines], then?: [lines],
-//     give?: { item, name }, remember?: { on: 'type:id' | 'type', say: [lines] } }
+//     give?: { item, name }, remember?: { on: 'type:id' | 'type', say: [lines] },
+//     news?: [{ when: a condition, say: [lines] }] }   (what it says as the world changes: the first that holds)
 //   { kind: 'sign', id, name?, at, yaw?, size?, text }
 // A person with shop: { stock: [{ item, n }], buy?: 1, sell?: 0.5 } is a merchant: each talk with it
 // ends in its shop (shop.js: buying and selling; the page opens the shop panel, panel.js); what it
@@ -25,6 +26,7 @@
 //   { type: 'remember', id, on } { type: 'read', id, name } (the first time a sign is read)
 //   { type: 'shop', id, name } (a talk with a merchant ends)
 //   { type: 'quests', id, name, quests } (a talk with a person with quests: [bounty ids] ends: its bounties, quests.js)
+import { test as holds, envOf } from '../rules.js';
 import { createShop } from '../shop.js';
 
 export const PEOPLE = {
@@ -81,8 +83,13 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     for (const e of combat?.events || []) if (e.type === 'down' && e.to !== 'hero') { out.push('down'); out.push(`down:${e.to}`); }
     return out;
   }
+  // news (样板关 SP.12): what a townsperson says changes with the world ({ when: a condition, say }: the
+  // first that holds), after the first time's own lines: the raids, the wanted level, what was built
+  const env = envOf({ world, combat });
   function linesFor(p) {
     const out = [];
+    const news = p.news?.find((x) => holds(x.when, env));
+    if (news) return [...(p.talked ? [] : p.say), ...news.say];
     if (!p.talked) out.push(...p.say);
     if (p.seen && !p.remarked) out.push(...p.remember.say);
     if (!out.length) out.push(...(p.then || p.say));
@@ -114,6 +121,8 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     events, readout,
     /** A merchant's shop by the person's id (shop.js), or null. */
     shop: (id) => shops.get(id) || null,
+    /** What the person would say if talked to now (its news first, as the world stands). */
+    lines: (id) => { const p = people.find((q) => q.id === id); return p ? linesFor(p) : []; },
     /** How near the hero is to whom F would talk to (0 while a talk is open), Infinity: no one (mods/index.js). */
     reach() { if (open?.kind === 'person') return 0; const p = nearest(people, P.reach); return p ? dist(p) : Infinity; },
     /** F's word for the touch button: 继续 in a talk (its last line: 买卖 with a merchant), else 买卖 by a merchant, 说话 by anyone. */

@@ -1,0 +1,544 @@
+{
+ "name": "harbor-fort",
+ "spawnGround": true,
+ "spawn": [
+  0,
+  0,
+  -30
+ ],
+ "spawnYaw": 0,
+ "killY": -30,
+ "about": "样板关第二幕开头：礁石要塞第一道墙里的前院（docs/22 第 6 节：走得进要塞第一段）。从外港岛的要塞门进来；南门回岛上。",
+ "pieces": [
+  {
+   "kind": "terrain",
+   "id": "rock",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    150,
+    150
+   ],
+   "cell": 2,
+   "base": -7,
+   "seed": 5,
+   "noise": {
+    "amp": 0.8,
+    "scale": 14
+   },
+   "features": [
+    {
+     "type": "island",
+     "at": [
+      0,
+      0
+     ],
+     "r": 62,
+     "h": 4,
+     "edge": 10,
+     "wobble": 0.1
+    },
+    {
+     "type": "flat",
+     "at": [
+      0,
+      4
+     ],
+     "size": [
+      70,
+      64
+     ],
+     "h": 6,
+     "edge": 6
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      44
+     ],
+     "size": [
+      46,
+      18
+     ],
+     "h": 12,
+     "edge": 2
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      -48
+     ],
+     "to": [
+      0,
+      -26
+     ],
+     "w": 5
+    }
+   ]
+  },
+  {
+   "kind": "water",
+   "id": "sea",
+   "at": [
+    0,
+    -9,
+    0
+   ],
+   "size": [
+    400,
+    9,
+    400
+   ]
+  },
+  {
+   "kind": "wall",
+   "id": "ow-s",
+   "from": [
+    -32,
+    -26
+   ],
+   "to": [
+    32,
+    -26
+   ],
+   "h": 8,
+   "gate": {
+    "at": 0.5,
+    "w": 5
+   },
+   "walk": true
+  },
+  {
+   "kind": "wall",
+   "id": "ow-e",
+   "from": [
+    32,
+    -26
+   ],
+   "to": [
+    32,
+    34
+   ],
+   "h": 8
+  },
+  {
+   "kind": "wall",
+   "id": "ow-w",
+   "from": [
+    -32,
+    34
+   ],
+   "to": [
+    -32,
+    -26
+   ],
+   "h": 8
+  },
+  {
+   "kind": "tower",
+   "id": "t-sw",
+   "at": [
+    -22,
+    0,
+    -16
+   ],
+   "yaw": 180,
+   "size": [
+    8,
+    14
+   ],
+   "name": "西南塔楼"
+  },
+  {
+   "kind": "tower",
+   "id": "t-se",
+   "at": [
+    32,
+    0,
+    -26
+   ],
+   "size": [
+    8,
+    14
+   ],
+   "lamp": false
+  },
+  {
+   "kind": "tower",
+   "id": "keep",
+   "at": [
+    0,
+    0,
+    46
+   ],
+   "size": [
+    18,
+    24
+   ],
+   "name": "内堡"
+  },
+  {
+   "ground": true,
+   "kind": "gate",
+   "id": "keep-door",
+   "name": "内堡",
+   "at": [
+    0,
+    0,
+    35
+   ],
+   "yaw": 180,
+   "to": "harbor-keep",
+   "when": {
+    "flag": "keep-key"
+   },
+   "lockedText": "内堡的门从里面闩着。守卫说钥匙在要塞司令身上，他只在涨潮的夜里下来巡视"
+  },
+  {
+   "kind": "house",
+   "id": "barracks",
+   "at": [
+    -18,
+    0,
+    4
+   ],
+   "yaw": 90,
+   "size": [
+    14,
+    7,
+    4
+   ],
+   "name": "兵营",
+   "color": "#9a8f80",
+   "roof": "#5e5750"
+  },
+  {
+   "kind": "house",
+   "id": "store-room",
+   "at": [
+    18,
+    0,
+    10
+   ],
+   "yaw": -90,
+   "size": [
+    9,
+    7,
+    3.6
+   ],
+   "name": "火药库",
+   "color": "#8d8478",
+   "roof": "#4f4a44"
+  },
+  {
+   "kind": "box",
+   "id": "gun-deck",
+   "at": [
+    22,
+    0,
+    -12
+   ],
+   "size": [
+    10,
+    1.4,
+    8
+   ],
+   "color": "#a39a8c",
+   "ground": true
+  },
+  {
+   "kind": "stairs",
+   "id": "gun-steps",
+   "at": [
+    14.2,
+    0,
+    -12
+   ],
+   "steps": 6,
+   "rise": 0.2333333333333333,
+   "run": 0.45,
+   "width": 2.4,
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "crates",
+   "at": [
+    -6,
+    0,
+    -14
+   ],
+   "n": 3,
+   "yaw": 0
+  },
+  {
+   "kind": "crates",
+   "at": [
+    8,
+    0,
+    -4
+   ],
+   "n": 3,
+   "yaw": 30
+  },
+  {
+   "kind": "crates",
+   "at": [
+    -10,
+    0,
+    20
+   ],
+   "n": 3,
+   "yaw": 0
+  },
+  {
+   "kind": "crates",
+   "at": [
+    12,
+    0,
+    24
+   ],
+   "n": 3,
+   "yaw": 0
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -12,
+    0,
+    -18
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    12,
+    0,
+    -18
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    0,
+    0,
+    12
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -20,
+    0,
+    24
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    20,
+    0,
+    24
+   ]
+  },
+  {
+   "kind": "box",
+   "id": "grate",
+   "at": [
+    -30.5,
+    0,
+    14
+   ],
+   "size": [
+    0.4,
+    3,
+    4
+   ],
+   "color": "#4a4a4a",
+   "ground": true
+  },
+  {
+   "ground": true,
+   "kind": "sign",
+   "id": "grate-sign",
+   "name": "下水道铁栅栏",
+   "at": [
+    -28,
+    0,
+    10
+   ],
+   "yaw": -90,
+   "text": "铁栅栏后面是下水道，水一直漫到顶。渔夫说退潮的时候水会退下去。"
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "gunner",
+   "type": "archer",
+   "at": [
+    22,
+    1.4,
+    -12
+   ],
+   "yaw": 180
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "yard-a",
+   "type": "skirmisher",
+   "at": [
+    -4,
+    0,
+    -6
+   ],
+   "yaw": 180,
+   "patrol": [
+    [
+     -4,
+     -6
+    ],
+    [
+     -4,
+     18
+    ],
+    [
+     10,
+     18
+    ],
+    [
+     10,
+     -6
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "yard-b",
+   "type": "skirmisher",
+   "at": [
+    14,
+    0,
+    16
+   ],
+   "yaw": -90
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "steps",
+   "type": "brute",
+   "at": [
+    0,
+    0,
+    28
+   ],
+   "yaw": 180
+  },
+  {
+   "ground": true,
+   "kind": "chest",
+   "id": "tower-chest",
+   "at": [
+    -22,
+    14.15,
+    -16
+   ],
+   "yaw": 0,
+   "restock": "never",
+   "drops": [
+    {
+     "gold": 60
+    },
+    {
+     "item": "potion",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "chest",
+   "id": "barracks-chest",
+   "at": [
+    -18,
+    0,
+    6
+   ],
+   "yaw": 90,
+   "drops": [
+    {
+     "gold": 25
+    },
+    {
+     "item": "rum",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "gate",
+   "id": "back",
+   "name": "回外港岛",
+   "at": [
+    0,
+    0,
+    -34
+   ],
+   "yaw": 0,
+   "to": "harbor",
+   "view": "fort"
+  },
+  {
+   "ground": true,
+   "kind": "sign",
+   "id": "fort-sign",
+   "name": "礁石要塞",
+   "at": [
+    4,
+    0,
+    -22
+   ],
+   "yaw": 180,
+   "text": "礁石要塞第一道墙。内堡在北边的高处，门闩着。南门出去下山回外港岛。"
+  }
+ ],
+ "views": {
+  "gate": {
+   "at": [
+    0,
+    0,
+    -30
+   ],
+   "yaw": 0,
+   "name": "要塞南门",
+   "ground": true
+  },
+  "yard": {
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "name": "前院",
+   "ground": true
+  },
+  "tower": {
+   "at": [
+    -22,
+    14.2,
+    -16
+   ],
+   "yaw": 45,
+   "name": "西南塔楼顶"
+  }
+ }
+}

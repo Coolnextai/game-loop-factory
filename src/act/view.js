@@ -39,6 +39,7 @@ export const FOE_LOOK = {
   skirmisher: { color: '#8faed1', weapon: 'blade' },
   archer: { color: '#a3c48d', weapon: 'bow' },
   boss: { color: '#9c5f86', weapon: 'blade' },
+  foreman: { color: '#6b4d3a', weapon: 'blade' },
 };
 
 // what every surface shares: the light of the hour (day 1, night ~0.25, with a tint), the fog, and up to
@@ -148,10 +149,26 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#b9c4cf');
-  const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 600);
-  scene.add(new THREE.HemisphereLight('#ffffff', '#8a939c', 2.2));
-  const sun = new THREE.DirectionalLight('#ffffff', 1.4); sun.position.set(0.45, 0.8, 0.35); scene.add(sun);
+  // the hour (样板关 SP.6): night is dim and blue, lamps light warm pools; a level that is not night stays as it was
+  const night = level.phase === 'night';
+  SKY.day.value = night ? 0.24 : 1;
+  SKY.tint.value.set(night ? '#9db3e6' : '#ffffff');
+  SKY.fogColor.value.set(night ? '#0d1424' : '#b9c4cf');
+  SKY.fogNear.value = night ? 40 : 140; SKY.fogFar.value = night ? 230 : 520;
+  scene.background = SKY.fogColor.value.clone();
+  const lampsAll = level.lamps || [];
+  // the lamps nearest the hero go to the shader (it has room for LAMPS of them)
+  const feedLamps = (p) => {
+    const near = lampsAll.map((l) => [l, Math.hypot(l.at[0] - p[0], l.at[2] - p[2])]).sort((a, b) => a[1] - b[1]).slice(0, LAMPS);
+    SKY.lamps.value.forEach((v, i) => { const l = near[i]?.[0]; if (l && night) v.set(l.at[0], l.at[1], l.at[2], l.r); else v.set(0, -999, 0, 0); });
+  };
+  feedLamps(level.spawn);
+  const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 900);
+  scene.add(new THREE.HemisphereLight(night ? '#6d7fae' : '#ffffff', night ? '#1c2231' : '#8a939c', night ? 0.7 : 2.2));
+  const sun = new THREE.DirectionalLight(night ? '#9fb6ff' : '#ffffff', night ? 0.35 : 1.4); sun.position.set(0.45, 0.8, 0.35); scene.add(sun);
+  // the lamps themselves glow at night (a small warm light near the hero's: the figures are lit by them too)
+  const glow = new THREE.PointLight('#ffb35c', night ? 6 : 0, 14, 1.6); scene.add(glow);
+  let lampT = 0;
 
   const mats = new Map();
   const mat = (color) => { if (!mats.has(color)) mats.set(color, gridMaterial(color)); return mats.get(color); };
@@ -170,7 +187,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   });
   // water: a unit box scaled to the volume each frame (a tide moves the surface: mods/tide.js)
   const waters = level.waters.map((w) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#3d86c6', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: night ? '#16304d' : '#3d86c6', transparent: true, opacity: night ? 0.6 : 0.35, depthWrite: false, side: THREE.DoubleSide }));
     scene.add(m); return { w, m };
   });
   const updateWaters = () => {
@@ -233,6 +250,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     render(ch, cam, dt, { feet = ch.feet, phys = null, feetOf = null, events = null } = {}) {
       resize();
       clock += dt;
+      if (night && (lampT -= dt) <= 0) {
+        lampT = 0.5; feedLamps(feet);
+        const l = lampsAll.reduce((b, x) => (!b || Math.hypot(x.at[0] - feet[0], x.at[2] - feet[2]) < Math.hypot(b.at[0] - feet[0], b.at[2] - feet[2]) ? x : b), null);
+        if (l) glow.position.set(l.at[0], l.at[1], l.at[2]);
+      }
       updateMechs?.(clock);
       updateWaters();
       updateMods?.(feet, camera.position, dt);

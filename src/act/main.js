@@ -111,7 +111,7 @@ function goTo(id) {
 // home: the level as it starts, mechanisms too (doors shut, keys and crates back)
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); world.reset(); fresh(level.spawn, level.spawnYaw, true); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 // other levels in the menu, by reloading the page on them: the camp (a camp and its dungeons, W2.12)
-const levels = [{ id: 'camp', name: '营地：营地和地牢来回' }];
+const levels = [{ id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
 const openLevel = (id) => { location.hash = `level=${id}`; location.reload(); };
 const saver = createSaver({ store, game, world });
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
@@ -122,7 +122,7 @@ addEventListener('pagehide', () => saver.now());
 const wipe = () => { saver.wipe(); location.reload(); };
 // one sentence changes the game (edit.js, chat.js, W2.20): kept, then the page loads the game again (the save goes along)
 const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catch { /* */ } const q = new URLSearchParams(location.hash.slice(1)); q.delete('back'); setTimeout(() => leave(q.toString()), 900); };
-const chat = campGame && store ? createChat({
+const chat = campGame && store && campSpec.chat !== false ? createChat({
   send: (text) => { const e = readEdits(store, game); const r = editAndKeep(store, game, e?.game || campGame, e?.history || [], text); if (!r.why) again(`改好了：${r.said.join('；')}`); return r; },
   undo: () => { const r = undoLast(store, game); if (!r.why) again(`撤销了：${r.said.join('；')}`); return r; },
   history: () => readEdits(store, game)?.history || [],
@@ -134,10 +134,11 @@ const back = justSaid || BACK_TEXT[tripQ.get('back')];
 if (back || saved.note) setTimeout(() => hud.flash(back || saved.note, 3), 500);
 if (home) world.on('goal', () => hud.flash('走出地牢，回营地…', 2));
 world.on('quest', (e) => { const n = world.quests.defs.get(e.id)?.name; const t = { active: `接了悬赏：${n}`, ready: `悬赏做完了，回去交：${n}`, done: `交了悬赏：${n}` }[e.state]; if (t) hud.flash(t); });
+world.on('setOn', (e) => hud.flash(`${e.name}穿齐了`, 2));
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
-if (params.get('view')) goTo(params.get('view'));
+if (params.get('view') || tripQ.get('view')) goTo(params.get('view') || tripQ.get('view'));
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
@@ -146,6 +147,7 @@ let edge = { ...NO_EDGE };
 const hookMod = mods.find((m) => m.id === 'hook');
 const peopleMod = mods.find((m) => m.id === 'people');
 const cardsMod = mods.find((m) => m.id === 'cards');
+let turning = false;
 // an altar's choice open: the game waits; 1/2/3 (or a click, a tap) picks, Escape walks away
 const choosing = () => !!cardsMod?.readout().choice;
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
@@ -210,6 +212,15 @@ function frame(now) {
     saver.tick();
     const to = trip.step(DT);
     if (to) leave(to.hash);
+    // day goes over to night and back (样板关 SP.6/SP.9): said, saved, and the page loads the other half
+    const turn = mods.map((m) => m.next?.()).find(Boolean);
+    if (turn && !turning) {
+      turning = true; hud.flash(turn.say, 2);
+      try { sessionStorage.setItem('glf-said', turn.say); } catch { /* */ }
+      // the same level again (night, day, a building up): where the trip came in from no longer counts
+      const q = new URLSearchParams(location.hash.slice(1)); q.delete('view'); q.delete('back'); if (!q.get('level')) q.set('level', levelName);
+      setTimeout(() => leave(q.toString()), 1400);
+    }
     edge = { ...NO_EDGE };
     acc -= DT;
   }
@@ -219,6 +230,10 @@ function frame(now) {
     if (e.type === 'down' && e.to === 'hero') hud.flash('倒下了…');
     if (e.type === 'guardBreak' && e.to === 'hero') hud.flash('防被破了');
     if (e.type === 'drown' && e.to === 'hero') hud.flash('淹没了…');
+    if (e.type === 'takedown') hud.flash('从背后放倒了');
+    if (e.type === 'spotted') hud.flash('被发现了！');
+    if (e.type === 'bark') hud.flash('狗叫了！');
+    if (e.type === 'phase' && e.text) hud.flash(e.text, 2);
   }
   // a talk with a merchant ends: its shop opens (a panel: the game waits)
   const shopEv = mechEvents.find((e) => e.type === 'shop');

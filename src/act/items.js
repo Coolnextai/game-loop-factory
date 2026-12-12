@@ -3,7 +3,9 @@
 // wallet's (rules.js earns and pays it). A level or a game brings its items as data:
 //   { id, name, kind: material | consumable | gear | quest, stack? (1), value? (0: what a shop pays
 //     for it, W2.9), use?: [effects] (a consumable's, rules.js), slot?: weapon | body | charm and
-//     move?/fight? (gear: the same as a card's, modifiers.js; worn, W2.5), text? }
+//     move?/fight? (gear: the same as a card's, modifiers.js; worn, W2.5), text?,
+//     set?: { id, name, n, move?, fight? } (gear, 样板关 SP.10: n pieces of the same set worn together
+//     give the set's own modifier on top; each piece of the set carries the same set) }
 // The bag keeps its slots in the world's state (state.bag: [{ item, n }]), so what the world keeps
 // is what the bag has. A quest item cannot be thrown away (nor sold, W2.9).
 import { checkEffects, apply } from './rules.js';
@@ -30,6 +32,11 @@ export function checkItem(it, ids) {
     if (!SLOTS.includes(it.slot)) out.push(`${w}: gear goes in a slot: ${SLOTS.join(', ')}`);
     if ((it.stack || 1) !== 1) out.push(`${w}: gear does not stack`);
     out.push(...checkModifier({ id: it.id, name: it.name, move: it.move, fight: it.fight }).map((p) => `${w}: ${p}`));
+    if (it.set !== undefined) {
+      const st = it.set;
+      if (!st?.id || !st.name || !(st.n >= 2)) out.push(`${w}: a set is { id, name, n (2 or more), fight?, move? }`);
+      else out.push(...checkModifier({ id: `set:${st.id}`, name: st.name, move: st.move, fight: st.fight }).map((p) => `${w}: set ${p}`));
+    }
   } else if (it?.slot || it?.move || it?.fight) out.push(`${w}: only gear has a slot, move or fight`);
   return out;
 }
@@ -122,7 +129,15 @@ export function createBag({ state, items = new Map(), size = BAG_SIZE, emit = ()
 export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
   const slots = state.equip;
   const modOf = (slot, d) => ({ id: `gear:${slot}`, name: d.name, from: 'gear', move: d.move, fight: d.fight });
-  const wear = (slot, id) => { slots[slot] = id; if (id) modifiers?.add(modOf(slot, items.get(id))); else modifiers?.remove(`gear:${slot}`); };
+  // a set worn whole (n of its pieces on at once): its own modifier, on while it is so
+  const sets = new Set();
+  const checkSets = () => {
+    const worn = new Map();
+    for (const sl of SLOTS) { const st = slots[sl] && items.get(slots[sl])?.set; if (st) worn.set(st.id, { st, n: (worn.get(st.id)?.n || 0) + 1 }); }
+    for (const id of [...sets]) if (!(worn.get(id)?.n >= worn.get(id)?.st.n)) { sets.delete(id); modifiers?.remove(`set:${id}`); emit('setOff', { set: id }); }
+    for (const [id, { st, n }] of worn) if (n >= st.n && !sets.has(id)) { sets.add(id); modifiers?.add({ id: `set:${id}`, name: st.name, from: 'gear', move: st.move, fight: st.fight }); emit('setOn', { set: id, name: st.name }); }
+  };
+  const wear = (slot, id) => { slots[slot] = id; if (id) modifiers?.add(modOf(slot, items.get(id))); else modifiers?.remove(`gear:${slot}`); checkSets(); };
   for (const slot of SLOTS) {
     const id = slots[slot] ?? null;
     if (id && items.get(id)?.kind !== 'gear') throw new Error(`worn ${slot}: no gear ${id}`);
@@ -131,6 +146,8 @@ export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
   }
   return {
     slots,
+    /** The sets worn whole now (their ids). */
+    sets: () => [...sets],
     /** Puts on gear from the bag; what was in its slot goes back into the bag. false if it is not gear or not in the bag. */
     put(id) {
       const d = items.get(id);

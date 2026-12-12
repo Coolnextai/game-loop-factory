@@ -17,8 +17,10 @@ import { MOD as hook } from './hook.js';
 import { MOD as people } from './people.js';
 import { MOD as cards } from './cards.js';
 import { MOD as things } from './things.js';
+import { MOD as raid } from './raid.js';
+import { MOD as town } from './town.js';
 
-export const MODS = [tide, hook, people, cards, things];
+export const MODS = [tide, hook, people, cards, things, raid, town];
 
 /**
  * Steps the modules. F (talkPressed) goes to one module only: the one whose thing is nearest (its

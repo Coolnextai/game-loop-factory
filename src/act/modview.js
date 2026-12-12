@@ -13,6 +13,8 @@
 //           it is (a potion red, gear steel, a material tan, a quest item violet) (mods/things.js)
 //   chest   a brown box of `size`, its lid up once opened
 //   board   a wooden board on two posts with notes pinned on it
+//   boat    a rowing boat at a landing (mods/raid.js): where a night's raid starts, or where it gets away
+//   plot    a stake with a plank (mods/town.js): a building to pay for; green once it is built
 //   gate    a stone frame round a wall of the opening's size: blue while it can be walked into, dark while not
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
@@ -70,6 +72,15 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
       for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.12), flat(COLORS.wood)); post.position.set(x, h / 2, -0.04); g.add(post); }
       const plank = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.5, d), flat(COLORS.wood)); plank.position.y = h * 0.7; g.add(plank);
       for (const [x, y] of [[-0.5, 0.78], [0.05, 0.66], [0.55, 0.76]]) { const note = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.02), flat(COLORS.note)); note.position.set(x, h * y, d / 2 + 0.01); g.add(note); }
+    } else if (s.type === 'boat') {
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 3.6), flat(COLORS.lid)); hull.position.y = 0.3; g.add(hull);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.4), flat(COLORS.wood)); seat.position.set(0, 0.55, 0.3); g.add(seat);
+      const oar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.6), flat(COLORS.wood)); oar.position.set(0.9, 0.7, 0); oar.rotation.y = 0.3; g.add(oar);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.3, 0.25), flat('#f2d36b')); lamp.position.set(0, 1.0, 1.6); g.add(lamp);
+    } else if (s.type === 'plot') {
+      const stake = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.6, 0.15), flat(COLORS.wood)); stake.position.y = 0.8; g.add(stake);
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 0.08), flat(COLORS.note)); plank.position.y = 1.35; g.add(plank);
+      g.userData.plank = plank; g.userData.built = flat('#7fc27a'); g.userData.open = plank.material;
     } else if (s.type === 'gate') {
       const G = s.gate; const stone = flat(COLORS.stone);
       for (const k of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(G.post, G.h + 0.4, G.deep + 0.2), stone); post.position.set(k * (G.w + G.post) / 2, (G.h + 0.4) / 2, 0); g.add(post); }
@@ -115,8 +126,11 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
         } else if (s.type === 'chest') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           const want = s.opened ? -1.9 : 0; const h = g.userData.hinge; h.rotation.x += (want - h.rotation.x) * Math.min(1, dt * 6);
-        } else if (s.type === 'board') {
+        } else if (s.type === 'board' || s.type === 'boat') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+        } else if (s.type === 'plot') {
+          g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+          g.userData.plank.material = s.built ? g.userData.built : g.userData.open;
         } else if (s.type === 'gate') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           g.userData.wall.material = s.open ? g.userData.lit : g.userData.shut;

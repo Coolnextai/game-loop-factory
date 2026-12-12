@@ -28,16 +28,17 @@ export function withGame(spec, camp) {
 }
 
 /** The address of a level on a trip: #level=...&game=...&home=... (only what is set) */
-export function tripHash({ level, game = null, home = null, back = null }) {
+export function tripHash({ level, game = null, home = null, back = null, view = null }) {
   const q = new URLSearchParams({ level });
   if (game) q.set('game', game);
   if (home) q.set('home', home);
   if (back) q.set('back', back);
+  if (view) q.set('view', view);
   return q.toString();
 }
 
 /** What the camp says when the hero comes back (#back=...) */
-export const BACK_TEXT = { goal: '走出了地牢，回到营地', down: '倒下了，被抬回营地；身上的东西都还在' };
+export const BACK_TEXT = { gate: '回来了', goal: '走出了地牢，回到营地', down: '倒下了，被抬回营地；身上的东西都还在' };
 
 /**
  * Watches the bus for where the hero goes next. level: this level's name; game: the save's name;
@@ -48,8 +49,9 @@ export function createTrip({ world, level, game, home = null, waits = { travel: 
   let next = null; // { hash, why, t }
   const go = (hash, why) => { if (!next) next = { hash, why, t: waits[why] }; };
   world.on('travel', (e) => {
-    if (e.to === home) go(tripHash({ level: home, game, back: 'goal' }), 'travel');
-    else go(tripHash({ level: e.to, game, home: home || level }), 'travel');
+    // a gate that names a view comes out there (a gate back from the fortress comes out at its door, not at the start)
+    if (e.to === home) go(tripHash({ level: home, game, back: e.view ? 'gate' : 'goal', view: e.view }), 'travel');
+    else go(tripHash({ level: e.to, game, home: home || level, view: e.view }), 'travel');
   });
   if (home) {
     world.on('goal', () => { world.state.flags[`cleared:${level}`] = true; go(tripHash({ level: home, game, back: 'goal' }), 'goal'); });

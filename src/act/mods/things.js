@@ -10,7 +10,7 @@
 // A foe with loot (level.js) drops what its table rolls where it falls.
 //   { kind: 'board', id, name?, at, yaw?, quests: [ids] }
 //        F in reach: the bounties posted there (the panel and the bounties: W2.10)
-//   { kind: 'gate', id, name?, at, yaw?, to, when?, lockedText? }
+//   { kind: 'gate', id, name?, at, yaw?, to, view?, when?, lockedText? }   view: where in `to` the hero comes out (one of its views)
 //        a doorway into a dark wall: walked into while its condition (rules.js) holds, it takes the hero
 //        to `to` (another level: W2.12); while it does not, it says lockedText or 还进不去
 // A merchant is a person with a shop (mods/people.js).
@@ -182,7 +182,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       for (const g of gates) {
         const was = g.inside; g.inside = inGate(g);
         if (!g.inside || was) continue;
-        if (!g.when || test(g.when, env)) events.push({ type: 'travel', id: g.id, to: g.to, text: `${g.name}` });
+        if (!g.when || test(g.when, env)) events.push({ type: 'travel', id: g.id, to: g.to, text: `${g.name}`, ...(g.view ? { view: g.view } : {}) });
         else events.push({ type: 'gateLocked', id: g.id, text: g.lockedText || '还进不去' });
       }
       handed = events.length;

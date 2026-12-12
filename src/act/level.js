@@ -63,7 +63,7 @@ export const MECH_SIZES = {
 };
 
 /** The kinds of spot the gameplay modules read. */
-export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar', 'pickup', 'chest', 'board', 'gate']);
+export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar', 'pickup', 'chest', 'board', 'gate', 'boat', 'invest']);
 
 function rotY([x, y, z], yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
@@ -101,6 +101,9 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     out.lamps.push(...k.lamps.filter(here));
   }
   const onGround = (p) => (p.ground && p.at ? { ...p, at: [p.at[0], p.at[1] + (out.groundAt(p.at[0], p.at[2]) ?? 0), p.at[2]] } : p);
+  // at night the hero starts where the night's way in is (样板关 SP.9: a raid starts at the boat)
+  if (out.phase === 'night' && spec.night?.spawn) { out.spawn = [...spec.night.spawn]; out.spawnYaw = (spec.night.spawnYaw || 0) * DEG; }
+  out.night = spec.night || null;
   if (spec.spawnGround) out.spawn = [out.spawn[0], out.spawn[1] + (out.groundAt(out.spawn[0], out.spawn[2]) ?? 0), out.spawn[2]];
   let n = 0;
   let nohook = false; // the piece being read
@@ -145,7 +148,10 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       const pts = [[0, 0, 0], ...(p.path || [])];
       out.movers.push({ id: p.id || `m${out.movers.length}`, at, half: [sx / 2, sy / 2, sz / 2], points: pts, period: p.period || 6, tag: 'mover', color: p.color });
     } else if (p.kind === 'foe') {
-      out.foes.push({ id: p.id, type: p.type, at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot ? { loot: p.loot } : {}) });
+      // patrol: [[x, z]...] walked round while unaware; wake: asleep (not there) until a boss's phase
+      // wakes it (combat.js); watch: on guard (stealth: sight cones, suspicion, alarms), at night by default
+      out.foes.push({ id: p.id, type: p.type, at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot ? { loot: p.loot } : {}),
+        ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake ? { wake: p.wake } : {}), ...(p.watch != null ? { watch: p.watch } : {}) });
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
     } else if (SPOT_KINDS.has(p.kind)) {
@@ -159,6 +165,8 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       if (p.kind === 'sign' && !p.text) throw new Error(`sign ${s.id}: needs a text`);
       if (p.kind === 'altar') out.labels.push({ at: [at[0], at[1] + 1.9, at[2]], text: p.name || '选卡台' });
       if (p.kind === 'board') out.labels.push({ at: [at[0], at[1] + 2.7, at[2]], text: p.name || '悬赏板' });
+      if (p.kind === 'invest') out.labels.push({ at: [at[0], at[1] + 2.2, at[2]], text: meta?.flags?.[p.flag] ? p.name : `${p.name}（${p.cost} 金）` });
+      if (p.kind === 'boat') out.labels.push({ at: [at[0], at[1] + 2.6, at[2]], text: p.name || '小船' });
       if (p.kind === 'gate') out.labels.push({ at: [at[0], at[1] + 4.1, at[2]], text: p.name || `通往${p.to}` });
     } else if (MECH_SIZES[p.kind] !== undefined) {
       if (!p.id) throw new Error(`a ${p.kind} needs an id`);

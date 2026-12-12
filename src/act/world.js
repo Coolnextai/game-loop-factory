@@ -10,6 +10,10 @@
 //   hero-down   { at }                            the hero is felled
 //   hero-respawn                                  the hero is back on its feet at the last checkpoint
 //   rage        { id }                            a boss is enraged
+//   spotted bark alarm calm { id }                  a guard sees the hero; a dog barks; the alarm goes up (样板关 SP.7/SP.8); calm: it died down
+//   takedown    { id }                            a guard taken down from behind
+//   phase       { id, text }                      a boss enters its next phase
+//   raid        { state: 'start'|'out'|'caught' } a night raid starts, ends with the hero out, or caught (mods/raid.js)
 //   room-clear  { room }                          every foe of a room is down  counted as room-clear:<room>
 //   got         { item, n, id?, from? }           something is taken (a key off the floor, a person's gift)
 //   talked      { person, name }                  a talk with a person begins   counted as talked:<person>
@@ -96,6 +100,9 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
       if (f.room && !cleared.has(f.room) && roomFoes.get(f.room).every((id) => downed.has(id))) { cleared.add(f.room); emit('room-clear', { room: f.room }); }
     } else if (e.type === 'respawn') emit('hero-respawn');
     else if (e.type === 'rage') emit('rage', { id: e.by });
+    // sneaking (样板关 SP.7/SP.8) and a boss's phases (SP.11)
+    else if (e.type === 'alarm' || e.type === 'spotted' || e.type === 'bark' || e.type === 'phase' || e.type === 'calm') emit(e.type, { id: e.by, ...(e.text ? { text: e.text } : {}) });
+    else if (e.type === 'takedown') emit('takedown', { id: e.to });
   };
   const MECH = new Set(['unlock', 'open', 'close', 'press', 'release', 'switch', 'checkpoint', 'goal', 'goalLocked']);
   const fromMech = (e) => {

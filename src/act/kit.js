@@ -139,7 +139,7 @@ export function expandKit(p, ground) {
     for (let s = 2; s < L; s += 5) for (const side of [-1, 1]) {
       const [rx, rz] = rot(side * (w / 2 - 0.2), s - L / 2, wy * DEG);
       const g = ground(mx + rx, mz + rz) ?? -4;
-      out.push({ kind: 'cyl', at: [mx + rx, g, mz + rz], r: 0.2, h: y - 0.3 - g, color: DARK });
+      if (y - 0.3 - g > 0.15) out.push({ kind: 'cyl', at: [mx + rx, g, mz + rz], r: 0.2, h: y - 0.3 - g, color: DARK }); // on land the planks lie on the ground
     }
   } else if (p.kind === 'ship') {
     const [w, l] = p.size || [7, 22]; const y = p.y ?? 0;

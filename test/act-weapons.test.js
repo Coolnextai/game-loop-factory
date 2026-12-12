@@ -1,0 +1,115 @@
+// Weapons (样板关 SP.10, docs/22; P3 "hero stronger, new gear"): gear with fight.weapon changes what the
+// hero holds. A spear reaches a foe a blade does not; a musket's ball lands far off, then it reloads and
+// strikes with its butt. Real blows on a real foe, through the bag and the equip slot.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import R from '@dimforge/rapier3d-compat';
+import { makeScene, run } from '../src/act/sim.js';
+import { checkModifier, describeChanges } from '../src/act/modifiers.js';
+
+await R.init();
+const ITEMS = [
+  { id: 'cutlass', name: '弯刀', kind: 'gear', slot: 'weapon', fight: { weapon: 'cutlass' } },
+  { id: 'spear', name: '长矛', kind: 'gear', slot: 'weapon', fight: { weapon: 'spear' } },
+  { id: 'musket', name: '火枪', kind: 'gear', slot: 'weapon', fight: { weapon: 'musket', dmgMul: 'x1.1' } },
+];
+const level = (dz) => ({
+  name: 'yard', spawn: [0, 0, 0], items: ITEMS,
+  start: { bag: [{ item: 'spear', n: 1 }, { item: 'musket', n: 1 }], equip: { weapon: 'cutlass' } },
+  pieces: [{ kind: 'box', at: [0, -1, 0], size: [60, 1, 60] }, { kind: 'foe', id: 'd', type: 'dummy', at: [0, 0, dz], yaw: 180 }],
+});
+const dummy = (sc) => sc.cb.foes.find((f) => f.id === 'd');
+const hit = (tr) => tr.some((s) => s.events.some((e) => e.type === 'hit' && e.to === 'd'));
+const strike = (sc) => run(sc, 1, (t) => ({ attack: t < 0.05 }));
+
+test('a weapon is a name in fight.weapon: known ones pass, others are named', () => {
+  assert.deepEqual(checkModifier({ id: 'a', name: 'a', fight: { weapon: 'spear' } }), []);
+  assert.match(checkModifier({ id: 'a', name: 'a', fight: { weapon: 'axe' } })[0], /spear, musket/);
+  assert.deepEqual(describeChanges(ITEMS[2]), ['武器 火枪', '伤害 ×1.1']);
+});
+
+test('the start gear is worn, and swapping it from the bag changes the weapon in the fight', () => {
+  const sc = makeScene(R, level(8), { combat: true });
+  assert.equal(sc.world.state.equip.weapon, 'cutlass', 'worn from the start');
+  assert.equal(sc.cb.weapon, 'cutlass');
+  assert.ok(sc.world.equip.put('spear'));
+  assert.equal(sc.cb.weapon, 'spear');
+  assert.equal(sc.world.bag.count('cutlass'), 1, 'the cutlass went back into the bag, not lost');
+  assert.ok(sc.world.equip.off('weapon'));
+  assert.equal(sc.cb.weapon, 'blade', 'bare: the base blade');
+});
+
+test('a spear reaches a foe at 2.8 m that a cutlass cannot', () => {
+  const a = makeScene(R, level(2.8 + 0.3), { combat: true });
+  a.cb.C.softAim = 0;
+  const cut = strike(a);
+  const b = makeScene(R, level(2.8 + 0.3), { combat: true });
+  b.world.equip.put('spear');
+  const sp = strike(b);
+  assert.ok(!hit(cut), 'the cutlass swings short');
+  assert.ok(hit(sp), 'the spear lands');
+  assert.ok(dummy(b).hp < dummy(b).hpMax);
+});
+
+test('a musket ball lands 9 m off; while it reloads the next press is a butt strike, then it shoots again', () => {
+  const sc = makeScene(R, level(9), { combat: true });
+  sc.world.equip.put('musket');
+  const tr = strike(sc);
+  assert.ok(tr.some((s) => s.events.some((e) => e.type === 'shoot' && e.ball)), 'it fired');
+  assert.ok(tr.some((s) => s.events.some((e) => e.type === 'arrowHit' && e.to === 'd')), 'the ball landed');
+  const after = dummy(sc).hp;
+  assert.ok(after <= dummy(sc).hpMax - 6, `a ball hits hard: ${dummy(sc).hpMax - after}`);
+  assert.ok(sc.cb.hero.reloadT > 0, 'reloading');
+  const butt = strike(sc);
+  assert.ok(!butt.some((s) => s.events.some((e) => e.type === 'shoot')), 'no second shot while reloading');
+  run(sc, 1.5);
+  const again = strike(sc);
+  assert.ok(again.some((s) => s.events.some((e) => e.type === 'shoot' && e.ball)), 'reloaded: it shoots again');
+});
+
+test('a loaded musket turns toward a foe 12 m off to one side and hits it', () => {
+  const sc = makeScene(R, { ...level(0), pieces: [level(0).pieces[0], { kind: 'foe', id: 'd', type: 'dummy', at: [5, 0, 11], yaw: 180 }] }, { combat: true });
+  sc.world.equip.put('musket');
+  const tr = strike(sc);
+  assert.ok(tr.some((s) => s.events.some((e) => e.type === 'arrowHit' && e.to === 'd')), 'soft aim found it');
+});
+
+test('the spear\'s heavy thrust throws a guard into the air', () => {
+  const sc = makeScene(R, { ...level(0), pieces: [level(0).pieces[0], { kind: 'foe', id: 'b', type: 'brute', at: [0, 0, 3.4], yaw: 180 }] }, { combat: true });
+  sc.world.equip.put('spear');
+  const b = sc.cb.foes[0];
+  let top = 0;
+  const tr = run(sc, 2.5, (t) => { top = Math.max(top, b.ch.feet[1]); return { attack: t < 0.8 }; });
+  assert.ok(tr.some((s) => s.events.some((e) => e.type === 'launch' && e.to === 'b')), 'launched');
+  assert.ok(top > 1.5, `up in the air: ${top.toFixed(2)} m`);
+});
+
+test('a relic worn stays worn after the page loads again (it is in the save)', () => {
+  const items = [...ITEMS, { id: 'relic', name: '旧钩', kind: 'gear', slot: 'charm', fight: { dmgMul: 'x1.25' } }];
+  const spec = { ...level(8), items, start: { bag: [{ item: 'relic', n: 1 }], equip: { weapon: 'spear' } } };
+  const a = makeScene(R, spec, { combat: true });
+  a.world.equip.put('relic');
+  const saved = JSON.parse(JSON.stringify(a.world.state));
+  const b = makeScene(R, spec, { combat: true, meta: saved });
+  assert.equal(b.world.state.equip.charm, 'relic');
+  assert.equal(b.cb.hero.dmgMul, 1.25);
+  assert.equal(b.cb.weapon, 'spear');
+});
+
+test('a set worn whole: the cutlass and the jacket together give the pirate set\'s own bonus; one off, it is gone', async () => {
+  const fs = await import('node:fs');
+  const HARBOR = JSON.parse(fs.readFileSync(new URL('../src/act/levels/harbor.json', import.meta.url)));
+  const sc = makeScene(R, HARBOR, { combat: true });
+  const H = sc.cb.hero; const st0 = H.staminaMax; const dm0 = H.dmgMul;
+  const on = []; sc.world.on('setOn', (e) => on.push(e.set));
+  sc.world.bag.give('jacket', 1);
+  assert.ok(sc.world.equip.put('jacket'));
+  assert.deepEqual(on, ['pirate']);
+  assert.deepEqual(sc.world.equip.sets(), ['pirate']);
+  assert.equal(H.staminaMax, st0 + 20);
+  assert.ok(Math.abs(H.dmgMul - dm0 * 1.1) < 1e-9);
+  sc.world.bag.give('spear', 1);
+  assert.ok(sc.world.equip.put('spear'));
+  assert.deepEqual(sc.world.equip.sets(), []);
+  assert.equal(H.staminaMax, st0);
+});

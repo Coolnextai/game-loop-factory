@@ -46,9 +46,10 @@ export const HOOK = {
   ringR: 0.7, // m: the aim line passing this close to a ring is on it
   airMax: 2, // ropes shot off the ground before the feet are back on something
   again: 0.5, // s a ring just left is not picked again
+  pullFlag: 'hook-pull', // set in the save (the foreman's down, 样板关 SP.11): the rope drags a foe to the hero
 };
-const KIND_NAMES = { ring: '环', ledge: '墙沿（拉上去）', wall: '墙面', ground: '地面', ceiling: '顶上' };
-const WHY = { far: '太远', nohook: '这个面钩不住', air: '空中连钩用完了，落地再钩', none: '准星上没有东西', near: '太近', behind: '在背后' };
+const KIND_NAMES = { foe: '敌人（拽过来）', ring: '环', ledge: '墙沿（拉上去）', wall: '墙面', ground: '地面', ceiling: '顶上' };
+const WHY = { far: '太远', nohook: '这个面钩不住', air: '空中连钩用完了，落地再钩', none: '准星上没有东西', near: '太近', behind: '在背后', big: '太重，拽不动', weak: '钩索还拽不动人' };
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
@@ -63,7 +64,7 @@ function raySphere(o, d, c, r) {
   return miss <= r ? t : null;
 }
 
-export function createHook({ phys, level, hero, combat = null, mechs = null, tune = {}, given = false }) {
+export function createHook({ phys, level, hero, combat = null, mechs = null, world = null, tune = {}, given = false }) {
   const H = { ...HOOK, ...tune };
   const airMax = () => H.airMax + (hero.T.hookAir || 0); // more ropes in the air: a modifier (modifiers.js)
   const rings = level.spots.filter((s) => s.kind === 'ring').map((s) => ({ id: s.id, at: s.at }));
@@ -87,6 +88,15 @@ export function createHook({ phys, level, hero, combat = null, mechs = null, tun
       if (r.id === left?.id) continue;
       const t = raySphere(from, dir, r.at, H.ringR);
       if (t != null && t < best) { best = t; ring = r; }
+    }
+    // a foe on the line, nearer than what else it meets: with the upgraded rope, dragged over
+    const foe = combat?.foesOnLine?.(from, dir, Math.min(best, H.view))[0];
+    if (foe && !ring) {
+      const dist = len(sub(foe.point, c));
+      if (dist > H.reach) return { ok: false, why: 'far', point: foe.point, dist };
+      if (!world?.state?.flags?.[H.pullFlag]) return { ok: false, why: 'weak', point: foe.point, dist };
+      if (foe.big) return { ok: false, why: 'big', point: foe.point, dist };
+      if (dist > 2) return { ok: true, kind: 'foe', id: foe.id, point: foe.point, dist };
     }
     if (!ring && !hit) return { ok: false, why: 'none' };
     let point = ring ? ring.at : hit.point;
@@ -141,7 +151,10 @@ export function createHook({ phys, level, hero, combat = null, mechs = null, tun
       if (shot) {
         shot.t += dt;
         if (!free() && hero.mode !== 'pull') shot = null; // knocked about, or took hold of something, while the rope flew
-        else if (shot.t >= H.shoot) { const p = shot.plan; shot = null; startPull(p); }
+        else if (shot.t >= H.shoot) {
+          const p = shot.plan; shot = null;
+          if (p.kind === 'foe') { const got = combat.yank(p.id); events.push({ type: 'hooked', id: p.id, kind: 'foe', end: got ? 'yanked' : 'stopped', arrived: got }); } else startPull(p);
+        }
       } else if (pulling && hero.mode !== 'pull') {
         // over: there, holding a ledge, stopped on the way, or let go (jump, crouch, attack)
         const end = hero.pullEnd || 'stopped';

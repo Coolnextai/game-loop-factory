@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const at = (p) => path.join(ROOT, p);
+// a commit names the items its subject starts with: "W2.3: ...", "W2.3 ...", or several "SP.2/SP.3: ..."
+const names = (subject, id) => (subject.match(/^([A-Z][\w.]*(?:\/[A-Z][\w.]*)*)[: ]/)?.[1] || '').split('/').includes(id);
 export const DOC = 'docs/21-实施计划.md';
 const BEGIN = '<!-- plan:begin（由 node scripts/plan.mjs --write 生成，不要手改） -->';
 const END = '<!-- plan:end -->';
@@ -94,7 +96,7 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
       const subjects = log.split('\n');
       const doneInHead = new Set(committed.items.filter((x) => x.status === 'done').map((x) => x.id));
       for (const it of plan.items.filter((x) => x.status === 'done' && doneInHead.has(x.id))) {
-        if (!subjects.some((s) => s.startsWith(`${it.id}:`) || s.startsWith(`${it.id} `))) bad.push(`${it.id} 标成完成，但找不到以"${it.id}:"开头的提交`);
+        if (!subjects.some((s) => names(s, it.id))) bad.push(`${it.id} 标成完成，但找不到以"${it.id}:"开头的提交`);
       }
     }
   }
@@ -139,7 +141,7 @@ function costLines(plan, mine) {
 export function minutesFromGit(id) {
   const out = execFileSync('git', ['log', '--reverse', '--date-order', '--no-merges', '--format=%ct %s'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
   const rows = out.map((l) => ({ t: Number(l.slice(0, l.indexOf(' '))), s: l.slice(l.indexOf(' ') + 1) })).sort((a, b) => a.t - b.t);
-  const mine = rows.map((r, i) => [r, i]).filter(([r]) => r.s.startsWith(`${id}:`) || r.s.startsWith(`${id} `));
+  const mine = rows.map((r, i) => [r, i]).filter(([r]) => names(r.s, id));
   if (!mine.length) return null;
   const first = mine[0][1];
   const start = first > 0 ? rows[first - 1].t : mine[0][0].t;

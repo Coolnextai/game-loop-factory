@@ -51,6 +51,13 @@ export const COMBAT = {
   riposte: 2, // damage times this on a foe that is parried or staggered
   respawn: 2.6, foeVanish: 2.5, dummyUp: 1.5, // a felled foe stays gone until the level is reset (R)
   foeWindup: 1, // the foes' windups (their warning) times this: below 1 they are quicker to read
+  // on guard (样板关 SP.7/SP.8, a foe with watch: at night by default): it sees in a cone, farther in
+  // the light (lamps) than in the dark and less of a crouching hero; what it half sees or hears makes it
+  // suspicious (it stops, looks, goes to look) before it is sure; sure, it shouts, and alarmAfter s on
+  // the alarm goes up: every guard is after the hero. From behind, unaware, a blow takes it down at once
+  cone: 55, dark: 0.35, crouchSeen: 0.55, nearSeen: 2.2, susUp: 1.1, susDown: 0.22, suspect: 0.35,
+  hearRun: 5, hearSprint: 10, hearFight: 9, alarmAfter: 2.2, behind: 105, calmAfter: 4,
+  yankSpeed: 15, yankMax: 0.9, yankDaze: 0.7, // the hook's pull on a foe (SP.11): how fast, for how long at most, dazed after
 };
 
 // the hero's blade: a combo of three, then a heavy blow (hold the attack)
@@ -69,6 +76,36 @@ export const WEAPON = {
   stopsArrows: false, // a blade's guard does not stop an arrow (a shield will)
 };
 
+// the weapons the hero can hold (样板关 SP.10): the blade above, and gear that swaps it (items with fight.weapon).
+// A spear reaches further and thrusts in a narrow line; a musket shoots one ball, then reloads (a butt
+// strike while it reloads).
+export const WEAPONS = {
+  blade: WEAPON,
+  cutlass: { ...WEAPON, name: '弯刀' },
+  spear: {
+    name: '长矛', reach: 3.1, arc: 50, stopsArrows: false,
+    combo: [
+      { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.3, lunge: 2.2, swing: 'thrust', anim: 'Sword_Dash' },
+      { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.32, lunge: 2.2, swing: 'thrust', anim: 'Sword_Dash' },
+      { dmg: 3, knock: 7, poise: 3, windup: 0.3, active: 0.14, recover: 0.45, lunge: 3.4, swing: 'spin', reach: 3.0, arc: 200, anim: 'Sword_Regular_C' },
+    ],
+    heavy: { dmg: 6, knock: 7, poise: 9, lift: 9, windup: 0.16, active: 0.14, recover: 0.55, lunge: 5, swing: 'thrust', reach: 3.6, arc: 40, anim: 'Sword_Dash' },
+    dash: { dmg: 4, knock: 8, poise: 3, windup: 0.14, active: 0.16, recover: 0.4, lunge: 0, swing: 'thrust', reach: 3.3, arc: 40, dash: true, anim: 'Sword_Dash' },
+    air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.4, arc: 90, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
+  },
+  musket: {
+    name: '火枪', reach: 1.8, arc: 110, stopsArrows: false, reload: 1.8,
+    // the shot: one ball, straight where the hero aims (the locked foe, the nearest in front, or ahead)
+    combo: [{ dmg: 0, knock: 0, poise: 0, windup: 0.32, active: 0.05, recover: 0.3, lunge: 0, swing: 'thrust', anim: 'Sword_Dash',
+      shot: { dmg: 6, knock: 5, poise: 4, speed: 45 } }],
+    // while it reloads: a butt strike
+    butt: { dmg: 1.5, knock: 5, poise: 2, windup: 0.16, active: 0.1, recover: 0.3, lunge: 1.6, swing: 'r2l', anim: 'Sword_Regular_A' },
+    heavy: { dmg: 4, knock: 9, poise: 5, windup: 0.16, active: 0.14, recover: 0.5, lunge: 3, swing: 'down', reach: 2.0, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
+    dash: { dmg: 2, knock: 6, poise: 2, windup: 0.14, active: 0.14, recover: 0.36, lunge: 0, swing: 'thrust', reach: 2.0, arc: 120, dash: true, anim: 'Sword_Dash' },
+    air: { dmg: 2, knock: 5, poise: 2, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 1.8, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
+  },
+};
+
 export const FOES = {
   dummy: { name: '木桩', hp: 20, poise: 3, speed: 0, scale: 1, rooted: true, notice: 0 },
   brute: {
@@ -82,6 +119,12 @@ export const FOES = {
       { dmg: 1, knock: 4, poise: 1, windup: 0.22, active: 0.1, recover: 0.55, lunge: 3.2, reach: 1.9, arc: 100, swing: 'l2r', anim: 'Sword_Regular_B' },
     ],
   },
+  // the watchdog (样板关 SP.7): small, quick, weak; it hears and smells more than a man (a crouching hero
+  // close by too), and once sure it barks: the alarm is up at once, not after a shout (bark)
+  dog: {
+    name: '看门狗', hp: 3, poise: 0.5, speed: 6.2, scale: 0.6, notice: 14, cooldown: [0.5, 1.1], bark: true, hear: 1.6, smell: 3.5,
+    attacks: [{ dmg: 1, knock: 2, poise: 1, windup: 0.22, active: 0.1, recover: 0.4, lunge: 3.6, reach: 1.3, arc: 90, swing: 'r2l', anim: 'Sword_Regular_A' }],
+  },
   // the boss: a bigger, tougher brute; at half its health it rages: quicker on its feet, a quick
   // sweep into the downswing, shorter rests (a foe's `rage` is laid over it once, then off when it heals)
   boss: {
@@ -94,6 +137,22 @@ export const FOES = {
         { dmg: 3, knock: 9, poise: 5, windup: 0.45, active: 0.16, recover: 0.9, lunge: 2.8, reach: 3.2, arc: 140, swing: 'down', anim: 'Sword_Attack' },
       ],
     },
+  },
+  // the dock foreman (样板关 SP.11, the first night's boss): three phases. At two thirds of its health it
+  // whistles up its men (foes put with wake: 'foreman-call'), at a third it sweeps its iron hook round wide
+  foreman: {
+    name: '码头监工', hp: 48, poise: 12, speed: 2.5, scale: 1.5, notice: 16, armor: true, cooldown: [1.4, 2.3], boss: true,
+    attacks: [{ dmg: 3, knock: 9, poise: 5, windup: 0.85, active: 0.16, recover: 0.8, lunge: 2.6, reach: 3.1, arc: 130, swing: 'down', anim: 'Sword_Attack' }],
+    phases: [
+      { at: 0.66, text: '码头监工吹哨：打手从货堆后面冲出来了', wake: 'foreman-call', speed: 2.9, cooldown: [1.1, 1.9] },
+      {
+        at: 0.33, text: '码头监工急了：铁钩横着扫，往后滚开', speed: 3.3, cooldown: [0.8, 1.4],
+        attacks: [
+          { dmg: 3, knock: 10, poise: 5, windup: 0.6, active: 0.2, recover: 0.5, lunge: 1.5, reach: 3.8, arc: 220, swing: 'r2l', anim: 'Sword_Regular_A' },
+          { dmg: 3, knock: 9, poise: 5, windup: 0.45, active: 0.16, recover: 0.9, lunge: 2.8, reach: 3.1, arc: 130, swing: 'down', anim: 'Sword_Attack' },
+        ],
+      },
+    ],
   },
   archer: {
     name: '射手', hp: 4, poise: 1, speed: 3.6, scale: 0.95, notice: 22, keep: 9, cooldown: [1.4, 2.4],
@@ -126,15 +185,16 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const arrows = [];
   let time = 0;
 
-  function makeFighter({ id, side, type, ch, def, home, homeYaw, n, room }) {
+  function makeFighter({ id, side, type, ch, def, home, homeYaw, n, room, patrol = null, wake = null, watch = false }) {
     const f = {
-      id, side, type, ch, def, room, base: def, raged: false, name: def.name,
+      id, side, type, ch, def, room, base: def, raged: false, name: def.name, phaseN: 0,
+      patrol, pi: 0, wake, watch, sus: 0, heard: null, lookT: 0, spottedT: 0, dormant: !!wake,
       hp: def.hp, hpMax: def.hp, poise: def.poise ?? 0, poiseMax: def.poise ?? 0, poiseT: 0,
       stamina: side === 'hero' ? C.stamina : 0, staminaMax: side === 'hero' ? C.stamina : 0, spentT: 9,
       act: null, freeze: 0, guard: false, guardT: 0, guardDown: 9,
       home, homeYaw, aware: false, cool: 0, unseen: 0, orbit: 1, orbitT: 0, retreat: 0,
       gone: false, goneT: 0, rand: rng(seed * 7919 + n * 104729), buf: { attack: 0, roll: 0 }, holdT: 0,
-      armed: side === 'foe', calmT: 0, airSwung: false, stopsArrows: side === 'hero' ? WEAPON.stopsArrows : false,
+      armed: side === 'foe', calmT: 0, airSwung: false, stopsArrows: side === 'hero' ? WEAPON.stopsArrows : false, wpn: WEAPON, wpnId: 'blade', reloadT: 0,
     };
     fighters.push(f);
     return f;
@@ -146,15 +206,70 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (!def) throw new Error(`unknown foe type ${s.type}`);
     const sc = def.scale || 1;
     const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: { radius: 0.3 * sc, height: 1.8 * sc, crouchHeight: 1.1 * sc } });
-    makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room });
+    makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
+      patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? level.phase === 'night' });
   });
   const foes = fighters.filter((f) => f.side === 'foe');
+  // asleep until woken (a boss's phase calls them): not there at all
+  const sleep = (f) => { f.gone = true; f.dormant = true; f.ch.collider.setEnabled(false); };
+  for (const f of foes) if (f.wake) sleep(f);
 
   const cb = {
     C, fighters, hero: H, foes, arrows, events, lock: null, strikables: null,
     respawnAt: { at: [...level.spawn], yaw: level.spawnYaw },
+    alarm: false, // the alarm is up (样板关 SP.8): every guard is after the hero
     get time() { return time; },
+    /** The hero's weapon, by name in WEAPONS ('blade' when the name is unknown or none). */
+    setWeapon(id) { const k = WEAPONS[id] ? id : 'blade'; if (k !== H.wpnId) { H.wpnId = k; H.wpn = WEAPONS[k]; H.reloadT = 0; H.stopsArrows = !!H.wpn.stopsArrows; emit('weapon', { to: k }); } },
+    get weapon() { return H.wpnId; },
   };
+  // how lit a point is, 0..1: day is light; at night the dark, and pools of light round the lamps (kit.js)
+  const lamps = level.lamps || [];
+  cb.lightAt = (p) => {
+    if (level.phase !== 'night') return 1;
+    let l = C.dark;
+    for (const m of lamps) { const d = hyp(p[0] - m.at[0], p[2] - m.at[2]); if (d < m.r) l = Math.max(l, C.dark + (1 - C.dark) * (1 - (d / m.r) ** 2)); }
+    return l;
+  };
+  /** Wakes the sleeping foes called key (a boss's phase): they stand up where they were put, already after the hero. */
+  cb.wake = (key) => {
+    for (const f of foes) if (f.wake === key && f.dormant) {
+      f.dormant = false; f.gone = false; f.ch.collider.setEnabled(true); f.ch.teleport(f.home, f.homeYaw);
+      Object.assign(f, { hp: f.hpMax, act: null, aware: true, cool: 0.8 + f.rand() });
+      emit('wake', { to: f.id });
+    }
+  };
+  let calmT = 0;
+  /**
+   * The hook's rope on a foe (样板关 SP.11): an ordinary one is dragged to the hero and stands dazed a
+   * moment; a boss or a big one does not move. Returns whether it was pulled.
+   */
+  cb.yank = (id) => {
+    const f = foes.find((g) => g.id === id);
+    if (!f || !alive(f) || f.def.boss || f.def.rooted || (f.def.scale || 1) > 1.25) return false;
+    f.act = { kind: 'yanked', t: 0 }; f.guard = false; f.aware = true;
+    return true;
+  };
+  /** Foes a line from `from` along `dir` (unit) meets within max m: [{ id, dist, point }] nearest first. */
+  cb.foesOnLine = (from, dir, max) => {
+    const out = [];
+    for (const f of foes) {
+      if (!alive(f)) continue;
+      const c = chest(f); const oc = [c[0] - from[0], c[1] - from[1], c[2] - from[2]];
+      const t = oc[0] * dir[0] + oc[1] * dir[1] + oc[2] * dir[2];
+      if (t < 0 || t > max) continue;
+      const miss = Math.hypot(oc[0] - dir[0] * t, oc[1] - dir[1] * t, oc[2] - dir[2] * t);
+      if (miss <= f.ch.T.radius + 0.35) out.push({ id: f.id, dist: t, point: c, big: !!f.def.boss || (f.def.scale || 1) > 1.25 });
+    }
+    return out.sort((a, b) => a.dist - b.dist);
+  };
+  /** Raises the alarm: every guard knows where the hero is. */
+  function raiseAlarm(by) {
+    if (cb.alarm) return;
+    cb.alarm = true; calmT = 0;
+    for (const g of foes) if (alive(g) && g.def.notice) { g.aware = true; g.sus = 1; }
+    emit('alarm', { by: by.id });
+  }
 
   // ------------------------------------------------------------ helpers
 
@@ -259,9 +374,23 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       return 'block';
     }
     const open = da?.kind === 'parried' || da?.kind === 'stagger';
-    const dmg = blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
+    // a takedown: a guard that has not seen the hero, struck from behind, goes down at once (not a boss)
+    const sneak = att === H && def.side === 'foe' && def.watch && !def.aware && !def.def.boss && !arrow
+      && Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, att.ch.feet))) > C.behind * DEG;
+    const dmg = sneak ? def.hp : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
+    if (sneak) emit('takedown', { by: att.id, to: def.id });
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
+    // struck, a foe knows (and so do those that see it fall: it shouts)
+    if (def.side === 'foe' && def.watch && !sneak) { def.aware = true; def.sus = 1; }
     if (def.base.rage && !def.raged && def.hp > 0 && def.hp <= def.hpMax * def.base.rage.at) rage(def, true);
+    // a boss's phases (its `phases`, in order): each laid over its kind as its health drops; one may wake helpers
+    const ph = def.base.phases;
+    while (ph && def.phaseN < ph.length && def.hp > 0 && def.hp <= def.hpMax * ph[def.phaseN].at) {
+      const p = ph[def.phaseN++];
+      def.def = { ...def.base, ...p }; def.cool = Math.min(def.cool, 0.6);
+      emit('phase', { by: def.id, n: def.phaseN, text: p.text });
+      if (p.wake) cb.wake(p.wake);
+    }
     const stop = blow.heavyBlow ? C.heavyHitstop : C.hitstop;
     if (!arrow) att.freeze = stop;
     def.freeze = stop;
@@ -285,6 +414,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       def.guard = false;
       def.act = { kind: 'hurt', t: 0, dur: def.def.armor ? C.hurtTime * 0.6 : C.hurtTime, knock };
     }
+    // a launching blow (the spear's heavy thrust) throws a foe it broke up into the air
+    if (blow.lift && def.side === 'foe' && !def.def.rooted && !def.def.boss && def.act?.kind === 'stagger') {
+      def.ch.vel[1] = blow.lift; def.ch.mode = 'air'; def.act.dur = Math.max(def.act.dur, 1.1);
+      emit('launch', { by: att.id, to: def.id });
+    }
     return 'hit';
   }
 
@@ -303,6 +437,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
       case 'roll': if (a.t >= C.rollTime) f.act = null; break;
       case 'hurt': case 'stagger': case 'parried': case 'block': if (a.t >= a.dur) f.act = null; break;
+      case 'yanked': if (a.t >= C.yankMax || flatDist(f, H) < 1.7) { f.act = { kind: 'stagger', t: 0, dur: C.yankDaze, knock: null }; emit('yanked', { by: H.id, to: f.id }); } break;
       case 'shoot': {
         const s = a.spec;
         if (!a.fired && a.t >= s.windup) { a.fired = true; fire(f, s); }
@@ -364,6 +499,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         const k = a.knock ? Math.max(0, 1 - a.t / C.knockTime) ** 2 : 0;
         return { drive: { vel: a.knock ? [a.knock[0] * k, a.knock[1] * k] : [0, 0] } };
       }
+      case 'yanked': {
+        // the hook's rope drags it to the hero (样板关 SP.11), stopping short of it
+        const to = [H.ch.feet[0] - f.ch.feet[0], H.ch.feet[2] - f.ch.feet[2]]; const l = hyp(to[0], to[1]) || 1;
+        const v = l > 1.6 ? C.yankSpeed : 0;
+        return { drive: { vel: [to[0] / l * v, to[1] / l * v], yaw: Math.atan2(to[0], to[1]) + Math.PI } };
+      }
       case 'parried': return still;
       case 'charge': return null;
       case 'shoot': return { drive: { vel: [0, 0], yaw: a.yaw } };
@@ -404,12 +545,15 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   /** The foe a swing turns toward with no lock-on: the nearest in front, within reach of a step (in the air: below too). */
   function softTarget(dirYaw, air = false) {
     let best = null; let bestScore = Infinity;
+    // a loaded gun turns toward a foe much further off (and a narrower cone)
+    const gun = !air && H.wpn.combo[0].shot && H.reloadT <= 0;
+    const range = gun ? C.softAim * 3.5 : C.softAim; const arc = gun ? 35 : C.softArc;
     for (const f of foes) {
       if (!alive(f)) continue;
       const d = flatDist(H, f) - f.ch.T.radius;
       const off = Math.abs(angleTo(dirYaw, yawTo(H.ch.feet, f.ch.feet)));
       const dy = f.ch.feet[1] - H.ch.feet[1];
-      if (d > C.softAim || off > (C.softArc) * DEG || dy > 1.5 || dy < (air ? -2.5 : -1.5) || !clearLine(H, f)) continue;
+      if (d > range || off > arc * DEG || (!gun && dy > 1.5) || dy < (air ? -2.5 : -1.5) || !clearLine(H, f)) continue;
       const score = off + d * 0.15;
       if (score < bestScore) { bestScore = score; best = f; }
     }
@@ -443,7 +587,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (spec.dash) H.act.carry = hyp(ch.vel[0], ch.vel[2]);
       if (spec.air) ch.yaw = H.act.yaw;
     };
-    const lightBlow = (step) => (step === 0 && hyp(ch.vel[0], ch.vel[2]) > C.dashAt ? WEAPON.dash : WEAPON.combo[step]);
+    const W = H.wpn;
+    const lightBlow = (step) => (step === 0 && hyp(ch.vel[0], ch.vel[2]) > C.dashAt ? W.dash : W.butt && H.reloadT > 0 ? W.butt : W.combo[step]);
     const chains = (s) => !s.air && !s.heavyBlow;
     if (H.freeze <= 0 && a?.kind !== 'down') {
       if (H.buf.roll > 0 && onGround && H.stamina > 0 && (free || recover || a.kind === 'charge' || a.kind === 'block')) {
@@ -453,8 +598,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         const carried = Math.max(0, ch.vel[0] * Math.sin(yaw) + ch.vel[2] * Math.cos(yaw));
         H.act = { kind: 'roll', t: 0, yaw, v0: Math.max(C.rollSpeed, carried + C.rollBoost), v1: Math.max(C.rollSpeed * 0.35, Math.min(carried, ch.T.sprint)) };
         emit('roll', { by: H.id });
-      } else if (recover && H.buf.attack > 0 && chains(a.spec) && a.step + 1 < WEAPON.combo.length) {
-        H.buf.attack = 0; swingAt(WEAPON.combo[a.step + 1], a.step + 1);
+      } else if (recover && H.buf.attack > 0 && chains(a.spec) && a.step + 1 < W.combo.length) {
+        H.buf.attack = 0; swingAt(W.combo[a.step + 1], a.step + 1);
       } else if (a?.kind === 'swing' && chains(a.spec) && recover && input.attack && H.holdT >= C.chargeAfter) {
         H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw };
       } else if (a?.kind === 'charge') {
@@ -462,7 +607,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         if (!input.attack) {
           if (H.holdT >= C.chargeMin && H.stamina > 0) {
             const lvl = clamp((H.holdT - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1);
-            const hv = WEAPON.heavy;
+            const hv = W.heavy;
             spend(H, C.heavyCost);
             swingAt({ ...hv, dmg: hv.dmg * (1 + 0.5 * lvl), heavyBlow: true, lvl }, 0);
           } else H.act = null;
@@ -470,7 +615,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       } else if (free && H.buf.attack > 0 && onGround) {
         H.buf.attack = 0; swingAt(lightBlow(0), 0);
       } else if (free && H.buf.attack > 0 && inAir && !H.airSwung) {
-        H.buf.attack = 0; H.airSwung = true; swingAt(WEAPON.air, 0);
+        H.buf.attack = 0; H.airSwung = true; swingAt(W.air, 0);
       } else if (free && onGround && input.attack && H.holdT >= C.chargeMin) {
         draw(); H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw };
       }
@@ -521,14 +666,49 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const dist = hyp(toHero[0], toHero[1]);
     const homeD = hyp(f.home[0] - ch.feet[0], f.home[2] - ch.feet[2]);
     const heroFromHome = hyp(H.ch.feet[0] - f.home[0], H.ch.feet[2] - f.home[2]);
-    // noticing: in range and in sight; a foe that notices wakes those near it
-    if (!f.aware && def.notice && heroUp && dist < def.notice && canSee(f, H)) {
+    const yawH0 = Math.atan2(toHero[0], toHero[1]);
+    if (f.watch) {
+      // on guard: what it sees in its cone (farther in the light, less of a crouch), what it hears
+      if (!f.aware && def.notice && heroUp) {
+        const range = def.notice * cb.lightAt(H.ch.feet) * (H.ch.crouch ? C.crouchSeen : 1);
+        const off = Math.abs(angleTo(ch.yaw, yawH0));
+        const inCone = off < C.cone * DEG;
+        const close = dist < C.nearSeen * (H.ch.crouch ? 0.6 : 1) && off < (C.behind - 5) * DEG; // at its side it feels you, not behind
+        const seen = (close || (inCone && dist < range)) && canSee(f, H);
+        const sp = hyp(H.ch.vel[0], H.ch.vel[2]);
+        const ear = def.hear || 1;
+        const heard = !H.ch.crouch && ((sp > 6.5 && dist < C.hearSprint * ear) || (sp > 3.5 && dist < C.hearRun * ear));
+        const smelt = def.smell && dist < def.smell && canSee(f, H);
+        if (smelt) { f.sus += dt * C.susUp * 2.5; f.heard = [...H.ch.feet]; } else if (seen) {
+          f.sus += dt * C.susUp * (1 + 3 * Math.max(0, 1 - dist / Math.max(range, 1))) * (close ? 3 : 1);
+          f.heard = [...H.ch.feet];
+        } else if (heard) {
+          f.sus = Math.max(f.sus, C.suspect + 0.05); f.heard = [...H.ch.feet];
+        } else f.sus = Math.max(0, f.sus - dt * C.susDown);
+        if (f.sus >= C.suspect && !f.suspected) { f.suspected = true; emit('suspect', { by: f.id }); }
+        if (f.sus < C.suspect * 0.5) f.suspected = false;
+        if (f.sus >= 1) { f.aware = true; f.spottedT = 0; f.cool = Math.max(f.cool, 0.5 + f.rand() * 0.5); emit('spotted', { by: f.id }); }
+      }
+      // sure: it shouts; if it is still on its feet after a moment, the alarm goes up
+      if (f.aware && !cb.alarm) {
+        f.spottedT += dt;
+        if (def.bark && !f.barked) { f.barked = true; emit('bark', { by: f.id }); }
+        if (f.spottedT > (def.bark ? 0.3 : C.alarmAfter)) raiseAlarm(f);
+      }
+      if (!f.aware) f.barked = false;
+    } else if (!f.aware && def.notice && heroUp && dist < def.notice && canSee(f, H)) {
+      // noticing: in range and in sight; a foe that notices wakes those near it
       f.aware = true; f.cool = Math.max(f.cool, 0.4 + f.rand() * 0.6);
-      for (const g of foes) if (g !== f && !g.aware && alive(g) && g.def.notice && flatDist(f, g) < 10) { g.aware = true; g.cool = 0.6 + g.rand(); }
+      for (const g of foes) if (g !== f && !g.aware && alive(g) && g.def.notice && !g.watch && flatDist(f, g) < 10) { g.aware = true; g.cool = 0.6 + g.rand(); }
     }
     if (f.aware) {
       f.unseen = canSee(f, H) ? 0 : f.unseen + dt;
-      if (!heroUp || heroFromHome > (def.notice || 10) * 2 || f.unseen > 5) f.aware = false;
+      if (f.unseen === 0) f.heard = [...H.ch.feet];
+      // lost: an alarmed guard keeps looking much longer; then it goes to where it saw the hero last
+      if (!heroUp || (!f.watch && heroFromHome > (def.notice || 10) * 2) || f.unseen > (cb.alarm ? 14 : 5)) {
+        f.aware = false;
+        if (f.watch && heroUp) { f.sus = 0.7; f.lookT = 0; }
+      }
     }
 
     const yawH = Math.atan2(toHero[0], toHero[1]);
@@ -552,10 +732,35 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     if (def.rooted || !def.speed) return { move: [0, 0] };
     if (!f.aware) {
+      if (f.watch && f.sus >= C.suspect && f.heard) {
+        // suspicious: it turns to look; past half sure, it goes to look where it saw or heard something
+        const to = [f.heard[0] - ch.feet[0], f.heard[2] - ch.feet[2]];
+        const ya = Math.atan2(to[0], to[1]);
+        if (f.sus < 0.6 || hyp(to[0], to[1]) < 1.2) { f.lookT += dt; return { move: [0, 0], face: f.lookT % 4 < 2 ? ya : ya + Math.sin(f.lookT * 1.5) }; }
+        return go(to, { speedCap: def.speed * 0.45 });
+      }
+      if (f.watch && f.patrol?.length) {
+        // its rounds: from point to point, at a walk
+        const p = f.patrol[f.pi % f.patrol.length];
+        const to = [p[0] - ch.feet[0], (p.length > 2 ? p[2] : p[1]) - ch.feet[2]];
+        if (hyp(to[0], to[1]) < 0.8) { f.pi++; f.lookT = 0; }
+        if (f.lookT < 1.2 && hyp(to[0], to[1]) < 0.8) { f.lookT += dt; return { move: [0, 0] }; }
+        return go(to, { speedCap: def.speed * 0.38 });
+      }
       // home, facing the way it was placed
       if (homeD > 0.6) return go([f.home[0] - ch.feet[0], f.home[2] - ch.feet[2]], { speedCap: def.speed * 0.6 });
-      if (f.hp < f.hpMax) { f.hp = f.hpMax; rage(f, false); }
+      if (f.hp < f.hpMax) { f.hp = f.hpMax; rage(f, false); f.phaseN = 0; f.def = f.base; }
       return { move: [0, 0], face: f.homeYaw };
+    }
+
+    // a guard that has lost sight of the hero does not know where it went: it goes to where it last saw
+    // or heard it, and looks about there (the hunt in a stealth game, not a homing chase)
+    if (f.watch && f.unseen > 0.6 && f.heard) {
+      const to = [f.heard[0] - ch.feet[0], f.heard[2] - ch.feet[2]];
+      if (hyp(to[0], to[1]) > 1.2) return go(to, { speedCap: def.speed * 0.8 });
+      f.lookT += dt;
+      const ya = Math.atan2(to[0], to[1]) + Math.sin(f.lookT * 1.3) * 1.6;
+      return { move: [0, 0], face: ya };
     }
 
     // circling: now and then it changes direction
@@ -594,15 +799,19 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   // ------------------------------------------------------------ arrows
 
-  function fire(f, s) {
-    const o = [f.ch.feet[0] + Math.sin(f.ch.yaw) * 0.4, f.ch.feet[1] + f.ch.T.height * 0.8, f.ch.feet[2] + Math.cos(f.ch.yaw) * 0.4];
-    const d0 = hyp(H.ch.feet[0] - o[0], H.ch.feet[2] - o[2]);
-    // lead the hero by half the flight
-    const lead = (d0 / s.speed) * 0.5;
-    const tgt = [H.ch.feet[0] + H.ch.vel[0] * lead, H.ch.feet[1] + 1.15, H.ch.feet[2] + H.ch.vel[2] * lead];
+  function fire(f, s, at = f === H ? null : H) {
+    const yaw = f.act?.yaw ?? f.ch.yaw;
+    const o = [f.ch.feet[0] + Math.sin(yaw) * 0.4, f.ch.feet[1] + f.ch.T.height * 0.8, f.ch.feet[2] + Math.cos(yaw) * 0.4];
+    let tgt;
+    if (at && alive(at)) {
+      const d0 = hyp(at.ch.feet[0] - o[0], at.ch.feet[2] - o[2]);
+      // lead the target by half the flight
+      const lead = (d0 / s.speed) * 0.5;
+      tgt = [at.ch.feet[0] + at.ch.vel[0] * lead, at.ch.feet[1] + at.ch.T.height * 0.64, at.ch.feet[2] + at.ch.vel[2] * lead];
+    } else tgt = [o[0] + Math.sin(yaw) * 20, o[1], o[2] + Math.cos(yaw) * 20];
     const d = [tgt[0] - o[0], tgt[1] - o[1], tgt[2] - o[2]]; const l = Math.hypot(...d);
     arrows.push({ pos: o, vel: [d[0] / l * s.speed, d[1] / l * s.speed, d[2] / l * s.speed], t: 0, from: f, spec: s, stuck: -1 });
-    emit('shoot', { by: f.id });
+    emit('shoot', { by: f.id, ball: f === H });
   }
 
   function stepArrows(dt) {
@@ -641,7 +850,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     H.ch.teleport(r.at, r.yaw);
     Object.assign(H, { hp: H.hpMax, stamina: H.staminaMax, act: null, guard: false, freeze: 0, armed: false, calmT: 0 });
     // a felled foe stays felled (the rooms the hero cleared stay cleared); those standing go home, healed
-    for (const f of foes) if (!felled(f)) resetFoe(f);
+    for (const f of foes) if (!felled(f) || f.dormant) resetFoe(f);
+    cb.alarm = false;
     arrows.length = 0; cb.lock = null;
     emit('respawn', { to: H.id });
   }
@@ -649,8 +859,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function resetFoe(f) {
     f.ch.collider.setEnabled(true);
     f.ch.teleport(f.home, f.homeYaw);
-    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0 });
-    rage(f, false);
+    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false });
+    f.raged = true; rage(f, false);
+    if (f.wake) sleep(f);
   }
 
   // ------------------------------------------------------------ tick
@@ -676,7 +887,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     for (const f of fighters) {
       const a = f.act;
       if (f.gone || frozen.get(f) || a?.kind !== 'swing' || swingPhase(a).phase !== 'active') continue;
-      const reach = a.spec.reach ?? WEAPON.reach; const arc = a.spec.arc ?? WEAPON.arc;
+      const wp = f === H ? H.wpn : WEAPON;
+      const reach = a.spec.reach ?? wp.reach; const arc = a.spec.arc ?? wp.arc;
+      // a gun's blow is its ball: it flies once, then the gun reloads
+      if (a.spec.shot) { if (!a.fired) { a.fired = true; fire(f, a.spec.shot, a.target); f.reloadT = wp.reload || 0; } continue; }
       for (const g of fighters) {
         if (g.side === f.side || a.hit.has(g.id) || g.gone) continue;
         if (!inReach(f, g, reach, arc, a.spec.air ? 2.2 : 1.2) || !clearLine(f, g)) continue;
@@ -698,9 +912,15 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
     }
     stepArrows(dt);
+    // the alarm dies down: every guard has given up the search (lost the hero long enough) for a few seconds
+    if (cb.alarm) {
+      calmT = foes.some((f) => f.watch && alive(f) && f.aware) ? 0 : calmT + dt;
+      if (calmT > C.calmAfter) { cb.alarm = false; for (const f of foes) if (f.watch && alive(f) && !f.aware) f.sus = Math.min(f.sus, 0.5); emit('calm', {}); }
+    }
     // stamina and poise come back
     for (const f of fighters) {
       f.spentT += dt; f.poiseT += dt;
+      if (f.reloadT > 0) f.reloadT = Math.max(0, f.reloadT - dt);
       if (f.staminaMax && f.spentT > C.rest && !f.act) f.stamina = Math.min(f.staminaMax, f.stamina + C.regen * (f.guard ? 0.4 : 1) * dt);
       if (f.poiseT > 2 && f.poise < f.poiseMax) f.poise = f.poiseMax;
       // for the view: what the fight is doing to this body
@@ -736,15 +956,21 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   /** The hero's fight in numbers, for the panel and the tests. */
   const blowName = (a) => (a.heavy ? '重击' : a.spec.dash ? '冲刺斩' : a.spec.air ? '跳劈' : `第 ${a.step + 1} 击`) + (a.spec.draw ? '（拔刀）' : '');
   cb.readout = () => ({
-    hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax,
+    hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax, weapon: H.wpnId, weaponName: H.wpn.name, reload: H.reloadT,
     act: H.act?.kind === 'swing' ? `${blowName(H.act)} · ${{ windup: '前摇', active: '出手', recover: '收招' }[swingPhase(H.act).phase]}` : '',
     lock: cb.lock ? cb.lock.id : null, armed: H.armed,
   });
 
   /** Foes back home, healed; revive: the felled ones too (the level as it starts). */
   /** Whether the foe with this id is down for good (a condition's { down: [...] }, rules.js). */
-  cb.isDown = (id) => { const f = foes.find((x) => x.id === id); return !!f && felled(f); };
-  cb.resetFoes = (revive = true) => { for (const f of foes) if (revive || !felled(f)) resetFoe(f); arrows.length = 0; };
+  cb.isDown = (id) => { const f = foes.find((x) => x.id === id); return !!f && !f.dormant && felled(f); };
+  cb.resetFoes = (revive = true) => { for (const f of foes) if (revive || !felled(f) || f.dormant) resetFoe(f); arrows.length = 0; cb.alarm = false; };
+  /** The guards, for the screen: the most suspicious one's suspicion (0..1, 1: seen), whether the alarm is up. */
+  cb.watchOut = () => {
+    let sus = 0; let seen = false;
+    for (const f of foes) if (f.watch && alive(f)) { if (f.aware) seen = true; sus = Math.max(sus, f.aware ? 1 : f.sus); }
+    return { sus, seen, alarm: cb.alarm };
+  };
   // the hero back at the last checkpoint with everything reset, as after falling down (a module: drowning)
   cb.respawn = () => respawnAll();
   H.ch.onDrown = () => {}; // the step above brings it back
