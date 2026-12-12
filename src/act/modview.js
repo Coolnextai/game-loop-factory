@@ -5,13 +5,16 @@
 //   mark  where the crosshair holds (a small ball at `at`): green when a shot would hold there,
 //         grey when not (too far, a surface the hook does not hold, no ropes left in the air).
 //   rope  a thin line from the hero's chest (chest m above the feet drawn this frame) to `to`.
+//   person  a figure (lavender, unarmed) standing at `at`, facing `yaw`, breathing (the idle clip)
+//   sign  a stone slab of `size` standing at `at`, facing `yaw`
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import * as THREE from 'three';
+import { createFigure } from './figure.js';
 
-const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8' };
+const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478' };
 
-export function addModMeshes(scene, mods, mat) {
+export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
   const list = mods.filter((m) => m.shapes);
   if (!list.length) return null;
   const meshes = new Map();
@@ -33,11 +36,18 @@ export function addModMeshes(scene, mods, mat) {
     } else if (s.type === 'rope') {
       const line = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), ropeMat); g.add(line);
       g.userData.line = line;
+    } else if (s.type === 'person' && lib) {
+      const fig = createFigure(lib, { color: COLORS.person, weapon: null }); g.add(fig.root);
+      g.userData.fig = fig;
+    } else if (s.type === 'sign') {
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(...s.size), mat(COLORS.sign)); slab.position.y = s.size[1] / 2; g.add(slab);
     }
     return g;
   }
+  let clock = 0;
 
-  return function update(feet, eye = null) {
+  return function update(feet, eye = null, dt = 0) {
+    clock += dt;
     const seen = new Set();
     for (const m of list) {
       for (const s of m.shapes()) {
@@ -58,6 +68,9 @@ export function addModMeshes(scene, mods, mat) {
           g.position.copy(a).addScaledVector(d, 0.5);
           g.userData.line.scale.set(1, Math.max(0.01, l), 1);
           g.quaternion.setFromUnitVectors(Y, d.normalize());
+        } else if (s.type === 'person' || s.type === 'sign') {
+          g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+          g.userData.fig?.update({ pose: 'idle', speed: 0, t: clock, acc: 0, turn: 0, armed: false }, dt, null);
         }
       }
     }

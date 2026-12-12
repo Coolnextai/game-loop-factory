@@ -7,7 +7,12 @@
 //   name, start: roomId, goal: roomId,
 //   rooms: [{ id, name?, at: [gx, gz], size?: [w, d] (cells, default [1, 1]), floor?: m (default 0),
 //             items?: [{ kind: 'key', id, name? } | { kind: 'switch', id } | { kind: 'checkpoint' }
-//                      | { kind: 'hook', name? } (the hook, mods/hook.js: one a dungeon, its id is hook)],
+//                      | { kind: 'hook', name? } (the hook, mods/hook.js: one a dungeon, its id is hook)
+//                      | { kind: 'person', name, say: [lines], then?: [lines], give?: { kind: 'key', id, name? } | { kind: 'hook' },
+//                          remember?: { on: 'pickup:keyId' | 'switch:switchId' | 'down' | 'goal', say: [lines] } }
+//                        (mods/people.js: talked to, it hands over what it gives: to the solver that is the
+//                        key or the hook found in its room)
+//                      | { kind: 'sign', text, name? } (read by walking up to it)],
 //             foes?: ['skirmisher', ...] }],
 //   links: [{ a: roomId, b: roomId, via, key?, switch?, width? }],
 // }
@@ -98,6 +103,17 @@ export function checkDungeon(spec, lim = LIMITS) {
   for (const r of rooms) {
     for (const it of r.items) {
       if (it.kind === 'checkpoint') continue;
+      if (it.kind === 'sign') { if (!it.text) say(`room ${r.id}: a sign has no text`); continue; }
+      if (it.kind === 'person') {
+        if (!it.name || !it.say?.length) say(`room ${r.id}: a person needs a name and something to say`);
+        const g = it.give; if (!g) continue;
+        if (!['key', 'hook'].includes(g.kind)) { say(`room ${r.id}: ${it.name || 'a person'} can give a key or the hook`); continue; }
+        const id = g.kind === 'hook' ? 'hook' : g.id;
+        if (!id) { say(`room ${r.id}: the key ${it.name || 'a person'} gives has no id`); continue; }
+        if (items.has(id)) say(g.kind === 'hook' ? 'there is more than one hook' : `two things are called ${id}`);
+        items.set(id, { ...g, id, room: r.id, by: it.name });
+        continue;
+      }
       if (!['key', 'switch', 'hook'].includes(it.kind)) { say(`room ${r.id}: no item kind ${it.kind}`); continue; }
       const id = it.kind === 'hook' ? 'hook' : it.id;
       if (!id) { say(`room ${r.id}: a ${it.kind} has no id`); continue; }
@@ -149,7 +165,8 @@ const LOCKS = new Set(['key', 'switch', 'plate', 'breakable', 'crateLedge', 'hoo
 
 /**
  * Searches (room × what has been done) for the shortest way from the start to the goal, in steps:
- * { do: 'take' | 'strike' | 'plate' | 'crate' | 'break', id?, link?, room } and { do: 'go', link, from, to }.
+ * { do: 'take' | 'talk' | 'strike' | 'plate' | 'crate' | 'break', id?, link?, room } and { do: 'go', link, from, to }
+ * (talk: to the person in the room who gives the key or the hook called id).
  * Everything done stays done (keys are not used up, switches stay on), so a state is a room and a
  * set of flags. softlocks: states that can be reached from which the goal cannot. bypassed: the
  * locks (LOCKS) the goal can be reached without going through: the dungeon does not need them.
@@ -167,7 +184,12 @@ export function solveDungeon(spec, lim = LIMITS) {
     const out = [];
     const room = c.byId.get(r);
     for (const it of room.items) {
-      if (it.kind === 'checkpoint') continue;
+      if (it.kind === 'checkpoint' || it.kind === 'sign' || (it.kind === 'person' && !it.give)) continue;
+      if (it.kind === 'person') {
+        const id = it.give.kind === 'hook' ? 'hook' : it.give.id; const f = flag(`${it.give.kind}:${id}`);
+        if (!(F & f)) out.push({ step: { do: 'talk', id, room: r }, to: r, F: F | f });
+        continue;
+      }
       const f = flag(`${it.kind}:${it.kind === 'hook' ? 'hook' : it.id}`);
       const id = it.kind === 'hook' ? 'hook' : it.id;
       if (!(F & f)) out.push({ step: { do: it.kind === 'switch' ? 'strike' : 'take', id, room: r }, to: r, F: F | f });
@@ -392,10 +414,22 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
       if (!free.length) throw new Error(`dungeon ${spec.name || ''}: room ${r.id} has no room left for ${what}`);
       const [x, z] = free.shift(); return [x, r.floor, z];
     };
-    let cp = 0;
+    let cp = 0; let np = 0; let ns = 0;
+    const yawTo = (p) => Math.atan2(G.c[0] - p[0], G.c[2] - p[2]) * 180 / Math.PI; // facing the room's middle
     for (const it of r.items) {
       const p = take(it.kind);
       if (it.kind === 'checkpoint') { pieces.push({ kind: 'checkpoint', id: `${spec.id || 'dg'}-${r.id}-cp${cp++}`, at: P(p) }); continue; }
+      if (it.kind === 'sign') { pieces.push({ kind: 'sign', id: `${spec.id || 'dg'}-${r.id}-sign${ns++}`, ...(it.name ? { name: it.name } : {}), at: P(p), yaw: yawTo(p), text: it.text }); continue; }
+      if (it.kind === 'person') {
+        const pid = `${spec.id || 'dg'}-${r.id}-person${np++}`; const g = it.give;
+        const gid = g ? (g.kind === 'hook' ? 'hook' : g.id) : null;
+        if (g) geo.items[gid] = { ...g, id: gid, room: r.id, at: p, by: pid };
+        pieces.push({
+          kind: 'person', id: pid, name: it.name, at: P(p), yaw: yawTo(p), say: it.say, ...(it.then ? { then: it.then } : {}),
+          ...(g ? { give: { item: gid, name: g.name || (g.kind === 'hook' ? '钩索' : '钥匙') } } : {}), ...(it.remember ? { remember: it.remember } : {}),
+        });
+        continue;
+      }
       // (the hook is a key called hook: mods/hook.js)
       const id = it.kind === 'hook' ? 'hook' : it.id;
       geo.items[id] = { ...it, id, room: r.id, at: p };

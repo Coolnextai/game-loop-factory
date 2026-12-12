@@ -3,7 +3,8 @@
 // Each has its own tests and a section of the test field that proves it there,
 // next to the base's atomic abilities and with them (docs/14 §8, docs/17): the
 // hook is the hero's from the start there (level give), the tide pool is one
-// more pool.
+// more pool, the people's yard has a gate only its keeper's key opens.
+// intent.talkPressed: the talk button (F), for the people module.
 //
 // A module: { id, name, uses(level), create({ phys, level, hero, combat, mechs }) }
 // and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()? }.
@@ -12,8 +13,9 @@
 // shapes(): what the view draws for it (modview.js): rings, the crosshair's mark, a rope.
 import { MOD as tide } from './tide.js';
 import { MOD as hook } from './hook.js';
+import { MOD as people } from './people.js';
 
-export const MODS = [tide, hook];
+export const MODS = [tide, hook, people];
 
 /** The modules this level uses, made for this scene. */
 export function createMods(ctx) {

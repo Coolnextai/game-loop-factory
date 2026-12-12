@@ -32,6 +32,11 @@
 //   spots that gameplay modules read (mods/), drawn by them:
 //     { kind: 'ring', id?, at }   a ring hanging in the air at `at`: the hook holds on it and the hero
 //                                 flies past it with the pull's speed (mods/hook.js)
+//     { kind: 'person', id, name, at, yaw?, say: [lines], then?: [lines], give?: { item, name },
+//       remember?: { on: 'type:id', say: [lines] } }   a person who talks (mods/people.js); its name
+//                                 floats over its head. give: what it hands over at the end of the
+//                                 first talk (a key the doors know, or the hook)
+//     { kind: 'sign', id, name?, at, yaw?, size?, text }   a stele, a note: read by walking up to it
 //   ],
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
 // }
@@ -46,7 +51,7 @@ export const MECH_SIZES = {
 };
 
 /** The kinds of spot the gameplay modules read. */
-export const SPOT_KINDS = new Set(['ring']);
+export const SPOT_KINDS = new Set(['ring', 'person', 'sign']);
 
 function rotY([x, y, z], yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
@@ -60,6 +65,7 @@ export function buildLevel(spec) {
     name: spec.name || 'level', spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
     solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], spots: [], views: {}, killY: spec.killY ?? -30,
     give: [...(spec.give || [])],
+    gives: [], // what people hand over: { item, name, by } (a door may want one of these as its key)
   };
   let n = 0;
   let nohook = false; // the piece being read
@@ -104,7 +110,14 @@ export function buildLevel(spec) {
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
     } else if (SPOT_KINDS.has(p.kind)) {
-      out.spots.push({ ...p, id: p.id || `${p.kind}${out.spots.length}`, at, yaw });
+      const s = { ...p, id: p.id || `${p.kind}${out.spots.length}`, at, yaw };
+      out.spots.push(s);
+      if (p.kind === 'person') {
+        if (!p.name || !p.say?.length) throw new Error(`person ${s.id}: needs a name and something to say`);
+        out.labels.push({ at: [at[0], at[1] + 2.25, at[2]], text: p.name });
+        if (p.give) out.gives.push({ item: p.give.item, name: p.give.name || p.give.item, by: s.id });
+      }
+      if (p.kind === 'sign' && !p.text) throw new Error(`sign ${s.id}: needs a text`);
     } else if (MECH_SIZES[p.kind] !== undefined) {
       if (!p.id) throw new Error(`a ${p.kind} needs an id`);
       if (out.mechs.some((m) => m.id === p.id)) throw new Error(`two mechanisms are called ${p.id}`);

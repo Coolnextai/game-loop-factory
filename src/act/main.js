@@ -48,7 +48,7 @@ const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods });
-const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook') });
+const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.id === 'people') });
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };
 let prevFeet = [...ch.feet];
 const prevOf = new Map(cb.fighters.map((f) => [f, [...f.ch.feet]]));
@@ -84,8 +84,9 @@ if (params.get('view')) goTo(params.get('view'));
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, flick: 0 };
+let edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, flick: 0 };
 const hookMod = mods.find((m) => m.id === 'hook');
+const peopleMod = mods.find((m) => m.id === 'people');
 
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -100,7 +101,7 @@ function frame(now) {
     if (k === 'KeyG') { flags.碰撞体 = !flags.碰撞体; view.setColliders(flags.碰撞体, phys); }
     if (k === 'KeyB') view.labels.visible = !view.labels.visible;
     if (k === 'KeyH') hud.toggleHelp();
-    if (k === 'KeyF') feel.toggle();
+    if (k === 'Backquote') feel.toggle();
     const m = /^Digit(\d)$/.exec(k);
     if (m) goTo(hud.ids[(Number(m[1]) + 9) % 10]);
   }
@@ -113,6 +114,7 @@ function frame(now) {
   if (inp.lockPressed) edge.lock = true;
   if (inp.hookPressed) edge.hook = true;
   if (inp.hookReleased) edge.hookUp = true;
+  if (inp.talkPressed) edge.talk = true;
   if (inp.flick) edge.flick = inp.flick;
 
   // aiming the hook off the ground (in the air, on the line) slows time down
@@ -134,8 +136,8 @@ function frame(now) {
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    for (const m of mods) { m.step(DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, aim: cam.aimRay() }); mechEvents.push(...m.events); }
-    edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, flick: 0 };
+    for (const m of mods) { m.step(DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, aim: cam.aimRay() }); mechEvents.push(...m.events); }
+    edge = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, flick: 0 };
     acc -= DT;
   }
   for (const e of events) {
@@ -157,7 +159,9 @@ function frame(now) {
   const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom, lockAt, aim: aiming });
   view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events });
   const fr = cb.readout();
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), aim: aiming ? { ok: !!hookMod.target()?.ok } : null });
+  const talk = peopleMod?.readout();
+  input.showTalk(!!(talk?.near || talk?.open?.kind === 'person'));
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk });
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   requestAnimationFrame(frame);
 }

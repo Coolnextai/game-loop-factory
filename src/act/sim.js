@@ -19,16 +19,16 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   const v = view ? level.views[view] : null;
   const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune });
   const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
-  const mx = level.mechs.length ? createMechs(phys, level, { hero: ch, combat: cb }) : null;
+  const mx = level.mechs.length || level.gives.length ? createMechs(phys, level, { hero: ch, combat: cb }) : null;
   if (cb && mx) cb.strikables = mx.strikables;
   const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx });
-  return { level, phys, ch, cb, mx, mods, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false } };
+  return { level, phys, ch, cb, mx, mods, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, talk: false } };
 }
 
 /**
  * Steps the scene for `seconds`; input(t, ch) returns { move: [x, z], jump, crouch, sprint, walk } and,
  * in a fight, attack, guard, roll, lock; for the modules, hook (held: aiming; let go: the shot) and
- * aimAt (the point the crosshair is on) or aim ({ from, dir }). The presses are worked out here. Returns a trace.
+ * aimAt (the point the crosshair is on) or aim ({ from, dir }), talk (a press talks, or goes to the next line). The presses are worked out here. Returns a trace.
  */
 export function run(sc, seconds, input = () => ({})) {
   const trace = [];
@@ -38,7 +38,8 @@ export function run(sc, seconds, input = () => ({})) {
     it.jumpPressed = it.jump && !sc.prev.jump; it.crouchPressed = it.crouch && !sc.prev.crouch;
     it.attackPressed = !!it.attack && !sc.prev.attack; it.rollPressed = !!it.roll && !sc.prev.roll; it.lockPressed = !!it.lock && !sc.prev.lock;
     it.hookPressed = !!it.hook && !sc.prev.hook; it.hookHeld = !!it.hook; it.hookReleased = !it.hook && sc.prev.hook;
-    sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock, hook: !!it.hook };
+    it.talkPressed = !!it.talk && !sc.prev.talk;
+    sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock, hook: !!it.hook, talk: !!it.talk };
     sc.phys.step(DT);
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
     if (sc.mx) sc.mx.step(DT);

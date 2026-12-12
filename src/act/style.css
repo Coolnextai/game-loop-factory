@@ -36,6 +36,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .help.hidden { display: none; }
 .help kbd { display: inline-block; min-width: 86px; font: 600 12px system-ui, sans-serif; color: #33404d; }
 .flash { top: 16%; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700; opacity: 0; transition: opacity 0.3s; }
+.talkbox { bottom: 13%; left: 50%; transform: translateX(-50%); max-width: min(620px, 70vw); background: rgba(24, 27, 31, 0.86); color: #f3f4f5; font-size: 18px; line-height: 1.5; padding: 12px 18px; border-radius: 10px; }
+.talkbox[hidden] { display: none; }
+.talkbox b { color: #ffd27a; margin-right: 12px; }
+.talkbox.sign { background: rgba(58, 52, 44, 0.9); }
+.talkbox .more { display: block; text-align: right; font-size: 13px; opacity: 0.65; margin-top: 4px; }
+.talkbox .prompt { font-size: 15px; }
+@media (pointer: coarse) { .talkbox { bottom: auto; top: 30%; max-width: 52vw; font-size: 16px; } }
 .touch-btn { touch-action: none; position: fixed; bottom: 28px; width: 72px; height: 72px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.7); font-size: 20px; font-weight: 700; }
 .touch-btn.attack { right: 16px; bottom: 16px; width: 84px; height: 84px; font-size: 24px; }
 .touch-btn.jump { right: 112px; bottom: 14px; width: 64px; height: 64px; }
@@ -44,6 +51,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .touch-btn.crouch { right: 188px; bottom: 18px; width: 50px; height: 50px; font-size: 17px; }
 .touch-btn.lock { right: 30px; bottom: 186px; width: 48px; height: 48px; font-size: 17px; }
 .touch-btn.hook { right: 116px; bottom: 166px; width: 56px; height: 56px; font-size: 19px; background: rgba(214, 238, 214, 0.8); }
+.touch-btn.talk { right: 190px; bottom: 96px; width: 60px; height: 60px; font-size: 20px; background: rgba(255, 236, 190, 0.9); }
+.touch-btn[hidden] { display: none; }
 .vitals { top: 10px; left: 50%; transform: translateX(-50%); width: 190px; padding: 6px 8px; display: grid; gap: 4px; pointer-events: none; }
 .vitals .v { height: 7px; background: rgba(0, 0, 0, 0.35); border-radius: 4px; overflow: hidden; }
 .vitals .v i { display: block; height: 100%; width: 100%; }

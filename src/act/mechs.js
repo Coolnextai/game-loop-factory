@@ -46,6 +46,8 @@ export function createMechs(phys, level, { hero, combat = null, tune = {} } = {}
   const list = level.mechs.map((m) => ({ ...m, name: m.name || NAMES[m.kind] }));
   const byId = new Map(list.map((m) => [m.id, m]));
   const keys = new Set();
+  // what people hand over (mods/people.js): a door may want one of these as its key
+  const gifts = new Map((level.gives || []).map((g) => [g.item, g.name]));
   const events = [];
   let pending = []; // what blows did during the fight's step, reported with this step's events
   const emit = (type, m, more = {}) => events.push({ type, id: m.id, name: m.name, ...more });
@@ -55,7 +57,7 @@ export function createMechs(phys, level, { hero, combat = null, tune = {} } = {}
 
   for (const m of list) {
     if (m.by) for (const id of m.by) if (!byId.has(id)) throw new Error(`door ${m.id}: no switch or plate called ${id}`);
-    if (m.key && byId.get(m.key)?.kind !== 'key') throw new Error(`door ${m.id}: no key called ${m.key}`);
+    if (m.key && byId.get(m.key)?.kind !== 'key' && !gifts.has(m.key)) throw new Error(`door ${m.id}: no key called ${m.key}`);
     const half = m.size && m.kind !== 'plate' ? [m.size[0] / 2, m.size[1] / 2, m.size[2] / 2] : null;
     if (m.kind === 'door') {
       m.half = half; m.drop = 0; m.unlocked = false; m.isOpen = false;
@@ -254,8 +256,11 @@ export function createMechs(phys, level, { hero, combat = null, tune = {} } = {}
     },
 
     /** For the HUD and the tests. */
+    /** Something handed over (mods/people.js): held like a key picked up. */
+    give(id) { keys.add(id); },
+
     readout: () => ({
-      keys: [...keys].map((id) => byId.get(id).name),
+      keys: [...keys].map((id) => byId.get(id)?.name ?? gifts.get(id) ?? id),
       goal: list.some((m) => m.kind === 'goal' && m.done),
     }),
   };

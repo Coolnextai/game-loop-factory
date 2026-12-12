@@ -1,26 +1,28 @@
 // Keyboard + mouse (pointer lock), gamepad and touch, read once per frame into
 //   { stick: [x, y] (x right, y forward, length <= 1), look: [dYaw, dPitch] (radians),
 //     zoom, jump, crouch, sprint, walk, attack, guard (held) and jumpPressed, crouchPressed,
-//     attackPressed, rollPressed, lockPressed, hook (held), hookPressed, hookReleased, flick (-1 / 1: a quick sideways flick of the view
+//     attackPressed, rollPressed, lockPressed, hook (held), hookPressed, hookReleased, talkPressed, flick (-1 / 1: a quick sideways flick of the view
 //     this frame, to the left / right: locked on, it moves the lock), pressed: Set of keys pressed this frame }
 // The caller turns stick into a world direction with the camera.
 //   keyboard: J attack (hold: heavy), K guard, L or E roll, Q lock on, X the hook (a gameplay module's:
-//     hold to aim at the crosshair, let go to shoot; a tap shoots at once)
+//     hold to aim at the crosshair, let go to shoot; a tap shoots at once), F talk (to the person in reach;
+//     again: the next line)
 //   mouse (once the pointer is locked): left attack, right guard, middle lock on
-//   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook
-// createInput(canvas, { hook }): with hook, a touch button 钩 too (a level with the hook): held, a drag
-// on it turns the view to aim, and letting go shoots
+//   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook, d-pad up talk
+// createInput(canvas, { hook, talk }): with hook, a touch button 钩 too (a level with the hook): held, a drag
+// on it turns the view to aim, and letting go shoots; with talk, a touch button 说 that shows while
+// there is someone to talk to (showTalk(on))
 
 const MOUSE = 0.0024; // radians per pixel
 const PAD_LOOK = 3.2; // radians per second at full right stick
 const DEAD = 0.15;
 const FLICK = 55; // px of quick sideways look (mouse, or a swipe on the right half) that make a flick
 
-export function createInput(canvas, { hook: hookBtn = false } = {}) {
+export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = false } = {}) {
   const keys = new Set();
   let pressed = new Set(); let released = new Set();
-  let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false };
-  const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false };
+  let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
+  const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
   const mouse = { attack: false, guard: false };
   let flickX = 0; let flickCool = 0; let lastRX = 0;
 
@@ -77,6 +79,7 @@ export function createInput(canvas, { hook: hookBtn = false } = {}) {
       }, { passive: false });
       b.addEventListener('touchend', () => { at = null; });
     }
+    if (talkBtn) { btn('说', 'talk', 'talk'); document.querySelector('.touch-btn.talk').hidden = true; }
   }
   canvas.addEventListener('touchstart', (e) => {
     for (const t of e.changedTouches) {
@@ -106,6 +109,8 @@ export function createInput(canvas, { hook: hookBtn = false } = {}) {
 
   return {
     keys,
+    /** The touch button 说: shown while there is someone to talk to or a talk is open. */
+    showTalk(on) { const b = document.querySelector('.touch-btn.talk'); if (b && b.hidden === on) b.hidden = !on; },
     /** Reads this frame's input; dt is the frame time in seconds. */
     read(dt) {
       let sx = 0; let sy = 0;
@@ -122,6 +127,7 @@ export function createInput(canvas, { hook: hookBtn = false } = {}) {
       let roll = keys.has('KeyL') || keys.has('KeyE');
       let lock = keys.has('KeyQ');
       let hook = keys.has('KeyX');
+      let talk = keys.has('KeyF');
       // a flick: a quick sideways look (it dies away in a tenth of a second or so), or the right stick snapped over
       flickCool -= dt; flickX *= Math.exp(-dt * 10);
       let flick = 0;
@@ -142,6 +148,7 @@ export function createInput(canvas, { hook: hookBtn = false } = {}) {
         guard = guard || !!g.buttons[4]?.pressed || (g.buttons[6]?.value || 0) > 0.4;
         lock = lock || !!g.buttons[11]?.pressed;
         hook = hook || (g.buttons[7]?.value || 0) > 0.4;
+        talk = talk || !!g.buttons[12]?.pressed;
         sprint = sprint || !!g.buttons[10]?.pressed || !!g.buttons[5]?.pressed;
       }
       if (touch.move) {
@@ -151,7 +158,7 @@ export function createInput(canvas, { hook: hookBtn = false } = {}) {
         if (Math.hypot(dx, dy) > 100 / R) sprint = true;
       }
       jump = jump || touch.jump; crouch = crouch || touch.crouch;
-      attack = attack || touch.attack; guard = guard || touch.guard; roll = roll || touch.roll; lock = lock || touch.lock; hook = hook || touch.hook;
+      attack = attack || touch.attack; guard = guard || touch.guard; roll = roll || touch.roll; lock = lock || touch.lock; hook = hook || touch.hook; talk = talk || touch.talk;
       const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }
       // a key tapped between two frames is down for no frame: count its keydown
       const jumpPressed = pressed.has('Space') || (jump && !last.jump);
@@ -161,8 +168,9 @@ export function createInput(canvas, { hook: hookBtn = false } = {}) {
       const lockPressed = pressed.has('KeyQ') || pressed.has('Mouse1') || (lock && !last.lock);
       const hookPressed = pressed.has('KeyX') || (hook && !last.hook);
       const hookReleased = (released.has('KeyX') && !hook) || (!hook && last.hook);
-      last = { jump, crouch, attack, guard, roll, lock, hook };
-      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, flick, pressed };
+      const talkPressed = pressed.has('KeyF') || (talk && !last.talk);
+      last = { jump, crouch, attack, guard, roll, lock, hook, talk };
+      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed };
       look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();
       return out;
     },

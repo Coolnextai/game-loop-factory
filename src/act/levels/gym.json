@@ -166,7 +166,22 @@
     { "kind": "label", "at": [0, 4, 73.5], "text": "墙 8 米：钩墙沿，会被拉上去" },
     { "kind": "label", "at": [-6, 9.6, 80.5], "text": "沟 17 米：钩不到对岸。钩空中的环，会被甩过去" },
     { "kind": "label", "at": [0, 15, 90], "text": "快到环时按跳，甩得更远；空中再钩对岸（落地前最多连钩 2 次）" },
-    { "kind": "label", "at": [0, 11, 110], "text": "对岸" }
+    { "kind": "label", "at": [0, 11, 110], "text": "对岸" },
+
+    { "kind": "box", "id": "people-wall-w", "at": [35, 0, 46], "size": [0.4, 5, 8], "nohook": true },
+    { "kind": "box", "id": "people-wall-e", "at": [47, 0, 46], "size": [0.4, 5, 8], "nohook": true },
+    { "kind": "box", "id": "people-wall-n", "at": [41, 0, 50], "size": [12.4, 5, 0.4], "nohook": true },
+    { "kind": "box", "id": "people-wall-sw", "at": [36.9, 0, 42], "size": [4.2, 5, 0.4], "nohook": true },
+    { "kind": "box", "id": "people-wall-se", "at": [45.1, 0, 42], "size": [4.2, 5, 0.4], "nohook": true },
+    { "kind": "door", "id": "gym-gate", "at": [41, 0, 42], "key": "gym-gate-key", "nohook": true },
+    { "kind": "person", "id": "gym-keeper", "name": "守门人", "at": [37.5, 0, 39.5], "yaw": 180,
+      "say": ["这院子的门只认我的钥匙。", "里面有块碑，写着这一区是做什么的。钥匙拿去吧。"],
+      "then": ["门开着呢，进去看看那块碑。"],
+      "give": { "item": "gym-gate-key", "name": "院门钥匙" },
+      "remember": { "on": "break:gym-wall", "say": ["机关区那面裂墙是你砸开的吧？隔这么远都听见了。"] } },
+    { "kind": "sign", "id": "gym-stele", "name": "石碑", "at": [41, 0, 48], "yaw": 180,
+      "text": "人物与文字：人物会说几句话，会给你东西，会记住你做过的一件事。碑文走近、面朝它就能读。" },
+    { "kind": "label", "at": [41, 3.6, 41.5], "text": "人物：走近按 F 交谈（手机点“说”）" }
   ],
   "views": {
     "start": { "at": [0, 0, -3], "yaw": 0, "name": "地形" },
@@ -175,6 +190,7 @@
     "fight": { "at": [-3, 0, -31.2], "yaw": 180, "name": "战斗" },
     "mechs": { "at": [50, 0, 17], "yaw": 180, "name": "机关" },
     "hook": { "at": [0, 0, 44], "yaw": 0, "name": "钩索" },
-    "tide": { "at": [-45, 0, -2], "yaw": 0, "name": "潮水" }
+    "tide": { "at": [-45, 0, -2], "yaw": 0, "name": "潮水" },
+    "people": { "at": [38, 0, 36], "yaw": 0, "name": "人物" }
   }
 }

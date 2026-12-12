@@ -133,7 +133,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   };
   updateWaters();
   const updateMechs = mechs ? addMechMeshes(scene, mechs, mat) : null;
-  const updateMods = addModMeshes(scene, mods, mat);
+  const updateMods = addModMeshes(scene, mods, mat, { lib });
   let clock = 0;
   const labels = new THREE.Group(); scene.add(labels);
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
@@ -185,7 +185,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       clock += dt;
       updateMechs?.(clock);
       updateWaters();
-      updateMods?.(feet, camera.position);
+      updateMods?.(feet, camera.position, dt);
       movers.forEach(({ mv, m }, i) => {
         const p = phys?.movers[i]?.pos || mv.at;
         m.position.set(p[0], p[1] + mv.half[1], p[2]);

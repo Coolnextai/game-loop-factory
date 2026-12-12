@@ -2,10 +2,12 @@
 // strict content policy like a claude.ai page, on a phone in landscape and
 // portrait (touch stick, sprint, turning, the jump button, the anchor list, the
 // fight buttons on the dummies, a feel preset, the move bench, the hook button
-// on the hook course: a tap shoots where the crosshair is) and on a desktop
+// on the hook course: a tap shoots where the crosshair is; the 说 button by the
+// keeper: taps talk it through and it hands over the key) and on a desktop
 // inside a sandboxed frame (no pointer lock: drag to turn; J attacks, K guards;
 // the tide pool's water comes in, C held dives in it with the breath shown;
-// X held shows the crosshair and let go hooks across the gap by its far edge).
+// X held shows the crosshair and let go hooks across the gap by its far edge;
+// F talks to the keeper a line a press, the key handed over; ` opens the feel panel).
 // The gameplay modules are in the test field: the list switches to no other level.
 // Exits 1 if anything fails.
 //   node scripts/act-pagecheck.mjs <bundle dir> [screenshot dir]
@@ -72,7 +74,8 @@ try {
     const x = 90; const y = vp.height - 120;
     await touch('touchStart', [{ x, y, id: 1 }]);
     for (let i = 1; i <= 7; i++) await touch('touchMove', [{ x, y: y - i * 10, id: 1 }]);
-    await p.waitForTimeout(900);
+    // (a software renderer draws few frames, and a frame counts at most 0.1 s: wait for the run, up to 4 s)
+    await p.waitForFunction(() => { const r = window.__act.ch.readout(); return r.pose === 'run' && r.speed > 4; }, null, { timeout: 4000 }).catch(() => {});
     const run = await st(p);
     check(run.pose === 'run' && run.speed > 4, `${name}: the stick runs (${run.pose} ${run.speed} m/s)`);
     for (let i = 8; i <= 12; i++) await touch('touchMove', [{ x, y: y - i * 10, id: 1 }]);
@@ -154,6 +157,21 @@ try {
     const across = await st(p);
     check(across.feet[2] > 61.3 && across.feet[1] > -0.1, `${name}: the 钩 button pulls the hero across the gap (${across.feet})`);
     await shot(p, `${name}-hook`);
+    // the people's yard: by the keeper a 说 button shows; taps talk it through, and the key is handed over
+    check(!(await p.locator('.touch-btn.talk').isVisible()), `${name}: no 说 button with nobody to talk to`);
+    await p.evaluate(() => window.__act.goTo({ at: [37.5, 0, 37.4], yaw: 0, name: '' }));
+    await p.waitForTimeout(400);
+    const tb = await p.locator('.touch-btn.talk').boundingBox();
+    const talkApart = tb && tb.x >= 0 && tb.y >= 0 && tb.x + tb.width <= size.width && tb.y + tb.height <= size.height
+      && [...Object.values(boxes), hb].every((b) => tb.x + tb.width <= b.x || b.x + b.width <= tb.x || tb.y + tb.height <= b.y || b.y + b.height <= tb.y);
+    check(talkApart, `${name}: by the keeper a 说 button shows, on screen and clear of the others`);
+    for (let i = 0; i < 3 && tb; i++) {
+      await touch('touchStart', [{ x: tb.x + tb.width / 2, y: tb.y + tb.height / 2, id: 7 }]); await p.waitForTimeout(80); await touch('touchEnd', []);
+      await p.waitForTimeout(200);
+      if (i === 0) { check((await p.locator('.hud.talkbox').textContent()).includes('守门人'), `${name}: a tap on 说 opens the talk`); await shot(p, `${name}-talk`); }
+    }
+    const kept = await p.evaluate(() => window.__act.mx.readout().keys);
+    check(kept.includes('院门钥匙'), `${name}: talked through, the keeper hands over the key (${kept})`);
     await ctx.close();
   }
   {
@@ -207,6 +225,20 @@ try {
     check(fh[2] > 61.3 && fh[1] > -0.1, `desktop frame: X let go hooks across the gap (${fh.map((v) => v.toFixed(2))})`);
     await shot(p, 'desktop-hook');
     check(!(await f.locator('.views .list button.level').count()), 'desktop frame: no other level to switch to: the modules are in the test field');
+    // the people's yard: by the keeper, what to press; F a line a press; the key handed over at the end
+    await f.evaluate(() => window.__act.goTo({ at: [37.5, 0, 37.4], yaw: 0, name: '' }));
+    await p.waitForTimeout(400);
+    check((await f.locator('.hud.talkbox').textContent()).includes('按 F'), 'desktop frame: by the keeper the box says to press F');
+    await p.keyboard.press('KeyF'); await p.waitForTimeout(250);
+    const said = await f.locator('.hud.talkbox').textContent();
+    check(said.includes('守门人') && said.includes('1/2'), `desktop frame: F opens the talk (${said})`);
+    await shot(p, 'desktop-talk');
+    await p.keyboard.press('KeyF'); await p.waitForTimeout(200); await p.keyboard.press('KeyF'); await p.waitForTimeout(250);
+    const keys = await f.evaluate(() => window.__act.mx.readout().keys);
+    check(keys.includes('院门钥匙'), `desktop frame: talked through, the keeper hands over the key (${keys})`);
+    await p.keyboard.press('Backquote'); await p.waitForTimeout(200);
+    check(await f.locator('.feel').isVisible(), 'desktop frame: ` opens the feel panel');
+    await p.keyboard.press('Backquote'); await p.waitForTimeout(150);
   }
   check(errs.length === 0, `no page errors${errs.length ? `: ${errs.join(' | ')}` : ''}`);
 } finally {

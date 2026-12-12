@@ -4,6 +4,7 @@
 //   node scripts/act-shot.mjs <out dir> --level dungeons --only dungeon|dungeons
 //   node scripts/act-shot.mjs <out dir> --only tide      (the tide pool in the test field, diving)
 //   node scripts/act-shot.mjs <out dir> --only hook      (the hook course in the test field)
+//   node scripts/act-shot.mjs <out dir> --only people    (the people's yard in the test field: talk, gate, stele)
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -170,6 +171,39 @@ if (only?.includes('tide')) {
   await until(() => window.__act.ch.feet[2] > 17.5, 6000); await page.keyboard.up('KeyW'); await page.keyboard.up('KeyC');
   console.log('dived through the tunnel at high water:', JSON.stringify(await page.evaluate(() => ({ z: +window.__act.ch.feet[2].toFixed(1), under: +window.__act.ch.under.toFixed(1) }))));
   await clock(14); await put([-45, -4.5, 14], 0); await cam(Math.PI - 0.7, 0.15, 5); await wait(1800); await shot('tide-under');
+}
+if (only?.includes('people')) {
+  // the people's yard in the test field, with key presses: walked up to the keeper (what to press shows),
+  // F through the talk (the key handed over at its end), the gate opening for the key, the stele inside
+  // read by walking up to it; then the cracked wall in the mechanisms' corridor broken (as two heavy blows
+  // would), and the keeper says so the next time
+  const put = (at, yaw) => page.evaluate(([p, y]) => { window.__act.ch.teleport(p, y); }, [at, yaw]);
+  const cam = (yaw, pitch, dist) => page.evaluate(([y, p, d]) => window.__act.cam.reset({ target: window.__act.ch.feet, yaw: y, pitch: p, dist: d }), [yaw, pitch, dist]);
+  const until = (fn, ms = 8000) => page.waitForFunction(fn, null, { timeout: ms });
+  const ppl = () => page.evaluate(() => window.__act.mods.find((m) => m.id === 'people').readout());
+  const F = async () => { await page.keyboard.press('KeyF'); await wait(250); };
+  await goTo('people'); await cam(0.35, 0.18, 5); await wait(300);
+  await page.keyboard.down('KeyW');
+  await until(() => window.__act.mods.find((m) => m.id === 'people').readout().near, 6000); await page.keyboard.up('KeyW');
+  await wait(600); await shot('people-near');
+  await F(); await shot('people-talk-1');
+  await F(); await shot('people-talk-2');
+  await F(); await wait(150); await shot('people-give');
+  console.log('talked:', JSON.stringify((await ppl()).talked), 'carrying:', JSON.stringify(await page.evaluate(() => window.__act.mx.readout().keys)));
+  // (W goes where the view looks: the view straight along the way while walking)
+  await put([41, 0, 37.5], 0); await cam(0, 0.2, 6); await wait(300);
+  await page.keyboard.down('KeyW');
+  await until(() => window.__act.mx.byId.get('gym-gate').isOpen, 6000); await page.keyboard.up('KeyW');
+  await wait(900); await cam(0.25, 0.25, 7); await wait(300); await shot('people-gate');
+  await cam(0, 0.2, 5); await wait(200); await page.keyboard.down('KeyW');
+  await until(() => window.__act.mods.find((m) => m.id === 'people').readout().open?.kind === 'sign', 8000); await page.keyboard.up('KeyW');
+  await cam(0.6, 0.15, 4); await wait(400); await shot('people-stele');
+  console.log('reading:', JSON.stringify((await ppl()).open));
+  await page.evaluate(() => { for (let i = 0; i < 2; i++) window.__act.mx.strikables().find((x) => x.id === 'gym-wall')?.hit({ heavy: true }); });
+  await wait(300);
+  await put([37.5, 0, 37.4], 0); await cam(0.35, 0.18, 5); await wait(500);
+  await F(); await wait(150); await shot('people-remember');
+  console.log('the keeper:', JSON.stringify((await ppl()).open));
 }
 if (only?.includes('hook')) {
   // the hook course in the test field (the hero has the hook from the start), with key presses: the gap

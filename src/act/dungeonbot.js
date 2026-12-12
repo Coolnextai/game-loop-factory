@@ -1,5 +1,5 @@
 // Plays a dungeon's plan (dungeon.js) in the headless scene (sim.js), with the
-// same inputs a player gives: walking, pushing, striking, jumping, climbing.
+// same inputs a player gives: walking, pushing, striking, jumping, climbing, talking.
 // It is the physical proof of what the solver worked out on paper: the
 // openings are wide enough, the ledges climbable, the gaps jumpable, the
 // crates pushable onto their plates and up against their ledges.
@@ -121,6 +121,14 @@ export function playPlan(sc, geo, plan, { log = () => {} } = {}) {
   const acts = {
     go,
     take(s) { const it = geo.items[s.id]; return walkTo(W(it.at)) && (step({}, 0.1), mx.keys.has(s.id)) && walkTo(mid(s.room)); },
+    // up to the person (from the room's middle side), then talk a line a press until it has handed it over
+    talk(s) {
+      const p = W(geo.items[s.id].at); const c = mid(s.room);
+      const d = [c[0] - p[0], 0, c[2] - p[2]]; const l = hyp(d[0], d[2]) || 1;
+      if (!walkTo([p[0] + d[0] / l * 1.4, p[1], p[2] + d[2] / l * 1.4], { tol: 0.2 })) return false;
+      for (let k = 0; k < 12 && !mx.keys.has(s.id); k++) { step({ talk: true }); step({}, 0.15); }
+      return mx.keys.has(s.id) && walkTo(c);
+    },
     strike(s) {
       const it = W(geo.items[s.id].at); const c = mid(s.room);
       const d = [c[0] - it[0], 0, c[2] - it[2]]; const l = hyp(d[0], d[2]) || 1;

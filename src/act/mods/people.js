@@ -1,0 +1,150 @@
+// Gameplay module: people and words. A person stands somewhere and says a few
+// lines when the hero comes up and presses talk (F); at the end of the first
+// talk it may hand something over (a key the doors know, or the hook); and it
+// remembers one thing the hero has done anywhere in the level (a wall broken,
+// a foe felled, a door opened, a key picked up, the goal...): from then on it
+// says so. A sign (a stele, a note, a relic) is read by walking up to it and
+// facing it: its text shows while the hero stands there. Both are spots in the
+// level (level.js):
+//   { kind: 'person', id, name, at, yaw?, say: [lines], then?: [lines],
+//     give?: { item, name }, remember?: { on: 'type:id' | 'type', say: [lines] } }
+//   { kind: 'sign', id, name?, at, yaw?, size?, text }
+// remember.on names an event of the base: a mechanism's (break:wallId, open:doorId, unlock:doorId,
+// pickup:keyId, switch:switchId, press:plateId, checkpoint:id, goal), the fight's (down:foeId: a
+// foe felled), or the bare type (goal, drown).
+//
+// What a talk says: the first time, `say`; once it has seen the thing it remembers, its `say` too (once,
+// after the first time's lines if both are due); after that, `then` (or `say` again). The talk goes a line
+// a press; past the last line it ends and counts (the gift, the remark); walking off ends it uncounted.
+//
+// step(dt, intent), after the hero, the fight and the mechanisms; intent.talkPressed.
+// events (this step): { type: 'talk', id, name } { type: 'give', id, item, text }
+//   { type: 'remember', id, on } { type: 'read', id, name } (the first time a sign is read)
+export const PEOPLE = {
+  reach: 2.4, // m between the hero's middle and a person's: close enough to talk
+  leave: 4, // m: walking that far off ends a talk
+  readReach: 2.6, // m to a sign
+  readFace: 0.35, // the hero faces a sign: cos of the angle between its facing and the way to the sign
+  turn: 5, // rad/s a person turns to face the hero near it, and back
+  body: [0.6, 1.8, 0.6], sign: [1, 1.6, 0.3], // m: what stands in the way
+};
+const hyp = (x, z) => Math.sqrt(x * x + z * z);
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+export function createPeople({ phys, level, hero, combat = null, mechs = null, tune = {} }) {
+  const P = { ...PEOPLE, ...tune };
+  const people = level.spots.filter((s) => s.kind === 'person').map((s) => ({ ...s, home: s.yaw, face: s.yaw, talked: false, seen: false, remarked: false }));
+  const signs = level.spots.filter((s) => s.kind === 'sign').map((s) => ({ ...s, name: s.name || '碑文', size: s.size || P.sign, read: false }));
+  for (const p of people) {
+    if (p.give && !mechs) throw new Error(`person ${p.id}: gives ${p.give.item}, but the scene has no mechanisms to hold it`);
+    phys.addBox({ tag: 'person', id: p.id, nohook: true }, p.at, [P.body[0] / 2, P.body[1] / 2, P.body[2] / 2], p.yaw);
+  }
+  for (const s of signs) phys.addBox({ tag: 'sign', id: s.id, nohook: true }, s.at, [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2], s.yaw);
+  const events = [];
+  let open = null; // { kind, id, name, lines, i }
+  const byId = new Map([...people, ...signs].map((x) => [x.id, x]));
+
+  const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
+  const dist = (x) => { const m = mid(); return Math.abs(m[1] - (x.at[1] + 0.9)) > 1.6 ? Infinity : hyp(x.at[0] - m[0], x.at[2] - m[2]); };
+  const nearest = (list, reach, ok = () => true) => {
+    let best = null; let bd = reach;
+    for (const x of list) { const d = dist(x); if (d <= bd && ok(x)) { best = x; bd = d; } }
+    return best;
+  };
+  // the hero faces it: its facing (yaw 0 is +z) against the way to it
+  const faces = (x) => {
+    const dx = x.at[0] - hero.feet[0]; const dz = x.at[2] - hero.feet[2]; const l = hyp(dx, dz) || 1;
+    return (Math.sin(hero.yaw) * dx + Math.cos(hero.yaw) * dz) / l >= P.readFace;
+  };
+  // the things done this step, as remember.on names them
+  function done() {
+    const out = [];
+    for (const e of mechs?.events || []) { out.push(e.type); if (e.id) out.push(`${e.type}:${e.id}`); }
+    for (const e of combat?.events || []) if (e.type === 'down' && e.to !== 'hero') { out.push('down'); out.push(`down:${e.to}`); }
+    return out;
+  }
+  function linesFor(p) {
+    const out = [];
+    if (!p.talked) out.push(...p.say);
+    if (p.seen && !p.remarked) out.push(...p.remember.say);
+    if (!out.length) out.push(...(p.then || p.say));
+    return out;
+  }
+  function finish(p) {
+    if (!p.talked) {
+      p.talked = true;
+      if (p.give) { mechs.give(p.give.item); events.push({ type: 'give', id: p.id, item: p.give.item, text: `${p.name}给了你${p.give.name || p.give.item}` }); }
+    }
+    if (p.seen) p.remarked = true;
+  }
+
+  /** For the tests and the HUD: who is in reach, the talk or sign open now, what has happened. */
+  function readout() {
+    const near = open ? null : nearest(people, P.reach);
+    return {
+      near: near ? { id: near.id, name: near.name } : null,
+      open: open ? { kind: open.kind, id: open.id, name: open.name, line: open.lines[open.i], i: open.i, n: open.lines.length } : null,
+      talked: people.filter((p) => p.talked).map((p) => p.id),
+      seen: people.filter((p) => p.seen).map((p) => p.id),
+      read: signs.filter((s) => s.read).map((s) => s.id),
+    };
+  }
+
+  return {
+    events, readout,
+    step(dt, intent = {}) {
+      events.length = 0;
+      const did = done();
+      for (const p of people) {
+        if (p.remember && !p.seen && did.includes(p.remember.on)) { p.seen = true; events.push({ type: 'remember', id: p.id, on: p.remember.on }); }
+      }
+      // a talk: a press opens it with the nearest person in reach, the next press goes a line on
+      if (open?.kind === 'person') {
+        const p = byId.get(open.id);
+        if (dist(p) > P.leave) open = null;
+        else if (intent.talkPressed) { open.i++; if (open.i >= open.lines.length) { finish(p); open = null; } }
+      } else if (intent.talkPressed) {
+        const p = nearest(people, P.reach);
+        if (p) { open = { kind: 'person', id: p.id, name: p.name, lines: linesFor(p), i: 0 }; events.push({ type: 'talk', id: p.id, name: p.name }); }
+      }
+      // a sign reads itself while the hero stands at it facing it (a talk comes first)
+      if (open?.kind !== 'person') {
+        const s = nearest(signs, P.readReach, faces);
+        if (s && open?.id !== s.id) {
+          open = { kind: 'sign', id: s.id, name: s.name, lines: [s.text], i: 0 };
+          if (!s.read) { s.read = true; events.push({ type: 'read', id: s.id, name: s.name }); }
+        } else if (!s) open = null;
+      }
+      // people turn to face the hero near them, and back when it goes
+      for (const p of people) {
+        const want = dist(p) <= P.reach * 1.6 ? Math.atan2(hero.feet[0] - p.at[0], hero.feet[2] - p.at[2]) : p.home;
+        const d = wrap(want - p.face); const s = P.turn * dt;
+        p.face = Math.abs(d) <= s ? want : p.face + Math.sign(d) * s;
+      }
+    },
+    reset() {
+      events.length = 0; open = null;
+      for (const p of people) Object.assign(p, { face: p.home, talked: false, seen: false, remarked: false });
+      for (const s of signs) s.read = false;
+    },
+    text() {
+      const r = readout();
+      if (r.open?.kind === 'person') return `人物：和${r.open.name}说话（${r.open.i + 1}/${r.open.n}）`;
+      if (r.near) return `人物：${r.near.name}在旁边，可以说话`;
+      return null;
+    },
+    /** What the view draws: the people (a figure, facing) and the signs (a slab). */
+    shapes() {
+      return [
+        ...people.map((p) => ({ id: p.id, type: 'person', at: p.at, yaw: p.face, talking: open?.id === p.id })),
+        ...signs.map((s) => ({ id: s.id, type: 'sign', at: s.at, yaw: s.yaw, size: s.size, reading: open?.id === s.id })),
+      ];
+    },
+  };
+}
+
+export const MOD = {
+  id: 'people', name: '人物与文字',
+  uses: (level) => level.spots.some((s) => s.kind === 'person' || s.kind === 'sign'),
+  create: (ctx) => createPeople(ctx),
+};
