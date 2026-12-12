@@ -13,8 +13,13 @@
 //                        (mods/people.js: talked to, it hands over what it gives: to the solver that is the
 //                        key or the hook found in its room)
 //                      | { kind: 'sign', text, name? } (read by walking up to it)],
-//             foes?: ['skirmisher', ...] }],
+//             foes?: ['skirmisher', ...],
+//             reward?: 'card' (an altar in the room, dark until the room's foes are down, one pick:
+//                      mods/cards.js; the run's cards come from `cards`, then the base's) }],
 //   links: [{ a: roomId, b: roomId, via, key?, switch?, width? }],
+//   cards?: [{ id, name, text, move?: { key: 'x1.5' | '+1' }, fight?: { ... } }] (the dungeon's own cards,
+//            offered first: a card only makes the hero stronger, CARD_KEYS, so the way the solver
+//            found stays open; it may make some locks easier to go round),
 // }
 // A cell is CELL m square. Two linked rooms share a wall; the link is a
 // 4 m opening in it. via:
@@ -36,12 +41,39 @@
 // its walls stand higher than a fling off a line reaches: no lock is gone round by hooking. With
 // the hook, a crate ledge and a drop are gone up by hooking too (the solver knows).
 import { MECH_SIZES } from './level.js';
+import { checkModifier } from './modifiers.js';
+import { CARDS } from './mods/cards.js';
 
 export const CELL = 12;
 const OPEN_W = 4; const WALL_T = 0.4; const UNDER = 2; // floors are solid down to UNDER m below the lowest
 const VIAS = ['open', 'key', 'switch', 'plate', 'breakable', 'gap', 'ledge', 'crateLedge', 'drop', 'hook'];
 const LEVEL_VIAS = new Set(['open', 'key', 'switch', 'plate', 'breakable', 'gap']);
 const FOE_TYPES = new Set(['dummy', 'brute', 'skirmisher', 'archer']);
+// What a dungeon's own card may change, and which way: up (more is better, x1 to x3, or + up to the
+// number given) or down (less is better, x0.3 to x1). Nothing a card does takes a way away.
+export const CARD_KEYS = {
+  move: { jumpHeight: 'up', apexTime: 'up', airAccel: 'up', run: 'up', sprint: 'up', swim: 'up', swimFast: 'up', breath: 'up', airJumps: ['up', 2], hookAir: ['up', 3], fallMul: 'down', maxFall: 'down', runUp: 'down', sprintUp: 'down' },
+  fight: { dmgMul: 'up', hpMax: ['up', 100], staminaMax: ['up', 100] },
+};
+/** Problems with a dungeon's own card; empty when it is fine. */
+export function checkCard(c) {
+  const out = checkModifier(c);
+  if (out.length) return out;
+  if (!c.text) out.push(`card ${c.id}: needs a text (what it does, said to the player)`);
+  if (!c.move && !c.fight) out.push(`card ${c.id}: changes nothing (give it move or fight)`);
+  for (const part of ['move', 'fight']) {
+    for (const [k, op] of Object.entries(c[part] || {})) {
+      const rule = CARD_KEYS[part][k];
+      if (!rule) { out.push(`card ${c.id}: ${part}.${k} cannot be on a card; use one of ${Object.keys(CARD_KEYS[part]).join(', ')}`); continue; }
+      const [way, most] = Array.isArray(rule) ? rule : [rule];
+      const n = Number(String(op).slice(1)); const kind = String(op)[0];
+      const ok = kind === 'x' ? (way === 'up' ? n >= 1 && n <= 3 : n >= 0.3 && n <= 1)
+        : kind === '+' ? way === 'up' && most !== undefined && n >= 0 && n <= most : false;
+      if (!ok) out.push(`card ${c.id}: ${part}.${k} ${op}: ${way === 'up' ? `x1 to x3${most !== undefined ? ` or +0 to +${most}` : ''}` : 'x0.3 to x1'} (a card only makes the hero stronger)`);
+    }
+  }
+  return out;
+}
 
 /** What a dungeon may ask of the hero, from the measured abilities, with room to spare. */
 export function limitsFrom(ab) {
@@ -92,6 +124,13 @@ export function checkDungeon(spec, lim = LIMITS) {
     else byId.set(r.id, r);
     if (!Array.isArray(r.at) || r.at.length !== 2) say(`room ${r.id}: at should be [gx, gz]`);
     for (const f of r.foes) if (!FOE_TYPES.has(f)) say(`room ${r.id}: no foe called ${f}`);
+    if (r.reward !== undefined && r.reward !== 'card') say(`room ${r.id}: reward can only be 'card'`);
+  }
+  const cardIds = new Set();
+  for (const c of spec.cards || []) {
+    for (const t of checkCard(c)) say(t);
+    if (c.id && (cardIds.has(c.id) || CARDS.some((d) => d.id === c.id))) say(`two cards are called ${c.id}`);
+    cardIds.add(c.id);
   }
   for (let i = 0; i < rooms.length; i++) {
     for (let j = i + 1; j < rooms.length; j++) {
@@ -406,6 +445,8 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
   }
 
   // items, foes, checkpoints in each room: on free spots away from the lanes and the puzzles
+  // the run's cards: the dungeon's own first, then the base's (the hook's only with the hook)
+  const cardPool = [...(spec.cards || []), ...CARDS].filter((x) => !(x.move?.hookAir && !c.items.has('hook'))).map((x) => x.id);
   const SPOTS = [[-3.5, -3.5], [3.5, 3.5], [-3.5, 3.5], [3.5, -3.5], [-4.5, 0], [4.5, 0], [0, 4.5], [0, -4.5], [-2, -2], [2, 2], [-2, 2], [2, -2]];
   for (const r of c.rooms) {
     const G = geo.rooms[r.id];
@@ -435,6 +476,13 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
       geo.items[id] = { ...it, id, room: r.id, at: p };
       pieces.push({ kind: it.kind === 'hook' ? 'key' : it.kind, id, at: P(p), ...(it.name || it.kind === 'hook' ? { name: it.name || '钩索' } : {}) });
     }
+    if (r.reward === 'card') {
+      const p = take('an altar');
+      pieces.push({
+        kind: 'altar', id: `${spec.id || 'dg'}-${r.id}-altar`, at: P(p), yaw: yawTo(p), once: true, pool: cardPool,
+        ...(foes && r.foes.length ? { foes: r.foes.map((_, k) => `${spec.id || 'dg'}-${r.id}-foe${k}`) } : {}),
+      });
+    }
     if (foes) r.foes.forEach((type, k) => pieces.push({ kind: 'foe', type, id: `${spec.id || 'dg'}-${r.id}-foe${k}`, at: P(take(type)), yaw: 0 }));
     pieces.push({ kind: 'label', at: P([G.c[0], r.floor + 3.4, G.c[2]]), text: G.name });
     views[`${spec.id || 'dg'}-${r.id}`] = { at: P(G.c), yaw: 0, name: G.name };
@@ -443,7 +491,7 @@ export function buildDungeon(spec, { at = [0, 0, 0], foes = true, lim = LIMITS }
   pieces.push({ kind: 'goal', id: `${spec.id || 'dg'}-goal`, at: P(goalRoom.c) });
   const start = geo.rooms[spec.start];
   return {
-    level: { name: spec.name || '地牢', spawn: P(start.c), spawnYaw: 0, killY: BASE - 20 + at[1], pieces, views },
+    level: { name: spec.name || '地牢', spawn: P(start.c), spawnYaw: 0, killY: BASE - 20 + at[1], pieces, views, ...(spec.cards?.length ? { cards: spec.cards } : {}) },
     geo,
   };
 }
@@ -459,6 +507,7 @@ export function withDungeons(spec, opts = {}) {
     const d = inc.dungeon;
     const { level } = buildDungeon(d, { ...opts, at: inc.at || [0, 0, 0] });
     out.pieces.push(...level.pieces);
+    if (level.cards) out.cards = [...(out.cards || []), ...level.cards];
     out.views[`${d.id || 'dg'}-${d.start}`] = { ...level.views[`${d.id || 'dg'}-${d.start}`], name: `地牢：${d.name || d.id}` };
   }
   delete out.include;

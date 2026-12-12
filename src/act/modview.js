@@ -7,13 +7,14 @@
 //   rope  a thin line from the hero's chest (chest m above the feet drawn this frame) to `to`.
 //   person  a figure (lavender, unarmed) standing at `at`, facing `yaw`, breathing (the idle clip)
 //   sign  a stone slab of `size` standing at `at`, facing `yaw`
-//   altar  a gold block of `size` (an altar's cards: mods/cards.js), its top cube turning while it is open
+//   altar  a gold block of `size` (an altar's cards: mods/cards.js), its top cube turning while it is open;
+//          grey while its room's foes stand, grey with no top cube once spent
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import * as THREE from 'three';
 import { createFigure } from './figure.js';
 
-const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478', altar: '#d4a73c' };
+const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478', altar: '#d4a73c', altarOff: '#6f675a' };
 
 export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
   const list = mods.filter((m) => m.shapes);
@@ -43,9 +44,10 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
     } else if (s.type === 'sign') {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(...s.size), mat(COLORS.sign)); slab.position.y = s.size[1] / 2; g.add(slab);
     } else if (s.type === 'altar') {
-      const block = new THREE.Mesh(new THREE.BoxGeometry(...s.size), flat(COLORS.altar)); block.position.y = s.size[1] / 2; g.add(block);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), flat(COLORS.altar)); top.position.y = s.size[1] + 0.45; g.add(top);
-      g.userData.top = top;
+      const on = flat(COLORS.altar); const off = flat(COLORS.altarOff);
+      const block = new THREE.Mesh(new THREE.BoxGeometry(...s.size), on); block.position.y = s.size[1] / 2; g.add(block);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), on); top.position.y = s.size[1] + 0.45; g.add(top);
+      Object.assign(g.userData, { top, block, on, off });
     }
     return g;
   }
@@ -75,7 +77,10 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
           g.quaternion.setFromUnitVectors(Y, d.normalize());
         } else if (s.type === 'altar') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
-          g.userData.top.rotation.y += s.open ? 0.08 : 0.01;
+          const lit = s.state !== 'locked' && s.state !== 'spent'; const u = g.userData;
+          u.block.material = u.top.material = lit ? u.on : u.off;
+          u.top.visible = s.state !== 'spent';
+          u.top.rotation.y += s.open ? 0.08 : lit ? 0.01 : 0;
         } else if (s.type === 'person' || s.type === 'sign') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           g.userData.fig?.update({ pose: 'idle', speed: 0, t: clock, acc: 0, turn: 0, armed: false }, dt, null);

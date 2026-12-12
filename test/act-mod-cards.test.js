@@ -10,6 +10,7 @@ import { makeScene, run } from '../src/act/sim.js';
 import { MOVE } from '../src/act/controller.js';
 import { createModifiers, checkModifier } from '../src/act/modifiers.js';
 import { CARDS } from '../src/act/mods/cards.js';
+import { checkDungeon, buildDungeon, solveDungeon, checkCard } from '../src/act/dungeon.js';
 
 await R.init();
 const gym = JSON.parse(fs.readFileSync(new URL('../src/act/levels/gym.json', import.meta.url), 'utf8'));
@@ -117,4 +118,71 @@ test('the test field has an altar by the start, with every card and clear', () =
   assert.equal(cm.readout().near?.id, 'gym-altar', 'the spot stands by the altar');
   run(sc, 1 / 60, () => ({ talk: true })); run(sc, 1 / 60);
   assert.equal(cm.readout().choice.options.length, 3);
+});
+
+test('a room\'s altar is dark while its foes stand, lights up when they are down, and gives one pick', () => {
+  const sc = makeScene(R, flat([
+    { kind: 'foe', type: 'dummy', id: 'd1', at: [3, 0, 3] }, { kind: 'foe', type: 'dummy', id: 'd2', at: [-3, 0, 3] },
+    { kind: 'altar', id: 'al', at: [0, 0, 2], foes: ['d1', 'd2'], once: true },
+  ]), { combat: true });
+  const cm = cardsOf(sc);
+  run(sc, 0.3);
+  assert.equal(cm.readout().near?.state, 'locked');
+  run(sc, 1 / 60, () => ({ talk: true })); run(sc, 1 / 60);
+  assert.equal(cm.readout().choice, null, 'nothing offered while the room\'s foes stand');
+  const [d1, d2] = ['d1', 'd2'].map((id) => sc.cb.foes.find((f) => f.id === id));
+  d1.gone = true; run(sc, 0.1);
+  assert.equal(cm.states().al, 'locked', 'one still stands');
+  d2.gone = true;
+  const tr = run(sc, 0.1);
+  assert.ok(tr.some((x) => x.mods?.some((e) => e.type === 'altar-ready')), 'it says it lit up');
+  assert.equal(cm.states().al, 'ready');
+  run(sc, 1 / 60, () => ({ talk: true })); run(sc, 1 / 60);
+  assert.ok(cm.choose(0));
+  assert.equal(cm.states().al, 'spent');
+  run(sc, 0.2); run(sc, 1 / 60, () => ({ talk: true })); run(sc, 1 / 60);
+  assert.equal(cm.readout().choice, null, 'a spent altar offers nothing');
+  assert.equal(cm.readout().cards.length, 1);
+  assert.throws(() => makeScene(R, flat([{ kind: 'altar', id: 'x', at: [0, 0, 2], foes: ['nobody'] }]), { combat: true }), /no foe nobody/);
+});
+
+test('a dungeon\'s own cards: checked to only make the hero stronger, offered first', () => {
+  assert.deepEqual(checkCard({ id: 'lava', name: '熔岩之刃', text: '伤害翻倍', fight: { dmgMul: 'x2' } }), []);
+  assert.deepEqual(checkCard({ id: 'wings', name: '风翼', text: '空中多跳一次，落得慢', move: { airJumps: '+1', fallMul: 'x0.7' } }), []);
+  for (const bad of [
+    { id: 'a', name: 'A', text: 't', move: { jumpHeight: 'x0.5' } }, // weaker
+    { id: 'b', name: 'B', text: 't', move: { jumpHeight: '=3' } }, // set
+    { id: 'c', name: 'C', text: 't', move: { radius: 'x1.2' } }, // not for cards
+    { id: 'd', name: 'D', text: 't', move: { airJumps: '+5' } }, // too much
+    { id: 'e', name: 'E', text: 't', move: { fallMul: 'x1.5' } }, // heavier
+    { id: 'f', name: 'F', text: 't' }, // nothing
+  ]) assert.ok(checkCard(bad).length, JSON.stringify(bad));
+  const spec = {
+    id: 'rg', name: '试炼', start: 'a', goal: 'c',
+    rooms: [{ id: 'a', at: [0, 0] }, { id: 'b', at: [1, 0], foes: ['dummy', 'dummy'], reward: 'card' }, { id: 'c', at: [2, 0], reward: 'card' }],
+    links: [{ a: 'a', b: 'b', via: 'open' }, { a: 'b', b: 'c', via: 'open' }],
+    cards: [{ id: 'lava', name: '熔岩之刃', text: '伤害翻倍', fight: { dmgMul: 'x2' } }],
+  };
+  assert.deepEqual(checkDungeon(spec).problems, []);
+  assert.ok(solveDungeon(spec).ok);
+  const bad = { ...spec, rooms: spec.rooms.map((r) => (r.id === 'c' ? { ...r, reward: 'gold' } : r)), cards: [...spec.cards, { id: 'moon', name: 'x', text: 't', move: { run: 'x0.5' } }] };
+  const probs = checkDungeon(bad).problems.join(' | ');
+  assert.match(probs, /reward can only be 'card'/); assert.match(probs, /two cards are called moon/); assert.match(probs, /only makes the hero stronger/);
+  const { level } = buildDungeon(spec);
+  const altars = level.pieces.filter((p) => p.kind === 'altar');
+  assert.equal(altars.length, 2);
+  assert.deepEqual(altars[0].foes, ['rg-b-foe0', 'rg-b-foe1']);
+  assert.equal(altars[1].foes, undefined, 'a room with no foes: lit from the start');
+  assert.equal(altars[0].pool[0], 'lava', 'the dungeon\'s own card comes first');
+  assert.ok(!altars[0].pool.includes('rope'), 'no hook in this dungeon: no card for the hook');
+  // played: the altar in b lights up once both dummies are down, and offers the dungeon's card
+  const sc = makeScene(R, level, { combat: true, at: altars[0].at.map((v, i) => v + (i === 2 ? 1.5 : 0)) });
+  const cm = cardsOf(sc);
+  run(sc, 0.3);
+  assert.equal(cm.states()['rg-b-altar'], 'locked');
+  assert.equal(cm.states()['rg-c-altar'], 'ready');
+  for (const f of sc.cb.foes) f.gone = true;
+  run(sc, 0.1);
+  run(sc, 1 / 60, () => ({ talk: true })); run(sc, 1 / 60);
+  assert.equal(cm.readout().choice?.options[0].id, 'lava');
 });

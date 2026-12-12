@@ -83,7 +83,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const o = talk?.open;
       const html = o ? `<b>${o.name}</b>${o.line}${o.kind === 'person' ? `<span class="more">${talkKey}${o.i + 1 < o.n ? '继续' : '结束'}　${o.i + 1}/${o.n}</span>` : ''}`
         : talk?.near ? `<span class="prompt">${talkKey}和${talk.near.name}说话</span>`
-        : cards?.near ? `<span class="prompt">${talkKey}在${cards.near.name}选一张卡</span>` : '';
+        : cards?.near?.state === 'ready' ? `<span class="prompt">${talkKey}在${cards.near.name}选一张卡</span>`
+        : cards?.near?.state === 'locked' ? `<span class="prompt">打倒这间的敌人，${cards.near.name}才会亮</span>` : '';
       const cc = cards?.choice;
       const cHtml = cc ? `<div class="title">${cc.title}</div>${cc.options.map((o, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${o.name}</b><span>${o.text}</span></button>`).join('')}` : '';
       if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; }

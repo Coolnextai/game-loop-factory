@@ -3,7 +3,8 @@
 // (1/2/3, a click or a tap) and becomes a modifier on the hero (modifiers.js) for the rest of the run.
 // The page waits while the choice is open. A card is data, so a level (and later the model) can
 // bring its own in level.cards: { id, name, text, move?, fight? }.
-//   altar { kind: 'altar', id, at, yaw, pool?: [card ids], reset?: true (offers "clear all") }
+//   altar { kind: 'altar', id, at, yaw, pool?: [card ids], reset?: true (offers "clear all"),
+//           foes?: [foe ids] (dark until those are down: a room's reward), once?: true (one pick, then spent) }
 import { createModifiers } from '../modifiers.js';
 
 export const CARDS = [
@@ -25,6 +26,12 @@ export function createCards({ phys, level, hero, combat = null, tune = {} }) {
   const altars = level.spots.filter((s) => s.kind === 'altar').map((s) => ({ ...s, used: 0 }));
   for (const a of altars) phys.addBox({ tag: 'altar', id: a.id, nohook: true }, a.at, R.size.map((v) => v / 2), a.yaw);
   for (const a of altars) for (const id of a.pool || []) if (!pool.has(id)) throw new Error(`altar ${a.id}: no card ${id}`);
+  const foeById = new Map((combat?.foes || []).map((f) => [f.id, f]));
+  if (combat) for (const a of altars) for (const id of a.foes || []) if (!foeById.has(id)) throw new Error(`altar ${a.id}: no foe ${id}`);
+  const standing = (f) => !f.gone && f.act?.kind !== 'down';
+  // ready, locked (foes of its room still standing) or spent (a once altar picked from)
+  const stateOf = (a) => (a.once && a.used > 0 ? 'spent' : (a.foes || []).some((id) => foeById.has(id) && standing(foeById.get(id))) ? 'locked' : 'ready');
+  for (const a of altars) a.was = stateOf(a);
   let open = null; // { altar, options: [card], reset }
   const events = [];
 
@@ -40,7 +47,7 @@ export function createCards({ phys, level, hero, combat = null, tune = {} }) {
   function readout() {
     const a = near();
     return {
-      near: a && !open ? { id: a.id, name: a.name || '选卡台' } : null,
+      near: a && !open ? { id: a.id, name: a.name || '选卡台', state: stateOf(a) } : null,
       choice: open && {
         title: open.altar.name || '选一张卡',
         options: [...open.options.map((c) => ({ id: c.id, name: c.name, text: c.text })), ...(open.reset ? [{ id: 'clear', name: '清掉所有卡', text: '回到底座本来的样子' }] : [])],
@@ -53,9 +60,17 @@ export function createCards({ phys, level, hero, combat = null, tune = {} }) {
     modifiers, events, readout,
     step(dt, { talkPressed = false } = {}) {
       events.length = 0;
+      for (const b of altars) {
+        const st = stateOf(b);
+        if (b.was === 'locked' && st === 'ready') events.push({ type: 'altar-ready', id: b.id, text: `${b.name || '选卡台'}亮了` });
+        b.was = st;
+      }
       if (open) { if (dist(open.altar) > R.reach * 2) open = null; return; }
       const a = near();
-      if (a && talkPressed) open = { altar: a, options: offerOf(a), reset: !!a.reset && modifiers.list.length > 0 };
+      if (a && talkPressed && stateOf(a) === 'ready') {
+        const options = offerOf(a);
+        if (options.length) open = { altar: a, options, reset: !!a.reset && modifiers.list.length > 0 };
+      }
     },
     /** Picks option i of the open choice; false when there is none. */
     choose(i) {
@@ -77,7 +92,10 @@ export function createCards({ phys, level, hero, combat = null, tune = {} }) {
       const held = modifiers.list.map((m) => m.name).join('、');
       return held ? `卡：<b>${held}</b>` : near() ? '卡：走到选卡台前按 F 选一张' : '';
     },
-    shapes: () => altars.map((a) => ({ type: 'altar', id: a.id, at: a.at, yaw: a.yaw, size: R.size, open: open?.altar === a })),
+    /** Each altar's state, for checks and the player: { id: 'ready' | 'locked' | 'spent' }. */
+    states() { return Object.fromEntries(altars.map((a) => [a.id, stateOf(a)])); 
+    },
+    shapes: () => altars.map((a) => ({ type: 'altar', id: a.id, at: a.at, yaw: a.yaw, size: R.size, open: open?.altar === a, state: stateOf(a) })),
   };
 }
 
