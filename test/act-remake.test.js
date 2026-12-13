@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
-import { apply, check, gameOf, describe, remake, remakeAndKeep } from '../src/act/remake.js';
+import { apply, check, gameOf, describe, remake, remakeAndKeep, ask } from '../src/act/remake.js';
 import { readEdits, undoLast } from '../src/act/edit.js';
 import { makeScene, run } from '../src/act/sim.js';
 import { buildLevel } from '../src/act/level.js';
@@ -156,4 +156,10 @@ test('catching, played: the creature runs from the hero; struck down it is stunn
   assert.equal(evs(tr2, 'caught').length, 1);
   assert.ok(sc.world.state.bag.some((x) => x.item === 'sprite' && x.n === 1), JSON.stringify(sc.world.state.bag));
   assert.ok(s.gone);
+});
+
+test('remake: where the page cannot reach the model, it says so and where it does work; the key goes only to the model', async () => {
+  const seen = [];
+  await assert.rejects(ask('k', [], { fetchImpl: async (url) => { seen.push(url); throw new TypeError('Failed to fetch'); } }), /连不上模型.*命令行/);
+  assert.deepEqual(seen, ['https://api.deepseek.com/chat/completions']);
 });

@@ -282,11 +282,17 @@ export const againPrompt = (problems) => `这样改不行，游戏检查出来�
 export const API = 'https://api.deepseek.com/chat/completions';
 /** One question to the model: the answer's JSON. The key goes only to the model's own address. */
 export async function ask(key, messages, { fetchImpl = globalThis.fetch, model = 'deepseek-flash' } = {}) {
-  const r = await fetchImpl(API, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, stream: false, response_format: { type: 'json_object' }, max_tokens: 8000, messages }),
-  });
+  let r;
+  try {
+    r = await fetchImpl(API, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, stream: false, response_format: { type: 'json_object' }, max_tokens: 8000, messages }),
+    });
+  } catch {
+    // a claude.ai page may not reach other sites at all: say where it does work
+    throw new Error('连不上模型。claude.ai 上的页面不让连外网，要在 GitHub 上的平台页面（合并到 main 以后）或命令行 glf act remake 里改');
+  }
   if (!r.ok) throw new Error(`模型返回 ${r.status}：${(await r.text()).slice(0, 160)}`);
   const j = await r.json();
   return JSON.parse(j.choices[0].message.content);
