@@ -196,3 +196,90 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .mappanel .hint { color: #e8eaec; font-size: 14px; }
 .chat .cannot { color: #c8ccd4; margin-top: 4px; }
 .chat .forget { margin-top: 10px; padding: 4px 10px; border-radius: 6px; border: 1px solid #5a606a; background: #2a2d33; color: #aab; }
+/* ---- the screen's zones (ui.js, 质量 SQ.1): hud.js places each zone from ui.js's numbers; these are their looks.
+   Dark glass for everything the player reads, so it sits the same on a grey day and a dark night. */
+.z { box-sizing: border-box; background: none; padding: 0; border-radius: 0; }
+.z.status { display: flex; flex-direction: column; gap: 6px; }
+.z.status .vitals { position: static; transform: none; width: auto; padding: 0; display: grid; gap: 4px; }
+.z.status .vitals .v { height: 8px; background: rgba(10, 12, 16, 0.55); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.z.status .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.z.status .c { padding: 1px 8px; border-radius: 10px; background: rgba(18, 21, 26, 0.72); color: #eef0f2; font-size: 13px; line-height: 20px; white-space: nowrap; }
+.z.status .c.warn { background: rgba(140, 92, 18, 0.85); }
+.z.status .c.alert { background: rgba(176, 34, 28, 0.92); animation: pulse 0.9s ease-in-out infinite; }
+.z.status .c.good { background: rgba(38, 120, 62, 0.88); }
+@keyframes pulse { 50% { opacity: 0.6; } }
+.z.task { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; overflow: hidden; }
+.z.task .goal { position: static; transform: none; top: auto; left: auto; max-width: 100%; white-space: normal; border-radius: 8px; }
+.z.task .list { display: flex; flex-direction: column; gap: 3px; align-items: flex-end; }
+.z.task .list div { padding: 3px 10px; border-radius: 8px; background: rgba(18, 21, 26, 0.6); color: #e6e8ea; font-size: 13px; }
+body[data-screen='tall'] .z.task, body[data-screen='tall'] .z.task .list { align-items: flex-start; }
+.z.notice { display: flex; justify-content: center; align-items: flex-start; }
+.z.notice span { display: inline-block; padding: 8px 22px; border-radius: 22px; background: rgba(18, 21, 26, 0.8); color: #fff; font-size: 20px; font-weight: 700; letter-spacing: 1px; text-align: center; animation: noticeIn 0.28s ease-out; }
+.z.notice.alert span { background: rgba(170, 30, 24, 0.92); }
+.z.notice.quest span, .z.notice.phase span { background: rgba(26, 30, 38, 0.86); border: 1px solid #d4a73c; color: #ffe2a0; }
+@keyframes noticeIn { from { opacity: 0; transform: translateY(-10px) scale(0.96); } }
+.z.toasts { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; overflow: hidden; }
+.z.toasts .t { padding: 3px 10px; border-radius: 8px; background: rgba(18, 21, 26, 0.68); color: #eef0f2; font-size: 13px; animation: toastIn 0.22s ease-out; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(-12px); } }
+.z.prompt { display: flex; justify-content: center; }
+.z.prompt[hidden], .fchip[hidden], .z.notice[hidden] { display: none; }
+.z.prompt, .fchip { color: #fff; font-size: 15px; }
+.z.prompt > *, .fchip > span { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+.fchip { position: fixed; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 16px; background: rgba(18, 21, 26, 0.72); pointer-events: none; white-space: nowrap; animation: noticeIn 0.18s ease-out; }
+.z.prompt { padding: 4px 12px; }
+.z.prompt:not([hidden]) { background: rgba(18, 21, 26, 0.72); border-radius: 16px; align-items: center; gap: 6px; }
+/* a key, one look on every device: a keycap; a gamepad's button round; a phone's button by its own name */
+kbd.key { display: inline-block; min-width: 20px; box-sizing: border-box; padding: 0 6px; margin: 0 2px; border-radius: 5px; background: #f2f3f4; color: #1d2228; border-bottom: 2px solid #9aa2ab; font: 700 12px/20px system-ui, sans-serif; text-align: center; vertical-align: 1px; text-shadow: none; }
+kbd.key.pad { border-radius: 11px; background: #2b3038; color: #ffd27a; border-bottom-color: #111; }
+kbd.key.touch { border-radius: 11px; background: rgba(255, 255, 255, 0.85); border-bottom: 0; font-weight: 600; }
+kbd.key.touch.talk { width: 20px; height: 20px; min-width: 0; padding: 0; border-radius: 50%; background: rgba(255, 214, 120, 0.98); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7); }
+/* the talk: who speaks in gold, what they say, how to go on */
+.z.talkbox { position: fixed; overflow: auto; }
+.z.talkbox .more kbd.key { font-size: 11px; line-height: 18px; }
+/* the menu: one button; open, a list over the game (the places are the test field's) */
+.z.views { padding: 0; background: none; z-index: 4; }
+.z.views .bar { justify-content: flex-end; }
+.z.views button.head { flex: 0 0 auto; padding: 6px 12px; border-radius: 18px; background: rgba(18, 21, 26, 0.72); color: #fff; font-weight: 600; }
+.z.views.open { background: rgba(255, 255, 255, 0.92); border-radius: 10px; padding: 6px; overflow-y: auto; }
+.z.views.open button.head { background: #2b3038; }
+.z.views .sec { font-size: 12px; color: #6a737d; margin: 6px 2px 0; }
+/* the key list: a card in the middle; a tap or H closes it */
+.help { top: 50%; left: 50%; bottom: auto; transform: translate(-50%, -50%); display: block; max-width: min(560px, 92vw); max-height: 86vh; overflow-y: auto; padding: 14px 18px; background: rgba(18, 21, 26, 0.9); color: #eef0f2; pointer-events: auto; z-index: 5; animation: noticeIn 0.2s ease-out; }
+.help[hidden] { display: none; }
+.help .title { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+.help > div:not(.title) { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: baseline; padding: 2px 0; }
+.help kbd.key { min-width: 20px; font: 700 12px/20px system-ui, sans-serif; color: #1d2228; }
+@media (pointer: coarse) { .help { display: block; } .help[hidden] { display: none; } }
+/* the debug numbers: the test field's, behind the menu in a game */
+.stats[hidden] { display: none; }
+/* the curtain: black between places, with the place's name on it */
+#curtain { position: fixed; inset: 0; z-index: 6; background: #0d1014; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; display: grid; place-items: center; }
+#curtain.on { opacity: 1; pointer-events: auto; }
+#curtain .card { text-align: center; color: #f4ecd8; opacity: 0; transform: translateY(6px); transition: opacity 0.5s ease 0.15s, transform 0.6s ease 0.15s; }
+#curtain.on.titled .card { opacity: 1; transform: none; }
+#curtain .card b { display: block; font-size: 34px; letter-spacing: 6px; font-weight: 700; }
+#curtain .card span { display: block; margin-top: 10px; font-size: 15px; letter-spacing: 1px; color: #c9c2b0; }
+#curtain .card b:not(:empty)::after { content: ''; display: block; width: 120px; height: 1px; margin: 12px auto 0; background: linear-gradient(90deg, transparent, #d4a73c, transparent); }
+/* the red at the edges: spotted, hurt, the alarm's pulse */
+.edge { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 2; background: radial-gradient(ellipse at center, transparent 55%, rgba(200, 20, 16, 0.75) 100%); }
+.edge.alarm { background: radial-gradient(ellipse at center, transparent 60%, rgba(220, 80, 20, 0.7) 100%); }
+/* a panel, the map or a choice open: the game behind goes dim, and the panel comes up */
+#view { transition: filter 0.25s ease; }
+body.dim #view { filter: brightness(0.5) saturate(0.7); }
+.panel:not([hidden]), .mappanel:not([hidden]), .choice:not([hidden]) { animation: panelIn 0.22s ease-out; }
+@keyframes panelIn { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } }
+.mappanel:not([hidden]) { animation-name: fadeIn; }
+@keyframes fadeIn { from { opacity: 0; } }
+#boot { background: #0d1014; color: #c9c2b0; z-index: 7; }
+@media (prefers-reduced-motion: reduce) {
+  .z.notice span, .z.toasts .t, .fchip, .help, .panel, .mappanel, .choice, .z.status .c.alert { animation: none !important; }
+  #curtain, #curtain .card, #view { transition-duration: 0.01s !important; }
+}
+#boot.err { color: #ff9a7a; }
+.z.talkbox { background: rgba(24, 27, 31, 0.86); color: #f3f4f5; font-size: 18px; line-height: 1.5; padding: 12px 18px; border-radius: 10px; }
+.z.talkbox.sign { background: rgba(58, 52, 44, 0.9); }
+body[data-screen='wide'] .z.talkbox, body[data-screen='tall'] .z.talkbox { font-size: 16px; padding: 10px 14px; }
+.z.views:not(.open):not(.debug) .bar button:not(.head) { display: none; }
+.hud.stats { top: 96px; left: 12px; }
+.quiet { transition: opacity 0.2s ease; }
+body.talking .quiet { opacity: 0; }

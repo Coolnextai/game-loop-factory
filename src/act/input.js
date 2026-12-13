@@ -28,6 +28,12 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
   const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
   const mouse = { attack: false, guard: false };
+  // the device used last ('key' | 'touch' | 'pad'): how keys are shown (ui.js chip)
+  let device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'key';
+  addEventListener('keydown', () => { device = 'key'; }, { capture: true });
+  let touchedAt = -1e9; // a phone sends a mouse press after a touch: that is still the phone
+  addEventListener('mousedown', () => { if (performance.now() - touchedAt > 1000) device = 'key'; }, { capture: true });
+  addEventListener('touchstart', () => { device = 'touch'; touchedAt = performance.now(); }, { capture: true, passive: true });
   let flickX = 0; let flickCool = 0; let lastRX = 0; let lastPad = [];
 
   // keys typed into the page's own controls (the feel sliders) are not the hero's
@@ -129,6 +135,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   return {
     keys,
     /** The F touch button: word, what F would do now (开箱, 说话…), shown under that name; null hides it. */
+    get device() { return device; },
     showAct(word) {
       const b = document.querySelector('.touch-btn.talk'); if (!b) return;
       if (b.hidden !== !word) b.hidden = !word;
@@ -174,7 +181,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       if (!flick && Math.abs(flickX) > FLICK && flickCool <= 0) flick = Math.sign(flickX);
       if (flick) { flickX = 0; flickCool = 0.3; }
       if (g) {
-        g.buttons.forEach((b, i) => { const on = !!b?.pressed; if (on && !lastPad[i]) pressed.add(`Pad${i}`); lastPad[i] = on; });
+        g.buttons.forEach((b, i) => { const on = !!b?.pressed; if (on && !lastPad[i]) { pressed.add(`Pad${i}`); device = 'pad'; } lastPad[i] = on; });
         const lx = dz(g.axes[0] || 0); const ly = dz(g.axes[1] || 0);
         if (lx || ly) { sx = lx; sy = -ly; }
         look[0] -= dz(g.axes[2] || 0) * PAD_LOOK * dt; look[1] += dz(g.axes[3] || 0) * PAD_LOOK * 0.7 * dt;

@@ -1,5 +1,6 @@
 {
  "name": "harbor-storm",
+ "title": "风暴岛",
  "phase": "night",
  "weather": "storm",
  "keep": true,

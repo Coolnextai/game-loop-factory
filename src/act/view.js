@@ -62,8 +62,10 @@ export const SKY = {
   fogNear: { value: 140 }, fogFar: { value: 520 },
   lamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -999, 0, 0)) }, lampColor: { value: new THREE.Color('#ffc370') },
 };
-const gridMaterial = (color, vcol = false) => new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color(color) }, light: { value: new THREE.Vector3(0.45, 0.8, 0.35).normalize() }, ...SKY },
+// fade: a material of its own with an alpha (a roof lifting as the hero walks in: ui.js roomAt, SQ.1)
+const gridMaterial = (color, vcol = false, fade = false) => new THREE.ShaderMaterial({
+  uniforms: { color: { value: new THREE.Color(color) }, light: { value: new THREE.Vector3(0.45, 0.8, 0.35).normalize() }, alpha: { value: 1 }, ...SKY },
+  ...(fade ? { transparent: true } : {}),
   defines: vcol ? { VCOL: 1 } : {},
   vertexShader: `
     varying vec3 vPos; varying vec3 vNormal;
@@ -79,7 +81,7 @@ const gridMaterial = (color, vcol = false) => new THREE.ShaderMaterial({
       gl_Position = projectionMatrix * viewMatrix * w;
     }`,
   fragmentShader: `
-    uniform vec3 color; uniform vec3 light;
+    uniform vec3 color; uniform vec3 light; uniform float alpha;
     uniform float day; uniform vec3 tint; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar;
     uniform vec4 lamps[${LAMPS}]; uniform vec3 lampColor;
     varying vec3 vPos; varying vec3 vNormal;
@@ -107,7 +109,7 @@ const gridMaterial = (color, vcol = false) => new THREE.ShaderMaterial({
       pool = min(pool, 1.2);
       vec3 lit = c * tint * day + c * lampColor * pool * (1.0 - day) * 1.1;
       float f = smoothstep(fogNear, fogFar, distance(vPos, cameraPosition));
-      gl_FragColor = vec4(mix(lit, fogColor, f), 1.0);
+      gl_FragColor = vec4(mix(lit, fogColor, f), alpha);
     }`,
 });
 
@@ -214,16 +216,23 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   }
 
   const mats = new Map();
+  const roomParts = new Map((level.rooms || []).flatMap((r) => [...r.roof, ...(r.upper || [])]).map((id) => [id, true]));
   const mat = (color) => { if (!mats.has(color)) mats.set(color, gridMaterial(color)); return mats.get(color); };
 
   for (const s of level.solids) {
     if (s.shape === 'mesh') { scene.add(new THREE.Mesh(terrainGeometry(s, theme), gridMaterial('#ffffff', true))); continue; }
     let geo; let y = 0;
     if (s.shape === 'box') { geo = new THREE.BoxGeometry(s.half[0] * 2, s.half[1] * 2, s.half[2] * 2); y = s.half[1]; } else if (s.shape === 'cyl') { geo = new THREE.CylinderGeometry(s.r, s.r, s.h, 24); y = s.h / 2; } else geo = wedgeGeometry(s.size);
-    const m = new THREE.Mesh(geo, mat(s.nohook ? NOHOOK : s.color || TAG_COLORS[s.tag] || TAG_COLORS.solid));
+    const color = s.nohook ? NOHOOK : s.color || TAG_COLORS[s.tag] || TAG_COLORS.solid;
+    const fades = roomParts.has(s.id);
+    const m = new THREE.Mesh(geo, fades ? gridMaterial(color, false, true) : mat(color));
     m.position.set(s.at[0], s.at[1] + y, s.at[2]); m.rotation.y = s.yaw || 0;
     scene.add(m);
+    if (fades) roomParts.set(s.id, m);
   }
+  // a room's roof (and a two-floor house's upper floor while the hero is below it) fades away inside it
+  const roomFade = new Map(); // room id -> 0 (there) .. 1 (gone)
+  const setAlpha = (id, a) => { const m = roomParts.get(id); if (!m || typeof m === 'boolean') return; m.material.uniforms.alpha.value = a; m.visible = a > 0.02; m.material.depthWrite = a > 0.98; };
   const movers = level.movers.map((mv) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(mv.half[0] * 2, mv.half[1] * 2, mv.half[2] * 2), mat(mv.color || TAG_COLORS.mover));
     scene.add(m); return { mv, m };
@@ -279,8 +288,16 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     }
   }
 
+  const v3 = new THREE.Vector3();
   return {
     camera, scene, labels, lines,
+    /** Where a point in the world is on the screen (css px), or null: behind the camera or off it (the F chip, SQ.1). */
+    project(p) {
+      v3.set(p[0], p[1], p[2]).project(camera);
+      if (v3.z > 1 || v3.z < -1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1) return null;
+      const r = canvas.getBoundingClientRect();
+      return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height];
+    },
     setColliders(on, phys) {
       lines.visible = on;
       if (on) {
@@ -291,9 +308,18 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, phys = null, feetOf = null, events = null, roll = 0, flash = 0 } = {}) {
+    render(ch, cam, dt, { feet = ch.feet, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35 } = {}) {
       resize();
       clock += dt;
+      for (const r of level.rooms || []) {
+        const want = r === room ? 1 : 0; const k = roomFade.get(r.id) || 0;
+        const n = roofTime > 0 ? (want > k ? Math.min(want, k + dt / roofTime) : Math.max(want, k - dt / roofTime)) : want;
+        if (n === k && !(n > 0)) continue;
+        roomFade.set(r.id, n);
+        for (const id of r.roof) setAlpha(id, 1 - n);
+        const below = r.upper && feet[1] < r.at[1] + r.floorY - 0.4;
+        for (const id of r.upper || []) setAlpha(id, 1 - n * (below ? 0.85 : 0));
+      }
       if (storm) {
         // lightning: for a moment as bright as day, the fog pale
         const k = Math.min(1, flash / 0.35);

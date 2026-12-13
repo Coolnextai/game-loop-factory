@@ -83,6 +83,7 @@ export function createMapView(level, { coarse = false } = {}) {
   function toggle(on = panel.hidden) { panel.hidden = !on; if (on && last) drawBig(); }
 
   return {
+    mini, goal, // the minimap and the next-thing line, placed by the hud's zones (ui.js)
     get open() { return !panel.hidden; },
     toggle,
     /** Each frame: feet, yaw (the hero's), camYaw, next (guide.js nextThing), spots and foes as they are now. */

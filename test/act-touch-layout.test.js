@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createWorld, startMeta } from '../src/act/world.js';
+import { UI, screenKind, zones } from '../src/act/ui.js';
 
 const css = fs.readFileSync(new URL('../src/act/style.css', import.meta.url), 'utf8');
 // the declarations of a rule by its exact selector, as a touch screen W wide sees them: the rule outside
@@ -55,16 +56,12 @@ test('touch layout: every button on screen, none over another, none over the mid
     // the hero stands in the middle, a little low; what is ahead is above and around it
     const hero = { x: W * 0.4, y: H * 0.3, w: W * 0.2, h: H * 0.42 };
     const ahead = { x: W * 0.3, y: H * 0.15, w: W * 0.4, h: H * 0.35 };
-    const minimap = { x: 10, y: 54, w: 120, h: 120 }; // mapview.js on a touch screen: 120px, top-left under the stats
-    // the next-thing line: centred at the top; on an upright phone, under the minimap across the screen
-    const goal = W > 600 ? { x: W / 2 - 150, y: 40, w: 300, h: 30 } : { x: 10, y: 182, w: W - 20, h: 48 };
-    const corner = { x: W - 170, y: 10, w: 160, h: 38 }; // the places list, folded
+    // the screen's zones (ui.js, 质量 SQ.1): the status, the menu, the task line, the news, the talk, the minimap
+    const zs = zones(UI, screenKind({ coarse: true, W }), W, H);
     for (const b of bs) {
       assert.ok(!hit(b, hero), `${W}x${H}: ${b.k} over the hero`);
       assert.ok(!hit(b, ahead), `${W}x${H}: ${b.k} over what is ahead`);
-      assert.ok(!hit(b, minimap), `${W}x${H}: ${b.k} over the minimap`);
-      assert.ok(!hit(b, goal), `${W}x${H}: ${b.k} over the next-thing line`);
-      assert.ok(!hit(b, corner), `${W}x${H}: ${b.k} over the places list`);
+      for (const [z, box] of Object.entries(zs)) if (box) assert.ok(!hit(b, box), `${W}x${H}: ${b.k} over the ${z} zone ${JSON.stringify(box)}`);
     }
   }
 });

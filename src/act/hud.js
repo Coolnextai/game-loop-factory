@@ -1,5 +1,10 @@
-// The debug panel: what the hero is doing in numbers, the anchors to jump to,
-// and the keys. Plain DOM over the canvas.
+// The screen over the game (质量 SQ.1: the UI skeleton, ui.js): each thing in its own zone, placed from
+// ui.js's numbers for this kind of screen and placed again when the screen turns; one look for every key
+// (a chip); news as a banner (weighty, one at a time) or as toasts (light, stacking); the key chip floating
+// over what F works on; the curtain (black, a title card) between places; the red at the edges.
+// The debug numbers (pose, speed, height…) and the places list are the test field's: in a game they wait
+// behind the menu button.
+import { uiOf, screenKind, zones, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS } from './ui.js';
 
 export const POSE_NAMES = {
   idle: '站立', walk: '走', run: '跑', sprint: '冲刺', skid: '急停转身', push: '顶住', crouch: '蹲', crouchWalk: '蹲走', jump: '起跳', fall: '下落', pull: '钩索拉过去',
@@ -13,39 +18,58 @@ export const FIGHT_NAMES = {
   stagger: '踉跄', parried: '被弹开', down: '倒下', draw: '拉弓',
 };
 
-const KEYS = [
-  ['WASD / 方向键', '移动（镜头方向为前）'], ['鼠标', '转镜头（先点一下画面）'], ['滚轮', '镜头远近'],
-  ['空格', '跳；贴着矮墙按是翻越'], ['Shift', '冲刺'], ['Ctrl / C', '蹲（按住）；跑快了按是滑行（能接跳、接钩）；扒边时松手'], ['Z', '慢走'],
-  ['J / 左键', '攻击（刀收着时拔刀就砍），连按三连击；按住蓄力，松开重击；跑着按是冲刺斩，空中按是跳劈'], ['K / 右键', '格挡（按住）；刚好挡在出手时是弹开；刀挡不住箭'], ['L / E', '翻滚（朝摇杆方向，带着当前速度）'], ['Q / 中键', '锁定敌人；再按松开；锁定后鼠标左右一甩换目标'], ['X', '钩索（拿到以后）：按住瞄准（准星，空中会慢放），松开射出；点按直接射向画面中间。什么都能钩，深色的面钩不住；点变绿是能钩，14 m 内；空中最多连钩 2 次'], ['拉的途中', '跳：带着速度跳出去　X：松手，准星上能钩就接着钩　蹲：松手　攻：空中劈'],
-  ['F', '交谈（走近人物时）；再按是下一句。碑文走近、面朝它就能读'], ['M', '地图：小地图在左下，红圈是下一件事；再按一次关上'], ['V', '换武器：拿起背包里的下一件武器（火枪、长枪、弯刀轮着换）'], ['N', '静音 / 开声音（音乐和音效都是网页自己合成的）'], ['I', '背包：方向键选，按按钮上标的键（E、2…）穿上、用、扔，Esc 关；开着时游戏停住'],
-  ['数字键', '传送到锚点'], ['`', '手感面板（滑块、预设、曲线）'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 暂停时 N 单步'], ['G', '碰撞体线框'], ['B', '标签'], ['H', '收起说明'],
+// the key list: [action or a key's name, what it does] (an action is shown as its chip on the device in use)
+const HELP = [
+  [['WASD'], '移动（镜头方向为前）'], [['鼠标'], '转镜头（先点一下画面）'], [['jump'], '跳；贴着矮墙按是翻越'], [['sprint'], '冲刺'],
+  [['crouch'], '蹲（按住）；跑快了按是滑行；扒边时松手'], [['Z'], '慢走'],
+  [['attack'], '攻击，连按三连击；按住蓄力松开重击；跑着冲刺斩，空中跳劈'], [['guard'], '格挡（按住）；刚好挡在出手时弹开'], [['roll'], '翻滚'],
+  [['lock'], '锁定敌人；再按松开'], [['hook'], '钩索：按住瞄准松开射出，点按直接射；深色的面钩不住'],
+  [['talk'], '说话、开箱、看悬赏、买卖：走近时那东西头上会出现这个键'], [['bag'], '背包'], [['map'], '地图'], [['swap'], '换武器'],
+  [['thunder', 'slow'], '大招（拿到以后）'], [['N'], '静音 / 开声音'], [['H'], '这张按键表'], [['menu'], '菜单'],
 ];
+const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '手感面板'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['B', '标签']];
 
-const TOUCH_HINT = '左半屏拖动走，推远是冲刺　右半屏拖动转镜头　下蹲：跑快了按是滑行<br>攻击：点按连击，按住蓄力松开重击，跑着按冲刺斩，空中按跳劈　格挡：按住（挡不住箭）　翻滚　锁定：锁定后右半屏左右快划换目标<br>黄色按钮：走近箱子、悬赏板、人物、货郎时出现，字就是它要做的事（开箱、悬赏、说话、买卖），点它　背包、换武器：右上（拿着火枪时攻击键写着“开枪”）<br>右上角：手感面板、选地点（有木桩和几种敌人）';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onWipe = null, onChat = null, onMute = null } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onWipe = null, onChat = null, onMute = null, device = () => 'key' } = {}) {
+  const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const stats = el('div', 'hud stats');
-  const views = el('div', 'hud views');
+
+  // ---- the zones
+  const status = el('div', 'hud z status');
+  status.innerHTML = '<div class="vitals"><div class="v hp"><i></i></div><div class="v st"><i></i></div></div><div class="chips"></div>';
+  const [hpBar, stBar] = status.querySelectorAll('.v i'); const chipsEl = status.querySelector('.chips');
+  const task = el('div', 'hud z task'); const taskList = el('div', 'list', task);
+  const notice = el('div', 'hud z notice'); notice.hidden = true;
+  const toastsEl = el('div', 'hud z toasts');
+  const prompt = el('div', 'hud z prompt'); prompt.hidden = true;
+  const talkBox = el('div', 'hud z talkbox'); talkBox.hidden = true;
+  const fchip = el('div', 'hud fchip'); fchip.hidden = true; // the key chip over the thing F works on
+  const edge = el('div', 'edge'); // the red at the screen's edges
+  const curtain = document.getElementById('curtain') || el('div', ''); curtain.id = 'curtain';
+  if (!curtain.innerHTML) curtain.innerHTML = '<div class="card"><b></b><span></span></div>';
+  const [cardTitle, cardSub] = curtain.querySelectorAll('.card b, .card span');
+
+  // ---- the menu: a folded button; inside, the places, the levels, the chat, sound, the key list, the debug numbers
+  const views = el('div', `hud z views${ui.debug ? ' debug' : ''}`);
   const ids = Object.keys(level.views);
-  // the anchor list folds away; on a phone it starts folded
   const bar = el('div', 'bar', views);
   const head = el('button', 'head', bar);
   const list = el('div', 'list', views);
-  const fold = (open) => { list.hidden = !open; head.textContent = `${level.title || level.name}　${open ? '▴' : '▾'}`; };
-  fold(!coarse && innerWidth > 700);
+  const fold = (open) => { list.hidden = !open; head.innerHTML = `${open ? '✕' : '☰'} 菜单${coarse ? '' : ` ${chip('menu', device())}`}`; views.classList.toggle('open', open); };
+  fold(!!ui.places && !coarse && innerWidth > 700);
   head.onclick = (e) => { e.stopPropagation(); fold(list.hidden); };
-  const pick = (fn) => (e) => { e.stopPropagation(); fn(); if (coarse || innerWidth <= 700) fold(false); };
-  const home = el('button', 'home', list); home.textContent = 'R 回起点'; home.onclick = pick(() => onSpawn?.());
-  // a fresh start: the save (gold, bag, gear, bounties) forgotten, the page loaded again (W2.11)
-  // one sentence changes the game (a camp's game: chat.js, W2.20)
-  if (onChat) { const c = el('button', 'chat', list); c.textContent = '说一句改游戏'; c.onclick = pick(onChat); }
-  // sound on and off (a phone has no N key; SP.14)
-  if (onMute) { const m = el('button', 'mute', list); m.textContent = '静音 / 开声音'; m.onclick = pick(onMute); }
-  // two taps, so it is not done by a slip (a page inside another may not show a confirm box)
+  const pick = (fn) => (e) => { e.stopPropagation(); fn(); if (coarse || innerWidth <= 700 || !ui.places) fold(false); };
+  const item = (cls, text, fn) => { const b = el('button', cls, list); b.textContent = text; b.onclick = pick(fn); return b; };
+  // one sentence changes the game (chat.js); sound; the key list; the debug numbers; a fresh start
+  if (onChat) item('chat', '说一句改游戏', onChat);
+  if (onMute) item('mute', '静音 / 开声音', onMute);
+  item('keys', '按键说明', () => toggleHelp());
+  item('dbg', '调试信息', () => toggleDebug());
   if (onWipe) {
+    // two taps, so it is not done by a slip (a page inside another may not show a confirm box)
     const w = el('button', 'wipe', list); w.textContent = '清空存档';
     let armed = 0;
     w.onclick = (e) => {
@@ -55,70 +79,154 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       setTimeout(() => { w.textContent = '清空存档'; }, 3000);
     };
   }
-  ids.forEach((id, i) => {
-    const b = el('button', '', list);
-    b.textContent = `${(i + 1) % 10} ${level.views[id].name}`;
-    b.onclick = pick(() => onView?.(id));
-  });
-  // other levels to switch to (the camp: main.js)
+  const placesHead = el('div', 'sec', list); placesHead.textContent = '传送（测试用）';
+  item('home', 'R 回起点', () => onSpawn?.());
+  ids.forEach((id, i) => item('', `${(i + 1) % 10} ${level.views[id].name}`, () => onView?.(id)));
   for (const lv of levels) {
     if (lv.id === current) continue;
-    const b = el('button', 'level', list); b.textContent = `▸ ${lv.name}`; b.dataset.level = lv.id;
-    b.onclick = pick(() => onLevel?.(lv.id));
+    const b = item('level', `▸ ${lv.name}`, () => onLevel?.(lv.id)); b.dataset.level = lv.id;
   }
-  const help = el('div', 'hud help');
-  help.innerHTML = KEYS.map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join('');
-  if (coarse) {
-    const hint = el('div', 'hud hint'); hint.innerHTML = TOUCH_HINT;
-    const hide = () => { hint.style.opacity = 0; removeEventListener('touchstart', hide); };
-    addEventListener('touchstart', hide); setTimeout(hide, 15000);
-  }
-  const flash = el('div', 'hud flash');
-  // a talk (who says what, a line a press) or a sign's text; near someone, what to press
-  const talkBox = el('div', 'hud talkbox'); talkBox.hidden = true;
-  const talkKey = coarse ? '点黄色按钮' : '按 F ';
-  let talkShown = '';
-  // a choice (an altar's cards): one button each, also 1/2/3 on a keyboard (main.js)
+
+  // ---- the key list (H, or the menu), and the debug numbers (the test field shows them from the start)
+  const help = el('div', 'hud help'); help.hidden = !ui.help || coarse;
+  help.addEventListener('click', () => { help.hidden = true; });
+  const drawHelp = () => {
+    const d = device();
+    const k = (a) => (KEYS[a] ? chip(a, d) : `<kbd class="key ${d}">${esc(a)}</kbd>`);
+    help.innerHTML = `<div class="title">按键${d === 'touch' ? '（点一下关上）' : ''}</div>${HELP.filter(([as]) => d !== 'touch' || as.every((a) => KEYS[a]?.touch)).map(([as, v]) => `<div>${as.map(k).join('')}<span>${v}</span></div>`).join('')}${ui.debug && d !== 'touch' ? DEBUG_KEYS.map(([a, v]) => `<div>${k(a)}<span>${v}</span></div>`).join('') : ''}`;
+  };
+  drawHelp();
+  const toggleHelp = () => { drawHelp(); help.hidden = !help.hidden; };
+  const stats = el('div', 'hud stats'); stats.hidden = !ui.debug;
+  const toggleDebug = () => { stats.hidden = !stats.hidden; };
+
+  // ---- a choice (an altar's cards): one button each, also 1/2/3 on a keyboard (main.js)
   const choiceBox = el('div', 'hud choice'); choiceBox.hidden = true;
   let choiceShown = '';
   choiceBox.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) onChoose?.(Number(b.dataset.i)); });
-  // the crosshair (the hook, aiming)
-  const cross = el('div', 'crosshair'); cross.hidden = true;
-  let flashT = 0;
-  // the hero's health and stamina, top middle
-  const vitals = el('div', 'hud vitals');
-  vitals.innerHTML = '<div class="v hp"><i></i></div><div class="v st"><i></i></div>';
-  const [hpBar, stBar] = vitals.querySelectorAll('i');
+  const cross = el('div', 'crosshair'); cross.hidden = true; // the crosshair (the hook, aiming)
 
-  return {
-    ids, bar, fold,
-    toggleHelp() { help.classList.toggle('hidden'); },
-    flash(text, t = 1.2) { flash.textContent = text; flash.style.opacity = 1; flashT = t; },
-    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null, talk = null, cards = null }) {
-      flashT -= dt; if (flashT <= 0) flash.style.opacity = 0;
-      const o = talk?.open;
-      const html = o ? `<b>${o.name}</b>${o.line}${o.kind === 'person' ? `<span class="more">${talkKey}${o.i + 1 < o.n ? '继续' : '结束'}　${o.i + 1}/${o.n}</span>` : ''}`
-        : talk?.near ? `<span class="prompt">${talkKey}和${talk.near.name}说话</span>`
-        : cards?.near?.state === 'ready' ? `<span class="prompt">${talkKey}在${cards.near.name}选一张卡</span>`
-        : cards?.near?.state === 'locked' ? `<span class="prompt">打倒这间的敌人，${cards.near.name}才会亮</span>` : '';
-      const cc = cards?.choice;
-      const cHtml = cc ? `<div class="title">${cc.title}</div>${cc.options.map((o, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${o.name}</b><span>${o.text}</span></button>`).join('')}` : '';
-      if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; }
-      if (html !== talkShown) { talkShown = html; talkBox.innerHTML = html; talkBox.hidden = !html; talkBox.classList.toggle('sign', o?.kind === 'sign'); }
-      cross.hidden = !aim; if (aim) cross.classList.toggle('ok', !!aim.ok);
+  // ---- placing the zones for this screen (again when it turns or is resized)
+  const place = (e, b) => {
+    if (!e) return;
+    if (!b) { e.style.display = 'none'; return; }
+    e.style.display = ''; Object.assign(e.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, right: 'auto', bottom: 'auto', transform: 'none' });
+    e.style.maxHeight = `${b.h}px`;
+  };
+  let kind = null;
+  const adopted = {}; // zones whose element another module makes (the minimap: mapview.js)
+  function layout() {
+    kind = screenKind({ coarse, W: innerWidth });
+    const z = zones(ui, kind, innerWidth, innerHeight);
+    place(status, z.status); place(task, z.task); place(notice, z.notice); place(toastsEl, z.toasts); place(prompt, z.prompt); place(talkBox, z.talk);
+    // the menu hangs from its zone's top right corner: closed, the button; open, the list grows left and down
+    if (z.menu) Object.assign(views.style, { left: 'auto', right: `${innerWidth - z.menu.x - z.menu.w}px`, top: `${z.menu.y}px`, width: 'auto', maxHeight: `${innerHeight - z.menu.y - 10}px`, display: '' });
+    for (const [k, e] of Object.entries(adopted)) { place(e, z[k]); if (z[k]) { e.style.height = `${z[k].h}px`; e.style.maxHeight = ''; } }
+    document.body.dataset.screen = kind;
+    // the zones that step aside while a talk is open (ui.quiet)
+    const byZone = { task, toasts: toastsEl, ...adopted };
+    for (const [k, e] of Object.entries(byZone)) e.classList.toggle('quiet', ui.quiet.includes(k));
+  }
+  layout();
+  addEventListener('resize', layout);
+
+  // ---- news
+  const notices = createNotices(ui);
+  let bannerShown = null; let toastsShown = '';
+  // ---- the curtain: black with a title card, between places
+  let curtainT = null;
+  const cover = (title = '', sub = '') => { cardTitle.textContent = title; cardSub.textContent = sub; curtain.classList.toggle('titled', !!title); };
+  let edgeK = 0; let edgeTone = 'hurt'; let alarmOn = false; let lastHp = null;
+  const talkKey = () => device();
+
+  const hud = {
+    ids, bar, fold, ui,
+    get screen() { return kind; },
+    /** The zone element another module makes (the minimap), placed with the rest. */
+    adopt(zone, e) { adopted[zone] = e; layout(); },
+    /** A line under the next thing in the task zone: the next-thing line itself (mapview.js) goes first. */
+    adoptTask(e) { task.insertBefore(e, taskList); },
+    toggleHelp, toggleDebug,
+    toggleMenu() { fold(list.hidden); },
+    /** News: kind 'toast' (light), 'banner', 'alert' (jumps the queue), 'pop' (a word in the middle), or an event's type. */
+    notify(text, kind = 'toast') {
+      if (!text) return;
+      if (!['toast', 'banner', 'alert', 'pop'].includes(kind)) kind = kindOf(ui, kind); // an event's type: its kind (ui.kinds)
+      if (kind === 'pop') { notices.push(text, 'banner'); return; }
+      notices.push(text, kind);
+      if (kind === 'alert' && /发现|警报/.test(text)) { edgeK = ui.edge.spotted; edgeTone = 'spotted'; }
+    },
+    /** The old one-line news: a banner. */
+    flash(text) { hud.notify(text, 'banner'); },
+    /** Black, a title card on it; resolves once it is black (the page may then go). */
+    curtainDown({ title = '', sub = '' } = {}) {
+      cover(title, sub);
+      curtain.style.transitionDuration = `${ui.fade.out}s`;
+      curtain.classList.add('on');
+      return new Promise((r) => { clearTimeout(curtainT); curtainT = setTimeout(r, (ui.fade.out + (title ? ui.fade.card * 0.6 : 0)) * 1000); });
+    },
+    /** From black (the page has just come up): the card held a moment, then the game fades in. */
+    curtainUp({ title = '', sub = '' } = {}) {
+      cover(title, sub);
+      curtain.style.transitionDuration = '0s'; curtain.classList.add('on');
+      setTimeout(() => { curtain.style.transitionDuration = `${ui.fade.in}s`; curtain.classList.remove('on'); }, (title ? ui.fade.card : 0.15) * 1000);
+    },
+    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null, talk = null, cards = null, status: st = {}, tasks = [], act = null, spot = null, project = null }) {
+      const d = device();
+      // the hero's health and stamina, and the chips
       if (fight) {
         hpBar.style.width = `${Math.max(0, fight.hp / fight.hpMax) * 100}%`;
         stBar.style.width = `${Math.max(0, fight.stamina / fight.staminaMax) * 100}%`;
-        vitals.classList.toggle('low', fight.stamina < 20);
+        status.classList.toggle('low', fight.stamina < 20);
+        if (lastHp != null && fight.hp < lastHp) { edgeK = Math.max(edgeK, ui.edge.hurt * Math.min(1, (lastHp - fight.hp) / 4 + 0.4)); edgeTone = 'hurt'; }
+        lastHp = fight.hp;
       }
+      const chips = statusChips(st).map((c) => `<span class="c ${c.tone || ''}">${esc(c.text)}</span>`).join('');
+      if (chipsEl.innerHTML !== chips) chipsEl.innerHTML = chips;
+      // the bounties under way
+      const tl = tasks.map((t) => `<div>${keyify(t, d)}</div>`).join('');
+      if (taskList.innerHTML !== tl) taskList.innerHTML = tl;
+      // news
+      const n = notices.step(dt);
+      if (n.banner?.id !== bannerShown?.id || n.banner?.times !== bannerShown?.times) {
+        bannerShown = n.banner && { ...n.banner };
+        notice.hidden = !n.banner;
+        if (n.banner) { notice.className = `hud z notice ${n.banner.kind}`; notice.innerHTML = `<span>${keyify(esc(n.banner.text), d)}${n.banner.times > 1 ? ` ×${n.banner.times}` : ''}</span>`; notice.firstChild.style.animation = 'none'; void notice.offsetWidth; notice.firstChild.style.animation = ''; }
+      }
+      const th = n.toasts.map((t) => `<div class="t" style="opacity:${Math.min(1, (ui.hold.toast - t.age) / 0.6).toFixed(2)}">${keyify(esc(t.text), d)}${t.times > 1 ? ` ×${t.times}` : ''}</div>`).join('');
+      if (th !== toastsShown) { toastsShown = th; toastsEl.innerHTML = th; }
+      // the red at the edges: a flash when spotted or hurt, a slow pulse while the alarm is up
+      alarmOn = !!st.alarm;
+      edgeK = Math.max(0, edgeK - dt * 1.6);
+      const pulse = alarmOn ? ui.edge.alarm * (0.6 + 0.4 * Math.sin(performance.now() / 260)) : 0;
+      const k = Math.max(edgeK, pulse);
+      edge.style.opacity = k.toFixed(3); edge.className = `edge ${edgeK > pulse ? edgeTone : 'alarm'}`;
+      // the talk (who says what), and what F does now: a chip over the thing itself, else in the prompt zone
+      const o = talk?.open;
+      const html = o ? `<b>${esc(o.name)}</b>${esc(o.line)}${o.kind === 'person' ? `<span class="more">${chip('talk', talkKey())} ${o.i + 1 < o.n ? '继续' : '结束'}　${o.i + 1}/${o.n}</span>` : ''}`
+        : cards?.near?.state === 'locked' ? `<span class="prompt">打倒这间的敌人，${esc(cards.near.name)}才会亮</span>` : '';
+      document.body.classList.toggle('talking', !!o);
+      if (html !== talkShown) { talkShown = html; talkBox.innerHTML = html; talkBox.hidden = !html; talkBox.classList.toggle('sign', o?.kind === 'sign'); }
+      const sp = !o && act && spot && project ? project([spot.at[0], spot.at[1] + spot.h, spot.at[2]]) : null;
+      const nearName = talk?.near?.name || cards?.near?.name || null;
+      const ph = act && !o ? promptHtml(act, sp ? null : nearName, d) : '';
+      if (sp) { fchip.hidden = false; fchip.style.left = `${sp[0]}px`; fchip.style.top = `${sp[1]}px`; if (fchip.dataset.h !== ph) { fchip.dataset.h = ph; fchip.innerHTML = ph; } } else fchip.hidden = true;
+      const pz = !sp && ph ? ph : '';
+      if (prompt.dataset.h !== pz) { prompt.dataset.h = pz; prompt.innerHTML = pz; prompt.hidden = !pz; }
+      // an altar's cards
+      const cc = cards?.choice;
+      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${cc.options.map((op, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}` : '';
+      if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; }
+      cross.hidden = !aim; if (aim) cross.classList.toggle('ok', !!aim.ok);
+      if (stats.hidden) return;
       const fp = r.fight ? FIGHT_NAMES[r.fight] : null;
-      const f = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : '—');
-      const on = Object.entries(flags).filter(([, v]) => v).map(([k]) => k).join(' · ');
+      const f = (v, dd = 2) => (Number.isFinite(v) ? v.toFixed(dd) : '—');
+      const on = Object.entries(flags).filter(([, v]) => v).map(([kk]) => kk).join(' · ');
       stats.innerHTML = `
         <div class="pose">${fp || POSE_NAMES[r.pose] || r.pose}<span>${r.mode}</span></div>
         ${fight ? `<div>生命 <b>${f(fight.hp, 0)}</b>/${fight.hpMax}　体力 <b>${f(fight.stamina, 0)}</b>　刀 <b>${fight.armed ? '在手' : '收着'}</b>${fight.lock ? `　锁定 <b>${fight.lockName}</b>` : ''}${fight.act ? `　<b>${fight.act}</b>` : ''}</div>` : ''}
         ${mechs && (mechs.keys.length || mechs.goal) ? `<div>${mechs.keys.length ? `带着 <b>${mechs.keys.join('、')}</b>　` : ''}${mechs.goal ? '<b>已通关</b>' : ''}</div>` : ''}
-        ${mods.map((t) => `<div>${coarse ? t.replaceAll('按 F ', '点黄色按钮') : t}</div>`).join('')}
+        ${mods.map((t) => `<div>${keyify(t, d)}</div>`).join('')}
         <div>水平速度 <b>${f(r.speed, 1)}</b> m/s　竖直 <b>${f(r.vy, 1)}</b> m/s</div>
         <div>着地 <b>${r.grounded ? '是' : '否'}</b>　坡度 <b>${f(r.slope, 0)}°</b>　离地 <b>${f(r.below)}</b> m</div>
         <div>上次落差 <b>${f(r.fell, 1)}</b> m　水深 <b>${f(r.depth)}</b> m${r.breath != null ? `　<span class="${r.breath < 3 ? 'warn' : ''}">憋气 <b>${f(r.breath, 1)}</b> s</span>` : ''}</div>
@@ -126,4 +234,6 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         <div class="ver">${version}</div>`;
     },
   };
+  let talkShown = '';
+  return hud;
 }

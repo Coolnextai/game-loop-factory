@@ -125,6 +125,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     lines: (id) => { const p = people.find((q) => q.id === id); return p ? linesFor(p) : []; },
     /** How near the hero is to whom F would talk to (0 while a talk is open), Infinity: no one (mods/index.js). */
     reach() { if (open?.kind === 'person') return 0; const p = nearest(people, P.reach); return p ? dist(p) : Infinity; },
+    spot() { const p = open?.kind === 'person' ? byId.get(open.id) : nearest(people, P.reach); return p ? { at: p.at, h: 2.15 * (p.scale || 1) } : null; },
     /** F's word for the touch button: 继续 in a talk (its last line: 买卖 with a merchant), else 买卖 by a merchant, 说话 by anyone. */
     act() {
       if (open?.kind === 'person') { const p = byId.get(open.id); return open.i < open.lines.length - 1 ? '继续' : p?.shop ? '买卖' : '说完'; }

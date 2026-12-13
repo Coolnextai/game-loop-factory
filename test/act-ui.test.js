@@ -1,0 +1,113 @@
+// The screen over the game (质量 SQ.1, ui.js): each thing in its own zone on every kind of screen, none
+// over another; news by its weight (an alert jumps the queue, a line twice is counted, toasts fade);
+// one look for every key on every device; the house the hero stands in (its roof lifts); the chips on
+// the status line; the place's name on the curtain between places.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { UI, uiOf, screenKind, zones, chip, keyify, promptHtml, createNotices, statusChips, roomAt, titleCard, kindOf } from '../src/act/ui.js';
+import { buildLevel } from '../src/act/level.js';
+
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const SCREENS = [['desk', 1280, 720], ['desk', 1920, 1080], ['desk', 1024, 680], ['wide', 844, 390], ['wide', 667, 375], ['wide', 932, 430], ['tall', 390, 844], ['tall', 360, 740], ['tall', 430, 932]];
+
+test('ui: every zone on the screen and none over another, on every kind of screen', () => {
+  for (const [kind, W, H] of SCREENS) {
+    assert.equal(screenKind({ coarse: kind !== 'desk', W }), kind);
+    const zs = Object.entries(zones(UI, kind, W, H)).filter(([, b]) => b);
+    for (const [k, b] of zs) assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H && b.w > 0 && b.h > 0, `${kind} ${W}x${H}: ${k} off the screen ${JSON.stringify(b)}`);
+    for (let i = 0; i < zs.length; i++) for (let j = i + 1; j < zs.length; j++) {
+      const pair = [zs[i][0], zs[j][0]];
+      if (pair.includes('talk') && pair.some((k) => UI.quiet.includes(k))) continue; // those step aside while a talk is open
+      assert.ok(!hit(zs[i][1], zs[j][1]), `${kind} ${W}x${H}: ${zs[i][0]} over ${zs[j][0]}`);
+    }
+    // the middle of the screen, where the hero and what is ahead of it are, is kept clear of all but the talk
+    const middle = { x: W * 0.4, y: H * 0.45, w: W * 0.2, h: H * 0.2 };
+    for (const [k, b] of zs) if (k !== 'talk') assert.ok(!hit(b, middle), `${kind} ${W}x${H}: ${k} over the hero`);
+  }
+});
+
+test('ui: a level lays its own numbers over the defaults (the test field shows the debug numbers)', () => {
+  const gym = JSON.parse(fs.readFileSync(new URL('../src/act/levels/gym.json', import.meta.url)));
+  assert.equal(uiOf(gym).debug, true);
+  assert.equal(uiOf({}).debug, false);
+  const u = uiOf({ ui: { hold: { toast: 5 } } });
+  assert.equal(u.hold.toast, 5); assert.equal(u.hold.banner, UI.hold.banner, 'the rest kept');
+  assert.equal(kindOf(u, 'spotted'), 'alert'); assert.equal(kindOf(u, 'pickup'), 'toast');
+});
+
+test('ui: news by its weight: an alert jumps the queue and cuts the banner short, a line twice is counted', () => {
+  const n = createNotices(UI);
+  n.push('接了悬赏：抓老鼠', 'banner'); n.push('第一夜', 'banner');
+  assert.equal(n.step(0.1).banner.text, '接了悬赏：抓老鼠');
+  n.push('被发现了！', 'alert');
+  // the banner on screen goes within a quarter second; the alert comes before the queued banner
+  assert.equal(n.step(0.3).banner.text, '被发现了！');
+  n.push('被发现了！', 'alert');
+  assert.equal(n.step(0.1).banner.times, 2, 'the same alert again is counted, not queued');
+  let b = null; for (let i = 0; i < 40; i++) b = n.step(0.1).banner || b;
+  assert.equal(b.text, '第一夜');
+  // toasts stack up to four, the same one counted, and fade
+  for (const t of ['捡到 5 金', '捡到 5 金', '拿到钥匙', '开了箱子', '捡到绳子', '捡到火药']) n.push(t);
+  const ts = n.step(0.1).toasts;
+  assert.equal(ts.length, UI.toasts);
+  assert.ok(!ts.some((t) => t.text === '捡到 5 金'), 'the oldest went when there were too many');
+  n.push('拿到钥匙');
+  assert.equal(n.step(0.1).toasts.find((t) => t.text === '拿到钥匙').times, 2);
+  for (let i = 0; i < 40; i++) n.step(0.1);
+  assert.equal(n.step(0.1).toasts.length, 0, 'toasts fade');
+});
+
+test('ui: one look for every key: a keycap on a keyboard, the button on a gamepad, the yellow dot on a phone', () => {
+  assert.match(chip('talk', 'key'), /class="key key">F</);
+  assert.match(chip('talk', 'pad'), /class="key pad">↑</);
+  assert.match(chip('talk', 'touch'), /key touch talk/);
+  assert.match(chip('hook', 'touch'), />钩索</);
+  // text the modules write ("按 F …", "按 X 射出") shows the chip for the device in use
+  assert.match(keyify('走到选卡台前按 F 选一张', 'key'), /前<kbd class="key key">F<\/kbd> 选一张/);
+  assert.match(keyify('钩索：按 X 射出', 'pad'), />RT</);
+  assert.equal(keyify('按 W 走', 'key'), '按 W 走', 'a key with no action is left as written');
+  assert.match(promptHtml('说话', '守门人', 'key'), /F<\/kbd><span>说话 · 守门人/);
+});
+
+test('ui: the status line: the alarm over being seen, the night clock warns under half a minute', () => {
+  const ids = (r) => statusChips(r).map((c) => `${c.id}${c.tone ? `:${c.tone}` : ''}`);
+  assert.deepEqual(ids({ gold: 12, weapon: '弯刀' }), ['gold', 'weapon']);
+  assert.deepEqual(ids({ alarm: true, seen: true, sus: 0.9 }), ['alarm:alert']);
+  assert.deepEqual(ids({ seen: true }), ['seen:warn']);
+  assert.deepEqual(ids({ sus: 0.2 }), [], 'a little suspicion shows nothing yet');
+  assert.deepEqual(ids({ night: { left: 95 } }), ['night']);
+  assert.deepEqual(ids({ night: { left: 20 } }), ['night:warn']);
+  assert.equal(statusChips({ night: { left: 95 } })[0].text, '离天亮 1:35');
+  assert.deepEqual(ids({ power: { meter: 100, ready: true } }), ['power:good']);
+});
+
+test('ui: the houses of the harbor are rooms: inside one its roof lifts, outside none', () => {
+  const spec = JSON.parse(fs.readFileSync(new URL('../src/act/levels/harbor.json', import.meta.url)));
+  const level = buildLevel(spec, {});
+  const tavern = level.rooms.find((r) => r.id === 'tavern');
+  assert.ok(tavern, 'the tavern is a room');
+  assert.equal(tavern.name, '独眼酒馆');
+  assert.ok(tavern.roof.length && tavern.roof.every((id) => level.boxes?.some?.((b) => b.id === id) ?? true));
+  assert.equal(roomAt(level.rooms, [tavern.at[0], tavern.at[1] + 0.1, tavern.at[2]])?.id, 'tavern', 'in the middle of the tavern');
+  assert.equal(roomAt(level.rooms, [tavern.at[0], tavern.at[1] + tavern.h + 2, tavern.at[2]]), null, 'on its roof is not in it');
+  assert.equal(roomAt(level.rooms, level.spawn), null, 'where the hero starts is out of doors');
+  // turned houses too: a point just inside each wall along the house's own axes
+  for (const r of level.rooms) {
+    const a = (r.yaw || 0) * Math.PI / 180; const c = Math.cos(a); const s = Math.sin(a);
+    const at = (lx, lz) => [r.at[0] + lx * c + lz * s, r.at[1] + 0.1, r.at[2] - lx * s + lz * c];
+    assert.equal(roomAt([r], at(r.w / 2 - 0.4, 0))?.id, r.id, `${r.id}: inside by its side wall`);
+    assert.equal(roomAt([r], at(0, r.d / 2 - 0.4))?.id, r.id, `${r.id}: inside by its end wall`);
+    assert.equal(roomAt([r], at(r.w / 2 + 0.6, 0)), null, `${r.id}: outside its side wall`);
+  }
+});
+
+test('ui: every harbor place has a name for the title card; night says which night', () => {
+  for (const f of ['harbor', 'harbor-fort', 'harbor-keep', 'harbor-sewer', 'harbor-storm', 'harbor-flagship']) {
+    const spec = JSON.parse(fs.readFileSync(new URL(`../src/act/levels/${f}.json`, import.meta.url)));
+    assert.ok(spec.title && !/[a-z]/.test(spec.title), `${f}: a name a player reads`);
+  }
+  assert.deepEqual(titleCard({ why: 'level', place: '外港岛' }), { title: '外港岛', sub: '' });
+  assert.equal(titleCard({ why: 'night', place: '外港岛', cycle: 0, say: '天黑了' }).title, '第 1 夜 · 夜袭');
+  assert.equal(titleCard({ why: 'level', place: '内堡', night: true }).title, '内堡 · 夜里');
+});

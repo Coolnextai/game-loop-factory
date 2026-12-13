@@ -309,7 +309,7 @@ try {
     // the people's yard: by the keeper, what to press; F a line a press; the key handed over at the end
     await f.evaluate(() => window.__act.goTo({ at: [37.5, 0, 37.4], yaw: 0, name: '' }));
     await p.waitForTimeout(400);
-    check((await f.locator('.hud.talkbox').textContent()).includes('按 F'), 'desktop frame: by the keeper the box says to press F');
+    { const fc = await f.locator('.hud.fchip').textContent(); check(fc.includes('F') && fc.includes('说话'), `desktop frame: by the keeper the F chip floats over the keeper (${fc})`); }
     await p.keyboard.press('KeyF'); await p.waitForTimeout(250);
     const said = await f.locator('.hud.talkbox').textContent();
     check(said.includes('守门人') && said.includes('1/2'), `desktop frame: F opens the talk (${said})`);

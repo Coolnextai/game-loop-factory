@@ -39,6 +39,7 @@ export function createTown({ phys, level, hero, combat = null, world }) {
     },
     reach() { const p = near(); return p ? hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) : Infinity; },
     act() { const p = near(); return p && world.state.flags[p.flag] ? '看看' : '出钱'; },
+    spot() { const p = near(); return p ? { at: p.at, h: 2 } : null; },
     next() { return next; },
     reset() {},
     shapes() { return plots.map((p) => ({ id: p.id, type: 'plot', at: p.at, yaw: p.yaw, built: !!world.state.flags[p.flag] })); },

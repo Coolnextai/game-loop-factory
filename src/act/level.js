@@ -111,7 +111,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   out.groundAt = (x, z) => groundAt(out, x, z);
   out.phase = phase || spec.phase || 'day';
   if (out.waves?.phase && out.waves.phase !== out.phase) out.waves = null; // waves held only at their hour
-  out.lamps = [];
+  out.lamps = []; out.rooms = [];
   const here = (p) => (!p.phase || p.phase === out.phase) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));
   const flat = [];
   for (const p of spec.pieces || []) {
@@ -120,6 +120,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     const k = expandKit(p, out.groundAt);
     flat.push(...k.pieces.filter(here));
     out.lamps.push(...k.lamps.filter(here));
+    out.rooms.push(...k.rooms.filter(here));
   }
   const onGround = (p) => (p.ground && p.at ? { ...p, at: [p.at[0], p.at[1] + (out.groundAt(p.at[0], p.at[2]) ?? 0), p.at[2]] } : p);
   // at night the hero starts where the night's way in is (样板关 SP.9: a raid starts at the boat)

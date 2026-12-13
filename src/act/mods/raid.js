@@ -80,6 +80,7 @@ export function createRaid({ level, hero, combat = null, world }) {
     },
     reach() { const b = near(); return b ? hyp(b.at[0] - hero.feet[0], b.at[2] - hero.feet[2]) : Infinity; },
     act() { return night ? '撤离' : '夜袭'; },
+    spot() { const b = near(); return b ? { at: b.at, h: 1.6 } : null; },
     /** Time to go over to the other half of the day: { why: 'start'|'out'|'caught', say } (the page saves and loads again), or null. */
     next() { return next; },
     reset() {},

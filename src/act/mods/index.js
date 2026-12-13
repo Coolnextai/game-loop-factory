@@ -9,7 +9,7 @@
 //
 // A module: { id, name, uses(level), create({ phys, level, hero, combat, mechs }) }
 // and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()?, reach()? }
-// (reach: a module that F works on; stepMods).
+// (reach: a module that F works on; stepMods; spot(): where that thing is, { at, h }: the chip floats h over at).
 // intent: the buttons a module may use (hook held, hookPressed, hookReleased) and aim ({ from, dir }:
 // the line through the crosshair) or aimAt (a point, for the headless player).
 // shapes(): what the view draws for it (modview.js): rings, the crosshair's mark, a rope.
@@ -37,6 +37,9 @@ export function stepMods(mods, dt, intent) {
   const to = intent.talkPressed ? fTarget(mods) : null;
   for (const m of mods) m.step(dt, m === to || !intent.talkPressed ? intent : { ...intent, talkPressed: false });
 }
+
+/** Where the thing F would work on now is, for the key chip over it (ui.js, SQ.1): { at, h } or null. */
+export function fSpot(mods) { const m = fTarget(mods); return m?.spot?.() || null; }
 
 /** The module F would go to now (the nearest thing in reach), or null: nothing. */
 export function fTarget(mods) {

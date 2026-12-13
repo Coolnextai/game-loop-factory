@@ -27,7 +27,7 @@ const rot = (x, z, yaw) => { const c = Math.cos(yaw); const s = Math.sin(yaw); r
 
 /** The plain pieces a kit piece stands for, and its lamps ({ at, r }). ground(x, z): the terrain's height (or 0). */
 export function expandKit(p, ground) {
-  const out = []; const lamps = [];
+  const out = []; const lamps = []; const rooms = []; // rooms: a house or a tower walked into (ui.js roomAt: its roof lifts, its name said)
   const yawD = p.yaw || 0; const yaw = yawD * DEG; const id = p.id || `${p.kind}${Math.round(p.at?.[0] ?? p.from?.[0] ?? 0)}_${Math.round(p.at?.[2] ?? p.from?.[1] ?? 0)}`;
   const base = p.at ? p.at[1] + (ground(p.at[0], p.at[2]) ?? 0) : 0;
   const o = p.at || [0, 0, 0];
@@ -68,6 +68,7 @@ export function expandKit(p, ground) {
     box('ridge', 0, H + 0.45, 0, [w + 0.4, 0.6, d * 0.5], { color: p.roof || ROOF });
     if (p.name) out.push({ kind: 'label', at: at(0, H + 1.6, 0), text: p.name });
     if (p.lamp !== false) lamps.push({ at: at(0, 2.2, -d / 2 - 0.6), r: 6 });
+    rooms.push({ id, name: p.name || null, at: at(0, 0, 0), yaw: yawD, w, d, h: H + 0.6, roof: [`${id}-roof`, `${id}-ridge`], ...(floors > 1 ? { upper: [`${id}-floor2a`, `${id}-floor2b`], floorY: h } : {}) });
   } else if (p.kind === 'tower' || p.kind === 'lighthouse') {
     const lh = p.kind === 'lighthouse';
     const w = lh ? 2 * (p.r || 3.5) : (p.size?.[0] || 8); const h = lh ? p.h || 24 : p.size?.[1] || 12;
@@ -186,5 +187,5 @@ export function expandKit(p, ground) {
     throw new Error(`unknown kit piece ${p.kind}`);
   }
   for (const q of out) Object.assign(q, keep);
-  return { pieces: out, lamps: lamps.map((l) => ({ ...l, ...keep })) };
+  return { pieces: out, lamps: lamps.map((l) => ({ ...l, ...keep })), rooms: rooms.map((r) => ({ ...r, ...keep })) };
 }

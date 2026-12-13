@@ -39,6 +39,7 @@ export function createCatch({ level, hero, combat, world }) {
       events.push({ type: 'caught', id: f.id, item, text: `捉住了${name(f)}` });
     },
     reach() { const n = near(); return n ? n.d : Infinity; },
+    spot() { const n = near(); return n ? { at: n.f.ch.feet, h: 1.4 } : null; },
     act() { return '捉住'; },
     reset() { caught.clear(); },
     readout() { return { caught: [...caught], left: live().map((f) => ({ id: f.id, dazed: f.dazed > 0 })) }; },

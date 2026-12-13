@@ -63,6 +63,7 @@ export function createCards({ phys, level, hero, combat = null, world = null, tu
   return {
     modifiers, events, readout,
     /** How near the hero is to an altar F would open (0 while a choice is open), Infinity: none (mods/index.js). */
+    spot() { const a = near(); return a ? { at: a.at, h: 1.8 } : null; },
     reach() { if (open) return 0; const a = near(); return a && stateOf(a) === 'ready' ? dist(a) : Infinity; },
     /** F's word for the touch button (mods/index.js fAction). */
     act() { return '选卡'; },

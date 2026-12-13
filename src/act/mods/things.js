@@ -161,6 +161,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     events, readout,
     /** How near the hero is to what F would work on here (0: something is open), Infinity: nothing. */
     reach() { const n = nearest(); return n ? dist(n) : Infinity; },
+    spot() { const n = nearest(); return n ? { at: n.at, h: n.kind === 'board' ? 2.3 : 1.3 } : null; },
     /** F's word for the touch button: 开箱 by a chest, 悬赏 by a board (mods/index.js fAction). */
     act() { const n = nearest(); return n ? (n.kind === 'board' ? '悬赏' : n.lock ? '撬锁' : '开箱') : null; },
     step(dt, intent = {}) {

@@ -70,6 +70,7 @@ export function createTricks({ phys, level, hero, combat = null, mechs = null, w
       if (n.w) light(n.w); else spike(n.c);
     },
     reach() { const n = near(); return n ? n.d : Infinity; },
+    spot() { const n = near(); if (!n) return null; return n.w ? { at: n.w.at, h: (n.w.half?.[1] || 0) + 0.4 } : { at: n.c.at, h: 1.4 }; },
     act() { const n = near(); return n ? (n.w ? '放炸药' : '下药') : null; },
     reset() { timers.length = 0; for (const w of walls) w.keg = false; },
     shapes() {

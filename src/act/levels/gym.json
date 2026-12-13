@@ -1,5 +1,6 @@
 {
   "name": "测试场",
+  "ui": { "debug": true, "help": true, "places": true },
   "spawn": [0, 0, -3],
   "spawnYaw": 0,
   "killY": -20,
