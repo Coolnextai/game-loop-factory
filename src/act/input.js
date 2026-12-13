@@ -92,6 +92,12 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       const w = document.createElement('button'); w.textContent = '换武器'; w.className = 'touch-btn swap'; w.hidden = true;
       w.addEventListener('touchstart', (e) => { pressed.add('KeyV'); e.preventDefault(); e.stopPropagation(); }, { passive: false });
       document.body.appendChild(w);
+      // the great powers (样板关 SP.17): 雷击 is U, 慢时 is O; each shown only once the hero has it
+      for (const [word, cls, key] of [['雷击', 'power', 'KeyU'], ['慢时', 'slow', 'KeyO']]) {
+        const p = document.createElement('button'); p.textContent = word; p.className = `touch-btn ${cls}`; p.hidden = true;
+        p.addEventListener('touchstart', (e) => { pressed.add(key); e.preventDefault(); e.stopPropagation(); }, { passive: false });
+        document.body.appendChild(p);
+      }
     }
   }
   canvas.addEventListener('touchstart', (e) => {
@@ -132,6 +138,14 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     showWeapon(word, swap) {
       const a = document.querySelector('.touch-btn.attack'); if (a && word && a.textContent !== word) a.textContent = word;
       const w = document.querySelector('.touch-btn.swap'); if (w && w.hidden !== !swap) w.hidden = !swap;
+    },
+    /** The great powers' buttons: shown while the hero has each; ready lights the one that can go now. */
+    showPowers(thunder, slow) {
+      for (const [cls, st] of [['power', thunder], ['slow', slow]]) {
+        const b = document.querySelector(`.touch-btn.${cls}`); if (!b) continue;
+        if (b.hidden !== !st) b.hidden = !st;
+        b.classList.toggle('ready', st === 'ready');
+      }
     },
     /** Reads this frame's input; dt is the frame time in seconds. */
     read(dt) {
@@ -192,8 +206,9 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       const hookPressed = pressed.has('KeyX') || (hook && !last.hook);
       const hookReleased = (released.has('KeyX') && !hook) || (!hook && last.hook);
       const talkPressed = pressed.has('KeyF') || (talk && !last.talk);
+      const powerPressed = pressed.has('KeyU'); const slowPressed = pressed.has('KeyO');
       last = { jump, crouch, attack, guard, roll, lock, hook, talk };
-      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed };
+      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, powerPressed, slowPressed, flick, pressed };
       look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();
       return out;
     },

@@ -4,7 +4,8 @@
 // next to the base's atomic abilities and with them (docs/14 §8, docs/17): the
 // hook is the hero's from the start there (level give), the tide pool is one
 // more pool, the people's yard has a gate only its keeper's key opens.
-// intent.talkPressed: the talk button (F), for the people module.
+// intent.talkPressed: the talk button (F), for the people module; powerPressed / slowPressed (U / O): the
+// hero's great powers (powers.js).
 //
 // A module: { id, name, uses(level), create({ phys, level, hero, combat, mechs }) }
 // and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()?, reach()? }
@@ -20,8 +21,10 @@ import { MOD as things } from './things.js';
 import { MOD as raid } from './raid.js';
 import { MOD as town } from './town.js';
 import { MOD as tricks } from './tricks.js';
+import { MOD as storm } from './storm.js';
+import { MOD as powers } from './powers.js';
 
-export const MODS = [tide, hook, people, cards, things, raid, town, tricks];
+export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers];
 
 /**
  * Steps the modules. F (talkPressed) goes to one module only: the one whose thing is nearest (its

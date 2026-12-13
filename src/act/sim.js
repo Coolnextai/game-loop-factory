@@ -27,13 +27,13 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   if (cb && mx) cb.strikables = mx.strikables;
   const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
   world.attach({ combat: cb, mechs: mx, mods });
-  return { level, phys, ch, cb, mx, mods, world, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, talk: false } };
+  return { level, phys, ch, cb, mx, mods, world, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, talk: false, power: false, slow: false } };
 }
 
 /**
  * Steps the scene for `seconds`; input(t, ch) returns { move: [x, z], jump, crouch, sprint, walk } and,
  * in a fight, attack, guard, roll, lock; for the modules, hook (held: aiming; let go: the shot) and
- * aimAt (the point the crosshair is on) or aim ({ from, dir }), talk (a press talks, or goes to the next line). The presses are worked out here. Returns a trace.
+ * aimAt (the point the crosshair is on) or aim ({ from, dir }), talk (a press talks, or goes to the next line), power and slow (U / O, powers.js). The presses are worked out here. Returns a trace.
  */
 export function run(sc, seconds, input = () => ({})) {
   const trace = [];
@@ -44,7 +44,8 @@ export function run(sc, seconds, input = () => ({})) {
     it.attackPressed = !!it.attack && !sc.prev.attack; it.rollPressed = !!it.roll && !sc.prev.roll; it.lockPressed = !!it.lock && !sc.prev.lock;
     it.hookPressed = !!it.hook && !sc.prev.hook; it.hookHeld = !!it.hook; it.hookReleased = !it.hook && sc.prev.hook;
     it.talkPressed = !!it.talk && !sc.prev.talk;
-    sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock, hook: !!it.hook, talk: !!it.talk };
+    it.powerPressed = !!it.power && !sc.prev.power; it.slowPressed = !!it.slow && !sc.prev.slow;
+    sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock, hook: !!it.hook, talk: !!it.talk, power: !!it.power, slow: !!it.slow };
     sc.phys.step(DT);
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
     if (sc.mx) sc.mx.step(DT);

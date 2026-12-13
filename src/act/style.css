@@ -167,6 +167,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .panel .note { margin-top: 8px; color: #ff9a7a; }
 .touch-btn.swap { top: 54px; right: 74px; bottom: auto; width: 52px; height: 52px; font-size: 12px; background: rgba(230, 226, 214, 0.85); }
 .touch-btn.bag { top: 54px; right: 14px; bottom: auto; width: 52px; height: 52px; font-size: 14px; background: rgba(230, 226, 214, 0.85); }
+/* the great powers (样板关 SP.17): 雷击 and 慢时, shown once the hero has them, lit when charged; sideways by
+   the minimap on the left, upright up the right edge above the hook */
+.touch-btn.power { left: 140px; bottom: 247px; width: 52px; height: 52px; font-size: 14px; background: rgba(190, 200, 235, 0.8); }
+.touch-btn.slow { left: 140px; bottom: 187px; width: 52px; height: 52px; font-size: 14px; background: rgba(214, 205, 235, 0.8); }
+.touch-btn.power.ready, .touch-btn.slow.ready { background: rgba(255, 230, 110, 0.95); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7); }
+@media (pointer: coarse) and (max-width: 600px) { .touch-btn.power { left: auto; right: 14px; bottom: 380px; } .touch-btn.slow { left: auto; right: 14px; bottom: 320px; } }
 @media (max-width: 640px), (max-height: 480px) {
   .panel { padding: 8px 10px; font-size: 13px; }
   .panel .body { gap: 8px; }

@@ -49,6 +49,11 @@
 //   quests: [bounties] (quests.js), taken at a board or from a person
 //   (a foe may have loot: a table, rolled where it falls: mods/things.js)
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
+//   weather?: 'storm'   the storm (样板关 SP.17): dark, rain, lightning; the foes see less except in a flash
+//   storm?: { ... }     what the storm does here (mods/storm.js: flashes, a rolling deck, waves)
+//   harder?: { hp, dmg, notice, keep, swap: [{ at, from, to }] }   the harder sea after a restart (样板关 SP.17):
+//     each round (meta stats.cycle) the foes have hp and dmg that much more (shares), see notice more; from
+//     round `at` on, a foe of kind `from` is one of kind `to` (new mixes); keep: relics taken into the next round
 // }
 // `at` is the center of a piece's bottom face; yaw is in degrees around +y.
 
@@ -88,7 +93,12 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     items: [...(spec.items || [])], // the level's item definitions (items.js), for the world's bag
     loot: [...(spec.loot || [])], quests: [...(spec.quests || [])], seed: spec.seed ?? 1, // its loot tables (loot.js) and the seed they roll with
     foeKinds: { ...(spec.foeKinds || {}) }, // the level's own kinds of foe: { name: { base, ...what differs, look? } } (combat.js foeKind)
+    weather: spec.weather || null, storm: spec.storm || null, // the storm (样板关 SP.17: mods/storm.js)
+    cycle: meta?.stats?.cycle || 0, harder: spec.harder || null, // which round of the sea this is, and what each round adds
   };
+  // the harder sea: from its round on, a kind of foe is another
+  const swaps = (out.harder?.swap || []).filter((w) => out.cycle >= (w.at ?? 1));
+  const swapType = (t) => swaps.reduce((k, w) => (w.from === k ? w.to : k), t);
   // the terrain first: the pieces standing on it need its heights
   out.terrains = (spec.pieces || []).filter((p) => p.kind === 'terrain').map(makeTerrain);
   out.groundAt = (x, z) => groundAt(out, x, z);
@@ -153,7 +163,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     } else if (p.kind === 'foe') {
       // patrol: [[x, z]...] walked round while unaware; wake: asleep (not there) until a boss's phase
       // wakes it (combat.js); watch: on guard (stealth: sight cones, suspicion, alarms), at night by default
-      out.foes.push({ id: p.id, type: p.type, at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot ? { loot: p.loot } : {}),
+      out.foes.push({ id: p.id, type: swapType(p.type), at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot ? { loot: p.loot } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake ? { wake: p.wake } : {}), ...(p.watch != null ? { watch: p.watch } : {}) });
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });

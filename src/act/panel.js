@@ -223,3 +223,36 @@ export function questPanel(world, { title, ids }) {
     },
   };
 }
+
+/**
+ * The helm at act 3's end (样板关 SP.17): sail to the harder sea. The relics in the bag, each picked to carry or
+ * left; at most `keep` of them go along (world.js newCycle). go(ids) is called on 启航.
+ */
+export function restartPanel(world, { keep = 3, go }) {
+  const { items } = world;
+  const held = () => world.state.bag.filter((x) => x.n > 0 && items.get(x.item)?.kind === 'relic').map((x) => x.item);
+  const chosen = new Set(held().slice(0, keep));
+  return {
+    title: '驶向更远的海',
+    info: () => `带走的遗物 ${chosen.size}/${keep}　钱、悬赏和镇子都重来；敌人更强，换了人马`,
+    sections: () => [
+      { title: '遗物', kind: 'list', cells: held().map((id) => ({ name: items.get(id).name, sub: chosen.has(id) ? '带走' : '留下', relic: id })) },
+      { title: '', kind: 'list', cells: [{ name: '启航', sub: `带 ${chosen.size} 件遗物重开`, go: true }] },
+    ],
+    detail(c) {
+      if (c.go) return { name: '启航：重开一轮', lines: ['回到外港镇，一切从头开始：钱、背包、悬赏、镇子都重来。', '敌人血更厚、打得更疼、看得更远，换成登船手和盾兵。', `带走的遗物：${[...chosen].map((id) => items.get(id).name).join('、') || '没有'}`], actions: [{ id: 'go', label: '启航', confirm: '真的重开吗？这一轮的钱和东西都不在了' }] };
+      const on = chosen.has(c.relic);
+      return { name: items.get(c.relic).name, lines: [on ? '这件会带走' : '这件会留下'], actions: [{ id: 'toggle', label: on ? '留下' : '带走' }] };
+    },
+    act(c, id) {
+      if (id === 'toggle') {
+        if (chosen.has(c.relic)) chosen.delete(c.relic);
+        else if (chosen.size >= keep) return `最多带 ${keep} 件`;
+        else chosen.add(c.relic);
+        return '';
+      }
+      if (id === 'go') { go([...chosen]); return ''; }
+      return '';
+    },
+  };
+}

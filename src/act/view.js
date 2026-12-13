@@ -47,6 +47,11 @@ export const FOE_LOOK = {
   captain: { color: '#b0563f', weapon: 'blade' },
   commander: { color: '#3d4f78', weapon: 'blade', shield: true },
   dog: { color: '#8a6b4a', weapon: null },
+  // act 3 (样板关 SP.17): the black-sail crew, the captain's guard, the sea monster, the captain
+  boarder: { color: '#6f8a7a', weapon: 'blade' },
+  bodyguard: { color: '#5a2f2f', weapon: 'blade' },
+  kraken: { color: '#2f5d55', weapon: null },
+  blacksail: { color: '#1d1d24', weapon: 'blade' },
 };
 
 // what every surface shares: the light of the hour (day 1, night ~0.25, with a tint), the fog, and up to
@@ -162,6 +167,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   SKY.tint.value.set(night ? '#9db3e6' : '#ffffff');
   SKY.fogColor.value.set(night ? '#0d1424' : '#b9c4cf');
   SKY.fogNear.value = night ? 40 : 140; SKY.fogFar.value = night ? 230 : 520;
+  // a storm (样板关 SP.17): darker still, the fog close and grey, rain round the camera; lightning lights it all
+  const storm = level.weather === 'storm';
+  if (storm) { SKY.day.value = night ? 0.18 : 0.45; SKY.fogColor.value.set(night ? '#151a22' : '#5d6670'); SKY.fogNear.value = 25; SKY.fogFar.value = 160; }
+  const baseDay = SKY.day.value; const baseFog = SKY.fogColor.value.clone();
   scene.background = SKY.fogColor.value.clone();
   const lampsAll = level.lamps || [];
   // the lamps nearest the hero go to the shader (it has room for LAMPS of them)
@@ -176,6 +185,17 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // the lamps themselves glow at night (a small warm light near the hero's: the figures are lit by them too)
   const glow = new THREE.PointLight('#ffb35c', night ? 6 : 0, 14, 1.6); scene.add(glow);
   let lampT = 0;
+  const markMeshes = [];
+  // the rain: drops in a box that follows the camera, falling and slanting with the wind
+  let rain = null;
+  if (storm) {
+    const N = 1800; const pos = new Float32Array(N * 6);
+    for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 40; const y = Math.random() * 24; const z = (Math.random() - 0.5) * 40; pos.set([x, y, z, x + 0.12, y - 0.7, z], i * 6); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#9fb0c4', transparent: true, opacity: 0.35, depthWrite: false }));
+    lines.frustumCulled = false; scene.add(lines);
+    rain = { lines, pos, N };
+  }
 
   const mats = new Map();
   const mat = (color) => { if (!mats.has(color)) mats.set(color, gridMaterial(color)); return mats.get(color); };
@@ -255,9 +275,22 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, phys = null, feetOf = null, events = null } = {}) {
+    render(ch, cam, dt, { feet = ch.feet, phys = null, feetOf = null, events = null, roll = 0, flash = 0 } = {}) {
       resize();
       clock += dt;
+      if (storm) {
+        // lightning: for a moment as bright as day, the fog pale
+        const k = Math.min(1, flash / 0.35);
+        SKY.day.value = baseDay + (1 - baseDay) * k;
+        SKY.fogColor.value.copy(baseFog).lerp(new THREE.Color('#c9d3e6'), k * 0.8); scene.background.copy(SKY.fogColor.value);
+        const p = rain.pos; const fall = 26 * dt;
+        for (let i = 0; i < rain.N; i++) {
+          const o = i * 6; p[o + 1] -= fall; p[o + 4] -= fall; p[o] += 3 * dt; p[o + 3] += 3 * dt;
+          if (p[o + 1] < -4) { const x = (Math.random() - 0.5) * 40; const z = (Math.random() - 0.5) * 40; const y = 20 + Math.random() * 4; p.set([x, y, z, x + 0.12, y - 0.7, z], o); }
+        }
+        rain.lines.geometry.attributes.position.needsUpdate = true;
+        rain.lines.position.set(cam.pos[0], cam.pos[1] - 8, cam.pos[2]);
+      }
       if (night && (lampT -= dt) <= 0) {
         lampT = 0.5; feedLamps(feet);
         const l = lampsAll.reduce((b, x) => (!b || Math.hypot(x.at[0] - feet[0], x.at[2] - feet[2]) < Math.hypot(b.at[0] - feet[0], b.at[2] - feet[2]) ? x : b), null);
@@ -317,6 +350,16 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           m.lookAt(ar.pos[0] + ar.vel[0], ar.pos[1] + ar.vel[1], ar.pos[2] + ar.vel[2]);
         });
         for (let i = combat.arrows.length; i < arrowMeshes.length; i++) arrowMeshes[i].visible = false;
+        // where the captain's lightning will fall: a ring on the ground that fills as it comes (a roll gets out)
+        const marks = combat.marks || [];
+        marks.forEach((mk, i) => {
+          if (!markMeshes[i]) { markMeshes[i] = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), new THREE.MeshBasicMaterial({ color: '#ffe066', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); markMeshes[i].rotation.x = -Math.PI / 2; markMeshes[i].renderOrder = 15; scene.add(markMeshes[i]); }
+          const m = markMeshes[i]; m.visible = true;
+          const k = 1 - Math.max(0, mk.t) / (mk.blow.delay || 1);
+          m.position.set(mk.at[0], mk.at[1] + 0.06, mk.at[2]); m.scale.setScalar(mk.r * (0.35 + 0.65 * k));
+          m.material.opacity = 0.4 + 0.5 * k;
+        });
+        for (let i = marks.length; i < markMeshes.length; i++) markMeshes[i].visible = false;
       }
       const below = Number.isFinite(ch.below) ? ch.below : 1e9;
       blob.visible = below < 30 && ch.mode !== 'swim';
@@ -324,6 +367,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       blob.scale.setScalar(Math.max(0.45, 1 - below * 0.06));
       if (lines.visible && phys) this.setColliders(true, phys);
       camera.position.set(...cam.pos); camera.lookAt(...cam.look);
+      if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
       renderer.render(scene, camera);
     },
     DEG,

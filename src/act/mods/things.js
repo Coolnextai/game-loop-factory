@@ -12,6 +12,8 @@
 //   { kind: 'board', id, name?, at, yaw?, quests: [ids] }
 //        F in reach: the bounties posted there (the panel and the bounties: W2.10)
 //   { kind: 'gate', id, name?, at, yaw?, to, view?, when?, lockedText? }   view: where in `to` the hero comes out (one of its views)
+//   { kind: 'gate', id, restart: true, ... } (样板关 SP.17) the helm at the game's end: walked into while open, it asks
+//        to sail to the harder sea (world.js newCycle; the page asks which relics to carry)
 //        a doorway into a dark wall: walked into while its condition (rules.js) holds, it takes the hero
 //        to `to` (another level: W2.12); while it does not, it says lockedText or 还进不去
 // A merchant is a person with a shop (mods/people.js).
@@ -19,7 +21,7 @@
 // step(dt, intent), after the hero; intent.talkPressed (given to the module whose thing is nearest:
 // mods/index.js). events (this step): { type: 'earned', n, id } (gold picked up; items picked up are the
 // bag's got), { type: 'full', id, item } (left lying: the bag is full), { type: 'chest', id },
-// { type: 'board', id, quests }, { type: 'travel', id, to }, { type: 'gateLocked', id, text }.
+// { type: 'board', id, quests }, { type: 'travel', id, to }, { type: 'gateLocked', id, text }, { type: 'restart', id }.
 import { apply, checkCond, test, envOf } from '../rules.js';
 
 export const THINGS = {
@@ -57,7 +59,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       ...(c.lock !== undefined && !items.has(c.lock) ? [`chest ${c.id}: lock: no item ${c.lock}`] : []),
     ]),
     ...level.foes.filter((f) => f.loot !== undefined && !world.loot.has(f.loot)).map((f) => `foe ${f.id}: no loot table ${f.loot}`),
-    ...gates.flatMap((g) => [...(g.to ? [] : [`gate ${g.id}: where does it go (to)?`]), ...(g.when ? checkCond(g.when, { foes, items }, `gate ${g.id}`) : [])]),
+    ...gates.flatMap((g) => [...(g.to || g.restart ? [] : [`gate ${g.id}: where does it go (to)?`]), ...(g.when ? checkCond(g.when, { foes, items }, `gate ${g.id}`) : [])]),
     ...boards.flatMap((b) => (Array.isArray(b.quests) ? b.quests.filter((q) => !world?.quests.has(q)).map((q) => `board ${b.id}: no bounty ${q}`) : [`board ${b.id}: quests is a list of bounty ids`])),
   ];
   if (bad.length) throw new Error(bad.join('; '));
@@ -187,7 +189,8 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       for (const g of gates) {
         const was = g.inside; g.inside = inGate(g);
         if (!g.inside || was) continue;
-        if (!g.when || test(g.when, env)) events.push({ type: 'travel', id: g.id, to: g.to, text: `${g.name}`, ...(g.view ? { view: g.view } : {}) });
+        if ((!g.when || test(g.when, env)) && g.restart) events.push({ type: 'restart', id: g.id, text: g.name });
+        else if (!g.when || test(g.when, env)) events.push({ type: 'travel', id: g.id, to: g.to, text: `${g.name}`, ...(g.view ? { view: g.view } : {}) });
         else events.push({ type: 'gateLocked', id: g.id, text: g.lockedText || '还进不去' });
       }
       handed = events.length;

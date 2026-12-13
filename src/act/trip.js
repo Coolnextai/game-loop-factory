@@ -23,6 +23,7 @@ export function withGame(spec, camp) {
     loot: merge(spec.loot, camp.loot),
     quests: merge(spec.quests, camp.quests),
     foeKinds: { ...(camp.foeKinds || {}), ...(spec.foeKinds || {}) },
+    harder: spec.harder || camp.harder, // the harder sea is the game's (样板关 SP.17)
     give: [...new Set([...(camp.give || []), ...(spec.give || [])])],
     pieces: (spec.pieces || []).map((p) => (p.kind === 'foe' && p.loot === undefined && drop[p.type] ? { ...p, loot: drop[p.type] } : p)),
   };
@@ -39,7 +40,7 @@ export function tripHash({ level, game = null, home = null, back = null, view = 
 }
 
 /** What the camp says when the hero comes back (#back=...) */
-export const BACK_TEXT = { gate: '回来了', goal: '走出了地牢，回到营地', down: '倒下了，被抬回营地；身上的东西都还在' };
+export const BACK_TEXT = { gate: '回来了', goal: '走出了地牢，回到营地', down: '倒下了，被抬回营地；身上的东西都还在', restart: '新的一轮：海更凶了' };
 
 /**
  * Watches the bus for where the hero goes next. level: this level's name; game: the save's name;

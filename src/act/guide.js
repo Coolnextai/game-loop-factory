@@ -37,7 +37,7 @@ function placeOf(level, where) {
 const stateOf = (world, id) => world.state.quests?.[id]?.state || 'offered';
 // an open gate in this level one step along a bounty's way (toward its place), or back toward the camp
 function gateAlong(level, world, way, back) {
-  const gates = level.spots.filter((s) => s.kind === 'gate' && holds(s.when, world));
+  const gates = level.spots.filter((s) => s.kind === 'gate' && s.to && holds(s.when, world)); // a restart gate (the helm) leads nowhere on a way
   if (!back) {
     const i = way.indexOf(level.name);
     const to = way[i + 1]; // i -1: not on the way yet, so its first level
@@ -81,7 +81,8 @@ export function nextThing({ level, world, quests = [] }) {
     if (g) return { text: `找${g.name}接悬赏`, at: g.at, why: 'take' };
   }
   // a story gate open now (one that had a condition)
-  const gate = level.spots.find((s) => s.kind === 'gate' && s.when && holds(s.when, world));
+  const story = level.spots.filter((s) => s.kind === 'gate' && s.when && holds(s.when, world));
+  const gate = story.find((s) => s.restart) || story[0]; // the helm, once taken, before any other
   if (gate) return { text: `去${gate.name}`, at: gate.at, why: 'gate' };
   return null;
 }

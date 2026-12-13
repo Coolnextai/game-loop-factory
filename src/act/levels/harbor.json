@@ -14,7 +14,7 @@
  "give": [
   "hook"
  ],
- "about": "样板关：海盗岛小镇（docs/22）。外港岛：白天的小镇、灯塔悬崖、小海湾、北边仓库区和监工码头、要塞礁石；夜里从码头小船出发摸进仓库区。?level=harbor",
+ "about": "样板关：海盗岛小镇（docs/22）。外港岛：白天的小镇、灯塔悬崖、小海湾、北边仓库区和监工码头、要塞礁石；夜里从码头小船出发摸进仓库区；打下要塞后从码头尽头出海去风暴岛。?level=harbor",
  "start": {
   "gold": 20,
   "equip": {
@@ -35,6 +35,34 @@
   ],
   "spawnYaw": 40,
   "time": 300
+ },
+ "harder": {
+  "hp": 0.5,
+  "dmg": 0.25,
+  "notice": 0.1,
+  "keep": 3,
+  "swap": [
+   {
+    "at": 1,
+    "from": "skirmisher",
+    "to": "boarder"
+   },
+   {
+    "at": 1,
+    "from": "brute",
+    "to": "shield"
+   },
+   {
+    "at": 2,
+    "from": "archer",
+    "to": "musketeer"
+   },
+   {
+    "at": 2,
+    "from": "boarder",
+    "to": "bodyguard"
+   }
+  ]
  },
  "items": [
   {
@@ -139,6 +167,48 @@
      "staminaMax": "+25",
      "dmgMul": "x1.1"
     }
+   }
+  },
+  {
+   "id": "relic-eye",
+   "name": "风暴之眼（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "power": "thunder",
+   "set": {
+    "id": "storm",
+    "name": "风暴之力（风暴之眼加沉船沙漏）",
+    "n": 2,
+    "fight": {
+     "staminaMax": "+30",
+     "hpMax": "+4"
+    }
+   }
+  },
+  {
+   "id": "relic-glass",
+   "name": "沉船沙漏（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "power": "slow",
+   "set": {
+    "id": "storm",
+    "name": "风暴之力（风暴之眼加沉船沙漏）",
+    "n": 2,
+    "fight": {
+     "staminaMax": "+30",
+     "hpMax": "+4"
+    }
+   }
+  },
+  {
+   "id": "relic-flag",
+   "name": "黑帆船长的旗（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "fight": {
+    "dmgMul": "x1.15",
+    "hpMax": "+6"
    }
   },
   {
@@ -393,6 +463,54 @@
     },
     {
      "flag": "keep-key"
+    }
+   ]
+  },
+  {
+   "id": "q-captain",
+   "name": "击沉黑帆",
+   "text": "坐码头尽头的船去风暴岛，从北边的小湾登上黑帆旗舰，在摇晃的甲板上打倒黑帆船长。大浪来的时候蹲下抓稳。",
+   "when": {
+    "flag": "keep-key"
+   },
+   "lockedText": "先打下礁石要塞",
+   "goal": {
+    "count": "foe-down:blacksail",
+    "n": 1
+   },
+   "where": "blacksail",
+   "way": [
+    "harbor-storm",
+    "harbor-flagship"
+   ],
+   "reward": [
+    {
+     "earn": 300
+    },
+    {
+     "flag": "sea-free"
+    }
+   ]
+  },
+  {
+   "id": "q-kraken",
+   "name": "礁湖里的海怪",
+   "text": "风暴岛东边的礁湖里盘着一只海怪，守着一座小祭台。打倒它，祭台上的东西归你。",
+   "when": {
+    "flag": "keep-key"
+   },
+   "lockedText": "先打下礁石要塞",
+   "goal": {
+    "count": "foe-down:kraken",
+    "n": 1
+   },
+   "where": "kraken",
+   "way": [
+    "harbor-storm"
+   ],
+   "reward": [
+    {
+     "earn": 120
     }
    ]
   }
@@ -1525,15 +1643,38 @@
     "q-foreman",
     "q-silver",
     "q-plan",
-    "q-commander"
+    "q-commander",
+    "q-captain",
+    "q-kraken"
    ],
    "news": [
+    {
+     "when": {
+      "flag": "sea-free"
+     },
+     "say": [
+      "黑帆沉了！可更远的海上还有更多的船，听说比这凶得多。",
+      "旗舰的舵还在，想走就去掌舵。"
+     ]
+    },
+    {
+     "when": {
+      "stat": "cycle",
+      "n": 1
+     },
+     "say": [
+      "又是你？外海来的船越来越凶了，这回他们带了登船手和盾兵。",
+      "钱和东西都没了也不要紧，你身上那几件遗物还在，那可是真本事。"
+     ]
+    },
     {
      "when": {
       "flag": "keep-key"
      },
      "say": [
-      "要塞司令倒了！整个外港都在喝酒。可南边海上起了风暴，有人看见一面黑帆。"
+      "要塞司令倒了！整个外港都在喝酒。可南边海上起了风暴，有人看见一面黑帆。",
+      "黑帆的船停在风暴岛北边。码头尽头那条船能送你过去。岛上沉船里有件怪东西，打雷的时候会发光。",
+      "出钱在海边架门炮，能把风暴岛滩头的哨兵轰走。"
      ]
     },
     {
@@ -1764,7 +1905,9 @@
     "q-foreman",
     "q-silver",
     "q-plan",
-    "q-commander"
+    "q-commander",
+    "q-captain",
+    "q-kraken"
    ]
   },
   {
@@ -1833,6 +1976,80 @@
     "n": 1
    },
    "lockedText": "先成功夜袭一次，镇上的人才信你"
+  },
+  {
+   "ground": true,
+   "kind": "invest",
+   "id": "plot-battery",
+   "name": "海边炮台",
+   "at": [
+    -12,
+    0,
+    -70
+   ],
+   "yaw": 180,
+   "cost": 150,
+   "flag": "battery",
+   "when": {
+    "flag": "keep-key"
+   },
+   "lockedText": "要塞拿下之前，没人敢在海边架炮",
+   "text": "海边炮台架起来了：风暴岛滩头的黑帆哨兵会被轰走"
+  },
+  {
+   "ground": true,
+   "kind": "box",
+   "id": "battery-base",
+   "at": [
+    -18,
+    0,
+    -72
+   ],
+   "size": [
+    4,
+    1,
+    3
+   ],
+   "color": "#7a7368",
+   "show": {
+    "flag": "battery"
+   }
+  },
+  {
+   "ground": true,
+   "kind": "box",
+   "id": "battery-gun",
+   "at": [
+    -18,
+    1,
+    -73
+   ],
+   "size": [
+    0.7,
+    0.7,
+    3
+   ],
+   "color": "#2c2c30",
+   "show": {
+    "flag": "battery"
+   }
+  },
+  {
+   "kind": "gate",
+   "id": "storm-gate",
+   "name": "出海：风暴岛",
+   "at": [
+    0,
+    1.2,
+    -102.8
+   ],
+   "yaw": 0,
+   "to": "harbor-storm",
+   "view": "landing",
+   "when": {
+    "flag": "keep-key"
+   },
+   "lockedText": "南边海上是风暴和黑帆。先打下礁石要塞，再说出海的事"
   },
   {
    "kind": "boat",
@@ -2436,6 +2653,15 @@
    "yaw": 28,
    "name": "要塞门口",
    "ground": true
+  },
+  "quay": {
+   "at": [
+    0,
+    1.2,
+    -97
+   ],
+   "yaw": 0,
+   "name": "码头尽头"
   }
  }
 }

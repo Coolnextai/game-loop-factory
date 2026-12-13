@@ -1,0 +1,76 @@
+// Gameplay module: the hero's great powers (样板关 SP.17, act 3's "终极能力"). A relic with `power` (items.js)
+// gives one while it is in the bag:
+//   thunder  lightning from the sky on every foe within reach (combat.js cb.thunder): shields are no help
+//   slow     the foes' time runs at a third for a few seconds (combat.js cb.foeTime): the hero does not slow
+// Both draw on one meter, filled by fighting: a blow that lands, more for a takedown or a foe felled. Thunder
+// takes it full; slowing time takes most of it. Keys U (thunder) and O (slow); on a phone, buttons that show
+// only once the hero has the power.
+//
+// step(dt, intent): intent.powerPressed, intent.slowPressed; events: power { id, hits?, text }, charged { text }
+export const POWERS = {
+  max: 100, hit: 12, takedown: 30, felled: 10, // the meter, and what fills it
+  thunderCost: 100, slowCost: 60, slowTime: 5, slowRate: 0.3,
+};
+const NAMES = { thunder: '雷击', slow: '放慢时间' };
+
+export function createPowers({ level, combat, world, tune = {} }) {
+  const P = { ...POWERS, ...tune };
+  const powerOf = new Map((level.items || []).filter((it) => it.power).map((it) => [it.id, it.power]));
+  const events = [];
+  let meter = 0; let slowLeft = 0; let wasFull = false;
+  const has = (p) => !!world && world.state.bag.some((x) => x.n > 0 && powerOf.get(x.item) === p);
+  const ready = (p) => has(p) && meter >= (p === 'thunder' ? P.thunderCost : P.slowCost);
+
+  return {
+    events,
+    has, ready,
+    step(dt, intent = {}) {
+      events.length = 0;
+      // the fight this step fills the meter (the lightning's own blows do not)
+      const fight = combat?.events || [];
+      if (!fight.some((e) => e.type === 'thunder')) {
+        for (const e of fight) {
+          if (e.by !== 'hero') continue;
+          if (e.type === 'hit') meter += P.hit; else if (e.type === 'takedown') meter += P.takedown; else if (e.type === 'down') meter += P.felled;
+        }
+      }
+      meter = Math.min(P.max, meter);
+      const full = has('thunder') && meter >= P.thunderCost;
+      if (full && !wasFull) events.push({ type: 'charged', text: '雷击蓄满了：按 U' });
+      wasFull = full;
+      if (intent.powerPressed && combat) {
+        if (ready('thunder')) {
+          meter -= P.thunderCost;
+          const hits = combat.thunder();
+          events.push({ type: 'power', id: 'thunder', hits, text: hits.length ? `雷击：劈中 ${hits.length} 个` : '雷击：附近没有敌人' });
+        } else if (has('thunder')) events.push({ type: 'power-low', text: `雷击还没蓄满（${Math.floor(meter)}%）：打中敌人能蓄` });
+      }
+      if (intent.slowPressed && combat) {
+        if (ready('slow') && slowLeft <= 0) {
+          meter -= P.slowCost; slowLeft = P.slowTime; combat.foeTime = P.slowRate;
+          events.push({ type: 'power', id: 'slow', text: '沙漏一翻：敌人慢下来了' });
+        } else if (has('slow') && slowLeft <= 0) events.push({ type: 'power-low', text: `放慢时间还要蓄到 ${P.slowCost}%（现在 ${Math.floor(meter)}%）` });
+      }
+      if (slowLeft > 0) {
+        slowLeft -= dt;
+        if (slowLeft <= 0) { slowLeft = 0; if (combat) combat.foeTime = 1; events.push({ type: 'power-end', id: 'slow' }); }
+      }
+    },
+    reset() { meter = 0; slowLeft = 0; wasFull = false; if (combat) combat.foeTime = 1; events.length = 0; },
+    /** (scripts, tests) fill the meter */
+    fill(n = P.max) { meter = Math.min(P.max, meter + n); },
+    readout: () => ({ meter, slowLeft, thunder: has('thunder'), slow: has('slow') }),
+    text() {
+      const on = ['thunder', 'slow'].filter(has);
+      if (!on.length) return null;
+      const keys = { thunder: 'U', slow: 'O' };
+      return `大招 ${Math.floor(meter)}%：${on.map((p) => `${NAMES[p]}（${keys[p]}${ready(p) ? '，能用' : ''}）`).join('　')}${slowLeft > 0 ? `　敌人变慢 ${slowLeft.toFixed(1)} 秒` : ''}`;
+    },
+  };
+}
+
+export const MOD = {
+  id: 'powers', name: '大招',
+  uses: (level) => (level.items || []).some((it) => it.power),
+  create: (ctx) => createPowers(ctx),
+};

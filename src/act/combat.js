@@ -59,6 +59,10 @@ export const COMBAT = {
   cone: 55, dark: 0.35, crouchSeen: 0.55, nearSeen: 2.2, susUp: 1.1, susDown: 0.22, suspect: 0.35,
   hearRun: 5, hearSprint: 10, hearFight: 9, alarmAfter: 2.2, behind: 105, calmAfter: 4,
   yankSpeed: 15, yankMax: 0.9, yankDaze: 0.7, // the hook's pull on a foe (SP.11): how fast, for how long at most, dazed after
+  // the storm (样板关 SP.17): in the rain the foes see this much less, except while lightning lights everything
+  stormSeen: 0.7, flashTime: 0.6,
+  // the hero's powers (mods/powers.js): the lightning strike's reach and blow
+  thunderR: 9, thunder: { dmg: 6, knock: 7, poise: 8 },
 };
 
 // the hero's blade: a combo of three, then a heavy blow (hold the attack)
@@ -200,6 +204,43 @@ export const FOES = {
   },
 };
 
+// act 3 (样板关 SP.17). The boarder: a quick deckhand that goes round to the hero's back while a mate holds
+// its front (flank); the captain's bodyguard: an armoured fencer that does the same
+FOES.boarder = {
+  name: '登船水手', hp: 7, poise: 2, speed: 4.4, scale: 1, notice: 15, cooldown: [0.9, 1.6], retreat: 0.5, flank: true,
+  attacks: FOES.skirmisher.attacks,
+};
+FOES.bodyguard = {
+  name: '船长亲卫', hp: 16, poise: 7, speed: 3.6, scale: 1.15, notice: 18, armor: true, cooldown: [1.1, 1.8], flank: true,
+  attacks: FOES.captain.attacks,
+};
+// the sea monster: a tentacle risen from the lagoon. It does not move (fixed: no knock-back, no hook) but
+// reaches far: a wide sweep and a slam straight down
+FOES.kraken = {
+  name: '海怪', hp: 36, poise: 20, speed: 0, scale: 1.6, notice: 9, fixed: true, cooldown: [1.6, 2.6],
+  attacks: [
+    { dmg: 3, knock: 10, poise: 5, windup: 0.9, active: 0.2, recover: 0.7, lunge: 0, reach: 4.6, arc: 170, swing: 'r2l', anim: 'Sword_Regular_A' },
+    { dmg: 4, knock: 8, poise: 6, windup: 0.7, active: 0.16, recover: 1.0, lunge: 0, reach: 5.2, arc: 40, swing: 'down', anim: 'Sword_Attack' },
+  ],
+};
+// the black-sail captain (act 3's boss), on his flagship's deck in the storm. Three phases: the cutlass; at two
+// thirds he blows a conch (his bodyguards come up from below) and draws a pistol; at a third the storm answers
+// him: lightning strikes where the hero stands (a ring on the deck first: run), and more of his men come up
+FOES.blacksail = {
+  name: '黑帆船长', hp: 90, poise: 16, speed: 2.9, scale: 1.55, notice: 20, armor: true, cooldown: [1.1, 1.8], boss: true,
+  attacks: [
+    { dmg: 3, knock: 7, poise: 4, windup: 0.55, active: 0.14, recover: 0.3, lunge: 3.0, reach: 2.9, arc: 140, swing: 'r2l', anim: 'Sword_Regular_A' },
+    { dmg: 4, knock: 9, poise: 5, windup: 0.5, active: 0.16, recover: 0.8, lunge: 2.8, reach: 3.0, arc: 130, swing: 'down', anim: 'Sword_Attack' },
+  ],
+  phases: [
+    { at: 0.66, text: '黑帆船长吹响海螺：亲卫从船舱里冲上来；他拔出了手枪', wake: 'blacksail-call-1', speed: 3.1, cooldown: [1.0, 1.6], keep: 7,
+      shot: { dmg: 3, knock: 6, poise: 3, windup: 0.9, recover: 0.8, speed: 40 } },
+    { at: 0.33, text: '黑帆船长举刀引雷：甲板上亮起光圈就快跑开', wake: 'blacksail-call-2', speed: 3.3, cooldown: [0.8, 1.4], keep: 7,
+      shot: { dmg: 3, knock: 6, poise: 3, windup: 0.8, recover: 0.8, speed: 40 },
+      bolt: { every: [3.2, 4.6], r: 2.4, delay: 1.1, dmg: 4, knock: 6, poise: 5 } },
+  ],
+};
+
 /**
  * A foe kind by name: a level's own kinds first (level.foeKinds: { name: { base: a kind here, ...what
  * differs } }, so a one-sentence edit can make a new foe from old parts), then the built-in ones.
@@ -263,6 +304,15 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? level.phase === 'night' });
   });
   const foes = fighters.filter((f) => f.side === 'foe');
+  // the harder sea (样板关 SP.17, level.harder): each round after a restart the foes have more health, hit
+  // harder and see further
+  const round = level.cycle || 0; const hd = level.harder || {};
+  if (round) {
+    for (const f of foes) {
+      f.hpMax = f.hp = Math.round(f.def.hp * (1 + (hd.hp ?? 0.5) * round));
+      f.dmgMul = 1 + (hd.dmg ?? 0.25) * round; f.seeMul = 1 + (hd.notice ?? 0.1) * round;
+    }
+  }
   // asleep until woken (a boss's phase calls them): not there at all
   const sleep = (f) => { f.gone = true; f.dormant = true; f.ch.collider.setEnabled(false); };
   for (const f of foes) if (f.wake) sleep(f);
@@ -271,6 +321,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     C, fighters, hero: H, foes, arrows, events, lock: null, strikables: null,
     respawnAt: { at: [...level.spawn], yaw: level.spawnYaw },
     alarm: false, // the alarm is up (样板关 SP.8): every guard is after the hero
+    flash: 0, // s of a lightning flash left (样板关 SP.17, mods/storm.js): everything is lit
+    foeTime: 1, // how fast the foes' time runs (mods/powers.js: the hourglass slows it)
+    marks: [], // lightning about to strike (a boss's bolt): { at, r, t (s left), by }
     get time() { return time; },
     /** The hero's weapon, by name in WEAPONS ('blade' when the name is unknown or none). */
     setWeapon(id) { const k = WEAPONS[id] ? id : 'blade'; if (k !== H.wpnId) { H.wpnId = k; H.wpn = WEAPONS[k]; H.reloadT = 0; H.stopsArrows = !!H.wpn.stopsArrows; emit('weapon', { to: k }); } },
@@ -279,7 +332,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   // how lit a point is, 0..1: day is light; at night the dark, and pools of light round the lamps (kit.js)
   const lamps = level.lamps || [];
   cb.lightAt = (p) => {
-    if (level.phase !== 'night') return 1;
+    if (level.phase !== 'night' || cb.flash > 0) return 1;
     let l = C.dark;
     for (const m of lamps) { const d = hyp(p[0] - m.at[0], p[2] - m.at[2]); if (d < m.r) l = Math.max(l, C.dark + (1 - C.dark) * (1 - (d / m.r) ** 2)); }
     return l;
@@ -306,7 +359,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       emit('shieldBreak', { by: H.id, to: f.id, hook: true });
       return true;
     }
-    if (f.def.boss || f.def.rooted || (f.def.scale || 1) > 1.25) return false;
+    if (f.def.boss || f.def.rooted || f.def.fixed || (f.def.scale || 1) > 1.25) return false;
     f.act = { kind: 'yanked', t: 0 }; f.guard = false; f.aware = true;
     return true;
   };
@@ -430,7 +483,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   function knockOf(a, b, blow) {
     const dx = b.ch.feet[0] - a[0]; const dz = b.ch.feet[2] - a[2]; const l = hyp(dx, dz) || 1;
-    const k = (b.def.rooted ? 0 : blow.knock);
+    const k = (b.def.rooted || b.def.fixed ? 0 : blow.knock);
     return [dx / l * k, dz / l * k];
   }
 
@@ -518,7 +571,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       def.act = { kind: 'hurt', t: 0, dur: def.def.armor ? C.hurtTime * 0.6 : C.hurtTime, knock };
     }
     // a launching blow (the spear's heavy thrust) throws a foe it broke up into the air
-    if (blow.lift && def.side === 'foe' && !def.def.rooted && !def.def.boss && def.act?.kind === 'stagger') {
+    if (blow.lift && def.side === 'foe' && !def.def.rooted && !def.def.fixed && !def.def.boss && def.act?.kind === 'stagger') {
       def.ch.vel[1] = blow.lift; def.ch.mode = 'air'; def.act.dur = Math.max(def.act.dur, 1.1);
       emit('launch', { by: att.id, to: def.id });
     }
@@ -774,7 +827,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.watch) {
       // on guard: what it sees in its cone (farther in the light, less of a crouch), what it hears
       if (!f.aware && def.notice && heroUp) {
-        const range = def.notice * cb.lightAt(H.ch.feet) * (H.ch.crouch ? C.crouchSeen : 1);
+        const rain = level.weather === 'storm' && !(cb.flash > 0) ? C.stormSeen : 1;
+        const range = def.notice * (f.seeMul || 1) * rain * cb.lightAt(H.ch.feet) * (H.ch.crouch ? C.crouchSeen : 1);
         const off = Math.abs(angleTo(ch.yaw, yawH0));
         const inCone = off < C.cone * DEG;
         const close = dist < C.nearSeen * (H.ch.crouch ? 0.6 : 1) && off < (C.behind - 5) * DEG; // at its side it feels you, not behind
@@ -834,7 +888,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
       return actIntent(f) || { move: [0, 0] };
     }
-    if (def.rooted || !def.speed) return { move: [0, 0] };
+    if (def.rooted || (!def.speed && !def.attacks)) return { move: [0, 0] };
     if (!f.aware) {
       if (f.watch && f.sus >= C.suspect && f.heard) {
         // suspicious: it turns to look; past half sure, it goes to look where it saw or heard something
@@ -872,7 +926,14 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const side = [toHero[1] / (dist || 1) * f.orbit, -toHero[0] / (dist || 1) * f.orbit];
     const away = [-toHero[0], -toHero[1]];
 
-    if (def.shot) {
+    // one with a blade and a gun (the black-sail captain): it shoots while the hero is off, cuts when close
+    if (def.shot && def.attacks && f.cool <= 0 && dist > (def.keep || 6) && dist < def.notice && canSee(f, H)) {
+      f.act = { kind: 'shoot', spec: slow(def.shot), t: 0, yaw: yawH, fired: false };
+      f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]) + def.shot.windup;
+      emit('draw', { by: f.id });
+      return actIntent(f);
+    }
+    if (def.shot && !def.attacks) {
       const keep = def.keep;
       if (f.cool <= 0 && dist < def.notice && canSee(f, H)) {
         f.act = { kind: 'shoot', spec: slow(def.shot), t: 0, yaw: yawH, fired: false };
@@ -893,6 +954,32 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       startSwing(f, slow(atk), 0, yawH, H);
       f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]);
       return actIntent(f);
+    }
+    // fixed in place (the sea monster): it only turns to the hero and waits for it to come in reach
+    if (!def.speed) return { move: [0, 0], face: yawH };
+    // a flanker (样板关 SP.17: boarders, the captain's bodyguards): with a mate already at the hero, it goes
+    // round to the hero's back (round the side it is on, not through the hero) and strikes from there
+    if (def.flank && heroUp) {
+      const mate = foes.find((g) => g !== f && alive(g) && g.aware && !g.asleep && !g.gone && flatDist(g, H) < 4.5);
+      if (mate) {
+        const bx = H.ch.feet[0] - mate.ch.feet[0]; const bz = H.ch.feet[2] - mate.ch.feet[2]; const bl = hyp(bx, bz) || 1;
+        const back = [bx / bl, bz / bl];
+        const rel = [ch.feet[0] - H.ch.feet[0], ch.feet[2] - H.ch.feet[2]]; const rl = hyp(rel[0], rel[1]) || 1;
+        const behind = (rel[0] * back[0] + rel[1] * back[1]) / rl;
+        let spot = [H.ch.feet[0] + back[0] * reach * 0.8, H.ch.feet[2] + back[1] * reach * 0.8];
+        if (behind < 0.3) {
+          let o = [rel[0] - back[0] * behind * rl, rel[1] - back[1] * behind * rl]; let ol = hyp(o[0], o[1]);
+          if (ol < 0.1) { o = [back[1], -back[0]]; ol = 1; }
+          spot = [H.ch.feet[0] + (o[0] / ol + back[0]) * (reach + 1), H.ch.feet[2] + (o[1] / ol + back[1]) * (reach + 1)]; // out to the side and well past
+        }
+        const to = [spot[0] - ch.feet[0], spot[1] - ch.feet[2]];
+        if (hyp(to[0], to[1]) > 0.9) {
+          if (!f.flanking) { f.flanking = true; emit('flank', { by: f.id }); }
+          return go(to, { speedCap: def.speed });
+        }
+        return { move: [0, 0], face: yawH };
+      }
+      f.flanking = false;
     }
     const ring = reach + 1.2;
     if (dist > ring + 0.5 || (f.cool <= 0 && swinging < 2)) return go(toHero, dist < reach + 1.5 ? { face: yawH } : {});
@@ -918,8 +1005,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     emit('shoot', { by: f.id, ball: f === H });
   }
 
-  function stepArrows(dt) {
+  function stepArrows(heroDt, foeDt = heroDt) {
     for (const ar of arrows) {
+      const dt = ar.from.side === 'foe' ? foeDt : heroDt;
       ar.t += dt;
       if (ar.stuck >= 0) { ar.stuck += dt; continue; }
       const seg = [ar.vel[0] * dt, ar.vel[1] * dt, ar.vel[2] * dt]; const sl = Math.hypot(...seg);
@@ -947,6 +1035,74 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     for (let i = arrows.length - 1; i >= 0; i--) if (arrows[i].done || arrows[i].stuck > 1.5) arrows.splice(i, 1);
   }
 
+  // ------------------------------------------------------------ the storm (样板关 SP.17)
+
+  // a boss with a bolt (the black-sail captain's last phase): every few seconds a ring on the ground where the
+  // hero stands, and after a moment lightning there: whoever is inside is struck (its own men too), a roll dodges it
+  function stepBolts(dt) {
+    for (const f of foes) {
+      const b = f.def.bolt;
+      if (!b || !alive(f) || f.dormant || !f.aware || !alive(H)) continue;
+      if (f.boltT == null) f.boltT = b.every[0] * 0.5;
+      f.boltT -= dt;
+      if (f.boltT <= 0) {
+        f.boltT = b.every[0] + f.rand() * (b.every[1] - b.every[0]);
+        const at = [...H.ch.feet];
+        cb.marks.push({ at, r: b.r, t: b.delay, by: f, blow: b });
+        emit('boltMark', { by: f.id, at, r: b.r });
+      }
+    }
+    for (const m of cb.marks) {
+      m.t -= dt;
+      if (m.t > 0) continue;
+      const hits = [];
+      for (const g of fighters) {
+        if (g === m.by || !alive(g)) continue;
+        if (hyp(g.ch.feet[0] - m.at[0], g.ch.feet[2] - m.at[2]) > m.r + g.ch.T.radius || Math.abs(g.ch.feet[1] - m.at[1]) > 2.5) continue;
+        const r = land(m.by, g, m.blow, m.at, { arrow: true });
+        if (r !== 'dodge' && r !== 'none') hits.push(g.id);
+      }
+      emit('bolt', { by: m.by.id, at: m.at, hits });
+    }
+    cb.marks = cb.marks.filter((m) => m.t > 0);
+  }
+
+  /**
+   * The hero's lightning (mods/powers.js): every foe standing within r m (on about the same level) is struck from
+   * the sky: shields are no help, and it is a stagger for most. Returns the ids struck.
+   */
+  cb.thunder = (r = C.thunderR, blow = C.thunder) => {
+    const hits = [];
+    for (const f of foes) {
+      if (!alive(f) || f.dormant || hyp(f.ch.feet[0] - H.ch.feet[0], f.ch.feet[2] - H.ch.feet[2]) > r || Math.abs(f.ch.feet[1] - H.ch.feet[1]) > 5) continue;
+      if (f.def.shield) f.shieldT = Math.max(f.shieldT, C.shieldDown);
+      f.asleep = false; f.aware = true;
+      const res = land(H, f, { ...blow, poise: blow.poise }, [f.ch.feet[0], f.ch.feet[1], f.ch.feet[2] + 0.01], { arrow: true });
+      if (res !== 'none') hits.push(f.id);
+      if (f.act?.kind !== 'down' && !f.def.boss && !f.def.fixed) { f.act = { kind: 'stagger', t: 0, dur: C.staggerTime, knock: null }; f.guard = false; }
+    }
+    cb.flash = Math.max(cb.flash, C.flashTime);
+    emit('thunder', { by: H.id, at: [...H.ch.feet], hits });
+    return hits;
+  };
+
+  /**
+   * A wave over a deck (mods/storm.js): every fighter standing where inside(feet) holds is thrown along dir
+   * (unit [x, z]) and reels, unless it is the hero crouching (braced) or too big to move (a boss, the monster).
+   */
+  cb.wave = (inside, dir, power = 7) => {
+    const out = [];
+    for (const f of fighters) {
+      if (!alive(f) || f.dormant || !inside(f.ch.feet)) continue;
+      if (f === H && H.ch.crouch) { emit('braced', { to: H.id }); continue; }
+      if (f.def.boss || f.def.fixed || f.def.rooted) continue;
+      if (f === H && H.act?.kind === 'roll') continue;
+      f.act = { kind: 'stagger', t: 0, dur: C.staggerTime * 1.2, knock: [dir[0] * power, dir[1] * power] }; f.guard = false;
+      emit('swept', { to: f.id }); out.push(f.id);
+    }
+    return out;
+  };
+
   // ------------------------------------------------------------ respawn
 
   function respawnAll() {
@@ -955,7 +1111,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     Object.assign(H, { hp: H.hpMax, stamina: H.staminaMax, act: null, guard: false, freeze: 0, armed: false, calmT: 0 });
     // a felled foe stays felled (the rooms the hero cleared stay cleared); those standing go home, healed
     for (const f of foes) if (!felled(f) || f.dormant) resetFoe(f);
-    cb.alarm = false;
+    cb.alarm = false; cb.marks = [];
     arrows.length = 0; cb.lock = null;
     emit('respawn', { to: H.id });
   }
@@ -972,10 +1128,14 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   cb.step = (input, dt) => {
     time += dt; events.length = 0;
+    // the foes' time (the hourglass, mods/powers.js, slows it): their acts, brains, bodies and shots
+    const fdt = dt * cb.foeTime;
+    const dtOf = (f) => (f.side === 'foe' ? fdt : dt);
+    if (cb.flash > 0) cb.flash = Math.max(0, cb.flash - dt);
     const frozen = new Map(fighters.map((f) => [f, f.freeze > 0]));
     for (const f of fighters) {
-      if (frozen.get(f)) f.freeze = Math.max(0, f.freeze - dt);
-      else if (!f.gone) tickAct(f, dt);
+      if (frozen.get(f)) f.freeze = Math.max(0, f.freeze - dtOf(f));
+      else if (!f.gone) tickAct(f, dtOf(f));
     }
     // the hero
     H.ch.step(heroThink(input, dt), dt);
@@ -984,9 +1144,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // the foes
     for (const f of foes) {
       if (f.gone) continue;
-      const it = frozen.get(f) ? { move: [0, 0], drive: { vel: [0, 0] } } : foeThink(f, dt);
-      f.ch.step({ move: [0, 0], ...it }, dt);
+      const it = frozen.get(f) ? { move: [0, 0], drive: { vel: [0, 0] } } : foeThink(f, fdt);
+      f.ch.step({ move: [0, 0], ...it }, fdt);
     }
+    stepBolts(fdt);
     // blows land on the bodies where they now are
     for (const f of fighters) {
       const a = f.act;
@@ -1015,7 +1176,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         }
       }
     }
-    stepArrows(dt);
+    stepArrows(dt, fdt);
     // the alarm dies down: every guard has given up the search (lost the hero long enough) for a few seconds
     if (cb.alarm) {
       calmT = foes.some((f) => f.watch && alive(f) && f.aware) ? 0 : calmT + dt;

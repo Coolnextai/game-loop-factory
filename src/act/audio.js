@@ -6,7 +6,7 @@
 //   boss   a boss is on the hero: heavy drums, a brass-like line in harmonic minor
 //   storm  the storm (act 3): wind, low drum rolls, a slow minor line
 // and the sounds: footsteps, a chest, coins, the hook, a blow landing, a swing, a shot, a dog's bark, the
-// bell, a splash. The music follows the world (moodOf), crossfading in two seconds; M is the map, N mutes.
+// bell, a splash, thunder, a wave, the hourglass. The music follows the world (moodOf), crossfading in two seconds; M is the map, N mutes.
 //
 // The notes are data worked out without a browser (notesFor: tested); createAudio plays them.
 
@@ -172,6 +172,10 @@ export function createAudio({ store = null } = {}) {
     bell: (t) => { for (const [m, v] of [[1, 0.3], [2.76, 0.15], [5.4, 0.08], [0.5, 0.12]]) tone(t, { f: 392 * m, len: 2.6, vel: v }); tone(t + 1.2, { f: 392, len: 2.2, vel: 0.2 }); },
     splash: (t) => burst(t, { len: 0.5, type: 'lowpass', f: 1800, sweep: 400, vel: 0.4 }),
     down: (t) => { tone(t, { f: 220, f1: 70, len: 0.5, type: 'triangle', vel: 0.3 }); burst(t, { len: 0.25, type: 'lowpass', f: 500, vel: 0.4 }); },
+    // the storm (样板关 SP.17): a crack and a long roll of thunder; a wave breaking; the hourglass turned
+    thunder: (t, o) => { burst(t, { len: 0.18, type: 'highpass', f: 2400, vel: o.near ? 0.9 : 0.3 }); burst(t + 0.05, { len: 2.4, type: 'lowpass', f: 260, sweep: 60, vel: o.near ? 0.8 : 0.45 }); tone(t, { f: 70, f1: 30, len: 1.6, vel: 0.4 }); },
+    wave: (t) => { burst(t, { len: 1.4, type: 'lowpass', f: 900, sweep: 200, vel: 0.6 }); burst(t + 0.2, { len: 1.0, type: 'bandpass', f: 2200, sweep: 600, q: 0.7, vel: 0.3 }); },
+    slow: (t) => { tone(t, { f: 880, f1: 220, len: 0.9, type: 'triangle', vel: 0.2 }); tone(t + 0.1, { f: 660, f1: 165, len: 0.9, type: 'sine', vel: 0.15 }); },
   };
   return {
     unlock, setMood,

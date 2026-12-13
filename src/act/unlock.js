@@ -19,7 +19,8 @@
 // condition holds is done, once; a chest that fills again every night counts as an endless source.
 // Until nothing more happens. The answer: the steps in order, and for everything left undone, why:
 // "the ledger is in no chest that can be reached", "the gate is out of reach on foot", "the gate wants
-// the flag fort-open, which nothing gives". Foes are taken as beaten (how hard a fight is, is not this
+// the flag fort-open, which nothing gives". A restart gate (the helm at act 3's end) reached and open is the
+// chain's last step: it sets the flag restart:<id>, which a goal can ask for. Foes are taken as beaten (how hard a fight is, is not this
 // check's business); shops and loot tables are not counted on (a step that needs them is reported).
 import { buildLevel, waterAt } from './level.js';
 import { createPhysics } from './physics.js';
@@ -223,6 +224,8 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
           if (visit(lv, to, at)) changed = true;
           once(`boat:${s.id}`, `坐${s.name || s.id}去${PHASE[to]}`);
         }
+        // the helm at the game's end (样板关 SP.17): the chain is played through; the harder sea is the game again
+        if (s.kind === 'gate' && s.restart && ok(s.when)) once(`restart:${s.id}`, `在${s.name || s.id}重开：驶向更远的海`, () => { state.flags[`restart:${s.id}`] = true; });
         if (s.kind === 'gate' && s.to && levels[s.to] && ok(s.when)) {
           const target = levels[s.to];
           const tPhase = target.phase || (s.to === start ? phase : 'day');
@@ -319,6 +322,8 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
     const why = seen.length ? (seen.map(whyNotAt).find(Boolean) || whyCond(g0.s.when)) : `没去过${levels[g0.lv].name || g0.lv}`;
     if (why) stuck.push(`门「${g0.s.name || g0.s.id}」去不了：${why}`);
   }
+  const helms = new Map(spotsEverywhere((s) => s.kind === 'gate' && s.restart).map((g) => [g.s.id, g]));
+  for (const [id, g] of helms) if (!state.flags[`restart:${id}`]) stuck.push(`「${g.s.name || id}」到不了重开：${(g.seen && whyNotAt(g)) || whyCond(g.s.when) || `没去过${levels[g.lv].name || g.lv}`}`);
   for (const g of spotsEverywhere((s) => s.kind === 'boat')) {
     const w = whyNotAt(g); if (w && g.seen) stuck.push(`船「${g.s.name || g.s.id}」：${w.split('：').slice(1).join('：')}`);
   }

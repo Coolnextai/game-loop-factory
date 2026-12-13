@@ -1,0 +1,1052 @@
+{
+ "name": "harbor-storm",
+ "phase": "night",
+ "weather": "storm",
+ "keep": true,
+ "spawnGround": true,
+ "spawn": [
+  0,
+  0,
+  -50
+ ],
+ "spawnYaw": 0,
+ "killY": -30,
+ "storm": {
+  "flash": {
+   "every": [
+    7,
+    12
+   ]
+  }
+ },
+ "about": "样板关第三幕：风暴岛。一直是风暴的夜里，雨大守卫看不远，闪电一亮什么都看得见。滩头有黑帆哨兵（镇上建了海边炮台就没了），西边沉船里有风暴之眼（雷击），东边礁湖的海怪守着沉船沙漏（放慢时间），中间黑帆营地，北边小湾的栈桥通旗舰。",
+ "pieces": [
+  {
+   "kind": "terrain",
+   "id": "storm-isle",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    200,
+    200
+   ],
+   "cell": 2,
+   "base": -7,
+   "seed": 23,
+   "noise": {
+    "amp": 1.3,
+    "scale": 16
+   },
+   "features": [
+    {
+     "type": "island",
+     "at": [
+      0,
+      0
+     ],
+     "r": 66,
+     "h": 2.4,
+     "edge": 20,
+     "wobble": 0.15
+    },
+    {
+     "type": "flat",
+     "at": [
+      0,
+      -46
+     ],
+     "size": [
+      28,
+      14
+     ],
+     "h": 1.0,
+     "edge": 8,
+     "paint": "path"
+    },
+    {
+     "type": "plateau",
+     "at": [
+      22,
+      18
+     ],
+     "r": 13,
+     "h": 8,
+     "edge": 4
+    },
+    {
+     "type": "road",
+     "from": [
+      10,
+      6
+     ],
+     "to": [
+      16,
+      14
+     ],
+     "w": 5,
+     "edge": 4
+    },
+    {
+     "type": "flat",
+     "at": [
+      0,
+      8
+     ],
+     "size": [
+      26,
+      22
+     ],
+     "h": 2.6,
+     "edge": 6,
+     "paint": "path"
+    },
+    {
+     "type": "flat",
+     "at": [
+      46,
+      -8
+     ],
+     "size": [
+      20,
+      30
+     ],
+     "h": 0.2,
+     "edge": 10
+    },
+    {
+     "type": "dig",
+     "at": [
+      -40,
+      8
+     ],
+     "r": 15,
+     "h": -3,
+     "edge": 4
+    },
+    {
+     "type": "flat",
+     "at": [
+      -40,
+      30
+     ],
+     "size": [
+      14,
+      9
+     ],
+     "h": 1.2,
+     "edge": 3,
+     "paint": "stone"
+    },
+    {
+     "type": "flat",
+     "at": [
+      0,
+      52
+     ],
+     "size": [
+      22,
+      12
+     ],
+     "h": 1.0,
+     "edge": 6
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      -38
+     ],
+     "to": [
+      0,
+      -2
+     ],
+     "w": 6,
+     "edge": 8
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      20
+     ],
+     "to": [
+      0,
+      46
+     ],
+     "w": 6,
+     "edge": 8
+    }
+   ]
+  },
+  {
+   "kind": "water",
+   "id": "sea",
+   "at": [
+    0,
+    -9,
+    0
+   ],
+   "size": [
+    600,
+    9,
+    600
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "rock",
+   "at": [
+    -20,
+    0,
+    -30
+   ],
+   "size": 3
+  },
+  {
+   "ground": true,
+   "kind": "rock",
+   "at": [
+    18,
+    0,
+    -34
+   ],
+   "size": 3
+  },
+  {
+   "ground": true,
+   "kind": "rock",
+   "at": [
+    -30,
+    0,
+    -10
+   ],
+   "size": 3
+  },
+  {
+   "ground": true,
+   "kind": "rock",
+   "at": [
+    30,
+    0,
+    -20
+   ],
+   "size": 3
+  },
+  {
+   "ground": true,
+   "kind": "rock",
+   "at": [
+    -14,
+    0,
+    40
+   ],
+   "size": 3
+  },
+  {
+   "ground": true,
+   "kind": "rock",
+   "at": [
+    18,
+    0,
+    44
+   ],
+   "size": 3
+  },
+  {
+   "ground": true,
+   "kind": "rock",
+   "at": [
+    -56,
+    0,
+    0
+   ],
+   "size": 3
+  },
+  {
+   "ground": true,
+   "kind": "rock",
+   "at": [
+    -24,
+    0,
+    24
+   ],
+   "size": 3
+  },
+  {
+   "ground": true,
+   "kind": "rock",
+   "at": [
+    36,
+    0,
+    34
+   ],
+   "size": 3
+  },
+  {
+   "ground": true,
+   "kind": "rock",
+   "at": [
+    -50,
+    0,
+    28
+   ],
+   "size": 3
+  },
+  {
+   "ground": true,
+   "kind": "tree",
+   "at": [
+    -12,
+    0,
+    -20
+   ],
+   "h": 6
+  },
+  {
+   "ground": true,
+   "kind": "tree",
+   "at": [
+    14,
+    0,
+    -16
+   ],
+   "h": 6
+  },
+  {
+   "ground": true,
+   "kind": "tree",
+   "at": [
+    -22,
+    0,
+    0
+   ],
+   "h": 6
+  },
+  {
+   "ground": true,
+   "kind": "tree",
+   "at": [
+    24,
+    0,
+    2
+   ],
+   "h": 6
+  },
+  {
+   "ground": true,
+   "kind": "tree",
+   "at": [
+    -10,
+    0,
+    30
+   ],
+   "h": 6
+  },
+  {
+   "ground": true,
+   "kind": "tree",
+   "at": [
+    12,
+    0,
+    32
+   ],
+   "h": 6
+  },
+  {
+   "ground": true,
+   "kind": "gate",
+   "id": "back",
+   "name": "回外港镇",
+   "at": [
+    0,
+    0,
+    -56
+   ],
+   "yaw": 0,
+   "to": "harbor",
+   "view": "quay"
+  },
+  {
+   "ground": true,
+   "kind": "wall",
+   "id": "barricade",
+   "from": [
+    -12,
+    -32
+   ],
+   "to": [
+    12,
+    -32
+   ],
+   "h": 2.4,
+   "gate": {
+    "at": 0.5,
+    "w": 4
+   },
+   "color": "#6d5a45",
+   "show": {
+    "not": {
+     "flag": "battery"
+    }
+   }
+  },
+  {
+   "ground": true,
+   "kind": "fire",
+   "at": [
+    6,
+    0,
+    -28
+   ],
+   "r": 10,
+   "show": {
+    "not": {
+     "flag": "battery"
+    }
+   }
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "picket-1",
+   "type": "boarder",
+   "at": [
+    -3,
+    0,
+    -29
+   ],
+   "yaw": 180,
+   "loot": "guard",
+   "show": {
+    "not": {
+     "flag": "battery"
+    }
+   }
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "picket-2",
+   "type": "boarder",
+   "at": [
+    4,
+    0,
+    -26
+   ],
+   "yaw": 200,
+   "loot": "guard",
+   "show": {
+    "not": {
+     "flag": "battery"
+    }
+   },
+   "patrol": [
+    [
+     4,
+     -26
+    ],
+    [
+     -8,
+     -26
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "picket-3",
+   "type": "archer",
+   "at": [
+    -8,
+    0,
+    -24
+   ],
+   "yaw": 180,
+   "loot": "guard",
+   "show": {
+    "not": {
+     "flag": "battery"
+    }
+   }
+  },
+  {
+   "ground": true,
+   "kind": "box",
+   "at": [
+    -9,
+    0,
+    -33
+   ],
+   "size": [
+    3,
+    0.6,
+    1.2
+   ],
+   "yaw": 20,
+   "color": "#4a3b2c",
+   "show": {
+    "flag": "battery"
+   }
+  },
+  {
+   "ground": true,
+   "kind": "box",
+   "at": [
+    -3,
+    0,
+    -31
+   ],
+   "size": [
+    3,
+    0.6,
+    1.2
+   ],
+   "yaw": 60,
+   "color": "#4a3b2c",
+   "show": {
+    "flag": "battery"
+   }
+  },
+  {
+   "ground": true,
+   "kind": "box",
+   "at": [
+    7,
+    0,
+    -33
+   ],
+   "size": [
+    3,
+    0.6,
+    1.2
+   ],
+   "yaw": -30,
+   "color": "#4a3b2c",
+   "show": {
+    "flag": "battery"
+   }
+  },
+  {
+   "ground": true,
+   "kind": "sign",
+   "id": "landing-sign",
+   "name": "烧焦的木牌",
+   "at": [
+    3,
+    0,
+    -50
+   ],
+   "yaw": 180,
+   "text": "风暴岛。黑帆的人在岛中间扎营，旗舰停在北边的小湾。西边海滩有条沉船，东边礁湖别靠近：里面有东西。"
+  },
+  {
+   "kind": "ship",
+   "id": "wreck",
+   "at": [
+    46,
+    0,
+    -8
+   ],
+   "yaw": 20,
+   "size": [
+    7,
+    20
+   ],
+   "y": 0,
+   "mast": false
+  },
+  {
+   "ground": true,
+   "kind": "crates",
+   "at": [
+    38,
+    0,
+    -16
+   ],
+   "n": 3,
+   "yaw": 30
+  },
+  {
+   "ground": true,
+   "kind": "crates",
+   "at": [
+    52,
+    0,
+    2
+   ],
+   "n": 2
+  },
+  {
+   "kind": "chest",
+   "id": "wreck-chest",
+   "name": "沉船的铁箱",
+   "at": [
+    45,
+    1.2,
+    -10.8
+   ],
+   "yaw": 200,
+   "restock": "never",
+   "drops": [
+    {
+     "item": "relic-eye"
+    },
+    {
+     "gold": 60
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "wreck-1",
+   "type": "boarder",
+   "at": [
+    38,
+    0,
+    -6
+   ],
+   "yaw": -60,
+   "loot": "guard",
+   "patrol": [
+    [
+     38,
+     -6
+    ],
+    [
+     36,
+     -20
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "wreck-2",
+   "type": "bodyguard",
+   "at": [
+    40,
+    0,
+    4
+   ],
+   "yaw": -90,
+   "loot": "guard"
+  },
+  {
+   "ground": true,
+   "kind": "lantern",
+   "at": [
+    36,
+    0,
+    -2
+   ],
+   "r": 9
+  },
+  {
+   "ground": true,
+   "kind": "box",
+   "id": "shrine",
+   "at": [
+    -40,
+    0,
+    33
+   ],
+   "size": [
+    5,
+    0.5,
+    3
+   ],
+   "color": "#8a8478"
+  },
+  {
+   "ground": true,
+   "kind": "cyl",
+   "at": [
+    -37.5,
+    0,
+    33
+   ],
+   "r": 0.4,
+   "h": 3,
+   "color": "#8a8478"
+  },
+  {
+   "ground": true,
+   "kind": "cyl",
+   "at": [
+    -42.5,
+    0,
+    33
+   ],
+   "r": 0.4,
+   "h": 3,
+   "color": "#8a8478"
+  },
+  {
+   "kind": "chest",
+   "id": "shrine-chest",
+   "name": "祭台上的匣子",
+   "at": [
+    -40,
+    0,
+    33
+   ],
+   "yaw": 180,
+   "ground": true,
+   "restock": "never",
+   "drops": [
+    {
+     "item": "relic-glass"
+    },
+    {
+     "gold": 40
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "kraken",
+   "type": "kraken",
+   "at": [
+    -40,
+    0,
+    28.5
+   ],
+   "yaw": 180,
+   "watch": true
+  },
+  {
+   "ground": true,
+   "kind": "fire",
+   "at": [
+    -46,
+    0,
+    31
+   ],
+   "r": 9
+  },
+  {
+   "ground": true,
+   "kind": "house",
+   "id": "hut-1",
+   "at": [
+    -8,
+    0,
+    14
+   ],
+   "yaw": 90,
+   "size": [
+    6,
+    5,
+    3
+   ],
+   "color": "#6b5a48",
+   "roof": "#2c2c30",
+   "name": "帐篷"
+  },
+  {
+   "ground": true,
+   "kind": "house",
+   "id": "hut-2",
+   "at": [
+    8,
+    0,
+    14
+   ],
+   "yaw": -90,
+   "size": [
+    6,
+    5,
+    3
+   ],
+   "color": "#6b5a48",
+   "roof": "#2c2c30"
+  },
+  {
+   "ground": true,
+   "kind": "fire",
+   "at": [
+    0,
+    0,
+    8
+   ],
+   "r": 12
+  },
+  {
+   "ground": true,
+   "kind": "crates",
+   "at": [
+    -6,
+    0,
+    2
+   ],
+   "n": 3
+  },
+  {
+   "ground": true,
+   "kind": "crates",
+   "at": [
+    7,
+    0,
+    3
+   ],
+   "n": 2,
+   "yaw": 30
+  },
+  {
+   "ground": true,
+   "kind": "chest",
+   "id": "camp-chest",
+   "at": [
+    -8,
+    0,
+    19
+   ],
+   "yaw": 180,
+   "loot": "crate",
+   "drops": [
+    {
+     "item": "potion"
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "camp-guard",
+   "type": "bodyguard",
+   "at": [
+    0,
+    0,
+    12
+   ],
+   "yaw": 180,
+   "loot": "guard",
+   "patrol": [
+    [
+     0,
+     12
+    ],
+    [
+     -10,
+     6
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     6
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "camp-1",
+   "type": "boarder",
+   "at": [
+    -4,
+    0,
+    4
+   ],
+   "yaw": 200,
+   "loot": "guard"
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "camp-2",
+   "type": "boarder",
+   "at": [
+    5,
+    0,
+    8
+   ],
+   "yaw": 150,
+   "loot": "guard"
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "hill-look",
+   "type": "archer",
+   "at": [
+    22,
+    0,
+    18
+   ],
+   "yaw": 180,
+   "loot": "guard"
+  },
+  {
+   "ground": true,
+   "kind": "tower",
+   "id": "signal",
+   "at": [
+    24,
+    0,
+    22
+   ],
+   "size": [
+    5,
+    8
+   ],
+   "name": "烽火台"
+  },
+  {
+   "ground": true,
+   "kind": "lantern",
+   "at": [
+    -5,
+    0,
+    50
+   ],
+   "r": 9
+  },
+  {
+   "ground": true,
+   "kind": "lantern",
+   "at": [
+    5,
+    0,
+    50
+   ],
+   "r": 9
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "cove-1",
+   "type": "boarder",
+   "at": [
+    -3,
+    0,
+    46
+   ],
+   "yaw": 180,
+   "loot": "guard"
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "cove-2",
+   "type": "musketeer",
+   "at": [
+    4,
+    0,
+    52
+   ],
+   "yaw": 180,
+   "loot": "guard"
+  },
+  {
+   "kind": "pier",
+   "id": "jetty",
+   "from": [
+    0,
+    56
+   ],
+   "to": [
+    0,
+    74
+   ],
+   "w": 5,
+   "y": 1.2
+  },
+  {
+   "kind": "ship",
+   "id": "flagship",
+   "at": [
+    13,
+    0,
+    84
+   ],
+   "yaw": 0,
+   "size": [
+    10,
+    40
+   ],
+   "y": 0
+  },
+  {
+   "kind": "label",
+   "at": [
+    13,
+    18,
+    84
+   ],
+   "text": "黑帆旗舰"
+  },
+  {
+   "kind": "gate",
+   "id": "board-gate",
+   "name": "登上黑帆旗舰",
+   "at": [
+    0,
+    1.2,
+    72.8
+   ],
+   "yaw": 180,
+   "to": "harbor-flagship",
+   "view": "boarding"
+  }
+ ],
+ "views": {
+  "landing": {
+   "at": [
+    0,
+    0,
+    -50
+   ],
+   "yaw": 0,
+   "name": "滩头",
+   "ground": true
+  },
+  "wreck": {
+   "at": [
+    34,
+    0,
+    -14
+   ],
+   "yaw": -70,
+   "name": "沉船",
+   "ground": true
+  },
+  "lagoon": {
+   "at": [
+    -30,
+    0,
+    22
+   ],
+   "yaw": 120,
+   "name": "礁湖",
+   "ground": true
+  },
+  "camp": {
+   "at": [
+    0,
+    0,
+    -6
+   ],
+   "yaw": 0,
+   "name": "黑帆营地",
+   "ground": true
+  },
+  "cove": {
+   "at": [
+    0,
+    0,
+    46
+   ],
+   "yaw": 0,
+   "name": "北边小湾",
+   "ground": true
+  }
+ }
+}

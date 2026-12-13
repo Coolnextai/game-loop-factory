@@ -1,0 +1,739 @@
+{
+ "name": "harbor-flagship",
+ "phase": "night",
+ "weather": "storm",
+ "keep": true,
+ "spawn": [
+  0,
+  1.5,
+  19.5
+ ],
+ "spawnYaw": 180,
+ "killY": -20,
+ "storm": {
+  "flash": {
+   "every": [
+    6,
+    11
+   ]
+  },
+  "deck": {
+   "min": [
+    -5.8,
+    -11.8
+   ],
+   "max": [
+    5.8,
+    24
+   ],
+   "y": [
+    1.0,
+    2.6
+   ],
+   "along": "z",
+   "roll": 9,
+   "period": 9,
+   "slide": 2
+  },
+  "waves": {
+   "every": [
+    14,
+    20
+   ],
+   "warn": 2.4,
+   "push": 7
+  }
+ },
+ "about": "样板关第三幕的终点：风暴里的黑帆旗舰。主甲板随浪摇，东西往低处滑，蹲下站得稳；大浪打上甲板会把站着的人冲倒。黑帆船长三阶段：叫人上船，拔枪招雷。船尾后甲板上有船长的箱子和舵：掌舵重开，海更凶，挑几件遗物带走。",
+ "pieces": [
+  {
+   "kind": "water",
+   "id": "sea",
+   "at": [
+    0,
+    -9,
+    0
+   ],
+   "size": [
+    400,
+    9,
+    400
+   ]
+  },
+  {
+   "kind": "box",
+   "id": "hull",
+   "at": [
+    0,
+    -3,
+    0
+   ],
+   "size": [
+    12,
+    4.5,
+    44
+   ],
+   "color": "#3a2e26"
+  },
+  {
+   "kind": "box",
+   "id": "bow",
+   "at": [
+    0,
+    -2.5,
+    24
+   ],
+   "size": [
+    7,
+    4,
+    4
+   ],
+   "color": "#3a2e26"
+  },
+  {
+   "kind": "box",
+   "id": "qdeck",
+   "at": [
+    0,
+    1.5,
+    -17
+   ],
+   "size": [
+    12,
+    2.4,
+    10
+   ],
+   "color": "#8a6a48"
+  },
+  {
+   "kind": "box",
+   "at": [
+    -5.85,
+    1.5,
+    5
+   ],
+   "size": [
+    0.3,
+    1.0,
+    34
+   ],
+   "color": "#6d5a45",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "at": [
+    5.85,
+    1.5,
+    5
+   ],
+   "size": [
+    0.3,
+    1.0,
+    34
+   ],
+   "color": "#6d5a45",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "at": [
+    -3.35,
+    1.5,
+    24.6
+   ],
+   "size": [
+    0.3,
+    1.0,
+    3
+   ],
+   "color": "#6d5a45",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "at": [
+    3.35,
+    1.5,
+    24.6
+   ],
+   "size": [
+    0.3,
+    1.0,
+    3
+   ],
+   "color": "#6d5a45",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "at": [
+    -5.85,
+    3.9,
+    -17
+   ],
+   "size": [
+    0.3,
+    1.0,
+    10
+   ],
+   "color": "#6d5a45",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "at": [
+    5.85,
+    3.9,
+    -17
+   ],
+   "size": [
+    0.3,
+    1.0,
+    10
+   ],
+   "color": "#6d5a45",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "at": [
+    0,
+    3.9,
+    -21.85
+   ],
+   "size": [
+    12,
+    1.0,
+    0.3
+   ],
+   "color": "#6d5a45",
+   "nohook": true
+  },
+  {
+   "kind": "stairs",
+   "at": [
+    -3.5,
+    1.5,
+    -8.3
+   ],
+   "steps": 9,
+   "rise": 0.26666666666666666,
+   "run": 0.41,
+   "width": 2.2,
+   "yaw": 180,
+   "color": "#6d5a45"
+  },
+  {
+   "kind": "stairs",
+   "at": [
+    3.5,
+    1.5,
+    -8.3
+   ],
+   "steps": 9,
+   "rise": 0.26666666666666666,
+   "run": 0.41,
+   "width": 2.2,
+   "yaw": 180,
+   "color": "#6d5a45"
+  },
+  {
+   "kind": "cyl",
+   "at": [
+    0,
+    1.5,
+    6
+   ],
+   "r": 0.45,
+   "h": 18,
+   "color": "#6d5a45"
+  },
+  {
+   "kind": "box",
+   "at": [
+    0,
+    16.5,
+    6
+   ],
+   "size": [
+    14,
+    0.35,
+    0.35
+   ],
+   "color": "#6d5a45",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "at": [
+    0,
+    10.5,
+    6.4
+   ],
+   "size": [
+    12,
+    5.5,
+    0.12
+   ],
+   "color": "#2a2a30",
+   "nohook": true
+  },
+  {
+   "kind": "cyl",
+   "at": [
+    0,
+    1.5,
+    -9.5
+   ],
+   "r": 0.45,
+   "h": 15,
+   "color": "#6d5a45"
+  },
+  {
+   "kind": "box",
+   "at": [
+    0,
+    13.5,
+    -9.5
+   ],
+   "size": [
+    14,
+    0.35,
+    0.35
+   ],
+   "color": "#6d5a45",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "at": [
+    0,
+    7.5,
+    -9.1
+   ],
+   "size": [
+    12,
+    5.5,
+    0.12
+   ],
+   "color": "#2a2a30",
+   "nohook": true
+  },
+  {
+   "kind": "box",
+   "at": [
+    -4.9,
+    1.5,
+    -2
+   ],
+   "size": [
+    1.2,
+    0.8,
+    2
+   ],
+   "color": "#2c2c30"
+  },
+  {
+   "kind": "box",
+   "at": [
+    4.9,
+    1.5,
+    -2
+   ],
+   "size": [
+    1.2,
+    0.8,
+    2
+   ],
+   "color": "#2c2c30"
+  },
+  {
+   "kind": "box",
+   "at": [
+    -4.9,
+    1.5,
+    10
+   ],
+   "size": [
+    1.2,
+    0.8,
+    2
+   ],
+   "color": "#2c2c30"
+  },
+  {
+   "kind": "box",
+   "at": [
+    4.9,
+    1.5,
+    10
+   ],
+   "size": [
+    1.2,
+    0.8,
+    2
+   ],
+   "color": "#2c2c30"
+  },
+  {
+   "kind": "box",
+   "at": [
+    -4.9,
+    1.5,
+    17
+   ],
+   "size": [
+    1.2,
+    0.8,
+    2
+   ],
+   "color": "#2c2c30"
+  },
+  {
+   "kind": "box",
+   "at": [
+    4.9,
+    1.5,
+    17
+   ],
+   "size": [
+    1.2,
+    0.8,
+    2
+   ],
+   "color": "#2c2c30"
+  },
+  {
+   "kind": "crates",
+   "at": [
+    3.4,
+    1.5,
+    13
+   ],
+   "n": 2,
+   "yaw": 10
+  },
+  {
+   "kind": "crates",
+   "at": [
+    -3.6,
+    1.5,
+    1
+   ],
+   "n": 2,
+   "yaw": -20
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    4.6,
+    1.5,
+    3
+   ],
+   "r": 9
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -4.6,
+    1.5,
+    15
+   ],
+   "r": 9
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    4.6,
+    3.9,
+    -19
+   ],
+   "r": 9
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    0,
+    1.5,
+    21
+   ],
+   "r": 9
+  },
+  {
+   "kind": "label",
+   "at": [
+    0,
+    22,
+    6
+   ],
+   "text": "黑帆旗舰"
+  },
+  {
+   "kind": "gate",
+   "id": "longboat",
+   "name": "下船（回风暴岛）",
+   "at": [
+    0,
+    1.5,
+    23.4
+   ],
+   "yaw": 180,
+   "to": "harbor-storm",
+   "view": "cove"
+  },
+  {
+   "kind": "foe",
+   "id": "deck-1",
+   "type": "boarder",
+   "at": [
+    -3,
+    1.5,
+    14
+   ],
+   "yaw": 180,
+   "loot": "guard",
+   "show": {
+    "not": {
+     "flag": "sea-free"
+    }
+   },
+   "patrol": [
+    [
+     -3,
+     14
+    ],
+    [
+     -3,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     14
+    ]
+   ]
+  },
+  {
+   "kind": "foe",
+   "id": "deck-2",
+   "type": "boarder",
+   "at": [
+    3,
+    1.5,
+    8
+   ],
+   "yaw": 200,
+   "loot": "guard",
+   "show": {
+    "not": {
+     "flag": "sea-free"
+    }
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "mate",
+   "type": "bodyguard",
+   "at": [
+    2.5,
+    1.5,
+    0
+   ],
+   "yaw": 180,
+   "loot": "guard",
+   "show": {
+    "not": {
+     "flag": "sea-free"
+    }
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "qd-gun",
+   "type": "musketeer",
+   "at": [
+    3.5,
+    3.9,
+    -16
+   ],
+   "yaw": 0,
+   "loot": "guard",
+   "show": {
+    "not": {
+     "flag": "sea-free"
+    }
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "blacksail",
+   "type": "blacksail",
+   "at": [
+    0,
+    1.5,
+    -3.5
+   ],
+   "yaw": 0,
+   "watch": false,
+   "show": {
+    "not": {
+     "flag": "sea-free"
+    }
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "call-1",
+   "type": "boarder",
+   "at": [
+    -5,
+    1.5,
+    4
+   ],
+   "yaw": 90,
+   "wake": "blacksail-call-1",
+   "show": {
+    "not": {
+     "flag": "sea-free"
+    }
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "call-2",
+   "type": "boarder",
+   "at": [
+    5,
+    1.5,
+    10
+   ],
+   "yaw": -90,
+   "wake": "blacksail-call-1",
+   "show": {
+    "not": {
+     "flag": "sea-free"
+    }
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "call-3",
+   "type": "bodyguard",
+   "at": [
+    0,
+    3.9,
+    -14
+   ],
+   "yaw": 0,
+   "wake": "blacksail-call-2",
+   "show": {
+    "not": {
+     "flag": "sea-free"
+    }
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "call-4",
+   "type": "boarder",
+   "at": [
+    -5,
+    1.5,
+    -2
+   ],
+   "yaw": 90,
+   "wake": "blacksail-call-2",
+   "show": {
+    "not": {
+     "flag": "sea-free"
+    }
+   }
+  },
+  {
+   "kind": "chest",
+   "id": "captain-chest",
+   "name": "船长的箱子",
+   "at": [
+    -3.5,
+    3.9,
+    -19
+   ],
+   "yaw": 0,
+   "restock": "never",
+   "drops": [
+    {
+     "item": "relic-flag"
+    },
+    {
+     "gold": 200
+    }
+   ]
+  },
+  {
+   "kind": "gate",
+   "id": "helm",
+   "name": "掌舵：驶向更远的海（重开）",
+   "at": [
+    0,
+    3.9,
+    -20.6
+   ],
+   "yaw": 0,
+   "restart": true,
+   "when": {
+    "any": [
+     {
+      "down": [
+       "blacksail"
+      ]
+     },
+     {
+      "flag": "sea-free"
+     },
+     {
+      "quest": "q-captain",
+      "state": "ready"
+     },
+     {
+      "quest": "q-captain",
+      "state": "done"
+     }
+    ]
+   },
+   "lockedText": "舵在黑帆船长手里。先打倒他"
+  }
+ ],
+ "views": {
+  "boarding": {
+   "at": [
+    0,
+    1.5,
+    19.5
+   ],
+   "yaw": 180,
+   "name": "船头"
+  },
+  "mast": {
+   "at": [
+    0,
+    1.5,
+    9
+   ],
+   "yaw": 180,
+   "name": "主桅"
+  },
+  "qdeck": {
+   "at": [
+    0,
+    3.9,
+    -14
+   ],
+   "yaw": 180,
+   "name": "后甲板"
+  }
+ }
+}

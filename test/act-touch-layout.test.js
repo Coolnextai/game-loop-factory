@@ -1,7 +1,7 @@
 // The phone's buttons (样板关 SP.18): laid out from the page's own style sheet on phone screens, upright
 // and sideways, every touch button is on the screen, none covers another, none sits over the hero in the
 // middle of the screen or over what is ahead of it, and none covers the minimap, the next-thing line or
-// the corner panels. The quick weapon swap: V (换武器) takes up the next weapon in the bag, round them all.
+// the corner panels (the great powers' two buttons too, 样板关 SP.17). The quick weapon swap: V (换武器) takes up the next weapon in the bag, round them all.
 // (No browser here: the boxes are worked out from style.css as a browser would place them.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ const holds = (cond, W) => cond.split(/,/).some((alt) => [...alt.matchAll(/\(([^
   return false;
 }));
 const rule = (sel, W = 9999) => Object.assign({}, find(flat, sel), ...medias.filter((m) => holds(m.cond, W)).map((m) => find(m.body, sel)));
-const KINDS = ['attack', 'jump', 'roll', 'guard', 'crouch', 'lock', 'hook', 'talk', 'bag', 'swap'];
+const KINDS = ['attack', 'jump', 'roll', 'guard', 'crouch', 'lock', 'hook', 'talk', 'bag', 'swap', 'power', 'slow'];
 const boxOf = (r, W, H) => {
   const x = r.right != null ? W - r.right - r.width : r.left;
   const y = r.top != null ? r.top : H - r.bottom - r.height;

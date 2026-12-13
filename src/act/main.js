@@ -14,10 +14,10 @@ import { createCharacter } from './controller.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods, fAction } from './mods/index.js';
-import { createWorld, startMeta } from './world.js';
+import { createWorld, startMeta, newCycle } from './world.js';
 import { itemTable } from './items.js';
 import { readSave, createSaver } from './save.js';
-import { withGame, createTrip, BACK_TEXT } from './trip.js';
+import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
 import { resolveLevel } from './dungeon.js';
@@ -28,7 +28,7 @@ import { createHud } from './hud.js';
 import { createFeelPanel } from './feel.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
-import { createPanel, bagPanel, shopPanel, questPanel } from './panel.js';
+import { createPanel, bagPanel, shopPanel, questPanel, restartPanel } from './panel.js';
 import { createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
@@ -145,11 +145,13 @@ if (params.get('view') || tripQ.get('view')) goTo(params.get('view') || tripQ.ge
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, flick: 0 };
+const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0 };
 let edge = { ...NO_EDGE };
 const hookMod = mods.find((m) => m.id === 'hook');
 const peopleMod = mods.find((m) => m.id === 'people');
 const cardsMod = mods.find((m) => m.id === 'cards');
+const powersMod = mods.find((m) => m.id === 'powers');
+const stormMod = mods.find((m) => m.id === 'storm');
 const thingsMod = mods.find((m) => m.id === 'things');
 // the minimap, the map (M) and the next thing (样板关 SP.13): only where the level has ground to show
 const mapView = level.terrains?.length ? createMapView(level, { coarse: matchMedia('(pointer: coarse)').matches }) : null;
@@ -203,6 +205,8 @@ function frame(now) {
   if (inp.hookPressed) edge.hook = true;
   if (inp.hookReleased) edge.hookUp = true;
   if (inp.talkPressed) edge.talk = true;
+  if (inp.powerPressed) edge.power = true;
+  if (inp.slowPressed) edge.slow = true;
   if (inp.flick) edge.flick = inp.flick;
 
   // aiming the hook off the ground (in the air, on the line) slows time down
@@ -225,7 +229,7 @@ function frame(now) {
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, aim: cam.aimRay() });
+    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay() });
     for (const m of mods) mechEvents.push(...m.events);
     world.step();
     saver.tick();
@@ -250,7 +254,13 @@ function frame(now) {
     else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : 'swing');
     else if (e.type === 'down') audio.sfx('down');
   }
-  for (const e of mechEvents) if (e.type === 'hook') audio.sfx('hook');
+  for (const e of mechEvents) {
+    if (e.type === 'hook') audio.sfx('hook');
+    else if (e.type === 'flash') audio.sfx('thunder', { near: false });
+    else if (e.type === 'wave') audio.sfx('wave');
+    else if (e.type === 'power') audio.sfx(e.id === 'slow' ? 'slow' : 'thunder', { near: true });
+  }
+  for (const e of events) if (e.type === 'bolt') audio.sfx('thunder', { near: true });
   {
     // footsteps by the hero's speed, soft crouching; a splash going into the water; the piece the world calls for
     const r = ch.readout(); const swim = ch.mode === 'swim';
@@ -277,6 +287,14 @@ function frame(now) {
   // a bounty board looked at, or a talk with a person who has bounties ends: the bounty panel
   const questEv = mechEvents.find((e) => e.type === 'board' || e.type === 'quests');
   if (questEv && !panel.isOpen() && questEv.quests.length) panel.open(questPanel(world, { title: questEv.type === 'board' ? questEv.name : `${questEv.name}的悬赏`, ids: questEv.quests }));
+  // the helm at act 3's end (样板关 SP.17): choose the relics to carry, then the game again on a harder sea
+  if (mechEvents.some((e) => e.type === 'restart') && !panel.isOpen() && campSpec) {
+    panel.open(restartPanel(world, { keep: campSpec.harder?.keep ?? 3, go: (ids) => {
+      world.replace(newCycle(world.meta(), campSpec, ids));
+      try { sessionStorage.setItem('glf-said', `第 ${world.state.stats.cycle + 1} 轮：海更凶了，带着 ${ids.length} 件遗物回到外港镇`); } catch { /* */ }
+      leave(tripHash({ level: home || levelName, game, back: 'restart' }));
+    } }));
+  }
   for (const e of mechEvents) {
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
     if (text) hud.flash(text);
@@ -288,12 +306,16 @@ function frame(now) {
   const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? (ch.headUnder ? 0.9 : 1.25) : 1.55;
   const lk = cb.lock; const lockAt = lk ? feetOf(lk) : null;
   const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom, lockAt, aim: aiming });
-  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events });
+  const st = stormMod?.readout();
+  // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
+  const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
+  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events, roll, flash: cb.flash || 0 });
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   const cardsOut = cardsMod?.readout();
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
   if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '枪托' : '开枪') : '攻击', !!world.equip.spareWeapon()); }
+  if (powersMod) { const p = powersMod.readout(); input.showPowers(p.thunder && (powersMod.ready('thunder') ? 'ready' : 'have'), p.slow && (powersMod.ready('slow') ? 'ready' : 'have')); }
   input.showAct(panel.isOpen() || chat?.isOpen() ? null : fAction(mods)); // the F button, named for what F would do (opens a chest, talks…)
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: [...mods.map((m) => m.text?.()).filter(Boolean), ...world.quests.lines()], aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut });
   if (mapView) {

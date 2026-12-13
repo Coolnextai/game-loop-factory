@@ -489,6 +489,8 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       const to = [ch.feet[0] + d[0], ch.feet[1] + d[1], ch.feet[2] + d[2]];
       if (!phys.bodyBlocked(to, T.radius, height(), collider)) setFeet(to); else kccMove(d);
     }
+    // the ground itself slides the body (mods/storm.js: a deck rolling in a storm): ch.drift, level m/s
+    if (wasGrounded && ch.drift && (ch.drift[0] || ch.drift[1])) kccMove([ch.drift[0] * dt, 0, ch.drift[1] * dt]);
     // the step's average vertical speed (exact under constant gravity: the jump reaches its height)
     const want3 = sliding
       // along the slope, and a little down so it keeps touching (not into it: pushing into a slope

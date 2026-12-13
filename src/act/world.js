@@ -13,6 +13,8 @@
 //   spotted bark alarm calm { id }                  a guard sees the hero; a dog barks; the alarm goes up (样板关 SP.7/SP.8); calm: it died down
 //   takedown    { id }                            a guard taken down from behind
 //   phase       { id, text }                      a boss enters its next phase
+//   thunder     { hits }                          the hero's lightning strike (mods/powers.js)
+//   swept braced { id }                           a wave throws someone; the hero crouched through it (mods/storm.js)
 //   raid        { state: 'start'|'out'|'caught' } a night raid starts, ends with the hero out, or caught (mods/raid.js)
 //   room-clear  { room }                          every foe of a room is down  counted as room-clear:<room>
 //   got         { item, n, id?, from? }           something is taken (a key off the floor, a person's gift)
@@ -29,6 +31,7 @@
 //   board       { id, quests }                    a bounty board looked at
 //   travel      { id, to }                        a gate walked into while it is open
 //   gateLocked  { id }                            a gate walked into while it is not
+//   restart     { id }                            the helm at act 3's end (a gate with restart): sail to the harder sea
 //   shop        { person }                        a talk with a merchant ends: its shop (W2.9)
 //   bought      { item, gold, from }              bought from a merchant (shop.js)
 //   sold        { item, gold, to }                sold to a merchant (shop.js)
@@ -40,7 +43,7 @@ import { createModifiers } from './modifiers.js';
 import { createLoot } from './loot.js';
 import { createQuests, checkQuests } from './quests.js';
 
-const THING_EVENTS = new Set(['earned', 'chest', 'board', 'travel', 'gateLocked', 'locked', 'picklock']);
+const THING_EVENTS = new Set(['earned', 'chest', 'board', 'travel', 'gateLocked', 'locked', 'picklock', 'restart']);
 // the names an event is counted under: its type, and type:<who> (got counts how many)
 export const countsOf = (e) => {
   const k = KEY[e.type] && e[KEY[e.type]];
@@ -62,6 +65,21 @@ export function startMeta(spec = {}) {
   m.wallet.gold = s.gold || 0;
   m.bag = (s.bag || []).map((x) => ({ item: x.item, n: x.n || 1 }));
   Object.assign(m.equip, s.equip || {}); Object.assign(m.flags, s.flags || {}); Object.assign(m.stats, s.stats || {});
+  return m;
+}
+
+/**
+ * The harder sea (样板关 SP.17, act 3's end): the game again from its start, with the relics the player chose
+ * to carry (up to the game's harder.keep, only ones in the bag) and the cycle one higher, which makes the
+ * foes stronger and changes who they are (level.js harder). Gold, flags, bounties and the world start again.
+ */
+export function newCycle(meta, spec, keep = []) {
+  const m = startMeta(spec);
+  const max = spec.harder?.keep ?? 3;
+  const held = new Set((meta.bag || []).filter((x) => x.n > 0).map((x) => x.item));
+  const relic = new Set((spec.items || []).filter((it) => it.kind === 'relic').map((it) => it.id));
+  for (const id of [...new Set(keep)].filter((id) => held.has(id) && relic.has(id)).slice(0, max)) m.bag.push({ item: id, n: 1 });
+  m.stats.cycle = (meta.stats?.cycle || 0) + 1;
   return m;
 }
 
@@ -105,6 +123,9 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
     else if (e.type === 'takedown') emit('takedown', { id: e.to });
     // act 2 (样板关 SP.16): a shield knocked aside, a guard drugged asleep or woken
     else if (e.type === 'shieldBreak' || e.type === 'asleep' || e.type === 'woke') emit(e.type, { id: e.to });
+    // act 3 (样板关 SP.17): the hero's lightning; a wave sweeping someone off its feet, or the hero braced against it
+    else if (e.type === 'thunder') emit('thunder', { hits: e.hits });
+    else if (e.type === 'swept' || e.type === 'braced') emit(e.type, { id: e.to });
   };
   const MECH = new Set(['unlock', 'open', 'close', 'press', 'release', 'switch', 'checkpoint', 'goal', 'goalLocked', 'break']);
   const fromMech = (e) => {
@@ -165,6 +186,8 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
     reset() { state.counts = {}; downed.clear(); cleared.clear(); events.length = 0; handed = 0; },
     /** what is kept between runs */
     meta() { const { counts, ...meta } = state; return meta; },
+    /** Puts a whole new meta in place (newCycle: the harder sea); the page then loads the camp again. */
+    replace(meta) { for (const k of ['wallet', 'bag', 'equip', 'flags', 'quests', 'stats', 'world']) state[k] = structuredClone(meta[k] ?? (k === 'bag' ? [] : {})); },
   };
   world.quests = createQuests({ list: bounties, world });
   return world;

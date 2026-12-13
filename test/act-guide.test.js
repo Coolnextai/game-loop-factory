@@ -43,8 +43,27 @@ test('guide: the next thing follows the first act as it is played', () => {
   const act2 = { ...all, 'q-plan': { state: 'done' } };
   n = at('day', meta({ ...act2, 'q-commander': { state: 'active' } }, { 'fort-open': true, 'sewer-known': true }));
   assert.equal(n.text, '打倒要塞司令：走礁石要塞');
-  n = at('day', meta({ ...act2, 'q-commander': { state: 'done' } }, { 'fort-open': true, 'sewer-known': true, 'keep-key': true }));
-  assert.equal(n.why, 'gate'); assert.equal(n.text, '去礁石要塞');
+  // act 3: the commander down, the keeper has the black sails; taken, the way goes out to sea
+  const act3 = { ...act2, 'q-commander': { state: 'done' } }; const key = { 'fort-open': true, 'sewer-known': true, 'keep-key': true };
+  n = at('day', meta(act3, key));
+  assert.equal(n.why, 'take'); assert.ok(near(n.at, sp('keeper').at));
+  n = at('day', meta({ ...act3, 'q-captain': { state: 'active' } }, key));
+  assert.equal(n.text, '击沉黑帆：走出海：风暴岛'); assert.ok(near(n.at, sp('storm-gate').at));
+});
+
+test('guide: at sea the way goes on from the storm island to the flagship, and back down the ladder once the captain is down (not to the helm)', () => {
+  const lv = (name, m) => {
+    const spec = withGame(JSON.parse(fs.readFileSync(new URL(`../src/act/levels/${name}.json`, import.meta.url))), HARBOR);
+    const level = buildLevel(spec, { meta: m });
+    const world = createWorld({ meta: m, items: spec.items, quests: spec.quests, phase: level.phase });
+    return nextThing({ level, world, quests: spec.quests });
+  };
+  const done = Object.fromEntries(['q-ledger', 'q-foreman', 'q-silver', 'q-plan', 'q-commander'].map((q) => [q, { state: 'done' }]));
+  const key = { 'fort-open': true, 'sewer-known': true, 'keep-key': true };
+  assert.equal(lv('harbor-storm', meta({ ...done, 'q-captain': { state: 'active' } }, key)).text, '击沉黑帆：走登上黑帆旗舰');
+  const cap = lv('harbor-flagship', meta({ ...done, 'q-captain': { state: 'active' } }, key));
+  assert.equal(cap.text, '击沉黑帆'); assert.ok(Math.abs(cap.at[2] + 3.5) < 1, 'the captain himself');
+  assert.equal(lv('harbor-flagship', meta({ ...done, 'q-captain': { state: 'ready' } }, key)).text, '击沉黑帆办好了，回去交：走下船（回风暴岛）');
 });
 
 test('guide: inside the fortress the way goes on through the sewer to the keep, and back out once it is done', () => {
