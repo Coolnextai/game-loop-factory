@@ -203,6 +203,27 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .z.status .vitals { position: static; transform: none; width: auto; padding: 0; display: grid; gap: 4px; }
 .z.status .vitals .v { height: 8px; background: rgba(10, 12, 16, 0.55); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
 .z.status .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.z.status .vitals { grid-template-columns: 1fr auto; align-items: center; }
+.z.status .vitals .hp { grid-column: 1 / -1; }
+/* the noise meter (sense.js): four little bars, lit as far as the hero is heard; red at the top */
+.z.status .noise { display: flex; align-items: flex-end; gap: 2px; height: 12px; margin-top: -2px; color: rgba(255, 255, 255, 0.7); font-size: 10px; line-height: 12px; }
+.z.status .noise[hidden] { display: none; }
+.z.status .noise span { margin-right: 2px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.z.status .noise i { width: 4px; background: rgba(255, 255, 255, 0.22); border-radius: 1px; transition: background 0.12s; }
+.z.status .noise i:nth-of-type(1) { height: 4px; } .z.status .noise i:nth-of-type(2) { height: 6px; }
+.z.status .noise i:nth-of-type(3) { height: 9px; } .z.status .noise i:nth-of-type(4) { height: 12px; }
+.z.status .noise i.on { background: #e8eef2; }
+.z.status .noise[data-n="3"] i.on { background: #ffc94d; } .z.status .noise[data-n="4"] i.on { background: #ff5a3c; }
+/* over a guard's head (sense.js): what it says, and a "?" that fills gold as it grows unsure, a red "!" */
+.mark { position: fixed; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 1; }
+.mark[hidden], .mark .g[hidden], .mark .say[hidden] { display: none; }
+.mark .g { font: 900 30px/1 system-ui, sans-serif; font-style: normal; -webkit-text-stroke: 1.5px rgba(0, 0, 0, 0.75);
+  background: linear-gradient(to top, #ffc83a var(--fill, 0%), rgba(255, 255, 255, 0.55) var(--fill, 0%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mark.look .g { font-size: 24px; }
+.mark.alert .g { background: none; color: #ff3b2f; -webkit-text-stroke: 1.5px rgba(40, 0, 0, 0.8); animation: markPop 0.25s ease-out; }
+.mark.sleep .g { font-size: 18px; background: none; color: #b9d3ff; }
+.mark .say { margin-bottom: 4px; padding: 2px 8px; border-radius: 10px; background: rgba(250, 248, 240, 0.92); color: #1b1d22; font-size: 13px; font-weight: 600; white-space: nowrap; animation: noticeIn 0.18s ease-out; }
+@keyframes markPop { 0% { transform: scale(0.4); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
 .z.status .c { padding: 1px 8px; border-radius: 10px; background: rgba(18, 21, 26, 0.72); color: #eef0f2; font-size: 13px; line-height: 20px; white-space: nowrap; }
 .z.status .c.warn { background: rgba(140, 92, 18, 0.85); }
 .z.status .c.alert { background: rgba(176, 34, 28, 0.92); animation: pulse 0.9s ease-in-out infinite; }
@@ -272,7 +293,7 @@ body.dim #view { filter: brightness(0.5) saturate(0.7); }
 @keyframes fadeIn { from { opacity: 0; } }
 #boot { background: #0d1014; color: #c9c2b0; z-index: 7; }
 @media (prefers-reduced-motion: reduce) {
-  .z.notice span, .z.toasts .t, .fchip, .help, .panel, .mappanel, .choice, .z.status .c.alert { animation: none !important; }
+  .z.notice span, .z.toasts .t, .fchip, .mark .g, .mark .say, .help, .panel, .mappanel, .choice, .z.status .c.alert { animation: none !important; }
   #curtain, #curtain .card, #view { transition-duration: 0.01s !important; }
 }
 #boot.err { color: #ff9a7a; }

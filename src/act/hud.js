@@ -4,7 +4,7 @@
 // over what F works on; the curtain (black, a title card) between places; the red at the edges.
 // The debug numbers (pose, speed, height…) and the places list are the test field's: in a game they wait
 // behind the menu button.
-import { uiOf, screenKind, zones, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS } from './ui.js';
+import { uiOf, screenKind, zones, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
 
 export const POSE_NAMES = {
   idle: '站立', walk: '走', run: '跑', sprint: '冲刺', skid: '急停转身', push: '顶住', crouch: '蹲', crouchWalk: '蹲走', jump: '起跳', fall: '下落', pull: '钩索拉过去',
@@ -41,6 +41,12 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const status = el('div', 'hud z status');
   status.innerHTML = '<div class="vitals"><div class="v hp"><i></i></div><div class="v st"><i></i></div></div><div class="chips"></div>';
   const [hpBar, stBar] = status.querySelectorAll('.v i'); const chipsEl = status.querySelector('.chips');
+  // the noise meter (sense.js): how far the hero is heard, shown while guards on watch are about
+  const meter = el('div', 'noise', status.querySelector('.vitals')); meter.hidden = true; // beside the stamina bar
+  meter.innerHTML = `<span>声</span>${ui.noise.steps.map(() => '<i></i>').join('')}`;
+  const meterBars = [...meter.querySelectorAll('i')]; let meterStep = -1;
+  // the marks over the guards' heads: one each, kept for the guard's id
+  const marks = new Map();
   const task = el('div', 'hud z task'); const taskList = el('div', 'list', task);
   const notice = el('div', 'hud z notice'); notice.hidden = true;
   const toastsEl = el('div', 'hud z toasts');
@@ -171,8 +177,30 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       curtain.style.transitionDuration = '0s'; curtain.classList.add('on');
       setTimeout(() => { curtain.style.transitionDuration = `${ui.fade.in}s`; curtain.classList.remove('on'); }, (title ? ui.fade.card : 0.15) * 1000);
     },
-    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null, talk = null, cards = null, status: st = {}, tasks = [], act = null, spot = null, project = null }) {
+    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null, talk = null, cards = null, status: st = {}, tasks = [], act = null, spot = null, project = null, minds = null, loud = 0 }) {
       const d = device();
+      // over the guards' heads: "?" filling, a red "!", what they say; the noise meter while they are about
+      const seen = new Set();
+      for (const m of minds || []) {
+        const k = markOf(m); const p = (k.glyph || k.say) && project ? project(m.at) : null;
+        if (!p) continue;
+        seen.add(m.id);
+        let e = marks.get(m.id);
+        if (!e) { e = el('div', 'mark'); e.innerHTML = '<b class="say"></b><i class="g"></i>'; marks.set(m.id, e); }
+        e.style.left = `${p[0]}px`; e.style.top = `${p[1]}px`; e.hidden = false;
+        const [sayEl, g] = e.children;
+        const h = `${k.tone}|${k.glyph}|${k.fill.toFixed(2)}|${k.say}`;
+        if (e.dataset.h !== h) {
+          e.dataset.h = h; e.className = `mark ${k.tone}`;
+          g.textContent = k.glyph; g.style.setProperty('--fill', `${Math.round(k.fill * 100)}%`); g.hidden = !k.glyph;
+          if (sayEl.textContent !== (k.say || '')) { sayEl.textContent = k.say || ''; sayEl.style.animation = 'none'; void sayEl.offsetWidth; sayEl.style.animation = ''; }
+          sayEl.hidden = !k.say;
+        }
+      }
+      for (const [id, e] of marks) if (!seen.has(id)) e.hidden = true;
+      meter.hidden = !minds?.length;
+      const ns = noiseStep(loud, ui.noise.steps);
+      if (!meter.hidden && ns !== meterStep) { meterStep = ns; meterBars.forEach((b, i) => b.classList.toggle('on', i < ns)); meter.dataset.n = ns; }
       // the hero's health and stamina, and the chips
       if (fight) {
         hpBar.style.width = `${Math.max(0, fight.hp / fight.hpMax) * 100}%`;

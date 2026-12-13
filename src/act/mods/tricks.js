@@ -44,7 +44,7 @@ export function createTricks({ phys, level, hero, combat = null, mechs = null, w
       const at = [w.at[0], w.at[1], w.at[2]];
       mechs.blast(w.id);
       if (w.flag) world.state.flags[w.flag] = true;
-      const heard = combat ? combat.noise(at, T.hear) : 0;
+      const heard = combat ? combat.noise(at, T.hear, { go: true }) : 0;
       const H = combat?.hero;
       if (H && H.hp > 0 && hyp(H.ch.feet[0] - at[0], H.ch.feet[2] - at[2]) < T.hurt) { H.hp = Math.max(1, H.hp - T.hurtDmg); events.push({ type: 'scorched', id: w.id, text: '被炸到了' }); }
       events.push({ type: 'boom', id: w.id, heard, at, text: heard ? `轰！${w.name}炸开了，${heard} 个守卫听见了，往这边来` : `轰！${w.name}炸开了` });

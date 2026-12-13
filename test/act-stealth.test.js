@@ -54,11 +54,10 @@ test('sprinting past behind it is heard: it turns and comes to look; by day the 
   const sc = night(LEVEL([guard('g', [0, 0, 10], 0)]), [-6, 0, 4], 90);
   const tr = run(sc, 1.2, go(6, 4, { sprint: true }));
   assert.ok(tr.some((s) => s.events.some((e) => e.type === 'suspect' && e.by === 'g')), 'suspicious');
-  const before = Math.hypot(foe(sc, 'g').ch.feet[0], foe(sc, 'g').ch.feet[2] - 10);
   run(sc, 2.5);
   const g = foe(sc, 'g');
   assert.ok(Math.abs(g.ch.yaw) > 1, `it turned round (yaw ${g.ch.yaw.toFixed(2)})`);
-  assert.ok(before < 0.5);
+  assert.ok(Math.hypot(g.ch.feet[0], g.ch.feet[2] - 10) > 0.5, 'and came over to look (sense.js: a sprint that close sends it)');
   const day = makeScene(R, LEVEL([guard('g', [0, 0, 10], 0)]), { combat: true, at: [0, 0, 0] });
   assert.equal(foe(day, 'g').watch, false);
 });

@@ -140,6 +140,8 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     if (K) K.chests[c.id] = now;
     const drops = [...(c.drops || []), ...(c.loot !== undefined ? world.loot.roll(c.loot, c.id) : [])];
     events.push({ type: 'chest', id: c.id, text: drops.length ? '箱子打开了' : '箱子是空的' });
+    // the lid creaks: guards near enough hear it (sense.js)
+    combat?.noise?.(c.at, combat.sense?.loud.chest ?? 0, { hero: true });
     fall(c.id, drops, c.at, c.yaw, T.spread);
   }
   // foes with loot: what their table rolls lies where they fell

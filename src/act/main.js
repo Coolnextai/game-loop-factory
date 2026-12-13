@@ -284,6 +284,11 @@ function frame(now) {
     else if (e.type === 'swing' && e.by === 'hero') audio.sfx('swing');
     else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : 'swing');
     else if (e.type === 'down') audio.sfx('down');
+    // a guard grows unsure ("?") or is sure ("!"), near enough to matter (sense.js)
+    else if ((e.type === 'mind' && e.mind === 'look') || e.type === 'spotted') {
+      const g = cb.foes.find((f) => f.id === e.by);
+      if (g && Math.hypot(g.ch.feet[0] - ch.feet[0], g.ch.feet[2] - ch.feet[2]) < hud.ui.marks.near) audio.sfx(e.type === 'spotted' ? 'spot' : 'hmm');
+    }
   }
   for (const e of mechEvents) {
     if (e.type === 'hook') audio.sfx('hook');
@@ -353,7 +358,7 @@ function frame(now) {
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
   };
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // the next thing is worked out a few times a second; the map each frame
     nextAt -= dt; if (nextAt <= 0) { nextAt = 0.25; next = nextThing({ level, world, quests: spec.quests || [] }); }

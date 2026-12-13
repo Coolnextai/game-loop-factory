@@ -111,3 +111,18 @@ test('ui: every harbor place has a name for the title card; night says which nig
   assert.equal(titleCard({ why: 'night', place: '外港岛', cycle: 0, say: '天黑了' }).title, '第 1 夜 · 夜袭');
   assert.equal(titleCard({ why: 'level', place: '内堡', night: true }).title, '内堡 · 夜里');
 });
+
+test('over a guard\'s head: a "?" that fills as it grows unsure, a red "!" once sure, "z" asleep; the noise meter in four steps', async () => {
+  const { markOf, noiseStep } = await import('../src/act/ui.js');
+  const { SENSE } = await import('../src/act/sense.js');
+  assert.deepEqual(markOf({ mind: 'calm', sus: 0, say: '' }).glyph, '');
+  const look = markOf({ mind: 'look', sus: 0.42, say: '嗯？' });
+  assert.equal(look.glyph, '?'); assert.equal(look.fill, 0.42); assert.equal(look.say, '嗯？');
+  assert.equal(markOf({ mind: 'search', sus: 0.6 }).tone, 'sus');
+  assert.equal(markOf({ aware: true, mind: 'alert', sus: 1 }).glyph, '!');
+  assert.equal(markOf({ asleep: true }).glyph, 'z');
+  assert.equal(markOf({ mind: 'back', sus: 0, say: '大概是老鼠吧。' }).say, '大概是老鼠吧。', 'giving up it says so, with no mark');
+  const L = SENSE.loud;
+  const steps = [0, L.crouch, L.walk, L.run, L.sprint].map((r) => noiseStep(r));
+  assert.deepEqual(steps, [0, 1, 2, 3, 4], 'silent, crouch, walk, run, sprint: one more bar each');
+});

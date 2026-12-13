@@ -61,6 +61,10 @@ export const UI = {
   fade: { out: 0.5, in: 0.7, card: 1.2, roof: 0.35 },
   // the red at the screen's edges: spotted (a flash), hurt (by the damage), the alarm (a slow pulse)
   edge: { spotted: 0.85, hurt: 0.5, alarm: 0.28 },
+  // over the guards' heads (sense.js): a "?" filling as it grows unsure, a red "!" once sure, what it says;
+  // for those within near m. The noise meter: how loud the hero is, in steps (m it carries: up to each)
+  marks: { near: 30 },
+  noise: { steps: [0.05, 1, 4, 8] },
   // what kind of news each event is (anything else is a toast)
   kinds: {
     quest: 'banner', phase: 'banner', card: 'banner', spotted: 'alert', alarm: 'alert', bark: 'alert', down: 'banner',
@@ -178,6 +182,19 @@ export function statusChips(r = {}) {
   if (r.power) out.push({ id: 'power', text: `大招 ${Math.floor(r.power.meter)}%`, tone: r.power.ready ? 'good' : null });
   return out;
 }
+
+/**
+ * The mark over a guard's head (sense.js's minds): glyph '!' (sure, red), '?' (unsure: fill 0..1 is how
+ * near to sure), 'z' (asleep) or '' (calm); say: its line, if it said one just now.
+ */
+export function markOf(m) {
+  if (m.asleep) return { glyph: 'z', fill: 0, tone: 'sleep', say: '' };
+  if (m.aware) return { glyph: '!', fill: 1, tone: 'alert', say: m.say };
+  if (['look', 'check', 'search'].includes(m.mind)) return { glyph: '?', fill: Math.max(0, Math.min(1, m.sus)), tone: m.mind === 'look' ? 'look' : 'sus', say: m.say };
+  return { glyph: '', fill: 0, tone: '', say: m.say };
+}
+/** How loud the hero is on the meter: 0 (silent) to steps.length (a sprint, a landing, a blow). */
+export const noiseStep = (loud, steps = UI.noise.steps) => steps.filter((s) => loud > s).length;
 
 /** The room (a house, a tower) p stands in, or null. A room: { id, name, at, yaw (deg), w, d, h }. */
 export function roomAt(rooms = [], p) {
