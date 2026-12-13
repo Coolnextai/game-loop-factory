@@ -34,7 +34,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const bar = el('div', 'bar', views);
   const head = el('button', 'head', bar);
   const list = el('div', 'list', views);
-  const fold = (open) => { list.hidden = !open; head.textContent = `${level.name}　${open ? '▴' : '▾'}`; };
+  const fold = (open) => { list.hidden = !open; head.textContent = `${level.title || level.name}　${open ? '▴' : '▾'}`; };
   fold(!coarse && innerWidth > 700);
   head.onclick = (e) => { e.stopPropagation(); fold(list.hidden); };
   const pick = (fn) => (e) => { e.stopPropagation(); fn(); if (coarse || innerWidth <= 700) fold(false); };

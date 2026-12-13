@@ -20,6 +20,7 @@ import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
+import { gameOf, remakeAndKeep, ask } from './remake.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
@@ -125,7 +126,20 @@ addEventListener('pagehide', () => saver.now());
 const wipe = () => { saver.wipe(); location.reload(); };
 // one sentence changes the game (edit.js, chat.js, W2.20): kept, then the page loads the game again (the save goes along)
 const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catch { /* */ } const q = new URLSearchParams(location.hash.slice(1)); q.delete('back'); setTimeout(() => leave(q.toString()), 900); };
-const chat = campGame && store && campSpec.chat !== false ? createChat({
+// with the model (remake.js, 样板关 SP.19): the whole game (every level behind the gates) changes; the key stays in this browser
+const keyStore = { get: () => { try { return store.getItem('glf-deepseek-key') || ''; } catch { return ''; } }, set: (k) => { try { if (k) store.setItem('glf-deepseek-key', k); else store.removeItem('glf-deepseek-key'); } catch { /* */ } } };
+const chat = campSpec && !handed && store && campSpec.chat === 'model' ? createChat({
+  key: keyStore, hint: '比如：加个捉精灵 / 夜里改成守城 / 镇子改成雪山',
+  send: async (text, onStep) => {
+    const e = readEdits(store, game);
+    const base = e?.game || await gameOf(home || levelName, loadLevel);
+    const r = await remakeAndKeep(RAPIER, store, game, base, e?.history || [], text, { answer: (m) => ask(keyStore.get(), m), onStep });
+    if (!r.why) again(`改好了：${r.said.join('；')}`);
+    return r;
+  },
+  undo: () => { const r = undoLast(store, game); if (!r.why) again(`撤销了：${r.said.join('；')}`); return r; },
+  history: () => readEdits(store, game)?.history || [],
+}) : campGame && store && campSpec.chat !== false ? createChat({
   send: (text) => { const e = readEdits(store, game); const r = editAndKeep(store, game, e?.game || campGame, e?.history || [], text); if (!r.why) again(`改好了：${r.said.join('；')}`); return r; },
   undo: () => { const r = undoLast(store, game); if (!r.why) again(`撤销了：${r.said.join('；')}`); return r; },
   history: () => readEdits(store, game)?.history || [],

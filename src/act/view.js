@@ -18,8 +18,8 @@ const NOHOOK = '#737c86';
 // terrain colours by height and slope (a level's terrain may bring its own: { sand, grass, rock, low })
 const GROUND = { sand: '#e3d3a8', grass: '#a9c48a', rock: '#9a958c', low: '#8fa6a8', path: '#b89c70', stone: '#bdb5a5' };
 // (path: roads, worn dirt; stone: a paved flat, paint: 'stone' — terrain.js)
-function terrainGeometry(s) {
-  const t = s.terrain; const C = Object.fromEntries(Object.entries({ ...GROUND, ...(t.colors || {}) }).map(([k, v]) => [k, new THREE.Color(v)]));
+function terrainGeometry(s, theme = null) {
+  const t = s.terrain; const C = Object.fromEntries(Object.entries({ ...GROUND, ...(t.colors || {}), ...(theme?.colors || {}) }).map(([k, v]) => [k, new THREE.Color(v)]));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(s.vertices, 3));
   g.setIndex(new THREE.BufferAttribute(s.indices, 1));
@@ -170,6 +170,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // a storm (样板关 SP.17): darker still, the fog close and grey, rain round the camera; lightning lights it all
   const storm = level.weather === 'storm';
   if (storm) { SKY.day.value = night ? 0.18 : 0.45; SKY.fogColor.value.set(night ? '#151a22' : '#5d6670'); SKY.fogNear.value = 25; SKY.fogFar.value = 160; }
+  // a theme (样板关 SP.19, a one-sentence edit's world layer): its own sky, light and weather
+  const theme = level.theme || null;
+  if (theme?.sky) SKY.fogColor.value.set(theme.sky);
+  if (theme?.tint) SKY.tint.value.set(theme.tint);
+  const snow = theme?.weather === 'snow';
+  if (snow) { SKY.fogNear.value = Math.min(SKY.fogNear.value, 60); SKY.fogFar.value = Math.min(SKY.fogFar.value, 300); }
   const baseDay = SKY.day.value; const baseFog = SKY.fogColor.value.clone();
   scene.background = SKY.fogColor.value.clone();
   const lampsAll = level.lamps || [];
@@ -196,12 +202,22 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     lines.frustumCulled = false; scene.add(lines);
     rain = { lines, pos, N };
   }
+  // snow: slow white flakes drifting down round the camera
+  let flakes = null;
+  if (snow) {
+    const N = 1400; const pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) pos.set([(Math.random() - 0.5) * 44, Math.random() * 22, (Math.random() - 0.5) * 44], i * 3);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.12, transparent: true, opacity: 0.85, depthWrite: false }));
+    pts.frustumCulled = false; scene.add(pts);
+    flakes = { pts, pos, N };
+  }
 
   const mats = new Map();
   const mat = (color) => { if (!mats.has(color)) mats.set(color, gridMaterial(color)); return mats.get(color); };
 
   for (const s of level.solids) {
-    if (s.shape === 'mesh') { scene.add(new THREE.Mesh(terrainGeometry(s), gridMaterial('#ffffff', true))); continue; }
+    if (s.shape === 'mesh') { scene.add(new THREE.Mesh(terrainGeometry(s, theme), gridMaterial('#ffffff', true))); continue; }
     let geo; let y = 0;
     if (s.shape === 'box') { geo = new THREE.BoxGeometry(s.half[0] * 2, s.half[1] * 2, s.half[2] * 2); y = s.half[1]; } else if (s.shape === 'cyl') { geo = new THREE.CylinderGeometry(s.r, s.r, s.h, 24); y = s.h / 2; } else geo = wedgeGeometry(s.size);
     const m = new THREE.Mesh(geo, mat(s.nohook ? NOHOOK : s.color || TAG_COLORS[s.tag] || TAG_COLORS.solid));
@@ -290,6 +306,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         }
         rain.lines.geometry.attributes.position.needsUpdate = true;
         rain.lines.position.set(cam.pos[0], cam.pos[1] - 8, cam.pos[2]);
+      }
+      if (flakes) {
+        const p = flakes.pos;
+        for (let i = 0; i < flakes.N; i++) {
+          const o = i * 3; p[o + 1] -= 1.6 * dt; p[o] += Math.sin(clock * 0.7 + i) * 0.3 * dt;
+          if (p[o + 1] < -4) { p[o] = (Math.random() - 0.5) * 44; p[o + 1] = 18 + Math.random() * 4; p[o + 2] = (Math.random() - 0.5) * 44; }
+        }
+        flakes.pts.geometry.attributes.position.needsUpdate = true;
+        flakes.pts.position.set(cam.pos[0], cam.pos[1] - 8, cam.pos[2]);
       }
       if (night && (lampT -= dt) <= 0) {
         lampT = 0.5; feedLamps(feet);

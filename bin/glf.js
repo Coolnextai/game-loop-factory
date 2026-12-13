@@ -82,6 +82,7 @@ const HELP = `glf — Game Loop Factory (M1)
   act abilities [--save]                  量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）；--save 写进 src/act/abilities.json
   act check [--out 目录]                  改完白模后跑一遍：测试、能力表、打包、手机和桌面上的页面检查、姿势侧视图
   act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
+  act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏（模型改四层：数值、机制、玩法、世界），改前用求解器验证能通关；要 DEEPSEEK_API_KEY
   act feel '<JSON>'                       把手感面板"复制数值"得到的 JSON 写成默认值
       --home DIR          愿望存放目录（默认 GLF_WISH_HOME 或 ~/.glf/wishes）
       --attempts N        每个愿望最多让模型写几次（默认 3）
@@ -568,6 +569,24 @@ const commands = {
       const { spawnSync } = await import('node:child_process');
       const r = spawnSync(process.execPath, [new URL('../scripts/act-bundle.mjs', import.meta.url).pathname, out, ...(args.cdn ? ['--cdn'] : [])], { stdio: 'inherit' });
       process.exitCode = r.status ?? 1;
+      return;
+    }
+    if (sub === 'remake') {
+      const text = args._[2];
+      if (!text) throw new Error('用法：glf act remake "<一句话>" [--level harbor] [--out 文件]');
+      const key = process.env.DEEPSEEK_API_KEY;
+      if (!key) throw new Error('要先设环境变量 DEEPSEEK_API_KEY（key 不写进任何文件）');
+      const R = (await import('@dimforge/rapier3d-compat')).default; await R.init();
+      const { gameOf, remake, ask } = await import('../src/act/remake.js');
+      const dir = new URL('../src/act/levels/', import.meta.url);
+      const name = args.level || 'harbor';
+      const game = await gameOf(name, async (n) => JSON.parse(readFileSync(new URL(`${n}.json`, dir), 'utf8')));
+      const r = await remake(R, name, game, text, { answer: (m) => ask(key, m), onStep: (t) => process.stdout.write(`${t}\n`) });
+      if (r.why) process.stdout.write(`没改：${r.why}\n`);
+      else process.stdout.write(`改好了：\n${r.said.map((l) => `- ${l}`).join('\n')}\n`);
+      if (r.cannot?.length) process.stdout.write(`还做不出来：\n${r.cannot.map((l) => `- ${l}`).join('\n')}\n`);
+      if (!r.why && args.out) { await fs.writeFile(path.resolve(args.out), JSON.stringify({ text, changes: r.changes, game: r.game }, null, 1)); process.stdout.write(`改过的游戏写在 ${args.out}\n`); }
+      process.exitCode = r.why ? 1 : 0;
       return;
     }
     if (sub === 'feel') {

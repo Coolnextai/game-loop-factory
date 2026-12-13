@@ -536,6 +536,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const dmg = sneak ? def.hp : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
     if (sneak) emit('takedown', { by: att.id, to: def.id });
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
+    // a creature to catch (样板关 SP.19, mods/catch.js) is never killed: worn down, it is stunned and can be caught
+    if (def.def.critter && def.hp <= 0) { def.hp = 1; def.dazed = def.def.dazed || 5; emit('dazed', { by: att.id, to: def.id }); }
     // struck, a foe knows (and so do those that see it fall: it shouts)
     if (def.side === 'foe' && def.watch && !sneak) { def.aware = true; def.sus = 1; }
     if (def.base.rage && !def.raged && def.hp > 0 && def.hp <= def.hpMax * def.base.rage.at) rage(def, true);
@@ -889,6 +891,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       return actIntent(f) || { move: [0, 0] };
     }
     if (def.rooted || (!def.speed && !def.attacks)) return { move: [0, 0] };
+    // a creature to catch (mods/catch.js): it never fights; it runs from the hero, and stands dazed once worn down
+    if (def.critter) {
+      if (f.dazed > 0) { f.dazed -= dt; return { move: [0, 0], face: yawH }; }
+      if (dist < (def.flee || 7)) return go([-toHero[0], -toHero[1]], { speedCap: def.speed });
+      return { move: [0, 0], face: yawH };
+    }
     if (!f.aware) {
       if (f.watch && f.sus >= C.suspect && f.heard) {
         // suspicious: it turns to look; past half sure, it goes to look where it saw or heard something
@@ -1119,7 +1127,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function resetFoe(f) {
     f.ch.collider.setEnabled(true);
     f.ch.teleport(f.home, f.homeYaw);
-    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0 });
+    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0 });
     f.raged = true; rage(f, false);
     if (f.wake) sleep(f);
   }

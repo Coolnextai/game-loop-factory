@@ -241,8 +241,18 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
         take('powder', 1); state.flags[m.flag] = true;
         steps.push(`${where}：用炸药炸开${m.name || m.id}`); changed = true;
       }
+      // the place held against waves (mods/waves.js): reached, its waves come and are beaten
+      if (level.waves && level.foes.some((f) => f.wave) && map.near([level.waves.at[0], level.groundAt?.(level.waves.at[0], level.waves.at[1]) ?? 0, level.waves.at[1]], 3)) {
+        once(`waves:${lv}`, `守住${level.waves.name || '这里'}（${new Set(level.foes.filter((f) => f.wave).map((f) => f.wave)).size} 波）`, () => {
+          if (level.waves.flag) state.flags[level.waves.flag] = true;
+          if (level.waves.gold) state.wallet.gold += level.waves.gold;
+        });
+      }
       for (const f of level.foes) {
+        if (f.wave && !(level.waves && done.has(`${k}|waves:${lv}`))) continue; // a wave's foe comes only when the place is held
         if (!map.near(f.at, 3)) continue;
+        // a creature to catch (mods/catch.js): worn down and caught, into the bag (each one once)
+        if (f.catch) { once(`catch:${f.id}`, `捉住 ${f.id}`, () => give(f.catch, 1)); continue; }
         once(`foe:${f.id}`, named.has(f.id) ? `打倒 ${f.id}` : null, () => {
           state.counts[`foe-down:${f.id}`] = 1;
           const t = f.type || f.def?.type; if (t) state.counts[`foe-down:${t}`] = (state.counts[`foe-down:${t}`] || 0) + 1;

@@ -51,6 +51,12 @@
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
 //   weather?: 'storm'   the storm (样板关 SP.17): dark, rain, lightning; the foes see less except in a flash
 //   storm?: { ... }     what the storm does here (mods/storm.js: flashes, a rolling deck, waves)
+//   waves?: { at: [x, z], r?, gap?, flag?, gold?, name?, phase? }   hold a place (样板关 SP.19): the foes with
+//     wave: n come one wave after another once the hero is within r of at; the last one down sets flag, pays gold
+//   title?: what the place is called on screen (a one-sentence edit renames it; name stays its id for saves and the guide)
+//   theme?: { name?, colors?: { sand, grass, rock, low, path, stone }, sky?, fog?, weather?: 'snow' }   a look:
+//     the ground's colours, the daylight and fog, snow falling (a one-sentence edit's world layer)
+//   (a foe with catch: an item id is a creature to catch, mods/catch.js: it runs, is never killed but stunned)
 //   harder?: { hp, dmg, notice, keep, swap: [{ at, from, to }] }   the harder sea after a restart (样板关 SP.17):
 //     each round (meta stats.cycle) the foes have hp and dmg that much more (shares), see notice more; from
 //     round `at` on, a foe of kind `from` is one of kind `to` (new mixes); keep: relics taken into the next round
@@ -85,7 +91,7 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
  */
 export function buildLevel(spec, { meta = null, phase = null } = {}) {
   const out = {
-    name: spec.name || 'level', spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
+    name: spec.name || 'level', title: spec.title || null, spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
     solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], spots: [], views: {}, killY: spec.killY ?? -30,
     give: [...(spec.give || [])], keep: !!spec.keep, // keep: the level keeps its world (样板关 SP.4: mods/things.js, shop.js)
     gives: [], // what people hand over: { item, name, by } (a door may want one of these as its key)
@@ -95,6 +101,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     foeKinds: { ...(spec.foeKinds || {}) }, // the level's own kinds of foe: { name: { base, ...what differs, look? } } (combat.js foeKind)
     weather: spec.weather || null, storm: spec.storm || null, // the storm (样板关 SP.17: mods/storm.js)
     cycle: meta?.stats?.cycle || 0, harder: spec.harder || null, // which round of the sea this is, and what each round adds
+    waves: spec.waves || null, theme: spec.theme || null, // holding a place against waves (mods/waves.js); a look (view.js: colours, snow)
   };
   // the harder sea: from its round on, a kind of foe is another
   const swaps = (out.harder?.swap || []).filter((w) => out.cycle >= (w.at ?? 1));
@@ -103,6 +110,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   out.terrains = (spec.pieces || []).filter((p) => p.kind === 'terrain').map(makeTerrain);
   out.groundAt = (x, z) => groundAt(out, x, z);
   out.phase = phase || spec.phase || 'day';
+  if (out.waves?.phase && out.waves.phase !== out.phase) out.waves = null; // waves held only at their hour
   out.lamps = [];
   const here = (p) => (!p.phase || p.phase === out.phase) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));
   const flat = [];
@@ -164,7 +172,8 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       // patrol: [[x, z]...] walked round while unaware; wake: asleep (not there) until a boss's phase
       // wakes it (combat.js); watch: on guard (stealth: sight cones, suspicion, alarms), at night by default
       out.foes.push({ id: p.id, type: swapType(p.type), at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot ? { loot: p.loot } : {}),
-        ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake ? { wake: p.wake } : {}), ...(p.watch != null ? { watch: p.watch } : {}) });
+        ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
+        ...(p.wave ? { wave: p.wave } : {}), ...(p.catch ? { catch: p.catch } : {}) }); // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
     } else if (SPOT_KINDS.has(p.kind)) {

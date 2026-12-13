@@ -1,7 +1,7 @@
 {
  "name": "harbor",
  "camp": true,
- "chat": false,
+ "chat": "model",
  "keep": true,
  "spawnGround": true,
  "spawn": [

@@ -1,0 +1,48 @@
+// Gameplay: hold a place against waves (样板关 SP.19, docs/22 §4 layer 3: "夜里改成守城"). The foes with
+// wave: n (level.js: asleep until woken, like a boss's men) come one wave after another once the hero
+// comes within r of the place: the next wave a few seconds after the last foe of this one is down. The
+// last wave down: held. Its flag is set (a gate, a bounty, a building may wait on it) and gold paid.
+//   level.waves: { at: [x, z], r?: 12, gap?: 4, flag?, gold?, name? }
+//   events: { type: 'waves-start', of, text }, { type: 'wave', n, of, text }, { type: 'held', flag, gold, text }
+export const WAVES = { r: 12, gap: 4 };
+const hyp = (x, z) => Math.sqrt(x * x + z * z);
+
+export function createWaves({ level, hero, combat, world }) {
+  if (!combat) throw new Error('holding a place needs the fight');
+  const w = level.waves;
+  const ns = [...new Set(level.foes.filter((f) => f.wave).map((f) => f.wave))].sort((a, b) => a - b);
+  if (!ns.length) throw new Error('waves: no foe has a wave');
+  const name = w.name || '这里';
+  const events = [];
+  let i = -1; let gap = 0; let done = !!(w.flag && world?.state.flags[w.flag]);
+  const of = ns.length;
+  const inWave = (n) => level.foes.filter((f) => f.wave === n).map((f) => f.id);
+  const down = (n) => inWave(n).every((id) => combat.isDown(id));
+  const start = (k) => {
+    i = k; combat.wake(`wave-${ns[k]}`);
+    for (const id of inWave(ns[k])) { const f = combat.foes.find((x) => x.id === id); if (f) { f.aware = true; f.watch = false; } }
+    events.push(k === 0 ? { type: 'waves-start', of, text: `守住${name}：敌人分 ${of} 波来了` } : { type: 'wave', n: k + 1, of, text: `第 ${k + 1} 波（共 ${of} 波）` });
+  };
+  return {
+    events,
+    step(dt) {
+      events.length = 0;
+      if (done) return;
+      if (i < 0) { if (hyp(w.at[0] - hero.feet[0], w.at[1] - hero.feet[2]) < (w.r || WAVES.r)) start(0); return; }
+      if (!down(ns[i])) return;
+      if (i === ns.length - 1) {
+        done = true;
+        if (world) { if (w.flag) world.state.flags[w.flag] = true; if (w.gold) world.state.wallet.gold += w.gold; world.emit('held', { flag: w.flag || null, gold: w.gold || 0 }); }
+        events.push({ type: 'held', flag: w.flag || null, gold: w.gold || 0, text: `守住了${name}${w.gold ? `，得到 ${w.gold} 金` : ''}` });
+        return;
+      }
+      gap += dt;
+      if (gap >= (w.gap ?? WAVES.gap)) { gap = 0; start(i + 1); }
+    },
+    reset() { /* a fall: the waves stay where they were */ },
+    readout() { return { wave: i + 1, of, held: done }; },
+    text() { return done ? '' : i < 0 ? `守${name}：走过去就开始` : `第 ${i + 1}/${of} 波`; },
+  };
+}
+
+export const MOD = { id: 'waves', name: '守城', uses: (level) => !!level.waves && level.foes.some((f) => f.wave), create: (ctx) => createWaves(ctx) };

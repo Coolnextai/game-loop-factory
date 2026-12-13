@@ -194,3 +194,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .mappanel[hidden] { display: none; }
 .mappanel canvas { border-radius: 10px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.45); }
 .mappanel .hint { color: #e8eaec; font-size: 14px; }
+.chat .cannot { color: #c8ccd4; margin-top: 4px; }
+.chat .forget { margin-top: 10px; padding: 4px 10px; border-radius: 6px; border: 1px solid #5a606a; background: #2a2d33; color: #aab; }
