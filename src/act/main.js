@@ -11,7 +11,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
-import { createCombat, WEAPONS } from './combat.js';
+import { createCombat, WEAPONS, timeScaleOf } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods, fAction, fSpot } from './mods/index.js';
 import { kindOf, roomAt, titleCard } from './ui.js';
@@ -334,11 +334,11 @@ function frame(now) {
   // aiming the hook off the ground (in the air, on the line) slows time down
   const hk = hookMod?.readout();
   const hookAim = !!(hk?.has && inp.hook);
-  // a gun held up (SC.17) aims the same way: the view over the shoulder, the crosshair
+  // a gun raised (SR.2) aims the same way: the view over the shoulder, the crosshair
   const gunAim = !!cb.readout().aiming;
   const aiming = hookAim || gunAim;
-  const airAim = hookAim && !['ground', 'swim', 'hang', 'climb', 'mantle'].includes(ch.mode);
-  const scale = (flags.慢放 ? 0.25 : 1) * (airAim ? 0.3 : 1);
+  // aiming in the air (the hook's or a gun's) slows time: the rule's in combat.js (timeScaleOf)
+  const scale = (flags.慢放 ? 0.25 : 1) * timeScaleOf({ aiming, mode: ch.mode });
   if (waiting()) { acc = 0; edge = { ...NO_EDGE }; if (document.pointerLockElement) document.exitPointerLock(); } else if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
   const move = cam.toWorld(inp.stick);
   const events = []; const mechEvents = [];
@@ -349,7 +349,7 @@ function frame(now) {
     phys.step(DT);
     cb.step({
       move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
-      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, aimHold: !!inp.aimHold, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, aim: cam.aimRay(),
+      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, aim: cam.aimRay(),
     }, DT);
     events.push(...cb.events);
     mx.step(DT);
@@ -375,7 +375,6 @@ function frame(now) {
   for (const e of events) {
     if (e.type === 'hit') audio.sfx('hit', { big: e.dmg >= 4 });
     else if (e.type === 'block' || e.type === 'parry') audio.sfx('block');
-    else if (e.type === 'weapon') input.dropAim?.(); // a phone's 对准 toggle does not carry over to the next weapon
     else if (e.type === 'swing' && e.by === 'hero') audio.sfx('swing');
     else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : 'swing');
     else if (e.type === 'down') audio.sfx('down');
@@ -439,7 +438,8 @@ function frame(now) {
   const talk = peopleMod?.readout();
   const cardsOut = cardsMod?.readout();
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
-  if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '装弹' : H.act?.kind === 'aim' ? '开枪' : '先对准') : '攻击'); }
+  input.setGunUp?.(!!cb.hero?.wpn?.aim && !!cb.readout().aiming);
+  if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; const up = !!cb.readout().aiming; input.showWeapon(gun ? (H.reloadT > 0 ? '装弹' : up ? '开枪' : '举枪') : '攻击'); }
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
   input.showButtons(available(sit), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
   const act = panel.isOpen() || chat?.isOpen() ? null : fAction(mods);

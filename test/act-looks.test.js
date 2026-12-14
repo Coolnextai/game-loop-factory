@@ -165,3 +165,17 @@ test('a pistol: aimed, the barrel along the aim, held out in both hands; reloadi
   assert.ok(hip.x < -0.1 && hip.y > 0.6 && hip.y < 1.1, `at the right hip (${hip.x.toFixed(2)}, ${hip.y.toFixed(2)})`);
 });
 
+
+// SR.2: crouched, the gun is still on the aim: the trunk keeps the clip's bearing over the crouched legs
+test('a pistol aimed from a crouch: the barrel level on the aim, the trunk upright over the crouch', () => {
+  const fig = createFigure(lib, { weapon: 'blade' });
+  const d = dressFigure(fig.rig);
+  d.wear(wornLooks({}, new Map(allItems.map((i) => [i.id, i])), 'pistol'));
+  const flat = () => ({ y: 0, n: [0, 1, 0] }); const DT = 1 / 60;
+  for (let t = 0; t < 0.8; t += DT) { fig.update({ pose: 'crouch', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'aim', form: 'pistol', k: 1, pitch: 0 } }, DT, { pos: [0, 0, 0], yaw: 0, ground: flat }); fig.root.updateMatrixWorld(true); }
+  const m = d.sockets.hand.matrixWorld; const o = new THREE.Vector3().applyMatrix4(m);
+  const ax = new THREE.Vector3(0, 0, -1).applyMatrix4(m).sub(o).normalize();
+  assert.ok(ax.angleTo(new THREE.Vector3(0, 0, 1)) < 0.1, `crouched: the barrel ${(ax.angleTo(new THREE.Vector3(0, 0, 1)) * 180 / Math.PI).toFixed(1)}° off level`);
+  const up = fig.joint('neck_01').sub(fig.joint('pelvis'));
+  assert.ok(up.y / up.length() > 0.85, `the trunk upright (${(Math.acos(up.y / up.length()) * 180 / Math.PI).toFixed(0)}° from upright)`);
+});

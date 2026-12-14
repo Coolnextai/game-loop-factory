@@ -393,9 +393,18 @@ export function createFigure(lib, opts = {}) {
   // the aim clip holds the barrel this far (radians) above level: the chest takes it off, so the barrel is on the
   // crosshair's line (measured on the clip; test/act-looks holds it within a few degrees)
   const PISTOL_HIGH = 0.18;
+  // over the legs, the trunk keeps the clip's own bearing (k: how much): a crouch or a stride tips the hips, and
+  // the arms and the gun would tip with them off the aim
+  const qClip = new THREE.Quaternion(); const qFix = new THREE.Quaternion(); const qInv = new THREE.Quaternion(); const qNone = new THREE.Quaternion();
+  function upperOver(p, c, k) {
+    fk(c); qClip.copy(Wq[PEL]);
+    blend(p, p, c, k, UPPER);
+    fk(p); qFix.copy(qClip).multiply(qInv.copy(Wq[PEL]).invert());
+    turn(p, I.spine_01, qFix.slerp(qNone, 1 - k)); fk(p);
+  }
   function pistolAim(f, p) {
     sample(clip('Pistol_Aim_Neutral'), 0, a1); tiltChest(a1, (f.pitch || 0) * Math.PI / 180 - PISTOL_HIGH);
-    blend(p, p, a1, ease(clamp(f.k ?? 1, 0, 1)), UPPER);
+    upperOver(p, a1, ease(clamp(f.k ?? 1, 0, 1)));
     return 'pistol:aim';
   }
   // the shot: the clip through the blow's windup, ball and recovery, at the aim's pitch
@@ -404,13 +413,13 @@ export function createFigure(lib, opts = {}) {
     const t = f.phase === 'windup' ? u * W : f.phase === 'active' ? W + u * A : W + A + u * R;
     const c = clip('Pistol_Shoot'); sample(c, Math.min(c.dur, t * c.dur / (W + A + R)), a1);
     tiltChest(a1, (f.pitch || 0) * Math.PI / 180 - PISTOL_HIGH);
-    blend(p, p, a1, 1, UPPER);
+    upperOver(p, a1, 1);
     return 'pistol:shot';
   }
   // reloading (u 0..1): the clip, its whole length over the reload
   function pistolReload(f, p) {
     const c = clip('Pistol_Reload'); sample(c, clamp(f.u ?? 0, 0, 1) * c.dur, a1);
-    blend(p, p, a1, 1, UPPER);
+    upperOver(p, a1, 1);
     return 'pistol:reload';
   }
 

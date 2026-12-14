@@ -24,8 +24,8 @@ export const BUTTONS = {
   attack: { keys: ['KeyJ', 'Mouse0'], pad: [2], show: 'J', padShow: 'X', touch: '攻击' },
   guard: { keys: ['KeyK'], pad: [4], show: 'K', padShow: 'LB', touch: '格挡' },
   roll: { keys: ['KeyL', 'KeyE'], pad: [1], show: 'L', padShow: 'B', touch: '翻滚' },
-  // 对准 (docs/26 §0, after the exemplar game): the right mouse button / LT. With a gun it aims (held); with a
-  // blade it locks on a foe; later (SR.3) with the weapon away, at a person, what can be done to them
+  // 对准 (docs/26 §0, after the exemplar game): the right mouse button / LT. It locks on a foe; later (SR.3), with
+  // the weapon away, at a person, what can be done to them. A gun aims with attack, not here (the user 12-14)
   lock: { keys: ['Mouse2', 'KeyQ', 'Mouse1'], pad: [6, 11], show: '右键', padShow: 'LT', touch: '对准' },
   hook: { keys: ['KeyX'], pad: [7], show: 'X', padShow: 'RT', touch: '钩索' },
   use: { keys: ['KeyF'], pad: [12], show: 'F', padShow: '↑', touch: '互动' },
@@ -64,12 +64,11 @@ export const ACTIONS = [
   // which the weapon decides (combat.js WEAPONS: heavy, or throw); the name says which for the phone and the help
   { id: 'attack', button: 'attack', press: 'held', name: '攻击', not: ['handThrows', 'handAims'] },
   { id: 'attack', button: 'attack', press: 'held', name: '攻击（长按扔出去）', when: ['handThrows'], not: ['handAims'] },
-  // a gun (SR.2, docs/26 §1): it fires only while 对准 is held; not aimed, attack does nothing
-  { id: 'attack', button: 'attack', press: 'held', name: '开枪（对准时）', when: ['handAims'] },
+  // a gun (SR.2): attack in two steps, the first raises it and aims, the second fires
+  { id: 'attack', button: 'attack', press: 'held', name: '举枪，再按开枪', when: ['handAims'] },
   { id: 'guard', button: 'guard', press: 'held', name: '格挡' },
   { id: 'roll', button: 'roll', press: 'held', name: '翻滚' },
-  { id: 'lock', button: 'lock', press: 'held', name: '锁定', not: ['handAims'] },
-  { id: 'aim', button: 'lock', press: 'held', name: '瞄准', when: ['handAims'] },
+  { id: 'lock', button: 'lock', press: 'held', name: '锁定' },
   { id: 'hook', button: 'hook', press: 'held', name: '钩索', when: ['hasHook'] },
   // F: whatever is in reach says what (mods/index.js fAction names it: 开箱, 说话, 买卖…)
   { id: 'use', button: 'use', press: 'tap', name: '互动', when: ['canUse'] },

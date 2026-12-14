@@ -8,12 +8,13 @@
 // grip in the palm; sheathed, it hangs across the back with the hilt over the
 // right shoulder. An archer holds a bow in the left hand.
 import * as THREE from 'three';
+import { LOOKS } from './looks.js';
 
 const BODY = '#eeeeee'; const DARK = '#3a3f45'; const LIMB = '#d9dde2';
 // the blade in the fist: along the hand's +z (the thumb), the grip this far along the fingers
 export const GRIP = { axis: [0, 0, 1], along: 0.085, length: 0.9 };
 
-/** opts: color (the body), scale, weapon: 'blade' | 'bow' | null. */
+/** opts: color (the body), scale, weapon: 'blade' | 'bow' | 'pistol' | 'gun' | null. */
 export function createRig(lib, { color = BODY, scale = 1, weapon = null, shield = false } = {}) {
   const root = new THREE.Group();
   const bones = lib.bones.map((b) => { const o = new THREE.Object3D(); o.name = b.name; o.position.fromArray(b.t); o.quaternion.fromArray(b.r); return o; });
@@ -93,6 +94,13 @@ export function createRig(lib, { color = BODY, scale = 1, weapon = null, shield 
     bow.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 1.15), material('#7a5a3a')));
     bow.position.set(0, GRIP.along, 0);
     B('hand_l').add(bow);
+  } else if (weapon === 'pistol') {
+    // a flintlock pistol in the fist (SR.2: the musketeer on the hero's pistol clips): the grip through the fist,
+    // the barrel out over the knuckles; the same boxes as the hero's (looks.js pistol)
+    inHand = new THREE.Group();
+    for (const p of LOOKS.pistol.parts) { const m = new THREE.Mesh(new THREE.BoxGeometry(...p.size), material(p.color)); m.position.fromArray(p.at); inHand.add(m); }
+    inHand.position.set(0, GRIP.along, 0); inHand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...GRIP.axis));
+    B('hand_r').add(inHand);
   } else if (weapon === 'gun') {
     // a long gun: a barrel and a stock, held in both hands along the forearm (样板关 SP.16: the musketeer)
     const gun = new THREE.Group();

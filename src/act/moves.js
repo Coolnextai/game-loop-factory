@@ -84,21 +84,23 @@ function spearMoves() {
   ];
 }
 
-// the flintlock pistol (SR.2, docs/26 §1): 对准 held raises it (walking slow, aimed), attack fires, it reloads by
-// itself; up again while 对准 is still held (figure.js: the library's pistol clips)
+// the flintlock pistol (SR.2): attack once raises it (walking slow, aimed), again fires, it reloads by itself and
+// stays up; the same crouched (the legs crouch, the arms aim) (figure.js: the library's pistol clips)
 function gunMoves() {
   const M = WEAPONS.pistol; const s = M.combo[0]; const g = '手枪'; const wear = 'pistol';
   const R = M.reload; const aimFor = 1.0; const shotEnd = aimFor + total(s);
   const reAt = (t) => (t >= shotEnd && t < shotEnd + R ? { pose: 'reload', form: s.form, u: (t - shotEnd) / R } : null);
-  const aim = (t, k) => ({ pose: 'aim', form: s.form, k, pitch: 0 });
+  const aim = (k) => ({ pose: 'aim', form: s.form, k, pitch: 0 });
+  const phases = [[0, aimFor, 'aim'], ...phasesOf(s, aimFor), [shotEnd, shotEnd + R, 'reload'], [shotEnd + R, shotEnd + R + 0.8, 'aim']];
+  const fightAt = (t) => (t < aimFor ? aim(Math.min(1, t / COMBAT.aimRaise)) : blow(s, t - aimFor, 0, { aimed: true }) || reAt(t) || aim(1));
   return [
     {
-      id: 'gun-aim', group: g, wear, name: '按住对准举枪，按攻击开枪，自己装弹', dur: shotEnd + R + 0.8,
-      phases: [[0, aimFor, 'aim'], ...phasesOf(s, aimFor), [shotEnd, shotEnd + R, 'reload'], [shotEnd + R, shotEnd + R + 0.8, 'aim']],
-      at(t) {
-        if (t < aimFor) return calm(t < 0.4 ? 'idle' : 'walk', t < 0.4 ? 0 : M.aim.speed, { t, fight: aim(t, Math.min(1, t / COMBAT.aimRaise)) });
-        return calm('idle', 0, { t, fight: blow(s, t - aimFor, 0, { aimed: true }) || reAt(t) || aim(t, 1) });
-      },
+      id: 'gun-aim', group: g, wear, name: '按一下举枪瞄准，再按一下开枪，自己装弹', dur: shotEnd + R + 0.8, phases,
+      at: (t) => (t < aimFor && t >= 0.4 ? calm('walk', M.aim.speed, { t, fight: fightAt(t) }) : calm('idle', 0, { t, fight: fightAt(t) })),
+    },
+    {
+      id: 'gun-crouch', group: g, wear, name: '蹲着举枪、开枪、装弹', dur: shotEnd + R + 0.8, phases,
+      at: (t) => calm('crouch', 0, { t, fight: fightAt(t) }),
     },
   ];
 }

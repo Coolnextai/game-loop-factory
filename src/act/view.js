@@ -46,7 +46,7 @@ export const FOE_LOOK = {
   archer: { color: '#a3c48d', weapon: 'bow' },
   boss: { color: '#9c5f86', weapon: 'blade' },
   foreman: { color: '#6b4d3a', weapon: 'blade' },
-  musketeer: { color: '#7f93b0', weapon: 'gun' },
+  musketeer: { color: '#7f93b0', weapon: 'pistol' },
   shield: { color: '#8c8f99', weapon: 'blade', shield: true },
   captain: { color: '#b0563f', weapon: 'blade' },
   commander: { color: '#3d4f78', weapon: 'blade', shield: true },
