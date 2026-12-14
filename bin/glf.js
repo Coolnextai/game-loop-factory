@@ -36,10 +36,28 @@ import { readJobs } from '../src/bench/jobs.js';
 import { scorecard, formatScorecard, compareScorecards, acceptSummary } from '../src/bench/score.js';
 import { ENGINE_VERSION } from '../src/families/adventure3d/engine/index.js';
 
-const HELP = `glf — Game Loop Factory (M1)
+const HELP = `glf — 玩法工坊（Game Loop Factory）
 
 用法: glf <命令> [选项]
 
+现在做到哪、在等什么、该读哪几篇：读 docs/现在.md，或运行 node scripts/plan.mjs
+
+主线：动作底座和玩法（src/act，docs/14、docs/20、docs/24）:
+  act [--port 4500] [--level gym]         白模动作冒险：在浏览器里跑测试场（角色、镜头、和世界的交互）
+  act abilities [--save]                  量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）；--save 写进 src/act/abilities.json
+  act check [--out 目录]                  改完白模后跑一遍：测试、能力表、打包、手机和桌面上的页面检查、姿势侧视图
+  act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
+  act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏（模型改四层：数值、机制、玩法、世界），改前用求解器验证能通关；要 DEEPSEEK_API_KEY
+  act feel '<JSON>'                       把手感面板"复制数值"得到的 JSON 写成默认值
+
+  看现状的其他命令（不在 glf 里）:
+  node scripts/plan.mjs                  做到哪、正在做什么、在等用户什么、花了多少；--write 重新生成 docs/现在.md 和 docs/21 的表
+  node scripts/act-trace.mjs <关卡> [--view=<地点>] [--phase=night] [--map]
+                                          不用浏览器画一张图（玩家眼里看到的样子，或俯视全图）
+  node scripts/act-shot.mjs <目录> [--level harbor] [--only ...]   用浏览器真截图
+  node scripts/platform-build.mjs site --serve                    在本机看平台（http://127.0.0.1:4600）
+
+存档：模型写规则代码那条路（docs/存档-许愿玩游戏.md），不再往前推，命令照样能用:
   init <dir> [--template spark-courier]   从模板新建项目（含 git 仓库）
   doctor                                  检查环境（Node、git、Playwright、凭据）
   eval [--heldout] [--json]               评测当前版本
@@ -78,12 +96,6 @@ const HELP = `glf — Game Loop Factory (M1)
   wish retry <愿望id>                     没做出来的愿望再试一次
   wishes                                  列出所有愿望和状态
   serve [--port 4400] [--host 127.0.0.1]  许愿网页：许愿、看进度、在浏览器里玩、再许愿改它
-  act [--port 4500] [--level gym]         白模动作冒险：在浏览器里跑测试场（角色、镜头、和世界的交互）
-  act abilities [--save]                  量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）；--save 写进 src/act/abilities.json
-  act check [--out 目录]                  改完白模后跑一遍：测试、能力表、打包、手机和桌面上的页面检查、姿势侧视图
-  act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
-  act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏（模型改四层：数值、机制、玩法、世界），改前用求解器验证能通关；要 DEEPSEEK_API_KEY
-  act feel '<JSON>'                       把手感面板"复制数值"得到的 JSON 写成默认值
       --home DIR          愿望存放目录（默认 GLF_WISH_HOME 或 ~/.glf/wishes）
       --attempts N        每个愿望最多让模型写几次（默认 3）
       --no-browser        跳过浏览器检查（没装 Playwright 时自动跳过）

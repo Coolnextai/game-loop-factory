@@ -10,7 +10,7 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" href="#">玩法工坊</a>
-    <nav><a href="#base">动作底座</a><a href="#mods">玩法</a><a href="#make">一句话生成</a><a href="#made">生成记录</a></nav>
+    <nav><a href="#sample">样板关</a><a href="#base">动作底座</a><a href="#mods">玩法</a><a href="#make">一句话生成</a><a href="#made">历史</a></nav>
   </div>
 </header>
 
@@ -18,7 +18,20 @@
   <section class="hero">
     <h1>动作冒险底座 + 玩法模块 = 你的游戏</h1>
     <p>所有游戏共用一套白模动作冒险底座：跑、跳、攀、游、钩、打都做好了。在它上面接玩法：肉鸽、商店悬赏、首领、搜打撤……再用一句话让模型把它们拼成一个游戏。</p>
-    <div class="cta"><a class="btn primary" href="act/">进入白模试玩</a><a class="btn" href="#make">一句话生成</a></div>
+    <div class="cta"><a class="btn primary" href="act/?level=harbor">玩样板关：海盗岛</a><a class="btn" href="act/">白模测试场</a></div>
+  </section>
+
+  <section id="sample">
+    <h2>样板关：海盗岛小镇</h2>
+    <p class="lead">"好"的标准：以后生成的每个游戏、每次一句话修改，都拿它来比。白天在海港小镇接悬赏、买卖、投资；夜里潜进仓库区偷东西，天亮前撤出来；三幕，越往后敌人越强、你也越强。全白模，还在打磨。</p>
+    <div class="card wide">
+      <img src="img/harbor.jpg" alt="海盗岛小镇：码头和镇子广场">
+      <div class="body">
+        <h4>海盗岛小镇</h4>
+        <p>里面已经有的玩法：夜袭（搜打撤）、守城、捉精灵、选卡、投资建房、悬赏和商店。它们还没拆出来单独玩，也还没和别的地图融合过。</p>
+        <a class="btn primary" href="act/?level=harbor">从码头开始</a><a class="btn" href="act/?level=harbor&amp;view=square">镇子广场</a><a class="btn" href="act/?level=harbor&amp;view=warehouse">仓库区南门</a><a class="btn" href="act/?level=harbor&amp;view=fort">要塞门口</a>
+      </div>
+    </div>
   </section>
 
   <section id="base">
@@ -36,8 +49,8 @@
   </section>
 
   <section id="make">
-    <h2>一句话生成</h2>
-    <p class="lead">说一句愿望，DeepSeek 写出一份地牢说明；这里的程序检查它、证明能通关、搭出来，你就能玩。每一步都摊开给你看。</p>
+    <h2>一句话生成（旧的一版：只出地牢）</h2>
+    <p class="lead">一句话改海盗岛还在做。下面是旧的一版：说一句愿望，DeepSeek 写出一份地牢说明；这里的程序检查它、证明能通关、搭出来，你就能玩。每一步都摊开给你看。</p>
     <form id="makeForm" class="card">
       <textarea id="wish" rows="2" placeholder="比如：沉在海底的古城，退潮时才露出回家的路" required></textarea>
       <div class="row">
@@ -51,8 +64,8 @@
   <section id="process" hidden></section>
 
   <section id="made">
-    <h2>生成记录</h2>
-    <p class="lead">DeepSeek 按 10 句愿望写的地牢，每一轮的回答、检查和求解都留着。点开看过程，或者直接玩。</p>
+    <h2>历史：一句话做出的地牢</h2>
+    <p class="lead">12-12 的旧一版，留着对比：DeepSeek 按 10 句愿望写的地牢，每一轮的回答、检查和求解都留着。点开看过程，或者直接玩。</p>
     <div class="grid" id="madeGrid"></div>
   </section>
 </main>

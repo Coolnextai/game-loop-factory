@@ -27,6 +27,9 @@ test('the check catches the drifts it is there for', () => {
   const sc = items.find((it) => it.stage === plan.fromSince);
   assert.match(bad({ ...plan, items: items.map((it) => (it === sc ? { ...it, from: undefined } : it)) }), /写明谁提的/);
   assert.match(bad({ ...plan, items: items.map((it) => (it === sc ? { ...it, from: '我提的', status: 'doing' } : it)) }), /用户还没同意，不能开始/);
+  // the entry page: a doc nobody has said is read now or history; an entry page that says something else
+  assert.match(bad({ ...plan, items, entry: { ...plan.entry, read: plan.entry.read.filter((x) => x.path !== 'docs/24-自兼容.md') } }), /docs\/24-自兼容\.md 没有归类/);
+  assert.match(bad({ ...plan, items, entry: { ...plan.entry, now: '别的' } }), /现在\.md 和 docs\/plan\.json 不一致/);
   // a finished item with no record of what it took
   assert.match(bad({ ...plan, items: items.map((it) => (it.id === 'W2.2' ? { ...it, spent: undefined } : it)) }), /W2\.2 完成了，但没记用时和用量/);
 });

@@ -1,7 +1,7 @@
 // The implementation plan (docs/plan.json, docs/21): check that it holds together, say where we are,
 // and keep the table in docs/21 in step with it.
 //   node scripts/plan.mjs          where we are: the stage, the item being done, what is ready next
-//   node scripts/plan.mjs --write  rewrite the table in docs/21 from docs/plan.json
+//   node scripts/plan.mjs --write  rewrite the table in docs/21 and the entry page docs/现在.md from docs/plan.json
 //   node scripts/plan.mjs --log W2.6 [分钟] [美元]
 //                                  write what an item took into docs/plan.json (spent); with no minutes they
 //                                  come from its commits, with no dollars from the minutes at plan.rate
@@ -110,6 +110,18 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
       }
     }
   }
+  // the entry page (SC.2): every doc is either read now or history, every listed path is there, every folder
+  // of src/ is said to be the main line or the archive, and docs/现在.md is the page this plan makes
+  if (plan.entry) {
+    const listed = [...plan.entry.read, ...plan.entry.history, ...plan.entry.code].map((x) => x.path);
+    for (const pth of listed) if (!fs.existsSync(at(pth))) bad.push(`${NOW}：列出的 ${pth} 不存在`);
+    for (const d of fs.readdirSync(at('docs')).filter((x) => x.endsWith('.md') && `docs/${x}` !== NOW)) {
+      if (!listed.includes(`docs/${d}`)) bad.push(`docs/${d} 没有归类：写进 plan.json 的 entry.read（现行）或 entry.history（历史）`);
+    }
+    for (const d of fs.readdirSync(at('src'))) if (!listed.includes(`src/${d}`)) bad.push(`src/${d} 没说是主线还是存档：写进 plan.json 的 entry.code`);
+    const cur = fs.existsSync(at(NOW)) ? fs.readFileSync(at(NOW), 'utf8') : '';
+    if (cur !== nowPage(plan)) bad.push(`${NOW} 和 docs/plan.json 不一致：跑 node scripts/plan.mjs --write`);
+  }
   // the table in docs/21 is the one this plan makes
   const doc = fs.readFileSync(at(DOC), 'utf8');
   const a = doc.indexOf(BEGIN), b = doc.indexOf(END);
@@ -162,13 +174,58 @@ export function minutesFromGit(id) {
 /** The items waiting on the user (a decision, something to send, a play), not yet done. */
 export const waiting = (plan) => plan.items.filter((it) => it.wait && it.status !== 'done');
 
-export function where(plan = readPlan()) {
+// the stage being done, the item being done, and the items that can start (their deps done, their stage not paused)
+function state(plan) {
   const items = new Map(plan.items.map((it) => [it.id, it]));
   const stage = plan.stages.find((s) => s.status === 'doing') ?? plan.stages.find((s) => s.status === 'todo');
   const doing = plan.items.find((it) => it.status === 'doing');
   const paused = new Set(plan.stages.filter((s) => s.status === 'paused').map((s) => s.id));
   const ready = plan.items.filter((it) => it.status === 'todo' && !paused.has(it.stage) && it.deps.every((d) => items.get(d)?.status === 'done'));
-  const mine = plan.items.filter((it) => it.stage === stage?.id);
+  return { stage, doing, ready, mine: plan.items.filter((it) => it.stage === stage?.id) };
+}
+
+export const NOW = 'docs/现在.md';
+const STAGE = { done: '完成', doing: '**正在做**', paused: '暂停', todo: '未开始' };
+const link = (p) => `[${p}](${p.startsWith('docs/') ? p.slice(5) : `../${p}`})`;
+/** docs/现在.md: the one page anyone (a person, a new session) reads first; made from docs/plan.json. */
+export function nowPage(plan) {
+  const { doing, ready } = state(plan);
+  const e = plan.entry;
+  const count = (st) => { const m = plan.items.filter((it) => it.stage === st.id); return m.length ? `${m.filter((it) => it.status === 'done').length}/${m.length}` : '—'; };
+  const list = (xs, f) => (xs.length ? xs.map((x) => `- ${f(x)}`) : ['- 无']);
+  return [
+    '# 现在',
+    '',
+    '> 由 `node scripts/plan.mjs --write` 从 `docs/plan.json` 生成，不要手改；和计划不一致时 `npm test` 不过。任何人、任何会话进来，先读这一页。',
+    '',
+    '## 一句话', '', e.now, '',
+    '## 路线和进度', '', '| 步 | 做什么 | 状态 | 完成的项 |', '|---|---|---|---|',
+    ...plan.stages.map((st) => `| ${st.id} | ${st.name} | ${STAGE[st.status]} | ${count(st)} |`),
+    '',
+    ...plan.stages.filter((st) => st.note && st.status !== 'done' && st.status !== 'todo').map((st) => `- ${st.id}（${STAGE[st.status].replace(/\*/g, '')}）：${st.note}`),
+    '',
+    '## 正在做', '', ...list(doing ? [doing] : [], (it) => `${it.id} ${it.title}${it.note ? `\n  - 写到哪了：${it.note}` : ''}`), '',
+    '## 可以开始', '', ...list(ready, (it) => `${it.id} ${it.title}`), '',
+    '## 等用户', '', ...list(waiting(plan), (it) => `${it.id}：${it.wait}`), '',
+    '## 先读这些（现行）', '', '| 文件 | 讲什么 |', '|---|---|', ...e.read.map((x) => `| ${link(x.path)} | ${x.what} |`), '',
+    '## 历史（不用读，查来由时再看）', '', '| 文件 | 讲什么 |', '|---|---|', ...e.history.map((x) => `| ${link(x.path)} | ${x.what} |`), '',
+    '## 代码在哪', '', '| 位置 | 现在 | 是什么 |', '|---|---|---|', ...e.code.map((x) => `| \`${x.path}\` | ${x.live ? '主线' : '存档'} | ${x.what} |`), '',
+    '## 看现状的命令', '',
+    '| 想知道 | 用什么 |', '|---|---|',
+    '| 做到哪、正在做什么、在等用户什么、花了多少 | `node scripts/plan.mjs` |',
+    '| 东西有没有坏 | `npm test`（全部离线，约 5 分钟） |',
+    '| 改了底座能不能发布 | `node bin/glf.js act check` |',
+    '| 一张图在玩家眼里是什么样（不用浏览器） | `node scripts/act-trace.mjs harbor --view=square`（`--map` 俯视全图，`--phase=night` 夜里） |',
+    '| 真截图（一个地点一张） | `node scripts/act-shot.mjs <目录> --level harbor` |',
+    '| 在浏览器里玩 | `node bin/glf.js act --level harbor`，或平台 https://coolnextai.github.io/game-loop-factory/ |',
+    '| 主角能跳多高多远 | `node bin/glf.js act abilities`（结果在 `src/act/abilities.json`） |',
+    '| 游戏里每样东西是什么、怎么撞 | 页面里按 B（名字和用途）、\\（碰撞）、\'（换模型） |',
+    '',
+  ].join('\n');
+}
+
+export function where(plan = readPlan()) {
+  const { stage, doing, ready, mine } = state(plan);
   return [
     `这一步：${stage ? `${stage.id} ${stage.name}` : '全部做完'}（${mine.filter((it) => it.status === 'done').length}/${mine.length} 项完成）`,
     `正在做：${doing ? `${doing.id} ${doing.title}${doing.note ? `（${doing.note}）` : ''}` : '无'}`,
@@ -197,6 +254,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const a = doc.indexOf(BEGIN), b = doc.indexOf(END);
     if (a < 0 || b < a) throw new Error(`${DOC}: no plan markers`);
     fs.writeFileSync(at(DOC), `${doc.slice(0, a + BEGIN.length)}\n\n${table(plan)}\n${doc.slice(b)}`);
+    if (plan.entry) fs.writeFileSync(at(NOW), nowPage(plan));
   }
   console.log(where(plan));
   const bad = checkPlan(plan);
