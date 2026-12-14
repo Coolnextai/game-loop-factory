@@ -216,6 +216,7 @@ export function nowPage(plan) {
     '## 看现状的命令', '',
     '| 想知道 | 用什么 |', '|---|---|',
     '| 做到哪、正在做什么、在等用户什么、花了多少 | `node scripts/plan.mjs` |',
+    '| 一个游戏的策划骨架，每个部件挂在哪、过没过四关 | `node scripts/design.mjs`（`--write` 重新生成 docs/25） |',
     '| 主线有没有坏 | `npm test`（全部离线，约 3 分钟） |',
     '| 存档那条路（archive/）有没有坏 | `npm run test:archive`（约 2 分钟） |',
     '| 改了底座能不能发布 | `node bin/glf.js act check` |',

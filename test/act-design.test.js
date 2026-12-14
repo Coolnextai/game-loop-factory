@@ -1,0 +1,46 @@
+// The design skeleton as data (docs/24 §2.1, plan SC.5): the sample level's skeleton is whole, every gameplay
+// module and every line of the player's script hangs on it, and the check catches a new idea that hangs nowhere.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { checkDesign, designPage } from '../src/act/design.js';
+import { MODS } from '../src/act/mods/index.js';
+
+const harbor = () => JSON.parse(fs.readFileSync('src/act/design/harbor.json', 'utf8'));
+
+test('design: the harbor skeleton is whole and every module and every line of the script hangs on it', () => {
+  const d = harbor();
+  const r = checkDesign(d, { mods: MODS });
+  assert.deepEqual(r.bad, []);
+  for (const a of d.acts) for (const l of a.levels) assert.ok(fs.existsSync(`src/act/levels/${l}.json`), `${a.name}: ${l} is a level`);
+  for (const m of MODS) assert.ok(d.parts.some((p) => p.id === m.id), `${m.name} hangs on it`);
+  assert.equal(d.script.length, 20, 'P1…P20 (docs/22 §3)');
+});
+
+test('design: a new idea that hangs nowhere fails the check, and says what to do', () => {
+  const d = harbor();
+  const r = checkDesign(d, { mods: [...MODS, { id: 'kite', name: '风筝' }] });
+  assert.ok(r.bad.some((b) => /风筝.*没挂在骨架上/.test(b)), r.bad.join('\n'));
+  d.script.push({ id: 'P21', what: '放风筝' });
+  assert.ok(checkDesign(d, { mods: MODS }).bad.some((b) => /P21 没有部件负责/.test(b)));
+});
+
+test('design: references to nothing, a missing check and a failed check without a reason are caught', () => {
+  const d = harbor();
+  const hook = d.parts.find((p) => p.id === 'hook');
+  hook.loop = 'week'; hook.growth = 'magic'; hook.resources = ['mana'];
+  const raid = d.parts.find((p) => p.id === 'raid');
+  delete raid.checks.answer;
+  const life = d.parts.find((p) => p.id === 'life');
+  life.checks.fair = '缺'; delete life.note;
+  d.interlocks[0].links.push('nowhere');
+  const bad = checkDesign(d, { mods: MODS }).bad.join('\n');
+  for (const m of [/hook：循环 week 不存在/, /hook：变强的线 magic 不存在/, /hook：资源 mana 不存在/, /raid：有回应要写/, /life：有没过的关，要在 note 里说为什么/, /连到 nowhere/]) assert.match(bad, m);
+});
+
+test('design: what the user has to decide is listed, and the checkup page is up to date', () => {
+  const d = harbor();
+  const r = checkDesign(d, { mods: MODS });
+  assert.ok(r.issues.length > 0 && r.issues.every((x) => x.note), 'each open question says why');
+  assert.equal(fs.readFileSync('docs/25-海盗岛骨架.md', 'utf8'), designPage(d, { mods: MODS }), 'docs/25 is stale: node scripts/design.mjs --write');
+});

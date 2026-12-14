@@ -1,0 +1,1038 @@
+{
+  "game": "harbor",
+  "name": "海盗岛小镇（样板关）",
+  "source": "12-14 按 docs/22 还原：用户 12-12 定稿的原文不在仓库里，也没在用户的文档和页面里找到。写着 restored 的部分是我从 docs/22 推出来的，等用户改",
+  "fantasy": "夜里潜进去偷、白天把小镇做大的海盗：从码头的小偷一路打到黑帆旗舰，再带着几件遗物换一片更凶的海",
+  "loops": [
+    {
+      "id": "moment",
+      "name": "几秒：潜行、打、钩",
+      "what": "在暗处蹲着走、听守卫、从背后放倒、钩索过沟上墙、开箱拿东西；被发现就打或者跑",
+      "choices": [
+        "走快省时间，还是走慢不被听见",
+        "绕开、放倒还是硬打",
+        "现在开这个箱子（会响），还是先等守卫走开"
+      ]
+    },
+    {
+      "id": "night",
+      "name": "一夜：出发、偷、撤（3~6 分钟）",
+      "what": "傍晚在码头选一张卡出发，天黑潜进仓库区，开箱拿钱拿货，天亮前跑到撤离点；没跑出来丢一半",
+      "choices": [
+        "再开一间还是现在撤",
+        "选哪张卡",
+        "今晚做哪个悬赏、走哪条路"
+      ]
+    },
+    {
+      "id": "long",
+      "name": "长线：白天、几夜、三幕、重开",
+      "what": "白天卖货、买东西、给镇子投钱、接悬赏；几夜后通缉上来，打倒头目开新本事和新地方；三幕打完带三件遗物驶向更难的海",
+      "choices": [
+        "钱投镇子还是买药和工具",
+        "先攒钱变强，还是先去打头目",
+        "重开时带哪三件遗物"
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "id": "act1",
+      "name": "第一幕：外港小镇的夜袭",
+      "levels": [
+        "harbor"
+      ],
+      "boss": "码头监工",
+      "opens": "钩索能拽人、铁匠铺开门、要塞的门开了"
+    },
+    {
+      "id": "act2",
+      "name": "第二幕：摸进悬崖要塞",
+      "levels": [
+        "harbor-fort",
+        "harbor-sewer",
+        "harbor-keep"
+      ],
+      "boss": "要塞司令",
+      "opens": "内堡钥匙，出海去风暴岛"
+    },
+    {
+      "id": "act3",
+      "name": "第三幕：风暴和黑帆",
+      "levels": [
+        "harbor-storm",
+        "harbor-flagship"
+      ],
+      "boss": "黑帆船长",
+      "opens": "掌舵重开：带三件遗物驶向更难的海"
+    }
+  ],
+  "resources": [
+    {
+      "id": "gold",
+      "name": "钱",
+      "from": [
+        "开箱",
+        "卖货",
+        "悬赏的赏金"
+      ],
+      "to": [
+        "商店买药、工具、武器",
+        "给镇子投资"
+      ]
+    },
+    {
+      "id": "goods",
+      "name": "货",
+      "from": [
+        "夜里开箱"
+      ],
+      "to": [
+        "白天卖给商店"
+      ]
+    },
+    {
+      "id": "dawn",
+      "name": "时间（天亮）",
+      "from": [
+        "每夜一份"
+      ],
+      "to": [
+        "开箱、绕路、等守卫走开都在花它"
+      ]
+    },
+    {
+      "id": "risk",
+      "name": "风险（警报）",
+      "from": [
+        "被看见",
+        "自己的动静：跑、落地、开箱、打斗"
+      ],
+      "to": [
+        "守卫过来查、全区警报；倒下丢一半"
+      ]
+    },
+    {
+      "id": "wanted",
+      "name": "通缉",
+      "from": [
+        "每一夜的夜袭"
+      ],
+      "to": [
+        "守卫变多变强、换路线"
+      ]
+    },
+    {
+      "id": "relics",
+      "name": "遗物",
+      "from": [
+        "头目的箱子",
+        "秘密宝箱"
+      ],
+      "to": [
+        "永久的本事和加成；重开带三件"
+      ]
+    },
+    {
+      "id": "cards",
+      "name": "卡（一夜的构筑）",
+      "from": [
+        "出发点选一张"
+      ],
+      "to": [
+        "这一夜的打法；回来清空"
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "盗贼工具（撬锁、炸药、迷药）",
+      "from": [
+        "商店",
+        "要塞的箱子"
+      ],
+      "to": [
+        "开锁箱、炸墙、放倒喝酒的守卫"
+      ]
+    },
+    {
+      "id": "flags",
+      "name": "故事旗标",
+      "from": [
+        "打倒头目",
+        "交悬赏",
+        "投资"
+      ],
+      "to": [
+        "门、商店的货、新悬赏、人说的话"
+      ]
+    }
+  ],
+  "growth": [
+    {
+      "id": "weapons",
+      "name": "武器类型",
+      "restored": true,
+      "hero": "弯刀 → 长枪（更远、挑飞）→ 火枪（远射、装填）",
+      "foe": "盾兵正面挡（要重击、挑或钩）、火枪手远处打"
+    },
+    {
+      "id": "relics",
+      "name": "遗物",
+      "restored": true,
+      "hero": "铁钩、铜铃、潮汐护符、风暴之眼、沉船沙漏、黑帆；成套有加成",
+      "foe": "头目分阶段：叫人、举盾、引雷"
+    },
+    {
+      "id": "cards",
+      "name": "每夜选卡",
+      "restored": true,
+      "hero": "一夜一套打法（猫步、夜行衣……）",
+      "foe": "通缉让每一夜更难"
+    },
+    {
+      "id": "abilities",
+      "name": "本事",
+      "restored": true,
+      "hero": "钩索 → 钩索拽人 → 雷击、慢时",
+      "foe": "绕背、远处够得着、引雷"
+    },
+    {
+      "id": "town",
+      "name": "镇子",
+      "restored": true,
+      "hero": "投资铁匠铺、北码头、瞭望塔、海边炮台：新货、新路、滩头的守卫没了",
+      "foe": "（没有：对手对镇子变大没有回应）"
+    },
+    {
+      "id": "tools",
+      "name": "盗贼工具",
+      "restored": true,
+      "hero": "撬锁、炸药、迷药",
+      "foe": "上锁的箱子、只有炸药炸得开的墙、守卫喝的酒桶"
+    }
+  ],
+  "foeGrowth": "通缉越高守卫越多越强、换路线；每一轮更难的海：血更多、打得更疼、看得更远，换成更硬的敌人",
+  "interlocks": [
+    {
+      "id": "loot",
+      "restored": true,
+      "what": "夜里偷的货 → 白天卖成钱 → 投资镇子、买工具和武器 → 下一夜偷得更多更深",
+      "links": [
+        "night",
+        "long",
+        "goods",
+        "gold",
+        "town"
+      ]
+    },
+    {
+      "id": "heat",
+      "restored": true,
+      "what": "夜袭推高通缉 → 守卫更多更强、换路线 → 逼你用新工具、新本事、新卡",
+      "links": [
+        "night",
+        "wanted",
+        "risk",
+        "tools",
+        "abilities"
+      ]
+    },
+    {
+      "id": "bounty",
+      "restored": true,
+      "what": "悬赏告诉你今晚去哪、打谁 → 赏金和故事旗标 → 开新悬赏和新地方",
+      "links": [
+        "night",
+        "long",
+        "gold",
+        "flags"
+      ]
+    },
+    {
+      "id": "boss",
+      "restored": true,
+      "what": "打倒头目 → 新本事（钩索拽人）、铁匠铺开门、要塞的门开了 → 下一幕",
+      "links": [
+        "long",
+        "flags",
+        "abilities",
+        "relics"
+      ]
+    },
+    {
+      "id": "clock",
+      "restored": true,
+      "what": "声音和光对着天亮倒计时：走慢安全但费时间，天亮逼你冒险",
+      "links": [
+        "moment",
+        "night",
+        "dawn",
+        "risk"
+      ]
+    },
+    {
+      "id": "world",
+      "restored": true,
+      "what": "世界状态只有一个：白天看得到夜里的后果（开过的箱子、镇上的人说起你、镇子变样）",
+      "links": [
+        "night",
+        "long",
+        "flags"
+      ]
+    }
+  ],
+  "pacing": [
+    "第一夜的仓库区是教学布局：第一个守卫背对你、第一盏灯照着门口、第一条狗在空院子里",
+    "每一幕给一样新本事或新麻烦：第二幕撬锁、炸药、迷药、潮水、盾兵和火枪手；第三幕雷击、慢时、风暴、绕背的敌人",
+    "一夜 3~6 分钟；第一幕 4~5 夜，约 30 分钟；第二幕约 45 分钟；第三幕约 30 分钟（docs/22 第 6 节我定的默认值）"
+  ],
+  "script": [
+    {
+      "id": "P1",
+      "what": "打开就在白天的海港小镇：有地形、有房子能进、有人走动、远处看得到灯塔和要塞"
+    },
+    {
+      "id": "P2",
+      "what": "背包里有起手的弯刀，穿着；刷新页面、进出房子，东西一件不多一件不少"
+    },
+    {
+      "id": "P3",
+      "what": "悬赏板和酒馆告诉你今晚去哪、偷什么、打谁"
+    },
+    {
+      "id": "P4",
+      "what": "在出发点选一张卡，天黑，进入夜袭"
+    },
+    {
+      "id": "P5",
+      "what": "夜里看得出亮处和暗处；守卫按路线巡逻"
+    },
+    {
+      "id": "P6",
+      "what": "蹲在暗处不容易被看见；跑、打、打碎东西会被听见；狗闻声会叫人"
+    },
+    {
+      "id": "P7",
+      "what": "被发现全区警报，音乐变；守卫搜一阵会回去"
+    },
+    {
+      "id": "P8",
+      "what": "从背后摸上去能一下放倒"
+    },
+    {
+      "id": "P9",
+      "what": "开箱子、拿钱拿货；开过的箱子当夜不会再满"
+    },
+    {
+      "id": "P10",
+      "what": "天亮前跑到撤离点带回全部；没跑出来丢一半；中途能存"
+    },
+    {
+      "id": "P11",
+      "what": "白天卖货、买东西、给镇子投钱，镇上真的多出建筑"
+    },
+    {
+      "id": "P12",
+      "what": "镇上的人说起你做过的事"
+    },
+    {
+      "id": "P13",
+      "what": "通缉值越高，守卫越多越强、换路线"
+    },
+    {
+      "id": "P14",
+      "what": "打倒分阶段的码头监工：钩索能拽人，铁匠铺开门，要塞的门开了"
+    },
+    {
+      "id": "P15",
+      "what": "新武器带新招式：长枪挑飞、火枪远射"
+    },
+    {
+      "id": "P16",
+      "what": "第二幕：悬崖要塞、能进的塔楼、下水道和潮水、火枪手和盾兵、开锁炸药下药、第一件遗物、要塞司令"
+    },
+    {
+      "id": "P17",
+      "what": "第三幕：风暴、沉船、旗舰甲板摇晃、船长三阶段，打完更难的海域重开"
+    },
+    {
+      "id": "P18",
+      "what": "每个地方都有自己的音乐，脚步开箱钱币钩索都有声音"
+    },
+    {
+      "id": "P19",
+      "what": "手机上跑得动、按得到"
+    },
+    {
+      "id": "P20",
+      "what": "一句话改游戏：机制、玩法、地形真的变，改完求解器证明还打得完"
+    }
+  ],
+  "parts": [
+    {
+      "id": "sense",
+      "kind": "base",
+      "name": "敌人感知和声音",
+      "where": "src/act/sense.js、combat.js",
+      "loop": "moment",
+      "choice": "走快省时间还是走慢不被听见；走亮处还是绕暗处",
+      "cost": "时间（天亮）",
+      "answer": "问号慢慢涨、转头、过来查、找一阵、放弃；看见才喊",
+      "growth": null,
+      "resources": [
+        "risk",
+        "dawn"
+      ],
+      "script": [
+        "P5",
+        "P6",
+        "P7"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "takedown",
+      "kind": "base",
+      "name": "背后放倒",
+      "where": "src/act/combat.js",
+      "loop": "moment",
+      "choice": "摸过去放倒，还是绕开",
+      "cost": "要从背后慢慢靠近；倒下的人会被同伴看到",
+      "answer": "同伴看到倒下的人会起疑、去查",
+      "growth": null,
+      "resources": [
+        "risk"
+      ],
+      "script": [
+        "P8"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "fight",
+      "kind": "base",
+      "name": "打斗（连招、重击、翻滚、格挡、锁定）",
+      "where": "src/act/combat.js",
+      "loop": "moment",
+      "choice": "硬打还是跑；轻砍还是重击破盾",
+      "cost": "体力、挨打、打斗的响声会引来更多人",
+      "answer": "敌人各有打法：盾兵挡、火枪手远射、绕背、叫人",
+      "growth": "weapons",
+      "resources": [
+        "risk"
+      ],
+      "script": [
+        "P7",
+        "P14"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "weapons",
+      "kind": "base",
+      "name": "武器类型",
+      "where": "src/act/items.js、combat.js",
+      "loop": "long",
+      "choice": "带哪把：弯刀、长枪、火枪",
+      "cost": "买要钱；火枪要装填、响",
+      "answer": "盾兵、火枪手",
+      "growth": "weapons",
+      "resources": [
+        "gold"
+      ],
+      "script": [
+        "P2",
+        "P15"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "装备的界面和换武器的手感用户说不行，SC.8 重做"
+    },
+    {
+      "id": "relics",
+      "kind": "base",
+      "name": "遗物",
+      "where": "src/act/items.js",
+      "loop": "long",
+      "choice": "重开时带哪三件",
+      "cost": "只能从头目和秘密宝箱拿；重开只留三件",
+      "answer": "头目分阶段",
+      "growth": "relics",
+      "resources": [
+        "relics"
+      ],
+      "script": [
+        "P16",
+        "P17"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "bounties",
+      "kind": "base",
+      "name": "悬赏",
+      "where": "src/act/quests.js",
+      "loop": "long",
+      "choice": "接哪个、先做哪个",
+      "cost": "要去危险的地方",
+      "answer": "",
+      "growth": null,
+      "resources": [
+        "gold",
+        "flags"
+      ],
+      "script": [
+        "P3",
+        "P14"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "待定"
+      },
+      "note": "接了悬赏，世界不会因为你在做它而变（比如监工加强戒备）"
+    },
+    {
+      "id": "shop",
+      "kind": "base",
+      "name": "商店",
+      "where": "src/act/shop.js",
+      "loop": "long",
+      "choice": "钱花在哪",
+      "cost": "钱",
+      "answer": "",
+      "growth": "tools",
+      "resources": [
+        "gold",
+        "goods",
+        "tools"
+      ],
+      "script": [
+        "P11"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "缺"
+      },
+      "note": "商人对你卖的赃货、你的通缉没有反应（价格不变、不会不收）"
+    },
+    {
+      "id": "wanted",
+      "kind": "base",
+      "name": "通缉",
+      "where": "关卡数据里的条件（stat: wanted）",
+      "loop": "long",
+      "choice": "",
+      "cost": "",
+      "answer": "守卫变多变强、换路线",
+      "growth": null,
+      "resources": [
+        "wanted"
+      ],
+      "script": [
+        "P13"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "通缉只升不降：玩家没法用什么去压低它，所以不是一个选择，只是一个倒计时。要不要有降通缉的办法（少偷、贿赂、躲几天）由用户定"
+    },
+    {
+      "id": "bosses",
+      "kind": "base",
+      "name": "分阶段的头目",
+      "where": "src/act/combat.js、关卡数据",
+      "loop": "long",
+      "choice": "什么时候去打",
+      "cost": "要准备好（武器、遗物、工具）",
+      "answer": "叫人、举盾、引雷",
+      "growth": "relics",
+      "resources": [
+        "flags",
+        "relics"
+      ],
+      "script": [
+        "P14",
+        "P16",
+        "P17"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "restart",
+      "kind": "base",
+      "name": "重开：更难的海",
+      "where": "关卡数据 harder、restart",
+      "loop": "long",
+      "choice": "带哪三件遗物",
+      "cost": "钱、背包、旗标、悬赏都清空",
+      "answer": "敌人血更多、更疼、看得更远、换种类",
+      "growth": "relics",
+      "resources": [
+        "relics"
+      ],
+      "script": [
+        "P17"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "guide",
+      "kind": "base",
+      "name": "认路（地标、小地图、下一件事）",
+      "where": "src/act/guide.js、mapview.js",
+      "loop": "night",
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P1",
+        "P3"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "不是玩法，是帮玩家知道往哪走；四关里代价和回应不适用"
+    },
+    {
+      "id": "world",
+      "kind": "base",
+      "name": "世界状态和存档",
+      "where": "src/act/world.js、save.js",
+      "loop": "long",
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [
+        "flags"
+      ],
+      "script": [
+        "P2",
+        "P9",
+        "P10"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "地基，不是玩法；四关里代价和回应不适用"
+    },
+    {
+      "id": "remake",
+      "kind": "base",
+      "name": "一句话改游戏",
+      "where": "src/act/remake.js",
+      "loop": null,
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P20"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "是改游戏的入口，不在游戏的循环里"
+    },
+    {
+      "id": "audio",
+      "kind": "base",
+      "name": "音乐和音效",
+      "where": "src/act/audio.js",
+      "loop": null,
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P18"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "是表现，不是玩法；响声的玩法在\"敌人感知和声音\"那一行"
+    },
+    {
+      "id": "ui",
+      "kind": "base",
+      "name": "界面和手机按键",
+      "where": "src/act/ui.js、hud.js、input.js",
+      "loop": null,
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P19"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "一个功能一个键、手机一个功能一个按钮，SC.7 改成键绑动作、按情况变"
+    },
+    {
+      "id": "raid",
+      "kind": "mod",
+      "name": "夜袭",
+      "loop": "night",
+      "choice": "再开一间还是现在撤",
+      "cost": "天亮倒计时；倒下或没跑出来丢一半",
+      "answer": "守卫巡逻、警报、天亮",
+      "growth": null,
+      "resources": [
+        "dawn",
+        "goods",
+        "gold",
+        "wanted"
+      ],
+      "script": [
+        "P4",
+        "P10"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "things",
+      "kind": "mod",
+      "name": "物件（箱子、拾取、掉落）",
+      "loop": "moment",
+      "choice": "现在开还是等",
+      "cost": "开箱有响声、要时间",
+      "answer": "附近的守卫听见会过来；开着的箱子门会让守卫起疑",
+      "growth": null,
+      "resources": [
+        "gold",
+        "goods",
+        "risk"
+      ],
+      "script": [
+        "P9"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "cards",
+      "kind": "mod",
+      "name": "选卡",
+      "loop": "night",
+      "choice": "这一夜选哪张",
+      "cost": "回来清空；一夜只选一张",
+      "answer": "",
+      "growth": "cards",
+      "resources": [
+        "cards"
+      ],
+      "script": [
+        "P4"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "好",
+        "answer": "缺"
+      },
+      "note": "海盗岛只加了两张（猫步、夜行衣），其余是地牢的跳跃手感卡（羽落、月面、弹簧腿、二段跳），和潜入偷东西的选择关系不大，二段跳、弹簧腿可能让翻墙绕路太容易；夜行衣写着\"跑起来也像走路\"，可声音那边没读它，跑起来照样响"
+    },
+    {
+      "id": "hook",
+      "kind": "mod",
+      "name": "钩索",
+      "loop": "moment",
+      "choice": "钩过去还是绕路；钩人还是砍",
+      "cost": "要瞄准；深色的面钩不住",
+      "answer": "盾兵被钩开盾；（守卫不会因为钩点改路线）",
+      "growth": "abilities",
+      "resources": [],
+      "script": [
+        "P14"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "待定",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "钩索没有声音（用户 12-13 要的），潜入时钩过去比走路安全：靠能钩的地方有多少来平衡，要用户试玩时看"
+    },
+    {
+      "id": "people",
+      "kind": "mod",
+      "name": "人物与文字",
+      "loop": "long",
+      "choice": "找谁说话、接谁的悬赏",
+      "cost": "",
+      "answer": "记得你做过的一件事，台词跟着变",
+      "growth": null,
+      "resources": [
+        "flags"
+      ],
+      "script": [
+        "P3",
+        "P12"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "体验标准里\"和人互动\"\"NPC 生活\"都是 0 分，SC.6 先做人和动物的种类"
+    },
+    {
+      "id": "town",
+      "kind": "mod",
+      "name": "镇子投资",
+      "loop": "long",
+      "choice": "钱投哪一处（铁匠铺 60、北码头 80、瞭望塔 120、炮台 150）",
+      "cost": "钱，投了就不能买别的",
+      "answer": "",
+      "growth": "town",
+      "resources": [
+        "gold",
+        "flags"
+      ],
+      "script": [
+        "P11"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "缺"
+      },
+      "note": "镇子变大了，对手没有回应（比如黑帆来报复、守卫来查）"
+    },
+    {
+      "id": "tricks",
+      "kind": "mod",
+      "name": "撬锁炸药迷药",
+      "loop": "moment",
+      "choice": "撬锁还是找钥匙；炸墙（响）还是绕；下药还是放倒",
+      "cost": "买工具花钱、用掉就没了；炸药响",
+      "answer": "炸药一响附近守卫全过来",
+      "growth": "tools",
+      "resources": [
+        "tools",
+        "gold",
+        "risk"
+      ],
+      "script": [
+        "P16"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "tide",
+      "kind": "mod",
+      "name": "潮水涨落",
+      "loop": "moment",
+      "choice": "等退潮走过去，还是憋气潜过去",
+      "cost": "等就是花时间；潜要憋气",
+      "answer": "",
+      "growth": null,
+      "resources": [
+        "dawn"
+      ],
+      "script": [
+        "P16"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "回应来自世界本身（水涨了路没了），不是对手"
+    },
+    {
+      "id": "storm",
+      "kind": "mod",
+      "name": "风暴",
+      "loop": "moment",
+      "choice": "蹲下扛浪还是站着打；趁闪电前躲进暗处",
+      "cost": "蹲下就打不了；闪电一亮谁都看得见",
+      "answer": "敌人也被浪冲倒",
+      "growth": null,
+      "resources": [
+        "risk"
+      ],
+      "script": [
+        "P17"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "powers",
+      "kind": "mod",
+      "name": "大招（雷击、慢时）",
+      "loop": "moment",
+      "choice": "什么时候放",
+      "cost": "要攒能量（打中、放倒）",
+      "answer": "",
+      "growth": "abilities",
+      "resources": [
+        "relics"
+      ],
+      "script": [
+        "P17"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "待定",
+        "cost": "好",
+        "answer": "缺"
+      },
+      "note": "雷击 9 米内全挨、盾也挡不住：会不会让重击、长枪挑、钩索破盾都没必要？敌人对大招没有回应（散开、躲）"
+    },
+    {
+      "id": "life",
+      "kind": "mod",
+      "name": "小镇的生气（海鸥、炊烟）",
+      "loop": "moment",
+      "choice": "绕开海鸥，还是冲过去（惊飞会叫）",
+      "cost": "绕路花时间",
+      "answer": "海鸥惊飞的叫声守卫听得到",
+      "growth": null,
+      "resources": [
+        "risk"
+      ],
+      "script": [
+        "P1"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      }
+    },
+    {
+      "id": "waves",
+      "kind": "mod",
+      "name": "守城",
+      "loop": "night",
+      "choice": "",
+      "cost": "",
+      "answer": "一波接一波",
+      "growth": null,
+      "resources": [
+        "gold",
+        "flags"
+      ],
+      "script": [
+        "P20"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "好",
+        "cost": "待定",
+        "answer": "好"
+      },
+      "note": "海盗岛默认里没有，是一句话改游戏的例子（\"夜里改成守城\"）；开了以后夜里从偷变成守，和夜袭的\"再开一间还是撤\"怎么咬合还没想"
+    },
+    {
+      "id": "catch",
+      "kind": "mod",
+      "name": "捉精灵",
+      "loop": "long",
+      "choice": "",
+      "cost": "追的时间",
+      "answer": "精灵会跑",
+      "growth": null,
+      "resources": [
+        "goods"
+      ],
+      "script": [
+        "P20"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "好",
+        "cost": "好",
+        "answer": "好"
+      },
+      "note": "海盗岛默认里没有，是一句话改游戏的例子（\"加个捉精灵\"）；挂在悬赏上，和海盗的幻想不太对题"
+    }
+  ]
+}
