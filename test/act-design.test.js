@@ -33,14 +33,18 @@ test('design: references to nothing, a missing check and a failed check without 
   delete raid.checks.answer;
   const life = d.parts.find((p) => p.id === 'life');
   life.checks.fair = '缺'; delete life.note;
+  const tide = d.parts.find((p) => p.id === 'tide');
+  tide.checks.cost = '待定'; tide.note = '等太久'; // fails a check, but says no gap
+  d.parts.find((p) => p.id === 'town').gaps = ['luck'];
   d.interlocks[0].links.push('nowhere');
   const bad = checkDesign(d, { mods: MODS }).bad.join('\n');
-  for (const m of [/hook：循环 week 不存在/, /hook：变强的线 magic 不存在/, /hook：资源 mana 不存在/, /raid：有回应要写/, /life：有没过的关，要在 note 里说为什么/, /连到 nowhere/]) assert.match(bad, m);
+  for (const m of [/hook：循环 week 不存在/, /hook：变强的线 magic 不存在/, /hook：资源 mana 不存在/, /raid：有回应要写/, /life：有没过的关，要在 note 里说为什么/, /tide：有没过的关，要在 gaps 里写/, /town：缺口 luck 不认识/, /连到 nowhere/]) assert.match(bad, m);
 });
 
-test('design: what the user has to decide is listed, and the checkup page is up to date', () => {
+test('design: each failed check is read as a gap in the base, and the checkup page is up to date', () => {
   const d = harbor();
   const r = checkDesign(d, { mods: MODS });
-  assert.ok(r.issues.length > 0 && r.issues.every((x) => x.note), 'each open question says why');
+  assert.ok(r.issues.length > 0 && r.issues.every((x) => x.note && x.gaps.length), 'each failed check says why and which gap');
+  assert.deepEqual(r.issues.find((x) => x.id === 'wanted').gaps, ['check'], 'wanted only rising is a missing design check, not a number to tune');
   assert.equal(fs.readFileSync('docs/25-海盗岛骨架.md', 'utf8'), designPage(d, { mods: MODS }), 'docs/25 is stale: node scripts/design.mjs --write');
 });

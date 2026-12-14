@@ -17,6 +17,16 @@
 export const CHECKS = { useful: '有用', fair: '不碾压', cost: '有代价', answer: '有回应' };
 export const MARKS = ['好', '缺', '待定'];
 const LOOPS = ['moment', 'night', 'long'];
+// What a part that fails a check says about the base (docs/24, CLAUDE.md §2): the sample level is a probe, so a
+// failed check is first read as a gap in the base, and says which plan item closes it. Only 'sample' is the
+// sample level's own business, and its numbers are not put to the user.
+export const GAPS = {
+  rule: ['规则层还没做到只认性质', 'SC.6~SC.8 的性质表'],
+  check: ['策划层少一项检查', 'SC.12'],
+  answer: ['对手和世界怎么回应，没有通用的规则', 'SC.13'],
+  hang: ['模块和内容没声明能挂在骨架哪里', 'SC.14，我提的，等用户同意'],
+  sample: ['不是底座的缺口，是样板自己的事', '不拿去问用户'],
+};
 
 const ids = (xs = []) => xs.map((x) => x.id);
 const twice = (xs) => xs.filter((x, i) => xs.indexOf(x) !== i);
@@ -48,7 +58,10 @@ export function checkDesign(d, { mods = [] } = {}) {
       const m = p.checks?.[c];
       if (!MARKS.includes(m)) bad.push(`${at}：${CHECKS[c]}要写 ${MARKS.join(' / ')}`);
     }
-    if (Object.values(p.checks || {}).some((m) => m !== '好') && !p.note) bad.push(`${at}：有没过的关，要在 note 里说为什么`);
+    const fails = Object.values(p.checks || {}).some((m) => m !== '好');
+    if (fails && !p.note) bad.push(`${at}：有没过的关，要在 note 里说为什么`);
+    if (fails && !(p.gaps || []).length) bad.push(`${at}：有没过的关，要在 gaps 里写它是底座缺哪一项（${Object.keys(GAPS).join(' / ')}）`);
+    for (const g of p.gaps || []) if (!GAPS[g]) bad.push(`${at}：缺口 ${g} 不认识（${Object.keys(GAPS).join(' / ')}）`);
   }
   // every gameplay module hangs somewhere, and every line of the player's script is served by a part
   for (const m of mods) if (!d.parts.some((p) => p.kind === 'mod' && p.id === m.id)) bad.push(`玩法模块 ${m.id}（${m.name}）没挂在骨架上：给它写一个部件`);
@@ -56,7 +69,7 @@ export function checkDesign(d, { mods = [] } = {}) {
   for (const s of script) if (!d.parts.some((p) => (p.script || []).includes(s))) bad.push(`玩家脚本 ${s} 没有部件负责`);
   const loose = d.parts.filter((p) => p.loop === null).map((p) => p.id);
   const issues = d.parts.filter((p) => Object.values(p.checks).some((m) => m !== '好')).map((p) => ({
-    id: p.id, name: p.name, fails: Object.keys(CHECKS).filter((c) => p.checks[c] !== '好').map((c) => `${CHECKS[c]}${p.checks[c]}`), note: p.note,
+    id: p.id, name: p.name, fails: Object.keys(CHECKS).filter((c) => p.checks[c] !== '好').map((c) => `${CHECKS[c]}${p.checks[c]}`), note: p.note, gaps: p.gaps || [],
   }));
   return { bad, loose, issues };
 }
@@ -88,11 +101,15 @@ export function designPage(d, { mods = [] } = {}) {
     ...d.interlocks.map((k, i) => `${i + 1}. ${k.what}${k.restored ? '（还原的）' : ''}`), '',
     '## 节奏和教学', '', ...d.pacing.map((p) => `- ${p}`), '',
     '## 体检：每个部件挂在哪，过没过四关', '',
-    '四关（docs/24）：有用（多了选择）、不碾压（别的选择没变得没必要）、有代价、有回应（对手或世界会反应）。"好"是我的判断，"缺""待定"是要用户定的。', '',
+    '四关（docs/24）：有用（多了选择）、不碾压（别的选择没变得没必要）、有代价、有回应（对手或世界会反应）。"好"是我的判断；"缺""待定"是没过，没过的先读作底座缺哪一项（下一节）。', '',
     '| 部件 | 挂在哪层 | 多了什么选择 | 代价 | 对手怎么回应 | 变强的线 | 资源 | 玩家脚本 | 四关 |', '|---|---|---|---|---|---|---|---|---|',
     ...d.parts.map((p) => `| ${cell(p.name)}${p.kind === 'mod' ? '（玩法模块）' : ''} | ${cell(p.loop ? loopName[p.loop] : '不在循环里')} | ${cell(p.choice)} | ${cell(p.cost)} | ${cell(p.answer)} | ${cell(p.growth ? growthName[p.growth] : '')} | ${cell((p.resources || []).map((x) => resName[x]).join('、'))} | ${cell((p.script || []).join(' '))} | ${cell(mark(p))} |`), '',
-    '## 要用户定的', '',
-    ...(r.issues.length ? r.issues.map((x) => `- **${x.name}**（${x.fails.join('、')}）：${x.note}`) : ['- 没有']), '',
+    '## 体检出来的：底座缺哪一项', '',
+    '海盗岛是探针：没过关的地方先问底座缺什么，不拿样板自己的数值去问用户（CLAUDE.md 第 2 节）。', '',
+    ...(r.issues.length ? Object.entries(GAPS).flatMap(([g, [name, fix]]) => {
+      const xs = r.issues.filter((x) => x.gaps.includes(g));
+      return xs.length ? [`### ${name}（${fix}）`, '', ...xs.map((x) => `- **${x.name}**（${x.fails.join('、')}）：${x.note}`), ''] : [];
+    }) : ['没有没过关的。', '']),
     `不在循环里的（是地基或入口，不是玩法）：${r.loose.length ? r.loose.map((id) => d.parts.find((p) => p.id === id).name).join('、') : '没有'}`, '',
     '## 还原的部分', '',
     '写着"还原的"的变强的线和咬合，是我从 docs/22 推出来的：docs/22 说用户定稿里有"六条变强的线""六条咬合"，但没写是哪六条。用户的原文在的话，照原文改 `src/act/design/harbor.json`。', '',

@@ -12,7 +12,7 @@ const game = args.find((a) => !a.startsWith('--')) || 'harbor';
 const d = JSON.parse(fs.readFileSync(new URL(`../src/act/design/${game}.json`, import.meta.url), 'utf8'));
 const r = checkDesign(d, { mods: MODS });
 for (const b of r.bad) console.log(`错：${b}`);
-console.log(`${d.name}：${d.parts.length} 个部件，${r.issues.length} 个要用户定：`);
+console.log(`${d.name}：${d.parts.length} 个部件，${r.issues.length} 个没过关（先读作底座缺哪一项）：`);
 for (const x of r.issues) console.log(`  ${x.name}（${x.fails.join('、')}）`);
 if (args.includes('--write') && PAGE[game]) { fs.writeFileSync(new URL(`../${PAGE[game]}`, import.meta.url), designPage(d, { mods: MODS })); console.log(`写了 ${PAGE[game]}`); }
 process.exitCode = r.bad.length ? 1 : 0;
