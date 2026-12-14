@@ -1,0 +1,93 @@
+{
+  "engine": "webkit",
+  "version": "26.0",
+  "viewport": [
+    1440,
+    960
+  ],
+  "headless": true,
+  "runMs": 5100,
+  "warmupMs": 1050,
+  "results": [
+    {
+      "mode": "adaptive",
+      "renderer": "webgl2",
+      "width": [
+        1440
+      ],
+      "frames": 243,
+      "seconds": 4.05,
+      "fps": 60,
+      "simSpeed": 1,
+      "p50": 17,
+      "p95": 18,
+      "transitions": [
+        {
+          "ms": 12,
+          "renderer": "webgl2",
+          "internalWidth": 1440
+        }
+      ]
+    },
+    {
+      "mode": "fidelity",
+      "renderer": "webgl2",
+      "width": [
+        1440
+      ],
+      "frames": 168,
+      "seconds": 4.05,
+      "fps": 41.5,
+      "simSpeed": 1,
+      "p50": 17,
+      "p95": 35,
+      "transitions": [
+        {
+          "ms": 4,
+          "renderer": "webgl2",
+          "internalWidth": 1440
+        }
+      ]
+    },
+    {
+      "mode": "smooth",
+      "renderer": "webgl2",
+      "width": [
+        816
+      ],
+      "frames": 243,
+      "seconds": 4.05,
+      "fps": 60,
+      "simSpeed": 1,
+      "p50": 17,
+      "p95": 18,
+      "transitions": [
+        {
+          "ms": 4,
+          "renderer": "webgl2",
+          "internalWidth": 816
+        }
+      ]
+    },
+    {
+      "mode": "compatible",
+      "renderer": "compatible",
+      "width": [
+        1440
+      ],
+      "frames": 164,
+      "seconds": 4.05,
+      "fps": 40.5,
+      "simSpeed": 1,
+      "p50": 18,
+      "p95": 33,
+      "transitions": [
+        {
+          "ms": 8,
+          "renderer": "compatible",
+          "internalWidth": 1440
+        }
+      ]
+    }
+  ]
+}

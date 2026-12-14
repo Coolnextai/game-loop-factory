@@ -1,0 +1,51 @@
+{
+  "engine": "chromium",
+  "version": "145.0.7632.6",
+  "environment": "macOS headless, deviceScaleFactor=1, local HTML, observations from requestAnimationFrame, no physical phone or GPU benchmark",
+  "results": [
+    {
+      "view": "game",
+      "width": 1440,
+      "height": 900,
+      "seconds": 4.51,
+      "medianIntervalMs": 16.7,
+      "p95IntervalMs": 17.7,
+      "visibleUpdatesPerSecond": 59.2,
+      "simulationTicksPerSecond": 59.9,
+      "gapsOver100ms": 0
+    },
+    {
+      "view": "parallel-3",
+      "width": 1440,
+      "height": 900,
+      "seconds": 4.504,
+      "medianIntervalMs": 16.7,
+      "p95IntervalMs": 21.5,
+      "visibleUpdatesPerSecond": 57.7,
+      "simulationTicksPerSecond": 59.9,
+      "gapsOver100ms": 0
+    },
+    {
+      "view": "game",
+      "width": 390,
+      "height": 844,
+      "seconds": 4.511,
+      "medianIntervalMs": 16.7,
+      "p95IntervalMs": 17.6,
+      "visibleUpdatesPerSecond": 60.1,
+      "simulationTicksPerSecond": 60.1,
+      "gapsOver100ms": 0
+    },
+    {
+      "view": "parallel-1-visible",
+      "width": 390,
+      "height": 844,
+      "seconds": 4.506,
+      "medianIntervalMs": 16.7,
+      "p95IntervalMs": 33.5,
+      "visibleUpdatesPerSecond": 54.8,
+      "simulationTicksPerSecond": 59.9,
+      "gapsOver100ms": 0
+    }
+  ]
+}

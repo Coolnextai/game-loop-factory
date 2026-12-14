@@ -1,0 +1,966 @@
+{
+  "id": "bell-archipelago",
+  "title": "渡铃",
+  "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+  "audience": "喜欢探索与操作挑战的二次元动作玩家",
+  "goal": "depth",
+  "mode": "director",
+  "locks": [],
+  "origin": "sample",
+  "draft": {
+    "notes": [],
+    "voice": "duet",
+    "landscape": "dawn",
+    "actor": "courier",
+    "layout": "isles",
+    "stay": 210,
+    "dash": 210,
+    "radius": 43,
+    "pulse": 154,
+    "counter": 24,
+    "warning": 63,
+    "health": 5,
+    "melody": "strings"
+  },
+  "stamps": {
+    "idea": "[\"用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。\",\"depth\",\"喜欢探索与操作挑战的二次元动作玩家\"]",
+    "loop": "[\"depth\",\"duet\",210,43,210,154,63,24,5]",
+    "art": "dawn",
+    "map": "[\"duet\",210,43,210,154,63,24,5,[],\"isles\"]",
+    "actor": "dawn/courier",
+    "build": "/duet/dawn/courier/isles/210/210/43/154/24/63/5/strings",
+    "test": "depth//duet/dawn/courier/isles/210/210/43/154/24/63/5/strings"
+  },
+  "approvals": {
+    "loop": "[\"depth\",\"duet\",210,43,210,154,63,24,5]",
+    "art": "dawn",
+    "map": "[\"duet\",210,43,210,154,63,24,5,[],\"isles\"]"
+  },
+  "layout": {},
+  "head": 1,
+  "versions": [
+    {
+      "num": 1,
+      "title": "首个可玩版",
+      "at": 1797120000000,
+      "spec": {
+        "notes": [],
+        "voice": "duet",
+        "landscape": "dawn",
+        "actor": "courier",
+        "layout": "isles",
+        "stay": 210,
+        "dash": 210,
+        "radius": 43,
+        "pulse": 154,
+        "counter": 24,
+        "warning": 63,
+        "health": 5,
+        "melody": "strings"
+      },
+      "goal": "depth",
+      "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+      "source": "样板",
+      "proof": {
+        "seed": 7,
+        "frames": 2598,
+        "hash": "34ca9f35",
+        "canal": {
+          "seed": 12,
+          "frames": 2517,
+          "hash": "2574b05e"
+        }
+      },
+      "reason": "场景、动作、物理与[object Object]"
+    }
+  ],
+  "reviews": [
+    {
+      "cycle": 1,
+      "goal": "depth",
+      "lever": "mechanic",
+      "seed": 71,
+      "start": 1797120000000,
+      "pick": 0,
+      "tests": 270,
+      "reason": "保留对照。自由双奏未通过，换招缺少必要性。",
+      "candidates": [
+        {
+          "label": "当前设计",
+          "note": "同一批脚本和场景种子作为对照。",
+          "spec": {
+            "notes": [],
+            "voice": "duet",
+            "landscape": "dawn",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "train": {
+            "example": {
+              "seed": 595,
+              "style": "novice",
+              "stage": 4,
+              "route": "garden",
+              "line": 1,
+              "frames": 2426,
+              "count": 3,
+              "error": {
+                "kind": "fall",
+                "at": 2426,
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "from": 2318
+              }
+            },
+            "borrowed": 2.1,
+            "stills": 0.3,
+            "samples": 24,
+            "completed": 20,
+            "rate": 83,
+            "novice": 75,
+            "steady": 88,
+            "swift": 88,
+            "hard": 100,
+            "pairs": 8.2,
+            "changes": 7.2,
+            "damage": 1.6,
+            "falls": 1,
+            "liability": 1,
+            "cleared": 19.3,
+            "pace": 40.5,
+            "stalled": 3,
+            "single": 0,
+            "mashed": 0,
+            "noBack": 0,
+            "noCast": 0,
+            "controlCount": 2,
+            "score": 77.5,
+            "stage": 4,
+            "stopCount": 3,
+            "trained": 36,
+            "proof": {
+              "seed": 7,
+              "frames": 2598,
+              "hash": "34ca9f35",
+              "canal": {
+                "seed": 12,
+                "frames": 2517,
+                "hash": "2574b05e"
+              }
+            },
+            "risk": "静水镜截住了 3 局"
+          },
+          "hold": {
+            "example": {
+              "seed": 29991,
+              "style": "novice",
+              "stage": 4,
+              "route": "garden",
+              "line": 1,
+              "frames": 2591,
+              "count": 4,
+              "error": {
+                "kind": "fall",
+                "at": 2591,
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "from": 2483
+              }
+            },
+            "borrowed": 2.1,
+            "stills": 0.5,
+            "samples": 36,
+            "completed": 32,
+            "rate": 89,
+            "novice": 83,
+            "steady": 92,
+            "swift": 92,
+            "hard": 83,
+            "pairs": 8.4,
+            "changes": 7.1,
+            "damage": 1.8,
+            "falls": 1.3,
+            "liability": 1.5,
+            "cleared": 20,
+            "pace": 41.5,
+            "stalled": 3,
+            "single": 0,
+            "mashed": 0,
+            "noBack": 0,
+            "noCast": 0,
+            "controlCount": 3,
+            "score": 82.8,
+            "stage": 4,
+            "stopCount": 4,
+            "trained": 54,
+            "proof": {
+              "seed": 7,
+              "frames": 2598,
+              "hash": "34ca9f35",
+              "canal": {
+                "seed": 12,
+                "frames": 2517,
+                "hash": "2574b05e"
+              }
+            },
+            "risk": "静水镜截住了 4 局"
+          },
+          "gates": [],
+          "forks": {
+            "points": 8,
+            "paired": 8,
+            "back": 3,
+            "forward": 5,
+            "trade": 7
+          },
+          "regressed": 0,
+          "improved": 0,
+          "regressionCount": 0
+        },
+        {
+          "label": "潮拍共振",
+          "note": "取消大部分颜色限制，加入收弦节拍，验证时机选择。",
+          "spec": {
+            "notes": [],
+            "voice": "tide",
+            "landscape": "dawn",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "train": {
+            "example": {
+              "seed": 595,
+              "style": "novice",
+              "stage": 4,
+              "route": "garden",
+              "line": 1,
+              "frames": 2547,
+              "count": 2,
+              "error": {
+                "kind": "fall",
+                "at": 2547,
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "from": 2439
+              }
+            },
+            "borrowed": 2.3,
+            "stills": 1.1,
+            "samples": 24,
+            "completed": 20,
+            "rate": 83,
+            "novice": 63,
+            "steady": 88,
+            "swift": 100,
+            "hard": 100,
+            "pairs": 5.5,
+            "changes": 5.8,
+            "damage": 2.2,
+            "falls": 1.1,
+            "liability": 0.2,
+            "cleared": 19.4,
+            "pace": 42.6,
+            "stalled": 3,
+            "single": 0,
+            "mashed": 0,
+            "noBack": 2,
+            "noCast": 2,
+            "controlCount": 2,
+            "score": 57.2,
+            "stage": 4,
+            "stopCount": 3,
+            "trained": 36,
+            "proof": {
+              "seed": 7,
+              "frames": 2781,
+              "hash": "f82d92a4",
+              "canal": {
+                "seed": 12,
+                "frames": 2650,
+                "hash": "adc77df7"
+              }
+            },
+            "risk": "只用一种收弦方式也可通关"
+          },
+          "hold": {
+            "example": {
+              "seed": 29205,
+              "style": "swift",
+              "stage": 4,
+              "route": "garden",
+              "line": 1,
+              "frames": 1689,
+              "count": 6,
+              "error": {
+                "kind": "hurt",
+                "at": 1689,
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "from": 1581
+              }
+            },
+            "borrowed": 2.4,
+            "stills": 1.3,
+            "samples": 36,
+            "completed": 30,
+            "rate": 83,
+            "novice": 83,
+            "steady": 83,
+            "swift": 83,
+            "hard": 83,
+            "pairs": 5.4,
+            "changes": 5.5,
+            "damage": 2.6,
+            "falls": 1.8,
+            "liability": 0.3,
+            "cleared": 19.5,
+            "pace": 44.7,
+            "stalled": 5,
+            "single": 0,
+            "mashed": 0,
+            "noBack": 3,
+            "noCast": 3,
+            "controlCount": 3,
+            "score": 58.6,
+            "stage": 4,
+            "stopCount": 6,
+            "trained": 54,
+            "proof": {
+              "seed": 7,
+              "frames": 2781,
+              "hash": "f82d92a4",
+              "canal": {
+                "seed": 12,
+                "frames": 2650,
+                "hash": "adc77df7"
+              }
+            },
+            "risk": "只用一种收弦方式也可通关"
+          },
+          "gates": [
+            "卡关次数增加",
+            "换招缺少必要性",
+            "初筛和复验未同时提升 1 分"
+          ],
+          "forks": {
+            "points": 20,
+            "paired": 20,
+            "back": 4,
+            "forward": 13,
+            "trade": 8
+          },
+          "regressed": 0,
+          "improved": 0,
+          "regressionCount": 0
+        },
+        {
+          "label": "自由双奏",
+          "note": "把落点交给玩家，检查自由选择会不会退化成只按拨弦。",
+          "spec": {
+            "notes": [],
+            "voice": "free",
+            "landscape": "dawn",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "train": {
+            "example": {
+              "seed": 595,
+              "style": "novice",
+              "stage": 4,
+              "route": "garden",
+              "line": 1,
+              "frames": 2465,
+              "count": 2,
+              "error": {
+                "kind": "fall",
+                "at": 2465,
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "from": 2357
+              }
+            },
+            "borrowed": 2.1,
+            "stills": 0.3,
+            "samples": 24,
+            "completed": 21,
+            "rate": 88,
+            "novice": 75,
+            "steady": 88,
+            "swift": 100,
+            "hard": 100,
+            "pairs": 6.7,
+            "changes": 8.8,
+            "damage": 1.5,
+            "falls": 1,
+            "liability": 0.3,
+            "cleared": 19.7,
+            "pace": 42.1,
+            "stalled": 4,
+            "single": 0,
+            "mashed": 0,
+            "noBack": 2,
+            "noCast": 2,
+            "controlCount": 2,
+            "score": 65.3,
+            "stage": 4,
+            "stopCount": 2,
+            "trained": 36,
+            "proof": {
+              "seed": 7,
+              "frames": 2513,
+              "hash": "5aa98a55",
+              "canal": {
+                "seed": 12,
+                "frames": 2386,
+                "hash": "9cb30fe1"
+              }
+            },
+            "risk": "只用一种收弦方式也可通关"
+          },
+          "hold": {
+            "example": {
+              "seed": 29991,
+              "style": "novice",
+              "stage": 4,
+              "route": "garden",
+              "line": 1,
+              "frames": 2674,
+              "count": 4,
+              "error": {
+                "kind": "fall",
+                "at": 2674,
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "from": 2566
+              }
+            },
+            "borrowed": 2.1,
+            "stills": 0.6,
+            "samples": 36,
+            "completed": 32,
+            "rate": 89,
+            "novice": 83,
+            "steady": 92,
+            "swift": 92,
+            "hard": 67,
+            "pairs": 6.6,
+            "changes": 8.4,
+            "damage": 1.9,
+            "falls": 1.5,
+            "liability": 0.3,
+            "cleared": 20,
+            "pace": 42.8,
+            "stalled": 2,
+            "single": 0,
+            "mashed": 0,
+            "noBack": 3,
+            "noCast": 3,
+            "controlCount": 3,
+            "score": 73.5,
+            "stage": 4,
+            "stopCount": 4,
+            "trained": 54,
+            "proof": {
+              "seed": 7,
+              "frames": 2513,
+              "hash": "5aa98a55",
+              "canal": {
+                "seed": 12,
+                "frames": 2386,
+                "hash": "9cb30fe1"
+              }
+            },
+            "risk": "只用一种收弦方式也可通关"
+          },
+          "gates": [
+            "换招缺少必要性",
+            "初筛和复验未同时提升 1 分"
+          ],
+          "forks": {
+            "points": 20,
+            "paired": 20,
+            "back": 5,
+            "forward": 13,
+            "trade": 12
+          },
+          "regressed": 0,
+          "improved": 0,
+          "regressionCount": 0
+        }
+      ],
+      "applied": false
+    }
+  ],
+  "events": [
+    {
+      "at": 1797120000000,
+      "node": "test",
+      "caption": "独立试玩评审完成平行试玩",
+      "detail": "保留对照。自由双奏未通过，换招缺少必要性。",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 1,
+        "locks": [],
+        "done": [
+          "idea",
+          "loop",
+          "art",
+          "map",
+          "actor",
+          "build",
+          "test"
+        ],
+        "approved": [
+          "loop",
+          "art",
+          "map"
+        ],
+        "cycle": 1
+      }
+    },
+    {
+      "at": 1797120000000,
+      "node": "build",
+      "caption": "引擎与音频完成实机合成",
+      "detail": "场景、动作、物理与[object Object]",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 1,
+        "locks": [],
+        "done": [
+          "idea",
+          "loop",
+          "art",
+          "map",
+          "actor",
+          "build"
+        ],
+        "approved": [
+          "loop",
+          "art",
+          "map"
+        ]
+      }
+    },
+    {
+      "at": 1797120000000,
+      "node": "build",
+      "caption": "V01 · 首个可玩版",
+      "detail": "场景、动作、物理与[object Object]",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 1,
+        "locks": [],
+        "done": [
+          "idea",
+          "loop",
+          "art",
+          "map",
+          "actor"
+        ],
+        "approved": [
+          "loop",
+          "art",
+          "map"
+        ]
+      }
+    },
+    {
+      "at": 1797120000000,
+      "node": "map",
+      "caption": "样板预选关卡白模",
+      "detail": "断桥浮岛 · 6 段 · 21 组铃",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 0,
+        "locks": [],
+        "done": [
+          "idea",
+          "loop",
+          "art",
+          "map",
+          "actor"
+        ],
+        "approved": [
+          "loop",
+          "art",
+          "map"
+        ]
+      }
+    },
+    {
+      "at": 1797120000000,
+      "node": "actor",
+      "caption": "角色美术完成角色设定",
+      "detail": "澄音 · 传铃使 · 12 帧动作图集",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 0,
+        "locks": [],
+        "done": [
+          "idea",
+          "loop",
+          "art",
+          "map",
+          "actor"
+        ],
+        "approved": [
+          "loop",
+          "art"
+        ]
+      }
+    },
+    {
+      "at": 1797120000000,
+      "node": "art",
+      "caption": "样板预选美术风格",
+      "detail": "晴空群岛 · 分层场景",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 0,
+        "locks": [],
+        "done": [
+          "idea",
+          "loop",
+          "art",
+          "map"
+        ],
+        "approved": [
+          "loop",
+          "art"
+        ]
+      }
+    },
+    {
+      "at": 1797120000000,
+      "node": "map",
+      "caption": "关卡设计师完成关卡白模",
+      "detail": "断桥浮岛 · 6 段 · 21 组铃",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 0,
+        "locks": [],
+        "done": [
+          "idea",
+          "loop",
+          "art",
+          "map"
+        ],
+        "approved": [
+          "loop"
+        ]
+      }
+    },
+    {
+      "at": 1797120000000,
+      "node": "loop",
+      "caption": "样板预选核心玩法",
+      "detail": "双色应答 · 留影 3.5 秒",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 0,
+        "locks": [],
+        "done": [
+          "idea",
+          "loop",
+          "art"
+        ],
+        "approved": [
+          "loop"
+        ]
+      }
+    },
+    {
+      "at": 1797120000000,
+      "node": "art",
+      "caption": "美术指导完成美术风格",
+      "detail": "晴空群岛 · 分层场景",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 0,
+        "locks": [],
+        "done": [
+          "idea",
+          "loop",
+          "art"
+        ],
+        "approved": []
+      }
+    },
+    {
+      "at": 1797120000000,
+      "node": "loop",
+      "caption": "主游戏设计师完成核心玩法",
+      "detail": "双色应答 · 留影 3.5 秒",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 0,
+        "locks": [],
+        "done": [
+          "idea",
+          "loop"
+        ],
+        "approved": []
+      }
+    },
+    {
+      "at": 1797120000000,
+      "node": "idea",
+      "caption": "AI 制作人完成创作简报",
+      "detail": "决策深度 · 喜欢探索与操作挑战的二次元动作玩家",
+      "frame": {
+        "title": "渡铃",
+        "brief": "用分身拉出一根弦，穿过双铃，唤醒云海下沉睡的鲸。",
+        "audience": "喜欢探索与操作挑战的二次元动作玩家",
+        "mode": "director",
+        "goal": "depth",
+        "draft": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "dawn",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "head": 0,
+        "locks": [],
+        "done": [
+          "idea"
+        ],
+        "approved": []
+      }
+    }
+  ],
+  "sessions": [],
+  "rounds": 3,
+  "sourceNote": "晴空群岛 · 双色应答",
+  "unmet": []
+}

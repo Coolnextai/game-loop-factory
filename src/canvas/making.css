@@ -1,0 +1,269 @@
+.fl-unbuilt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 10px;
+  border-radius: 9px;
+  border: 1px dashed #d8d7e0;
+  background: #fafafd;
+  color: #686978;
+}
+.fl-unbuilt svg {
+  width: 24px;
+  height: 24px;
+  opacity: 0.68;
+}
+.fl-unbuilt b {
+  color: #575869;
+  font-size: 14px;
+}
+.fl-unbuilt span {
+  font-size: 12px;
+}
+.fn-test .fl-unbuilt {
+  flex-direction: row;
+}
+.fn-test .fl-unbuilt svg {
+  width: 18px;
+  height: 18px;
+}
+.fl-unbuilt.is-running {
+  color: var(--accent);
+  background: var(--light);
+  border-color: #bcb1ee;
+}
+.fl-making,
+.fl-no-frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.fl-making .fl-stage-label em {
+  font-style: normal;
+}
+.fl-no-frame {
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.fl-making .fl-board .fl-stage-label button {
+  font-variant-numeric: tabular-nums;
+}
+.fl-read-hint {
+  font-size: 12px;
+  color: #65657a;
+  white-space: nowrap;
+}
+.fl-film {
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px max(4vw, 24px) 15px;
+  border-top: 1px solid var(--line);
+  z-index: 2;
+}
+.fl-moment,
+.fl-moment-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fl-moment {
+  gap: 22px;
+}
+.fl-moment-title {
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 4px;
+}
+.fl-moment-title small {
+  font-size: 11.5px;
+  color: var(--accent);
+  font-weight: 650;
+}
+.fl-moment-title b {
+  font-size: 14px;
+}
+.fl-moment p {
+  line-height: 1.65;
+  color: #59596a;
+  font-size: 13px;
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
+  overflow: auto;
+  max-height: 46px;
+  overflow-wrap: anywhere;
+}
+.fl-moment-actions .fl-roll {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: white;
+  background: var(--accent);
+  margin: 0 6px;
+}
+.fl-moment-actions .fl-roll:hover {
+  background: #5a39cf;
+  color: white;
+}
+.fl-moment-actions svg {
+  width: 16px;
+  height: 16px;
+}
+.fl-scrub {
+  position: relative;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  margin: 0 7px;
+}
+.fl-scrub input {
+  position: absolute;
+  inset: -4px -8px;
+  width: calc(100% + 16px);
+  height: 28px;
+  opacity: 0;
+  cursor: pointer;
+}
+.fl-scrub > div {
+  width: 100%;
+  height: 3px;
+  background: #eceaf4;
+  border-radius: 3px;
+  position: relative;
+  pointer-events: none;
+}
+.fl-scrub div i {
+  position: absolute;
+  left: 0;
+  height: 100%;
+  background: var(--accent);
+}
+.fl-scrub b {
+  position: absolute;
+  border-radius: 50%;
+  background: #dad8e4;
+  height: 8px;
+  width: 8px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.fl-scrub b.lit {
+  background: var(--accent);
+}
+.fl-scrub b.now {
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px var(--accent);
+  z-index: 2;
+}
+.fl-scrub:focus-within .now {
+  outline: 3px solid #7456d535;
+  outline-offset: 1px;
+}
+.fl-log-start {
+  align-self: start;
+  margin-bottom: 14px;
+}
+@media (max-width: 900px) {
+  .fl-film {
+    padding: 10px 20px 8px;
+    gap: 6px;
+  }
+  .fl-moment {
+    gap: 12px;
+  }
+  .fl-moment-title {
+    min-width: 138px;
+  }
+  .fl-moment p {
+    font-size: 12px;
+    max-height: 40px;
+    padding-left: 14px;
+  }
+  .fl-moment-title b {
+    font-size: 13px;
+  }
+  .fl-moment-actions {
+    gap: 2px;
+  }
+}
+@media (max-width: 699px) {
+  .fl-making .fl-stage-label button em,
+  .fl-read-hint {
+    display: none;
+  }
+  .fl-making .fl-hud-controls .btn {
+    font-size: 12px;
+    padding: 0 10px;
+    gap: 5px;
+    height: 32px;
+  }
+  .fl-making .fl-hud-controls .btn svg {
+    width: 15px;
+  }
+  .fl-film {
+    padding: 10px 16px 8px;
+  }
+  .fl-moment {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 14px;
+  }
+  .fl-moment p {
+    grid-column: 1/-1;
+    border: 0;
+    padding: 0;
+    min-height: 38px;
+  }
+  .fl-moment-title {
+    min-width: 0;
+  }
+  .fl-moment-title b {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .fl-moment-actions .fl-roll {
+    width: 33px;
+    height: 33px;
+  }
+  .fl-scrub b:not(.now) {
+    width: 5px;
+    height: 5px;
+  }
+}
+@media (max-width: 350px) {
+  .fl-making .fl-hud-controls .btn {
+    padding: 0 8px;
+  }
+  .fl-making .fl-hud-controls .btn svg {
+    display: none;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .fl-film {
+    padding: 6px 15px 4px;
+    gap: 0;
+  }
+  .fl-moment-title small {
+    display: none;
+  }
+  .fl-moment {
+    display: flex;
+  }
+  .fl-moment p {
+    line-height: 1.45;
+    min-height: 0;
+    max-height: 36px;
+  }
+}

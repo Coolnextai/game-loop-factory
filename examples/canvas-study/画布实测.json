@@ -1,0 +1,78 @@
+{
+  "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+  "engine": "bell",
+  "goal": "depth",
+  "humanSessions": 0,
+  "humanVotes": 0,
+  "summary": "本批 810 局，自动采用 1 次。连续两轮没有方案达标。",
+  "rounds": [
+    {
+      "cycle": 1,
+      "tests": 270,
+      "prior": "free",
+      "after": "duet",
+      "adopted": true,
+      "holdDelta": 9.3,
+      "reason": "双色应答在独立复验中提高 9.3 分。"
+    },
+    {
+      "cycle": 2,
+      "tests": 270,
+      "prior": "duet",
+      "after": "duet",
+      "adopted": false,
+      "holdDelta": 0,
+      "reason": "保留对照。精准对位未通过，初筛和复验未同时提升 1 分。"
+    },
+    {
+      "cycle": 3,
+      "tests": 270,
+      "prior": "duet",
+      "after": "duet",
+      "adopted": false,
+      "holdDelta": 0,
+      "reason": "保留对照。调整心火未通过，初筛和复验未同时提升 1 分。"
+    }
+  ],
+  "reference": {
+    "singleMove": "复验 C 案 · 只拨弦也能通关 · 种子 34838",
+    "frames": 2594,
+    "completed": [
+      3,
+      3,
+      21
+    ],
+    "moments": [
+      {
+        "rule": "duet",
+        "frames": [
+          2047,
+          2062,
+          2077,
+          2078
+        ],
+        "finding": "拨弦快 1.32 秒，回身多 300 分"
+      },
+      {
+        "rule": "tide",
+        "frames": [
+          2170,
+          2190,
+          2211,
+          2212
+        ],
+        "finding": "拨弦快 1.40 秒，回身多 200 分"
+      },
+      {
+        "rule": "free",
+        "frames": [
+          1962,
+          1977,
+          1992,
+          1993
+        ],
+        "finding": "拨弦快 0.82 秒，回身多 500 分"
+      }
+    ]
+  }
+}

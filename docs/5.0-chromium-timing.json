@@ -1,0 +1,91 @@
+{
+  "engine": "chromium",
+  "version": "145.0.7632.6",
+  "environment": "macOS headless, DPR 1, offline, intervals between observed canvas ticks via requestAnimationFrame. Not physical display frame rates.",
+  "results": [
+    {
+      "view": "canvas",
+      "width": 1440,
+      "height": 900,
+      "readyInMs": 935,
+      "samples": 198,
+      "seconds": 3.31,
+      "medianMs": 16.7,
+      "p95Ms": 18.6,
+      "over100ms": 0,
+      "updatesPerSecond": 59.7,
+      "ticksPerSecond": 59.7,
+      "maxSkewTicks": 0
+    },
+    {
+      "view": "parallel",
+      "width": 1440,
+      "height": 900,
+      "readyInMs": 749,
+      "samples": 198,
+      "seconds": 3.3,
+      "medianMs": 16.7,
+      "p95Ms": 18.7,
+      "over100ms": 0,
+      "updatesPerSecond": 60,
+      "ticksPerSecond": 60,
+      "maxSkewTicks": 0
+    },
+    {
+      "view": "player",
+      "width": 1440,
+      "height": 900,
+      "readyInMs": 468,
+      "samples": 199,
+      "seconds": 3.31,
+      "medianMs": 16.7,
+      "p95Ms": 18.7,
+      "over100ms": 0,
+      "updatesPerSecond": 60.2,
+      "ticksPerSecond": 60.2,
+      "maxSkewTicks": 0
+    },
+    {
+      "view": "canvas",
+      "width": 390,
+      "height": 844,
+      "readyInMs": 893,
+      "samples": 198,
+      "seconds": 3.31,
+      "medianMs": 16.7,
+      "p95Ms": 18.7,
+      "over100ms": 0,
+      "updatesPerSecond": 59.9,
+      "ticksPerSecond": 59.9,
+      "maxSkewTicks": 0
+    },
+    {
+      "view": "parallel",
+      "width": 390,
+      "height": 844,
+      "readyInMs": 734,
+      "samples": 198,
+      "seconds": 3.3,
+      "medianMs": 16.7,
+      "p95Ms": 18.7,
+      "over100ms": 0,
+      "updatesPerSecond": 60,
+      "ticksPerSecond": 60,
+      "maxSkewTicks": 0
+    },
+    {
+      "view": "player",
+      "width": 390,
+      "height": 844,
+      "readyInMs": 417,
+      "samples": 199,
+      "seconds": 3.31,
+      "medianMs": 16.7,
+      "p95Ms": 18.6,
+      "over100ms": 0,
+      "updatesPerSecond": 60.1,
+      "ticksPerSecond": 60.1,
+      "maxSkewTicks": 0
+    }
+  ]
+}

@@ -1,0 +1,4954 @@
+{
+  "source": "local",
+  "versions": [
+    {
+      "contract": {
+        "board": {
+          "want": [
+            "follow",
+            "exchange",
+            "light"
+          ],
+          "avoid": [],
+          "delay": 2,
+          "pace": "normal",
+          "bind": [
+            {
+              "op": "exchange",
+              "at": "K"
+            }
+          ],
+          "key": "K"
+        }
+      },
+      "no": 4,
+      "name": "两层路线",
+      "d": {
+        "path": "turn",
+        "stance": "chase",
+        "flame": "beacon",
+        "load": "open",
+        "crossing": "relay",
+        "main": "guide",
+        "side": [
+          "counter",
+          "echo"
+        ],
+        "form": "bond",
+        "cycle": "return",
+        "pact": "clean",
+        "story": "promise",
+        "foe": "both",
+        "terrain": "terrace",
+        "signal": "stage",
+        "sky": "dawn",
+        "hero": "courier",
+        "music": "strings",
+        "difficulty": "normal",
+        "lines": {
+          "sender": "夜澜",
+          "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+          "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+          "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+          "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+        },
+        "sigil": {
+          "version": 1,
+          "name": "迟影点灯",
+          "logic": {
+            "delay": 2,
+            "goals": [
+              "glow"
+            ],
+            "rules": [
+              [
+                "J",
+                "any",
+                "light",
+                "ally"
+              ],
+              [
+                "K",
+                "any",
+                "exchange",
+                "ally"
+              ],
+              [
+                "after",
+                "any",
+                "repeat",
+                "ally"
+              ]
+            ]
+          },
+          "rooms": [
+            {
+              "hero": 0,
+              "ally": 3,
+              "dock": 4,
+              "lit": 0,
+              "need": 2,
+              "marks": 24,
+              "witness": "K><JJ",
+              "limit": 9
+            },
+            {
+              "hero": 2,
+              "ally": 4,
+              "dock": 3,
+              "lit": 0,
+              "need": 2,
+              "marks": 26,
+              "witness": "<K<JJJ",
+              "limit": 10
+            },
+            {
+              "hero": 2,
+              "ally": 1,
+              "dock": 5,
+              "lit": 66,
+              "need": 2,
+              "marks": 25,
+              "witness": ">K<K>JJJ",
+              "limit": 12
+            }
+          ]
+        }
+      },
+      "source": "自动进化",
+      "at": 1797166802052,
+      "from": 3,
+      "round": 3,
+      "results": {
+        "stress": {
+          "total": 12,
+          "solvable": 11,
+          "low": 0,
+          "deep": 2,
+          "limited": 1,
+          "blind": 0,
+          "goal": 3,
+          "pair": 1,
+          "unsafe": 8
+        },
+        "total": 48,
+        "played": 42,
+        "clears": 42,
+        "passes": 100,
+        "careful": 6,
+        "novice": 6,
+        "spam": 0,
+        "paths": 2,
+        "endings": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "elite": [
+          "guide",
+          "counter",
+          "echo"
+        ],
+        "bonds": 42,
+        "spend": 18,
+        "forge": 18,
+        "returned": 41,
+        "signed": 30,
+        "fulfilled": 25,
+        "joint": 25,
+        "letters": 0,
+        "accepts": 0,
+        "delivered": 0,
+        "starts": 42,
+        "distinct": 8,
+        "damage": 28,
+        "falls": 0,
+        "median": 2704,
+        "frontier": 2,
+        "eye": {
+          "film": {
+            "hits": 1853,
+            "total": 1920,
+            "count": 40,
+            "percent": 97
+          },
+          "readable": 180,
+          "patches": 180,
+          "percent": 100,
+          "tenth": 5.52,
+          "lead": 92,
+          "shots": 4
+        },
+        "proof": {
+          "depth": [
+            "星台三段解法确实生效",
+            "保留终幕玩法",
+            "中途点灯",
+            "追逐落点",
+            "回折连印",
+            "渡灯",
+            "提前连印",
+            "双重反震",
+            "替换终幕玩法",
+            "同种子下时间与收益的取舍",
+            "跨关技能生效",
+            "新布局两种决策策略表现不同",
+            "至少八个新布局可用多步通过"
+          ],
+          "content": [
+            "完成朱弦的委托",
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随",
+            "同伴替身",
+            "定点与横扫交替"
+          ],
+          "level": [
+            "高台星砂",
+            "上下两路均可通关"
+          ],
+          "loop": [
+            "救援与绕行",
+            "铸铃与保留",
+            "继承后再次通关",
+            "押注与保留",
+            "工坊回礼生效并通关",
+            "星砂消耗与积存"
+          ],
+          "art": [
+            "背景分离达标",
+            "校准镜头中多数预警清晰",
+            "暗亮双边"
+          ]
+        },
+        "seeds": [
+          645,
+          662,
+          679,
+          696,
+          713,
+          730
+        ],
+        "wins": 30
+      }
+    },
+    {
+      "contract": {
+        "board": {
+          "want": [
+            "follow",
+            "exchange",
+            "light"
+          ],
+          "avoid": [],
+          "delay": 2,
+          "pace": "normal",
+          "bind": [
+            {
+              "op": "exchange",
+              "at": "K"
+            }
+          ],
+          "key": "K"
+        }
+      },
+      "no": 3,
+      "name": "玩法深度 × 游戏循环",
+      "d": {
+        "path": "turn",
+        "stance": "chase",
+        "flame": "beacon",
+        "load": "open",
+        "crossing": "relay",
+        "main": "guide",
+        "side": [
+          "counter",
+          "echo"
+        ],
+        "form": "bond",
+        "cycle": "return",
+        "pact": "clean",
+        "story": "promise",
+        "foe": "both",
+        "terrain": "bank",
+        "signal": "stage",
+        "sky": "dawn",
+        "hero": "courier",
+        "music": "strings",
+        "difficulty": "normal",
+        "lines": {
+          "sender": "夜澜",
+          "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+          "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+          "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+          "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+        },
+        "sigil": {
+          "version": 1,
+          "name": "迟影点灯",
+          "logic": {
+            "delay": 2,
+            "goals": [
+              "glow"
+            ],
+            "rules": [
+              [
+                "J",
+                "any",
+                "light",
+                "ally"
+              ],
+              [
+                "K",
+                "any",
+                "exchange",
+                "ally"
+              ],
+              [
+                "after",
+                "any",
+                "repeat",
+                "ally"
+              ]
+            ]
+          },
+          "rooms": [
+            {
+              "hero": 0,
+              "ally": 3,
+              "dock": 4,
+              "lit": 0,
+              "need": 2,
+              "marks": 24,
+              "witness": "K><JJ",
+              "limit": 9
+            },
+            {
+              "hero": 2,
+              "ally": 4,
+              "dock": 3,
+              "lit": 0,
+              "need": 2,
+              "marks": 26,
+              "witness": "<K<JJJ",
+              "limit": 10
+            },
+            {
+              "hero": 2,
+              "ally": 1,
+              "dock": 5,
+              "lit": 66,
+              "need": 2,
+              "marks": 25,
+              "witness": ">K<K>JJJ",
+              "limit": 12
+            }
+          ]
+        }
+      },
+      "source": "自动进化",
+      "at": 1797166801881,
+      "from": 2,
+      "round": 2,
+      "results": {
+        "stress": {
+          "total": 12,
+          "solvable": 11,
+          "low": 1,
+          "deep": 3,
+          "limited": 1,
+          "blind": 0,
+          "goal": 1,
+          "pair": 1,
+          "unsafe": 9
+        },
+        "total": 48,
+        "played": 42,
+        "clears": 42,
+        "passes": 100,
+        "careful": 6,
+        "novice": 6,
+        "spam": 0,
+        "paths": 2,
+        "endings": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "elite": [
+          "guide",
+          "counter",
+          "echo"
+        ],
+        "bonds": 42,
+        "spend": 18,
+        "forge": 18,
+        "returned": 41,
+        "signed": 30,
+        "fulfilled": 25,
+        "joint": 25,
+        "letters": 0,
+        "accepts": 0,
+        "delivered": 0,
+        "starts": 42,
+        "distinct": 8,
+        "damage": 25,
+        "falls": 0,
+        "median": 2411,
+        "frontier": 2,
+        "eye": {
+          "film": {
+            "hits": 1853,
+            "total": 1920,
+            "count": 40,
+            "percent": 97
+          },
+          "readable": 180,
+          "patches": 180,
+          "percent": 100,
+          "tenth": 5.52,
+          "lead": 92,
+          "shots": 4
+        },
+        "proof": {
+          "depth": [
+            "星台三段解法确实生效",
+            "保留终幕玩法",
+            "中途点灯",
+            "追逐落点",
+            "回折连印",
+            "渡灯",
+            "提前连印",
+            "双重反震",
+            "替换终幕玩法",
+            "同种子下时间与收益的取舍",
+            "跨关技能生效",
+            "新布局需要组合两项星术的最短解",
+            "至少八个新布局可用多步通过"
+          ],
+          "content": [
+            "完成朱弦的委托",
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随",
+            "同伴替身",
+            "定点与横扫交替"
+          ],
+          "level": [],
+          "loop": [
+            "救援与绕行",
+            "铸铃与保留",
+            "继承后再次通关",
+            "押注与保留",
+            "工坊回礼生效并通关",
+            "星砂消耗与积存"
+          ],
+          "art": [
+            "背景分离达标",
+            "校准镜头中多数预警清晰",
+            "暗亮双边"
+          ]
+        },
+        "seeds": [
+          488,
+          505,
+          522,
+          539,
+          556,
+          573
+        ],
+        "wins": 28
+      }
+    },
+    {
+      "contract": {
+        "board": {
+          "want": [
+            "follow",
+            "exchange",
+            "light"
+          ],
+          "avoid": [],
+          "delay": 2,
+          "pace": "normal",
+          "bind": [
+            {
+              "op": "exchange",
+              "at": "K"
+            }
+          ],
+          "key": "K"
+        }
+      },
+      "no": 2,
+      "name": "剧情与生态 × 视觉反馈",
+      "d": {
+        "path": "straight",
+        "stance": "wait",
+        "flame": "free",
+        "load": "open",
+        "crossing": "relay",
+        "main": "guide",
+        "side": [
+          "counter",
+          "echo"
+        ],
+        "form": "basic",
+        "cycle": "simple",
+        "pact": "off",
+        "story": "promise",
+        "foe": "both",
+        "terrain": "bank",
+        "signal": "stage",
+        "sky": "dawn",
+        "hero": "courier",
+        "music": "strings",
+        "difficulty": "normal",
+        "lines": {
+          "sender": "夜澜",
+          "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+          "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+          "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+          "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+        },
+        "sigil": {
+          "version": 1,
+          "name": "迟影点灯",
+          "logic": {
+            "delay": 2,
+            "goals": [
+              "glow"
+            ],
+            "rules": [
+              [
+                "J",
+                "any",
+                "light",
+                "ally"
+              ],
+              [
+                "K",
+                "any",
+                "exchange",
+                "ally"
+              ],
+              [
+                "after",
+                "any",
+                "repeat",
+                "ally"
+              ]
+            ]
+          },
+          "rooms": [
+            {
+              "hero": 0,
+              "ally": 3,
+              "dock": 4,
+              "lit": 0,
+              "need": 2,
+              "marks": 24,
+              "witness": "K><JJ",
+              "limit": 9
+            },
+            {
+              "hero": 2,
+              "ally": 4,
+              "dock": 3,
+              "lit": 0,
+              "need": 2,
+              "marks": 26,
+              "witness": "<K<JJJ",
+              "limit": 10
+            },
+            {
+              "hero": 2,
+              "ally": 1,
+              "dock": 5,
+              "lit": 66,
+              "need": 2,
+              "marks": 25,
+              "witness": ">K<K>JJJ",
+              "limit": 12
+            }
+          ]
+        }
+      },
+      "source": "自动进化",
+      "at": 1797166801710,
+      "from": 1,
+      "round": 1,
+      "results": {
+        "stress": {
+          "total": 12,
+          "solvable": 11,
+          "low": 1,
+          "deep": 5,
+          "limited": 1,
+          "blind": 1,
+          "goal": 3,
+          "pair": 0,
+          "unsafe": 7
+        },
+        "total": 48,
+        "played": 42,
+        "clears": 42,
+        "passes": 100,
+        "careful": 6,
+        "novice": 6,
+        "spam": 0,
+        "paths": 2,
+        "endings": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "elite": [
+          "guide",
+          "counter",
+          "echo"
+        ],
+        "bonds": 0,
+        "spend": 0,
+        "forge": 0,
+        "returned": 0,
+        "signed": 0,
+        "fulfilled": 0,
+        "joint": 0,
+        "letters": 0,
+        "accepts": 0,
+        "delivered": 0,
+        "starts": 0,
+        "distinct": 3,
+        "damage": 22,
+        "falls": 0,
+        "median": 2409,
+        "frontier": 0,
+        "eye": {
+          "film": {
+            "hits": 1847,
+            "total": 1920,
+            "count": 40,
+            "percent": 96
+          },
+          "readable": 135,
+          "patches": 135,
+          "percent": 100,
+          "tenth": 5.32,
+          "lead": 92,
+          "shots": 3
+        },
+        "proof": {
+          "depth": [
+            "星台三段解法确实生效",
+            "新布局需要组合两项星术的最短解",
+            "新布局两种决策策略表现不同",
+            "至少八个新布局可用多步通过"
+          ],
+          "content": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随",
+            "同伴替身",
+            "定点与横扫交替"
+          ],
+          "level": [],
+          "loop": [
+            "救援与绕行"
+          ],
+          "art": [
+            "背景分离达标",
+            "校准镜头中多数预警清晰",
+            "暗亮双边"
+          ]
+        },
+        "seeds": [
+          331,
+          348,
+          365,
+          382,
+          399,
+          416
+        ],
+        "wins": 13
+      }
+    },
+    {
+      "contract": {
+        "board": {
+          "want": [
+            "follow",
+            "exchange",
+            "light"
+          ],
+          "avoid": [],
+          "delay": 2,
+          "pace": "normal",
+          "bind": [
+            {
+              "op": "exchange",
+              "at": "K"
+            }
+          ],
+          "key": "K"
+        }
+      },
+      "no": 1,
+      "name": "首个合成版",
+      "d": {
+        "path": "straight",
+        "stance": "wait",
+        "flame": "free",
+        "load": "open",
+        "crossing": "relay",
+        "main": "guide",
+        "side": [
+          "counter",
+          "echo"
+        ],
+        "form": "basic",
+        "cycle": "simple",
+        "pact": "off",
+        "story": "aid",
+        "foe": "moth",
+        "terrain": "bank",
+        "signal": "plain",
+        "sky": "dawn",
+        "hero": "courier",
+        "music": "strings",
+        "difficulty": "normal",
+        "lines": {
+          "sender": "夜澜",
+          "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+          "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+          "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+          "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+        },
+        "sigil": {
+          "version": 1,
+          "name": "迟影点灯",
+          "logic": {
+            "delay": 2,
+            "goals": [
+              "glow"
+            ],
+            "rules": [
+              [
+                "J",
+                "any",
+                "light",
+                "ally"
+              ],
+              [
+                "K",
+                "any",
+                "exchange",
+                "ally"
+              ],
+              [
+                "after",
+                "any",
+                "repeat",
+                "ally"
+              ]
+            ]
+          },
+          "rooms": [
+            {
+              "hero": 0,
+              "ally": 3,
+              "dock": 4,
+              "lit": 0,
+              "need": 2,
+              "marks": 24,
+              "witness": "K><JJ",
+              "limit": 9
+            },
+            {
+              "hero": 2,
+              "ally": 4,
+              "dock": 3,
+              "lit": 0,
+              "need": 2,
+              "marks": 26,
+              "witness": "<K<JJJ",
+              "limit": 10
+            },
+            {
+              "hero": 2,
+              "ally": 1,
+              "dock": 5,
+              "lit": 66,
+              "need": 2,
+              "marks": 25,
+              "witness": ">K<K>JJJ",
+              "limit": 12
+            }
+          ]
+        }
+      },
+      "source": "制作",
+      "at": 1797166801197,
+      "from": 0,
+      "results": {
+        "stress": {
+          "total": 12,
+          "solvable": 9,
+          "low": 0,
+          "deep": 3,
+          "limited": 3,
+          "blind": 0,
+          "goal": 2,
+          "pair": 0,
+          "unsafe": 7
+        },
+        "total": 48,
+        "played": 42,
+        "clears": 42,
+        "passes": 100,
+        "careful": 6,
+        "novice": 6,
+        "spam": 0,
+        "paths": 2,
+        "endings": [
+          "灯火相随",
+          "独行过海"
+        ],
+        "elite": [
+          "guide",
+          "counter",
+          "echo"
+        ],
+        "bonds": 0,
+        "spend": 0,
+        "forge": 0,
+        "returned": 0,
+        "signed": 0,
+        "fulfilled": 0,
+        "joint": 0,
+        "letters": 0,
+        "accepts": 0,
+        "delivered": 0,
+        "starts": 0,
+        "distinct": 2,
+        "damage": 15,
+        "falls": 0,
+        "median": 2393,
+        "frontier": 0,
+        "eye": {
+          "film": {
+            "hits": 39,
+            "total": 1152,
+            "count": 24,
+            "percent": 3
+          },
+          "readable": 28,
+          "patches": 135,
+          "percent": 21,
+          "tenth": 1.3,
+          "lead": 74,
+          "shots": 3
+        },
+        "proof": {
+          "depth": [
+            "星台三段解法确实生效",
+            "新布局需要组合两项星术的最短解",
+            "新布局两种决策策略表现不同",
+            "至少八个新布局可用多步通过"
+          ],
+          "content": [
+            "灯火相随",
+            "独行过海",
+            "同伴替身"
+          ],
+          "level": [],
+          "loop": [
+            "救援与绕行"
+          ],
+          "art": []
+        },
+        "seeds": [
+          174,
+          191,
+          208,
+          225,
+          242,
+          259
+        ],
+        "wins": 8
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "no": 3,
+      "focus": "level",
+      "from": 3,
+      "agenda": [
+        "level",
+        "depth"
+      ],
+      "origin": "自动诊断",
+      "diagnosis": "已证实 0 项路线特征，累计坠落 0 次。",
+      "candidates": [
+        {
+          "name": "当前版",
+          "why": "同场景对照，不改设计。",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K><JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>JJJ",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 10,
+              "low": 1,
+              "deep": 2,
+              "limited": 2,
+              "blind": 0,
+              "goal": 1,
+              "pair": 2,
+              "unsafe": 6
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 21,
+            "signed": 15,
+            "fulfilled": 15,
+            "joint": 15,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 7,
+            "damage": 9,
+            "falls": 0,
+            "median": 2415,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "替换终幕玩法",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              583,
+              600,
+              617
+            ],
+            "wins": 27
+          },
+          "benefit": [],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "两层路线",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "terrace",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K><JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>JJJ",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "why": "把额外收益放在高处，让主线通行和额外探索都有代价。",
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 10,
+              "low": 1,
+              "deep": 2,
+              "limited": 2,
+              "blind": 0,
+              "goal": 1,
+              "pair": 2,
+              "unsafe": 6
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 20,
+            "signed": 15,
+            "fulfilled": 15,
+            "joint": 14,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 7,
+            "damage": 10,
+            "falls": 0,
+            "median": 2426,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "替换终幕玩法",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [
+                "高台星砂",
+                "上下两路均可通关"
+              ],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              583,
+              600,
+              617
+            ],
+            "wins": 29
+          },
+          "benefit": [
+            "level"
+          ],
+          "loss": [],
+          "blocked": []
+        }
+      ],
+      "best": 1,
+      "check": [
+        {
+          "stress": {
+            "total": 12,
+            "solvable": 11,
+            "low": 0,
+            "deep": 2,
+            "limited": 1,
+            "blind": 0,
+            "goal": 3,
+            "pair": 1,
+            "unsafe": 8
+          },
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 42,
+          "spend": 18,
+          "forge": 18,
+          "returned": 42,
+          "signed": 30,
+          "fulfilled": 25,
+          "joint": 25,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 42,
+          "distinct": 8,
+          "damage": 23,
+          "falls": 0,
+          "median": 2418,
+          "frontier": 2,
+          "eye": {
+            "film": {
+              "hits": 1853,
+              "total": 1920,
+              "count": 40,
+              "percent": 97
+            },
+            "readable": 180,
+            "patches": 180,
+            "percent": 100,
+            "tenth": 5.52,
+            "lead": 92,
+            "shots": 4
+          },
+          "proof": {
+            "depth": [
+              "星台三段解法确实生效",
+              "保留终幕玩法",
+              "中途点灯",
+              "追逐落点",
+              "回折连印",
+              "渡灯",
+              "提前连印",
+              "双重反震",
+              "替换终幕玩法",
+              "同种子下时间与收益的取舍",
+              "跨关技能生效",
+              "新布局两种决策策略表现不同",
+              "至少八个新布局可用多步通过"
+            ],
+            "content": [
+              "完成朱弦的委托",
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [],
+            "loop": [
+              "救援与绕行",
+              "铸铃与保留",
+              "继承后再次通关",
+              "押注与保留",
+              "工坊回礼生效并通关",
+              "星砂消耗与积存"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            645,
+            662,
+            679,
+            696,
+            713,
+            730
+          ],
+          "wins": 28
+        },
+        {
+          "stress": {
+            "total": 12,
+            "solvable": 11,
+            "low": 0,
+            "deep": 2,
+            "limited": 1,
+            "blind": 0,
+            "goal": 3,
+            "pair": 1,
+            "unsafe": 8
+          },
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 42,
+          "spend": 18,
+          "forge": 18,
+          "returned": 41,
+          "signed": 30,
+          "fulfilled": 25,
+          "joint": 25,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 42,
+          "distinct": 8,
+          "damage": 28,
+          "falls": 0,
+          "median": 2704,
+          "frontier": 2,
+          "eye": {
+            "film": {
+              "hits": 1853,
+              "total": 1920,
+              "count": 40,
+              "percent": 97
+            },
+            "readable": 180,
+            "patches": 180,
+            "percent": 100,
+            "tenth": 5.52,
+            "lead": 92,
+            "shots": 4
+          },
+          "proof": {
+            "depth": [
+              "星台三段解法确实生效",
+              "保留终幕玩法",
+              "中途点灯",
+              "追逐落点",
+              "回折连印",
+              "渡灯",
+              "提前连印",
+              "双重反震",
+              "替换终幕玩法",
+              "同种子下时间与收益的取舍",
+              "跨关技能生效",
+              "新布局两种决策策略表现不同",
+              "至少八个新布局可用多步通过"
+            ],
+            "content": [
+              "完成朱弦的委托",
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [
+              "高台星砂",
+              "上下两路均可通关"
+            ],
+            "loop": [
+              "救援与绕行",
+              "铸铃与保留",
+              "继承后再次通关",
+              "押注与保留",
+              "工坊回礼生效并通关",
+              "星砂消耗与积存"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            645,
+            662,
+            679,
+            696,
+            713,
+            730
+          ],
+          "wins": 30
+        }
+      ],
+      "sessions": 0,
+      "broken": 0,
+      "gate": "ready",
+      "tests": 290,
+      "targets": [
+        "map",
+        "guide",
+        "counter",
+        "echo"
+      ],
+      "reason": "关卡路线通过独立场景复验。",
+      "proof": {
+        "ok": true,
+        "runs": 20,
+        "clears": 8,
+        "trivial": 0,
+        "story": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "reachable": 6,
+        "problems": [],
+        "proofs": [
+          "keeper/17/13oyxq",
+          "trader/17/1yj04cl",
+          "saver/17/f8qqou",
+          "artist/17/iqug6j",
+          "keeper/59/o4zgw9",
+          "trader/59/i1cklz",
+          "saver/59/1h0goe4",
+          "artist/59/1q103ig"
+        ]
+      },
+      "accepted": 4
+    },
+    {
+      "no": 2,
+      "focus": "depth",
+      "from": 2,
+      "agenda": [
+        "depth",
+        "loop"
+      ],
+      "origin": "自动诊断",
+      "diagnosis": "现有脚本尚未证明快慢打法之间存在收益取舍。",
+      "candidates": [
+        {
+          "name": "当前版",
+          "why": "同场景对照，不改设计。",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K><JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>JJJ",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 12,
+              "low": 0,
+              "deep": 4,
+              "limited": 0,
+              "blind": 0,
+              "goal": 3,
+              "pair": 0,
+              "unsafe": 9
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 3,
+            "damage": 6,
+            "falls": 0,
+            "median": 2369,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 1880,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "新布局需要组合两项星术的最短解",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 12
+          },
+          "benefit": [],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "星台改写 1",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ],
+                  [
+                    "walk",
+                    "rim",
+                    "flip",
+                    "past"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "JK>>>",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>J<J",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "why": "保留三段布局和目标，改写触发条件或效果。用独立新布局检查可解性与策略差异。",
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 12,
+              "low": 0,
+              "deep": 3,
+              "limited": 0,
+              "blind": 0,
+              "goal": 4,
+              "pair": 0,
+              "unsafe": 8
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 3,
+            "damage": 6,
+            "falls": 0,
+            "median": 2369,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 1880,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "新布局需要组合两项星术的最短解",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 12
+          },
+          "benefit": [],
+          "loss": [],
+          "blocked": [
+            "未验证出新增收益"
+          ]
+        },
+        {
+          "name": "星台改写 2",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "镜海引渡",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "opposite"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K<<JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "K>K>JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">>JJ>><<J",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "why": "保留三段布局和目标，改写触发条件或效果。用独立新布局检查可解性与策略差异。",
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 9,
+              "low": 0,
+              "deep": 1,
+              "limited": 3,
+              "blind": 0,
+              "goal": 3,
+              "pair": 0,
+              "unsafe": 6
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 3,
+            "damage": 6,
+            "falls": 0,
+            "median": 2405,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 1880,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 11
+          },
+          "benefit": [],
+          "loss": [
+            "depth"
+          ],
+          "blocked": [
+            "独立星台布局的通路复验变差",
+            "需要两项星术的最短解减少",
+            "玩法深度证据减少",
+            "未验证出新增收益"
+          ]
+        },
+        {
+          "name": "玩法深度 · 局部",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "link",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K><JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>JJJ",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "why": "检验连技、关卡变式与终幕换手能否产生不同解法。",
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 12,
+              "low": 0,
+              "deep": 4,
+              "limited": 0,
+              "blind": 0,
+              "goal": 3,
+              "pair": 0,
+              "unsafe": 9
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 9,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 5,
+            "damage": 2,
+            "falls": 0,
+            "median": 1919,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1880,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "同种子下时间与收益的取舍",
+                "新布局需要组合两项星术的最短解",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 17
+          },
+          "benefit": [
+            "depth",
+            "loop"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "连技与接力",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "bond",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K><JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>JJJ",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "why": "检验连技、关卡变式与终幕换手能否产生不同解法。",
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 12,
+              "low": 0,
+              "deep": 4,
+              "limited": 0,
+              "blind": 0,
+              "goal": 3,
+              "pair": 0,
+              "unsafe": 9
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 5,
+            "damage": 14,
+            "falls": 0,
+            "median": 2428,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1880,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "替换终幕玩法",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效",
+                "新布局需要组合两项星术的最短解",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 23
+          },
+          "benefit": [
+            "depth",
+            "loop"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "玩法深度 × 游戏循环",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K><JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>JJJ",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "why": "检验连技、关卡变式与终幕换手能否产生不同解法。比较铸铃、押注与留存，确认继承奖励能带进下一局并再次通关。",
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 12,
+              "low": 0,
+              "deep": 4,
+              "limited": 0,
+              "blind": 0,
+              "goal": 3,
+              "pair": 0,
+              "unsafe": 9
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 21,
+            "signed": 15,
+            "fulfilled": 12,
+            "joint": 12,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 7,
+            "damage": 14,
+            "falls": 0,
+            "median": 2431,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "替换终幕玩法",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效",
+                "新布局需要组合两项星术的最短解",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 28
+          },
+          "benefit": [
+            "depth",
+            "loop",
+            "content"
+          ],
+          "loss": [],
+          "blocked": []
+        }
+      ],
+      "best": 5,
+      "check": [
+        {
+          "stress": {
+            "total": 12,
+            "solvable": 11,
+            "low": 1,
+            "deep": 3,
+            "limited": 1,
+            "blind": 0,
+            "goal": 1,
+            "pair": 1,
+            "unsafe": 9
+          },
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 0,
+          "spend": 0,
+          "forge": 0,
+          "returned": 0,
+          "signed": 0,
+          "fulfilled": 0,
+          "joint": 0,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 0,
+          "distinct": 3,
+          "damage": 22,
+          "falls": 0,
+          "median": 2386,
+          "frontier": 0,
+          "eye": {
+            "film": {
+              "hits": 1847,
+              "total": 1920,
+              "count": 40,
+              "percent": 96
+            },
+            "readable": 135,
+            "patches": 135,
+            "percent": 100,
+            "tenth": 5.32,
+            "lead": 92,
+            "shots": 3
+          },
+          "proof": {
+            "depth": [
+              "星台三段解法确实生效",
+              "新布局需要组合两项星术的最短解",
+              "至少八个新布局可用多步通过"
+            ],
+            "content": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [],
+            "loop": [
+              "救援与绕行"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            488,
+            505,
+            522,
+            539,
+            556,
+            573
+          ],
+          "wins": 12
+        },
+        {
+          "stress": {
+            "total": 12,
+            "solvable": 11,
+            "low": 1,
+            "deep": 3,
+            "limited": 1,
+            "blind": 0,
+            "goal": 1,
+            "pair": 1,
+            "unsafe": 9
+          },
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 42,
+          "spend": 18,
+          "forge": 18,
+          "returned": 41,
+          "signed": 30,
+          "fulfilled": 25,
+          "joint": 25,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 42,
+          "distinct": 8,
+          "damage": 25,
+          "falls": 0,
+          "median": 2411,
+          "frontier": 2,
+          "eye": {
+            "film": {
+              "hits": 1853,
+              "total": 1920,
+              "count": 40,
+              "percent": 97
+            },
+            "readable": 180,
+            "patches": 180,
+            "percent": 100,
+            "tenth": 5.52,
+            "lead": 92,
+            "shots": 4
+          },
+          "proof": {
+            "depth": [
+              "星台三段解法确实生效",
+              "保留终幕玩法",
+              "中途点灯",
+              "追逐落点",
+              "回折连印",
+              "渡灯",
+              "提前连印",
+              "双重反震",
+              "替换终幕玩法",
+              "同种子下时间与收益的取舍",
+              "跨关技能生效",
+              "新布局需要组合两项星术的最短解",
+              "至少八个新布局可用多步通过"
+            ],
+            "content": [
+              "完成朱弦的委托",
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [],
+            "loop": [
+              "救援与绕行",
+              "铸铃与保留",
+              "继承后再次通关",
+              "押注与保留",
+              "工坊回礼生效并通关",
+              "星砂消耗与积存"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            488,
+            505,
+            522,
+            539,
+            556,
+            573
+          ],
+          "wins": 28
+        }
+      ],
+      "sessions": 0,
+      "broken": 0,
+      "gate": "ready",
+      "tests": 323,
+      "targets": [
+        "echo",
+        "counter",
+        "guide",
+        "mix",
+        "quest",
+        "cast",
+        "visual"
+      ],
+      "reason": "玩法深度、游戏循环、剧情与生态通过独立场景复验。",
+      "proof": {
+        "ok": true,
+        "runs": 20,
+        "clears": 8,
+        "trivial": 0,
+        "story": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "reachable": 6,
+        "problems": [],
+        "proofs": [
+          "keeper/17/153k4ql",
+          "trader/17/1ljldca",
+          "saver/17/nnw2ze",
+          "artist/17/wvy8gv",
+          "keeper/59/10okba2",
+          "trader/59/za9t3y",
+          "saver/59/nr623q",
+          "artist/59/14olf4m"
+        ]
+      },
+      "accepted": 3
+    },
+    {
+      "no": 1,
+      "focus": "content",
+      "from": 1,
+      "agenda": [
+        "content",
+        "art"
+      ],
+      "origin": "需求",
+      "diagnosis": "已有 2 个结局，2 条章节路径。",
+      "candidates": [
+        {
+          "name": "当前版",
+          "why": "同场景对照，不改设计。",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "aid",
+            "foe": "moth",
+            "terrain": "bank",
+            "signal": "plain",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K><JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>JJJ",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 9,
+              "low": 0,
+              "deep": 1,
+              "limited": 3,
+              "blind": 0,
+              "goal": 1,
+              "pair": 0,
+              "unsafe": 8
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "灯火相随",
+              "独行过海"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 2,
+            "damage": 7,
+            "falls": 0,
+            "median": 2412,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 32,
+                "total": 1152,
+                "count": 24,
+                "percent": 3
+              },
+              "readable": 35,
+              "patches": 135,
+              "percent": 26,
+              "tenth": 1.1,
+              "lead": 74,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "灯火相随",
+                "独行过海",
+                "同伴替身"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": []
+            },
+            "seeds": [
+              269,
+              286,
+              303
+            ],
+            "wins": 7
+          },
+          "benefit": [],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "救援与约定",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "plain",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K><JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>JJJ",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "why": "给同伴一条可错过的救援线，核对两类小怪和不同结局。",
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 9,
+              "low": 0,
+              "deep": 1,
+              "limited": 3,
+              "blind": 0,
+              "goal": 1,
+              "pair": 0,
+              "unsafe": 8
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 3,
+            "damage": 7,
+            "falls": 0,
+            "median": 2413,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 72,
+                "total": 1920,
+                "count": 40,
+                "percent": 4
+              },
+              "readable": 35,
+              "patches": 135,
+              "percent": 26,
+              "tenth": 1.1,
+              "lead": 74,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": []
+            },
+            "seeds": [
+              269,
+              286,
+              303
+            ],
+            "wins": 9
+          },
+          "benefit": [
+            "content"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "剧情与生态 × 视觉反馈",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K><JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>JJJ",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "why": "给同伴一条可错过的救援线，核对两类小怪和不同结局。为相近底色补双边提示、形状和提前预警，在固定实机镜头中核对轮廓遮挡。",
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 9,
+              "low": 0,
+              "deep": 1,
+              "limited": 3,
+              "blind": 0,
+              "goal": 1,
+              "pair": 0,
+              "unsafe": 8
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 3,
+            "damage": 7,
+            "falls": 0,
+            "median": 2413,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 1880,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              269,
+              286,
+              303
+            ],
+            "wins": 11
+          },
+          "benefit": [
+            "content",
+            "art"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "焦点与预警",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "aid",
+            "foe": "moth",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "strings",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            },
+            "sigil": {
+              "version": 1,
+              "name": "迟影点灯",
+              "logic": {
+                "delay": 2,
+                "goals": [
+                  "glow"
+                ],
+                "rules": [
+                  [
+                    "J",
+                    "any",
+                    "light",
+                    "ally"
+                  ],
+                  [
+                    "K",
+                    "any",
+                    "exchange",
+                    "ally"
+                  ],
+                  [
+                    "after",
+                    "any",
+                    "repeat",
+                    "ally"
+                  ]
+                ]
+              },
+              "rooms": [
+                {
+                  "hero": 0,
+                  "ally": 3,
+                  "dock": 4,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 24,
+                  "witness": "K><JJ",
+                  "limit": 9
+                },
+                {
+                  "hero": 2,
+                  "ally": 4,
+                  "dock": 3,
+                  "lit": 0,
+                  "need": 2,
+                  "marks": 26,
+                  "witness": "<K<JJJ",
+                  "limit": 10
+                },
+                {
+                  "hero": 2,
+                  "ally": 1,
+                  "dock": 5,
+                  "lit": 66,
+                  "need": 2,
+                  "marks": 25,
+                  "witness": ">K<K>JJJ",
+                  "limit": 12
+                }
+              ]
+            }
+          },
+          "why": "为相近底色补双边提示、形状和提前预警，在固定实机镜头中核对轮廓遮挡。",
+          "sample": {
+            "stress": {
+              "total": 12,
+              "solvable": 9,
+              "low": 0,
+              "deep": 1,
+              "limited": 3,
+              "blind": 0,
+              "goal": 1,
+              "pair": 0,
+              "unsafe": 8
+            },
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "灯火相随",
+              "独行过海"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 2,
+            "damage": 7,
+            "falls": 0,
+            "median": 2412,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 1138,
+                "total": 1152,
+                "count": 24,
+                "percent": 99
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "星台三段解法确实生效",
+                "新布局两种决策策略表现不同",
+                "至少八个新布局可用多步通过"
+              ],
+              "content": [
+                "灯火相随",
+                "独行过海",
+                "同伴替身"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              269,
+              286,
+              303
+            ],
+            "wins": 9
+          },
+          "benefit": [
+            "art"
+          ],
+          "loss": [],
+          "blocked": []
+        }
+      ],
+      "best": 2,
+      "check": [
+        {
+          "stress": {
+            "total": 12,
+            "solvable": 11,
+            "low": 1,
+            "deep": 5,
+            "limited": 1,
+            "blind": 1,
+            "goal": 3,
+            "pair": 0,
+            "unsafe": 7
+          },
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "灯火相随",
+            "独行过海"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 0,
+          "spend": 0,
+          "forge": 0,
+          "returned": 0,
+          "signed": 0,
+          "fulfilled": 0,
+          "joint": 0,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 0,
+          "distinct": 2,
+          "damage": 22,
+          "falls": 0,
+          "median": 2408,
+          "frontier": 0,
+          "eye": {
+            "film": {
+              "hits": 39,
+              "total": 1152,
+              "count": 24,
+              "percent": 3
+            },
+            "readable": 28,
+            "patches": 135,
+            "percent": 21,
+            "tenth": 1.3,
+            "lead": 74,
+            "shots": 3
+          },
+          "proof": {
+            "depth": [
+              "星台三段解法确实生效",
+              "新布局需要组合两项星术的最短解",
+              "新布局两种决策策略表现不同",
+              "至少八个新布局可用多步通过"
+            ],
+            "content": [
+              "灯火相随",
+              "独行过海",
+              "同伴替身"
+            ],
+            "level": [],
+            "loop": [
+              "救援与绕行"
+            ],
+            "art": []
+          },
+          "seeds": [
+            331,
+            348,
+            365,
+            382,
+            399,
+            416
+          ],
+          "wins": 8
+        },
+        {
+          "stress": {
+            "total": 12,
+            "solvable": 11,
+            "low": 1,
+            "deep": 5,
+            "limited": 1,
+            "blind": 1,
+            "goal": 3,
+            "pair": 0,
+            "unsafe": 7
+          },
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 0,
+          "spend": 0,
+          "forge": 0,
+          "returned": 0,
+          "signed": 0,
+          "fulfilled": 0,
+          "joint": 0,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 0,
+          "distinct": 3,
+          "damage": 22,
+          "falls": 0,
+          "median": 2409,
+          "frontier": 0,
+          "eye": {
+            "film": {
+              "hits": 1847,
+              "total": 1920,
+              "count": 40,
+              "percent": 96
+            },
+            "readable": 135,
+            "patches": 135,
+            "percent": 100,
+            "tenth": 5.32,
+            "lead": 92,
+            "shots": 3
+          },
+          "proof": {
+            "depth": [
+              "星台三段解法确实生效",
+              "新布局需要组合两项星术的最短解",
+              "新布局两种决策策略表现不同",
+              "至少八个新布局可用多步通过"
+            ],
+            "content": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [],
+            "loop": [
+              "救援与绕行"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            331,
+            348,
+            365,
+            382,
+            399,
+            416
+          ],
+          "wins": 13
+        }
+      ],
+      "sessions": 0,
+      "broken": 0,
+      "gate": "ready",
+      "tests": 212,
+      "targets": [
+        "narrative",
+        "cast",
+        "enemies",
+        "guide",
+        "counter",
+        "echo",
+        "visual",
+        "sound"
+      ],
+      "reason": "剧情与生态、视觉反馈通过独立场景复验。",
+      "proof": {
+        "ok": true,
+        "runs": 20,
+        "clears": 8,
+        "trivial": 0,
+        "story": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "reachable": 6,
+        "problems": [],
+        "proofs": [
+          "keeper/17/fonfqz",
+          "trader/17/kzlidz",
+          "saver/17/nbmlhu",
+          "artist/17/1vj8nbw",
+          "keeper/59/1j5yd2u",
+          "trader/59/1uzawle",
+          "saver/59/482y5n",
+          "artist/59/pbkjob"
+        ]
+      },
+      "accepted": 2
+    }
+  ],
+  "lab": {
+    "intent": {
+      "want": [
+        "follow",
+        "exchange",
+        "light"
+      ],
+      "avoid": [],
+      "delay": 2,
+      "pace": "normal",
+      "bind": [
+        {
+          "op": "exchange",
+          "at": "K"
+        }
+      ],
+      "key": "K"
+    },
+    "seed": 12,
+    "generation": 1,
+    "brief": "做一个叫《迟影渡口》的云海冒险。灯灵慢我两步，按 K 和它换位，点亮金环。想让玩家决定要不要救下阿璃。",
+    "options": [
+      {
+        "version": 1,
+        "name": "迟影点灯",
+        "logic": {
+          "delay": 2,
+          "goals": [
+            "glow"
+          ],
+          "rules": [
+            [
+              "J",
+              "any",
+              "light",
+              "ally"
+            ],
+            [
+              "K",
+              "any",
+              "exchange",
+              "ally"
+            ],
+            [
+              "after",
+              "any",
+              "repeat",
+              "ally"
+            ]
+          ]
+        },
+        "rooms": [
+          {
+            "hero": 0,
+            "ally": 3,
+            "dock": 4,
+            "lit": 0,
+            "need": 2,
+            "marks": 24,
+            "witness": "K><JJ",
+            "limit": 9
+          },
+          {
+            "hero": 2,
+            "ally": 4,
+            "dock": 3,
+            "lit": 0,
+            "need": 2,
+            "marks": 26,
+            "witness": "<K<JJJ",
+            "limit": 10
+          },
+          {
+            "hero": 2,
+            "ally": 1,
+            "dock": 5,
+            "lit": 66,
+            "need": 2,
+            "marks": 25,
+            "witness": ">K<K>JJJ",
+            "limit": 12
+          }
+        ]
+      },
+      {
+        "version": 1,
+        "name": "镜海引渡",
+        "logic": {
+          "delay": 2,
+          "goals": [
+            "glow",
+            "guide"
+          ],
+          "rules": [
+            [
+              "J",
+              "any",
+              "light",
+              "mirror"
+            ],
+            [
+              "K",
+              "any",
+              "exchange",
+              "ally"
+            ],
+            [
+              "after",
+              "any",
+              "repeat",
+              "ally"
+            ]
+          ]
+        },
+        "rooms": [
+          {
+            "hero": 6,
+            "ally": 2,
+            "dock": 1,
+            "lit": 8,
+            "need": 2,
+            "marks": 33,
+            "witness": "JK<J<",
+            "limit": 9
+          },
+          {
+            "hero": 4,
+            "ally": 3,
+            "dock": 5,
+            "lit": 0,
+            "need": 2,
+            "marks": 18,
+            "witness": ">K<KJKJ",
+            "limit": 11
+          },
+          {
+            "hero": 4,
+            "ally": 3,
+            "dock": 1,
+            "lit": 4,
+            "need": 3,
+            "marks": 66,
+            "witness": ">J<<<<<J",
+            "limit": 12
+          }
+        ]
+      },
+      {
+        "version": 1,
+        "name": "踏潮明灭",
+        "logic": {
+          "delay": 2,
+          "goals": [
+            "glow",
+            "guide"
+          ],
+          "rules": [
+            [
+              "J",
+              "any",
+              "light",
+              "me"
+            ],
+            [
+              "K",
+              "any",
+              "exchange",
+              "ally"
+            ],
+            [
+              "after",
+              "any",
+              "repeat",
+              "ally"
+            ],
+            [
+              "third",
+              "mark",
+              "flip",
+              "me"
+            ]
+          ]
+        },
+        "rooms": [
+          {
+            "hero": 3,
+            "ally": 2,
+            "dock": 6,
+            "lit": 32,
+            "need": 2,
+            "marks": 72,
+            "witness": "J>>><>",
+            "limit": 10
+          },
+          {
+            "hero": 0,
+            "ally": 3,
+            "dock": 4,
+            "lit": 0,
+            "need": 2,
+            "marks": 34,
+            "witness": ">J>>>><",
+            "limit": 11
+          },
+          {
+            "hero": 5,
+            "ally": 1,
+            "dock": 3,
+            "lit": 0,
+            "need": 2,
+            "marks": 68,
+            "witness": "<>>K<<<",
+            "limit": 11
+          }
+        ]
+      }
+    ],
+    "source": "local",
+    "stats": {
+      "draws": 14,
+      "examined": 10,
+      "imitations": 1,
+      "inert": 3,
+      "limits": 59,
+      "trivial": 5,
+      "solutions": 54,
+      "admitted": 7,
+      "survived": 3
+    }
+  },
+  "experiments": [
+    {
+      "name": "迟影点灯",
+      "checks": {
+        "ablated": [
+          3,
+          3,
+          3
+        ],
+        "shortest": [
+          5,
+          6,
+          8
+        ],
+        "branches": 6,
+        "traps": 1,
+        "unknown": 0,
+        "forks": [
+          {
+            "room": 0,
+            "prefix": "",
+            "options": [
+              {
+                "key": ">",
+                "extra": 1,
+                "route": ">K><JJ"
+              },
+              {
+                "key": "J",
+                "extra": 1,
+                "route": "JK><<J"
+              },
+              {
+                "key": "K",
+                "extra": 0,
+                "route": "K><JJ"
+              }
+            ]
+          },
+          {
+            "room": 0,
+            "prefix": "K>",
+            "options": [
+              {
+                "key": "<",
+                "extra": 0,
+                "route": "K><JJ"
+              },
+              {
+                "key": ">",
+                "extra": 0,
+                "route": "K>>JJ"
+              },
+              {
+                "key": "J",
+                "extra": 0,
+                "route": "K>JJJ"
+              },
+              {
+                "key": "K",
+                "extra": 0,
+                "route": "K>KJJ"
+              }
+            ]
+          },
+          {
+            "room": 1,
+            "prefix": "",
+            "options": [
+              {
+                "key": "<",
+                "extra": 0,
+                "route": "<K<JJJ"
+              },
+              {
+                "key": ">",
+                "extra": 1,
+                "route": ">J<<J<J"
+              },
+              {
+                "key": "J",
+                "extra": 1,
+                "route": "J<>>J<J"
+              },
+              {
+                "key": "K",
+                "extra": 2,
+                "route": "KJ<<<J<J"
+              }
+            ]
+          },
+          {
+            "room": 1,
+            "prefix": "<K<",
+            "options": [
+              {
+                "key": "<",
+                "extra": 4,
+                "route": "<K<<<K>JJJ"
+              },
+              {
+                "key": ">",
+                "extra": -1,
+                "route": ""
+              },
+              {
+                "key": "J",
+                "extra": 0,
+                "route": "<K<JJJ"
+              },
+              {
+                "key": "K",
+                "extra": 1,
+                "route": "<K<KJJJ"
+              }
+            ]
+          },
+          {
+            "room": 2,
+            "prefix": "",
+            "options": [
+              {
+                "key": "<",
+                "extra": 1,
+                "route": "<<K>J><JJ"
+              },
+              {
+                "key": ">",
+                "extra": 0,
+                "route": ">K<K>JJJ"
+              },
+              {
+                "key": "J",
+                "extra": 2,
+                "route": "J<<K>J><JJ"
+              }
+            ]
+          },
+          {
+            "room": 2,
+            "prefix": ">K<K",
+            "options": [
+              {
+                "key": "<",
+                "extra": 3,
+                "route": ">K<K<J>><JJ"
+              },
+              {
+                "key": ">",
+                "extra": 0,
+                "route": ">K<K>JJJ"
+              },
+              {
+                "key": "J",
+                "extra": 2,
+                "route": ">K<KJJ><JJ"
+              },
+              {
+                "key": "K",
+                "extra": 3,
+                "route": ">K<KK<K>JJJ"
+              }
+            ]
+          }
+        ],
+        "goal": 3,
+        "lantern": 6,
+        "wander": 0,
+        "tries": 18,
+        "replayable": true
+      },
+      "holdout": {
+        "total": 12,
+        "solvable": 9,
+        "low": 0,
+        "deep": 3,
+        "limited": 3,
+        "blind": 0,
+        "goal": 2,
+        "pair": 0,
+        "unsafe": 7
+      }
+    },
+    {
+      "name": "镜海引渡",
+      "checks": {
+        "ablated": [
+          3,
+          2,
+          2
+        ],
+        "shortest": [
+          5,
+          7,
+          8
+        ],
+        "branches": 6,
+        "traps": 0,
+        "unknown": 0,
+        "forks": [
+          {
+            "room": 0,
+            "prefix": "",
+            "options": [
+              {
+                "key": "<",
+                "extra": 3,
+                "route": "<KKJK<J<"
+              },
+              {
+                "key": "J",
+                "extra": 0,
+                "route": "JK<J<"
+              },
+              {
+                "key": "K",
+                "extra": 2,
+                "route": "K<KJKJ<"
+              }
+            ]
+          },
+          {
+            "room": 0,
+            "prefix": "JK",
+            "options": [
+              {
+                "key": "<",
+                "extra": 0,
+                "route": "JK<J<"
+              },
+              {
+                "key": ">",
+                "extra": 2,
+                "route": "JK><<J<"
+              },
+              {
+                "key": "J",
+                "extra": 1,
+                "route": "JKJ<J<"
+              },
+              {
+                "key": "K",
+                "extra": 3,
+                "route": "JKK<K<J<"
+              }
+            ]
+          },
+          {
+            "room": 1,
+            "prefix": "",
+            "options": [
+              {
+                "key": "<",
+                "extra": 1,
+                "route": "<<J>>>J<"
+              },
+              {
+                "key": ">",
+                "extra": 0,
+                "route": ">K<KJKJ"
+              },
+              {
+                "key": "J",
+                "extra": 2,
+                "route": "J<<J>>>J<"
+              }
+            ]
+          },
+          {
+            "room": 1,
+            "prefix": ">K<",
+            "options": [
+              {
+                "key": "<",
+                "extra": 4,
+                "route": ">K<<>J>>>J<"
+              },
+              {
+                "key": ">",
+                "extra": 4,
+                "route": ">K<><J>>>J<"
+              },
+              {
+                "key": "J",
+                "extra": 2,
+                "route": ">K<J>>>J<"
+              },
+              {
+                "key": "K",
+                "extra": 0,
+                "route": ">K<KJKJ"
+              }
+            ]
+          },
+          {
+            "room": 2,
+            "prefix": "",
+            "options": [
+              {
+                "key": "<",
+                "extra": 2,
+                "route": "<>>J<<<<<J"
+              },
+              {
+                "key": ">",
+                "extra": 0,
+                "route": ">J<<<<<J"
+              },
+              {
+                "key": "J",
+                "extra": 1,
+                "route": "J>J<<<<<J"
+              }
+            ]
+          },
+          {
+            "room": 2,
+            "prefix": ">J<<",
+            "options": [
+              {
+                "key": "<",
+                "extra": 0,
+                "route": ">J<<<<<J"
+              },
+              {
+                "key": ">",
+                "extra": 2,
+                "route": ">J<<><<<<J"
+              },
+              {
+                "key": "J",
+                "extra": 1,
+                "route": ">J<<J<<<J"
+              },
+              {
+                "key": "K",
+                "extra": 3,
+                "route": ">J<<K<<<<<J"
+              }
+            ]
+          }
+        ],
+        "goal": 2,
+        "lantern": 0,
+        "wander": 0,
+        "tries": 18,
+        "replayable": true
+      },
+      "holdout": {
+        "total": 12,
+        "solvable": 8,
+        "low": 0,
+        "deep": 5,
+        "limited": 3,
+        "blind": 0,
+        "goal": 1,
+        "pair": 0,
+        "unsafe": 7
+      }
+    },
+    {
+      "name": "踏潮明灭",
+      "checks": {
+        "ablated": [
+          2,
+          1,
+          3,
+          3
+        ],
+        "shortest": [
+          6,
+          7,
+          7
+        ],
+        "branches": 6,
+        "traps": 0,
+        "unknown": 1,
+        "forks": [
+          {
+            "room": 0,
+            "prefix": "",
+            "options": [
+              {
+                "key": "<",
+                "extra": 2,
+                "route": "<<K>>><<"
+              },
+              {
+                "key": ">",
+                "extra": 2,
+                "route": "><K>>><<"
+              },
+              {
+                "key": "J",
+                "extra": 0,
+                "route": "J>>><>"
+              }
+            ]
+          },
+          {
+            "room": 0,
+            "prefix": "J>>",
+            "options": [
+              {
+                "key": "<",
+                "extra": 2,
+                "route": "J>><>><<"
+              },
+              {
+                "key": ">",
+                "extra": 0,
+                "route": "J>>><>"
+              },
+              {
+                "key": "J",
+                "extra": 1,
+                "route": "J>>J>JJ"
+              },
+              {
+                "key": "K",
+                "extra": 3,
+                "route": "J>>K<K><>"
+              }
+            ]
+          },
+          {
+            "room": 1,
+            "prefix": "",
+            "options": [
+              {
+                "key": ">",
+                "extra": 0,
+                "route": ">J>>>><"
+              },
+              {
+                "key": "J",
+                "extra": 1,
+                "route": "JJ>>>>>J"
+              },
+              {
+                "key": "K",
+                "extra": 0,
+                "route": "K<<K>><"
+              }
+            ]
+          },
+          {
+            "room": 1,
+            "prefix": ">J>",
+            "options": [
+              {
+                "key": "<",
+                "extra": 2,
+                "route": ">J><>>>J>"
+              },
+              {
+                "key": ">",
+                "extra": 0,
+                "route": ">J>>>><"
+              },
+              {
+                "key": "J",
+                "extra": 1,
+                "route": ">J>J>>>J"
+              }
+            ]
+          },
+          {
+            "room": 2,
+            "prefix": "",
+            "options": [
+              {
+                "key": "<",
+                "extra": 0,
+                "route": "<>>K<<<"
+              },
+              {
+                "key": ">",
+                "extra": 0,
+                "route": ">J<<<<<"
+              },
+              {
+                "key": "J",
+                "extra": 1,
+                "route": "JJ><<<<J"
+              },
+              {
+                "key": "K",
+                "extra": -2,
+                "route": ""
+              }
+            ]
+          },
+          {
+            "room": 2,
+            "prefix": "<>>",
+            "options": [
+              {
+                "key": "<",
+                "extra": 1,
+                "route": "<>><<<<J"
+              },
+              {
+                "key": "J",
+                "extra": 2,
+                "route": "<>>J<<<J<"
+              },
+              {
+                "key": "K",
+                "extra": 0,
+                "route": "<>>K<<<"
+              }
+            ]
+          }
+        ],
+        "goal": 2,
+        "lantern": 0,
+        "wander": 0,
+        "tries": 18,
+        "replayable": true
+      },
+      "holdout": {
+        "total": 12,
+        "solvable": 5,
+        "low": 0,
+        "deep": 3,
+        "limited": 7,
+        "blind": 0,
+        "goal": 1,
+        "pair": 1,
+        "unsafe": 4
+      }
+    }
+  ],
+  "preference": {
+    "n": 0,
+    "unseen": 0,
+    "unnoticed": 0,
+    "drivers": [],
+    "returned": 0,
+    "direct": {
+      "a": 0,
+      "b": 0,
+      "tie": 0,
+      "skip": 0,
+      "missing": 0,
+      "valid": 0,
+      "interval": [
+        0,
+        1
+      ],
+      "leader": "tie",
+      "clear": false
+    },
+    "intent": {
+      "a": 0,
+      "b": 0,
+      "tie": 0,
+      "skip": 0,
+      "missing": 0,
+      "valid": 0,
+      "interval": [
+        0,
+        1
+      ],
+      "leader": "tie",
+      "clear": false
+    },
+    "again": {
+      "a": 0,
+      "b": 0,
+      "tie": 0,
+      "skip": 0,
+      "missing": 0,
+      "valid": 0,
+      "interval": [
+        0,
+        1
+      ],
+      "leader": "tie",
+      "clear": false
+    },
+    "orders": [
+      {
+        "a": 0,
+        "b": 0,
+        "tie": 0,
+        "skip": 0,
+        "missing": 0,
+        "valid": 0,
+        "interval": [
+          0,
+          1
+        ],
+        "leader": "tie",
+        "clear": false
+      },
+      {
+        "a": 0,
+        "b": 0,
+        "tie": 0,
+        "skip": 0,
+        "missing": 0,
+        "valid": 0,
+        "interval": [
+          0,
+          1
+        ],
+        "leader": "tie",
+        "clear": false
+      }
+    ],
+    "details": [
+      {
+        "axis": "depth",
+        "a": 0,
+        "b": 0,
+        "tie": 0,
+        "skip": 0,
+        "missing": 0,
+        "valid": 0,
+        "interval": [
+          0,
+          1
+        ],
+        "leader": "tie",
+        "clear": false
+      },
+      {
+        "axis": "loop",
+        "a": 0,
+        "b": 0,
+        "tie": 0,
+        "skip": 0,
+        "missing": 0,
+        "valid": 0,
+        "interval": [
+          0,
+          1
+        ],
+        "leader": "tie",
+        "clear": false
+      },
+      {
+        "axis": "content",
+        "a": 0,
+        "b": 0,
+        "tie": 0,
+        "skip": 0,
+        "missing": 0,
+        "valid": 0,
+        "interval": [
+          0,
+          1
+        ],
+        "leader": "tie",
+        "clear": false
+      },
+      {
+        "axis": "art",
+        "a": 0,
+        "b": 0,
+        "tie": 0,
+        "skip": 0,
+        "missing": 0,
+        "valid": 0,
+        "interval": [
+          0,
+          1
+        ],
+        "leader": "tie",
+        "clear": false
+      },
+      {
+        "axis": "level",
+        "a": 0,
+        "b": 0,
+        "tie": 0,
+        "skip": 0,
+        "missing": 0,
+        "valid": 0,
+        "interval": [
+          0,
+          1
+        ],
+        "leader": "tie",
+        "clear": false
+      }
+    ],
+    "call": "waiting",
+    "reasons": [
+      "还没有可复核的双版答卷，脚本只能检验规则与通路。"
+    ],
+    "a": {
+      "felt": 0,
+      "want": 0,
+      "stop": 0,
+      "wins": 0,
+      "seconds": 0,
+      "rooms": 0,
+      "flying": 0,
+      "sailed": 0,
+      "assist": 0,
+      "stuck": 0,
+      "exposure": 0,
+      "passed": 0,
+      "retry": 0,
+      "struggle": 0
+    },
+    "b": {
+      "felt": 0,
+      "want": 0,
+      "stop": 0,
+      "wins": 0,
+      "seconds": 0,
+      "rooms": 0,
+      "flying": 0,
+      "sailed": 0,
+      "assist": 0,
+      "stuck": 0,
+      "exposure": 0,
+      "passed": 0,
+      "retry": 0,
+      "struggle": 0
+    }
+  }
+}
