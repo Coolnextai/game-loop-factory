@@ -10,6 +10,11 @@
 //     give?: { item, name }, remember?: { on: 'type:id' | 'type', say: [lines] },
 //     news?: [{ when: a condition, say: [lines] }] }   (what it says as the world changes: the first that holds)
 //   { kind: 'sign', id, name?, at, yaw?, size?, text }
+// A person with routine (样板关 SQ.9: the town alive) goes round its day, a loop of stops:
+//   routine: [{ at: [x, z], do?: 'stand' | 'work' | 'sit', for?: s, yaw?: deg, run?: true }]
+// it walks (or runs) to each stop, does there what the stop says for a while (work: bent over the nets, the
+// washing, the crates), then goes on; when the hero comes up it stops and turns to it, and talks where it is.
+// One with quests or a shop keeps its stops close by its place, so it is found where the town says it is.
 // A person with shop: { stock: [{ item, n }], buy?: 1, sell?: 0.5 } is a merchant: each talk with it
 // ends in its shop (shop.js: buying and selling; the page opens the shop panel, panel.js); what it
 // stocks must be items of the level.
@@ -36,13 +41,17 @@ export const PEOPLE = {
   readFace: 0.35, // the hero faces a sign: cos of the angle between its facing and the way to the sign
   turn: 5, // rad/s a person turns to face the hero near it, and back
   body: [0.6, 1.8, 0.6], sign: [1, 1.6, 0.3], // m: what stands in the way
+  walk: 1.3, run: 3.2, // m/s on its rounds
+  stay: 6, // s at a stop that does not say
+  heed: 4, // m: the hero this near, it stops what it does and looks
 };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function createPeople({ phys, level, hero, combat = null, mechs = null, world = null, tune = {} }) {
   const P = { ...PEOPLE, ...tune };
-  const people = level.spots.filter((s) => s.kind === 'person').map((s) => ({ ...s, home: s.yaw, face: s.yaw, talked: false, seen: false, remarked: false }));
+  const people = level.spots.filter((s) => s.kind === 'person').map((s) => ({ ...s, at: [...s.at], start: [...s.at], home: s.yaw, face: s.yaw, talked: false, seen: false, remarked: false, ri: 0, rt: 0, doing: 'stand', speed: 0 }));
+  const groundY = (p, x, z) => (p.ground ? (level.groundAt?.(x, z) ?? p.start[1]) : p.start[1]);
   const signs = level.spots.filter((s) => s.kind === 'sign').map((s) => ({ ...s, name: s.name || '碑文', size: s.size || P.sign, read: false }));
   for (const p of people) {
     if (p.quests !== undefined) {
@@ -56,7 +65,27 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
       for (const k of ['buy', 'sell']) if (p.shop[k] !== undefined && !(p.shop[k] > 0)) throw new Error(`person ${p.id}: shop.${k} must be above 0`);
     }
     if (p.give && !mechs) throw new Error(`person ${p.id}: gives ${p.give.item}, but the scene has no mechanisms to hold it`);
-    phys.addBox({ tag: 'person', id: p.id, nohook: true }, p.at, [P.body[0] / 2, P.body[1] / 2, P.body[2] / 2], p.yaw);
+    if (p.routine && (!Array.isArray(p.routine) || p.routine.some((r) => !Array.isArray(r.at) || r.at.length !== 2))) throw new Error(`person ${p.id}: a routine is a list of stops { at: [x, z] }`);
+    p.col = phys.addBox({ tag: 'person', id: p.id, nohook: true }, p.at, [P.body[0] / 2, P.body[1] / 2, P.body[2] / 2], p.yaw);
+  }
+  const half = [P.body[0] / 2, P.body[1] / 2, P.body[2] / 2];
+  /** A person on its rounds: to the next stop, then what the stop says for its time; the hero near, it stops. */
+  function round(p, dt, busy) {
+    const r = p.routine; p.speed = 0;
+    if (busy) { p.doing = 'stand'; return; }
+    const stop = r[p.ri % r.length];
+    const dx = stop.at[0] - p.at[0]; const dz = stop.at[1] - p.at[2]; const d = hyp(dx, dz);
+    if (d > 0.12) {
+      const v = stop.run ? P.run : P.walk; const s = Math.min(d, v * dt);
+      p.at[0] += (dx / d) * s; p.at[2] += (dz / d) * s; p.at[1] = groundY(p, p.at[0], p.at[2]);
+      p.home = Math.atan2(dx, dz); p.doing = 'walk'; p.speed = v;
+      phys.placeBox(p.col, p.at, half);
+      return;
+    }
+    p.doing = stop.do || 'stand';
+    if (stop.yaw !== undefined) p.home = stop.yaw * Math.PI / 180;
+    p.rt += dt;
+    if (p.rt >= (stop.for ?? P.stay)) { p.rt = 0; p.ri = (p.ri + 1) % r.length; }
   }
   const shops = new Map(people.filter((p) => p.shop).map((p) => [p.id, createShop({ person: p, world, keep: !!level.keep })]));
   for (const s of signs) phys.addBox({ tag: 'sign', id: s.id, nohook: true }, s.at, [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2], s.yaw);
@@ -112,6 +141,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
       near: near ? { id: near.id, name: near.name } : null,
       open: open ? { kind: open.kind, id: open.id, name: open.name, line: open.lines[open.i], i: open.i, n: open.lines.length } : null,
       talked: people.filter((p) => p.talked).map((p) => p.id),
+      where: Object.fromEntries(people.filter((p) => p.routine).map((p) => [p.id, { at: [...p.at], doing: p.doing }])),
       seen: people.filter((p) => p.seen).map((p) => p.id),
       read: signs.filter((s) => s.read).map((s) => s.id),
     };
@@ -155,6 +185,8 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
           if (!s.read) { s.read = true; events.push({ type: 'read', id: s.id, name: s.name }); }
         } else if (!s) open = null;
       }
+      // people go round their day; the hero near or talking to one, it stops (样板关 SQ.9)
+      for (const p of people) if (p.routine) round(p, dt, open?.id === p.id || dist(p) <= P.heed);
       // people turn to face the hero near them, and back when it goes
       for (const p of people) {
         const want = dist(p) <= P.reach * 1.6 ? Math.atan2(hero.feet[0] - p.at[0], hero.feet[2] - p.at[2]) : p.home;
@@ -164,7 +196,10 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     },
     reset() {
       events.length = 0; open = null;
-      for (const p of people) Object.assign(p, { face: p.home, talked: false, seen: false, remarked: false });
+      for (const p of people) {
+        Object.assign(p, { at: [...p.start], home: p.yaw, face: p.yaw, talked: false, seen: false, remarked: false, ri: 0, rt: 0, doing: 'stand', speed: 0 });
+        phys.placeBox(p.col, p.at, half);
+      }
       for (const s of signs) s.read = false;
       if (!level.keep) for (const sh of shops.values()) sh.reset();
     },
@@ -177,7 +212,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     /** What the view draws: the people (a figure, facing) and the signs (a slab). */
     shapes() {
       return [
-        ...people.map((p) => ({ id: p.id, type: 'person', at: p.at, yaw: p.face, talking: open?.id === p.id })),
+        ...people.map((p) => ({ id: p.id, type: 'person', at: p.at, yaw: p.face, talking: open?.id === p.id, doing: p.doing, speed: p.speed, ...(p.routine ? { name: p.name } : {}) })),
         ...signs.map((s) => ({ id: s.id, type: 'sign', at: s.at, yaw: s.yaw, size: s.size, reading: open?.id === s.id })),
       ];
     },

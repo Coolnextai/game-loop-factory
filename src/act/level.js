@@ -191,7 +191,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       out.spots.push(s);
       if (p.kind === 'person') {
         if (!p.name || !p.say?.length) throw new Error(`person ${s.id}: needs a name and something to say`);
-        out.labels.push({ at: [at[0], at[1] + 2.25, at[2]], text: p.name });
+        if (!p.routine) out.labels.push({ at: [at[0], at[1] + 2.25, at[2]], text: p.name }); // one on its rounds carries its own (modview.js)
         if (p.give) out.gives.push({ item: p.give.item, name: p.give.name || p.give.item, by: s.id });
       }
       if (p.kind === 'sign' && !p.text) throw new Error(`sign ${s.id}: needs a text`);

@@ -136,7 +136,7 @@ function wedgeGeometry([w, h, l]) {
   return g;
 }
 
-function labelSprite(text) {
+export function labelSprite(text) {
   const c = document.createElement('canvas'); const ctx = c.getContext('2d');
   const font = '600 44px system-ui, sans-serif'; ctx.font = font;
   const w = Math.ceil(ctx.measureText(text).width) + 28; c.width = w; c.height = 64;
@@ -293,6 +293,26 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     }
   };
   updateWaters();
+  // waves, whitebox: thin pale strips on a wide water that roll in toward the shore and fade (SQ.9: alive)
+  const strips = [];
+  for (const { w } of waters) {
+    const sx = w.max[0] - w.min[0]; const sz = w.max[2] - w.min[2];
+    if (sx * sz < 400) continue;
+    const n = Math.min(60, Math.round(sx * sz / 300));
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(2.4 + (i % 4), 0.03, 0.16), new THREE.MeshBasicMaterial({ color: night ? '#5b7fa6' : '#e8f2fb', transparent: true, opacity: 0.6, depthWrite: false }));
+      scene.add(m);
+      strips.push({ w, m, x: w.min[0] + ((i * 37.1) % sx), z: w.min[2] + ((i * 61.7) % sz), k: i * 0.83 });
+    }
+  }
+  const updateWaves = (t) => {
+    for (const s of strips) {
+      const u = ((t * 0.12 + s.k * 0.37) % 1);
+      s.m.position.set(s.x, s.w.max[1] + 0.02 + Math.sin(t * 1.3 + s.k) * 0.05, s.z + u * 3);
+      s.m.material.opacity = 0.6 * Math.sin(u * Math.PI);
+      s.m.visible = s.w.max[1] > s.w.min[1] + 0.005;
+    }
+  };
   const updateMechs = mechs ? addMechMeshes(scene, mechs, mat) : null;
   const updateMods = addModMeshes(scene, mods, mat, { lib });
   let clock = 0;
@@ -382,6 +402,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     render(ch, cam, dt, { feet = ch.feet, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35 } = {}) {
       resize();
       clock += dt;
+      updateWaves(clock);
       for (const w of sways) { w.m.rotation.x = 0.18 * Math.sin(clock * 2.1 + w.k) - 0.08; w.m.rotation.z = 0.06 * Math.sin(clock * 3.3 + w.k); }
       for (const r of level.rooms || []) {
         const want = r === room ? 1 : 0; const k = roomFade.get(r.id) || 0;

@@ -16,7 +16,9 @@
   "hook"
  ],
  "about": "样板关：海盗岛小镇（docs/22）。外港岛：白天的小镇、灯塔悬崖、小海湾、北边仓库区和监工码头、要塞礁石；夜里从码头小船出发摸进仓库区；打下要塞后从码头尽头出海去风暴岛。?level=harbor",
- "sense": {"watchDay": true},
+ "sense": {
+  "watchDay": true
+ },
  "stones": true,
  "start": {
   "gold": 20,
@@ -1080,6 +1082,376 @@
    "h": 6
   },
   {
+   "kind": "bush",
+   "at": [
+    -28,
+    0,
+    -46
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    -27,
+    0,
+    -50
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    27,
+    0,
+    -30
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    -36,
+    0,
+    -64
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    28,
+    0,
+    -54
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    -12,
+    0,
+    -27
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    15,
+    0,
+    -28
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    36,
+    0,
+    -40
+   ],
+   "ground": true
+  },
+  {
+   "kind": "hay",
+   "at": [
+    34,
+    0,
+    -50
+   ],
+   "ground": true
+  },
+  {
+   "kind": "hay",
+   "at": [
+    -30,
+    0,
+    -34
+   ],
+   "ground": true
+  },
+  {
+   "kind": "barrels",
+   "at": [
+    -15,
+    0,
+    -35.5
+   ],
+   "ground": true
+  },
+  {
+   "kind": "barrels",
+   "at": [
+    15.5,
+    0,
+    -33.5
+   ],
+   "ground": true
+  },
+  {
+   "kind": "barrel",
+   "at": [
+    25,
+    0,
+    -50
+   ],
+   "ground": true
+  },
+  {
+   "kind": "barrel",
+   "at": [
+    11,
+    0,
+    -67
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bench",
+   "at": [
+    -10,
+    0,
+    -41
+   ],
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "bench",
+   "at": [
+    10,
+    0,
+    -51
+   ],
+   "yaw": -90,
+   "ground": true
+  },
+  {
+   "kind": "bench",
+   "at": [
+    -4,
+    0,
+    -58
+   ],
+   "ground": true
+  },
+  {
+   "kind": "table",
+   "at": [
+    -18,
+    0,
+    -47
+   ],
+   "ground": true
+  },
+  {
+   "kind": "nets",
+   "at": [
+    -32,
+    0,
+    -60
+   ],
+   "ground": true
+  },
+  {
+   "kind": "laundry",
+   "at": [
+    -18,
+    0,
+    -53
+   ],
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "rowboat",
+   "at": [
+    -22,
+    0,
+    -75
+   ],
+   "yaw": 20,
+   "ground": true
+  },
+  {
+   "kind": "rowboat",
+   "at": [
+    22,
+    0,
+    -75
+   ],
+   "yaw": -15,
+   "ground": true
+  },
+  {
+   "kind": "fence",
+   "at": [
+    -42,
+    0,
+    -46
+   ],
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "fence",
+   "at": [
+    42,
+    0,
+    -40
+   ],
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "flag",
+   "at": [
+    -3,
+    0,
+    -71
+   ],
+   "ground": true
+  },
+  {
+   "kind": "flag",
+   "at": [
+    3,
+    0,
+    -71
+   ],
+   "ground": true
+  },
+  {
+   "kind": "flag",
+   "at": [
+    -16,
+    0,
+    -35
+   ],
+   "ground": true
+  },
+  {
+   "kind": "cart",
+   "at": [
+    24,
+    0,
+    -41
+   ],
+   "yaw": 30,
+   "ground": true
+  },
+  {
+   "kind": "fire",
+   "at": [
+    36.5,
+    0,
+    -47
+   ],
+   "ground": true,
+   "phase": "day",
+   "r": 6
+  },
+  {
+   "kind": "gulls",
+   "at": [
+    -6,
+    0,
+    -71
+   ],
+   "ground": true
+  },
+  {
+   "kind": "gulls",
+   "at": [
+    8,
+    0,
+    -73
+   ],
+   "ground": true
+  },
+  {
+   "kind": "gulls",
+   "at": [
+    -24,
+    0,
+    -67
+   ],
+   "ground": true
+  },
+  {
+   "kind": "gulls",
+   "at": [
+    18,
+    0,
+    -56
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    26,
+    0,
+    13
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    32,
+    0,
+    12
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    41,
+    0,
+    13
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    58,
+    0,
+    13
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    70,
+    0,
+    14
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    18,
+    0,
+    30
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    18,
+    0,
+    44
+   ],
+   "ground": true
+  },
+  {
    "kind": "pier",
    "id": "quay",
    "from": [
@@ -1790,6 +2162,34 @@
    ],
    "then": [
     "沙滩在灯塔下面，从悬崖北边下到海边，往东游。"
+   ],
+   "routine": [
+    {
+     "at": [
+      -30,
+      -62
+     ],
+     "do": "work",
+     "for": 10,
+     "yaw": -90
+    },
+    {
+     "at": [
+      -20,
+      -68
+     ],
+     "for": 8,
+     "yaw": 180
+    },
+    {
+     "at": [
+      -30,
+      -62
+     ],
+     "do": "work",
+     "for": 10,
+     "yaw": -90
+    }
    ]
   },
   {
@@ -1848,6 +2248,171 @@
      "say": [
       "听说昨晚有人摸进了仓库！是你吧？"
      ]
+    }
+   ],
+   "routine": [
+    {
+     "at": [
+      3.5,
+      -30
+     ],
+     "for": 4
+    },
+    {
+     "at": [
+      3.5,
+      -42
+     ],
+     "run": true,
+     "for": 3
+    },
+    {
+     "at": [
+      2,
+      -55
+     ],
+     "run": true,
+     "for": 3
+    },
+    {
+     "at": [
+      3.5,
+      -30
+     ],
+     "run": true,
+     "for": 2
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "porter",
+   "name": "搬运工阿土",
+   "at": [
+    12,
+    0,
+    -61
+   ],
+   "yaw": 180,
+   "say": [
+    "这批货今天得搬完，别挡道。",
+    "晚上？晚上我可不在码头待，监工的人凶得很。"
+   ],
+   "routine": [
+    {
+     "at": [
+      12,
+      -61
+     ],
+     "do": "work",
+     "for": 5,
+     "yaw": 180
+    },
+    {
+     "at": [
+      4,
+      -71
+     ],
+     "do": "work",
+     "for": 4,
+     "yaw": 180
+    },
+    {
+     "at": [
+      12,
+      -61
+     ],
+     "do": "stand",
+     "for": 2
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "washer",
+   "name": "洗衣的阿婶",
+   "at": [
+    -16.8,
+    0,
+    -54
+   ],
+   "yaw": -90,
+   "say": [
+    "井水凉，衣服干得慢。",
+    "北边仓库的狗晚上凶，你可别去招它。"
+   ],
+   "routine": [
+    {
+     "at": [
+      -16.8,
+      -54
+     ],
+     "do": "work",
+     "for": 8,
+     "yaw": -90
+    },
+    {
+     "at": [
+      -14,
+      -50.3
+     ],
+     "do": "work",
+     "for": 5,
+     "yaw": 0
+    },
+    {
+     "at": [
+      -16.8,
+      -54
+     ],
+     "do": "stand",
+     "for": 2,
+     "yaw": -90
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "drunk",
+   "name": "醉醺醺的水手",
+   "at": [
+    -12,
+    0,
+    -41
+   ],
+   "yaw": 90,
+   "say": [
+    "嗝……再来一杯。",
+    "海鸥又抢了我的鱼干。"
+   ],
+   "routine": [
+    {
+     "at": [
+      -12,
+      -41
+     ],
+     "do": "sit",
+     "for": 9,
+     "yaw": 90
+    },
+    {
+     "at": [
+      -6,
+      -50
+     ],
+     "for": 4
+    },
+    {
+     "at": [
+      -12,
+      -41
+     ],
+     "do": "sit",
+     "for": 9,
+     "yaw": 90
     }
    ]
   },

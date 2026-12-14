@@ -20,6 +20,7 @@
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import * as THREE from 'three';
 import { createFigure } from './figure.js';
+import { labelSprite } from './view.js';
 
 const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478', altar: '#d4a73c', altarOff: '#6f675a',
   gold: '#e0b840', consumable: '#e05a6a', gear: '#8fb3d9', material: '#b09a7a', quest: '#c78ae0', chest: '#8a5a2b', lid: '#6e4520',
@@ -44,12 +45,22 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
     } else if (s.type === 'mark') {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), hotMat); g.add(ball);
       g.userData.ball = ball;
+    } else if (s.type === 'gull') {
+      // a gull, whitebox: a body block and two wing slabs that flap (mods/life.js)
+      const white = flat('#eef0f2');
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.42), white));
+      const wing = (x) => { const w = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.18), white); w.geometry.translate(x * 0.18, 0, 0); g.add(w); return w; };
+      g.userData.wings = [wing(-1), wing(1)];
+    } else if (s.type === 'puff') {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshBasicMaterial({ color: '#9a9ea4', transparent: true, opacity: 0.5, depthWrite: false }));
+      g.add(m); g.userData.puff = m;
     } else if (s.type === 'rope') {
       const line = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), ropeMat); g.add(line);
       g.userData.line = line;
     } else if (s.type === 'person' && lib) {
       const fig = createFigure(lib, { color: COLORS.person, weapon: null }); g.add(fig.root);
       g.userData.fig = fig;
+      if (s.name) { const l = labelSprite(s.name); l.position.y = 2.25; g.add(l); } // one on its rounds: its name goes with it
     } else if (s.type === 'sign') {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(...s.size), mat(COLORS.sign)); slab.position.y = s.size[1] / 2; g.add(slab);
     } else if (s.type === 'altar') {
@@ -118,6 +129,13 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
         } else if (s.type === 'mark') {
           g.position.set(...s.at);
           g.userData.ball.material = s.ok ? hotMat : noMat;
+        } else if (s.type === 'gull') {
+          g.position.set(s.at[0], s.at[1] + 0.12, s.at[2]); g.rotation.y = s.yaw || 0;
+          const a = s.flap ? Math.sin(clock * 14 + s.at[0]) * 0.7 : -0.15;
+          g.userData.wings[0].rotation.z = -a; g.userData.wings[1].rotation.z = a;
+        } else if (s.type === 'puff') {
+          g.position.set(...s.at); const k = 0.5 + s.k * 1.6; g.scale.set(k, k, k);
+          g.userData.puff.material.opacity = 0.5 * (1 - s.k);
         } else if (s.type === 'rope') {
           const a = new THREE.Vector3(feet[0], feet[1] + (s.chest ?? 1.45), feet[2]); const b = new THREE.Vector3(...s.to);
           const d = b.clone().sub(a); const l = d.length();
@@ -152,7 +170,9 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
           g.userData.wall.material = s.open ? g.userData.lit : g.userData.shut;
         } else if (s.type === 'person' || s.type === 'sign') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
-          g.userData.fig?.update({ pose: 'idle', speed: 0, t: clock, acc: 0, turn: 0, armed: false }, dt, null);
+          // on its rounds (people.js): walking, bent over its work, or standing
+          const pose = s.doing === 'walk' ? (s.speed > 2.5 ? 'run' : 'walk') : s.doing === 'work' || s.doing === 'sit' ? 'crouch' : 'idle';
+          g.userData.fig?.update({ pose, speed: s.speed || 0, t: clock, acc: 0, turn: 0, armed: false }, dt, null);
         }
       }
     }
