@@ -1,4 +1,21 @@
 {
-  "about": "素材清单（props.js 白模标准）：每一种东西用哪个模型文件。换素材只改这里：model 是 assets/ 下的 glTF 文件，fit 'box' 拉伸到这种东西的真实尺寸、'height' 保持比例按高度缩放，yaw 是模型自己朝向和 +z 差几度。没写的种类就用白模。碰撞、挂点、标签和玩法都不变。",
-  "tree": { "model": "assets/tree.gltf", "fit": "box" }
+  "about": "素材清单（props.js 白模标准）：每一种东西用哪个模型文件。换素材只改这里：model 是 assets/ 下的 glTF 文件，fit 'box' 拉伸到这种东西的真实尺寸、'height' 保持比例按高度缩放，yaw 是模型自己朝向和 +z 差几度。没写的种类就用白模。碰撞、挂点、标签和玩法都不变。 角色也一样（charmodel.js）：键是 char:种类（kinds.js 的 man、dog），model 是带动作的 glTF，height 是站着多高（米），clips 把这个角色的状态（kinds.js ROLES）对到模型自己的动作名；没对上的状态先放模型的待机，调试里标【占位】。碰撞体、挂点、出招时间都不变。",
+  "tree": {
+    "model": "assets/tree.gltf",
+    "fit": "box"
+  },
+  "char:dog": {
+    "model": "assets/dog.gltf",
+    "height": 0.62,
+    "yaw": 0,
+    "clips": {
+      "idle": "Idle",
+      "patrol": "Walk",
+      "investigate": "Walk",
+      "chase": "Run",
+      "sniff": "Sniff",
+      "search": "Sniff",
+      "bark": "Bark"
+    }
+  }
 }

@@ -348,9 +348,26 @@ export function createFigure(lib, opts = {}) {
 
   const ry = new THREE.Quaternion(); const rx = new THREE.Quaternion();
   /** Lean, bank, the hips turned for walking sideways, the body thrown by a blow from the side. */
-  function additive(anim, p, key, dt) {
+  // what a role's state adds on top of its clip, where the library has no clip for it (kinds.js ROLES:
+  // placeholders): a guard that suspects stops and leans in, the head cocked; searching, the head sweeps; asleep,
+  // it slumps. Eased in and out so a change reads as a change of mind, not a cut.
+  const MOOD = { suspicious: [0.2, 0.22, 0], investigate: [0.1, 0.08, 0], search: [0.08, 0, 0.6], asleep: [0.18, 0, 0, 0.55] };
+  const mood = { lean: 0, tilt: 0, sweep: 0, drop: 0, t: 0 };
+  function moodLayer(p, state, dt) {
+    const m = MOOD[state] || [0, 0, 0, 0]; const k = 1 - Math.exp(-dt * 5); mood.t += dt;
+    mood.lean += (m[0] - mood.lean) * k; mood.tilt += (m[1] - mood.tilt) * k; mood.sweep += (m[2] - mood.sweep) * k; mood.drop += ((m[3] || 0) - mood.drop) * k;
+    if (Math.abs(mood.lean) > 1e-3) { turn(p, I.spine_02, rx.setFromAxisAngle(v2.set(1, 0, 0), mood.lean)); fk(p); }
+    const head = mood.drop; const yawH = mood.sweep * Math.sin(mood.t * 1.6);
+    if (Math.abs(mood.tilt) > 1e-3) { turn(p, I.neck_01, rx.setFromAxisAngle(v2.set(0, 0, 1), mood.tilt)); fk(p); }
+    if (Math.abs(yawH) > 1e-3) { turn(p, I.neck_01, ry.setFromAxisAngle(UP, yawH)); fk(p); }
+    if (head > 1e-3) { turn(p, I.neck_01, rx.setFromAxisAngle(v2.set(1, 0, 0), head)); fk(p); }
+  }
+  /** Mood for the tests: how far each part of the state's layer has eased in. */
+  const moodNow = () => ({ ...mood });
+  function additive(anim, p, key, dt, state) {
     const sp = anim.speed || 0;
     fk(p);
+    if (state) moodLayer(p, state, dt);
     if (key === 'loco' || key === 'crouch') {
       // lean into speeding up, back from slowing down; lean up a slope
       const lean = clamp((anim.acc || 0) * 0.018, -0.25, 0.22) + clamp((anim.slopeAlong || 0) * 0.5, -0.1, 0.3);
@@ -477,7 +494,7 @@ export function createFigure(lib, opts = {}) {
     rig.bones[PEL].position.fromArray(p.p);
   }
   return {
-    root: rig.root, rig, tint,
+    root: rig.root, rig, tint, moodNow,
     /** Back to the start: standing still, no fade, no blow running on (the move bench replays from here). */
     reset() {
       Object.assign(st, { ...fresh, fit: { ...fresh.fit }, fade: null, tail: null, blowEnd: null, lastFight: null, key: '', keyT: 0, time: 0 });
@@ -528,7 +545,7 @@ export function createFigure(lib, opts = {}) {
         const u = st.fade.t / st.fade.dur;
         if (u >= 1) st.fade = null; else blend(out, st.fadeFrom, out, ease(u));
       }
-      additive(anim, out, key, dt);
+      additive(anim, out, key, dt, env?.state);
       copyPose(st.last, out);
       fitLegs(anim, out, env, dt);
       writeBones(out);

@@ -3,6 +3,7 @@
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
+import { bodyOf, ROLES } from './kinds.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods } from './mods/index.js';
@@ -20,7 +21,7 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   const level = buildLevel(spec, { meta, phase: ph });
   const phys = createPhysics(R, level);
   const v = view ? level.views[view] : null;
-  const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune });
+  const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune: { ...bodyOf(ROLES.hero.kind), ...tune } });
   const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
   const world = createWorld({ ...(meta ? { meta } : {}), items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase });
   const mx = level.mechs.length || level.gives.length ? createMechs(phys, level, { hero: ch, combat: cb, world }) : null;

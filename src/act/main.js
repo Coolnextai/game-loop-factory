@@ -11,6 +11,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
+import { bodyOf, ROLES } from './kinds.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods, fAction, fSpot } from './mods/index.js';
@@ -77,7 +78,7 @@ const saved = readSave(store, game, { items: itemTable(spec.items || []), quests
 const meta0 = saved.meta || (spec.start ? startMeta(spec) : null);
 const level = buildLevel(spec, { meta: meta0, phase: meta0?.stats?.raid ? 'night' : null });
 const phys = createPhysics(RAPIER, level);
-const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
+const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw, tune: bodyOf(ROLES.hero.kind) }); // the hero's body: its character kind (kinds.js)
 const cb = createCombat(phys, level, { hero: ch });
 const world = createWorld({ ...(meta0 ? { meta: meta0 } : {}), items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase }); // the one event bus and the state (docs/21 3.1); conditions read it
 const mx = createMechs(phys, level, { hero: ch, combat: cb, world });

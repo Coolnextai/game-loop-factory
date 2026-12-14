@@ -10,9 +10,12 @@
 import * as THREE from 'three';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
+import { createQuadruped } from './quadruped.js';
+import { CHARS, kindOfFoe, roleOfFoe, stateOf, clipOf } from './kinds.js';
 import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 import { FN, assetFor, fitModel } from './props.js';
+import { charAsset, createCharModel } from './charmodel.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 const NOHOOK = '#737c86';
@@ -267,7 +270,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     if (!loaded.has(url)) {
       loaded.set(url, import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new Promise((ok, no) => new GLTFLoader().load(url, (g) => {
         const b = new THREE.Box3().setFromObject(g.scene);
-        ok({ scene: g.scene, bounds: { min: b.min.toArray(), max: b.max.toArray() } });
+        ok({ scene: g.scene, animations: g.animations || [], bounds: { min: b.min.toArray(), max: b.max.toArray() } });
       }, undefined, no))));
     }
     return loaded.get(url);
@@ -320,16 +323,24 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
 
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null }); scene.add(hero.root);
+  const KIND_NAMES = { man: '人形', dog: '四足·狗' };
   // the foes: a mannequin, a shadow and a health bar each
   const foes = (combat?.foes || []).map((f) => {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
     const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
-    const m = createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield });
+    // the figure by the kind's skeleton (kinds.js): a dog on four legs, a man on the humanoid rig
+    const kind = kindOfFoe(f.def); const role = roleOfFoe(f.def);
+    const m = CHARS[kind]?.skeleton === 'quadruped'
+      ? createQuadruped({ color: look.color, scale: f.def.scale || 1 })
+      : createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield });
     scene.add(m.root);
+    // the debug look (B): over each fighter, its kind, its state and the clip it plays, or 【占位】 where the pose
+    // is made in code and waits for a real clip (kinds.js ROLES)
+    const tag = new THREE.Group(); tag.visible = false; scene.add(tag);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32 * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
     const bar = barSprite('#d94b3d'); scene.add(bar.g);
-    return { f, m, shadow, bar, hitT: 0 };
+    return { f, m, shadow, bar, hitT: 0, kind, role, tag, tagText: '' };
   });
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
@@ -371,8 +382,23 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       assetsOn = on;
       models.clear();
       for (const ms of propMeshes.values()) for (const m of ms) m.visible = true;
+      for (const v of foes) { if (v.model) { scene.remove(v.model.root); v.model = null; } v.m.root.visible = true; }
       if (!on) return 0;
       let n = 0;
+      // the characters: a kind with a line "char:<kind>" in the list gets its model, played by its role's states
+      // (charmodel.js); its collider, sockets and blows stay
+      for (const v of foes) {
+        const a = charAsset(manifest, v.kind);
+        if (!a) continue;
+        let md;
+        try { md = await loadModel(a.model); } catch (e) { console.warn('asset', a.model, e); continue; }
+        if (!assetsOn) return n;
+        const { clone } = await import('three/addons/utils/SkeletonUtils.js');
+        v.model = createCharModel({ scene: clone(md.scene), animations: md.animations }, { ...a, height: a.height || v.f.ch.T.height / (v.f.def.scale || 1) }, md.bounds);
+        v.model.root.scale.multiplyScalar(v.f.def.scale || 1);
+        scene.add(v.model.root); v.m.root.visible = false;
+        n++;
+      }
       for (const pr of level.props || []) {
         const a = assetFor(manifest, pr);
         if (!a) continue;
@@ -474,7 +500,16 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         for (const v of foes) {
           const f = v.f; const p = feetOf ? feetOf(f) : f.ch.feet;
           v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = f.ch.yaw;
-          v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch) });
+          const state = stateOf(f, v.role);
+          v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch), state });
+          if (v.model) { v.model.root.position.set(p[0], p[1], p[2]); v.model.root.rotation.y = f.ch.yaw; v.model.root.visible = !f.gone; v.model.play(state, dt); }
+          if (debugTags.visible) {
+            const c = v.model ? v.model.clip : clipOf(v.role, state);
+            const name = v.model ? (c && !c.placeholder ? `模型 ${c.name}` : '【占位】') : (c?.clip || (c ? '【占位】' : '—'));
+            const text = `${KIND_NAMES[v.kind] || v.kind} · ${state} · ${name}`;
+            if (text !== v.tagText) { v.tagText = text; v.tag.clear(); const t = labelSprite(text); t.scale.multiplyScalar(0.6); v.tag.add(t); }
+            v.tag.visible = !f.gone; v.tag.position.set(p[0], p[1] + f.ch.T.height + 0.75, p[2]);
+          } else v.tag.visible = false;
           v.hitT = Math.max(0, v.hitT - dt);
           v.m.tint(...cue(f, v.hitT));
           const below = Number.isFinite(f.ch.below) ? f.ch.below : 1e9;

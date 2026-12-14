@@ -31,6 +31,7 @@ import { createCharacter } from './controller.js';
 import { DEG } from './level.js';
 import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
+import { bodyOf, kindOfFoe } from './kinds.js';
 
 export const COMBAT = {
   hp: 10, stamina: 100, regen: 45, rest: 0.6, // stamina back per second, after rest s without spending
@@ -130,8 +131,9 @@ export const FOES = {
   // the watchdog (样板关 SP.7): small, quick, weak; it hears and smells more than a man (a crouching hero
   // close by too), and once sure it barks: the alarm is up at once, not after a shout (bark)
   dog: {
-    name: '看门狗', hp: 3, poise: 0.5, speed: 6.2, scale: 0.6, notice: 14, cooldown: [0.5, 1.1], bark: true, hear: 1.6, smell: 3.5,
-    attacks: [{ dmg: 1, knock: 2, poise: 1, windup: 0.22, active: 0.1, recover: 0.4, lunge: 3.6, reach: 1.3, arc: 90, swing: 'r2l', anim: 'Sword_Regular_A' }],
+    // a dog's body (kinds.js CHARS.dog): long and low, on four legs; its lunge is the quadruped's (no clip yet)
+    name: '看门狗', hp: 3, poise: 0.5, speed: 6.2, scale: 1, char: 'dog', notice: 14, cooldown: [0.5, 1.1], bark: true, hear: 1.6, smell: 3.5,
+    attacks: [{ dmg: 1, knock: 2, poise: 1, windup: 0.22, active: 0.1, recover: 0.4, lunge: 3.6, reach: 1.3, arc: 90, swing: 'r2l' }],
   },
   // the boss: a bigger, tougher brute; at half its health it rages: quicker on its feet, a quick
   // sweep into the downswing, shorter rests (a foe's `rage` is laid over it once, then off when it heals)
@@ -304,7 +306,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const def = foeKind(s.type, level);
     if (!def) throw new Error(`unknown foe type ${s.type}`);
     const sc = def.scale || 1;
-    const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: { radius: 0.3 * sc, height: 1.8 * sc, crouchHeight: 1.1 * sc } });
+    // its body from its character kind (kinds.js): a man scaled, or a dog's long low one
+    const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: bodyOf(kindOfFoe(def), sc) });
     makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night' });
   });
@@ -970,7 +973,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       // sure: it shouts; if it is still on its feet after a moment, the alarm goes up
       if (f.aware && !cb.alarm) {
         f.spottedT += dt;
-        if (def.bark && !f.barked) { f.barked = true; emit('bark', { by: f.id }); }
+        if (def.bark && !f.barked) { f.barked = true; f.barkT = 1.4; emit('bark', { by: f.id }); }
         if (f.spottedT > (def.bark ? 0.3 : C.alarmAfter)) { if (f.dayWatch) alertNear(f); else raiseAlarm(f); }
       }
       if (!f.aware) { f.barked = false; f.toldNear = false; }
@@ -1255,6 +1258,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (cb.flash > 0) cb.flash = Math.max(0, cb.flash - dt);
     const frozen = new Map(fighters.map((f) => [f, f.freeze > 0]));
     for (const f of fighters) {
+      if (f.barkT > 0) f.barkT -= dtOf(f); // how long a bark shows (kinds.js stateOf)
       if (frozen.get(f)) f.freeze = Math.max(0, f.freeze - dtOf(f));
       else if (!f.gone) tickAct(f, dtOf(f));
     }
