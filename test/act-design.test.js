@@ -45,6 +45,36 @@ test('design: each failed check is read as a gap in the base, and the checkup pa
   const d = harbor();
   const r = checkDesign(d, { mods: MODS });
   assert.ok(r.issues.length > 0 && r.issues.every((x) => x.note && x.gaps.length), 'each failed check says why and which gap');
-  assert.deepEqual(r.issues.find((x) => x.id === 'wanted').gaps, ['check'], 'wanted only rising is a missing design check, not a number to tune');
+  assert.deepEqual(r.issues.find((x) => x.id === 'wanted').gaps, ['sample'], 'wanted only rising: the resource check (SC.12) catches it now, how the sample lowers it is the sample\'s own');
   assert.equal(fs.readFileSync('docs/25-海盗岛骨架.md', 'utf8'), designPage(d, { mods: MODS }), 'docs/25 is stale: node scripts/design.mjs --write');
+});
+
+test('design: every resource has a way in and a way out through parts (SC.12), and one that only comes in is found', () => {
+  const d = harbor();
+  const r = checkDesign(d, { mods: MODS });
+  assert.deepEqual(r.flows.map((x) => x.id), ['wanted'], 'wanted only rises: the sample level as a probe');
+  assert.match(r.flows[0].what, /只进不出/);
+  // a new resource that only comes in, and one that comes from nothing
+  d.resources.push({ id: 'fame', name: '名声', kind: 'flow', from: [{ by: 'bounties', what: '交悬赏' }], to: [], uses: [] });
+  d.resources.push({ id: 'luck', name: '运气', kind: 'progress', from: [], to: [], uses: [] });
+  d.parts.find((p) => p.id === 'bounties').resources.push('fame');
+  const r2 = checkDesign(d, { mods: MODS });
+  assert.deepEqual(r2.bad, []);
+  assert.ok(r2.flows.some((x) => x.id === 'fame' && /只进不出/.test(x.what)));
+  assert.ok(r2.flows.some((x) => x.id === 'luck' && /没有来处/.test(x.what)));
+  assert.ok(r2.flows.some((x) => x.id === 'luck' && /打开什么/.test(x.what)));
+  // a lowering part makes it a choice
+  d.resources.find((x) => x.id === 'fame').to.push({ by: 'shop', what: '花名声换折扣' });
+  d.parts.find((p) => p.id === 'shop').resources.push('fame');
+  assert.ok(!checkDesign(d, { mods: MODS }).flows.some((x) => x.id === 'fame'));
+});
+
+test('design: the ways in and out name parts, and a part names only resources that go through it', () => {
+  const d = harbor();
+  d.resources.find((x) => x.id === 'gold').from.push({ by: 'kite', what: '风筝' });
+  d.resources.find((x) => x.id === 'goods').to.push({ by: 'hook', what: '钩走' });
+  d.parts.find((p) => p.id === 'storm').resources.push('gold');
+  d.resources.find((x) => x.id === 'dawn').kind = 'time';
+  const bad = checkDesign(d, { mods: MODS }).bad.join('\n');
+  for (const m of [/gold：from 里的 kite 不是部件/, /goods：说经过 hook，可部件 hook 的资源里没有它/, /部件 storm 说接到资源 gold/, /dawn：种类要写/]) assert.match(bad, m);
 });
