@@ -8,3 +8,5 @@ export const ENTRIES = [
   { id: 'base', name: '动作底座', level: 'gym', tag: '底座', t: null },
 ];
 export const entryOf = (id) => ENTRIES.find((e) => e.id === id) || null;
+/** The game page that opens a project. */
+export const playOf = (e) => (e.t ? `act/?level=${e.level}&try=${e.t.id}` : e.id === 'base' ? 'act/' : `act/?level=${e.level}`);

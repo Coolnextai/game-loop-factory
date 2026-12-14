@@ -72,10 +72,13 @@ const fromGame = async (g, name) => {
 };
 const tried = !handed && levelName === tryOf(params.get('try'))?.level ? tryOf(params.get('try')) : null;
 const tryGame = tried ? `${tried.level}~${tried.id}` : null;
-let raw = handed ? fromLink(handed) : await fromGame(tripQ.get('game') || tryGame || levelName, levelName);
-if (raw.camp && !handed && tripQ.get('game') && tripQ.get('game') !== (tryGame || levelName)) raw = await fromGame(levelName, levelName); // a gate from elsewhere into a camp
+// ?as=<name>: the game under a name of its own, its levels and save kept under it (the studio's versions side by side
+// and its blind test, plan SU.3: the page that opens it writes the game there first). Not changed by the chat
+const asName = !handed && /^[\w~@.-]{1,80}$/.test(params.get('as') || '') ? params.get('as') : null;
+let raw = handed ? fromLink(handed) : await fromGame(tripQ.get('game') || asName || tryGame || levelName, levelName);
+if (raw.camp && !handed && tripQ.get('game') && tripQ.get('game') !== (asName || tryGame || levelName)) raw = await fromGame(levelName, levelName); // a gate from elsewhere into a camp
 const home = raw.camp ? null : tripQ.get('home');
-const ownName = handed ? `link:${raw.name || 'game'}` : tryGame || levelName;
+const ownName = handed ? `link:${raw.name || 'game'}` : asName || tryGame || levelName;
 const game = raw.camp ? ownName : tripQ.get('game') || ownName;
 const campSpec = raw.camp ? raw : home ? await fromGame(game, home) : null;
 const resolved = await resolveLevel(raw, loadLevel);
@@ -153,7 +156,7 @@ const wipe = () => { saver.wipe(); leaving = true; hud.curtainDown().then(() => 
 const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catch { /* */ } const q = new URLSearchParams(location.hash.slice(1)); q.delete('back'); setTimeout(() => leave(q.toString()), 900); };
 // with the model (remake.js, 样板关 SP.19): the whole game (every level behind the gates) changes; the key stays in this browser
 const keyStore = { get: () => { try { return store.getItem('glf-deepseek-key') || ''; } catch { return ''; } }, set: (k) => { try { if (k) store.setItem('glf-deepseek-key', k); else store.removeItem('glf-deepseek-key'); } catch { /* */ } } };
-const chat = campSpec && !handed && store && campSpec.chat === 'model' ? createChat({
+const chat = asName ? null : campSpec && !handed && store && campSpec.chat === 'model' ? createChat({
   key: keyStore, hint: '比如：加个捉精灵 / 夜里改成守城 / 镇子改成雪山',
   send: async (text, onStep) => {
     const e = readEdits(store, game);

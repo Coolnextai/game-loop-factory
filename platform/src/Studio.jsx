@@ -4,10 +4,11 @@
 // Playfold's machine play-testing pages (parallel runs, RSI, the fun review) are left out on purpose: whether
 // a game is fun is the player's to say (docs/20 §7, 12-10).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Check, ChevronDown, ChevronRight, CircleAlert, History, KeyRound, Layers, LoaderCircle, MessageSquareText, Network, PanelLeftClose, Play, Undo2, Workflow, X } from 'lucide-react';
+import { ArrowUp, Check, Columns2, ChevronDown, ChevronRight, CircleAlert, History, KeyRound, Layers, LoaderCircle, MessageSquareText, Network, PanelLeftClose, Play, Undo2, Workflow, X } from 'lucide-react';
 import { FlowSurface } from './FlowSurface.jsx';
 import { blocksFor } from './Nodes.jsx';
 import { Detail, PlayPage, RecordsPage, SkeletonPage } from './Pages.jsx';
+import { ComparePage } from './Compare.jsx';
 import { Btn, IconBtn, Logo } from './ui.jsx';
 import { keyStore, useChat } from './useChat.js';
 
@@ -15,6 +16,7 @@ const PAGES = [
   { id: 'canvas', name: '创作台', icon: <Workflow /> },
   { id: 'skeleton', name: '策划骨架', icon: <Network /> },
   { id: 'play', name: '试玩', icon: <Play /> },
+  { id: 'compare', name: '两版对比', icon: <Columns2 /> },
   { id: 'records', name: '记录', icon: <History /> },
 ];
 const HINTS = { model: ['加个捉精灵', '夜里改成守城', '镇子改成雪山'] };
@@ -67,12 +69,13 @@ export function Studio() {
     </div>
   );
   const page = state.page;
-  const showRail = page !== 'play' && (wide ? rail : drawer);
+  const stage = page === 'play' || page === 'compare'; // the whitebox takes the whole width
+  const showRail = !stage && (wide ? rail : drawer);
   return (
     <div className={`shell page-${page}${wide ? '' : ' narrow'}`}>
       <header className="top">
         <div className="brand">
-          {(!wide || !rail) && page !== 'play' ? <IconBtn label="和制作人说话" onClick={() => (wide ? setRail(true) : setDrawer(true))}><MessageSquareText /></IconBtn> : null}
+          {(!wide || !rail) && !stage ? <IconBtn label="和制作人说话" onClick={() => (wide ? setRail(true) : setDrawer(true))}><MessageSquareText /></IconBtn> : null}
           <a className="logo" href="./" aria-label="玩法工坊"><Logo /><b>玩法工坊</b></a>
           <span className="sep" />
           <ProjectMenu projects={data.projects} p={p} pick={pick} />
@@ -102,10 +105,11 @@ export function Studio() {
           )}
           {page === 'skeleton' && <SkeletonPage p={p} at={at} />}
           {page === 'play' && <PlayPage p={p} rev={chat.rev} view={state.view} setView={setView} back={() => go('canvas')} />}
+          {page === 'compare' && <ComparePage p={p} rev={chat.rev} wide={wide} back={() => go('canvas')} />}
           {page === 'records' && <RecordsPage />}
         </main>
       </div>
-      {!wide && page !== 'play' && (
+      {!wide && !stage && (
         <nav className="tabs">
           {PAGES.map((x) => <button type="button" key={x.id} aria-pressed={page === x.id} onClick={() => go(x.id)}>{x.icon}<span>{x.name}</span></button>)}
         </nav>
@@ -214,7 +218,7 @@ function Rail({ p, chat, close, go, pick, input, drawer }) {
             {x.cannot?.length > 0 && <p className="cannot">还做不出来：{x.cannot.join('；')}</p>}
             {x.failed && <p className="muted">游戏没变。</p>}
             {x.done && <p className="muted">{x.done.none ? x.done.none : x.done.done ? `检查过了，求解器走完一整局：${x.done.steps} 步打得完，加的东西都走得到。` : '求解没过。'}右边的画布和试玩已经换成改过的。</p>}
-            {x.done && <button type="button" className="link" onClick={() => go('play')}>去玩改过的 <ChevronRight /></button>}
+            {x.done && <div className="links"><button type="button" className="link" onClick={() => go('play')}>去玩改过的 <ChevronRight /></button><button type="button" className="link" onClick={() => go('compare')}>和改之前并排玩 <ChevronRight /></button></div>}
           </div>
         )))}
         {chat.busy && <div className="them working"><small>制作人 · 正在改</small><p><LoaderCircle className="spin" />{chat.step}</p><p className="muted">求解器要把整局走一遍，大概半分钟到一分钟；这期间可以继续看画布。</p></div>}

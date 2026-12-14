@@ -328,13 +328,14 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
 // ------------------------------------------------------------ kept in the browser, with its undo (edit.js's store)
 
 /**
- * One sentence through the model, kept when it worked: the new game with the old one in its history.
+ * One sentence through the model, kept when it worked: the new game with the old one in its history, and the
+ * changes that made it (so the version can be made again from the levels: the studio's blind test link, SU.3).
  * name: the game's first level (what the model and the solver see); opts.as: the save it is kept under,
  * when that is not the level's own (a try: harbor~waves, tries.js).
  */
 export async function remakeAndKeep(R, store, name, game, history, text, opts = {}) {
   const r = await remake(R, name, game, text, opts);
   if (r.why) return r;
-  writeEdits(store, opts.as || name, { game: r.game, history: [...history, { text, said: [...r.said, ...(r.cannot.length ? [`还做不出来：${r.cannot.join('；')}`] : [])], before: game }] });
+  writeEdits(store, opts.as || name, { game: r.game, history: [...history, { text, said: [...r.said, ...(r.cannot.length ? [`还做不出来：${r.cannot.join('；')}`] : [])], before: game, changes: r.changes }] });
   return r;
 }

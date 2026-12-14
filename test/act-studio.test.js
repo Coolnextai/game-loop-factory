@@ -14,6 +14,7 @@ import { readEdits } from '../src/act/edit.js';
 import { projectOf, triedGame } from '../platform/src/project.js';
 import { entryOf } from '../platform/src/entries.js';
 import { DESIGNS } from '../scripts/studio-data.mjs';
+import { makeBlind, readBlind, blindGame, versionOf, readReplies, replyText, tally } from '../platform/src/versions.js';
 
 const d = await studioData({ solve: false });
 
@@ -63,6 +64,40 @@ test('studio: a sentence in the chat (the worker\'s path): kept under the try\'s
   assert.ok(p.data.critters.includes('海精灵'));
   assert.ok(p.changes.some((x) => /海精灵/.test(x)) && p.changes.some((x) => /还做不出来/.test(x)));
   assert.equal(p.play, 'act/?level=harbor&try=waves');
+});
+
+test('studio: a blind test link makes again the very games it names, A and B as only the studio knows; the answer comes back counted', async () => {
+  await R.init();
+  const load = async (n) => JSON.parse(fs.readFileSync(new URL(`../src/act/levels/${n}.json`, import.meta.url), 'utf8'));
+  const entry = entryOf('harbor');
+  const start = triedGame(entry, await gameOf('harbor', load)).game;
+  // two sentences kept as the chat keeps them (each with its changes): 捉精灵, then 守城
+  const put = {}; const store = { getItem: (k) => put[k] ?? null, setItem: (k, v) => { put[k] = v; }, removeItem: (k) => { delete put[k]; } };
+  const say = (t) => async () => ({ said: [t.said], changes: t.changes, cannot: [] });
+  let e = { game: start, history: [] };
+  for (const t of [tryOf('catch'), tryOf('waves')]) {
+    const r = await remakeAndKeep(R, store, 'harbor', e.game, e.history, t.said, { answer: say(t) });
+    assert.equal(r.why, undefined, r.why);
+    e = readEdits(store, 'harbor');
+  }
+  assert.deepEqual(e.history.map((h) => !!h.changes), [true, true], 'each kept sentence keeps its changes');
+  const p = { id: 'harbor', game: 'harbor', name: '海盗岛小镇' };
+  for (const ks of [[0, 2], [1, 2], [0, 1]]) {
+    const { test, hash } = await makeBlind(p, e, ks, { question: '哪版好玩？' });
+    assert.ok(hash.length < 2000, `a link to paste: ${hash.length}`);
+    const body = await readBlind(`#${hash}`);
+    assert.equal(body.q, '哪版好玩？');
+    for (const side of ['a', 'b']) {
+      const g = await blindGame(body, side, load);
+      assert.deepEqual(g.game, versionOf(e, test[side].k), `${side} is the version the studio says (${test[side].name})`);
+    }
+    assert.deepEqual(new Set([test.a.k, test.b.k]), new Set(ks));
+    test.replies = readReplies(`${replyText(test.id, 'A', '更紧张')}\n随便一句\n${replyText(test.id, '=', '')}`);
+    assert.equal(test.replies[0].why, '更紧张');
+    const n = tally(test);
+    assert.deepEqual([n[test.a.name], n[test.b.name], n.差不多, n.total], [1, 0, 1, 2]);
+  }
+  assert.ok((await readBlind('#t=abc')).why, 'a broken link says so');
 });
 
 test('studio: a dungeon is proved by its own solver; the test field has nothing to prove', async () => {

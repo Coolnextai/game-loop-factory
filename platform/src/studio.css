@@ -343,3 +343,42 @@ button.metric:hover .name { color: var(--violet); }
 .box-in.key .inrow span { flex: 1; min-width: 0; }
 .keylink { border: 0; background: none; padding: 0; font: inherit; color: var(--violet); cursor: pointer; text-decoration: underline; }
 .said.you { color: #4c3aa6; background: #f2efff; }
+
+/* two versions side by side, the blind test (SU.3) */
+.page-compare .main { background: #0f1220; }
+.sides { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sides.one { grid-template-columns: 1fr; }
+.side { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.sidebar { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.sidebar select { flex: 1; min-width: 0; height: 32px; border-radius: 8px; border: 1px solid #ffffff2e; background: #1a1d2e; color: #e9eaf2; padding: 0 8px; font: inherit; }
+.sidebar .iconbtn { color: #c2c5d6; }
+.sidebar .iconbtn:hover { background: #ffffff14; color: #fff; }
+.empty.dark { background: transparent; color: #c2c5d6; border-color: #ffffff2e; margin-top: 30px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.dialog.blind { width: min(680px, 100%); color: var(--fg); }
+.dialog.blind h3 { display: flex; align-items: center; gap: 8px; }
+.dialog.blind h3 svg { width: 18px; height: 18px; color: var(--violet); }
+.dialog.blind section { padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.dialog.blind input, .dialog.blind textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--edge); border-radius: 9px; padding: 8px 10px; font: inherit; font-size: 13.5px; margin-bottom: 8px; resize: vertical; }
+.dialog.blind .made { margin-top: 10px; background: var(--soft); border-radius: 10px; padding: 10px 12px; }
+.dialog.blind .made code { display: block; font-size: 12px; word-break: break-all; margin-bottom: 8px; color: #3d4152; }
+.dialog.blind .warn { color: var(--bad); font-size: 13px; }
+.dialog.blind .muted { color: var(--muted); font-size: 13px; }
+.dialog.blind .test { padding: 8px 0; border-top: 1px dashed var(--line); }
+.dialog.blind .test .row { display: flex; align-items: center; gap: 8px; }
+.dialog.blind .reason { font-size: 13px; color: #434759; padding-left: 10px; border-left: 2px solid var(--edge); }
+
+/* the blind test page (blind.html) */
+.blindpage { height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 10px; padding: 12px clamp(10px, 3vw, 48px); background: #0f1220; color: #e9eaf2; box-sizing: border-box; }
+.blindtop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.blindtop b { font-size: 15px; }
+.blindintro { margin: 0; font-size: 13.5px; color: #c2c5d6; line-height: 1.6; }
+.blindintro b { color: #fff; font-weight: 650; }
+.choose { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #1a1d2e; font-size: 13.5px; }
+.choose p { margin: 0; width: 100%; }
+.choose code { display: block; width: 100%; padding: 8px 10px; border-radius: 8px; background: #0f1220; color: #e9eaf2; font-size: 12.5px; word-break: break-all; }
+.choose .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.choose .opts button[aria-pressed] { height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid #ffffff2e; color: #e9eaf2; font-size: 13px; }
+.choose .opts button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.choose input { flex: 1; min-width: 180px; height: 34px; border-radius: 9px; border: 1px solid #ffffff2e; background: #0f1220; color: #e9eaf2; padding: 0 10px; font: inherit; }
+.choose .hint { font-size: 12.5px; color: #8d91a6; }

@@ -12,6 +12,7 @@ import { buildLevel } from '../../src/act/level.js';
 import { startMeta } from '../../src/act/world.js';
 import { MODS } from '../../src/act/mods/index.js';
 import { FOES } from '../../src/act/combat.js';
+import { playOf } from './entries.js';
 
 export const LOOP = { moment: '几秒', night: '一夜', long: '长线' };
 
@@ -137,7 +138,7 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
   return {
     id: entry.id, name: entry.name, tag: entry.tag, level: entry.level,
     game: t ? `${entry.level}~${t.id}` : entry.level,
-    play: t ? `act/?level=${entry.level}&try=${t.id}` : entry.id === 'base' ? 'act/' : `act/?level=${entry.level}`,
+    play: playOf(entry),
     img: null,
     wish: entry.wish || (t ? t.text : d?.fantasy || ''),
     said: t?.said || null,
