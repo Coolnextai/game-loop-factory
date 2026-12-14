@@ -132,7 +132,7 @@ test('waves, played: walking up to the square starts them; each wave comes only 
 
 test('catching, played: the creature runs from the hero; struck down it is stunned, not killed; F catches it into the bag', () => {
   const spec = arena([{ kind: 'foe', id: 's1', type: 'sprite', at: [0, 0, 8], yaw: 0, catch: 'sprite', watch: false }],
-    { foeKinds: { sprite: { base: 'dog', name: '海精灵', critter: true, hp: 4, speed: 4.2, flee: 7, notice: 9, dazed: 6, scale: 0.6 } }, start: { gold: 0 } });
+    { foeKinds: { sprite: { base: 'dog', name: '海精灵', critter: true, hp: 4, speed: 4.2, flee: 7, notice: 9, dazed: 6, scale: 1 } }, start: { gold: 0 } });
   const sc = makeScene(R, spec, { combat: true });
   const s = sc.cb.foes.find((f) => f.id === 's1');
   run(sc, 0.5);

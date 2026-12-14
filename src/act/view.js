@@ -10,6 +10,8 @@
 import * as THREE from 'three';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
+import { createQuad } from './quad.js';
+import { bodyOf } from './bodies.js';
 import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 import { FN, assetFor, fitModel } from './props.js';
@@ -324,9 +326,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const foes = (combat?.foes || []).map((f) => {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
     const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
-    const m = createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield });
+    // the body list (bodies.js) says what shape it is: a man with clips, or four legs drawn by code
+    const body = bodyOf(f.def);
+    const m = body.frame === 'quad' ? createQuad(body, { color: look.color, scale: f.def.scale || 1 })
+      : createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield });
     scene.add(m.root);
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32 * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
     const bar = barSprite('#d94b3d'); scene.add(bar.g);
     return { f, m, shadow, bar, hitT: 0 };

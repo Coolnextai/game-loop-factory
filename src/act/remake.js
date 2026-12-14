@@ -191,7 +191,7 @@ export function apply(name, game, changes) {
         const n = Math.max(1, Math.min(8, c.n || 3));
         if (camp.items.some((i) => i.id === id) || FOES[id]) return { why: `「${id}」这个名字已经有了` };
         camp.items.push({ id, name: nm, kind: 'material', stack: 10, value: Number.isInteger(c.value) ? c.value : 15 });
-        camp.foeKinds[id] = { base: FOES[c.base] ? c.base : 'dog', name: nm, critter: true, hp: 4, speed: c.speed || 4.2, flee: 7, notice: 9, dazed: 6, scale: c.scale || 0.6, look: { color: c.color || '#7fd6ff' } };
+        camp.foeKinds[id] = { base: FOES[c.base] ? c.base : 'dog', name: nm, critter: true, hp: 4, speed: c.speed || 4.2, flee: 7, notice: 9, dazed: 6, scale: c.scale || (FOES[c.base] && FOES[c.base].body !== 'dog' ? 0.6 : 1), look: { color: c.color || '#7fd6ff' } };
         const places = (c.places?.length ? c.places : [c.place]).map((p) => placeOf(at.spec, p));
         if (places.some((p) => !p)) return { why: `${L(at.id)}没有这几个地方：${(c.places || [c.place]).join('、')}` };
         for (let i = 0; i < n; i++) {

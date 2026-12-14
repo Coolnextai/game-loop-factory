@@ -31,6 +31,7 @@ import { createCharacter } from './controller.js';
 import { DEG } from './level.js';
 import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
+import { colliderOf } from './bodies.js';
 
 export const COMBAT = {
   hp: 10, stamina: 100, regen: 45, rest: 0.6, // stamina back per second, after rest s without spending
@@ -130,7 +131,7 @@ export const FOES = {
   // the watchdog (样板关 SP.7): small, quick, weak; it hears and smells more than a man (a crouching hero
   // close by too), and once sure it barks: the alarm is up at once, not after a shout (bark)
   dog: {
-    name: '看门狗', hp: 3, poise: 0.5, speed: 6.2, scale: 0.6, notice: 14, cooldown: [0.5, 1.1], bark: true, hear: 1.6, smell: 3.5,
+    name: '看门狗', body: 'dog', hp: 3, poise: 0.5, speed: 6.2, notice: 14, cooldown: [0.5, 1.1], bark: true, hear: 1.6, smell: 3.5,
     attacks: [{ dmg: 1, knock: 2, poise: 1, windup: 0.22, active: 0.1, recover: 0.4, lunge: 3.6, reach: 1.3, arc: 90, swing: 'r2l', anim: 'Sword_Regular_A' }],
   },
   // the boss: a bigger, tougher brute; at half its health it rages: quicker on its feet, a quick
@@ -303,8 +304,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   (level.foes || []).forEach((s, i) => {
     const def = foeKind(s.type, level);
     if (!def) throw new Error(`unknown foe type ${s.type}`);
-    const sc = def.scale || 1;
-    const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: { radius: 0.3 * sc, height: 1.8 * sc, crouchHeight: 1.1 * sc } });
+    // its collider comes from its body (bodies.js) times its scale: a man's, a dog's, a new species' from the list
+    const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: colliderOf(def) });
     makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night' });
   });
@@ -970,7 +971,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       // sure: it shouts; if it is still on its feet after a moment, the alarm goes up
       if (f.aware && !cb.alarm) {
         f.spottedT += dt;
-        if (def.bark && !f.barked) { f.barked = true; emit('bark', { by: f.id }); }
+        if (def.bark && !f.barked) { f.barked = true; f.barkT = 0; emit('bark', { by: f.id }); }
         if (f.spottedT > (def.bark ? 0.3 : C.alarmAfter)) { if (f.dayWatch) alertNear(f); else raiseAlarm(f); }
       }
       if (!f.aware) { f.barked = false; f.toldNear = false; }
@@ -1332,6 +1333,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       f.ch.anim.fight = fightAnim(f);
       f.ch.anim.freeze = f.freeze > 0;
       f.ch.anim.armed = f.armed;
+      // what a body drawn by code (quad.js) needs besides the fight: what it has in mind, asleep, a bark
+      f.barkT = (f.barkT ?? 9) + dt;
+      f.ch.anim.mind = f.mind; f.ch.anim.asleep = !!f.asleep; f.ch.anim.barkT = f.barkT;
     }
   };
 
