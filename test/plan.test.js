@@ -23,6 +23,10 @@ test('the check catches the drifts it is there for', () => {
   assert.match(bad({ ...plan, items: [...items, items[2]] }), /出现了两次/);
   assert.match(bad({ ...plan, items: items.map((it) => (it.id === 'W2.2' ? { ...it, deps: ['W2.3'] } : it)) }), /绕成了圈/);
   assert.match(bad({ ...plan, items: items.map((it) => (it.id === 'W2.2' ? { ...it, status: 'doing' } : it)) }), /一次只做一项|还没做完/);
+  // from plan.fromSince on, an item says who put it in; what I put in does not start before the user agrees
+  const sc = items.find((it) => it.stage === plan.fromSince);
+  assert.match(bad({ ...plan, items: items.map((it) => (it === sc ? { ...it, from: undefined } : it)) }), /写明谁提的/);
+  assert.match(bad({ ...plan, items: items.map((it) => (it === sc ? { ...it, from: '我提的', status: 'doing' } : it)) }), /用户还没同意，不能开始/);
   // a finished item with no record of what it took
   assert.match(bad({ ...plan, items: items.map((it) => (it.id === 'W2.2' ? { ...it, spent: undefined } : it)) }), /W2\.2 完成了，但没记用时和用量/);
 });

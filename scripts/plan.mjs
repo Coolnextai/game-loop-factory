@@ -19,6 +19,8 @@ export const DOC = 'docs/21-实施计划.md';
 const BEGIN = '<!-- plan:begin（由 node scripts/plan.mjs --write 生成，不要手改） -->';
 const END = '<!-- plan:end -->';
 const STATUS = { todo: '未开始', doing: '**进行中**', done: '完成' };
+// who put an item in the plan (from plan.fromSince on): the user, or me (and then whether the user agreed)
+export const FROM = ['用户', '我提的', '我提的，用户同意'];
 const money = (usd) => `${usd < 10 ? usd.toFixed(1) : Math.round(usd)} 美元`;
 const span = (min) => (min < 90 ? `${Math.round(min)} 分钟` : `${(min / 60).toFixed(1)} 小时`);
 /** What an item took, as the table shows it: "47 分钟，约 12 美元（估）". */
@@ -56,6 +58,14 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
       if (order.indexOf(dep.stage) > order.indexOf(it.stage)) bad.push(`${it.id}：依赖更后面一步的 ${d}`);
       if (it.status !== 'todo' && dep.status !== 'done') bad.push(`${it.id} 已开始，但它依赖的 ${d} 还没做完`);
     }
+  }
+  // who put an item in (12-14, docs/24): from the stage plan.fromSince on, each item says whether the user asked
+  // for it or I proposed it; what I proposed does not start until the user has agreed to it
+  const since = order.indexOf(plan.fromSince);
+  for (const it of plan.items) {
+    if (since < 0 || order.indexOf(it.stage) < since) continue;
+    if (!FROM.includes(it.from)) bad.push(`${it.id}：写明谁提的（from：${FROM.join(' / ')}）`);
+    else if (it.from === '我提的' && it.status !== 'todo') bad.push(`${it.id} 是我提的、用户还没同意，不能开始：先问用户`);
   }
   // no loops among the deps
   const seen = new Map();
@@ -111,11 +121,12 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
 export function table(plan) {
   const lines = [];
   for (const st of plan.stages.filter((s) => s.detail)) {
-    lines.push(`**${st.id} ${st.name}**`, '', '| 项 | 做什么 | 服务于 | 依赖 | 怎样算做完 | 状态 |', '|---|---|---|---|---|---|');
+    lines.push(`**${st.id} ${st.name}**`, '', '| 项 | 做什么 | 谁提的 | 服务于 | 依赖 | 怎样算做完 | 状态 |', '|---|---|---|---|---|---|---|');
     for (const it of plan.items.filter((x) => x.stage === st.id)) {
       const note = it.note ? `<br>${it.note}` : '';
+      const wait = it.wait && it.status !== 'done' ? `<br>等用户：${it.wait}` : '';
       const spent = it.spent ? `<br>用了 ${spentText(it.spent)}` : '';
-      lines.push(`| ${it.id} | ${it.title} | ${it.serves.join(' ')} | ${it.deps.join(' ') || '—'} | ${it.done.join('；')} | ${STATUS[it.status]}${spent}${note} |`);
+      lines.push(`| ${it.id} | ${it.title} | ${it.from || '—'} | ${it.serves.join(' ')} | ${it.deps.join(' ') || '—'} | ${it.done.join('；')} | ${STATUS[it.status]}${spent}${wait}${note} |`);
     }
     lines.push('');
   }
@@ -148,6 +159,9 @@ export function minutesFromGit(id) {
   return Math.max(1, Math.round((mine.at(-1)[0].t - start) / 60));
 }
 
+/** The items waiting on the user (a decision, something to send, a play), not yet done. */
+export const waiting = (plan) => plan.items.filter((it) => it.wait && it.status !== 'done');
+
 export function where(plan = readPlan()) {
   const items = new Map(plan.items.map((it) => [it.id, it]));
   const stage = plan.stages.find((s) => s.status === 'doing') ?? plan.stages.find((s) => s.status === 'todo');
@@ -159,6 +173,7 @@ export function where(plan = readPlan()) {
     `这一步：${stage ? `${stage.id} ${stage.name}` : '全部做完'}（${mine.filter((it) => it.status === 'done').length}/${mine.length} 项完成）`,
     `正在做：${doing ? `${doing.id} ${doing.title}${doing.note ? `（${doing.note}）` : ''}` : '无'}`,
     `可以开始：${ready.length ? ready.map((it) => `${it.id} ${it.title}`).join('\n          ') : '无（先做完正在做的）'}`,
+    `等用户：${waiting(plan).map((it) => `${it.id} ${it.wait}`).join('\n        ') || '无'}`,
     ...costLines(plan, mine),
   ].join('\n');
 }
