@@ -8,15 +8,15 @@
 //     down / hit: { button: bool } every button of the table down now / pressed this frame (main.js turns the
 //     buttons with a tap or a hold, the power and the bag, into actions by the situation, actions.js) }
 // The caller turns stick into a world direction with the camera.
-//   keyboard: J attack (hold: heavy), K guard, L or E roll, Q lock on, X the hook (a gameplay module's:
+//   keyboard: J attack (hold: heavy), K guard, L or E roll, Q 对准 (lock on; a gun: aim, held), X the hook (a gameplay module's:
 //     hold to aim at the crosshair, let go to shoot; a tap shoots at once), F talk (to the person in reach;
 //     again: the next line), U the great powers (tap and hold, by what the hero has), I the bag (hold: the
 //     other weapon)
-//   mouse (once the pointer is locked): left attack, right guard, middle lock on
-//   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook, d-pad up talk,
+//   mouse (once the pointer is locked): left attack, right 对准, middle 对准 too (docs/26 §0)
+//   gamepad: X attack, LB guard, B roll, LT / R3 对准, A jump, Y crouch, RB / L3 sprint, RT hook, d-pad up talk,
 //     d-pad down the powers, Back the bag
 // Touch buttons, each named for what it does, as its key does: 攻击 J, 跳跃 Space, 翻滚 L, 格挡 K,
-//   下蹲 C, 锁定 Q; createInput(canvas, { hook, talk, bag }): with bag, 背包 and 大招, pressed like I and U (a tap
+//   下蹲 C, 对准 Q (a toggle on a phone: a tap aims a gun, another lowers it); createInput(canvas, { hook, talk, bag }): with bag, 背包 and 大招, pressed like I and U (a tap
 //   and a hold), each shown, and named, by what it does now (showButtons, from actions.js available); with hook, 钩索
 //   (a level with the hook: held, a drag on it turns the view to aim, and letting go shoots); with talk, the F button,
 //   shown only while F would do something and named for it: 开箱, 悬赏, 说话, 买卖, 继续, 选卡 (showAct(word),
@@ -32,6 +32,7 @@ const FLICK = 55; // px of quick sideways look (mouse, or a swipe on the right h
 export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = false, bag: bagBtn = false } = {}) {
   const keys = new Set();
   let pressed = new Set(); let released = new Set();
+  let touchAim = false; // a phone's 对准 is a toggle
   let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
   const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false, power: false, bag: false };
   const touchHit = new Set(); // touch buttons pressed since the last read (a quick tap is down for no frame)
@@ -84,7 +85,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   };
   if (coarse) {
     btn('攻击', 'attack', 'attack'); btn('跳跃', 'jump', 'jump'); btn('翻滚', 'roll', 'roll');
-    btn('格挡', 'guard', 'guard'); btn('下蹲', 'crouch', 'crouch'); btn('锁定', 'lock', 'lock');
+    btn('格挡', 'guard', 'guard'); btn('下蹲', 'crouch', 'crouch'); btn('对准', 'lock', 'lock');
     if (hookBtn) {
       btn('钩索', 'hook', 'hook');
       // the thumb on 钩 aims: dragging it turns the view, lifting it shoots
@@ -143,6 +144,8 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       if (b.hidden !== !word) b.hidden = !word;
       if (word && b.textContent !== word) b.textContent = word;
     },
+    /** A phone's 对准 toggled off (a weapon changed, a panel opened): the gun comes down. */
+    dropAim() { touchAim = false; },
     /** The attack button's word (攻击, 开枪 with a loaded gun, 装弹 while it reloads). */
     showWeapon(word) {
       const a = document.querySelector('.touch-btn.attack'); if (a && word && a.textContent !== word) a.textContent = word;
@@ -197,8 +200,8 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
         roll = roll || !!g.buttons[1]?.pressed;
         attack = attack || !!g.buttons[2]?.pressed;
         crouch = crouch || !!g.buttons[3]?.pressed;
-        guard = guard || !!g.buttons[4]?.pressed || (g.buttons[6]?.value || 0) > 0.4;
-        lock = lock || !!g.buttons[11]?.pressed;
+        guard = guard || !!g.buttons[4]?.pressed;
+        lock = lock || !!g.buttons[11]?.pressed || (g.buttons[6]?.value || 0) > 0.4; // 对准: LT (docs/26 §0)
         hook = hook || (g.buttons[7]?.value || 0) > 0.4;
         talk = talk || !!g.buttons[12]?.pressed;
         sprint = sprint || !!g.buttons[10]?.pressed || !!g.buttons[5]?.pressed;
@@ -209,6 +212,10 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
         sx = Math.max(-1, Math.min(1, dx)); sy = Math.max(-1, Math.min(1, -dy));
         if (Math.hypot(dx, dy) > 100 / R) sprint = true;
       }
+      // 对准 held (a gun aims while it is); on a phone a tap of 对准 turns aiming on, another off (two thumbs are
+      // already on the stick and the view: a third cannot hold it)
+      if (touchHit.has('lock')) touchAim = !touchAim;
+      const aimHold = lock || touchAim;
       jump = jump || touch.jump; crouch = crouch || touch.crouch;
       attack = attack || touch.attack; guard = guard || touch.guard; roll = roll || touch.roll; lock = lock || touch.lock; hook = hook || touch.hook; talk = talk || touch.talk;
       const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }
@@ -224,7 +231,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       last = { jump, crouch, attack, guard, roll, lock, hook, talk };
       for (const b of ['power', 'bag']) { down[b] = down[b] || touch[b]; hit[b] = hit[b] || touchHit.has(b); }
       touchHit.clear();
-      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
+      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, aimHold, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
       look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();
       return out;
     },

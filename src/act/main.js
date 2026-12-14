@@ -348,7 +348,7 @@ function frame(now) {
     phys.step(DT);
     cb.step({
       move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
-      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, aim: cam.aimRay(),
+      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, aimHold: !!inp.aimHold, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, aim: cam.aimRay(),
     }, DT);
     events.push(...cb.events);
     mx.step(DT);
@@ -374,6 +374,7 @@ function frame(now) {
   for (const e of events) {
     if (e.type === 'hit') audio.sfx('hit', { big: e.dmg >= 4 });
     else if (e.type === 'block' || e.type === 'parry') audio.sfx('block');
+    else if (e.type === 'weapon') input.dropAim?.(); // a phone's 对准 toggle does not carry over to the next weapon
     else if (e.type === 'swing' && e.by === 'hero') audio.sfx('swing');
     else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : 'swing');
     else if (e.type === 'down') audio.sfx('down');
@@ -437,7 +438,7 @@ function frame(now) {
   const talk = peopleMod?.readout();
   const cardsOut = cardsMod?.readout();
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
-  if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '装弹' : '开枪') : '攻击'); }
+  if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '装弹' : H.act?.kind === 'aim' ? '开枪' : '先对准') : '攻击'); }
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
   input.showButtons(available(sit), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
   const act = panel.isOpen() || chat?.isOpen() ? null : fAction(mods);

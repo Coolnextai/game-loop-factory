@@ -99,13 +99,13 @@
    }
   },
   {
-   "id": "musket",
-   "name": "火枪",
+   "id": "pistol",
+   "name": "燧发手枪",
    "kind": "gear",
    "slot": "weapon",
    "value": 110,
    "fight": {
-    "weapon": "musket"
+    "weapon": "pistol"
    }
   },
   {
@@ -2088,7 +2088,7 @@
       }
      },
      {
-      "item": "musket",
+      "item": "pistol",
       "n": 1,
       "show": {
        "flag": "smithy"
@@ -2132,7 +2132,7 @@
       "flag": "smithy"
      },
      "say": [
-      "铁匠铺开张了，长枪和火枪都摆上来了。要进要塞的话，撬锁的家伙我这儿也有。"
+      "铁匠铺开张了，长枪和燧发手枪都摆上来了。要进要塞的话，撬锁的家伙我这儿也有。"
      ]
     },
     {
@@ -2467,7 +2467,7 @@
     "flag": "hook-pull"
    },
    "lockedText": "铁匠说：码头监工一天不倒，我一天不敢开门。",
-   "text": "铁匠铺开张了：杂货铺多了长枪和火枪"
+   "text": "铁匠铺开张了：杂货铺多了长枪和燧发手枪"
   },
   {
    "ground": true,

@@ -28,7 +28,11 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
   for (const o of [rig.inHand, rig.onBack]) o?.parent?.remove(o);
   const hand = new THREE.Group(); at.hand.add(hand);
   const back = new THREE.Group(); at.back.add(back);
-  rig.inHand = hand; rig.onBack = back;
+  // a weapon whose look is sheathed at the hip (a pistol, SR.2) hangs there instead, shown with the back's
+  // (the right hip, outside the thigh, the barrel down: the hero's right is -x)
+  const holster = place(sockets.hip, new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(P.thigh_r.clone().add(new THREE.Vector3(-0.1, 0.02, 0.02))));
+  const hip = new THREE.Group(); holster.add(hip);
+  rig.inHand = hand; rig.onBack = back; rig.onHip = hip;
 
   const mats = new Map();
   const mat = (c) => { if (!mats.has(c)) { const m = new THREE.MeshLambertMaterial({ color: c }); mats.set(c, m); rig.mats.push(m); } return mats.get(c); };
@@ -53,8 +57,8 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
         if (slot === 'weapon') rig.grip2 = 0;
         if (!L) continue;
         if (slot === 'weapon') {
-          // in the hand and, sheathed, on the back: figure.js shows the one or the other
-          const a = build(L); hand.add(a); const b = build(L); back.add(b);
+          // in the hand and, sheathed, on the back (or the hip): figure.js shows the one or the other
+          const a = build(L); hand.add(a); const b = build(L); (L.sheath === 'hip' ? hip : back).add(b);
           on[slot] = { key, groups: [a, b] };
           rig.grip2 = L.grip2 || 0; // two hands on it: figure.js reaches the left hand there
         } else { const g = build(L); at[L.socket].add(g); on[slot] = { key, groups: [g] }; }
