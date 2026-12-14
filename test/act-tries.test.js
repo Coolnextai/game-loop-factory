@@ -46,10 +46,11 @@ for (const t of TRIES) {
   });
 }
 
-test('tries: the home page has a way into every one, and the page opens ?try=', () => {
-  const app = fs.readFileSync(new URL('../platform/app.js', import.meta.url), 'utf8');
-  assert.match(app, /from '\.\/act\/tries\.js'/);
-  assert.match(app, /act\/\?level=\$\{t\.level\}&try=\$\{t\.id\}/);
+test('tries: the studio has a way into every one, and the page opens ?try=', async () => {
+  // the studio (platform/, SU.1) lists a project for every try, playing act/?level=<level>&try=<id>
+  const { studioData } = await import('../scripts/studio-data.mjs');
+  const d = await studioData({ solve: false });
+  for (const t of TRIES) assert.equal(d.projects.find((p) => p.id === t.id)?.play, `act/?level=${t.level}&try=${t.id}`, t.name);
   const main = fs.readFileSync(new URL('../src/act/main.js', import.meta.url), 'utf8');
   assert.match(main, /params\.get\('try'\)/);
 });

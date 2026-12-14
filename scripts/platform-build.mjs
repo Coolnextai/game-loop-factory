@@ -1,5 +1,6 @@
 // The platform as one static folder (docs/18), for GitHub Pages or any static host:
-//   index.html, app.js, style.css   the home page (platform/)
+//   index.html, studio.js, studio.css   the studio (platform/src, React built with esbuild; plan SU.1)
+//   studio/data.json                the studio's canvas: the real checks and the solver run (scripts/studio-data.mjs)
 //   act/                            the whitebox runtime (glf act bundle, with three.js and Rapier) and the spec generator's words
 //   img/                            the pictures of the base and the modules (docs/img/act)
 //   gen/examples.json               the recorded generations (docs/data/rogue/run1), every round kept
@@ -16,7 +17,13 @@ const out = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] 
 const at = (...p) => path.join(ROOT, ...p);
 
 await fs.rm(out, { recursive: true, force: true });
-await fs.cp(at('platform'), out, { recursive: true });
+await fs.mkdir(out, { recursive: true });
+await fs.copyFile(at('platform/index.html'), path.join(out, 'index.html'));
+const esbuild = await import('esbuild');
+await esbuild.build({
+  entryPoints: [at('platform/src/main.jsx')], bundle: true, format: 'esm', minify: true, outfile: path.join(out, 'studio.js'),
+  jsx: 'automatic', loader: { '.woff2': 'file' }, assetNames: 'fonts/[name]', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' },
+});
 // three.js and Rapier go in the folder too (not --cdn): the site then needs no host but its own, which
 // matters where cdn.jsdelivr.net is slow or blocked (mainland China)
 const r = spawnSync(process.execPath, [at('scripts/act-bundle.mjs'), path.join(out, 'act')], { stdio: 'inherit' });
@@ -38,11 +45,29 @@ for (const f of (await fs.readdir(runDir)).sort()) {
 }
 await fs.mkdir(path.join(out, 'gen'), { recursive: true });
 await fs.writeFile(path.join(out, 'gen/examples.json'), JSON.stringify(recs));
+
+// the studio's canvas data: the solver takes a minute or two, so it is kept by what it was made from
+{
+  const crypto = await import('node:crypto');
+  const h = crypto.createHash('sha1');
+  const walk = async (d) => { for (const e of (await fs.readdir(d, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) { const p = path.join(d, e.name); if (e.isDirectory()) await walk(p); else if (/\.(js|json|mjs)$/.test(e.name)) h.update(p).update(await fs.readFile(p)); } };
+  await walk(at('src/act')); h.update(await fs.readFile(at('scripts/studio-data.mjs')));
+  const cache = at(`node_modules/.cache/studio/${h.digest('hex')}.json`);
+  let text = await fs.readFile(cache, 'utf8').catch(() => null);
+  if (!text) {
+    console.log('studio: running the checks and the solver (about two minutes)…');
+    const { studioData } = await import('./studio-data.mjs');
+    text = JSON.stringify(await studioData({ solve: !args.includes('--fast') }));
+    if (!args.includes('--fast')) { await fs.mkdir(path.dirname(cache), { recursive: true }); await fs.writeFile(cache, text); }
+  }
+  await fs.mkdir(path.join(out, 'studio'), { recursive: true });
+  await fs.writeFile(path.join(out, 'studio/data.json'), text);
+}
 console.log(`platform: ${out} (${recs.length} recorded generations)`);
 
 if (args.includes('--serve')) {
   const port = Number(args[args.indexOf('--serve') + 1]) || 4600;
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
+  const types = { '.woff2': 'font/woff2', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
   http.createServer(async (req, res) => {
     let p = path.join(out, decodeURIComponent(new URL(req.url, 'http://x').pathname));
     if (!p.startsWith(out)) { res.writeHead(403).end(); return; }
