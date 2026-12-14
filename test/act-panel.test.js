@@ -27,11 +27,12 @@ test('the bag panel shows the three slots, every bag slot, the purse; and says w
   const sc = scene(); const w = sc.world;
   w.bag.give('blade'); w.bag.give('potion', 3); w.state.wallet.gold = 42;
   const bp = bagPanel(w);
-  const [slots, bag] = bp.sections();
-  assert.deepEqual(slots.cells.map((c) => c.sub), ['武器', '身上', '饰品']);
-  assert.equal(bag.cells.length, 20);
-  assert.equal(bag.cells.filter((c) => !c.empty).length, 2);
-  assert.equal(bp.info(), '钱 42　2/20 格');
+  const [slots, gear, use] = bp.sections();
+  assert.deepEqual(slots.cells.map((c) => c.sub), ['武器 · 背包里有 1 件能穿', '身上', '饰品']);
+  assert.deepEqual([gear.title, use.title], ['装备', '用的东西'], 'the bag comes by kind');
+  assert.deepEqual(gear.cells.map((c) => `${c.name}:${c.sub}`), ['铁刃:武器']);
+  assert.deepEqual(use.cells.map((c) => `${c.name}:${c.sub}`), ['回春药:回血 5']);
+  assert.equal(bp.info(), '钱 42　背包 2/20 格');
   const blade = bp.detail(cell(bp, '铁刃'));
   assert.deepEqual(blade.lines.filter(Boolean), ['装备 · 武器', '伤害 ×1.3', '价值 30 金']);
   assert.deepEqual(blade.actions.map((a) => a.label), ['穿上', '扔']);
@@ -85,4 +86,33 @@ test('with the bag full, 脱下 says why it cannot, and nothing changes', () => 
   assert.equal(sc.cb.hero.hpMax, hpMax);
   assert.equal(bp.detail(cell(bp, '铁刃')).actions[0].label, '穿上');
   assert.equal(bp.detail(worn(bp, 'charm')).actions.length, 0, 'an empty slot has nothing to do');
+});
+
+test('a slot picked offers what fits it; gear picked says what is worn there; a second tap does the first action', async () => {
+  const sc = scene(); const w = sc.world;
+  w.bag.give('blade'); w.bag.give('mail'); w.bag.give('potion', 2);
+  const bp = bagPanel(w);
+  const slot = worn(bp, 'weapon');
+  assert.deepEqual(bp.detail(slot).actions.map((a) => a.label), ['穿上铁刃'], 'the empty weapon slot offers the blade');
+  assert.equal(bp.act(slot, 'wear:blade'), '');
+  assert.equal(w.state.equip.weapon, 'blade');
+  assert.equal(worn(bp, 'weapon').sub, '武器 · 伤害 ×1.3', 'the slot says what the blade gives');
+  w.bag.give('blade');
+  const spare = bp.detail(cell(bp, '铁刃'));
+  assert.equal(spare.actions[0].label, '穿上（换下铁刃）');
+  assert.ok(spare.lines.includes('身上的铁刃：伤害 ×1.3'), 'it says what is worn there now');
+  assert.deepEqual(bp.detail(worn(bp, 'weapon')).actions.map((a) => a.label), ['换上铁刃', '脱下']);
+  // the page: a fake document is enough for the panel kit (a tap is what a click on a cell does)
+  const els = [];
+  globalThis.document = { createElement: () => { const e = { addEventListener() {}, hidden: false, innerHTML: '' }; els.push(e); return e; }, body: { appendChild() {} } };
+  const { createPanel } = await import('../src/act/panel.js');
+  const panel = createPanel();
+  panel.open(bagPanel(w));
+  const mailAt = bagPanel(w).sections().flatMap((s) => s.cells).findIndex((c) => c.name === '锁子甲');
+  panel.tap(mailAt);
+  assert.equal(panel.readout().cell, '锁子甲', 'the first tap picks it');
+  assert.equal(w.state.equip.body ?? null, null);
+  panel.tap(mailAt);
+  assert.equal(w.state.equip.body, 'mail', 'the second tap puts it on');
+  panel.close(); delete globalThis.document;
 });

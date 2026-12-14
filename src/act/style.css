@@ -180,7 +180,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
   .panel .detail { flex-basis: 170px; }
   .panel .cell { min-height: 40px; }
 }
-@media (max-width: 520px) { .panel .body { flex-direction: column; align-items: stretch; } .panel .detail { flex-basis: auto; width: 100%; box-sizing: border-box; } }
+/* an upright phone (SC.8): cells three across and big enough for a thumb; what the picked thing is and does
+   stays stuck at the bottom, so a second tap on the cell or one on its action is always in reach */
+@media (max-width: 520px) {
+  .panel { max-height: 96vh; }
+  .panel .body { flex-direction: column; align-items: stretch; }
+  .panel .grid { grid-template-columns: repeat(3, 1fr); }
+  .panel .cell { min-height: 50px; }
+  .panel .detail { position: sticky; bottom: 0; flex-basis: auto; width: 100%; min-height: 0; box-sizing: border-box; box-shadow: 0 -6px 12px rgba(0, 0, 0, 0.5); }
+  .panel .acts button { flex: 1 1 40%; min-height: 44px; }
+}
 /* the minimap, the next thing, the map panel (mapview.js, 样板关 SP.13) */
 .minimap { left: 12px; bottom: 12px; padding: 0; background: none; border-radius: 50%; pointer-events: auto; cursor: pointer; }
 @media (pointer: coarse) { .minimap { left: 10px; bottom: auto; top: 54px; } }
