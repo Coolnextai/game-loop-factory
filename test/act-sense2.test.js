@@ -1,11 +1,12 @@
 // Seeing and hearing filled in (样板关 SQ.8, docs/22 §13; P5–P8): by day too a guard keeps watch (a cone,
-// a "?" that fills) where the level says so; a bush hides a crouching hero; a stone thrown lands loud and
-// the guard goes to look there; a guard that comes upon a downed one, or a chest left open, grows sure
+// a "?" that fills) where the level says so; a bush hides a crouching hero; a guard that comes upon a downed one, or a chest left open, grows sure
 // someone is about; sand is quieter underfoot than wood, and the rain swallows sounds. All played for real.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
+import fs from 'node:fs';
 import { makeScene, run } from '../src/act/sim.js';
+import { MODS } from '../src/act/mods/index.js';
 
 await R.init();
 const LEVEL = (pieces, more = {}) => ({ name: 'yard', spawn: [0, 0, 0], killY: -20, pieces: [{ kind: 'box', at: [0, -1, 0], size: [80, 1, 80] }, ...pieces], ...more });
@@ -43,20 +44,15 @@ test('by day, crouched in a bush six steps in front of a guard: not seen; crouch
   assert.ok(foe(open, 'g').aware || foe(open, 'g').sus > 0.5, 'in the open it sees the hero');
 });
 
-test('a stone thrown far to the side lands loud: the guard turns, goes to look where it fell, not at the hero', () => {
-  const sc = makeScene(R, LEVEL([guard('g', [0, 0, 12], 180, { watch: true })], { stones: true }), { combat: true, phase: 'night', at: [0, 0, 0], yaw: 0 });
-  run(sc, 0.3);
-  const tr = run(sc, 0.1, () => ({ throw: true, aimAt: [6, 0, 13] }));
-  tr.push(...run(sc, 2.5));
-  const landed = evs(tr, 'stone');
-  assert.equal(landed.length, 1, 'one stone landed');
-  assert.ok(Math.hypot(landed[0].at[0] - 6, landed[0].at[2] - 13) < 1.5, `where it was thrown (${landed[0].at.map((v) => v.toFixed(1))})`);
+test('no stone to throw (SC.4): sounds come only from what the hero does; standing still behind a guard and pressing G is heard by nobody', () => {
+  assert.ok(!MODS.some((m) => m.id === 'stone'), 'no stone module');
+  for (const f of ['src/act/input.js', 'src/act/main.js', 'src/act/style.css']) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /扔石|KeyG|\.stone\b/, `${f} has no stone key or button`);
+  assert.equal(JSON.parse(fs.readFileSync('src/act/levels/harbor.json', 'utf8')).stones, undefined, 'the harbor scatters no stones');
+  const sc = makeScene(R, LEVEL([guard('g', [0, 0, 6], 0, { watch: true })], { stones: true }), { combat: true, phase: 'night', at: [0, 0, 0], yaw: 0 });
+  const tr = run(sc, 3, (t) => ({ throw: t < 0.2, aimAt: [6, 0, 13] }));
+  assert.equal(evs(tr, 'stone').length, 0, 'nothing lands');
   const g = foe(sc, 'g');
-  assert.ok(g.heard && Math.hypot(g.heard[0] - 6, g.heard[2] - 13) < 2, 'it heard where the stone fell');
-  let near = Infinity;
-  for (let i = 0; i < 60; i++) { run(sc, 0.1, () => ({ crouch: true })); near = Math.min(near, Math.hypot(g.ch.feet[0] - 6, g.ch.feet[2] - 13)); }
-  assert.ok(near < 2, `it went over there (${near.toFixed(1)} m)`);
-  assert.equal(g.aware, false, 'and never saw the hero');
+  assert.ok(!g.heard && !g.aware, 'the guard heard nothing');
 });
 
 test('a guard that comes upon a downed one: it stops, goes to look, sure someone is about; a body stays where it fell', () => {

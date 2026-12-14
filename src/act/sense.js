@@ -20,7 +20,6 @@ export const SENSE = {
     crouch: 0.6, walk: 3.5, run: 7, sprint: 12, slide: 6, swim: 5, climb: 2, air: 0, pull: 0, hang: 0, mantle: 1,
     land: 4, landPerM: 1.8, landMax: 14, // landing: this much, and more the farther the fall
     chest: 7, door: 6, swing: 2, hit: 10, block: 9, shot: 30, takedown: 1.5, body: 3,
-    stone: 11, // a thrown stone where it lands (SQ.8): a guard that hears it goes to look there
     gulls: 14, // gulls taking off with a racket when someone runs at them (mods/life.js)
   },
   // what the ground is (props.js surfaceAt): the steps and a landing carry this much as far (SQ.8)
@@ -55,11 +54,10 @@ export const SENSE = {
       lost: ['跑哪去了？', '给我找！'],
       body: ['有人倒了！', '谁干的？！', '快来人！'],
       chest: ['箱子怎么开着？', '谁动了箱子？'], door: ['门怎么开了？', '谁开的门？'], clue: ['有人来过……'],
-      stone: ['什么东西？', '那边有动静。'],
     },
     dog: {
       look: ['呜？'], check: ['嗅嗅……'], search: ['嗅嗅……', '呜……'], back: ['呜……'], spotted: ['汪汪！'], lost: ['汪？'],
-      body: ['呜——！'], chest: ['嗅嗅……'], door: ['嗅嗅……'], clue: ['嗅嗅……'], stone: ['汪？'],
+      body: ['呜——！'], chest: ['嗅嗅……'], door: ['嗅嗅……'], clue: ['嗅嗅……'],
     },
   },
 };

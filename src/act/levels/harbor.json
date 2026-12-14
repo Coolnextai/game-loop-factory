@@ -19,7 +19,6 @@
  "sense": {
   "watchDay": true
  },
- "stones": true,
  "start": {
   "gold": 20,
   "equip": {

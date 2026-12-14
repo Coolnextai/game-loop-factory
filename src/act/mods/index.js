@@ -5,7 +5,7 @@
 // hook is the hero's from the start there (level give), the tide pool is one
 // more pool, the people's yard has a gate only its keeper's key opens.
 // intent.talkPressed: the talk button (F), for the people module; powerPressed / slowPressed (U / O): the
-// hero's great powers (powers.js); throwPressed (G): a stone to draw a guard off (stone.js).
+// hero's great powers (powers.js).
 //
 // A module: { id, name, uses(level), create({ phys, level, hero, combat, mechs }) }
 // and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()?, reach()? }
@@ -25,10 +25,9 @@ import { MOD as storm } from './storm.js';
 import { MOD as powers } from './powers.js';
 import { MOD as waves } from './waves.js';
 import { MOD as catcher } from './catch.js';
-import { MOD as stone } from './stone.js';
 import { MOD as life } from './life.js';
 
-export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, stone, life];
+export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life];
 
 /**
  * Steps the modules. F (talkPressed) goes to one module only: the one whose thing is nearest (its

@@ -103,7 +103,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     weather: spec.weather || null, storm: spec.storm || null, // the storm (样板关 SP.17: mods/storm.js)
     cycle: meta?.stats?.cycle || 0, harder: spec.harder || null, // which round of the sea this is, and what each round adds
     waves: spec.waves || null, theme: spec.theme || null, // holding a place against waves (mods/waves.js); a look (view.js: colours, snow)
-    sense: spec.sense || null, stones: !!spec.stones, // how its guards see and hear (sense.js); stones to throw (mods/stone.js)
+    sense: spec.sense || null, // how its guards see and hear (sense.js)
   };
   // the harder sea: from its round on, a kind of foe is another
   const swaps = (out.harder?.swap || []).filter((w) => out.cycle >= (w.at ?? 1));

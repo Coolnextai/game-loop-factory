@@ -171,9 +171,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
    the minimap on the left, upright up the right edge above the hook */
 .touch-btn.power { left: 140px; bottom: 247px; width: 52px; height: 52px; font-size: 14px; background: rgba(190, 200, 235, 0.8); }
 .touch-btn.slow { left: 140px; bottom: 187px; width: 52px; height: 52px; font-size: 14px; background: rgba(214, 205, 235, 0.8); }
-.touch-btn.stone { left: 140px; bottom: 307px; width: 52px; height: 52px; font-size: 14px; background: rgba(200, 196, 186, 0.85); }
 .touch-btn.power.ready, .touch-btn.slow.ready { background: rgba(255, 230, 110, 0.95); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7); }
-@media (pointer: coarse) and (max-width: 600px) { .touch-btn.power { left: auto; right: 14px; bottom: 380px; } .touch-btn.slow { left: auto; right: 14px; bottom: 320px; } .touch-btn.stone { left: auto; right: 14px; bottom: 440px; } }
+@media (pointer: coarse) and (max-width: 600px) { .touch-btn.power { left: auto; right: 14px; bottom: 380px; } .touch-btn.slow { left: auto; right: 14px; bottom: 320px; } }
 @media (max-width: 640px), (max-height: 480px) {
   .panel { padding: 8px 10px; font-size: 13px; }
   .panel .body { gap: 8px; }

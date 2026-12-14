@@ -186,7 +186,7 @@ if (params.get('view') || tripQ.get('view')) goTo(params.get('view') || tripQ.ge
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, throw: false, flick: 0 };
+const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0 };
 let edge = { ...NO_EDGE };
 const hookMod = mods.find((m) => m.id === 'hook');
 const peopleMod = mods.find((m) => m.id === 'people');
@@ -251,7 +251,6 @@ function frame(now) {
   if (inp.talkPressed) edge.talk = true;
   if (inp.powerPressed) edge.power = true;
   if (inp.slowPressed) edge.slow = true;
-  if (inp.throwPressed) edge.throw = true;
   if (inp.flick) edge.flick = inp.flick;
 
   // aiming the hook off the ground (in the air, on the line) slows time down
@@ -274,7 +273,7 @@ function frame(now) {
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, throwPressed: edge.throw, aim: cam.aimRay() });
+    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay() });
     for (const m of mods) mechEvents.push(...m.events);
     world.step();
     saver.tick();
@@ -359,7 +358,6 @@ function frame(now) {
   const cardsOut = cardsMod?.readout();
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
   if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '枪托' : '开枪') : '攻击', !!world.equip.spareWeapon()); }
-  input.showStone?.(mods.some((m) => m.id === 'stone'));
   if (powersMod) { const p = powersMod.readout(); input.showPowers(p.thunder && (powersMod.ready('thunder') ? 'ready' : 'have'), p.slow && (powersMod.ready('slow') ? 'ready' : 'have')); }
   const act = panel.isOpen() || chat?.isOpen() ? null : fAction(mods);
   document.body.classList.toggle('dim', panel.isOpen() || !!mapView?.open || choosing() || !!chat?.isOpen());
