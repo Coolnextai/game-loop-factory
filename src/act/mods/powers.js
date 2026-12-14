@@ -3,8 +3,8 @@
 //   thunder  lightning from the sky on every foe within reach (combat.js cb.thunder): shields are no help
 //   slow     the foes' time runs at a third for a few seconds (combat.js cb.foeTime): the hero does not slow
 // Both draw on one meter, filled by fighting: a blow that lands, more for a takedown or a foe felled. Thunder
-// takes it full; slowing time takes most of it. Keys U (thunder) and O (slow); on a phone, buttons that show
-// only once the hero has the power.
+// takes it full; slowing time takes most of it. One button for both (actions.js): U, a tap is thunder and a
+// hold slows time (a tap, when thunder is not had); on a phone, the 大招 button, shown once the hero has one.
 //
 // step(dt, intent): intent.powerPressed, intent.slowPressed; events: power { id, hits?, text }, charged { text }
 export const POWERS = {
@@ -63,7 +63,7 @@ export function createPowers({ level, combat, world, tune = {} }) {
     text() {
       const on = ['thunder', 'slow'].filter(has);
       if (!on.length) return null;
-      const keys = { thunder: 'U', slow: 'O' };
+      const keys = { thunder: 'U', slow: has('thunder') ? '长按 U' : 'U' };
       return `大招 ${Math.floor(meter)}%：${on.map((p) => `${NAMES[p]}（${keys[p]}${ready(p) ? '，能用' : ''}）`).join('　')}${slowLeft > 0 ? `　敌人变慢 ${slowLeft.toFixed(1)} 秒` : ''}`;
     },
   };

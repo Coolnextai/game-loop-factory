@@ -35,6 +35,7 @@ import { createPanel, bagPanel, shopPanel, questPanel, restartPanel } from './pa
 import { createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
+import { actionFor, available, holds, createPress } from './actions.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -189,6 +190,12 @@ let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fp
 const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0 };
 let edge = { ...NO_EDGE };
 const hookMod = mods.find((m) => m.id === 'hook');
+// the situation the action table reads (actions.js FLAGS): worked out each frame from the modules
+const situation = () => ({
+  hasThunder: !!powersMod?.has('thunder'), hasSlow: !!powersMod?.has('slow'), hasBag,
+  otherWeapon: hasBag && !!world.equip.spareWeapon(), canUse: true, hasHook: !!hookMod,
+});
+const presses = { bag: createPress(), power: createPress() }; const blocked = new Set();
 const peopleMod = mods.find((m) => m.id === 'people');
 const cardsMod = mods.find((m) => m.id === 'cards');
 const powersMod = mods.find((m) => m.id === 'powers');
@@ -222,9 +229,7 @@ function frame(now) {
     // a panel open takes every key; I (Back on a gamepad) opens the bag
     if (panel.isOpen()) { panel.key(k); continue; }
     if (mapView?.open && (k === 'KeyM' || k === 'Escape')) { mapView.toggle(false); continue; }
-    if ((k === 'KeyI' || k === 'Pad8') && hasBag && !choosing()) { panel.open(bagPanel(world)); continue; }
     if (k === 'KeyM' && mapView) { mapView.toggle(); continue; }
-    if (k === 'KeyV' && hasBag) { const id = world.equip.swapWeapon(); hud.notify(id ? `拿起${world.items.get(id)?.name || id}` : '背包里没有别的武器'); continue; }
     if (k === 'KeyN' && !flags.暂停) { hud.notify(audio.toggleMute() ? '静音' : '声音开了'); continue; }
     if (k === 'KeyR') goHome();
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
@@ -240,6 +245,22 @@ function frame(now) {
     if (k === 'Escape' && choosing()) cardsMod.cancel();
   }
 
+  // the buttons with a tap and a hold (the bag, the great powers): which action a press is depends on the
+  // situation (actions.js); a press begun while the game waited (a panel open, a choice) is not one
+  const sit = situation();
+  for (const b of ['bag', 'power']) {
+    const on = inp.down[b] || inp.hit[b];
+    if (waiting() || panel.isOpen()) { blocked.add(b); presses[b].step(false, dt); continue; }
+    if (blocked.has(b)) { if (!on) blocked.delete(b); continue; }
+    const p = presses[b].step(on, dt, holds(b, sit));
+    const a = p && actionFor(b, p, sit);
+    if (!a) continue;
+    if (a.id === 'bag') panel.open(bagPanel(world));
+    else if (a.id === 'swap') { const id = world.equip.swapWeapon(); hud.notify(id ? `拿起${world.items.get(id)?.name || id}` : '背包里没有别的武器'); }
+    else if (a.id === 'thunder') edge.power = true;
+    else if (a.id === 'slow') edge.slow = true;
+  }
+
   // edges of held buttons go to exactly one physics step
   if (inp.jumpPressed) edge.jump = true;
   if (inp.crouchPressed) edge.crouch = true;
@@ -249,8 +270,6 @@ function frame(now) {
   if (inp.hookPressed) edge.hook = true;
   if (inp.hookReleased) edge.hookUp = true;
   if (inp.talkPressed) edge.talk = true;
-  if (inp.powerPressed) edge.power = true;
-  if (inp.slowPressed) edge.slow = true;
   if (inp.flick) edge.flick = inp.flick;
 
   // aiming the hook off the ground (in the air, on the line) slows time down
@@ -357,8 +376,9 @@ function frame(now) {
   const talk = peopleMod?.readout();
   const cardsOut = cardsMod?.readout();
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
-  if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '枪托' : '开枪') : '攻击', !!world.equip.spareWeapon()); }
-  if (powersMod) { const p = powersMod.readout(); input.showPowers(p.thunder && (powersMod.ready('thunder') ? 'ready' : 'have'), p.slow && (powersMod.ready('slow') ? 'ready' : 'have')); }
+  if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '枪托' : '开枪') : '攻击'); }
+  // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
+  input.showButtons(available(sit), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
   const act = panel.isOpen() || chat?.isOpen() ? null : fAction(mods);
   document.body.classList.toggle('dim', panel.isOpen() || !!mapView?.open || choosing() || !!chat?.isOpen());
   input.showAct(act); // the F button, named for what F would do (opens a chest, talks…)

@@ -64,6 +64,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 /* the F button: named for what F would do now (开箱, 说话, 买卖…), a wide warm pill so it reads first */
 .touch-btn.talk { right: 176px; bottom: 98px; width: 76px; height: 56px; border-radius: 28px; font-size: 19px; background: rgba(255, 214, 120, 0.95); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6); }
 .touch-btn[hidden] { display: none; }
+.touch-btn small { display: block; font-size: 9px; font-weight: 400; margin-top: 2px; opacity: 0.75; }
+.touch-btn small:empty { display: none; }
 /* an upright phone is narrow: the hook goes up the right edge, above lock, clear of the hero in the middle */
 @media (pointer: coarse) and (max-width: 600px) { .touch-btn.hook { right: 26px; bottom: 246px; } }
 .vitals { top: 10px; left: 50%; transform: translateX(-50%); width: 190px; padding: 6px 8px; display: grid; gap: 4px; pointer-events: none; }
@@ -165,14 +167,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .panel .acts button:hover { background: #4a4f58; }
 .panel .ask { color: #fff; }
 .panel .note { margin-top: 8px; color: #ff9a7a; }
-.touch-btn.swap { top: 54px; right: 74px; bottom: auto; width: 52px; height: 52px; font-size: 12px; background: rgba(230, 226, 214, 0.85); }
+
 .touch-btn.bag { top: 54px; right: 14px; bottom: auto; width: 52px; height: 52px; font-size: 14px; background: rgba(230, 226, 214, 0.85); }
-/* the great powers (样板关 SP.17): 雷击 and 慢时, shown once the hero has them, lit when charged; sideways by
-   the minimap on the left, upright up the right edge above the hook */
+/* the great powers (样板关 SP.17): one button (actions.js), named for its tap, its hold under it, shown once the
+   hero has a power, lit when charged; sideways by the minimap on the left, upright up the right edge above the hook */
 .touch-btn.power { left: 140px; bottom: 247px; width: 52px; height: 52px; font-size: 14px; background: rgba(190, 200, 235, 0.8); }
-.touch-btn.slow { left: 140px; bottom: 187px; width: 52px; height: 52px; font-size: 14px; background: rgba(214, 205, 235, 0.8); }
-.touch-btn.power.ready, .touch-btn.slow.ready { background: rgba(255, 230, 110, 0.95); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7); }
-@media (pointer: coarse) and (max-width: 600px) { .touch-btn.power { left: auto; right: 14px; bottom: 380px; } .touch-btn.slow { left: auto; right: 14px; bottom: 320px; } }
+.touch-btn.power.ready { background: rgba(255, 230, 110, 0.95); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7); }
+@media (pointer: coarse) and (max-width: 600px) { .touch-btn.power { left: auto; right: 14px; bottom: 380px; } }
 @media (max-width: 640px), (max-height: 480px) {
   .panel { padding: 8px 10px; font-size: 13px; }
   .panel .body { gap: 8px; }

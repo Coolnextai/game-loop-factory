@@ -16,6 +16,7 @@
 // the button on a gamepad (chip / keyify). A change of place (night falls, another level, a boat out)
 // goes through black with a title card; a building walked into lifts its roof and says its name.
 
+import { BUTTONS } from './actions.js';
 export const UI = {
   debug: false, // the debug numbers (pose, speed, height…) shown from the start; the test field shows them
   help: false, // the key list shown from the start
@@ -91,22 +92,17 @@ export function zoneBox(z, W, H) {
 /** Every zone's box on that screen. */
 export const zones = (ui, kind, W, H) => Object.fromEntries(Object.entries(ui.layout[kind]).map(([k, z]) => [k, zoneBox(z, W, H)]));
 
-// one table of what each action is on each device (input.js reads the same keys); a phone's word is its button's
+// what each action is on each device, shown as chips: from the action table's buttons (actions.js, which
+// input.js reads too); an action done by holding a button reads 长按; a phone's word is its button's
+const on = (b, pre = '') => { const d = BUTTONS[b]; return { key: pre + d.show, pad: d.padShow ? pre + d.padShow : null, touch: d.touch ? pre + d.touch : null }; };
 export const KEYS = {
-  talk: { key: 'F', pad: '↑', touch: '黄色按钮' },
-  bag: { key: 'I', pad: 'Back', touch: '背包' },
+  talk: { ...on('use'), touch: '黄色按钮' },
+  bag: on('bag'),
   map: { key: 'M', pad: null, touch: '小地图' },
-  jump: { key: '空格', pad: 'A', touch: '跳跃' },
-  attack: { key: 'J', pad: 'X', touch: '攻击' },
-  guard: { key: 'K', pad: 'LB', touch: '格挡' },
-  roll: { key: 'L', pad: 'B', touch: '翻滚' },
-  crouch: { key: 'Ctrl', pad: 'Y', touch: '下蹲' },
-  lock: { key: 'Q', pad: 'R3', touch: '锁定' },
-  hook: { key: 'X', pad: 'RT', touch: '钩索' },
-  sprint: { key: 'Shift', pad: 'RB', touch: '推远摇杆' },
-  swap: { key: 'V', pad: null, touch: '换武器' },
-  thunder: { key: 'U', pad: null, touch: '雷击' },
-  slow: { key: 'O', pad: null, touch: '慢时' },
+  jump: on('jump'), attack: on('attack'), guard: on('guard'), roll: on('roll'), crouch: on('crouch'), lock: on('lock'), hook: on('hook'), sprint: on('sprint'),
+  swap: on('bag', '长按 '),
+  thunder: on('power'),
+  slow: on('power', '长按 '),
   close: { key: 'Esc', pad: 'B', touch: '关' },
   menu: { key: 'Tab', pad: 'Start', touch: '菜单' },
 };

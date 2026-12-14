@@ -1,21 +1,28 @@
-// Keyboard + mouse (pointer lock), gamepad and touch, read once per frame into
+// Keyboard + mouse (pointer lock), gamepad and touch, read once per frame. Which keys press which button is the
+// action table's (actions.js BUTTONS): this file reads keys only through it. Read into
 //   { stick: [x, y] (x right, y forward, length <= 1), look: [dYaw, dPitch] (radians),
 //     zoom, jump, crouch, sprint, walk, attack, guard (held) and jumpPressed, crouchPressed,
 //     attackPressed, rollPressed, lockPressed, hook (held), hookPressed, hookReleased, talkPressed, flick (-1 / 1: a quick sideways flick of the view
 //     this frame, to the left / right: locked on, it moves the lock), pressed: Set of keys pressed this frame
-//     (a gamepad button pressed this frame is in it as Pad<n>: the panels read them, panel.js) }
+//     (a gamepad button pressed this frame is in it as Pad<n>: the panels read them, panel.js),
+//     down / hit: { button: bool } every button of the table down now / pressed this frame (main.js turns the
+//     buttons with a tap or a hold, the power and the bag, into actions by the situation, actions.js) }
 // The caller turns stick into a world direction with the camera.
 //   keyboard: J attack (hold: heavy), K guard, L or E roll, Q lock on, X the hook (a gameplay module's:
 //     hold to aim at the crosshair, let go to shoot; a tap shoots at once), F talk (to the person in reach;
-//     again: the next line)
+//     again: the next line), U the great powers (tap and hold, by what the hero has), I the bag (hold: the
+//     other weapon)
 //   mouse (once the pointer is locked): left attack, right guard, middle lock on
-//   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook, d-pad up talk, Back the bag
+//   gamepad: X attack, LB / LT guard, B roll, R3 lock on, A jump, Y crouch, RB / L3 sprint, RT hook, d-pad up talk,
+//     d-pad down the powers, Back the bag
 // Touch buttons, each named for what it does, as its key does: 攻击 J, 跳跃 Space, 翻滚 L, 格挡 K,
-//   下蹲 C, 锁定 Q; createInput(canvas, { hook, talk, bag }): with bag, 背包 (a tap is I: the bag panel) and 换武器
-//   (a tap is V, shown while the bag holds another weapon); with hook, 钩索
+//   下蹲 C, 锁定 Q; createInput(canvas, { hook, talk, bag }): with bag, 背包 and 大招, pressed like I and U (a tap
+//   and a hold), each shown, and named, by what it does now (showButtons, from actions.js available); with hook, 钩索
 //   (a level with the hook: held, a drag on it turns the view to aim, and letting go shoots); with talk, the F button,
 //   shown only while F would do something and named for it: 开箱, 悬赏, 说话, 买卖, 继续, 选卡 (showAct(word),
 //   from mods/index.js fAction: the phone reaches what the keyboard reaches)
+
+import { BUTTONS } from './actions.js';
 
 const MOUSE = 0.0024; // radians per pixel
 const PAD_LOOK = 3.2; // radians per second at full right stick
@@ -26,8 +33,9 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   const keys = new Set();
   let pressed = new Set(); let released = new Set();
   let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
-  const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
-  const mouse = { attack: false, guard: false };
+  const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false, power: false, bag: false };
+  const touchHit = new Set(); // touch buttons pressed since the last read (a quick tap is down for no frame)
+  const mouse = new Set(); // Mouse0 Mouse1 Mouse2 down (a button of the table, as a key)
   // the device used last ('key' | 'touch' | 'pad'): how keys are shown (ui.js chip)
   let device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'key';
   addEventListener('keydown', () => { device = 'key'; }, { capture: true });
@@ -56,11 +64,11 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   const locked = () => document.pointerLockElement === canvas;
   canvas.addEventListener('mousedown', (e) => {
     // with the pointer locked the buttons fight; without, the left button drags the view
-    if (e.button === 0 && locked()) { mouse.attack = true; pressed.add('Mouse0'); } else if (e.button === 0) drag = true;
-    if (e.button === 2) { mouse.guard = true; }
+    if (e.button === 0 && locked()) { mouse.add('Mouse0'); pressed.add('Mouse0'); } else if (e.button === 0) drag = true;
+    if (e.button === 2) { mouse.add('Mouse2'); pressed.add('Mouse2'); }
     if (e.button === 1) { pressed.add('Mouse1'); e.preventDefault(); }
   });
-  addEventListener('mouseup', (e) => { if (e.button === 0) { drag = false; mouse.attack = false; } if (e.button === 2) mouse.guard = false; });
+  addEventListener('mouseup', (e) => { if (e.button === 0) drag = false; mouse.delete(`Mouse${e.button}`); });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('mousemove', (e) => {
     if (document.pointerLockElement === canvas || drag) { look[0] -= e.movementX * MOUSE; look[1] += e.movementY * MOUSE; flickX += e.movementX; }
@@ -70,7 +78,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   // touch: left half is a floating stick (pushed far, a sprint), right half drags the view; buttons
   const btn = (label, cls, prop) => {
     const b = document.createElement('button'); b.textContent = label; b.className = `touch-btn ${cls}`;
-    b.addEventListener('touchstart', (e) => { touch[prop] = true; e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    b.addEventListener('touchstart', (e) => { touch[prop] = true; touchHit.add(prop); e.preventDefault(); e.stopPropagation(); }, { passive: false });
     b.addEventListener('touchend', (e) => { touch[prop] = false; e.preventDefault(); e.stopPropagation(); }, { passive: false });
     document.body.appendChild(b);
   };
@@ -91,18 +99,12 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     }
     if (talkBtn) { btn('互动', 'talk', 'talk'); document.querySelector('.touch-btn.talk').hidden = true; }
     if (bagBtn) {
-      const b = document.createElement('button'); b.textContent = '背包'; b.className = 'touch-btn bag';
-      b.addEventListener('touchstart', (e) => { pressed.add('KeyI'); e.preventDefault(); e.stopPropagation(); }, { passive: false });
-      document.body.appendChild(b);
-      // a quick weapon swap (样板关 SP.18): a tap is V; shown only while the bag holds another weapon
-      const w = document.createElement('button'); w.textContent = '换武器'; w.className = 'touch-btn swap'; w.hidden = true;
-      w.addEventListener('touchstart', (e) => { pressed.add('KeyV'); e.preventDefault(); e.stopPropagation(); }, { passive: false });
-      document.body.appendChild(w);
-      // the great powers (样板关 SP.17): 雷击 is U, 慢时 is O; each shown only once the hero has it
-      for (const [word, cls, key] of [['雷击', 'power', 'KeyU'], ['慢时', 'slow', 'KeyO']]) {
-        const p = document.createElement('button'); p.textContent = word; p.className = `touch-btn ${cls}`; p.hidden = true;
-        p.addEventListener('touchstart', (e) => { pressed.add(key); e.preventDefault(); e.stopPropagation(); }, { passive: false });
-        document.body.appendChild(p);
+      // the buttons with a tap and a hold (the bag; the great powers): held like any other, named and shown by
+      // showButtons for what they do now; a hold's word under the tap's
+      for (const b of ['bag', 'power']) {
+        btn(BUTTONS[b].touch, b, b);
+        const el = document.querySelector(`.touch-btn.${b}`); el.hidden = b !== 'bag';
+        el.innerHTML = `<span>${BUTTONS[b].touch}</span><small></small>`;
       }
     }
   }
@@ -141,17 +143,24 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       if (b.hidden !== !word) b.hidden = !word;
       if (word && b.textContent !== word) b.textContent = word;
     },
-    /** The attack button's word (攻击, 开枪 with a loaded gun, 枪托 while it reloads) and whether 换武器 shows. */
-    showWeapon(word, swap) {
+    /** The attack button's word (攻击, 开枪 with a loaded gun, 枪托 while it reloads). */
+    showWeapon(word) {
       const a = document.querySelector('.touch-btn.attack'); if (a && word && a.textContent !== word) a.textContent = word;
-      const w = document.querySelector('.touch-btn.swap'); if (w && w.hidden !== !swap) w.hidden = !swap;
     },
-    /** The great powers' buttons: shown while the hero has each; ready lights the one that can go now. */
-    showPowers(thunder, slow) {
-      for (const [cls, st] of [['power', thunder], ['slow', slow]]) {
-        const b = document.querySelector(`.touch-btn.${cls}`); if (!b) continue;
-        if (b.hidden !== !st) b.hidden = !st;
-        b.classList.toggle('ready', st === 'ready');
+    /**
+     * The phone's buttons with a tap and a hold, from actions.js available(situation): each shown only while
+     * it does something, named for its tap, its hold's word under it ("长按 换武器"); ready lights it.
+     */
+    showButtons(list, ready = {}) {
+      for (const b of ['bag', 'power']) {
+        const el = document.querySelector(`.touch-btn.${b}`); if (!el) continue;
+        const a = list.find((x) => x.button === b);
+        if (el.hidden !== !a) el.hidden = !a;
+        if (!a) continue;
+        const [t, h] = el.children; const tw = a.tap || a.hold; const hw = a.tap && a.hold ? `长按 ${a.hold}` : '';
+        if (t.textContent !== tw) t.textContent = tw;
+        if (h.textContent !== hw) h.textContent = hw;
+        el.classList.toggle('ready', !!ready[b]);
       }
     },
     /** Reads this frame's input; dt is the frame time in seconds. */
@@ -161,16 +170,14 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       if (keys.has('KeyS') || keys.has('ArrowDown')) sy -= 1;
       if (keys.has('KeyD') || keys.has('ArrowRight')) sx += 1;
       if (keys.has('KeyA') || keys.has('ArrowLeft')) sx -= 1;
-      let jump = keys.has('Space');
-      let crouch = keys.has('ControlLeft') || keys.has('KeyC');
-      let sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
-      const walk = keys.has('AltLeft') || keys.has('KeyZ');
-      let attack = keys.has('KeyJ') || mouse.attack;
-      let guard = keys.has('KeyK') || mouse.guard;
-      let roll = keys.has('KeyL') || keys.has('KeyE');
-      let lock = keys.has('KeyQ');
-      let hook = keys.has('KeyX');
-      let talk = keys.has('KeyF');
+      // every button of the table: down if a key of it is (or a mouse button), hit if one went down this frame
+      const down = {}; const hit = {};
+      for (const [b, d] of Object.entries(BUTTONS)) {
+        down[b] = d.keys.some((k) => keys.has(k) || mouse.has(k));
+        hit[b] = d.keys.some((k) => pressed.has(k));
+      }
+      let { jump, crouch, sprint, attack, guard, roll, lock, hook } = down; const walk = down.walk;
+      let talk = down.use;
       // a flick: a quick sideways look (it dies away in a tenth of a second or so), or the right stick snapped over
       flickCool -= dt; flickX *= Math.exp(-dt * 10);
       let flick = 0;
@@ -182,6 +189,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       if (flick) { flickX = 0; flickCool = 0.3; }
       if (g) {
         g.buttons.forEach((b, i) => { const on = !!b?.pressed; if (on && !lastPad[i]) { pressed.add(`Pad${i}`); device = 'pad'; } lastPad[i] = on; });
+        for (const b of ['power', 'bag']) for (const i of BUTTONS[b].pad) { if (g.buttons[i]?.pressed) down[b] = true; if (pressed.has(`Pad${i}`)) hit[b] = true; }
         const lx = dz(g.axes[0] || 0); const ly = dz(g.axes[1] || 0);
         if (lx || ly) { sx = lx; sy = -ly; }
         look[0] -= dz(g.axes[2] || 0) * PAD_LOOK * dt; look[1] += dz(g.axes[3] || 0) * PAD_LOOK * 0.7 * dt;
@@ -205,17 +213,18 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       attack = attack || touch.attack; guard = guard || touch.guard; roll = roll || touch.roll; lock = lock || touch.lock; hook = hook || touch.hook; talk = talk || touch.talk;
       const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }
       // a key tapped between two frames is down for no frame: count its keydown
-      const jumpPressed = pressed.has('Space') || (jump && !last.jump);
-      const crouchPressed = pressed.has('ControlLeft') || pressed.has('KeyC') || (crouch && !last.crouch);
-      const attackPressed = pressed.has('KeyJ') || pressed.has('Mouse0') || (attack && !last.attack);
-      const rollPressed = pressed.has('KeyL') || pressed.has('KeyE') || (roll && !last.roll);
-      const lockPressed = pressed.has('KeyQ') || pressed.has('Mouse1') || (lock && !last.lock);
-      const hookPressed = pressed.has('KeyX') || (hook && !last.hook);
-      const hookReleased = (released.has('KeyX') && !hook) || (!hook && last.hook);
-      const talkPressed = pressed.has('KeyF') || (talk && !last.talk);
-      const powerPressed = pressed.has('KeyU'); const slowPressed = pressed.has('KeyO');
+      const jumpPressed = hit.jump || (jump && !last.jump);
+      const crouchPressed = hit.crouch || (crouch && !last.crouch);
+      const attackPressed = hit.attack || (attack && !last.attack);
+      const rollPressed = hit.roll || (roll && !last.roll);
+      const lockPressed = hit.lock || (lock && !last.lock);
+      const hookPressed = hit.hook || (hook && !last.hook);
+      const hookReleased = (BUTTONS.hook.keys.some((k) => released.has(k)) && !hook) || (!hook && last.hook);
+      const talkPressed = hit.use || (talk && !last.talk);
       last = { jump, crouch, attack, guard, roll, lock, hook, talk };
-      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, powerPressed, slowPressed, flick, pressed };
+      for (const b of ['power', 'bag']) { down[b] = down[b] || touch[b]; hit[b] = hit[b] || touchHit.has(b); }
+      touchHit.clear();
+      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
       look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();
       return out;
     },
