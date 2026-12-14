@@ -32,9 +32,7 @@ export const BODIES = {
       crouch: 'Crouch_Idle_Loop', crouchWalk: 'Crouch_Fwd_Loop', jump: 'Jump_Loop', land: 'Jump_Land',
       roll: 'Roll', climb: 'ClimbUp_1m', swim: 'Swim_Fwd_Loop', hurt: 'Hit_Chest', down: 'Hit_Knockback',
       guard: 'Sword_Block', swing: 'Sword_Regular_A',
-      sit: { standin: 'Crouch_Idle_Loop', want: '坐下（镇上的人坐着歇、守卫坐着打盹）' },
-      talk: { standin: 'Idle_Loop', want: '说话的手势（镇上的人聊天、喊话）' },
-      carry: { standin: 'Walk_Loop', want: '抱着、扛着东西走（搬货、偷东西往外运）' },
+      sit: 'Sitting_Idle_Loop', talk: 'Idle_Talking_Loop', carry: 'Walk_Carry_Loop',
     },
   },
   dog: {

@@ -21,10 +21,23 @@ const KEEP = ['root', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', '
 const CLIPS = {
   UAL1: ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Crouch_Idle_Loop', 'Crouch_Fwd_Loop',
     'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Roll', 'Swim_Fwd_Loop', 'Swim_Idle_Loop', 'Push_Loop',
-    'Hit_Chest', 'Hit_Head', 'Death01', 'Sword_Attack', 'Sword_Idle'],
+    'Hit_Chest', 'Hit_Head', 'Death01', 'Sword_Attack', 'Sword_Idle',
+    // 12-14 (SC.6): bare fists, the townsfolk (sit, talk, a torch, work), handling things, the musket
+    'Punch_Jab', 'Punch_Cross', 'Idle_Talking_Loop', 'Idle_Torch_Loop', 'Interact', 'PickUp_Table', 'Fixing_Kneeling',
+    'Walk_Formal_Loop', 'Sitting_Enter', 'Sitting_Idle_Loop', 'Sitting_Talking_Loop', 'Sitting_Exit',
+    'Pistol_Idle_Loop', 'Pistol_Aim_Neutral', 'Pistol_Shoot', 'Pistol_Reload'],
   UAL2: ['ClimbUp_1m', 'Hit_Knockback', 'Idle_Shield_Break', 'LayToIdle', 'Slide_Loop',
     'Sword_Block', 'Sword_Dash', 'Sword_Heavy_Combo', 'Sword_Regular_A', 'Sword_Regular_A_Rec',
-    'Sword_Regular_B', 'Sword_Regular_B_Rec', 'Sword_Regular_C', 'NinjaJump_Land'],
+    'Sword_Regular_B', 'Sword_Regular_B_Rec', 'Sword_Regular_C', 'NinjaJump_Land',
+    // 12-14 (SC.6): the hook punch, a throw, carrying, a chest, a drink, a lantern, calling out, yes and no, a shield
+    'Melee_Hook', 'Melee_Hook_Rec', 'OverhandThrow', 'Walk_Carry_Loop', 'Chest_Open', 'Consume', 'Idle_Lantern_Loop',
+    'Idle_Rail_Loop', 'Idle_Rail_Call', 'Idle_FoldArms_Loop', 'Idle_No_Loop', 'Yes', 'Idle_Shield_Loop', 'Shield_OneShot'],
+};
+
+// where each pack came from and under what licence (the License.txt in each zip; checked 12-14 by the zips the user sent)
+const PACKS = {
+  UAL1: { name: 'Universal Animation Library [Standard]', by: 'Quaternius', page: 'https://quaternius.itch.io/universal-animation-library', licence: 'CC0 1.0 (License.txt in the zip)' },
+  UAL2: { name: 'Universal Animation Library 2 [Standard]', by: 'Quaternius', page: 'https://quaternius.itch.io/universal-animation-library-2', licence: 'CC0 1.0 (License.txt in the zip)' },
 };
 
 function readGlb(file) {
@@ -64,7 +77,7 @@ const pack = (arr, scale) => Buffer.from(new Int16Array(arr.map((v) => Math.max(
 function main() {
   const dir = process.argv[2];
   if (!dir) { console.error('usage: node scripts/act-anims.mjs <dir with UAL1_Standard.glb ...>'); process.exit(1); }
-  const out = { source: 'Universal Animation Library 1 and 2 by Quaternius (quaternius.com), CC0 1.0', fps: FPS, rotScale: 32767, posScale: 10000, rmScale: 1000, bones: [], clips: {} };
+  const out = { source: 'Universal Animation Library 1 and 2 by Quaternius (quaternius.com), CC0 1.0', packs: PACKS, fps: FPS, rotScale: 32767, posScale: 10000, rmScale: 1000, bones: [], clips: {} };
   let skeleton = null;
   for (const [pack_, names] of Object.entries(CLIPS)) {
     const { j, acc } = readGlb(path.join(dir, `${pack_}_Standard.glb`));
@@ -102,7 +115,7 @@ function main() {
       const rf = rch ? sampler(rm.acc(ra.samplers[rch.sampler].input), rm.acc(ra.samplers[rch.sampler].output), 3) : () => [0, 0, 0];
       const r0 = rf(0); const rmv = [];
       for (let k = 0; k < frames; k++) { const v = rf(Math.min(dur, k / FPS)); rmv.push(v[0] - r0[0], v[1] - r0[1], v[2] - r0[2]); }
-      out.clips[name] = { frames, dur: +dur.toFixed(4), rot: pack(rot, out.rotScale), pel: pack(pel, out.posScale), rm: pack(rmv, out.rmScale) };
+      out.clips[name] = { pack: pack_, frames, dur: +dur.toFixed(4), rot: pack(rot, out.rotScale), pel: pack(pel, out.posScale), rm: pack(rmv, out.rmScale) };
     }
   }
   analyse(out);
@@ -113,28 +126,38 @@ function main() {
   for (const [k, c] of Object.entries(out.clips)) console.log(`${k.padEnd(22)} ${c.dur.toFixed(2)} s  travel ${c.travel.toFixed(2)} m${c.strike ? `  strike ${c.strike.peak.toFixed(2)} s (${c.strike.from.toFixed(2)}–${c.strike.to.toFixed(2)})` : ''}`);
 }
 
-/** Per clip: how far the root travels forward; for the blows, when the right hand moves fastest. */
+/**
+ * Per clip: how far the root travels forward; for the blows, when the striking hand moves fastest. A blade is
+ * in the right hand; a punch may be either (a jab is the left): the faster one is the strike, and `hand` says which.
+ */
 function analyse(out) {
   const bones = out.bones.map((b) => { const o = new THREE.Object3D(); o.position.fromArray(b.t); o.quaternion.fromArray(b.r); return o; });
   out.bones.forEach((b, i) => { if (b.parent >= 0) bones[b.parent].add(bones[i]); });
-  const hand = bones[KEEP.indexOf('hand_r')];
-  const tip = new THREE.Object3D(); tip.position.set(0, 0.12, 0); hand.add(tip);
+  const tips = {};
+  for (const h of ['r', 'l']) { const t = new THREE.Object3D(); t.position.set(0, 0.12, 0); bones[KEEP.indexOf(`hand_${h}`)].add(t); tips[h] = t; }
   for (const [name, c] of Object.entries(out.clips)) {
     const rot = unpack(c.rot); const pel = unpack(c.pel); const rm = unpack(c.rm);
     c.travel = +(rm[(c.frames - 1) * 3 + 2] / out.rmScale).toFixed(3);
-    if (!/^Sword_(Regular_[ABC]$|Dash|Attack|Heavy)/.test(name)) continue;
-    const pos = [];
+    const blade = /^Sword_(Regular_[ABC]$|Dash|Attack|Heavy)/.test(name);
+    const fist = /^(Punch_|Melee_Hook$)/.test(name);
+    if (!blade && !fist) continue;
+    const pos = { r: [], l: [] };
     for (let k = 0; k < c.frames; k++) {
       bones.forEach((b, i) => b.quaternion.set(...[0, 1, 2, 3].map((q) => rot[(k * bones.length + i) * 4 + q] / out.rotScale)));
       bones[1].position.set(pel[k * 3] / out.posScale, pel[k * 3 + 1] / out.posScale, pel[k * 3 + 2] / out.posScale);
       bones[0].updateMatrixWorld(true);
-      pos.push(tip.getWorldPosition(new THREE.Vector3()));
+      for (const h of ['r', 'l']) pos[h].push(tips[h].getWorldPosition(new THREE.Vector3()));
     }
-    const sp = pos.map((p, k) => (k ? p.distanceTo(pos[k - 1]) * out.fps : 0));
-    let peak = 1; for (let k = 1; k < sp.length; k++) if (sp[k] > sp[peak]) peak = k;
-    let from = peak; while (from > 1 && sp[from - 1] > sp[peak] * 0.5) from--;
-    let to = peak; while (to < sp.length - 1 && sp[to + 1] > sp[peak] * 0.5) to++;
-    c.strike = { peak: +(peak / out.fps).toFixed(3), from: +(from / out.fps).toFixed(3), to: +(to / out.fps).toFixed(3), speed: +sp[peak].toFixed(2) };
+    const strike = (h) => {
+      const sp = pos[h].map((p, k) => (k ? p.distanceTo(pos[h][k - 1]) * out.fps : 0));
+      let peak = 1; for (let k = 1; k < sp.length; k++) if (sp[k] > sp[peak]) peak = k;
+      let from = peak; while (from > 1 && sp[from - 1] > sp[peak] * 0.5) from--;
+      let to = peak; while (to < sp.length - 1 && sp[to + 1] > sp[peak] * 0.5) to++;
+      return { peak: +(peak / out.fps).toFixed(3), from: +(from / out.fps).toFixed(3), to: +(to / out.fps).toFixed(3), speed: +sp[peak].toFixed(2) };
+    };
+    if (blade) { c.strike = strike('r'); continue; }
+    const r = strike('r'); const l = strike('l');
+    c.strike = r.speed >= l.speed ? { ...r, hand: 'r' } : { ...l, hand: 'l' };
   }
 }
 

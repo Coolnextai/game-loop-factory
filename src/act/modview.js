@@ -170,8 +170,9 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
           g.userData.wall.material = s.open ? g.userData.lit : g.userData.shut;
         } else if (s.type === 'person' || s.type === 'sign') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
-          // on its rounds (people.js): walking, bent over its work, or standing
-          const pose = s.doing === 'walk' ? (s.speed > 2.5 ? 'run' : 'walk') : s.doing === 'work' || s.doing === 'sit' ? 'crouch' : 'idle';
+          // on its rounds (people.js): walking (carrying), at its work, sitting, talking with the hero, or standing
+          const pose = s.doing === 'walk' ? (s.carry ? 'carry' : s.speed > 2.5 ? 'run' : 'walk') : s.doing === 'work' ? 'work'
+            : s.doing === 'sit' ? (s.talking ? 'sitTalk' : 'sit') : s.talking || s.doing === 'talk' ? 'talk' : 'idle';
           g.userData.fig?.update({ pose, speed: s.speed || 0, t: clock, acc: 0, turn: 0, armed: false }, dt, null);
         }
       }

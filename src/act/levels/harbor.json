@@ -2315,7 +2315,8 @@
      ],
      "do": "work",
      "for": 4,
-     "yaw": 180
+     "yaw": 180,
+     "carry": true
     },
     {
      "at": [

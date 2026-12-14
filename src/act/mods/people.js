@@ -11,7 +11,8 @@
 //     news?: [{ when: a condition, say: [lines] }] }   (what it says as the world changes: the first that holds)
 //   { kind: 'sign', id, name?, at, yaw?, size?, text }
 // A person with routine (样板关 SQ.9: the town alive) goes round its day, a loop of stops:
-//   routine: [{ at: [x, z], do?: 'stand' | 'work' | 'sit', for?: s, yaw?: deg, run?: true }]
+//   routine: [{ at: [x, z], do?: 'stand' | 'work' | 'sit' | 'talk', for?: s, yaw?: deg, run?: true, carry?: true }]
+// (carry: it walks to that stop with something in its arms)
 // it walks (or runs) to each stop, does there what the stop says for a while (work: bent over the nets, the
 // washing, the crates), then goes on; when the hero comes up it stops and turns to it, and talks where it is.
 // One with quests or a shop keeps its stops close by its place, so it is found where the town says it is.
@@ -71,14 +72,14 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
   const half = [P.body[0] / 2, P.body[1] / 2, P.body[2] / 2];
   /** A person on its rounds: to the next stop, then what the stop says for its time; the hero near, it stops. */
   function round(p, dt, busy) {
-    const r = p.routine; p.speed = 0;
-    if (busy) { p.doing = 'stand'; return; }
+    const r = p.routine; p.speed = 0; p.carry = false;
+    if (busy) { p.doing = p.doing === 'sit' ? 'sit' : 'stand'; return; }
     const stop = r[p.ri % r.length];
     const dx = stop.at[0] - p.at[0]; const dz = stop.at[1] - p.at[2]; const d = hyp(dx, dz);
     if (d > 0.12) {
       const v = stop.run ? P.run : P.walk; const s = Math.min(d, v * dt);
       p.at[0] += (dx / d) * s; p.at[2] += (dz / d) * s; p.at[1] = groundY(p, p.at[0], p.at[2]);
-      p.home = Math.atan2(dx, dz); p.doing = 'walk'; p.speed = v;
+      p.home = Math.atan2(dx, dz); p.doing = 'walk'; p.speed = v; p.carry = !!stop.carry;
       phys.placeBox(p.col, p.at, half);
       return;
     }
@@ -212,7 +213,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     /** What the view draws: the people (a figure, facing) and the signs (a slab). */
     shapes() {
       return [
-        ...people.map((p) => ({ id: p.id, type: 'person', at: p.at, yaw: p.face, talking: open?.id === p.id, doing: p.doing, speed: p.speed, ...(p.routine ? { name: p.name } : {}) })),
+        ...people.map((p) => ({ id: p.id, type: 'person', at: p.at, yaw: p.face, talking: open?.id === p.id, doing: p.doing, speed: p.speed, carry: !!p.carry, ...(p.routine ? { name: p.name } : {}) })),
         ...signs.map((s) => ({ id: s.id, type: 'sign', at: s.at, yaw: s.yaw, size: s.size, reading: open?.id === s.id })),
       ];
     },

@@ -125,16 +125,16 @@ export const WEAPONS = {
     air: { dmg: 2, knock: 5, poise: 2, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 1.8, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
   },
   // nothing in the hand: fists. Where a level has weapons to wear, this is what the hero fights with until one is on
-  // (world.js setBare): short, light, quick. The clips are the blade's until punches come (docs/23)
+  // (world.js setBare): short, light, quick: a jab, a cross, a hook; held, a big hook
   fists: {
     name: '空手', bare: true, reach: 1.5, arc: 100, stopsArrows: false,
     feel: { stop: 0.8 },
     combo: [
-      { dmg: 1, knock: 2.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.2, lunge: 1.8, swing: 'r2l', anim: 'Sword_Regular_A' },
-      { dmg: 1, knock: 2.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.22, lunge: 1.8, swing: 'l2r', anim: 'Sword_Regular_B' },
-      { dmg: 1.5, knock: 5, poise: 1.5, windup: 0.22, active: 0.1, recover: 0.34, lunge: 2.4, swing: 'thrust', anim: 'Sword_Dash' },
+      { dmg: 1, knock: 2.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.2, lunge: 1.8, swing: 'thrust', anim: 'Punch_Jab' },
+      { dmg: 1, knock: 2.5, poise: 0.7, windup: 0.15, active: 0.08, recover: 0.22, lunge: 1.8, swing: 'thrust', anim: 'Punch_Cross' },
+      { dmg: 1.5, knock: 5, poise: 1.5, windup: 0.22, active: 0.1, recover: 0.34, lunge: 2.4, swing: 'l2r', anim: 'Melee_Hook' },
     ],
-    heavy: { dmg: 2.5, knock: 8, poise: 4, windup: 0.14, active: 0.12, recover: 0.45, lunge: 3.4, swing: 'thrust', reach: 1.7, arc: 90, anim: 'Sword_Dash' },
+    heavy: { dmg: 2.5, knock: 8, poise: 4, windup: 0.2, active: 0.12, recover: 0.45, lunge: 3.4, swing: 'l2r', reach: 1.7, arc: 90, anim: 'Melee_Hook' },
     dash: { dmg: 1.5, knock: 5, poise: 1.5, windup: 0.12, active: 0.12, recover: 0.32, lunge: 0, swing: 'thrust', reach: 1.7, arc: 100, dash: true, anim: 'Sword_Dash' },
     air: { dmg: 1.5, knock: 4, poise: 1.5, windup: 0.1, active: 0.16, recover: 0.28, lunge: 0, swing: 'down', reach: 1.5, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
   },

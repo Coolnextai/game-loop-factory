@@ -20,9 +20,12 @@ test('the body list is whole: every frame has every state, every clip is in the 
   assert.throws(() => bodyOf({ body: 'whale' }), /unknown body/);
 });
 
-test('what is missing is in the data: the man has no sit, talk or carry, nobody has a model yet', () => {
+test('what is missing is in the data: the man now sits, talks and carries with real clips (12-14), nobody has a model yet', () => {
   const w = wantsOf();
-  for (const s of ['sit', 'talk', 'carry']) assert.ok(w.some((x) => x.body === 'man' && x.state === s && x.want), `man ${s}`);
+  for (const s of ['sit', 'talk', 'carry']) {
+    assert.ok(!w.some((x) => x.body === 'man' && x.state === s), `man ${s}: no longer a stand-in`);
+    assert.ok(clips.includes(BODIES.man.states[s]), `man ${s}: ${BODIES.man.states[s]} is in the pack`);
+  }
   assert.ok(w.some((x) => x.body === 'dog' && x.state === null));
   // and the check holds a table to it
   const broken = { ...BODIES, man: { ...BODIES.man, states: { ...BODIES.man.states, sit: { standin: 'Idle_Loop' }, swim: 'Swim_Backstroke', idle: 'proc' } } };
@@ -88,4 +91,21 @@ test('the gait: in a walk the two hind legs are half a step apart; changes of st
   const y2 = q2.rig.root.children[0].children[0].position.y;
   assert.ok(y2 < y0 - 0.2, 'it lies down');
   assert.ok((y0 - y1) < (y0 - y2) * 0.2, `the first frame went ${((y0 - y1) / (y0 - y2) * 100).toFixed(0)}% of the way`);
+});
+
+test('the townsfolk poses play their clips (12-14): sitting lowers the hips, talking, at work, carrying; no bone astray', async () => {
+  const { createFigure } = await import('../src/act/figure.js');
+  const { loadLibrary } = await import('../src/act/clips.js');
+  const lib = loadLibrary(JSON.parse(fs.readFileSync(new URL('../src/act/anim/ual.json', import.meta.url), 'utf8')));
+  const hips = (pose, speed = 0) => {
+    const fig = createFigure(lib, { weapon: null });
+    for (let t = 0; t < 1.2; t += 1 / 60) fig.update({ pose, speed, t, acc: 0, turn: 0, armed: false }, 1 / 60, null);
+    for (const b of ['Head', 'hand_l', 'hand_r', 'foot_l', 'foot_r']) { const p = fig.joint(b); assert.ok(Number.isFinite(p.x + p.y + p.z) && p.length() < 4, `${pose}: ${b}`); }
+    return fig.joint('pelvis').y;
+  };
+  const stand = hips('idle');
+  assert.ok(hips('sit') < stand - 0.3, 'sitting: the hips go down');
+  assert.ok(hips('work') < stand - 0.2, 'at work: kneeling');
+  for (const p of ['talk', 'sitTalk']) hips(p);
+  hips('carry', 1.3);
 });

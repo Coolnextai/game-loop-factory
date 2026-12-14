@@ -50,6 +50,10 @@ export const BLOW_CLIPS = {
   Sword_Regular_C: { start: 0.2 },
   Sword_Attack: { start: 0 },
   Sword_Dash: { start: 0.1 },
+  // bare fists (12-14): the jab is the left hand, the cross and the hook the right (act-anims.mjs strike.hand)
+  Punch_Jab: { start: 0 },
+  Punch_Cross: { start: 0 },
+  Melee_Hook: { start: 0, rec: 'Melee_Hook_Rec' },
 };
 export const HALF = 0.05;
 
@@ -264,6 +268,15 @@ export function createFigure(lib, opts = {}) {
         sample(c, st.swim * c.dur, p, true); p.p[2] += WATERLINE; return 'swim';
       }
       case 'tread': sample(clip('Swim_Idle_Loop'), st.keyT, p, true); p.p[2] += WATERLINE; return 'tread';
+      // the townsfolk (SC.6, bodies.js): sitting, sitting and talking, talking on its feet, at work, carrying
+      case 'sit': sample(clip('Sitting_Idle_Loop'), st.keyT, p, true); return 'sit';
+      case 'sitTalk': sample(clip('Sitting_Talking_Loop'), st.keyT, p, true); return 'sitTalk';
+      case 'talk': sample(clip('Idle_Talking_Loop'), st.keyT, p, true); return 'talk';
+      case 'work': sample(clip('Fixing_Kneeling'), st.keyT, p, true); return 'work';
+      case 'carry': {
+        const c = clip('Walk_Carry_Loop'); st.carry = (st.carry || 0) + dt * Math.max(0.3, sp / Math.max(0.5, speedOf('Walk_Carry_Loop')));
+        sample(c, st.carry * c.dur, p, true); return 'carry';
+      }
       case 'dive': {
         // under water: the stroke kept going (slower at rest), the body pitched by additive()
         const c = clip('Swim_Fwd_Loop'); const v = Math.hypot(sp, anim.vy || 0);
