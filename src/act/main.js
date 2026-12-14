@@ -404,7 +404,7 @@ function frame(now) {
   const wpn = world.state.equip?.weapon;
   const status = {
     gold: hasBag ? world.state.wallet?.gold : null,
-    weapon: wpn ? world.items.get(wpn)?.name : null,
+    weapon: wpn ? world.items.get(wpn)?.name : cb.weapon === 'fists' ? '空手' : null, // nothing in the hand says so
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
   };

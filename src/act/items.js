@@ -135,7 +135,8 @@ export function createBag({ state, items = new Map(), size = BAG_SIZE, emit = ()
  */
 export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
   const slots = state.equip;
-  const modOf = (slot, d) => ({ id: `gear:${slot}`, name: d.name, from: 'gear', move: d.move, fight: d.fight });
+  // a weapon worn that names no weapon is a blade (an iron blade with only more damage)
+  const modOf = (slot, d) => ({ id: `gear:${slot}`, name: d.name, from: 'gear', move: d.move, fight: slot === 'weapon' ? { weapon: 'blade', ...d.fight } : d.fight });
   // a set worn whole (n of its pieces on at once): its own modifier, on while it is so
   const sets = new Set();
   const checkSets = () => {

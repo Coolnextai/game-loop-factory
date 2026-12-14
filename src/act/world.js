@@ -150,6 +150,9 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
   const bag = createBag({ state, items: table, emit, env: () => ({ state, emit, heal }) });
   const modifiers = hero ? createModifiers({ hero, combat: fight }) : null;
   const equip = createEquip({ state, bag, items: table, modifiers, emit });
+  // a level with weapons to wear: the hand holds only what is worn, nothing worn is bare fists (not a blade);
+  // a level with nothing to wear keeps the hero's blade (combat.js setBare)
+  if (modifiers && fight?.setBare && [...table.values()].some((d) => d.kind === 'gear' && d.slot === 'weapon')) { fight.setBare('fists'); modifiers.refresh(); }
   // a relic picked up is on at once (items.js: relics)
   (listeners.get('got') || listeners.set('got', []).get('got')).push((e) => { if (table.get(e.item)?.kind === 'relic') equip.syncRelics(); });
 

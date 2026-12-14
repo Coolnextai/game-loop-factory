@@ -9,6 +9,7 @@ import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { bagPanel, describeEffects } from '../src/act/panel.js';
 import { describeChanges } from '../src/act/modifiers.js';
+import { WEAPONS } from '../src/act/combat.js';
 
 await R.init();
 const ITEMS = [
@@ -51,8 +52,8 @@ test('worn through the panel, the blade makes the same real blow take 1.3 times 
     return hp0 - d.hp;
   };
   const bare = blow(false); const armed = blow(true);
-  assert.ok(bare > 0, 'the blow lands');
-  assert.ok(Math.abs(armed - bare * 1.3) < 1e-6, `${armed} against ${bare}`);
+  assert.equal(bare, WEAPONS.fists.combo[0].dmg, 'nothing worn: a punch');
+  assert.ok(Math.abs(armed - WEAPONS.blade.combo[0].dmg * 1.3) < 1e-6, `${armed} against the blade's ${WEAPONS.blade.combo[0].dmg}`);
 });
 
 test('used through the panel a potion heals 5; thrown away the pelts are gone; a quest item cannot be thrown', () => {

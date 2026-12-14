@@ -109,7 +109,7 @@ export const WEAPONS = {
     air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.4, arc: 90, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
     // a weapon with throw (SC.7): a held attack let go at a foe out of the heavy blow's reach (locked, or the
     // nearest in front within range) throws it instead of the heavy blow; near, it is the heavy blow; it leaves the hand
-    // (bare: the blade) and lies where it lands, to be picked up again (mods/things.js)
+    // (the hand is bare after: combat.bare) and lies where it lands, to be picked up again (mods/things.js)
     throw: { dmg: 7, knock: 8, poise: 6, speed: 26, grav: 6, range: 14 },
   },
   musket: {
@@ -123,6 +123,20 @@ export const WEAPONS = {
     heavy: { dmg: 4, knock: 9, poise: 5, windup: 0.16, active: 0.14, recover: 0.5, lunge: 3, swing: 'down', reach: 2.0, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
     dash: { dmg: 2, knock: 6, poise: 2, windup: 0.14, active: 0.14, recover: 0.36, lunge: 0, swing: 'thrust', reach: 2.0, arc: 120, dash: true, anim: 'Sword_Dash' },
     air: { dmg: 2, knock: 5, poise: 2, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 1.8, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
+  },
+  // nothing in the hand: fists. Where a level has weapons to wear, this is what the hero fights with until one is on
+  // (world.js setBare): short, light, quick. The clips are the blade's until punches come (docs/23)
+  fists: {
+    name: '空手', bare: true, reach: 1.5, arc: 100, stopsArrows: false,
+    feel: { stop: 0.8 },
+    combo: [
+      { dmg: 1, knock: 2.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.2, lunge: 1.8, swing: 'r2l', anim: 'Sword_Regular_A' },
+      { dmg: 1, knock: 2.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.22, lunge: 1.8, swing: 'l2r', anim: 'Sword_Regular_B' },
+      { dmg: 1.5, knock: 5, poise: 1.5, windup: 0.22, active: 0.1, recover: 0.34, lunge: 2.4, swing: 'thrust', anim: 'Sword_Dash' },
+    ],
+    heavy: { dmg: 2.5, knock: 8, poise: 4, windup: 0.14, active: 0.12, recover: 0.45, lunge: 3.4, swing: 'thrust', reach: 1.7, arc: 90, anim: 'Sword_Dash' },
+    dash: { dmg: 1.5, knock: 5, poise: 1.5, windup: 0.12, active: 0.12, recover: 0.32, lunge: 0, swing: 'thrust', reach: 1.7, arc: 100, dash: true, anim: 'Sword_Dash' },
+    air: { dmg: 1.5, knock: 4, poise: 1.5, windup: 0.1, active: 0.16, recover: 0.28, lunge: 0, swing: 'down', reach: 1.5, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
   },
 };
 
@@ -334,6 +348,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const sleep = (f) => { f.gone = true; f.dormant = true; f.ch.collider.setEnabled(false); };
   for (const f of foes) if (f.wake) sleep(f);
 
+  let bareId = 'blade'; // what the hero holds with no weapon worn (setBare)
   const cb = {
     C, fighters, hero: H, foes, arrows, events, lock: null, strikables: null,
     respawnAt: { at: [...level.spawn], yaw: level.spawnYaw },
@@ -342,8 +357,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     foeTime: 1, // how fast the foes' time runs (mods/powers.js: the hourglass slows it)
     marks: [], // lightning about to strike (a boss's bolt): { at, r, t (s left), by }
     get time() { return time; },
-    /** The hero's weapon, by name in WEAPONS ('blade' when the name is unknown or none). */
-    setWeapon(id) { const k = WEAPONS[id] ? id : 'blade'; if (k !== H.wpnId) { H.wpnId = k; H.wpn = WEAPONS[k]; H.reloadT = 0; H.stopsArrows = !!H.wpn.stopsArrows; emit('weapon', { to: k }); } },
+    /** What the hero holds with no weapon worn: 'blade' (a level with nothing to wear) or 'fists' (world.js). */
+    setBare(id) { bareId = WEAPONS[id] ? id : 'blade'; },
+    get bare() { return bareId; },
+    /** The hero's weapon, by name in WEAPONS (the bare hand's when the name is unknown or none). */
+    setWeapon(id) { const k = WEAPONS[id] ? id : bareId; if (k !== H.wpnId) { H.wpnId = k; H.wpn = WEAPONS[k]; H.reloadT = 0; H.stopsArrows = !!H.wpn.stopsArrows; emit('weapon', { to: k }); } },
     get weapon() { return H.wpnId; },
   };
   // how lit a point is, 0..1: day is light; at night the dark, and pools of light round the lamps (kit.js)
@@ -856,7 +874,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
             H.act = null;
             fire(H, { ...W.throw, thrown: { weapon: H.wpnId, n } }, at);
             emit('throw', { by: H.id, weapon: H.wpnId, n });
-            cb.setWeapon('blade');
+            cb.setWeapon(bareId);
           } else if (H.holdT >= C.chargeMin && H.stamina > 0) {
             const lvl = clamp((H.holdT - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1);
             const hv = W.heavy;

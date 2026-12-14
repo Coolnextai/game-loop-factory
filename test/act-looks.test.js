@@ -35,7 +35,7 @@ test('an item\'s look: its own, else by its slot; a colour of its own on the fir
   const red = lookOf({ kind: 'gear', slot: 'body', look: { base: 'vest', color: '#a33' } });
   assert.equal(red.parts[0].color, '#a33'); assert.equal(LOOKS.vest.parts[0].color !== '#a33', true, 'the list itself unchanged');
   assert.equal(lookOf({ kind: 'relic' }), null);
-  assert.equal(weaponLook('nothing').id, 'blade');
+  assert.equal(weaponLook('nothing').id, 'blade'); assert.equal(weaponLook('fists'), null, 'bare fists show nothing');
 });
 
 test('worn: the weapon from the fight, the coat and charm from the slots', () => {

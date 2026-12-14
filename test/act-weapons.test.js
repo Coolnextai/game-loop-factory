@@ -37,7 +37,7 @@ test('the start gear is worn, and swapping it from the bag changes the weapon in
   assert.equal(sc.cb.weapon, 'spear');
   assert.equal(sc.world.bag.count('cutlass'), 1, 'the cutlass went back into the bag, not lost');
   assert.ok(sc.world.equip.off('weapon'));
-  assert.equal(sc.cb.weapon, 'blade', 'bare: the base blade');
+  assert.equal(sc.cb.weapon, 'fists', 'nothing worn: bare fists, not a blade');
 });
 
 test('a spear reaches a foe at 2.8 m that a cutlass cannot', () => {
@@ -126,7 +126,7 @@ test('a spear held and let go at a foe 8 m off is thrown: it hits, leaves the ha
   assert.ok(ev.some((e) => e.type === 'throw' && e.weapon === 'spear'), 'thrown');
   assert.ok(ev.some((e) => e.type === 'arrowHit' && e.to === 'd'), 'it hit the dummy');
   assert.ok(dummy(sc).hp <= hp0 - 7, `a throw hits hard: ${hp0 - dummy(sc).hp}`);
-  assert.equal(sc.cb.weapon, 'blade', 'bare-handed now: the blade');
+  assert.equal(sc.cb.weapon, 'fists', 'bare-handed now: fists');
   assert.equal(sc.world.state.equip.weapon, null, 'the slot is empty');
   assert.equal(sc.world.bag.count('spear'), 0, 'not in the bag either');
   const landed = tr.flatMap((s) => s.mods || []).find((e) => e.type === 'landed');

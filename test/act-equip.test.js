@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { createWorld } from '../src/act/world.js';
+import { WEAPONS } from '../src/act/combat.js';
 
 await R.init();
 const ITEMS = [
@@ -32,10 +33,12 @@ test('a blade put on: the same real blow takes more off; taken off, the base aga
   const armed = blowOn((w) => { w.bag.give('blade'); assert.ok(w.equip.put('blade')); });
   const axe = blowOn((w) => { w.bag.give('blade'); w.bag.give('axe'); w.equip.put('blade'); assert.ok(w.equip.put('axe'), 'the axe swaps the blade out'); });
   const off = blowOn((w) => { w.bag.give('blade'); w.equip.put('blade'); assert.ok(w.equip.off('weapon')); });
-  assert.ok(bare > 0, 'the blow lands');
-  assert.ok(Math.abs(armed - bare * 1.3) < 1e-6, `blade ${armed} against ${bare}`);
-  assert.ok(Math.abs(axe - bare * 1.6) < 1e-6, `axe ${axe}: one weapon at a time, not both`);
-  assert.equal(off, bare);
+  // nothing worn is bare fists (combat.js WEAPONS.fists), not a blade; a weapon worn that names none is a blade
+  const fist = WEAPONS.fists.combo[0].dmg; const cut = WEAPONS.blade.combo[0].dmg;
+  assert.equal(bare, fist, 'bare-handed: a punch');
+  assert.ok(Math.abs(armed - cut * 1.3) < 1e-6, `blade ${armed} against ${cut}`);
+  assert.ok(Math.abs(axe - cut * 1.6) < 1e-6, `axe ${axe}: one weapon at a time, not both`);
+  assert.equal(off, bare, 'taken off: bare fists again');
 });
 
 test('armour put on: the hero takes more of a brute\'s real blows before falling', () => {

@@ -70,7 +70,7 @@ export function createModifiers({ hero, combat = null }) {
       // blood keeps its share of the most: armour put on in the middle of a fight brings its share,
       // and taking it off and on again gives none back
       const was = H.hpMax;
-      const { weapon = 'blade', ...nums } = fight;
+      const { weapon = combat.bare || 'blade', ...nums } = fight; // no weapon worn: the bare hand (combat.js setBare)
       combat.setWeapon(weapon);
       // the weapon's own feel on the movement (combat.js WEAPONS feel.move, SC.8)
       for (const [k, op] of Object.entries(WEAPONS[combat.weapon]?.feel?.move || {})) hero.T[k] = change(hero.T[k], op);
@@ -94,5 +94,7 @@ export function createModifiers({ hero, combat = null }) {
     /** Takes every modifier off, or only those from one source ('card'). */
     clear(from) { for (let i = list.length - 1; i >= 0; i--) if (!from || list[i].from === from) list.splice(i, 1); apply(); },
     has: (id) => list.some((x) => x.id === id),
+    /** Applies the list again (after what it reads changed: the bare hand, world.js). */
+    refresh: apply,
   };
 }

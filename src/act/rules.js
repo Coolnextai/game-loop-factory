@@ -16,6 +16,8 @@
 //   { quest: id, state }            a bounty is in that state (offered, active, ready, done)
 //   { down: [foe ids] }             all those foes are down for good
 //   { stat: name, n?, below? }      a kept number (state.stats: wanted, night, act...) is at least n / below `below`
+//   { wears: slot | item }          something is worn in that slot (weapon, body, charm), or that item is worn;
+//                                   { not: { wears: "weapon" } } is bare-handed
 // Effects, in order; all or nothing (a pay or take there is not enough for changes nothing):
 //   { give: item, n? }  { take: item, n? }  { earn: n }  { pay: n }  { flag: name }
 //   { open: door }  { mod: card }  { heal: n }  { say: text }
@@ -25,6 +27,7 @@ export const envOf = ({ world = null, combat = null } = {}) => ({
 });
 
 const QUEST_STATES = ['offered', 'active', 'ready', 'done'];
+const WEAR_SLOTS = ['weapon', 'body', 'charm']; // items.js SLOTS
 const posInt = (n) => Number.isInteger(n) && n > 0;
 
 /** What is wrong with a condition ([] when it is right); ctx: { items, foes, quests } (Sets) to check names against. */
@@ -33,8 +36,8 @@ export function checkCond(c, ctx = {}, where = 'condition') {
   const name = (set, id, what) => { if (set && !set.has(id)) out.push(`${where}: no ${what} ${id}`); };
   if (!c || typeof c !== 'object' || Array.isArray(c)) return [`${where}: a condition is an object like { "has": "potion" }`];
   const keys = Object.keys(c);
-  const head = keys.find((k) => ['all', 'any', 'not', 'has', 'gold', 'flag', 'count', 'quest', 'down', 'stat'].includes(k));
-  if (!head) return [`${where}: ${JSON.stringify(c)} is no condition (all, any, not, has, gold, flag, count, quest, down)`];
+  const head = keys.find((k) => ['all', 'any', 'not', 'has', 'gold', 'flag', 'count', 'quest', 'down', 'stat', 'wears'].includes(k));
+  if (!head) return [`${where}: ${JSON.stringify(c)} is no condition (all, any, not, has, gold, flag, count, quest, down, stat, wears)`];
   if (head === 'all' || head === 'any') {
     if (!Array.isArray(c[head]) || !c[head].length) out.push(`${where}: ${head} needs a list of conditions`);
     else c[head].forEach((x, i) => out.push(...checkCond(x, ctx, `${where}.${head}[${i}]`)));
@@ -45,6 +48,7 @@ export function checkCond(c, ctx = {}, where = 'condition') {
   else if (head === 'count') { if (typeof c.count !== 'string' || !posInt(c.n)) out.push(`${where}: count needs a name and n above 0`); }
   else if (head === 'quest') { name(ctx.quests, c.quest, 'bounty'); if (!QUEST_STATES.includes(c.state)) out.push(`${where}: a bounty's state is one of ${QUEST_STATES.join(', ')}`); }
   else if (head === 'stat') { if (typeof c.stat !== 'string' || (c.n === undefined && c.below === undefined)) out.push(`${where}: stat needs a name and n or below`); }
+  else if (head === 'wears') { if (!WEAR_SLOTS.includes(c.wears)) name(ctx.items, c.wears, 'item'); }
   else if (head === 'down') {
     if (!Array.isArray(c.down) || !c.down.length) out.push(`${where}: down needs a list of foe ids`);
     else for (const id of c.down) name(ctx.foes, id, 'foe');
@@ -64,6 +68,7 @@ export function test(c, env = {}) {
   if (c.count !== undefined) return (st.counts?.[c.count] || 0) >= c.n;
   if (c.quest !== undefined) return (st.quests?.[c.quest]?.state || 'offered') === c.state;
   if (c.stat !== undefined) { const v = st.stats?.[c.stat] || 0; return (c.n === undefined || v >= c.n) && (c.below === undefined || v < c.below); }
+  if (c.wears !== undefined) { const eq = st.equip || {}; return WEAR_SLOTS.includes(c.wears) ? !!eq[c.wears] : Object.values(eq).includes(c.wears); }
   if (c.down) return c.down.every((id) => !!env.felled?.(id));
   throw new Error(`no condition ${JSON.stringify(c)}`);
 }

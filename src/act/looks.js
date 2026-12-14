@@ -46,15 +46,16 @@ export function lookOf(item) {
   return { id: base, ...L, parts: own.color ? L.parts.map((p, i) => (i === 0 ? { ...p, color: own.color } : p)) : L.parts };
 }
 
-/** The looks of a weapon id in the fight (combat.js WEAPONS keys), the bare hand being the blade. */
-export const weaponLook = (id) => ({ id: LOOKS[id] ? id : 'blade', ...(LOOKS[id] || LOOKS.blade) });
+/** The looks of a weapon id in the fight (combat.js WEAPONS keys); bare fists show nothing (null). */
+export const BARE = 'fists';
+export const weaponLook = (id) => (id === BARE ? null : { id: LOOKS[id] ? id : 'blade', ...(LOOKS[id] || LOOKS.blade) });
 
 /**
  * What the hero wears now, one look per slot: the weapon from the fight (what is really in the hand, which a
  * throw empties), the others from the equip slots. equip: { slot: item id }, items: Map id -> item.
  */
 export function wornLooks(equip, items, weaponId) {
-  const out = { weapon: weaponLook(weaponId) };
+  const out = {}; const W = weaponLook(weaponId); if (W) out.weapon = W;
   for (const slot of ['body', 'charm']) { const L = lookOf(items.get(equip?.[slot])); if (L) out[slot] = L; }
   return out;
 }
@@ -68,7 +69,7 @@ export function checkLooks(items = [], weapons = {}, looks = LOOKS, sockets = SO
     if (!L.parts?.length) bad.push(`${id}：一块也没有`);
     for (const p of L.parts || []) if (p.size?.length !== 3 || p.at?.length !== 3 || p.size.some((v) => !(v > 0))) bad.push(`${id}：有一块的大小或位置不对`);
   }
-  for (const w of Object.keys(weapons)) if (w !== 'blade' && !looks[w]) bad.push(`武器 ${w} 没有样子`);
+  for (const [w, d] of Object.entries(weapons)) if (w !== 'blade' && !d?.bare && !looks[w]) bad.push(`武器 ${w} 没有样子`);
   for (const it of items) if (it.kind === 'gear' && !lookOf(it)) bad.push(`${it.id}（${it.name}）穿上看不见：没有样子`);
   return bad;
 }
