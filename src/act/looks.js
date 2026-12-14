@@ -7,6 +7,8 @@
 //
 // An item's look: its own `look` (an id here, or { base: id, color }), else by its slot: a weapon looks like
 // its weapon (fight.weapon; with none it is a blade), a body piece like a vest, a charm like a charm. Every gear item shows something.
+// grip2: a weapon held in two hands has the left hand this far along it from the right fist (figure.js reaches
+// the left arm there while it is drawn); with none it is held in one hand.
 // Real models come with the asset call (docs/23 §5); until then these boxes stand in, with the same sockets.
 
 export const SOCKETS = {
@@ -23,9 +25,9 @@ export const LOOKS = {
   cutlass: { name: '弯刀', socket: 'hand', sheath: 'back', parts: [
     part([0.04, 0.62, 0.11], [0, 0.45, 0.01], STEEL), part([0.04, 0.2, 0.13], [0, 0.84, 0.04], STEEL),
     part([0.12, 0.06, 0.1], [0, 0.11, 0.02], BRASS), part([0.035, 0.16, 0.035], [0, 0, 0], DARK)] },
-  spear: { name: '长枪', socket: 'hand', sheath: 'back', parts: [
+  spear: { name: '长枪', socket: 'hand', sheath: 'back', grip2: 0.55, parts: [
     part([0.04, 2.1, 0.04], [0, 0.45, 0], WOOD), part([0.07, 0.26, 0.025], [0, 1.62, 0], STEEL), part([0.09, 0.05, 0.05], [0, 1.47, 0], DARK)] },
-  musket: { name: '火枪', socket: 'hand', sheath: 'back', parts: [
+  musket: { name: '火枪', socket: 'hand', sheath: 'back', grip2: 0.5, parts: [
     part([0.05, 1.25, 0.05], [0, 0.25, 0], '#4a4f55'), part([0.07, 0.35, 0.12], [0, -0.25, 0.03], WOOD), part([0.03, 0.04, 0.06], [0, 0.0, 0.05], BRASS)] },
   vest: { name: '背心', socket: 'chest', parts: [
     part([0.42, 0.44, 0.27], [0, 0, 0], WOOD), part([0.07, 0.42, 0.01], [0, 0, 0.14], DARK)] },

@@ -68,3 +68,22 @@ test('drawn on the figure: what is worn is on its socket, a change swaps it, the
   fig.update({ pose: 'idle', speed: 0, t: 0, acc: 0, turn: 0, armed: true }, 1 / 60, { pos: [0, 0, 0], yaw: 0, ground: () => ({ y: 0, n: [0, 1, 0] }) });
   assert.equal(SOCKETS.biped.hand, 'hand_r');
 });
+
+test('a long weapon in two hands: the left hand goes to the spear while it is drawn, and lets go when sheathed', () => {
+  const fig = createFigure(lib, { weapon: 'blade' });
+  const d = dressFigure(fig.rig);
+  const items = new Map(allItems.map((i) => [i.id, i]));
+  const flat = () => ({ y: 0, n: [0, 1, 0] });
+  const gap = (armed) => {
+    for (let t = 0; t < 0.6; t += 1 / 60) fig.update({ pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed, fight: { pose: 'ready' } }, 1 / 60, { pos: [0, 0, 0], yaw: 0, ground: flat });
+    const r = fig.joint('hand_r'); const l = fig.joint('hand_l');
+    return l.distanceTo(r);
+  };
+  d.wear(wornLooks({}, items, 'spear'));
+  const held = gap(true);
+  assert.ok(Math.abs(held - LOOKS.spear.grip2) < 0.12, `left hand on the shaft: ${held.toFixed(2)} m from the right`);
+  const away = gap(false);
+  assert.ok(away > held + 0.1, `sheathed: the hands apart (${away.toFixed(2)})`);
+  d.wear(wornLooks({}, items, 'cutlass'));
+  assert.ok(gap(true) > held + 0.1, 'a cutlass in one hand');
+});

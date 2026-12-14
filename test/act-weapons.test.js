@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { checkModifier, describeChanges } from '../src/act/modifiers.js';
+import { WEAPONS } from '../src/act/combat.js';
 
 await R.init();
 const ITEMS = [
@@ -25,7 +26,7 @@ const strike = (sc) => run(sc, 1, (t) => ({ attack: t < 0.05 }));
 test('a weapon is a name in fight.weapon: known ones pass, others are named', () => {
   assert.deepEqual(checkModifier({ id: 'a', name: 'a', fight: { weapon: 'spear' } }), []);
   assert.match(checkModifier({ id: 'a', name: 'a', fight: { weapon: 'axe' } })[0], /spear, musket/);
-  assert.deepEqual(describeChanges(ITEMS[2]), ['武器 火枪', '伤害 ×1.1']);
+  assert.deepEqual(describeChanges(ITEMS[2]), ['武器 火枪', '跑速 ×0.92', '冲刺速度 ×0.92', '伤害 ×1.1'], 'a weapon says how it moves you');
 });
 
 test('the start gear is worn, and swapping it from the bag changes the weapon in the fight', () => {
@@ -149,4 +150,26 @@ test('a weapon with no throw (the cutlass) never throws, far foe or not', () => 
   const tr = run(sc, 1.5, (t) => ({ attack: t < 0.6 }));
   assert.ok(!tr.some((s) => s.events.some((e) => e.type === 'throw')));
   assert.equal(sc.cb.weapon, 'cutlass');
+});
+
+// SC.8: a weapon's feel is data on it (WEAPONS feel): how it moves the hero while held, how long a hit holds
+test('a weapon\'s feel: the spear and the musket slow the hero while held, back to the base when put away; a heavier weapon holds a hit longer', () => {
+  const sc = makeScene(R, level(8), { combat: true });
+  sc.world.equip.off('weapon');
+  const run0 = sc.ch.T.run; const turn0 = sc.ch.T.turnRun;
+  sc.world.equip.put('spear');
+  assert.ok(Math.abs(sc.ch.T.run - run0 * 0.95) < 1e-9 && sc.ch.T.turnRun < turn0, 'the spear: slower, turns wider');
+  sc.world.equip.put('musket');
+  assert.ok(Math.abs(sc.ch.T.run - run0 * 0.92) < 1e-9 && Math.abs(sc.ch.T.turnRun - turn0) < 1e-9, 'the musket: its own feel, the spear\'s gone');
+  sc.world.equip.off('weapon');
+  assert.equal(sc.ch.T.run, run0, 'bare: the base back');
+  // the pause on a hit: the musket's butt (heavy feel) against the cutlass (light)
+  const pause = (id) => {
+    const s2 = makeScene(R, level(1.6), { combat: true }); if (id !== 'cutlass') s2.world.equip.put(id);
+    s2.cb.hero.reloadT = id === 'musket' ? 1 : 0;
+    let top = 0; run(s2, 0.8, (t) => { top = Math.max(top, s2.cb.hero.freeze); return { attack: t < 0.05 }; });
+    return top;
+  };
+  assert.ok(WEAPONS.cutlass.combo.every((b, i) => b.windup < WEAPONS.blade.combo[i].windup), 'the cutlass swings quicker than the plain blade');
+  assert.ok(pause('musket') > pause('cutlass') * 1.3, `musket ${pause('musket')} cutlass ${pause('cutlass')}`);
 });

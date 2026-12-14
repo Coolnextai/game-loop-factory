@@ -83,6 +83,9 @@ export const WEAPON = {
   // in the air: straight down, onto a foe below as well
   air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.0, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
   stopsArrows: false, // a blade's guard does not stop an arrow (a shield will)
+  // how it feels in the hand (SC.8): stop scales the pause when a blow lands; move changes the hero's
+  // movement while it is held (modifiers.js applies it, the same changes as gear: 'x0.9', '+1', '=2')
+  feel: { stop: 1 },
 };
 
 // the weapons the hero can hold (样板关 SP.10): the blade above, and gear that swaps it (items with fight.weapon).
@@ -90,9 +93,12 @@ export const WEAPON = {
 // strike while it reloads).
 export const WEAPONS = {
   blade: WEAPON,
-  cutlass: { ...WEAPON, name: '弯刀' },
+  // light: quicker blows (a shorter windup and recovery), quick to turn, a short pause on a hit
+  cutlass: { ...WEAPON, name: '弯刀', combo: WEAPON.combo.map((b) => ({ ...b, windup: +(b.windup * 0.85).toFixed(3), recover: +(b.recover * 0.9).toFixed(3) })),
+    feel: { stop: 0.85, move: { turnRun: 'x1.1' } } },
   spear: {
     name: '长矛', reach: 3.1, arc: 50, stopsArrows: false,
+    feel: { stop: 1.15, move: { run: 'x0.95', turnRun: 'x0.85', turnStill: 'x0.85' } }, // long: slower to turn, it bites
     combo: [
       { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.3, lunge: 2.2, swing: 'thrust', anim: 'Sword_Dash' },
       { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.32, lunge: 2.2, swing: 'thrust', anim: 'Sword_Dash' },
@@ -108,6 +114,7 @@ export const WEAPONS = {
   },
   musket: {
     name: '火枪', reach: 1.8, arc: 110, stopsArrows: false, reload: 1.8,
+    feel: { stop: 1.3, move: { run: 'x0.92', sprint: 'x0.92' } }, // heavy: slower on the feet, a hit lands hard
     // the shot: one ball, straight where the hero aims (the locked foe, the nearest in front, or ahead)
     combo: [{ dmg: 0, knock: 0, poise: 0, windup: 0.32, active: 0.05, recover: 0.3, lunge: 0, swing: 'thrust', anim: 'Sword_Dash',
       shot: { dmg: 6, knock: 5, poise: 4, speed: 45 } }],
@@ -607,7 +614,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       emit('phase', { by: def.id, n: def.phaseN, text: p.text });
       if (p.wake) cb.wake(p.wake);
     }
-    const stop = blow.heavyBlow ? C.heavyHitstop : C.hitstop;
+    const stop = (blow.heavyBlow ? C.heavyHitstop : C.hitstop) * (att === H ? H.wpn.feel?.stop ?? 1 : 1);
     if (!arrow) att.freeze = stop;
     def.freeze = stop;
     emit('hit', { by: att.id, to: def.id, dmg, at: [...def.ch.feet] });

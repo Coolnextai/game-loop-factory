@@ -29,7 +29,7 @@
 // (two-bone IK): the hips drop to the lower foot and a planted foot lies along
 // the slope. Hit-stop (anim.freeze) holds the pose.
 import * as THREE from 'three';
-import { createRig } from './rig.js';
+import { createRig, GRIP } from './rig.js';
 import { createMannequin } from './mannequin.js';
 import { newPose, copyPose, sample, blend, maskOf, restPose } from './clips.js';
 
@@ -462,6 +462,24 @@ export function createFigure(lib, opts = {}) {
     turn(p, ti, q1.setFromUnitVectors(v1, v2));
   }
 
+  // ---------------------------------------------------------------- the second hand on a long weapon (SC.8)
+  // a weapon held in two hands (gear.js sets rig.grip2: how far along it from the right fist): while it is
+  // drawn and the hands are free (not climbing, swimming, rolling, down), the left arm reaches the grip
+  const GRIP_AX = new THREE.Vector3(...GRIP.axis); const grip = new THREE.Vector3();
+  const BUSY = new Set(['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'swim', 'dive', 'pull', 'push', 'ledge']);
+  function twoHands(anim, p, dt) {
+    const fp = anim.fight?.pose;
+    const want = rig.grip2 > 0 && anim.armed !== false && !BUSY.has(anim.pose) && !['roll', 'down', 'stagger', 'gone'].includes(fp) ? 1 : 0;
+    st.two = (st.two || 0) + (want - (st.two || 0)) * (1 - Math.exp(-dt * 12));
+    if (st.two < 0.02) return;
+    fk(p);
+    const hr = I.hand_r; const hl = I.hand_l;
+    grip.copy(GRIP_AX).applyQuaternion(Wq[hr]).multiplyScalar(rig.grip2).add(Wp[hr]);
+    Tg.copy(Wp[hl]).lerp(grip, st.two);
+    twoBone(p, I.upperarm_l, I.lowerarm_l, hl, Tg);
+    fk(p);
+  }
+
   // ---------------------------------------------------------------- tint
   let tintK = 0; let tintColor = new THREE.Color(0, 0, 0);
   function tint(hex, k) {
@@ -480,7 +498,7 @@ export function createFigure(lib, opts = {}) {
     root: rig.root, rig, tint,
     /** Back to the start: standing still, no fade, no blow running on (the move bench replays from here). */
     reset() {
-      Object.assign(st, { ...fresh, fit: { ...fresh.fit }, fade: null, tail: null, blowEnd: null, lastFight: null, key: '', keyT: 0, time: 0 });
+      Object.assign(st, { ...fresh, two: 0, fit: { ...fresh.fit }, fade: null, tail: null, blowEnd: null, lastFight: null, key: '', keyT: 0, time: 0 });
       copyPose(st.last, rest); man.reset();
     },
     /** A clip as it was recorded, at t seconds (looped), on the bones; nothing else. */
@@ -531,6 +549,7 @@ export function createFigure(lib, opts = {}) {
       additive(anim, out, key, dt);
       copyPose(st.last, out);
       fitLegs(anim, out, env, dt);
+      twoHands(anim, out, dt);
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';
       // the blade in the hand or on the back (reaching back for it, still on the back)

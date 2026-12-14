@@ -50,11 +50,13 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
         const L = worn[slot]; const key = L ? `${L.id}:${L.parts[0].color}` : null;
         if (on[slot]?.key === key) continue;
         clear(slot);
+        if (slot === 'weapon') rig.grip2 = 0;
         if (!L) continue;
         if (slot === 'weapon') {
           // in the hand and, sheathed, on the back: figure.js shows the one or the other
           const a = build(L); hand.add(a); const b = build(L); back.add(b);
           on[slot] = { key, groups: [a, b] };
+          rig.grip2 = L.grip2 || 0; // two hands on it: figure.js reaches the left hand there
         } else { const g = build(L); at[L.socket].add(g); on[slot] = { key, groups: [g] }; }
       }
     },

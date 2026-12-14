@@ -42,12 +42,14 @@ export function checkModifier(m) {
 const NAMES = {
   dmgMul: '伤害', staminaMax: '体力上限', hpMax: '血量上限', walk: '走速', run: '跑速', sprint: '冲刺速度', crouchSpeed: '蹲走速度',
   jumpHeight: '跳跃高度', apexTime: '滞空', fallMul: '下落加速', maxFall: '最快下落', airJumps: '空中跳跃次数', hookAir: '空中钩索次数',
-  airAccel: '空中转向', climb: '攀爬速度', swim: '游速', swimFast: '快游速度', dive: '下潜速度', breath: '憋气',
+  airAccel: '空中转向', turnRun: '跑动转向', turnStill: '站着转身', climb: '攀爬速度', swim: '游速', swimFast: '快游速度', dive: '下潜速度', breath: '憋气',
 };
 /** A modifier's (or gear's) changes in words: ['伤害 ×1.3', '血量上限 +5']. */
 export function describeChanges(m) {
   const say = (k, op) => { const s = String(op); if (k === 'weapon') return `武器 ${WEAPONS[op]?.name || op}`; return `${NAMES[k] || k} ${s[0] === 'x' ? '×' : s[0] === '=' ? '= ' : '+'}${s.slice(1)}`; };
-  return [...Object.entries(m?.fight || {}), ...Object.entries(m?.move || {})].map(([k, op]) => say(k, op));
+  // a weapon brings its feel on the movement with it (SC.8): said right after its name
+  const feel = Object.entries(WEAPONS[m?.fight?.weapon]?.feel?.move || {});
+  return [...Object.entries(m?.fight || {}).flatMap(([k, op]) => (k === 'weapon' ? [[k, op], ...feel] : [[k, op]])), ...Object.entries(m?.move || {})].map(([k, op]) => say(k, op));
 }
 
 export function createModifiers({ hero, combat = null }) {
@@ -70,6 +72,8 @@ export function createModifiers({ hero, combat = null }) {
       const was = H.hpMax;
       const { weapon = 'blade', ...nums } = fight;
       combat.setWeapon(weapon);
+      // the weapon's own feel on the movement (combat.js WEAPONS feel.move, SC.8)
+      for (const [k, op] of Object.entries(WEAPONS[combat.weapon]?.feel?.move || {})) hero.T[k] = change(hero.T[k], op);
       Object.assign(H, nums);
       H.stamina = Math.min(H.stamina, H.staminaMax);
       if (H.hpMax !== was && H.hp > 0) H.hp = Math.min(H.hpMax, H.hp * H.hpMax / was);
