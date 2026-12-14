@@ -53,3 +53,17 @@ test('tries: the home page has a way into every one, and the page opens ?try=', 
   const main = fs.readFileSync(new URL('../src/act/main.js', import.meta.url), 'utf8');
   assert.match(main, /params\.get\('try'\)/);
 });
+
+test('every way in from the home page starts with a weapon worn: the base\'s sword unless the level says another', async () => {
+  const { itemTable } = await import('../src/act/items.js');
+  const ways = [...TRIES.map((t) => t.level), 'harbor', 'gym', 'dungeons', 'camp'];
+  for (const name of new Set(ways)) {
+    const spec = await resolveLevel(await load(name), load);
+    const meta = startMeta(spec);
+    const w = meta.equip.weapon;
+    assert.ok(w, `${name}: nothing in hand`);
+    assert.equal(itemTable(spec.items || []).get(w)?.slot, 'weapon', `${name}: ${w} is no weapon`);
+  }
+  assert.equal(startMeta(await load('gym')).equip.weapon, 'sword');
+  assert.equal(startMeta(await load('harbor')).equip.weapon, 'cutlass', 'the harbor says its own');
+});

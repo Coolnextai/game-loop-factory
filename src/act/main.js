@@ -90,7 +90,7 @@ await RAPIER.init();
 // by its name; a camp and the dungeons entered from it share the camp's: trip.js). Read before the level is built:
 // what stands in it (a smithy paid for) and whether it is night (a raid under way) come from it (样板关 SP.4)
 const saved = readSave(store, game, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
-const meta0 = saved.meta || (tried ? tryMeta(tried, startMeta(spec)) : spec.start ? startMeta(spec) : null);
+const meta0 = saved.meta || (tried ? tryMeta(tried, startMeta(spec)) : startMeta(spec)); // every game starts with the base's sword at least (items.js BASE_START)
 const level = buildLevel(spec, { meta: meta0, phase: meta0?.stats?.raid ? 'night' : null });
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });

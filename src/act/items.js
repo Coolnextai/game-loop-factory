@@ -51,11 +51,20 @@ export function checkItem(it, ids) {
 /** The items of a level or game, checked; throws with every mistake. */
 export function itemTable(items = []) {
   const ids = new Set(items.map((i) => i.id));
-  const bad = items.flatMap((i) => checkItem(i, ids));
+  const bad = items.flatMap((i) => checkItem(i, new Set([...ids, ...BASE_ITEMS.map((b) => b.id)])));
   if (ids.size !== items.length) bad.push('two items have the same id');
   if (bad.length) throw new Error(bad.join('; '));
-  return new Map(items.map((i) => [i.id, i]));
+  return new Map([...items, ...BASE_ITEMS.filter((b) => !ids.has(b.id))].map((i) => [i.id, i]));
 }
+
+/**
+ * What the base gives every game (12-14, the user: "默认还是有把剑"): a sword, worn from the start in every level
+ * whose start does not say another weapon (world.js startMeta). A level's own item with the same id wins.
+ */
+export const BASE_ITEMS = [
+  { id: 'sword', name: '剑', kind: 'gear', slot: 'weapon', value: 10, text: '每个人开局都有的一把剑' },
+];
+export const BASE_START = { equip: { weapon: 'sword' } };
 
 /**
  * The bag over state.bag. emit (the bus): got { item, n } when something goes in, dropped { item, n }, used { item }.
