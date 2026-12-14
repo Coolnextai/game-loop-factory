@@ -1,6 +1,7 @@
 // The platform as one static folder (docs/18), for GitHub Pages or any static host:
 //   index.html, studio.js, studio.css   the studio (platform/src, React built with esbuild; plan SU.1)
 //   studio-remake.js                the studio's chat, in a worker (platform/src/remake.worker.js; plan SU.2)
+//   blind.html, blind.js, blind.css  the blind test page a link opens (platform/src/blind.jsx; plan SU.3)
 //   studio/data.json                the studio's canvas: the real checks and the solver run (scripts/studio-data.mjs)
 //   studio/designs.json             the design skeletons (src/act/design), for the worker to check a changed game again
 //   act/                            the whitebox runtime (glf act bundle, with three.js and Rapier) and the spec generator's words
@@ -22,10 +23,13 @@ await fs.rm(out, { recursive: true, force: true });
 await fs.mkdir(out, { recursive: true });
 await fs.copyFile(at('platform/index.html'), path.join(out, 'index.html'));
 const esbuild = await import('esbuild');
-await esbuild.build({
-  entryPoints: [at('platform/src/main.jsx')], bundle: true, format: 'esm', minify: true, outfile: path.join(out, 'studio.js'),
-  jsx: 'automatic', loader: { '.woff2': 'file' }, assetNames: 'fonts/[name]', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' },
-});
+for (const [entry, name] of [['main.jsx', 'studio'], ['blind.jsx', 'blind']]) {
+  await esbuild.build({
+    entryPoints: [at('platform/src', entry)], bundle: true, format: 'esm', minify: true, outfile: path.join(out, `${name}.js`),
+    jsx: 'automatic', loader: { '.woff2': 'file' }, assetNames: 'fonts/[name]', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' },
+  });
+}
+await fs.copyFile(at('platform/blind.html'), path.join(out, 'blind.html'));
 // the studio's chat runs in a worker (plan SU.2): the model, the checks and the solver, with Rapier in it
 // (Rapier from act/vendor, the copy the game loads: one download, cached for both)
 await esbuild.build({
