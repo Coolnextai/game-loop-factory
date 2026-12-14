@@ -4,7 +4,10 @@
 // the player's script (P1…), and every part the game is made of (the base's systems and the gameplay
 // modules) with where it hangs: which loop, what choice it adds, what it costs, how the foes or the world
 // answer it, which growth line, which resources, which script lines; and the four checks of docs/24
-// (useful, does not crush another choice, has a cost, is answered), each 好 / 缺 / 待定.
+// (useful, does not crush another choice, has a cost, is answered), each 好 / 缺 / 待定. The first three are
+// marked by hand; 有回应 is worked out (SC.13): the foes and the world answer resources, not features. A part
+// that gives the player a choice is answered by its own answer, or else by the answer of a resource it moves
+// (raises, lowers or spends); if neither, it fails, and a new module that moves nothing is caught.
 //
 //   checkDesign(d, { mods })  -> { bad: [...], loose: [...], issues: [...], flows: [...] }
 //       bad: the data is wrong (a missing field, an id twice, a reference to nothing, a module or a
@@ -17,6 +20,7 @@
 // the check fails until it says where it hangs.
 
 export const CHECKS = { useful: '有用', fair: '不碾压', cost: '有代价', answer: '有回应' };
+const HAND = ['useful', 'fair', 'cost'];
 export const MARKS = ['好', '缺', '待定'];
 // A resource (SC.12) is a flow, which something raises and something spends or lowers, or a progress, which
 // only rises and opens things. Each way in (from), way out (to) and reader (uses) names the part it goes through.
@@ -28,12 +32,23 @@ const LOOPS = ['moment', 'night', 'long'];
 export const GAPS = {
   rule: ['规则层还没做到只认性质', 'SC.6~SC.8 的性质表'],
   check: ['策划层少一项检查', '加一项检查补上'],
-  answer: ['对手和世界怎么回应，没有通用的规则', 'SC.13'],
+  answer: ['对手和世界怎么回应，没有通用的规则', '回应挂在资源上补上'],
   hang: ['模块和内容没声明能挂在骨架哪里', 'SC.14，我提的，等用户同意'],
   sample: ['不是底座的缺口，是样板自己的事', '不拿去问用户'],
 };
 
 const ids = (xs = []) => xs.map((x) => x.id);
+
+/** How the foes or the world answer a part (SC.13): { mark: '好'|'缺', text, from } — from is the resource it
+ *  is answered through, or null for its own answer; a part that gives no choice needs none. */
+export function answerOf(d, p) {
+  if (!p.choice) return { mark: '好', text: p.answer || '', from: null, none: !p.answer };
+  if (p.answer) return { mark: '好', text: p.answer, from: null };
+  const moved = (d.resources || []).filter((x) => [...(x.from || []), ...(x.to || [])].some((e) => e.by === p.id) && x.answer);
+  if (moved.length) return { mark: '好', text: moved.map((x) => x.answer).join('；'), from: moved.map((x) => x.id) };
+  return { mark: '缺', text: '', from: null };
+}
+const marksOf = (d, p) => ({ ...p.checks, answer: answerOf(d, p).mark });
 const twice = (xs) => xs.filter((x, i) => xs.indexOf(x) !== i);
 
 export function checkDesign(d, { mods = [] } = {}) {
@@ -47,7 +62,8 @@ export function checkDesign(d, { mods = [] } = {}) {
   for (const [what, xs] of [['循环', loops], ['资源', res], ['变强的线', growth], ['咬合', ids(d.interlocks)], ['玩家脚本', script], ['部件', parts], ['幕', ids(d.acts)]]) {
     for (const x of twice(xs)) bad.push(`${what} ${x} 写了两次`);
   }
-  for (const g of d.growth) if (!g.hero || !g.foe) bad.push(`变强的线 ${g.id}：要写玩家怎么变强（hero）和对手怎么跟着变（foe）`);
+  for (const g of d.growth) if (!g.hero || typeof g.foe !== 'string') bad.push(`变强的线 ${g.id}：要写玩家怎么变强（hero）和对手怎么跟着变（foe，没有就写空的，检查会查出来）`);
+  for (const x of d.resources) if (x.answer !== undefined && typeof x.answer !== 'string') bad.push(`资源 ${x.id}：answer 写这种资源涨了，对手和世界怎么回应`);
   for (const x of d.resources) {
     const at = `资源 ${x.id}`;
     if (!KINDS[x.kind]) bad.push(`${at}：种类要写 ${Object.keys(KINDS).join(' / ')}`);
@@ -76,11 +92,12 @@ export function checkDesign(d, { mods = [] } = {}) {
     if (p.growth !== null && p.growth !== undefined && !growth.includes(p.growth)) bad.push(`${at}：变强的线 ${p.growth} 不存在`);
     for (const r of p.resources || []) if (!res.includes(r)) bad.push(`${at}：资源 ${r} 不存在`);
     for (const s of p.script || []) if (!script.includes(s)) bad.push(`${at}：玩家脚本 ${s} 不存在`);
-    for (const c of Object.keys(CHECKS)) {
+    for (const c of HAND) {
       const m = p.checks?.[c];
       if (!MARKS.includes(m)) bad.push(`${at}：${CHECKS[c]}要写 ${MARKS.join(' / ')}`);
     }
-    const fails = Object.values(p.checks || {}).some((m) => m !== '好');
+    if (p.checks && 'answer' in p.checks) bad.push(`${at}：有回应不手标，由检查从它自己的回应和它动的资源算出来（SC.13）`);
+    const fails = Object.values(marksOf(d, p)).some((m) => m !== '好');
     if (fails && !p.note) bad.push(`${at}：有没过的关，要在 note 里说为什么`);
     if (fails && !(p.gaps || []).length) bad.push(`${at}：有没过的关，要在 gaps 里写它是底座缺哪一项（${Object.keys(GAPS).join(' / ')}）`);
     for (const g of p.gaps || []) if (!GAPS[g]) bad.push(`${at}：缺口 ${g} 不认识（${Object.keys(GAPS).join(' / ')}）`);
@@ -90,8 +107,8 @@ export function checkDesign(d, { mods = [] } = {}) {
   for (const p of d.parts) if (p.kind === 'mod' && mods.length && !mods.some((m) => m.id === p.id)) bad.push(`部件 ${p.id} 说是玩法模块，可没有这个模块`);
   for (const s of script) if (!d.parts.some((p) => (p.script || []).includes(s))) bad.push(`玩家脚本 ${s} 没有部件负责`);
   const loose = d.parts.filter((p) => p.loop === null).map((p) => p.id);
-  const issues = d.parts.filter((p) => Object.values(p.checks).some((m) => m !== '好')).map((p) => ({
-    id: p.id, name: p.name, fails: Object.keys(CHECKS).filter((c) => p.checks[c] !== '好').map((c) => `${CHECKS[c]}${p.checks[c]}`), note: p.note, gaps: p.gaps || [],
+  const issues = d.parts.map((p) => [p, marksOf(d, p)]).filter(([, m]) => Object.values(m).some((x) => x !== '好')).map(([p, m]) => ({
+    id: p.id, name: p.name, fails: Object.keys(CHECKS).filter((c) => m[c] !== '好').map((c) => `${CHECKS[c]}${m[c]}`), note: p.note, gaps: p.gaps || [],
   }));
   const flows = [];
   for (const x of d.resources) {
@@ -99,7 +116,8 @@ export function checkDesign(d, { mods = [] } = {}) {
     if (x.kind === 'flow' && !(x.to || []).length) flows.push({ id: x.id, name: x.name, what: '只进不出：没有部件让它降或把它用掉，玩家没法拿它做选择，它只是一个倒计时' });
     if (x.kind === 'progress' && !x.opens) flows.push({ id: x.id, name: x.name, what: '只升的进度，没写它打开什么' });
   }
-  return { bad, loose, issues, flows };
+  const foes = d.growth.filter((g) => !g.foe).map((g) => ({ id: g.id, name: g.name, what: '玩家沿这条线变强，对手和世界不跟着变' }));
+  return { bad, loose, issues, flows, foes };
 }
 
 const cell = (s) => String(s ?? '').replace(/\|/g, '／').replace(/\n/g, ' ') || '—';
@@ -112,7 +130,8 @@ export function designPage(d, { mods = [] } = {}) {
   const resName = Object.fromEntries(d.resources.map((x) => [x.id, x.name]));
   const partName = Object.fromEntries(d.parts.map((p) => [p.id, p.name.split('（')[0]]));
   const via = (es = []) => es.map((e) => `${e.what}（${partName[e.by] || e.by}）`).join('；');
-  const mark = (p) => Object.keys(CHECKS).map((c) => (p.checks[c] === '好' ? '' : `${CHECKS[c]}${p.checks[c]}`)).filter(Boolean).join('、') || '四关都过';
+  const mark = (p) => { const m = marksOf(d, p); return Object.keys(CHECKS).map((c) => (m[c] === '好' ? '' : `${CHECKS[c]}${m[c]}`)).filter(Boolean).join('、') || '四关都过'; };
+  const answerText = (p) => { const a = answerOf(d, p); return a.from ? `（接自${a.from.map((x) => resName[x]).join('、')}）${a.text}` : a.text; };
   const L = [
     `# 25 ${d.name}：策划骨架和体检`, '',
     `> 由 \`node scripts/design.mjs --write\` 从 \`src/act/design/${d.game}.json\` 生成，别手改；改骨架改那份数据。做法见 docs/24 第 2.1 节，计划 SC.5。`,
@@ -124,8 +143,8 @@ export function designPage(d, { mods = [] } = {}) {
     ...d.acts.map((a) => `| ${cell(a.name)} | ${cell(a.levels.join('、'))} | ${cell(a.boss)} | ${cell(a.opens)} |`), '',
     '## 资源：从哪来，到哪去', '',
     '流动的资源要有部件让它涨、有部件让它降或用掉；只升的进度要写它打开什么（SC.12，检查拦着）。括号里是经过哪个部件。', '',
-    '| 资源 | 种类 | 从哪来 | 到哪去 | 还有谁读它 |', '|---|---|---|---|---|',
-    ...d.resources.map((x) => `| ${cell(x.name)} | ${KINDS[x.kind] || x.kind} | ${cell(via(x.from))} | ${cell(x.kind === 'progress' ? `打开${x.opens || '？'}` : via(x.to))} | ${cell(via(x.uses))} |`), '',
+    '| 资源 | 种类 | 从哪来 | 到哪去 | 还有谁读它 | 它动了，对手和世界怎么回应 |', '|---|---|---|---|---|---|',
+    ...d.resources.map((x) => `| ${cell(x.name)} | ${KINDS[x.kind] || x.kind} | ${cell(via(x.from))} | ${cell(x.kind === 'progress' ? `打开${x.opens || '？'}` : via(x.to))} | ${cell(via(x.uses))} | ${cell(x.answer)} |`), '',
     '## 变强的线（玩家怎么变强，对手怎么跟着变）', '', '| 线 | 玩家 | 对手 |', '|---|---|---|',
     ...d.growth.map((g) => `| ${cell(g.name)}${g.restored ? '（还原的）' : ''} | ${cell(g.hero)} | ${cell(g.foe)} |`), '',
     `对手整体：${d.foeGrowth || '—'}`, '',
@@ -133,11 +152,13 @@ export function designPage(d, { mods = [] } = {}) {
     ...d.interlocks.map((k, i) => `${i + 1}. ${k.what}${k.restored ? '（还原的）' : ''}`), '',
     '## 节奏和教学', '', ...d.pacing.map((p) => `- ${p}`), '',
     '## 体检：每个部件挂在哪，过没过四关', '',
-    '四关（docs/24）：有用（多了选择）、不碾压（别的选择没变得没必要）、有代价、有回应（对手或世界会反应）。"好"是我的判断；"缺""待定"是没过，没过的先读作底座缺哪一项（下一节）。', '',
+    '四关（docs/24）：有用（多了选择）、不碾压（别的选择没变得没必要）、有代价、有回应（对手或世界会反应）。前三关"好"是我的判断；有回应由检查算：部件自己写了回应，或者它动了某种资源、那种资源有回应（"接自……"），给玩家选择的部件两样都没有就是"缺"（SC.13）。"缺""待定"是没过，没过的先读作底座缺哪一项（下一节）。', '',
     '| 部件 | 挂在哪层 | 多了什么选择 | 代价 | 对手怎么回应 | 变强的线 | 资源 | 玩家脚本 | 四关 |', '|---|---|---|---|---|---|---|---|---|',
-    ...d.parts.map((p) => `| ${cell(p.name)}${p.kind === 'mod' ? '（玩法模块）' : ''} | ${cell(p.loop ? loopName[p.loop] : '不在循环里')} | ${cell(p.choice)} | ${cell(p.cost)} | ${cell(p.answer)} | ${cell(p.growth ? growthName[p.growth] : '')} | ${cell((p.resources || []).map((x) => resName[x]).join('、'))} | ${cell((p.script || []).join(' '))} | ${cell(mark(p))} |`), '',
+    ...d.parts.map((p) => `| ${cell(p.name)}${p.kind === 'mod' ? '（玩法模块）' : ''} | ${cell(p.loop ? loopName[p.loop] : '不在循环里')} | ${cell(p.choice)} | ${cell(p.cost)} | ${cell(answerText(p))} | ${cell(p.growth ? growthName[p.growth] : '')} | ${cell((p.resources || []).map((x) => resName[x]).join('、'))} | ${cell((p.script || []).join(' '))} | ${cell(mark(p))} |`), '',
     '## 资源检查查出来的', '',
     ...(r.flows.length ? r.flows.map((x) => `- **${x.name}**：${x.what}`) : ['- 没有']), '',
+    '## 对手不跟着变的线', '',
+    ...(r.foes.length ? r.foes.map((x) => `- **${x.name}**：${x.what}`) : ['- 没有']), '',
     '## 体检出来的：底座缺哪一项', '',
     '海盗岛是探针：没过关的地方先问底座缺什么，不拿样板自己的数值去问用户（CLAUDE.md 第 2 节）。', '',
     ...(r.issues.length ? Object.entries(GAPS).flatMap(([g, [name, fix]]) => {

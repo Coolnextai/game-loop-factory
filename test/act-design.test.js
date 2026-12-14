@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { checkDesign, designPage } from '../src/act/design.js';
+import { answerOf, checkDesign, designPage } from '../src/act/design.js';
 import { MODS } from '../src/act/mods/index.js';
 
 const harbor = () => JSON.parse(fs.readFileSync('src/act/design/harbor.json', 'utf8'));
@@ -30,7 +30,8 @@ test('design: references to nothing, a missing check and a failed check without 
   const hook = d.parts.find((p) => p.id === 'hook');
   hook.loop = 'week'; hook.growth = 'magic'; hook.resources = ['mana'];
   const raid = d.parts.find((p) => p.id === 'raid');
-  delete raid.checks.answer;
+  raid.checks.answer = '好'; // marked by hand: not any more (SC.13)
+  delete raid.checks.cost;
   const life = d.parts.find((p) => p.id === 'life');
   life.checks.fair = '缺'; delete life.note;
   const tide = d.parts.find((p) => p.id === 'tide');
@@ -38,7 +39,7 @@ test('design: references to nothing, a missing check and a failed check without 
   d.parts.find((p) => p.id === 'town').gaps = ['luck'];
   d.interlocks[0].links.push('nowhere');
   const bad = checkDesign(d, { mods: MODS }).bad.join('\n');
-  for (const m of [/hook：循环 week 不存在/, /hook：变强的线 magic 不存在/, /hook：资源 mana 不存在/, /raid：有回应要写/, /life：有没过的关，要在 note 里说为什么/, /tide：有没过的关，要在 gaps 里写/, /town：缺口 luck 不认识/, /连到 nowhere/]) assert.match(bad, m);
+  for (const m of [/hook：循环 week 不存在/, /hook：变强的线 magic 不存在/, /hook：资源 mana 不存在/, /raid：有回应不手标/, /raid：有代价要写/, /life：有没过的关，要在 note 里说为什么/, /tide：有没过的关，要在 gaps 里写/, /town：缺口 luck 不认识/, /连到 nowhere/]) assert.match(bad, m);
 });
 
 test('design: each failed check is read as a gap in the base, and the checkup page is up to date', () => {
@@ -77,4 +78,26 @@ test('design: the ways in and out name parts, and a part names only resources th
   d.resources.find((x) => x.id === 'dawn').kind = 'time';
   const bad = checkDesign(d, { mods: MODS }).bad.join('\n');
   for (const m of [/gold：from 里的 kite 不是部件/, /goods：说经过 hook，可部件 hook 的资源里没有它/, /部件 storm 说接到资源 gold/, /dawn：种类要写/]) assert.match(bad, m);
+});
+
+test('design: the foes and the world answer resources, not features (SC.13)', () => {
+  const d = harbor();
+  const r = checkDesign(d, { mods: MODS });
+  const fails = (id) => r.issues.find((x) => x.id === id)?.fails || [];
+  for (const id of ['town', 'powers', 'shop', 'cards', 'bounties']) assert.ok(fails(id).includes('有回应缺'), `${id} is answered by nothing`);
+  assert.deepEqual(answerOf(d, d.parts.find((p) => p.id === 'tide')).from, ['dawn'], 'waiting for the tide spends the night: dawn answers it');
+  assert.deepEqual(r.foes.map((x) => x.id), ['town'], 'the foes do not grow along the town line');
+  // a new module that gives a choice and moves nothing is caught; once it is loud (raises risk), risk answers it
+  const kite = { id: 'kite', kind: 'mod', name: '风筝', where: '', loop: 'moment', choice: '放风筝引开守卫还是不放', cost: '要时间', answer: '', growth: null, resources: [], script: ['P1'], checks: { useful: '好', fair: '好', cost: '好' } };
+  d.parts.push(kite);
+  const mods = [...MODS, { id: 'kite', name: '风筝' }];
+  const r2 = checkDesign(d, { mods });
+  assert.ok(r2.bad.some((b) => /kite：有没过的关/.test(b)), 'a module nobody answers has to say why');
+  assert.ok(r2.issues.find((x) => x.id === 'kite').fails.includes('有回应缺'));
+  kite.resources.push('risk');
+  d.resources.find((x) => x.id === 'risk').from.push({ by: 'kite', what: '风筝的响声' });
+  const r3 = checkDesign(d, { mods });
+  assert.deepEqual(r3.bad, []);
+  assert.ok(!r3.issues.some((x) => x.id === 'kite'));
+  assert.match(answerOf(d, kite).text, /守卫/);
 });
