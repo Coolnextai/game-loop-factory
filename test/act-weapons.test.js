@@ -113,3 +113,40 @@ test('a set worn whole: the cutlass and the jacket together give the pirate set\
   assert.deepEqual(sc.world.equip.sets(), []);
   assert.equal(H.staminaMax, st0);
 });
+
+// SC.7: a weapon that can be thrown (WEAPONS.spear.throw) is thrown by a held attack let go at a foe out of the
+// heavy blow's reach; it leaves the hand, lies where it lands, and goes back in the hand when picked up
+test('a spear held and let go at a foe 8 m off is thrown: it hits, leaves the hand, and is picked up again into the hand', () => {
+  const sc = makeScene(R, level(8), { combat: true });
+  sc.world.equip.put('spear');
+  const hp0 = dummy(sc).hp;
+  const tr = run(sc, 1.5, (t) => ({ attack: t < 0.6 }));
+  const ev = tr.flatMap((s) => s.events);
+  assert.ok(ev.some((e) => e.type === 'throw' && e.weapon === 'spear'), 'thrown');
+  assert.ok(ev.some((e) => e.type === 'arrowHit' && e.to === 'd'), 'it hit the dummy');
+  assert.ok(dummy(sc).hp <= hp0 - 7, `a throw hits hard: ${hp0 - dummy(sc).hp}`);
+  assert.equal(sc.cb.weapon, 'blade', 'bare-handed now: the blade');
+  assert.equal(sc.world.state.equip.weapon, null, 'the slot is empty');
+  assert.equal(sc.world.bag.count('spear'), 0, 'not in the bag either');
+  const landed = tr.flatMap((s) => s.mods || []).find((e) => e.type === 'landed');
+  assert.ok(landed, 'it lies somewhere');
+  // walk up to the dummy, where it fell: it goes back in the hand
+  run(sc, 4, (t, ch) => ({ move: 7 - ch.feet[2] > 0.2 ? [0, 1] : [0, 0] }));
+  assert.equal(sc.cb.weapon, 'spear', 'picked up: back in the hand');
+  assert.equal(sc.world.state.equip.weapon, 'spear');
+});
+
+test('near a foe, the same held attack with a spear is still the heavy thrust, not a throw', () => {
+  const sc = makeScene(R, level(3), { combat: true });
+  sc.world.equip.put('spear');
+  const tr = run(sc, 1.5, (t) => ({ attack: t < 0.6 }));
+  assert.ok(!tr.some((s) => s.events.some((e) => e.type === 'throw')), 'not thrown');
+  assert.equal(sc.cb.weapon, 'spear');
+});
+
+test('a weapon with no throw (the cutlass) never throws, far foe or not', () => {
+  const sc = makeScene(R, level(8), { combat: true });
+  const tr = run(sc, 1.5, (t) => ({ attack: t < 0.6 }));
+  assert.ok(!tr.some((s) => s.events.some((e) => e.type === 'throw')));
+  assert.equal(sc.cb.weapon, 'cutlass');
+});

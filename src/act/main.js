@@ -11,7 +11,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
-import { createCombat } from './combat.js';
+import { createCombat, WEAPONS } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods, fAction, fSpot } from './mods/index.js';
 import { kindOf, roomAt, titleCard } from './ui.js';
@@ -194,6 +194,7 @@ const hookMod = mods.find((m) => m.id === 'hook');
 const situation = () => ({
   hasThunder: !!powersMod?.has('thunder'), hasSlow: !!powersMod?.has('slow'), hasBag,
   otherWeapon: hasBag && !!world.equip.spareWeapon(), canUse: true, hasHook: !!hookMod,
+  handThrows: !!WEAPONS[cb.weapon]?.throw,
 });
 const presses = { bag: createPress(), power: createPress() }; const blocked = new Set();
 const peopleMod = mods.find((m) => m.id === 'people');

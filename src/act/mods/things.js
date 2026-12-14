@@ -110,6 +110,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   // what is thrown out of the bag (items.js drop) lands at the hero's feet as a pickup; it is not
   // taken again until the hero has stepped away from it (else it would go straight back in)
   let thrown = 0; let handed = 0;
+  const inFlight = new Map(); // a thrown weapon's throw number -> the item, until it lands
   world.on('dropped', (e) => {
     const k = K ? K.thrown++ : thrown++;
     const a = (k % 6) * (Math.PI / 3); const r = k ? 0.35 : 0;
@@ -126,6 +127,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     }
     if (bag.give(p.item, p.n || 1, { id: p.id })) {
       p.taken = true; gone(p);
+      if (p.wield && !world.equip.slots.weapon) world.equip.put(p.item); // the thrown weapon back in the empty hand
       events.push({ type: 'picked', id: p.id, item: p.item, n: p.n || 1, text: `捡到${bag.def(p.item).name}${(p.n || 1) > 1 ? ` ×${p.n}` : ''}` });
     } else if (full !== p.id) { full = p.id; events.push({ type: 'full', id: p.id, item: p.item, text: '背包满了，捡不起来' }); }
   }
@@ -170,6 +172,15 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     step(dt, intent = {}) {
       events.splice(0, handed); // what came between steps (a throw from the bag panel) is this step's too
       for (const e of combat?.events || []) {
+        // a weapon thrown (SC.7): it leaves the slot, and lies where it lands; taken up again it goes back in the hand
+        if (e.type === 'throw') { const id = world.equip.slots.weapon; if (id) { world.equip.lose('weapon'); inFlight.set(e.n, id); } continue; }
+        if (e.type === 'thrownLanded' && inFlight.has(e.n)) {
+          const item = inFlight.get(e.n); inFlight.delete(e.n);
+          const p = { kind: 'pickup', id: K ? `thrown-${K.thrown++}` : `flung-${e.n}`, item, n: 1, at: e.at, taken: false, placed: false, wield: true };
+          pickups.push(p); lie(p);
+          events.push({ type: 'landed', id: p.id, item, text: `${bag.def(item).name}落在那边了` });
+          continue;
+        }
         if (e.type !== 'down' || !lootOf.has(e.to) || looted.has(e.to)) continue;
         looted.add(e.to);
         const f = combat.foes.find((x) => x.id === e.to);

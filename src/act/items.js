@@ -200,6 +200,14 @@ export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
       if (i >= 0) state.bag.push(...state.bag.splice(i, 1));
       return id;
     },
+    /** What is in a slot leaves it and goes nowhere (a weapon thrown, SC.7): its id, or null. The thrower lays it down again. */
+    lose(slot) {
+      const id = slots[slot];
+      if (!id) return null;
+      wear(slot, null);
+      emit('unequipped', { item: id, slot, lost: true });
+      return id;
+    },
     /** Takes off what is in a slot, back into the bag. false if nothing is there or the bag is full. */
     off(slot) {
       const id = slots[slot];

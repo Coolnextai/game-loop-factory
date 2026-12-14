@@ -101,6 +101,10 @@ export const WEAPONS = {
     heavy: { dmg: 6, knock: 7, poise: 9, lift: 9, windup: 0.16, active: 0.14, recover: 0.55, lunge: 5, swing: 'thrust', reach: 3.6, arc: 40, anim: 'Sword_Dash' },
     dash: { dmg: 4, knock: 8, poise: 3, windup: 0.14, active: 0.16, recover: 0.4, lunge: 0, swing: 'thrust', reach: 3.3, arc: 40, dash: true, anim: 'Sword_Dash' },
     air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.4, arc: 90, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
+    // a weapon with throw (SC.7): a held attack let go at a foe out of the heavy blow's reach (locked, or the
+    // nearest in front within range) throws it instead of the heavy blow; near, it is the heavy blow; it leaves the hand
+    // (bare: the blade) and lies where it lands, to be picked up again (mods/things.js)
+    throw: { dmg: 7, knock: 8, poise: 6, speed: 26, grav: 6, range: 14 },
   },
   musket: {
     name: '火枪', reach: 1.8, arc: 110, stopsArrows: false, reload: 1.8,
@@ -756,6 +760,22 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (best) { cb.lock = best; emit('lockSwitch', { to: best.id }); }
   }
 
+  /** A foe to throw the weapon at (SC.7): the locked one, or the nearest in front within the throw's range; only one out of the heavy blow's reach. */
+  function throwTarget(W) {
+    const near = (W.heavy?.reach ?? W.reach) + 0.5;
+    const far = (f) => alive(f) && flatDist(H, f) > near && flatDist(H, f) <= W.throw.range && clearLine(H, f);
+    if (cb.lock) return far(cb.lock) ? cb.lock : null;
+    let best = null; let bestScore = Infinity;
+    for (const f of foes) {
+      if (!far(f)) continue;
+      const off = Math.abs(angleTo(H.ch.yaw, yawTo(H.ch.feet, f.ch.feet)));
+      if (off > 30 * DEG || Math.abs(f.ch.feet[1] - H.ch.feet[1]) > 2) continue;
+      const score = off + flatDist(H, f) * 0.05;
+      if (score < bestScore) { bestScore = score; best = f; }
+    }
+    return best;
+  }
+
   /** The foe a swing turns toward with no lock-on: the nearest in front, within reach of a step (in the air: below too). */
   function softTarget(dirYaw, air = false) {
     let best = null; let bestScore = Infinity;
@@ -819,7 +839,18 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       } else if (a?.kind === 'charge') {
         a.t = H.holdT;
         if (!input.attack) {
-          if (H.holdT >= C.chargeMin && H.stamina > 0) {
+          const far = W.throw && H.holdT >= C.chargeMin && H.stamina > 0 ? throwTarget(W) : null;
+          if (far) {
+            // the weapon's own throw, not the heavy blow: it flies at the foe out of reach
+            spend(H, C.heavyCost);
+            const n = ++throws;
+            const at = far;
+            ch.yaw = yawTo(ch.feet, at.ch.feet);
+            H.act = null;
+            fire(H, { ...W.throw, thrown: { weapon: H.wpnId, n } }, at);
+            emit('throw', { by: H.id, weapon: H.wpnId, n });
+            cb.setWeapon('blade');
+          } else if (H.holdT >= C.chargeMin && H.stamina > 0) {
             const lvl = clamp((H.holdT - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1);
             const hv = W.heavy;
             spend(H, C.heavyCost);
@@ -1112,6 +1143,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   // ------------------------------------------------------------ arrows
 
+  let throws = 0;
   function fire(f, s, at = f === H ? null : H) {
     const yaw = f.act?.yaw ?? f.ch.yaw;
     const o = [f.ch.feet[0] + Math.sin(yaw) * 0.4, f.ch.feet[1] + f.ch.T.height * 0.8, f.ch.feet[2] + Math.cos(yaw) * 0.4];
@@ -1126,6 +1158,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     arrows.push({ pos: o, vel: [d[0] / l * s.speed, d[1] / l * s.speed, d[2] / l * s.speed], t: 0, from: f, spec: s, stuck: -1 });
     emit('shoot', { by: f.id, ball: f === H });
   }
+
+  // a thrown weapon comes to rest: the things lay it there as a pickup (mods/things.js); flown off, at the thrower's feet
+  const dropThrown = (ar, at) => { if (!ar.dropped) { ar.dropped = true; emit('thrownLanded', { ...ar.spec.thrown, at: [...at] }); } };
 
   function stepArrows(heroDt, foeDt = heroDt) {
     for (const ar of arrows) {
@@ -1144,15 +1179,17 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
             const r = land(ar.from, g, ar.spec, ar.pos, { arrow: true });
             if (r === 'dodge') continue;
             emit('arrowHit', { to: g.id, result: r });
+            if (ar.spec.thrown) dropThrown(ar, [f[0], f[1], f[2]]);
             ar.done = true; landed = true; break;
           }
         }
       }
       if (landed) continue;
       const hit = phys.ray(ar.pos, [seg[0] / sl, seg[1] / sl, seg[2] / sl], sl, ar.from.ch.collider);
-      if (hit) { ar.pos = hit.point; ar.stuck = 0; continue; }
+      if (hit) { ar.pos = hit.point; ar.stuck = 0; if (ar.spec.thrown) dropThrown(ar, ar.pos); continue; }
       ar.pos = [ar.pos[0] + seg[0], ar.pos[1] + seg[1], ar.pos[2] + seg[2]];
-      if (ar.t > 2.5) ar.done = true;
+      if (ar.spec.grav) ar.vel[1] -= ar.spec.grav * dt;
+      if (ar.t > 2.5) { ar.done = true; if (ar.spec.thrown) dropThrown(ar, ar.from.ch.feet); }
     }
     for (let i = arrows.length - 1; i >= 0; i--) if (arrows[i].done || arrows[i].stuck > 1.5) arrows.splice(i, 1);
   }

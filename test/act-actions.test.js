@@ -84,3 +84,9 @@ test('no gameplay key outside the table: main.js and input.js name only system k
     for (const k of named) assert.ok(sys.includes(k), `${f} names ${k}, a key outside the action table`);
   }
 });
+
+test('a weapon that throws changes what the attack button says, not what it is (SC.7)', () => {
+  assert.equal(actionFor('attack', 'held', {}).name, '攻击');
+  assert.equal(actionFor('attack', 'held', { handThrows: true }).name, '攻击（长按扔出去）');
+  assert.deepEqual(checkActions(), []);
+});
