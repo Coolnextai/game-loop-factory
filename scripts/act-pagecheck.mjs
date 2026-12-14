@@ -77,14 +77,18 @@ try {
     const x = 90; const y = vp.height - 120;
     await touch('touchStart', [{ x, y, id: 1 }]);
     for (let i = 1; i <= 7; i++) await touch('touchMove', [{ x, y: y - i * 10, id: 1 }]);
-    // (a software renderer draws few frames, and a frame counts at most 0.1 s: wait for the run, up to 4 s)
-    await p.waitForFunction(() => { const r = window.__act.ch.readout(); return r.pose === 'run' && r.speed > 4; }, null, { timeout: 4000 }).catch(() => {});
-    const run = await st(p);
-    check(run.pose === 'run' && run.speed > 4, `${name}: the stick runs (${run.pose} ${run.speed} m/s)`);
+    // (a software renderer draws few frames, and a frame counts at most 0.1 s: wait for the run, up to 4 s).
+    // The hero runs on to the steps ahead, where the pose flickers to a fall between treads: what counts is
+    // the top speed it ran at, sampled every 20 ms, not the one moment a check happens to look
+    const top = () => p.evaluate(() => { const m = window.__top; window.__top = { run: 0, any: 0 }; return m; });
+    await p.evaluate(() => { window.__top = { run: 0, any: 0 }; setInterval(() => { const r = window.__act.ch.readout(); const t = window.__top; t.any = Math.max(t.any, r.speed); if (r.pose === 'run') t.run = Math.max(t.run, r.speed); }, 20); });
+    await p.waitForFunction(() => window.__top.run > 4, null, { timeout: 4000 }).catch(() => {});
+    const run = await top();
+    check(run.run > 4, `${name}: the stick runs (run ${run.run.toFixed(1)} m/s)`);
     for (let i = 8; i <= 12; i++) await touch('touchMove', [{ x, y: y - i * 10, id: 1 }]);
     await p.waitForTimeout(900);
-    const sprint = await st(p);
-    check(sprint.speed > run.speed, `${name}: pulled further it sprints (${sprint.speed} m/s)`);
+    const sprint = await top();
+    check(sprint.any > run.run + 1, `${name}: pulled further it sprints (${sprint.any.toFixed(1)} m/s)`);
     await touch('touchEnd', []);
     const rx = vp.width - 150; const ry = vp.height / 2;
     await touch('touchStart', [{ x: rx, y: ry, id: 2 }]);
@@ -261,6 +265,9 @@ try {
     const f = p.frames()[1];
     await f.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
     await f.evaluate(() => localStorage.clear());
+    // the test field opens with the key list (its ui.help): a click closes it, as a player would
+    if (await f.locator('.hud.help').isVisible()) { await f.locator('.hud.help').click(); await p.waitForTimeout(100); }
+    check(!(await f.locator('.hud.help').isVisible()), 'desktop frame: the key list the test field opens with closes on a click');
     const yaw0 = await f.evaluate(() => window.__act.cam.yaw);
     await p.mouse.move(700, 360); await p.mouse.down();
     for (let i = 1; i <= 10; i++) await p.mouse.move(700 - i * 20, 360);
@@ -305,7 +312,8 @@ try {
     const fh = await f.evaluate(() => window.__act.ch.feet);
     check(fh[2] > 61.3 && fh[1] > -0.1, `desktop frame: X let go hooks across the gap (${fh.map((v) => v.toFixed(2))})`);
     await shot(p, 'desktop-hook');
-    check(!(await f.locator('.views .list button.level').count()), 'desktop frame: no other level to switch to: the modules are in the test field');
+    const lv = await f.locator('.views .list button.level').allInnerTexts();
+    check(lv.length === 2 && /海盗岛/.test(lv[0]) && /营地/.test(lv[1]), `desktop frame: the menu offers the sample level and the camp (${lv.join(' / ')})`);
     // the people's yard: by the keeper, what to press; F a line a press; the key handed over at the end
     await f.evaluate(() => window.__act.goTo({ at: [37.5, 0, 37.4], yaw: 0, name: '' }));
     await p.waitForTimeout(400);
