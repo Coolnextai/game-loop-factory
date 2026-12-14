@@ -294,7 +294,7 @@ export function createFigure(lib, opts = {}) {
     switch (f.pose) {
       case 'swing': case 'heavy': {
         if (f.form === 'thrust') return thrust(f, p);
-        if (f.form === 'shoulder') return shot(f, p);
+        if (f.form === 'pistol') return pistolShot(f, p);
         if (!f.anim || !lib.clips[f.anim]) return '';
         const t = blowTime(f);
         st.blowEnd = { name: f.anim, t };
@@ -337,8 +337,8 @@ export function createFigure(lib, opts = {}) {
         const c = clip('Hit_Knockback'); sample(c, Math.min(c.dur, f.u * 1.1), p); return 'down';
       }
       case 'draw': copyPose(p, procPose); return 'draw';
-      case 'aim': shoulder(p, ease(clamp(f.k ?? 0, 0, 1)), (f.pitch || 0) * Math.PI / 180, 0); return 'aim';
-      case 'reload': return reload(f, p);
+      case 'aim': return pistolAim(f, p);
+      case 'reload': return pistolReload(f, p);
       case 'ready': return '';
       default: return '';
     }
@@ -382,38 +382,36 @@ export function createFigure(lib, opts = {}) {
     fk(p);
   }
 
-  // ---------------------------------------------------------------- a long gun, posed by code (SC.17)
-  // Raised (k 0..1): from low across the body, muzzle down, to the stock at the right shoulder, the barrel along
-  // the aim (pitch, radians) by the cheek; kick: the shot's recoil, the muzzle thrown up and the fist back.
-  // The left hand holds the barrel (twoHands). Any weapon whose blow has form 'shoulder' is held this way.
-  function shoulder(p, k, pitch, kick) {
+  // ---------------------------------------------------------------- a pistol, from the library's clips (SR.2)
+  // The motion is the real thing (Pistol_Aim_Neutral, Pistol_Shoot, Pistol_Reload, docs/26 §1): over the legs'
+  // own steps (the upper body only), so the hero walks while aiming. Code only tilts the chest to the aim's pitch
+  // (up and down; the body already faces the crosshair) and brings the gun up over the raise (k 0..1).
+  function tiltChest(p, pitch) {
+    for (const b of ['spine_02', 'spine_03']) { fk(p); turn(p, I[b], rx.setFromAxisAngle(v2.set(1, 0, 0), -pitch / 2)); }
     fk(p);
-    const pt = -0.6 + (pitch + 0.6) * k + 0.3 * kick;
-    dir.set(0, Math.sin(pt), Math.cos(pt));
-    const low = v2.set(0.08, -0.38, 0.2); const up = v3.set(0.13, -0.05, 0.02).addScaledVector(dir, 0.3 - 0.07 * kick);
-    hand.copy(Wp[I.upperarm_r]).add(low.lerp(up, k));
-    holdLine(p, hand, dir);
   }
-  // the shot: a tap brings the gun most of the way up in the windup (an aimed one is already there); the ball
-  // goes in the blow with the kick, the gun comes down in the recovery
-  function shot(f, p) {
-    const u = clamp(f.u ?? 0, 0, 1);
-    const k = f.phase === 'windup' ? (f.aimed ? 1 : 0.6 + 0.4 * ease(u)) : f.phase === 'active' ? 1 : 1 - 0.5 * ease(clamp((u - 0.4) / 0.6, 0, 1));
-    const kick = f.phase === 'active' ? u : f.phase === 'recover' ? Math.max(0, 1 - u * 2.5) : 0;
-    shoulder(p, k, (f.pitch || 0) * Math.PI / 180, kick);
-    return 'shot';
+  // the aim clip holds the barrel this far (radians) above level: the chest takes it off, so the barrel is on the
+  // crosshair's line (measured on the clip; test/act-looks holds it within a few degrees)
+  const PISTOL_HIGH = 0.18;
+  function pistolAim(f, p) {
+    sample(clip('Pistol_Aim_Neutral'), 0, a1); tiltChest(a1, (f.pitch || 0) * Math.PI / 180 - PISTOL_HIGH);
+    blend(p, p, a1, ease(clamp(f.k ?? 1, 0, 1)), UPPER);
+    return 'pistol:aim';
   }
-  // reloading (u 0..1): the gun upright before the chest, muzzle up; the left hand works the ramrod down the
-  // barrel three times (twoHands reads st.ram: how far up the barrel it is)
-  function reload(f, p) {
-    const u = clamp(f.u ?? 0, 0, 1);
-    fk(p);
-    dir.set(0.15, Math.sin(1.0), Math.cos(1.0)).normalize();
-    hand.copy(Wp[I.upperarm_r]).add(v1.set(0.14, -0.4, 0.2));
-    holdLine(p, hand, dir);
-    const stroke = 0.5 - 0.5 * Math.cos(u * 3 * 2 * Math.PI);
-    st.ram = 0.6 - 0.32 * stroke;
-    return 'reload';
+  // the shot: the clip through the blow's windup, ball and recovery, at the aim's pitch
+  function pistolShot(f, p) {
+    const [W, A, R] = f.w; const u = clamp(f.u ?? 0, 0, 1);
+    const t = f.phase === 'windup' ? u * W : f.phase === 'active' ? W + u * A : W + A + u * R;
+    const c = clip('Pistol_Shoot'); sample(c, Math.min(c.dur, t * c.dur / (W + A + R)), a1);
+    tiltChest(a1, (f.pitch || 0) * Math.PI / 180 - PISTOL_HIGH);
+    blend(p, p, a1, 1, UPPER);
+    return 'pistol:shot';
+  }
+  // reloading (u 0..1): the clip, its whole length over the reload
+  function pistolReload(f, p) {
+    const c = clip('Pistol_Reload'); sample(c, clamp(f.u ?? 0, 0, 1) * c.dur, a1);
+    blend(p, p, a1, 1, UPPER);
+    return 'pistol:reload';
   }
 
   function shake(p, k, amp = 1) {
@@ -427,8 +425,8 @@ export function createFigure(lib, opts = {}) {
   const fadeOf = (key, prev) => {
     if (key.startsWith('blow:')) return prev.startsWith('blow:') ? 0.09 : 0.07;
     if (key.startsWith('thrust:')) return prev.startsWith('thrust:') ? 0.02 : 0.07;
-    if (key === 'shot' || key === 'aim') return 0.08;
-    if (key === 'reload') return 0.15;
+    if (key === 'pistol:shot' || key === 'pistol:aim') return 0.08;
+    if (key === 'pistol:reload') return 0.15;
     if (key.startsWith('hurt') || key === 'block') return 0.05;
     if (key === 'roll') return 0.06;
     if (key === 'land' || key === 'landHard') return 0.06;
@@ -569,12 +567,12 @@ export function createFigure(lib, opts = {}) {
     if (st.two < 0.02) return;
     fk(p);
     const hr = I.hand_r; const hl = I.hand_l;
-    // in a thrust (SC.16), with a gun shouldered or reloading (SC.17) the front hand slides along the shaft: as far
-    // up it as grip2 (reloading: the ramrod's stroke), or as far as the left arm reaches
+    // in a thrust (SC.16) the front hand slides along the shaft: as far up it as grip2, or as far as the left
+    // arm reaches
     const ax = v2.copy(GRIP_AX).applyQuaternion(Wq[hr]); const sh = Wp[I.upperarm_l];
     const fg = anim.fight;
-    let along = fg?.pose === 'reload' ? st.ram ?? rig.grip2 : rig.grip2;
-    if (fg?.form || fg?.pose === 'reload') for (; along > 0.08; along -= 0.02) if (grip.copy(ax).multiplyScalar(along).add(Wp[hr]).distanceTo(sh) <= ARM_L * 0.97) break;
+    let along = rig.grip2;
+    if (fg?.form) for (; along > 0.08; along -= 0.02) if (grip.copy(ax).multiplyScalar(along).add(Wp[hr]).distanceTo(sh) <= ARM_L * 0.97) break;
     grip.copy(ax).multiplyScalar(along).add(Wp[hr]);
     Tg.copy(Wp[hl]).lerp(grip, st.two);
     twoBone(p, I.upperarm_l, I.lowerarm_l, hl, Tg);
@@ -605,7 +603,7 @@ export function createFigure(lib, opts = {}) {
     /** A clip as it was recorded, at t seconds (looped), on the bones; nothing else. */
     showClip(name, t) {
       const c = clip(name); sample(c, t, out, true); writeBones(out); fk(out);
-      if (rig.inHand) { rig.inHand.visible = true; rig.onBack.visible = false; }
+      if (rig.inHand) { rig.inHand.visible = true; rig.onBack.visible = false; if (rig.onHip) rig.onHip.visible = false; }
     },
     /** The pose in figure space (after update): joint positions by bone name. */
     joint: (name) => Wp[I[name]].clone(),
@@ -654,7 +652,7 @@ export function createFigure(lib, opts = {}) {
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';
       // the blade in the hand or on the back (reaching back for it, still on the back)
-      if (rig.inHand) { const held = anim.armed !== false && !(f?.drawing > 0 && f.drawing < 0.5); rig.inHand.visible = held; rig.onBack.visible = !held; }
+      if (rig.inHand) { const held = anim.armed !== false && !(f?.drawing > 0 && f.drawing < 0.5); rig.inHand.visible = held; rig.onBack.visible = !held; if (rig.onHip) rig.onHip.visible = !held; }
       fk(out);
     },
   };

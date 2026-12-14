@@ -71,10 +71,10 @@ test('touch layout: the weapon swap goes round the weapons in the bag; the worn 
   const world = createWorld({ meta: startMeta({ start: { equip: { weapon: 'cutlass' } } }), items });
   assert.equal(world.equip.spareWeapon(), null, 'nothing to swap to yet');
   assert.equal(world.equip.swapWeapon(), null);
-  world.bag.give('musket'); world.bag.give('spear'); world.bag.give('potion', 2);
+  world.bag.give('pistol'); world.bag.give('spear'); world.bag.give('potion', 2);
   const seen = [world.equip.slots.weapon];
   for (let i = 0; i < 3; i++) seen.push(world.equip.swapWeapon());
-  assert.deepEqual(seen, ['cutlass', 'musket', 'spear', 'cutlass'], 'round all three and back');
-  assert.equal(world.bag.count('musket') + world.bag.count('spear') + world.bag.count('cutlass'), 2, 'two in the bag, one in the hand');
+  assert.deepEqual(seen, ['cutlass', 'pistol', 'spear', 'cutlass'], 'round all three and back');
+  assert.equal(world.bag.count('pistol') + world.bag.count('spear') + world.bag.count('cutlass'), 2, 'two in the bag, one in the hand');
   assert.equal(world.bag.count('potion'), 2);
 });

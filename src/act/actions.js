@@ -22,9 +22,11 @@ export const BUTTONS = {
   sprint: { keys: ['ShiftLeft', 'ShiftRight'], pad: [10, 5], show: 'Shift', padShow: 'RB', touch: '推远摇杆' },
   walk: { keys: ['AltLeft', 'KeyZ'], pad: [], show: 'Alt', padShow: null, touch: null },
   attack: { keys: ['KeyJ', 'Mouse0'], pad: [2], show: 'J', padShow: 'X', touch: '攻击' },
-  guard: { keys: ['KeyK', 'Mouse2'], pad: [4, 6], show: 'K', padShow: 'LB', touch: '格挡' },
+  guard: { keys: ['KeyK'], pad: [4], show: 'K', padShow: 'LB', touch: '格挡' },
   roll: { keys: ['KeyL', 'KeyE'], pad: [1], show: 'L', padShow: 'B', touch: '翻滚' },
-  lock: { keys: ['KeyQ', 'Mouse1'], pad: [11], show: 'Q', padShow: 'R3', touch: '锁定' },
+  // 对准 (docs/26 §0, after the exemplar game): the right mouse button / LT. With a gun it aims (held); with a
+  // blade it locks on a foe; later (SR.3) with the weapon away, at a person, what can be done to them
+  lock: { keys: ['Mouse2', 'KeyQ', 'Mouse1'], pad: [6, 11], show: '右键', padShow: 'LT', touch: '对准' },
   hook: { keys: ['KeyX'], pad: [7], show: 'X', padShow: 'RT', touch: '钩索' },
   use: { keys: ['KeyF'], pad: [12], show: 'F', padShow: '↑', touch: '互动' },
   power: { keys: ['KeyU'], pad: [13], show: 'U', padShow: '↓', touch: '大招' },
@@ -48,7 +50,7 @@ export const FLAGS = {
   canUse: '够得着能互动的东西（开箱、说话、买卖……）',
   hasHook: '这一关有钩索',
   handThrows: '手里的武器能扔（武器带 throw，比如长矛）',
-  handAims: '手里的武器能瞄准（武器带 aim，比如火枪）',
+  handAims: '手里的武器能瞄准（武器带 aim，比如燧发手枪）',
 };
 
 export const ACTIONS = [
@@ -62,11 +64,12 @@ export const ACTIONS = [
   // which the weapon decides (combat.js WEAPONS: heavy, or throw); the name says which for the phone and the help
   { id: 'attack', button: 'attack', press: 'held', name: '攻击', not: ['handThrows', 'handAims'] },
   { id: 'attack', button: 'attack', press: 'held', name: '攻击（长按扔出去）', when: ['handThrows'], not: ['handAims'] },
-  // a gun (SC.17): a tap fires from the hip, held it is aimed at the crosshair and fires when let go
-  { id: 'attack', button: 'attack', press: 'held', name: '开枪（按住瞄准，松开打准星）', when: ['handAims'] },
+  // a gun (SR.2, docs/26 §1): it fires only while 对准 is held; not aimed, attack does nothing
+  { id: 'attack', button: 'attack', press: 'held', name: '开枪（对准时）', when: ['handAims'] },
   { id: 'guard', button: 'guard', press: 'held', name: '格挡' },
   { id: 'roll', button: 'roll', press: 'held', name: '翻滚' },
-  { id: 'lock', button: 'lock', press: 'held', name: '锁定' },
+  { id: 'lock', button: 'lock', press: 'held', name: '锁定', not: ['handAims'] },
+  { id: 'aim', button: 'lock', press: 'held', name: '瞄准', when: ['handAims'] },
   { id: 'hook', button: 'hook', press: 'held', name: '钩索', when: ['hasHook'] },
   // F: whatever is in reach says what (mods/index.js fAction names it: 开箱, 说话, 买卖…)
   { id: 'use', button: 'use', press: 'tap', name: '互动', when: ['canUse'] },

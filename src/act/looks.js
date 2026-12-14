@@ -27,8 +27,11 @@ export const LOOKS = {
     part([0.12, 0.06, 0.1], [0, 0.11, 0.02], BRASS), part([0.035, 0.16, 0.035], [0, 0, 0], DARK)] },
   spear: { name: '长枪', socket: 'hand', sheath: 'back', grip2: 0.55, parts: [
     part([0.04, 2.4, 0.04], [0, 0.75, 0], WOOD), part([0.07, 0.26, 0.025], [0, 2.07, 0], STEEL), part([0.09, 0.05, 0.05], [0, 1.92, 0], DARK)] },
-  musket: { name: '火枪', socket: 'hand', sheath: 'back', grip2: 0.5, parts: [
-    part([0.05, 1.25, 0.05], [0, 0.25, 0], '#4a4f55'), part([0.07, 0.35, 0.12], [0, -0.25, 0.03], WOOD), part([0.03, 0.04, 0.06], [0, 0.0, 0.05], BRASS)] },
+  // a flintlock pistol (SR.2): held in one fist, the grip through it (+y), the barrel out over the knuckles
+  // (the hand bone's length, -z here) the way the forearm points; holstered at the hip
+  pistol: { name: '燧发手枪', socket: 'hand', sheath: 'hip', parts: [
+    part([0.032, 0.032, 0.3], [0, 0.055, -0.13], '#4a4f55'), part([0.04, 0.13, 0.05], [0, -0.02, 0.02], WOOD),
+    part([0.03, 0.045, 0.07], [0, 0.06, 0.03], BRASS)] },
   vest: { name: '背心', socket: 'chest', parts: [
     part([0.42, 0.44, 0.27], [0, 0, 0], WOOD), part([0.07, 0.42, 0.01], [0, 0, 0.14], DARK)] },
   charm: { name: '挂件', socket: 'hip', parts: [part([0.07, 0.1, 0.04], [0, 0, 0], BRASS), part([0.01, 0.08, 0.01], [0, 0.08, 0], DARK)] },

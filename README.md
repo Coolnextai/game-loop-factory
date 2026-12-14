@@ -80,12 +80,11 @@ src/act/                   主线：动作底座（白模运行时：物理、�
                            （世界状态、条件和效果、物品、面板、感知、摆设目录、卡关检查）、玩法模块（mods/：夜袭、
                            守城、捉精灵、选卡、投资建房、人物、钩索、潮水……）、关卡（levels/：海盗岛、测试场、营地、地牢）
 src/act/specgen.js         一句话 → 地牢说明的提示词和检查，平台和脚本共用
-platform/                  玩法工坊的创作台（分支 claude/happy-carson-umpy5o，SU.1）：照 Playfold 的样子，左边和制作人说话、右边制作过程画布、页面里直接玩白模；React 源码在 platform/src，scripts/platform-build.mjs 用 esbuild 打包，画布数据由 scripts/studio-data.mjs 跑真的检查和求解得出；左边说一句就改游戏（SU.2，和游戏里的聊天同一套，后台线程 platform/src/remake.worker.js）
+platform/                  玩法工坊的创作台（SU）：照 Playfold 的样子，左边和制作人说话、右边制作过程画布、页面里直接玩白模；React 源码在 platform/src，scripts/platform-build.mjs 用 esbuild 打包，画布数据由 scripts/studio-data.mjs 跑真的检查和求解得出；左边说一句就改游戏（SU.2，和游戏里的聊天同一套，后台线程 platform/src/remake.worker.js）
 scripts/                   打包、页面检查、截图、无浏览器画图、计划表；platform-build.mjs 拼出平台网站
 docs/                      路线和设计文档；docs/data/ 是试验数据和对照表；docs/reference/ 是人提供的参考资料
 test/                      主线的测试（npm test）
 bin/glf.js                 命令行：glf act … 是主线，别的命令转给存档里的 archive/bin/glf.js
-playfold/                  用户 12-14 加进来的 Playfold 6.0 创作台（独立项目，自己的构建和测试）：新的面板界面，后续可能接入主线
 archive/                   存档：模型写规则代码那条路（许愿、评测、迭代、基准、旧引擎、范例、模板），保持原来的结构，
                            命令照样能用，测试用 npm run test:archive 跑
 ```

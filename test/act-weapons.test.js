@@ -1,6 +1,6 @@
 // Weapons (样板关 SP.10, docs/22; P3 "hero stronger, new gear"): gear with fight.weapon changes what the
-// hero holds. A spear reaches a foe a blade does not; a musket's ball lands far off, then it reloads and
-// strikes with its butt. Real blows on a real foe, through the bag and the equip slot.
+// hero holds. A spear reaches a foe a blade does not; a flintlock pistol, aimed, puts a ball in a foe far off,
+// then reloads. Real blows on a real foe, through the bag and the equip slot.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
@@ -12,11 +12,11 @@ await R.init();
 const ITEMS = [
   { id: 'cutlass', name: '弯刀', kind: 'gear', slot: 'weapon', fight: { weapon: 'cutlass' } },
   { id: 'spear', name: '长矛', kind: 'gear', slot: 'weapon', fight: { weapon: 'spear' } },
-  { id: 'musket', name: '火枪', kind: 'gear', slot: 'weapon', fight: { weapon: 'musket', dmgMul: 'x1.1' } },
+  { id: 'pistol', name: '燧发手枪', kind: 'gear', slot: 'weapon', fight: { weapon: 'pistol', dmgMul: 'x1.1' } },
 ];
 const level = (dz) => ({
   name: 'yard', spawn: [0, 0, 0], items: ITEMS,
-  start: { bag: [{ item: 'spear', n: 1 }, { item: 'musket', n: 1 }], equip: { weapon: 'cutlass' } },
+  start: { bag: [{ item: 'spear', n: 1 }, { item: 'pistol', n: 1 }], equip: { weapon: 'cutlass' } },
   pieces: [{ kind: 'box', at: [0, -1, 0], size: [60, 1, 60] }, { kind: 'foe', id: 'd', type: 'dummy', at: [0, 0, dz], yaw: 180 }],
 });
 const dummy = (sc) => sc.cb.foes.find((f) => f.id === 'd');
@@ -25,8 +25,9 @@ const strike = (sc) => run(sc, 1, (t) => ({ attack: t < 0.05 }));
 
 test('a weapon is a name in fight.weapon: known ones pass, others are named', () => {
   assert.deepEqual(checkModifier({ id: 'a', name: 'a', fight: { weapon: 'spear' } }), []);
-  assert.match(checkModifier({ id: 'a', name: 'a', fight: { weapon: 'axe' } })[0], /spear, musket/);
-  assert.deepEqual(describeChanges(ITEMS[2]), ['武器 火枪', '跑速 ×0.92', '冲刺速度 ×0.92', '伤害 ×1.1'], 'a weapon says how it moves you');
+  assert.match(checkModifier({ id: 'a', name: 'a', fight: { weapon: 'axe' } })[0], /spear, pistol/);
+  assert.deepEqual(describeChanges(ITEMS[1]), ['武器 长矛', '跑速 ×0.95', '跑动转向 ×0.85', '站着转身 ×0.85'], 'a weapon says how it moves you');
+  assert.deepEqual(describeChanges(ITEMS[2]), ['武器 燧发手枪', '伤害 ×1.1']);
 });
 
 test('the start gear is worn, and swapping it from the bag changes the weapon in the fight', () => {
@@ -81,71 +82,87 @@ test('a spear thrust hits along its line: a foe 1.1 m beside it at 3 m is missed
   assert.ok(hit(strike(aimed)), 'turned toward it: hit');
 });
 
-// SC.17: the musket shoots and reloads; nothing else. A tap fires from the hip; empty, a press fires nothing and
-// strikes nothing (no butt); reloaded, it fires again. The reload is seen: the hero's pose is reloading meanwhile.
-test('a musket ball lands 9 m off; then it reloads, seen, and a press meanwhile does nothing (no butt); reloaded it shoots again', () => {
+// SR.2 (docs/26 §1, after the exemplar game): a gun fires only aimed. 对准 held (aimHold) raises it, the feet slow,
+// the crosshair's line (input.aim: the view's ray) is where the ball goes; attack then fires. Not aimed, attack does
+// nothing at all. One ball, then it reloads by itself, seen; meanwhile an aimed press only clicks.
+const rayAt = (sc) => { const H = sc.cb.hero; const d = dummy(sc); return () => {
+  // from behind the hero's right shoulder through the foe's chest
+  const from = [H.ch.feet[0] - 0.6, H.ch.feet[1] + 1.8, H.ch.feet[2] - 2.6]; const to = [d.ch.feet[0], d.ch.feet[1] + 1.2, d.ch.feet[2]];
+  return { from, dir: to.map((v, i) => v - from[i]) };
+}; };
+const fired = (tr) => tr.some((s) => s.events.some((e) => e.type === 'shoot' && e.ball));
+const landed = (tr) => tr.some((s) => s.events.some((e) => e.type === 'arrowHit' && e.to === 'd'));
+/** 对准 held from the start, attack pressed at `at` seconds (the gun up by then), for `dur` seconds. */
+const aimShot = (sc, at = 0.35, dur = 1) => { const ray = rayAt(sc); return run(sc, dur, (t) => ({ aimHold: true, attack: t >= at && t < at + 0.05, aim: ray() })); };
+
+test('a pistol not aimed does nothing: no shot, no blow, at a foe in reach or far', () => {
+  for (const dz of [1.4, 9]) {
+    const sc = makeScene(R, level(dz), { combat: true });
+    sc.world.equip.put('pistol');
+    const hp0 = dummy(sc).hp;
+    const tr = run(sc, 1.2, (t) => ({ attack: t < 0.05 || (t > 0.5 && t < 0.9) }));
+    assert.ok(!tr.some((s) => s.events.some((e) => ['shoot', 'swing', 'hit', 'dry'].includes(e.type))), `${dz} m: nothing happens`);
+    assert.equal(dummy(sc).hp, hp0);
+    assert.equal(sc.cb.readout().aiming, false, 'no crosshair');
+  }
+});
+
+test('a pistol aimed: the ball lands 9 m off; it reloads by itself, seen; an aimed press meanwhile only clicks; reloaded it shoots again', () => {
   const sc = makeScene(R, level(9), { combat: true });
-  sc.world.equip.put('musket');
-  const tr = strike(sc);
-  assert.ok(tr.some((s) => s.events.some((e) => e.type === 'shoot' && e.ball)), 'it fired');
-  assert.ok(tr.some((s) => s.events.some((e) => e.type === 'arrowHit' && e.to === 'd')), 'the ball landed');
-  const after = dummy(sc).hp;
-  assert.ok(after <= dummy(sc).hpMax - 6, `a ball hits hard: ${dummy(sc).hpMax - after}`);
+  sc.world.equip.put('pistol');
+  const early = run(sc, 0.12, (t) => ({ aimHold: true, attack: t < 0.05, aim: rayAt(sc)() }));
+  assert.ok(!fired(early), 'not yet up: a press at once does not fire');
+  run(sc, 0.5, () => ({ aimHold: false }));
+  const tr = aimShot(sc);
+  assert.ok(fired(tr), 'it fired'); assert.ok(landed(tr), 'the ball landed');
+  assert.ok(dummy(sc).hp <= dummy(sc).hpMax - 6, `a ball hits hard: ${dummy(sc).hpMax - dummy(sc).hp}`);
   assert.ok(sc.cb.hero.reloadT > 0, 'reloading');
+  run(sc, 0.2, () => ({ aimHold: false }));
   assert.equal(sc.ch.anim.fight?.pose, 'reload', 'the reload is seen');
-  // a foe up close while it reloads: a press neither fires nor strikes
-  const near = makeScene(R, level(1.4), { combat: true });
-  near.world.equip.put('musket');
-  near.cb.hero.reloadT = WEAPONS.musket.reload;
-  const hp0 = dummy(near).hp;
-  const empty = strike(near);
-  assert.ok(!empty.some((s) => s.events.some((e) => e.type === 'shoot' || e.type === 'swing' || e.type === 'hit')), 'empty: no shot, no blow');
-  assert.ok(empty.some((s) => s.events.some((e) => e.type === 'dry')), 'the empty gun clicks');
-  assert.equal(dummy(near).hp, hp0);
-  run(sc, 1.5);
+  const hp0 = dummy(sc).hp;
+  const empty = aimShot(sc, 0.3, 0.5);
+  assert.ok(!fired(empty) && empty.some((s) => s.events.some((e) => e.type === 'dry')), 'empty: it clicks, no ball');
+  assert.equal(dummy(sc).hp, hp0);
+  run(sc, 1.5, () => ({ aimHold: false }));
   assert.equal(sc.cb.hero.reloadT, 0, 'reloaded');
-  const again = strike(sc);
-  assert.ok(again.some((s) => s.events.some((e) => e.type === 'shoot' && e.ball)), 'reloaded: it shoots again');
+  assert.ok(fired(aimShot(sc)), 'reloaded: it shoots again');
 });
 
-test('the musket has no blade work: one shot, aimed or from the hip, and no butt, heavy, running or air blow', () => {
-  const M = WEAPONS.musket;
-  assert.equal(M.combo.length, 1); assert.ok(M.combo[0].shot);
-  for (const k of ['butt', 'heavy', 'dash', 'air']) assert.equal(M[k], undefined, `no ${k}`);
+test('the pistol has no blade work: one aimed shot, no heavy, running or air blow; its body is the library\'s pistol clips', () => {
+  const M = WEAPONS.pistol;
+  assert.equal(M.combo.length, 1); assert.ok(M.combo[0].shot); assert.equal(M.combo[0].form, 'pistol');
+  for (const k of ['heavy', 'dash', 'air', 'throw']) assert.equal(M[k], undefined, `no ${k}`);
   assert.ok(M.aim && M.reload > 0);
-  assert.ok(!JSON.stringify(M).includes('Sword_'), 'no sword clip');
 });
 
-// held, the gun is aimed: the crosshair's line (input.aim, the view's ray) is where the ball goes; a foe 25 m off to
-// one side, out of the hip shot's reach, is hit only aimed; while aiming the feet are slow
-test('the musket held is aimed: slow on the feet, the crosshair on a foe 25 m off, let go and the ball hits it; a tap does not reach it', () => {
+test('a pistol aimed: slow on the feet, the crosshair on a foe 25 m off to one side, attack and the ball hits it', () => {
   const far = { ...level(0), pieces: [level(0).pieces[0], { kind: 'foe', id: 'd', type: 'dummy', at: [10, 0, 23], yaw: 180 }] };
-  const tap = makeScene(R, far, { combat: true });
-  tap.world.equip.put('musket');
-  assert.ok(!strike(tap).some((s) => s.events.some((e) => e.type === 'arrowHit' && e.to === 'd')), 'from the hip it does not reach');
   const sc = makeScene(R, far, { combat: true });
-  sc.world.equip.put('musket');
-  const H = sc.cb.hero; const d = dummy(sc);
-  // the view's ray: from behind the hero's right shoulder through the foe's chest
-  const ray = () => { const from = [H.ch.feet[0] + 0.6, H.ch.feet[1] + 1.8, H.ch.feet[2] - 2.6]; const to = [d.ch.feet[0], d.ch.feet[1] + 1.2, d.ch.feet[2]]; return { from, dir: to.map((v, i) => v - from[i]) }; };
+  sc.world.equip.put('pistol');
+  const H = sc.cb.hero; const ray = rayAt(sc);
   let top = 0; let aiming = false; let on = null;
   const held = run(sc, 0.9, (t) => {
     if (t > 0.5) { top = Math.max(top, Math.hypot(H.ch.vel[0], H.ch.vel[2])); const r = sc.cb.readout(); aiming ||= r.aiming; on = r.aimOn ?? on; }
-    return { attack: true, attackPressed: t < 0.02, move: [0, 1], aim: ray() };
+    return { aimHold: true, move: [0, 1], aim: ray() };
   });
   assert.ok(aiming, 'aimed'); assert.equal(on, 'd', 'the crosshair is on the foe');
-  assert.ok(top <= WEAPONS.musket.aim.speed + 0.15, `slow on the feet: ${top.toFixed(2)} m/s`);
-  assert.ok(!held.some((s) => s.events.some((e) => e.type === 'shoot')), 'held: not yet');
-  const go = run(sc, 1.2, () => ({ attack: false, aim: ray() }));
-  assert.ok(go.some((s) => s.events.some((e) => e.type === 'shoot' && e.ball)), 'let go: it fires');
-  assert.ok(go.some((s) => s.events.some((e) => e.type === 'arrowHit' && e.to === 'd')), 'the ball lands where the crosshair was');
+  assert.ok(top <= WEAPONS.pistol.aim.speed + 0.15, `slow on the feet: ${top.toFixed(2)} m/s`);
+  assert.ok(!fired(held), 'aimed, not fired yet');
+  const go = run(sc, 1.2, (t) => ({ aimHold: true, attack: t < 0.05, aim: ray() }));
+  assert.ok(fired(go), 'attack: it fires'); assert.ok(landed(go), 'the ball lands where the crosshair was');
+  run(sc, 0.3, () => ({ aimHold: false }));
+  assert.equal(sc.cb.readout().aiming, false, 'let go of 对准: the gun comes down, the crosshair goes');
 });
 
-test('a loaded musket turns toward a foe 12 m off to one side and hits it', () => {
-  const sc = makeScene(R, { ...level(0), pieces: [level(0).pieces[0], { kind: 'foe', id: 'd', type: 'dummy', at: [5, 0, 11], yaw: 180 }] }, { combat: true });
-  sc.world.equip.put('musket');
-  const tr = strike(sc);
-  assert.ok(tr.some((s) => s.events.some((e) => e.type === 'arrowHit' && e.to === 'd')), 'soft aim found it');
+test('对准 with a blade locks on a foe; with the pistol it aims and locks nothing', () => {
+  const sc = makeScene(R, level(5), { combat: true });
+  run(sc, 0.1, (t) => ({ lock: t < 0.05, aimHold: t < 0.05 }));
+  assert.equal(sc.cb.readout().lock, 'd', 'the cutlass: locked');
+  run(sc, 0.1, (t) => ({ lock: t < 0.05 }));
+  sc.world.equip.put('pistol');
+  run(sc, 0.3, (t) => ({ lock: t < 0.05, aimHold: true }));
+  assert.equal(sc.cb.readout().lock, null, 'the pistol: no lock');
+  assert.equal(sc.cb.readout().aiming, true, 'it aims');
 });
 
 test('the spear\'s heavy thrust throws a guard into the air', () => {
@@ -226,17 +243,17 @@ test('a weapon with no throw (the cutlass) never throws, far foe or not', () => 
 });
 
 // SC.8: a weapon's feel is data on it (WEAPONS feel): how it moves the hero while held, how long a hit holds
-test('a weapon\'s feel: the spear and the musket slow the hero while held, back to the base when put away; a heavier weapon holds a hit longer', () => {
+test('a weapon\'s feel: the spear slows the hero while held, back to the base when put away; a heavier weapon holds a hit longer', () => {
   const sc = makeScene(R, level(8), { combat: true });
   sc.world.equip.off('weapon');
   const run0 = sc.ch.T.run; const turn0 = sc.ch.T.turnRun;
   sc.world.equip.put('spear');
   assert.ok(Math.abs(sc.ch.T.run - run0 * 0.95) < 1e-9 && sc.ch.T.turnRun < turn0, 'the spear: slower, turns wider');
-  sc.world.equip.put('musket');
-  assert.ok(Math.abs(sc.ch.T.run - run0 * 0.92) < 1e-9 && Math.abs(sc.ch.T.turnRun - turn0) < 1e-9, 'the musket: its own feel, the spear\'s gone');
+  sc.world.equip.put('pistol');
+  assert.ok(Math.abs(sc.ch.T.run - run0) < 1e-9 && Math.abs(sc.ch.T.turnRun - turn0) < 1e-9, 'the pistol: light on the feet, the spear\'s feel gone');
   sc.world.equip.off('weapon');
   assert.equal(sc.ch.T.run, run0, 'bare: the base back');
-  // the pause on a hit: the spear (it bites) against the cutlass (light); the musket has no blow of its own (SC.17)
+  // the pause on a hit: the spear (it bites) against the cutlass (light); the pistol has no blow of its own
   const pause = (id) => {
     const s2 = makeScene(R, level(1.6), { combat: true }); if (id !== 'cutlass') s2.world.equip.put(id);
     let top = 0; run(s2, 0.8, (t) => { top = Math.max(top, s2.cb.hero.freeze); return { attack: t < 0.05 }; });

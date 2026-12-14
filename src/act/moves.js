@@ -84,23 +84,20 @@ function spearMoves() {
   ];
 }
 
-// the musket (SC.17): a tap fired from the hip, held and aimed then fired, the reload after (figure.js shoulder, reload)
+// the flintlock pistol (SR.2, docs/26 §1): 对准 held raises it (walking slow, aimed), attack fires, it reloads by
+// itself; up again while 对准 is still held (figure.js: the library's pistol clips)
 function gunMoves() {
-  const M = WEAPONS.musket; const s = M.combo[0]; const g = '火枪'; const wear = 'musket';
-  const R = M.reload; const after = (t0) => (t) => (t >= t0 && t < t0 + R ? { pose: 'reload', u: (t - t0) / R } : null);
-  const hipEnd = total(s); const hipRe = after(hipEnd);
-  const aimFor = 1.0; const aimed = { ...s, windup: 0.04 }; const aimEnd = aimFor + total(aimed); const aimRe = after(aimEnd);
+  const M = WEAPONS.pistol; const s = M.combo[0]; const g = '手枪'; const wear = 'pistol';
+  const R = M.reload; const aimFor = 1.0; const shotEnd = aimFor + total(s);
+  const reAt = (t) => (t >= shotEnd && t < shotEnd + R ? { pose: 'reload', form: s.form, u: (t - shotEnd) / R } : null);
+  const aim = (t, k) => ({ pose: 'aim', form: s.form, k, pitch: 0 });
   return [
     {
-      id: 'gun-hip', group: g, wear, name: '点一下：从腰间开枪，再装弹', dur: hipEnd + R + 0.8, phases: [...phasesOf(s), [hipEnd, hipEnd + R, 'reload']],
-      at: (t) => calm('idle', 0, { t, fight: blow(s, t) || hipRe(t) || ready }),
-    },
-    {
-      id: 'gun-aim', group: g, wear, name: '按住：举枪瞄准，松开开枪，再装弹', dur: aimEnd + R + 0.8,
-      phases: [[0, aimFor, 'aim'], ...phasesOf(aimed, aimFor), [aimEnd, aimEnd + R, 'reload']],
+      id: 'gun-aim', group: g, wear, name: '按住对准举枪，按攻击开枪，自己装弹', dur: shotEnd + R + 0.8,
+      phases: [[0, aimFor, 'aim'], ...phasesOf(s, aimFor), [shotEnd, shotEnd + R, 'reload'], [shotEnd + R, shotEnd + R + 0.8, 'aim']],
       at(t) {
-        if (t < aimFor) return calm(t < 0.3 ? 'idle' : 'walk', t < 0.3 ? 0 : M.aim.speed, { t, fight: { pose: 'aim', form: 'shoulder', k: Math.min(1, t / COMBAT.aimRaise), pitch: 0 } });
-        return calm('idle', 0, { t, fight: blow(aimed, t - aimFor, 0, { aimed: true }) || aimRe(t) || ready });
+        if (t < aimFor) return calm(t < 0.4 ? 'idle' : 'walk', t < 0.4 ? 0 : M.aim.speed, { t, fight: aim(t, Math.min(1, t / COMBAT.aimRaise)) });
+        return calm('idle', 0, { t, fight: blow(s, t - aimFor, 0, { aimed: true }) || reAt(t) || aim(t, 1) });
       },
     },
   ];

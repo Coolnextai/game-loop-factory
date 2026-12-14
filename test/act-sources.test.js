@@ -17,7 +17,7 @@ test('sources: the harbor\'s things all come from somewhere, each in its class, 
   const r = checkDesign(d, { levels });
   assert.deepEqual(r.bad, []);
   const by = Object.fromEntries(r.sources.rows.map((x) => [x.class.id, x.items.map((i) => i.item.id)]));
-  assert.deepEqual(by.weapons, ['cutlass', 'spear', 'musket']);
+  assert.deepEqual(by.weapons, ['cutlass', 'spear', 'pistol']);
   assert.ok(by.relics.length === 6 && by.goods.includes('silver') && by.tools.includes('lockpick'));
   for (const it of itemsOf(levels)) assert.ok(r.sources.rows.some((x) => x.items.some((i) => i.item.id === it.id)), `${it.id} is in a class`);
   // read from what the pieces are: the spear from the shop, a potion from the guards' loot (by chance) and the start

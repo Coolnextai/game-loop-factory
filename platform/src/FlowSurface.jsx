@@ -1,4 +1,4 @@
-// The canvas (from Playfold 6.0's FlowSurface, playfold/src/pipeline/FlowSurface.tsx): nodes on a dotted board,
+// The canvas (from Playfold 6.0's FlowSurface, playfold/src/pipeline/FlowSurface.tsx; that folder is deleted, in git history): nodes on a dotted board,
 // wires between them; on a wide screen it pans (drag the board), zooms (the tools, or ctrl/⌘ + wheel) and the
 // nodes move by their title bars; on a phone the nodes stand one under another and the page scrolls.
 import { useState, useRef, useLayoutEffect, useEffect } from 'react';

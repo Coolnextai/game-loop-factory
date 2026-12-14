@@ -1,5 +1,5 @@
 // Where the canvas's nodes sit and how the wires between them run (from Playfold 6.0's flowMap, playfold/src/
-// pipeline/flowMap.ts): the same 1362 × 628 board, our own nodes. The flow is ours (docs/24): a wish, the
+// pipeline/flowMap.ts, a folder since deleted; in git history): the same 1362 × 628 board, our own nodes. The flow is ours (docs/24): a wish, the
 // design skeleton it hangs on, the gameplay modules and the data, the checks and the solver's proof, the
 // whitebox to play, and you playing it; what you say then goes back to the modules and the data (the dashed wire).
 
