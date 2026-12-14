@@ -2,7 +2,8 @@
 
 在一个动作冒险底座上融合各种玩法。说一句话，就得到一个能在浏览器里玩的游戏；再在聊天里一句句改，把它改好。
 
-- **现在做到哪、在等什么、该读哪几篇**：[docs/现在.md](docs/现在.md)。它从计划生成，过期了测试就不过；进来先读它。
+- **来这个仓库干活的 agent（Claude Code、Codex……）**：先读 [CLAUDE.md](CLAUDE.md)（`AGENTS.md` 是同一份）：产品是什么、怎么做、动手前的检查表。
+- **现在做到哪、在等什么、该读哪几篇**：[docs/现在.md](docs/现在.md)。它从计划生成，过期了测试就不过。
 - **平台**：https://coolnextai.github.io/game-loop-factory/ ，打开就能用：样板关海盗岛、白模底座、已有的玩法。
 - **路线**：[docs/20 路线](docs/20-路线.md)。从玩家想玩的游戏往下拆，先建地基，再一个个融合玩法；这条路是怎么来的，见它的第 11 节。新想法怎么加进来、怎么和已有的东西自兼容，见 [docs/24](docs/24-自兼容.md)。
 
@@ -67,7 +68,7 @@ node bin/glf.js act check     # 改完以后跑一遍：测试、能力表、打
 
 ## 给开发者
 
-- **接手先看** [docs/现在.md](docs/现在.md)（在哪一步、等什么、读哪几篇）和 [CLAUDE.md](CLAUDE.md)（每次会话的规矩），再运行 `node scripts/plan.mjs`。
+- **接手先看** [CLAUDE.md](CLAUDE.md)（方法、检查表、规矩），它会带你去 [docs/现在.md](docs/现在.md) 和 `node scripts/plan.mjs`。
 - **改底座**：怎么接着改、检查、发布，见 [docs/14](docs/14-白模运行时.md) 第 11 节。改完跑 `node bin/glf.js act check`。
 - **测试**：`npm test` 跑主线，`npm run test:archive` 跑存档那条路，全部离线，不需要 key。
 - **一个系统怎样才算做完**：见 `docs/20` 第 6.3 节，包括数据格式、运行时、面板、无头测试、平台演示、教给模型、10 句愿望试跑、人试玩。

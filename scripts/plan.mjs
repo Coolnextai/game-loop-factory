@@ -67,6 +67,21 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
     if (!FROM.includes(it.from)) bad.push(`${it.id}：写明谁提的（from：${FROM.join(' / ')}）`);
     else if (it.from === '我提的' && it.status !== 'todo') bad.push(`${it.id} 是我提的、用户还没同意，不能开始：先问用户`);
   }
+  // every item not yet done says why (CLAUDE.md §5): why it is done, which gameplay (docs/20 §4.1) and which
+  // foundation (docs/20 §5, or a layer of docs/24) it serves, and what was dropped; a new session reads the
+  // reasons here, not in a conversation it cannot see
+  const why = plan.why ?? { gameplays: [], foundations: [] };
+  const founds = new Set([...plan.substrate.map((f) => f.id), ...why.foundations]);
+  for (const it of plan.items.filter((x) => x.status !== 'done')) {
+    const w = it.why;
+    if (!w) { bad.push(`${it.id}：没写 why（为什么做、服务哪个玩法、补哪项地基、放弃了什么）`); continue; }
+    if (!w.reason?.trim()) bad.push(`${it.id}：why.reason 没写为什么做`);
+    if (!w.gameplay?.length) bad.push(`${it.id}：why.gameplay 没写服务哪个玩法`);
+    for (const g of w.gameplay ?? []) if (!why.gameplays.includes(g)) bad.push(`${it.id}：玩法"${g}"不在 plan.why.gameplays 里`);
+    if (!w.foundation?.length) bad.push(`${it.id}：why.foundation 没写补哪项地基`);
+    for (const f of w.foundation ?? []) if (!founds.has(f)) bad.push(`${it.id}：地基"${f}"不是 F 编号，也不在 plan.why.foundations 里`);
+    if (typeof w.dropped !== 'string' || !w.dropped.trim()) bad.push(`${it.id}：why.dropped 没写放弃了什么（没有就写"无"）`);
+  }
   // no loops among the deps
   const seen = new Map();
   const visit = (id, trail) => {
@@ -189,6 +204,8 @@ function state(plan) {
 
 export const NOW = 'docs/现在.md';
 const STAGE = { done: '完成', doing: '**正在做**', paused: '暂停', todo: '未开始' };
+/** An item's why in one line: the reason, then which gameplay and foundation it serves, then what was dropped. */
+export const whyText = (it) => (it.why ? `${it.why.reason}（玩法：${it.why.gameplay.join(' / ')}；地基：${it.why.foundation.join(' / ')}${it.why.dropped && it.why.dropped !== '无' ? `；放弃了：${it.why.dropped}` : ''}）` : '');
 const link = (p) => `[${p}](${p.startsWith('docs/') ? p.slice(5) : `../${p}`})`;
 /** docs/现在.md: the one page anyone (a person, a new session) reads first; made from docs/plan.json. */
 export function nowPage(plan) {
@@ -199,7 +216,7 @@ export function nowPage(plan) {
   return [
     '# 现在',
     '',
-    '> 由 `node scripts/plan.mjs --write` 从 `docs/plan.json` 生成，不要手改；和计划不一致时 `npm test` 不过。任何人、任何会话进来，先读这一页。',
+    '> 由 `node scripts/plan.mjs --write` 从 `docs/plan.json` 生成，不要手改；和计划不一致时 `npm test` 不过。agent 先读仓库根目录的 `CLAUDE.md`（方法和检查表），再读这一页；人进来先读这一页。',
     '',
     '## 一句话', '', e.now, '',
     '## 路线和进度', '', '| 步 | 做什么 | 状态 | 完成的项 |', '|---|---|---|---|',
@@ -207,7 +224,7 @@ export function nowPage(plan) {
     '',
     ...plan.stages.filter((st) => st.note && st.status !== 'done' && st.status !== 'todo').map((st) => `- ${st.id}（${STAGE[st.status].replace(/\*/g, '')}）：${st.note}`),
     '',
-    '## 正在做', '', ...list(doing ? [doing] : [], (it) => `${it.id} ${it.title}${it.note ? `\n  - 写到哪了：${it.note}` : ''}`), '',
+    '## 正在做', '', ...list(doing ? [doing] : [], (it) => `${it.id} ${it.title}${it.why ? `\n  - 为什么：${whyText(it)}` : ''}${it.note ? `\n  - 写到哪了：${it.note}` : ''}`), '',
     '## 可以开始', '', ...list(ready, (it) => `${it.id} ${it.title}`), '',
     '## 等用户', '', ...list(waiting(plan), (it) => `${it.id}：${it.wait}`), '',
     '## 先读这些（现行）', '', '| 文件 | 讲什么 |', '|---|---|', ...e.read.map((x) => `| ${link(x.path)} | ${x.what} |`), '',
@@ -234,6 +251,7 @@ export function where(plan = readPlan()) {
   return [
     `这一步：${stage ? `${stage.id} ${stage.name}` : '全部做完'}（${mine.filter((it) => it.status === 'done').length}/${mine.length} 项完成）`,
     `正在做：${doing ? `${doing.id} ${doing.title}${doing.note ? `（${doing.note}）` : ''}` : '无'}`,
+    ...(doing?.why ? [`为什么：${whyText(doing)}`] : []),
     `可以开始：${ready.length ? ready.map((it) => `${it.id} ${it.title}`).join('\n          ') : '无（先做完正在做的）'}`,
     `等用户：${waiting(plan).map((it) => `${it.id} ${it.wait}`).join('\n        ') || '无'}`,
     ...costLines(plan, mine),

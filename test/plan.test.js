@@ -1,5 +1,5 @@
 // The implementation plan holds together (docs/21, docs/plan.json): every item serves a player action or a
-// piece of the substrate, the stage being done covers its whole loop, substrate and systems, no item is
+// piece of the substrate and every open item says why, the stage being done covers its whole loop, substrate and systems, no item is
 // there twice, the deps run one way, a finished item has its commit, and docs/21's table is in step.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,6 +30,12 @@ test('the check catches the drifts it is there for', () => {
   // the entry page: a doc nobody has said is read now or history; an entry page that says something else
   assert.match(bad({ ...plan, items, entry: { ...plan.entry, read: plan.entry.read.filter((x) => x.path !== 'docs/24-自兼容.md') } }), /docs\/24-自兼容\.md 没有归类/);
   assert.match(bad({ ...plan, items, entry: { ...plan.entry, now: '别的' } }), /现在\.md 和 docs\/plan\.json 不一致/);
+  // an open item that does not say why, or names a gameplay or foundation nobody knows
+  const open = items.find((it) => it.status !== 'done');
+  assert.match(bad({ ...plan, items: items.map((it) => (it === open ? { ...it, why: undefined } : it)) }), /没写 why/);
+  assert.match(bad({ ...plan, items: items.map((it) => (it === open ? { ...it, why: { ...it.why, gameplay: ['别的'] } } : it)) }), /不在 plan\.why\.gameplays/);
+  assert.match(bad({ ...plan, items: items.map((it) => (it === open ? { ...it, why: { ...it.why, foundation: ['F99'] } } : it)) }), /F99/);
+  assert.match(bad({ ...plan, items: items.map((it) => (it === open ? { ...it, why: { ...it.why, dropped: '' } } : it)) }), /why\.dropped/);
   // a finished item with no record of what it took
   assert.match(bad({ ...plan, items: items.map((it) => (it.id === 'W2.2' ? { ...it, spent: undefined } : it)) }), /W2\.2 完成了，但没记用时和用量/);
 });
