@@ -134,3 +134,32 @@ test('a spear thrust: the tip drives straight ahead to the reach, the left hand 
   const down = play(S.air).filter((x) => x.phase === 'active').at(-1);
   assert.ok(down.tip.y < 0.4, `from the air the tip goes down (${down.tip.y.toFixed(2)} m)`);
 });
+
+// SC.17: a musket posed by code. Aimed, the barrel points along the aim, the stock at the right shoulder, the left
+// hand on the barrel; reloading, the gun stands up before the chest and the left hand works up and down the barrel
+test('a musket: aimed, the barrel along the aim with the stock at the shoulder; reloading, the left hand works the ramrod', () => {
+  const fig = createFigure(lib, { weapon: 'blade' });
+  const d = dressFigure(fig.rig);
+  const items = new Map(allItems.map((i) => [i.id, i]));
+  d.wear(wornLooks({}, items, 'musket'));
+  const flat = () => ({ y: 0, n: [0, 1, 0] }); const DT = 1 / 60;
+  const pose = (fight, t) => { fig.update({ pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight }, DT, { pos: [0, 0, 0], yaw: 0, ground: flat }); fig.root.updateMatrixWorld(true); };
+  const along = () => { const m = d.sockets.hand.matrixWorld; const o = new THREE.Vector3(0, 0, 0).applyMatrix4(m); return new THREE.Vector3(0, 1, 0).applyMatrix4(m).sub(o).normalize(); };
+  for (const deg of [0, 20]) {
+    for (let t = 0; t < 0.6; t += DT) pose({ pose: 'aim', form: 'shoulder', k: 1, pitch: deg }, t);
+    const ax = along(); const want = new THREE.Vector3(0, Math.sin(deg * Math.PI / 180), Math.cos(deg * Math.PI / 180));
+    assert.ok(ax.angleTo(want) < 0.12, `aimed ${deg}°: the barrel ${(ax.angleTo(want) * 180 / Math.PI).toFixed(1)}° off the aim`);
+    const r = fig.joint('hand_r'); const sh = fig.joint('upperarm_r');
+    assert.ok(Math.abs(r.y - sh.y) < 0.25 && r.z > sh.z, `the fist up by the shoulder, ahead of it (${r.y.toFixed(2)} vs ${sh.y.toFixed(2)})`);
+    const l = fig.joint('hand_l'); const rl = l.clone().sub(r);
+    assert.ok(rl.clone().sub(ax.clone().multiplyScalar(rl.dot(ax))).length() < 0.1 && rl.dot(ax) > 0.15, 'the left hand out along the barrel');
+  }
+  // reloading: the barrel up, the left hand's place along it goes up and down (the ramrod's strokes)
+  const ups = [];
+  for (let t = 0; t < 1.8; t += DT) {
+    pose({ pose: 'reload', u: t / 1.8 }, t);
+    if (t > 0.3) { const r = fig.joint('hand_r'); ups.push(fig.joint('hand_l').sub(r).dot(along())); }
+  }
+  assert.ok(along().y > 0.6, `reloading: the muzzle up (${along().y.toFixed(2)})`);
+  assert.ok(Math.max(...ups) - Math.min(...ups) > 0.12, `the left hand strokes along the barrel: ${Math.min(...ups).toFixed(2)}–${Math.max(...ups).toFixed(2)} m`);
+});

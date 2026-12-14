@@ -53,6 +53,7 @@ export const COMBAT = {
   airSkid: 0.3, // s a jump attack that lands slides to a stop over (the speed it flew at)
   softAim: 4.5, softArc: 75, lockRange: 16, lockKeep: 22,
   thrustWidth: 0.45, // a thrust hits this far either side of its line (plus the body hit)
+  aimAfter: 0.3, aimRaise: 0.22, // a gun held this long is aimed (else a tap fires from the hip); seconds to the shoulder
   riposte: 2, // damage times this on a foe that is parried or staggered
   respawn: 2.6, foeVanish: 2.5, dummyUp: 1.5, // a felled foe stays gone until the level is reset (R)
   foeWindup: 1, // the foes' windups (their warning) times this: below 1 they are quicker to read
@@ -90,8 +91,7 @@ export const WEAPON = {
 };
 
 // the weapons the hero can hold (样板关 SP.10): the blade above, and gear that swaps it (items with fight.weapon).
-// A spear reaches further and thrusts along a line; a musket shoots one ball, then reloads (a butt
-// strike while it reloads).
+// A spear reaches further and thrusts along a line; a musket shoots one ball, from the hip or aimed, then reloads.
 export const WEAPONS = {
   blade: WEAPON,
   // light: quicker blows (a shorter windup and recovery), quick to turn, a short pause on a hit
@@ -116,17 +116,17 @@ export const WEAPONS = {
     // (the hand is bare after: combat.bare) and lies where it lands, to be picked up again (mods/things.js)
     throw: { dmg: 7, knock: 8, poise: 6, speed: 26, grav: 6, range: 14 },
   },
+  // a musket (SC.17): no blade work, no butt. A tap shoots from the hip at the foe in front (a loaded gun's soft aim
+  // reaches far); held (aim), the gun comes up to the shoulder, the view over the shoulder with the crosshair, the
+  // feet slow; let go, the ball goes where the crosshair is. Then it reloads (reload: seconds, the ramrod seen in
+  // the hands): empty, a press fires nothing. Any weapon with aim and reload works the same way.
   musket: {
     name: '火枪', reach: 1.8, arc: 110, stopsArrows: false, reload: 1.8,
+    aim: { speed: 1.6, range: 60 }, // m/s on the feet while aiming; how far the crosshair's line reaches
     feel: { stop: 1.3, move: { run: 'x0.92', sprint: 'x0.92' } }, // heavy: slower on the feet, a hit lands hard
-    // the shot: one ball, straight where the hero aims (the locked foe, the nearest in front, or ahead)
-    combo: [{ dmg: 0, knock: 0, poise: 0, windup: 0.32, active: 0.05, recover: 0.3, lunge: 0, swing: 'thrust', anim: 'Sword_Dash',
+    // the shot: one ball, from the shoulder (form 'shoulder': figure.js raises the gun and kicks it up)
+    combo: [{ dmg: 0, knock: 0, poise: 0, windup: 0.14, active: 0.05, recover: 0.3, lunge: 0, swing: 'thrust', form: 'shoulder',
       shot: { dmg: 6, knock: 5, poise: 4, speed: 45 } }],
-    // while it reloads: a butt strike
-    butt: { dmg: 1.5, knock: 5, poise: 2, windup: 0.16, active: 0.1, recover: 0.3, lunge: 1.6, swing: 'r2l', anim: 'Sword_Regular_A' },
-    heavy: { dmg: 4, knock: 9, poise: 5, windup: 0.16, active: 0.14, recover: 0.5, lunge: 3, swing: 'down', reach: 2.0, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
-    dash: { dmg: 2, knock: 6, poise: 2, windup: 0.14, active: 0.14, recover: 0.36, lunge: 0, swing: 'thrust', reach: 2.0, arc: 120, dash: true, anim: 'Sword_Dash' },
-    air: { dmg: 2, knock: 5, poise: 2, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 1.8, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
   },
   // nothing in the hand: fists. Where a level has weapons to wear, this is what the hero fights with until one is on
   // (world.js setBare): short, light, quick: a jab, a cross, a hook; held, a big hook
@@ -761,6 +761,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
       case 'parried': return still;
       case 'charge': return null;
+      case 'aim': return null;
       case 'shoot': return { drive: { vel: [0, 0], yaw: a.yaw } };
       default: return still;
     }
@@ -858,19 +859,52 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (spec.air) ch.yaw = H.act.yaw;
     };
     const W = H.wpn;
-    const lightBlow = (step) => (step === 0 && hyp(ch.vel[0], ch.vel[2]) > C.dashAt ? W.dash : W.butt && H.reloadT > 0 ? W.butt : W.combo[step]);
+    const lightBlow = (step) => (step === 0 && W.dash && hyp(ch.vel[0], ch.vel[2]) > C.dashAt ? W.dash : W.combo[step]);
+    // a gun aimed (SC.17): where the crosshair's line meets something, and the foe it is on
+    const aimLine = (ray) => {
+      const d = ray.dir; const l = Math.hypot(...d) || 1; const dir = [d[0] / l, d[1] / l, d[2] / l];
+      const hit = phys.ray(ray.from, dir, W.aim.range, ch.collider);
+      let dist = hit ? hit.dist : W.aim.range; let on = null;
+      // the nearest foe the line passes through, short of the wall (the level's ray does not see the bodies)
+      for (const g of foes) {
+        if (!alive(g)) continue;
+        const f = g.ch.feet; const c = [f[0] - ray.from[0], f[1] + g.ch.T.height / 2 - ray.from[1], f[2] - ray.from[2]];
+        const t = c[0] * dir[0] + c[1] * dir[1] + c[2] * dir[2];
+        if (t <= 0 || t >= dist) continue;
+        const q = [ray.from[0] + dir[0] * t, ray.from[1] + dir[1] * t, ray.from[2] + dir[2] * t];
+        if (hyp(q[0] - f[0], q[2] - f[2]) < g.ch.T.radius + 0.15 && q[1] > f[1] - 0.1 && q[1] < f[1] + g.ch.T.height + 0.1) { dist = t; on = g; }
+      }
+      const point = [ray.from[0] + dir[0] * dist, ray.from[1] + dir[1] * dist, ray.from[2] + dir[2] * dist];
+      return { point, on, yaw: Math.atan2(dir[0], dir[2]), pitch: Math.asin(clamp(dir[1], -1, 1)) };
+    };
     const chains = (s) => !s.air && !s.heavyBlow;
     if (H.freeze <= 0 && a?.kind !== 'down') {
-      if (H.buf.roll > 0 && onGround && H.stamina > 0 && (free || recover || a.kind === 'charge' || a.kind === 'block')) {
+      if (H.buf.roll > 0 && onGround && H.stamina > 0 && (free || recover || a.kind === 'charge' || a.kind === 'aim' || a.kind === 'block')) {
         H.buf.roll = 0; H.guard = false; spend(H, C.rollCost);
         // the roll goes where the stick points (with no stick: straight ahead), carrying the speed that way
         const yaw = mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw;
         const carried = Math.max(0, ch.vel[0] * Math.sin(yaw) + ch.vel[2] * Math.cos(yaw));
         H.act = { kind: 'roll', t: 0, yaw, v0: Math.max(C.rollSpeed, carried + C.rollBoost), v1: Math.max(C.rollSpeed * 0.35, Math.min(carried, ch.T.sprint)) };
         emit('roll', { by: H.id });
+      } else if (W.aim && a?.kind === 'aim') {
+        // aiming (a.t runs with the act): the gun comes up; held past aimAfter it follows the crosshair; let go, it fires
+        if (input.aim) { const at = aimLine(input.aim); a.line = at; if (a.t >= C.aimAfter) { a.yaw = at.yaw; a.pitch = at.pitch; } }
+        if (!input.attack) {
+          const line = a.t >= C.aimAfter ? a.line : null;
+          H.act = null;
+          if (line) {
+            startSwing(H, { ...W.combo[0], windup: 0.04 }, 0, line.yaw, line.on);
+            H.act.aimAt = line.point; H.act.pitch = line.pitch; ch.yaw = line.yaw;
+          } else swingAt(W.combo[0], 0); // a tap: from the hip, at the foe in front
+        }
+      } else if (W.aim && free && H.buf.attack > 0 && onGround) {
+        // a gun: a press raises it, loaded; empty, nothing fires (the status says it is reloading)
+        H.buf.attack = 0;
+        if (H.reloadT > 0) emit('dry', { by: H.id });
+        else { draw(); H.act = { kind: 'aim', t: 0, yaw: lockYaw ?? ch.yaw, pitch: 0 }; }
       } else if (recover && H.buf.attack > 0 && chains(a.spec) && a.step + 1 < W.combo.length) {
         H.buf.attack = 0; swingAt(W.combo[a.step + 1], a.step + 1);
-      } else if (a?.kind === 'swing' && chains(a.spec) && recover && input.attack && H.holdT >= C.chargeAfter) {
+      } else if (!W.aim && a?.kind === 'swing' && chains(a.spec) && recover && input.attack && H.holdT >= C.chargeAfter) {
         H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw };
       } else if (a?.kind === 'charge') {
         a.t = H.holdT;
@@ -895,9 +929,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         }
       } else if (free && H.buf.attack > 0 && onGround) {
         H.buf.attack = 0; swingAt(lightBlow(0), 0);
-      } else if (free && H.buf.attack > 0 && inAir && !H.airSwung) {
+      } else if (W.air && free && H.buf.attack > 0 && inAir && !H.airSwung) {
         H.buf.attack = 0; H.airSwung = true; swingAt(W.air, 0);
-      } else if (free && onGround && input.attack && H.holdT >= C.chargeMin) {
+      } else if (!W.aim && free && onGround && input.attack && H.holdT >= C.chargeMin) {
         draw(); H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw };
       }
     }
@@ -924,6 +958,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const ai = actIntent(H);
     if (ai) return { ...base, ...ai, jumpPressed: false };
     if (H.act?.kind === 'charge') return { ...base, speedCap: C.chargeSpeed, face: lockYaw ?? H.act.yaw, jumpPressed: false };
+    // aiming a gun: slow on the feet, facing where the crosshair is
+    if (H.act?.kind === 'aim') return { ...base, speedCap: H.act.t >= C.aimAfter ? W.aim.speed : C.chargeSpeed * 2, sprint: false, face: H.act.t >= C.aimAfter ? H.act.yaw : lockYaw ?? H.act.yaw, jumpPressed: false };
     if (H.guard) return { ...base, speedCap: C.guardSpeed, face: lockYaw ?? H.guardYaw, sprint: false };
     if (lockYaw != null && !input.sprint) return { ...base, face: lockYaw };
     return base;
@@ -1180,11 +1216,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   // ------------------------------------------------------------ arrows
 
   let throws = 0;
-  function fire(f, s, at = f === H ? null : H) {
+  function fire(f, s, at = f === H ? null : H, point = null) {
     const yaw = f.act?.yaw ?? f.ch.yaw;
     const o = [f.ch.feet[0] + Math.sin(yaw) * 0.4, f.ch.feet[1] + f.ch.T.height * 0.8, f.ch.feet[2] + Math.cos(yaw) * 0.4];
     let tgt;
-    if (at && alive(at)) {
+    if (point) tgt = point; // aimed: where the crosshair is
+    else if (at && alive(at)) {
       const d0 = hyp(at.ch.feet[0] - o[0], at.ch.feet[2] - o[2]);
       // lead the target by half the flight
       const lead = (d0 / s.speed) * 0.5;
@@ -1358,7 +1395,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       const reach = a.spec.reach ?? wp.reach; const arc = a.spec.arc ?? wp.arc;
       const line = a.spec.form === 'thrust' ? C.thrustWidth : 0;
       // a gun's blow is its ball: it flies once, then the gun reloads
-      if (a.spec.shot) { if (!a.fired) { a.fired = true; fire(f, a.spec.shot, a.target); f.reloadT = wp.reload || 0; } continue; }
+      if (a.spec.shot) { if (!a.fired) { a.fired = true; fire(f, a.spec.shot, a.target, a.aimAt); f.reloadT = wp.reload || 0; } continue; }
       for (const g of fighters) {
         if (g.side === f.side || a.hit.has(g.id) || g.gone) continue;
         if (!inReach(f, g, reach, arc, a.spec.air ? 2.2 : 1.2, line) || !clearLine(f, g)) continue;
@@ -1419,6 +1456,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.asleep && !a) return { pose: 'down', u: 1 }; // slumped where it stood
     if (!a) {
       if (f.guard) return { pose: 'guard', t: f.guardT };
+      // reloading a gun (SC.17): the ramrod worked down the barrel, seen in the hands
+      if (f === H && f.reloadT > 0 && f.wpn.reload) return { pose: 'reload', u: 1 - f.reloadT / f.wpn.reload };
       // ready for a fight: a foe that has noticed the hero, or the hero with one about
       return (f.side === 'hero' ? f.armed && (cb.lock || foes.some((g) => g.aware && alive(g))) : f.aware) ? { pose: 'ready' } : null;
     }
@@ -1427,8 +1466,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         const { phase, u } = swingPhase(a); const s = a.spec;
         // drawing (0..1): the first half of the windup, where the hand goes back for the blade
         const drawing = s.draw && phase === 'windup' && a.t < s.windup * 0.5 ? Math.max(0.001, a.t / (s.windup * 0.5)) : 0;
-        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, form: s.form, pitch: s.pitch, lift: !!s.lift, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, w: [s.windup, s.active, s.recover] };
+        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, form: s.form, pitch: a.pitch != null ? a.pitch * 180 / Math.PI : s.pitch, lift: !!s.lift, aimed: !!a.aimAt, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, w: [s.windup, s.active, s.recover] };
       }
+      case 'aim': return { pose: 'aim', form: 'shoulder', k: clamp(a.t / C.aimRaise, 0, 1), pitch: (a.pitch || 0) * 180 / Math.PI };
       case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1), form: f === H ? H.wpn.heavy?.form : undefined };
       case 'roll': return { pose: 'roll', u: a.t / C.rollTime };
       case 'shoot': return { pose: 'draw', u: a.fired ? 1 : a.t / a.spec.windup, fired: a.fired };
@@ -1440,7 +1480,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   /** The hero's fight in numbers, for the panel and the tests. */
   const blowName = (a) => (a.heavy ? '重击' : a.spec.dash ? '冲刺斩' : a.spec.air ? '跳劈' : `第 ${a.step + 1} 击`) + (a.spec.draw ? '（拔刀）' : '');
   cb.readout = () => ({
-    hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax, weapon: H.wpnId, weaponName: H.wpn.name, reload: H.reloadT,
+    hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax, weapon: H.wpnId, weaponName: H.wpn.name, reload: H.reloadT, reloadMax: H.wpn.reload || 0,
+    aiming: H.act?.kind === 'aim' && H.act.t >= C.aimAfter, aimOn: H.act?.kind === 'aim' ? H.act.line?.on?.id ?? null : null,
     act: H.act?.kind === 'swing' ? `${blowName(H.act)} · ${{ windup: '前摇', active: '出手', recover: '收招' }[swingPhase(H.act).phase]}` : '',
     lock: cb.lock ? cb.lock.id : null, armed: H.armed,
   });

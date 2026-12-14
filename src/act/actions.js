@@ -48,6 +48,7 @@ export const FLAGS = {
   canUse: '够得着能互动的东西（开箱、说话、买卖……）',
   hasHook: '这一关有钩索',
   handThrows: '手里的武器能扔（武器带 throw，比如长矛）',
+  handAims: '手里的武器能瞄准（武器带 aim，比如火枪）',
 };
 
 export const ACTIONS = [
@@ -59,8 +60,10 @@ export const ACTIONS = [
   // a tap is a blow, held is a charged heavy blow (combat.js reads the button held)
   // attack is read every step by the fight: a tap is a light blow, held and let go the weapon's big move,
   // which the weapon decides (combat.js WEAPONS: heavy, or throw); the name says which for the phone and the help
-  { id: 'attack', button: 'attack', press: 'held', name: '攻击', not: ['handThrows'] },
-  { id: 'attack', button: 'attack', press: 'held', name: '攻击（长按扔出去）', when: ['handThrows'] },
+  { id: 'attack', button: 'attack', press: 'held', name: '攻击', not: ['handThrows', 'handAims'] },
+  { id: 'attack', button: 'attack', press: 'held', name: '攻击（长按扔出去）', when: ['handThrows'], not: ['handAims'] },
+  // a gun (SC.17): a tap fires from the hip, held it is aimed at the crosshair and fires when let go
+  { id: 'attack', button: 'attack', press: 'held', name: '开枪（按住瞄准，松开打准星）', when: ['handAims'] },
   { id: 'guard', button: 'guard', press: 'held', name: '格挡' },
   { id: 'roll', button: 'roll', press: 'held', name: '翻滚' },
   { id: 'lock', button: 'lock', press: 'held', name: '锁定' },

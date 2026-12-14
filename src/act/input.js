@@ -143,7 +143,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       if (b.hidden !== !word) b.hidden = !word;
       if (word && b.textContent !== word) b.textContent = word;
     },
-    /** The attack button's word (攻击, 开枪 with a loaded gun, 枪托 while it reloads). */
+    /** The attack button's word (攻击, 开枪 with a loaded gun, 装弹 while it reloads). */
     showWeapon(word) {
       const a = document.querySelector('.touch-btn.attack'); if (a && word && a.textContent !== word) a.textContent = word;
     },

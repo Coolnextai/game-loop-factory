@@ -84,6 +84,28 @@ function spearMoves() {
   ];
 }
 
+// the musket (SC.17): a tap fired from the hip, held and aimed then fired, the reload after (figure.js shoulder, reload)
+function gunMoves() {
+  const M = WEAPONS.musket; const s = M.combo[0]; const g = '火枪'; const wear = 'musket';
+  const R = M.reload; const after = (t0) => (t) => (t >= t0 && t < t0 + R ? { pose: 'reload', u: (t - t0) / R } : null);
+  const hipEnd = total(s); const hipRe = after(hipEnd);
+  const aimFor = 1.0; const aimed = { ...s, windup: 0.04 }; const aimEnd = aimFor + total(aimed); const aimRe = after(aimEnd);
+  return [
+    {
+      id: 'gun-hip', group: g, wear, name: '点一下：从腰间开枪，再装弹', dur: hipEnd + R + 0.8, phases: [...phasesOf(s), [hipEnd, hipEnd + R, 'reload']],
+      at: (t) => calm('idle', 0, { t, fight: blow(s, t) || hipRe(t) || ready }),
+    },
+    {
+      id: 'gun-aim', group: g, wear, name: '按住：举枪瞄准，松开开枪，再装弹', dur: aimEnd + R + 0.8,
+      phases: [[0, aimFor, 'aim'], ...phasesOf(aimed, aimFor), [aimEnd, aimEnd + R, 'reload']],
+      at(t) {
+        if (t < aimFor) return calm(t < 0.3 ? 'idle' : 'walk', t < 0.3 ? 0 : M.aim.speed, { t, fight: { pose: 'aim', form: 'shoulder', k: Math.min(1, t / COMBAT.aimRaise), pitch: 0 } });
+        return calm('idle', 0, { t, fight: blow(aimed, t - aimFor, 0, { aimed: true }) || aimRe(t) || ready });
+      },
+    },
+  ];
+}
+
 export const MOVES = [
   // on foot
   { id: 'idle', group: '移动', name: '站着', dur: 4, loop: true, at: (t) => calm('idle', 0, { t, armed: false }) },
@@ -176,6 +198,7 @@ export const MOVES = [
   },
   // the spear (SC.16): every blow a thrust, posed by code (figure.js thrust); the bench holds a spear (wear)
   ...spearMoves(),
+  ...gunMoves(),
   {
     id: 'roll', group: '主角出招', name: '翻滚（跑着滚）', dur: 2, phases: [[0.5, 0.5 + COMBAT.rollTime, 'roll']],
     at(t) {
@@ -213,5 +236,5 @@ export const MOVES = [
   },
 ];
 
-export const PHASE_NAMES = { windup: '前摇', active: '出手', recover: '收招', charge: '蓄力', roll: '翻滚', block: '挡住', hurt: '受击', stagger: '踉跄', parried: '被弹开', up: '上升', down: '下落', land: '落地', accel: '起跑', brake: '急停' };
-export const PHASE_COLORS = { windup: '#f0a33a', active: '#e0503f', recover: '#9aa4ae', charge: '#c77dd6', roll: '#4fa3d9', block: '#4fa3d9', hurt: '#e0503f', stagger: '#e8c23a', parried: '#e8c23a', up: '#6cc46a', down: '#4fa3d9', land: '#e0503f', accel: '#6cc46a', brake: '#e0503f' };
+export const PHASE_NAMES = { windup: '前摇', active: '出手', recover: '收招', charge: '蓄力', roll: '翻滚', block: '挡住', hurt: '受击', stagger: '踉跄', parried: '被弹开', up: '上升', down: '下落', land: '落地', accel: '起跑', brake: '急停', aim: '瞄准', reload: '装弹' };
+export const PHASE_COLORS = { windup: '#f0a33a', active: '#e0503f', recover: '#9aa4ae', charge: '#c77dd6', roll: '#4fa3d9', block: '#4fa3d9', hurt: '#e0503f', stagger: '#e8c23a', parried: '#e8c23a', up: '#6cc46a', down: '#4fa3d9', land: '#e0503f', accel: '#6cc46a', brake: '#e0503f', aim: '#c77dd6', reload: '#6a8fd9' };

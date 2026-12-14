@@ -251,6 +251,7 @@ const situation = () => ({
   hasThunder: !!powersMod?.has('thunder'), hasSlow: !!powersMod?.has('slow'), hasBag,
   otherWeapon: hasBag && !!world.equip.spareWeapon(), canUse: true, hasHook: !!hookMod,
   handThrows: !!WEAPONS[cb.weapon]?.throw,
+  handAims: !!WEAPONS[cb.weapon]?.aim,
 });
 const presses = { bag: createPress(), power: createPress() }; const blocked = new Set();
 const peopleMod = mods.find((m) => m.id === 'people');
@@ -331,8 +332,11 @@ function frame(now) {
 
   // aiming the hook off the ground (in the air, on the line) slows time down
   const hk = hookMod?.readout();
-  const aiming = !!(hk?.has && inp.hook);
-  const airAim = aiming && !['ground', 'swim', 'hang', 'climb', 'mantle'].includes(ch.mode);
+  const hookAim = !!(hk?.has && inp.hook);
+  // a gun held up (SC.17) aims the same way: the view over the shoulder, the crosshair
+  const gunAim = !!cb.readout().aiming;
+  const aiming = hookAim || gunAim;
+  const airAim = hookAim && !['ground', 'swim', 'hang', 'climb', 'mantle'].includes(ch.mode);
   const scale = (flags.慢放 ? 0.25 : 1) * (airAim ? 0.3 : 1);
   if (waiting()) { acc = 0; edge = { ...NO_EDGE }; if (document.pointerLockElement) document.exitPointerLock(); } else if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
   const move = cam.toWorld(inp.stick);
@@ -344,7 +348,7 @@ function frame(now) {
     phys.step(DT);
     cb.step({
       move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
-      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw,
+      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, aim: cam.aimRay(),
     }, DT);
     events.push(...cb.events);
     mx.step(DT);
@@ -433,7 +437,7 @@ function frame(now) {
   const talk = peopleMod?.readout();
   const cardsOut = cardsMod?.readout();
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
-  if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '枪托' : '开枪') : '攻击'); }
+  if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '装弹' : '开枪') : '攻击'); }
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
   input.showButtons(available(sit), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
   const act = panel.isOpen() || chat?.isOpen() ? null : fAction(mods);
@@ -442,13 +446,15 @@ function frame(now) {
   // the status line: gold, the weapon in hand, the night's clock, who has seen the hero, the powers
   const rd = mods.find((m) => m.id === 'raid')?.readout(); const w = cb.watchOut?.() || {}; const pw = powersMod?.readout();
   const wpn = world.state.equip?.weapon;
+  const wName = wpn ? world.items.get(wpn)?.name : cb.weapon === 'fists' ? '空手' : null;
   const status = {
     gold: hasBag ? world.state.wallet?.gold : null,
-    weapon: wpn ? world.items.get(wpn)?.name : cb.weapon === 'fists' ? '空手' : null, // nothing in the hand says so
+    // nothing in the hand says so; a gun reloading says so (SC.17: empty, it fires nothing)
+    weapon: wName && (fr.reload > 0 ? `${wName}　装弹 ${fr.reload.toFixed(1)} 秒` : wName),
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
   };
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: aiming ? { ok: !!hookMod.target()?.ok } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // the next thing is worked out a few times a second; the map each frame
     nextAt -= dt; if (nextAt <= 0) { nextAt = 0.25; next = nextThing({ level, world, quests: spec.quests || [] }); }
