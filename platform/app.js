@@ -3,6 +3,7 @@
 // browser, act/specgen.js), and the recorded generations with every step. A static site: no server,
 // and the key goes nowhere but api.deepseek.com.
 import { specSystem, SPEC_SCHEMA, firstPrompt, fixPrompt, judgeSpec } from './act/specgen.js';
+import { TRIES } from './act/tries.js';
 
 const $ = (s) => document.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => {
@@ -17,15 +18,11 @@ const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catc
 
 // ---- the base (what every game stands on; a game turns on what it needs) and the gameplay on top
 const BASE_SPOTS = [['start', '地形'], ['water', '水'], ['movers', '移动平台'], ['fight', '战斗'], ['mechs', '机关'], ['hook', '钩索'], ['people', '人物']];
-const MODULES = [
-  { name: '肉鸽地牢', tag: '在做', img: 'img/rogue.jpg', text: '清完一个房间，这间的选卡台亮起来，三选一张卡，越打越强；尽头是首领，半血会发怒，打倒它才能离开。卡就是改底座的数：羽落、月面（失重感）、二段跳、疾风、重手……地牢也能带自己的卡。', play: [['试炼之路', 'act/?level=rogue-1'], ['选卡台', 'act/?view=cards']] },
-  { name: '机关地牢', tag: '已有', img: 'img/dungeon-overview.jpg', text: '门、钥匙、开关、压板、推箱、可破坏的墙。一座地牢写成一份说明，程序证明每道锁都绕不过去、能通关，再搭出来。', play: [['地牢', 'act/?level=dungeons']] },
-];
+// every gameplay to play on its own (act/tries.js, SC.9): the page opens it at its place, on a save of its own;
+// then what else there is to play (the lock-and-key dungeons are the base's mechanisms, not a module)
+const MORE = [{ name: '机关地牢', text: '门、钥匙、开关、压板、推箱、可破坏的墙。一座地牢写成一份说明，程序证明每道锁都绕不过去、能通关，再搭出来。', href: 'act/?level=dungeons', tag: '底座的机关' }];
 const PLANNED = [
-  ['营地、商店、悬赏', '打出钱和装备，回营地找商人买卖、接悬赏，再进更难的地牢。'],
-  ['搜打撤', '进图搜刮、打怪，带着东西活着撤出去。'],
-  ['首领战', '第一个首领在试炼之路里（半血发怒）；以后更多阶段和招式，几个人一起打。'],
-  ['捉精灵', '削弱、投掷、收进图鉴，带着它们一起打。'],
+  ['首领战', '第一个首领在肉鸽地牢的尽头（半血发怒）；以后更多阶段和招式，几个人一起打。'],
   ['建造与塔防', '建自己的家，摆防御塔，守住一波波怪。'],
 ];
 
@@ -38,10 +35,11 @@ $('#baseCard').append(
     h('a', { class: 'btn primary', href: 'act/' }, '全部'),
   ),
 );
-$('#modGrid').append(...MODULES.map((m) => h('div', { class: 'card' },
-  h('img', { src: m.img, alt: m.name, loading: 'lazy' }),
-  h('div', { class: 'body' }, h('h4', {}, m.name, ' ', h('span', { class: 'tag' }, m.tag)), h('p', {}, m.text), m.play.map(([n, u]) => h('a', { class: 'btn', href: u }, n))),
-)));
+const tryCard = (name, tag, text, href) => h('a', { class: 'card try', href }, h('div', { class: 'body' }, h('h4', {}, name, ' ', tag ? h('span', { class: 'tag' }, tag) : null), h('p', {}, text), h('span', { class: 'btn primary' }, '玩')));
+$('#tryGrid').append(
+  ...TRIES.map((t) => tryCard(t.name, t.changes ? '一句话加的' : t.level === 'harbor' ? '海盗岛里的' : '', t.text, `act/?level=${t.level}&try=${t.id}`)),
+  ...MORE.map((m) => tryCard(m.name, m.tag, m.text, m.href)),
+);
 $('#planGrid').append(...PLANNED.map(([n, t]) => h('div', { class: 'card' }, h('h4', {}, n), h('p', {}, t))));
 
 // ---- the process of one generation: rounds, checks, the solver's proof, the map, what the wish became

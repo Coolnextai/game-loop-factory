@@ -21,7 +21,8 @@ import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
-import { gameOf, remakeAndKeep, ask } from './remake.js';
+import { gameOf, remakeAndKeep, ask, apply as applyChanges } from './remake.js';
+import { tryOf, tryMeta } from './tries.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
@@ -56,11 +57,24 @@ let store = null; try { store = localStorage; } catch { /* no save on this devic
 // a camp and its dungeons (trip.js, W2.12): #level=<dungeon>&game=<camp>&home=<camp>; a camp is its own game.
 // A camp's game as changed by sentences in the chat (edit.js, W2.20) is kept in the browser: its levels come from there
 const tripQ = new URLSearchParams(location.hash.slice(1));
-const fromGame = async (g, name) => { const e = handed ? null : readEdits(store, g); return structuredClone(e && (name === g ? e.game.camp : e.game.dungeons?.[name])) || loadLevel(name); };
-let raw = handed ? fromLink(handed) : await fromGame(tripQ.get('game') || levelName, levelName);
-if (raw.camp && !handed && tripQ.get('game') && tripQ.get('game') !== levelName) raw = await fromGame(levelName, levelName); // a gate from elsewhere into a camp
+// ?try=<id>: one gameplay to try (tries.js, SC.9): its level on a game and a save of its own, <level>~<try>; one a
+// sentence adds comes with that sentence's changes, in every level of that game (unless the chat has changed the
+// game since: then that is kept as it is)
+const tryOfGame = (g) => { const [camp, id] = String(g).split('~'); const t = id ? tryOf(id) : null; return t && t.level === camp ? t : null; };
+const triedGames = {}; // a try's game with its changes, made once
+const fromGame = async (g, name) => {
+  const e = handed ? null : readEdits(store, g); const camp = String(g).split('~')[0];
+  let made = e?.game;
+  const t = !e && !handed ? tryOfGame(g) : null;
+  if (t?.changes) made = await (triedGames[g] ||= gameOf(camp, loadLevel).then((base) => { const a = applyChanges(camp, base, t.changes); if (a.why) console.warn(`试玩「${t.name}」加不上：${a.why}`); return a.why ? null : a.game; }));
+  return structuredClone(made && (name === camp ? made.camp : made.dungeons?.[name])) || loadLevel(name);
+};
+const tried = !handed && levelName === tryOf(params.get('try'))?.level ? tryOf(params.get('try')) : null;
+const tryGame = tried ? `${tried.level}~${tried.id}` : null;
+let raw = handed ? fromLink(handed) : await fromGame(tripQ.get('game') || tryGame || levelName, levelName);
+if (raw.camp && !handed && tripQ.get('game') && tripQ.get('game') !== (tryGame || levelName)) raw = await fromGame(levelName, levelName); // a gate from elsewhere into a camp
 const home = raw.camp ? null : tripQ.get('home');
-const ownName = handed ? `link:${raw.name || 'game'}` : levelName;
+const ownName = handed ? `link:${raw.name || 'game'}` : tryGame || levelName;
 const game = raw.camp ? ownName : tripQ.get('game') || ownName;
 const campSpec = raw.camp ? raw : home ? await fromGame(game, home) : null;
 const resolved = await resolveLevel(raw, loadLevel);
@@ -76,7 +90,7 @@ await RAPIER.init();
 // by its name; a camp and the dungeons entered from it share the camp's: trip.js). Read before the level is built:
 // what stands in it (a smithy paid for) and whether it is night (a raid under way) come from it (样板关 SP.4)
 const saved = readSave(store, game, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
-const meta0 = saved.meta || (spec.start ? startMeta(spec) : null);
+const meta0 = saved.meta || (tried ? tryMeta(tried, startMeta(spec)) : spec.start ? startMeta(spec) : null);
 const level = buildLevel(spec, { meta: meta0, phase: meta0?.stats?.raid ? 'night' : null });
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
@@ -184,7 +198,8 @@ world.on('setOn', (e) => hud.notify(`${e.name}穿齐了`, 'banner'));
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
-if (params.get('view') || tripQ.get('view')) goTo(params.get('view') || tripQ.get('view'));
+const viewAt = params.get('view') || tripQ.get('view') || (tried && !saved.meta ? tried.view : null); // a try opens where its gameplay is, the first time
+if (viewAt) goTo(viewAt);
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;

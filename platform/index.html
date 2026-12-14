@@ -10,28 +10,36 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" href="#">玩法工坊</a>
-    <nav><a href="#sample">样板关</a><a href="#base">动作底座</a><a href="#mods">玩法</a><a href="#make">一句话生成</a><a href="#made">历史</a></nav>
+    <nav><a href="#sample">样板关</a><a href="#play">玩法</a><a href="#base">底座</a><a href="#made">历史</a></nav>
   </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
-    <h1>动作冒险底座 + 玩法模块 = 你的游戏</h1>
-    <p>所有游戏共用一套白模动作冒险底座：跑、跳、攀、游、钩、打都做好了。在它上面接玩法：肉鸽、商店悬赏、首领、搜打撤……再用一句话让模型把它们拼成一个游戏。</p>
-    <div class="cta"><a class="btn primary" href="act/?level=harbor">玩样板关：海盗岛</a><a class="btn" href="act/">白模测试场</a></div>
+    <h1>海盗岛：一关里的好几种玩法，每种都能单独玩</h1>
+    <p>所有游戏站在同一个白模动作冒险底座上：跑、跳、攀、游、钩、打都做好了。玩法接在它上面：夜袭、守城、捉精灵、选卡、投资建房、悬赏和商店。海盗岛是样板关，是"好"的标准；以后一句话改游戏、两种玩法融合，都拿它来比。</p>
+    <div class="cta"><a class="btn primary" href="act/?level=harbor">玩样板关：海盗岛</a><a class="btn" href="#play">挑一种玩法</a></div>
   </section>
 
   <section id="sample">
     <h2>样板关：海盗岛小镇</h2>
-    <p class="lead">"好"的标准：以后生成的每个游戏、每次一句话修改，都拿它来比。白天在海港小镇接悬赏、买卖、投资；夜里潜进仓库区偷东西，天亮前撤出来；三幕，越往后敌人越强、你也越强。全白模，还在打磨。</p>
+    <p class="lead">白天在海港小镇接悬赏、买卖、投资；夜里潜进仓库区偷东西，天亮前撤出来；三幕，越往后敌人越强、你也越强。全白模，还在打磨。</p>
     <div class="card wide">
       <img src="img/harbor.jpg" alt="海盗岛小镇：码头和镇子广场">
       <div class="body">
         <h4>海盗岛小镇</h4>
-        <p>里面已经有的玩法：夜袭（搜打撤）、守城、捉精灵、选卡、投资建房、悬赏和商店。它们还没拆出来单独玩，也还没和别的地图融合过。</p>
+        <p>从码头开始是完整的一局；也可以直接去镇上几个地方看看。</p>
         <a class="btn primary" href="act/?level=harbor">从码头开始</a><a class="btn" href="act/?level=harbor&amp;view=square">镇子广场</a><a class="btn" href="act/?level=harbor&amp;view=warehouse">仓库区南门</a><a class="btn" href="act/?level=harbor&amp;view=fort">要塞门口</a>
       </div>
     </div>
+  </section>
+
+  <section id="play">
+    <h2>玩法：每种单独玩</h2>
+    <p class="lead">点开就站在这个玩法跟前，用的是单独的存档，不动你海盗岛的进度。"一句话加的"是样板关原来没有、一句话改出来的玩法，打开时已经改好，照样能通关。</p>
+    <div class="grid" id="tryGrid"></div>
+    <h3>规划中</h3>
+    <div class="grid small" id="planGrid"></div>
   </section>
 
   <section id="base">
@@ -40,17 +48,11 @@
     <div class="card wide" id="baseCard"></div>
   </section>
 
-  <section id="mods">
-    <h2>玩法</h2>
-    <p class="lead">玩法接在底座上。系统只有几种零件（修改器、物品和货币、事件和条件、选择面板），卡、装备、商品、悬赏都是数据，正好让模型按愿望来写。</p>
-    <div class="grid" id="modGrid"></div>
-    <h3>规划中</h3>
-    <div class="grid small" id="planGrid"></div>
-  </section>
-
-  <section id="make">
-    <h2>一句话生成（旧的一版：只出地牢）</h2>
-    <p class="lead">一句话改海盗岛还在做。下面是旧的一版：说一句愿望，DeepSeek 写出一份地牢说明；这里的程序检查它、证明能通关、搭出来，你就能玩。每一步都摊开给你看。</p>
+  <section id="made">
+    <h2>历史：一句话做地牢（12-12 的旧一版）</h2>
+    <p class="lead">一句话改海盗岛在游戏里的聊天框（守城、捉精灵就是这么加的）。下面是更早的一版，留着对比：说一句愿望，DeepSeek 写出一份地牢说明，这里的程序检查它、证明能通关、搭出来。每一步都摊开给你看。</p>
+    <div class="grid" id="madeGrid"></div>
+    <h3>自己试一句（旧的一版：只出地牢）</h3>
     <form id="makeForm" class="card">
       <textarea id="wish" rows="2" placeholder="比如：沉在海底的古城，退潮时才露出回家的路" required></textarea>
       <div class="row">
@@ -62,12 +64,6 @@
   </section>
 
   <section id="process" hidden></section>
-
-  <section id="made">
-    <h2>历史：一句话做出的地牢</h2>
-    <p class="lead">12-12 的旧一版，留着对比：DeepSeek 按 10 句愿望写的地牢，每一轮的回答、检查和求解都留着。点开看过程，或者直接玩。</p>
-    <div class="grid" id="madeGrid"></div>
-  </section>
 </main>
 
 <footer class="wrap">白模底座用 three.js、Rapier 和 Quaternius 通用动画库（CC0），其余是这个项目自己写的。代码在 <a href="https://github.com/Coolnextai/game-loop-factory">GitHub</a>。</footer>
