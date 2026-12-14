@@ -31,6 +31,7 @@ import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { FN } from './props.js';
 import { createFeelPanel } from './feel.js';
+import { createConsole, consoleOn, wearIn } from './console.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
 import { createPanel, bagPanel, shopPanel, questPanel, restartPanel } from './panel.js';
@@ -196,6 +197,45 @@ if (home) world.on('goal', () => hud.notify('走出地牢，回营地…', 'bann
 world.on('quest', (e) => { const n = world.quests.defs.get(e.id)?.name; const t = { active: `接了悬赏：${n}`, ready: `悬赏做完了，回去交：${n}`, done: `交了悬赏：${n}` }[e.state]; if (t) hud.notify(t, 'quest'); });
 world.on('setOn', (e) => hud.notify(`${e.name}穿齐了`, 'banner'));
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
+// the test console (console.js, 12-14): every state of the game, seen and changed while it runs; the same panel on a
+// computer and a phone (the 台 button, or `). Off for players: on in a build without build.json, with the level's
+// debug, or with ?console in the address (kept in this browser until ?console=0)
+const recent = []; // what came over the bus lately, newest first
+world.on('*', (e) => { recent.unshift({ 时间: +(performance.now() / 1000).toFixed(1), ...e }); recent.length = Math.min(recent.length, 40); });
+const gearIds = () => [...world.items.values()].filter((d) => d.kind === 'gear').map((d) => [d.id, `${d.name}（${d.id}）`]);
+const con = consoleOn({ search: location.search, hash: location.hash, build, debug: hud.ui.debug, store }) ? createConsole({
+  sources: [
+    // the save: what is kept (money, bag, what is worn, flags, bounties, kept numbers like wanted and night, the places);
+    // what is worn goes on and off through the equip, so the fight follows
+    { id: 'state', name: '存档', get: () => world.state, depth: 4, set: (path, text) => (path[0] === 'equip' && path.length === 2 ? wearIn(world, path[1], text) : undefined) },
+    { id: 'hero', name: '主角', get: () => ({ 战斗: cb.hero, 位置: ch.feet, 速度: ch.vel, 朝向: ch.yaw, 状态: ch.mode }), depth: 3, skip: ['ch', 'col', 'collider', 'body'] },
+    { id: 'move', name: '移动手感', get: () => ch.T },
+    { id: 'fight', name: '战斗参数', get: () => cb.C },
+    { id: 'camera', name: '镜头', get: () => cam.C },
+    { id: 'foes', name: '敌人', get: () => Object.fromEntries(cb.foes.map((f) => [f.id, f])), depth: 2, skip: ['ch', 'col', 'collider', 'body', 'path', 'seen'] },
+    { id: 'mods', name: '模块', get: () => Object.fromEntries(mods.map((m) => [m.id, m.readout?.() ?? {}])), readOnly: true, depth: 3 },
+    { id: 'mechs', name: '机关', get: () => mx.readout(), readOnly: true },
+    { id: 'items', name: '物品表', get: () => Object.fromEntries(world.items), depth: 3 },
+    { id: 'events', name: '最近事件', get: () => recent, readOnly: true, depth: 2 },
+    { id: 'ui', name: '界面', get: () => hud.ui, depth: 2 },
+  ],
+  actions: [
+    { id: 'give', name: '给', fields: [{ key: 'id', label: '物品', options: () => [...world.items.values()].map((d) => [d.id, `${d.name}（${d.id}）`]) }, { key: 'n', label: '几个', value: 1 }],
+      run: ({ id, n }) => (world.bag.give(id, Math.max(1, Number(n) || 1)) ? `给了 ${world.items.get(id)?.name}` : '没给成：背包满了') },
+    { id: 'wear', name: '穿上', fields: [{ key: 'id', label: '装备', options: gearIds }],
+      run: ({ id }) => { const d = world.items.get(id); const why = d ? wearIn(world, d.slot, id) : '没有这件'; return why ? `没穿上：${why}` : `穿上了 ${d.name}`; } },
+    { id: 'strip', name: '全脱了', run: () => { for (const sl of Object.keys(world.state.equip)) wearIn(world, sl, ''); return '全脱了，手里空的'; } },
+    { id: 'heal', name: '回满', run: () => { const H = cb.hero; H.hp = H.hpMax; H.stamina = H.staminaMax; return '血和体力满了'; } },
+    { id: 'gold', name: '加钱', fields: [{ key: 'n', label: '多少', value: 100 }], run: ({ n }) => { world.state.wallet.gold = Math.max(0, (world.state.wallet.gold || 0) + (Number(n) || 0)); return `钱 ${world.state.wallet.gold}`; } },
+    { id: 'pause', name: '暂停/继续', run: () => { flags.暂停 = !flags.暂停; return flags.暂停 ? '暂停了' : '继续'; } },
+    { id: 'go', name: '传送', fields: [{ key: 'at', label: 'x y z' }], run: ({ at }) => { const p = String(at).split(/[\s,，]+/).filter(Boolean).map(Number); if (p.length !== 3 || !p.every(Number.isFinite)) return '不行：要三个数 x y z'; goTo({ at: p, yaw: ch.yaw }); return `到了 ${p.join(' ')}`; } },
+    // what needs the level built again (night or day, a changed save): saved, and the page loads again
+    { id: 'night', name: '换成夜里', run: () => { world.state.stats.raid = 1; leave(location.hash.slice(1)); return '存好了，重新进入夜里'; } },
+    { id: 'day', name: '换成白天', run: () => { delete world.state.stats.raid; leave(location.hash.slice(1)); return '存好了，重新进入白天'; } },
+    { id: 'reload', name: '存档并重进', run: () => { leave(location.hash.slice(1)); return '存好了，重新进入'; } },
+    { id: 'feel', name: '手感面板', run: () => { feel.toggle(); return ''; } },
+  ],
+}) : null;
 const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
 const viewAt = params.get('view') || tripQ.get('view') || (tried && !saved.meta ? tried.view : null); // a try opens where its gameplay is, the first time
@@ -256,7 +296,7 @@ function frame(now) {
     if (k === 'Quote') wb.assets();
     if (k === 'KeyH') hud.toggleHelp();
     if ((k === 'Escape' && !choosing() && !mapView?.open) || k === 'Tab' || k === 'Pad9') hud.toggleMenu();
-    if (k === 'Backquote') feel.toggle();
+    if (k === 'Backquote') { if (con) con.toggle(); else feel.toggle(); }
     const m = /^Digit(\d)$/.exec(k);
     if (m) { if (choosing()) cardsMod.choose(Number(m[1]) - 1); else goTo(hud.ids[(Number(m[1]) + 9) % 10]); }
     if (k === 'Escape' && choosing()) cardsMod.cancel();
@@ -418,6 +458,7 @@ function frame(now) {
     mapView.update({ feet, yaw: ch.yaw, camYaw: cam.yaw, next, spots, foes });
   }
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
+  con?.frame(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

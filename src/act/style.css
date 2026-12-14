@@ -319,3 +319,30 @@ body.talking .quiet { opacity: 0; }
 .legend { position: fixed; right: 10px; top: 50%; transform: translateY(-50%); background: rgba(24, 28, 34, 0.78); color: #eef1f4; border-radius: 10px; padding: 8px 10px; font: 12px/1.5 system-ui, sans-serif; pointer-events: none; max-width: 220px; }
 .legend .row { display: flex; align-items: center; gap: 7px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; border: 1px solid rgba(255,255,255,0.35); }
+
+/* the test console (console.js): one panel, the same on a computer and a phone */
+.console-btn { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 40; border: 0; border-radius: 8px; padding: 6px 12px; font: 700 14px/1 system-ui, sans-serif; background: rgba(30, 36, 44, 0.72); color: #fff; cursor: pointer; pointer-events: auto; }
+.console-btn.on { background: #2f6fb3; }
+.console { position: fixed; top: 40px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100vw - 12px)); max-height: calc(100% - 48px); overflow-y: auto; z-index: 40; pointer-events: auto;
+  background: rgba(250, 251, 252, 0.97); color: #1d232a; border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); font: 13px/1.35 system-ui, sans-serif; padding: 8px; box-sizing: border-box; -webkit-overflow-scrolling: touch; }
+.console[hidden] { display: none; }
+.console button { border: 0; border-radius: 6px; padding: 6px 9px; background: #e4e9ee; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
+.console button.on { background: #2f6fb3; color: #fff; }
+.console input, .console select { font: inherit; font-size: 14px; border: 1px solid #c9d1d9; border-radius: 5px; padding: 4px 6px; background: #fff; color: inherit; min-width: 0; }
+.console-head { display: flex; gap: 6px; align-items: center; position: sticky; top: -8px; background: inherit; padding: 2px 0 6px; z-index: 1; }
+.console-find { flex: 1; }
+.console-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.console-acts { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; border-bottom: 1px solid #dde3e8; padding-bottom: 6px; }
+.console-act { display: flex; gap: 4px; align-items: center; }
+.console-act select { flex: 1; }
+.console-act input { width: 70px; }
+.console-say { min-height: 1.3em; color: #2b6a3c; font-weight: 600; margin: 2px 0 4px; }
+.console-say.bad { color: #b2382c; }
+.console-row { display: flex; gap: 6px; align-items: center; padding: 2px 4px; border-bottom: 1px solid #eef1f4; }
+.console-key { flex: 0 0 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4a545e; }
+.console-row.k-object .console-key, .console-row.k-array .console-key { font-weight: 700; color: #1d232a; }
+.console-val { flex: 1; overflow-wrap: anywhere; }
+input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
+.console-empty { color: #6a737d; padding: 6px; }
+.console-add { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; border-top: 1px solid #dde3e8; padding-top: 6px; }
+.console-add input:first-child { flex: 1 1 100%; }
