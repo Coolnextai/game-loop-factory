@@ -1,7 +1,7 @@
 {
   "name": "game-loop-factory",
   "version": "0.1.0",
-  "description": "Game Loop Factory (glf): wish for a game in one sentence; a model writes its world and rules, a fixed engine runs it as a 3D browser game, checks play it in a sandbox, and the next wish changes it.",
+  "description": "玩法工坊 (Game Loop Factory): gameplay fused on an action-adventure base runtime (src/act); say a game in one sentence, play it, change it in chat. The older path where a model writes rule code is kept in archive/.",
   "type": "module",
   "license": "Apache-2.0",
   "bin": {
@@ -12,7 +12,8 @@
   },
   "scripts": {
     "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
-    "selftest": "node bin/glf.js doctor && node --test --test-concurrency=1 \"test/*.test.js\""
+    "test:archive": "node --test --test-concurrency=1 \"archive/test/*.test.js\"",
+    "selftest": "node bin/glf.js doctor && npm test && npm run test:archive"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

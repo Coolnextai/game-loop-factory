@@ -14,10 +14,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import R from '@dimforge/rapier3d-compat';
 import { createDeepSeekProvider } from '../src/providers/deepseek.js';
-import { buildDungeon } from '../src/act/dungeon.js';
-import { specSystem, SPEC_SCHEMA, firstPrompt, fixPrompt, judgeSpec } from '../src/act/specgen.js';
-import { makeScene, run } from '../src/act/sim.js';
-import { playPlan } from '../src/act/dungeonbot.js';
+import { buildDungeon } from '../../src/act/dungeon.js';
+import { specSystem, SPEC_SCHEMA, firstPrompt, fixPrompt, judgeSpec } from '../../src/act/specgen.js';
+import { makeScene, run } from '../../src/act/sim.js';
+import { playPlan } from '../../src/act/dungeonbot.js';
 
 const args = process.argv.slice(2);
 const out = args[0];
@@ -29,7 +29,7 @@ await fs.mkdir(out, { recursive: true });
 await R.init();
 
 const set = JSON.parse(await fs.readFile(new URL('../bench/set.json', import.meta.url), 'utf8'));
-const example = await Promise.all(['dungeon-1', 'rogue-1'].map(async (n) => JSON.parse(await fs.readFile(new URL(`../src/act/levels/${n}.json`, import.meta.url), 'utf8'))));
+const example = await Promise.all(['dungeon-1', 'rogue-1'].map(async (n) => JSON.parse(await fs.readFile(new URL(`../../src/act/levels/${n}.json`, import.meta.url), 'utf8'))));
 
 const SYSTEM = specSystem(example);
 

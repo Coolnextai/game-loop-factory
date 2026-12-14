@@ -22,7 +22,7 @@
 ## 质量门（每一项都一样，docs/21 第 5 节）
 
 1. 测试要测真结果：真打出来的伤害、真走得到的终点、真存得住的存档，而不只是数字对。
-2. `npm test` 全过（里面包括计划检查）；改了 `src/act` 还要跑 `node bin/glf.js act check`。
+2. `npm test` 全过（只跑主线，里面包括计划检查）；改了 `src/act` 还要跑 `node bin/glf.js act check`；动了 `archive/` 或 `package.json` 的依赖，再跑 `npm run test:archive`。
 3. 不退步：已有的地牢和生成记录的重放都还能走通。
 4. 提交说明以工作项编号开头（`W2.3: …`）。同一个提交里更新 `docs/plan.json` 的状态和 `note`，并跑 `node scripts/plan.mjs --write`（它同时重新生成 `docs/现在.md` 和 `docs/21` 的计划表；新文档要在 `plan.json` 的 `entry` 里归为现行或历史，否则测试不过）。做完一项时跑 `node scripts/plan.mjs --log W2.3`，记下这一项用了多久、花了多少（不给数字就按提交时间和 `plan.rate` 估，标成估算；知道真实用量就写 `--log W2.3 分钟 美元`）。
 5. 改了 `src/act`，main、平台、claude.ai 组件三处要同步，流程见 `docs/14` 第 11 节。

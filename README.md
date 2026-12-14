@@ -69,7 +69,7 @@ node bin/glf.js act check     # 改完以后跑一遍：测试、能力表、打
 
 - **接手先看** [docs/现在.md](docs/现在.md)（在哪一步、等什么、读哪几篇）和 [CLAUDE.md](CLAUDE.md)（每次会话的规矩），再运行 `node scripts/plan.mjs`。
 - **改底座**：怎么接着改、检查、发布，见 [docs/14](docs/14-白模运行时.md) 第 11 节。改完跑 `node bin/glf.js act check`。
-- **测试**：`npm test`，全部离线，不需要 key。
+- **测试**：`npm test` 跑主线，`npm run test:archive` 跑存档那条路，全部离线，不需要 key。
 - **一个系统怎样才算做完**：见 `docs/20` 第 6.3 节，包括数据格式、运行时、面板、无头测试、平台演示、教给模型、10 句愿望试跑、人试玩。
 
 ## 目录
@@ -80,12 +80,13 @@ src/act/                   主线：动作底座（白模运行时：物理、�
                            守城、捉精灵、选卡、投资建房、人物、钩索、潮水……）、关卡（levels/：海盗岛、测试场、营地、地牢）
 src/act/specgen.js         一句话 → 地牢说明的提示词和检查，平台和脚本共用
 platform/                  玩法工坊（静态网站）
-scripts/                   打包、页面检查、截图、生成试验；platform-build.mjs 拼出平台网站
+scripts/                   打包、页面检查、截图、无浏览器画图、计划表；platform-build.mjs 拼出平台网站
 docs/                      路线和设计文档；docs/data/ 是试验数据和对照表；docs/reference/ 是人提供的参考资料
-test/                      测试
-bin/glf.js                 命令行（act、act check、act bundle，以及存档那条路的命令）
+test/                      主线的测试（npm test）
+bin/glf.js                 命令行：glf act … 是主线，别的命令转给存档里的 archive/bin/glf.js
 playfold/                  用户 12-14 加进来的 Playfold 6.0 创作台（独立项目，自己的构建和测试）：新的面板界面，后续可能接入主线
-src/ examples/ templates/  其余目录是存档那条路（模型写规则代码）的代码和范例；逐个文件夹见 docs/现在.md 的"代码在哪"
+archive/                   存档：模型写规则代码那条路（许愿、评测、迭代、基准、旧引擎、范例、模板），保持原来的结构，
+                           命令照样能用，测试用 npm run test:archive 跑
 ```
 
 ## 文档
@@ -97,4 +98,4 @@ src/ examples/ templates/  其余目录是存档那条路（模型写规则代�
 - 代码：Apache-2.0，全文见 [LICENSE](LICENSE)。
 - three.js 为 MIT，Rapier（`@dimforge/rapier3d-compat`）为 Apache-2.0，随构建一起分发。
 - 动作片段（`src/act/anim/ual.json`）取自 Quaternius 的 Universal Animation Library 1 和 2，CC0 1.0。
-- `examples/wishes` 里的游戏内容由模型生成，随仓库一起提供。
+- `archive/examples/wishes` 里的游戏内容由模型生成，随仓库一起提供。
