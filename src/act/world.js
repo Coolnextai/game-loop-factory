@@ -38,7 +38,7 @@
 //   quests      { person, name, quests }          a talk with a person who has bounties ends (quests.js)
 //   quest       { id, state }                     a bounty taken, ready, back to active, turned in (quests.js)
 // Anything may also emit its own (emit(type, fields)).
-import { itemTable, createBag, createEquip, BASE_START } from './items.js';
+import { itemTable, createBag, createEquip } from './items.js';
 import { createModifiers } from './modifiers.js';
 import { createLoot } from './loot.js';
 import { createQuests, checkQuests } from './quests.js';
@@ -64,7 +64,7 @@ export function startMeta(spec = {}) {
   const m = emptyMeta(); const s = spec.start || {};
   m.wallet.gold = s.gold || 0;
   m.bag = (s.bag || []).map((x) => ({ item: x.item, n: x.n || 1 }));
-  Object.assign(m.equip, BASE_START.equip, s.equip || {}); // the base's sword unless the level says another weapon (or none: null) Object.assign(m.flags, s.flags || {}); Object.assign(m.stats, s.stats || {});
+  Object.assign(m.equip, s.equip || {}); Object.assign(m.flags, s.flags || {}); Object.assign(m.stats, s.stats || {});
   return m;
 }
 
