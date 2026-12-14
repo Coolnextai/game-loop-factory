@@ -293,6 +293,7 @@ export function createFigure(lib, opts = {}) {
     const air = ['jump', 'fall'].includes(anim.pose);
     switch (f.pose) {
       case 'swing': case 'heavy': {
+        if (f.form === 'thrust') return thrust(f, p);
         if (!f.anim || !lib.clips[f.anim]) return '';
         const t = blowTime(f);
         st.blowEnd = { name: f.anim, t };
@@ -306,6 +307,8 @@ export function createFigure(lib, opts = {}) {
         return `blow:${f.anim}:${f.step}`;
       }
       case 'charge': {
+        // a thrusting weapon holds the thrust drawn back (SC.16), trembling as the charge fills
+        if (f.form === 'thrust') { const key = thrust({ phase: 'windup', u: 1, step: 0 }, p); shake(p, f.k ?? 0, f.k >= 1 ? 2.5 : 1); return `charge:${key}`; }
         const Tm = blowTimes(lib, 'Sword_Attack');
         sample(clip('Sword_Attack'), Tm.t1 - 0.1, a1);
         shake(a1, f.k ?? 0, f.k >= 1 ? 2.5 : 1);
@@ -338,6 +341,40 @@ export function createFigure(lib, opts = {}) {
     }
   }
 
+  // ---------------------------------------------------------------- a thrust, posed by code (SC.16)
+  // A blow with form 'thrust' has no clip: over the legs' own pose the right fist (at the butt) draws back to the
+  // hip in the windup, drives forward along the line in the blow and comes back in the recovery; the weapon points
+  // along the line, the left hand rides the shaft (twoHands), the chest turns into it and leans after it. The line
+  // is level, or pitched (f.pitch, degrees: below 0 down, as a stab from the air); a lifting thrust (f.lift, 挑)
+  // brings the tip up as it ends. Any weapon gets the same thrust: its numbers come from the blow, not the weapon.
+  const dir = new THREE.Vector3(); const hand = new THREE.Vector3();
+  function thrustAt(f) {
+    const u = clamp(f.u ?? 0, 0, 1);
+    // k: how far out the fist is (0 the guard, below 0 drawn back, 1 all the way out)
+    const k = f.phase === 'windup' ? -0.35 * ease(u) : f.phase === 'active' ? -0.35 + 1.35 * (1 - (1 - u) ** 2) : 1 - ease(u);
+    let pitch = (f.pitch || 0) * Math.PI / 180;
+    if (f.lift) pitch += (f.phase === 'recover' ? ease(u) : f.phase === 'active' ? 0.25 * u : 0) * 0.95;
+    return { k, pitch };
+  }
+  function thrust(f, p) {
+    const { k, pitch } = thrustAt(f);
+    const out = Math.max(0, k);
+    fk(p);
+    // the chest: turned back with the fist drawn, the right shoulder forward with it out; leaning after it
+    for (const b of ['spine_01', 'spine_02']) { turn(p, I[b], ry.setFromAxisAngle(UP, 0.22 * k)); fk(p); }
+    if (out > 0) { turn(p, I.spine_01, rx.setFromAxisAngle(v2.set(1, 0, 0), 0.14 * out)); fk(p); }
+    // the line: ahead (+z), pitched
+    dir.set(0, Math.sin(pitch), Math.cos(pitch));
+    // the fist: below the right shoulder and in toward the middle at the guard, out along the line with the blow
+    hand.copy(Wp[I.upperarm_r]).add(v1.set(0.1, -0.3 + 0.16 * out, 0.2)).addScaledVector(dir, 0.4 * k);
+    twoBone(p, I.upperarm_r, I.lowerarm_r, I.hand_r, hand);
+    fk(p);
+    // the weapon along the line
+    v1.copy(GRIP_AX).applyQuaternion(Wq[I.hand_r]);
+    turn(p, I.hand_r, q1.setFromUnitVectors(v1, dir));
+    return `thrust:${f.step}`;
+  }
+
   function shake(p, k, amp = 1) {
     // small fast tremble on the arms: the strain of holding a blow back
     const w = Math.sin(st.time * 55) * 0.02 * amp * clamp(k, 0, 1);
@@ -348,6 +385,7 @@ export function createFigure(lib, opts = {}) {
 
   const fadeOf = (key, prev) => {
     if (key.startsWith('blow:')) return prev.startsWith('blow:') ? 0.09 : 0.07;
+    if (key.startsWith('thrust:')) return prev.startsWith('thrust:') ? 0.02 : 0.07;
     if (key.startsWith('hurt') || key === 'block') return 0.05;
     if (key === 'roll') return 0.06;
     if (key === 'land' || key === 'landHard') return 0.06;
@@ -479,6 +517,7 @@ export function createFigure(lib, opts = {}) {
   // a weapon held in two hands (gear.js sets rig.grip2: how far along it from the right fist): while it is
   // drawn and the hands are free (not climbing, swimming, rolling, down), the left arm reaches the grip
   const GRIP_AX = new THREE.Vector3(...GRIP.axis); const grip = new THREE.Vector3();
+  fk(rest); const ARM_L = Wp[I.lowerarm_l].distanceTo(Wp[I.upperarm_l]) + Wp[I.hand_l].distanceTo(Wp[I.lowerarm_l]);
   const BUSY = new Set(['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'swim', 'dive', 'pull', 'push', 'ledge']);
   function twoHands(anim, p, dt) {
     const fp = anim.fight?.pose;
@@ -487,7 +526,12 @@ export function createFigure(lib, opts = {}) {
     if (st.two < 0.02) return;
     fk(p);
     const hr = I.hand_r; const hl = I.hand_l;
-    grip.copy(GRIP_AX).applyQuaternion(Wq[hr]).multiplyScalar(rig.grip2).add(Wp[hr]);
+    // in a thrust the front hand slides along the shaft (SC.16): as far up it as grip2, or as far as the left arm
+    // reaches (the drive takes the right fist out past where the left could follow at grip2)
+    const ax = v2.copy(GRIP_AX).applyQuaternion(Wq[hr]); const sh = Wp[I.upperarm_l];
+    let along = rig.grip2;
+    if (anim.fight?.form === 'thrust') for (; along > 0.08; along -= 0.02) if (grip.copy(ax).multiplyScalar(along).add(Wp[hr]).distanceTo(sh) <= ARM_L * 0.97) break;
+    grip.copy(ax).multiplyScalar(along).add(Wp[hr]);
     Tg.copy(Wp[hl]).lerp(grip, st.two);
     twoBone(p, I.upperarm_l, I.lowerarm_l, hl, Tg);
     fk(p);

@@ -3,7 +3,7 @@
 // anim.fight), so what the bench shows is what the game plays. The blows use
 // the game's own numbers (combat.js), with the phases marked for the scrubber.
 // The last group is the library's clips as they were recorded.
-import { WEAPON, FOES, COMBAT } from './combat.js';
+import { WEAPON, WEAPONS, FOES, COMBAT } from './combat.js';
 
 const calm = (pose, speed = 0, extra = {}) => ({
   pose, speed, t: 0, dist: 0, acc: 0, turn: 0, k: 0, below: 9, impact: 0, jumpT: 99, fwd: speed, lat: 0, slopeAlong: 0,
@@ -16,7 +16,7 @@ function blow(spec, t, step = 0, extra = {}) {
   if (t < 0 || t >= W + A + R) return null;
   const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / R];
   const drawing = spec.draw && phase === 'windup' && t < W * 0.5 ? Math.max(0.001, t / (W * 0.5)) : 0;
-  return { pose: spec.heavyBlow ? 'heavy' : 'swing', swing: spec.swing, phase, u, step, air: !!spec.air, dash: !!spec.dash, drawing, anim: spec.anim, animFrom: spec.animFrom, w: [W, A, R], ...extra };
+  return { pose: spec.heavyBlow ? 'heavy' : 'swing', swing: spec.swing, form: spec.form, pitch: spec.pitch, lift: !!spec.lift, phase, u, step, air: !!spec.air, dash: !!spec.dash, drawing, anim: spec.anim, animFrom: spec.animFrom, w: [W, A, R], ...extra };
 }
 const phasesOf = (spec, t0 = 0) => [
   [t0, t0 + spec.windup, 'windup'], [t0 + spec.windup, t0 + spec.windup + spec.active, 'active'],
@@ -39,6 +39,50 @@ const C3 = WEAPON.combo; const startAt = [0];
 for (let i = 1; i < 3; i++) startAt.push(startAt[i - 1] + C3[i - 1].windup + C3[i - 1].active + 0.06);
 const heavy = { ...WEAPON.heavy, heavyBlow: true };
 const brute = FOES.brute.attacks[0]; const sk = FOES.skirmisher.attacks;
+
+function spearMoves() {
+  const S = WEAPONS.spear; const sc = S.combo; const at = [0];
+  for (let i = 1; i < sc.length; i++) at.push(at[i - 1] + sc[i - 1].windup + sc[i - 1].active + 0.06);
+  const hv = { ...S.heavy, heavyBlow: true };
+  const g = '长枪'; const wear = 'spear';
+  return [
+    {
+      id: 'spear-combo', group: g, wear, name: '三连刺', dur: at[2] + total(sc[2]) + 1.2,
+      phases: sc.flatMap((s, i) => phasesOf(s, at[i])).filter(([a], i, all) => !all[i + 1] || all[i + 1][0] >= a),
+      at(t) {
+        let f = null;
+        for (let i = sc.length - 1; i >= 0 && !f; i--) if (t >= at[i]) f = blow(sc[i], t - at[i], i);
+        return calm('idle', 0, { t, fight: f || ready });
+      },
+    },
+    {
+      id: 'spear-heavy', group: g, wear, name: '蓄力挑', dur: 0.9 + total(hv) + 1.2, phases: [[0, 0.9, 'charge'], ...phasesOf(hv, 0.9)],
+      at(t) {
+        if (t < 0.9) return calm('idle', 0, { t, fight: { pose: 'charge', form: 'thrust', k: Math.max(0, (t + COMBAT.chargeAfter - COMBAT.chargeMin) / (COMBAT.chargeMax - COMBAT.chargeMin)) } });
+        return calm('idle', 0, { t, fight: blow(hv, t - 0.9) || ready });
+      },
+    },
+    {
+      id: 'spear-dash', group: g, wear, name: '冲刺刺', dur: 0.6 + total(S.dash) + 1.2, phases: phasesOf(S.dash, 0.6),
+      at(t) {
+        if (t < 0.6) return calm('run', 6, { t });
+        const f = blow(S.dash, t - 0.6);
+        const sp = f ? Math.max(0, 6 * (1 - Math.max(0, t - 0.6 - S.dash.windup) / 0.3)) : 0;
+        return calm(sp > 3.3 ? 'run' : sp > 0.2 ? 'walk' : 'idle', sp, { t, fight: f || ready });
+      },
+    },
+    {
+      id: 'spear-air', group: g, wear, name: '跳起下刺', dur: 2, phases: phasesOf(S.air, 0.2),
+      at(t) {
+        const f = blow(S.air, t - 0.2);
+        if (t < 0.3) return calm('jump', 0, { t, jumpT: t, fight: f || ready });
+        if (t < 0.75) return calm('fall', 0, { t, below: 1.5 * (0.75 - t) / 0.45, fight: f || ready });
+        if (t < 0.95) return calm('land', 0, { t, impact: 7, fight: f || ready });
+        return calm('idle', 0, { t, fight: f || ready });
+      },
+    },
+  ];
+}
 
 export const MOVES = [
   // on foot
@@ -130,6 +174,8 @@ export const MOVES = [
       return calm('idle', 0, { t, fight: f || ready });
     },
   },
+  // the spear (SC.16): every blow a thrust, posed by code (figure.js thrust); the bench holds a spear (wear)
+  ...spearMoves(),
   {
     id: 'roll', group: '主角出招', name: '翻滚（跑着滚）', dur: 2, phases: [[0.5, 0.5 + COMBAT.rollTime, 'roll']],
     at(t) {

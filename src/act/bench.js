@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { createFigure, blowRates } from './figure.js';
 import { MOVES, PHASE_NAMES, PHASE_COLORS } from './moves.js';
 import { FOES } from './combat.js';
+import { dressFigure } from './gear.js';
+import { LOOKS as WEAR } from './looks.js';
 
 const DT = 1 / 60;
 const LOOKS = {
@@ -91,6 +93,8 @@ export function createMoveBench({ lib, bar, onOpen, onClose }) {
   function figure(m) {
     const L = lookOf(m);
     const f = createFigure(lib, { color: L.color, scale: L.scale, weapon: m.raw ? 'blade' : L.weapon });
+    // a move made for a weapon of the gear (wear: a look of looks.js) shows it in the hand
+    if (m.wear && WEAR[m.wear]) dressFigure(f.rig).wear({ weapon: { id: m.wear, ...WEAR[m.wear] } });
     gl.scene.add(f.root);
     return f;
   }

@@ -87,3 +87,50 @@ test('a long weapon in two hands: the left hand goes to the spear while it is dr
   d.wear(wornLooks({}, items, 'cutlass'));
   assert.ok(gap(true) > held + 0.1, 'a cutlass in one hand');
 });
+
+// SC.16: a spear thrust posed by code. Over the blow the tip goes straight ahead along the line (not across, as a
+// slash would), out to the weapon's reach once the step-in is added (攻击距离按枪尖算); the left hand stays on the
+// shaft, sliding along it; the heavy one ends with the tip lifted (挑); from the air it goes down
+test('a spear thrust: the tip drives straight ahead to the reach, the left hand rides the shaft, the heavy one lifts the tip', () => {
+  const fig = createFigure(lib, { weapon: 'blade' });
+  const d = dressFigure(fig.rig);
+  const items = new Map(allItems.map((i) => [i.id, i]));
+  d.wear(wornLooks({}, items, 'spear'));
+  const tipAt = Math.max(...LOOKS.spear.parts.map((p) => p.at[1] + p.size[1] / 2));
+  const flat = () => ({ y: 0, n: [0, 1, 0] }); const DT = 1 / 60;
+  const play = (s) => {
+    const W = s.windup; const A = s.active; const R = s.recover; const out = [];
+    for (let t = 0; t < W + A + R; t += DT) {
+      const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / R];
+      fig.update({ pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'swing', swing: s.swing, form: s.form, pitch: s.pitch, lift: !!s.lift, phase, u, step: 0, w: [W, A, R] } }, DT, { pos: [0, 0, 0], yaw: 0, ground: flat });
+      fig.root.updateMatrixWorld(true);
+      const tip = new THREE.Vector3(0, tipAt, 0).applyMatrix4(d.sockets.hand.matrixWorld);
+      const r = fig.joint('hand_r'); const l = fig.joint('hand_l');
+      // the left hand's distance from the shaft's line (through the right fist, toward the tip)
+      const ax = tip.clone().sub(r).normalize(); const rl = l.clone().sub(r);
+      const off = rl.clone().sub(ax.clone().multiplyScalar(rl.dot(ax))).length();
+      out.push({ t, phase, tip, off });
+    }
+    return out;
+  };
+  const S = WEAPONS.spear;
+  // (the running thrust is left out: its step is the run it carries, not a lunge)
+  for (const s of [...S.combo, S.heavy]) {
+    const tr = play(s);
+    const far = tr.reduce((a, b) => (b.tip.z > a.tip.z ? b : a));
+    // the step-in the blow takes (combat.js actIntent): the windup's second half at lunge speed, the blow easing off
+    const step = s.lunge * s.windup / 2 + s.lunge * s.active * 0.75;
+    const reach = s.reach ?? S.reach;
+    assert.ok(Math.abs(far.tip.z + step - reach) < 0.4, `the tip out to ${(far.tip.z + step).toFixed(2)} m with the step, reach ${reach}`);
+    assert.notEqual(far.phase, 'windup', 'furthest out in the blow, not before');
+    for (const x of tr) assert.ok(Math.abs(x.tip.x) < 0.3, `straight ahead: the tip ${x.tip.x.toFixed(2)} m off the line at ${x.t.toFixed(2)} s`);
+    const back = tr.filter((x) => x.phase === 'windup').at(-1); const first = tr[0];
+    assert.ok(back.tip.z < first.tip.z - 0.05, 'drawn back before it drives');
+    for (const x of tr.filter((y) => y.phase === 'active')) assert.ok(x.off < 0.1, `the left hand on the shaft (${x.off.toFixed(2)} m off it)`);
+  }
+  const lift = play(S.heavy);
+  const out = lift.filter((x) => x.phase === 'active').at(-1); const top = lift.reduce((a, b) => (b.tip.y > a.tip.y ? b : a));
+  assert.ok(top.tip.y > out.tip.y + 0.8 && top.phase === 'recover', `挑: the tip lifts from ${out.tip.y.toFixed(2)} to ${top.tip.y.toFixed(2)} m`);
+  const down = play(S.air).filter((x) => x.phase === 'active').at(-1);
+  assert.ok(down.tip.y < 0.4, `from the air the tip goes down (${down.tip.y.toFixed(2)} m)`);
+});

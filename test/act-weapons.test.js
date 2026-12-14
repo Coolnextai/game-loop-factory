@@ -52,6 +52,35 @@ test('a spear reaches a foe at 2.8 m that a cutlass cannot', () => {
   assert.ok(dummy(b).hp < dummy(b).hpMax);
 });
 
+// SC.16: the spear thrusts. Every blow of it is a thrust (no blade clip, no slash), and a thrust hits along its line:
+// a foe beside the line, though inside the fan a slash would sweep, is missed; the same foe in line is hit
+test('every spear blow is a thrust: no slash, no clip borrowed from the blade', () => {
+  const S = WEAPONS.spear;
+  for (const [name, b] of [...S.combo.map((b, i) => [`第 ${i + 1} 下`, b]), ['重击', S.heavy], ['冲刺', S.dash], ['空中', S.air]]) {
+    assert.equal(b.form, 'thrust', `${name} is a thrust`);
+    assert.equal(b.swing, 'thrust', `${name} does not sweep`);
+    assert.equal(b.anim, undefined, `${name} plays no blade clip`);
+  }
+  assert.ok(S.heavy.lift > 0, 'the heavy one lifts (挑)');
+  assert.ok(S.air.pitch < -30, 'from the air it stabs down');
+});
+
+test('a spear thrust hits along its line: a foe 1.1 m beside it at 3 m is missed, the same foe in line is hit', () => {
+  const side = makeScene(R, { ...level(0), pieces: [level(0).pieces[0], { kind: 'foe', id: 'd', type: 'dummy', at: [1.1, 0, 3], yaw: 180 }] }, { combat: true });
+  side.cb.C.softAim = 0; // no turning toward it: the thrust goes straight ahead
+  side.world.equip.put('spear');
+  assert.ok(Math.atan2(1.1, 3) * 180 / Math.PI < WEAPONS.spear.arc / 2, 'inside the fan a slash of the same reach would sweep');
+  assert.ok(!hit(strike(side)), 'beside the line: missed');
+  const inLine = makeScene(R, { ...level(0), pieces: [level(0).pieces[0], { kind: 'foe', id: 'd', type: 'dummy', at: [0, 0, 3.15], yaw: 180 }] }, { combat: true });
+  inLine.cb.C.softAim = 0;
+  inLine.world.equip.put('spear');
+  assert.ok(hit(strike(inLine)), 'in line: hit');
+  // with the soft aim on (as played), the hero turns to the foe beside and the thrust lands
+  const aimed = makeScene(R, { ...level(0), pieces: [level(0).pieces[0], { kind: 'foe', id: 'd', type: 'dummy', at: [1.1, 0, 3], yaw: 180 }] }, { combat: true });
+  aimed.world.equip.put('spear');
+  assert.ok(hit(strike(aimed)), 'turned toward it: hit');
+});
+
 test('a musket ball lands 9 m off; while it reloads the next press is a butt strike, then it shoots again', () => {
   const sc = makeScene(R, level(9), { combat: true });
   sc.world.equip.put('musket');

@@ -8,7 +8,7 @@
 // inside a sandboxed frame (no pointer lock: drag to turn; J attacks, K guards;
 // the tide pool's water comes in, C held dives in it with the breath shown;
 // X held shows the crosshair and let go hooks across the gap by its far edge;
-// F talks to the keeper a line a press, the key handed over; ` opens the feel panel; I opens the bag, the game
+// F talks to the keeper a line a press, the key handed over; ` opens the test console, 手感 the feel panel; I opens the bag, the game
 // waits, E wears and uses, E on the pelts asks and E again throws them away, Escape closes; F through the
 // peddler's talk opens its shop: E buys a potion, E sells a pelt; on a phone the 背包 button, taps on a cell and 穿上, 关).
 // The gameplay modules are in the test field: the list switches to no other level.
@@ -19,6 +19,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
+
+
+// a tap on a cell of a panel focuses it; a tap on the focused one does its first action (panel.js, SC.8): focus only
+async function focusCell(p, text) {
+  const c = p.locator('.hud.panel .cell', { hasText: text });
+  if (!/\bon\b/.test(await c.getAttribute('class'))) { await c.tap(); await p.waitForTimeout(150); }
+}
 
 async function loadPlaywright() {
   try { return await import('playwright'); } catch { /* fall through */ }
@@ -193,7 +200,7 @@ try {
     const n0 = await p.evaluate(() => window.__act.steps); await p.waitForTimeout(500);
     check(n0 === await p.evaluate(() => window.__act.steps), `${name}: the game waits while the bag is open`);
     await shot(p, `${name}-bag`);
-    await p.locator('.hud.panel .cell', { hasText: '铁刃' }).tap(); await p.waitForTimeout(150);
+    await focusCell(p, '铁刃');
     await p.locator('.hud.panel .acts button', { hasText: '穿上' }).tap(); await p.waitForTimeout(150);
     const worn = await p.evaluate(() => [window.__act.world.state.equip.weapon, window.__act.cb.hero.dmgMul]);
     check(worn[0] === 'blade' && Math.abs(worn[1] - 1.3) < 1e-9, `${name}: a tap on the blade, then 穿上, wears it (${worn})`);
@@ -202,7 +209,7 @@ try {
     check(!(await p.locator('.hud.panel').isVisible()) && n1 > n0, `${name}: 关 closes the bag and the game goes on`);
     // a thing thrown out of the bag lands at the hero's feet as a pickup: 背包, the potion, 扔, 是
     await p.locator('.touch-btn.bag').tap(); await p.waitForTimeout(250);
-    await p.locator('.hud.panel .cell', { hasText: '回春药' }).tap(); await p.waitForTimeout(150);
+    await focusCell(p, '回春药');
     await p.locator('.hud.panel .acts button', { hasText: '扔' }).tap(); await p.waitForTimeout(150);
     await p.locator('.hud.panel button[data-yes]').tap(); await p.waitForTimeout(150);
     await p.locator('.hud.panel .x').tap(); await p.waitForTimeout(400);
@@ -362,9 +369,14 @@ try {
     const sold = await f.evaluate(() => [window.__act.world.state.wallet.gold, window.__act.world.bag.count('pelt')]);
     check(sold[0] === 14 && sold[1] === 1, `desktop frame: down to the bag, E sells a pelt for 2 (${sold})`);
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    // ` opens the test console where it is on (SC.6: the test field has it), else the feel panel; the 手感 button opens that
     await p.keyboard.press('Backquote'); await p.waitForTimeout(200);
-    check(await f.locator('.feel').isVisible(), 'desktop frame: ` opens the feel panel');
+    check(await f.locator('.console').isVisible(), 'desktop frame: ` opens the test console');
     await p.keyboard.press('Backquote'); await p.waitForTimeout(150);
+    check(!(await f.locator('.console').isVisible()), 'desktop frame: ` again closes it');
+    await f.locator('.feel-btn').click(); await p.waitForTimeout(200);
+    check(await f.locator('.feel').isVisible(), 'desktop frame: the 手感 button opens the feel panel');
+    await f.locator('.feel-btn').click(); await p.waitForTimeout(150);
     // R: the level as it starts (every module reset: the cards module with them)
     await p.keyboard.press('KeyR'); await p.waitForTimeout(300);
     const home = await f.evaluate(() => { const a = window.__act; return { at: a.ch.feet.map((v) => +v.toFixed(1)), d: Math.hypot(a.ch.feet[0] - a.level.spawn[0], a.ch.feet[2] - a.level.spawn[2]) }; });

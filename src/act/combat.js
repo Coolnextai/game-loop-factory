@@ -52,6 +52,7 @@ export const COMBAT = {
   buffer: 0.25, // a press this early still counts
   airSkid: 0.3, // s a jump attack that lands slides to a stop over (the speed it flew at)
   softAim: 4.5, softArc: 75, lockRange: 16, lockKeep: 22,
+  thrustWidth: 0.45, // a thrust hits this far either side of its line (plus the body hit)
   riposte: 2, // damage times this on a foe that is parried or staggered
   respawn: 2.6, foeVanish: 2.5, dummyUp: 1.5, // a felled foe stays gone until the level is reset (R)
   foeWindup: 1, // the foes' windups (their warning) times this: below 1 they are quicker to read
@@ -89,24 +90,27 @@ export const WEAPON = {
 };
 
 // the weapons the hero can hold (样板关 SP.10): the blade above, and gear that swaps it (items with fight.weapon).
-// A spear reaches further and thrusts in a narrow line; a musket shoots one ball, then reloads (a butt
+// A spear reaches further and thrusts along a line; a musket shoots one ball, then reloads (a butt
 // strike while it reloads).
 export const WEAPONS = {
   blade: WEAPON,
   // light: quicker blows (a shorter windup and recovery), quick to turn, a short pause on a hit
   cutlass: { ...WEAPON, name: '弯刀', combo: WEAPON.combo.map((b) => ({ ...b, windup: +(b.windup * 0.85).toFixed(3), recover: +(b.recover * 0.9).toFixed(3) })),
     feel: { stop: 0.85, move: { turnRun: 'x1.1' } } },
+  // a spear (SC.16): every blow is a thrust (form 'thrust': two hands drive it along a line and draw it back; no
+  // clip, figure.js poses it), hitting along that line out to the tip; the heavy one ends lifting the tip (挑);
+  // in the air it stabs down
   spear: {
     name: '长矛', reach: 3.1, arc: 50, stopsArrows: false,
     feel: { stop: 1.15, move: { run: 'x0.95', turnRun: 'x0.85', turnStill: 'x0.85' } }, // long: slower to turn, it bites
     combo: [
-      { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.3, lunge: 2.2, swing: 'thrust', anim: 'Sword_Dash' },
-      { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.32, lunge: 2.2, swing: 'thrust', anim: 'Sword_Dash' },
-      { dmg: 3, knock: 7, poise: 3, windup: 0.3, active: 0.14, recover: 0.45, lunge: 3.4, swing: 'spin', reach: 3.0, arc: 200, anim: 'Sword_Regular_C' },
+      { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.3, lunge: 2.2, swing: 'thrust', form: 'thrust' },
+      { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.32, lunge: 2.2, swing: 'thrust', form: 'thrust' },
+      { dmg: 3, knock: 7, poise: 3, windup: 0.3, active: 0.14, recover: 0.45, lunge: 3.4, swing: 'thrust', form: 'thrust', reach: 3.4 },
     ],
-    heavy: { dmg: 6, knock: 7, poise: 9, lift: 9, windup: 0.16, active: 0.14, recover: 0.55, lunge: 5, swing: 'thrust', reach: 3.6, arc: 40, anim: 'Sword_Dash' },
-    dash: { dmg: 4, knock: 8, poise: 3, windup: 0.14, active: 0.16, recover: 0.4, lunge: 0, swing: 'thrust', reach: 3.3, arc: 40, dash: true, anim: 'Sword_Dash' },
-    air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.4, arc: 90, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
+    heavy: { dmg: 6, knock: 7, poise: 9, lift: 9, windup: 0.16, active: 0.14, recover: 0.55, lunge: 5, swing: 'thrust', form: 'thrust', reach: 3.6 },
+    dash: { dmg: 4, knock: 8, poise: 3, windup: 0.14, active: 0.16, recover: 0.4, lunge: 0, swing: 'thrust', form: 'thrust', reach: 3.3, dash: true },
+    air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'thrust', form: 'thrust', pitch: -50, reach: 2.6, arc: 70, air: true },
     // a weapon with throw (SC.7): a held attack let go at a foe out of the heavy blow's reach (locked, or the
     // nearest in front within range) throws it instead of the heavy blow; near, it is the heavy blow; it leaves the hand
     // (the hand is bare after: combat.bare) and lies where it lands, to be picked up again (mods/things.js)
@@ -532,21 +536,28 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const spend = (f, n) => { f.stamina = Math.max(0, f.stamina - n); f.spentT = 0; };
 
   /** Does a blow from `a` (reach, arc) land on `b`? Measured from a's feet along its facing; low: how far below. */
-  function inReach(a, b, reach, arc, low = 1.2) {
+  function inReach(a, b, reach, arc, low = 1.2, line = 0) {
     const dx = b.ch.feet[0] - a.ch.feet[0]; const dz = b.ch.feet[2] - a.ch.feet[2];
     const dy = b.ch.feet[1] - a.ch.feet[1];
     const d = hyp(dx, dz);
     if (d - b.ch.T.radius > reach || dy < -low || dy > 1.8) return false;
     if (d < a.ch.T.radius + b.ch.T.radius + 0.15) return true; // body to body: always
+    if (line) return onLine(a, dx, dz, line + b.ch.T.radius);
     return Math.abs(angleTo(a.ch.yaw, Math.atan2(dx, dz))) <= (arc / 2) * DEG;
+  }
+  // a thrust (form 'thrust', SC.16) hits along its line, not in a fan: ahead of the body and at most w to either side of it
+  function onLine(a, dx, dz, w) {
+    const s = Math.sin(a.ch.yaw); const c = Math.cos(a.ch.yaw);
+    return dx * s + dz * c > 0 && Math.abs(dx * c - dz * s) <= w;
   }
 
   /** The same for a spot in the level (the near side of a wall, a switch's post). */
-  function reachesPoint(a, q, reach, arc, low = 1.2) {
+  function reachesPoint(a, q, reach, arc, low = 1.2, line = 0) {
     const dx = q[0] - a.ch.feet[0]; const dz = q[2] - a.ch.feet[2]; const dy = q[1] - a.ch.feet[1];
     const d = hyp(dx, dz);
     if (d > reach || dy < -low || dy > 1.8) return false;
     if (d < a.ch.T.radius + 0.15) return true;
+    if (line) return onLine(a, dx, dz, line);
     return Math.abs(angleTo(a.ch.yaw, Math.atan2(dx, dz))) <= (arc / 2) * DEG;
   }
   /** Nothing but the thing itself (id) between a's chest and the spot q, at chest height. */
@@ -1345,11 +1356,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (f.gone || frozen.get(f) || a?.kind !== 'swing' || swingPhase(a).phase !== 'active') continue;
       const wp = f === H ? H.wpn : WEAPON;
       const reach = a.spec.reach ?? wp.reach; const arc = a.spec.arc ?? wp.arc;
+      const line = a.spec.form === 'thrust' ? C.thrustWidth : 0;
       // a gun's blow is its ball: it flies once, then the gun reloads
       if (a.spec.shot) { if (!a.fired) { a.fired = true; fire(f, a.spec.shot, a.target); f.reloadT = wp.reload || 0; } continue; }
       for (const g of fighters) {
         if (g.side === f.side || a.hit.has(g.id) || g.gone) continue;
-        if (!inReach(f, g, reach, arc, a.spec.air ? 2.2 : 1.2) || !clearLine(f, g)) continue;
+        if (!inReach(f, g, reach, arc, a.spec.air ? 2.2 : 1.2, line) || !clearLine(f, g)) continue;
         a.hit.add(g.id);
         if (land(f, g, a.spec, f.ch.feet) === 'parry') break;
       }
@@ -1359,7 +1371,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
           const key = `mech:${s.id}`;
           if (a.hit.has(key)) continue;
           const q = s.point(f.ch.feet);
-          if (!reachesPoint(f, q, reach, arc, a.spec.air ? 2.2 : 1.2) || !clearTo(f, q, s.id)) continue;
+          if (!reachesPoint(f, q, reach, arc, a.spec.air ? 2.2 : 1.2, line) || !clearTo(f, q, s.id)) continue;
           a.hit.add(key);
           f.freeze = Math.max(f.freeze, C.hitstop);
           s.hit({ heavy: a.heavy, by: f.id });
@@ -1415,9 +1427,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         const { phase, u } = swingPhase(a); const s = a.spec;
         // drawing (0..1): the first half of the windup, where the hand goes back for the blade
         const drawing = s.draw && phase === 'windup' && a.t < s.windup * 0.5 ? Math.max(0.001, a.t / (s.windup * 0.5)) : 0;
-        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, w: [s.windup, s.active, s.recover] };
+        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, form: s.form, pitch: s.pitch, lift: !!s.lift, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, w: [s.windup, s.active, s.recover] };
       }
-      case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1) };
+      case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1), form: f === H ? H.wpn.heavy?.form : undefined };
       case 'roll': return { pose: 'roll', u: a.t / C.rollTime };
       case 'shoot': return { pose: 'draw', u: a.fired ? 1 : a.t / a.spec.windup, fired: a.fired };
       // dir: where the blow came from, against the facing (0 ahead, + to the left)
