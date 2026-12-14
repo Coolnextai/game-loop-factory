@@ -1384,8 +1384,8 @@
     {
       "stage": "SC",
       "systems": [],
-      "status": "doing",
-      "note": "12-14 做到一半：旧路线整体平移到 archive/（src、test、bin、scripts、examples、templates、bench 保持原来的相对结构，旧代码的引用不用改；一句话出地牢的试验 act-spec-trial 也挪了，改了它引 src/act 的路径）；bin/glf.js 只管 glf act …，别的命令转给 archive/bin/glf.js；npm test 只跑主线，npm run test:archive 跑存档；test/glf.test.js 测命令行的转交和 src 下只剩主线；README、交接笔记、CLAUDE.md、docs/14、18、21、存档文档和现在.md 的路径都改了。还剩：两边测试全跑一遍确认全过、合进 main。",
+      "status": "done",
+      "note": "12-14 做完：旧路线整体平移到 archive/（src、test、bin、scripts、examples、templates、bench 保持原来的相对结构，旧代码的引用不用改；一句话出地牢的试验 act-spec-trial 也挪了，改了它引 src/act 的路径）；bin/glf.js 只管 glf act …，别的命令转给 archive/bin/glf.js（glf help-old 列旧命令）；npm test 只跑主线（317 项 + 命令行 4 项，约 3 分钟，原来全部 492 项约 5 分钟），npm run test:archive 跑存档（175 项，约 2 分钟），都全过；glf init + glf eval 旧项目实跑过；README、交接笔记、CLAUDE.md、docs/14、18、21、存档文档和现在.md 的路径都改了，质量门加了\"动了 archive 或依赖就跑 test:archive\"。",
       "id": "SC.3",
       "from": "我提的，用户同意",
       "title": "旧路线（模型写规则代码、许愿、基准）挪进存档文件夹：主线测试单独跑、更快；旧路线的测试和重放照样能跑",
@@ -1397,7 +1397,13 @@
       ],
       "done": [
         "src 下只剩主线；npm test 只跑主线，旧路线有自己的一条命令且全过；glf 的旧命令照样能用"
-      ]
+      ],
+      "spent": {
+        "min": 25,
+        "usd": 6.5,
+        "est": true,
+        "how": "分钟按提交时间，美元按每小时 15.5"
+      }
     },
     {
       "stage": "SC",
