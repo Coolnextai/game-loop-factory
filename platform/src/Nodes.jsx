@@ -22,9 +22,11 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
   return {
     wish: (
       <div className="box">
-        <Title icon={<FileText />} name="愿望" sub={p.said ? '一句话加的' : p.id === 'base' ? '底座' : '玩家想玩什么'} />
+        <Title icon={<FileText />} name="愿望" sub={p.talked?.length ? `你改过 ${p.talked.length} 句` : p.said ? '一句话加的' : p.id === 'base' ? '底座' : '玩家想玩什么'} />
         <p className="brief">{p.wish}</p>
-        {p.said ? <div className="said">“{p.said}”</div> : <button type="button" className="link small" onClick={ask}>说一句改它 <ChevronRight /></button>}
+        {p.said && <div className="said">“{p.said}”</div>}
+        {p.talked?.map((t, i) => <div className="said you" key={i}>你说：“{t}”</div>)}
+        {!p.said && <button type="button" className="link small" onClick={ask}>{p.talked?.length ? '再说一句' : '说一句改它'} <ChevronRight /></button>}
       </div>
     ),
     skeleton: (
@@ -98,7 +100,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
           <Metric name="四关体检" ok={cu ? cu.pass === cu.parts.length : null} value={cu ? `${cu.pass} / ${cu.parts.length}` : '—'} sub={cu ? (cu.issues.length ? `${cu.issues.length} 个没过，读作底座缺口` : '都过') : '没有骨架'} onClick={cu ? () => go('skeleton', 'checkup') : null} />
           <Metric name="东西来处" ok={!src.homeless.length && !src.loose.length} value={`${src.n - src.homeless.length} / ${src.n}`} sub={src.homeless.length ? `${src.homeless.join('、')} 拿不到` : '每件都拿得到'} onClick={src.classes.length ? () => go('skeleton', 'sources') : null} />
           <Metric name="求解" ok={so ? (so.none ? null : so.done) : null} value={!so ? '—' : so.none ? '不用' : so.done ? `${so.steps} 步` : '卡住'} sub={!so ? '这次没跑' : so.none ? '测试场没有终点' : so.done ? '证明打得完' : (so.stuck[0] || so.problems?.[0] || '')} onClick={so && !so.none ? () => show('solve') : null} />
-          {p.changes && <Metric name="一句话加的" ok={so ? so.done && !so.problems?.length : null} value={so ? (so.problems?.length ? '没走到' : '走得到') : '—'} sub={`${p.changes.length} 处改动`} onClick={() => show('changes')} />}
+          {p.changes && <Metric name={p.talked?.length ? '一句话改的' : '一句话加的'} ok={so ? so.done && !so.problems?.length : null} value={so ? (so.problems?.length ? '没走到' : '走得到') : '—'} sub={`${p.changes.length} 处改动`} onClick={() => show('changes')} />}
         </div>
         <div className="foot">
           <span>{so?.how || '先查格式，再让求解器把整局走一遍'}</span>

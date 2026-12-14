@@ -1,6 +1,8 @@
 // The platform as one static folder (docs/18), for GitHub Pages or any static host:
 //   index.html, studio.js, studio.css   the studio (platform/src, React built with esbuild; plan SU.1)
+//   studio-remake.js                the studio's chat, in a worker (platform/src/remake.worker.js; plan SU.2)
 //   studio/data.json                the studio's canvas: the real checks and the solver run (scripts/studio-data.mjs)
+//   studio/designs.json             the design skeletons (src/act/design), for the worker to check a changed game again
 //   act/                            the whitebox runtime (glf act bundle, with three.js and Rapier) and the spec generator's words
 //   img/                            the pictures of the base and the modules (docs/img/act)
 //   gen/examples.json               the recorded generations (docs/data/rogue/run1), every round kept
@@ -23,6 +25,12 @@ const esbuild = await import('esbuild');
 await esbuild.build({
   entryPoints: [at('platform/src/main.jsx')], bundle: true, format: 'esm', minify: true, outfile: path.join(out, 'studio.js'),
   jsx: 'automatic', loader: { '.woff2': 'file' }, assetNames: 'fonts/[name]', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' },
+});
+// the studio's chat runs in a worker (plan SU.2): the model, the checks and the solver, with Rapier in it
+// (Rapier from act/vendor, the copy the game loads: one download, cached for both)
+await esbuild.build({
+  entryPoints: [at('platform/src/remake.worker.js')], bundle: true, format: 'esm', minify: true, outfile: path.join(out, 'studio-remake.js'), logLevel: 'warning',
+  plugins: [{ name: 'rapier', setup: (b) => b.onResolve({ filter: /^@dimforge\/rapier3d-compat$/ }, () => ({ path: './act/vendor/rapier/rapier.mjs', external: true })) }],
 });
 // three.js and Rapier go in the folder too (not --cdn): the site then needs no host but its own, which
 // matters where cdn.jsdelivr.net is slow or blocked (mainland China)
@@ -51,7 +59,7 @@ await fs.writeFile(path.join(out, 'gen/examples.json'), JSON.stringify(recs));
   const crypto = await import('node:crypto');
   const h = crypto.createHash('sha1');
   const walk = async (d) => { for (const e of (await fs.readdir(d, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) { const p = path.join(d, e.name); if (e.isDirectory()) await walk(p); else if (/\.(js|json|mjs)$/.test(e.name)) h.update(p).update(await fs.readFile(p)); } };
-  await walk(at('src/act')); h.update(await fs.readFile(at('scripts/studio-data.mjs')));
+  await walk(at('src/act')); h.update(await fs.readFile(at('scripts/studio-data.mjs'))); for (const f of ['project.js', 'entries.js']) h.update(await fs.readFile(at('platform/src', f)));
   const cache = at(`node_modules/.cache/studio/${h.digest('hex')}.json`);
   let text = await fs.readFile(cache, 'utf8').catch(() => null);
   if (!text) {
@@ -62,6 +70,8 @@ await fs.writeFile(path.join(out, 'gen/examples.json'), JSON.stringify(recs));
   }
   await fs.mkdir(path.join(out, 'studio'), { recursive: true });
   await fs.writeFile(path.join(out, 'studio/data.json'), text);
+  const { DESIGNS } = await import('./studio-data.mjs');
+  await fs.writeFile(path.join(out, 'studio/designs.json'), JSON.stringify(DESIGNS));
 }
 console.log(`platform: ${out} (${recs.length} recorded generations)`);
 

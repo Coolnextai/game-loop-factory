@@ -4,11 +4,12 @@
 // Playfold's machine play-testing pages (parallel runs, RSI, the fun review) are left out on purpose: whether
 // a game is fun is the player's to say (docs/20 §7, 12-10).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Check, ChevronDown, ChevronRight, CircleAlert, History, Layers, MessageSquareText, Network, PanelLeftClose, Play, Workflow, X } from 'lucide-react';
+import { ArrowUp, Check, ChevronDown, ChevronRight, CircleAlert, History, KeyRound, Layers, LoaderCircle, MessageSquareText, Network, PanelLeftClose, Play, Undo2, Workflow, X } from 'lucide-react';
 import { FlowSurface } from './FlowSurface.jsx';
 import { blocksFor } from './Nodes.jsx';
 import { Detail, PlayPage, RecordsPage, SkeletonPage } from './Pages.jsx';
 import { Btn, IconBtn, Logo } from './ui.jsx';
+import { keyStore, useChat } from './useChat.js';
 
 const PAGES = [
   { id: 'canvas', name: '创作台', icon: <Workflow /> },
@@ -16,7 +17,7 @@ const PAGES = [
   { id: 'play', name: '试玩', icon: <Play /> },
   { id: 'records', name: '记录', icon: <History /> },
 ];
-const HINTS = { model: ['加个捉精灵', '夜里改成守城', '镇子改成雪山'], words: ['货郎多卖一把铁刃', '射手血多一倍'] };
+const HINTS = { model: ['加个捉精灵', '夜里改成守城', '镇子改成雪山'] };
 
 // where the studio is, in the address: ?p=<project>&page=<page>&view=<place> (a link to it can be passed on)
 const readQuery = () => { const q = new URLSearchParams(location.search); return { p: q.get('p') || 'harbor', page: PAGES.some((x) => x.id === q.get('page')) ? q.get('page') : 'canvas', view: q.get('view') || '' }; };
@@ -40,7 +41,10 @@ export function Studio() {
   const input = useRef(null);
   useEffect(() => { fetch('studio/data.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setData).catch((e) => setFailed(String(e))); }, []);
   useEffect(() => writeQuery(state), [state]);
-  const p = useMemo(() => data?.projects.find((x) => x.id === state.p) || data?.projects[0], [data, state.p]);
+  const built = useMemo(() => data?.projects.find((x) => x.id === state.p) || data?.projects[0], [data, state.p]);
+  // the game as the chat changed it (SU.2): its canvas worked out again by the same checks; else as built
+  const chat = useChat(built);
+  const p = useMemo(() => (built && chat.live ? { ...chat.live, img: built.img, talked: chat.history.map((h) => h.text) } : built), [built, chat.live, chat.history]);
   const go = useCallback((page, section = null) => { setState((s) => ({ ...s, page })); setAt(section); setDrawer(false); }, []);
   const pick = useCallback((id) => { setState((s) => ({ ...s, p: id, view: '' })); setDetail(null); }, []);
   const setView = (view) => setState((s) => ({ ...s, view }));
@@ -84,7 +88,7 @@ export function Studio() {
         </div>
       </header>
       <div className="body">
-        {showRail && <Rail p={p} close={() => (wide ? setRail(false) : setDrawer(false))} go={go} pick={pick} input={input} drawer={!wide} />}
+        {showRail && <Rail p={p} chat={chat} close={() => (wide ? setRail(false) : setDrawer(false))} go={go} pick={pick} input={input} drawer={!wide} />}
         {!wide && drawer && <div className="drawerscrim" onClick={() => setDrawer(false)} />}
         <main className="main">
           {page === 'canvas' && (
@@ -97,7 +101,7 @@ export function Studio() {
             </>
           )}
           {page === 'skeleton' && <SkeletonPage p={p} at={at} />}
-          {page === 'play' && <PlayPage p={p} view={state.view} setView={setView} back={() => go('canvas')} />}
+          {page === 'play' && <PlayPage p={p} rev={chat.rev} view={state.view} setView={setView} back={() => go('canvas')} />}
           {page === 'records' && <RecordsPage />}
         </main>
       </div>
@@ -150,7 +154,8 @@ function producerSays(p) {
     const sk = p.skeleton;
     out.push(`我把它挂在三层循环上：${sk.loops.map((l) => `${l.short}（${l.name.split('：')[1] || l.name}）`).join('、')}。`);
   }
-  if (p.changes) out.push(`这一句改成了：${p.changes.join('；')}。`);
+  if (p.talked?.length) out.push(`你说过 ${p.talked.length} 句（${p.talked.map((t) => `“${t}”`).join('、')}），一共改了：${p.changes.join('；')}。`);
+  else if (p.changes) out.push(`这一句改成了：${p.changes.join('；')}。`);
   const main = p.modules.find((m) => m.main);
   out.push(main ? `主玩法是「${main.name}」，另外开着 ${p.modules.length - 1} 个：${p.modules.filter((m) => !m.main).map((m) => m.name).join('、')}。` : `开着 ${p.modules.length} 个玩法：${p.modules.map((m) => m.name).join('、')}。`);
   if (p.sources.n) out.push(`${p.sources.n} 件东西${p.sources.homeless.length ? `，${p.sources.homeless.join('、')} 拿不到` : '都有来处'}。`);
@@ -160,17 +165,28 @@ function producerSays(p) {
   return out;
 }
 
-function Rail({ p, close, go, pick, input, drawer }) {
+function Rail({ p, chat, close, go, pick, input, drawer }) {
   const [text, setText] = useState('');
-  const [said, setSaid] = useState([]);
-  useEffect(() => setSaid([]), [p.id]);
-  const hints = HINTS[p.chat] || [];
+  const [askKey, setAskKey] = useState(false);
+  const [keyText, setKeyText] = useState('');
+  const talk = useRef(null);
+  const hints = p.chat === 'model' ? HINTS.model : [];
+  const can = p.chat === 'model';
+  useEffect(() => { talk.current?.scrollTo({ top: talk.current.scrollHeight, behavior: 'smooth' }); }, [chat.talk.length, chat.step]);
+  useEffect(() => { if (chat.talk.at(-1)?.key) setAskKey(true); }, [chat.talk]);
   const send = (t) => {
     const v = (t ?? text).trim();
-    if (!v) return;
-    setSaid((s) => [...s, { me: v }, { them: '在这里直接改要等下一项（SU.2）接上。现在点“试玩”，在游戏里打开聊天说这一句，改法和检查是同一套。', play: true }]);
+    if (!v || chat.busy || !can) return;
+    chat.send(v);
     setText('');
   };
+  const saveKey = () => {
+    const k = keyText.trim(); if (!k) return;
+    keyStore.set(k); setKeyText(''); setAskKey(false);
+    const waiting = chat.talk.at(-1)?.key; // a sentence was waiting for the key: carry on with it
+    if (waiting) chat.send(waiting, { again: true });
+  };
+  const why = p.tag === '底座' ? '动作底座是测试场，没有一整局可以改；要改，去海盗岛或者某一种玩法里说。' : '这张图还不能用一句话改（只有海盗岛这样的营地游戏能改）；去海盗岛或者守城、捉精灵里说。';
   return (
     <aside className={`rail${drawer ? ' drawer' : ''}`}>
       <div className="railhead">
@@ -179,7 +195,7 @@ function Rail({ p, close, go, pick, input, drawer }) {
         <div className="grow" />
         <IconBtn label={drawer ? '关上' : '收起'} onClick={close}>{drawer ? <X /> : <PanelLeftClose />}</IconBtn>
       </div>
-      <div className="talk">
+      <div className="talk" ref={talk}>
         <div className="me">{p.said ? p.said : p.tag === '底座' ? '看看底座能做什么' : p.tag === '样板关' ? p.wish : `单独玩「${p.name}」`}</div>
         <div className="them">
           <small>制作人 · 按真跑的检查说</small>
@@ -188,22 +204,47 @@ function Rail({ p, close, go, pick, input, drawer }) {
         </div>
         <button type="button" className="round" onClick={() => go('play')}>
           <Check />
-          <span><b>{p.name}</b><small>{p.modules.length} 个玩法 · {p.solve?.done ? '证明打得完' : p.solve?.none ? '没有终点' : '待求解'}</small></span>
+          <span><b>{p.name}{p.talked?.length ? ` · 改过 ${p.talked.length} 句` : ''}</b><small>{p.modules.length} 个玩法 · {p.solve?.done ? '证明打得完' : p.solve?.none ? '没有终点' : '待求解'}</small></span>
           <ChevronRight />
         </button>
-        {said.map((x, i) => (x.me ? <div className="me" key={i}>{x.me}</div> : (
-          <div className="them" key={i}><small>制作人</small><p>{x.them}</p>{x.play && <button type="button" className="link" onClick={() => go('play')}>去试玩 <ChevronRight /></button>}</div>
+        {chat.talk.map((x, i) => (x.me ? <div className="me" key={i}>{x.me}</div> : (
+          <div className={`them${x.failed ? ' failed' : ''}`} key={i}>
+            <small>制作人{x.failed ? ' · 没改' : x.done ? ' · 改好了' : ''}</small>
+            {[].concat(x.them).map((l) => <p key={l}>{l}</p>)}
+            {x.cannot?.length > 0 && <p className="cannot">还做不出来：{x.cannot.join('；')}</p>}
+            {x.failed && <p className="muted">游戏没变。</p>}
+            {x.done && <p className="muted">{x.done.none ? x.done.none : x.done.done ? `检查过了，求解器走完一整局：${x.done.steps} 步打得完，加的东西都走得到。` : '求解没过。'}右边的画布和试玩已经换成改过的。</p>}
+            {x.done && <button type="button" className="link" onClick={() => go('play')}>去玩改过的 <ChevronRight /></button>}
+          </div>
         )))}
+        {chat.busy && <div className="them working"><small>制作人 · 正在改</small><p><LoaderCircle className="spin" />{chat.step}</p><p className="muted">求解器要把整局走一遍，大概半分钟到一分钟；这期间可以继续看画布。</p></div>}
       </div>
       <div className="compose">
-        {hints.length > 0 && <div className="hints">{hints.map((h) => <button type="button" key={h} onClick={() => send(h)}>{h}</button>)}</div>}
-        <div className="box-in">
-          <textarea ref={input} rows={3} value={text} placeholder="说一句想怎么改…" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
-          <div className="inrow">
-            <span>{p.chat === 'model' ? 'DeepSeek · 用你自己的 key' : p.chat ? '按词改' : '这张图不能改'}</span>
-            <IconBtn label="发送" className="send" disabled={!text.trim()} onClick={() => send()}><ArrowUp /></IconBtn>
+        {chat.history.length > 0 && !chat.busy && (
+          <div className="undo">
+            <span>已经改了 {chat.history.length} 句，最后一句“{chat.history.at(-1).text}”</span>
+            <button type="button" onClick={chat.undo}><Undo2 />撤销这一句</button>
           </div>
-        </div>
+        )}
+        {can && hints.length > 0 && <div className="hints">{hints.map((h) => <button type="button" key={h} disabled={chat.busy} onClick={() => send(h)}>{h}</button>)}</div>}
+        {askKey ? (
+          <form className="box-in key" onSubmit={(e) => { e.preventDefault(); saveKey(); }}>
+            <label><KeyRound /><input type="password" autoComplete="off" value={keyText} placeholder="DeepSeek 的 key（sk-…）" onChange={(e) => setKeyText(e.target.value)} /></label>
+            <div className="inrow">
+              <span>只存在这台设备的浏览器里，只发给 api.deepseek.com；游戏里的聊天也用它</span>
+              <Btn kind="primary" type="submit" disabled={!keyText.trim()}>存</Btn>
+              <Btn type="button" onClick={() => setAskKey(false)}>不填</Btn>
+            </div>
+          </form>
+        ) : (
+          <div className="box-in">
+            <textarea ref={input} rows={3} value={text} disabled={!can} placeholder={can ? (chat.busy ? '正在改上一句…' : '说一句想怎么改…') : why} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
+            <div className="inrow">
+              <span>{can ? <>DeepSeek · 用你自己的 key · <button type="button" className="keylink" onClick={() => setAskKey(true)}>{keyStore.get() ? '换 key' : '填 key'}</button></> : '这里不能改'}</span>
+              <IconBtn label="发送" className="send" disabled={!text.trim() || chat.busy || !can} onClick={() => send()}><ArrowUp /></IconBtn>
+            </div>
+          </div>
+        )}
         <p className="keys">Enter 发送　Shift + Enter 换行</p>
       </div>
       {p.tag !== '样板关' && <button type="button" className="toharbor" onClick={() => pick('harbor')}>回到海盗岛 <ChevronRight /></button>}

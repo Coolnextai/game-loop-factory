@@ -99,7 +99,7 @@ export function SkeletonPage({ p, at }) {
 
 // ------------------------------------------------------------------ play: the whitebox in the page
 
-export function PlayPage({ p, view, setView, back }) {
+export function PlayPage({ p, rev = 0, view, setView, back }) {
   const [n, again] = useState(0);
   const src = view ? `${p.play}${p.play.includes('?') ? '&' : '?'}view=${encodeURIComponent(view)}` : p.play;
   const frame = useRef(null);
@@ -118,7 +118,7 @@ export function PlayPage({ p, view, setView, back }) {
         <IconBtn label="重新载入" onClick={() => again((x) => x + 1)}><RotateCcw /></IconBtn>
         <a className="btn ghost" href={src} target="_blank" rel="noreferrer"><ArrowUpRight /><span>新窗口</span></a>
       </div>
-      <iframe key={`${src}#${n}`} ref={frame} className="game" src={src} title={`${p.name}：白模`} allow="fullscreen; gamepad; autoplay" />
+      <iframe key={`${src}#${n}#${rev}`} ref={frame} className="game" src={src} title={`${p.name}：白模`} allow="fullscreen; gamepad; autoplay" />
       <p className="stagehint">点一下画面再按键：WASD 走，空格跳，鼠标转镜头，J 攻击；手机上用屏上的按钮。游戏里的“菜单”能看按键。</p>
     </div>
   );

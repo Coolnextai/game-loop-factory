@@ -157,8 +157,9 @@ const chat = campSpec && !handed && store && campSpec.chat === 'model' ? createC
   key: keyStore, hint: '比如：加个捉精灵 / 夜里改成守城 / 镇子改成雪山',
   send: async (text, onStep) => {
     const e = readEdits(store, game);
-    const base = e?.game || await gameOf(home || levelName, loadLevel);
-    const r = await remakeAndKeep(RAPIER, store, game, base, e?.history || [], text, { answer: (m) => ask(keyStore.get(), m), onStep });
+    // the game as it is now: a try's game has that try's changes in it (fromGame); the model sees the levels' own names
+    const base = e?.game || await gameOf(home || levelName, (n) => fromGame(game, n));
+    const r = await remakeAndKeep(RAPIER, store, home || levelName, base, e?.history || [], text, { answer: (m) => ask(keyStore.get(), m), onStep, as: game });
     if (!r.why) again(`改好了：${r.said.join('；')}`);
     return r;
   },
