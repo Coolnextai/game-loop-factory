@@ -111,7 +111,8 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
     }
   }
   // the entry page (SC.2): every doc is either read now or history, every listed path is there, every folder
-  // of src/ is said to be the main line or the archive, and docs/现在.md is the page this plan makes
+  // of src/ and at the top is said to be the main line or the archive (and what it is), and docs/现在.md is the
+  // page this plan makes
   if (plan.entry) {
     const listed = [...plan.entry.read, ...plan.entry.history, ...plan.entry.code].map((x) => x.path);
     for (const pth of listed) if (!fs.existsSync(at(pth))) bad.push(`${NOW}：列出的 ${pth} 不存在`);
@@ -119,6 +120,8 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
       if (!listed.includes(`docs/${d}`)) bad.push(`docs/${d} 没有归类：写进 plan.json 的 entry.read（现行）或 entry.history（历史）`);
     }
     for (const d of fs.readdirSync(at('src'))) if (!listed.includes(`src/${d}`)) bad.push(`src/${d} 没说是主线还是存档：写进 plan.json 的 entry.code`);
+    const top = fs.readdirSync(at('.'), { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('.') && !['node_modules', 'src', 'docs'].includes(d.name));
+    for (const d of top) if (!listed.includes(d.name)) bad.push(`${d.name}/ 没说是什么：写进 plan.json 的 entry.code`);
     const cur = fs.existsSync(at(NOW)) ? fs.readFileSync(at(NOW), 'utf8') : '';
     if (cur !== nowPage(plan)) bad.push(`${NOW} 和 docs/plan.json 不一致：跑 node scripts/plan.mjs --write`);
   }
@@ -209,7 +212,7 @@ export function nowPage(plan) {
     '## 等用户', '', ...list(waiting(plan), (it) => `${it.id}：${it.wait}`), '',
     '## 先读这些（现行）', '', '| 文件 | 讲什么 |', '|---|---|', ...e.read.map((x) => `| ${link(x.path)} | ${x.what} |`), '',
     '## 历史（不用读，查来由时再看）', '', '| 文件 | 讲什么 |', '|---|---|', ...e.history.map((x) => `| ${link(x.path)} | ${x.what} |`), '',
-    '## 代码在哪', '', '| 位置 | 现在 | 是什么 |', '|---|---|---|', ...e.code.map((x) => `| \`${x.path}\` | ${x.live ? '主线' : '存档'} | ${x.what} |`), '',
+    '## 代码在哪', '', '| 位置 | 现在 | 是什么 |', '|---|---|---|', ...e.code.map((x) => `| \`${x.path}\` | ${x.live === true ? '主线' : x.live === false ? '存档' : x.live} | ${x.what} |`), '',
     '## 看现状的命令', '',
     '| 想知道 | 用什么 |', '|---|---|',
     '| 做到哪、正在做什么、在等用户什么、花了多少 | `node scripts/plan.mjs` |',

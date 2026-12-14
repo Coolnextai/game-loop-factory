@@ -84,6 +84,7 @@ scripts/                   打包、页面检查、截图、生成试验；platf
 docs/                      路线和设计文档；docs/data/ 是试验数据和对照表；docs/reference/ 是人提供的参考资料
 test/                      测试
 bin/glf.js                 命令行（act、act check、act bundle，以及存档那条路的命令）
+playfold/                  用户 12-14 加进来的 Playfold 6.0 创作台（独立项目，自己的构建和测试），和主线的关系待定
 src/ examples/ templates/  其余目录是存档那条路（模型写规则代码）的代码和范例；逐个文件夹见 docs/现在.md 的"代码在哪"
 ```
 
