@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
+import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
 import { bodyOf } from './bodies.js';
 import { addMechMeshes } from './mechview.js';
@@ -162,7 +163,7 @@ function barSprite(color, w = 0.9, h = 0.09) {
   return { g, set(k) { fill.scale.x = Math.max(0.001, w * k); } };
 }
 
-export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [] } = {}) {
+export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
@@ -322,6 +323,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
 
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null }); scene.add(hero.root);
+  // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
+  const dress = combat && worn ? dressFigure(hero.rig) : null;
   // the foes: a mannequin, a shadow and a health bar each
   const foes = (combat?.foes || []).map((f) => {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
@@ -358,6 +361,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const v3 = new THREE.Vector3();
   return {
     camera, scene, labels, lines,
+    /** What the hero shows worn now ({ slot: look id }), or null without gear (SC.8). */
+    shownGear: () => dress?.shown() ?? null,
     /** Where a point in the world is on the screen (css px), or null: behind the camera or off it (the F chip, SQ.1). */
     project(p) {
       v3.set(p[0], p[1], p[2]).project(camera);
@@ -456,6 +461,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       hero.root.rotation.y = ch.yaw;
       // the legs are fitted to the ground under each foot
       const ground = phys ? (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, ch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : null;
+      if (dress) dress.wear(worn());
       hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground });
       hero.root.visible = !cam.tooClose;
       if (combat) {
@@ -496,6 +502,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           if (!arrowMeshes[i]) { arrowMeshes[i] = new THREE.Mesh(arrowGeo, arrowMat); scene.add(arrowMeshes[i]); }
           const m = arrowMeshes[i]; m.visible = true;
           m.position.set(...ar.pos);
+          m.scale.z = ar.spec.thrown ? 2.8 : 1; // a thrown spear is long
           m.lookAt(ar.pos[0] + ar.vel[0], ar.pos[1] + ar.vel[1], ar.pos[2] + ar.vel[2]);
         });
         for (let i = combat.arrows.length; i < arrowMeshes.length; i++) arrowMeshes[i].visible = false;

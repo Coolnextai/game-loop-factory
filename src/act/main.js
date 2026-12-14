@@ -25,6 +25,7 @@ import { gameOf, remakeAndKeep, ask } from './remake.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
+import { wornLooks } from './looks.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { FN } from './props.js';
@@ -87,7 +88,7 @@ const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world })
 world.attach({ combat: cb, mechs: mx, mods });
 const cam = createFollowCamera(phys, { exclude: ch.collider });
 const canvas = document.getElementById('view');
-const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods });
+const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, worn: () => wornLooks(world.state.equip, world.items, cb.weapon) });
 // a level with items has a bag (I, the touch button 包, the gamepad's Back): the bag panel (panel.js)
 const hasBag = world.items.size > 0;
 const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.id === 'people' || m.id === 'cards' || m.id === 'things'), bag: hasBag });
