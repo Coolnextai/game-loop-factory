@@ -1,0 +1,109 @@
+import { type Design, scene } from './design.ts'
+import { type Game, type Entry, create, tick, dialogue, inDanger } from './world.ts'
+import { orbit, arena } from './sigilPlay.ts'
+import { goalRing } from './wind.ts'
+
+// A precondition for interpreting a preference. This tests observable game states,
+// not the player's attention, and deliberately ignores rule names and invisible counters.
+export function diverged(a: Game, b: Game) {
+  if (
+    a.screen !== b.screen ||
+    a.stage.i !== b.stage.i ||
+    a.d.hero !== b.d.hero ||
+    a.health !== b.health ||
+    a.dust !== b.dust ||
+    a.port !== b.port
+  )
+    return true
+  if (a.screen === 'won' || a.screen === 'lost') return a.result !== b.result || a.reason !== b.reason
+  if (a.screen !== 'play') return JSON.stringify(dialogue(a)) !== JSON.stringify(dialogue(b))
+  if (!!a.board !== !!b.board || !!a.flight !== !!b.flight) return true
+  if (a.board && b.board) {
+    const x = orbit(a.board),
+      y = orbit(b.board)
+    if (x.x !== y.x || x.y !== y.y || x.bits !== y.bits || x.bank !== y.bank || a.board.won !== b.board.won)
+      return true
+    const p = arena(a.board),
+      q = arena(b.board)
+    const goals = a.board.s.logic.goals
+    if (
+      p.limit !== q.limit ||
+      goals.length !== b.board.s.logic.goals.length ||
+      goals.some(k => !b.board!.s.logic.goals.includes(k))
+    )
+      return true
+    if ((goals.includes('glow') || goals.includes('exact')) && p.marks !== q.marks) return true
+    if ((goals.includes('guide') || goals.includes('cross')) && p.dock !== q.dock) return true
+    if (goals.includes('harvest') && p.need !== q.need) return true
+    return false
+  }
+  if (a.flight && b.flight) {
+    const x = a.flight,
+      y = b.flight
+    return (
+      x.pass !== y.pass ||
+      x.done !== y.done ||
+      Math.abs(x.x - y.x) > 5 ||
+      Math.abs(x.y - y.y) > 5 ||
+      x.wing.charge !== y.wing.charge ||
+      goalRing(x).radius !== goalRing(y).radius ||
+      goalRing(x).gates.some(
+        ([u, v], i) => u !== goalRing(y).gates[i]?.[0] || v !== goalRing(y).gates[i]?.[1],
+      )
+    )
+  }
+  if (
+    a.stage.verb !== b.stage.verb ||
+    a.stage.enemy !== b.stage.enemy ||
+    a.stage.split !== b.stage.split ||
+    a.stage.deep !== b.stage.deep ||
+    a.stage.required !== b.stage.required ||
+    a.beacon !== b.beacon ||
+    a.step !== b.step ||
+    a.maxhp !== b.maxhp ||
+    a.prize !== b.prize ||
+    a.carry !== b.carry ||
+    a.flame !== b.flame ||
+    a.ward !== b.ward ||
+    a.cool !== b.cool ||
+    a.follow !== b.follow ||
+    a.finish !== b.finish ||
+    a.upgrade !== b.upgrade ||
+    Math.abs(a.x - b.x) > 5 ||
+    Math.abs(a.y - b.y) > 5 ||
+    Math.abs(a.bird - b.bird) > 5 ||
+    a.until !== b.until
+  )
+    return true
+  if (a.d.signal !== b.d.signal && (inDanger(a) || inDanger(b))) return true
+  if (
+    scene(a.d, a.stage.i, a.port) !== scene(b.d, b.stage.i, b.port) ||
+    (a.d.terrain !== b.d.terrain && a.stage.deep && b.stage.deep)
+  )
+    return true
+  if (a.stage.verb === 'echo' && a.stage.marks[a.step] !== b.stage.marks[b.step]) return true
+  if (
+    a.stage.enemy !== 'none' &&
+    (inDanger(a) !== inDanger(b) || (inDanger(a) && (a.center !== b.center || a.kind !== b.kind)))
+  )
+    return true
+  return false
+}
+export function observeChange(
+  d: Design,
+  other: Design,
+  keys: number[],
+  seed: number,
+  entry: Entry = {},
+  second: Entry = entry,
+) {
+  const a = create(d, seed, entry),
+    b = create(other, seed, second)
+  if (diverged(a, b)) return true
+  for (const mask of keys) {
+    tick(a, mask)
+    tick(b, mask)
+    if (diverged(a, b)) return true
+  }
+  return false
+}

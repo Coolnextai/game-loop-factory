@@ -1,0 +1,61 @@
+{
+  "env": "145.0.7632.6",
+  "resolution": "1920x1080",
+  "results": [
+    {
+      "name": "晴空启程",
+      "clockFrames": 742,
+      "status": "won",
+      "p50": 16.7,
+      "p95": 18.6,
+      "p99": 18.6,
+      "slow": 0,
+      "cpuIssueP95": 0.6,
+      "jsHeapSamplePeak": 11466803
+    },
+    {
+      "name": "海岸赛道",
+      "clockFrames": 3195,
+      "status": "won",
+      "p50": 16.7,
+      "p95": 18.4,
+      "p99": 18.6,
+      "slow": 0,
+      "cpuIssueP95": 2.7,
+      "jsHeapSamplePeak": 10142774
+    },
+    {
+      "name": "共享能量",
+      "clockFrames": 3650,
+      "status": "won",
+      "p50": 16.7,
+      "p95": 18.5,
+      "p99": 18.6,
+      "slow": 0,
+      "cpuIssueP95": 2.5,
+      "jsHeapSamplePeak": 6024339
+    },
+    {
+      "name": "夜雨漂移",
+      "clockFrames": 3195,
+      "status": "won",
+      "p50": 16.7,
+      "p95": 17.4,
+      "p99": 18.7,
+      "slow": 0,
+      "cpuIssueP95": 2.7,
+      "jsHeapSamplePeak": 5939631
+    },
+    {
+      "name": "晴日果园",
+      "clockFrames": 277,
+      "status": "won",
+      "p50": 16.7,
+      "p95": 17.4,
+      "p99": 18.6,
+      "slow": 0,
+      "cpuIssueP95": 0.4,
+      "jsHeapSamplePeak": 5939508
+    }
+  ]
+}

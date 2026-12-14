@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+.env*
+data/
+*.sqlite*
+.DS_Store
+*.log
+*.pem
+*.key
+*.db
+*.db-*
+coverage/
+*.feedback.json
+*答卷*.json
