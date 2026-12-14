@@ -30,6 +30,7 @@
 import { createCharacter } from './controller.js';
 import { DEG } from './level.js';
 import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
+import { surfaceAt } from './props.js';
 
 export const COMBAT = {
   hp: 10, stamina: 100, regen: 45, rest: 0.6, // stamina back per second, after rest s without spending
@@ -283,10 +284,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   let time = 0;
   const heroAir = { ground: true, t: 0 }; // the hero off the ground: for how long (its landing is heard)
 
-  function makeFighter({ id, side, type, ch, def, home, homeYaw, n, room, patrol = null, wake = null, watch = false }) {
+  function makeFighter({ id, side, type, ch, def, home, homeYaw, n, room, patrol = null, wake = null, watch = false, dayWatch = false }) {
     const f = {
       id, side, type, ch, def, room, base: def, raged: false, name: def.name, phaseN: 0,
-      patrol, pi: 0, wake, watch, sus: 0, heard: null, lookT: 0, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, searchYaw: 0, spottedT: 0, dormant: !!wake,
+      patrol, pi: 0, wake, watch, dayWatch, body: false, sus: 0, heard: null, lookT: 0, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, searchYaw: 0, spottedT: 0, dormant: !!wake,
       hp: def.hp, hpMax: def.hp, poise: def.poise ?? 0, poiseMax: def.poise ?? 0, poiseT: 0, shieldT: 0,
       stamina: side === 'hero' ? C.stamina : 0, staminaMax: side === 'hero' ? C.stamina : 0, spentT: 9,
       act: null, freeze: 0, guard: false, guardT: 0, guardDown: 9,
@@ -305,7 +306,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const sc = def.scale || 1;
     const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: { radius: 0.3 * sc, height: 1.8 * sc, crouchHeight: 1.1 * sc } });
     makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
-      patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? level.phase === 'night' });
+      patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night' });
   });
   const foes = fighters.filter((f) => f.side === 'foe');
   // the harder sea (样板关 SP.17, level.harder): each round after a restart the foes have more health, hit
@@ -388,6 +389,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
    * how many heard it.
    */
   function hearAt(at, r, { steady = 0, go = false, hero = false } = {}) {
+    r *= rainy ? S.rain : 1; // the rain swallows sounds
     if (hero) cb.heroLoud = Math.max(cb.heroLoud, r);
     if (!(r > 0)) return 0;
     let n = 0;
@@ -407,6 +409,23 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     return n;
   }
   cb.noise = (at, r, o = {}) => hearAt(at, r, o);
+  const rainy = level.weather === 'storm' || level.weather === 'rain';
+  // what is under the hero's feet (props.js surfaceAt): wood is loud, sand and grass quiet, shallow water splashes
+  cb.surface = 'stone';
+  const underfoot = () => (cb.surface = surfaceAt(level, H.ch.feet, H.ch.ground));
+  // where the hero hides (props tagged hide: a bush, the hay): inside one's footprint, below its top
+  const hides = (level.props || []).filter((p) => p.tags.includes('hide') && p.kind !== 'barrels');
+  const hideAt = (p) => hides.some((h) => {
+    const y = (h.yaw || 0) * DEG; const dx = p[0] - h.at[0]; const dz = p[2] - h.at[2];
+    const lx = dx * Math.cos(y) - dz * Math.sin(y); const lz = dx * Math.sin(y) + dz * Math.cos(y);
+    return Math.abs(lx) < h.size[0] / 2 && Math.abs(lz) < h.size[2] / 2 && p[1] > h.at[1] - 0.5 && p[1] < h.at[1] + h.size[1];
+  });
+  cb.hidden = false; // the hero is in a hiding place, crouched (the screen says so)
+  // something wrong a guard can come upon (SQ.8): { id, at, kind: body | chest | door, seen: guards that saw it }
+  const clues = [];
+  /** Something that is not as it was: a chest left open, a door; a guard that sees it grows sure someone is about. */
+  cb.clue = (c) => { if (!clues.some((x) => x.id === c.id)) clues.push({ ...c, at: [...c.at], seen: new Set() }); };
+  cb.clues = clues;
   cb.heroLoud = 0; // how far the hero was heard just now (m), for the noise meter
   cb.sense = S;
   /**
@@ -422,6 +441,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     return out;
   };
+  /** By day, a guard that is sure tells those near it (not the whole place): they are after the hero too. */
+  function alertNear(f) {
+    if (f.toldNear) return;
+    f.toldNear = true;
+    for (const g of foes) if (g !== f && alive(g) && g.def.notice && !g.asleep && !g.aware && flatDist(f, g) < S.dayAlert) { g.aware = true; g.sus = 1; g.cool = Math.max(g.cool, 0.6 + g.rand()); }
+  }
   /** Raises the alarm: every guard knows where the hero is. */
   function raiseAlarm(by) {
     if (cb.alarm) return;
@@ -433,7 +458,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   // ------------------------------------------------------------ helpers
 
   const alive = (f) => !f.gone && f.act?.kind !== 'down';
-  const eye = (f) => [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height * 0.85, f.ch.feet[2]];
+  // its eyes: lower while it crouches (behind a barrel a crouching hero is out of sight, SQ.8)
+  const eye = (f) => [f.ch.feet[0], f.ch.feet[1] + (f.ch.crouch ? f.ch.T.crouchHeight : f.ch.T.height) * 0.85, f.ch.feet[2]];
   const chest = (f) => [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height * 0.6, f.ch.feet[2]];
   const flatDist = (a, b) => hyp(b.ch.feet[0] - a.ch.feet[0], b.ch.feet[2] - a.ch.feet[2]);
   function canSee(a, b) {
@@ -634,6 +660,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
           if (a.t >= C.dummyUp) { f.act = null; f.hp = f.hpMax; f.poise = f.poiseMax; }
         } else if (a.t >= C.foeVanish) {
           f.gone = true; f.goneT = 0; f.ch.collider.setEnabled(false); f.act = null; f.aware = false;
+          // a guard's body stays where it fell: another guard that comes upon it knows someone is about (SQ.8)
+          if (f.watch && !f.def.boss) { f.body = true; cb.clue({ id: `body:${f.id}`, at: f.ch.feet, kind: 'body' }); }
         }
         break;
       default: break;
@@ -883,6 +911,32 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     return null;
   }
 
+  /** A guard on watch, not after the hero, that sees something wrong (a body, a chest left open) goes to look, edgy. */
+  function noticeClues(f) {
+    if (!clues.length || f.asleep) return;
+    const ch = f.ch;
+    for (const c of clues) {
+      if (c.seen.has(f.id)) continue;
+      const to = [c.at[0] - ch.feet[0], c.at[2] - ch.feet[2]]; const d = hyp(to[0], to[1]);
+      if (d > S.clueSee * Math.max(S.clueDark, cb.lightAt(c.at)) * (f.edgyT > 0 ? S.edgyEye : 1)) continue; // a body is seen in the dark too, nearer
+      if (d > 1.5 && Math.abs(angleTo(ch.yaw, Math.atan2(to[0], to[1]))) > C.cone * DEG) continue;
+      if (!openTo(f, [c.at[0], c.at[1] + 0.4, c.at[2]])) continue;
+      c.seen.add(f.id);
+      f.sus = Math.max(f.sus, S.checkAt + 0.1); f.heard = [...c.at]; f.edgyT = S.edgy; f.suspected = true;
+      f.mind = 'look'; setMind(f, 'check', c.kind === 'body' || c.kind === 'chest' || c.kind === 'door' ? c.kind : 'clue');
+      emit('clue', { by: f.id, kind: c.kind, id: c.id });
+      if (c.kind === 'body') {
+        // a body: the others near come to look too, on their guard
+        for (const g of foes) {
+          if (g === f || !alive(g) || !g.watch || g.aware || g.asleep || flatDist(f, g) > S.clueAlert) continue;
+          c.seen.add(g.id); g.sus = Math.max(g.sus, S.checkAt + 0.05); g.heard = [...c.at]; g.edgyT = S.edgy; g.suspected = true;
+          if (g.mind !== 'check') { g.mind = 'look'; setMind(g, 'check'); }
+        }
+      }
+      return;
+    }
+  }
+
   function foeThink(f, dt) {
     const ch = f.ch; const def = f.def;
     if (f.asleep) return { move: [0, 0], drive: { vel: [0, 0] } };
@@ -897,10 +951,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       // on guard: what it sees in its cone (farther in the light, less of a crouch), what it hears
       if (!f.aware && def.notice && heroUp) {
         const rain = level.weather === 'storm' && !(cb.flash > 0) ? C.stormSeen : 1;
-        const range = def.notice * (f.seeMul || 1) * (f.edgyT > 0 ? S.edgyEye : 1) * rain * cb.lightAt(H.ch.feet) * (H.ch.crouch ? C.crouchSeen : 1);
+        const inHide = hideAt(H.ch.feet); const hid = inHide && H.ch.crouch; // in a bush, the hay (SQ.8)
+        const high = H.ch.feet[1] - ch.feet[1] > S.highUp; // up on a roof, a tree: it seldom looks up
+        const range = hid ? S.hideNear : def.notice * (f.seeMul || 1) * (f.edgyT > 0 ? S.edgyEye : 1) * rain * cb.lightAt(H.ch.feet) * (H.ch.crouch ? C.crouchSeen : 1) * (inHide ? S.hideStand : 1) * (high ? S.highSeen : 1);
         const off = Math.abs(angleTo(ch.yaw, yawH0));
         const inCone = off < C.cone * DEG;
-        const close = dist < C.nearSeen * (H.ch.crouch ? 0.6 : 1) && off < (C.behind - 5) * DEG; // at its side it feels you, not behind
+        const close = !hid && dist < C.nearSeen * (H.ch.crouch ? 0.6 : 1) && off < (C.behind - 5) * DEG; // at its side it feels you, not behind
         const seen = (close || (inCone && dist < range)) && canSee(f, H);
         const smelt = def.smell && dist < def.smell && canSee(f, H);
         if (smelt) { f.sus += dt * C.susUp * 2.5; f.heard = [...H.ch.feet]; } else if (seen) {
@@ -915,9 +971,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (f.aware && !cb.alarm) {
         f.spottedT += dt;
         if (def.bark && !f.barked) { f.barked = true; emit('bark', { by: f.id }); }
-        if (f.spottedT > (def.bark ? 0.3 : C.alarmAfter)) raiseAlarm(f);
+        if (f.spottedT > (def.bark ? 0.3 : C.alarmAfter)) { if (f.dayWatch) alertNear(f); else raiseAlarm(f); }
       }
-      if (!f.aware) f.barked = false;
+      if (!f.aware) { f.barked = false; f.toldNear = false; }
+      if (!f.aware) noticeClues(f);
     } else if (!f.aware && def.notice && heroUp && dist < def.notice && canSee(f, H)) {
       // noticing: in range and in sight; a foe that notices wakes those near it
       f.aware = true; f.cool = Math.max(f.cool, 0.4 + f.rand() * 0.6);
@@ -1183,7 +1240,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function resetFoe(f) {
     f.ch.collider.setEnabled(true);
     f.ch.teleport(f.home, f.homeYaw);
-    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0 });
+    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, body: false, toldNear: false });
     f.raged = true; rage(f, false);
     if (f.wake) sleep(f);
   }
@@ -1205,8 +1262,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     H.ch.step(heroThink(input, dt), dt);
     // what the guards hear of it (sense.js): its steps, by how it moves; a landing, by how far it fell
     cb.heroLoud = Math.max(0, cb.heroLoud - dt * 10);
-    hearAt(H.ch.feet, bodyLoud(H.ch, S), { steady: dt, hero: true });
-    if (H.ch.grounded && !heroAir.ground && heroAir.t > 0.25) hearAt(H.ch.feet, landLoud(H.ch.fell, S), { hero: true });
+    underfoot(); cb.hidden = !!H.ch.crouch && hideAt(H.ch.feet);
+    const under = S.surface[cb.surface] ?? 1;
+    hearAt(H.ch.feet, bodyLoud(H.ch, S) * (H.ch.mode === 'ground' || H.ch.mode === 'slide' ? under : 1), { steady: dt, hero: true });
+    if (H.ch.grounded && !heroAir.ground && heroAir.t > 0.25) hearAt(H.ch.feet, landLoud(H.ch.fell, S) * under, { hero: true });
     heroAir.t = H.ch.grounded ? 0 : heroAir.t + dt; heroAir.ground = H.ch.grounded;
     // drowned (controller.js): back where it comes back after being knocked down, as then
     if (H.ch.drowned) { emit('drown', { to: H.id }); respawnAll(); }
@@ -1278,7 +1337,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   function fightAnim(f) {
     const a = f.act;
-    if (f.gone) return { pose: 'gone' };
+    if (f.gone) return f.body ? { pose: 'down', u: 1 } : { pose: 'gone' };
     if (f.asleep && !a) return { pose: 'down', u: 1 }; // slumped where it stood
     if (!a) {
       if (f.guard) return { pose: 'guard', t: f.guardT };
@@ -1311,7 +1370,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   /** Foes back home, healed; revive: the felled ones too (the level as it starts). */
   /** Whether the foe with this id is down for good (a condition's { down: [...] }, rules.js). */
   cb.isDown = (id) => { const f = foes.find((x) => x.id === id); return !!f && !f.dormant && felled(f); };
-  cb.resetFoes = (revive = true) => { for (const f of foes) if (revive || !felled(f) || f.dormant) resetFoe(f); arrows.length = 0; cb.alarm = false; };
+  cb.resetFoes = (revive = true) => { for (const f of foes) if (revive || !felled(f) || f.dormant) resetFoe(f); if (revive) clues.length = 0; arrows.length = 0; cb.alarm = false; };
   /** The guards, for the screen: the most suspicious one's suspicion (0..1, 1: seen), whether the alarm is up. */
   cb.watchOut = () => {
     let sus = 0; let seen = false;

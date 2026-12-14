@@ -27,6 +27,7 @@ import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
+import { FN } from './props.js';
 import { createFeelPanel } from './feel.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
@@ -151,7 +152,18 @@ const chat = campSpec && !handed && store && campSpec.chat === 'model' ? createC
   undo: () => { const r = undoLast(store, game); if (!r.why) again(`撤销了：${r.said.join('；')}`); return r; },
   history: () => readEdits(store, game)?.history || [],
 }) : null;
-const hud = createHud(level, { onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i), device: () => input.device });
+// the whitebox's three looks (props.js): names and what things are for (B), colliders (G), the asset list's models (O)
+const assetList = fetch('assets/manifest.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+const wb = {
+  tags: () => hud.setLegend(view.setWhitebox(!view.whitebox), FN),
+  colliders: () => { flags.碰撞体 = !flags.碰撞体; view.setColliders(flags.碰撞体, phys); },
+  assets: async () => {
+    if (view.assets) { await view.setAssets(false); hud.notify('换回白模'); return; }
+    const n = await view.setAssets(true, await assetList);
+    hud.notify(n ? `换上素材清单里的模型：${n} 个（碰撞、玩法不变）` : '素材清单里还没有这一关用到的模型');
+  },
+};
+const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i), device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -174,7 +186,7 @@ if (params.get('view') || tripQ.get('view')) goTo(params.get('view') || tripQ.ge
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0 };
+const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, throw: false, flick: 0 };
 let edge = { ...NO_EDGE };
 const hookMod = mods.find((m) => m.id === 'hook');
 const peopleMod = mods.find((m) => m.id === 'people');
@@ -217,8 +229,9 @@ function frame(now) {
     if (k === 'KeyR') goHome();
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
     if (k === 'KeyP') flags.暂停 = !flags.暂停;
-    if (k === 'KeyG') { flags.碰撞体 = !flags.碰撞体; view.setColliders(flags.碰撞体, phys); }
-    if (k === 'KeyB') view.labels.visible = !view.labels.visible;
+    if (k === 'Backslash') wb.colliders();
+    if (k === 'KeyB') wb.tags();
+    if (k === 'Quote') wb.assets();
     if (k === 'KeyH') hud.toggleHelp();
     if ((k === 'Escape' && !choosing() && !mapView?.open) || k === 'Tab' || k === 'Pad9') hud.toggleMenu();
     if (k === 'Backquote') feel.toggle();
@@ -238,6 +251,7 @@ function frame(now) {
   if (inp.talkPressed) edge.talk = true;
   if (inp.powerPressed) edge.power = true;
   if (inp.slowPressed) edge.slow = true;
+  if (inp.throwPressed) edge.throw = true;
   if (inp.flick) edge.flick = inp.flick;
 
   // aiming the hook off the ground (in the air, on the line) slows time down
@@ -260,7 +274,7 @@ function frame(now) {
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay() });
+    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, throwPressed: edge.throw, aim: cam.aimRay() });
     for (const m of mods) mechEvents.push(...m.events);
     world.step();
     saver.tick();
@@ -345,6 +359,7 @@ function frame(now) {
   const cardsOut = cardsMod?.readout();
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
   if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; input.showWeapon(gun ? (H.reloadT > 0 ? '枪托' : '开枪') : '攻击', !!world.equip.spareWeapon()); }
+  input.showStone?.(mods.some((m) => m.id === 'stone'));
   if (powersMod) { const p = powersMod.readout(); input.showPowers(p.thunder && (powersMod.ready('thunder') ? 'ready' : 'have'), p.slow && (powersMod.ready('slow') ? 'ready' : 'have')); }
   const act = panel.isOpen() || chat?.isOpen() ? null : fAction(mods);
   document.body.classList.toggle('dim', panel.isOpen() || !!mapView?.open || choosing() || !!chat?.isOpen());

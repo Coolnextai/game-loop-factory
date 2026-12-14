@@ -1,0 +1,4 @@
+{
+  "about": "素材清单（props.js 白模标准）：每一种东西用哪个模型文件。换素材只改这里：model 是 assets/ 下的 glTF 文件，fit 'box' 拉伸到这种东西的真实尺寸、'height' 保持比例按高度缩放，yaw 是模型自己朝向和 +z 差几度。没写的种类就用白模。碰撞、挂点、标签和玩法都不变。",
+  "tree": { "model": "assets/tree.gltf", "fit": "box" }
+}

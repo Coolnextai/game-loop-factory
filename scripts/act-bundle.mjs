@@ -35,11 +35,11 @@ while (todo.length) {
 await fs.rm(out, { recursive: true, force: true });
 await fs.mkdir(path.join(out, 'levels'), { recursive: true });
 for (const f of files) { await fs.mkdir(path.dirname(path.join(out, f)), { recursive: true }); await fs.copyFile(path.join(SRC, f), path.join(out, f)); }
-for (const dir of ['levels', 'anim']) {
+for (const dir of ['levels', 'anim', 'assets']) {
   await fs.mkdir(path.join(out, dir), { recursive: true });
   for (const f of await fs.readdir(path.join(SRC, dir))) {
     if (dir === 'levels' && f === 'poses.json') continue; // every level (the test field, the dungeons); not the pose sheet's
-    if (f.endsWith('.json')) await fs.copyFile(path.join(SRC, dir, f), path.join(out, dir, f));
+    if (/\.(json|gltf|glb|bin|png|jpg)$/.test(f)) await fs.copyFile(path.join(SRC, dir, f), path.join(out, dir, f)); // assets: the asset list and its model files (props.js)
   }
 }
 
@@ -50,6 +50,7 @@ if (cdn) {
   const page = path.join(out, 'index.html');
   const html = (await fs.readFile(page, 'utf8'))
     .replace('./vendor/three/three.module.js', `https://cdn.jsdelivr.net/npm/three@${await version(three)}/build/three.module.js`)
+    .replace('./vendor/three-addons/', `https://cdn.jsdelivr.net/npm/three@${await version(three)}/examples/jsm/`)
     .replace('./vendor/rapier/rapier.mjs', `https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@${await version(rapier)}/dist/rapier.mjs`);
   if (html.includes('./vendor/')) throw new Error('index.html: an import still points at ./vendor/');
   await fs.writeFile(page, html);
@@ -58,6 +59,10 @@ const vendor = cdn ? [] : [
   [path.join(three, 'three.module.js'), 'vendor/three/three.module.js'],
   [path.join(three, 'three.core.js'), 'vendor/three/three.core.js'],
   [path.join(three, '..', 'LICENSE'), 'vendor/three/LICENSE'],
+  // the model loader for the asset slot (props.js), with the two helpers it imports
+  [path.join(three, '..', 'examples', 'jsm', 'loaders', 'GLTFLoader.js'), 'vendor/three-addons/loaders/GLTFLoader.js'],
+  [path.join(three, '..', 'examples', 'jsm', 'utils', 'BufferGeometryUtils.js'), 'vendor/three-addons/utils/BufferGeometryUtils.js'],
+  [path.join(three, '..', 'examples', 'jsm', 'utils', 'SkeletonUtils.js'), 'vendor/three-addons/utils/SkeletonUtils.js'],
   [path.join(rapier, 'rapier.mjs'), 'vendor/rapier/rapier.mjs'],
   [path.join(rapier, '..', 'LICENSE'), 'vendor/rapier/LICENSE'],
 ];

@@ -142,6 +142,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     events.push({ type: 'chest', id: c.id, text: drops.length ? '箱子打开了' : '箱子是空的' });
     // the lid creaks: guards near enough hear it (sense.js)
     combat?.noise?.(c.at, combat.sense?.loud.chest ?? 0, { hero: true });
+    combat?.clue?.({ id: `chest:${c.id}`, at: c.at, kind: 'chest' }); // a chest left open: a guard that sees it grows sure
     fall(c.id, drops, c.at, c.yaw, T.spread);
   }
   // foes with loot: what their table rolls lies where they fell

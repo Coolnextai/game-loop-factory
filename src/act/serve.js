@@ -10,10 +10,11 @@ const require = createRequire(import.meta.url);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOTS = [
   ['/vendor/three/', path.dirname(require.resolve('three'))],
+  ['/vendor/three-addons/', path.join(path.dirname(require.resolve('three')), '..', 'examples', 'jsm')], // the model loader (props.js asset slot)
   ['/vendor/rapier/', path.dirname(require.resolve('@dimforge/rapier3d-compat'))],
   ['/', HERE],
 ];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary' };
 
 export function serveAct({ port = 4500, host = '127.0.0.1' } = {}) {
   const server = http.createServer(async (req, res) => {

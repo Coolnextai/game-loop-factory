@@ -33,7 +33,7 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
 /**
  * Steps the scene for `seconds`; input(t, ch) returns { move: [x, z], jump, crouch, sprint, walk } and,
  * in a fight, attack, guard, roll, lock; for the modules, hook (held: aiming; let go: the shot) and
- * aimAt (the point the crosshair is on) or aim ({ from, dir }), talk (a press talks, or goes to the next line), power and slow (U / O, powers.js). The presses are worked out here. Returns a trace.
+ * aimAt (the point the crosshair is on) or aim ({ from, dir }), talk (a press talks, or goes to the next line), power and slow (U / O, powers.js), throw (G, stone.js). The presses are worked out here. Returns a trace.
  */
 export function run(sc, seconds, input = () => ({})) {
   const trace = [];
@@ -44,8 +44,8 @@ export function run(sc, seconds, input = () => ({})) {
     it.attackPressed = !!it.attack && !sc.prev.attack; it.rollPressed = !!it.roll && !sc.prev.roll; it.lockPressed = !!it.lock && !sc.prev.lock;
     it.hookPressed = !!it.hook && !sc.prev.hook; it.hookHeld = !!it.hook; it.hookReleased = !it.hook && sc.prev.hook;
     it.talkPressed = !!it.talk && !sc.prev.talk;
-    it.powerPressed = !!it.power && !sc.prev.power; it.slowPressed = !!it.slow && !sc.prev.slow;
-    sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock, hook: !!it.hook, talk: !!it.talk, power: !!it.power, slow: !!it.slow };
+    it.powerPressed = !!it.power && !sc.prev.power; it.slowPressed = !!it.slow && !sc.prev.slow; it.throwPressed = !!it.throw && !sc.prev.throw;
+    sc.prev = { jump: it.jump, crouch: it.crouch, attack: !!it.attack, roll: !!it.roll, lock: !!it.lock, hook: !!it.hook, talk: !!it.talk, power: !!it.power, slow: !!it.slow, throw: !!it.throw };
     sc.phys.step(DT);
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
     if (sc.mx) sc.mx.step(DT);

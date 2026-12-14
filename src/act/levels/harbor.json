@@ -16,6 +16,8 @@
   "hook"
  ],
  "about": "样板关：海盗岛小镇（docs/22）。外港岛：白天的小镇、灯塔悬崖、小海湾、北边仓库区和监工码头、要塞礁石；夜里从码头小船出发摸进仓库区；打下要塞后从码头尽头出海去风暴岛。?level=harbor",
+ "sense": {"watchDay": true},
+ "stones": true,
  "start": {
   "gold": 20,
   "equip": {
@@ -975,57 +977,13 @@
    "h": 7
   },
   {
-   "kind": "cyl",
+   "kind": "well",
    "id": "well",
    "at": [
     -14,
     0,
     -48
-   ],
-   "r": 1.3,
-   "h": 1.0,
-   "color": "#9a958c",
-   "ground": true
-  },
-  {
-   "kind": "cyl",
-   "at": [
-    -15.1,
-    0,
-    -48
-   ],
-   "r": 0.09,
-   "h": 2.6,
-   "color": "#4a3b2c",
-   "ground": true
-  },
-  {
-   "kind": "cyl",
-   "at": [
-    -12.9,
-    0,
-    -48
-   ],
-   "r": 0.09,
-   "h": 2.6,
-   "color": "#4a3b2c",
-   "ground": true
-  },
-  {
-   "kind": "box",
-   "id": "well-roof",
-   "at": [
-    -14,
-    2.6,
-    -48
-   ],
-   "size": [
-    3,
-    0.2,
-    1.6
-   ],
-   "color": "#7d5a4a",
-   "ground": true
+   ]
   },
   {
    "kind": "stall",
@@ -1494,7 +1452,9 @@
     0.5,
     16
    ],
-   "color": "#a88c66"
+   "color": "#a88c66",
+   "fn": "wood",
+   "surface": "wood"
   },
   {
    "kind": "box",
@@ -1508,7 +1468,8 @@
     0.9,
     16
    ],
-   "color": "#b99a72"
+   "color": "#b99a72",
+   "fn": "cover"
   },
   {
    "kind": "ship",
@@ -2014,7 +1975,8 @@
    "color": "#7a7368",
    "show": {
     "flag": "battery"
-   }
+   },
+   "fn": "wall"
   },
   {
    "ground": true,
@@ -2033,7 +1995,8 @@
    "color": "#2c2c30",
    "show": {
     "flag": "battery"
-   }
+   },
+   "fn": "wall"
   },
   {
    "kind": "gate",

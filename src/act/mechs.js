@@ -177,6 +177,8 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
     }
     const open = m.drop >= h - 1e-6;
     if (open !== !m.collider.isEnabled()) m.collider.setEnabled(!open);
+    // a door left open is something a guard notices (combat.js clue, SQ.8)
+    if (open && !m.isOpen) combat?.clue?.({ id: `door:${m.id}`, at: [m.at[0], m.at[1] - m.half[1], m.at[2]], kind: 'door' });
     m.isOpen = open;
     phys.placeBox(m.collider, [m.at[0], m.at[1] - m.drop, m.at[2]], m.half);
   }

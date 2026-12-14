@@ -27,11 +27,11 @@ const HELP = [
   [['talk'], '说话、开箱、看悬赏、买卖：走近时那东西头上会出现这个键'], [['bag'], '背包'], [['map'], '地图'], [['swap'], '换武器'],
   [['thunder', 'slow'], '大招（拿到以后）'], [['N'], '静音 / 开声音'], [['H'], '这张按键表'], [['menu'], '菜单'],
 ];
-const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '手感面板'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['G', '碰撞体线框'], ['B', '标签']];
+const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '手感面板'], ['R', '回到起点'], ['T', '慢放 ¼'], ['P / N', '暂停 / 单步'], ['\\', '碰撞体线框'], ['B', '白模：名字、用途、挂点和颜色图例'], ["'", '换上素材清单里的模型（碰撞不变）']];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onWipe = null, onChat = null, onMute = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onWipe = null, onChat = null, onMute = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -73,6 +73,13 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   if (onChat) item('chat', '说一句改游戏', onChat);
   if (onMute) item('mute', '静音 / 开声音', onMute);
   item('keys', '按键说明', () => toggleHelp());
+  // the whitebox's debug looks (props.js): names and what each thing is for, the colliders, the models from the asset list
+  if (whitebox) {
+    const wb = el('div', 'sec', list); wb.textContent = '白模';
+    item('wb', 'B 名字、用途和图例', whitebox.tags);
+    item('wb', '\\ 碰撞框', whitebox.colliders);
+    item('wb', "' 换上素材清单里的模型", whitebox.assets);
+  }
   item('dbg', '调试信息', () => toggleDebug());
   if (onWipe) {
     // two taps, so it is not done by a slip (a page inside another may not show a confirm box)
@@ -145,8 +152,15 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   let edgeK = 0; let edgeTone = 'hurt'; let alarmOn = false; let lastHp = null;
   const talkKey = () => device();
 
+  // the whitebox legend (B): what each colour means in play (props.js FN)
+  const legend = el('div', 'hud legend'); legend.hidden = true;
   const hud = {
     ids, bar, fold, ui,
+    /** Shows or hides the colour legend: fn = props.js FN ({ key: { color, name } }). */
+    setLegend(on, fn = {}) {
+      legend.hidden = !on;
+      if (on && !legend.childElementCount) for (const { color, name } of Object.values(fn)) { const r = el('div', 'row', legend); const sw = el('i', '', r); sw.style.background = color; el('span', '', r).textContent = name; }
+    },
     get screen() { return kind; },
     /** The zone element another module makes (the minimap), placed with the rest. */
     adopt(zone, e) { adopted[zone] = e; layout(); },

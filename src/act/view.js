@@ -12,6 +12,7 @@ import { DEG } from './level.js';
 import { createFigure } from './figure.js';
 import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
+import { FN, assetFor, fitModel } from './props.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 const NOHOOK = '#737c86';
@@ -219,17 +220,58 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const roomParts = new Map((level.rooms || []).flatMap((r) => [...r.roof, ...(r.upper || [])]).map((id) => [id, true]));
   const mat = (color) => { if (!mats.has(color)) mats.set(color, gridMaterial(color)); return mats.get(color); };
 
+  // a whitebox colour says what a thing means in play (props.js FN); a hand-made piece with no fn keeps its own
+  const colorOf = (s) => (s.fn && FN[s.fn] ? FN[s.fn].color : s.nohook ? NOHOOK : s.color || TAG_COLORS[s.tag] || TAG_COLORS.solid);
+  const propMeshes = new Map(); // prop id -> its parts' meshes (hidden while a model stands in for them)
+  const sways = []; // cloth that moves in the wind (ghost parts marked sway)
+  const ghostMat = new Map();
+  const shapeGeo = (s) => {
+    if (s.shape === 'box') return [new THREE.BoxGeometry(s.half[0] * 2, s.half[1] * 2, s.half[2] * 2), s.half[1]];
+    if (s.shape === 'cyl') return [new THREE.CylinderGeometry(s.r, s.r, s.h, 24), s.h / 2];
+    return [wedgeGeometry(s.size), 0];
+  };
+  const place = (m, s, y) => { m.position.set(s.at[0], s.at[1] + y, s.at[2]); m.rotation.y = s.yaw || 0; scene.add(m); if (s.prop) { if (!propMeshes.has(s.prop)) propMeshes.set(s.prop, []); propMeshes.get(s.prop).push(m); } };
   for (const s of level.solids) {
     if (s.shape === 'mesh') { scene.add(new THREE.Mesh(terrainGeometry(s, theme), gridMaterial('#ffffff', true))); continue; }
-    let geo; let y = 0;
-    if (s.shape === 'box') { geo = new THREE.BoxGeometry(s.half[0] * 2, s.half[1] * 2, s.half[2] * 2); y = s.half[1]; } else if (s.shape === 'cyl') { geo = new THREE.CylinderGeometry(s.r, s.r, s.h, 24); y = s.h / 2; } else geo = wedgeGeometry(s.size);
-    const color = s.nohook ? NOHOOK : s.color || TAG_COLORS[s.tag] || TAG_COLORS.solid;
+    const [geo, y] = shapeGeo(s);
+    const color = colorOf(s);
     const fades = roomParts.has(s.id);
     const m = new THREE.Mesh(geo, fades ? gridMaterial(color, false, true) : mat(color));
-    m.position.set(s.at[0], s.at[1] + y, s.at[2]); m.rotation.y = s.yaw || 0;
-    scene.add(m);
+    place(m, s, y);
     if (fades) roomParts.set(s.id, m);
   }
+  // volumes walked through (a bush, a canopy of cloth): see-through, so what is behind and inside shows
+  for (const s of level.ghosts || []) {
+    const [geo, y] = shapeGeo(s);
+    const color = colorOf(s);
+    if (!ghostMat.has(color)) { const gm = gridMaterial(color, false, true); gm.uniforms.alpha.value = s.fn === 'hide' ? 0.55 : 0.4; gm.depthWrite = false; gm.side = THREE.DoubleSide; ghostMat.set(color, gm); }
+    const m = new THREE.Mesh(geo, ghostMat.get(color));
+    place(m, s, y);
+    if (s.sway) { geo.translate(0, -(s.half ? s.half[1] : 0), 0); m.position.y += s.half ? s.half[1] : 0; // hangs from its top edge
+      sways.push({ m, k: (s.at[0] * 1.7 + s.at[2]) % 6.28 }); }
+  }
+  // the whitebox's own debug look (B): each prop's name and what it is for, and its sockets as dots
+  const debugTags = new THREE.Group(); debugTags.visible = false; scene.add(debugTags);
+  const TAG_NAMES = { hide: '能藏', cover: '掩体', hook: '能钩', high: '高处', act: '能互动', light: '灯', loud: '会响', ambient: '活物' };
+  const sockGeo = new THREE.SphereGeometry(0.12, 8, 6); const sockMat = new THREE.MeshBasicMaterial({ color: '#2f7fd6', depthTest: false });
+  for (const pr of level.props || []) {
+    const t = labelSprite(`${pr.name}${pr.tags.length ? ` · ${pr.tags.map((x) => TAG_NAMES[x] || x).join(' ')}` : ''}`);
+    t.scale.multiplyScalar(0.7); t.position.set(pr.at[0], pr.at[1] + pr.size[1] + 0.5, pr.at[2]); debugTags.add(t);
+    for (const at of Object.values(pr.sockets)) { const d = new THREE.Mesh(sockGeo, sockMat); d.renderOrder = 23; d.position.set(...at); debugTags.add(d); }
+  }
+  // the asset slot (props.js): a model from the asset list stands in for a prop's parts; colliders stay
+  const models = new THREE.Group(); scene.add(models);
+  const loaded = new Map(); // url -> Promise<{ scene, bounds }>
+  let assetsOn = false;
+  const loadModel = (url) => {
+    if (!loaded.has(url)) {
+      loaded.set(url, import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new Promise((ok, no) => new GLTFLoader().load(url, (g) => {
+        const b = new THREE.Box3().setFromObject(g.scene);
+        ok({ scene: g.scene, bounds: { min: b.min.toArray(), max: b.max.toArray() } });
+      }, undefined, no))));
+    }
+    return loaded.get(url);
+  };
   // a room's roof (and a two-floor house's upper floor while the hero is below it) fades away inside it
   const roomFade = new Map(); // room id -> 0 (there) .. 1 (gone)
   const setAlpha = (id, a) => { const m = roomParts.get(id); if (!m || typeof m === 'boolean') return; m.material.uniforms.alpha.value = a; m.visible = a > 0.02; m.material.depthWrite = a > 0.98; };
@@ -298,6 +340,35 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       const r = canvas.getBoundingClientRect();
       return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height];
     },
+    /** The whitebox's debug look: names, what each thing is for, sockets (B). */
+    setWhitebox(on) { debugTags.visible = on; return on; },
+    get whitebox() { return debugTags.visible; },
+    /**
+     * Models from the asset list (manifest: { kind: { model, fit?, yaw? } }) in place of the props' parts, or
+     * back to the parts. Resolves to how many props got a model. The colliders never change.
+     */
+    async setAssets(on, manifest) {
+      assetsOn = on;
+      models.clear();
+      for (const ms of propMeshes.values()) for (const m of ms) m.visible = true;
+      if (!on) return 0;
+      let n = 0;
+      for (const pr of level.props || []) {
+        const a = assetFor(manifest, pr);
+        if (!a) continue;
+        let md;
+        try { md = await loadModel(a.model); } catch (e) { console.warn('asset', a.model, e); continue; }
+        if (!assetsOn) return n;
+        const { scale, offset } = fitModel(md.bounds, a.size, a.fit);
+        const inner = md.scene.clone(true); inner.scale.set(...scale); inner.position.set(...offset);
+        const g = new THREE.Group(); g.add(inner); g.position.set(...a.at); g.rotation.y = a.yaw * DEG;
+        models.add(g);
+        for (const m of propMeshes.get(pr.id) || []) m.visible = false;
+        n++;
+      }
+      return n;
+    },
+    get assets() { return assetsOn; },
     setColliders(on, phys) {
       lines.visible = on;
       if (on) {
@@ -311,6 +382,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     render(ch, cam, dt, { feet = ch.feet, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35 } = {}) {
       resize();
       clock += dt;
+      for (const w of sways) { w.m.rotation.x = 0.18 * Math.sin(clock * 2.1 + w.k) - 0.08; w.m.rotation.z = 0.06 * Math.sin(clock * 3.3 + w.k); }
       for (const r of level.rooms || []) {
         const want = r === room ? 1 : 0; const k = roomFade.get(r.id) || 0;
         const n = roofTime > 0 ? (want > k ? Math.min(want, k + dt / roofTime) : Math.max(want, k - dt / roofTime)) : want;

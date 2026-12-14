@@ -27,7 +27,7 @@ export function createPhysics(R, level) {
     }
     desc.setRotation(quatY(s.yaw || 0)).setFriction(0);
     const c = world.createCollider(desc);
-    info.set(c.handle, { tag: s.tag, id: s.id, nohook: !!s.nohook });
+    info.set(c.handle, { tag: s.tag, id: s.id, nohook: !!s.nohook, ...(s.surface ? { surface: s.surface } : {}) }); // surface: a floor's sound (props.js)
   }
 
   const movers = level.movers.map((m) => {
@@ -72,6 +72,7 @@ export function createPhysics(R, level) {
       return {
         dist: d, point: [origin[0] + dir[0] * d, origin[1] + dir[1] * d, origin[2] + dir[2] * d],
         normal: [hit.normal.x, hit.normal.y, hit.normal.z], tag: meta.tag || 'solid', id: meta.id, mover: meta.mover || null, nohook: !!meta.nohook,
+        ...(meta.surface ? { surface: meta.surface } : {}),
       };
     },
 

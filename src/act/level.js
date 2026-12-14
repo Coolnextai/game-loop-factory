@@ -65,6 +65,7 @@
 
 import { makeTerrain, meshOf } from './terrain.js';
 import { KIT, expandKit } from './kit.js';
+import { isProp, propParts } from './props.js';
 import { test as holds } from './rules.js';
 
 export const DEG = Math.PI / 180;
@@ -102,6 +103,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     weather: spec.weather || null, storm: spec.storm || null, // the storm (样板关 SP.17: mods/storm.js)
     cycle: meta?.stats?.cycle || 0, harder: spec.harder || null, // which round of the sea this is, and what each round adds
     waves: spec.waves || null, theme: spec.theme || null, // holding a place against waves (mods/waves.js); a look (view.js: colours, snow)
+    sense: spec.sense || null, stones: !!spec.stones, // how its guards see and hear (sense.js); stones to throw (mods/stone.js)
   };
   // the harder sea: from its round on, a kind of foe is another
   const swaps = (out.harder?.swap || []).filter((w) => out.cycle >= (w.at ?? 1));
@@ -111,11 +113,16 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   out.groundAt = (x, z) => groundAt(out, x, z);
   out.phase = phase || spec.phase || 'day';
   if (out.waves?.phase && out.waves.phase !== out.phase) out.waves = null; // waves held only at their hour
-  out.lamps = []; out.rooms = [];
+  out.lamps = []; out.rooms = []; out.props = []; out.ghosts = []; // props: the things standing there (props.js); ghosts: volumes drawn, walked through
   const here = (p) => (!p.phase || p.phase === out.phase) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));
   const flat = [];
   for (const p of spec.pieces || []) {
     if (!here(p)) continue;
+    if (isProp(p.kind)) {
+      const k = propParts(p, out.groundAt);
+      flat.push(...k.pieces.filter(here)); out.lamps.push(...k.lamps.filter(here)); out.props.push(k.prop);
+      continue;
+    }
     if (!KIT.has(p.kind)) { flat.push(p); continue; }
     const k = expandKit(p, out.groundAt);
     flat.push(...k.pieces.filter(here));
@@ -128,12 +135,14 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   out.night = spec.night || null;
   if (spec.spawnGround) out.spawn = [out.spawn[0], out.spawn[1] + (out.groundAt(out.spawn[0], out.spawn[2]) ?? 0), out.spawn[2]];
   let n = 0;
-  let nohook = false; // the piece being read
-  const solid = (s) => { out.solids.push({ tag: 'solid', yaw: 0, ...s, id: s.id || `p${n++}`, ...(nohook ? { nohook: true } : {}) }); };
+  let nohook = false; let marks = {}; let ghost = false; // the piece being read
+  // marks (props.js): fn (what it means in play: its colour), surface (a floor's sound), prop (the thing it is part of), sway
+  const solid = (s) => { (ghost ? out.ghosts : out.solids).push({ tag: 'solid', yaw: 0, ...s, ...marks, id: s.id || `p${n++}`, ...(nohook ? { nohook: true } : {}) }); };
 
   for (const p0 of flat) {
     const p = onGround(p0);
-    nohook = !!p.nohook;
+    nohook = !!p.nohook; ghost = p.collide === false && (p.kind === 'box' || p.kind === 'cyl');
+    marks = Object.fromEntries(['fn', 'surface', 'prop', 'sway'].filter((k) => p[k] != null).map((k) => [k, p[k]]));
     const yaw = (p.yaw || 0) * DEG;
     const at = p.at || [0, 0, 0];
     if (p.kind === 'box') {
