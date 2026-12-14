@@ -2,71 +2,13 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>玩法工坊 · 动作冒险底座 + 玩法模块</title>
-<link rel="stylesheet" href="style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>玩法工坊 · 创作台</title>
+<link rel="stylesheet" href="studio.css">
 </head>
 <body>
-<header class="top">
-  <div class="wrap">
-    <a class="logo" href="#">玩法工坊</a>
-    <nav><a href="#sample">样板关</a><a href="#play">玩法</a><a href="#base">底座</a><a href="#made">历史</a></nav>
-  </div>
-</header>
-
-<main class="wrap">
-  <section class="hero">
-    <h1>海盗岛：一关里的好几种玩法，每种都能单独玩</h1>
-    <p>所有游戏站在同一个白模动作冒险底座上：跑、跳、攀、游、钩、打都做好了。玩法接在它上面：夜袭、守城、捉精灵、选卡、投资建房、悬赏和商店。海盗岛是样板关，是"好"的标准；以后一句话改游戏、两种玩法融合，都拿它来比。</p>
-    <div class="cta"><a class="btn primary" href="act/?level=harbor">玩样板关：海盗岛</a><a class="btn" href="#play">挑一种玩法</a></div>
-  </section>
-
-  <section id="sample">
-    <h2>样板关：海盗岛小镇</h2>
-    <p class="lead">白天在海港小镇接悬赏、买卖、投资；夜里潜进仓库区偷东西，天亮前撤出来；三幕，越往后敌人越强、你也越强。全白模，还在打磨。</p>
-    <div class="card wide">
-      <img src="img/harbor.jpg" alt="海盗岛小镇：码头和镇子广场">
-      <div class="body">
-        <h4>海盗岛小镇</h4>
-        <p>从码头开始是完整的一局；也可以直接去镇上几个地方看看。</p>
-        <a class="btn primary" href="act/?level=harbor">从码头开始</a><a class="btn" href="act/?level=harbor&amp;view=square">镇子广场</a><a class="btn" href="act/?level=harbor&amp;view=warehouse">仓库区南门</a><a class="btn" href="act/?level=harbor&amp;view=fort">要塞门口</a>
-      </div>
-    </div>
-  </section>
-
-  <section id="play">
-    <h2>玩法：每种单独玩</h2>
-    <p class="lead">点开就站在这个玩法跟前，用的是单独的存档，不动你海盗岛的进度。"一句话加的"是样板关原来没有、一句话改出来的玩法，打开时已经改好，照样能通关。</p>
-    <div class="grid" id="tryGrid"></div>
-    <h3>规划中</h3>
-    <div class="grid small" id="planGrid"></div>
-  </section>
-
-  <section id="base">
-    <h2>动作底座</h2>
-    <p class="lead">官方白模。它不是一款游戏，是每个游戏都站在上面的动作基础：物理、角色和世界的交互、自由第三人称镜头、战斗、机关、钩索、水、人物交互。一个游戏开哪些由它自己定。</p>
-    <div class="card wide" id="baseCard"></div>
-  </section>
-
-  <section id="made">
-    <h2>历史：一句话做地牢（12-12 的旧一版）</h2>
-    <p class="lead">一句话改海盗岛在游戏里的聊天框（守城、捉精灵就是这么加的）。下面是更早的一版，留着对比：说一句愿望，DeepSeek 写出一份地牢说明，这里的程序检查它、证明能通关、搭出来。每一步都摊开给你看。</p>
-    <div class="grid" id="madeGrid"></div>
-    <h3>自己试一句（旧的一版：只出地牢）</h3>
-    <form id="makeForm" class="card">
-      <textarea id="wish" rows="2" placeholder="比如：沉在海底的古城，退潮时才露出回家的路" required></textarea>
-      <div class="row">
-        <input id="key" type="password" placeholder="DeepSeek API key（sk-…）" autocomplete="off" required>
-        <button class="btn primary" id="go">生成</button>
-      </div>
-      <p class="note">key 只存在这个浏览器里，只发给 api.deepseek.com。一次约 30~90 秒、¥0.03 左右。会写成肉鸽地牢：奖励房、自己的卡、尽头的首领；钩索和会说话的人按愿望可有可无。</p>
-    </form>
-  </section>
-
-  <section id="process" hidden></section>
-</main>
-
-<footer class="wrap">白模底座用 three.js、Rapier 和 Quaternius 通用动画库（CC0），其余是这个项目自己写的。代码在 <a href="https://github.com/Coolnextai/game-loop-factory">GitHub</a>。</footer>
-<script type="module" src="app.js"></script>
+<div id="root"></div>
+<noscript>创作台要开 JavaScript。直接玩：<a href="act/?level=harbor">海盗岛</a></noscript>
+<script type="module" src="studio.js"></script>
 </body>
 </html>

@@ -242,8 +242,9 @@ export function apply(name, game, changes) {
 /**
  * What is wrong with the changed game, [] when it can be kept: every level builds at each hour, the items
  * and bounties are right, the solver plays it through (finishable, nothing stuck) and reaches what was added.
+ * seen.solved: the solver's run (unlock.js solveGame), for whoever shows it (the studio, SU.2).
  */
-export function check(R, name, game, added = { foes: [], critters: [], waves: [] }) {
+export function check(R, name, game, added = { foes: [], critters: [], waves: [] }, seen = {}) {
   const out = [];
   let table;
   const levels = levelsOf(name, game);
@@ -252,6 +253,7 @@ export function check(R, name, game, added = { foes: [], critters: [], waves: []
   for (const [id, spec] of Object.entries(levels)) for (const ph of phasesOf(spec)) { try { buildLevel(id === name ? spec : { ...spec, foeKinds: { ...(game.camp.foeKinds || {}), ...(spec.foeKinds || {}) } }, { phase: ph }); } catch (e) { out.push(`${labelOf(name, game, id)}（${PHASE[ph]}）建不起来：${e.message}`); } }
   if (out.length) return out;
   const r = solveGame(R, levels, { start: name });
+  seen.solved = r;
   if (!r.done || r.stuck.length) out.push(`改了以后通不了关：${r.stuck.slice(0, 3).join('；') || '有悬赏做不完'}`);
   const hasStep = (re) => r.steps.some((s) => re.test(s));
   for (const f of added.foes) if (!r.state.counts[`foe-down:${f.id}`]) out.push(`加的敌人 ${f.id}（${labelOf(name, game, f.lv)}）走不到`);
@@ -299,7 +301,7 @@ export async function ask(key, messages, { fetchImpl = globalThis.fetch, model =
 }
 
 /**
- * One sentence, through the model: { game, said, changes, cannot } when the changed game is kept, { why,
+ * One sentence, through the model: { game, said, changes, cannot, added, solved } when the changed game is kept, { why,
  * cannot } when it was not (the game as it was). The model's answer is applied, checked and played
  * through; what is wrong goes back to it, up to `rounds` more times. answer(messages) → the model's JSON.
  */
@@ -314,8 +316,9 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
     onStep('检查改了以后还能不能通关（要十几秒）…');
     await new Promise((res) => setTimeout(res, 60)); // the page says so before the solver holds it
     const a = apply(name, game, out.changes);
-    const problems = a.why ? [a.why] : check(R, name, a.game, a.added);
-    if (!problems.length) return { game: a.game, said: a.said, changes: out.changes, cannot, model: (out.said || []).map(String) };
+    const seen = {};
+    const problems = a.why ? [a.why] : check(R, name, a.game, a.added, seen);
+    if (!problems.length) return { game: a.game, said: a.said, changes: out.changes, cannot, model: (out.said || []).map(String), added: a.added, solved: seen.solved };
     last = { problems, cannot };
     messages.push({ role: 'assistant', content: JSON.stringify(out) }, { role: 'user', content: againPrompt(problems) });
   }
@@ -324,10 +327,14 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
 
 // ------------------------------------------------------------ kept in the browser, with its undo (edit.js's store)
 
-/** One sentence through the model, kept when it worked: the new game with the old one in its history. */
-export async function remakeAndKeep(R, store, name, game, history, text, opts) {
+/**
+ * One sentence through the model, kept when it worked: the new game with the old one in its history.
+ * name: the game's first level (what the model and the solver see); opts.as: the save it is kept under,
+ * when that is not the level's own (a try: harbor~waves, tries.js).
+ */
+export async function remakeAndKeep(R, store, name, game, history, text, opts = {}) {
   const r = await remake(R, name, game, text, opts);
   if (r.why) return r;
-  writeEdits(store, name, { game: r.game, history: [...history, { text, said: [...r.said, ...(r.cannot.length ? [`还做不出来：${r.cannot.join('；')}`] : [])], before: game }] });
+  writeEdits(store, opts.as || name, { game: r.game, history: [...history, { text, said: [...r.said, ...(r.cannot.length ? [`还做不出来：${r.cannot.join('；')}`] : [])], before: game }] });
   return r;
 }

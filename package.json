@@ -19,5 +19,12 @@
     "@anthropic-ai/sdk": "^1.18.0",
     "@dimforge/rapier3d-compat": "^0.21.0",
     "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/manrope": "5.2.8",
+    "esbuild": "0.25.12",
+    "lucide-react": "0.577.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
   }
 }

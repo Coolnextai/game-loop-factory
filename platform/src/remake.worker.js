@@ -1,0 +1,64 @@
+// The studio's chat, off the page's thread (plan SU.2): one sentence changes the game by the same code as
+// the chat inside the game (src/act/remake.js: the model writes the changes; they are applied, checked and
+// played through by the solver; what is wrong goes back to the model), then the canvas for the changed game
+// is worked out again by the same code as the build (project.js). The solver takes tens of seconds: here
+// the page stays live while it runs. Saves stay with the page (a worker has no localStorage): it hands over
+// what it read, and gets back what to write.
+//   → { id, type: 'remake', project, text, key, edits }   edits: the game as the chat left it ({ game, history }) or null
+//   ← { id, step }                                         what it is doing now
+//   ← { id, done: { why, cannot } }                        not changed: why
+//   ← { id, done: { said, cannot, save: [key, value], project } }  changed: write save, show project
+//   → { id, type: 'project', project, edits }              the canvas for a game the chat changed (an undo, the game's own chat)
+//   ← { id, done: { project } }
+import R from '@dimforge/rapier3d-compat';
+import { gameOf, remakeAndKeep, ask } from '../../src/act/remake.js';
+import { projectOf, triedGame } from './project.js';
+import { entryOf } from './entries.js';
+
+const load = async (n) => {
+  const r = await fetch(`act/levels/${n}.json`);
+  if (!r.ok) throw new Error(`读不到关卡 ${n}（${r.status}）`);
+  return r.json();
+};
+let started = null;
+const start = () => (started ||= Promise.all([R.init(), fetch('studio/designs.json').then((r) => (r.ok ? r.json() : []))]).then(([, designs]) => designs));
+
+// the store remakeAndKeep writes into: kept here, handed to the page
+const memStore = () => { let put = null; return { getItem: () => null, setItem: (k, v) => { put = [k, v]; }, removeItem: () => {}, put: () => put }; };
+
+/** The game a project opens before any sentence: its level's game with the try's changes. */
+async function startGame(entry) { return triedGame(entry, await gameOf(entry.level, load)); }
+
+/** What changed from the level as it is: the try's own sentence (if one added it), then every kept sentence's lines. */
+const saidOf = async (entry, history) => [...(entry.t?.changes ? (await startGame(entry)).said : []), ...history.flatMap((h) => h.said)];
+
+async function run(m, step) {
+  const designs = await start();
+  const entry = entryOf(m.project);
+  if (!entry) throw new Error(`没有这个项目：${m.project}`);
+  const as = entry.t ? `${entry.level}~${entry.t.id}` : entry.level;
+  if (m.type === 'project') {
+    step('重新检查和求解改过的游戏…');
+    const project = await projectOf(entry, m.edits.game, { R, designs, load, said: await saidOf(entry, m.edits.history), solve: true });
+    return { project };
+  }
+  const history = m.edits?.history || [];
+  const base = m.edits?.game || (await startGame(entry)).game;
+  const store = memStore();
+  const r = await remakeAndKeep(R, store, entry.level, base, history, m.text, { answer: (msgs) => ask(m.key, msgs), onStep: step, as });
+  if (r.why) return { why: r.why, cannot: r.cannot || [] };
+  step('改好了，重新算画布…');
+  const kept = JSON.parse(store.put()[1]);
+  const project = await projectOf(entry, r.game, { R, designs, load, added: r.added, said: await saidOf(entry, kept.history), solve: { run: r.solved } });
+  return { said: r.said, cannot: r.cannot, model: r.model, save: store.put(), project };
+}
+
+self.onmessage = async (e) => {
+  const m = e.data;
+  const step = (s) => self.postMessage({ id: m.id, step: s });
+  try {
+    self.postMessage({ id: m.id, done: await run(m, step) });
+  } catch (err) {
+    self.postMessage({ id: m.id, done: { why: `没改：${err.message}`, cannot: [] } });
+  }
+};
