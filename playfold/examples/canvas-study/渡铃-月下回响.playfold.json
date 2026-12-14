@@ -1,0 +1,1882 @@
+{
+  "format": "playfold-bell-4",
+  "project": {
+    "id": "bell-auto",
+    "title": "渡铃 · 月下回响",
+    "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+    "audience": "喜欢探索与操作挑战的二次元动作玩家",
+    "goal": "depth",
+    "mode": "auto",
+    "locks": [],
+    "origin": "sample",
+    "draft": {
+      "notes": [],
+      "voice": "duet",
+      "landscape": "lunar",
+      "actor": "courier",
+      "layout": "isles",
+      "stay": 210,
+      "dash": 210,
+      "radius": 43,
+      "pulse": 154,
+      "counter": 24,
+      "warning": 63,
+      "health": 5,
+      "melody": "strings"
+    },
+    "stamps": {
+      "idea": "[\"月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。\",\"depth\",\"喜欢探索与操作挑战的二次元动作玩家\"]",
+      "loop": "[\"depth\",\"duet\",210,43,210,154,63,24,5]",
+      "art": "lunar",
+      "map": "[\"duet\",210,43,210,154,63,24,5,[],\"isles\"]",
+      "actor": "lunar/courier",
+      "build": "/duet/lunar/courier/isles/210/210/43/154/24/63/5/strings",
+      "test": "depth//duet/lunar/courier/isles/210/210/43/154/24/63/5/strings"
+    },
+    "approvals": {},
+    "layout": {},
+    "head": 2,
+    "versions": [
+      {
+        "num": 2,
+        "title": "双色应答",
+        "at": 1797155435266,
+        "spec": {
+          "notes": [],
+          "voice": "duet",
+          "landscape": "lunar",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "goal": "depth",
+        "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+        "source": "自动优化",
+        "proof": {
+          "seed": 7,
+          "frames": 2598,
+          "hash": "34ca9f35",
+          "canal": {
+            "seed": 12,
+            "frames": 2517,
+            "hash": "2574b05e"
+          }
+        },
+        "reason": "第 1 轮 · 指定高风险乐句的收弦方式，验证单招能否包办全程。"
+      },
+      {
+        "num": 1,
+        "title": "首个可玩版",
+        "at": 1797155434662,
+        "spec": {
+          "notes": [],
+          "voice": "free",
+          "landscape": "lunar",
+          "actor": "courier",
+          "layout": "isles",
+          "stay": 210,
+          "dash": 210,
+          "radius": 43,
+          "pulse": 154,
+          "counter": 24,
+          "warning": 63,
+          "health": 5,
+          "melody": "strings"
+        },
+        "goal": "depth",
+        "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+        "source": "制作",
+        "proof": {
+          "seed": 7,
+          "frames": 2513,
+          "hash": "5aa98a55",
+          "canal": {
+            "seed": 12,
+            "frames": 2386,
+            "hash": "9cb30fe1"
+          }
+        },
+        "reason": "场景、动作、物理与[object Object]"
+      }
+    ],
+    "reviews": [
+      {
+        "cycle": 3,
+        "goal": "depth",
+        "lever": "adaptive",
+        "seed": 937,
+        "start": 1797155434638,
+        "pick": 0,
+        "tests": 270,
+        "reason": "保留对照。调整心火未通过，初筛和复验未同时提升 1 分。",
+        "candidates": [
+          {
+            "label": "当前设计",
+            "note": "同一批脚本和场景种子作为对照。",
+            "spec": {
+              "notes": [],
+              "voice": "duet",
+              "landscape": "lunar",
+              "actor": "courier",
+              "layout": "isles",
+              "stay": 210,
+              "dash": 210,
+              "radius": 43,
+              "pulse": 154,
+              "counter": 24,
+              "warning": 63,
+              "health": 5,
+              "melody": "strings"
+            },
+            "train": {
+              "example": {
+                "seed": 1854,
+                "style": "novice",
+                "stage": 4,
+                "route": "canal",
+                "line": 1,
+                "frames": 2480,
+                "count": 3,
+                "error": {
+                  "kind": "fall",
+                  "at": 2480,
+                  "stage": 4,
+                  "route": "canal",
+                  "line": 1,
+                  "from": 2372
+                }
+              },
+              "borrowed": 2,
+              "stills": 0.3,
+              "samples": 24,
+              "completed": 21,
+              "rate": 88,
+              "novice": 88,
+              "steady": 88,
+              "swift": 88,
+              "hard": 75,
+              "pairs": 8.5,
+              "changes": 7.5,
+              "damage": 1.7,
+              "falls": 1.1,
+              "liability": 1.4,
+              "cleared": 19.9,
+              "pace": 41.8,
+              "stalled": 1,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 2,
+              "score": 86.4,
+              "stage": 4,
+              "stopCount": 3,
+              "trained": 36,
+              "proof": {
+                "seed": 7,
+                "frames": 2598,
+                "hash": "34ca9f35",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2517,
+                  "hash": "2574b05e"
+                }
+              },
+              "risk": "静水镜截住了 3 局"
+            },
+            "hold": {
+              "example": {
+                "seed": 29940,
+                "style": "novice",
+                "stage": 4,
+                "route": "canal",
+                "line": 1,
+                "frames": 2353,
+                "count": 3,
+                "error": {
+                  "kind": "fall",
+                  "at": 2353,
+                  "stage": 4,
+                  "route": "canal",
+                  "line": 1,
+                  "from": 2245
+                }
+              },
+              "borrowed": 2.3,
+              "stills": 0.3,
+              "samples": 36,
+              "completed": 33,
+              "rate": 92,
+              "novice": 83,
+              "steady": 100,
+              "swift": 92,
+              "hard": 83,
+              "pairs": 8.8,
+              "changes": 7.1,
+              "damage": 1.6,
+              "falls": 1.2,
+              "liability": 1.4,
+              "cleared": 20.3,
+              "pace": 41,
+              "stalled": 4,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 3,
+              "score": 83.2,
+              "stage": 4,
+              "stopCount": 3,
+              "trained": 54,
+              "proof": {
+                "seed": 7,
+                "frames": 2598,
+                "hash": "34ca9f35",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2517,
+                  "hash": "2574b05e"
+                }
+              },
+              "risk": "静水镜截住了 3 局"
+            },
+            "gates": [],
+            "forks": {
+              "points": 8,
+              "paired": 8,
+              "back": 3,
+              "forward": 5,
+              "trade": 7
+            },
+            "regressed": 0,
+            "improved": 0,
+            "regressionCount": 0
+          },
+          {
+            "label": "补偿失误",
+            "note": "延长留影，允许移动后重新找角度。",
+            "spec": {
+              "notes": [],
+              "voice": "duet",
+              "landscape": "lunar",
+              "actor": "courier",
+              "layout": "isles",
+              "stay": 270,
+              "dash": 210,
+              "radius": 43,
+              "pulse": 154,
+              "counter": 24,
+              "warning": 63,
+              "health": 5,
+              "melody": "strings"
+            },
+            "train": {
+              "example": {
+                "seed": 1854,
+                "style": "novice",
+                "stage": 4,
+                "route": "canal",
+                "line": 1,
+                "frames": 2480,
+                "count": 3,
+                "error": {
+                  "kind": "fall",
+                  "at": 2480,
+                  "stage": 4,
+                  "route": "canal",
+                  "line": 1,
+                  "from": 2372
+                }
+              },
+              "borrowed": 2,
+              "stills": 0.3,
+              "samples": 24,
+              "completed": 21,
+              "rate": 88,
+              "novice": 88,
+              "steady": 88,
+              "swift": 88,
+              "hard": 75,
+              "pairs": 8.5,
+              "changes": 7.5,
+              "damage": 1.7,
+              "falls": 1.1,
+              "liability": 1.4,
+              "cleared": 19.9,
+              "pace": 41.8,
+              "stalled": 1,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 2,
+              "score": 86.4,
+              "stage": 4,
+              "stopCount": 3,
+              "trained": 36,
+              "proof": {
+                "seed": 7,
+                "frames": 2598,
+                "hash": "34ca9f35",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2517,
+                  "hash": "2574b05e"
+                }
+              },
+              "risk": "静水镜截住了 3 局"
+            },
+            "hold": {
+              "example": {
+                "seed": 29940,
+                "style": "novice",
+                "stage": 4,
+                "route": "canal",
+                "line": 1,
+                "frames": 2353,
+                "count": 3,
+                "error": {
+                  "kind": "fall",
+                  "at": 2353,
+                  "stage": 4,
+                  "route": "canal",
+                  "line": 1,
+                  "from": 2245
+                }
+              },
+              "borrowed": 2.3,
+              "stills": 0.3,
+              "samples": 36,
+              "completed": 33,
+              "rate": 92,
+              "novice": 83,
+              "steady": 100,
+              "swift": 92,
+              "hard": 83,
+              "pairs": 8.8,
+              "changes": 7.1,
+              "damage": 1.6,
+              "falls": 1.2,
+              "liability": 1.4,
+              "cleared": 20.3,
+              "pace": 41,
+              "stalled": 4,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 3,
+              "score": 83.2,
+              "stage": 4,
+              "stopCount": 3,
+              "trained": 54,
+              "proof": {
+                "seed": 7,
+                "frames": 2598,
+                "hash": "34ca9f35",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2517,
+                  "hash": "2574b05e"
+                }
+              },
+              "risk": "静水镜截住了 3 局"
+            },
+            "gates": [
+              "初筛和复验未同时提升 1 分"
+            ],
+            "forks": {
+              "points": 8,
+              "paired": 8,
+              "back": 3,
+              "forward": 5,
+              "trade": 7
+            },
+            "regressed": 0,
+            "improved": 0,
+            "regressionCount": 0
+          },
+          {
+            "label": "调整心火",
+            "note": "保持动作规则，校准单次失误的代价。",
+            "spec": {
+              "notes": [],
+              "voice": "duet",
+              "landscape": "lunar",
+              "actor": "courier",
+              "layout": "isles",
+              "stay": 210,
+              "dash": 210,
+              "radius": 43,
+              "pulse": 154,
+              "counter": 24,
+              "warning": 63,
+              "health": 6,
+              "melody": "strings"
+            },
+            "train": {
+              "example": {
+                "seed": 1854,
+                "style": "novice",
+                "stage": 4,
+                "route": "canal",
+                "line": 1,
+                "frames": 2621,
+                "count": 1,
+                "error": {
+                  "kind": "fall",
+                  "at": 2480,
+                  "stage": 4,
+                  "route": "canal",
+                  "line": 1,
+                  "from": 2372
+                }
+              },
+              "borrowed": 2.1,
+              "stills": 0.4,
+              "samples": 24,
+              "completed": 23,
+              "rate": 96,
+              "novice": 88,
+              "steady": 100,
+              "swift": 100,
+              "hard": 75,
+              "pairs": 8.9,
+              "changes": 7.8,
+              "damage": 1.7,
+              "falls": 1.1,
+              "liability": 1.4,
+              "cleared": 20.6,
+              "pace": 41.8,
+              "stalled": 3,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 2,
+              "score": 86.7,
+              "stage": 4,
+              "stopCount": 1,
+              "trained": 36,
+              "proof": {
+                "seed": 7,
+                "frames": 2598,
+                "hash": "87c291a9",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2517,
+                  "hash": "239edd91"
+                }
+              },
+              "risk": "静水镜截住了 1 局"
+            },
+            "hold": {
+              "example": {
+                "seed": 30202,
+                "style": "novice",
+                "stage": 4,
+                "route": "canal",
+                "line": 1,
+                "frames": 2354,
+                "count": 2,
+                "error": {
+                  "kind": "fall",
+                  "at": 2354,
+                  "stage": 4,
+                  "route": "canal",
+                  "line": 1,
+                  "from": 2246
+                }
+              },
+              "borrowed": 2.3,
+              "stills": 0.3,
+              "samples": 36,
+              "completed": 33,
+              "rate": 92,
+              "novice": 83,
+              "steady": 100,
+              "swift": 92,
+              "hard": 83,
+              "pairs": 8.8,
+              "changes": 7.1,
+              "damage": 1.7,
+              "falls": 1.3,
+              "liability": 1.4,
+              "cleared": 20.3,
+              "pace": 41,
+              "stalled": 4,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 3,
+              "score": 83,
+              "stage": 4,
+              "stopCount": 3,
+              "trained": 54,
+              "proof": {
+                "seed": 7,
+                "frames": 2598,
+                "hash": "87c291a9",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2517,
+                  "hash": "239edd91"
+                }
+              },
+              "risk": "静水镜截住了 3 局"
+            },
+            "gates": [
+              "初筛和复验未同时提升 1 分"
+            ],
+            "forks": {
+              "points": 8,
+              "paired": 8,
+              "back": 3,
+              "forward": 5,
+              "trade": 7
+            },
+            "regressed": 0,
+            "improved": 0,
+            "regressionCount": 0
+          }
+        ],
+        "applied": false
+      },
+      {
+        "cycle": 2,
+        "goal": "depth",
+        "lever": "adaptive",
+        "seed": 504,
+        "start": 1797155434638,
+        "pick": 0,
+        "tests": 270,
+        "reason": "保留对照。精准对位未通过，初筛和复验未同时提升 1 分。",
+        "candidates": [
+          {
+            "label": "当前设计",
+            "note": "同一批脚本和场景种子作为对照。",
+            "spec": {
+              "notes": [],
+              "voice": "duet",
+              "landscape": "lunar",
+              "actor": "courier",
+              "layout": "isles",
+              "stay": 210,
+              "dash": 210,
+              "radius": 43,
+              "pulse": 154,
+              "counter": 24,
+              "warning": 63,
+              "health": 5,
+              "melody": "strings"
+            },
+            "train": {
+              "example": {
+                "seed": 635,
+                "style": "novice",
+                "stage": 2,
+                "route": "garden",
+                "line": 3,
+                "frames": 1818,
+                "count": 1
+              },
+              "borrowed": 2.5,
+              "stills": 0.5,
+              "samples": 24,
+              "completed": 23,
+              "rate": 96,
+              "novice": 88,
+              "steady": 100,
+              "swift": 100,
+              "hard": 100,
+              "pairs": 8.8,
+              "changes": 7.4,
+              "damage": 1.2,
+              "falls": 0.7,
+              "liability": 1.2,
+              "cleared": 20.5,
+              "pace": 41,
+              "stalled": 1,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 2,
+              "score": 85.4,
+              "stage": 2,
+              "stopCount": 1,
+              "trained": 36,
+              "proof": {
+                "seed": 7,
+                "frames": 2598,
+                "hash": "34ca9f35",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2517,
+                  "hash": "2574b05e"
+                }
+              },
+              "risk": "分岔截住了 1 局"
+            },
+            "hold": {
+              "example": {
+                "seed": 29900,
+                "style": "novice",
+                "stage": 4,
+                "route": "canal",
+                "line": 1,
+                "frames": 2550,
+                "count": 4,
+                "error": {
+                  "kind": "fall",
+                  "at": 2550,
+                  "stage": 4,
+                  "route": "canal",
+                  "line": 1,
+                  "from": 2442
+                }
+              },
+              "borrowed": 2.1,
+              "stills": 0.3,
+              "samples": 36,
+              "completed": 31,
+              "rate": 86,
+              "novice": 75,
+              "steady": 92,
+              "swift": 92,
+              "hard": 83,
+              "pairs": 8.4,
+              "changes": 7.2,
+              "damage": 1.5,
+              "falls": 1,
+              "liability": 1,
+              "cleared": 19.6,
+              "pace": 40.2,
+              "stalled": 3,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 3,
+              "score": 82.9,
+              "stage": 4,
+              "stopCount": 4,
+              "trained": 54,
+              "proof": {
+                "seed": 7,
+                "frames": 2598,
+                "hash": "34ca9f35",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2517,
+                  "hash": "2574b05e"
+                }
+              },
+              "risk": "静水镜截住了 4 局"
+            },
+            "gates": [],
+            "forks": {
+              "points": 8,
+              "paired": 8,
+              "back": 3,
+              "forward": 5,
+              "trade": 7
+            },
+            "regressed": 0,
+            "improved": 0,
+            "regressionCount": 0
+          },
+          {
+            "label": "跨岛落点",
+            "note": "将冲刺落点向前推，检查高台下落时是否仍会掉进同一个缺口。",
+            "spec": {
+              "notes": [],
+              "voice": "duet",
+              "landscape": "lunar",
+              "actor": "courier",
+              "layout": "isles",
+              "stay": 210,
+              "dash": 228,
+              "radius": 43,
+              "pulse": 154,
+              "counter": 24,
+              "warning": 63,
+              "health": 5,
+              "melody": "strings"
+            },
+            "train": {
+              "example": {
+                "seed": 635,
+                "style": "novice",
+                "stage": 2,
+                "route": "garden",
+                "line": 3,
+                "frames": 1808,
+                "count": 2
+              },
+              "borrowed": 1.6,
+              "stills": 0.5,
+              "samples": 24,
+              "completed": 22,
+              "rate": 92,
+              "novice": 75,
+              "steady": 100,
+              "swift": 100,
+              "hard": 100,
+              "pairs": 8.5,
+              "changes": 7.5,
+              "damage": 0.7,
+              "falls": 0.2,
+              "liability": 1.3,
+              "cleared": 19.9,
+              "pace": 38.3,
+              "stalled": 2,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 2,
+              "score": 84.3,
+              "stage": 2,
+              "stopCount": 2,
+              "trained": 36,
+              "proof": {
+                "seed": 7,
+                "frames": 2548,
+                "hash": "8940302b",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2486,
+                  "hash": "3ac64556"
+                }
+              },
+              "risk": "分岔截住了 2 局"
+            },
+            "hold": {
+              "example": {
+                "seed": 30031,
+                "style": "novice",
+                "stage": 2,
+                "route": "garden",
+                "line": 3,
+                "frames": 1765,
+                "count": 1
+              },
+              "borrowed": 2.6,
+              "stills": 0.3,
+              "samples": 36,
+              "completed": 34,
+              "rate": 94,
+              "novice": 83,
+              "steady": 100,
+              "swift": 100,
+              "hard": 100,
+              "pairs": 8.8,
+              "changes": 7.6,
+              "damage": 0.8,
+              "falls": 0.3,
+              "liability": 1.3,
+              "cleared": 20.4,
+              "pace": 38.8,
+              "stalled": 2,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 3,
+              "score": 85.7,
+              "stage": 2,
+              "stopCount": 1,
+              "trained": 54,
+              "proof": {
+                "seed": 7,
+                "frames": 2548,
+                "hash": "8940302b",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2486,
+                  "hash": "3ac64556"
+                }
+              },
+              "risk": "分岔截住了 1 局"
+            },
+            "gates": [
+              "初筛和复验未同时提升 1 分"
+            ],
+            "forks": {
+              "points": 8,
+              "paired": 8,
+              "back": 3,
+              "forward": 5,
+              "trade": 6
+            },
+            "regressed": 0,
+            "improved": 0,
+            "regressionCount": 0
+          },
+          {
+            "label": "精准对位",
+            "note": "只改变风铃触发半径，检验移动中的对齐。",
+            "spec": {
+              "notes": [],
+              "voice": "duet",
+              "landscape": "lunar",
+              "actor": "courier",
+              "layout": "isles",
+              "stay": 210,
+              "dash": 210,
+              "radius": 38,
+              "pulse": 154,
+              "counter": 24,
+              "warning": 63,
+              "health": 5,
+              "melody": "strings"
+            },
+            "train": {
+              "example": {
+                "seed": 635,
+                "style": "novice",
+                "stage": 2,
+                "route": "garden",
+                "line": 3,
+                "frames": 1821,
+                "count": 1
+              },
+              "borrowed": 2.5,
+              "stills": 0.5,
+              "samples": 24,
+              "completed": 23,
+              "rate": 96,
+              "novice": 88,
+              "steady": 100,
+              "swift": 100,
+              "hard": 100,
+              "pairs": 8.8,
+              "changes": 7.4,
+              "damage": 1.2,
+              "falls": 0.7,
+              "liability": 1.2,
+              "cleared": 20.5,
+              "pace": 41.2,
+              "stalled": 1,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 2,
+              "score": 85.4,
+              "stage": 2,
+              "stopCount": 1,
+              "trained": 36,
+              "proof": {
+                "seed": 7,
+                "frames": 2606,
+                "hash": "d1b55421",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2607,
+                  "hash": "a140f352"
+                }
+              },
+              "risk": "分岔截住了 1 局"
+            },
+            "hold": {
+              "example": {
+                "seed": 29900,
+                "style": "novice",
+                "stage": 4,
+                "route": "canal",
+                "line": 1,
+                "frames": 2556,
+                "count": 4,
+                "error": {
+                  "kind": "fall",
+                  "at": 2556,
+                  "stage": 4,
+                  "route": "canal",
+                  "line": 1,
+                  "from": 2448
+                }
+              },
+              "borrowed": 2.2,
+              "stills": 0.3,
+              "samples": 36,
+              "completed": 31,
+              "rate": 86,
+              "novice": 75,
+              "steady": 92,
+              "swift": 92,
+              "hard": 83,
+              "pairs": 8.3,
+              "changes": 7.4,
+              "damage": 1.5,
+              "falls": 1,
+              "liability": 1,
+              "cleared": 19.6,
+              "pace": 40.5,
+              "stalled": 3,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 3,
+              "score": 83.3,
+              "stage": 4,
+              "stopCount": 4,
+              "trained": 54,
+              "proof": {
+                "seed": 7,
+                "frames": 2606,
+                "hash": "d1b55421",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2607,
+                  "hash": "a140f352"
+                }
+              },
+              "risk": "静水镜截住了 4 局"
+            },
+            "gates": [
+              "初筛和复验未同时提升 1 分"
+            ],
+            "forks": {
+              "points": 8,
+              "paired": 8,
+              "back": 3,
+              "forward": 5,
+              "trade": 6
+            },
+            "regressed": 0,
+            "improved": 0,
+            "regressionCount": 0
+          }
+        ],
+        "applied": false
+      },
+      {
+        "cycle": 1,
+        "goal": "depth",
+        "lever": "mechanic",
+        "seed": 71,
+        "start": 1797155434638,
+        "pick": 1,
+        "tests": 270,
+        "reason": "双色应答在独立复验中提高 9.3 分。",
+        "candidates": [
+          {
+            "label": "当前设计",
+            "note": "同一批脚本和场景种子作为对照。",
+            "spec": {
+              "notes": [],
+              "voice": "free",
+              "landscape": "lunar",
+              "actor": "courier",
+              "layout": "isles",
+              "stay": 210,
+              "dash": 210,
+              "radius": 43,
+              "pulse": 154,
+              "counter": 24,
+              "warning": 63,
+              "health": 5,
+              "melody": "strings"
+            },
+            "train": {
+              "example": {
+                "seed": 595,
+                "style": "novice",
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "frames": 2465,
+                "count": 2,
+                "error": {
+                  "kind": "fall",
+                  "at": 2465,
+                  "stage": 4,
+                  "route": "garden",
+                  "line": 1,
+                  "from": 2357
+                }
+              },
+              "borrowed": 2.1,
+              "stills": 0.3,
+              "samples": 24,
+              "completed": 21,
+              "rate": 88,
+              "novice": 75,
+              "steady": 88,
+              "swift": 100,
+              "hard": 100,
+              "pairs": 6.7,
+              "changes": 8.8,
+              "damage": 1.5,
+              "falls": 1,
+              "liability": 0.3,
+              "cleared": 19.7,
+              "pace": 42.1,
+              "stalled": 4,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 2,
+              "noCast": 2,
+              "controlCount": 2,
+              "score": 65.3,
+              "stage": 4,
+              "stopCount": 2,
+              "trained": 36,
+              "proof": {
+                "seed": 7,
+                "frames": 2513,
+                "hash": "5aa98a55",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2386,
+                  "hash": "9cb30fe1"
+                }
+              },
+              "risk": "只用一种收弦方式也可通关"
+            },
+            "hold": {
+              "example": {
+                "seed": 29991,
+                "style": "novice",
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "frames": 2674,
+                "count": 4,
+                "error": {
+                  "kind": "fall",
+                  "at": 2674,
+                  "stage": 4,
+                  "route": "garden",
+                  "line": 1,
+                  "from": 2566
+                }
+              },
+              "borrowed": 2.1,
+              "stills": 0.6,
+              "samples": 36,
+              "completed": 32,
+              "rate": 89,
+              "novice": 83,
+              "steady": 92,
+              "swift": 92,
+              "hard": 67,
+              "pairs": 6.6,
+              "changes": 8.4,
+              "damage": 1.9,
+              "falls": 1.5,
+              "liability": 0.3,
+              "cleared": 20,
+              "pace": 42.8,
+              "stalled": 2,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 3,
+              "noCast": 3,
+              "controlCount": 3,
+              "score": 73.5,
+              "stage": 4,
+              "stopCount": 4,
+              "trained": 54,
+              "proof": {
+                "seed": 7,
+                "frames": 2513,
+                "hash": "5aa98a55",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2386,
+                  "hash": "9cb30fe1"
+                }
+              },
+              "risk": "只用一种收弦方式也可通关"
+            },
+            "gates": [],
+            "forks": {
+              "points": 20,
+              "paired": 20,
+              "back": 5,
+              "forward": 13,
+              "trade": 12
+            },
+            "regressed": 0,
+            "improved": 0,
+            "regressionCount": 0
+          },
+          {
+            "label": "双色应答",
+            "note": "指定高风险乐句的收弦方式，验证单招能否包办全程。",
+            "spec": {
+              "notes": [],
+              "voice": "duet",
+              "landscape": "lunar",
+              "actor": "courier",
+              "layout": "isles",
+              "stay": 210,
+              "dash": 210,
+              "radius": 43,
+              "pulse": 154,
+              "counter": 24,
+              "warning": 63,
+              "health": 5,
+              "melody": "strings"
+            },
+            "train": {
+              "example": {
+                "seed": 595,
+                "style": "novice",
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "frames": 2426,
+                "count": 3,
+                "error": {
+                  "kind": "fall",
+                  "at": 2426,
+                  "stage": 4,
+                  "route": "garden",
+                  "line": 1,
+                  "from": 2318
+                }
+              },
+              "borrowed": 2.1,
+              "stills": 0.3,
+              "samples": 24,
+              "completed": 20,
+              "rate": 83,
+              "novice": 75,
+              "steady": 88,
+              "swift": 88,
+              "hard": 100,
+              "pairs": 8.2,
+              "changes": 7.2,
+              "damage": 1.6,
+              "falls": 1,
+              "liability": 1,
+              "cleared": 19.3,
+              "pace": 40.5,
+              "stalled": 3,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 2,
+              "score": 77.5,
+              "stage": 4,
+              "stopCount": 3,
+              "trained": 36,
+              "proof": {
+                "seed": 7,
+                "frames": 2598,
+                "hash": "34ca9f35",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2517,
+                  "hash": "2574b05e"
+                }
+              },
+              "risk": "静水镜截住了 3 局"
+            },
+            "hold": {
+              "example": {
+                "seed": 29991,
+                "style": "novice",
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "frames": 2591,
+                "count": 4,
+                "error": {
+                  "kind": "fall",
+                  "at": 2591,
+                  "stage": 4,
+                  "route": "garden",
+                  "line": 1,
+                  "from": 2483
+                }
+              },
+              "borrowed": 2.1,
+              "stills": 0.5,
+              "samples": 36,
+              "completed": 32,
+              "rate": 89,
+              "novice": 83,
+              "steady": 92,
+              "swift": 92,
+              "hard": 83,
+              "pairs": 8.4,
+              "changes": 7.1,
+              "damage": 1.8,
+              "falls": 1.3,
+              "liability": 1.5,
+              "cleared": 20,
+              "pace": 41.5,
+              "stalled": 3,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 0,
+              "noCast": 0,
+              "controlCount": 3,
+              "score": 82.8,
+              "stage": 4,
+              "stopCount": 4,
+              "trained": 54,
+              "proof": {
+                "seed": 7,
+                "frames": 2598,
+                "hash": "34ca9f35",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2517,
+                  "hash": "2574b05e"
+                }
+              },
+              "risk": "静水镜截住了 4 局"
+            },
+            "gates": [],
+            "forks": {
+              "points": 8,
+              "paired": 8,
+              "back": 3,
+              "forward": 5,
+              "trade": 7
+            },
+            "regressed": 0,
+            "improved": 0,
+            "regressionCount": 0
+          },
+          {
+            "label": "潮拍共振",
+            "note": "取消大部分颜色限制，加入收弦节拍，验证时机选择。",
+            "spec": {
+              "notes": [],
+              "voice": "tide",
+              "landscape": "lunar",
+              "actor": "courier",
+              "layout": "isles",
+              "stay": 210,
+              "dash": 210,
+              "radius": 43,
+              "pulse": 154,
+              "counter": 24,
+              "warning": 63,
+              "health": 5,
+              "melody": "strings"
+            },
+            "train": {
+              "example": {
+                "seed": 595,
+                "style": "novice",
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "frames": 2547,
+                "count": 2,
+                "error": {
+                  "kind": "fall",
+                  "at": 2547,
+                  "stage": 4,
+                  "route": "garden",
+                  "line": 1,
+                  "from": 2439
+                }
+              },
+              "borrowed": 2.3,
+              "stills": 1.1,
+              "samples": 24,
+              "completed": 20,
+              "rate": 83,
+              "novice": 63,
+              "steady": 88,
+              "swift": 100,
+              "hard": 100,
+              "pairs": 5.5,
+              "changes": 5.8,
+              "damage": 2.2,
+              "falls": 1.1,
+              "liability": 0.2,
+              "cleared": 19.4,
+              "pace": 42.6,
+              "stalled": 3,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 2,
+              "noCast": 2,
+              "controlCount": 2,
+              "score": 57.2,
+              "stage": 4,
+              "stopCount": 3,
+              "trained": 36,
+              "proof": {
+                "seed": 7,
+                "frames": 2781,
+                "hash": "f82d92a4",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2650,
+                  "hash": "adc77df7"
+                }
+              },
+              "risk": "只用一种收弦方式也可通关"
+            },
+            "hold": {
+              "example": {
+                "seed": 29205,
+                "style": "swift",
+                "stage": 4,
+                "route": "garden",
+                "line": 1,
+                "frames": 1689,
+                "count": 6,
+                "error": {
+                  "kind": "hurt",
+                  "at": 1689,
+                  "stage": 4,
+                  "route": "garden",
+                  "line": 1,
+                  "from": 1581
+                }
+              },
+              "borrowed": 2.4,
+              "stills": 1.3,
+              "samples": 36,
+              "completed": 30,
+              "rate": 83,
+              "novice": 83,
+              "steady": 83,
+              "swift": 83,
+              "hard": 83,
+              "pairs": 5.4,
+              "changes": 5.5,
+              "damage": 2.6,
+              "falls": 1.8,
+              "liability": 0.3,
+              "cleared": 19.5,
+              "pace": 44.7,
+              "stalled": 5,
+              "single": 0,
+              "mashed": 0,
+              "noBack": 3,
+              "noCast": 3,
+              "controlCount": 3,
+              "score": 58.6,
+              "stage": 4,
+              "stopCount": 6,
+              "trained": 54,
+              "proof": {
+                "seed": 7,
+                "frames": 2781,
+                "hash": "f82d92a4",
+                "canal": {
+                  "seed": 12,
+                  "frames": 2650,
+                  "hash": "adc77df7"
+                }
+              },
+              "risk": "只用一种收弦方式也可通关"
+            },
+            "gates": [
+              "卡关次数增加",
+              "换招缺少必要性",
+              "初筛和复验未同时提升 1 分"
+            ],
+            "forks": {
+              "points": 20,
+              "paired": 20,
+              "back": 4,
+              "forward": 13,
+              "trade": 8
+            },
+            "regressed": 0,
+            "improved": 0,
+            "regressionCount": 0
+          }
+        ],
+        "applied": true,
+        "selected": 1,
+        "selectedBy": "自动优化"
+      }
+    ],
+    "events": [
+      {
+        "at": 1797155436311,
+        "node": "test",
+        "caption": "独立试玩评审完成平行试玩",
+        "detail": "保留对照。调整心火未通过，初筛和复验未同时提升 1 分。",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "duet",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 2,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop",
+            "art",
+            "map",
+            "actor",
+            "build",
+            "test"
+          ],
+          "approved": [],
+          "cycle": 3
+        }
+      },
+      {
+        "at": 1797155435786,
+        "node": "test",
+        "caption": "独立试玩评审完成平行试玩",
+        "detail": "保留对照。精准对位未通过，初筛和复验未同时提升 1 分。",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "duet",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 2,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop",
+            "art",
+            "map",
+            "actor",
+            "build",
+            "test"
+          ],
+          "approved": [],
+          "cycle": 2
+        }
+      },
+      {
+        "at": 1797155435266,
+        "node": "build",
+        "caption": "V02 · 双色应答",
+        "detail": "第 1 轮 · 指定高风险乐句的收弦方式，验证单招能否包办全程。",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "duet",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 2,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop",
+            "art",
+            "map",
+            "actor",
+            "build",
+            "test"
+          ],
+          "approved": [],
+          "cycle": 1,
+          "selected": 1,
+          "by": "自动优化"
+        }
+      },
+      {
+        "at": 1797155435262,
+        "node": "loop",
+        "caption": "主游戏设计师采用双色应答",
+        "detail": "双色应答在独立复验中提高 9.3 分。 指定高风险乐句的收弦方式，验证单招能否包办全程。",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "free",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 1,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop",
+            "art",
+            "map",
+            "actor",
+            "build",
+            "test"
+          ],
+          "approved": [],
+          "cycle": 1
+        }
+      },
+      {
+        "at": 1797155435262,
+        "node": "test",
+        "caption": "独立试玩评审完成平行试玩",
+        "detail": "双色应答在独立复验中提高 9.3 分。",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "free",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 1,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop",
+            "art",
+            "map",
+            "actor",
+            "build",
+            "test"
+          ],
+          "approved": [],
+          "cycle": 1
+        }
+      },
+      {
+        "at": 1797155434662,
+        "node": "build",
+        "caption": "引擎与音频完成实机合成",
+        "detail": "场景、动作、物理与[object Object]",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "free",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 1,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop",
+            "art",
+            "map",
+            "actor",
+            "build"
+          ],
+          "approved": []
+        }
+      },
+      {
+        "at": 1797155434662,
+        "node": "build",
+        "caption": "V01 · 首个可玩版",
+        "detail": "场景、动作、物理与[object Object]",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "free",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 1,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop",
+            "art",
+            "map",
+            "actor"
+          ],
+          "approved": []
+        }
+      },
+      {
+        "at": 1797155434654,
+        "node": "actor",
+        "caption": "角色美术完成角色设定",
+        "detail": "澄音 · 传铃使 · 12 帧动作图集",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "free",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 0,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop",
+            "art",
+            "map",
+            "actor"
+          ],
+          "approved": []
+        }
+      },
+      {
+        "at": 1797155434654,
+        "node": "map",
+        "caption": "关卡设计师完成关卡白模",
+        "detail": "断桥浮岛 · 6 段 · 21 组铃",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "free",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 0,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop",
+            "art",
+            "map"
+          ],
+          "approved": []
+        }
+      },
+      {
+        "at": 1797155434639,
+        "node": "art",
+        "caption": "美术指导完成美术风格",
+        "detail": "月下鲸海 · 分层场景",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "free",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 0,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop",
+            "art"
+          ],
+          "approved": []
+        }
+      },
+      {
+        "at": 1797155434639,
+        "node": "loop",
+        "caption": "主游戏设计师完成核心玩法",
+        "detail": "自由双奏 · 留影 3.5 秒",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "free",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 0,
+          "locks": [],
+          "done": [
+            "idea",
+            "loop"
+          ],
+          "approved": []
+        }
+      },
+      {
+        "at": 1797155434638,
+        "node": "idea",
+        "caption": "AI 制作人完成创作简报",
+        "detail": "决策深度 · 喜欢探索与操作挑战的二次元动作玩家",
+        "frame": {
+          "title": "渡铃 · 月下回响",
+          "brief": "月夜的鲸海上，澄音能自由选择落点。让回身和拨弦各有用武之地。",
+          "audience": "喜欢探索与操作挑战的二次元动作玩家",
+          "mode": "auto",
+          "goal": "depth",
+          "draft": {
+            "notes": [],
+            "voice": "free",
+            "landscape": "lunar",
+            "actor": "courier",
+            "layout": "isles",
+            "stay": 210,
+            "dash": 210,
+            "radius": 43,
+            "pulse": 154,
+            "counter": 24,
+            "warning": 63,
+            "health": 5,
+            "melody": "strings"
+          },
+          "head": 0,
+          "locks": [],
+          "done": [
+            "idea"
+          ],
+          "approved": []
+        }
+      }
+    ],
+    "sessions": [],
+    "rounds": 3,
+    "sourceNote": "传铃使澄音 · 月下鲸海 · 自由选择落点",
+    "unmet": [],
+    "votes": []
+  }
+}

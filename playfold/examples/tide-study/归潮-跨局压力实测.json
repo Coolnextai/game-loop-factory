@@ -1,0 +1,14 @@
+{
+  "cases": 1024,
+  "distinct": 1024,
+  "starts": 4096,
+  "again": 4096,
+  "completed": 4096,
+  "offers": 3072,
+  "accepts": 2048,
+  "delivered": 2048,
+  "declinedSuccess": 1024,
+  "errors": 0,
+  "stalled": 0,
+  "failures": 0
+}

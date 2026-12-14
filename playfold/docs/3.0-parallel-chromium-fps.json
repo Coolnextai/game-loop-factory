@@ -1,0 +1,49 @@
+{
+  "engine": "chromium",
+  "version": "145.0.7632.6",
+  "viewport": [
+    1440,
+    900
+  ],
+  "headless": true,
+  "runMs": 6200,
+  "warmupMs": 1100,
+  "results": [
+    {
+      "screens": 3,
+      "outputs": [
+        "compatible",
+        "compatible",
+        "compatible"
+      ],
+      "resolutions": [
+        960,
+        960,
+        960
+      ],
+      "frames": 170,
+      "seconds": 4.985,
+      "displayFps": 34.1,
+      "p95": 29.4,
+      "speed": 1.033,
+      "mismatches": 0
+    },
+    {
+      "screens": 2,
+      "outputs": [
+        "compatible",
+        "compatible"
+      ],
+      "resolutions": [
+        960,
+        960
+      ],
+      "frames": 262,
+      "seconds": 5.098,
+      "displayFps": 51.4,
+      "p95": 20.4,
+      "speed": 1,
+      "mismatches": 0
+    }
+  ]
+}

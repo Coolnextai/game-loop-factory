@@ -1,0 +1,51 @@
+{
+  "engine": "chromium",
+  "version": "145.0.7632.6",
+  "environment": "macOS headless, deviceScaleFactor=1, local HTML, observations from requestAnimationFrame, no physical phone or GPU benchmark",
+  "results": [
+    {
+      "view": "choice-pair",
+      "width": 1440,
+      "height": 900,
+      "seconds": 3.761,
+      "medianIntervalMs": 16.7,
+      "p95IntervalMs": 33.2,
+      "playheadUpdatesPerSecond": 56.9,
+      "simulationTicksPerSecond": 59.8,
+      "gapsOver100ms": 0
+    },
+    {
+      "view": "three-candidates",
+      "width": 1440,
+      "height": 900,
+      "seconds": 3.761,
+      "medianIntervalMs": 16.7,
+      "p95IntervalMs": 34.2,
+      "playheadUpdatesPerSecond": 47.6,
+      "simulationTicksPerSecond": 59.6,
+      "gapsOver100ms": 0
+    },
+    {
+      "view": "choice-pair",
+      "width": 390,
+      "height": 844,
+      "seconds": 3.76,
+      "medianIntervalMs": 16.7,
+      "p95IntervalMs": 34.3,
+      "playheadUpdatesPerSecond": 44.9,
+      "simulationTicksPerSecond": 59.6,
+      "gapsOver100ms": 0
+    },
+    {
+      "view": "three-candidates",
+      "width": 390,
+      "height": 844,
+      "seconds": 3.76,
+      "medianIntervalMs": 16.8,
+      "p95IntervalMs": 34.4,
+      "playheadUpdatesPerSecond": 43.3,
+      "simulationTicksPerSecond": 59.8,
+      "gapsOver100ms": 0
+    }
+  ]
+}
