@@ -1202,5 +1202,142 @@
         "sample"
       ]
     }
+  ],
+  "items": [
+    {
+      "id": "quest",
+      "name": "办事要交的东西",
+      "match": {
+        "kind": "quest"
+      },
+      "ways": [
+        "chest",
+        "reward"
+      ],
+      "random": false,
+      "why": "走私账本、要塞布防图放在固定的箱子里，悬赏告诉你去哪拿；随机掉的话可能一夜白跑，进度卡在运气上",
+      "answer": "放的地方有人看着：账本在仓库办公室，布防图在要塞里、箱子还上了锁",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "tools",
+      "name": "盗贼工具",
+      "match": {
+        "kind": "material",
+        "used": true
+      },
+      "ways": [
+        "shop",
+        "chest"
+      ],
+      "random": false,
+      "why": "开锁、炸墙、下药是夜里的另一条路：商店能买到，这条路总在；箱子里多给一两个是开箱的甜头。不进随机掉落，免得要用的时候看运气",
+      "answer": "上了锁的箱子、只有炸药炸得开的墙、守卫喝的酒桶（变强的线：盗贼工具）",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "weapons",
+      "name": "武器",
+      "match": {
+        "kind": "gear",
+        "slot": "weapon"
+      },
+      "ways": [
+        "start",
+        "shop"
+      ],
+      "random": false,
+      "why": "白天攒钱挑一把新武器是长线的目标；武器不进随机掉落、也不放箱子里，不然“攒钱挑武器”这个选择就被碾压了。起手一把弯刀",
+      "answer": "盾兵正面挡、火枪手远处打（变强的线：武器类型）",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "clothes",
+      "name": "衣服",
+      "match": {
+        "kind": "gear",
+        "slot": "body"
+      },
+      "ways": [
+        "shop"
+      ],
+      "random": false,
+      "why": "皮甲和弯刀凑一套海盗行头，白天买，和武器一样是攒钱的去处",
+      "answer": "通缉越高守卫越多越强，挨打的机会也多",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "relics",
+      "name": "遗物",
+      "match": {
+        "kind": "relic"
+      },
+      "ways": [
+        "chest",
+        "reward"
+      ],
+      "random": false,
+      "why": "每件遗物放在一个难去的地方（头目身后、沉船里、神龛），开那个箱子就是那一夜的目标；固定在那里，不随机",
+      "answer": "头目分阶段：叫人、举盾、引雷（变强的线：遗物）",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "potions",
+      "name": "药",
+      "match": {
+        "kind": "consumable"
+      },
+      "ways": [
+        "start",
+        "shop",
+        "chest",
+        "drop"
+      ],
+      "why": "保命的东西哪里都能拿到一点：起手两瓶、商店能买、箱子里有、守卫身上偶尔掉；随机掉的只是补充，不靠它活",
+      "answer": "通缉越高守卫越多、打得越疼，药要省着用",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "goods",
+      "name": "货",
+      "match": {
+        "kind": "material"
+      },
+      "ways": [
+        "chest",
+        "drop"
+      ],
+      "why": "夜里拿货、白天卖钱是夜袭的主循环：货从箱子来（冒不冒险去开），守卫身上也可以有（打还是绕）。商店只收不卖，不然拿钱买货再卖就绕过了夜里",
+      "answer": "拿得多通缉涨、守卫换路线；倒下或天亮没撤出来丢一半",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    }
   ]
 }

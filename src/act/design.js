@@ -9,15 +9,19 @@
 // that gives the player a choice is answered by its own answer, or else by the answer of a resource it moves
 // (raises, lowers or spends); if neither, it fails, and a new module that moves nothing is caught.
 //
-//   checkDesign(d, { mods })  -> { bad: [...], loose: [...], issues: [...], flows: [...] }
+//   checkDesign(d, { mods, levels, items })  -> { bad: [...], loose: [...], issues: [...], flows: [...], sources }
 //       bad: the data is wrong (a missing field, an id twice, a reference to nothing, a module or a
 //            script line that hangs nowhere); loose: parts in no loop; issues: parts with a check not 好;
 //            flows: resources that only come in (SC.12): a flow nothing spends or lowers is a countdown, not a
 //            choice; a progress that only rises (story flags) must say what it opens
+//       sources: with the game's levels ([{ id, spec }]) and items, where every thing comes from against the
+//            design's classes of things (d.items, SC.18, sources.js): its wrongs go into bad
 //   designPage(d)             -> the checkup as a page for the user (docs/25, scripts/design.mjs)
 //
 // The design is the skeleton new ideas hang on (docs/24 §3): a new module or rule gets a part here, and
 // the check fails until it says where it hangs.
+
+import { checkSources, WAYS } from './sources.js';
 
 export const CHECKS = { useful: '有用', fair: '不碾压', cost: '有代价', answer: '有回应' };
 const HAND = ['useful', 'fair', 'cost'];
@@ -51,7 +55,7 @@ export function answerOf(d, p) {
 const marksOf = (d, p) => ({ ...p.checks, answer: answerOf(d, p).mark });
 const twice = (xs) => xs.filter((x, i) => xs.indexOf(x) !== i);
 
-export function checkDesign(d, { mods = [] } = {}) {
+export function checkDesign(d, { mods = [], levels = null, items = null } = {}) {
   const bad = [];
   for (const k of ['game', 'name', 'fantasy', 'loops', 'acts', 'resources', 'growth', 'interlocks', 'pacing', 'script', 'parts']) {
     if (d?.[k] === undefined || (Array.isArray(d[k]) && !d[k].length)) bad.push(`缺 ${k}`);
@@ -117,14 +121,35 @@ export function checkDesign(d, { mods = [] } = {}) {
     if (x.kind === 'progress' && !x.opens) flows.push({ id: x.id, name: x.name, what: '只升的进度，没写它打开什么' });
   }
   const foes = d.growth.filter((g) => !g.foe).map((g) => ({ id: g.id, name: g.name, what: '玩家沿这条线变强，对手和世界不跟着变' }));
-  return { bad, loose, issues, flows, foes };
+  // where things come from (SC.18): read from the levels, held to what the design says of each class
+  const sources = levels ? checkSources(d, levels, items || levels.flatMap((l) => l.spec.items || [])) : null;
+  if (sources) bad.push(...sources.bad);
+  return { bad, loose, issues, flows, foes, sources };
+}
+
+/** The page's part on where things come from (SC.18): the four ways, then each class, its ways and why, and
+ *  what the levels really hand out. */
+function itemsPage(d, r) {
+  if (!d.items) return [];
+  const rows = r.sources?.rows || [];
+  const found = (c) => rows.find((x) => x.class.id === c.id)?.items || [];
+  const how = (ways) => [...new Set(ways.map((s) => `${WAYS[s.way].name}${s.random ? '（随机）' : ''}`))].join('、');
+  const marks = (c) => Object.entries(c.checks || {}).filter(([, m]) => m !== '好').map(([k, m]) => `${CHECKS[k]}${m}`).join('、') || '四关都过';
+  return [
+    '## 东西从哪来（SC.18）', '',
+    '拿东西有四条路，每条给玩家一种选择、也要付一种代价；每类东西走哪几条路、为什么，在骨架里定（`src/act/design/harbor.json` 的 items），检查从关卡数据里查出每件东西真从哪来，对不上就不过：每件东西都要有来处；一类东西不能从它没写的路来；写了“不靠运气”的不能随机给；推进要用的东西（开路的悬赏要交的、炸墙的、开那个锁着的箱子的）不能只靠随机拿到。掉率不一件件调，以后用模拟定（`src/act/sources.js`）。', '',
+    '| 路 | 给玩家什么选择 | 代价 |', '|---|---|---|',
+    ...Object.entries(WAYS).filter(([k]) => k !== 'start').map(([, w]) => `| ${w.name} | ${cell(w.choice)} | ${cell(w.cost)} |`), '',
+    '| 类 | 按什么认 | 走哪几条路 | 为什么 | 对手和世界怎么回应 | 四关 | 关卡里真从哪来 |', '|---|---|---|---|---|---|---|',
+    ...d.items.map((c) => `| ${cell(c.name)} | ${cell(Object.entries(c.match || {}).map(([k, v]) => `${k}=${v}`).join('，'))} | ${cell(c.ways.map((w) => WAYS[w]?.name || w).join('、'))}${c.random === false ? '，不靠运气' : ''} | ${cell(c.why)} | ${cell(c.answer)} | ${cell(marks(c))} | ${cell(found(c).map((x) => `${x.item.name}${x.need ? '（推进要）' : ''}：${how(x.ways)}`).join('；'))} |`), '',
+  ];
 }
 
 const cell = (s) => String(s ?? '').replace(/\|/g, '／').replace(/\n/g, ' ') || '—';
 
 /** The skeleton and the checkup as a page (docs/25). */
-export function designPage(d, { mods = [] } = {}) {
-  const r = checkDesign(d, { mods });
+export function designPage(d, { mods = [], levels = null, items = null } = {}) {
+  const r = checkDesign(d, { mods, levels, items });
   const loopName = Object.fromEntries(d.loops.map((l) => [l.id, l.name.split('：')[0]]));
   const growthName = Object.fromEntries(d.growth.map((g) => [g.id, g.name]));
   const resName = Object.fromEntries(d.resources.map((x) => [x.id, x.name]));
@@ -151,6 +176,7 @@ export function designPage(d, { mods = [] } = {}) {
     '## 咬合（循环和资源怎么互相喂）', '',
     ...d.interlocks.map((k, i) => `${i + 1}. ${k.what}${k.restored ? '（还原的）' : ''}`), '',
     '## 节奏和教学', '', ...d.pacing.map((p) => `- ${p}`), '',
+    ...itemsPage(d, r),
     '## 体检：每个部件挂在哪，过没过四关', '',
     '四关（docs/24）：有用（多了选择）、不碾压（别的选择没变得没必要）、有代价、有回应（对手或世界会反应）。前三关"好"是我的判断；有回应由检查算：部件自己写了回应，或者它动了某种资源、那种资源有回应（"接自……"），给玩家选择的部件两样都没有就是"缺"（SC.13）。"缺""待定"是没过，没过的先读作底座缺哪一项（下一节）。', '',
     '| 部件 | 挂在哪层 | 多了什么选择 | 代价 | 对手怎么回应 | 变强的线 | 资源 | 玩家脚本 | 四关 |', '|---|---|---|---|---|---|---|---|---|',

@@ -10,11 +10,13 @@ export const PAGE = { harbor: 'docs/25-海盗岛骨架.md' };
 const args = process.argv.slice(2);
 const game = args.find((a) => !a.startsWith('--')) || 'harbor';
 const d = JSON.parse(fs.readFileSync(new URL(`../src/act/design/${game}.json`, import.meta.url), 'utf8'));
-const r = checkDesign(d, { mods: MODS });
+// the game's levels (its acts'), for where its things come from (SC.18)
+const levels = d.acts.flatMap((a) => a.levels).map((id) => ({ id, spec: JSON.parse(fs.readFileSync(new URL(`../src/act/levels/${id}.json`, import.meta.url), 'utf8')) }));
+const r = checkDesign(d, { mods: MODS, levels });
 for (const b of r.bad) console.log(`错：${b}`);
 console.log(`${d.name}：${d.parts.length} 个部件，${r.issues.length} 个没过关（先读作底座缺哪一项）：`);
 for (const x of r.issues) console.log(`  ${x.name}（${x.fails.join('、')}）`);
 for (const x of r.flows) console.log(`资源 ${x.name}：${x.what}`);
 for (const x of r.foes) console.log(`变强的线 ${x.name}：${x.what}`);
-if (args.includes('--write') && PAGE[game]) { fs.writeFileSync(new URL(`../${PAGE[game]}`, import.meta.url), designPage(d, { mods: MODS })); console.log(`写了 ${PAGE[game]}`); }
+if (args.includes('--write') && PAGE[game]) { fs.writeFileSync(new URL(`../${PAGE[game]}`, import.meta.url), designPage(d, { mods: MODS, levels })); console.log(`写了 ${PAGE[game]}`); }
 process.exitCode = r.bad.length ? 1 : 0;

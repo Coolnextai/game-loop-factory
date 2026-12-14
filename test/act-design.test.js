@@ -47,7 +47,8 @@ test('design: each failed check is read as a gap in the base, and the checkup pa
   const r = checkDesign(d, { mods: MODS });
   assert.ok(r.issues.length > 0 && r.issues.every((x) => x.note && x.gaps.length), 'each failed check says why and which gap');
   assert.deepEqual(r.issues.find((x) => x.id === 'wanted').gaps, ['sample'], 'wanted only rising: the resource check (SC.12) catches it now, how the sample lowers it is the sample\'s own');
-  assert.equal(fs.readFileSync('docs/25-海盗岛骨架.md', 'utf8'), designPage(d, { mods: MODS }), 'docs/25 is stale: node scripts/design.mjs --write');
+  const levels = d.acts.flatMap((a) => a.levels).map((id) => ({ id, spec: JSON.parse(fs.readFileSync(`src/act/levels/${id}.json`, 'utf8')) }));
+  assert.equal(fs.readFileSync('docs/25-海盗岛骨架.md', 'utf8'), designPage(d, { mods: MODS, levels }), 'docs/25 is stale: node scripts/design.mjs --write');
 });
 
 test('design: every resource has a way in and a way out through parts (SC.12), and one that only comes in is found', () => {
