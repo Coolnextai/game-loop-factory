@@ -79,7 +79,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // the whitebox's debug looks (props.js): names and what each thing is for, the colliders, the models from the asset list
   if (whitebox) {
     const wb = el('div', 'sec', list); wb.textContent = '白模';
-    item('wb', 'B 名字、用途和图例', whitebox.tags);
+    item('wb', 'Y 名字、用途和图例', whitebox.tags);
     item('wb', '\\ 碰撞框', whitebox.colliders);
     item('wb', "' 换上素材清单里的模型", whitebox.assets);
   }

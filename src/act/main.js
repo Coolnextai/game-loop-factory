@@ -36,6 +36,7 @@ import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
 import { createPanel, bagPanel, shopPanel, questPanel, restartPanel } from './panel.js';
 import { createWheel, createWheelView, wheelOf, applyChoice } from './wheel.js';
+import { usedOf } from './sources.js';
 import { createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
@@ -261,6 +262,8 @@ const situation = () => ({
 const presses = { bag: createPress(), power: createPress() }; const blocked = new Set();
 const peopleMod = mods.find((m) => m.id === 'people');
 let pickTap = null; // a phone's tap on the focus list (SR.3), for the next step
+// what something in the game uses up (a lock's pick, a wall's powder): the bag's 工具 page, against 货物 (SR.4)
+const usedItems = usedOf([spec, campGame?.camp, ...Object.values(campGame?.dungeons || {})].filter(Boolean).map((sp) => ({ spec: sp })));
 // the weapon wheel (SR.4, wheel.js): held open (Tab / LB); on a phone the 武器 button opens it, a tap on a slot
 // shows it in the middle, a tap on the middle takes it up, a tap outside closes it
 const wheel = createWheel(); let wheelTouch = false;
@@ -325,7 +328,7 @@ function frame(now) {
     const p = presses[b].step(on, dt, holds(b, sit));
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
-    if (a.id === 'bag') panel.open(bagPanel(world));
+    if (a.id === 'bag') panel.open(bagPanel(world, { used: usedItems }));
     else if (a.id === 'swap') { const id = world.equip.swapWeapon(); hud.notify(id ? `拿起${world.items.get(id)?.name || id}` : '背包里没有别的武器'); }
     else if (a.id === 'thunder') edge.power = true;
     else if (a.id === 'slow') edge.slow = true;

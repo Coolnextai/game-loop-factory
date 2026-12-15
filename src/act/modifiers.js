@@ -11,7 +11,7 @@ import { WEAPONS } from './combat.js';
 const FIGHT = ['dmgMul', 'staminaMax', 'hpMax'];
 
 /** The value after one change ('x1.5', '+1', '=2'). */
-function change(v, op) {
+export function change(v, op) {
   const n = Number(String(op).slice(1));
   if (!Number.isFinite(n)) throw new Error(`a change should be x<number>, +<number> or =<number>, not ${op}`);
   const k = String(op)[0];

@@ -133,7 +133,7 @@ test('harbor: what the player reads: the bag shows the cutlass worn and the poti
   const sc = makeScene(R, HARBOR, { combat: true });
   run(sc, 0.5);
   const panel = bagPanel(sc.world);
-  const [worn, bag] = panel.sections();
+  const [worn] = panel.sections('worn'); const [bag] = panel.sections('potions');
   assert.deepEqual(worn.cells.map((c) => c.name), ['弯刀', '空', '空']);
   assert.equal(worn.cells[0].name, '弯刀', 'the cutlass shows as worn, not just set in the state');
   assert.ok(bag.cells.some((c) => c.name && c.n === 2 && c.item === 'potion'), 'two potions in the bag');
@@ -149,6 +149,6 @@ test('harbor: what the player reads: the bag shows the cutlass worn and the poti
   sc.world.bag.give('jacket', 1, { quiet: true });
   assert.ok(sc.world.equip.put('jacket'));
   assert.deepEqual(told, ['海盗行头（弯刀加皮甲）']);
-  const jacket = panel.sections()[0].cells.find((c) => c.item === 'jacket');
+  const jacket = panel.sections('worn')[0].cells.find((c) => c.item === 'jacket');
   assert.ok(panel.detail(jacket).lines.some((l) => /海盗行头.*穿齐 2 件.*（已穿齐）/.test(l)), panel.detail(jacket).lines.join(' / '));
 });

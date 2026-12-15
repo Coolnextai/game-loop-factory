@@ -380,3 +380,26 @@ input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
 .hud.wheel .bar s { display: block; height: 100%; background: #e9e4d4; text-decoration: none; }
 .hud.wheel .bar em { flex: 1; font-style: normal; opacity: 0.5; }
 .hud.wheel .hint { margin-top: 10px; font-size: 12px; color: #d9dcdf; background: rgba(24, 27, 31, 0.6); border-radius: 6px; padding: 3px 10px; }
+/* the panel's pages, the bag's figure, bars against what is worn (SR.4) */
+.panel .tabs { display: flex; align-items: center; gap: 4px; margin: 0 0 8px; flex-wrap: wrap; }
+.panel .tabs .tab { position: relative; padding: 5px 12px; border: 1px solid #4a505a; border-radius: 16px; background: #23262b; font-size: 13px; }
+.panel .tabs .tab.on { border-color: #ffd27a; background: #3a3e46; color: #ffd27a; }
+.panel .tabs .tab i { margin-left: 4px; font-style: normal; font-size: 11px; color: #aab0b8; }
+.panel .aside { position: relative; flex: 0 0 150px; height: 230px; }
+.panel .aside .fig { width: 110px; height: 200px; fill: #e9e6dc; stroke: #9aa0a8; stroke-width: 1; }
+.panel .aside .fig line { stroke: #d4a73c; stroke-width: 1.2; stroke-dasharray: 3 2; }
+.panel .aside .tags span { position: absolute; left: 92px; font-size: 11px; color: #ffd27a; white-space: nowrap; background: rgba(20, 22, 26, 0.85); padding: 1px 5px; border-radius: 4px; }
+.panel .bars { margin: 2px 0 6px; }
+.panel .bar { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 3px 0; }
+.panel .bar span { flex: 0 0 30px; color: #aab0b8; }
+.panel .bar u { position: relative; flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); text-decoration: none; overflow: visible; }
+.panel .bar s { display: block; height: 100%; border-radius: 3px; background: #e9e4d4; text-decoration: none; }
+.panel .bar.up s { background: #6fcf6a; }
+.panel .bar.down s { background: #e8655a; }
+.panel .bar q { position: absolute; top: -3px; width: 2px; height: 12px; background: #fff; quotes: none; }
+.panel .bar q::before, .panel .bar q::after { content: none; }
+.panel .bar i { flex: 0 0 auto; font-style: normal; font-size: 11px; color: #d8dbe0; }
+.panel .bar.up i { color: #8fe08a; }
+.panel .bar.down i { color: #ff8a7e; }
+.panel .bar em { flex: 1; font-style: normal; color: #7a808a; }
+@media (max-width: 600px) { .panel .aside { display: none; } }
