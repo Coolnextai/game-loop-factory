@@ -303,6 +303,8 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
 export const MOD = {
   id: 'people', name: '人物与文字',
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
+  hang: { loop: 'long', moves: ['flags'], choice: '找谁、接谁的活、先办哪件事', cost: '跑腿要花时间' },
   part: { group: 'world', stage: 'look', about: '游戏里的人：说话、给东西、发悬赏、做买卖、按时辰走动；告示和碑文' },
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'person' && p.kind !== 'sign') }),
   uses: (level) => level.spots.some((s) => s.kind === 'person' || s.kind === 'sign'),

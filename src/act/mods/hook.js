@@ -206,6 +206,8 @@ export function createHook({ phys, level, hero, combat = null, mechs = null, wor
 export const MOD = {
   id: 'hook', name: '钩索',
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
+  hang: { loop: 'moment', line: 'abilities', verbs: ['hook'], choice: '走哪条路：钩上高处、飞过沟、绕到背后', cost: '要有钩得住的地方，空中连钩有次数' },
   part: {
     group: 'hero', stage: 'try', about: '钩索：对准什么都能钩上去、飞过去，空中能连钩；哪里钩不住、给不给主角',
     // on its stage (stage.js): the hook in hand, a ring, something tall to pull up to, and one it does not hold on

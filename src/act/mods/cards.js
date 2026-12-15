@@ -6,7 +6,7 @@
 //   altar { kind: 'altar', id, at, yaw, pool?: [card ids], reset?: true (offers "clear all"),
 //           when?: a condition (rules.js; dark until it holds: a room's reward is { down: [its foes] }),
 //           once?: true (one pick, then spent) }
-import { createModifiers } from '../modifiers.js';
+import { createModifiers, verbsOf } from '../modifiers.js';
 import { checkCond, test, envOf } from '../rules.js';
 
 export const CARDS = [
@@ -113,6 +113,16 @@ export function createCards({ phys, level, hero, combat = null, world = null, tu
 export const MOD = {
   id: 'cards', name: '选卡',
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
+  hang: {
+    loop: 'run', line: 'cards', moves: ['cards'], choice: '这一回带哪张卡：换一种打法', cost: '一次只能挑一张；这一回过完就清空',
+    // its content (SC.14): the cards its altars in a level offer, each with the verbs it makes stronger (read from what it changes)
+    content: (spec) => {
+      const pool = new Map([...CARDS, ...(spec.cards || [])].map((c) => [c.id, c]));
+      const ids = [...new Set((spec.pieces || []).filter((p) => p.kind === 'altar').flatMap((a) => a.pool || [...pool.keys()]))];
+      return ids.filter((id) => pool.has(id)).map((id) => ({ id, name: pool.get(id).name, verbs: verbsOf(pool.get(id)) }));
+    },
+  },
   part: { group: 'play', stage: 'try', about: '选卡台：打完一处挑一张卡，让主角变强' },
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'altar') }),
   uses: (level) => level.spots.some((s) => s.kind === 'altar'),

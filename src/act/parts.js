@@ -40,7 +40,7 @@ export const STAGES = {
 
 const fromMod = (m) => ({
   id: m.id, name: m.name, group: 'play', stage: 'try', ...(m.part || {}),
-  pick: m.off ? 'switch' : 'always', module: true, components: [...(m.config ? [m.id] : []), ...(m.part?.components || [])], off: m.off, uses: m.uses,
+  pick: m.off ? 'switch' : 'always', module: true, components: [...(m.config ? [m.id] : []), ...(m.part?.components || [])], off: m.off, uses: m.uses, hang: m.hang,
 });
 
 /** Every part there is: the base's, then each gameplay module. */
@@ -100,6 +100,8 @@ export function partsOf(name, game, { names = {} } = {}) {
       pick: opts ? 'one' : p.pick, ...(opts ? { options: opts.map((o) => ({ id: o.id, name: o.name, about: o.about || '', ready: o.ready !== false })) } : {}),
       value, has: h, state, stateText, stage: p.stage || null, stageName: p.stage ? STAGES[p.stage].name : '整局里看',
       components: p.components || [], needs: p.needs || [], module: !!p.module,
+      // where a gameplay module hangs on a game's loops (MOD.hang, SC.14): what the player chooses, at what cost
+      ...(p.hang?.loop ? { hang: { loop: p.hang.loop, choice: p.hang.choice, cost: p.hang.cost } } : {}),
     };
   });
   const on = (r) => r.state === 'on' || r.state === 'always' || r.state === 'picked';
@@ -152,12 +154,14 @@ export function setPart(name, game, id, v) {
   return { game: { ...game, camp }, said };
 }
 
+const HANG_LOOP = { moment: '几秒', run: '一局', long: '长线' };
 /** The parts as the model reads them (remake.js firstPrompt): what each is, whether the game has it, how to set it. */
 export function partsContext(name, game) {
   const rows = partsOf(name, game);
   const line = (r) => {
     const how = r.pick === 'one' ? `选一种：${r.options.map((o) => `${o.id} ${o.name}${o.ready ? '' : '（还没做）'}`).join('、')}` : r.pick === 'switch' ? (r.has ? '能开关' : '没有它的东西，要加得先说加什么') : '一直有';
-    return `- ${r.id} ${r.name}：${r.about}。现在：${r.stateText}；${how}${r.needs.length ? `；要有 ${r.needs.join('、')}` : ''}`;
+    const hang = r.hang ? `；挂在${HANG_LOOP[r.hang.loop]}那层：玩家选${r.hang.choice}，代价是${r.hang.cost}` : '';
+    return `- ${r.id} ${r.name}：${r.about}。现在：${r.stateText}；${how}${r.needs.length ? `；要有 ${r.needs.join('、')}` : ''}${hang}`;
   };
   return `部件（这个游戏由哪些部分组成；要不要、选哪种用 {"op":"part","id":"部件","v":true|false|"选项"} 改，关掉的东西留着，打开就回来）：\n${rows.map(line).join('\n')}`;
 }

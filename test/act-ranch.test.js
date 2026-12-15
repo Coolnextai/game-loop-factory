@@ -52,11 +52,17 @@ test('ranch: its skeleton passes the fit check, hanging only the modules it uses
   assert.deepEqual(r.issues, [], 'every part passes the four checks');
   assert.deepEqual(r.flows, []); assert.deepEqual(r.foes, []);
   assert.deepEqual(d.loops.map((l) => l.id), ['moment', 'run', 'long']);
-  // it hangs no hook, no cards: not a fault, it does not use them; with every module required (the sample's way) it would be
-  assert.ok(checkDesign(d, { mods: MODS, levels }).bad.some((b) => /玩法模块 hook.*没挂在骨架上/.test(b)));
-  // a module it uses and does not hang is caught
+  // it hangs no hook, no cards: not a fault, it does not use them; with every module counted, each it does not name
+  // hangs by its own declaration (SC.14), and says what this game lacks for it
+  const hook = checkDesign(d, { mods: MODS, levels }).parts.find((p) => p.id === 'hook');
+  assert.ok(hook.auto && hook.loop === 'moment' && /本事/.test(hook.lacks.join()), JSON.stringify(hook));
+  // a module it uses and its skeleton does not name is not lost: it hangs by its declaration, its checks wait for the user
   const less = { ...d, parts: d.parts.filter((p) => p.id !== 'catch') };
-  assert.ok(checkDesign(less, { mods: MODS, levels, used }).bad.some((b) => /玩法模块 catch.*没挂在骨架上/.test(b)));
+  const r2 = checkDesign(less, { mods: MODS, levels, used });
+  // (the skeleton still names it elsewhere, in a resource, an interlock, a script line: those are data errors, still caught)
+  assert.ok(r2.bad.some((b) => /资源 goods：from 里的 catch 不是部件/.test(b)));
+  assert.deepEqual(r2.parts.find((p) => p.id === 'catch').resources, ['goods'], 'it moves the goods, read from its declaration');
+  assert.ok(r2.issues.find((x) => x.id === 'catch').gaps.includes('fresh'));
   // the sample's skeleton still passes with the loop renamed
   const h = read('src/act/design/harbor.json');
   assert.deepEqual(checkDesign(h, { mods: MODS, levels: levelsOf(h), used: modsUsed(levelsOf(h), MODS) }).bad, []);

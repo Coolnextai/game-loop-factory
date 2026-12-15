@@ -18,5 +18,6 @@ console.log(`${d.name}：${d.parts.length} 个部件，${r.issues.length} 个没
 for (const x of r.issues) console.log(`  ${x.name}（${x.fails.join('、')}）`);
 for (const x of r.flows) console.log(`资源 ${x.name}：${x.what}`);
 for (const x of r.foes) console.log(`变强的线 ${x.name}：${x.what}`);
+for (const x of r.content) console.log(`内容 ${x.name}（${x.level}）：${x.why}`);
 if (args.includes('--write') && PAGE[game]) { fs.writeFileSync(new URL(`../${PAGE[game]}`, import.meta.url), designPage(d, { mods: MODS, levels })); console.log(`写了 ${PAGE[game]}`); }
 process.exitCode = r.bad.length ? 1 : 0;

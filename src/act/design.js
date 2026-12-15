@@ -9,7 +9,7 @@
 // that gives the player a choice is answered by its own answer, or else by the answer of a resource it moves
 // (raises, lowers or spends); if neither, it fails, and a new module that moves nothing is caught.
 //
-//   checkDesign(d, { mods, levels, items, used })  -> { bad: [...], loose: [...], issues: [...], flows: [...], sources }
+//   checkDesign(d, { mods, levels, items, used })  -> { bad, loose, issues, flows, foes, sources, parts, content }
 //       used: the modules the game's levels use (modsUsed(levels, mods)); every one of them must hang on it
 //            (without it: every module there is, the sample's way)
 //       bad: the data is wrong (a missing field, an id twice, a reference to nothing, a module or a
@@ -18,14 +18,89 @@
 //            choice; a progress that only rises (story flags) must say what it opens
 //       sources: with the game's levels ([{ id, spec }]) and items, where every thing comes from against the
 //            design's classes of things (d.items, SC.18, sources.js): its wrongs go into bad
+//       parts: the skeleton's parts and those read from the modules' hang (SC.14); content: with the levels, the
+//            content that makes stronger no verb of the game's seconds (contentOf)
 //   designPage(d)             -> the checkup as a page for the user (docs/25, scripts/design.mjs)
 //
-// The design is the skeleton new ideas hang on (docs/24 §3): a new module or rule gets a part here, and
-// the check fails until it says where it hangs.
+// The design is the skeleton new ideas hang on (docs/24 §3). Where a gameplay module hangs is declared in its own
+// code (SC.14): MOD.hang { loop, line, moves, verbs, choice, cost, answer, content? }, in the words of HANG below,
+// which every game shares; a game's resources and lines say which sort they are (sort, else their id). A module the
+// game's levels use but its skeleton does not name gets its part from that declaration (auto: true), with what it
+// lacks here (a resource or a line this game has not got) and its first three checks 待定 until the user plays;
+// what the skeleton writes of a part wins over the declaration. Content a module offers (cards on an altar) says
+// which verbs it makes stronger, and a game whose seconds have none of them is caught (contentOf).
 
 import { checkSources, WAYS } from './sources.js';
 import { buildLevel } from './level.js';
 import { withParts } from './parts.js';
+
+// The words a module's hang is written in (SC.14), the same in every game: the sorts of resource it moves, the
+// line the hero grows along with it, the verbs of the moment it is played with (modifiers.js verbsOf reads a
+// card's from what it changes).
+export const HANG = {
+  sorts: { gold: '钱', goods: '货', time: '时间', risk: '风险', wanted: '通缉', relics: '遗物', cards: '卡', tools: '工具', flags: '故事进度', held: '守住的地方' },
+  lines: { gear: '武器装备', relics: '遗物', cards: '选卡', abilities: '本事', town: '镇子', tools: '工具' },
+  verbs: { run: '跑', jump: '跳', sneak: '潜行', fight: '打', hook: '钩', climb: '爬', swim: '游' },
+};
+const sortOf = (x) => x.sort || x.id;
+
+/** What is wrong with a module's hang (the code layer's list, SC.14); empty when it is fine. */
+export function checkHang(m) {
+  const h = m.hang; const at = `玩法模块 ${m.id}（${m.name}）`;
+  if (!h) return [`${at}没声明挂在骨架哪里：在它的 MOD 里写 hang（哪层循环、动哪些资源、哪条线、玩家多了什么选择）`];
+  const out = [];
+  if (h.loop !== null && !LOOPS.includes(h.loop)) out.push(`${at}：hang.loop 是 ${LOOPS.join(' / ')}，不在循环里写 null`);
+  if (h.line !== undefined && !HANG.lines[h.line]) out.push(`${at}：hang.line ${h.line} 不认识（${Object.keys(HANG.lines).join(' / ')}）`);
+  for (const s of h.moves || []) if (!HANG.sorts[s]) out.push(`${at}：hang.moves 里的 ${s} 不认识（${Object.keys(HANG.sorts).join(' / ')}）`);
+  for (const v of h.verbs || []) if (!HANG.verbs[v]) out.push(`${at}：hang.verbs 里的 ${v} 不认识（${Object.keys(HANG.verbs).join(' / ')}）`);
+  if (h.loop && !h.choice) out.push(`${at}：挂在循环里，要写玩家多了什么选择（hang.choice）`);
+  if (h.choice && !h.cost) out.push(`${at}：要写这个选择的代价（hang.cost）`);
+  return out;
+}
+
+/** A module's part in a game whose skeleton does not name it, read from its hang (SC.14). */
+export function hangPart(d, m) {
+  const h = m.hang || {};
+  const lacks = [];
+  const res = d.resources.filter((x) => (h.moves || []).includes(sortOf(x))).map((x) => x.id);
+  const noRes = (h.moves || []).filter((s) => !d.resources.some((x) => sortOf(x) === s));
+  if (noRes.length) lacks.push(`它动${noRes.map((s) => HANG.sorts[s] || s).join('、')}，这局的骨架里没有这种资源`);
+  const line = h.line ? d.growth.find((g) => sortOf(g) === h.line) : null;
+  if (h.line && !line) lacks.push(`它在“${HANG.lines[h.line] || h.line}”这条变强的线上，这局没有这条线`);
+  return {
+    id: m.id, kind: 'mod', name: m.name, loop: h.loop ?? null, choice: h.choice || '', cost: h.cost || '', answer: h.answer || '',
+    growth: line?.id || null, resources: res, script: [], checks: { useful: '待定', fair: '待定', cost: '待定' },
+    auto: true, lacks, note: ['骨架里没写，从模块的声明读出来的；前三关等用户玩过再标', ...lacks].join('；'), gaps: ['fresh', ...(lacks.length ? ['hang'] : [])],
+  };
+}
+
+/** The game's parts: the skeleton's, and a part read from its hang for every module it uses and does not name. */
+export function partsWith(d, mods = []) {
+  return [...d.parts, ...mods.filter((m) => !d.parts.some((p) => p.kind === 'mod' && p.id === m.id)).map((m) => hangPart(d, m))];
+}
+
+/** The verbs of the game's seconds: what its moment loop says, and the verbs of the modules hung on it. */
+export function momentVerbs(d, parts, mods) {
+  const own = d.loops.find((l) => l.id === 'moment')?.verbs || [];
+  return [...new Set([...own, ...parts.filter((p) => p.kind === 'mod' && p.loop === 'moment').flatMap((p) => mods.find((m) => m.id === p.id)?.hang?.verbs || [])])];
+}
+
+/** Content that hangs nowhere (SC.14): each module's content in each level (its hang.content), held to the verbs of
+ *  the game's seconds. [{ mod, id, name, level, loop, verbs, why }] */
+export function contentOf(d, levels, parts, mods) {
+  const have = momentVerbs(d, parts, mods); const out = [];
+  for (const m of mods) {
+    if (!m.hang?.content) continue;
+    const p = parts.find((q) => q.kind === 'mod' && q.id === m.id);
+    for (const { id: level, spec } of levels) for (const c of m.hang.content(spec)) {
+      const say = (vs) => vs.map((v) => HANG.verbs[v] || v).join('、');
+      const why = !c.verbs.length ? '说不出它让哪种动作变强：它改的数不属于任何动作'
+        : !c.verbs.some((v) => have.includes(v)) ? `它让${say(c.verbs)}变强，可这局几秒里玩家做的是${say(have)}` : null;
+      if (why) out.push({ mod: m.id, id: c.id, name: c.name, level, loop: p?.loop || null, verbs: c.verbs, why });
+    }
+  }
+  return out;
+}
 
 export const CHECKS = { useful: '有用', fair: '不碾压', cost: '有代价', answer: '有回应' };
 const HAND = ['useful', 'fair', 'cost'];
@@ -43,7 +118,8 @@ export const GAPS = {
   rule: ['规则层还没做到只认性质', 'SC.6~SC.8 的性质表'],
   check: ['策划层少一项检查', '加一项检查补上'],
   answer: ['对手和世界怎么回应，没有通用的规则', '回应挂在资源上补上'],
-  hang: ['模块和内容没声明能挂在骨架哪里', 'SC.14，我提的，等用户同意'],
+  hang: ['模块和内容挂不上骨架', '模块在 MOD.hang 里声明（SC.14）；它动的资源、它在的线，这局的骨架里要有'],
+  fresh: ['新加进来的，还没人判断过', '骨架里没写它，挂在哪是从模块的声明读的；用户玩过以后在骨架里写上它的四关'],
   sample: ['不是底座的缺口，是样板自己的事', '不拿去问用户'],
 };
 
@@ -54,7 +130,8 @@ const ids = (xs = []) => xs.map((x) => x.id);
 export function answerOf(d, p) {
   if (!p.choice) return { mark: '好', text: p.answer || '', from: null, none: !p.answer };
   if (p.answer) return { mark: '好', text: p.answer, from: null };
-  const moved = (d.resources || []).filter((x) => [...(x.from || []), ...(x.to || [])].some((e) => e.by === p.id) && x.answer);
+  // a part read from a module's hang (SC.14) moves the resources of the sorts it declares
+  const moved = (d.resources || []).filter((x) => (p.auto ? (p.resources || []).includes(x.id) : [...(x.from || []), ...(x.to || [])].some((e) => e.by === p.id)) && x.answer);
   if (moved.length) return { mark: '好', text: moved.map((x) => x.answer).join('；'), from: moved.map((x) => x.id) };
   return { mark: '缺', text: '', from: null };
 }
@@ -81,6 +158,10 @@ export function checkDesign(d, { mods = [], levels = null, items = null, used = 
   if (bad.length) return { bad, loose: [], issues: [] };
   const loops = ids(d.loops); const res = ids(d.resources); const growth = ids(d.growth); const script = ids(d.script); const parts = ids(d.parts);
   if (loops.join() !== LOOPS.join()) bad.push(`循环要三层：${LOOPS.join('、')}（现在是 ${loops.join('、')}）`);
+  const own = d.loops.find((l) => l.id === 'moment')?.verbs;
+  if (!Array.isArray(own) || !own.length) bad.push(`几秒那层要写 verbs：玩家这几秒用哪几种动作（${Object.keys(HANG.verbs).join(' / ')}）`);
+  for (const v of own || []) if (!HANG.verbs[v]) bad.push(`几秒那层的动作 ${v} 不认识（${Object.keys(HANG.verbs).join(' / ')}）`);
+  for (const x of [...d.resources, ...d.growth]) if (x.sort !== undefined && !HANG.sorts[x.sort] && !HANG.lines[x.sort]) bad.push(`${x.id}：sort ${x.sort} 不认识`);
   for (const [what, xs] of [['循环', loops], ['资源', res], ['变强的线', growth], ['咬合', ids(d.interlocks)], ['玩家脚本', script], ['部件', parts], ['幕', ids(d.acts)]]) {
     for (const x of twice(xs)) bad.push(`${what} ${x} 写了两次`);
   }
@@ -124,14 +205,15 @@ export function checkDesign(d, { mods = [], levels = null, items = null, used = 
     if (fails && !(p.gaps || []).length) bad.push(`${at}：有没过的关，要在 gaps 里写它是底座缺哪一项（${Object.keys(GAPS).join(' / ')}）`);
     for (const g of p.gaps || []) if (!GAPS[g]) bad.push(`${at}：缺口 ${g} 不认识（${Object.keys(GAPS).join(' / ')}）`);
   }
-  // every gameplay module hangs somewhere, and every line of the player's script is served by a part
-  // used: the modules this game's levels use (modsUsed); a game need not hang a module it never opens
-  for (const m of used || mods) if (!d.parts.some((p) => p.kind === 'mod' && p.id === m.id)) bad.push(`玩法模块 ${m.id}（${m.name}）没挂在骨架上：给它写一个部件`);
+  // every gameplay module declares where it hangs (SC.14); one the game uses and its skeleton does not name hangs by
+  // that declaration (partsWith). used: the modules this game's levels use (modsUsed); a game need not hang one it never opens
+  for (const m of mods) bad.push(...checkHang(m));
+  const all = partsWith(d, used || mods);
   for (const p of d.parts) if (p.kind === 'mod' && mods.length && !mods.some((m) => m.id === p.id)) bad.push(`部件 ${p.id} 说是玩法模块，可没有这个模块`);
   for (const s of script) if (!d.parts.some((p) => (p.script || []).includes(s))) bad.push(`玩家脚本 ${s} 没有部件负责`);
-  const loose = d.parts.filter((p) => p.loop === null).map((p) => p.id);
-  const issues = d.parts.map((p) => [p, marksOf(d, p)]).filter(([, m]) => Object.values(m).some((x) => x !== '好')).map(([p, m]) => ({
-    id: p.id, name: p.name, fails: Object.keys(CHECKS).filter((c) => m[c] !== '好').map((c) => `${CHECKS[c]}${m[c]}`), note: p.note, gaps: p.gaps || [],
+  const loose = all.filter((p) => p.loop === null).map((p) => p.id);
+  const issues = all.map((p) => [p, marksOf(d, p)]).filter(([, m]) => Object.values(m).some((x) => x !== '好')).map(([p, m]) => ({
+    id: p.id, name: p.name, fails: Object.keys(CHECKS).filter((c) => m[c] !== '好').map((c) => `${CHECKS[c]}${m[c]}`), note: p.note, gaps: p.gaps || [], auto: !!p.auto,
   }));
   const flows = [];
   for (const x of d.resources) {
@@ -143,7 +225,8 @@ export function checkDesign(d, { mods = [], levels = null, items = null, used = 
   // where things come from (SC.18): read from the levels, held to what the design says of each class
   const sources = levels ? checkSources(d, levels, items || levels.flatMap((l) => l.spec.items || [])) : null;
   if (sources) bad.push(...sources.bad);
-  return { bad, loose, issues, flows, foes, sources };
+  const content = levels ? contentOf(d, levels, all, mods) : [];
+  return { bad, loose, issues, flows, foes, sources, parts: all, content };
 }
 
 /** The page's part on where things come from (SC.18): the four ways, then each class, its ways and why, and
@@ -172,7 +255,7 @@ export function designPage(d, { mods = [], levels = null, items = null } = {}) {
   const loopName = Object.fromEntries(d.loops.map((l) => [l.id, l.name.split('：')[0]]));
   const growthName = Object.fromEntries(d.growth.map((g) => [g.id, g.name]));
   const resName = Object.fromEntries(d.resources.map((x) => [x.id, x.name]));
-  const partName = Object.fromEntries(d.parts.map((p) => [p.id, p.name.split('（')[0]]));
+  const partName = Object.fromEntries(r.parts.map((p) => [p.id, p.name.split('（')[0]]));
   const via = (es = []) => es.map((e) => `${e.what}（${partName[e.by] || e.by}）`).join('；');
   const mark = (p) => { const m = marksOf(d, p); return Object.keys(CHECKS).map((c) => (m[c] === '好' ? '' : `${CHECKS[c]}${m[c]}`)).filter(Boolean).join('、') || '四关都过'; };
   const answerText = (p) => { const a = answerOf(d, p); return a.from ? `（接自${a.from.map((x) => resName[x]).join('、')}）${a.text}` : a.text; };
@@ -183,6 +266,7 @@ export function designPage(d, { mods = [], levels = null, items = null } = {}) {
     '## 玩家想当什么', '', d.fantasy, '',
     '## 三层循环', '', '| 层 | 在做什么 | 玩家在权衡什么 |', '|---|---|---|',
     ...d.loops.map((l) => `| ${cell(l.name)} | ${cell(l.what)} | ${cell((l.choices || []).join('；'))} |`), '',
+    `几秒里玩家用的动作：${momentVerbs(d, r.parts, mods).map((v) => HANG.verbs[v] || v).join('、')}（这一层自己写的，加上挂在这一层的玩法模块声明的；卡牌这些内容要让其中一种变强，SC.14）`, '',
     '## 三幕', '', '| 幕 | 地方 | 头目 | 打完开了什么 |', '|---|---|---|---|',
     ...d.acts.map((a) => `| ${cell(a.name)} | ${cell(a.levels.join('、'))} | ${cell(a.boss)} | ${cell(a.opens)} |`), '',
     '## 资源：从哪来，到哪去', '',
@@ -199,9 +283,12 @@ export function designPage(d, { mods = [], levels = null, items = null } = {}) {
     '## 体检：每个部件挂在哪，过没过四关', '',
     '四关（docs/24）：有用（多了选择）、不碾压（别的选择没变得没必要）、有代价、有回应（对手或世界会反应）。前三关"好"是我的判断；有回应由检查算：部件自己写了回应，或者它动了某种资源、那种资源有回应（"接自……"），给玩家选择的部件两样都没有就是"缺"（SC.13）。"缺""待定"是没过，没过的先读作底座缺哪一项（下一节）。', '',
     '| 部件 | 挂在哪层 | 多了什么选择 | 代价 | 对手怎么回应 | 变强的线 | 资源 | 玩家脚本 | 四关 |', '|---|---|---|---|---|---|---|---|---|',
-    ...d.parts.map((p) => `| ${cell(p.name)}${p.kind === 'mod' ? '（玩法模块）' : ''} | ${cell(p.loop ? loopName[p.loop] : '不在循环里')} | ${cell(p.choice)} | ${cell(p.cost)} | ${cell(answerText(p))} | ${cell(p.growth ? growthName[p.growth] : '')} | ${cell((p.resources || []).map((x) => resName[x]).join('、'))} | ${cell((p.script || []).join(' '))} | ${cell(mark(p))} |`), '',
+    ...r.parts.map((p) => `| ${cell(p.name)}${p.kind === 'mod' ? '（玩法模块）' : ''}${p.auto ? '（骨架没写，读的模块声明）' : ''} | ${cell(p.loop ? loopName[p.loop] : '不在循环里')} | ${cell(p.choice)} | ${cell(p.cost)} | ${cell(answerText(p))} | ${cell(p.growth ? growthName[p.growth] : '')} | ${cell((p.resources || []).map((x) => resName[x]).join('、'))} | ${cell((p.script || []).join(' '))} | ${cell(mark(p))} |`), '',
     '## 资源检查查出来的', '',
     ...(r.flows.length ? r.flows.map((x) => `- **${x.name}**：${x.what}`) : ['- 没有']), '',
+    '## 内容挂不上的', '',
+    '玩法模块给的内容（选卡台上的卡……）从它改的数读出让哪种动作变强，这局几秒里没有这种动作的，挂不上（SC.14）。', '',
+    ...(r.content.length ? r.content.map((x) => `- **${x.name}**（${x.level}）：${x.why}`) : ['- 没有']), '',
     '## 对手不跟着变的线', '',
     ...(r.foes.length ? r.foes.map((x) => `- **${x.name}**：${x.what}`) : ['- 没有']), '',
     '## 体检出来的：底座缺哪一项', '',
@@ -210,7 +297,7 @@ export function designPage(d, { mods = [], levels = null, items = null } = {}) {
       const xs = r.issues.filter((x) => x.gaps.includes(g));
       return xs.length ? [`### ${name}（${fix}）`, '', ...xs.map((x) => `- **${x.name}**（${x.fails.join('、')}）：${x.note}`), ''] : [];
     }) : ['没有没过关的。', '']),
-    `不在循环里的（是地基或入口，不是玩法）：${r.loose.length ? r.loose.map((id) => d.parts.find((p) => p.id === id).name).join('、') : '没有'}`, '',
+    `不在循环里的（是地基或入口，不是玩法）：${r.loose.length ? r.loose.map((id) => r.parts.find((p) => p.id === id).name).join('、') : '没有'}`, '',
     '## 还原的部分', '',
     '写着"还原的"的变强的线和咬合，是我从 docs/22 推出来的：docs/22 说用户定稿里有"六条变强的线""六条咬合"，但没写是哪六条。用户的原文在的话，照原文改 `src/act/design/harbor.json`。', '',
   ];

@@ -66,7 +66,7 @@ export function SkeletonPage({ p, at }) {
               <tbody>
                 {cu.parts.map((x) => (
                   <tr key={x.id} className={x.ok ? '' : 'fail'}>
-                    <td><b>{x.name}</b><small>{x.kind === 'mod' ? '玩法模块' : '底座'}</small></td>
+                    <td><b>{x.name}</b><small>{x.kind === 'mod' ? '玩法模块' : '底座'}{x.auto ? '，骨架没写，从模块声明读的' : ''}</small>{x.lacks?.length > 0 && <small className="bad">{x.lacks.join('；')}</small>}</td>
                     <td>{x.loop || '—'}</td>
                     {cu.checks.map((c) => <td key={c}><Mark m={x.marks[c]} /></td>)}
                     <td className="muted">{x.choice || '—'}</td>
@@ -75,7 +75,7 @@ export function SkeletonPage({ p, at }) {
               </tbody>
             </table>
           </div>
-          {[...cu.flows, ...cu.foes].length > 0 && <ul className="plain warnlist">{[...cu.flows, ...cu.foes].map((x) => <li key={x}>{x}</li>)}</ul>}
+          {[...cu.flows, ...cu.foes, ...cu.content].length > 0 && <ul className="plain warnlist">{[...cu.flows, ...cu.foes, ...cu.content].map((x) => <li key={x}>{x}</li>)}</ul>}
         </details>
         {src.classes.length > 0 && (
           <section id="sources">

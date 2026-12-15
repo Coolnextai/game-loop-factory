@@ -50,6 +50,8 @@ export function createCatch({ level, hero, combat, world }) {
 export const MOD = {
   id: 'catch', name: '捉精灵',
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
+  hang: { loop: 'moment', verbs: ['fight'], moves: ['goods'], choice: '打晕了捉活的，还是直接打倒', cost: '要追上它、下手要轻', answer: '它们会跑，挨了打会逃' },
   part: { group: 'play', stage: 'try', about: '会跑的小生物：打晕了按 F 捉，捉到的进背包（它们是敌人种类里的一种，在战斗里调）' },
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => !(p.kind === 'foe' && p.catch)) }),
   uses: (level) => level.foes.some((f) => f.catch), create: (ctx) => createCatch(ctx),

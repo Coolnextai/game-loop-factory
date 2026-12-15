@@ -84,6 +84,8 @@ export function createLife({ level, hero, combat = null, tune = {} }) {
 export const MOD = {
   id: 'life', name: '地方的生气',
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
+  hang: { loop: null }, // no choice of its own: it makes a place look lived in
   part: { group: 'world', stage: 'look', about: '让地方活起来的东西：飞鸟、篝火炊烟' },
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'gulls' && p.kind !== 'fire') }),
   uses: (level) => (level.props || []).some((p) => p.kind === 'gulls' || p.kind === 'fire'),

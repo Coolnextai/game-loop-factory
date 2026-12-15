@@ -44,6 +44,20 @@ const NAMES = {
   jumpHeight: '跳跃高度', apexTime: '滞空', fallMul: '下落加速', maxFall: '最快下落', airJumps: '空中跳跃次数', hookAir: '空中钩索次数',
   airAccel: '空中转向', turnRun: '跑动转向', turnStill: '站着转身', climb: '攀爬速度', swim: '游速', swimFast: '快游速度', dive: '下潜速度', breath: '憋气',
 };
+// which of the hero's verbs each number belongs to (SC.14): a card is read by what it changes, not by its name,
+// so a card that only changes the jump is a jumping card in any game (design.js checks it against the game's
+// moment verbs). Every fight number belongs to fighting.
+const VERB = {
+  walk: 'run', run: 'run', sprint: 'run', runUp: 'run', turnRun: 'run', turnStill: 'run', crouchSpeed: 'sneak',
+  jumpHeight: 'jump', apexTime: 'jump', fallMul: 'jump', maxFall: 'jump', airJumps: 'jump', airAccel: 'jump',
+  hookAir: 'hook', climb: 'climb', swim: 'swim', swimFast: 'swim', dive: 'swim', breath: 'swim',
+};
+/** The verbs a modifier (a card) makes stronger: its own `verbs` if it says, else read from what it changes. */
+export function verbsOf(m) {
+  if (m?.verbs) return m.verbs;
+  return [...new Set([...Object.keys(m?.move || {}).map((k) => VERB[k]).filter(Boolean), ...(Object.keys(m?.fight || {}).length ? ['fight'] : [])])];
+}
+
 /** A modifier's (or gear's) changes in words: ['伤害 ×1.3', '血量上限 +5']. */
 export function describeChanges(m) {
   const say = (k, op) => { const s = String(op); if (k === 'weapon') return `武器 ${WEAPONS[op]?.name || op}`; return `${NAMES[k] || k} ${s[0] === 'x' ? '×' : s[0] === '=' ? '= ' : '+'}${s.slice(1)}`; };

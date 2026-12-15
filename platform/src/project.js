@@ -5,7 +5,7 @@
 import { levelsOf, apply, check, hintsOf } from '../../src/act/remake.js';
 import { tryMeta } from '../../src/act/tries.js';
 import { solveGame } from '../../src/act/unlock.js';
-import { checkDesign, answerOf, modsUsed, CHECKS, GAPS, KINDS } from '../../src/act/design.js';
+import { checkDesign, answerOf, modsUsed, partsWith, CHECKS, GAPS, KINDS } from '../../src/act/design.js';
 import { classOf, sourcesOf, usedOf, neededOf, askedOf, WAYS } from '../../src/act/sources.js';
 import { resolveLevel, solveDungeon } from '../../src/act/dungeon.js';
 import { buildLevel } from '../../src/act/level.js';
@@ -37,12 +37,14 @@ export function checkupOf(d, levels) {
   const r = checkDesign(d, { mods: MODS, levels, used: levels ? modsUsed(levels, MODS) : null });
   const issues = r.issues.map((x) => ({ name: x.name, fails: x.fails, gaps: x.gaps, note: x.note || '' }));
   const groups = Object.entries(GAPS).map(([id, [label, fix]]) => ({ id, label, fix, names: issues.filter((x) => x.gaps.includes(id)).map((x) => x.name) })).filter((g) => g.names.length);
-  const parts = d.parts.map((p) => {
+  // r.parts: the skeleton's parts, and one read from its declaration for each module it uses and does not name (SC.14)
+  const parts = r.parts.map((p) => {
     const a = answerOf(d, p);
     const marks = { ...p.checks, answer: a.mark };
-    return { id: p.id, kind: p.kind, name: p.name, loop: p.loop ? LOOP[p.loop] : null, choice: p.choice || '', cost: p.cost || '', answer: a.text, marks: Object.fromEntries(Object.entries(CHECKS).map(([k, n]) => [n, marks[k] || '待定'])), ok: Object.values(marks).every((m) => m === '好'), gaps: p.gaps || [] };
+    return { id: p.id, kind: p.kind, name: p.name, loop: p.loop ? LOOP[p.loop] : null, choice: p.choice || '', cost: p.cost || '', answer: a.text, marks: Object.fromEntries(Object.entries(CHECKS).map(([k, n]) => [n, marks[k] || '待定'])), ok: Object.values(marks).every((m) => m === '好'), gaps: p.gaps || [], auto: !!p.auto, lacks: p.lacks || [] };
   });
-  return { checks: Object.values(CHECKS), parts, pass: parts.filter((p) => p.ok).length, issues, groups, flows: r.flows.map((x) => `${x.name}：${x.what}`), foes: r.foes.map((x) => `${x.name}：${x.what}`), bad: r.bad };
+  const content = r.content.map((c) => `${c.name}（${LOOP[c.loop] || '不在循环里'}那层的内容，${c.level}）：${c.why}`);
+  return { checks: Object.values(CHECKS), parts, pass: parts.filter((p) => p.ok).length, issues, groups, flows: r.flows.map((x) => `${x.name}：${x.what}`), foes: r.foes.map((x) => `${x.name}：${x.what}`), content, bad: r.bad };
 }
 
 /** Where every thing in the game comes from (SC.18), by class. */
@@ -91,7 +93,8 @@ export async function modulesOf(raw, t, d, load) {
     let level; try { level = buildLevel(withParts(spec), { meta, phase: night ? 'night' : null }); } catch { continue; }
     for (const m of MODS) if (m.uses(level)) on.add(m.id);
   }
-  const part = (id) => d?.parts.find((p) => p.kind === 'mod' && p.id === id);
+  const parts = d ? partsWith(d, MODS) : [];
+  const part = (id) => parts.find((p) => p.kind === 'mod' && p.id === id);
   // name: what this game calls it (its skeleton's part), module: the base's module
   return MODS.filter((m) => on.has(m.id)).map((m) => ({ id: m.id, name: part(m.id)?.name || m.name, module: m.name, main: t ? m.id === t.mod : false, loop: part(m.id)?.loop ? LOOP[part(m.id).loop] : null, choice: part(m.id)?.choice || '', added: !!t?.changes && m.id === t.mod }));
 }

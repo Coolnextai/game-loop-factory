@@ -242,6 +242,8 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
 export const MOD = {
   id: 'things', name: '物件',
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
+  hang: { loop: 'moment', moves: ['gold', 'goods', 'tools', 'relics', 'risk'], choice: '开不开这个箱子、走哪道门', cost: '开箱会响、要花时间' },
   part: { group: 'world', stage: 'look', about: '箱子、地上捡的东西、告示板、通往别处的门：东西从哪来、路通到哪', show: { mine: (p) => ['pickup', 'chest', 'board', 'gate'].includes(p.kind) } },
   // a level with a bag has it too: what is thrown out of the bag lands somewhere
   uses: (level) => level.spots.some((s) => ['pickup', 'chest', 'board', 'gate'].includes(s.kind)) || level.foes.some((f) => f.loot !== undefined) || (level.items || []).length > 0,

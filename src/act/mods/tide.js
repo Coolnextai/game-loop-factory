@@ -82,6 +82,8 @@ export function createTides({ level, mechs = null, tune = {} }) {
 export const MOD = {
   id: 'tide', name: '潮水涨落',
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
+  hang: { loop: 'moment', verbs: ['swim'], moves: ['time'], choice: '等潮落了再走，还是游过去', cost: '等要花时间，游要憋气', answer: '涨潮把路淹了' },
   part: { group: 'world', stage: 'try', about: '水面按时候涨落，或者踩开关放水：涨潮时有的路淹了，有的地方游得过去' },
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).map((p) => (p.kind === 'water' && p.tide ? (({ tide, ...q }) => q)(p) : p)) }),
   uses: (level) => level.waters.some((w) => w.tide),

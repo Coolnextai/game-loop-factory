@@ -117,4 +117,6 @@ test('the model reads the parts and how to set them', () => {
   }
   assert.match(partsContext('ranch', ranch), /- hook 钩索：.*现在：这个游戏里没有/);
   assert.match(partsContext('harbor', harbor), /- hook 钩索：.*现在：开着；能开关/);
+  // where each gameplay hangs, from its own declaration (SC.14)
+  assert.match(partsContext('ranch', ranch), /- waves 守城：.*挂在一局那层：玩家选在哪儿守、先打哪一个，代价是守不住就丢了这地方/);
 });

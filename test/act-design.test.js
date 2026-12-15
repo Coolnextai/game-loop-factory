@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { answerOf, checkDesign, designPage } from '../src/act/design.js';
+import { answerOf, checkDesign, checkHang, designPage, modsUsed } from '../src/act/design.js';
+import { verbsOf } from '../src/act/modifiers.js';
+import { CARDS } from '../src/act/mods/cards.js';
 import { MODS } from '../src/act/mods/index.js';
 
 const harbor = () => JSON.parse(fs.readFileSync('src/act/design/harbor.json', 'utf8'));
@@ -20,7 +22,7 @@ test('design: the harbor skeleton is whole and every module and every line of th
 test('design: a new idea that hangs nowhere fails the check, and says what to do', () => {
   const d = harbor();
   const r = checkDesign(d, { mods: [...MODS, { id: 'kite', name: '风筝' }] });
-  assert.ok(r.bad.some((b) => /风筝.*没挂在骨架上/.test(b)), r.bad.join('\n'));
+  assert.ok(r.bad.some((b) => /风筝.*没声明挂在骨架哪里.*hang/.test(b)), r.bad.join('\n'));
   d.script.push({ id: 'P21', what: '放风筝' });
   assert.ok(checkDesign(d, { mods: MODS }).bad.some((b) => /P21 没有部件负责/.test(b)));
 });
@@ -91,7 +93,7 @@ test('design: the foes and the world answer resources, not features (SC.13)', ()
   // a new module that gives a choice and moves nothing is caught; once it is loud (raises risk), risk answers it
   const kite = { id: 'kite', kind: 'mod', name: '风筝', where: '', loop: 'moment', choice: '放风筝引开守卫还是不放', cost: '要时间', answer: '', growth: null, resources: [], script: ['P1'], checks: { useful: '好', fair: '好', cost: '好' } };
   d.parts.push(kite);
-  const mods = [...MODS, { id: 'kite', name: '风筝' }];
+  const mods = [...MODS, { id: 'kite', name: '风筝', hang: { loop: 'moment', choice: '放风筝引开守卫还是不放', cost: '要时间' } }];
   const r2 = checkDesign(d, { mods });
   assert.ok(r2.bad.some((b) => /kite：有没过的关/.test(b)), 'a module nobody answers has to say why');
   assert.ok(r2.issues.find((x) => x.id === 'kite').fails.includes('有回应缺'));
@@ -101,4 +103,47 @@ test('design: the foes and the world answer resources, not features (SC.13)', ()
   assert.deepEqual(r3.bad, []);
   assert.ok(!r3.issues.some((x) => x.id === 'kite'));
   assert.match(answerOf(d, kite).text, /守卫/);
+});
+
+// SC.14: where a module hangs is declared in its code, and content says which verbs it makes stronger
+const game = (g) => {
+  const d = JSON.parse(fs.readFileSync(`src/act/design/${g}.json`, 'utf8'));
+  const levels = d.acts.flatMap((a) => a.levels).map((id) => ({ id, spec: JSON.parse(fs.readFileSync(`src/act/levels/${id}.json`, 'utf8')) }));
+  return { d, levels, used: modsUsed(levels, MODS) };
+};
+
+test('design: every gameplay module declares where it hangs, in the words every game shares (SC.14)', () => {
+  for (const m of MODS) assert.deepEqual(checkHang(m), [], m.id);
+  assert.match(checkHang({ id: 'x', name: '某样', hang: { loop: 'week', moves: ['mana'], choice: '选' } }).join('\n'), /hang.loop[\s\S]*mana 不认识[\s\S]*代价/);
+});
+
+test('design: a module added by one sentence, with no skeleton data, is hung by its declaration and says what it lacks (SC.14)', () => {
+  const kite = { id: 'kite', name: '风筝', hang: { loop: 'moment', line: 'abilities', verbs: ['jump'], moves: ['time', 'wanted'], choice: '借风飞过去', cost: '要等风' }, uses: () => true };
+  for (const g of ['ranch', 'harbor']) {
+    const { d, levels, used } = game(g);
+    const r = checkDesign(d, { mods: [...MODS, kite], levels, used: [...used, kite] });
+    assert.deepEqual(r.bad, [], `${g}: not a data error`);
+    const p = r.parts.find((x) => x.id === 'kite');
+    assert.ok(p.auto && p.loop === 'moment', `${g}: hung on the seconds`);
+    assert.ok(p.resources.includes(d.resources.find((x) => (x.sort || x.id) === 'time').id), `${g}: moves the game's time, whatever the game calls it`);
+    const issue = r.issues.find((x) => x.id === 'kite');
+    assert.ok(issue.gaps.includes('fresh') && /待定/.test(issue.fails.join()), `${g}: its first three checks wait for the user`);
+    if (g === 'ranch') assert.deepEqual(p.lacks, ['它动通缉，这局的骨架里没有这种资源', '它在“本事”这条变强的线上，这局没有这条线']);
+    else assert.deepEqual(p.lacks, [], 'the harbor has wanted and abilities');
+  }
+});
+
+test('design: a card is read by what it changes, and one that makes stronger no verb of the game\'s seconds is caught (SC.14)', () => {
+  assert.deepEqual(verbsOf(CARDS.find((c) => c.id === 'feather')), ['jump']);
+  assert.deepEqual(verbsOf(CARDS.find((c) => c.id === 'heavy')), ['fight']);
+  for (const g of ['ranch', 'harbor']) { const { d, levels, used } = game(g); assert.deepEqual(checkDesign(d, { mods: MODS, levels, used }).content, [], `${g}: every card offered hangs`); }
+  const { d, levels, used } = game('harbor');
+  const altar = levels[0].spec.pieces.find((p) => p.kind === 'altar');
+  altar.pool.push('feather', 'double');
+  const r = checkDesign(d, { mods: MODS, levels, used });
+  assert.deepEqual(r.content.map((x) => x.id), ['feather', 'double']);
+  assert.match(r.content[0].why, /让跳变强，可这局几秒里玩家做的是/);
+  // a module whose seconds are about jumping hangs them: a new rule of the world, not a special case
+  const kite = { id: 'kite', name: '风筝', hang: { loop: 'moment', verbs: ['jump'], choice: '借风跳过去', cost: '要等风' }, uses: () => true };
+  assert.deepEqual(checkDesign(d, { mods: [...MODS, kite], levels, used: [...used, kite] }).content, []);
 });
