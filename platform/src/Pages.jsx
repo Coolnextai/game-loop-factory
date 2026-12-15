@@ -1,7 +1,7 @@
-// The pages beside the canvas: the whole design skeleton and its checkup, the whitebox to play, the records of
-// earlier generations; and the small windows a node opens (the solver's steps, the data, what one sentence changed).
+// The pages beside the canvas: the whole design skeleton (its checkup folded away for developers, docs/18 §2.2)
+// and the whitebox to play; and the small windows a node opens (the solver's steps, the data, what one sentence changed).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, ChevronDown, Play, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Play, RotateCcw, X } from 'lucide-react';
 import { Btn, IconBtn, Mark } from './ui.jsx';
 
 // ------------------------------------------------------------------ the skeleton (docs/24 §2.1, docs/25)
@@ -52,8 +52,8 @@ export function SkeletonPage({ p, at }) {
               <tbody>{sk.growth.map((g) => <tr key={g.name}><td><b>{g.name}</b></td><td>{g.hero}</td><td>{g.foe || <span className="bad">不跟着变</span>}</td></tr>)}</tbody></table>
           </div>
         </section>
-        <section id="checkup">
-          <h2>体检：{cu.parts.length} 个部件，{cu.pass} 个四关都过</h2>
+        <details id="checkup" className="fold" open={at === 'checkup' || undefined}>
+          <summary><h2>体检：{cu.parts.length} 项，{cu.pass} 项四关都过</h2><small>给开发者：哪一关没过、底座缺哪一项</small></summary>
           <p className="lead">四关：{cu.checks.join('、')}。没过的先读作底座缺哪一项，不是样板要调的数。</p>
           {cu.groups.length > 0 && (
             <div className="gaps">
@@ -62,7 +62,7 @@ export function SkeletonPage({ p, at }) {
           )}
           <div className="card flush">
             <table className="t parts">
-              <thead><tr><th>部件</th><th>循环</th>{cu.checks.map((c) => <th key={c}>{c}</th>)}<th>给玩家的选择</th></tr></thead>
+              <thead><tr><th>哪一项</th><th>循环</th>{cu.checks.map((c) => <th key={c}>{c}</th>)}<th>给玩家的选择</th></tr></thead>
               <tbody>
                 {cu.parts.map((x) => (
                   <tr key={x.id} className={x.ok ? '' : 'fail'}>
@@ -76,7 +76,7 @@ export function SkeletonPage({ p, at }) {
             </table>
           </div>
           {[...cu.flows, ...cu.foes].length > 0 && <ul className="plain warnlist">{[...cu.flows, ...cu.foes].map((x) => <li key={x}>{x}</li>)}</ul>}
-        </section>
+        </details>
         {src.classes.length > 0 && (
           <section id="sources">
             <h2>东西从哪来：{src.n} 件，{src.n - src.homeless.length} 件拿得到</h2>
@@ -123,118 +123,6 @@ export function PlayPage({ p, rev = 0, view, setView, back }) {
     </div>
   );
 }
-
-// ------------------------------------------------------------------ records: the generations of 12-12
-
-const VIA = { open: '通道', key: '钥匙门', switch: '开关门', plate: '压板门', breakable: '碎墙', gap: '沟', ledge: '台', crateLedge: '垫箱上台', drop: '跳下', hook: '钩索' };
-const LOCKED = new Set(['key', 'switch', 'plate', 'breakable', 'crateLedge', 'hook']);
-const STAGE = { check: '格式检查没过', solve: '求解没过：走不到终点', bypassed: '有锁能绕过去', build: '搭不出来', ok: '检查、求解、搭建都通过', error: '出错' };
-
-function DungeonMap({ d }) {
-  const rooms = d?.rooms || [];
-  if (!rooms.length) return null;
-  const C = 56; const P = 14;
-  const xs = rooms.flatMap((r) => [r.at[0], r.at[0] + (r.size?.[0] || 1)]); const zs = rooms.flatMap((r) => [r.at[1], r.at[1] + (r.size?.[1] || 1)]);
-  const x0 = Math.min(...xs); const z0 = Math.min(...zs);
-  const W = (Math.max(...xs) - x0) * C + 2 * P; const H = (Math.max(...zs) - z0) * C + 2 * P;
-  const X = (gx) => P + (gx - x0) * C; const Z = (gz) => P + (gz - z0) * C;
-  const byId = new Map(rooms.map((r) => [r.id, r]));
-  const mid = (r) => [X(r.at[0]) + (r.size?.[0] || 1) * C / 2, Z(r.at[1]) + (r.size?.[1] || 1) * C / 2];
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="map">
-      {rooms.map((r) => {
-        const w = (r.size?.[0] || 1) * C; const hh = (r.size?.[1] || 1) * C;
-        const fill = r.id === d.start ? '#ece8ff' : r.id === d.goal ? '#e6f5ec' : '#fff';
-        const it = r.items || []; const boss = (r.foes || []).includes('boss'); const others = (r.foes || []).length - (boss ? 1 : 0);
-        const marks = [it.some((i) => i.kind === 'key') && '钥', it.some((i) => i.kind === 'switch') && '关', it.some((i) => i.kind === 'hook') && '索', it.some((i) => i.kind === 'person') && '人', boss && '首领', others && `敌${others}`, r.reward === 'card' && '卡'].filter(Boolean).join(' ');
-        return (
-          <g key={r.id}>
-            <rect x={X(r.at[0]) + 3} y={Z(r.at[1]) + 3} width={w - 6} height={hh - 6} rx="6" fill={fill} stroke="#b9bdd0" />
-            <text x={X(r.at[0]) + w / 2} y={Z(r.at[1]) + hh / 2 + 4} textAnchor="middle" fontSize="12" fill="#22232e">{r.name || r.id}</text>
-            {marks && <text x={X(r.at[0]) + w / 2} y={Z(r.at[1]) + hh / 2 + 19} textAnchor="middle" fontSize="10" fill="#626678">{marks}</text>}
-          </g>
-        );
-      })}
-      {(d.links || []).map((l, i) => {
-        const a = byId.get(l.a); const b = byId.get(l.b);
-        if (!a || !b) return null;
-        const [ax, ay] = mid(a); const [bx, by] = mid(b); const m = [(ax + bx) / 2, (ay + by) / 2];
-        return (
-          <g key={i}>
-            <circle cx={m[0]} cy={m[1]} r="9" fill={LOCKED.has(l.via) ? '#fdeee6' : '#f1f0f8'} stroke={LOCKED.has(l.via) ? '#c2410c' : '#a8a3c8'} />
-            <text x={m[0]} y={m[1] + 4} textAnchor="middle" fontSize="10" fill="#22232e">{(VIA[l.via] || l.via)[0]}</text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-// the dungeon handed to the runtime in the link (act/main.js reads #spec=): the link itself can be passed on
-function specHref(spec) {
-  let bin = ''; for (const c of new TextEncoder().encode(JSON.stringify(spec))) bin += String.fromCharCode(c);
-  return `act/#spec=${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
-}
-
-export function RecordsPage() {
-  const [recs, set] = useState(null);
-  const [open, toggle] = useState(null);
-  useEffect(() => { fetch('gen/examples.json').then((r) => r.json()).then(set).catch(() => set([])); }, []);
-  return (
-    <div className="scroll">
-      <div className="page">
-        <header className="pagehead">
-          <h1>记录</h1>
-          <p className="lead">12-12 的旧一版：说一句愿望，DeepSeek 写出一份地牢说明，程序检查它、证明能通关、搭出来。每一轮摊开给你看，都还能玩。现在改游戏是在左边说一句（守城、捉精灵就是这么加的）。</p>
-        </header>
-        <div className="records">
-          <div className="card rec">
-            <h3>机关地牢 <em className="tag">底座的机关</em></h3>
-            <p>门、钥匙、开关、压板、推箱、可破坏的墙。一座地牢写成一份说明，程序证明每道锁都绕不过去、能通关，再搭出来。</p>
-            <a className="btn primary" href="act/?level=dungeons"><Play /><span>玩</span></a>
-          </div>
-          {recs == null ? <div className="empty">读取中…</div> : recs.map((rec) => {
-            const d = rec.dungeon; const on = open === rec.id;
-            return (
-              <div className={`card rec${on ? ' open' : ''}`} key={rec.id}>
-                <button type="button" className="rechead" onClick={() => toggle(on ? null : rec.id)}>
-                  <div>
-                    <h3>{d?.name ? `《${d.name}》` : '没做成'} <em className={`tag${rec.ok ? '' : ' bad'}`}>{rec.ok ? '能通关' : '没过'}</em></h3>
-                    <p>{rec.wish}</p>
-                    <small>{rec.ok ? `${d.rooms.length} 个房间 · ${d.cards?.length || 0} 张卡 · ${rec.rounds.length} 轮` : `${rec.rounds.length} 轮都没过`}</small>
-                  </div>
-                  <ChevronDown className={on ? 'flip' : ''} />
-                </button>
-                {on && (
-                  <div className="proc">
-                    <ol className="rounds">
-                      {rec.rounds.map((r, i) => (
-                        <li key={i} className={r.stage === 'ok' ? 'ok' : 'bad'}>
-                          <b>{i === 0 ? '模型写地牢说明' : `第 ${i + 1} 轮：带着问题重写`}</b>
-                          <small>{[r.secs != null && `${r.secs.toFixed(1)} 秒`, r.cost != null && `¥${r.cost.toFixed(3)}`].filter(Boolean).join(' · ')}</small>
-                          <span>{r.error || STAGE[r.stage] || r.stage}</span>
-                          {r.problems?.length > 0 && <ul>{r.problems.slice(0, 5).map((x) => <li key={x}>{x}</li>)}</ul>}
-                        </li>
-                      ))}
-                      {rec.ok && <li className="ok"><b>求解：证明能通关</b><span>从起点 {rec.plan} 步走到终点，搜过 {rec.states} 个状态；每道锁都挡在路上</span></li>}
-                    </ol>
-                    <div>
-                      <DungeonMap d={d} />
-                      {d?.cards?.length > 0 && <ul className="plain">{d.cards.map((c) => <li key={c.name}><b>{c.name}</b>：{c.text}</li>)}</ul>}
-                      {rec.ok && <a className="btn primary" href={specHref(d)}><Play /><span>开始玩</span></a>}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ the small windows a node opens
 
 export function Detail({ what, p, close }) {
   const body = useMemo(() => {

@@ -4,10 +4,10 @@
 // Playfold's machine play-testing pages (parallel runs, RSI, the fun review) are left out on purpose: whether
 // a game is fun is the player's to say (docs/20 §7, 12-10).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Boxes, Check, Puzzle, Columns2, ChevronDown, ChevronRight, CircleAlert, History, KeyRound, Layers, LoaderCircle, MessageSquareText, Network, PanelLeftClose, Play, Undo2, Workflow, X } from 'lucide-react';
+import { ArrowUp, Boxes, Check, Puzzle, Columns2, ChevronDown, ChevronRight, CircleAlert, KeyRound, Layers, LoaderCircle, MessageSquareText, Network, PanelLeftClose, Play, Undo2, Workflow, X } from 'lucide-react';
 import { FlowSurface } from './FlowSurface.jsx';
 import { blocksFor } from './Nodes.jsx';
-import { Detail, PlayPage, RecordsPage, SkeletonPage } from './Pages.jsx';
+import { Detail, PlayPage, SkeletonPage } from './Pages.jsx';
 import { ComparePage } from './Compare.jsx';
 import { BasePage } from './Base.jsx';
 import { DataPage } from './Data.jsx';
@@ -19,14 +19,12 @@ const PAGES = [
   { id: 'canvas', name: '创作台', icon: <Workflow /> },
   { id: 'skeleton', name: '策划骨架', icon: <Network /> },
   { id: 'data', name: '部件', icon: <Puzzle /> },
-  { id: 'base', name: '底座', icon: <Boxes /> },
   { id: 'play', name: '试玩', icon: <Play /> },
   { id: 'compare', name: '两版对比', icon: <Columns2 /> },
-  { id: 'records', name: '记录', icon: <History /> },
 ];
 
 // where the studio is, in the address: ?p=<project>&page=<page>&view=<place> (a link to it can be passed on)
-const readQuery = () => { const q = new URLSearchParams(location.search); return { p: q.get('p') || ENTRIES[0].id, page: PAGES.some((x) => x.id === q.get('page')) ? q.get('page') : 'canvas', view: q.get('view') || '' }; };
+const readQuery = () => { const q = new URLSearchParams(location.search); return { p: q.get('p') || ENTRIES[0].id, page: [...PAGES.map((x) => x.id), 'base'].includes(q.get('page')) ? q.get('page') : 'canvas', view: q.get('view') || '' }; };
 const writeQuery = (s) => { const q = new URLSearchParams(); if (s.p !== ENTRIES[0].id) q.set('p', s.p); if (s.page !== 'canvas') q.set('page', s.page); if (s.view) q.set('view', s.view); const u = `${location.pathname}${q.toString() ? `?${q}` : ''}`; if (u !== location.pathname + location.search) history.replaceState(null, '', u); };
 
 const useWide = () => {
@@ -90,7 +88,7 @@ export function Studio() {
           </nav>
         )}
         <div className="tools">
-          {wide && <span className="ver">底座 + 玩法 + 数据</span>}
+          {wide && <button type="button" className="devlink" aria-pressed={page === 'base'} onClick={() => go(page === 'base' ? 'canvas' : 'base')} title="底座能做什么：动作、敌人、物件的清单。给开发者看的，做游戏用不到"><Boxes />给开发者</button>}
           <a className="btn dark" href={p.play} target="_blank" rel="noreferrer"><Play /><span>{wide ? '新窗口玩' : '玩'}</span></a>
         </div>
       </header>
@@ -112,7 +110,6 @@ export function Studio() {
           {page === 'compare' && <ComparePage p={p} rev={chat.rev} wide={wide} back={() => go('canvas')} />}
           {page === 'data' && <DataPage p={p} chat={chat} at={at} go={go} pick={pick} />}
           {page === 'base' && <BasePage view={state.view} setView={setView} />}
-          {page === 'records' && <RecordsPage />}
         </main>
       </div>
       {!wide && !stage && (
@@ -171,7 +168,7 @@ function producerSays(p) {
   if (p.sources.n) out.push(`${p.sources.n} 件东西${p.sources.homeless.length ? `，${p.sources.homeless.join('、')} 拿不到` : '都有来处'}。`);
   if (p.solve?.none) out.push(p.solve.none + '。');
   else if (p.solve) out.push(p.solve.done ? `求解器把整局走了一遍，${p.solve.steps} 步打得完${p.changes ? '，加的东西都走得到' : ''}。` : `求解器卡住了：${[...p.solve.stuck, ...(p.solve.problems || [])][0]}。`);
-  if (p.checkup?.issues.length) out.push(`体检 ${p.checkup.parts.length} 个部件里 ${p.checkup.issues.length} 个没过，先读作底座缺哪一项。`);
+  if (p.checkup?.issues.length) out.push(`体检 ${p.checkup.parts.length} 项里 ${p.checkup.issues.length} 项没过，先读作底座缺哪一项。`);
   return out;
 }
 

@@ -6,7 +6,6 @@
 //   studio/designs.json             the design skeletons (src/act/design), for the worker to check a changed game again
 //   act/                            the whitebox runtime (glf act bundle, with three.js and Rapier) and the spec generator's words
 //   img/                            the pictures of the base and the modules (docs/img/act)
-//   gen/examples.json               the recorded generations (docs/data/rogue/run1), every round kept
 //
 //   node scripts/platform-build.mjs <out dir> [--serve [port]]    (--serve: then serve it at http://127.0.0.1:4600)
 import fs from 'node:fs/promises';
@@ -43,21 +42,6 @@ if (r.status !== 0) process.exit(r.status || 1);
 await fs.copyFile(at('src/act/specgen.js'), path.join(out, 'act/specgen.js'));
 await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });
 
-const runDir = at('docs/data/rogue/run1'); // the roguelike dungeons DeepSeek wrote (docs/19 2.3)
-const recs = [];
-for (const f of (await fs.readdir(runDir)).sort()) {
-  if (!f.endsWith('.json') || f === 'summary.json') continue;
-  const rec = JSON.parse(await fs.readFile(path.join(runDir, f), 'utf8'));
-  const last = rec.rounds.filter((x) => x.answer).at(-1);
-  recs.push({
-    id: rec.id, wish: rec.wish, ok: rec.ok, plan: rec.plan, states: rec.states,
-    rounds: rec.rounds.map((x) => ({ secs: x.secs, cost: x.cost, stage: x.stage || 'error', problems: x.problems, error: x.error })),
-    dungeon: last?.answer.dungeon, expressed: last?.answer.expressed, unexpressed: last?.answer.unexpressed,
-  });
-}
-await fs.mkdir(path.join(out, 'gen'), { recursive: true });
-await fs.writeFile(path.join(out, 'gen/examples.json'), JSON.stringify(recs));
-
 // the studio's canvas data: the solver takes a minute or two, so it is kept by what it was made from
 {
   const crypto = await import('node:crypto');
@@ -80,7 +64,7 @@ await fs.writeFile(path.join(out, 'gen/examples.json'), JSON.stringify(recs));
   const { baseData } = await import('./base-data.mjs');
   await fs.writeFile(path.join(out, 'studio/base.json'), JSON.stringify(baseData()));
 }
-console.log(`platform: ${out} (${recs.length} recorded generations)`);
+console.log(`platform: ${out}`);
 
 if (args.includes('--serve')) {
   const port = Number(args[args.indexOf('--serve') + 1]) || 4600;

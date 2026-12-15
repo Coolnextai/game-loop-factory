@@ -43,7 +43,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
             </ul>
             <div className="foot">
               <span>{sk.acts.length} 幕 · {sk.resources.length} 种资源 · {sk.growth.length} 条线</span>
-              <button type="button" className="link" onClick={() => go('skeleton')}>体检 <ChevronRight /></button>
+              <button type="button" className="link" onClick={() => go('skeleton', 'checkup')}>体检 <ChevronRight /></button>
             </div>
           </>
         ) : <Idle>这张图还没写策划骨架</Idle>}
