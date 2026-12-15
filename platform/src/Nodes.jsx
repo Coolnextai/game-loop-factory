@@ -15,9 +15,10 @@ const Title = ({ icon, name, sub, onOpen, openLabel = '打开', grab = true }) =
 
 const Idle = ({ children }) => <div className="idle">{children}</div>;
 
-export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show }) {
+export function blocksFor(p, { go, playAt, view, setView, ask, show }) {
   const sk = p.skeleton; const cu = p.checkup; const so = p.solve; const da = p.data; const src = p.sources;
-  const tryOfMod = (id) => tries.find((t) => t.modules.some((m) => m.main && m.id === id));
+  // a gameplay with a stage of its own is tried there, on the main screen (SU.23: it was a project of its own)
+  const tryOfMod = (id) => p.parts?.some((x) => x.id === id && x.stage && x.state !== 'none');
   const loopShort = (l) => l.name.split('：')[1] || l.name;
   // what of the game can be set: its components' own word (config.js, SU.12); a component opens on the 配置 page
   const cfg = p.chat && p.configs ? p.configs : null;
@@ -63,7 +64,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
                 </div>
                 <span className="modacts">
                   {canSet(m.id) && <button type="button" className="link small" onClick={() => go('data', m.id)}>部件</button>}
-                  {m.added ? <em className="tag add">一句话加的</em> : m.main ? <em className="tag">主玩法</em> : t ? <button type="button" className="link small" onClick={() => pick(t.id)}>单独玩</button> : null}
+                  {m.added ? <em className="tag add">一句话加的</em> : m.main ? <em className="tag">主玩法</em> : t ? <button type="button" className="link small" onClick={() => go('data', m.id)}>单独试</button> : null}
                 </span>
               </li>
             );

@@ -89,7 +89,7 @@ export const MOD = {
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
   // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
   hang: { loop: 'moment', line: 'tools', verbs: ['sneak'], moves: ['tools', 'risk'], choice: '撬锁、炸开还是下药', cost: '工具用一件少一件，炸药会响' },
-  part: { group: 'play', stage: 'try', about: '撬锁、炸药炸墙、往守卫的酒里下迷药' },
+  part: { group: 'play', stage: 'try', show: { keys: ['use'] }, about: '撬锁、炸药炸墙、往守卫的酒里下迷药' },
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'cask').map((p) => (p.kind === 'breakable' && p.bomb ? (({ bomb, ...q }) => q)(p) : p)) }),
   uses: (level) => level.spots.some((s) => s.kind === 'cask') || level.mechs.some((m) => m.kind === 'breakable' && m.bomb),
   create: (ctx) => createTricks(ctx),

@@ -112,7 +112,7 @@ export const MOD = {
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
   // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
   hang: { loop: 'run', moves: ['time', 'gold', 'goods', 'wanted'], choice: '再拿一处，还是现在回去', cost: '天亮前没回去，当夜拿到的丢掉一部分', answer: '夜里另有一套敌人和规矩' },
-  part: { group: 'play', stage: 'try', about: '从白天到夜里（敲钟、坐船……）：夜里另有一套敌人和规矩，天亮或撤回来回到白天', show: { mine: (p) => p.kind === 'boat' || p.phase === 'night', phase: 'night', live: true } }, // its stage: the night's foes, at night (their eyes and ears: sense.js)
+  part: { group: 'play', stage: 'try', about: '从白天到夜里（敲钟、坐船……）：夜里另有一套敌人和规矩，天亮或撤回来回到白天', show: { keys: ['crouch', 'attack', 'use'], mine: (p) => p.kind === 'boat' || p.phase === 'night', phase: 'night', live: true } }, // its stage: the night's foes, at night (their eyes and ears: sense.js)
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'boat') }), uses: (level) => level.spots.some((s) => s.kind === 'boat'), create: (ctx) => createRaid(ctx),
   // what a game can set of it (config.js): its data on the level, level.night, over RAID. Its words too: the
   // model names the night for the game it is in (a raid, a watch); like every module's, they are the AI's (SU.13)

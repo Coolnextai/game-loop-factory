@@ -74,7 +74,7 @@ export const MOD = {
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
   // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
   hang: { loop: 'moment', line: 'abilities', verbs: ['fight'], moves: ['relics'], choice: '什么时候放大招', cost: '要先拿到那样东西，放完要等' },
-  part: { group: 'hero', stage: 'try', about: '大招：雷击、慢时，拿到某样东西才有', show: { bag: ({ items }) => ({ bag: items.filter((i) => i.power).map((i) => i.id) }), extra: [{ kind: 'foe', type: 'dummy', at: [0, 0, 0] }] } },
+  part: { group: 'hero', stage: 'try', about: '大招：雷击、慢时，拿到某样东西才有', show: { keys: ['power', 'attack'], bag: ({ items }) => ({ bag: items.filter((i) => i.power).map((i) => i.id) }), extra: [{ kind: 'foe', type: 'dummy', at: [0, 0, 0] }] } },
   off: (spec) => (!spec.items ? spec : { ...spec, items: spec.items.map((it) => (it.power ? (({ power, ...q }) => q)(it) : it)) }),
   uses: (level) => (level.items || []).some((it) => it.power),
   create: (ctx) => createPowers(ctx),

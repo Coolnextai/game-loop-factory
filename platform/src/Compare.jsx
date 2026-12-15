@@ -40,17 +40,17 @@ export function ComparePage({ p, rev, wide, back }) {
   if (!edits || !n) {
     return (
       <div className="stage compare">
-        <div className="stagebar"><button type="button" className="back" onClick={back}><ArrowLeft />返回创作台</button><b>{p.name}</b></div>
-        <div className="empty dark">「{p.name}」还没改过。先在左边说一句改它，改好以后这里就能把改之前和改之后并排开着玩，也能做盲测页给别人玩。</div>
+        <div className="stagebar"><button type="button" className="back" onClick={back}><ArrowLeft />回到游戏</button><b>{p.name}</b></div>
+        <div className="empty dark">「{p.name}」还没改过。先说一句改它，或者在部件里改个数保存，改好以后这里就能把改之前和改之后并排开着玩，也能做盲测页给别人玩。</div>
       </div>
     );
   }
-  const names = ['左边', '右边'];
+  const names = wide ? ['左边', '右边'] : ['第一版', '第二版']; // a phone shows one at a time: there is no left
   const setK = (i) => (k) => setKs((x) => (i ? [x[0], k] : [k, x[1]]));
   return (
     <div className="stage compare">
       <div className="stagebar">
-        <button type="button" className="back" onClick={back}><ArrowLeft />返回创作台</button>
+        <button type="button" className="back" onClick={back}><ArrowLeft />回到游戏</button>
         <b>{p.name} · 两版对比</b>
         {!wide && <div className="places">{names.map((x, i) => <button type="button" key={x} aria-pressed={shown === i} onClick={() => setShown(i)}>{x}</button>)}</div>}
         <div className="grow" />

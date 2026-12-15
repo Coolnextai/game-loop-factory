@@ -30,7 +30,7 @@ import { DEG } from './level.js';
 export const PART = {
   id: 'moves', name: '动作', group: 'hero', pick: 'always', stage: 'try', components: ['body'], about: '主角怎么走、跑、跳、攀、翻滚、游泳，每个状态放哪段动作',
   // on its stage (stage.js): a course made from the hero's own limits, so each of its moves has a place to be tried
-  show: { mine: () => false, extra: () => course() },
+  show: { mine: () => false, extra: () => course(), keys: ['jump', 'sprint', 'crouch', 'roll'] },
 };
 const r1 = (v) => Math.round(v * 10) / 10;
 /** Something for each move, at the heights the hero's numbers make: a step up, a ledge to vault, one to grab, a beam, a pool. */

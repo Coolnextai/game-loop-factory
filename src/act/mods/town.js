@@ -51,5 +51,5 @@ export const MOD = { id: 'town', name: '镇子',
   // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
   hang: { loop: 'long', line: 'town', moves: ['gold', 'flags'], choice: '钱投哪间铺子', cost: '投出去的钱就不能买别的' },
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
-  part: { group: 'play', stage: 'try', about: '花钱投资镇上的铺子，镇子和货架跟着变', show: { start: { gold: 500 } } },
+  part: { group: 'play', stage: 'try', about: '花钱投资镇上的铺子，镇子和货架跟着变', show: { keys: ['use'], start: { gold: 500 } } },
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'invest') }), uses: (level) => level.spots.some((s) => s.kind === 'invest'), create: (ctx) => createTown(ctx) };

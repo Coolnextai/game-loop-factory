@@ -124,3 +124,29 @@ test('a stage keeps to its size: long walls and the sea cut down, at most STAGE.
   const floor = L.solids.find((s) => s.id === 'stage-floor');
   assert.ok(floor.half[0] < 120 && floor.half[2] < 120, `floor ${floor.half}`);
 });
+
+// SU.23 (the user, 12-15: a stage said nothing of how to use it, a ring lay on the floor, the night was too dark)
+test('a stage says how it is used, from the part\'s own declaration; a ring keeps its height; the night\'s stage is lit', async () => {
+  const { BUTTONS } = await import('../src/act/actions.js');
+  const { howTo, touchKeep } = await import('../src/act/stagebar.js');
+  for (const p of PARTS.filter((x) => x.stage === 'try')) {
+    assert.ok(Array.isArray(p.show?.keys), `${p.id}: a stage to try says its keys (show.keys)`);
+    for (const k of p.show.keys) assert.ok(BUTTONS[k], `${p.id}: ${k} is a button of actions.js`);
+  }
+  assert.match(howTo({ kind: 'try', keys: ['hook', 'jump'] }), /WASD 走.*X 钩索.*空格 跳跃/);
+  // on a phone a stage keeps only its own buttons ('use' is the 互动 button); one that plays itself keeps none
+  assert.deepEqual(touchKeep({ kind: 'try', keys: ['hook', 'jump', 'use'] }), ['hook', 'jump', 'talk']);
+  assert.deepEqual(touchKeep({ kind: 'watch', keys: ['attack'] }), []);
+  // the stage carries what this game calls the part (the studio passes it: &name=)
+  const named = stageOf('waves', games.ranch, { name: '守羊圈' });
+  assert.ok(!named.none, named.none); assert.equal(named.name, '守羊圈'); assert.equal(named.spec.title, '展台：守羊圈');
+  assert.match(howTo({ kind: 'try', keys: ['hook'] }, { touch: true }), /屏上的按钮：钩索/);
+  assert.match(howTo({ kind: 'watch' }), /自动演示/);
+  const hook = stageOf('hook', games.harbor);
+  const ring = hook.spec.pieces.find((p) => p.kind === 'ring');
+  assert.ok(ring.at[1] >= 5, `the ring to fly to hangs in the air (${ring.at[1]})`);
+  assert.ok(hook.spec.spawn[2] <= -STAGE.heroBack - 3, 'the hero stands back from the tall things, to see them whole');
+  const raid = stageOf('raid', games.harbor);
+  assert.equal(raid.spec.phase, 'night');
+  assert.equal(buildLevel(raid.spec, { phase: 'night' }).lit, true, 'lit enough to see (view.js)');
+});

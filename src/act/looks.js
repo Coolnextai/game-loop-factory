@@ -18,7 +18,7 @@ export const PART = {
   id: 'gear', name: '武器和装备', group: 'fight', pick: 'always', stage: 'try', components: ['look'], about: '拿什么打、穿什么、挂在身上哪里、长什么样',
   // on its stage (stage.js): everything this game has to hold and wear in the bag (the wheel, Tab, changes the hand),
   // the base's other weapons beside them (empty hands too), and posts to hit
-  show: { mine: () => false, bag: gearBag, extra: () => [{ kind: 'foe', type: 'dummy', at: [0, 0, 0] }, { kind: 'foe', type: 'dummy', at: [0, 0, 0], id: 'dummy-2' }] },
+  show: { keys: ['attack', 'wheel', 'lock'], mine: () => false, bag: gearBag, extra: () => [{ kind: 'foe', type: 'dummy', at: [0, 0, 0] }, { kind: 'foe', type: 'dummy', at: [0, 0, 0], id: 'dummy-2' }] },
 };
 /** The gear stage's bag: the game's own gear, then each weapon of the base it does not use, named so. */
 function gearBag({ items }) {

@@ -7,7 +7,7 @@
 //   #level=dungeon-1&game=camp&home=camp   a dungeon entered from a camp (trip.js): the camp's game and save
 //   ?view=stairs    start at an anchor
 //   #spec=...       a level or dungeon spec handed over in the link, base64url of its UTF-8 JSON
-//   ?stage=fight    a part of the game on its own stage (stage.js, SU.19): ?level=<game>&stage=<part>[&as=<draft>]
+//   ?stage=fight    a part of the game on its own stage (stage.js, SU.19): ?level=<game>&stage=<part>[&as=<draft>][&name=<what the game calls it>]
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
@@ -95,7 +95,7 @@ const staged = stageId ? await (async () => {
   const g = await gameOf(levelName, (n) => fromGame(asName || levelName, n));
   const parts = g.camp.parts;
   const levels = await Promise.all([g.camp, ...Object.values(g.dungeons).filter(Boolean)].map(async (x) => withParts(await resolveLevel(x, loadLevel), parts)));
-  const st = stageOf(stageId, levels, { kind: params.get('kind') || undefined });
+  const st = stageOf(stageId, levels, { kind: params.get('kind') || undefined, name: params.get('name') || undefined });
   return st.none ? { ...st, spec: { name: 'stage', title: '展台', spawn: [0, 0, 0], pieces: [{ kind: 'box', at: [0, -0.5, 0], size: [30, 1, 30] }], stage: { part: stageId, kind: 'try' } } } : st;
 })() : null;
 const spec = staged ? staged.spec : withParts(home ? withGame(resolved, campSpec) : resolved); // without the parts the game turned off (parts.js, SU.18)

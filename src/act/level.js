@@ -106,6 +106,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     sense: spec.sense || null, // how its guards see and hear (sense.js)
     bodies: spec.bodies || null, looks: spec.looks || null, // a game's own clips per body and looks (bodies.js, looks.js: SU.7)
     tune: spec.tune || null, // a game's own numbers for its modules: { modId: { key: value } } over their defaults (config.js, mods/index.js)
+    lit: !!spec.lit, // lit enough at night to see (a stage, stage.js: view.js)
     ui: spec.ui || null, // the screen's own settings (ui.js uiOf: the test field shows the debug numbers, the key list, the places)
   };
   // the harder sea: from its round on, a kind of foe is another

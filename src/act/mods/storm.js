@@ -86,7 +86,7 @@ export const MOD = {
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
   // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
   hang: { loop: 'moment', moves: ['risk'], choice: '趁黑溜过去，还是等风暴过去', cost: '自己也看不远，站的地方会晃', answer: '闪电一亮，敌人看得远' },
-  part: { group: 'world', stage: 'try', about: '风暴：天黑、下雨、打雷，敌人看得近，只在闪电时看得远；站的地方会摇晃' },
+  part: { group: 'world', stage: 'try', show: { keys: ['crouch'] }, about: '风暴：天黑、下雨、打雷，敌人看得近，只在闪电时看得远；站的地方会摇晃' },
   off: (spec) => { const { storm, ...out } = spec; if (out.weather === 'storm') delete out.weather; return out; },
   uses: (level) => level.weather === 'storm' || !!level.storm,
   create: (ctx) => createStorm({ ...ctx, combat: ctx.combat }),

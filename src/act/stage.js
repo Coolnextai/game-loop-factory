@@ -33,6 +33,8 @@ export const STAGE = {
   long: 14, pool: 14, // a wall, a pier, a stretch of water cut down to this long (m)
   heroBack: 7, // m in front of the first row the hero starts
 };
+// what hangs in the air by nature, and keeps its height on a stage (a ring to hook to)
+const AIR = new Set(['ring']);
 
 const NAMES = {
   chest: '箱子', pickup: '地上的东西', board: '悬赏板', gate: '门', boat: '出发点', altar: '选卡台', invest: '投资',
@@ -112,8 +114,10 @@ function cut(p) {
  * or { none: why } (the part has no stage: it is looked at in the whole game; or nothing of it to show).
  * levels: the game's levels as specs, camp first (dungeons made of rooms already built: dungeon.js resolveLevel).
  */
-export function stageOf(partId, levels, { kind: want } = {}) {
-  const part = partOf(partId);
+export function stageOf(partId, levels, { kind: want, name: called } = {}) {
+  const found = partOf(partId);
+  // what this game calls the part (its skeleton's name, as the studio shows it), else the base's
+  const part = found && called ? { ...found, name: called } : found;
   if (!part) return { none: `没有“${partId}”这个部件` };
   const kind = want || part.stage;
   if (!kind || !STAGES[kind]) return { none: `「${part.name}」没有自己的展台：在整局里看` };
@@ -154,35 +158,40 @@ export function stageOf(partId, levels, { kind: want } = {}) {
   }
   if (row.length) rows.push(row);
   const pieces = []; const exhibits = []; const views = {};
-  let z0 = 0; let xMin = -10; let xMax = 10;
+  let z0 = 0; let xMin = -10; let xMax = 10; let tall = 0;
   for (const r of rows) {
     const total = r.reduce((s, e) => s + e.width, 0) + STAGE.gap * (r.length - 1);
     let x = -total / 2; const depth = Math.max(...r.map((e) => e.b.z[1] - e.b.z[0]));
     for (const e of r) {
       const cx = x + e.width / 2; const cz = z0 + depth / 2;
-      const d = [cx - (e.b.x[0] + e.b.x[1]) / 2, -e.b.y[0], cz - (e.b.z[0] + e.b.z[1]) / 2];
+      // stood on the floor; what hangs in the air by nature (a ring to hook to) keeps its height
+      const d = [cx - (e.b.x[0] + e.b.x[1]) / 2, AIR.has(e.p.kind) ? 0 : -e.b.y[0], cz - (e.b.z[0] + e.b.z[1]) / 2];
       pieces.push(placed(e.p, d, ids));
       const name = nameOf(e.p, ctx); const top = e.b.y[1] - e.b.y[0];
-      if (!e.p.name && !['person', 'altar', 'board', 'invest', 'boat', 'gate'].includes(e.p.kind)) pieces.push({ kind: 'label', at: [cx, top + 0.8, cz], text: e.g.n > 1 ? `${name}（这局里 ${e.g.n} 个）` : name });
+      // its name over it, short (how many the game has is on the bar's button: ×n)
+      if (!e.p.name && !['person', 'altar', 'board', 'invest', 'boat', 'gate'].includes(e.p.kind)) pieces.push({ kind: 'label', at: [cx, (AIR.has(e.p.kind) ? e.b.y[1] : top) + 0.8, cz], text: name });
       const id = `x${exhibits.length + 1}`; const size = Math.max(e.width, top, e.b.z[1] - e.b.z[0]);
       views[id] = { at: [cx + Math.min(2.2, e.width / 2 + 1.2), 0, z0 - 2.5], yaw: 0, dist: Math.min(26, Math.max(5, size * 1.4)), pitch: 14, name };
       exhibits.push({ name, n: e.g.n, view: id, kind: e.p.kind, extra: !!e.g.extra, center: [cx, top / 2, cz], dist: views[id].dist });
       x += e.width + STAGE.gap; xMin = Math.min(xMin, x - e.width - 4); xMax = Math.max(xMax, x + 4);
     }
     z0 += depth + 6;
+    tall = Math.max(tall, ...r.map((e) => e.b.y[1] - e.b.y[0]));
   }
   // a foe that comes in a wave stands there from the start, unless the stage is the waves' own
   if (!('waves' in fields)) for (const q of pieces) if (q.kind === 'foe') delete q.wave;
   // a stage always has its floor; the hero starts in front of the first row
+  // the hero starts far enough back that the tallest thing is seen whole (SU.23: a tall one filled the view)
+  const back = Math.max(STAGE.heroBack, Math.round(tall * 0.9));
   const zMax = Math.max(z0, 10);
-  pieces.unshift({ kind: 'box', id: 'stage-floor', at: [(xMin + xMax) / 2, -0.5, (zMax - STAGE.heroBack - 8) / 2], size: [xMax - xMin + 24, 1, zMax + STAGE.heroBack + 20], fn: 'floor', nohook: false });
+  pieces.unshift({ kind: 'box', id: 'stage-floor', at: [(xMin + xMax) / 2, -0.5, (zMax - back - 8) / 2], size: [xMax - xMin + 24, 1, zMax + back + 20], fn: 'floor', nohook: false });
   // what the level as a whole had of the part (weather, a place held against waves…): a place it names is the stage's middle
   const mid = [0, Math.max(4, z0 / 2)];
   const moved = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v && typeof v === 'object' && Array.isArray(v.at) && v.at.length === 2 ? { ...v, at: mid } : v]));
   // what the hero carries: what the things here use up, and what the part says
   const spec0 = {
     name: `stage-${part.id}`, title: `展台：${part.name}`, about: part.about,
-    spawn: [0, 0, -STAGE.heroBack], spawnYaw: 0, killY: -20,
+    spawn: [0, 0, -back], spawnYaw: 0, killY: -20, lit: true,
     foeKinds: ctx.foeKinds, items: ctx.items, loot: levels.flatMap((s) => s.loot || []), cards: camp.cards, sense: camp.sense,
     bodies: camp.bodies, looks: camp.looks, tune: camp.tune, theme: camp.theme ? { ...camp.theme, weather: undefined } : undefined,
     ...moved, pieces, views,
@@ -201,9 +210,10 @@ export function stageOf(partId, levels, { kind: want } = {}) {
   for (const id of carry?.bag || []) if (!bag.some((b) => b.item === id)) bag.push({ item: id, n: 1 });
   spec0.start = { ...(show.start || {}), bag, ...(carry?.equip ? { equip: carry.equip } : {}) };
   if (show.give) spec0.give = [...new Set([...(spec0.give || []), ...show.give])];
-  if (kind !== 'try') { spec0.spawn = [0, 0, -STAGE.heroBack]; }
+  if (kind !== 'try') { spec0.spawn = [0, 0, -back]; }
   if (!exhibits.length && !Object.keys(fields).length) return { none: `这个游戏里没有「${part.name}」的东西`, part: part.id };
-  return { part: part.id, name: part.name, kind, kindName: STAGES[kind].name, about: STAGES[kind].about, spec: spec0, exhibits, more };
+  // keys: the buttons (actions.js BUTTONS) the part is tried with, from its declaration (show.keys): the bar says them
+  return { part: part.id, name: part.name, kind, kindName: STAGES[kind].name, about: STAGES[kind].about, spec: spec0, exhibits, more, keys: show.keys || [] };
 }
 
 // ------------------------------------------------------------------ the director: a watched stage plays itself

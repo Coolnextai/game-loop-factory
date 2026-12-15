@@ -4,7 +4,7 @@
 
 - **来这个仓库干活的 agent（Claude Code、Codex……）**：先读 [CLAUDE.md](CLAUDE.md)（`AGENTS.md` 是同一份）：产品是什么、怎么做、动手前的检查表。
 - **现在做到哪、在等什么、该读哪几篇**：[docs/现在.md](docs/现在.md)。它从计划生成，过期了测试就不过。
-- **平台**：https://coolnextai.github.io/game-loop-factory/ ，打开就是创作台：说一句话改游戏、配置、看底座、并排玩两版、盲测；每种玩法也能单独玩（列表在 `src/act/tries.js`）。怎么做的见 [docs/18](docs/18-玩法工坊.md)。
+- **平台**：https://coolnextai.github.io/game-loop-factory/ ，打开就是创作台：游戏在中间直接玩，旁边是它的部件，点一个就在中间单独试、调几样数；在聊天里说一句改它；改过以后能和改之前并排玩、做盲测。怎么做的见 [docs/18](docs/18-玩法工坊.md)。
 - **《末日战役》V08 归航号**　[离线游戏与说明](releases/playfold-v08/) · [制作管线](releases/playfold-v08/Playfold/) · [八版可编辑工程](releases/playfold-v08/Playfold/examples/末日战役.playfold.json) · [独立 Game Quality Bench](releases/playfold-v08/Game-Quality-Bench/)。
 - **《末日战役》V06 源码**　[制作管线](releases/playfold-v06/Playfold/从这里开始.md) · [独立 Game Quality Bench](releases/playfold-v06/Game-Quality-Bench/) · [工程、评测数据与复现说明](releases/playfold-v06/)。两套工程都可以单独运行。
 - **路线**：做一个游戏的八步（[docs/20 第 1.1 节](docs/20-路线.md)）：起点（抽玩法卡、选示例游戏、或说一句话）→ 玩法 → 部件 → 第一版 → 整局试玩 → 落到部件上改 → 再加玩法 → 存版本；每一步先定“要不要、选哪种”，再调“好不好”。这条路是怎么来的，见 docs/20 第 11 节。新想法怎么加进来、怎么和已有的东西自兼容，见 [docs/24](docs/24-自兼容.md)。
@@ -21,7 +21,7 @@
 
 ## 玩法工坊（平台）
 
-任何人说一句话得到一个游戏，在聊天里一句句改好；平台是给任何玩法的游戏用的。创作台（`platform/src`）的页：创作台画布、策划骨架、部件、试玩、两版对比和盲测；底座清单收在右上角“给开发者”。改游戏只有一条路：模型读组件自己声明的“给 AI 的说明”写改动，程序检查、求解器证明打得完才存；部件页只放开人常调的几样。创作台默认打开的是山谷牧场（捉团子兽 + 守羊圈）：第一个只写数据、没为它写代码的游戏（`src/act/levels/ranch.json`、`src/act/design/ranch.json`）。海盗岛（[docs/22](docs/22-样板关.md)）只是量“好”、找底座缺口的样本，不是平台的内容。
+任何人说一句话得到一个游戏，在聊天里一句句改好；平台是给任何玩法的游戏用的。创作台（`platform/src`）是一屏：聊天 | 游戏 | 部件，点部件就在中间试它的展台；制作过程、策划骨架、底座清单、AI 读到的说明收在“给开发者”。改游戏只有一条路：模型读组件自己声明的“给 AI 的说明”写改动，程序检查、求解器证明打得完才存；部件卡片上只放开人常调的几样。创作台默认打开的是山谷牧场（捉团子兽 + 守羊圈）：第一个只写数据、没为它写代码的游戏（`src/act/levels/ranch.json`、`src/act/design/ranch.json`）。海盗岛（[docs/22](docs/22-样板关.md)）只是量“好”、找底座缺口的样本，不是平台的内容。
 
 <table>
 <tr>

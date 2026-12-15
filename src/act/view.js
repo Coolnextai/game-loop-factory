@@ -169,7 +169,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const scene = new THREE.Scene();
   // the hour (样板关 SP.6): night is dim and blue, lamps light warm pools; a level that is not night stays as it was
   const night = level.phase === 'night';
-  SKY.day.value = night ? 0.24 : 1;
+  // a stage (stage.js) at night is lit enough to see what is on it: the night's blue tint stays, the dark goes (SU.23)
+  SKY.day.value = night ? (level.lit ? 0.62 : 0.24) : 1;
   SKY.tint.value.set(night ? '#9db3e6' : '#ffffff');
   SKY.fogColor.value.set(night ? '#0d1424' : '#b9c4cf');
   SKY.fogNear.value = night ? 40 : 140; SKY.fogFar.value = night ? 230 : 520;
@@ -192,7 +193,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   };
   feedLamps(level.spawn);
   const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 900);
-  scene.add(new THREE.HemisphereLight(night ? '#6d7fae' : '#ffffff', night ? '#1c2231' : '#8a939c', night ? 0.7 : 2.2));
+  scene.add(new THREE.HemisphereLight(night ? '#6d7fae' : '#ffffff', night ? '#1c2231' : '#8a939c', night ? (level.lit ? 1.6 : 0.7) : 2.2));
   const sun = new THREE.DirectionalLight(night ? '#9fb6ff' : '#ffffff', night ? 0.35 : 1.4); sun.position.set(0.45, 0.8, 0.35); scene.add(sun);
   // the lamps themselves glow at night (a small warm light near the hero's: the figures are lit by them too)
   const glow = new THREE.PointLight('#ffb35c', night ? 6 : 0, 14, 1.6); scene.add(glow);
@@ -415,6 +416,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       resize();
       clock += dt;
       updateWaves(clock);
+      // a name close to the camera keeps the size it has at 9 m, so it does not fill the screen (SU.23: a stage's watched foe)
+      for (const l of labels.children) {
+        const base = l.userData.scale || (l.userData.scale = l.scale.clone());
+        const k = Math.min(1, Math.max(0.2, camera.position.distanceTo(l.position) / 9));
+        l.scale.set(base.x * k, base.y * k, 1);
+      }
       for (const w of sways) { w.m.rotation.x = 0.18 * Math.sin(clock * 2.1 + w.k) - 0.08; w.m.rotation.z = 0.06 * Math.sin(clock * 3.3 + w.k); }
       for (const r of level.rooms || []) {
         const want = r === room ? 1 : 0; const k = roomFade.get(r.id) || 0;

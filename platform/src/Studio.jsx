@@ -1,35 +1,59 @@
-// The studio (plan SU.1): Playfold 6.0's shell — a top bar with the project and the pages, the producer's
-// conversation on the left, the canvas on the right — with our own flow in it (docs/24): a wish, the design
-// skeleton, the gameplay modules and the data, the checks and the solver, the whitebox, and you playing it.
-// Playfold's machine play-testing pages (parallel runs, RSI, the fun review) are left out on purpose: whether
-// a game is fun is the player's to say (docs/20 §7, 12-10).
+// The studio. SU.23 (the user, 12-15: "不是面向用户而是面向agent的……我想尝试要自己找一行蓝色小字点进去才能看到";
+// docs/27 walks every task a person does here): one screen made of what a person making a game looks at — the
+// game in the middle (the whole, or the stage of the part picked), the parts beside it, the conversation on the
+// other side. Picking a part is trying it; a change waits under the parts and is kept with one 保存; 和改之前比
+// shows up once something was changed. What the program and the AI need — the flow from wish to whitebox, the
+// design skeleton and its checkup, the base's lists, what the AI reads — is under 给开发者.
+// Before: Playfold 6.0's shell (SU.1) with five pages (canvas, skeleton, parts, play, compare) and the producer
+// reporting the solver; machine play-testing was left out on purpose (whether a game is fun is the player's to say).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Boxes, Check, Puzzle, Columns2, ChevronDown, ChevronRight, CircleAlert, KeyRound, Layers, LoaderCircle, MessageSquareText, Network, PanelLeftClose, Play, Undo2, Workflow, X } from 'lucide-react';
+import { ArrowUp, Boxes, Check, ChevronDown, ChevronRight, CircleAlert, Columns2, KeyRound, LoaderCircle, MessageSquareText, Play, Puzzle, Undo2, Workflow } from 'lucide-react';
 import { FlowSurface } from './FlowSurface.jsx';
 import { blocksFor } from './Nodes.jsx';
-import { Detail, PlayPage, SkeletonPage } from './Pages.jsx';
+import { Detail, SkeletonPage } from './Pages.jsx';
 import { ComparePage } from './Compare.jsx';
 import { BasePage } from './Base.jsx';
-import { DataPage } from './Data.jsx';
+import { Differs, usePartDraft } from './Data.jsx';
+import { canFinish, PartsPanel, Viewport } from './Make.jsx';
 import { Btn, IconBtn, Logo } from './ui.jsx';
 import { keyStore, useChat } from './useChat.js';
 import { ENTRIES } from './entries.js';
 
-const PAGES = [
-  { id: 'canvas', name: '创作台', icon: <Workflow /> },
-  { id: 'skeleton', name: '策划骨架', icon: <Network /> },
-  { id: 'data', name: '部件', icon: <Puzzle /> },
-  { id: 'play', name: '试玩', icon: <Play /> },
-  { id: 'compare', name: '两版对比', icon: <Columns2 /> },
+const DEV = [
+  { id: 'canvas', name: '制作过程' },
+  { id: 'skeleton', name: '策划骨架和体检' },
+  { id: 'base', name: '底座清单' },
+  { id: 'ai', name: 'AI 读到的说明' },
 ];
+// the old page names in a link passed on before SU.23
+const OLD = { canvas: 'canvas', skeleton: 'skeleton', base: 'base' };
 
-// where the studio is, in the address: ?p=<project>&page=<page>&view=<place> (a link to it can be passed on)
-const readQuery = () => { const q = new URLSearchParams(location.search); return { p: q.get('p') || ENTRIES[0].id, page: [...PAGES.map((x) => x.id), 'base'].includes(q.get('page')) ? q.get('page') : 'canvas', view: q.get('view') || '' }; };
-const writeQuery = (s) => { const q = new URLSearchParams(); if (s.p !== ENTRIES[0].id) q.set('p', s.p); if (s.page !== 'canvas') q.set('page', s.page); if (s.view) q.set('view', s.view); const u = `${location.pathname}${q.toString() ? `?${q}` : ''}`; if (u !== location.pathname + location.search) history.replaceState(null, '', u); };
+// where the studio is, in the address: ?p=<game>&part=<part>&view=<place>&dev=<tab>&cmp=1 (a link to it can be passed on)
+const readQuery = () => {
+  const q = new URLSearchParams(location.search);
+  const page = q.get('page');
+  return {
+    p: q.get('p') || ENTRIES[0].id,
+    part: q.get('part') || '',
+    view: q.get('view') || '',
+    dev: DEV.some((x) => x.id === q.get('dev')) ? q.get('dev') : OLD[page] || '',
+    cmp: q.get('cmp') === '1' || page === 'compare',
+  };
+};
+const writeQuery = (s) => {
+  const q = new URLSearchParams();
+  if (s.p !== ENTRIES[0].id) q.set('p', s.p);
+  if (s.part) q.set('part', s.part);
+  if (s.view) q.set('view', s.view);
+  if (s.dev) q.set('dev', s.dev);
+  if (s.cmp) q.set('cmp', '1');
+  const u = `${location.pathname}${q.toString() ? `?${q}` : ''}`;
+  if (u !== location.pathname + location.search) history.replaceState(null, '', u);
+};
 
 const useWide = () => {
-  const [wide, set] = useState(() => matchMedia('(min-width: 860px)').matches);
-  useEffect(() => { const m = matchMedia('(min-width: 860px)'); const f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  const [wide, set] = useState(() => matchMedia('(min-width: 1100px)').matches);
+  useEffect(() => { const m = matchMedia('(min-width: 1100px)'); const f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
   return wide;
 };
 
@@ -37,88 +61,108 @@ export function Studio() {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(null);
   const [state, setState] = useState(readQuery);
-  const [at, setAt] = useState(null); // a section of the skeleton page to scroll to
+  const [at, setAt] = useState(null); // a section of the skeleton to scroll to
   const [detail, setDetail] = useState(null);
-  const [rail, setRail] = useState(true);
-  const [drawer, setDrawer] = useState(false);
+  const [side, setSide] = useState('parts'); // on a phone: what is under the game, the parts or the conversation
   const wide = useWide();
   const input = useRef(null);
   useEffect(() => { fetch('studio/data.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setData).catch((e) => setFailed(String(e))); }, []);
   useEffect(() => writeQuery(state), [state]);
   const built = useMemo(() => data?.projects.find((x) => x.id === state.p) || data?.projects[0], [data, state.p]);
-  // the game as the chat changed it (SU.2): its canvas worked out again by the same checks; else as built
+  // the game as the chat changed it (SU.2): worked out again by the same checks; else as built
   const chat = useChat(built);
   const p = useMemo(() => (built && chat.live ? { ...chat.live, img: built.img, talked: chat.history.map((h) => h.text) } : built), [built, chat.live, chat.history]);
-  const go = useCallback((page, section = null) => { setState((s) => ({ ...s, page, view: (page === 'base') !== (s.page === 'base') ? '' : s.view })); setAt(section); setDrawer(false); }, []);
-  const pick = useCallback((id) => { setState((s) => ({ ...s, p: id, view: '' })); setDetail(null); }, []);
-  const setView = (view) => setState((s) => ({ ...s, view }));
-  const playAt = (view) => setState((s) => ({ ...s, page: 'play', view: view || '' }));
-  const ask = () => { if (!wide) setDrawer(true); else setRail(true); setTimeout(() => input.current?.focus(), 50); };
+  const d = usePartDraft(p || { id: '', parts: [] }, chat);
+  const set = useCallback((o) => setState((s) => ({ ...s, ...o })), []);
+  const pick = useCallback((id) => { setState((s) => ({ ...s, p: id, part: '', view: '', cmp: false })); setDetail(null); }, []);
+  const choose = useCallback((part) => set({ part }), [set]);
+  // the links in the developer's flow: to a part means the main screen with that part picked
+  const partFor = (id) => (p?.parts || []).find((x) => x.id === id || x.components.includes(id))?.id || '';
+  const go = (page, section = null) => {
+    if (page === 'skeleton' || page === 'base' || page === 'canvas') { set({ dev: page, cmp: false }); setAt(section); return; }
+    if (page === 'compare') { set({ cmp: true, dev: '' }); return; }
+    set({ dev: '', cmp: false, part: page === 'data' ? partFor(section) : '' });
+    if (page === 'data' && !wide) setSide('parts');
+  };
+  const ask = () => { set({ dev: '', cmp: false }); if (!wide) setSide('talk'); setTimeout(() => input.current?.focus(), 50); };
 
   if (failed) return <div className="fatal">创作台的数据没读到（{failed}）。先跑 <code>node scripts/platform-build.mjs site --serve</code>。</div>;
   if (!data || !p) return <div className="loading"><Logo />读取中…</div>;
-  const tries = data.projects.filter((x) => x.kind === 'try');
-  const blocks = blocksFor(p, { go, playAt, view: state.view, setView, ask, tries, pick, show: (...w) => setDetail(w) });
-  const allOk = (!p.checkup || !p.checkup.bad.length) && !p.sources.homeless.length && (!p.solve || p.solve.none || p.solve.done);
-  const status = (
-    <div className="status">
-      <button type="button" onClick={() => setDetail(['solve'])}>
-        {allOk ? <Check className="okc" /> : <CircleAlert className="badc" />}
-        <span>{allOk ? '检查和求解都过' : '有没过的检查'}</span>
-        <ChevronRight />
-      </button>
-      <em>版本 {data.commit}</em>
+  const part = (p.parts || []).find((x) => x.id === state.part) || null;
+  const changed = chat.history.length > 0;
+  const compare = () => set({ cmp: true, dev: '' });
+  const view = <Viewport p={p} part={part} back={() => choose('')} draftGame={d.draftGame} rev={chat.rev} view={state.view} setView={(v) => set({ view: v })} />;
+  const parts = <PartsPanel p={p} d={d} chat={chat} sel={state.part} pick={choose} compare={compare} />;
+  const rail = <Rail p={p} chat={chat} input={input} compare={compare} wide={wide} />;
+  let body;
+  if (state.cmp) body = <main className="main"><ComparePage p={p} rev={chat.rev} wide={wide} back={() => set({ cmp: false })} /></main>;
+  else if (state.dev) body = <DevPage p={p} d={d} chat={chat} tab={state.dev} setTab={(dev) => set({ dev })} at={at} blocks={blocksFor(p, { go, playAt: (v) => { set({ dev: '', part: '', view: v || '' }); }, view: state.view, setView: (v) => set({ view: v }), ask, show: (...w) => setDetail(w) })} state={state} set={set} showDetail={setDetail} />;
+  else if (wide) body = <div className="make">{rail}{view}{parts}</div>;
+  else body = (
+    <div className="make narrow">
+      {view}
+      <div className="seg sidepick" role="tablist">
+        <button type="button" role="tab" aria-selected={side === 'parts'} onClick={() => setSide('parts')}><Puzzle />部件{d.changes.length > 0 && <i className="dot">{d.changes.length}</i>}</button>
+        <button type="button" role="tab" aria-selected={side === 'talk'} onClick={() => setSide('talk')}><MessageSquareText />说一句改它{chat.busy && <LoaderCircle className="spin" />}</button>
+      </div>
+      <div className="under">{side === 'parts' ? parts : rail}</div>
     </div>
   );
-  const page = state.page;
-  const stage = page === 'play' || page === 'compare'; // the whitebox takes the whole width
-  const showRail = !stage && page !== 'base' && (wide ? rail : drawer); // the base's tables take the width too
   return (
-    <div className={`shell page-${page}${wide ? '' : ' narrow'}`}>
+    <div className={`shell${wide ? '' : ' narrow'}${state.dev ? ' dev' : ''}${state.cmp ? ' page-compare' : ''}`}>
       <header className="top">
         <div className="brand">
-          {(!wide || !rail) && !stage ? <IconBtn label="和制作人说话" onClick={() => (wide ? setRail(true) : setDrawer(true))}><MessageSquareText /></IconBtn> : null}
           <a className="logo" href="./" aria-label="玩法工坊"><Logo /><b>玩法工坊</b></a>
           <span className="sep" />
           <ProjectMenu projects={data.projects} p={p} pick={pick} />
         </div>
-        {wide && (
-          <nav className="pages">
-            {PAGES.map((x) => <button type="button" key={x.id} aria-pressed={page === x.id} onClick={() => go(x.id)}>{x.icon}{x.name}</button>)}
-          </nav>
-        )}
         <div className="tools">
-          {wide && <button type="button" className="devlink" aria-pressed={page === 'base'} onClick={() => go(page === 'base' ? 'canvas' : 'base')} title="底座能做什么：动作、敌人、物件的清单。给开发者看的，做游戏用不到"><Boxes />给开发者</button>}
-          <a className="btn dark" href={p.play} target="_blank" rel="noreferrer"><Play /><span>{wide ? '新窗口玩' : '玩'}</span></a>
+          {changed && !state.cmp && <button type="button" className="btn" onClick={compare}><Columns2 /><span>{wide ? '和改之前比' : '比'}</span></button>}
+          <button type="button" className="devlink" aria-pressed={!!state.dev} onClick={() => set({ dev: state.dev ? '' : 'canvas', cmp: false })} title="制作过程、策划骨架、底座清单、AI 读到的说明：给开发者看的，做游戏用不到"><Boxes /><span>{state.dev ? '回到游戏' : '给开发者'}</span></button>
+          {wide && <a className="btn dark" href={p.play} target="_blank" rel="noreferrer"><Play /><span>新窗口玩</span></a>}
         </div>
       </header>
-      <div className="body">
-        {showRail && <Rail p={p} chat={chat} close={() => (wide ? setRail(false) : setDrawer(false))} go={go} pick={pick} input={input} drawer={!wide} />}
-        {!wide && drawer && <div className="drawerscrim" onClick={() => setDrawer(false)} />}
-        <main className="main">
-          {page === 'canvas' && (
-            <>
-              <div className="toolbar">
-                <div className="count"><Layers /><b>制作过程</b><span>{p.name} · 7 个节点</span></div>
-                <div className="lane"><em>愿望</em><ChevronRight /><em>骨架</em><ChevronRight /><em>玩法和数据</em><ChevronRight /><em>检查和求解</em><ChevronRight /><em>白模</em><ChevronRight /><em>你来试玩</em></div>
-              </div>
-              <FlowSurface blocks={blocks} status={status} />
-            </>
-          )}
-          {page === 'skeleton' && <SkeletonPage p={p} at={at} />}
-          {page === 'play' && <PlayPage p={p} rev={chat.rev} view={state.view} setView={setView} back={() => go('canvas')} />}
-          {page === 'compare' && <ComparePage p={p} rev={chat.rev} wide={wide} back={() => go('canvas')} />}
-          {page === 'data' && <DataPage p={p} chat={chat} at={at} go={go} pick={pick} />}
-          {page === 'base' && <BasePage view={state.view} setView={setView} />}
-        </main>
-      </div>
-      {!wide && !stage && (
-        <nav className="tabs">
-          {PAGES.map((x) => <button type="button" key={x.id} aria-pressed={page === x.id} onClick={() => go(x.id)}>{x.icon}<span>{x.name}</span></button>)}
-        </nav>
-      )}
+      <div className="body">{body}</div>
       {detail && <Detail what={detail} p={p} close={() => setDetail(null)} />}
     </div>
+  );
+}
+
+/** For developers: how the game was made, its skeleton and checkup, the base's lists, what the AI reads. */
+function DevPage({ p, d, chat, tab, setTab, at, blocks, state, set, showDetail }) {
+  const fin = canFinish(p);
+  const allOk = (!p.checkup || !p.checkup.bad.length) && !p.sources.homeless.length && (!p.solve || p.solve.none || p.solve.done);
+  const status = (
+    <div className="status">
+      <button type="button" onClick={() => showDetail(['solve'])}>
+        {allOk ? <Check className="okc" /> : <CircleAlert className="badc" />}
+        <span>{allOk ? '检查和求解都过' : '有没过的检查'}</span>
+        <ChevronRight />
+      </button>
+    </div>
+  );
+  return (
+    <main className="main devpage">
+      <div className="devtabs">
+        <nav className="seg">{DEV.map((x) => <button type="button" key={x.id} aria-pressed={tab === x.id} onClick={() => setTab(x.id)}>{x.name}</button>)}</nav>
+        <small className="muted">给开发者：程序和 AI 用的东西，做游戏用不到{fin ? ` · ${fin.text}` : ''}</small>
+      </div>
+      <div className="devbody">
+        {tab === 'canvas' && <FlowSurface blocks={blocks} status={status} />}
+        {tab === 'skeleton' && <SkeletonPage p={p} at={at} />}
+        {tab === 'base' && <BasePage view={state.view} setView={(v) => set({ view: v })} />}
+        {tab === 'ai' && (
+          <div className="scroll"><div className="page">
+            <h1>AI 读到的说明</h1>
+            <p className="lead">在聊天里说一句话，AI 先读这些：每个部件能改什么、改了会怎样。人在部件卡片里只看得到放开给人的几个。</p>
+            {!p.chat && <div className="empty">「{p.name}」不能用一句话改，没有给 AI 的说明。</div>}
+            {d.failed && <div className="empty">没读到：{d.failed}</div>}
+            {d.full && <Differs full={d.full} draft={d.draft} set={d.set} busy={chat.busy} />}
+            {d.ai && <pre className="aitext">{d.ai}</pre>}
+          </div></div>
+        )}
+      </div>
+    </main>
   );
 }
 
@@ -131,7 +175,8 @@ function ProjectMenu({ projects, p, pick }) {
     addEventListener('pointerdown', off);
     return () => removeEventListener('pointerdown', off);
   }, [open]);
-  const groups = [['游戏', projects.filter((x) => x.kind === 'game')], ['每种玩法单独玩', projects.filter((x) => x.kind === 'try')], ['底座', projects.filter((x) => x.kind === 'base')]];
+  // a gameplay alone is tried on its stage inside a game now (SU.23), so the menu holds games
+  const groups = [['游戏', projects.filter((x) => x.kind === 'game')], ['给开发者', projects.filter((x) => x.kind === 'base')]];
   return (
     <div className="projmenu" ref={ref}>
       <button type="button" className="proj" aria-expanded={open} onClick={() => set(!open)}><b>{p.name}</b><ChevronDown /></button>
@@ -143,7 +188,7 @@ function ProjectMenu({ projects, p, pick }) {
               {xs.map((x) => (
                 <button type="button" role="menuitem" key={x.id} aria-current={x.id === p.id} onClick={() => { pick(x.id); set(false); }}>
                   <span>{x.name}</span>
-                  {x.kind !== 'base' && <em className={`tag${x.tag === '一句话加的' ? ' add' : ''}`}>{x.tag}</em>}
+                  {x.kind === 'game' && <em className={`tag${x.tag === '一句话加的' ? ' add' : ''}`}>{x.tag}</em>}
                 </button>
               ))}
             </div>
@@ -154,25 +199,20 @@ function ProjectMenu({ projects, p, pick }) {
   );
 }
 
-/** What the producer says about this game: made from the data, not written by hand. */
-function producerSays(p) {
+/** What the producer says about this game, in a player's words: what it is, whether it can be finished, what to do. */
+function producerSays(p, wide) {
   const out = [];
-  if (p.skeleton) {
-    const sk = p.skeleton;
-    out.push(`我把它挂在三层循环上：${sk.loops.map((l) => `${l.short}（${l.name.split('：')[1] || l.name}）`).join('、')}。`);
-  }
-  if (p.talked?.length) out.push(`你说过 ${p.talked.length} 句（${p.talked.map((t) => `“${t}”`).join('、')}），一共改了：${p.changes.join('；')}。`);
-  else if (p.changes) out.push(`这一句改成了：${p.changes.join('；')}。`);
-  const main = p.modules.find((m) => m.main);
-  out.push(main ? `主玩法是「${main.name}」，另外开着 ${p.modules.length - 1} 个：${p.modules.filter((m) => !m.main).map((m) => m.name).join('、')}。` : `开着 ${p.modules.length} 个玩法：${p.modules.map((m) => m.name).join('、')}。`);
-  if (p.sources.n) out.push(`${p.sources.n} 件东西${p.sources.homeless.length ? `，${p.sources.homeless.join('、')} 拿不到` : '都有来处'}。`);
-  if (p.solve?.none) out.push(p.solve.none + '。');
-  else if (p.solve) out.push(p.solve.done ? `求解器把整局走了一遍，${p.solve.steps} 步打得完${p.changes ? '，加的东西都走得到' : ''}。` : `求解器卡住了：${[...p.solve.stuck, ...(p.solve.problems || [])][0]}。`);
-  if (p.checkup?.issues.length) out.push(`体检 ${p.checkup.parts.length} 项里 ${p.checkup.issues.length} 项没过，先读作底座缺哪一项。`);
+  // the gameplays are the parts that say they are one (parts.js group), not every module the game runs
+  const plays = (p.parts || []).filter((x) => x.group === 'play' && x.state !== 'none' && x.state !== 'off').map((x) => x.name);
+  out.push(`这是「${p.name}」${plays.length ? `，玩法有${plays.join('、')}` : ''}。`);
+  if (p.talked?.length) out.push(`你说过 ${p.talked.length} 句，改了：${p.changes.join('；')}。`);
+  const fin = canFinish(p);
+  if (fin) out.push(fin.ok ? '现在能从头打到尾。' : `现在${fin.text}。`);
+  if (p.chat === 'model') out.push(`${wide ? '点右边' : '点「部件」里'}的一个部件，${wide ? '中间' : '上面'}就只放它，单独试；想改哪里，在下面说一句。`);
   return out;
 }
 
-function Rail({ p, chat, close, go, pick, input, drawer }) {
+function Rail({ p, chat, input, compare, wide }) {
   const [text, setText] = useState('');
   const [askKey, setAskKey] = useState(false);
   const [keyText, setKeyText] = useState('');
@@ -193,43 +233,35 @@ function Rail({ p, chat, close, go, pick, input, drawer }) {
     const waiting = chat.talk.at(-1)?.key; // a sentence was waiting for the key: carry on with it
     if (waiting) chat.send(waiting, { again: true });
   };
-  const why = p.kind === 'base' ? '动作底座是测试场，没有一整局可以改；要改，去某个游戏或者某一种玩法里说。' : '这张图还不能用一句话改：一句话能改的是一整局游戏（营地和它门后的地方），去游戏里说。';
+  const why = p.kind === 'base' ? '这是动作底座的测试场，没有一整局可以改。' : '这里不能用一句话改，去一个游戏里说。';
   return (
-    <aside className={`rail${drawer ? ' drawer' : ''}`}>
-      <div className="railhead">
-        <span className="who"><Workflow /></span>
-        <b>制作人</b>
-        <div className="grow" />
-        <IconBtn label={drawer ? '关上' : '收起'} onClick={close}>{drawer ? <X /> : <PanelLeftClose />}</IconBtn>
-      </div>
-      <div className="talk" ref={talk}>
-        <div className="me">{p.said ? p.said : p.kind === 'base' ? '看看底座能做什么' : p.kind === 'game' ? p.wish : `单独玩「${p.name}」`}</div>
-        <div className="them">
-          <small>制作人 · 按真跑的检查说</small>
-          {producerSays(p).map((x) => <p key={x}>{x}</p>)}
-          <button type="button" className="link" onClick={() => go(p.skeleton ? 'skeleton' : 'canvas')}>{p.skeleton ? '看策划骨架' : '看制作过程'} <ChevronRight /></button>
+    <aside className={`rail${wide ? '' : ' inline'}`}>
+      {wide && (
+        <div className="railhead">
+          <span className="who"><Workflow /></span>
+          <b>制作人</b>
         </div>
-        <button type="button" className="round" onClick={() => go('play')}>
-          <Check />
-          <span><b>{p.name}{p.talked?.length ? ` · 改过 ${p.talked.length} 句` : ''}</b><small>{p.modules.length} 个玩法 · {p.solve?.done ? '证明打得完' : p.solve?.none ? '没有终点' : '待求解'}</small></span>
-          <ChevronRight />
-        </button>
+      )}
+      <div className="talk" ref={talk}>
+        <div className="me">{p.said ? p.said : p.kind === 'base' ? '看看底座能做什么' : p.wish}</div>
+        <div className="them">
+          {producerSays(p, wide).map((x) => <p key={x}>{x}</p>)}
+        </div>
         {chat.talk.map((x, i) => (x.me ? <div className="me" key={i}>{x.me}</div> : (
           <div className={`them${x.failed ? ' failed' : ''}`} key={i}>
-            <small>制作人{x.failed ? ' · 没改' : x.done ? ' · 改好了' : ''}</small>
             {[].concat(x.them).map((l) => <p key={l}>{l}</p>)}
             {x.cannot?.length > 0 && <p className="cannot">还做不出来：{x.cannot.join('；')}</p>}
             {x.failed && <p className="muted">游戏没变。</p>}
-            {x.done && <p className="muted">{x.done.none ? x.done.none : x.done.done ? `检查过了，求解器走完一整局：${x.done.steps} 步打得完，加的东西都走得到。` : '求解没过。'}右边的画布和试玩已经换成改过的。</p>}
-            {x.done && <div className="links"><button type="button" className="link" onClick={() => go('play')}>去玩改过的 <ChevronRight /></button><button type="button" className="link" onClick={() => go('compare')}>和改之前并排玩 <ChevronRight /></button></div>}
+            {x.done && <p className="muted">{x.done.none ? x.done.none : x.done.done ? `改好了，还能从头打到尾。${wide ? '中间' : '上面'}已经换成改过的。` : '改了，但打不到头了，可以撤销这一句。'}</p>}
+            {x.done && <div className="links"><button type="button" className="link" onClick={compare}>和改之前比 <ChevronRight /></button></div>}
           </div>
         )))}
-        {chat.busy && <div className="them working"><small>制作人 · 正在改</small><p><LoaderCircle className="spin" />{chat.step}</p><p className="muted">求解器要把整局走一遍，大概半分钟到一分钟；这期间可以继续看画布。</p></div>}
+        {chat.busy && <div className="them working"><p><LoaderCircle className="spin" />{chat.step || '在改…'}</p><p className="muted">改完要把整局走一遍，证明还打得完，大概半分钟到一分钟；这期间可以接着玩。</p></div>}
       </div>
       <div className="compose">
         {chat.history.length > 0 && !chat.busy && (
           <div className="undo">
-            <span>已经改了 {chat.history.length} 句，最后一句“{chat.history.at(-1).text}”</span>
+            <span>改了 {chat.history.length} 句，最后一句“{chat.history.at(-1).text}”</span>
             <button type="button" onClick={chat.undo}><Undo2 />撤销这一句</button>
           </div>
         )}
@@ -238,21 +270,20 @@ function Rail({ p, chat, close, go, pick, input, drawer }) {
           <form className="box-in key" onSubmit={(e) => { e.preventDefault(); saveKey(); }}>
             <label><KeyRound /><input type="password" autoComplete="off" value={keyText} placeholder="DeepSeek 的 key（sk-…）" onChange={(e) => setKeyText(e.target.value)} /></label>
             <div className="inrow">
-              <span>只存在这台设备的浏览器里，只发给 api.deepseek.com；游戏里的聊天也用它</span>
+              <span>只存在这台设备的浏览器里，只发给 api.deepseek.com</span>
               <Btn kind="primary" type="submit" disabled={!keyText.trim()}>存</Btn>
               <Btn type="button" onClick={() => setAskKey(false)}>不填</Btn>
             </div>
           </form>
         ) : (
           <div className="box-in">
-            <textarea ref={input} rows={3} value={text} disabled={!can} placeholder={can ? (chat.busy ? '正在改上一句…' : '说一句想怎么改…') : why} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
+            <textarea ref={input} rows={wide ? 3 : 2} value={text} disabled={!can} placeholder={can ? (chat.busy ? '正在改上一句…' : '说一句想怎么改…') : why} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
             <div className="inrow">
-              <span>{can ? <>DeepSeek · 用你自己的 key · <button type="button" className="keylink" onClick={() => setAskKey(true)}>{keyStore.get() ? '换 key' : '填 key'}</button></> : '这里不能改'}</span>
+              <span>{can ? <button type="button" className="keylink" onClick={() => setAskKey(true)}>{keyStore.get() ? '换 key' : '填 key'}</button> : ''}</span>
               <IconBtn label="发送" className="send" disabled={!text.trim() || chat.busy || !can} onClick={() => send()}><ArrowUp /></IconBtn>
             </div>
           </div>
         )}
-        <p className="keys">Enter 发送　Shift + Enter 换行</p>
       </div>
     </aside>
   );

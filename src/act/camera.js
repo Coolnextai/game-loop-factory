@@ -19,7 +19,7 @@ import { course } from './controller.js';
 
 export const PART = {
   id: 'view', name: '视角', group: 'screen', stage: 'try', components: [],
-  show: { mine: () => false, extra: () => course() }, // on its stage (stage.js): the moves' course, to look at from each view
+  show: { keys: ['jump'], mine: () => false, extra: () => course() }, // on its stage (stage.js): the moves' course, to look at from each view
   about: '从哪里看这个游戏',
   pick: { default: 'third', one: [
     { id: 'third', name: '第三人称', ready: true, about: '镜头跟在主角身后，能绕着转' },

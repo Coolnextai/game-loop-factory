@@ -34,7 +34,7 @@ export async function studioData({ solve = true, only = null } = {}) {
     // the games that are the same (the sample and the tries that only start it differently) are solved once
     const key = e.t?.changes ? e.id : e.level;
     if (solve && !solved.has(key)) solved.set(key, solveOf(R, e.level, game, { added }));
-    const img = [IMG[e.id], IMG[e.level]].filter((f) => f && has(`docs/img/act/${f}`)).map((f) => `img/${f}`)[0] || null;
+    const img = [IMG[e.id], IMG[e.level], `${e.level}.jpg`].filter((f) => f && has(`docs/img/act/${f}`)).map((f) => `img/${f}`)[0] || null;
     projects.push(await projectOf({ ...e, wish: e.id === 'base' ? BASE_WISH : e.wish }, game, { R, designs: DESIGNS, load, added, said, solve: false, extra: { img, solve: solve ? solved.get(key) : null } }));
   }
   const dirty = git('status', '--porcelain', '--', 'src/act', 'platform', 'scripts');

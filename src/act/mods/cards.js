@@ -123,7 +123,7 @@ export const MOD = {
       return ids.filter((id) => pool.has(id)).map((id) => ({ id, name: pool.get(id).name, verbs: verbsOf(pool.get(id)) }));
     },
   },
-  part: { group: 'play', stage: 'try', about: '选卡台：打完一处挑一张卡，让主角变强' },
+  part: { group: 'play', stage: 'try', show: { keys: ['use'] }, about: '选卡台：打完一处挑一张卡，让主角变强' },
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'altar') }),
   uses: (level) => level.spots.some((s) => s.kind === 'altar'),
   create: (ctx) => createCards(ctx),
