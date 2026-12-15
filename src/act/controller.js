@@ -27,7 +27,26 @@
 import { DEG } from './level.js';
 
 // The part it is in a game (parts.js, SU.18): the hero's moves are in every game; their clips are the body table's.
-export const PART = { id: 'moves', name: '动作', group: 'hero', pick: 'always', stage: 'try', components: ['body'], about: '主角怎么走、跑、跳、攀、翻滚、游泳，每个状态放哪段动作' };
+export const PART = {
+  id: 'moves', name: '动作', group: 'hero', pick: 'always', stage: 'try', components: ['body'], about: '主角怎么走、跑、跳、攀、翻滚、游泳，每个状态放哪段动作',
+  // on its stage (stage.js): a course made from the hero's own limits, so each of its moves has a place to be tried
+  show: { mine: () => false, extra: () => course() },
+};
+const r1 = (v) => Math.round(v * 10) / 10;
+/** Something for each move, at the heights the hero's numbers make: a step up, a ledge to vault, one to grab, a beam, a pool. */
+export function course(T = MOVE) {
+  const vault = r1(T.vaultMax); const grab = r1(T.grabReach - 0.1); const high = r1(T.grabReach + T.jumpHeight - 0.3);
+  return [
+    { kind: 'stairs', at: [0, 0, 0], steps: 5, rise: 0.2, run: 0.45, width: 2.4, label: '台阶' },
+    { kind: 'ramp', at: [0, 0, 0], size: [3, 1.6, 6], label: '斜坡' },
+    { kind: 'box', at: [0, vault / 2, 0], size: [2.4, vault, 2.4], label: `${vault} 米：翻上去` },
+    { kind: 'box', at: [0, grab / 2, 0], size: [2.4, grab, 2.4], label: `${grab} 米：抓住边爬上去` },
+    { kind: 'box', at: [0, high / 2, 0], size: [2.4, high, 2.4], label: `${high} 米：跳起来抓边` },
+    { kind: 'box', at: [0, 0.5, 0], size: [0.5, 1, 8], label: '窄桥：慢慢走' },
+    { kind: 'box', at: [0, 1.5, 0], size: [2.4, 3, 2.4], tag: 'climb', label: '能爬的墙' },
+    { kind: 'water', at: [0, 0, 0], size: [8, 2.4, 8], label: '水：游过去' },
+  ];
+}
 
 export const MOVE = {
   radius: 0.3, height: 1.8, crouchHeight: 1.1, skin: 0.02,

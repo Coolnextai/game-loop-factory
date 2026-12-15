@@ -545,3 +545,8 @@ details.fold > summary::-webkit-details-marker { display: none; }
 details.fold > summary h2::before { content: '▸ '; color: var(--grey); }
 details.fold[open] > summary h2::before { content: '▾ '; }
 details.fold > summary small { color: var(--muted); font-size: 12.5px; }
+
+/* ---- a part's stage beside its knobs (SU.19) */
+.partstage { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; width: 100%; flex-basis: 100%; }
+.partstage iframe { width: 100%; height: min(460px, 60vh); border: 0; border-radius: 12px; background: #1a1d2e; }
+.partstage p { margin: 0; font-size: 12.5px; }

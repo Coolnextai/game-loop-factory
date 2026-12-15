@@ -7,6 +7,7 @@
 //   #level=dungeon-1&game=camp&home=camp   a dungeon entered from a camp (trip.js): the camp's game and save
 //   ?view=stairs    start at an anchor
 //   #spec=...       a level or dungeon spec handed over in the link, base64url of its UTF-8 JSON
+//   ?stage=fight    a part of the game on its own stage (stage.js, SU.19): ?level=<game>&stage=<part>[&as=<draft>]
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
@@ -20,6 +21,8 @@ import { itemTable } from './items.js';
 import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
 import { withParts } from './parts.js';
+import { stageOf, createDirector } from './stage.js';
+import { createStageBar } from './stagebar.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
 import { gameOf, remakeAndKeep, ask, hintsOf, apply as applyChanges } from './remake.js';
@@ -85,7 +88,17 @@ const ownName = handed ? `link:${raw.name || 'game'}` : asName || tryGame || lev
 const game = raw.camp ? ownName : tripQ.get('game') || ownName;
 const campSpec = raw.camp ? raw : home ? await fromGame(game, home) : null;
 const resolved = await resolveLevel(raw, loadLevel);
-const spec = withParts(home ? withGame(resolved, campSpec) : resolved); // without the parts the game turned off (parts.js, SU.18)
+// a part's stage (stage.js, SU.19): made from the whole game as it is now (every level behind its gates, without the
+// parts it turned off), nothing kept from it: no save, no chat, no going elsewhere
+const stageId = !handed && params.get('stage');
+const staged = stageId ? await (async () => {
+  const g = await gameOf(levelName, (n) => fromGame(asName || levelName, n));
+  const parts = g.camp.parts;
+  const levels = await Promise.all([g.camp, ...Object.values(g.dungeons).filter(Boolean)].map(async (x) => withParts(await resolveLevel(x, loadLevel), parts)));
+  const st = stageOf(stageId, levels, { kind: params.get('kind') || undefined });
+  return st.none ? { ...st, spec: { name: 'stage', title: '展台', spawn: [0, 0, 0], pieces: [{ kind: 'box', at: [0, -0.5, 0], size: [30, 1, 30] }], stage: { part: stageId, kind: 'try' } } } : st;
+})() : null;
+const spec = staged ? staged.spec : withParts(home ? withGame(resolved, campSpec) : resolved); // without the parts the game turned off (parts.js, SU.18)
 // the game a sentence changes: the camp and the dungeons behind its gates (as they are now)
 const campGame = campSpec && !handed ? { camp: structuredClone(campSpec), dungeons: Object.fromEntries(await Promise.all((campSpec.pieces || []).filter((p) => p.kind === 'gate').map(async (g) => [g.to, await fromGame(game, g.to).catch(() => null)]))) } : null;
 say('加载动作…');
@@ -96,8 +109,8 @@ await RAPIER.init();
 // the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
 // by its name; a camp and the dungeons entered from it share the camp's: trip.js). Read before the level is built:
 // what stands in it (a smithy paid for) and whether it is night (a raid under way) come from it (样板关 SP.4)
-const saved = readSave(store, game, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
-const meta0 = saved.meta || (tried ? tryMeta(tried, startMeta(spec)) : spec.start ? startMeta(spec) : null);
+const saved = readSave(staged ? null : store, game, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
+const meta0 = staged ? startMeta(spec) : saved.meta || (tried ? tryMeta(tried, startMeta(spec)) : spec.start ? startMeta(spec) : null);
 const level = buildLevel(spec, { meta: meta0, phase: meta0?.stats?.raid ? 'night' : null });
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
@@ -143,7 +156,7 @@ function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (c
 // other levels in the menu, by reloading the page on them: the camp (a camp and its dungeons, W2.12)
 const levels = [{ id: 'ranch', name: '山谷牧场' }, { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
 const openLevel = (id) => leave(`level=${id}`);
-const saver = createSaver({ store, game, world });
+const saver = createSaver({ store: staged ? null : store, game, world });
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
 const trip = createTrip({ world, level: levelName, game, home });
 let leaving = false;
@@ -160,7 +173,7 @@ const wipe = () => { saver.wipe(); leaving = true; hud.curtainDown().then(() => 
 const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catch { /* */ } const q = new URLSearchParams(location.hash.slice(1)); q.delete('back'); setTimeout(() => leave(q.toString()), 900); };
 // with the model (remake.js, 样板关 SP.19): the whole game (every level behind the gates) changes; the key stays in this browser
 const keyStore = { get: () => { try { return store.getItem('glf-deepseek-key') || ''; } catch { return ''; } }, set: (k) => { try { if (k) store.setItem('glf-deepseek-key', k); else store.removeItem('glf-deepseek-key'); } catch { /* */ } } };
-const chat = asName ? null : campSpec && !handed && store && campSpec.chat === 'model' ? createChat({
+const chat = asName || staged ? null : campSpec && !handed && store && campSpec.chat === 'model' ? createChat({
   key: keyStore, hint: `比如：${hintsOf(campSpec).join(' / ')}`,
   send: async (text, onStep) => {
     const e = readEdits(store, game);
@@ -249,6 +262,38 @@ cam.reset({ target: ch.feet, yaw: ch.yaw });
 const viewAt = params.get('view') || tripQ.get('view') || (tried && !saved.meta ? tried.view : null); // a try opens where its gameplay is, the first time
 if (viewAt) goTo(viewAt);
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
+
+// a stage (stage.js): watched, the hero plays itself (the director); walked round, nobody moves and the view goes
+// from one thing to the next, once round each; the bar says what this is and goes to each thing
+const auto = !!staged && !staged.none && staged.kind !== 'try';
+const director = auto && staged.kind === 'watch' ? createDirector({ routine: spec.stage.routine || undefined, hold: spec.stage.hold, untilDown: spec.stage.live }) : null;
+let lookAt = 0; let lookT = 0; let picked = false; let prevDrive = { attack: false, roll: false }; let drive = {};
+const stageBar = staged ? createStageBar(staged.none ? { name: stageId, kindName: staged.none, exhibits: [] } : staged, {
+  onPick: (i) => { picked = true; showExhibit(i); },
+  onSlow: () => (flags.慢放 = !flags.慢放),
+  onPause: () => (flags.暂停 = !flags.暂停),
+  onAgain: () => { goHome(); lookT = 0; },
+}) : null;
+function showExhibit(i) {
+  const xs = staged.exhibits; if (!xs.length) return;
+  lookAt = ((i % xs.length) + xs.length) % xs.length; lookT = 0; stageBar.at(lookAt);
+  const x = xs[lookAt]; goTo(x.view); orbit.dist = x.dist;
+}
+const orbit = { yaw: 0.5, pitch: 0.3, dist: 8 };
+function orbitView(x) {
+  const [cx, cy, cz] = x.center; const k = Math.cos(orbit.pitch);
+  return { pos: [cx - Math.sin(orbit.yaw) * k * orbit.dist, cy + Math.sin(orbit.pitch) * orbit.dist, cz - Math.cos(orbit.yaw) * k * orbit.dist], look: [cx, cy, cz], tooClose: false };
+}
+function autoIntent() {
+  const d = drive; const it = {
+    move: d.move || [0, 0], jump: false, crouch: false, sprint: false, walk: !!d.walk, jumpPressed: false, crouchPressed: false,
+    attack: !!d.attack, attackPressed: !!d.attack && !prevDrive.attack, guard: !!d.guard, rollPressed: !!d.roll && !prevDrive.roll, lockPressed: false, lockSwitch: 0, camYaw: cam.yaw, aim: cam.aimRay(),
+  };
+  prevDrive = { attack: !!d.attack, roll: !!d.roll };
+  return it;
+}
+if (staged && !staged.none && staged.kind === 'look') showExhibit(0);
+if (staged?.none) hud.notify(staged.none, 'banner');
 
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
 const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
@@ -378,24 +423,30 @@ function frame(now) {
   const events = []; const mechEvents = [];
   while (acc >= DT) {
     steps++;
+    if (director) {
+      const d = director.step(DT, { feet: ch.feet, foes: cb.foes.filter((f) => !f.gone || f.dormant).map((f) => ({ id: f.id, name: f.def?.name, at: f.ch.feet, asleep: !!f.dormant, up: !f.dormant && !f.asleep && f.hp > 0 && f.act?.kind !== 'down' })) });
+      drive = d.input; if (d.say) stageBar.say(d.say);
+      if (d.again) { goHome(); stageBar.say('再来一遍'); }
+      cb.hero.hp = cb.hero.hpMax; // watched, the hero is never felled: the show goes on (it still reels when struck)
+    }
     prevFeet = [...ch.feet];
     for (const f of cb.fighters) prevOf.set(f, [...f.ch.feet]);
     phys.step(DT);
-    cb.step({
+    cb.step(auto ? autoIntent() : {
       move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
       attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, aim: cam.aimRay(),
     }, DT);
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
+    stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
     for (const m of mods) mechEvents.push(...m.events);
     world.step();
     saver.tick();
-    const to = trip.step(DT);
+    const to = staged ? null : trip.step(DT);
     if (to) leave(to.hash);
     // day goes over to night and back (样板关 SP.6/SP.9): said, saved, and the page loads the other half
-    const turn = mods.map((m) => m.next?.()).find(Boolean);
+    const turn = staged ? null : mods.map((m) => m.next?.()).find(Boolean);
     if (turn && !turning) {
       turning = true; hud.notify(turn.say, 'phase');
       try { sessionStorage.setItem('glf-said', turn.say); } catch { /* */ }
@@ -463,7 +514,13 @@ function frame(now) {
   // the camera frames a foe locked on, or a person 对准 picks (SR.3)
   const fo = peopleMod?.readout().focus; const foAt = fo ? peopleMod.shapes().find((x) => x.id === fo.id)?.at : null;
   const lk = cb.lock; const lockAt = lk ? feetOf(lk) : foAt ? [...foAt] : null;
-  const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: focusing ? 0 : inp.zoom, lockAt, aim: aiming });
+  // a stage that is watched or walked round turns slowly round by itself while nobody turns it (stage.js)
+  const turnBy = auto && !inp.look[0] && !inp.look[1] && !flags.暂停 ? [0.35 * dt, 0] : inp.look;
+  if (auto && staged.kind === 'look' && turnBy !== inp.look) { lookT += turnBy[0]; if (lookT > Math.PI * 2 && !picked) showExhibit(lookAt + 1); }
+  // walked round, the view goes round the thing itself and nothing stops it (it may stand inside a wall)
+  const ex = auto && staged.kind === 'look' ? staged.exhibits[lookAt] : null;
+  if (ex) { orbit.yaw += turnBy[0]; orbit.pitch = Math.max(-0.1, Math.min(1.2, orbit.pitch + turnBy[1])); orbit.dist = Math.max(3, Math.min(40, orbit.dist * (1 + (inp.zoom || 0) * 0.1))); }
+  const c = ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aim: aiming });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
@@ -509,4 +566,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, ch, cb, mx, mods, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, get steps() { return steps; } };
+window.__act = { ready: true, staged, ch, cb, mx, mods, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, get steps() { return steps; } };

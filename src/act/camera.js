@@ -15,8 +15,11 @@
 
 // The part it is in a game (parts.js, SU.18): the view is one of a few. Only the third person is made; the
 // others are the choice to come (SU.20), shown as not ready so the game cannot be set to them.
+import { course } from './controller.js';
+
 export const PART = {
   id: 'view', name: '视角', group: 'screen', stage: 'try', components: [],
+  show: { mine: () => false, extra: () => course() }, // on its stage (stage.js): the moves' course, to look at from each view
   about: '从哪里看这个游戏',
   pick: { default: 'third', one: [
     { id: 'third', name: '第三人称', ready: true, about: '镜头跟在主角身后，能绕着转' },

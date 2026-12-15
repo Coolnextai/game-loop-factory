@@ -12,7 +12,7 @@
 //   ← { id, done: { project } }
 //   → { id, type: 'config', project, edits }              what the game can be set to, from the components' own
 //   ← { id, done: { config } }                              declarations (src/act/config.js, SU.12)
-//   → { id, type: 'dry', project, edits, changes }         what the changes would do, without the solver (quick)
+//   → { id, type: 'dry', project, edits, changes }         what the changes would do, without the solver (quick), and the game so changed
 //   ← { id, done: { said } | { why } }
 //   → { id, type: 'keep', project, edits, changes, text }  hand changes kept like a sentence: checked, solved, saved
 //   ← { id, done: { said, save, project, config } | { why } }
@@ -52,7 +52,7 @@ async function run(m, step) {
   const history = m.edits?.history || [];
   const base = m.edits?.game || (await startGame(entry)).game;
   if (m.type === 'config') return { config: configOf(entry.level, base), ai: aiContext(entry.level, base) };
-  if (m.type === 'dry') { const a = apply(entry.level, base, m.changes); return a.why ? { why: a.why } : { said: a.said }; }
+  if (m.type === 'dry') { const a = apply(entry.level, base, m.changes); return a.why ? { why: a.why } : { said: a.said, game: a.game }; } // game: the stages open on it (SU.19)
   const store = memStore();
   if (m.type === 'keep') {
     step('检查改了以后还能不能通关（要十几秒）…');

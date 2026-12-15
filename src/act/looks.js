@@ -11,8 +11,24 @@
 // the left arm there while it is drawn); with none it is held in one hand.
 // Real models come with the asset call (docs/23 §5); until then these boxes stand in, with the same sockets.
 
+import { WEAPONS } from './combat.js';
+
 // The part it is in a game (parts.js, SU.18): what the hero holds and wears, and how it looks.
-export const PART = { id: 'gear', name: '武器和装备', group: 'fight', pick: 'always', stage: 'try', components: ['look'], about: '拿什么打、穿什么、挂在身上哪里、长什么样' };
+export const PART = {
+  id: 'gear', name: '武器和装备', group: 'fight', pick: 'always', stage: 'try', components: ['look'], about: '拿什么打、穿什么、挂在身上哪里、长什么样',
+  // on its stage (stage.js): everything this game has to hold and wear in the bag (the wheel, Tab, changes the hand),
+  // the base's other weapons beside them (empty hands too), and posts to hit
+  show: { mine: () => false, bag: gearBag, extra: () => [{ kind: 'foe', type: 'dummy', at: [0, 0, 0] }, { kind: 'foe', type: 'dummy', at: [0, 0, 0], id: 'dummy-2' }] },
+};
+/** The gear stage's bag: the game's own gear, then each weapon of the base it does not use, named so. */
+function gearBag({ items }) {
+  const gear = items.filter((i) => i.kind === 'gear');
+  const used = new Set(gear.map((i) => i.fight?.weapon).filter(Boolean));
+  const base = Object.entries(WEAPONS).filter(([id]) => !used.has(id)).map(([id, w]) => ({ id: `base-${id}`, name: `${w.name}（底座有，这局没用）`, kind: 'gear', slot: 'weapon', value: 0, fight: { weapon: id } }));
+  const all = [...gear, ...base];
+  const hand = all.find((i) => i.slot === 'weapon')?.id;
+  return { items: base, bag: all.map((i) => i.id).filter((id) => id !== hand), equip: { weapon: hand } };
+}
 
 export const SOCKETS = {
   biped: { hand: 'hand_r', back: 'spine_03', chest: 'spine_03', hip: 'pelvis' },

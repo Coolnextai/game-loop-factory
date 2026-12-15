@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CircleAlert, Columns2, LoaderCircle, Minus, Play, Plus, Puzzle, RotateCcw, Save, Trash2, Undo2, X } from 'lucide-react';
 import { Btn } from './ui.jsx';
 import { configFor, dryRun } from './useChat.js';
+import { writeEdits } from '../../src/act/edit.js';
 
 const decimals = (step) => (String(step).split('.')[1] || '').length;
 const fix = (v, step) => +(+v).toFixed(decimals(step));
@@ -121,7 +122,7 @@ export function DataPage({ p, chat, at, go, pick }) {
             <div className="basehead"><h2>{P.module && <Puzzle />}{P.name}{P.name !== P.base && <small>底座里叫“{P.base}”</small>}</h2></div>
             <p className="about">{P.about}</p>
             <PartPick r={P} draft={draft} setPart={setPart} busy={chat.busy || !p.chat} />
-            <PartStage r={P} shown={shown} pick={pick} />
+            <PartStage r={P} shown={shown} pick={pick} p={p} draftGame={changes.length && !dry?.why ? dry?.game : null} />
             <h3 className="parth">能调什么</h3>
             <PartKnobs r={P} full={full} shown={shown} draft={draft} set={set} busy={chat.busy} focus={focus} setFocus={setFocus} chat={!!p.chat} />
           </section>
@@ -189,18 +190,39 @@ function PartPick({ r, draft, setPart, busy }) {
 }
 
 /** Where it is looked at (its stage, parts.js STAGES), and what there is to look at it with now. */
-function PartStage({ r, shown, pick }) {
+let lsStore = null; try { lsStore = localStorage; } catch { /* no store: the stage opens on the game as kept */ }
+/** Where a part is looked at: its stage (src/act/stage.js, SU.19), made from its declaration and this game's data,
+ *  right here beside its knobs; with changes waiting in the draft it opens on the game as the draft has it
+ *  (written under a name of its own, as the versions side by side are), so a number changed shows there. */
+function PartStage({ r, shown, pick, p, draftGame }) {
+  const [open, setOpen] = useState(false); const [n, again] = useState(0);
+  useEffect(() => { setOpen(false); }, [r.id, p.id]);
   const preview = r.components.some((id) => { const c = shown.find((x) => x.id === id); return c && (c.fields.some((f) => SHOWN.has(f.type)) || c.entries.some((e) => e.view)); });
+  const draftAs = `${p.game}~stage`; // a name of its own whose camp is still the game's (main.js fromGame: <camp>~…)
+  const gameKey = useMemo(() => (draftGame ? JSON.stringify(draftGame).length + ':' + Math.random() : ''), [draftGame]);
+  useEffect(() => { if (draftGame && lsStore) writeEdits(lsStore, draftAs, { game: draftGame, history: [] }); }, [gameKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const as = draftGame ? draftAs : p.game !== p.level ? p.game : '';
+  const src = `act/?level=${encodeURIComponent(p.level)}&stage=${encodeURIComponent(r.id)}${as ? `&as=${encodeURIComponent(as)}` : ''}`;
+  const can = r.stage && p.level && r.state !== 'off' && r.state !== 'none';
   return (
     <div className="partrow">
       <b>在哪看</b>
       <div>
         <span>{r.stageName}{r.stageAbout ? `：${r.stageAbout}` : ''}</span>
         <div className="stagelinks">
+          {can && <button type="button" className="link small" onClick={() => setOpen(!open)}>{open ? '收起展台' : `打开展台：${r.stageName}`}</button>}
+          {can && <a className="link small" href={src} target="_blank" rel="noreferrer">新窗口</a>}
           {r.tries.map((t) => <button type="button" key={t.id} className="link small" onClick={() => pick?.(t.id)}>单独玩「{t.name}」</button>)}
           {preview && <span className="muted">下面有 3D 预览。</span>}
-          {r.stage && !r.tries.length && !preview && <span className="muted">只放这个部件的展台还没做（下一项 SU.19 从这份声明生成）；现在在整局里看。</span>}
+          {r.stage && !can && <span className="muted">{r.state === 'off' ? '关着：打开以后才有展台。' : '这个游戏里还没有它的东西。'}</span>}
+          {!r.stage && <span className="muted">在整局里看。</span>}
         </div>
+        {open && can && (
+          <div className="partstage">
+            <iframe key={`${src}#${gameKey}#${n}`} src={src} title={`${r.name}的展台`} allow="fullscreen; gamepad; autoplay" />
+            <p className="muted">{draftGame ? '展台按草稿里的改动开着（还没存）。' : '展台按现在存着的游戏开着。'}点一下画面再按键；<button type="button" className="link small" onClick={() => again((x) => x + 1)}>重开</button></p>
+          </div>
+        )}
       </div>
     </div>
   );

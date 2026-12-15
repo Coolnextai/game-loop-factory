@@ -752,7 +752,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         break;
       }
       case 'down':
-        if (f.side === 'hero') { if (a.t >= C.respawn) respawnAll(); } else if (f.def.rooted) {
+        if (f.side === 'hero') { if (a.t >= C.respawn) respawnAll(); } else if (f.def.rooted || f.def.still) {
           if (a.t >= C.dummyUp) { f.act = null; f.hp = f.hpMax; f.poise = f.poiseMax; }
         } else if (a.t >= C.foeVanish) {
           f.gone = true; f.goneT = 0; f.ch.collider.setEnabled(false); f.act = null; f.aware = false;
@@ -1172,7 +1172,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
       return actIntent(f) || { move: [0, 0] };
     }
-    if (def.rooted || (!def.speed && !def.attacks)) return { move: [0, 0] };
+    if (def.rooted || def.still || (!def.speed && !def.attacks)) return { move: [0, 0] }; // still: a stage's (stage.js): stands and takes it
     // a creature to catch (mods/catch.js): it never fights; it runs from the hero, and stands dazed once worn down
     if (def.critter) {
       if (f.dazed > 0) { f.dazed -= dt; return { move: [0, 0], face: yawH }; }
@@ -1406,7 +1406,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     arrows.length = 0; cb.lock = null;
     emit('respawn', { to: H.id });
   }
-  const felled = (f) => f.gone || (f.act?.kind === 'down' && !f.def.rooted);
+  const felled = (f) => f.gone || (f.act?.kind === 'down' && !f.def.rooted && !f.def.still);
   function resetFoe(f) {
     f.ch.collider.setEnabled(true);
     f.ch.teleport(f.home, f.homeYaw);

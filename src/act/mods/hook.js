@@ -206,7 +206,11 @@ export function createHook({ phys, level, hero, combat = null, mechs = null, wor
 export const MOD = {
   id: 'hook', name: '钩索',
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
-  part: { group: 'hero', stage: 'try', about: '钩索：对准什么都能钩上去、飞过去，空中能连钩；哪里钩不住、给不给主角' },
+  part: {
+    group: 'hero', stage: 'try', about: '钩索：对准什么都能钩上去、飞过去，空中能连钩；哪里钩不住、给不给主角',
+    // on its stage (stage.js): the hook in hand, a ring, something tall to pull up to, and one it does not hold on
+    show: { give: [HOOK.item], extra: [{ kind: 'ring', at: [0, 6, 0], label: '钩环：飞过去' }, { kind: 'box', at: [0, 5, 0], size: [3, 10, 3], label: '高台：钩上去' }, { kind: 'cyl', at: [0, 7, 0], r: 1, h: 14, label: '柱子' }, { kind: 'box', at: [0, 4, 0], size: [3, 8, 3], nohook: true, label: '钩不住' }] },
+  },
   off: (spec) => ({ ...spec, ...(spec.give ? { give: spec.give.filter((x) => x !== HOOK.item) } : {}), pieces: (spec.pieces || []).filter((p) => !(p.kind === 'key' && p.id === HOOK.item)).map((p) => (p.give?.item === HOOK.item ? (({ give, ...q }) => q)(p) : p)) }),
   // a level that gives the hero the hook from the start (the test field), has it to pick up (a key
   // called hook) or has a ring

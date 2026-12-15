@@ -47,7 +47,7 @@ export function createWaves({ level, hero, combat, world }) {
 
 export const MOD = {
   id: 'waves', name: '守城',
-  part: { group: 'play', stage: 'watch', needs: ['fight'], about: '守住一处地方：人走近了，敌人一波一波来，守住给钱、开下一件事' },
+  part: { group: 'play', stage: 'watch', needs: ['fight'], about: '守住一处地方：人走近了，敌人一波一波来，守住给钱、开下一件事', show: { all: true, live: true } },
   off: (spec) => { const { waves, ...out } = spec; return { ...out, pieces: (spec.pieces || []).filter((p) => !(p.kind === 'foe' && p.wave)) }; },
   uses: (level) => !!level.waves && level.foes.some((f) => f.wave), create: (ctx) => createWaves(ctx),
   // what a game can set of it (config.js): its data on the level, level.waves, over WAVES

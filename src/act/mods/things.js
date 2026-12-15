@@ -242,7 +242,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
 export const MOD = {
   id: 'things', name: '物件',
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
-  part: { group: 'world', stage: 'look', about: '箱子、地上捡的东西、告示板、通往别处的门：东西从哪来、路通到哪' },
+  part: { group: 'world', stage: 'look', about: '箱子、地上捡的东西、告示板、通往别处的门：东西从哪来、路通到哪', show: { mine: (p) => ['pickup', 'chest', 'board', 'gate'].includes(p.kind) } },
   // a level with a bag has it too: what is thrown out of the bag lands somewhere
   uses: (level) => level.spots.some((s) => ['pickup', 'chest', 'board', 'gate'].includes(s.kind)) || level.foes.some((f) => f.loot !== undefined) || (level.items || []).length > 0,
   create: (ctx) => createThings(ctx),

@@ -49,5 +49,5 @@ export function createTown({ phys, level, hero, combat = null, world }) {
 
 export const MOD = { id: 'town', name: '镇子',
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
-  part: { group: 'play', stage: 'try', about: '花钱投资镇上的铺子，镇子和货架跟着变' },
+  part: { group: 'play', stage: 'try', about: '花钱投资镇上的铺子，镇子和货架跟着变', show: { start: { gold: 500 } } },
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'invest') }), uses: (level) => level.spots.some((s) => s.kind === 'invest'), create: (ctx) => createTown(ctx) };

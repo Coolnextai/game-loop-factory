@@ -680,7 +680,7 @@ export function createFigure(lib, opts = {}) {
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';
       // the blade in the hand or on the back (reaching back for it, still on the back)
-      if (rig.inHand) { const held = anim.armed !== false && !(f?.drawing > 0 && f.drawing < 0.5); rig.inHand.visible = held; rig.onBack.visible = !held; if (rig.onHip) rig.onHip.visible = !held; }
+      if (rig.inHand) { const held = anim.armed !== false && !(f?.drawing > 0 && f.drawing < 0.5); rig.inHand.visible = held; if (rig.onBack) rig.onBack.visible = !held; if (rig.onHip) rig.onHip.visible = !held; } // a pistol has no place on the back (found on the fight's stage, SU.19)
       fk(out);
     },
   };
