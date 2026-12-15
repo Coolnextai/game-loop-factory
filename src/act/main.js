@@ -35,6 +35,7 @@ import { createConsole, consoleOn, wearIn } from './console.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
 import { createPanel, bagPanel, shopPanel, questPanel, restartPanel } from './panel.js';
+import { createWheel, createWheelView, wheelOf, applyChoice } from './wheel.js';
 import { createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
@@ -260,6 +261,12 @@ const situation = () => ({
 const presses = { bag: createPress(), power: createPress() }; const blocked = new Set();
 const peopleMod = mods.find((m) => m.id === 'people');
 let pickTap = null; // a phone's tap on the focus list (SR.3), for the next step
+// the weapon wheel (SR.4, wheel.js): held open (Tab / LB); on a phone the 武器 button opens it, a tap on a slot
+// shows it in the middle, a tap on the middle takes it up, a tap outside closes it
+const wheel = createWheel(); let wheelTouch = false;
+const wheelTake = () => { const word = applyChoice(wheel.close(), { world, hero: cb.hero }); wheelTouch = false; if (word) hud.notify(word); };
+const wheelView = hasBag ? createWheelView({ onTap: (i) => { if (i == null) { wheel.close(); wheelTouch = false; } else if (i < 0) wheelTake(); else wheel.point(i); }, onHover: (i) => { if (!document.pointerLockElement && input.device !== 'touch') wheel.point(i, { round: false }); } }) : null;
+const MOUSE_PX = 0.0024; // input.js: radians of view per pixel of mouse
 const cardsMod = mods.find((m) => m.id === 'cards');
 const powersMod = mods.find((m) => m.id === 'powers');
 const stormMod = mods.find((m) => m.id === 'storm');
@@ -298,10 +305,10 @@ function frame(now) {
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
     if (k === 'KeyP') flags.暂停 = !flags.暂停;
     if (k === 'Backslash') wb.colliders();
-    if (k === 'KeyB') wb.tags();
+    if (k === 'KeyY') wb.tags();
     if (k === 'Quote') wb.assets();
     if (k === 'KeyH') hud.toggleHelp();
-    if ((k === 'Escape' && !choosing() && !mapView?.open) || k === 'Tab' || k === 'Pad9') hud.toggleMenu();
+    if ((k === 'Escape' && !choosing() && !mapView?.open) || k === 'Pad9') hud.toggleMenu();
     if (k === 'Backquote') { if (con) con.toggle(); else feel.toggle(); }
     const m = /^Digit(\d)$/.exec(k);
     if (m) { if (choosing()) cardsMod.choose(Number(m[1]) - 1); else goTo(hud.ids[(Number(m[1]) + 9) % 10]); }
@@ -323,6 +330,20 @@ function frame(now) {
     else if (a.id === 'thunder') edge.power = true;
     else if (a.id === 'slow') edge.slow = true;
   }
+
+  // the wheel: open while its button is held (a phone's tap opens it until a choice); the mouse or the right stick
+  // points, the mouse wheel goes round a slot; let go takes it. The view does not turn meanwhile
+  const wheelOk = !!actionFor('wheel', 'held', sit) && !waiting();
+  if (wheelOk && inp.hit.wheel && input.device === 'touch') { if (wheel.isOpen) { wheel.close(); wheelTouch = false; } else wheelTouch = true; } // tapped again: closed, nothing changed
+  const wheelHeld = wheelOk && ((inp.down.wheel && input.device !== 'touch') || wheelTouch);
+  if (wheelHeld && !wheel.isOpen) wheel.open(wheelOf(world));
+  if (wheel.isOpen) {
+    wheel.aim(-inp.look[0] / MOUSE_PX, inp.look[1] / MOUSE_PX);
+    if (inp.zoom) wheel.cycle(Math.sign(inp.zoom));
+    inp.look = [0, 0]; inp.zoom = 0; inp.flick = 0;
+    if (!wheelOk) { wheel.close(); wheelTouch = false; } else if (!wheelHeld) wheelTake();
+  }
+  wheelView?.show(wheel.readout(), { coarse: input.device === 'touch' });
 
   // edges of held buttons go to exactly one physics step
   if (inp.jumpPressed) edge.jump = true;
@@ -346,7 +367,7 @@ function frame(now) {
   const gunAim = !!cb.readout().aiming;
   const aiming = hookAim || gunAim;
   // aiming in the air (the hook's or a gun's) slows time: the rule's in combat.js (timeScaleOf)
-  const scale = (flags.慢放 ? 0.25 : 1) * timeScaleOf({ aiming, mode: ch.mode });
+  const scale = (flags.慢放 ? 0.25 : 1) * timeScaleOf({ aiming, mode: ch.mode, wheel: wheel.isOpen });
   if (waiting()) { acc = 0; edge = { ...NO_EDGE }; if (document.pointerLockElement) document.exitPointerLock(); } else if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
   const move = cam.toWorld(inp.stick);
   const events = []; const mechEvents = [];
@@ -483,4 +504,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, ch, cb, mx, mods, world, panel, cam, phys, level, levelName, goTo, openLevel, feel, build, get steps() { return steps; } };
+window.__act = { ready: true, ch, cb, mx, mods, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, get steps() { return steps; } };

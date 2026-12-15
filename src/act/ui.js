@@ -104,10 +104,11 @@ export const KEYS = {
   map: { key: 'M', pad: null, touch: '小地图' },
   jump: on('jump'), attack: on('attack'), guard: on('guard'), roll: on('roll'), crouch: on('crouch'), lock: on('lock'), hook: on('hook'), sprint: on('sprint'),
   swap: on('bag', '长按 '),
+  wheel: on('wheel'),
   thunder: on('power'),
   slow: on('power', '长按 '),
   close: { key: 'Esc', pad: 'B', touch: '关' },
-  menu: { key: 'Tab', pad: 'Start', touch: '菜单' },
+  menu: { key: 'Esc', pad: 'Start', touch: '菜单' },
 };
 // a key's letter as text writes it, to the action
 const BY_KEY = Object.fromEntries(Object.entries(KEYS).map(([a, k]) => [k.key, a]));

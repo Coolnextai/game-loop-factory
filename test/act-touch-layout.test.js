@@ -23,7 +23,7 @@ const holds = (cond, W) => cond.split(/,/).some((alt) => [...alt.matchAll(/\(([^
   return false;
 }));
 const rule = (sel, W = 9999) => Object.assign({}, find(flat, sel), ...medias.filter((m) => holds(m.cond, W)).map((m) => find(m.body, sel)));
-const KINDS = ['attack', 'jump', 'roll', 'guard', 'crouch', 'lock', 'hook', 'talk', 'bag', 'power'];
+const KINDS = ['attack', 'jump', 'roll', 'guard', 'crouch', 'lock', 'hook', 'talk', 'bag', 'power', 'wheel'];
 const boxOf = (r, W, H) => {
   const x = r.right != null ? W - r.right - r.width : r.left;
   const y = r.top != null ? r.top : H - r.bottom - r.height;

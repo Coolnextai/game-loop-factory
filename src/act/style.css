@@ -169,6 +169,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .panel .note { margin-top: 8px; color: #ff9a7a; }
 
 .touch-btn.bag { top: 54px; right: 14px; bottom: auto; width: 52px; height: 52px; font-size: 14px; background: rgba(230, 226, 214, 0.85); }
+.touch-btn.wheel { top: 54px; right: 74px; bottom: auto; width: 52px; height: 52px; font-size: 14px; background: rgba(230, 226, 214, 0.85); }
 /* the great powers (样板关 SP.17): one button (actions.js), named for its tap, its hold under it, shown once the
    hero has a power, lit when charged; sideways by the minimap on the left, upright up the right edge above the hook */
 .touch-btn.power { left: 140px; bottom: 247px; width: 52px; height: 52px; font-size: 14px; background: rgba(190, 200, 235, 0.8); }
@@ -357,3 +358,25 @@ input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
 @media (pointer: coarse) { .z.focusbox button { min-height: 40px; font-size: 14px; } }
 /* what a person says (SR.3): a subtitle, its name first, no box (a sign keeps its slab) */
 .z.talkbox:not(.sign) { background: none; text-align: center; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+
+/* the weapon wheel (SR.4, wheel.js): a ring in the middle, time slowed behind it */
+.hud.wheel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle, rgba(10, 12, 15, 0.55) 0, rgba(10, 12, 15, 0.25) 320px, transparent 520px); z-index: 30; pointer-events: auto; }
+.hud.wheel[hidden] { display: none; }
+.hud.wheel .ring { position: relative; width: 340px; height: 340px; }
+.hud.wheel .slot, .hud.wheel .mid { position: absolute; left: 50%; top: 50%; font: inherit; color: #f3f4f5; border: 2px solid transparent; cursor: pointer; }
+.hud.wheel .slot { width: 96px; height: 64px; margin: -32px 0 0 -48px; border-radius: 14px; background: rgba(24, 27, 31, 0.82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.hud.wheel .slot small { font-size: 11px; opacity: 0.7; }
+.hud.wheel .slot b { font-size: 14px; font-weight: 600; }
+.hud.wheel .slot i { font-size: 11px; font-style: normal; color: #ffd27a; }
+.hud.wheel .slot.empty { opacity: 0.45; }
+.hud.wheel .slot.worn b { color: #ffd27a; }
+.hud.wheel .slot.on { border-color: #d4a73c; background: rgba(42, 45, 51, 0.95); }
+.hud.wheel .mid { width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: rgba(18, 20, 24, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 12px; font-size: 12px; }
+.hud.wheel .mid.on { border-color: #d4a73c; }
+.hud.wheel .mid b { font-size: 15px; color: #ffd27a; }
+.hud.wheel .bar { display: flex; align-items: center; gap: 6px; width: 112px; font-size: 11px; }
+.hud.wheel .bar span { width: 26px; opacity: 0.8; }
+.hud.wheel .bar u { flex: 1; height: 5px; background: rgba(255, 255, 255, 0.15); border-radius: 3px; overflow: hidden; text-decoration: none; }
+.hud.wheel .bar s { display: block; height: 100%; background: #e9e4d4; text-decoration: none; }
+.hud.wheel .bar em { flex: 1; font-style: normal; opacity: 0.5; }
+.hud.wheel .hint { margin-top: 10px; font-size: 12px; color: #d9dcdf; background: rgba(24, 27, 31, 0.6); border-radius: 6px; padding: 3px 10px; }

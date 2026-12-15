@@ -14,7 +14,7 @@ import { describeChanges } from './modifiers.js';
 
 const MOVE_KEYS = { up: ['ArrowUp', 'KeyW', 'Pad12'], down: ['ArrowDown', 'KeyS', 'Pad13'], left: ['ArrowLeft', 'KeyA', 'Pad14'], right: ['ArrowRight', 'KeyD', 'Pad15'] };
 const DO_KEYS = ['Enter', 'NumpadEnter', 'Space', 'KeyE', 'Pad0'];
-const CLOSE_KEYS = ['Escape', 'KeyI', 'Pad1', 'Pad8', 'Tab'];
+const CLOSE_KEYS = ['Escape', 'KeyI', 'KeyB', 'Pad1', 'Pad8', 'Tab'];
 const NTH_KEYS = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Pad2: 1, Pad3: 2 };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
