@@ -1,0 +1,144 @@
+.pv-voyage {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.pv-options,
+.pv-row,
+.pv-head,
+.pv-options button,
+.pv-content,
+.pv-limits label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pv-head,
+.pv-row {
+  flex-wrap: wrap;
+  padding: 14px 0;
+}
+.pv-head h2,
+.pv-limits p {
+  margin: 0;
+}
+.pv-head span,
+.pv-options small,
+.pv-limits p,
+.pv-limits small {
+  color: var(--grey);
+}
+.pv-head button,
+.pv-row button:last-child {
+  margin-left: auto;
+}
+.pv-options button,
+.pv-content section {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.pv-options button {
+  flex: 1;
+  text-align: left;
+  padding: 12px;
+  min-width: 0;
+}
+.pv-options b {
+  color: var(--violet);
+  font-size: 15px;
+}
+.pv-options small {
+  display: block;
+  line-height: 1.45;
+}
+.pv-options button[aria-pressed='true'],
+.pv-row button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--violet);
+  color: var(--violet);
+}
+.pv-content {
+  margin-top: 16px;
+  align-items: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(250px, 1fr);
+}
+.pv-row button[aria-pressed] {
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-weight: 600;
+}
+.pv-content section {
+  min-width: 0;
+  padding: 0 16px;
+}
+.pv-content canvas {
+  height: auto;
+  width: 100%;
+  border-radius: 9px;
+}
+.pv-content .pv-limits {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 18px;
+}
+.pv-limits strong {
+  font-size: 17px;
+}
+.pv-limits summary {
+  cursor: pointer;
+  color: var(--violet);
+  font-weight: 600;
+}
+.pv-limits select {
+  padding: 8px;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  flex: 1;
+}
+.pv-limits > .btn {
+  margin-top: auto;
+}
+@container stage (max-width:780px) {
+  .pv-content {
+    grid-template-columns: 100%;
+  }
+  .pv-options {
+    gap: 6px;
+  }
+  .pv-options button {
+    padding: 8px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .pv-options small {
+    display: none;
+  }
+  .pv-row {
+    gap: 5px;
+  }
+  .pv-content section {
+    padding-inline: 10px;
+  }
+  .pv-head span {
+    display: none;
+  }
+}
+@container stage (max-width:470px) {
+  .pv-options button {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pv-options b {
+    font-size: 11px;
+  }
+  .pv-row {
+    font-size: 12px;
+  }
+  .pv-row button[aria-pressed] {
+    padding: 6px;
+  }
+}

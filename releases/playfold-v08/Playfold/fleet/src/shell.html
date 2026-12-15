@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#04090f">
+<title>末日战役 · 三体Ⅱ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%23050e1a' width='100' height='100' rx='19'/%3E%3Cpath fill='%23f2bf77' d='M82 12Q6 48 19 72C38 110 71 75 82 12'/%3E%3C/svg%3E">
+<style>/* STYLE */</style>
+<!-- THIRD_PARTY -->
+</head>
+<body>
+<div id="bridge"><div hidden><div id="speechBank"><!-- VOICES --></div><img alt="" id="gas" src="{{$jupiter}}"><img alt="" id="gal" src="{{$milkyway}}"></div>
+<svg class="symbols" aria-hidden="true"><defs>
+<symbol id="orbit" viewBox="0 0 44 44">
+ <g fill="none" stroke="currentColor" stroke-width="1.45"><circle cx="22" cy="22" r="16.4"/><ellipse transform="rotate(-35 22 22)" cx="22" cy="22" rx="24.6" ry="6.2"/></g>
+ <circle cx="23.8" cy="10.8" r="2.75" fill="currentColor"/><circle cx="9.6" cy="26.5" r="1.65" fill="currentColor"/><circle cx="27.4" cy="28" r="2.1" fill="currentColor"/>
+</symbol>
+<symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="M10 8.5v7l5.6-3.5z" fill="currentColor" stroke-width=".9"/></symbol>
+<symbol id="double" viewBox="0 0 24 24"><path d="M4 5.5l7 6.5-7 6.5M12 5.5l7 6.5-7 6.5"/></symbol>
+<symbol id="manual" viewBox="0 0 24 24"><path d="M12 5.7Q8 3.3 2.5 4v14q5.5-.9 9.5 1.5 4-2.4 9.5-1.5V4Q16 3.3 12 5.7v13.8"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3zM15.5 8.4q3.7 3.6 0 7.2M18.5 5.6q6.4 6.4 0 12.8"/></symbol>
+<symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M9.3 3.8 10 2h4l.7 1.8 2 .9 2-.6 2.6 3.3-1.2 1.9.5 2.1 1.5 1.4-1.1 4.1-2.3.3-1.4 1.6-.1 2.2-4 1.2-1.3-1.7H10l-2 1-3.5-2.4.6-2.1-1.3-1.9-2-.8.1-4.5 2.1-.5.9-1.8-.7-2.2 3.5-2.5z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></symbol>
+<symbol id="fleet" viewBox="0 0 24 24"><path d="M12 2l5 13-5-3-5 3zM5.5 12l-4 10 5-2.8 4 1.2L9 16M18.5 12l4 10-5-2.8-4 1.2L15 16"/></symbol>
+<symbol id="calibrate" viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M2 12h4m12 0h4M12 11l5-5"/><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="nova" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.4" ry="4.35" transform="rotate(-35 12 12)"/><ellipse cx="12" cy="12" rx="10.4" ry="4.35" transform="rotate(35 12 12)"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></g></symbol>
+<symbol id="resume" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="film" viewBox="0 0 24 24"><rect x="2" y="6" width="13.5" height="12" rx="2"/><path d="M15.5 10 22 6v12l-6.5-4Z"/></symbol>
+<symbol id="enter" viewBox="0 0 24 24"><path d="M12 3h8v18h-8M3 12h12m-6-6-6 6 6 6"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
+</defs></svg>
+<canvas id="cosmos" aria-label="木星外轨的联合舰队与水滴"></canvas>
+<main id="home" class="screen">
+ <header>
+  <div class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg><span>三体 <b>Ⅱ</b></span><i></i><span>黑暗森林</span></div>
+  <nav class="actions">
+   <button class="flat" id="how"><svg class="icon"><use href="#manual"/></svg><span>指挥手册</span></button>
+   <button class="flat sq volume" aria-label="关闭声音" title="关闭声音"><svg class="icon"><use href="#sound"/></svg></button>
+   <button class="flat sq" id="gear" aria-label="偏好设置" title="偏好设置"><svg class="icon"><use href="#settings"/></svg></button>
+   <button class="flat sq full" aria-label="全屏" title="全屏"><svg class="icon"><use href="#expand"/></svg></button>
+  </nav>
+ </header>
+ <div class="cover">
+  <div class="kicker"><i></i>DOOMSDAY BATTLE</div>
+  <h1>末日战役</h1>
+  <p>水滴来袭，指挥 2,000 艘战舰突破封锁。</p>
+  <div class="front">
+   <button id="campaign" hidden class="primary major"><span>开始战役</span><svg class="icon"><use href="#double"/></svg></button>
+   <button id="sortie" class="primary major">接管舰队 <svg class="icon"><use href="#double"/></svg></button>
+   <button id="toDuel" hidden class="ghost major"><svg class="icon"><use href="#fleet"/></svg>近舰交锋</button>
+   <button id="cinema" class="ghost major"><svg class="icon"><use href="#play"/></svg>观战模式</button>
+  </div>
+  <div class="chapters" hidden><button id="pickChapter" class="flat"><svg class="icon"><use href="#manual"/></svg>章节选择</button><button id="restart" class="flat" hidden>新战役</button><span id="saveName"></span></div>
+ </div>
+ <button id="enterPort" hidden><span>04　 /　战后推演</span><strong>回声港</strong><svg class="icon"><use href="#double"/></svg></button>
+ <footer>
+   <div class="place"><svg class="icon"><use href="#pin"/></svg>木星外轨<i></i>危机纪元 205 年</div>
+   <div id="mode" role="group" aria-label="难度"><button class="difficulty" aria-pressed="true" data-level="0">标准</button><span>/</span><button class="difficulty" aria-pressed="false" data-level="1">绝境</button></div>
+ </footer>
+</main>
+<section class="screen" id="duel" aria-label="近舰交锋" hidden></section>
+<section class="screen" id="port" aria-label="回声港" hidden></section>
+<section class="screen" id="flight" aria-label="接触艇驾驶" hidden>
+ <canvas id="visor" aria-hidden="true"></canvas>
+ <div class="upper">
+  <div class="objective">
+   <div class="legTitle"><span id="legNumber"></span><b id="leg"></b></div>
+   <div><span id="signals"></span><i id="sigbar"></i></div>
+  </div>
+  <div class="tick">
+    <div id="countdown"></div>
+    <div class="traverse"><i></i></div>
+  </div>
+  <nav>
+    <button class="sq flat volume" title="关闭声音" aria-label="关闭声音"></button>
+    <button class="sq flat" id="flyHold" title="暂停 · P" aria-label="暂停"><svg class="icon"><use href="#pause"/></svg></button>
+  </nav>
+ </div>
+ <div class="lower">
+   <div class="hull"><div id="keel"><i></i><i></i><i></i></div><div>艇体 <b id="hp"></b></div></div>
+   <div id="flightHelp"></div>
+   <button id="burn" type="button" aria-label="按住推进"><svg class="icon"><use href="#double"/></svg><span><b>推进</b><i><em></em></i></span><kbd>空格</kbd></button>
+ </div>
+ <button id="ghost" type="button" aria-label="释放幻影" hidden><svg class="icon"><use href="#calibrate"/></svg><span>幻影 × <b id="ghostCount"></b></span><kbd>Q</kbd></button>
+ <div id="comms" hidden role="status"></div>
+ <div class="stick" hidden><div></div></div>
+</section>
+<section class="screen" id="cut" aria-label="舰队通讯" hidden>
+ <div class="filmBar"><span id="callSign"></span>
+ <nav><button class="flat" id="skip">跳过<svg class="icon"><use href="#double"/></svg></button><button class="flat sq volume" aria-label="关闭声音"></button>
+ <button class="sq flat" id="cutHold" title="暂停 · P" aria-label="暂停"><svg class="icon"><use href="#pause"/></svg></button></nav></div>
+ <div class="caption" role="status"><span></span><strong></strong></div>
+</section>
+<section id="command" class="screen" aria-label="舰队指挥" hidden>
+ <div class="instruments">
+  <div class="ships">
+   <div><svg class="icon"><use href="#fleet"/></svg><strong id="survival">2,000</strong><span> / 2,000</span></div>
+   <small id="goal">撤离目标 1,200 艘</small>
+  </div>
+  <div class="phase"><div><span id="act"></span><b id="wave"></b></div><div id="progress"></div></div>
+  <nav>
+   <button class="sq flat" id="follow" title="近景追踪 · C" aria-label="切换近景追踪" aria-pressed="false"><svg class="icon"><use href="#film"/></svg></button>
+   <button class="sq flat volume" title="关闭声音" aria-label="关闭声音"><svg class="icon"><use href="#sound"/></svg></button>
+   <button class="sq flat" id="hold" title="暂停 · P" aria-label="暂停"><svg class="icon"><use href="#pause"/></svg></button>
+  </nav>
+ </div>
+ <div id="targets"></div><div id="entry" hidden></div>
+ <button id="counter" aria-label="校时反制，光点进入青色区域时按下" type="button" hidden>
+    <span class="phaseText"><kbd>Q</kbd><b id="phaseTip">校时</b></span>
+    <span class="phaseRail" aria-hidden="true"><i></i><em></em></span>
+ </button>
+ <div id="radio" role="status" hidden></div>
+ <div class="departure-call">
+  <div><b id="forecast"></b><p>点击一队预撤，保全该队。剩余指令上限降至 2。</p></div>
+  <button id="retain" class="ghost">保留全阵<kbd>空格</kbd></button>
+ </div>
+ <div class="rack">
+   <div class="order"><div id="stocks"><i></i><i></i><i></i></div><span>散阵指令 <b id="stock"></b></span></div>
+   <div class="radar"><div><strong id="status"></strong><time id="eta"></time></div><p id="hint"></p></div>
+   <div class="powers">
+    <button id="dispatch" class="skill" hidden title="舰桥调度 · E"><span>舰桥调度</span><kbd>E</kbd></button>
+    <button id="sync" class="skill"><svg class="icon"><use href="#calibrate"/></svg><span>校时 <b id="syncs">2</b></span><kbd>Q</kbd></button>
+    <button id="echo" class="skill"><svg class="icon"><use href="#nova"/></svg><span>回响 <b id="energy">0/4</b></span><kbd>空格</kbd><span id="charge"></span></button>
+   </div>
+ </div>
+</section>
+<section id="theater" class="screen" aria-label="实机观战" hidden>
+ <div class="filmhead"><div><svg class="icon"><use href="#orbit"/></svg><span id="record"></span></div><button id="leaveFilm" class="sq flat" aria-label="退出回放"><svg class="icon"><use href="#cross"/></svg></button></div>
+ <div class="filmfoot">
+  <div><span id="chapter"></span><span id="filmCount"></span></div>
+  <input type="range" min="0" max="60" step=".01" id="scrub" value="0" aria-label="回放进度"/>
+  <div><nav>
+   <button class="sq flat" id="toggleFilm" aria-label="暂停播放"><svg class="icon"><use href="#pause"/></svg></button>
+   <span id="clock"></span>
+   <button class="flat" id="speed" title="播放速度">1×</button>
+  </nav><nav>
+   <button class="flat sq volume" aria-label="关闭声音"><svg class="icon"><use href="#sound"/></svg></button>
+   <button class="flat sq" id="hide" aria-label="隐藏界面，轻触恢复" title="隐藏界面，轻触恢复"><svg class="icon"><use href="#eye"/></svg></button>
+   <button class="flat sq full" aria-label="全屏" title="全屏"><svg class="icon"><use href="#expand"/></svg></button>
+   <button id="take" class="primary">接管舰队</button>
+  </nav></div>
+ </div>
+</section>
+<div id="overlay" class="screen" hidden>
+ <section id="panel" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" tabindex="-1"></section>
+</div>
+<div id="message" role="status" hidden></div>
+<div id="fallback" hidden></div>
+<div id="loading" role="status"><svg><use href="#orbit"/></svg><p>正在连接联合舰队</p><div></div></div>
+</div>
+<script>/* APP */</script>
+</body>
+</html>

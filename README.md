@@ -5,6 +5,7 @@
 - **来这个仓库干活的 agent（Claude Code、Codex……）**：先读 [CLAUDE.md](CLAUDE.md)（`AGENTS.md` 是同一份）：产品是什么、怎么做、动手前的检查表。
 - **现在做到哪、在等什么、该读哪几篇**：[docs/现在.md](docs/现在.md)。它从计划生成，过期了测试就不过。
 - **平台**：https://coolnextai.github.io/game-loop-factory/ ，打开就是创作台：说一句话改游戏、配置、看底座、并排玩两版、盲测；每种玩法也能单独玩（列表在 `src/act/tries.js`）。怎么做的见 [docs/18](docs/18-玩法工坊.md)。
+- **《末日战役》V08 归航号**　[离线游戏与说明](releases/playfold-v08/) · [制作管线](releases/playfold-v08/Playfold/) · [八版可编辑工程](releases/playfold-v08/Playfold/examples/末日战役.playfold.json) · [独立 Game Quality Bench](releases/playfold-v08/Game-Quality-Bench/)。
 - **《末日战役》V06 源码**　[制作管线](releases/playfold-v06/Playfold/从这里开始.md) · [独立 Game Quality Bench](releases/playfold-v06/Game-Quality-Bench/) · [工程、评测数据与复现说明](releases/playfold-v06/)。两套工程都可以单独运行。
 - **路线**：[docs/20 路线](docs/20-路线.md)。从玩家想玩的游戏往下拆，先建地基，再一个个融合玩法；这条路是怎么来的，见它的第 11 节。新想法怎么加进来、怎么和已有的东西自兼容，见 [docs/24](docs/24-自兼容.md)。
 

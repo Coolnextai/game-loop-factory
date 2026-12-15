@@ -1,0 +1,195 @@
+近舰标准 无操作 0% / 0% · 禁用回波与联动 1.95% / 1.95% · 保留蓄能自修 96.48% / 57.81% · 回波与联动 96.09% / 89.45% · 禁用侧闪 96.48% / 83.59% · 优先抢航迹 96.88% / 91.02% · 借尾流截获航迹 91.02% / 76.17% · 借尾流集中破障 89.06% / 74.61%
+回波 {
+  left: 'pulse',
+  right: 'guard',
+  gain: 242,
+  loss: 0,
+  unchanged: 14,
+  flips: 253,
+  points: 94.53,
+  interval: [ 91.41, 97.27 ],
+  completeInterval: [ 50, 62.5 ],
+  fullGain: 145,
+  fullLoss: 2,
+  crew: 1.38,
+  archive: 0.32,
+  hull: 4.46,
+  completePoints: 55.86
+} 联动 {
+  left: 'guard',
+  right: 'fleet',
+  gain: 7,
+  loss: 8,
+  unchanged: 241,
+  flips: 100,
+  points: -0.39,
+  interval: [ -3.12, 2.34 ],
+  completeInterval: [ 25.39, 37.11 ],
+  fullGain: 84,
+  fullLoss: 3,
+  crew: 0,
+  archive: 0.41,
+  hull: 0.18,
+  completePoints: 31.64
+} 侧闪 {
+  left: 'noDash',
+  right: 'fleet',
+  gain: 4,
+  loss: 5,
+  unchanged: 247,
+  flips: 25,
+  points: -0.39,
+  interval: [ -2.73, 1.95 ],
+  completeInterval: [ 2.34, 9.38 ],
+  fullGain: 19,
+  fullLoss: 4,
+  crew: 0.01,
+  archive: 0.07,
+  hull: 0.14,
+  completePoints: 5.86
+} 复现 2048 / 2048 []
+尾流截获 {
+  left: 'fleet',
+  right: 'slip',
+  gain: 10,
+  loss: 23,
+  unchanged: 223,
+  flips: 62,
+  points: -5.08,
+  interval: [ -9.77, -0.39 ],
+  completeInterval: [ -18.75, -7.81 ],
+  fullGain: 11,
+  fullLoss: 45,
+  crew: -0.03,
+  archive: -0.18,
+  hull: -0.31,
+  completePoints: -13.28
+} 尾流破障 {
+  left: 'fleet',
+  right: 'cut',
+  gain: 10,
+  loss: 28,
+  unchanged: 218,
+  flips: 66,
+  points: -7.03,
+  interval: [ -11.72, -2.34 ],
+  completeInterval: [ -20.7, -9.37 ],
+  fullGain: 11,
+  fullLoss: 49,
+  crew: -0.04,
+  archive: -0.21,
+  hull: -0.47,
+  completePoints: -14.84
+}
+近舰绝境 无操作 0% / 0% · 禁用回波与联动 0% / 0% · 保留蓄能自修 51.95% / 36.72% · 回波与联动 64.06% / 63.28% · 禁用侧闪 60.16% / 57.81% · 优先抢航迹 61.72% / 60.94% · 借尾流截获航迹 62.89% / 62.89% · 借尾流集中破障 62.11% / 62.11%
+回波 {
+  left: 'pulse',
+  right: 'guard',
+  gain: 133,
+  loss: 0,
+  unchanged: 123,
+  flips: 248,
+  points: 51.95,
+  interval: [ 46.09, 57.81 ],
+  completeInterval: [ 30.86, 42.19 ],
+  fullGain: 94,
+  fullLoss: 0,
+  crew: 2.87,
+  archive: 1.48,
+  hull: 1.57,
+  completePoints: 36.72
+} 联动 {
+  left: 'guard',
+  right: 'fleet',
+  gain: 46,
+  loss: 15,
+  unchanged: 195,
+  flips: 160,
+  points: 12.11,
+  interval: [ 7.03, 17.97 ],
+  completeInterval: [ 20.31, 33.2 ],
+  fullGain: 77,
+  fullLoss: 9,
+  crew: 0.18,
+  archive: 0.68,
+  hull: 0.43,
+  completePoints: 26.56
+} 侧闪 {
+  left: 'noDash',
+  right: 'fleet',
+  gain: 27,
+  loss: 17,
+  unchanged: 212,
+  flips: 88,
+  points: 3.91,
+  interval: [ -1.56, 8.98 ],
+  completeInterval: [ -0.78, 10.94 ],
+  fullGain: 32,
+  fullLoss: 18,
+  crew: 0.13,
+  archive: 0.14,
+  hull: 0.08,
+  completePoints: 5.47
+} 复现 2048 / 2048 []
+尾流截获 {
+  left: 'fleet',
+  right: 'slip',
+  gain: 34,
+  loss: 37,
+  unchanged: 185,
+  flips: 119,
+  points: -1.17,
+  interval: [ -7.81, 4.69 ],
+  completeInterval: [ -7.03, 5.86 ],
+  fullGain: 36,
+  fullLoss: 37,
+  crew: 0.06,
+  archive: 0.01,
+  hull: 0.07,
+  completePoints: -0.39
+} 尾流破障 {
+  left: 'fleet',
+  right: 'cut',
+  gain: 33,
+  loss: 38,
+  unchanged: 185,
+  flips: 121,
+  points: -1.95,
+  interval: [ -8.98, 4.3 ],
+  completeInterval: [ -8.2, 5.47 ],
+  fullGain: 35,
+  fullLoss: 38,
+  crew: -0.02,
+  archive: -0.12,
+  hull: 0.02,
+  completePoints: -1.17
+}
+接驳 提前看一站 86.7% · 只看当前站 61.7% · 禁用双接 75.9% · 始终走中门 0.7% · 接人优先 42.8% · 送信优先 44.5% · 最后 0.2 秒换道 0.1% 无解 0 复现 768/768
+航线配对差值（百分点） {
+  rule: { clusters: 256, draws: 2000, pp: 10.9, low: 7.8, high: 14.1 },
+  preview: { clusters: 256, draws: 2000, pp: 25, low: 20.8, high: 29.4 },
+  pair: { clusters: 256, draws: 2000, pp: 10.8, low: 6.9, high: 14.7 }
+} 候选 buffer 88 4 [ '无操作也能通过的航线增多', '可能过于简单，先做真人对照' ]
+标准 contact 256/256 完整，全程撞击 0　return 256/256 完整，全程撞击 0　carry 256/256 完整，全程撞击 0
+反制 reserve 0.48 s 平均省 2 条 增/持/减 0 256 0 平均差 0
+反制 reserve 1 s 平均省 2 条 增/持/减 0 256 0 平均差 0
+反制 focus 0.23 s 平均省 2 条 增/持/减 0 256 0 平均差 0
+折返 return 忽略/变轨/幻影 0 256 256 跨章使用 512
+折返 carry 忽略/变轨/幻影 0 256 256 跨章使用 512
+idle 0/256 0
+panic 0/256 102
+early 0/256 610
+reserve 256/256 1541
+focus 256/256 2000
+绝境 contact 256/256 完整，全程撞击 0　return 256/256 完整，全程撞击 0　carry 256/256 完整，全程撞击 0
+反制 reserve 0.48 s 平均省 2 条 增/持/减 0 256 0 平均差 0
+反制 reserve 1 s 平均省 2.89 条 增/持/减 117 41 98 平均差 48.18
+反制 focus 0.23 s 平均省 3 条 增/持/减 0 256 0 平均差 0
+折返 return 忽略/变轨/幻影 0 256 256 跨章使用 512
+折返 carry 忽略/变轨/幻影 0 256 256 跨章使用 512
+idle 0/256 0
+panic 0/256 80
+early 0/256 481
+reserve 256/256 1996
+focus 256/256 2000
+OK 17920 战术回放 1536 段飞行 2048 次分支恢复

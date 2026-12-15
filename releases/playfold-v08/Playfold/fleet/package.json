@@ -1,0 +1,19 @@
+{
+  "name": "black-wake",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test test/*.test.mjs",
+    "bench": "node --disable-warning=ExperimentalWarning --experimental-strip-types tools/bench.mjs",
+    "test:browser": "node tools/browser.mjs",
+    "test:harbor": "node tools/harbor-browser.mjs",
+    "test:story": "node tools/story.mjs",
+    "test:duel": "node --disable-warning=ExperimentalWarning --experimental-strip-types tools/duel-browser.mjs",
+    "reel:duel": "node --disable-warning=ExperimentalWarning --experimental-strip-types tools/duel-reel.mjs"
+  },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "esbuild": "0.25.12", "playwright": "1.58.2", "fflate":"0.8.2", "prettier": "3.5.3" }
+}

@@ -1,0 +1,12 @@
+{
+  "test": "isolated studio idle control",
+  "frames": 738,
+  "fps": 60,
+  "p95": 17.1999999992547,
+  "renderer": "3D",
+  "recovered": 0,
+  "win": false,
+  "duration": 12.300400000002234,
+  "audio": true,
+  "over50": 0
+}

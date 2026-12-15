@@ -1,0 +1,104 @@
+{
+  "fresh": {
+    "rounds": 48,
+    "designs": 248,
+    "different": 0,
+    "projectsChanged": 0,
+    "previous": {
+      "clears": 2014,
+      "played": 2016,
+      "damage": 232,
+      "perMinute": 0.217,
+      "paths": 107,
+      "distinct": 258,
+      "returned": 1214,
+      "calibration": 56.94
+    },
+    "current": {
+      "clears": 2014,
+      "played": 2016,
+      "damage": 232,
+      "perMinute": 0.217,
+      "paths": 107,
+      "distinct": 258,
+      "returned": 1214,
+      "calibration": 56.94
+    },
+    "gained": 0,
+    "lost": 0,
+    "moreDecisions": 0,
+    "fewerDecisions": 0,
+    "moreDamage": 0,
+    "lessDamage": 0,
+    "moreStrategies": 0,
+    "lessStrategies": 0
+  },
+  "development": {
+    "rounds": 72,
+    "designs": 379,
+    "different": 1,
+    "projectsChanged": 1,
+    "previous": {
+      "clears": 3020,
+      "played": 3024,
+      "damage": 422,
+      "perMinute": 0.267,
+      "paths": 181,
+      "distinct": 391,
+      "returned": 1714,
+      "calibration": 62.83
+    },
+    "current": {
+      "clears": 3020,
+      "played": 3024,
+      "damage": 408,
+      "perMinute": 0.259,
+      "paths": 181,
+      "distinct": 391,
+      "returned": 1714,
+      "calibration": 62.83
+    },
+    "gained": 0,
+    "lost": 0,
+    "moreDecisions": 0,
+    "fewerDecisions": 0,
+    "moreDamage": 0,
+    "lessDamage": 1,
+    "moreStrategies": 0,
+    "lessStrategies": 0
+  },
+  "all": {
+    "rounds": 120,
+    "designs": 627,
+    "different": 1,
+    "projectsChanged": 1,
+    "previous": {
+      "clears": 5034,
+      "played": 5040,
+      "damage": 654,
+      "perMinute": 0.247,
+      "paths": 288,
+      "distinct": 649,
+      "returned": 2928,
+      "calibration": 60.48
+    },
+    "current": {
+      "clears": 5034,
+      "played": 5040,
+      "damage": 640,
+      "perMinute": 0.242,
+      "paths": 288,
+      "distinct": 649,
+      "returned": 2928,
+      "calibration": 60.48
+    },
+    "gained": 0,
+    "lost": 0,
+    "moreDecisions": 0,
+    "fewerDecisions": 0,
+    "moreDamage": 0,
+    "lessDamage": 1,
+    "moreStrategies": 0,
+    "lessStrategies": 0
+  }
+}
