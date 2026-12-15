@@ -233,8 +233,8 @@ test('a set worn whole: the cutlass and the jacket together give the pirate set\
   assert.deepEqual(sc.world.equip.sets(), ['pirate']);
   assert.equal(H.staminaMax, st0 + 20);
   assert.ok(Math.abs(H.dmgMul - dm0 * 1.1) < 1e-9);
-  sc.world.bag.give('spear', 1);
-  assert.ok(sc.world.equip.put('spear'));
+  sc.world.bag.give('pistol', 1);
+  assert.ok(sc.world.equip.put('pistol'));
   assert.deepEqual(sc.world.equip.sets(), []);
   assert.equal(H.staminaMax, st0);
 });

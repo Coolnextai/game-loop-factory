@@ -3,7 +3,7 @@
 // all walked to (the quay, the warehouses and the north pier, the lighthouse's cliff, the fortress gate,
 // the hidden cove by swimming); the night boat waits for the ledger bounty; the fortress gate opens only
 // after the foreman; the town's wanted level puts more guards out at night; the smithy can be paid for
-// only once the hook pulls, and then the spear and the pistol are on sale; the townspeople's talk follows
+// only once the hook pulls, and then the pistol is on sale; the townspeople's talk follows
 // the world. The fortress's first yard: in at its gate, up its tower to the chest, back down to the island.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -85,10 +85,10 @@ test('harbor: a higher wanted level puts more guards and lamps out at night', ()
   assert.ok(n2.level.lamps.length >= n0.level.lamps.length + 2);
 });
 
-test('harbor: the smithy is paid for only once the hook pulls; then the spear and the pistol are on sale', () => {
+test('harbor: the smithy is paid for only once the hook pulls; then the pistol is on sale', () => {
   const stockOf = (sc) => mod(sc, 'people').shop('grocer').stock().map((x) => x.item);
   let sc = again(day(), (m) => { m.wallet.gold = 200; });
-  assert.deepEqual(stockOf(sc).filter((i) => i === 'spear' || i === 'pistol'), []);
+  assert.deepEqual(stockOf(sc).filter((i) => i === 'pistol'), []);
   assert.equal(route(sc, [[24, -50]], 0.4), null);
   const press = () => { run(sc, 1 / 60, () => ({ talk: true })); const ev = [...mod(sc, 'town').events]; run(sc, 1 / 60); return ev; };
   assert.equal(press()[0]?.type, 'plotLocked');
@@ -100,7 +100,7 @@ test('harbor: the smithy is paid for only once the hook pulls; then the spear an
   assert.equal(sc.world.state.wallet.gold, 140);
   sc = again(sc);
   assert.ok(sc.level.solids.some((s) => String(s.id).startsWith('smithy')), 'the smithy stands');
-  assert.ok(stockOf(sc).includes('spear') && stockOf(sc).includes('pistol'));
+  assert.ok(stockOf(sc).includes('pistol') && !stockOf(sc).includes('spear'));
 });
 
 test('harbor: what the townspeople say follows the world', () => {
