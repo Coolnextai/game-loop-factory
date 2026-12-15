@@ -1,0 +1,35 @@
+pilot {
+  win: true,
+  ticks: 1545,
+  fullAt: 1179,
+  complete: true,
+  crew: 6,
+  records: 3,
+  hull: 7,
+  damage: 0,
+  parries: 10,
+  perfect: 1,
+  breaches: 0,
+  dodges: 0,
+  returns: 23,
+  shots: 28,
+  slips: 0,
+  surfClears: 0,
+  surfLogs: 0,
+  saves: 0,
+  links: 4,
+  uploads: 3,
+  streak: 5,
+  kit: '01',
+  sector: 3,
+  tick: 604,
+  rescue: 2,
+  track: 2
+}
+first [ 'refit', 2, 1, 7, 472, 'refit' ]
+sector 1 [ 'refit', 4, 2, 7, 469, 'refit' ]
+sector 2 [ 'won', 6, 3, 7, 604, 'won' ]
+highlight [ 'replay', '回波破障', 0, 146, '高光 · 回波破障\n结束回放' ]
+awards [ 3, 4 ]
+awards [ 3, 4 ]
+ok WebKit 3D 1440

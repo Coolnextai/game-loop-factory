@@ -1,0 +1,141 @@
+.mb-panel,
+.mb-settings,
+.mb-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.mb-panel,
+.mb-settings {
+  padding: 14px 0;
+  border-block: 1px solid var(--edge, #dcdfe9);
+}
+.mb-title,
+.mb-actions,
+.mb-tabs,
+.mb-tabs button,
+.mb-model label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mb-title {
+  justify-content: space-between;
+}
+.mb-title small {
+  overflow-wrap: anywhere;
+}
+.mb-tabs {
+  gap: 3px;
+  background: var(--light);
+  padding: 4px;
+  border-radius: 9px;
+}
+.mb-tabs button {
+  flex: 1;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 7px 2px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 620;
+  gap: 5px;
+}
+.mb-tabs button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--violet);
+  box-shadow: 0 1px 4px #1e1e4e0d;
+}
+.mb-tabs i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #27836f;
+}
+.mb-panel .pf-field,
+.mb-settings .pf-field {
+  font-size: 13px;
+  gap: 6px;
+}
+.mb-panel .pf-field textarea {
+  resize: vertical;
+  min-height: 66px;
+  line-height: 1.6;
+}
+.mb-panel select,
+.mb-settings select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.mb-actions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.mb-preview img,
+.mb-preview canvas {
+  display: block;
+  aspect-ratio: 16/9;
+  border-radius: 8px;
+  width: 100%;
+  background: #20283e;
+}
+.mb-preview small {
+  font-size: 12px;
+  color: var(--grey);
+}
+.mb-model {
+  display: grid;
+  gap: 8px;
+}
+.mb-model label {
+  font-size: 12px;
+}
+.mb-model input {
+  flex: 1;
+  min-width: 20px;
+  accent-color: var(--violet);
+}
+.mb-model label span:last-child {
+  min-width: 34px;
+  text-align: right;
+}
+.mb-panel .pf-fault,
+.mb-settings .pf-fault {
+  color: #ac3b35;
+}
+.mb-panel .btn {
+  max-width: 100%;
+  font-size: 13px;
+}
+.mb-panel .pf-link:disabled {
+  opacity: 0.5;
+}
+.mb-panel .pf-link svg,
+.mb-tabs button svg {
+  width: 15px;
+  height: 15px;
+}
+.mb-tabs {
+  flex-wrap: wrap;
+}
+.mb-tabs button {
+  flex: 1 1 27%;
+  justify-content: center;
+  white-space: nowrap;
+}
+.mb-preview .qc-sample canvas {
+  aspect-ratio: 600/320;
+  height: auto;
+}
+.mb-settings summary {
+  font-size: 13px;
+  color: var(--muted, #535a72);
+  font-weight: 600;
+  cursor: pointer;
+  padding-block: 4px;
+}
+.mb-settings details[open] .pf-field {
+  margin-top: 10px;
+}

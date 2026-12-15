@@ -1,0 +1,88 @@
+{
+  "schema": "playfold-fleet-1",
+  "id": "fleet-6349c2ee-57c3-4e4f-b051-9dd51640cf54",
+  "q": {
+    "title": "末日战役",
+    "brief": "参考这段舰队穿行的场景，帮我做一款《三体Ⅱ》人类舰队对抗水滴和智子干扰的3D游戏。保住1200艘，加入观战和中途接管。",
+    "count": 3,
+    "first": "auto",
+    "mix": "producer",
+    "mode": "auto",
+    "rounds": 1,
+    "focus": "depth"
+  },
+  "versions": [
+    {
+      "spec": {
+        "version": 1,
+        "mechanic": "split",
+        "seed": 2050117,
+        "hard": false,
+        "goal": 1200,
+        "tempo": 1,
+        "light": "amber",
+        "activity": 1,
+        "gain": 0.7
+      },
+      "note": "玩法原型 · 独立散阵",
+      "at": 1797267646003
+    },
+    {
+      "spec": {
+        "version": 1,
+        "mechanic": "return",
+        "seed": 2050117,
+        "hard": false,
+        "goal": 1200,
+        "tempo": 1,
+        "light": "amber",
+        "activity": 1,
+        "gain": 0.7
+      },
+      "note": "Bench 复验 · 临界时机 · 临界回流",
+      "at": 1797267646016
+    }
+  ],
+  "active": 1,
+  "turns": [
+    {
+      "from": "user",
+      "text": "参考这段舰队穿行的场景，帮我做一款《三体Ⅱ》人类舰队对抗水滴和智子干扰的3D游戏。保住1200艘，加入观战和中途接管。"
+    },
+    {
+      "from": "producer",
+      "text": "让玩家在提前保护和临界避让之间取舍。先用三套白模平行试玩，再把通过复验的规则交给 3D 实机。"
+    },
+    {
+      "from": "producer",
+      "text": "已合入。采用临界回流。在 24 条保留路线中，临界指挥平均生还 1399 → 2000 艘，盲点达标 0 局。"
+    }
+  ],
+  "rounds": [
+    {
+      "id": 1,
+      "seed": 2653434364,
+      "focus": "timing",
+      "from": {
+        "version": 1,
+        "mechanic": "split",
+        "seed": 2050117,
+        "hard": false,
+        "goal": 1200,
+        "tempo": 1,
+        "light": "amber",
+        "activity": 1,
+        "gain": 0.7
+      },
+      "candidates": [
+        "split",
+        "relay",
+        "return"
+      ],
+      "selected": "return",
+      "keep": true
+    }
+  ],
+  "reviews": {},
+  "devices": []
+}

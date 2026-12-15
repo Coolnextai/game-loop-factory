@@ -1,0 +1,68 @@
+.pf-studio .pf-board .pf-wires {
+  width: 100%;
+  height: 100%;
+}
+.pf-studio .pf-board .pf-producer > svg {
+  width: 20px;
+  height: 31px;
+}
+@media (max-width: 786px) {
+  .pf-studio .pf-board .pf-producer > svg {
+    height: 21px;
+  }
+}
+.pf-board.is-stack .pf-unit:after {
+  display: none;
+}
+.pf-board.is-stack .pf-wires {
+  overflow: visible;
+  stroke-width: 1.55;
+}
+.pf-board.is-stack .pf-diagram:has(.pf-wires) {
+  padding-right: 23px;
+  padding-left: 18px;
+}
+.pf-board .pf-wires .is-back {
+  stroke: #9880df;
+}
+.pf-board .pf-wires .is-on {
+  stroke: var(--violet);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-wires .pf-current {
+    animation: none;
+  }
+}
+@media (max-width: 480px) {
+  .pf-board.is-stack .pf-diagram:has(.pf-wires) {
+    padding-left: 14px;
+    padding-right: 21px;
+  }
+}
+
+/* Let mobile grid track the intrinsic height of the 16:9 viewer and controls.
+   A percentage height here could leave the bottom port inside the action row. */
+@media (max-width: 786px) {
+  .pf-board.is-stack .pf-unit-build > .pf-box {
+    height: auto;
+  }
+  .pf-board.is-stack .pf-output .pf-game :is(b, small) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pf-board.is-stack .pf-output .pf-shot:has(.pf-idle) {
+    min-height: 120px;
+  }
+}
+
+@media (max-width: 786px) {
+  .pf-board.is-stack .pf-diagram {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+  }
+  .pf-board.is-stack .pf-unit {
+    flex: none;
+  }
+}

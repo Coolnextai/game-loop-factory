@@ -1,0 +1,653 @@
+.pf-controls .pf-subhead.pf-level-count {
+  margin: 18px 0 5px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pf-level-count > span {
+  white-space: nowrap;
+}
+.pf-level-checks button > svg {
+  color: #387763;
+}
+.pf-level-checks button > span {
+  font-size: 12px;
+  color: var(--grey);
+  white-space: nowrap;
+}
+/* One physical socket for each level on the canvas. */
+.pf-board .pf-wires g[data-branch] {
+  stroke: #b9b9d1;
+  stroke-width: 1.45;
+}
+.pf-board .pf-wires g[data-branch][data-selected='true'] {
+  stroke: var(--violet);
+  stroke-width: 2.35;
+}
+.pf-board .pf-wires g[data-branch][data-selected='true'] circle {
+  fill: var(--violet);
+  stroke: white;
+  stroke-width: 1.3;
+}
+.pf-whiteboxes .pf-title > span,
+.pf-board .pf-output .pf-title > span {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.pf-board .pf-output .pf-title > div {
+  display: block;
+  flex: 1;
+}
+.pf-board .pf-output .pf-shot {
+  display: block;
+  padding: 0;
+}
+.pf-board .pf-output .pf-shot .td-film {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+.pf-shot .pf-scene-badge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  left: 9px;
+  bottom: 9px;
+  background: #0e1b33cf;
+  color: white !important;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.pf-shot .pf-scene-badge svg {
+  width: 11px;
+  height: 11px;
+}
+.pf-board .pf-shot:hover .pf-scene-badge {
+  background: var(--violet);
+}
+.pf-board .pf-output .pf-shot-select {
+  gap: 12px;
+}
+.pf-board .pf-output .pf-shot-select button {
+  font-weight: 550;
+  font-size: 12px;
+}
+.pf-board .pf-output .pf-shot-select select {
+  font-size: 13px;
+  background-color: transparent;
+}
+.pf-board .pf-output .pf-playrow {
+  gap: 9px;
+  min-height: 54px;
+}
+.pf-board .pf-output .pf-game {
+  gap: 6px;
+  min-width: 0;
+}
+.pf-board .pf-output .pf-game small {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  min-width: 0;
+}
+.pf-board .pf-output .pf-game b {
+  flex: 0 1 auto;
+  max-width: 118px;
+}
+.pf-board .pf-output .pf-playrow .btn {
+  font-size: 13px;
+  padding-inline: 13px;
+}
+.pf-segments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  background: #eff1f7;
+  border-radius: 8px;
+  min-height: 34px;
+}
+.pf-segments button {
+  font-size: 12.5px;
+  color: var(--grey);
+  font-weight: 570;
+  border-radius: 6px;
+}
+.pf-segments button[aria-pressed='true'] {
+  background: white;
+  color: var(--violet);
+  box-shadow: 0 1px 3px #2637620e;
+}
+.pf-blockouts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 0 11px;
+  min-height: 0;
+}
+.pf-blockout {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+  max-height: 84px;
+  border: 1px solid #e8eaf1;
+  gap: 10px;
+  padding: 5px 8px 5px 5px;
+  text-align: left;
+  border-radius: 10px;
+  position: relative;
+}
+.pf-blockout:hover {
+  background: #f9f9fc;
+}
+.pf-blockout[aria-pressed='true'],
+.pf-studio .pm-classic button[aria-pressed='true'] {
+  background: #f7f5ff;
+  border-color: #b29cf3;
+}
+.pf-studio .pm-classic button[aria-pressed='true'] > b {
+  background: var(--violet);
+  color: white;
+}
+.pf-blueprint {
+  position: relative;
+  display: block;
+  align-self: stretch;
+  min-height: 0;
+  flex: 0 0 39%;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #e4eaf3;
+}
+.pf-blueprint canvas.td-film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 51%;
+}
+.pf-blueprint b,
+.pf-verb-letter {
+  background: #fafbff;
+  color: #404865;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  border-radius: 4px;
+  min-width: 18px;
+}
+.pf-blueprint b {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+}
+.pf-blockout[aria-pressed='true'] .pf-blueprint b,
+.pf-solo[data-selected='true'] .pf-verb-letter {
+  background: var(--violet);
+  color: white;
+}
+.pf-maptext {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pf-maptext strong,
+.pf-maptext small {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pf-maptext strong {
+  font-weight: 650;
+  font-size: 14px;
+  line-height: 1.38;
+}
+.pf-maptext small {
+  font-size: 12px;
+  color: var(--grey);
+  line-height: 1.45;
+}
+.pf-blockout[aria-pressed='true'] strong {
+  color: var(--violet);
+}
+.pf-blockout em,
+.pf-design-card .pm-options em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: #6048ba;
+  font-weight: 600;
+}
+.pf-blockout:has(em) strong {
+  padding-right: 31px;
+}
+.pf-blockout em {
+  position: absolute;
+  right: 9px;
+  top: calc(50% - 20px);
+}
+.pf-verb-letter {
+  background: #eef0f6;
+  display: inline-block;
+  margin-right: 5px;
+}
+.pf-board .pf-solo {
+  gap: 10px;
+}
+.pf-board .pf-solo-open {
+  min-width: 0;
+}
+.pf-solo-open[aria-pressed='true'] strong {
+  color: var(--violet);
+}
+.pf-board .pf-solo[data-selected='true'] .pf-solo-film {
+  box-shadow: 0 0 0 2px #9880e8;
+}
+.pf-level-picker {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+}
+.pf-lane-picker {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pf-lane-picker button {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  flex: 1 0 110px;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 6px 9px;
+  border: 1px solid #e6e8ef;
+  border-radius: 8px;
+  text-align: left;
+}
+.pf-lane-picker button b {
+  font-size: 12px;
+}
+.pf-lane-picker button svg {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+}
+.pf-lane-picker button[aria-pressed='true'] {
+  color: var(--violet);
+  background: #f7f5ff;
+  border-color: #c3b6f0;
+}
+.pf-level-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-block: 14px;
+}
+.pf-level-detail canvas.td-film,
+.pf-screen > canvas.td-film {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  border-radius: 10px;
+}
+.pf-level-detail > div > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.pf-level-detail > div > b svg {
+  width: 16px;
+  height: 16px;
+  color: var(--violet);
+}
+.pf-level-detail small,
+.pf-level-detail p {
+  font-size: 13px;
+  color: var(--grey);
+  line-height: 1.7;
+}
+.pf-level-detail p {
+  margin: 6px 0;
+}
+.pf-board:not(.is-stack) .pf-art-pic {
+  height: 121px;
+}
+.pf-board:not(.is-stack) .pf-iteration .pf-title {
+  gap: 7px;
+}
+.pf-board:not(.is-stack) .pf-iteration .pf-title > span {
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.pf-board:not(.is-stack) .pf-iteration .pf-title .pf-decision {
+  font-size: 12px;
+  gap: 4px;
+}
+.pf-board:not(.is-stack) .pf-iteration .pf-title .pf-decision > svg:first-child {
+  display: none;
+}
+.pf-board:not(.is-stack) .pf-iteration .pf-strip > div > div {
+  gap: 3px;
+}
+.pf-board:not(.is-stack) .pf-iteration .pf-strip > div > div > span {
+  font-size: 12px;
+}
+.pf-board:not(.is-stack) .pf-iteration .pf-strip > div > div > b {
+  font-size: 15px;
+}
+.pf-board:not(.is-stack) .pf-iteration .pf-strip > div:last-child > div {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pf-board:not(.is-stack) .pf-strip svg {
+  width: 11px;
+}
+.pf-board:not(.is-stack) .pf-strip > div > small {
+  font-size: 11px;
+  max-width: 95%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pf-board:not(.is-stack) .pf-iteration .pf-iter-path {
+  gap: 18px;
+}
+.pf-board:not(.is-stack) .pf-iter-end {
+  gap: 8px;
+}
+.pf-board:not(.is-stack) .pf-iter-end .btn {
+  font-size: 12.5px;
+  padding-inline: 10px;
+}
+.pf-board:not(.is-stack) .pm-loop .pm-steps {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+  padding-bottom: 10px;
+}
+.pf-board:not(.is-stack) .pm-loop .pm-steps button {
+  flex-direction: row;
+  text-align: left;
+  gap: 10px;
+}
+.pf-board:not(.is-stack) .pm-loop .pm-steps button > span {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+}
+.pf-board:not(.is-stack) .pm-loop .pm-steps button:nth-child(2) > svg:last-child {
+  display: none;
+}
+.pf-board:not(.is-stack) .pm-loop .pm-steps button > svg:first-child {
+  width: 18px;
+  height: 18px;
+}
+.pf-board:not(.is-stack) .pm-loop .pm-steps button > svg:last-child {
+  right: 1px;
+  top: 39%;
+}
+.pf-board:not(.is-stack) .pm-trial .pf-mixbar {
+  min-height: 39px;
+}
+.pf-board:not(.is-stack) .pm-trial .pm-probe {
+  gap: 3px;
+  padding-bottom: 4px;
+}
+.pf-board:not(.is-stack) .pm-trial .pm-probe-title {
+  min-height: 21px;
+}
+.pf-board:not(.is-stack) .pm-trial .pm-route-btn {
+  min-height: 55px;
+  padding: 2px 6px;
+}
+.pf-board:not(.is-stack) .pm-trial .pm-routes {
+  min-height: 50px;
+}
+.pf-board:not(.is-stack) .pm-air button {
+  min-height: 26px;
+  height: 26px;
+  padding: 1px 6px;
+}
+.pf-board:not(.is-stack) .pm-air button > b {
+  height: 20px;
+  width: 20px;
+}
+.pf-board:not(.is-stack) .pm-air button > strong {
+  font-size: 12.5px;
+}
+.pf-board:not(.is-stack) .pm-stars button {
+  padding-block: 2px;
+  gap: 6px;
+}
+.pf-board:not(.is-stack) .pm-stars button > span {
+  gap: 2px;
+}
+.pf-board:not(.is-stack) .pm-stars .pm-lights i {
+  height: 20px;
+}
+.pf-board:not(.is-stack) .pm-stars button small {
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+.pf-board:not(.is-stack) .pf-trial-card .pf-pair-stills {
+  gap: 6px;
+}
+.pf-board:not(.is-stack) .pf-trial-card .pf-pair-link {
+  font-size: 12px;
+  min-height: 37px;
+}
+.pf-board:not(.is-stack) .pf-trial-card .pf-line-scrub {
+  height: 34px;
+}
+.pf-board:not(.is-stack) .pf-trial-card .pf-title {
+  gap: 6px;
+}
+.pf-board:not(.is-stack) .pf-trial-card .pf-title .pf-decision {
+  font-size: 12px;
+}
+.pf-board:not(.is-stack) .pf-trial-card .pf-title .pf-decision > svg:first-child {
+  display: none;
+}
+@media (min-width: 787px) {
+  .pf-studio .pf-board.is-stack .pf-diagram {
+    grid-template-areas: 'producer design' 'content box' 'trial build' 'rsi rsi';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .pf-studio .pf-board.is-stack .pf-unit-producer {
+    grid-area: producer;
+  }
+  .pf-studio .pf-board.is-stack .pf-unit-design {
+    grid-area: design;
+  }
+  .pf-studio .pf-board.is-stack .pf-unit-content {
+    grid-area: content;
+    height: auto;
+    min-height: 364px;
+  }
+  .pf-studio .pf-board.is-stack .pf-unit-box {
+    grid-area: box;
+    min-height: 364px;
+  }
+  .pf-studio .pf-board.is-stack .pf-unit-build {
+    grid-area: build;
+  }
+  .pf-studio .pf-board.is-stack .pf-unit-trial {
+    grid-area: trial;
+  }
+  .pf-studio .pf-board.is-stack .pf-unit-rsi {
+    grid-area: rsi;
+  }
+  .pf-studio .pf-board.is-stack .pf-art-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    padding-bottom: 10px;
+  }
+  .pf-studio .pf-board.is-stack .pf-art-pic {
+    height: 85px;
+  }
+  .pf-studio .pf-board.is-stack .pf-art-line b {
+    font-size: 12.5px;
+  }
+  .pf-studio .pf-board.is-stack .pf-art-line:not(.has-forge) .pf-art-visual {
+    grid-column: 1/-1;
+  }
+  .pf-studio .pf-board.is-stack .pf-art-footer button {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .pf-studio .pf-board.is-stack .pf-art-footer button svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 786px) {
+  .pf-studio .pf-board.is-stack .pf-blockout {
+    height: 70px;
+    flex: none;
+  }
+  .pf-studio .pf-board.is-stack .pf-whiteboxes {
+    min-height: 175px;
+    height: auto;
+  }
+  .pf-board.is-stack .pf-whiteboxes .pf-idle {
+    min-height: 120px;
+  }
+  .pf-board.is-stack .pf-segments {
+    min-height: 37px;
+  }
+  .pf-studio .pf-board.is-stack .pf-unit-design:has(.pf-has-lab) {
+    height: auto;
+  }
+  .pf-board.is-stack .pf-design-card .pm-options button {
+    min-height: 64px;
+  }
+}
+@media (max-width: 370px) {
+  .pf-maptext strong {
+    font-size: 13px;
+  }
+  .pf-maptext small {
+    font-size: 11.5px;
+  }
+  .pf-board .pf-output .pf-shot-select {
+    gap: 5px;
+  }
+  .pf-board .pf-output .pf-shot-select select {
+    font-size: 12px;
+  }
+  .pf-board .pf-output .pf-shot-select button {
+    font-size: 11px;
+  }
+  .pf-board .pf-output .pf-playrow .btn {
+    padding-inline: 10px;
+  }
+}
+.pf-level-actions,
+.pf-level-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pf-level-room .pf-link,
+.pf-controls > .pf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.pf-level-result {
+  margin-top: 18px;
+  padding: 15px 0 0;
+  border-top: 1px solid var(--border, #e8e9f1);
+  font-size: 13px;
+  color: var(--grey);
+}
+.pf-level-result b {
+  color: var(--fg);
+}
+.pf-level-wait {
+  display: flex;
+  min-height: 305px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 14px;
+  padding: 20px;
+  text-align: center;
+}
+.pf-level-wait p {
+  font-size: 13px;
+  color: var(--grey);
+  line-height: 1.7;
+}
+.pf-level-wait svg {
+  color: var(--violet);
+}
+.pf-level-film .pf-track {
+  margin: 0;
+  padding-top: 10px;
+  min-height: 42px;
+  gap: 8px;
+}
+.pf-level-film .pf-track .btn {
+  font-size: 12.5px;
+  min-height: 30px;
+  height: 32px;
+  padding: 0 10px;
+}
+.pf-board .pf-shot-select label {
+  flex: 1;
+}
+.pf-board .pf-shot-select label select {
+  max-width: 100%;
+  width: 100%;
+  padding-right: 20px;
+}
+@media (max-width: 369px) {
+  .pf-studio .pf-top .fl-head-actions .fl-mode {
+    min-width: 28px;
+    padding: 4px;
+  }
+  .pf-studio .pf-top .fl-head-actions .fl-mode svg:first-child {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+  .pf-level-film .pf-track {
+    gap: 4px;
+  }
+  .pf-level-film .pf-track .btn svg {
+    display: none;
+  }
+}
+@media (min-width: 787px) {
+  .pf-studio
+    .pf-board.is-stack
+    .pf-unit:is(.pf-unit-box, .pf-unit-content, .pf-unit-trial, .pf-unit-build, .pf-unit-rsi) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-studio
+    .pf-board.is-stack
+    .pf-unit:is(.pf-unit-box, .pf-unit-content, .pf-unit-trial, .pf-unit-build, .pf-unit-rsi)
+    > .pf-box {
+    height: auto;
+    align-self: stretch;
+  }
+  .pf-studio .pf-board.is-stack .pf-blockout {
+    min-height: 58px;
+  }
+  .pf-studio .pf-board.is-stack .pf-blockouts[data-count='4'] .pf-blockout {
+    min-height: 52px;
+  }
+}

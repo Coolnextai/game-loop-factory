@@ -1,0 +1,341 @@
+{
+  "development": {
+    "projects": 18,
+    "changed": 14,
+    "before": {
+      "clears": 756,
+      "played": 756,
+      "paths": 54,
+      "endings": 60,
+      "distinct": 135,
+      "novice": 108,
+      "spam": 0,
+      "falls": 0,
+      "damage": 84,
+      "starts": 630,
+      "returned": 624,
+      "deliveries": 120,
+      "fulfilled": 311,
+      "contracts": 450,
+      "frames": 1503562,
+      "cuesRouted": 18,
+      "deterministic": 324,
+      "replayTotal": 324,
+      "repeatable": 18,
+      "accepted": 68,
+      "candidates": 374,
+      "standardRuns": 23661,
+      "perMinute": 0.201,
+      "calibration": 93.94,
+      "stable": {
+        "X00": 6,
+        "X01": 2,
+        "X02": 6,
+        "X03": 6,
+        "X04": 10,
+        "X05": 16,
+        "X06": 16,
+        "X07": 10,
+        "X08": 16
+      }
+    },
+    "after": {
+      "clears": 756,
+      "played": 756,
+      "paths": 66,
+      "endings": 66,
+      "distinct": 137,
+      "novice": 108,
+      "spam": 0,
+      "falls": 0,
+      "damage": 7,
+      "starts": 714,
+      "returned": 714,
+      "deliveries": 192,
+      "fulfilled": 317,
+      "contracts": 390,
+      "frames": 1364282,
+      "cuesRouted": 18,
+      "deterministic": 324,
+      "replayTotal": 324,
+      "repeatable": 18,
+      "accepted": 68,
+      "candidates": 379,
+      "standardRuns": 24080,
+      "perMinute": 0.018,
+      "calibration": 93.72,
+      "stable": {
+        "X00": 6,
+        "X01": 5,
+        "X02": 6,
+        "X03": 6,
+        "X04": 16,
+        "X05": 16,
+        "X06": 16,
+        "X07": 16,
+        "X08": 16
+      }
+    },
+    "gained": 0,
+    "lost": 0,
+    "projectsGainedChoices": 8,
+    "projectsLostChoices": 0,
+    "damage": {
+      "more": 0,
+      "same": 9,
+      "less": 9
+    },
+    "paths": {
+      "more": 6,
+      "same": 12,
+      "less": 0
+    },
+    "distinct": {
+      "more": 5,
+      "same": 10,
+      "less": 3
+    },
+    "endings": {
+      "more": 6,
+      "same": 12,
+      "less": 0
+    },
+    "calibration": {
+      "more": 0,
+      "same": 14,
+      "less": 4
+    },
+    "medianFrames": {
+      "more": 0,
+      "same": 6,
+      "less": 12
+    },
+    "additionalScreens": 34
+  },
+  "fresh": {
+    "projects": 12,
+    "changed": 6,
+    "before": {
+      "clears": 502,
+      "played": 504,
+      "paths": 35,
+      "endings": 37,
+      "distinct": 91,
+      "novice": 72,
+      "spam": 0,
+      "falls": 0,
+      "damage": 80,
+      "starts": 502,
+      "returned": 498,
+      "deliveries": 84,
+      "fulfilled": 182,
+      "contracts": 270,
+      "frames": 1023070,
+      "cuesRouted": 12,
+      "deterministic": 216,
+      "replayTotal": 216,
+      "repeatable": 12,
+      "accepted": 43,
+      "candidates": 247,
+      "standardRuns": 15634,
+      "perMinute": 0.282,
+      "calibration": 91.08,
+      "stable": {
+        "X00": 4,
+        "X01": 0,
+        "X02": 4,
+        "X03": 4,
+        "X04": 7,
+        "X05": 9,
+        "X06": 9,
+        "X07": 7,
+        "X08": 9
+      }
+    },
+    "after": {
+      "clears": 504,
+      "played": 504,
+      "paths": 39,
+      "endings": 39,
+      "distinct": 89,
+      "novice": 72,
+      "spam": 0,
+      "falls": 0,
+      "damage": 26,
+      "starts": 504,
+      "returned": 503,
+      "deliveries": 108,
+      "fulfilled": 182,
+      "contracts": 210,
+      "frames": 956781,
+      "cuesRouted": 12,
+      "deterministic": 216,
+      "replayTotal": 216,
+      "repeatable": 12,
+      "accepted": 42,
+      "candidates": 248,
+      "standardRuns": 15649,
+      "perMinute": 0.098,
+      "calibration": 90.92,
+      "stable": {
+        "X00": 4,
+        "X01": 2,
+        "X02": 4,
+        "X03": 4,
+        "X04": 9,
+        "X05": 9,
+        "X06": 9,
+        "X07": 9,
+        "X08": 9
+      }
+    },
+    "gained": 2,
+    "lost": 0,
+    "projectsGainedChoices": 3,
+    "projectsLostChoices": 0,
+    "damage": {
+      "more": 0,
+      "same": 7,
+      "less": 5
+    },
+    "paths": {
+      "more": 2,
+      "same": 10,
+      "less": 0
+    },
+    "distinct": {
+      "more": 0,
+      "same": 10,
+      "less": 2
+    },
+    "endings": {
+      "more": 2,
+      "same": 10,
+      "less": 0
+    },
+    "calibration": {
+      "more": 0,
+      "same": 10,
+      "less": 2
+    },
+    "medianFrames": {
+      "more": 0,
+      "same": 6,
+      "less": 6
+    },
+    "additionalScreens": 17
+  },
+  "all": {
+    "projects": 30,
+    "changed": 20,
+    "before": {
+      "clears": 1258,
+      "played": 1260,
+      "paths": 89,
+      "endings": 97,
+      "distinct": 226,
+      "novice": 180,
+      "spam": 0,
+      "falls": 0,
+      "damage": 164,
+      "starts": 1132,
+      "returned": 1122,
+      "deliveries": 204,
+      "fulfilled": 493,
+      "contracts": 720,
+      "frames": 2526632,
+      "cuesRouted": 30,
+      "deterministic": 540,
+      "replayTotal": 540,
+      "repeatable": 30,
+      "accepted": 111,
+      "candidates": 621,
+      "standardRuns": 39295,
+      "perMinute": 0.234,
+      "calibration": 92.8,
+      "stable": {
+        "X00": 10,
+        "X01": 2,
+        "X02": 10,
+        "X03": 10,
+        "X04": 17,
+        "X05": 25,
+        "X06": 25,
+        "X07": 17,
+        "X08": 25
+      }
+    },
+    "after": {
+      "clears": 1260,
+      "played": 1260,
+      "paths": 105,
+      "endings": 105,
+      "distinct": 226,
+      "novice": 180,
+      "spam": 0,
+      "falls": 0,
+      "damage": 33,
+      "starts": 1218,
+      "returned": 1217,
+      "deliveries": 300,
+      "fulfilled": 499,
+      "contracts": 600,
+      "frames": 2321063,
+      "cuesRouted": 30,
+      "deterministic": 540,
+      "replayTotal": 540,
+      "repeatable": 30,
+      "accepted": 110,
+      "candidates": 627,
+      "standardRuns": 39729,
+      "perMinute": 0.051,
+      "calibration": 92.6,
+      "stable": {
+        "X00": 10,
+        "X01": 7,
+        "X02": 10,
+        "X03": 10,
+        "X04": 25,
+        "X05": 25,
+        "X06": 25,
+        "X07": 25,
+        "X08": 25
+      }
+    },
+    "gained": 2,
+    "lost": 0,
+    "projectsGainedChoices": 11,
+    "projectsLostChoices": 0,
+    "damage": {
+      "more": 0,
+      "same": 16,
+      "less": 14
+    },
+    "paths": {
+      "more": 8,
+      "same": 22,
+      "less": 0
+    },
+    "distinct": {
+      "more": 5,
+      "same": 20,
+      "less": 5
+    },
+    "endings": {
+      "more": 8,
+      "same": 22,
+      "less": 0
+    },
+    "calibration": {
+      "more": 0,
+      "same": 24,
+      "less": 6
+    },
+    "medianFrames": {
+      "more": 0,
+      "same": 12,
+      "less": 18
+    },
+    "additionalScreens": 51
+  }
+}

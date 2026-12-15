@@ -1,0 +1,141 @@
+{
+  "protocol": "voyage-agency-1",
+  "batch": "prospective-01",
+  "templates": "7c1b44db3daabf75a134e205e327d236cb59dcc193abba3e8523cf618ec7b678",
+  "total": 54,
+  "budget": 36,
+  "greedy": 3534,
+  "evolved": 3687,
+  "original": {
+    "accepted": 0,
+    "auditPassed": 0,
+    "improved": 0,
+    "boards": 1944,
+    "forks": 2191,
+    "early": 21070,
+    "deep": 584,
+    "flexible": 6685,
+    "safe": 27122,
+    "slips": 34976,
+    "traps": 0,
+    "decisions": 0,
+    "priced": 0,
+    "clears": 2266,
+    "played": 2268,
+    "damage": 340,
+    "distinct": 391,
+    "paths": 134,
+    "spam": 0,
+    "withoutTide": 2191,
+    "chance": 923
+  },
+  "guided": {
+    "accepted": 47,
+    "auditPassed": 39,
+    "improved": 47,
+    "boards": 1944,
+    "forks": 3504,
+    "early": 21070,
+    "deep": 1186,
+    "flexible": 7881,
+    "safe": 27394,
+    "slips": 34976,
+    "traps": 1580,
+    "decisions": 6457,
+    "priced": 2347,
+    "clears": 2266,
+    "played": 2268,
+    "damage": 340,
+    "distinct": 391,
+    "paths": 134,
+    "spam": 0,
+    "withoutTide": 2515,
+    "chance": 964
+  },
+  "random": {
+    "accepted": 43,
+    "auditPassed": 38,
+    "improved": 43,
+    "boards": 1944,
+    "forks": 3212,
+    "early": 21070,
+    "deep": 1062,
+    "flexible": 7719,
+    "safe": 27454,
+    "slips": 34976,
+    "traps": 1274,
+    "decisions": 5621,
+    "priced": 2066,
+    "clears": 2266,
+    "played": 2268,
+    "damage": 340,
+    "distinct": 391,
+    "paths": 134,
+    "spam": 0,
+    "withoutTide": 2542,
+    "chance": 975
+  },
+  "one": {
+    "accepted": 10,
+    "auditPassed": 7,
+    "improved": 10,
+    "boards": 1944,
+    "forks": 2405,
+    "early": 21070,
+    "deep": 660,
+    "flexible": 6853,
+    "safe": 27151,
+    "slips": 34976,
+    "traps": 278,
+    "decisions": 1209,
+    "priced": 436,
+    "clears": 2266,
+    "played": 2268,
+    "damage": 340,
+    "distinct": 391,
+    "paths": 134,
+    "spam": 0,
+    "withoutTide": 2270,
+    "chance": 933
+  },
+  "depth": {
+    "win": 47,
+    "loss": 0,
+    "tie": 7,
+    "mean": 24.31,
+    "interval": [
+      20.89,
+      27.69
+    ]
+  },
+  "draw": {
+    "win": 44,
+    "loss": 3,
+    "tie": 7,
+    "mean": 20.35,
+    "interval": [
+      16.11,
+      24.57
+    ]
+  },
+  "againstRanked": {
+    "win": 34,
+    "loss": 16,
+    "tie": 4,
+    "mean": 5.41,
+    "interval": [
+      0.98,
+      9.8
+    ]
+  },
+  "delayed": {
+    "win": 34,
+    "loss": 15,
+    "tie": 5,
+    "mean": 2.3,
+    "interval": [
+      -0.2,
+      4.8
+    ]
+  }
+}

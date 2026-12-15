@@ -1,0 +1,103 @@
+{
+  "fps": 30,
+  "frames": 2363,
+  "total": 78.76666666666667,
+  "index": [
+    {
+      "key": "establish",
+      "kind": "film",
+      "from": 0.03,
+      "start": 0,
+      "frames": 75,
+      "seconds": 2.5
+    },
+    {
+      "key": "contact",
+      "kind": "fly",
+      "from": 10.9,
+      "start": 2.5,
+      "frames": 120,
+      "seconds": 4
+    },
+    {
+      "key": "collision",
+      "kind": "cut",
+      "from": 0,
+      "start": 6.5,
+      "frames": 477,
+      "seconds": 15.9
+    },
+    {
+      "key": "deploy",
+      "kind": "command",
+      "from": 4.84,
+      "start": 22.4,
+      "frames": 132,
+      "seconds": 4.4
+    },
+    {
+      "key": "dispatch",
+      "kind": "meet",
+      "from": 0,
+      "start": 26.8,
+      "frames": 90,
+      "seconds": 3
+    },
+    {
+      "key": "counter",
+      "kind": "command",
+      "from": 27.77,
+      "start": 29.8,
+      "frames": 99,
+      "seconds": 3.3
+    },
+    {
+      "key": "return",
+      "kind": "fly",
+      "from": 0.4,
+      "start": 33.1,
+      "frames": 132,
+      "seconds": 4.4
+    },
+    {
+      "key": "shadow",
+      "kind": "fly",
+      "from": 7.1,
+      "start": 37.5,
+      "frames": 129,
+      "seconds": 4.3
+    },
+    {
+      "key": "lights",
+      "kind": "cut",
+      "from": 0,
+      "start": 41.8,
+      "frames": 324,
+      "seconds": 10.8
+    },
+    {
+      "key": "approach",
+      "kind": "cruise",
+      "from": 0,
+      "start": 52.6,
+      "frames": 168,
+      "seconds": 5.6
+    },
+    {
+      "key": "port",
+      "kind": "port",
+      "from": 0,
+      "start": 58.2,
+      "frames": 287,
+      "seconds": 9.566666666666666
+    },
+    {
+      "key": "dock",
+      "kind": "port",
+      "from": 44.6,
+      "start": 67.76666666666667,
+      "frames": 330,
+      "seconds": 11
+    }
+  ]
+}
