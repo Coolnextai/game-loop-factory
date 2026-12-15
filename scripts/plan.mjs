@@ -190,7 +190,8 @@ export function minutesFromGit(id) {
 }
 
 /** The items waiting on the user (a decision, something to send, a play), not yet done. */
-export const waiting = (plan) => plan.items.filter((it) => it.wait && it.status !== 'done');
+// what waits on the user, outside paused stages (a paused stage's playtests are not asked for while it is paused)
+export const waiting = (plan) => plan.items.filter((it) => it.wait && it.status !== 'done' && plan.stages.find((s) => s.id === it.stage)?.status !== 'paused');
 
 // the stage being done, the item being done, and the items that can start (their deps done, their stage not paused)
 function state(plan) {
