@@ -1,0 +1,215 @@
+// What a game can be set to, from the components' own word (plan SU.12; the user, 12-15: "不要为这个游戏专门做，
+// 而是我们的思路所衍生的这个组件的配置"). The base is made of components (docs/24 code layer): kinds of foe,
+// items, bounties, loot tables, merchants, the places foes stand, each gameplay module. Each one says, where it
+// is written, what of it can be set: a CONFIG next to its code (combat.js, items.js, quests.js, loot.js,
+// shop.js, level.js) or a module's MOD.config (mods/*.js). Nothing here knows any of them: the studio's page,
+// the one change that sets a value and the said line are all made from what they declare, so a new component
+// or module is set in the studio once it declares itself, and a game other than the pirate island shows its own.
+//
+// A declaration:
+//   { id, name, about, base?: the base page's list it is (base.js), defaults?: the base's values,
+//     store: where its entries are kept in a game (below), fields: [field], note?(e, ctx): a word on an entry }
+// The base gives the defaults; a game keeps only what it changed, and what is read is the game's value or else
+// the base's (combat.js foeKind, a module's { ...DEFAULTS, ...tune }). Stores (the first key says which):
+//   { kinds: key, piece?, skip? }  defaults[id] with the game's own camp[key][id] = { base, ...what differs } over it;
+//                                  a game's entries: the kinds its pieces use (piece: their kind) and its own
+//   { list: key }                  the game's own list camp[key] ([{ id, ... }]): items, bounties
+//   { levelList: key }             a list on every level, spec[key]: loot tables
+//   { pieces: { kind, has } }      pieces of a kind with `has` (a person with a shop): the entry is piece[has]
+//   { levelKey: key }              a level's own object spec[key] (a module's data there: waves)
+//   { places: true }               each level, and each hour of it that has its own pieces
+//   { tune: modId }                a module's numbers for the whole game: camp.tune[modId] over its defaults
+//                                  (level.js keeps it, trip.js carries it to every level, mods/index.js hands it in)
+// A field:
+//   { k, name, type: number | text | color | counts, min?, max?, step?, unit?, int?, max? (text: length),
+//     of?: a component id (counts: whose entries are the keys), label?(e, key, ctx), addIf?(now),
+//     if?(e, ctx): shown for this entry, get?(e, ctx), set?(e, v, ctx, key) → said | { why } | undefined }
+//   counts: a value per key (how many of each item a merchant has, of each foe a place); a change names its key.
+// One change sets one value (remake.js op 'set'): { op: 'set', of: component, id: entry, k: field, key?, v,
+// scope?: 'game' }. scope 'base' (every game) is kept by committing to the repository (SU.9), not here.
+import { CONFIG as FOE } from './combat.js';
+import { CONFIG as ITEM } from './items.js';
+import { CONFIG as QUEST } from './quests.js';
+import { CONFIG as LOOT } from './loot.js';
+import { CONFIG as SHOP } from './shop.js';
+import { CONFIG as PLACE, buildLevel } from './level.js';
+import { MODS } from './mods/index.js';
+
+const r2 = (x) => (typeof x === 'number' ? Math.round(x * 100) / 100 : x);
+const PHASE = { day: '白天', night: '夜里' };
+
+/** Every component that says what of it can be set: the base's own, then each module that declares a config. */
+export const COMPONENTS = [
+  FOE, ITEM, QUEST, LOOT, SHOP, PLACE,
+  ...MODS.filter((m) => m.config).map((m) => ({ id: m.id, name: m.name, base: 'mods', module: true, store: { tune: m.id }, ...m.config })),
+];
+
+// ------------------------------------------------------------ the game as the components see it
+
+/** What every store and field reads: the game, its levels by id, names. base: the base page (no game). */
+export function contextOf(name, game, { components = COMPONENTS } = {}) {
+  const camp = game?.camp || {};
+  const levels = game ? { [name]: camp, ...(game.dungeons || {}) } : {};
+  const ctx = { name, game, camp, levels, components, base: !game, added: { foes: [], critters: [], waves: [] } };
+  ctx.label = (id) => {
+    const spec = levels[id]; if (!spec) return id;
+    if (spec.title) return spec.title;
+    for (const s of Object.values(levels)) { const g = (s.pieces || []).find((p) => p.kind === 'gate' && p.to === id && p.name); if (g) return g.name.replace(/^(出海：|登上|去)/, ''); }
+    return id === name ? (spec.name && spec.name !== 'level' ? spec.name : '营地') : spec.name || id;
+  };
+  ctx.comp = (id) => components.find((c) => c.id === id);
+  ctx.nameOf = (of, id) => { const c = ctx.comp(of); const e = c && entry(c, ctx, id); return e ? e.name : id; };
+  ctx.has = (of, id) => { const c = ctx.comp(of); return !!(c && entry(c, ctx, id)); };
+  let built = null;
+  ctx.built = () => (built ||= Object.entries(levels).flatMap(([id, s]) => { try { return [{ id, level: buildLevel(id === name ? s : { ...s, foeKinds: { ...(camp.foeKinds || {}), ...(s.foeKinds || {}) }, items: [...(camp.items || []), ...(s.items || [])] }) }]; } catch { return []; } }));
+  return ctx;
+}
+
+const piecesOf = (ctx) => Object.entries(ctx.levels).flatMap(([lv, s]) => (s.pieces || []).map((p) => ({ lv, spec: s, p })));
+
+// each store: its entries' ids, and one entry { id, name, obj (what the game keeps), base (the base's), now, write() }
+const STORES = {
+  kinds(c, ctx) {
+    const key = c.store.kinds; const skip = new Set(c.store.skip || []); const D = c.defaults || {};
+    const over = () => ctx.camp[key] || {};
+    return {
+      ids: () => (ctx.base ? Object.keys(D) : [...new Set([...piecesOf(ctx).filter(({ p }) => p.kind === (c.store.piece || p.kind) && p.type).map(({ p }) => p.type), ...Object.keys(over())])])
+        .filter((id) => !skip.has(id) && (D[id] || D[over()[id]?.base])),
+      one: (id) => {
+        const o = over()[id]; const base = D[o?.base || id];
+        if (!base) return null;
+        return { id, obj: o || {}, base, now: { ...base, ...(o || {}) }, own: !!o, write: () => { ctx.camp[key] ||= {}; return (ctx.camp[key][id] ||= { base: id }); } };
+      },
+    };
+  },
+  list(c, ctx) {
+    const key = c.store.list; const list = () => ctx.camp[key] || [];
+    return { ids: () => list().map((x) => x.id), one: (id) => { const o = list().find((x) => x.id === id); return o ? { id, obj: o, base: c.defaults || {}, now: { ...(c.defaults || {}), ...o }, write: () => o } : null; } };
+  },
+  levelList(c, ctx) {
+    const key = c.store.levelList; const all = () => Object.entries(ctx.levels).flatMap(([lv, s]) => (s[key] || []).map((o) => ({ lv, o })));
+    return { ids: () => [...new Set(all().map((x) => x.o.id))], one: (id) => { const x = all().find((y) => y.o.id === id); return x ? { id, lv: x.lv, obj: x.o, base: c.defaults || {}, now: { ...(c.defaults || {}), ...x.o }, write: () => x.o } : null; } };
+  },
+  pieces(c, ctx) {
+    const { kind, has } = c.store.pieces; const all = () => piecesOf(ctx).filter(({ p }) => p.kind === kind && p[has]);
+    return { ids: () => all().map((x) => x.p.id), one: (id) => { const x = all().find((y) => y.p.id === id); return x ? { id, lv: x.lv, piece: x.p, name: x.p.name, obj: x.p[has], base: c.defaults || {}, now: { ...(c.defaults || {}), ...x.p[has] }, write: () => x.p[has] } : null; } };
+  },
+  levelKey(c, ctx) {
+    const key = c.store.levelKey;
+    return { ids: () => Object.keys(ctx.levels).filter((lv) => ctx.levels[lv][key]), one: (id) => { const o = ctx.levels[id]?.[key]; return o ? { id, lv: id, spec: ctx.levels[id], name: o.name ? `${ctx.label(id)}·${o.name}` : ctx.label(id), obj: o, base: c.defaults || {}, now: { ...(c.defaults || {}), ...o }, write: () => o } : null; } };
+  },
+  places(c, ctx) {
+    // a level's pieces at every hour (no phase of their own) are one entry; each hour with its own pieces another
+    const groups = () => Object.entries(ctx.levels).flatMap(([lv, s]) => [...new Set((s.pieces || []).filter((p) => p.kind === 'foe').map((p) => p.phase || ''))].map((ph) => `${lv}|${ph}`));
+    return {
+      ids: () => groups(),
+      one: (id) => {
+        const [lv, ph] = id.split('|'); const spec = ctx.levels[lv];
+        if (!spec || ph === undefined) return null;
+        return { id, lv, spec, phase: ph || null, name: `${ctx.label(lv)}${ph ? `·${PHASE[ph] || ph}` : ''}`, obj: spec, base: {}, now: spec, write: () => spec };
+      },
+    };
+  },
+  tune(c, ctx) {
+    const mod = c.store.tune; const D = c.defaults || {};
+    const used = () => ctx.base || ctx.built().some(({ level }) => MODS.find((m) => m.id === mod)?.uses(level));
+    return { ids: () => (used() ? [mod] : []), one: (id) => (id !== mod || !used() ? null : { id, name: c.name, obj: ctx.camp.tune?.[mod] || {}, base: D, now: { ...D, ...(ctx.camp.tune?.[mod] || {}) }, write: () => { ctx.camp.tune ||= {}; return (ctx.camp.tune[mod] ||= {}); } }) };
+  },
+};
+const storeOf = (c, ctx) => STORES[Object.keys(c.store)[0]](c, ctx);
+
+/** One entry of a component in this game (or in the base), or null. */
+export function entry(c, ctx, id) {
+  const e = storeOf(c, ctx).one(id);
+  if (!e) return null;
+  e.name ||= e.now.name || id;
+  return e;
+}
+
+const valueOf = (f, e, ctx) => (f.get ? f.get(e, ctx) : e.now[f.k]);
+const shown = (f, e, ctx) => !f.if || f.if(e, ctx);
+const keyName = (f, e, ctx, key) => (f.label ? f.label(e, key, ctx) : f.of ? ctx.nameOf(f.of, key) : key);
+function addable(f, e, ctx) {
+  if (f.type !== 'counts' || !f.of) return [];
+  const c = ctx.comp(f.of); if (!c) return [];
+  const have = valueOf(f, e, ctx) || {};
+  return storeOf(c, ctx).ids().concat(c.store.kinds ? Object.keys(c.defaults || {}) : [])
+    .filter((id, i, a) => a.indexOf(id) === i && !(id in have) && !(c.store.skip || []).includes(id))
+    .map((id) => entry(c, ctx, id)).filter((x) => x && (!f.addIf || f.addIf(x.now)))
+    .map((x) => ({ id: x.id, name: x.name }));
+}
+// a field as the page sees it: no code, only what to draw
+const schema = (f) => Object.fromEntries(Object.entries({ k: f.k, name: f.name, type: f.type, min: f.min, max: f.max, step: f.step ?? (f.type === 'number' ? 1 : undefined), unit: f.unit, int: f.int, of: f.of, about: f.about }).filter(([, v]) => v !== undefined));
+
+/**
+ * What can be set in this game, from every component's declaration: [{ id, name, about, base, module, fields,
+ * entries: [{ id, name, note, fields (the keys shown for it), values, defaults (the base's, where there is one),
+ * names (counts: key → name), add (counts: key → [{ id, name }] that can be added) }] }]. Only components with
+ * entries in this game. game null: the base (every kind's and module's defaults).
+ */
+export function configOf(name, game, opts = {}) {
+  const ctx = contextOf(name, game, opts);
+  return ctx.components.map((c) => {
+    const st = storeOf(c, ctx);
+    if (ctx.base && !c.defaults) return null;
+    const entries = st.ids().map((id) => entry(c, ctx, id)).filter(Boolean).map((e) => {
+      const fs = c.fields.filter((f) => shown(f, e, ctx));
+      const values = {}; const defaults = {}; const names = {}; const add = {};
+      for (const f of fs) {
+        values[f.k] = r2(valueOf(f, e, ctx));
+        if (f.type === 'counts') { names[f.k] = Object.fromEntries(Object.keys(values[f.k] || {}).map((key) => [key, keyName(f, e, ctx, key)])); add[f.k] = ctx.base ? [] : addable(f, e, ctx); } else if (c.defaults) defaults[f.k] = r2(valueOf(f, { ...e, obj: {}, now: e.base }, ctx));
+      }
+      return { id: e.id, name: e.name, note: c.note?.(e, ctx) || '', fields: fs.map((f) => f.k), values, defaults, names, add };
+    });
+    if (!entries.length) return null;
+    return { id: c.id, name: c.name, about: c.about || '', base: c.base || null, module: !!c.module, fields: c.fields.map(schema), entries };
+  }).filter(Boolean);
+}
+
+// ------------------------------------------------------------ the one change: set a value
+
+const show = (f, v) => (v == null || v === '' ? '原样' : f.type === 'number' ? `${r2(v)}${f.unit || ''}` : String(v));
+function wrong(f, v) {
+  if (f.type === 'number' || f.type === 'counts') {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return `${f.name}要是数`;
+    if ((f.int || f.type === 'counts') && !Number.isInteger(v)) return `${f.name}要是整数`;
+    if ((f.min != null && v < f.min) || (f.max != null && v > f.max)) return `${f.name}要在 ${f.min} 到 ${f.max} 之间`;
+  } else if (f.type === 'text') {
+    if (typeof v !== 'string' || !v.trim() || v.trim().length > (f.max || 16)) return `${f.name}要是 1 到 ${f.max || 16} 个字`;
+  } else if (f.type === 'color') {
+    if (!/^#[0-9a-f]{6}$/i.test(String(v))) return `${f.name}要是颜色（#rrggbb）`;
+  } else return `${f.name}：不认识的类型 ${f.type}`;
+  return null;
+}
+
+/**
+ * Sets one value in the game (changed in place; remake.js applies it on a copy): { said } or { why }.
+ * ctx: contextOf(name, game) of that game; ctx.added collects what must be reached (foes put somewhere new).
+ */
+export function setValue(ctx, ch) {
+  if (ch.scope && ch.scope !== 'game') return { why: '改底座（所有游戏都变）要提交进仓库，这一步还没做（SU.9）；现在只改这一局' };
+  const c = ctx.comp(ch.of); if (!c) return { why: `没有「${ch.of}」这种能配的东西` };
+  let e = entry(c, ctx, ch.id); if (!e) return { why: `${c.name}里没有「${ch.id}」` };
+  const f = c.fields.find((x) => x.k === ch.k); if (!f) return { why: `${c.name}没有「${ch.k}」这一项` };
+  if (!shown(f, e, ctx)) return { why: `${e.name}没有${f.name}可改` };
+  let v = f.type === 'text' ? String(ch.v ?? '').trim() : ch.v;
+  const bad = wrong(f, v); if (bad) return { why: `${e.name}：${bad}` };
+  let old = valueOf(f, e, ctx); let what = f.name;
+  if (f.type === 'counts') {
+    if (ch.key == null) return { why: `${e.name}的${f.name}：要说改哪一样` };
+    const key = String(ch.key);
+    if (!(key in (old || {})) && !addable(f, e, ctx).some((x) => x.id === key)) return { why: `${e.name}的${f.name}里不能有「${key}」` };
+    what = `${f.name}（${keyName(f, e, ctx, key)}）`; old = old?.[key] ?? 0;
+    if (old === v) return { why: `${e.name}本来就是 ${v}` };
+    ch = { ...ch, key };
+  }
+  if (f.set) {
+    const r = f.set(e, v, ctx, ch.key);
+    if (r?.why) return r;
+    if (typeof r === 'string') return { said: r };
+  } else {
+    e.write()[f.k] = f.type === 'text' ? v.slice(0, f.max || 16) : v;
+  }
+  e = entry(c, ctx, ch.id) || e;
+  return { said: `${e.name === c.name ? c.name : `${c.name}·${e.name}`}的${what}：${show(f, old)} → ${show(f, v)}` };
+}

@@ -13,6 +13,7 @@ import { startMeta } from '../../src/act/world.js';
 import { MODS } from '../../src/act/mods/index.js';
 import { FOES } from '../../src/act/combat.js';
 import { playOf } from './entries.js';
+import { configOf } from '../../src/act/config.js';
 
 export const LOOP = { moment: '几秒', night: '一夜', long: '长线' };
 
@@ -148,6 +149,8 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     focus: d && t ? (checkup.parts.find((x) => x.id === t.mod) || null) : null,
     modules: await modulesOf(game.camp, t, d, load),
     data: dataOf(entry.level, game),
+    // what of it can be set, from its components' own declarations (config.js, SU.12): each one, how many entries
+    configs: game.camp.camp ? configOf(entry.level, game).map((c) => ({ id: c.id, name: c.name, module: c.module, n: c.entries.length, some: c.entries.slice(0, 3).map((e) => e.name) })) : null,
     sources: sourcesFor(d, levels),
     solve: solve ? solveOf(R, entry.level, game, { added, run: solve.run || null }) : null,
     views: t?.view ? [views.find((v) => v.id === t.view), ...views.filter((v) => v.id !== t.view)].filter(Boolean) : views,

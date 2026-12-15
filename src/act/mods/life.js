@@ -85,4 +85,13 @@ export const MOD = {
   id: 'life', name: '小镇的生气',
   uses: (level) => (level.props || []).some((p) => p.kind === 'gulls' || p.kind === 'fire'),
   create: (ctx) => createLife(ctx),
+  // what a game can set of it (config.js; read as tune over LIFE)
+  config: {
+    about: '海鸥一群几只、人跑多近它们会飞走、飞起来多久再落下。', defaults: LIFE,
+    fields: [
+      { k: 'birds', name: '一群几只', type: 'number', min: 0, max: 8, step: 1, int: true },
+      { k: 'scare', name: '跑多近会飞走', type: 'number', min: 1, max: 12, step: 0.5, unit: ' 米' },
+      { k: 'away', name: '飞多久再落', type: 'number', min: 2, max: 40, step: 1, unit: ' 秒' },
+    ],
+  },
 };

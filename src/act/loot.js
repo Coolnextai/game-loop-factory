@@ -12,6 +12,22 @@
 const posInt = (n) => Number.isInteger(n) && n > 0;
 const range = (v) => posInt(v) || (Array.isArray(v) && v.length === 2 && v.every((x) => Number.isInteger(x) && x >= 0) && v[0] <= v[1] && v[1] > 0);
 
+// What of a loot table a game can set (the studio, SU.12; config.js): on every level, spec.loot.
+export const CONFIG = {
+  id: 'loot', name: '掉落表', about: '箱子和敌人按掉落表掉东西：一张表掉几次，每次按权重抽一条（权重大的容易出）。',
+  store: { levelList: 'loot' },
+  note: (e, ctx) => ctx.label(e.lv),
+  fields: [
+    { k: 'rolls', name: '一次掉几样', type: 'number', min: 1, max: 6, step: 1, int: true, unit: ' 次', get: (e) => e.now.rolls ?? 1 },
+    {
+      k: 'w', name: '权重', type: 'counts', min: 1, max: 20,
+      get: (e) => Object.fromEntries((e.now.entries || []).map((x, i) => [String(i), x.w ?? 1])),
+      label: (e, key, ctx) => { const x = e.now.entries?.[+key] || {}; return x.item ? `${ctx.nameOf('item', x.item)}${x.n ? ` ×${[].concat(x.n).join('～')}` : ''}` : x.gold ? `钱 ${[].concat(x.gold).join('～')}` : x.table ? `另一张表 ${x.table}` : '什么也不掉'; },
+      set: (e, v, ctx, key) => { e.write().entries[+key].w = v; },
+    },
+  ],
+};
+
 /** What is wrong with a set of tables ([] when right); items: the item ids. */
 export function checkLoot(tables = [], items = new Set()) {
   const out = [];

@@ -19,6 +19,19 @@ export const SLOTS = ['weapon', 'body', 'charm'];
 export const BAG_SIZE = 20;
 const posInt = (n) => Number.isInteger(n) && n > 0;
 
+const KIND_NAMES = { material: '材料', consumable: '用掉的', gear: '装备', quest: '任务物品', relic: '遗物' };
+// What of an item a game can set (the studio, SU.12; config.js): the game's own list, camp.items.
+export const CONFIG = {
+  id: 'item', name: '东西', about: '每样东西叫什么、值多少钱（商人按这个价卖，收你的货按它打折；0 是不卖不收）、一格能叠几个。',
+  store: { list: 'items' },
+  note: (e) => KIND_NAMES[e.now.kind] || e.now.kind,
+  fields: [
+    { k: 'name', name: '名字', type: 'text', max: 12 },
+    { k: 'value', name: '价格', type: 'number', min: 0, max: 9999, step: 1, int: true, unit: ' 金', get: (e) => e.now.value ?? 0 },
+    { k: 'stack', name: '一格叠几个', type: 'number', min: 1, max: 99, step: 1, int: true, get: (e) => e.now.stack ?? 1, if: (e) => e.now.kind !== 'gear' },
+  ],
+};
+
 /** What is wrong with an item ([] when it is right); ids: every item's id, to check its effects against. */
 export function checkItem(it, ids) {
   const w = `item ${it?.id ?? '?'}`;

@@ -13,6 +13,13 @@
 //     (step 3, search-fight-escape, changes that to losing what was carried)
 // A level opened on its own (no home) behaves as before: falling goes back to the checkpoint.
 
+const tuneOf = (game, mine) => {
+  if (!game && !mine) return undefined;
+  const out = { ...(game || {}) };
+  for (const [m, v] of Object.entries(mine || {})) out[m] = { ...(out[m] || {}), ...v };
+  return out;
+};
+
 /** The dungeon as part of the camp's game: the game's items, loot and bounties, its foes' drops, its gifts. */
 export function withGame(spec, camp) {
   const merge = (mine = [], game = []) => [...game, ...mine.filter((x) => !game.some((g) => g.id === x.id))];
@@ -23,6 +30,7 @@ export function withGame(spec, camp) {
     loot: merge(spec.loot, camp.loot),
     quests: merge(spec.quests, camp.quests),
     foeKinds: { ...(camp.foeKinds || {}), ...(spec.foeKinds || {}) },
+    ...(camp.tune || spec.tune ? { tune: tuneOf(camp.tune, spec.tune) } : {}), // the game's numbers for its modules, the level's own over them (config.js)
     harder: spec.harder || camp.harder, // the harder sea is the game's (样板关 SP.17)
     give: [...new Set([...(camp.give || []), ...(spec.give || [])])],
     pieces: (spec.pieces || []).map((p) => (p.kind === 'foe' && p.loot === undefined && drop[p.type] ? { ...p, loot: drop[p.type] } : p)),

@@ -114,4 +114,12 @@ export const MOD = {
   id: 'cards', name: '选卡',
   uses: (level) => level.spots.some((s) => s.kind === 'altar'),
   create: (ctx) => createCards(ctx),
+  // what a game can set of it (config.js; read as tune over CARD_RULES)
+  config: {
+    about: '祭坛一次给你几张卡选、离多近能选。', defaults: CARD_RULES,
+    fields: [
+      { k: 'offer', name: '一次给几张', type: 'number', min: 1, max: 5, step: 1, int: true },
+      { k: 'reach', name: '多近能选', type: 'number', min: 1.2, max: 4, step: 0.1, unit: ' 米' },
+    ],
+  },
 };

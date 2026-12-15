@@ -1,6 +1,7 @@
 // What the studio's 底座 page shows (plan SU.5): every list of the base, read from the lists themselves
 // (platform/src/base.js) with the levels that use them. scripts/platform-build.mjs writes it as studio/base.json.
 //   node scripts/base-data.mjs [out.json]
+import { configOf } from '../src/act/config.js';
 import fs from 'node:fs';
 import { BUTTONS, ACTIONS, FLAGS, checkActions } from '../src/act/actions.js';
 import { BODIES, checkBodies } from '../src/act/bodies.js';
@@ -30,13 +31,16 @@ export function baseData() {
   });
   const items = levels.flatMap((l) => l.spec.items || []);
   const code = Object.fromEntries(fs.readdirSync(new URL('src/act/', ROOT)).filter((f) => f.endsWith('.js')).map((f) => [f, text(`src/act/${f}`)]));
-  return baseCatalog({
+  const cat = baseCatalog({
     actions: ACTIONS, buttons: BUTTONS, flags: FLAGS, bodies: BODIES, weapons: WEAPONS, foes: FOES, moves: MOVES, phaseNames: PHASE_NAMES,
     looks: LOOKS, sockets: SOCKETS, props: PROPS, manifest: read('src/act/assets/manifest.json'), mods: MODS,
     clips, clipSource: lib.source, levels, code, tries: TRIES,
     ui: Object.fromEntries(UI_FILES.map((f) => [f.replace('src/act/', ''), text(f)])),
     checks: { actions: checkActions(), bodies: checkBodies(BODIES, clips.map((c) => c.name)), looks: checkLooks(items, WEAPONS) },
   });
+  // what of the base's entries can be set, and their defaults, from the components' own declarations (SU.12)
+  cat.config = configOf('base', null);
+  return cat;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

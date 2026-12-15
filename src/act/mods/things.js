@@ -244,4 +244,12 @@ export const MOD = {
   // a level with a bag has it too: what is thrown out of the bag lands somewhere
   uses: (level) => level.spots.some((s) => ['pickup', 'chest', 'board', 'gate'].includes(s.kind)) || level.foes.some((f) => f.loot !== undefined) || (level.items || []).length > 0,
   create: (ctx) => createThings(ctx),
+  // what a game can set of it (config.js; read as tune over THINGS)
+  config: {
+    about: '离箱子、告示板多近能按 F，走多近会捡起地上的东西。', defaults: THINGS,
+    fields: [
+      { k: 'reach', name: '多近能开', type: 'number', min: 1.2, max: 4, step: 0.1, unit: ' 米' },
+      { k: 'pick', name: '多近捡起来', type: 'number', min: 0.5, max: 3, step: 0.1, unit: ' 米' },
+    ],
+  },
 };

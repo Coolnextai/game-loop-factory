@@ -1,35 +1,42 @@
-// The 改数据 page (plan SU.6; the user, 12-15: "要能很方便的改和调整"): the game's data as tables, every number
-// changed in place — a click on − or +, or typed in — with no JSON and no sentence to write. A changed cell
-// shows what it was and goes back with one click; the changes wait together (each one tried at once, without
-// the solver, so a wrong one shows as it is made) and are kept with one 保存: applied, checked, played through
-// by the solver and saved like a sentence (remake.js keepChanges), so the chat's undo, the two versions and the
-// blind link work the same. The tables and every change come from tables.js.
+// The 配置 page (plan SU.12; SU.6 made it by hand for the pirate island, the user corrected that, 12-15: "不要为这个
+// 游戏专门做，而是我们的思路所衍生的这个组件的配置"). Every component the game uses says what of it can be set
+// (src/act/config.js gathers the declarations: kinds of foe, items, bounties, loot tables, merchants, the places
+// foes stand, each gameplay module); this page draws whatever they say and knows none of them. A number is
+// changed with − / + or typed in, a name typed, a colour picked, a count per thing (a merchant's stock, the foes
+// of a place) stepped or added. A changed value shows what it was and goes back with one click; where the base
+// gives a value, one the game changed from it says so. The changes wait together (each one tried at once,
+// without the solver) and are kept with one 保存: every one a 'set' change, applied, checked, played through and
+// saved like a sentence (remake.js keepChanges), so the chat's undo, the two versions and the blind link work the same.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleAlert, Columns2, LoaderCircle, Minus, Play, Plus, RotateCcw, Save, Undo2, X } from 'lucide-react';
+import { CircleAlert, Columns2, LoaderCircle, Minus, Play, Plus, Puzzle, RotateCcw, Save, Undo2, X } from 'lucide-react';
 import { Btn } from './ui.jsx';
-import { draftKey } from './tables.js';
-import { dryRun, tablesOf } from './useChat.js';
+import { configFor, dryRun } from './useChat.js';
 
 const decimals = (step) => (String(step).split('.')[1] || '').length;
 const fix = (v, step) => +(+v).toFixed(decimals(step));
+/** The key a change waits under in the draft: the same value set twice is one change. */
+export const draftKey = (of, id, k, key) => JSON.stringify([of, id, k, key ?? null]);
+const showV = (f, v) => (v == null || v === '' ? '原样' : f.type === 'number' || f.type === 'counts' ? `${v}${f.unit || ''}` : String(v));
 
 export function DataPage({ p, chat, at, go }) {
-  const [tables, setTables] = useState(null);
+  const [config, setConfig] = useState(null);
   const [failed, setFailed] = useState(null);
-  const [tab, setTab] = useState(at || 'foes');
+  const [tab, setTab] = useState(at || '');
   const [draft, setDraft] = useState(() => new Map());
   const [dry, setDry] = useState(null);
   const [kept, setKept] = useState(null);
+  const [refused, setRefused] = useState(null); // the last 保存 was not kept: why (the solver's word), until the draft changes
   useEffect(() => { if (at) setTab(at); }, [at]);
   useEffect(() => { setDraft(new Map()); setKept(null); }, [p.id]);
-  // the tables of the game as it is now: again after every change kept (here, by the chat, or an undo)
+  // the game as it is now, as its components see it: again after every change kept (here, by the chat, or an undo)
   useEffect(() => {
     if (!p.chat) return undefined;
     let live = true; setFailed(null);
-    tablesOf(p).then((r) => { if (!live) return; if (r.tables) setTables(r.tables); else setFailed(r.why || '读不到'); });
+    configFor(p).then((r) => { if (!live) return; if (r.config) setConfig(r.config); else setFailed(r.why || '读不到'); });
     return () => { live = false; };
   }, [p.id, p.chat, chat.history.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const changes = useMemo(() => [...draft.values()].map((d) => ({ ...d.ch, [d.f]: d.v })), [draft]);
+  const changes = useMemo(() => [...draft.values()].map((d) => d.ch), [draft]);
+  useEffect(() => setRefused(null), [draft]);
   // each change tried at once (no solver): what it would do, or what is wrong
   useEffect(() => {
     if (!changes.length) { setDry(null); return undefined; }
@@ -37,67 +44,54 @@ export function DataPage({ p, chat, at, go }) {
     const t = setTimeout(() => dryRun(p, changes).then((r) => live && setDry(r)), 200);
     return () => { live = false; clearTimeout(t); };
   }, [changes, p]);
-  const set = useCallback((cell, label, v) => setDraft((m) => {
-    const n = new Map(m); const k = draftKey(cell.ch, cell.f);
-    if (v === cell.v) n.delete(k); else n.set(k, { ch: cell.ch, f: cell.f, v, was: cell.v, label });
+  const set = useCallback((c, e, f, key, was, v) => setDraft((m) => {
+    const n = new Map(m); const k = draftKey(c.id, e.id, f.k, key);
+    if (v === was) n.delete(k);
+    else n.set(k, { ch: { op: 'set', of: c.id, id: e.id, k: f.k, ...(key != null ? { key } : {}), v }, of: c.id, was, label: `${e.name === c.name ? c.name : e.name}·${f.name}${key != null ? `（${e.names?.[f.k]?.[key] || e.add?.[f.k]?.find((x) => x.id === key)?.name || key}）` : ''}`, f });
     return n;
   }), []);
-  const addRow = (a, id) => setDraft((m) => { const n = new Map(m); const ch = { ...a.ch, [a.f]: id }; const f = Object.keys(a.extra)[0]; n.set(draftKey(ch, f), { ch, f, v: a.extra[f], was: 0, label: `${a.label}：${a.options.find((o) => o.id === id)?.name}` }); return n; });
   const save = async () => {
-    const text = `手改 ${changes.length} 处`;
-    const r = await chat.keep(changes, text);
-    if (!r.why) { setDraft(new Map()); setKept(r.said); if (r.tables) setTables(r.tables); }
+    const r = await chat.keep(changes, `手改 ${changes.length} 处`);
+    if (!r.why) { setDraft(new Map()); setKept(r.said); if (r.config) setConfig(r.config); } else setRefused(r.why);
   };
 
-  if (!p.chat) return <div className="scroll"><div className="page"><h1>改数据</h1><div className="empty">「{p.name}」的数据还不能在这里改：现在能改的是营地类的游戏（海盗岛和它的单独玩）。</div></div></div>;
-  if (failed) return <div className="scroll"><div className="page"><h1>改数据</h1><div className="empty">数据没读到：{failed}</div></div></div>;
-  if (!tables) return <div className="scroll"><div className="page"><h1>改数据</h1><div className="empty"><LoaderCircle className="spin" /> 读取这个游戏现在的数据…</div></div></div>;
-  const T = tables.find((x) => x.id === tab) || tables[0];
-  const mine = (id) => [...draft.values()].filter((d) => tables.find((x) => x.id === id)?.rows.some((r) => Object.values(r.cells).some((c) => c && typeof c === 'object' && draftKey(c.ch, c.f) === draftKey(d.ch, d.f)))).length;
+  const page = (body) => <div className="scroll"><div className="page"><h1>配置</h1><div className="empty">{body}</div></div></div>;
+  if (!p.chat) return page(`「${p.name}」还不能在这里配：现在能配的是营地类的游戏（海盗岛、营地和它们的单独玩）。`);
+  if (failed) return page(`配置没读到：${failed}`);
+  if (!config) return page(<><LoaderCircle className="spin" /> 读取这个游戏用到的组件…</>);
+  const C = config.find((x) => x.id === tab) || config[0];
+  const mine = (id) => [...draft.values()].filter((d) => d.of === id).length;
+  const groups = [['内容', config.filter((c) => !c.module)], ['玩法模块', config.filter((c) => c.module)]].filter(([, xs]) => xs.length);
   return (
     <div className="scroll datascroll">
       <div className="page wide datapage">
         <header className="pagehead">
-          <h1>改数据</h1>
-          <p className="lead">「{p.name}」现在的数据。点 − / + 或者直接填数，改过的格子会标出原来的值，点 <RotateCcw className="inl" /> 还原。几处改完一起点“检查并保存”：和说一句话改是同一条路，先证明还打得完才存，存了能撤回、能和改之前并排玩。只改这一局，别的游戏不受影响。</p>
+          <h1>配置</h1>
+          <p className="lead">「{p.name}」用到的组件，每样能配什么是组件自己说的，这一页照着画（新加一种组件或一个玩法，它说了能配什么，这里就有）。点 − / + 或者直接填，改过的标出原来的值，点 <RotateCcw className="inl" /> 还原；标着“底座”的是这一局改过、和底座不一样的。几处改完一起点“检查并保存”：和说一句话改是同一条路，先证明还打得完才存，能撤回、能和改之前并排玩。只改这一局。</p>
         </header>
-        <nav className="datatabs" aria-label="哪张表">
-          {tables.map((x) => {
-            const n = mine(x.id);
-            return <button type="button" key={x.id} aria-pressed={x.id === T.id} onClick={() => setTab(x.id)}>{x.name}<em>{x.rows.length}</em>{n > 0 && <i className="tagpill warn">改了 {n}</i>}</button>;
-          })}
-        </nav>
-        <section className="baselist">
-          <p className="about">{T.about}</p>
-          <div className="tablewrap">
-            <table className="basetable datatable">
-              <thead><tr>{T.cols.map((c) => <th key={c.k}>{c.name}</th>)}</tr></thead>
-              <tbody>
-                {T.rows.map((r) => (
-                  <tr key={r.id}>
-                    {T.cols.map((c) => {
-                      const cell = r.cells[c.k];
-                      if (!cell || typeof cell !== 'object') return <td key={c.k} className={String(cell ?? '').length > 16 ? 'wrap' : ''}>{cell}</td>;
-                      const d = draft.get(draftKey(cell.ch, cell.f));
-                      const label = `${Object.values(r.cells).find((x) => typeof x === 'string' && x) || r.id}·${c.name}`;
-                      return <td key={c.k} className="num"><Stepper cell={cell} value={d ? d.v : cell.v} changed={!!d} onChange={(v) => set(cell, label, v)} disabled={chat.busy} /></td>;
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!T.rows.length && <div className="empty">这一局没有{T.name}。</div>}
-          </div>
-          {T.add?.map((a) => a.options.length > 0 && (
-            <label className="addrow" key={a.label}>
-              <Plus /><span>{a.label}</span>
-              <select value="" onChange={(e) => e.target.value && addRow(a, e.target.value)} disabled={chat.busy}>
-                <option value="">选一样东西…</option>
-                {a.options.filter((o) => !draft.has(draftKey({ ...a.ch, [a.f]: o.id }, Object.keys(a.extra)[0]))).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
-            </label>
-          ))}
-        </section>
+        <div className="basegrid">
+          <nav className="baselists" aria-label="组件">
+            {groups.map(([g, xs]) => (
+              <div className="navgroup" key={g}>
+                <small>{g}</small>
+                {xs.map((x) => {
+                  const n = mine(x.id);
+                  return (
+                    <button type="button" key={x.id} aria-pressed={x.id === C.id} onClick={() => setTab(x.id)}>
+                      <b>{x.name}</b><em>{x.module ? '' : x.entries.length}</em>
+                      {n > 0 && <i className="tagpill warn">改了 {n}</i>}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+          <section className="baselist">
+            <div className="basehead"><h2>{C.module && <Puzzle />}{C.name}{!C.module && <small>{C.entries.length} 条</small>}</h2></div>
+            <p className="about">{C.about}</p>
+            <Component c={C} draft={draft} set={set} busy={chat.busy} />
+          </section>
+        </div>
       </div>
       {(changes.length > 0 || chat.busy || kept) && (
         <div className="draftbar" role="status">
@@ -106,14 +100,14 @@ export function DataPage({ p, chat, at, go }) {
           ) : changes.length ? (
             <div className="drafttext">
               <b>还没存：{changes.length} 处</b>
-              {dry?.why ? <span className="bad"><CircleAlert />{dry.why}</span> : <span>{(dry?.said || [...draft.values()].map((d) => `${d.label} ${d.was} → ${d.v}`)).join('；')}</span>}
+              {refused ? <span className="bad"><CircleAlert />没存：{refused}</span> : dry?.why ? <span className="bad"><CircleAlert />{dry.why}</span> : <span>{(dry?.said || [...draft.values()].map((d) => `${d.label} ${showV(d.f, d.was)} → ${showV(d.f, d.ch.v)}`)).join('；')}</span>}
             </div>
           ) : (
             <div className="drafttext ok"><b>存好了，还打得完</b><span>{kept.join('；')}</span></div>
           )}
           <div className="draftbtns">
             {changes.length > 0 && !chat.busy && <Btn icon={<X />} onClick={() => setDraft(new Map())}>全部撤掉</Btn>}
-            {changes.length > 0 && <Btn kind="primary" icon={<Save />} onClick={save} disabled={chat.busy || !!dry?.why}>检查并保存</Btn>}
+            {changes.length > 0 && <Btn kind="primary" icon={<Save />} onClick={save} disabled={chat.busy || !!dry?.why || !!refused}>检查并保存</Btn>}
             {!changes.length && kept && !chat.busy && (
               <>
                 <Btn icon={<Play />} onClick={() => go('play')}>去玩改过的</Btn>
@@ -128,24 +122,114 @@ export function DataPage({ p, chat, at, go }) {
   );
 }
 
+/**
+ * One component's entries, drawn from its fields: a table when every field is one value (many kinds of foe,
+ * many items), a card per entry when a field is a count per thing (a merchant's stock) or there is one entry
+ * (a module's numbers).
+ */
+function Component({ c, draft, set, busy }) {
+  const counts = c.fields.some((f) => f.type === 'counts');
+  const one = (e, f, key) => {
+    const d = draft.get(draftKey(c.id, e.id, f.k, key));
+    const was = key != null ? (e.values[f.k]?.[key] ?? 0) : e.values[f.k];
+    return <Field f={f} was={was} value={d ? d.ch.v : was} changed={!!d} base={key == null ? e.defaults?.[f.k] : undefined} disabled={busy} onChange={(v) => set(c, e, f, key, was, v)} />;
+  };
+  if (!counts && c.entries.length > 1) {
+    const cols = c.fields.filter((f) => c.entries.some((e) => e.fields.includes(f.k)));
+    return (
+      <div className="tablewrap">
+        <table className="basetable datatable">
+          <thead><tr><th>{c.name}</th>{cols.map((f) => <th key={f.k}>{f.name}</th>)}</tr></thead>
+          <tbody>
+            {c.entries.map((e) => (
+              <tr key={e.id}>
+                <td className="wrap"><b>{e.name}</b>{e.note && <small className="note">{e.note}</small>}</td>
+                {cols.map((f) => <td key={f.k} className="num">{e.fields.includes(f.k) ? one(e, f) : <span className="muted">—</span>}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+  return (
+    <div className="cfgcards">
+      {c.entries.map((e) => (
+        <article className="cfgcard" key={e.id}>
+          {(c.entries.length > 1 || e.name !== c.name) && <h3>{e.name}{e.note && <small className="note">{e.note}</small>}</h3>}
+          {c.fields.filter((f) => e.fields.includes(f.k)).map((f) => (f.type === 'counts' ? (
+            <div className="cfgcounts" key={f.k}>
+              <h4>{f.name}</h4>
+              {Object.keys(e.values[f.k] || {}).concat([...draft.values()].filter((d) => d.of === c.id && d.ch.id === e.id && d.ch.k === f.k && !(d.ch.key in (e.values[f.k] || {}))).map((d) => d.ch.key)).map((key) => (
+                <div className="cfgrow" key={key}><span>{e.names[f.k]?.[key] || e.add[f.k]?.find((x) => x.id === key)?.name || key}</span>{one(e, f, key)}</div>
+              ))}
+              {!Object.keys(e.values[f.k] || {}).length && <div className="muted">还没有</div>}
+              {e.add[f.k]?.length > 0 && (
+                <label className="addrow">
+                  <Plus /><span>加一样</span>
+                  <select value="" disabled={busy} onChange={(ev) => ev.target.value && set(c, e, f, ev.target.value, 0, Math.max(1, f.min ?? 1))}>
+                    <option value="">选…</option>
+                    {e.add[f.k].filter((o) => !draft.has(draftKey(c.id, e.id, f.k, o.id))).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
+          ) : (
+            <div className="cfgrow" key={f.k}><span>{f.name}</span>{one(e, f)}</div>
+          )))}
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/** One value, by its type: a number stepped or typed, a name typed, a colour picked. */
+function Field({ f, was, value, changed, base, disabled, onChange }) {
+  const off = base !== undefined && base !== null && base !== '' && was !== base; // the game changed it from the base's
+  const tail = (
+    <>
+      {changed && <><small>原 {showV(f, was)}</small><button type="button" className="undo1" aria-label="还原" title="还原" onClick={() => onChange(was)} disabled={disabled}><RotateCcw /></button></>}
+      {!changed && off && <small className="frombase" title="底座的值；这一局改过">底座 {showV(f, base)}</small>}
+    </>
+  );
+  if (f.type === 'text') return <span className={`stepper text${changed ? ' changed' : ''}`}><TextBox value={value} max={f.max} disabled={disabled} onChange={onChange} />{tail}</span>;
+  if (f.type === 'color') {
+    return (
+      <span className={`stepper${changed ? ' changed' : ''}`}>
+        <input type="color" aria-label={f.name} value={value || '#999999'} disabled={disabled} onChange={(e) => onChange(e.target.value)} />
+        {!value && <small>原样</small>}{tail}
+      </span>
+    );
+  }
+  return <Stepper f={f} value={value} disabled={disabled} onChange={onChange} changed={changed}>{tail}</Stepper>;
+}
+
+function TextBox({ value, max, disabled, onChange }) {
+  const [t, setT] = useState(value);
+  useEffect(() => setT(value), [value]);
+  const commit = () => { const v = t.trim().slice(0, max || 16); if (v && v !== value) onChange(v); else setT(value); };
+  return <input className="textval" value={t} maxLength={max || 16} disabled={disabled} onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); else if (e.key === 'Escape') setT(value); }} />;
+}
+
 /** A number changed in place: − and +, or typed in (Enter keeps it, Esc leaves it, ↑ ↓ step). */
-function Stepper({ cell, value, changed, onChange, disabled }) {
+function Stepper({ f, value, changed, onChange, disabled, children }) {
   const [typing, setTyping] = useState(null);
   const ref = useRef(null);
-  const clamp = (v) => fix(Math.min(cell.max, Math.max(cell.min, v)), cell.step);
+  const step = f.step || 1; const min = f.min ?? -Infinity; const max = f.max ?? Infinity;
+  const clamp = (v) => fix(Math.min(max, Math.max(min, v)), step);
   const commit = () => { if (typing != null && typing !== '' && Number.isFinite(+typing)) onChange(clamp(+typing)); setTyping(null); };
   useEffect(() => { if (typing != null) ref.current?.select(); }, [typing != null]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <span className={`stepper${changed ? ' changed' : ''}`}>
-      <button type="button" aria-label="少一点" onClick={() => onChange(clamp(value - cell.step))} disabled={disabled || value <= cell.min}><Minus /></button>
+      <button type="button" aria-label="少一点" onClick={() => onChange(clamp(value - step))} disabled={disabled || value <= min}><Minus /></button>
       {typing != null ? (
         <input ref={ref} value={typing} inputMode="decimal" onChange={(e) => setTyping(e.target.value)} onBlur={commit}
-          onKeyDown={(e) => { if (e.key === 'Enter') commit(); else if (e.key === 'Escape') setTyping(null); else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setTyping(String(clamp((+typing || value) + (e.key === 'ArrowUp' ? cell.step : -cell.step)))); } }} />
+          onKeyDown={(e) => { if (e.key === 'Enter') commit(); else if (e.key === 'Escape') setTyping(null); else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setTyping(String(clamp((+typing || value) + (e.key === 'ArrowUp' ? step : -step)))); } }} />
       ) : (
-        <button type="button" className="val" onClick={() => !disabled && setTyping(String(value))} title="点一下直接填">{value}{cell.unit}</button>
+        <button type="button" className="val" onClick={() => !disabled && setTyping(String(value))} title="点一下直接填">{value}{f.unit}</button>
       )}
-      <button type="button" aria-label="多一点" onClick={() => onChange(clamp(value + cell.step))} disabled={disabled || value >= cell.max}><Plus /></button>
-      {changed && <><small>原 {cell.v}</small><button type="button" className="undo1" aria-label="还原" title="还原" onClick={() => onChange(cell.v)} disabled={disabled}><RotateCcw /></button></>}
+      <button type="button" aria-label="多一点" onClick={() => onChange(clamp(value + step))} disabled={disabled || value >= max}><Plus /></button>
+      {children}
     </span>
   );
 }

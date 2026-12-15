@@ -32,8 +32,8 @@ function call(msg, onStep) {
   return new Promise((done) => { waiting.set(id, { done, onStep }); worker.postMessage({ id, ...msg }); });
 }
 
-/** The game's data as tables to change by hand (SU.6), as the chat and the hand edits left it. */
-export const tablesOf = (p) => call({ type: 'tables', project: p.id, edits: readEdits(store, p.game) }, () => {});
+/** What the game can be set to, from its components' declarations (SU.12), as the chat and the hand edits left it. */
+export const configFor = (p) => call({ type: 'config', project: p.id, edits: readEdits(store, p.game) }, () => {});
 /** What hand changes would do, without the solver: { said } or { why }. Quick (no play-through). */
 export const dryRun = (p, changes) => call({ type: 'dry', project: p.id, edits: readEdits(store, p.game), changes }, () => {});
 
@@ -95,7 +95,7 @@ export function useChat(p) {
     await sync(p);
   }, [p, busy, sync]);
 
-  // hand changes from the data page (SU.6): checked, solved and kept like a sentence; the chat says what changed
+  // hand changes from the 配置 page (SU.6, SU.12): checked, solved and kept like a sentence; the chat says what changed
   const keep = useCallback(async (changes, text) => {
     if (!p || busy) return { why: '正在改别的，等一下' };
     setBusy(true); setStep('检查改了以后还能不能通关（要十几秒）…');

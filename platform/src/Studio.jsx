@@ -17,7 +17,7 @@ import { keyStore, useChat } from './useChat.js';
 const PAGES = [
   { id: 'canvas', name: '创作台', icon: <Workflow /> },
   { id: 'skeleton', name: '策划骨架', icon: <Network /> },
-  { id: 'data', name: '改数据', icon: <SlidersHorizontal /> },
+  { id: 'data', name: '配置', icon: <SlidersHorizontal /> },
   { id: 'base', name: '底座', icon: <Boxes /> },
   { id: 'play', name: '试玩', icon: <Play /> },
   { id: 'compare', name: '两版对比', icon: <Columns2 /> },

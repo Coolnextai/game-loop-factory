@@ -81,7 +81,7 @@ src/act/                   主线：动作底座（白模运行时：物理、�
                            （世界状态、条件和效果、物品、面板、感知、摆设目录、卡关检查）、玩法模块（mods/：夜袭、
                            守城、捉精灵、选卡、投资建房、人物、钩索、潮水……）、关卡（levels/：海盗岛、测试场、营地、地牢）
 src/act/specgen.js         一句话 → 地牢说明的提示词和检查，平台和脚本共用
-platform/                  玩法工坊的创作台（SU）：照 Playfold 的样子，左边和制作人说话、右边制作过程画布、页面里直接玩白模；React 源码在 platform/src，scripts/platform-build.mjs 用 esbuild 打包，画布数据由 scripts/studio-data.mjs 跑真的检查和求解得出；左边说一句就改游戏（SU.2，和游戏里的聊天同一套，后台线程 platform/src/remake.worker.js）；改前改后两版并排玩、盲测页 blind.html 交给别人选（SU.3）；“底座”页把底座的每张清单（按键、人物和动作表、片段库、招式、武器、装备样子、敌人、摆设和素材、玩法模块、界面）摊开看，内容、顶替、检查、谁在用都从代码里读（SU.5，platform/src/base.js、scripts/base-data.mjs）；“改数据”页把这一局的敌人、价格、悬赏、货架、掉落、各地敌人数量做成表，点加减或直接填数，几处一起检查保存，和说一句话改同一条路（SU.6，platform/src/tables.js、Data.jsx）
+platform/                  玩法工坊的创作台（SU）：照 Playfold 的样子，左边和制作人说话、右边制作过程画布、页面里直接玩白模；React 源码在 platform/src，scripts/platform-build.mjs 用 esbuild 打包，画布数据由 scripts/studio-data.mjs 跑真的检查和求解得出；左边说一句就改游戏（SU.2，和游戏里的聊天同一套，后台线程 platform/src/remake.worker.js）；改前改后两版并排玩、盲测页 blind.html 交给别人选（SU.3）；“底座”页把底座的每张清单（按键、人物和动作表、片段库、招式、武器、装备样子、敌人、摆设和素材、玩法模块、界面）摊开看，内容、顶替、检查、谁在用都从代码里读（SU.5，platform/src/base.js、scripts/base-data.mjs）；“配置”页列出这一局用到的组件（敌人种类、东西、悬赏、掉落表、商人、各地的敌人、每个玩法模块），每样能配什么是组件在自己代码里声明的（src/act/config.js 汇总），页面照声明画，点加减或直接填，几处一起检查保存，和说一句话改同一条路；新加一种组件或玩法，写了声明就能配（SU.12，替换了 SU.6 照海盗岛手写的表；platform/src/Data.jsx）
 scripts/                   打包、页面检查、截图、无浏览器画图、计划表；platform-build.mjs 拼出平台网站
 docs/                      路线和设计文档；docs/data/ 是试验数据和对照表；docs/reference/ 是人提供的参考资料
 test/                      主线的测试（npm test）

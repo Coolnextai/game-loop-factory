@@ -10,6 +10,26 @@ import { apply, test as testCond } from './rules.js';
 
 export const SHOP = { buy: 1, sell: 0.5 };
 
+// What of a merchant a game can set (the studio, SU.12; config.js): a person's shop. stock: how many of each
+// thing (0: no longer sold; a thing not sold yet can be put up); buy / sell: the prices against an item's value.
+export const CONFIG = {
+  id: 'shop', name: '商人', defaults: SHOP, about: '每个商人卖什么、各有几个（改成 0 就不卖了，也能上架新东西），卖价和收购价按东西的价格打几折。价格本身在“东西”里改。',
+  store: { pieces: { kind: 'person', has: 'shop' } },
+  note: (e, ctx) => ctx.label(e.lv),
+  fields: [
+    {
+      k: 'stock', name: '货', type: 'counts', of: 'item', min: 0, max: 99, addIf: (it) => it.kind !== 'quest',
+      get: (e) => Object.fromEntries((e.now.stock || []).map((x) => [x.item, x.n ?? 1])),
+      set: (e, v, ctx, key) => {
+        const s = e.write(); const stock = (s.stock ||= []); const row = stock.find((x) => x.item === key);
+        if (!v) stock.splice(stock.indexOf(row), 1); else if (row) row.n = v; else stock.push({ item: key, n: v });
+      },
+    },
+    { k: 'buy', name: '卖价', type: 'number', min: 0.2, max: 5, step: 0.1, unit: '×' },
+    { k: 'sell', name: '收购价', type: 'number', min: 0, max: 1, step: 0.05, unit: '×' },
+  ],
+};
+
 // keep (a level that keeps its world, 样板关 SP.4): what was bought stays bought until the next day; the
 // stock comes back each morning, not on a refresh. stock entries may have show (a condition: the smith's
 // spears once the smithy is open).

@@ -7,7 +7,8 @@
 // intent.talkPressed: the talk button (F), for the people module; powerPressed / slowPressed (U / O): the
 // hero's great powers (powers.js).
 //
-// A module: { id, name, uses(level), create({ phys, level, hero, combat, mechs }) }
+// A module: { id, name, uses(level), create({ phys, level, hero, combat, mechs, tune }), config? } (config: what a
+// game can set of it, config.js: { about, defaults, fields }, read as tune over the defaults)
 // and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()?, reach()? }
 // (reach: a module that F works on; stepMods; spot(): where that thing is, { at, h }: the chip floats h over at).
 // intent: the buttons a module may use (hook held, hookPressed, hookReleased) and aim ({ from, dir }:
@@ -60,5 +61,6 @@ export function fAction(mods) {
 
 /** The modules this level uses, made for this scene. */
 export function createMods(ctx) {
-  return MODS.filter((m) => m.uses(ctx.level)).map((m) => ({ id: m.id, name: m.name, ...m.create(ctx) }));
+  // a game's own numbers for a module (level.tune[id], config.js) over the module's defaults: its create reads tune
+  return MODS.filter((m) => m.uses(ctx.level)).map((m) => ({ id: m.id, name: m.name, ...m.create({ ...ctx, tune: { ...(ctx.level.tune?.[m.id] || {}), ...(ctx.tune?.[m.id] || {}) } }) }));
 }

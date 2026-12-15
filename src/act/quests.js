@@ -15,6 +15,28 @@
 // Events on the bus: quest { id, state } at every change.
 import { test, apply, checkCond, checkEffects } from './rules.js';
 
+// What of a bounty a game can set (the studio, SU.12; config.js): the game's own list, camp.quests. A bounty
+// that asks to bring n of a thing takes n when it is turned in: the two go together.
+const earnOf = (q) => (q.reward || []).find((r) => r.earn != null);
+export const CONFIG = {
+  id: 'quest', name: '悬赏', about: '每个悬赏叫什么、要几个、赏多少钱。“带回来几个”的能改数量（交的时候收走同样多）；打倒谁、走到哪的只能改赏金。',
+  store: { list: 'quests' },
+  note: (e, ctx) => { const g = e.now.goal || {}; return g.has ? `带回 ${ctx.nameOf('item', g.has)}` : g.count?.startsWith('foe-down:') ? `打倒${ctx.nameOf('foe', g.count.slice(9))}` : g.count ? `做到 ${g.count}` : ''; },
+  fields: [
+    { k: 'name', name: '名字', type: 'text', max: 16 },
+    {
+      k: 'n', name: '要几个', type: 'number', min: 1, max: 50, step: 1, int: true, if: (e) => e.now.goal?.has != null && e.now.goal?.n != null,
+      get: (e) => e.now.goal.n,
+      set: (e, v) => { const q = e.write(); const take = (q.reward || []).find((r) => r.take && r.take === q.goal.has); q.goal.n = v; if (take) take.n = v; },
+    },
+    {
+      k: 'gold', name: '赏金', type: 'number', min: 0, max: 5000, step: 5, int: true, unit: ' 金',
+      get: (e) => earnOf(e.now)?.earn ?? 0,
+      set: (e, v) => { const q = e.write(); const r = earnOf(q); if (r) r.earn = v; else (q.reward ||= []).push({ earn: v }); },
+    },
+  ],
+};
+
 /** What is wrong with a level's bounties; ctx: { items, foes } (Sets) for names. */
 export function checkQuests(list, ctx = {}) {
   if (!Array.isArray(list)) return ['quests: a list of bounties like [{ id, name, goal, reward }]'];

@@ -104,6 +104,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     cycle: meta?.stats?.cycle || 0, harder: spec.harder || null, // which round of the sea this is, and what each round adds
     waves: spec.waves || null, theme: spec.theme || null, // holding a place against waves (mods/waves.js); a look (view.js: colours, snow)
     sense: spec.sense || null, // how its guards see and hear (sense.js)
+    tune: spec.tune || null, // a game's own numbers for its modules: { modId: { key: value } } over their defaults (config.js, mods/index.js)
     ui: spec.ui || null, // the screen's own settings (ui.js uiOf: the test field shows the debug numbers, the key list, the places)
   };
   // the harder sea: from its round on, a kind of foe is another
@@ -265,3 +266,61 @@ export function groundAt(level, x, z) {
   }
   return best;
 }
+
+// a free spot near a place: not inside a building, not under water, about level with the place
+export function spotsNear(spec, phase, at, n, [r0, r1] = [2.5, 6]) {
+  let level;
+  try { level = buildLevel(spec, { phase }); } catch { return []; }
+  const gy = (x, z) => level.groundAt?.(x, z) ?? 0;
+  const y0 = gy(at[0], at[2]);
+  const blocked = (x, z) => {
+    for (const s of level.solids) {
+      if (s.shape === 'box') {
+        const c = Math.cos(-(s.yaw || 0)); const sn = Math.sin(-(s.yaw || 0));
+        const dx = x - s.at[0]; const dz = z - s.at[2];
+        const lx = dx * c + dz * sn; const lz = -dx * sn + dz * c;
+        if (Math.abs(lx) < s.half[0] + 0.8 && Math.abs(lz) < s.half[2] + 0.8 && s.at[1] + s.half[1] * 2 > gy(x, z) + 0.4) return true;
+      } else if (s.shape === 'cyl' && Math.hypot(x - s.at[0], z - s.at[2]) < s.r + 0.8) return true;
+    }
+    for (const w of level.waters) if (x > w.min[0] && x < w.max[0] && z > w.min[2] && z < w.max[2] && w.max[1] > gy(x, z)) return true;
+    return Math.abs(gy(x, z) - y0) > 1.2 || gy(x, z) < -0.3;
+  };
+  const out = [];
+  for (let r = r0; r <= r1 && out.length < n; r += 1.5) {
+    for (let i = 0; i < 12 && out.length < n; i++) {
+      const a = (i / 12) * Math.PI * 2 + r;
+      const x = at[0] + Math.cos(a) * r; const z = at[2] + Math.sin(a) * r;
+      if (!blocked(x, z) && out.every((p) => Math.hypot(p[0] - x, p[2] - z) > 1.6)) out.push([+x.toFixed(2), 0, +z.toFixed(2)]);
+    }
+  }
+  return out;
+}
+
+// What of a place a game can set (the studio, SU.12; config.js): how many foes of each kind stand there, at
+// every hour or at one. More are put on free ground by those of their kind there (or by any foe there); fewer:
+// the last ones put go. The waves of a hold and the creatures to catch are their modules', not here.
+const plain = (p) => p.kind === 'foe' && !p.wave && !p.catch;
+export const CONFIG = {
+  id: 'place', name: '各地的敌人', about: '每个地方（白天、夜里各算一处，一直都在的算一处）每种敌人有几个。加的放在同种敌人旁边的空地上，改成 0 就没有了；也能加一种这里还没有的。',
+  store: { places: true },
+  fields: [{
+    k: 'foes', name: '敌人', type: 'counts', of: 'foe', min: 0, max: 30, addIf: (k) => !k.critter,
+    get: (e) => { const n = {}; for (const p of e.spec.pieces || []) if (plain(p) && (p.phase || null) === e.phase) n[p.type] = (n[p.type] || 0) + 1; return n; },
+    set: (e, v, ctx, type) => {
+      const spec = e.spec; const here = (p) => plain(p) && p.type === type && (p.phase || null) === e.phase;
+      const now = spec.pieces.filter(here);
+      if (v < now.length) { const gone = new Set(now.slice(v).map((p) => p.id)); spec.pieces = spec.pieces.filter((p) => !gone.has(p.id)); return undefined; }
+      const by = now[0] || spec.pieces.find((p) => plain(p) && (p.phase || null) === e.phase);
+      if (!by) return { why: `${e.name}没有敌人，不知道放在哪` };
+      const want = v - now.length;
+      const spots = spotsNear(spec, e.phase || spec.phase || 'day', by.at, want, [2.5, 9]);
+      if (spots.length < want) return { why: `${e.name}那里放不下 ${want} 个${ctx.nameOf('foe', type)}` };
+      for (const s of spots) {
+        let i = 1; while (spec.pieces.some((p) => p.id === `add-${type}-${i}`)) i++;
+        const id = `add-${type}-${i}`;
+        spec.pieces.push({ ...by, id, type, at: [s[0], by.at[1], s[2]] }); ctx.added.foes.push({ lv: e.lv, id });
+      }
+      return undefined;
+    },
+  }],
+};

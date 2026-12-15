@@ -73,4 +73,16 @@ export const MOD = {
   id: 'powers', name: '大招',
   uses: (level) => (level.items || []).some((it) => it.power),
   create: (ctx) => createPowers(ctx),
+  // what a game can set of it (config.js; read as tune over POWERS): how fast the meter fills, what each power takes
+  config: {
+    about: '大招的能量条怎么涨（打中、撂倒、打倒各涨多少）、雷击和放慢时间各要多少、放慢几秒。', defaults: POWERS,
+    fields: [
+      { k: 'hit', name: '打中一下涨', type: 'number', min: 1, max: 50, step: 1, int: true },
+      { k: 'takedown', name: '撂倒一个涨', type: 'number', min: 1, max: 100, step: 1, int: true },
+      { k: 'felled', name: '打倒一个涨', type: 'number', min: 0, max: 100, step: 1, int: true },
+      { k: 'thunderCost', name: '雷击要', type: 'number', min: 10, max: 100, step: 5, int: true },
+      { k: 'slowCost', name: '放慢时间要', type: 'number', min: 10, max: 100, step: 5, int: true },
+      { k: 'slowTime', name: '放慢几秒', type: 'number', min: 1, max: 15, step: 0.5, unit: ' 秒' },
+    ],
+  },
 };

@@ -287,6 +287,35 @@ FOES.blacksail = {
   ],
 };
 
+// What of a kind of foe a game can set (the studio, SU.12; config.js reads it): the base's FOES are the
+// defaults, a game keeps only what it changed (camp.foeKinds[id] = { base, ...what differs }, foeKind below).
+const blowOf = (x, b) => (x && b && b.dmg ? x.dmg / b.dmg : null);
+export const CONFIG = {
+  id: 'foe', name: '敌人种类', base: 'foes', defaults: FOES,
+  about: '每种敌人有多硬、多快、多远看得见你、打人多疼。底座给每种敌人一套数，这一局改了哪项就记哪项，别的游戏不受影响。',
+  store: { kinds: 'foeKinds', piece: 'foe', skip: ['dummy'] },
+  note: (e, ctx) => [e.now.critter ? '能捉' : '', !FOES[e.id] ? `从${FOES[e.obj.base]?.name || e.obj.base}改来` : '', e.now.boss ? '头目' : ''].filter(Boolean).join('，'),
+  fields: [
+    { k: 'name', name: '名字', type: 'text', max: 12 },
+    { k: 'hp', name: '血', type: 'number', min: 1, max: 400, step: 1, int: true },
+    { k: 'speed', name: '速度', type: 'number', min: 0, max: 9, step: 0.2, unit: ' 米/秒' },
+    { k: 'notice', name: '看得见', type: 'number', min: 2, max: 40, step: 1, unit: ' 米', if: (e) => !e.now.rooted },
+    {
+      k: 'dmg', name: '伤害倍数', type: 'number', min: 0.1, max: 4, step: 0.1, unit: '×', if: (e) => !!(e.base.attacks || e.base.shot),
+      get: (e) => blowOf(e.now.attacks?.[0], e.base.attacks?.[0]) ?? blowOf(e.now.shot, e.base.shot) ?? 1,
+      set: (e, v) => {
+        const k = e.write(); const b = e.base;
+        if (b.attacks) k.attacks = b.attacks.map((a) => ({ ...a, dmg: +(a.dmg * v).toFixed(2) }));
+        if (b.shot) k.shot = { ...b.shot, dmg: +(b.shot.dmg * v).toFixed(2) };
+      },
+    },
+    { k: 'scale', name: '个子', type: 'number', min: 0.3, max: 2.5, step: 0.05, unit: '×', get: (e) => e.now.scale ?? 1 },
+    { k: 'flee', name: '离多远就跑', type: 'number', min: 2, max: 20, step: 1, unit: ' 米', if: (e) => !!e.now.critter },
+    { k: 'dazed', name: '晕多久', type: 'number', min: 1, max: 20, step: 1, unit: ' 秒', if: (e) => !!e.now.critter },
+    { k: 'color', name: '颜色', type: 'color', get: (e) => e.obj.look?.color || '', set: (e, v) => { const k = e.write(); k.look = { ...(k.look || {}), color: v }; } },
+  ],
+};
+
 /**
  * A foe kind by name: a level's own kinds first (level.foeKinds: { name: { base: a kind here, ...what
  * differs } }, so a one-sentence edit can make a new foe from old parts), then the built-in ones.

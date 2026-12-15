@@ -304,4 +304,14 @@ export const MOD = {
   id: 'people', name: '人物与文字',
   uses: (level) => level.spots.some((s) => s.kind === 'person' || s.kind === 'sign'),
   create: (ctx) => createPeople(ctx),
+  // what a game can set of it (config.js; read as tune over PEOPLE)
+  config: {
+    about: '镇上的人走路、跑起来多快，你走多近他们会停下来看你，离多远能说上话。', defaults: PEOPLE,
+    fields: [
+      { k: 'walk', name: '走路', type: 'number', min: 0.4, max: 3, step: 0.1, unit: ' 米/秒' },
+      { k: 'run', name: '跑', type: 'number', min: 1, max: 6, step: 0.1, unit: ' 米/秒' },
+      { k: 'heed', name: '走多近会看你', type: 'number', min: 0, max: 12, step: 0.5, unit: ' 米' },
+      { k: 'reach', name: '多近能说话', type: 'number', min: 1.2, max: 4, step: 0.1, unit: ' 米' },
+    ],
+  },
 };

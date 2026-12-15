@@ -85,4 +85,9 @@ export const MOD = {
   id: 'storm', name: '风暴',
   uses: (level) => level.weather === 'storm' || !!level.storm,
   create: (ctx) => createStorm({ ...ctx, combat: ctx.combat }),
+  // what a game can set of it (config.js; read as tune over STORM)
+  config: {
+    about: '风暴里甲板倾斜时，蹲着还会被带着滑多少（0 是蹲下就站稳）。', defaults: STORM,
+    fields: [{ k: 'crouchSlide', name: '蹲着还滑', type: 'number', min: 0, max: 1, step: 0.05, unit: '×' }],
+  },
 };

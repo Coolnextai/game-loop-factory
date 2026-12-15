@@ -210,4 +210,13 @@ export const MOD = {
   uses: (level) => level.give.includes(HOOK.item) || level.mechs.some((m) => m.kind === 'key' && m.id === HOOK.item)
     || level.gives.some((g) => g.item === HOOK.item) || level.spots.some((s) => s.kind === 'ring'),
   create: (ctx) => createHook({ ...ctx, given: ctx.level.give.includes(HOOK.item) }),
+  // what a game can set of it (config.js; read as tune over HOOK). Only how it feels: how far it reaches and how
+  // many ropes in the air decide where the hero can get, and the solver proves that with the base's numbers
+  config: {
+    about: '钩索拉人多快、绳子飞出去要多久。钩多远、空中连钩几次决定能到哪里，求解器按底座的数证明，这里不放出来改。', defaults: HOOK,
+    fields: [
+      { k: 'speed', name: '拉的速度', type: 'number', min: 8, max: 40, step: 1, unit: ' 米/秒' },
+      { k: 'shoot', name: '绳子飞出去', type: 'number', min: 0.02, max: 0.5, step: 0.02, unit: ' 秒' },
+    ],
+  },
 };

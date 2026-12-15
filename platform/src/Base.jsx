@@ -1,6 +1,7 @@
 // The 底座 page (plan SU.5): every list the base is made of, read from the lists themselves (base.js, built
 // into studio/base.json): what is in it, what stands in for something missing, what its check says, and which
-// places use it. One table draws every list, so a list added to base.js shows here with no new code. Read only
+// places use it. One table draws every list, so a list added to base.js shows here with no new code. A row whose
+// component declares what of it can be set (config.js, SU.12) shows that and the base's values. Read only
 // for now: changing a game's data is SU.6, swapping clips and looks SU.7, the UI skin SU.8, saving to the
 // repository SU.9.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -24,6 +25,8 @@ export function BasePage({ view, setView }) {
     const w = q.trim().toLowerCase();
     return L.rows.filter((r) => (!only || r.tag === only) && (!w || [r.name, r.id, ...Object.values(r.cells), ...r.uses].join(' ').toLowerCase().includes(w)));
   }, [L, q, only]);
+  // a row whose component says what of it can be set (config.js, SU.12): matched by the list it says it is and the entry's id
+  const cfgFor = (r) => { for (const c of cat?.config || []) { if (c.base !== L?.id) continue; const e = c.entries.find((x) => x.id === r.id); if (e) return { c, e }; } return null; };
   const usesCol = !!L?.rows.some((r) => r.uses.length); // lists whose own columns say where (the clips) leave it out
   if (failed) return <div className="scroll"><div className="page"><div className="empty">底座的清单没读到（{failed}）。先跑 <code>node scripts/platform-build.mjs site</code>。</div></div></div>;
   if (!cat) return <div className="scroll"><div className="page"><div className="empty">读取中…</div></div></div>;
@@ -35,7 +38,7 @@ export function BasePage({ view, setView }) {
       <div className="page wide basepage">
         <header className="pagehead">
           <h1>底座</h1>
-          <p className="lead">每个游戏都站在上面的东西，一张张清单：按键、人物和动作、武器和样子、敌人、摆设和素材、玩法模块、界面。内容、顶替、检查结果、谁在用，都是从代码里真读出来的。现在先只看；手改、换素材、提交进仓库在后面几项（SU.6～SU.9）。</p>
+          <p className="lead">每个游戏都站在上面的东西，一张张清单：按键、人物和动作、武器和样子、敌人、摆设和素材、玩法模块、界面。内容、顶替、检查结果、谁在用，都是从代码里真读出来的。点一条看它能配什么，那是组件自己说的；在某一局里改，去那个游戏的“配置”页；换素材、改底座本身提交进仓库在后面几项（SU.7～SU.9）。</p>
           <div className="basesum">
             <span><b>{cat.lists.length}</b> 张清单</span><span><b>{total}</b> 条</span>
             <span className={stand ? 'warn' : ''}><b>{stand}</b> 条顶替或还没做成清单</span>
@@ -91,12 +94,12 @@ export function BasePage({ view, setView }) {
           </section>
         </div>
       </div>
-      {row && <RowDetail L={L} row={row} close={() => setRow(null)} />}
+      {row && <RowDetail L={L} row={row} close={() => setRow(null)} config={cfgFor(row)} />}
     </div>
   );
 }
 
-function RowDetail({ L, row, close }) {
+function RowDetail({ L, row, close, config }) {
   useEffect(() => { const k = (e) => e.key === 'Escape' && close(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [close]);
   const bench = L.bench?.[row.id];
   return (
@@ -106,14 +109,33 @@ function RowDetail({ L, row, close }) {
         <div className="dialogbody">
           {row.tag && <p><i className={`tagpill ${tagKind(row.tag)}`}>{row.tag}</i></p>}
           <dl className="kv">{L.cols.map((c) => <div key={c.k}><dt>{c.name}</dt><dd>{row.cells[c.k] || '—'}</dd></div>)}<div><dt>用到的地方</dt><dd>{row.uses.join('、') || '—'}</dd></div></dl>
+          {config && <CanSet c={config.c} e={config.e} />}
           <details><summary>清单里的原样数据</summary><pre>{JSON.stringify(row.raw, null, 2)}</pre></details>
-          <p className="muted">在 <code>{L.file}</code>。这里先只看；改它在 SU.6～SU.9。</p>
+          <p className="muted">在 <code>{L.file}</code>。{config ? '这一局里改：去游戏的“配置”页；改底座本身（所有游戏都变）要提交进仓库，在 SU.9。' : '它还没说自己能配什么。'}</p>
         </div>
         <div className="dialogfoot">
           {bench && <a className="btn" href={bench} target="_blank" rel="noreferrer"><ArrowUpRight /><span>去动作台看</span></a>}
           <Btn onClick={close}>好</Btn>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** What of a base entry can be set, as its component declares it (config.js, SU.12): each field, the base's value, the range. */
+function CanSet({ c, e }) {
+  const range = (f) => (f.type === 'number' ? `${f.min ?? ''} ～ ${f.max ?? ''}${f.unit || ''}，一次 ${f.step}` : f.type === 'text' ? `最多 ${f.max || 16} 个字` : f.type === 'color' ? '颜色' : f.type === 'counts' ? '每样几个' : f.type);
+  return (
+    <div className="cfgbase">
+      <h4>能配什么（{c.name}自己说的）</h4>
+      <table className="basetable">
+        <thead><tr><th>哪项</th><th>底座的值</th><th>能改到</th></tr></thead>
+        <tbody>
+          {c.fields.filter((f) => e.fields.includes(f.k)).map((f) => (
+            <tr key={f.k}><td>{f.name}</td><td>{e.defaults[f.k] === '' || e.defaults[f.k] == null ? '原样' : `${e.defaults[f.k]}${f.type === 'number' ? f.unit || '' : ''}`}</td><td>{range(f)}</td></tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

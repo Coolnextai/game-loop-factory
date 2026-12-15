@@ -45,4 +45,15 @@ export function createWaves({ level, hero, combat, world }) {
   };
 }
 
-export const MOD = { id: 'waves', name: '守城', uses: (level) => !!level.waves && level.foes.some((f) => f.wave), create: (ctx) => createWaves(ctx) };
+export const MOD = {
+  id: 'waves', name: '守城', uses: (level) => !!level.waves && level.foes.some((f) => f.wave), create: (ctx) => createWaves(ctx),
+  // what a game can set of it (config.js): its data on the level, level.waves, over WAVES
+  config: {
+    about: '要守的地方：人走多近开始来敌人、一波打完隔几秒来下一波、守住给多少钱。', defaults: WAVES, store: { levelKey: 'waves' },
+    fields: [
+      { k: 'r', name: '多近开始', type: 'number', min: 4, max: 24, step: 1, unit: ' 米' },
+      { k: 'gap', name: '两波隔', type: 'number', min: 1, max: 15, step: 0.5, unit: ' 秒' },
+      { k: 'gold', name: '守住给', type: 'number', min: 0, max: 500, step: 5, int: true, unit: ' 金', get: (e) => e.now.gold ?? 0 },
+    ],
+  },
+};

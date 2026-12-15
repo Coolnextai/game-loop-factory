@@ -14,13 +14,14 @@ const Title = ({ icon, name, sub, onOpen, openLabel = '打开', grab = true }) =
 );
 
 const Idle = ({ children }) => <div className="idle">{children}</div>;
-// the data node's tiles that open a table on the 改数据 page (SU.6)
-const TABLE = { 敌人: 'foes', 悬赏: 'quests', 东西: 'items' };
 
 export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show }) {
   const sk = p.skeleton; const cu = p.checkup; const so = p.solve; const da = p.data; const src = p.sources;
   const tryOfMod = (id) => tries.find((t) => t.modules.some((m) => m.main && m.id === id));
   const loopShort = (l) => l.name.split('：')[1] || l.name;
+  // what of the game can be set: its components' own word (config.js, SU.12); a component opens on the 配置 page
+  const cfg = p.chat && p.configs ? p.configs : null;
+  const canSet = (id) => !!cfg?.some((c) => c.id === id);
   return {
     wish: (
       <div className="box">
@@ -59,7 +60,10 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
                   <b>{m.name}</b>
                   <small>{m.loop ? `挂在「${m.loop}」这层` : '底座能力'}</small>
                 </div>
-                {m.added ? <em className="tag add">一句话加的</em> : m.main ? <em className="tag">主玩法</em> : t ? <button type="button" className="link small" onClick={() => pick(t.id)}>单独玩</button> : null}
+                <span className="modacts">
+                  {canSet(m.id) && <button type="button" className="link small" onClick={() => go('data', m.id)}>配置</button>}
+                  {m.added ? <em className="tag add">一句话加的</em> : m.main ? <em className="tag">主玩法</em> : t ? <button type="button" className="link small" onClick={() => pick(t.id)}>单独玩</button> : null}
+                </span>
               </li>
             );
           })}
@@ -72,16 +76,22 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
     ),
     data: (
       <div className="box">
-        <Title icon={<Database />} name="数据" sub="地方、敌人、人物、东西、悬赏都是数据" onOpen={p.chat ? () => go('data') : null} openLabel="改数据" />
+        <Title icon={<Database />} name="数据" sub="地方、敌人、人物、东西、悬赏都是数据" onOpen={p.chat ? () => go('data') : null} openLabel="配置" />
         <div className="tiles">
-          {[
+          {cfg ? cfg.filter((c) => !c.module).map((c) => (
+            <button type="button" key={c.id} className="tile" onClick={() => go('data', c.id)}>
+              <span className="n"><b>{c.n}</b>条</span>
+              <span className="what">{c.name}</span>
+              <small>{c.some.join('、') || '—'}</small>
+            </button>
+          )) : [
             ['地方', da.places, '个'],
             ['敌人', da.foes, '种'],
             ['人物', da.people, '个'],
             ['悬赏', da.bounties, '个'],
             ['东西', src.classes.flatMap((c) => c.items.map((i) => i.name)).concat(src.loose.map((i) => i.name)), '件'],
           ].map(([name, xs, unit]) => (
-            <button type="button" key={name} className="tile" onClick={() => (p.chat && TABLE[name] ? go('data', TABLE[name]) : show('data', name))}>
+            <button type="button" key={name} className="tile" onClick={() => show('data', name)}>
               <span className="n"><b>{xs.length}</b>{unit}</span>
               <span className="what">{name}</span>
               <small>{xs.slice(0, 3).join('、') || '—'}</small>
@@ -89,7 +99,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
           ))}
         </div>
         <div className="foot">
-          {p.chat && <button type="button" className="link" onClick={() => go('data')}>改数据 <ChevronRight /></button>}
+          {p.chat && <button type="button" className="link" onClick={() => go('data')}>配置 <ChevronRight /></button>}
           <span>{da.levels.length} 张图 · {da.chests} 个箱子 · 商店 {da.goods} 种货</span>
           {src.classes.length ? <button type="button" className="link" onClick={() => go('skeleton', 'sources')}>东西从哪来 <ChevronRight /></button> : null}
         </div>

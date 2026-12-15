@@ -162,6 +162,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .mods li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px solid #eceef4; border-radius: 10px; }
 .mods li.main { border-color: #c9bff2; background: #faf9ff; }
 .mods li > div { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.mods .modacts { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .mods b { font-size: 13.5px; font-weight: 620; }
 .mods small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; flex: 1; min-height: 0; padding-bottom: 12px; }
@@ -451,14 +452,28 @@ button.metric:hover .name { color: var(--violet); }
 .narrow .baselist { padding: 14px; }
 .narrow .tablewrap { max-height: none; }
 
-/* ---- the 改数据 page (SU.6) */
+/* ---- the 配置 page (SU.6, SU.12: drawn from the components' declarations) */
 .datascroll { padding-bottom: 140px; }
 .lead .inl { width: 13px; height: 13px; vertical-align: -2px; }
-.datatabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.datatabs button { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 7px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--edge); color: var(--fg); }
-.datatabs button em { font-style: normal; font-size: 12px; color: var(--muted); }
-.datatabs button[aria-pressed='true'] { background: var(--soft); border-color: #cfc5f5; color: var(--violet); }
-.datatabs .tagpill { margin: 0; }
+.navgroup { display: flex; flex-direction: column; gap: 4px; }
+.navgroup + .navgroup { margin-top: 8px; }
+.navgroup > small { padding: 4px 10px 0; font-size: 12px; color: var(--muted); }
+.datatable .note, .cfgcard .note { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.cfgcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.cfgcard { background: #fff; border: 1px solid var(--edge); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.cfgcard h3 { margin: 0 0 4px; font-size: 15px; }
+.cfgcard h4 { margin: 4px 0 2px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.cfgcounts { display: flex; flex-direction: column; gap: 4px; }
+.cfgrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; min-height: 32px; }
+.cfgrow > span:first-child { min-width: 0; }
+.cfgcard .addrow { margin: 6px 0 0; }
+.stepper .frombase { text-decoration: none; color: #9a6a00; background: #fff6df; border-radius: 6px; padding: 1px 6px; }
+.stepper input.textval { width: 120px; text-align: left; border-color: var(--edge); box-shadow: none; }
+.stepper input.textval:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #7055dc1a; }
+.stepper.changed input.textval { background: var(--soft); border-color: #b9a9f3; color: var(--violet); }
+.stepper input[type='color'] { width: 40px; height: 28px; padding: 2px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; box-shadow: none; }
+.cfgbase { margin-top: 14px; }
+.cfgbase table { width: 100%; }
 .datatable td.num { padding: 5px 10px; }
 .datatable tbody tr { cursor: default; }
 .stepper { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
@@ -482,5 +497,6 @@ button.metric:hover .name { color: var(--violet); }
 .drafttext .bad svg { width: 15px; height: 15px; }
 .draftbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .narrow .draftbar { bottom: 70px; }
-.narrow .datatabs { flex-wrap: nowrap; overflow-x: auto; }
-.narrow .datatabs button { flex: none; }
+.narrow .navgroup { flex-direction: row; flex: none; }
+.narrow .navgroup > small { align-self: center; }
+.narrow .cfgcards { grid-template-columns: minmax(0, 1fr); }

@@ -88,4 +88,14 @@ export const MOD = {
   id: 'tricks', name: '撬锁炸药迷药',
   uses: (level) => level.spots.some((s) => s.kind === 'cask') || level.mechs.some((m) => m.kind === 'breakable' && m.bomb),
   create: (ctx) => createTricks(ctx),
+  // what a game can set of it (config.js; read as tune over TRICKS)
+  config: {
+    about: '炸药的引线多长、炸响多远的守卫听得见、离太近炸掉几点血；迷药下进酒桶以后多久守卫睡着。', defaults: TRICKS,
+    fields: [
+      { k: 'fuse', name: '引线', type: 'number', min: 1, max: 8, step: 0.5, unit: ' 秒' },
+      { k: 'hear', name: '炸响多远听得见', type: 'number', min: 5, max: 60, step: 1, unit: ' 米' },
+      { k: 'hurtDmg', name: '炸到自己掉血', type: 'number', min: 0, max: 10, step: 1, int: true },
+      { k: 'drink', name: '迷药多久生效', type: 'number', min: 1, max: 15, step: 0.5, unit: ' 秒' },
+    ],
+  },
 };
