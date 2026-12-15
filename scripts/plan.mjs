@@ -129,7 +129,7 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
   // of src/ and at the top is said to be the main line or the archive (and what it is), and docs/现在.md is the
   // page this plan makes
   if (plan.entry) {
-    const listed = [...plan.entry.read, ...plan.entry.history, ...plan.entry.code].map((x) => x.path);
+    const listed = [...plan.entry.read, ...(plan.entry.ref || []), ...plan.entry.history, ...plan.entry.code].map((x) => x.path);
     for (const pth of listed) if (!fs.existsSync(at(pth))) bad.push(`${NOW}：列出的 ${pth} 不存在`);
     for (const d of fs.readdirSync(at('docs')).filter((x) => x.endsWith('.md') && `docs/${x}` !== NOW)) {
       if (!listed.includes(`docs/${d}`)) bad.push(`docs/${d} 没有归类：写进 plan.json 的 entry.read（现行）或 entry.history（历史）`);
@@ -228,6 +228,7 @@ export function nowPage(plan) {
     '## 可以开始', '', ...list(ready, (it) => `${it.id} ${it.title}`), '',
     '## 等用户', '', ...list(waiting(plan), (it) => `${it.id}：${it.wait}`), '',
     '## 先读这些（现行）', '', '| 文件 | 讲什么 |', '|---|---|', ...e.read.map((x) => `| ${link(x.path)} | ${x.what} |`), '',
+    ...(e.ref?.length ? ['## 用到时再读', '', '| 文件 | 讲什么 |', '|---|---|', ...e.ref.map((x) => `| ${link(x.path)} | ${x.what} |`), ''] : []),
     '## 历史（不用读，查来由时再看）', '', '| 文件 | 讲什么 |', '|---|---|', ...e.history.map((x) => `| ${link(x.path)} | ${x.what} |`), '',
     '## 代码在哪', '', '| 位置 | 现在 | 是什么 |', '|---|---|---|', ...e.code.map((x) => `| \`${x.path}\` | ${x.live === true ? '主线' : x.live === false ? '存档' : x.live} | ${x.what} |`), '',
     '## 看现状的命令', '',

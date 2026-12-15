@@ -4,7 +4,7 @@
 
 - **来这个仓库干活的 agent（Claude Code、Codex……）**：先读 [CLAUDE.md](CLAUDE.md)（`AGENTS.md` 是同一份）：产品是什么、怎么做、动手前的检查表。
 - **现在做到哪、在等什么、该读哪几篇**：[docs/现在.md](docs/现在.md)。它从计划生成，过期了测试就不过。
-- **平台**：https://coolnextai.github.io/game-loop-factory/ ，打开就能用：样板关海盗岛，和每种玩法单独玩（夜袭、守城、捉精灵、投资建房、悬赏和商店、选卡、肉鸽地牢；列表在 `src/act/tries.js`，页面用 `act/?level=harbor&try=waves` 这样打开，存档和海盗岛分开），旧的一句话做地牢收在"历史"。
+- **平台**：https://coolnextai.github.io/game-loop-factory/ ，打开就是创作台：说一句话改游戏、配置、看底座、并排玩两版、盲测；每种玩法也能单独玩（列表在 `src/act/tries.js`）。怎么做的见 [docs/18](docs/18-玩法工坊.md)。
 - **《末日战役》V06 源码**　[制作管线](releases/playfold-v06/Playfold/从这里开始.md) · [独立 Game Quality Bench](releases/playfold-v06/Game-Quality-Bench/) · [工程、评测数据与复现说明](releases/playfold-v06/)。两套工程都可以单独运行。
 - **路线**：[docs/20 路线](docs/20-路线.md)。从玩家想玩的游戏往下拆，先建地基，再一个个融合玩法；这条路是怎么来的，见它的第 11 节。新想法怎么加进来、怎么和已有的东西自兼容，见 [docs/24](docs/24-自兼容.md)。
 
@@ -20,6 +20,8 @@
 
 ## 玩法工坊（平台）
 
+任何人说一句话得到一个游戏，在聊天里一句句改好；平台是给任何玩法的游戏用的。创作台（`platform/src`）的页：创作台画布、策划骨架、配置、底座、试玩、两版对比和盲测、记录。改游戏只有一条路：模型读组件自己声明的“给 AI 的说明”写改动，程序检查、求解器证明打得完才存；配置页只放开人常调的几样。海盗岛（[docs/22](docs/22-样板关.md)）只是量“好”、找底座缺口的样本，不是平台的内容。
+
 <table>
 <tr>
 <td width="50%"><img src="docs/img/act/rogue.jpg" alt="肉鸽地牢：试炼之路的首领"></td>
@@ -27,13 +29,7 @@
 </tr>
 </table>
 
-- **样板关**：海盗岛小镇，白天小镇、夜里潜入，三幕。它是"好"的标准，以后生成的游戏都拿它来比（[docs/22](docs/22-样板关.md)）。
-- **动作底座**：介绍底座，按钮直接跳到地形、水、移动平台、战斗、机关、钩索、人物去试。
-- **玩法**：肉鸽地牢（试炼之路、选卡台）、机关地牢，可以直接玩；规划中的按路线顺序排着。
-- **一句话生成**：输入愿望和自己的 DeepSeek key（key 只存在你的浏览器里，只发给 DeepSeek）。模型写地牢说明，浏览器里检查、证明能通关、搭出来；没过就带着问题退回去重写。每一轮都摊开显示，过了点"开始玩"。"开始玩"的链接里装着整座地牢，可以直接转发给别人。
-- **生成记录**：DeepSeek 按 10 句愿望写的肉鸽地牢，能看过程、直接玩。
-
-平台是一个静态网站，推到 `main` 时由 GitHub Pages 自动发布，见 [docs/18](docs/18-玩法工坊.md)。在本地看：
+推到 `main` 时由 GitHub Pages 自动发布，细节见 [docs/18](docs/18-玩法工坊.md)。在本地看：
 
 ```bash
 node scripts/platform-build.mjs site --serve   # 打开 http://127.0.0.1:4600
@@ -81,7 +77,7 @@ src/act/                   主线：动作底座（白模运行时：物理、�
                            （世界状态、条件和效果、物品、面板、感知、摆设目录、卡关检查）、玩法模块（mods/：夜袭、
                            守城、捉精灵、选卡、投资建房、人物、钩索、潮水……）、关卡（levels/：海盗岛、测试场、营地、地牢）
 src/act/specgen.js         一句话 → 地牢说明的提示词和检查，平台和脚本共用
-platform/                  玩法工坊的创作台（SU）：照 Playfold 的样子，左边和制作人说话、右边制作过程画布、页面里直接玩白模；React 源码在 platform/src，scripts/platform-build.mjs 用 esbuild 打包，画布数据由 scripts/studio-data.mjs 跑真的检查和求解得出；左边说一句就改游戏（SU.2，和游戏里的聊天同一套，后台线程 platform/src/remake.worker.js）；改前改后两版并排玩、盲测页 blind.html 交给别人选（SU.3）；“底座”页把底座的每张清单（按键、人物和动作表、片段库、招式、武器、装备样子、敌人、摆设和素材、玩法模块、界面）摊开看，内容、顶替、检查、谁在用都从代码里读（SU.5，platform/src/base.js、scripts/base-data.mjs）；“配置”页列出这一局用到的组件（敌人种类、东西、悬赏、掉落表、商人、各地的敌人、人物的动作、装备的样子、每个玩法模块），每样能配什么是组件在自己代码里声明的（src/act/config.js 汇总），页面照声明画，点加减或直接填，几处一起检查保存，和说一句话改同一条路；新加一种组件或玩法，写了声明就能配（SU.12，替换了 SU.6 照海盗岛手写的表；platform/src/Data.jsx）；人物每个状态换动作库里的哪段片段、装备的方块和收起来挂在哪，旁边有 3D 预览（act/preview.html），进游戏也照它画（SU.7）；配置首先是给 AI 的说明：每个字段写清是什么、范围、改了影响什么，聊天的模型读它来改（glf act config 打出同一份给别的 AI），页面只放开人常调的几样，其余交给 AI，改过的（谁改的都算）列在页面最上面能还原（SU.13）
+platform/                  玩法工坊的创作台（React，`platform/src`；`scripts/platform-build.mjs` 打包，见 docs/18）
 scripts/                   打包、页面检查、截图、无浏览器画图、计划表；platform-build.mjs 拼出平台网站
 docs/                      路线和设计文档；docs/data/ 是试验数据和对照表；docs/reference/ 是人提供的参考资料
 test/                      主线的测试（npm test）
