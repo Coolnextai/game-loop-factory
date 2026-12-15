@@ -1,0 +1,128 @@
+.qc-sample,
+.qc-audio {
+  position: relative;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--light);
+  width: 100%;
+}
+.qc-sample canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 600/320;
+}
+.qc-sample button,
+.qc-audio button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: none;
+}
+.qc-sample button {
+  position: absolute;
+  bottom: 8px;
+  height: 28px;
+  padding: 0 9px;
+  background: #0a1633b8;
+  color: #fff;
+  border: 1px solid #ffffff4a;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.qc-sample button:hover {
+  background: #10162d;
+}
+.qc-sample .qc-play {
+  left: 8px;
+  padding: 0;
+  width: 30px;
+}
+.qc-sample .qc-actor {
+  right: 8px;
+}
+.qc-sample svg,
+.qc-audio svg {
+  height: 15px;
+  width: 15px;
+  fill: currentColor;
+}
+.qc-sample button:focus-visible {
+  outline-color: white;
+  outline-offset: -2px;
+}
+.qc-audio {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 20px 14px 14px;
+  min-height: 104px;
+  background: #f5f4fc;
+  color: #6c58d3;
+}
+.qc-audio audio {
+  display: none;
+}
+.qc-audio button {
+  margin-bottom: 18px;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: var(--violet);
+  color: white;
+}
+.qc-audio button:hover {
+  background: #5541b5;
+}
+.qc-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: #5f627e;
+  font-variant-numeric: tabular-nums;
+}
+.qc-wave {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 1.3px;
+  height: 48px;
+  margin-bottom: 5px;
+}
+.qc-wave i {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px;
+  background: #b4a8ea;
+}
+.qc-wave i[data-on] {
+  background: #6249cc;
+}
+.qc-track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 48px;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.qc-track:has(input:focus-visible) {
+  outline: 2px solid var(--violet);
+  outline-offset: 4px;
+}
+@media (pointer: coarse) {
+  .qc-sample button {
+    min-width: 36px;
+    height: 36px;
+  }
+  .qc-audio button {
+    width: 40px;
+    height: 40px;
+  }
+}

@@ -2556,6 +2556,41 @@
         ],
         "dropped": "无"
       }
+    },
+    {
+      "id": "SU.11",
+      "stage": "SU",
+      "from": "用户",
+      "title": "同步《末日战役》V06 的 Playfold 制作管线和独立 Game Quality Bench 源码",
+      "serves": [
+        "C7"
+      ],
+      "systems": [],
+      "deps": [
+        "SU.4"
+      ],
+      "status": "done",
+      "done": [
+        "从仓库首页可以找到两套可独立安装的源码和可编辑工程。",
+        "重建的单文件和两份复测报告与 V06 交付原件一致，现有平台构建和测试通过。"
+      ],
+      "why": {
+        "reason": "用户要求把这次交付的管线和评测源码同步到同一仓库，方便从同一版本修改规则、重建游戏和复核数据。",
+        "gameplay": [
+          "所有玩法"
+        ],
+        "foundation": [
+          "入口"
+        ],
+        "dropped": "沿用 SU.4 的决定，保留当前平台。V06 单独存放，平台不加载这一版的运行时或评测规则。"
+      },
+      "note": "两套源码和评测原件见 releases/playfold-v06/。文件清单校验通过，已从工程重建游戏，复跑 512 条航线，两份报告及游戏 HTML 与交付原件一致。现有平台的源码和构建配置保持原样。真人乐趣与复做成本仍待实测。",
+      "spent": {
+        "min": 12,
+        "usd": 3.1,
+        "est": true,
+        "how": "美元按每小时 15.5"
+      }
     }
   ],
   "loops": [
@@ -2908,6 +2943,11 @@
         "path": "archive",
         "live": false,
         "what": "模型写规则代码那条路（docs/存档-许愿玩游戏.md），不再往前推。里面保持原来的相对结构：src/（许愿、评测、迭代、基准和录音重放、模型提供方、开放世界和旧 3D 引擎）、test/、bin/glf.js、scripts/（旧工具，和一句话出地牢的试验 act-spec-trial）、examples/、templates/、bench/。npm run test:archive 跑它的测试"
+      },
+      {
+        "path": "releases",
+        "live": false,
+        "what": "独立源码交付。playfold-v06 目录包含制作管线、游戏工程和可复测的 Game Quality Bench，平台构建不引用这里的文件。"
       }
     ]
   },

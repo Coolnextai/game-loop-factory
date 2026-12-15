@@ -1,0 +1,35 @@
+{
+  "name": "playfold-game-quality-bench-fleet",
+  "version": "7.5.0-beta.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "bench": "node tools/reproduce.mjs",
+    "verify": "node tools/reproduce.mjs --verify",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test test/*.test.ts fleet/test/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:browser": "node fleet/tools/browser.mjs",
+    "test:story": "node fleet/tools/story.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "5.2.8",
+    "fflate": "0.8.2",
+    "lucide-react": "0.577.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.13",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "0.180.0",
+    "esbuild": "0.25.12",
+    "playwright": "1.58.2",
+    "prettier": "3.5.3",
+    "typescript": "5.9.3"
+  }
+}

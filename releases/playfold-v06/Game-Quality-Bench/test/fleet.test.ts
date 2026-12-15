@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { brief, commission, tune, wantsFleet } from '../src/pipeline/fleet/producer.ts'
+import { current, edition, checkFleetProject } from '../src/pipeline/fleet/record.ts'
+import { TRAIN, HOLD, quality, verifyRound } from '../src/pipeline/bench/fleet.ts'
+
+test('The producer routes a fleet brief to a reproducible campaign, preserving command and original story versions', () => {
+  assert.ok(wantsFleet(brief))
+  assert.ok(wantsFleet('三体 2 人类舰队与质子对抗'))
+  assert.ok(!wantsFleet('木星上开一家餐馆，收集水滴做饮料'))
+  const p = commission(brief, 'fleet-local')
+  const d = current(p)
+  checkFleetProject(JSON.parse(JSON.stringify(p)))
+  assert.deepEqual(
+    [!!p.versions[0].spec.story, !!p.versions.at(-2)?.spec.story, d.story, d.deep],
+    [false, true, true, true],
+  )
+  assert.ok(d.pursuit && d.counter && !p.versions.at(-2)?.spec.pursuit && !p.versions.at(-3)?.spec.counter)
+  assert.equal(tune(d, '取消水滴折返').pursuit, false)
+  assert.equal(edition(tune(d, '关闭追击')), edition(p.versions.at(-2)!.spec))
+  assert.equal(edition(tune(p.versions.at(-2)!.spec, '撤离时两次折返')), edition(d))
+  const off = tune({ ...d, hard: true }, '恢复普通校时')
+  assert.ok(off.hard && !off.counter)
+  assert.notEqual(edition(d), edition({ ...d, counter: false }))
+  assert.deepEqual(tune({ ...off, hard: false }, '加入反制智子'), d)
+  const original = tune(d, '基础战役')
+  assert.equal(original.deep, false)
+  const captions = tune(d, '关闭配音，只留字幕')
+  assert.equal(captions.voice, false)
+  assert.notEqual(edition(captions), edition(d))
+  assert.equal(edition(tune(captions, '开启配音')), edition(d))
+  assert.ok(tune(tune(d, '静音'), '取消静音').gain > 0)
+  assert.notEqual(edition(original), edition(d))
+  const base = tune(d, '只留指挥')
+  assert.deepEqual([base.story, base.deep], [false, false])
+  assert.deepEqual(tune(base, '加入镜面扫描和编队预撤'), d)
+  const dark = tune(d, '绝境，日蚀，音量低，目标 1350 艘')
+  assert.deepEqual([dark.hard, dark.light, dark.gain, dark.goal], [true, 'eclipse', 0.32, 1350])
+  const single = commission('三体人类舰队，纯指挥', 'fleet-base')
+  assert.equal(current(single).story, false)
+})
+test('Pilot trials use disjoint routes. Automated runs do not claim a fun or production verdict', () => {
+  const p = commission(brief, 'fleet-local')
+  const r = p.rounds[0],
+    trial = verifyRound(r)
+  assert.equal(r.keep, trial.keep)
+  assert.equal(r.selected, trial.top)
+  assert.equal(new Set([...trial.train, ...trial.test]).size, TRAIN + HOLD)
+  assert.equal(trial.next.replays, trial.next.rows.length)
+  const q = quality(current(p))
+  assert.ok(q.campaign?.replay && q.campaign.reachable)
+  assert.equal(q.findings.fun.state, 'pending')
+  assert.equal(q.findings.engineering.state, 'pending')
+  assert.equal(q.findings.production.state, 'pending')
+  assert.equal(q.campaign.tradeoffs?.length, 3)
+  assert.equal(q.campaign.counter?.length, 3)
+  assert.ok(q.campaign.pursuit?.every(x => x.manual === x.routes && x.decoy === x.routes && x.used > 0))
+  assert.ok(q.campaign.counter?.every(x => x.stable === x.n))
+})
+test('Malformed campaign input and evidence from missing versions do not enter the shelf', () => {
+  const p = commission(brief, 'fleet-local')
+  const clone = structuredClone(p)
+  const v = current(clone)
+  assert.throws(() => checkFleetProject({ ...p, active: 99 }))
+  assert.throws(() => checkFleetProject({ ...p, endings: [{ run: 'foreign' }] }))
+  assert.throws(() => checkFleetProject({ ...p, devices: [{ run: 'foreign' }] }))
+  Object.assign(v, { story: 'yes' })
+  assert.throws(() => checkFleetProject(clone))
+  assert.equal(current(p).story, true)
+})

@@ -1,0 +1,19 @@
+{
+  "errors": [],
+  "network": [],
+  "ok": true,
+  "pause": "折返救援",
+  "render": "此设备已启用 2D 战术视图",
+  "failure": "航道已封闭",
+  "retry": [
+    "3/3",
+    "03",
+    "1"
+  ],
+  "restored": [
+    "3/3",
+    "01",
+    "0"
+  ],
+  "savePreserved": true
+}

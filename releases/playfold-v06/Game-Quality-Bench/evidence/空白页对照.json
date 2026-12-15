@@ -1,0 +1,38 @@
+[
+  {
+    "label": "blank",
+    "width": 1366,
+    "height": 768,
+    "fps": 30.02,
+    "p95": 35.1,
+    "count": 94,
+    "visible": "visible"
+  },
+  {
+    "label": "title",
+    "width": 1366,
+    "height": 768,
+    "fps": 30.01,
+    "p95": 35.3,
+    "count": 94,
+    "visible": "visible"
+  },
+  {
+    "label": "blank",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "p95": 35.3,
+    "count": 94,
+    "visible": "visible"
+  },
+  {
+    "label": "title",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "p95": 35.3,
+    "count": 94,
+    "visible": "visible"
+  }
+]

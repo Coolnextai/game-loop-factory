@@ -1,0 +1,204 @@
+{
+  "protocol": "voyage-agency-2",
+  "batch": "prospective-02",
+  "templates": "7c1b44db3daabf75a134e205e327d236cb59dcc193abba3e8523cf618ec7b678",
+  "total": 54,
+  "budget": 36,
+  "greedy": 3346,
+  "evolved": 3471,
+  "original": {
+    "accepted": 0,
+    "auditPassed": 0,
+    "improved": 0,
+    "boards": 1944,
+    "forks": 2205,
+    "early": 21089,
+    "deep": 540,
+    "flexible": 6705,
+    "safe": 27150,
+    "slips": 34922,
+    "traps": 0,
+    "decisions": 0,
+    "priced": 0,
+    "clears": 2266,
+    "played": 2268,
+    "damage": 340,
+    "distinct": 391,
+    "paths": 134,
+    "spam": 0,
+    "withoutTide": 2205,
+    "chance": 930
+  },
+  "guided": {
+    "accepted": 49,
+    "auditPassed": 44,
+    "improved": 49,
+    "boards": 1944,
+    "forks": 3357,
+    "early": 21089,
+    "deep": 1046,
+    "flexible": 7840,
+    "safe": 27548,
+    "slips": 34922,
+    "traps": 1131,
+    "decisions": 5814,
+    "priced": 2135,
+    "clears": 2266,
+    "played": 2268,
+    "damage": 340,
+    "distinct": 391,
+    "paths": 134,
+    "spam": 0,
+    "withoutTide": 2617,
+    "chance": 1003
+  },
+  "random": {
+    "accepted": 45,
+    "auditPassed": 40,
+    "improved": 44,
+    "boards": 1944,
+    "forks": 3012,
+    "early": 21089,
+    "deep": 921,
+    "flexible": 7550,
+    "safe": 27529,
+    "slips": 34922,
+    "traps": 1046,
+    "decisions": 5319,
+    "priced": 1839,
+    "clears": 2266,
+    "played": 2268,
+    "damage": 340,
+    "distinct": 391,
+    "paths": 134,
+    "spam": 0,
+    "withoutTide": 2598,
+    "chance": 995
+  },
+  "one": {
+    "accepted": 5,
+    "auditPassed": 5,
+    "improved": 5,
+    "boards": 1944,
+    "forks": 2307,
+    "early": 21089,
+    "deep": 585,
+    "flexible": 6782,
+    "safe": 27165,
+    "slips": 34922,
+    "traps": 97,
+    "decisions": 526,
+    "priced": 190,
+    "clears": 2266,
+    "played": 2268,
+    "damage": 340,
+    "distinct": 391,
+    "paths": 134,
+    "spam": 0,
+    "withoutTide": 2238,
+    "chance": 936
+  },
+  "previous": {
+    "accepted": 46,
+    "auditPassed": 38,
+    "improved": 46,
+    "boards": 1944,
+    "forks": 3517,
+    "early": 21089,
+    "deep": 1138,
+    "flexible": 7884,
+    "safe": 27526,
+    "slips": 34922,
+    "traps": 1438,
+    "decisions": 6369,
+    "priced": 2317,
+    "clears": 2266,
+    "played": 2268,
+    "damage": 340,
+    "distinct": 391,
+    "paths": 134,
+    "spam": 0,
+    "withoutTide": 2534,
+    "chance": 990
+  },
+  "againstPrevious": {
+    "win": 21,
+    "loss": 25,
+    "tie": 8,
+    "mean": -2.96,
+    "interval": [
+      -7.5,
+      1.69
+    ]
+  },
+  "diversity": {
+    "guided": {
+      "prism": 27,
+      "veil": 9,
+      "calm": 2,
+      "orbit": 4,
+      "tow": 3,
+      "recall": 3,
+      "cross": 1
+    },
+    "random": {
+      "prism": 17,
+      "calm": 9,
+      "orbit": 6,
+      "veil": 8,
+      "tow": 3,
+      "recall": 2
+    },
+    "one": {
+      "prism": 3,
+      "cross": 1,
+      "calm": 1
+    },
+    "previous": {
+      "prism": 40,
+      "tow": 2,
+      "veil": 3,
+      "calm": 1
+    }
+  },
+  "depth": {
+    "win": 49,
+    "loss": 0,
+    "tie": 5,
+    "mean": 21.33,
+    "interval": [
+      18.13,
+      24.56
+    ]
+  },
+  "draw": {
+    "win": 47,
+    "loss": 1,
+    "tie": 6,
+    "mean": 19.44,
+    "interval": [
+      16.04,
+      22.91
+    ]
+  },
+  "againstRanked": {
+    "win": 36,
+    "loss": 14,
+    "tie": 4,
+    "mean": 6.39,
+    "interval": [
+      2.63,
+      10.24
+    ]
+  },
+  "delayed": {
+    "win": 32,
+    "loss": 18,
+    "tie": 4,
+    "mean": 2.31,
+    "interval": [
+      0.37,
+      4.3
+    ]
+  }
+}

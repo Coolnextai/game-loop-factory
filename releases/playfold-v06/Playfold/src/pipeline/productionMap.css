@@ -1,0 +1,924 @@
+/* The planning surface shares camera, ports and type metrics with the production board. */
+.pm-workspace {
+  position: relative;
+  overflow: hidden;
+}
+.pm-maplayer {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.pm-head,
+.pm-count,
+.pm-state,
+.pm-do,
+.pm-footer,
+.pm-footer button,
+.pm-issue,
+.pm-wait,
+.pm-probe-title,
+.pm-loop-end,
+.pm-loop-end button,
+.pm-steps button,
+.pm-options button,
+.pm-classic button,
+.pm-outcomes button,
+.pm-bar,
+.pm-back,
+.pm-task-name,
+.pm-needs button,
+.pm-task-actions,
+.pm-task-actions button,
+.pm-both,
+.pm-continue,
+.pm-index h3,
+.pm-index-row button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pm-head {
+  padding: 15px clamp(20px, 2.2cqw, 36px) 12px;
+  min-height: 66px;
+  gap: 18px;
+}
+.pm-count,
+.pm-do {
+  flex: none;
+}
+.pm-head .pm-count {
+  gap: 9px;
+}
+.pm-count b {
+  font-size: 16px;
+}
+.pm-count > svg:first-child {
+  width: 18px;
+  height: 18px;
+}
+.pm-count > span,
+.pm-state,
+.pm-footer,
+.pm-footer button {
+  color: var(--grey);
+  font-size: 13px;
+}
+.pm-count > svg:last-child,
+.pm-footer svg {
+  width: 15px;
+  height: 15px;
+  color: var(--grey);
+}
+.pm-count:hover,
+.pm-footer button:hover,
+.pm-back:hover,
+.pm-needs button:hover {
+  color: var(--violet);
+}
+.pm-state {
+  flex: 1;
+  gap: 6px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.pm-state span,
+.pm-footer button span,
+.pm-options :is(strong, small),
+.pm-classic :is(strong, small),
+.pm-steps small,
+.pm-outcomes :is(strong, small),
+.pm-bar > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pm-state svg,
+.pm-steps button > svg:last-child,
+.pm-options button > svg,
+.pm-classic button > svg,
+.pm-loop-end svg,
+.pm-back svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.pm-head .btn {
+  height: 37px;
+  border-radius: 9px;
+  font-size: 14px;
+  padding: 0 14px;
+  gap: 7px;
+  white-space: nowrap;
+}
+.pm-head .btn svg {
+  width: 16px;
+  height: 16px;
+}
+.pm-head .pm-commit {
+  min-width: 111px;
+}
+.pm-issue {
+  display: none;
+  margin: 0 auto 6px;
+  padding: 6px 15px;
+  border-radius: 6px;
+  background: #fff6e8;
+  color: #8a5420;
+  max-width: 95%;
+  line-height: 1.5;
+  font-size: 13px;
+  text-align: left;
+}
+.pm-issue svg {
+  width: 16px;
+  flex: none;
+}
+.pm-footer {
+  gap: 16px;
+}
+.pm-footer > span {
+  white-space: nowrap;
+}
+.pm-footer button {
+  height: 34px;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: white;
+}
+.pm-footer button svg {
+  flex: none;
+}
+.is-stack .pm-footer {
+  width: 100%;
+  justify-content: space-between;
+}
+.pm-workspace .pf-planner .pf-title {
+  gap: 7px;
+}
+.pm-workspace .pf-planner .pf-title > span {
+  white-space: nowrap;
+}
+.pm-ask,
+.pm-wait {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--grey);
+}
+.pm-ask {
+  text-align: left;
+  padding-bottom: 8px;
+  overflow: auto;
+}
+.pm-wait {
+  min-height: 75px;
+  padding: 12px;
+  flex-direction: column;
+  text-align: center;
+  justify-content: center;
+}
+.pm-wait svg {
+  width: 21px;
+  height: 21px;
+  color: #837ab0;
+}
+.pm-build .pm-wait {
+  background: var(--paper);
+  margin-bottom: 15px;
+  border-radius: 10px;
+}
+.pm-directions {
+  display: flex;
+  gap: 4px;
+  background: #f1f2f8;
+  padding: 3px;
+  border-radius: 9px;
+  flex: none;
+}
+.pm-directions button {
+  flex: 1;
+  height: 30px;
+  font-size: 13px;
+  color: #545a71;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  border-radius: 7px;
+  font-weight: 610;
+}
+.pm-directions button span {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.93;
+}
+.pm-directions button[aria-pressed='true'] {
+  background: white;
+  color: var(--violet);
+  border-color: #e4e5f0;
+  box-shadow: 0 1px 3px #29205809;
+}
+.pm-options,
+.pm-classic {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 0 11px 15px;
+  gap: 6px;
+}
+.pm-options button,
+.pm-classic button {
+  position: relative;
+  flex: 1;
+  max-height: 75px;
+  min-height: 50px;
+  width: 100%;
+  background: #f8f9fc;
+  border: 1px solid #eff0f6;
+  text-align: left;
+  padding: 3px 9px;
+  gap: 10px;
+  border-radius: 10px;
+}
+.pm-options button[aria-pressed='true'] {
+  border-color: #b2a0ee;
+  background: #f7f5ff;
+}
+.pm-options button:before,
+.pm-classic button:before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  width: 13px;
+  height: calc(100% + 8px);
+  border-left: 1.6px solid #cfc9eb;
+  border-top: 1.6px solid #cfc9eb;
+}
+.pm-options button:first-child:before,
+.pm-classic button:first-child:before {
+  border-radius: 7px 0 0;
+}
+.pm-options button:last-child:before,
+.pm-classic button:last-child:before {
+  top: auto;
+  bottom: calc(50% - 1.6px);
+  height: 9px;
+  border: 0;
+  border-left: 1.6px solid #cfc9eb;
+  border-bottom: 1.6px solid #cfc9eb;
+  border-radius: 0 0 0 7px;
+}
+.pm-options button:nth-last-child(2):before,
+.pm-classic button:nth-last-child(2):before {
+  height: calc(100% - 1px);
+}
+.pm-options button:only-child:before,
+.pm-classic button:only-child:before {
+  display: none;
+}
+.pm-options:has(button:only-child),
+.pm-classic:has(button:only-child) {
+  padding-left: 0;
+}
+.pm-options button > b,
+.pm-classic button > b,
+.pm-outcomes button > b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 29px;
+  width: 29px;
+  font-size: 14px;
+  font-weight: 670;
+  background: #eaecf5;
+  border-radius: 8px;
+  color: #5c6176;
+}
+.pf-studio .pm-options button[aria-pressed='true'] > b,
+.pf-studio .pm-options button[aria-pressed='true']:hover > b {
+  color: white;
+  background: var(--violet);
+}
+.pm-options button > span,
+.pm-classic button > span,
+.pm-steps button > span,
+.pm-outcomes button > span {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pm-options strong,
+.pm-classic strong,
+.pm-steps strong,
+.pm-outcomes strong {
+  font-size: 14.5px;
+  font-weight: 680;
+}
+.pm-options small,
+.pm-classic small,
+.pm-steps small,
+.pm-outcomes small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--grey);
+}
+.pm-options button > svg,
+.pm-classic button > svg,
+.pm-options button[aria-pressed='true'] strong,
+.pm-steps button > svg:first-child,
+.pm-loop .pf-title button:first-child svg {
+  color: var(--violet);
+}
+.pm-design .pf-title > span,
+.pm-trial .pf-title > span {
+  white-space: nowrap;
+}
+.pm-design .pf-mixbar button,
+.pm-trial .pf-mixbar button,
+.pm-loop-end button {
+  min-height: 36px;
+}
+.pm-build .pf-game {
+  min-width: 0;
+  max-width: 100%;
+}
+.pm-build .pf-game small {
+  max-width: 100%;
+}
+@media (max-width: 465px) {
+  .pm-build .pf-game b {
+    max-width: 100%;
+  }
+}
+.pm-build .pf-game :is(b, small) {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.pm-probe {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+.pm-probe-title {
+  min-height: 25px;
+  justify-content: space-between;
+}
+.pm-probe-title strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 610;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pm-probe-title span {
+  white-space: nowrap;
+  color: var(--grey);
+  font-size: 12px;
+}
+.pm-route-btn {
+  flex: 1;
+  display: flex;
+  min-height: 68px;
+  background:
+    radial-gradient(#dcdfee 0.88px, transparent 0.96px) 0 0 / 14px 14px,
+    #f7f8fc;
+  border-radius: 9px;
+  padding: 7px 9px;
+  align-items: center;
+}
+.pf-studio .pm-route-btn > .pm-routes {
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  min-height: 62px;
+  max-height: 132px;
+  overflow: visible;
+}
+.pm-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pm-outcomes.pm-stars {
+  flex: 1;
+}
+.pm-outcomes button {
+  gap: 9px;
+  flex: 1;
+  text-align: left;
+  border-radius: 8px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  min-height: 36px;
+}
+.pm-outcomes button[aria-pressed='true'] {
+  background: #f6f4ff;
+  border-color: #ebe5ff;
+}
+.pm-outcomes button > b {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.pm-outcomes button strong {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 570;
+}
+.pm-probe [data-choice='0'] {
+  --line: #7656d6;
+}
+.pm-probe [data-choice='1'] {
+  --line: #188782;
+}
+.pm-probe [data-choice='2'] {
+  --line: #b8614d;
+}
+.pm-routes g,
+.pm-air button > b {
+  color: var(--line);
+}
+.pm-air button > b {
+  background: color-mix(in srgb, var(--line), white 89%);
+}
+.pm-stars button[aria-pressed='true'] > b {
+  background: #e7e0ff;
+  color: var(--violet);
+}
+.pm-lights {
+  display: flex;
+  gap: 4px;
+}
+.pm-lights i {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: #eef0f6;
+  flex: 1;
+  height: 24px;
+  font-style: normal;
+  color: #454b62;
+  font-size: 11.5px;
+}
+.pm-lights i[data-lit='true'] {
+  background: #7459d5;
+  color: white;
+}
+.pm-loop .pf-title > span {
+  white-space: nowrap;
+}
+.pm-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  flex: 1;
+  padding: 4px 0 14px;
+}
+.pm-steps button {
+  position: relative;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 8px;
+  padding: 9px 4px;
+  border-radius: 10px;
+}
+.pm-steps button:hover {
+  background: var(--paper);
+}
+.pm-steps button > svg:first-child {
+  height: 21px;
+  width: 21px;
+}
+.pm-steps button > svg:last-child {
+  position: absolute;
+  right: 0;
+  top: 44%;
+  color: #aba3cc;
+}
+.pm-steps button > span {
+  width: 100%;
+  flex: none;
+  gap: 5px;
+}
+.pm-loop-end {
+  justify-content: space-between;
+  border-top: 1px solid #eaebf0;
+  min-height: 52px;
+}
+.pm-loop-end button {
+  font-size: 13px;
+  color: var(--grey);
+}
+.pm-loop-end button:first-child svg {
+  color: var(--violet);
+}
+.pm-loop-end button:last-child {
+  gap: 5px;
+}
+
+/* Detail views live inside the right pane. The conversation remains available. */
+.pm-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  z-index: 5;
+}
+.pm-veil {
+  position: absolute;
+  inset: 0;
+  background: #2628432d;
+}
+.pm-inspector {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: min(100%, 1180px);
+  background: var(--paper);
+  border-left: 1px solid var(--edge);
+  box-shadow: -6px 0 18px #29235808;
+  container: stage / inline-size;
+}
+.pm-inspector.pm-narrow {
+  width: min(100%, 535px);
+  background: white;
+}
+.pm-bar {
+  background: white;
+  gap: 14px;
+  padding: 12px clamp(14px, 2cqw, 24px);
+  border-bottom: 1px solid var(--edge);
+}
+.pm-back {
+  font-size: 13px;
+  flex: none;
+  color: var(--grey);
+  padding: 6px 14px 6px 0;
+  border-right: 1px solid var(--edge);
+}
+.pm-bar b {
+  font-size: 15px;
+  flex: none;
+}
+.pm-bar > span {
+  font-size: 13px;
+  color: var(--grey);
+  flex: 1;
+}
+.pm-bar .iconbtn {
+  flex: none;
+}
+.pm-body {
+  padding: 0 clamp(14px, 2.5cqw, 37px) 32px;
+}
+.pm-body > .iv-page {
+  padding-top: clamp(12px, 1.7cqw, 23px);
+}
+.pm-both {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 10px;
+}
+.pm-both > span {
+  color: var(--grey);
+  font-size: 13px;
+}
+.pm-both .pm-directions button {
+  padding: 0 13px;
+}
+.pm-continue {
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 20px 0;
+}
+.pm-narrow .pm-body {
+  padding: 0 clamp(15px, 5cqw, 28px) 30px;
+}
+.pm-tasks {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.pm-task-detail {
+  padding: 22px 0 20px;
+  border-bottom: 1px solid var(--edge);
+}
+.pm-task-name {
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.pm-task-name > svg {
+  color: var(--violet);
+  width: 20px;
+  height: 20px;
+}
+.pm-task-name h2,
+.pm-index h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.pm-task-name span,
+.pm-index h3 span {
+  font-size: 13px;
+  color: var(--grey);
+  font-weight: 500;
+}
+.pm-task-art {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  background: var(--paper);
+  width: 100%;
+  height: clamp(112px, 34cqw, 178px);
+  object-fit: cover;
+  object-position: 50% 42%;
+  border-radius: 12px;
+  margin-top: 14px;
+}
+.pm-task-art img {
+  min-width: 0;
+  max-width: 45%;
+  object-fit: contain;
+}
+.pm-task-detail p {
+  margin: 10px 0;
+  color: #4a4d5e;
+  overflow-wrap: anywhere;
+}
+.pm-task-detail .pm-target {
+  font-weight: 620;
+  color: var(--violet);
+}
+.pm-needs,
+.pm-index-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-top: 10px;
+}
+.pm-needs > div,
+.pm-index-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pm-needs > strong,
+.pm-index-row > b {
+  flex: none;
+  font-size: 13px;
+  color: var(--grey);
+  font-weight: 600;
+}
+.pm-needs button,
+.pm-index-row button {
+  border-radius: 7px;
+  padding: 5px 9px;
+  background: var(--light);
+  font-size: 13px;
+  gap: 3px;
+  min-height: 30px;
+}
+.pm-needs button svg,
+.pm-index-row button svg {
+  width: 14px;
+  height: 14px;
+}
+.pm-task-actions {
+  margin-top: 20px;
+  gap: 8px 13px;
+  flex-wrap: wrap;
+}
+.pm-task-actions button {
+  font-size: 13px;
+}
+.pm-task-actions button svg {
+  width: 15px;
+  height: 15px;
+}
+.pm-index h3 {
+  font-size: 15px;
+  margin: 20px 0 7px;
+  justify-content: space-between;
+}
+.pm-index-row > b {
+  width: 80px;
+}
+.pm-index-row button {
+  background: #fff;
+  border: 1px solid var(--edge);
+}
+.pm-index-row button[aria-pressed='true'],
+.pm-index-row button:hover {
+  background: var(--soft);
+  color: var(--violet);
+  border-color: #e2daff;
+}
+@container stage (max-width:850px) {
+  .pm-head {
+    gap: 11px;
+  }
+  .pm-head .pm-talk span,
+  .pm-head .pm-count > span {
+    display: none;
+  }
+  .pm-head .pm-talk {
+    width: 36px;
+    padding: 0;
+  }
+  .pm-steps small {
+    font-size: 11.5px;
+  }
+  .pm-issue {
+    display: flex;
+  }
+  .pm-head .btn {
+    font-size: 13px;
+  }
+}
+@container stage (max-width:695px) {
+  .pm-head {
+    padding: 10px 17px 8px;
+    min-height: 56px;
+  }
+  .pm-head .pm-state {
+    font-size: 12px;
+  }
+  .pm-count {
+    gap: 6px;
+  }
+  .pm-footer {
+    gap: 6px;
+  }
+  .pm-footer button {
+    font-size: 12px;
+    height: 30px;
+    padding: 0 8px;
+  }
+  .pm-head .pm-commit {
+    min-width: 0;
+    padding: 0 11px;
+  }
+  .pm-design .pf-title,
+  .pm-trial .pf-title {
+    gap: 7px;
+  }
+  .pm-loop .pf-title {
+    gap: 6px;
+  }
+  .pm-loop .pf-title > span {
+    font-size: 11px;
+  }
+  .pm-loop .pm-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px 8px;
+    padding-bottom: 8px;
+  }
+  .pm-loop .pm-steps button {
+    gap: 6px;
+  }
+  .pm-steps button:nth-child(2) > svg:last-child {
+    display: none;
+  }
+  .pm-loop-end button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .pm-loop-end button:last-child svg:first-child {
+    display: none;
+  }
+  .pm-task-name h2 {
+    font-size: 17px;
+  }
+}
+@container stage (max-width:530px) {
+  .pm-count > svg:last-child {
+    display: none;
+  }
+  .pm-head .pm-count {
+    gap: 6px;
+  }
+  .pm-count b {
+    font-size: 15px;
+  }
+  .pm-head .btn {
+    height: 34px;
+  }
+  .pm-head {
+    gap: 9px;
+  }
+  .pm-inspector {
+    border-left: 0;
+  }
+  .pm-bar {
+    gap: 9px;
+  }
+  .pm-state {
+    min-width: 0;
+  }
+  .pm-footer > span {
+    font-size: 12px;
+  }
+  .pm-do {
+    gap: 5px;
+  }
+  .pm-directions button {
+    height: 33px;
+  }
+  .pm-loop .pf-title .pf-decision {
+    font-size: 12px;
+  }
+  .pm-loop-end button:last-child svg:last-child {
+    display: none;
+  }
+  .pm-steps small {
+    white-space: normal;
+  }
+}
+@container stage (max-width:400px) {
+  .pm-head {
+    padding-inline: 14px;
+  }
+  .pm-head .pm-commit {
+    padding-inline: 9px;
+  }
+  .pm-head .pm-state span {
+    font-size: 11px;
+  }
+  .pm-head .pm-do .pm-commit svg,
+  .pm-head .pm-count > svg {
+    display: none;
+  }
+  .pm-head .pm-commit {
+    min-width: 80px;
+  }
+  .pm-loop .pf-title .pf-decision svg,
+  .pm-footer > span {
+    display: none;
+  }
+  .pm-bar > span {
+    visibility: hidden;
+  }
+  .pm-index-row > b {
+    width: 65px;
+  }
+  .pm-options button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 786px) {
+  .pm-workspace .pf-board.is-stack .pf-unit-trial {
+    min-height: 0;
+    height: 355px;
+  }
+  .pm-design .pm-options button,
+  .pm-design .pm-classic button {
+    min-height: 60px;
+  }
+  .pm-loop .pf-title > span {
+    white-space: nowrap;
+  }
+  .pm-loop .pf-title .pf-decision {
+    white-space: nowrap;
+  }
+  .pm-directions button {
+    min-height: 32px;
+  }
+}
+
+@media (min-width: 787px) {
+  @container stage (max-width:820px) {
+    .pm-workspace .pf-board.is-stack .pm-build .pf-playrow {
+      flex-direction: column;
+      justify-content: center;
+      align-items: stretch;
+      gap: 14px;
+    }
+    .pm-workspace .pf-board.is-stack .pm-build .pf-game {
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 10px;
+    }
+    .pm-workspace .pf-board.is-stack .pm-build .pf-game small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}

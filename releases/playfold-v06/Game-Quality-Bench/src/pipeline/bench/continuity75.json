@@ -1,0 +1,884 @@
+{
+  "growth": {
+    "prior": "prospective-02",
+    "total": 49,
+    "routes": 39722,
+    "budget": 36,
+    "before": {
+      "accepted": 0,
+      "auditPassed": 0,
+      "improved": 0,
+      "boards": 1764,
+      "early": 18774,
+      "forks": 3058,
+      "gains": 0,
+      "lost": 0,
+      "changed": 0,
+      "safe": 25120,
+      "slips": 31282,
+      "flexible": 7270,
+      "traps": 1176,
+      "decisions": 5971,
+      "priced": 2168,
+      "chance": 998
+    },
+    "replace": {
+      "accepted": 5,
+      "auditPassed": 3,
+      "improved": 4,
+      "boards": 1764,
+      "early": 18774,
+      "forks": 3082,
+      "gains": 37,
+      "lost": 13,
+      "changed": 231,
+      "safe": 25126,
+      "slips": 31282,
+      "flexible": 7277,
+      "traps": 1184,
+      "decisions": 6040,
+      "priced": 2189,
+      "chance": 999
+    },
+    "extend": {
+      "accepted": 33,
+      "auditPassed": 29,
+      "improved": 32,
+      "boards": 1764,
+      "early": 18774,
+      "forks": 3358,
+      "gains": 300,
+      "lost": 0,
+      "changed": 0,
+      "safe": 25256,
+      "slips": 31282,
+      "flexible": 7517,
+      "traps": 1458,
+      "decisions": 7510,
+      "priced": 2719,
+      "chance": 1024
+    }
+  },
+  "retry": {
+    "prior": "prospective-02",
+    "total": 33,
+    "routes": 30329,
+    "retries": 21,
+    "before": {
+      "accepted": 0,
+      "auditPassed": 0,
+      "improved": 0,
+      "boards": 1188,
+      "early": 12976,
+      "forks": 2316,
+      "gains": 0,
+      "lost": 0,
+      "changed": 0,
+      "safe": 17375,
+      "slips": 21456,
+      "flexible": 5031,
+      "traps": 1181,
+      "decisions": 5744,
+      "priced": 1937,
+      "chance": 1056
+    },
+    "independent": {
+      "accepted": 7,
+      "auditPassed": 5,
+      "improved": 5,
+      "boards": 1188,
+      "early": 12976,
+      "forks": 2339,
+      "gains": 41,
+      "lost": 18,
+      "changed": 319,
+      "safe": 17384,
+      "slips": 21456,
+      "flexible": 5045,
+      "traps": 1193,
+      "decisions": 5756,
+      "priced": 1971,
+      "chance": 1055
+    },
+    "feedback": {
+      "accepted": 7,
+      "auditPassed": 5,
+      "improved": 5,
+      "boards": 1188,
+      "early": 12976,
+      "forks": 2339,
+      "gains": 41,
+      "lost": 18,
+      "changed": 319,
+      "safe": 17384,
+      "slips": 21456,
+      "flexible": 5045,
+      "traps": 1193,
+      "decisions": 5756,
+      "priced": 1971,
+      "chance": 1055
+    }
+  },
+  "rescue": {
+    "prior": "prospective-02",
+    "total": 33,
+    "routes": 29622,
+    "retries": 1,
+    "before": {
+      "accepted": 0,
+      "auditPassed": 0,
+      "improved": 0,
+      "boards": 1188,
+      "early": 12923,
+      "forks": 2312,
+      "gains": 0,
+      "lost": 0,
+      "changed": 0,
+      "safe": 16997,
+      "slips": 21055,
+      "flexible": 5093,
+      "traps": 1123,
+      "decisions": 5625,
+      "priced": 1969,
+      "chance": 1010
+    },
+    "rewrite": {
+      "accepted": 7,
+      "auditPassed": 4,
+      "improved": 6,
+      "boards": 1188,
+      "early": 12923,
+      "forks": 2338,
+      "gains": 40,
+      "lost": 14,
+      "changed": 327,
+      "safe": 16999,
+      "slips": 21055,
+      "flexible": 5108,
+      "traps": 1145,
+      "decisions": 5625,
+      "priced": 1991,
+      "chance": 1009
+    },
+    "rescue": {
+      "accepted": 22,
+      "auditPassed": 17,
+      "improved": 22,
+      "boards": 1188,
+      "early": 12923,
+      "forks": 2479,
+      "gains": 167,
+      "lost": 0,
+      "changed": 0,
+      "safe": 17114,
+      "slips": 21055,
+      "flexible": 5258,
+      "traps": 1251,
+      "decisions": 6419,
+      "priced": 2205,
+      "chance": 1029
+    }
+  },
+  "transfer": {
+    "batch": "prospective-03",
+    "total": 54,
+    "source": "7c1b44db3daabf75a134e205e327d236cb59dcc193abba3e8523cf618ec7b678",
+    "original": {
+      "changed": 0,
+      "failed": 0,
+      "improved": 0,
+      "stage": [
+        0,
+        0,
+        0
+      ],
+      "boards": 1944,
+      "forks": 2184,
+      "early": 21034,
+      "flexible": 6682,
+      "safe": 26877,
+      "slips": 34252,
+      "traps": 0,
+      "decisions": 0,
+      "priced": 0,
+      "tasks": 42068,
+      "one": 18372,
+      "two": 22401,
+      "full": 23126,
+      "needsPlan": 4754,
+      "gained": 0,
+      "requiresPlanning": 0,
+      "lost": 0,
+      "lostOne": 0,
+      "gainedOne": 0,
+      "executions": 0,
+      "chance": 941
+    },
+    "random": {
+      "changed": 49,
+      "failed": 9,
+      "improved": 49,
+      "stage": [
+        7,
+        10,
+        32
+      ],
+      "boards": 1944,
+      "forks": 3677,
+      "early": 21034,
+      "flexible": 8215,
+      "safe": 27686,
+      "slips": 34252,
+      "traps": 1673,
+      "decisions": 8743,
+      "priced": 2981,
+      "tasks": 42068,
+      "one": 19793,
+      "two": 24645,
+      "full": 25532,
+      "needsPlan": 5739,
+      "gained": 2406,
+      "requiresPlanning": 1126,
+      "lost": 0,
+      "lostOne": 371,
+      "gainedOne": 1792,
+      "executions": 2406,
+      "chance": 1057
+    },
+    "guided": {
+      "changed": 46,
+      "failed": 4,
+      "improved": 46,
+      "stage": [
+        12,
+        15,
+        19
+      ],
+      "boards": 1944,
+      "forks": 3697,
+      "early": 21034,
+      "flexible": 8047,
+      "safe": 27553,
+      "slips": 34252,
+      "traps": 1540,
+      "decisions": 7774,
+      "priced": 2755,
+      "tasks": 42068,
+      "one": 19414,
+      "two": 24364,
+      "full": 25221,
+      "needsPlan": 5807,
+      "gained": 2095,
+      "requiresPlanning": 1095,
+      "lost": 0,
+      "lostOne": 309,
+      "gainedOne": 1351,
+      "executions": 2095,
+      "chance": 1031
+    },
+    "strictRandom": {
+      "changed": 46,
+      "failed": 5,
+      "improved": 46,
+      "stage": [
+        9,
+        12,
+        25
+      ],
+      "boards": 1944,
+      "forks": 3563,
+      "early": 21034,
+      "flexible": 8053,
+      "safe": 27552,
+      "slips": 34252,
+      "traps": 1475,
+      "decisions": 7985,
+      "priced": 2760,
+      "tasks": 42068,
+      "one": 19600,
+      "two": 24341,
+      "full": 25217,
+      "needsPlan": 5617,
+      "gained": 2091,
+      "requiresPlanning": 992,
+      "lost": 0,
+      "lostOne": 311,
+      "gainedOne": 1539,
+      "executions": 2091,
+      "chance": 1041
+    },
+    "strict": {
+      "changed": 42,
+      "failed": 3,
+      "improved": 42,
+      "stage": [
+        16,
+        10,
+        16
+      ],
+      "boards": 1944,
+      "forks": 3511,
+      "early": 21034,
+      "flexible": 7810,
+      "safe": 27369,
+      "slips": 34252,
+      "traps": 1197,
+      "decisions": 6636,
+      "priced": 2388,
+      "tasks": 42068,
+      "one": 19152,
+      "two": 23945,
+      "full": 24759,
+      "needsPlan": 5607,
+      "gained": 1633,
+      "requiresPlanning": 917,
+      "lost": 0,
+      "lostOne": 208,
+      "gainedOne": 988,
+      "executions": 1633,
+      "chance": 1025
+    }
+  },
+  "multiple": {
+    "batch": "prospective-05",
+    "total": 108,
+    "source": "7c1b44db3daabf75a134e205e327d236cb59dcc193abba3e8523cf618ec7b678",
+    "original": {
+      "changed": 0,
+      "failed": 0,
+      "improved": 0,
+      "rounds": 0,
+      "boards": 3888,
+      "forks": 4431,
+      "early": 42317,
+      "flexible": 13408,
+      "safe": 54764,
+      "slips": 70384,
+      "traps": 0,
+      "decisions": 0,
+      "priced": 0,
+      "tasks": 84634,
+      "one": 36191,
+      "two": 45000,
+      "full": 46447,
+      "needsPlan": 10256,
+      "gained": 0,
+      "requiresPlanning": 0,
+      "lost": 0,
+      "lostOne": 0,
+      "gainedOne": 0,
+      "executions": 0,
+      "states": 41320,
+      "distinctForks": 4378,
+      "deep": 1117,
+      "oldWins": 63795,
+      "tests": 830,
+      "changedLead": 227,
+      "replays": 11620,
+      "chance": 939
+    },
+    "random": {
+      "changed": 96,
+      "failed": 7,
+      "improved": 96,
+      "rounds": 279,
+      "boards": 3888,
+      "forks": 7231,
+      "early": 42317,
+      "flexible": 16217,
+      "safe": 56126,
+      "slips": 70384,
+      "traps": 2966,
+      "decisions": 15595,
+      "priced": 5393,
+      "tasks": 84634,
+      "one": 38639,
+      "two": 49095,
+      "full": 50839,
+      "needsPlan": 12200,
+      "gained": 4392,
+      "requiresPlanning": 2150,
+      "lost": 0,
+      "lostOne": 616,
+      "gainedOne": 3064,
+      "executions": 4392,
+      "states": 41320,
+      "distinctForks": 7132,
+      "deep": 2375,
+      "oldWins": 63795,
+      "tests": 1033,
+      "changedLead": 296,
+      "replays": 14462,
+      "chance": 1045
+    },
+    "guided": {
+      "changed": 97,
+      "failed": 13,
+      "improved": 97,
+      "rounds": 288,
+      "boards": 3888,
+      "forks": 7706,
+      "early": 42317,
+      "flexible": 16583,
+      "safe": 56186,
+      "slips": 70384,
+      "traps": 3474,
+      "decisions": 17810,
+      "priced": 6334,
+      "tasks": 84634,
+      "one": 38494,
+      "two": 49411,
+      "full": 51252,
+      "needsPlan": 12758,
+      "gained": 4805,
+      "requiresPlanning": 2603,
+      "lost": 0,
+      "lostOne": 681,
+      "gainedOne": 2984,
+      "executions": 4805,
+      "states": 41320,
+      "distinctForks": 7596,
+      "deep": 2580,
+      "oldWins": 63795,
+      "tests": 1084,
+      "changedLead": 311,
+      "replays": 15176,
+      "chance": 1048
+    },
+    "cover": {
+      "changed": 97,
+      "failed": 13,
+      "improved": 97,
+      "rounds": 284,
+      "boards": 3888,
+      "forks": 7778,
+      "early": 42317,
+      "flexible": 16736,
+      "safe": 56290,
+      "slips": 70384,
+      "traps": 3460,
+      "decisions": 17886,
+      "priced": 6380,
+      "tasks": 84634,
+      "one": 38677,
+      "two": 49635,
+      "full": 51506,
+      "needsPlan": 12829,
+      "gained": 5059,
+      "requiresPlanning": 2724,
+      "lost": 0,
+      "lostOne": 669,
+      "gainedOne": 3155,
+      "executions": 5059,
+      "states": 41320,
+      "distinctForks": 7666,
+      "deep": 2596,
+      "oldWins": 63795,
+      "tests": 1092,
+      "changedLead": 322,
+      "replays": 15288,
+      "chance": 1053
+    },
+    "comparisons": {
+      "guidedBase": {
+        "forks": {
+          "diff": 3275,
+          "wins": 97,
+          "losses": 0,
+          "mean": 30.32,
+          "interval": [
+            27.07,
+            33.61
+          ]
+        },
+        "distinctForks": {
+          "diff": 3218,
+          "wins": 97,
+          "losses": 0,
+          "mean": 29.8,
+          "interval": [
+            26.61,
+            33.04
+          ]
+        },
+        "deep": {
+          "diff": 1463,
+          "wins": 96,
+          "losses": 0,
+          "mean": 13.55,
+          "interval": [
+            11.8,
+            15.37
+          ]
+        },
+        "full": {
+          "diff": 4805,
+          "wins": 97,
+          "losses": 0,
+          "mean": 44.49,
+          "interval": [
+            39.46,
+            49.45
+          ]
+        },
+        "safe": {
+          "diff": 1422,
+          "wins": 78,
+          "losses": 0,
+          "mean": 13.17,
+          "interval": [
+            10.81,
+            15.53
+          ]
+        },
+        "requiresPlanning": {
+          "diff": 2603,
+          "wins": 97,
+          "losses": 0,
+          "mean": 24.1,
+          "interval": [
+            21.56,
+            26.66
+          ]
+        },
+        "lostOne": {
+          "diff": 681,
+          "wins": 83,
+          "losses": 0,
+          "mean": 6.31,
+          "interval": [
+            5.16,
+            7.54
+          ]
+        }
+      },
+      "coverBase": {
+        "forks": {
+          "diff": 3347,
+          "wins": 97,
+          "losses": 0,
+          "mean": 30.99,
+          "interval": [
+            27.57,
+            34.41
+          ]
+        },
+        "distinctForks": {
+          "diff": 3288,
+          "wins": 97,
+          "losses": 0,
+          "mean": 30.44,
+          "interval": [
+            27.1,
+            33.77
+          ]
+        },
+        "deep": {
+          "diff": 1479,
+          "wins": 97,
+          "losses": 0,
+          "mean": 13.69,
+          "interval": [
+            11.9,
+            15.55
+          ]
+        },
+        "full": {
+          "diff": 5059,
+          "wins": 97,
+          "losses": 0,
+          "mean": 46.84,
+          "interval": [
+            41.35,
+            52.14
+          ]
+        },
+        "safe": {
+          "diff": 1526,
+          "wins": 75,
+          "losses": 0,
+          "mean": 14.13,
+          "interval": [
+            11.38,
+            16.82
+          ]
+        },
+        "requiresPlanning": {
+          "diff": 2724,
+          "wins": 97,
+          "losses": 0,
+          "mean": 25.22,
+          "interval": [
+            22.75,
+            27.65
+          ]
+        },
+        "lostOne": {
+          "diff": 669,
+          "wins": 79,
+          "losses": 0,
+          "mean": 6.19,
+          "interval": [
+            4.98,
+            7.49
+          ]
+        }
+      },
+      "guidedRandom": {
+        "forks": {
+          "diff": 475,
+          "wins": 65,
+          "losses": 39,
+          "mean": 4.4,
+          "interval": [
+            1.21,
+            7.7
+          ]
+        },
+        "distinctForks": {
+          "diff": 464,
+          "wins": 65,
+          "losses": 39,
+          "mean": 4.3,
+          "interval": [
+            1.19,
+            7.6
+          ]
+        },
+        "deep": {
+          "diff": 205,
+          "wins": 63,
+          "losses": 41,
+          "mean": 1.9,
+          "interval": [
+            0.33,
+            3.53
+          ]
+        },
+        "full": {
+          "diff": 413,
+          "wins": 62,
+          "losses": 42,
+          "mean": 3.82,
+          "interval": [
+            -2.12,
+            9.92
+          ]
+        },
+        "safe": {
+          "diff": 60,
+          "wins": 52,
+          "losses": 41,
+          "mean": 0.56,
+          "interval": [
+            -1.83,
+            3.02
+          ]
+        },
+        "requiresPlanning": {
+          "diff": 453,
+          "wins": 69,
+          "losses": 32,
+          "mean": 4.19,
+          "interval": [
+            1.33,
+            7.21
+          ]
+        },
+        "lostOne": {
+          "diff": 65,
+          "wins": 46,
+          "losses": 45,
+          "mean": 0.6,
+          "interval": [
+            -0.76,
+            2
+          ]
+        }
+      },
+      "coverRandom": {
+        "forks": {
+          "diff": 547,
+          "wins": 66,
+          "losses": 36,
+          "mean": 5.06,
+          "interval": [
+            1.67,
+            8.56
+          ]
+        },
+        "distinctForks": {
+          "diff": 534,
+          "wins": 66,
+          "losses": 36,
+          "mean": 4.94,
+          "interval": [
+            1.61,
+            8.39
+          ]
+        },
+        "deep": {
+          "diff": 221,
+          "wins": 62,
+          "losses": 39,
+          "mean": 2.05,
+          "interval": [
+            0.35,
+            3.76
+          ]
+        },
+        "full": {
+          "diff": 667,
+          "wins": 61,
+          "losses": 38,
+          "mean": 6.18,
+          "interval": [
+            -0.33,
+            12.86
+          ]
+        },
+        "safe": {
+          "diff": 164,
+          "wins": 50,
+          "losses": 42,
+          "mean": 1.52,
+          "interval": [
+            -1.23,
+            4.29
+          ]
+        },
+        "requiresPlanning": {
+          "diff": 574,
+          "wins": 72,
+          "losses": 32,
+          "mean": 5.31,
+          "interval": [
+            2.2,
+            8.42
+          ]
+        },
+        "lostOne": {
+          "diff": 53,
+          "wins": 48,
+          "losses": 50,
+          "mean": 0.49,
+          "interval": [
+            -0.93,
+            1.95
+          ]
+        }
+      },
+      "coverGuided": {
+        "forks": {
+          "diff": 72,
+          "wins": 45,
+          "losses": 36,
+          "mean": 0.67,
+          "interval": [
+            -0.95,
+            2.26
+          ]
+        },
+        "distinctForks": {
+          "diff": 70,
+          "wins": 45,
+          "losses": 37,
+          "mean": 0.65,
+          "interval": [
+            -0.94,
+            2.21
+          ]
+        },
+        "deep": {
+          "diff": 16,
+          "wins": 39,
+          "losses": 38,
+          "mean": 0.15,
+          "interval": [
+            -0.71,
+            1.01
+          ]
+        },
+        "full": {
+          "diff": 254,
+          "wins": 43,
+          "losses": 38,
+          "mean": 2.35,
+          "interval": [
+            -0.49,
+            5.26
+          ]
+        },
+        "safe": {
+          "diff": 104,
+          "wins": 32,
+          "losses": 27,
+          "mean": 0.96,
+          "interval": [
+            -0.49,
+            2.5
+          ]
+        },
+        "requiresPlanning": {
+          "diff": 121,
+          "wins": 50,
+          "losses": 32,
+          "mean": 1.12,
+          "interval": [
+            -0.34,
+            2.56
+          ]
+        },
+        "lostOne": {
+          "diff": -12,
+          "wins": 27,
+          "losses": 37,
+          "mean": -0.11,
+          "interval": [
+            -0.85,
+            0.67
+          ]
+        }
+      }
+    }
+  },
+  "feedback": {
+    "total": 108,
+    "batch": "prospective-06",
+    "source": "7c1b44db3daabf75a134e205e327d236cb59dcc193abba3e8523cf618ec7b678",
+    "targets": 69,
+    "boards": 3888,
+    "original": {
+      "solved": 0,
+      "changed": 0,
+      "failed": 0,
+      "states": 40543,
+      "forks": 4426,
+      "distinctForks": 4367,
+      "full": 45916,
+      "safe": 54180
+    },
+    "generic": {
+      "solved": 15,
+      "changed": 90,
+      "failed": 6,
+      "states": 40543,
+      "forks": 6577,
+      "distinctForks": 6475,
+      "full": 48474,
+      "safe": 54880
+    },
+    "focused": {
+      "solved": 52,
+      "changed": 88,
+      "failed": 7,
+      "states": 40543,
+      "forks": 6526,
+      "distinctForks": 6420,
+      "full": 48438,
+      "safe": 54875
+    },
+    "added": 38,
+    "lost": 1
+  }
+}

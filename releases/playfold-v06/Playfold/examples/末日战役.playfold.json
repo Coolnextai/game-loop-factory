@@ -1,0 +1,189 @@
+{
+  "schema": "playfold-fleet-1",
+  "id": "fleet-43f51d17-0886-4c0e-8519-c89a30740656",
+  "q": {
+    "title": "末日战役",
+    "brief": "做一款《三体Ⅱ》末日战役的 3D 游戏切片。人类舰队遭遇水滴，智子干扰通讯。参考太空舰阵穿行的镜头，驾驶接触艇、指挥 2,000 艘战舰避让，最后选择救援或送出记录。全自动制作，保留平行试玩和战役回放。",
+    "count": 3,
+    "first": "auto",
+    "mix": "producer",
+    "mode": "auto",
+    "rounds": 1,
+    "focus": "depth"
+  },
+  "versions": [
+    {
+      "spec": {
+        "version": 1,
+        "mechanic": "split",
+        "seed": 2050117,
+        "hard": false,
+        "goal": 1200,
+        "tempo": 1,
+        "light": "amber",
+        "activity": 1,
+        "gain": 0.7,
+        "story": false
+      },
+      "note": "玩法原型 · 独立散阵",
+      "at": 1797272279313
+    },
+    {
+      "spec": {
+        "version": 1,
+        "mechanic": "return",
+        "seed": 2050117,
+        "hard": false,
+        "goal": 1200,
+        "tempo": 1,
+        "light": "amber",
+        "activity": 1,
+        "gain": 0.7,
+        "story": false
+      },
+      "note": "Bench 复验 · 临界时机 · 临界回流",
+      "at": 1797272279327
+    },
+    {
+      "spec": {
+        "version": 1,
+        "mechanic": "return",
+        "seed": 2050117,
+        "hard": false,
+        "goal": 1200,
+        "tempo": 1,
+        "light": "amber",
+        "activity": 1,
+        "gain": 0.7,
+        "story": true
+      },
+      "note": "垂直切片 · 近距接触、舰阵指挥、双线撤离",
+      "at": 1797272279327
+    },
+    {
+      "spec": {
+        "version": 1,
+        "mechanic": "return",
+        "seed": 2050117,
+        "hard": false,
+        "goal": 1200,
+        "tempo": 1,
+        "light": "amber",
+        "activity": 1,
+        "gain": 0.7,
+        "story": true,
+        "deep": true
+      },
+      "note": "加入镜面扫描和编队预撤，让折返靠共速接应，送信走高速接力。",
+      "at": 1797275233200
+    },
+    {
+      "spec": {
+        "version": 1,
+        "mechanic": "return",
+        "seed": 2050117,
+        "hard": false,
+        "goal": 1200,
+        "tempo": 1,
+        "light": "amber",
+        "activity": 1,
+        "gain": 0.7,
+        "story": true,
+        "deep": true,
+        "counter": true
+      },
+      "note": "加入反制智子。白线进入青区时校时，把一次突袭引向幻影。",
+      "at": 1797277654967
+    },
+    {
+      "spec": {
+        "version": 1,
+        "mechanic": "return",
+        "seed": 2050117,
+        "hard": false,
+        "goal": 1200,
+        "tempo": 1,
+        "light": "amber",
+        "activity": 1,
+        "gain": 0.7,
+        "story": true,
+        "deep": true,
+        "counter": true,
+        "pursuit": true
+      },
+      "note": "让水滴在撤离时两次折返。可以手动避开，也能用上指挥阶段攒下的幻影。",
+      "at": 1797279188776
+    }
+  ],
+  "active": 5,
+  "turns": [
+    {
+      "from": "user",
+      "text": "做一款《三体Ⅱ》末日战役的 3D 游戏切片。人类舰队遭遇水滴，智子干扰通讯。参考太空舰阵穿行的镜头，驾驶接触艇、指挥 2,000 艘战舰避让，最后选择救援或送出记录。全自动制作，保留平行试玩和战役回放。"
+    },
+    {
+      "from": "producer",
+      "text": "让玩家在提前保护和临界避让之间取舍。先用三套白模平行试玩，再把通过复验的规则交给 3D 实机。"
+    },
+    {
+      "from": "producer",
+      "text": "已合入。采用临界回流。在 24 条保留路线中，临界指挥平均生还 1399 → 2000 艘，盲目散阵达标 0 局。"
+    },
+    {
+      "from": "producer",
+      "text": "已合成三章战役。驾驶时校准航标，换取指挥资源。第四波后选择散阵方式，最后由你决定接应失联舰或送出记录。"
+    },
+    {
+      "from": "user",
+      "text": "加入镜面扫描和编队预撤，让折返靠共速接应，送信走高速接力。"
+    },
+    {
+      "from": "producer",
+      "text": "V04 已合成。扫描水滴后，可提前知道第九波的首个目标。预撤一队会少一条指令。救援时减速接应，送信时加速过环。"
+    },
+    {
+      "from": "user",
+      "text": "加入反制智子。白线进入青区时校时，把一次突袭引向幻影。"
+    },
+    {
+      "from": "producer",
+      "text": "V05 已合成。白线进入青区时按 Q 或点光球，可以将一次突袭引向幻影。评测里可看同航线对照。"
+    },
+    {
+      "from": "user",
+      "text": "让水滴在撤离时两次折返。可以手动避开，也能用上指挥阶段攒下的幻影。"
+    },
+    {
+      "from": "producer",
+      "text": "V06 已合成。撤离时水滴会折返两次。出现红线后，上下移动避开航迹。每成功反制一次，就能带一枚幻影上艇，警报时按 Q 释放。"
+    }
+  ],
+  "rounds": [
+    {
+      "id": 1,
+      "seed": 2653434364,
+      "focus": "timing",
+      "from": {
+        "version": 1,
+        "mechanic": "split",
+        "seed": 2050117,
+        "hard": false,
+        "goal": 1200,
+        "tempo": 1,
+        "light": "amber",
+        "activity": 1,
+        "gain": 0.7,
+        "story": false
+      },
+      "candidates": [
+        "split",
+        "relay",
+        "return"
+      ],
+      "selected": "return",
+      "keep": true
+    }
+  ],
+  "reviews": {},
+  "devices": []
+}

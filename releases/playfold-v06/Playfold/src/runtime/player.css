@@ -1,0 +1,91 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  color: #fafaff;
+  font:
+    14px/1.6 system-ui,
+    -apple-system,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+}
+.player {
+  width: min(1120px, 94vw, max(650px, calc(155dvh - 260px)));
+  margin: auto;
+  padding: clamp(12px, 4.6vh, 60px) 0 22px;
+}
+.player > header,
+.actions,
+.actions button {
+  display: flex;
+  align-items: center;
+}
+.player > header {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.player h1 {
+  font-size: clamp(17px, 2vw, 24px);
+  letter-spacing: 0.2px;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actions {
+  gap: 5px;
+}
+.actions button {
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  border-radius: 10px;
+  justify-content: center;
+  padding: 9px;
+  gap: 6px;
+  color: #ddddec;
+}
+.actions button:hover {
+  background: #333345;
+}
+.actions button.start {
+  background: #775de5;
+  color: white;
+  padding: 9px 16px;
+  white-space: nowrap;
+}
+.actions button svg {
+  width: 18px;
+  height: 18px;
+}
+.player footer {
+  font-size: 14px;
+  color: #aeaebe;
+  margin-top: 18px;
+}
+.player footer b {
+  color: #f4f4f9;
+  font-weight: 600;
+}
+.player footer p {
+  margin: 7px 0;
+}
+@media (max-width: 520px) {
+  .actions {
+    gap: 1px;
+  }
+  .actions button {
+    padding: 7px;
+  }
+  .actions button.start {
+    padding: 7px 11px;
+  }
+  .player > header {
+    margin-bottom: 12px;
+  }
+  .player footer {
+    font-size: 13px;
+  }
+}
