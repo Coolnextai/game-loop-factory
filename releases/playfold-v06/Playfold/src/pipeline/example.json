@@ -1,0 +1,5652 @@
+{
+  "id": "tide-sample-20261213",
+  "q": {
+    "title": "渡铃 · 归潮",
+    "brief": "试四套云海冒险玩法。让玩家决定是否救下灯灵，再迎战沉钟鲸。",
+    "count": 4,
+    "first": "auto",
+    "mix": "producer",
+    "mode": "auto",
+    "rounds": 5,
+    "focus": "auto"
+  },
+  "order": {
+    "audience": "喜欢同伴和分支剧情的玩家",
+    "goal": "澄音以引灯护送为主。玩家能从同伴、敌人的行为和结局看出自己选择的后果。",
+    "rank": [
+      "guide",
+      "counter",
+      "echo",
+      "salvage"
+    ],
+    "design": {
+      "path": "straight",
+      "stance": "wait",
+      "flame": "free",
+      "load": "open",
+      "crossing": "relay",
+      "main": "guide",
+      "side": [
+        "counter",
+        "echo"
+      ],
+      "form": "basic",
+      "cycle": "simple",
+      "pact": "off",
+      "story": "aid",
+      "foe": "moth",
+      "terrain": "bank",
+      "signal": "plain",
+      "sky": "dawn",
+      "hero": "courier",
+      "music": "bells",
+      "difficulty": "normal",
+      "lines": {
+        "sender": "夜澜",
+        "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+        "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+        "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+        "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+      }
+    },
+    "focus": "content",
+    "source": "local",
+    "unmet": [],
+    "scope": "横版动作冒险 · 4 套可玩原型 · 1 条主线和救援支线 · 2 个辅玩法",
+    "hypotheses": {
+      "guide": "为护住比自己慢的灯灵，愿意放弃多少速度？",
+      "counter": "玩家会站在危险里等最后一拍吗？",
+      "echo": "能否在回声消失前同时点亮两岸？",
+      "salvage": "带着一袋星砂继续冒险，还是先回码头存下？"
+    }
+  },
+  "d": {
+    "path": "turn",
+    "stance": "chase",
+    "flame": "beacon",
+    "load": "seal",
+    "crossing": "letters",
+    "main": "guide",
+    "side": [
+      "counter",
+      "echo",
+      "salvage"
+    ],
+    "form": "bond",
+    "cycle": "return",
+    "pact": "clean",
+    "story": "promise",
+    "foe": "both",
+    "terrain": "terrace",
+    "signal": "stage",
+    "sky": "dawn",
+    "hero": "courier",
+    "music": "bells",
+    "difficulty": "normal",
+    "lines": {
+      "sender": "夜澜",
+      "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+      "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+      "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+      "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+    }
+  },
+  "created": 1797158700000,
+  "deliveries": {
+    "producer": {
+      "id": "producer",
+      "at": 1797158700300,
+      "stamp": "1n5zg2x",
+      "text": "喜欢同伴和分支剧情的玩家 · 优先剧情与生态"
+    },
+    "guide": {
+      "id": "guide",
+      "at": 1797158703600,
+      "stamp": "bho2k8",
+      "text": "中途点灯 · 4 条通路复现",
+      "proof": {
+        "ok": true,
+        "runs": 16,
+        "clears": 4,
+        "trivial": 0,
+        "story": [
+          "原型达成"
+        ],
+        "reachable": 1,
+        "problems": [],
+        "proofs": [
+          "keeper/17/1dkb4k",
+          "rookie/17/w3aetl",
+          "keeper/59/1g2apbl",
+          "rookie/59/1hytclv"
+        ]
+      }
+    },
+    "counter": {
+      "id": "counter",
+      "at": 1797158703600,
+      "stamp": "bho2k8",
+      "text": "追逐落点 · 4 条通路复现",
+      "proof": {
+        "ok": true,
+        "runs": 16,
+        "clears": 4,
+        "trivial": 0,
+        "story": [
+          "原型达成"
+        ],
+        "reachable": 1,
+        "problems": [],
+        "proofs": [
+          "keeper/17/1dix2nd",
+          "rookie/17/1wl3a8n",
+          "keeper/59/mfldpr",
+          "rookie/59/1retnjn"
+        ]
+      }
+    },
+    "echo": {
+      "id": "echo",
+      "at": 1797158703600,
+      "stamp": "bho2k8",
+      "text": "回折连印 · 4 条通路复现",
+      "proof": {
+        "ok": true,
+        "runs": 16,
+        "clears": 4,
+        "trivial": 0,
+        "story": [
+          "原型达成"
+        ],
+        "reachable": 1,
+        "problems": [],
+        "proofs": [
+          "keeper/17/1pv3fcq",
+          "rookie/17/17ommy5",
+          "keeper/59/1nv9q82",
+          "rookie/59/b69z9j"
+        ]
+      }
+    },
+    "salvage": {
+      "id": "salvage",
+      "at": 1797158703900,
+      "stamp": "drg2cd",
+      "text": "两簇封袋 · 4 条通路复现",
+      "proof": {
+        "ok": true,
+        "runs": 16,
+        "clears": 4,
+        "trivial": 0,
+        "story": [
+          "原型达成"
+        ],
+        "reachable": 1,
+        "problems": [],
+        "proofs": [
+          "keeper/17/1fcnqfv",
+          "rookie/17/1yzz619",
+          "keeper/59/1odqdfk",
+          "rookie/59/jyn522"
+        ]
+      }
+    },
+    "visual": {
+      "id": "visual",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "晴空群岛 · 聚光与预演"
+    },
+    "narrative": {
+      "id": "narrative",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "约定与多结局 · 3 个结局 · 再战可送信"
+    },
+    "cast": {
+      "id": "cast",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "澄音 · 夜澜 · 阿璃 · 朱弦"
+    },
+    "enemies": {
+      "id": "enemies",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "烬羽蛾、掠云鳐 · 沉钟鲸"
+    },
+    "sound": {
+      "id": "sound",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "清钟与潮汐 · 预警与反震提示音"
+    },
+    "mix": {
+      "id": "mix",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "引灯 + 借潮 + 留影 + 拾星 · 继承与再挑战 · 渡口选路"
+    },
+    "quest": {
+      "id": "quest",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "朱弦 · 继承与再挑战 · 无伤委托"
+    },
+    "map": {
+      "id": "map",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "7 段 · 高低双径 · 双阶段终幕"
+    },
+    "box": {
+      "id": "box",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "7 段可达 · 单键通关 0 次",
+      "proof": {
+        "ok": true,
+        "runs": 26,
+        "clears": 14,
+        "trivial": 0,
+        "story": [
+          "鲸鸣归海",
+          "双岸来信",
+          "独行过海",
+          "灯火相随"
+        ],
+        "reachable": 7,
+        "problems": [],
+        "proofs": [
+          "keeper/17/1doxe0v",
+          "return/keeper/114/1rp8aw9",
+          "trader/17/16oo41e",
+          "saver/17/16jcynx",
+          "return/saver/114/5hctmg",
+          "artist/17/4qy4g2",
+          "return/artist/114/13pngtq",
+          "keeper/59/4jyjkd",
+          "return/keeper/156/1f2ivm7",
+          "trader/59/1rfynen",
+          "saver/59/18idh50",
+          "return/saver/156/qhcu9u",
+          "artist/59/eyi5mj",
+          "return/artist/156/1tl1j1i"
+        ]
+      }
+    },
+    "build": {
+      "id": "build",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "可玩构建 · 1KZIVZ6"
+    },
+    "audit": {
+      "id": "audit",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "48 张固定镜头 · 预警达标 96% · 至少 92 帧",
+      "eye": {
+        "film": {
+          "hits": 2218,
+          "total": 2304,
+          "count": 48,
+          "percent": 96
+        },
+        "readable": 225,
+        "patches": 225,
+        "percent": 100,
+        "tenth": 4.67,
+        "lead": 92,
+        "shots": 5
+      }
+    },
+    "trial": {
+      "id": "trial",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "42/42 局通关 · 4 个结局 · 预警轮廓 96%"
+    },
+    "rsi": {
+      "id": "rsi",
+      "at": 1797158704200,
+      "stamp": "1kzivz6",
+      "text": "玩法深度、游戏循环、剧情与生态通过独立场景复验。"
+    }
+  },
+  "sign": [
+    "mix",
+    "box"
+  ],
+  "locks": [],
+  "events": [
+    {
+      "time": 1797158704200,
+      "nodes": [
+        "mix",
+        "map",
+        "narrative",
+        "visual",
+        "sound",
+        "quest",
+        "enemies"
+      ],
+      "name": "采纳 V06",
+      "detail": "双岸来信 · 跨局选路 · 玩法深度、游戏循环、剧情与生态通过独立场景复验。",
+      "version": 6,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial",
+          "rsi"
+        ],
+        "round": 5,
+        "reachable": 7,
+        "percent": 96
+      }
+    },
+    {
+      "time": 1797158704200,
+      "nodes": [
+        "rsi"
+      ],
+      "name": "第 5 轮 · 游戏循环",
+      "detail": "玩法深度、游戏循环、剧情与生态通过独立场景复验。",
+      "version": 5,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial",
+          "rsi"
+        ],
+        "round": 5,
+        "reachable": 7,
+        "percent": 96
+      }
+    },
+    {
+      "time": 1797158703900,
+      "nodes": [
+        "mix",
+        "map",
+        "narrative",
+        "visual",
+        "sound",
+        "quest",
+        "enemies",
+        "salvage"
+      ],
+      "name": "采纳 V05",
+      "detail": "渡口分岔 · 星落港 · 玩法深度、游戏循环、关卡路线通过独立场景复验。",
+      "version": 5,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial",
+          "rsi"
+        ],
+        "round": 4,
+        "reachable": 7,
+        "percent": 96
+      }
+    },
+    {
+      "time": 1797158703900,
+      "nodes": [
+        "rsi"
+      ],
+      "name": "第 4 轮 · 玩法深度",
+      "detail": "玩法深度、游戏循环、关卡路线通过独立场景复验。",
+      "version": 4,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial",
+          "rsi"
+        ],
+        "round": 4,
+        "reachable": 6,
+        "percent": 97
+      }
+    },
+    {
+      "time": 1797158703600,
+      "nodes": [
+        "map",
+        "guide",
+        "counter",
+        "echo",
+        "salvage"
+      ],
+      "name": "采纳 V04",
+      "detail": "两层路线 · 关卡路线通过独立场景复验。",
+      "version": 4,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial",
+          "rsi"
+        ],
+        "round": 3,
+        "reachable": 6,
+        "percent": 97
+      }
+    },
+    {
+      "time": 1797158703600,
+      "nodes": [
+        "rsi"
+      ],
+      "name": "第 3 轮 · 关卡路线",
+      "detail": "关卡路线通过独立场景复验。",
+      "version": 3,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial",
+          "rsi"
+        ],
+        "round": 3,
+        "reachable": 6,
+        "percent": 97
+      }
+    },
+    {
+      "time": 1797158703300,
+      "nodes": [
+        "echo",
+        "counter",
+        "guide",
+        "mix",
+        "quest",
+        "cast",
+        "visual"
+      ],
+      "name": "采纳 V03",
+      "detail": "玩法深度 × 游戏循环 · 玩法深度、游戏循环、剧情与生态通过独立场景复验。",
+      "version": 3,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial",
+          "rsi"
+        ],
+        "round": 2,
+        "reachable": 6,
+        "percent": 97
+      }
+    },
+    {
+      "time": 1797158703300,
+      "nodes": [
+        "rsi"
+      ],
+      "name": "第 2 轮 · 玩法深度",
+      "detail": "玩法深度、游戏循环、剧情与生态通过独立场景复验。",
+      "version": 2,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial",
+          "rsi"
+        ],
+        "round": 2,
+        "reachable": 6,
+        "percent": 96
+      }
+    },
+    {
+      "time": 1797158703000,
+      "nodes": [
+        "narrative",
+        "cast",
+        "enemies",
+        "guide",
+        "counter",
+        "echo",
+        "salvage",
+        "visual",
+        "sound"
+      ],
+      "name": "采纳 V02",
+      "detail": "剧情与生态 × 视觉反馈 · 剧情与生态、视觉反馈通过独立场景复验。",
+      "version": 2,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial",
+          "rsi"
+        ],
+        "round": 1,
+        "reachable": 6,
+        "percent": 96
+      }
+    },
+    {
+      "time": 1797158703000,
+      "nodes": [
+        "rsi"
+      ],
+      "name": "第 1 轮 · 剧情与生态",
+      "detail": "剧情与生态、视觉反馈通过独立场景复验。",
+      "version": 1,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial",
+          "rsi"
+        ],
+        "round": 1,
+        "reachable": 6,
+        "percent": 3
+      }
+    },
+    {
+      "time": 1797158702700,
+      "nodes": [
+        "trial"
+      ],
+      "name": "平行推演",
+      "detail": "42/42 局通关 · 2 个结局 · 预警轮廓 3%",
+      "version": 1,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit",
+          "trial"
+        ],
+        "round": 0,
+        "reachable": 6,
+        "percent": 3
+      }
+    },
+    {
+      "time": 1797158702400,
+      "nodes": [
+        "audit"
+      ],
+      "name": "实机验收",
+      "detail": "24 张固定镜头 · 预警达标 3% · 至少 74 帧",
+      "version": 1,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build",
+          "audit"
+        ],
+        "round": 0,
+        "reachable": 6,
+        "percent": 3
+      }
+    },
+    {
+      "time": 1797158702100,
+      "nodes": [
+        "build"
+      ],
+      "name": "实机合成",
+      "detail": "可玩构建 · 1N5ZG2X",
+      "version": 1,
+      "stage": {
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box",
+          "build"
+        ],
+        "round": 0,
+        "reachable": 6
+      }
+    },
+    {
+      "time": 1797158701800,
+      "nodes": [
+        "box"
+      ],
+      "name": "白模验收",
+      "detail": "6 段可达 · 单键通关 0 次",
+      "version": 0,
+      "stage": {
+        "draft": {
+          "path": "straight",
+          "stance": "wait",
+          "flame": "free",
+          "load": "open",
+          "crossing": "relay",
+          "main": "guide",
+          "side": [
+            "counter",
+            "echo"
+          ],
+          "form": "basic",
+          "cycle": "simple",
+          "pact": "off",
+          "story": "aid",
+          "foe": "moth",
+          "terrain": "bank",
+          "signal": "plain",
+          "sky": "dawn",
+          "hero": "courier",
+          "music": "bells",
+          "difficulty": "normal",
+          "lines": {
+            "sender": "夜澜",
+            "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+            "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+            "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+            "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+          }
+        },
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map",
+          "box"
+        ],
+        "round": 0,
+        "reachable": 6
+      }
+    },
+    {
+      "time": 1797158701500,
+      "nodes": [
+        "map"
+      ],
+      "name": "关卡编排",
+      "detail": "6 段 · 平岸",
+      "version": 0,
+      "stage": {
+        "draft": {
+          "path": "straight",
+          "stance": "wait",
+          "flame": "free",
+          "load": "open",
+          "crossing": "relay",
+          "main": "guide",
+          "side": [
+            "counter",
+            "echo"
+          ],
+          "form": "basic",
+          "cycle": "simple",
+          "pact": "off",
+          "story": "aid",
+          "foe": "moth",
+          "terrain": "bank",
+          "signal": "plain",
+          "sky": "dawn",
+          "hero": "courier",
+          "music": "bells",
+          "difficulty": "normal",
+          "lines": {
+            "sender": "夜澜",
+            "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+            "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+            "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+            "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+          }
+        },
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest",
+          "map"
+        ],
+        "round": 0
+      }
+    },
+    {
+      "time": 1797158701200,
+      "nodes": [
+        "quest"
+      ],
+      "name": "工坊与成长",
+      "detail": "单局过关 · 未开启工坊",
+      "version": 0,
+      "stage": {
+        "draft": {
+          "path": "straight",
+          "stance": "wait",
+          "flame": "free",
+          "load": "open",
+          "crossing": "relay",
+          "main": "guide",
+          "side": [
+            "counter",
+            "echo"
+          ],
+          "form": "basic",
+          "cycle": "simple",
+          "pact": "off",
+          "story": "aid",
+          "foe": "moth",
+          "terrain": "bank",
+          "signal": "plain",
+          "sky": "dawn",
+          "hero": "courier",
+          "music": "bells",
+          "difficulty": "normal",
+          "lines": {
+            "sender": "夜澜",
+            "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+            "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+            "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+            "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+          }
+        },
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix",
+          "quest"
+        ],
+        "round": 0
+      }
+    },
+    {
+      "time": 1797158700900,
+      "nodes": [
+        "cast",
+        "enemies",
+        "sound",
+        "mix"
+      ],
+      "name": "主角与 NPC、小怪与首领、音乐与音效、玩法组合",
+      "detail": "澄音 · 夜澜 · 阿璃 · 烬羽蛾 · 沉钟鲸 · 清钟与潮汐 · 预警与反震提示音 · 引灯 + 借潮 + 留影 · 逐段过关",
+      "version": 0,
+      "stage": {
+        "draft": {
+          "path": "straight",
+          "stance": "wait",
+          "flame": "free",
+          "load": "open",
+          "crossing": "relay",
+          "main": "guide",
+          "side": [
+            "counter",
+            "echo"
+          ],
+          "form": "basic",
+          "cycle": "simple",
+          "pact": "off",
+          "story": "aid",
+          "foe": "moth",
+          "terrain": "bank",
+          "signal": "plain",
+          "sky": "dawn",
+          "hero": "courier",
+          "music": "bells",
+          "difficulty": "normal",
+          "lines": {
+            "sender": "夜澜",
+            "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+            "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+            "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+            "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+          }
+        },
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative",
+          "cast",
+          "enemies",
+          "sound",
+          "mix"
+        ],
+        "round": 0
+      }
+    },
+    {
+      "time": 1797158700600,
+      "nodes": [
+        "guide",
+        "counter",
+        "echo",
+        "salvage",
+        "visual",
+        "narrative"
+      ],
+      "name": "引灯护送、借潮反击、留影解谜、拾星撤离、场景美术、剧情与任务",
+      "detail": "连续护送 · 4 条通路复现 · 定点引潮 · 4 条通路复现 · 依次连印 · 4 条通路复现 · 自由背负 · 4 条通路复现 · 晴空群岛 · 本色光效 · 支线救援 · 2 个结局",
+      "version": 0,
+      "stage": {
+        "draft": {
+          "path": "straight",
+          "stance": "wait",
+          "flame": "free",
+          "load": "open",
+          "crossing": "relay",
+          "main": "guide",
+          "side": [
+            "counter",
+            "echo"
+          ],
+          "form": "basic",
+          "cycle": "simple",
+          "pact": "off",
+          "story": "aid",
+          "foe": "moth",
+          "terrain": "bank",
+          "signal": "plain",
+          "sky": "dawn",
+          "hero": "courier",
+          "music": "bells",
+          "difficulty": "normal",
+          "lines": {
+            "sender": "夜澜",
+            "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+            "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+            "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+            "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+          }
+        },
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer",
+          "guide",
+          "counter",
+          "echo",
+          "salvage",
+          "visual",
+          "narrative"
+        ],
+        "round": 0
+      }
+    },
+    {
+      "time": 1797158700300,
+      "nodes": [
+        "producer"
+      ],
+      "name": "制作人立项",
+      "detail": "喜欢同伴和分支剧情的玩家 · 优先剧情与生态",
+      "version": 0,
+      "stage": {
+        "draft": {
+          "path": "straight",
+          "stance": "wait",
+          "flame": "free",
+          "load": "open",
+          "crossing": "relay",
+          "main": "guide",
+          "side": [
+            "counter",
+            "echo"
+          ],
+          "form": "basic",
+          "cycle": "simple",
+          "pact": "off",
+          "story": "aid",
+          "foe": "moth",
+          "terrain": "bank",
+          "signal": "plain",
+          "sky": "dawn",
+          "hero": "courier",
+          "music": "bells",
+          "difficulty": "normal",
+          "lines": {
+            "sender": "夜澜",
+            "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+            "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+            "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+            "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+          }
+        },
+        "rank": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "ready": [
+          "producer"
+        ],
+        "round": 0
+      }
+    }
+  ],
+  "versions": [
+    {
+      "no": 6,
+      "name": "双岸来信 · 跨局选路",
+      "d": {
+        "path": "turn",
+        "stance": "chase",
+        "flame": "beacon",
+        "load": "seal",
+        "crossing": "letters",
+        "main": "guide",
+        "side": [
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "form": "bond",
+        "cycle": "return",
+        "pact": "clean",
+        "story": "promise",
+        "foe": "both",
+        "terrain": "terrace",
+        "signal": "stage",
+        "sky": "dawn",
+        "hero": "courier",
+        "music": "bells",
+        "difficulty": "normal",
+        "lines": {
+          "sender": "夜澜",
+          "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+          "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+          "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+          "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+        }
+      },
+      "source": "自动进化",
+      "at": 1797158704200,
+      "from": 5,
+      "round": 5,
+      "results": {
+        "total": 48,
+        "played": 42,
+        "clears": 42,
+        "passes": 100,
+        "careful": 6,
+        "novice": 6,
+        "spam": 0,
+        "paths": 4,
+        "endings": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随",
+          "双岸来信"
+        ],
+        "elite": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "bonds": 42,
+        "spend": 18,
+        "forge": 18,
+        "returned": 40,
+        "signed": 30,
+        "fulfilled": 24,
+        "joint": 24,
+        "letters": 18,
+        "accepts": 12,
+        "delivered": 12,
+        "starts": 42,
+        "distinct": 9,
+        "damage": 24,
+        "falls": 0,
+        "median": 2061,
+        "frontier": 2,
+        "eye": {
+          "film": {
+            "hits": 2218,
+            "total": 2304,
+            "count": 48,
+            "percent": 96
+          },
+          "readable": 225,
+          "patches": 225,
+          "percent": 100,
+          "tenth": 4.67,
+          "lead": 92,
+          "shots": 5
+        },
+        "proof": {
+          "depth": [
+            "保留终幕玩法",
+            "中途点灯",
+            "追逐落点",
+            "回折连印",
+            "分批入仓",
+            "渡灯",
+            "提前连印",
+            "双重反震",
+            "替换终幕玩法",
+            "远程入仓",
+            "同种子下时间与收益的取舍",
+            "跨关技能生效",
+            "渡口可切换过关机制",
+            "送信改变首领战玩法"
+          ],
+          "content": [
+            "完成朱弦的委托",
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随",
+            "双岸来信",
+            "同伴替身",
+            "定点与横扫交替"
+          ],
+          "level": [
+            "星港与栈道均可通关",
+            "高台星砂",
+            "上下两路均可通关"
+          ],
+          "loop": [
+            "救援与绕行",
+            "星港加赠与栈道护幕",
+            "铸铃与保留",
+            "继承后再次通关",
+            "跨局换岸后送信或留信",
+            "押注与保留",
+            "工坊回礼生效并通关",
+            "星砂消耗与积存",
+            "拾取与入仓"
+          ],
+          "art": [
+            "背景分离达标",
+            "校准镜头中多数预警清晰"
+          ]
+        },
+        "seeds": [
+          959,
+          976,
+          993,
+          1010,
+          1027,
+          1044
+        ],
+        "wins": 35
+      }
+    },
+    {
+      "no": 5,
+      "name": "渡口分岔 · 星落港",
+      "d": {
+        "path": "turn",
+        "stance": "chase",
+        "flame": "beacon",
+        "load": "seal",
+        "crossing": "fork",
+        "main": "guide",
+        "side": [
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "form": "bond",
+        "cycle": "return",
+        "pact": "clean",
+        "story": "promise",
+        "foe": "both",
+        "terrain": "terrace",
+        "signal": "stage",
+        "sky": "dawn",
+        "hero": "courier",
+        "music": "bells",
+        "difficulty": "normal",
+        "lines": {
+          "sender": "夜澜",
+          "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+          "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+          "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+          "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+        }
+      },
+      "source": "自动进化",
+      "at": 1797158703900,
+      "from": 4,
+      "round": 4,
+      "results": {
+        "total": 48,
+        "played": 42,
+        "clears": 42,
+        "passes": 100,
+        "careful": 6,
+        "novice": 6,
+        "spam": 0,
+        "paths": 4,
+        "endings": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "elite": [
+          "guide",
+          "counter",
+          "echo",
+          "salvage"
+        ],
+        "bonds": 42,
+        "spend": 18,
+        "forge": 18,
+        "returned": 40,
+        "signed": 30,
+        "fulfilled": 24,
+        "joint": 24,
+        "letters": 0,
+        "accepts": 0,
+        "delivered": 0,
+        "starts": 42,
+        "distinct": 9,
+        "damage": 23,
+        "falls": 0,
+        "median": 2063,
+        "frontier": 2,
+        "eye": {
+          "film": {
+            "hits": 2218,
+            "total": 2304,
+            "count": 48,
+            "percent": 96
+          },
+          "readable": 225,
+          "patches": 225,
+          "percent": 100,
+          "tenth": 4.67,
+          "lead": 92,
+          "shots": 5
+        },
+        "proof": {
+          "depth": [
+            "保留终幕玩法",
+            "中途点灯",
+            "追逐落点",
+            "回折连印",
+            "分批入仓",
+            "渡灯",
+            "提前连印",
+            "替换终幕玩法",
+            "远程入仓",
+            "双重反震",
+            "同种子下时间与收益的取舍",
+            "跨关技能生效",
+            "渡口可切换过关机制"
+          ],
+          "content": [
+            "完成朱弦的委托",
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随",
+            "同伴替身",
+            "定点与横扫交替"
+          ],
+          "level": [
+            "星港与栈道均可通关",
+            "高台星砂",
+            "上下两路均可通关"
+          ],
+          "loop": [
+            "救援与绕行",
+            "星港加赠与栈道护幕",
+            "铸铃与保留",
+            "继承后再次通关",
+            "押注与保留",
+            "工坊回礼生效并通关",
+            "星砂消耗与积存",
+            "拾取与入仓"
+          ],
+          "art": [
+            "背景分离达标",
+            "校准镜头中多数预警清晰"
+          ]
+        },
+        "seeds": [
+          802,
+          819,
+          836,
+          853,
+          870,
+          887
+        ],
+        "wins": 32
+      }
+    },
+    {
+      "no": 4,
+      "name": "两层路线",
+      "d": {
+        "path": "turn",
+        "stance": "chase",
+        "flame": "beacon",
+        "load": "open",
+        "crossing": "relay",
+        "main": "guide",
+        "side": [
+          "counter",
+          "echo"
+        ],
+        "form": "bond",
+        "cycle": "return",
+        "pact": "clean",
+        "story": "promise",
+        "foe": "both",
+        "terrain": "terrace",
+        "signal": "stage",
+        "sky": "dawn",
+        "hero": "courier",
+        "music": "bells",
+        "difficulty": "normal",
+        "lines": {
+          "sender": "夜澜",
+          "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+          "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+          "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+          "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+        }
+      },
+      "source": "自动进化",
+      "at": 1797158703600,
+      "from": 3,
+      "round": 3,
+      "results": {
+        "total": 48,
+        "played": 42,
+        "clears": 42,
+        "passes": 100,
+        "careful": 6,
+        "novice": 6,
+        "spam": 0,
+        "paths": 2,
+        "endings": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "elite": [
+          "guide",
+          "counter",
+          "echo"
+        ],
+        "bonds": 42,
+        "spend": 18,
+        "forge": 18,
+        "returned": 40,
+        "signed": 30,
+        "fulfilled": 25,
+        "joint": 25,
+        "letters": 0,
+        "accepts": 0,
+        "delivered": 0,
+        "starts": 42,
+        "distinct": 10,
+        "damage": 16,
+        "falls": 0,
+        "median": 2233,
+        "frontier": 2,
+        "eye": {
+          "film": {
+            "hits": 1853,
+            "total": 1920,
+            "count": 40,
+            "percent": 97
+          },
+          "readable": 180,
+          "patches": 180,
+          "percent": 100,
+          "tenth": 5.52,
+          "lead": 92,
+          "shots": 4
+        },
+        "proof": {
+          "depth": [
+            "保留终幕玩法",
+            "中途点灯",
+            "追逐落点",
+            "回折连印",
+            "渡灯",
+            "提前连印",
+            "替换终幕玩法",
+            "双重反震",
+            "同种子下时间与收益的取舍",
+            "跨关技能生效"
+          ],
+          "content": [
+            "完成朱弦的委托",
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随",
+            "同伴替身",
+            "定点与横扫交替"
+          ],
+          "level": [
+            "高台星砂",
+            "上下两路均可通关"
+          ],
+          "loop": [
+            "救援与绕行",
+            "铸铃与保留",
+            "继承后再次通关",
+            "押注与保留",
+            "工坊回礼生效并通关",
+            "星砂消耗与积存"
+          ],
+          "art": [
+            "背景分离达标",
+            "校准镜头中多数预警清晰",
+            "暗亮双边"
+          ]
+        },
+        "seeds": [
+          645,
+          662,
+          679,
+          696,
+          713,
+          730
+        ],
+        "wins": 27
+      }
+    },
+    {
+      "no": 3,
+      "name": "玩法深度 × 游戏循环",
+      "d": {
+        "path": "turn",
+        "stance": "chase",
+        "flame": "beacon",
+        "load": "open",
+        "crossing": "relay",
+        "main": "guide",
+        "side": [
+          "counter",
+          "echo"
+        ],
+        "form": "bond",
+        "cycle": "return",
+        "pact": "clean",
+        "story": "promise",
+        "foe": "both",
+        "terrain": "bank",
+        "signal": "stage",
+        "sky": "dawn",
+        "hero": "courier",
+        "music": "bells",
+        "difficulty": "normal",
+        "lines": {
+          "sender": "夜澜",
+          "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+          "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+          "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+          "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+        }
+      },
+      "source": "自动进化",
+      "at": 1797158703300,
+      "from": 2,
+      "round": 2,
+      "results": {
+        "total": 48,
+        "played": 42,
+        "clears": 41,
+        "passes": 98,
+        "careful": 6,
+        "novice": 6,
+        "spam": 0,
+        "paths": 2,
+        "endings": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "elite": [
+          "guide",
+          "counter",
+          "echo"
+        ],
+        "bonds": 41,
+        "spend": 17,
+        "forge": 18,
+        "returned": 40,
+        "signed": 29,
+        "fulfilled": 25,
+        "joint": 25,
+        "letters": 0,
+        "accepts": 0,
+        "delivered": 0,
+        "starts": 41,
+        "distinct": 8,
+        "damage": 27,
+        "falls": 0,
+        "median": 2170,
+        "frontier": 2,
+        "eye": {
+          "film": {
+            "hits": 1853,
+            "total": 1920,
+            "count": 40,
+            "percent": 97
+          },
+          "readable": 180,
+          "patches": 180,
+          "percent": 100,
+          "tenth": 5.52,
+          "lead": 92,
+          "shots": 4
+        },
+        "proof": {
+          "depth": [
+            "保留终幕玩法",
+            "中途点灯",
+            "追逐落点",
+            "回折连印",
+            "渡灯",
+            "提前连印",
+            "双重反震",
+            "替换终幕玩法",
+            "同种子下时间与收益的取舍",
+            "跨关技能生效"
+          ],
+          "content": [
+            "完成朱弦的委托",
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随",
+            "同伴替身",
+            "定点与横扫交替"
+          ],
+          "level": [],
+          "loop": [
+            "救援与绕行",
+            "铸铃与保留",
+            "继承后再次通关",
+            "押注与保留",
+            "工坊回礼生效并通关",
+            "星砂消耗与积存"
+          ],
+          "art": [
+            "背景分离达标",
+            "校准镜头中多数预警清晰",
+            "暗亮双边"
+          ]
+        },
+        "seeds": [
+          488,
+          505,
+          522,
+          539,
+          556,
+          573
+        ],
+        "wins": 25
+      }
+    },
+    {
+      "no": 2,
+      "name": "剧情与生态 × 视觉反馈",
+      "d": {
+        "path": "straight",
+        "stance": "wait",
+        "flame": "free",
+        "load": "open",
+        "crossing": "relay",
+        "main": "guide",
+        "side": [
+          "counter",
+          "echo"
+        ],
+        "form": "basic",
+        "cycle": "simple",
+        "pact": "off",
+        "story": "promise",
+        "foe": "both",
+        "terrain": "bank",
+        "signal": "stage",
+        "sky": "dawn",
+        "hero": "courier",
+        "music": "bells",
+        "difficulty": "normal",
+        "lines": {
+          "sender": "夜澜",
+          "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+          "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+          "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+          "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+        }
+      },
+      "source": "自动进化",
+      "at": 1797158703000,
+      "from": 1,
+      "round": 1,
+      "results": {
+        "total": 48,
+        "played": 42,
+        "clears": 42,
+        "passes": 100,
+        "careful": 6,
+        "novice": 6,
+        "spam": 0,
+        "paths": 2,
+        "endings": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "elite": [
+          "guide",
+          "counter",
+          "echo"
+        ],
+        "bonds": 0,
+        "spend": 0,
+        "forge": 0,
+        "returned": 0,
+        "signed": 0,
+        "fulfilled": 0,
+        "joint": 0,
+        "letters": 0,
+        "accepts": 0,
+        "delivered": 0,
+        "starts": 0,
+        "distinct": 3,
+        "damage": 22,
+        "falls": 0,
+        "median": 1910,
+        "frontier": 0,
+        "eye": {
+          "film": {
+            "hits": 1847,
+            "total": 1920,
+            "count": 40,
+            "percent": 96
+          },
+          "readable": 135,
+          "patches": 135,
+          "percent": 100,
+          "tenth": 5.32,
+          "lead": 92,
+          "shots": 3
+        },
+        "proof": {
+          "depth": [],
+          "content": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随",
+            "同伴替身",
+            "定点与横扫交替"
+          ],
+          "level": [],
+          "loop": [
+            "救援与绕行"
+          ],
+          "art": [
+            "背景分离达标",
+            "校准镜头中多数预警清晰",
+            "暗亮双边"
+          ]
+        },
+        "seeds": [
+          331,
+          348,
+          365,
+          382,
+          399,
+          416
+        ],
+        "wins": 9
+      }
+    },
+    {
+      "no": 1,
+      "name": "首个合成版",
+      "d": {
+        "path": "straight",
+        "stance": "wait",
+        "flame": "free",
+        "load": "open",
+        "crossing": "relay",
+        "main": "guide",
+        "side": [
+          "counter",
+          "echo"
+        ],
+        "form": "basic",
+        "cycle": "simple",
+        "pact": "off",
+        "story": "aid",
+        "foe": "moth",
+        "terrain": "bank",
+        "signal": "plain",
+        "sky": "dawn",
+        "hero": "courier",
+        "music": "bells",
+        "difficulty": "normal",
+        "lines": {
+          "sender": "夜澜",
+          "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+          "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+          "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+          "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+        }
+      },
+      "source": "制作",
+      "at": 1797158702100,
+      "from": 0,
+      "results": {
+        "total": 48,
+        "played": 42,
+        "clears": 42,
+        "passes": 100,
+        "careful": 6,
+        "novice": 6,
+        "spam": 0,
+        "paths": 2,
+        "endings": [
+          "灯火相随",
+          "独行过海"
+        ],
+        "elite": [
+          "guide",
+          "counter",
+          "echo"
+        ],
+        "bonds": 0,
+        "spend": 0,
+        "forge": 0,
+        "returned": 0,
+        "signed": 0,
+        "fulfilled": 0,
+        "joint": 0,
+        "letters": 0,
+        "accepts": 0,
+        "delivered": 0,
+        "starts": 0,
+        "distinct": 2,
+        "damage": 15,
+        "falls": 0,
+        "median": 1933,
+        "frontier": 0,
+        "eye": {
+          "film": {
+            "hits": 39,
+            "total": 1152,
+            "count": 24,
+            "percent": 3
+          },
+          "readable": 28,
+          "patches": 135,
+          "percent": 21,
+          "tenth": 1.3,
+          "lead": 74,
+          "shots": 3
+        },
+        "proof": {
+          "depth": [],
+          "content": [
+            "灯火相随",
+            "独行过海",
+            "同伴替身"
+          ],
+          "level": [],
+          "loop": [
+            "救援与绕行"
+          ],
+          "art": []
+        },
+        "seeds": [
+          174,
+          191,
+          208,
+          225,
+          242,
+          259
+        ],
+        "wins": 4
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "no": 5,
+      "focus": "loop",
+      "from": 5,
+      "agenda": [
+        "loop",
+        "depth",
+        "content",
+        "level"
+      ],
+      "origin": "自动诊断",
+      "diagnosis": "已有 18 局铸铃，40 / 42 局继承再战通关。 当前再战只继承加护，玩家换一条路能否改变首领战与结局？",
+      "candidates": [
+        {
+          "name": "当前版",
+          "why": "同场景对照，不改设计。",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "seal",
+            "crossing": "fork",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "terrace",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 4,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 21,
+            "signed": 15,
+            "fulfilled": 12,
+            "joint": 12,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 7,
+            "damage": 11,
+            "falls": 0,
+            "median": 2078,
+            "frontier": 1,
+            "eye": {
+              "film": {
+                "hits": 2253,
+                "total": 2304,
+                "count": 48,
+                "percent": 98
+              },
+              "readable": 225,
+              "patches": 225,
+              "percent": 100,
+              "tenth": 4.27,
+              "lead": 92,
+              "shots": 5
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "分批入仓",
+                "渡灯",
+                "提前连印",
+                "替换终幕玩法",
+                "远程入仓",
+                "双重反震",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效",
+                "渡口可切换过关机制"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [
+                "星港与栈道均可通关",
+                "高台星砂",
+                "上下两路均可通关"
+              ],
+              "loop": [
+                "救援与绕行",
+                "星港加赠与栈道护幕",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存",
+                "拾取与入仓"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              897,
+              914,
+              931
+            ],
+            "wins": 32
+          },
+          "benefit": [],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "双岸来信 · 跨局选路",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "seal",
+            "crossing": "letters",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "terrace",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "上局的渡口选择被带入再战。救下阿璃并换岸后可接信，用另一套玩法迎战首领。保留原来的决定，分别复验接信与留信的后果。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 4,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "双岸来信"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 21,
+            "signed": 15,
+            "fulfilled": 12,
+            "joint": 12,
+            "letters": 9,
+            "accepts": 6,
+            "delivered": 6,
+            "starts": 21,
+            "distinct": 7,
+            "damage": 11,
+            "falls": 0,
+            "median": 2078,
+            "frontier": 1,
+            "eye": {
+              "film": {
+                "hits": 2253,
+                "total": 2304,
+                "count": 48,
+                "percent": 98
+              },
+              "readable": 225,
+              "patches": 225,
+              "percent": 100,
+              "tenth": 4.27,
+              "lead": 92,
+              "shots": 5
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "分批入仓",
+                "渡灯",
+                "提前连印",
+                "替换终幕玩法",
+                "远程入仓",
+                "双重反震",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效",
+                "渡口可切换过关机制",
+                "送信改变首领战玩法"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "双岸来信",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [
+                "星港与栈道均可通关",
+                "高台星砂",
+                "上下两路均可通关"
+              ],
+              "loop": [
+                "救援与绕行",
+                "星港加赠与栈道护幕",
+                "铸铃与保留",
+                "继承后再次通关",
+                "跨局换岸后送信或留信",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存",
+                "拾取与入仓"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              897,
+              914,
+              931
+            ],
+            "wins": 35
+          },
+          "benefit": [
+            "depth",
+            "loop",
+            "content"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "游戏循环 × 关卡路线",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "seal",
+            "crossing": "fork",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "isles",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "比较铸铃、押注与留存，确认继承奖励能带进下一局并再次通关。把额外收益放在高处，让主线通行和额外探索都有代价。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 4,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 21,
+            "signed": 15,
+            "fulfilled": 15,
+            "joint": 15,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 7,
+            "damage": 13,
+            "falls": 0,
+            "median": 2123,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 2253,
+                "total": 2304,
+                "count": 48,
+                "percent": 98
+              },
+              "readable": 225,
+              "patches": 225,
+              "percent": 100,
+              "tenth": 4.27,
+              "lead": 92,
+              "shots": 5
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "分批入仓",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "替换终幕玩法",
+                "远程入仓",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效",
+                "渡口可切换过关机制"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [
+                "星港与栈道均可通关",
+                "高台星砂",
+                "断桥无坠落"
+              ],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存",
+                "拾取与入仓"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              897,
+              914,
+              931
+            ],
+            "wins": 31
+          },
+          "benefit": [],
+          "loss": [
+            "loop"
+          ],
+          "blocked": [
+            "游戏循环证据减少",
+            "未验证出新增收益"
+          ]
+        }
+      ],
+      "best": 1,
+      "check": [
+        {
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 4,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo",
+            "salvage"
+          ],
+          "bonds": 42,
+          "spend": 18,
+          "forge": 18,
+          "returned": 40,
+          "signed": 30,
+          "fulfilled": 24,
+          "joint": 24,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 42,
+          "distinct": 9,
+          "damage": 24,
+          "falls": 0,
+          "median": 2061,
+          "frontier": 2,
+          "eye": {
+            "film": {
+              "hits": 2218,
+              "total": 2304,
+              "count": 48,
+              "percent": 96
+            },
+            "readable": 225,
+            "patches": 225,
+            "percent": 100,
+            "tenth": 4.67,
+            "lead": 92,
+            "shots": 5
+          },
+          "proof": {
+            "depth": [
+              "保留终幕玩法",
+              "中途点灯",
+              "追逐落点",
+              "回折连印",
+              "分批入仓",
+              "渡灯",
+              "提前连印",
+              "双重反震",
+              "替换终幕玩法",
+              "远程入仓",
+              "同种子下时间与收益的取舍",
+              "跨关技能生效",
+              "渡口可切换过关机制"
+            ],
+            "content": [
+              "完成朱弦的委托",
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [
+              "星港与栈道均可通关",
+              "高台星砂",
+              "上下两路均可通关"
+            ],
+            "loop": [
+              "救援与绕行",
+              "星港加赠与栈道护幕",
+              "铸铃与保留",
+              "继承后再次通关",
+              "押注与保留",
+              "工坊回礼生效并通关",
+              "星砂消耗与积存",
+              "拾取与入仓"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰"
+            ]
+          },
+          "seeds": [
+            959,
+            976,
+            993,
+            1010,
+            1027,
+            1044
+          ],
+          "wins": 32
+        },
+        {
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 4,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随",
+            "双岸来信"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo",
+            "salvage"
+          ],
+          "bonds": 42,
+          "spend": 18,
+          "forge": 18,
+          "returned": 40,
+          "signed": 30,
+          "fulfilled": 24,
+          "joint": 24,
+          "letters": 18,
+          "accepts": 12,
+          "delivered": 12,
+          "starts": 42,
+          "distinct": 9,
+          "damage": 24,
+          "falls": 0,
+          "median": 2061,
+          "frontier": 2,
+          "eye": {
+            "film": {
+              "hits": 2218,
+              "total": 2304,
+              "count": 48,
+              "percent": 96
+            },
+            "readable": 225,
+            "patches": 225,
+            "percent": 100,
+            "tenth": 4.67,
+            "lead": 92,
+            "shots": 5
+          },
+          "proof": {
+            "depth": [
+              "保留终幕玩法",
+              "中途点灯",
+              "追逐落点",
+              "回折连印",
+              "分批入仓",
+              "渡灯",
+              "提前连印",
+              "双重反震",
+              "替换终幕玩法",
+              "远程入仓",
+              "同种子下时间与收益的取舍",
+              "跨关技能生效",
+              "渡口可切换过关机制",
+              "送信改变首领战玩法"
+            ],
+            "content": [
+              "完成朱弦的委托",
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "双岸来信",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [
+              "星港与栈道均可通关",
+              "高台星砂",
+              "上下两路均可通关"
+            ],
+            "loop": [
+              "救援与绕行",
+              "星港加赠与栈道护幕",
+              "铸铃与保留",
+              "继承后再次通关",
+              "跨局换岸后送信或留信",
+              "押注与保留",
+              "工坊回礼生效并通关",
+              "星砂消耗与积存",
+              "拾取与入仓"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰"
+            ]
+          },
+          "seeds": [
+            959,
+            976,
+            993,
+            1010,
+            1027,
+            1044
+          ],
+          "wins": 35
+        }
+      ],
+      "sessions": 0,
+      "broken": 0,
+      "gate": "ready",
+      "tests": 341,
+      "targets": [
+        "mix",
+        "map",
+        "narrative",
+        "visual",
+        "sound",
+        "quest",
+        "enemies"
+      ],
+      "reason": "玩法深度、游戏循环、剧情与生态通过独立场景复验。",
+      "proof": {
+        "ok": true,
+        "runs": 26,
+        "clears": 14,
+        "trivial": 0,
+        "story": [
+          "鲸鸣归海",
+          "双岸来信",
+          "独行过海",
+          "灯火相随"
+        ],
+        "reachable": 7,
+        "problems": [],
+        "proofs": [
+          "keeper/17/1doxe0v",
+          "return/keeper/114/1rp8aw9",
+          "trader/17/16oo41e",
+          "saver/17/16jcynx",
+          "return/saver/114/5hctmg",
+          "artist/17/4qy4g2",
+          "return/artist/114/13pngtq",
+          "keeper/59/4jyjkd",
+          "return/keeper/156/1f2ivm7",
+          "trader/59/1rfynen",
+          "saver/59/18idh50",
+          "return/saver/156/qhcu9u",
+          "artist/59/eyi5mj",
+          "return/artist/156/1tl1j1i"
+        ]
+      },
+      "accepted": 6
+    },
+    {
+      "no": 4,
+      "focus": "depth",
+      "from": 4,
+      "agenda": [
+        "depth",
+        "level"
+      ],
+      "origin": "自动诊断",
+      "diagnosis": "已验证 3 套玩法，10 种实际通关组合。 备选的拾星撤离可试接主线。",
+      "candidates": [
+        {
+          "name": "当前版",
+          "why": "同场景对照，不改设计。",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "terrace",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 20,
+            "passes": 95,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 20,
+            "spend": 8,
+            "forge": 9,
+            "returned": 20,
+            "signed": 14,
+            "fulfilled": 14,
+            "joint": 14,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 20,
+            "distinct": 9,
+            "damage": 15,
+            "falls": 0,
+            "median": 2345,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "替换终幕玩法",
+                "双重反震",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [
+                "高台星砂",
+                "上下两路均可通关"
+              ],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              740,
+              757,
+              774
+            ],
+            "wins": 26
+          },
+          "benefit": [],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "试接拾星撤离",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "terrace",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "将备选原型排入章节，保留原来的主玩法。复验现有结局、动作、连技和慢反应路线。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 20,
+            "passes": 95,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "bonds": 20,
+            "spend": 8,
+            "forge": 9,
+            "returned": 20,
+            "signed": 14,
+            "fulfilled": 12,
+            "joint": 12,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 20,
+            "distinct": 8,
+            "damage": 23,
+            "falls": 0,
+            "median": 2248,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "替换终幕玩法",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [
+                "高台星砂",
+                "上下两路均可通关"
+              ],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存",
+                "拾取与入仓"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              740,
+              757,
+              774
+            ],
+            "wins": 27
+          },
+          "benefit": [
+            "loop"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "拾星与跨关传承",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "seal",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "terrace",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "让原型加入接力链，检验是否出现可复现的操作取舍。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 21,
+            "signed": 15,
+            "fulfilled": 13,
+            "joint": 13,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 9,
+            "damage": 15,
+            "falls": 0,
+            "median": 2019,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "分批入仓",
+                "渡灯",
+                "提前连印",
+                "远程入仓",
+                "双重反震",
+                "替换终幕玩法",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [
+                "高台星砂",
+                "上下两路均可通关"
+              ],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存",
+                "拾取与入仓"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              740,
+              757,
+              774
+            ],
+            "wins": 29
+          },
+          "benefit": [
+            "depth",
+            "loop"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "渡口分岔 · 星落港",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "seal",
+            "crossing": "fork",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "terrace",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "让玩家在栈道和星港之间选路。采用不同的通关机制，分别换取终幕护幕或高台星砂。核对两路的通关输入、委托结果和终幕回报。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 4,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo",
+              "salvage"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 21,
+            "signed": 15,
+            "fulfilled": 12,
+            "joint": 12,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 9,
+            "damage": 14,
+            "falls": 0,
+            "median": 2021,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 2253,
+                "total": 2304,
+                "count": 48,
+                "percent": 98
+              },
+              "readable": 225,
+              "patches": 225,
+              "percent": 100,
+              "tenth": 4.27,
+              "lead": 92,
+              "shots": 5
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "分批入仓",
+                "渡灯",
+                "提前连印",
+                "替换终幕玩法",
+                "远程入仓",
+                "双重反震",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效",
+                "渡口可切换过关机制"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [
+                "星港与栈道均可通关",
+                "高台星砂",
+                "上下两路均可通关"
+              ],
+              "loop": [
+                "救援与绕行",
+                "星港加赠与栈道护幕",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存",
+                "拾取与入仓"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              740,
+              757,
+              774
+            ],
+            "wins": 32
+          },
+          "benefit": [
+            "depth",
+            "loop",
+            "level"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "玩法深度 × 关卡路线",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "isles",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "检验连技、关卡变式与终幕换手能否产生不同解法。把额外收益放在高处，让主线通行和额外探索都有代价。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 20,
+            "passes": 95,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 20,
+            "spend": 8,
+            "forge": 9,
+            "returned": 20,
+            "signed": 14,
+            "fulfilled": 14,
+            "joint": 14,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 20,
+            "distinct": 7,
+            "damage": 15,
+            "falls": 0,
+            "median": 2100,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "替换终幕玩法",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [
+                "高台星砂",
+                "断桥无坠落"
+              ],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              740,
+              757,
+              774
+            ],
+            "wins": 26
+          },
+          "benefit": [],
+          "loss": [],
+          "blocked": [
+            "未验证出新增收益"
+          ]
+        }
+      ],
+      "best": 3,
+      "check": [
+        {
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 42,
+          "spend": 18,
+          "forge": 18,
+          "returned": 41,
+          "signed": 30,
+          "fulfilled": 26,
+          "joint": 26,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 42,
+          "distinct": 11,
+          "damage": 20,
+          "falls": 0,
+          "median": 2233,
+          "frontier": 2,
+          "eye": {
+            "film": {
+              "hits": 1853,
+              "total": 1920,
+              "count": 40,
+              "percent": 97
+            },
+            "readable": 180,
+            "patches": 180,
+            "percent": 100,
+            "tenth": 5.52,
+            "lead": 92,
+            "shots": 4
+          },
+          "proof": {
+            "depth": [
+              "保留终幕玩法",
+              "中途点灯",
+              "追逐落点",
+              "回折连印",
+              "渡灯",
+              "提前连印",
+              "替换终幕玩法",
+              "双重反震",
+              "同种子下时间与收益的取舍",
+              "跨关技能生效"
+            ],
+            "content": [
+              "完成朱弦的委托",
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [
+              "高台星砂",
+              "上下两路均可通关"
+            ],
+            "loop": [
+              "救援与绕行",
+              "铸铃与保留",
+              "继承后再次通关",
+              "押注与保留",
+              "工坊回礼生效并通关",
+              "星砂消耗与积存"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            802,
+            819,
+            836,
+            853,
+            870,
+            887
+          ],
+          "wins": 27
+        },
+        {
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 4,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo",
+            "salvage"
+          ],
+          "bonds": 42,
+          "spend": 18,
+          "forge": 18,
+          "returned": 40,
+          "signed": 30,
+          "fulfilled": 24,
+          "joint": 24,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 42,
+          "distinct": 9,
+          "damage": 23,
+          "falls": 0,
+          "median": 2063,
+          "frontier": 2,
+          "eye": {
+            "film": {
+              "hits": 2218,
+              "total": 2304,
+              "count": 48,
+              "percent": 96
+            },
+            "readable": 225,
+            "patches": 225,
+            "percent": 100,
+            "tenth": 4.67,
+            "lead": 92,
+            "shots": 5
+          },
+          "proof": {
+            "depth": [
+              "保留终幕玩法",
+              "中途点灯",
+              "追逐落点",
+              "回折连印",
+              "分批入仓",
+              "渡灯",
+              "提前连印",
+              "替换终幕玩法",
+              "远程入仓",
+              "双重反震",
+              "同种子下时间与收益的取舍",
+              "跨关技能生效",
+              "渡口可切换过关机制"
+            ],
+            "content": [
+              "完成朱弦的委托",
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [
+              "星港与栈道均可通关",
+              "高台星砂",
+              "上下两路均可通关"
+            ],
+            "loop": [
+              "救援与绕行",
+              "星港加赠与栈道护幕",
+              "铸铃与保留",
+              "继承后再次通关",
+              "押注与保留",
+              "工坊回礼生效并通关",
+              "星砂消耗与积存",
+              "拾取与入仓"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰"
+            ]
+          },
+          "seeds": [
+            802,
+            819,
+            836,
+            853,
+            870,
+            887
+          ],
+          "wins": 32
+        }
+      ],
+      "sessions": 0,
+      "broken": 0,
+      "gate": "ready",
+      "tests": 422,
+      "targets": [
+        "mix",
+        "map",
+        "narrative",
+        "visual",
+        "sound",
+        "quest",
+        "enemies",
+        "salvage"
+      ],
+      "reason": "玩法深度、游戏循环、关卡路线通过独立场景复验。",
+      "proof": {
+        "ok": true,
+        "runs": 20,
+        "clears": 8,
+        "trivial": 0,
+        "story": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "reachable": 7,
+        "problems": [],
+        "proofs": [
+          "keeper/17/1doxe0v",
+          "trader/17/16oo41e",
+          "saver/17/16jcynx",
+          "artist/17/4qy4g2",
+          "keeper/59/4jyjkd",
+          "trader/59/1rfynen",
+          "saver/59/18idh50",
+          "artist/59/eyi5mj"
+        ]
+      },
+      "accepted": 5
+    },
+    {
+      "no": 3,
+      "focus": "level",
+      "from": 3,
+      "agenda": [
+        "level"
+      ],
+      "origin": "自动诊断",
+      "diagnosis": "已证实 0 项路线特征，累计坠落 0 次。",
+      "candidates": [
+        {
+          "name": "当前版",
+          "why": "同场景对照，不改设计。",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 21,
+            "signed": 15,
+            "fulfilled": 15,
+            "joint": 15,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 7,
+            "damage": 9,
+            "falls": 0,
+            "median": 2162,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "替换终幕玩法",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              583,
+              600,
+              617
+            ],
+            "wins": 24
+          },
+          "benefit": [],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "两层路线",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "terrace",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "把额外收益放在高处，让主线通行和额外探索都有代价。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 20,
+            "signed": 15,
+            "fulfilled": 14,
+            "joint": 14,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 8,
+            "damage": 7,
+            "falls": 0,
+            "median": 2241,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "替换终幕玩法",
+                "双重反震",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [
+                "高台星砂",
+                "上下两路均可通关"
+              ],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              583,
+              600,
+              617
+            ],
+            "wins": 26
+          },
+          "benefit": [
+            "level"
+          ],
+          "loss": [],
+          "blocked": []
+        }
+      ],
+      "best": 1,
+      "check": [
+        {
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 42,
+          "spend": 18,
+          "forge": 18,
+          "returned": 42,
+          "signed": 30,
+          "fulfilled": 25,
+          "joint": 25,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 42,
+          "distinct": 8,
+          "damage": 28,
+          "falls": 0,
+          "median": 2248,
+          "frontier": 2,
+          "eye": {
+            "film": {
+              "hits": 1853,
+              "total": 1920,
+              "count": 40,
+              "percent": 97
+            },
+            "readable": 180,
+            "patches": 180,
+            "percent": 100,
+            "tenth": 5.52,
+            "lead": 92,
+            "shots": 4
+          },
+          "proof": {
+            "depth": [
+              "保留终幕玩法",
+              "中途点灯",
+              "追逐落点",
+              "回折连印",
+              "渡灯",
+              "提前连印",
+              "双重反震",
+              "替换终幕玩法",
+              "同种子下时间与收益的取舍",
+              "跨关技能生效"
+            ],
+            "content": [
+              "完成朱弦的委托",
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [],
+            "loop": [
+              "救援与绕行",
+              "铸铃与保留",
+              "继承后再次通关",
+              "押注与保留",
+              "工坊回礼生效并通关",
+              "星砂消耗与积存"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            645,
+            662,
+            679,
+            696,
+            713,
+            730
+          ],
+          "wins": 25
+        },
+        {
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 42,
+          "spend": 18,
+          "forge": 18,
+          "returned": 40,
+          "signed": 30,
+          "fulfilled": 25,
+          "joint": 25,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 42,
+          "distinct": 10,
+          "damage": 16,
+          "falls": 0,
+          "median": 2233,
+          "frontier": 2,
+          "eye": {
+            "film": {
+              "hits": 1853,
+              "total": 1920,
+              "count": 40,
+              "percent": 97
+            },
+            "readable": 180,
+            "patches": 180,
+            "percent": 100,
+            "tenth": 5.52,
+            "lead": 92,
+            "shots": 4
+          },
+          "proof": {
+            "depth": [
+              "保留终幕玩法",
+              "中途点灯",
+              "追逐落点",
+              "回折连印",
+              "渡灯",
+              "提前连印",
+              "替换终幕玩法",
+              "双重反震",
+              "同种子下时间与收益的取舍",
+              "跨关技能生效"
+            ],
+            "content": [
+              "完成朱弦的委托",
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [
+              "高台星砂",
+              "上下两路均可通关"
+            ],
+            "loop": [
+              "救援与绕行",
+              "铸铃与保留",
+              "继承后再次通关",
+              "押注与保留",
+              "工坊回礼生效并通关",
+              "星砂消耗与积存"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            645,
+            662,
+            679,
+            696,
+            713,
+            730
+          ],
+          "wins": 27
+        }
+      ],
+      "sessions": 0,
+      "broken": 0,
+      "gate": "ready",
+      "tests": 290,
+      "targets": [
+        "map",
+        "guide",
+        "counter",
+        "echo",
+        "salvage"
+      ],
+      "reason": "关卡路线通过独立场景复验。",
+      "proof": {
+        "ok": true,
+        "runs": 20,
+        "clears": 8,
+        "trivial": 0,
+        "story": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "reachable": 6,
+        "problems": [],
+        "proofs": [
+          "keeper/17/r5u9rc",
+          "trader/17/186l8mv",
+          "saver/17/uj9bwa",
+          "artist/17/1hustvs",
+          "keeper/59/hkgqbp",
+          "trader/59/15niy1r",
+          "saver/59/1jju719",
+          "artist/59/1axukpy"
+        ]
+      },
+      "accepted": 4
+    },
+    {
+      "no": 2,
+      "focus": "depth",
+      "from": 2,
+      "agenda": [
+        "depth",
+        "loop"
+      ],
+      "origin": "自动诊断",
+      "diagnosis": "现有脚本尚未证明快慢打法之间存在收益取舍。",
+      "candidates": [
+        {
+          "name": "当前版",
+          "why": "同场景对照，不改设计。",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 3,
+            "damage": 6,
+            "falls": 0,
+            "median": 1913,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 1880,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 8
+          },
+          "benefit": [],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "玩法深度 · 局部",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "link",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "检验连技、关卡变式与终幕换手能否产生不同解法。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 9,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 6,
+            "damage": 2,
+            "falls": 0,
+            "median": 1585,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1880,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "同种子下时间与收益的取舍"
+              ],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 13
+          },
+          "benefit": [
+            "depth",
+            "loop"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "连技与接力",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "bond",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "检验连技、关卡变式与终幕换手能否产生不同解法。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 6,
+            "damage": 10,
+            "falls": 0,
+            "median": 2095,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1880,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "替换终幕玩法",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效"
+              ],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 19
+          },
+          "benefit": [
+            "depth",
+            "loop"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "玩法深度 × 游戏循环",
+          "d": {
+            "path": "turn",
+            "stance": "chase",
+            "flame": "beacon",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "bond",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "检验连技、关卡变式与终幕换手能否产生不同解法。比较铸铃、押注与留存，确认继承奖励能带进下一局并再次通关。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 21,
+            "spend": 9,
+            "forge": 9,
+            "returned": 21,
+            "signed": 15,
+            "fulfilled": 12,
+            "joint": 12,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 7,
+            "damage": 14,
+            "falls": 0,
+            "median": 2131,
+            "frontier": 2,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [
+                "保留终幕玩法",
+                "中途点灯",
+                "追逐落点",
+                "回折连印",
+                "渡灯",
+                "提前连印",
+                "双重反震",
+                "替换终幕玩法",
+                "同种子下时间与收益的取舍",
+                "跨关技能生效"
+              ],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关",
+                "星砂消耗与积存"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 24
+          },
+          "benefit": [
+            "depth",
+            "loop",
+            "content"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "铸铃与继承",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "return",
+            "pact": "clean",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "比较铸铃、押注与留存，确认继承奖励能带进下一局并再次通关。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 9,
+            "returned": 21,
+            "signed": 15,
+            "fulfilled": 14,
+            "joint": 14,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 21,
+            "distinct": 6,
+            "damage": 4,
+            "falls": 0,
+            "median": 1857,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 1886,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 180,
+              "patches": 180,
+              "percent": 100,
+              "tenth": 4.36,
+              "lead": 92,
+              "shots": 4
+            },
+            "proof": {
+              "depth": [],
+              "content": [
+                "完成朱弦的委托",
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行",
+                "铸铃与保留",
+                "继承后再次通关",
+                "押注与保留",
+                "工坊回礼生效并通关"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              426,
+              443,
+              460
+            ],
+            "wins": 13
+          },
+          "benefit": [
+            "loop",
+            "content"
+          ],
+          "loss": [],
+          "blocked": []
+        }
+      ],
+      "best": 3,
+      "check": [
+        {
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 0,
+          "spend": 0,
+          "forge": 0,
+          "returned": 0,
+          "signed": 0,
+          "fulfilled": 0,
+          "joint": 0,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 0,
+          "distinct": 3,
+          "damage": 22,
+          "falls": 0,
+          "median": 1929,
+          "frontier": 0,
+          "eye": {
+            "film": {
+              "hits": 1847,
+              "total": 1920,
+              "count": 40,
+              "percent": 96
+            },
+            "readable": 135,
+            "patches": 135,
+            "percent": 100,
+            "tenth": 5.32,
+            "lead": 92,
+            "shots": 3
+          },
+          "proof": {
+            "depth": [],
+            "content": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [],
+            "loop": [
+              "救援与绕行"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            488,
+            505,
+            522,
+            539,
+            556,
+            573
+          ],
+          "wins": 9
+        },
+        {
+          "total": 48,
+          "played": 42,
+          "clears": 41,
+          "passes": 98,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 41,
+          "spend": 17,
+          "forge": 18,
+          "returned": 40,
+          "signed": 29,
+          "fulfilled": 25,
+          "joint": 25,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 41,
+          "distinct": 8,
+          "damage": 27,
+          "falls": 0,
+          "median": 2170,
+          "frontier": 2,
+          "eye": {
+            "film": {
+              "hits": 1853,
+              "total": 1920,
+              "count": 40,
+              "percent": 97
+            },
+            "readable": 180,
+            "patches": 180,
+            "percent": 100,
+            "tenth": 5.52,
+            "lead": 92,
+            "shots": 4
+          },
+          "proof": {
+            "depth": [
+              "保留终幕玩法",
+              "中途点灯",
+              "追逐落点",
+              "回折连印",
+              "渡灯",
+              "提前连印",
+              "双重反震",
+              "替换终幕玩法",
+              "同种子下时间与收益的取舍",
+              "跨关技能生效"
+            ],
+            "content": [
+              "完成朱弦的委托",
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [],
+            "loop": [
+              "救援与绕行",
+              "铸铃与保留",
+              "继承后再次通关",
+              "押注与保留",
+              "工坊回礼生效并通关",
+              "星砂消耗与积存"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            488,
+            505,
+            522,
+            539,
+            556,
+            573
+          ],
+          "wins": 25
+        }
+      ],
+      "sessions": 0,
+      "broken": 0,
+      "gate": "ready",
+      "tests": 319,
+      "targets": [
+        "echo",
+        "counter",
+        "guide",
+        "mix",
+        "quest",
+        "cast",
+        "visual"
+      ],
+      "reason": "玩法深度、游戏循环、剧情与生态通过独立场景复验。",
+      "proof": {
+        "ok": true,
+        "runs": 20,
+        "clears": 8,
+        "trivial": 0,
+        "story": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "reachable": 6,
+        "problems": [],
+        "proofs": [
+          "keeper/17/vlxljv",
+          "trader/17/cw8y3m",
+          "saver/17/bg5vli",
+          "artist/17/oebu4q",
+          "keeper/59/1blxsa1",
+          "trader/59/1ep24z2",
+          "saver/59/1d4akos",
+          "artist/59/865c7u"
+        ]
+      },
+      "accepted": 3
+    },
+    {
+      "no": 1,
+      "focus": "content",
+      "from": 1,
+      "agenda": [
+        "content",
+        "art"
+      ],
+      "origin": "需求",
+      "diagnosis": "已有 2 个结局，2 条章节路径。",
+      "candidates": [
+        {
+          "name": "当前版",
+          "why": "同场景对照，不改设计。",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "aid",
+            "foe": "moth",
+            "terrain": "bank",
+            "signal": "plain",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "灯火相随",
+              "独行过海"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 2,
+            "damage": 7,
+            "falls": 0,
+            "median": 1956,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 32,
+                "total": 1152,
+                "count": 24,
+                "percent": 3
+              },
+              "readable": 35,
+              "patches": 135,
+              "percent": 26,
+              "tenth": 1.1,
+              "lead": 74,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [],
+              "content": [
+                "灯火相随",
+                "独行过海",
+                "同伴替身"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": []
+            },
+            "seeds": [
+              269,
+              286,
+              303
+            ],
+            "wins": 4
+          },
+          "benefit": [],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "救援与约定",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "plain",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "给同伴一条可错过的救援线，核对两类小怪和不同结局。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 3,
+            "damage": 7,
+            "falls": 0,
+            "median": 1957,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 72,
+                "total": 1920,
+                "count": 40,
+                "percent": 4
+              },
+              "readable": 35,
+              "patches": 135,
+              "percent": 26,
+              "tenth": 1.1,
+              "lead": 74,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": []
+            },
+            "seeds": [
+              269,
+              286,
+              303
+            ],
+            "wins": 6
+          },
+          "benefit": [
+            "content"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "剧情与生态 × 视觉反馈",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "promise",
+            "foe": "both",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "给同伴一条可错过的救援线，核对两类小怪和不同结局。为相近底色补双边提示、形状和提前预警，在固定实机镜头中核对轮廓遮挡。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 3,
+            "damage": 7,
+            "falls": 0,
+            "median": 1957,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 1880,
+                "total": 1920,
+                "count": 40,
+                "percent": 98
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [],
+              "content": [
+                "鲸鸣归海",
+                "独行过海",
+                "灯火相随",
+                "同伴替身",
+                "定点与横扫交替"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              269,
+              286,
+              303
+            ],
+            "wins": 8
+          },
+          "benefit": [
+            "content",
+            "art"
+          ],
+          "loss": [],
+          "blocked": []
+        },
+        {
+          "name": "焦点与预警",
+          "d": {
+            "path": "straight",
+            "stance": "wait",
+            "flame": "free",
+            "load": "open",
+            "crossing": "relay",
+            "main": "guide",
+            "side": [
+              "counter",
+              "echo"
+            ],
+            "form": "basic",
+            "cycle": "simple",
+            "pact": "off",
+            "story": "aid",
+            "foe": "moth",
+            "terrain": "bank",
+            "signal": "stage",
+            "sky": "dawn",
+            "hero": "courier",
+            "music": "bells",
+            "difficulty": "normal",
+            "lines": {
+              "sender": "夜澜",
+              "smith": "这炉火只能亮到潮来。要我把星砂铸进铃里，还是留给鲸？",
+              "ask": "阿璃还在桥下。你听，那盏灯敲了三声。能带它回来吗？",
+              "reason": "那不是潮水，是一头鲸在敲门。灯里有它从前的名字。",
+              "farewell": "我们把名字还给了海。后来每到潮起，阿璃都会飞回桥头等你。"
+            }
+          },
+          "why": "为相近底色补双边提示、形状和提前预警，在固定实机镜头中核对轮廓遮挡。",
+          "sample": {
+            "total": 24,
+            "played": 21,
+            "clears": 21,
+            "passes": 100,
+            "careful": 3,
+            "novice": 3,
+            "spam": 0,
+            "paths": 2,
+            "endings": [
+              "灯火相随",
+              "独行过海"
+            ],
+            "elite": [
+              "guide",
+              "counter",
+              "echo"
+            ],
+            "bonds": 0,
+            "spend": 0,
+            "forge": 0,
+            "returned": 0,
+            "signed": 0,
+            "fulfilled": 0,
+            "joint": 0,
+            "letters": 0,
+            "accepts": 0,
+            "delivered": 0,
+            "starts": 0,
+            "distinct": 2,
+            "damage": 7,
+            "falls": 0,
+            "median": 1956,
+            "frontier": 0,
+            "eye": {
+              "film": {
+                "hits": 1138,
+                "total": 1152,
+                "count": 24,
+                "percent": 99
+              },
+              "readable": 135,
+              "patches": 135,
+              "percent": 100,
+              "tenth": 4.2,
+              "lead": 92,
+              "shots": 3
+            },
+            "proof": {
+              "depth": [],
+              "content": [
+                "灯火相随",
+                "独行过海",
+                "同伴替身"
+              ],
+              "level": [],
+              "loop": [
+                "救援与绕行"
+              ],
+              "art": [
+                "背景分离达标",
+                "校准镜头中多数预警清晰"
+              ]
+            },
+            "seeds": [
+              269,
+              286,
+              303
+            ],
+            "wins": 6
+          },
+          "benefit": [
+            "art"
+          ],
+          "loss": [],
+          "blocked": []
+        }
+      ],
+      "best": 2,
+      "check": [
+        {
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "灯火相随",
+            "独行过海"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 0,
+          "spend": 0,
+          "forge": 0,
+          "returned": 0,
+          "signed": 0,
+          "fulfilled": 0,
+          "joint": 0,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 0,
+          "distinct": 2,
+          "damage": 22,
+          "falls": 0,
+          "median": 1909,
+          "frontier": 0,
+          "eye": {
+            "film": {
+              "hits": 39,
+              "total": 1152,
+              "count": 24,
+              "percent": 3
+            },
+            "readable": 28,
+            "patches": 135,
+            "percent": 21,
+            "tenth": 1.3,
+            "lead": 74,
+            "shots": 3
+          },
+          "proof": {
+            "depth": [],
+            "content": [
+              "灯火相随",
+              "独行过海",
+              "同伴替身"
+            ],
+            "level": [],
+            "loop": [
+              "救援与绕行"
+            ],
+            "art": []
+          },
+          "seeds": [
+            331,
+            348,
+            365,
+            382,
+            399,
+            416
+          ],
+          "wins": 4
+        },
+        {
+          "total": 48,
+          "played": 42,
+          "clears": 42,
+          "passes": 100,
+          "careful": 6,
+          "novice": 6,
+          "spam": 0,
+          "paths": 2,
+          "endings": [
+            "鲸鸣归海",
+            "独行过海",
+            "灯火相随"
+          ],
+          "elite": [
+            "guide",
+            "counter",
+            "echo"
+          ],
+          "bonds": 0,
+          "spend": 0,
+          "forge": 0,
+          "returned": 0,
+          "signed": 0,
+          "fulfilled": 0,
+          "joint": 0,
+          "letters": 0,
+          "accepts": 0,
+          "delivered": 0,
+          "starts": 0,
+          "distinct": 3,
+          "damage": 22,
+          "falls": 0,
+          "median": 1910,
+          "frontier": 0,
+          "eye": {
+            "film": {
+              "hits": 1847,
+              "total": 1920,
+              "count": 40,
+              "percent": 96
+            },
+            "readable": 135,
+            "patches": 135,
+            "percent": 100,
+            "tenth": 5.32,
+            "lead": 92,
+            "shots": 3
+          },
+          "proof": {
+            "depth": [],
+            "content": [
+              "鲸鸣归海",
+              "独行过海",
+              "灯火相随",
+              "同伴替身",
+              "定点与横扫交替"
+            ],
+            "level": [],
+            "loop": [
+              "救援与绕行"
+            ],
+            "art": [
+              "背景分离达标",
+              "校准镜头中多数预警清晰",
+              "暗亮双边"
+            ]
+          },
+          "seeds": [
+            331,
+            348,
+            365,
+            382,
+            399,
+            416
+          ],
+          "wins": 9
+        }
+      ],
+      "sessions": 0,
+      "broken": 0,
+      "gate": "ready",
+      "tests": 212,
+      "targets": [
+        "narrative",
+        "cast",
+        "enemies",
+        "guide",
+        "counter",
+        "echo",
+        "salvage",
+        "visual",
+        "sound"
+      ],
+      "reason": "剧情与生态、视觉反馈通过独立场景复验。",
+      "proof": {
+        "ok": true,
+        "runs": 20,
+        "clears": 8,
+        "trivial": 0,
+        "story": [
+          "鲸鸣归海",
+          "独行过海",
+          "灯火相随"
+        ],
+        "reachable": 6,
+        "problems": [],
+        "proofs": [
+          "keeper/17/120odvj",
+          "trader/17/enffp2",
+          "saver/17/e5dkcz",
+          "artist/17/12vjsn9",
+          "keeper/59/1hh9t9j",
+          "trader/59/d33myc",
+          "saver/59/1v3ow2j",
+          "artist/59/1ebxwnj"
+        ]
+      },
+      "accepted": 2
+    }
+  ],
+  "observed": [],
+  "avoid": [],
+  "stopped": "已完成 5 轮独立复验。"
+}

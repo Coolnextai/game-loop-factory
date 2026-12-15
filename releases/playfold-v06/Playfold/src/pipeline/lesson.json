@@ -1,0 +1,215 @@
+{
+  "courses": "individual",
+  "derived": true,
+  "brief": "做一款《追风信使》，落地蓄能，空中再按空格发力。请为三种不同的动作分别设计风环，学会后在横版冒险里也能用。",
+  "seed": 3994,
+  "intent": {
+    "set": {
+      "source": "land"
+    },
+    "avoid": [],
+    "pace": "standard"
+  },
+  "generation": 1,
+  "options": [
+    {
+      "v": 1,
+      "name": "逆羽回旋",
+      "law": {
+        "source": "land",
+        "impulse": "recoil",
+        "trigger": "beat",
+        "link": "fold"
+      },
+      "routes": [
+        {
+          "gates": [
+            [
+              536,
+              209
+            ]
+          ],
+          "radius": 74,
+          "plan": {
+            "jump": 60,
+            "fire": 78,
+            "coast": 88,
+            "steer": 1
+          }
+        },
+        {
+          "gates": [
+            [
+              470,
+              229
+            ],
+            [
+              699,
+              303
+            ]
+          ],
+          "radius": 61,
+          "plan": {
+            "jump": 57,
+            "fire": 79,
+            "coast": 86,
+            "steer": 1
+          }
+        },
+        {
+          "gates": [
+            [
+              666,
+              234
+            ],
+            [
+              821,
+              242
+            ]
+          ],
+          "radius": 52,
+          "plan": {
+            "jump": 91,
+            "fire": 111,
+            "coast": 124,
+            "steer": -1
+          }
+        }
+      ]
+    },
+    {
+      "v": 1,
+      "name": "回影破云",
+      "law": {
+        "source": "land",
+        "impulse": "skip",
+        "trigger": "beat",
+        "link": "lunge"
+      },
+      "routes": [
+        {
+          "gates": [
+            [
+              552,
+              186
+            ]
+          ],
+          "radius": 74,
+          "plan": {
+            "jump": 48,
+            "fire": 73,
+            "coast": 83,
+            "steer": 1
+          }
+        },
+        {
+          "gates": [
+            [
+              410,
+              310
+            ],
+            [
+              698,
+              261
+            ]
+          ],
+          "radius": 61,
+          "plan": {
+            "jump": 48,
+            "fire": 76,
+            "coast": 83,
+            "steer": 1
+          }
+        },
+        {
+          "gates": [
+            [
+              497,
+              310
+            ],
+            [
+              783,
+              261
+            ]
+          ],
+          "radius": 52,
+          "plan": {
+            "jump": 62,
+            "fire": 90,
+            "coast": 120,
+            "steer": 1
+          }
+        }
+      ]
+    },
+    {
+      "v": 1,
+      "name": "踏空升星",
+      "law": {
+        "source": "land",
+        "impulse": "rise",
+        "trigger": "free",
+        "link": "loft"
+      },
+      "routes": [
+        {
+          "gates": [
+            [
+              694,
+              209
+            ]
+          ],
+          "radius": 74,
+          "plan": {
+            "jump": 50,
+            "fire": 78,
+            "coast": 94,
+            "steer": 0
+          }
+        },
+        {
+          "gates": [
+            [
+              699,
+              318
+            ],
+            [
+              885,
+              141
+            ]
+          ],
+          "radius": 61,
+          "plan": {
+            "jump": 68,
+            "fire": 95,
+            "coast": 119,
+            "steer": 0
+          }
+        },
+        {
+          "gates": [
+            [
+              734,
+              304
+            ],
+            [
+              851,
+              140
+            ]
+          ],
+          "radius": 52,
+          "plan": {
+            "jump": 81,
+            "fire": 100,
+            "coast": 113,
+            "steer": 0
+          }
+        }
+      ]
+    }
+  ],
+  "examined": 15,
+  "twins": 0,
+  "passed": 8,
+  "source": "local"
+}

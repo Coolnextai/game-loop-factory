@@ -1,0 +1,326 @@
+/* A single studio. The canvas owns the work and each node owns its actions. */
+.pf-workname {
+  flex: none;
+  font-size: 14px;
+  color: var(--grey);
+  font-weight: 600;
+}
+.pf-workbench {
+  position: relative;
+  overflow: hidden;
+}
+.pf-maplayer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+.pf-studio .pf-toolbar {
+  display: flex;
+  height: 56px;
+  padding: 0 clamp(14px, 2.2cqw, 32px);
+  gap: 14px;
+}
+.pf-studio .pf-toolbar .pf-count {
+  flex: none;
+  min-height: 36px;
+  gap: 8px;
+}
+.pf-studio .pf-toolbar .pf-count span {
+  display: inline;
+}
+.pf-studio .pf-toolbar .pf-status {
+  flex: 1;
+  color: var(--grey);
+  gap: 8px;
+}
+.pf-toolbar .pf-status > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pf-toolbar .pf-status strong {
+  white-space: nowrap;
+}
+.pf-toolbar .pf-tools {
+  flex: none;
+  margin-left: auto;
+}
+.pf-studio .pf-toolbar .pf-history {
+  display: flex;
+  min-height: 36px;
+  justify-content: center;
+  align-items: center;
+  min-width: 32px;
+  width: auto;
+}
+.pf-studio .pf-toolbar .pf-history span {
+  display: inline;
+}
+.pf-canvas .pf-board[data-stage='production']:not(.is-stack) .pf-boardfoot {
+  justify-content: center;
+}
+.pf-board.is-stack[data-stage='production'] .pf-diagram {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.pf-board .pf-iter-path .pf-strip {
+  margin-inline: 0;
+}
+.pf-box:is(.pf-design-card, .pf-output, .pf-trial-card) .pf-title {
+  gap: 7px;
+}
+.pf-box .pf-title > button:is(.pf-rule-open, .pf-history-link, .pf-review-link) {
+  font-size: 12px;
+  gap: 4px;
+  min-height: 32px;
+  font-weight: 600;
+}
+.pf-box .pf-title > button:is(.pf-rule-open, .pf-history-link, .pf-review-link) svg {
+  width: 14px;
+  height: 14px;
+}
+.pf-design-card .pf-mixbar button.pf-rule-open {
+  color: var(--violet);
+  font-weight: 650;
+}
+.pf-pair-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  gap: 6px;
+}
+.pf-pair-footer .pf-pair-link:only-child {
+  width: 100%;
+}
+.pf-pair-footer .pf-replay {
+  font-size: 12px;
+  gap: 3px;
+  padding-bottom: 12px;
+}
+.pf-pair-footer .pf-replay svg {
+  height: 14px;
+  width: 14px;
+}
+
+/* The inspector leaves the producer interactive. The original node is
+   visible beside it when there is room for both. */
+.pf-focus,
+.pf-shade,
+.pf-inspector {
+  position: absolute;
+  inset: 0;
+}
+.pf-focus {
+  z-index: 5;
+}
+.pf-shade {
+  background: rgb(35 36 58 / 9%);
+  width: 100%;
+  height: 100%;
+  cursor: default;
+}
+.pf-inspector {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  inset: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 6px 28px rgb(28 31 68 / 8%);
+  overflow: hidden;
+  container: stage / inline-size;
+}
+.pf-workbench:has(.pf-board[data-spot]) .pf-inspector {
+  left: 24%;
+}
+.pf-maplayer:has(.pf-board[data-spot])
+  :is(.pf-boardfoot, .pf-toolbar, .pf-unit:not([data-source]), .pf-wires) {
+  opacity: 0.16;
+}
+.pf-maplayer .pf-unit[data-source] > .pf-box {
+  outline: 2px solid #9785e6;
+  outline-offset: 2px;
+}
+.pf-workbench:has(.pf-board[data-spot]) .pf-shade {
+  background: rgb(236 236 248 / 16%);
+}
+.pf-focus.is-wide .pf-inspector {
+  inset: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.pf-focusbar,
+.pf-canvas-back,
+.pf-focusbar .pf-context {
+  display: flex;
+  align-items: center;
+}
+.pf-focusbar {
+  flex: none;
+  min-height: 50px;
+  padding: 5px 14px 5px 16px;
+  gap: 6px;
+  font-size: 13px;
+  background: white;
+  border-bottom: 1px solid var(--edge);
+}
+.pf-focusbar .pf-canvas-back {
+  flex: none;
+  gap: 7px;
+  color: var(--violet);
+  font-weight: 620;
+  min-height: 36px;
+  padding: 0 4px;
+}
+.pf-focusbar .pf-canvas-back:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pf-focusbar .pf-context {
+  gap: 8px;
+  padding-left: 17px;
+  margin-left: 8px;
+  border-left: 1px solid var(--edge);
+  color: var(--grey);
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+}
+.pf-focusbar .pf-context b {
+  color: var(--fg);
+  font-weight: 650;
+}
+.pf-focusbar .pf-context span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pf-focusbar .iconbtn {
+  width: 32px;
+  height: 32px;
+  color: var(--grey);
+}
+.pf-focusbar svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.pf-focusbar .pf-context b + svg {
+  width: 13px;
+  color: #9296a6;
+}
+.pf-inspector .pf-main .pf-scroll {
+  padding-inline: clamp(14px, 2.6cqw, 40px);
+  padding-bottom: calc(38px + env(safe-area-inset-bottom));
+}
+.pf-inspector .pf-scroll > .iv-page {
+  padding-top: 18px;
+}
+@media (min-width: 881px) {
+  .pf-studio .pf-top .fl-brand .brand span,
+  .pf-studio .pf-top .fl-brand > i,
+  .pf-studio .pf-top .fl-saved span {
+    display: inline;
+  }
+  .pf-studio .pf-top .fl-saved {
+    display: flex;
+  }
+  .pf-studio .pf-top .fl-name b {
+    max-width: clamp(160px, 25vw, 390px);
+  }
+}
+@media (max-width: 880px) {
+  .pf-workname {
+    display: none;
+  }
+}
+@container stage (max-width:785px) {
+  .pf-workbench .pf-inspector {
+    inset: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .pf-studio .pf-toolbar {
+    height: 50px;
+    gap: 8px;
+  }
+  .pf-toolbar .pf-status strong {
+    display: none;
+  }
+  .pf-focusbar {
+    min-height: 46px;
+    padding-inline: 10px;
+    gap: 2px;
+  }
+  .pf-focusbar .pf-context {
+    margin-left: 5px;
+    padding-left: 11px;
+    gap: 5px;
+  }
+  .pf-focusbar .pf-expand {
+    display: none;
+  }
+  .pf-inspector .pf-scroll > .iv-page {
+    padding-top: 14px;
+  }
+}
+@container stage (max-width:550px) {
+  .pf-studio .pf-toolbar .pf-history:not(:only-child) span,
+  .pf-focusbar .pf-context > svg:first-child {
+    display: none;
+  }
+  .pf-studio .pf-toolbar .pf-count {
+    gap: 5px;
+  }
+  .pf-toolbar .pf-tools {
+    gap: 6px;
+  }
+  .pf-toolbar .pf-status {
+    font-size: 12px;
+  }
+  .pf-studio .pf-toolbar .pf-tools .btn {
+    padding-inline: 10px;
+    height: 34px;
+  }
+}
+@container stage (max-width:430px) {
+  .pf-toolbar:has(.pf-tools .btn) .pf-status {
+    display: none;
+  }
+  .pf-focusbar .pf-context b + svg,
+  .pf-focusbar .pf-context span {
+    display: none;
+  }
+  .pf-focusbar .pf-context > svg:first-child {
+    display: block;
+  }
+}
+@container stage (max-width:362px) {
+  .pf-studio .pf-toolbar .pf-count span {
+    display: none;
+  }
+  .pf-studio .pf-toolbar .pf-count {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pf-inspector {
+    animation: pf-open-detail 0.14s ease-out;
+  }
+  @keyframes pf-open-detail {
+    from {
+      opacity: 0.35;
+      transform: translateX(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

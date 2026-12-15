@@ -1,0 +1,182 @@
+{
+  "fps": 30,
+  "frames": 3387,
+  "total": 112.9,
+  "index": [
+    {
+      "key": "establish",
+      "kind": "film",
+      "from": 0.02,
+      "start": 0,
+      "frames": 96,
+      "seconds": 3.2
+    },
+    {
+      "key": "contact",
+      "kind": "fly",
+      "from": -3.14,
+      "start": 3.2,
+      "frames": 231,
+      "seconds": 7.7
+    },
+    {
+      "key": "scan",
+      "kind": "fly",
+      "from": 20.57,
+      "start": 10.9,
+      "frames": 165,
+      "seconds": 5.5
+    },
+    {
+      "key": "collision",
+      "kind": "cut",
+      "from": 0,
+      "start": 16.4,
+      "frames": 477,
+      "seconds": 15.9
+    },
+    {
+      "key": "handover",
+      "kind": "decision",
+      "from": 0,
+      "start": 32.3,
+      "frames": 84,
+      "seconds": 2.8
+    },
+    {
+      "key": "deploy",
+      "kind": "command",
+      "from": 4.84,
+      "start": 35.1,
+      "frames": 138,
+      "seconds": 4.6
+    },
+    {
+      "key": "strike",
+      "kind": "film",
+      "from": 9.8,
+      "start": 39.7,
+      "frames": 150,
+      "seconds": 5
+    },
+    {
+      "key": "counter",
+      "kind": "command",
+      "from": 27.77,
+      "ramp": [
+        1.69,
+        3.14,
+        0.43
+      ],
+      "start": 44.7,
+      "frames": 251,
+      "seconds": 8.366666666666667
+    },
+    {
+      "key": "false",
+      "kind": "command",
+      "from": 34.72,
+      "start": 53.06666666666667,
+      "frames": 160,
+      "seconds": 5.333333333333333
+    },
+    {
+      "key": "window",
+      "kind": "window",
+      "from": 0,
+      "start": 58.4,
+      "frames": 99,
+      "seconds": 3.3
+    },
+    {
+      "key": "echo",
+      "kind": "command",
+      "from": 61.74,
+      "start": 61.7,
+      "frames": 151,
+      "seconds": 5.033333333333333
+    },
+    {
+      "key": "escape",
+      "kind": "film",
+      "from": 83.48,
+      "start": 66.73333333333333,
+      "frames": 79,
+      "seconds": 2.6333333333333333
+    },
+    {
+      "key": "evac",
+      "kind": "decision",
+      "from": 0,
+      "start": 69.36666666666666,
+      "frames": 112,
+      "seconds": 3.7333333333333334
+    },
+    {
+      "key": "carry",
+      "kind": "fly",
+      "from": 0.27,
+      "start": 73.1,
+      "frames": 151,
+      "seconds": 5.033333333333333
+    },
+    {
+      "key": "return",
+      "kind": "fly",
+      "from": 0.27,
+      "start": 78.13333333333334,
+      "frames": 205,
+      "seconds": 6.833333333333333
+    },
+    {
+      "key": "shadow",
+      "kind": "fly",
+      "from": 7.09,
+      "ramp": [
+        2.03,
+        1.84,
+        0.41
+      ],
+      "start": 84.96666666666667,
+      "frames": 152,
+      "seconds": 5.066666666666666
+    },
+    {
+      "key": "evade",
+      "kind": "fly",
+      "from": 17.64,
+      "ramp": [
+        1.86,
+        2.44,
+        0.36
+      ],
+      "start": 90.03333333333333,
+      "frames": 171,
+      "seconds": 5.7
+    },
+    {
+      "key": "lights",
+      "kind": "cut",
+      "from": 0,
+      "start": 95.73333333333333,
+      "frames": 324,
+      "seconds": 10.8
+    },
+    {
+      "key": "final",
+      "kind": "decision",
+      "from": 0,
+      "start": 106.53333333333333,
+      "frames": 81,
+      "seconds": 2.7
+    },
+    {
+      "key": "home",
+      "kind": "home",
+      "from": 0,
+      "start": 109.23333333333333,
+      "frames": 110,
+      "seconds": 3.6666666666666665
+    }
+  ]
+}

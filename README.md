@@ -5,6 +5,7 @@
 - **来这个仓库干活的 agent（Claude Code、Codex……）**：先读 [CLAUDE.md](CLAUDE.md)（`AGENTS.md` 是同一份）：产品是什么、怎么做、动手前的检查表。
 - **现在做到哪、在等什么、该读哪几篇**：[docs/现在.md](docs/现在.md)。它从计划生成，过期了测试就不过。
 - **平台**：https://coolnextai.github.io/game-loop-factory/ ，打开就能用：样板关海盗岛，和每种玩法单独玩（夜袭、守城、捉精灵、投资建房、悬赏和商店、选卡、肉鸽地牢；列表在 `src/act/tries.js`，页面用 `act/?level=harbor&try=waves` 这样打开，存档和海盗岛分开），旧的一句话做地牢收在"历史"。
+- **《末日战役》V06 源码**　[制作管线](releases/playfold-v06/Playfold/从这里开始.md) · [独立 Game Quality Bench](releases/playfold-v06/Game-Quality-Bench/) · [工程、评测数据与复现说明](releases/playfold-v06/)。两套工程都可以单独运行。
 - **路线**：[docs/20 路线](docs/20-路线.md)。从玩家想玩的游戏往下拆，先建地基，再一个个融合玩法；这条路是怎么来的，见它的第 11 节。新想法怎么加进来、怎么和已有的东西自兼容，见 [docs/24](docs/24-自兼容.md)。
 
 ## 三层
