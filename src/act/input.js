@@ -239,7 +239,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       last = { jump, crouch, attack, guard, roll, lock, hook, talk };
       for (const b of ['power', 'bag']) { down[b] = down[b] || touch[b]; hit[b] = hit[b] || touchHit.has(b); }
       touchHit.clear();
-      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
+      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, lockHeld: lock, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
       look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();
       return out;
     },

@@ -844,8 +844,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (input.attackPressed) { H.buf.attack = C.buffer; H.holdT = 0; }
     if (input.attack) H.holdT += dt;
     if (input.rollPressed) H.buf.roll = C.buffer;
-    // lock-on: press to lock the best foe in view, again to let go; a flick moves it along
-    if (input.lockPressed) cb.lock = cb.lock ? null : pickLock(input.camYaw ?? ch.yaw);
+    // lock-on: press to lock the best foe in view, again to let go; a flick moves it along. With the weapon away
+    // and a person in front, 对准 is for the person (people.js sets lockBlock, SR.3)
+    if (input.lockPressed && !cb.lockBlock?.(input.camYaw ?? ch.yaw)) cb.lock = cb.lock ? null : pickLock(input.camYaw ?? ch.yaw);
     if (cb.lock && (!alive(cb.lock) || flatDist(H, cb.lock) > C.lockKeep)) cb.lock = null;
     if (cb.lock && input.lockSwitch) switchLock(Math.sign(input.lockSwitch));
     const lockYaw = cb.lock ? yawTo(ch.feet, cb.lock.ch.feet) : null;

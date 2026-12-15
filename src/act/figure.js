@@ -272,6 +272,9 @@ export function createFigure(lib, opts = {}) {
       case 'sit': sample(clip('Sitting_Idle_Loop'), st.keyT, p, true); return 'sit';
       case 'sitTalk': sample(clip('Sitting_Talking_Loop'), st.keyT, p, true); return 'sitTalk';
       case 'talk': sample(clip('Idle_Talking_Loop'), st.keyT, p, true); return 'talk';
+      // answering the hero (SR.3): a nod (打招呼), a shake of the head
+      case 'nod': { const c = clip('Yes'); sample(c, Math.min(c.dur, st.keyT), p); return 'nod'; }
+      case 'shake': sample(clip('Idle_No_Loop'), st.keyT, p, true); return 'shake';
       case 'work': sample(clip('Fixing_Kneeling'), st.keyT, p, true); return 'work';
       case 'carry': {
         const c = clip('Walk_Carry_Loop'); st.carry = (st.carry || 0) + dt * Math.max(0.3, sp / Math.max(0.5, speedOf('Walk_Carry_Loop')));

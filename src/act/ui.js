@@ -30,6 +30,7 @@ export const UI = {
       toasts: { left: 12, top: 100, w: 210, h: 180 },
       prompt: { cx: 0, bottom: 190, w: 320, h: 40 },
       talk: { cx: 0, bottom: 60, w: 660, h: 120 },
+      focus: { right: 12, top: 260, w: 220, h: 190 }, // 对准 a person (SR.3): its name and what can be done
       minimap: { right: 14, bottom: 14, w: 160, h: 160 },
     },
     wide: {
@@ -40,6 +41,7 @@ export const UI = {
       toasts: { left: 10, top: 188, w: 124, h: 96 },
       prompt: null, // the yellow button says it
       talk: { cx: 0, top: 96, w: 0.4, h: 120 },
+      focus: { left: 10, top: 188, w: 150, h: 180 },
       minimap: { left: 10, top: 60, w: 120, h: 120 },
     },
     tall: {
@@ -50,11 +52,12 @@ export const UI = {
       toasts: { left: 10, top: 296, w: 130, h: 110 },
       prompt: null,
       talk: { left: 10, top: 296, w: -84, h: 130 }, // clear of the great powers' buttons up the right edge
+      focus: { left: 10, top: 436, w: 130, h: 150 },
       minimap: { left: 10, top: 60, w: 120, h: 120 },
     },
   },
   // seconds on screen: a toast, a banner, an alert banner; at most this many toasts at once
-  // zones that step aside while a talk is open (the talk may sit over them): the game listens to the person
+  // zones that step aside while a talk or a focus is open (they may sit over them): the game listens to the person
   quiet: ['task', 'toasts', 'minimap'],
   hold: { toast: 3.2, banner: 2.6, alert: 2.2 },
   toasts: 4,

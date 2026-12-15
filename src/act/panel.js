@@ -193,17 +193,17 @@ export function bagPanel(world) {
  * things, with what it pays; buy one, sell one. shop: shop.js. What cannot be done says why
  * (not enough gold, the bag full, sold out, a quest item).
  */
-export function shopPanel(world, shop) {
+export function shopPanel(world, shop, mode = null) {
   const { bag, items } = world;
+  // mode (SR.3, after the exemplar game): 'buy' the catalogue alone, 'sell' the bag alone; none: both
   return {
-    title: `${shop.name}的店`,
+    title: mode === 'sell' ? `卖给${shop.name}` : `${shop.name}的店`,
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
     sections: () => {
       const mine = bag.slots.map((s) => { const p = shop.sellPrice(s.item); return { name: items.get(s.item).name, n: s.n, sub: p ? `卖 ${p} 金` : '不收', item: s.item, sell: true }; });
-      return [
-        { title: '买', kind: 'grid', cols: 3, cells: shop.stock().map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} 金 · 剩 ${x.n}` : '卖完了', item: x.item, buy: true })) },
-        { title: '卖', kind: 'grid', cols: 5, cells: mine.length ? mine : [{ name: '背包是空的', empty: true }] },
-      ];
+      const buy = { title: '买', kind: 'grid', cols: 3, cells: shop.stock().map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} 金 · 剩 ${x.n}` : '卖完了', item: x.item, buy: true })) };
+      const sell = { title: '卖', kind: 'grid', cols: 5, cells: mine.length ? mine : [{ name: '背包是空的', empty: true }] };
+      return mode === 'buy' ? [buy] : mode === 'sell' ? [sell] : [buy, sell];
     },
     detail(c) {
       if (c.empty) return null;

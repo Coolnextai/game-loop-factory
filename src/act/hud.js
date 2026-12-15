@@ -23,7 +23,7 @@ const HELP = [
   [['WASD'], '移动（镜头方向为前）'], [['鼠标'], '转镜头（先点一下画面）'], [['jump'], '跳；贴着矮墙按是翻越'], [['sprint'], '冲刺'],
   [['crouch'], '蹲（按住）；跑快了按是滑行；扒边时松手'], [['Z'], '慢走'],
   [['attack'], '攻击，连按三连击；按住蓄力松开重击；跑着冲刺斩，空中跳劈。拿手枪：按一下举枪瞄准，再按一下开枪，打完自己装弹；蹲着、空中都能打，空中瞄准时变慢'], [['guard'], '格挡（按住）；刚好挡在出手时弹开'], [['roll'], '翻滚'],
-  [['lock'], '对准：锁定敌人；再按松开'], [['hook'], '钩索：按住瞄准松开射出，点按直接射；深色的面钩不住'],
+  [['lock'], '对准：锁定敌人；收起武器对着人按住，出现能对他做的事（滚轮换一项，F 做）'], [['hook'], '钩索：按住瞄准松开射出，点按直接射；深色的面钩不住'],
   [['talk'], '说话、开箱、看悬赏、买卖：走近时那东西头上会出现这个键'], [['bag'], '背包'], [['map'], '地图'], [['swap'], '换武器'],
   [['thunder', 'slow'], '大招（拿到以后）'], [['N'], '静音 / 开声音'], [['H'], '这张按键表'], [['menu'], '菜单'],
 ];
@@ -31,7 +31,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onWipe = null, onChat = null, onMute = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onPick = null, onWipe = null, onChat = null, onMute = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -52,6 +52,9 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const toastsEl = el('div', 'hud z toasts');
   const prompt = el('div', 'hud z prompt'); prompt.hidden = true;
   const talkBox = el('div', 'hud z talkbox'); talkBox.hidden = true;
+  // 对准 a person (SR.3, docs/26 §2): its name and what can be done to it, the picked one with F's chip; tap one
+  const focusBox = el('div', 'hud z focusbox'); focusBox.hidden = true;
+  focusBox.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) onPick?.(Number(b.dataset.i)); });
   const fchip = el('div', 'hud fchip'); fchip.hidden = true; // the key chip over the thing F works on
   const edge = el('div', 'edge'); // the red at the screen's edges
   const curtain = document.getElementById('curtain') || el('div', ''); curtain.id = 'curtain';
@@ -131,7 +134,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   function layout() {
     kind = screenKind({ coarse, W: innerWidth });
     const z = zones(ui, kind, innerWidth, innerHeight);
-    place(status, z.status); place(task, z.task); place(notice, z.notice); place(toastsEl, z.toasts); place(prompt, z.prompt); place(talkBox, z.talk);
+    place(status, z.status); place(task, z.task); place(notice, z.notice); place(toastsEl, z.toasts); place(prompt, z.prompt); place(talkBox, z.talk); place(focusBox, z.focus);
     // the menu hangs from its zone's top right corner: closed, the button; open, the list grows left and down
     if (z.menu) Object.assign(views.style, { left: 'auto', right: `${innerWidth - z.menu.x - z.menu.w}px`, top: `${z.menu.y}px`, width: 'auto', maxHeight: `${innerHeight - z.menu.y - 10}px`, display: '' });
     for (const [k, e] of Object.entries(adopted)) { place(e, z[k]); if (z[k]) { e.style.height = `${z[k].h}px`; e.style.maxHeight = ''; } }
@@ -247,11 +250,14 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const o = talk?.open;
       const html = o ? `<b>${esc(o.name)}</b>${esc(o.line)}${o.kind === 'person' ? `<span class="more">${chip('talk', talkKey())} ${o.i + 1 < o.n ? '继续' : '结束'}　${o.i + 1}/${o.n}</span>` : ''}`
         : cards?.near?.state === 'locked' ? `<span class="prompt">打倒这间的敌人，${esc(cards.near.name)}才会亮</span>` : '';
-      document.body.classList.toggle('talking', !!o);
+      const fo = talk?.focus;
+      document.body.classList.toggle('talking', !!o || !!fo);
+      const fHtml = fo && !(o?.kind === 'person' && !o.greet) ? `<div class="who">${esc(fo.name)}</div>${fo.options.map((op, i) => `<button data-i="${i}" class="${i === fo.pick ? 'on' : ''}">${i === fo.pick && !coarse ? chip('talk', talkKey()) : ''}<span>${esc(op.name)}</span></button>`).join('')}${fo.options.length > 1 && !coarse ? `<div class="hint">${talkKey() === 'pad' ? '右摇杆' : '滚轮'}换一项</div>` : ''}${fo.far && !fo.options.length ? '<div class="hint">走近些</div>' : ''}` : '';
+      if (fHtml !== focusShown) { focusShown = fHtml; focusBox.innerHTML = fHtml; focusBox.hidden = !fHtml; }
       if (html !== talkShown) { talkShown = html; talkBox.innerHTML = html; talkBox.hidden = !html; talkBox.classList.toggle('sign', o?.kind === 'sign'); }
-      const sp = !o && act && spot && project ? project([spot.at[0], spot.at[1] + spot.h, spot.at[2]]) : null;
+      const sp = !o && !fo && act && spot && project ? project([spot.at[0], spot.at[1] + spot.h, spot.at[2]]) : null;
       const nearName = talk?.near?.name || cards?.near?.name || null;
-      const ph = act && !o ? promptHtml(act, sp ? null : nearName, d) : '';
+      const ph = act && !o && !fo ? promptHtml(act, sp ? null : nearName, d) : ''; // a focus shows its own list
       if (sp) { fchip.hidden = false; fchip.style.left = `${sp[0]}px`; fchip.style.top = `${sp[1]}px`; if (fchip.dataset.h !== ph) { fchip.dataset.h = ph; fchip.innerHTML = ph; } } else fchip.hidden = true;
       const pz = !sp && ph ? ph : '';
       if (prompt.dataset.h !== pz) { prompt.dataset.h = pz; prompt.innerHTML = pz; prompt.hidden = !pz; }
@@ -276,6 +282,6 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         <div class="ver">${version}</div>`;
     },
   };
-  let talkShown = '';
+  let talkShown = ''; let focusShown = '';
   return hud;
 }

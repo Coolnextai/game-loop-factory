@@ -184,7 +184,7 @@ const wb = {
     hud.notify(n ? `换上素材清单里的模型：${n} 个（碰撞、玩法不变）` : '素材清单里还没有这一关用到的模型');
   },
 };
-const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i), device: () => input.device });
+const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i), onPick: (i) => { pickTap = i; }, device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -247,7 +247,7 @@ if (viewAt) goTo(viewAt);
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0 };
+const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
 let edge = { ...NO_EDGE };
 const hookMod = mods.find((m) => m.id === 'hook');
 // the situation the action table reads (actions.js FLAGS): worked out each frame from the modules
@@ -259,6 +259,7 @@ const situation = () => ({
 });
 const presses = { bag: createPress(), power: createPress() }; const blocked = new Set();
 const peopleMod = mods.find((m) => m.id === 'people');
+let pickTap = null; // a phone's tap on the focus list (SR.3), for the next step
 const cardsMod = mods.find((m) => m.id === 'cards');
 const powersMod = mods.find((m) => m.id === 'powers');
 const stormMod = mods.find((m) => m.id === 'storm');
@@ -332,7 +333,11 @@ function frame(now) {
   if (inp.hookPressed) edge.hook = true;
   if (inp.hookReleased) edge.hookUp = true;
   if (inp.talkPressed) edge.talk = true;
-  if (inp.flick) edge.flick = inp.flick;
+  // 对准 on a person (SR.3): the wheel or a flick of the right stick moves the pick in its list (not the view's zoom)
+  const focusing = !!peopleMod?.readout().focus;
+  if (focusing && (inp.zoom || inp.flick)) edge.optMove = Math.sign(inp.zoom || inp.flick);
+  if (pickTap != null) { edge.optPick = pickTap; pickTap = null; }
+  if (inp.flick && !focusing) edge.flick = inp.flick;
 
   // aiming the hook off the ground (in the air, on the line) slows time down
   const hk = hookMod?.readout();
@@ -357,7 +362,7 @@ function frame(now) {
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay() });
+    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
     for (const m of mods) mechEvents.push(...m.events);
     world.step();
     saver.tick();
@@ -408,7 +413,7 @@ function frame(now) {
   for (const e of events) { const t = FIGHT_SAY[e.type]?.(e); if (t) hud.notify(t, kindOf(hud.ui, e.type)); }
   // a talk with a merchant ends: its shop opens (a panel: the game waits)
   const shopEv = mechEvents.find((e) => e.type === 'shop');
-  if (shopEv && !panel.isOpen() && peopleMod?.shop(shopEv.id)) panel.open(shopPanel(world, peopleMod.shop(shopEv.id)));
+  if (shopEv && !panel.isOpen() && peopleMod?.shop(shopEv.id)) panel.open(shopPanel(world, peopleMod.shop(shopEv.id), shopEv.mode));
   // a bounty board looked at, or a talk with a person who has bounties ends: the bounty panel
   const questEv = mechEvents.find((e) => e.type === 'board' || e.type === 'quests');
   if (questEv && !panel.isOpen() && questEv.quests.length) panel.open(questPanel(world, { title: questEv.type === 'board' ? questEv.name : `${questEv.name}的悬赏`, ids: questEv.quests }));
@@ -429,8 +434,10 @@ function frame(now) {
   const feet = lerp3(prevFeet, ch.feet);
   const feetOf = (f) => lerp3(prevOf.get(f) || f.ch.feet, f.ch.feet);
   const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? (ch.headUnder ? 0.9 : 1.25) : 1.55;
-  const lk = cb.lock; const lockAt = lk ? feetOf(lk) : null;
-  const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom, lockAt, aim: aiming });
+  // the camera frames a foe locked on, or a person 对准 picks (SR.3)
+  const fo = peopleMod?.readout().focus; const foAt = fo ? peopleMod.shapes().find((x) => x.id === fo.id)?.at : null;
+  const lk = cb.lock; const lockAt = lk ? feetOf(lk) : foAt ? [...foAt] : null;
+  const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: focusing ? 0 : inp.zoom, lockAt, aim: aiming });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;

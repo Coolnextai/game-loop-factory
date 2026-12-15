@@ -346,3 +346,14 @@ input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
 .console-empty { color: #6a737d; padding: 6px; }
 .console-add { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; border-top: 1px solid #dde3e8; padding-top: 6px; }
 .console-add input:first-child { flex: 1 1 100%; }
+
+/* 对准 a person (SR.3): the list at the side, the picked one lit */
+.z.focusbox { position: fixed; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; color: #f3f4f5; }
+.z.focusbox[hidden] { display: none; }
+.z.focusbox .who { font-weight: 600; color: #ffd27a; text-shadow: 0 1px 3px #000; font-size: 16px; }
+.z.focusbox button { display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; font-size: 15px; color: #f3f4f5; background: rgba(24, 27, 31, 0.72); border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; cursor: pointer; min-height: 34px; }
+.z.focusbox button.on { border-color: #d4a73c; background: rgba(42, 45, 51, 0.9); }
+.z.focusbox .hint { align-self: flex-start; font-size: 12px; color: #d9dcdf; background: rgba(24, 27, 31, 0.6); border-radius: 6px; padding: 2px 8px; }
+@media (pointer: coarse) { .z.focusbox button { min-height: 40px; font-size: 14px; } }
+/* what a person says (SR.3): a subtitle, its name first, no box (a sign keeps its slab) */
+.z.talkbox:not(.sign) { background: none; text-align: center; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
