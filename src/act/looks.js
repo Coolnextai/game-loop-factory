@@ -11,6 +11,9 @@
 // the left arm there while it is drawn); with none it is held in one hand.
 // Real models come with the asset call (docs/23 §5); until then these boxes stand in, with the same sockets.
 
+// The part it is in a game (parts.js, SU.18): what the hero holds and wears, and how it looks.
+export const PART = { id: 'gear', name: '武器和装备', group: 'fight', pick: 'always', stage: 'try', components: ['look'], about: '拿什么打、穿什么、挂在身上哪里、长什么样' };
+
 export const SOCKETS = {
   biped: { hand: 'hand_r', back: 'spine_03', chest: 'spine_03', hip: 'pelvis' },
 };

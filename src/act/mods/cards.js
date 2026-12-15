@@ -112,6 +112,9 @@ export function createCards({ phys, level, hero, combat = null, world = null, tu
 
 export const MOD = {
   id: 'cards', name: '选卡',
+  // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  part: { group: 'play', stage: 'try', about: '选卡台：打完一处挑一张卡，让主角变强' },
+  off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'altar') }),
   uses: (level) => level.spots.some((s) => s.kind === 'altar'),
   create: (ctx) => createCards(ctx),
   // what a game can set of it (config.js; read as tune over CARD_RULES)

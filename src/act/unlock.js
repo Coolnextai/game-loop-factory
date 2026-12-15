@@ -27,6 +27,7 @@ import { createPhysics } from './physics.js';
 import { startMeta } from './world.js';
 import { test as holds } from './rules.js';
 import { withGame } from './trip.js';
+import { withParts } from './parts.js';
 import { RAID } from './mods/raid.js';
 
 export const REACH = {
@@ -131,7 +132,7 @@ const PHASE = { day: '白天', night: '夜里' };
  */
 export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) {
   const camp = levels[start];
-  const specOf = (id) => (id === start ? camp : withGame(levels[id], camp));
+  const specOf = (id) => withParts(id === start ? camp : withGame(levels[id], camp)); // without what the game turned off (parts.js)
   const meta = startMeta(camp);
   const state = { ...meta, counts: {}, quests: {}, stats: { ...meta.stats } };
   const endless = new Set(); // items (and 'gold') that a chest gives again every night

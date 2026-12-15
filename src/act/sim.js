@@ -7,6 +7,7 @@ import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods } from './mods/index.js';
 import { createWorld, startMeta } from './world.js';
+import { withParts } from './parts.js';
 
 export const DT = 1 / 60;
 
@@ -17,7 +18,7 @@ export const DT = 1 / 60;
 export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, combatTune, meta: given, phase } = {}) {
   const meta = given || (spec.start ? startMeta(spec) : null);
   const ph = phase || (meta?.stats?.raid ? 'night' : null);
-  const level = buildLevel(spec, { meta, phase: ph });
+  const level = buildLevel(withParts(spec), { meta, phase: ph });
   const phys = createPhysics(R, level);
   const v = view ? level.views[view] : null;
   const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune });

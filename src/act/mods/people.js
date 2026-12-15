@@ -302,6 +302,9 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
 
 export const MOD = {
   id: 'people', name: '人物与文字',
+  // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  part: { group: 'world', stage: 'look', about: '游戏里的人：说话、给东西、发悬赏、做买卖、按时辰走动；告示和碑文' },
+  off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'person' && p.kind !== 'sign') }),
   uses: (level) => level.spots.some((s) => s.kind === 'person' || s.kind === 'sign'),
   create: (ctx) => createPeople(ctx),
   // what a game can set of it (config.js; read as tune over PEOPLE)

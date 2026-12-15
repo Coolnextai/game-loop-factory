@@ -71,6 +71,9 @@ export function createPowers({ level, combat, world, tune = {} }) {
 
 export const MOD = {
   id: 'powers', name: '大招',
+  // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  part: { group: 'hero', stage: 'try', about: '大招：雷击、慢时，拿到某样东西才有' },
+  off: (spec) => (!spec.items ? spec : { ...spec, items: spec.items.map((it) => (it.power ? (({ power, ...q }) => q)(it) : it)) }),
   uses: (level) => (level.items || []).some((it) => it.power),
   create: (ctx) => createPowers(ctx),
   // what a game can set of it (config.js; read as tune over POWERS): how fast the meter fills, what each power takes

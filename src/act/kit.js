@@ -21,6 +21,9 @@
 // holds, level.js) and phase ('day' | 'night').
 import { DEG } from './level.js';
 
+// The part it is in a game (parts.js, SU.18): the buildings and the things standing about (props.js).
+export const PART = { id: 'build', name: '建筑和物件', group: 'world', pick: 'always', stage: 'look', components: [], about: '房子、塔、墙、桥，树、石、箱、桶这些摆设：真尺寸，按用途上色（能走、能爬、能藏、能打碎……）' };
+
 export const KIT = new Set(['house', 'tower', 'lighthouse', 'wall', 'pier', 'ship']);
 // the small things (tree, rock, crates, stall, lantern, fire, barrel, bush …) are props: props.js
 const WOOD = '#b99a72'; const STONE = '#c3bfb6'; const ROOF = '#a36b55'; const PLANK = '#a88c66'; const DARK = '#6d5a45';

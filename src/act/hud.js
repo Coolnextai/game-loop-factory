@@ -6,6 +6,9 @@
 // behind the menu button.
 import { uiOf, screenKind, zones, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
 
+// The part it is in a game (parts.js, SU.18): what is on the screen over the game.
+export const PART = { id: 'ui', name: '界面', group: 'screen', pick: 'always', stage: 'look', components: [], about: '血条、钱、提示、面板、手机按键' };
+
 export const POSE_NAMES = {
   idle: '站立', walk: '走', run: '跑', sprint: '冲刺', skid: '急停转身', push: '顶住', crouch: '蹲', crouchWalk: '蹲走', jump: '起跳', fall: '下落', pull: '钩索拉过去',
   land: '落地', landHard: '重落地', slide: '滑坡', hang: '扒边', shimmy: '扒边横移', climbUp: '爬上去', vault: '翻越',

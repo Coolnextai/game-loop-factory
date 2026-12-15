@@ -4,7 +4,7 @@
 // Playfold's machine play-testing pages (parallel runs, RSI, the fun review) are left out on purpose: whether
 // a game is fun is the player's to say (docs/20 §7, 12-10).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Boxes, Check, SlidersHorizontal, Columns2, ChevronDown, ChevronRight, CircleAlert, History, KeyRound, Layers, LoaderCircle, MessageSquareText, Network, PanelLeftClose, Play, Undo2, Workflow, X } from 'lucide-react';
+import { ArrowUp, Boxes, Check, Puzzle, Columns2, ChevronDown, ChevronRight, CircleAlert, History, KeyRound, Layers, LoaderCircle, MessageSquareText, Network, PanelLeftClose, Play, Undo2, Workflow, X } from 'lucide-react';
 import { FlowSurface } from './FlowSurface.jsx';
 import { blocksFor } from './Nodes.jsx';
 import { Detail, PlayPage, RecordsPage, SkeletonPage } from './Pages.jsx';
@@ -18,7 +18,7 @@ import { ENTRIES } from './entries.js';
 const PAGES = [
   { id: 'canvas', name: '创作台', icon: <Workflow /> },
   { id: 'skeleton', name: '策划骨架', icon: <Network /> },
-  { id: 'data', name: '配置', icon: <SlidersHorizontal /> },
+  { id: 'data', name: '部件', icon: <Puzzle /> },
   { id: 'base', name: '底座', icon: <Boxes /> },
   { id: 'play', name: '试玩', icon: <Play /> },
   { id: 'compare', name: '两版对比', icon: <Columns2 /> },
@@ -110,7 +110,7 @@ export function Studio() {
           {page === 'skeleton' && <SkeletonPage p={p} at={at} />}
           {page === 'play' && <PlayPage p={p} rev={chat.rev} view={state.view} setView={setView} back={() => go('canvas')} />}
           {page === 'compare' && <ComparePage p={p} rev={chat.rev} wide={wide} back={() => go('canvas')} />}
-          {page === 'data' && <DataPage p={p} chat={chat} at={at} go={go} />}
+          {page === 'data' && <DataPage p={p} chat={chat} at={at} go={go} pick={pick} />}
           {page === 'base' && <BasePage view={state.view} setView={setView} />}
           {page === 'records' && <RecordsPage />}
         </main>

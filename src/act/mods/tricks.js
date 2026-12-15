@@ -86,6 +86,9 @@ export function createTricks({ phys, level, hero, combat = null, mechs = null, w
 
 export const MOD = {
   id: 'tricks', name: '撬锁炸药迷药',
+  // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  part: { group: 'play', stage: 'try', about: '撬锁、炸药炸墙、往守卫的酒里下迷药' },
+  off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'cask').map((p) => (p.kind === 'breakable' && p.bomb ? (({ bomb, ...q }) => q)(p) : p)) }),
   uses: (level) => level.spots.some((s) => s.kind === 'cask') || level.mechs.some((m) => m.kind === 'breakable' && m.bomb),
   create: (ctx) => createTricks(ctx),
   // what a game can set of it (config.js; read as tune over TRICKS)

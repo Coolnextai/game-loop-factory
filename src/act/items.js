@@ -14,6 +14,9 @@
 import { checkEffects, apply } from './rules.js';
 import { checkModifier } from './modifiers.js';
 
+// The part it is in a game (parts.js, SU.18): the things of a game, where they drop and who sells them.
+export const PART = { id: 'goods', name: '东西', group: 'world', pick: 'always', stage: 'look', components: ['item', 'loot', 'shop'], about: '物品和装备的数、掉落表、商人卖什么' };
+
 export const KINDS = ['material', 'consumable', 'gear', 'quest', 'relic'];
 export const SLOTS = ['weapon', 'body', 'charm'];
 export const BAG_SIZE = 20;

@@ -33,6 +33,7 @@ export function withGame(spec, camp) {
     ...(camp.tune || spec.tune ? { tune: tuneOf(camp.tune, spec.tune) } : {}), // the game's numbers for its modules, the level's own over them (config.js)
     ...(camp.bodies || spec.bodies ? { bodies: tuneOf(camp.bodies, spec.bodies) } : {}), // the game's clips and looks (SU.7)
     ...(camp.looks || spec.looks ? { looks: tuneOf(camp.looks, spec.looks) } : {}),
+    ...(camp.parts || spec.parts ? { parts: { ...(camp.parts || {}), ...(spec.parts || {}) } } : {}), // what the game turned off or picked (parts.js, SU.18)
     harder: spec.harder || camp.harder, // the harder sea is the game's (样板关 SP.17)
     give: [...new Set([...(camp.give || []), ...(spec.give || [])])],
     pieces: (spec.pieces || []).map((p) => (p.kind === 'foe' && p.loot === undefined && drop[p.type] ? { ...p, loot: drop[p.type] } : p)),

@@ -205,6 +205,9 @@ export function createHook({ phys, level, hero, combat = null, mechs = null, wor
 
 export const MOD = {
   id: 'hook', name: '钩索',
+  // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  part: { group: 'hero', stage: 'try', about: '钩索：对准什么都能钩上去、飞过去，空中能连钩；哪里钩不住、给不给主角' },
+  off: (spec) => ({ ...spec, ...(spec.give ? { give: spec.give.filter((x) => x !== HOOK.item) } : {}), pieces: (spec.pieces || []).filter((p) => !(p.kind === 'key' && p.id === HOOK.item)).map((p) => (p.give?.item === HOOK.item ? (({ give, ...q }) => q)(p) : p)) }),
   // a level that gives the hero the hook from the start (the test field), has it to pick up (a key
   // called hook) or has a ring
   uses: (level) => level.give.includes(HOOK.item) || level.mechs.some((m) => m.kind === 'key' && m.id === HOOK.item)

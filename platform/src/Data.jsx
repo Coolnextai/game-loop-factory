@@ -1,4 +1,9 @@
-// The 配置 page (plan SU.12; SU.6 made it by hand for the pirate island, the user corrected that, 12-15: "不要为这个
+// The 部件 page (plan SU.18; the user, 12-15: a game is made of parts, each first 要不要、选哪种, then 好不好, looked at
+// on a stage that shows only it). The tree is the game's parts (src/act/parts.js, from each part's own declaration):
+// grouped, each with whether the game has it, its switch or its kinds, where it is looked at, and its knobs —
+// the components it declares (below: what was the 配置 page). A part switched waits in the same draft as a value
+// and is kept the same way (one 'part' change, checked and played through).
+// Before SU.18 it was the 配置 page (plan SU.12; SU.6 made it by hand for the pirate island, the user corrected that, 12-15: "不要为这个
 // 游戏专门做，而是我们的思路所衍生的这个组件的配置"). Every component the game uses says what of it can be set
 // (src/act/config.js gathers the declarations: kinds of foe, items, bounties, loot tables, merchants, the places
 // foes stand, each gameplay module); this page draws whatever they say and knows none of them. A number is
@@ -27,7 +32,10 @@ const showV = (f, v) => (v == null || v === '' ? '原样' : f.type === 'number' 
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const SHOWN = new Set(['clip', 'boxes']); // the field types the 3D preview draws
 
-export function DataPage({ p, chat, at, go }) {
+const ON = [{ id: true, name: '开' }, { id: false, name: '关' }];
+const STATE_PILL = { on: ['开着', 'info'], off: ['关了', 'warn'], none: ['没有', 'muted'], always: ['', ''], picked: ['', ''] };
+
+export function DataPage({ p, chat, at, go, pick }) {
   const [full, setConfig] = useState(null); // every component and field, as the AI sees them
   const [ai, setAi] = useState('');
   const [failed, setFailed] = useState(null);
@@ -61,37 +69,47 @@ export function DataPage({ p, chat, at, go }) {
     else n.set(k, { ch: { op: 'set', of: c.id, id: e.id, k: f.k, ...(key != null ? { key } : {}), v }, of: c.id, was, label: `${e.name === c.name ? c.name : e.name}·${f.name}${key != null ? `（${e.names?.[f.k]?.[key] || e.add?.[f.k]?.find((x) => x.id === key)?.name || key}）` : ''}`, f });
     return n;
   }), []);
+  // a part's 要不要 / 选哪种 (parts.js, SU.18) waits in the same draft and is kept the same way: one 'part' change
+  const setPart = useCallback((r, v) => setDraft((m) => {
+    const n = new Map(m); const k = draftKey('part', r.id, 'v', null);
+    if (same(v, r.value)) n.delete(k);
+    else n.set(k, { ch: { op: 'part', id: r.id, v }, of: `part:${r.id}`, was: r.value, label: r.name, f: { type: 'choice', name: r.name, options: r.options || ON } });
+    return n;
+  }), []);
   const save = async () => {
     const r = await chat.keep(changes, `手改 ${changes.length} 处`);
     if (!r.why) { setDraft(new Map()); setKept(r.said); } else setRefused(r.why);
   };
 
-  const page = (body) => <div className="scroll"><div className="page"><h1>配置</h1><div className="empty">{body}</div></div></div>;
-  if (!p.chat) return page(`「${p.name}」还不能在这里配：现在能配的是一整局游戏（营地和它门后的地方），和从游戏里单独拿出来玩的。`);
-  if (failed) return page(`配置没读到：${failed}`);
-  if (!full) return page(<><LoaderCircle className="spin" /> 读取这个游戏用到的组件…</>);
-  const config = forPeople(full);
-  const C = config.find((x) => x.id === tab) || config[0];
-  const mine = (id) => [...draft.values()].filter((d) => d.of === id).length;
-  const groups = [['内容', config.filter((c) => !c.module)], ['玩法模块', config.filter((c) => c.module)]].filter(([, xs]) => xs.length);
+  const parts = p.parts || [];
+  const page = (body) => <div className="scroll"><div className="page"><h1>部件</h1><div className="empty">{body}</div></div></div>;
+  if (!parts.length) return page(`「${p.name}」没有部件可看。`);
+  if (p.chat && failed) return page(`配置没读到：${failed}`);
+  if (p.chat && !full) return page(<><LoaderCircle className="spin" /> 读取这个游戏用到的部件…</>);
+  const shown = full ? forPeople(full) : [];
+  // `at` may name a part or one of its components (a link from the canvas)
+  const P = parts.find((x) => x.id === tab) || parts.find((x) => x.components.includes(tab)) || parts[0];
+  const mine = (r) => [...draft.values()].filter((d) => d.of === `part:${r.id}` || r.components.includes(d.of)).length;
+  const groups = [...new Set(parts.map((x) => x.groupName))].map((g) => [g, parts.filter((x) => x.groupName === g)]);
   return (
     <div className="scroll datascroll">
       <div className="page wide datapage">
         <header className="pagehead">
-          <h1>配置</h1>
-          <p className="lead">这里只放开常要亲手调的几样：敌人多硬、多快、多疼，东西的价钱，悬赏，商人卖什么，站、走、跑的动作，武器叫什么、收起来挂哪。别的细节（看得见多远、掉落、哪里站几个敌人、武器的方块、每个玩法的数……）写成说明交给 AI：在左边说一句你想要的感觉，它照说明改，先证明还打得完才存。</p>
+          <h1>部件</h1>
+          <p className="lead">一个游戏由这些部件组成。每个部件先定要不要、选哪种，再调好不好：好不好在它的展台上看（亲手试、旁观演示、绕着看），常要亲手调的几样放在这里，别的细节写成说明交给 AI，在左边说一句你想要的感觉就行。关掉的部件东西还在，打开就回来；改了什么都要先证明还打得完才存。</p>
         </header>
-        <Differs full={full} draft={draft} set={set} busy={chat.busy} />
+        {full && <Differs full={full} draft={draft} set={set} busy={chat.busy} />}
         <div className="basegrid">
-          <nav className="baselists" aria-label="组件">
+          <nav className="baselists" aria-label="部件">
             {groups.map(([g, xs]) => (
               <div className="navgroup" key={g}>
                 <small>{g}</small>
                 {xs.map((x) => {
-                  const n = mine(x.id);
+                  const n = mine(x); const [pill, tone] = STATE_PILL[x.state];
                   return (
-                    <button type="button" key={x.id} aria-pressed={x.id === C.id} onClick={() => setTab(x.id)}>
-                      <b>{x.name}</b><em>{x.module ? '' : x.entries.length}</em>
+                    <button type="button" key={x.id} aria-pressed={x.id === P.id} className={x.state === 'none' || x.state === 'off' ? 'dim' : ''} onClick={() => setTab(x.id)}>
+                      <b>{x.name}</b><em>{x.state === 'picked' ? x.stateText : ''}</em>
+                      {pill && <i className={`tagpill ${tone}`}>{pill}</i>}
                       {n > 0 && <i className="tagpill warn">改了 {n}</i>}
                     </button>
                   );
@@ -99,20 +117,18 @@ export function DataPage({ p, chat, at, go }) {
               </div>
             ))}
           </nav>
-          <section className="baselist">
-            <div className="basehead"><h2>{C.module && <Puzzle />}{C.name}{!C.module && <small>{C.entries.length} 条</small>}</h2></div>
-            <p className="about">{C.about}</p>
-            {C.fields.some((f) => SHOWN.has(f.type)) || C.entries.some((e) => e.view) ? (
-              <div className="cfgshow">
-                <Component c={C} draft={draft} set={set} busy={chat.busy} focus={focus} setFocus={setFocus} cards />
-                <Preview c={C} draft={draft} focus={focus} />
-              </div>
-            ) : <Component c={C} draft={draft} set={set} busy={chat.busy} />}
+          <section className="baselist partpanel">
+            <div className="basehead"><h2>{P.module && <Puzzle />}{P.name}{P.name !== P.base && <small>底座里叫“{P.base}”</small>}</h2></div>
+            <p className="about">{P.about}</p>
+            <PartPick r={P} draft={draft} setPart={setPart} busy={chat.busy || !p.chat} />
+            <PartStage r={P} shown={shown} pick={pick} />
+            <h3 className="parth">能调什么</h3>
+            <PartKnobs r={P} full={full} shown={shown} draft={draft} set={set} busy={chat.busy} focus={focus} setFocus={setFocus} chat={!!p.chat} />
           </section>
         </div>
         {ai && (
           <details className="aitext">
-            <summary>AI 读到的说明（{ai.length} 字）：组件自己写的“是什么、范围、现在是多少”，聊天里的模型和 <code>glf act config</code> 读的都是它</summary>
+            <summary>AI 读到的说明（{ai.length} 字）：部件和组件自己写的“是什么、范围、现在是多少”，聊天里的模型和 <code>glf act config</code> 读的都是它</summary>
             <pre>{ai}</pre>
           </details>
         )}
@@ -143,6 +159,79 @@ export function DataPage({ p, chat, at, go }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** 要不要、选哪种 (parts.js): a switch, a few kinds to pick from, or a part every game has. */
+function PartPick({ r, draft, setPart, busy }) {
+  const d = draft.get(draftKey('part', r.id, 'v', null));
+  const now = d ? d.ch.v : r.value;
+  let body;
+  if (r.pick === 'always') body = <span className="muted">每个游戏都有，不能关；好不好在下面调。</span>;
+  else if (r.pick === 'switch' && !r.has) body = <span className="muted">这个游戏里没有它的东西，打开也没有。要加，在左边说加什么、加在哪。</span>;
+  else {
+    const opts = r.pick === 'one' ? r.options : ON;
+    body = (
+      <>
+        <div className="seg" role="radiogroup" aria-label={r.name}>
+          {opts.map((o) => (
+            <button type="button" role="radio" key={String(o.id)} aria-checked={now === o.id} disabled={busy || o.ready === false} title={o.about || ''} onClick={() => setPart(r, o.id)}>
+              {o.name}{o.ready === false && <small>还没做</small>}
+            </button>
+          ))}
+        </div>
+        {r.pick === 'switch' && r.neededBy.length > 0 && <span className="muted">{r.neededBy.join('、')}要用它，关掉的话那些也玩不了，检查会拦住。</span>}
+        {r.pick === 'switch' && r.state === 'off' && !d && <span className="muted">关了：东西还在游戏里，打开就回来。</span>}
+      </>
+    );
+  }
+  return <div className="partrow"><b>要不要</b><div>{body}</div></div>;
+}
+
+/** Where it is looked at (its stage, parts.js STAGES), and what there is to look at it with now. */
+function PartStage({ r, shown, pick }) {
+  const preview = r.components.some((id) => { const c = shown.find((x) => x.id === id); return c && (c.fields.some((f) => SHOWN.has(f.type)) || c.entries.some((e) => e.view)); });
+  return (
+    <div className="partrow">
+      <b>在哪看</b>
+      <div>
+        <span>{r.stageName}{r.stageAbout ? `：${r.stageAbout}` : ''}</span>
+        <div className="stagelinks">
+          {r.tries.map((t) => <button type="button" key={t.id} className="link small" onClick={() => pick?.(t.id)}>单独玩「{t.name}」</button>)}
+          {preview && <span className="muted">下面有 3D 预览。</span>}
+          {r.stage && !r.tries.length && !preview && <span className="muted">只放这个部件的展台还没做（下一项 SU.19 从这份声明生成）；现在在整局里看。</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The part's knobs: its components (config.js) opened to people, with the 3D preview where they have one;
+ *  the rest are the AI's, named so a person knows what to say. */
+function PartKnobs({ r, full, shown, draft, set, busy, focus, setFocus, chat }) {
+  if (!r.components.length) return <p className="muted">它还没声明能调什么：它的数和样子还写在代码里，要改先在聊天里说，做不到的模型会说做不到。</p>;
+  if (!chat) return <p className="muted">能调：{r.components.join('、')}。这里不是一整局游戏，去某个游戏里调。</p>;
+  const mineFull = r.components.map((id) => full.find((x) => x.id === id)).filter(Boolean);
+  if (!mineFull.length) return <p className="muted">{r.state === 'off' ? '关了：打开以后才有东西可调。' : '这个游戏里还没有它的东西可调。'}</p>;
+  return (
+    <>
+      {mineFull.map((F) => {
+        const C = shown.find((x) => x.id === F.id);
+        if (!C) return <p className="muted" key={F.id}>「{F.name}」的 {F.fields.length} 样都交给 AI：在左边说你想要的感觉。</p>;
+        return (
+          <div className="partcomp" key={C.id}>
+            {mineFull.length > 1 && <h4>{C.name}{!C.module && <small>{C.entries.length} 条</small>}</h4>}
+            {C.fields.some((f) => SHOWN.has(f.type)) || C.entries.some((e) => e.view) ? (
+              <div className="cfgshow">
+                <Component c={C} draft={draft} set={set} busy={busy} focus={focus} setFocus={setFocus} cards />
+                <Preview c={C} draft={draft} focus={focus} />
+              </div>
+            ) : <Component c={C} draft={draft} set={set} busy={busy} />}
+            {F.fields.length > C.fields.length && <p className="muted">另外 {F.fields.length - C.fields.length} 样交给 AI（{F.fields.filter((f) => !C.fields.some((x) => x.k === f.k)).map((f) => f.name).slice(0, 6).join('、')}{F.fields.length - C.fields.length > 6 ? '……' : ''}）。</p>}
+          </div>
+        );
+      })}
+    </>
   );
 }
 

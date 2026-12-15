@@ -62,7 +62,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
                   <small>{m.loop ? `挂在「${m.loop}」这层` : '底座能力'}</small>
                 </div>
                 <span className="modacts">
-                  {canSet(m.id) && <button type="button" className="link small" onClick={() => go('data', m.id)}>配置</button>}
+                  {canSet(m.id) && <button type="button" className="link small" onClick={() => go('data', m.id)}>部件</button>}
                   {m.added ? <em className="tag add">一句话加的</em> : m.main ? <em className="tag">主玩法</em> : t ? <button type="button" className="link small" onClick={() => pick(t.id)}>单独玩</button> : null}
                 </span>
               </li>
@@ -77,7 +77,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
     ),
     data: (
       <div className="box">
-        <Title icon={<Database />} name="数据" sub="地方、敌人、人物、东西、悬赏都是数据" onOpen={p.chat ? () => go('data') : null} openLabel="配置" />
+        <Title icon={<Database />} name="数据" sub="地方、敌人、人物、东西、悬赏都是数据" onOpen={p.chat ? () => go('data') : null} openLabel="部件" />
         <div className="tiles">
           {cfg ? cfg.filter((c) => !c.module).map((c) => (
             c.people ? (
@@ -108,7 +108,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
           ))}
         </div>
         <div className="foot">
-          {p.chat && <button type="button" className="link" onClick={() => go('data')}>配置 <ChevronRight /></button>}
+          {p.chat && <button type="button" className="link" onClick={() => go('data')}>部件 <ChevronRight /></button>}
           <span>{da.levels.length} 张图 · {da.chests} 个箱子 · 商店 {da.goods} 种货</span>
           {src.classes.length ? <button type="button" className="link" onClick={() => go('skeleton', 'sources')}>东西从哪来 <ChevronRight /></button> : null}
         </div>

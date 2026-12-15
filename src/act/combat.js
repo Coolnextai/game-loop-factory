@@ -33,6 +33,14 @@ import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
 import { colliderOf } from './bodies.js';
 
+// The part it is in a game (parts.js, SU.18): the fight. Off, the game has no foes to fight (a creature to catch
+// is not one: mods/catch.js); the hero still swings.
+export const PART = {
+  id: 'fight', name: '战斗', group: 'fight', pick: 'switch', stage: 'watch', components: ['foe', 'place'],
+  about: '连招、重击、翻滚、格挡；有哪些敌人、站在哪、挨打怎么反应',
+  off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => !(p.kind === 'foe' && !p.catch)) }),
+};
+
 export const COMBAT = {
   hp: 10, stamina: 100, regen: 45, rest: 0.6, // stamina back per second, after rest s without spending
   // a roll starts at rollSpeed, or rollBoost faster than the speed carried into it (along the

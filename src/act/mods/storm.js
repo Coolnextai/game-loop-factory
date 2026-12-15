@@ -83,6 +83,9 @@ export function createStorm({ level, combat, tune = {} }) {
 
 export const MOD = {
   id: 'storm', name: '风暴',
+  // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  part: { group: 'world', stage: 'try', about: '风暴：天黑、下雨、打雷，敌人看得近，只在闪电时看得远；站的地方会摇晃' },
+  off: (spec) => { const { storm, ...out } = spec; if (out.weather === 'storm') delete out.weather; return out; },
   uses: (level) => level.weather === 'storm' || !!level.storm,
   create: (ctx) => createStorm({ ...ctx, combat: ctx.combat }),
   // what a game can set of it (config.js; read as tune over STORM)

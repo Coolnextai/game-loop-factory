@@ -24,6 +24,11 @@
 // The numbers (how often a guard drops a potion) are not set here, one by one: the design says which ways a class
 // comes by and why; how often is for a simulation, later.
 
+import { withParts } from './parts.js';
+
+// the levels without the parts the game turned off (parts.js, SU.18): the camp's choice (the first level) holds in every level
+const partsOn = (levels) => { const set = levels[0]?.spec?.parts; return levels.map((l) => ({ ...l, spec: withParts(l.spec, { ...(set || {}), ...(l.spec.parts || {}) }) })); };
+
 export const WAYS = {
   drop: { name: '掉落', choice: '打还是绕：打倒了可能有东西', cost: '风险：要打' },
   chest: { name: '箱子', choice: '冒不冒险去开', cost: '响声和时间' },
@@ -44,6 +49,7 @@ function tableItems(tables, id, seen = new Set()) {
 
 /** { item: [{ way, where, random }] } from the levels ({ id, spec } each). */
 export function sourcesOf(levels) {
+  levels = partsOn(levels);
   const out = {};
   const tables = new Map(levels.flatMap(({ spec }) => (spec.loot || []).map((t) => [t.id, t])));
   const drop = Object.assign({}, ...levels.map(({ spec }) => spec.foeLoot || {})); // what each kind drops (trip.js, level.js)
@@ -72,6 +78,7 @@ export function sourcesOf(levels) {
 
 /** The item ids something in the levels needs to open the way. */
 export function neededOf(levels) {
+  levels = partsOn(levels);
   const out = new Set();
   for (const { spec } of levels) {
     for (const q of spec.quests || []) {
@@ -92,6 +99,7 @@ export function neededOf(levels) {
 
 /** The item ids some bounty asks to be brought (goal { has }, in all / any too). */
 export function askedOf(levels) {
+  levels = partsOn(levels);
   const out = new Set();
   const want = (g) => (g?.has ? [g.has] : []).concat(...['all', 'any'].map((k) => (g?.[k] || []).flatMap(want)));
   for (const { spec } of levels) for (const q of spec.quests || []) for (const it of want(q.goal)) out.add(it);
@@ -100,6 +108,7 @@ export function askedOf(levels) {
 
 /** The item ids some piece of the levels uses up: a chest's lock, a cask's draught, a wall only powder breaks. */
 export function usedOf(levels) {
+  levels = partsOn(levels);
   const out = new Set();
   for (const { spec } of levels) {
     for (const p of spec.pieces || []) {

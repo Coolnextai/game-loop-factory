@@ -13,6 +13,18 @@
 //
 // update(dt, { target: [x, y, z] (feet), focusHeight, look: [dYaw, dPitch], zoom, lockAt?, aim? }) -> { pos, look }
 
+// The part it is in a game (parts.js, SU.18): the view is one of a few. Only the third person is made; the
+// others are the choice to come (SU.20), shown as not ready so the game cannot be set to them.
+export const PART = {
+  id: 'view', name: '视角', group: 'screen', stage: 'try', components: [],
+  about: '从哪里看这个游戏',
+  pick: { default: 'third', one: [
+    { id: 'third', name: '第三人称', ready: true, about: '镜头跟在主角身后，能绕着转' },
+    { id: 'first', name: '第一人称', ready: false, about: '从主角眼睛看出去（还没做）' },
+    { id: 'top', name: '俯视', ready: false, about: '从上往下看，点地走（还没做）' },
+  ] },
+};
+
 export const CAMERA = {
   dist: 5.2, minDist: 1.6, maxDist: 12, pitch: 0.28, minPitch: -1.1, maxPitch: 1.25,
   height: 1.55, // the point looked at, above the feet

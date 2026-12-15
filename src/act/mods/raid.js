@@ -108,7 +108,10 @@ export function createRaid({ level, hero, combat = null, world }) {
 }
 
 export const MOD = {
-  id: 'raid', name: '入夜', uses: (level) => level.spots.some((s) => s.kind === 'boat'), create: (ctx) => createRaid(ctx),
+  id: 'raid', name: '入夜',
+  // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  part: { group: 'play', stage: 'try', about: '从白天到夜里（敲钟、坐船……）：夜里另有一套敌人和规矩，天亮或撤回来回到白天' },
+  off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => p.kind !== 'boat') }), uses: (level) => level.spots.some((s) => s.kind === 'boat'), create: (ctx) => createRaid(ctx),
   // what a game can set of it (config.js): its data on the level, level.night, over RAID. Its words too: the
   // model names the night for the game it is in (a raid, a watch); like every module's, they are the AI's (SU.13)
   config: {

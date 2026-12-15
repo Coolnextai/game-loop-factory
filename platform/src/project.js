@@ -14,6 +14,8 @@ import { MODS } from '../../src/act/mods/index.js';
 import { FOES } from '../../src/act/combat.js';
 import { playOf } from './entries.js';
 import { configOf } from '../../src/act/config.js';
+import { partsOf, withParts, STAGES } from '../../src/act/parts.js';
+import { TRIES } from '../../src/act/tries.js';
 
 export const LOOP = { moment: '几秒', run: '一局', long: '长线' };
 
@@ -86,7 +88,7 @@ export async function modulesOf(raw, t, d, load) {
   for (const night of [false, true]) {
     const meta = t ? tryMeta(t, startMeta(spec)) : startMeta(spec);
     if (night) meta.stats.raid = 1;
-    let level; try { level = buildLevel(spec, { meta, phase: night ? 'night' : null }); } catch { continue; }
+    let level; try { level = buildLevel(withParts(spec), { meta, phase: night ? 'night' : null }); } catch { continue; }
     for (const m of MODS) if (m.uses(level)) on.add(m.id);
   }
   const part = (id) => d?.parts.find((p) => p.kind === 'mod' && p.id === id);
@@ -151,6 +153,8 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     modules: await modulesOf(game.camp, t, d, load),
     data: dataOf(entry.level, game),
     // what of it can be set, from its components' own declarations (config.js, SU.12): each one, how many entries
+    // the parts it is made of (parts.js, SU.18), named as this game's skeleton names them; where each is tried on its own
+    parts: partsOf(entry.level, game.camp.rooms ? { ...game, camp: await resolveLevel(game.camp, load) } : game, { names: Object.fromEntries((d?.parts || []).map((x) => [x.id, x.name])) }).map((r) => ({ ...r, stageAbout: r.stage ? STAGES[r.stage].about : '', tries: TRIES.filter((x) => x.mod === r.id).map((x) => ({ id: x.id, name: x.name })) })),
     configs: game.camp.camp ? configOf(entry.level, game).map((c) => ({ id: c.id, name: c.name, module: c.module, n: c.entries.length, some: c.entries.slice(0, 3).map((e) => e.name), people: c.fields.some((f) => f.people) })) : null,
     sources: sourcesFor(d, levels),
     solve: solve ? solveOf(R, entry.level, game, { added, run: solve.run || null }) : null,

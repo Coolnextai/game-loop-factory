@@ -19,6 +19,7 @@ import { createWorld, startMeta, newCycle } from './world.js';
 import { itemTable } from './items.js';
 import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
+import { withParts } from './parts.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
 import { gameOf, remakeAndKeep, ask, hintsOf, apply as applyChanges } from './remake.js';
@@ -84,7 +85,7 @@ const ownName = handed ? `link:${raw.name || 'game'}` : asName || tryGame || lev
 const game = raw.camp ? ownName : tripQ.get('game') || ownName;
 const campSpec = raw.camp ? raw : home ? await fromGame(game, home) : null;
 const resolved = await resolveLevel(raw, loadLevel);
-const spec = home ? withGame(resolved, campSpec) : resolved;
+const spec = withParts(home ? withGame(resolved, campSpec) : resolved); // without the parts the game turned off (parts.js, SU.18)
 // the game a sentence changes: the camp and the dungeons behind its gates (as they are now)
 const campGame = campSpec && !handed ? { camp: structuredClone(campSpec), dungeons: Object.fromEntries(await Promise.all((campSpec.pieces || []).filter((p) => p.kind === 'gate').map(async (g) => [g.to, await fromGame(game, g.to).catch(() => null)]))) } : null;
 say('加载动作…');

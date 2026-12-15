@@ -26,6 +26,9 @@
 // Units: meters, seconds, radians. Facing: yaw 0 looks toward +z, yaw 90deg toward +x.
 import { DEG } from './level.js';
 
+// The part it is in a game (parts.js, SU.18): the hero's moves are in every game; their clips are the body table's.
+export const PART = { id: 'moves', name: '动作', group: 'hero', pick: 'always', stage: 'try', components: ['body'], about: '主角怎么走、跑、跳、攀、翻滚、游泳，每个状态放哪段动作' };
+
 export const MOVE = {
   radius: 0.3, height: 1.8, crouchHeight: 1.1, skin: 0.02,
   walk: 2.2, run: 5.5, sprint: 8.0, crouchSpeed: 1.8,

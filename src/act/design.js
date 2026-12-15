@@ -25,6 +25,7 @@
 
 import { checkSources, WAYS } from './sources.js';
 import { buildLevel } from './level.js';
+import { withParts } from './parts.js';
 
 export const CHECKS = { useful: '有用', fair: '不碾压', cost: '有代价', answer: '有回应' };
 const HAND = ['useful', 'fair', 'cost'];
@@ -66,7 +67,7 @@ export function modsUsed(levels, mods) {
   const on = new Set();
   const camp = levels[0]?.spec || {};
   for (const { spec } of levels) for (const phase of [null, 'night']) {
-    let level; try { level = buildLevel({ ...spec, foeKinds: { ...(camp.foeKinds || {}), ...(spec.foeKinds || {}) }, items: [...(spec === camp ? [] : camp.items || []), ...(spec.items || [])] }, { phase }); } catch { continue; }
+    let level; try { level = buildLevel(withParts({ ...spec, parts: { ...(camp.parts || {}), ...(spec.parts || {}) }, foeKinds: { ...(camp.foeKinds || {}), ...(spec.foeKinds || {}) }, items: [...(spec === camp ? [] : camp.items || []), ...(spec.items || [])] }), { phase }); } catch { continue; }
     for (const m of mods) if (m.uses(level)) on.add(m.id);
   }
   return mods.filter((m) => on.has(m.id));

@@ -81,6 +81,9 @@ export function createTides({ level, mechs = null, tune = {} }) {
 
 export const MOD = {
   id: 'tide', name: '潮水涨落',
+  // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  part: { group: 'world', stage: 'try', about: '水面按时候涨落，或者踩开关放水：涨潮时有的路淹了，有的地方游得过去' },
+  off: (spec) => ({ ...spec, pieces: (spec.pieces || []).map((p) => (p.kind === 'water' && p.tide ? (({ tide, ...q }) => q)(p) : p)) }),
   uses: (level) => level.waters.some((w) => w.tide),
   create: (ctx) => createTides(ctx),
 };

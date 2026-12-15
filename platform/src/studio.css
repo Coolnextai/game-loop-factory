@@ -534,3 +534,20 @@ button.metric:hover .name { color: var(--violet); }
 .tile.quiet { cursor: default; opacity: .72; }
 .tile.quiet:hover { border-color: #eceef4; background: #fbfbfd; }
 @media (max-width: 720px) { .differs li { grid-template-columns: minmax(0, 1fr) auto; } .differs li .muted { grid-column: 1; } }
+
+/* the part page (SU.18): 要不要, 在哪看, 能调什么 */
+.baselists button.dim b { color: var(--muted); font-weight: 520; }
+.partpanel .partrow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--edge); font-size: 13.5px; line-height: 1.7; }
+.partpanel .partrow > b { color: var(--muted); font-weight: 560; font-size: 13px; }
+.partpanel .partrow > div { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.partpanel .stagelinks { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.partpanel .parth { margin: 14px 0 6px; padding-top: 12px; border-top: 1px solid var(--edge); font-size: 14px; }
+.partpanel .partcomp h4 { margin: 14px 0 6px; font-size: 13.5px; }
+.partpanel .partcomp h4 small { margin-left: 6px; color: var(--muted); font-weight: 400; }
+.partpanel .muted { color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; background: #fff; }
+.seg button { padding: 5px 14px; font-size: 13px; border-right: 1px solid var(--edge); color: var(--fg); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-checked='true'] { background: var(--soft); color: var(--violet); font-weight: 620; }
+.seg button:disabled { color: #a6a9b8; cursor: not-allowed; }
+.seg button small { margin-left: 4px; font-size: 11px; }

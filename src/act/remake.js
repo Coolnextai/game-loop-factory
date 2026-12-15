@@ -14,6 +14,8 @@
 //   means and what it is now, by aiContext, SU.13 — the studio's page has only the ones opened to people):
 //                { op: 'set', of, id, k, key?, v }                one value of one entry (a kind of foe's speed,
 //                                                                 a merchant's stock of rum, a module's number)
+//   a part, from what the parts declare (parts.js, SU.18): whether the game has it, or which kind
+//                { op: 'part', id, v: true | false | option }     the hook off, the fight back on, the view
 // Then, before anything is kept, the changed game is checked (every name right, every level builds) and
 // played through by the solver (unlock.js): it must still be finishable and what was added must be reached.
 // What is wrong goes back to the model, up to twice. Kept in the browser with its undo (edit.js's store).
@@ -24,6 +26,7 @@ import { buildLevel, spotsNear } from './level.js';
 import { solveGame } from './unlock.js';
 import { writeEdits } from './edit.js';
 import { contextOf, setValue, checksOf, aiContext } from './config.js';
+import { setPart, checkParts, partsContext, withParts } from './parts.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const PHASES = ['day', 'night'];
@@ -241,6 +244,11 @@ export function apply(name, game, changes) {
       if (r.why) return { why: r.why };
       added.foes.push(...ctx.added.foes);
       said.push(r.said);
+    } else if (c.op === 'part') {
+      const r = setPart(name, g, c.id, c.v);
+      if (r.why) return { why: r.why };
+      if (r.game.camp.parts) camp.parts = r.game.camp.parts; else delete camp.parts;
+      said.push(r.said);
     } else return { why: `不认识的改法 ${c.op}` };
   }
   if (!said.length) return { why: '什么也没改' };
@@ -261,7 +269,8 @@ export function check(R, name, game, added = { foes: [], critters: [], waves: []
   try { table = itemTable(game.camp.items || []); } catch (e) { return [`物品写错了：${e.message}`]; }
   out.push(...checkQuests(game.camp.quests || [], { items: new Set(table.keys()) }).map((x) => `悬赏写错了：${x}`));
   out.push(...checksOf(name, game)); // each component's own check (config.js): a clip the pack has not, a socket the body has not
-  for (const [id, spec] of Object.entries(levels)) for (const ph of phasesOf(spec)) { try { buildLevel(id === name ? spec : { ...spec, foeKinds: { ...(game.camp.foeKinds || {}), ...(spec.foeKinds || {}) } }, { phase: ph }); } catch (e) { out.push(`${labelOf(name, game, id)}（${PHASE[ph]}）建不起来：${e.message}`); } }
+  out.push(...checkParts(name, game)); // the parts as set (parts.js): a choice not made yet, a part on whose need is off
+  for (const [id, spec] of Object.entries(levels)) for (const ph of phasesOf(spec)) { try { buildLevel(withParts(id === name ? spec : { ...spec, parts: game.camp.parts, foeKinds: { ...(game.camp.foeKinds || {}), ...(spec.foeKinds || {}) } }), { phase: ph }); } catch (e) { out.push(`${labelOf(name, game, id)}（${PHASE[ph]}）建不起来：${e.message}`); } }
   if (out.length) return out;
   const r = solveGame(R, levels, { start: name });
   seen.solved = r;
@@ -286,10 +295,11 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"theme","levels":"all或[地方编号]","colors":{"sand":"#","grass":"#","rock":"#","low":"#","path":"#","stone":"#"},"sky":"#rrggbb","tint":"#rrggbb","weather":"snow"}
 {"op":"rename","level":"地方编号","place":"位置名，省略就是改地方本身的名字","name":"新名字"}
 {"op":"set","of":"组件","id":"条目编号","k":"字段","v":新值}  改“能配的东西”里的任何一样；“每样几个”的字段加 "key":"那一样的编号"（比如商人上架、某处加几个某种敌人）
-规则：从玩家想要的感觉出发，往往要几层一起改（比如“夜里改成守城”= 夜里在镇上一处地方分三波来敌人，最后一波强一些，守住有赏）。改数值、名字、颜色、动作片段、装备样子都用 set，值照“能配的东西”里写的范围和意思来定，想清楚改了对玩家有什么影响。不要拿掉已有的东西，游戏要还能通关。做不出来的（比如新的建筑、动作库里没有的动作、新的天气）写进 cannot，不要硬凑。
+{"op":"part","id":"部件","v":true或false或"选项"}  “部件”里的要不要、选哪种：关掉一个部件（不要钩索）、打开关掉的、换一种（视角）；关掉的东西还在，打开就回来；游戏里没有的部件打开没用，得先加它的东西
+规则：从玩家想要的感觉出发，往往要几层一起改（比如“夜里改成守城”= 夜里在镇上一处地方分三波来敌人，最后一波强一些，守住有赏）。改数值、名字、颜色、动作片段、装备样子都用 set，值照“能配的东西”里写的范围和意思来定，想清楚改了对玩家有什么影响。不要删掉已有的东西（玩家不要哪一部分，用 part 把那个部件关掉，东西留着），游戏要还能通关。做不出来的（比如新的建筑、动作库里没有的动作、新的天气）写进 cannot，不要硬凑。
 只回一个 JSON：{"said":["给玩家看的一句话改了什么",...],"changes":[...],"cannot":["做不出来的，一句话一条"]}`;
 
-export const firstPrompt = (name, game, text) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${aiContext(name, game)}\n\n玩家说：「${text}」`;
+export const firstPrompt = (name, game, text) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${partsContext(name, game)}\n\n${aiContext(name, game)}\n\n玩家说：「${text}」`;
 export const againPrompt = (problems) => `这样改不行，游戏检查出来：\n- ${problems.join('\n- ')}\n换个改法，再回一个完整的 JSON。`;
 
 export const API = 'https://api.deepseek.com/chat/completions';

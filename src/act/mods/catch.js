@@ -47,4 +47,10 @@ export function createCatch({ level, hero, combat, world }) {
   };
 }
 
-export const MOD = { id: 'catch', name: '捉精灵', uses: (level) => level.foes.some((f) => f.catch), create: (ctx) => createCatch(ctx) };
+export const MOD = {
+  id: 'catch', name: '捉精灵',
+  // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it
+  part: { group: 'play', stage: 'try', about: '会跑的小生物：打晕了按 F 捉，捉到的进背包（它们是敌人种类里的一种，在战斗里调）' },
+  off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => !(p.kind === 'foe' && p.catch)) }),
+  uses: (level) => level.foes.some((f) => f.catch), create: (ctx) => createCatch(ctx),
+};
