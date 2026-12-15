@@ -264,16 +264,27 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES } = {}
  * things, with what it pays; buy one, sell one. shop: shop.js. What cannot be done says why
  * (not enough gold, the bag full, sold out, a quest item).
  */
-export function shopPanel(world, shop, mode = null) {
-  const { bag, items } = world;
-  // mode (SR.3, after the exemplar game): 'buy' the catalogue alone, 'sell' the bag alone; none: both
+export function shopPanel(world, shop, mode = null, { used = new Set(), classes = BAG_CLASSES } = {}) {
+  const { bag, items, equip } = world;
+  // mode (SR.3, after the exemplar game): 'buy' the catalogue alone, 'sell' the bag alone; none: both. The catalogue
+  // (SR.4) fills the screen, a page per class of thing (as the bag's), a list on the left, the one picked on the right
+  const classOf = (id) => bagClassOf(items.get(id), used, classes)?.id || 'other';
+  const pages = (ids) => classes.map((c) => ({ id: c.id, name: c.name, n: ids.filter((id) => classOf(id) === c.id).length })).filter((t) => t.n);
+  const paged = mode === 'buy' || mode === 'sell';
   return {
-    title: mode === 'sell' ? `卖给${shop.name}` : `${shop.name}的店`,
+    title: mode === 'sell' ? `卖给${shop.name}` : mode === 'buy' ? `${shop.name}的货` : `${shop.name}的店`,
+    full: mode === 'buy',
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
-    sections: () => {
-      const mine = bag.slots.map((s) => { const p = shop.sellPrice(s.item); return { name: items.get(s.item).name, n: s.n, sub: p ? `卖 ${p} 金` : '不收', item: s.item, sell: true }; });
-      const buy = { title: '买', kind: 'grid', cols: 3, cells: shop.stock().map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} 金 · 剩 ${x.n}` : '卖完了', item: x.item, buy: true })) };
-      const sell = { title: '卖', kind: 'grid', cols: 5, cells: mine.length ? mine : [{ name: '背包是空的', empty: true }] };
+    tabs: paged ? () => {
+      const t = pages(mode === 'buy' ? shop.stock().map((x) => x.item) : bag.slots.map((x) => x.item));
+      return t.length ? t : [{ id: 'none', name: mode === 'buy' ? '没有货' : '背包是空的' }];
+    } : undefined,
+    sections: (tab) => {
+      const on = (id) => !paged || classOf(id) === tab;
+      const mine = bag.slots.filter((x) => on(x.item)).map((s) => { const p = shop.sellPrice(s.item); return { name: items.get(s.item).name, n: s.n, sub: p ? `卖 ${p} 金` : '不收', item: s.item, sell: true }; });
+      const stock = shop.stock().filter((x) => on(x.item));
+      const buy = { title: mode === 'buy' ? '' : '买', kind: mode === 'buy' ? 'list' : 'grid', cols: 3, cells: stock.length ? stock.map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} 金 · 剩 ${x.n}` : '卖完了', item: x.item, buy: true })) : [{ name: '没有货', empty: true }] };
+      const sell = { title: mode === 'sell' ? '' : '卖', kind: 'grid', cols: mode === 'sell' ? 4 : 5, cells: mine.length ? mine : [{ name: '背包是空的', empty: true }] };
       return mode === 'buy' ? [buy] : mode === 'sell' ? [sell] : [buy, sell];
     },
     detail(c) {
@@ -281,7 +292,9 @@ export function shopPanel(world, shop, mode = null) {
       const d = items.get(c.item);
       if (c.buy) {
         const x = shop.stock().find((y) => y.item === c.item);
-        return { name: d.name, lines: [...itemLines(d, items, `买价 ${x.price} 金`), x.n ? `还剩 ${x.n}` : '卖完了'], actions: [{ id: 'buy', label: `买（${x.price} 金）` }] };
+        const now = d.kind === 'gear' ? (equip.slots[d.slot] ? items.get(equip.slots[d.slot]) : null) : undefined;
+        const vs = d.kind === 'gear' ? `比身上的${now ? now.name : '空着'}：绿的是强了，红的是弱了` : null;
+        return { name: d.name, bars: d.kind === 'gear' ? gearBars(d, now) : null, lines: [...itemLines(d, items, `买价 ${x.price} 金`), x.n ? `还剩 ${x.n}` : '卖完了', vs], actions: [{ id: 'buy', label: `买（${x.price} 金）` }] };
       }
       const no = shop.whyNotSell(c.item); const p = shop.sellPrice(c.item);
       return { name: d.name, lines: [...itemLines(d, items, p ? `卖价 ${p} 金` : null), no], actions: no ? [] : [{ id: 'sell', label: `卖（${p} 金）` }] };

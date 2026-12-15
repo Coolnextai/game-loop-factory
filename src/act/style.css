@@ -364,7 +364,7 @@ input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
 .hud.wheel[hidden] { display: none; }
 .hud.wheel .ring { position: relative; width: 340px; height: 340px; }
 .hud.wheel .slot, .hud.wheel .mid { position: absolute; left: 50%; top: 50%; font: inherit; color: #f3f4f5; border: 2px solid transparent; cursor: pointer; }
-.hud.wheel .slot { width: 96px; height: 64px; margin: -32px 0 0 -48px; border-radius: 14px; background: rgba(24, 27, 31, 0.82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.hud.wheel .slot { width: 96px; height: 64px; margin: -32px 0 0 -48px; border-radius: 14px; background: rgba(24, 27, 31, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .hud.wheel .slot small { font-size: 11px; opacity: 0.7; }
 .hud.wheel .slot b { font-size: 14px; font-weight: 600; }
 .hud.wheel .slot i { font-size: 11px; font-style: normal; color: #ffd27a; }
@@ -403,3 +403,13 @@ input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
 .panel .bar.down i { color: #ff8a7e; }
 .panel .bar em { flex: 1; font-style: normal; color: #7a808a; }
 @media (max-width: 600px) { .panel .aside { display: none; } }
+/* the shop's catalogue (SR.4): the whole screen, a list on the left, the one picked large on the right */
+.panel.full { width: 96vw; height: 92vh; max-height: 92vh; display: flex; flex-direction: column; }
+.panel.full .body { flex: 1; min-height: 0; }
+.panel.full .cells { flex: 0 0 min(340px, 42%); max-height: 100%; overflow-y: auto; }
+.panel.full .list .cell { min-height: 46px; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+.panel.full .list .cell span { color: #ffd27a; font-size: 12px; }
+.panel.full .detail { flex: 1 1 auto; align-self: stretch; padding: 16px 20px; font-size: 15px; }
+.panel.full .detail > b { font-size: 22px; margin-bottom: 10px; }
+.panel.full .bars { max-width: 420px; }
+@media (max-height: 440px) { .hud.wheel .ring { transform: scale(0.82); } .hud.wheel .hint { margin-top: -22px; } }
