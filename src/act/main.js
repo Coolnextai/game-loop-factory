@@ -35,6 +35,8 @@ import { createConsole, consoleOn, wearIn } from './console.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
 import { createPanel, bagPanel, shopPanel, questPanel, restartPanel } from './panel.js';
+import { createWheel, createWheelView, wheelOf, applyChoice } from './wheel.js';
+import { usedOf } from './sources.js';
 import { createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
@@ -184,7 +186,7 @@ const wb = {
     hud.notify(n ? `换上素材清单里的模型：${n} 个（碰撞、玩法不变）` : '素材清单里还没有这一关用到的模型');
   },
 };
-const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i), device: () => input.device });
+const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i), onPick: (i) => { pickTap = i; }, device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -247,7 +249,7 @@ if (viewAt) goTo(viewAt);
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
 
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0 };
+const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
 let edge = { ...NO_EDGE };
 const hookMod = mods.find((m) => m.id === 'hook');
 // the situation the action table reads (actions.js FLAGS): worked out each frame from the modules
@@ -259,6 +261,15 @@ const situation = () => ({
 });
 const presses = { bag: createPress(), power: createPress() }; const blocked = new Set();
 const peopleMod = mods.find((m) => m.id === 'people');
+let pickTap = null; // a phone's tap on the focus list (SR.3), for the next step
+// what something in the game uses up (a lock's pick, a wall's powder): the bag's 工具 page, against 货物 (SR.4)
+const usedItems = usedOf([spec, campGame?.camp, ...Object.values(campGame?.dungeons || {})].filter(Boolean).map((sp) => ({ spec: sp })));
+// the weapon wheel (SR.4, wheel.js): held open (Tab / LB); on a phone the 武器 button opens it, a tap on a slot
+// shows it in the middle, a tap on the middle takes it up, a tap outside closes it
+const wheel = createWheel(); let wheelTouch = false;
+const wheelTake = () => { const word = applyChoice(wheel.close(), { world, hero: cb.hero }); wheelTouch = false; if (word) hud.notify(word); };
+const wheelView = hasBag ? createWheelView({ onTap: (i) => { if (i == null) { wheel.close(); wheelTouch = false; } else if (i < 0) wheelTake(); else wheel.point(i); }, onHover: (i) => { if (!document.pointerLockElement && input.device !== 'touch') wheel.point(i, { round: false }); } }) : null;
+const MOUSE_PX = 0.0024; // input.js: radians of view per pixel of mouse
 const cardsMod = mods.find((m) => m.id === 'cards');
 const powersMod = mods.find((m) => m.id === 'powers');
 const stormMod = mods.find((m) => m.id === 'storm');
@@ -297,10 +308,10 @@ function frame(now) {
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
     if (k === 'KeyP') flags.暂停 = !flags.暂停;
     if (k === 'Backslash') wb.colliders();
-    if (k === 'KeyB') wb.tags();
+    if (k === 'KeyY') wb.tags();
     if (k === 'Quote') wb.assets();
     if (k === 'KeyH') hud.toggleHelp();
-    if ((k === 'Escape' && !choosing() && !mapView?.open) || k === 'Tab' || k === 'Pad9') hud.toggleMenu();
+    if ((k === 'Escape' && !choosing() && !mapView?.open) || k === 'Pad9') hud.toggleMenu();
     if (k === 'Backquote') { if (con) con.toggle(); else feel.toggle(); }
     const m = /^Digit(\d)$/.exec(k);
     if (m) { if (choosing()) cardsMod.choose(Number(m[1]) - 1); else goTo(hud.ids[(Number(m[1]) + 9) % 10]); }
@@ -317,11 +328,25 @@ function frame(now) {
     const p = presses[b].step(on, dt, holds(b, sit));
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
-    if (a.id === 'bag') panel.open(bagPanel(world));
+    if (a.id === 'bag') panel.open(bagPanel(world, { used: usedItems }));
     else if (a.id === 'swap') { const id = world.equip.swapWeapon(); hud.notify(id ? `拿起${world.items.get(id)?.name || id}` : '背包里没有别的武器'); }
     else if (a.id === 'thunder') edge.power = true;
     else if (a.id === 'slow') edge.slow = true;
   }
+
+  // the wheel: open while its button is held (a phone's tap opens it until a choice); the mouse or the right stick
+  // points, the mouse wheel goes round a slot; let go takes it. The view does not turn meanwhile
+  const wheelOk = !!actionFor('wheel', 'held', sit) && !waiting();
+  if (wheelOk && inp.hit.wheel && input.device === 'touch') { if (wheel.isOpen) { wheel.close(); wheelTouch = false; } else wheelTouch = true; } // tapped again: closed, nothing changed
+  const wheelHeld = wheelOk && ((inp.down.wheel && input.device !== 'touch') || wheelTouch);
+  if (wheelHeld && !wheel.isOpen) wheel.open(wheelOf(world));
+  if (wheel.isOpen) {
+    wheel.aim(-inp.look[0] / MOUSE_PX, inp.look[1] / MOUSE_PX);
+    if (inp.zoom) wheel.cycle(Math.sign(inp.zoom));
+    inp.look = [0, 0]; inp.zoom = 0; inp.flick = 0;
+    if (!wheelOk) { wheel.close(); wheelTouch = false; } else if (!wheelHeld) wheelTake();
+  }
+  wheelView?.show(wheel.readout(), { coarse: input.device === 'touch' });
 
   // edges of held buttons go to exactly one physics step
   if (inp.jumpPressed) edge.jump = true;
@@ -332,7 +357,11 @@ function frame(now) {
   if (inp.hookPressed) edge.hook = true;
   if (inp.hookReleased) edge.hookUp = true;
   if (inp.talkPressed) edge.talk = true;
-  if (inp.flick) edge.flick = inp.flick;
+  // 对准 on a person (SR.3): the wheel or a flick of the right stick moves the pick in its list (not the view's zoom)
+  const focusing = !!peopleMod?.readout().focus;
+  if (focusing && (inp.zoom || inp.flick)) edge.optMove = Math.sign(inp.zoom || inp.flick);
+  if (pickTap != null) { edge.optPick = pickTap; pickTap = null; }
+  if (inp.flick && !focusing) edge.flick = inp.flick;
 
   // aiming the hook off the ground (in the air, on the line) slows time down
   const hk = hookMod?.readout();
@@ -341,7 +370,7 @@ function frame(now) {
   const gunAim = !!cb.readout().aiming;
   const aiming = hookAim || gunAim;
   // aiming in the air (the hook's or a gun's) slows time: the rule's in combat.js (timeScaleOf)
-  const scale = (flags.慢放 ? 0.25 : 1) * timeScaleOf({ aiming, mode: ch.mode });
+  const scale = (flags.慢放 ? 0.25 : 1) * timeScaleOf({ aiming, mode: ch.mode, wheel: wheel.isOpen });
   if (waiting()) { acc = 0; edge = { ...NO_EDGE }; if (document.pointerLockElement) document.exitPointerLock(); } else if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
   const move = cam.toWorld(inp.stick);
   const events = []; const mechEvents = [];
@@ -357,7 +386,7 @@ function frame(now) {
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay() });
+    stepMods(mods, DT, { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
     for (const m of mods) mechEvents.push(...m.events);
     world.step();
     saver.tick();
@@ -408,7 +437,7 @@ function frame(now) {
   for (const e of events) { const t = FIGHT_SAY[e.type]?.(e); if (t) hud.notify(t, kindOf(hud.ui, e.type)); }
   // a talk with a merchant ends: its shop opens (a panel: the game waits)
   const shopEv = mechEvents.find((e) => e.type === 'shop');
-  if (shopEv && !panel.isOpen() && peopleMod?.shop(shopEv.id)) panel.open(shopPanel(world, peopleMod.shop(shopEv.id)));
+  if (shopEv && !panel.isOpen() && peopleMod?.shop(shopEv.id)) panel.open(shopPanel(world, peopleMod.shop(shopEv.id), shopEv.mode, { used: usedItems }));
   // a bounty board looked at, or a talk with a person who has bounties ends: the bounty panel
   const questEv = mechEvents.find((e) => e.type === 'board' || e.type === 'quests');
   if (questEv && !panel.isOpen() && questEv.quests.length) panel.open(questPanel(world, { title: questEv.type === 'board' ? questEv.name : `${questEv.name}的悬赏`, ids: questEv.quests }));
@@ -429,8 +458,10 @@ function frame(now) {
   const feet = lerp3(prevFeet, ch.feet);
   const feetOf = (f) => lerp3(prevOf.get(f) || f.ch.feet, f.ch.feet);
   const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? (ch.headUnder ? 0.9 : 1.25) : 1.55;
-  const lk = cb.lock; const lockAt = lk ? feetOf(lk) : null;
-  const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: inp.zoom, lockAt, aim: aiming });
+  // the camera frames a foe locked on, or a person 对准 picks (SR.3)
+  const fo = peopleMod?.readout().focus; const foAt = fo ? peopleMod.shapes().find((x) => x.id === fo.id)?.at : null;
+  const lk = cb.lock; const lockAt = lk ? feetOf(lk) : foAt ? [...foAt] : null;
+  const c = cam.update(dt, { target: feet, focusHeight, look: inp.look, zoom: focusing ? 0 : inp.zoom, lockAt, aim: aiming });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
@@ -476,4 +507,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, ch, cb, mx, mods, world, panel, cam, phys, level, levelName, goTo, openLevel, feel, build, get steps() { return steps; } };
+window.__act = { ready: true, ch, cb, mx, mods, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, get steps() { return steps; } };

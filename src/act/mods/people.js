@@ -27,10 +27,17 @@
 // after the first time's lines if both are due); after that, `then` (or `say` again). The talk goes a line
 // a press; past the last line it ends and counts (the gift, the remark); walking off ends it uncounted.
 //
+// Focus (SR.3, docs/26 §2, after the exemplar game): the weapon away, 对准 held (intent.lock) on a person in front
+// within focus m, the screen lists what can be done to it, read off what it has (no person written for): a shop:
+// 买, 卖; bounties: 问活; anyone: 说话, 打招呼; out of talking reach (and on its rounds): only 叫住 (it stops and
+// turns). F (talkPressed) does the one picked; a flick or the wheel (intent.optMove: -1 / 1) moves the pick; a
+// phone taps one (intent.optPick: its index). Let go of 对准 and the list goes; a talk it opened goes on. F with no
+// focus works as it always did (the nearest in reach: its talk, then its shop or bounties).
 // step(dt, intent), after the hero, the fight and the mechanisms; intent.talkPressed.
 // events (this step): { type: 'talk', id, name } { type: 'give', id, item, text }
 //   { type: 'remember', id, on } { type: 'read', id, name } (the first time a sign is read)
-//   { type: 'shop', id, name } (a talk with a merchant ends)
+//   { type: 'shop', id, name, mode? } (a talk with a merchant ends, or 买 / 卖 picked: mode 'buy' / 'sell')
+//   { type: 'greet', id, text } (打招呼: it nods and says so) { type: 'call', id } (叫住)
 //   { type: 'quests', id, name, quests } (a talk with a person with quests: [bounty ids] ends: its bounties, quests.js)
 import { test as holds, envOf } from '../rules.js';
 import { createShop } from '../shop.js';
@@ -45,6 +52,11 @@ export const PEOPLE = {
   walk: 1.3, run: 3.2, // m/s on its rounds
   stay: 6, // s at a stop that does not say
   heed: 4, // m: the hero this near, it stops what it does and looks
+  focus: 9, // m: how far 对准 picks a person (SR.3)
+  focusArc: 0.82, // the person in front: cos of the angle off the view's way
+  optReach: 3.4, // m: this near, the full list; further, only 叫住
+  held: 6, // s a called person waits, facing the hero
+  greet: ['你好。'], // what a person says to 打招呼 with no greet of its own
 };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -125,14 +137,64 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     if (!out.length) out.push(...(p.then || p.say));
     return out;
   }
-  function finish(p) {
+  function finish(p, quiet = false) {
     if (!p.talked) {
       p.talked = true;
       if (p.give) { mechs.give(p.give.item); events.push({ type: 'give', id: p.id, item: p.give.item, text: `${p.name}给了你${p.give.name || p.give.item}` }); }
     }
     if (p.seen) p.remarked = true;
+    if (quiet) return; // opened from the focus list: 买 / 问活 are there on their own
     if (p.shop) events.push({ type: 'shop', id: p.id, name: p.name });
     else if (p.quests?.length) events.push({ type: 'quests', id: p.id, name: p.name, quests: [...p.quests] });
+  }
+
+  // ---- focus (SR.3)
+  let focus = null; // { id, pick }
+  // the weapon away and a person in front, 对准 is for the person: the fight locks no foe then
+  if (combat) combat.lockBlock = (yaw) => !!focus || (unarmed() && !!pickFocus(yaw ?? hero.yaw));
+  /** What can be done to a person now, from what it has: [{ id, name }]. */
+  function optionsOf(p) {
+    if (dist(p) > P.optReach) return p.routine && !(p.held > 0) ? [{ id: 'call', name: '叫住' }] : [];
+    const out = [];
+    if (p.shop) out.push({ id: 'buy', name: '买' }, { id: 'sell', name: '卖' });
+    if (p.quests?.length) out.push({ id: 'quests', name: '问活' });
+    if (p.say?.length || p.news?.length) out.push({ id: 'talk', name: '说话' });
+    out.push({ id: 'greet', name: '打招呼' });
+    return out;
+  }
+  const unarmed = () => !combat?.hero?.armed;
+  /** The person 对准 would pick now: in front of the view (yaw) within focus m, the nearest to the middle. */
+  function pickFocus(yaw) {
+    let best = null; let bs = -Infinity;
+    for (const p of people) {
+      const dx = p.at[0] - hero.feet[0]; const dz = p.at[2] - hero.feet[2]; const d = hyp(dx, dz);
+      if (d > P.focus || dist(p) === Infinity) continue;
+      const c = d < 0.01 ? 1 : (Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d;
+      if (c < P.focusArc && d > P.reach) continue;
+      const sc = c - d * 0.03;
+      if (sc > bs) { bs = sc; best = p; }
+    }
+    return best;
+  }
+  function choose(p, opt) {
+    focus.pick = 0;
+    if (opt.id === 'call') { p.held = P.held; events.push({ type: 'call', id: p.id }); return; }
+    if (opt.id === 'greet') {
+      const g = p.greet || P.greet; const text = g[(p.greeted = (p.greeted || 0) + 1) % g.length];
+      open = { kind: 'person', id: p.id, name: p.name, lines: [text], i: 0, quiet: true, greet: true };
+      p.reply = { kind: 'nod', t: 0 };
+      events.push({ type: 'greet', id: p.id, text });
+      return;
+    }
+    if (opt.id === 'talk') { open = { kind: 'person', id: p.id, name: p.name, lines: linesFor(p), i: 0, quiet: true }; events.push({ type: 'talk', id: p.id, name: p.name }); return; }
+    if (opt.id === 'buy' || opt.id === 'sell') { events.push({ type: 'shop', id: p.id, name: p.name, mode: opt.id }); return; }
+    if (opt.id === 'quests') events.push({ type: 'quests', id: p.id, name: p.name, quests: [...p.quests] });
+  }
+  /** The focus this step: who, and the list with its pick (for the screen and the tests), or null. */
+  function focusOut() {
+    if (!focus) return null;
+    const p = byId.get(focus.id); const options = optionsOf(p);
+    return { id: p.id, name: p.name, options, pick: Math.min(focus.pick, Math.max(0, options.length - 1)), far: dist(p) > P.optReach };
   }
 
   /** For the tests and the HUD: who is in reach, the talk or sign open now, what has happened. */
@@ -140,6 +202,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     const near = open ? null : nearest(people, P.reach);
     return {
       near: near ? { id: near.id, name: near.name } : null,
+      focus: focusOut(),
       open: open ? { kind: open.kind, id: open.id, name: open.name, line: open.lines[open.i], i: open.i, n: open.lines.length } : null,
       talked: people.filter((p) => p.talked).map((p) => p.id),
       where: Object.fromEntries(people.filter((p) => p.routine).map((p) => [p.id, { at: [...p.at], doing: p.doing }])),
@@ -155,10 +218,13 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     /** What the person would say if talked to now (its news first, as the world stands). */
     lines: (id) => { const p = people.find((q) => q.id === id); return p ? linesFor(p) : []; },
     /** How near the hero is to whom F would talk to (0 while a talk is open), Infinity: no one (mods/index.js). */
-    reach() { if (open?.kind === 'person') return 0; const p = nearest(people, P.reach); return p ? dist(p) : Infinity; },
+    reach() { if (focus || open?.kind === 'person') return 0; const p = nearest(people, P.reach); return p ? dist(p) : Infinity; },
+    /** 对准 now picks a person, not a foe (combat asks: the weapon away and someone in front). */
+    focusing: (yaw) => !!focus || (unarmed() && !!pickFocus(yaw ?? hero.yaw)),
     spot() { const p = open?.kind === 'person' ? byId.get(open.id) : nearest(people, P.reach); return p ? { at: p.at, h: 2.15 * (p.scale || 1) } : null; },
     /** F's word for the touch button: 继续 in a talk (its last line: 买卖 with a merchant), else 买卖 by a merchant, 说话 by anyone. */
     act() {
+      if (focus && !(open?.kind === 'person')) { const f = focusOut(); return f.options[f.pick]?.name || null; }
       if (open?.kind === 'person') { const p = byId.get(open.id); return open.i < open.lines.length - 1 ? '继续' : p?.shop ? '买卖' : '说完'; }
       const p = nearest(people, P.reach);
       return p ? (p.shop ? '买卖' : '说话') : null;
@@ -169,11 +235,25 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
       for (const p of people) {
         if (p.remember && !p.seen && did.includes(p.remember.on)) { p.seen = true; events.push({ type: 'remember', id: p.id, on: p.remember.on }); }
       }
+      // focus (SR.3): 对准 held with the weapon away picks a person in front; its list, F does the pick
+      if (intent.lock && unarmed()) {
+        if (!focus) { const p = pickFocus(intent.camYaw ?? hero.yaw); if (p) { focus = { id: p.id, pick: 0 }; events.push({ type: 'focus', id: p.id }); } }
+        else if (hyp(byId.get(focus.id).at[0] - hero.feet[0], byId.get(focus.id).at[2] - hero.feet[2]) > P.focus + 1) focus = null;
+      } else focus = null;
+      const talking = open?.kind === 'person' && !open.greet;
+      if (focus && !talking) {
+        const p = byId.get(focus.id); const opts = optionsOf(p);
+        if (intent.optMove && opts.length) focus.pick = (Math.min(focus.pick, opts.length - 1) + intent.optMove + opts.length) % opts.length;
+        const k = intent.optPick != null ? intent.optPick : intent.talkPressed ? Math.min(focus.pick, opts.length - 1) : -1;
+        if (k >= 0 && opts[k]) { if (open?.greet) open = null; choose(p, opts[k]); intent = { ...intent, talkPressed: false }; }
+      }
+      for (const p of people) { if (p.held > 0) p.held -= dt; if (p.reply) { p.reply.t += dt; if (p.reply.t > 1.6) p.reply = null; } }
       // a talk: a press opens it with the nearest person in reach, the next press goes a line on
       if (open?.kind === 'person') {
         const p = byId.get(open.id);
         if (dist(p) > P.leave) open = null;
-        else if (intent.talkPressed) { open.i++; if (open.i >= open.lines.length) { finish(p); open = null; } }
+        else if (intent.talkPressed) { open.i++; if (open.i >= open.lines.length) { if (!open.greet) finish(p, open.quiet); open = null; } }
+        else if (open?.greet && (open.t = (open.t || 0) + dt) > 2.5) open = null; // a greeting fades by itself
       } else if (intent.talkPressed) {
         const p = nearest(people, P.reach);
         if (p) { open = { kind: 'person', id: p.id, name: p.name, lines: linesFor(p), i: 0 }; events.push({ type: 'talk', id: p.id, name: p.name }); }
@@ -187,18 +267,18 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
         } else if (!s) open = null;
       }
       // people go round their day; the hero near or talking to one, it stops (样板关 SQ.9)
-      for (const p of people) if (p.routine) round(p, dt, open?.id === p.id || dist(p) <= P.heed);
+      for (const p of people) if (p.routine) round(p, dt, open?.id === p.id || dist(p) <= P.heed || p.held > 0 || focus?.id === p.id);
       // people turn to face the hero near them, and back when it goes
       for (const p of people) {
-        const want = dist(p) <= P.reach * 1.6 ? Math.atan2(hero.feet[0] - p.at[0], hero.feet[2] - p.at[2]) : p.home;
+        const want = dist(p) <= P.reach * 1.6 || p.held > 0 || focus?.id === p.id ? Math.atan2(hero.feet[0] - p.at[0], hero.feet[2] - p.at[2]) : p.home;
         const d = wrap(want - p.face); const s = P.turn * dt;
         p.face = Math.abs(d) <= s ? want : p.face + Math.sign(d) * s;
       }
     },
     reset() {
-      events.length = 0; open = null;
+      events.length = 0; open = null; focus = null;
       for (const p of people) {
-        Object.assign(p, { at: [...p.start], home: p.yaw, face: p.yaw, talked: false, seen: false, remarked: false, ri: 0, rt: 0, doing: 'stand', speed: 0 });
+        Object.assign(p, { held: 0, reply: null, at: [...p.start], home: p.yaw, face: p.yaw, talked: false, seen: false, remarked: false, ri: 0, rt: 0, doing: 'stand', speed: 0 });
         phys.placeBox(p.col, p.at, half);
       }
       for (const s of signs) s.read = false;
@@ -213,7 +293,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     /** What the view draws: the people (a figure, facing) and the signs (a slab). */
     shapes() {
       return [
-        ...people.map((p) => ({ id: p.id, type: 'person', at: p.at, yaw: p.face, talking: open?.id === p.id, doing: p.doing, speed: p.speed, carry: !!p.carry, ...(p.routine ? { name: p.name } : {}) })),
+        ...people.map((p) => ({ id: p.id, type: 'person', at: p.at, yaw: p.face, talking: open?.id === p.id, reply: p.reply?.kind || null, focused: focus?.id === p.id, doing: p.doing, speed: p.speed, carry: !!p.carry, ...(p.routine ? { name: p.name } : {}) })),
         ...signs.map((s) => ({ id: s.id, type: 'sign', at: s.at, yaw: s.yaw, size: s.size, reading: open?.id === s.id })),
       ];
     },

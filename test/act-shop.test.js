@@ -107,3 +107,25 @@ test('the shop panel: what it sells with price and stock, the bag with what it p
   assert.equal(w.bag.count('potion'), 1);
   assert.equal(w.bag.count('pelt'), 1);
 });
+
+test('买 opens the catalogue (SR.4): the whole screen, a page per class, a list; gear set against what is worn; 卖 the bag by page', () => {
+  const sc = scene(); const w = sc.world; const shop = shopOf(sc);
+  w.state.wallet.gold = 40; w.bag.give('pelt', 2);
+  const cat = shopPanel(w, shop, 'buy');
+  assert.equal(cat.full, true, 'the catalogue fills the screen');
+  assert.equal(cat.title, '老铁匠的货');
+  assert.deepEqual(cat.tabs().map((t) => t.name), ['武器', '药']);
+  const [list] = cat.sections('weapons');
+  assert.equal(list.kind, 'list');
+  assert.deepEqual(list.cells.map((c) => `${c.name} ${c.sub}`), ['铁刃 30 金 · 剩 1']);
+  const blade = cat.detail(list.cells[0]);
+  assert.ok(blade.lines.includes('比身上的空着：绿的是强了，红的是弱了'));
+  const dmg = blade.bars.find((b) => b.name === '伤害');
+  assert.ok(dmg.v > dmg.was, 'more than bare hands');
+  assert.equal(cat.act(list.cells[0], 'buy'), '');
+  assert.equal(w.bag.count('blade'), 1);
+  const sell = shopPanel(w, shop, 'sell');
+  assert.equal(sell.full, false);
+  assert.deepEqual(sell.tabs().map((t) => t.name), ['武器', '货物']);
+  assert.deepEqual(sell.sections('goods')[0].cells.map((c) => `${c.name} ${c.sub}`), ['狼皮 卖 2 金']);
+});

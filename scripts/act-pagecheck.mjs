@@ -23,7 +23,12 @@ import { execSync } from 'node:child_process';
 
 // a tap on a cell of a panel focuses it; a tap on the focused one does its first action (panel.js, SC.8): focus only
 async function focusCell(p, text) {
-  const c = p.locator('.hud.panel .cell', { hasText: text });
+  let c = p.locator('.hud.panel .cell', { hasText: text });
+  // a panel with pages (the bag, SR.4): the page that has it first
+  if (!(await c.count())) {
+    const tabs = p.locator('.hud.panel .tab');
+    for (let i = 0; i < await tabs.count(); i++) { await tabs.nth(i).tap(); await p.waitForTimeout(120); c = p.locator('.hud.panel .cell', { hasText: text }); if (await c.count()) break; }
+  }
   if (!/\bon\b/.test(await c.getAttribute('class'))) { await c.tap(); await p.waitForTimeout(150); }
 }
 
@@ -340,7 +345,8 @@ try {
     await p.keyboard.down('KeyW'); await p.waitForTimeout(500); await p.keyboard.up('KeyW');
     const m1 = await f.evaluate(() => ({ n: window.__act.steps, at: window.__act.ch.feet.join() }));
     check(m0.n === m1.n && m0.at === m1.at, 'desktop frame: the game waits while the bag is open (W held moves nothing)');
-    await p.keyboard.press('ArrowDown'); // (W moved the focus up to the weapon's slot: back down to the blade)
+    await p.keyboard.press('KeyR'); await p.waitForTimeout(100); // the bag opens on 身上: R to the next page, 武器 (SR.4)
+    { const r = await f.evaluate(() => window.__act.panel.readout()); check(r.tabs[0] === '身上' && r.tab === 'weapons' && r.cell === '铁刃', `desktop frame: the bag has pages, R goes to 武器 (${r.tabs.join(' ')}; on ${r.cell})`); }
     await shot(p, 'desktop-bag');
     await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
     const w1 = await f.evaluate(() => [window.__act.world.state.equip.weapon, window.__act.cb.hero.dmgMul]);
@@ -348,7 +354,7 @@ try {
     await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
     const hp = await f.evaluate(() => [window.__act.cb.hero.hp, window.__act.world.bag.count('potion')]);
     check(hp[0] === 9 && hp[1] === 1, `desktop frame: E then uses a potion (hp ${hp[0]}, ${hp[1]} left)`);
-    await p.keyboard.press('ArrowRight'); await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    await p.keyboard.press('KeyR'); await p.keyboard.press('KeyE'); await p.waitForTimeout(100); // (the blade worn, 武器 went: on 药; R to the pelts' page)
     const ask = await f.evaluate(() => window.__act.panel.readout().asking);
     await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
     const pelts = await f.evaluate(() => window.__act.world.bag.count('pelt'));

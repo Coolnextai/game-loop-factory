@@ -96,7 +96,10 @@ export const WEAPON = {
 // as it is held, no limit (the user 12-14). The page's clock runs at this scale.
 export const AIR_AIM_SLOW = 0.3;
 const GROUNDED = new Set(['ground', 'swim', 'hang', 'climb', 'mantle']);
-export const timeScaleOf = ({ aiming, mode }) => (aiming && !GROUNDED.has(mode) ? AIR_AIM_SLOW : 1);
+// Any choosing on the weapon wheel (SR.4, docs/26 §3: the exemplar slows time, it does not stop it) slows time
+// as much; the two do not stack (the slower of the rules wins)
+export const WHEEL_SLOW = 0.3;
+export const timeScaleOf = ({ aiming, mode, wheel = false }) => Math.min(aiming && !GROUNDED.has(mode) ? AIR_AIM_SLOW : 1, wheel ? WHEEL_SLOW : 1);
 
 // A spear reaches further and thrusts along a line; a flintlock pistol shoots one ball, aimed, then reloads.
 export const WEAPONS = {
@@ -844,8 +847,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (input.attackPressed) { H.buf.attack = C.buffer; H.holdT = 0; }
     if (input.attack) H.holdT += dt;
     if (input.rollPressed) H.buf.roll = C.buffer;
-    // lock-on: press to lock the best foe in view, again to let go; a flick moves it along
-    if (input.lockPressed) cb.lock = cb.lock ? null : pickLock(input.camYaw ?? ch.yaw);
+    // lock-on: press to lock the best foe in view, again to let go; a flick moves it along. With the weapon away
+    // and a person in front, 对准 is for the person (people.js sets lockBlock, SR.3)
+    if (input.lockPressed && !cb.lockBlock?.(input.camYaw ?? ch.yaw)) cb.lock = cb.lock ? null : pickLock(input.camYaw ?? ch.yaw);
     if (cb.lock && (!alive(cb.lock) || flatDist(H, cb.lock) > C.lockKeep)) cb.lock = null;
     if (cb.lock && input.lockSwitch) switchLock(Math.sign(input.lockSwitch));
     const lockYaw = cb.lock ? yawTo(ch.feet, cb.lock.ch.feet) : null;

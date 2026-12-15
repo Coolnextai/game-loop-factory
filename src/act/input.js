@@ -35,7 +35,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   let pressed = new Set(); let released = new Set();
   let gunUp = false; // a gun raised (main.js says): the thumb on 攻击 drags the crosshair, as on 钩
   let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
-  const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false, power: false, bag: false };
+  const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false, power: false, bag: false, wheel: false };
   const touchHit = new Set(); // touch buttons pressed since the last read (a quick tap is down for no frame)
   const mouse = new Set(); // Mouse0 Mouse1 Mouse2 down (a button of the table, as a key)
   // the device used last ('key' | 'touch' | 'pad'): how keys are shown (ui.js chip)
@@ -119,6 +119,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
         const el = document.querySelector(`.touch-btn.${b}`); el.hidden = b !== 'bag';
         el.innerHTML = `<span>${BUTTONS[b].touch}</span><small></small>`;
       }
+      btn(BUTTONS.wheel.touch, 'wheel', 'wheel'); // the weapon wheel (SR.4): a tap opens it
     }
   }
   canvas.addEventListener('touchstart', (e) => {
@@ -204,7 +205,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       if (flick) { flickX = 0; flickCool = 0.3; }
       if (g) {
         g.buttons.forEach((b, i) => { const on = !!b?.pressed; if (on && !lastPad[i]) { pressed.add(`Pad${i}`); device = 'pad'; } lastPad[i] = on; });
-        for (const b of ['power', 'bag']) for (const i of BUTTONS[b].pad) { if (g.buttons[i]?.pressed) down[b] = true; if (pressed.has(`Pad${i}`)) hit[b] = true; }
+        for (const b of ['power', 'bag', 'wheel']) for (const i of BUTTONS[b].pad) { if (g.buttons[i]?.pressed) down[b] = true; if (pressed.has(`Pad${i}`)) hit[b] = true; }
         const lx = dz(g.axes[0] || 0); const ly = dz(g.axes[1] || 0);
         if (lx || ly) { sx = lx; sy = -ly; }
         look[0] -= dz(g.axes[2] || 0) * PAD_LOOK * dt; look[1] += dz(g.axes[3] || 0) * PAD_LOOK * 0.7 * dt;
@@ -212,11 +213,11 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
         roll = roll || !!g.buttons[1]?.pressed;
         attack = attack || !!g.buttons[2]?.pressed;
         crouch = crouch || !!g.buttons[3]?.pressed;
-        guard = guard || !!g.buttons[4]?.pressed;
+        guard = guard || !!g.buttons[5]?.pressed; // RB (LB is the weapon wheel, SR.4)
         lock = lock || !!g.buttons[11]?.pressed || (g.buttons[6]?.value || 0) > 0.4; // 对准: LT (docs/26 §0)
         hook = hook || (g.buttons[7]?.value || 0) > 0.4;
         talk = talk || !!g.buttons[12]?.pressed;
-        sprint = sprint || !!g.buttons[10]?.pressed || !!g.buttons[5]?.pressed;
+        sprint = sprint || !!g.buttons[10]?.pressed;
       }
       if (touch.move) {
         // full run at 60 px from where the thumb landed; past 100 px is a sprint
@@ -237,9 +238,9 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       const hookReleased = (BUTTONS.hook.keys.some((k) => released.has(k)) && !hook) || (!hook && last.hook);
       const talkPressed = hit.use || (talk && !last.talk);
       last = { jump, crouch, attack, guard, roll, lock, hook, talk };
-      for (const b of ['power', 'bag']) { down[b] = down[b] || touch[b]; hit[b] = hit[b] || touchHit.has(b); }
+      for (const b of ['power', 'bag', 'wheel']) { down[b] = down[b] || touch[b]; hit[b] = hit[b] || touchHit.has(b); }
       touchHit.clear();
-      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
+      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, lockHeld: lock, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
       look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();
       return out;
     },

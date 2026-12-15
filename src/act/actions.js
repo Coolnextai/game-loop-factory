@@ -19,10 +19,11 @@ export const HOLD = 0.35; // seconds: held this long, a press is a hold, not a t
 export const BUTTONS = {
   jump: { keys: ['Space'], pad: [0], show: '空格', padShow: 'A', touch: '跳跃' },
   crouch: { keys: ['ControlLeft', 'KeyC'], pad: [3], show: 'Ctrl', padShow: 'Y', touch: '下蹲' },
-  sprint: { keys: ['ShiftLeft', 'ShiftRight'], pad: [10, 5], show: 'Shift', padShow: 'RB', touch: '推远摇杆' },
+  sprint: { keys: ['ShiftLeft', 'ShiftRight'], pad: [10], show: 'Shift', padShow: 'L3', touch: '推远摇杆' },
   walk: { keys: ['AltLeft', 'KeyZ'], pad: [], show: 'Alt', padShow: null, touch: null },
   attack: { keys: ['KeyJ', 'Mouse0'], pad: [2], show: 'J', padShow: 'X', touch: '攻击' },
-  guard: { keys: ['KeyK'], pad: [4], show: 'K', padShow: 'LB', touch: '格挡' },
+  // the guard gave LB to the weapon wheel (SR.4) and took RB from the sprint, which kept L3
+  guard: { keys: ['KeyK'], pad: [5], show: 'K', padShow: 'RB', touch: '格挡' },
   roll: { keys: ['KeyL', 'KeyE'], pad: [1], show: 'L', padShow: 'B', touch: '翻滚' },
   // 对准 (docs/26 §0, after the exemplar game): the right mouse button / LT. It locks on a foe; later (SR.3), with
   // the weapon away, at a person, what can be done to them. A gun aims with attack, not here (the user 12-14)
@@ -30,7 +31,9 @@ export const BUTTONS = {
   hook: { keys: ['KeyX'], pad: [7], show: 'X', padShow: 'RT', touch: '钩索' },
   use: { keys: ['KeyF'], pad: [12], show: 'F', padShow: '↑', touch: '互动' },
   power: { keys: ['KeyU'], pad: [13], show: 'U', padShow: '↓', touch: '大招' },
-  bag: { keys: ['KeyI'], pad: [8], show: 'I', padShow: 'Back', touch: '背包' },
+  bag: { keys: ['KeyB', 'KeyI'], pad: [8], show: 'B', padShow: 'Back', touch: '背包' },
+  // the weapon wheel (SR.4, docs/26 §3): held, a ring to pick a weapon or a thing to use; let go takes it
+  wheel: { keys: ['Tab'], pad: [4], show: 'Tab', padShow: 'LB', touch: '武器' },
 };
 
 // keys that are not the hero's actions: moving (the stick), the menu and the map, sound, and the debug keys
@@ -38,8 +41,8 @@ export const BUTTONS = {
 // only come in through the table.
 export const SYSTEM = {
   stick: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
-  menu: ['Escape', 'Tab', 'KeyM', 'KeyN', 'KeyH', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'],
-  debug: ['KeyR', 'KeyT', 'KeyP', 'KeyB', 'Backslash', 'Quote', 'Backquote'],
+  menu: ['Escape', 'KeyM', 'KeyN', 'KeyH', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'],
+  debug: ['KeyR', 'KeyT', 'KeyP', 'KeyY', 'Backslash', 'Quote', 'Backquote'],
 };
 
 export const FLAGS = {
@@ -79,6 +82,8 @@ export const ACTIONS = [
   // the bag: a tap opens it; a hold takes up the other weapon
   { id: 'bag', button: 'bag', press: 'tap', name: '背包', when: ['hasBag'] },
   { id: 'swap', button: 'bag', press: 'hold', name: '换武器', when: ['hasBag', 'otherWeapon'] },
+  // the weapon wheel: open for as long as it is held (main.js, wheel.js)
+  { id: 'wheel', button: 'wheel', press: 'held', name: '武器轮盘', when: ['hasBag'] },
 ];
 
 const fits = (a, s) => (a.when || []).every((f) => s[f]) && !(a.not || []).some((f) => s[f]);

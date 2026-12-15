@@ -20,19 +20,20 @@ const ITEMS = [
   { id: 'seal', name: '王印', kind: 'quest' },
 ];
 const scene = (pieces = []) => makeScene(R, { name: 'bag', spawn: [0, 0, 0], spawnYaw: 0, killY: -20, items: ITEMS, pieces: [{ kind: 'box', at: [0, -1, 5], size: [30, 1, 30] }, ...pieces] }, { combat: true });
-const cellsOf = (bp) => bp.sections().flatMap((s) => s.cells);
+const cellsOf = (bp) => bp.tabs().flatMap((t) => bp.sections(t.id)).flatMap((s) => s.cells);
 const cell = (bp, name) => cellsOf(bp).find((c) => c.name === name && !c.worn);
 const worn = (bp, slot) => cellsOf(bp).find((c) => c.slot === slot);
 
-test('the bag panel shows the three slots, every bag slot, the purse; and says what things do', () => {
+test('the bag panel: 身上 with the three slots, then a page per class of thing; the purse; what things do', () => {
   const sc = scene(); const w = sc.world;
   w.bag.give('blade'); w.bag.give('potion', 3); w.state.wallet.gold = 42;
   const bp = bagPanel(w);
-  const [slots, gear, use] = bp.sections();
+  assert.deepEqual(bp.tabs().map((t) => t.name), ['身上', '武器', '药'], 'pages only for the classes there are things of');
+  const [slots] = bp.sections('worn');
   assert.deepEqual(slots.cells.map((c) => c.sub), ['武器 · 背包里有 1 件能穿', '身上', '饰品']);
-  assert.deepEqual([gear.title, use.title], ['装备', '用的东西'], 'the bag comes by kind');
-  assert.deepEqual(gear.cells.map((c) => `${c.name}:${c.sub}`), ['铁刃:武器']);
-  assert.deepEqual(use.cells.map((c) => `${c.name}:${c.sub}`), ['回春药:回血 5']);
+  assert.match(bp.aside('worn'), /<svg/, 'the figure on 身上');
+  assert.deepEqual(bp.sections('weapons')[0].cells.map((c) => `${c.name}:${c.sub}`), ['铁刃:武器']);
+  assert.deepEqual(bp.sections('potions')[0].cells.map((c) => `${c.name}:${c.sub}`), ['回春药:回血 5']);
   assert.equal(bp.info(), '钱 42　背包 2/20 格');
   const blade = bp.detail(cell(bp, '铁刃'));
   assert.deepEqual(blade.lines.filter(Boolean), ['装备 · 武器', '伤害 ×1.3', '价值 30 金']);
@@ -100,8 +101,9 @@ test('a slot picked offers what fits it; gear picked says what is worn there; a 
   assert.equal(worn(bp, 'weapon').sub, '武器 · 伤害 ×1.3', 'the slot says what the blade gives');
   w.bag.give('blade');
   const spare = bp.detail(cell(bp, '铁刃'));
-  assert.equal(spare.actions[0].label, '穿上（换下铁刃）');
-  assert.ok(spare.lines.includes('身上的铁刃：伤害 ×1.3'), 'it says what is worn there now');
+  assert.equal(spare.actions[0].label, '换上（换下铁刃）');
+  assert.ok(spare.lines.includes('比身上的铁刃：绿的是强了，红的是弱了'), 'it says it is set against what is worn');
+  assert.ok(spare.bars.every((b) => b.was === b.v), 'the same blade: no bar more or less');
   assert.deepEqual(bp.detail(worn(bp, 'weapon')).actions.map((a) => a.label), ['换上铁刃', '脱下']);
   // the page: a fake document is enough for the panel kit (a tap is what a click on a cell does)
   const els = [];
@@ -109,11 +111,40 @@ test('a slot picked offers what fits it; gear picked says what is worn there; a 
   const { createPanel } = await import('../src/act/panel.js');
   const panel = createPanel();
   panel.open(bagPanel(w));
-  const mailAt = bagPanel(w).sections().flatMap((s) => s.cells).findIndex((c) => c.name === '锁子甲');
-  panel.tap(mailAt);
-  assert.equal(panel.readout().cell, '锁子甲', 'the first tap picks it');
+  panel.toTab(bagPanel(w).tabs().findIndex((t) => t.id === 'clothes'));
+  assert.equal(panel.readout().tab, 'clothes');
+  const mailAt = bagPanel(w).sections('clothes').flatMap((s) => s.cells).findIndex((c) => c.name === '锁子甲');
+  assert.equal(panel.readout().cell, '锁子甲', 'a page opens on its first thing');
   assert.equal(w.state.equip.body ?? null, null);
+  panel.toTab(0); panel.tap(1);
+  assert.equal(panel.readout().cell, '空', 'on 身上 the first tap picks the body slot');
+  panel.toTab(bagPanel(w).tabs().findIndex((t) => t.id === 'clothes'));
   panel.tap(mailAt);
-  assert.equal(w.state.equip.body, 'mail', 'the second tap puts it on');
+  assert.equal(w.state.equip.body, 'mail', 'a tap on the thing picked puts it on');
+  panel.close(); delete globalThis.document;
+});
+
+test('gear against what is worn: green where more, red where less, with the numbers; a tool is told from goods by what uses it', async () => {
+  const sc = scene(); const w = sc.world;
+  w.bag.give('mail'); w.bag.give('blade');
+  const bp = bagPanel(w);
+  const mail = bp.detail(cell(bp, '锁子甲'));
+  const hp = mail.bars.find((b) => b.name === '生命');
+  assert.ok(hp.v > hp.was, 'more life than nothing worn');
+  assert.match(hp.text, /15（\+5）/);
+  const blade = bp.detail(cell(bp, '铁刃'));
+  const dmg = blade.bars.find((b) => b.name === '伤害');
+  assert.ok(dmg.v > dmg.was, 'a blade x1.3 hits harder than fists');
+  // the page draws a bar more as up (green), less as down (red)
+  globalThis.document = { createElement: () => ({ addEventListener() {}, hidden: false, innerHTML: '', className: '' }), body: { appendChild() {} } };
+  const { createPanel } = await import('../src/act/panel.js');
+  const panel = createPanel();
+  panel.open(bagPanel(w)); panel.toTab(bagPanel(w).tabs().findIndex((t) => t.id === 'clothes'));
+  assert.match(panel.el.innerHTML, /class="bar up"/);
+  w.equip.put('mail'); w.bag.give('mail'); w.bag.give('pelt');
+  const { BAG_CLASSES, bagClassOf } = await import('../src/act/panel.js');
+  assert.equal(bagClassOf(w.items.get('pelt'), new Set())?.name, '货物');
+  assert.equal(bagClassOf(w.items.get('pelt'), new Set(['pelt']))?.name, '工具', 'something uses it up: a tool');
+  assert.equal(BAG_CLASSES.length, 7);
   panel.close(); delete globalThis.document;
 });

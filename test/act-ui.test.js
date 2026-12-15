@@ -18,7 +18,7 @@ test('ui: every zone on the screen and none over another, on every kind of scree
     for (const [k, b] of zs) assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H && b.w > 0 && b.h > 0, `${kind} ${W}x${H}: ${k} off the screen ${JSON.stringify(b)}`);
     for (let i = 0; i < zs.length; i++) for (let j = i + 1; j < zs.length; j++) {
       const pair = [zs[i][0], zs[j][0]];
-      if (pair.includes('talk') && pair.some((k) => UI.quiet.includes(k))) continue; // those step aside while a talk is open
+      if ((pair.includes('talk') || pair.includes('focus')) && pair.some((k) => UI.quiet.includes(k))) continue; // those step aside while a talk or a focus is open
       assert.ok(!hit(zs[i][1], zs[j][1]), `${kind} ${W}x${H}: ${zs[i][0]} over ${zs[j][0]}`);
     }
     // the middle of the screen, where the hero and what is ahead of it are, is kept clear of all but the talk

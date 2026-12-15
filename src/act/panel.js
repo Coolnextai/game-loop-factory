@@ -4,28 +4,43 @@
 //            detail(cell) -> { name, lines: [text], actions: [{ id, label, confirm?: text }] },
 //            act(cell, id) -> a note to show (what went wrong) or nothing }
 //   cell = { name, n?, sub?, empty?, ...whatever detail and act need }
+// More (SR.4): tabs?() -> [{ id, name }]: pages along the top, sections(tab) gets the page's id (Q / R, LB / RB, or a
+// click change it); aside?(tab) -> html: a column on the left (the bag's figure); full: the panel fills the
+// screen (the shop's catalogue); a detail's bars: [{ name, v (0..1 or null), was? (0..1: what it is now), text? }]
+// are drawn as bars, a was drawn as a mark and the bar green (more) or red (less) against it.
 // Keys (main.js hands every key pressed while it is open): arrows / WASD and the d-pad move;
 // Enter, Space, E and A do the first action, 1-3 (X, Y) the others; Escape, I, B and Back close.
 // A click or a tap on a cell picks it, on the cell already picked does its first action (SC.8: one tap less
 // on a phone), on an action does it. An action with confirm asks first:
 // yes with Enter / A / the button, no with Escape / B.
 import { SLOTS } from './items.js';
-import { describeChanges } from './modifiers.js';
+import { describeChanges, change } from './modifiers.js';
+import { COMBAT, WEAPONS } from './combat.js';
+import { MOVE } from './controller.js';
+import { barsOf, weaponOf } from './wheel.js';
 
 const MOVE_KEYS = { up: ['ArrowUp', 'KeyW', 'Pad12'], down: ['ArrowDown', 'KeyS', 'Pad13'], left: ['ArrowLeft', 'KeyA', 'Pad14'], right: ['ArrowRight', 'KeyD', 'Pad15'] };
 const DO_KEYS = ['Enter', 'NumpadEnter', 'Space', 'KeyE', 'Pad0'];
-const CLOSE_KEYS = ['Escape', 'KeyI', 'Pad1', 'Pad8', 'Tab'];
+const CLOSE_KEYS = ['Escape', 'KeyI', 'KeyB', 'Pad1', 'Pad8', 'Tab'];
+const TAB_KEYS = { KeyQ: -1, Pad4: -1, KeyR: 1, Pad5: 1 };
 const NTH_KEYS = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Pad2: 1, Pad3: 2 };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function createPanel({ coarse = false } = {}) {
   const box = document.createElement('div'); box.className = 'hud panel'; box.hidden = true;
   document.body.appendChild(box);
-  let spec = null; let cells = []; let at = 0; let asking = null; let note = ''; let onClose = null;
+  let spec = null; let cells = []; let at = 0; let asking = null; let note = ''; let onClose = null; let tab = 0;
   let layout = []; // per section: [first cell index, count, cols]
 
+  const tabsOf = () => spec.tabs?.() || null;
+  const tabId = () => { const t = tabsOf(); return t ? t[Math.min(tab, t.length - 1)]?.id : undefined; };
+  const barHtml = (b) => {
+    const v = b.v == null ? null : Math.round(b.v * 100); const was = b.was == null ? null : Math.round(b.was * 100);
+    const tone = v == null || was == null || v === was ? '' : v > was ? ' up' : ' down';
+    return `<div class="bar${tone}"><span>${esc(b.name)}</span>${v == null ? '<em>—</em>' : `<u><s style="width:${v}%"></s>${was != null ? `<q style="left:${was}%"></q>` : ''}</u>`}${b.text ? `<i>${esc(b.text)}</i>` : ''}</div>`;
+  };
   function draw() {
-    const secs = spec.sections();
+    const secs = spec.sections(tabId());
     cells = []; layout = [];
     const parts = secs.map((s) => {
       const from = cells.length; cells.push(...s.cells);
@@ -40,9 +55,13 @@ export function createPanel({ coarse = false } = {}) {
     const keyOf = (i) => (coarse ? '' : `<kbd>${i === 0 ? 'E' : i + 1}</kbd>`);
     const detail = asking
       ? `<div class="ask">${esc(asking.text)}<div class="acts"><button data-yes="1">${coarse ? '' : '<kbd>E</kbd>'}是</button><button data-no="1">${coarse ? '' : '<kbd>Esc</kbd>'}否</button></div></div>`
-      : d ? `<b>${esc(d.name)}</b>${d.lines.filter(Boolean).map((l) => `<div>${esc(l)}</div>`).join('')}<div class="acts">${acts.map((a, i) => `<button data-a="${i}">${keyOf(i)}${esc(a.label)}</button>`).join('')}</div>` : '';
-    box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>I</kbd>'}关</button></div>
-      <div class="body"><div class="cells">${parts.join('')}</div><div class="detail">${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
+      : d ? `<b>${esc(d.name)}</b>${d.bars?.length ? `<div class="bars">${d.bars.map(barHtml).join('')}</div>` : ''}${d.lines.filter(Boolean).map((l) => `<div>${esc(l)}</div>`).join('')}<div class="acts">${acts.map((a, i) => `<button data-a="${i}">${keyOf(i)}${esc(a.label)}</button>`).join('')}</div>` : '';
+    const tabs = tabsOf();
+    const tabBar = tabs ? `<div class="tabs">${coarse ? '' : '<kbd>Q</kbd>'}${tabs.map((t, i) => `<button class="tab${t.id === tabId() ? ' on' : ''}" data-t="${i}">${esc(t.name)}${t.n ? `<i>${t.n}</i>` : ''}</button>`).join('')}${coarse ? '' : '<kbd>R</kbd>'}</div>` : '';
+    const aside = spec.aside?.(tabId()) || '';
+    box.className = `hud panel${spec.full ? ' full' : ''}`;
+    box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>I</kbd>'}关</button></div>${tabBar}
+      <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
   }
   function doAction(i) {
     const c = cells[at]; const a = c && spec.detail(c)?.actions?.[i];
@@ -64,6 +83,7 @@ export function createPanel({ coarse = false } = {}) {
     const t = e.target.closest('button'); if (!t) return;
     e.stopPropagation();
     if (t.dataset.x) panel.close();
+    else if (t.dataset.t !== undefined) panel.toTab(Number(t.dataset.t));
     else if (t.dataset.yes) answer(true);
     else if (t.dataset.no) answer(false);
     else if (t.dataset.a !== undefined) doAction(Number(t.dataset.a));
@@ -76,9 +96,15 @@ export function createPanel({ coarse = false } = {}) {
     isOpen: () => !!spec,
     /** Opens a panel (closing the one open); onClose runs when it is closed. */
     open(s, { onClose: done = null } = {}) {
-      spec = s; asking = null; note = ''; onClose = done; box.hidden = false;
-      const all = s.sections().flatMap((x) => x.cells); const first = all.findIndex((c) => !c.empty); // the focus starts on the first thing there is
+      spec = s; asking = null; note = ''; onClose = done; box.hidden = false; tab = 0;
+      const all = s.sections(tabId()).flatMap((x) => x.cells); const first = all.findIndex((c) => !c.empty); // the focus starts on the first thing there is
       at = Math.max(0, first); draw();
+    },
+    /** To page i of the tabs (the focus to its first thing). */
+    toTab(i) {
+      const t = tabsOf(); if (!spec || !t || asking) return;
+      tab = (i + t.length) % t.length; note = '';
+      const all = spec.sections(tabId()).flatMap((x) => x.cells); at = Math.max(0, all.findIndex((c) => !c.empty)); draw();
     },
     close() { if (!spec) return; spec = null; asking = null; box.hidden = true; box.innerHTML = ''; const f = onClose; onClose = null; f?.(); },
     /** Draws it again (what it shows changed). */
@@ -87,6 +113,7 @@ export function createPanel({ coarse = false } = {}) {
     key(k) {
       if (!spec) return;
       if (asking) { if (DO_KEYS.includes(k) || k === 'KeyY') answer(true); else if (CLOSE_KEYS.includes(k) || k === 'KeyN') answer(false); return; }
+      if (k in TAB_KEYS && tabsOf()) { panel.toTab(tab + TAB_KEYS[k]); return; }
       for (const [dir, ks] of Object.entries(MOVE_KEYS)) if (ks.includes(k)) { move(dir); return; }
       if (DO_KEYS.includes(k)) doAction(0);
       else if (k in NTH_KEYS) doAction(NTH_KEYS[k]);
@@ -98,7 +125,7 @@ export function createPanel({ coarse = false } = {}) {
     readout() {
       if (!spec) return null;
       const c = cells[at]; const d = c ? spec.detail(c) : null;
-      return { title: spec.title, at, cell: c?.name ?? null, actions: (d?.actions || []).map((a) => a.label), asking: asking?.text ?? null, note };
+      return { title: spec.title, tab: tabId() ?? null, tabs: (tabsOf() || []).map((t) => t.name), at, cell: c?.name ?? null, actions: (d?.actions || []).map((a) => a.label), bars: d?.bars || null, asking: asking?.text ?? null, note };
     },
   };
   return panel;
@@ -123,36 +150,79 @@ const itemLines = (d, items, worth = d.value ? `价值 ${d.value} 金` : null, o
 ].filter(Boolean);
 
 /**
- * The bag panel (A4, A7; redone SC.8): the three slots worn, each saying what it gives; then the bag by kind
- * (gear, things to use, materials, quest things), each saying what it is for. A slot picked offers what in the
- * bag fits it (换上…), so a weapon goes on from its slot in one step; a piece of gear picked says what is worn
- * there now, to compare. A tap on the cell already picked does its first action. world: world.js.
+ * The bag (A4, A7; SC.8; redone SR.4 after the exemplar game, docs/26 §4): pages along the top. 身上 first: the
+ * figure on the left, the slots worn on the right, each with its bars; then one page per class of thing in the bag
+ * (BAG_CLASSES: by what a thing is, never which one: kind, slot, and used, whether something in the game uses it
+ * up, worked out from the game's levels: sources.js usedOf). A piece of gear picked shows its bars against what is
+ * worn there now: green where it is more, red where less. A tap on the cell already picked does its first action.
+ * world: world.js; used: the ids something uses (a lockpick, powder).
  */
-const GROUPS = [['gear', '装备'], ['consumable', '用的东西'], ['material', '材料'], ['quest', '任务物品']];
-export function bagPanel(world) {
+export const BAG_CLASSES = [
+  { id: 'weapons', name: '武器', match: { kind: 'gear', slot: 'weapon' } },
+  { id: 'clothes', name: '衣服', match: { kind: 'gear' } },
+  { id: 'potions', name: '药', match: { kind: 'consumable' } },
+  { id: 'tools', name: '工具', match: { kind: 'material', used: true } },
+  { id: 'goods', name: '货物', match: { kind: 'material' } },
+  { id: 'relics', name: '遗物', match: { kind: 'relic' } },
+  { id: 'quest', name: '任务物', match: { kind: 'quest' } },
+];
+export const bagClassOf = (d, used = new Set(), classes = BAG_CLASSES) => {
+  const has = { ...d, used: used.has(d?.id) };
+  return classes.find((c) => Object.entries(c.match).every(([k, v]) => has[k] === v)) || null;
+};
+
+// what a piece of gear changes, as bars against the hero as it starts (a weapon: its feel, wheel.js barsOf)
+const STATS = { hpMax: ['生命', COMBAT.hp], staminaMax: ['体力', COMBAT.stamina], dmgMul: ['伤害', 1], run: ['跑速', MOVE.run] };
+const statOf = (d, k) => { const op = d?.fight?.[k] ?? d?.move?.[k]; return op == null ? STATS[k][1] : change(STATS[k][1], op); };
+const fmt = (k, v) => (k === 'dmgMul' ? `×${+v.toFixed(2)}` : k === 'run' ? `${+v.toFixed(1)}` : `${Math.round(v)}`);
+/** The bars of gear d against now (the gear worn in its slot, or null: nothing; left out: d alone), for the detail: [{ name, v, was?, text }]. */
+export function gearBars(d, now) {
+  if (d.slot === 'weapon') {
+    // the item's own damage change counts on its weapon's (barsOf is a square root of the damage: so is this)
+    const of = (x) => barsOf(x ? WEAPONS[weaponOf(x)] || WEAPONS.blade : WEAPONS.fists).map((bar) => (bar.id === 'dmg' ? { ...bar, v: +Math.min(1, bar.v * Math.sqrt(statOf(x, 'dmgMul'))).toFixed(2) } : bar));
+    const mine = of(d);
+    const was = now === undefined ? null : of(now);
+    return mine.map((b, i) => ({ name: b.name, v: b.v, ...(was ? { was: was[i].v } : {}) }));
+  }
+  const keys = Object.keys(STATS).filter((k) => d?.fight?.[k] != null || d?.move?.[k] != null || now?.fight?.[k] != null || now?.move?.[k] != null);
+  return keys.map((k) => {
+    const alone = now === undefined; const v = statOf(d, k); const w = statOf(now, k); const top = STATS[k][1] * 2;
+    const diff = v - w; const say = alone || !diff ? fmt(k, v) : `${fmt(k, v)}（${diff > 0 ? '+' : ''}${k === 'dmgMul' ? +diff.toFixed(2) : k === 'run' ? +diff.toFixed(1) : Math.round(diff)}）`;
+    return { name: STATS[k][0], v: +Math.min(1, v / top).toFixed(2), ...(alone ? {} : { was: +Math.min(1, w / top).toFixed(2) }), text: say };
+  });
+}
+
+// the figure on 身上: a plain white figure, what is worn named by where it is worn
+const figure = (names) => `<svg viewBox="0 0 120 210" class="fig"><circle cx="60" cy="24" r="14"/><rect x="40" y="42" width="40" height="66" rx="9"/><rect x="24" y="46" width="13" height="58" rx="6"/><rect x="83" y="46" width="13" height="58" rx="6"/><rect x="42" y="110" width="15" height="80" rx="7"/><rect x="63" y="110" width="15" height="80" rx="7"/>
+  <line x1="89" y1="104" x2="104" y2="128"/><line x1="60" y1="74" x2="104" y2="76"/><line x1="60" y1="40" x2="104" y2="24"/></svg>
+  <div class="tags"><span style="top:4%">${esc(names.charm || '饰品：空')}</span><span style="top:30%">${esc(names.body || '身上：空')}</span><span style="top:56%">${esc(names.weapon || '武器：空手')}</span></div>`;
+
+export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES } = {}) {
   const { bag, equip, items } = world;
   const lines = (d) => itemLines(d, items, undefined, equip.sets?.());
   const gist = (d) => describeChanges(d).slice(0, 2).join(' ') || describeEffects(d.use, items)[0] || '';
   const fits = (slot) => bag.slots.filter((x) => { const d = items.get(x.item); return d?.kind === 'gear' && d.slot === slot; }).map((x) => x.item);
+  const classOf = (id) => bagClassOf(items.get(id), used, classes);
   const MAX = 4; // actions a panel shows (keys E, 2, 3, 4)
+  const worn = (slot) => (equip.slots[slot] ? items.get(equip.slots[slot]) : null);
   return {
     title: '背包',
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
-    sections: () => {
-      const out = [{ title: '穿戴', kind: 'grid', cols: 3, cells: SLOTS.map((slot) => {
-        const id = equip.slots[slot]; const n = fits(slot).length;
-        return id ? { name: items.get(id).name, sub: [SLOT_NAMES[slot], gist(items.get(id))].filter(Boolean).join(' · '), slot, item: id, worn: true }
-          : { name: '空', sub: SLOT_NAMES[slot] + (n ? ` · 背包里有 ${n} 件能穿` : ''), slot, empty: true };
-      }) }];
-      for (const [kind, title] of GROUPS) {
-        const cells = bag.slots.filter((x) => items.get(x.item)?.kind === kind).map((x) => {
-          const d = items.get(x.item);
-          return { name: d.name, n: x.n, item: x.item, sub: kind === 'gear' ? SLOT_NAMES[d.slot] : kind === 'consumable' ? gist(d) : '' };
-        });
-        if (cells.length) out.push({ title, kind: 'grid', cols: 4, cells });
+    tabs: () => [{ id: 'worn', name: '身上' }, ...classes.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
+    aside: (tab) => (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
+    sections: (tab) => {
+      if (tab === 'worn') {
+        return [{ title: '穿戴', kind: 'list', cells: SLOTS.map((slot) => {
+          const id = equip.slots[slot]; const n = fits(slot).length;
+          return id ? { name: items.get(id).name, sub: [SLOT_NAMES[slot], gist(items.get(id))].filter(Boolean).join(' · '), slot, item: id, worn: true }
+            : { name: '空', sub: SLOT_NAMES[slot] + (n ? ` · 背包里有 ${n} 件能穿` : ''), slot, empty: true };
+        }) }];
       }
-      if (out.length === 1) out.push({ title: '背包', kind: 'grid', cols: 4, cells: [{ name: '背包是空的', empty: true }] });
-      return out;
+      const cells = bag.slots.filter((x) => classOf(x.item)?.id === tab).map((x) => {
+        const d = items.get(x.item);
+        return { name: d.name, n: x.n, item: x.item, sub: d.kind === 'gear' ? SLOT_NAMES[d.slot] : d.kind === 'consumable' ? gist(d) : '' };
+      });
+      return [{ kind: 'grid', cols: 4, cells: cells.length ? cells : [{ name: '这一类没有东西', empty: true }] }];
     },
     detail(c) {
       if (c.slot && !c.worn) {
@@ -163,18 +233,19 @@ export function bagPanel(world) {
       const d = items.get(c.item);
       if (c.worn) {
         const swap = fits(c.slot).slice(0, MAX - 1).map((id) => ({ id: `wear:${id}`, label: `换上${items.get(id).name}` }));
-        return { name: d.name, lines: lines(d), actions: [...swap, { id: 'off', label: '脱下' }] };
+        return { name: d.name, bars: gearBars(d), lines: lines(d), actions: [...swap, { id: 'off', label: '脱下' }] };
       }
       const acts = [];
-      let now = null;
+      let bars = null;
       if (d.kind === 'gear') {
-        const old = equip.slots[d.slot];
-        acts.push({ id: 'wear', label: old ? `穿上（换下${items.get(old).name}）` : '穿上' });
-        if (old) { const o = items.get(old); now = `身上的${o.name}：${describeChanges(o).join('，') || '没有加成'}`; }
+        const old = worn(d.slot);
+        acts.push({ id: 'wear', label: old ? `换上（换下${old.name}）` : '穿上' });
+        bars = gearBars(d, old);
       }
       if (d.kind === 'consumable') acts.push({ id: 'use', label: '用' });
       if (d.kind !== 'quest') acts.push({ id: 'drop', label: '扔', confirm: `扔掉${d.name}${c.n > 1 ? ` ×${c.n}` : ''}？会扔在脚边，走开再回来能捡起` });
-      return { name: d.name, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : [...lines(d), now], actions: acts };
+      const vs = d.kind === 'gear' && worn(d.slot) ? `比身上的${worn(d.slot).name}：绿的是强了，红的是弱了` : null;
+      return { name: d.name, bars, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : [...lines(d), vs], actions: acts };
     },
     act(c, id) {
       if (id.startsWith('wear:')) { const it = id.slice(5); return equip.put(it) ? '' : `穿不上${items.get(it)?.name || it}`; }
@@ -193,24 +264,37 @@ export function bagPanel(world) {
  * things, with what it pays; buy one, sell one. shop: shop.js. What cannot be done says why
  * (not enough gold, the bag full, sold out, a quest item).
  */
-export function shopPanel(world, shop) {
-  const { bag, items } = world;
+export function shopPanel(world, shop, mode = null, { used = new Set(), classes = BAG_CLASSES } = {}) {
+  const { bag, items, equip } = world;
+  // mode (SR.3, after the exemplar game): 'buy' the catalogue alone, 'sell' the bag alone; none: both. The catalogue
+  // (SR.4) fills the screen, a page per class of thing (as the bag's), a list on the left, the one picked on the right
+  const classOf = (id) => bagClassOf(items.get(id), used, classes)?.id || 'other';
+  const pages = (ids) => classes.map((c) => ({ id: c.id, name: c.name, n: ids.filter((id) => classOf(id) === c.id).length })).filter((t) => t.n);
+  const paged = mode === 'buy' || mode === 'sell';
   return {
-    title: `${shop.name}的店`,
+    title: mode === 'sell' ? `卖给${shop.name}` : mode === 'buy' ? `${shop.name}的货` : `${shop.name}的店`,
+    full: mode === 'buy',
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
-    sections: () => {
-      const mine = bag.slots.map((s) => { const p = shop.sellPrice(s.item); return { name: items.get(s.item).name, n: s.n, sub: p ? `卖 ${p} 金` : '不收', item: s.item, sell: true }; });
-      return [
-        { title: '买', kind: 'grid', cols: 3, cells: shop.stock().map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} 金 · 剩 ${x.n}` : '卖完了', item: x.item, buy: true })) },
-        { title: '卖', kind: 'grid', cols: 5, cells: mine.length ? mine : [{ name: '背包是空的', empty: true }] },
-      ];
+    tabs: paged ? () => {
+      const t = pages(mode === 'buy' ? shop.stock().map((x) => x.item) : bag.slots.map((x) => x.item));
+      return t.length ? t : [{ id: 'none', name: mode === 'buy' ? '没有货' : '背包是空的' }];
+    } : undefined,
+    sections: (tab) => {
+      const on = (id) => !paged || classOf(id) === tab;
+      const mine = bag.slots.filter((x) => on(x.item)).map((s) => { const p = shop.sellPrice(s.item); return { name: items.get(s.item).name, n: s.n, sub: p ? `卖 ${p} 金` : '不收', item: s.item, sell: true }; });
+      const stock = shop.stock().filter((x) => on(x.item));
+      const buy = { title: mode === 'buy' ? '' : '买', kind: mode === 'buy' ? 'list' : 'grid', cols: 3, cells: stock.length ? stock.map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} 金 · 剩 ${x.n}` : '卖完了', item: x.item, buy: true })) : [{ name: '没有货', empty: true }] };
+      const sell = { title: mode === 'sell' ? '' : '卖', kind: 'grid', cols: mode === 'sell' ? 4 : 5, cells: mine.length ? mine : [{ name: '背包是空的', empty: true }] };
+      return mode === 'buy' ? [buy] : mode === 'sell' ? [sell] : [buy, sell];
     },
     detail(c) {
       if (c.empty) return null;
       const d = items.get(c.item);
       if (c.buy) {
         const x = shop.stock().find((y) => y.item === c.item);
-        return { name: d.name, lines: [...itemLines(d, items, `买价 ${x.price} 金`), x.n ? `还剩 ${x.n}` : '卖完了'], actions: [{ id: 'buy', label: `买（${x.price} 金）` }] };
+        const now = d.kind === 'gear' ? (equip.slots[d.slot] ? items.get(equip.slots[d.slot]) : null) : undefined;
+        const vs = d.kind === 'gear' ? `比身上的${now ? now.name : '空着'}：绿的是强了，红的是弱了` : null;
+        return { name: d.name, bars: d.kind === 'gear' ? gearBars(d, now) : null, lines: [...itemLines(d, items, `买价 ${x.price} 金`), x.n ? `还剩 ${x.n}` : '卖完了', vs], actions: [{ id: 'buy', label: `买（${x.price} 金）` }] };
       }
       const no = shop.whyNotSell(c.item); const p = shop.sellPrice(c.item);
       return { name: d.name, lines: [...itemLines(d, items, p ? `卖价 ${p} 金` : null), no], actions: no ? [] : [{ id: 'sell', label: `卖（${p} 金）` }] };

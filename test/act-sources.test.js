@@ -17,12 +17,12 @@ test('sources: the harbor\'s things all come from somewhere, each in its class, 
   const r = checkDesign(d, { levels });
   assert.deepEqual(r.bad, []);
   const by = Object.fromEntries(r.sources.rows.map((x) => [x.class.id, x.items.map((i) => i.item.id)]));
-  assert.deepEqual(by.weapons, ['cutlass', 'spear', 'pistol']);
+  assert.deepEqual(by.weapons, ['cutlass', 'pistol']);
   assert.ok(by.relics.length === 6 && by.goods.includes('silver') && by.tools.includes('lockpick'));
   for (const it of itemsOf(levels)) assert.ok(r.sources.rows.some((x) => x.items.some((i) => i.item.id === it.id)), `${it.id} is in a class`);
-  // read from what the pieces are: the spear from the shop, a potion from the guards' loot (by chance) and the start
+  // read from what the pieces are: the pistol from the shop, a potion from the guards' loot (by chance) and the start
   const src = sourcesOf(levels);
-  assert.deepEqual([...new Set(src.spear.map((s) => s.way))], ['shop']);
+  assert.deepEqual([...new Set(src.pistol.map((s) => s.way))], ['shop']);
   assert.ok(src.potion.some((s) => s.way === 'drop' && s.random) && src.potion.some((s) => s.way === 'start'));
   // what opens the way: the plan a flag-giving quest wants, the powder a bomb wall needs, the lockpick for the
   // locked chest the plan is in; the silver a bounty for gold wants is not needed
@@ -30,15 +30,15 @@ test('sources: the harbor\'s things all come from somewhere, each in its class, 
   for (const id of ['fort-plan', 'powder', 'lockpick']) assert.ok(need.has(id), id);
   assert.ok(!need.has('silver'));
   assert.ok(usedOf(levels).has('draught'), 'a cask uses the draught');
-  assert.match(designPage(d, { levels }), /东西从哪来[\s\S]*长枪：商店/);
+  assert.match(designPage(d, { levels }), /东西从哪来[\s\S]*燧发手枪：商店/);
 });
 
 test('sources: a weapon dropped by the guards, or put in a chest, breaks the class\'s ways (攒钱挑武器 would be crushed)', () => {
   const d = design(); const levels = levelsOf(d);
-  harbor(levels).loot.find((t) => t.id === 'guard').entries.push({ item: 'spear', w: 1 });
+  harbor(levels).loot.find((t) => t.id === 'guard').entries.push({ item: 'pistol', w: 1 });
   const bad = checkSources(d, levels, itemsOf(levels)).bad;
-  assert.ok(bad.some((b) => /长枪.*从掉落拿得到.*武器只走起手、商店/.test(b)), bad.join('\n'));
-  assert.ok(bad.some((b) => /长枪.*随机给它.*不靠运气/.test(b)));
+  assert.ok(bad.some((b) => /燧发手枪.*从掉落拿得到.*武器只走起手、商店/.test(b)), bad.join('\n'));
+  assert.ok(bad.some((b) => /燧发手枪.*随机给它.*不靠运气/.test(b)));
 });
 
 test('sources: a thing needed to open the way that only luck gives is caught; so is a thing from nowhere and one in no class', () => {

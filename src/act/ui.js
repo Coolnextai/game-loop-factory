@@ -30,6 +30,7 @@ export const UI = {
       toasts: { left: 12, top: 100, w: 210, h: 180 },
       prompt: { cx: 0, bottom: 190, w: 320, h: 40 },
       talk: { cx: 0, bottom: 60, w: 660, h: 120 },
+      focus: { right: 12, top: 260, w: 220, h: 190 }, // 对准 a person (SR.3): its name and what can be done
       minimap: { right: 14, bottom: 14, w: 160, h: 160 },
     },
     wide: {
@@ -40,6 +41,7 @@ export const UI = {
       toasts: { left: 10, top: 188, w: 124, h: 96 },
       prompt: null, // the yellow button says it
       talk: { cx: 0, top: 96, w: 0.4, h: 120 },
+      focus: { left: 10, top: 188, w: 150, h: 180 },
       minimap: { left: 10, top: 60, w: 120, h: 120 },
     },
     tall: {
@@ -50,11 +52,12 @@ export const UI = {
       toasts: { left: 10, top: 296, w: 130, h: 110 },
       prompt: null,
       talk: { left: 10, top: 296, w: -84, h: 130 }, // clear of the great powers' buttons up the right edge
+      focus: { left: 10, top: 436, w: 130, h: 150 },
       minimap: { left: 10, top: 60, w: 120, h: 120 },
     },
   },
   // seconds on screen: a toast, a banner, an alert banner; at most this many toasts at once
-  // zones that step aside while a talk is open (the talk may sit over them): the game listens to the person
+  // zones that step aside while a talk or a focus is open (they may sit over them): the game listens to the person
   quiet: ['task', 'toasts', 'minimap'],
   hold: { toast: 3.2, banner: 2.6, alert: 2.2 },
   toasts: 4,
@@ -101,10 +104,11 @@ export const KEYS = {
   map: { key: 'M', pad: null, touch: '小地图' },
   jump: on('jump'), attack: on('attack'), guard: on('guard'), roll: on('roll'), crouch: on('crouch'), lock: on('lock'), hook: on('hook'), sprint: on('sprint'),
   swap: on('bag', '长按 '),
+  wheel: on('wheel'),
   thunder: on('power'),
   slow: on('power', '长按 '),
   close: { key: 'Esc', pad: 'B', touch: '关' },
-  menu: { key: 'Tab', pad: 'Start', touch: '菜单' },
+  menu: { key: 'Esc', pad: 'Start', touch: '菜单' },
 };
 // a key's letter as text writes it, to the action
 const BY_KEY = Object.fromEntries(Object.entries(KEYS).map(([a, k]) => [k.key, a]));
