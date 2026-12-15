@@ -450,3 +450,37 @@ button.metric:hover .name { color: var(--violet); }
 .narrow .baselists button .tagpill { display: none; }
 .narrow .baselist { padding: 14px; }
 .narrow .tablewrap { max-height: none; }
+
+/* ---- the 改数据 page (SU.6) */
+.datascroll { padding-bottom: 140px; }
+.lead .inl { width: 13px; height: 13px; vertical-align: -2px; }
+.datatabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.datatabs button { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 7px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--edge); color: var(--fg); }
+.datatabs button em { font-style: normal; font-size: 12px; color: var(--muted); }
+.datatabs button[aria-pressed='true'] { background: var(--soft); border-color: #cfc5f5; color: var(--violet); }
+.datatabs .tagpill { margin: 0; }
+.datatable td.num { padding: 5px 10px; }
+.datatable tbody tr { cursor: default; }
+.stepper { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.stepper button { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--grey); border: 1px solid transparent; }
+.stepper button:hover:not(:disabled) { background: #f1effb; color: var(--violet); }
+.stepper button:disabled { opacity: 0.35; cursor: default; }
+.stepper button svg { width: 15px; height: 15px; }
+.stepper .val { width: auto; min-width: 54px; padding: 0 8px; font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--fg); border: 1px solid var(--edge); background: #fff; }
+.stepper input { width: 64px; height: 28px; border: 1px solid var(--accent); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13.5px; text-align: center; outline: 0; box-shadow: 0 0 0 3px #7055dc1a; }
+.stepper.changed .val { background: var(--soft); border-color: #b9a9f3; color: var(--violet); font-weight: 650; }
+.stepper small { margin-left: 4px; font-size: 11.5px; color: var(--muted); text-decoration: line-through; }
+.stepper .undo1 { width: 24px; height: 24px; }
+.addrow { display: inline-flex; align-items: center; gap: 8px; margin: 12px 12px 0 0; font-size: 13.5px; color: var(--violet); }
+.addrow svg { width: 15px; height: 15px; }
+.addrow select { height: 32px; border: 1px solid var(--edge); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; background: #fff; }
+.draftbar { position: sticky; bottom: 14px; margin: 14px auto 0; max-width: 1180px; display: flex; align-items: center; gap: 14px; justify-content: space-between; flex-wrap: wrap; background: #fff; border: 1px solid #cfc5f5; border-radius: 14px; padding: 12px 16px; box-shadow: var(--shadow); z-index: 5; }
+.drafttext { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 360px; font-size: 13.5px; color: #434759; flex-wrap: wrap; }
+.drafttext b { color: var(--violet); white-space: nowrap; }
+.drafttext.ok b { color: var(--ok); }
+.drafttext .bad { display: inline-flex; align-items: center; gap: 5px; color: var(--bad); }
+.drafttext .bad svg { width: 15px; height: 15px; }
+.draftbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.narrow .draftbar { bottom: 70px; }
+.narrow .datatabs { flex-wrap: nowrap; overflow-x: auto; }
+.narrow .datatabs button { flex: none; }

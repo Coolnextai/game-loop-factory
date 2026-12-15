@@ -32,6 +32,11 @@ function call(msg, onStep) {
   return new Promise((done) => { waiting.set(id, { done, onStep }); worker.postMessage({ id, ...msg }); });
 }
 
+/** The game's data as tables to change by hand (SU.6), as the chat and the hand edits left it. */
+export const tablesOf = (p) => call({ type: 'tables', project: p.id, edits: readEdits(store, p.game) }, () => {});
+/** What hand changes would do, without the solver: { said } or { why }. Quick (no play-through). */
+export const dryRun = (p, changes) => call({ type: 'dry', project: p.id, edits: readEdits(store, p.game), changes }, () => {});
+
 /**
  * For the project open now: { live, history, talk, busy, step, send(text), undo() }. live: the canvas of the
  * game as the chat changed it (null: as built); talk: this visit's messages; rev: goes up each change (the
@@ -90,5 +95,21 @@ export function useChat(p) {
     await sync(p);
   }, [p, busy, sync]);
 
-  return { live, history, talk, busy, step, rev, send, undo };
+  // hand changes from the data page (SU.6): checked, solved and kept like a sentence; the chat says what changed
+  const keep = useCallback(async (changes, text) => {
+    if (!p || busy) return { why: '正在改别的，等一下' };
+    setBusy(true); setStep('检查改了以后还能不能通关（要十几秒）…');
+    const r = await call({ type: 'keep', project: p.id, edits: readEdits(store, p.game), changes, text }, setStep);
+    setBusy(false); setStep('');
+    if (at.current !== p.id) return r;
+    if (r.why) { say({ them: `手改没存：${r.why}`, failed: true }); return r; }
+    try { store.setItem(r.save[0], r.save[1]); } catch { say({ them: '改好了，但这个浏览器存不下（存储满了或者关掉了），刷新就没了。' }); }
+    const h = readEdits(store, p.game)?.history || [];
+    keepView(p.game, h.length, r.project);
+    setHistory(h); setLive(r.project); setRev((x) => x + 1);
+    say({ me: text }); say({ them: r.said, cannot: [], done: r.project.solve });
+    return r;
+  }, [p, busy]);
+
+  return { live, history, talk, busy, step, rev, send, undo, keep };
 }

@@ -14,6 +14,8 @@ const Title = ({ icon, name, sub, onOpen, openLabel = '打开', grab = true }) =
 );
 
 const Idle = ({ children }) => <div className="idle">{children}</div>;
+// the data node's tiles that open a table on the 改数据 page (SU.6)
+const TABLE = { 敌人: 'foes', 悬赏: 'quests', 东西: 'items' };
 
 export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show }) {
   const sk = p.skeleton; const cu = p.checkup; const so = p.solve; const da = p.data; const src = p.sources;
@@ -70,7 +72,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
     ),
     data: (
       <div className="box">
-        <Title icon={<Database />} name="数据" sub="地方、敌人、人物、东西、悬赏都是数据" />
+        <Title icon={<Database />} name="数据" sub="地方、敌人、人物、东西、悬赏都是数据" onOpen={p.chat ? () => go('data') : null} openLabel="改数据" />
         <div className="tiles">
           {[
             ['地方', da.places, '个'],
@@ -79,7 +81,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
             ['悬赏', da.bounties, '个'],
             ['东西', src.classes.flatMap((c) => c.items.map((i) => i.name)).concat(src.loose.map((i) => i.name)), '件'],
           ].map(([name, xs, unit]) => (
-            <button type="button" key={name} className="tile" onClick={() => show('data', name)}>
+            <button type="button" key={name} className="tile" onClick={() => (p.chat && TABLE[name] ? go('data', TABLE[name]) : show('data', name))}>
               <span className="n"><b>{xs.length}</b>{unit}</span>
               <span className="what">{name}</span>
               <small>{xs.slice(0, 3).join('、') || '—'}</small>
@@ -87,6 +89,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
           ))}
         </div>
         <div className="foot">
+          {p.chat && <button type="button" className="link" onClick={() => go('data')}>改数据 <ChevronRight /></button>}
           <span>{da.levels.length} 张图 · {da.chests} 个箱子 · 商店 {da.goods} 种货</span>
           {src.classes.length ? <button type="button" className="link" onClick={() => go('skeleton', 'sources')}>东西从哪来 <ChevronRight /></button> : null}
         </div>

@@ -10,8 +10,15 @@
 //   ← { id, done: { said, cannot, save: [key, value], project } }  changed: write save, show project
 //   → { id, type: 'project', project, edits }              the canvas for a game the chat changed (an undo, the game's own chat)
 //   ← { id, done: { project } }
+//   → { id, type: 'tables', project, edits }              the game's data as tables to change by hand (SU.6)
+//   ← { id, done: { tables } }
+//   → { id, type: 'dry', project, edits, changes }         what the changes would do, without the solver (quick)
+//   ← { id, done: { said } | { why } }
+//   → { id, type: 'keep', project, edits, changes, text }  hand changes kept like a sentence: checked, solved, saved
+//   ← { id, done: { said, save, project, tables } | { why } }
 import R from '@dimforge/rapier3d-compat';
-import { gameOf, remakeAndKeep, ask } from '../../src/act/remake.js';
+import { gameOf, remakeAndKeep, keepChanges, apply, ask } from '../../src/act/remake.js';
+import { dataTables } from './tables.js';
 import { projectOf, triedGame } from './project.js';
 import { entryOf } from './entries.js';
 
@@ -44,7 +51,18 @@ async function run(m, step) {
   }
   const history = m.edits?.history || [];
   const base = m.edits?.game || (await startGame(entry)).game;
+  if (m.type === 'tables') return { tables: dataTables(entry.level, base) };
+  if (m.type === 'dry') { const a = apply(entry.level, base, m.changes); return a.why ? { why: a.why } : { said: a.said }; }
   const store = memStore();
+  if (m.type === 'keep') {
+    step('检查改了以后还能不能通关（要十几秒）…');
+    const k = keepChanges(R, store, entry.level, base, history, m.changes, { text: m.text, as });
+    if (k.why) return { why: k.why, cannot: [] };
+    step('改好了，重新算画布…');
+    const kept = JSON.parse(store.put()[1]);
+    const project = await projectOf(entry, k.game, { R, designs, load, added: k.added, said: await saidOf(entry, kept.history), solve: { run: k.solved } });
+    return { said: k.said, cannot: [], save: store.put(), project, tables: dataTables(entry.level, k.game) };
+  }
   const r = await remakeAndKeep(R, store, entry.level, base, history, m.text, { answer: (msgs) => ask(m.key, msgs), onStep: step, as });
   if (r.why) return { why: r.why, cannot: r.cannot || [] };
   step('改好了，重新算画布…');

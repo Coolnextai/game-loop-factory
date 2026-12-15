@@ -10,6 +10,13 @@
 //                { op: 'foes', level, place, phase?, types }      more foes somewhere
 //   world        { op: 'theme', levels, colors?, sky?, tint?, weather? }  the ground's colours, sky, snow (view.js)
 //                { op: 'rename', level, place?, name }            a place or a level called something else
+//   by hand (the studio's data page, SU.6; same apply, check and save as the model's):
+//                { op: 'quest', quest, n?, gold? }                a bounty asks n (and takes n), pays gold
+//                { op: 'stock', person, item, n }                 a merchant has n of an item (0: no longer sells it)
+//                { op: 'loot', table, rolls?, entry?, w? }        a loot table rolls so many times; an entry's weight
+//                { op: 'count', level, phase?, type, n }          so many foes of a kind there (phase null: those with
+//                                                                 none; left out: any) (more: placed by the
+//                                                                 ones there; fewer: the last ones placed go)
 // Then, before anything is kept, the changed game is checked (every name right, every level builds) and
 // played through by the solver (unlock.js): it must still be finishable and what was added must be reached.
 // What is wrong goes back to the model, up to twice. Kept in the browser with its undo (edit.js's store).
@@ -51,7 +58,7 @@ function placesOf(spec) {
   return [...views, ...people];
 }
 // what a level is called: its title, or the name of the gate that leads there (the first level: 外港岛)
-function labelOf(name, game, id) {
+export function labelOf(name, game, id) {
   const levels = levelsOf(name, game); const spec = levels[id];
   if (spec.title) return spec.title;
   if (id === name) return '外港岛';
@@ -231,6 +238,68 @@ export function apply(name, game, changes) {
         if (pl.person) at.spec.pieces.find((p) => p.id === pl.id).name = nm; else at.spec.views[pl.id].name = nm;
         said.push(`${pl.name} 改叫 ${nm}`);
       } else { said.push(`${L(at.id)} 改叫 ${nm}`); at.spec.title = nm; }
+    } else if (c.op === 'quest') {
+      const q = camp.quests.find((x) => x.id === c.quest || x.name === c.quest);
+      if (!q) return { why: `没有叫「${c.quest}」的悬赏` };
+      const parts = [];
+      if (c.n != null) {
+        if (!(Number.isInteger(c.n) && c.n >= 1 && c.n <= 50)) return { why: '悬赏要的数量是 1 到 50 的整数' };
+        if (q.goal?.n == null) return { why: `「${q.name}」没有数量可改` };
+        const take = (q.reward || []).find((r) => r.take && r.take === q.goal.has);
+        parts.push(`要 ${q.goal.n} → ${c.n}`); q.goal.n = c.n; if (take) take.n = c.n;
+      }
+      if (c.gold != null) {
+        if (!(Number.isInteger(c.gold) && c.gold >= 0 && c.gold <= 5000)) return { why: '赏金是 0 到 5000 的整数' };
+        const earn = (q.reward ||= []).find((r) => r.earn != null);
+        parts.push(`赏 ${earn?.earn ?? 0} → ${c.gold} 金`);
+        if (earn) earn.earn = c.gold; else q.reward.push({ earn: c.gold });
+      }
+      if (!parts.length) return { why: `「${q.name}」什么也没改` };
+      said.push(`悬赏「${q.name}」：${parts.join('，')}`);
+    } else if (c.op === 'stock') {
+      const people = Object.values(levels).flatMap((s) => (s.pieces || []).filter((p) => p.kind === 'person' && p.shop));
+      const who = people.find((p) => p.id === c.person || p.name === c.person);
+      if (!who) return { why: `没有叫「${c.person}」的商人` };
+      const it = camp.items.find((i) => i.id === c.item || i.name === c.item);
+      if (!it) return { why: `没有叫「${c.item}」的东西` };
+      if (!(Number.isInteger(c.n) && c.n >= 0 && c.n <= 99)) return { why: '货的数量是 0 到 99 的整数' };
+      const stock = (who.shop.stock ||= []); const row = stock.find((x) => x.item === it.id);
+      if (!row && !c.n) return { why: `${who.name}本来就不卖${it.name}` };
+      if (!c.n) { stock.splice(stock.indexOf(row), 1); said.push(`${who.name}不再卖${it.name}`); } else if (row) { said.push(`${who.name}的${it.name}：${row.n} → ${c.n} 个`); row.n = c.n; } else { stock.push({ item: it.id, n: c.n }); said.push(`${who.name}开始卖${it.name}（${c.n} 个）`); }
+    } else if (c.op === 'loot') {
+      const tables = Object.values(levels).flatMap((s) => s.loot || []);
+      const t = tables.find((x) => x.id === c.table);
+      if (!t) return { why: `没有叫「${c.table}」的掉落表` };
+      const parts = [];
+      if (c.rolls != null) { if (!(Number.isInteger(c.rolls) && c.rolls >= 1 && c.rolls <= 6)) return { why: '掉几次是 1 到 6 的整数' }; parts.push(`掉 ${t.rolls ?? 1} → ${c.rolls} 次`); t.rolls = c.rolls; }
+      if (c.entry != null) {
+        const e = t.entries?.[c.entry]; if (!e) return { why: `掉落表 ${t.id} 没有第 ${c.entry + 1} 条` };
+        if (!(Number.isInteger(c.w) && c.w >= 0 && c.w <= 20)) return { why: '权重是 0 到 20 的整数' };
+        const what = e.item ? (camp.items.find((i) => i.id === e.item)?.name || e.item) : e.gold ? '钱' : '什么也不掉';
+        parts.push(`${what}的权重 ${e.w ?? 1} → ${c.w}`); e.w = c.w;
+      }
+      if (!parts.length) return { why: `掉落表 ${t.id} 什么也没改` };
+      said.push(`掉落表「${t.id}」：${parts.join('，')}`);
+    } else if (c.op === 'count') {
+      const at = lv || lvOf(name);
+      if (!kindOk(c.type)) return { why: `没有 ${c.type} 这种敌人` };
+      if (!(Number.isInteger(c.n) && c.n >= 0 && c.n <= 30)) return { why: '敌人的数量是 0 到 30 的整数' };
+      const anyPhase = c.phase === undefined; // null: the ones there at every hour (no phase of their own)
+      const here = (p) => p.kind === 'foe' && p.type === c.type && (anyPhase || (p.phase || null) === c.phase) && !p.wave && !p.catch;
+      const now = at.spec.pieces.filter(here);
+      if (c.n === now.length) return { why: `${L(at.id)}本来就是 ${c.n} 个${kindName(g, c.type)}` };
+      if (c.n < now.length) {
+        const gone = new Set(now.slice(c.n).map((p) => p.id));
+        at.spec.pieces = at.spec.pieces.filter((p) => !gone.has(p.id));
+      } else {
+        const by = now[0] || at.spec.pieces.find((p) => p.kind === 'foe' && !p.wave && !p.catch && (anyPhase || (p.phase || null) === c.phase));
+        if (!by) return { why: `${L(at.id)}${c.phase ? PHASE[c.phase] : ''}没有敌人，不知道放在哪；先用“在某处加敌人”` };
+        const want = c.n - now.length;
+        const spots = spotsNear(at.spec, c.phase || at.spec.phase || 'day', by.at, want, [2.5, 9]);
+        if (spots.length < want) return { why: `${L(at.id)}那里放不下 ${want} 个${kindName(g, c.type)}` };
+        for (const s of spots) { const id = uid(at.spec, `add-${c.type}`); at.spec.pieces.push({ ...by, id, type: c.type, at: [s[0], by.at[1], s[2]] }); added.foes.push({ lv: at.id, id }); }
+      }
+      said.push(`${L(at.id)}${c.phase ? PHASE[c.phase] : ''}的${kindName(g, c.type)}：${now.length} → ${c.n} 个`);
     } else return { why: `不认识的改法 ${c.op}` };
   }
   if (!said.length) return { why: '什么也没改' };
@@ -333,6 +402,21 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
  * name: the game's first level (what the model and the solver see); opts.as: the save it is kept under,
  * when that is not the level's own (a try: harbor~waves, tries.js).
  */
+/**
+ * Changes made by hand (the studio's data page, SU.6), kept like a sentence: applied, checked, played through,
+ * saved with the game before them so an undo, the two-versions page and the blind link work the same.
+ * { game, said, changes, added, solved } or { why } (nothing kept). text: what the history shows for it.
+ */
+export function keepChanges(R, store, name, game, history, changes, { text = '手改', as = null } = {}) {
+  const a = apply(name, game, changes);
+  if (a.why) return { why: a.why };
+  const seen = {};
+  const problems = check(R, name, a.game, a.added, seen);
+  if (problems.length) return { why: problems.slice(0, 3).join('；'), problems };
+  writeEdits(store, as || name, { game: a.game, history: [...history, { text, said: a.said, before: game, changes }] });
+  return { game: a.game, said: a.said, changes, added: a.added, solved: seen.solved };
+}
+
 export async function remakeAndKeep(R, store, name, game, history, text, opts = {}) {
   const r = await remake(R, name, game, text, opts);
   if (r.why) return r;
