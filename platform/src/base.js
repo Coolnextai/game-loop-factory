@@ -11,15 +11,13 @@
 //   ctx.levels = [{ title, spec, built? }] (built: level.js buildLevel, for the modules' uses), ctx.tries: tries.js TRIES
 //   row = { id, name, cells: { [k]: text }, tag?: '顶替' | '程序' | '缺' | '没用上' | '白模' | '没声明', uses: [where], raw }
 
+import { STATE_NAMES } from '../../src/act/bodies.js';
+
 const TAGS = { 顶替: 'warn', 缺: 'bad', 程序: 'info', 没用上: 'muted', 白模: 'muted', 没声明: 'warn', 还不是清单: 'bad' };
 export const tagKind = (t) => TAGS[t] || 'muted';
 
-// the states' names in plain words (bodies.js FRAMES)
-const STATE = {
-  idle: '站着', walk: '走', jog: '小跑', run: '跑', crouch: '蹲着', crouchWalk: '蹲着走', jump: '跳', land: '落地', roll: '翻滚',
-  climb: '攀爬', swim: '游泳', hurt: '受击', down: '倒地', guard: '格挡', swing: '挥砍', sit: '坐下', talk: '说话', carry: '搬东西',
-  alert: '警觉', sniff: '嗅', bark: '叫', pounce: '扑', lie: '趴下',
-};
+// the states' names in plain words: the body list's own (bodies.js STATE_NAMES)
+const STATE = STATE_NAMES;
 const FRAME = { biped: '两条腿', quad: '四条腿' };
 const n2 = (x) => (typeof x === 'number' ? String(Math.round(x * 100) / 100) : x ?? '');
 const plain = (x) => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'function' ? undefined : v)) ?? 'null');

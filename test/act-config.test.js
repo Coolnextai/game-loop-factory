@@ -21,7 +21,7 @@ const mem = () => ({ m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k,
 const cfg = configOf('harbor', harbor);
 const C = (id) => cfg.find((c) => c.id === id);
 const E = (c, id) => C(c).entries.find((e) => e.id === id);
-const TYPES = ['number', 'text', 'color', 'counts'];
+const TYPES = ['number', 'text', 'color', 'counts', 'choice', 'clip', 'boxes'];
 
 test('every component declares itself well: a known store, typed fields with sane ranges, no two the same', () => {
   const ids = new Set();
@@ -38,7 +38,7 @@ test('every component declares itself well: a known store, typed fields with san
 });
 
 test('the pirate island as its components see it: the same numbers as the game, the base under them', () => {
-  assert.deepEqual(cfg.filter((c) => !c.module).map((c) => c.id), ['foe', 'item', 'quest', 'loot', 'shop', 'place']);
+  assert.deepEqual(cfg.filter((c) => !c.module).map((c) => c.id), ['foe', 'item', 'quest', 'loot', 'shop', 'place', 'body', 'look']);
   assert.ok(cfg.some((c) => c.module && c.id === 'hook') && !cfg.some((c) => c.id === 'cards'), 'only the modules the game uses');
   assert.equal(E('foe', 'brute').values.hp, 14); assert.equal(E('foe', 'brute').defaults.hp, 14);
   assert.equal(E('item', 'potion').values.value, harbor.camp.items.find((i) => i.id === 'potion').value);
@@ -56,13 +56,13 @@ test('every field of every component changes by one step through the one change,
     for (const e of c.entries.slice(0, 3)) {
       for (const f of c.fields.filter((x) => e.fields.includes(x.k))) {
         let ch;
-        if (f.type === 'counts') { const key = Object.keys(e.values[f.k])[0]; if (!key) continue; const was = e.values[f.k][key]; ch = { key, v: was + 1 <= f.max ? was + 1 : was - 1 }; } else if (f.type === 'number') { const was = e.values[f.k]; const s = f.step || 1; ch = { v: +(was + s <= f.max ? was + s : was - s).toFixed(4) }; } else if (f.type === 'text') ch = { v: `${String(e.values[f.k]).slice(0, 3)}改` }; else ch = { v: '#336699' };
+        if (f.type === 'counts') { const key = Object.keys(e.values[f.k])[0]; if (!key) continue; const was = e.values[f.k][key]; ch = { key, v: was + 1 <= f.max ? was + 1 : was - 1 }; } else if (f.type === 'number') { const was = e.values[f.k]; const s = f.step || 1; ch = { v: +(was + s <= f.max ? was + s : was - s).toFixed(4) }; } else if (f.type === 'text') ch = { v: `${String(e.values[f.k]).slice(0, 3)}改` }; else if (f.type === 'clip') ch = { v: Object.keys(C(c.id).sources.clips).find((x) => x !== e.values[f.k]) }; else if (f.type === 'choice') ch = { v: f.options.find((o) => o.id !== e.values[f.k]).id }; else if (f.type === 'boxes') ch = { v: e.values[f.k].map((b, i) => (i ? b : { ...b, size: [b.size[0], +(b.size[1] * 1.2).toFixed(3), b.size[2]] })) }; else ch = { v: '#336699' };
         const a = apply('harbor', harbor, [{ op: 'set', of: c.id, id: e.id, k: f.k, ...ch }]);
         if (a.why && /放不下/.test(a.why)) continue; // one more foe where there is no room (the foreman on his pier) says so
         assert.ok(!a.why, `${c.id}/${e.id}.${f.k}: ${a.why}`);
-        assert.equal(a.said.length, 1); assert.match(a.said[0], /→/);
+        assert.equal(a.said.length, 1); assert.match(a.said[0], f.type === 'boxes' ? /改了 1 块/ : /→/);
         const back = configOf('harbor', a.game).find((x) => x.id === c.id).entries.find((x) => x.id === e.id).values[f.k];
-        assert.equal(f.type === 'counts' ? back[ch.key] : back, ch.v, `${c.id}/${e.id}.${f.k} reads back`);
+        assert.deepEqual(f.type === 'counts' ? back[ch.key] : back, ch.v, `${c.id}/${e.id}.${f.k} reads back`);
         n++;
       }
     }

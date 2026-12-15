@@ -121,6 +121,7 @@ function main() {
   analyse(out);
   const file = new URL('../src/act/anim/ual.json', import.meta.url);
   fs.writeFileSync(file, `${JSON.stringify(out)}\n`);
+  writeNames(out);
   const size = fs.statSync(file).size;
   console.log(`${Object.keys(out.clips).length} clips, ${out.bones.length} bones, ${(size / 1024).toFixed(0)} KB -> src/act/anim/ual.json`);
   for (const [k, c] of Object.entries(out.clips)) console.log(`${k.padEnd(22)} ${c.dur.toFixed(2)} s  travel ${c.travel.toFixed(2)} m${c.strike ? `  strike ${c.strike.peak.toFixed(2)} s (${c.strike.from.toFixed(2)}–${c.strike.to.toFixed(2)})` : ''}`);
@@ -162,3 +163,13 @@ function analyse(out) {
 }
 
 main();
+
+/**
+ * The clips' names and lengths, small enough for the game page and the studio to read without the library
+ * (src/act/anim/names.js: the 配置 page's clip picker, the check that a clip a game names is in the pack, SU.7).
+ */
+export function namesSource(lib) {
+  const rows = Object.entries(lib.clips).map(([k, c]) => `  ${JSON.stringify(k)}: ${c.dur},`).join('\n');
+  return `// Made by scripts/act-anims.mjs from ual.json (do not edit): every clip of the pack, its length in seconds.\n// The tests check it against ual.json.\nexport const CLIPS = {\n${rows}\n};\n`;
+}
+function writeNames(lib) { fs.writeFileSync(new URL('../src/act/anim/names.js', import.meta.url), namesSource(lib)); }

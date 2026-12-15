@@ -21,9 +21,9 @@ const start = args.find((a) => a.startsWith('--start='))?.slice(8) || null; // -
 const out = path.resolve(args.find((a) => !a.startsWith('--')) || 'act-bundle');
 const cdn = args.includes('--cdn');
 
-// the page's own modules: follow relative imports from main.js
-const files = new Set(['index.html', 'style.css']);
-const todo = ['main.js'];
+// the page's own modules: follow relative imports from main.js (and from preview.js: the studio's 3D preview, SU.7)
+const files = new Set(['index.html', 'style.css', 'preview.html']);
+const todo = ['main.js', 'preview.js'];
 while (todo.length) {
   const f = todo.pop();
   if (files.has(f)) continue;
@@ -46,13 +46,13 @@ for (const dir of ['levels', 'anim', 'assets']) {
 const three = path.dirname(require.resolve('three'));
 const rapier = path.dirname(require.resolve('@dimforge/rapier3d-compat'));
 const version = async (dir) => JSON.parse(await fs.readFile(path.join(dir, '..', 'package.json'), 'utf8')).version;
-if (cdn) {
-  const page = path.join(out, 'index.html');
+for (const name of cdn ? ['index.html', 'preview.html'] : []) {
+  const page = path.join(out, name);
   const html = (await fs.readFile(page, 'utf8'))
     .replace('./vendor/three/three.module.js', `https://cdn.jsdelivr.net/npm/three@${await version(three)}/build/three.module.js`)
     .replace('./vendor/three-addons/', `https://cdn.jsdelivr.net/npm/three@${await version(three)}/examples/jsm/`)
     .replace('./vendor/rapier/rapier.mjs', `https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@${await version(rapier)}/dist/rapier.mjs`);
-  if (html.includes('./vendor/')) throw new Error('index.html: an import still points at ./vendor/');
+  if (html.includes('./vendor/')) throw new Error(`${name}: an import still points at ./vendor/`);
   await fs.writeFile(page, html);
 }
 const vendor = cdn ? [] : [

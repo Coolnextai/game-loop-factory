@@ -12,7 +12,7 @@ import { DEG } from './level.js';
 import { createFigure } from './figure.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
-import { bodyOf } from './bodies.js';
+import { bodyOf, bodiesOf } from './bodies.js';
 import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 import { FN, assetFor, fitModel } from './props.js';
@@ -317,12 +317,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     }
   };
   const updateMechs = mechs ? addMechMeshes(scene, mechs, mat) : null;
-  const updateMods = addModMeshes(scene, mods, mat, { lib });
+  // the body list as this game has it (bodies.js bodiesOf, SU.7): each figure plays its body's clips
+  const bodies = bodiesOf(level.bodies);
+  const updateMods = addModMeshes(scene, mods, mat, { lib, states: bodies.man.states });
   let clock = 0;
   const labels = new THREE.Group(); scene.add(labels);
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
 
-  const hero = createFigure(lib, { weapon: combat ? 'blade' : null }); scene.add(hero.root);
+  const hero = createFigure(lib, { weapon: combat ? 'blade' : null, states: bodies.man.states }); scene.add(hero.root);
   // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
   const dress = combat && worn ? dressFigure(hero.rig) : null;
   // the foes: a mannequin, a shadow and a health bar each
@@ -330,9 +332,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
     const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
     // the body list (bodies.js) says what shape it is: a man with clips, or four legs drawn by code
-    const body = bodyOf(f.def);
+    const body = bodyOf(f.def, bodies);
     const m = body.frame === 'quad' ? createQuad(body, { color: look.color, scale: f.def.scale || 1 })
-      : createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield });
+      : createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield, states: body.states });
     scene.add(m.root);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);

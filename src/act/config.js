@@ -11,8 +11,9 @@
 //     store: where its entries are kept in a game (below), fields: [field], note?(e, ctx): a word on an entry }
 // The base gives the defaults; a game keeps only what it changed, and what is read is the game's value or else
 // the base's (combat.js foeKind, a module's { ...DEFAULTS, ...tune }). Stores (the first key says which):
-//   { kinds: key, piece?, skip? }  defaults[id] with the game's own camp[key][id] = { base, ...what differs } over it;
-//                                  a game's entries: the kinds its pieces use (piece: their kind) and its own
+//   { kinds: key, piece?, skip?, all?, plain? }  defaults[id] with the game's own camp[key][id] = { base, ...what
+//                                  differs } over it (plain: no base, the id is the base's); a game's entries: the
+//                                  kinds its pieces use (piece: their kind) and its own, or every one (all)
 //   { list: key }                  the game's own list camp[key] ([{ id, ... }]): items, bounties
 //   { levelList: key }             a list on every level, spec[key]: loot tables
 //   { pieces: { kind, has } }      pieces of a kind with `has` (a person with a shop): the entry is piece[has]
@@ -21,10 +22,17 @@
 //   { tune: modId }                a module's numbers for the whole game: camp.tune[modId] over its defaults
 //                                  (level.js keeps it, trip.js carries it to every level, mods/index.js hands it in)
 // A field:
-//   { k, name, type: number | text | color | counts, min?, max?, step?, unit?, int?, max? (text: length),
+//   { k, name, type: number | text | color | choice | clip | boxes | counts, min?, max?, step?, unit?, int?,
+//     max? (text: length), options? (choice: [{ id, name }]), reach?, most? (boxes: how far from the socket, how many),
 //     of?: a component id (counts: whose entries are the keys), label?(e, key, ctx), addIf?(now),
-//     if?(e, ctx): shown for this entry, get?(e, ctx), set?(e, v, ctx, key) → said | { why } | undefined }
+//     if?(e, ctx): shown for this entry, get?(e, ctx), set?(e, v, ctx, key) → said | { why } | undefined,
+//     standin?(e, ctx): what is missing when the value is only a stand-in }
+// and view?(e, ctx): what the studio's 3D preview draws for an entry (looks.js: the whole look), the draft laid over it.
 //   counts: a value per key (how many of each item a merchant has, of each foe a place); a change names its key.
+//   clip: one of the animation pack's clips (anim/names.js; the studio plays it on a figure as it is picked).
+//   boxes: a look's boxes, [{ size: [x, y, z], at: [x, y, z], color }] (the studio shows them on a figure).
+// A component may also say what is wrong with a game as a whole, check(ctx) → [problem] (remake.js check runs
+// every one before a change is kept: a clip the pack does not have, a socket the body has not).
 // One change sets one value (remake.js op 'set'): { op: 'set', of: component, id: entry, k: field, key?, v,
 // scope?: 'game' }. scope 'base' (every game) is kept by committing to the repository (SU.9), not here.
 import { CONFIG as FOE } from './combat.js';
@@ -33,14 +41,17 @@ import { CONFIG as QUEST } from './quests.js';
 import { CONFIG as LOOT } from './loot.js';
 import { CONFIG as SHOP } from './shop.js';
 import { CONFIG as PLACE, buildLevel } from './level.js';
+import { CONFIG as BODY } from './bodies.js';
+import { CONFIG as LOOK } from './looks.js';
 import { MODS } from './mods/index.js';
+import { CLIPS } from './anim/names.js';
 
 const r2 = (x) => (typeof x === 'number' ? Math.round(x * 100) / 100 : x);
 const PHASE = { day: '白天', night: '夜里' };
 
 /** Every component that says what of it can be set: the base's own, then each module that declares a config. */
 export const COMPONENTS = [
-  FOE, ITEM, QUEST, LOOT, SHOP, PLACE,
+  FOE, ITEM, QUEST, LOOT, SHOP, PLACE, BODY, LOOK,
   ...MODS.filter((m) => m.config).map((m) => ({ id: m.id, name: m.name, base: 'mods', module: true, store: { tune: m.id }, ...m.config })),
 ];
 
@@ -50,7 +61,7 @@ export const COMPONENTS = [
 export function contextOf(name, game, { components = COMPONENTS } = {}) {
   const camp = game?.camp || {};
   const levels = game ? { [name]: camp, ...(game.dungeons || {}) } : {};
-  const ctx = { name, game, camp, levels, components, base: !game, added: { foes: [], critters: [], waves: [] } };
+  const ctx = { name, game, camp, levels, components, base: !game, clips: Object.keys(CLIPS), added: { foes: [], critters: [], waves: [] } };
   ctx.label = (id) => {
     const spec = levels[id]; if (!spec) return id;
     if (spec.title) return spec.title;
@@ -73,12 +84,12 @@ const STORES = {
     const key = c.store.kinds; const skip = new Set(c.store.skip || []); const D = c.defaults || {};
     const over = () => ctx.camp[key] || {};
     return {
-      ids: () => (ctx.base ? Object.keys(D) : [...new Set([...piecesOf(ctx).filter(({ p }) => p.kind === (c.store.piece || p.kind) && p.type).map(({ p }) => p.type), ...Object.keys(over())])])
+      ids: () => (ctx.base || c.store.all ? Object.keys(D) : [...new Set([...piecesOf(ctx).filter(({ p }) => p.kind === (c.store.piece || p.kind) && p.type).map(({ p }) => p.type), ...Object.keys(over())])])
         .filter((id) => !skip.has(id) && (D[id] || D[over()[id]?.base])),
       one: (id) => {
         const o = over()[id]; const base = D[o?.base || id];
         if (!base) return null;
-        return { id, obj: o || {}, base, now: { ...base, ...(o || {}) }, own: !!o, write: () => { ctx.camp[key] ||= {}; return (ctx.camp[key][id] ||= { base: id }); } };
+        return { id, obj: o || {}, base, now: { ...base, ...(o || {}) }, own: !!o, write: () => { ctx.camp[key] ||= {}; return (ctx.camp[key][id] ||= c.store.plain ? {} : { base: id }); } };
       },
     };
   },
@@ -139,7 +150,7 @@ function addable(f, e, ctx) {
     .map((x) => ({ id: x.id, name: x.name }));
 }
 // a field as the page sees it: no code, only what to draw
-const schema = (f) => Object.fromEntries(Object.entries({ k: f.k, name: f.name, type: f.type, min: f.min, max: f.max, step: f.step ?? (f.type === 'number' ? 1 : undefined), unit: f.unit, int: f.int, of: f.of, about: f.about }).filter(([, v]) => v !== undefined));
+const schema = (f) => Object.fromEntries(Object.entries({ k: f.k, name: f.name, type: f.type, min: f.min, max: f.max, step: f.step ?? (f.type === 'number' ? 1 : undefined), unit: f.unit, int: f.int, of: f.of, about: f.about, options: f.options, reach: f.reach, most: f.most }).filter(([, v]) => v !== undefined));
 
 /**
  * What can be set in this game, from every component's declaration: [{ id, name, about, base, module, fields,
@@ -159,17 +170,22 @@ export function configOf(name, game, opts = {}) {
         values[f.k] = r2(valueOf(f, e, ctx));
         if (f.type === 'counts') { names[f.k] = Object.fromEntries(Object.keys(values[f.k] || {}).map((key) => [key, keyName(f, e, ctx, key)])); add[f.k] = ctx.base ? [] : addable(f, e, ctx); } else if (c.defaults) defaults[f.k] = r2(valueOf(f, { ...e, obj: {}, now: e.base }, ctx));
       }
-      return { id: e.id, name: e.name, note: c.note?.(e, ctx) || '', fields: fs.map((f) => f.k), values, defaults, names, add };
-    });
+      // a value that is only a stand-in (the pack has nothing for it yet): what is missing, for the page to say
+      const standins = Object.fromEntries(fs.filter((f) => f.standin).map((f) => [f.k, f.standin(e, ctx)]).filter(([, w]) => w));
+      return { id: e.id, name: e.name, note: c.note?.(e, ctx) || '', fields: fs.map((f) => f.k), values, defaults, names, add, standins, ...(c.view ? { view: c.view(e, ctx) } : {}) };
+    }).filter((e) => e.fields.length); // an entry with nothing of it to set (a body drawn by code) is not shown
     if (!entries.length) return null;
-    return { id: c.id, name: c.name, about: c.about || '', base: c.base || null, module: !!c.module, fields: c.fields.map(schema), entries };
+    // what a field of type clip picks from: the pack's clips and their lengths, once per component
+    const sources = c.fields.some((f) => f.type === 'clip') ? { clips: CLIPS } : undefined;
+    return { id: c.id, name: c.name, about: c.about || '', base: c.base || null, module: !!c.module, fields: c.fields.map(schema), entries, ...(sources ? { sources } : {}) };
   }).filter(Boolean);
 }
 
 // ------------------------------------------------------------ the one change: set a value
 
-const show = (f, v) => (v == null || v === '' ? '原样' : f.type === 'number' ? `${r2(v)}${f.unit || ''}` : String(v));
-function wrong(f, v) {
+const show = (f, v) => (v == null || v === '' ? '原样' : f.type === 'number' ? `${r2(v)}${f.unit || ''}` : f.type === 'choice' ? f.options.find((o) => o.id === v)?.name || v : f.type === 'boxes' ? `${v.length} 块方块` : String(v));
+const vec = (a, lo, hi) => Array.isArray(a) && a.length === 3 && a.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi);
+function wrong(f, v, ctx) {
   if (f.type === 'number' || f.type === 'counts') {
     if (typeof v !== 'number' || !Number.isFinite(v)) return `${f.name}要是数`;
     if ((f.int || f.type === 'counts') && !Number.isInteger(v)) return `${f.name}要是整数`;
@@ -178,6 +194,17 @@ function wrong(f, v) {
     if (typeof v !== 'string' || !v.trim() || v.trim().length > (f.max || 16)) return `${f.name}要是 1 到 ${f.max || 16} 个字`;
   } else if (f.type === 'color') {
     if (!/^#[0-9a-f]{6}$/i.test(String(v))) return `${f.name}要是颜色（#rrggbb）`;
+  } else if (f.type === 'choice') {
+    if (!f.options.some((o) => o.id === v)) return `${f.name}只能是 ${f.options.map((o) => o.name).join('、')}`;
+  } else if (f.type === 'clip') {
+    if (!ctx.clips.includes(v)) return `动作库里没有「${v}」这段`;
+  } else if (f.type === 'boxes') {
+    if (!Array.isArray(v) || !v.length || v.length > (f.most || 12)) return `${f.name}要有 1 到 ${f.most || 12} 块`;
+    for (const b of v) {
+      if (!vec(b?.size, f.min ?? 0.005, f.max ?? 3)) return `${f.name}每块的长宽高要在 ${f.min ?? 0.005} 到 ${f.max ?? 3} 米之间`;
+      if (!vec(b?.at, -(f.reach ?? 3), f.reach ?? 3)) return `${f.name}每块离挂点不能超过 ${f.reach ?? 3} 米`;
+      if (!/^#[0-9a-f]{6}$/i.test(String(b?.color))) return `${f.name}每块要有颜色（#rrggbb）`;
+    }
   } else return `${f.name}：不认识的类型 ${f.type}`;
   return null;
 }
@@ -193,7 +220,8 @@ export function setValue(ctx, ch) {
   const f = c.fields.find((x) => x.k === ch.k); if (!f) return { why: `${c.name}没有「${ch.k}」这一项` };
   if (!shown(f, e, ctx)) return { why: `${e.name}没有${f.name}可改` };
   let v = f.type === 'text' ? String(ch.v ?? '').trim() : ch.v;
-  const bad = wrong(f, v); if (bad) return { why: `${e.name}：${bad}` };
+  if (f.type === 'boxes' && Array.isArray(v)) v = v.map((b) => ({ size: b.size.map(Number), at: b.at.map(Number), color: String(b.color) }));
+  const bad = wrong(f, v, ctx); if (bad) return { why: `${e.name}：${bad}` };
   let old = valueOf(f, e, ctx); let what = f.name;
   if (f.type === 'counts') {
     if (ch.key == null) return { why: `${e.name}的${f.name}：要说改哪一样` };
@@ -211,5 +239,18 @@ export function setValue(ctx, ch) {
     e.write()[f.k] = f.type === 'text' ? v.slice(0, f.max || 16) : v;
   }
   e = entry(c, ctx, ch.id) || e;
+  if (f.type === 'boxes') {
+    // which boxes changed, in words: a look's boxes are many numbers, the line says which ones
+    const was = old || []; const n = v.filter((x, i) => JSON.stringify(x) !== JSON.stringify(was[i])).length;
+    const more = v.length - was.length;
+    const how = [more > 0 ? `多了 ${more} 块` : more < 0 ? `少了 ${-more} 块` : '', n - Math.max(0, more) > 0 ? `改了 ${n - Math.max(0, more)} 块` : ''].filter(Boolean).join('，');
+    return { said: `${c.name}·${e.name}的${f.name}：${how || '没变'}` };
+  }
   return { said: `${e.name === c.name ? c.name : `${c.name}·${e.name}`}的${what}：${show(f, old)} → ${show(f, v)}` };
+}
+
+/** What is wrong with the game as a whole, by each component's own check (a clip not in the pack, a bad socket). */
+export function checksOf(name, game, opts = {}) {
+  const ctx = contextOf(name, game, opts);
+  return ctx.components.flatMap((c) => (c.check ? c.check(ctx) : []));
 }

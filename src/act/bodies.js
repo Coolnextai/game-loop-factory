@@ -11,16 +11,29 @@
 //                            (the page docs/23 §5 lists them; new clips wait for the user's call on licences)
 // `model: null` means the whitebox (boxes) is drawn; a model comes with the same asset call.
 //
-// The man still moves the way figure.js always moved him; his table is the list of what the pack has and
-// lacks, checked against ual.json by the tests, so the lack is in the data and not in someone's head.
+// The man moves by his table: figure.js plays the clip the table names for each thing (SU.7), and a game may
+// swap one (camp.bodies: { man: { states: { idle: 'Clip' } } }, the studio's 配置 page; level.js and trip.js
+// carry it, view.js hands it to the figure). The table is checked against ual.json, so a clip the pack does not
+// have is refused before a game keeps it, and what is missing is in the data and not in someone's head.
 // No three.js here: the fight (combat.js) and the bots read this list in node; view.js draws from it.
 
 /** What a four-legged body can show (quad.js draws each by code). */
 export const QUAD_STATES = ['idle', 'walk', 'run', 'alert', 'sniff', 'bark', 'pounce', 'hurt', 'lie', 'down'];
 
+// every clip the figure plays for a body, by what it is doing (figure.js reads the table, SU.7): the moves of
+// a weapon (its blows, the pistol's aim) are the weapon's (combat.js WEAPONS, moves.js), not here
 export const FRAMES = {
-  biped: ['idle', 'walk', 'jog', 'run', 'crouch', 'crouchWalk', 'jump', 'land', 'roll', 'climb', 'swim', 'hurt', 'down', 'guard', 'swing', 'sit', 'talk', 'carry'],
+  biped: ['idle', 'walk', 'jog', 'run', 'crouch', 'crouchWalk', 'jumpStart', 'jump', 'land', 'landHard', 'roll', 'climb', 'swim', 'tread',
+    'push', 'slide', 'hurt', 'stagger', 'down', 'guard', 'ready', 'swing', 'sit', 'sitTalk', 'talk', 'nod', 'shake', 'work', 'carry'],
   quad: QUAD_STATES,
+};
+
+/** The states in plain words, for the studio (the base page, the 配置 page). */
+export const STATE_NAMES = {
+  idle: '站着', walk: '走', jog: '小跑', run: '跑', crouch: '蹲着', crouchWalk: '蹲着走', jumpStart: '起跳', jump: '在空中', land: '落地',
+  landHard: '重重落地', roll: '翻滚', climb: '翻上去', swim: '游泳', tread: '踩水', push: '推东西', slide: '滑铲', hurt: '受击', stagger: '失去平衡',
+  down: '倒地', guard: '格挡', ready: '拔刀站着', swing: '挥砍', sit: '坐下', sitTalk: '坐着说话', talk: '说话', nod: '点头', shake: '摇头',
+  work: '干活', carry: '搬东西', alert: '警觉', sniff: '嗅', bark: '叫', pounce: '扑', lie: '趴下',
 };
 
 export const BODIES = {
@@ -29,10 +42,12 @@ export const BODIES = {
     collider: { radius: 0.3, height: 1.8, crouch: 1.1 },
     states: {
       idle: 'Idle_Loop', walk: 'Walk_Loop', jog: 'Jog_Fwd_Loop', run: 'Sprint_Loop',
-      crouch: 'Crouch_Idle_Loop', crouchWalk: 'Crouch_Fwd_Loop', jump: 'Jump_Loop', land: 'Jump_Land',
-      roll: 'Roll', climb: 'ClimbUp_1m', swim: 'Swim_Fwd_Loop', hurt: 'Hit_Chest', down: 'Hit_Knockback',
-      guard: 'Sword_Block', swing: 'Sword_Regular_A',
-      sit: 'Sitting_Idle_Loop', talk: 'Idle_Talking_Loop', carry: 'Walk_Carry_Loop',
+      crouch: 'Crouch_Idle_Loop', crouchWalk: 'Crouch_Fwd_Loop', jumpStart: 'Jump_Start', jump: 'Jump_Loop', land: 'Jump_Land',
+      landHard: 'NinjaJump_Land', roll: 'Roll', climb: 'ClimbUp_1m', swim: 'Swim_Fwd_Loop', tread: 'Swim_Idle_Loop',
+      push: 'Push_Loop', slide: 'Slide_Loop', hurt: 'Hit_Chest', stagger: 'Idle_Shield_Break', down: 'Hit_Knockback',
+      guard: 'Sword_Block', ready: 'Sword_Idle', swing: 'Sword_Regular_A',
+      sit: 'Sitting_Idle_Loop', sitTalk: 'Sitting_Talking_Loop', talk: 'Idle_Talking_Loop', nod: 'Yes', shake: 'Idle_No_Loop',
+      work: 'Fixing_Kneeling', carry: 'Walk_Carry_Loop',
     },
   },
   dog: {
@@ -93,3 +108,33 @@ export function wantsOf(list = BODIES) {
   }
   return out;
 }
+
+/**
+ * The body table as a game has it: the base's, with the game's own clips over each body's (camp.bodies,
+ * SU.7). Shared by the figure (view.js), the check and the studio.
+ */
+export function bodiesOf(own = null, list = BODIES) {
+  if (!own) return list;
+  const out = { ...list };
+  for (const [id, b] of Object.entries(own)) if (list[id]) out[id] = { ...list[id], states: { ...list[id].states, ...(b.states || {}) } };
+  return out;
+}
+
+// What of a body a game can set (the studio, SU.7; config.js): which clip shows each thing a two-legged body does,
+// one of the pack's clips (a field of type clip: the studio plays it on a figure as it is picked). A four-legged
+// body is drawn by code and has nothing to swap. The clip names come from the pack (anim/names.js, ctx.clips).
+const clipName = (v) => (typeof v === 'string' ? v : v?.standin);
+export const CONFIG = {
+  id: 'body', name: '人物的动作', base: 'bodies', defaults: BODIES,
+  about: '每种人物做每件事时放哪段动作。从动作库里换一段，右边的小人当场做给你看；进游戏主角、敌人、镇上的人都照这张表动。四条腿的是程序画的，没有片段可换。',
+  store: { kinds: 'bodies', all: true, plain: true },
+  note: (e) => `${e.base.frame === 'quad' ? '四条腿' : '两条腿'}${e.base.model ? '' : '，白模'}`,
+  fields: FRAMES.biped.filter((k) => k !== 'swing').map((k) => ({
+    k, name: STATE_NAMES[k] || k, type: 'clip',
+    if: (e) => e.base.frame === 'biped' && e.base.states[k] !== 'proc',
+    get: (e) => clipName(e.obj.states?.[k] ?? e.base.states[k]),
+    set: (e, v) => { const b = e.write(); b.states = { ...(b.states || {}), [k]: v }; },
+    standin: (e) => (typeof e.base.states[k] === 'object' && !e.obj.states?.[k] ? e.base.states[k].want : null),
+  })),
+  check: (ctx) => checkBodies(bodiesOf(ctx.camp.bodies), ctx.clips).map((x) => `人物的动作：${x}`),
+};

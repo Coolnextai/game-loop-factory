@@ -26,7 +26,7 @@ const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f4
   gold: '#e0b840', consumable: '#e05a6a', gear: '#8fb3d9', material: '#b09a7a', quest: '#c78ae0', chest: '#8a5a2b', lid: '#6e4520',
   wood: '#9a7a4e', note: '#efe6cf', stone: '#7d7a74', gateOpen: '#5b8fd6', gateShut: '#3a3d42' };
 
-export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
+export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {}) {
   const list = mods.filter((m) => m.shapes);
   if (!list.length) return null;
   const meshes = new Map();
@@ -58,7 +58,7 @@ export function addModMeshes(scene, mods, mat, { lib = null } = {}) {
       const line = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), ropeMat); g.add(line);
       g.userData.line = line;
     } else if (s.type === 'person' && lib) {
-      const fig = createFigure(lib, { color: COLORS.person, weapon: null }); g.add(fig.root);
+      const fig = createFigure(lib, { color: COLORS.person, weapon: null, states }); g.add(fig.root); // the game's own clips (SU.7)
       g.userData.fig = fig;
       if (s.name) { const l = labelSprite(s.name); l.position.y = 2.25; g.add(l); } // one on its rounds: its name goes with it
     } else if (s.type === 'sign') {

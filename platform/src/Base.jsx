@@ -124,7 +124,7 @@ function RowDetail({ L, row, close, config }) {
 
 /** What of a base entry can be set, as its component declares it (config.js, SU.12): each field, the base's value, the range. */
 function CanSet({ c, e }) {
-  const range = (f) => (f.type === 'number' ? `${f.min ?? ''} ～ ${f.max ?? ''}${f.unit || ''}，一次 ${f.step}` : f.type === 'text' ? `最多 ${f.max || 16} 个字` : f.type === 'color' ? '颜色' : f.type === 'counts' ? '每样几个' : f.type);
+  const range = (f) => (f.type === 'number' ? `${f.min ?? ''} ～ ${f.max ?? ''}${f.unit || ''}，一次 ${f.step}` : f.type === 'text' ? `最多 ${f.max || 16} 个字` : f.type === 'color' ? '颜色' : f.type === 'counts' ? '每样几个' : f.type === 'clip' ? '动作库里任一段' : f.type === 'choice' ? f.options.map((o) => o.name).join('、') : f.type === 'boxes' ? `最多 ${f.most || 12} 块方块` : f.type);
   return (
     <div className="cfgbase">
       <h4>能配什么（{c.name}自己说的）</h4>
@@ -132,7 +132,7 @@ function CanSet({ c, e }) {
         <thead><tr><th>哪项</th><th>底座的值</th><th>能改到</th></tr></thead>
         <tbody>
           {c.fields.filter((f) => e.fields.includes(f.k)).map((f) => (
-            <tr key={f.k}><td>{f.name}</td><td>{e.defaults[f.k] === '' || e.defaults[f.k] == null ? '原样' : `${e.defaults[f.k]}${f.type === 'number' ? f.unit || '' : ''}`}</td><td>{range(f)}</td></tr>
+            <tr key={f.k}><td>{f.name}</td><td>{e.defaults[f.k] === '' || e.defaults[f.k] == null ? '原样' : Array.isArray(e.defaults[f.k]) ? `${e.defaults[f.k].length} 块` : f.type === 'choice' ? f.options.find((o) => o.id === e.defaults[f.k])?.name || e.defaults[f.k] : `${e.defaults[f.k]}${f.type === 'number' ? f.unit || '' : ''}`}</td><td>{range(f)}</td></tr>
           ))}
         </tbody>
       </table>

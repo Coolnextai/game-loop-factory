@@ -22,7 +22,7 @@ import { checkQuests } from './quests.js';
 import { buildLevel, spotsNear } from './level.js';
 import { solveGame } from './unlock.js';
 import { writeEdits } from './edit.js';
-import { contextOf, setValue } from './config.js';
+import { contextOf, setValue, checksOf } from './config.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const PHASES = ['day', 'night'];
@@ -231,6 +231,7 @@ export function check(R, name, game, added = { foes: [], critters: [], waves: []
   const levels = levelsOf(name, game);
   try { table = itemTable(game.camp.items || []); } catch (e) { return [`物品写错了：${e.message}`]; }
   out.push(...checkQuests(game.camp.quests || [], { items: new Set(table.keys()) }).map((x) => `悬赏写错了：${x}`));
+  out.push(...checksOf(name, game)); // each component's own check (config.js): a clip the pack has not, a socket the body has not
   for (const [id, spec] of Object.entries(levels)) for (const ph of phasesOf(spec)) { try { buildLevel(id === name ? spec : { ...spec, foeKinds: { ...(game.camp.foeKinds || {}), ...(spec.foeKinds || {}) } }, { phase: ph }); } catch (e) { out.push(`${labelOf(name, game, id)}（${PHASE[ph]}）建不起来：${e.message}`); } }
   if (out.length) return out;
   const r = solveGame(R, levels, { start: name });

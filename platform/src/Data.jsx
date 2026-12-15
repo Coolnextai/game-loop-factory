@@ -7,8 +7,11 @@
 // gives a value, one the game changed from it says so. The changes wait together (each one tried at once,
 // without the solver) and are kept with one 保存: every one a 'set' change, applied, checked, played through and
 // saved like a sentence (remake.js keepChanges), so the chat's undo, the two versions and the blind link work the same.
+// SU.7: a field may be a clip of the animation pack (picked from the list) or a look's boxes (each one's size, place
+// and colour); a component with either shows a 3D preview beside it (act/preview.html, the game's own figure), which
+// plays the clip or wears the look as the draft has it, before anything is kept.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleAlert, Columns2, LoaderCircle, Minus, Play, Plus, Puzzle, RotateCcw, Save, Undo2, X } from 'lucide-react';
+import { CircleAlert, Columns2, LoaderCircle, Minus, Play, Plus, Puzzle, RotateCcw, Save, Trash2, Undo2, X } from 'lucide-react';
 import { Btn } from './ui.jsx';
 import { configFor, dryRun } from './useChat.js';
 
@@ -16,7 +19,9 @@ const decimals = (step) => (String(step).split('.')[1] || '').length;
 const fix = (v, step) => +(+v).toFixed(decimals(step));
 /** The key a change waits under in the draft: the same value set twice is one change. */
 export const draftKey = (of, id, k, key) => JSON.stringify([of, id, k, key ?? null]);
-const showV = (f, v) => (v == null || v === '' ? '原样' : f.type === 'number' || f.type === 'counts' ? `${v}${f.unit || ''}` : String(v));
+const showV = (f, v) => (v == null || v === '' ? '原样' : f.type === 'number' || f.type === 'counts' ? `${v}${f.unit || ''}` : f.type === 'choice' ? f.options.find((o) => o.id === v)?.name || v : f.type === 'boxes' ? `${v.length} 块` : String(v));
+const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const SHOWN = new Set(['clip', 'boxes']); // the field types the 3D preview draws
 
 export function DataPage({ p, chat, at, go }) {
   const [config, setConfig] = useState(null);
@@ -25,7 +30,8 @@ export function DataPage({ p, chat, at, go }) {
   const [draft, setDraft] = useState(() => new Map());
   const [dry, setDry] = useState(null);
   const [kept, setKept] = useState(null);
-  const [refused, setRefused] = useState(null); // the last 保存 was not kept: why (the solver's word), until the draft changes
+  const [refused, setRefused] = useState(null);
+  const [focus, setFocus] = useState(null); // what the 3D preview shows: { c, e, k } (a clip field, or an entry's boxes) // the last 保存 was not kept: why (the solver's word), until the draft changes
   useEffect(() => { if (at) setTab(at); }, [at]);
   useEffect(() => { setDraft(new Map()); setKept(null); }, [p.id]);
   // the game as it is now, as its components see it: again after every change kept (here, by the chat, or an undo)
@@ -46,7 +52,7 @@ export function DataPage({ p, chat, at, go }) {
   }, [changes, p]);
   const set = useCallback((c, e, f, key, was, v) => setDraft((m) => {
     const n = new Map(m); const k = draftKey(c.id, e.id, f.k, key);
-    if (v === was) n.delete(k);
+    if (same(v, was)) n.delete(k);
     else n.set(k, { ch: { op: 'set', of: c.id, id: e.id, k: f.k, ...(key != null ? { key } : {}), v }, of: c.id, was, label: `${e.name === c.name ? c.name : e.name}·${f.name}${key != null ? `（${e.names?.[f.k]?.[key] || e.add?.[f.k]?.find((x) => x.id === key)?.name || key}）` : ''}`, f });
     return n;
   }), []);
@@ -89,7 +95,12 @@ export function DataPage({ p, chat, at, go }) {
           <section className="baselist">
             <div className="basehead"><h2>{C.module && <Puzzle />}{C.name}{!C.module && <small>{C.entries.length} 条</small>}</h2></div>
             <p className="about">{C.about}</p>
-            <Component c={C} draft={draft} set={set} busy={chat.busy} />
+            {C.fields.some((f) => SHOWN.has(f.type)) ? (
+              <div className="cfgshow">
+                <Component c={C} draft={draft} set={set} busy={chat.busy} focus={focus} setFocus={setFocus} />
+                <Preview c={C} draft={draft} focus={focus} />
+              </div>
+            ) : <Component c={C} draft={draft} set={set} busy={chat.busy} />}
           </section>
         </div>
       </div>
@@ -127,12 +138,13 @@ export function DataPage({ p, chat, at, go }) {
  * many items), a card per entry when a field is a count per thing (a merchant's stock) or there is one entry
  * (a module's numbers).
  */
-function Component({ c, draft, set, busy }) {
-  const counts = c.fields.some((f) => f.type === 'counts');
+function Component({ c, draft, set, busy, focus = null, setFocus = () => {} }) {
+  const counts = c.fields.some((f) => f.type === 'counts' || f.type === 'boxes');
   const one = (e, f, key) => {
     const d = draft.get(draftKey(c.id, e.id, f.k, key));
     const was = key != null ? (e.values[f.k]?.[key] ?? 0) : e.values[f.k];
-    return <Field f={f} was={was} value={d ? d.ch.v : was} changed={!!d} base={key == null ? e.defaults?.[f.k] : undefined} disabled={busy} onChange={(v) => set(c, e, f, key, was, v)} />;
+    const look = () => setFocus({ c: c.id, e: e.id, k: f.k });
+    return <Field f={f} was={was} value={d ? d.ch.v : was} changed={!!d} base={key == null ? e.defaults?.[f.k] : undefined} disabled={busy} clips={c.sources?.clips} standin={e.standins?.[f.k]} onChange={(v) => { set(c, e, f, key, was, v); if (SHOWN.has(f.type)) look(); }} onLook={SHOWN.has(f.type) ? look : null} looking={focus?.c === c.id && focus?.e === e.id && focus?.k === f.k} />;
   };
   if (!counts && c.entries.length > 1) {
     const cols = c.fields.filter((f) => c.entries.some((e) => e.fields.includes(f.k)));
@@ -155,7 +167,7 @@ function Component({ c, draft, set, busy }) {
   return (
     <div className="cfgcards">
       {c.entries.map((e) => (
-        <article className="cfgcard" key={e.id}>
+        <article className={`cfgcard${focus?.c === c.id && focus?.e === e.id ? ' looking' : ''}`} key={e.id}>
           {(c.entries.length > 1 || e.name !== c.name) && <h3>{e.name}{e.note && <small className="note">{e.note}</small>}</h3>}
           {c.fields.filter((f) => e.fields.includes(f.k)).map((f) => (f.type === 'counts' ? (
             <div className="cfgcounts" key={f.k}>
@@ -174,6 +186,8 @@ function Component({ c, draft, set, busy }) {
                 </label>
               )}
             </div>
+          ) : f.type === 'boxes' ? (
+            <div className="cfgcounts" key={f.k}><h4>{f.name}</h4>{one(e, f)}</div>
           ) : (
             <div className="cfgrow" key={f.k}><span>{f.name}</span>{one(e, f)}</div>
           )))}
@@ -183,8 +197,8 @@ function Component({ c, draft, set, busy }) {
   );
 }
 
-/** One value, by its type: a number stepped or typed, a name typed, a colour picked. */
-function Field({ f, was, value, changed, base, disabled, onChange }) {
+/** One value, by its type: a number stepped or typed, a name typed, a colour picked, an option, a clip, boxes. */
+function Field({ f, was, value, changed, base, disabled, onChange, clips, standin, onLook, looking }) {
   const off = base !== undefined && base !== null && base !== '' && was !== base; // the game changed it from the base's
   const tail = (
     <>
@@ -192,6 +206,27 @@ function Field({ f, was, value, changed, base, disabled, onChange }) {
       {!changed && off && <small className="frombase" title="底座的值；这一局改过">底座 {showV(f, base)}</small>}
     </>
   );
+  if (f.type === 'choice') {
+    return (
+      <span className={`stepper${changed ? ' changed' : ''}`}>
+        <select className="choice" aria-label={f.name} value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+          {f.options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+        </select>{tail}
+      </span>
+    );
+  }
+  if (f.type === 'clip') {
+    return (
+      <span className={`stepper clip${changed ? ' changed' : ''}${looking ? ' looking' : ''}`}>
+        <button type="button" className="playone" aria-label={`预览${f.name}`} title="在右边放给你看" onClick={onLook}><Play /></button>
+        <select className="choice" aria-label={f.name} value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value)} onFocus={onLook}>
+          {Object.entries(clips || {}).map(([name, dur]) => <option key={name} value={name}>{name}（{dur.toFixed(1)} 秒）</option>)}
+        </select>
+        {standin && !changed && <small className="frombase" title={`缺：${standin}`}>顶替</small>}{tail}
+      </span>
+    );
+  }
+  if (f.type === 'boxes') return <Boxes f={f} value={value} changed={changed} disabled={disabled} onChange={onChange} onLook={onLook} tail={tail} />;
   if (f.type === 'text') return <span className={`stepper text${changed ? ' changed' : ''}`}><TextBox value={value} max={f.max} disabled={disabled} onChange={onChange} />{tail}</span>;
   if (f.type === 'color') {
     return (
@@ -231,5 +266,62 @@ function Stepper({ f, value, changed, onChange, disabled, children }) {
       <button type="button" aria-label="多一点" onClick={() => onChange(clamp(value + step))} disabled={disabled || value >= max}><Plus /></button>
       {children}
     </span>
+  );
+}
+
+/**
+ * A look's boxes (SU.7): each box a colour, its size (长 宽 高) and its place from the socket (x y z), in metres;
+ * one more box (a copy of the last), one fewer. Every change is the whole list: one change, one line said.
+ */
+function Boxes({ f, value, changed, disabled, onChange, onLook, tail }) {
+  const put = (i, k, j, v) => onChange(value.map((b, n) => (n !== i ? b : { ...b, [k]: j == null ? v : b[k].map((x, m) => (m === j ? v : x)) })));
+  const num = (i, k, j, lo, hi) => (
+    <input type="number" step="0.01" min={lo} max={hi} value={value[i][k][j]} disabled={disabled} aria-label={`第 ${i + 1} 块 ${k === 'size' ? '长宽高' : 'xyz'}[${j}]`}
+      onFocus={onLook} onChange={(e) => { const v = +e.target.value; if (Number.isFinite(v)) put(i, k, j, Math.min(hi, Math.max(lo, +v.toFixed(3)))); }} />
+  );
+  return (
+    <div className={`boxes${changed ? ' changed' : ''}`}>
+      <div className="boxhead"><span /><span>长 宽 高（米）</span><span>位置 x y z（米）</span><span /></div>
+      {value.map((b, i) => (
+        <div className="boxrow" key={i}>
+          <input type="color" aria-label={`第 ${i + 1} 块的颜色`} value={b.color} disabled={disabled} onFocus={onLook} onChange={(e) => put(i, 'color', null, e.target.value)} />
+          <span className="trio">{[0, 1, 2].map((j) => <span key={j}>{num(i, 'size', j, f.min ?? 0.005, f.max ?? 3)}</span>)}</span>
+          <span className="trio">{[0, 1, 2].map((j) => <span key={j}>{num(i, 'at', j, -(f.reach ?? 3), f.reach ?? 3)}</span>)}</span>
+          <button type="button" className="undo1" aria-label={`去掉第 ${i + 1} 块`} disabled={disabled || value.length <= 1} onClick={() => onChange(value.filter((x, n) => n !== i))}><Trash2 /></button>
+        </div>
+      ))}
+      <div className="boxfoot">
+        <button type="button" className="link small" disabled={disabled || value.length >= (f.most || 12)} onClick={() => onChange([...value, { ...value.at(-1), at: value.at(-1).at.map((x, j) => (j === 1 ? +(x + 0.1).toFixed(3) : x)) }])}><Plus /> 加一块</button>
+        <span className="stepper">{tail}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The 3D preview (SU.7): the game's own figure in act/preview.html, sent what is in focus as the draft has it —
+ * a clip field's clip, or an entry's whole look (the component's view) with the draft's values over it.
+ */
+function Preview({ c, draft, focus }) {
+  const ref = useRef(null); const [ready, setReady] = useState(false);
+  useEffect(() => { const h = (e) => { if (e.data?.glf === 'preview-ready' && e.source === ref.current?.contentWindow) setReady(true); }; addEventListener('message', h); return () => removeEventListener('message', h); }, []);
+  // what to show: the focus, or the first thing of this component the preview can draw
+  const at = useMemo(() => {
+    const ok = focus?.c === c.id && c.entries.find((e) => e.id === focus.e);
+    const e = ok || c.entries[0]; if (!e) return null;
+    const k = ok ? focus.k : c.fields.find((f) => SHOWN.has(f.type) && e.fields.includes(f.k))?.k;
+    const f = c.fields.find((x) => x.k === k); if (!f) return null;
+    const v = (kk) => { const d = draft.get(draftKey(c.id, e.id, kk, null)); return d ? d.ch.v : e.values[kk]; };
+    if (f.type === 'clip') return { kind: 'clip', clip: v(k), name: `${e.name}·${f.name}` };
+    if (!e.view) return null;
+    const over = Object.fromEntries(e.fields.map((kk) => [kk, v(kk)]));
+    return { ...e.view, look: { ...e.view.look, ...over } };
+  }, [c, draft, focus]);
+  useEffect(() => { if (ready) ref.current?.contentWindow?.postMessage({ glf: 'preview', show: at }, '*'); }, [ready, at]);
+  return (
+    <aside className="cfgpreview" aria-label="3D 预览">
+      <iframe ref={ref} src="act/preview.html" title="3D 预览" />
+      <small>{ready ? '拖动能转着看；这是没存的样子' : '3D 预览加载中…'}</small>
+    </aside>
   );
 }

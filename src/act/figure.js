@@ -32,10 +32,22 @@ import * as THREE from 'three';
 import { createRig, GRIP } from './rig.js';
 import { createMannequin } from './mannequin.js';
 import { newPose, copyPose, sample, blend, maskOf, restPose } from './clips.js';
+import { BODIES } from './bodies.js';
 
-// locomotion: [clip, its own speed (m/s)] filled in from the clips
-const LOCO = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop'];
-const CROUCH = ['Crouch_Idle_Loop', 'Crouch_Fwd_Loop'];
+/**
+ * Which clip shows each thing a two-legged body does: its body's table (bodies.js states) with a game's own
+ * changes over the man's (opts.states, SU.7: the studio swaps a clip), a stand-in's clip where there is only a
+ * stand-in, and the man's own clip for a name the library does not have (the check says so before a game keeps it).
+ */
+export function clipsOf(lib, states = null) {
+  const out = {};
+  const pick = (v) => (typeof v === 'string' ? v : v?.standin);
+  for (const [k, v] of Object.entries(BODIES.man.states)) {
+    const own = pick(states?.[k]);
+    out[k] = own && own !== 'proc' && lib.clips[own] ? own : pick(v);
+  }
+  return out;
+}
 // poses whose feet are on the ground: the legs are fitted to it
 const FIT = new Set(['idle', 'walk', 'run', 'sprint', 'skid', 'push', 'land', 'landHard', 'crouch', 'crouchWalk']);
 // poses with no clip: the mannequin's
@@ -82,6 +94,10 @@ export function createFigure(lib, opts = {}) {
   const scale = opts.scale || 1;
   const n = lib.B; const I = lib.index; const PEL = I.pelvis;
   const clip = (name) => lib.clips[name];
+  // the body's table (bodies.js): the clip of each thing it does; locomotion's loops by speed from it
+  const ST = clipsOf(lib, opts.states);
+  const LOCO = [ST.idle, ST.walk, ST.jog, ST.run];
+  const CROUCH = [ST.crouch, ST.crouchWalk];
   const UPPER = maskOf(lib, ['spine_01']); // the trunk, arms and head
   UPPER[PEL] = 0;
   const ARMS = maskOf(lib, ['clavicle_l', 'clavicle_r', 'neck_01']);
@@ -160,7 +176,7 @@ export function createFigure(lib, opts = {}) {
   // where the left foot is furthest forward in each loop: the phase all the loops share starts there
   const footPhase = {};
   const tmp = newPose(n);
-  for (const name of [...LOCO, ...CROUCH, 'Swim_Fwd_Loop']) {
+  for (const name of [...new Set([...LOCO, ...CROUCH, ST.swim])]) {
     const c = clip(name); let best = -1e9; let at = 0;
     for (let k = 0; k < c.frames - 1; k++) {
       sample(c, k / c.fps, tmp, true); fk(tmp);
@@ -239,51 +255,51 @@ export function createFigure(lib, opts = {}) {
         st.phase += dir * dt * sp / stride(LOCO, LOCO_SPEED, sp);
         loops(p, LOCO, LOCO_SPEED, sp, st.phase);
         // standing with the blade drawn and a fight on: the sword stance
-        if (f?.pose === 'ready' && opts.weapon === 'blade' && sp < 0.5) { sample(clip('Sword_Idle'), st.keyT, a1, true); blend(p, p, a1, clamp(1 - sp / 0.5, 0, 1)); }
+        if (f?.pose === 'ready' && opts.weapon === 'blade' && sp < 0.5) { sample(clip(ST.ready), st.keyT, a1, true); blend(p, p, a1, clamp(1 - sp / 0.5, 0, 1)); }
         return 'loco';
       }
       case 'crouch': case 'crouchWalk':
         st.crouchPhase += dt * sp / stride(CROUCH, CROUCH_SPEED, sp);
         loops(p, CROUCH, CROUCH_SPEED, sp, st.crouchPhase);
         return 'crouch';
-      case 'push': sample(clip('Push_Loop'), st.keyT, p, true); return 'push';
-      case 'powerSlide': sample(clip('Slide_Loop'), st.keyT, p, true); return 'powerSlide';
+      case 'push': sample(clip(ST.push), st.keyT, p, true); return 'push';
+      case 'powerSlide': sample(clip(ST.slide), st.keyT, p, true); return 'powerSlide';
       case 'jump': {
         // the push off the ground is already done when the body leaves it: start where the legs straighten
-        const c = clip('Jump_Start'); sample(c, Math.min(c.dur, 0.3 + st.keyT * 1.4), p);
+        const c = clip(ST.jumpStart); sample(c, Math.min(c.dur, 0.3 + st.keyT * 1.4), p);
         return 'jump';
       }
-      case 'fall': sample(clip('Jump_Loop'), st.keyT, p, true); return 'fall';
+      case 'fall': sample(clip(ST.jump), st.keyT, p, true); return 'fall';
       case 'land': {
         // as deep as the impact was hard: a small hop barely bends the knees
         const d = clamp(((anim.impact || 0) - 3) / 9, 0.3, 1);
         loops(a4, LOCO, LOCO_SPEED, sp, st.phase);
-        sample(clip('Jump_Land'), 0.08 + st.keyT * 1.6, p); blend(p, a4, p, d);
+        sample(clip(ST.land), 0.08 + st.keyT * 1.6, p); blend(p, a4, p, d);
         return 'land';
       }
-      case 'landHard': sample(clip('NinjaJump_Land'), 0.05 + st.keyT * 1.2, p); return 'landHard';
-      case 'vault': { const c = clip('ClimbUp_1m'); sample(c, clamp(anim.k, 0, 1) * c.dur, p); return 'vault'; }
+      case 'landHard': sample(clip(ST.landHard), 0.05 + st.keyT * 1.2, p); return 'landHard';
+      case 'vault': { const c = clip(ST.climb); sample(c, clamp(anim.k, 0, 1) * c.dur, p); return 'vault'; }
       case 'swim': {
-        const c = clip('Swim_Fwd_Loop'); st.swim += dt * Math.max(0.6, sp / Math.max(0.5, speedOf('Swim_Fwd_Loop')));
+        const c = clip(ST.swim); st.swim += dt * Math.max(0.6, sp / Math.max(0.5, speedOf(ST.swim)));
         sample(c, st.swim * c.dur, p, true); p.p[2] += WATERLINE; return 'swim';
       }
-      case 'tread': sample(clip('Swim_Idle_Loop'), st.keyT, p, true); p.p[2] += WATERLINE; return 'tread';
+      case 'tread': sample(clip(ST.tread), st.keyT, p, true); p.p[2] += WATERLINE; return 'tread';
       // the townsfolk (SC.6, bodies.js): sitting, sitting and talking, talking on its feet, at work, carrying
-      case 'sit': sample(clip('Sitting_Idle_Loop'), st.keyT, p, true); return 'sit';
-      case 'sitTalk': sample(clip('Sitting_Talking_Loop'), st.keyT, p, true); return 'sitTalk';
-      case 'talk': sample(clip('Idle_Talking_Loop'), st.keyT, p, true); return 'talk';
+      case 'sit': sample(clip(ST.sit), st.keyT, p, true); return 'sit';
+      case 'sitTalk': sample(clip(ST.sitTalk), st.keyT, p, true); return 'sitTalk';
+      case 'talk': sample(clip(ST.talk), st.keyT, p, true); return 'talk';
       // answering the hero (SR.3): a nod (打招呼), a shake of the head
-      case 'nod': { const c = clip('Yes'); sample(c, Math.min(c.dur, st.keyT), p); return 'nod'; }
-      case 'shake': sample(clip('Idle_No_Loop'), st.keyT, p, true); return 'shake';
-      case 'work': sample(clip('Fixing_Kneeling'), st.keyT, p, true); return 'work';
+      case 'nod': { const c = clip(ST.nod); sample(c, Math.min(c.dur, st.keyT), p); return 'nod'; }
+      case 'shake': sample(clip(ST.shake), st.keyT, p, true); return 'shake';
+      case 'work': sample(clip(ST.work), st.keyT, p, true); return 'work';
       case 'carry': {
-        const c = clip('Walk_Carry_Loop'); st.carry = (st.carry || 0) + dt * Math.max(0.3, sp / Math.max(0.5, speedOf('Walk_Carry_Loop')));
+        const c = clip(ST.carry); st.carry = (st.carry || 0) + dt * Math.max(0.3, sp / Math.max(0.5, speedOf(ST.carry)));
         sample(c, st.carry * c.dur, p, true); return 'carry';
       }
       case 'dive': {
         // under water: the stroke kept going (slower at rest), the body pitched by additive()
-        const c = clip('Swim_Fwd_Loop'); const v = Math.hypot(sp, anim.vy || 0);
-        st.swim += dt * Math.max(0.45, v / Math.max(0.5, speedOf('Swim_Fwd_Loop')));
+        const c = clip(ST.swim); const v = Math.hypot(sp, anim.vy || 0);
+        st.swim += dt * Math.max(0.45, v / Math.max(0.5, speedOf(ST.swim)));
         sample(c, st.swim * c.dur, p, true); p.p[2] += WATERLINE * 0.6; return 'dive';
       }
       default: copyPose(p, procPose); return `proc:${pose}`;
@@ -320,24 +336,24 @@ export function createFigure(lib, opts = {}) {
       }
       case 'roll': {
         // the tumble of the dive roll: from the hands touching down to the feet under the body
-        const c = clip('Roll'); sample(c, 0.25 + clamp(f.u, 0, 1) * 0.85, p); return 'roll';
+        const c = clip(ST.roll); sample(c, 0.25 + clamp(f.u, 0, 1) * 0.85, p); return 'roll';
       }
       case 'guard': case 'block': {
-        const c = clip('Sword_Block'); sample(c, 0.45, a1);
+        const c = clip(ST.guard); sample(c, 0.45, a1);
         blend(p, p, a1, 1, UPPER);
         return f.pose;
       }
       case 'hurt': {
         const front = Math.abs(f.dir ?? 0) < 1.2;
-        if (front) { const c = clip('Hit_Chest'); sample(c, clamp(f.u, 0, 1) * c.dur, a1); blend(p, p, a1, 1); }
+        if (front) { const c = clip(ST.hurt); sample(c, clamp(f.u, 0, 1) * c.dur, a1); blend(p, p, a1, 1); }
         return `hurt:${front ? 'front' : 'side'}`;
       }
       case 'stagger': case 'parried': {
-        const c = clip('Idle_Shield_Break'); sample(c, clamp(f.u, 0, 1) * c.dur, p); return f.pose;
+        const c = clip(ST.stagger); sample(c, clamp(f.u, 0, 1) * c.dur, p); return f.pose;
       }
       case 'down': {
         // f.u: seconds since going down
-        const c = clip('Hit_Knockback'); sample(c, Math.min(c.dur, f.u * 1.1), p); return 'down';
+        const c = clip(ST.down); sample(c, Math.min(c.dur, f.u * 1.1), p); return 'down';
       }
       case 'draw': copyPose(p, procPose); return 'draw';
       case 'aim': return pistolAim(f, p);
