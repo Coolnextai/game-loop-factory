@@ -1,0 +1,1170 @@
+{
+ "name": "山谷牧场",
+ "title": "青禾山谷",
+ "about": "the first game made from data only (plan SC.10): a valley ranch, two gameplays — catching creatures by day (mods/catch.js) and holding the pen against waves by night (mods/waves.js), the night rung in by a bell (mods/raid.js with the ranch's own words). Not the sample: a probe of what in the base was bound to the pirate island. ?level=ranch",
+ "camp": true,
+ "chat": "model",
+ "keep": true,
+ "spawn": [
+  0,
+  0,
+  -40
+ ],
+ "spawnYaw": 0,
+ "spawnGround": true,
+ "killY": -20,
+ "start": {
+  "gold": 10,
+  "equip": {
+   "weapon": "stick"
+  },
+  "bag": [
+   {
+    "item": "potion",
+    "n": 2
+   }
+  ]
+ },
+ "night": {
+  "spawn": [
+   0,
+   0,
+   -38
+  ],
+  "spawnYaw": 0,
+  "time": 240,
+  "lose": 0,
+  "wantedMax": 0,
+  "hud": "守夜",
+  "go": "敲钟",
+  "back": "收工",
+  "by": "去敲",
+  "start": "天黑了，狼群闻着羊味下山。守住羊圈，天亮前回钟下收工",
+  "out": "天亮了，羊都还在。回屋歇一歇",
+  "caught": "天亮了你还在外头，好在羊没丢",
+  "down": "被狼扑倒了，被阿禾抬回屋里",
+  "soon": "快回钟下收工"
+ },
+ "waves": {
+  "at": [
+   0,
+   -28
+  ],
+  "r": 14,
+  "gap": 4,
+  "gold": 40,
+  "name": "羊圈",
+  "phase": "night",
+  "flag": "held:ranch"
+ },
+ "foeKinds": {
+  "puff": {
+   "base": "dog",
+   "name": "团子兽",
+   "critter": true,
+   "hp": 4,
+   "speed": 4.2,
+   "flee": 7,
+   "notice": 9,
+   "dazed": 6,
+   "scale": 0.8,
+   "look": {
+    "color": "#f3e6a8"
+   }
+  },
+  "wolf": {
+   "base": "dog",
+   "name": "野狼",
+   "hp": 5,
+   "look": {
+    "color": "#7d7f86"
+   }
+  },
+  "alpha": {
+   "base": "dog",
+   "name": "头狼",
+   "hp": 16,
+   "scale": 1.5,
+   "dmg": 1.4,
+   "look": {
+    "color": "#3f4048"
+   }
+  },
+  "rustler": {
+   "base": "skirmisher",
+   "name": "盗牛贼",
+   "look": {
+    "color": "#6b5a3a"
+   }
+  }
+ },
+ "items": [
+  {
+   "id": "potion",
+   "name": "回春药",
+   "kind": "consumable",
+   "stack": 5,
+   "value": 8,
+   "use": [
+    {
+     "heal": 5
+    }
+   ]
+  },
+  {
+   "id": "puff",
+   "name": "团子兽",
+   "kind": "material",
+   "stack": 10,
+   "value": 10
+  },
+  {
+   "id": "pelt",
+   "name": "狼皮",
+   "kind": "material",
+   "stack": 10,
+   "value": 4
+  },
+  {
+   "id": "stick",
+   "name": "放羊棍",
+   "kind": "gear",
+   "slot": "weapon",
+   "value": 2,
+   "fight": {
+    "weapon": "blade",
+    "dmgMul": "x0.8"
+   },
+   "look": {
+    "base": "spear",
+    "color": "#8a6a44"
+   }
+  },
+  {
+   "id": "fork",
+   "name": "钢叉",
+   "kind": "gear",
+   "slot": "weapon",
+   "value": 36,
+   "fight": {
+    "weapon": "spear"
+   }
+  },
+  {
+   "id": "hide",
+   "name": "皮甲",
+   "kind": "gear",
+   "slot": "body",
+   "value": 30,
+   "fight": {
+    "hpMax": "+4"
+   }
+  }
+ ],
+ "loot": [
+  {
+   "id": "wolf",
+   "rolls": 1,
+   "entries": [
+    {
+     "gold": [
+      2,
+      5
+     ],
+     "w": 2
+    },
+    {
+     "item": "pelt",
+     "w": 3
+    },
+    {
+     "w": 1
+    }
+   ]
+  },
+  {
+   "id": "big",
+   "rolls": 2,
+   "entries": [
+    {
+     "gold": [
+      8,
+      15
+     ],
+     "w": 3
+    },
+    {
+     "item": "potion",
+     "w": 1
+    },
+    {
+     "item": "pelt",
+     "n": [
+      1,
+      2
+     ],
+     "w": 2
+    }
+   ]
+  }
+ ],
+ "foeLoot": {
+  "wolf": "wolf",
+  "alpha": "big",
+  "rustler": "wolf"
+ },
+ "quests": [
+  {
+   "id": "q-puffs",
+   "name": "肥团子",
+   "text": "去北边山谷捉 3 只团子兽交给阿禾：先打晕，再按 F。",
+   "goal": {
+    "has": "puff",
+    "n": 3
+   },
+   "reward": [
+    {
+     "take": "puff",
+     "n": 3
+    },
+    {
+     "earn": 45
+    }
+   ]
+  },
+  {
+   "id": "q-hold",
+   "name": "守住羊圈",
+   "text": "傍晚敲钟守夜，三波狼一波比一波凶，最后来的是头狼。守住羊圈。",
+   "goal": {
+    "flag": "held:ranch"
+   },
+   "reward": [
+    {
+     "earn": 50
+    },
+    {
+     "give": "potion"
+    }
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "kind": "terrain",
+   "id": "valley",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    220,
+    220
+   ],
+   "cell": 2,
+   "base": 1,
+   "seed": 7,
+   "noise": {
+    "amp": 1.4,
+    "scale": 20
+   },
+   "colors": {
+    "grass": "#7fae5a",
+    "sand": "#c9b77e",
+    "rock": "#8a8274",
+    "low": "#5f8a45"
+   },
+   "features": [
+    {
+     "type": "plateau",
+     "at": [
+      -96,
+      0
+     ],
+     "size": [
+      30,
+      220
+     ],
+     "h": 18,
+     "edge": 5
+    },
+    {
+     "type": "plateau",
+     "at": [
+      96,
+      0
+     ],
+     "size": [
+      30,
+      220
+     ],
+     "h": 18,
+     "edge": 5
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      96
+     ],
+     "size": [
+      220,
+      30
+     ],
+     "h": 18,
+     "edge": 5
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      -96
+     ],
+     "size": [
+      220,
+      30
+     ],
+     "h": 18,
+     "edge": 5
+    },
+    {
+     "type": "flat",
+     "at": [
+      0,
+      -44
+     ],
+     "size": [
+      56,
+      40
+     ],
+     "h": 2,
+     "edge": 8,
+     "paint": "path"
+    },
+    {
+     "type": "plateau",
+     "at": [
+      -46,
+      40
+     ],
+     "r": 14,
+     "h": 7,
+     "edge": 10
+    },
+    {
+     "type": "flat",
+     "at": [
+      36,
+      46
+     ],
+     "size": [
+      34,
+      28
+     ],
+     "h": 3,
+     "edge": 10
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      -24
+     ],
+     "to": [
+      0,
+      30
+     ],
+     "w": 5,
+     "edge": 8
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      30
+     ],
+     "to": [
+      30,
+      44
+     ],
+     "w": 4,
+     "edge": 8
+    }
+   ]
+  },
+  {
+   "kind": "house",
+   "id": "farmhouse",
+   "at": [
+    -16,
+    0,
+    -52
+   ],
+   "yaw": 90,
+   "size": [
+    10,
+    7,
+    4
+   ],
+   "floors": 1,
+   "name": "牧场主屋",
+   "color": "#b98a5a",
+   "ground": true
+  },
+  {
+   "kind": "house",
+   "id": "barn",
+   "at": [
+    18,
+    0,
+    -54
+   ],
+   "yaw": -90,
+   "size": [
+    12,
+    8,
+    4
+   ],
+   "floors": 1,
+   "name": "谷仓",
+   "color": "#a4483a",
+   "ground": true
+  },
+  {
+   "kind": "fence",
+   "at": [
+    -6,
+    0,
+    -30
+   ],
+   "yaw": 0,
+   "ground": true
+  },
+  {
+   "kind": "fence",
+   "at": [
+    6,
+    0,
+    -30
+   ],
+   "yaw": 0,
+   "ground": true
+  },
+  {
+   "kind": "fence",
+   "at": [
+    -11,
+    0,
+    -36
+   ],
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "fence",
+   "at": [
+    11,
+    0,
+    -36
+   ],
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "hay",
+   "at": [
+    14,
+    0,
+    -44
+   ],
+   "ground": true
+  },
+  {
+   "kind": "hay",
+   "at": [
+    20,
+    0,
+    -42
+   ],
+   "ground": true
+  },
+  {
+   "kind": "cart",
+   "at": [
+    -20,
+    0,
+    -40
+   ],
+   "yaw": 30,
+   "ground": true
+  },
+  {
+   "kind": "well",
+   "id": "well",
+   "at": [
+    -6,
+    0,
+    -48
+   ],
+   "ground": true
+  },
+  {
+   "kind": "barrels",
+   "at": [
+    24,
+    0,
+    -48
+   ],
+   "ground": true
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -4,
+    0,
+    -40
+   ],
+   "ground": true
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    4,
+    0,
+    -40
+   ],
+   "ground": true
+  },
+  {
+   "kind": "fire",
+   "at": [
+    0,
+    0,
+    -46
+   ],
+   "ground": true,
+   "phase": "night",
+   "r": 6
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -30,
+    0,
+    -10
+   ],
+   "h": 6,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -38,
+    0,
+    8
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -56,
+    0,
+    22
+   ],
+   "h": 8,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -28,
+    0,
+    58
+   ],
+   "h": 6,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    22,
+    0,
+    12
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    48,
+    0,
+    20
+   ],
+   "h": 8,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    56,
+    0,
+    64
+   ],
+   "h": 6,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    14,
+    0,
+    70
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -60,
+    0,
+    -30
+   ],
+   "h": 8,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    60,
+    0,
+    -24
+   ],
+   "h": 6,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -14,
+    0,
+    40
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "at": [
+    30,
+    0,
+    -6
+   ],
+   "h": 8,
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    -20,
+    0,
+    20
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    26,
+    0,
+    30
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    -40,
+    0,
+    50
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    44,
+    0,
+    56
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    8,
+    0,
+    52
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    -52,
+    0,
+    10
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    40,
+    0,
+    0
+   ],
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "at": [
+    -34,
+    0,
+    30
+   ],
+   "size": 3,
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "at": [
+    50,
+    0,
+    34
+   ],
+   "size": 2.5,
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "at": [
+    -8,
+    0,
+    64
+   ],
+   "size": 2,
+   "ground": true
+  },
+  {
+   "kind": "sign",
+   "id": "valley-sign",
+   "name": "山谷路牌",
+   "at": [
+    0,
+    0,
+    -26
+   ],
+   "yaw": 180,
+   "ground": true,
+   "text": "青禾山谷牧场。白天去北边山谷里捉团子兽：先把它打晕，再按 F 捉住，交给牧场主或者卖给行商。天黑前回来，去敲羊圈边的钟守夜：狼群会一波一波下山，守住羊圈有赏。"
+  },
+  {
+   "kind": "person",
+   "id": "rancher",
+   "name": "牧场主阿禾",
+   "at": [
+    -8,
+    0,
+    -42
+   ],
+   "yaw": 180,
+   "ground": true,
+   "say": [
+    "来得正好。山谷里的团子兽这季长得肥，帮我捉几只。",
+    "可要当心：天一黑，狼就下山。"
+   ],
+   "then": [
+    "傍晚去敲羊圈边的钟，我们一起守夜。"
+   ],
+   "quests": [
+    "q-puffs",
+    "q-hold"
+   ]
+  },
+  {
+   "kind": "person",
+   "id": "trader",
+   "name": "行商老秦",
+   "at": [
+    8,
+    0,
+    -42
+   ],
+   "yaw": 180,
+   "ground": true,
+   "say": [
+    "团子兽、狼皮我都收。钢叉和皮甲，守夜用得上。"
+   ],
+   "shop": {
+    "stock": [
+     {
+      "item": "potion",
+      "n": 5
+     },
+     {
+      "item": "fork",
+      "n": 1
+     },
+     {
+      "item": "hide",
+      "n": 1
+     }
+    ],
+    "sell": 0.5
+   }
+  },
+  {
+   "kind": "board",
+   "id": "ranch-board",
+   "name": "牧场告示",
+   "at": [
+    0,
+    0,
+    -50
+   ],
+   "yaw": 180,
+   "ground": true,
+   "quests": [
+    "q-puffs",
+    "q-hold"
+   ]
+  },
+  {
+   "kind": "boat",
+   "id": "bell-day",
+   "name": "守夜的钟",
+   "shape": "bell",
+   "at": [
+    0,
+    0,
+    -34
+   ],
+   "yaw": 0,
+   "phase": "day",
+   "ground": true
+  },
+  {
+   "kind": "boat",
+   "id": "bell-night",
+   "name": "守夜的钟",
+   "shape": "bell",
+   "at": [
+    0,
+    0,
+    -34
+   ],
+   "yaw": 0,
+   "phase": "night",
+   "ground": true
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "puff-1",
+   "type": "puff",
+   "at": [
+    -24,
+    0,
+    24
+   ],
+   "yaw": 0,
+   "phase": "day",
+   "catch": "puff",
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "puff-2",
+   "type": "puff",
+   "at": [
+    -40,
+    0,
+    36
+   ],
+   "yaw": 60,
+   "phase": "day",
+   "catch": "puff",
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "puff-3",
+   "type": "puff",
+   "at": [
+    -50,
+    0,
+    44
+   ],
+   "yaw": 120,
+   "phase": "day",
+   "catch": "puff",
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "puff-4",
+   "type": "puff",
+   "at": [
+    30,
+    0,
+    40
+   ],
+   "yaw": 180,
+   "phase": "day",
+   "catch": "puff",
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "puff-5",
+   "type": "puff",
+   "at": [
+    40,
+    0,
+    50
+   ],
+   "yaw": 240,
+   "phase": "day",
+   "catch": "puff",
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "puff-6",
+   "type": "puff",
+   "at": [
+    18,
+    0,
+    60
+   ],
+   "yaw": 300,
+   "phase": "day",
+   "catch": "puff",
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "wolf-day-1",
+   "type": "wolf",
+   "at": [
+    -10,
+    0,
+    62
+   ],
+   "yaw": 180,
+   "phase": "day",
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "wolf-day-2",
+   "type": "wolf",
+   "at": [
+    4,
+    0,
+    66
+   ],
+   "yaw": 180,
+   "phase": "day",
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "wolf-day-3",
+   "type": "wolf",
+   "at": [
+    50,
+    0,
+    30
+   ],
+   "yaw": 180,
+   "phase": "day",
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "night-1-1",
+   "type": "wolf",
+   "at": [
+    -14,
+    0,
+    -14
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wave": 1,
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "night-1-2",
+   "type": "wolf",
+   "at": [
+    14,
+    0,
+    -14
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wave": 1,
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "night-2-1",
+   "type": "wolf",
+   "at": [
+    14,
+    0,
+    -14
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wave": 2,
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "night-2-2",
+   "type": "wolf",
+   "at": [
+    0,
+    0,
+    -10
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wave": 2,
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "night-2-3",
+   "type": "rustler",
+   "at": [
+    -20,
+    0,
+    -20
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wave": 2,
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "night-3-1",
+   "type": "alpha",
+   "at": [
+    0,
+    0,
+    -10
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wave": 3,
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "night-3-2",
+   "type": "wolf",
+   "at": [
+    -20,
+    0,
+    -20
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wave": 3,
+   "watch": false
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "night-3-3",
+   "type": "rustler",
+   "at": [
+    20,
+    0,
+    -20
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wave": 3,
+   "watch": false
+  }
+ ],
+ "views": {
+  "start": {
+   "at": [
+    0,
+    0,
+    -40
+   ],
+   "yaw": 0,
+   "name": "牧场",
+   "ground": true
+  },
+  "pen": {
+   "at": [
+    0,
+    0,
+    -30
+   ],
+   "yaw": 0,
+   "name": "羊圈",
+   "ground": true
+  },
+  "meadow": {
+   "at": [
+    -30,
+    0,
+    30
+   ],
+   "yaw": -30,
+   "name": "西坡草地",
+   "ground": true
+  },
+  "hollow": {
+   "at": [
+    34,
+    0,
+    44
+   ],
+   "yaw": 30,
+   "name": "东边洼地",
+   "ground": true
+  }
+ }
+}

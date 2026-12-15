@@ -19,6 +19,7 @@
 //   three.js's, where facing +z the -x side is on the right, so a level's text that says east means -x (the
 //   lighthouse at x -76 is on the east cliffs); the map is never a mirror of what the player sees; the terrain by height and slope, roads and paving,
 //   the sea, and every solid's footprint, the taller drawn over the lower.
+import { RAID } from './mods/raid.js';
 import { test } from './rules.js';
 
 const envOf = (world) => ({ state: world.state, bag: world.bag });
@@ -55,7 +56,8 @@ export function nextThing({ level, world, quests = [] }) {
   const boards = level.spots.filter((s) => s.kind === 'board' && s.quests?.length);
   const giverOf = (id) => people.find((p) => p.quests.includes(id)) || null;
   const boatNow = level.spots.find((s) => s.kind === 'boat' && holds(s.when, world));
-  const viaBoat = (text) => (boatNow ? { text: `${text}：坐${boatNow.name}`, at: boatNow.at, why: 'boat' } : { text, at: null, why: 'boat' });
+  const by = level.night?.by ?? RAID.by; // how one gets to it, in the game's own word (mods/raid.js)
+  const viaBoat = (text) => (boatNow ? { text: `${text}：${by}${boatNow.name}`, at: boatNow.at, why: 'boat' } : { text, at: null, why: 'boat' });
   // a bounty done: hand it in
   for (const q of quests) {
     if (stateOf(world, q.id) !== 'ready') continue;

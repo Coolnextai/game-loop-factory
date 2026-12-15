@@ -88,6 +88,11 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
       const seat = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.4), flat(COLORS.wood)); seat.position.set(0, 0.55, 0.3); g.add(seat);
       const oar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.6), flat(COLORS.wood)); oar.position.set(0.9, 0.7, 0); oar.rotation.y = 0.3; g.add(oar);
       const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.3, 0.25), flat('#f2d36b')); lamp.position.set(0, 1.0, 1.6); g.add(lamp);
+    } else if (s.type === 'bell') {
+      // the night's start point as a post with a bell (mods/raid.js shape: 'bell'): a watch rung in, not a boat
+      for (const x of [-0.7, 0.7]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.6, 0.16), flat(COLORS.wood)); post.position.set(x, 1.3, 0); g.add(post); }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.16, 0.2), flat(COLORS.wood)); beam.position.y = 2.6; g.add(beam);
+      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.36, 0.5, 8), flat('#c9a24a')); bell.position.y = 2.2; g.add(bell);
     } else if (s.type === 'plot') {
       const stake = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.6, 0.15), flat(COLORS.wood)); stake.position.y = 0.8; g.add(stake);
       const plank = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 0.08), flat(COLORS.note)); plank.position.y = 1.35; g.add(plank);
@@ -154,7 +159,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
         } else if (s.type === 'chest') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           const want = s.opened ? -1.9 : 0; const h = g.userData.hinge; h.rotation.x += (want - h.rotation.x) * Math.min(1, dt * 6);
-        } else if (s.type === 'board' || s.type === 'boat') {
+        } else if (s.type === 'board' || s.type === 'boat' || s.type === 'bell') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
         } else if (s.type === 'plot') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;

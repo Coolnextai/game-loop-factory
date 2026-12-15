@@ -184,7 +184,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     } else if (p.kind === 'foe') {
       // patrol: [[x, z]...] walked round while unaware; wake: asleep (not there) until a boss's phase
       // wakes it (combat.js); watch: on guard (stealth: sight cones, suspicion, alarms), at night by default
-      out.foes.push({ id: p.id, type: swapType(p.type), at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot ? { loot: p.loot } : {}),
+      out.foes.push({ id: p.id, type: swapType(p.type), at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
         ...(p.wave ? { wave: p.wave } : {}), ...(p.catch ? { catch: p.catch } : {}) }); // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {
@@ -201,7 +201,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       if (p.kind === 'altar') out.labels.push({ at: [at[0], at[1] + 1.9, at[2]], text: p.name || '选卡台' });
       if (p.kind === 'board') out.labels.push({ at: [at[0], at[1] + 2.7, at[2]], text: p.name || '悬赏板' });
       if (p.kind === 'invest') out.labels.push({ at: [at[0], at[1] + 2.2, at[2]], text: meta?.flags?.[p.flag] ? p.name : `${p.name}（${p.cost} 金）` });
-      if (p.kind === 'boat') out.labels.push({ at: [at[0], at[1] + 2.6, at[2]], text: p.name || '小船' });
+      if (p.kind === 'boat') out.labels.push({ at: [at[0], at[1] + 2.6, at[2]], text: p.name || '出发点' });
       if (p.kind === 'gate') out.labels.push({ at: [at[0], at[1] + 4.1, at[2]], text: p.name || `通往${p.to}` });
     } else if (MECH_SIZES[p.kind] !== undefined) {
       if (!p.id) throw new Error(`a ${p.kind} needs an id`);

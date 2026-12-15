@@ -1,0 +1,552 @@
+{
+  "game": "ranch",
+  "name": "山谷牧场",
+  "source": "SC.10 的默认（我定的，用户可改）：底座 + 捉精灵 + 守城，只写数据，不为它改代码",
+  "fantasy": "山谷里的年轻牧人：白天满山追会跑的团子兽换钱，夜里敲钟守住羊圈，把这片牧场一夜一夜守下来",
+  "loops": [
+    {
+      "id": "moment",
+      "name": "几秒：追、打晕、捉、挡狼",
+      "what": "追上会跑的团子兽，打晕了按 F 捉；狼扑过来就挡、翻滚、反打",
+      "choices": [
+        "先打晕这只团子兽，还是先把扑过来的狼打倒",
+        "追远处那只，还是捉近处的"
+      ]
+    },
+    {
+      "id": "run",
+      "name": "一天一夜：白天进山谷，夜里守羊圈",
+      "what": "白天去山谷捉团子兽、打狼，回牧场交悬赏、卖货买装备；傍晚敲钟，狼群分三波来，守住羊圈，天亮回钟下收工",
+      "choices": [
+        "今天捉够了就回，还是再往里走",
+        "钱买钢叉还是皮甲、还是多买药",
+        "什么时候敲钟"
+      ]
+    },
+    {
+      "id": "long",
+      "name": "长线：攒钱换装备，把牧场守下来",
+      "what": "团子兽和狼皮换成钱，放羊棍换钢叉、加皮甲；守住一夜拿到赏金和药，再往山谷深处走",
+      "choices": [
+        "团子兽交悬赏还是卖掉",
+        "先换武器还是先穿甲"
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "id": "season",
+      "name": "第一季：青禾山谷",
+      "levels": [
+        "ranch"
+      ],
+      "boss": "头狼",
+      "opens": "羊圈守住了，悬赏做完"
+    }
+  ],
+  "resources": [
+    {
+      "id": "gold",
+      "name": "钱",
+      "kind": "flow",
+      "from": [
+        {
+          "by": "things",
+          "what": "狼掉的钱"
+        },
+        {
+          "by": "shop",
+          "what": "卖团子兽、狼皮"
+        },
+        {
+          "by": "bounties",
+          "what": "悬赏的赏金"
+        },
+        {
+          "by": "waves",
+          "what": "守住羊圈的赏金"
+        }
+      ],
+      "to": [
+        {
+          "by": "shop",
+          "what": "买药、钢叉、皮甲"
+        },
+        {
+          "by": "weapons",
+          "what": "换武器和甲"
+        }
+      ],
+      "uses": [],
+      "answer": ""
+    },
+    {
+      "id": "goods",
+      "name": "货（团子兽、狼皮）",
+      "kind": "flow",
+      "from": [
+        {
+          "by": "catch",
+          "what": "捉住团子兽"
+        },
+        {
+          "by": "things",
+          "what": "狼掉狼皮"
+        }
+      ],
+      "to": [
+        {
+          "by": "bounties",
+          "what": "交团子兽"
+        },
+        {
+          "by": "shop",
+          "what": "卖掉"
+        }
+      ],
+      "uses": [],
+      "answer": "山谷里的团子兽一天就那么几只，捉了就少，剩下的离你越近跑得越快；狼守在团子兽多的地方"
+    },
+    {
+      "id": "held",
+      "name": "守住的夜",
+      "kind": "progress",
+      "from": [
+        {
+          "by": "waves",
+          "what": "三波狼都打退"
+        }
+      ],
+      "to": [],
+      "uses": [
+        {
+          "by": "bounties",
+          "what": "“守住羊圈”看它"
+        }
+      ],
+      "opens": "“守住羊圈”的赏金和药"
+    },
+    {
+      "id": "dawn",
+      "name": "离天亮",
+      "kind": "flow",
+      "from": [
+        {
+          "by": "raid",
+          "what": "敲钟，天黑了开始算"
+        }
+      ],
+      "to": [
+        {
+          "by": "raid",
+          "what": "回钟下收工"
+        }
+      ],
+      "uses": [],
+      "answer": "天快亮了提醒你回钟下"
+    }
+  ],
+  "growth": [
+    {
+      "id": "gear",
+      "name": "装备",
+      "hero": "放羊棍 → 钢叉（够得远、两手握），再穿皮甲多几点血",
+      "foe": "夜里一波比一波凶：先是两只狼，后来有盗牛贼，最后是头狼"
+    }
+  ],
+  "foeGrowth": "守夜的三波一波比一波硬；白天山谷深处的狼守着团子兽",
+  "interlocks": [
+    {
+      "id": "daynight",
+      "what": "白天捉团子兽、打狼 → 卖钱、交悬赏 → 买钢叉皮甲 → 夜里守得住 → 守住给钱和药 → 第二天走得更远",
+      "links": [
+        "run",
+        "gold",
+        "goods",
+        "gear",
+        "catch",
+        "waves"
+      ]
+    },
+    {
+      "id": "wolves",
+      "what": "山谷里的狼守在团子兽旁边：先打狼（掉狼皮和钱，但费血），还是绕开去捉",
+      "links": [
+        "moment",
+        "catch",
+        "things",
+        "goods"
+      ]
+    }
+  ],
+  "pacing": [
+    "一进来就在牧场：阿禾和行商就在身边，路牌把白天和夜里各干什么说清楚",
+    "第一只团子兽在离牧场最近的西坡，周围没有狼；狼在更远的北边和东边",
+    "钟就在羊圈边上，敲了天黑，狼从山谷那边来"
+  ],
+  "script": [
+    {
+      "id": "P1",
+      "what": "打开就在白天的牧场：主屋、谷仓、羊圈、钟，北边是山谷"
+    },
+    {
+      "id": "P2",
+      "what": "和阿禾说话，接“肥团子”和“守住羊圈”"
+    },
+    {
+      "id": "P3",
+      "what": "在山谷里追团子兽：它会跑，先打晕再按 F 捉住"
+    },
+    {
+      "id": "P4",
+      "what": "山谷里有狼：打倒了掉狼皮和钱"
+    },
+    {
+      "id": "P5",
+      "what": "回牧场交团子兽、卖货，买钢叉或皮甲"
+    },
+    {
+      "id": "P6",
+      "what": "傍晚敲钟：天黑了，狼群分三波来，最后是头狼"
+    },
+    {
+      "id": "P7",
+      "what": "守住羊圈，天亮前回钟下收工，交悬赏"
+    }
+  ],
+  "parts": [
+    {
+      "id": "fight",
+      "kind": "base",
+      "name": "打斗（连招、重击、翻滚、格挡）",
+      "where": "src/act/combat.js",
+      "loop": "moment",
+      "choice": "硬打还是躲；先打哪只",
+      "cost": "体力、挨打",
+      "answer": "狼快、盗牛贼绕着打、头狼血厚",
+      "growth": "gear",
+      "resources": [],
+      "script": [
+        "P4",
+        "P6"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "weapons",
+      "kind": "base",
+      "name": "武器和甲",
+      "where": "src/act/items.js、combat.js",
+      "loop": "long",
+      "choice": "放羊棍、钢叉，穿不穿皮甲",
+      "cost": "买要钱",
+      "answer": "夜里的三波越来越硬",
+      "growth": "gear",
+      "resources": [
+        "gold"
+      ],
+      "script": [
+        "P5"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "bounties",
+      "kind": "base",
+      "name": "悬赏",
+      "where": "src/act/quests.js",
+      "loop": "long",
+      "choice": "团子兽交悬赏还是卖",
+      "cost": "要进山谷、要守夜",
+      "answer": "",
+      "growth": null,
+      "resources": [
+        "gold",
+        "goods",
+        "held"
+      ],
+      "script": [
+        "P2",
+        "P7"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "shop",
+      "kind": "base",
+      "name": "商店",
+      "where": "src/act/shop.js",
+      "loop": "long",
+      "choice": "钱花在哪",
+      "cost": "钱",
+      "answer": "",
+      "growth": "gear",
+      "resources": [
+        "gold",
+        "goods"
+      ],
+      "script": [
+        "P5"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "guide",
+      "kind": "base",
+      "name": "认路（地标、小地图、下一件事）",
+      "where": "src/act/guide.js、mapview.js",
+      "loop": "run",
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P1"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      },
+      "note": "不是玩法，是帮玩家知道往哪走；四关里代价和回应不适用"
+    },
+    {
+      "id": "remake",
+      "kind": "base",
+      "name": "一句话改游戏",
+      "where": "src/act/remake.js",
+      "loop": null,
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "people",
+      "kind": "mod",
+      "name": "人物与文字",
+      "loop": "long",
+      "choice": "找谁说话、接谁的悬赏",
+      "cost": "",
+      "answer": "阿禾说过一次以后，台词换成下一步该做什么（傍晚去敲钟）",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P2"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "things",
+      "kind": "mod",
+      "name": "物件（告示、掉落、拾取）",
+      "loop": "moment",
+      "choice": "打不打这只狼（会掉东西）",
+      "cost": "要打",
+      "answer": "狼守在团子兽旁边",
+      "growth": null,
+      "resources": [
+        "gold",
+        "goods"
+      ],
+      "script": [
+        "P4"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "catch",
+      "kind": "mod",
+      "name": "捉团子兽",
+      "loop": "moment",
+      "choice": "追哪只、什么时候按 F（晕几秒就醒）",
+      "cost": "追的时间；打晕要几下，旁边的狼会扑上来",
+      "answer": "",
+      "growth": null,
+      "resources": [
+        "goods"
+      ],
+      "script": [
+        "P3"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "raid",
+      "kind": "mod",
+      "name": "敲钟守夜（白天到夜里）",
+      "loop": "run",
+      "choice": "什么时候敲钟",
+      "cost": "天黑了山谷里没法捉团子兽；天亮前要回钟下",
+      "answer": "",
+      "growth": null,
+      "resources": [
+        "dawn"
+      ],
+      "script": [
+        "P6",
+        "P7"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "waves",
+      "kind": "mod",
+      "name": "守羊圈",
+      "loop": "run",
+      "choice": "站在圈门口挡，还是冲出去先打头狼",
+      "cost": "挨打、用药",
+      "answer": "一波比一波凶，最后是头狼",
+      "growth": "gear",
+      "resources": [
+        "gold",
+        "held"
+      ],
+      "script": [
+        "P6",
+        "P7"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "life",
+      "kind": "mod",
+      "name": "牧场的生气（篝火）",
+      "loop": null,
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P1"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "catch",
+      "name": "捉来的（交悬赏要的）",
+      "match": {
+        "kind": "material",
+        "asked": true
+      },
+      "ways": [
+        "drop"
+      ],
+      "random": false,
+      "why": "团子兽要自己捉：打晕了一按就拿到，不看运气；悬赏要它，进度不能卡在掉率上",
+      "answer": "捉一只少一只，剩下的跑得更远",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "goods",
+      "name": "打来卖的",
+      "match": {
+        "kind": "material"
+      },
+      "ways": [
+        "drop"
+      ],
+      "why": "狼皮是打狼的甜头，随机掉；只拿去卖，不挡进度",
+      "answer": "狼守在团子兽旁边",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "gear",
+      "name": "装备",
+      "match": {
+        "kind": "gear"
+      },
+      "ways": [
+        "shop",
+        "start"
+      ],
+      "random": false,
+      "why": "起手一根放羊棍；钢叉和皮甲要攒钱买，钱从捉和守来",
+      "answer": "夜里三波一波比一波硬",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "heal",
+      "name": "药",
+      "match": {
+        "kind": "consumable"
+      },
+      "ways": [
+        "shop",
+        "reward",
+        "start",
+        "drop"
+      ],
+      "why": "守夜前在行商那买药，守住了阿禾再给一瓶，头狼偶尔也掉；药不挡进度，随机掉一瓶是甜头",
+      "answer": "头狼打得疼",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    }
+  ]
+}

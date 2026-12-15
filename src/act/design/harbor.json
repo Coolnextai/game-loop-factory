@@ -15,7 +15,7 @@
       ]
     },
     {
-      "id": "night",
+      "id": "run",
       "name": "一夜：出发、偷、撤（3~6 分钟）",
       "what": "傍晚在码头选一张卡出发，天黑潜进仓库区，开箱拿钱拿货，天亮前跑到撤离点；没跑出来丢一半",
       "choices": [
@@ -385,7 +385,7 @@
       "restored": true,
       "what": "夜里偷的货 → 白天卖成钱 → 投资镇子、买工具和武器 → 下一夜偷得更多更深",
       "links": [
-        "night",
+        "run",
         "long",
         "goods",
         "gold",
@@ -397,7 +397,7 @@
       "restored": true,
       "what": "夜袭推高通缉 → 守卫更多更强、换路线 → 逼你用新工具、新本事、新卡",
       "links": [
-        "night",
+        "run",
         "wanted",
         "risk",
         "tools",
@@ -409,7 +409,7 @@
       "restored": true,
       "what": "悬赏告诉你今晚去哪、打谁 → 赏金和故事旗标 → 开新悬赏和新地方",
       "links": [
-        "night",
+        "run",
         "long",
         "gold",
         "flags"
@@ -432,7 +432,7 @@
       "what": "声音和光对着天亮倒计时：走慢安全但费时间，天亮逼你冒险",
       "links": [
         "moment",
-        "night",
+        "run",
         "dawn",
         "risk"
       ]
@@ -442,7 +442,7 @@
       "restored": true,
       "what": "世界状态只有一个：白天看得到夜里的后果（开过的箱子、镇上的人说起你、镇子变样）",
       "links": [
-        "night",
+        "run",
         "long",
         "flags"
       ]
@@ -787,7 +787,7 @@
       "kind": "base",
       "name": "认路（地标、小地图、下一件事）",
       "where": "src/act/guide.js、mapview.js",
-      "loop": "night",
+      "loop": "run",
       "choice": "",
       "cost": "",
       "answer": "",
@@ -896,7 +896,7 @@
       "id": "raid",
       "kind": "mod",
       "name": "夜袭",
-      "loop": "night",
+      "loop": "run",
       "choice": "再开一间还是现在撤",
       "cost": "天亮倒计时；倒下或没跑出来丢一半",
       "answer": "守卫巡逻、警报、天亮",
@@ -946,7 +946,7 @@
       "id": "cards",
       "kind": "mod",
       "name": "选卡",
-      "loop": "night",
+      "loop": "run",
       "choice": "这一夜选哪张",
       "cost": "回来清空；一夜只选一张",
       "answer": "",
@@ -1155,7 +1155,7 @@
       "id": "waves",
       "kind": "mod",
       "name": "守城",
-      "loop": "night",
+      "loop": "run",
       "choice": "",
       "cost": "",
       "answer": "一波接一波",

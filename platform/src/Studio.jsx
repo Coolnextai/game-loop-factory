@@ -13,6 +13,7 @@ import { BasePage } from './Base.jsx';
 import { DataPage } from './Data.jsx';
 import { Btn, IconBtn, Logo } from './ui.jsx';
 import { keyStore, useChat } from './useChat.js';
+import { ENTRIES } from './entries.js';
 
 const PAGES = [
   { id: 'canvas', name: '创作台', icon: <Workflow /> },
@@ -23,11 +24,10 @@ const PAGES = [
   { id: 'compare', name: '两版对比', icon: <Columns2 /> },
   { id: 'records', name: '记录', icon: <History /> },
 ];
-const HINTS = { model: ['加个捉精灵', '夜里改成守城', '镇子改成雪山'] };
 
 // where the studio is, in the address: ?p=<project>&page=<page>&view=<place> (a link to it can be passed on)
-const readQuery = () => { const q = new URLSearchParams(location.search); return { p: q.get('p') || 'harbor', page: PAGES.some((x) => x.id === q.get('page')) ? q.get('page') : 'canvas', view: q.get('view') || '' }; };
-const writeQuery = (s) => { const q = new URLSearchParams(); if (s.p !== 'harbor') q.set('p', s.p); if (s.page !== 'canvas') q.set('page', s.page); if (s.view) q.set('view', s.view); const u = `${location.pathname}${q.toString() ? `?${q}` : ''}`; if (u !== location.pathname + location.search) history.replaceState(null, '', u); };
+const readQuery = () => { const q = new URLSearchParams(location.search); return { p: q.get('p') || ENTRIES[0].id, page: PAGES.some((x) => x.id === q.get('page')) ? q.get('page') : 'canvas', view: q.get('view') || '' }; };
+const writeQuery = (s) => { const q = new URLSearchParams(); if (s.p !== ENTRIES[0].id) q.set('p', s.p); if (s.page !== 'canvas') q.set('page', s.page); if (s.view) q.set('view', s.view); const u = `${location.pathname}${q.toString() ? `?${q}` : ''}`; if (u !== location.pathname + location.search) history.replaceState(null, '', u); };
 
 const useWide = () => {
   const [wide, set] = useState(() => matchMedia('(min-width: 860px)').matches);
@@ -59,7 +59,7 @@ export function Studio() {
 
   if (failed) return <div className="fatal">创作台的数据没读到（{failed}）。先跑 <code>node scripts/platform-build.mjs site --serve</code>。</div>;
   if (!data || !p) return <div className="loading"><Logo />读取中…</div>;
-  const tries = data.projects.filter((x) => x.tag !== '样板关' && x.tag !== '底座');
+  const tries = data.projects.filter((x) => x.kind === 'try');
   const blocks = blocksFor(p, { go, playAt, view: state.view, setView, ask, tries, pick, show: (...w) => setDetail(w) });
   const allOk = (!p.checkup || !p.checkup.bad.length) && !p.sources.homeless.length && (!p.solve || p.solve.none || p.solve.done);
   const status = (
@@ -134,7 +134,7 @@ function ProjectMenu({ projects, p, pick }) {
     addEventListener('pointerdown', off);
     return () => removeEventListener('pointerdown', off);
   }, [open]);
-  const groups = [['样板关', projects.filter((x) => x.tag === '样板关')], ['每种玩法单独玩', projects.filter((x) => x.tag !== '样板关' && x.tag !== '底座')], ['底座', projects.filter((x) => x.tag === '底座')]];
+  const groups = [['游戏', projects.filter((x) => x.kind === 'game')], ['每种玩法单独玩', projects.filter((x) => x.kind === 'try')], ['底座', projects.filter((x) => x.kind === 'base')]];
   return (
     <div className="projmenu" ref={ref}>
       <button type="button" className="proj" aria-expanded={open} onClick={() => set(!open)}><b>{p.name}</b><ChevronDown /></button>
@@ -146,7 +146,7 @@ function ProjectMenu({ projects, p, pick }) {
               {xs.map((x) => (
                 <button type="button" role="menuitem" key={x.id} aria-current={x.id === p.id} onClick={() => { pick(x.id); set(false); }}>
                   <span>{x.name}</span>
-                  {x.tag !== '样板关' && x.tag !== '底座' && <em className={`tag${x.tag === '一句话加的' ? ' add' : ''}`}>{x.tag}</em>}
+                  {x.kind !== 'base' && <em className={`tag${x.tag === '一句话加的' ? ' add' : ''}`}>{x.tag}</em>}
                 </button>
               ))}
             </div>
@@ -180,7 +180,7 @@ function Rail({ p, chat, close, go, pick, input, drawer }) {
   const [askKey, setAskKey] = useState(false);
   const [keyText, setKeyText] = useState('');
   const talk = useRef(null);
-  const hints = p.chat === 'model' ? HINTS.model : [];
+  const hints = p.chat === 'model' ? p.hints || [] : []; // made from the game (remake.js hintsOf)
   const can = p.chat === 'model';
   useEffect(() => { talk.current?.scrollTo({ top: talk.current.scrollHeight, behavior: 'smooth' }); }, [chat.talk.length, chat.step]);
   useEffect(() => { if (chat.talk.at(-1)?.key) setAskKey(true); }, [chat.talk]);
@@ -196,7 +196,7 @@ function Rail({ p, chat, close, go, pick, input, drawer }) {
     const waiting = chat.talk.at(-1)?.key; // a sentence was waiting for the key: carry on with it
     if (waiting) chat.send(waiting, { again: true });
   };
-  const why = p.tag === '底座' ? '动作底座是测试场，没有一整局可以改；要改，去海盗岛或者某一种玩法里说。' : '这张图还不能用一句话改（只有海盗岛这样的营地游戏能改）；去海盗岛或者守城、捉精灵里说。';
+  const why = p.kind === 'base' ? '动作底座是测试场，没有一整局可以改；要改，去某个游戏或者某一种玩法里说。' : '这张图还不能用一句话改：一句话能改的是一整局游戏（营地和它门后的地方），去游戏里说。';
   return (
     <aside className={`rail${drawer ? ' drawer' : ''}`}>
       <div className="railhead">
@@ -206,7 +206,7 @@ function Rail({ p, chat, close, go, pick, input, drawer }) {
         <IconBtn label={drawer ? '关上' : '收起'} onClick={close}>{drawer ? <X /> : <PanelLeftClose />}</IconBtn>
       </div>
       <div className="talk" ref={talk}>
-        <div className="me">{p.said ? p.said : p.tag === '底座' ? '看看底座能做什么' : p.tag === '样板关' ? p.wish : `单独玩「${p.name}」`}</div>
+        <div className="me">{p.said ? p.said : p.kind === 'base' ? '看看底座能做什么' : p.kind === 'game' ? p.wish : `单独玩「${p.name}」`}</div>
         <div className="them">
           <small>制作人 · 按真跑的检查说</small>
           {producerSays(p).map((x) => <p key={x}>{x}</p>)}
@@ -257,7 +257,6 @@ function Rail({ p, chat, close, go, pick, input, drawer }) {
         )}
         <p className="keys">Enter 发送　Shift + Enter 换行</p>
       </div>
-      {p.tag !== '样板关' && <button type="button" className="toharbor" onClick={() => pick('harbor')}>回到海盗岛 <ChevronRight /></button>}
     </aside>
   );
 }

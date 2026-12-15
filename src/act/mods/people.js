@@ -306,7 +306,7 @@ export const MOD = {
   create: (ctx) => createPeople(ctx),
   // what a game can set of it (config.js; read as tune over PEOPLE)
   config: {
-    about: '镇上的人走路、跑起来多快，你走多近他们会停下来看你，离多远能说上话。', defaults: PEOPLE,
+    about: '游戏里的人走路、跑起来多快，你走多近他们会停下来看你，离多远能说上话。', defaults: PEOPLE,
     fields: [
       { k: 'walk', name: '走路', type: 'number', min: 0.4, max: 3, step: 0.1, unit: ' 米/秒' },
       { k: 'run', name: '跑', type: 'number', min: 1, max: 6, step: 0.1, unit: ' 米/秒' },

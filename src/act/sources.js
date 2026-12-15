@@ -13,7 +13,9 @@
 //                  lock of a chest that holds a needed thing. Read the same way, by what the pieces are. (A cask's
 //                  draught is a trick, another way past the guards, not a way that has to open.)
 //   usedOf(levels)          the items some piece uses up (a chest's lock, a cask's draught, a wall only powder breaks).
-//   classOf(cls, item, { used, needed })  the design's class a thing is in: the first whose match fits its
+//   askedOf(levels)         the items some bounty asks to be brought (its goal has them), whatever it pays (SC.10:
+//                           a creature caught for a bounty is that, not loot to sell)
+//   classOf(cls, item, { used, needed, asked })  the design's class a thing is in: the first whose match fits its
 //                  properties (kind, slot, used, needed), never its id.
 //   checkSources(d, levels, items)  -> { bad, rows }: every item comes from somewhere; every item is in a class;
 //                  a class comes only by the ways it says (and never by luck if it says random: false); a thing
@@ -44,6 +46,7 @@ function tableItems(tables, id, seen = new Set()) {
 export function sourcesOf(levels) {
   const out = {};
   const tables = new Map(levels.flatMap(({ spec }) => (spec.loot || []).map((t) => [t.id, t])));
+  const drop = Object.assign({}, ...levels.map(({ spec }) => spec.foeLoot || {})); // what each kind drops (trip.js, level.js)
   for (const { id, spec } of levels) {
     for (const b of spec.start?.bag || []) add(out, b.item, { way: 'start', where: id, random: false });
     for (const v of Object.values(spec.start?.equip || {})) add(out, v, { way: 'start', where: id, random: false });
@@ -55,7 +58,8 @@ export function sourcesOf(levels) {
         if (p.loot) for (const it of tableItems(tables, p.loot)) add(out, it, { way: 'chest', where: at, random: true });
       }
       if (p.kind === 'foe') {
-        if (p.loot) for (const it of tableItems(tables, p.loot)) add(out, it, { way: 'drop', where: at, random: true });
+        const loot = p.loot || spec.foeLoot?.[p.type] || drop[p.type]; // its own, else its kind's (the level's, the game's)
+        if (loot) for (const it of tableItems(tables, loot)) add(out, it, { way: 'drop', where: at, random: true });
         for (const dr of p.drops || []) add(out, dr.item, { way: 'drop', where: at, random: false });
         if (p.catch) add(out, p.catch, { way: 'drop', where: at, random: false });
       }
@@ -86,6 +90,14 @@ export function neededOf(levels) {
   return out;
 }
 
+/** The item ids some bounty asks to be brought (goal { has }, in all / any too). */
+export function askedOf(levels) {
+  const out = new Set();
+  const want = (g) => (g?.has ? [g.has] : []).concat(...['all', 'any'].map((k) => (g?.[k] || []).flatMap(want)));
+  for (const { spec } of levels) for (const q of spec.quests || []) for (const it of want(q.goal)) out.add(it);
+  return out;
+}
+
 /** The item ids some piece of the levels uses up: a chest's lock, a cask's draught, a wall only powder breaks. */
 export function usedOf(levels) {
   const out = new Set();
@@ -100,8 +112,8 @@ export function usedOf(levels) {
 }
 
 /** The first class whose match fits the item's properties (kind, slot; used, needed: worked out from the levels), or null. */
-export function classOf(classes, item, { used = false, needed = false } = {}) {
-  const has = { ...item, used, needed };
+export function classOf(classes, item, { used = false, needed = false, asked = false } = {}) {
+  const has = { ...item, used, needed, asked };
   return classes.find((c) => Object.entries(c.match || {}).every(([k, v]) => has[k] === v)) || null;
 }
 
@@ -113,7 +125,7 @@ export function checkSources(d, levels, items) {
   if (!classes.length) return { bad: ['骨架没写物品分类（items）：每类东西走哪几条路、为什么'], rows: [] };
   for (const c of classes) {
     const at = `物品分类 ${c.name || c.id}`;
-    if (!c.id || !c.name || !c.match) bad.push(`${at}：要写 id、name、match（按性质认：kind、slot、used、needed）`);
+    if (!c.id || !c.name || !c.match) bad.push(`${at}：要写 id、name、match（按性质认：kind、slot、used、needed、asked）`);
     if (!c.ways?.length) bad.push(`${at}：要写走哪几条路（ways：${Object.keys(WAYS).join(' / ')}）`);
     for (const w of c.ways || []) if (!WAYS[w]) bad.push(`${at}：没有 ${w} 这条路（${Object.keys(WAYS).join(' / ')}）`);
     if (!c.why) bad.push(`${at}：要写为什么走这几条路（why）`);
@@ -121,12 +133,12 @@ export function checkSources(d, levels, items) {
     if (!c.answer) bad.push(`${at}：有回应：这类东西多了，对手和世界怎么回应（answer）`);
     if (Object.values(c.checks || {}).some((m) => m !== '好') && !c.note) bad.push(`${at}：有没过的关，要在 note 里说为什么`);
   }
-  const src = sourcesOf(levels); const needed = neededOf(levels); const used = usedOf(levels);
+  const src = sourcesOf(levels); const needed = neededOf(levels); const used = usedOf(levels); const asked = askedOf(levels);
   const rows = classes.map((c) => ({ class: c, items: [] }));
   for (const it of items) {
     const ways = src[it.id] || [];
     const need = needed.has(it.id);
-    const c = classOf(classes, it, { used: used.has(it.id), needed: need });
+    const c = classOf(classes, it, { used: used.has(it.id), needed: need, asked: asked.has(it.id) });
     const name = `${it.name}（${it.id}）`;
     if (!ways.length) bad.push(`${name}：哪儿都拿不到（没有箱子、敌人、商店、奖励或起手给它）`);
     if (!c) { bad.push(`${name}：不在任何物品分类里，骨架没说它该走哪条路`); continue; }

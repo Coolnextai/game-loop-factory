@@ -120,8 +120,6 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .inrow .send { background: var(--accent); color: #fff; border-radius: 50%; width: 30px; height: 30px; }
 .inrow .send:disabled { background: #eceaf5; color: #a5a3b8; opacity: 1; }
 .keys { text-align: center; font-size: 11.5px; color: var(--muted); margin: 6px 0 4px; }
-.toharbor { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 10px; font-size: 13px; color: var(--violet); border-top: 1px solid var(--line); }
-.toharbor svg { width: 14px; height: 14px; }
 
 /* ---- the canvas */
 .toolbar { flex: none; height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 clamp(16px, 2vw, 34px); position: relative; z-index: 3; }

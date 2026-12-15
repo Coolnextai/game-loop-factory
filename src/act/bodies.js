@@ -128,7 +128,7 @@ const clipName = (v) => (typeof v === 'string' ? v : v?.standin);
 const PEOPLE_STATES = ['idle', 'walk', 'run'];
 export const CONFIG = {
   id: 'body', name: '人物的动作', base: 'bodies', defaults: BODIES,
-  about: '每种人物做每件事时放哪段动作片段，主角、敌人、镇上的人都照这张表动；四条腿的是程序画的，没有片段可换。',
+  about: '每种人物做每件事时放哪段动作片段，主角、敌人、游戏里的人都照这张表动；四条腿的是程序画的，没有片段可换。',
   store: { kinds: 'bodies', all: true, plain: true },
   note: (e) => `${e.base.frame === 'quad' ? '四条腿' : '两条腿'}${e.base.model ? '' : '，白模'}`,
   fields: FRAMES.biped.filter((k) => k !== 'swing').map((k) => ({

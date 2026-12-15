@@ -27,6 +27,7 @@ import { createPhysics } from './physics.js';
 import { startMeta } from './world.js';
 import { test as holds } from './rules.js';
 import { withGame } from './trip.js';
+import { RAID } from './mods/raid.js';
 
 export const REACH = {
   cell: 1, // grid step, m
@@ -222,7 +223,7 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
           const at = to === 'night' ? (spec.night?.spawn || spec.spawn) : spec.spawn;
           if (phase === 'night' && !raidsSeen) { raidsSeen = true; state.stats.raids = Math.max(state.stats.raids || 0, 1); changed = true; }
           if (visit(lv, to, at)) changed = true;
-          once(`boat:${s.id}`, `坐${s.name || s.id}去${PHASE[to]}`);
+          once(`boat:${s.id}`, `${spec.night?.by ?? RAID.by}${s.name || s.id}，到${PHASE[to]}`);
         }
         // the helm at the game's end (样板关 SP.17): the chain is played through; the harder sea is the game again
         if (s.kind === 'gate' && s.restart && ok(s.when)) once(`restart:${s.id}`, `在${s.name || s.id}重开：驶向更远的海`, () => { state.flags[`restart:${s.id}`] = true; });
@@ -335,7 +336,7 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
   const helms = new Map(spotsEverywhere((s) => s.kind === 'gate' && s.restart).map((g) => [g.s.id, g]));
   for (const [id, g] of helms) if (!state.flags[`restart:${id}`]) stuck.push(`「${g.s.name || id}」到不了重开：${(g.seen && whyNotAt(g)) || whyCond(g.s.when) || `没去过${levels[g.lv].name || g.lv}`}`);
   for (const g of spotsEverywhere((s) => s.kind === 'boat')) {
-    const w = whyNotAt(g); if (w && g.seen) stuck.push(`船「${g.s.name || g.s.id}」：${w.split('：').slice(1).join('：')}`);
+    const w = whyNotAt(g); if (w && g.seen) stuck.push(`「${g.s.name || g.s.id}」（到夜里的地方）：${w.split('：').slice(1).join('：')}`);
   }
   // the terrain check: in every place the hero got to, the things there that cannot be walked or swum to
   const unreached = [];

@@ -67,7 +67,7 @@ export function DataPage({ p, chat, at, go }) {
   };
 
   const page = (body) => <div className="scroll"><div className="page"><h1>配置</h1><div className="empty">{body}</div></div></div>;
-  if (!p.chat) return page(`「${p.name}」还不能在这里配：现在能配的是营地类的游戏（海盗岛、营地和它们的单独玩）。`);
+  if (!p.chat) return page(`「${p.name}」还不能在这里配：现在能配的是一整局游戏（营地和它门后的地方），和从游戏里单独拿出来玩的。`);
   if (failed) return page(`配置没读到：${failed}`);
   if (!full) return page(<><LoaderCircle className="spin" /> 读取这个游戏用到的组件…</>);
   const config = forPeople(full);

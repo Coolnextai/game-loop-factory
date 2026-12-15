@@ -11,7 +11,7 @@ export function SkeletonPage({ p, at }) {
   useEffect(() => { if (at) ref.current?.querySelector(`#${at}`)?.scrollIntoView({ block: 'start' }); }, [at, p.id]);
   const sk = p.skeleton; const cu = p.checkup; const src = p.sources;
   if (!sk) return (
-    <div className="scroll"><div className="page"><h1>策划骨架</h1><div className="empty">「{p.name}」还没写策划骨架。现在只有海盗岛写了（<code>src/act/design/harbor.json</code>）；新游戏先写骨架，新想法挂到骨架上，再写规则和代码（docs/24）。</div></div></div>
+    <div className="scroll"><div className="page"><h1>策划骨架</h1><div className="empty">「{p.name}」还没写策划骨架（<code>src/act/design/&lt;游戏&gt;.json</code>）。新游戏先写骨架，新想法挂到骨架上，再写规则和代码（docs/24）。</div></div></div>
   );
   return (
     <div className="scroll" ref={ref}>

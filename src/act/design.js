@@ -9,7 +9,9 @@
 // that gives the player a choice is answered by its own answer, or else by the answer of a resource it moves
 // (raises, lowers or spends); if neither, it fails, and a new module that moves nothing is caught.
 //
-//   checkDesign(d, { mods, levels, items })  -> { bad: [...], loose: [...], issues: [...], flows: [...], sources }
+//   checkDesign(d, { mods, levels, items, used })  -> { bad: [...], loose: [...], issues: [...], flows: [...], sources }
+//       used: the modules the game's levels use (modsUsed(levels, mods)); every one of them must hang on it
+//            (without it: every module there is, the sample's way)
 //       bad: the data is wrong (a missing field, an id twice, a reference to nothing, a module or a
 //            script line that hangs nowhere); loose: parts in no loop; issues: parts with a check not 好;
 //            flows: resources that only come in (SC.12): a flow nothing spends or lowers is a countdown, not a
@@ -22,6 +24,7 @@
 // the check fails until it says where it hangs.
 
 import { checkSources, WAYS } from './sources.js';
+import { buildLevel } from './level.js';
 
 export const CHECKS = { useful: '有用', fair: '不碾压', cost: '有代价', answer: '有回应' };
 const HAND = ['useful', 'fair', 'cost'];
@@ -29,7 +32,9 @@ export const MARKS = ['好', '缺', '待定'];
 // A resource (SC.12) is a flow, which something raises and something spends or lowers, or a progress, which
 // only rises and opens things. Each way in (from), way out (to) and reader (uses) names the part it goes through.
 export const KINDS = { flow: '流动', progress: '进度' };
-const LOOPS = ['moment', 'night', 'long'];
+// the three loops by how long they last: seconds, one run (a night's raid, a day on the ranch), the long line.
+// What a run is is the game's own (its loop's name and what); the ids are the same in every game.
+const LOOPS = ['moment', 'run', 'long'];
 // What a part that fails a check says about the base (docs/24, CLAUDE.md §2): the sample level is a probe, so a
 // failed check is first read as a gap in the base, and says which plan item closes it. Only 'sample' is the
 // sample level's own business, and its numbers are not put to the user.
@@ -55,7 +60,19 @@ export function answerOf(d, p) {
 const marksOf = (d, p) => ({ ...p.checks, answer: answerOf(d, p).mark });
 const twice = (xs) => xs.filter((x, i) => xs.indexOf(x) !== i);
 
-export function checkDesign(d, { mods = [], levels = null, items = null } = {}) {
+/** The gameplay modules a game's levels really use ([{ id, spec }], by day and by night): the ones its skeleton
+ *  must hang (SC.10: a game is the base and one or two gameplays, not every module there is). */
+export function modsUsed(levels, mods) {
+  const on = new Set();
+  const camp = levels[0]?.spec || {};
+  for (const { spec } of levels) for (const phase of [null, 'night']) {
+    let level; try { level = buildLevel({ ...spec, foeKinds: { ...(camp.foeKinds || {}), ...(spec.foeKinds || {}) }, items: [...(spec === camp ? [] : camp.items || []), ...(spec.items || [])] }, { phase }); } catch { continue; }
+    for (const m of mods) if (m.uses(level)) on.add(m.id);
+  }
+  return mods.filter((m) => on.has(m.id));
+}
+
+export function checkDesign(d, { mods = [], levels = null, items = null, used = null } = {}) {
   const bad = [];
   for (const k of ['game', 'name', 'fantasy', 'loops', 'acts', 'resources', 'growth', 'interlocks', 'pacing', 'script', 'parts']) {
     if (d?.[k] === undefined || (Array.isArray(d[k]) && !d[k].length)) bad.push(`缺 ${k}`);
@@ -107,7 +124,8 @@ export function checkDesign(d, { mods = [], levels = null, items = null } = {}) 
     for (const g of p.gaps || []) if (!GAPS[g]) bad.push(`${at}：缺口 ${g} 不认识（${Object.keys(GAPS).join(' / ')}）`);
   }
   // every gameplay module hangs somewhere, and every line of the player's script is served by a part
-  for (const m of mods) if (!d.parts.some((p) => p.kind === 'mod' && p.id === m.id)) bad.push(`玩法模块 ${m.id}（${m.name}）没挂在骨架上：给它写一个部件`);
+  // used: the modules this game's levels use (modsUsed); a game need not hang a module it never opens
+  for (const m of used || mods) if (!d.parts.some((p) => p.kind === 'mod' && p.id === m.id)) bad.push(`玩法模块 ${m.id}（${m.name}）没挂在骨架上：给它写一个部件`);
   for (const p of d.parts) if (p.kind === 'mod' && mods.length && !mods.some((m) => m.id === p.id)) bad.push(`部件 ${p.id} 说是玩法模块，可没有这个模块`);
   for (const s of script) if (!d.parts.some((p) => (p.script || []).includes(s))) bad.push(`玩家脚本 ${s} 没有部件负责`);
   const loose = d.parts.filter((p) => p.loop === null).map((p) => p.id);
@@ -137,7 +155,7 @@ function itemsPage(d, r) {
   const marks = (c) => Object.entries(c.checks || {}).filter(([, m]) => m !== '好').map(([k, m]) => `${CHECKS[k]}${m}`).join('、') || '四关都过';
   return [
     '## 东西从哪来（SC.18）', '',
-    '拿东西有四条路，每条给玩家一种选择、也要付一种代价；每类东西走哪几条路、为什么，在骨架里定（`src/act/design/harbor.json` 的 items），检查从关卡数据里查出每件东西真从哪来，对不上就不过：每件东西都要有来处；一类东西不能从它没写的路来；写了“不靠运气”的不能随机给；推进要用的东西（开路的悬赏要交的、炸墙的、开那个锁着的箱子的）不能只靠随机拿到。掉率不一件件调，以后用模拟定（`src/act/sources.js`）。', '',
+    '拿东西有四条路，每条给玩家一种选择、也要付一种代价；每类东西走哪几条路、为什么，在骨架里定（`src/act/design/' + d.game + '.json` 的 items），检查从关卡数据里查出每件东西真从哪来，对不上就不过：每件东西都要有来处；一类东西不能从它没写的路来；写了“不靠运气”的不能随机给；推进要用的东西（开路的悬赏要交的、炸墙的、开那个锁着的箱子的）不能只靠随机拿到。掉率不一件件调，以后用模拟定（`src/act/sources.js`）。', '',
     '| 路 | 给玩家什么选择 | 代价 |', '|---|---|---|',
     ...Object.entries(WAYS).filter(([k]) => k !== 'start').map(([, w]) => `| ${w.name} | ${cell(w.choice)} | ${cell(w.cost)} |`), '',
     '| 类 | 按什么认 | 走哪几条路 | 为什么 | 对手和世界怎么回应 | 四关 | 关卡里真从哪来 |', '|---|---|---|---|---|---|---|',

@@ -209,8 +209,8 @@ export function roomAt(rooms = [], p) {
 }
 
 /** The title card for a change of place: { title, sub }. why: 'start' | 'night' | 'day' | 'level' | 'restart'… */
-export function titleCard({ why, place, say, night, cycle }) {
-  if (why === 'night') return { title: `第 ${(cycle || 0) + 1} 夜 · 夜袭`, sub: say || place || '' };
+export function titleCard({ why, place, say, night, cycle, nightName = null }) {
+  if (why === 'night') return { title: `第 ${(cycle || 0) + 1} 夜${nightName ? ` · ${nightName}` : ''}`, sub: say || place || '' };
   if (why === 'day') return { title: place ? `${place} · 白天` : '天亮了', sub: say || '' };
   return { title: place ? `${place}${night ? ' · 夜里' : ''}` : '', sub: say || '' };
 }

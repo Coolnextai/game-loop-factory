@@ -2,11 +2,11 @@
 // the game itself by the same checks the tests and the chat run (design.js, sources.js, MODS, remake.js,
 // unlock.js). Shared by the build (scripts/studio-data.mjs, in node) and the studio's worker (remake.worker.js,
 // in the browser, after a sentence in the chat changed the game). No files, no fetch: the caller loads.
-import { levelsOf, apply, check } from '../../src/act/remake.js';
+import { levelsOf, apply, check, hintsOf } from '../../src/act/remake.js';
 import { tryMeta } from '../../src/act/tries.js';
 import { solveGame } from '../../src/act/unlock.js';
-import { checkDesign, answerOf, CHECKS, GAPS, KINDS } from '../../src/act/design.js';
-import { classOf, sourcesOf, usedOf, neededOf, WAYS } from '../../src/act/sources.js';
+import { checkDesign, answerOf, modsUsed, CHECKS, GAPS, KINDS } from '../../src/act/design.js';
+import { classOf, sourcesOf, usedOf, neededOf, askedOf, WAYS } from '../../src/act/sources.js';
 import { resolveLevel, solveDungeon } from '../../src/act/dungeon.js';
 import { buildLevel } from '../../src/act/level.js';
 import { startMeta } from '../../src/act/world.js';
@@ -15,7 +15,7 @@ import { FOES } from '../../src/act/combat.js';
 import { playOf } from './entries.js';
 import { configOf } from '../../src/act/config.js';
 
-export const LOOP = { moment: '几秒', night: '一夜', long: '长线' };
+export const LOOP = { moment: '几秒', run: '一局', long: '长线' };
 
 /** The skeleton as the canvas shows it: the three loops, the acts, the resources, the lines, the interlocks. */
 export function skeletonOf(d) {
@@ -32,7 +32,7 @@ export function skeletonOf(d) {
 
 /** The checkup (docs/24 §2.1): each part's four checks, what failed read as a gap in the base, the flows. */
 export function checkupOf(d, levels) {
-  const r = checkDesign(d, { mods: MODS, levels });
+  const r = checkDesign(d, { mods: MODS, levels, used: levels ? modsUsed(levels, MODS) : null });
   const issues = r.issues.map((x) => ({ name: x.name, fails: x.fails, gaps: x.gaps, note: x.note || '' }));
   const groups = Object.entries(GAPS).map(([id, [label, fix]]) => ({ id, label, fix, names: issues.filter((x) => x.gaps.includes(id)).map((x) => x.name) })).filter((g) => g.names.length);
   const parts = d.parts.map((p) => {
@@ -47,11 +47,11 @@ export function checkupOf(d, levels) {
 export function sourcesFor(d, levels) {
   const items = levels.flatMap((l) => l.spec.items || []);
   const uniq = [...new Map(items.map((i) => [i.id, i])).values()];
-  const src = sourcesOf(levels); const used = usedOf(levels); const needed = neededOf(levels);
+  const src = sourcesOf(levels); const used = usedOf(levels); const needed = neededOf(levels); const asked = askedOf(levels);
   const classes = (d?.items || []).map((c) => ({ name: c.name, ways: c.ways.map((w) => WAYS[w]?.name || w), luck: c.random !== false, items: [] }));
   const loose = [];
   for (const it of uniq) {
-    const c = d ? classOf(d.items || [], it, { used: used.has(it.id), needed: needed.has(it.id) }) : null;
+    const c = d ? classOf(d.items || [], it, { used: used.has(it.id), needed: needed.has(it.id), asked: asked.has(it.id) }) : null;
     const ways = [...new Set((src[it.id] || []).map((s) => WAYS[s.way]?.name || s.way))];
     const row = { name: it.name, ways, need: needed.has(it.id) };
     if (c) classes.find((x) => x.name === c.name).items.push(row); else loose.push(row);
@@ -90,7 +90,8 @@ export async function modulesOf(raw, t, d, load) {
     for (const m of MODS) if (m.uses(level)) on.add(m.id);
   }
   const part = (id) => d?.parts.find((p) => p.kind === 'mod' && p.id === id);
-  return MODS.filter((m) => on.has(m.id)).map((m) => ({ id: m.id, name: m.name, main: t ? m.id === t.mod : false, loop: part(m.id)?.loop ? LOOP[part(m.id).loop] : null, choice: part(m.id)?.choice || '', added: !!t?.changes && m.id === t.mod }));
+  // name: what this game calls it (its skeleton's part), module: the base's module
+  return MODS.filter((m) => on.has(m.id)).map((m) => ({ id: m.id, name: part(m.id)?.name || m.name, module: m.name, main: t ? m.id === t.mod : false, loop: part(m.id)?.loop ? LOOP[part(m.id).loop] : null, choice: part(m.id)?.choice || '', added: !!t?.changes && m.id === t.mod }));
 }
 
 /** The solver's play-through of the whole game: finishable, how many steps, where it gets stuck. A dungeon
@@ -137,7 +138,7 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
   const views = Object.entries(game.camp.views || {}).map(([id, v]) => ({ id, name: v.name || id }));
   const checkup = d ? checkupOf(d, levels) : null;
   return {
-    id: entry.id, name: entry.name, tag: entry.tag, level: entry.level,
+    id: entry.id, name: entry.name, kind: entry.kind, tag: entry.tag, level: entry.level,
     game: t ? `${entry.level}~${t.id}` : entry.level,
     play: playOf(entry),
     img: null,
@@ -156,6 +157,7 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     views: t?.view ? [views.find((v) => v.id === t.view), ...views.filter((v) => v.id !== t.view)].filter(Boolean) : views,
     // the chat that changes it: a camp with the model (remake.js), a camp with fixed rules (edit.js), or none
     chat: !game.camp.camp ? null : game.camp.chat === 'model' ? 'model' : game.camp.chat === false ? null : 'words',
+    hints: game.camp.camp ? hintsOf(game.camp, Object.values(game.dungeons || {})) : [], // sentences to try, made from this game
     ...extra,
   };
 }

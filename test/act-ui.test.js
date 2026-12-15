@@ -108,7 +108,9 @@ test('ui: every harbor place has a name for the title card; night says which nig
     assert.ok(spec.title && !/[a-z]/.test(spec.title), `${f}: a name a player reads`);
   }
   assert.deepEqual(titleCard({ why: 'level', place: '外港岛' }), { title: '外港岛', sub: '' });
-  assert.equal(titleCard({ why: 'night', place: '外港岛', cycle: 0, say: '天黑了' }).title, '第 1 夜 · 夜袭');
+  assert.equal(titleCard({ why: 'night', place: '外港岛', cycle: 0, say: '天黑了', nightName: '夜袭' }).title, '第 1 夜 · 夜袭', 'the night is called what the game calls it (level night.hud)');
+  assert.equal(titleCard({ why: 'night', place: '青禾山谷', cycle: 1, nightName: '守夜' }).title, '第 2 夜 · 守夜');
+  assert.equal(titleCard({ why: 'night', cycle: 0 }).title, '第 1 夜', 'a game that names no night: just which night');
   assert.equal(titleCard({ why: 'level', place: '内堡', night: true }).title, '内堡 · 夜里');
 });
 

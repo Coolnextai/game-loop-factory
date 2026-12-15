@@ -287,6 +287,11 @@ FOES.blacksail = {
   ],
 };
 
+// The kinds made for the sample level's bosses and its sea (SP.11, SP.17): they live in the base, but they are
+// the pirate island's, not every game's. A game sees them (describe, remake.js) only when its levels use them;
+// the rest are the parts every game makes its own kinds from (SC.10).
+export const SAMPLE_FOES = new Set(['foreman', 'commander', 'boarder', 'bodyguard', 'kraken', 'blacksail']);
+
 // What of a kind of foe a game can set (the studio, SU.12; config.js reads it): the base's FOES are the
 // defaults, a game keeps only what it changed (camp.foeKinds[id] = { base, ...what differs }, foeKind below).
 const blowOf = (x, b) => (x && b && b.dmg ? x.dmg / b.dmg : null);

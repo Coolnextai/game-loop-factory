@@ -21,7 +21,7 @@ import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
-import { gameOf, remakeAndKeep, ask, apply as applyChanges } from './remake.js';
+import { gameOf, remakeAndKeep, ask, hintsOf, apply as applyChanges } from './remake.js';
 import { tryOf, tryMeta } from './tries.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
@@ -140,7 +140,7 @@ function goTo(id) {
 // home: the level as it starts, mechanisms too (doors shut, keys and crates back)
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); world.reset(); fresh(level.spawn, level.spawnYaw, true); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 // other levels in the menu, by reloading the page on them: the camp (a camp and its dungeons, W2.12)
-const levels = [{ id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
+const levels = [{ id: 'ranch', name: '山谷牧场' }, { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
 const openLevel = (id) => leave(`level=${id}`);
 const saver = createSaver({ store, game, world });
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
@@ -160,7 +160,7 @@ const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catc
 // with the model (remake.js, 样板关 SP.19): the whole game (every level behind the gates) changes; the key stays in this browser
 const keyStore = { get: () => { try { return store.getItem('glf-deepseek-key') || ''; } catch { return ''; } }, set: (k) => { try { if (k) store.setItem('glf-deepseek-key', k); else store.removeItem('glf-deepseek-key'); } catch { /* */ } } };
 const chat = asName ? null : campSpec && !handed && store && campSpec.chat === 'model' ? createChat({
-  key: keyStore, hint: '比如：加个捉精灵 / 夜里改成守城 / 镇子改成雪山',
+  key: keyStore, hint: `比如：${hintsOf(campSpec).join(' / ')}`,
   send: async (text, onStep) => {
     const e = readEdits(store, game);
     // the game as it is now: a try's game has that try's changes in it (fromGame); the model sees the levels' own names
@@ -195,7 +195,7 @@ const place = spec.title || null;
 {
   let came = false; try { came = !!sessionStorage.getItem('glf-curtain'); sessionStorage.removeItem('glf-curtain'); } catch { /* */ }
   const night = level.phase === 'night';
-  const card = hud.ui.debug ? {} : titleCard({ why: night && /夜|天黑/.test(back || '') ? 'night' : !night && /天亮/.test(back || '') ? 'day' : 'level', place, night, cycle: meta0?.stats?.cycle });
+  const card = hud.ui.debug ? {} : titleCard({ why: night && /夜|天黑/.test(back || '') ? 'night' : !night && /天亮/.test(back || '') ? 'day' : 'level', place, night, cycle: meta0?.stats?.cycle, nightName: level.night?.hud || null });
   if (came || card.title) hud.curtainUp(card); else hud.curtainUp();
   const said = back || saved.note;
   if (said) setTimeout(() => hud.notify(said, 'banner'), (card.title ? hud.ui.fade.card + hud.ui.fade.in : 0.5) * 1000);

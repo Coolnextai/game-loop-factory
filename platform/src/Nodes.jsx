@@ -46,7 +46,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
               <button type="button" className="link" onClick={() => go('skeleton')}>体检 <ChevronRight /></button>
             </div>
           </>
-        ) : <Idle>这张图还没写策划骨架（现在只有海盗岛写了）</Idle>}
+        ) : <Idle>这张图还没写策划骨架</Idle>}
       </div>
     ),
     play: (

@@ -17,7 +17,7 @@
 // Then, before anything is kept, the changed game is checked (every name right, every level builds) and
 // played through by the solver (unlock.js): it must still be finishable and what was added must be reached.
 // What is wrong goes back to the model, up to twice. Kept in the browser with its undo (edit.js's store).
-import { FOES } from './combat.js';
+import { FOES, SAMPLE_FOES } from './combat.js';
 import { itemTable } from './items.js';
 import { checkQuests } from './quests.js';
 import { buildLevel, spotsNear } from './level.js';
@@ -55,11 +55,11 @@ function placesOf(spec) {
   const people = (spec.pieces || []).filter((p) => p.kind === 'person' && p.name).map((p) => ({ id: p.id, name: p.name, at: p.at, person: true }));
   return [...views, ...people];
 }
-// what a level is called: its title, or the name of the gate that leads there (the first level: 外港岛)
+// what a level is called: its title, or the name of the gate that leads there (the first level: its own name)
 export function labelOf(name, game, id) {
   const levels = levelsOf(name, game); const spec = levels[id];
   if (spec.title) return spec.title;
-  if (id === name) return '外港岛';
+  if (id === name) return spec.name && spec.name !== 'level' && spec.name !== id ? spec.name : '营地';
   for (const s of Object.values(levels)) { const g = (s.pieces || []).find((p) => p.kind === 'gate' && p.to === id && p.name); if (g) return g.name.replace(/^(出海：|登上|去)/, ''); }
   return spec.name || id;
 }
@@ -68,19 +68,44 @@ const kindName = (game, id) => game.camp.foeKinds?.[id]?.name || FOES[id]?.name 
 /** What the game has, for the model: short, by name. */
 export function describe(name, game) {
   const levels = levelsOf(name, game);
-  const kinds = { ...Object.fromEntries(Object.entries(FOES).filter(([k]) => k !== 'dummy').map(([k, v]) => [k, { name: v.name, hp: v.hp, speed: v.speed }])) };
+  const used = new Set(Object.values(levels).flatMap((s) => (s.pieces || []).filter((p) => p.kind === 'foe').map((p) => p.type)));
+  // the base's kinds to make this game's from, and the sample's own (its bosses) only where this game has them
+  const kinds = { ...Object.fromEntries(Object.entries(FOES).filter(([k]) => k !== 'dummy' && (!SAMPLE_FOES.has(k) || used.has(k))).map(([k, v]) => [k, { name: v.name, hp: v.hp, speed: v.speed }])) };
   for (const [k, v] of Object.entries(game.camp.foeKinds || {})) kinds[k] = { name: v.name || kindName(game, v.base), base: v.base, ...(v.critter ? { critter: true } : {}) };
   return {
     levels: Object.entries(levels).map(([id, s]) => {
       const foes = {};
       for (const p of s.pieces || []) if (p.kind === 'foe') { const k = `${p.phase || '全天'}:${p.type}`; foes[k] = (foes[k] || 0) + 1; }
-      return { id, name: labelOf(name, game, id), phases: phasesOf(s), places: placesOf(s).map((p) => p.name), foes, ...(s.weather ? { weather: s.weather } : {}), ...(s.theme ? { theme: s.theme } : {}) };
+      // a place to hold: where, and what comes in each wave (the waves op replaces them)
+      const waves = s.waves ? { place: s.waves.name || '', phase: s.waves.phase || 'day', waves: [...new Set((s.pieces || []).filter((p) => p.kind === 'foe' && p.wave).map((p) => p.wave))].sort((a, b) => a - b).map((n) => (s.pieces || []).filter((p) => p.kind === 'foe' && p.wave === n).map((p) => p.type)) } : null;
+      for (const p of s.pieces || []) if (p.kind === 'foe' && p.wave) foes[`${p.phase || '全天'}:${p.type}`] -= 1; // counted in waves, not as standing there
+      for (const k of Object.keys(foes)) if (!foes[k]) delete foes[k];
+      return { id, name: labelOf(name, game, id), phases: phasesOf(s), places: placesOf(s).map((p) => p.name), foes, ...(waves ? { waves } : {}), ...(s.weather ? { weather: s.weather } : {}), ...(s.theme ? { theme: s.theme } : {}) };
     }),
     foeKinds: kinds,
     items: (game.camp.items || []).map((i) => ({ id: i.id, name: i.name, value: i.value })),
     bounties: (game.camp.quests || []).map((q) => ({ id: q.id, name: q.name })),
     people: placesOf(game.camp).filter((p) => p.person).map((p) => ({ id: p.id, name: p.name })),
   };
+}
+
+/**
+ * A few sentences to try on this game, made from it (SC.10: they were the sample's for every game): a kind of foe
+ * it has made fiercer, a gameplay it has not yet, the night held if it has a night and no waves, the weather.
+ * camp: the game's first level; others: the levels behind its gates.
+ */
+export function hintsOf(camp, others = []) {
+  const specs = [camp, ...others];
+  const pieces = specs.flatMap((s) => s.pieces || []);
+  const kinds = { ...(camp.foeKinds || {}) };
+  const foe = pieces.find((p) => p.kind === 'foe' && !kinds[p.type]?.critter && !p.catch && (kinds[p.type] || FOES[p.type]));
+  const out = [];
+  if (foe) out.push(`${kinds[foe.type]?.name || FOES[foe.type].name}再凶一点`);
+  if (specs.some((s) => s.waves)) out.push('守的时候多来一波');
+  else if (specs.some((s) => s.night || pieces.some((p) => p.phase === 'night'))) out.push('夜里改成守城');
+  if (!pieces.some((p) => p.catch)) out.push('加个捉精灵');
+  out.push(specs.some((s) => s.weather === 'snow') ? '雪停了，改成晴天' : '改成下雪天');
+  return out.slice(0, 3);
 }
 
 // ------------------------------------------------------------ changes → a new game, said in words
@@ -151,13 +176,16 @@ export function apply(name, game, changes) {
         said.push(`${L(at.id)}${PHASE[phase]}的${pl.name}多了：${types.map((t) => kindName(g, t)).join('、')}`);
       } else if (c.op === 'waves') {
         const pl = placeOf(at.spec, c.place); if (!pl) return { why: `${L(at.id)}没有叫「${c.place}」的地方` };
-        if (at.spec.waves) return { why: `${L(at.id)}已经有一处要守的地方了` };
         const waves = (c.waves || []).slice(0, 5).map((w) => (w || []).slice(0, 6));
         if (!waves.length || !waves.every((w) => w.length && w.every(kindOk))) return { why: '守城要写每一波来什么敌人（现有的种类）' };
+        // a level that has a place to hold already: the new waves take the old ones' place (SC.10: a game made with
+        // waves could not have them changed); the flag stays, so what waited on holding it (a bounty) still does
+        const was = at.spec.waves || null;
+        if (was) at.spec.pieces = at.spec.pieces.filter((p) => !(p.kind === 'foe' && p.wave));
         const spots = spotsNear(at.spec, phase, pl.at, Math.max(...waves.map((w) => w.length)), [7, 12]);
         if (spots.length < Math.max(...waves.map((w) => w.length))) return { why: `${pl.name}周围放不下一波敌人` };
-        const gold = Number.isInteger(c.gold) && c.gold >= 0 && c.gold <= 500 ? c.gold : 50;
-        at.spec.waves = { at: [pl.at[0], pl.at[2]], r: 12, gap: 4, gold, name: pl.name, phase, flag: `held:${at.id}` };
+        const gold = Number.isInteger(c.gold) && c.gold >= 0 && c.gold <= 500 ? c.gold : was?.gold ?? 50;
+        at.spec.waves = { ...(was || {}), at: [pl.at[0], pl.at[2]], r: was?.r || 12, gap: was?.gap || 4, gold, name: pl.name, phase, flag: was?.flag || `held:${at.id}` };
         waves.forEach((w, i) => w.forEach((t, j) => at.spec.pieces.push({ ground: true, kind: 'foe', id: uid(at.spec, `wave${i + 1}-${t}`), type: t, at: spots[j], yaw: 0, phase, wave: i + 1, watch: false })));
         added.waves.push(at.id);
         said.push(`${L(at.id)}${PHASE[phase]}要守住${pl.name}：敌人分 ${waves.length} 波来（${waves.map((w) => w.map((t) => kindName(g, t)).join('+')).join(' → ')}），守住得 ${gold} 金`);
@@ -253,7 +281,7 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"kind","id":"新种类编号或现有编号","base":"现有种类编号","name":"名字","hp":数,"speed":数,"dmg":伤害倍数,"notice":视野米数,"scale":个子倍数,"color":"#rrggbb"}
 {"op":"swap","level":"地方编号或all","from":"种类","to":"种类","phase":"day|night 可省"}
 {"op":"foes","level":"地方编号","place":"地方里的位置名","phase":"day|night","types":["种类",...]}
-{"op":"waves","level":"地方编号","place":"位置名","phase":"day|night","waves":[["种类",...],[...]],"gold":数}
+{"op":"waves","level":"地方编号","place":"位置名","phase":"day|night","waves":[["种类",...],[...]],"gold":数}  已经有守城的地方（游戏里的 waves）再写一次就是整个换掉：要多一波、换敌人，把每一波都写全
 {"op":"critters","id":"英文编号","name":"名字","level":"地方编号","places":["位置名",...],"phase":"day|night","n":只数,"color":"#rrggbb","bounty":{"who":"给悬赏的人的编号","n":只数,"gold":数}}
 {"op":"theme","levels":"all或[地方编号]","colors":{"sand":"#","grass":"#","rock":"#","low":"#","path":"#","stone":"#"},"sky":"#rrggbb","tint":"#rrggbb","weather":"snow"}
 {"op":"rename","level":"地方编号","place":"位置名，省略就是改地方本身的名字","name":"新名字"}
@@ -303,6 +331,7 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
     const problems = a.why ? [a.why] : check(R, name, a.game, a.added, seen);
     if (!problems.length) return { game: a.game, said: a.said, changes: out.changes, cannot, model: (out.said || []).map(String), added: a.added, solved: seen.solved };
     last = { problems, cannot };
+    onStep(`没过检查：${problems.slice(0, 2).join('；')}`);
     messages.push({ role: 'assistant', content: JSON.stringify(out) }, { role: 'user', content: againPrompt(problems) });
   }
   return { why: `改了 ${rounds + 1} 次都不行：${last.problems.slice(0, 2).join('；')}`, cannot: last.cannot };

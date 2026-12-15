@@ -20,7 +20,7 @@ test('unlock: act 1 plays through in order and opens the fortress; everything re
   const r = solved();
   assert.ok(r.done, r.stuck.join('\n'));
   for (const q of ['q-ledger', 'q-foreman', 'q-silver']) assert.equal(r.state.quests[q]?.state, 'done', q);
-  const take = idx(r.steps, /接下悬赏「偷出走私账本」/); const boat = idx(r.steps, /坐夜袭小船去夜里/);
+  const take = idx(r.steps, /接下悬赏「偷出走私账本」/); const boat = idx(r.steps, /坐夜袭小船，到夜里/);
   const box = idx(r.steps, /打开箱子 ledger-box/); const turnIn = idx(r.steps, /把悬赏「偷出走私账本」交给/);
   const foreman = idx(r.steps, /打倒 foreman/); const fort = idx(r.steps, /从礁石要塞去/);
   assert.ok(take >= 0 && take < boat && boat < box && box < turnIn, r.steps.join('\n'));
