@@ -296,12 +296,12 @@ export const CONFIG = {
   store: { kinds: 'foeKinds', piece: 'foe', skip: ['dummy'] },
   note: (e, ctx) => [e.now.critter ? '能捉' : '', !FOES[e.id] ? `从${FOES[e.obj.base]?.name || e.obj.base}改来` : '', e.now.boss ? '头目' : ''].filter(Boolean).join('，'),
   fields: [
-    { k: 'name', name: '名字', type: 'text', max: 12 },
-    { k: 'hp', name: '血', type: 'number', min: 1, max: 400, step: 1, int: true },
-    { k: 'speed', name: '速度', type: 'number', min: 0, max: 9, step: 0.2, unit: ' 米/秒' },
-    { k: 'notice', name: '看得见', type: 'number', min: 2, max: 40, step: 1, unit: ' 米', if: (e) => !e.now.rooted },
+    { k: 'name', name: '名字', type: 'text', max: 12, people: true },
+    { k: 'hp', name: '血', type: 'number', min: 1, max: 400, step: 1, int: true, people: true, about: '打倒它要打掉的血；主角的刀一下 2～3 点' },
+    { k: 'speed', name: '速度', type: 'number', min: 0, max: 9, step: 0.2, unit: ' 米/秒', people: true, about: '走动、追人的速度；主角走 2.2、跑 5.5、冲刺 8 米/秒' },
+    { k: 'notice', name: '看得见', type: 'number', min: 2, max: 40, step: 1, unit: ' 米', about: '离主角多远开始发现他；越大越难绕开或偷袭', if: (e) => !e.now.rooted },
     {
-      k: 'dmg', name: '伤害倍数', type: 'number', min: 0.1, max: 4, step: 0.1, unit: '×', if: (e) => !!(e.base.attacks || e.base.shot),
+      k: 'dmg', name: '伤害倍数', type: 'number', min: 0.1, max: 4, step: 0.1, unit: '×', people: true, about: '它每次出手的伤害乘这个数（近战和射击一起）', if: (e) => !!(e.base.attacks || e.base.shot),
       get: (e) => blowOf(e.now.attacks?.[0], e.base.attacks?.[0]) ?? blowOf(e.now.shot, e.base.shot) ?? 1,
       set: (e, v) => {
         const k = e.write(); const b = e.base;
@@ -309,10 +309,10 @@ export const CONFIG = {
         if (b.shot) k.shot = { ...b.shot, dmg: +(b.shot.dmg * v).toFixed(2) };
       },
     },
-    { k: 'scale', name: '个子', type: 'number', min: 0.3, max: 2.5, step: 0.05, unit: '×', get: (e) => e.now.scale ?? 1 },
-    { k: 'flee', name: '离多远就跑', type: 'number', min: 2, max: 20, step: 1, unit: ' 米', if: (e) => !!e.now.critter },
-    { k: 'dazed', name: '晕多久', type: 'number', min: 1, max: 20, step: 1, unit: ' 秒', if: (e) => !!e.now.critter },
-    { k: 'color', name: '颜色', type: 'color', get: (e) => e.obj.look?.color || '', set: (e, v) => { const k = e.write(); k.look = { ...(k.look || {}), color: v }; } },
+    { k: 'scale', name: '个子', type: 'number', min: 0.3, max: 2.5, step: 0.05, unit: '×', about: '看起来多大（倍数）', get: (e) => e.now.scale ?? 1 },
+    { k: 'flee', name: '离多远就跑', type: 'number', min: 2, max: 20, step: 1, unit: ' 米', about: '能捉的小动物：主角走到多近它就逃', if: (e) => !!e.now.critter },
+    { k: 'dazed', name: '晕多久', type: 'number', min: 1, max: 20, step: 1, unit: ' 秒', about: '能捉的小动物被打晕后多久醒，按 F 捉要赶在这之前', if: (e) => !!e.now.critter },
+    { k: 'color', name: '颜色', type: 'color', about: '身上的颜色，空着是底座的', get: (e) => e.obj.look?.color || '', set: (e, v) => { const k = e.write(); k.look = { ...(k.look || {}), color: v }; } },
   ],
 };
 

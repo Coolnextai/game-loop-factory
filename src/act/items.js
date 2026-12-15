@@ -26,9 +26,9 @@ export const CONFIG = {
   store: { list: 'items' },
   note: (e) => KIND_NAMES[e.now.kind] || e.now.kind,
   fields: [
-    { k: 'name', name: '名字', type: 'text', max: 12 },
-    { k: 'value', name: '价格', type: 'number', min: 0, max: 9999, step: 1, int: true, unit: ' 金', get: (e) => e.now.value ?? 0 },
-    { k: 'stack', name: '一格叠几个', type: 'number', min: 1, max: 99, step: 1, int: true, get: (e) => e.now.stack ?? 1, if: (e) => e.now.kind !== 'gear' },
+    { k: 'name', name: '名字', type: 'text', max: 12, people: true },
+    { k: 'value', name: '价格', type: 'number', min: 0, max: 9999, step: 1, int: true, unit: ' 金', people: true, about: '商人按这个价卖，收购按它打折；0 是不卖不收', get: (e) => e.now.value ?? 0 },
+    { k: 'stack', name: '一格叠几个', type: 'number', min: 1, max: 99, step: 1, int: true, about: '背包一格能叠几个', get: (e) => e.now.stack ?? 1, if: (e) => e.now.kind !== 'gear' },
   ],
 };
 

@@ -18,9 +18,9 @@ export const CONFIG = {
   store: { levelList: 'loot' },
   note: (e, ctx) => ctx.label(e.lv),
   fields: [
-    { k: 'rolls', name: '一次掉几样', type: 'number', min: 1, max: 6, step: 1, int: true, unit: ' 次', get: (e) => e.now.rolls ?? 1 },
+    { k: 'rolls', name: '一次掉几样', type: 'number', min: 1, max: 6, step: 1, int: true, unit: ' 次', about: '这张表一次抽几样', get: (e) => e.now.rolls ?? 1 },
     {
-      k: 'w', name: '权重', type: 'counts', min: 1, max: 20,
+      k: 'w', name: '权重', type: 'counts', min: 1, max: 20, about: '每一条被抽中的权重，越大越容易出',
       get: (e) => Object.fromEntries((e.now.entries || []).map((x, i) => [String(i), x.w ?? 1])),
       label: (e, key, ctx) => { const x = e.now.entries?.[+key] || {}; return x.item ? `${ctx.nameOf('item', x.item)}${x.n ? ` ×${[].concat(x.n).join('～')}` : ''}` : x.gold ? `钱 ${[].concat(x.gold).join('～')}` : x.table ? `另一张表 ${x.table}` : '什么也不掉'; },
       set: (e, v, ctx, key) => { e.write().entries[+key].w = v; },

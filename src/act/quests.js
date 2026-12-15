@@ -23,14 +23,14 @@ export const CONFIG = {
   store: { list: 'quests' },
   note: (e, ctx) => { const g = e.now.goal || {}; return g.has ? `带回 ${ctx.nameOf('item', g.has)}` : g.count?.startsWith('foe-down:') ? `打倒${ctx.nameOf('foe', g.count.slice(9))}` : g.count ? `做到 ${g.count}` : ''; },
   fields: [
-    { k: 'name', name: '名字', type: 'text', max: 16 },
+    { k: 'name', name: '名字', type: 'text', max: 16, people: true },
     {
-      k: 'n', name: '要几个', type: 'number', min: 1, max: 50, step: 1, int: true, if: (e) => e.now.goal?.has != null && e.now.goal?.n != null,
+      k: 'n', name: '要几个', type: 'number', min: 1, max: 50, step: 1, int: true, about: '“带回来几个”的悬赏要几个，交的时候收走同样多', if: (e) => e.now.goal?.has != null && e.now.goal?.n != null,
       get: (e) => e.now.goal.n,
       set: (e, v) => { const q = e.write(); const take = (q.reward || []).find((r) => r.take && r.take === q.goal.has); q.goal.n = v; if (take) take.n = v; },
     },
     {
-      k: 'gold', name: '赏金', type: 'number', min: 0, max: 5000, step: 5, int: true, unit: ' 金',
+      k: 'gold', name: '赏金', type: 'number', min: 0, max: 5000, step: 5, int: true, unit: ' 金', people: true, about: '完成后给的钱',
       get: (e) => earnOf(e.now)?.earn ?? 0,
       set: (e, v) => { const q = e.write(); const r = earnOf(q); if (r) r.earn = v; else (q.reward ||= []).push({ earn: v }); },
     },

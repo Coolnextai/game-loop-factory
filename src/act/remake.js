@@ -2,7 +2,7 @@
 // the chat is sent to the model with what the game has (its places, foes, items, bounties, by name); the
 // model answers with changes over four layers, and what it cannot do yet:
 //   numbers      { op: 'kind', id, ...hp/speed/dmg/notice }      a kind of foe made weaker or stronger
-//                { op: 'price', item, value }
+//                { op: 'price', item, value }  (old saves; the model is now taught set instead, SU.13)
 //   mechanics    { op: 'kind', id, base, name, scale, color, ... } a new kind of foe from an old one's parts
 //                { op: 'swap', level, from, to }                  every foe of one kind there is of another
 //   play         { op: 'waves', level, place, phase, waves: [[kinds], ...], gold }   hold a place (mods/waves.js)
@@ -10,7 +10,8 @@
 //                { op: 'foes', level, place, phase?, types }      more foes somewhere
 //   world        { op: 'theme', levels, colors?, sky?, tint?, weather? }  the ground's colours, sky, snow (view.js)
 //                { op: 'rename', level, place?, name }            a place or a level called something else
-//   any component's value, from what it declares (config.js, SU.12: the studio's 改数据 page, by hand):
+//   any component's value, from what it declares (config.js, SU.12; the model is told every one of them, what it
+//   means and what it is now, by aiContext, SU.13 — the studio's page has only the ones opened to people):
 //                { op: 'set', of, id, k, key?, v }                one value of one entry (a kind of foe's speed,
 //                                                                 a merchant's stock of rum, a module's number)
 // Then, before anything is kept, the changed game is checked (every name right, every level builds) and
@@ -22,7 +23,7 @@ import { checkQuests } from './quests.js';
 import { buildLevel, spotsNear } from './level.js';
 import { solveGame } from './unlock.js';
 import { writeEdits } from './edit.js';
-import { contextOf, setValue, checksOf } from './config.js';
+import { contextOf, setValue, checksOf, aiContext } from './config.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const PHASES = ['day', 'night'];
@@ -247,7 +248,7 @@ export function check(R, name, game, added = { foes: [], critters: [], waves: []
 // ------------------------------------------------------------ asking the model
 
 export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，你把它变成对游戏的改动。游戏的内容（地方、敌人种类、物品、悬赏）在用户消息里，只能用里面有的名字和编号。
-能改四层：数值（敌人的血/速度/伤害倍数/视野，价格）、机制（新的敌人种类，从现有种类改出来；把一种敌人换成另一种）、玩法组合（守城：一处地方分几波来敌人；捉精灵：会跑的小生物，打晕了按 F 捉；在某处加敌人）、世界（地面颜色、天色、下雪，地方改名）。
+能改四层：数值和样子（用户消息里“能配的东西”列的每一样：敌人种类、东西、悬赏、掉落表、商人、各地的敌人、人物的动作、装备的样子、每个玩法的数，写着是什么、范围、现在是多少）、机制（新的敌人种类，从现有种类改出来；把一种敌人换成另一种）、玩法组合（守城：一处地方分几波来敌人；捉精灵：会跑的小生物，打晕了按 F 捉；在某处加敌人）、世界（地面颜色、天色、下雪，地方改名）。
 改动的写法（只能用这些）：
 {"op":"kind","id":"新种类编号或现有编号","base":"现有种类编号","name":"名字","hp":数,"speed":数,"dmg":伤害倍数,"notice":视野米数,"scale":个子倍数,"color":"#rrggbb"}
 {"op":"swap","level":"地方编号或all","from":"种类","to":"种类","phase":"day|night 可省"}
@@ -256,11 +257,11 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"critters","id":"英文编号","name":"名字","level":"地方编号","places":["位置名",...],"phase":"day|night","n":只数,"color":"#rrggbb","bounty":{"who":"给悬赏的人的编号","n":只数,"gold":数}}
 {"op":"theme","levels":"all或[地方编号]","colors":{"sand":"#","grass":"#","rock":"#","low":"#","path":"#","stone":"#"},"sky":"#rrggbb","tint":"#rrggbb","weather":"snow"}
 {"op":"rename","level":"地方编号","place":"位置名，省略就是改地方本身的名字","name":"新名字"}
-price：{"op":"price","item":"物品编号","value":整数}
-规则：从玩家想要的感觉出发，往往要几层一起改（比如“夜里改成守城”= 夜里在镇上一处地方分三波来敌人，最后一波强一些，守住有赏）。不要拿掉已有的东西，游戏要还能通关。做不出来的（比如新的建筑、新的动作、新的天气）写进 cannot，不要硬凑。
+{"op":"set","of":"组件","id":"条目编号","k":"字段","v":新值}  改“能配的东西”里的任何一样；“每样几个”的字段加 "key":"那一样的编号"（比如商人上架、某处加几个某种敌人）
+规则：从玩家想要的感觉出发，往往要几层一起改（比如“夜里改成守城”= 夜里在镇上一处地方分三波来敌人，最后一波强一些，守住有赏）。改数值、名字、颜色、动作片段、装备样子都用 set，值照“能配的东西”里写的范围和意思来定，想清楚改了对玩家有什么影响。不要拿掉已有的东西，游戏要还能通关。做不出来的（比如新的建筑、动作库里没有的动作、新的天气）写进 cannot，不要硬凑。
 只回一个 JSON：{"said":["给玩家看的一句话改了什么",...],"changes":[...],"cannot":["做不出来的，一句话一条"]}`;
 
-export const firstPrompt = (name, game, text) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n玩家说：「${text}」`;
+export const firstPrompt = (name, game, text) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${aiContext(name, game)}\n\n玩家说：「${text}」`;
 export const againPrompt = (problems) => `这样改不行，游戏检查出来：\n- ${problems.join('\n- ')}\n换个改法，再回一个完整的 JSON。`;
 
 export const API = 'https://api.deepseek.com/chat/completions';

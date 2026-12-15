@@ -305,7 +305,7 @@ export const CONFIG = {
   id: 'place', name: '各地的敌人', about: '每个地方（白天、夜里各算一处，一直都在的算一处）每种敌人有几个。加的放在同种敌人旁边的空地上，改成 0 就没有了；也能加一种这里还没有的。',
   store: { places: true },
   fields: [{
-    k: 'foes', name: '敌人', type: 'counts', of: 'foe', min: 0, max: 30, addIf: (k) => !k.critter,
+    k: 'foes', name: '敌人', type: 'counts', of: 'foe', min: 0, max: 30, about: '这处每种敌人几个；加的站在同种敌人旁边的空地上，0 是拿掉', addIf: (k) => !k.critter,
     get: (e) => { const n = {}; for (const p of e.spec.pieces || []) if (plain(p) && (p.phase || null) === e.phase) n[p.type] = (n[p.type] || 0) + 1; return n; },
     set: (e, v, ctx, type) => {
       const spec = e.spec; const here = (p) => plain(p) && p.type === type && (p.phase || null) === e.phase;

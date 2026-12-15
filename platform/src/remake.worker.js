@@ -18,7 +18,7 @@
 //   ← { id, done: { said, save, project, config } | { why } }
 import R from '@dimforge/rapier3d-compat';
 import { gameOf, remakeAndKeep, keepChanges, apply, ask } from '../../src/act/remake.js';
-import { configOf } from '../../src/act/config.js';
+import { configOf, aiContext } from '../../src/act/config.js';
 import { projectOf, triedGame } from './project.js';
 import { entryOf } from './entries.js';
 
@@ -51,7 +51,7 @@ async function run(m, step) {
   }
   const history = m.edits?.history || [];
   const base = m.edits?.game || (await startGame(entry)).game;
-  if (m.type === 'config') return { config: configOf(entry.level, base) };
+  if (m.type === 'config') return { config: configOf(entry.level, base), ai: aiContext(entry.level, base) };
   if (m.type === 'dry') { const a = apply(entry.level, base, m.changes); return a.why ? { why: a.why } : { said: a.said }; }
   const store = memStore();
   if (m.type === 'keep') {

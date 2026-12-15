@@ -19,6 +19,7 @@ const HELP = `glf — 玩法工坊（Game Loop Factory）
   act check [--out 目录]                  改完白模后跑一遍：测试、能力表、打包、手机和桌面上的页面检查、姿势侧视图
   act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
   act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏（模型改四层：数值、机制、玩法、世界），改前用求解器验证能通关；要 DEEPSEEK_API_KEY
+  act config [--level harbor] [--game 文件]   这一局能配什么、是什么意思、现在是多少，写成给 AI 读的说明（聊天改游戏的模型读的就是它）；--game 读 act remake --out 写出的改过的游戏
   act feel '<JSON>'                       把手感面板"复制数值"得到的 JSON 写成默认值
 
   看现状的其他命令（不在 glf 里）:
@@ -82,6 +83,15 @@ async function act(args) {
     if (r.cannot?.length) process.stdout.write(`还做不出来：\n${r.cannot.map((l) => `- ${l}`).join('\n')}\n`);
     if (!r.why && args.out) { await fs.writeFile(path.resolve(args.out), JSON.stringify({ text, changes: r.changes, game: r.game }, null, 1)); process.stdout.write(`改过的游戏写在 ${args.out}\n`); }
     process.exitCode = r.why ? 1 : 0;
+    return;
+  }
+  if (sub === 'config') {
+    const { gameOf } = await import('../src/act/remake.js');
+    const { aiContext } = await import('../src/act/config.js');
+    const dir = new URL('../src/act/levels/', import.meta.url);
+    const name = args.level || 'harbor';
+    const game = args.game ? JSON.parse(readFileSync(path.resolve(args.game), 'utf8')).game : await gameOf(name, async (n) => JSON.parse(readFileSync(new URL(`${n}.json`, dir), 'utf8')));
+    process.stdout.write(`${aiContext(name, game)}\n`);
     return;
   }
   if (sub === 'feel') {

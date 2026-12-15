@@ -124,13 +124,15 @@ export function bodiesOf(own = null, list = BODIES) {
 // one of the pack's clips (a field of type clip: the studio plays it on a figure as it is picked). A four-legged
 // body is drawn by code and has nothing to swap. The clip names come from the pack (anim/names.js, ctx.clips).
 const clipName = (v) => (typeof v === 'string' ? v : v?.standin);
+// what people get to swap themselves (SU.13): the three every player sees all the time; the rest is the AI's
+const PEOPLE_STATES = ['idle', 'walk', 'run'];
 export const CONFIG = {
   id: 'body', name: '人物的动作', base: 'bodies', defaults: BODIES,
-  about: '每种人物做每件事时放哪段动作。从动作库里换一段，右边的小人当场做给你看；进游戏主角、敌人、镇上的人都照这张表动。四条腿的是程序画的，没有片段可换。',
+  about: '每种人物做每件事时放哪段动作片段，主角、敌人、镇上的人都照这张表动；四条腿的是程序画的，没有片段可换。',
   store: { kinds: 'bodies', all: true, plain: true },
   note: (e) => `${e.base.frame === 'quad' ? '四条腿' : '两条腿'}${e.base.model ? '' : '，白模'}`,
   fields: FRAMES.biped.filter((k) => k !== 'swing').map((k) => ({
-    k, name: STATE_NAMES[k] || k, type: 'clip',
+    k, name: STATE_NAMES[k] || k, type: 'clip', people: PEOPLE_STATES.includes(k), about: '这件事放的片段',
     if: (e) => e.base.frame === 'biped' && e.base.states[k] !== 'proc',
     get: (e) => clipName(e.obj.states?.[k] ?? e.base.states[k]),
     set: (e, v) => { const b = e.write(); b.states = { ...(b.states || {}), [k]: v }; },

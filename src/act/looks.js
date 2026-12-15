@@ -96,15 +96,15 @@ export function checkLooks(items = [], weapons = {}, looks = LOOKS, sockets = SO
 const SOCKET_NAMES = [{ id: 'back', name: '背上' }, { id: 'hip', name: '腰上' }, { id: 'chest', name: '胸前' }];
 export const CONFIG = {
   id: 'look', name: '装备的样子', base: 'looks', defaults: LOOKS,
-  about: '武器和衣服穿在身上什么样：几块方块各多大、在哪、什么颜色；武器收起来挂背上还是腰上。右边的小人拿着、收着给你看；进游戏主角穿上就是这样。',
+  about: '武器和衣服穿在身上什么样：几块方块各多大、在哪、什么颜色；武器收起来挂背上还是腰上。主角穿上就是这样。',
   store: { kinds: 'looks', all: true, plain: true },
   note: (e) => (e.base.socket === 'hand' ? '拿在手里' : `挂在${SOCKET_NAMES.find((x) => x.id === e.now.socket)?.name || e.now.socket}`),
   fields: [
-    { k: 'name', name: '名字', type: 'text', max: 10 },
-    { k: 'sheath', name: '收起来挂', type: 'choice', options: SOCKET_NAMES.slice(0, 2), if: (e) => e.base.socket === 'hand' },
-    { k: 'socket', name: '挂在', type: 'choice', options: SOCKET_NAMES, if: (e) => e.base.socket !== 'hand' },
-    { k: 'grip2', name: '左手握在', type: 'number', min: 0.1, max: 1.5, step: 0.05, unit: ' 米', if: (e) => !!e.base.grip2 },
-    { k: 'parts', name: '方块', type: 'boxes', min: 0.005, max: 3, reach: 3, most: 12 },
+    { k: 'name', name: '名字', type: 'text', max: 10, people: true },
+    { k: 'sheath', name: '收起来挂', type: 'choice', options: SOCKET_NAMES.slice(0, 2), people: true, about: '武器收起来挂在哪', if: (e) => e.base.socket === 'hand' },
+    { k: 'socket', name: '挂在', type: 'choice', options: SOCKET_NAMES, about: '这件装备穿在哪', if: (e) => e.base.socket !== 'hand' },
+    { k: 'grip2', name: '左手握在', type: 'number', min: 0.1, max: 1.5, step: 0.05, unit: ' 米', about: '长兵器左手握在离右手多远', if: (e) => !!e.base.grip2 },
+    { k: 'parts', name: '方块', type: 'boxes', min: 0.005, max: 3, reach: 3, most: 12, about: '几块方块拼成的样子：size 长宽高、at 离挂点的位置（米；武器的 y 是沿着刀身向前），color 颜色' },
   ],
   // what the studio's preview needs to draw an entry (act/preview.html): the whole look, the draft laid over it
   view: (e) => ({ kind: 'look', look: { id: e.id, name: e.now.name, socket: e.now.socket, sheath: e.now.sheath, grip2: e.now.grip2, parts: e.now.parts } }),

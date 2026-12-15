@@ -150,7 +150,7 @@ function addable(f, e, ctx) {
     .map((x) => ({ id: x.id, name: x.name }));
 }
 // a field as the page sees it: no code, only what to draw
-const schema = (f) => Object.fromEntries(Object.entries({ k: f.k, name: f.name, type: f.type, min: f.min, max: f.max, step: f.step ?? (f.type === 'number' ? 1 : undefined), unit: f.unit, int: f.int, of: f.of, about: f.about, options: f.options, reach: f.reach, most: f.most }).filter(([, v]) => v !== undefined));
+const schema = (f, e0) => Object.fromEntries(Object.entries({ k: f.k, name: f.name, type: f.type, min: f.min, max: f.max, step: f.step ?? (f.type === 'number' ? 1 : undefined), unit: f.unit, int: f.int, of: f.of, about: f.about, options: f.options, reach: f.reach, most: f.most, people: f.people ? true : undefined }).filter(([, v]) => v !== undefined));
 
 /**
  * What can be set in this game, from every component's declaration: [{ id, name, about, base, module, fields,
@@ -179,6 +179,66 @@ export function configOf(name, game, opts = {}) {
     const sources = c.fields.some((f) => f.type === 'clip') ? { clips: CLIPS } : undefined;
     return { id: c.id, name: c.name, about: c.about || '', base: c.base || null, module: !!c.module, fields: c.fields.map(schema), entries, ...(sources ? { sources } : {}) };
   }).filter(Boolean);
+}
+
+// ------------------------------------------------------------ the same, for an AI to read (SU.13)
+
+// The user, 12-15: "配置大部分作用还是需要作为优质上下文给其他ai去获取信息并能够合理修改，而对于人来说则是放开应该放开的".
+// What a game can be set to, written out for a model: each component, what it is, each field's meaning, kind and
+// range, and this game's values (where they differ from the base, the base's too). remake.js puts it in the
+// chat's prompt; `glf act config <game>` prints it for any other AI. A field with people: true is also on the
+// studio's page; the rest is only here.
+const unitOf = (f) => (f.unit || '').trim();
+function kindText(f, ctx) {
+  if (f.type === 'number') return `数 ${f.min}～${f.max}${unitOf(f) ? ` ${unitOf(f)}` : ''}${f.int ? '，整数' : ''}`;
+  if (f.type === 'counts') return `每样几个（${f.min}～${f.max}，整数），key 是${f.of ? `「${ctx.comp(f.of)?.name || f.of}」的编号` : '这一条里的编号'}`;
+  if (f.type === 'text') return `字，最多 ${f.max || 16} 个`;
+  if (f.type === 'color') return '颜色 #rrggbb';
+  if (f.type === 'choice') return `只能是 ${f.options.map((o) => `${o.id}（${o.name}）`).join(' / ')}`;
+  if (f.type === 'clip') return '动作库里的片段名（见最后的动作库）';
+  if (f.type === 'boxes') return `[{"size":[x,y,z],"at":[x,y,z],"color":"#rrggbb"}]，1～${f.most || 12} 块，长宽高 ${f.min ?? 0.005}～${f.max ?? 3} 米，离挂点不超过 ${f.reach ?? 3} 米`;
+  return f.type;
+}
+function valueText(f, v, e, ctx) {
+  if (v == null || v === '') return '原样';
+  if (f.type === 'counts') return Object.entries(v).map(([key, n]) => { const nm = keyName(f, e, ctx, key); return `${key}${nm !== key ? `（${nm}）` : ''} ${n}`; }).join('、') || '没有';
+  if (f.type === 'boxes') return JSON.stringify(v.map((b) => ({ size: b.size.map(r2), at: b.at.map(r2), color: b.color })));
+  if (f.type === 'number') return `${r2(v)}`;
+  return String(v);
+}
+/** This game's configuration as text for a model: what can be set, what it means, what it is now. */
+export function aiContext(name, game, opts = {}) {
+  const ctx = contextOf(name, game, opts);
+  const out = ['能配的东西：每样都用 {"op":"set","of":组件,"id":条目,"k":字段,"v":新值} 改（“每样几个”的字段要加 "key":那一样的编号）。只改这一局；值要在范围里，越界会被退回。'];
+  let clips = false;
+  for (const c of ctx.components) {
+    const st = storeOf(c, ctx);
+    const es = st.ids().map((id) => entry(c, ctx, id)).filter(Boolean).map((e) => ({ e, fs: c.fields.filter((f) => shown(f, e, ctx)) })).filter((x) => x.fs.length);
+    if (!es.length) continue;
+    const used = c.fields.filter((f) => es.some((x) => x.fs.includes(f)));
+    if (used.some((f) => f.type === 'clip')) clips = true;
+    out.push('', `## ${c.id}：${c.name}。${c.about || ''}`);
+    // fields that read the same (a body's states: each a clip) are said once
+    const said = [];
+    for (const f of used) {
+      const how = `${kindText(f, ctx)}${f.about ? `；${f.about}` : ''}`;
+      const same = said.find((x) => x.how === how);
+      if (same) same.ks.push(`${f.k} ${f.name}`); else said.push({ how, ks: [`${f.k} ${f.name}`] });
+    }
+    out.push(`字段：${said.map((x) => `${x.ks.join('、')}（${x.how}）`).join('；')}`);
+    for (const { e, fs } of es) {
+      const vals = fs.filter((f) => { const v = valueOf(f, e, ctx); return v != null && v !== ''; }).map((f) => {
+        const v = valueOf(f, e, ctx);
+        const b = c.defaults && f.type !== 'counts' ? valueOf(f, { ...e, obj: {}, now: e.base }, ctx) : undefined;
+        const diff = b !== undefined && JSON.stringify(r2(b)) !== JSON.stringify(r2(v)) ? `（底座 ${valueText(f, b, e, ctx)}）` : '';
+        return `${f.k}=${valueText(f, v, e, ctx)}${diff}`;
+      });
+      const note = c.note?.(e, ctx);
+      out.push(`- ${e.id}${e.name !== e.id ? `（${e.name}）` : ''}${note ? `［${note}］` : ''}：${vals.join('；')}`);
+    }
+  }
+  if (clips) out.push('', `动作库（片段名 秒数）：${Object.entries(CLIPS).map(([k, d]) => `${k} ${r2(d)}`).join('、')}`);
+  return out.join('\n');
 }
 
 // ------------------------------------------------------------ the one change: set a value

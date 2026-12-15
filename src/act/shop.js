@@ -18,15 +18,15 @@ export const CONFIG = {
   note: (e, ctx) => ctx.label(e.lv),
   fields: [
     {
-      k: 'stock', name: '货', type: 'counts', of: 'item', min: 0, max: 99, addIf: (it) => it.kind !== 'quest',
+      k: 'stock', name: '货', type: 'counts', of: 'item', min: 0, max: 99, people: true, about: '每样东西有几个，0 是不卖；能上架“东西”里有的新东西', addIf: (it) => it.kind !== 'quest',
       get: (e) => Object.fromEntries((e.now.stock || []).map((x) => [x.item, x.n ?? 1])),
       set: (e, v, ctx, key) => {
         const s = e.write(); const stock = (s.stock ||= []); const row = stock.find((x) => x.item === key);
         if (!v) stock.splice(stock.indexOf(row), 1); else if (row) row.n = v; else stock.push({ item: key, n: v });
       },
     },
-    { k: 'buy', name: '卖价', type: 'number', min: 0.2, max: 5, step: 0.1, unit: '×' },
-    { k: 'sell', name: '收购价', type: 'number', min: 0, max: 1, step: 0.05, unit: '×' },
+    { k: 'buy', name: '卖价', type: 'number', min: 0.2, max: 5, step: 0.1, unit: '×', about: '卖给主角的价 = 东西的价格 × 它' },
+    { k: 'sell', name: '收购价', type: 'number', min: 0, max: 1, step: 0.05, unit: '×', about: '收主角的货的价 = 东西的价格 × 它' },
   ],
 };
 

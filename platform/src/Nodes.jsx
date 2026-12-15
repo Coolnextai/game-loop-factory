@@ -21,7 +21,8 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
   const loopShort = (l) => l.name.split('：')[1] || l.name;
   // what of the game can be set: its components' own word (config.js, SU.12); a component opens on the 配置 page
   const cfg = p.chat && p.configs ? p.configs : null;
-  const canSet = (id) => !!cfg?.some((c) => c.id === id);
+  // only what is opened to people (SU.13); the rest is set by saying it in the chat
+  const canSet = (id) => !!cfg?.some((c) => c.id === id && c.people);
   return {
     wish: (
       <div className="box">
@@ -79,11 +80,19 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
         <Title icon={<Database />} name="数据" sub="地方、敌人、人物、东西、悬赏都是数据" onOpen={p.chat ? () => go('data') : null} openLabel="配置" />
         <div className="tiles">
           {cfg ? cfg.filter((c) => !c.module).map((c) => (
-            <button type="button" key={c.id} className="tile" onClick={() => go('data', c.id)}>
-              <span className="n"><b>{c.n}</b>条</span>
-              <span className="what">{c.name}</span>
-              <small>{c.some.join('、') || '—'}</small>
-            </button>
+            c.people ? (
+              <button type="button" key={c.id} className="tile" onClick={() => go('data', c.id)}>
+                <span className="n"><b>{c.n}</b>条</span>
+                <span className="what">{c.name}</span>
+                <small>{c.some.join('、') || '—'}</small>
+              </button>
+            ) : (
+              <div key={c.id} className="tile quiet" title="细节交给 AI：在左边说一句话改">
+                <span className="n"><b>{c.n}</b>条</span>
+                <span className="what">{c.name}</span>
+                <small>{c.some.join('、') || '—'}</small>
+              </div>
+            )
           )) : [
             ['地方', da.places, '个'],
             ['敌人', da.foes, '种'],

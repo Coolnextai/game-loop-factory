@@ -10,6 +10,10 @@
 // SU.7: a field may be a clip of the animation pack (picked from the list) or a look's boxes (each one's size, place
 // and colour); a component with either shows a 3D preview beside it (act/preview.html, the game's own figure), which
 // plays the clip or wears the look as the draft has it, before anything is kept.
+// SU.13 (the user, 12-15: the configuration is mostly context for an AI; for people, open what should be open): a
+// field shows here only if its component opened it to people (people: true); everything else is the AI's, set by
+// saying it in the chat. What differs from the base, whoever changed it, is listed on top with a way back; what the
+// AI reads (config.js aiContext) can be looked at, folded away at the bottom.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CircleAlert, Columns2, LoaderCircle, Minus, Play, Plus, Puzzle, RotateCcw, Save, Trash2, Undo2, X } from 'lucide-react';
 import { Btn } from './ui.jsx';
@@ -24,7 +28,8 @@ const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const SHOWN = new Set(['clip', 'boxes']); // the field types the 3D preview draws
 
 export function DataPage({ p, chat, at, go }) {
-  const [config, setConfig] = useState(null);
+  const [full, setConfig] = useState(null); // every component and field, as the AI sees them
+  const [ai, setAi] = useState('');
   const [failed, setFailed] = useState(null);
   const [tab, setTab] = useState(at || '');
   const [draft, setDraft] = useState(() => new Map());
@@ -38,7 +43,7 @@ export function DataPage({ p, chat, at, go }) {
   useEffect(() => {
     if (!p.chat) return undefined;
     let live = true; setFailed(null);
-    configFor(p).then((r) => { if (!live) return; if (r.config) setConfig(r.config); else setFailed(r.why || '读不到'); });
+    configFor(p).then((r) => { if (!live) return; if (r.config) { setConfig(r.config); setAi(r.ai || ''); } else setFailed(r.why || '读不到'); });
     return () => { live = false; };
   }, [p.id, p.chat, chat.history.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const changes = useMemo(() => [...draft.values()].map((d) => d.ch), [draft]);
@@ -58,13 +63,14 @@ export function DataPage({ p, chat, at, go }) {
   }), []);
   const save = async () => {
     const r = await chat.keep(changes, `手改 ${changes.length} 处`);
-    if (!r.why) { setDraft(new Map()); setKept(r.said); if (r.config) setConfig(r.config); } else setRefused(r.why);
+    if (!r.why) { setDraft(new Map()); setKept(r.said); } else setRefused(r.why);
   };
 
   const page = (body) => <div className="scroll"><div className="page"><h1>配置</h1><div className="empty">{body}</div></div></div>;
   if (!p.chat) return page(`「${p.name}」还不能在这里配：现在能配的是营地类的游戏（海盗岛、营地和它们的单独玩）。`);
   if (failed) return page(`配置没读到：${failed}`);
-  if (!config) return page(<><LoaderCircle className="spin" /> 读取这个游戏用到的组件…</>);
+  if (!full) return page(<><LoaderCircle className="spin" /> 读取这个游戏用到的组件…</>);
+  const config = forPeople(full);
   const C = config.find((x) => x.id === tab) || config[0];
   const mine = (id) => [...draft.values()].filter((d) => d.of === id).length;
   const groups = [['内容', config.filter((c) => !c.module)], ['玩法模块', config.filter((c) => c.module)]].filter(([, xs]) => xs.length);
@@ -73,8 +79,9 @@ export function DataPage({ p, chat, at, go }) {
       <div className="page wide datapage">
         <header className="pagehead">
           <h1>配置</h1>
-          <p className="lead">「{p.name}」用到的组件，每样能配什么是组件自己说的，这一页照着画（新加一种组件或一个玩法，它说了能配什么，这里就有）。点 − / + 或者直接填，改过的标出原来的值，点 <RotateCcw className="inl" /> 还原；标着“底座”的是这一局改过、和底座不一样的。几处改完一起点“检查并保存”：和说一句话改是同一条路，先证明还打得完才存，能撤回、能和改之前并排玩。只改这一局。</p>
+          <p className="lead">这里只放开常要亲手调的几样：敌人多硬、多快、多疼，东西的价钱，悬赏，商人卖什么，站、走、跑的动作，武器叫什么、收起来挂哪。别的细节（看得见多远、掉落、哪里站几个敌人、武器的方块、每个玩法的数……）写成说明交给 AI：在左边说一句你想要的感觉，它照说明改，先证明还打得完才存。</p>
         </header>
+        <Differs full={full} draft={draft} set={set} busy={chat.busy} />
         <div className="basegrid">
           <nav className="baselists" aria-label="组件">
             {groups.map(([g, xs]) => (
@@ -95,14 +102,20 @@ export function DataPage({ p, chat, at, go }) {
           <section className="baselist">
             <div className="basehead"><h2>{C.module && <Puzzle />}{C.name}{!C.module && <small>{C.entries.length} 条</small>}</h2></div>
             <p className="about">{C.about}</p>
-            {C.fields.some((f) => SHOWN.has(f.type)) ? (
+            {C.fields.some((f) => SHOWN.has(f.type)) || C.entries.some((e) => e.view) ? (
               <div className="cfgshow">
-                <Component c={C} draft={draft} set={set} busy={chat.busy} focus={focus} setFocus={setFocus} />
+                <Component c={C} draft={draft} set={set} busy={chat.busy} focus={focus} setFocus={setFocus} cards />
                 <Preview c={C} draft={draft} focus={focus} />
               </div>
             ) : <Component c={C} draft={draft} set={set} busy={chat.busy} />}
           </section>
         </div>
+        {ai && (
+          <details className="aitext">
+            <summary>AI 读到的说明（{ai.length} 字）：组件自己写的“是什么、范围、现在是多少”，聊天里的模型和 <code>glf act config</code> 读的都是它</summary>
+            <pre>{ai}</pre>
+          </details>
+        )}
       </div>
       {(changes.length > 0 || chat.busy || kept) && (
         <div className="draftbar" role="status">
@@ -133,18 +146,56 @@ export function DataPage({ p, chat, at, go }) {
   );
 }
 
+/** What people see (SU.13): only the fields a component opened to them; a component with none is left to the AI. */
+export function forPeople(config) {
+  return config.map((c) => {
+    const fields = c.fields.filter((f) => f.people);
+    const ks = new Set(fields.map((f) => f.k));
+    const entries = c.entries.map((e) => ({ ...e, fields: e.fields.filter((k) => ks.has(k)) })).filter((e) => e.fields.length);
+    return fields.length && entries.length ? { ...c, fields, entries } : null;
+  }).filter(Boolean);
+}
+
+/**
+ * Everything this game has that is not the base's, opened to people or not (what the model changed is here too):
+ * a line each, and the way back to the base's value as one more change in the draft.
+ */
+function Differs({ full, draft, set, busy }) {
+  const rows = full.flatMap((c) => c.entries.flatMap((e) => c.fields.filter((f) => f.type !== 'counts' && e.fields.includes(f.k) && e.defaults?.[f.k] !== undefined && !same(e.values[f.k], e.defaults[f.k]))
+    .map((f) => ({ c, e, f }))));
+  if (!rows.length) return null;
+  return (
+    <details className="differs" open={rows.length <= 6}>
+      <summary><b>这一局和底座不一样的 {rows.length} 处</b><span>（你改的、AI 改的都在这；点 <RotateCcw className="inl" /> 回到底座的样子）</span></summary>
+      <ul>
+        {rows.map(({ c, e, f }) => {
+          const d = draft.get(draftKey(c.id, e.id, f.k, null));
+          return (
+            <li key={`${c.id}/${e.id}/${f.k}`} className={d ? 'going' : ''}>
+              <span>{e.name === c.name ? c.name : `${c.name}·${e.name}`}的{f.name}{!f.people && <i className="tagpill">AI 管</i>}</span>
+              <span className="muted">底座 {showV(f, e.defaults[f.k])} → 现在 {showV(f, e.values[f.k])}</span>
+              <button type="button" className="undo1" aria-label="回到底座的样子" title="回到底座的样子" disabled={busy || !!d} onClick={() => set(c, e, f, null, e.values[f.k], e.defaults[f.k])}><RotateCcw /></button>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
+
 /**
  * One component's entries, drawn from its fields: a table when every field is one value (many kinds of foe,
  * many items), a card per entry when a field is a count per thing (a merchant's stock) or there is one entry
  * (a module's numbers).
  */
-function Component({ c, draft, set, busy, focus = null, setFocus = () => {} }) {
-  const counts = c.fields.some((f) => f.type === 'counts' || f.type === 'boxes');
+function Component({ c, draft, set, busy, focus = null, setFocus = () => {}, cards = false }) {
+  // beside a 3D preview there is no room for a table: a card per entry
+  const counts = cards || c.fields.some((f) => f.type === 'counts' || f.type === 'boxes');
   const one = (e, f, key) => {
     const d = draft.get(draftKey(c.id, e.id, f.k, key));
     const was = key != null ? (e.values[f.k]?.[key] ?? 0) : e.values[f.k];
     const look = () => setFocus({ c: c.id, e: e.id, k: f.k });
-    return <Field f={f} was={was} value={d ? d.ch.v : was} changed={!!d} base={key == null ? e.defaults?.[f.k] : undefined} disabled={busy} clips={c.sources?.clips} standin={e.standins?.[f.k]} onChange={(v) => { set(c, e, f, key, was, v); if (SHOWN.has(f.type)) look(); }} onLook={SHOWN.has(f.type) ? look : null} looking={focus?.c === c.id && focus?.e === e.id && focus?.k === f.k} />;
+    return <Field f={f} was={was} value={d ? d.ch.v : was} changed={!!d} base={key == null ? e.defaults?.[f.k] : undefined} disabled={busy} clips={c.sources?.clips} standin={e.standins?.[f.k]} onChange={(v) => { set(c, e, f, key, was, v); if (SHOWN.has(f.type) || e.view) look(); }} onLook={SHOWN.has(f.type) ? look : null} looking={focus?.c === c.id && focus?.e === e.id && focus?.k === f.k} />;
   };
   if (!counts && c.entries.length > 1) {
     const cols = c.fields.filter((f) => c.entries.some((e) => e.fields.includes(f.k)));
@@ -310,9 +361,9 @@ function Preview({ c, draft, focus }) {
     const ok = focus?.c === c.id && c.entries.find((e) => e.id === focus.e);
     const e = ok || c.entries[0]; if (!e) return null;
     const k = ok ? focus.k : c.fields.find((f) => SHOWN.has(f.type) && e.fields.includes(f.k))?.k;
-    const f = c.fields.find((x) => x.k === k); if (!f) return null;
+    const f = c.fields.find((x) => x.k === k);
     const v = (kk) => { const d = draft.get(draftKey(c.id, e.id, kk, null)); return d ? d.ch.v : e.values[kk]; };
-    if (f.type === 'clip') return { kind: 'clip', clip: v(k), name: `${e.name}·${f.name}` };
+    if (f?.type === 'clip') return { kind: 'clip', clip: v(k), name: `${e.name}·${f.name}` };
     if (!e.view) return null;
     const over = Object.fromEntries(e.fields.map((kk) => [kk, v(kk)]));
     return { ...e.view, look: { ...e.view.look, ...over } };

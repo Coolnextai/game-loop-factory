@@ -150,7 +150,7 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     modules: await modulesOf(game.camp, t, d, load),
     data: dataOf(entry.level, game),
     // what of it can be set, from its components' own declarations (config.js, SU.12): each one, how many entries
-    configs: game.camp.camp ? configOf(entry.level, game).map((c) => ({ id: c.id, name: c.name, module: c.module, n: c.entries.length, some: c.entries.slice(0, 3).map((e) => e.name) })) : null,
+    configs: game.camp.camp ? configOf(entry.level, game).map((c) => ({ id: c.id, name: c.name, module: c.module, n: c.entries.length, some: c.entries.slice(0, 3).map((e) => e.name), people: c.fields.some((f) => f.people) })) : null,
     sources: sourcesFor(d, levels),
     solve: solve ? solveOf(R, entry.level, game, { added, run: solve.run || null }) : null,
     views: t?.view ? [views.find((v) => v.id === t.view), ...views.filter((v) => v.id !== t.view)].filter(Boolean) : views,
