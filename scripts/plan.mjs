@@ -18,7 +18,9 @@ const names = (subject, id) => (subject.match(/^([A-Z][\w.]*(?:\/[A-Z][\w.]*)*)[
 export const DOC = 'docs/21-实施计划.md';
 const BEGIN = '<!-- plan:begin（由 node scripts/plan.mjs --write 生成，不要手改） -->';
 const END = '<!-- plan:end -->';
-const STATUS = { todo: '未开始', doing: '**进行中**', done: '完成' };
+// closed (12-15): no longer done on its own; its note says where it went (merged into another item, or dropped and why)
+const STATUS = { todo: '未开始', doing: '**进行中**', done: '完成', closed: '收起' };
+const over = (it) => it.status === 'done' || it.status === 'closed';
 // who put an item in the plan (from plan.fromSince on): the user, or me (and then whether the user agreed)
 export const FROM = ['用户', '我提的', '我提的，用户同意'];
 const money = (usd) => `${usd < 10 ? usd.toFixed(1) : Math.round(usd)} 美元`;
@@ -52,9 +54,12 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
     if (!it.done?.length) bad.push(`${it.id}：没写怎样才算做完`);
     if (it.status === 'done' && !it.spent) bad.push(`${it.id} 完成了，但没记用时和用量：跑 node scripts/plan.mjs --log ${it.id}`);
     if (it.spent && !(it.spent.min >= 0 && it.spent.usd >= 0)) bad.push(`${it.id}：用时和用量要写成 { min, usd }`);
+    if (it.status === 'closed' && !it.note?.trim()) bad.push(`${it.id} 收起了，但 note 没写并到哪里或为什么不做`);
+    if (it.status === 'closed' && it.wait) bad.push(`${it.id} 收起了，就不再等用户：去掉 wait`);
     for (const d of it.deps ?? []) {
       const dep = items.get(d);
       if (!dep) { bad.push(`${it.id}：依赖的 ${d} 不存在`); continue; }
+      if (it.status === 'closed') continue;
       if (order.indexOf(dep.stage) > order.indexOf(it.stage)) bad.push(`${it.id}：依赖更后面一步的 ${d}`);
       if (it.status !== 'todo' && dep.status !== 'done') bad.push(`${it.id} 已开始，但它依赖的 ${d} 还没做完`);
     }
@@ -65,14 +70,14 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
   for (const it of plan.items) {
     if (since < 0 || order.indexOf(it.stage) < since) continue;
     if (!FROM.includes(it.from)) bad.push(`${it.id}：写明谁提的（from：${FROM.join(' / ')}）`);
-    else if (it.from === '我提的' && it.status !== 'todo') bad.push(`${it.id} 是我提的、用户还没同意，不能开始：先问用户`);
+    else if (it.from === '我提的' && !['todo', 'closed'].includes(it.status)) bad.push(`${it.id} 是我提的、用户还没同意，不能开始：先问用户`);
   }
   // every item not yet done says why (CLAUDE.md §5): why it is done, which gameplay (docs/20 §4.1) and which
   // foundation (docs/20 §5, or a layer of docs/24) it serves, and what was dropped; a new session reads the
   // reasons here, not in a conversation it cannot see
   const why = plan.why ?? { gameplays: [], foundations: [] };
   const founds = new Set([...plan.substrate.map((f) => f.id), ...why.foundations]);
-  for (const it of plan.items.filter((x) => x.status !== 'done')) {
+  for (const it of plan.items.filter((x) => !over(x))) {
     const w = it.why;
     if (!w) { bad.push(`${it.id}：没写 why（为什么做、服务哪个玩法、补哪项地基、放弃了什么）`); continue; }
     if (!w.reason?.trim()) bad.push(`${it.id}：why.reason 没写为什么做`);
@@ -109,7 +114,18 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
   }
   for (const st of plan.stages) {
     const mine = plan.items.filter((it) => it.stage === st.id);
-    if (st.status === 'done' && mine.some((it) => it.status !== 'done')) bad.push(`${st.id} 标成完成，但还有没做完的工作项`);
+    if ((st.status === 'done' || st.status === 'closed') && mine.some((it) => !over(it))) bad.push(`${st.id} 标成${STAGE[st.status]}，但还有没做完也没收起的工作项`);
+    if (!STAGE[st.status]) bad.push(`${st.id}：状态 ${st.status} 不认识`);
+  }
+  // the route (docs/20 §1.1, 12-15): the steps of making one game, each with the items that build it; every item of
+  // the route's stage sits in a step (but the last one, the user walking the whole route), and every item a step names is there
+  if (plan.route) {
+    const routeStage = plan.stages.find((s) => s.status === 'doing');
+    const inSteps = plan.route.flatMap((r) => r.items);
+    for (const id of inSteps) if (!items.has(id)) bad.push(`路线第 ${plan.route.find((r) => r.items.includes(id)).step} 步的 ${id} 不存在`);
+    for (const it of plan.items.filter((x) => x.stage === routeStage?.id && !over(x))) {
+      if (!inSteps.includes(it.id) && it.id !== plan.routeEnd) bad.push(`${it.id} 不在路线的任何一步里：写进 plan.json 的 route`);
+    }
   }
   // an item already committed as finished has at least one commit whose message starts with its id
   // ("W2.3: ..."); one finished in the working tree gets it with the commit being made
@@ -191,20 +207,21 @@ export function minutesFromGit(id) {
 
 /** The items waiting on the user (a decision, something to send, a play), not yet done. */
 // what waits on the user, outside paused stages (a paused stage's playtests are not asked for while it is paused)
-export const waiting = (plan) => plan.items.filter((it) => it.wait && it.status !== 'done' && plan.stages.find((s) => s.id === it.stage)?.status !== 'paused');
+export const waiting = (plan) => plan.items.filter((it) => it.wait && !over(it) && !['paused', 'closed'].includes(plan.stages.find((s) => s.id === it.stage)?.status));
 
 // the stage being done, the item being done, and the items that can start (their deps done, their stage not paused)
 function state(plan) {
   const items = new Map(plan.items.map((it) => [it.id, it]));
   const stage = plan.stages.find((s) => s.status === 'doing') ?? plan.stages.find((s) => s.status === 'todo');
   const doing = plan.items.find((it) => it.status === 'doing');
-  const paused = new Set(plan.stages.filter((s) => s.status === 'paused').map((s) => s.id));
+  const paused = new Set(plan.stages.filter((s) => s.status === 'paused' || s.status === 'closed').map((s) => s.id));
   const ready = plan.items.filter((it) => it.status === 'todo' && !paused.has(it.stage) && it.deps.every((d) => items.get(d)?.status === 'done'));
   return { stage, doing, ready, mine: plan.items.filter((it) => it.stage === stage?.id) };
 }
 
 export const NOW = 'docs/现在.md';
-const STAGE = { done: '完成', doing: '**正在做**', paused: '暂停', todo: '未开始' };
+const STAGE = { done: '完成', doing: '**正在做**', paused: '暂停', todo: '未开始', closed: '收起' };
+
 /** An item's why in one line: the reason, then which gameplay and foundation it serves, then what was dropped. */
 export const whyText = (it) => (it.why ? `${it.why.reason}（玩法：${it.why.gameplay.join(' / ')}；地基：${it.why.foundation.join(' / ')}${it.why.dropped && it.why.dropped !== '无' ? `；放弃了：${it.why.dropped}` : ''}）` : '');
 const link = (p) => `[${p}](${p.startsWith('docs/') ? p.slice(5) : `../${p}`})`;
@@ -212,7 +229,7 @@ const link = (p) => `[${p}](${p.startsWith('docs/') ? p.slice(5) : `../${p}`})`;
 export function nowPage(plan) {
   const { doing, ready } = state(plan);
   const e = plan.entry;
-  const count = (st) => { const m = plan.items.filter((it) => it.stage === st.id); return m.length ? `${m.filter((it) => it.status === 'done').length}/${m.length}` : '—'; };
+  const count = (st) => { const m = plan.items.filter((it) => it.stage === st.id); const shut = m.filter((it) => it.status === 'closed').length; return m.length ? `${m.filter((it) => it.status === 'done').length}/${m.length - shut}${shut ? `（另收起 ${shut}）` : ''}` : '—'; };
   const list = (xs, f) => (xs.length ? xs.map((x) => `- ${f(x)}`) : ['- 无']);
   return [
     '# 现在',
@@ -220,10 +237,19 @@ export function nowPage(plan) {
     '> 由 `node scripts/plan.mjs --write` 从 `docs/plan.json` 生成，不要手改；和计划不一致时 `npm test` 不过。agent 先读仓库根目录的 `CLAUDE.md`（方法和检查表），再读这一页；人进来先读这一页。',
     '',
     '## 一句话', '', e.now, '',
-    '## 路线和进度', '', '| 步 | 做什么 | 状态 | 完成的项 |', '|---|---|---|---|',
-    ...plan.stages.map((st) => `| ${st.id} | ${st.name} | ${STAGE[st.status]} | ${count(st)} |`),
+    ...(plan.route ? [
+      '## 路线：做一个游戏的八步（docs/20 第 1.1 节）', '',
+      '每一步先定“要不要、选哪种”，再调“好不好”。', '',
+      '| 步 | 是什么 | 做什么 | 工作项 |', '|---|---|---|---|',
+      ...plan.route.map((r) => `| ${r.step} | ${r.name} | ${r.what} | ${r.items.map((id) => { const it = plan.items.find((x) => x.id === id); return `${id}（${STATUS[it?.status]?.replace(/\*/g, '') ?? '?'}）`; }).join('、') || '—'} |`),
+      '',
+      ...(plan.route_note ? [plan.route_note, ''] : []),
+    ] : []),
+    '## 进度', '', '| 步 | 做什么 | 状态 | 完成的项 |', '|---|---|---|---|',
+    ...plan.stages.filter((st) => st.status !== 'closed').map((st) => `| ${st.id} | ${st.name} | ${STAGE[st.status]} | ${count(st)} |`),
     '',
-    ...plan.stages.filter((st) => st.note && st.status !== 'done' && st.status !== 'todo').map((st) => `- ${st.id}（${STAGE[st.status].replace(/\*/g, '')}）：${st.note}`),
+    ...plan.stages.filter((st) => st.note && st.status === 'doing').map((st) => `- ${st.id}：${st.note}`),
+    ...(plan.stages.some((st) => st.status === 'closed') ? [`- 收起的旧步（不再往前推，每项去了哪里写在 docs/21 计划表的备注里）：${plan.stages.filter((st) => st.status === 'closed').map((st) => `${st.id} ${st.name.split('：')[0].split('（')[0]}`).join('；')}`] : []),
     '',
     '## 正在做', '', ...list(doing ? [doing] : [], (it) => `${it.id} ${it.title}${it.why ? `\n  - 为什么：${whyText(it)}` : ''}${it.note ? `\n  - 写到哪了：${it.note}` : ''}`), '',
     '## 可以开始', '', ...list(ready, (it) => `${it.id} ${it.title}`), '',
