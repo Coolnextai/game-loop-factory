@@ -128,6 +128,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, tries, pick, show
         )}
         <div className="foot">
           <b className="gamename">{p.name}</b>
+          <button type="button" className="link" onClick={() => go('base')}>底座清单 <ChevronRight /></button>
           <Btn kind="primary" icon={<Play />} onClick={() => playAt(view)}>试玩</Btn>
         </div>
       </div>

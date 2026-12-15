@@ -76,6 +76,9 @@ await fs.writeFile(path.join(out, 'gen/examples.json'), JSON.stringify(recs));
   await fs.writeFile(path.join(out, 'studio/data.json'), text);
   const { DESIGNS } = await import('./studio-data.mjs');
   await fs.writeFile(path.join(out, 'studio/designs.json'), JSON.stringify(DESIGNS));
+  // the base, list by list (SU.5): fast, so made every time
+  const { baseData } = await import('./base-data.mjs');
+  await fs.writeFile(path.join(out, 'studio/base.json'), JSON.stringify(baseData()));
 }
 console.log(`platform: ${out} (${recs.length} recorded generations)`);
 

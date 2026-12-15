@@ -4,17 +4,19 @@
 // Playfold's machine play-testing pages (parallel runs, RSI, the fun review) are left out on purpose: whether
 // a game is fun is the player's to say (docs/20 §7, 12-10).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Check, Columns2, ChevronDown, ChevronRight, CircleAlert, History, KeyRound, Layers, LoaderCircle, MessageSquareText, Network, PanelLeftClose, Play, Undo2, Workflow, X } from 'lucide-react';
+import { ArrowUp, Boxes, Check, Columns2, ChevronDown, ChevronRight, CircleAlert, History, KeyRound, Layers, LoaderCircle, MessageSquareText, Network, PanelLeftClose, Play, Undo2, Workflow, X } from 'lucide-react';
 import { FlowSurface } from './FlowSurface.jsx';
 import { blocksFor } from './Nodes.jsx';
 import { Detail, PlayPage, RecordsPage, SkeletonPage } from './Pages.jsx';
 import { ComparePage } from './Compare.jsx';
+import { BasePage } from './Base.jsx';
 import { Btn, IconBtn, Logo } from './ui.jsx';
 import { keyStore, useChat } from './useChat.js';
 
 const PAGES = [
   { id: 'canvas', name: '创作台', icon: <Workflow /> },
   { id: 'skeleton', name: '策划骨架', icon: <Network /> },
+  { id: 'base', name: '底座', icon: <Boxes /> },
   { id: 'play', name: '试玩', icon: <Play /> },
   { id: 'compare', name: '两版对比', icon: <Columns2 /> },
   { id: 'records', name: '记录', icon: <History /> },
@@ -47,7 +49,7 @@ export function Studio() {
   // the game as the chat changed it (SU.2): its canvas worked out again by the same checks; else as built
   const chat = useChat(built);
   const p = useMemo(() => (built && chat.live ? { ...chat.live, img: built.img, talked: chat.history.map((h) => h.text) } : built), [built, chat.live, chat.history]);
-  const go = useCallback((page, section = null) => { setState((s) => ({ ...s, page })); setAt(section); setDrawer(false); }, []);
+  const go = useCallback((page, section = null) => { setState((s) => ({ ...s, page, view: (page === 'base') !== (s.page === 'base') ? '' : s.view })); setAt(section); setDrawer(false); }, []);
   const pick = useCallback((id) => { setState((s) => ({ ...s, p: id, view: '' })); setDetail(null); }, []);
   const setView = (view) => setState((s) => ({ ...s, view }));
   const playAt = (view) => setState((s) => ({ ...s, page: 'play', view: view || '' }));
@@ -70,7 +72,7 @@ export function Studio() {
   );
   const page = state.page;
   const stage = page === 'play' || page === 'compare'; // the whitebox takes the whole width
-  const showRail = !stage && (wide ? rail : drawer);
+  const showRail = !stage && page !== 'base' && (wide ? rail : drawer); // the base's tables take the width too
   return (
     <div className={`shell page-${page}${wide ? '' : ' narrow'}`}>
       <header className="top">
@@ -106,6 +108,7 @@ export function Studio() {
           {page === 'skeleton' && <SkeletonPage p={p} at={at} />}
           {page === 'play' && <PlayPage p={p} rev={chat.rev} view={state.view} setView={setView} back={() => go('canvas')} />}
           {page === 'compare' && <ComparePage p={p} rev={chat.rev} wide={wide} back={() => go('canvas')} />}
+          {page === 'base' && <BasePage view={state.view} setView={setView} />}
           {page === 'records' && <RecordsPage />}
         </main>
       </div>

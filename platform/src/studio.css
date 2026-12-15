@@ -382,3 +382,71 @@ button.metric:hover .name { color: var(--violet); }
 .choose .opts button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .choose input { flex: 1; min-width: 180px; height: 34px; border-radius: 9px; border: 1px solid #ffffff2e; background: #0f1220; color: #e9eaf2; padding: 0 10px; font: inherit; }
 .choose .hint { font-size: 12.5px; color: #8d91a6; }
+
+/* ---- the base, list by list (SU.5) */
+.page.wide { max-width: 1440px; }
+.basesum { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.basesum span { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; padding: 5px 11px; border-radius: 999px; background: #fff; border: 1px solid var(--edge); color: var(--grey); }
+.basesum span b { color: var(--fg); font-size: 14px; }
+.basesum span.warn { color: var(--wait); background: var(--wait-soft); border-color: #f1e2b5; margin: 0; }
+.basesum span.bad { color: var(--bad); background: var(--bad-soft); border-color: #f6d3c6; }
+.basesum span.ok { color: var(--ok); background: var(--ok-soft); border-color: #c7e9d6; }
+.basesum svg { width: 15px; height: 15px; }
+.basegrid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; align-items: start; }
+.baselists { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; background: #fff; border: 1px solid var(--edge); border-radius: 14px; padding: 8px; }
+.baselists button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; text-align: left; padding: 9px 10px; border-radius: 10px; font-size: 14px; color: var(--fg); }
+.baselists button:hover { background: #f6f6fa; }
+.baselists button[aria-pressed='true'] { background: var(--soft); color: var(--violet); }
+.baselists button b { font-weight: 620; }
+.baselists button em { font-style: normal; font-size: 12px; color: var(--muted); }
+.baselists button .tagpill { grid-column: 1 / -1; justify-self: start; }
+.tagpill { display: inline-block; font-style: normal; font-size: 11px; line-height: 1.5; padding: 0 7px; border-radius: 6px; margin-right: 6px; white-space: nowrap; vertical-align: 1px; }
+.tagpill.warn { background: var(--wait-soft); color: var(--wait); }
+.tagpill.bad { background: var(--bad-soft); color: var(--bad); }
+.tagpill.info { background: #e8f1fb; color: #2f6aa6; }
+.tagpill.muted { background: #f1f2f6; color: var(--muted); }
+.baselists button .tagpill + .tagpill { grid-column: auto; }
+.baselist { background: #fff; border: 1px solid var(--edge); border-radius: 14px; padding: 18px 20px; min-width: 0; }
+.basehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.basehead h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.basehead h2 svg { width: 19px; height: 19px; color: var(--violet); }
+.basehead h2 small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.scope { font-size: 12px; color: var(--violet); background: var(--soft); border-radius: 999px; padding: 3px 10px; }
+.baselist .about { margin: 10px 0 4px; font-size: 13.5px; line-height: 1.7; color: #434759; }
+.baselist .file { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); }
+.baselist .warnlist li { display: flex; gap: 6px; align-items: flex-start; }
+.baselist .warnlist svg { width: 15px; height: 15px; flex: none; margin-top: 4px; }
+.okline { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13px; color: var(--ok); }
+.okline svg { width: 15px; height: 15px; }
+.basegaps { margin: 0 0 10px; color: var(--wait); font-size: 13px; }
+.basefilter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 10px; }
+.search { display: flex; align-items: center; gap: 6px; flex: 1 1 240px; max-width: 380px; border: 1px solid var(--edge); border-radius: 10px; padding: 0 10px; height: 36px; background: #fff; }
+.search:focus-within { border-color: var(--accent); }
+.search svg { width: 16px; height: 16px; color: var(--muted); }
+.search input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 13.5px; background: transparent; min-width: 0; }
+.chipsrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.chipsrow button { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--edge); background: #fff; color: var(--grey); }
+.chipsrow button[aria-pressed='true'] { background: var(--soft); border-color: #cfc5f5; color: var(--violet); }
+.tablewrap { overflow: auto; border: 1px solid var(--line); border-radius: 12px; max-height: 64vh; }
+.basetable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.basetable th { position: sticky; top: 0; z-index: 1; text-align: left; font-weight: 600; color: var(--grey); font-size: 12px; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; background: #fbfbfd; }
+.basetable td { padding: 8px 12px; border-bottom: 1px solid #f0f1f5; vertical-align: top; line-height: 1.55; white-space: nowrap; }
+.basetable td.wrap { white-space: normal; min-width: 180px; }
+.basetable tbody tr { cursor: pointer; }
+.basetable tbody tr:hover td, .basetable tbody tr:focus td { background: #faf9ff; outline: 0; }
+.basetable td:first-child { font-weight: 560; white-space: nowrap; }
+.basetable td.uses { color: var(--grey); min-width: 160px; }
+.dialog.baserow { width: min(680px, 100%); color: var(--fg); }
+.kv { display: grid; gap: 0; margin: 0 0 12px; font-size: 13.5px; }
+.kv div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid #f0f1f5; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; line-height: 1.6; }
+.baserow details { margin: 4px 0 10px; font-size: 13px; }
+.baserow summary { cursor: pointer; color: var(--violet); }
+.baserow pre { max-height: 300px; overflow: auto; background: #f7f7fb; border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.5; }
+.narrow .basegrid { grid-template-columns: minmax(0, 1fr); }
+.narrow .baselists { position: static; flex-direction: row; overflow-x: auto; padding: 6px; }
+.narrow .baselists button { flex: none; grid-template-columns: auto auto; }
+.narrow .baselists button .tagpill { display: none; }
+.narrow .baselist { padding: 14px; }
+.narrow .tablewrap { max-height: none; }
