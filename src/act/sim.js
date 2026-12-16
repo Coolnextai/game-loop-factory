@@ -9,6 +9,7 @@ import { createMods, stepMods } from './mods/index.js';
 import { createWorld, startMeta } from './world.js';
 import { withParts } from './parts.js';
 import { createModeState } from './modes.js';
+import { createPlays } from './plays.js';
 
 export const DT = 1 / 60;
 
@@ -30,7 +31,10 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
   world.attach({ combat: cb, mechs: mx, mods });
   const modes = createModeState(level, mods); // the ways of playing (modes.js): the body, from above…
-  return { level, phys, ch, cb, mx, mods, world, modes, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, talk: false, power: false, slow: false } };
+  // the gameplays (plays.js, SB.5): read the modules for the win, the loss and the phase. Headless, the mode a phase
+  // asks for is only noted (sc.plays.wanted): a scripted player drives the body (main.js goes there)
+  const plays = createPlays(level, mods, modes);
+  return { level, phys, ch, cb, mx, mods, world, modes, plays, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, talk: false, power: false, slow: false } };
 }
 
 /**
@@ -57,12 +61,14 @@ export function run(sc, seconds, input = () => ({})) {
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
     if (sc.mx) sc.mx.step(DT);
     stepMods(sc.mods, DT, it);
+    sc.plays.step(); if (sc.plays.wantMode) sc.plays.wanted = sc.plays.wantMode;
     sc.world.step();
     trace.push({
       t: i * DT, mode: sc.ch.mode, pose: sc.ch.anim.pose, feet: [...sc.ch.feet], vel: [...sc.ch.vel],
       events: sc.cb ? sc.cb.events.map((e) => ({ ...e })) : undefined, mechs: sc.mx ? sc.mx.events.map((e) => ({ ...e })) : undefined,
       mods: sc.mods.length ? sc.mods.flatMap((m) => m.events.map((e) => ({ mod: m.id, ...e }))) : undefined,
       world: sc.world.events.length ? sc.world.events.map((e) => ({ ...e })) : undefined,
+      plays: sc.plays.events.length ? sc.plays.events.map((e) => ({ ...e })) : undefined,
     });
   }
   return trace;

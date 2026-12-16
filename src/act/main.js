@@ -45,6 +45,7 @@ import { createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
 import { actionFor, available, holds, createPress } from './actions.js';
+import { createPlays } from './plays.js';
 import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
 
 const DT = 1 / 60;
@@ -123,6 +124,9 @@ const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world })
 world.attach({ combat: cb, mechs: mx, mods });
 // the ways of playing (modes.js, SB.2): the body and, where something can be put or built, the view from above
 const modes = createModeState(level, mods);
+// the gameplays the game is (plays.js, SB.5): they read the modules for the run's phase, the win and the loss, and ask
+// for the mode each phase starts in
+const plays = createPlays(level, mods, modes);
 const topView = createTopView();
 // the view the game picked (parts.js: camp.parts.view; SU.20): the first person puts the eye in the hero's head
 const firstPerson = spec.parts?.view === 'first';
@@ -511,6 +515,8 @@ function frame(now) {
     const point = pendingPoint; pendingPoint = null; // a place pointed at from above, to this step (modes.js)
     stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
     for (const m of mods) mechEvents.push(...m.events);
+    plays.step(); mechEvents.push(...plays.events);
+    if (plays.wantMode && plays.wantMode !== modes.now.id && !auto && modes.set(plays.wantMode)) enterMode();
     world.step();
     saver.tick();
     const to = staged ? null : trip.step(DT);
@@ -640,4 +646,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, staged, ch, cb, mx, mods, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, modes, topView, switchMode, view, get steps() { return steps; } };
+window.__act = { ready: true, staged, ch, cb, mx, mods, plays, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, modes, topView, switchMode, view, get steps() { return steps; } };

@@ -2929,7 +2929,7 @@
       "stage": "SL",
       "systems": [],
       "status": "doing",
-      "note": "12-16 从 SB.4 并过来：求解器证明“摆完守得住，或说出守不住在哪一波”（无头真打一夜，照 test/act-snowpost.test.js 的 defender 和 test/act-place.test.js 最后几项）；拒马啃还是绕（place.js 的 way 两种都有了）要问用户。底座已有：place.js、spawns.js、waves 的预告和节奏、俯视点地，见 docs/28 第 4.3 节“做到了（SB.4）”。",
+      "note": "12-16 做到一半。已做：玩法声明 src/act/plays.js（BASES 底座表、PLAYS.td 第一份：目标和输赢读模块自己的 readout——赢 waves.held、输 line.lost；一趟和长线；各阶段的操作模式 prep→俯视、fight→身体；要的底座；和动作冒险怎么融合），checkPlay/checkPlaysOf/playWords，createPlays 运行时（每步读模块，阶段变了要模式、说一句；赢输只说一次）；关卡写 plays:['td']，level.js 查；sim.js 记下 wanted 不切（脚本驱动身体），main.js 切模式 enterMode 并横幅说；模型的 describe 里有玩法这一段。测试 test/act-plays.test.js 5 项（虚构场地 + 雪夜驿站）。用户 12-16 定：拒马啃还是绕“在生成时随机合理即可”（docs/28 第 8 节），模型写能摆的东西时两种都可写，默认啃。还剩：首领波（表里一行 boss：预兆、阶段）；无头守城证明 hold.js（摆完守得住，或说出哪一波守不住，从 SB.4 并过来）；一个新的最小塔防游戏（白模、不是海盗岛、随处摆、刷怪点和路、表、最后一波首领、敌人出口有营地可偷袭）；雪夜驿站加 plays；SYSTEM 里告诉模型拒马两种都可写；浏览器电脑手机走一遍；同步平台和 claude.ai 组件。",
       "from": "我提的，用户同意",
       "serves": [
         "C8"

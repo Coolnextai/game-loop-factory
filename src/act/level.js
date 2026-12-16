@@ -75,6 +75,7 @@ import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
 import { checkModes } from './modes.js';
 import { checkTable, fillTable } from './spawns.js';
+import { checkPlaysOf } from './plays.js';
 
 export const DEG = Math.PI / 180;
 
@@ -111,6 +112,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     weather: spec.weather || null, storm: spec.storm || null, // the storm (样板关 SP.17: mods/storm.js)
     cycle: meta?.stats?.cycle || 0, harder: spec.harder || null, // which round of the sea this is, and what each round adds
     modes: spec.modes || null, // the ways of playing it keeps out, the one it starts in (modes.js, SB.2): { off?, start? }
+    plays: spec.plays || null, // the gameplays it is (plays.js, SB.5): [id], e.g. ['td']: what it is won and lost by, its modes by phase
     react: spec.react || null, // the game's own reactions over the table's (react.js, SB.1): [{ on, has, does, far? }]
     line: spec.line || null, // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js)
     waves: spec.waves || null, theme: spec.theme || null, // holding a place against waves (mods/waves.js); a look (view.js: colours, snow)
@@ -129,6 +131,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   const bodyIds = bodiesOf(spec.bodies);
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.body && !bodyIds[v.body]) throw new Error(`${v.name || k}：没有叫 ${v.body} 的身体`);
   { const bad = checkModes(spec.modes); if (bad.length) throw new Error(`操作模式：${bad.join('；')}`); }
+  { const bad = checkPlaysOf(spec.plays || []); if (bad.length) throw new Error(`玩法：${bad.join('；')}`); }
   { const bad = checkReactions(spec.react || [], out.foeKinds); if (bad.length) throw new Error(`性质和反应：${bad.join('；')}`); }
   // what the foes do (behave.js): a kind's behaviour, a placed one's
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.behave != null) { const bad = checkBehave(v.behave, `${v.name || k}的行为`); if (bad.length) throw new Error(bad.join('；')); }

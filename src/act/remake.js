@@ -32,6 +32,7 @@ import { contextOf, setValue, checksOf, aiContext } from './config.js';
 import { setPart, checkParts, partsContext, withParts } from './parts.js';
 import { PROPS, checkReactions, reactContext, reactionWords } from './react.js';
 import { BEHAVES, checkBehave, behaveContext } from './behave.js';
+import { PLAYS, playWords } from './plays.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const PHASES = ['day', 'night'];
@@ -91,7 +92,9 @@ export function describe(name, game) {
         : [...new Set((s.pieces || []).filter((p) => p.kind === 'foe' && p.wave).map((p) => p.wave))].sort((a, b) => a - b).map((n) => (s.pieces || []).filter((p) => p.kind === 'foe' && p.wave === n).map((p) => p.type)) } : null;
       for (const p of s.pieces || []) if (p.kind === 'foe' && p.wave) foes[`${p.phase || '全天'}:${p.type}`] -= 1; // counted in waves, not as standing there
       for (const k of Object.keys(foes)) if (!foes[k]) delete foes[k];
-      return { id, name: labelOf(name, game, id), phases: phasesOf(s), places: placesOf(s).map((p) => p.name), foes, ...(waves ? { waves } : {}), ...(s.weather ? { weather: s.weather } : {}), ...(s.theme ? { theme: s.theme } : {}) };
+      // the gameplays it is (plays.js, SB.5): what it is won and lost by, in words
+      const plays = (s.plays || []).map((id) => PLAYS[id]).filter(Boolean).map(playWords);
+      return { id, name: labelOf(name, game, id), phases: phasesOf(s), places: placesOf(s).map((p) => p.name), foes, ...(plays.length ? { plays } : {}), ...(waves ? { waves } : {}), ...(s.weather ? { weather: s.weather } : {}), ...(s.theme ? { theme: s.theme } : {}) };
     }),
     foeKinds: kinds,
     items: (game.camp.items || []).map((i) => ({ id: i.id, name: i.name, value: i.value })),
