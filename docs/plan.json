@@ -2851,6 +2851,39 @@
       "stage": "SL",
       "systems": [],
       "status": "doing",
+      "note": "12-16 排上。已核实：recast-navigation 0.44（MIT）在 Node 里能跑：盒子拼成的地面和墙 26 毫秒建好带临时障碍的导航网格，绕墙找路、绕开圆柱障碍、拿走后直走、十个代理走到同一处互相让开都对；浏览器要带的 wasm 约 0.9 MB（兼容版把 wasm 内联在 js 里约 1 MB）。还没动手接。",
+      "from": "用户",
+      "serves": [
+        "C8"
+      ],
+      "id": "SB.3b",
+      "deps": [
+        "SB.3"
+      ],
+      "title": "第 2 步·玩法底座 2b：寻路和一群换成业界的 Recast/Detour（recast-navigation-js）。导航网格从关卡的实体生成，摆下的东西用它的临时障碍局部重算，一群用 DetourCrowd 只管转向、身体照旧由物理走；nav.js 的用法不变",
+      "done": [
+        "关卡的地面、墙、坡、台阶、地形都进导航网格，水和移动平台不进；任何会走的东西按它找路；摆下的东西（block）是临时障碍，拿走就恢复；一群的分开靠 DetourCrowd；SB.3 的测试全过（只换底下）；浏览器和 Node 用同一份；三个游戏和重放不退步"
+      ],
+      "why": {
+        "reason": "12-16 用户：“你应该不会完全自己写吧，会参考业界最常用的公开的能力吧”。SB.3 的寻路和一群是自己写的，计划里本来就写着照 recast-navigation-js 做（docs/20 第 11.2 节第 21 条）。Recast/Detour 是 Unity、Unreal、Godot 寻路的来源，DetourCrowd 管群体，TileCache 的临时障碍就是摆了东西局部重算。",
+        "gameplay": [
+          "建造塔防",
+          "指挥作战",
+          "捉宠养成",
+          "偷窃",
+          "所有玩法"
+        ],
+        "foundation": [
+          "动作底座",
+          "代码层清单"
+        ],
+        "dropped": "不自己维护网格寻路和群体分开；行为的状态机（数据写状态）先留着自己的，它就是一张表加一个读表的循环，等行为复杂到要行为树时再查 Yuka、mistreevous 这类"
+      }
+    },
+    {
+      "stage": "SL",
+      "systems": [],
+      "status": "todo",
       "note": "12-16 排上，还没动手。",
       "from": "我提的，用户同意",
       "serves": [
@@ -3814,6 +3847,7 @@
         "SB.1",
         "SB.2",
         "SB.3",
+        "SB.3b",
         "SB.4",
         "SB.5",
         "SB.6",
