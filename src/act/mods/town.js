@@ -23,20 +23,31 @@ export function createTown({ phys, level, hero, combat = null, world }) {
     for (const p of plots) { const d = hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]); if (d < d0 && Math.abs(p.at[1] - hero.feet[1]) < 3) { d0 = d; best = p; } }
     return best;
   };
-  return {
-    events,
+  const api = {
     step(dt, intent) {
       events.length = 0;
       if (next || !intent.talkPressed) return;
-      const p = near(); if (!p) return;
-      const st = world.state;
-      if (st.flags[p.flag]) { events.push({ type: 'built', id: p.id, text: `${p.name}已经建好了` }); return; }
-      if (p.when && !holds(p.when, env)) { events.push({ type: 'plotLocked', id: p.id, text: p.lockedText || '还不能建' }); return; }
-      if (st.wallet.gold < p.cost) { events.push({ type: 'poor', id: p.id, text: `${p.name}要 ${p.cost} 金，还差 ${p.cost - st.wallet.gold} 金` }); return; }
-      st.wallet.gold -= p.cost; st.flags[p.flag] = true;
-      world.emit('invested', { id: p.id, flag: p.flag, gold: p.cost });
-      next = { why: 'built', say: p.text || `花了 ${p.cost} 金，${p.name}建好了` };
+      invest(near());
     },
+    /** The plots, to be pointed at from above (modes.js). */
+    targets() { return next ? [] : plots.map((p) => ({ id: p.id, at: p.at, name: p.name, word: world.state.flags[p.flag] ? '建好了' : `出钱 ${p.cost} 金` })); },
+    /** Pointed at from above: what F at it does. */
+    point(id) { if (!next) invest(plots.find((p) => p.id === id)); },
+  };
+  // F at a plot, or a plot pointed at from above: pays and builds, or says why not
+  function invest(p) {
+    if (!p) return;
+    const st = world.state;
+    if (st.flags[p.flag]) { events.push({ type: 'built', id: p.id, text: `${p.name}已经建好了` }); return; }
+    if (p.when && !holds(p.when, env)) { events.push({ type: 'plotLocked', id: p.id, text: p.lockedText || '还不能建' }); return; }
+    if (st.wallet.gold < p.cost) { events.push({ type: 'poor', id: p.id, text: `${p.name}要 ${p.cost} 金，还差 ${p.cost - st.wallet.gold} 金` }); return; }
+    st.wallet.gold -= p.cost; st.flags[p.flag] = true;
+    world.emit('invested', { id: p.id, flag: p.flag, gold: p.cost });
+    next = { why: 'built', say: p.text || `花了 ${p.cost} 金，${p.name}建好了` };
+  }
+  return {
+    events,
+    step: api.step, targets: api.targets, point: api.point,
     reach() { const p = near(); return p ? hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) : Infinity; },
     act() { const p = near(); return p && world.state.flags[p.flag] ? '看看' : '出钱'; },
     spot() { const p = near(); return p ? { at: p.at, h: 2 } : null; },
@@ -48,6 +59,7 @@ export function createTown({ phys, level, hero, combat = null, world }) {
 }
 
 export const MOD = { id: 'town', name: '镇子',
+  point: { kinds: ['invest'] }, // from above (modes.js): its plots are pointed at
   // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
   hang: { loop: 'long', line: 'town', moves: ['gold', 'flags'], choice: '钱投哪间铺子', cost: '投出去的钱就不能买别的' },
   // the part it is in a game (parts.js, SU.18): which group, where it is looked at, and, off, the game without it

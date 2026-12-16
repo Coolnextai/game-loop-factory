@@ -255,10 +255,10 @@ body[data-screen='tall'] .z.task, body[data-screen='tall'] .z.task .list { align
 .z.toasts .t { padding: 3px 10px; border-radius: 8px; background: rgba(18, 21, 26, 0.68); color: #eef0f2; font-size: 13px; animation: toastIn 0.22s ease-out; }
 @keyframes toastIn { from { opacity: 0; transform: translateX(-12px); } }
 .z.prompt { display: flex; justify-content: center; }
-.z.prompt[hidden], .fchip[hidden], .z.notice[hidden] { display: none; }
-.z.prompt, .fchip { color: #fff; font-size: 15px; }
-.z.prompt > *, .fchip > span { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
-.fchip { position: fixed; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 16px; background: rgba(18, 21, 26, 0.72); pointer-events: none; white-space: nowrap; animation: noticeIn 0.18s ease-out; }
+.z.prompt[hidden], .fchip[hidden], .pchip[hidden], .z.notice[hidden] { display: none; }
+.z.prompt, .fchip, .pchip { color: #fff; font-size: 15px; }
+.z.prompt > *, .fchip > span, .pchip > span { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+.fchip, .pchip { position: fixed; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 16px; background: rgba(18, 21, 26, 0.72); pointer-events: none; white-space: nowrap; animation: noticeIn 0.18s ease-out; }
 .z.prompt { padding: 4px 12px; }
 .z.prompt:not([hidden]) { background: rgba(18, 21, 26, 0.72); border-radius: 16px; align-items: center; gap: 6px; }
 /* a key, one look on every device: a keycap; a gamepad's button round; a phone's button by its own name */
@@ -305,7 +305,7 @@ body.dim #view { filter: brightness(0.5) saturate(0.7); }
 @keyframes fadeIn { from { opacity: 0; } }
 #boot { background: #0d1014; color: #c9c2b0; z-index: 7; }
 @media (prefers-reduced-motion: reduce) {
-  .z.notice span, .z.toasts .t, .fchip, .mark .g, .mark .say, .help, .panel, .mappanel, .choice, .z.status .c.alert { animation: none !important; }
+  .z.notice span, .z.toasts .t, .fchip, .pchip, .mark .g, .mark .say, .help, .panel, .mappanel, .choice, .z.status .c.alert { animation: none !important; }
   #curtain, #curtain .card, #view { transition-duration: 0.01s !important; }
 }
 #boot.err { color: #ff9a7a; }
@@ -414,3 +414,17 @@ input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
 .panel.full .detail > b { font-size: 22px; margin-bottom: 10px; }
 .panel.full .bars { max-width: 420px; }
 @media (max-height: 440px) { .hud.wheel .ring { transform: scale(0.82); } .hud.wheel .hint { margin-top: -22px; } }
+
+/* the way of playing (modes.js, SB.2): a bar at the bottom with a button to the next one; from above, the body's
+   buttons and marks are away (the hero waits) and the pointer is a pointer */
+.modebar { pointer-events: auto; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 5px; border-radius: 20px; background: rgba(18, 21, 26, 0.72); color: #eef0f2; font-size: 13px; z-index: 20; max-width: calc(100vw - 24px); }
+.modebar[hidden] { display: none; }
+.modebar .go { border: 0; border-radius: 15px; padding: 6px 14px; background: #f0b43c; color: #1d1a14; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.modebar .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modebar[data-mode="body"] .line { display: none; }
+.modebar[data-mode="body"] { padding-right: 5px; }
+.pchip { padding: 4px 10px; gap: 8px; }
+.pchip b { color: #ffd27a; }
+body.mode-top .touch-btn, body.mode-top .crosshair, body.mode-top .sb-how, body.mode-top .fchip { display: none !important; }
+body.mode-top #view { cursor: pointer; }
+@media (pointer: coarse) { .modebar { bottom: auto; top: 54px; } .modebar[data-mode="top"] { top: auto; bottom: 14px; } }

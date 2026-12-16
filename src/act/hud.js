@@ -34,7 +34,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onSkip = null, onPick = null, onWipe = null, onChat = null, onMute = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onSkip = null, onPick = null, onWipe = null, onChat = null, onMute = null, onMode = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -59,6 +59,13 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const focusBox = el('div', 'hud z focusbox'); focusBox.hidden = true;
   focusBox.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) onPick?.(Number(b.dataset.i)); });
   const fchip = el('div', 'hud fchip'); fchip.hidden = true; // the key chip over the thing F works on
+  // the way of playing (modes.js, SB.2): its name and what does what, and a button to the next one (a phone's way;
+  // a keyboard holds F); only in a game with more than one. pchip: the place pointed at from above, with its word
+  const modeBar = el('div', 'hud modebar'); modeBar.hidden = true;
+  modeBar.innerHTML = '<button class="go"></button><span class="line"></span>';
+  const [modeGo, modeLine] = modeBar.children;
+  modeGo.onclick = (e) => { e.stopPropagation(); onMode?.(); };
+  const pchip = el('div', 'hud pchip'); pchip.hidden = true;
   const edge = el('div', 'edge'); // the red at the screen's edges
   const curtain = document.getElementById('curtain') || el('div', ''); curtain.id = 'curtain';
   if (!curtain.innerHTML) curtain.innerHTML = '<div class="card"><b></b><span></span></div>';
@@ -176,6 +183,19 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     /** A line under the next thing in the task zone: the next-thing line itself (mapview.js) goes first. */
     adoptTask(e) { task.insertBefore(e, taskList); },
     toggleHelp, toggleDebug,
+    /** The way of playing now: { id, name, line (what does what), go (the button's word: where it goes) }, or null. */
+    setMode(m) {
+      modeBar.hidden = !m; document.body.classList.toggle('mode-top', m?.id === 'top');
+      if (!m) return;
+      modeBar.dataset.mode = m.id; modeGo.textContent = m.go; modeLine.textContent = m.line;
+    },
+    /** The place pointed at from above (modes.js): { at, h, word, name } under the pointer, or null. */
+    pointing(p, project) {
+      const sp = p && project ? project([p.at[0], p.at[1] + (p.h ?? 1.2), p.at[2]]) : null;
+      pchip.hidden = !sp; if (!sp) return;
+      pchip.style.left = `${sp[0]}px`; pchip.style.top = `${sp[1]}px`;
+      const h = `<b>${esc(p.word)}</b><span>${esc(p.name)}</span>`; if (pchip.dataset.h !== h) { pchip.dataset.h = h; pchip.innerHTML = h; }
+    },
     toggleMenu() { fold(list.hidden); },
     /** News: kind 'toast' (light), 'banner', 'alert' (jumps the queue), 'pop' (a word in the middle), or an event's type. */
     notify(text, kind = 'toast') {

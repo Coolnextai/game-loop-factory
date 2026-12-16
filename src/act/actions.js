@@ -54,6 +54,7 @@ export const FLAGS = {
   hasHook: '这一关有钩索',
   handThrows: '手里的武器能扔（武器带 throw，比如长矛）',
   handAims: '手里的武器能瞄准（武器带 aim，比如燧发手枪）',
+  hasModes: '这个游戏不止一种操作模式（比如能从上面看着摆东西，modes.js）',
 };
 
 export const ACTIONS = [
@@ -75,6 +76,8 @@ export const ACTIONS = [
   { id: 'hook', button: 'hook', press: 'held', name: '钩索', when: ['hasHook'] },
   // F: whatever is in reach says what (mods/index.js fAction names it: 开箱, 说话, 买卖…)
   { id: 'use', button: 'use', press: 'tap', name: '互动', when: ['canUse'] },
+  // held, F goes to the next way of playing and back (modes.js, SB.2): from above to put things, then the body again
+  { id: 'mode', button: 'use', press: 'hold', name: '换操作模式（从上面看 / 回到主角）', when: ['hasModes'] },
   // the great powers share one button: a tap is thunder; a hold slows time (a tap, when thunder is not had)
   { id: 'thunder', button: 'power', press: 'tap', name: '雷击', when: ['hasThunder'] },
   { id: 'slow', button: 'power', press: 'hold', name: '放慢时间', when: ['hasSlow', 'hasThunder'] },

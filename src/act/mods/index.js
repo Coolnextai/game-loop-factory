@@ -4,7 +4,7 @@
 // next to the base's atomic abilities and with them (docs/14 §8, docs/17): the
 // hook is the hero's from the start there (level give), the tide pool is one
 // more pool, the people's yard has a gate only its keeper's key opens.
-// intent.talkPressed: the talk button (F), for the people module; powerPressed / slowPressed (U / O): the
+// intent.point: a place pointed at from above (modes.js), { mod, id }. intent.talkPressed: the talk button (F), for the people module; powerPressed / slowPressed (U / O): the
 // hero's great powers (powers.js).
 //
 // A module: { id, name, uses(level), create({ phys, level, hero, combat, mechs, tune }), config? } (config: what a
@@ -29,6 +29,7 @@ import { MOD as catcher } from './catch.js';
 import { MOD as life } from './life.js';
 import { MOD as line } from './line.js';
 import { createReact } from '../react.js';
+import { pointAt } from '../modes.js';
 
 export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life, line];
 
@@ -40,6 +41,8 @@ export const MODS = [tide, hook, people, cards, things, raid, town, tricks, stor
 export function stepMods(mods, dt, intent) {
   const to = intent.talkPressed ? fTarget(mods) : null;
   for (const m of mods) m.step(dt, m === to || !intent.talkPressed ? intent : { ...intent, talkPressed: false });
+  // a place pointed at from above (modes.js): { mod, id }; after the step, so what it says is heard this step
+  if (intent.point) pointAt(mods, intent.point);
 }
 
 /** Where the thing F would work on now is, for the key chip over it (ui.js, SQ.1): { at, h } or null. */

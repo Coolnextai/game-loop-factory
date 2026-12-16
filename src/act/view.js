@@ -376,6 +376,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       const r = canvas.getBoundingClientRect();
       return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height];
     },
+    /** The line through a point on the screen (css px), from the camera: { from, dir } (pointing from above, modes.js). */
+    ray(x, y) {
+      const r = canvas.getBoundingClientRect();
+      v3.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1, 0.5).unproject(camera);
+      const o = camera.position; const d = [v3.x - o.x, v3.y - o.y, v3.z - o.z]; const l = Math.hypot(...d) || 1;
+      return { from: [o.x, o.y, o.z], dir: d.map((v) => v / l) };
+    },
     /** The whitebox's debug look: names, what each thing is for, sockets (B). */
     setWhitebox(on) { debugTags.visible = on; return on; },
     get whitebox() { return debugTags.visible; },

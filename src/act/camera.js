@@ -15,17 +15,17 @@
 
 // The part it is in a game (parts.js, SU.18): the view is one of a few. The third person and (SU.20) the first:
 // the eye where the hero's eyes are, the body not drawn, the crosshair always on, the body facing where the eye
-// looks (combat.js: view 'first'). Seen from above (top) is still to come, shown as not ready.
+// looks (combat.js: view 'first'). These are the body's two cameras; seen from above is a way of playing of its
+// own (modes.js, SB.2: 操作模式), which a game has where something in it can be put or built.
 import { course } from './controller.js';
 
 export const PART = {
   id: 'view', name: '视角', group: 'screen', stage: 'try', components: [],
   show: { keys: ['jump'], mine: () => false, extra: () => course() }, // on its stage (stage.js): the moves' course, to look at from each view
-  about: '从哪里看这个游戏',
+  about: '控制主角时从哪里看：身后还是他的眼睛（从上面看着摆东西是另一种操作模式）',
   pick: { default: 'third', one: [
     { id: 'third', name: '第三人称', ready: true, about: '镜头跟在主角身后，能绕着转' },
     { id: 'first', name: '第一人称', ready: true, about: '从主角眼睛看出去，准星一直在，打和钩都朝准星' },
-    { id: 'top', name: '俯视', ready: false, about: '从上往下看，点地走（还没做）' },
   ] },
 };
 

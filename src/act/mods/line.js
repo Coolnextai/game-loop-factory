@@ -173,6 +173,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     return best;
   };
   const wallet = () => world?.state.wallet.gold ?? 0;
+  // F at a post, or the post pointed at from above (modes.js): an empty one opens the choice; one with a thing says so
+  const open = (p) => { if (p && !p.put) picking = p; else if (p?.put) events.push({ type: 'busy', text: `这里已经有${p.put.def.name}了` }); };
   const offer = () => [...builds.values()].filter((b) => !b.when || holds(b.when, { world }));
 
   return {
@@ -189,8 +191,12 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       for (const f of walkers) stepWalker(f, dt);
       for (const b of put()) stepBuild(b, dt);
       if (own) react.step(dt);
-      if (intent.talkPressed && !picking) { const p = nearPost(); if (p && !p.put) picking = p; else if (p?.put) events.push({ type: 'busy', text: `这里已经有${p.put.def.name}了` }); }
+      if (intent.talkPressed && !picking) open(nearPost());
     },
+    /** The posts, to be pointed at from above (modes.js): an empty one says what pointing does. */
+    targets() { return lost ? [] : posts.map((p) => ({ id: p.id, at: p.at, name: p.name || '布防位', word: p.put ? p.put.def.name : '布防' })); },
+    /** Pointed at from above: what F at it does (the choice of what to put opens). */
+    point(id) { if (!lost && !picking) open(posts.find((p) => p.id === id)); },
     /** A choice open (the game waits): { title, options: [{ name, text }] } or null (main.js, hud.js). */
     choice() {
       if (!picking) return null;
@@ -241,6 +247,8 @@ const DEFAULT_PUT = {
 export const MOD = {
   id: 'line', name: '守线',
   hang: { loop: 'run', verbs: ['fight', 'build'], moves: ['gold', 'held'], choice: '钱花在哪个布防位、摆什么', cost: '摆了这个就买不了那个；摆的东西会被啃坏', answer: '各种敌人各有各的走法：会飞的越过栅栏、扑火的被火引走、带盾的正面挡箭' },
+  // from above (modes.js): its posts are pointed at; what of the level they need to work on a stage
+  point: { kinds: ['post'], level: ['line'] },
   part: { group: 'play', stage: 'watch', needs: ['fight'], about: '守住一样东西：敌人沿路冲过来，在布防位上花钱摆东西挡、射、烧，自己也上去打', show: { all: true, live: true } },
   off: (spec) => { const { line, ...out } = spec; return { ...out, pieces: (spec.pieces || []).filter((p) => p.kind !== 'post').map((p) => (p.lane ? { ...p, lane: undefined } : p)) }; },
   uses: (level) => !!level.line,

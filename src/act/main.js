@@ -45,6 +45,7 @@ import { createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
 import { actionFor, available, holds, createPress } from './actions.js';
+import { createModeState, createTopView, targetsOf, nearestTarget, modeWords } from './modes.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -120,6 +121,9 @@ const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
 cb.strikables = mx.strikables;
 const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
 world.attach({ combat: cb, mechs: mx, mods });
+// the ways of playing (modes.js, SB.2): the body and, where something can be put or built, the view from above
+const modes = createModeState(level, mods);
+const topView = createTopView();
 // the view the game picked (parts.js: camp.parts.view; SU.20): the first person puts the eye in the hero's head
 const firstPerson = spec.parts?.view === 'first';
 const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson });
@@ -147,6 +151,7 @@ function fresh(at, yaw, revive = false) {
 function goTo(id) {
   const v = typeof id === 'string' ? level.views[id] : id;
   if (!v) return;
+  if (modes.now.id === 'top') { topView.start(v.at, topView.yaw); hud.notify(v.name); return; } // from above the view goes, the hero waits
   ch.teleport(v.at, v.yaw);
   fresh(v.at, v.yaw);
   prevFeet = [...ch.feet];
@@ -203,7 +208,7 @@ const wb = {
     hud.notify(n ? `换上素材清单里的模型：${n} 个（碰撞、玩法不变）` : '素材清单里还没有这一关用到的模型');
   },
 };
-const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = i; }, device: () => input.device });
+const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = i; }, device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -307,8 +312,43 @@ const situation = () => ({
   otherWeapon: hasBag && !!world.equip.spareWeapon(), canUse: true, hasHook: !!hookMod,
   handThrows: !!WEAPONS[cb.weapon]?.throw,
   handAims: !!WEAPONS[cb.weapon]?.aim,
+  hasModes: modes.list.length > 1,
 });
-const presses = { bag: createPress(), power: createPress() }; const blocked = new Set();
+// going to the next way of playing (held F, or the bar's button): nothing is lost on the way; the hero waits where
+// he stands, the world goes on; back in the body the view is where it was
+let pendingPoint = null; let hoverT = null; let modeShown = '';
+function showMode() {
+  if (modes.list.length < 2) { hud.setMode(null); return; }
+  const nx = modes.after(); const w = modeWords(modes.now, { touch: input.device === 'touch', next: nx });
+  const m = { id: modes.now.id, name: w.name, line: w.line, go: nx.id === 'body' ? '回到主角' : nx.name };
+  const k = JSON.stringify(m); if (k !== modeShown) { modeShown = k; hud.setMode(m); }
+}
+function enterMode() {
+  if (modes.now.id === 'top') {
+    // over the hero, or, with nothing to point at near him, over the nearest place (it is the places it is for)
+    // (between the two when it is a little way off: both are seen)
+    const near = nearestTarget(targetsOf(mods), ch.feet, Infinity); const d = near ? Math.hypot(near.at[0] - ch.feet[0], near.at[2] - ch.feet[2]) : 0;
+    topView.start(d > 30 ? near.at : d > 8 ? ch.feet.map((v, i) => (v + near.at[i]) / 2) : ch.feet, cam.yaw);
+    topView.height = modes.now.view.height * (innerHeight > innerWidth ? 1.5 : 1); // a tall screen sees less across: higher
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  else cam.reset({ target: ch.feet, yaw: cam.yaw, pitch: cam.first ? cam.pitch / 0.3 : cam.pitch, dist: cam.dist });
+  input.setMode(modes.now.id); hoverT = null; pendingPoint = null; showMode();
+}
+function switchMode() {
+  if (waiting()) return;
+  const was = modes.now; if (modes.next() === was) return;
+  enterMode(); hud.notify(modes.now.id === 'body' ? '回到主角' : `${modes.now.name}：点发光的地方摆东西`, 'toast');
+}
+// the ground under a point of the screen (from above): the first thing the line through it meets
+function groundAt(x, y) {
+  const r = view.ray(x, y); const h = phys.ray(r.from, r.dir, 600);
+  if (h) return h.point;
+  if (r.dir[1] < -1e-3) { const k = (topView.focus[1] - r.from[1]) / r.dir[1]; return r.from.map((v, i) => v + r.dir[i] * k); }
+  return null;
+}
+if (modes.now.id !== 'body') enterMode(); else showMode(); // a game (a stage) may start from above
+const presses = { bag: createPress(), power: createPress(), use: createPress() }; const blocked = new Set();
 const peopleMod = mods.find((m) => m.id === 'people');
 let pickTap = null; // a phone's tap on the focus list (SR.3), for the next step
 // what something in the game uses up (a lock's pick, a wall's powder): the bag's 工具 page, against 货物 (SR.4)
@@ -375,7 +415,7 @@ function frame(now) {
   const sit = situation();
   for (const b of ['bag', 'power']) {
     const on = inp.down[b] || inp.hit[b];
-    if (waiting() || panel.isOpen()) { blocked.add(b); presses[b].step(false, dt); continue; }
+    if (waiting() || panel.isOpen() || (b === 'power' && modes.now.id !== 'body')) { blocked.add(b); presses[b].step(false, dt); continue; }
     if (blocked.has(b)) { if (!on) blocked.delete(b); continue; }
     const p = presses[b].step(on, dt, holds(b, sit));
     const a = p && actionFor(b, p, sit);
@@ -388,7 +428,7 @@ function frame(now) {
 
   // the wheel: open while its button is held (a phone's tap opens it until a choice); the mouse or the right stick
   // points, the mouse wheel goes round a slot; let go takes it. The view does not turn meanwhile
-  const wheelOk = !!actionFor('wheel', 'held', sit) && !waiting();
+  const wheelOk = !!actionFor('wheel', 'held', sit) && !waiting() && modes.now.id === 'body'; // the hero's own: not from above
   if (wheelOk && inp.hit.wheel && input.device === 'touch') { if (wheel.isOpen) { wheel.close(); wheelTouch = false; } else wheelTouch = true; } // tapped again: closed, nothing changed
   const wheelHeld = wheelOk && ((inp.down.wheel && input.device !== 'touch') || wheelTouch);
   if (wheelHeld && !wheel.isOpen) wheel.open(wheelOf(world));
@@ -400,6 +440,28 @@ function frame(now) {
   }
   wheelView?.show(wheel.readout(), { coarse: input.device === 'touch' });
 
+  // F in a game with more than one way of playing: a tap is F as ever (on its release), held it goes to the next mode
+  if (sit.hasModes) {
+    const p = waiting() ? presses.use.step(false, dt) : presses.use.step(!!inp.talkHeld, dt, true);
+    if (!waiting()) inp.talkPressed = p === 'tap'; // (a panel or a choice open takes F as it always did)
+    if (p === 'hold') switchMode();
+  }
+  // from above: the pointer points (a click, a tap; F at what is under it), drags the ground, the wheel zooms
+  const fromAbove = modes.now.id === 'top';
+  if (fromAbove) {
+    const ts = targetsOf(mods); const reach = modes.now.view.reach;
+    const ptr = inp.pointer || { taps: [], drag: [0, 0] };
+    // under the mouse; with a gamepad (no pointer) the middle of the screen: the stick pans it over a place, F there
+    const at = ptr.hover && input.device !== 'pad' ? ptr.hover : input.device === 'pad' ? [innerWidth / 2, innerHeight / 2] : null;
+    const g = at && !waiting() ? groundAt(at[0], at[1]) : null;
+    hoverT = g ? nearestTarget(ts, g, reach) : null;
+    for (const [x, y] of waiting() ? [] : ptr.taps) {
+      const at = groundAt(x, y); const t = at ? nearestTarget(ts, at, reach) : null;
+      if (t) pendingPoint = t; else hud.notify('这里没有能摆、能建的地方', 'toast');
+    }
+    if (inp.talkPressed && hoverT) pendingPoint = hoverT;
+    inp.talkPressed = false;
+  }
   // edges of held buttons go to exactly one physics step
   if (inp.jumpPressed) edge.jump = true;
   if (inp.crouchPressed) edge.crouch = true;
@@ -424,7 +486,7 @@ function frame(now) {
   // aiming in the air (the hook's or a gun's) slows time: the rule's in combat.js (timeScaleOf)
   const scale = (flags.慢放 ? 0.25 : 1) * timeScaleOf({ aiming, mode: ch.mode, wheel: wheel.isOpen });
   if (waiting()) { acc = 0; edge = { ...NO_EDGE }; if (document.pointerLockElement) document.exitPointerLock(); } else if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
-  const move = cam.toWorld(inp.stick);
+  const move = fromAbove ? [0, 0] : cam.toWorld(inp.stick);
   const events = []; const mechEvents = [];
   while (acc >= DT) {
     steps++;
@@ -437,14 +499,15 @@ function frame(now) {
     prevFeet = [...ch.feet];
     for (const f of cb.fighters) prevOf.set(f, [...f.ch.feet]);
     phys.step(DT);
-    cb.step(auto ? autoIntent() : {
+    cb.step(auto ? autoIntent() : modes.body({
       move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
       attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, view: firstPerson ? 'first' : null, aim: cam.aimRay(),
-    }, DT);
+    }), DT);
     events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
-    stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
+    const point = pendingPoint; pendingPoint = null; // a place pointed at from above, to this step (modes.js)
+    stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
     for (const m of mods) mechEvents.push(...m.events);
     world.step();
     saver.tick();
@@ -525,7 +588,8 @@ function frame(now) {
   // walked round, the view goes round the thing itself and nothing stops it (it may stand inside a wall)
   const ex = auto && staged.kind === 'look' ? staged.exhibits[lookAt] : null;
   if (ex) { orbit.yaw += turnBy[0]; orbit.pitch = Math.max(-0.1, Math.min(1.2, orbit.pitch + turnBy[1])); orbit.dist = Math.max(3, Math.min(40, orbit.dist * (1 + (inp.zoom || 0) * 0.1))); }
-  const c = ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aim: aiming });
+  if (fromAbove) topView.step(dt, { pan: inp.stick, drag: inp.pointer ? [inp.pointer.drag[0] / innerHeight, inp.pointer.drag[1] / innerHeight] : null, zoom: inp.zoom });
+  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aim: aiming });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
@@ -540,7 +604,8 @@ function frame(now) {
   if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; const up = !!cb.readout().aiming; input.showWeapon(gun ? (H.reloadT > 0 ? '装弹' : up ? '开枪' : '举枪') : '攻击'); }
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
   input.showButtons(available(sit), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
-  const act = panel.isOpen() || chat?.isOpen() ? null : fAction(mods);
+  const act = panel.isOpen() || chat?.isOpen() || fromAbove ? null : fAction(mods);
+  hud.pointing(fromAbove && hoverT ? { ...hoverT, h: 1.4 } : null, view.project); showMode();
   document.body.classList.toggle('dim', panel.isOpen() || !!mapView?.open || choosing() || !!chat?.isOpen());
   input.showAct(act); // the F button, named for what F would do (opens a chest, talks…)
   // the status line: gold, the weapon in hand, the night's clock, who has seen the hero, the powers
@@ -555,7 +620,7 @@ function frame(now) {
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
     chips: mods.flatMap((m) => m.chips?.() || []), // any module's own line on the status bar
   };
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // the next thing is worked out a few times a second; the map each frame
     nextAt -= dt; if (nextAt <= 0) { nextAt = 0.25; next = nextThing({ level, world, quests: spec.quests || [] }); }
@@ -572,4 +637,4 @@ requestAnimationFrame(frame);
 boot?.remove();
 
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, staged, ch, cb, mx, mods, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, get steps() { return steps; } };
+window.__act = { ready: true, staged, ch, cb, mx, mods, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, modes, topView, switchMode, view, get steps() { return steps; } };

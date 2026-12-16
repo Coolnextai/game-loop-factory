@@ -45,6 +45,9 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   addEventListener('mousedown', () => { if (performance.now() - touchedAt > 1000) device = 'key'; }, { capture: true });
   addEventListener('touchstart', () => { device = 'touch'; touchedAt = performance.now(); }, { capture: true, passive: true });
   let flickX = 0; let flickCool = 0; let lastRX = 0; let lastPad = [];
+  // from above (modes.js, SB.2): the pointer is free, a click or a tap points at a place, a drag moves the view
+  // along the ground, the wheel or two fingers zoom. pointer: { hover: [x, y], taps: [[x, y]], drag: [dx, dy] (css px) }
+  let top = false; let hover = null; let taps = []; let dragPx = [0, 0]; let pdown = null; let pinch = null;
 
   // keys typed into the page's own controls (the feel sliders) are not the hero's
   const ours = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
@@ -60,19 +63,28 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   const coarse = matchMedia('(pointer: coarse)').matches;
   let drag = false;
   canvas.addEventListener('click', () => {
-    if (coarse) return;
+    if (coarse || top) return;
     try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch { /* refused: drag instead */ }
   });
   const locked = () => document.pointerLockElement === canvas;
   canvas.addEventListener('mousedown', (e) => {
+    if (top) { if (e.button === 0) pdown = { x: e.clientX, y: e.clientY, moved: 0 }; return; }
     // with the pointer locked the buttons fight; without, the left button drags the view
     if (e.button === 0 && locked()) { mouse.add('Mouse0'); pressed.add('Mouse0'); } else if (e.button === 0) drag = true;
     if (e.button === 2) { mouse.add('Mouse2'); pressed.add('Mouse2'); }
     if (e.button === 1) { pressed.add('Mouse1'); e.preventDefault(); }
   });
-  addEventListener('mouseup', (e) => { if (e.button === 0) drag = false; mouse.delete(`Mouse${e.button}`); });
+  addEventListener('mouseup', (e) => {
+    if (e.button === 0 && top && pdown) { if (pdown.moved < 6 && performance.now() - touchedAt > 1000) taps.push([e.clientX, e.clientY]); pdown = null; }
+    if (e.button === 0) drag = false; mouse.delete(`Mouse${e.button}`);
+  });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('mousemove', (e) => {
+    if (top) {
+      if (e.target === canvas) hover = [e.clientX, e.clientY];
+      if (pdown) { pdown.moved += Math.abs(e.movementX) + Math.abs(e.movementY); if (pdown.moved >= 6) { dragPx[0] += e.movementX; dragPx[1] += e.movementY; } }
+      return;
+    }
     if (document.pointerLockElement === canvas || drag) { look[0] -= e.movementX * MOUSE; look[1] += e.movementY * MOUSE; flickX += e.movementX; }
   });
   canvas.addEventListener('wheel', (e) => { zoom += Math.sign(e.deltaY) * 0.12; e.preventDefault(); }, { passive: false });
@@ -123,6 +135,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     }
   }
   canvas.addEventListener('touchstart', (e) => {
+    if (top) { topTouch(e, 'start'); e.preventDefault(); return; }
     for (const t of e.changedTouches) {
       if (t.clientX < innerWidth / 2 && !touch.move) touch.move = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY };
       else if (!touch.look) touch.look = { id: t.identifier, x: t.clientX, y: t.clientY };
@@ -130,6 +143,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     e.preventDefault();
   }, { passive: false });
   canvas.addEventListener('touchmove', (e) => {
+    if (top) { topTouch(e, 'move'); e.preventDefault(); return; }
     for (const t of e.changedTouches) {
       if (touch.move?.id === t.identifier) { touch.move.x = t.clientX; touch.move.y = t.clientY; }
       if (touch.look?.id === t.identifier) {
@@ -139,7 +153,24 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     }
     e.preventDefault();
   }, { passive: false });
-  const end = (e) => { for (const t of e.changedTouches) { if (touch.move?.id === t.identifier) touch.move = null; if (touch.look?.id === t.identifier) touch.look = null; } };
+  // from above, on a phone: one finger drags the ground (a tap that hardly moved points), two pinch
+  function topTouch(e, what) {
+    const ts = [...e.touches];
+    if (ts.length >= 2) {
+      const d = Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
+      if (pinch) zoom -= Math.log(d / pinch); pinch = d; pdown = null; return;
+    }
+    pinch = null;
+    const t = e.changedTouches[0];
+    if (what === 'start' && ts.length === 1) pdown = { x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, moved: 0, id: t.identifier };
+    else if (what === 'move' && pdown && t.identifier === pdown.id) {
+      const dx = t.clientX - pdown.lx; const dy = t.clientY - pdown.ly; pdown.lx = t.clientX; pdown.ly = t.clientY;
+      pdown.moved += Math.abs(dx) + Math.abs(dy); if (pdown.moved >= 10) { dragPx[0] += dx; dragPx[1] += dy; }
+    } else if (what === 'end' && pdown && t.identifier === pdown.id) { if (pdown.moved < 10) taps.push([t.clientX, t.clientY]); pdown = null; }
+  }
+  const end = (e) => {
+    if (top) { topTouch(e, 'end'); return; }
+    for (const t of e.changedTouches) { if (touch.move?.id === t.identifier) touch.move = null; if (touch.look?.id === t.identifier) touch.look = null; } };
   canvas.addEventListener('touchend', end); canvas.addEventListener('touchcancel', end);
 
   function pad() {
@@ -157,6 +188,8 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       if (b.hidden !== !word) b.hidden = !word;
       if (word && b.textContent !== word) b.textContent = word;
     },
+    /** The way of playing (modes.js): from above ('top') the pointer points; anything else is the body's input. */
+    setMode(id) { top = id === 'top'; pdown = null; pinch = null; taps = []; dragPx = [0, 0]; touch.move = null; touch.look = null; hover = null; },
     /** A gun is up (SR.2): a drag of the thumb on 攻击 turns the view, the crosshair with it. */
     setGunUp(on) { gunUp = !!on; },
     /** The attack button's word (攻击, 开枪 with a loaded gun, 装弹 while it reloads). */
@@ -240,7 +273,9 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       last = { jump, crouch, attack, guard, roll, lock, hook, talk };
       for (const b of ['power', 'bag', 'wheel']) { down[b] = down[b] || touch[b]; hit[b] = hit[b] || touchHit.has(b); }
       touchHit.clear();
-      const out = { stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, lockHeld: lock, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
+      const pointer = top ? { hover, taps, drag: dragPx } : null;
+      if (top) { taps = []; dragPx = [0, 0]; }
+      const out = { pointer, talkHeld: talk, stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, lockHeld: lock, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
       look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();
       return out;
     },

@@ -55,7 +55,7 @@ const sameAs = (p) => (p.kind === 'foe' ? `foe:${p.type}` : PROPS[p.kind] ? `pro
 /** The pieces of one level that are the part's own, and what else of the level it changes. */
 function ownOf(part, spec) {
   const pieces = spec.pieces || [];
-  if (part.show?.mine) return { pieces: pieces.filter((p) => part.show.mine(p, spec)), fields: {} };
+  if (part.show?.mine) return { pieces: pieces.filter((p) => part.show.mine(p, spec)), fields: part.show.fields?.(spec) || {} }; // fields: what of the level they need
   if (!part.off) return { pieces: [], fields: {} };
   const s = { ...spec, pieces };
   const off = part.off(s);
@@ -212,6 +212,7 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   for (const x of carry?.bag || []) { const b = typeof x === 'string' ? { item: x, n: 1 } : x; if (!bag.some((y) => y.item === b.item)) bag.push(b); }
   spec0.start = { ...(show.start || {}), bag, ...(carry?.equip ? { equip: carry.equip } : {}) };
   if (show.give) spec0.give = [...new Set([...(spec0.give || []), ...show.give])];
+  if (show.mode) spec0.modes = { start: show.mode }; // the way of playing it opens in (modes.js)
   if (kind !== 'try') { spec0.spawn = [0, 0, -back]; }
   if (!exhibits.length && !Object.keys(fields).length) return { none: `这个游戏里没有「${part.name}」的东西`, part: part.id };
   // keys: the buttons (actions.js BUTTONS) the part is tried with, from its declaration (show.keys): the bar says them
