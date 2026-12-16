@@ -40,7 +40,7 @@ import { withParts } from './parts.js';
 export const HANG = {
   sorts: { gold: '钱', goods: '货', time: '时间', risk: '风险', wanted: '通缉', relics: '遗物', cards: '卡', tools: '工具', flags: '故事进度', held: '守住的地方' },
   lines: { gear: '武器装备', relics: '遗物', cards: '选卡', abilities: '本事', town: '镇子', tools: '工具' },
-  verbs: { run: '跑', jump: '跳', sneak: '潜行', fight: '打', hook: '钩', climb: '爬', swim: '游' },
+  verbs: { run: '跑', jump: '跳', sneak: '潜行', fight: '打', hook: '钩', climb: '爬', swim: '游', build: '摆' },
 };
 const sortOf = (x) => x.sort || x.id;
 

@@ -120,7 +120,9 @@ const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
 cb.strikables = mx.strikables;
 const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
 world.attach({ combat: cb, mechs: mx, mods });
-const cam = createFollowCamera(phys, { exclude: ch.collider });
+// the view the game picked (parts.js: camp.parts.view; SU.20): the first person puts the eye in the hero's head
+const firstPerson = spec.parts?.view === 'first';
+const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson });
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, worn: () => wornLooks(world.state.equip, world.items, cb.weapon, wearLooks) });
@@ -201,7 +203,7 @@ const wb = {
     hud.notify(n ? `换上素材清单里的模型：${n} 个（碰撞、玩法不变）` : '素材清单里还没有这一关用到的模型');
   },
 };
-const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => cardsMod?.choose(i), onPick: (i) => { pickTap = i; }, device: () => input.device });
+const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onPick: (i) => { pickTap = i; }, device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -287,7 +289,7 @@ function orbitView(x) {
 function autoIntent() {
   const d = drive; const it = {
     move: d.move || [0, 0], jump: false, crouch: false, sprint: false, walk: !!d.walk, jumpPressed: false, crouchPressed: false,
-    attack: !!d.attack, attackPressed: !!d.attack && !prevDrive.attack, guard: !!d.guard, rollPressed: !!d.roll && !prevDrive.roll, lockPressed: false, lockSwitch: 0, camYaw: cam.yaw, aim: cam.aimRay(),
+    attack: !!d.attack, attackPressed: !!d.attack && !prevDrive.attack, guard: !!d.guard, rollPressed: !!d.roll && !prevDrive.roll, lockPressed: false, lockSwitch: 0, camYaw: cam.yaw, view: firstPerson ? 'first' : null, aim: cam.aimRay(),
   };
   prevDrive = { attack: !!d.attack, roll: !!d.roll };
   return it;
@@ -334,8 +336,11 @@ world.on('alarm', () => audio.sfx('bell'));
 world.on('bark', () => audio.sfx('bark'));
 let stepT = 0; let wasSwim = false;
 let turning = false; let roomWas = null;
-// an altar's choice open: the game waits; 1/2/3 (or a click, a tap) picks, Escape walks away
-const choosing = () => !!cardsMod?.readout().choice;
+// a choice open (an altar's cards, what to put on a post: mods/line.js): the game waits; 1/2/3 (or a click, a tap)
+// picks, Escape walks away. A module with a choice says so with choice() (the cards with readout().choice)
+const choiceOf = (m) => (m.choice ? m.choice() : m === cardsMod ? m.readout().choice : null);
+const chooser = () => mods.find((m) => choiceOf(m)) || null;
+const choosing = () => !!chooser();
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
 const waiting = () => choosing() || panel.isOpen() || !!chat?.isOpen();
 
@@ -361,8 +366,8 @@ function frame(now) {
     if ((k === 'Escape' && !choosing() && !mapView?.open) || k === 'Pad9') hud.toggleMenu();
     if (k === 'Backquote') { if (con) con.toggle(); else feel.toggle(); }
     const m = /^Digit(\d)$/.exec(k);
-    if (m) { if (choosing()) cardsMod.choose(Number(m[1]) - 1); else goTo(hud.ids[(Number(m[1]) + 9) % 10]); }
-    if (k === 'Escape' && choosing()) cardsMod.cancel();
+    if (m) { if (choosing()) chooser().choose(Number(m[1]) - 1); else goTo(hud.ids[(Number(m[1]) + 9) % 10]); }
+    if (k === 'Escape' && choosing()) chooser().cancel();
   }
 
   // the buttons with a tap and a hold (the bag, the great powers): which action a press is depends on the
@@ -434,7 +439,7 @@ function frame(now) {
     phys.step(DT);
     cb.step(auto ? autoIntent() : {
       move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
-      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, aim: cam.aimRay(),
+      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, view: firstPerson ? 'first' : null, aim: cam.aimRay(),
     }, DT);
     events.push(...cb.events);
     mx.step(DT);
@@ -529,7 +534,7 @@ function frame(now) {
   view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events, roll, flash: cb.flash || 0, room, roofTime: hud.ui.fade.roof });
   const fr = cb.readout();
   const talk = peopleMod?.readout();
-  const cardsOut = cardsMod?.readout();
+  const ch0 = chooser(); const cardsOut = ch0 && ch0 !== cardsMod ? { ...(cardsMod?.readout() || {}), choice: choiceOf(ch0) } : cardsMod?.readout();
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
   input.setGunUp?.(!!cb.hero?.wpn?.aim && !!cb.readout().aiming);
   if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; const up = !!cb.readout().aiming; input.showWeapon(gun ? (H.reloadT > 0 ? '装弹' : up ? '开枪' : '举枪') : '攻击'); }
@@ -549,7 +554,7 @@ function frame(now) {
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
   };
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // the next thing is worked out a few times a second; the map each frame
     nextAt -= dt; if (nextAt <= 0) { nextAt = 0.25; next = nextThing({ level, world, quests: spec.quests || [] }); }

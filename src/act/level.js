@@ -67,6 +67,8 @@ import { makeTerrain, meshOf } from './terrain.js';
 import { KIT, expandKit } from './kit.js';
 import { isProp, propParts } from './props.js';
 import { test as holds } from './rules.js';
+import { bodiesOf, checkBodies } from './bodies.js';
+import { checkLine } from './mods/line.js';
 
 export const DEG = Math.PI / 180;
 
@@ -77,7 +79,7 @@ export const MECH_SIZES = {
 };
 
 /** The kinds of spot the gameplay modules read. */
-export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar', 'pickup', 'chest', 'board', 'gate', 'boat', 'invest', 'cask']);
+export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar', 'pickup', 'chest', 'board', 'gate', 'boat', 'invest', 'cask', 'post']);
 
 function rotY([x, y, z], yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
@@ -102,6 +104,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     foeKinds: { ...(spec.foeKinds || {}) }, // the level's own kinds of foe: { name: { base, ...what differs, look? } } (combat.js foeKind)
     weather: spec.weather || null, storm: spec.storm || null, // the storm (样板关 SP.17: mods/storm.js)
     cycle: meta?.stats?.cycle || 0, harder: spec.harder || null, // which round of the sea this is, and what each round adds
+    line: spec.line || null, // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js)
     waves: spec.waves || null, theme: spec.theme || null, // holding a place against waves (mods/waves.js); a look (view.js: colours, snow)
     sense: spec.sense || null, // how its guards see and hear (sense.js)
     bodies: spec.bodies || null, looks: spec.looks || null, // a game's own clips per body and looks (bodies.js, looks.js: SU.7)
@@ -109,6 +112,14 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     lit: !!spec.lit, // lit enough at night to see (a stage, stage.js: view.js)
     ui: spec.ui || null, // the screen's own settings (ui.js uiOf: the test field shows the debug numbers, the key list, the places)
   };
+  // a game's own bodies (bodies.js, SG.1: one made of parts) are checked, and every kind's body is one there is
+  if (spec.bodies) {
+    const bad = checkBodies(Object.fromEntries(Object.entries(bodiesOf(spec.bodies)).filter(([id]) => spec.bodies[id])));
+    if (bad.length) throw new Error(`身体：${bad.join('；')}`);
+  }
+  const bodyIds = bodiesOf(spec.bodies);
+  for (const [k, v] of Object.entries(out.foeKinds)) if (v.body && !bodyIds[v.body]) throw new Error(`${v.name || k}：没有叫 ${v.body} 的身体`);
+  if (spec.line) { const bad = checkLine(spec.line, (spec.pieces || []).filter((p) => p.kind === 'post')); if (bad.length) throw new Error(`守线：${bad.join('；')}`); }
   // the harder sea: from its round on, a kind of foe is another
   const swaps = (out.harder?.swap || []).filter((w) => out.cycle >= (w.at ?? 1));
   const swapType = (t) => swaps.reduce((k, w) => (w.from === k ? w.to : k), t);
@@ -187,7 +198,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       // wakes it (combat.js); watch: on guard (stealth: sight cones, suspicion, alarms), at night by default
       out.foes.push({ id: p.id, type: swapType(p.type), at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
-        ...(p.wave ? { wave: p.wave } : {}), ...(p.catch ? { catch: p.catch } : {}) }); // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
+        ...(p.wave ? { wave: p.wave } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
     } else if (SPOT_KINDS.has(p.kind)) {
@@ -202,6 +213,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       if (p.kind === 'altar') out.labels.push({ at: [at[0], at[1] + 1.9, at[2]], text: p.name || '选卡台' });
       if (p.kind === 'board') out.labels.push({ at: [at[0], at[1] + 2.7, at[2]], text: p.name || '悬赏板' });
       if (p.kind === 'invest') out.labels.push({ at: [at[0], at[1] + 2.2, at[2]], text: meta?.flags?.[p.flag] ? p.name : `${p.name}（${p.cost} 金）` });
+      if (p.kind === 'post') out.labels.push({ at: [at[0], at[1] + 1.1, at[2]], text: p.name || '布防位' });
       if (p.kind === 'boat') out.labels.push({ at: [at[0], at[1] + 2.6, at[2]], text: p.name || '出发点' });
       if (p.kind === 'gate') out.labels.push({ at: [at[0], at[1] + 4.1, at[2]], text: p.name || `通往${p.to}` });
     } else if (MECH_SIZES[p.kind] !== undefined) {

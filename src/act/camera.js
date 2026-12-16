@@ -13,8 +13,9 @@
 //
 // update(dt, { target: [x, y, z] (feet), focusHeight, look: [dYaw, dPitch], zoom, lockAt?, aim? }) -> { pos, look }
 
-// The part it is in a game (parts.js, SU.18): the view is one of a few. Only the third person is made; the
-// others are the choice to come (SU.20), shown as not ready so the game cannot be set to them.
+// The part it is in a game (parts.js, SU.18): the view is one of a few. The third person and (SU.20) the first:
+// the eye where the hero's eyes are, the body not drawn, the crosshair always on, the body facing where the eye
+// looks (combat.js: view 'first'). Seen from above (top) is still to come, shown as not ready.
 import { course } from './controller.js';
 
 export const PART = {
@@ -23,7 +24,7 @@ export const PART = {
   about: '从哪里看这个游戏',
   pick: { default: 'third', one: [
     { id: 'third', name: '第三人称', ready: true, about: '镜头跟在主角身后，能绕着转' },
-    { id: 'first', name: '第一人称', ready: false, about: '从主角眼睛看出去（还没做）' },
+    { id: 'first', name: '第一人称', ready: true, about: '从主角眼睛看出去，准星一直在，打和钩都朝准星' },
     { id: 'top', name: '俯视', ready: false, about: '从上往下看，点地走（还没做）' },
   ] },
 };
@@ -38,18 +39,19 @@ export const CAMERA = {
   lockTurn: 7, // 1/s, how fast a locked-on view swings round to the foe
   aimDist: 2.8, aimSide: 0.65, aimRate: 10, // aiming: how far back, how far right of the hero; 1/s, how fast it comes over
   aimLift: 1.6, // aiming up: m the point looked from rises per unit of upward look (straight up: the whole)
+  eye: 0.07, firstPitch: 1.35, eyeUp: 18, eyeDown: 30, // first person: the eye this far over the point looked at; how far up and down it looks; 1/s, how fast it follows a step
 };
 const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 
-export function createFollowCamera(phys, { exclude = null, tune = {} } = {}) {
+export function createFollowCamera(phys, { exclude = null, tune = {}, first = false } = {}) {
   const C = { ...CAMERA, ...tune };
   const cam = {
-    C, yaw: 0, pitch: C.pitch, dist: C.dist, cur: C.dist, idle: 0, last: null, aimK: 0,
+    C, first, yaw: 0, pitch: C.pitch, dist: C.dist, cur: C.dist, idle: 0, last: null, aimK: 0,
     focus: null, pos: [0, 0, 0], look: [0, 0, 0],
   };
 
-  cam.reset = ({ target, yaw = cam.yaw, pitch = C.pitch, dist = C.dist, focusHeight = C.height }) => {
-    cam.yaw = yaw; cam.pitch = pitch; cam.dist = dist; cam.cur = dist; cam.last = null;
+  cam.reset = ({ target, yaw = cam.yaw, pitch = cam.first ? 0 : C.pitch, dist = C.dist, focusHeight = C.height }) => {
+    cam.yaw = yaw; cam.pitch = cam.first ? Math.max(-C.firstPitch, Math.min(C.firstPitch, pitch * 0.3)) : pitch; cam.dist = dist; cam.cur = dist; cam.last = null;
     cam.focus = [target[0], target[1] + focusHeight, target[2]];
     place(true);
   };
@@ -59,6 +61,11 @@ export function createFollowCamera(phys, { exclude = null, tune = {} } = {}) {
 
   function place(snap) {
     const f = forward();
+    if (cam.first) { // the eye is the hero's: nothing to pull in, nothing over the shoulder
+      cam.pos = [cam.focus[0], cam.focus[1] + C.eye, cam.focus[2]]; cam.cur = 0;
+      cam.look = [cam.pos[0] + f[0], cam.pos[1] + f[1], cam.pos[2] + f[2]];
+      return;
+    }
     const back = [-f[0], -f[1], -f[2]];
     // aiming: the point looked from is over the right shoulder (as far as there is room), and higher
     // the more it looks up, so the camera is not pushed into the ground against the hero's back
@@ -85,6 +92,18 @@ export function createFollowCamera(phys, { exclude = null, tune = {} } = {}) {
   cam.aimRay = () => ({ from: [...cam.pos], dir: forward() });
 
   cam.update = (dt, { target, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, aim = false }) => {
+    if (cam.first) {
+      // first person: the eye turns as the player turns it (a lock turns it to the foe) and rides on the head
+      if (lockAt) cam.yaw += angleTo(cam.yaw, Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2])) * (1 - Math.exp(-C.lockTurn * dt));
+      else cam.yaw += look[0];
+      cam.pitch = Math.min(C.firstPitch, Math.max(-C.firstPitch, cam.pitch + look[1]));
+      const want = [target[0], target[1] + focusHeight, target[2]];
+      if (!cam.focus) cam.focus = want;
+      const ky = 1 - Math.exp(-(want[1] < cam.focus[1] ? C.eyeDown : C.eyeUp) * dt);
+      cam.focus = [want[0], cam.focus[1] + (want[1] - cam.focus[1]) * ky, want[2]];
+      place(false);
+      return { pos: cam.pos, look: cam.look, tooClose: true };
+    }
     cam.aimK += ((aim ? 1 : 0) - cam.aimK) * (1 - Math.exp(-C.aimRate * dt));
     if (lockAt) {
       // locked on: the view's yaw belongs to the line from the hero to the foe

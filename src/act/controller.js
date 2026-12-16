@@ -11,6 +11,7 @@
 //   drive: { vel: [vx, vz], yaw? }  the body is driven (a roll, a lunge, a knock-back): that is
 //                                   its level speed, no steering, no jumping or grabbing
 //   face: yaw                       keep facing this way and move any way (locked on): strafing
+//   faceFree: true                  ...at full speed (first person: the body faces the view)
 //   speedCap: m/s                   no faster than this (guarding, charging a blow)
 // ch.pullTo(to, { speed, accel, exit }): pulled along the line to `to` (the feet), the input aside:
 // the speed along it builds at accel m/s^2 to speed m/s (from the speed it already had that way),
@@ -163,7 +164,8 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   const faceAway = (n) => { ch.yaw = Math.atan2(-n[0], -n[2]); };
 
   function kccMove(d) {
-    kcc.computeColliderMovement(collider, { x: d[0], y: d[1], z: d[2] }, filter);
+    // one that flies (ch.overBodies, SG.1) passes over the other characters' bodies; everyone else is stopped by them
+    kcc.computeColliderMovement(collider, { x: d[0], y: d[1], z: d[2] }, filter, undefined, ch.overBodies && phys.notBody ? phys.notBody : undefined);
     const m = kcc.computedMovement();
     setFeet([ch.feet[0] + m.x, ch.feet[1] + m.y, ch.feet[2] + m.z]);
     const normals = [];
@@ -393,7 +395,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     // target ground speed
     let base = ch.crouch ? T.crouchSpeed : intent.sprint ? T.sprint : T.run;
     if (intent.walk) base = Math.min(base, T.walk);
-    if (face != null) base = Math.min(base, T.strafe);
+    if (face != null && !intent.faceFree) base = Math.min(base, T.strafe); // faceFree: first person, where facing the view is not strafing
     if (intent.speedCap != null) base = Math.min(base, intent.speedCap);
     let target = dir ? base * Math.min(1, mag) : 0;
     if (ch.depth > T.wadeDepth) target *= T.wade;

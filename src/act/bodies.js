@@ -20,12 +20,27 @@
 /** What a four-legged body can show (quad.js draws each by code). */
 export const QUAD_STATES = ['idle', 'walk', 'run', 'alert', 'sniff', 'bark', 'pounce', 'hurt', 'lie', 'down'];
 
+// A body made of parts (SG.1: "不是底座，要创造底座没有的东西"): a game that wants a creature the base has no
+// frame for (a ball of snow, a moth, a crab) says what it is made of in its own data, and made.js draws and
+// moves it. Nothing here names one creature: the parts are plain shapes, the way it moves is one of a few,
+// and a part's role says what moves it.
+//   { name, frame: 'made', move: 'roll'|'fly'|'scuttle', hover? (fly: how high, m), collider: { radius, height, crouch },
+//     parts: [{ shape: 'box'|'ball'|'cyl'|'cone', size: [w,h,d] | [d] | [d,h], at: [x,y,z] (its joint, over the feet),
+//               off?: [x,y,z] (the shape from its joint), turn?: [x,y,z] degrees, color?, role?: 'wing'|'leg'|'keep' }] }
+// roll: the whole body turns over as it goes (a 'keep' part does not: a face that stays in front);
+// fly: it hangs `hover` m up and bobs, its 'wing' parts beat; scuttle: its 'leg' parts step in turns, left and
+// right out of step. Every made body also lunges at a blow, is thrown back by one, and falls over when down.
+export const MADE_STATES = ['idle', 'move', 'attack', 'hurt', 'down'];
+export const MOVES = { roll: '滚着走', fly: '扑着翅膀飞', scuttle: '多条腿爬' };
+export const SHAPES = { box: 3, ball: 1, cyl: 2, cone: 2 }; // how many numbers its size has
+
 // every clip the figure plays for a body, by what it is doing (figure.js reads the table, SU.7): the moves of
 // a weapon (its blows, the pistol's aim) are the weapon's (combat.js WEAPONS, moves.js), not here
 export const FRAMES = {
   biped: ['idle', 'walk', 'jog', 'run', 'crouch', 'crouchWalk', 'jumpStart', 'jump', 'land', 'landHard', 'roll', 'climb', 'swim', 'tread',
     'push', 'slide', 'hurt', 'stagger', 'down', 'guard', 'ready', 'swing', 'sit', 'sitTalk', 'talk', 'nod', 'shake', 'work', 'carry'],
   quad: QUAD_STATES,
+  made: MADE_STATES,
 };
 
 /** The states in plain words, for the studio (the base page, the 配置 page). */
@@ -34,6 +49,7 @@ export const STATE_NAMES = {
   landHard: '重重落地', roll: '翻滚', climb: '翻上去', swim: '游泳', tread: '踩水', push: '推东西', slide: '滑铲', hurt: '受击', stagger: '失去平衡',
   down: '倒地', guard: '格挡', ready: '拔刀站着', swing: '挥砍', sit: '坐下', sitTalk: '坐着说话', talk: '说话', nod: '点头', shake: '摇头',
   work: '干活', carry: '搬东西', alert: '警觉', sniff: '嗅', bark: '叫', pounce: '扑', lie: '趴下',
+  move: '走动', attack: '出手',
 };
 
 export const BODIES = {
@@ -86,16 +102,36 @@ export function checkBodies(list = BODIES, clips = null) {
     if (!b.name) bad.push(`${id}：没写名字`);
     for (const k of ['radius', 'height', 'crouch']) if (!(b.collider?.[k] > 0)) bad.push(`${id}：碰撞体 ${k} 要是正数`);
     if (b.frame === 'quad') for (const k of ['shoulder', 'length']) if (!(b.size?.[k] > 0)) bad.push(`${id}：四条腿的要写 size.${k}`);
+    if (b.frame === 'made') bad.push(...checkMade(id, b));
     for (const s of need) {
       const v = b.states?.[s];
       if (v == null) { bad.push(`${id}：${s} 没写怎么显示`); continue; }
-      if (v === 'proc') { if (b.frame !== 'quad') bad.push(`${id}：${s} 写了程序动作，但两条腿的只认动作片段`); continue; }
+      if (v === 'proc') { if (b.frame === 'biped') bad.push(`${id}：${s} 写了程序动作，但两条腿的只认动作片段`); continue; }
       const name = typeof v === 'string' ? v : v.standin;
       if (typeof v === 'object' && !v.want) bad.push(`${id}：${s} 是替身，要写缺什么（want）`);
       if (clips && name && !clips.includes(name)) bad.push(`${id}：${s} 用的片段 ${name} 不在动作包里`);
     }
     for (const s of Object.keys(b.states || {})) if (!need.includes(s)) bad.push(`${id}：${s} 不是 ${b.frame} 能做的事`);
   }
+  return bad;
+}
+
+/** What is wrong with a body made of parts: [] when nothing. */
+function checkMade(id, b) {
+  const bad = [];
+  if (!MOVES[b.move]) bad.push(`${id}：动法 ${b.move} 不认识（只有 ${Object.keys(MOVES).join('、')}）`);
+  if (b.move === 'fly' && !(b.hover > 0)) bad.push(`${id}：会飞的要写飞多高（hover）`);
+  if (!Array.isArray(b.parts) || !b.parts.length) { bad.push(`${id}：没写由哪些零件拼成（parts）`); return bad; }
+  if (b.parts.length > 40) bad.push(`${id}：零件太多（${b.parts.length} 块，最多 40）`);
+  b.parts.forEach((p, i) => {
+    const n = SHAPES[p.shape];
+    if (!n) { bad.push(`${id}：第 ${i + 1} 块的形状 ${p.shape} 不认识（box、ball、cyl、cone）`); return; }
+    if (!Array.isArray(p.size) || p.size.length !== n || !p.size.every((v) => v > 0 && v < 20)) bad.push(`${id}：第 ${i + 1} 块 ${p.shape} 的大小要 ${n} 个正数`);
+    if (!Array.isArray(p.at) || p.at.length !== 3 || !p.at.every(Number.isFinite)) bad.push(`${id}：第 ${i + 1} 块要写在哪（at: [x,y,z]）`);
+    if (p.role && !['wing', 'leg', 'keep'].includes(p.role)) bad.push(`${id}：第 ${i + 1} 块的 role ${p.role} 不认识（wing、leg、keep）`);
+  });
+  if (b.move === 'fly' && !b.parts.some((p) => p.role === 'wing')) bad.push(`${id}：会飞的要有翅膀（role: 'wing'）`);
+  if (b.move === 'scuttle' && !b.parts.some((p) => p.role === 'leg')) bad.push(`${id}：爬的要有腿（role: 'leg'）`);
   return bad;
 }
 
@@ -116,8 +152,16 @@ export function wantsOf(list = BODIES) {
 export function bodiesOf(own = null, list = BODIES) {
   if (!own) return list;
   const out = { ...list };
-  for (const [id, b] of Object.entries(own)) if (list[id]) out[id] = { ...list[id], states: { ...list[id].states, ...(b.states || {}) } };
+  for (const [id, b] of Object.entries(own)) {
+    if (list[id]) out[id] = { ...list[id], states: { ...list[id].states, ...(b.states || {}) } };
+    else if (b.frame === 'made') out[id] = madeBody(b); // a body the game made itself (SG.1)
+  }
   return out;
+}
+
+/** A game's own body of parts as the list holds it: drawn by code (every state 'proc'), the whitebox. */
+export function madeBody(b) {
+  return { model: null, ...b, states: Object.fromEntries(MADE_STATES.map((s) => [s, 'proc'])) };
 }
 
 // What of a body a game can set (the studio, SU.7; config.js): which clip shows each thing a two-legged body does,
@@ -130,7 +174,7 @@ export const CONFIG = {
   id: 'body', name: '人物的动作', base: 'bodies', defaults: BODIES,
   about: '每种人物做每件事时放哪段动作片段，主角、敌人、游戏里的人都照这张表动；四条腿的是程序画的，没有片段可换。',
   store: { kinds: 'bodies', all: true, plain: true },
-  note: (e) => `${e.base.frame === 'quad' ? '四条腿' : '两条腿'}${e.base.model ? '' : '，白模'}`,
+  note: (e) => `${{ quad: '四条腿', made: '零件拼的' }[e.base.frame] || '两条腿'}${e.base.model ? '' : '，白模'}`,
   fields: FRAMES.biped.filter((k) => k !== 'swing').map((k) => ({
     k, name: STATE_NAMES[k] || k, type: 'clip', people: PEOPLE_STATES.includes(k), about: '这件事放的片段',
     if: (e) => e.base.frame === 'biped' && e.base.states[k] !== 'proc',

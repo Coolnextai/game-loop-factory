@@ -2,9 +2,10 @@
 // wave: n (level.js: asleep until woken, like a boss's men) come one wave after another once the hero
 // comes within r of the place: the next wave a few seconds after the last foe of this one is down. The
 // last wave down: held. Its flag is set (a gate, a bounty, a building may wait on it) and gold paid.
-//   level.waves: { at: [x, z], r?: 12, gap?: 4, flag?, gold?, name? }
+//   level.waves: { at: [x, z], r?: 12, gap?: 4, prep?: 0, flag?, gold?, name? }
+//   prep: s to get ready once the hero is there, before the first wave (SG.1: to put things on a line, mods/line.js)
 //   events: { type: 'waves-start', of, text }, { type: 'wave', n, of, text }, { type: 'held', flag, gold, text }
-export const WAVES = { r: 12, gap: 4 };
+export const WAVES = { r: 12, gap: 4, prep: 0 };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
 export function createWaves({ level, hero, combat, world }) {
@@ -14,7 +15,7 @@ export function createWaves({ level, hero, combat, world }) {
   if (!ns.length) throw new Error('waves: no foe has a wave');
   const name = w.name || '这里';
   const events = [];
-  let i = -1; let gap = 0; let done = !!(w.flag && world?.state.flags[w.flag]);
+  let i = -1; let gap = 0; let done = !!(w.flag && world?.state.flags[w.flag]); let ready = null; // ready: s of getting ready left
   const of = ns.length;
   const inWave = (n) => level.foes.filter((f) => f.wave === n).map((f) => f.id);
   const down = (n) => inWave(n).every((id) => combat.isDown(id));
@@ -28,7 +29,14 @@ export function createWaves({ level, hero, combat, world }) {
     step(dt) {
       events.length = 0;
       if (done) return;
-      if (i < 0) { if (hyp(w.at[0] - hero.feet[0], w.at[1] - hero.feet[2]) < (w.r || WAVES.r)) start(0); return; }
+      if (i < 0) {
+        if (ready == null && hyp(w.at[0] - hero.feet[0], w.at[1] - hero.feet[2]) < (w.r || WAVES.r)) {
+          ready = w.prep || 0;
+          if (ready > 0) events.push({ type: 'waves-ready', of, text: `${Math.round(ready)} 秒后敌人分 ${of} 波来：先准备` });
+        }
+        if (ready != null) { ready -= dt; if (ready <= 0) start(0); }
+        return;
+      }
       if (!down(ns[i])) return;
       if (i === ns.length - 1) {
         done = true;
@@ -41,7 +49,7 @@ export function createWaves({ level, hero, combat, world }) {
     },
     reset() { /* a fall: the waves stay where they were */ },
     readout() { return { wave: i + 1, of, held: done }; },
-    text() { return done ? '' : i < 0 ? `守${name}：走过去就开始` : `第 ${i + 1}/${of} 波`; },
+    text() { return done ? '' : i < 0 ? (ready != null ? `${Math.ceil(ready)} 秒后来第一波` : `守${name}：走过去就开始`) : `第 ${i + 1}/${of} 波`; },
   };
 }
 
@@ -58,6 +66,7 @@ export const MOD = {
     fields: [
       { k: 'r', name: '多近开始', type: 'number', min: 4, max: 24, step: 1, unit: ' 米' },
       { k: 'gap', name: '两波隔', type: 'number', min: 1, max: 15, step: 0.5, unit: ' 秒' },
+      { k: 'prep', name: '开打前准备', type: 'number', min: 0, max: 90, step: 5, unit: ' 秒', get: (e) => e.now.prep ?? 0 },
       { k: 'gold', name: '守住给', type: 'number', min: 0, max: 500, step: 5, int: true, unit: ' 金', get: (e) => e.now.gold ?? 0 },
     ],
   },

@@ -27,8 +27,9 @@ import { MOD as powers } from './powers.js';
 import { MOD as waves } from './waves.js';
 import { MOD as catcher } from './catch.js';
 import { MOD as life } from './life.js';
+import { MOD as line } from './line.js';
 
-export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life];
+export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life, line];
 
 /**
  * Steps the modules. F (talkPressed) goes to one module only: the one whose thing is nearest (its

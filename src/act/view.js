@@ -13,6 +13,7 @@ import { createFigure } from './figure.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
+import { createMade } from './made.js';
 import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 import { FN, assetFor, fitModel } from './props.js';
@@ -334,13 +335,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
     // the body list (bodies.js) says what shape it is: a man with clips, or four legs drawn by code
     const body = bodyOf(f.def, bodies);
+    // or one the game made of parts (made.js, SG.1)
     const m = body.frame === 'quad' ? createQuad(body, { color: look.color, scale: f.def.scale || 1 })
-      : createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield, states: body.states });
+      : body.frame === 'made' ? createMade(body, { color: look.color, scale: f.def.scale || 1 })
+        : createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield, states: body.states });
     scene.add(m.root);
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
     const bar = barSprite('#d94b3d'); scene.add(bar.g);
-    return { f, m, shadow, bar, hitT: 0 };
+    return { f, m, shadow, bar, hitT: 0, hover: (body.hover || 0) * (f.def.scale || 1) };
   });
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
@@ -494,13 +497,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         for (const v of foes) {
           const f = v.f; const p = feetOf ? feetOf(f) : f.ch.feet;
           v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = f.ch.yaw;
+          v.m.root.scale.setScalar(f.grow || 1); // grown (a module may set it: mods/lanes.js, a ball of snow rolling)
           v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch) });
           v.hitT = Math.max(0, v.hitT - dt);
           v.m.tint(...cue(f, v.hitT));
           const below = Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
           v.shadow.visible = !f.gone && below < 30;
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
-          const top = f.ch.T.height + 0.35;
+          const top = (f.ch.T.height + v.hover) * (f.grow || 1) + 0.35;
           v.bar.g.visible = !f.gone && f.act?.kind !== 'down' && (f.aware || f.hp < f.hpMax);
           v.bar.g.position.set(p[0], p[1] + top, p[2]); v.bar.set(f.hp / f.hpMax);
         }

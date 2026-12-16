@@ -57,7 +57,7 @@ test('the same tree on two games, each with what it has; the skeleton\'s names',
   for (const rows of [r, h]) {
     assert.equal(row(rows, 'moves').state, 'always');
     assert.equal(row(rows, 'view').state, 'picked'); assert.equal(row(rows, 'view').value, 'third');
-    assert.deepEqual(row(rows, 'view').options.map((o) => [o.id, o.ready]), [['third', true], ['first', false], ['top', false]]);
+    assert.deepEqual(row(rows, 'view').options.map((o) => [o.id, o.ready]), [['third', true], ['first', true], ['top', false]]);
   }
   assert.equal(row(r, 'catch').name, '捉团子兽'); assert.equal(row(r, 'catch').base, '捉精灵');
   assert.deepEqual(row(r, 'fight').neededBy, ['守城']); // waves needs the fight
@@ -96,12 +96,13 @@ test('the hook off on the sample: it builds, no hook is given, and the solver st
   assert.deepEqual(check(R, 'harbor', a.game), []);
 });
 
-test('refused with the reason: a part the game cannot be finished without, one another needs, a view not made, a part every game has', () => {
+test('refused with the reason: a part the game cannot be finished without, one another needs, a view not made, a part every game has; first person is made', () => {
   const c = apply('ranch', ranch, [{ op: 'part', id: 'catch', v: false }]);
   assert.match(check(R, 'ranch', c.game).join('；'), /通不了关：悬赏「肥团子」做不完/);
   const f = apply('ranch', ranch, [{ op: 'part', id: 'fight', v: false }]);
   assert.deepEqual(checkParts('ranch', f.game), ['守城要有战斗，战斗关了']);
-  assert.match(apply('ranch', ranch, [{ op: 'part', id: 'view', v: 'first' }]).why, /第一人称.*还没做/);
+  assert.match(apply('ranch', ranch, [{ op: 'part', id: 'view', v: 'top' }]).why, /俯视.*还没做/);
+  assert.equal(apply('ranch', ranch, [{ op: 'part', id: 'view', v: 'first' }]).why, undefined); // SU.20: made
   assert.match(apply('ranch', ranch, [{ op: 'part', id: 'moves', v: false }]).why, /不能关/);
   assert.match(apply('ranch', ranch, [{ op: 'part', id: 'hook', v: true }]).why, /还没有钩索的东西/);
   assert.match(apply('ranch', ranch, [{ op: 'part', id: 'nope', v: false }]).why, /没有叫 nope 的部件/);

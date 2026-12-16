@@ -25,13 +25,13 @@
 // same fight, in Node and in the browser.
 //
 // step(input, dt): input = the controller's intent (move, jump, ...) and
-//   attack (held), attackPressed, guard (held), rollPressed, lockPressed, camYaw,
+//   attack (held), attackPressed, guard (held), rollPressed, lockPressed, camYaw, view ('first': face camYaw),
 //   lockSwitch (-1 / 1: a flick to the foe on the left / right of the screen)
 import { createCharacter } from './controller.js';
 import { DEG } from './level.js';
 import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
-import { colliderOf } from './bodies.js';
+import { colliderOf, bodiesOf } from './bodies.js';
 
 // The part it is in a game (parts.js, SU.18): the fight. Off, the game has no foes to fight (a creature to catch
 // is not one: mods/catch.js); the hero still swings.
@@ -389,7 +389,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const def = foeKind(s.type, level);
     if (!def) throw new Error(`unknown foe type ${s.type}`);
     // its collider comes from its body (bodies.js) times its scale: a man's, a dog's, a new species' from the list
-    const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: colliderOf(def) });
+    const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: colliderOf(def, bodiesOf(level.bodies)) }); // the game's own bodies too (SG.1)
+    if (def.flies) ch.overBodies = true; // any foe that flies passes over the others (controller.js)
     makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night' });
   });
@@ -895,6 +896,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (cb.lock && (!alive(cb.lock) || flatDist(H, cb.lock) > C.lockKeep)) cb.lock = null;
     if (cb.lock && input.lockSwitch) switchLock(Math.sign(input.lockSwitch));
     const lockYaw = cb.lock ? yawTo(ch.feet, cb.lock.ch.feet) : null;
+    // first person (camera.js, SU.20): the body faces where the eye looks; blows and shots go that way
+    const viewYaw = input.view === 'first' && input.camYaw != null ? input.camYaw : null;
 
     // on a hook's line an attack lets go of it, with all its speed: the jump attack, in flight
     if (ch.mode === 'pull' && input.attackPressed && H.freeze <= 0 && !H.act) ch.letGo?.();
@@ -902,10 +905,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (!inAir) H.airSwung = false; // one jump attack a jump
     const recover = a?.kind === 'swing' && swingPhase(a).phase === 'recover';
     const free = !a;
-    const wantYaw = lockYaw ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw);
+    const wantYaw = lockYaw ?? viewYaw ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw);
     const draw = () => { if (!H.armed) { H.armed = true; emit('unsheathe', { by: H.id }); return true; } return false; };
     const swingAt = (spec, step) => {
-      const t = cb.lock || softTarget(mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw, !!spec.air);
+      const t = cb.lock || softTarget(viewYaw ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw), !!spec.air);
       // sheathed: the blow draws the blade on its way
       if (draw()) spec = { ...spec, windup: spec.windup + C.drawTime, draw: true };
       startSwing(H, spec, step, t ? yawTo(ch.feet, t.ch.feet) : wantYaw, t);
@@ -957,7 +960,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         // the first press raises it (from the ground, crouched or in the air); after a shot it is still up
         if (!H.wasAiming) draw();
         H.buf.attack = 0;
-        H.act = { kind: 'aim', t: H.wasAiming ? C.aimRaise : 0, idle: 0, yaw: lockYaw ?? ch.yaw, pitch: 0 };
+        H.act = { kind: 'aim', t: H.wasAiming ? C.aimRaise : 0, idle: 0, yaw: lockYaw ?? viewYaw ?? ch.yaw, pitch: 0 };
       } else if (recover && H.buf.attack > 0 && chains(a.spec) && a.step + 1 < W.combo.length) {
         H.buf.attack = 0; swingAt(W.combo[a.step + 1], a.step + 1);
       } else if (!W.aim && a?.kind === 'swing' && chains(a.spec) && recover && input.attack && H.holdT >= C.chargeAfter) {
@@ -1016,11 +1019,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (H.freeze > 0) return { ...base, move: [0, 0], jumpPressed: false, drive: { vel: [0, 0] } };
     const ai = actIntent(H);
     if (ai) return { ...base, ...ai, jumpPressed: false };
-    if (H.act?.kind === 'charge') return { ...base, speedCap: C.chargeSpeed, face: lockYaw ?? H.act.yaw, jumpPressed: false };
+    if (H.act?.kind === 'charge') return { ...base, speedCap: C.chargeSpeed, face: lockYaw ?? viewYaw ?? H.act.yaw, jumpPressed: false };
     // aiming a gun: slow on the feet, facing where the crosshair is
     if (H.act?.kind === 'aim') return { ...base, speedCap: W.aim.speed, sprint: false, face: H.act.yaw, jumpPressed: false };
-    if (H.guard) return { ...base, speedCap: C.guardSpeed, face: lockYaw ?? H.guardYaw, sprint: false };
+    if (H.guard) return { ...base, speedCap: C.guardSpeed, face: lockYaw ?? viewYaw ?? H.guardYaw, sprint: false };
     if (lockYaw != null && !input.sprint) return { ...base, face: lockYaw };
+    if (viewYaw != null) return { ...base, face: viewYaw, faceFree: true }; // looking round is not strafing: full speed
     return base;
   }
 
@@ -1173,6 +1177,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       return actIntent(f) || { move: [0, 0] };
     }
     if (def.rooted || def.still || (!def.speed && !def.attacks)) return { move: [0, 0] }; // still: a stage's (stage.js): stands and takes it
+    // a module's walk (mods/line.js, SG.1: a way to walk to a kept thing): it says where, or null to fight as usual
+    if (f.steer) { const it = f.steer(f, dt, go, dist); if (it) return it; }
     // a creature to catch (mods/catch.js): it never fights; it runs from the hero, and stands dazed once worn down
     if (def.critter) {
       if (f.dazed > 0) { f.dazed -= dt; return { move: [0, 0], face: yawH }; }
@@ -1362,6 +1368,18 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
    * The hero's lightning (mods/powers.js): every foe standing within r m (on about the same level) is struck from
    * the sky: shields are no help, and it is a stagger for most. Returns the ids struck.
    */
+  /**
+   * A blow from outside the fight (SG.1: a module's things, a tower's bolt, a fire, a ball of snow breaking): it lands
+   * like a shot from `from` on a foe (by id) or the hero ('hero'); `by` names it in the events. What land() says.
+   * A foe's shield stops it at the front, as it stops any shot.
+   */
+  cb.strike = (id, blow, from, by = 'world') => {
+    const t = id === 'hero' ? H : foes.find((f) => f.id === id);
+    if (!t || !alive(t) || t.dormant) return 'none';
+    if (t.side === 'foe') t.asleep = false;
+    return land({ id: by, side: 'world', dmgMul: 1 }, t, { knock: 0, poise: 0, ...blow }, from, { arrow: true });
+  };
+
   cb.thunder = (r = C.thunderR, blow = C.thunder) => {
     const hits = [];
     for (const f of foes) {

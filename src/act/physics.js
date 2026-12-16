@@ -49,6 +49,8 @@ export function createPhysics(R, level) {
 
     /** Registers a character's collider: rays and the camera sweep look through it. */
     addBody(collider) { bodies.add(collider.handle); info.set(collider.handle, { tag: 'body' }); },
+    /** Not a character's body (a filter for one that passes through the others: a flier over the walkers, SG.1). */
+    notBody,
 
     /** Moves the movers to time t + dt and steps the world. */
     step(dt) {

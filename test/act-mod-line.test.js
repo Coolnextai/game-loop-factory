@@ -1,0 +1,142 @@
+// Holding the line (mods/line.js, SG.1), played for real on a made-up level (a well at the end of one way through
+// a yard; no game's data): foes given a way walk it to the kept thing and gnaw it, and the night is lost when it
+// is gone, with the gold it began with; a thing that blocks stops a walker but not a flier; a thing that shoots
+// brings foes down and their worth is paid, but not through a shield's front; fire burns what fears it and draws
+// what seeks it; a ball that grows breaks on what it runs into, as hard as it is big; F at a post opens the choice.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import R from '@dimforge/rapier3d-compat';
+import { makeScene, run } from '../src/act/sim.js';
+import { checkLine } from '../src/act/mods/line.js';
+import { buildLevel } from '../src/act/level.js';
+
+await R.init();
+const ball = { name: '滚球', frame: 'made', move: 'roll', collider: { radius: 0.4, height: 0.8, crouch: 0.8 }, parts: [{ shape: 'ball', size: [0.8], at: [0, 0.4, 0] }] };
+const builds = [
+  { id: 'bow', name: '弓台', cost: 30, hp: 10, shoots: { r: 14, every: 0.6, dmg: 1 } },
+  { id: 'fire', name: '火堆', cost: 20, hp: 10, fire: { r: 4, dps: 2, lure: 16 } },
+  { id: 'wall', name: '矮墙', cost: 10, hp: 6, blocks: 1.6 },
+];
+const KINDS = {
+  walker: { base: 'dog', name: '走的', hp: 3, speed: 3, notice: 0, gnaw: 2, worth: 5 },
+  flier: { base: 'dog', name: '飞的', hp: 3, speed: 5, notice: 0, flies: true },
+  shelled: { base: 'dog', name: '带壳的', hp: 3, speed: 2, notice: 0, shield: true },
+  moth: { base: 'dog', name: '扑火的', hp: 2, speed: 3, notice: 0, flies: true, seeks: 'fire', fears: 'fire' },
+  roller: { base: 'dog', name: '滚的', body: 'ball', hp: 4, speed: 3, notice: 0, grows: 0.1, bursts: 2 },
+};
+function yard(foes, { posts = [], gold = 100, hp = 10 } = {}) {
+  return {
+    name: 'yard', spawn: [30, 0, 0], start: { gold },
+    bodies: { ball }, foeKinds: KINDS,
+    line: { guard: { name: '水井', at: [0, -20], hp, r: 2 }, lanes: [{ id: 'a', path: [[0, 10], [0, -16]] }], builds },
+    pieces: [{ kind: 'box', id: 'floor', at: [0, -0.5, 0], size: [90, 1, 90] },
+      ...posts.map((p) => ({ kind: 'post', id: p.id, at: [p.at[0], 0, p.at[1]] })),
+      ...foes.map((f, i) => ({ kind: 'foe', id: `${f}-${i}`, type: f, at: [0, 0, 20 + i * 2], lane: 'a', watch: false }))],
+  };
+}
+const scene = (spec) => makeScene(R, spec, { combat: true });
+const lineOf = (sc) => sc.mods.find((m) => m.id === 'line');
+const foe = (sc, id) => sc.cb.foes.find((f) => f.id === id);
+
+test('the line is checked: a kept thing, a way, what can be put and a post for it', () => {
+  assert.deepEqual(checkLine(yard([]).line, [{}]), []);
+  assert.match(checkLine({ lanes: [] }).join('；'), /守的东西要写.*；至少要有一条路/);
+  assert.match(checkLine({ ...yard([]).line, builds: [{ id: 'x', name: '空', cost: 5, hp: 3 }] }, [{}]).join(), /至少要有一样/);
+  assert.match(checkLine(yard([]).line, []).join(), /没有布防位/);
+  assert.throws(() => buildLevel({ ...yard([]), line: { lanes: [] } }), /守线：/);
+});
+
+test('a walker walks its way to the kept thing and gnaws it; gone: the night is lost, with the gold it began with', () => {
+  const sc = scene(yard(['walker', 'walker'], { posts: [{ id: 'p', at: [6, 0] }], hp: 6 }));
+  const L = lineOf(sc);
+  assert.ok(L.build('p', 'bow') === true); // something bought: 30 gold spent
+  assert.equal(sc.world.state.wallet.gold, 70);
+  L.readout(); // the bow will shoot them; take it away to see them reach the well
+  sc.mods.splice(0); sc.mods.push(L); // only the line
+  const p0 = [...foe(sc, 'walker-0').ch.feet];
+  run(sc, 4);
+  const p1 = foe(sc, 'walker-0').ch.feet;
+  assert.ok(p1[2] < p0[2] - 6, `walks down the way (${p0[2]} → ${p1[2].toFixed(1)})`);
+});
+
+test('the kept thing gnawed to nothing: lost, the gold back to what the night began with', () => {
+  const sc = scene(yard(['walker', 'walker', 'walker'], { posts: [{ id: 'p', at: [40, 40] }], hp: 4 }));
+  const L = lineOf(sc);
+  L.build('p', 'wall'); assert.equal(sc.world.state.wallet.gold, 90);
+  let lostAt = null;
+  run(sc, 40, (t) => { if (!lostAt && L.next()) lostAt = t; return {}; });
+  assert.ok(lostAt, 'lost');
+  assert.equal(L.readout().guard.hp, 0);
+  assert.equal(L.next().why, 'lost');
+  assert.equal(sc.world.state.wallet.gold, 100);
+});
+
+test('a wall stops a walker (it gnaws it down), not a flier', () => {
+  const sc = scene(yard(['walker', 'flier'], { posts: [{ id: 'w', at: [0, 0] }] }));
+  const L = lineOf(sc); L.build('w', 'wall');
+  run(sc, 7.5);
+  const w = foe(sc, 'walker-0').ch.feet[2]; const f = foe(sc, 'flier-1').ch.feet[2];
+  assert.ok(w > 0.8 && w < 3, `the walker stands at the wall (${w.toFixed(1)})`);
+  assert.ok(f < -5, `the flier went over (${f.toFixed(1)})`);
+  run(sc, 5);
+  assert.ok(!L.readout().put.length, 'the wall is gnawed down');
+});
+
+test('a bow brings walkers down and their worth is paid; a shield\'s front stops its bolts', () => {
+  const sc = scene(yard(['walker', 'walker'], { posts: [{ id: 'b', at: [0, -14] }] }));
+  const L = lineOf(sc); L.build('b', 'bow');
+  const g0 = sc.world.state.wallet.gold;
+  run(sc, 14);
+  assert.ok(sc.cb.isDown('walker-0') && sc.cb.isDown('walker-1'), 'both down');
+  assert.equal(sc.world.state.wallet.gold, g0 + 10);
+  // straight at the front of a shield: every bolt stopped
+  const s2 = scene(yard(['shelled'], { posts: [{ id: 'b', at: [0, -12] }] }));
+  lineOf(s2).build('b', 'bow');
+  const tr = run(s2, 11);
+  assert.equal(foe(s2, 'shelled-0').hp, 3, 'not a scratch from the front');
+  assert.ok(tr.some((x) => x.events.some((e) => e.type === 'shieldBlock')));
+  // from its side, it goes down
+  const s3 = scene(yard(['shelled'], { posts: [{ id: 'b', at: [9, 8] }] }));
+  lineOf(s3).build('b', 'bow');
+  run(s3, 6);
+  assert.ok(foe(s3, 'shelled-0').hp < 3, 'hit from the side');
+});
+
+test('fire draws what seeks it from far off and burns what fears it', () => {
+  const sc = scene(yard(['moth'], { posts: [{ id: 'f', at: [10, 12] }] }));
+  lineOf(sc).build('f', 'fire');
+  run(sc, 8);
+  const m = foe(sc, 'moth-0');
+  assert.ok(Math.hypot(m.ch.feet[0] - 10, m.ch.feet[2] - 12) < 3 || sc.cb.isDown('moth-0'), 'went to the fire');
+  assert.ok(sc.cb.isDown('moth-0'), 'and burnt');
+});
+
+test('a roller grows as it goes and breaks on the wall, as hard as it is big', () => {
+  const sc = scene(yard(['roller'], { posts: [{ id: 'w', at: [0, -10] }] }));
+  const L = lineOf(sc); L.build('w', 'wall');
+  let burst = null;
+  run(sc, 12, () => { const e = L.events.find((x) => x.type === 'burst'); if (e && !burst) burst = { ...e, grow: L.readout().walkers[0].grow }; return {}; });
+  assert.ok(burst, 'it broke');
+  assert.ok(burst.grow > 2, `grew (${burst.grow.toFixed(2)})`);
+  assert.ok(burst.dmg > 4, `hit hard (${burst.dmg})`);
+  assert.ok(sc.cb.isDown('roller-0'));
+  assert.equal(sc.world.state.wallet.gold, 90, 'breaking itself pays nothing');
+});
+
+test('F at a post opens the choice; picking pays and puts it; too poor: said, nothing put', () => {
+  const sc = scene(yard([], { posts: [{ id: 'p', at: [30, 2] }], gold: 25 }));
+  const L = lineOf(sc);
+  run(sc, 0.2, () => ({ talk: true }));
+  const c = L.choice();
+  assert.match(c.title, /摆什么（有 25 金）/);
+  assert.deepEqual(c.options.map((o) => o.name), ['弓台　30 金', '火堆　20 金', '矮墙　10 金']);
+  L.choose(0);
+  assert.match(L.events.map((e) => e.text).join(), /弓台要 30 金，还差 5 金/);
+  assert.equal(L.choice(), null);
+  run(sc, 0.1); run(sc, 0.2, () => ({ talk: true }));
+  L.choose(1);
+  assert.equal(sc.world.state.wallet.gold, 5);
+  assert.deepEqual(L.readout().put.map((b) => b.kind), ['fire']);
+  run(sc, 0.1); run(sc, 0.2, () => ({ talk: true }));
+  assert.equal(L.choice(), null, 'taken: no choice');
+});

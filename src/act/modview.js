@@ -16,11 +16,16 @@
 //   boat    a rowing boat at a landing (mods/raid.js): where a night's raid starts, or where it gets away
 //   plot    a stake with a plank (mods/town.js): a building to pay for; green once it is built
 //   gate    a stone frame round a wall of the opening's size: blue while it can be walked into, dark while not
+//   post    a place to put a thing on (mods/line.js): a ring on the ground, breathing
+//   parts   a thing made of plain parts (made.js createThing: what is put on a line, the kept thing): its 'aim' parts
+//           turn to `aim`, its 'flame' parts flicker; `lit`: a light in it; `hit`: it flashes red; a bar over it
+//           while hp < hpMax; `shot`: a bolt from it to that point for a moment
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import * as THREE from 'three';
 import { createFigure } from './figure.js';
 import { labelSprite } from './view.js';
+import { createThing } from './made.js';
 
 const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478', altar: '#d4a73c', altarOff: '#6f675a',
   gold: '#e0b840', consumable: '#e05a6a', gear: '#8fb3d9', material: '#b09a7a', quest: '#c78ae0', chest: '#8a5a2b', lid: '#6e4520',
@@ -107,6 +112,19 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
       const keg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.55, 12), flat('#3a2c22')); keg.position.y = 0.28; g.add(keg);
       const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), hotMat); fuse.position.y = 0.62; g.add(fuse);
       g.userData.fuse = fuse;
+    } else if (s.type === 'post') {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.07, 8, 28), flat('#e8d27a')); ring.rotation.x = Math.PI / 2; ring.position.y = 0.06; g.add(ring);
+      g.userData.ring = ring;
+    } else if (s.type === 'parts') {
+      const t = createThing(s.parts); g.add(t.root); g.userData.thing = t;
+      if (s.lit) { const l = new THREE.PointLight('#ffb060', 2.2, 9, 1.6); l.position.y = 1.4; g.add(l); g.userData.light = l; }
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 0.02), new THREE.MeshBasicMaterial({ color: '#222', depthTest: false }));
+      const fill = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 0.03), new THREE.MeshBasicMaterial({ color: '#e8a33a', depthTest: false }));
+      fill.geometry.translate(0.5, 0, 0); fill.position.x = -0.5;
+      const bar = new THREE.Group(); bar.add(back, fill); bar.renderOrder = 20; back.renderOrder = fill.renderOrder = 20;
+      const top = Math.max(...s.parts.map((p) => p.at[1] + (p.shape === 'ball' ? p.size[0] / 2 : p.size[1] / 2)));
+      bar.position.y = top + 0.5; g.add(bar); Object.assign(g.userData, { bar, fill });
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 5), flat('#3a2c22')); bolt.visible = false; scene.add(bolt); g.userData.bolt = bolt;
     } else if (s.type === 'gate') {
       const G = s.gate; const stone = flat(COLORS.stone);
       for (const k of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(G.post, G.h + 0.4, G.deep + 0.2), stone); post.position.set(k * (G.w + G.post) / 2, (G.h + 0.4) / 2, 0); g.add(post); }
@@ -170,6 +188,20 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
         } else if (s.type === 'keg') {
           g.position.set(...s.at);
           g.userData.fuse.visible = Math.sin(clock * 20) > -0.3;
+        } else if (s.type === 'post') {
+          g.position.set(...s.at); const k = 1 + 0.06 * Math.sin(clock * 3); g.userData.ring.scale.set(k, k, k);
+        } else if (s.type === 'parts') {
+          const u = g.userData; g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+          for (const a of u.thing.aims) a.rotation.y = (s.aim || 0) - (s.yaw || 0);
+          for (const f of u.thing.flames) { const k = 0.85 + 0.25 * Math.sin(clock * 17 + f.id) * Math.sin(clock * 7.3); f.scale.set(1, k, 1); }
+          if (u.light) u.light.intensity = 2 + 0.5 * Math.sin(clock * 11);
+          for (const m of u.thing.mats) m.emissive?.setRGB(s.hit ? 0.8 : 0, 0, 0);
+          u.bar.visible = s.hp != null && s.hp < s.hpMax; if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
+          u.bolt.visible = !!s.shot;
+          if (s.shot) {
+            const a = new THREE.Vector3(s.at[0], s.at[1] + 1.5, s.at[2]); const b = new THREE.Vector3(s.shot[0], s.shot[1] + 0.6, s.shot[2]);
+            const d = b.clone().sub(a); u.bolt.position.copy(a).addScaledVector(d, 0.5); u.bolt.scale.set(1, d.length(), 1); u.bolt.quaternion.setFromUnitVectors(Y, d.normalize());
+          }
         } else if (s.type === 'gate') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           g.userData.wall.material = s.open ? g.userData.lit : g.userData.shut;
@@ -182,6 +214,6 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
         }
       }
     }
-    for (const [id, g] of meshes) if (!seen.has(id)) g.visible = false;
+    for (const [id, g] of meshes) if (!seen.has(id)) { g.visible = false; if (g.userData.bolt) g.userData.bolt.visible = false; }
   };
 }
