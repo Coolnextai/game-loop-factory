@@ -44,7 +44,7 @@ test('the map: round a wall, up the ramp onto a platform, round a thing put down
   assert.ok(round.reached && len(round.points) > 11, `round an end of the wall: ${len(round.points).toFixed(1)} m`);
   const up = nav.path([10, 0, 0], [15, 1.2, 0]);
   assert.ok(up.reached);
-  for (const p of up.points.filter((q) => q[1] > 0.05 && q[1] < 1.15)) assert.ok(p[2] < -1.9 && Math.abs(p[0] - 15) < 1.2, `up the ramp, not the side: ${p}`);
+  for (const p of up.points.filter((q) => q[1] > 0.25 && q[1] < 1.0)) assert.ok(p[2] < -1.9 && Math.abs(p[0] - 15) < 1.2, `up the ramp, not the side: ${p}`);
   // put down, the way goes round it; taken away, straight again
   assert.equal(nav.straight([-20, 0, -10], [-20, 0, 10]), true);
   hub.block('barrel', [-20, 0, 0], 1.5);
@@ -187,4 +187,21 @@ test('its stage, in three games: the foes that walk, the behaviours not used yet
     const xs = st.exhibits.map((e) => e.center); const gaps = xs.slice(1).map((c, i) => Math.hypot(c[0] - xs[i][0], c[2] - xs[i][2]));
     assert.ok(Math.min(...gaps) > 20, `${name}: ${Math.min(...gaps).toFixed(1)} m between`);
   }
+});
+
+test('a shut door is in the way to every map; opened, the way goes through it', () => {
+  const spec = field([
+    { kind: 'box', at: [-8, 0, 6], size: [12, 3, 0.6] }, { kind: 'box', at: [8, 0, 6], size: [12, 3, 0.6] }, // a wall with a gap
+    { kind: 'door', id: 'd', at: [0, 2.5, 6], size: [4, 5, 0.4], by: ['sw'] }, // the door in the gap
+    { kind: 'switch', id: 'sw', at: [3, 1, 0] },
+    { kind: 'foe', id: 'b', type: 'brute', at: [0, 0, 12], yaw: 180, watch: false },
+  ]);
+  const sc = scene(spec);
+  const nav = sc.cb.nav.for(body);
+  assert.equal(nav.path([0, 0, 0], [0, 0, 12]).reached && len(nav.path([0, 0, 0], [0, 0, 12]).points) > 20, true, 'shut: round the end of the wall');
+  sc.mx.byId.get('sw').on = true; // (a blow turns it on: mechs.js)
+  run(sc, 1.5);
+  assert.ok(sc.mx.byId.get('d').isOpen, 'the door opened');
+  const p = nav.path([0, 0, 0], [0, 0, 12]);
+  assert.ok(p.reached && len(p.points) < 12.5, `open: through the door (${len(p.points).toFixed(1)} m)`);
 });

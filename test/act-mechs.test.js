@@ -165,7 +165,7 @@ test('a crate pushed off an edge tips over it and falls to the floor below; afte
   sc.cb.hero.hp = 0.001;
   for (const f of sc.cb.foes) f.aware = true;
   let back = false;
-  for (let i = 0; i < 30 && !back; i++) back = run(sc, 1, () => ({ move: [0, 1] })).some((s) => s.events.some((e) => e.type === 'respawn'));
+  for (let i = 0; i < 30 && !back; i++) back = run(sc, 1, () => ({ move: sc.cb.hero.hp > 0.01 ? [0, 0] : [0, 1] })).some((s) => s.events.some((e) => e.type === 'respawn'));
   assert.ok(back, 'knocked down and back');
   assert.deepEqual(c.pos, [0, 1, 3]);
 });
@@ -219,7 +219,7 @@ test('a checkpoint is where a knocked-down hero comes back; the goal is reached 
   // knocked down by the brute: back at the checkpoint
   sc.cb.hero.hp = 0.001;
   let back = false;
-  for (let i = 0; i < 30 && !back; i++) back = run(sc, 1, () => ({ move: [0, 1] })).some((s) => s.events.some((e) => e.type === 'respawn'));
+  for (let i = 0; i < 30 && !back; i++) back = run(sc, 1, () => ({ move: sc.cb.hero.hp > 0.01 ? [0, 0] : [0, 1] })).some((s) => s.events.some((e) => e.type === 'respawn'));
   assert.ok(back);
   near(Math.hypot(sc.ch.feet[0] - 2, sc.ch.feet[2] - 6), 0, 0.3, 'at the checkpoint');
 });

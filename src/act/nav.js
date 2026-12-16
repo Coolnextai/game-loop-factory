@@ -1,243 +1,187 @@
-// Where a body can walk, and a way there (plan SB.3, docs/28 §3: 寻路): a grid of cells (cell m wide) whose
-// floors are found by casting rays into the physics world as the search reaches them, so nothing is built up
-// front and a level needs no nav data. Made for one size of body: its radius and height (does it fit
-// there?), the highest step it climbs (stepUp), the steepest slope it walks (maxSlope) and the drop it will
-// step off (drop). A cell can have floors at several heights (under and over a platform); a node is one floor
-// of one cell. (First made in 12-11 for the foes, rolled back with that batch's gear and moves; back here as
-// the base every walker uses.)
+// Where a body can walk, and a way there (plan SB.3, SB.3b; docs/28 §3: 寻路): Recast and Detour, through
+// recast-navigation-js (MIT) — the navigation meshes Unity, Unreal and Godot are built on, not a way-finder of our
+// own (the user, 12-16: "你应该不会完全自己写吧，会参考业界最常用的公开的能力吧"; docs/20 §11.2 no. 21).
 //
-// Why a grid from the physics and not a navigation mesh (recast-navigation-js, MIT): a level here is boxes,
-// ramps, stairs and terrain already in Rapier; rays into it give the floors where a body really stands, in
-// Node (the tests, the solver) and the browser alike, with no wasm to ship in every game and no mesh to bake
-// when a thing is put down. What a mesh would add (huge open worlds, jumps between meshes) no game needs yet.
+// What is ours is only the glue: the level's solids (boxes, cylinders, ramps, the terrain: level.js) are turned
+// into triangles; a navigation mesh is made from them for each size of body (its radius, height, the step it
+// climbs, the slope it walks), in tiles with a tile cache, so a thing put down is a temporary obstacle that
+// rebuilds only the tiles it stands on; water is such an obstacle from the start (nothing walks into it).
+// Movers and people are not in it (they come and go).
 //
 //   navs(phys)            -> the level's maps, one per size of body, and what has been put down:
 //     .for(body)            the map for a body ({ radius, height, stepUp, maxSlope }), made once
-//     .block(key, at, r)    a thing put down (a barricade, a tower, a house): no body walks within r of it;
-//     .unblock(key)         every map forgets what it found and ways are looked for again (.version)
-//   nav.path(from, to)     -> { points: [[x, y, z], ...], reached } or null
-//                             (reached false: no way to `to` was found within maxNodes cells and `reach` m of
-//                             the straight way; the points go to the floor nearest it that was)
-//   nav.find(from, to)     -> the same search, done a few cells at a time: .step(budget) gives the way once done
-//   nav.straight(from, to) -> can the body walk there in a straight line?
-//   nav.forbid(p, q)       -> the step from p toward q is left out (a body that tried could not take it)
-//
-// Bodies, movers and people are looked through (physics: solid); water is not walked into.
+//     .block(key, at, r, box?) a thing put down (a barricade, a tower, a house; a shut door): no body walks within r
+//                           of it (box { half, yaw }: within that box, at its middle);
+//     .unblock(key)         every map rebuilds the tiles it touched (.version counts the changes)
+//     .crowds               the maps' crowds (DetourCrowd), stepped by the fight (behave.js)
+//   nav.path(from, to)     -> { points: [[x, y, z], ...], reached } or null (from not on the map)
+//                             (reached false: no way all the way; the points go as near as there is one)
+//   nav.find(from, to)     -> { goal, step() } the same, for a caller that searches a step at a time
+//   nav.straight(from, to) -> can the body walk there in a straight line (along the mesh, to the same floor)?
+//   nav.nodeAt(p)          -> the point on the map under p, or null
+//   nav.closest(p)         -> the point of the map nearest p (a goal off it: as near as there is), or null
+//   nav.crowd              -> its DetourCrowd (behave.js: agents steer, the bodies move by the physics)
+import { init, NavMeshQuery, Crowd } from 'recast-navigation';
+import { generateTileCache } from 'recast-navigation/generators'; // (the page maps both to one module: act/vendor/recast)
 
-const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-const hyp = (x, z) => Math.hypot(x, z);
+await init();
+
+export const NAV = {
+  cs: 0.2, ch: 0.1, // cell size across and up (m)
+  tile: 48, // cells a side of a tile (what a thing put down rebuilds)
+  obstacles: 512, // things put down (and water) a map can hold
+  near: [1.5, 2.5, 1.5], // how far from a point the map is looked for (m)
+  agents: 128, // bodies in one crowd
+};
+
+const v3 = (p) => ({ x: p[0], y: p[1], z: p[2] });
+const a3 = (p) => [p.x, p.y, p.z];
+
+/** The level's solids as triangles (outward faces: recast walks the tops). */
+export function trianglesOf(level) {
+  const pos = []; const idx = [];
+  // a convex piece: its corners, the faces as corner lists; each face turned to face out
+  function convex(pts, faces) {
+    const b = pos.length / 3; const c = [0, 0, 0];
+    for (const p of pts) { pos.push(p[0], p[1], p[2]); c[0] += p[0] / pts.length; c[1] += p[1] / pts.length; c[2] += p[2] / pts.length; }
+    for (const f of faces) for (let i = 1; i < f.length - 1; i++) {
+      let [p0, p1, p2] = [f[0], f[i], f[i + 1]];
+      const A = pts[p0]; const B = pts[p1]; const C = pts[p2];
+      const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]]; const w = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const m = [(A[0] + B[0] + C[0]) / 3 - c[0], (A[1] + B[1] + C[1]) / 3 - c[1], (A[2] + B[2] + C[2]) / 3 - c[2]];
+      if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) [p1, p2] = [p2, p1];
+      idx.push(b + p0, b + p1, b + p2);
+    }
+  }
+  const turn = (at, yaw) => (p) => { const c = Math.cos(yaw); const s = Math.sin(yaw); return [at[0] + p[0] * c + p[2] * s, at[1] + p[1], at[2] - p[0] * s + p[2] * c]; };
+  const BOX = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [0, 3, 7, 4], [1, 2, 6, 5]];
+  for (const s of level.solids) {
+    if (s.shape === 'box') {
+      const [hx, hy, hz] = s.half; const t = turn(s.at, s.yaw || 0);
+      convex([[-hx, 0, -hz], [hx, 0, -hz], [hx, 0, hz], [-hx, 0, hz], [-hx, 2 * hy, -hz], [hx, 2 * hy, -hz], [hx, 2 * hy, hz], [-hx, 2 * hy, hz]].map(t), BOX);
+    } else if (s.shape === 'cyl') {
+      const n = 12; const pts = [];
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pts.push([s.at[0] + Math.cos(a) * s.r, s.at[1], s.at[2] + Math.sin(a) * s.r]); }
+      for (let i = 0; i < n; i++) pts.push([pts[i][0], s.at[1] + s.h, pts[i][2]]);
+      const faces = [[...Array(n).keys()], [...Array(n).keys()].map((i) => n + i)];
+      for (let i = 0; i < n; i++) faces.push([i, (i + 1) % n, n + (i + 1) % n, n + i]);
+      convex(pts, faces);
+    } else if (s.shape === 'wedge') {
+      // level.js: corners 0..3 the bottom, 4, 5 the high edge at +z
+      convex(s.points.map(turn(s.at, s.yaw || 0)), [[0, 1, 3, 2], [0, 1, 5, 4], [2, 3, 5, 4], [0, 2, 4], [1, 3, 5]]);
+    } else if (s.shape === 'mesh') {
+      const b = pos.length / 3;
+      for (const v of s.vertices) pos.push(v);
+      for (let i = 0; i < s.indices.length; i += 3) {
+        // the terrain's triangles, turned to face up
+        const [i0, i1, i2] = [s.indices[i], s.indices[i + 1], s.indices[i + 2]];
+        const P = (k) => [s.vertices[k * 3], s.vertices[k * 3 + 1], s.vertices[k * 3 + 2]];
+        const A = P(i0); const B = P(i1); const C = P(i2);
+        const ny = (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]);
+        if (ny >= 0) idx.push(b + i0, b + i1, b + i2); else idx.push(b + i0, b + i2, b + i1);
+      }
+    }
+  }
+  return { positions: new Float32Array(pos), indices: new Uint32Array(idx) };
+}
 
 const HUBS = new WeakMap();
 /** The level's maps (one per size of body) and the things put down that every map keeps out of. */
 export function navs(phys) {
   if (HUBS.has(phys)) return HUBS.get(phys);
+  const level = phys.level;
+  let tris = null;
   const maps = new Map(); const blocks = new Map();
   const hub = {
-    version: 0, blocks,
-    for(body, opts) {
-      const k = `${body.radius.toFixed(2)}|${body.height.toFixed(2)}|${body.stepUp}|${body.maxSlope}|${opts?.drop ?? ''}`;
-      if (!maps.has(k)) maps.set(k, createNav(phys, body, { ...opts, blocks }));
+    version: 0, blocks, crowds: [],
+    for(body) {
+      // bodies alike to the cell share one (a map is built in 0.1–0.5 s: one per size the level really has)
+      const size = { radius: Math.ceil(body.radius / NAV.cs - 0.01) * NAV.cs, height: Math.ceil(body.height / 0.3 - 0.01) * 0.3, stepUp: Math.floor((body.stepUp + 0.01) / NAV.ch) * NAV.ch, maxSlope: Math.round(body.maxSlope / 5) * 5 };
+      const k = `${size.radius.toFixed(2)}|${size.height.toFixed(2)}|${size.stepUp.toFixed(2)}|${size.maxSlope}`;
+      if (!maps.has(k)) {
+        tris ||= trianglesOf(level);
+        const m = createNav(tris, level, size, blocks);
+        maps.set(k, m); if (m.crowd) hub.crowds.push(m.crowd);
+      }
       return maps.get(k);
     },
-    block(key, at, r) { blocks.set(key, { at: [at[0], at[1] ?? 0, at[2]], r }); hub.version++; for (const m of maps.values()) m.forget(); },
-    unblock(key) { if (!blocks.delete(key)) return; hub.version++; for (const m of maps.values()) m.forget(); },
+    block(key, at, r, box = null) { if (blocks.has(key)) hub.unblock(key); blocks.set(key, { at: [at[0], at[1] ?? 0, at[2]], r, box }); for (const m of maps.values()) m.put(key, blocks.get(key)); hub.version++; },
+    unblock(key) { if (!blocks.delete(key)) return; for (const m of maps.values()) m.take(key); hub.version++; },
   };
   HUBS.set(phys, hub);
   return hub;
 }
 
-export function createNav(phys, { radius, height, stepUp, maxSlope }, { cell = 0.5, drop = 1.0, maxNodes = 1500, reach = 15, blocks = new Map() } = {}) {
-  const cosSlope = Math.cos(maxSlope * Math.PI / 180);
-  const tanSlope = Math.tan(maxSlope * Math.PI / 180);
-  // the most a floor rises from one cell to the next along a slope the body can walk
-  const slopeRise = cell * Math.SQRT2 * tanSlope;
-  const nodes = new Map(); // key -> node or null
-  const edges = new Map(); // node key > direction -> node or null
-  const at = (i) => (i + 0.5) * cell;
-  const idx = (v) => Math.floor(v / cell);
+/** One body's map: a Recast navigation mesh in tiles, with its tile cache, a query and a crowd (Detour). */
+export function createNav(tris, level, { radius, height, stepUp, maxSlope }, blocks = new Map()) {
+  const { cs, ch } = NAV;
+  const cfg = {
+    cs, ch, tileSize: NAV.tile, expectedLayersPerTile: 6, maxObstacles: NAV.obstacles,
+    walkableRadius: Math.max(1, Math.round(radius / cs)), walkableHeight: Math.ceil(height / ch - 0.01),
+    walkableClimb: Math.round(stepUp / ch), walkableSlopeAngle: maxSlope,
+  };
+  const made = generateTileCache(tris.positions, tris.indices, cfg);
+  if (!made.success) throw new Error(`寻路：导航网格没建成（${made.error || '?'}）`);
+  const { navMesh, tileCache } = made;
+  const query = new NavMeshQuery(navMesh);
+  const half = v3(NAV.near);
+  const settle = () => { for (let i = 0; i < 64; i++) if (tileCache.update(navMesh).upToDate) break; };
+  const held = new Map(); // key -> obstacle
+  function put(key, b) {
+    // (the cache does not shrink a thing by the body, as the mesh is: grown here, the body's edge keeps out)
+    const o = b.box
+      ? tileCache.addBoxObstacle(v3(b.at), v3([b.box.half[0] + radius, b.box.half[1], b.box.half[2] + radius]), b.box.yaw || 0) // (yaw the level's way)
+      : tileCache.addCylinderObstacle(v3([b.at[0], b.at[1] - 0.5, b.at[2]]), b.r + radius, Math.max(2, height + 0.5));
+    if (o.success) held.set(key, o.obstacle);
+    settle();
+  }
+  function take(key) { const o = held.get(key); if (!o) return; tileCache.removeObstacle(o); held.delete(key); settle(); }
+  // water: nothing walks into it (a lake, the sea under a pier: only the floor under its surface)
+  for (const w of level.waters || []) {
+    const c = [(w.min[0] + w.max[0]) / 2, (w.min[1] + w.max[1]) / 2, (w.min[2] + w.max[2]) / 2];
+    tileCache.addBoxObstacle(v3([c[0], w.min[1] - 3, c[2]]), v3([(w.max[0] - w.min[0]) / 2, (w.max[1] - w.min[1]) / 2 + 3, (w.max[2] - w.min[2]) / 2]), 0);
+  }
+  for (const [k, b] of blocks) put(k, b);
+  settle();
 
-  /** The floor under (x, top, z), no lower than bottom: { y, normal } or null (none, a mover, water, too steep). */
-  function floor(x, top, z, bottom) {
-    const hit = phys.ray([x, top, z], [0, -1, 0], top - bottom);
-    if (!hit || hit.mover || hit.normal[1] < cosSlope) return null;
-    const y = hit.point[1];
-    if (phys.waterAt([x, y + 0.05, z]) != null) return null;
-    return { y, normal: hit.normal };
-  }
-  /**
-   * Does the body fit standing at (x, y, z)? Only above a step's height: what is lower (the next
-   * stair, the rise of a slope under the body's rim) it steps onto, and the way in is tested apart.
-   */
-  function fits(x, y, z, normal) {
-    const tilt = Math.sqrt(Math.max(0, 1 - normal[1] * normal[1])) / Math.max(normal[1], 0.1);
-    const lift = Math.max(stepUp, radius * tilt + 0.02);
-    return !phys.bodyBlocked([x, y + lift, z], radius * 0.92, height - lift - 0.05, null, true);
-  }
-  /** Is (x, z) within a thing put down (by the body's radius)? */
-  function putAt(x, z) {
-    for (const b of blocks.values()) if (hyp(x - b.at[0], z - b.at[2]) < b.r + radius) return true;
-    return false;
-  }
-  function node(ix, iz, f) {
-    const key = `${ix},${iz},${Math.round(f.y * 20)}`;
-    if (nodes.has(key)) return nodes.get(key);
-    const n = !putAt(at(ix), at(iz)) && fits(at(ix), f.y, at(iz), f.normal) ? { key, ix, iz, x: at(ix), z: at(iz), y: f.y, normal: f.normal } : null;
-    nodes.set(key, n);
-    return n;
-  }
-  /** The node a body standing (or about to land) at p is on, or null. */
-  function nodeAt(p) {
-    const ix = idx(p[0]); const iz = idx(p[2]);
-    const f = floor(at(ix), p[1] + Math.max(stepUp, 0.3) + 0.1, at(iz), p[1] - 2.5);
-    return f ? node(ix, iz, f) : null;
-  }
-  /** One step from n to the next cell (dx, dz): the node there, or null. */
-  function step(n, dx, dz) {
-    const ek = `${n.key}>${dx},${dz}`;
-    if (edges.has(ek)) return edges.get(ek);
-    let m = null;
-    const ix = n.ix + dx; const iz = n.iz + dz;
-    const top = n.y + Math.max(stepUp, slopeRise) + 0.05;
-    const f = floor(at(ix), top, at(iz), n.y - drop - 0.01);
-    if (f) {
-      const rise = f.y - n.y;
-      // up a step onto a flat tread; up onto a slope only along it, not over its side (the floor
-      // halfway is halfway up, and tilted)
-      const even = () => {
-        const mid = floor((n.x + at(ix)) / 2, top, (n.z + at(iz)) / 2, n.y - 0.05);
-        return !!mid && Math.abs(mid.y - (n.y + f.y) / 2) < 0.1 && (mid.normal[1] < 0.995 || f.normal[1] < 0.995);
-      };
-      let ok;
-      if (rise <= 0.06) ok = true;
-      else if (rise <= stepUp + 0.01 && f.normal[1] > 0.995) ok = true;
-      else ok = rise <= slopeRise + 0.01 && even();
-      if (ok) {
-        // the way between: a ball the body's width, above the floors by a step, meets nothing
-        const r = radius * 0.9;
-        const y = Math.max(n.y, f.y) + stepUp + r + 0.02;
-        const d = [at(ix) - n.x, 0, at(iz) - n.z]; const l = hyp(d[0], d[2]);
-        const free = phys.sweepBall([n.x, y, n.z], [d[0] / l, 0, d[2] / l], l, r, null, true);
-        if (free >= l - 1e-3) m = node(ix, iz, f);
-      }
+  const onMap = (p) => { const r = query.findClosestPoint(v3(p), { halfExtents: half }); return r.success && r.polyRef ? r : null; };
+  const reachedTo = (last, to) => Math.hypot(last[0] - to[0], last[2] - to[2]) < 0.75 && Math.abs(last[1] - to[1]) < 0.9;
+
+  function path(from, to) {
+    if (!onMap(from)) return null;
+    const r = query.computePath(v3(from), v3(to), { halfExtents: half, maxPathPolys: 1024 });
+    if (!r.success || !r.path.length) {
+      // the goal is off the map (on a crate, in water): as near as the map goes towards it
+      const end = query.findClosestPoint(v3(to), { halfExtents: { x: 6, y: 30, z: 6 } }); // (the goal fell: the edge above it)
+      if (!end.success || !end.polyRef) return { points: [[...from]], reached: false };
+      const r2 = query.computePath(v3(from), end.point, { halfExtents: half, maxPathPolys: 1024 });
+      return { points: r2.success && r2.path.length ? r2.path.map(a3) : [[...from]], reached: false };
     }
-    edges.set(ek, m);
-    return m;
+    const points = r.path.map(a3);
+    return { points, reached: reachedTo(points.at(-1), to) };
   }
 
-  /**
-   * A search for a way from `from` to `to` that goes on where it left off: search.step(budget)
-   * looks at up to `budget` more cells and gives the way once it is done (null till then).
-   * Null if `from` is not on a floor.
-   */
-  function find(from, to) {
-    const start = nodeAt(from);
-    if (!start) return null;
-    const goal = [to[0], to[1], to[2]];
-    const far = (n) => hyp(n.x - goal[0], n.z - goal[2]) + 2 * Math.abs(n.y - goal[1]);
-    const done = (n) => hyp(n.x - goal[0], n.z - goal[2]) < cell * 0.75 && Math.abs(n.y - goal[1]) < 0.6;
-    // how far a cell is off the segment from the start to the goal
-    const sx = start.x; const sz = start.z; const vx = goal[0] - sx; const vz = goal[2] - sz; const vv = vx * vx + vz * vz || 1;
-    const aside = (n) => { const u = Math.max(0, Math.min(1, ((n.x - sx) * vx + (n.z - sz) * vz) / vv)); return hyp(n.x - sx - vx * u, n.z - sz - vz * u); };
-    const g = new Map([[start.key, 0]]); const prev = new Map(); const closed = new Set();
-    const heap = [[far(start), start]];
-    let best = start; let bestFar = far(start); let result = null;
-    const finish = (last, reached) => {
-      const points = [];
-      for (let n = last; n; n = prev.get(n.key)) points.push([n.x, n.y, n.z]);
-      points.reverse();
-      return (result = { points, reached, goal });
-    };
-    return {
-      goal,
-      step(budget = Infinity) {
-        if (result) return result;
-        for (let k = 0; k < budget; k++) {
-          if (!heap.length || closed.size >= maxNodes) return finish(best, false);
-          const [, n] = pop(heap);
-          if (closed.has(n.key)) continue;
-          closed.add(n.key);
-          if (done(n)) return finish(n, true);
-          const fn = far(n); if (fn < bestFar) { bestFar = fn; best = n; }
-          const gn = g.get(n.key);
-          for (const [dx, dz] of DIRS) {
-            const m = step(n, dx, dz);
-            if (!m) continue;
-            // no cutting a corner past a cell that cannot be entered
-            if (dx && dz && (!step(n, dx, 0) || !step(n, 0, dz))) continue;
-            // the search keeps within `reach` m of the straight way there, and leans on the estimate
-            // (a way a little longer than the shortest, found looking at far fewer cells)
-            if (aside(m) > reach) continue;
-            const c = gn + hyp(m.x - n.x, m.z - n.z) + Math.max(0, n.y - m.y - stepUp) * 1.5;
-            if (c < (g.get(m.key) ?? Infinity)) { g.set(m.key, c); prev.set(m.key, n); push(heap, [c + far(m) * 1.3, m]); }
-          }
-        }
-        return null;
-      },
-    };
-  }
-  const path = (from, to) => find(from, to)?.step() ?? null;
-
-  /** Can the body walk from `from` to `to` in a straight line: floors all along, no wall, no drop beyond `drop`? */
   function straight(from, to) {
-    const dx = to[0] - from[0]; const dz = to[2] - from[2]; const l = hyp(dx, dz);
-    if (l < 0.05) return Math.abs(to[1] - from[1]) < 0.6;
-    for (const b of blocks.values()) {
-      // the line passes a thing put down (not one the body already stands at: it walks out of it)
-      const u = Math.max(0, Math.min(1, ((b.at[0] - from[0]) * dx + (b.at[2] - from[2]) * dz) / (l * l)));
-      const near = hyp(from[0] + dx * u - b.at[0], from[2] + dz * u - b.at[2]);
-      if (near < b.r + radius * 0.9 && hyp(from[0] - b.at[0], from[2] - b.at[2]) > b.r + radius) return false;
-    }
-    const k = Math.ceil(l / 0.4); const u = [dx / l, 0, dz / l]; const seg = l / k;
-    const r = radius * 0.9;
-    const rise = seg * tanSlope + 0.01;
-    let y = from[1];
-    for (let i = 1; i <= k; i++) {
-      const x = from[0] + u[0] * seg * i; const z = from[2] + u[2] * seg * i;
-      const px = from[0] + u[0] * seg * (i - 1); const pz = from[2] + u[2] * seg * (i - 1);
-      const top = y + Math.max(stepUp, rise) + 0.05;
-      const f = floor(x, top, z, y - drop - 0.01);
-      if (!f) return false;
-      // the same rule as from cell to cell: up a step onto a flat tread, up a slope along it
-      const up = f.y - y;
-      if (up > 0.06 && !(up <= stepUp + 0.01 && f.normal[1] > 0.995)) {
-        const mid = up <= rise && floor((px + x) / 2, top, (pz + z) / 2, y - 0.05);
-        if (!mid || Math.abs(mid.y - (y + f.y) / 2) > 0.1) return false;
-      }
-      const by = Math.max(y, f.y) + stepUp + r + 0.02;
-      if (phys.sweepBall([px, by, pz], u, seg, r, null, true) < seg - 1e-3) return false;
-      y = f.y;
-    }
-    return Math.abs(y - to[1]) < 0.6;
+    const a = onMap(from); const b = onMap(to);
+    if (!a || !b) return false;
+    if (Math.abs(b.point.y - to[1]) > 0.9) return false;
+    const r = query.raycast(a.polyRef, a.point, b.point); // t huge: nothing hit on the way
+    if (!r.success || r.t < 1) return false;
+    // the ray reads only across (a floor under a balcony reaches it too): the way there must be that line
+    const w = query.computePath(a.point, b.point, { halfExtents: half, maxPathPolys: 256 });
+    return w.success && w.path.length <= 2 && Math.abs(w.path.at(-1).y - b.point.y) < 0.5;
   }
 
-  /** The body could not take the step from p toward q after all: it is left out from now on. */
-  function forbid(p, q) {
-    const n = nodeAt(p); if (!n) return;
-    const dx = Math.sign(idx(q[0]) - n.ix); const dz = Math.sign(idx(q[2]) - n.iz);
-    if (dx || dz) edges.set(`${n.key}>${dx},${dz}`, null);
-  }
+  const crowd = new Crowd(navMesh, { maxAgents: NAV.agents, maxAgentRadius: Math.max(1, radius * 3) });
 
-  /** Forgets every floor and step found (a thing was put down or taken away). */
-  function forget() { nodes.clear(); edges.clear(); }
-
-  return { path, find, straight, forbid, forget, nodeAt, cell, drop, radius, get size() { return nodes.size; } };
-}
-
-// a binary heap of [priority, value]
-function push(h, e) {
-  h.push(e); let i = h.length - 1;
-  while (i > 0) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; }
-}
-function pop(h) {
-  const top = h[0]; const last = h.pop();
-  if (h.length) {
-    h[0] = last; let i = 0;
-    for (;;) {
-      const l = 2 * i + 1; const r = l + 1; let s = i;
-      if (l < h.length && h[l][0] < h[s][0]) s = l;
-      if (r < h.length && h[r][0] < h[s][0]) s = r;
-      if (s === i) break; [h[s], h[i]] = [h[i], h[s]]; i = s;
-    }
-  }
-  return top;
+  return {
+    path, straight, put, take, query, crowd, radius, cell: cs,
+    find: (from, to) => ({ goal: [...to], step: () => path(from, to) }),
+    nodeAt: (p) => { const r = onMap(p); return r ? { x: r.point.x, y: r.point.y, z: r.point.z } : null; },
+    /** The point of the map nearest p (its edge above one fallen, the shore by one in water), or null. */
+    closest: (p) => { const r = query.findClosestPoint(v3(p), { halfExtents: { x: 6, y: 30, z: 6 } }); return r.success && r.polyRef ? a3(r.point) : null; },
+    forbid() {}, forget() {},
+    get size() { return held.size; },
+  };
 }

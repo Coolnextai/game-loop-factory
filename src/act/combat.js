@@ -1205,7 +1205,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (l < 1e-3) return { move: [0, 0], ...extra };
     let d = [dir[0] / l, dir[1] / l];
     const B = BEHAVE; let px = 0; let pz = 0;
-    for (const g of foes) {
+    for (const g of f.agent?.used ? [] : foes) { // (one of a crowd is steered apart by it: behave.js)
       if (g === f || g.gone || !alive(g) || g.ch.overBodies !== f.ch.overBodies) continue;
       const dx = f.ch.feet[0] - g.ch.feet[0]; const dz = f.ch.feet[2] - g.ch.feet[2];
       const gap = f.ch.T.radius + g.ch.T.radius + B.crowd; const dd = hyp(dx, dz);
@@ -1431,7 +1431,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // drowned (controller.js): back where it comes back after being knocked down, as then
     if (H.ch.drowned) { emit('drown', { to: H.id }); respawnAll(); }
     // the foes
-    behave.begin();
+    behave.begin(fdt);
     for (const f of foes) {
       if (f.gone) continue;
       let it = frozen.get(f) ? { move: [0, 0], drive: { vel: [0, 0] } } : foeThink(f, fdt);

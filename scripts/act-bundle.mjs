@@ -2,7 +2,7 @@
 // host can serve as it is (no glf, no node_modules): the page, the modules it
 // imports, the levels, and three.js and Rapier with their licences.
 //   node scripts/act-bundle.mjs <out dir> [--cdn] [--start=<level>]
-// --cdn leaves the two libraries out and loads the same versions from jsDelivr
+// --cdn leaves three.js and Rapier out and loads the same versions from jsDelivr
 // instead, for hosts that allow it (a claude.ai artifact does).
 // --start=<level> writes the level the page opens with (no #level= in its address) into build.json
 // The Rapier build inlines its WebAssembly: the host must allow 'wasm-unsafe-eval'.
@@ -52,7 +52,7 @@ for (const name of cdn ? ['index.html', 'preview.html'] : []) {
     .replace('./vendor/three/three.module.js', `https://cdn.jsdelivr.net/npm/three@${await version(three)}/build/three.module.js`)
     .replace('./vendor/three-addons/', `https://cdn.jsdelivr.net/npm/three@${await version(three)}/examples/jsm/`)
     .replace('./vendor/rapier/rapier.mjs', `https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@${await version(rapier)}/dist/rapier.mjs`);
-  if (html.includes('./vendor/')) throw new Error(`${name}: an import still points at ./vendor/`);
+  if (html.replaceAll('./vendor/recast/', '').includes('./vendor/')) throw new Error(`${name}: an import still points at ./vendor/`);
   await fs.writeFile(page, html);
 }
 const vendor = cdn ? [] : [
@@ -69,6 +69,17 @@ const vendor = cdn ? [] : [
 for (const [from, to] of vendor) {
   await fs.mkdir(path.dirname(path.join(out, to)), { recursive: true });
   await fs.copyFile(from, path.join(out, to));
+}
+// Recast and Detour (nav.js, plan SB.3b): its packages made into one module, its WebAssembly inlined (like
+// Rapier's), shipped with the page in both kinds of build (the CDN's own builds split it into modules that must
+// share one WebAssembly; one file here is the copy the tests ran)
+{
+  const recast = path.dirname(require.resolve('recast-navigation'));
+  const esbuild = await import('esbuild');
+  await fs.mkdir(path.join(out, 'vendor/recast'), { recursive: true });
+  await esbuild.build({ stdin: { contents: "export * from 'recast-navigation'; export * from 'recast-navigation/generators';", resolveDir: path.dirname(recast), loader: 'js' }, bundle: true, format: 'esm', minify: true, outfile: path.join(out, 'vendor/recast/recast.mjs'), logLevel: 'warning', legalComments: 'none', platform: 'browser' });
+  await fs.copyFile(path.join(recast, 'LICENSE'), path.join(out, 'vendor/recast/LICENSE'));
+  vendor.push(['', 'vendor/recast/recast.mjs'], ['', 'vendor/recast/LICENSE']);
 }
 
 // which version this is: the page shows it, so feedback names the version it is about

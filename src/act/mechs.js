@@ -154,6 +154,22 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
     if (!m.stuck && !support(m, 0.6).mid) m.tip = ax;
   }
 
+  // ---------------------------------------------------------------- the way (nav.js)
+  // any door shut or wall standing is, to every map, a thing put down: the ways go round it; opened or broken,
+  // the ways go through (and shut or mended again, round once more)
+  const nav = combat?.nav || null;
+  function shutWays() {
+    if (!nav) return;
+    for (const m of list) {
+      if (m.kind !== 'door' && m.kind !== 'breakable') continue;
+      const shut = m.collider.isEnabled();
+      if (shut === m.navShut) continue;
+      m.navShut = shut;
+      if (shut) nav.block(`mech:${m.id}`, m.at, 0, { half: m.half, yaw: m.yaw || 0 }); else nav.unblock(`mech:${m.id}`);
+    }
+  }
+  shutWays();
+
   // ---------------------------------------------------------------- doors
 
   function stepDoor(m, dt) {
@@ -225,6 +241,7 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
         if (by !== m.down) { m.down = by; emit(by ? 'press' : 'release', m); }
       }
       for (const m of list) if (m.kind === 'door') stepDoor(m, dt);
+      shutWays();
     },
 
     /** What blows can land on (combat.js): switches and unbroken walls; point(p): the spot nearest p. */
@@ -277,6 +294,7 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
         if (m.kind === 'plate') m.down = false;
         if ('done' in m) m.done = false;
       }
+      shutWays();
       if (combat) combat.respawnAt = { at: [...level.spawn], yaw: level.spawnYaw };
       else Object.assign(respawnAt, { at: [...level.spawn], yaw: level.spawnYaw });
     },

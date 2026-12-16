@@ -22,10 +22,12 @@ await fs.rm(out, { recursive: true, force: true });
 await fs.mkdir(out, { recursive: true });
 await fs.copyFile(at('platform/index.html'), path.join(out, 'index.html'));
 const esbuild = await import('esbuild');
+// Recast (nav.js) is not bundled again: the studio and its worker load act/vendor/recast, the copy the game loads
+const recast = { name: 'recast', setup: (b) => b.onResolve({ filter: /^recast-navigation(\/generators)?$/ }, () => ({ path: './act/vendor/recast/recast.mjs', external: true })) };
 for (const [entry, name] of [['main.jsx', 'studio'], ['blind.jsx', 'blind']]) {
   await esbuild.build({
     entryPoints: [at('platform/src', entry)], bundle: true, format: 'esm', minify: true, outfile: path.join(out, `${name}.js`),
-    jsx: 'automatic', loader: { '.woff2': 'file' }, assetNames: 'fonts/[name]', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' },
+    jsx: 'automatic', loader: { '.woff2': 'file' }, assetNames: 'fonts/[name]', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' }, plugins: [recast],
   });
 }
 await fs.copyFile(at('platform/blind.html'), path.join(out, 'blind.html'));
@@ -33,7 +35,7 @@ await fs.copyFile(at('platform/blind.html'), path.join(out, 'blind.html'));
 // (Rapier from act/vendor, the copy the game loads: one download, cached for both)
 await esbuild.build({
   entryPoints: [at('platform/src/remake.worker.js')], bundle: true, format: 'esm', minify: true, outfile: path.join(out, 'studio-remake.js'), logLevel: 'warning',
-  plugins: [{ name: 'rapier', setup: (b) => b.onResolve({ filter: /^@dimforge\/rapier3d-compat$/ }, () => ({ path: './act/vendor/rapier/rapier.mjs', external: true })) }],
+  plugins: [{ name: 'rapier', setup: (b) => b.onResolve({ filter: /^@dimforge\/rapier3d-compat$/ }, () => ({ path: './act/vendor/rapier/rapier.mjs', external: true })) }, recast],
 });
 // three.js and Rapier go in the folder too (not --cdn): the site then needs no host but its own, which
 // matters where cdn.jsdelivr.net is slow or blocked (mainland China)

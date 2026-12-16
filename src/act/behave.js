@@ -85,12 +85,11 @@ export const BEHAVES = {
 };
 
 export const BEHAVE = {
-  look: 0.3, // s between looks at whether the straight way is open
-  ahead: 10, // m of the straight way looked along (past that, it walks on and looks again)
-  budget: 900, // cells all the searches for a way look at in one step, together
-  near: 0.7, // m from a point of the way that counts as at it
+  recheck: 1.5, // m the goal moves before it looks again whether the way goes all the way there
+  near: 0.7, // m from the goal that counts as there
   crowd: 0.55, // m between two bodies' edges they keep, walking (none: they press into each other)
-  push: 1.4, // how hard the others push it aside, against where it walks
+  apart: 2, // how hard a crowd's agents keep apart (DetourCrowd's separation)
+  push: 1.4, // how hard the others push one aside that walks without a map (a flier, one off it)
   followNear: 2.2, followFar: 4, // m: follow stops this near the hero, runs past this far
   roam: 4, // m round its place a wanderer goes
 };
@@ -180,43 +179,55 @@ const DEG = Math.PI / 180;
  */
 export function createBehave(kit) {
   const { H, foes, emit } = kit;
-  let budget = BEHAVE.budget;
 
-  /** Walks to a point: straight when the way there is open, else along a way found on the map (nav.js). */
-  function goTo(f, target, extra = {}, dt = 1 / 60) {
+  // The crowd (DetourCrowd, nav.js): every body that walks somewhere on a map is an agent of the map's crowd. The
+  // crowd finds its way (a corridor along the mesh, mended as it goes and when a thing is put down) and steers it
+  // round the others (separation and avoidance), as the crowds of Unity, Unreal and Godot do; only the direction
+  // is taken from it: the body walks by the physics (its speed, its steps, a push), and where the body is goes back
+  // to its agent every step, so the two never part.
+  const agents = new Set();
+  function dropAgent(f) { const A = f.agent; if (!A) return; A.crowd.removeAgent(A.a); f.agent = null; agents.delete(f); }
+  function agentOf(f, nav) {
+    if (f.agent?.nav === nav) return f.agent;
+    dropAgent(f);
+    const at = nav.crowd && nav.nodeAt(f.ch.feet);
+    if (!at) return null;
+    const r = f.ch.T.radius + BEHAVE.crowd / 2;
+    const a = nav.crowd.addAgent(at, {
+      radius: r, height: f.ch.T.height, maxAcceleration: 60, maxSpeed: Math.max(0.3, f.def.speed || 1),
+      collisionQueryRange: r * 10, pathOptimizationRange: r * 30, separationWeight: BEHAVE.apart,
+      updateFlags: 1 | 2 | 4 | 8 | 16, // turns ahead, avoidance, separation, a straighter corridor (seen, and by the map)
+    });
+    if (!(a.agentIndex >= 0)) return null; // the crowd is full: it walks straight
+    f.agent = { nav, crowd: nav.crowd, a, goal: null, ver: -1, cap: null, reached: true, used: true };
+    agents.add(f);
+    return f.agent;
+  }
+
+  /** Walks to a point: its agent's way and steering (the crowd above); straight where there is no map. */
+  function goTo(f, target, extra = {}) {
     const feet = f.ch.feet;
     const goal = [target[0], target.length > 2 ? target[1] : feet[1], target.length > 2 ? target[2] : target[1]];
     const to = [goal[0] - feet[0], goal[2] - feet[2]];
     if (!kit.nav || f.ch.overBodies || f.ch.mode === 'swim') return kit.go(f, to, extra); // a flier, a swimmer: straight
     const nav = kit.nav.for(kit.bodyOf(f));
-    const w = f.way || (f.way = { goal: null, ver: -1, t: 0, open: true, search: null, points: null, i: 0, reached: true });
-    if (!w.goal || hyp(w.goal[0] - goal[0], w.goal[2] - goal[2]) > 1.5 || Math.abs(w.goal[1] - goal[1]) > 0.6 || w.ver !== kit.nav.version) {
-      w.goal = goal; w.ver = kit.nav.version; w.t = 0; w.points = null; w.search = null;
+    const A = agentOf(f, nav);
+    if (!A) return kit.go(f, to, extra); // not on the map (a crate, a mover): straight
+    A.used = true;
+    const cap = Math.max(0.3, extra.speedCap ?? f.def.speed ?? 1);
+    if (A.cap !== cap) { A.a.updateParameters({ maxSpeed: cap }); A.cap = cap; }
+    if (!A.goal || hyp(A.goal[0] - goal[0], A.goal[2] - goal[2]) > 0.5 || Math.abs(A.goal[1] - goal[1]) > 0.6 || A.ver !== kit.nav.version) {
+      // a new goal (or the map changed): is there a way all the way (else it goes as near as there is one)?
+      if (!A.goal || hyp(A.goal[0] - goal[0], A.goal[2] - goal[2]) > BEHAVE.recheck || A.ver !== kit.nav.version) A.reached = nav.path(feet, goal)?.reached ?? true;
+      const end = nav.closest(goal);
+      if (end) A.a.requestMoveTarget({ x: end[0], y: end[1], z: end[2] });
+      A.goal = goal; A.ver = kit.nav.version;
     }
-    w.t -= dt;
-    if (w.t <= 0) {
-      w.t = BEHAVE.look;
-      const d = hyp(to[0], to[1]); const u = Math.min(1, BEHAVE.ahead / Math.max(d, 1e-3));
-      const end = u < 1 ? [feet[0] + to[0] * u, feet[1], feet[2] + to[1] * u] : goal;
-      w.open = nav.straight(feet, end);
-      if (w.open) { w.points = null; w.search = null; }
-      else if (!w.points && !w.search) w.search = nav.find(feet, goal);
-    }
-    if (w.open || (!w.points && !w.search)) return kit.go(f, to, extra);
-    if (w.search) {
-      const n = Math.min(budget, 300); budget -= n;
-      const res = n > 0 ? w.search.step(n) : null;
-      if (!res) return kit.go(f, to, extra); // still looking: on toward it meanwhile
-      w.search = null; w.points = res.points; w.reached = res.reached; w.i = 0;
-    }
-    const pts = w.points;
-    while (w.i < pts.length - 1 && hyp(pts[w.i][0] - feet[0], pts[w.i][2] - feet[2]) < BEHAVE.near) w.i++;
-    const p = pts[w.i];
-    if (w.i >= pts.length - 1 && hyp(p[0] - feet[0], p[2] - feet[2]) < BEHAVE.near) {
-      if (!w.reached) return { move: [0, 0], face: Math.atan2(to[0], to[1]) }; // no way there: it waits as near as it gets
-      return kit.go(f, to, extra);
-    }
-    return kit.go(f, [p[0] - feet[0], p[2] - feet[2]], extra);
+    const v = A.a.desiredVelocityObstacleAdjusted();
+    if (hyp(v.x, v.z) > 0.05) return kit.go(f, [v.x, v.z], extra);
+    // it stands: there (the last bit straight: the goal is a body, off the middle of the map), or as near as it gets
+    if (!A.reached && hyp(to[0], to[1]) > BEHAVE.near) return { move: [0, 0], face: Math.atan2(to[0], to[1]) };
+    return kit.go(f, to, extra);
   }
 
   // ---------------------------------------------------------------- what each state does
@@ -367,8 +378,23 @@ export function createBehave(kit) {
 
   return {
     think, goTo,
-    /** A new step: the searches for a way share this step's budget. */
-    begin() { budget = BEHAVE.budget; },
+    /** A new step: each agent is put where its body is (an unused one stands), and the crowds step once. */
+    begin(dt = 1 / 60) {
+      const crowds = new Set();
+      for (const f of agents) {
+        const A = f.agent;
+        if (f.gone || !kit.alive(f)) { dropAgent(f); continue; }
+        if (!A.used && A.goal) { A.a.resetMoveTarget(); A.goal = null; }
+        A.used = false;
+        const p = f.ch.feet; const q = A.a.position();
+        if (hyp(p[0] - q.x, p[2] - q.z) > 1 || Math.abs(p[1] - q.y) > 1.5) {
+          // knocked, carried, fallen: put back on the map (its way is found again)
+          const n = A.nav.nodeAt(p); if (n) { A.a.teleport(n); A.goal = null; }
+        } else { A.a.raw.set_npos(0, p[0]); A.a.raw.set_npos(2, p[2]); } // (the height stays the map's)
+        crowds.add(A.crowd);
+      }
+      for (const c of crowds) c.update(dt);
+    },
     /** Orders foes (ids) to a point (null: no order): one that obeys goes there and keeps it. */
     order(ids, at) { for (const f of foes) if (ids.includes(f.id)) f.order = at ? [at[0], at[1] ?? f.ch.feet[1], at[2]] : null; },
   };
