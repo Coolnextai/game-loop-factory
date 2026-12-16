@@ -94,6 +94,19 @@ export function zoneBox(z, W, H) {
 }
 /** Every zone's box on that screen. */
 export const zones = (ui, kind, W, H) => Object.fromEntries(Object.entries(ui.layout[kind]).map(([k, z]) => [k, zoneBox(z, W, H)]));
+/**
+ * The zones under the status zone in its column, moved down by as much as the status has grown past its box (a game
+ * with many chips: the night's clock, what comes next): on a phone the minimap and the next thing sat over them.
+ * statusH: the status zone's real height (px).
+ */
+export function flowBelow(zs, statusH, gap = 6) {
+  const s = zs.status; if (!s || !(statusH > s.h)) return zs;
+  const under = Object.entries(zs).filter(([k, b]) => b && k !== 'status' && b.y >= s.y + s.h && b.x < s.x + s.w && b.x + b.w > s.x);
+  if (!under.length) return zs;
+  const d = s.y + statusH + gap - Math.min(...under.map(([, b]) => b.y));
+  if (d <= 0) return zs;
+  return { ...zs, ...Object.fromEntries(under.map(([k, b]) => [k, { ...b, y: b.y + d }])) };
+}
 
 // what each action is on each device, shown as chips: from the action table's buttons (actions.js, which
 // input.js reads too); an action done by holding a button reads 长按; a phone's word is its button's

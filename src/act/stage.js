@@ -32,6 +32,7 @@ export const STAGE = {
   gap: 3.5, row: 70, // m between exhibits; how wide a row may get before the next one
   long: 14, pool: 14, // a wall, a pier, a stretch of water cut down to this long (m)
   heroBack: 7, // m in front of the first row the hero starts
+  inFar: 16, // m from the place held to a place foes come in (spawns.js), on its side
 };
 // what hangs in the air by nature, and keeps its height on a stage (a ring to hook to)
 const AIR = new Set(['ring']);
@@ -152,7 +153,10 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   const ids = new Set(shown.map((g) => g.p.id).filter(Boolean));
   const gap = show.gap ?? STAGE.gap; // a part whose things act on each other keeps them apart (behave.js: one reacts at a time)
   const rows = []; let row = []; let w = 0;
+  // the places foes come in (spawns.js) are points, not things: they keep their side of the place held, set round it below
+  const ins = shown.filter((g) => g.p.kind === 'spawner');
   for (const g of shown) {
+    if (g.p.kind === 'spawner') continue;
     const p = cut(g.p); const b = boundsOf(p, ctx);
     if (!b) continue;
     const width = b.x[1] - b.x[0];
@@ -193,6 +197,18 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   // what the level as a whole had of the part (weather, a place held against waves…): a place it names is the stage's middle
   const mid = [0, Math.max(4, z0 / 2)];
   const moved = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v && typeof v === 'object' && Array.isArray(v.at) && v.at.length === 2 ? { ...v, at: mid } : v]));
+  // each place foes come in: on its side of the place held, STAGE.inFar off, so the next wave is told from the side it is
+  const held = Object.values(fields).find((v) => v && typeof v === 'object' && Array.isArray(v.at) && v.at.length === 2)?.at;
+  for (const g of ins) {
+    const dx = g.p.at[0] - (held?.[0] ?? 0); const dz = g.p.at[2] - (held?.[1] ?? 0); const d = Math.hypot(dx, dz) || 1;
+    const q = placed(g.p, [0, 0, 0], ids); q.at = [mid[0] + (dx / d) * STAGE.inFar, 0, mid[1] + (dz / d) * STAGE.inFar]; delete q.ground;
+    pieces.push(q);
+    // the floor reaches it
+    const f = pieces.find((x) => x.id === 'stage-floor');
+    const lo = [Math.min(f.at[0] - f.size[0] / 2, q.at[0] - 4), Math.min(f.at[2] - f.size[2] / 2, q.at[2] - 4)];
+    const hi = [Math.max(f.at[0] + f.size[0] / 2, q.at[0] + 4), Math.max(f.at[2] + f.size[2] / 2, q.at[2] + 4)];
+    f.at = [(lo[0] + hi[0]) / 2, f.at[1], (lo[1] + hi[1]) / 2]; f.size = [hi[0] - lo[0], f.size[1], hi[1] - lo[1]];
+  }
   // what the hero carries: what the things here use up, and what the part says
   const spec0 = {
     name: `stage-${part.id}`, title: `展台：${part.name}`, about: part.about,

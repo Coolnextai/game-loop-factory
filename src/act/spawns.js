@@ -101,5 +101,5 @@ export function waveWords(foes, where) {
   for (const f of foes) count.set(f.name, (count.get(f.name) || 0) + 1);
   const what = [...count].map(([n, c]) => (c > 1 ? `${n}×${c}` : n)).join('、');
   const dirs = [...new Set(foes.map((f) => dirWord(where, f.at)))];
-  return dirs.length ? `${what}，从${dirs.join('和')}来` : what;
+  return dirs.length ? `${what}，从${dirs.join('、')}来` : what;
 }

@@ -4,7 +4,7 @@
 // over what F works on; the curtain (black, a title card) between places; the red at the edges.
 // The debug numbers (pose, speed, height…) and the places list are the test field's: in a game they wait
 // behind the menu button.
-import { uiOf, screenKind, zones, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
+import { uiOf, screenKind, zones, flowBelow, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
 
 // The part it is in a game (parts.js, SU.18): what is on the screen over the game.
 export const PART = { id: 'ui', name: '界面', group: 'screen', pick: 'always', stage: null, components: [], about: '血条、钱、提示、面板、手机按键' }; // seen over every stage and the whole game
@@ -146,7 +146,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const adopted = {}; // zones whose element another module makes (the minimap: mapview.js)
   function layout() {
     kind = screenKind({ coarse, W: innerWidth });
-    const z = zones(ui, kind, innerWidth, innerHeight);
+    // the zones under the status flow down when it has grown (many chips), so nothing sits over them
+    const z = flowBelow(zones(ui, kind, innerWidth, innerHeight), statusH);
     place(status, z.status); place(task, z.task); place(notice, z.notice); place(toastsEl, z.toasts); place(prompt, z.prompt); place(talkBox, z.talk); place(focusBox, z.focus);
     // the menu hangs from its zone's top right corner: closed, the button; open, the list grows left and down
     if (z.menu) Object.assign(views.style, { left: 'auto', right: `${innerWidth - z.menu.x - z.menu.w}px`, top: `${z.menu.y}px`, width: 'auto', maxHeight: `${innerHeight - z.menu.y - 10}px`, display: '' });
@@ -156,8 +157,11 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     const byZone = { task, toasts: toastsEl, ...adopted };
     for (const [k, e] of Object.entries(byZone)) e.classList.toggle('quiet', ui.quiet.includes(k));
   }
+  let statusH = 0; // the status zone's real height, as tall as its chips make it
   layout();
   addEventListener('resize', layout);
+  // (its box keeps its height: what is in it is watched)
+  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { const h = status.scrollHeight; if (Math.abs(h - statusH) > 2) { statusH = h; layout(); } }); for (const c of status.children) ro.observe(c); }
 
   // ---- news
   const notices = createNotices(ui);

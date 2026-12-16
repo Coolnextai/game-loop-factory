@@ -53,9 +53,10 @@ export const footOf = (def) => def.foot ?? def.blocks ?? PLACE.foot;
  * Things put in one level. Hand in:
  *   map: the nav.js map for a body of the usual size (nodeAt, path); hub: navs(phys) (block / unblock);
  *   phys (overlaps); purse: { gold(), spend(n, on), earn(n, on) }; spots: [{ id, at, name? }] (posts) or none;
- *   free: things go anywhere (snapped to the grid) as well; routes(): [{ from, to, name }] the ways kept open.
+ *   free: things go anywhere (snapped to the grid) as well; routes(): [{ from, to, name }] the ways kept open;
+ *   keep: [{ at, r, name }] places nothing may be put on (the thing kept: it may have no body to bump into)
  */
-export function createPlacer({ map = null, hub = null, phys = null, purse, spots = [], free = false, routes = () => [], tune = {} }) {
+export function createPlacer({ map = null, hub = null, phys = null, purse, spots = [], free = false, routes = () => [], keep = [], tune = {} }) {
   const P = { ...PLACE, ...tune };
   const things = new Map(); // id -> { id, def, base, lv, at, hp, hpMax, paid, spot }
   let n = 0;
@@ -85,6 +86,7 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
       const node = map?.nodeAt(at);
       if (map && (!node || Math.abs(node.y - at[1]) > 0.5 || hyp(node.x - at[0], node.z - at[2]) > 0.5)) why.push('这里站不住东西（不平、是水、或太靠墙）');
       for (const t of things.values()) if (hyp(t.at[0] - at[0], t.at[2] - at[2]) < footOf(t.def) + foot + P.gap) { why.push(`离${nameOf(t)}太近`); break; }
+      for (const k of keep) if (hyp(k.at[0] - at[0], k.at[2] - at[2]) < (k.r || 0) + foot + P.gap) { why.push(`离${k.name}太近`); break; }
       const hit = phys?.overlaps([at[0], at[1] + 0.1, at[2]], [foot * 0.8, P.tall / 2, foot * 0.8]) || [];
       if (hit.some((o) => o.body)) why.push('有人站在这里');
       else if (hit.some((o) => o.tag !== 'ground')) why.push('压着别的东西');

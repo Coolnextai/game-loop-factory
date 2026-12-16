@@ -103,3 +103,50 @@ test('the placer alone: posts first, a thing on a post is the post\'s; not free,
   assert.deepEqual(P.menu('p1-bow').map((o) => o.do), ['remove']);
   assert.equal(P.remove('p1-bow'), 15); assert.equal(purse.g, 35);
 });
+
+test('put anywhere, held against a wave table: foes come in at a spawn point, walk its way; bows put on open ground hold it', { timeout: 180000 }, () => {
+  const play = (put) => {
+    const spec = yard({ gold: 100 });
+    spec.spawn = [30, 0, -30]; // the hero stands off: the things put hold it alone
+    spec.pieces.push({ kind: 'spawner', id: 'gate-n', at: [0, 0, 30], lane: 'a' });
+    spec.waves = { at: [0, -20], r: 45, gap: 2, name: '水井', table: [{ budget: 3, kinds: ['walker'] }, { budget: 3, kinds: ['walker'] }] };
+    const sc = scene(spec);
+    const L = lineOf(sc);
+    for (const at of put) assert.ok(L.buildAt(at, 'bow'), `a bow at ${at}: ${said(L)}`);
+    assert.equal(sc.cb.foes.length, 6, 'the foes made from the table, at the spawn point');
+    let t = 0;
+    for (; t < 60; t += 1) { run(sc, 1); if (sc.mods.find((m) => m.id === 'waves').readout().held || L.readout().lost) break; }
+    return { held: sc.mods.find((m) => m.id === 'waves').readout().held, guard: L.readout().guard.hp, lost: L.readout().lost, t };
+  };
+  const bows = play([[3, 0, -4], [-3, 0, -4], [0, 0, -10]]);
+  assert.equal(bows.held, true, JSON.stringify(bows));
+  const none = play([]);
+  assert.ok(none.lost || none.guard < bows.guard, `nothing put: the well takes it (${JSON.stringify(none)} vs ${JSON.stringify(bows)})`);
+});
+
+test('where things can be put is a choice of the game (config): a sentence opens open ground on a game with posts', async () => {
+  const fs = await import('node:fs');
+  const { gameOf, apply, check } = await import('../src/act/remake.js');
+  const { configOf } = await import('../src/act/config.js');
+  const load = async (n) => JSON.parse(fs.readFileSync(new URL(`../src/act/levels/${n}.json`, import.meta.url), 'utf8'));
+  const snow = await gameOf('snowpost', load);
+  const f = configOf('snowpost', snow).find((c) => c.id === 'line').entries[0];
+  assert.equal(f.values.free, 'posts');
+  const a = apply('snowpost', snow, [{ op: 'set', of: 'line', id: f.id, k: 'free', v: 'free' }]);
+  assert.equal(a.why, undefined, a.why);
+  assert.equal(a.game.camp.line.free, true);
+  assert.match(a.said.join(), /能摆在哪：只在布防位 → 空地也能摆/);
+  const sc = scene(a.game.camp);
+  const L = lineOf(sc);
+  assert.ok(typeof L.ground === 'function', 'the ground is pointed at from above');
+  assert.ok(L.readout().put.length === 0);
+  assert.deepEqual(check(R, 'snowpost', a.game, a.added), []);
+});
+
+test('nothing goes on the kept thing itself, though it has no body to bump into', () => {
+  const sc = scene(yard());
+  const L = lineOf(sc);
+  assert.equal(L.buildAt([0.5, 0, -19.5], 'bow'), null);
+  assert.match(said(L), /离水井太近/);
+  assert.match(groundTargetOf(sc.mods, [0, 0, -20]).word, /离水井太近/);
+});

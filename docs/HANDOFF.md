@@ -50,6 +50,14 @@
 - DetourCrowd 只取方向（`desiredVelocityObstacleAdjusted`），身体由物理走；每步开头用 `agent.raw.set_npos(0|2, …)` 把身体的位置交回代理（只改水平，高度留网格的），离开 1 米以上才 `teleport`（它会重找路）。代理在 `behave.js`，`combat.js` 每步调 `behave.begin(dt)`。
 - 门和可破坏的墙是 `mechs.js` 按碰撞体开没开登记的障碍；新加会开合的东西，照这个做就进寻路了。
 
+### 放置和生成（SB.4，12-16）
+
+- 敌人只在开局建（`combat.js makeFighter`、`view.js` 的模型都是）：要“刷”的敌人建关时就建好、睡着（`wake`），到时叫醒——波次表（`spawns.js fillTable`）就是这样。别在一局中途往 `combat.foes` 里加。
+- `combat.foes` 里的敌人**没有** `wave` 字段，哪一波看 `level.foes`（或它的 id：表生成的是 `w<波>-<种类>-<序号>`）；打得轻松才来的是 `wake: 'wave-<n>-spare'`。
+- 摆东西的检查都在 `place.js can()`；守的东西本身没有碰撞体，靠 `keep` 挡住（新加的“不能摆在这上面”的东西，照它加进 `keep`，别指望物理重叠查得到）。
+- 玩法模块的配置项不开给人（`people: true` 会被 `test/act-ai.test.js` 拦下，SU.13 定的）；方向性的开关让模型一句话改（`set`），或者做成部件的选项。
+- Playwright 截图给绝对路径（会话临时目录），相对路径会落在仓库根目录。浏览器里试“一句话改过的游戏”：往 `localStorage['glf-edit:<游戏>']` 写 `{ v: 1, game: { camp, dungeons: {} }, history: [] }` 再打开 `act/?level=<游戏>`（`edit.js readEdits`）。
+
 ### 跑测试和发布的节奏（12-16 实际走法）
 
 - `npm test` 整套约 11 分钟：放后台跑（`run_in_background`），输出写进文件再看；**跑的时候别改 `src`**，改了 import 的文件会让后面的测试文件整批报 SyntaxError（看着像全挂，其实是中途改了）。只想验证一处，先单跑那几个测试文件。

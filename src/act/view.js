@@ -200,6 +200,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const glow = new THREE.PointLight('#ffb35c', night ? 6 : 0, 14, 1.6); scene.add(glow);
   let lampT = 0;
   const markMeshes = [];
+  let pickRing = null; // where a thing would go, from above (setPick)
   // the rain: drops in a box that follows the camera, falling and slanting with the wind
   let rain = null;
   if (storm) {
@@ -385,6 +386,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     },
     /** The whitebox's debug look: names, what each thing is for, sockets (B). */
     setWhitebox(on) { debugTags.visible = on; return on; },
+    /** Where a thing would go, pointed at from above (modes.js, place.js): a ring on the ground, green when it can
+     * go there, red when not (the reason is the word beside it); null: none. p: { at, ok, r? } */
+    setPick(p) {
+      if (!p) { if (pickRing) pickRing.visible = false; return; }
+      if (!pickRing) { pickRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 40), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); pickRing.rotation.x = -Math.PI / 2; pickRing.renderOrder = 16; scene.add(pickRing); }
+      pickRing.visible = true; pickRing.position.set(p.at[0], (p.at[1] ?? 0) + 0.07, p.at[2]); pickRing.scale.setScalar(p.r || 0.9);
+      pickRing.material.color.set(p.ok ? '#5fe08a' : '#ff5a4d');
+    },
     get whitebox() { return debugTags.visible; },
     /**
      * Models from the asset list (manifest: { kind: { model, fit?, yaw? } }) in place of the props' parts, or

@@ -190,3 +190,25 @@ test('the model writes a wave table: where they come in by place names; wrong na
   assert.equal(buildLevel(h.game.camp, { phase: 'night' }).foes.filter((f) => f.wave === 1).length, 3);
   assert.deepEqual(check(R, 'harbor', h.game, h.added), []);
 });
+
+test('the waves\' stage of a game with a table: the places foes come in keep their side of the place held; the next wave is told', async () => {
+  const { stageOf } = await import('../src/act/stage.js');
+  const ranch = await gameOf('ranch', async (n) => load(n));
+  const a = apply('ranch', ranch, [{ op: 'waves', level: 'ranch', place: '羊圈', phase: 'night', waves: [{ budget: 3, kinds: ['wolf'], from: ['西坡草地'] }, { budget: 3, kinds: ['wolf'], from: ['东边洼地'] }], gold: 40 }]);
+  const levels = [a.game.camp, ...Object.values(a.game.dungeons || {})];
+  const st = stageOf('waves', levels);
+  assert.ok(!st.none, st.none);
+  const ins = st.spec.pieces.filter((p) => p.kind === 'spawner');
+  assert.equal(ins.length, 2);
+  const hold = st.spec.waves.at;
+  const real = a.game.camp.pieces.filter((p) => p.kind === 'spawner');
+  for (const q of ins) {
+    const r = real.find((x) => x.id === q.id);
+    assert.equal(dirWord([hold[0], 0, hold[1]], q.at), dirWord([a.game.camp.waves.at[0], 0, a.game.camp.waves.at[1]], r.at), `${r.name} on its side`);
+  }
+  const sc = makeScene(R, st.spec, { combat: true, phase: st.spec.phase });
+  sc.ch.teleport([hold[0], 0.1, hold[1]], 0);
+  const tr = run(sc, 1);
+  assert.equal(evs(tr, 'waves-start').length, 1, 'the waves come on the stage');
+  assert.equal(sc.cb.foes.filter((f) => f.id.startsWith('w1-') && !f.dormant).length, 3);
+});

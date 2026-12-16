@@ -27,7 +27,7 @@
 //   foe kind: { flies?, seeks?: 'fire', fears?: 'fire', grows?: per m, growMax?, bursts?: dmg, gnaw?: per s, worth? }
 import { test as holds } from '../rules.js';
 import { createReact } from '../react.js';
-import { createPlacer, checkPlaceable } from '../place.js';
+import { createPlacer, checkPlaceable, PLACE } from '../place.js';
 
 export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, growMax: 2.2, burstR: 1.2, lose: '守的东西没了。这一夜重来' };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -72,6 +72,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   };
   const placer = createPlacer({
     map: C.nav ? C.nav.for(body) : null, hub: C.nav || null, phys: C.phys || null, purse, spots: posts, free: !!L.free,
+    keep: [{ at: guard.at, r: guard.r ?? LINE.guardR, name: guard.name || '守的东西' }], // nothing on the kept thing itself
     routes: () => (L.lanes || []).filter((l) => l.path?.length).map((l) => ({ from: [l.path[0][0], gy(l.path[0][0], l.path[0][1]), l.path[0][1]], to: guard.at, name: l.name || null })),
   });
   const put = () => [...placer.things.values()].filter((t) => t.hp > 0);
@@ -244,7 +245,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         if (lost) return null;
         const place = placer.whereFor(at, 0);
         const c = placer.can({ name: '', cost: 0 }, place, { pay: false });
-        return { at: place?.at || at, ok: c.ok, word: c.ok ? '在这里摆' : c.why[0] };
+        return { at: place?.at || at, ok: c.ok, word: c.ok ? '在这里摆' : c.why[0], r: PLACE.foot + PLACE.gap };
       },
       /** That ground pointed at: what to put there opens. */
       pointGround(at) { if (!lost && !picking) { const place = placer.whereFor(at, 0); if (place) open(place); } },
@@ -317,10 +318,14 @@ export const MOD = {
   uses: (level) => !!level.line,
   create: (ctx) => createLine(ctx),
   config: {
-    about: '守线的手感：敌人离主角多近转过来打主角、守的东西多大一圈、雪团这类越滚越大的最大能到几倍。', defaults: LINE, store: { levelKey: 'line' },
+    about: '守线的手感：敌人离主角多近转过来打主角、雪团这类越滚越大的最大能到几倍、东西能摆在哪。', defaults: LINE, store: { levelKey: 'line' },
     fields: [
       { k: 'turn', name: '多近转身打人', type: 'number', min: 1, max: 10, step: 0.5, unit: ' 米' },
       { k: 'growMax', name: '最多长到', type: 'number', min: 1, max: 4, step: 0.1, unit: ' 倍' },
+      // where things can be put (place.js, SB.4): only on the posts, or on open ground too (the view from above points at it)
+      { k: 'free', name: '能摆在哪', type: 'choice', about: '只能摆在布防位上，还是空地上也能摆（从上面看点地面就能摆；会堵死路的不让摆）',
+        options: [{ id: 'posts', name: '只在布防位' }, { id: 'free', name: '空地也能摆' }],
+        get: (e) => (e.now.free ? 'free' : 'posts'), set: (e, v) => { const l = e.write(); if (v === 'free') l.free = true; else delete l.free; } },
     ],
   },
 };

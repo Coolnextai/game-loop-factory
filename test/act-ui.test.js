@@ -130,3 +130,20 @@ test('over a guard\'s head: a "?" that fills as it grows unsure, a red "!" once 
   const steps = [0, L.crouch, L.walk, L.run, L.sprint].map((r) => noiseStep(r));
   assert.deepEqual(steps, [0, 1, 2, 3, 4], 'silent, crouch, walk, run, sprint: one more bar each');
 });
+
+test('a status grown past its box (many chips) pushes the zones under it down, on a phone and on a desk', async () => {
+  const { flowBelow } = await import('../src/act/ui.js');
+  for (const [kind, W, H] of [['tall', 390, 844], ['wide', 844, 390], ['desk', 1280, 800]]) {
+    const zs = zones(UI, kind, W, H);
+    assert.deepEqual(flowBelow(zs, zs.status.h - 4), zs, 'not grown: as laid out');
+    const grown = flowBelow(zs, 140);
+    const bottom = zs.status.y + 140;
+    for (const [k, b] of Object.entries(grown)) {
+      if (!b || k === 'status') continue;
+      const inColumn = b.x < zs.status.x + zs.status.w && b.x + b.w > zs.status.x;
+      if (inColumn && zs[k].y >= zs.status.y + zs.status.h) assert.ok(b.y >= bottom, `${kind}: ${k} under the grown status (${b.y} >= ${bottom})`);
+      if (!inColumn) assert.deepEqual(b, zs[k], `${kind}: ${k} not in its column: stays`);
+    }
+    if (kind !== 'desk') assert.ok(grown.minimap.y > zs.minimap.y, `${kind}: the minimap moved down`);
+  }
+});
