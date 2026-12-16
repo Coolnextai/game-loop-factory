@@ -3,12 +3,17 @@
 // and lost, its loop (a run, and the long line), the ways of playing it switches between and when (modes.js), the
 // pieces of the base it stands on — and a small runtime that reads the game's modules for the win and the loss, by
 // what they say of themselves (readout), and moves the view between its modes as the run goes.
+// After a run (SB.5): the run won, what it brought is shown and the next one is played, harder (world.js nextRun, by the
+// level's harder: more and stronger foes, a new thing to put or a new foe from a round on); lost, it is played again.
 // The first one is tower defence; the next ones (catching, surviving, farming…) are more entries in PLAYS.
 //
 //   PLAYS[id] = {
 //     id, name, about,
 //     goal:  { win, lose, won: { mod, is }, lost: { mod, is } }   the words, and which module's readout says it
-//     loop:  { run, long }                                         a run of it, and what is kept from run to run
+//     loop:  { run, long, unit }                                   a run of it, what is kept from run to run, what a run
+//            is called on screen (夜: 第 2 夜)
+//     after: { won: { go, say }, lost: { go, say } }               what comes once a run is won, and once it is lost
+//            (AFTER: next, again). Every gameplay says it (the user, 12-16: "打完之后就没有后续了，这是一个问题")
 //     modes: { join, phases: { <phase>: modeId } }                  how its modes join (switch: any time, the switch
 //            key), and the mode each phase of a run starts in (the player may switch away)
 //     phase: { mod, of: (readout) => phase }                       which phase the run is in, read from a module
@@ -18,6 +23,7 @@
 //   }
 //   a game: level.plays = [id]  (checked by level.js: every module it needs is in the game)
 // No imports of the modules: the studio's page reads the declarations without the runtime.
+import { HARDER } from './world.js';
 
 /** The pieces of the base a gameplay may stand on (docs/28 §4): the plan item that made each, where it is. */
 export const BASES = {
@@ -33,7 +39,8 @@ export const PLAYS = {
     id: 'td', name: '塔防',
     about: '守住一样东西：敌人一波波沿路冲过来，开打前从上面看着摆东西挡、射、烧，开打了下场去打',
     goal: { win: '守住每一波', lose: '守的东西被打穿', won: { mod: 'waves', is: 'held' }, lost: { mod: 'line', is: 'lost' } },
-    loop: { run: '一夜：布防，一波波来，守住', long: '攒钱解锁、升级摆的东西' },
+    loop: { run: '一夜：布防，一波波来，守住', long: '一夜接一夜：敌人更凶更多、换上新敌人，多出能摆的东西，剩的钱带一半走，记最多守到第几夜', unit: '夜' },
+    after: { won: { go: 'next', say: '下一夜' }, lost: { go: 'again', say: '这一夜重来，钱回到这一夜开始时' } },
     modes: { join: 'switch', phases: { prep: 'top', fight: 'body' } },
     // before the first wave: placing; from it on: the fight (between waves the player switches up to place, if they want)
     phase: { mod: 'waves', of: (r) => (r.held ? 'done' : r.wave > 0 ? 'fight' : 'prep') },
@@ -41,6 +48,12 @@ export const PLAYS = {
     mods: ['line', 'waves'],
     fuse: { action: '开打时下场补刀；开打前潜到敌人出口，偷袭守在那里的' },
   },
+};
+
+/** What may come after a run (a gameplay's after.won, after.lost). */
+export const AFTER = {
+  next: '接着下一趟：从头再来但更难（敌人更厚更多、换新敌人），可能多一样能摆的，带走一部分钱（level.harder）',
+  again: '这一趟重来',
 };
 
 // what a phase asks of the player, said when it comes (how to switch is on the mode chip: modes.js modeWords, by device)
@@ -56,6 +69,7 @@ export function checkPlay(p, { modes = [], mods = [] } = {}) {
   if (!p?.goal?.win || !p.goal.lose) bad.push(`${n}：要写怎么算赢、怎么算输`);
   for (const k of ['won', 'lost']) if (p?.goal?.[k] && !mods.includes(p.goal[k].mod)) bad.push(`${n}：${k === 'won' ? '赢' : '输'}由 ${p.goal[k].mod} 说，没有这个模块`);
   if (!p?.loop?.run) bad.push(`${n}：要写一趟是什么`);
+  for (const k of ['won', 'lost']) if (!AFTER[p?.after?.[k]?.go]) bad.push(`${n}：要写${k === 'won' ? '赢' : '输'}了以后接着是什么（${Object.keys(AFTER).join('、')}）`);
   for (const [ph, m] of Object.entries(p?.modes?.phases || {})) if (!modes.includes(m)) bad.push(`${n}：${ph} 时的操作模式 ${m} 没有`);
   for (const b of p?.needs || []) if (!BASES[b]) bad.push(`${n}：没有叫 ${b} 的底座`);
   for (const m of p?.mods || []) if (!mods.includes(m)) bad.push(`${n}：没有 ${m} 这个模块`);
@@ -79,7 +93,37 @@ export function checkPlaysOf(ids = [], used = null) {
 /** A gameplay in words, for a person and for the model: one paragraph. */
 export function playWords(p) {
   return `${p.name}：${p.about}。赢：${p.goal.win}；输：${p.goal.lose}。一趟：${p.loop.run}；长线：${p.loop.long}。`
+    + `赢了以后：${AFTER[p.after.won.go]}；输了：${p.after.lost.say || AFTER[p.after.lost.go]}。`
     + `底座：${p.needs.map((b) => BASES[b].name).join('、')}。和动作冒险：${p.fuse.action || '—'}。`;
+}
+
+const runName = (p, n) => `第 ${n} ${p.loop.unit || '趟'}`;
+
+/**
+ * What the next run brings, in words, from the game's own data (a run won, before the next; the result panel): the
+ * foes' growth (spec.harder over world.js HARDER's defaults), the kinds that come in (harder.swap at the next round),
+ * and anything named that is there from the next round on (when: { stat: 'cycle', n }, a build of a line).
+ * spec: the level as written; cycle: this run's round (0 the first); unit: what a run is called (plays' loop.unit). [line].
+ */
+export function nextWords(spec, cycle = 0, { unit = '趟', D = HARDER } = {}) {
+  const h = { ...D, ...(spec?.harder || {}) }; const n = cycle + 1; const out = [];
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  const grow = [h.hp ? `血多 ${pct(h.hp * n)}` : '', h.dmg ? `打人疼 ${pct(h.dmg * n)}` : '', h.more ? `每波多来 ${pct(h.more * n)}` : ''].filter(Boolean);
+  if (grow.length) out.push(`敌人比第一${unit}${grow.join('、')}`);
+  const kind = (id) => spec?.foeKinds?.[id]?.name || id;
+  const swaps = (h.swap || []).filter((w) => (w.at ?? 1) === n);
+  if (swaps.length) out.push(`新敌人：${swaps.map((w) => `${kind(w.to)}（替下${kind(w.from)}）`).join('、')}`);
+  // anything with a name that waits for the next round
+  const fresh = [];
+  const walk = (o) => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    if (o.when?.stat === 'cycle' && (o.when.n ?? 1) === n && o.name) fresh.push(o.name);
+    for (const v of Object.values(o)) if (v && typeof v === 'object' && v !== o.when) walk(v);
+  };
+  walk(spec);
+  if (fresh.length) out.push(`能用上新的：${fresh.join('、')}`);
+  return out;
 }
 
 /**
@@ -91,6 +135,7 @@ export function createPlays(level, mods, modes) {
   const list = playsOf(level).filter((p) => p.mods.every((m) => mods.some((x) => x.id === m)));
   const events = [];
   const at = new Map(list.map((p) => [p.id, { phase: null, end: null }]));
+  const run = level.cycle || 0; // which run this is (0 the first: world.js nextRun counts them)
   const read = (w) => { const m = mods.find((x) => x.id === w?.mod); return m ? !!m.readout?.()?.[w.is] : false; };
   return {
     list, events,
@@ -100,8 +145,8 @@ export function createPlays(level, mods, modes) {
       for (const p of list) {
         const s = at.get(p.id);
         if (s.end) continue;
-        if (read(p.goal.lost)) { s.end = 'lost'; events.push({ type: 'play-lost', play: p.id, text: `${p.name}输了：${p.goal.lose}` }); continue; }
-        if (read(p.goal.won)) { s.end = 'won'; events.push({ type: 'play-won', play: p.id, text: `${p.name}赢了：${p.goal.win}` }); continue; }
+        if (read(p.goal.lost)) { s.end = 'lost'; events.push({ type: 'play-lost', play: p.id, after: p.after.lost.go, text: `${p.name}输了：${p.goal.lose}` }); continue; }
+        if (read(p.goal.won)) { s.end = 'won'; events.push({ type: 'play-won', play: p.id, after: p.after.won.go, run: run + 1, text: `${runName(p, run + 1)}赢了：${p.goal.win}` }); continue; }
         const m = mods.find((x) => x.id === p.phase.mod);
         const ph = m ? p.phase.of(m.readout()) : null;
         if (ph && ph !== s.phase) {
@@ -115,6 +160,8 @@ export function createPlays(level, mods, modes) {
     },
     // after a fall the run goes on where it was (the modules keep their own state)
     reset() {},
-    readout() { return Object.fromEntries(list.map((p) => [p.id, { ...at.get(p.id) }])); },
+    readout() { return Object.fromEntries(list.map((p) => [p.id, { ...at.get(p.id), run: run + 1 }])); },
+    // on the status line: which run it is, once there has been one before (第 2 夜)
+    chips() { return run ? list.map((p) => ({ id: `play-${p.id}`, text: runName(p, run + 1) })) : []; },
   };
 }

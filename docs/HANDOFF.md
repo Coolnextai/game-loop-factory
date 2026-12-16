@@ -65,6 +65,7 @@
 - 守不守得住用 `hold.js proveHold`，一整天要真打几分钟（沙泉守卫一次约 13 秒、雪夜驿站约 1 分半）：测试里给大 `timeout`，探数值时在临时目录写脚本，`createRequire('<仓库>/')` 去找 rapier。
 - 地形上的东西写 `ground: true` 才贴地（刷怪点、敌人、道具都是）；没写的 y=0 会埋在地形里。
 - 偷袭：站着挥刀有声（守卫会回头），蹲着挥刀无声；拔刀后 3 秒不打就收刀（`sheatheAfter`），测试里先拔好、3 秒内蹲着摸过去再出刀。
+- 打完以后（用户 12-16）：玩法声明必须写 `after`，`checkPlay` 拦着。下一趟 = `world.js nextRun(meta, spec)`（`newCycle` 加上带钱），页面上是 `main.js openNextRun` 开结算面板再 `world.replace` + 重新加载；无头用 `proveHold(..., { meta })` 接着打，答案里的 `meta` 就是打完时的。别为某个游戏写“第几夜”的特例：更难写 `harder`，解锁写 `when: { stat: 'cycle', n }`。
 
 ### 跑测试和发布的节奏（12-16 实际走法）
 

@@ -38,7 +38,7 @@ test('every component declares itself well: a known store, typed fields with san
 });
 
 test('the pirate island as its components see it: the same numbers as the game, the base under them', () => {
-  assert.deepEqual(cfg.filter((c) => !c.module).map((c) => c.id), ['foe', 'item', 'quest', 'loot', 'shop', 'place', 'body', 'look']);
+  assert.deepEqual(cfg.filter((c) => !c.module).map((c) => c.id), ['foe', 'item', 'quest', 'loot', 'shop', 'place', 'body', 'look', 'harder']);
   assert.ok(cfg.some((c) => c.module && c.id === 'hook') && !cfg.some((c) => c.id === 'cards'), 'only the modules the game uses');
   assert.equal(E('foe', 'brute').values.hp, 14); assert.equal(E('foe', 'brute').defaults.hp, 14);
   assert.equal(E('item', 'potion').values.value, harbor.camp.items.find((i) => i.id === 'potion').value);

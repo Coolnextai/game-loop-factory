@@ -43,6 +43,7 @@ import { CONFIG as SHOP } from './shop.js';
 import { CONFIG as PLACE, buildLevel } from './level.js';
 import { CONFIG as BODY } from './bodies.js';
 import { CONFIG as LOOK } from './looks.js';
+import { CONFIG as HARDER } from './world.js';
 import { MODS } from './mods/index.js';
 import { CLIPS } from './anim/names.js';
 
@@ -51,7 +52,7 @@ const PHASE = { day: '白天', night: '夜里' };
 
 /** Every component that says what of it can be set: the base's own, then each module that declares a config. */
 export const COMPONENTS = [
-  FOE, ITEM, QUEST, LOOT, SHOP, PLACE, BODY, LOOK,
+  FOE, ITEM, QUEST, LOOT, SHOP, PLACE, BODY, LOOK, HARDER,
   ...MODS.filter((m) => m.config).map((m) => ({ id: m.id, name: m.name, base: 'mods', module: true, store: { tune: m.id }, ...m.config })),
 ];
 

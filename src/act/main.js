@@ -16,7 +16,7 @@ import { createCombat, WEAPONS, timeScaleOf } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods, fAction, fSpot } from './mods/index.js';
 import { kindOf, roomAt, titleCard } from './ui.js';
-import { createWorld, startMeta, newCycle } from './world.js';
+import { createWorld, startMeta, newCycle, nextRun, HARDER } from './world.js';
 import { itemTable } from './items.js';
 import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
@@ -38,14 +38,14 @@ import { createFeelPanel } from './feel.js';
 import { createConsole, consoleOn, wearIn } from './console.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
-import { createPanel, bagPanel, shopPanel, questPanel, restartPanel } from './panel.js';
+import { createPanel, bagPanel, shopPanel, questPanel, restartPanel, runPanel } from './panel.js';
 import { createWheel, createWheelView, wheelOf, applyChoice } from './wheel.js';
 import { usedOf } from './sources.js';
 import { createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
 import { actionFor, available, holds, createPress } from './actions.js';
-import { createPlays } from './plays.js';
+import { createPlays, nextWords } from './plays.js';
 import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
 
 const DT = 1 / 60;
@@ -182,6 +182,22 @@ addEventListener('pagehide', () => saver.now());
 const wipe = () => { saver.wipe(); leaving = true; hud.curtainDown().then(() => location.reload()); };
 // one sentence changes the game (edit.js, chat.js, W2.20): kept, then the page loads the game again (the save goes along)
 const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catch { /* */ } const q = new URLSearchParams(location.hash.slice(1)); q.delete('back'); setTimeout(() => leave(q.toString()), 900); };
+// a run won whose gameplay goes on (plays.js after.won: next; SB.5): what it brought and what the next run brings, then
+// the same place again from its start, harder (world.js nextRun: the level's harder), a share of the gold carried
+function openNextRun(e) {
+  if (panel.isOpen() || leaving) return;
+  const p = plays.list.find((x) => x.id === e.play); const unit = p?.loop.unit || '趟';
+  const g = campSpec || spec; const m = world.meta(); const run = e.run;
+  const carry = Math.floor((m.wallet.gold || 0) * (g.harder?.carry ?? HARDER.carry));
+  const ahead = nextWords(g, run - 1, { unit });
+  const lines = [`现在有 ${m.wallet.gold} 金${carry ? `，带 ${carry} 金进下一${unit}，加在开局的钱上` : ''}`, ...ahead];
+  panel.open(runPanel({ title: `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: `第 ${run + 1} ${unit}`, lines, go: () => {
+    world.replace(nextRun(world.meta(), g).meta);
+    try { sessionStorage.setItem('glf-said', `第 ${run + 1} ${unit}${ahead.length ? `：${ahead.join('；')}` : ''}`); } catch { /* */ }
+    const q = new URLSearchParams(location.hash.slice(1)); q.delete('view'); q.delete('back'); if (!q.get('level')) q.set('level', levelName);
+    leave(q.toString());
+  } }));
+}
 // with the model (remake.js, 样板关 SP.19): the whole game (every level behind the gates) changes; the key stays in this browser
 const keyStore = { get: () => { try { return store.getItem('glf-deepseek-key') || ''; } catch { return ''; } }, set: (k) => { try { if (k) store.setItem('glf-deepseek-key', k); else store.removeItem('glf-deepseek-key'); } catch { /* */ } } };
 const chat = asName || staged ? null : campSpec && !handed && store && campSpec.chat === 'model' ? createChat({
@@ -578,6 +594,9 @@ function frame(now) {
       leave(tripHash({ level: home || levelName, game, back: 'restart' }));
     } }));
   }
+  // a run won whose gameplay goes on to the next (plays.js after; SB.5): what it brought, then the next run, harder
+  const wonEv = mechEvents.find((e) => e.type === 'play-won' && e.after === 'next');
+  if (wonEv && !staged) setTimeout(() => openNextRun(wonEv), 1800); // the banner first
   for (const e of mechEvents) {
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
     if (text) hud.notify(text, kindOf(hud.ui, e.type));
@@ -627,7 +646,7 @@ function frame(now) {
     weapon: wName && (fr.reload > 0 ? `${wName}　装弹 ${fr.reload.toFixed(1)} 秒` : wName),
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
-    chips: mods.flatMap((m) => m.chips?.() || []), // any module's own line on the status bar
+    chips: [...plays.chips(), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
   };
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {

@@ -82,3 +82,35 @@ test('oasis: crept up on from behind, a camp sentry goes down with one blow from
   assert.equal(sc.world.state.wallet.gold, gold0 + 15, 'paid: more to put down');
   assert.equal(sc.cb.foes.find((x) => x.id === 'sentry-1').aware, false, 'the other did not hear it');
 });
+
+// After the night (the user, 12-16: "打完之后就没有后续了"): the night held, the next one is the same desert from its
+// start but harder (plays.js after: next; world.js nextRun, by the level's harder): more scorpions a wave, thicker, half
+// the gold left carried; from the second night a heavy crossbow can be put, and it is what holds it; the third brings
+// iron-clad raiders. The defence that held the first night is too thin for the second.
+test('oasis: a night held goes on to the next — harder, half the gold kept, a new thing to put that is needed', { timeout: 600000 }, async () => {
+  const { nextRun } = await import('../src/act/world.js');
+  const { nextWords } = await import('../src/act/plays.js');
+  const sc0 = makeScene(R, spec, { combat: true });
+  assert.equal(sc0.mods.find((m) => m.id === 'line').buildAt([0, 0, -6], 'ballista'), null, 'the first night: no heavy crossbow yet');
+  const r0 = proveHold(R, spec, { plan: PLAN, secs: 400 });
+  assert.ok(r0.held && r0.meta.flags['held:oasis']);
+  const { meta, carried } = nextRun(r0.meta, spec);
+  assert.equal(carried, Math.floor(r0.meta.wallet.gold / 2));
+  assert.equal(meta.wallet.gold, spec.start.gold + carried, 'the start\'s gold and half of what was left');
+  assert.deepEqual(meta.stats, { cycle: 1, best: 1 }); assert.deepEqual(meta.flags, {}, 'the waves come again');
+  const L0 = buildLevel(spec); const L1 = buildLevel(spec, { meta });
+  assert.ok(L1.foes.filter((f) => f.wave).length > L0.foes.filter((f) => f.wave).length, 'more a wave');
+  assert.deepEqual(nextWords(spec, 0, { unit: '夜' }), ['敌人比第一夜血多 20%、打人疼 15%、每波多来 25%', '能用上新的：重弩']);
+  const sc1 = makeScene(R, spec, { combat: true, meta });
+  assert.equal(sc1.cb.foes.find((f) => f.type === 'scorpion').hpMax, 5, 'thicker: 4 → 5');
+  run(sc1, 0.1); assert.deepEqual(sc1.plays.chips().map((c) => c.text), ['第 2 夜']);
+  const thin = proveHold(R, spec, { meta, plan: PLAN, secs: 450 });
+  assert.ok(thin.lost, `the first night's defence does not hold the second (${JSON.stringify({ ...thin, said: 0, meta: 0 })})`);
+  const r1 = proveHold(R, spec, { meta, plan: [{ what: 'ballista', at: [0, 0, -6] }, ...PLAN], secs: 450 });
+  assert.ok(r1.held && !r1.lost, `with the heavy crossbow by the spring it holds (${JSON.stringify({ ...r1, said: 0, meta: 0 })})`);
+  // the third night: iron-clad raiders in the raiders' place
+  const m2 = nextRun(r1.meta, spec).meta;
+  assert.equal(m2.stats.cycle, 2);
+  assert.ok(buildLevel(spec, { meta: m2 }).foes.some((f) => f.type === 'ironraider') && !buildLevel(spec, { meta: m2 }).foes.some((f) => f.type === 'raider'));
+  assert.ok(nextWords(spec, 1, { unit: '夜' }).includes('新敌人：铁甲沙匪（替下沙匪）'));
+});

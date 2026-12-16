@@ -429,6 +429,19 @@
      1.1
     ]
    }
+  },
+  "ironraider": {
+   "base": "skirmisher",
+   "name": "铁甲沙匪",
+   "hp": 10,
+   "notice": 0,
+   "gnaw": 2,
+   "worth": 16,
+   "threat": 2,
+   "shield": true,
+   "look": {
+    "color": "#5a5f66"
+   }
   }
  },
  "line": {
@@ -635,6 +648,73 @@
     ]
    },
    {
+    "id": "ballista",
+    "name": "重弩",
+    "about": "第 2 夜起能摆：射得远、一下打得重，但装填慢；铁甲沙匪的正面也射不进，摆在侧面",
+    "cost": 45,
+    "hp": 14,
+    "when": {
+     "stat": "cycle",
+     "n": 1
+    },
+    "shoots": {
+     "r": 19,
+     "every": 1.8,
+     "dmg": 3
+    },
+    "parts": [
+     {
+      "shape": "box",
+      "size": [
+       1.2,
+       0.8,
+       1.2
+      ],
+      "at": [
+       0,
+       0.4,
+       0
+      ],
+      "color": "#4f3b26"
+     },
+     {
+      "shape": "box",
+      "size": [
+       0.22,
+       0.22,
+       1.6
+      ],
+      "at": [
+       0,
+       1.05,
+       0
+      ],
+      "color": "#2e2116",
+      "role": "aim"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1.8,
+       0.1,
+       0.1
+      ],
+      "at": [
+       0,
+       1.05,
+       0
+      ],
+      "color": "#222222",
+      "off": [
+       0,
+       0,
+       0.6
+      ],
+      "role": "aim"
+     }
+    ]
+   },
+   {
     "id": "sandbag",
     "name": "沙袋墙",
     "about": "挡路：冲过来的得绕开它走，路被拉长，弩塔多射几下；不能把沙沟整个堵死",
@@ -792,6 +872,20 @@
      "dune-w"
     ],
     "boss": "scorpking"
+   }
+  ]
+ },
+ "harder": {
+  "hp": 0.2,
+  "dmg": 0.15,
+  "notice": 0,
+  "more": 0.25,
+  "carry": 0.5,
+  "swap": [
+   {
+    "at": 2,
+    "from": "raider",
+    "to": "ironraider"
    }
   ]
  },

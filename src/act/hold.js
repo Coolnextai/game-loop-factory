@@ -5,8 +5,9 @@
 // Any game with a line to hold and waves (mods/line.js, mods/waves.js), not one game's: the kept thing, the places to
 // put things and the waves are read from the level.
 //
-//   proveHold(R, spec, { phase?, at?, plan: [{ t?, what, at?: [x, y, z] | post?: id }], fight?, secs? })
-//     -> { held, lost, wave, of, guard, put, t, said }
+//   proveHold(R, spec, { phase?, at?, meta?, plan: [{ t?, what, at?: [x, y, z] | post?: id }], fight?, secs? })
+//     -> { held, lost, wave, of, guard, put, t, said, meta }
+//   meta: what the run starts with (a later round: world.js nextRun); the answer's meta is what it ended with
 //   plan: what to put; at: open ground (the line must be free) or post: a post's id; t: not before (s)
 //   fight: the hero fights what comes close to the kept thing (else he stands where he is and only things put hold it)
 import { makeScene, run } from './sim.js';
@@ -41,8 +42,8 @@ export function defender(sc, plan = [], { fight = false } = {}) {
 }
 
 /** A night played headless with a defence: held, or lost and in which wave (see the top). */
-export function proveHold(R, spec, { phase, at, plan = [], fight = false, secs = HOLD.secs } = {}) {
-  const sc = makeScene(R, spec, { combat: true, ...(phase ? { phase } : {}), ...(at ? { at } : {}) });
+export function proveHold(R, spec, { phase, at, meta, plan = [], fight = false, secs = HOLD.secs } = {}) {
+  const sc = makeScene(R, spec, { combat: true, ...(phase ? { phase } : {}), ...(at ? { at } : {}), ...(meta ? { meta } : {}) });
   const L = sc.mods.find((m) => m.id === 'line'); const W = sc.mods.find((m) => m.id === 'waves');
   if (!L || !W) throw new Error('要有守的东西（line）和波次（waves）才能证明守不守得住');
   const input = defender(sc, plan, { fight });
@@ -55,5 +56,5 @@ export function proveHold(R, spec, { phase, at, plan = [], fight = false, secs =
     if (W.readout().held) break;
   }
   const r = W.readout();
-  return { held: !!r.held, lost, wave: r.wave, of: r.of, guard: L.readout().guard.hp, put: L.readout().put.length, t, said };
+  return { held: !!r.held, lost, wave: r.wave, of: r.of, guard: L.readout().guard.hp, put: L.readout().put.length, t, said, meta: sc.world.meta() };
 }

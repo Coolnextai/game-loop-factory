@@ -368,3 +368,19 @@ export function restartPanel(world, { keep = 3, go }) {
     },
   };
 }
+
+/**
+ * A run won (plays.js after.won: next; SB.5): what it brought, and the next one — harder, what is new in it — one
+ * press away. title: '守住了第 1 夜'; info: a line under it (the best so far); next: the next run's name ('第 2 夜');
+ * lines: what the next one brings (plays.js nextWords) after what is carried; go(): play it.
+ */
+export function runPanel({ title, info = '', next, lines = [], go }) {
+  const cell = { name: next, sub: lines[0] || '', go: true };
+  return {
+    title,
+    info: () => info,
+    sections: () => [{ title: '接着打', kind: 'list', cells: [cell] }],
+    detail: () => ({ name: `${next}`, lines, actions: [{ id: 'go', label: `开始${next}` }] }),
+    act(c, id) { if (id === 'go') go(); return ''; },
+  };
+}

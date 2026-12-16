@@ -8,7 +8,9 @@ import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { buildLevel } from '../src/act/level.js';
-import { PLAYS, BASES, checkPlay, checkPlaysOf, playWords } from '../src/act/plays.js';
+import { PLAYS, BASES, AFTER, checkPlay, checkPlaysOf, playWords, nextWords } from '../src/act/plays.js';
+import { nextRun } from '../src/act/world.js';
+import { configOf } from '../src/act/config.js';
 import { MODS } from '../src/act/mods/index.js';
 import { MODES } from '../src/act/modes.js';
 import { gameOf, describe } from '../src/act/remake.js';
@@ -59,7 +61,7 @@ test('a run of tower defence: up to put things before the first wave, down to th
   assert.deepEqual(ev.filter((e) => e.type === 'play-phase').map((e) => e.phase), ['fight'], 'one phase change: the fight');
   assert.equal(sc.plays.wanted, 'body', 'the foes came: down to the body');
   assert.deepEqual(ev.filter((e) => e.type.startsWith('play-') && e.type !== 'play-phase').map((e) => e.type), ['play-won']);
-  assert.match(ev.at(-1).text, /塔防赢了：守住每一波/);
+  assert.match(ev.at(-1).text, /第 1 夜赢了：守住每一波/);
   run(sc, 1); assert.equal(plays(run(sc, 1)).length, 0, 'said once');
 });
 
@@ -87,4 +89,38 @@ test('the snow post as tower defence: at night it starts from above, the fight b
   assert.deepEqual(sc.plays.list.map((p) => p.id), ['td']);
   run(sc, 0.1);
   assert.equal(sc.plays.wanted, 'top');
+});
+
+// every gameplay says what comes after a run (the user, 12-16: "打完之后就没有后续了，这是一个问题"): one without it is
+// refused; tower defence goes on to the next night, harder, and the run won says so; on the snow post too (not one game's)
+test('a gameplay says what comes after a run; the run won goes on to the next, harder (the yard, the snow post)', async () => {
+  const { after, ...bare } = PLAYS.td;
+  assert.ok(checkPlay(bare, { modes: ['body', 'top'], mods: ['line', 'waves'] }).some((b) => /赢了以后接着是什么/.test(b)));
+  assert.ok(checkPlay({ ...PLAYS.td, after: { won: { go: 'end' }, lost: { go: 'again' } } }, { modes: ['body', 'top'], mods: ['line', 'waves'] }).length);
+  assert.deepEqual(Object.keys(AFTER), ['next', 'again']);
+  assert.match(playWords(PLAYS.td), /赢了以后：接着下一趟/);
+  // the yard won: the play says it, with what comes after and which run it was
+  const sc = makeScene(R, { ...yard(), harder: { hp: 0.3, carry: 0.5 } }, { combat: true });
+  const L = sc.mods.find((m) => m.id === 'line');
+  L.buildAt([0, 0, -10], 'bow'); L.buildAt([3, 0, -12], 'bow');
+  const won = plays(run(sc, 120)).find((e) => e.type === 'play-won');
+  assert.ok(won, 'the yard is held');
+  assert.deepEqual([won.after, won.run, won.text], ['next', 1, '第 1 夜赢了：守住每一波']);
+  const n = nextRun(sc.world.meta(), { ...yard(), harder: { hp: 0.3, carry: 0.5 } });
+  assert.equal(n.meta.stats.cycle, 1);
+  const sc2 = makeScene(R, { ...yard(), harder: { hp: 0.3, carry: 0.5 } }, { combat: true, meta: n.meta });
+  assert.equal(sc2.cb.foes.find((f) => f.type === 'walker').hpMax, 4, 'thicker the next night: 3 → 4');
+  assert.equal(sc2.world.state.wallet.gold, 100 + n.carried);
+  // the snow post: from the second night the repeater, from the third the big snowballs
+  const snow = (await gameOf('snowpost', load)).camp;
+  assert.deepEqual(nextWords(snow, 0, { unit: '夜' }), ['敌人比第一夜血多 20%、打人疼 15%', '能用上新的：连弩台']);
+  assert.deepEqual(nextWords(snow, 1, { unit: '夜' }), ['敌人比第一夜血多 40%、打人疼 30%', '新敌人：大雪滚子（替下雪滚子）']);
+  const s0 = makeScene(R, snow, { combat: true }); const s1 = makeScene(R, snow, { combat: true, meta: nextRun(s0.world.meta(), snow).meta });
+  const post = snow.pieces.find((p) => p.kind === 'post').id;
+  assert.equal(s0.mods.find((m) => m.id === 'line').build(post, 'repeater'), false, 'the first night: no repeater');
+  assert.equal(s1.mods.find((m) => m.id === 'line').build(post, 'repeater'), true, 'the second: there it is');
+  assert.ok(buildLevel(snow, { meta: { ...nextRun(s0.world.meta(), snow).meta, stats: { cycle: 2 } } }).foes.some((f) => f.type === 'bigball'));
+  // what each round adds is set like anything else (config.js: the model reads it and changes it with op set)
+  const h = configOf('oasis', await gameOf('oasis', load)).find((c) => c?.id === 'harder');
+  assert.ok(h && h.entries[0].values.carry === 0.5 && h.entries[0].values.more === 0.25, JSON.stringify(h?.entries?.[0]?.values));
 });

@@ -59,9 +59,11 @@
 //   theme?: { name?, colors?: { sand, grass, rock, low, path, stone }, sky?, fog?, weather?: 'snow' }   a look:
 //     the ground's colours, the daylight and fog, snow falling (a one-sentence edit's world layer)
 //   (a foe with catch: an item id is a creature to catch, mods/catch.js: it runs, is never killed but stunned)
-//   harder?: { hp, dmg, notice, keep, swap: [{ at, from, to }] }   the harder sea after a restart (样板关 SP.17):
-//     each round (meta stats.cycle) the foes have hp and dmg that much more (shares), see notice more; from
-//     round `at` on, a foe of kind `from` is one of kind `to` (new mixes); keep: relics taken into the next round
+//   harder?: { hp, dmg, notice, more, carry, keep, swap: [{ at, from, to }] }   the next round (world.js HARDER): the
+//     harder sea after a restart (样板关 SP.17), a gameplay's next run (plays.js after, SB.5: the next night). Each round
+//     (meta stats.cycle) the foes have hp and dmg that much more (shares), see notice more, each wave of a table has a
+//     share `more` of its budget more; from round `at` on, a foe of kind `from` is one of kind `to` (new mixes); keep:
+//     relics taken into the next round; carry: the share of the gold left taken into it
 // }
 // `at` is the center of a piece's bottom face; yaw is in degrees around +y.
 
@@ -168,7 +170,10 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     const kindOf = (id) => out.foeKinds[id] || null;
     const bad = checkTable(out.waves.table, spawners, { kindOf });
     if (bad.length) throw new Error(`波次表：${bad.join('；')}`);
-    flat.push(...fillTable(out.waves.table, spawners, kindOf, out.seed));
+    // a later round brings more of each wave (harder.more)
+    const more = 1 + (out.harder?.more || 0) * out.cycle;
+    const table = more === 1 ? out.waves.table : out.waves.table.map((w) => ({ ...w, budget: Math.round(w.budget * more), ...(w.spare ? { spare: Math.round(w.spare * more) } : {}) }));
+    flat.push(...fillTable(table, spawners, kindOf, out.seed));
   }
   // at night the hero starts where the night's way in is (样板关 SP.9: a raid starts at the boat)
   if (out.phase === 'night' && spec.night?.spawn) { out.spawn = [...spec.night.spawn]; out.spawnYaw = (spec.night.spawnYaw || 0) * DEG; }

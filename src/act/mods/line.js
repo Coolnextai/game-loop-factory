@@ -198,9 +198,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     const t = place.spot ? placer.onSpot(place.spot) : null;
     picking = t ? { thing: t } : { place };
   };
-  const offer = () => [...builds.values()].filter((b) => !b.when || holds(b.when, { world }));
+  const offer = () => [...builds.values()].filter((b) => !b.when || holds(b.when, { state: world?.state }));  // when: a rule (rules.js), e.g. from a later round on (when: { stat: 'cycle', n })
   const lightUp = (t) => { t.fire?.off(); t.fire = t.def.fire ? react.source({ id: t.id, on: 'fire', at: t.at, r: t.def.fire.r, far: t.def.fire.lure || t.def.fire.r * 3, dps: t.def.fire.dps, by: t.id }) : null; };
   function putAt(place, b) {
+    if (!offer().includes(b)) { events.push({ type: 'cannot', text: `${b.name}现在还不能摆` }); return null; } // a later round's thing (when)
     const r = placer.put(b, place);
     if (!r.ok) { events.push({ type: r.why[0]?.includes('金') ? 'poor' : 'cannot', text: r.why[0] }); return null; }
     const t = Object.assign(r.thing, { cool: 0, hitT: 0, aim: 0, shot: null, shotT: 0 });

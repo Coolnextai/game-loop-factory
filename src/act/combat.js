@@ -44,7 +44,7 @@ const hasProp = (f, p) => { let s = PROPS_OF.get(f.def); if (!s) { s = propsOfFo
 // The part it is in a game (parts.js, SU.18): the fight. Off, the game has no foes to fight (a creature to catch
 // is not one: mods/catch.js); the hero still swings.
 export const PART = {
-  id: 'fight', name: '战斗', group: 'fight', pick: 'switch', stage: 'watch', components: ['foe', 'place'],
+  id: 'fight', name: '战斗', group: 'fight', pick: 'switch', stage: 'watch', components: ['foe', 'place', 'harder'],
   about: '连招、重击、翻滚、格挡；有哪些敌人、站在哪、挨打怎么反应',
   off: (spec) => ({ ...spec, pieces: (spec.pieces || []).filter((p) => !(p.kind === 'foe' && !p.catch)) }),
 };

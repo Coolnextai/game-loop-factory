@@ -69,6 +69,27 @@ export function startMeta(spec = {}) {
 }
 
 /**
+ * The next round (样板关 SP.17's harder sea; SB.5: a gameplay's next run, plays.js after): what each round adds, by the
+ * game's level.harder over these. hp, dmg, notice: shares more of a foe's health, blow and sight each round (combat.js);
+ * more: a share more of each wave's budget each round (level.js, a wave table); carry: the share of the gold left at the
+ * end taken into the next round; keep: relics carried (the harder sea's helm); swap: [{ at, from, to }] new kinds from
+ * round `at` (level.js). A thing with when: { stat: 'cycle', n } (a build of a line) is there from round n on.
+ */
+export const HARDER = { hp: 0.5, dmg: 0.25, notice: 0.1, more: 0, carry: 0, keep: 3 };
+
+/** What of the next round can be set (config.js): the level's harder, over HARDER. */
+export const CONFIG = {
+  id: 'harder', name: '打完以后', about: '打完一趟接着下一趟（下一夜、下一轮）时，每一趟比上一趟多什么：敌人更厚更疼、每波多来几个、上一趟剩的钱带走多少。第几趟起多一样能摆的、换上新敌人，写在那样东西上（第几趟起有）。',
+  defaults: HARDER, store: { levelKey: 'harder' },
+  fields: [
+    { k: 'hp', name: '敌人血每趟多', type: 'number', min: 0, max: 2, step: 0.05, unit: ' 倍', about: '每过一趟，敌人的血多这么多（0.2 是多两成）' },
+    { k: 'dmg', name: '敌人伤害每趟多', type: 'number', min: 0, max: 2, step: 0.05, unit: ' 倍', about: '每过一趟，敌人打人多疼这么多' },
+    { k: 'more', name: '每波敌人每趟多', type: 'number', min: 0, max: 2, step: 0.05, unit: ' 倍', about: '每过一趟，波次表里每一波的份数多这么多（0.25 是多四分之一，四舍五入）' },
+    { k: 'carry', name: '剩的钱带走', type: 'number', min: 0, max: 1, step: 0.1, unit: '', about: '上一趟打完剩的钱，带进下一趟的比例（0.5 是一半），加在开局的钱上' },
+  ],
+};
+
+/**
  * The harder sea (样板关 SP.17, act 3's end): the game again from its start, with the relics the player chose
  * to carry (up to the game's harder.keep, only ones in the bag) and the cycle one higher, which makes the
  * foes stronger and changes who they are (level.js harder). Gold, flags, bounties and the world start again.
@@ -80,7 +101,19 @@ export function newCycle(meta, spec, keep = []) {
   const relic = new Set((spec.items || []).filter((it) => it.kind === 'relic').map((it) => it.id));
   for (const id of [...new Set(keep)].filter((id) => held.has(id) && relic.has(id)).slice(0, max)) m.bag.push({ item: id, n: 1 });
   m.stats.cycle = (meta.stats?.cycle || 0) + 1;
+  m.stats.best = Math.max(meta.stats?.best || 0, m.stats.cycle); // the most rounds won
   return m;
+}
+
+/**
+ * A gameplay's next run (plays.js after.won: next; SB.5): the round after this one, from the start again but harder
+ * (newCycle), with a share of the gold left (harder.carry) on the start's. { meta, carried }.
+ */
+export function nextRun(meta, spec) {
+  const m = newCycle(meta, spec, []);
+  const carried = Math.floor((meta.wallet?.gold || 0) * (spec.harder?.carry ?? HARDER.carry));
+  m.wallet.gold += carried;
+  return { meta: m, carried };
 }
 
 // place: the level's name (what is kept of it: chests opened, things on the ground, stock sold, under
