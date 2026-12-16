@@ -34,7 +34,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onPick = null, onWipe = null, onChat = null, onMute = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onSkip = null, onPick = null, onWipe = null, onChat = null, onMute = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -122,7 +122,10 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // ---- a choice (an altar's cards): one button each, also 1/2/3 on a keyboard (main.js)
   const choiceBox = el('div', 'hud choice'); choiceBox.hidden = true;
   let choiceShown = '';
-  choiceBox.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) onChoose?.(Number(b.dataset.i)); });
+  choiceBox.addEventListener('click', (e) => {
+    if (e.target.closest('[data-skip]')) { onSkip?.(); return; }
+    const b = e.target.closest('[data-i]'); if (b) onChoose?.(Number(b.dataset.i));
+  });
   const cross = el('div', 'crosshair'); cross.hidden = true; // the crosshair (the hook, aiming)
 
   // ---- placing the zones for this screen (again when it turns or is resized)
@@ -266,7 +269,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       if (prompt.dataset.h !== pz) { prompt.dataset.h = pz; prompt.innerHTML = pz; prompt.hidden = !pz; }
       // an altar's cards
       const cc = cards?.choice;
-      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${cc.options.map((op, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}` : '';
+      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${cc.options.map((op, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
+      // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
       if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; }
       cross.hidden = !aim; if (aim) cross.classList.toggle('ok', !!aim.ok);
       if (stats.hidden) return;

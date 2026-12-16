@@ -156,7 +156,7 @@ function goTo(id) {
 // home: the level as it starts, mechanisms too (doors shut, keys and crates back)
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); world.reset(); fresh(level.spawn, level.spawnYaw, true); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 // other levels in the menu, by reloading the page on them: the camp (a camp and its dungeons, W2.12)
-const levels = [{ id: 'ranch', name: '山谷牧场' }, { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
+const levels = [{ id: 'ranch', name: '山谷牧场' }, { id: 'snowpost', name: '雪夜驿站（第一人称守线）' }, { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
 const openLevel = (id) => leave(`level=${id}`);
 const saver = createSaver({ store: staged ? null : store, game, world });
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
@@ -203,7 +203,7 @@ const wb = {
     hud.notify(n ? `换上素材清单里的模型：${n} 个（碰撞、玩法不变）` : '素材清单里还没有这一关用到的模型');
   },
 };
-const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onPick: (i) => { pickTap = i; }, device: () => input.device });
+const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = i; }, device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -553,6 +553,7 @@ function frame(now) {
     weapon: wName && (fr.reload > 0 ? `${wName}　装弹 ${fr.reload.toFixed(1)} 秒` : wName),
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
+    chips: mods.flatMap((m) => m.chips?.() || []), // any module's own line on the status bar
   };
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {

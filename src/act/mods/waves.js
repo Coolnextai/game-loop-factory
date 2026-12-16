@@ -50,6 +50,8 @@ export function createWaves({ level, hero, combat, world }) {
     reset() { /* a fall: the waves stay where they were */ },
     readout() { return { wave: i + 1, of, held: done }; },
     text() { return done ? '' : i < 0 ? (ready != null ? `${Math.ceil(ready)} 秒后来第一波` : `守${name}：走过去就开始`) : `第 ${i + 1}/${of} 波`; },
+    // on the player's status line: the countdown, then which wave (the walk-up hint stays a prompt, not a chip)
+    chips() { return done ? [{ id: 'waves', text: '守住了', tone: 'good' }] : i < 0 ? (ready != null ? [{ id: 'waves', text: `${Math.ceil(ready)} 秒后来第一波`, tone: ready < 10 ? 'warn' : null }] : []) : [{ id: 'waves', text: `第 ${i + 1}/${of} 波` }]; },
   };
 }
 

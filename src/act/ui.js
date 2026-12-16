@@ -180,6 +180,8 @@ export function statusChips(r = {}) {
   else if (r.sus > 0.35) out.push({ id: 'sus', text: '有人起疑', tone: 'warn' });
   if (r.wanted) out.push({ id: 'wanted', text: `通缉 ${'★'.repeat(r.wanted)}`, tone: 'warn' });
   if (r.power) out.push({ id: 'power', text: `大招 ${Math.floor(r.power.meter)}%`, tone: r.power.ready ? 'good' : null });
+  // what a gameplay module says the player should always see (its chips(): a wave count, a thing's health…)
+  for (const c of r.chips || []) if (c?.text) out.push({ id: c.id, text: c.text, tone: c.tone || null });
   return out;
 }
 

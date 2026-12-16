@@ -325,7 +325,7 @@ try {
     check(fh[2] > 61.3 && fh[1] > -0.1, `desktop frame: X let go hooks across the gap (${fh.map((v) => v.toFixed(2))})`);
     await shot(p, 'desktop-hook');
     const lv = await f.locator('.views .list button.level').allInnerTexts();
-    check(lv.length === 3 && /山谷牧场/.test(lv[0]) && /海盗岛/.test(lv[1]) && /营地/.test(lv[2]), `desktop frame: the menu offers the games (the ranch first), the sample and the camp (${lv.join(' / ')})`);
+    check(lv.length === 4 && /山谷牧场/.test(lv[0]) && /雪夜驿站/.test(lv[1]) && /海盗岛/.test(lv[2]) && /营地/.test(lv[3]), `desktop frame: the menu offers the games (the ranch first), the sample and the camp (${lv.join(' / ')})`);
     // the people's yard: by the keeper, what to press; F a line a press; the key handed over at the end
     await f.evaluate(() => window.__act.goTo({ at: [37.5, 0, 37.4], yaw: 0, name: '' }));
     await p.waitForTimeout(400);

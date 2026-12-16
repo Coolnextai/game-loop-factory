@@ -19,8 +19,8 @@ import { makeBlind, readBlind, blindGame, versionOf, readReplies, replyText, tal
 const d = await studioData({ solve: false });
 
 test('studio: the games (the one made from data only first, then the sample), every try and the base, each with a page to play', () => {
-  assert.deepEqual(d.projects.map((p) => p.id), ['ranch', 'harbor', ...TRIES.map((t) => t.id), 'base']);
-  assert.deepEqual(d.projects.map((p) => p.kind), ['game', 'game', ...TRIES.map(() => 'try'), 'base']);
+  assert.deepEqual(d.projects.map((p) => p.id), ['ranch', 'snowpost', 'harbor', ...TRIES.map((t) => t.id), 'base']);
+  assert.deepEqual(d.projects.map((p) => p.kind), ['game', 'game', 'game', ...TRIES.map(() => 'try'), 'base']);
   for (const p of d.projects) {
     assert.match(p.play, /^act\//, p.name);
     assert.ok(p.wish.length > 10, `${p.name}: no wish`);
@@ -41,7 +41,7 @@ test('studio: the numbers are the checks\' own: the skeleton, the checkup, where
   assert.equal(w.said, '夜里改成守城');
   assert.ok(w.changes.length && w.modules.find((m) => m.main).id === 'waves' && w.modules.find((m) => m.main).added);
   assert.equal(d.projects.find((p) => p.id === 'cards').skeleton, null, 'no skeleton is made up for a level without one');
-  assert.deepEqual(d.projects.map((p) => p.chat), d.projects.map((p) => (['harbor', 'ranch'].includes(p.level) ? 'model' : null)), 'only a camp game can be changed by a sentence');
+  assert.deepEqual(d.projects.map((p) => p.chat), d.projects.map((p) => (['harbor', 'ranch', 'snowpost'].includes(p.level) ? 'model' : null)), 'only a camp game can be changed by a sentence');
 });
 
 test('studio: a sentence in the chat (the worker\'s path): kept under the try\'s save, the canvas worked out again from the changed game', async () => {

@@ -1418,8 +1418,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const r = cb.respawnAt;
     H.ch.teleport(r.at, r.yaw);
     Object.assign(H, { hp: H.hpMax, stamina: H.staminaMax, act: null, guard: false, freeze: 0, armed: false, calmT: 0 });
-    // a felled foe stays felled (the rooms the hero cleared stay cleared); those standing go home, healed
-    for (const f of foes) if (!felled(f) || f.dormant) resetFoe(f);
+    // a felled foe stays felled (the rooms the hero cleared stay cleared); those standing go home, healed; one a module
+    // is walking somewhere (f.steer: mods/line.js) keeps coming, the hero's fall does not stop an attack (SG.1)
+    for (const f of foes) if ((!felled(f) || f.dormant) && !(f.steer && !f.dormant)) resetFoe(f);
     cb.alarm = false; cb.marks = [];
     arrows.length = 0; cb.lock = null;
     emit('respawn', { to: H.id });

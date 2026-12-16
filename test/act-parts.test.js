@@ -60,6 +60,11 @@ test('the same tree on two games, each with what it has; the skeleton\'s names',
     assert.deepEqual(row(rows, 'view').options.map((o) => [o.id, o.ready]), [['third', true], ['first', true], ['top', false]]);
   }
   assert.equal(row(r, 'catch').name, '捉团子兽'); assert.equal(row(r, 'catch').base, '捉精灵');
+  // a part only where the data has it: 悬赏 in both of these; a game with no bounties has none (雪夜驿站)
+  assert.equal(rs.bounties, 'always'); assert.equal(hs.bounties, 'always');
+  const snow = { camp: JSON.parse(fs.readFileSync(new URL('../src/act/levels/snowpost.json', import.meta.url), 'utf8')) };
+  const ss = state(partsOf('snowpost', snow));
+  assert.equal(ss.bounties, 'none'); assert.equal(ss.line, 'on'); assert.equal(ss.waves, 'on');
   assert.deepEqual(row(r, 'fight').neededBy, ['守城']); // waves needs the fight
 });
 

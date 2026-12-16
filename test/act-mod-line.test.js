@@ -60,11 +60,13 @@ test('a walker walks its way to the kept thing and gnaws it; gone: the night is 
 });
 
 test('the kept thing gnawed to nothing: lost, the gold back to what the night began with', () => {
-  const sc = scene(yard(['walker', 'walker', 'walker'], { posts: [{ id: 'p', at: [40, 40] }], hp: 4 }));
+  const sc = scene(yard(['walker', 'walker', 'walker'], { posts: [{ id: 'p', at: [40, 40] }], hp: 6 }));
   const L = lineOf(sc);
   L.build('p', 'wall'); assert.equal(sc.world.state.wallet.gold, 90);
-  let lostAt = null;
-  run(sc, 40, (t) => { if (!lostAt && L.next()) lostAt = t; return {}; });
+  assert.deepEqual(L.chips().map((c) => [c.id, c.tone]), [['guard', null]], 'the kept thing\'s health is on the status line');
+  let lostAt = null; let red = false;
+  run(sc, 40, (t) => { if (!lostAt && L.next()) lostAt = t; if (L.chips()[0]?.tone === 'alert') red = true; return {}; });
+  assert.ok(red, 'near out, its chip goes red');
   assert.ok(lostAt, 'lost');
   assert.equal(L.readout().guard.hp, 0);
   assert.equal(L.next().why, 'lost');

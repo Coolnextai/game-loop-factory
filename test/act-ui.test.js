@@ -80,6 +80,8 @@ test('ui: the status line: the alarm over being seen, the night clock warns unde
   assert.deepEqual(ids({ night: { left: 20 } }), ['night:warn']);
   assert.equal(statusChips({ night: { left: 95 } })[0].text, '离天亮 1:35');
   assert.deepEqual(ids({ power: { meter: 100, ready: true } }), ['power:good']);
+  // any gameplay module's own chips (its chips()): after the base's, empty ones left out
+  assert.deepEqual(ids({ gold: 3, chips: [{ id: 'waves', text: '第 2/5 波' }, { id: 'guard', text: '炉火 9/40', tone: 'alert' }, { id: 'x', text: '' }] }), ['gold', 'waves', 'guard:alert']);
 });
 
 test('ui: the houses of the harbor are rooms: inside one its roof lifts, outside none', () => {

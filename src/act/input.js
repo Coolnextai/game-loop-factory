@@ -228,15 +228,15 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       jump = jump || touch.jump; crouch = crouch || touch.crouch;
       attack = attack || touch.attack; guard = guard || touch.guard; roll = roll || touch.roll; lock = lock || touch.lock; hook = hook || touch.hook; talk = talk || touch.talk;
       const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }
-      // a key tapped between two frames is down for no frame: count its keydown
-      const jumpPressed = hit.jump || (jump && !last.jump);
-      const crouchPressed = hit.crouch || (crouch && !last.crouch);
-      const attackPressed = hit.attack || (attack && !last.attack);
-      const rollPressed = hit.roll || (roll && !last.roll);
-      const lockPressed = hit.lock || (lock && !last.lock);
-      const hookPressed = hit.hook || (hook && !last.hook);
+      // a key tapped between two frames is down for no frame: count its keydown (a touch button's touchstart too)
+      const jumpPressed = hit.jump || touchHit.has('jump') || (jump && !last.jump);
+      const crouchPressed = hit.crouch || touchHit.has('crouch') || (crouch && !last.crouch);
+      const attackPressed = hit.attack || touchHit.has('attack') || (attack && !last.attack);
+      const rollPressed = hit.roll || touchHit.has('roll') || (roll && !last.roll);
+      const lockPressed = hit.lock || touchHit.has('lock') || (lock && !last.lock);
+      const hookPressed = hit.hook || touchHit.has('hook') || (hook && !last.hook);
       const hookReleased = (BUTTONS.hook.keys.some((k) => released.has(k)) && !hook) || (!hook && last.hook);
-      const talkPressed = hit.use || (talk && !last.talk);
+      const talkPressed = hit.use || touchHit.has('talk') || (talk && !last.talk);
       last = { jump, crouch, attack, guard, roll, lock, hook, talk };
       for (const b of ['power', 'bag', 'wheel']) { down[b] = down[b] || touch[b]; hit[b] = hit[b] || touchHit.has(b); }
       touchHit.clear();

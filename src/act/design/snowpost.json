@@ -1,0 +1,350 @@
+{
+  "game": "snowpost",
+  "name": "雪夜驿站",
+  "source": "SG.1：用户 12-16 要一个跨度大的全新游戏、“要创造底座没有的东西”；题材、三种怪、三样守卫、五波是我定的默认（用户可改）",
+  "fantasy": "暴风雪夜里一个人守驿站的守夜人：冰原上的东西沿三条冰道冲向炉火，在布防位上摆弩台、火盆、木栅，自己拿长叉上去打，守到天亮",
+  "loops": [
+    {
+      "id": "moment",
+      "name": "几秒：看清来的是什么，摆东西、上去打",
+      "what": "看哪条冰道来了什么：雪滚子越滚越大、冰蛾飞过栅栏、霜壳蟹正面打不动；走到布防位按 F 摆东西，或者冲上去从侧面打",
+      "verbs": [
+        "fight",
+        "build",
+        "run"
+      ],
+      "choices": [
+        "这只冰蛾自己打，还是让火盆引走",
+        "霜壳蟹正面挡在栅栏前，绕到它侧面打，还是等路旁的弩台射它",
+        "钱现在花掉，还是留着等下一波"
+      ]
+    },
+    {
+      "id": "run",
+      "name": "一夜：五波",
+      "what": "开打前有一段准备时间摆第一批东西；五波一波比一波杂，两波之间缓一口气、修补布防；最后一波是霜壳蟹王",
+      "choices": [
+        "三条冰道先守哪条",
+        "多摆便宜的木栅，还是攒钱摆弩台",
+        "火盆摆在路口还是院子里"
+      ]
+    },
+    {
+      "id": "long",
+      "name": "长线：这一夜守不住就从头再来",
+      "what": "炉火灭了，这一夜从头来，钱退回开夜时；记住哪波来什么，下一次布防得更好",
+      "choices": [
+        "上次哪条路漏了，这次先补哪里"
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "id": "night",
+      "name": "第一夜：雪夜",
+      "levels": [
+        "snowpost"
+      ],
+      "boss": "霜壳蟹王",
+      "opens": "守到天亮"
+    }
+  ],
+  "resources": [
+    {
+      "id": "gold",
+      "name": "钱",
+      "kind": "flow",
+      "from": [
+        {
+          "by": "line",
+          "what": "打倒冲过来的东西（雪滚子 6、冰蛾 3、霜壳蟹 12、蟹王 40）"
+        },
+        {
+          "by": "waves",
+          "what": "守到天亮的赏金"
+        }
+      ],
+      "to": [
+        {
+          "by": "line",
+          "what": "在布防位上摆弩台 30、火盆 20、木栅 10"
+        }
+      ],
+      "uses": [],
+      "answer": "摆得越多，冲过来的越杂：冰蛾越过栅栏，霜壳蟹啃坏栅栏、正面挡箭"
+    },
+    {
+      "id": "fire",
+      "name": "炉火的血",
+      "kind": "flow",
+      "from": [
+        {
+          "by": "line",
+          "what": "这一夜重来时满血"
+        }
+      ],
+      "to": [
+        {
+          "by": "line",
+          "what": "冲到炉火边的东西啃它，雪滚子撞上去就碎"
+        }
+      ],
+      "uses": [
+        {
+          "by": "line",
+          "what": "没了这一夜就重来"
+        }
+      ],
+      "answer": "冲过来的东西都朝炉火去"
+    },
+    {
+      "id": "held",
+      "name": "守住的夜",
+      "kind": "progress",
+      "from": [
+        {
+          "by": "waves",
+          "what": "五波都打退"
+        }
+      ],
+      "to": [],
+      "uses": [],
+      "opens": "天亮：这一夜守住了"
+    }
+  ],
+  "growth": [
+    {
+      "id": "defense",
+      "name": "布防",
+      "hero": "钱换成弩台、火盆、木栅，摆得越来越密",
+      "foe": "一波比一波杂：先是雪滚子，然后会飞的冰蛾、正面打不动的霜壳蟹，最后是蟹王"
+    }
+  ],
+  "foeGrowth": "五波一波比一波杂，每种东西逼你换一种摆法",
+  "interlocks": [
+    {
+      "id": "kinds",
+      "what": "每种东西专克一种摆法：木栅挡雪滚子和霜壳蟹，挡不住冰蛾；火盆烧雪滚子、引冰蛾，烧不动霜壳蟹；弩台射谁都行，可射不进霜壳蟹的正面",
+      "links": [
+        "moment",
+        "line",
+        "gold",
+        "defense"
+      ]
+    },
+    {
+      "id": "money",
+      "what": "打倒的才给钱：自己上去打赚得快，可离开炉火，漏过去的就去啃它",
+      "links": [
+        "moment",
+        "line",
+        "fight",
+        "gold",
+        "fire"
+      ]
+    }
+  ],
+  "pacing": [
+    "一进来就在驿站门口，炉火在身后，三条冰道在前面；路牌写着怎么摆",
+    "准备时间够摆两三样；第一波只有三只雪滚子，教“木栅挡、火盆化”",
+    "第二波全是冰蛾，飞过栅栏，教“火盆引”；第三波霜壳蟹，教“从侧面打”"
+  ],
+  "script": [
+    {
+      "id": "P1",
+      "what": "打开就是第一人称站在驿站门口：炉火、三条冰道、地上发光的布防位"
+    },
+    {
+      "id": "P2",
+      "what": "走到布防位按 F，选弩台、火盆或木栅，花钱摆上"
+    },
+    {
+      "id": "P3",
+      "what": "雪滚子沿冰道滚过来，越滚越大，撞上木栅就碎；路过火盆会化"
+    },
+    {
+      "id": "P4",
+      "what": "冰蛾飞过栅栏，被火盆隔老远引过去烧死"
+    },
+    {
+      "id": "P5",
+      "what": "霜壳蟹正面挡箭、打不动，绕到侧面打，或者靠路旁的弩台"
+    },
+    {
+      "id": "P6",
+      "what": "五波打完，最后是霜壳蟹王，守到天亮"
+    }
+  ],
+  "parts": [
+    {
+      "id": "fight",
+      "kind": "base",
+      "name": "打斗（长叉）",
+      "where": "src/act/combat.js",
+      "loop": "moment",
+      "choice": "上去打还是守在炉火边；从哪面打",
+      "cost": "挨打、离开炉火",
+      "answer": "霜壳蟹正面挡、冰蛾飞着、雪滚子撞上就碎",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P5"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "guide",
+      "kind": "base",
+      "name": "认路（地标、小地图、下一件事）",
+      "where": "src/act/guide.js、mapview.js",
+      "loop": "run",
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P1"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      },
+      "note": "不是玩法，是帮玩家知道往哪走；四关里代价和回应不适用"
+    },
+    {
+      "id": "remake",
+      "kind": "base",
+      "name": "一句话改游戏",
+      "where": "src/act/remake.js",
+      "loop": null,
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "people",
+      "kind": "mod",
+      "name": "告示（守夜须知）",
+      "loop": "run",
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P1"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      },
+      "note": "只有门口一块告示，说清怎么摆、三种东西怕什么；不是玩法"
+    },
+    {
+      "id": "things",
+      "kind": "mod",
+      "name": "物件（手里的长叉）",
+      "loop": "moment",
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P5"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      },
+      "note": "这局只有起手的一把长叉，没有箱子和掉落；不是玩法"
+    },
+    {
+      "id": "line",
+      "kind": "mod",
+      "name": "守线（布防、冰道、炉火）",
+      "loop": "moment",
+      "choice": "钱花在哪个布防位、摆什么",
+      "cost": "摆了这个就买不了那个；摆的东西会被啃坏、撞坏",
+      "answer": "三种东西各克一种摆法：冰蛾飞过栅栏，霜壳蟹正面挡箭，雪滚子撞坏栅栏",
+      "growth": "defense",
+      "resources": [
+        "gold",
+        "fire"
+      ],
+      "script": [
+        "P2",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "好"
+      },
+      "note": "新的玩法，好不好用、会不会碾压等用户玩",
+      "gaps": [
+        "fresh"
+      ]
+    },
+    {
+      "id": "waves",
+      "kind": "mod",
+      "name": "五波",
+      "loop": "run",
+      "choice": "两波之间修哪里、补哪里",
+      "cost": "准备时间只有那么长",
+      "answer": "一波比一波杂，最后是蟹王",
+      "growth": "defense",
+      "resources": [
+        "gold",
+        "held"
+      ],
+      "script": [
+        "P6"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "gear",
+      "name": "装备",
+      "match": {
+        "kind": "gear"
+      },
+      "ways": [
+        "start"
+      ],
+      "random": false,
+      "why": "守夜人只有一把长叉，钱都花在布防上",
+      "answer": "冲过来的东西不看你拿什么，看你摆了什么",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    }
+  ]
+}

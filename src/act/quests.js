@@ -16,7 +16,7 @@
 import { test, apply, checkCond, checkEffects } from './rules.js';
 
 // The part it is in a game (parts.js, SU.18): the bounties (taken from a person or at a board).
-export const PART = { id: 'bounties', name: '悬赏', group: 'play', pick: 'always', stage: null, components: ['quest'], about: '谁发、要做什么、给什么；整局玩的时候看' };
+export const PART = { id: 'bounties', name: '悬赏', group: 'play', pick: 'always', in: (spec) => !!spec.quests?.length, stage: null, components: ['quest'], about: '谁发、要做什么、给什么；整局玩的时候看' };
 
 // What of a bounty a game can set (the studio, SU.12; config.js): the game's own list, camp.quests. A bounty
 // that asks to bring n of a thing takes n when it is turned in: the two go together.

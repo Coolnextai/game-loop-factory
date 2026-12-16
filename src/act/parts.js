@@ -8,7 +8,7 @@
 //
 // A part:
 //   { id, name, group (GROUPS), about: one sentence for a person and the model,
-//     pick: 'always' (every game has it) | 'switch' (on or off) | { one: [{ id, name, about, ready }], default },
+//     pick: 'always' (every game has it, or every game whose data has it: in(spec)) | 'switch' (on or off) | { one: [{ id, name, about, ready }], default },
 //     stage: where it is looked at (STAGES: tried by hand, watched, walked round) or null (in the whole game),
 //     components: what of it can be set (config.js component ids: the knobs, and the AI's context),
 //     needs?: parts it cannot be on without, off?(spec) → the level's spec without it }
@@ -60,7 +60,8 @@ export function withParts(spec, parts = spec?.parts) {
 const levelList = (name, game) => [[name, game.camp], ...Object.entries(game.dungeons || {}).filter(([, s]) => s)];
 
 /** Whether the game's data has the part at all, whatever is turned off: a switch whose off changes something;
- *  a module that some level, by day or by night, uses; any other part is in every game. */
+ *  a module that some level, by day or by night, uses; a part with in(spec) where some level's data has it; any
+ *  other part is in every game. */
 function hasOf(name, game) {
   const levels = levelList(name, game);
   const camp = game.camp;
@@ -75,6 +76,7 @@ function hasOf(name, game) {
     if (p.module && !p.off) return used.has(p.id);
     // (a level made of rooms has no pieces list: an off that filters pieces makes an empty one, which is no change)
     if (p.off) return levels.some(([, spec]) => { const s = { ...spec, pieces: spec.pieces || [] }; return !same(p.off(s), s); }) || (p.module && used.has(p.id));
+    if (p.in) return levels.some(([, spec]) => p.in(spec)); // a part that is there only when the data has it (bounties)
     return true;
   };
 }

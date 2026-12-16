@@ -197,7 +197,7 @@ export function createLine({ level, hero, combat, world, tune = {} }) {
     /** A choice open (the game waits): { title, options: [{ name, text }] } or null (main.js, hud.js). */
     choice() {
       if (!picking) return null;
-      return { title: `${picking.name || '布防位'}：摆什么（有 ${wallet()} 金）`, options: offer().map((b) => ({ name: `${b.name}　${b.cost} 金`, text: b.about || '' })) };
+      return { title: `${picking.name || '布防位'}：摆什么（有 ${wallet()} 金）`, options: offer().map((b) => ({ name: `${b.name}　${b.cost} 金`, text: b.about || '' })), skip: '先不摆' };
     },
     choose(i) {
       const p = picking; const b = offer()[i]; if (!p || !b) return;
@@ -226,6 +226,8 @@ export function createLine({ level, hero, combat, world, tune = {} }) {
     },
     readout() { return { guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.def.id, hp: b.hp })), lost: !!lost, picking: picking?.id || null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
     text() { return lost ? '' : `${guard.name}：${Math.ceil(guard.hp)}/${guard.hpMax}`; },
+    // the thing kept, on the player's status line: red when it is near out
+    chips() { return lost ? [] : [{ id: 'guard', text: `${guard.name} ${Math.ceil(guard.hp)}/${guard.hpMax}`, tone: guard.hp < guard.hpMax * 0.35 ? 'alert' : guard.hp < guard.hpMax * 0.7 ? 'warn' : null }]; },
   };
 }
 

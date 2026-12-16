@@ -7,6 +7,7 @@ import { TRIES } from '../../src/act/tries.js';
 
 export const ENTRIES = [
   { id: 'ranch', name: '山谷牧场', level: 'ranch', kind: 'game', tag: '只写数据', t: null },
+  { id: 'snowpost', name: '雪夜驿站', level: 'snowpost', kind: 'game', tag: '自己造的怪', t: null },
   { id: 'harbor', name: '海盗岛小镇', level: 'harbor', kind: 'game', tag: '样板关', t: null },
   ...TRIES.map((t) => ({ id: t.id, name: t.name, level: t.level, kind: 'try', tag: t.changes ? '一句话加的' : t.level === 'harbor' ? '海盗岛里的' : '单独的图', t })),
   { id: 'base', name: '动作底座', level: 'gym', kind: 'base', tag: '底座', t: null },
