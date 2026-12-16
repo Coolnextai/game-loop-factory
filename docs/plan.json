@@ -2741,8 +2741,8 @@
     {
       "stage": "SL",
       "systems": [],
-      "status": "doing",
-      "note": "12-16 开始。",
+      "status": "done",
+      "note": "12-16 做完。表在 src/act/react.js（性质 10 种、刺激 3 种、规则 7 条），是数据；level.react 加游戏自己的规则，种类 props/notProps 加减性质，搭的时候检查。搬进来的：炸药桶（tricks.js 改调 react.bomb）、火盆烧和引（line.js 改成 react.source / lure，删了 firesNear）、迷药（react.emit sleep）、盾和会飞（combat.js 读性质，hasProp）；小生物专用的晕删掉，换成任何会晕的都晕（combat foeThink），晕倒的非小生物一下放倒。新手段：消耗品 use:[{blast:true}]（rules.js blast 效果，world.provide）。给模型：firstPrompt 带 reactContext；聊天 kind 能写 props/notProps，新 op react 加规则。展台：部件 react（world 组，stage try，背包给 3 个炸药），牧场、雪夜驿站上测过（test/act-react.test.js 9 条）。默认值写在 docs/28 4.1 节。没做：晕倒标记、能扔的火、火会传开、冰水声光这些刺激（等第一个要它的玩法）。事件变了：炸开是 mod react 的 blast 事件（done.daze/hurt/break/come），不再是 tricks 的 boom；mods 列表第一项总是 react。",
       "from": "我提的，用户同意",
       "serves": [
         "C3"
@@ -2762,13 +2762,19 @@
           "规则层性质表"
         ],
         "dropped": "不做物理模拟级别的化学（温度、扩散方程），照最简单的“性质 × 刺激 → 反应”表"
+      },
+      "spent": {
+        "min": 180,
+        "usd": 46.5,
+        "est": true,
+        "how": "美元按每小时 15.5"
       }
     },
     {
       "stage": "SL",
       "systems": [],
-      "status": "todo",
-      "note": "",
+      "status": "doing",
+      "note": "12-16 排上，还没动手。",
       "from": "我提的，用户同意",
       "serves": [
         "C8"

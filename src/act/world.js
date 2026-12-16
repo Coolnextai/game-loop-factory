@@ -147,7 +147,8 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
 
   // what a consumable's effects need: the state, the bus, healing the hero
   const heal = (n) => { const h = combat?.hero; if (h && h.hp > 0) h.hp = Math.min(h.hpMax, h.hp + n); };
-  const bag = createBag({ state, items: table, emit, env: () => ({ state, emit, heal }) });
+  const extra = {}; // what systems made after the world give a consumable's effects (provide: a blast, react.js)
+  const bag = createBag({ state, items: table, emit, env: () => ({ state, emit, heal, ...extra }) });
   const modifiers = hero ? createModifiers({ hero, combat: fight }) : null;
   const equip = createEquip({ state, bag, items: table, modifiers, emit });
   // a level with weapons to wear: the hand holds only what is worn, nothing worn is bare fists (not a blade);
@@ -158,6 +159,8 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
 
   const world = {
     state, events, emit, bag, equip, modifiers, heal, items: table, loot: tables, countsOf, place, phase,
+    /** what systems made after the world give a consumable's effects: { blast } (react.js, mods/index.js) */
+    provide(o) { Object.assign(extra, o); },
     /** what is kept of this level between visits (state.world[place]), made on first use */
     kept() { return (state.world[place] ||= {}); },
     /** which day or night this is: 'night:3' (a chest opened in it stays open until the next) */

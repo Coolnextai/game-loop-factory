@@ -48,7 +48,7 @@ test('hook module: listed; the hero has it from the start in the test field (the
   const sc = makeScene(R, gym);
   assert.ok(sc.mods.some((x) => x.id === 'hook'));
   assert.equal(hookOf(sc).readout().has, true, 'from the start, nothing picked up');
-  assert.equal(makeScene(R, { name: 'bare', pieces: [{ kind: 'box', at: [0, -1, 0], size: [10, 1, 10] }] }).mods.length, 0);
+  assert.equal(makeScene(R, { name: 'bare', pieces: [{ kind: 'box', at: [0, -1, 0], size: [10, 1, 10] }] }).mods.map((m) => m.id).join(), 'react', 'only the properties and reactions, every scene has them');
   assert.ok(!gym.pieces.some((p) => p.kind === 'hookpoint' || (p.kind === 'key' && p.id === HOOK.item)), 'no hook points, no hook to pick up: anything holds');
 });
 

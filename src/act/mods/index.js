@@ -28,6 +28,7 @@ import { MOD as waves } from './waves.js';
 import { MOD as catcher } from './catch.js';
 import { MOD as life } from './life.js';
 import { MOD as line } from './line.js';
+import { createReact } from '../react.js';
 
 export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life, line];
 
@@ -62,6 +63,12 @@ export function fAction(mods) {
 
 /** The modules this level uses, made for this scene. */
 export function createMods(ctx) {
+  // the properties and reactions (react.js, SB.1): one per scene, made first and handed to every module, stepped
+  // like one (its kegs drawn, its words heard); mods.react reaches it
+  const react = ctx.react || createReact({ ...ctx, tune: ctx.tune?.react || {} });
   // a game's own numbers for a module (level.tune[id], config.js) over the module's defaults: its create reads tune
-  return MODS.filter((m) => m.uses(ctx.level)).map((m) => ({ id: m.id, name: m.name, ...m.create({ ...ctx, tune: { ...(ctx.level.tune?.[m.id] || {}), ...(ctx.tune?.[m.id] || {}) } }) }));
+  const list = [{ id: 'react', name: '性质和反应', ...react }, ...MODS.filter((m) => m.uses(ctx.level)).map((m) => ({ id: m.id, name: m.name, ...m.create({ ...ctx, react, tune: { ...(ctx.level.tune?.[m.id] || {}), ...(ctx.tune?.[m.id] || {}) } }) }))];
+  list.react = react;
+  ctx.world?.provide?.({ blast: (o) => !!react.bomb(o) }); // a consumable's { blast } (rules.js)
+  return list;
 }

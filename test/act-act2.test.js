@@ -80,11 +80,11 @@ test('powder: a blade does nothing to the bricked wall; a keg laid at it goes of
   assert.ok(evs(lay, 'fuse').length);
   assert.equal(sc.world.bag.count('powder'), 0);
   const away = run(sc, 3.5, go(0, -7));
-  const boom = evs(away, 'boom')[0];
-  assert.ok(boom, 'it went off');
+  const boom = evs(away, 'blast')[0];
+  assert.ok(boom && boom.mod === 'react', 'it went off, through the reactions');
   assert.equal(w.broken, true);
   assert.equal(sc.world.state.flags['w-blown'], true);
-  assert.ok(boom.heard >= 1 && foe(sc, 'g').sus > 0, 'the guard heard it');
+  assert.ok(boom.done.come >= 1 && foe(sc, 'g').sus > 0, 'the guard heard it');
   assert.ok(sc.cb.hero.hp === sc.cb.hero.hpMax, 'the hero was far enough away');
   // the wall is still gone the next time the level is built
   const again = makeScene(R, arena([wall], { start: { gold: 0 } }), { combat: true, meta: structuredClone(sc.world.state) });

@@ -376,7 +376,7 @@ test('test field: the base\'s atomic abilities and the gameplay modules side by 
   assert.equal(gym.include, undefined, 'no dungeons or other compositions in the test field');
   assert.deepEqual(Object.values(gym.views).map((v) => v.name), ['地形', '水', '移动平台', '战斗', '机关', '钩索', '潮水', '人物', '选卡', '物件']);
   assert.deepEqual(gym.give, ['hook'], 'the hook is the hero\'s from the start');
-  assert.deepEqual(makeScene(R, gym).mods.map((m) => m.id).sort(), ['cards', 'hook', 'people', 'things', 'tide']);
+  assert.deepEqual(makeScene(R, gym).mods.map((m) => m.id).sort(), ['cards', 'hook', 'people', 'react', 'things', 'tide']);
   for (const id of Object.keys(gym.views)) {
     const sc = makeScene(R, gym, { view: id });
     run(sc, 1);

@@ -27,6 +27,7 @@ import { solveGame } from './unlock.js';
 import { writeEdits } from './edit.js';
 import { contextOf, setValue, checksOf, aiContext } from './config.js';
 import { setPart, checkParts, partsContext, withParts } from './parts.js';
+import { PROPS, checkReactions, reactContext, reactionWords } from './react.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const PHASES = ['day', 'night'];
@@ -74,7 +75,7 @@ export function describe(name, game) {
   const used = new Set(Object.values(levels).flatMap((s) => (s.pieces || []).filter((p) => p.kind === 'foe').map((p) => p.type)));
   // the base's kinds to make this game's from, and the sample's own (its bosses) only where this game has them
   const kinds = { ...Object.fromEntries(Object.entries(FOES).filter(([k]) => k !== 'dummy' && (!SAMPLE_FOES.has(k) || used.has(k))).map(([k, v]) => [k, { name: v.name, hp: v.hp, speed: v.speed }])) };
-  for (const [k, v] of Object.entries(game.camp.foeKinds || {})) kinds[k] = { name: v.name || kindName(game, v.base), base: v.base, ...(v.critter ? { critter: true } : {}) };
+  for (const [k, v] of Object.entries(game.camp.foeKinds || {})) kinds[k] = { name: v.name || kindName(game, v.base), base: v.base, ...(v.critter ? { critter: true } : {}), ...(v.props ? { props: v.props } : {}), ...(v.notProps ? { notProps: v.notProps } : {}) };
   return {
     levels: Object.entries(levels).map(([id, s]) => {
       const foes = {};
@@ -146,11 +147,26 @@ export function apply(name, game, changes) {
         if (b.shot) k.shot = { ...b.shot, dmg: +(b.shot.dmg * c.dmg).toFixed(2) };
       }
       if (c.critter) k.critter = true;
+      // properties (react.js, SB.1): what the kind is, so every reaction already in the world reaches it
+      for (const f of ['props', 'notProps']) if (c[f] != null) {
+        const bad = (Array.isArray(c[f]) ? c[f] : [c[f]]).filter((p) => !PROPS[p]);
+        if (bad.length || !Array.isArray(c[f])) return { why: `没有这种性质：${bad.join('、') || c[f]}（性质只能用“性质和反应”里列的）` };
+        k[f] = [...new Set(c[f])];
+      }
       if (c.color) k.look = { ...(k.look || {}), color: String(c.color) };
       camp.foeKinds[c.id] = k;
       const nm = k.name || kindName(g, base);
       const parts = [...['hp', 'speed', 'notice'].filter((f) => c[f] != null).map((f) => `${{ hp: '血', speed: '速度', notice: '视野' }[f]} ${c[f]}`), ...(c.dmg != null ? [`伤害 ×${c.dmg}`] : []), ...(c.scale ? [`个子 ×${c.scale}`] : [])];
+      if (k.props?.length && c.props) parts.push(`${k.props.map((p) => PROPS[p].name).join('、')}`);
+      if (k.notProps?.length && c.notProps) parts.push(`不再${k.notProps.map((p) => PROPS[p].name).join('、')}`);
       said.push(was || FOES[c.id] ? `${nm}：${parts.join('，') || '样子变了'}` : `新的敌人「${nm}」（从${kindName(g, base)}改来）${parts.length ? `：${parts.join('，')}` : ''}`);
+    } else if (c.op === 'react') {
+      // a reaction of the game's own (react.js): any thing with that property, met by that stimulus, does that
+      const r = { on: c.on, has: c.has, does: c.does, ...(c.far ? { far: true } : {}) };
+      const bad = checkReactions([r], camp.foeKinds);
+      if (bad.length) return { why: bad.join('；') };
+      camp.react = [...(camp.react || []).filter((x) => !(x.on === r.on && x.has === r.has && x.does === r.does)), r];
+      said.push(`新规则：${reactionWords([r])[0]}`);
     } else if (c.op === 'price') {
       const it = camp.items.find((i) => i.id === c.item || i.name === c.item);
       if (!it) return { why: `没有叫「${c.item}」的东西` };
@@ -287,7 +303,8 @@ export function check(R, name, game, added = { foes: [], critters: [], waves: []
 export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，你把它变成对游戏的改动。游戏的内容（地方、敌人种类、物品、悬赏）在用户消息里，只能用里面有的名字和编号。
 能改四层：数值和样子（用户消息里“能配的东西”列的每一样：敌人种类、东西、悬赏、掉落表、商人、各地的敌人、人物的动作、装备的样子、每个玩法的数，写着是什么、范围、现在是多少）、机制（新的敌人种类，从现有种类改出来；把一种敌人换成另一种）、玩法组合（守城：一处地方分几波来敌人；捉精灵：会跑的小生物，打晕了按 F 捉；在某处加敌人）、世界（地面颜色、天色、下雪，地方改名）。
 改动的写法（只能用这些）：
-{"op":"kind","id":"新种类编号或现有编号","base":"现有种类编号","name":"名字","hp":数,"speed":数,"dmg":伤害倍数,"notice":视野米数,"scale":个子倍数,"color":"#rrggbb"}
+{"op":"kind","id":"新种类编号或现有编号","base":"现有种类编号","name":"名字","hp":数,"speed":数,"dmg":伤害倍数,"notice":视野米数,"scale":个子倍数,"color":"#rrggbb","props":["性质",...],"notProps":["去掉的性质",...]}  性质照“性质和反应”里的写，写上就自动和世界里已有的东西发生关系
+{"op":"react","on":"刺激","has":"性质","does":"反应","far":true或省略}  给这个游戏加一条规则：任何有这个性质的东西碰到这个刺激都会这样（只能用“性质和反应”里列的词）
 {"op":"swap","level":"地方编号或all","from":"种类","to":"种类","phase":"day|night 可省"}
 {"op":"foes","level":"地方编号","place":"地方里的位置名","phase":"day|night","types":["种类",...]}
 {"op":"waves","level":"地方编号","place":"位置名","phase":"day|night","waves":[["种类",...],[...]],"gold":数}  已经有守城的地方（游戏里的 waves）再写一次就是整个换掉：要多一波、换敌人，把每一波都写全
@@ -299,7 +316,7 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 规则：从玩家想要的感觉出发，往往要几层一起改（比如“夜里改成守城”= 夜里在镇上一处地方分三波来敌人，最后一波强一些，守住有赏）。改数值、名字、颜色、动作片段、装备样子都用 set，值照“能配的东西”里写的范围和意思来定，想清楚改了对玩家有什么影响。不要删掉已有的东西（玩家不要哪一部分，用 part 把那个部件关掉，东西留着），游戏要还能通关。做不出来的（比如新的建筑、动作库里没有的动作、新的天气）写进 cannot，不要硬凑。
 只回一个 JSON：{"said":["给玩家看的一句话改了什么",...],"changes":[...],"cannot":["做不出来的，一句话一条"]}`;
 
-export const firstPrompt = (name, game, text) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${partsContext(name, game)}\n\n${aiContext(name, game)}\n\n玩家说：「${text}」`;
+export const firstPrompt = (name, game, text) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${aiContext(name, game)}\n\n玩家说：「${text}」`;
 export const againPrompt = (problems) => `这样改不行，游戏检查出来：\n- ${problems.join('\n- ')}\n换个改法，再回一个完整的 JSON。`;
 
 export const API = 'https://api.deepseek.com/chat/completions';

@@ -209,7 +209,7 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   const bag = [...usedOf([{ spec: spec0 }])].filter((id) => ctx.items.some((i) => i.id === id)).map((item) => ({ item, n: 3 }));
   const carry = typeof show.bag === 'function' ? show.bag({ items: ctx.items, camp }) : null;
   if (carry?.items?.length) spec0.items = [...spec0.items, ...carry.items.filter((i) => !spec0.items.some((j) => j.id === i.id))];
-  for (const id of carry?.bag || []) if (!bag.some((b) => b.item === id)) bag.push({ item: id, n: 1 });
+  for (const x of carry?.bag || []) { const b = typeof x === 'string' ? { item: x, n: 1 } : x; if (!bag.some((y) => y.item === b.item)) bag.push(b); }
   spec0.start = { ...(show.start || {}), bag, ...(carry?.equip ? { equip: carry.equip } : {}) };
   if (show.give) spec0.give = [...new Set([...(spec0.give || []), ...show.give])];
   if (kind !== 'try') { spec0.spawn = [0, 0, -back]; }

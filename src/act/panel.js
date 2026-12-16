@@ -138,7 +138,7 @@ const KIND_NAMES = { material: '材料', consumable: '消耗品', gear: '装备'
 export function describeEffects(list = [], items = new Map()) {
   const nm = (id) => items.get(id)?.name || id;
   return list.map((e) => (e.heal ? `回血 ${e.heal}` : e.earn ? `得到 ${e.earn} 金` : e.pay ? `花 ${e.pay} 金` : e.give ? `得到${nm(e.give)}${(e.n || 1) > 1 ? ` ×${e.n}` : ''}`
-    : e.take ? `交出${nm(e.take)}${(e.n || 1) > 1 ? ` ×${e.n}` : ''}` : e.say ? e.say : null)).filter(Boolean);
+    : e.take ? `交出${nm(e.take)}${(e.n || 1) > 1 ? ` ×${e.n}` : ''}` : e.say ? e.say : e.blast ? '扔出去，几秒后炸开：近的炸伤炸晕，墙炸得开，守卫听得见' : null)).filter(Boolean);
 }
 
 // what an item is, in lines: its kind, what it changes or does, its text (worth: the price line or none)

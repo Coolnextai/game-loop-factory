@@ -51,7 +51,7 @@ const pit = (tide) => ({
 test('tide module: listed; used by a level with a tide only (the test field\'s tide pool)', () => {
   assert.ok(MODS.find((x) => x.id === 'tide'));
   assert.ok(makeScene(R, gym).mods.some((m) => m.id === 'tide'));
-  assert.equal(makeScene(R, { ...pit(), pieces: pit().pieces.filter((x) => x.kind !== 'water') }).mods.length, 0, 'no tide: no module');
+  assert.equal(makeScene(R, { ...pit(), pieces: pit().pieces.filter((x) => x.kind !== 'water') }).mods.map((m) => m.id).join(), 'react', 'no tide: no module (the reactions are in every scene)');
 });
 
 test('tide: the clock goes low, rising, high, falling, and round again; the surface follows', () => {

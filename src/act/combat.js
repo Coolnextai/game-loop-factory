@@ -32,6 +32,12 @@ import { DEG } from './level.js';
 import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
 import { colliderOf, bodiesOf } from './bodies.js';
+import { propsOfFoe } from './react.js';
+
+// what a fighter is (react.js properties): its shield, its wings are read here, not off its kind's own fields, so a
+// kind given a property (props: ['shield']) has it in the fight too; by kind (a boss's last phase is a kind of its own)
+const PROPS_OF = new WeakMap();
+const hasProp = (f, p) => { let s = PROPS_OF.get(f.def); if (!s) { s = propsOfFoe({ def: f.def }); PROPS_OF.set(f.def, s); } return s.has(p); };
 
 // The part it is in a game (parts.js, SU.18): the fight. Off, the game has no foes to fight (a creature to catch
 // is not one: mods/catch.js); the hero still swings.
@@ -390,7 +396,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (!def) throw new Error(`unknown foe type ${s.type}`);
     // its collider comes from its body (bodies.js) times its scale: a man's, a dog's, a new species' from the list
     const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: colliderOf(def, bodiesOf(level.bodies)) }); // the game's own bodies too (SG.1)
-    if (def.flies) ch.overBodies = true; // any foe that flies passes over the others (controller.js)
+    if (hasProp({ def }, 'flies')) ch.overBodies = true; // anything that flies (react.js) passes over the others (controller.js)
     makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night' });
   });
@@ -449,7 +455,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const f = foes.find((g) => g.id === id);
     if (!f || !alive(f)) return false;
     // a big one with a shield up: the hook tears the shield aside, the body stays (样板关 SP.16)
-    if (f.def.shield && f.shieldT <= 0 && (f.def.boss || (f.def.scale || 1) > 1.25)) {
+    if (hasProp(f, 'shield') && f.shieldT <= 0 && (f.def.boss || (f.def.scale || 1) > 1.25)) {
       f.shieldT = C.shieldDown; f.act = { kind: 'stagger', t: 0, dur: C.breakTime, knock: null }; f.aware = true;
       emit('shieldBreak', { by: H.id, to: f.id, hook: true });
       return true;
@@ -665,7 +671,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     // a shield (样板关 SP.16: the shield bearer, the commander's last phase): from the front it stops blows and
     // balls; a heavy blow or a lifting one knocks it aside for a while (shieldT) and the bearer reels
-    if (def.def.shield && def.shieldT <= 0 && da?.kind !== 'stagger' && da?.kind !== 'parried' && !(da?.kind === 'yanked')
+    if (hasProp(def, 'shield') && def.shieldT <= 0 && da?.kind !== 'stagger' && da?.kind !== 'parried' && !(da?.kind === 'yanked')
       && Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, from))) <= (C.shieldArc / 2) * DEG) {
       if (!arrow && (blow.heavyBlow || blow.lift)) {
         def.shieldT = C.shieldDown;
@@ -680,7 +686,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     const open = da?.kind === 'parried' || da?.kind === 'stagger';
     // a takedown: a guard that has not seen the hero, struck from behind, goes down at once (not a boss)
-    const sneak = att === H && def.side === 'foe' && !def.def.boss && !arrow && (def.asleep || (def.watch && !def.aware
+    const sneak = att === H && def.side === 'foe' && !def.def.boss && !arrow && !def.def.critter && (def.asleep || def.dazed > 0 || (def.watch && !def.aware
       && Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, att.ch.feet))) > C.behind * DEG));
     if (def.asleep && !sneak) { def.asleep = false; emit('woke', { to: def.id }); }
     const dmg = sneak ? def.hp : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
@@ -1107,6 +1113,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function foeThink(f, dt) {
     const ch = f.ch; const def = f.def;
     if (f.asleep) return { move: [0, 0], drive: { vel: [0, 0] } };
+    // dazed (a creature worn down; any foe that stuns caught in a blast: react.js): it stands where it is for a while
+    if (f.dazed > 0) { f.dazed -= dt; f.act = null; return { move: [0, 0], drive: { vel: [0, 0] } }; }
     f.cool -= dt; f.retreat -= dt; if (f.edgyT > 0) f.edgyT -= dt;
     const heroUp = alive(H);
     const toHero = [H.ch.feet[0] - ch.feet[0], H.ch.feet[2] - ch.feet[2]];
@@ -1181,7 +1189,6 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.steer) { const it = f.steer(f, dt, go, dist); if (it) return it; }
     // a creature to catch (mods/catch.js): it never fights; it runs from the hero, and stands dazed once worn down
     if (def.critter) {
-      if (f.dazed > 0) { f.dazed -= dt; return { move: [0, 0], face: yawH }; }
       if (dist < (def.flee || 7)) return go([-toHero[0], -toHero[1]], { speedCap: def.speed });
       return { move: [0, 0], face: yawH };
     }
@@ -1384,7 +1391,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const hits = [];
     for (const f of foes) {
       if (!alive(f) || f.dormant || hyp(f.ch.feet[0] - H.ch.feet[0], f.ch.feet[2] - H.ch.feet[2]) > r || Math.abs(f.ch.feet[1] - H.ch.feet[1]) > 5) continue;
-      if (f.def.shield) f.shieldT = Math.max(f.shieldT, C.shieldDown);
+      if (hasProp(f, 'shield')) f.shieldT = Math.max(f.shieldT, C.shieldDown);
       f.asleep = false; f.aware = true;
       const res = land(H, f, { ...blow, poise: blow.poise }, [f.ch.feet[0], f.ch.feet[1], f.ch.feet[2] + 0.01], { arrow: true });
       if (res !== 'none') hits.push(f.id);

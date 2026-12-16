@@ -8,8 +8,10 @@
 //   - any thing put that blocks stops every foe that walks (not one that flies) and is gnawed by it
 //   - any thing put that shoots looses at the nearest foe up within its reach, every so often; a foe with a
 //     shield (combat.js) stops what comes at its front, so where a thing stands matters
-//   - any thing put with fire burns every foe that fears fire near it, and draws every foe that seeks fire
-//     from farther off (a moth to a flame: one that seeks and fears it comes and burns)
+//   - any thing put with fire is a fire (react.js, SB.1): the reaction table burns what fears fire near it and
+//     draws what seeks fire from farther off (a moth to a flame: one that seeks and fears it comes and burns);
+//     nothing here says what a fire does
+//   - a foe that flies (its property) goes over what blocks
 //   - any foe that grows grows as it goes; one that bursts breaks on the first thing it runs into (the kept
 //     thing, a thing put, the hero) and hits it as hard as it is big
 //   - any foe with worth pays it when the hero or a thing put brings it down (not when it bursts itself)
@@ -20,6 +22,7 @@
 //   { kind: 'post', id, at, name? }   a place to put a thing on: F there picks what (the game waits)
 //   foe kind: { flies?, seeks?: 'fire', fears?: 'fire', grows?: per m, growMax?, bursts?: dmg, gnaw?: per s, worth? }
 import { test as holds } from '../rules.js';
+import { createReact } from '../react.js';
 
 export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, growMax: 2.2, burstR: 1.2, lose: '守的东西没了。这一夜重来' };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -39,8 +42,10 @@ export function checkLine(line, posts = []) {
   return bad;
 }
 
-export function createLine({ level, hero, combat, world, tune = {} }) {
+export function createLine({ level, hero, combat, world, react = null, tune = {} }) {
   if (!combat) throw new Error('holding the line needs the fight');
+  const own = !react; // made alone (a test): its own reactions, stepped here
+  react ||= createReact({ level, combat, world, hero });
   const L = level.line;
   const N = { ...LINE, ...Object.fromEntries(Object.keys(LINE).filter((k) => L[k] != null).map((k) => [k, L[k]])), ...tune };
   const gy = (x, z) => level.groundAt?.(x, z) ?? 0;
@@ -54,7 +59,6 @@ export function createLine({ level, hero, combat, world, tune = {} }) {
   const C = combat;
   const up = (f) => !f.dormant && f.hp > 0 && f.act?.kind !== 'down';
   const put = () => posts.filter((p) => p.put && p.put.hp > 0).map((p) => p.put);
-  const firesNear = (at, r) => put().filter((b) => b.def.fire && hyp(b.at[0] - at[0], b.at[2] - at[2]) < r);
 
   // the foes with a way: they walk it (combat.js foeThink asks f.steer first)
   const walkers = [];
@@ -69,7 +73,7 @@ export function createLine({ level, hero, combat, world, tune = {} }) {
   }
 
   function blockerAhead(f) {
-    if (f.def.flies) return null;
+    if (react.has(f, 'flies')) return null;
     for (const b of put()) if (b.def.blocks && hyp(b.at[0] - f.ch.feet[0], b.at[2] - f.ch.feet[2]) < b.def.blocks + 0.4) return b;
     return null;
   }
@@ -78,9 +82,8 @@ export function createLine({ level, hero, combat, world, tune = {} }) {
     f.home = [...f.ch.feet]; // never walks back: where it is now is home (combat.js's lost-the-hero rule)
     const feet = f.ch.feet;
     // fire first, for one that seeks it
-    if (f.def.seeks === 'fire') {
-      const fires = firesNear(feet, Math.max(...put().filter((b) => b.def.fire).map((b) => b.def.fire.lure || b.def.fire.r * 3), 0));
-      const fire = fires.sort((a, b) => hyp(a.at[0] - feet[0], a.at[2] - feet[2]) - hyp(b.at[0] - feet[0], b.at[2] - feet[2]))[0];
+    {
+      const fire = react.lure(f, 'fire');
       if (fire) {
         const to = [fire.at[0] - feet[0], fire.at[2] - feet[2]];
         return hyp(...to) < 0.8 ? { move: [0, 0], face: Math.atan2(to[0], to[1]) } : go(to, { speedCap: f.def.speed });
@@ -104,7 +107,7 @@ export function createLine({ level, hero, combat, world, tune = {} }) {
   const hurtThing = (t, dmg, by) => {
     t.hp = Math.max(0, t.hp - dmg); t.hitT = 0.2;
     if (t === guard) { if (t.hp <= 0 && !lost) lose(); return; }
-    if (t.hp <= 0) { events.push({ type: 'broken', id: t.id, text: `${t.def.name}被${by}毁了` }); const p = posts.find((pp) => pp.put === t); if (p) p.put = null; }
+    if (t.hp <= 0) { events.push({ type: 'broken', id: t.id, text: `${t.def.name}被${by}毁了` }); t.fire?.off(); const p = posts.find((pp) => pp.put === t); if (p) p.put = null; }
   };
 
   function lose() {
@@ -162,13 +165,6 @@ export function createLine({ level, hero, combat, world, tune = {} }) {
         }
       }
     }
-    if (D.fire) {
-      b.burnT += dt;
-      if (b.burnT >= N.tick) {
-        b.burnT = 0;
-        for (const f of C.foes) if (up(f) && f.def.fears === 'fire' && hyp(f.ch.feet[0] - b.at[0], f.ch.feet[2] - b.at[2]) < D.fire.r) C.strike(f.id, { dmg: D.fire.dps * N.tick, knock: 0, poise: 0 }, b.at, b.id);
-      }
-    }
   }
 
   const nearPost = () => {
@@ -192,6 +188,7 @@ export function createLine({ level, hero, combat, world, tune = {} }) {
       }
       for (const f of walkers) stepWalker(f, dt);
       for (const b of put()) stepBuild(b, dt);
+      if (own) react.step(dt);
       if (intent.talkPressed && !picking) { const p = nearPost(); if (p && !p.put) picking = p; else if (p?.put) events.push({ type: 'busy', text: `这里已经有${p.put.def.name}了` }); }
     },
     /** A choice open (the game waits): { title, options: [{ name, text }] } or null (main.js, hud.js). */
@@ -203,7 +200,9 @@ export function createLine({ level, hero, combat, world, tune = {} }) {
       const p = picking; const b = offer()[i]; if (!p || !b) return;
       if (wallet() < b.cost) { events.push({ type: 'poor', text: `${b.name}要 ${b.cost} 金，还差 ${b.cost - wallet()} 金` }); picking = null; return; }
       world.state.wallet.gold -= b.cost;
-      p.put = { id: `${p.id}-${b.id}`, def: b, at: [...p.at], hp: b.hp, hpMax: b.hp, cool: 0, burnT: 0, hitT: 0, aim: 0, shot: null, shotT: 0 };
+      p.put = { id: `${p.id}-${b.id}`, def: b, at: [...p.at], hp: b.hp, hpMax: b.hp, cool: 0, hitT: 0, aim: 0, shot: null, shotT: 0 };
+      // a thing with fire is a fire on the reaction table for as long as it stands
+      if (b.fire) p.put.fire = react.source({ id: p.put.id, on: 'fire', at: p.put.at, r: b.fire.r, far: b.fire.lure || b.fire.r * 3, dps: b.fire.dps, by: p.put.id });
       world.emit('spent', { gold: b.cost, on: b.id });
       events.push({ type: 'put', id: p.put.id, text: `摆好了${b.name}` });
       picking = null;

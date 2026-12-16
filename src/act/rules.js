@@ -21,6 +21,8 @@
 // Effects, in order; all or nothing (a pay or take there is not enough for changes nothing):
 //   { give: item, n? }  { take: item, n? }  { earn: n }  { pay: n }  { flag: name }
 //   { open: door }  { mod: card }  { heal: n }  { say: text }
+//   { blast: true | { r?, dmg?, daze?, fuse?, hear? } }   throws something that goes off after a fuse in front of the
+//                                   hero (react.js): what it reaches reacts by its properties (SB.1)
 /** The env a system tests and applies with: the world's state, the fight's felled foes, the bus. */
 export const envOf = ({ world = null, combat = null } = {}) => ({
   state: world?.state, felled: (id) => !!combat?.isDown(id), emit: world?.emit, bag: world?.bag, heal: world?.heal,
@@ -74,7 +76,8 @@ export function test(c, env = {}) {
 }
 const count = (env, item) => (env.bag ? env.bag.count(item) : (env.state?.bag || []).filter((s) => s.item === item).reduce((a, s) => a + s.n, 0));
 
-const EFFECTS = ['give', 'take', 'earn', 'pay', 'flag', 'open', 'mod', 'heal', 'say'];
+const EFFECTS = ['give', 'take', 'earn', 'pay', 'flag', 'open', 'mod', 'heal', 'say', 'blast'];
+const BLAST_KEYS = ['r', 'dmg', 'daze', 'fuse', 'hear'];
 /** What is wrong with a list of effects; ctx: { items, doors, cards } (Sets) to check names against. */
 export function checkEffects(list, ctx = {}, where = 'effects') {
   if (!Array.isArray(list)) return [`${where}: effects are a list like [{ "earn": 30 }]`];
@@ -91,6 +94,10 @@ export function checkEffects(list, ctx = {}, where = 'effects') {
     else if (head === 'flag' || head === 'say') { if (typeof v !== 'string' || !v) out.push(`${w}: ${head} needs a text`); }
     else if (head === 'open') { if (ctx.doors && !ctx.doors.has(v)) out.push(`${w}: no door ${v}`); }
     else if (head === 'mod') { if (ctx.cards && !ctx.cards.has(v)) out.push(`${w}: no card ${v}`); }
+    else if (head === 'blast') {
+      if (v !== true && (typeof v !== 'object' || !v)) out.push(`${w}: blast is true or { r, dmg, daze, fuse, hear }`);
+      else if (v !== true) for (const [k, n] of Object.entries(v)) if (!BLAST_KEYS.includes(k) || !(typeof n === 'number' && n >= 0)) out.push(`${w}: blast.${k} must be one of ${BLAST_KEYS.join(', ')}, a number`);
+    }
   });
   return out;
 }
@@ -104,6 +111,7 @@ export function canApply(list, env = {}) {
     if (e.give) changes.push([e.give, e.n || 1]);
   }
   if (pay > (env.state?.wallet?.gold || 0)) return false;
+  if (list.some((e) => e.blast) && !env.blast) return false; // nothing here to throw it (no scene)
   for (const [item, n] of need) if (count(env, item) < n) return false;
   if (env.bag && changes.length && !env.bag.fits(changes)) return false;
   return true;
@@ -124,6 +132,7 @@ export function apply(list, env = {}) {
     else if (e.mod) env.addMod?.(e.mod);
     else if (e.heal) env.heal?.(e.heal);
     else if (e.say) env.emit?.('say', { text: e.say });
+    else if (e.blast) env.blast(e.blast === true ? {} : e.blast);
   }
   return true;
 }
