@@ -11,6 +11,10 @@ import R from '@dimforge/rapier3d-compat';
 import { gameOf } from '../src/act/remake.js';
 import { projectOf, triedGame, solveOf } from '../platform/src/project.js';
 import { ENTRIES } from '../platform/src/entries.js';
+import { cardsOf, tradesOf } from '../src/act/deck.js';
+import { MODS } from '../src/act/mods/index.js';
+import { PARTS } from '../src/act/parts.js';
+import { HANG } from '../src/act/design.js';
 
 const ROOT = new URL('..', import.meta.url);
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, ROOT), 'utf8'));
@@ -38,7 +42,25 @@ export async function studioData({ solve = true, only = null } = {}) {
     projects.push(await projectOf({ ...e, wish: e.id === 'base' ? BASE_WISH : e.wish }, game, { R, designs: DESIGNS, load, added, said, solve: false, extra: { img, solve: solve ? solved.get(key) : null } }));
   }
   const dirty = git('status', '--porcelain', '--', 'src/act', 'platform', 'scripts');
-  return { commit: (git('rev-parse', '--short', 'HEAD') || 'unknown') + (dirty ? '+' : ''), projects };
+  return { commit: (git('rev-parse', '--short', 'HEAD') || 'unknown') + (dirty ? '+' : ''), projects, deck: deckOf(projects) };
+}
+
+/**
+ * The gameplay cards for the studio's first screen (SU.21, src/act/deck.js): each read from its module's
+ * declarations, with where to play it now and the example games that have it; the base's trades, for the page's
+ * hand check. Where to play it (play): a try made to show that gameplay as a level has it (tries.js, no changes),
+ * else a game that has it, else a try that adds it by a sentence — the whole game, not the part's stage: a stage is
+ * for looking at one part closely (step 6); picking what to play wants the gameplay where it happens.
+ */
+export function deckOf(projects) {
+  const has = (p, id) => (p.parts || []).some((x) => x.id === id && !['none', 'off'].includes(x.state));
+  const cards = cardsOf(MODS, { parts: PARTS, hang: HANG }).map((c) => {
+    const tries = ENTRIES.filter((e) => e.t?.mod === c.id).map((e) => ({ e, p: projects.find((p) => p.id === e.id) })).filter((x) => x.p);
+    const games = projects.filter((p) => p.kind === 'game' && has(p, c.id));
+    const at = tries.find((x) => !x.e.t.changes)?.p || games[0] || tries[0]?.p || null;
+    return { ...c, play: at ? { url: at.play, of: at.name, kind: at.kind } : null, games: games.map((p) => p.id) };
+  });
+  return { cards, trades: tradesOf(PARTS) };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

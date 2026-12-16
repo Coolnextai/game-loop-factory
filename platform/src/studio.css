@@ -625,3 +625,74 @@ details.fold > summary small { color: var(--muted); font-size: 12.5px; }
 .shell.narrow .devtabs .seg { overflow-x: auto; max-width: 100%; }
 .shell.narrow .devtabs .seg button { white-space: nowrap; }
 pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; border: 1px solid #eceef4; border-radius: 9px; padding: 12px; font-size: 12px; line-height: 1.6; color: var(--fg); }
+
+/* The first screen (SU.21): where a game starts — gameplay cards drawn from the modules' declarations, or an
+   example game. Wide: the cards on the left, the stage of the card being tried on the right. */
+.start { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 38vw, 640px); background: var(--paper); }
+.start.narrow { display: block; overflow-y: auto; }
+.startmain { min-height: 0; overflow-y: auto; padding: 22px 26px 40px; }
+.start.narrow .startmain { overflow: visible; padding: 14px 12px 60px; }
+.starthead { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: space-between; margin-bottom: 6px; }
+.starthead h1 { font-size: 20px; margin: 0; }
+.starthead .seg button { display: inline-flex; align-items: center; gap: 6px; }
+.starthead .seg svg { width: 15px; height: 15px; }
+.start .lead { color: var(--grey); font-size: 13.5px; margin: 8px 0 14px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.gcard { display: flex; flex-direction: column; gap: 8px; background: #fff; border: 1px solid var(--edge); border-radius: 14px; padding: 14px 14px 12px; box-shadow: 0 1px 2px #1b1d3108; }
+.gcard.in { border-color: var(--accent); box-shadow: 0 0 0 3px #7055dc22; }
+.gcard.look { outline: 2px dashed #7055dc66; outline-offset: 2px; }
+.gcard header { display: flex; align-items: center; justify-content: space-between; }
+.gcard .loop { font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 99px; background: var(--soft); color: var(--violet); }
+.gcard .loop.run { background: #e8f3ff; color: #1d5fa8; }
+.gcard .loop.long { background: var(--ok-soft); color: var(--ok); }
+.gcard .pin { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); padding: 3px 8px; border-radius: 8px; }
+.gcard .pin svg { width: 14px; height: 14px; }
+.gcard .pin.on { color: var(--violet); background: var(--soft); }
+.gcard h2 { margin: 0; font-size: 18px; }
+.gcard .about { margin: 0; font-size: 13px; color: var(--grey); line-height: 1.5; }
+.gcard dl { margin: 2px 0 0; display: grid; gap: 2px; }
+.gcard dt { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.gcard dd { margin: 0; font-size: 13px; line-height: 1.5; }
+.gcard .fits { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 12px; margin-top: 2px; }
+.gcard .fits span { color: var(--muted); margin-right: 2px; }
+.gcard .fits em { font-style: normal; padding: 1px 7px; border-radius: 6px; background: #f1f2f6; color: var(--grey); }
+.gcard .fits em.on { background: var(--soft); color: var(--violet); font-weight: 600; }
+.gcard .fits em.none { background: none; padding: 0; }
+.gcard footer { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
+.gcard footer .btn { flex: 1; justify-content: center; }
+.deckbar { display: flex; align-items: center; gap: 14px; margin: 14px 0; flex-wrap: wrap; }
+.deckbar .link { display: inline-flex; align-items: center; gap: 4px; }
+.deckbar .link svg { width: 14px; height: 14px; }
+.hand { background: #fff; border: 1px solid var(--edge); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; position: sticky; bottom: 0; box-shadow: 0 -6px 18px #1b1d310d; }
+.hand.ok { border-color: #1f8a5b66; }
+.handrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+.handrow .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px 3px 10px; border-radius: 99px; background: var(--soft); color: var(--violet); font-weight: 600; font-size: 13px; }
+.handrow .chip svg { width: 13px; height: 13px; }
+.hand p { margin: 0; display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 1.5; }
+.hand p svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.hand .good { color: var(--ok); }
+.hand .badline { color: var(--bad); }
+.hand .noteline { color: var(--wait); }
+.landing { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 8px; }
+.landing p { color: var(--grey); }
+.landgames { display: flex; gap: 8px; flex-wrap: wrap; }
+.landgames .btn small { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.gamecard { display: flex; flex-direction: column; text-align: left; background: #fff; border: 1px solid var(--edge); border-radius: 14px; overflow: hidden; padding: 0; }
+.gamecard:hover { border-color: var(--accent); }
+.gamecard img, .gamecard .noimg { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #e9ebf2; display: block; }
+.gamecard .body { display: grid; gap: 6px; padding: 10px 12px 12px; }
+.gamecard b { font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.gamecard small { font-size: 12.5px; color: var(--grey); line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.gamecard .plays { display: flex; gap: 5px; flex-wrap: wrap; }
+.gamecard .plays i { font-style: normal; font-size: 11.5px; padding: 1px 7px; border-radius: 6px; background: var(--soft); color: var(--violet); }
+.startview { border-left: 1px solid #0003; }
+.startview.inline { height: 50vh; border-radius: 12px; overflow: hidden; margin: 6px 0 12px; scroll-margin-top: 8px; }
+.start.narrow .hand { position: static; box-shadow: none; }
+.handbar { position: sticky; bottom: 10px; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--edge); background: #fff; box-shadow: 0 6px 22px #1b1d3122; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.handbar span { display: flex; align-items: center; gap: 5px; font-size: 13px; white-space: nowrap; }
+.handbar svg { width: 15px; height: 15px; }
+.handbar.ok span { color: var(--ok); }
+.handbar.bad span { color: var(--bad); }
+.empty.dark { flex: 1; display: flex; align-items: center; justify-content: center; color: #9a9db0; font-size: 13px; padding: 20px; text-align: center; height: 100%; }
+.starthead .seg button[aria-selected='true'] { background: var(--soft); color: var(--violet); font-weight: 620; }

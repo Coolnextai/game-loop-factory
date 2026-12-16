@@ -41,7 +41,7 @@ test('the check catches the drifts it is there for', () => {
   assert.match(bad({ ...plan, items: items.map((it) => (it === shut ? { ...it, note: '' } : it)) }), /收起了，但 note 没写/);
   assert.match(bad({ ...plan, items: items.map((it) => (it === shut ? { ...it, wait: '用户试玩' } : it)) }), /收起了，就不再等用户/);
   // the route (docs/20 §1.1): an open item of the route's stage in no step, a step naming an item that is not there
-  const routed = plan.route.flatMap((r) => r.items)[0];
+  const routed = plan.route.flatMap((r) => r.items).find((id) => ['todo', 'doing'].includes(items.find((it) => it.id === id)?.status));
   assert.match(bad({ ...plan, items, route: plan.route.map((r) => ({ ...r, items: r.items.filter((x) => x !== routed) })) }), new RegExp(`${routed.replace('.', '\\.')} 不在路线的任何一步里`));
   assert.match(bad({ ...plan, items, route: [...plan.route, { step: 9, name: '别的', what: '别的', items: ['XX.1'] }] }), /第 9 步的 XX\.1 不存在/);
   // a finished item with no record of what it took

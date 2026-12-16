@@ -17,6 +17,9 @@ import { checkModifier } from './modifiers.js';
 // The part it is in a game (parts.js, SU.18): the things of a game, where they drop and who sells them.
 export const PART = {
   id: 'goods', name: '东西', group: 'world', pick: 'always', stage: 'look', components: ['item', 'loot', 'shop'], about: '物品和装备的数、掉落表、商人卖什么',
+  // what the shop turns into gold and back (design.js HANG sorts): any gameplay's goods, tools or relics are worth
+  // gold, so a gameplay that moves one fits one that moves gold (deck.js fitOf, SU.21)
+  trades: { with: 'gold', sorts: ['goods', 'tools', 'relics'], name: '商人' },
   // on its stage (stage.js): every item of the game laid on the ground, one of each
   show: { mine: () => false, extra: ({ items }) => items.map((i) => ({ kind: 'pickup', id: `item-${i.id}`, item: i.id, n: 1, at: [0, 0, 0] })) },
 };

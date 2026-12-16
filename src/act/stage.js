@@ -68,7 +68,7 @@ function ownOf(part, spec) {
 /** Where a piece reaches, built on its own: { x: [lo, hi], y, z } (null if it builds nothing to measure). */
 function boundsOf(p, ctx) {
   let L;
-  try { L = buildLevel({ pieces: [placed(p, [0, 0, 0], new Set())], foeKinds: ctx.foeKinds, items: ctx.items }); } catch { return null; }
+  try { L = buildLevel({ pieces: [placed(p, [0, 0, 0], new Set())], foeKinds: ctx.foeKinds, items: ctx.items, bodies: ctx.bodies }); } catch { return null; }
   const b = { x: [Infinity, -Infinity], y: [Infinity, -Infinity], z: [Infinity, -Infinity] };
   const add = (x, y, z) => { b.x[0] = Math.min(b.x[0], x); b.x[1] = Math.max(b.x[1], x); b.y[0] = Math.min(b.y[0], y); b.y[1] = Math.max(b.y[1], y); b.z[0] = Math.min(b.z[0], z); b.z[1] = Math.max(b.z[1], z); };
   for (const s of [...L.solids, ...L.ghosts]) {
@@ -125,6 +125,8 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   const ctx = {
     foeKinds: structuredClone(Object.assign({}, ...levels.map((s) => s.foeKinds || {}))),
     items: [...new Map(levels.flatMap((s) => s.items || []).map((i) => [i.id, i])).values()],
+    // the game's own bodies (bodies.js made: a snowball, a moth), so its foes are measured as they are
+    bodies: Object.assign({}, ...levels.map((s) => s.bodies || {})),
   };
   const show = part.show || {};
   // the part's things in every level of the game, one of each; what else of the levels it changes
@@ -193,7 +195,7 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
     name: `stage-${part.id}`, title: `展台：${part.name}`, about: part.about,
     spawn: [0, 0, -back], spawnYaw: 0, killY: -20, lit: true,
     foeKinds: ctx.foeKinds, items: ctx.items, loot: levels.flatMap((s) => s.loot || []), cards: camp.cards, sense: camp.sense,
-    bodies: camp.bodies, looks: camp.looks, tune: camp.tune, theme: camp.theme ? { ...camp.theme, weather: undefined } : undefined,
+    bodies: Object.keys(ctx.bodies).length ? ctx.bodies : camp.bodies, looks: camp.looks, tune: camp.tune, theme: camp.theme ? { ...camp.theme, weather: undefined } : undefined,
     ...moved, pieces, views,
     stage: { part: part.id, kind, live: !!show.live, routine: show.routine || null, hold: Object.values(moved).some((v) => v?.at === mid) ? mid : null },
   };

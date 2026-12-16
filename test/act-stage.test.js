@@ -22,9 +22,10 @@ const load = async (n) => read(`src/act/levels/${n}.json`);
 const levelsOf = async (g) => Promise.all([g.camp, ...Object.values(g.dungeons).filter(Boolean)].map((x) => resolveLevel(x, load)));
 const ranch = await gameOf('ranch', load);
 const harbor = await gameOf('harbor', load);
-const games = { ranch: await levelsOf(ranch), harbor: await levelsOf(harbor) };
+// 雪夜驿站 (SG.1): a game with bodies of its own (bodies.js made) and the 守线 gameplay
+const games = { ranch: await levelsOf(ranch), harbor: await levelsOf(harbor), snowpost: await levelsOf(await gameOf('snowpost', load)) };
 
-test('every part with a stage has one in both games that builds, or says why not; a part without one says where to look', () => {
+test('every part with a stage has one in every example game that builds, or says why not; a part without one says where to look', () => {
   for (const [name, levels] of Object.entries(games)) {
     let made = 0;
     for (const p of PARTS) {
@@ -40,7 +41,7 @@ test('every part with a stage has one in both games that builds, or says why not
         assert.ok(v && x.name, `${name} ${p.id}: ${x.name} has a view`);
       }
     }
-    assert.ok(made >= 10, `${name}: ${made} stages`);
+    assert.ok(made >= (name === 'snowpost' ? 6 : 10), `${name}: ${made} stages`);
   }
 });
 

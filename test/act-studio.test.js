@@ -29,6 +29,21 @@ test('studio: the games (the one made from data only first, then the sample), ev
   }
 });
 
+test('studio: the start screen\'s gameplay cards come from the modules and each has somewhere it is played', () => {
+  const ids = d.deck.cards.map((c) => c.id);
+  assert.ok(ids.length >= 5, 'cards');
+  for (const c of d.deck.cards) {
+    assert.ok(c.play, `${c.name}: nowhere to play it`);
+    const p = d.projects.find((x) => x.play === c.play.url);
+    assert.ok(p, `${c.name}: plays in a project the studio has`);
+    if (c.play.kind === 'game') assert.ok(p.parts.some((x) => x.id === c.id && x.state !== 'none' && x.state !== 'off'), `${c.name}: the game it opens has it`);
+    for (const g of c.games) assert.ok(d.projects.some((x) => x.id === g && x.kind === 'game'), g);
+    for (const f of c.fits) assert.ok(ids.includes(f), `${c.name}: fits ${f}`);
+  }
+  assert.ok(d.deck.trades.length >= 1, 'the shop says what it trades');
+  assert.ok(d.deck.cards.find((c) => c.id === 'catch').games.includes('ranch'), 'the ranch catches');
+});
+
 test('studio: the numbers are the checks\' own: the skeleton, the checkup, where things come from', () => {
   const h = d.projects.find((p) => p.id === 'harbor');
   assert.equal(h.skeleton.loops.length, 3);

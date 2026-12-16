@@ -116,6 +116,8 @@ export const MOD = {
   // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
   hang: {
     loop: 'run', line: 'cards', moves: ['cards'], choice: '这一回带哪张卡：换一种打法', cost: '一次只能挑一张；这一回过完就清空',
+    // the verbs its cards make stronger, read from what the base's cards change (a game's own cards say theirs: content)
+    grows: [...new Set(CARDS.flatMap((c) => verbsOf(c)))],
     // its content (SC.14): the cards its altars in a level offer, each with the verbs it makes stronger (read from what it changes)
     content: (spec) => {
       const pool = new Map([...CARDS, ...(spec.cards || [])].map((c) => [c.id, c]));

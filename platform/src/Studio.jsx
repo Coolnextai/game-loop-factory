@@ -18,6 +18,7 @@ import { canFinish, PartsPanel, Viewport } from './Make.jsx';
 import { Btn, IconBtn, Logo } from './ui.jsx';
 import { keyStore, useChat } from './useChat.js';
 import { ENTRIES } from './entries.js';
+import { StartPage } from './Start.jsx';
 
 const DEV = [
   { id: 'canvas', name: '制作过程' },
@@ -28,12 +29,13 @@ const DEV = [
 // the old page names in a link passed on before SU.23
 const OLD = { canvas: 'canvas', skeleton: 'skeleton', base: 'base' };
 
-// where the studio is, in the address: ?p=<game>&part=<part>&view=<place>&dev=<tab>&cmp=1 (a link to it can be passed on)
+// where the studio is, in the address: ?p=<game>&part=<part>&view=<place>&dev=<tab>&cmp=1 (a link to it can be passed on);
+// no game: the first screen, where a game starts (SU.21: gameplay cards, or an example game)
 const readQuery = () => {
   const q = new URLSearchParams(location.search);
   const page = q.get('page');
   return {
-    p: q.get('p') || ENTRIES[0].id,
+    p: q.get('p') || '',
     part: q.get('part') || '',
     view: q.get('view') || '',
     dev: DEV.some((x) => x.id === q.get('dev')) ? q.get('dev') : OLD[page] || '',
@@ -42,7 +44,7 @@ const readQuery = () => {
 };
 const writeQuery = (s) => {
   const q = new URLSearchParams();
-  if (s.p !== ENTRIES[0].id) q.set('p', s.p);
+  if (s.p) q.set('p', s.p);
   if (s.part) q.set('part', s.part);
   if (s.view) q.set('view', s.view);
   if (s.dev) q.set('dev', s.dev);
@@ -68,7 +70,8 @@ export function Studio() {
   const input = useRef(null);
   useEffect(() => { fetch('studio/data.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setData).catch((e) => setFailed(String(e))); }, []);
   useEffect(() => writeQuery(state), [state]);
-  const built = useMemo(() => data?.projects.find((x) => x.id === state.p) || data?.projects[0], [data, state.p]);
+  const built = useMemo(() => data?.projects.find((x) => x.id === state.p) || data?.projects.find((x) => x.id === ENTRIES[0].id), [data, state.p]);
+  const starting = !state.p && !state.dev;
   // the game as the chat changed it (SU.2): worked out again by the same checks; else as built
   const chat = useChat(built);
   const p = useMemo(() => (built && chat.live ? { ...chat.live, img: built.img, talked: chat.history.map((h) => h.text) } : built), [built, chat.live, chat.history]);
@@ -95,7 +98,8 @@ export function Studio() {
   const parts = <PartsPanel p={p} d={d} chat={chat} sel={state.part} pick={choose} compare={compare} />;
   const rail = <Rail p={p} chat={chat} input={input} compare={compare} wide={wide} />;
   let body;
-  if (state.cmp) body = <main className="main"><ComparePage p={p} rev={chat.rev} wide={wide} back={() => set({ cmp: false })} /></main>;
+  if (starting) body = <StartPage data={data} wide={wide} open={pick} />;
+  else if (state.cmp) body = <main className="main"><ComparePage p={p} rev={chat.rev} wide={wide} back={() => set({ cmp: false })} /></main>;
   else if (state.dev) body = <DevPage p={p} d={d} chat={chat} tab={state.dev} setTab={(dev) => set({ dev })} at={at} blocks={blocksFor(p, { go, playAt: (v) => { set({ dev: '', part: '', view: v || '' }); }, view: state.view, setView: (v) => set({ view: v }), ask, show: (...w) => setDetail(w) })} state={state} set={set} showDetail={setDetail} />;
   else if (wide) body = <div className="make">{rail}{view}{parts}</div>;
   else body = (
@@ -114,12 +118,12 @@ export function Studio() {
         <div className="brand">
           <a className="logo" href="./" aria-label="玩法工坊"><Logo /><b>玩法工坊</b></a>
           <span className="sep" />
-          <ProjectMenu projects={data.projects} p={p} pick={pick} />
+          <ProjectMenu projects={data.projects} p={starting ? null : p} pick={pick} start={() => set({ p: '', dev: '', part: '', view: '', cmp: false })} />
         </div>
         <div className="tools">
-          {changed && !state.cmp && <button type="button" className="btn" onClick={compare}><Columns2 /><span>{wide ? '和改之前比' : '比'}</span></button>}
-          <button type="button" className="devlink" aria-pressed={!!state.dev} onClick={() => set({ dev: state.dev ? '' : 'canvas', cmp: false })} title="制作过程、策划骨架、底座清单、AI 读到的说明：给开发者看的，做游戏用不到"><Boxes /><span>{state.dev ? '回到游戏' : '给开发者'}</span></button>
-          {wide && <a className="btn dark" href={p.play} target="_blank" rel="noreferrer"><Play /><span>新窗口玩</span></a>}
+          {changed && !state.cmp && !starting && <button type="button" className="btn" onClick={compare}><Columns2 /><span>{wide ? '和改之前比' : '比'}</span></button>}
+          {!starting && <button type="button" className="devlink" aria-pressed={!!state.dev} onClick={() => set({ dev: state.dev ? '' : 'canvas', cmp: false })} title="制作过程、策划骨架、底座清单、AI 读到的说明：给开发者看的，做游戏用不到"><Boxes /><span>{state.dev ? '回到游戏' : '给开发者'}</span></button>}
+          {wide && !starting && <a className="btn dark" href={p.play} target="_blank" rel="noreferrer"><Play /><span>新窗口玩</span></a>}
         </div>
       </header>
       <div className="body">{body}</div>
@@ -166,7 +170,7 @@ function DevPage({ p, d, chat, tab, setTab, at, blocks, state, set, showDetail }
   );
 }
 
-function ProjectMenu({ projects, p, pick }) {
+function ProjectMenu({ projects, p, pick, start }) {
   const [open, set] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -179,14 +183,17 @@ function ProjectMenu({ projects, p, pick }) {
   const groups = [['游戏', projects.filter((x) => x.kind === 'game')], ['给开发者', projects.filter((x) => x.kind === 'base')]];
   return (
     <div className="projmenu" ref={ref}>
-      <button type="button" className="proj" aria-expanded={open} onClick={() => set(!open)}><b>{p.name}</b><ChevronDown /></button>
+      <button type="button" className="proj" aria-expanded={open} onClick={() => set(!open)}><b>{p ? p.name : '新游戏'}</b><ChevronDown /></button>
       {open && (
         <div className="menu" role="menu">
+          <div>
+            <button type="button" role="menuitem" aria-current={!p} onClick={() => { start(); set(false); }}><span>做一个新游戏：先挑玩法</span></button>
+          </div>
           {groups.map(([name, xs]) => xs.length > 0 && (
             <div key={name}>
               <h4>{name}</h4>
               {xs.map((x) => (
-                <button type="button" role="menuitem" key={x.id} aria-current={x.id === p.id} onClick={() => { pick(x.id); set(false); }}>
+                <button type="button" role="menuitem" key={x.id} aria-current={x.id === p?.id} onClick={() => { pick(x.id); set(false); }}>
                   <span>{x.name}</span>
                   {x.kind === 'game' && <em className={`tag${x.tag === '一句话加的' ? ' add' : ''}`}>{x.tag}</em>}
                 </button>
