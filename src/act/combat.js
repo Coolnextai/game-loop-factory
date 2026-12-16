@@ -1248,7 +1248,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     bodyOf: (f) => ({ radius: f.ch.T.radius, height: f.ch.T.height, stepUp: f.ch.T.stepUp ?? 0.35, maxSlope: f.ch.T.maxSlope ?? 46 }),
   });
   cb.order = behave.order;
-  cb.nav = navHub;
+  cb.nav = navHub; cb.phys = phys; // (what puts things down asks them: place.js)
 
   // ------------------------------------------------------------ arrows
 

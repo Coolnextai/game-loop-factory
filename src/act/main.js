@@ -45,7 +45,7 @@ import { createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
 import { actionFor, available, holds, createPress } from './actions.js';
-import { createModeState, createTopView, targetsOf, nearestTarget, modeWords } from './modes.js';
+import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
 
 const DT = 1 / 60;
 const params = new URLSearchParams(location.search);
@@ -454,12 +454,14 @@ function frame(now) {
     // under the mouse; with a gamepad (no pointer) the middle of the screen: the stick pans it over a place, F there
     const at = ptr.hover && input.device !== 'pad' ? ptr.hover : input.device === 'pad' ? [innerWidth / 2, innerHeight / 2] : null;
     const g = at && !waiting() ? groundAt(at[0], at[1]) : null;
-    hoverT = g ? nearestTarget(ts, g, reach) : null;
+    // a place there, else the ground itself where things go anywhere (place.js): its word says why not, when not
+    const under = (p) => (p ? nearestTarget(ts, p, reach) || groundTargetOf(mods, p) : null);
+    hoverT = under(g);
     for (const [x, y] of waiting() ? [] : ptr.taps) {
-      const at = groundAt(x, y); const t = at ? nearestTarget(ts, at, reach) : null;
-      if (t) pendingPoint = t; else hud.notify('这里没有能摆、能建的地方', 'toast');
+      const t = under(groundAt(x, y));
+      if (t && t.ok !== false) pendingPoint = t; else hud.notify(t?.word || '这里没有能摆、能建的地方', 'toast');
     }
-    if (inp.talkPressed && hoverT) pendingPoint = hoverT;
+    if (inp.talkPressed && hoverT) { if (hoverT.ok !== false) pendingPoint = hoverT; else hud.notify(hoverT.word, 'toast'); }
     inp.talkPressed = false;
   }
   // edges of held buttons go to exactly one physics step

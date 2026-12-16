@@ -57,8 +57,10 @@ test('the snow post from above: the hero waits, a post pointed at opens the choi
   assert.equal(sc.world.state.wallet.gold, gold0 - 20);
   assert.ok(line.readout().put.some((b) => b.id === 'east-gate-brazier'));
   assert.equal(targetsOf(sc.mods).find((x) => x.id === 'east-gate').word, '火盆');
-  // pointed at again: it says what stands there
-  assert.ok(said(run(sc, 1 / 60, () => ({ point: t }))).some((x) => x.includes('已经有火盆')));
+  // pointed at again: what stands there, and what can be done with it (made better, taken away: place.js)
+  run(sc, 1 / 60, () => ({ point: t }));
+  assert.match(line.choice().title, /火盆（1 级/); assert.ok(line.choice().options.some((o) => o.name.startsWith('拆掉')));
+  line.cancel();
   // back in the body: where he was, as he was, and he walks again
   run(sc, 0.1, () => ({ mode: false })); run(sc, 0.1, () => ({ mode: true }));
   assert.equal(sc.modes.now.id, 'body');

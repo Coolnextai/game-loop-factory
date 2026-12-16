@@ -140,5 +140,9 @@ test('F at a post opens the choice; picking pays and puts it; too poor: said, no
   assert.equal(sc.world.state.wallet.gold, 5);
   assert.deepEqual(L.readout().put.map((b) => b.kind), ['fire']);
   run(sc, 0.1); run(sc, 0.2, () => ({ talk: true }));
-  assert.equal(L.choice(), null, 'taken: no choice');
+  // taken: what can be done with what stands there (place.js): no upgrade written, so only taken away, half back
+  assert.match(L.choice().title, /火堆（1 级/);
+  assert.deepEqual(L.choice().options.map((o) => o.name), ['拆掉　退 10 金']);
+  L.choose(0);
+  assert.equal(sc.world.state.wallet.gold, 15); assert.deepEqual(L.readout().put, []);
 });

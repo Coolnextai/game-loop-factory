@@ -28,8 +28,8 @@ export const MODES = [
       { do: 'pan', name: '挪镜头', key: 'WASD / 拖动', touch: '拖动' },
       { do: 'zoom', name: '拉远拉近', key: '滚轮', touch: '双指' },
     ],
-    // there is something to point at from above
-    uses: (mods) => mods.some((m) => m.targets && m.targets().length),
+    // there is something to point at from above (places, or ground where things go anywhere)
+    uses: (mods) => mods.some((m) => (m.targets && m.targets().length) || m.ground),
   },
 ];
 export const modeOf = (id) => MODES.find((m) => m.id === id) || null;
@@ -78,9 +78,19 @@ export function nearestTarget(targets, at, reach) {
   return best;
 }
 
-/** Points at a place: the module that has it does what F at it does. Returns what it said, or null. */
+/**
+ * The ground under the pointer, for a module that lets things go anywhere (MOD.ground(at): place.js's where and
+ * whether): { mod, id: 'ground', ground: true, at (where it would stand), ok, word (what pointing does, or why not) }.
+ */
+export function groundTargetOf(mods, at) {
+  for (const m of mods) { const g = m.ground?.(at); if (g) return { ...g, mod: m.id, id: 'ground', ground: true, name: '空地' }; }
+  return null;
+}
+
+/** Points at a place (or a piece of ground): the module that has it does what F at it does. Returns what it said, or null. */
 export function pointAt(mods, t) {
   const m = mods.find((x) => x.id === t?.mod);
+  if (t?.ground) return m?.pointGround ? m.pointGround(t.at) : null;
   return m?.point ? m.point(t.id) : null;
 }
 

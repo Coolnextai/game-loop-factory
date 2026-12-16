@@ -5,7 +5,8 @@
 // rule reads a property, not a kind:
 //   - any foe given a way (a piece's lane) walks it to the kept thing once it is up, and turns on the hero
 //     only when the hero is close (turn m); at the end it gnaws the kept thing (its gnaw per second)
-//   - any thing put that blocks stops every foe that walks (not one that flies) and is gnawed by it
+//   - any thing put that blocks stops every foe that walks (not one that flies) and is gnawed by it; one that blocks
+//     by being walked round (way: 'around') is on the map instead, and they go round it
 //   - any thing put that shoots looses at the nearest foe up within its reach, every so often; a foe with a
 //     shield (combat.js) stops what comes at its front, so where a thing stands matters
 //   - any thing put with fire is a fire (react.js, SB.1): the reaction table burns what fears fire near it and
@@ -16,13 +17,17 @@
 //     thing, a thing put, the hero) and hits it as hard as it is big
 //   - any foe with worth pays it when the hero or a thing put brings it down (not when it bursts itself)
 //   - the kept thing's health gone: the night is lost and played again from its start, with the gold it began with
-//   level.line: { guard: { name, at: [x, z], hp, r?, parts? }, lanes: [{ id, path: [[x, z], ...] }],
-//                 builds: [{ id, name, cost, hp, parts?, shoots?: { r, every, dmg }, fire?: { r, dps, lure? }, blocks?: r }],
-//                 lose?: text }
+//   - things are put, made better and taken away by place.js (SB.4): on the posts, or anywhere when the line
+//     says free; one that is walked round (way: 'around') may not cut a lane from its start to the kept thing
+//   level.line: { guard: { name, at: [x, z], hp, r?, parts? }, lanes: [{ id, name?, path: [[x, z], ...] }],
+//                 builds: [{ id, name, cost, hp, parts?, shoots?: { r, every, dmg }, fire?: { r, dps, lure? }, blocks?: r,
+//                            way?, foot?, upgrades?: [{ cost, name?, ...changes }] }  (place.js)],
+//                 free?: things go anywhere too (snapped), lose?: text }
 //   { kind: 'post', id, at, name? }   a place to put a thing on: F there picks what (the game waits)
 //   foe kind: { flies?, seeks?: 'fire', fears?: 'fire', grows?: per m, growMax?, bursts?: dmg, gnaw?: per s, worth? }
 import { test as holds } from '../rules.js';
 import { createReact } from '../react.js';
+import { createPlacer, checkPlaceable } from '../place.js';
 
 export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, growMax: 2.2, burstR: 1.2, lose: '守的东西没了。这一夜重来' };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -35,10 +40,10 @@ export function checkLine(line, posts = []) {
   if (!line.lanes?.length) bad.push('至少要有一条路');
   for (const l of line.lanes || []) if (!(l.path?.length >= 1)) bad.push(`路 ${l.id} 要写经过哪些点`);
   for (const b of line.builds || []) {
-    if (!b.id || !b.name || !(b.cost > 0) || !(b.hp > 0)) bad.push(`能摆的东西 ${b.id || '?'} 要写名字、价钱、血`);
+    bad.push(...checkPlaceable(b, '能摆的东西 '));
     if (!PROPS.some((k) => b[k])) bad.push(`${b.name || b.id}：会射（shoots）、带火（fire）、挡路（blocks）至少要有一样`);
   }
-  if ((line.builds || []).length && !posts.length) bad.push('有能摆的东西，但没有布防位（kind: post）');
+  if ((line.builds || []).length && !posts.length && !line.free) bad.push('有能摆的东西，但没有布防位（kind: post），也没写随处能摆（free）');
   return bad;
 }
 
@@ -52,13 +57,24 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const guard = { ...L.guard, at: [L.guard.at[0], gy(L.guard.at[0], L.guard.at[1]), L.guard.at[1]], hp: L.guard.hp, hpMax: L.guard.hp, hitT: 0 };
   const lanes = new Map((L.lanes || []).map((l) => [l.id, l]));
   const builds = new Map((L.builds || []).map((b) => [b.id, b]));
-  const posts = level.spots.filter((s) => s.kind === 'post').map((p) => ({ ...p, put: null }));
+  const posts = level.spots.filter((s) => s.kind === 'post');
   const events = [];
   const gold0 = world ? world.state.wallet.gold : 0;
-  let lost = null; let picking = null; // the post whose choice is open
+  let lost = null; let picking = null; // the place whose choice is open ({ place } or { thing })
   const C = combat;
   const up = (f) => !f.dormant && f.hp > 0 && f.act?.kind !== 'down';
-  const put = () => posts.filter((p) => p.put && p.put.hp > 0).map((p) => p.put);
+  // what is put, and where (place.js): the posts, and anywhere when the line is free; the lanes are the ways kept open
+  const body = { radius: hero.T.radius, height: hero.T.height, stepUp: hero.T.stepUp ?? 0.35, maxSlope: hero.T.maxSlope ?? 46 };
+  const purse = {
+    gold: () => world?.state.wallet.gold ?? 0,
+    spend: (g, on) => { if (!world) return; world.state.wallet.gold -= g; world.emit('spent', { gold: g, on }); },
+    earn: (g, on) => { if (!world) return; world.state.wallet.gold += g; world.emit('earned', { gold: g, by: on }); },
+  };
+  const placer = createPlacer({
+    map: C.nav ? C.nav.for(body) : null, hub: C.nav || null, phys: C.phys || null, purse, spots: posts, free: !!L.free,
+    routes: () => (L.lanes || []).filter((l) => l.path?.length).map((l) => ({ from: [l.path[0][0], gy(l.path[0][0], l.path[0][1]), l.path[0][1]], to: guard.at, name: l.name || null })),
+  });
+  const put = () => [...placer.things.values()].filter((t) => t.hp > 0);
 
   // the foes with a way: they walk it (combat.js foeThink asks f.steer first)
   const walkers = [];
@@ -74,7 +90,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
 
   function blockerAhead(f) {
     if (react.has(f, 'flies')) return null;
-    for (const b of put()) if (b.def.blocks && hyp(b.at[0] - f.ch.feet[0], b.at[2] - f.ch.feet[2]) < b.def.blocks + 0.4) return b;
+    for (const b of put()) if (b.def.blocks && b.def.way !== 'around' && hyp(b.at[0] - f.ch.feet[0], b.at[2] - f.ch.feet[2]) < b.def.blocks + 0.4) return b; // (one walked round is on the map: place.js)
     return null;
   }
 
@@ -107,7 +123,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const hurtThing = (t, dmg, by) => {
     t.hp = Math.max(0, t.hp - dmg); t.hitT = 0.2;
     if (t === guard) { if (t.hp <= 0 && !lost) lose(); return; }
-    if (t.hp <= 0) { events.push({ type: 'broken', id: t.id, text: `${t.def.name}被${by}毁了` }); t.fire?.off(); const p = posts.find((pp) => pp.put === t); if (p) p.put = null; }
+    if (t.hp <= 0) { events.push({ type: 'broken', id: t.id, text: `${t.def.name}被${by}毁了` }); t.fire?.off(); placer.drop(t.id); }
   };
 
   function lose() {
@@ -172,10 +188,25 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     for (const p of posts) { const d = hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]); if (d < d0) { d0 = d; best = p; } }
     return best;
   };
-  const wallet = () => world?.state.wallet.gold ?? 0;
-  // F at a post, or the post pointed at from above (modes.js): an empty one opens the choice; one with a thing says so
-  const open = (p) => { if (p && !p.put) picking = p; else if (p?.put) events.push({ type: 'busy', text: `这里已经有${p.put.def.name}了` }); };
+  const wallet = () => purse.gold();
+  const placeOf = (p) => ({ at: [...p.at], spot: p.id, name: p.name || '布防位' });
+  // F at a post, a post or a piece of ground pointed at from above (modes.js): an empty place opens what to put; a
+  // thing there opens what can be done with it (made better, taken away)
+  const open = (place) => {
+    if (!place) return;
+    const t = place.spot ? placer.onSpot(place.spot) : null;
+    picking = t ? { thing: t } : { place };
+  };
   const offer = () => [...builds.values()].filter((b) => !b.when || holds(b.when, { world }));
+  const lightUp = (t) => { t.fire?.off(); t.fire = t.def.fire ? react.source({ id: t.id, on: 'fire', at: t.at, r: t.def.fire.r, far: t.def.fire.lure || t.def.fire.r * 3, dps: t.def.fire.dps, by: t.id }) : null; };
+  function putAt(place, b) {
+    const r = placer.put(b, place);
+    if (!r.ok) { events.push({ type: r.why[0]?.includes('金') ? 'poor' : 'cannot', text: r.why[0] }); return null; }
+    const t = Object.assign(r.thing, { cool: 0, hitT: 0, aim: 0, shot: null, shotT: 0 });
+    lightUp(t); // a thing with fire is a fire on the reaction table for as long as it stands
+    events.push({ type: 'put', id: t.id, text: `摆好了${b.name}` });
+    return t;
+  }
 
   return {
     events,
@@ -191,45 +222,77 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       for (const f of walkers) stepWalker(f, dt);
       for (const b of put()) stepBuild(b, dt);
       if (own) react.step(dt);
-      if (intent.talkPressed && !picking) open(nearPost());
+      if (intent.talkPressed && !picking) { const p = nearPost(); if (p) open(placeOf(p)); }
     },
-    /** The posts, to be pointed at from above (modes.js): an empty one says what pointing does. */
-    targets() { return lost ? [] : posts.map((p) => ({ id: p.id, at: p.at, name: p.name || '布防位', word: p.put ? p.put.def.name : '布防' })); },
-    /** Pointed at from above: what F at it does (the choice of what to put opens). */
-    point(id) { if (!lost && !picking) open(posts.find((p) => p.id === id)); },
+    /** The posts and the things put anywhere, to be pointed at from above (modes.js): each says what pointing does. */
+    targets() {
+      if (lost) return [];
+      const out = posts.map((p) => { const t = placer.onSpot(p.id); return { id: p.id, at: p.at, name: p.name || '布防位', word: t ? t.def.name : '布防' }; });
+      for (const t of placer.things.values()) if (!t.spot) out.push({ id: t.id, at: t.at, name: t.def.name, word: t.def.name });
+      return out;
+    },
+    /** Pointed at from above: what F at it does (what to put, or what to do with the thing there). */
+    point(id) {
+      if (lost || picking) return;
+      const p = posts.find((q) => q.id === id); if (p) return open(placeOf(p));
+      const t = placer.things.get(id); if (t) picking = { thing: t };
+    },
+    // where things go anywhere (line.free): the ground itself is pointed at too (modes.js groundTargetOf)
+    ...(L.free ? {
+      /** A piece of ground under the pointer, from above: where a thing would stand, and can one (why not). */
+      ground(at) {
+        if (lost) return null;
+        const place = placer.whereFor(at, 0);
+        const c = placer.can({ name: '', cost: 0 }, place, { pay: false });
+        return { at: place?.at || at, ok: c.ok, word: c.ok ? '在这里摆' : c.why[0] };
+      },
+      /** That ground pointed at: what to put there opens. */
+      pointGround(at) { if (!lost && !picking) { const place = placer.whereFor(at, 0); if (place) open(place); } },
+    } : {}),
     /** A choice open (the game waits): { title, options: [{ name, text }] } or null (main.js, hud.js). */
     choice() {
       if (!picking) return null;
-      return { title: `${picking.name || '布防位'}：摆什么（有 ${wallet()} 金）`, options: offer().map((b) => ({ name: `${b.name}　${b.cost} 金`, text: b.about || '' })), skip: '先不摆' };
+      if (picking.thing) {
+        const t = picking.thing;
+        return { title: `${t.def.name}（${t.lv + 1} 级，血 ${Math.ceil(t.hp)}/${t.hpMax}）：做什么（有 ${wallet()} 金）`,
+          options: placer.menu(t.id).map((o) => ({ name: o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　退 ${o.back} 金`, text: o.do === 'upgrade' ? (placer.nextOf(t).about || '') : '' })), skip: '先不动' };
+      }
+      return { title: `${picking.place.name}：摆什么（有 ${wallet()} 金）`, options: offer().map((b) => ({ name: `${b.name}　${b.cost} 金`, text: b.about || '' })), skip: '先不摆' };
     },
     choose(i) {
-      const p = picking; const b = offer()[i]; if (!p || !b) return;
-      if (wallet() < b.cost) { events.push({ type: 'poor', text: `${b.name}要 ${b.cost} 金，还差 ${b.cost - wallet()} 金` }); picking = null; return; }
-      world.state.wallet.gold -= b.cost;
-      p.put = { id: `${p.id}-${b.id}`, def: b, at: [...p.at], hp: b.hp, hpMax: b.hp, cool: 0, hitT: 0, aim: 0, shot: null, shotT: 0 };
-      // a thing with fire is a fire on the reaction table for as long as it stands
-      if (b.fire) p.put.fire = react.source({ id: p.put.id, on: 'fire', at: p.put.at, r: b.fire.r, far: b.fire.lure || b.fire.r * 3, dps: b.fire.dps, by: p.put.id });
-      world.emit('spent', { gold: b.cost, on: b.id });
-      events.push({ type: 'put', id: p.put.id, text: `摆好了${b.name}` });
-      picking = null;
+      const pk = picking; picking = null; if (!pk) return;
+      if (pk.thing) {
+        const t = pk.thing; const o = placer.menu(t.id)[i]; if (!o) return;
+        if (o.do === 'upgrade') {
+          const r = placer.upgrade(t.id);
+          if (!r.ok) { events.push({ type: 'poor', text: r.why[0] }); return; }
+          lightUp(t); events.push({ type: 'upgraded', id: t.id, text: `${t.def.name}升到 ${t.lv + 1} 级` });
+        } else { t.fire?.off(); const back = placer.remove(t.id); events.push({ type: 'removed', id: t.id, text: `拆了${t.def.name}，退回 ${back} 金` }); }
+        return;
+      }
+      const b = offer()[i]; if (b) putAt(pk.place, b);
     },
     cancel() { picking = null; },
     /** Put a thing on a post at once (the tests, the headless player): true when it stood. */
-    build(postId, buildId) { picking = posts.find((p) => p.id === postId) || null; const i = offer().findIndex((b) => b.id === buildId); this.choose(i); return !!posts.find((p) => p.id === postId)?.put; },
+    build(postId, buildId) { const p = posts.find((q) => q.id === postId); const b = builds.get(buildId); return !!(p && b && putAt(placeOf(p), b)); },
+    /** Put a thing on a piece of ground at once (free lines): the thing, or null (what was wrong is in events). */
+    buildAt(at, buildId) { const b = builds.get(buildId); const place = placer.whereFor(at, 0); return b && place ? putAt(place, b) : null; },
+    /** Make a thing better, take it away (the tests, the headless player). */
+    upgrade(id) { const t = placer.things.get(id); if (!t) return false; picking = { thing: t }; this.choose(placer.menu(id).findIndex((o) => o.do === 'upgrade')); return true; },
+    remove(id) { const t = placer.things.get(id); if (!t) return false; picking = { thing: t }; this.choose(placer.menu(id).findIndex((o) => o.do === 'remove')); return true; },
+    placer,
     reach() { const p = nearPost(); return p ? hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) : Infinity; },
-    act() { const p = nearPost(); return p && !p.put ? '布防' : '看看'; },
+    act() { const p = nearPost(); return p && !placer.onSpot(p.id) ? '布防' : '看看'; },
     spot() { const p = nearPost(); return p ? { at: p.at, h: 1.2 } : null; },
     next() { return lost; },
     reset() {},
     shapes() {
       const out = [{ id: 'guard', type: 'parts', at: guard.at, parts: guard.parts || DEFAULT_GUARD, hp: guard.hp, hpMax: guard.hpMax, hit: guard.hitT > 0, lit: true }];
-      for (const p of posts) {
-        if (!p.put) out.push({ id: `post:${p.id}`, type: 'post', at: p.at });
-        else out.push({ id: p.put.id, type: 'parts', at: p.put.at, parts: p.put.def.parts || DEFAULT_PUT[PROPS.find((k) => p.put.def[k])], hp: p.put.hp, hpMax: p.put.hpMax, hit: p.put.hitT > 0, aim: p.put.aim, lit: !!p.put.def.fire, shot: p.put.shotT > 0 ? p.put.shot : null });
-      }
+      for (const p of posts) if (!placer.onSpot(p.id)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at });
+      for (const t of put()) out.push({ id: t.id, type: 'parts', at: t.at, parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire, shot: t.shotT > 0 ? t.shot : null });
       return out;
     },
-    readout() { return { guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.def.id, hp: b.hp })), lost: !!lost, picking: picking?.id || null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
+    readout() { return { guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.base.id, lv: b.lv, hp: b.hp, at: b.at })), lost: !!lost, picking: picking ? (picking.thing?.id || picking.place.spot || 'ground') : null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
     text() { return lost ? '' : `${guard.name}：${Math.ceil(guard.hp)}/${guard.hpMax}`; },
     // the thing kept, on the player's status line: red when it is near out
     chips() { return lost ? [] : [{ id: 'guard', text: `${guard.name} ${Math.ceil(guard.hp)}/${guard.hpMax}`, tone: guard.hp < guard.hpMax * 0.35 ? 'alert' : guard.hp < guard.hpMax * 0.7 ? 'warn' : null }]; },
