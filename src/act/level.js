@@ -223,7 +223,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       // wakes it (combat.js); watch: on guard (stealth: sight cones, suspicion, alarms), at night by default
       out.foes.push({ id: p.id, type: swapType(p.type), at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
-        ...(p.wave ? { wave: p.wave } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}), ...(p.behave ? { behave: p.behave } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
+        ...(p.wave ? { wave: p.wave } : {}), ...(p.boss ? { boss: true } : {}), ...(p.from ? { from: p.from } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}), ...(p.behave ? { behave: p.behave } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
     } else if (SPOT_KINDS.has(p.kind)) {

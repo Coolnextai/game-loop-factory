@@ -165,7 +165,7 @@ function goTo(id) {
 // home: the level as it starts, mechanisms too (doors shut, keys and crates back)
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); world.reset(); fresh(level.spawn, level.spawnYaw, true); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 // other levels in the menu, by reloading the page on them: the camp (a camp and its dungeons, W2.12)
-const levels = [{ id: 'ranch', name: '山谷牧场' }, { id: 'snowpost', name: '雪夜驿站（第一人称守线）' }, { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
+const levels = [{ id: 'ranch', name: '山谷牧场' }, { id: 'snowpost', name: '雪夜驿站（第一人称守线）' }, { id: 'oasis', name: '沙泉守卫（塔防）' }, { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
 const openLevel = (id) => leave(`level=${id}`);
 const saver = createSaver({ store: staged ? null : store, game, world });
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall

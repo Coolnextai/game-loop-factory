@@ -17,7 +17,8 @@
 // Pure rules over what the caller hands in (the map, the physics, the purse, the ways): no three.js, no DOM.
 //
 // A thing that can be put (a module's data, e.g. level.line.builds):
-//   { id, name, cost, hp, foot?: m (its ground's radius; else its blocks, else PLACE.foot), way?: 'chew' | 'around',
+//   { id, name, cost, hp, foot?: m (its ground's radius; else its blocks, else PLACE.foot), way?: 'chew' | 'around' (whoever
+//     makes the game picks, as fits it; the model too when it makes one: user 12-16 "生成时随机合理即可"; else chew),
 //     upgrades?: [{ cost, name?, ...what changes (hp, shoots, fire, blocks...) }], about?, when? }
 
 export const PLACE = {

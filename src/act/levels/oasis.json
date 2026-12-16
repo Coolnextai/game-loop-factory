@@ -1,0 +1,1216 @@
+{
+ "name": "oasis",
+ "title": "沙泉守卫",
+ "camp": true,
+ "chat": "model",
+ "keep": true,
+ "about": "沙漠里一口泉眼：沙蝎和沙匪沿两条沙沟冲过来抢水。开打前从上面看着随处摆弩塔、沙袋墙、火油罐；开打了下场去打；也可以先潜到东边沙沟口的沙匪营地，偷袭守营的换钱。最后一波是蝎王。",
+ "plays": [
+  "td"
+ ],
+ "spawn": [
+  0,
+  0,
+  -20
+ ],
+ "spawnYaw": 0,
+ "spawnGround": true,
+ "killY": -20,
+ "theme": {
+  "sky": "#e9c58f",
+  "tint": "#f3dcb4",
+  "colors": {
+   "grass": "#e2c48e",
+   "low": "#d8b37a",
+   "sand": "#e6cc9a",
+   "rock": "#a8865a",
+   "path": "#cfa86e"
+  }
+ },
+ "start": {
+  "gold": 70,
+  "equip": {
+   "weapon": "scimitar"
+  }
+ },
+ "items": [
+  {
+   "id": "scimitar",
+   "name": "守泉弯刀",
+   "kind": "gear",
+   "slot": "weapon",
+   "value": 20,
+   "fight": {
+    "weapon": "cutlass"
+   }
+  }
+ ],
+ "bodies": {
+  "scorpion": {
+   "name": "沙蝎",
+   "frame": "made",
+   "move": "scuttle",
+   "collider": {
+    "radius": 0.5,
+    "height": 0.8,
+    "crouch": 0.8
+   },
+   "parts": [
+    {
+     "shape": "box",
+     "size": [
+      1,
+      0.35,
+      0.75
+     ],
+     "at": [
+      0,
+      0.45,
+      0
+     ],
+     "color": "#b07a3c"
+    },
+    {
+     "shape": "box",
+     "size": [
+      1.25,
+      0.28,
+      0.95
+     ],
+     "at": [
+      0,
+      0.72,
+      -0.08
+     ],
+     "color": "#c98f4a"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.28,
+      0.22,
+      0.4
+     ],
+     "at": [
+      0.48,
+      0.46,
+      0.5
+     ],
+     "color": "#8a5a2a"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.28,
+      0.22,
+      0.4
+     ],
+     "at": [
+      -0.48,
+      0.46,
+      0.5
+     ],
+     "color": "#8a5a2a"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.06,
+      0.2
+     ],
+     "at": [
+      0.15,
+      0.72,
+      0.38
+     ],
+     "color": "#1b2027"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.06,
+      0.2
+     ],
+     "at": [
+      -0.15,
+      0.72,
+      0.38
+     ],
+     "color": "#1b2027"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      0.45,
+      0.42,
+      -0.25
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      0.45,
+      0.42,
+      0
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      0.45,
+      0.42,
+      0.25
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      -0.45,
+      0.42,
+      -0.25
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      -55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      -0.45,
+      0.42,
+      0
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      -55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      -0.45,
+      0.42,
+      0.25
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      -55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.12,
+      0.6
+     ],
+     "at": [
+      0,
+      0.85,
+      -0.5
+     ],
+     "color": "#a06a32",
+     "turn": [
+      -40,
+      0,
+      0
+     ]
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.1,
+      0.5
+     ],
+     "at": [
+      0,
+      1.2,
+      -0.35
+     ],
+     "color": "#a06a32",
+     "turn": [
+      30,
+      0,
+      0
+     ]
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.12,
+      0.28
+     ],
+     "at": [
+      0,
+      1.35,
+      -0.12
+     ],
+     "color": "#3a2412",
+     "turn": [
+      150,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "foeKinds": {
+  "scorpion": {
+   "base": "dog",
+   "name": "沙蝎",
+   "body": "scorpion",
+   "hp": 4,
+   "speed": 3,
+   "notice": 0,
+   "gnaw": 1,
+   "worth": 6,
+   "look": {
+    "color": "#b07a3c"
+   },
+   "attacks": [
+    {
+     "dmg": 1,
+     "knock": 2,
+     "poise": 1,
+     "windup": 0.35,
+     "active": 0.1,
+     "recover": 0.5,
+     "lunge": 2.4,
+     "reach": 1.3,
+     "arc": 90,
+     "swing": "r2l",
+     "anim": "Sword_Regular_A"
+    }
+   ]
+  },
+  "raider": {
+   "base": "skirmisher",
+   "name": "沙匪",
+   "hp": 6,
+   "notice": 0,
+   "gnaw": 1.5,
+   "worth": 10,
+   "threat": 2,
+   "look": {
+    "color": "#8a4b2a"
+   }
+  },
+  "sentry": {
+   "base": "skirmisher",
+   "name": "守营沙匪",
+   "hp": 6,
+   "notice": 9,
+   "worth": 15,
+   "look": {
+    "color": "#6e3a20"
+   }
+  },
+  "scorpking": {
+   "base": "dog",
+   "name": "蝎王",
+   "body": "scorpion",
+   "hp": 34,
+   "speed": 1.8,
+   "scale": 1.8,
+   "notice": 0,
+   "gnaw": 4,
+   "worth": 40,
+   "boss": true,
+   "shield": true,
+   "look": {
+    "color": "#7a3e1c"
+   },
+   "attacks": [
+    {
+     "dmg": 3,
+     "knock": 8,
+     "poise": 4,
+     "windup": 0.8,
+     "active": 0.16,
+     "recover": 0.9,
+     "lunge": 1.8,
+     "reach": 2.6,
+     "arc": 130,
+     "swing": "down",
+     "anim": "Sword_Attack"
+    }
+   ],
+   "rage": {
+    "at": 0.5,
+    "text": "蝎王发怒了：更快，连着扎",
+    "speed": 2.8,
+    "cooldown": [
+     0.6,
+     1.1
+    ]
+   }
+  }
+ },
+ "line": {
+  "guard": {
+   "name": "泉眼",
+   "at": [
+    0,
+    -30
+   ],
+   "hp": 30,
+   "r": 2.5,
+   "parts": [
+    {
+     "shape": "cyl",
+     "size": [
+      3,
+      0.5
+     ],
+     "at": [
+      0,
+      0.25,
+      0
+     ],
+     "color": "#a8865a"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      2.4,
+      0.52
+     ],
+     "at": [
+      0,
+      0.27,
+      0
+     ],
+     "color": "#3f8fb0"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.25,
+      2.2
+     ],
+     "at": [
+      1.2,
+      1.1,
+      0
+     ],
+     "color": "#6b4a2a"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.25,
+      2.2
+     ],
+     "at": [
+      -1.2,
+      1.1,
+      0
+     ],
+     "color": "#6b4a2a"
+    },
+    {
+     "shape": "box",
+     "size": [
+      2.8,
+      0.2,
+      0.3
+     ],
+     "at": [
+      0,
+      2.2,
+      0
+     ],
+     "color": "#6b4a2a"
+    }
+   ]
+  },
+  "free": true,
+  "lanes": [
+   {
+    "id": "east",
+    "name": "东沙沟",
+    "path": [
+     [
+      -30,
+      46
+     ],
+     [
+      -24,
+      20
+     ],
+     [
+      -10,
+      2
+     ],
+     [
+      -3,
+      -24
+     ]
+    ]
+   },
+   {
+    "id": "west",
+    "name": "西沙沟",
+    "path": [
+     [
+      30,
+      46
+     ],
+     [
+      24,
+      20
+     ],
+     [
+      10,
+      2
+     ],
+     [
+      3,
+      -24
+     ]
+    ]
+   }
+  ],
+  "builds": [
+   {
+    "id": "tower",
+    "name": "弩塔",
+    "about": "自己射范围里最近的东西；蝎王的硬壳正面射不进，摆在沙沟旁射它侧面",
+    "cost": 30,
+    "hp": 12,
+    "shoots": {
+     "r": 15,
+     "every": 1,
+     "dmg": 1
+    },
+    "parts": [
+     {
+      "shape": "box",
+      "size": [
+       0.9,
+       1.2,
+       0.9
+      ],
+      "at": [
+       0,
+       0.6,
+       0
+      ],
+      "color": "#6b4f33"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1.3,
+       0.12,
+       1.3
+      ],
+      "at": [
+       0,
+       1.26,
+       0
+      ],
+      "color": "#7d5d3c"
+     },
+     {
+      "shape": "box",
+      "size": [
+       0.16,
+       0.16,
+       1
+      ],
+      "at": [
+       0,
+       1.5,
+       0
+      ],
+      "color": "#3a2a1c",
+      "role": "aim"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1.1,
+       0.08,
+       0.08
+      ],
+      "at": [
+       0,
+       1.5,
+       0
+      ],
+      "color": "#2b2b2b",
+      "off": [
+       0,
+       0,
+       0.42
+      ],
+      "role": "aim"
+     }
+    ]
+   },
+   {
+    "id": "sandbag",
+    "name": "沙袋墙",
+    "about": "挡路：冲过来的得绕开它走，路被拉长，弩塔多射几下；不能把沙沟整个堵死",
+    "cost": 10,
+    "hp": 20,
+    "blocks": 1.6,
+    "foot": 1.6,
+    "way": "around",
+    "parts": [
+     {
+      "shape": "box",
+      "size": [
+       3,
+       0.45,
+       0.9
+      ],
+      "at": [
+       0,
+       0.23,
+       0
+      ],
+      "color": "#c9a56a"
+     },
+     {
+      "shape": "box",
+      "size": [
+       2.6,
+       0.45,
+       0.85
+      ],
+      "at": [
+       0,
+       0.68,
+       0
+      ],
+      "color": "#bf9a5e"
+     },
+     {
+      "shape": "box",
+      "size": [
+       2.1,
+       0.4,
+       0.8
+      ],
+      "at": [
+       0,
+       1.1,
+       0
+      ],
+      "color": "#c9a56a"
+     }
+    ],
+    "upgrades": [
+     {
+      "cost": 15,
+      "name": "石墙",
+      "hp": 40
+     }
+    ]
+   },
+   {
+    "id": "oil",
+    "name": "火油罐",
+    "about": "烧旁边的东西，挨着沙沟摆；会被啃坏",
+    "cost": 20,
+    "hp": 8,
+    "fire": {
+     "r": 4,
+     "dps": 1.5
+    },
+    "parts": [
+     {
+      "shape": "cyl",
+      "size": [
+       0.8,
+       1
+      ],
+      "at": [
+       0,
+       0.5,
+       0
+      ],
+      "color": "#5a3a22"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       0.5,
+       0.8
+      ],
+      "at": [
+       0,
+       1.35,
+       0
+      ],
+      "color": "#ff8a2a",
+      "role": "flame"
+     }
+    ]
+   }
+  ],
+  "lose": "泉眼被抢干了。这一天重来"
+ },
+ "waves": {
+  "at": [
+   0,
+   -30
+  ],
+  "r": 40,
+  "prep": 45,
+  "gap": 10,
+  "gold": 60,
+  "name": "泉眼",
+  "flag": "held:oasis",
+  "table": [
+   {
+    "budget": 4,
+    "kinds": [
+     "scorpion"
+    ],
+    "from": [
+     "dune-e"
+    ]
+   },
+   {
+    "budget": 6,
+    "kinds": [
+     "scorpion",
+     "raider"
+    ],
+    "from": [
+     "dune-w"
+    ]
+   },
+   {
+    "budget": 8,
+    "kinds": [
+     "scorpion",
+     "raider"
+    ],
+    "from": [
+     "dune-e",
+     "dune-w"
+    ],
+    "spare": 3
+   },
+   {
+    "budget": 6,
+    "kinds": [
+     "scorpion",
+     "raider"
+    ],
+    "from": [
+     "dune-e",
+     "dune-w"
+    ],
+    "boss": "scorpking"
+   }
+  ]
+ },
+ "views": {
+  "start": {
+   "at": [
+    0,
+    0,
+    -20
+   ],
+   "yaw": 0,
+   "name": "泉眼边",
+   "ground": true
+  },
+  "east": {
+   "at": [
+    -26,
+    0,
+    30
+   ],
+   "yaw": 160,
+   "name": "东沙沟",
+   "ground": true
+  },
+  "west": {
+   "at": [
+    26,
+    0,
+    30
+   ],
+   "yaw": -160,
+   "name": "西沙沟",
+   "ground": true
+  },
+  "camp": {
+   "at": [
+    -40,
+    0,
+    52
+   ],
+   "yaw": 160,
+   "name": "沙匪营地",
+   "ground": true
+  }
+ },
+ "pieces": [
+  {
+   "kind": "terrain",
+   "id": "field",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    150,
+    150
+   ],
+   "cell": 2,
+   "base": 1,
+   "seed": 23,
+   "noise": {
+    "amp": 0.8,
+    "scale": 20
+   },
+   "features": [
+    {
+     "type": "plateau",
+     "at": [
+      -70,
+      0
+     ],
+     "size": [
+      20,
+      150
+     ],
+     "h": 12,
+     "edge": 8
+    },
+    {
+     "type": "plateau",
+     "at": [
+      70,
+      0
+     ],
+     "size": [
+      20,
+      150
+     ],
+     "h": 12,
+     "edge": 8
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      -66
+     ],
+     "size": [
+      150,
+      22
+     ],
+     "h": 10,
+     "edge": 8
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      72
+     ],
+     "size": [
+      150,
+      14
+     ],
+     "h": 14,
+     "edge": 8
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      30
+     ],
+     "size": [
+      26,
+      30
+     ],
+     "h": 6,
+     "edge": 7
+    },
+    {
+     "type": "flat",
+     "at": [
+      0,
+      -26
+     ],
+     "size": [
+      36,
+      22
+     ],
+     "h": 1,
+     "edge": 6
+    },
+    {
+     "type": "road",
+     "from": [
+      -30,
+      46
+     ],
+     "to": [
+      -24,
+      20
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      -24,
+      20
+     ],
+     "to": [
+      -10,
+      2
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      -10,
+      2
+     ],
+     "to": [
+      -3,
+      -24
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      30,
+      46
+     ],
+     "to": [
+      24,
+      20
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      24,
+      20
+     ],
+     "to": [
+      10,
+      2
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      10,
+      2
+     ],
+     "to": [
+      3,
+      -24
+     ],
+     "w": 5,
+     "edge": 3
+    }
+   ]
+  },
+  {
+   "kind": "house",
+   "id": "hut",
+   "at": [
+    0,
+    0,
+    -42
+   ],
+   "yaw": 0,
+   "size": [
+    10,
+    5,
+    5
+   ],
+   "floors": 1,
+   "name": "守泉人的土屋",
+   "color": "#b98a58",
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "palm-0",
+   "at": [
+    -9,
+    0,
+    -34
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "palm-1",
+   "at": [
+    9,
+    0,
+    -35
+   ],
+   "h": 8,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "palm-2",
+   "at": [
+    -14,
+    0,
+    -26
+   ],
+   "h": 6,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "palm-3",
+   "at": [
+    14,
+    0,
+    -25
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "id": "rock-0",
+   "at": [
+    -36,
+    0,
+    6
+   ],
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "id": "rock-1",
+   "at": [
+    36,
+    0,
+    8
+   ],
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "id": "rock-2",
+   "at": [
+    -18,
+    0,
+    30
+   ],
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "id": "rock-3",
+   "at": [
+    18,
+    0,
+    28
+   ],
+   "ground": true
+  },
+  {
+   "kind": "sign",
+   "id": "note",
+   "name": "守泉须知",
+   "at": [
+    3.5,
+    0,
+    -22
+   ],
+   "yaw": 180,
+   "ground": true,
+   "text": "开打前从上面看，点空地摆东西：弩塔射，沙袋墙让它们绕路，火油罐烧。东沙沟口有沙匪的营地，潜过去从背后放倒守营的能换钱。最后一波是蝎王，硬壳正面射不进。"
+  },
+  {
+   "kind": "crates",
+   "id": "camp-crates",
+   "at": [
+    -47,
+    0,
+    57
+   ],
+   "ground": true
+  },
+  {
+   "kind": "barrels",
+   "id": "camp-barrels",
+   "at": [
+    -33,
+    0,
+    59
+   ],
+   "ground": true
+  },
+  {
+   "kind": "flag",
+   "id": "camp-flag",
+   "at": [
+    -40,
+    0,
+    54
+   ],
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "sentry-0",
+   "type": "sentry",
+   "at": [
+    -41,
+    0,
+    52
+   ],
+   "yaw": 0,
+   "watch": true,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "sentry-1",
+   "type": "sentry",
+   "at": [
+    -35,
+    0,
+    54
+   ],
+   "yaw": 20,
+   "watch": true,
+   "ground": true
+  },
+  {
+   "kind": "spawner",
+   "id": "dune-e",
+   "name": "东沙沟口",
+   "at": [
+    -30,
+    0,
+    46
+   ],
+   "lane": "east",
+   "ground": true
+  },
+  {
+   "kind": "spawner",
+   "id": "dune-w",
+   "name": "西沙沟口",
+   "at": [
+    30,
+    0,
+    46
+   ],
+   "lane": "west",
+   "ground": true
+  }
+ ]
+}

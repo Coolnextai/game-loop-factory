@@ -6,7 +6,7 @@
 //   mechanics    { op: 'kind', id, base, name, scale, color, ... } a new kind of foe from an old one's parts
 //                { op: 'swap', level, from, to }                  every foe of one kind there is of another
 //   play         { op: 'waves', level, place, phase, waves: [[kinds], ...], gold }   hold a place (mods/waves.js)
-//                { op: 'waves', level, place, phase, waves: [{ budget, kinds, from: [places], spare? }], gold }   the same as a
+//                { op: 'waves', level, place, phase, waves: [{ budget, kinds, from: [places], spare?, boss? }], gold }   the same as a
 //                                                                 table: foes made from a budget where they come in (spawns.js)
 //                { op: 'critters', id, name, level, places, n, base?, color?, bounty? } creatures to catch (mods/catch.js)
 //                { op: 'foes', level, place, phase?, types }      more foes somewhere
@@ -88,7 +88,7 @@ export function describe(name, game) {
       // a place to hold: where, and what comes in each wave (the waves op replaces them)
       const inName = (id) => (s.pieces || []).find((p) => p.id === id)?.name || id;
       const waves = s.waves ? { place: s.waves.name || '', phase: s.waves.phase || 'day', waves: s.waves.table
-        ? s.waves.table.map((w) => ({ budget: w.budget, kinds: w.kinds, from: (w.from || []).map(inName), ...(w.spare ? { spare: w.spare } : {}) })) // a table (spawns.js): told as one
+        ? s.waves.table.map((w) => ({ budget: w.budget, kinds: w.kinds, from: (w.from || []).map(inName), ...(w.spare ? { spare: w.spare } : {}), ...(w.boss ? { boss: w.boss } : {}) })) // a table (spawns.js): told as one
         : [...new Set((s.pieces || []).filter((p) => p.kind === 'foe' && p.wave).map((p) => p.wave))].sort((a, b) => a - b).map((n) => (s.pieces || []).filter((p) => p.kind === 'foe' && p.wave === n).map((p) => p.type)) } : null;
       for (const p of s.pieces || []) if (p.kind === 'foe' && p.wave) foes[`${p.phase || '全天'}:${p.type}`] -= 1; // counted in waves, not as standing there
       for (const k of Object.keys(foes)) if (!foes[k]) delete foes[k];
@@ -228,7 +228,7 @@ export function apply(name, game, changes) {
           clear();
           const spawners = ins.map(({ n, pl }) => ({ ground: true, kind: 'spawner', id: uid(at.spec, `spawn-${String(pl.id).replace(/[^a-z0-9-]/gi, '') || 'in'}`), name: pl.name, at: [pl.at[0], 0, pl.at[2]], ...(phasesOf(at.spec).length > 1 ? { phase } : {}), ref: n }));
           const sid = (n) => spawners.find((x) => x.ref === n).id;
-          const table = rows.map((w) => ({ budget: Math.min(40, Math.max(0, Number(w.budget) || 0)), kinds: (w.kinds || []).slice(0, 6), from: (w.from?.length ? w.from : c.from).map(sid), ...(w.spare > 0 ? { spare: Math.min(20, Number(w.spare)) } : {}) }));
+          const table = rows.map((w) => ({ budget: Math.min(40, Math.max(0, Number(w.budget) || 0)), kinds: (w.kinds || []).slice(0, 6), from: (w.from?.length ? w.from : c.from).map(sid), ...(w.spare > 0 ? { spare: Math.min(20, Number(w.spare)) } : {}), ...(w.boss ? { boss: String(w.boss) } : {}) }));
           const kindOf = (k) => camp.foeKinds[k] || at.spec.foeKinds?.[k] || null;
           const bad = checkTable(table, spawners, { known: kindOk, kindOf });
           if (bad.length) return { why: `守城的波次表：${bad.join('；')}` };
@@ -236,7 +236,7 @@ export function apply(name, game, changes) {
           at.spec.waves = { ...(was || {}), at: [pl.at[0], pl.at[2]], r: was?.r || 12, gap: was?.gap || 4, gold, name: pl.name, phase, flag: was?.flag || `held:${at.id}`, table };
           added.waves.push(at.id);
           const nm = (id) => at.spec.pieces.find((x) => x.id === id)?.name;
-          said.push(`${L(at.id)}${PHASE[phase]}要守住${pl.name}：敌人分 ${table.length} 波来（${table.map((w) => `${w.kinds.map((t) => kindName(g, t)).join('/')}共 ${w.budget} 份，从${w.from.map(nm).join('、')}来${w.spare ? `，打得轻松再多 ${w.spare} 份` : ''}`).join(' → ')}），守住得 ${gold} 金`);
+          said.push(`${L(at.id)}${PHASE[phase]}要守住${pl.name}：敌人分 ${table.length} 波来（${table.map((w) => `${w.kinds.map((t) => kindName(g, t)).join('/')}共 ${w.budget} 份，从${w.from.map(nm).join('、')}来${w.spare ? `，打得轻松再多 ${w.spare} 份` : ''}${w.boss ? `，首领${kindName(g, w.boss)}压阵` : ''}`).join(' → ')}），守住得 ${gold} 金`);
           continue;
         }
         const waves = (c.waves || []).slice(0, 5).map((w) => (w || []).slice(0, 6));
@@ -349,7 +349,7 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"swap","level":"地方编号或all","from":"种类","to":"种类","phase":"day|night 可省"}
 {"op":"foes","level":"地方编号","place":"地方里的位置名","phase":"day|night","types":["种类",...]}
 {"op":"waves","level":"地方编号","place":"位置名","phase":"day|night","waves":[["种类",...],[...]],"gold":数}  已经有守城的地方（游戏里的 waves）再写一次就是整个换掉：要多一波、换敌人，把每一波都写全
-  守城也能写成波次表：{"op":"waves","level":…,"place":"要守的位置名","phase":…,"waves":[{"budget":份数,"kinds":["种类",...],"from":["敌人从哪个位置名来",...],"spare":打得轻松时多来的份数}],"gold":数}  每个敌人占 1 份（种类写了 threat 的占那么多份），在这些种类里挑到份数用完；玩家开打前会看到下一波来什么、从哪边来；从不同方向来、一波比一波多，比一个个写更好调
+  守城也能写成波次表：{"op":"waves","level":…,"place":"要守的位置名","phase":…,"waves":[{"budget":份数,"kinds":["种类",...],"from":["敌人从哪个位置名来",...],"spare":打得轻松时多来的份数,"boss":"首领的种类（可不写）"}],"gold":数}  每个敌人占 1 份（种类写了 threat 的占那么多份），在这些种类里挑到份数用完；玩家开打前会看到下一波来什么、从哪边来；从不同方向来、一波比一波多，比一个个写更好调；首领不占份数，通常放在最后一波，它来之前玩家会被告知、来时有警告，它的阶段（发怒、换招）是种类自己的
 {"op":"critters","id":"英文编号","name":"名字","level":"地方编号","places":["位置名",...],"phase":"day|night","n":只数,"color":"#rrggbb","bounty":{"who":"给悬赏的人的编号","n":只数,"gold":数}}
 {"op":"theme","levels":"all或[地方编号]","colors":{"sand":"#","grass":"#","rock":"#","low":"#","path":"#","stone":"#"},"sky":"#rrggbb","tint":"#rrggbb","weather":"snow"}
 {"op":"rename","level":"地方编号","place":"位置名，省略就是改地方本身的名字","name":"新名字"}

@@ -73,7 +73,7 @@ export const UI = {
   kinds: {
     quest: 'banner', phase: 'banner', card: 'banner', spotted: 'alert', alarm: 'alert', bark: 'alert', down: 'banner',
     setOn: 'banner', rage: 'banner', dawn: 'banner', boom: 'banner', 'wave-warn': 'alert', parry: 'pop',
-    'play-phase': 'banner', 'play-won': 'banner', 'play-lost': 'banner',
+    'boss-come': 'alert', 'play-phase': 'banner', 'play-won': 'banner', 'play-lost': 'banner',
   },
 };
 

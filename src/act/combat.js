@@ -1475,7 +1475,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const quiet = new Set(events.filter((e) => e.type === 'takedown').map((e) => e.to));
     for (const e of [...events]) {
       const byHero = e.by === 'hero';
-      if (e.type === 'swing' && byHero) hearAt(H.ch.feet, L.swing, { hero: true });
+      // a blow swung from a crouch is the sneak attack: silent (SB.5: by day the swing turned the guard before it landed)
+      if (e.type === 'swing' && byHero) { if (!H.ch.crouch) hearAt(H.ch.feet, L.swing, { hero: true }); }
       else if (e.type === 'hit') hearAt(e.at || feetOf(e.to), quiet.has(e.to) ? L.takedown : L.hit, { hero: byHero });
       else if (e.type === 'block' || e.type === 'parry' || e.type === 'shieldBlock') hearAt(feetOf(e.to) || feetOf(e.by), L.block, { hero: true });
       else if (e.type === 'shoot' && e.ball) hearAt(feetOf(e.by), L.shot, { hero: byHero });

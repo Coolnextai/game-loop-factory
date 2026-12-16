@@ -1,0 +1,326 @@
+{
+  "game": "oasis",
+  "name": "沙泉守卫",
+  "source": "SB.5：第一个按“玩法”做的游戏（plays: ['td']），用 SB.1~4 的底座搭；题材、三种敌人、三样能摆的、四波、沙匪营地是我定的默认（用户可改）；沙袋墙让敌人绕开，是按用户 12-16 说的“拒马啃还是绕，生成时随机合理即可”挑的",
+  "fantasy": "沙漠里守一口泉眼的人：开打前从上面看着在沙地上随处摆弩塔、沙袋墙、火油罐，开打了下场去打；趁还没开打潜到沙匪营地偷袭换钱，最后一波蝎王压阵",
+  "loops": [
+    {
+      "id": "moment",
+      "name": "几秒：看清从哪条沙沟来了什么，摆东西、下场打",
+      "what": "从上面看哪条沙沟来了什么，点空地摆弩塔、沙袋墙、火油罐；开打了下场去补刀",
+      "verbs": [
+        "fight",
+        "build",
+        "run"
+      ],
+      "choices": [
+        "弩塔摆在沙沟口还是泉眼边",
+        "沙袋墙把路拉长多少，会不会挡了自己",
+        "下场去打，还是留在上面接着摆"
+      ]
+    },
+    {
+      "id": "run",
+      "name": "一天：四波",
+      "what": "开打前有准备时间摆第一批，也够潜到沙匪营地偷袭一趟；四波一波比一波多、从两条沙沟来；最后一波蝎王压阵",
+      "choices": [
+        "准备时间拿来摆东西，还是去偷袭营地换钱",
+        "两条沙沟先守哪条",
+        "攒钱摆弩塔，还是先摆便宜的沙袋墙"
+      ]
+    },
+    {
+      "id": "long",
+      "name": "长线：守不住就从头再来",
+      "what": "泉眼被抢干了，这一天从头来，钱退回开打时；记住哪波从哪边来，下一次布得更好",
+      "choices": [
+        "上次哪条沙沟漏了，这次先补哪里"
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "id": "day",
+      "name": "第一天：沙泉",
+      "levels": [
+        "oasis"
+      ],
+      "boss": "蝎王",
+      "opens": "守住泉眼"
+    }
+  ],
+  "resources": [
+    {
+      "id": "gold",
+      "name": "钱",
+      "kind": "flow",
+      "from": [
+        {
+          "by": "line",
+          "what": "打倒冲过来的（沙蝎 6、沙匪 10、蝎王 40），偷袭守营沙匪 15"
+        },
+        {
+          "by": "waves",
+          "what": "守住泉眼的赏金"
+        }
+      ],
+      "to": [
+        {
+          "by": "line",
+          "what": "随处摆弩塔 30、沙袋墙 10（升石墙 15）、火油罐 20；拆掉退一半"
+        }
+      ],
+      "uses": [],
+      "answer": "摆得越多，来的越多：沙匪啃得快，蝎王的壳正面射不进"
+    },
+    {
+      "id": "spring",
+      "name": "泉眼的血",
+      "kind": "flow",
+      "from": [
+        {
+          "by": "line",
+          "what": "这一天重来时满血"
+        }
+      ],
+      "to": [
+        {
+          "by": "line",
+          "what": "冲到泉眼边的东西啃它"
+        }
+      ],
+      "uses": [
+        {
+          "by": "line",
+          "what": "没了这一天就重来"
+        }
+      ],
+      "answer": "冲过来的东西都朝泉眼去"
+    },
+    {
+      "id": "held",
+      "name": "守住的泉",
+      "kind": "progress",
+      "from": [
+        {
+          "by": "waves",
+          "what": "四波都打退"
+        }
+      ],
+      "to": [],
+      "uses": [],
+      "opens": "这一天守住了"
+    }
+  ],
+  "growth": [
+    {
+      "id": "defense",
+      "name": "布防",
+      "hero": "钱换成弩塔、沙袋墙、火油罐，摆得越来越密，沙袋墙升成石墙",
+      "foe": "一波比一波多，从一条沙沟到两条，最后蝎王"
+    }
+  ],
+  "foeGrowth": "四波一波比一波多，从一条沙沟到两条，最后蝎王压阵",
+  "interlocks": [
+    {
+      "id": "maze",
+      "what": "沙袋墙不挡死路，只让敌人绕：路越长，路旁的弩塔和火油罐打得越久",
+      "links": [
+        "moment",
+        "line",
+        "gold",
+        "defense"
+      ]
+    },
+    {
+      "id": "sneak",
+      "what": "准备时间是同一份：去营地偷袭换钱，就少了摆东西的时间",
+      "links": [
+        "run",
+        "line",
+        "fight",
+        "gold"
+      ]
+    }
+  ],
+  "pacing": [
+    "一打开就在泉眼上空，从上面看两条沙沟和泉眼；路牌写着怎么摆、营地在哪",
+    "第一波只有四只沙蝎、只走东沙沟，教“随处摆、它们沿沟走”",
+    "第二波换西沙沟、来了沙匪；第三波两条一起；第四波蝎王"
+  ],
+  "script": [
+    {
+      "id": "P1",
+      "what": "打开就从上面看着泉眼和两条沙沟，点空地摆弩塔"
+    },
+    {
+      "id": "P2",
+      "what": "沙袋墙摆在沙沟里，敌人绕着走；把路堵死的不让摆，说是哪条"
+    },
+    {
+      "id": "P3",
+      "what": "敌人来了，镜头自己落回主角，下场去打"
+    },
+    {
+      "id": "P4",
+      "what": "准备时间里潜到东沙沟口的沙匪营地，从背后放倒守营的，换钱"
+    },
+    {
+      "id": "P5",
+      "what": "第四波来之前就告诉你蝎王要来；来时有警告，状态条上是它的血；半血发怒"
+    }
+  ],
+  "parts": [
+    {
+      "id": "fight",
+      "kind": "base",
+      "name": "打斗",
+      "where": "src/act/combat.js",
+      "loop": "moment",
+      "choice": "下场去打还是留在上面摆；先打哪个",
+      "cost": "挨打、离开泉眼",
+      "answer": "蝎王正面硬、沙匪成群",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P3",
+        "P4"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "guide",
+      "kind": "base",
+      "name": "认路（地标、小地图、下一件事）",
+      "where": "src/act/guide.js、mapview.js",
+      "loop": "run",
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P1"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      },
+      "note": "不是玩法，是帮玩家知道往哪走；四关里代价和回应不适用"
+    },
+    {
+      "id": "remake",
+      "kind": "base",
+      "name": "一句话改游戏",
+      "where": "src/act/remake.js",
+      "loop": null,
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    },
+    {
+      "id": "people",
+      "kind": "mod",
+      "name": "路牌（守泉须知）",
+      "loop": "run",
+      "choice": "",
+      "cost": "",
+      "answer": "",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P1"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      },
+      "note": "只有一块路牌，说清怎么摆、营地在哪；不是玩法"
+    },
+    {
+      "id": "line",
+      "kind": "mod",
+      "name": "守线（随处摆、沙沟、泉眼）",
+      "loop": "moment",
+      "choice": "钱花在哪、摆什么、摆在沙沟哪一段",
+      "cost": "摆了这个就买不了那个；摆的东西会被啃坏",
+      "answer": "沙袋墙只能拉长路不能堵死；蝎王的壳正面射不进",
+      "growth": "defense",
+      "resources": [
+        "gold",
+        "spring"
+      ],
+      "script": [
+        "P1",
+        "P2",
+        "P4"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "好"
+      },
+      "note": "好不好玩等用户玩",
+      "gaps": [
+        "fresh"
+      ]
+    },
+    {
+      "id": "waves",
+      "kind": "mod",
+      "name": "四波",
+      "loop": "run",
+      "choice": "两波之间补哪里；准备时间去不去偷袭",
+      "cost": "准备时间只有那么长",
+      "answer": "一波比一波多，最后是蝎王",
+      "growth": "defense",
+      "resources": [
+        "gold",
+        "held"
+      ],
+      "script": [
+        "P3",
+        "P5"
+      ],
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "gear",
+      "name": "装备",
+      "match": {
+        "kind": "gear"
+      },
+      "ways": [
+        "start"
+      ],
+      "random": false,
+      "why": "守泉人只有一把弯刀，钱都花在布防上",
+      "answer": "冲过来的东西不看你拿什么，看你摆了什么",
+      "checks": {
+        "useful": "好",
+        "fair": "好",
+        "cost": "好"
+      }
+    }
+  ]
+}

@@ -9,9 +9,12 @@
 // foes' bodies once, at the start; nothing is made in the middle of a fight). A level can still place each foe of
 // each wave by hand (wave: n); the table is the other way of saying the same, from which the pool is filled.
 //
-//   pieces: { kind: 'spawner', id, at, name?, lane? }   a place foes come in (lane: the way they walk, mods/line.js)
+//   pieces: { kind: 'spawner', id, at, name?, lane?, ground? }   a place foes come in (lane: the way they walk, mods/line.js;
+//     ground: its height over the ground there, and so are its foes')
 //   waves.table: [{ budget, kinds: [kind ids], from?: [spawner ids], spare? }]   (else: the foes placed with wave: n)
 //     spare: more budget, spent on foes that come only if the hero has it easy (the director's "more when it is easy")
+//     boss?: a kind id: a boss comes with this wave, over its budget (an encounter, docs/28 §1: its omen — said in the
+//       lull before, a warning when it comes — and its phases are its kind's: rage, phases; mods/waves.js)
 //   foe kind: threat?: how much of a budget one takes (else 1)
 //
 // Pure functions over the level's data (level.js fills the pool; mods/waves.js keeps the pace and says what comes).
@@ -44,6 +47,7 @@ export function checkTable(table, spawners, { known = null, kindOf = () => null 
     if (!w?.kinds?.length) bad.push(`${n}：要写由哪些种类的敌人组成（kinds）`);
     for (const k of w?.kinds || []) if (known && !known(k)) bad.push(`${n}：没有叫 ${k} 的敌人种类`);
     for (const s of w?.from || []) if (!ids.includes(s)) bad.push(`${n}：没有叫 ${s} 的刷怪点`);
+    if (w?.boss != null && (typeof w.boss !== 'string' || (known && !known(w.boss)))) bad.push(`${n}：首领（boss）要写一个有的敌人种类，没有叫 ${w.boss} 的`);
     if (w?.budget > 0 && w?.kinds?.length) {
       const least = Math.min(...w.kinds.map((k) => threatOf(kindOf(k))));
       if (least > w.budget) bad.push(`${n}：预算 ${w.budget} 连一个最便宜的敌人（${least}）都不够`);
@@ -74,12 +78,19 @@ export function fillTable(table, spawners, kindOf, seed = SPAWN.seed) {
         // in a row at the spawn point, across the way in
         const off = (m % 2 ? 1 : -1) * Math.ceil(m / 2) * SPAWN.spread;
         out.push({ kind: 'foe', id: `w${i + 1}-${id}-${k}`, type: id, at: [s.at[0] + off, s.at[1] ?? 0, s.at[2]], yaw: s.yaw ?? 0, wave: i + 1, watch: false,
-          ...(spare ? { wake: `wave-${i + 1}-spare` } : {}), ...(s.lane ? { lane: s.lane } : {}), from: s.id });
+          ...(spare ? { wake: `wave-${i + 1}-spare` } : {}), ...(s.lane ? { lane: s.lane } : {}), ...(s.ground ? { ground: true } : {}), from: s.id });
         k++;
       }
     };
     spend(w.budget, false);
     if (w.spare > 0) spend(w.spare, true);
+    // the boss: at the wave's first spawn point, in the row with the others
+    if (w.boss) {
+      const s = from[0]; const m = at.get(s.id) || 0; at.set(s.id, m + 1);
+      const off = (m % 2 ? 1 : -1) * Math.ceil(m / 2) * SPAWN.spread;
+      out.push({ kind: 'foe', id: `w${i + 1}-boss-${w.boss}`, type: w.boss, at: [s.at[0] + off, s.at[1] ?? 0, s.at[2]], yaw: s.yaw ?? 0, wave: i + 1, watch: false, boss: true,
+        ...(s.lane ? { lane: s.lane } : {}), ...(s.ground ? { ground: true } : {}), from: s.id });
+    }
   });
   return out;
 }
@@ -94,12 +105,13 @@ export function dirWord(from, to) {
 }
 
 /**
- * What a wave is, for a person: "狼×3、头狼×1，从北边来". foes: [{ name, at }], where: the place held ([x, y, z]).
+ * What a wave is, for a person: "狼×3、头狼×1，从北边来". foes: [{ name, at, from? }], where: the place held ([x, y, z]);
+ * from: the name of the spawn point it comes in at ("从东沙沟口来": a row at one point may straddle two sides)
  */
 export function waveWords(foes, where) {
   const count = new Map();
   for (const f of foes) count.set(f.name, (count.get(f.name) || 0) + 1);
   const what = [...count].map(([n, c]) => (c > 1 ? `${n}×${c}` : n)).join('、');
-  const dirs = [...new Set(foes.map((f) => dirWord(where, f.at)))];
+  const dirs = [...new Set(foes.map((f) => f.from || dirWord(where, f.at)))];
   return dirs.length ? `${what}，从${dirs.join('、')}来` : what;
 }

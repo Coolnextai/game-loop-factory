@@ -11,7 +11,10 @@
 // and a wave's spare foes (a table's spare, spawns.js) come too when the hero has it easy (over easy of the hero's health).
 // Before each wave the player is told what comes and from which side, so the lull is for getting ready.
 // The foes are placed by hand (wave: n) or made from a table (level.waves.table: spawns.js, filled by level.js).
-import { SPAWN, waveWords } from '../spawns.js';
+// A wave may bring a boss (a table row's boss, or a foe placed with boss: true; SB.5): its omen is said before it
+// comes (the next wave's words name it), a warning when it comes ({ type: 'boss-come', id, name, text }), and while
+// it is up its health is on the status line; its phases are its kind's (combat.js: rage, phases).
+import { SPAWN, waveWords, dirWord } from '../spawns.js';
 
 export const WAVES = { r: 12, gap: 4, prep: 0, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -31,8 +34,20 @@ export function createWaves({ level, hero, combat, world }) {
   const inWave = (n) => level.foes.filter((f) => f.wave === n && (!spare(f) || more.has(n))).map((f) => f.id);
   const down = (n) => inWave(n).every((id) => combat.isDown(id));
   const where = [w.at[0], 0, w.at[1]];
-  // what wave k is, in words: "狼×3、头狼，从北边来"
-  const whatOf = (k) => waveWords(inWave(ns[k]).map((id) => combat.foes.find((x) => x.id === id)).filter(Boolean).map((f) => ({ name: f.def.name || f.type, at: f.home })), where);
+  // a wave's boss: a foe put there as one (a table's boss), or one of a boss kind (combat.js: boss)
+  const bossOf = (n) => {
+    const ours = level.foes.filter((f) => f.wave === n).map((f) => [f, combat.foes.find((x) => x.id === f.id)]).filter(([, x]) => x);
+    return (ours.find(([f]) => f.boss) || ours.find(([, x]) => x.def?.boss))?.[1] || null;
+  };
+  // what wave k is, in words: "狼×3、头狼，从北边来；还有首领：狼王"
+  // where a foe comes in, in words: its spawn point's name, else the side it is on
+  const fromOf = (f) => { const e = level.foes.find((x) => x.id === f.id); const sp = e?.from && level.spots.find((x) => x.kind === 'spawner' && x.id === e.from); return sp?.name || null; };
+  const whatOf = (k) => {
+    const b = bossOf(ns[k]);
+    const words = waveWords(inWave(ns[k]).map((id) => combat.foes.find((x) => x.id === id)).filter((f) => f && f !== b).map((f) => ({ name: f.def.name || f.type, at: f.home, from: fromOf(f) })), where);
+    return b ? `${words ? `${words}；` : ''}还有首领：${b.def.name || b.type}` : words;
+  };
+  const bossUp = () => { const b = i >= 0 ? bossOf(ns[i]) : null; return b && b.hp > 0 ? b : null; };
   let next = ''; // what comes next, said while the player gets ready
   const hp = () => combat.hero.hp / (combat.hero.hpMax || 1);
   const tell = (k) => {
@@ -47,6 +62,8 @@ export function createWaves({ level, hero, combat, world }) {
     i = k; next = ''; combat.wake(`wave-${ns[k]}`); if (more.has(ns[k])) combat.wake(`wave-${ns[k]}-spare`);
     for (const id of inWave(ns[k])) { const f = combat.foes.find((x) => x.id === id); if (f) { f.aware = true; f.watch = false; } }
     events.push(k === 0 ? { type: 'waves-start', of, text: `守住${name}：敌人分 ${of} 波来了` } : { type: 'wave', n: k + 1, of, text: `第 ${k + 1} 波（共 ${of} 波）` });
+    const b = bossOf(ns[k]);
+    if (b) events.push({ type: 'boss-come', id: b.id, name: b.def.name || b.type, text: `首领来了：${b.def.name || b.type}，从${fromOf(b) || dirWord(where, b.home)}来` });
   };
   return {
     events,
@@ -73,7 +90,7 @@ export function createWaves({ level, hero, combat, world }) {
       if (gap >= lull()) { gap = 0; start(i + 1); }
     },
     reset() { /* a fall: the waves stay where they were */ },
-    readout() { return { wave: i + 1, of, held: done, next: next || null }; },
+    readout() { const b = bossUp(); return { wave: i + 1, of, held: done, next: next || null, boss: b ? { id: b.id, name: b.def.name || b.type, hp: b.hp, hpMax: b.hpMax } : null }; },
     text() { return done ? '' : i < 0 ? (ready != null ? `${Math.ceil(ready)} 秒后来第一波：${next}` : `守${name}：走过去就开始`) : next ? `下一波：${next}` : `第 ${i + 1}/${of} 波`; },
     // on the player's status line: the countdown, then which wave (the walk-up hint stays a prompt, not a chip)
     // and what comes next, from where, while there is time to get ready
@@ -81,7 +98,9 @@ export function createWaves({ level, hero, combat, world }) {
       if (done) return [{ id: 'waves', text: '守住了', tone: 'good' }];
       const ahead = next ? [{ id: 'waves-next', text: `下一波：${next}` }] : [];
       if (i < 0) return ready != null ? [{ id: 'waves', text: `${Math.ceil(ready)} 秒后来第一波`, tone: ready < 10 ? 'warn' : null }, ...ahead] : [];
-      return [{ id: 'waves', text: `第 ${i + 1}/${of} 波` }, ...ahead];
+      const b = bossUp();
+      const boss = b ? [{ id: 'waves-boss', text: `首领 ${b.def.name || b.type}：${Math.ceil(b.hp)}/${b.hpMax}`, tone: 'warn' }] : [];
+      return [{ id: 'waves', text: `第 ${i + 1}/${of} 波` }, ...boss, ...ahead];
     },
   };
 }

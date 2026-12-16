@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { checkPlaceable, createPlacer } from '../src/act/place.js';
+import { proveHold } from '../src/act/hold.js';
 import { checkLine } from '../src/act/mods/line.js';
 import { targetsOf, groundTargetOf, modesOf } from '../src/act/modes.js';
 
@@ -105,21 +106,14 @@ test('the placer alone: posts first, a thing on a post is the post\'s; not free,
 });
 
 test('put anywhere, held against a wave table: foes come in at a spawn point, walk its way; bows put on open ground hold it', { timeout: 180000 }, () => {
-  const play = (put) => {
-    const spec = yard({ gold: 100 });
-    spec.spawn = [30, 0, -30]; // the hero stands off: the things put hold it alone
-    spec.pieces.push({ kind: 'spawner', id: 'gate-n', at: [0, 0, 30], lane: 'a' });
-    spec.waves = { at: [0, -20], r: 45, gap: 2, name: '水井', table: [{ budget: 3, kinds: ['walker'] }, { budget: 3, kinds: ['walker'] }] };
-    const sc = scene(spec);
-    const L = lineOf(sc);
-    for (const at of put) assert.ok(L.buildAt(at, 'bow'), `a bow at ${at}: ${said(L)}`);
-    assert.equal(sc.cb.foes.length, 6, 'the foes made from the table, at the spawn point');
-    let t = 0;
-    for (; t < 60; t += 1) { run(sc, 1); if (sc.mods.find((m) => m.id === 'waves').readout().held || L.readout().lost) break; }
-    return { held: sc.mods.find((m) => m.id === 'waves').readout().held, guard: L.readout().guard.hp, lost: L.readout().lost, t };
-  };
+  const spec = yard({ gold: 100 });
+  spec.spawn = [30, 0, -30]; // the hero stands off: the things put hold it alone
+  spec.pieces.push({ kind: 'spawner', id: 'gate-n', at: [0, 0, 30], lane: 'a' });
+  spec.waves = { at: [0, -20], r: 45, gap: 2, name: '水井', table: [{ budget: 3, kinds: ['walker'] }, { budget: 3, kinds: ['walker'] }] };
+  assert.equal(scene(spec).cb.foes.length, 6, 'the foes made from the table, at the spawn point');
+  const play = (put) => proveHold(R, spec, { plan: put.map((at) => ({ at, what: 'bow' })), secs: 60 });
   const bows = play([[3, 0, -4], [-3, 0, -4], [0, 0, -10]]);
-  assert.equal(bows.held, true, JSON.stringify(bows));
+  assert.equal(bows.held, true, JSON.stringify(bows)); assert.equal(bows.put, 3);
   const none = play([]);
   assert.ok(none.lost || none.guard < bows.guard, `nothing put: the well takes it (${JSON.stringify(none)} vs ${JSON.stringify(bows)})`);
 });

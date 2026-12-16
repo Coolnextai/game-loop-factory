@@ -157,6 +157,35 @@ test('a wave\'s spare foes come only when the hero has it easy, and are told so;
   assert.equal(evs(tr, 'held').length, 1, 'held without them');
 });
 
+test('a boss with the last wave: over its budget, named before it comes, a warning when it comes, its health on the status line, its rage its kind\'s', () => {
+  const table = [TABLE[0], { budget: 2, kinds: ['imp'], from: ['east'], boss: 'boss' }];
+  assert.match(checkTable([{ budget: 2, kinds: ['imp'], boss: 'ghost' }], [{ id: 'n', at: [0, 0, 9] }], { known: (k) => k !== 'ghost' }).join(), /首领（boss）.*ghost/);
+  const L = buildLevel(field(table));
+  const b = L.foes.find((f) => f.boss);
+  assert.ok(b && b.wave === 2 && b.type === 'boss' && b.id === 'w2-boss-boss', JSON.stringify(b));
+  assert.equal(L.foes.filter((f) => f.wave === 2).length, 3, 'two imps and the boss');
+  const sc = makeScene(R, field(table), { combat: true });
+  run(sc, 0.3);
+  for (const f of sc.cb.foes.filter((x) => x.id.startsWith('w1-'))) f.gone = true;
+  const told = evs(run(sc, 0.2), 'wave-next')[0];
+  assert.match(told.what, /^小鬼×2，从东边来；还有首领：首领$/, told.what);
+  const tr = run(sc, 3.5);
+  const come = evs(tr, 'boss-come')[0];
+  assert.ok(come && come.id === 'w2-boss-boss' && /首领来了：首领，从东边来/.test(come.text), JSON.stringify(come));
+  const w = mod(sc, 'waves');
+  assert.deepEqual(w.readout().boss, { id: 'w2-boss-boss', name: '首领', hp: 40, hpMax: 40 });
+  assert.ok(w.chips().some((c) => c.id === 'waves-boss' && c.text === '首领 首领：40/40' && c.tone === 'warn'));
+  // struck to under half: it rages (its kind's), and the chip follows
+  const f = sc.cb.foes.find((x) => x.id === 'w2-boss-boss');
+  f.hp = 21; sc.cb.strike(f.id, { dmg: 2, knock: 0, poise: 0 }, sc.ch.feet, 'hero');
+  assert.ok(f.raged, 'raged at half');
+  assert.match(w.chips().find((c) => c.id === 'waves-boss').text, /19\/40/);
+  for (const x of sc.cb.foes.filter((y) => y.id.startsWith('w2-'))) x.gone = true;
+  f.hp = 0;
+  const end = run(sc, 0.2);
+  assert.equal(evs(end, 'held').length, 1); assert.equal(w.readout().boss, null);
+});
+
 test('the model writes a wave table: where they come in by place names; wrong names said; the game is still finishable', async () => {
   const loadJ = async (n) => load(n);
   const ranch = await gameOf('ranch', loadJ);
