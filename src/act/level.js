@@ -52,7 +52,8 @@
 //   views: { id: { at: [x, y, z], yaw, pitch?, dist?, camYaw? } }       anchors: teleport and look
 //   weather?: 'storm'   the storm (样板关 SP.17): dark, rain, lightning; the foes see less except in a flash
 //   storm?: { ... }     what the storm does here (mods/storm.js: flashes, a rolling deck, waves)
-//   waves?: { at: [x, z], r?, gap?, flag?, gold?, name?, phase? }   hold a place (样板关 SP.19): the foes with
+//   waves?: { at: [x, z], r?, gap?, flag?, gold?, name?, phase?, table? }   (table: spawns.js — each wave's budget,
+//     kinds and spawn points (pieces of kind 'spawner'), its foes made asleep at them; else the foes placed with wave: n)   hold a place (样板关 SP.19): the foes with
 //     wave: n come one wave after another once the hero is within r of at; the last one down sets flag, pays gold
 //   title?: what the place is called on screen (a one-sentence edit renames it; name stays its id for saves and the guide)
 //   theme?: { name?, colors?: { sand, grass, rock, low, path, stone }, sky?, fog?, weather?: 'snow' }   a look:
@@ -73,6 +74,7 @@ import { checkLine } from './mods/line.js';
 import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
 import { checkModes } from './modes.js';
+import { checkTable, fillTable } from './spawns.js';
 
 export const DEG = Math.PI / 180;
 
@@ -83,7 +85,7 @@ export const MECH_SIZES = {
 };
 
 /** The kinds of spot the gameplay modules read. */
-export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar', 'pickup', 'chest', 'board', 'gate', 'boat', 'invest', 'cask', 'post']);
+export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar', 'pickup', 'chest', 'board', 'gate', 'boat', 'invest', 'cask', 'post', 'spawner']);
 
 function rotY([x, y, z], yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
@@ -157,6 +159,14 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     out.rooms.push(...k.rooms.filter(here));
   }
   const onGround = (p) => (p.ground && p.at ? { ...p, at: [p.at[0], p.at[1] + (out.groundAt(p.at[0], p.at[2]) ?? 0), p.at[2]] } : p);
+  // a wave table (spawns.js, SB.4): its foes made now, asleep at the spawn points, woken wave by wave (mods/waves.js)
+  if (out.waves?.table) {
+    const spawners = flat.filter((p) => p.kind === 'spawner').map(onGround);
+    const kindOf = (id) => out.foeKinds[id] || null;
+    const bad = checkTable(out.waves.table, spawners, { kindOf });
+    if (bad.length) throw new Error(`波次表：${bad.join('；')}`);
+    flat.push(...fillTable(out.waves.table, spawners, kindOf, out.seed));
+  }
   // at night the hero starts where the night's way in is (样板关 SP.9: a raid starts at the boat)
   if (out.phase === 'night' && spec.night?.spawn) { out.spawn = [...spec.night.spawn]; out.spawnYaw = (spec.night.spawnYaw || 0) * DEG; }
   out.night = spec.night || null;
@@ -225,6 +235,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       if (p.kind === 'altar') out.labels.push({ at: [at[0], at[1] + 1.9, at[2]], text: p.name || '选卡台' });
       if (p.kind === 'board') out.labels.push({ at: [at[0], at[1] + 2.7, at[2]], text: p.name || '悬赏板' });
       if (p.kind === 'invest') out.labels.push({ at: [at[0], at[1] + 2.2, at[2]], text: meta?.flags?.[p.flag] ? p.name : `${p.name}（${p.cost} 金）` });
+      if (p.kind === 'spawner' && !p.id) throw new Error('刷怪点（spawner）要有 id');
       if (p.kind === 'post') out.labels.push({ at: [at[0], at[1] + 1.1, at[2]], text: p.name || '布防位' });
       if (p.kind === 'boat') out.labels.push({ at: [at[0], at[1] + 2.6, at[2]], text: p.name || '出发点' });
       if (p.kind === 'gate') out.labels.push({ at: [at[0], at[1] + 4.1, at[2]], text: p.name || `通往${p.to}` });

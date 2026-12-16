@@ -6,6 +6,8 @@
 //   mechanics    { op: 'kind', id, base, name, scale, color, ... } a new kind of foe from an old one's parts
 //                { op: 'swap', level, from, to }                  every foe of one kind there is of another
 //   play         { op: 'waves', level, place, phase, waves: [[kinds], ...], gold }   hold a place (mods/waves.js)
+//                { op: 'waves', level, place, phase, waves: [{ budget, kinds, from: [places], spare? }], gold }   the same as a
+//                                                                 table: foes made from a budget where they come in (spawns.js)
 //                { op: 'critters', id, name, level, places, n, base?, color?, bounty? } creatures to catch (mods/catch.js)
 //                { op: 'foes', level, place, phase?, types }      more foes somewhere
 //   world        { op: 'theme', levels, colors?, sky?, tint?, weather? }  the ground's colours, sky, snow (view.js)
@@ -23,6 +25,7 @@ import { FOES, SAMPLE_FOES } from './combat.js';
 import { itemTable } from './items.js';
 import { checkQuests } from './quests.js';
 import { buildLevel, spotsNear } from './level.js';
+import { checkTable } from './spawns.js';
 import { solveGame } from './unlock.js';
 import { writeEdits } from './edit.js';
 import { contextOf, setValue, checksOf, aiContext } from './config.js';
@@ -82,7 +85,10 @@ export function describe(name, game) {
       const foes = {};
       for (const p of s.pieces || []) if (p.kind === 'foe') { const k = `${p.phase || '全天'}:${p.type}`; foes[k] = (foes[k] || 0) + 1; }
       // a place to hold: where, and what comes in each wave (the waves op replaces them)
-      const waves = s.waves ? { place: s.waves.name || '', phase: s.waves.phase || 'day', waves: [...new Set((s.pieces || []).filter((p) => p.kind === 'foe' && p.wave).map((p) => p.wave))].sort((a, b) => a - b).map((n) => (s.pieces || []).filter((p) => p.kind === 'foe' && p.wave === n).map((p) => p.type)) } : null;
+      const inName = (id) => (s.pieces || []).find((p) => p.id === id)?.name || id;
+      const waves = s.waves ? { place: s.waves.name || '', phase: s.waves.phase || 'day', waves: s.waves.table
+        ? s.waves.table.map((w) => ({ budget: w.budget, kinds: w.kinds, from: (w.from || []).map(inName), ...(w.spare ? { spare: w.spare } : {}) })) // a table (spawns.js): told as one
+        : [...new Set((s.pieces || []).filter((p) => p.kind === 'foe' && p.wave).map((p) => p.wave))].sort((a, b) => a - b).map((n) => (s.pieces || []).filter((p) => p.kind === 'foe' && p.wave === n).map((p) => p.type)) } : null;
       for (const p of s.pieces || []) if (p.kind === 'foe' && p.wave) foes[`${p.phase || '全天'}:${p.type}`] -= 1; // counted in waves, not as standing there
       for (const k of Object.keys(foes)) if (!foes[k]) delete foes[k];
       return { id, name: labelOf(name, game, id), phases: phasesOf(s), places: placesOf(s).map((p) => p.name), foes, ...(waves ? { waves } : {}), ...(s.weather ? { weather: s.weather } : {}), ...(s.theme ? { theme: s.theme } : {}) };
@@ -199,16 +205,44 @@ export function apply(name, game, changes) {
         said.push(`${L(at.id)}${PHASE[phase]}的${pl.name}多了：${types.map((t) => kindName(g, t)).join('、')}`);
       } else if (c.op === 'waves') {
         const pl = placeOf(at.spec, c.place); if (!pl) return { why: `${L(at.id)}没有叫「${c.place}」的地方` };
-        const waves = (c.waves || []).slice(0, 5).map((w) => (w || []).slice(0, 6));
-        if (!waves.length || !waves.every((w) => w.length && w.every(kindOk))) return { why: '守城要写每一波来什么敌人（现有的种类）' };
+        // two ways to say the waves: each wave's foes one by one ([["wolf","wolf"], ...], stood round the place), or a
+        // table (spawns.js, SB.4): each wave's budget, the kinds it is made of, where they come in (places), what more
+        // comes if the hero has it easy — the foes then made at those places when the level is built
+        const isTable = (c.waves || []).some((w) => w && !Array.isArray(w));
+        const was = at.spec.waves || null;
+        const gold = Number.isInteger(c.gold) && c.gold >= 0 && c.gold <= 500 ? c.gold : was?.gold ?? 50;
         // a level that has a place to hold already: the new waves take the old ones' place (SC.10: a game made with
         // waves could not have them changed); the flag stays, so what waited on holding it (a bounty) still does
-        const was = at.spec.waves || null;
-        if (was) at.spec.pieces = at.spec.pieces.filter((p) => !(p.kind === 'foe' && p.wave));
+        const clear = () => { at.spec.pieces = at.spec.pieces.filter((p) => !(p.kind === 'foe' && p.wave) && p.kind !== 'spawner'); };
+        if (isTable) {
+          const rows = (c.waves || []).slice(0, 6);
+          if (!rows.every((w) => w && !Array.isArray(w))) return { why: '守城的波次表每一波都要写成 {"budget":…,"kinds":[…],"from":[…]}' };
+          const names = [...new Set(rows.flatMap((w) => w.from?.length ? w.from : c.from || []))];
+          if (!names.length) return { why: '守城的波次表要写敌人从哪儿来（from：位置名）' };
+          const ins = names.map((n) => ({ n, pl: placeOf(at.spec, n) }));
+          const lost = ins.filter((x) => !x.pl).map((x) => x.n);
+          if (lost.length) return { why: `${L(at.id)}没有叫「${lost.join('」「')}」的地方，敌人没处来` };
+          clear();
+          const spawners = ins.map(({ n, pl }) => ({ ground: true, kind: 'spawner', id: uid(at.spec, `spawn-${String(pl.id).replace(/[^a-z0-9-]/gi, '') || 'in'}`), name: pl.name, at: [pl.at[0], 0, pl.at[2]], ...(phasesOf(at.spec).length > 1 ? { phase } : {}), ref: n }));
+          const sid = (n) => spawners.find((x) => x.ref === n).id;
+          const table = rows.map((w) => ({ budget: Math.min(40, Math.max(0, Number(w.budget) || 0)), kinds: (w.kinds || []).slice(0, 6), from: (w.from?.length ? w.from : c.from).map(sid), ...(w.spare > 0 ? { spare: Math.min(20, Number(w.spare)) } : {}) }));
+          const kindOf = (k) => camp.foeKinds[k] || at.spec.foeKinds?.[k] || null;
+          const bad = checkTable(table, spawners, { known: kindOk, kindOf });
+          if (bad.length) return { why: `守城的波次表：${bad.join('；')}` };
+          for (const x of spawners) { delete x.ref; at.spec.pieces.push(x); }
+          at.spec.waves = { ...(was || {}), at: [pl.at[0], pl.at[2]], r: was?.r || 12, gap: was?.gap || 4, gold, name: pl.name, phase, flag: was?.flag || `held:${at.id}`, table };
+          added.waves.push(at.id);
+          const nm = (id) => at.spec.pieces.find((x) => x.id === id)?.name;
+          said.push(`${L(at.id)}${PHASE[phase]}要守住${pl.name}：敌人分 ${table.length} 波来（${table.map((w) => `${w.kinds.map((t) => kindName(g, t)).join('/')}共 ${w.budget} 份，从${w.from.map(nm).join('、')}来${w.spare ? `，打得轻松再多 ${w.spare} 份` : ''}`).join(' → ')}），守住得 ${gold} 金`);
+          continue;
+        }
+        const waves = (c.waves || []).slice(0, 5).map((w) => (w || []).slice(0, 6));
+        if (!waves.length || !waves.every((w) => w.length && w.every(kindOk))) return { why: '守城要写每一波来什么敌人（现有的种类）' };
+        if (was) clear();
         const spots = spotsNear(at.spec, phase, pl.at, Math.max(...waves.map((w) => w.length)), [7, 12]);
         if (spots.length < Math.max(...waves.map((w) => w.length))) return { why: `${pl.name}周围放不下一波敌人` };
-        const gold = Number.isInteger(c.gold) && c.gold >= 0 && c.gold <= 500 ? c.gold : was?.gold ?? 50;
-        at.spec.waves = { ...(was || {}), at: [pl.at[0], pl.at[2]], r: was?.r || 12, gap: was?.gap || 4, gold, name: pl.name, phase, flag: was?.flag || `held:${at.id}` };
+        const { table: _t, ...hand } = was || {};
+        at.spec.waves = { ...hand, at: [pl.at[0], pl.at[2]], r: was?.r || 12, gap: was?.gap || 4, gold, name: pl.name, phase, flag: was?.flag || `held:${at.id}` };
         waves.forEach((w, i) => w.forEach((t, j) => at.spec.pieces.push({ ground: true, kind: 'foe', id: uid(at.spec, `wave${i + 1}-${t}`), type: t, at: spots[j], yaw: 0, phase, wave: i + 1, watch: false })));
         added.waves.push(at.id);
         said.push(`${L(at.id)}${PHASE[phase]}要守住${pl.name}：敌人分 ${waves.length} 波来（${waves.map((w) => w.map((t) => kindName(g, t)).join('+')).join(' → ')}），守住得 ${gold} 金`);
@@ -312,6 +346,7 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"swap","level":"地方编号或all","from":"种类","to":"种类","phase":"day|night 可省"}
 {"op":"foes","level":"地方编号","place":"地方里的位置名","phase":"day|night","types":["种类",...]}
 {"op":"waves","level":"地方编号","place":"位置名","phase":"day|night","waves":[["种类",...],[...]],"gold":数}  已经有守城的地方（游戏里的 waves）再写一次就是整个换掉：要多一波、换敌人，把每一波都写全
+  守城也能写成波次表：{"op":"waves","level":…,"place":"要守的位置名","phase":…,"waves":[{"budget":份数,"kinds":["种类",...],"from":["敌人从哪个位置名来",...],"spare":打得轻松时多来的份数}],"gold":数}  每个敌人占 1 份（种类写了 threat 的占那么多份），在这些种类里挑到份数用完；玩家开打前会看到下一波来什么、从哪边来；从不同方向来、一波比一波多，比一个个写更好调
 {"op":"critters","id":"英文编号","name":"名字","level":"地方编号","places":["位置名",...],"phase":"day|night","n":只数,"color":"#rrggbb","bounty":{"who":"给悬赏的人的编号","n":只数,"gold":数}}
 {"op":"theme","levels":"all或[地方编号]","colors":{"sand":"#","grass":"#","rock":"#","low":"#","path":"#","stone":"#"},"sky":"#rrggbb","tint":"#rrggbb","weather":"snow"}
 {"op":"rename","level":"地方编号","place":"位置名，省略就是改地方本身的名字","name":"新名字"}

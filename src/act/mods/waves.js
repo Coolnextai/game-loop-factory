@@ -4,8 +4,16 @@
 // last wave down: held. Its flag is set (a gate, a bounty, a building may wait on it) and gold paid.
 //   level.waves: { at: [x, z], r?: 12, gap?: 4, prep?: 0, flag?, gold?, name? }
 //   prep: s to get ready once the hero is there, before the first wave (SG.1: to put things on a line, mods/line.js)
-//   events: { type: 'waves-start', of, text }, { type: 'wave', n, of, text }, { type: 'held', flag, gold, text }
-export const WAVES = { r: 12, gap: 4, prep: 0 };
+//   events: { type: 'waves-start', of, text }, { type: 'wave', n, of, text }, { type: 'held', flag, gold, text },
+//     { type: 'wave-next', n, what, text } (what is coming next and from where: before the first wave, between waves)
+// The pace (spawns.js, SB.4): the foes of a wave come at once (the peak), then the lull before the next is gap s, longer
+// (× lull) when the hero is hurt (under hurt of the hero's health), as a director lets the player breathe (Left 4 Dead);
+// and a wave's spare foes (a table's spare, spawns.js) come too when the hero has it easy (over easy of the hero's health).
+// Before each wave the player is told what comes and from which side, so the lull is for getting ready.
+// The foes are placed by hand (wave: n) or made from a table (level.waves.table: spawns.js, filled by level.js).
+import { SPAWN, waveWords } from '../spawns.js';
+
+export const WAVES = { r: 12, gap: 4, prep: 0, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
 export function createWaves({ level, hero, combat, world }) {
@@ -17,10 +25,26 @@ export function createWaves({ level, hero, combat, world }) {
   const events = [];
   let i = -1; let gap = 0; let done = !!(w.flag && world?.state.flags[w.flag]); let ready = null; // ready: s of getting ready left
   const of = ns.length;
-  const inWave = (n) => level.foes.filter((f) => f.wave === n).map((f) => f.id);
+  // a wave's foes: its own, and its spare ones when they were called (the hero had it easy when it was told)
+  const spare = (f) => f.wake?.endsWith('-spare');
+  const more = new Set(); // the waves whose spare foes come
+  const inWave = (n) => level.foes.filter((f) => f.wave === n && (!spare(f) || more.has(n))).map((f) => f.id);
   const down = (n) => inWave(n).every((id) => combat.isDown(id));
+  const where = [w.at[0], 0, w.at[1]];
+  // what wave k is, in words: "狼×3、头狼，从北边来"
+  const whatOf = (k) => waveWords(inWave(ns[k]).map((id) => combat.foes.find((x) => x.id === id)).filter(Boolean).map((f) => ({ name: f.def.name || f.type, at: f.home })), where);
+  let next = ''; // what comes next, said while the player gets ready
+  const hp = () => combat.hero.hp / (combat.hero.hpMax || 1);
+  const tell = (k) => {
+    const easy = k > 0 && hp() >= (w.easy ?? WAVES.easy) && level.foes.some((f) => f.wave === ns[k] && spare(f));
+    if (easy) more.add(ns[k]);
+    next = whatOf(k);
+    events.push({ type: 'wave-next', n: k + 1, what: next, more: easy, text: `下一波：${next}${easy ? '（打得轻松，多来几个）' : ''}` });
+  };
+  // the lull before the next wave: longer when the hero is hurt
+  const lull = () => (w.gap ?? WAVES.gap) * (hp() < (w.hurt ?? WAVES.hurt) ? (w.lull ?? WAVES.lull) : 1);
   const start = (k) => {
-    i = k; combat.wake(`wave-${ns[k]}`);
+    i = k; next = ''; combat.wake(`wave-${ns[k]}`); if (more.has(ns[k])) combat.wake(`wave-${ns[k]}-spare`);
     for (const id of inWave(ns[k])) { const f = combat.foes.find((x) => x.id === id); if (f) { f.aware = true; f.watch = false; } }
     events.push(k === 0 ? { type: 'waves-start', of, text: `守住${name}：敌人分 ${of} 波来了` } : { type: 'wave', n: k + 1, of, text: `第 ${k + 1} 波（共 ${of} 波）` });
   };
@@ -32,7 +56,7 @@ export function createWaves({ level, hero, combat, world }) {
       if (i < 0) {
         if (ready == null && hyp(w.at[0] - hero.feet[0], w.at[1] - hero.feet[2]) < (w.r || WAVES.r)) {
           ready = w.prep || 0;
-          if (ready > 0) events.push({ type: 'waves-ready', of, text: `${Math.round(ready)} 秒后敌人分 ${of} 波来：先准备` });
+          if (ready > 0) { events.push({ type: 'waves-ready', of, text: `${Math.round(ready)} 秒后敌人分 ${of} 波来：先准备` }); tell(0); }
         }
         if (ready != null) { ready -= dt; if (ready <= 0) start(0); }
         return;
@@ -44,14 +68,21 @@ export function createWaves({ level, hero, combat, world }) {
         events.push({ type: 'held', flag: w.flag || null, gold: w.gold || 0, text: `守住了${name}${w.gold ? `，得到 ${w.gold} 金` : ''}` });
         return;
       }
+      if (!next) tell(i + 1);
       gap += dt;
-      if (gap >= (w.gap ?? WAVES.gap)) { gap = 0; start(i + 1); }
+      if (gap >= lull()) { gap = 0; start(i + 1); }
     },
     reset() { /* a fall: the waves stay where they were */ },
-    readout() { return { wave: i + 1, of, held: done }; },
-    text() { return done ? '' : i < 0 ? (ready != null ? `${Math.ceil(ready)} 秒后来第一波` : `守${name}：走过去就开始`) : `第 ${i + 1}/${of} 波`; },
+    readout() { return { wave: i + 1, of, held: done, next: next || null }; },
+    text() { return done ? '' : i < 0 ? (ready != null ? `${Math.ceil(ready)} 秒后来第一波：${next}` : `守${name}：走过去就开始`) : next ? `下一波：${next}` : `第 ${i + 1}/${of} 波`; },
     // on the player's status line: the countdown, then which wave (the walk-up hint stays a prompt, not a chip)
-    chips() { return done ? [{ id: 'waves', text: '守住了', tone: 'good' }] : i < 0 ? (ready != null ? [{ id: 'waves', text: `${Math.ceil(ready)} 秒后来第一波`, tone: ready < 10 ? 'warn' : null }] : []) : [{ id: 'waves', text: `第 ${i + 1}/${of} 波` }]; },
+    // and what comes next, from where, while there is time to get ready
+    chips() {
+      if (done) return [{ id: 'waves', text: '守住了', tone: 'good' }];
+      const ahead = next ? [{ id: 'waves-next', text: `下一波：${next}` }] : [];
+      if (i < 0) return ready != null ? [{ id: 'waves', text: `${Math.ceil(ready)} 秒后来第一波`, tone: ready < 10 ? 'warn' : null }, ...ahead] : [];
+      return [{ id: 'waves', text: `第 ${i + 1}/${of} 波` }, ...ahead];
+    },
   };
 }
 
@@ -69,6 +100,7 @@ export const MOD = {
       { k: 'r', name: '多近开始', type: 'number', min: 4, max: 24, step: 1, unit: ' 米' },
       { k: 'gap', name: '两波隔', type: 'number', min: 1, max: 15, step: 0.5, unit: ' 秒' },
       { k: 'prep', name: '开打前准备', type: 'number', min: 0, max: 90, step: 5, unit: ' 秒', get: (e) => e.now.prep ?? 0 },
+      { k: 'lull', name: '受伤时多歇', type: 'number', min: 1, max: 3, step: 0.1, unit: ' 倍', get: (e) => e.now.lull ?? WAVES.lull },
       { k: 'gold', name: '守住给', type: 'number', min: 0, max: 500, step: 5, int: true, unit: ' 金', get: (e) => e.now.gold ?? 0 },
     ],
   },
