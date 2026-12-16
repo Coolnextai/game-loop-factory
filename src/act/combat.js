@@ -33,6 +33,8 @@ import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
 import { colliderOf, bodiesOf } from './bodies.js';
 import { propsOfFoe } from './react.js';
+import { createBehave, BEHAVE, BEHAVES, doingOf } from './behave.js';
+import { navs } from './nav.js';
 
 // what a fighter is (react.js properties): its shield, its wings are read here, not off its kind's own fields, so a
 // kind given a property (props: ['shield']) has it in the fight too; by kind (a boss's last phase is a kind of its own)
@@ -329,6 +331,7 @@ export const CONFIG = {
       },
     },
     { k: 'scale', name: '个子', type: 'number', min: 0.3, max: 2.5, step: 0.05, unit: '×', about: '看起来多大（倍数）', get: (e) => e.now.scale ?? 1 },
+    { k: 'behave', name: '行为', type: 'choice', options: Object.entries(BEHAVES).map(([id, b]) => ({ id, name: b.name })), about: '它平时做什么、发现主角以后做什么（behave.js）；空着是原来的：能捉的会跑，守夜的守着，别的站着等你来打', if: (e) => !e.now.rooted, get: (e) => (typeof e.now.behave === 'string' ? e.now.behave : '') },
     { k: 'flee', name: '离多远就跑', type: 'number', min: 2, max: 20, step: 1, unit: ' 米', about: '能捉的小动物：主角走到多近它就逃', if: (e) => !!e.now.critter },
     { k: 'dazed', name: '晕多久', type: 'number', min: 1, max: 20, step: 1, unit: ' 秒', about: '能捉的小动物被打晕后多久醒，按 F 捉要赶在这之前', if: (e) => !!e.now.critter },
     { k: 'color', name: '颜色', type: 'color', about: '身上的颜色，空着是底座的', get: (e) => e.obj.look?.color || '', set: (e, v) => { const k = e.write(); k.look = { ...(k.look || {}), color: v }; } },
@@ -375,9 +378,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   let time = 0;
   const heroAir = { ground: true, t: 0 }; // the hero off the ground: for how long (its landing is heard)
 
-  function makeFighter({ id, side, type, ch, def, home, homeYaw, n, room, patrol = null, wake = null, watch = false, dayWatch = false }) {
+  function makeFighter({ id, side, type, ch, def, home, homeYaw, n, room, patrol = null, wake = null, watch = false, dayWatch = false, behave = null }) {
     const f = {
-      id, side, type, ch, def, room, base: def, raged: false, name: def.name, phaseN: 0,
+      id, side, type, ch, def, room, behave, base: def, raged: false, name: def.name, phaseN: 0,
       patrol, pi: 0, wake, watch, dayWatch, body: false, sus: 0, heard: null, lookT: 0, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, searchYaw: 0, spottedT: 0, dormant: !!wake,
       hp: def.hp, hpMax: def.hp, poise: def.poise ?? 0, poiseMax: def.poise ?? 0, poiseT: 0, shieldT: 0,
       stamina: side === 'hero' ? C.stamina : 0, staminaMax: side === 'hero' ? C.stamina : 0, spentT: 9,
@@ -398,7 +401,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: colliderOf(def, bodiesOf(level.bodies)) }); // the game's own bodies too (SG.1)
     if (hasProp({ def }, 'flies')) ch.overBodies = true; // anything that flies (react.js) passes over the others (controller.js)
     makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
-      patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night' });
+      patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night', behave: s.behave || null });
   });
   const foes = fighters.filter((f) => f.side === 'foe');
   // the harder sea (样板关 SP.17, level.harder): each round after a restart the foes have more health, hit
@@ -1056,7 +1059,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
    * A guard that does not know where the hero is: what it does about what it heard (or half saw), as its
    * mind goes look → check → search → back (sense.js). Null: nothing to do about it (its post, its rounds).
    */
-  function mindThink(f, dt, go, homeD) {
+  function mindThink(f, dt, go, homeD, goTo = null) {
     const ch = f.ch; f.mindT += dt;
     if ((f.mind === 'calm' || f.mind === 'back') && f.sus >= C.suspect && f.heard) setMind(f, 'look');
     if (f.mind === 'look') {
@@ -1069,7 +1072,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.mind === 'check') {
       // over to the spot, slowly; stuck on the way (a drop, water), it searches from where it is
       if (far > 1.2 && f.mindT < 10) {
-        const it = go(to, { speedCap: f.def.speed * (f.longSearch ? 0.8 : S.checkSpeed) });
+        const extra = { speedCap: f.def.speed * (f.longSearch ? 0.8 : S.checkSpeed) };
+        const it = goTo ? goTo(f.heard, extra) : go(to, extra); // by the map, round a wall (behave.js)
         if (it.move[0] || it.move[1] || f.mindT < 1) return it;
       }
       f.searchYaw = far > 0.3 ? Math.atan2(to[0], to[1]) : ch.yaw; setMind(f, 'search');
@@ -1166,12 +1170,6 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
 
     const yawH = Math.atan2(toHero[0], toHero[1]);
-    const go = (dir, extra = {}) => {
-      const l = hyp(dir[0], dir[1]);
-      if (l < 1e-3) return { move: [0, 0], ...extra };
-      const d = [dir[0] / l, dir[1] / l];
-      return { move: safeAhead(f, d) ? d : [0, 0], speedCap: def.speed, ...extra };
-    };
 
     if (f.act) {
       // a swing tracks the hero through most of its windup, then commits
@@ -1185,105 +1183,72 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       return actIntent(f) || { move: [0, 0] };
     }
     if (def.rooted || def.still || (!def.speed && !def.attacks)) return { move: [0, 0] }; // still: a stage's (stage.js): stands and takes it
-    // a module's walk (mods/line.js, SG.1: a way to walk to a kept thing): it says where, or null to fight as usual
-    if (f.steer) { const it = f.steer(f, dt, go, dist); if (it) return it; }
-    // a creature to catch (mods/catch.js): it never fights; it runs from the hero, and stands dazed once worn down
-    if (def.critter) {
-      if (dist < (def.flee || 7)) return go([-toHero[0], -toHero[1]], { speedCap: def.speed });
-      return { move: [0, 0], face: yawH };
+    // a module's walk (mods/line.js, SG.1: a way to walk to a kept thing): it says where, or null to fight as usual;
+    // where it says it walks by the map, as any walker (behave.js goTo)
+    if (f.steer) {
+      const feet = ch.feet;
+      const it = f.steer(f, dt, (dir, extra) => behave.goTo(f, [feet[0] + dir[0], feet[1], feet[2] + dir[1]], extra, dt), dist);
+      if (it) return it;
     }
-    if (!f.aware) {
-      if (f.watch) { const it = mindThink(f, dt, go, homeD); if (it) return it; }
-      if (f.watch && f.patrol?.length) {
-        // its rounds: from point to point, at a walk
-        const p = f.patrol[f.pi % f.patrol.length];
-        const to = [p[0] - ch.feet[0], (p.length > 2 ? p[2] : p[1]) - ch.feet[2]];
-        if (hyp(to[0], to[1]) < 0.8) { f.pi++; f.lookT = 0; }
-        if (f.lookT < 1.2 && hyp(to[0], to[1]) < 0.8) { f.lookT += dt; return { move: [0, 0] }; }
-        return go(to, { speedCap: def.speed * 0.38 });
-      }
-      // home, facing the way it was placed
-      if (homeD > 0.6) return go([f.home[0] - ch.feet[0], f.home[2] - ch.feet[2]], { speedCap: def.speed * 0.6 });
-      if (f.hp < f.hpMax) { f.hp = f.hpMax; rage(f, false); f.phaseN = 0; f.def = f.base; }
-      return { move: [0, 0], face: f.homeYaw };
-    }
-
-    // a guard that has lost sight of the hero does not know where it went: it goes to where it last saw
-    // or heard it, and looks about there (the hunt in a stealth game, not a homing chase)
-    if (f.watch && f.unseen > 0.6 && f.heard) {
-      const to = [f.heard[0] - ch.feet[0], f.heard[2] - ch.feet[2]];
-      if (hyp(to[0], to[1]) > 1.2) return go(to, { speedCap: def.speed * 0.8 });
-      f.lookT += dt;
-      const ya = Math.atan2(to[0], to[1]) + Math.sin(f.lookT * 1.3) * 1.6;
-      return { move: [0, 0], face: ya };
-    }
-
-    // circling: now and then it changes direction
-    f.orbitT -= dt; if (f.orbitT <= 0) { f.orbit = f.rand() < 0.5 ? -1 : 1; f.orbitT = 1.5 + f.rand() * 1.5; }
-    const side = [toHero[1] / (dist || 1) * f.orbit, -toHero[0] / (dist || 1) * f.orbit];
-    const away = [-toHero[0], -toHero[1]];
-
-    // one with a blade and a gun (the black-sail captain): it shoots while the hero is off, cuts when close
-    if (def.shot && def.attacks && f.cool <= 0 && dist > (def.keep || 6) && dist < def.notice && canSee(f, H)) {
-      f.act = { kind: 'shoot', spec: slow(def.shot), t: 0, yaw: yawH, fired: false };
-      f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]) + def.shot.windup;
-      emit('draw', { by: f.id });
-      return actIntent(f);
-    }
-    if (def.shot && !def.attacks) {
-      const keep = def.keep;
-      if (f.cool <= 0 && dist < def.notice && canSee(f, H)) {
-        f.act = { kind: 'shoot', spec: slow(def.shot), t: 0, yaw: yawH, fired: false };
-        f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]) + def.shot.windup;
-        emit('draw', { by: f.id });
-        return actIntent(f);
-      }
-      if (dist < keep * 0.6) return go(away, { face: yawH });
-      if (dist > keep * 1.4) return go(toHero);
-      return go(side, { face: yawH, speedCap: def.speed * 0.5 });
-    }
-
-    const atk = def.attacks[0];
-    const reach = atk.reach + H.ch.T.radius;
-    if (f.retreat > 0) return go(away, { face: yawH, speedCap: def.speed * 0.8 });
-    const swinging = foes.filter((g) => g.act?.kind === 'swing' && swingPhase(g.act).phase !== 'recover').length;
-    if (f.cool <= 0 && heroUp && dist <= reach * 0.95 && swinging < 2 && Math.abs(angleTo(ch.yaw, yawH)) < 50 * DEG) {
-      startSwing(f, slow(atk), 0, yawH, H);
-      f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]);
-      return actIntent(f);
-    }
-    // fixed in place (the sea monster): it only turns to the hero and waits for it to come in reach
-    if (!def.speed) return { move: [0, 0], face: yawH };
-    // a flanker (样板关 SP.17: boarders, the captain's bodyguards): with a mate already at the hero, it goes
-    // round to the hero's back (round the side it is on, not through the hero) and strikes from there
-    if (def.flank && heroUp) {
-      const mate = foes.find((g) => g !== f && alive(g) && g.aware && !g.asleep && !g.gone && flatDist(g, H) < 4.5);
-      if (mate) {
-        const bx = H.ch.feet[0] - mate.ch.feet[0]; const bz = H.ch.feet[2] - mate.ch.feet[2]; const bl = hyp(bx, bz) || 1;
-        const back = [bx / bl, bz / bl];
-        const rel = [ch.feet[0] - H.ch.feet[0], ch.feet[2] - H.ch.feet[2]]; const rl = hyp(rel[0], rel[1]) || 1;
-        const behind = (rel[0] * back[0] + rel[1] * back[1]) / rl;
-        let spot = [H.ch.feet[0] + back[0] * reach * 0.8, H.ch.feet[2] + back[1] * reach * 0.8];
-        if (behind < 0.3) {
-          let o = [rel[0] - back[0] * behind * rl, rel[1] - back[1] * behind * rl]; let ol = hyp(o[0], o[1]);
-          if (ol < 0.1) { o = [back[1], -back[0]]; ol = 1; }
-          spot = [H.ch.feet[0] + (o[0] / ol + back[0]) * (reach + 1), H.ch.feet[2] + (o[1] / ol + back[1]) * (reach + 1)]; // out to the side and well past
-        }
-        const to = [spot[0] - ch.feet[0], spot[1] - ch.feet[2]];
-        if (hyp(to[0], to[1]) > 0.9) {
-          if (!f.flanking) { f.flanking = true; emit('flank', { by: f.id }); }
-          return go(to, { speedCap: def.speed });
-        }
-        return { move: [0, 0], face: yawH };
-      }
-      f.flanking = false;
-    }
-    const ring = reach + 1.2;
-    if (dist > ring + 0.5 || (f.cool <= 0 && swinging < 2)) return go(toHero, dist < reach + 1.5 ? { face: yawH } : {});
-    // waiting its turn: circle at the edge of reach, facing the hero
-    const inOut = dist < ring - 0.5 ? away : [0, 0];
-    return go([side[0] * 0.7 + inOut[0] / (dist || 1), side[1] * 0.7 + inOut[1] / (dist || 1)], { face: yawH, speedCap: def.speed * 0.55 });
+    // what it does now: its behaviour (behave.js), a few states written as data
+    f.homeD = homeD;
+    return behave.think(f, { toHero, dist, yawH, heroUp }, dt);
   }
+
+  /**
+   * Where a foe walks (a direction), made safe and kept from the others: it does not step off a drop or into
+   * water (safeAhead), and the bodies near it push it aside so a crowd spreads instead of pressing into one
+   * (behave.js BEHAVE.crowd).
+   */
+  function goDir(f, dir, extra = {}) {
+    const l = hyp(dir[0], dir[1]);
+    if (l < 1e-3) return { move: [0, 0], ...extra };
+    let d = [dir[0] / l, dir[1] / l];
+    const B = BEHAVE; let px = 0; let pz = 0;
+    for (const g of foes) {
+      if (g === f || g.gone || !alive(g) || g.ch.overBodies !== f.ch.overBodies) continue;
+      const dx = f.ch.feet[0] - g.ch.feet[0]; const dz = f.ch.feet[2] - g.ch.feet[2];
+      const gap = f.ch.T.radius + g.ch.T.radius + B.crowd; const dd = hyp(dx, dz);
+      if (dd >= gap || dd < 1e-3 || Math.abs(f.ch.feet[1] - g.ch.feet[1]) > 1.5) continue;
+      const k = (1 - dd / gap) * B.push; px += dx / dd * k; pz += dz / dd * k;
+    }
+    if (px || pz) {
+      // never pushed back the way it came: only aside, and on
+      const along = px * d[0] + pz * d[1];
+      if (along < 0) { px -= along * d[0]; pz -= along * d[1]; }
+      const nx = d[0] + px; const nz = d[1] + pz; const nl = hyp(nx, nz);
+      if (nl > 1e-3) d = [nx / nl, nz / nl];
+    }
+    return { move: safeAhead(f, d) ? d : [0, 0], speedCap: f.def.speed, ...extra };
+  }
+
+  /** One standing pressed against others steps aside, slowly, till there is room (behave.js BEHAVE.crowd). */
+  function makeRoom(f) {
+    let px = 0; let pz = 0;
+    for (const g of foes) {
+      if (g === f || g.gone || !alive(g) || g.ch.overBodies !== f.ch.overBodies) continue;
+      const dx = f.ch.feet[0] - g.ch.feet[0]; const dz = f.ch.feet[2] - g.ch.feet[2]; const dd = hyp(dx, dz);
+      const gap = f.ch.T.radius + g.ch.T.radius + BEHAVE.crowd * 0.8;
+      if (dd >= gap || Math.abs(f.ch.feet[1] - g.ch.feet[1]) > 1.5) continue;
+      if (dd < 1e-3) { px += Math.sin(f.rand() * 6.3); pz += Math.cos(f.rand() * 6.3); continue; }
+      px += dx / dd * (1 - dd / gap); pz += dz / dd * (1 - dd / gap);
+    }
+    const l = hyp(px, pz);
+    if (l < 0.05) return {};
+    const d = [px / l, pz / l];
+    return safeAhead(f, d) ? { move: d, speedCap: Math.min(f.def.speed, 1.2) } : {};
+  }
+
+  // what anything that walks does (behave.js): its states, as data; the fight tells it what it can do
+  const navHub = navs(phys);
+  const behave = createBehave({
+    H, foes, emit, alive, canSee, flatDist, startSwing, slow, actIntent, swingPhase, rage, go: goDir, nav: navHub,
+    mind: (f, dt, go, homeD, goTo) => mindThink(f, dt, go, homeD, goTo),
+    showStates: false, now: () => time, // (the stage reads doingOf instead: cb.minds)
+    bodyOf: (f) => ({ radius: f.ch.T.radius, height: f.ch.T.height, stepUp: f.ch.T.stepUp ?? 0.35, maxSlope: f.ch.T.maxSlope ?? 46 }),
+  });
+  cb.order = behave.order;
+  cb.nav = navHub;
 
   // ------------------------------------------------------------ arrows
 
@@ -1466,9 +1431,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // drowned (controller.js): back where it comes back after being knocked down, as then
     if (H.ch.drowned) { emit('drown', { to: H.id }); respawnAll(); }
     // the foes
+    behave.begin();
     for (const f of foes) {
       if (f.gone) continue;
-      const it = frozen.get(f) ? { move: [0, 0], drive: { vel: [0, 0] } } : foeThink(f, fdt);
+      let it = frozen.get(f) ? { move: [0, 0], drive: { vel: [0, 0] } } : foeThink(f, fdt);
+      if (!it.drive && !f.act && !(it.move?.[0] || it.move?.[1]) && f.def.speed && !f.def.rooted && !f.def.still) it = { ...it, ...makeRoom(f) };
       f.ch.step({ move: [0, 0], ...it }, fdt);
     }
     stepBolts(fdt);
@@ -1593,9 +1560,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
    * The guards' minds, for the screen (sense.js): where each one's head is, how unsure it is (0..1), sure
    * or not, its mind, and what it said lately. Only those on watch, on their feet, within `near` m of the hero.
    */
-  cb.minds = (near = 30) => foes.filter((f) => f.watch && alive(f) && !f.dormant && hyp(f.ch.feet[0] - H.ch.feet[0], f.ch.feet[2] - H.ch.feet[2]) < near).map((f) => ({
+  // (on the behaviour's stage, every foe, and over each what it is doing now: behave.js)
+  const showing = level.stage?.part === 'behave';
+  cb.minds = (near = 30) => foes.filter((f) => (f.watch || showing) && alive(f) && !f.dormant && hyp(f.ch.feet[0] - H.ch.feet[0], f.ch.feet[2] - H.ch.feet[2]) < near).map((f) => ({
     id: f.id, at: [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height + 0.45, f.ch.feet[2]], sus: f.aware ? 1 : f.sus, aware: f.aware,
-    asleep: !!f.asleep, mind: f.aware ? 'alert' : f.mind, say: f.say && time - f.say.t < S.sayFor ? f.say.text : '',
+    asleep: !!f.asleep, mind: f.aware ? 'alert' : f.mind, say: showing ? doingOf(f) : f.say && time - f.say.t < S.sayFor ? f.say.text : '',
   }));
   // the hero back at the last checkpoint with everything reset, as after falling down (a module: drowning)
   cb.respawn = () => respawnAll();

@@ -21,7 +21,8 @@
 //        or, with by, it rises while every switch or plate named is on: { low, high, by: [ids], speed?: m/s }
 //     { kind: 'mover',  at, size, path: [[dx, dy, dz], ...], period }  goes along the path and back
 //     { kind: 'label',  at, text }
-//     { kind: 'foe',    at, type: dummy|brute|skirmisher|archer|boss, yaw?, id?, room? }   (combat.js; room: a dungeon room, world.js)
+//     { kind: 'foe',    at, type: dummy|brute|skirmisher|archer|boss, yaw?, id?, room?, behave? }   (combat.js; room: a dungeon room, world.js;
+//                       behave: what it does, a name or states, behave.js)
 //   mechanisms (mechs.js), each with an id:
 //     { kind: 'door',       id, at, size?: [w, h, d], yaw?, key?: keyId, by?: [switch/plate ids] }
 //     { kind: 'key',        id, at, name? }          picked up by walking into it
@@ -69,6 +70,7 @@ import { isProp, propParts } from './props.js';
 import { test as holds } from './rules.js';
 import { bodiesOf, checkBodies } from './bodies.js';
 import { checkLine } from './mods/line.js';
+import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
 import { checkModes } from './modes.js';
 
@@ -113,6 +115,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     sense: spec.sense || null, // how its guards see and hear (sense.js)
     bodies: spec.bodies || null, looks: spec.looks || null, // a game's own clips per body and looks (bodies.js, looks.js: SU.7)
     tune: spec.tune || null, // a game's own numbers for its modules: { modId: { key: value } } over their defaults (config.js, mods/index.js)
+    stage: spec.stage ? { part: spec.stage.part, kind: spec.stage.kind } : null, // a part's stage (stage.js)
     lit: !!spec.lit, // lit enough at night to see (a stage, stage.js: view.js)
     ui: spec.ui || null, // the screen's own settings (ui.js uiOf: the test field shows the debug numbers, the key list, the places)
   };
@@ -125,6 +128,9 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.body && !bodyIds[v.body]) throw new Error(`${v.name || k}：没有叫 ${v.body} 的身体`);
   { const bad = checkModes(spec.modes); if (bad.length) throw new Error(`操作模式：${bad.join('；')}`); }
   { const bad = checkReactions(spec.react || [], out.foeKinds); if (bad.length) throw new Error(`性质和反应：${bad.join('；')}`); }
+  // what the foes do (behave.js): a kind's behaviour, a placed one's
+  for (const [k, v] of Object.entries(out.foeKinds)) if (v.behave != null) { const bad = checkBehave(v.behave, `${v.name || k}的行为`); if (bad.length) throw new Error(bad.join('；')); }
+  for (const p of spec.pieces || []) if (p.kind === 'foe' && p.behave != null) { const bad = checkBehave(p.behave, `${p.id || p.type}的行为`); if (bad.length) throw new Error(bad.join('；')); }
   if (spec.line) { const bad = checkLine(spec.line, (spec.pieces || []).filter((p) => p.kind === 'post')); if (bad.length) throw new Error(`守线：${bad.join('；')}`); }
   // the harder sea: from its round on, a kind of foe is another
   const swaps = (out.harder?.swap || []).filter((w) => out.cycle >= (w.at ?? 1));
@@ -204,7 +210,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       // wakes it (combat.js); watch: on guard (stealth: sight cones, suspicion, alarms), at night by default
       out.foes.push({ id: p.id, type: swapType(p.type), at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
-        ...(p.wave ? { wave: p.wave } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
+        ...(p.wave ? { wave: p.wave } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}), ...(p.behave ? { behave: p.behave } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
     } else if (SPOT_KINDS.has(p.kind)) {

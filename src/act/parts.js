@@ -28,6 +28,7 @@ import { PART as goods } from './items.js';
 import { PART as bounties } from './quests.js';
 import { PART as view } from './camera.js';
 import { PART as react } from './react.js';
+import { PART as behave } from './behave.js';
 import { modesPart } from './modes.js';
 import { PART as ui } from './hud.js';
 import { MODS } from './mods/index.js';
@@ -46,7 +47,7 @@ const fromMod = (m) => ({
 });
 
 /** Every part there is: the base's, then each gameplay module. */
-export const PARTS = [moves, gear, fight, react, build, goods, bounties, ...MODS.map(fromMod), modesPart(MODS), view, ui];
+export const PARTS = [moves, gear, fight, react, behave, build, goods, bounties, ...MODS.map(fromMod), modesPart(MODS), view, ui];
 export const partOf = (id) => PARTS.find((p) => p.id === id) || null;
 const optionsOf = (p) => (typeof p.pick === 'object' ? p.pick.one : null);
 const defaultOf = (p) => (typeof p.pick === 'object' ? p.pick.default : true);

@@ -44,7 +44,7 @@ const NAMES = {
 };
 // what a piece is called on the stage
 function nameOf(p, ctx) {
-  if (p.kind === 'foe') return foeKind(p.type, ctx)?.name || p.type;
+  if (p.kind === 'foe') return p.label || foeKind(p.type, ctx)?.name || p.type;
   if (p.kind === 'pickup' && p.item) return ctx.items.find((i) => i.id === p.item)?.name || p.item;
   return p.name || p.label || p.text?.slice?.(0, 8) || PROPS[p.kind]?.name || KIT_NAMES[p.kind] || NAMES[p.kind] || p.kind;
 }
@@ -150,19 +150,20 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   const more = all.length - shown.length;
   // laid out in rows from z = 0 on, across x
   const ids = new Set(shown.map((g) => g.p.id).filter(Boolean));
+  const gap = show.gap ?? STAGE.gap; // a part whose things act on each other keeps them apart (behave.js: one reacts at a time)
   const rows = []; let row = []; let w = 0;
   for (const g of shown) {
     const p = cut(g.p); const b = boundsOf(p, ctx);
     if (!b) continue;
     const width = b.x[1] - b.x[0];
     if (row.length && w + width > STAGE.row) { rows.push(row); row = []; w = 0; }
-    row.push({ g, p, b, width }); w += width + STAGE.gap;
+    row.push({ g, p, b, width }); w += width + gap;
   }
   if (row.length) rows.push(row);
   const pieces = []; const exhibits = []; const views = {};
   let z0 = 0; let xMin = -10; let xMax = 10; let tall = 0;
   for (const r of rows) {
-    const total = r.reduce((s, e) => s + e.width, 0) + STAGE.gap * (r.length - 1);
+    const total = r.reduce((s, e) => s + e.width, 0) + gap * (r.length - 1);
     let x = -total / 2; const depth = Math.max(...r.map((e) => e.b.z[1] - e.b.z[0]));
     for (const e of r) {
       const cx = x + e.width / 2; const cz = z0 + depth / 2;
@@ -175,9 +176,9 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
       const id = `x${exhibits.length + 1}`; const size = Math.max(e.width, top, e.b.z[1] - e.b.z[0]);
       views[id] = { at: [cx + Math.min(2.2, e.width / 2 + 1.2), 0, z0 - 2.5], yaw: 0, dist: Math.min(26, Math.max(5, size * 1.4)), pitch: 14, name };
       exhibits.push({ name, n: e.g.n, view: id, kind: e.p.kind, extra: !!e.g.extra, center: [cx, top / 2, cz], dist: views[id].dist });
-      x += e.width + STAGE.gap; xMin = Math.min(xMin, x - e.width - 4); xMax = Math.max(xMax, x + 4);
+      x += e.width + gap; xMin = Math.min(xMin, x - e.width - 4); xMax = Math.max(xMax, x + 4);
     }
-    z0 += depth + 6;
+    z0 += depth + Math.max(6, gap);
     tall = Math.max(tall, ...r.map((e) => e.b.y[1] - e.b.y[0]));
   }
   // a foe that comes in a wave stands there from the start, unless the stage is the waves' own
@@ -186,7 +187,9 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   // the hero starts far enough back that the tallest thing is seen whole (SU.23: a tall one filled the view)
   const back = Math.max(STAGE.heroBack, Math.round(tall * 0.9));
   const zMax = Math.max(z0, 10);
-  pieces.unshift({ kind: 'box', id: 'stage-floor', at: [(xMin + xMax) / 2, -0.5, (zMax - back - 8) / 2], size: [xMax - xMin + 24, 1, zMax + back + 20], fn: 'floor', nohook: false });
+  // (things kept far apart also run far: the floor reaches as far round them as they stand apart)
+  const room = Math.max(0, gap - STAGE.gap) * 2;
+  pieces.unshift({ kind: 'box', id: 'stage-floor', at: [(xMin + xMax) / 2, -0.5, (zMax - back - 8) / 2 + room / 2], size: [xMax - xMin + 24 + room * 2, 1, zMax + back + 20 + room], fn: 'floor', nohook: false });
   // what the level as a whole had of the part (weather, a place held against waves…): a place it names is the stage's middle
   const mid = [0, Math.max(4, z0 / 2)];
   const moved = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v && typeof v === 'object' && Array.isArray(v.at) && v.at.length === 2 ? { ...v, at: mid } : v]));
@@ -197,7 +200,7 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
     foeKinds: ctx.foeKinds, items: ctx.items, loot: levels.flatMap((s) => s.loot || []), cards: camp.cards, sense: camp.sense,
     bodies: Object.keys(ctx.bodies).length ? ctx.bodies : camp.bodies, looks: camp.looks, tune: camp.tune, theme: camp.theme ? { ...camp.theme, weather: undefined } : undefined,
     ...moved, pieces, views,
-    stage: { part: part.id, kind, live: !!show.live, routine: show.routine || null, hold: Object.values(moved).some((v) => v?.at === mid) ? mid : null },
+    stage: { part: part.id, kind, live: !!show.live, untilDown: show.untilDown ?? !!show.live, routine: show.routine || null, hold: Object.values(moved).some((v) => v?.at === mid) ? mid : null },
   };
   // at the hour the part is: its own (show.phase), or that of what it brought (waves held at night)
   const hour = show.phase || Object.values(moved).find((v) => v && typeof v === 'object' && v.phase)?.phase;
@@ -255,9 +258,11 @@ export function createDirector({ routine = ROUTINE, reach = 1.7, hold = null, un
       }
       const f = foes.find((x) => x.id === S.target.id); S.target = f;
       const dx = f.at[0] - feet[0]; const dz = f.at[2] - feet[2]; const d = Math.hypot(dx, dz);
-      if (S.step >= 0 && d > reach * 1.8) S.step = -1; // it moved off (one that fights back): after it
+      if (S.step >= 0 && d > reach * 1.8 && !routine[S.step]?.back) { S.step = -1; S.t = 0; } // it moved off (one that fights back): after it
       if (S.step < 0) {
-        if (d > reach) return { input: { move: [dx / d, dz / d], walk: d < 3 }, say };
+        // up to it (one that runs off is given up on after a while: the routine starts where the hero is)
+        S.t += dt;
+        if (d > reach && S.t < 8) return { input: { move: [dx / d, dz / d], walk: d < 3 }, say };
         S.step = 0; S.t = 0; say = routine[0].name;
       }
       const r = routine[S.step]; S.t += dt;
@@ -266,6 +271,7 @@ export function createDirector({ routine = ROUTINE, reach = 1.7, hold = null, un
       if (r.attack === 'hold') input.attack = S.t < r.hold;
       if (r.roll) input.roll = S.t < 0.1;
       if (r.guard) input.guard = true;
+      if (r.back && d > 0.01) input.move = [-dx / d, -dz / d]; // away from it (to see what it does then)
       if (S.t >= r.secs) {
         S.step++; S.t = 0;
         if (S.step >= routine.length && untilDown && f.up) { S.step = 0; say = routine[0].name; } // one that fights back: until it is down

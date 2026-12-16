@@ -13,6 +13,8 @@ export function createPhysics(R, level) {
   // ground under the feet, ledges, the camera) look through them
   const bodies = new Set();
   const notBody = (c) => !bodies.has(c.handle);
+  // what stays put: not a body, a moving platform or a person (they come and go; nav.js maps only the rest)
+  const stays = (c) => { if (bodies.has(c.handle)) return false; const m = info.get(c.handle); return !m?.mover && m?.tag !== 'person'; };
 
   for (const s of level.solids) {
     let desc;
@@ -78,18 +80,18 @@ export function createPhysics(R, level) {
       };
     },
 
-    /** How far a ball of radius r can travel from origin along dir (unit) before touching something. */
-    sweepBall(origin, dir, max, r, exclude = null) {
-      const hit = world.castShape(v3(origin), { x: 0, y: 0, z: 0, w: 1 }, v3(dir), new R.Ball(r), 0, max, false, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, notBody);
+    /** How far a ball of radius r can travel from origin along dir (unit) before touching something (solid: only what stays put, nav.js). */
+    sweepBall(origin, dir, max, r, exclude = null, solid = false) {
+      const hit = world.castShape(v3(origin), { x: 0, y: 0, z: 0, w: 1 }, v3(dir), new R.Ball(r), 0, max, false, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, solid ? stays : notBody);
       return hit ? hit.time_of_impact ?? hit.timeOfImpact : max;
     },
 
-    /** Does an upright cylinder body (feet at p) overlap anything? */
-    bodyBlocked(p, radius, height, exclude = null) {
+    /** Does an upright cylinder body (feet at p) overlap anything (solid: only what stays put, nav.js)? */
+    bodyBlocked(p, radius, height, exclude = null, solid = false) {
       let blocked = false;
       world.intersectionsWithShape(
         { x: p[0], y: p[1] + height / 2 + 0.03, z: p[2] }, { x: 0, y: 0, z: 0, w: 1 }, new R.Cylinder(height / 2 - 0.02, radius - 0.02),
-        () => { blocked = true; return false; }, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined,
+        () => { blocked = true; return false; }, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, solid ? stays : undefined,
       );
       return blocked;
     },

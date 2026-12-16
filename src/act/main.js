@@ -273,7 +273,7 @@ if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sh
 // a stage (stage.js): watched, the hero plays itself (the director); walked round, nobody moves and the view goes
 // from one thing to the next, once round each; the bar says what this is and goes to each thing
 const auto = !!staged && !staged.none && staged.kind !== 'try';
-const director = auto && staged.kind === 'watch' ? createDirector({ routine: spec.stage.routine || undefined, hold: spec.stage.hold, untilDown: spec.stage.live }) : null;
+const director = auto && staged.kind === 'watch' ? createDirector({ routine: spec.stage.routine || undefined, hold: spec.stage.hold, untilDown: spec.stage.untilDown ?? spec.stage.live }) : null;
 let lookAt = 0; let lookT = 0; let picked = false; let prevDrive = { attack: false, roll: false }; let drive = {};
 const stageBar = staged ? createStageBar(staged.none ? { name: stageId, kindName: staged.none, exhibits: [] } : staged, {
   onPick: (i) => { picked = true; showExhibit(i); },
