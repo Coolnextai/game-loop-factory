@@ -716,7 +716,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const bodyMode = ['ground', 'air', 'slide'].includes(def.ch.mode);
     if (def.hp <= 0) {
       def.hp = 0; def.act = { kind: 'down', t: 0, knock };
-      def.guard = false;
+      def.guard = false; def.downBy = att.id; // who brought it down (mods/grow.js: the hero's xp)
       emit('down', { by: att.id, to: def.id });
       if (cb.lock === def) cb.lock = null;
       return 'down';

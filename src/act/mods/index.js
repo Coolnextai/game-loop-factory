@@ -9,7 +9,7 @@
 //
 // A module: { id, name, uses(level), create({ phys, level, hero, combat, mechs, tune }), config? } (config: what a
 // game can set of it, config.js: { about, defaults, fields }, read as tune over the defaults)
-// and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()?, reach()? }
+// and what create returns: { step(dt, intent), reset(), events, readout(), text(), shapes()?, reach()?, join(mods)? }
 // (reach: a module that F works on; stepMods; spot(): where that thing is, { at, h }: the chip floats h over at).
 // intent: the buttons a module may use (hook held, hookPressed, hookReleased) and aim ({ from, dir }:
 // the line through the crosshair) or aimAt (a point, for the headless player).
@@ -28,10 +28,11 @@ import { MOD as waves } from './waves.js';
 import { MOD as catcher } from './catch.js';
 import { MOD as life } from './life.js';
 import { MOD as line } from './line.js';
+import { MOD as grow } from './grow.js';
 import { createReact } from '../react.js';
 import { pointAt } from '../modes.js';
 
-export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life, line];
+export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life, line, grow];
 
 /**
  * Steps the modules. F (talkPressed) goes to one module only: the one whose thing is nearest (its
@@ -72,6 +73,7 @@ export function createMods(ctx) {
   // a game's own numbers for a module (level.tune[id], config.js) over the module's defaults: its create reads tune
   const list = [{ id: 'react', name: '性质和反应', ...react }, ...MODS.filter((m) => m.uses(ctx.level)).map((m) => ({ id: m.id, name: m.name, ...m.create({ ...ctx, react, tune: { ...(ctx.level.tune?.[m.id] || {}), ...(ctx.tune?.[m.id] || {}) } }) }))];
   list.react = react;
+  for (const m of list) m.join?.(list); // a module that works with another (mods/grow.js calls the waves early) is handed the scene's
   ctx.world?.provide?.({ blast: (o) => !!react.bomb(o) }); // a consumable's { blast } (rules.js)
   return list;
 }

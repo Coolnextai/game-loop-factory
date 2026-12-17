@@ -73,6 +73,7 @@ import { isProp, propParts } from './props.js';
 import { test as holds } from './rules.js';
 import { bodiesOf, checkBodies } from './bodies.js';
 import { checkLine } from './mods/line.js';
+import { checkGrow, treeBuilds, boughtNodes } from './mods/grow.js';
 import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
 import { checkModes } from './modes.js';
@@ -116,7 +117,10 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     modes: spec.modes || null, // the ways of playing it keeps out, the one it starts in (modes.js, SB.2): { off?, start? }
     plays: spec.plays || null, // the gameplays it is (plays.js, SB.5): [id], e.g. ['td']: what it is won and lost by, its modes by phase
     react: spec.react || null, // the game's own reactions over the table's (react.js, SB.1): [{ on, has, does, far? }]
-    line: spec.line || null, // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js)
+    grow: spec.grow || null, // getting stronger in a run: the hero's levels, boons, combos and streaks (mods/grow.js, SB.5b)
+    // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js); what can be put with the tree's nodes
+    // bought between runs laid on (mods/grow.js treeBuilds, SB.5b T4)
+    line: spec.line ? (spec.grow?.tree && meta?.stats?.tree?.length ? { ...spec.line, builds: treeBuilds(spec.line.builds, boughtNodes(spec.grow, meta.stats)) } : spec.line) : null,
     waves: spec.waves || null, theme: spec.theme || null, // holding a place against waves (mods/waves.js); a look (view.js: colours, snow)
     sense: spec.sense || null, // how its guards see and hear (sense.js)
     bodies: spec.bodies || null, looks: spec.looks || null, // a game's own clips per body and looks (bodies.js, looks.js: SU.7)
@@ -138,6 +142,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   // what the foes do (behave.js): a kind's behaviour, a placed one's
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.behave != null) { const bad = checkBehave(v.behave, `${v.name || k}的行为`); if (bad.length) throw new Error(bad.join('；')); }
   for (const p of spec.pieces || []) if (p.kind === 'foe' && p.behave != null) { const bad = checkBehave(p.behave, `${p.id || p.type}的行为`); if (bad.length) throw new Error(bad.join('；')); }
+  if (spec.grow) { const bad = checkGrow(spec.grow); if (bad.length) throw new Error(`越打越强：${bad.join('；')}`); }
   if (spec.line) { const bad = checkLine(spec.line, (spec.pieces || []).filter((p) => p.kind === 'post')); if (bad.length) throw new Error(`守线：${bad.join('；')}`); }
   // the harder sea: from its round on, a kind of foe is another
   const swaps = (out.harder?.swap || []).filter((w) => out.cycle >= (w.at ?? 1));

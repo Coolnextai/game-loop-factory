@@ -102,6 +102,9 @@ export function newCycle(meta, spec, keep = []) {
   for (const id of [...new Set(keep)].filter((id) => held.has(id) && relic.has(id)).slice(0, max)) m.bag.push({ item: id, n: 1 });
   m.stats.cycle = (meta.stats?.cycle || 0) + 1;
   m.stats.best = Math.max(meta.stats?.best || 0, m.stats.cycle); // the most rounds won
+  // what grows from run to run and stays (SB.5b T4, mods/grow.js): the points not spent and the tree's nodes bought
+  if (meta.stats?.points) m.stats.points = meta.stats.points;
+  if (meta.stats?.tree?.length) m.stats.tree = [...meta.stats.tree];
   return m;
 }
 

@@ -184,7 +184,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   function stepBuild(b, dt) {
     b.hitT = Math.max(0, b.hitT - dt); b.shotT = Math.max(0, (b.shotT || 0) - dt);
     const D = b.def;
-    if (D.slows) for (const f of walkers) if (up(f) && !react.has(f, 'flies') && near(b.at, f, D.slows.r)) { f.slowT = D.slows.secs ?? 1; f.slowBy = Math.min(f.slowBy ?? 1, D.slows.by); f.touched = { by: b.id, t: clock }; }
+    if (D.slows) for (const f of walkers) if (up(f) && !react.has(f, 'flies') && near(b.at, f, D.slows.r)) { f.slowT = D.slows.secs ?? 1; f.slowBy = Math.min(f.slowBy ?? 1, D.slows.by); f.touchedAt = clock; }
     if (D.shoots) {
       b.cool -= dt;
       if (b.cool <= 0) {
@@ -194,7 +194,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
           b.cool = D.shoots.every; b.aim = Math.atan2(t.ch.feet[0] - b.at[0], t.ch.feet[2] - b.at[2]);
           b.shot = [...t.ch.feet]; b.shotT = 0.15;
           const dmg = shotDmg(D.shoots, t);
-          t.touched = { by: b.id, t: clock };
+          t.touchedAt = clock; // touched by a thing put (mods/grow.js: the hero finishing it pays more)
           if (dmg <= 0) events.push({ type: 'bounced', by: b.id, to: t.id, text: '' }); // the plate held (T6)
           else { const res = C.strike(t.id, { dmg, knock: D.shoots.knock ?? 2, poise: 1 }, [b.at[0], b.at[1] + 1, b.at[2]], b.id); events.push({ type: 'shot', by: b.id, to: t.id, dmg, res }); }
         }

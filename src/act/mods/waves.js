@@ -14,9 +14,11 @@
 // A wave may bring a boss (a table row's boss, or a foe placed with boss: true; SB.5): its omen is said before it
 // comes (the next wave's words name it), a warning when it comes ({ type: 'boss-come', id, name, text }), and while
 // it is up its health is on the status line; its phases are its kind's (combat.js: rage, phases).
+// The next wave may be called early (SB.5b, T8 of docs/29 §2.5): before the first or between two, for early gold a
+// second saved (level.waves.early, else WAVES.early); call() does it (mods/grow.js offers it at the kept thing).
 import { SPAWN, waveWords, dirWord } from '../spawns.js';
 
-export const WAVES = { r: 12, gap: 4, prep: 0, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
+export const WAVES = { r: 12, gap: 4, prep: 0, early: 1, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
 export function createWaves({ level, hero, combat, world }) {
@@ -65,8 +67,23 @@ export function createWaves({ level, hero, combat, world }) {
     const b = bossOf(ns[k]);
     if (b) events.push({ type: 'boss-come', id: b.id, name: b.def.name || b.type, text: `首领来了：${b.def.name || b.type}，从${fromOf(b) || dirWord(where, b.home)}来` });
   };
+  /** Can the next wave be called now, and for what: { secs saved, gold } or null. */
+  const canCall = () => {
+    if (done) return null;
+    let secs = null;
+    if (i < 0) { if (ready != null && ready > 0) secs = ready; } else if (i < ns.length - 1 && down(ns[i])) secs = Math.max(0, lull() - gap);
+    if (secs == null || secs < 1) return null;
+    return { secs, gold: Math.round(secs * (w.early ?? WAVES.early)) };
+  };
   return {
     events,
+    canCall,
+    call() {
+      const c = canCall(); if (!c) return null;
+      if (world && c.gold) { world.state.wallet.gold += c.gold; world.emit('earned', { gold: c.gold, by: 'early' }); }
+      if (i < 0) { ready = 0; start(0); } else { gap = 0; if (!next) tell(i + 1); start(i + 1); }
+      return c;
+    },
     step(dt) {
       events.length = 0;
       if (done) return;
