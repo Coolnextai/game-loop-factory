@@ -27,6 +27,7 @@ import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
 import { gameOf, remakeAndKeep, ask, hintsOf, apply as applyChanges } from './remake.js';
 import { runMap } from './campaign.js';
+import { trialRun, sceneOf } from './trial.js';
 import { tryOf, tryMeta } from './tries.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
@@ -97,11 +98,13 @@ const home = raw.camp ? null : tripQ.get('home');
 const ownName = handed ? `link:${raw.name || 'game'}` : asName || tryGame || levelName;
 const game = raw.camp && tripQ.get('home') ? ownName : tripQ.get('game') || ownName;
 const root = handed ? levelName : rootOf(game);
+const trial = !handed && trialRun(params, game, (() => { try { return sessionStorage; } catch { return null; } })());
+const progress = trial ? trial.store : store;
 const campSpec = levelName === root ? (raw.camp ? raw : null) : await fromGame(game, root);
 // Reopening a game from its card has no trip hash. Follow the saved wins before cleaning the bag
 // against the active map's items. Switching a map is a new night, never a dungeon trip back on death.
 if (!handed && !params.has('stage') && !home && levelName === root && raw.grow?.next) {
-  const cycle = readSave(store, game).meta?.stats?.cycle || 0;
+  const cycle = readSave(progress, game).meta?.stats?.cycle ?? (trial ? trial.night - 1 : 0);
   const there = await runMap(root, cycle, (id) => id === root ? raw : fromGame(game, id));
   if (there !== root) {
     raw = await fromGame(game, there); levelName = there;
@@ -131,8 +134,8 @@ await RAPIER.init();
 // the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
 // by its name; a camp and the dungeons entered from it share the camp's: trip.js). Read before the level is built:
 // what stands in it (a smithy paid for) and whether it is night (a raid under way) come from it (样板关 SP.4)
-const saved = readSave(staged ? null : store, game, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
-const meta0 = staged ? startMeta(spec) : saved.meta || (tried ? tryMeta(tried, startMeta(spec)) : spec.start ? startMeta(spec) : null);
+const saved = readSave(staged ? null : progress, game, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
+const meta0 = staged ? startMeta(spec) : saved.meta || (trial ? trial.start(spec) : tried ? tryMeta(tried, startMeta(spec)) : spec.start ? startMeta(spec) : null);
 const level = buildLevel(spec, { meta: meta0, phase: meta0?.stats?.raid ? 'night' : null });
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
@@ -187,7 +190,7 @@ function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (c
 // other levels in the menu, by reloading the page on them: the camp (a camp and its dungeons, W2.12)
 const levels = [{ id: 'ranch', name: '山谷牧场' }, { id: 'snowpost', name: '雪夜驿站（第一人称守线）' }, { id: 'oasis', name: '沙泉守卫（塔防）' }, { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
 const openLevel = (id) => leave(`level=${id}`);
-const saver = createSaver({ store: staged ? null : store, game, world });
+const saver = createSaver({ store: staged ? null : progress, game, world });
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
 const trip = createTrip({ world, level: levelName, game, home });
 let leaving = false;
@@ -231,7 +234,7 @@ function openNextRun(e) {
 // with the model (remake.js, 样板关 SP.19): the whole game (every level behind the gates) changes; the key stays in this browser
 const keyStore = { get: () => { try { return store.getItem('glf-deepseek-key') || ''; } catch { return ''; } }, set: (k) => { try { if (k) store.setItem('glf-deepseek-key', k); else store.removeItem('glf-deepseek-key'); } catch { /* */ } } };
 const ownWork = asName && readEdits(store, asName)?.work;
-const chat = (asName && !ownWork) || staged ? null : campSpec && !handed && store && campSpec.chat === 'model' ? createChat({
+const chat = (asName && !ownWork) || staged || trial ? null : campSpec && !handed && store && campSpec.chat === 'model' ? createChat({
   key: keyStore, hint: `比如：${hintsOf(campSpec).join(' / ')}`,
   send: async (text, onStep) => {
     const e = readEdits(store, game);
@@ -575,6 +578,10 @@ function frame(now) {
     const turn = staged ? null : mods.map((m) => m.next?.()).find(Boolean);
     if (turn && !turning) {
       turning = true; hud.notify(turn.say, 'phase');
+      // The iframe reloads on defeat. Keep one local snapshot on the studio's frame until it changes.
+      if (turn.why === 'lost' && window.frameElement?.hasAttribute('data-keep-loss')) {
+        window.frameElement.dispatchEvent(new CustomEvent('workshop-loss', { detail: sceneOf({ levelName, level, world, mods }) }));
+      }
       try { sessionStorage.setItem('glf-said', turn.say); } catch { /* */ }
       // the same level again (night, day, a building up): where the trip came in from no longer counts
       const q = new URLSearchParams(location.hash.slice(1)); q.delete('view'); q.delete('back'); if (!q.get('level')) q.set('level', levelName);
@@ -698,5 +705,14 @@ function frame(now) {
 requestAnimationFrame(frame);
 boot?.remove();
 
+// Only the embedding studio reads this, on an explicit press. Use a real hit, not a fallback in the sky.
+if (!staged && window.parent !== window) window.workshop = {
+  capture(x, y) {
+    if (x == null) return sceneOf({ levelName, level, world, mods });
+    const r = view.ray(x, y);
+    const hit = phys.ray(r.from, r.dir, 600);
+    return hit ? sceneOf({ levelName, level, world, mods }, hit.point) : null;
+  },
+};
 // for scripts (screenshots, checks): the live objects
 window.__act = { ready: true, staged, ch, cb, mx, mods, plays, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, modes, topView, switchMode, view, get steps() { return steps; } };

@@ -1,5 +1,4 @@
-// The studio's first screen (plan SU.21; docs/20 §1.1 step 1): where a game starts. Two ways, landing on the same
-// thing — which one or two gameplays this game is made of:
+// The studio first screen. SU.26 adds a first playable tower defence alongside cards and examples.
 //   抽玩法卡     three gameplay cards drawn; keep some, change the rest, look at all; pick one or two. Each card is
 //                read from its module's declarations (src/act/deck.js, studio-data deckOf): what you get to choose,
 //                what it costs, how the world answers, which cards it fits with. 试玩 plays it on the right, where it
@@ -10,10 +9,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Check, CircleAlert, Layers, Pin, PinOff, Play, Plus, RotateCcw, Shuffle, X } from 'lucide-react';
 import { checkHand, draw, HAND_MAX } from '../../src/act/deck.js';
+import { FirstGame } from './FirstGame.jsx';
 
 const N = 3;
 
-export function StartPage({ data, wide, open }) {
+export function StartPage({ data, wide, open, created }) {
   const deck = data.deck;
   const [tab, setTab] = useState('cards');
   const [shown, setShown] = useState(() => draw(deck.cards, { n: N }));
@@ -62,17 +62,18 @@ export function StartPage({ data, wide, open }) {
     </div>
   );
   return (
-    <div className={`start${wide ? '' : ' narrow'}`}>
+    <div className={`start${wide ? '' : ' narrow'}${tab === 'wish' ? ' first' : ''}`}>
       <div className="startmain">
         <div className="starthead">
           <h1>做一个游戏，先定它玩什么</h1>
           <nav className="seg" role="tablist">
             <button type="button" role="tab" aria-selected={tab === 'cards'} onClick={() => setTab('cards')}><Layers />抽玩法卡</button>
             <button type="button" role="tab" aria-selected={tab === 'games'} onClick={() => setTab('games')}><Play />从示例游戏开始</button>
+            <button type="button" role="tab" aria-selected={tab === 'wish'} onClick={() => setTab('wish')}>说个想法</button>
           </nav>
         </div>
-        {!wide && preview}
-        {tab === 'cards' ? (
+        {!wide && tab === 'cards' && preview}
+        {tab === 'wish' ? <FirstGame games={games} open={created} /> : tab === 'cards' ? (
           <>
             <p className="lead">{all ? `全部 ${deck.cards.length} 张玩法卡。` : `抽了 ${N} 张：想要的点「留下」，其余的换掉；`}选一两张进这个游戏，卡上写着它和哪些咬得上。</p>
             <div className="cards">
@@ -132,7 +133,7 @@ export function StartPage({ data, wide, open }) {
           </>
         )}
       </div>
-      {wide && (preview || <section className="viewport startview"><div className="empty dark">点一张卡的「试玩」，这里就放它</div></section>)}
+      {wide && tab !== 'wish' && (preview || <section className="viewport startview"><div className="empty dark">点一张卡的「试玩」，这里就放它</div></section>)}
     </div>
   );
 }

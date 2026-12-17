@@ -67,6 +67,7 @@ export function Studio() {
   const [state, setState] = useState(readQuery);
   const [myWorks, setMyWorks] = useState(() => workList(studioStore));
   const [workMode, setWorkMode] = useState('');
+  const [scene, setScene] = useState(null);
   const [at, setAt] = useState(null); // a section of the skeleton to scroll to
   const [detail, setDetail] = useState(null);
   const [side, setSide] = useState('parts'); // on a phone: what is under the game, the parts or the conversation
@@ -91,7 +92,7 @@ export function Studio() {
   }, [built, chat.live, chat.history]);
   const d = usePartDraft(p || { id: '', parts: [] }, chat);
   const set = useCallback((o) => setState((s) => ({ ...s, ...o })), []);
-  const pick = useCallback((id) => { setState((s) => ({ ...s, p: id, part: '', view: '', cmp: false })); setDetail(null); }, []);
+  const pick = useCallback((id) => { setState((s) => ({ ...s, p: id, part: '', view: '', cmp: false })); setDetail(null); setScene(null); }, []);
   const choose = useCallback((part) => set({ part }), [set]);
   // the links in the developer's flow: to a part means the main screen with that part picked
   const partFor = (id) => (p?.parts || []).find((x) => x.id === id || x.components.includes(id))?.id || '';
@@ -108,11 +109,12 @@ export function Studio() {
   const part = (p.parts || []).find((x) => x.id === state.part) || null;
   const changed = chat.history.length > 0;
   const compare = () => set({ cmp: true, dev: '' });
-  const view = <Viewport p={p} part={part} back={() => choose('')} draftGame={d.draftGame} rev={chat.rev} view={state.view} setView={(v) => set({ view: v })} />;
+  const view = <Viewport key={"game-" + p.id} p={p} part={part} back={() => choose('')} draftGame={d.draftGame} rev={chat.rev} view={state.view} setView={(v) => set({ view: v })} onScene={(s) => { setScene(s); if (s && !wide) setSide('talk'); }} />;
   const parts = <PartsPanel p={p} d={d} chat={chat} sel={state.part} pick={choose} compare={compare} />;
-  const rail = <Rail key={p.id} p={p} chat={chat} input={input} compare={compare} wide={wide} direction={() => setWorkMode('brief')} />;
+  const rail = <Rail key={p.id} p={p} chat={chat} input={input} compare={compare} wide={wide} direction={() => setWorkMode('brief')} scene={scene} clearScene={() => setScene(null)} />;
   let body;
-  if (starting) body = <StartPage data={data} wide={wide} open={pick} />;
+  const created = (id) => { setMyWorks(workList(studioStore)); pick(id); };
+  if (starting) body = <StartPage data={data} wide={wide} open={pick} created={created} />;
   else if (state.cmp) body = <main className="main"><ComparePage p={p} rev={chat.rev} wide={wide} back={() => set({ cmp: false })} /></main>;
   else if (state.dev) body = <DevPage p={p} d={d} chat={chat} tab={state.dev} setTab={(dev) => set({ dev })} at={at} blocks={blocksFor(p, { go, playAt: (v) => { set({ dev: '', part: '', view: v || '' }); }, view: state.view, setView: (v) => set({ view: v }), ask, show: (...w) => setDetail(w) })} state={state} set={set} showDetail={setDetail} />;
   else if (wide) body = <div className="make">{rail}{view}{parts}</div>;
@@ -141,7 +143,7 @@ export function Studio() {
         </div>
       </header>
       <div className="body">{body}</div>
-      {workMode && <WorkDialog mode={workMode} p={p} chat={chat} close={() => setWorkMode('')} open={(id) => { setMyWorks(workList(studioStore)); pick(id); }} />}
+      {workMode && <WorkDialog mode={workMode} p={p} chat={chat} close={() => setWorkMode('')} open={created} />}
       {detail && <Detail what={detail} p={p} close={() => setDetail(null)} />}
     </div>
   );
@@ -235,12 +237,12 @@ function producerSays(p, wide) {
   out.push(`这是「${p.name}」${plays.length ? `，玩法有${plays.join('、')}` : ''}。`);
   if (p.talked?.length) out.push(`你说过 ${p.talked.length} 句，改了：${p.changes.join('；')}。`);
   const fin = canFinish(p);
-  if (fin) out.push(fin.ok ? '现在能从头打到尾。' : `现在${fin.text}。`);
+  if (fin) out.push(fin.ok && p.nights ? '通关路线可达。能不能守住，进游戏试试。' : `${fin.text}。`);
   if (p.chat === 'model') out.push(`${wide ? '点右边' : '点「部件」里'}的一个部件，${wide ? '中间' : '上面'}就只放它，单独试；想改哪里，在下面说一句。`);
   return out;
 }
 
-function Rail({ p, chat, input, compare, wide, direction }) {
+function Rail({ p, chat, input, compare, wide, direction, scene, clearScene }) {
   const [text, setText] = useState('');
   const [askKey, setAskKey] = useState(false);
   const [keyText, setKeyText] = useState('');
@@ -252,14 +254,18 @@ function Rail({ p, chat, input, compare, wide, direction }) {
   const send = (t) => {
     const v = (t ?? text).trim();
     if (!v || chat.busy || chat.pending || !can) return;
-    chat.send(v);
+    chat.send(v, { scene });
+    if (keyStore.get()) clearScene();
     setText('');
   };
   const saveKey = () => {
     const k = keyText.trim(); if (!k) return;
     keyStore.set(k); setKeyText(''); setAskKey(false);
     const waiting = chat.talk.at(-1)?.key; // a sentence was waiting for the key: carry on with it
-    if (waiting) chat.send(waiting, { again: true });
+    if (waiting) {
+      chat.send(waiting, { again: true, scene });
+      if (keyStore.get()) clearScene();
+    }
   };
   const why = p.kind === 'base' ? '这是动作底座的测试场，没有一整局可以改。' : '这里不能用一句话改，去一个游戏里说。';
   return (
@@ -280,13 +286,14 @@ function Rail({ p, chat, input, compare, wide, direction }) {
             {[].concat(x.them).map((l) => <p key={l}>{l}</p>)}
             {x.cannot?.length > 0 && <p className="cannot">还做不出来：{x.cannot.join('；')}</p>}
             {x.failed && <p className="muted">游戏没变。</p>}
-            {x.done && <p className="muted">{x.done.none ? x.done.none : x.done.done ? `改好了，还能从头打到尾。${wide ? '中间' : '上面'}已经换成改过的。` : '改了，但打不到头了，可以撤销这一句。'}</p>}
+            {x.done && <p className="muted">{x.done.none ? x.done.none : x.done.done ? `已保存，${wide ? '中间' : '上面'}可以直接试。` : '没找到通关路线，可以撤销这一句。'}</p>}
             {x.done && <div className="links"><button type="button" className="link" onClick={compare}>和改之前比 <ChevronRight /></button></div>}
           </div>
         )))}
         {chat.busy && <div className="them working"><p><LoaderCircle className="spin" />{chat.step || '在改…'}</p><p className="muted">这期间可以接着玩。</p></div>}
       </div>
       <div className="compose">
+        {scene && <div className="scene-note"><span>随下句话发送 · {scene.text}</span><button type="button" onClick={clearScene}>移除</button></div>}
         {chat.pending ? <div className="review-change">
           <div className="summary" role="status">
             <b>将修改{chat.pending.titles.join('、')}</b>

@@ -17,7 +17,8 @@
 //   → { id, type: 'keep', project, edits, changes, text }  hand changes kept like a sentence: checked, solved, saved
 //   ← { id, done: { said, save, project, config } | { why } }
 import R from '@dimforge/rapier3d-compat';
-import { gameOf, remakeAndKeep, keepChanges, check, apply, ask } from '../../src/act/remake.js';
+import { gameOf, remake, remakeAndKeep, keepChanges, check, apply, ask } from '../../src/act/remake.js';
+import { IDEAS } from './ideas.js';
 import { editKey } from '../../src/act/edit.js';
 import { parseWork } from './works.js';
 import { configOf, aiContext } from '../../src/act/config.js';
@@ -58,6 +59,18 @@ async function run(m, step) {
   const as = m.slot || (entry.t ? `${entry.level}~${entry.t.id}` : entry.level);
   const base = m.edits?.game ? await gameOf(entry.level, load, m.edits.game) : (await startGame(entry)).game;
   if (m.type === 'snapshot') return { game: base };
+  if (m.type === 'first') {
+    const idea = IDEAS.find((x) => x.name === m.idea && x.base === entry.id);
+    if (m.idea && !idea) return { why: '这份点子已更新，请重新打开创作台。' };
+    if (entry.kind !== 'game' || !base.camp.plays?.includes('td')) return { why: '请先选一处能守城的地方。' };
+    const r = await remake(R, entry.level, base, m.text, idea
+      ? { answer: async () => idea, rounds: 0 }
+      : { answer: (msgs) => ask(m.key, msgs), onStep: step });
+    if (r.why) return { why: r.why, cannot: r.cannot };
+    step('正在准备试玩…');
+    const project = await projectOf(entry, r.game, { R, designs, load, added: r.added, said: r.said, solve: { run: r.solved } });
+    return { game: r.game, changes: r.changes, said: r.said, cannot: r.cannot, calls: idea ? 0 : r.calls, project };
+  }
   if (m.type === 'project') {
     step('重新检查和求解改过的游戏…');
     const project = await projectOf(entry, base, { R, designs, load, said: await saidOf(entry, m.edits.history), solve: true });
@@ -94,3 +107,4 @@ self.onmessage = async (e) => {
     self.postMessage({ id: m.id, done: { why: `没改：${err.message}`, cannot: [] } });
   }
 };
+self.postMessage({ ready: true });

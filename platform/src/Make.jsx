@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowUpRight, Check, ChevronDown, CircleAlert, Puzzle, Rotat
 import { IconBtn } from './ui.jsx';
 import { DraftBar, Differs, PartKnobs, PartPick } from './Data.jsx';
 import { editKey, writeEdits } from '../../src/act/edit.js';
+import { trialNights } from '../../src/act/trial.js';
 
 let lsStore = null; try { lsStore = localStorage; } catch { /* no store: a stage opens on the game as kept */ }
 
@@ -17,8 +18,8 @@ let lsStore = null; try { lsStore = localStorage; } catch { /* no store: a stage
 export function canFinish(p) {
   const s = p.solve;
   if (!s || s.none) return null;
-  if (s.done) return { ok: true, text: '能从头打到尾' };
-  return { ok: false, text: `改坏了：${[...(s.stuck || []), ...(s.problems || [])][0] || '打不到头'}` };
+  if (s.done) return { ok: true, text: '通关路线可达' };
+  return { ok: false, text: `路线未通过检查 · ${[...(s.stuck || []), ...(s.problems || [])][0] || '暂时没找到通关路线'}` };
 }
 
 /**
@@ -26,8 +27,12 @@ export function canFinish(p) {
  * draft, a stage opens on the game as the draft has it (written under a name of its own: main.js fromGame <camp>~…),
  * so a number changed shows there before it is kept.
  */
-export function Viewport({ p, part, back, draftGame, rev, view, setView }) {
+export function Viewport({ p, part, back, draftGame, rev, view, setView, onScene }) {
   const [n, again] = useState(0);
+  const [night, setNight] = useState('');
+  const [mark, setMark] = useState('');
+  const [loss, setLoss] = useState(null);
+  const hours = useMemo(() => trialNights(p.nights), [p.nights]);
   const frame = useRef(null);
   const stage = part && part.stage && part.state !== 'off' && part.state !== 'none' && p.level ? part : null;
   const [tab] = useState(() => Math.random().toString(36).slice(2, 9));
@@ -47,6 +52,21 @@ export function Viewport({ p, part, back, draftGame, rev, view, setView }) {
     const as = draftGame ? draftAs : p.game !== p.level ? p.game : '';
     src = `act/?level=${encodeURIComponent(p.level)}&stage=${encodeURIComponent(stage.id)}${as ? `&as=${encodeURIComponent(as)}` : ''}${stage.name !== stage.base ? `&name=${encodeURIComponent(stage.name)}` : ''}`;
   } else src = view ? `${p.play}${p.play.includes('?') ? '&' : '?'}view=${encodeURIComponent(view)}` : p.play;
+  if (night && !stage) src += `&trial=${night}&session=${tab}-${n}-${rev}`;
+  const capture = (e) => {
+    const api = frame.current?.contentWindow?.workshop;
+    const box = frame.current?.getBoundingClientRect();
+    const report = e && box ? api?.capture(e.clientX - box.left, e.clientY - box.top) : api?.capture();
+    if (!report) { setMark(e ? '没有选到地面，请再点一次' : '画面还在准备，点地面选位置'); return; }
+    setMark(''); onScene(report);
+  };
+  useEffect(() => {
+    setMark(''); setLoss(null);
+    const el = frame.current;
+    const keep = (e) => setLoss(e.detail);
+    el?.addEventListener('workshop-loss', keep);
+    return () => el?.removeEventListener('workshop-loss', keep);
+  }, [src, n, rev, stage?.id]);
   useEffect(() => { const t = setTimeout(() => frame.current?.focus(), 400); return () => clearTimeout(t); }, [src, n]);
   const fin = canFinish(p);
   return (
@@ -61,7 +81,13 @@ export function Viewport({ p, part, back, draftGame, rev, view, setView }) {
         ) : (
           <>
             <b>{p.name}</b>
-            {p.views.length > 1 && (
+            {hours.length > 0 && <label className="from nights">
+              <select aria-label="试哪一夜" value={night} onChange={(e) => { setNight(e.target.value); setView(''); onScene(null); }}>
+                <option value="">继续进度</option>
+                {hours.map((v) => <option key={v} value={v}>试第 {v} 夜 · {p.nights.find((m) => v >= m.start && (!m.end || m.end >= v))?.name}</option>)}
+              </select>
+            </label>}
+            {p.views.length > 1 && !night && (
               <label className="from">
                 <span>从</span>
                 <select value={view || ''} onChange={(e) => setView(e.target.value)} aria-label="从哪里开始">
@@ -77,12 +103,19 @@ export function Viewport({ p, part, back, draftGame, rev, view, setView }) {
         <IconBtn label="重来" onClick={() => again((x) => x + 1)}><RotateCcw /></IconBtn>
         <a className="iconbtn" href={src} target="_blank" rel="noreferrer" aria-label="新窗口打开" title="新窗口打开"><ArrowUpRight /></a>
       </div>
+      <div className="playframe">
       {waiting || unavailable ? <div role="status" className="game empty">{waiting ? '准备预览…' : '这台设备存不下预览，原版没有变化。'}</div> :
-        <iframe key={`${src}#${stage ? gameKey : ''}#${n}#${rev}`} ref={frame} className="game" src={src} title={stage ? `${part.name}的展台` : `${p.name}`} allow="fullscreen; gamepad; autoplay" />}
+        <iframe key={`${src}#${stage ? gameKey : ''}#${n}#${rev}`} ref={frame} className="game" data-keep-loss={!stage && p.chat === 'model' ? '' : undefined} src={src} title={stage ? `${part.name}的展台` : `${p.name}`} allow="fullscreen; gamepad; autoplay" />}
+      {mark && <button className="markspot" type="button" aria-label="在画面标记" onClick={capture}><span>{mark}</span></button>}
+      </div>
       <div className="vpfoot">
-        {fin && <span className={fin.ok ? 'ok' : 'bad'}>{fin.ok ? <Check /> : <CircleAlert />}{fin.text}</span>}
+        {night && !stage ? <span className="wait">试夜不改进度</span> : fin && <span className={fin.ok ? 'ok' : 'bad'}>{fin.ok ? <Check /> : <CircleAlert />}{fin.text}</span>}
         {stage && draftGame && !unavailable && !waiting && <span className="wait">按还没存的改动开着</span>}
-        <span className="muted">{stage ? '' : '点一下画面再按键；游戏里的“菜单”能看按键'}</span>
+        {!stage && p.chat === 'model' && <div className="attach-scene">
+          {loss && <button type="button" onClick={() => onScene(loss)}>上次失守</button>}
+          <button type="button" onClick={() => capture()}>带上现场</button>
+          <button type="button" onClick={() => setMark(mark ? '' : '点一下画面里的地面')}>{mark ? '取消标记' : '点位置'}</button>
+        </div>}
       </div>
     </section>
   );

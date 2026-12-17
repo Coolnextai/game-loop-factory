@@ -43,6 +43,15 @@ try {
   if (errors.length) throw new Error(errors.join(', '));
   await p.waitForFunction(() => window.__act?.ready, null, { timeout: 30000 })
     .catch((e) => { throw new Error(errors.join(', ') || e.message); });
+  await p.waitForFunction(() => {
+    const cover = document.getElementById('curtain');
+    return !cover || getComputedStyle(cover).opacity === '0';
+  });
+  // Movement uses fixed 1/60 s steps. A slow frame only advances at most 100 ms.
+  const advance = async (ms) => {
+    const start = await p.evaluate(() => window.__act.steps);
+    await p.waitForFunction((target) => window.__act.steps >= target, start + Math.ceil(ms * 60 / 1000));
+  };
   await p.keyboard.press('KeyH'); // hide the key help
   await p.evaluate(() => { for (const el of document.querySelectorAll('.hud')) el.style.display = 'none'; });
   const states = [];
@@ -50,9 +59,9 @@ try {
     // on a mover: its back end, wherever it is now
     const at = on ? await p.evaluate((id) => { const m = window.__act.phys.movers.find((x) => x.id === id); return [m.pos[0], m.pos[1] + m.half[1] * 2, m.pos[2] - m.half[2] + 0.5]; }, on) : at0;
     await p.evaluate(({ at, yaw }) => { const a = window.__act; a.ch.teleport(at, yaw * Math.PI / 180); a.cam.reset({ target: at, yaw: yaw * Math.PI / 180 }); }, { at, yaw });
-    await p.waitForTimeout(300);
+    await advance(300);
     for (const k of keys) await p.keyboard.down(k);
-    await p.waitForTimeout(ms);
+    await advance(ms);
     await p.keyboard.press('KeyP');
     for (const k of keys) await p.keyboard.up(k);
     await p.evaluate((side) => { const a = window.__act; a.cam.yaw = a.ch.yaw + side * Math.PI / 180; a.cam.pitch = 0.02; a.cam.dist = 3.2; a.cam.cur = 3.2; }, side);

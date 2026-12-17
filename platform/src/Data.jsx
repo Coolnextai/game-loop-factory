@@ -109,7 +109,7 @@ export function DraftBar({ d, chat, compare }) {
           {refused ? <span className="bad"><CircleAlert />没存：{refused}</span> : dry?.why ? <span className="bad"><CircleAlert />{dry.why}</span> : <span>{(dry?.said || [...d.draft.values()].map((x) => `${x.label} ${showV(x.f, x.was)} → ${showV(x.f, x.ch.v)}`)).join('；')}</span>}
         </div>
       ) : (
-        <div className="drafttext ok"><b>存好了，还能从头打到尾</b><span>{kept.join('；')}</span></div>
+        <div className="drafttext ok"><b>已检查并保存</b><span>{kept.join('；')}</span></div>
       )}
       <div className="draftbtns">
         {changes.length > 0 && !chat.busy && <Btn icon={<X />} onClick={d.clear}>撤掉</Btn>}

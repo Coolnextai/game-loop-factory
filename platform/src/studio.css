@@ -717,3 +717,57 @@ pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; 
 @media (max-width: 600px) {
   .projmenu .menu { position: fixed; top: 52px; left: 12px; max-width: calc(100vw - 24px); }
 }
+.playframe { position: relative; display: flex; flex: 1; min-height: 0; min-width: 0; }
+.vphead .nights select { max-width: 174px; }
+.vphead .from { min-width: 0; }
+.vphead .from select { min-width: 0; text-overflow: ellipsis; }
+.vpfoot:has(.attach-scene) { height: 36px; min-height: 36px; }
+.attach-scene { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.attach-scene button { white-space: nowrap; font-size: 12px; color: #f3f3fc; background: #ffffff17; border-radius: 6px; padding: 5px 9px; }
+.attach-scene button:hover { background: #ffffff32; }
+.markspot { position: absolute; inset: 0; cursor: crosshair; z-index: 1; border: 2px solid #8f7eff; display: flex; align-items: flex-start; justify-content: center; }
+.markspot span { font-size: 14px; padding: 8px 12px; margin: 6px; background: #453399; color: white; border-radius: 10px; }
+.scene-note { display: flex; gap: 10px; justify-content: space-between; align-items: center; padding: 8px 10px; font-size: 13px; line-height: 1.5; margin-bottom: 8px; color: #462e96; background: var(--soft); border-radius: 8px; }
+.scene-note button { flex-shrink: 0; color: var(--violet); text-decoration: underline; }
+@media (max-width: 650px) {
+  .vphead:has(.nights) { gap: 5px; padding-inline: 8px; }
+  .vphead .nights select { max-width: 106px; }
+  .vphead .nights ~ .from span { display: none; }
+  .vphead .nights ~ .from select { max-width: 92px; }
+  .vphead:has(.nights) b { display: none; }
+  .vpfoot:has(.attach-scene) { gap: 6px; padding-inline: 7px; }
+}
+
+/* First game: free-form creation and three instant, editable samples. */
+.start.first { grid-template-columns: 1fr; }
+.start.first .startmain { width: 100%; max-width: 1140px; margin: 0 auto; }
+.firstgame { display: grid; grid-template-columns: 1.18fr 1fr; gap: 30px; margin: 36px 0 12px; align-items: start; }
+.firstgame h2 { margin: 0; font-size: 19px; }
+.firstgame p { color: var(--grey); line-height: 1.65; font-size: 14px; margin: 8px 0 16px; }
+.firstgame .gap { color: var(--bad); }
+.firstgame button:disabled { cursor: default; opacity: .58; }
+.wishbox { padding: 24px; background: #fff; border: 1px solid var(--edge); border-radius: 18px; box-shadow: var(--shadow); min-width: 0; }
+.wishbox label { display: block; margin: 10px 0; font-size: 13px; color: var(--grey); }
+.wishbox textarea, .wishbox input { display: block; border: 1px solid var(--edge); border-radius: 10px; font: inherit; line-height: 1.6; color: var(--fg); width: 100%; margin-top: 6px; padding: 9px 12px; resize: vertical; }
+.wishbox textarea:focus, .wishbox input:focus { outline: 2px solid var(--violet); }
+.firstactions { margin-top: 16px; display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+.firstactions small { color: var(--grey); font-size: 12px; }
+.firstactions .btn.primary { margin-left: auto; }
+.locations { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.locations button { flex: 1 1 100px; text-align: left; overflow: hidden; border: 1px solid var(--edge); border-radius: 10px; }
+.locations button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--violet); color: var(--violet); background: var(--soft); }
+.locations img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; display: block; }
+.locations b { font-size: 14px; display: block; padding: 8px 10px; }
+.starter { padding: 24px 0; }
+.starter button { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; text-align: left; background: #fff; border: 1px solid var(--edge); border-radius: 14px; padding: 18px 20px; margin-top: 12px; width: 100%; }
+.starter button:not(:disabled):hover, .locations button:hover { border-color: var(--violet); }
+.starter span { color: var(--grey); font-size: 14px; line-height: 1.6; }
+.starter svg { grid-area: 1/2/3/3; width: 20px; color: var(--violet); align-self: center; }
+@media (max-width: 760px) {
+  .firstgame { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 18px; }
+  .wishbox { padding: 16px; }
+  .wishbox input { font-size: 16px; }
+  .starthead .seg { width: 100%; }
+  .starthead .seg button { flex: 1 0 auto; padding: 9px 4px; justify-content: center; }
+}
+@media (max-width: 365px) { .starthead .seg svg { display: none; } }

@@ -34,6 +34,11 @@ try {
         return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { choices: [{ message: { content: JSON.stringify(await body) } }] } });
       }
       if (new URL(req.url()).origin !== url.origin) return route.abort();
+      if (phone && new URL(req.url()).pathname.endsWith('/studio-remake.js')) {
+        // Force a slow async module load. A request sent before the listener exists used to disappear.
+        const response = await route.fetch();
+        return route.fulfill({ response, body: 'await new Promise(r => setTimeout(r, 300));\n' + await response.text() });
+      }
       return route.continue();
     });
     const p = await ctx.newPage();
@@ -154,6 +159,41 @@ try {
       await p.waitForFunction(() => document.querySelector('iframe.game')?.contentWindow?.__act?.cam.first === false);
       assert.deepEqual((await read(copy)).game, savedAgain.game);
       assert.deepEqual(await read(own), savedAgain);
+      const progress = () => p.evaluate((id) => localStorage.getItem('glf-save:' + id), copy);
+      const trial = p.getByLabel('试哪一夜');
+      await trial.selectOption('4');
+      await p.waitForFunction(() => document.querySelector('iframe.game')?.contentWindow?.__act?.levelName === 'oasis2');
+      await ready();
+      const beforeTrial = await progress();
+      await click(btn('带上现场'));
+      const note = p.locator('.scene-note');
+      assert.match(await note.innerText(), /月牙湖.*第 4 夜.*守点.*已摆/);
+      await click(btn('移除'));
+      await click(btn('点位置'));
+      const overlay = btn('在画面标记');
+      const box = await overlay.boundingBox();
+      await overlay[phone ? 'tap' : 'click']({ position: { x: box.width * .61, y: box.height * .63 } });
+      await note.waitFor({ timeout: 5000 });
+      assert.match(await note.innerText(), /标记/);
+      await shots(p, device + '-point');
+      replies.push({ changes: [{ op: 'foes', place: '@point', types: ['scorpion'] }] });
+      await send('这里再加一只沙蝎');
+      await btn('应用改动').waitFor();
+      assert.match(prompts.at(-1), /地图编号 oasis2.*第 4 夜.*标记/);
+      await click(btn('应用改动'));
+      await p.waitForFunction(() => document.querySelector('iframe.game')?.contentWindow?.__act?.level?.foes.some((f) => f.id.startsWith('add-scorpion')));
+      await ready();
+      const marked = (await read(copy)).history.at(-1).changes[0];
+      assert.equal(marked.level, 'oasis2');
+      const at = await p.evaluate(() => document.querySelector('iframe.game').contentWindow.__act.level.foes.find((f) => f.id.startsWith('add-scorpion')).at);
+      assert.ok(Math.hypot(at[0] - marked.at[0], at[2] - marked.at[2]) <= 6);
+      assert.equal(await trial.inputValue(), '4');
+      await click(btn('撤销这一句')); await ready();
+      assert.equal(await progress(), beforeTrial);
+      assert.deepEqual((await read(copy)).game, savedAgain.game);
+      await trial.selectOption('');
+      await p.waitForFunction(() => document.querySelector('iframe.game')?.contentWindow?.__act?.levelName === 'oasis');
+      await ready();
       if (!phone) {
         let release;
         replies.push(new Promise((resolve) => { release = resolve; }));
@@ -172,12 +212,82 @@ try {
         assert.deepEqual((await read(copy)).game, savedAgain.game);
         await other.close();
       }
+      const wishes = async () => {
+        await p.goto(url.href);
+        await click(p.getByRole('tab', { name: '说个想法' }));
+        await p.locator('.firstgame').waitFor();
+      };
+      const times = [];
+      const count = prompts.length;
+      await p.evaluate((value) => {
+        for (const key of Object.keys(localStorage)) if (localStorage.getItem(key) === value) localStorage.removeItem(key);
+      }, token);
+      for (const [title, value] of [['独守东坡', 'east'], ['飞蛾扑雪', 'moth'], ['王先出阵', 'scorpking']]) {
+        await wishes();
+        if (!times.length) await shots(p, device + '-first');
+        const stamp = Date.now();
+        await click(p.locator('.starter button').filter({ hasText: title }));
+        await btn(title).waitFor();
+        await ready();
+        times.push(Date.now() - stamp);
+        const result = await read(await slot());
+        assert.ok(result.work && result.brief && result.earlier.length);
+        const actual = await p.evaluate(() => document.querySelector('iframe.game').contentWindow.__act.level.foes.filter((f) => f.wave));
+        assert.ok(actual.length);
+        if (value === 'east') assert.ok(actual.every((f) => f.lane === value));
+        if (value === 'moth') assert.deepEqual(actual.filter((f) => f.wave === 1).map((f) => f.type), Array(3).fill('moth'));
+        if (value === 'scorpking') assert.equal(actual.find((f) => f.type === value).wave, 1);
+      }
+      assert.equal(prompts.length, count);
+      await wishes();
+      await click(btn('沙泉守卫'));
+      const wish = '第一波让沙匪从西边来，想要一座吊桥';
+      await p.getByLabel('我的游戏想法').fill(wish);
+      await p.locator('.wishbox input[type=password]').fill(token);
+      replies.push({ changes: [{ op: 'wave', n: 1, from: ['dune-w'], kinds: ['raider'] }], cannot: ['暂时不能架吊桥'] });
+      const request = Date.now();
+      await click(btn('做第一版'));
+      await btn('存下并开玩').waitFor();
+      assert.match(await p.locator('.wishbox').innerText(), /暂时不能架吊桥/);
+      await p.getByLabel('作品名称').fill('西面来客');
+      await click(btn('存下并开玩'));
+      await btn('西面来客').waitFor(); await ready();
+      const built = Date.now() - request;
+      assert.equal((await read(await slot())).brief, wish);
+      assert.equal(await read('oasis'), null);
+      assert.match(prompts.at(-1), /第一波让沙匪从西边来/);
+      assert.doesNotMatch(prompts.at(-1), /地图编号 oasis2|月牙湖|这里再加/);
+      const wave = await p.evaluate(() => document.querySelector('iframe.game').contentWindow.__act.level.foes.filter((f) => f.wave === 1));
+      assert.ok(wave.length && wave.every((f) => f.type === 'raider' && f.lane === 'west'));
+      console.log(device, 'first three games', times, 'custom first game incl review', built);
+      if (!phone && process.argv.includes('--loss')) {
+        // No defence. Real attackers take down the guard and the game reloads on its own.
+        const start = await slot();
+        const key = 'glf-save:' + start;
+        await trial.selectOption('1'); await ready();
+        const official = await p.evaluate((k) => localStorage.getItem(k), key);
+        const previous = await p.evaluate(() => document.querySelector('iframe.game').contentWindow.performance.timeOrigin);
+        await btn('上次失守').waitFor({ timeout: 300000 });
+        await p.waitForFunction((time) => {
+          const w = document.querySelector('iframe.game')?.contentWindow;
+          return w?.__act?.ready && w.performance.timeOrigin !== time;
+        }, previous);
+        await ready();
+        assert.equal(await note.count(), 0);
+        await click(btn('上次失守'));
+        assert.match(await note.innerText(), /第 1 夜.*波失守.*守点 0\//);
+        assert.doesNotMatch(await note.innerText(), / 金/);
+        assert.equal(await p.evaluate((k) => localStorage.getItem(k), key), official);
+        assert.equal(prompts.length, count + 1);
+        console.log('restarted, opted in to', await note.innerText());
+        await shots(p, device + '-loss');
+      }
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.deepEqual(errors, []);
       console.log(`${device} ok: first ${first} ms, reviewed change incl. retry ${proposal} ms, camera preview ${previewMs} ms, ${prompts.length} local answers, file ${Buffer.byteLength(text)} bytes`);
     } catch (err) {
       await shots(p, device + '-error');
-      console.error(device, 'errors', errors, 'calls', prompts.length, 'address', p.url(), 'status', (await p.locator('.talk, dialog').allTextContents()).join(' ').slice(-350));
+      console.error(device, 'errors', errors, 'calls', prompts.length, 'address', p.url(), 'status', (await p.locator('.talk, dialog, .drafttext').allTextContents()).join(' ').slice(-350));
       throw err;
     } finally { await ctx.close(); }
   }

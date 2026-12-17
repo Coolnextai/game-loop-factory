@@ -29,6 +29,7 @@ import { waveSummary, editWaves } from './waveEdit.js';
 import { solveGame } from './unlock.js';
 import { readEdits, addEdit, lockEdits } from './edit.js';
 import { intentContext, inspectEdit, reviewWords } from './intent.js';
+import { resolveScene } from './trial.js';
 import { contextOf, setValue, checksOf, aiContext } from './config.js';
 import { setPart, checkParts, partsContext, withParts } from './parts.js';
 import { PROPS, checkReactions, reactContext, reactionWords } from './react.js';
@@ -208,14 +209,17 @@ export function apply(name, game, changes) {
       const at = lv || lvOf(name);
       const phase = c.phase || (['waves', 'wave'].includes(c.op) && at.spec.waves?.phase) || at.spec.phase || 'day';
       if (!phasesOf(at.spec).includes(phase)) return { why: `${L(at.id)}没有${PHASE[phase] || phase}` };
+      const hour = phasesOf(at.spec).length > 1 ? PHASE[phase] : '';
       if (c.op === 'foes') {
-        const pl = placeOf(at.spec, c.place); if (!pl) return { why: `${L(at.id)}没有叫「${c.place}」的地方` };
+        const point = c.place === '@point' && Array.isArray(c.at) && c.at.length === 3 && c.at.every(Number.isFinite);
+        const pl = point ? { name: `标记点 (${c.at[0]}, ${c.at[2]})`, at: c.at } : placeOf(at.spec, c.place);
+        if (!pl) return { why: `${L(at.id)}没有叫「${c.place}」的地方` };
         const types = (c.types || []).slice(0, 8);
         if (!types.length || !types.every(kindOk)) return { why: '加的敌人要用现有的种类或新做的种类' };
         const spots = spotsNear(at.spec, phase, pl.at, types.length);
         if (spots.length < types.length) return { why: `${pl.name}附近放不下 ${types.length} 个敌人` };
         types.forEach((t, i) => { const id = uid(at.spec, `add-${t}`); at.spec.pieces.push({ ground: true, kind: 'foe', id, type: t, at: spots[i], yaw: 0, ...(phase !== (at.spec.phase || null) && phasesOf(at.spec).length > 1 ? { phase } : {}) }); added.foes.push({ lv: at.id, id }); });
-        said.push(`${L(at.id)}${PHASE[phase]}的${pl.name}多了：${types.map((t) => kindName(g, t)).join('、')}`);
+        said.push(`${L(at.id)}${hour}的${pl.name}多了：${types.map((t) => kindName(g, t)).join('、')}`);
       } else if (c.op === 'waves' || c.op === 'wave') {
         const kindOf = (k) => at.spec.foeKinds?.[k] || camp.foeKinds[k] || FOES[k];
         const places = (ref) => {
@@ -229,7 +233,7 @@ export function apply(name, game, changes) {
         try {
           const words = editWaves(at.spec, at.id, c, { phase, places, uid, kindOf, known: (k) => !!kindOf(k), label: (k) => kindOf(k)?.name || k });
           added.waves.push(at.id);
-          said.push(`${L(at.id)}${PHASE[phase]}${words}`);
+          said.push(`${L(at.id)}${hour}${words}`);
         } catch (e) { return { why: e.message }; }
       } else {
         const id = String(c.id || 'sprite').replace(/[^a-z0-9-]/gi, '').slice(0, 16) || 'sprite';
@@ -402,11 +406,12 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
     await new Promise((res) => setTimeout(res, 60)); // the page says so before the solver holds it
     let problems;
     try {
-      const a = apply(name, game, out.changes);
+      const changes = resolveScene(out.changes, scene);
+      const a = apply(name, game, changes);
       const seen = {};
-      const review = a.why ? { problems: [a.why] } : inspectEdit(name, game, a.game, text, out.changes, cannot);
+      const review = a.why ? { problems: [a.why] } : inspectEdit(name, game, a.game, text, changes, cannot);
       problems = review.problems.length ? review.problems : check(R, name, a.game, a.added, seen);
-      if (!problems.length) return { game: a.game, titles: review.titles, said: a.said, changes: out.changes, cannot, model: [].concat(out.said || []).map(String), added: a.added, solved: seen.solved, calls: round + 1 };
+      if (!problems.length) return { game: a.game, titles: review.titles, said: a.said, changes, cannot, model: [].concat(out.said || []).map(String), added: a.added, solved: seen.solved, calls: round + 1 };
     } catch (e) { problems = [`改动格式不对：${e.message}`]; }
     last = { problems, cannot };
     onStep(`没过检查：${problems.slice(0, 2).join('；')}`);

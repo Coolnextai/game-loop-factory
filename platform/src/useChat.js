@@ -4,6 +4,8 @@
 // canvas of the changed game beside it. A pending result is private until the author accepts it.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readEdits, undoLast, commitEdits, lockEdits, conflict, editKey } from '../../src/act/edit.js';
+import { createWork } from './works.js';
+import { checker } from './checker.js';
 
 let store = null; try { store = localStorage; } catch { /* no save on this device */ }
 const KEY = 'glf-deepseek-key'; // the game's own: one key for both chats, kept in this browser only
@@ -21,36 +23,22 @@ const remember = (slot, edits, project) => {
   views.set(slot, { revision: JSON.stringify(edits), project });
   if (views.size > 4) views.delete(views.keys().next().value);
 };
-let worker = null; let seq = 0;
-const waiting = new Map();
-function call(msg, onStep = () => {}) {
-  const id = ++seq;
-  return new Promise((resolve) => {
-    const fail = (e) => {
-      worker?.terminate(); worker = null;
-      for (const w of waiting.values()) w.resolve({ why: `后台检查未完成，原版没动。${e.message || ''}` });
-      waiting.clear();
-    };
-    waiting.set(id, { resolve, onStep });
-    try {
-      worker ||= Object.assign(new Worker('studio-remake.js', { type: 'module' }), {
-        onmessage: ({ data }) => {
-          const w = waiting.get(data.id);
-          if (!w) return;
-          if (data.step) w.onStep(data.step);
-          else { waiting.delete(data.id); w.resolve(data.done); }
-        },
-        onerror: fail, onmessageerror: fail,
-      });
-      worker.postMessage({ id, ...msg });
-    } catch (err) { fail(err); }
-  });
-}
+const call = checker(() => new Worker('studio-remake.js?v=2', { type: 'module' }));
 
 const message = (p, type, edits = readEdits(store, p.game)) => ({ type, project: p.base || p.id, slot: p.game, edits });
 export const configFor = (p) => call(message(p, 'config'));
 export const dryRun = (p, changes) => call({ ...message(p, 'dry'), changes });
 export const importFile = (body) => call({ type: 'import', body });
+export const firstGame = (project, text, idea, onStep) =>
+  call({ type: 'first', project, text, idea, key: idea ? null : keyStore.get() }, onStep);
+
+export function keepFirst(name, text, r, build) {
+  const said = [...r.said, ...r.cannot.map((s) => '还做不出来 · ' + s)];
+  const source = { history: [{ text, said, changes: r.changes }] };
+  const w = createWork(store, r.project.id, name, r.game, { brief: text, source, build });
+  if (w.work) remember(w.work.id, w.edits, r.project);
+  return w;
+}
 export async function snapshotFor(p) {
   const msg = message(p, 'snapshot');
   const result = await call(msg);

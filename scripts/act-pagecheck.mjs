@@ -66,11 +66,24 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.stack || String(e)))
 const aimFor = (pg, kind) => pg.evaluate(async (kind) => {
   const a = window.__act; const h = a.mods.find((m) => m.id === 'hook');
   for (let p = -0.2; p < 0.7; p += 0.01) {
-    a.cam.pitch = p; await new Promise((r) => setTimeout(r, 50));
+    // The physics step reads the previous rendered camera. A timer can return the previous target.
+    a.cam.pitch = p;
+    const deadline = performance.now() + 5000;
+    for (let i = 0; i < 2; i++) {
+      const at = a.steps;
+      while (a.steps === at && performance.now() < deadline) await new Promise(requestAnimationFrame);
+      if (a.steps === at) return null;
+    }
     const t = h.target(); if (t?.ok && t.kind === kind) return p;
   }
   return null;
 }, kind);
+const crossed = (page) => page.waitForFunction(() => {
+  const p = window.__act.ch.feet;
+  return p[2] > 61.3 && p[1] > -0.1 && window.__act.ch.readout().grounded;
+}, null, { timeout: 10000 }).catch(() => {}); // check the actual position below, even on failure
+const hitDummy = (page) => page.waitForFunction(() => window.__act.cb.foes.some((f) =>
+  f.type === 'dummy' && f.hp < f.hpMax), null, { timeout: 5000 }).catch(() => {});
 const st = (p) => p.evaluate(() => { const a = window.__act; return { feet: a.ch.feet.map((v) => +v.toFixed(2)), mode: a.ch.mode, pose: a.ch.anim.pose, speed: +a.ch.readout().speed.toFixed(2), yaw: +a.cam.yaw.toFixed(3) }; });
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -98,7 +111,7 @@ try {
     const run = await top();
     check(run.run > 4, `${name}: the stick runs (run ${run.run.toFixed(1)} m/s)`);
     for (let i = 8; i <= 12; i++) await touch('touchMove', [{ x, y: y - i * 10, id: 1 }]);
-    await p.waitForTimeout(900);
+    await p.waitForFunction((speed) => window.__top.any > speed + 1, run.run, { timeout: 5000 }).catch(() => {});
     const sprint = await top();
     check(sprint.any > run.run + 1, `${name}: pulled further it sprints (${sprint.any.toFixed(1)} m/s)`);
     await touch('touchEnd', []);
@@ -107,9 +120,12 @@ try {
     for (let i = 1; i <= 6; i++) await touch('touchMove', [{ x: rx - i * 15, y: ry, id: 2 }]);
     await touch('touchEnd', []); await p.waitForTimeout(200);
     check((await st(p)).yaw !== sprint.yaw, `${name}: dragging the right half turns the view`);
+    // A sprint can end on the climbing wall. Test the jump button from a known walkable floor.
+    await p.evaluate(() => { const a = window.__act; a.goTo({ at: a.level.spawn, yaw: 0, name: '' }); });
+    await p.waitForFunction(() => window.__act.ch.readout().grounded && window.__act.ch.mode !== 'pull');
     const jb = await p.locator('.touch-btn.jump').boundingBox();
     await touch('touchStart', [{ x: jb.x + jb.width / 2, y: jb.y + jb.height / 2, id: 3 }]);
-    await p.waitForTimeout(150);
+    await p.waitForFunction(() => window.__act.ch.mode === 'air', null, { timeout: 5000 }).catch(() => {});
     const jump = await st(p);
     await touch('touchEnd', []);
     check(jump.mode === 'air', `${name}: the jump button jumps (${jump.mode})`);
@@ -133,17 +149,20 @@ try {
     };
     await p.locator('.views .head').tap(); await p.waitForTimeout(200);
     await p.locator('.views .list button', { hasText: '战斗' }).first().tap(); await p.waitForTimeout(800);
-    await press('attack'); await p.waitForTimeout(500);
+    await press('attack'); await hitDummy(p);
     const hurt = await p.evaluate(() => window.__act.cb.foes.filter((f) => f.type === 'dummy' && f.hp < f.hpMax).length);
     check(hurt >= 1, `${name}: the attack button hits a dummy (${hurt} hurt)`);
-    await press('roll', 60); await p.waitForTimeout(60);
+    await press('roll', 60);
+    await p.waitForFunction(() => window.__act.cb.hero.act?.kind === 'roll', null, { timeout: 5000 }).catch(() => {});
     const rolled = await p.evaluate(() => window.__act.cb.hero.act?.kind);
-    await p.waitForTimeout(600);
+    await p.waitForFunction(() => window.__act.cb.hero.act?.kind !== 'roll');
     check(rolled === 'roll', `${name}: the roll button rolls (${rolled})`);
-    const g = boxes.guard; await touch('touchStart', [{ x: g.x + g.width / 2, y: g.y + g.height / 2, id: 5 }]); await p.waitForTimeout(150);
+    const g = boxes.guard; await touch('touchStart', [{ x: g.x + g.width / 2, y: g.y + g.height / 2, id: 5 }]);
+    await p.waitForFunction(() => window.__act.cb.hero.guard, null, { timeout: 5000 }).catch(() => {});
     const guarding = await p.evaluate(() => window.__act.cb.hero.guard); await touch('touchEnd', []);
     check(guarding, `${name}: holding the guard button guards`);
-    await press('lock'); await p.waitForTimeout(150);
+    await press('lock');
+    await p.waitForFunction(() => window.__act.cb.lock, null, { timeout: 5000 }).catch(() => {});
     const locked = await p.evaluate(() => window.__act.cb.lock?.type);
     check(locked === 'dummy', `${name}: the lock button locks on to a dummy (${locked})`);
     await shot(p, `${name}-fight`);
@@ -171,8 +190,10 @@ try {
     await p.evaluate(() => window.__act.goTo({ at: [0, 0, 50.5], yaw: 0, name: '' }));
     await p.waitForTimeout(300);
     check((await aimFor(p, 'ledge')) != null, `${name}: the crosshair finds the far edge across the gap`);
-    await touch('touchStart', [{ x: hb.x + hb.width / 2, y: hb.y + hb.height / 2, id: 6 }]); await p.waitForTimeout(80); await touch('touchEnd', []);
-    await p.waitForTimeout(1600);
+    await touch('touchStart', [{ x: hb.x + hb.width / 2, y: hb.y + hb.height / 2, id: 6 }]);
+    await p.waitForFunction(() => window.__act.mods.find((m) => m.id === 'hook').readout().aiming, null, { timeout: 5000 });
+    await touch('touchEnd', []);
+    await crossed(p);
     const across = await st(p);
     check(across.feet[2] > 61.3 && across.feet[1] > -0.1, `${name}: the 钩 button pulls the hero across the gap (${across.feet})`);
     await shot(p, `${name}-hook`);
@@ -199,7 +220,8 @@ try {
       && [...Object.values(boxes), hb, tb].filter(Boolean).every((b) => bb.x + bb.width <= b.x || b.x + b.width <= bb.x || bb.y + bb.height <= b.y || b.y + b.height <= bb.y);
     check(bagApart, `${name}: a 包 button, on screen and clear of the others`);
     await p.evaluate(() => { const w = window.__act.world; w.bag.give('blade'); w.bag.give('potion', 2); });
-    await p.locator('.touch-btn.bag').tap(); await p.waitForTimeout(250);
+    await p.locator('.touch-btn.bag').tap();
+    await p.locator('.hud.panel').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     const pb = await p.locator('.hud.panel').boundingBox();
     check(!!pb && pb.x >= 0 && pb.y >= 0 && pb.x + pb.width <= size.width + 1, `${name}: a tap on 包 opens the bag, on screen (${pb && [pb.x, pb.y, pb.width, pb.height].map(Math.round)})`);
     const n0 = await p.evaluate(() => window.__act.steps); await p.waitForTimeout(500);
@@ -275,6 +297,11 @@ try {
     const p = await browser.newPage({ viewport: { width: 1280, height: 720 } }); watch(p);
     await p.goto(`${url}/frame.html`);
     const f = p.frames()[1];
+    // A panel pauses physics. Let the frame read each real key before sending the next one.
+    const pressKey = async (k) => {
+      await p.keyboard.press(k);
+      await f.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    };
     await f.waitForFunction(() => window.__act?.ready, null, { timeout: 60000 });
     await f.evaluate(() => localStorage.clear());
     // the test field opens with the key list (its ui.help): a click closes it, as a player would
@@ -285,14 +312,17 @@ try {
     for (let i = 1; i <= 10; i++) await p.mouse.move(700 - i * 20, 360);
     await p.mouse.up(); await p.waitForTimeout(100);
     check((await f.evaluate(() => window.__act.cam.yaw)) !== yaw0, 'desktop frame: dragging turns the view (no pointer lock)');
-    await p.keyboard.down('KeyW'); await p.waitForTimeout(800);
+    await p.keyboard.down('KeyW');
+    await f.waitForFunction(() => window.__act.ch.readout().speed > 4, null, { timeout: 5000 }).catch(() => {});
     const sp = await f.evaluate(() => window.__act.ch.readout().speed); await p.keyboard.up('KeyW');
     check(sp > 4, `desktop frame: W runs (${sp.toFixed(2)} m/s)`);
-    await f.evaluate(() => window.__act.goTo('fight')); await p.waitForTimeout(300);
-    await p.keyboard.press('KeyJ'); await p.waitForTimeout(400);
+    await f.evaluate(() => window.__act.goTo('fight'));
+    await f.waitForFunction(() => window.__act.ch.readout().grounded);
+    await pressKey('KeyJ'); await hitDummy(f);
     const hit = await f.evaluate(() => window.__act.cb.foes.some((x) => x.type === 'dummy' && x.hp < x.hpMax));
     check(hit, 'desktop frame: J attacks the dummy in front');
-    await p.keyboard.down('KeyK'); await p.waitForTimeout(150);
+    await p.keyboard.down('KeyK');
+    await f.waitForFunction(() => window.__act.cb.hero.guard, null, { timeout: 5000 }).catch(() => {});
     const gd = await f.evaluate(() => window.__act.cb.hero.guard); await p.keyboard.up('KeyK');
     check(gd, 'desktop frame: K guards');
     await shot(p, 'desktop-frame');
@@ -306,7 +336,8 @@ try {
     check((await f.locator('.hud.stats').textContent()).includes('潮水'), 'desktop frame: the panel shows the tide');
     await shot(p, 'desktop-tide');
     await f.evaluate(() => window.__act.ch.teleport([-50, -1.8, 6], 0)); await p.waitForTimeout(400);
-    await p.keyboard.down('KeyC'); await p.waitForTimeout(1500);
+    await p.keyboard.down('KeyC');
+    await f.waitForFunction(() => window.__act.ch.under > 0.5, null, { timeout: 6000 }).catch(() => {});
     const dv = await f.evaluate(() => ({ pose: window.__act.ch.anim.pose, under: window.__act.ch.under }));
     const breathShown = (await f.locator('.hud.stats').textContent()).includes('憋气');
     await shot(p, 'desktop-dive');
@@ -317,10 +348,11 @@ try {
     await p.waitForTimeout(300);
     check((await aimFor(f, 'ledge')) != null, 'desktop frame: the crosshair finds the far edge across the gap');
     check((await f.locator('.hud.stats').textContent()).includes('墙沿'), 'desktop frame: the panel says the edge is what it holds');
-    await p.keyboard.down('KeyX'); await p.waitForTimeout(250);
+    await p.keyboard.down('KeyX');
+    await f.locator('.crosshair.ok').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     check(await f.locator('.crosshair.ok').isVisible(), 'desktop frame: X held shows the crosshair, green on the edge');
     await shot(p, 'desktop-hook-aim');
-    await p.keyboard.up('KeyX'); await p.waitForTimeout(1600);
+    await p.keyboard.up('KeyX'); await crossed(f);
     const fh = await f.evaluate(() => window.__act.ch.feet);
     check(fh[2] > 61.3 && fh[1] > -0.1, `desktop frame: X let go hooks across the gap (${fh.map((v) => v.toFixed(2))})`);
     await shot(p, 'desktop-hook');
@@ -330,63 +362,72 @@ try {
     await f.evaluate(() => window.__act.goTo({ at: [37.5, 0, 37.4], yaw: 0, name: '' }));
     await p.waitForTimeout(400);
     { const fc = await f.locator('.hud.fchip').textContent(); check(fc.includes('F') && fc.includes('说话'), `desktop frame: by the keeper the F chip floats over the keeper (${fc})`); }
-    await p.keyboard.press('KeyF'); await p.waitForTimeout(250);
+    await pressKey('KeyF');
+    await f.locator('.hud.talkbox').waitFor({ state: 'visible', timeout: 5000 });
     const said = await f.locator('.hud.talkbox').textContent();
     check(said.includes('守门人') && said.includes('1/2'), `desktop frame: F opens the talk (${said})`);
     await shot(p, 'desktop-talk');
-    await p.keyboard.press('KeyF'); await p.waitForTimeout(200); await p.keyboard.press('KeyF'); await p.waitForTimeout(250);
+    await pressKey('KeyF'); await pressKey('KeyF');
     const keys = await f.evaluate(() => window.__act.mx.readout().keys);
     check(keys.includes('院门钥匙'), `desktop frame: talked through, the keeper hands over the key (${keys})`);
     // the bag: I opens it and the game waits (W held moves nothing); E wears the blade, E uses a potion; on the pelts E asks, E throws away; Escape
     await f.evaluate(() => { const a = window.__act; a.world.bag.give('blade'); a.world.bag.give('potion', 2); a.world.bag.give('pelt', 3); a.cb.hero.hp = 4; });
-    await p.keyboard.press('KeyI'); await p.waitForTimeout(250);
+    await pressKey('KeyI');
+    await f.locator('.hud.panel').waitFor({ state: 'visible', timeout: 5000 });
     check(await f.locator('.hud.panel').isVisible(), 'desktop frame: I opens the bag');
     const m0 = await f.evaluate(() => ({ n: window.__act.steps, at: window.__act.ch.feet.join() }));
     await p.keyboard.down('KeyW'); await p.waitForTimeout(500); await p.keyboard.up('KeyW');
     const m1 = await f.evaluate(() => ({ n: window.__act.steps, at: window.__act.ch.feet.join() }));
     check(m0.n === m1.n && m0.at === m1.at, 'desktop frame: the game waits while the bag is open (W held moves nothing)');
-    await p.keyboard.press('KeyR'); await p.waitForTimeout(100); // the bag opens on 身上: R to the next page, 武器 (SR.4)
+    await pressKey('KeyR'); // the bag opens on 身上: R to the next page, 武器 (SR.4)
     { const r = await f.evaluate(() => window.__act.panel.readout()); check(r.tabs[0] === '身上' && r.tab === 'weapons' && r.cell === '铁刃', `desktop frame: the bag has pages, R goes to 武器 (${r.tabs.join(' ')}; on ${r.cell})`); }
     await shot(p, 'desktop-bag');
-    await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    await pressKey('KeyE');
     const w1 = await f.evaluate(() => [window.__act.world.state.equip.weapon, window.__act.cb.hero.dmgMul]);
     check(w1[0] === 'blade' && Math.abs(w1[1] - 1.3) < 1e-9, `desktop frame: E wears the blade (${w1})`);
-    await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    await pressKey('KeyE');
     const hp = await f.evaluate(() => [window.__act.cb.hero.hp, window.__act.world.bag.count('potion')]);
     check(hp[0] === 9 && hp[1] === 1, `desktop frame: E then uses a potion (hp ${hp[0]}, ${hp[1]} left)`);
-    await p.keyboard.press('KeyR'); await p.keyboard.press('KeyE'); await p.waitForTimeout(100); // (the blade worn, 武器 went: on 药; R to the pelts' page)
+    await pressKey('KeyR'); await pressKey('KeyE'); // (the blade worn, 武器 went: on 药; R to the pelts' page)
     const ask = await f.evaluate(() => window.__act.panel.readout().asking);
-    await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    await pressKey('KeyE');
     const pelts = await f.evaluate(() => window.__act.world.bag.count('pelt'));
     check(!!ask && ask.includes('狼皮') && pelts === 0, `desktop frame: on the pelts E asks first (${ask}), E again throws them away (${pelts} left)`);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    await pressKey('Escape');
+    await f.waitForFunction((n) => window.__act.steps > n, m1.n, { timeout: 5000 }).catch(() => {});
     check(!(await f.locator('.hud.panel').isVisible()) && (await f.evaluate(() => window.__act.steps)) > m1.n, 'desktop frame: Escape closes the bag and the game goes on');
     // the peddler: F through its talk opens its shop; E buys a potion (8 gold); down to the bag, E sells a pelt (2)
     await f.evaluate(() => { const a = window.__act; a.world.state.wallet.gold = 20; while (a.world.bag.slots.length) a.world.bag.take(a.world.bag.slots[0].item, a.world.bag.slots[0].n); a.world.bag.give('pelt', 2); a.goTo({ at: [27, 0, 44.6], yaw: 0, name: '' }); });
     await p.waitForTimeout(400);
-    await p.keyboard.press('KeyF'); await p.waitForTimeout(200); await p.keyboard.press('KeyF'); await p.waitForTimeout(300);
+    await pressKey('KeyF'); await pressKey('KeyF');
+    await f.locator('.hud.panel').waitFor({ state: 'visible', timeout: 5000 });
     const sh = await f.evaluate(() => window.__act.panel.readout());
     check(sh?.title === '货郎的店' && sh.cell === '回春药', `desktop frame: F through the peddler's talk opens its shop (${sh?.title}, on ${sh?.cell})`);
     await shot(p, 'desktop-shop');
-    await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    await pressKey('KeyE');
     const b1 = await f.evaluate(() => [window.__act.world.state.wallet.gold, window.__act.world.bag.count('potion')]);
     check(b1[0] === 12 && b1[1] === 1, `desktop frame: E buys a potion for 8 (${b1})`);
-    await p.keyboard.press('ArrowDown'); await p.keyboard.press('KeyE'); await p.waitForTimeout(100);
+    await pressKey('ArrowDown'); await pressKey('KeyE');
     const sold = await f.evaluate(() => [window.__act.world.state.wallet.gold, window.__act.world.bag.count('pelt')]);
     check(sold[0] === 14 && sold[1] === 1, `desktop frame: down to the bag, E sells a pelt for 2 (${sold})`);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    await pressKey('Escape');
     // ` opens the test console where it is on (SC.6: the test field has it), else the feel panel; the 手感 button opens that
-    await p.keyboard.press('Backquote'); await p.waitForTimeout(200);
+    await pressKey('Backquote');
+    await f.locator('.console').waitFor({ state: 'visible', timeout: 5000 });
     check(await f.locator('.console').isVisible(), 'desktop frame: ` opens the test console');
-    await p.keyboard.press('Backquote'); await p.waitForTimeout(150);
+    await pressKey('Backquote');
+    await f.locator('.console').waitFor({ state: 'hidden', timeout: 5000 });
     check(!(await f.locator('.console').isVisible()), 'desktop frame: ` again closes it');
-    await f.locator('.feel-btn').click(); await p.waitForTimeout(200);
+    await f.locator('.feel-btn').click();
+    await f.locator('.feel').waitFor({ state: 'visible', timeout: 5000 });
     check(await f.locator('.feel').isVisible(), 'desktop frame: the 手感 button opens the feel panel');
-    await f.locator('.feel-btn').click(); await p.waitForTimeout(150);
+    await f.locator('.feel-btn').click();
+    await f.locator('.feel').waitFor({ state: 'hidden', timeout: 5000 });
     // R: the level as it starts (every module reset: the cards module with them)
-    await p.keyboard.press('KeyR'); await p.waitForTimeout(300);
+    await pressKey('KeyR');
     const home = await f.evaluate(() => { const a = window.__act; return { at: a.ch.feet.map((v) => +v.toFixed(1)), d: Math.hypot(a.ch.feet[0] - a.level.spawn[0], a.ch.feet[2] - a.level.spawn[2]) }; });
     check(home.d < 1.5, `desktop frame: R goes back to the start (${home.at})`);
+    await p.close();
   }
   {
     // the camp (W2.12, W2.20): one sentence in the chat box changes the game; the page loads it again with the change; undone
@@ -405,6 +446,7 @@ try {
     await p.locator('.chat [data-undo]').click();
     await p.waitForFunction(() => window.__act?.ready && window.__act.mods.find((m) => m.id === 'people').shop('camp-peddler').stock().find((s) => s.item === 'blade')?.n === 1, null, { timeout: 60000 });
     check(true, 'camp: undone, one blade again');
+    await p.close();
   }
   // Begin at the end of a run. The solver/headless tests play the fight, this tests the browser boundary:
   // real panel, real slot, next map's edited start, a full navigation and finally reopening the original URL.

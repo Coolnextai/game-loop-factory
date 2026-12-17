@@ -9,6 +9,7 @@ import { checkDesign, answerOf, modsUsed, partsWith, CHECKS, GAPS, KINDS } from 
 import { classOf, sourcesOf, usedOf, neededOf, askedOf, WAYS } from '../../src/act/sources.js';
 import { resolveLevel, solveDungeon } from '../../src/act/dungeon.js';
 import { buildLevel } from '../../src/act/level.js';
+import { campaignNights } from '../../src/act/campaign.js';
 import { startMeta } from '../../src/act/world.js';
 import { MODS } from '../../src/act/mods/index.js';
 import { FOES } from '../../src/act/combat.js';
@@ -149,6 +150,7 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     id: entry.id, name: entry.name, kind: entry.kind, tag: entry.tag, level: entry.level,
     game: t ? `${entry.level}~${t.id}` : entry.level,
     play: playOf(entry),
+    ...(game.camp.plays?.includes('td') ? { nights: campaignNights(entry.level, game) } : {}),
     img: null,
     wish: entry.wish || (t ? t.text : d?.fantasy || ''),
     said: t?.said || null,
