@@ -60,29 +60,33 @@ export function usePartDraft(p, chat) {
     let live = true; setFailed(null);
     configFor(p).then((r) => { if (!live) return; if (r.config) { setConfig(r.config); setAi(r.ai || ''); } else setFailed(r.why || '读不到'); });
     return () => { live = false; };
-  }, [p.id, p.chat, chat.history.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [p.id, p.chat, chat.rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const changes = useMemo(() => [...draft.values()].map((d) => d.ch), [draft]);
   useEffect(() => setRefused(null), [draft]);
   useEffect(() => {
     if (!changes.length) { setDry(null); return undefined; }
     let live = true;
-    const t = setTimeout(() => dryRun(p, changes).then((r) => live && setDry(r)), 200);
+    setDry(null);
+    const t = setTimeout(() => dryRun(p, changes).then((r) => live && setDry(r)), 120);
     return () => { live = false; clearTimeout(t); };
   }, [changes, p]);
   const set = useCallback((c, e, f, key, was, v) => setDraft((m) => {
     const n = new Map(m); const k = draftKey(c.id, e.id, f.k, key);
     if (same(v, was)) n.delete(k);
-    else n.set(k, { ch: { op: 'set', of: c.id, id: e.id, k: f.k, ...(key != null ? { key } : {}), v }, of: c.id, was, label: `${e.name === c.name ? c.name : e.name}·${f.name}${key != null ? `（${e.names?.[f.k]?.[key] || e.add?.[f.k]?.find((x) => x.id === key)?.name || key}）` : ''}`, f });
+    else n.set(k, { rev: chat.rev, ch: { op: 'set', of: c.id, id: e.id, k: f.k, ...(key != null ? { key } : {}), v }, of: c.id, was, label: `${e.name === c.name ? c.name : e.name}·${f.name}${key != null ? `（${e.names?.[f.k]?.[key] || e.add?.[f.k]?.find((x) => x.id === key)?.name || key}）` : ''}`, f });
     return n;
-  }), []);
+  }), [chat.rev]);
   // a part's 要不要 / 选哪种 (parts.js, SU.18) waits in the same draft and is kept the same way: one 'part' change
   const setPart = useCallback((r, v) => setDraft((m) => {
     const n = new Map(m); const k = draftKey('part', r.id, 'v', null);
     if (same(v, r.value)) n.delete(k);
-    else n.set(k, { ch: { op: 'part', id: r.id, v }, of: `part:${r.id}`, was: r.value, label: r.name, f: { type: 'choice', name: r.name, options: r.options || ON } });
+    else n.set(k, { rev: chat.rev, ch: { op: 'part', id: r.id, v }, of: `part:${r.id}`, was: r.value, label: r.name, f: { type: 'choice', name: r.name, options: r.options || ON } });
     return n;
-  }), []);
+  }), [chat.rev]);
   const save = async () => {
+    if ([...draft.values()].some((d) => d.rev !== chat.rev)) {
+      setRefused('这份草稿来自上一版，请在新版重新选择要改的内容。'); return;
+    }
     const r = await chat.keep(changes, `手改 ${changes.length} 处`);
     if (!r.why) { setDraft(new Map()); setKept(r.said); } else setRefused(r.why);
   };
@@ -109,7 +113,7 @@ export function DraftBar({ d, chat, compare }) {
       )}
       <div className="draftbtns">
         {changes.length > 0 && !chat.busy && <Btn icon={<X />} onClick={d.clear}>撤掉</Btn>}
-        {changes.length > 0 && <Btn kind="primary" icon={<Save />} onClick={d.save} disabled={chat.busy || !!dry?.why || !!refused}>保存</Btn>}
+        {changes.length > 0 && <Btn kind="primary" icon={<Save />} onClick={d.save} disabled={chat.busy || !!chat.pending || !dry || !!dry.why || !!refused}>保存</Btn>}
         {!changes.length && kept && !chat.busy && (
           <>
             <Btn icon={<Columns2 />} onClick={compare}>和改之前比</Btn>

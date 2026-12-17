@@ -17,7 +17,9 @@
 //   → { id, type: 'keep', project, edits, changes, text }  hand changes kept like a sentence: checked, solved, saved
 //   ← { id, done: { said, save, project, config } | { why } }
 import R from '@dimforge/rapier3d-compat';
-import { gameOf, remakeAndKeep, keepChanges, apply, ask } from '../../src/act/remake.js';
+import { gameOf, remakeAndKeep, keepChanges, check, apply, ask } from '../../src/act/remake.js';
+import { editKey } from '../../src/act/edit.js';
+import { parseWork } from './works.js';
 import { configOf, aiContext } from '../../src/act/config.js';
 import { projectOf, triedGame } from './project.js';
 import { entryOf } from './entries.js';
@@ -31,7 +33,11 @@ let started = null;
 const start = () => (started ||= Promise.all([R.init(), fetch('studio/designs.json').then((r) => (r.ok ? r.json() : []))]).then(([, designs]) => designs));
 
 // the store remakeAndKeep writes into: kept here, handed to the page
-const memStore = () => { let put = null; return { getItem: () => null, setItem: (k, v) => { put = [k, v]; }, removeItem: () => {}, put: () => put }; };
+const memStore = (edits) => {
+  let put = null;
+  const base = edits ? JSON.stringify(edits) : null;
+  return { getItem: () => put ? put[1] : base, setItem: (k, v) => { put = [k, v]; }, put: () => put };
+};
 
 /** The game a project opens before any sentence: its level's game with the try's changes. */
 async function startGame(entry) { return triedGame(entry, await gameOf(entry.level, load)); }
@@ -41,10 +47,17 @@ const saidOf = async (entry, history) => [...(entry.t?.changes ? (await startGam
 
 async function run(m, step) {
   const designs = await start();
+  if (m.type === 'import') {
+    const parsed = parseWork(m.body);
+    if (parsed.why) return parsed;
+    const errors = check(R, entryOf(parsed.base).level, parsed.game);
+    return errors.length ? { why: errors.slice(0, 3).join('，') } : parsed;
+  }
   const entry = entryOf(m.project);
   if (!entry) throw new Error(`没有这个项目：${m.project}`);
-  const as = entry.t ? `${entry.level}~${entry.t.id}` : entry.level;
+  const as = m.slot || (entry.t ? `${entry.level}~${entry.t.id}` : entry.level);
   const base = m.edits?.game ? await gameOf(entry.level, load, m.edits.game) : (await startGame(entry)).game;
+  if (m.type === 'snapshot') return { game: base };
   if (m.type === 'project') {
     step('重新检查和求解改过的游戏…');
     const project = await projectOf(entry, base, { R, designs, load, said: await saidOf(entry, m.edits.history), solve: true });
@@ -53,7 +66,7 @@ async function run(m, step) {
   const history = m.edits?.history || [];
   if (m.type === 'config') return { config: configOf(entry.level, base), ai: aiContext(entry.level, base) };
   if (m.type === 'dry') { const a = apply(entry.level, base, m.changes); return a.why ? { why: a.why } : { said: a.said, game: a.game }; } // game: the stages open on it (SU.19)
-  const store = memStore();
+  const store = memStore(m.edits);
   if (m.type === 'keep') {
     step('检查改了以后还能不能通关（要十几秒）…');
     const k = keepChanges(R, store, entry.level, base, history, m.changes, { text: m.text, as });
@@ -63,12 +76,13 @@ async function run(m, step) {
     const project = await projectOf(entry, k.game, { R, designs, load, added: k.added, said: await saidOf(entry, kept.history), solve: { run: k.solved } });
     return { said: k.said, cannot: [], save: store.put(), project, config: configOf(entry.level, k.game) };
   }
-  const r = await remakeAndKeep(R, store, entry.level, base, history, m.text, { answer: (msgs) => ask(m.key, msgs), onStep: step, as });
+  const r = await remakeAndKeep(R, store, entry.level, base, history, m.text, { answer: (msgs) => ask(m.key, msgs), onStep: step, as, scene: m.scene });
   if (r.why) return { why: r.why, cannot: r.cannot || [] };
   step('改好了，重新算画布…');
   const kept = JSON.parse(store.put()[1]);
   const project = await projectOf(entry, r.game, { R, designs, load, added: r.added, said: await saidOf(entry, kept.history), solve: { run: r.solved } });
-  return { said: r.said, cannot: r.cannot, model: r.model, save: store.put(), project };
+  if (store.put()[0] !== editKey(as)) throw new Error('作品编号不一致');
+  return { said: r.said, cannot: r.cannot, titles: r.titles, calls: r.calls, save: store.put(), project };
 }
 
 self.onmessage = async (e) => {

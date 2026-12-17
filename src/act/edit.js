@@ -287,30 +287,61 @@ export function tryEdit(game, text) {
 
 export const EDIT_V = 1;
 export const editKey = (game) => `glf-edit:${game}`;
+export const conflict = '作品在别处改过了。这次没有覆盖，请重新打开最新版本再改。';
+export const noSpace = '浏览器没能保存，原版还在。请先导出作品，再检查存储空间或浏览器权限。';
 
 /** The game as edited ({ game, history: [{ text, said, before }] }), or null. */
 export function readEdits(store, name) {
   try {
     const e = JSON.parse(store?.getItem(editKey(name)) ?? 'null');
-    return e?.v === EDIT_V && e.game?.camp ? e : null;
+    return e?.v === EDIT_V && e.game?.camp && Array.isArray(e.history) ? e : null;
   } catch { return null; }
 }
+// Only snapshots cost a lot of space. Keep the earlier decisions and replay operations as a compact prefix.
+export function packEdits(e) {
+  const { history, ...rest } = e;
+  const earlier = [...(e.earlier || []), ...history.slice(0, -20).map(({ text, said, changes }) => ({ text, said, changes }))];
+  return { v: EDIT_V, ...rest, ...(earlier.length ? { earlier } : {}), history: history.slice(-20) };
+}
 export function writeEdits(store, name, e) {
-  try { store.setItem(editKey(name), JSON.stringify({ v: EDIT_V, ...e, history: e.history.slice(-20) })); return true; } catch { return false; }
+  try { store.setItem(editKey(name), JSON.stringify(packEdits(e))); return true; } catch { return false; }
+}
+
+// Compare the whole revision, including the branch and intent. Equal lengths need not mean equal games.
+export function commitEdits(store, name, before, next) {
+  try {
+    const raw = store.getItem(editKey(name));
+    if ((raw == null ? null : JSON.stringify(JSON.parse(raw))) !== (before ? JSON.stringify(before) : null)) return { why: conflict };
+    if (next) {
+      if (!writeEdits(store, name, next)) return { why: noSpace };
+    } else store.removeItem(editKey(name));
+    return {};
+  } catch { return { why: noSpace }; }
+}
+
+// Use the origin's lock in pages that support it so a competing tab cannot interleave the read and write.
+export const lockEdits = (name, fn) => globalThis.navigator?.locks?.request
+  ? globalThis.navigator.locks.request(editKey(name), fn) : fn();
+
+export function addEdit(store, name, before, game, history, entry, after) {
+  if (before && JSON.stringify(before.history) !== JSON.stringify(history)) return { why: conflict };
+  return commitEdits(store, name, before, { ...before, game: after, history: [...history, { ...entry, before: game }] });
 }
 
 /** One sentence kept: the new game with the old one in its history. */
 export function editAndKeep(store, name, game, history, text) {
   const r = tryEdit(game, text);
   if (r.why) return r;
-  writeEdits(store, name, { game: r.game, history: [...history, { text, said: r.said, before: game }] });
+  const kept = addEdit(store, name, readEdits(store, name), game, history, { text, said: r.said }, r.game);
+  if (kept.why) return kept;
   return r;
 }
 /** The last sentence undone: { said } of what was undone, or { why }. */
-export function undoLast(store, name) {
-  const e = readEdits(store, name);
+export function undoLast(store, name, e = readEdits(store, name)) {
   if (!e?.history.length) return { why: '没有可以撤销的' };
   const last = e.history.at(-1);
-  if (e.history.length === 1) { try { store.removeItem(editKey(name)); } catch { /* */ } } else writeEdits(store, name, { game: last.before, history: e.history.slice(0, -1) });
+  const retain = e.history.length > 1 || e.earlier?.length || e.work || e.brief;
+  const kept = commitEdits(store, name, e, retain ? { ...e, game: last.before, history: e.history.slice(0, -1) } : null);
+  if (kept.why) return kept;
   return { said: last.said, text: last.text };
 }

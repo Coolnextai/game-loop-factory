@@ -36,7 +36,7 @@ function Blind() {
         const r = await blindGame(b, s, load);
         if (r.why) { setFailed(r.why); return; }
         const as = `blind-${b.id}-${s}`;
-        writeEdits(store, as, { game: r.game, history: [] });
+        if (!writeEdits(store, as, { game: r.game, history: [] })) throw new Error('浏览器没能保存盲测版本，请先检查存储空间。');
         out[s] = `${play}${play.includes('?') ? '&' : '?'}as=${as}`;
       }
       setBody(b); setSrc(out);

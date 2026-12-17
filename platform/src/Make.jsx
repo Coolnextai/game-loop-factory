@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, CircleAlert, Puzzle, RotateCcw } from 'lucide-react';
 import { IconBtn } from './ui.jsx';
 import { DraftBar, Differs, PartKnobs, PartPick } from './Data.jsx';
-import { writeEdits } from '../../src/act/edit.js';
+import { editKey, writeEdits } from '../../src/act/edit.js';
 
 let lsStore = null; try { lsStore = localStorage; } catch { /* no store: a stage opens on the game as kept */ }
 
@@ -30,9 +30,18 @@ export function Viewport({ p, part, back, draftGame, rev, view, setView }) {
   const [n, again] = useState(0);
   const frame = useRef(null);
   const stage = part && part.stage && part.state !== 'off' && part.state !== 'none' && p.level ? part : null;
-  const draftAs = `${p.game}~stage`;
-  const gameKey = useMemo(() => (draftGame ? `${JSON.stringify(draftGame).length}:${Math.random()}` : ''), [draftGame]);
-  useEffect(() => { if (draftGame && lsStore) writeEdits(lsStore, draftAs, { game: draftGame, history: [] }); }, [gameKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [tab] = useState(() => Math.random().toString(36).slice(2, 9));
+  const draftAs = `${p.game}~stage-${tab}`;
+  const [preview, setPreview] = useState(null);
+  const gameKey = useMemo(() => draftGame ? Math.random().toString(36).slice(2) : '', [draftGame]);
+  useEffect(() => {
+    if (!draftGame || !stage) { setPreview(null); return undefined; }
+    const saved = writeEdits(lsStore, draftAs, { game: draftGame, history: [] });
+    setPreview({ key: gameKey, saved });
+    return () => { try { lsStore?.removeItem(editKey(draftAs)); } catch { /* unavailable */ } };
+  }, [draftAs, draftGame, gameKey, stage?.id]);
+  const waiting = stage && draftGame && preview?.key !== gameKey;
+  const unavailable = stage && draftGame && !waiting && !preview.saved;
   let src;
   if (stage) {
     const as = draftGame ? draftAs : p.game !== p.level ? p.game : '';
@@ -68,10 +77,11 @@ export function Viewport({ p, part, back, draftGame, rev, view, setView }) {
         <IconBtn label="重来" onClick={() => again((x) => x + 1)}><RotateCcw /></IconBtn>
         <a className="iconbtn" href={src} target="_blank" rel="noreferrer" aria-label="新窗口打开" title="新窗口打开"><ArrowUpRight /></a>
       </div>
-      <iframe key={`${src}#${gameKey}#${n}#${rev}`} ref={frame} className="game" src={src} title={stage ? `${part.name}的展台` : `${p.name}`} allow="fullscreen; gamepad; autoplay" />
+      {waiting || unavailable ? <div role="status" className="game empty">{waiting ? '准备预览…' : '这台设备存不下预览，原版没有变化。'}</div> :
+        <iframe key={`${src}#${stage ? gameKey : ''}#${n}#${rev}`} ref={frame} className="game" src={src} title={stage ? `${part.name}的展台` : `${p.name}`} allow="fullscreen; gamepad; autoplay" />}
       <div className="vpfoot">
         {fin && <span className={fin.ok ? 'ok' : 'bad'}>{fin.ok ? <Check /> : <CircleAlert />}{fin.text}</span>}
-        {stage && draftGame && <span className="wait">按还没存的改动开着</span>}
+        {stage && draftGame && !unavailable && !waiting && <span className="wait">按还没存的改动开着</span>}
         <span className="muted">{stage ? '' : '点一下画面再按键；游戏里的“菜单”能看按键'}</span>
       </div>
     </section>

@@ -16,7 +16,9 @@ import { BasePage } from './Base.jsx';
 import { Differs, usePartDraft } from './Data.jsx';
 import { canFinish, PartsPanel, Viewport } from './Make.jsx';
 import { Btn, IconBtn, Logo } from './ui.jsx';
-import { keyStore, useChat } from './useChat.js';
+import { keyStore, useChat, studioStore } from './useChat.js';
+import { asWork, workList } from './works.js';
+import { WorkDialog } from './WorkDialog.jsx';
 import { ENTRIES } from './entries.js';
 import { StartPage } from './Start.jsx';
 
@@ -63,6 +65,8 @@ export function Studio() {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(null);
   const [state, setState] = useState(readQuery);
+  const [myWorks, setMyWorks] = useState(() => workList(studioStore));
+  const [workMode, setWorkMode] = useState('');
   const [at, setAt] = useState(null); // a section of the skeleton to scroll to
   const [detail, setDetail] = useState(null);
   const [side, setSide] = useState('parts'); // on a phone: what is under the game, the parts or the conversation
@@ -70,11 +74,21 @@ export function Studio() {
   const input = useRef(null);
   useEffect(() => { fetch('studio/data.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setData).catch((e) => setFailed(String(e))); }, []);
   useEffect(() => writeQuery(state), [state]);
-  const built = useMemo(() => data?.projects.find((x) => x.id === state.p) || data?.projects.find((x) => x.id === ENTRIES[0].id), [data, state.p]);
+  const projects = useMemo(() => data ? [
+    ...myWorks.flatMap((w) => {
+      const src = data.projects.find((x) => x.id === w.base);
+      return src ? [asWork(src, w)] : [];
+    }), ...data.projects,
+  ] : [], [data, myWorks]);
+  const built = projects.find((x) => x.id === state.p) || projects.find((x) => x.id === ENTRIES[0].id);
   const starting = !state.p && !state.dev;
   // the game as the chat changed it (SU.2): worked out again by the same checks; else as built
   const chat = useChat(built);
-  const p = useMemo(() => (built && chat.live ? { ...chat.live, img: built.img, talked: chat.history.map((h) => h.text) } : built), [built, chat.live, chat.history]);
+  const p = useMemo(() => {
+    if (!built || !chat.live) return built;
+    const current = { ...chat.live, img: built.img, talked: chat.history.map((h) => h.text) };
+    return built.work ? asWork(current, built.work) : current;
+  }, [built, chat.live, chat.history]);
   const d = usePartDraft(p || { id: '', parts: [] }, chat);
   const set = useCallback((o) => setState((s) => ({ ...s, ...o })), []);
   const pick = useCallback((id) => { setState((s) => ({ ...s, p: id, part: '', view: '', cmp: false })); setDetail(null); }, []);
@@ -96,7 +110,7 @@ export function Studio() {
   const compare = () => set({ cmp: true, dev: '' });
   const view = <Viewport p={p} part={part} back={() => choose('')} draftGame={d.draftGame} rev={chat.rev} view={state.view} setView={(v) => set({ view: v })} />;
   const parts = <PartsPanel p={p} d={d} chat={chat} sel={state.part} pick={choose} compare={compare} />;
-  const rail = <Rail p={p} chat={chat} input={input} compare={compare} wide={wide} />;
+  const rail = <Rail key={p.id} p={p} chat={chat} input={input} compare={compare} wide={wide} direction={() => setWorkMode('brief')} />;
   let body;
   if (starting) body = <StartPage data={data} wide={wide} open={pick} />;
   else if (state.cmp) body = <main className="main"><ComparePage p={p} rev={chat.rev} wide={wide} back={() => set({ cmp: false })} /></main>;
@@ -118,7 +132,7 @@ export function Studio() {
         <div className="brand">
           <a className="logo" href="./" aria-label="玩法工坊"><Logo /><b>玩法工坊</b></a>
           <span className="sep" />
-          <ProjectMenu projects={data.projects} p={starting ? null : p} pick={pick} start={() => set({ p: '', dev: '', part: '', view: '', cmp: false })} />
+          <ProjectMenu projects={projects} p={starting ? null : p} pick={pick} start={() => set({ p: '', dev: '', part: '', view: '', cmp: false })} action={setWorkMode} busy={chat.busy || !!chat.pending} />
         </div>
         <div className="tools">
           {changed && !state.cmp && !starting && <button type="button" className="btn" onClick={compare}><Columns2 /><span>{wide ? '和改之前比' : '比'}</span></button>}
@@ -127,6 +141,7 @@ export function Studio() {
         </div>
       </header>
       <div className="body">{body}</div>
+      {workMode && <WorkDialog mode={workMode} p={p} chat={chat} close={() => setWorkMode('')} open={(id) => { setMyWorks(workList(studioStore)); pick(id); }} />}
       {detail && <Detail what={detail} p={p} close={() => setDetail(null)} />}
     </div>
   );
@@ -170,7 +185,7 @@ function DevPage({ p, d, chat, tab, setTab, at, blocks, state, set, showDetail }
   );
 }
 
-function ProjectMenu({ projects, p, pick, start }) {
+function ProjectMenu({ projects, p, pick, start, action, busy }) {
   const [open, set] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -180,7 +195,8 @@ function ProjectMenu({ projects, p, pick, start }) {
     return () => removeEventListener('pointerdown', off);
   }, [open]);
   // a gameplay alone is tried on its stage inside a game now (SU.23), so the menu holds games
-  const groups = [['游戏', projects.filter((x) => x.kind === 'game')], ['给开发者', projects.filter((x) => x.kind === 'base')]];
+  const groups = [['我的作品', projects.filter((x) => x.work)], ['示例游戏', projects.filter((x) => x.kind === 'game' && !x.work)], ['给开发者', projects.filter((x) => x.kind === 'base')]];
+  const run = (v) => { set(false); action(v); };
   return (
     <div className="projmenu" ref={ref}>
       <button type="button" className="proj" aria-expanded={open} onClick={() => set(!open)}><b>{p ? p.name : '新游戏'}</b><ChevronDown /></button>
@@ -188,6 +204,11 @@ function ProjectMenu({ projects, p, pick, start }) {
         <div className="menu" role="menu">
           <div>
             <button type="button" role="menuitem" aria-current={!p} onClick={() => { start(); set(false); }}><span>做一个新游戏：先挑玩法</span></button>
+            {p?.kind === 'game' && <>
+              <button type="button" role="menuitem" disabled={busy} onClick={() => run('copy')}>另存为我的作品</button>
+              <button type="button" role="menuitem" disabled={busy} onClick={() => run('export')}>导出作品</button>
+            </>}
+            <button type="button" role="menuitem" disabled={busy} onClick={() => run('import')}>导入作品</button>
           </div>
           {groups.map(([name, xs]) => xs.length > 0 && (
             <div key={name}>
@@ -219,7 +240,7 @@ function producerSays(p, wide) {
   return out;
 }
 
-function Rail({ p, chat, input, compare, wide }) {
+function Rail({ p, chat, input, compare, wide, direction }) {
   const [text, setText] = useState('');
   const [askKey, setAskKey] = useState(false);
   const [keyText, setKeyText] = useState('');
@@ -230,7 +251,7 @@ function Rail({ p, chat, input, compare, wide }) {
   useEffect(() => { if (chat.talk.at(-1)?.key) setAskKey(true); }, [chat.talk]);
   const send = (t) => {
     const v = (t ?? text).trim();
-    if (!v || chat.busy || !can) return;
+    if (!v || chat.busy || chat.pending || !can) return;
     chat.send(v);
     setText('');
   };
@@ -250,7 +271,7 @@ function Rail({ p, chat, input, compare, wide }) {
         </div>
       )}
       <div className="talk" ref={talk}>
-        <div className="me">{p.said ? p.said : p.kind === 'base' ? '看看底座能做什么' : p.wish}</div>
+        <div className="me">{chat.direction || p.said || (p.kind === 'base' ? '看看底座能做什么' : p.wish)}</div>
         <div className="them">
           {producerSays(p, wide).map((x) => <p key={x}>{x}</p>)}
         </div>
@@ -263,9 +284,17 @@ function Rail({ p, chat, input, compare, wide }) {
             {x.done && <div className="links"><button type="button" className="link" onClick={compare}>和改之前比 <ChevronRight /></button></div>}
           </div>
         )))}
-        {chat.busy && <div className="them working"><p><LoaderCircle className="spin" />{chat.step || '在改…'}</p><p className="muted">改完要把整局走一遍，证明还打得完，大概半分钟到一分钟；这期间可以接着玩。</p></div>}
+        {chat.busy && <div className="them working"><p><LoaderCircle className="spin" />{chat.step || '在改…'}</p><p className="muted">这期间可以接着玩。</p></div>}
       </div>
       <div className="compose">
+        {chat.pending ? <div className="review-change">
+          <div className="summary" role="status">
+            <b>将修改{chat.pending.titles.join('、')}</b>
+            {chat.pending.said.map((s, i) => <p key={i}>{s}</p>)}
+            {chat.pending.cannot.map((s, i) => <p key={i} className="gap">还做不出来 · {s}</p>)}
+          </div>
+          <div className="row"><Btn onClick={chat.cancel} disabled={chat.busy}>保留原版</Btn><Btn kind="primary" onClick={chat.accept} disabled={chat.busy}>应用改动</Btn></div>
+        </div> : <>
         {chat.history.length > 0 && !chat.busy && (
           <div className="undo">
             <span>改了 {chat.history.length} 句，最后一句“{chat.history.at(-1).text}”</span>
@@ -286,11 +315,12 @@ function Rail({ p, chat, input, compare, wide }) {
           <div className="box-in">
             <textarea ref={input} rows={wide ? 3 : 2} value={text} disabled={!can} placeholder={can ? (chat.busy ? '正在改上一句…' : '说一句想怎么改…') : why} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
             <div className="inrow">
-              <span>{can ? <button type="button" className="keylink" onClick={() => setAskKey(true)}>{keyStore.get() ? '换 key' : '填 key'}</button> : ''}</span>
+              <span>{can && <><button type="button" className="keylink" onClick={() => setAskKey(true)}>{keyStore.get() ? '换 key' : '填 key'}</button> · <button type="button" className="keylink" disabled={chat.busy} onClick={direction}>创作方向</button></>}</span>
               <IconBtn label="发送" className="send" disabled={!text.trim() || chat.busy || !can} onClick={() => send()}><ArrowUp /></IconBtn>
             </div>
           </div>
         )}
+        </>}
       </div>
     </aside>
   );

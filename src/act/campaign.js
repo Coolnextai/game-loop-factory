@@ -4,6 +4,24 @@ export const levelsOf = (name, game) => ({ [name]: game.camp, ...game.dungeons }
 export const gatesOf = (s) => (s.pieces || []).filter((p) => p.kind === 'gate' && p.to).map((p) => p.to);
 export const levelId = (id) => typeof id === 'string' && /^[\w-]+$/.test(id) && !Object.hasOwn(Object.prototype, id);
 
+/** The first playable night of each campaign map, for picking a preview and explaining what a map edit covers. */
+export function campaignNights(name, game) {
+  const levels = levelsOf(name, game);
+  const result = [];
+  const seen = new Set();
+  for (let id = name, start = 1; levels[id] && !seen.has(id);) {
+    seen.add(id);
+    const spec = levels[id];
+    const next = spec.grow?.next;
+    const after = next && Math.max(start, next.at);
+    result.push({ id, name: spec.title || spec.name || id, start, ...(next ? { end: after } : {}) });
+    if (!next) break;
+    start = after + 1;
+    id = next.to;
+  }
+  return result;
+}
+
 /** Old edited games may contain only gates. Use their own data first and load only missing destinations. */
 export async function gameOf(name, load, saved = null) {
   const camp = saved?.camp || await load(name);

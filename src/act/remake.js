@@ -27,14 +27,15 @@ import { checkQuests } from './quests.js';
 import { buildLevel, spotsNear } from './level.js';
 import { waveSummary, editWaves } from './waveEdit.js';
 import { solveGame } from './unlock.js';
-import { writeEdits } from './edit.js';
+import { readEdits, addEdit, lockEdits } from './edit.js';
+import { intentContext, inspectEdit, reviewWords } from './intent.js';
 import { contextOf, setValue, checksOf, aiContext } from './config.js';
 import { setPart, checkParts, partsContext, withParts } from './parts.js';
 import { PROPS, checkReactions, reactContext, reactionWords } from './react.js';
 import { BEHAVES, checkBehave, behaveContext } from './behave.js';
 import { PLAYS, playWords, checkPlaysOf } from './plays.js';
 import { MODS } from './mods/index.js';
-import { gameOf, levelsOf, checkLinks } from './campaign.js';
+import { gameOf, levelsOf, checkLinks, campaignNights } from './campaign.js';
 import { withGame } from './trip.js';
 export { gameOf, levelsOf };
 
@@ -68,6 +69,7 @@ export function describe(name, game) {
   const kinds = { ...Object.fromEntries(Object.entries(FOES).filter(([k]) => k !== 'dummy' && (!SAMPLE_FOES.has(k) || used.has(k))).map(([k, v]) => [k, { name: v.name, hp: v.hp, speed: v.speed }])) };
   for (const [k, v] of Object.entries(game.camp.foeKinds || {})) kinds[k] = { name: v.name || kindName(game, v.base), base: v.base, ...(v.critter ? { critter: true } : {}), ...(v.props ? { props: v.props } : {}), ...(v.notProps ? { notProps: v.notProps } : {}), ...(v.behave ? { behave: v.behave } : {}) };
   return {
+    ...(game.camp.grow?.next ? { nights: campaignNights(name, game) } : {}),
     levels: Object.entries(levels).map(([id, s]) => {
       const foes = {};
       for (const p of s.pieces || []) if (p.kind === 'foe') { const k = `${p.phase || '全天'}:${p.type}`; foes[k] = (foes[k] || 0) + 1; }
@@ -125,9 +127,16 @@ export function apply(name, game, changes) {
     const ids = Object.keys(levels).filter((k) => L(k) === ref);
     return ids.length === 1 ? { id: ids[0], spec: levels[ids[0]] } : null;
   };
-  const placeOf = (spec, ref) => placesOf(spec).find((p) => p.id === ref || p.name === ref) || placesOf(spec).find((p) => ref && (p.name.includes(ref) || ref.includes(p.name)));
+  const placeOf = (spec, ref) => {
+    const all = placesOf(spec);
+    const id = all.find((p) => p.id === ref);
+    const matches = all.filter((p) => p.name === ref);
+    return id || (matches.length === 1 ? matches[0] : null);
+  };
   const uid = (spec, base) => { let i = 1; while ((spec.pieces || []).some((p) => p.id === `${base}-${i}`)) i++; return `${base}-${i}`; };
   for (const c of changes || []) {
+    if (!c || typeof c.op !== 'string') return { why: '改动缺少 op' };
+    if ([c.id, c.key, c.base].some((k) => typeof k === 'string' && Object.hasOwn(Object.prototype, k))) return { why: '编号不可用' };
     const lv = c.level != null && c.level !== 'all' ? lvOf(c.level) : null;
     if (c.level != null && c.level !== 'all' && !lv) return { why: `没有叫「${c.level}」的地方` };
     const kindOk = (k) => !!(FOES[k] || camp.foeKinds[k] || lv?.spec.foeKinds?.[k]);
@@ -257,8 +266,11 @@ export function apply(name, game, changes) {
       if (c.weather && c.weather !== 'snow') return { why: `天气只能是下雪（${c.weather} 还做不出来）` };
       const theme = { ...(Object.keys(colors).length ? { colors } : {}), ...(/^#[0-9a-f]{6}$/i.test(c.sky || '') ? { sky: c.sky } : {}), ...(/^#[0-9a-f]{6}$/i.test(c.tint || '') ? { tint: c.tint } : {}), ...(c.weather ? { weather: c.weather } : {}) };
       if (!Object.keys(theme).length) return { why: '换样子要给颜色、天色或者天气' };
-      for (const id of ids) levels[id].theme = { ...(levels[id].theme || {}), ...theme };
-      said.push(`${ids.length === Object.keys(levels).length ? '整个游戏' : ids.map(L).join('、')}换了样子：${[colors.grass || colors.sand ? '地面颜色' : null, theme.sky ? '天色' : null, theme.weather === 'snow' ? '下雪' : null].filter(Boolean).join('、')}`);
+      for (const id of ids) {
+        const old = levels[id].theme || {};
+        levels[id].theme = { ...old, ...theme, ...(theme.colors ? { colors: { ...old.colors, ...colors } } : {}) };
+      }
+      said.push(`${ids.length === Object.keys(levels).length ? '整个游戏' : ids.map(L).join('、')}换了样子：${[Object.keys(colors).length ? '地面颜色 ' + Object.values(colors).join('、') : null, theme.sky ? '天色 ' + theme.sky : null, theme.tint ? '色调 ' + theme.tint : null, theme.weather === 'snow' ? '下雪' : null].filter(Boolean).join('、')}`);
     } else if (c.op === 'rename') {
       const at = lv || lvOf(name);
       const nm = String(c.name || '').trim().slice(0, 16);
@@ -270,7 +282,9 @@ export function apply(name, game, changes) {
       } else { said.push(`${L(at.id)} 改叫 ${nm}`); at.spec.title = nm; }
     } else if (c.op === 'set') {
       const ctx = contextOf(name, g);
-      const local = lv && lv.spec !== camp && ctx.comp(c.of)?.store.perLevel && !String(c.id).includes('|');
+      const store = ctx.comp(c.of)?.store;
+      if (lv && ((store?.levelKey && c.id !== lv.id) || (String(c.id).includes('|') && String(c.id).split('|')[0] !== lv.id))) return { why: '地图和条目指向不同的地方' };
+      const local = lv && lv.spec !== camp && store?.perLevel && !String(c.id).includes('|');
       const r = setValue(ctx, local ? { ...c, id: `${lv.id}|${c.id}` } : c);
       if (r.why) return { why: r.why };
       added.foes.push(...ctx.added.foes);
@@ -349,7 +363,7 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 规则：从玩家想要的感觉出发，往往要几层一起改（比如“夜里改成守城”= 夜里在镇上一处地方分三波来敌人，最后一波强一些，守住有赏）。改数值、名字、颜色、动作片段、装备样子都用 set，值照“能配的东西”里写的范围和意思来定，想清楚改了对玩家有什么影响。不要删掉已有的东西（玩家不要哪一部分，用 part 把那个部件关掉，东西留着），游戏要还能通关。做不出来的（比如新的建筑、动作库里没有的动作、新的天气）写进 cannot，不要硬凑。
 只回一个 JSON：{"said":["给玩家看的一句话改了什么",...],"changes":[...],"cannot":["做不出来的，一句话一条"]}`;
 
-export const firstPrompt = (name, game, text) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n玩家说：「${text}」`;
+export const firstPrompt = (name, game, text, { edits, scene } = {}) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
 export const againPrompt = (problems) => `这样改不行，游戏检查出来：\n- ${problems.join('\n- ')}\n换个改法，再回一个完整的 JSON。`;
 
 export const API = 'https://api.deepseek.com/chat/completions';
@@ -376,20 +390,24 @@ export async function ask(key, messages, { fetchImpl = globalThis.fetch, model =
  * cannot } when it was not (the game as it was). The model's answer is applied, checked and played
  * through; what is wrong goes back to it, up to `rounds` more times. answer(messages) → the model's JSON.
  */
-export async function remake(R, name, game, text, { answer, rounds = 2, onStep = () => {} }) {
-  const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: firstPrompt(name, game, text) }];
+export async function remake(R, name, game, text, { answer, rounds = 2, onStep = () => {}, edits, scene } = {}) {
+  const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: firstPrompt(name, game, text, { edits, scene }) }];
   let last = null;
   for (let round = 0; round <= rounds; round++) {
     onStep(round ? `第 ${round + 1} 次问模型…` : '问模型…');
     const out = await answer(messages);
-    const cannot = (out?.cannot || []).map(String).slice(0, 6);
-    if (!out?.changes?.length) return { why: cannot.length ? '这一句现在做不出来' : '模型没有给出改动', cannot };
+    const cannot = [].concat(out?.cannot || []).map(String).slice(0, 12);
+    if (!Array.isArray(out?.changes) || !out.changes.length) return { why: cannot.length ? '这一句现在做不出来' : '模型没有给出有效改动', cannot };
     onStep('检查改了以后还能不能通关（要十几秒）…');
     await new Promise((res) => setTimeout(res, 60)); // the page says so before the solver holds it
-    const a = apply(name, game, out.changes);
-    const seen = {};
-    const problems = a.why ? [a.why] : check(R, name, a.game, a.added, seen);
-    if (!problems.length) return { game: a.game, said: a.said, changes: out.changes, cannot, model: (out.said || []).map(String), added: a.added, solved: seen.solved };
+    let problems;
+    try {
+      const a = apply(name, game, out.changes);
+      const seen = {};
+      const review = a.why ? { problems: [a.why] } : inspectEdit(name, game, a.game, text, out.changes, cannot);
+      problems = review.problems.length ? review.problems : check(R, name, a.game, a.added, seen);
+      if (!problems.length) return { game: a.game, titles: review.titles, said: a.said, changes: out.changes, cannot, model: [].concat(out.said || []).map(String), added: a.added, solved: seen.solved, calls: round + 1 };
+    } catch (e) { problems = [`改动格式不对：${e.message}`]; }
     last = { problems, cannot };
     onStep(`没过检查：${problems.slice(0, 2).join('；')}`);
     messages.push({ role: 'assistant', content: JSON.stringify(out) }, { role: 'user', content: againPrompt(problems) });
@@ -413,16 +431,24 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
 export function keepChanges(R, store, name, game, history, changes, { text = '手改', as = null } = {}) {
   const a = apply(name, game, changes);
   if (a.why) return { why: a.why };
+  if (JSON.stringify(a.game) === JSON.stringify(game)) return { why: '游戏内容没有变化' };
   const seen = {};
   const problems = check(R, name, a.game, a.added, seen);
   if (problems.length) return { why: problems.slice(0, 3).join('；'), problems };
-  writeEdits(store, as || name, { game: a.game, history: [...history, { text, said: a.said, before: game, changes }] });
+  const slot = as || name;
+  const kept = addEdit(store, slot, readEdits(store, slot), game, history, { text, said: a.said, changes, manual: true }, a.game);
+  if (kept.why) return kept;
   return { game: a.game, said: a.said, changes, added: a.added, solved: seen.solved };
 }
 
 export async function remakeAndKeep(R, store, name, game, history, text, opts = {}) {
-  const r = await remake(R, name, game, text, opts);
+  const slot = opts.as || name;
+  const edits = Object.hasOwn(opts, 'before') ? opts.before : readEdits(store, slot);
+  const r = await remake(R, name, game, text, { ...opts, edits: edits || { history } });
   if (r.why) return r;
-  writeEdits(store, opts.as || name, { game: r.game, history: [...history, { text, said: [...r.said, ...(r.cannot.length ? [`还做不出来：${r.cannot.join('；')}`] : [])], before: game, changes: r.changes }] });
+  if (opts.review && !(await opts.review(reviewWords(r)))) return { why: '已取消，原版没动', cannot: r.cannot };
+  const entry = { text, said: [...r.said, ...(r.cannot.length ? [`还做不出来：${r.cannot.join('；')}`] : [])], changes: r.changes };
+  const kept = await lockEdits(slot, () => addEdit(store, slot, edits, game, history, entry, r.game));
+  if (kept.why) return kept;
   return r;
 }

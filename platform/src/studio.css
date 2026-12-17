@@ -696,3 +696,24 @@ pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; 
 .handbar.bad span { color: var(--bad); }
 .empty.dark { flex: 1; display: flex; align-items: center; justify-content: center; color: #9a9db0; font-size: 13px; padding: 20px; text-align: center; height: 100%; }
 .starthead .seg button[aria-selected='true'] { background: var(--soft); color: var(--violet); font-weight: 620; }
+
+/* Saved works share the project menu on desktop and touch. */
+.proj { max-width: 100%; }
+.proj svg { flex: none; }
+.projmenu .menu button span { overflow-wrap: anywhere; }
+.projmenu .menu button:disabled { opacity: .55; }
+.workdialog { width: min(410px, calc(100vw - 32px)); max-height: 86dvh; border: none; border-radius: 16px; padding: 22px; color: var(--fg); box-shadow: var(--shadow); }
+.workdialog::backdrop { background: rgb(22 24 44 / .45); }
+.workdialog h3 { margin: 0 0 10px; font-size: 18px; }
+.workdialog p { margin: 0 0 16px; color: var(--muted); line-height: 1.65; font-size: 14px; }
+.workdialog label { font-weight: 650; font-size: 14px; }
+.workdialog input, .workdialog textarea { margin: 7px 0; padding: 10px; box-sizing: border-box; font: inherit; font-weight: 400; font-size: 16px; width: 100%; border-radius: 9px; border: 1px solid var(--edge); }
+.workdialog .dialogfoot { margin-top: 14px; gap: 8px; padding: 0; }
+.workdialog p[role=alert], .review-change .gap { color: #974211; }
+.review-change { background: #f6f5ff; padding: 14px; border-radius: 12px; }
+.review-change .summary { max-height: min(28dvh, 265px); overflow-y: auto; line-height: 1.6; font-size: 14px; overflow-wrap: anywhere; }
+.review-change p { margin: 6px 0; }
+.review-change .row { display: flex; margin-top: 9px; gap: 8px; justify-content: flex-end; }
+@media (max-width: 600px) {
+  .projmenu .menu { position: fixed; top: 52px; left: 12px; max-width: calc(100vw - 24px); }
+}

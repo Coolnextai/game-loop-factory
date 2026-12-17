@@ -37,11 +37,11 @@ export function ComparePage({ p, rev, wide, back }) {
   const [blind, setBlind] = useState(false);
   useEffect(() => setKs([Math.max(0, n - 1), n]), [p.game, n]);
   const sides = useMemo(() => (edits && n ? ks.map((k) => ({ k, ...openVersion(store, p.play, p.game, versionOf(edits, Math.min(k, n))) })) : []), [edits, n, ks, p.play, p.game]);
-  if (!edits || !n) {
+  if (!edits || !n || sides.some((s) => s.why)) {
     return (
       <div className="stage compare">
         <div className="stagebar"><button type="button" className="back" onClick={back}><ArrowLeft />回到游戏</button><b>{p.name}</b></div>
-        <div className="empty dark">「{p.name}」还没改过。先说一句改它，或者在部件里改个数保存，改好以后这里就能把改之前和改之后并排开着玩，也能做盲测页给别人玩。</div>
+        <div className="empty dark">{sides.find((s) => s.why)?.why || `「${p.name}」还没改过。先说一句改它，或者在部件里改个数保存，改好以后就能把改之前和改之后并排开着玩，也能做盲测页给别人玩。`}</div>
       </div>
     );
   }

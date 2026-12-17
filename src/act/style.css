@@ -427,6 +427,10 @@ input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
 .pchip b { color: #ffd27a; }
 body.mode-top .touch-btn, body.mode-top .crosshair, body.mode-top .sb-how, body.mode-top .fchip { display: none !important; }
 body.mode-top #view { cursor: pointer; }
+@media (max-height: 320px) {
+  body.mode-top .minimap, .modebar[data-mode="top"] .line { display: none; }
+  .modebar[data-mode="top"] { padding-right: 5px; }
+}
 @media (pointer: coarse) { .modebar { bottom: auto; top: 54px; } .modebar[data-mode="top"] { top: auto; bottom: 14px; } }
 /* In landscape the notice normally starts at y=50, right under the switch to the overhead view. */
 @media (pointer: coarse) and (orientation: landscape) {

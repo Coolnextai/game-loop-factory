@@ -1,9 +1,9 @@
 // The studio's chat with the game (plan SU.2): the same sentences, the same save and the same undo as the
 // chat inside the game (src/act/remake.js, edit.js): what one changes, the other sees. The model, the checks
 // and the solver run in a worker (remake.worker.js); here the page keeps the save in the browser and the
-// canvas of the changed game beside it, so an undo or a visit later shows it without solving again.
+// canvas of the changed game beside it. A pending result is private until the author accepts it.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { readEdits, undoLast } from '../../src/act/edit.js';
+import { readEdits, undoLast, commitEdits, lockEdits, conflict, editKey } from '../../src/act/edit.js';
 
 let store = null; try { store = localStorage; } catch { /* no save on this device */ }
 const KEY = 'glf-deepseek-key'; // the game's own: one key for both chats, kept in this browser only
@@ -11,105 +11,165 @@ export const keyStore = {
   get: () => { try { return store?.getItem(KEY) || ''; } catch { return ''; } },
   set: (k) => { try { if (k) store.setItem(KEY, k); else store.removeItem(KEY); } catch { /* */ } },
 };
-// the canvas of each version of a changed game, by how many sentences it has (a few kept)
-const viewKey = (game) => `glf-studio:${game}`;
-const readViews = (game) => { try { return JSON.parse(store?.getItem(viewKey(game)) || '{}'); } catch { return {}; } };
-const keepView = (game, n, project) => {
-  const v = readViews(game); v[n] = project;
-  const ns = Object.keys(v).map(Number).sort((a, b) => b - a);
-  for (const x of ns.slice(4)) delete v[x];
-  try { store?.setItem(viewKey(game), JSON.stringify(v)); } catch { /* full: shown again by solving */ }
-};
 
+export const studioStore = store;
+// A cache is optional. Comparing actual revisions avoids stale canvases after undo or the 20th edit.
+// Keep it out of localStorage so it cannot crowd out the author's work.
+const views = new Map();
+const remember = (slot, edits, project) => {
+  views.delete(slot);
+  views.set(slot, { revision: JSON.stringify(edits), project });
+  if (views.size > 4) views.delete(views.keys().next().value);
+};
 let worker = null; let seq = 0;
 const waiting = new Map();
-function call(msg, onStep) {
-  worker ||= Object.assign(new Worker('studio-remake.js', { type: 'module' }), {
-    onmessage: (e) => { const w = waiting.get(e.data.id); if (!w) return; if (e.data.step) w.onStep(e.data.step); else { waiting.delete(e.data.id); w.done(e.data.done); } },
-    onerror: (e) => { for (const [id, w] of waiting) { waiting.delete(id); w.done({ why: `没改：后台出错了（${e.message || '读不到 studio-remake.js'}）`, cannot: [] }); } },
-  });
+function call(msg, onStep = () => {}) {
   const id = ++seq;
-  return new Promise((done) => { waiting.set(id, { done, onStep }); worker.postMessage({ id, ...msg }); });
+  return new Promise((resolve) => {
+    const fail = (e) => {
+      worker?.terminate(); worker = null;
+      for (const w of waiting.values()) w.resolve({ why: `后台检查未完成，原版没动。${e.message || ''}` });
+      waiting.clear();
+    };
+    waiting.set(id, { resolve, onStep });
+    try {
+      worker ||= Object.assign(new Worker('studio-remake.js', { type: 'module' }), {
+        onmessage: ({ data }) => {
+          const w = waiting.get(data.id);
+          if (!w) return;
+          if (data.step) w.onStep(data.step);
+          else { waiting.delete(data.id); w.resolve(data.done); }
+        },
+        onerror: fail, onmessageerror: fail,
+      });
+      worker.postMessage({ id, ...msg });
+    } catch (err) { fail(err); }
+  });
 }
 
-/** What the game can be set to, from its components' declarations (SU.12), as the chat and the hand edits left it. */
-export const configFor = (p) => call({ type: 'config', project: p.id, edits: readEdits(store, p.game) }, () => {});
-/** What hand changes would do, without the solver: { said } or { why }. Quick (no play-through). */
-export const dryRun = (p, changes) => call({ type: 'dry', project: p.id, edits: readEdits(store, p.game), changes }, () => {});
+const message = (p, type, edits = readEdits(store, p.game)) => ({ type, project: p.base || p.id, slot: p.game, edits });
+export const configFor = (p) => call(message(p, 'config'));
+export const dryRun = (p, changes) => call({ ...message(p, 'dry'), changes });
+export const importFile = (body) => call({ type: 'import', body });
+export async function snapshotFor(p) {
+  const msg = message(p, 'snapshot');
+  const result = await call(msg);
+  return { ...result, source: msg.edits };
+}
 
-/**
- * For the project open now: { live, history, talk, busy, step, send(text), undo() }. live: the canvas of the
- * game as the chat changed it (null: as built); talk: this visit's messages; rev: goes up each change (the
- * whitebox reloads).
- */
 export function useChat(p) {
-  const [history, setHistory] = useState([]);
+  const [edits, setEdits] = useState(null);
   const [live, setLive] = useState(null);
   const [talk, setTalk] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(null);
   const [step, setStep] = useState('');
   const [rev, setRev] = useState(0);
-  const at = useRef(p?.id);
+  const at = useRef(0);
+  const working = useRef(false);
+  const base = useRef(null);
   const say = (x) => setTalk((t) => [...t, x]);
+  const setWorking = (on, note = '') => { working.current = on; setBusy(on); setStep(note); };
+  const show = (e, project) => {
+    base.current = e; setEdits(e); setLive(project);
+  };
 
-  // the game as it was left (here, or by the chat inside the game): its canvas kept, or worked out again
   const sync = useCallback(async (project) => {
+    const token = ++at.current;
+    setWorking(false); setPending(null);
     const e = readEdits(store, project.game);
-    const h = e?.history || [];
-    setHistory(h);
-    if (!h.length) { setLive(null); return; }
-    const kept = readViews(project.game)[h.length];
-    if (kept) { setLive(kept); return; }
-    setLive(null); setBusy(true); setStep('这个游戏在别处改过，重新检查和求解…');
-    const r = await call({ type: 'project', project: project.id, edits: e }, setStep);
-    if (at.current !== project.id) return;
-    setBusy(false); setStep('');
-    if (r.project) { keepView(project.game, h.length, r.project); setLive(r.project); } else say({ them: r.why });
+    const cached = views.get(project.game);
+    if (!e) { show(null, null); return; }
+    if (cached?.revision === JSON.stringify(e)) { show(e, cached.project); return; }
+    show(e, null); setWorking(true, '正在打开这版游戏…');
+    const r = await call(message(project, 'project', e), (s) => { if (at.current === token) setStep(s); });
+    if (at.current !== token) return;
+    setWorking(false);
+    if (r.project) { remember(project.game, e, r.project); show(e, r.project); }
+    else say({ them: r.why, failed: true });
   }, []);
-  useEffect(() => { if (!p) return; at.current = p.id; setTalk([]); sync(p); }, [p, sync]);
 
-  // again: the sentence said before the key was asked for, sent once the key is in (not said a second time)
-  const send = useCallback(async (text, { again = false } = {}) => {
-    if (!p || busy) return;
-    if (!again) say({ me: text });
-    const key = keyStore.get();
-    if (!key) { say({ them: '改游戏要用模型（DeepSeek）。先在下面填你的 key：只存在这台设备的浏览器里，只发给 api.deepseek.com。填好就接着改这一句。', key: text }); return; }
-    setBusy(true); setStep('问模型…');
-    const r = await call({ type: 'remake', project: p.id, text, key, edits: readEdits(store, p.game) }, setStep);
-    setBusy(false); setStep('');
-    if (at.current !== p.id) return;
-    if (r.why) { say({ them: r.why, cannot: r.cannot, failed: true }); return; }
-    try { store.setItem(r.save[0], r.save[1]); } catch { say({ them: '改好了，但这个浏览器存不下（存储满了或者关掉了），刷新就没了。' }); }
-    const h = readEdits(store, p.game)?.history || [];
-    keepView(p.game, h.length, r.project);
-    setHistory(h); setLive(r.project); setRev((x) => x + 1);
-    say({ them: r.said, cannot: r.cannot, done: r.project.solve });
-  }, [p, busy]);
+  useEffect(() => {
+    if (!p) return undefined;
+    setTalk([]); sync(p);
+    const changed = (event) => {
+      if (event.key && event.key !== editKey(p.game)) return;
+      const stale = JSON.stringify(readEdits(store, p.game)) !== JSON.stringify(base.current);
+      if (!stale) return;
+      say({ them: working.current ? conflict : '另一页改了这款作品，已切换到最新版本。' });
+      sync(p); setRev((x) => x + 1);
+    };
+    addEventListener('storage', changed);
+    return () => { at.current++; removeEventListener('storage', changed); };
+  }, [p, sync]);
 
-  const undo = useCallback(async () => {
-    if (!p || busy) return;
-    const r = undoLast(store, p.game);
-    if (r.why) { say({ them: r.why }); return; }
-    say({ them: [`撤销了“${r.text}”：${r.said.join('；')}`], undone: true });
-    setRev((x) => x + 1);
-    await sync(p);
-  }, [p, busy, sync]);
+  const persist = async ({ before, result, token, hand, text }) => {
+    if (token !== at.current || result.save?.[0] !== editKey(p.game)) return { why: conflict };
+    setWorking(true, '正在保存…');
+    const next = JSON.parse(result.save[1]);
+    const saved = await lockEdits(p.game, () => token === at.current ? commitEdits(store, p.game, before, next) : { why: conflict });
+    if (token !== at.current) return { why: conflict };
+    setPending(null); setWorking(false);
+    if (saved.why) { say({ them: saved.why, failed: true }); return saved; }
+    remember(p.game, next, result.project); show(next, result.project); setRev((x) => x + 1);
+    if (hand) say({ me: text });
+    say({ them: result.said, cannot: result.cannot, done: result.project.solve });
+    return result;
+  };
 
-  // hand changes from the 配置 page (SU.6, SU.12): checked, solved and kept like a sentence; the chat says what changed
-  const keep = useCallback(async (changes, text) => {
-    if (!p || busy) return { why: '正在改别的，等一下' };
-    setBusy(true); setStep('检查改了以后还能不能通关（要十几秒）…');
-    const r = await call({ type: 'keep', project: p.id, edits: readEdits(store, p.game), changes, text }, setStep);
-    setBusy(false); setStep('');
-    if (at.current !== p.id) return r;
-    if (r.why) { say({ them: `手改没存：${r.why}`, failed: true }); return r; }
-    try { store.setItem(r.save[0], r.save[1]); } catch { say({ them: '改好了，但这个浏览器存不下（存储满了或者关掉了），刷新就没了。' }); }
-    const h = readEdits(store, p.game)?.history || [];
-    keepView(p.game, h.length, r.project);
-    setHistory(h); setLive(r.project); setRev((x) => x + 1);
-    say({ me: text }); say({ them: r.said, cannot: [], done: r.project.solve });
-    return r;
-  }, [p, busy]);
+  const run = async (text, changes, { again, scene } = {}) => {
+    if (!p || working.current || pending) return { why: '请先完成当前修改' };
+    const hand = !!changes;
+    const key = hand ? null : keyStore.get();
+    if (!hand && !again) say({ me: text });
+    if (!hand && !key) {
+      say({ them: '先填自己的调用密钥。它只保存在这台设备上，填好后会接着改这一句。', key: text });
+      return {};
+    }
+    const before = base.current;
+    const token = ++at.current;
+    setWorking(true, hand ? '正在检查…' : '正在理解你的想法…');
+    const result = await call({ ...message(p, hand ? 'keep' : 'remake', before), text, changes, key, scene },
+      (s) => { if (at.current === token) setStep(s); });
+    if (token !== at.current) return { why: conflict };
+    setWorking(false);
+    if (result.why) { say({ them: result.why, cannot: result.cannot, failed: true }); return result; }
+    const proposal = { before, result, text, hand, token };
+    if (hand) return persist(proposal);
+    setPending(proposal);
+    return result;
+  };
 
-  return { live, history, talk, busy, step, rev, send, undo, keep };
+  const undo = async () => {
+    if (!p || working.current || pending) return;
+    const token = ++at.current;
+    setWorking(true, '撤回中…');
+    const r = await lockEdits(p.game, () => token === at.current ? undoLast(store, p.game, base.current) : { why: conflict });
+    if (token !== at.current) return;
+    setWorking(false);
+    if (r.why) { say({ them: r.why, failed: true }); return; }
+    say({ them: [`撤销了“${r.text}”`], undone: true });
+    setRev((x) => x + 1); await sync(p);
+  };
+
+  const brief = async (text) => {
+    if (!p || working.current || pending) return { why: '请先完成当前修改' };
+    const before = base.current;
+    const token = ++at.current;
+    setWorking(true, '保存创作方向…');
+    const r = before || await snapshotFor(p);
+    if (token !== at.current) return { why: conflict };
+    if (r.why) { setWorking(false); return r; }
+    const e = { v: 1, history: [], ...before, game: r.game, brief: text.trim().slice(0, 800) };
+    const kept = await lockEdits(p.game, () => token === at.current ? commitEdits(store, p.game, before, e) : { why: conflict });
+    if (token !== at.current) return { why: conflict };
+    setWorking(false);
+    if (!kept.why) { show(readEdits(store, p.game), live); say({ them: '已更新创作方向，下次修改会一起参考。游戏内容没有变。' }); }
+    return kept;
+  };
+
+  return { live, history: edits?.history || [], direction: edits?.brief || '', talk, busy, step, rev, undo, brief,
+    pending: pending?.result, accept: () => !working.current && pending && persist(pending),
+    cancel: () => { setPending(null); say({ them: '已取消，原版没动。' }); },
+    send: (text, opts) => run(text, null, opts), keep: (changes, text) => run(text, changes) };
 }

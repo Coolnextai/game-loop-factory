@@ -9,9 +9,19 @@ import { makeScene, run } from '../src/act/sim.js';
 import { createPhysics } from '../src/act/physics.js';
 import { buildLevel } from '../src/act/level.js';
 import { createCharacter } from '../src/act/controller.js';
+import { stageOf } from '../src/act/stage.js';
 
 await R.init();
 const flat = { name: 'flat', spawn: [0, 0, 0], spawnYaw: 0, pieces: [{ kind: 'box', at: [0, -0.5, 0], size: [80, 1, 80] }] };
+
+test('the camera preview uses the same view as the whole game without mutating the original', () => {
+  for (const view of ['first', 'third']) {
+    const draft = { ...flat, parts: { view } };
+    const stage = stageOf('view', [draft]);
+    assert.equal(stage.spec.parts.view, view);
+    assert.equal(flat.parts, undefined);
+  }
+});
 
 test('the first person is a view a game can pick; the eye is at the head and looks where it is turned', () => {
   assert.equal(PART.pick.one.find((o) => o.id === 'first').ready, true);

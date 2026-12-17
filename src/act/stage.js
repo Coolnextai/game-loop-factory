@@ -212,6 +212,7 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   // what the hero carries: what the things here use up, and what the part says
   const spec0 = {
     name: `stage-${part.id}`, title: `展台：${part.name}`, about: part.about,
+    ...(kind === 'try' && camp.parts?.view ? { parts: { view: camp.parts.view } } : {}),
     spawn: [0, 0, -back], spawnYaw: 0, killY: -20, lit: true,
     foeKinds: ctx.foeKinds, items: ctx.items, loot: levels.flatMap((s) => s.loot || []), cards: camp.cards, sense: camp.sense,
     bodies: Object.keys(ctx.bodies).length ? ctx.bodies : camp.bodies, looks: camp.looks, tune: camp.tune, theme: camp.theme ? { ...camp.theme, weather: undefined } : undefined,
