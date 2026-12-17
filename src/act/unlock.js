@@ -27,6 +27,7 @@ import { createPhysics } from './physics.js';
 import { startMeta } from './world.js';
 import { test as holds } from './rules.js';
 import { withGame } from './trip.js';
+import { gatesOf, checkLinks } from './campaign.js';
 import { withParts } from './parts.js';
 import { RAID } from './mods/raid.js';
 
@@ -131,9 +132,44 @@ const PHASE = { day: '白天', night: '夜里' };
  * every bounty done). Returns { done, steps: [text], stuck: [text], state, places: Set("level|phase") }.
  */
 export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) {
+  const bad = checkLinks(levels);
+  const all = { done: !bad.length, steps: [], stuck: bad, unreached: [], places: new Set(), held: new Set(), reachedFoes: new Set(), caught: new Set() };
+  if (bad.length) return all;
+  // A new map starts a fresh run. Solve its gates with its own start, rather than crediting it with
+  // the previous map's wallet, quests or already-held flag. As before, a reachable wave is assumed beaten.
+  const todo = [{ id: start, cycle: 0 }];
+  const solved = new Set();
+  while (todo.length) {
+    const { id, cycle } = todo.shift();
+    if (solved.has(id)) continue;
+    solved.add(id);
+    const group = new Set([id]);
+    for (const k of group) for (const to of gatesOf(levels[k])) group.add(to);
+    const here = Object.fromEntries([...group].map((k) => [k, k === id && id !== start ? withGame(levels[k], levels[start]) : levels[k]]));
+    const r = solveMap(R, here, { start: id, cycle, goals: id === start ? goals : null, rounds });
+    all.state ||= r.state;
+    all.done &&= r.done;
+    for (const k of ['steps', 'stuck', 'unreached']) all[k].push(...r[k]);
+    for (const k of ['places', 'held', 'reachedFoes', 'caught']) for (const v of r[k]) all[k].add(v);
+    for (const k of group) {
+      const spec = levels[k]; const next = spec.grow?.next;
+      if (spec.plays?.includes('td') && !r.held.has(k)) {
+        all.stuck.push(`${spec.title || spec.name || k}：要守的地方走不到或没有波次`);
+        all.done = false;
+        continue;
+      }
+      if (next && [...r.places].some((s) => s.startsWith(k + '|'))) todo.push({ id: next.to, cycle: Math.max(cycle + 1, next.at) });
+    }
+  }
+  return all;
+}
+
+function solveMap(R, levels, { start, cycle, goals, rounds }) {
   const camp = levels[start];
   const specOf = (id) => withParts(id === start ? camp : withGame(levels[id], camp)); // without what the game turned off (parts.js)
   const meta = startMeta(camp);
+  if (cycle) meta.stats.cycle = cycle;
+  const held = new Set(); const reachedFoes = new Set(); const caught = new Set();
   const state = { ...meta, counts: {}, quests: {}, stats: { ...meta.stats } };
   const endless = new Set(); // items (and 'gold') that a chest gives again every night
   const bagCount = (item) => (endless.has(item) ? Infinity : state.bag.filter((s) => s.item === item).reduce((a, s) => a + s.n, 0));
@@ -246,6 +282,7 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
       // the place held against waves (mods/waves.js): reached, its waves come and are beaten
       if (level.waves && level.foes.some((f) => f.wave) && map.near([level.waves.at[0], level.groundAt?.(level.waves.at[0], level.waves.at[1]) ?? 0, level.waves.at[1]], 3)) {
         once(`waves:${lv}`, `守住${level.waves.name || '这里'}（${new Set(level.foes.filter((f) => f.wave).map((f) => f.wave)).size} 波）`, () => {
+          held.add(lv);
           if (level.waves.flag) state.flags[level.waves.flag] = true;
           if (level.waves.gold) state.wallet.gold += level.waves.gold;
         });
@@ -254,8 +291,9 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
         if (f.wave && !(level.waves && done.has(`${k}|waves:${lv}`))) continue; // a wave's foe comes only when the place is held
         if (!map.near(f.at, 3)) continue;
         // a creature to catch (mods/catch.js): worn down and caught, into the bag (each one once)
-        if (f.catch) { once(`catch:${f.id}`, `捉住 ${f.id}`, () => give(f.catch, 1)); continue; }
+        if (f.catch) { once(`catch:${f.id}`, `捉住 ${f.id}`, () => { caught.add(`${lv}|${f.id}`); give(f.catch, 1); }); continue; }
         once(`foe:${f.id}`, named.has(f.id) ? `打倒 ${f.id}` : null, () => {
+          reachedFoes.add(`${lv}|${f.id}`);
           state.counts[`foe-down:${f.id}`] = 1;
           const t = f.type || f.def?.type; if (t) state.counts[`foe-down:${t}`] = (state.counts[`foe-down:${t}`] || 0) + 1;
         });
@@ -347,5 +385,5 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
   }
   const goalList = goals || [...quests.keys()].map((id) => ({ quest: id, state: 'done' }));
   const finished = goalList.every((g) => (g.level ? reached(g.level) : ok(g)));
-  return { done: finished, steps, stuck: [...new Set(stuck)], unreached, state, places: new Set(places.keys()) };
+  return { done: finished, steps, stuck: [...new Set(stuck)], unreached, state, places: new Set(places.keys()), held, reachedFoes, caught };
 }

@@ -26,6 +26,7 @@ import { createStageBar } from './stagebar.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
 import { gameOf, remakeAndKeep, ask, hintsOf, apply as applyChanges } from './remake.js';
+import { runMap } from './campaign.js';
 import { tryOf, tryMeta } from './tries.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
@@ -55,14 +56,18 @@ const hashLevel = new URLSearchParams(location.hash.slice(1)).get('level');
 const boot = document.getElementById('boot');
 const say = (t) => { if (boot) boot.textContent = t; };
 say('加载关卡…');
-const loadLevel = async (name) => (await fetch(`levels/${name}.json`)).json();
+const loadLevel = async (name) => {
+  const r = await fetch(`levels/${encodeURIComponent(name)}.json`);
+  if (!r.ok) throw new Error(`读不到关卡 ${name}（${r.status}）`);
+  return r.json();
+};
 // #spec=<base64 of a level or dungeon spec, UTF-8>: one handed over in the link (the platform's 生成 page)
 const handed = new URLSearchParams(location.hash.slice(1)).get('spec');
 const fromLink = (b64) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
 // a dungeon (rooms and links, dungeon.js) is built into a level; a level can include dungeons
 // which version this is (written by the bundle; absent when served by glf act); its start: the level opened first
 const build = await fetch('build.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-const levelName = hashLevel || params.get('level') || build?.start || 'gym';
+let levelName = hashLevel || params.get('level') || build?.start || 'gym';
 let store = null; try { store = localStorage; } catch { /* no save on this device */ }
 // a camp and its dungeons (trip.js, W2.12): #level=<dungeon>&game=<camp>&home=<camp>; a camp is its own game.
 // A camp's game as changed by sentences in the chat (edit.js, W2.20) is kept in the browser: its levels come from there
@@ -73,7 +78,7 @@ const tripQ = new URLSearchParams(location.hash.slice(1));
 const tryOfGame = (g) => { const [camp, id] = String(g).split('~'); const t = id ? tryOf(id) : null; return t && t.level === camp ? t : null; };
 const triedGames = {}; // a try's game with its changes, made once
 const fromGame = async (g, name) => {
-  const e = handed ? null : readEdits(store, g); const camp = String(g).split('~')[0];
+  const e = handed ? null : readEdits(store, g); const camp = rootOf(g);
   let made = e?.game;
   const t = !e && !handed ? tryOfGame(g) : null;
   if (t?.changes) made = await (triedGames[g] ||= gameOf(camp, loadLevel).then((base) => { const a = applyChanges(camp, base, t.changes); if (a.why) console.warn(`试玩「${t.name}」加不上：${a.why}`); return a.why ? null : a.game; }));
@@ -84,12 +89,26 @@ const tryGame = tried ? `${tried.level}~${tried.id}` : null;
 // ?as=<name>: the game under a name of its own, its levels and save kept under it (the studio's versions side by side
 // and its blind test, plan SU.3: the page that opens it writes the game there first). Not changed by the chat
 const asName = !handed && /^[\w~@.-]{1,80}$/.test(params.get('as') || '') ? params.get('as') : null;
+// Comparison and blind-test slots need not be named after the root map.
+const rootOf = (g) => (g && g === asName && params.get('level')) || String(g).split(/[~@]/)[0];
 let raw = handed ? fromLink(handed) : await fromGame(tripQ.get('game') || asName || tryGame || levelName, levelName);
-if (raw.camp && !handed && tripQ.get('game') && tripQ.get('game') !== (asName || tryGame || levelName)) raw = await fromGame(levelName, levelName); // a gate from elsewhere into a camp
+if (raw.camp && !handed && tripQ.get('game') && tripQ.get('home') && tripQ.get('game') !== (asName || tryGame || levelName)) raw = await fromGame(levelName, levelName); // a gate from elsewhere into a camp
 const home = raw.camp ? null : tripQ.get('home');
 const ownName = handed ? `link:${raw.name || 'game'}` : asName || tryGame || levelName;
-const game = raw.camp ? ownName : tripQ.get('game') || ownName;
-const campSpec = raw.camp ? raw : home ? await fromGame(game, home) : null;
+const game = raw.camp && tripQ.get('home') ? ownName : tripQ.get('game') || ownName;
+const root = handed ? levelName : rootOf(game);
+const campSpec = levelName === root ? (raw.camp ? raw : null) : await fromGame(game, root);
+// Reopening a game from its card has no trip hash. Follow the saved wins before cleaning the bag
+// against the active map's items. Switching a map is a new night, never a dungeon trip back on death.
+if (!handed && !params.has('stage') && !home && levelName === root && raw.grow?.next) {
+  const cycle = readSave(store, game).meta?.stats?.cycle || 0;
+  const there = await runMap(root, cycle, (id) => id === root ? raw : fromGame(game, id));
+  if (there !== root) {
+    raw = await fromGame(game, there); levelName = there;
+    tripQ.set('level', there); tripQ.set('game', game);
+    history.replaceState(null, '', '#' + tripQ);
+  }
+}
 const resolved = await resolveLevel(raw, loadLevel);
 // a part's stage (stage.js, SU.19): made from the whole game as it is now (every level behind its gates, without the
 // parts it turned off), nothing kept from it: no save, no chat, no going elsewhere
@@ -101,9 +120,9 @@ const staged = stageId ? await (async () => {
   const st = stageOf(stageId, levels, { kind: params.get('kind') || undefined, name: params.get('name') || undefined });
   return st.none ? { ...st, spec: { name: 'stage', title: '展台', spawn: [0, 0, 0], pieces: [{ kind: 'box', at: [0, -0.5, 0], size: [30, 1, 30] }], stage: { part: stageId, kind: 'try' } } } : st;
 })() : null;
-const spec = staged ? staged.spec : withParts(home ? withGame(resolved, campSpec) : resolved); // without the parts the game turned off (parts.js, SU.18)
+const spec = staged ? staged.spec : withParts(campSpec && levelName !== root ? withGame(resolved, campSpec) : resolved);
 // the game a sentence changes: the camp and the dungeons behind its gates (as they are now)
-const campGame = campSpec && !handed ? { camp: structuredClone(campSpec), dungeons: Object.fromEntries(await Promise.all((campSpec.pieces || []).filter((p) => p.kind === 'gate').map(async (g) => [g.to, await fromGame(game, g.to).catch(() => null)]))) } : null;
+const campGame = campSpec && !handed ? await gameOf(root, (n) => fromGame(game, n), { camp: structuredClone(campSpec) }) : null;
 say('加载动作…');
 const lib = loadLibrary(await (await fetch('anim/ual.json')).json());
 say('启动物理引擎…');
@@ -180,7 +199,10 @@ const leave = (hash) => {
   hud.curtainDown().then(() => { location.hash = hash; location.reload(); });
 };
 addEventListener('pagehide', () => saver.now());
-const wipe = () => { saver.wipe(); leaving = true; hud.curtainDown().then(() => location.reload()); };
+const wipe = () => { saver.wipe(); leaving = true; hud.curtainDown().then(() => {
+  if (campSpec?.grow?.next && levelName !== root) location.hash = tripHash({ level: root, game });
+  location.reload();
+}); };
 // one sentence changes the game (edit.js, chat.js, W2.20): kept, then the page loads the game again (the save goes along)
 const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catch { /* */ } const q = new URLSearchParams(location.hash.slice(1)); q.delete('back'); setTimeout(() => leave(q.toString()), 900); };
 // a run won whose gameplay goes on (plays.js after.won: next; SB.5): what it brought and what the next run brings, then
@@ -188,16 +210,17 @@ const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catc
 function openNextRun(e) {
   if (panel.isOpen() || leaving) return;
   const p = plays.list.find((x) => x.id === e.play); const unit = p?.loop.unit || '趟';
-  const g = campSpec || spec; const m = world.meta(); const run = e.run;
+  const g = spec; const m = world.meta(); const run = e.run;
   const carry = Math.floor((m.wallet.gold || 0) * (g.harder?.carry ?? HARDER.carry));
-  const ahead = nextWords(g, run - 1, { unit });
   const map = nextMapOf(g.grow, run); // the next run on another map (SB.5b T1)
+  const there = map && campGame?.dungeons[map.to];
+  const ahead = nextWords(there || g, run - 1, { unit });
   const lines = [`现在有 ${m.wallet.gold} 金${carry ? `，带 ${carry} 金进下一${unit}，加在开局的钱上` : ''}`, ...(map ? [`下一${unit}换个地方守：${map.name}（新的地形、新的口子、新的敌人；强化点数和强化树带过去）`] : []), ...ahead];
   // the tree (SB.5b T4): the points held well gave, spent here; what is bought is in the kept stats (world.js newCycle)
   const st = world.state.stats;
   const tree = g.grow?.tree?.length ? { nodes: () => g.grow.tree, points: () => st.points || 0, has: (id) => (st.tree || []).includes(id), why: (id) => whyNotNode(g.grow, st, id), buy: (id) => { const no = buyNode(g.grow, st, id); return no || `点了${g.grow.tree.find((n) => n.id === id).name}`; } } : null;
   panel.open(runPanel({ title: `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: `第 ${run + 1} ${unit}${map ? `（${map.name}）` : ''}`, lines, tree, go: async () => {
-    const to = map ? await loadLevel(map.to) : null;
+    const to = map ? withGame(there || await fromGame(game, map.to), campSpec || g) : null;
     world.replace(nextRun(world.meta(), g, { to }).meta);
     try { sessionStorage.setItem('glf-said', `第 ${run + 1} ${unit}${ahead.length ? `：${ahead.join('；')}` : ''}`); } catch { /* */ }
     const q = new URLSearchParams(location.hash.slice(1)); q.delete('view'); q.delete('back'); if (!q.get('level')) q.set('level', levelName);
@@ -212,8 +235,8 @@ const chat = asName || staged ? null : campSpec && !handed && store && campSpec.
   send: async (text, onStep) => {
     const e = readEdits(store, game);
     // the game as it is now: a try's game has that try's changes in it (fromGame); the model sees the levels' own names
-    const base = e?.game || await gameOf(home || levelName, (n) => fromGame(game, n));
-    const r = await remakeAndKeep(RAPIER, store, home || levelName, base, e?.history || [], text, { answer: (m) => ask(keyStore.get(), m), onStep, as: game });
+    const base = await gameOf(root, (n) => fromGame(game, n), e?.game || campGame);
+    const r = await remakeAndKeep(RAPIER, store, root, base, e?.history || [], text, { answer: (m) => ask(keyStore.get(), m), onStep, as: game });
     if (!r.why) again(`改好了：${r.said.join('；')}`);
     return r;
   },

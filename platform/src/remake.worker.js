@@ -44,13 +44,13 @@ async function run(m, step) {
   const entry = entryOf(m.project);
   if (!entry) throw new Error(`没有这个项目：${m.project}`);
   const as = entry.t ? `${entry.level}~${entry.t.id}` : entry.level;
+  const base = m.edits?.game ? await gameOf(entry.level, load, m.edits.game) : (await startGame(entry)).game;
   if (m.type === 'project') {
     step('重新检查和求解改过的游戏…');
-    const project = await projectOf(entry, m.edits.game, { R, designs, load, said: await saidOf(entry, m.edits.history), solve: true });
+    const project = await projectOf(entry, base, { R, designs, load, said: await saidOf(entry, m.edits.history), solve: true });
     return { project };
   }
   const history = m.edits?.history || [];
-  const base = m.edits?.game || (await startGame(entry)).game;
   if (m.type === 'config') return { config: configOf(entry.level, base), ai: aiContext(entry.level, base) };
   if (m.type === 'dry') { const a = apply(entry.level, base, m.changes); return a.why ? { why: a.why } : { said: a.said, game: a.game }; } // game: the stages open on it (SU.19)
   const store = memStore();

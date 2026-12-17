@@ -101,10 +101,41 @@ export function checkPlay(p, { modes = [], mods = [] } = {}) {
 export function checkGrowOf(p, n = p?.name || p?.id || '玩法') {
   const g = p?.grow; const bad = [];
   if (!g) return [`${n}：要写什么在涨（grow：敌方、我方、人物，一趟之内和一趟接一趟；钱从哪来、花在哪）`];
-  for (const [k, name] of Object.entries(GROW_SIDES)) if (!g[k]?.in && !g[k]?.across) bad.push(`${n}：${name}不涨（grow.${k} 写一趟之内 in 或一趟接一趟 across）`);
-  if (!Object.keys(GROW_SIDES).some((k) => g[k]?.across)) bad.push(`${n}：一趟接一趟什么都不涨（至少一边写 across）`);
-  if (!(g.money?.from?.length)) bad.push(`${n}：钱从哪来（grow.money.from）`);
-  if (!(g.money?.to?.length >= 2)) bad.push(`${n}：钱至少要有两个去处，才有取舍（grow.money.to）`);
+  const written = (x) => typeof x === 'string' && !!x.trim();
+  const uses = (xs) => Array.isArray(xs) && xs.every(written) ? new Set(xs.map((x) => x.trim())).size : 0;
+  for (const [k, name] of Object.entries(GROW_SIDES)) if (!written(g[k]?.in) && !written(g[k]?.across)) bad.push(`${n}：${name}不涨（grow.${k} 写一趟之内 in 或一趟接一趟 across）`);
+  if (!Object.keys(GROW_SIDES).some((k) => written(g[k]?.across))) bad.push(`${n}：一趟接一趟什么都不涨（至少一边写 across）`);
+  if (!uses(g.money?.from)) bad.push(`${n}：钱从哪来（grow.money.from）`);
+  if (uses(g.money?.to) < 2) bad.push(`${n}：钱至少要有两个去处，才有取舍（grow.money.to，去掉重复项）`);
+  return bad;
+}
+
+// The author chooses which parts to promise. Older holds and one-off challenges need not promise any.
+const PROGRESSION = {
+  harder: ['后续敌人变化', (s) => !!s.harder && (s.harder.swap?.length || ['hp', 'dmg', 'notice', 'more'].some((k) => (s.harder[k] ?? HARDER[k]) > 0))],
+  upgrades: ['升级设施', (s) => s.line?.builds?.some((b) => b.upgrades?.length)],
+  hero: ['人物升级', (s) => s.grow?.hero?.xp?.length],
+  boons: ['花钱强化人物', (s) => s.grow?.boons?.length],
+  tree: ['局外强化树', (s) => s.grow?.tree?.length],
+  next: ['换图', (s) => s.grow?.next?.to],
+  combo: ['配合补刀', (s) => s.grow?.combo],
+  streak: ['连杀', (s) => s.grow?.streak],
+};
+
+export function checkProgression(s) {
+  const bad = [];
+  if (s.progression != null && !Array.isArray(s.progression)) return ['progression 要列出选择的成长项'];
+  for (const k of s.progression || []) {
+    if (!Object.hasOwn(PROGRESSION, k)) bad.push(`不认识成长项 ${k}`);
+    else if (!PROGRESSION[k][1](s)) bad.push(`选了${PROGRESSION[k][0]}，但缺少 ${k} 配置`);
+  }
+  const h = s.harder;
+  if (h != null) {
+    if (typeof h !== 'object' || Array.isArray(h)) return ['harder 要写每趟的变化'];
+    for (const k of Object.keys(HARDER)) if (k in h && (!Number.isFinite(h[k]) || h[k] < 0 || (k === 'carry' && h[k] > 1) || (k === 'keep' && !Number.isInteger(h[k])))) bad.push(`harder.${k} 有误`);
+    if (h.swap != null && !Array.isArray(h.swap)) bad.push('harder.swap 要写成列表');
+    else for (const w of h.swap || []) if (!w?.from || !w.to || (w.at != null && (!Number.isInteger(w.at) || w.at < 1))) bad.push('harder.swap 要写从哪一趟起把谁换成谁');
+  }
   return bad;
 }
 
@@ -123,7 +154,14 @@ export function checkPlaysOf(ids = [], used = null) {
 }
 
 /** A gameplay in words, for a person and for the model: one paragraph. */
-export function playWords(p) {
+export function playWords(p, spec = null) {
+  if (spec) {
+    const on = Object.values(PROGRESSION).filter(([, has]) => has(spec)).map(([label]) => label);
+    const next = spec.grow?.next;
+    return `${p.name}：${p.about}。赢：${p.goal.win}；输：${p.goal.lose}。一趟：${p.loop.run}。`
+      + `赢了以后：${AFTER[p.after.won.go]}；输了：${p.after.lost.say || AFTER[p.after.lost.go]}。`
+      + `本关配了：${on.join('、') || '没有额外成长'}。` + (next ? `第 ${next.at} 趟后去 ${next.to}（${next.name}）。` : '');
+  }
   return `${p.name}：${p.about}。赢：${p.goal.win}；输：${p.goal.lose}。一趟：${p.loop.run}；长线：${p.loop.long}。`
     + `赢了以后：${AFTER[p.after.won.go]}；输了：${p.after.lost.say || AFTER[p.after.lost.go]}。`
     + `底座：${p.needs.map((b) => BASES[b].name).join('、')}。和动作冒险：${p.fuse.action || '—'}。`

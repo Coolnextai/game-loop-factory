@@ -43,7 +43,12 @@ export function checkLine(line, posts = []) {
   const bad = [];
   if (!line.guard?.at || !(line.guard.hp > 0) || !line.guard.name) bad.push('守的东西要写名字、在哪、多少血');
   if (!line.lanes?.length) bad.push('至少要有一条路');
-  for (const l of line.lanes || []) if (!(l.path?.length >= 1)) bad.push(`路 ${l.id} 要写经过哪些点`);
+  const ids = new Set();
+  for (const l of line.lanes || []) {
+    if (!l.id || ids.has(l.id)) bad.push(`路线要有不重复的编号：${l.id || '缺少编号'}`);
+    ids.add(l.id);
+    if (!Array.isArray(l.path) || !l.path.length || l.path.some((p) => !Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite))) bad.push(`路 ${l.id} 要写经过哪些点`);
+  }
   for (const b of line.builds || []) {
     bad.push(...checkPlaceable(b, '能摆的东西 '));
     if (!PROPS.some((k) => b[k]) && !b.reveals) bad.push(`${b.name || b.id}：会射（shoots）、带火（fire）、挡路（blocks）、减速（slows）、照出躲着的（reveals）至少要有一样`);

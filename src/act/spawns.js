@@ -27,7 +27,11 @@ export const SPAWN = {
   seed: 7, // the table's picks are the same every time (the solver, the replays)
 };
 
-const rng = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const rng = (seed) => {
+  const next = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  next.copy = () => rng(seed);
+  return next;
+};
 export const threatOf = (kind) => (kind?.threat > 0 ? kind.threat : 1);
 
 /**
@@ -40,11 +44,13 @@ export function checkTable(table, spawners, { known = null, kindOf = () => null 
   if (!spawners.length) bad.push('有波次表，但关卡里没有刷怪点（kind: spawner）');
   if (spawners.some((s) => !s.id)) bad.push('刷怪点要有 id');
   const ids = spawners.map((s) => s.id);
+  if (new Set(ids).size !== ids.length) bad.push('刷怪点的编号不能重复');
   table.forEach((w, i) => {
     const n = `第 ${i + 1} 波`;
-    if (!(w?.budget > 0)) bad.push(`${n}：预算（budget）要大于 0`);
-    if (w?.spare != null && !(w.spare >= 0)) bad.push(`${n}：轻松时多来的预算（spare）不能小于 0`);
-    if (!w?.kinds?.length) bad.push(`${n}：要写由哪些种类的敌人组成（kinds）`);
+    if (!Number.isFinite(w?.budget) || !(w.budget > 0)) bad.push(`${n}：预算（budget）要大于 0`);
+    if (w?.spare != null && !(Number.isFinite(w.spare) && w.spare >= 0)) bad.push(`${n}：轻松时多来的预算（spare）不能小于 0`);
+    if (!Array.isArray(w?.kinds) || !w.kinds.length) { bad.push(`${n}：要写由哪些种类的敌人组成（kinds）`); return; }
+    if (w.from != null && !Array.isArray(w.from)) { bad.push(`${n}：刷怪点（from）要写成列表`); return; }
     for (const k of w?.kinds || []) if (known && !known(k)) bad.push(`${n}：没有叫 ${k} 的敌人种类`);
     for (const s of w?.from || []) if (!ids.includes(s)) bad.push(`${n}：没有叫 ${s} 的刷怪点`);
     if (w?.boss != null && (typeof w.boss !== 'string' || (known && !known(w.boss)))) bad.push(`${n}：首领（boss）要写一个有的敌人种类，没有叫 ${w.boss} 的`);
@@ -61,29 +67,35 @@ export function checkTable(table, spawners, { known = null, kindOf = () => null 
  * the budget is spent, each at a spawn point of the wave's (round the points in turn), asleep till it comes.
  * kindOf(id) -> its def (for threat). Returns the foe pieces.
  */
-export function fillTable(table, spawners, kindOf, seed = SPAWN.seed) {
+export function fillTable(table, spawners, kindOf, seed = SPAWN.seed, { more = 1, draws = {} } = {}) {
   const r = rng(seed * 9973 + 1);
   const out = [];
+  const spend = (row, random, put) => {
+    for (const field of ['budget', 'spare']) {
+      let left = more === 1 ? row[field] : Math.round(row[field] * more);
+      for (let tries = 0; tries < 200 && left > 0; tries++) {
+        const fits = row.kinds.filter((id) => threatOf(kindOf(id)) <= left);
+        if (!fits.length) break;
+        const id = fits[Math.floor(random() * fits.length)];
+        left -= threatOf(kindOf(id));
+        put?.(id, field === 'spare');
+      }
+    }
+  };
   table.forEach((w, i) => {
     const from = (w.from?.length ? spawners.filter((s) => w.from.includes(s.id)) : spawners);
     let k = 0; const at = new Map();
-    const spend = (budget, spare) => {
-      let left = budget;
-      for (let tries = 0; tries < 200 && left > 0; tries++) {
-        const fits = w.kinds.filter((id) => threatOf(kindOf(id)) <= left);
-        if (!fits.length) break;
-        const id = fits[Math.floor(r() * fits.length)];
-        left -= threatOf(kindOf(id));
-        const s = from[k % from.length]; const m = at.get(s.id) || 0; at.set(s.id, m + 1);
-        // in a row at the spawn point, across the way in
-        const off = (m % 2 ? 1 : -1) * Math.ceil(m / 2) * SPAWN.spread;
-        out.push({ kind: 'foe', id: `w${i + 1}-${id}-${k}`, type: id, at: [s.at[0] + off, s.at[1] ?? 0, s.at[2]], yaw: s.yaw ?? 0, wave: i + 1, watch: false,
-          ...(spare ? { wake: `wave-${i + 1}-spare` } : {}), ...(s.lane ? { lane: s.lane } : {}), ...(s.ground ? { ground: true } : {}), from: s.id });
-        k++;
-      }
-    };
-    spend(w.budget, false);
-    if (w.spare > 0) spend(w.spare, true);
+    // Legacy tables use one stream. Fork it for an edited wave and advance the shared stream as before.
+    const random = draws[i] ? r.copy() : r;
+    if (draws[i]) spend(draws[i], r);
+    spend(w, random, (id, spare) => {
+      const s = from[k % from.length]; const m = at.get(s.id) || 0; at.set(s.id, m + 1);
+      // in a row at the spawn point, across the way in
+      const off = (m % 2 ? 1 : -1) * Math.ceil(m / 2) * SPAWN.spread;
+      out.push({ kind: 'foe', id: `w${i + 1}-${id}-${k}`, type: id, at: [s.at[0] + off, s.at[1] ?? 0, s.at[2]], yaw: s.yaw ?? 0, wave: i + 1, watch: false,
+        ...(spare ? { wake: `wave-${i + 1}-spare` } : {}), ...(s.lane ? { lane: s.lane } : {}), ...(s.ground ? { ground: true } : {}), from: s.id });
+      k++;
+    });
     // the boss: at the wave's first spawn point, in the row with the others
     if (w.boss) {
       const s = from[0]; const m = at.get(s.id) || 0; at.set(s.id, m + 1);

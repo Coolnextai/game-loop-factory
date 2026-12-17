@@ -60,6 +60,7 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
       const dep = items.get(d);
       if (!dep) { bad.push(`${it.id}：依赖的 ${d} 不存在`); continue; }
       if (it.status === 'closed') continue;
+      if (!over(it) && dep.status === 'closed') bad.push(`${it.id}：依赖的 ${d} 已收起，改接承担验收的工作项`);
       if (order.indexOf(dep.stage) > order.indexOf(it.stage)) bad.push(`${it.id}：依赖更后面一步的 ${d}`);
       if (it.status !== 'todo' && dep.status !== 'done') bad.push(`${it.id} 已开始，但它依赖的 ${d} 还没做完`);
     }
@@ -185,12 +186,14 @@ function costLines(plan, mine) {
   const spent = mine.filter((it) => it.spent);
   if (!spent.length) return [];
   const here = sum(spent);
-  const left = mine.filter((it) => it.status !== 'done').length;
-  const per = { min: here.min / spent.length, usd: here.usd / spent.length };
+  const left = mine.filter((it) => !over(it)).length;
+  const finished = spent.filter((it) => it.status === 'done');
+  const used = sum(finished);
+  const per = { min: used.min / finished.length, usd: used.usd / finished.length };
   const all = sum(plan.items.filter((it) => it.spent));
   return [
     `花了：这一步 ${spent.length} 项共 ${spentText(here)}；全部记下的共 ${spentText(all)}`,
-    ...(left ? [`照这个速度：剩下 ${left} 项还要约 ${spentText({ min: per.min * left, usd: per.usd * left, est: true })}（按已完成项的平均数外推，是下限：后面的项更大，返工和试玩不在里面）`] : []),
+    ...(left && finished.length ? [`照这个速度：剩下 ${left} 项还要约 ${spentText({ min: per.min * left, usd: per.usd * left, est: true })}（按已完成项的平均数外推，是下限：后面的项更大，返工和试玩不在里面）`] : []),
   ];
 }
 
@@ -277,7 +280,7 @@ export function nowPage(plan) {
 export function where(plan = readPlan()) {
   const { stage, doing, ready, mine } = state(plan);
   return [
-    `这一步：${stage ? `${stage.id} ${stage.name}` : '全部做完'}（${mine.filter((it) => it.status === 'done').length}/${mine.length} 项完成）`,
+    `这一步：${stage ? `${stage.id} ${stage.name}` : '全部做完'}（${mine.filter((it) => it.status === 'done').length}/${mine.filter((it) => it.status !== 'closed').length} 项完成）`,
     `正在做：${doing ? `${doing.id} ${doing.title}${doing.note ? `（${doing.note}）` : ''}` : '无'}`,
     ...(doing?.why ? [`为什么：${whyText(doing)}`] : []),
     `可以开始：${ready.length ? ready.map((it) => `${it.id} ${it.title}`).join('\n          ') : '无（先做完正在做的）'}`,

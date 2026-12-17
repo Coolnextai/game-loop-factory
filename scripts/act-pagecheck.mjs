@@ -406,6 +406,48 @@ try {
     await p.waitForFunction(() => window.__act?.ready && window.__act.mods.find((m) => m.id === 'people').shop('camp-peddler').stock().find((s) => s.item === 'blade')?.n === 1, null, { timeout: 60000 });
     check(true, 'camp: undone, one blade again');
   }
+  // Begin at the end of a run. The solver/headless tests play the fight, this tests the browser boundary:
+  // real panel, real slot, next map's edited start, a full navigation and finally reopening the original URL.
+  for (const [device, options] of [['desktop', { viewport: { width: 1280, height: 720 } }], ['touch', { ...devices['iPhone 13'], viewport: { width: 844, height: 390 } }]]) {
+    const p = await browser.newPage(options); watch(p);
+    await p.goto(url + '/build.json');
+    const slot = device === 'desktop' ? 'oasis@verify' : 'oasis';
+    const href = url + '/index.html?level=oasis' + (device === 'desktop' ? '&as=' + slot : '');
+    await p.evaluate(async (slot) => {
+      const load = async (k) => (await fetch('levels/' + k + '.json')).json();
+      const camp = await load('oasis'); const after = await load('oasis2');
+      after.title = '盐湖·改过'; after.start.gold = 123;
+      localStorage.setItem('glf-edit:' + slot, JSON.stringify({ v: 1, game: { camp, dungeons: { oasis2: after } }, history: [] }));
+      localStorage.setItem('glf-save:' + slot, JSON.stringify({ v: 1, meta: { stats: { cycle: 2, points: 4 }, wallet: { gold: 8 }, flags: { [camp.waves.flag]: true } } }));
+    }, slot);
+    await p.goto(href);
+    const press = (match) => p.getByRole('button', { name: match })[device === 'touch' ? 'tap' : 'click']();
+    await p.locator('.panel .top').waitFor();
+    check((await p.locator('.panel .top').innerText()).includes('强化点数 4'), device + ': reopening settlement gives no extra points');
+    check(!(await p.locator('.modebar').isVisible()), device + ': the camera toggle does not cover the result panel');
+    await press(/^硬弩箭 2 点/); await press(/点这一格/);
+    await shot(p, device + '-tree');
+    await press(/^第 4 夜/); await press(/开始第 4 夜/);
+    for (const step of ['next map', 'reopened']) {
+      if (step === 'reopened') { await p.goto('about:blank'); await p.goto(href); }
+      await p.waitForFunction(() => window.__act?.levelName === 'oasis2', null, { timeout: 60000 });
+      check(await p.evaluate(() => {
+        const { world, level } = window.__act;
+        return level.title === '盐湖·改过' && level.cycle === 3 && world.state.wallet.gold === 127
+          && world.state.stats.points === 2 && world.state.stats.tree?.includes('bolts')
+          && level.line.builds.find((b) => b.id === 'tower').shoots.dmg === 1.5;
+      }), device + ': ' + step + ' keeps edited title, 123 + 4 gold and real tower damage');
+    }
+    await p.waitForFunction(() => getComputedStyle(document.getElementById('curtain')).opacity === '0');
+    check(await p.evaluate(() => {
+      const bar = document.querySelector('.modebar').getBoundingClientRect();
+      const note = document.querySelector('.z.notice');
+      const box = note.getBoundingClientRect();
+      return bar.width > 0 && (note.hidden || bar.bottom <= box.top || bar.top >= box.bottom);
+    }), device + ': a visible view switch leaves the load notice readable');
+    await shot(p, device + '-after');
+    await p.close();
+  }
   check(errs.length === 0, `no page errors${errs.length ? `: ${errs.join(' | ')}` : ''}`);
 } finally {
   await browser.close(); srv.close();

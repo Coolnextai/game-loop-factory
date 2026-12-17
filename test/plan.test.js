@@ -3,7 +3,7 @@
 // there twice, the deps run one way, a finished item has its commit, and docs/21's table is in step.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPlan, readPlan } from '../scripts/plan.mjs';
+import { checkPlan, readPlan, where } from '../scripts/plan.mjs';
 
 test('the plan holds together', () => {
   assert.deepEqual(checkPlan(), []);
@@ -40,10 +40,22 @@ test('the check catches the drifts it is there for', () => {
   const shut = items.find((it) => it.status === 'closed');
   assert.match(bad({ ...plan, items: items.map((it) => (it === shut ? { ...it, note: '' } : it)) }), /收起了，但 note 没写/);
   assert.match(bad({ ...plan, items: items.map((it) => (it === shut ? { ...it, wait: '用户试玩' } : it)) }), /收起了，就不再等用户/);
+  assert.match(bad({ ...plan, items: items.map((it) => (it === open ? { ...it, status: 'todo', deps: [shut.id] } : it)) }), /已收起，改接/);
   // the route (docs/20 §1.1): an open item of the route's stage in no step, a step naming an item that is not there
   const routed = plan.route.flatMap((r) => r.items).find((id) => ['todo', 'doing'].includes(items.find((it) => it.id === id)?.status));
   assert.match(bad({ ...plan, items, route: plan.route.map((r) => ({ ...r, items: r.items.filter((x) => x !== routed) })) }), new RegExp(`${routed.replace('.', '\\.')} 不在路线的任何一步里`));
   assert.match(bad({ ...plan, items, route: [...plan.route, { step: 9, name: '别的', what: '别的', items: ['XX.1'] }] }), /第 9 步的 XX\.1 不存在/);
   // a finished item with no record of what it took
   assert.match(bad({ ...plan, items: items.map((it) => (it.id === 'W2.2' ? { ...it, spent: undefined } : it)) }), /W2\.2 完成了，但没记用时和用量/);
+});
+
+test('closed items count as spent, never as work left or a completed item for estimates', () => {
+  const text = where({ stages: [{ id: 's', status: 'doing' }], items: [
+    { stage: 's', status: 'closed', spent: { min: 120, usd: 2 } },
+    { stage: 's', status: 'done', spent: { min: 60, usd: 1 } },
+    { stage: 's', status: 'todo', deps: [] },
+  ] });
+  assert.match(text, /1\/2 项完成/);
+  assert.match(text, /2 项共 3\.0 小时/);
+  assert.match(text, /剩下 1 项还要约 60 分钟/);
 });

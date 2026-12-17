@@ -21,41 +21,27 @@
 // Then, before anything is kept, the changed game is checked (every name right, every level builds) and
 // played through by the solver (unlock.js): it must still be finishable and what was added must be reached.
 // What is wrong goes back to the model, up to twice. Kept in the browser with its undo (edit.js's store).
-import { FOES, SAMPLE_FOES } from './combat.js';
+import { FOES, SAMPLE_FOES, foeKind } from './combat.js';
 import { itemTable } from './items.js';
 import { checkQuests } from './quests.js';
 import { buildLevel, spotsNear } from './level.js';
-import { checkTable } from './spawns.js';
+import { waveSummary, editWaves } from './waveEdit.js';
 import { solveGame } from './unlock.js';
 import { writeEdits } from './edit.js';
 import { contextOf, setValue, checksOf, aiContext } from './config.js';
 import { setPart, checkParts, partsContext, withParts } from './parts.js';
 import { PROPS, checkReactions, reactContext, reactionWords } from './react.js';
 import { BEHAVES, checkBehave, behaveContext } from './behave.js';
-import { PLAYS, playWords } from './plays.js';
+import { PLAYS, playWords, checkPlaysOf } from './plays.js';
+import { MODS } from './mods/index.js';
+import { gameOf, levelsOf, checkLinks } from './campaign.js';
+import { withGame } from './trip.js';
+export { gameOf, levelsOf };
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const PHASES = ['day', 'night'];
 const PHASE = { day: '白天', night: '夜里' };
 
-// ------------------------------------------------------------ the game: a camp and every level behind its gates
-
-/** The game whose first level is `name`: { camp, dungeons: { id: spec } }, every level a gate leads to. */
-export async function gameOf(name, load) {
-  const camp = await load(name);
-  const dungeons = {};
-  const todo = [camp];
-  while (todo.length) {
-    const spec = todo.pop();
-    for (const p of spec.pieces || []) {
-      if (p.kind !== 'gate' || !p.to || p.to === name || dungeons[p.to]) continue;
-      const d = await load(p.to).catch(() => null);
-      if (d) { dungeons[p.to] = d; todo.push(d); }
-    }
-  }
-  return { camp, dungeons };
-}
-export const levelsOf = (name, game) => ({ [name]: game.camp, ...game.dungeons });
 const phasesOf = (spec) => PHASES.filter((ph) => ph === (spec.phase || 'day') || (spec.phase == null && (spec.night || (spec.pieces || []).some((p) => p.phase === ph))));
 
 // the places of a level, by name: its views and its people
@@ -86,15 +72,13 @@ export function describe(name, game) {
       const foes = {};
       for (const p of s.pieces || []) if (p.kind === 'foe') { const k = `${p.phase || '全天'}:${p.type}`; foes[k] = (foes[k] || 0) + 1; }
       // a place to hold: where, and what comes in each wave (the waves op replaces them)
-      const inName = (id) => (s.pieces || []).find((p) => p.id === id)?.name || id;
-      const waves = s.waves ? { place: s.waves.name || '', phase: s.waves.phase || 'day', waves: s.waves.table
-        ? s.waves.table.map((w) => ({ budget: w.budget, kinds: w.kinds, from: (w.from || []).map(inName), ...(w.spare ? { spare: w.spare } : {}), ...(w.boss ? { boss: w.boss } : {}) })) // a table (spawns.js): told as one
-        : [...new Set((s.pieces || []).filter((p) => p.kind === 'foe' && p.wave).map((p) => p.wave))].sort((a, b) => a - b).map((n) => (s.pieces || []).filter((p) => p.kind === 'foe' && p.wave === n).map((p) => p.type)) } : null;
+      const waves = waveSummary(s);
       for (const p of s.pieces || []) if (p.kind === 'foe' && p.wave) foes[`${p.phase || '全天'}:${p.type}`] -= 1; // counted in waves, not as standing there
       for (const k of Object.keys(foes)) if (!foes[k]) delete foes[k];
       // the gameplays it is (plays.js, SB.5): what it is won and lost by, in words
-      const plays = (s.plays || []).map((id) => PLAYS[id]).filter(Boolean).map(playWords);
-      return { id, name: labelOf(name, game, id), phases: phasesOf(s), places: placesOf(s).map((p) => p.name), foes, ...(plays.length ? { plays } : {}), ...(waves ? { waves } : {}), ...(s.weather ? { weather: s.weather } : {}), ...(s.theme ? { theme: s.theme } : {}) };
+      const plays = (s.plays || []).map((id) => PLAYS[id]).filter(Boolean).map((p) => playWords(p, s));
+      const local = id !== name && s.foeKinds ? Object.fromEntries(Object.entries(s.foeKinds).map(([k, v]) => [k, v.name || v.base])) : null;
+      return { id, name: labelOf(name, game, id), phases: phasesOf(s), places: placesOf(s).map((p) => p.name), foes, ...(local ? { foeKinds: local } : {}), ...(plays.length ? { plays } : {}), ...(waves ? { waves } : {}), ...(s.weather ? { weather: s.weather } : {}), ...(s.theme ? { theme: s.theme } : {}) };
     }),
     foeKinds: kinds,
     items: (game.camp.items || []).map((i) => ({ id: i.id, name: i.name, value: i.value })),
@@ -135,16 +119,21 @@ export function apply(name, game, changes) {
   const levels = levelsOf(name, g);
   const said = []; const added = { foes: [], critters: [], waves: [] };
   const camp = g.camp; camp.foeKinds ||= {}; camp.items ||= []; camp.quests ||= [];
-  const kindOk = (k) => !!(FOES[k] || camp.foeKinds[k]);
   const L = (id) => labelOf(name, g, id);
-  const lvOf = (ref) => { const id = Object.keys(levels).find((k) => k === ref || L(k) === ref); return id ? { id, spec: levels[id] } : null; };
+  const lvOf = (ref) => {
+    if (Object.hasOwn(levels, ref)) return { id: ref, spec: levels[ref] };
+    const ids = Object.keys(levels).filter((k) => L(k) === ref);
+    return ids.length === 1 ? { id: ids[0], spec: levels[ids[0]] } : null;
+  };
   const placeOf = (spec, ref) => placesOf(spec).find((p) => p.id === ref || p.name === ref) || placesOf(spec).find((p) => ref && (p.name.includes(ref) || ref.includes(p.name)));
   const uid = (spec, base) => { let i = 1; while ((spec.pieces || []).some((p) => p.id === `${base}-${i}`)) i++; return `${base}-${i}`; };
   for (const c of changes || []) {
     const lv = c.level != null && c.level !== 'all' ? lvOf(c.level) : null;
     if (c.level != null && c.level !== 'all' && !lv) return { why: `没有叫「${c.level}」的地方` };
+    const kindOk = (k) => !!(FOES[k] || camp.foeKinds[k] || lv?.spec.foeKinds?.[k]);
     if (c.op === 'kind') {
-      const was = camp.foeKinds[c.id];
+      const target = lv?.spec || camp;
+      const was = target.foeKinds?.[c.id] || camp.foeKinds[c.id];
       const base = c.base || was?.base || (FOES[c.id] ? c.id : null);
       if (!FOES[base]) return { why: `新敌人「${c.name || c.id}」要从现有的敌人改出来，${c.base || '?'} 不是现有的敌人` };
       const k = { ...(was || {}), base };
@@ -166,7 +155,7 @@ export function apply(name, game, changes) {
       if (c.color) k.look = { ...(k.look || {}), color: String(c.color) };
       // what it does (behave.js, SB.3): a behaviour by name, or its own states
       if (c.behave != null) { const bad = checkBehave(c.behave); if (bad.length) return { why: bad.join('；') }; k.behave = c.behave; }
-      camp.foeKinds[c.id] = k;
+      (target.foeKinds ||= {})[c.id] = k;
       const nm = k.name || kindName(g, base);
       const parts = [...['hp', 'speed', 'notice'].filter((f) => c[f] != null).map((f) => `${{ hp: '血', speed: '速度', notice: '视野' }[f]} ${c[f]}`), ...(c.dmg != null ? [`伤害 ×${c.dmg}`] : []), ...(c.scale ? [`个子 ×${c.scale}`] : [])];
       if (k.props?.length && c.props) parts.push(`${k.props.map((p) => PROPS[p].name).join('、')}`);
@@ -187,16 +176,28 @@ export function apply(name, game, changes) {
       said.push(`${it.name}的价格：${it.value} → ${c.value}`); it.value = c.value;
     } else if (c.op === 'swap') {
       if (!kindOk(c.from) || !kindOk(c.to)) return { why: `换敌人要用现有的种类（${c.from} → ${c.to}）` };
-      let n = 0;
-      for (const [, spec] of Object.entries(levels)) {
+      let n = 0; let swapped = 0;
+      for (const [id, spec] of Object.entries(levels)) {
         if (lv && spec !== lv.spec) continue;
         for (const p of spec.pieces || []) if (p.kind === 'foe' && p.type === c.from && (!c.phase || p.phase === c.phase)) { p.type = c.to; n++; }
+        if (!spec.waves?.table || (c.phase && (spec.waves.phase || spec.phase || 'day') !== c.phase)) continue;
+        for (const [i, w] of spec.waves.table.entries()) {
+          if (!w.kinds.includes(c.from) && w.boss !== c.from) continue;
+          const r = { op: 'wave', n: i + 1, kinds: [...new Set(w.kinds.map((k) => k === c.from ? c.to : k))] };
+          if (w.boss === c.from) r.boss = c.to;
+          const kindOf = (k) => spec.foeKinds?.[k] || camp.foeKinds[k] || FOES[k];
+          try {
+            editWaves(spec, id, r, { phase: spec.waves.phase || spec.phase || 'day', uid, kindOf, known: (k) => !!kindOf(k), label: (k) => kindOf(k)?.name || k });
+          } catch (e) { return { why: e.message }; }
+          swapped++;
+          if (!added.waves.includes(id)) added.waves.push(id);
+        }
       }
-      if (!n) return { why: `${lv ? L(lv.id) : '哪里'}都没有${kindName(g, c.from)}` };
-      said.push(`${lv ? L(lv.id) : '所有地方'}${c.phase ? PHASE[c.phase] : ''}的 ${n} 个${kindName(g, c.from)}换成了${kindName(g, c.to)}`);
-    } else if (c.op === 'foes' || c.op === 'waves' || c.op === 'critters') {
+      if (!n && !swapped) return { why: `${lv ? L(lv.id) : '哪里'}都没有${kindName(g, c.from)}` };
+      said.push(`${lv ? L(lv.id) : '所有地方'}${c.phase ? PHASE[c.phase] : ''}的${n ? ' ' + n + ' 个' : ''}${swapped ? ' ' + swapped + ' 波里的' : ''}${kindName(g, c.from)}换成了${kindName(g, c.to)}`);
+    } else if (['foes', 'waves', 'wave', 'critters'].includes(c.op)) {
       const at = lv || lvOf(name);
-      const phase = c.phase || at.spec.phase || 'day';
+      const phase = c.phase || (['waves', 'wave'].includes(c.op) && at.spec.waves?.phase) || at.spec.phase || 'day';
       if (!phasesOf(at.spec).includes(phase)) return { why: `${L(at.id)}没有${PHASE[phase] || phase}` };
       if (c.op === 'foes') {
         const pl = placeOf(at.spec, c.place); if (!pl) return { why: `${L(at.id)}没有叫「${c.place}」的地方` };
@@ -206,49 +207,21 @@ export function apply(name, game, changes) {
         if (spots.length < types.length) return { why: `${pl.name}附近放不下 ${types.length} 个敌人` };
         types.forEach((t, i) => { const id = uid(at.spec, `add-${t}`); at.spec.pieces.push({ ground: true, kind: 'foe', id, type: t, at: spots[i], yaw: 0, ...(phase !== (at.spec.phase || null) && phasesOf(at.spec).length > 1 ? { phase } : {}) }); added.foes.push({ lv: at.id, id }); });
         said.push(`${L(at.id)}${PHASE[phase]}的${pl.name}多了：${types.map((t) => kindName(g, t)).join('、')}`);
-      } else if (c.op === 'waves') {
-        const pl = placeOf(at.spec, c.place); if (!pl) return { why: `${L(at.id)}没有叫「${c.place}」的地方` };
-        // two ways to say the waves: each wave's foes one by one ([["wolf","wolf"], ...], stood round the place), or a
-        // table (spawns.js, SB.4): each wave's budget, the kinds it is made of, where they come in (places), what more
-        // comes if the hero has it easy — the foes then made at those places when the level is built
-        const isTable = (c.waves || []).some((w) => w && !Array.isArray(w));
-        const was = at.spec.waves || null;
-        const gold = Number.isInteger(c.gold) && c.gold >= 0 && c.gold <= 500 ? c.gold : was?.gold ?? 50;
-        // a level that has a place to hold already: the new waves take the old ones' place (SC.10: a game made with
-        // waves could not have them changed); the flag stays, so what waited on holding it (a bounty) still does
-        const clear = () => { at.spec.pieces = at.spec.pieces.filter((p) => !(p.kind === 'foe' && p.wave) && p.kind !== 'spawner'); };
-        if (isTable) {
-          const rows = (c.waves || []).slice(0, 6);
-          if (!rows.every((w) => w && !Array.isArray(w))) return { why: '守城的波次表每一波都要写成 {"budget":…,"kinds":[…],"from":[…]}' };
-          const names = [...new Set(rows.flatMap((w) => w.from?.length ? w.from : c.from || []))];
-          if (!names.length) return { why: '守城的波次表要写敌人从哪儿来（from：位置名）' };
-          const ins = names.map((n) => ({ n, pl: placeOf(at.spec, n) }));
-          const lost = ins.filter((x) => !x.pl).map((x) => x.n);
-          if (lost.length) return { why: `${L(at.id)}没有叫「${lost.join('」「')}」的地方，敌人没处来` };
-          clear();
-          const spawners = ins.map(({ n, pl }) => ({ ground: true, kind: 'spawner', id: uid(at.spec, `spawn-${String(pl.id).replace(/[^a-z0-9-]/gi, '') || 'in'}`), name: pl.name, at: [pl.at[0], 0, pl.at[2]], ...(phasesOf(at.spec).length > 1 ? { phase } : {}), ref: n }));
-          const sid = (n) => spawners.find((x) => x.ref === n).id;
-          const table = rows.map((w) => ({ budget: Math.min(40, Math.max(0, Number(w.budget) || 0)), kinds: (w.kinds || []).slice(0, 6), from: (w.from?.length ? w.from : c.from).map(sid), ...(w.spare > 0 ? { spare: Math.min(20, Number(w.spare)) } : {}), ...(w.boss ? { boss: String(w.boss) } : {}) }));
-          const kindOf = (k) => camp.foeKinds[k] || at.spec.foeKinds?.[k] || null;
-          const bad = checkTable(table, spawners, { known: kindOk, kindOf });
-          if (bad.length) return { why: `守城的波次表：${bad.join('；')}` };
-          for (const x of spawners) { delete x.ref; at.spec.pieces.push(x); }
-          at.spec.waves = { ...(was || {}), at: [pl.at[0], pl.at[2]], r: was?.r || 12, gap: was?.gap || 4, gold, name: pl.name, phase, flag: was?.flag || `held:${at.id}`, table };
+      } else if (c.op === 'waves' || c.op === 'wave') {
+        const kindOf = (k) => at.spec.foeKinds?.[k] || camp.foeKinds[k] || FOES[k];
+        const places = (ref) => {
+          const all = placesOf(at.spec);
+          const id = all.find((p) => p.id === ref);
+          if (id) return id;
+          const named = all.filter((p) => p.name === ref);
+          if (named.length > 1) throw new Error(`位置「${ref}」重名，请用编号`);
+          return named[0];
+        };
+        try {
+          const words = editWaves(at.spec, at.id, c, { phase, places, uid, kindOf, known: (k) => !!kindOf(k), label: (k) => kindOf(k)?.name || k });
           added.waves.push(at.id);
-          const nm = (id) => at.spec.pieces.find((x) => x.id === id)?.name;
-          said.push(`${L(at.id)}${PHASE[phase]}要守住${pl.name}：敌人分 ${table.length} 波来（${table.map((w) => `${w.kinds.map((t) => kindName(g, t)).join('/')}共 ${w.budget} 份，从${w.from.map(nm).join('、')}来${w.spare ? `，打得轻松再多 ${w.spare} 份` : ''}${w.boss ? `，首领${kindName(g, w.boss)}压阵` : ''}`).join(' → ')}），守住得 ${gold} 金`);
-          continue;
-        }
-        const waves = (c.waves || []).slice(0, 5).map((w) => (w || []).slice(0, 6));
-        if (!waves.length || !waves.every((w) => w.length && w.every(kindOk))) return { why: '守城要写每一波来什么敌人（现有的种类）' };
-        if (was) clear();
-        const spots = spotsNear(at.spec, phase, pl.at, Math.max(...waves.map((w) => w.length)), [7, 12]);
-        if (spots.length < Math.max(...waves.map((w) => w.length))) return { why: `${pl.name}周围放不下一波敌人` };
-        const { table: _t, ...hand } = was || {};
-        at.spec.waves = { ...hand, at: [pl.at[0], pl.at[2]], r: was?.r || 12, gap: was?.gap || 4, gold, name: pl.name, phase, flag: was?.flag || `held:${at.id}` };
-        waves.forEach((w, i) => w.forEach((t, j) => at.spec.pieces.push({ ground: true, kind: 'foe', id: uid(at.spec, `wave${i + 1}-${t}`), type: t, at: spots[j], yaw: 0, phase, wave: i + 1, watch: false })));
-        added.waves.push(at.id);
-        said.push(`${L(at.id)}${PHASE[phase]}要守住${pl.name}：敌人分 ${waves.length} 波来（${waves.map((w) => w.map((t) => kindName(g, t)).join('+')).join(' → ')}），守住得 ${gold} 金`);
+          said.push(`${L(at.id)}${PHASE[phase]}${words}`);
+        } catch (e) { return { why: e.message }; }
       } else {
         const id = String(c.id || 'sprite').replace(/[^a-z0-9-]/gi, '').slice(0, 16) || 'sprite';
         const nm = String(c.name || '精灵').slice(0, 10);
@@ -297,7 +270,8 @@ export function apply(name, game, changes) {
       } else { said.push(`${L(at.id)} 改叫 ${nm}`); at.spec.title = nm; }
     } else if (c.op === 'set') {
       const ctx = contextOf(name, g);
-      const r = setValue(ctx, c);
+      const local = lv && lv.spec !== camp && ctx.comp(c.of)?.store.perLevel && !String(c.id).includes('|');
+      const r = setValue(ctx, local ? { ...c, id: `${lv.id}|${c.id}` } : c);
       if (r.why) return { why: r.why };
       added.foes.push(...ctx.added.foes);
       said.push(r.said);
@@ -309,6 +283,7 @@ export function apply(name, game, changes) {
     } else return { why: `不认识的改法 ${c.op}` };
   }
   if (!said.length) return { why: '什么也没改' };
+  for (const key of ['foeKinds', 'items', 'quests']) if (!game.camp[key] && !Object.keys(camp[key]).length) delete camp[key];
   return { game: g, said, added };
 }
 
@@ -327,15 +302,30 @@ export function check(R, name, game, added = { foes: [], critters: [], waves: []
   out.push(...checkQuests(game.camp.quests || [], { items: new Set(table.keys()) }).map((x) => `悬赏写错了：${x}`));
   out.push(...checksOf(name, game)); // each component's own check (config.js): a clip the pack has not, a socket the body has not
   out.push(...checkParts(name, game)); // the parts as set (parts.js): a choice not made yet, a part on whose need is off
-  for (const [id, spec] of Object.entries(levels)) for (const ph of phasesOf(spec)) { try { buildLevel(withParts(id === name ? spec : { ...spec, parts: game.camp.parts, foeKinds: { ...(game.camp.foeKinds || {}), ...(spec.foeKinds || {}) } }), { phase: ph }); } catch (e) { out.push(`${labelOf(name, game, id)}（${PHASE[ph]}）建不起来：${e.message}`); } }
+  for (const [id, spec] of Object.entries(levels)) for (const ph of phasesOf(spec)) {
+    try {
+      const s = withParts(id === name ? spec : withGame(spec, game.camp));
+      const level = buildLevel(s, { phase: ph });
+      if (s.plays?.length && (!s.waves?.phase || s.waves.phase === ph)) {
+        const active = MODS.filter((m) => m.uses(level)).map((m) => m.id);
+        out.push(...checkPlaysOf(s.plays, active).map((why) => `${labelOf(name, game, id)}：${why}`));
+      }
+      const names = new Set(level.foes.map((f) => f.type));
+      for (const w of level.waves?.table || []) for (const k of [...w.kinds, w.boss].filter(Boolean)) names.add(k);
+      for (const w of s.harder?.swap || []) { names.add(w.from); names.add(w.to); }
+      for (const k of names) if (!foeKind(k, level)) out.push(`${labelOf(name, game, id)}没有敌人种类 ${k}`);
+    } catch (e) { out.push(`${labelOf(name, game, id)}（${PHASE[ph]}）建不起来：${e.message}`); }
+  }
+  if (!out.length) out.push(...checkLinks(levels));
   if (out.length) return out;
-  const r = solveGame(R, levels, { start: name });
+  let r;
+  try { r = solveGame(R, levels, { start: name }); } catch (e) { return [`改了以后通不了关：${e.message}`]; }
   seen.solved = r;
   if (!r.done || r.stuck.length) out.push(`改了以后通不了关：${r.stuck.slice(0, 3).join('；') || '有悬赏做不完'}`);
-  const hasStep = (re) => r.steps.some((s) => re.test(s));
-  for (const f of added.foes) if (!r.state.counts[`foe-down:${f.id}`]) out.push(`加的敌人 ${f.id}（${labelOf(name, game, f.lv)}）走不到`);
-  for (const f of added.critters) if (!hasStep(new RegExp(`捉住 ${f.id}$`))) out.push(`${f.id}（${labelOf(name, game, f.lv)}）走不到，捉不着`);
-  for (const lv of added.waves) if (!hasStep(/守住/)) out.push(`${labelOf(name, game, lv)}要守的地方走不到`);
+
+  for (const f of added.foes) if (!r.reachedFoes.has(`${f.lv}|${f.id}`)) out.push(`加的敌人 ${f.id}（${labelOf(name, game, f.lv)}）走不到`);
+  for (const f of added.critters) if (!r.caught.has(`${f.lv}|${f.id}`)) out.push(`${f.id}（${labelOf(name, game, f.lv)}）走不到，捉不着`);
+  for (const lv of added.waves) if (!r.held.has(lv)) out.push(`${labelOf(name, game, lv)}要守的地方走不到`);
   return out;
 }
 
@@ -348,6 +338,7 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"react","on":"刺激","has":"性质","does":"反应","far":true或省略}  给这个游戏加一条规则：任何有这个性质的东西碰到这个刺激都会这样（只能用“性质和反应”里列的词）
 {"op":"swap","level":"地方编号或all","from":"种类","to":"种类","phase":"day|night 可省"}
 {"op":"foes","level":"地方编号","place":"地方里的位置名","phase":"day|night","types":["种类",...]}
+{"op":"wave","level":"地方编号","n":第几波,"budget":份数,"kinds":["种类"],"from":["刷怪点编号"],"spare":加的份数,"boss":"首领种类"}  改已有的一波优先用 wave，只写要改的字段。手摆的一波只写 kinds。路线用 entrances 里的刷怪点编号，保留原来的用法就省略 from。
 {"op":"waves","level":"地方编号","place":"位置名","phase":"day|night","waves":[["种类",...],[...]],"gold":数}  已经有守城的地方（游戏里的 waves）再写一次就是整个换掉：要多一波、换敌人，把每一波都写全
   守城也能写成波次表：{"op":"waves","level":…,"place":"要守的位置名","phase":…,"waves":[{"budget":份数,"kinds":["种类",...],"from":["敌人从哪个位置名来",...],"spare":打得轻松时多来的份数,"boss":"首领的种类（可不写）"}],"gold":数}  每个敌人占 1 份（种类写了 threat 的占那么多份），在这些种类里挑到份数用完；玩家开打前会看到下一波来什么、从哪边来；从不同方向来、一波比一波多，比一个个写更好调；首领不占份数，通常放在最后一波，它来之前玩家会被告知、来时有警告，它的阶段（发怒、换招）是种类自己的
 {"op":"critters","id":"英文编号","name":"名字","level":"地方编号","places":["位置名",...],"phase":"day|night","n":只数,"color":"#rrggbb","bounty":{"who":"给悬赏的人的编号","n":只数,"gold":数}}

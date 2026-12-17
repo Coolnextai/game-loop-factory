@@ -32,33 +32,45 @@ const hyp = (x, z) => Math.sqrt(x * x + z * z);
 /** What is wrong with a level's grow: [] when nothing (level.js build). */
 export function checkGrow(g = {}, items = null) {
   const bad = [];
+  if (!g || typeof g !== 'object' || Array.isArray(g)) return ['grow 要写成长配置'];
+  for (const k of ['boons', 'tree']) {
+    if (g[k] == null) continue;
+    if (!Array.isArray(g[k]) || g[k].some((x) => !x || typeof x !== 'object')) return [`grow.${k} 要写成列表`];
+    if (new Set(g[k].map((x) => x.id)).size !== g[k].length) bad.push(`grow.${k} 的编号不能重复`);
+  }
+  if (g.points && ['base', 'held'].some((k) => k in g.points && (!Number.isInteger(g.points[k]) || g.points[k] < 0))) bad.push('每趟的强化点数要写非负整数');
   const mod = (m, w) => checkModifier({ id: 'x', name: w, fight: m.fight, move: m.move }).map((b) => `${w}：${b}`);
   const h = g.hero;
   if (h) {
-    if (!(h.xp?.length) || h.xp.some((x, i) => !(x > (h.xp[i - 1] ?? 0)))) bad.push('人物升级要写每一级要多少经验（hero.xp：一级比一级多）');
+    if (!Array.isArray(h.xp) || !h.xp.length || h.xp.some((x, i) => !Number.isFinite(x) || !(x > (h.xp[i - 1] ?? 0)))) bad.push('人物升级要写每一级要多少经验（hero.xp：一级比一级多）');
     if (!h.per?.fight && !h.per?.move) bad.push('人物每升一级变强什么（hero.per：fight 或 move）');
     else bad.push(...mod(h.per, '每升一级'));
     for (const l of h.learn || []) {
-      if (!l.name || !(l.at > 1)) bad.push('学的本事要有名字和第几级学（at 大于 1）');
+      if (!l.name || !Number.isInteger(l.at) || !(l.at > 1) || l.at > h.xp?.length + 1) bad.push('学的本事要有名字和能升到的等级（at 大于 1）');
       if (!l.fight && !l.move && !l.give) bad.push(`${l.name || '学的本事'}：要写它让人物多了什么（fight、move 或给一样东西 give）`);
       if (l.fight || l.move) bad.push(...mod(l, l.name || '学的本事'));
       if (l.give && items && !items.some((it) => it.id === l.give)) bad.push(`${l.name || '学的本事'}：给的 ${l.give} 不在这个游戏的东西里（items）`);
     }
   }
   for (const b of g.boons || []) {
-    if (!b.id || !b.name || !(b.cost > 0)) bad.push('给人物买的强化要有编号、名字、价钱');
+    if (!b.id || !b.name || !Number.isFinite(b.cost) || !(b.cost > 0)) bad.push('给人物买的强化要有编号、名字、价钱');
     if (!b.fight && !b.move && !b.heal) bad.push(`${b.name || b.id}：要写它给人物什么（fight、move 或回血 heal）`);
     if (b.fight || b.move) bad.push(...mod(b, b.name || b.id));
   }
   if (g.combo && !(g.combo.gold >= 0 && g.combo.secs > 0)) bad.push('配合补刀要写几秒内（secs）、多给多少钱（gold）');
   if (g.streak && !(g.streak.every >= 2 && g.streak.gap > 0 && g.streak.gold >= 0)) bad.push('连杀要写隔几秒内算连着（gap）、每几个（every，至少 2）、给多少钱（gold）');
-  if (g.next && !(g.next.at >= 1 && g.next.to && g.next.name)) bad.push('换图要写第几趟打完换（next.at）、换到哪一关（next.to）、叫什么（next.name）');
-  const ids = new Set((g.tree || []).map((n) => n.id));
+  if (g.next && !(Number.isInteger(g.next.at) && g.next.at >= 1 && g.next.to && g.next.name)) bad.push('换图要写第几趟打完换（next.at）、换到哪一关（next.to）、叫什么（next.name）');
+  const ids = new Map((g.tree || []).map((n) => [n.id, n]));
   for (const n of g.tree || []) {
     const w = n.name || n.id || '强化树的一格';
-    if (!n.id || !n.name || !(n.cost > 0)) bad.push(`${w}：强化树的一格要有编号、名字、要几点（cost）`);
+    if (!n.id || !n.name || !Number.isInteger(n.cost) || !(n.cost > 0)) bad.push(`${w}：强化树的一格要有编号、名字、要几点（cost）`);
     if (!n.builds && !n.hero) bad.push(`${w}：要写它强化什么（摆的东西 builds 或人物 hero）`);
     if (n.need && !ids.has(n.need)) bad.push(`${w}：要先点的 ${n.need} 不在树上`);
+    const path = new Set([n.id]);
+    for (let prev = n.need; prev; prev = ids.get(prev)?.need) {
+      if (path.has(prev)) { bad.push(`${w}：强化树的前置条件循环了`); break; }
+      path.add(prev);
+    }
     if (n.hero) bad.push(...mod(n.hero, w));
     for (const [b, ch] of Object.entries(n.builds || {})) try { opsOn({}, ch, true); } catch (e) { bad.push(`${w}：${b} ${e.message}`); }
   }
@@ -142,7 +154,8 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
   const line = () => mods.find((m) => m.id === 'line');
   // what the tree makes of the hero, from the run's start (T4: the nodes bought between runs)
   for (const n of boughtNodes(g, world?.state.stats)) if (n.hero) M?.add({ id: `grow-tree-${n.id}`, name: n.name, from: 'tree', ...(n.hero.fight ? { fight: n.hero.fight } : {}), ...(n.hero.move ? { move: n.hero.move } : {}) });
-  let scored = false;
+  // A save reopened on the results screen already contains this night's points.
+  let scored = !!(level.waves?.flag && world?.state.flags[level.waves.flag]);
 
   function gain(n) {
     const h = g.hero; if (!h || !n) return;

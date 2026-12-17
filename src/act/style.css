@@ -418,7 +418,7 @@ input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
 /* the way of playing (modes.js, SB.2): a bar at the bottom with a button to the next one; from above, the body's
    buttons and marks are away (the hero waits) and the pointer is a pointer */
 .modebar { pointer-events: auto; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 5px; border-radius: 20px; background: rgba(18, 21, 26, 0.72); color: #eef0f2; font-size: 13px; z-index: 20; max-width: calc(100vw - 24px); }
-.modebar[hidden] { display: none; }
+.modebar[hidden], body:has(.panel:not([hidden])) .modebar, body:has(#curtain.on) .modebar { display: none; }
 .modebar .go { border: 0; border-radius: 15px; padding: 6px 14px; background: #f0b43c; color: #1d1a14; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .modebar .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .modebar[data-mode="body"] .line { display: none; }
@@ -428,3 +428,7 @@ input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
 body.mode-top .touch-btn, body.mode-top .crosshair, body.mode-top .sb-how, body.mode-top .fchip { display: none !important; }
 body.mode-top #view { cursor: pointer; }
 @media (pointer: coarse) { .modebar { bottom: auto; top: 54px; } .modebar[data-mode="top"] { top: auto; bottom: 14px; } }
+/* In landscape the notice normally starts at y=50, right under the switch to the overhead view. */
+@media (pointer: coarse) and (orientation: landscape) {
+  body:has(.modebar[data-mode="body"]:not([hidden])) .z.notice { margin-top: 52px; }
+}

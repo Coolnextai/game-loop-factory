@@ -314,7 +314,7 @@ const blowOf = (x, b) => (x && b && b.dmg ? x.dmg / b.dmg : null);
 export const CONFIG = {
   id: 'foe', name: '敌人种类', base: 'foes', defaults: FOES,
   about: '每种敌人有多硬、多快、多远看得见你、打人多疼。底座给每种敌人一套数，这一局改了哪项就记哪项，别的游戏不受影响。',
-  store: { kinds: 'foeKinds', piece: 'foe', skip: ['dummy'] },
+  store: { kinds: 'foeKinds', piece: 'foe', perLevel: true, skip: ['dummy'] },
   note: (e, ctx) => [e.now.critter ? '能捉' : '', !FOES[e.id] ? `从${FOES[e.obj.base]?.name || e.obj.base}改来` : '', e.now.boss ? '头目' : ''].filter(Boolean).join('，'),
   fields: [
     { k: 'name', name: '名字', type: 'text', max: 12, people: true },

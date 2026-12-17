@@ -38,6 +38,8 @@ export function cleanMeta(raw, { items = new Map(), quests = [] } = {}) {
   // kept numbers (wanted, night, act...) and the world as it was left (样板关 SP.4: chests opened, stock
   // sold, things dropped on the ground, a raid under way): plain data, kept as it is
   for (const [k, v] of Object.entries(raw?.stats || {})) if (Number.isFinite(v)) meta.stats[k] = v;
+  // Purchased nodes are IDs, not counters. The active map may unlock builds that only exist on a later map.
+  if (Array.isArray(raw?.stats?.tree)) meta.stats.tree = [...new Set(raw.stats.tree.filter((id) => typeof id === 'string' && id))];
   if (raw?.world && typeof raw.world === 'object') meta.world = structuredClone(raw.world);
   const known = new Set(quests);
   const STATES = new Set(['active', 'ready', 'done']);

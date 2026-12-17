@@ -84,10 +84,20 @@ const STORES = {
   kinds(c, ctx) {
     const key = c.store.kinds; const skip = new Set(c.store.skip || []); const D = c.defaults || {};
     const over = () => ctx.camp[key] || {};
+    // The same id may have a different definition in another map. Give its override a qualified
+    // editor id, while references in the actual level keep using the local kind id.
+    const local = () => c.store.perLevel && !ctx.base ? Object.entries(ctx.levels).filter(([lv]) => lv !== ctx.name)
+      .flatMap(([lv, s]) => Object.keys(s[key] || {}).filter((k) => !skip.has(k)).map((k) => `${lv}|${k}`)) : [];
     return {
       ids: () => (ctx.base || c.store.all ? Object.keys(D) : [...new Set([...piecesOf(ctx).filter(({ p }) => p.kind === (c.store.piece || p.kind) && p.type).map(({ p }) => p.type), ...Object.keys(over())])])
-        .filter((id) => !skip.has(id) && (D[id] || D[over()[id]?.base])),
+        .filter((id) => !skip.has(id) && (D[id] || D[over()[id]?.base])).concat(local()),
       one: (id) => {
+        if (c.store.perLevel && id?.includes?.('|')) {
+          const [lv, k] = id.split('|');
+          const o = ctx.levels[lv]?.[key]?.[k]; const base = D[o?.base || k];
+          if (!o || !base) return null;
+          return { id, lv, name: `${ctx.label(lv)}·${o.name || base.name || k}`, obj: o, base, now: { ...base, ...o }, own: true, write: () => o };
+        }
         const o = over()[id]; const base = D[o?.base || id];
         if (!base) return null;
         return { id, obj: o || {}, base, now: { ...base, ...(o || {}) }, own: !!o, write: () => { ctx.camp[key] ||= {}; return (ctx.camp[key][id] ||= c.store.plain ? {} : { base: id }); } };
@@ -146,9 +156,11 @@ function addable(f, e, ctx) {
   const c = ctx.comp(f.of); if (!c) return [];
   const have = valueOf(f, e, ctx) || {};
   return storeOf(c, ctx).ids().concat(c.store.kinds ? Object.keys(c.defaults || {}) : [])
+    .filter((id) => !c.store.perLevel || !id.includes('|') || id.startsWith(e.lv + '|'))
+    .map((id) => c.store.perLevel && ctx.levels[e.lv]?.[c.store.kinds]?.[id] && e.lv !== ctx.name ? `${e.lv}|${id}` : id)
     .filter((id, i, a) => a.indexOf(id) === i && !(id in have) && !(c.store.skip || []).includes(id))
     .map((id) => entry(c, ctx, id)).filter((x) => x && (!f.addIf || f.addIf(x.now)))
-    .map((x) => ({ id: x.id, name: x.name }));
+    .map((x) => ({ id: c.store.perLevel ? x.id.split('|').at(-1) : x.id, name: x.name })).filter((x) => !(x.id in have));
 }
 // a field as the page sees it: no code, only what to draw
 const schema = (f, e0) => Object.fromEntries(Object.entries({ k: f.k, name: f.name, type: f.type, min: f.min, max: f.max, step: f.step ?? (f.type === 'number' ? 1 : undefined), unit: f.unit, int: f.int, of: f.of, about: f.about, options: f.options, reach: f.reach, most: f.most, people: f.people ? true : undefined }).filter(([, v]) => v !== undefined));

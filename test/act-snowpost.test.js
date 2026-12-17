@@ -8,7 +8,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
-import { makeScene, run } from '../src/act/sim.js';
 import { proveHold } from '../src/act/hold.js';
 import { buildLevel } from '../src/act/level.js';
 import { MODS } from '../src/act/mods/index.js';
@@ -58,9 +57,9 @@ test('snowpost: the night is held for real by a player who puts things down and 
 });
 
 test('snowpost: with nothing put down and nobody by the fire, the night is lost', { timeout: 240000 }, () => {
-  const sc = makeScene(R, spec, { combat: true, at: [22, 0, -48] }); // near enough that the night starts, away from the fire
-  const L = sc.mods.find((m) => m.id === 'line');
-  let lost = false;
-  run(sc, 300, () => { if (L.next()) lost = true; return {}; });
-  assert.ok(lost, `lost (the fire at ${L.readout().guard.hp})`);
+  // Stand away from the fire, on the snow. At y=0 the body was buried a metre in the terrain,
+  // forcing the physics engine to resolve a penetration every frame, even after the loss.
+  const at = [22, buildLevel(spec).groundAt(22, -48), -48];
+  const r = proveHold(R, spec, { at, secs: 300 });
+  assert.ok(r.lost && !r.held && r.guard <= 0 && r.wave > 0, JSON.stringify(r));
 });

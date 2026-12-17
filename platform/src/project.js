@@ -69,7 +69,10 @@ const foeName = (camp, t) => camp.foeKinds?.[t]?.name || FOES[t]?.name || t;
 export function dataOf(name, game) {
   const levels = levelsOf(name, game); const camp = game.camp;
   const pieces = Object.values(levels).flatMap((s) => s.pieces || []);
-  const foes = [...new Set(pieces.filter((p) => p.kind === 'foe').map((p) => foeName(camp, p.type)))];
+  const foes = [...new Set(Object.values(levels).flatMap((s) => [
+    ...(s.pieces || []).filter((p) => p.kind === 'foe').map((p) => p.type),
+    ...(s.waves?.table || []).flatMap((w) => [...w.kinds, w.boss].filter(Boolean)),
+  ].map((k) => s.foeKinds?.[k]?.name || foeName(camp, k))))];
   const people = pieces.filter((p) => p.kind === 'person' && p.name).map((p) => p.name);
   const goods = new Set(pieces.flatMap((p) => (p.shop?.stock || []).map((s) => s.item)));
   return {

@@ -29,7 +29,7 @@ export async function runActCheck({ log = console.log, out = path.join(os.tmpdir
   // 1. tests
   // every test of the runtime: test/act.test.js and test/act-*.test.js (the base, the modules, the substrate)
   const actTests = fs.readdirSync(path.join(ROOT, 'test')).filter((f) => /^act(-.*)?\.test\.js$/.test(f)).sort().map((f) => `test/${f}`);
-  const t = node(['--test', '--test-concurrency=1', ...actTests]);
+  const t = node(['--test', '--test-reporter=tap', '--test-concurrency=1', ...actTests]);
   const num = (k) => Number(new RegExp(`^# ${k} (\\d+)`, 'm').exec(t.stdout)?.[1] ?? NaN);
   const failed = [...t.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map((m) => m[1]);
   done('测试', t.status === 0, `${num('pass')}/${num('tests')}${failed.length ? `，没过：${failed.join('；')}` : ''}`);
@@ -59,7 +59,8 @@ export async function runActCheck({ log = console.log, out = path.join(os.tmpdir
     const bad = pc.stdout.split('\n').filter((l) => l.startsWith('FAIL'));
     done('页面检查（手机横竖屏、桌面沙箱框）', pc.status === 0, bad.length ? bad.join('；') : (pc.status === 0 ? '' : (pc.stderr || pc.stdout).trim().split('\n').slice(-3).join(' ')));
     const ps = node(['scripts/act-poses.mjs', path.join(out, 'poses')]);
-    done('姿势侧视图', ps.status === 0, ps.status === 0 ? path.join(out, 'poses', 'poses.png') : (ps.stderr || ps.stdout).trim().split('\n').slice(-3).join(' '));
+    const reason = (ps.stderr || ps.stdout).trim().split('\n').find((s) => /Error:/.test(s));
+    done('姿势侧视图', ps.status === 0, ps.status === 0 ? path.join(out, 'poses', 'poses.png') : reason || (ps.stderr || ps.stdout).slice(-500));
   }
   const ok = results.every(([, r]) => r !== false);
   log(ok ? `都过了。要发布的页面在 ${bundle}` : '有没过的，先别发布。');

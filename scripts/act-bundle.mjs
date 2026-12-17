@@ -9,6 +9,7 @@
 // build.json says which commit it is (the page shows it), and whether the working
 // tree had changes on top of it.
 import fs from 'node:fs/promises';
+import { recastModule } from '../src/act/serve.js';
 import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -75,9 +76,8 @@ for (const [from, to] of vendor) {
 // share one WebAssembly; one file here is the copy the tests ran)
 {
   const recast = path.dirname(require.resolve('recast-navigation'));
-  const esbuild = await import('esbuild');
   await fs.mkdir(path.join(out, 'vendor/recast'), { recursive: true });
-  await esbuild.build({ stdin: { contents: "export * from 'recast-navigation'; export * from 'recast-navigation/generators';", resolveDir: path.dirname(recast), loader: 'js' }, bundle: true, format: 'esm', minify: true, outfile: path.join(out, 'vendor/recast/recast.mjs'), logLevel: 'warning', legalComments: 'none', platform: 'browser' });
+  await fs.writeFile(path.join(out, 'vendor/recast/recast.mjs'), await recastModule());
   await fs.copyFile(path.join(recast, 'LICENSE'), path.join(out, 'vendor/recast/LICENSE'));
   vendor.push(['', 'vendor/recast/recast.mjs'], ['', 'vendor/recast/LICENSE']);
 }

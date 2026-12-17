@@ -78,7 +78,7 @@ import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
 import { checkModes } from './modes.js';
 import { checkTable, fillTable } from './spawns.js';
-import { checkPlaysOf } from './plays.js';
+import { checkPlaysOf, checkProgression } from './plays.js';
 
 export const DEG = Math.PI / 180;
 
@@ -137,7 +137,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   const bodyIds = bodiesOf(spec.bodies);
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.body && !bodyIds[v.body]) throw new Error(`${v.name || k}：没有叫 ${v.body} 的身体`);
   { const bad = checkModes(spec.modes); if (bad.length) throw new Error(`操作模式：${bad.join('；')}`); }
-  { const bad = checkPlaysOf(spec.plays || []); if (bad.length) throw new Error(`玩法：${bad.join('；')}`); }
+  { const bad = [...checkPlaysOf(spec.plays || []), ...checkProgression(spec)]; if (bad.length) throw new Error(`玩法：${bad.join('；')}`); }
   { const bad = checkReactions(spec.react || [], out.foeKinds); if (bad.length) throw new Error(`性质和反应：${bad.join('；')}`); }
   // what the foes do (behave.js): a kind's behaviour, a placed one's
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.behave != null) { const bad = checkBehave(v.behave, `${v.name || k}的行为`); if (bad.length) throw new Error(bad.join('；')); }
@@ -177,8 +177,17 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     if (bad.length) throw new Error(`波次表：${bad.join('；')}`);
     // a later round brings more of each wave (harder.more)
     const more = 1 + (out.harder?.more || 0) * out.cycle;
-    const table = more === 1 ? out.waves.table : out.waves.table.map((w) => ({ ...w, budget: Math.round(w.budget * more), ...(w.spare ? { spare: Math.round(w.spare * more) } : {}) }));
-    flat.push(...fillTable(table, spawners, kindOf, out.seed));
+    flat.push(...fillTable(out.waves.table, spawners, kindOf, out.seed, { more, draws: out.waves.draws }));
+  }
+  if (out.line) {
+    const routes = new Set(out.line.lanes.map((l) => l.id));
+    for (const p of flat) {
+      const feeds = p.kind === 'spawner' && out.waves?.table?.some((w) => !w.from?.length || w.from.includes(p.id));
+      const walks = p.kind === 'foe' && (p.lane || (p.wave && out.waves));
+      if ((feeds || walks) && !routes.has(p.lane)) {
+        throw new Error(`${p.from || p.id}：走不到守点，${p.lane ? '没有路线 ' + p.lane : '缺少路线 lane'}`);
+      }
+    }
   }
   // at night the hero starts where the night's way in is (样板关 SP.9: a raid starts at the boat)
   if (out.phase === 'night' && spec.night?.spawn) { out.spawn = [...spec.night.spawn]; out.spawnYaw = (spec.night.spawnYaw || 0) * DEG; }

@@ -38,8 +38,11 @@ const errors = [];
 try {
   const p = await browser.newPage({ viewport: { width: 480, height: 480 } });
   p.on('pageerror', (e) => errors.push(e.stack || String(e)));
+  p.on('response', (r) => { if (r.status() >= 400 && r.request().resourceType() === 'script') errors.push(`${r.status()} ${r.url()}`); });
   await p.goto(`${srv.url}?level=poses`);
-  await p.waitForFunction(() => window.__act?.ready, null, { timeout: 30000 });
+  if (errors.length) throw new Error(errors.join(', '));
+  await p.waitForFunction(() => window.__act?.ready, null, { timeout: 30000 })
+    .catch((e) => { throw new Error(errors.join(', ') || e.message); });
   await p.keyboard.press('KeyH'); // hide the key help
   await p.evaluate(() => { for (const el of document.querySelectorAll('.hud')) el.style.display = 'none'; });
   const states = [];
