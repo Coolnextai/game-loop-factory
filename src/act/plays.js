@@ -29,6 +29,7 @@
 //   a game: level.plays = [id]  (checked by level.js: every module it needs is in the game)
 // No imports of the modules: the studio's page reads the declarations without the runtime.
 import { HARDER } from './world.js';
+import { WAVES } from './mods/waves.js';
 
 /** The pieces of the base a gameplay may stand on (docs/28 §4): the plan item that made each, where it is. */
 export const BASES = {
@@ -120,6 +121,18 @@ const PROGRESSION = {
   next: ['换图', (s) => s.grow?.next?.to],
   combo: ['配合补刀', (s) => s.grow?.combo],
   streak: ['连杀', (s) => s.grow?.streak],
+  early: ['提前叫波', (s) => {
+    const w = s.waves;
+    if (!s.grow || !w) return false;
+    const reward = w.early ?? WAVES.early;
+    const prep = w.prep ?? WAVES.prep;
+    const gap = w.gap ?? WAVES.gap;
+    const waves = new Set((s.pieces || []).map((p) => p.wave).filter(Boolean));
+    const between = w.table?.length > 1 || waves.size > 1;
+    // canCall requires a whole second left. The payout is rounded to whole gold.
+    const canPay = (t) => Number.isFinite(t) && t >= 1 && Math.round(t * reward) > 0;
+    return Number.isFinite(reward) && (canPay(prep) || (between && canPay(gap)));
+  }],
 };
 
 export function checkProgression(s) {
@@ -210,6 +223,11 @@ export function createPlays(level, mods, modes) {
   const read = (w) => { const m = mods.find((x) => x.id === w?.mod); return m ? !!m.readout?.()?.[w.is] : false; };
   return {
     list, events,
+    // A run replayed from its opening also restores its opening wallet and temporary skills.
+    // Saving their mid-run state without the placed defences would charge for towers that vanish.
+    get canSave() {
+      return list.every((p) => p.after.lost.go !== 'again' || at.get(p.id).end === 'won');
+    },
     wantMode: null, // a mode to go to (the runtime does it: main.js enterMode; sim.js just sets it)
     step() {
       events.length = 0; this.wantMode = null;

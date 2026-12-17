@@ -138,12 +138,13 @@ export function modeWords(mode, { touch = false, switchKey = '长按 F', next = 
 export function modesPart(mods) {
   const pointing = () => mods.filter((m) => m.point);
   const pointable = (p) => pointing().some((m) => m.point.kinds.includes(p.kind));
+  const onMap = (spec) => (spec.pieces || []).some(pointable) || pointing().some((m) => m.point.level?.some((k) => spec[k]));
   return {
     id: 'modes', name: '操作模式', group: 'screen', pick: 'always', stage: 'try', components: [],
     about: '怎么玩：控制主角本人，还是从上面看着点地摆东西、建东西；一个游戏可以有几种，长按 F 来回切，切过去切回来什么都不丢',
-    in: (spec) => (spec.pieces || []).some(pointable),
+    in: onMap,
     show: {
-      keys: ['use'], mode: 'top', start: { gold: 300 }, mine: pointable,
+      keys: ['use'], mode: 'top', start: { gold: 300 }, mine: pointable, onMap,
       // what of the level the places need (the line: what can be put; what it keeps stands behind the hero)
       fields: (spec) => Object.fromEntries(pointing().flatMap((m) => m.point.level || []).filter((k) => spec[k]).map((k) => [k, k === 'line' ? { ...spec.line, guard: { ...spec.line.guard, at: [0, -12] } } : spec[k]])),
     },

@@ -91,6 +91,33 @@ test('a device that will not keep a save: the game still starts, and says so', (
   assert.equal(saver.now(), false);
 });
 
+test('a failed checkpoint stays on the old night, retries, then ignores late saves from that page', () => {
+  const store = memory();
+  const { world } = makeScene(R, SPEC);
+  let maySave = false;
+  const saver = createSaver({ store, game: 'gym', world, canSave: () => maySave });
+  world.state.wallet.gold = 88;
+  const next = structuredClone(world.meta());
+  next.wallet.gold = 144; next.stats.cycle = 3;
+  assert.equal(saver.advance(next), false);
+  maySave = true;
+  const setItem = store.setItem;
+  store.setItem = () => { throw new Error('quota'); };
+  assert.equal(saver.now(), false);
+  store.setItem = setItem;
+  assert.ok(saver.now(), 'a failed save did not mark the snapshot as saved');
+  store.setItem = () => { throw new Error('quota'); };
+  assert.equal(saver.advance(next), false);
+  assert.equal(readSave(store, 'gym', ctx).meta.wallet.gold, 88);
+  store.setItem = setItem;
+  assert.ok(saver.advance(next));
+  world.state.wallet.gold = 0;
+  assert.equal(saver.now(), false);
+  assert.equal(saver.advance(world.meta()), false);
+  assert.equal(readSave(store, 'gym', ctx).meta.wallet.gold, 144);
+  assert.equal(readSave(store, 'gym', ctx).meta.stats.cycle, 3);
+});
+
 test('wiping the save: the next page starts fresh', () => {
   const store = memory();
   const sc = makeScene(R, SPEC);

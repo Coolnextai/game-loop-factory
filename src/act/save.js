@@ -76,17 +76,27 @@ export function wipeSave(store, game) { try { store.removeItem(saveKey(game)); }
  * Keeps the world's meta saved: tick() every frame writes it when it has changed (looked at every
  * `every` ticks), now() writes it at once (the page going away).
  */
-export function createSaver({ store, game, world, every = 30 }) {
+export function createSaver({ store, game, world, every = 30, canSave = () => true }) {
   let last = JSON.stringify(world.meta());
+  let advanced = false;
   let t = 0;
   const now = () => {
+    if (advanced || !canSave()) return false;
     const text = JSON.stringify(world.meta());
     if (text === last) return false;
+    if (!writeSave(store, game, JSON.parse(text))) return false;
     last = text;
-    return writeSave(store, game, JSON.parse(text));
+    return true;
   };
   return {
     now,
+    // A new run loads a new page. Save it before leaving the result screen. Neither the
+    // fade-out nor a late pagehide on the old map may overwrite that checkpoint.
+    advance(meta) {
+      if (advanced || !canSave() || !writeSave(store, game, meta)) return false;
+      advanced = true;
+      return true;
+    },
     tick() { if (++t >= every) { t = 0; return now(); } return false; },
     /** forget the save (a fresh start); the page reloads after */
     wipe() { wipeSave(store, game); last = JSON.stringify(world.meta()); },

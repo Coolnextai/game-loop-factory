@@ -1,0 +1,2822 @@
+{
+ "name": "snowpass",
+ "title": "双峡关",
+ "about": "两道冰谷绕过山脊，在烽火台前汇合。铁背蟹带甲，飞蛾会隐身。守关口还是两侧冰谷，由你来挑。",
+ "plays": [
+  "td"
+ ],
+ "spawn": [
+  0,
+  0,
+  -16
+ ],
+ "spawnYaw": 0,
+ "spawnGround": true,
+ "killY": -20,
+ "parts": {
+  "view": "first"
+ },
+ "theme": {
+  "sky": "#505e82",
+  "tint": "#b3cced",
+  "weather": "snow",
+  "colors": {
+   "grass": "#e9eef3",
+   "low": "#d5dde6",
+   "sand": "#dfe5ec",
+   "rock": "#9aa3ad",
+   "path": "#b8c6d6"
+  }
+ },
+ "start": {
+  "gold": 100,
+  "equip": {
+   "weapon": "pike"
+  }
+ },
+ "items": [
+  {
+   "id": "pike",
+   "name": "守夜长叉",
+   "kind": "gear",
+   "slot": "weapon",
+   "value": 20,
+   "fight": {
+    "weapon": "spear"
+   }
+  },
+  {
+   "id": "winter-glass",
+   "name": "霜时沙漏",
+   "kind": "relic",
+   "value": 0,
+   "power": "slow"
+  }
+ ],
+ "bodies": {
+  "snowball": {
+   "name": "雪滚子",
+   "frame": "made",
+   "move": "roll",
+   "collider": {
+    "radius": 0.45,
+    "height": 0.9,
+    "crouch": 0.9
+   },
+   "parts": [
+    {
+     "shape": "ball",
+     "size": [
+      0.9
+     ],
+     "at": [
+      0,
+      0.45,
+      0
+     ],
+     "color": "#eef2f6"
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.14,
+      0.34
+     ],
+     "at": [
+      0.32,
+      0.72,
+      0.05
+     ],
+     "color": "#cfe6f5",
+     "turn": [
+      0,
+      0,
+      -45
+     ]
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.12,
+      0.3
+     ],
+     "at": [
+      -0.3,
+      0.7,
+      -0.1
+     ],
+     "color": "#cfe6f5",
+     "turn": [
+      0,
+      0,
+      50
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.11,
+      0.13,
+      0.05
+     ],
+     "at": [
+      0.16,
+      0.6,
+      0.43
+     ],
+     "color": "#1d2633",
+     "role": "keep"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.11,
+      0.13,
+      0.05
+     ],
+     "at": [
+      -0.16,
+      0.6,
+      0.43
+     ],
+     "color": "#1d2633",
+     "role": "keep"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.28,
+      0.05,
+      0.05
+     ],
+     "at": [
+      0,
+      0.4,
+      0.45
+     ],
+     "color": "#3b4a5c",
+     "role": "keep"
+    }
+   ]
+  },
+  "moth": {
+   "name": "冰蛾",
+   "frame": "made",
+   "move": "fly",
+   "hover": 1.3,
+   "collider": {
+    "radius": 0.3,
+    "height": 0.7,
+    "crouch": 0.7
+   },
+   "parts": [
+    {
+     "shape": "cyl",
+     "size": [
+      0.18,
+      0.55
+     ],
+     "at": [
+      0,
+      0.32,
+      0
+     ],
+     "color": "#b9c7d6",
+     "turn": [
+      90,
+      0,
+      0
+     ]
+    },
+    {
+     "shape": "ball",
+     "size": [
+      0.2
+     ],
+     "at": [
+      0,
+      0.34,
+      0.32
+     ],
+     "color": "#8fa2b8"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.62,
+      0.02,
+      0.42
+     ],
+     "at": [
+      0.08,
+      0.36,
+      0
+     ],
+     "color": "#e3f1ff",
+     "off": [
+      0.31,
+      0,
+      0
+     ],
+     "role": "wing"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.62,
+      0.02,
+      0.42
+     ],
+     "at": [
+      -0.08,
+      0.36,
+      0
+     ],
+     "color": "#e3f1ff",
+     "off": [
+      -0.31,
+      0,
+      0
+     ],
+     "role": "wing"
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.04,
+      0.26
+     ],
+     "at": [
+      0.05,
+      0.44,
+      0.38
+     ],
+     "color": "#5d6b7c",
+     "turn": [
+      50,
+      0,
+      -20
+     ]
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.04,
+      0.26
+     ],
+     "at": [
+      -0.05,
+      0.44,
+      0.38
+     ],
+     "color": "#5d6b7c",
+     "turn": [
+      50,
+      0,
+      20
+     ]
+    }
+   ]
+  },
+  "crab": {
+   "name": "霜壳蟹",
+   "frame": "made",
+   "move": "scuttle",
+   "collider": {
+    "radius": 0.6,
+    "height": 0.95,
+    "crouch": 0.95
+   },
+   "parts": [
+    {
+     "shape": "box",
+     "size": [
+      1,
+      0.35,
+      0.75
+     ],
+     "at": [
+      0,
+      0.45,
+      0
+     ],
+     "color": "#5f7d99"
+    },
+    {
+     "shape": "box",
+     "size": [
+      1.25,
+      0.28,
+      0.95
+     ],
+     "at": [
+      0,
+      0.72,
+      -0.08
+     ],
+     "color": "#d6ecfa"
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.2,
+      0.35
+     ],
+     "at": [
+      0.3,
+      0.98,
+      -0.1
+     ],
+     "color": "#e8f6ff"
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.2,
+      0.35
+     ],
+     "at": [
+      -0.25,
+      0.98,
+      0.05
+     ],
+     "color": "#e8f6ff"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.28,
+      0.22,
+      0.4
+     ],
+     "at": [
+      0.48,
+      0.46,
+      0.5
+     ],
+     "color": "#4a6680"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.28,
+      0.22,
+      0.4
+     ],
+     "at": [
+      -0.48,
+      0.46,
+      0.5
+     ],
+     "color": "#4a6680"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.06,
+      0.2
+     ],
+     "at": [
+      0.15,
+      0.72,
+      0.38
+     ],
+     "color": "#1b2027"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.06,
+      0.2
+     ],
+     "at": [
+      -0.15,
+      0.72,
+      0.38
+     ],
+     "color": "#1b2027"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      0.45,
+      0.42,
+      -0.25
+     ],
+     "color": "#3e566e",
+     "turn": [
+      0,
+      0,
+      55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      0.45,
+      0.42,
+      0
+     ],
+     "color": "#3e566e",
+     "turn": [
+      0,
+      0,
+      55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      0.45,
+      0.42,
+      0.25
+     ],
+     "color": "#3e566e",
+     "turn": [
+      0,
+      0,
+      55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      -0.45,
+      0.42,
+      -0.25
+     ],
+     "color": "#3e566e",
+     "turn": [
+      0,
+      0,
+      -55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      -0.45,
+      0.42,
+      0
+     ],
+     "color": "#3e566e",
+     "turn": [
+      0,
+      0,
+      -55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      -0.45,
+      0.42,
+      0.25
+     ],
+     "color": "#3e566e",
+     "turn": [
+      0,
+      0,
+      -55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    }
+   ]
+  }
+ },
+ "foeKinds": {
+  "snowball": {
+   "base": "dog",
+   "name": "雪滚子",
+   "body": "snowball",
+   "hp": 4,
+   "speed": 3.2,
+   "notice": 0,
+   "fears": "fire",
+   "grows": 0.06,
+   "growMax": 2.4,
+   "bursts": 2,
+   "worth": 8,
+   "look": {
+    "color": "#eef2f6"
+   }
+  },
+  "moth": {
+   "base": "dog",
+   "name": "冰蛾",
+   "body": "moth",
+   "hp": 2,
+   "speed": 3.6,
+   "notice": 0,
+   "flies": true,
+   "seeks": "fire",
+   "fears": "fire",
+   "gnaw": 1,
+   "worth": 4,
+   "look": {
+    "color": "#dfe9f4"
+   },
+   "attacks": [
+    {
+     "dmg": 1,
+     "knock": 1,
+     "poise": 0.5,
+     "windup": 0.3,
+     "active": 0.1,
+     "recover": 0.5,
+     "lunge": 2,
+     "reach": 1.2,
+     "arc": 90,
+     "swing": "r2l",
+     "anim": "Sword_Regular_A"
+    }
+   ]
+  },
+  "crab": {
+   "base": "dog",
+   "name": "霜壳蟹",
+   "body": "crab",
+   "hp": 9,
+   "speed": 1.8,
+   "notice": 0,
+   "shield": true,
+   "gnaw": 1.5,
+   "worth": 15,
+   "look": {
+    "color": "#5f7d99"
+   },
+   "attacks": [
+    {
+     "dmg": 2,
+     "knock": 5,
+     "poise": 2,
+     "windup": 0.6,
+     "active": 0.14,
+     "recover": 0.7,
+     "lunge": 1.4,
+     "reach": 1.6,
+     "arc": 110,
+     "swing": "r2l",
+     "anim": "Sword_Regular_A"
+    }
+   ]
+  },
+  "crabking": {
+   "base": "dog",
+   "name": "霜壳蟹王",
+   "body": "crab",
+   "hp": 30,
+   "speed": 1.6,
+   "scale": 1.7,
+   "notice": 0,
+   "shield": true,
+   "gnaw": 5,
+   "worth": 40,
+   "boss": true,
+   "look": {
+    "color": "#3f5f80"
+   },
+   "attacks": [
+    {
+     "dmg": 3,
+     "knock": 8,
+     "poise": 4,
+     "windup": 0.8,
+     "active": 0.16,
+     "recover": 0.9,
+     "lunge": 1.6,
+     "reach": 2.6,
+     "arc": 130,
+     "swing": "down",
+     "anim": "Sword_Attack"
+    }
+   ]
+  },
+  "bigball": {
+   "base": "dog",
+   "name": "大雪滚子",
+   "body": "snowball",
+   "hp": 7,
+   "speed": 3,
+   "notice": 0,
+   "fears": "fire",
+   "grows": 0.09,
+   "growMax": 3,
+   "bursts": 3,
+   "worth": 12,
+   "look": {
+    "color": "#d8e4ef"
+   }
+  },
+  "armourcrab": {
+   "base": "dog",
+   "name": "铁背蟹",
+   "body": "crab",
+   "hp": 9,
+   "speed": 1.8,
+   "notice": 0,
+   "shield": true,
+   "gnaw": 1.5,
+   "worth": 20,
+   "look": {
+    "color": "#283f63"
+   },
+   "attacks": [
+    {
+     "dmg": 2,
+     "knock": 5,
+     "poise": 2,
+     "windup": 0.6,
+     "active": 0.14,
+     "recover": 0.7,
+     "lunge": 1.4,
+     "reach": 1.6,
+     "arc": 110,
+     "swing": "r2l",
+     "anim": "Sword_Regular_A"
+    }
+   ],
+   "plate": 1
+  },
+  "mistmoth": {
+   "base": "dog",
+   "name": "雾翅冰蛾",
+   "body": "moth",
+   "hp": 2,
+   "speed": 3.6,
+   "notice": 0,
+   "flies": true,
+   "seeks": "fire",
+   "fears": "fire",
+   "gnaw": 1,
+   "worth": 8,
+   "look": {
+    "color": "#99e2fb"
+   },
+   "attacks": [
+    {
+     "dmg": 1,
+     "knock": 1,
+     "poise": 0.5,
+     "windup": 0.3,
+     "active": 0.1,
+     "recover": 0.5,
+     "lunge": 2,
+     "reach": 1.2,
+     "arc": 90,
+     "swing": "r2l",
+     "anim": "Sword_Regular_A"
+    }
+   ],
+   "hidden": true
+  }
+ },
+ "line": {
+  "guard": {
+   "name": "烽火",
+   "at": [
+    0,
+    -24
+   ],
+   "hp": 40,
+   "r": 2.5,
+   "parts": [
+    {
+     "shape": "cyl",
+     "size": [
+      2.6,
+      0.4
+     ],
+     "at": [
+      0,
+      0.2,
+      0
+     ],
+     "color": "#6d6a66"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      2.1,
+      0.42
+     ],
+     "at": [
+      0,
+      0.22,
+      0
+     ],
+     "color": "#2d2622"
+    },
+    {
+     "shape": "box",
+     "size": [
+      1.7,
+      0.22,
+      0.28
+     ],
+     "at": [
+      0,
+      0.5,
+      0
+     ],
+     "color": "#5a3b22",
+     "turn": [
+      0,
+      30,
+      0
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      1.7,
+      0.22,
+      0.28
+     ],
+     "at": [
+      0,
+      0.55,
+      0
+     ],
+     "color": "#5a3b22",
+     "turn": [
+      0,
+      -30,
+      0
+     ]
+    },
+    {
+     "shape": "cone",
+     "size": [
+      1.3,
+      1.8
+     ],
+     "at": [
+      0,
+      1.4,
+      0
+     ],
+     "color": "#ff8a2a",
+     "role": "flame"
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.75,
+      1.2
+     ],
+     "at": [
+      0,
+      1.2,
+      0
+     ],
+     "color": "#ffd36a",
+     "role": "flame"
+    }
+   ]
+  },
+  "lanes": [
+   {
+    "id": "east",
+    "name": "东峡",
+    "path": [
+     [
+      -35,
+      45
+     ],
+     [
+      -24,
+      28
+     ],
+     [
+      -23,
+      10
+     ],
+     [
+      -8,
+      1
+     ],
+     [
+      -3,
+      -11
+     ],
+     [
+      -2,
+      -20
+     ]
+    ]
+   },
+   {
+    "id": "west",
+    "name": "西峡",
+    "path": [
+     [
+      35,
+      45
+     ],
+     [
+      24,
+      28
+     ],
+     [
+      23,
+      10
+     ],
+     [
+      8,
+      1
+     ],
+     [
+      3,
+      -11
+     ],
+     [
+      2,
+      -20
+     ]
+    ]
+   }
+  ],
+  "builds": [
+   {
+    "id": "crossbow",
+    "name": "弩台",
+    "about": "自己射范围里最近的东西；带冰壳的正面射不进，摆在路旁射它的侧面",
+    "cost": 30,
+    "hp": 12,
+    "shoots": {
+     "r": 15,
+     "every": 1.1,
+     "dmg": 1
+    },
+    "parts": [
+     {
+      "shape": "box",
+      "size": [
+       0.9,
+       1.2,
+       0.9
+      ],
+      "at": [
+       0,
+       0.6,
+       0
+      ],
+      "color": "#6b4f33"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1.3,
+       0.12,
+       1.3
+      ],
+      "at": [
+       0,
+       1.26,
+       0
+      ],
+      "color": "#7d5d3c"
+     },
+     {
+      "shape": "box",
+      "size": [
+       0.16,
+       0.16,
+       1
+      ],
+      "at": [
+       0,
+       1.5,
+       0
+      ],
+      "color": "#3a2a1c",
+      "role": "aim"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1.1,
+       0.08,
+       0.08
+      ],
+      "at": [
+       0,
+       1.5,
+       0
+      ],
+      "color": "#2b2b2b",
+      "off": [
+       0,
+       0,
+       0.42
+      ],
+      "role": "aim"
+     }
+    ],
+    "upgrades": [
+     {
+      "cost": 18,
+      "name": "铁弦弩台",
+      "shoots": {
+       "dmg": 1.8
+      }
+     },
+     {
+      "pick": [
+       {
+        "cost": 28,
+        "name": "追风弩",
+        "about": "连射，拦住成群的冰蛾",
+        "shoots": {
+         "every": 0.4
+        }
+       },
+       {
+        "cost": 28,
+        "name": "碎甲弩",
+        "about": "箭穿厚甲，射程更远。霜壳蟹仍要从侧面打",
+        "shoots": {
+         "r": 22,
+         "dmg": 4,
+         "pierce": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "repeater",
+    "name": "连弩台",
+    "about": "第 2 夜起能摆：射得近、射得快，专打一群冰蛾；冰壳的正面照样射不进",
+    "cost": 40,
+    "hp": 12,
+    "when": {
+     "stat": "cycle",
+     "n": 1
+    },
+    "shoots": {
+     "r": 12,
+     "every": 0.45,
+     "dmg": 1
+    },
+    "parts": [
+     {
+      "shape": "box",
+      "size": [
+       0.9,
+       1.2,
+       0.9
+      ],
+      "at": [
+       0,
+       0.6,
+       0
+      ],
+      "color": "#55606b"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1.3,
+       0.12,
+       1.3
+      ],
+      "at": [
+       0,
+       1.26,
+       0
+      ],
+      "color": "#6b7782"
+     },
+     {
+      "shape": "box",
+      "size": [
+       0.16,
+       0.16,
+       1
+      ],
+      "at": [
+       0,
+       1.5,
+       0
+      ],
+      "color": "#3a2a1c",
+      "role": "aim"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1.1,
+       0.08,
+       0.08
+      ],
+      "at": [
+       0,
+       1.5,
+       0
+      ],
+      "color": "#2b2b2b",
+      "off": [
+       0,
+       0,
+       0.42
+      ],
+      "role": "aim"
+     }
+    ],
+    "upgrades": [
+     {
+      "cost": 26,
+      "name": "霜羽连弩",
+      "about": "箭打得更远更重",
+      "shoots": {
+       "r": 17,
+       "dmg": 1.7
+      }
+     }
+    ]
+   },
+   {
+    "id": "brazier",
+    "name": "火盆",
+    "about": "烧旁边怕火的东西（雪滚子会化）；冰蛾隔老远就扑过来，扑到就烧死",
+    "cost": 20,
+    "hp": 10,
+    "fire": {
+     "r": 4.5,
+     "dps": 1.6,
+     "lure": 15
+    },
+    "parts": [
+     {
+      "shape": "cyl",
+      "size": [
+       0.95,
+       0.4
+      ],
+      "at": [
+       0,
+       0.8,
+       0
+      ],
+      "color": "#3f3a36"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       0.08,
+       0.85
+      ],
+      "at": [
+       0,
+       0.42,
+       0.32
+      ],
+      "color": "#2a2624"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       0.08,
+       0.85
+      ],
+      "at": [
+       0.27712812921102037,
+       0.42,
+       -0.15999999999999992
+      ],
+      "color": "#2a2624"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       0.08,
+       0.85
+      ],
+      "at": [
+       -0.2771281292110203,
+       0.42,
+       -0.16000000000000014
+      ],
+      "color": "#2a2624"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       0.6,
+       0.9
+      ],
+      "at": [
+       0,
+       1.4,
+       0
+      ],
+      "color": "#ff8a2a",
+      "role": "flame"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       0.32,
+       0.6
+      ],
+      "at": [
+       0,
+       1.32,
+       0
+      ],
+      "color": "#ffd36a",
+      "role": "flame"
+     }
+    ],
+    "upgrades": [
+     {
+      "cost": 16,
+      "name": "炽火盆",
+      "fire": {
+       "dps": 2.6
+      }
+     },
+     {
+      "pick": [
+       {
+        "cost": 24,
+        "name": "引蛾大灯",
+        "about": "吸引远处的冰蛾，也能照出躲着的敌人",
+        "fire": {
+         "r": 6.5,
+         "lure": 23
+        },
+        "reveals": 14
+       },
+       {
+        "cost": 24,
+        "name": "炭灰阵",
+        "about": "灰烬拖慢地上的敌人，拿长叉补刀",
+        "slows": {
+         "r": 6,
+         "by": 0.45,
+         "secs": 1.2
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "fence",
+    "name": "木栅",
+    "about": "挡住在地上走的（会被啃坏、被雪滚子撞坏）；飞的冰蛾越过去",
+    "cost": 10,
+    "hp": 16,
+    "blocks": 1.8,
+    "parts": [
+     {
+      "shape": "box",
+      "size": [
+       3.2,
+       0.14,
+       0.12
+      ],
+      "at": [
+       0,
+       0.45,
+       0
+      ],
+      "color": "#7a5c3a"
+     },
+     {
+      "shape": "box",
+      "size": [
+       3.2,
+       0.14,
+       0.12
+      ],
+      "at": [
+       0,
+       0.95,
+       0
+      ],
+      "color": "#7a5c3a"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       0.16,
+       1.3
+      ],
+      "at": [
+       -1.4,
+       0.65,
+       0
+      ],
+      "color": "#8a6a44"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       0.18,
+       0.32
+      ],
+      "at": [
+       -1.4,
+       1.46,
+       0
+      ],
+      "color": "#8a6a44"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       0.16,
+       1.3
+      ],
+      "at": [
+       -0.47,
+       0.65,
+       0
+      ],
+      "color": "#8a6a44"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       0.18,
+       0.32
+      ],
+      "at": [
+       -0.47,
+       1.46,
+       0
+      ],
+      "color": "#8a6a44"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       0.16,
+       1.3
+      ],
+      "at": [
+       0.47,
+       0.65,
+       0
+      ],
+      "color": "#8a6a44"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       0.18,
+       0.32
+      ],
+      "at": [
+       0.47,
+       1.46,
+       0
+      ],
+      "color": "#8a6a44"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       0.16,
+       1.3
+      ],
+      "at": [
+       1.4,
+       0.65,
+       0
+      ],
+      "color": "#8a6a44"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       0.18,
+       0.32
+      ],
+      "at": [
+       1.4,
+       1.46,
+       0
+      ],
+      "color": "#8a6a44"
+     }
+    ],
+    "upgrades": [
+     {
+      "cost": 12,
+      "name": "加厚木栅",
+      "hp": 34
+     }
+    ]
+   },
+   {
+    "id": "torch",
+    "name": "烽灯",
+    "about": "照出雾翅冰蛾，让附近的弩能射中它们",
+    "cost": 15,
+    "hp": 15,
+    "reveals": 15,
+    "parts": [
+     {
+      "shape": "cyl",
+      "size": [
+       0.4,
+       2.5
+      ],
+      "at": [
+       0,
+       1.25,
+       0
+      ],
+      "color": "#4b432c"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1,
+       1.2,
+       1
+      ],
+      "at": [
+       0,
+       2.7,
+       0
+      ],
+      "color": "#ffd878"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       1.5,
+       0.7
+      ],
+      "at": [
+       0,
+       3.65,
+       0
+      ],
+      "color": "#6d5345"
+     }
+    ]
+   }
+  ],
+  "lose": "烽火熄了。重守这一夜，试试卡住两条路交汇的弯口。"
+ },
+ "waves": {
+  "at": [
+   0,
+   -24
+  ],
+  "r": 30,
+  "prep": 38,
+  "gap": 14,
+  "gold": 80,
+  "name": "烽火",
+  "flag": "held:snowpass",
+  "early": 1
+ },
+ "harder": {
+  "hp": 0.2,
+  "dmg": 0.15,
+  "notice": 0,
+  "carry": 0.5,
+  "swap": [
+   {
+    "at": 2,
+    "from": "snowball",
+    "to": "bigball"
+   },
+   {
+    "at": 5,
+    "from": "crab",
+    "to": "armourcrab"
+   },
+   {
+    "at": 7,
+    "from": "moth",
+    "to": "mistmoth"
+   }
+  ]
+ },
+ "views": {
+  "start": {
+   "at": [
+    0,
+    0,
+    -16
+   ],
+   "yaw": 0,
+   "name": "烽火台前",
+   "ground": true
+  },
+  "east": {
+   "at": [
+    -20,
+    0,
+    10
+   ],
+   "yaw": 160,
+   "name": "东峡",
+   "ground": true
+  },
+  "west": {
+   "at": [
+    20,
+    0,
+    10
+   ],
+   "yaw": -160,
+   "name": "西峡",
+   "ground": true
+  }
+ },
+ "pieces": [
+  {
+   "kind": "terrain",
+   "id": "field",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    160,
+    160
+   ],
+   "cell": 2,
+   "base": 1,
+   "seed": 24,
+   "noise": {
+    "amp": 0.6,
+    "scale": 24
+   },
+   "features": [
+    {
+     "type": "plateau",
+     "at": [
+      -74,
+      0
+     ],
+     "size": [
+      20,
+      160
+     ],
+     "h": 14,
+     "edge": 6
+    },
+    {
+     "type": "plateau",
+     "at": [
+      74,
+      0
+     ],
+     "size": [
+      20,
+      160
+     ],
+     "h": 14,
+     "edge": 6
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      -70
+     ],
+     "size": [
+      160,
+      24
+     ],
+     "h": 12,
+     "edge": 6
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      74
+     ],
+     "size": [
+      160,
+      16
+     ],
+     "h": 16,
+     "edge": 8
+    },
+    {
+     "type": "flat",
+     "at": [
+      0,
+      -20
+     ],
+     "size": [
+      32,
+      30
+     ],
+     "h": 1,
+     "edge": 5
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      29
+     ],
+     "size": [
+      23,
+      40
+     ],
+     "h": 15,
+     "edge": 5
+    },
+    {
+     "type": "road",
+     "from": [
+      -35,
+      45
+     ],
+     "to": [
+      -24,
+      28
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      -24,
+      28
+     ],
+     "to": [
+      -23,
+      10
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      -23,
+      10
+     ],
+     "to": [
+      -8,
+      1
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      -8,
+      1
+     ],
+     "to": [
+      -3,
+      -11
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      -3,
+      -11
+     ],
+     "to": [
+      -2,
+      -20
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      35,
+      45
+     ],
+     "to": [
+      24,
+      28
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      24,
+      28
+     ],
+     "to": [
+      23,
+      10
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      23,
+      10
+     ],
+     "to": [
+      8,
+      1
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      8,
+      1
+     ],
+     "to": [
+      3,
+      -11
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      3,
+      -11
+     ],
+     "to": [
+      2,
+      -20
+     ],
+     "w": 5,
+     "edge": 3
+    }
+   ]
+  },
+  {
+   "kind": "house",
+   "id": "post-house",
+   "at": [
+    0,
+    0,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    14,
+    7,
+    6
+   ],
+   "floors": 1,
+   "name": "驿站",
+   "color": "#7b5a44",
+   "ground": true
+  },
+  {
+   "kind": "house",
+   "id": "stable",
+   "at": [
+    -16,
+    0,
+    -38
+   ],
+   "yaw": 90,
+   "size": [
+    8,
+    5,
+    4
+   ],
+   "floors": 1,
+   "name": "马棚",
+   "color": "#6c5a48",
+   "ground": true
+  },
+  {
+   "kind": "lantern",
+   "id": "lamp-0",
+   "at": [
+    -14,
+    0,
+    -18
+   ],
+   "ground": true
+  },
+  {
+   "kind": "lantern",
+   "id": "lamp-1",
+   "at": [
+    14,
+    0,
+    -18
+   ],
+   "ground": true
+  },
+  {
+   "kind": "lantern",
+   "id": "lamp-2",
+   "at": [
+    -10,
+    0,
+    -34
+   ],
+   "ground": true
+  },
+  {
+   "kind": "lantern",
+   "id": "lamp-3",
+   "at": [
+    10,
+    0,
+    -34
+   ],
+   "ground": true
+  },
+  {
+   "kind": "sign",
+   "id": "note",
+   "name": "守夜须知",
+   "at": [
+    4,
+    0,
+    -18
+   ],
+   "yaw": 180,
+   "ground": true,
+   "text": "守住烽火。铁背蟹带甲，弩台升级选碎甲弩。雾翅冰蛾会躲，在光圈摆烽灯或升级火盆来照亮。"
+  },
+  {
+   "kind": "post",
+   "id": "east-gate",
+   "at": [
+    -23,
+    0,
+    12
+   ],
+   "yaw": 0,
+   "ground": true,
+   "name": "东峡路中"
+  },
+  {
+   "kind": "post",
+   "id": "west-gate",
+   "at": [
+    23,
+    0,
+    12
+   ],
+   "yaw": 0,
+   "ground": true,
+   "name": "西峡路中"
+  },
+  {
+   "kind": "post",
+   "id": "east-side",
+   "at": [
+    -15,
+    0,
+    10
+   ],
+   "yaw": 0,
+   "ground": true,
+   "name": "东峡崖边"
+  },
+  {
+   "kind": "post",
+   "id": "west-side",
+   "at": [
+    15,
+    0,
+    10
+   ],
+   "yaw": 0,
+   "ground": true,
+   "name": "西峡崖边"
+  },
+  {
+   "kind": "post",
+   "id": "fork",
+   "at": [
+    0,
+    0,
+    -5
+   ],
+   "yaw": 0,
+   "ground": true,
+   "name": "峡口交汇"
+  },
+  {
+   "kind": "post",
+   "id": "ridge",
+   "at": [
+    0,
+    0,
+    2
+   ],
+   "yaw": 0,
+   "ground": true,
+   "name": "山脊下"
+  },
+  {
+   "kind": "post",
+   "id": "yard-e",
+   "at": [
+    -8,
+    0,
+    -13
+   ],
+   "yaw": 0,
+   "ground": true,
+   "name": "烽火东侧"
+  },
+  {
+   "kind": "post",
+   "id": "yard-w",
+   "at": [
+    8,
+    0,
+    -13
+   ],
+   "yaw": 0,
+   "ground": true,
+   "name": "烽火西侧"
+  },
+  {
+   "kind": "post",
+   "id": "east-end",
+   "at": [
+    -3,
+    0,
+    -14
+   ],
+   "yaw": 0,
+   "ground": true,
+   "name": "东侧尽头"
+  },
+  {
+   "kind": "post",
+   "id": "west-end",
+   "at": [
+    3,
+    0,
+    -14
+   ],
+   "yaw": 0,
+   "ground": true,
+   "name": "西侧尽头"
+  },
+  {
+   "kind": "tree",
+   "id": "fir-e0",
+   "at": [
+    -32,
+    0,
+    12
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-e1",
+   "at": [
+    -32,
+    0,
+    22
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-e2",
+   "at": [
+    -18,
+    0,
+    43
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-e3",
+   "at": [
+    -29,
+    0,
+    -2
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-e4",
+   "at": [
+    -18,
+    0,
+    -9
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-e5",
+   "at": [
+    -30,
+    0,
+    34
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-e6",
+   "at": [
+    -27,
+    0,
+    -22
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-e7",
+   "at": [
+    -12,
+    0,
+    -32
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-w0",
+   "at": [
+    32,
+    0,
+    12
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-w1",
+   "at": [
+    32,
+    0,
+    22
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-w2",
+   "at": [
+    18,
+    0,
+    43
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-w3",
+   "at": [
+    29,
+    0,
+    -2
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-w4",
+   "at": [
+    18,
+    0,
+    -9
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-w5",
+   "at": [
+    30,
+    0,
+    34
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-w6",
+   "at": [
+    27,
+    0,
+    -22
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "fir-w7",
+   "at": [
+    12,
+    0,
+    -32
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-1-0",
+   "type": "snowball",
+   "at": [
+    -36.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 1,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-1-1",
+   "type": "snowball",
+   "at": [
+    33.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 1,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-1-2",
+   "type": "moth",
+   "at": [
+    -33.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 1,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-1-3",
+   "type": "moth",
+   "at": [
+    36.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 1,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-2-0",
+   "type": "armourcrab",
+   "at": [
+    -36.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 2,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-2-1",
+   "type": "crab",
+   "at": [
+    33.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 2,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-2-2",
+   "type": "snowball",
+   "at": [
+    -33.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 2,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-2-3",
+   "type": "snowball",
+   "at": [
+    36.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 2,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-2-4",
+   "type": "moth",
+   "at": [
+    -36.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 2,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-2-5",
+   "type": "mistmoth",
+   "at": [
+    33.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 2,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-3-0",
+   "type": "moth",
+   "at": [
+    -36.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 3,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-3-1",
+   "type": "moth",
+   "at": [
+    33.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 3,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-3-2",
+   "type": "moth",
+   "at": [
+    -33.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 3,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-3-3",
+   "type": "moth",
+   "at": [
+    36.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 3,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-3-4",
+   "type": "mistmoth",
+   "at": [
+    -36.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 3,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-3-5",
+   "type": "mistmoth",
+   "at": [
+    33.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 3,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-3-6",
+   "type": "crab",
+   "at": [
+    -33.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 3,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-3-7",
+   "type": "crab",
+   "at": [
+    36.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 3,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-4-0",
+   "type": "snowball",
+   "at": [
+    -36.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 4,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-4-1",
+   "type": "snowball",
+   "at": [
+    33.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 4,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-4-2",
+   "type": "armourcrab",
+   "at": [
+    -33.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 4,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-4-3",
+   "type": "armourcrab",
+   "at": [
+    36.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 4,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-4-4",
+   "type": "snowball",
+   "at": [
+    -36.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 4,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-4-5",
+   "type": "snowball",
+   "at": [
+    33.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 4,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-5-0",
+   "type": "crabking",
+   "at": [
+    -36.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 5,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-5-1",
+   "type": "armourcrab",
+   "at": [
+    33.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 5,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-5-2",
+   "type": "moth",
+   "at": [
+    -33.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 5,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-5-3",
+   "type": "moth",
+   "at": [
+    36.5,
+    0,
+    45
+   ],
+   "yaw": 180,
+   "wave": 5,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-5-4",
+   "type": "snowball",
+   "at": [
+    -36.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 5,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-5-5",
+   "type": "snowball",
+   "at": [
+    33.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 5,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-5-6",
+   "type": "mistmoth",
+   "at": [
+    -33.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 5,
+   "lane": "east",
+   "watch": false,
+   "ground": true
+  },
+  {
+   "kind": "foe",
+   "id": "pass-5-7",
+   "type": "mistmoth",
+   "at": [
+    36.5,
+    0,
+    47.4
+   ],
+   "yaw": 180,
+   "wave": 5,
+   "lane": "west",
+   "watch": false,
+   "ground": true
+  }
+ ],
+ "progression": [
+  "harder",
+  "upgrades",
+  "hero",
+  "boons",
+  "tree",
+  "combo",
+  "streak",
+  "early"
+ ],
+ "grow": {
+  "hero": {
+   "xp": [
+    9,
+    22,
+    45,
+    75,
+    110,
+    160
+   ],
+   "per": {
+    "fight": {
+     "dmgMul": "x1.1",
+     "hpMax": "+2"
+    }
+   },
+   "learn": [
+    {
+     "at": 2,
+     "name": "厚皮袄",
+     "fight": {
+      "hpMax": "+6"
+     }
+    },
+    {
+     "at": 3,
+     "name": "霜时沙漏（按 U 放慢敌人）",
+     "give": "winter-glass"
+    },
+    {
+     "at": 5,
+     "name": "破冰长叉",
+     "fight": {
+      "dmgMul": "x1.3"
+     }
+    }
+   ],
+   "share": 0.45
+  },
+  "boons": [
+   {
+    "id": "tip",
+    "name": "磨尖长叉",
+    "cost": 20,
+    "fight": {
+     "dmgMul": "x1.22"
+    },
+    "max": 4
+   },
+   {
+    "id": "coat",
+    "name": "裹紧皮袄",
+    "cost": 20,
+    "fight": {
+     "hpMax": "+6"
+    },
+    "max": 3
+   },
+   {
+    "id": "soup",
+    "name": "一碗热汤",
+    "cost": 10,
+    "heal": 0.5
+   }
+  ],
+  "combo": {
+   "secs": 4,
+   "gold": 4
+  },
+  "streak": {
+   "gap": 5,
+   "every": 3,
+   "gold": 5
+  },
+  "points": {
+   "base": 1,
+   "held": 2
+  },
+  "tree": [
+   {
+    "id": "barb",
+    "name": "倒刺箭",
+    "about": "弩台每箭多 0.6 伤害",
+    "cost": 2,
+    "builds": {
+     "crossbow": {
+      "shoots": {
+       "dmg": "+0.6"
+      }
+     }
+    }
+   },
+   {
+    "id": "winder",
+    "name": "轮轴",
+    "about": "弩台和连弩台装填时间缩短四分之一",
+    "cost": 3,
+    "need": "barb",
+    "builds": {
+     "crossbow": {
+      "shoots": {
+       "every": "x0.75"
+      }
+     },
+     "repeater": {
+      "shoots": {
+       "every": "x0.75"
+      }
+     }
+    }
+   },
+   {
+    "id": "salvo",
+    "name": "精钢箭",
+    "about": "两种弩每箭再多 1 伤害",
+    "cost": 4,
+    "need": "winder",
+    "builds": {
+     "crossbow": {
+      "shoots": {
+       "dmg": "+1"
+      }
+     },
+     "repeater": {
+      "shoots": {
+       "dmg": "+1"
+      }
+     }
+    }
+   },
+   {
+    "id": "ember",
+    "name": "松脂",
+    "about": "火盆每秒多烧 1.2 血",
+    "cost": 2,
+    "builds": {
+     "brazier": {
+      "fire": {
+       "dps": "+1.2"
+      }
+     }
+    }
+   },
+   {
+    "id": "kiln",
+    "name": "暖炉",
+    "about": "火盆烧得更远，半径增加 1.5 米",
+    "cost": 3,
+    "need": "ember",
+    "builds": {
+     "brazier": {
+      "fire": {
+       "r": "+1.5"
+      }
+     }
+    }
+   },
+   {
+    "id": "frame",
+    "name": "榫卯",
+    "about": "所有设施的耐久提高一半",
+    "cost": 2,
+    "builds": {
+     "*": {
+      "hp": "x1.5"
+     }
+    }
+   },
+   {
+    "id": "grip",
+    "name": "紧握长叉",
+    "about": "人物伤害提高 25%",
+    "cost": 2,
+    "hero": {
+     "fight": {
+      "dmgMul": "x1.25"
+     }
+    }
+   },
+   {
+    "id": "lunge",
+    "name": "破冰刺",
+    "about": "人物伤害再提高 30%",
+    "cost": 3,
+    "need": "grip",
+    "hero": {
+     "fight": {
+      "dmgMul": "x1.3"
+     }
+    }
+   },
+   {
+    "id": "fur",
+    "name": "熊皮",
+    "about": "人物多 10 血",
+    "cost": 2,
+    "hero": {
+     "fight": {
+      "hpMax": "+10"
+     }
+    }
+   },
+   {
+    "id": "fur2",
+    "name": "夹层护甲",
+    "about": "人物再多 12 血",
+    "cost": 3,
+    "need": "fur",
+    "hero": {
+     "fight": {
+      "hpMax": "+12"
+     }
+    }
+   }
+  ]
+ }
+}

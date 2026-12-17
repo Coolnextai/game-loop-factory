@@ -17,6 +17,7 @@
 // The next wave may be called early (SB.5b, T8 of docs/29 §2.5): before the first or between two, for early gold a
 // second saved (level.waves.early, else WAVES.early); call() does it (mods/grow.js offers it at the kept thing).
 import { SPAWN, waveWords, dirWord } from '../spawns.js';
+import { activeFoe } from '../react.js';
 
 export const WAVES = { r: 12, gap: 4, prep: 0, early: 1, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -49,7 +50,7 @@ export function createWaves({ level, hero, combat, world }) {
     const words = waveWords(inWave(ns[k]).map((id) => combat.foes.find((x) => x.id === id)).filter((f) => f && f !== b).map((f) => ({ name: f.def.name || f.type, at: f.home, from: fromOf(f) })), where);
     return b ? `${words ? `${words}；` : ''}还有首领：${b.def.name || b.type}` : words;
   };
-  const bossUp = () => { const b = i >= 0 ? bossOf(ns[i]) : null; return b && b.hp > 0 ? b : null; };
+  const bossUp = () => { const b = i >= 0 ? bossOf(ns[i]) : null; return activeFoe(b) ? b : null; };
   let next = ''; // what comes next, said while the player gets ready
   const hp = () => combat.hero.hp / (combat.hero.hpMax || 1);
   const tell = (k) => {
@@ -126,7 +127,7 @@ export const MOD = {
   id: 'waves', name: '守城',
   // where it hangs on a game's skeleton (design.js HANG, SC.14): which loop, which line, which sorts of resource it moves, the moment's verbs
   hang: { loop: 'run', verbs: ['fight'], moves: ['gold', 'held', 'flags'], choice: '在哪儿守、先打哪一个', cost: '守不住就丢了这地方', answer: '一波比一波多' },
-  part: { group: 'play', stage: 'watch', needs: ['fight'], about: '守住一处地方：人走近了，敌人一波一波来，守住给钱、开下一件事', show: { all: true, live: true } },
+  part: { group: 'play', stage: 'watch', needs: ['fight'], about: '守住一处地方：人走近了，敌人一波一波来，守住给钱、开下一件事', show: { all: true, live: true, onMap: (s) => !!s.waves } },
   // off: the waves go, their foes and the places they come in (spawns.js) with them
   off: (spec) => { const { waves, ...out } = spec; return { ...out, pieces: (spec.pieces || []).filter((p) => !(p.kind === 'foe' && p.wave) && p.kind !== 'spawner') }; },
   uses: (level) => !!level.waves && level.foes.some((f) => f.wave), create: (ctx) => createWaves(ctx),

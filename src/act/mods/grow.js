@@ -78,10 +78,15 @@ export function checkGrow(g = {}, items = null) {
 }
 
 /** A thing's numbers with changes laid on ('+0.5', 'x1.2', '=3'; an object goes one level in): a new object. */
-export function opsOn(def, ops, dry = false) {
+export function opsOn(def, ops, dry = false, presentOnly = false) {
   const out = { ...def };
   for (const [k, op] of Object.entries(ops)) {
-    if (op && typeof op === 'object') out[k] = opsOn(def?.[k] && typeof def[k] === 'object' ? def[k] : {}, op, dry);
+    if (presentOnly && !Object.hasOwn(def, k)) continue;
+    if (op && typeof op === 'object') {
+      // A wildcard (all ranged buildings, for example) must not add the ability to other kinds.
+      if (!dry && (!def?.[k] || typeof def[k] !== 'object')) continue;
+      out[k] = opsOn(def?.[k] || {}, op, dry, presentOnly);
+    }
     else if (dry) change(1, op);
     else if (def?.[k] != null || String(op)[0] === '=') out[k] = Math.round(change(def?.[k] ?? 0, op) * 100) / 100;
   }
@@ -114,7 +119,16 @@ export function buyNode(g, stats, id) {
 
 /** The builds of a line with the tree's nodes laid on (level.js): [build]. */
 export function treeBuilds(builds = [], nodes = []) {
-  return builds.map((b) => nodes.reduce((d, n) => { const ch = n.builds?.[b.id] || n.builds?.['*']; return ch ? opsOn(d, ch) : d; }, b));
+  return builds.map((b) => nodes.reduce((d, n) => {
+    const ch = n.builds?.[b.id] || n.builds?.['*'];
+    if (!ch) return d;
+    const out = opsOn(d, ch);
+    // Upgrades are partial replacements. Apply a permanent bonus to explicitly replaced fields
+    // too, and leave omitted ones alone: those already inherit the improved base.
+    const boost = (u) => opsOn(u, ch, false, true);
+    if (d.upgrades) out.upgrades = d.upgrades.map((u) => u.pick ? { ...u, pick: u.pick.map(boost) } : boost(u));
+    return out;
+  }, b));
 }
 
 /** The map the next run is on (T1), once run `won` (1 the first) is won: { at, to, name } or null (the same map). */
@@ -149,7 +163,7 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
   const paid = new Set();
   const gold = () => world?.state.wallet.gold ?? 0;
   const earn = (n, by) => { if (!world || !n) return; world.state.wallet.gold += n; world.emit('earned', { gold: n, by }); };
-  const spend = (n, on) => { world.state.wallet.gold -= n; world.emit('spent', { gold: n, on }); };
+  const spend = (n, on) => { world.state.wallet.gold -= n; world.emit('spent', { gold: n, on, use: 'hero' }); };
   const waves = () => mods.find((m) => m.id === 'waves');
   const line = () => mods.find((m) => m.id === 'line');
   // what the tree makes of the hero, from the run's start (T4: the nodes bought between runs)
@@ -249,7 +263,10 @@ export const MOD = {
   id: 'grow', name: '越打越强',
   hang: { loop: 'run', line: 'abilities', verbs: ['fight'], moves: ['gold'], choice: '杀怪的钱摆新的、升旧的，还是强化人物', cost: '钱给了人物就少摆一样', answer: '人物越打越强：一夜里升级学新本事；陷阱和人物配合、连着杀多给钱' },
   point: { kinds: [], level: ['grow'] },
-  part: { group: 'play', stage: 'watch', needs: ['fight'], about: '一趟之内越打越强：人物打怪攒经验升级、学新本事；杀怪的钱也能给人物买强化；陷阱和人物配合、连着杀多给钱', show: { all: true, live: true } },
+  part: { group: 'play', stage: 'watch', needs: ['fight'], about: '一趟之内越打越强：人物打怪攒经验升级、学新本事；杀怪的钱也能给人物买强化；陷阱和人物配合、连着杀多给钱',
+    show: { all: true, live: true, onMap: (s) => !!s.grow,
+      mine: (p, s) => p.kind === 'spawner' || (p.kind === 'foe' && (!s.waves || p.wave)),
+      fields: (s) => ({ grow: s.grow, ...(s.waves ? { waves: s.waves } : {}) }) } },
   uses: (level) => !!level.grow,
   create: (ctx) => createGrow(ctx),
 };

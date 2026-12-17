@@ -130,7 +130,7 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   function put(def, place) {
     const c = can(def, place);
     if (!c.ok) return c;
-    purse.spend(def.cost, def.id);
+    purse.spend(def.cost, def.id, 'build');
     const id = place.spot ? `${place.spot}-${def.id}` : `put-${def.id}-${++n}`; // (on a post: the post's and the thing's, as before)
     const t = { id, def, base: def, lv: 0, at: [...place.at], hp: def.hp, hpMax: def.hp, paid: def.cost, spot: place.spot };
     things.set(id, t);
@@ -149,7 +149,7 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
     if (!u) return { ok: false, why: [t && nextOf(t) ? '没有这条路' : '不能再升了'] };
     if (purse.gold() < u.cost) return { ok: false, why: [`升级要 ${u.cost} 金，还差 ${u.cost - purse.gold()} 金`] };
     const fork = !!nextOf(t).pick;
-    purse.spend(u.cost, `${t.base.id}+${t.lv + 1}`);
+    purse.spend(u.cost, `${t.base.id}+${t.lv + 1}`, 'upgrade');
     const { cost, about, ...change } = u;
     t.def = { ...withChange(t.def, change), name: u.name || t.def.name };
     if (fork) t.way = u.name || k; // what was chosen at the top

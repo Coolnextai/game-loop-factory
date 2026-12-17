@@ -15,6 +15,7 @@ import { buildLevel } from '../src/act/level.js';
 import { resolveLevel } from '../src/act/dungeon.js';
 import { makeScene, run, DT } from '../src/act/sim.js';
 import { startMeta } from '../src/act/world.js';
+import { proveHold } from '../src/act/hold.js';
 
 await R.init();
 const read = (p) => JSON.parse(fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
@@ -24,6 +25,39 @@ const ranch = await gameOf('ranch', load);
 const harbor = await gameOf('harbor', load);
 // 雪夜驿站 (SG.1): a game with bodies of its own (bodies.js made) and the 守线 gameplay
 const games = { ranch: await levelsOf(ranch), harbor: await levelsOf(harbor), snowpost: await levelsOf(await gameOf('snowpost', load)) };
+
+test('one map at a time on a live stage: no borrowed lanes, posts or foes, each wave reaches the guard', async () => {
+  for (const levels of [games.snowpost, await levelsOf(await gameOf('oasis', load))]) {
+    const saved = structuredClone(levels);
+    const ids = levels.map((s) => s.name);
+    assert.equal(ids.length, 2);
+    for (const s of levels) {
+      const map = s.name;
+      const waveFoes = (l) => l.foes.filter((f) => f.wave).map((f) => [f.wave, f.type]).sort();
+      const original = buildLevel(s);
+      for (const part of ['line', 'waves', 'modes', 'grow']) {
+        const st = stageOf(part, levels, { map });
+        assert.deepEqual(st.maps.map((m) => m.id), ids);
+        assert.equal(st.map, map);
+        const l = buildLevel(st.spec);
+        if (part !== 'modes') assert.deepEqual(waveFoes(l), waveFoes(original), map + ' ' + part);
+        if (part === 'grow') assert.deepEqual(l.grow.hero, s.grow.hero);
+        if (l.line) {
+          assert.equal(l.line.guard.name, s.line.guard.name);
+          const posts = (l) => l.spots.filter((x) => x.kind === 'post').map((x) => x.id).sort();
+          assert.deepEqual(posts(l), posts(original));
+        }
+        if (part === 'line') {
+          assert.deepEqual(l.line.lanes, s.line.lanes);
+          assert.deepEqual(st.spec.stage.hold, s.waves.at);
+          const hit = proveHold(R, st.spec, { secs: 170 });
+          assert.ok(hit.wave > 0 && hit.guard < l.line.guard.hp, JSON.stringify(hit));
+        }
+      }
+    }
+    assert.deepEqual(levels, saved);
+  }
+});
 
 test('every part with a stage has one in every example game that builds, or says why not; a part without one says where to look', () => {
   for (const [name, levels] of Object.entries(games)) {

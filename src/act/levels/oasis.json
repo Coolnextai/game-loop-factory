@@ -8,7 +8,7 @@
  "plays": [
   "td"
  ],
- "progression": ["harder", "upgrades", "hero", "boons", "tree", "combo", "streak", "next"],
+ "progression": ["harder", "upgrades", "hero", "boons", "tree", "combo", "streak", "early", "next"],
  "spawn": [
   0,
   0,

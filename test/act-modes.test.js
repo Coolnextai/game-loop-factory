@@ -46,7 +46,10 @@ test('the snow post from above: the hero waits, a post pointed at opens the choi
   assert.ok(Math.hypot(sc.ch.feet[0] - feet0[0], sc.ch.feet[2] - feet0[2]) < 0.05, 'the hero waits where he stood');
   // the places from above, and the one nearest a point on the ground
   const ts = targetsOf(sc.mods);
-  assert.ok(ts.length >= 3 && ts.every((t) => t.mod === 'line' && t.word === '布防'), JSON.stringify(ts[0]));
+  const posts = ts.filter((t) => t.mod === 'line');
+  assert.equal(posts.length, 10);
+  assert.ok(posts.every((t) => t.word === '布防'), JSON.stringify(posts[0]));
+  assert.deepEqual(ts.filter((t) => t.mod !== 'line').map((t) => [t.id, t.word]), [['grow', '强化']]);
   const t = nearestTarget(ts, [-22, 0, 5], 2.6);
   assert.equal(t.id, 'east-gate');
   assert.equal(nearestTarget(ts, [-40, 0, 40], 2.6), null, 'nothing near: nothing');
@@ -60,6 +63,7 @@ test('the snow post from above: the hero waits, a post pointed at opens the choi
   // pointed at again: what stands there, and what can be done with it (made better, taken away: place.js)
   run(sc, 1 / 60, () => ({ point: t }));
   assert.match(line.choice().title, /火盆（1 级/); assert.ok(line.choice().options.some((o) => o.name.startsWith('拆掉')));
+  assert.ok(line.choice().options.some((o) => o.name.includes('炽火盆')));
   line.cancel();
   // back in the body: where he was, as he was, and he walks again
   run(sc, 0.1, () => ({ mode: false })); run(sc, 0.1, () => ({ mode: true }));

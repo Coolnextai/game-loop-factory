@@ -120,7 +120,7 @@ const staged = stageId ? await (async () => {
   const g = await gameOf(levelName, (n) => fromGame(asName || levelName, n));
   const parts = g.camp.parts;
   const levels = await Promise.all([g.camp, ...Object.values(g.dungeons).filter(Boolean)].map(async (x) => withParts(await resolveLevel(x, loadLevel), parts)));
-  const st = stageOf(stageId, levels, { kind: params.get('kind') || undefined, name: params.get('name') || undefined });
+  const st = stageOf(stageId, levels, { kind: params.get('kind') || undefined, name: params.get('name') || undefined, map: params.get('stageMap') });
   return st.none ? { ...st, spec: { name: 'stage', title: '展台', spawn: [0, 0, 0], pieces: [{ kind: 'box', at: [0, -0.5, 0], size: [30, 1, 30] }], stage: { part: stageId, kind: 'try' } } } : st;
 })() : null;
 const spec = staged ? staged.spec : withParts(campSpec && levelName !== root ? withGame(resolved, campSpec) : resolved);
@@ -190,7 +190,7 @@ function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (c
 // other levels in the menu, by reloading the page on them: the camp (a camp and its dungeons, W2.12)
 const levels = [{ id: 'ranch', name: '山谷牧场' }, { id: 'snowpost', name: '雪夜驿站（第一人称守线）' }, { id: 'oasis', name: '沙泉守卫（塔防）' }, { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
 const openLevel = (id) => leave(`level=${id}`);
-const saver = createSaver({ store: staged ? null : progress, game, world });
+const saver = createSaver({ store: staged ? null : progress, game, world, canSave: () => plays.canSave });
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
 const trip = createTrip({ world, level: levelName, game, home });
 let leaving = false;
@@ -210,8 +210,12 @@ const wipe = () => { saver.wipe(); leaving = true; hud.curtainDown().then(() => 
 const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catch { /* */ } const q = new URLSearchParams(location.hash.slice(1)); q.delete('back'); setTimeout(() => leave(q.toString()), 900); };
 // a run won whose gameplay goes on (plays.js after.won: next; SB.5): what it brought and what the next run brings, then
 // the same place again from its start, harder (world.js nextRun: the level's harder), a share of the gold carried
+let finished = null;
+let advancing = false;
+let resultOpened = false;
 function openNextRun(e) {
-  if (panel.isOpen() || leaving) return;
+  if (waiting() || leaving || advancing) return;
+  resultOpened = true;
   const p = plays.list.find((x) => x.id === e.play); const unit = p?.loop.unit || '趟';
   const g = spec; const m = world.meta(); const run = e.run;
   const carry = Math.floor((m.wallet.gold || 0) * (g.harder?.carry ?? HARDER.carry));
@@ -219,12 +223,21 @@ function openNextRun(e) {
   const there = map && campGame?.dungeons[map.to];
   const ahead = nextWords(there || g, run - 1, { unit });
   const lines = [`现在有 ${m.wallet.gold} 金${carry ? `，带 ${carry} 金进下一${unit}，加在开局的钱上` : ''}`, ...(map ? [`下一${unit}换个地方守：${map.name}（新的地形、新的口子、新的敌人；强化点数和强化树带过去）`] : []), ...ahead];
+  const issue = lines.length;
+  const retry = (text) => { advancing = false; lines[issue] = text; panel.refresh(); hud.notify(text, 'alert'); };
   // the tree (SB.5b T4): the points held well gave, spent here; what is bought is in the kept stats (world.js newCycle)
   const st = world.state.stats;
   const tree = g.grow?.tree?.length ? { nodes: () => g.grow.tree, points: () => st.points || 0, has: (id) => (st.tree || []).includes(id), why: (id) => whyNotNode(g.grow, st, id), buy: (id) => { const no = buyNode(g.grow, st, id); return no || `点了${g.grow.tree.find((n) => n.id === id).name}`; } } : null;
   panel.open(runPanel({ title: `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: `第 ${run + 1} ${unit}${map ? `（${map.name}）` : ''}`, lines, tree, go: async () => {
-    const to = map ? withGame(there || await fromGame(game, map.to), campSpec || g) : null;
-    world.replace(nextRun(world.meta(), g, { to }).meta);
+    if (leaving || advancing) return;
+    advancing = true;
+    let to;
+    try { to = map ? withGame(there || await fromGame(game, map.to), campSpec || g) : null; }
+    catch (err) { retry(`下一关没打开，可以重试。${err.message}`); return; }
+    if (!saver.advance(nextRun(world.meta(), g, { to }).meta)) {
+      retry(`下一${unit}的进度没存下，仍在本次结算。请检查浏览器存储权限或空间后重试。`);
+      return;
+    }
     try { sessionStorage.setItem('glf-said', `第 ${run + 1} ${unit}${ahead.length ? `：${ahead.join('；')}` : ''}`); } catch { /* */ }
     const q = new URLSearchParams(location.hash.slice(1)); q.delete('view'); q.delete('back'); if (!q.get('level')) q.set('level', levelName);
     if (map) { q.set('level', map.to); q.set('game', game); } // the same save (the game's), on the next map
@@ -333,6 +346,7 @@ const auto = !!staged && !staged.none && staged.kind !== 'try';
 const director = auto && staged.kind === 'watch' ? createDirector({ routine: spec.stage.routine || undefined, hold: spec.stage.hold, untilDown: spec.stage.untilDown ?? spec.stage.live }) : null;
 let lookAt = 0; let lookT = 0; let picked = false; let prevDrive = { attack: false, roll: false }; let drive = {};
 const stageBar = staged ? createStageBar(staged.none ? { name: stageId, kindName: staged.none, exhibits: [] } : staged, {
+  onMap: (id) => { const url = new URL(location.href); url.searchParams.set('stageMap', id); location.assign(url); },
   onPick: (i) => { picked = true; showExhibit(i); },
   onSlow: () => (flags.慢放 = !flags.慢放),
   onPause: () => (flags.暂停 = !flags.暂停),
@@ -375,6 +389,13 @@ const situation = () => ({
 // he stands, the world goes on; back in the body the view is where it was
 let pendingPoint = null; let hoverT = null; let modeShown = '';
 function showMode() {
+  if (finished) {
+    if (modeShown !== 'result/' + modes.now.id) {
+      hud.setMode({ id: modes.now.id, go: '查看结算', line: '', press: () => openNextRun(finished) });
+      modeShown = 'result/' + modes.now.id;
+    }
+    return;
+  }
   if (modes.list.length < 2) { hud.setMode(null); return; }
   const nx = modes.after(); const w = modeWords(modes.now, { touch: input.device === 'touch', next: nx });
   const m = { id: modes.now.id, name: w.name, line: w.line, go: nx.id === 'body' ? '回到主角' : nx.name };
@@ -637,7 +658,10 @@ function frame(now) {
   }
   // a run won whose gameplay goes on to the next (plays.js after; SB.5): what it brought, then the next run, harder
   const wonEv = mechEvents.find((e) => e.type === 'play-won' && e.after === 'next');
-  if (wonEv && !staged) setTimeout(() => openNextRun(wonEv), 1800); // the banner first
+  if (wonEv && !staged) {
+    finished = wonEv;
+    setTimeout(() => { if (!resultOpened) openNextRun(wonEv); }, 1800); // the banner first
+  }
   for (const e of mechEvents) {
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
     if (text) hud.notify(text, kindOf(hud.ui, e.type));

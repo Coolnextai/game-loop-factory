@@ -115,7 +115,7 @@ function cut(p) {
  * or { none: why } (the part has no stage: it is looked at in the whole game; or nothing of it to show).
  * levels: the game's levels as specs, camp first (dungeons made of rooms already built: dungeon.js resolveLevel).
  */
-export function stageOf(partId, levels, { kind: want, name: called } = {}) {
+export function stageOf(partId, levels, { kind: want, name: called, map } = {}) {
   const found = partOf(partId);
   // what this game calls the part (its skeleton's name, as the studio shows it), else the base's
   const part = found && called ? { ...found, name: called } : found;
@@ -123,13 +123,19 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   const kind = want || part.stage;
   if (!kind || !STAGES[kind]) return { none: `「${part.name}」没有自己的展台：在整局里看` };
   const camp = levels[0] || {};
-  const ctx = {
-    foeKinds: structuredClone(Object.assign({}, ...levels.map((s) => s.foeKinds || {}))),
-    items: [...new Map(levels.flatMap((s) => s.items || []).map((i) => [i.id, i])).values()],
-    // the game's own bodies (bodies.js made: a snowball, a moth), so its foes are measured as they are
-    bodies: Object.assign({}, ...levels.map((s) => s.bodies || {})),
-  };
   const show = part.show || {};
+  // A guard, its lanes and its spawns (or any other map-bound part) must come from one
+  // map. A collection such as weapons or characters can still show the whole game.
+  const maps = show.onMap ? levels.filter(show.onMap) : [];
+  const here = maps.find((s) => s.name === map) || maps[0];
+  if (show.onMap) levels = here ? [here] : [];
+  const sources = here && here !== camp ? [camp, here] : levels;
+  const ctx = {
+    foeKinds: structuredClone(Object.assign({}, ...sources.map((s) => s.foeKinds || {}))),
+    items: [...new Map(sources.flatMap((s) => s.items || []).map((i) => [i.id, i])).values()],
+    // the game's own bodies (bodies.js made: a snowball, a moth), so its foes are measured as they are
+    bodies: Object.assign({}, ...sources.map((s) => s.bodies || {})),
+  };
   // the part's things in every level of the game, one of each; what else of the levels it changes
   const groups = new Map(); const fields = {};
   for (const spec of levels) {
@@ -154,8 +160,12 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   const gap = show.gap ?? STAGE.gap; // a part whose things act on each other keeps them apart (behave.js: one reacts at a time)
   const rows = []; let row = []; let w = 0;
   // the places foes come in (spawns.js) are points, not things: they keep their side of the place held, set round it below
-  const ins = shown.filter((g) => g.p.kind === 'spawner');
-  for (const g of shown) {
+  // Some parts depend on where everything stands relative to a route. Preserve that
+  // layout on the flat stage, including its waypoints. Other parts keep the gallery.
+  const layout = here && show.layout?.(here);
+  const gallery = layout ? [] : shown;
+  const ins = gallery.filter((g) => g.p.kind === 'spawner');
+  for (const g of gallery) {
     if (g.p.kind === 'spawner') continue;
     const p = cut(g.p); const b = boundsOf(p, ctx);
     if (!b) continue;
@@ -166,6 +176,15 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   if (row.length) rows.push(row);
   const pieces = []; const exhibits = []; const views = {};
   let z0 = 0; let xMin = -10; let xMax = 10; let tall = 0;
+  if (layout) for (const { p } of shown) {
+    const q = placed(p, [0, -(p.at?.[1] || 0), 0], ids);
+    delete q.ground;
+    pieces.push(q);
+    if (!q.at || !q.name || q.kind === 'foe') continue;
+    const [x, , z] = q.at; const view = `x${exhibits.length + 1}`;
+    views[view] = { at: [x, 0, z - 2.5], yaw: 0, dist: 6, pitch: 14, name: q.name };
+    exhibits.push({ name: q.name, n: 1, view, kind: q.kind, center: [x, 1, z], dist: 6 });
+  }
   for (const r of rows) {
     const total = r.reduce((s, e) => s + e.width, 0) + gap * (r.length - 1);
     let x = -total / 2; const depth = Math.max(...r.map((e) => e.b.z[1] - e.b.z[0]));
@@ -195,8 +214,15 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   const room = Math.max(0, gap - STAGE.gap) * 2;
   pieces.unshift({ kind: 'box', id: 'stage-floor', at: [(xMin + xMax) / 2, -0.5, (zMax - back - 8) / 2 + room / 2], size: [xMax - xMin + 24 + room * 2, 1, zMax + back + 20 + room], fn: 'floor', nohook: false });
   // what the level as a whole had of the part (weather, a place held against waves…): a place it names is the stage's middle
-  const mid = [0, Math.max(4, z0 / 2)];
-  const moved = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v && typeof v === 'object' && Array.isArray(v.at) && v.at.length === 2 ? { ...v, at: mid } : v]));
+  const mid = layout?.hold || [0, Math.max(4, z0 / 2)];
+  const moved = layout ? fields : Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v && typeof v === 'object' && Array.isArray(v.at) && v.at.length === 2 ? { ...v, at: mid } : v]));
+  if (layout) {
+    const pts = [mid, ...layout.points, ...pieces.filter((p) => p.at).map((p) => [p.at[0], p.at[2]])];
+    const lo = [0, 1].map((i) => Math.min(...pts.map((p) => p[i])) - 10);
+    const hi = [0, 1].map((i) => Math.max(...pts.map((p) => p[i])) + 10);
+    pieces[0].at = [(lo[0] + hi[0]) / 2, -0.5, (lo[1] + hi[1]) / 2];
+    pieces[0].size = [hi[0] - lo[0], 1, hi[1] - lo[1]];
+  }
   // each place foes come in: on its side of the place held, STAGE.inFar off, so the next wave is told from the side it is
   const held = Object.values(fields).find((v) => v && typeof v === 'object' && Array.isArray(v.at) && v.at.length === 2)?.at;
   for (const g of ins) {
@@ -217,7 +243,7 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
     foeKinds: ctx.foeKinds, items: ctx.items, loot: levels.flatMap((s) => s.loot || []), cards: camp.cards, sense: camp.sense,
     bodies: Object.keys(ctx.bodies).length ? ctx.bodies : camp.bodies, looks: camp.looks, tune: camp.tune, theme: camp.theme ? { ...camp.theme, weather: undefined } : undefined,
     ...moved, pieces, views,
-    stage: { part: part.id, kind, live: !!show.live, untilDown: show.untilDown ?? !!show.live, routine: show.routine || null, hold: Object.values(moved).some((v) => v?.at === mid) ? mid : null },
+    stage: { part: part.id, kind, live: !!show.live, untilDown: show.untilDown ?? !!show.live, routine: show.routine || null, hold: layout || Object.values(moved).some((v) => v?.at === mid) ? mid : null },
   };
   // at the hour the part is: its own (show.phase), or that of what it brought (waves held at night)
   const hour = show.phase || Object.values(moved).find((v) => v && typeof v === 'object' && v.phase)?.phase;
@@ -234,9 +260,11 @@ export function stageOf(partId, levels, { kind: want, name: called } = {}) {
   if (show.give) spec0.give = [...new Set([...(spec0.give || []), ...show.give])];
   if (show.mode) spec0.modes = { start: show.mode }; // the way of playing it opens in (modes.js)
   if (kind !== 'try') { spec0.spawn = [0, 0, -back]; }
+  if (layout) spec0.spawn = [mid[0], 0, mid[1] + 3];
   if (!exhibits.length && !Object.keys(fields).length) return { none: `这个游戏里没有「${part.name}」的东西`, part: part.id };
   // keys: the buttons (actions.js BUTTONS) the part is tried with, from its declaration (show.keys): the bar says them
-  return { part: part.id, name: part.name, kind, kindName: STAGES[kind].name, about: STAGES[kind].about, spec: spec0, exhibits, more, keys: show.keys || [] };
+  return { part: part.id, name: part.name, kind, kindName: STAGES[kind].name, about: STAGES[kind].about, spec: spec0, exhibits, more, keys: show.keys || [],
+    ...(here ? { map: here.name, maps: maps.map((s) => ({ id: s.name, name: s.title || s.name })) } : {}) };
 }
 
 // ------------------------------------------------------------------ the director: a watched stage plays itself

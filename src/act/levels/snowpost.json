@@ -2,7 +2,7 @@
  "name": "snowpost",
  "title": "雪夜驿站",
  "camp": true,
- "about": "暴风雪夜，冰原上的东西沿三条冰道冲向驿站的炉火。守夜人在布防位上花钱摆弩台、火盆、木栅，自己拿长叉上去打，守到天亮。",
+ "about": "暴风雪里守住驿站。三条冰道上，雪滚子怕火，冰蛾扑火，霜壳蟹正面挡箭。用长叉补刀，给弩台选分支，或练出放慢敌人的沙漏。守过三夜去双峡关。",
  "plays": [
   "td"
  ],
@@ -47,6 +47,13 @@
    "fight": {
     "weapon": "spear"
    }
+  },
+  {
+   "id": "winter-glass",
+   "name": "霜时沙漏",
+   "kind": "relic",
+   "value": 0,
+   "power": "slow"
   }
  ],
  "bodies": {
@@ -909,6 +916,37 @@
       ],
       "role": "aim"
      }
+    ],
+    "upgrades": [
+     {
+      "cost": 18,
+      "name": "铁弦弩台",
+      "shoots": {
+       "dmg": 1.8
+      }
+     },
+     {
+      "pick": [
+       {
+        "cost": 28,
+        "name": "追风弩",
+        "about": "连射，拦住成群的冰蛾",
+        "shoots": {
+         "every": 0.4
+        }
+       },
+       {
+        "cost": 28,
+        "name": "碎甲弩",
+        "about": "箭穿厚甲，射程更远。霜壳蟹仍要从侧面打",
+        "shoots": {
+         "r": 22,
+         "dmg": 4,
+         "pierce": true
+        }
+       }
+      ]
+     }
     ]
    },
    {
@@ -989,6 +1027,17 @@
        0.42
       ],
       "role": "aim"
+     }
+    ],
+    "upgrades": [
+     {
+      "cost": 26,
+      "name": "霜羽连弩",
+      "about": "箭打得更远更重",
+      "shoots": {
+       "r": 17,
+       "dmg": 1.7
+      }
      }
     ]
    },
@@ -1083,6 +1132,39 @@
       ],
       "color": "#ffd36a",
       "role": "flame"
+     }
+    ],
+    "upgrades": [
+     {
+      "cost": 16,
+      "name": "炽火盆",
+      "fire": {
+       "dps": 2.6
+      }
+     },
+     {
+      "pick": [
+       {
+        "cost": 24,
+        "name": "引蛾大灯",
+        "about": "吸引远处的冰蛾，也能照出躲着的敌人",
+        "fire": {
+         "r": 6.5,
+         "lure": 23
+        },
+        "reveals": 14
+       },
+       {
+        "cost": 24,
+        "name": "炭灰阵",
+        "about": "灰烬拖慢地上的敌人，拿长叉补刀",
+        "slows": {
+         "r": 6,
+         "by": 0.45,
+         "secs": 1.2
+        }
+       }
+      ]
      }
     ]
    },
@@ -1226,6 +1308,13 @@
       ],
       "color": "#8a6a44"
      }
+    ],
+    "upgrades": [
+     {
+      "cost": 12,
+      "name": "加厚木栅",
+      "hp": 34
+     }
     ]
    }
   ],
@@ -1241,7 +1330,8 @@
   "gap": 14,
   "gold": 60,
   "name": "驿站",
-  "flag": "held:snowpost"
+  "flag": "held:snowpost",
+  "early": 1
  },
  "harder": {
   "hp": 0.2,
@@ -1806,7 +1896,7 @@
    ],
    "yaw": 180,
    "ground": true,
-   "text": "地上发光的圈是布防位，按 F 摆东西。弩台射、火盆烧、木栅挡。雪滚子怕火，冰蛾扑火、会飞过栅栏，霜壳蟹正面打不动，从侧面打。"
+   "text": "在光圈按 F 布防，再点设施升级。雪滚子怕火，冰蛾扑火，霜壳蟹要绕到侧面打。炉火旁能练长叉或提前叫波，三级学会沙漏。"
   },
   {
    "kind": "post",
@@ -2348,5 +2438,237 @@
    "watch": false,
    "ground": true
   }
- ]
+ ],
+ "progression": [
+  "harder",
+  "upgrades",
+  "hero",
+  "boons",
+  "tree",
+  "combo",
+  "streak",
+  "next",
+  "early"
+ ],
+ "grow": {
+  "hero": {
+   "xp": [
+    9,
+    22,
+    45,
+    75,
+    110,
+    160
+   ],
+   "per": {
+    "fight": {
+     "dmgMul": "x1.1",
+     "hpMax": "+2"
+    }
+   },
+   "learn": [
+    {
+     "at": 2,
+     "name": "厚皮袄",
+     "fight": {
+      "hpMax": "+6"
+     }
+    },
+    {
+     "at": 3,
+     "name": "霜时沙漏（按 U 放慢敌人）",
+     "give": "winter-glass"
+    },
+    {
+     "at": 5,
+     "name": "破冰长叉",
+     "fight": {
+      "dmgMul": "x1.3"
+     }
+    }
+   ],
+   "share": 0.45
+  },
+  "boons": [
+   {
+    "id": "tip",
+    "name": "磨尖长叉",
+    "cost": 20,
+    "fight": {
+     "dmgMul": "x1.22"
+    },
+    "max": 4
+   },
+   {
+    "id": "coat",
+    "name": "裹紧皮袄",
+    "cost": 20,
+    "fight": {
+     "hpMax": "+6"
+    },
+    "max": 3
+   },
+   {
+    "id": "soup",
+    "name": "一碗热汤",
+    "cost": 10,
+    "heal": 0.5
+   }
+  ],
+  "combo": {
+   "secs": 4,
+   "gold": 4
+  },
+  "streak": {
+   "gap": 5,
+   "every": 3,
+   "gold": 5
+  },
+  "points": {
+   "base": 1,
+   "held": 2
+  },
+  "tree": [
+   {
+    "id": "barb",
+    "name": "倒刺箭",
+    "about": "弩台每箭多 0.6 伤害",
+    "cost": 2,
+    "builds": {
+     "crossbow": {
+      "shoots": {
+       "dmg": "+0.6"
+      }
+     }
+    }
+   },
+   {
+    "id": "winder",
+    "name": "轮轴",
+    "about": "弩台和连弩台装填时间缩短四分之一",
+    "cost": 3,
+    "need": "barb",
+    "builds": {
+     "crossbow": {
+      "shoots": {
+       "every": "x0.75"
+      }
+     },
+     "repeater": {
+      "shoots": {
+       "every": "x0.75"
+      }
+     }
+    }
+   },
+   {
+    "id": "salvo",
+    "name": "精钢箭",
+    "about": "两种弩每箭再多 1 伤害",
+    "cost": 4,
+    "need": "winder",
+    "builds": {
+     "crossbow": {
+      "shoots": {
+       "dmg": "+1"
+      }
+     },
+     "repeater": {
+      "shoots": {
+       "dmg": "+1"
+      }
+     }
+    }
+   },
+   {
+    "id": "ember",
+    "name": "松脂",
+    "about": "火盆每秒多烧 1.2 血",
+    "cost": 2,
+    "builds": {
+     "brazier": {
+      "fire": {
+       "dps": "+1.2"
+      }
+     }
+    }
+   },
+   {
+    "id": "kiln",
+    "name": "暖炉",
+    "about": "火盆烧得更远，半径增加 1.5 米",
+    "cost": 3,
+    "need": "ember",
+    "builds": {
+     "brazier": {
+      "fire": {
+       "r": "+1.5"
+      }
+     }
+    }
+   },
+   {
+    "id": "frame",
+    "name": "榫卯",
+    "about": "所有设施的耐久提高一半",
+    "cost": 2,
+    "builds": {
+     "*": {
+      "hp": "x1.5"
+     }
+    }
+   },
+   {
+    "id": "grip",
+    "name": "紧握长叉",
+    "about": "人物伤害提高 25%",
+    "cost": 2,
+    "hero": {
+     "fight": {
+      "dmgMul": "x1.25"
+     }
+    }
+   },
+   {
+    "id": "lunge",
+    "name": "破冰刺",
+    "about": "人物伤害再提高 30%",
+    "cost": 3,
+    "need": "grip",
+    "hero": {
+     "fight": {
+      "dmgMul": "x1.3"
+     }
+    }
+   },
+   {
+    "id": "fur",
+    "name": "熊皮",
+    "about": "人物多 10 血",
+    "cost": 2,
+    "hero": {
+     "fight": {
+      "hpMax": "+10"
+     }
+    }
+   },
+   {
+    "id": "fur2",
+    "name": "夹层护甲",
+    "about": "人物再多 12 血",
+    "cost": 3,
+    "need": "fur",
+    "hero": {
+     "fight": {
+      "hpMax": "+12"
+     }
+    }
+   }
+  ],
+  "next": {
+   "at": 3,
+   "to": "snowpass",
+   "name": "双峡关"
+  }
+ }
 }

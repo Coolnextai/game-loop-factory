@@ -9,6 +9,7 @@ import { makeScene, run } from '../src/act/sim.js';
 import { checkGrow, levelOf, pointsFor, buyNode, whyNotNode, treeBuilds, opsOn, nextMapOf } from '../src/act/mods/grow.js';
 import { nextRun } from '../src/act/world.js';
 import { buildLevel } from '../src/act/level.js';
+import { checkProgression } from '../src/act/plays.js';
 
 await R.init();
 const grow = {
@@ -30,6 +31,18 @@ const growOf = (sc) => sc.mods.find((m) => m.id === 'grow');
 const gold = (sc) => sc.world.state.wallet.gold;
 const kill = (sc, id, by = 'hero') => { const f = sc.cb.foes.find((x) => x.id === id); if (f.dormant) { sc.cb.wake('wave-1'); sc.cb.wake('wave-2'); } assert.equal(sc.cb.strike(id, { dmg: 99 }, f.ch.feet, by), 'down', id); };
 const said = (sc, tr) => tr.flatMap((s) => (s.mods || []).filter((e) => e.mod === 'grow').map((e) => e.text));
+
+test('a ranged bonus never arms a fence and only changes fields replaced by an upgrade', () => {
+  const fence = { id: 'fence', hp: 5, upgrades: [{ hp: 9 }] };
+  const bow = { id: 'bow', shoots: { dmg: 2, r: 3 }, upgrades: [{ shoots: { r: 4 } }, { pick: [{ shoots: { dmg: 4 } }, { hp: 8 }] }] };
+  const before = structuredClone(bow);
+  const [wall, built] = treeBuilds([fence, bow], [{ builds: { '*': { shoots: { dmg: '+1', r: '=6' } } } }]);
+  assert.deepEqual(wall, fence);
+  assert.deepEqual(bow, before);
+  assert.deepEqual(built.shoots, { dmg: 3, r: 6 });
+  assert.deepEqual(built.upgrades, [{ shoots: { r: 6 } }, { pick: [{ shoots: { dmg: 5 } }, { hp: 8 }] }]);
+  assert.throws(() => opsOn({}, { shoots: { dmg: 'wrong' } }, true));
+});
 
 test('grow is checked: levels that climb, what each gives, what a boon gives', () => {
   assert.deepEqual(checkGrow(grow), []);
@@ -70,6 +83,17 @@ test('T7: the hero finishing what a thing put touched pays more; three kills one
   kill(sc, 'w1'); run(sc, 0.2); kill(sc, 'w2'); tr = run(sc, 0.2);
   assert.ok(said(sc, tr).includes('3 连杀 +4 金'));
   assert.equal(G.readout().chain, 3);
+});
+
+test('a promised call needs an actual preparation or inter-wave window, including runtime defaults', () => {
+  const check = (waves, pieces = []) => checkProgression({ progression: ['early'], grow, waves, pieces });
+  assert.deepEqual(check({ prep: 5 }), []);
+  assert.deepEqual(check({ table: [{}, {}] }), []);
+  assert.deepEqual(check({}, [{ wave: 1 }, { wave: 2 }]), []);
+  assert.ok(check({ gap: 9 }, [{ wave: 1 }, { wave: 1 }]).length);
+  assert.ok(check({ prep: 0.7 }).length);
+  assert.ok(check({ prep: 5, early: 0 }).length);
+  assert.ok(check({ prep: 5, early: 'bad' }).length);
 });
 
 test('T8: the next wave called early pays a gold a second saved; offered at the well while there is time', () => {

@@ -129,6 +129,9 @@ export function reactContext(level = {}) {
 
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
+/** A captured creature still has health, but is no longer on the field. */
+export const activeFoe = (f) => !!f && !f.gone && !f.dormant && f.hp > 0 && f.act?.kind !== 'down';
+
 /**
  * The reactions running in a scene. One per scene (mods/index.js createMods makes it and hands it to every module):
  *   emit(stim)       a stimulus once: { on, at, r?, far?, dmg?, secs?, by?, text?, only? }; does every reaction it
@@ -152,7 +155,6 @@ export function createReact({ level = {}, combat = null, mechs = null, world = n
   const foeProps = new WeakMap();
   // by kind (a boss's last phase is a kind of its own), and what is caught by its place in the level
   const propsOf = (f) => { const k = `${f.catch ? 1 : 0}`; let by = foeProps.get(f.def); if (!by) foeProps.set(f.def, by = {}); return by[k] ||= propsOfFoe(f); };
-  const up = (f) => f && !f.gone && !f.dormant && f.hp > 0 && f.act?.kind !== 'down';
   const H = () => combat?.hero || null;
 
   const doers = {
@@ -193,7 +195,7 @@ export function createReact({ level = {}, combat = null, mechs = null, world = n
     // once for the stimulus (not per thing): the guards that hear it come (combat.js noise does who hears)
     if (mine.some((r) => r.does === 'come' && r.has === 'ears') && combat) { const n = combat.noise(s.at, s.far, { go: true }); if (n) done.come = n; }
     for (const f of [...(combat?.foes || []), H()].filter(Boolean)) {
-      if (f !== H() && !up(f)) continue;
+      if (f !== H() && !activeFoe(f)) continue;
       if (f === H() && (f.hp <= 0)) continue;
       const props = f === H() ? new Set(['living']) : propsOf(f);
       for (const r of mine) {

@@ -38,6 +38,32 @@ const scene = (spec) => makeScene(R, spec, { combat: true });
 const lineOf = (sc) => sc.mods.find((m) => m.id === 'line');
 const foe = (sc, id) => sc.cb.foes.find((f) => f.id === id);
 
+test('a caught creature can have health left but cannot absorb a tower shot or count as an active boss', () => {
+  const s = yard([], { posts: [{ id: 'tower', at: [0, 0] }] });
+  s.spawn = [2, 0, 2];
+  s.waves = { at: [0, 0], r: 20 };
+  s.items = [{ id: 'tame', name: '团子', kind: 'material', stack: 5 }];
+  s.foeKinds = { ...s.foeKinds, pup: { base: 'dog', name: '团子', critter: true, hp: 3, notice: 0 } };
+  s.pieces.push({ kind: 'foe', id: 'enemy', type: 'walker', at: [2, 0, 10], lane: 'a', wave: 1, watch: false },
+    { kind: 'foe', id: 'near', type: 'pup', at: [2, 0, 3], lane: 'a', wave: 1, watch: false, catch: 'tame', boss: true });
+  const sc = scene(s); const line = lineOf(sc); const waves = sc.mods.find((m) => m.id === 'waves');
+  run(sc, 0.1);
+  const caught = foe(sc, 'near');
+  assert.equal(waves.readout().boss.id, 'near');
+  sc.cb.strike(caught.id, { dmg: 100 }, sc.ch.feet, 'hero');
+  run(sc, 0.1, () => ({ talk: true }));
+  assert.ok(caught.gone && caught.hp > 0);
+  assert.equal(waves.readout().boss, null);
+  assert.equal(sc.world.bag.count('tame'), 1);
+  assert.ok(line.build('tower', 'bow'));
+  const shots = run(sc, 1.6).flatMap((x) => x.mods || []).filter((e) => e.type === 'shot');
+  assert.deepEqual(shots.map((e) => e.to), ['enemy', 'enemy', 'enemy']);
+  assert.equal(foe(sc, 'enemy').hp, 0);
+  assert.equal(line.readout().walkers.find((w) => w.id === 'near').up, false);
+  assert.ok(!waves.chips().some((c) => c.id === 'waves-boss'));
+  assert.ok(waves.readout().held);
+});
+
 test('the line is checked: a kept thing, a way, what can be put and a post for it', () => {
   assert.deepEqual(checkLine(yard([]).line, [{}]), []);
   assert.match(checkLine({ lanes: [] }).join('；'), /守的东西要写.*；至少要有一条路/);

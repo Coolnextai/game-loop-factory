@@ -31,7 +31,7 @@
 //   { kind: 'post', id, at, name? }   a place to put a thing on: F there picks what (the game waits)
 //   foe kind: { flies?, seeks?: 'fire', fears?: 'fire', grows?: per m, growMax?, bursts?: dmg, gnaw?: per s, worth? }
 import { test as holds } from '../rules.js';
-import { createReact } from '../react.js';
+import { createReact, activeFoe as up } from '../react.js';
 import { createPlacer, checkPlaceable, PLACE } from '../place.js';
 
 export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, growMax: 2.2, burstR: 1.2, see: 6, lose: '守的东西没了。这一夜重来' };
@@ -72,12 +72,11 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const gold0 = world ? world.state.wallet.gold : 0;
   let lost = null; let picking = null; let clock = 0; // the place whose choice is open ({ place } or { thing })
   const C = combat;
-  const up = (f) => !f.dormant && f.hp > 0 && f.act?.kind !== 'down';
   // what is put, and where (place.js): the posts, and anywhere when the line is free; the lanes are the ways kept open
   const body = { radius: hero.T.radius, height: hero.T.height, stepUp: hero.T.stepUp ?? 0.35, maxSlope: hero.T.maxSlope ?? 46 };
   const purse = {
     gold: () => world?.state.wallet.gold ?? 0,
-    spend: (g, on) => { if (!world) return; world.state.wallet.gold -= g; world.emit('spent', { gold: g, on }); },
+    spend: (g, on, use) => { if (!world) return; world.state.wallet.gold -= g; world.emit('spent', { gold: g, on, use }); },
     earn: (g, on) => { if (!world) return; world.state.wallet.gold += g; world.emit('earned', { gold: g, by: on }); },
   };
   const placer = createPlacer({
@@ -140,7 +139,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   };
 
   function lose() {
-    lost = { why: 'lost', say: L.lose || N.lose };
+    lost = { why: 'lost', say: L.lose || N.lose, gold: purse.gold() };
     if (world) world.state.wallet.gold = gold0; // the night again, with the gold it began with
     events.push({ type: 'lost', text: lost.say });
   }
@@ -339,7 +338,11 @@ export const MOD = {
   hang: { loop: 'run', verbs: ['fight', 'build'], moves: ['gold', 'held'], choice: '钱花在哪个布防位、摆什么', cost: '摆了这个就买不了那个；摆的东西会被啃坏', answer: '各种敌人各有各的走法：会飞的越过栅栏、扑火的被火引走、带盾的正面挡箭' },
   // from above (modes.js): its posts are pointed at; what of the level they need to work on a stage
   point: { kinds: ['post'], level: ['line'] },
-  part: { group: 'play', stage: 'watch', needs: ['fight'], about: '守住一样东西：敌人沿路冲过来，在布防位上花钱摆东西挡、射、烧，自己也上去打', show: { all: true, live: true } },
+  part: { group: 'play', stage: 'watch', needs: ['fight'], about: '守住一样东西：敌人沿路冲过来，在布防位上花钱摆东西挡、射、烧，自己也上去打',
+    show: { all: true, live: true, onMap: (s) => !!s.line,
+      layout: (s) => ({ hold: s.waves?.at || s.line.guard.at, points: [s.line.guard.at, ...s.line.lanes.flatMap((l) => l.path)] }),
+      mine: (p) => p.kind === 'post' || p.kind === 'spawner' || (p.kind === 'foe' && (p.lane || p.wave)),
+      fields: (s) => ({ line: s.line, ...(s.waves ? { waves: s.waves } : {}) }) } },
   off: (spec) => { const { line, ...out } = spec; return { ...out, pieces: (spec.pieces || []).filter((p) => p.kind !== 'post').map((p) => (p.lane ? { ...p, lane: undefined } : p)) }; },
   uses: (level) => !!level.line,
   create: (ctx) => createLine(ctx),

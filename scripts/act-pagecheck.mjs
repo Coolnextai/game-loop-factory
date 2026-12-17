@@ -175,8 +175,14 @@ try {
     // the move bench: opens over the game, plays a move, lays it out, and closes again
     await p.locator('.bench-btn').tap(); await p.waitForTimeout(300);
     check(await p.locator('.bench').isVisible(), `${name}: the move bench opens`);
-    await p.locator('.bench-list button[data-id="combo1"]').tap(); await p.waitForTimeout(700);
-    const tPlayed = Number((await p.locator('.bench-ctl .time').textContent()).split(' ')[0]);
+    await p.locator('.bench-list button[data-id="combo1"]').tap();
+    // The bench advances on rendered frames. Read the displayed playhead before the clip loops.
+    const played = await p.waitForFunction(() => {
+      const t = parseFloat(document.querySelector('.bench-ctl .time')?.textContent);
+      return t > 0.2 && t;
+    }, null, { timeout: 12000 });
+    const tPlayed = await played.jsonValue();
+    await played.dispose();
     check(tPlayed > 0.2, `${name}: a move in the bench plays (${tPlayed} s in)`);
     await p.locator('.bench-ctl .sheet').tap(); await p.waitForTimeout(600);
     await shot(p, `${name}-bench`);

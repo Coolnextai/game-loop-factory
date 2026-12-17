@@ -21,12 +21,24 @@ export function howTo(st, { touch = false } = {}) {
 const TOUCH_CLASS = { use: 'talk' };
 export const touchKeep = (st) => (st.kind === 'try' ? (st.keys || []).filter((k) => BUTTONS[k]?.touch).map((k) => TOUCH_CLASS[k] || k) : []);
 
-export function createStageBar(st, { onPick, onSlow, onPause, onAgain }) {
+export function createStageBar(st, { onPick, onSlow, onPause, onAgain, onMap }) {
   document.body.classList.add('staged');
   const el = document.createElement('div'); el.className = 'stagebar-act';
+  el.dataset.kind = st.kind || '';
   const head = document.createElement('div'); head.className = 'sb-head';
-  head.innerHTML = `<b>${st.name}</b><span>${st.kindName}</span><em></em>`;
-  const now = head.querySelector('em');
+  const title = document.createElement('b'); title.textContent = st.name;
+  const kind = document.createElement('span'); kind.textContent = st.kindName;
+  const now = document.createElement('em');
+  head.append(title, kind);
+  if (st.maps?.length > 1) {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', '展台地图');
+    for (const x of st.maps) select.add(new Option(x.name, x.id));
+    select.value = st.map;
+    select.onchange = () => onMap(select.value);
+    head.append(select);
+  }
+  head.append(now);
   const btns = document.createElement('div'); btns.className = 'sb-btns';
   const btn = (text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => { fn(b); }; btns.append(b); return b; };
   btn('慢放', (b) => b.classList.toggle('on', onSlow()));
@@ -51,10 +63,12 @@ export function createStageBar(st, { onPick, onSlow, onPause, onAgain }) {
 .stagebar-act .sb-how{background:#1d2030cc;color:#fff;border-radius:999px;padding:4px 12px;font-size:12px}
 @media (max-width:700px){.stagebar-act{top:6px;font-size:12px}.stagebar-act .sb-head{gap:6px;padding:4px 8px}}
 .stagebar-act span{color:#6a6e80}.stagebar-act em{font-style:normal;color:#5b4bd1;min-width:4em}
+.stagebar-act select{font:inherit;max-width:min(38vw,16em);padding:4px;color:inherit;background:#eef0f5;border:0;border-radius:8px}
 .stagebar-act button{border:0;border-radius:8px;background:#eef0f5;padding:4px 9px;font:inherit;cursor:pointer}
 .stagebar-act button.on{background:#5b4bd1;color:#fff}.stagebar-act .sb-list button.extra{background:#f4efe3}
 .stagebar-act .sb-list button.at{outline:2px solid #5b4bd1}
 body.staged .hud.status,body.staged .hud.task,body.staged .hud.views{display:none!important}
+body.staged:has(.stagebar-act[data-kind="watch"]) .modebar{display:none}
 body.staged .touch-btn${touchKeep(st).map((c) => `:not(.${c})`).join('')}{display:none!important}
 @media (pointer:coarse) and (max-height:420px){body.staged .touch-btn.hook,body.staged .touch-btn.power{left:auto;right:20px;bottom:110px;top:auto}body.staged .touch-btn.lock{right:110px;bottom:100px}}
 @media (pointer:coarse) and (max-width:600px){.stagebar-act{left:8px;transform:none;align-items:flex-start;max-width:calc(100vw - 96px)}.stagebar-act .sb-list{max-width:calc(100vw - 96px)}}`;

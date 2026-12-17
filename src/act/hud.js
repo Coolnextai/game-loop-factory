@@ -64,7 +64,6 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const modeBar = el('div', 'hud modebar'); modeBar.hidden = true;
   modeBar.innerHTML = '<button class="go"></button><span class="line"></span>';
   const [modeGo, modeLine] = modeBar.children;
-  modeGo.onclick = (e) => { e.stopPropagation(); onMode?.(); };
   const pchip = el('div', 'hud pchip'); pchip.hidden = true;
   const edge = el('div', 'edge'); // the red at the screen's edges
   const curtain = document.getElementById('curtain') || el('div', ''); curtain.id = 'curtain';
@@ -191,6 +190,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     setMode(m) {
       modeBar.hidden = !m; document.body.classList.toggle('mode-top', m?.id === 'top');
       if (!m) return;
+      modeGo.onclick = (e) => { e.stopPropagation(); (m.press || onMode)?.(); };
       modeBar.dataset.mode = m.id; modeGo.textContent = m.go; modeLine.textContent = m.line;
     },
     /** The place pointed at from above (modes.js): { at, h, word, name } under the pointer, or null. */
@@ -256,7 +256,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         if (lastHp != null && fight.hp < lastHp) { edgeK = Math.max(edgeK, ui.edge.hurt * Math.min(1, (lastHp - fight.hp) / 4 + 0.4)); edgeTone = 'hurt'; }
         lastHp = fight.hp;
       }
-      const chips = statusChips(st).map((c) => `<span class="c ${c.tone || ''}">${esc(c.text)}</span>`).join('');
+      const shown = statusChips(st);
+      const chips = shown.map((c) => `<span class="c ${c.tone || ''}">${esc(c.text)}</span>`).join('');
       if (chipsEl.innerHTML !== chips) chipsEl.innerHTML = chips;
       // the bounties under way
       const tl = tasks.map((t) => `<div>${keyify(t, d)}</div>`).join('');
@@ -268,7 +269,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         notice.hidden = !n.banner;
         if (n.banner) { notice.className = `hud z notice ${n.banner.kind}`; notice.innerHTML = `<span>${keyify(esc(n.banner.text), d)}${n.banner.times > 1 ? ` ×${n.banner.times}` : ''}</span>`; notice.firstChild.style.animation = 'none'; void notice.offsetWidth; notice.firstChild.style.animation = ''; }
       }
-      const th = n.toasts.map((t) => `<div class="t" style="opacity:${Math.min(1, (ui.hold.toast - t.age) / 0.6).toFixed(2)}">${keyify(esc(t.text), d)}${t.times > 1 ? ` ×${t.times}` : ''}</div>`).join('');
+      const news = n.toasts.filter((t) => t.times > 1 || !shown.some((c) => c.text === t.text));
+      const th = news.map((t) => `<div class="t" style="opacity:${Math.min(1, (ui.hold.toast - t.age) / 0.6).toFixed(2)}">${keyify(esc(t.text), d)}${t.times > 1 ? ` ×${t.times}` : ''}</div>`).join('');
       if (th !== toastsShown) { toastsShown = th; toastsEl.innerHTML = th; }
       // the red at the edges: a flash when spotted or hurt, a slow pulse while the alarm is up
       alarmOn = !!st.alarm;

@@ -129,14 +129,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .stats .warn b { color: #ff8a6a; }
 
 /* an altar's choice (mods/cards.js): cards side by side in the middle, picked by click, tap or 1/2/3 */
-.choice { top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: max-content; max-width: 94vw; padding: 14px; background: rgba(20, 22, 26, 0.88); color: #fff; z-index: 4; }
+.choice { top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: max-content; box-sizing: border-box; max-width: 96vw; max-height: 94vh; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; padding: 14px; background: rgba(20, 22, 26, 0.94); color: #fff; z-index: 4; }
 .choice .title { width: 100%; text-align: center; font-weight: 600; margin-bottom: 2px; }
 .choice button { width: 200px; min-height: 96px; padding: 10px 12px; border: 1px solid #d4a73c; border-radius: 8px; background: #2a2d33; color: #fff; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
 .choice button:hover { background: #3a3e46; }
 .choice button.skip { width: auto; min-height: 0; flex-basis: 100%; align-items: center; border-color: #666; color: #c8ccd2; }
 .choice button b { color: #ffd27a; }
 .choice button span { font-size: 13px; color: #d8dbe0; }
-@media (pointer: coarse) { .choice button { width: 44vw; min-height: 80px; } }
+@media (pointer: coarse) {
+  .choice { width: 96vw; gap: 8px; padding: 10px; }
+  .choice button { width: min(220px, calc(50% - 4px)); min-height: 80px; }
+}
 .choice[hidden] { display: none; } /* display: flex above would otherwise show the empty box */
 
 /* a panel (panel.js): the bag and later the shop, the bounties; centred over the game, which waits */
@@ -418,7 +421,8 @@ input.console-val[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; }
 /* the way of playing (modes.js, SB.2): a bar at the bottom with a button to the next one; from above, the body's
    buttons and marks are away (the hero waits) and the pointer is a pointer */
 .modebar { pointer-events: auto; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 5px; border-radius: 20px; background: rgba(18, 21, 26, 0.72); color: #eef0f2; font-size: 13px; z-index: 20; max-width: calc(100vw - 24px); }
-.modebar[hidden], body:has(.panel:not([hidden])) .modebar, body:has(#curtain.on) .modebar { display: none; }
+.modebar[hidden], body:has(.panel:not([hidden]), .choice:not([hidden]), #curtain.on) .modebar { display: none; }
+body:has(.panel:not([hidden]), .choice:not([hidden])) .z.notice:not(.alert) { display: none; }
 .modebar .go { border: 0; border-radius: 15px; padding: 6px 14px; background: #f0b43c; color: #1d1a14; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .modebar .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .modebar[data-mode="body"] .line { display: none; }
@@ -432,6 +436,14 @@ body.mode-top #view { cursor: pointer; }
   .modebar[data-mode="top"] { padding-right: 5px; }
 }
 @media (pointer: coarse) { .modebar { bottom: auto; top: 54px; } .modebar[data-mode="top"] { top: auto; bottom: 14px; } }
+/* In the overhead view the map is under the finger. Keep posts free and short notices separate. */
+@media (pointer: coarse) {
+  body.mode-top .minimap { display: none; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  body.mode-top .z.notice span { font-size: 15px; line-height: 1.25; padding: 6px 12px; }
+  body.mode-top:has(.z.notice:not([hidden])) .z.toasts { margin-top: 18px; }
+}
 /* In landscape the notice normally starts at y=50, right under the switch to the overhead view. */
 @media (pointer: coarse) and (orientation: landscape) {
   body:has(.modebar[data-mode="body"]:not([hidden])) .z.notice { margin-top: 52px; }

@@ -11,6 +11,7 @@
 //   plan: what to put; at: open ground (the line must be free) or post: a post's id; t: not before (s)
 //   fight: the hero fights what comes close to the kept thing (else he stands where he is and only things put hold it)
 import { makeScene, run } from './sim.js';
+import { activeFoe } from './react.js';
 import { nextRun } from './world.js';
 import { buyNode, nextMapOf } from './mods/grow.js';
 
@@ -30,7 +31,7 @@ export function defender(sc, plan = [], { fight = false } = {}) {
     }
     if (!fight) return {};
     const H = sc.ch.feet;
-    const near = sc.cb.foes.filter((f) => !f.dormant && f.hp > 0).map((f) => [f, Math.hypot(f.ch.feet[0] - H[0], f.ch.feet[2] - H[2])]).sort((a, b) => a[1] - b[1])[0];
+    const near = sc.cb.foes.filter(activeFoe).map((f) => [f, Math.hypot(f.ch.feet[0] - H[0], f.ch.feet[2] - H[2])]).sort((a, b) => a[1] - b[1])[0];
     if (near && near[1] < HOLD.near) {
       const f = near[0]; const d = [f.ch.feet[0] - H[0], f.ch.feet[2] - H[2]]; const l = Math.hypot(...d) || 1;
       return { move: near[1] > HOLD.reach ? [d[0] / l, d[1] / l] : [0, 0], attack: Math.floor(t * 4) % 2 === 0, camYaw: Math.atan2(d[0], d[1]) };
@@ -68,9 +69,9 @@ export function proveHold(R, spec, { phase, at, meta, plan = [], fight = false, 
 // as damage a second, and the hero), and the gold that came in and went out: the curves the growth is judged by.
 //
 //   proveNights(R, spec, { levels?: { name: spec }, nights?, strategy, secs?, tries? }) -> [{ night, map, held, tries,
-//     enemy, ours, hero: { lv, dmgMul, hpMax, power }, gold: { in, out, left }, points, tree, put, and, lost: wave, left:
+//     enemy, ours, hero: { lv, dmgMul, hpMax, power }, gold: { start, in, out, spent, left }, points, tree, put, and, lost: wave, left:
 //     what was still standing by kind }]
-//   strategy: { name, plan(spec) -> [{ t?, what, at }], tree: [node ids, first first], spend(ctx) each second }
+//   strategy: { name, plan(spec) -> [{ t?, what, at? | post? }], tree: [node ids, first first], spend(ctx) each second }
 //     spend's ctx: { sc, line, grow, gold(), t, night, spec }: upgrade, buy boons, call waves; the gold it spends is counted
 //   tries: a night lost is played again from its start (as the game does), so many times at most
 export const NIGHT = { flies: 1.3, hidden: 1.3, plated: 1, slows: 0.5, reveals: 0.3 };
@@ -94,32 +95,46 @@ export function putStrength(things) {
 }
 
 function playNight(R, spec, meta, strategy, night, secs) {
-  const sc = makeScene(R, spec, { combat: true, ...(meta ? { meta } : {}) });
+  // A failed try must not donate items or upgrades to the next try through a shared bag.
+  const sc = makeScene(R, spec, { combat: true, ...(meta ? { meta: structuredClone(meta) } : {}) });
   const L = sc.mods.find((m) => m.id === 'line'); const W = sc.mods.find((m) => m.id === 'waves'); const G = sc.mods.find((m) => m.id === 'grow');
   const purse = () => sc.world.state.wallet.gold;
   const enemy = enemyStrength(sc.cb.foes.filter((f) => String(f.wake || '').startsWith('wave-')));
   const todo = (strategy.plan?.(spec) || []).map((p) => ({ ...p })); let i = 0;
   const fight = defender(sc, [], { fight: true });
-  let gin = 0; let gout = 0; let t = 0; let lost = false; let ours = 0;
+  // A call and a purchase can happen in the same second. The net wallet change hides both.
+  const spent = { build: 0, upgrade: 0, hero: 0 };
+  const gold = { start: purse(), in: 0, out: 0, spent, early: 0, combo: 0, streak: 0 };
+  sc.world.on('earned', (e) => {
+    const n = e.gold ?? e.n ?? 0; gold.in += n;
+    if (['early', 'combo', 'streak'].includes(e.by)) gold[e.by] += n;
+  });
+  sc.world.on('held', (e) => { gold.in += e.gold || 0; });
+  sc.world.on('spent', ({ gold: n = 0, use = 'other' }) => {
+    gold.out += n;
+    spent[use] = (spent[use] || 0) + n;
+  });
+  let t = 0; let lost = false; let ours = 0;
   for (; t < secs; t += HOLD.step) {
-    const g0 = purse();
     while (i < todo.length && (todo[i].t || 0) <= t) {
-      if (!L.buildAt(todo[i].at, todo[i].what) && /还差/.test(L.events.at(-1)?.text || '')) break; // short of gold: later
+      const p = todo[i];
+      const built = p.post ? L.build(p.post, p.what) : L.buildAt(p.at, p.what);
+      if (!built && /还差/.test(L.events.at(-1)?.text || '')) break; // short of gold: later
       i++;
     }
     strategy.spend?.({ sc, line: L, grow: G, waves: W, gold: purse, t, night, spec, planned: i >= todo.length });
-    const g1 = purse(); gout += Math.max(0, g0 - g1);
     run(sc, HOLD.step, (s) => fight(t + s));
-    gin += Math.max(0, purse() - g1);
     ours = Math.max(ours, putStrength([...L.placer.things.values()]));
     if (L.readout().lost) { lost = true; break; }
     if (W.readout().held) break;
   }
   const H = sc.cb.hero; const g = G?.readout();
-  const left = {}; if (lost) for (const f of sc.cb.foes) if (!f.dormant && f.hp > 0 && String(f.wake || '').startsWith('wave-')) left[f.def.name] = (left[f.def.name] || 0) + 1;
+  const left = {}; if (lost) for (const f of sc.cb.foes) if (activeFoe(f) && String(f.wake || '').startsWith('wave-')) left[f.def.name] = (left[f.def.name] || 0) + 1;
   return { held: !!W.readout().held, lost, t, enemy, ours, left, wave: W.readout().wave, put: L.readout().put.length,
     hero: { hp: Math.round(H.hp), lv: g?.lv || 1, dmgMul: Math.round((H.dmgMul || 1) * 100) / 100, hpMax: H.hpMax, power: Math.round((H.dmgMul || 1) * H.hpMax * 10) / 10 },
-    gold: { in: gin, out: gout, left: purse() }, meta: sc.world.meta() };
+    // The line already restored the opening wallet for a retry. Keep real expenditure and
+    // the balance before the reset separate from what the next attempt starts with.
+    gold: { ...gold, left: lost ? L.next().gold : purse(), ...(lost ? { retry: purse() } : {}) }, meta: sc.world.meta() };
 }
 
 /** Night after night with a way of playing (see above): a row a night, until one is lost tries times running. */
