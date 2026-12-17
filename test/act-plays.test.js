@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { buildLevel } from '../src/act/level.js';
-import { PLAYS, BASES, AFTER, checkPlay, checkPlaysOf, playWords, nextWords } from '../src/act/plays.js';
+import { PLAYS, BASES, AFTER, checkPlay, checkGrowOf, GROW_SIDES, checkPlaysOf, playWords, nextWords } from '../src/act/plays.js';
 import { nextRun } from '../src/act/world.js';
 import { configOf } from '../src/act/config.js';
 import { MODS } from '../src/act/mods/index.js';
@@ -123,4 +123,20 @@ test('a gameplay says what comes after a run; the run won goes on to the next, h
   // what each round adds is set like anything else (config.js: the model reads it and changes it with op set)
   const h = configOf('oasis', await gameOf('oasis', load)).find((c) => c?.id === 'harder');
   assert.ok(h && h.entries[0].values.carry === 0.5 && h.entries[0].values.more === 0.25, JSON.stringify(h?.entries?.[0]?.values));
+});
+
+test('a gameplay says what keeps growing (SB.5b): the foes, ours and the hero; money with two uses at least', () => {
+  const td = PLAYS.td;
+  assert.deepEqual(checkGrowOf(td), []);
+  for (const k of Object.keys(GROW_SIDES)) assert.ok(td.grow[k].in && td.grow[k].across, `${k}: in a night and from night to night`);
+  assert.ok(td.grow.money.to.length >= 3, 'put, make better, the hero: one purse three ways (T5)');
+  const { grow, ...bare } = td;
+  assert.match(checkPlay(bare, { modes: MODES.map((m) => m.id), mods: MODS.map((m) => m.id) }).join(' '), /什么在涨/);
+  const one = { ...td, grow: { ...grow, hero: {} } };
+  assert.match(checkGrowOf(one).join(' '), /人物不涨/);
+  const stuck = { ...td, grow: { ...grow, enemy: { in: 'x' }, ours: { in: 'y' }, hero: { in: 'z' } } };
+  assert.match(checkGrowOf(stuck).join(' '), /一趟接一趟什么都不涨/);
+  const poor = { ...td, grow: { ...grow, money: { from: ['杀怪'], to: ['摆新的'] } } };
+  assert.match(checkGrowOf(poor).join(' '), /两个去处/);
+  assert.match(playWords(td), /越打越强/);
 });

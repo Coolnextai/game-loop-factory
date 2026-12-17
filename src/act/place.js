@@ -14,12 +14,16 @@
 //   - a thing in the way that is gnawed through (way: 'chew', the line's barricade) cuts no way: it is gnawed
 //   - any thing can be made better as its upgrades say (each a cost and what changes), and taken away for a
 //     share of what was paid (PLACE.refund); broken, it is gone and nothing comes back
+//   - at the top a thing may fork (SB.5b, T2 of docs/29 §2.5: the user picked it): the last upgrade is { pick: [two or
+//     more upgrades] } and one is chosen; what was chosen stays (the other way is gone for that thing)
 // Pure rules over what the caller hands in (the map, the physics, the purse, the ways): no three.js, no DOM.
 //
 // A thing that can be put (a module's data, e.g. level.line.builds):
 //   { id, name, cost, hp, foot?: m (its ground's radius; else its blocks, else PLACE.foot), way?: 'chew' | 'around' (whoever
 //     makes the game picks, as fits it; the model too when it makes one: user 12-16 "生成时随机合理即可"; else chew),
-//     upgrades?: [{ cost, name?, ...what changes (hp, shoots, fire, blocks...) }], about?, when? }
+//     upgrades?: [{ cost, name?, about?, ...what changes (hp, shoots, fire, blocks...) } | { pick: [upgrade, upgrade...] } (last)],
+//     about?, when? }
+//   what changes may reach inside one level down: shoots: { dmg: 2 } keeps the shot's reach and pace
 
 export const PLACE = {
   foot: 0.6, // m: the ground a thing takes when it says nothing
@@ -41,11 +45,31 @@ export function checkPlaceable(b, where = '') {
   if (b?.foot != null && !(b.foot > 0 && b.foot < 10)) bad.push(`${w}：占地（foot）是半径，0 到 10 米`);
   if (!WAYS.includes(b?.way)) bad.push(`${w}：挡路的方式（way）只能是 chew（被啃）或 around（绕开）`);
   if (b?.way && !b.blocks && !b.foot) bad.push(`${w}：挡路的东西要写占地（foot）或挡多大（blocks）`);
-  for (const [i, u] of (b?.upgrades || []).entries()) {
-    if (!(u?.cost > 0)) bad.push(`${w}：第 ${i + 1} 级升级要写价钱`);
-    if (u && ('id' in u || 'upgrades' in u)) bad.push(`${w}：升级不能改 id 或再写升级`);
+  const ups = b?.upgrades || [];
+  for (const [i, u] of ups.entries()) {
+    if (u?.pick) {
+      if (i !== ups.length - 1) bad.push(`${w}：分岔（pick）只能是最后一级`);
+      if (!(u.pick.length >= 2)) bad.push(`${w}：分岔要有两条以上的路`);
+      for (const [k, q] of u.pick.entries()) bad.push(...upBad(q, `${w}：第 ${i + 1} 级第 ${k + 1} 条路`));
+      continue;
+    }
+    bad.push(...upBad(u, `${w}：第 ${i + 1} 级升级`));
   }
   return bad;
+}
+const upBad = (u, w) => {
+  const bad = [];
+  if (!(u?.cost > 0)) bad.push(`${w}要写价钱`);
+  if (u && ('id' in u || 'upgrades' in u || 'pick' in u)) bad.push(`${w}不能改 id 或再写升级、分岔`);
+  if (u?.pick && !u.name) bad.push(`${w}要有名字`);
+  return bad;
+};
+
+/** A thing's numbers after an upgrade's changes: a change that is an object is laid over the old one (shoots: { dmg }). */
+export function withChange(def, change) {
+  const out = { ...def };
+  for (const [k, v] of Object.entries(change)) out[k] = v && typeof v === 'object' && !Array.isArray(v) && def[k] && typeof def[k] === 'object' ? { ...def[k], ...v } : v;
+  return out;
 }
 
 export const footOf = (def) => def.foot ?? def.blocks ?? PLACE.foot;
@@ -114,16 +138,21 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
     return { ok: true, why: [], thing: t };
   }
 
-  /** The next upgrade of a thing: { cost, name, ...changes } or null. */
+  /** The next upgrade of a thing: { cost, name, ...changes }, or a fork { pick: [...] }, or null (at the top). */
   const nextOf = (t) => t.base.upgrades?.[t.lv] || null;
+  /** The ways the next upgrade may go: [upgrade] (one, or a fork's), [] at the top. */
+  const waysOf = (t) => { const u = nextOf(t); return u ? (u.pick || [u]) : []; };
 
-  function upgrade(id) {
-    const t = things.get(id); const u = t && nextOf(t);
-    if (!u) return { ok: false, why: ['不能再升了'] };
+  /** Make a thing better; at a fork, way k (0 the first). */
+  function upgrade(id, k = 0) {
+    const t = things.get(id); const u = t && waysOf(t)[k];
+    if (!u) return { ok: false, why: [t && nextOf(t) ? '没有这条路' : '不能再升了'] };
     if (purse.gold() < u.cost) return { ok: false, why: [`升级要 ${u.cost} 金，还差 ${u.cost - purse.gold()} 金`] };
+    const fork = !!nextOf(t).pick;
     purse.spend(u.cost, `${t.base.id}+${t.lv + 1}`);
-    const { cost, ...change } = u;
-    t.def = { ...t.def, ...change, name: u.name || t.def.name };
+    const { cost, about, ...change } = u;
+    t.def = { ...withChange(t.def, change), name: u.name || t.def.name };
+    if (fork) t.way = u.name || k; // what was chosen at the top
     t.lv++; t.paid += cost;
     if (change.hp) { t.hp = Math.min(change.hp, t.hp + (change.hp - t.hpMax)); t.hpMax = change.hp; }
     return { ok: true, why: [], thing: t };
@@ -139,17 +168,17 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   /** Gone (broken): nothing comes back. */
   function drop(id) { const t = things.get(id); if (!t) return; things.delete(id); if (t.def.way === 'around' && hub) hub.unblock(id); }
 
-  /** What can be done with a thing put (a choice): [{ do, name, cost?, back? }]. */
+  /** What can be done with a thing put (a choice): [{ do, name, cost?, back?, way?, fork?, about? }]. */
   function menu(id) {
     const t = things.get(id); if (!t) return [];
-    const u = nextOf(t); const out = [];
-    if (u) out.push({ do: 'upgrade', name: `升成${u.name || t.def.name}（${t.lv + 2} 级）`, cost: u.cost });
+    const out = []; const fork = !!nextOf(t)?.pick;
+    for (const [k, u] of waysOf(t).entries()) out.push({ do: 'upgrade', way: k, fork, name: `${fork ? '分岔：' : ''}升成${u.name || t.def.name}（${t.lv + 2} 级）`, cost: u.cost, about: u.about || '' });
     out.push({ do: 'remove', name: '拆掉', back: Math.floor(t.paid * P.refund) });
     return out;
   }
 
   return {
-    things, whereFor, can, put, upgrade, remove, drop, menu, nextOf, onSpot,
+    things, whereFor, can, put, upgrade, remove, drop, menu, nextOf, waysOf, onSpot,
     get free() { return free; },
     reset() { for (const id of [...things.keys()]) drop(id); n = 0; },
   };

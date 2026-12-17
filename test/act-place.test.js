@@ -144,3 +144,22 @@ test('nothing goes on the kept thing itself, though it has no body to bump into'
   assert.match(said(L), /离水井太近/);
   assert.match(groundTargetOf(sc.mods, [0, 0, -20]).word, /离水井太近/);
 });
+
+test('at the top a thing forks (SB.5b, T2): two ways to go, one chosen, the other gone; a change reaches inside the shot', () => {
+  const purse = { g: 200, gold() { return this.g; }, spend(n) { this.g -= n; }, earn(n) { this.g += n; } };
+  const bowUp = { ...bow, upgrades: [{ cost: 20, name: '硬弓台', shoots: { dmg: 2 } }, { pick: [
+    { cost: 40, name: '连弩台', about: '射得快', shoots: { every: 0.3 } },
+    { cost: 40, name: '破甲弩台', about: '射穿甲', shoots: { dmg: 3, pierce: true } }] }] };
+  assert.deepEqual(checkPlaceable(bowUp), []);
+  assert.match(checkPlaceable({ ...bow, upgrades: [{ pick: [{ cost: 5, name: 'a' }] }, { cost: 5 }] }).join(' '), /只能是最后一级.*两条以上/);
+  const P = createPlacer({ purse, spots: [{ id: 'p1', at: [0, 0, 0] }] });
+  const t = P.put(bowUp, P.whereFor([0, 0, 0])).thing;
+  assert.ok(P.upgrade(t.id).ok);
+  assert.deepEqual(t.def.shoots, { r: 12, every: 0.8, dmg: 2 }, 'the reach and the pace stay');
+  const m = P.menu(t.id).filter((o) => o.do === 'upgrade');
+  assert.deepEqual(m.map((o) => [o.name, o.fork, o.way]), [['分岔：升成连弩台（3 级）', true, 0], ['分岔：升成破甲弩台（3 级）', true, 1]]);
+  assert.ok(P.upgrade(t.id, 1).ok);
+  assert.equal(t.way, '破甲弩台'); assert.deepEqual(t.def.shoots, { r: 12, every: 0.8, dmg: 3, pierce: true });
+  assert.deepEqual(P.menu(t.id).map((o) => o.do), ['remove'], 'the top: the other way is gone');
+  assert.equal(purse.g, 200 - 30 - 20 - 40); assert.equal(t.paid, 90);
+});

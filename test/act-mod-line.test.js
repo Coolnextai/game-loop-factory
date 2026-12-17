@@ -146,3 +146,24 @@ test('F at a post opens the choice; picking pays and puts it; too poor: said, no
   L.choose(0);
   assert.equal(sc.world.state.wallet.gold, 15); assert.deepEqual(L.readout().put, []);
 });
+
+test('resistances (SB.5b, T6): a plated foe shrugs off a bow but not a piercing one; a hidden one is not seen till revealed; a trap slows', () => {
+  const kinds = { ...KINDS, plated: { base: 'dog', name: '带甲的', hp: 3, speed: 2, notice: 0, plate: 1 }, sneak: { base: 'dog', name: '躲着的', hp: 3, speed: 2, notice: 0, hidden: true } };
+  const more = [...builds, { id: 'pierce', name: '破甲弩', cost: 30, hp: 10, shoots: { r: 14, every: 0.6, dmg: 1, pierce: true } },
+    { id: 'lamp', name: '照明灯', cost: 10, hp: 5, reveals: 10, blocks: 0.3 }, { id: 'tar', name: '沥青坑', cost: 10, hp: 5, slows: { r: 2.5, by: 0.4, secs: 1 } }];
+  const spec = (foes, posts) => { const s = yard(foes, { posts }); s.foeKinds = kinds; s.line = { ...s.line, builds: more }; return s; };
+  // plated: every bolt bounces
+  const a = scene(spec(['plated'], [{ id: 'b', at: [3, -8] }])); lineOf(a).build('b', 'bow');
+  const ta = run(a, 9);
+  assert.equal(foe(a, 'plated-0').hp, 3, 'not a scratch'); assert.ok(ta.some((x) => (x.mods || []).some((e) => e.type === 'bounced')));
+  const b = scene(spec(['plated'], [{ id: 'b', at: [3, -8] }])); lineOf(b).build('b', 'pierce');
+  run(b, 9); assert.ok(foe(b, 'plated-0').hp < 3, 'a piercing bolt goes in');
+  // hidden: the bow does not see it; a lamp by the way lights it up
+  const c = scene(spec(['sneak'], [{ id: 'b', at: [3, -8] }])); lineOf(c).build('b', 'bow');
+  run(c, 9); assert.equal(foe(c, 'sneak-0').hp, 3, 'unseen');
+  const d = scene(spec(['sneak'], [{ id: 'b', at: [3, -8] }, { id: 'l', at: [3, 0] }])); lineOf(d).build('b', 'bow'); lineOf(d).build('l', 'lamp');
+  run(d, 9); assert.ok(foe(d, 'sneak-0').hp < 3, 'revealed, shot');
+  // the trap: slower over it than without it
+  const walked = (withTar) => { const s = scene(spec(['walker'], [{ id: 't', at: [0, 5] }])); if (withTar) lineOf(s).build('t', 'tar'); const f = foe(s, 'walker-0'); run(s, 7); return f.ch.feet[2]; };
+  assert.ok(walked(true) > walked(false) + 1, `slowed: ${walked(true).toFixed(1)} vs ${walked(false).toFixed(1)}`);
+});

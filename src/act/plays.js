@@ -20,6 +20,11 @@
 //     needs: [base]                                                the pieces of the base it stands on (BASES)
 //     mods:  [modId]                                               the modules that carry it in a game
 //     fuse:  { <play or 'action'>: how they meet }                 what it is with another (docs/28 §2's last column)
+//     grow:  what keeps getting stronger, run after run (SB.5b; docs/28 §1.1, the user 12-17: "塔防的核心是不断升级的怪
+//            和武器……融合后我们的人物也可以变厉害"): every gameplay says it, or it is a skeleton with nothing to play for
+//            { enemy: { in?, across? }, ours: { in?, across? }, hero: { in?, across? },   in a run / from run to run
+//              money: { from: [where it comes from], to: [what it is spent on, two at least: the choice], keep },
+//              web: [how the systems feed one another], by: { <what>: the level data that carries it } }
 //   }
 //   a game: level.plays = [id]  (checked by level.js: every module it needs is in the game)
 // No imports of the modules: the studio's page reads the declarations without the runtime.
@@ -47,8 +52,20 @@ export const PLAYS = {
     needs: ['modes', 'nav', 'place', 'spawns', 'react'],
     mods: ['line', 'waves'],
     fuse: { action: '开打时下场补刀；开打前潜到敌人出口，偷袭守在那里的' },
+    // what keeps growing (SB.5b: the user picked T1~T8 of docs/29 §2.5); the numbers are each game's (level.grow, grow.js)
+    grow: {
+      enemy: { in: '一波比一波多、最后一波带首领', across: '一夜比一夜血厚、打人疼、来得多；第几夜起换上带甲的、会飞的、躲着的（抗性逼你换搭配）；打完几夜换一张新图，新敌人' },
+      ours: { in: '摆下的东西一级级升，到顶二选一分岔', across: '强化树里的点数让摆的东西更强；第几夜起多一样能摆的；新图上有新的' },
+      hero: { in: '人物打怪攒经验，一夜里升级，到几级学一样新本事；花钱买一时的强化', across: '强化树里的点数让人物的武器和本事更强' },
+      money: { from: ['杀怪', '守住一夜', '连杀、陷阱和人物配合', '提前叫下一波'], to: ['摆新的', '升旧的', '强化人物'], keep: '剩的钱带一部分进下一夜；每夜按守得好坏给强化点数，一直留着' },
+      web: ['陷阱减速、点着、射中的敌人人物补刀，多给钱', '杀怪的钱同一份：升塔就少了强化人物的', '带甲的塔射不动，要人物或能穿甲的分岔', '躲着的要照出来或人物走近', '守得好给的点数，强化树一半给塔一半给人物'],
+      by: { enemy: 'harder、foeKinds 的 plate / hidden / flies、harder.swap、grow.maps', ours: 'line.builds 的 upgrades（分岔 pick）、grow.tree、when', hero: 'grow.hero（经验、等级、学本事）、grow.boons', money: 'foeKinds.worth、waves.gold、grow.streak、grow.combo、grow.early、grow.points' },
+    },
   },
 };
+
+/** The sides that must grow (a gameplay's grow): what is against us, what is ours, the hero (who fights in every play). */
+export const GROW_SIDES = { enemy: '敌方', ours: '我方', hero: '人物' };
 
 /** What may come after a run (a gameplay's after.won, after.lost). */
 export const AFTER = {
@@ -73,6 +90,21 @@ export function checkPlay(p, { modes = [], mods = [] } = {}) {
   for (const [ph, m] of Object.entries(p?.modes?.phases || {})) if (!modes.includes(m)) bad.push(`${n}：${ph} 时的操作模式 ${m} 没有`);
   for (const b of p?.needs || []) if (!BASES[b]) bad.push(`${n}：没有叫 ${b} 的底座`);
   for (const m of p?.mods || []) if (!mods.includes(m)) bad.push(`${n}：没有 ${m} 这个模块`);
+  bad.push(...checkGrowOf(p, n));
+  return bad;
+}
+
+/**
+ * What is wrong with a gameplay's grow (SB.5b): none written; a side that does not grow (in a run or from run to run);
+ * nothing growing from run to run at all; money with fewer than two uses (no choice) or nowhere it comes from.
+ */
+export function checkGrowOf(p, n = p?.name || p?.id || '玩法') {
+  const g = p?.grow; const bad = [];
+  if (!g) return [`${n}：要写什么在涨（grow：敌方、我方、人物，一趟之内和一趟接一趟；钱从哪来、花在哪）`];
+  for (const [k, name] of Object.entries(GROW_SIDES)) if (!g[k]?.in && !g[k]?.across) bad.push(`${n}：${name}不涨（grow.${k} 写一趟之内 in 或一趟接一趟 across）`);
+  if (!Object.keys(GROW_SIDES).some((k) => g[k]?.across)) bad.push(`${n}：一趟接一趟什么都不涨（至少一边写 across）`);
+  if (!(g.money?.from?.length)) bad.push(`${n}：钱从哪来（grow.money.from）`);
+  if (!(g.money?.to?.length >= 2)) bad.push(`${n}：钱至少要有两个去处，才有取舍（grow.money.to）`);
   return bad;
 }
 
@@ -94,7 +126,8 @@ export function checkPlaysOf(ids = [], used = null) {
 export function playWords(p) {
   return `${p.name}：${p.about}。赢：${p.goal.win}；输：${p.goal.lose}。一趟：${p.loop.run}；长线：${p.loop.long}。`
     + `赢了以后：${AFTER[p.after.won.go]}；输了：${p.after.lost.say || AFTER[p.after.lost.go]}。`
-    + `底座：${p.needs.map((b) => BASES[b].name).join('、')}。和动作冒险：${p.fuse.action || '—'}。`;
+    + `底座：${p.needs.map((b) => BASES[b].name).join('、')}。和动作冒险：${p.fuse.action || '—'}。`
+    + (p.grow ? `越打越强：敌方 ${[p.grow.enemy?.in, p.grow.enemy?.across].filter(Boolean).join('；')}；我方 ${[p.grow.ours?.in, p.grow.ours?.across].filter(Boolean).join('；')}；人物 ${[p.grow.hero?.in, p.grow.hero?.across].filter(Boolean).join('；')}。钱从${p.grow.money.from.join('、')}来，花在${p.grow.money.to.join('、')}。` : '');
 }
 
 const runName = (p, n) => `第 ${n} ${p.loop.unit || '趟'}`;

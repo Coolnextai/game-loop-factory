@@ -26,6 +26,9 @@ export const PROPS = {
   bombOnly: { name: '只有炸得开', about: '刀砍不动的墙或门，炸药一炸就开' },
   flies: { name: '会飞', about: '从地上挡路的东西上面过去' },
   shield: { name: '带盾', about: '正面挡住打来的和射来的；重击、挑、钩索能掀开' },
+  // the foes' resistances (SB.5b, T6 of docs/29 §2.5: the user picked it): each asks for another answer
+  plated: { name: '带甲', about: '摆下的东西射它，每一下少掉它的甲（kind 的 plate）；能穿甲的（shoots.pierce）和人物的刀不受影响' },
+  hidden: { name: '躲着', about: '摆下的东西看不见它，除非旁边有能照出来的（reveals 几米）或者人物走到跟前' },
 };
 
 export const STIMULI = {
@@ -80,6 +83,8 @@ export function propsOfFoe(f) {
   if (d.seeks === 'fire') out.add('seeksFire');
   if (d.flies) out.add('flies');
   if (d.shield) out.add('shield');
+  if (d.plate) out.add('plated');
+  if (d.hidden) out.add('hidden');
   for (const p of d.notProps || []) out.delete(p);
   return out;
 }

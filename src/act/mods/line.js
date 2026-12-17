@@ -12,7 +12,11 @@
 //   - any thing put with fire is a fire (react.js, SB.1): the reaction table burns what fears fire near it and
 //     draws what seeks fire from farther off (a moth to a flame: one that seeks and fears it comes and burns);
 //     nothing here says what a fire does
-//   - a foe that flies (its property) goes over what blocks
+//   - a foe that flies (its property) goes over what blocks, and what shoots only along the ground (shoots.ground) misses it
+//   - a foe that is plated (its plate) loses that much of each shot from a thing put, unless the shot pierces
+//     (shoots.pierce); one shot no harder than the plate bounces off. The hero's blows are not stopped by it (SB.5b, T6)
+//   - a foe that is hidden is not seen by a thing put, unless one that reveals (reveals: m) stands that close, or the
+//     hero is within LINE.see of it
 //   - any foe that grows grows as it goes; one that bursts breaks on the first thing it runs into (the kept
 //     thing, a thing put, the hero) and hits it as hard as it is big
 //   - any foe with worth pays it when the hero or a thing put brings it down (not when it bursts itself)
@@ -20,7 +24,8 @@
 //   - things are put, made better and taken away by place.js (SB.4): on the posts, or anywhere when the line
 //     says free; one that is walked round (way: 'around') may not cut a lane from its start to the kept thing
 //   level.line: { guard: { name, at: [x, z], hp, r?, parts? }, lanes: [{ id, name?, path: [[x, z], ...] }],
-//                 builds: [{ id, name, cost, hp, parts?, shoots?: { r, every, dmg }, fire?: { r, dps, lure? }, blocks?: r,
+//                 builds: [{ id, name, cost, hp, parts?, shoots?: { r, every, dmg, pierce?, ground?, knock? }, fire?: { r, dps, lure? },
+//                            blocks?: r, slows?: { r, by: share of speed, secs }, reveals?: r,
 //                            way?, foot?, upgrades?: [{ cost, name?, ...changes }] }  (place.js)],
 //                 free?: things go anywhere too (snapped), lose?: text }
 //   { kind: 'post', id, at, name? }   a place to put a thing on: F there picks what (the game waits)
@@ -29,9 +34,9 @@ import { test as holds } from '../rules.js';
 import { createReact } from '../react.js';
 import { createPlacer, checkPlaceable, PLACE } from '../place.js';
 
-export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, growMax: 2.2, burstR: 1.2, lose: '守的东西没了。这一夜重来' };
+export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, growMax: 2.2, burstR: 1.2, see: 6, lose: '守的东西没了。这一夜重来' };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
-const PROPS = ['shoots', 'fire', 'blocks'];
+const PROPS = ['shoots', 'fire', 'blocks', 'slows'];
 
 /** What is wrong with a level's line: [] when nothing (level.js build, the studio's check). */
 export function checkLine(line, posts = []) {
@@ -41,7 +46,7 @@ export function checkLine(line, posts = []) {
   for (const l of line.lanes || []) if (!(l.path?.length >= 1)) bad.push(`路 ${l.id} 要写经过哪些点`);
   for (const b of line.builds || []) {
     bad.push(...checkPlaceable(b, '能摆的东西 '));
-    if (!PROPS.some((k) => b[k])) bad.push(`${b.name || b.id}：会射（shoots）、带火（fire）、挡路（blocks）至少要有一样`);
+    if (!PROPS.some((k) => b[k])) bad.push(`${b.name || b.id}：会射（shoots）、带火（fire）、挡路（blocks）、减速（slows）至少要有一样`);
   }
   if ((line.builds || []).length && !posts.length && !line.free) bad.push('有能摆的东西，但没有布防位（kind: post），也没写随处能摆（free）');
   return bad;
@@ -60,7 +65,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const posts = level.spots.filter((s) => s.kind === 'post');
   const events = [];
   const gold0 = world ? world.state.wallet.gold : 0;
-  let lost = null; let picking = null; // the place whose choice is open ({ place } or { thing })
+  let lost = null; let picking = null; let clock = 0; // the place whose choice is open ({ place } or { thing })
   const C = combat;
   const up = (f) => !f.dormant && f.hp > 0 && f.act?.kind !== 'down';
   // what is put, and where (place.js): the posts, and anywhere when the line is free; the lanes are the ways kept open
@@ -103,7 +108,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       const fire = react.lure(f, 'fire');
       if (fire) {
         const to = [fire.at[0] - feet[0], fire.at[2] - feet[2]];
-        return hyp(...to) < 0.8 ? { move: [0, 0], face: Math.atan2(to[0], to[1]) } : go(to, { speedCap: f.def.speed });
+        return hyp(...to) < 0.8 ? { move: [0, 0], face: Math.atan2(to[0], to[1]) } : go(to, { speedCap: speedOf(f) });
       }
     }
     // the hero close: a fight, as any foe fights (null: combat.js goes on as usual)
@@ -118,8 +123,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     const path = f.lane.path;
     while (f.li < path.length && hyp(path[f.li][0] - feet[0], path[f.li][1] - feet[2]) < 1.2) f.li++;
     const to = f.li < path.length ? [path[f.li][0] - feet[0], path[f.li][1] - feet[2]] : toG;
-    return go(to, { speedCap: f.def.speed });
+    return go(to, { speedCap: speedOf(f) });
   }
+  // slowed by a thing put (slows: { r, by, secs }, T7): the share of its speed, for as long as it lasts
+  const speedOf = (f) => f.def.speed * (f.slowT > 0 ? (f.slowBy ?? 1) : 1);
 
   const hurtThing = (t, dmg, by) => {
     t.hp = Math.max(0, t.hp - dmg); t.hitT = 0.2;
@@ -134,6 +141,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   }
 
   function stepWalker(f, dt) {
+    if (f.slowT > 0) { f.slowT -= dt; if (f.slowT <= 0) f.slowBy = 1; }
     if (!up(f)) return;
     const feet = f.ch.feet;
     // it grows as it goes
@@ -166,19 +174,29 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     } else f.gnawT = 0;
   }
 
+  // what a thing put can see and hit (T6): not one hidden (unless revealed), not one that flies from the ground
+  const near = (a, f, r) => hyp(f.ch.feet[0] - a[0], f.ch.feet[2] - a[2]) < r;
+  const seen = (f) => !react.has(f, 'hidden') || (C.hero.hp > 0 && near(C.hero.ch.feet, f, N.see)) || put().some((o) => o.def.reveals && near(o.at, f, o.def.reveals));
+  const canHit = (D, f) => seen(f) && !(D.shoots?.ground && react.has(f, 'flies'));
+  /** How hard a shot lands on a foe (T6): a plated one loses its plate of each, unless the shot pierces. */
+  const shotDmg = (S, f) => (react.has(f, 'plated') && !S.pierce ? Math.max(0, S.dmg - (f.def.plate || 0)) : S.dmg);
+
   function stepBuild(b, dt) {
     b.hitT = Math.max(0, b.hitT - dt); b.shotT = Math.max(0, (b.shotT || 0) - dt);
     const D = b.def;
+    if (D.slows) for (const f of walkers) if (up(f) && !react.has(f, 'flies') && near(b.at, f, D.slows.r)) { f.slowT = D.slows.secs ?? 1; f.slowBy = Math.min(f.slowBy ?? 1, D.slows.by); f.touched = { by: b.id, t: clock }; }
     if (D.shoots) {
       b.cool -= dt;
       if (b.cool <= 0) {
-        const t = C.foes.filter((f) => up(f) && hyp(f.ch.feet[0] - b.at[0], f.ch.feet[2] - b.at[2]) < D.shoots.r)
+        const t = C.foes.filter((f) => up(f) && canHit(D, f) && hyp(f.ch.feet[0] - b.at[0], f.ch.feet[2] - b.at[2]) < D.shoots.r)
           .sort((p, q) => hyp(p.ch.feet[0] - b.at[0], p.ch.feet[2] - b.at[2]) - hyp(q.ch.feet[0] - b.at[0], q.ch.feet[2] - b.at[2]))[0];
         if (t) {
           b.cool = D.shoots.every; b.aim = Math.atan2(t.ch.feet[0] - b.at[0], t.ch.feet[2] - b.at[2]);
           b.shot = [...t.ch.feet]; b.shotT = 0.15;
-          const res = C.strike(t.id, { dmg: D.shoots.dmg, knock: 2, poise: 1 }, [b.at[0], b.at[1] + 1, b.at[2]], b.id);
-          events.push({ type: 'shot', by: b.id, to: t.id, res });
+          const dmg = shotDmg(D.shoots, t);
+          t.touched = { by: b.id, t: clock };
+          if (dmg <= 0) events.push({ type: 'bounced', by: b.id, to: t.id, text: '' }); // the plate held (T6)
+          else { const res = C.strike(t.id, { dmg, knock: D.shoots.knock ?? 2, poise: 1 }, [b.at[0], b.at[1] + 1, b.at[2]], b.id); events.push({ type: 'shot', by: b.id, to: t.id, dmg, res }); }
         }
       }
     }
@@ -215,6 +233,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     step(dt, intent = {}) {
       events.length = 0;
       if (lost) return;
+      clock += dt;
       guard.hitT = Math.max(0, guard.hitT - dt);
       // pay for what the hero or a thing put brought down
       for (const f of C.foes) {
@@ -257,7 +276,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (picking.thing) {
         const t = picking.thing;
         return { title: `${t.def.name}（${t.lv + 1} 级，血 ${Math.ceil(t.hp)}/${t.hpMax}）：做什么（有 ${wallet()} 金）`,
-          options: placer.menu(t.id).map((o) => ({ name: o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　退 ${o.back} 金`, text: o.do === 'upgrade' ? (placer.nextOf(t).about || '') : '' })), skip: '先不动' };
+          options: placer.menu(t.id).map((o) => ({ name: o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　退 ${o.back} 金`, text: o.do === 'upgrade' ? `${o.fork ? '选了就定了，另一条路不能再走。' : ''}${o.about}` : '' })), skip: '先不动' };
       }
       return { title: `${picking.place.name}：摆什么（有 ${wallet()} 金）`, options: offer().map((b) => ({ name: `${b.name}　${b.cost} 金`, text: b.about || '' })), skip: '先不摆' };
     },
@@ -266,9 +285,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (pk.thing) {
         const t = pk.thing; const o = placer.menu(t.id)[i]; if (!o) return;
         if (o.do === 'upgrade') {
-          const r = placer.upgrade(t.id);
+          const r = placer.upgrade(t.id, o.way || 0);
           if (!r.ok) { events.push({ type: 'poor', text: r.why[0] }); return; }
-          lightUp(t); events.push({ type: 'upgraded', id: t.id, text: `${t.def.name}升到 ${t.lv + 1} 级` });
+          lightUp(t); events.push({ type: 'upgraded', id: t.id, lv: t.lv, way: o.fork ? t.way : null, text: `${t.def.name}升到 ${t.lv + 1} 级` });
         } else { t.fire?.off(); const back = placer.remove(t.id); events.push({ type: 'removed', id: t.id, text: `拆了${t.def.name}，退回 ${back} 金` }); }
         return;
       }
@@ -280,7 +299,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     /** Put a thing on a piece of ground at once (free lines): the thing, or null (what was wrong is in events). */
     buildAt(at, buildId) { const b = builds.get(buildId); const place = placer.whereFor(at, 0); return b && place ? putAt(place, b) : null; },
     /** Make a thing better, take it away (the tests, the headless player). */
-    upgrade(id) { const t = placer.things.get(id); if (!t) return false; picking = { thing: t }; this.choose(placer.menu(id).findIndex((o) => o.do === 'upgrade')); return true; },
+    upgrade(id, way = 0) { const t = placer.things.get(id); if (!t) return false; const i = placer.menu(id).findIndex((o) => o.do === 'upgrade' && (o.way || 0) === way); if (i < 0) return false; const lv = t.lv; picking = { thing: t }; this.choose(i); return t.lv > lv; },
     remove(id) { const t = placer.things.get(id); if (!t) return false; picking = { thing: t }; this.choose(placer.menu(id).findIndex((o) => o.do === 'remove')); return true; },
     placer,
     reach() { const p = nearPost(); return p ? hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) : Infinity; },
@@ -294,7 +313,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       for (const t of put()) out.push({ id: t.id, type: 'parts', at: t.at, parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire, shot: t.shotT > 0 ? t.shot : null });
       return out;
     },
-    readout() { return { guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.base.id, lv: b.lv, hp: b.hp, at: b.at })), lost: !!lost, picking: picking ? (picking.thing?.id || picking.place.spot || 'ground') : null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
+    readout() { return { guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.base.id, lv: b.lv, way: b.way ?? null, hp: b.hp, at: b.at })), lost: !!lost, picking: picking ? (picking.thing?.id || picking.place.spot || 'ground') : null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
     text() { return lost ? '' : `${guard.name}：${Math.ceil(guard.hp)}/${guard.hpMax}`; },
     // the thing kept, on the player's status line: red when it is near out
     chips() { return lost ? [] : [{ id: 'guard', text: `${guard.name} ${Math.ceil(guard.hp)}/${guard.hpMax}`, tone: guard.hp < guard.hpMax * 0.35 ? 'alert' : guard.hp < guard.hpMax * 0.7 ? 'warn' : null }]; },
@@ -307,6 +326,7 @@ const DEFAULT_PUT = {
   shoots: [{ shape: 'box', size: [0.8, 1.4, 0.8], at: [0, 0.7, 0], color: '#7a5a3a' }, { shape: 'box', size: [0.2, 0.2, 1.1], at: [0, 1.55, 0], color: '#3a2c22', role: 'aim' }],
   fire: [{ shape: 'cyl', size: [0.9, 0.7], at: [0, 0.35, 0], color: '#4a4440' }, { shape: 'cone', size: [0.6, 0.8], at: [0, 1.1, 0], color: '#ff8a2a', role: 'flame' }],
   blocks: [{ shape: 'box', size: [2.6, 1.1, 0.25], at: [0, 0.55, 0], color: '#8a6a44' }],
+  slows: [{ shape: 'cyl', size: [1.8, 0.08], at: [0, 0.04, 0], color: '#5b4a3a' }, { shape: 'box', size: [1.4, 0.1, 0.1], at: [0, 0.12, 0], color: '#2b2b2b' }],
 };
 
 export const MOD = {
