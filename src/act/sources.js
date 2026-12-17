@@ -7,7 +7,8 @@
 //                  something; the design picks, for each class of thing, the ways it comes by and says why.
 //   sourcesOf(levels)       every item the levels hand out, and how: { item: [{ way, where, random }] }. Read
 //                  from the data alone, by what each thing is (a chest's drops or its loot table, a foe's loot
-//                  table or what it is caught as, a shop's stock, a quest's reward, the start), never by name.
+//                  table or what it is caught as, a shop's stock, a quest's reward, a level the hero reaches (grow), the
+//                  start), never by name.
 //   neededOf(levels)        the items something in the levels needs to open the way: a quest whose reward opens
 //                  something (sets a flag) and that wants the item in hand; a wall only powder breaks; what opens the
 //                  lock of a chest that holds a needed thing. Read the same way, by what the pieces are. (A cask's
@@ -57,6 +58,7 @@ export function sourcesOf(levels) {
     for (const b of spec.start?.bag || []) add(out, b.item, { way: 'start', where: id, random: false });
     for (const v of Object.values(spec.start?.equip || {})) add(out, v, { way: 'start', where: id, random: false });
     for (const q of spec.quests || []) for (const r of q.reward || []) if (r.give) add(out, r.give, { way: 'reward', where: `${id} ${q.name || q.id}`, random: false });
+    for (const l of spec.grow?.hero?.learn || []) if (l.give) add(out, l.give, { way: 'reward', where: `${id} 人物升到 ${l.at} 级`, random: false }); // learnt at a level (mods/grow.js, SB.5b T3)
     for (const p of spec.pieces || []) {
       const at = `${id} ${p.name || p.id || p.kind}`;
       if (p.kind === 'chest') {

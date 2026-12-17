@@ -1,0 +1,1811 @@
+{
+ "name": "oasis2",
+ "title": "沙泉守卫·盐湖",
+ "about": "盐湖边一口盐井：三条路一起来，天上有沙鹫（会飞，地上的东西挡不住，重弩打不着它），沙里有沙行者（躲着，照明灯照着或人物走近才看得见），铁甲沙匪成群。最后一波是鹫王。",
+ "plays": [
+  "td"
+ ],
+ "spawn": [
+  0,
+  0,
+  -22
+ ],
+ "spawnYaw": 0,
+ "spawnGround": true,
+ "killY": -20,
+ "theme": {
+  "sky": "#e7dccb",
+  "tint": "#f2ece0",
+  "colors": {
+   "grass": "#e9e2d2",
+   "low": "#ddd2bd",
+   "sand": "#f0eadc",
+   "rock": "#9a8a72",
+   "path": "#cfc3a8"
+  }
+ },
+ "start": {
+  "gold": 90,
+  "equip": {
+   "weapon": "scimitar"
+  }
+ },
+ "items": [
+  {
+   "id": "scimitar",
+   "name": "守泉弯刀",
+   "kind": "gear",
+   "slot": "weapon",
+   "value": 20,
+   "fight": {
+    "weapon": "cutlass"
+   }
+  },
+  {
+   "id": "thunder-charm",
+   "name": "雷符（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "power": "thunder"
+  }
+ ],
+ "bodies": {
+  "scorpion": {
+   "name": "沙蝎",
+   "frame": "made",
+   "move": "scuttle",
+   "collider": {
+    "radius": 0.5,
+    "height": 0.8,
+    "crouch": 0.8
+   },
+   "parts": [
+    {
+     "shape": "box",
+     "size": [
+      1,
+      0.35,
+      0.75
+     ],
+     "at": [
+      0,
+      0.45,
+      0
+     ],
+     "color": "#b07a3c"
+    },
+    {
+     "shape": "box",
+     "size": [
+      1.25,
+      0.28,
+      0.95
+     ],
+     "at": [
+      0,
+      0.72,
+      -0.08
+     ],
+     "color": "#c98f4a"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.28,
+      0.22,
+      0.4
+     ],
+     "at": [
+      0.48,
+      0.46,
+      0.5
+     ],
+     "color": "#8a5a2a"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.28,
+      0.22,
+      0.4
+     ],
+     "at": [
+      -0.48,
+      0.46,
+      0.5
+     ],
+     "color": "#8a5a2a"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.06,
+      0.2
+     ],
+     "at": [
+      0.15,
+      0.72,
+      0.38
+     ],
+     "color": "#1b2027"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.06,
+      0.2
+     ],
+     "at": [
+      -0.15,
+      0.72,
+      0.38
+     ],
+     "color": "#1b2027"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      0.45,
+      0.42,
+      -0.25
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      0.45,
+      0.42,
+      0
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      0.45,
+      0.42,
+      0.25
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      -0.45,
+      0.42,
+      -0.25
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      -55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      -0.45,
+      0.42,
+      0
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      -55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.07,
+      0.55
+     ],
+     "at": [
+      -0.45,
+      0.42,
+      0.25
+     ],
+     "color": "#7a4f24",
+     "turn": [
+      0,
+      0,
+      -55
+     ],
+     "off": [
+      0,
+      -0.27,
+      0
+     ],
+     "role": "leg"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.12,
+      0.6
+     ],
+     "at": [
+      0,
+      0.85,
+      -0.5
+     ],
+     "color": "#a06a32",
+     "turn": [
+      -40,
+      0,
+      0
+     ]
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.1,
+      0.5
+     ],
+     "at": [
+      0,
+      1.2,
+      -0.35
+     ],
+     "color": "#a06a32",
+     "turn": [
+      30,
+      0,
+      0
+     ]
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.12,
+      0.28
+     ],
+     "at": [
+      0,
+      1.35,
+      -0.12
+     ],
+     "color": "#3a2412",
+     "turn": [
+      150,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "vulture": {
+   "name": "沙鹫",
+   "frame": "made",
+   "move": "fly",
+   "hover": 2.2,
+   "collider": {
+    "radius": 0.45,
+    "height": 0.8,
+    "crouch": 0.8
+   },
+   "parts": [
+    {
+     "shape": "cyl",
+     "size": [
+      0.28,
+      0.8
+     ],
+     "at": [
+      0,
+      0.4,
+      0
+     ],
+     "color": "#5a4634",
+     "turn": [
+      90,
+      0,
+      0
+     ]
+    },
+    {
+     "shape": "ball",
+     "size": [
+      0.2
+     ],
+     "at": [
+      0,
+      0.5,
+      0.45
+     ],
+     "color": "#d9c3a5"
+    },
+    {
+     "shape": "cone",
+     "size": [
+      0.07,
+      0.22
+     ],
+     "at": [
+      0,
+      0.48,
+      0.62
+     ],
+     "color": "#e0a33a",
+     "turn": [
+      90,
+      0,
+      0
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      1.1,
+      0.04,
+      0.5
+     ],
+     "at": [
+      0.1,
+      0.45,
+      0
+     ],
+     "color": "#4a3a2a",
+     "off": [
+      0.55,
+      0,
+      0
+     ],
+     "role": "wing"
+    },
+    {
+     "shape": "box",
+     "size": [
+      1.1,
+      0.04,
+      0.5
+     ],
+     "at": [
+      -0.1,
+      0.45,
+      0
+     ],
+     "color": "#4a3a2a",
+     "off": [
+      -0.55,
+      0,
+      0
+     ],
+     "role": "wing"
+    }
+   ]
+  }
+ },
+ "foeKinds": {
+  "scorpion": {
+   "base": "dog",
+   "name": "沙蝎",
+   "body": "scorpion",
+   "hp": 4,
+   "speed": 3,
+   "notice": 0,
+   "gnaw": 1,
+   "worth": 6,
+   "look": {
+    "color": "#b07a3c"
+   },
+   "attacks": [
+    {
+     "dmg": 1,
+     "knock": 2,
+     "poise": 1,
+     "windup": 0.35,
+     "active": 0.1,
+     "recover": 0.5,
+     "lunge": 2.4,
+     "reach": 1.3,
+     "arc": 90,
+     "swing": "r2l",
+     "anim": "Sword_Regular_A"
+    }
+   ]
+  },
+  "raider": {
+   "base": "skirmisher",
+   "name": "沙匪",
+   "hp": 6,
+   "notice": 0,
+   "gnaw": 1.5,
+   "worth": 10,
+   "threat": 2,
+   "look": {
+    "color": "#8a4b2a"
+   }
+  },
+  "ironraider": {
+   "base": "skirmisher",
+   "name": "铁甲沙匪",
+   "hp": 8,
+   "notice": 0,
+   "gnaw": 2,
+   "worth": 16,
+   "threat": 2,
+   "look": {
+    "color": "#5a5f66"
+   },
+   "plate": 1
+  },
+  "vulture": {
+   "base": "dog",
+   "name": "沙鹫",
+   "body": "vulture",
+   "hp": 4,
+   "speed": 4,
+   "notice": 0,
+   "flies": true,
+   "gnaw": 1,
+   "worth": 8,
+   "look": {
+    "color": "#5a4634"
+   },
+   "attacks": [
+    {
+     "dmg": 1,
+     "knock": 1,
+     "poise": 1,
+     "windup": 0.35,
+     "active": 0.1,
+     "recover": 0.6,
+     "lunge": 2.2,
+     "reach": 1.4,
+     "arc": 90,
+     "swing": "r2l",
+     "anim": "Sword_Regular_A"
+    }
+   ]
+  },
+  "stalker": {
+   "base": "skirmisher",
+   "name": "沙行者",
+   "hp": 7,
+   "notice": 0,
+   "hidden": true,
+   "gnaw": 2,
+   "worth": 14,
+   "threat": 2,
+   "look": {
+    "color": "#d8cdb4"
+   }
+  },
+  "vultureking": {
+   "base": "dog",
+   "name": "鹫王",
+   "body": "vulture",
+   "hp": 40,
+   "speed": 2.4,
+   "scale": 1.8,
+   "notice": 0,
+   "flies": true,
+   "gnaw": 4,
+   "worth": 50,
+   "boss": true,
+   "look": {
+    "color": "#3a2c20"
+   },
+   "attacks": [
+    {
+     "dmg": 3,
+     "knock": 6,
+     "poise": 3,
+     "windup": 0.7,
+     "active": 0.15,
+     "recover": 0.9,
+     "lunge": 2,
+     "reach": 2.4,
+     "arc": 120,
+     "swing": "down",
+     "anim": "Sword_Attack"
+    }
+   ],
+   "rage": {
+    "at": 0.5,
+    "text": "鹫王发怒了：飞得更快",
+    "speed": 3.4,
+    "cooldown": [
+     0.6,
+     1.1
+    ]
+   }
+  }
+ },
+ "line": {
+  "guard": {
+   "name": "盐井",
+   "at": [
+    0,
+    -32
+   ],
+   "hp": 30,
+   "r": 2.5,
+   "parts": [
+    {
+     "shape": "cyl",
+     "size": [
+      3,
+      0.5
+     ],
+     "at": [
+      0,
+      0.25,
+      0
+     ],
+     "color": "#a8865a"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      2.4,
+      0.52
+     ],
+     "at": [
+      0,
+      0.27,
+      0
+     ],
+     "color": "#3f8fb0"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.25,
+      2.2
+     ],
+     "at": [
+      1.2,
+      1.1,
+      0
+     ],
+     "color": "#6b4a2a"
+    },
+    {
+     "shape": "cyl",
+     "size": [
+      0.25,
+      2.2
+     ],
+     "at": [
+      -1.2,
+      1.1,
+      0
+     ],
+     "color": "#6b4a2a"
+    },
+    {
+     "shape": "box",
+     "size": [
+      2.8,
+      0.2,
+      0.3
+     ],
+     "at": [
+      0,
+      2.2,
+      0
+     ],
+     "color": "#6b4a2a"
+    }
+   ]
+  },
+  "free": true,
+  "lanes": [
+   {
+    "id": "east",
+    "name": "东盐滩",
+    "path": [
+     [
+      -34,
+      46
+     ],
+     [
+      -22,
+      14
+     ],
+     [
+      -7,
+      -8
+     ],
+     [
+      -3,
+      -28
+     ]
+    ]
+   },
+   {
+    "id": "north",
+    "name": "中间的干河",
+    "path": [
+     [
+      0,
+      62
+     ],
+     [
+      0,
+      34
+     ],
+     [
+      0,
+      6
+     ],
+     [
+      0,
+      -28
+     ]
+    ]
+   },
+   {
+    "id": "west",
+    "name": "西盐滩",
+    "path": [
+     [
+      34,
+      46
+     ],
+     [
+      22,
+      14
+     ],
+     [
+      7,
+      -8
+     ],
+     [
+      3,
+      -28
+     ]
+    ]
+   }
+  ],
+  "builds": [
+   {
+    "id": "tower",
+    "name": "弩塔",
+    "about": "自己射范围里最近的东西；蝎王的硬壳正面射不进，摆在沙沟旁射它侧面。升两级到顶要挑：连弩还是破甲",
+    "cost": 30,
+    "hp": 12,
+    "shoots": {
+     "r": 15,
+     "every": 1,
+     "dmg": 1
+    },
+    "parts": [
+     {
+      "shape": "box",
+      "size": [
+       0.9,
+       1.2,
+       0.9
+      ],
+      "at": [
+       0,
+       0.6,
+       0
+      ],
+      "color": "#6b4f33"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1.3,
+       0.12,
+       1.3
+      ],
+      "at": [
+       0,
+       1.26,
+       0
+      ],
+      "color": "#7d5d3c"
+     },
+     {
+      "shape": "box",
+      "size": [
+       0.16,
+       0.16,
+       1
+      ],
+      "at": [
+       0,
+       1.5,
+       0
+      ],
+      "color": "#3a2a1c",
+      "role": "aim"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1.1,
+       0.08,
+       0.08
+      ],
+      "at": [
+       0,
+       1.5,
+       0
+      ],
+      "color": "#2b2b2b",
+      "off": [
+       0,
+       0,
+       0.42
+      ],
+      "role": "aim"
+     }
+    ],
+    "upgrades": [
+     {
+      "cost": 25,
+      "name": "硬弩塔",
+      "shoots": {
+       "dmg": 1.5
+      }
+     },
+     {
+      "pick": [
+       {
+        "cost": 40,
+        "name": "连弩塔",
+        "about": "射得快一倍，打成群的沙蝎",
+        "shoots": {
+         "every": 0.5
+        }
+       },
+       {
+        "cost": 40,
+        "name": "破甲弩塔",
+        "about": "箭射穿铁甲，一下更重，打铁甲沙匪",
+        "shoots": {
+         "dmg": 2,
+         "pierce": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "ballista",
+    "name": "重弩",
+    "about": "射得远、一下打得重，能射穿铁甲；只能平着射，打不着会飞的沙鹫",
+    "cost": 45,
+    "hp": 14,
+    "shoots": {
+     "r": 19,
+     "every": 1.8,
+     "dmg": 3,
+     "ground": true,
+     "pierce": true
+    },
+    "parts": [
+     {
+      "shape": "box",
+      "size": [
+       1.2,
+       0.8,
+       1.2
+      ],
+      "at": [
+       0,
+       0.4,
+       0
+      ],
+      "color": "#4f3b26"
+     },
+     {
+      "shape": "box",
+      "size": [
+       0.22,
+       0.22,
+       1.6
+      ],
+      "at": [
+       0,
+       1.05,
+       0
+      ],
+      "color": "#2e2116",
+      "role": "aim"
+     },
+     {
+      "shape": "box",
+      "size": [
+       1.8,
+       0.1,
+       0.1
+      ],
+      "at": [
+       0,
+       1.05,
+       0
+      ],
+      "color": "#222222",
+      "off": [
+       0,
+       0,
+       0.6
+      ],
+      "role": "aim"
+     }
+    ]
+   },
+   {
+    "id": "sandbag",
+    "name": "沙袋墙",
+    "about": "挡路：冲过来的得绕开它走，路被拉长，弩塔多射几下；不能把沙沟整个堵死",
+    "cost": 10,
+    "hp": 20,
+    "blocks": 1.6,
+    "foot": 1.6,
+    "way": "around",
+    "parts": [
+     {
+      "shape": "box",
+      "size": [
+       3,
+       0.45,
+       0.9
+      ],
+      "at": [
+       0,
+       0.23,
+       0
+      ],
+      "color": "#c9a56a"
+     },
+     {
+      "shape": "box",
+      "size": [
+       2.6,
+       0.45,
+       0.85
+      ],
+      "at": [
+       0,
+       0.68,
+       0
+      ],
+      "color": "#bf9a5e"
+     },
+     {
+      "shape": "box",
+      "size": [
+       2.1,
+       0.4,
+       0.8
+      ],
+      "at": [
+       0,
+       1.1,
+       0
+      ],
+      "color": "#c9a56a"
+     }
+    ],
+    "upgrades": [
+     {
+      "cost": 15,
+      "name": "石墙",
+      "hp": 40
+     }
+    ]
+   },
+   {
+    "id": "oil",
+    "name": "火油罐",
+    "about": "烧旁边的东西，挨着沙沟摆；会被啃坏",
+    "cost": 20,
+    "hp": 8,
+    "fire": {
+     "r": 4,
+     "dps": 1.5
+    },
+    "parts": [
+     {
+      "shape": "cyl",
+      "size": [
+       0.8,
+       1
+      ],
+      "at": [
+       0,
+       0.5,
+       0
+      ],
+      "color": "#5a3a22"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       0.5,
+       0.8
+      ],
+      "at": [
+       0,
+       1.35,
+       0
+      ],
+      "color": "#ff8a2a",
+      "role": "flame"
+     }
+    ]
+   },
+   {
+    "id": "tar",
+    "name": "沥青坑",
+    "about": "踩进去的走得慢一半（会飞的不受），弩塔多射几下；人物在旁边补刀多给钱",
+    "cost": 15,
+    "hp": 10,
+    "slows": {
+     "r": 3,
+     "by": 0.5,
+     "secs": 1.5
+    },
+    "parts": [
+     {
+      "shape": "cyl",
+      "size": [
+       2.6,
+       0.08
+      ],
+      "at": [
+       0,
+       0.04,
+       0
+      ],
+      "color": "#2a221c"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       1.6,
+       0.1
+      ],
+      "at": [
+       0.4,
+       0.06,
+       0.3
+      ],
+      "color": "#15110e"
+     }
+    ]
+   },
+   {
+    "id": "lamp",
+    "name": "照明灯",
+    "about": "照着旁边，躲在沙里的沙行者被照出来，弩塔才射得着",
+    "cost": 20,
+    "hp": 8,
+    "reveals": 9,
+    "parts": [
+     {
+      "shape": "cyl",
+      "size": [
+       0.12,
+       2.4
+      ],
+      "at": [
+       0,
+       1.2,
+       0
+      ],
+      "color": "#4a3a2a"
+     },
+     {
+      "shape": "ball",
+      "size": [
+       0.35
+      ],
+      "at": [
+       0,
+       2.5,
+       0
+      ],
+      "color": "#ffe9a8",
+      "role": "flame"
+     }
+    ]
+   }
+  ],
+  "lose": "盐井被抢干了。这一夜重来"
+ },
+ "waves": {
+  "at": [
+   0,
+   -32
+  ],
+  "r": 44,
+  "prep": 45,
+  "gap": 10,
+  "gold": 70,
+  "early": 1,
+  "name": "盐井",
+  "flag": "held:oasis2",
+  "table": [
+   {
+    "budget": 7,
+    "kinds": [
+     "scorpion",
+     "vulture"
+    ],
+    "from": [
+     "salt-e",
+     "salt-w"
+    ]
+   },
+   {
+    "budget": 9,
+    "kinds": [
+     "raider",
+     "stalker"
+    ],
+    "from": [
+     "salt-n"
+    ]
+   },
+   {
+    "budget": 11,
+    "kinds": [
+     "scorpion",
+     "vulture",
+     "ironraider"
+    ],
+    "from": [
+     "salt-e",
+     "salt-n",
+     "salt-w"
+    ],
+    "spare": 3
+   },
+   {
+    "budget": 9,
+    "kinds": [
+     "vulture",
+     "stalker",
+     "ironraider"
+    ],
+    "from": [
+     "salt-e",
+     "salt-n",
+     "salt-w"
+    ],
+    "boss": "vultureking"
+   }
+  ]
+ },
+ "harder": {
+  "hp": 0.08,
+  "dmg": 0.06,
+  "notice": 0,
+  "more": 0.08,
+  "carry": 0.5,
+  "swap": [
+   {
+    "at": 5,
+    "from": "raider",
+    "to": "ironraider"
+   }
+  ]
+ },
+ "views": {
+  "start": {
+   "at": [
+    0,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "name": "盐井边",
+   "ground": true
+  },
+  "east": {
+   "at": [
+    -28,
+    0,
+    30
+   ],
+   "yaw": 160,
+   "name": "东盐滩",
+   "ground": true
+  },
+  "north": {
+   "at": [
+    0,
+    0,
+    40
+   ],
+   "yaw": 180,
+   "name": "干河",
+   "ground": true
+  },
+  "west": {
+   "at": [
+    28,
+    0,
+    30
+   ],
+   "yaw": -160,
+   "name": "西盐滩",
+   "ground": true
+  }
+ },
+ "pieces": [
+  {
+   "kind": "terrain",
+   "id": "field",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    150,
+    150
+   ],
+   "cell": 2,
+   "base": 0.6,
+   "seed": 41,
+   "noise": {
+    "amp": 0.5,
+    "scale": 24
+   },
+   "features": [
+    {
+     "type": "plateau",
+     "at": [
+      -70,
+      0
+     ],
+     "size": [
+      20,
+      150
+     ],
+     "h": 12,
+     "edge": 8
+    },
+    {
+     "type": "plateau",
+     "at": [
+      70,
+      0
+     ],
+     "size": [
+      20,
+      150
+     ],
+     "h": 12,
+     "edge": 8
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      -68
+     ],
+     "size": [
+      150,
+      22
+     ],
+     "h": 10,
+     "edge": 8
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      76
+     ],
+     "size": [
+      150,
+      10
+     ],
+     "h": 14,
+     "edge": 8
+    },
+    {
+     "type": "plateau",
+     "at": [
+      -14,
+      30
+     ],
+     "size": [
+      12,
+      22
+     ],
+     "h": 5,
+     "edge": 6
+    },
+    {
+     "type": "plateau",
+     "at": [
+      14,
+      30
+     ],
+     "size": [
+      12,
+      22
+     ],
+     "h": 5,
+     "edge": 6
+    },
+    {
+     "type": "flat",
+     "at": [
+      0,
+      -28
+     ],
+     "size": [
+      40,
+      22
+     ],
+     "h": 0.6,
+     "edge": 6
+    },
+    {
+     "type": "road",
+     "from": [
+      -34,
+      46
+     ],
+     "to": [
+      -22,
+      14
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      -22,
+      14
+     ],
+     "to": [
+      -7,
+      -8
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      -7,
+      -8
+     ],
+     "to": [
+      -3,
+      -28
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      62
+     ],
+     "to": [
+      0,
+      34
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      34
+     ],
+     "to": [
+      0,
+      6
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      0,
+      6
+     ],
+     "to": [
+      0,
+      -28
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      34,
+      46
+     ],
+     "to": [
+      22,
+      14
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      22,
+      14
+     ],
+     "to": [
+      7,
+      -8
+     ],
+     "w": 5,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      7,
+      -8
+     ],
+     "to": [
+      3,
+      -28
+     ],
+     "w": 5,
+     "edge": 3
+    }
+   ]
+  },
+  {
+   "kind": "house",
+   "id": "hut",
+   "at": [
+    0,
+    0,
+    -44
+   ],
+   "yaw": 0,
+   "size": [
+    8,
+    4,
+    5
+   ],
+   "floors": 1,
+   "name": "熬盐棚",
+   "color": "#cdbb9a",
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "id": "rock-0",
+   "at": [
+    -38,
+    0,
+    4
+   ],
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "id": "rock-1",
+   "at": [
+    38,
+    0,
+    6
+   ],
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "id": "rock-2",
+   "at": [
+    -9,
+    0,
+    40
+   ],
+   "ground": true
+  },
+  {
+   "kind": "rock",
+   "id": "rock-3",
+   "at": [
+    9,
+    0,
+    42
+   ],
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "palm-0",
+   "at": [
+    -12,
+    0,
+    -36
+   ],
+   "h": 6,
+   "ground": true
+  },
+  {
+   "kind": "tree",
+   "id": "palm-1",
+   "at": [
+    12,
+    0,
+    -37
+   ],
+   "h": 7,
+   "ground": true
+  },
+  {
+   "kind": "sign",
+   "id": "note",
+   "name": "盐井须知",
+   "at": [
+    4,
+    0,
+    -24
+   ],
+   "yaw": 180,
+   "ground": true,
+   "text": "三条路一起来。天上的沙鹫飞过沙袋墙，重弩平射打不着，靠弩塔和你自己。沙行者躲在沙里，摆照明灯照出来弩塔才射得着，你走近也看得见。铁甲沙匪要破甲弩塔或重弩。最后一波是鹫王。"
+  },
+  {
+   "kind": "spawner",
+   "id": "salt-e",
+   "name": "东盐滩口",
+   "at": [
+    -34,
+    0,
+    46
+   ],
+   "lane": "east",
+   "ground": true
+  },
+  {
+   "kind": "spawner",
+   "id": "salt-n",
+   "name": "干河口",
+   "at": [
+    0,
+    0,
+    62
+   ],
+   "lane": "north",
+   "ground": true
+  },
+  {
+   "kind": "spawner",
+   "id": "salt-w",
+   "name": "西盐滩口",
+   "at": [
+    34,
+    0,
+    46
+   ],
+   "lane": "west",
+   "ground": true
+  }
+ ],
+ "grow": {
+  "hero": {
+   "xp": [
+    15,
+    40,
+    80,
+    130,
+    200,
+    300
+   ],
+   "per": {
+    "fight": {
+     "dmgMul": "x1.1",
+     "hpMax": "+2"
+    }
+   },
+   "learn": [
+    {
+     "at": 2,
+     "name": "硬身板",
+     "fight": {
+      "hpMax": "+6"
+     }
+    },
+    {
+     "at": 3,
+     "name": "雷符（按 U 放雷击）",
+     "give": "thunder-charm"
+    },
+    {
+     "at": 5,
+     "name": "快刀",
+     "fight": {
+      "dmgMul": "x1.2"
+     }
+    }
+   ],
+   "share": 0.3
+  },
+  "boons": [
+   {
+    "id": "whet",
+    "name": "磨刀",
+    "cost": 25,
+    "fight": {
+     "dmgMul": "x1.15"
+    },
+    "max": 4
+   },
+   {
+    "id": "mail",
+    "name": "皮甲",
+    "cost": 30,
+    "fight": {
+     "hpMax": "+5"
+    },
+    "max": 3
+   },
+   {
+    "id": "salve",
+    "name": "草药",
+    "cost": 10,
+    "heal": 0.5
+   }
+  ],
+  "combo": {
+   "secs": 3,
+   "gold": 3
+  },
+  "streak": {
+   "gap": 4,
+   "every": 3,
+   "gold": 5
+  },
+  "points": {
+   "base": 1,
+   "held": 2
+  },
+  "tree": [
+   {
+    "id": "bolts",
+    "name": "硬弩箭",
+    "about": "弩塔每一下多 0.5",
+    "cost": 2,
+    "builds": {
+     "tower": {
+      "shoots": {
+       "dmg": "+0.5"
+      }
+     }
+    }
+   },
+   {
+    "id": "fort",
+    "name": "加固",
+    "about": "摆下的东西都更经打",
+    "cost": 2,
+    "builds": {
+     "*": {
+      "hp": "x1.5"
+     }
+    }
+   },
+   {
+    "id": "winch",
+    "name": "重弩上弦",
+    "about": "重弩装填快四分之一",
+    "cost": 3,
+    "need": "bolts",
+    "builds": {
+     "ballista": {
+      "shoots": {
+       "every": "x0.75"
+      }
+     }
+    }
+   },
+   {
+    "id": "pitch",
+    "name": "稠沥青",
+    "about": "沥青坑拖得更慢",
+    "cost": 2,
+    "builds": {
+     "tar": {
+      "slows": {
+       "by": "x0.6"
+      }
+     }
+    }
+   },
+   {
+    "id": "arm",
+    "name": "臂力",
+    "about": "人物一下更重",
+    "cost": 2,
+    "hero": {
+     "fight": {
+      "dmgMul": "x1.15"
+     }
+    }
+   },
+   {
+    "id": "vigor",
+    "name": "耐打",
+    "about": "人物多 8 点血",
+    "cost": 2,
+    "need": "arm",
+    "hero": {
+     "fight": {
+      "hpMax": "+8"
+     }
+    }
+   },
+   {
+    "id": "bolts2",
+    "name": "硬弩箭·二",
+    "about": "弩塔每一下再多 0.5",
+    "cost": 3,
+    "need": "bolts",
+    "builds": {
+     "tower": {
+      "shoots": {
+       "dmg": "+0.5"
+      }
+     }
+    }
+   },
+   {
+    "id": "quick",
+    "name": "快装弩",
+    "about": "弩塔射得快一些",
+    "cost": 4,
+    "need": "bolts2",
+    "builds": {
+     "tower": {
+      "shoots": {
+       "every": "x0.85"
+      }
+     }
+    }
+   },
+   {
+    "id": "fort2",
+    "name": "加固·二",
+    "about": "摆下的东西再经打一些",
+    "cost": 3,
+    "need": "fort",
+    "builds": {
+     "*": {
+      "hp": "x1.3"
+     }
+    }
+   },
+   {
+    "id": "winch2",
+    "name": "重弩箭",
+    "about": "重弩一下多 1",
+    "cost": 4,
+    "need": "winch",
+    "builds": {
+     "ballista": {
+      "shoots": {
+       "dmg": "+1"
+      }
+     }
+    }
+   },
+   {
+    "id": "arm2",
+    "name": "臂力·二",
+    "about": "人物一下再重一些",
+    "cost": 3,
+    "need": "arm",
+    "hero": {
+     "fight": {
+      "dmgMul": "x1.15"
+     }
+    }
+   },
+   {
+    "id": "vigor2",
+    "name": "耐打·二",
+    "about": "人物再多 10 点血",
+    "cost": 3,
+    "need": "vigor",
+    "hero": {
+     "fight": {
+      "hpMax": "+10"
+     }
+    }
+   },
+   {
+    "id": "glow",
+    "name": "亮灯",
+    "about": "照明灯照得更远",
+    "cost": 2,
+    "builds": {
+     "lamp": {
+      "reveals": "x1.5"
+     }
+    }
+   }
+  ]
+ },
+ "chat": false
+}

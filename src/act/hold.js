@@ -11,6 +11,8 @@
 //   plan: what to put; at: open ground (the line must be free) or post: a post's id; t: not before (s)
 //   fight: the hero fights what comes close to the kept thing (else he stands where he is and only things put hold it)
 import { makeScene, run } from './sim.js';
+import { nextRun } from './world.js';
+import { buyNode, nextMapOf } from './mods/grow.js';
 
 export const HOLD = { near: 9, reach: 1.8, home: 1.5, step: 1, secs: 600 };
 
@@ -57,4 +59,83 @@ export function proveHold(R, spec, { phase, at, meta, plan = [], fight = false, 
   }
   const r = W.readout();
   return { held: !!r.held, lost, wave: r.wave, of: r.of, guard: L.readout().guard.hp, put: L.readout().put.length, t, said, meta: sc.world.meta() };
+}
+
+// Night after night (plan SB.5b, docs/29 §2.6): a gameplay's growth played for real, headless — each night held as
+// above, then the next from world.js nextRun (harder; on another map when the level's grow.next says), the tree's
+// points spent before it, the gold spent through the night by a way of playing (a strategy). Each night says how
+// strong the foes came (their blood, how hard they hit, what they resist), how strong our side stood (what was put,
+// as damage a second, and the hero), and the gold that came in and went out: the curves the growth is judged by.
+//
+//   proveNights(R, spec, { levels?: { name: spec }, nights?, strategy, secs?, tries? }) -> [{ night, map, held, tries,
+//     enemy, ours, hero: { lv, dmgMul, hpMax, power }, gold: { in, out, left }, points, tree, put, and, lost: wave, left:
+//     what was still standing by kind }]
+//   strategy: { name, plan(spec) -> [{ t?, what, at }], tree: [node ids, first first], spend(ctx) each second }
+//     spend's ctx: { sc, line, grow, gold(), t, night, spec }: upgrade, buy boons, call waves; the gold it spends is counted
+//   tries: a night lost is played again from its start (as the game does), so many times at most
+export const NIGHT = { flies: 1.3, hidden: 1.3, plated: 1, slows: 0.5, reveals: 0.3 };
+
+/** How strong the foes of a night come: each one's blood × how hard it hits × what it resists (NIGHT). */
+export function enemyStrength(foes) {
+  return Math.round(foes.reduce((n, f) => n + f.hpMax * (f.dmgMul || 1) * (f.def.flies ? NIGHT.flies : 1) * (f.def.hidden ? NIGHT.hidden : 1) * (1 + (f.def.plate || 0) * NIGHT.plated), 0));
+}
+
+/** How strong the things put stand: damage a second (a shot's dmg over its every, fire's dps), slowing and lighting a little. */
+export function putStrength(things) {
+  let n = 0;
+  for (const t of things) {
+    const D = t.def;
+    if (D.shoots) n += (D.shoots.dmg / (D.shoots.every || 1)) * (D.shoots.pierce ? 1.3 : 1);
+    if (D.fire) n += D.fire.dps;
+    if (D.slows) n += NIGHT.slows;
+    if (D.reveals) n += NIGHT.reveals;
+  }
+  return Math.round(n * 10) / 10;
+}
+
+function playNight(R, spec, meta, strategy, night, secs) {
+  const sc = makeScene(R, spec, { combat: true, ...(meta ? { meta } : {}) });
+  const L = sc.mods.find((m) => m.id === 'line'); const W = sc.mods.find((m) => m.id === 'waves'); const G = sc.mods.find((m) => m.id === 'grow');
+  const purse = () => sc.world.state.wallet.gold;
+  const enemy = enemyStrength(sc.cb.foes.filter((f) => String(f.wake || '').startsWith('wave-')));
+  const todo = (strategy.plan?.(spec) || []).map((p) => ({ ...p })); let i = 0;
+  const fight = defender(sc, [], { fight: true });
+  let gin = 0; let gout = 0; let t = 0; let lost = false; let ours = 0;
+  for (; t < secs; t += HOLD.step) {
+    const g0 = purse();
+    while (i < todo.length && (todo[i].t || 0) <= t) {
+      if (!L.buildAt(todo[i].at, todo[i].what) && /还差/.test(L.events.at(-1)?.text || '')) break; // short of gold: later
+      i++;
+    }
+    strategy.spend?.({ sc, line: L, grow: G, waves: W, gold: purse, t, night, spec, planned: i >= todo.length });
+    const g1 = purse(); gout += Math.max(0, g0 - g1);
+    run(sc, HOLD.step, (s) => fight(t + s));
+    gin += Math.max(0, purse() - g1);
+    ours = Math.max(ours, putStrength([...L.placer.things.values()]));
+    if (L.readout().lost) { lost = true; break; }
+    if (W.readout().held) break;
+  }
+  const H = sc.cb.hero; const g = G?.readout();
+  const left = {}; if (lost) for (const f of sc.cb.foes) if (!f.dormant && f.hp > 0 && String(f.wake || '').startsWith('wave-')) left[f.def.name] = (left[f.def.name] || 0) + 1;
+  return { held: !!W.readout().held, lost, t, enemy, ours, left, wave: W.readout().wave, put: L.readout().put.length,
+    hero: { hp: Math.round(H.hp), lv: g?.lv || 1, dmgMul: Math.round((H.dmgMul || 1) * 100) / 100, hpMax: H.hpMax, power: Math.round((H.dmgMul || 1) * H.hpMax * 10) / 10 },
+    gold: { in: gin, out: gout, left: purse() }, meta: sc.world.meta() };
+}
+
+/** Night after night with a way of playing (see above): a row a night, until one is lost tries times running. */
+export function proveNights(R, spec, { levels = {}, nights = 10, strategy = {}, secs = 480, tries = 2 } = {}) {
+  const rows = []; let meta = null; let at = spec;
+  for (let n = 1; n <= nights; n++) {
+    if (meta && at.grow?.tree) { meta = structuredClone(meta); for (const id of strategy.tree || []) buyNode(at.grow, meta.stats, id); }
+    let r = null; let k = 0;
+    while (k < tries) { k++; r = playNight(R, at, meta, strategy, n, secs); if (r.held) break; }
+    rows.push({ night: n, map: at.name, held: r.held, tries: k, ...(r.held ? {} : { wave: r.wave, left: r.left }), enemy: r.enemy, ours: r.ours, hero: r.hero, gold: r.gold, put: r.put, points: r.meta.stats?.points || 0, tree: [...(r.meta.stats?.tree || [])] });
+    if (!r.held) break;
+    const map = nextMapOf(at.grow, n);
+    const to = map ? levels[map.to] : null;
+    if (map && !to) throw new Error(`第 ${n} 夜后换到 ${map.to}，可没给这一关`);
+    meta = nextRun(r.meta, at, { to }).meta;
+    if (to) at = to;
+  }
+  return rows;
 }

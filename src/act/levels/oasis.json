@@ -4,7 +4,7 @@
  "camp": true,
  "chat": "model",
  "keep": true,
- "about": "沙漠里一口泉眼：沙蝎和沙匪沿两条沙沟冲过来抢水。开打前从上面看着随处摆弩塔、沙袋墙、火油罐；开打了下场去打；也可以先潜到东边沙沟口的沙匪营地，偷袭守营的换钱。最后一波是蝎王。",
+ "about": "沙漠里一口泉眼：沙蝎和沙匪沿两条沙沟冲过来抢水。开打前从上面看着随处摆弩塔、沙袋墙、火油罐、沥青坑；开打了下场去打，人物打怪升级、学本事，钱也能给自己买强化；也可以先潜到东边沙沟口的沙匪营地，偷袭守营的换钱。最后一波是蝎王。守住三夜，换到盐湖去守。",
  "plays": [
   "td"
  ],
@@ -43,6 +43,13 @@
    "fight": {
     "weapon": "cutlass"
    }
+  },
+  {
+   "id": "thunder-charm",
+   "name": "雷符（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "power": "thunder"
   }
  ],
  "bodies": {
@@ -433,15 +440,15 @@
   "ironraider": {
    "base": "skirmisher",
    "name": "铁甲沙匪",
-   "hp": 10,
+   "hp": 8,
    "notice": 0,
    "gnaw": 2,
    "worth": 16,
    "threat": 2,
-   "shield": true,
    "look": {
     "color": "#5a5f66"
-   }
+   },
+   "plate": 1
   }
  },
  "line": {
@@ -573,7 +580,7 @@
    {
     "id": "tower",
     "name": "弩塔",
-    "about": "自己射范围里最近的东西；蝎王的硬壳正面射不进，摆在沙沟旁射它侧面",
+    "about": "自己射范围里最近的东西；蝎王的硬壳正面射不进，摆在沙沟旁射它侧面。升两级到顶要挑：连弩还是破甲",
     "cost": 30,
     "hp": 12,
     "shoots": {
@@ -645,12 +652,42 @@
       ],
       "role": "aim"
      }
+    ],
+    "upgrades": [
+     {
+      "cost": 25,
+      "name": "硬弩塔",
+      "shoots": {
+       "dmg": 1.5
+      }
+     },
+     {
+      "pick": [
+       {
+        "cost": 40,
+        "name": "连弩塔",
+        "about": "射得快一倍，打成群的沙蝎",
+        "shoots": {
+         "every": 0.5
+        }
+       },
+       {
+        "cost": 40,
+        "name": "破甲弩塔",
+        "about": "箭射穿铁甲，一下更重，打铁甲沙匪",
+        "shoots": {
+         "dmg": 2,
+         "pierce": true
+        }
+       }
+      ]
+     }
     ]
    },
    {
     "id": "ballista",
     "name": "重弩",
-    "about": "第 2 夜起能摆：射得远、一下打得重，但装填慢；铁甲沙匪的正面也射不进，摆在侧面",
+    "about": "第 2 夜起能摆：射得远、一下打得重，能射穿铁甲，但装填慢；蝎王的正面也射不进，摆在侧面",
     "cost": 45,
     "hp": 14,
     "when": {
@@ -660,7 +697,8 @@
     "shoots": {
      "r": 19,
      "every": 1.8,
-     "dmg": 3
+     "dmg": 3,
+     "pierce": true
     },
     "parts": [
      {
@@ -814,6 +852,46 @@
       "role": "flame"
      }
     ]
+   },
+   {
+    "id": "tar",
+    "name": "沥青坑",
+    "about": "踩进去的走得慢一半（会飞的不受），弩塔多射几下；人物在旁边补刀多给钱",
+    "cost": 15,
+    "hp": 10,
+    "slows": {
+     "r": 3,
+     "by": 0.5,
+     "secs": 1.5
+    },
+    "parts": [
+     {
+      "shape": "cyl",
+      "size": [
+       2.6,
+       0.08
+      ],
+      "at": [
+       0,
+       0.04,
+       0
+      ],
+      "color": "#2a221c"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       1.6,
+       0.1
+      ],
+      "at": [
+       0.4,
+       0.06,
+       0.3
+      ],
+      "color": "#15110e"
+     }
+    ]
    }
   ],
   "lose": "泉眼被抢干了。这一天重来"
@@ -873,7 +951,8 @@
     ],
     "boss": "scorpking"
    }
-  ]
+  ],
+  "early": 1
  },
  "harder": {
   "hp": 0.2,
@@ -1224,7 +1303,7 @@
    ],
    "yaw": 180,
    "ground": true,
-   "text": "开打前从上面看，点空地摆东西：弩塔射，沙袋墙让它们绕路，火油罐烧。东沙沟口有沙匪的营地，潜过去从背后放倒守营的能换钱。最后一波是蝎王，硬壳正面射不进。"
+   "text": "开打前从上面看，点空地摆东西：弩塔射（升两级到顶挑连弩或破甲），沙袋墙让它们绕路，火油罐烧，沥青坑拖慢。下场打怪能升级、学本事，3 级拿雷符按 U 放雷击；在泉眼旁按 F 给自己买强化，或者提前叫下一波拿钱。守住一夜给强化点数，结算时点强化树。铁甲沙匪带甲，普通弩箭弹开，要破甲或重弩。东沙沟口有沙匪营地，潜过去从背后放倒守营的能换钱。最后一波是蝎王，硬壳正面射不进。守住三夜换到盐湖。"
   },
   {
    "kind": "crates",
@@ -1306,5 +1385,254 @@
    "lane": "west",
    "ground": true
   }
- ]
+ ],
+ "grow": {
+  "hero": {
+   "xp": [
+    15,
+    40,
+    80,
+    130,
+    200,
+    300
+   ],
+   "per": {
+    "fight": {
+     "dmgMul": "x1.1",
+     "hpMax": "+2"
+    }
+   },
+   "learn": [
+    {
+     "at": 2,
+     "name": "硬身板",
+     "fight": {
+      "hpMax": "+6"
+     }
+    },
+    {
+     "at": 3,
+     "name": "雷符（按 U 放雷击）",
+     "give": "thunder-charm"
+    },
+    {
+     "at": 5,
+     "name": "快刀",
+     "fight": {
+      "dmgMul": "x1.2"
+     }
+    }
+   ],
+   "share": 0.3
+  },
+  "boons": [
+   {
+    "id": "whet",
+    "name": "磨刀",
+    "cost": 25,
+    "fight": {
+     "dmgMul": "x1.15"
+    },
+    "max": 4
+   },
+   {
+    "id": "mail",
+    "name": "皮甲",
+    "cost": 30,
+    "fight": {
+     "hpMax": "+5"
+    },
+    "max": 3
+   },
+   {
+    "id": "salve",
+    "name": "草药",
+    "cost": 10,
+    "heal": 0.5
+   }
+  ],
+  "combo": {
+   "secs": 3,
+   "gold": 3
+  },
+  "streak": {
+   "gap": 4,
+   "every": 3,
+   "gold": 5
+  },
+  "points": {
+   "base": 1,
+   "held": 2
+  },
+  "tree": [
+   {
+    "id": "bolts",
+    "name": "硬弩箭",
+    "about": "弩塔每一下多 0.5",
+    "cost": 2,
+    "builds": {
+     "tower": {
+      "shoots": {
+       "dmg": "+0.5"
+      }
+     }
+    }
+   },
+   {
+    "id": "fort",
+    "name": "加固",
+    "about": "摆下的东西都更经打",
+    "cost": 2,
+    "builds": {
+     "*": {
+      "hp": "x1.5"
+     }
+    }
+   },
+   {
+    "id": "winch",
+    "name": "重弩上弦",
+    "about": "重弩装填快四分之一",
+    "cost": 3,
+    "need": "bolts",
+    "builds": {
+     "ballista": {
+      "shoots": {
+       "every": "x0.75"
+      }
+     }
+    }
+   },
+   {
+    "id": "pitch",
+    "name": "稠沥青",
+    "about": "沥青坑拖得更慢",
+    "cost": 2,
+    "builds": {
+     "tar": {
+      "slows": {
+       "by": "x0.6"
+      }
+     }
+    }
+   },
+   {
+    "id": "arm",
+    "name": "臂力",
+    "about": "人物一下更重",
+    "cost": 2,
+    "hero": {
+     "fight": {
+      "dmgMul": "x1.15"
+     }
+    }
+   },
+   {
+    "id": "vigor",
+    "name": "耐打",
+    "about": "人物多 8 点血",
+    "cost": 2,
+    "need": "arm",
+    "hero": {
+     "fight": {
+      "hpMax": "+8"
+     }
+    }
+   },
+   {
+    "id": "bolts2",
+    "name": "硬弩箭·二",
+    "about": "弩塔每一下再多 0.5",
+    "cost": 3,
+    "need": "bolts",
+    "builds": {
+     "tower": {
+      "shoots": {
+       "dmg": "+0.5"
+      }
+     }
+    }
+   },
+   {
+    "id": "quick",
+    "name": "快装弩",
+    "about": "弩塔射得快一些",
+    "cost": 4,
+    "need": "bolts2",
+    "builds": {
+     "tower": {
+      "shoots": {
+       "every": "x0.85"
+      }
+     }
+    }
+   },
+   {
+    "id": "fort2",
+    "name": "加固·二",
+    "about": "摆下的东西再经打一些",
+    "cost": 3,
+    "need": "fort",
+    "builds": {
+     "*": {
+      "hp": "x1.3"
+     }
+    }
+   },
+   {
+    "id": "winch2",
+    "name": "重弩箭",
+    "about": "重弩一下多 1",
+    "cost": 4,
+    "need": "winch",
+    "builds": {
+     "ballista": {
+      "shoots": {
+       "dmg": "+1"
+      }
+     }
+    }
+   },
+   {
+    "id": "arm2",
+    "name": "臂力·二",
+    "about": "人物一下再重一些",
+    "cost": 3,
+    "need": "arm",
+    "hero": {
+     "fight": {
+      "dmgMul": "x1.15"
+     }
+    }
+   },
+   {
+    "id": "vigor2",
+    "name": "耐打·二",
+    "about": "人物再多 10 点血",
+    "cost": 3,
+    "need": "vigor",
+    "hero": {
+     "fight": {
+      "hpMax": "+10"
+     }
+    }
+   },
+   {
+    "id": "glow",
+    "name": "亮灯",
+    "about": "照明灯照得更远",
+    "cost": 2,
+    "builds": {
+     "lamp": {
+      "reveals": "x1.5"
+     }
+    }
+   }
+  ],
+  "next": {
+   "at": 3,
+   "to": "oasis2",
+   "name": "盐湖"
+  }
+ }
 }

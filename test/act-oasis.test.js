@@ -30,7 +30,7 @@ const PLAN = [
 test('oasis: a tower defence on the base — things anywhere, a wave table from two gullies, a boss last, a camp to sneak on', () => {
   const L = buildLevel(spec);
   assert.deepEqual(L.plays, ['td']);
-  assert.deepEqual(MODS.filter((m) => m.uses(L)).map((m) => m.id), ['people', 'things', 'waves', 'line'], 'the sign, the scimitar'); 
+  assert.deepEqual(MODS.filter((m) => m.uses(L)).map((m) => m.id), ['people', 'things', 'powers', 'waves', 'line', 'grow'], 'the sign, the scimitar; the thunder learnt at level 3, getting stronger (SB.5b)'); 
   assert.equal(spec.line.free, true); assert.equal(L.spots.filter((s) => s.kind === 'post').length, 0, 'no posts: anywhere');
   assert.deepEqual(L.spots.filter((s) => s.kind === 'spawner').map((s) => s.id), ['dune-e', 'dune-w']);
   assert.equal(spec.waves.table.at(-1).boss, 'scorpking');
@@ -97,7 +97,7 @@ test('oasis: a night held goes on to the next — harder, half the gold kept, a 
   const { meta, carried } = nextRun(r0.meta, spec);
   assert.equal(carried, Math.floor(r0.meta.wallet.gold / 2));
   assert.equal(meta.wallet.gold, spec.start.gold + carried, 'the start\'s gold and half of what was left');
-  assert.deepEqual(meta.stats, { cycle: 1, best: 1 }); assert.deepEqual(meta.flags, {}, 'the waves come again');
+  assert.deepEqual(meta.stats, { cycle: 1, best: 1, points: 3 }, 'held with the spring whole: 3 points for the tree (SB.5b T4)'); assert.deepEqual(meta.flags, {}, 'the waves come again');
   const L0 = buildLevel(spec); const L1 = buildLevel(spec, { meta });
   assert.ok(L1.foes.filter((f) => f.wave).length > L0.foes.filter((f) => f.wave).length, 'more a wave');
   assert.deepEqual(nextWords(spec, 0, { unit: '夜' }), ['敌人比第一夜血多 20%、打人疼 15%、每波多来 25%', '能用上新的：重弩']);

@@ -46,7 +46,7 @@ export function checkLine(line, posts = []) {
   for (const l of line.lanes || []) if (!(l.path?.length >= 1)) bad.push(`路 ${l.id} 要写经过哪些点`);
   for (const b of line.builds || []) {
     bad.push(...checkPlaceable(b, '能摆的东西 '));
-    if (!PROPS.some((k) => b[k])) bad.push(`${b.name || b.id}：会射（shoots）、带火（fire）、挡路（blocks）、减速（slows）至少要有一样`);
+    if (!PROPS.some((k) => b[k]) && !b.reveals) bad.push(`${b.name || b.id}：会射（shoots）、带火（fire）、挡路（blocks）、减速（slows）、照出躲着的（reveals）至少要有一样`);
   }
   if ((line.builds || []).length && !posts.length && !line.free) bad.push('有能摆的东西，但没有布防位（kind: post），也没写随处能摆（free）');
   return bad;
