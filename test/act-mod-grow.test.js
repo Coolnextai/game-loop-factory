@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
-import { checkGrow, levelOf, pointsFor, buyNode, whyNotNode, treeBuilds, opsOn } from '../src/act/mods/grow.js';
+import { checkGrow, levelOf, pointsFor, buyNode, whyNotNode, treeBuilds, opsOn, nextMapOf } from '../src/act/mods/grow.js';
 import { nextRun } from '../src/act/world.js';
 import { buildLevel } from '../src/act/level.js';
 
@@ -107,4 +107,15 @@ test('T4: a night held gives points, more when held well; they buy nodes of a tr
   // the hero's node: on from the night's start
   const sc2 = makeScene(R, yard({ g }), { combat: true, meta: { ...next, stats: { ...next.stats, tree: ['arm'] } } });
   assert.equal(sc2.cb.hero.dmgMul, 1.3);
+});
+
+test('T1: after the nights it names the next run is on another map, from that map\'s start, the round counted on and the tree carried', () => {
+  const g = { ...grow, next: { at: 2, to: 'yard2', name: '盐湖' }, tree: [{ id: 'arm', name: '臂力', cost: 1, hero: { fight: { dmgMul: 'x1.3' } } }] };
+  assert.deepEqual(checkGrow(g), []);
+  assert.match(checkGrow({ next: { at: 2 } }).join(), /换图要写/);
+  assert.equal(nextMapOf(g, 1), null, 'the first night won: the same map');
+  assert.equal(nextMapOf(g, 2).to, 'yard2');
+  const there = { ...yard({ g: { ...g, next: undefined } }), name: 'yard2', start: { gold: 90 } };
+  const meta = { ...nextRun({ wallet: { gold: 40 }, bag: [], stats: { cycle: 1, points: 2, tree: ['arm'] } }, { ...yard({ g }), harder: { carry: 0.5 } }, { to: there }).meta };
+  assert.deepEqual([meta.wallet.gold, meta.stats.cycle, meta.stats.points, meta.stats.tree], [90 + 20, 2, 2, ['arm']], 'its start, half the gold left, the round and the tree');
 });

@@ -39,7 +39,7 @@ import { createConsole, consoleOn, wearIn } from './console.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
 import { createPanel, bagPanel, shopPanel, questPanel, restartPanel, runPanel } from './panel.js';
-import { whyNotNode, buyNode } from './mods/grow.js';
+import { whyNotNode, buyNode, nextMapOf } from './mods/grow.js';
 import { createWheel, createWheelView, wheelOf, applyChoice } from './wheel.js';
 import { usedOf } from './sources.js';
 import { createMapView } from './mapview.js';
@@ -191,14 +191,17 @@ function openNextRun(e) {
   const g = campSpec || spec; const m = world.meta(); const run = e.run;
   const carry = Math.floor((m.wallet.gold || 0) * (g.harder?.carry ?? HARDER.carry));
   const ahead = nextWords(g, run - 1, { unit });
-  const lines = [`现在有 ${m.wallet.gold} 金${carry ? `，带 ${carry} 金进下一${unit}，加在开局的钱上` : ''}`, ...ahead];
+  const map = nextMapOf(g.grow, run); // the next run on another map (SB.5b T1)
+  const lines = [`现在有 ${m.wallet.gold} 金${carry ? `，带 ${carry} 金进下一${unit}，加在开局的钱上` : ''}`, ...(map ? [`下一${unit}换个地方守：${map.name}（新的地形、新的口子、新的敌人；强化点数和强化树带过去）`] : []), ...ahead];
   // the tree (SB.5b T4): the points held well gave, spent here; what is bought is in the kept stats (world.js newCycle)
   const st = world.state.stats;
   const tree = g.grow?.tree?.length ? { nodes: () => g.grow.tree, points: () => st.points || 0, has: (id) => (st.tree || []).includes(id), why: (id) => whyNotNode(g.grow, st, id), buy: (id) => { const no = buyNode(g.grow, st, id); return no || `点了${g.grow.tree.find((n) => n.id === id).name}`; } } : null;
-  panel.open(runPanel({ title: `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: `第 ${run + 1} ${unit}`, lines, tree, go: () => {
-    world.replace(nextRun(world.meta(), g).meta);
+  panel.open(runPanel({ title: `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: `第 ${run + 1} ${unit}${map ? `（${map.name}）` : ''}`, lines, tree, go: async () => {
+    const to = map ? await loadLevel(map.to) : null;
+    world.replace(nextRun(world.meta(), g, { to }).meta);
     try { sessionStorage.setItem('glf-said', `第 ${run + 1} ${unit}${ahead.length ? `：${ahead.join('；')}` : ''}`); } catch { /* */ }
     const q = new URLSearchParams(location.hash.slice(1)); q.delete('view'); q.delete('back'); if (!q.get('level')) q.set('level', levelName);
+    if (map) { q.set('level', map.to); q.set('game', game); } // the same save (the game's), on the next map
     leave(q.toString());
   } }));
 }

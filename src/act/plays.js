@@ -59,7 +59,7 @@ export const PLAYS = {
       hero: { in: '人物打怪攒经验，一夜里升级，到几级学一样新本事；花钱买一时的强化', across: '强化树里的点数让人物的武器和本事更强' },
       money: { from: ['杀怪', '守住一夜', '连杀、陷阱和人物配合', '提前叫下一波'], to: ['摆新的', '升旧的', '强化人物'], keep: '剩的钱带一部分进下一夜；每夜按守得好坏给强化点数，一直留着' },
       web: ['陷阱减速、点着、射中的敌人人物补刀，多给钱', '杀怪的钱同一份：升塔就少了强化人物的', '带甲的塔射不动，要人物或能穿甲的分岔', '躲着的要照出来或人物走近', '守得好给的点数，强化树一半给塔一半给人物'],
-      by: { enemy: 'harder、foeKinds 的 plate / hidden / flies、harder.swap、grow.maps', ours: 'line.builds 的 upgrades（分岔 pick）、grow.tree、when', hero: 'grow.hero（经验、等级、学本事）、grow.boons', money: 'foeKinds.worth、waves.gold、grow.streak、grow.combo、grow.early、grow.points' },
+      by: { enemy: 'harder、foeKinds 的 plate / hidden / flies、harder.swap、grow.next', ours: 'line.builds 的 upgrades（分岔 pick）、grow.tree、when', hero: 'grow.hero（经验、等级、学本事）、grow.boons', money: 'foeKinds.worth、waves.gold、grow.streak、grow.combo、waves.early、grow.points' },
     },
   },
 };

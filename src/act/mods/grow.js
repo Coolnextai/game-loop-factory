@@ -3,7 +3,8 @@
 // game's: every number is the level's data, and every rule reads what a foe or a kill says of itself):
 //   - T3 the hero levels up in a run: whatever the hero brings down gives xp (the foe's xp, else its worth, else 1);
 //     at each step of grow.hero.xp the hero is a level up (grow.hero.per laid on once more: a modifier, modifiers.js)
-//     and at some levels learns something (grow.hero.learn: a modifier with a name: a weapon, a double jump, more blood)
+//     and at some levels learns something (grow.hero.learn: a modifier with a name: a weapon, a double jump, more blood;
+//     or give: an item for the run, e.g. a relic with a power: lightning on the U key, mods/powers.js)
 //   - T5 one purse, three ways: the gold that buys and makes better things put (line.js) also buys the hero a boon for
 //     the run (grow.boons: a modifier, or blood back), at the kept thing (F there, or pointed at from above)
 //   - T7 a thing put and the hero together: a foe a thing put touched (slowed, shot, burnt) within combo.secs that the
@@ -17,9 +18,11 @@
 //     or *>: changes like { shoots: { dmg: '+0.5' }, hp: 'x1.2' } }, laid on the level's builds: level.js) or the hero
 //     (hero: a modifier, laid on at the run's start here); need: a node bought first
 //   level.grow: { at?: [x, z] (else the line's kept thing, else the waves' place), r?,
-//     hero?: { xp: [8, 20, 36], per: { fight?, move? }, learn?: [{ at: level, name, about?, fight?, move? }], share? },
+//     hero?: { xp: [8, 20, 36], per: { fight?, move? }, learn?: [{ at: level, name, about?, fight?, move?, give?: item }], share? },
 //     boons?: [{ id, name, cost, about?, fight?, move?, heal?: share of blood, max?: times in a run }],
 //     combo?: { secs, gold }, streak?: { gap, every, gold },
+//     next?: { at: run, to: level, name } (T1: once run `at` is won, the next run is on another map, the level `to`:
+//       new ground, new ways in, new foes; the round goes on counting and the points and the tree go along),
 //     points?: { base, held }, tree?: [{ id, name, cost, about?, need?, builds?, hero?: { fight?, move? } }] }
 import { checkModifier, change } from '../modifiers.js';
 
@@ -27,7 +30,7 @@ export const GROW = { r: 4, share: 0, combo: { secs: 3, gold: 2 }, streak: { gap
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
 /** What is wrong with a level's grow: [] when nothing (level.js build). */
-export function checkGrow(g = {}) {
+export function checkGrow(g = {}, items = null) {
   const bad = [];
   const mod = (m, w) => checkModifier({ id: 'x', name: w, fight: m.fight, move: m.move }).map((b) => `${w}：${b}`);
   const h = g.hero;
@@ -37,8 +40,9 @@ export function checkGrow(g = {}) {
     else bad.push(...mod(h.per, '每升一级'));
     for (const l of h.learn || []) {
       if (!l.name || !(l.at > 1)) bad.push('学的本事要有名字和第几级学（at 大于 1）');
-      if (!l.fight && !l.move) bad.push(`${l.name || '学的本事'}：要写它让人物多了什么（fight 或 move）`);
-      else bad.push(...mod(l, l.name || '学的本事'));
+      if (!l.fight && !l.move && !l.give) bad.push(`${l.name || '学的本事'}：要写它让人物多了什么（fight、move 或给一样东西 give）`);
+      if (l.fight || l.move) bad.push(...mod(l, l.name || '学的本事'));
+      if (l.give && items && !items.some((it) => it.id === l.give)) bad.push(`${l.name || '学的本事'}：给的 ${l.give} 不在这个游戏的东西里（items）`);
     }
   }
   for (const b of g.boons || []) {
@@ -48,6 +52,7 @@ export function checkGrow(g = {}) {
   }
   if (g.combo && !(g.combo.gold >= 0 && g.combo.secs > 0)) bad.push('配合补刀要写几秒内（secs）、多给多少钱（gold）');
   if (g.streak && !(g.streak.every >= 2 && g.streak.gap > 0 && g.streak.gold >= 0)) bad.push('连杀要写隔几秒内算连着（gap）、每几个（every，至少 2）、给多少钱（gold）');
+  if (g.next && !(g.next.at >= 1 && g.next.to && g.next.name)) bad.push('换图要写第几趟打完换（next.at）、换到哪一关（next.to）、叫什么（next.name）');
   const ids = new Set((g.tree || []).map((n) => n.id));
   for (const n of g.tree || []) {
     const w = n.name || n.id || '强化树的一格';
@@ -100,6 +105,9 @@ export function treeBuilds(builds = [], nodes = []) {
   return builds.map((b) => nodes.reduce((d, n) => { const ch = n.builds?.[b.id] || n.builds?.['*']; return ch ? opsOn(d, ch) : d; }, b));
 }
 
+/** The map the next run is on (T1), once run `won` (1 the first) is won: { at, to, name } or null (the same map). */
+export const nextMapOf = (g = {}, won = 0) => (g?.next && won >= g.next.at ? g.next : null);
+
 /** The tree in words (the result panel, the model): one line a node. */
 export const nodeWords = (n) => `${n.name}（${n.cost} 点）${n.about ? `：${n.about}` : ''}`;
 
@@ -144,7 +152,10 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
       lv++;
       M?.add({ id: `grow-lv-${lv}`, name: `${lv} 级`, from: 'grow', ...(h.per.fight ? { fight: h.per.fight } : {}), ...(h.per.move ? { move: h.per.move } : {}) });
       const learnt = (h.learn || []).filter((l) => l.at === lv);
-      for (const l of learnt) M?.add({ id: `grow-learn-${l.name}`, name: l.name, from: 'grow', ...(l.fight ? { fight: l.fight } : {}), ...(l.move ? { move: l.move } : {}) });
+      for (const l of learnt) {
+        if (l.fight || l.move) M?.add({ id: `grow-learn-${l.name}`, name: l.name, from: 'grow', ...(l.fight ? { fight: l.fight } : {}), ...(l.move ? { move: l.move } : {}) });
+        if (l.give) world?.bag.give(l.give, 1, { from: 'grow' });
+      }
       events.push({ type: 'level-up', lv, learnt: learnt.map((l) => l.name), text: `升到 ${lv} 级${learnt.length ? `，学会了${learnt.map((l) => l.name).join('、')}` : ''}` });
     }
   }

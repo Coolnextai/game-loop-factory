@@ -110,10 +110,11 @@ export function newCycle(meta, spec, keep = []) {
 
 /**
  * A gameplay's next run (plays.js after.won: next; SB.5): the round after this one, from the start again but harder
- * (newCycle), with a share of the gold left (harder.carry) on the start's. { meta, carried }.
+ * (newCycle), with a share of the gold left (harder.carry) on the start's; on another map (to: its level), from that
+ * map's start. { meta, carried }.
  */
-export function nextRun(meta, spec) {
-  const m = newCycle(meta, spec, []);
+export function nextRun(meta, spec, { to = null } = {}) {
+  const m = newCycle(meta, to || spec, []); // to: the next run on another map (SB.5b T1, mods/grow.js nextMapOf): its start
   const carried = Math.floor((meta.wallet?.gold || 0) * (spec.harder?.carry ?? HARDER.carry));
   m.wallet.gold += carried;
   return { meta: m, carried };
