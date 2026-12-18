@@ -4,6 +4,13 @@
 // which way (an arrow turned as the camera is). M (or the map button) opens the whole map with its names.
 import { mapPicture } from './guide.js';
 
+export const MAP_RADIUS = 40; // m from the hero to the minimap's edge
+export function actorsForMap(combat, feet) {
+  return [...combat.foes, ...combat.allies].filter((f) => !f.gone && f.hp > 0
+    && Math.hypot(f.ch.feet[0] - feet[0], f.ch.feet[2] - feet[2]) < MAP_RADIUS)
+    .map((f) => ({ at: f.ch.feet, alert: f.aware, friend: f.side === 'ally', wild: f.pet }));
+}
+
 const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
 
 export function createMapView(level, { coarse = false } = {}) {
@@ -23,7 +30,6 @@ export function createMapView(level, { coarse = false } = {}) {
   hint.textContent = (level.pets ? '金色野生 · 青色伙伴 · 红色来敌　' : '') + (coarse ? '点一下关上' : 'M 或 Esc 关上');
   panel.addEventListener('click', () => toggle(false));
 
-  const R = 40; // m from the hero to the minimap's edge
   let last = null;
   function marks(ctx, toCanvas, s, { names = false } = {}) {
     const { feet, yaw, next, spots, foes } = last;
@@ -56,7 +62,7 @@ export function createMapView(level, { coarse = false } = {}) {
   }
   function drawMini() {
     const ctx = mini.getContext('2d'); const W = mini.width; const s = W / M;
-    const [cx, cy] = pic.toPx(last.feet[0], last.feet[2]); const half = R * scale;
+    const [cx, cy] = pic.toPx(last.feet[0], last.feet[2]); const half = MAP_RADIUS * scale;
     ctx.save(); ctx.clearRect(0, 0, W, W);
     ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2 - s, 0, Math.PI * 2); ctx.clip();
     ctx.fillStyle = '#3f6f8f'; ctx.fillRect(0, 0, W, W);

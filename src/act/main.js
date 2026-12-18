@@ -45,7 +45,7 @@ import { createPanel, bagPanel, shopPanel, questPanel, restartPanel, runPanel } 
 import { whyNotNode, buyNode, nextMapOf } from './mods/grow.js';
 import { createWheel, createWheelView, wheelOf, applyChoice } from './wheel.js';
 import { usedOf } from './sources.js';
-import { createMapView } from './mapview.js';
+import { actorsForMap, createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
 import { actionFor, available, holds, createPress } from './actions.js';
@@ -736,8 +736,7 @@ function frame(now) {
     }
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
     const spots = level.spots.map((s) => ({ kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
-    const foes = [...cb.foes, ...cb.allies].filter((f) => !f.gone && f.hp > 0 && Math.hypot(f.ch.feet[0] - ch.feet[0], f.ch.feet[2] - ch.feet[2]) < 40)
-      .map((f) => ({ at: f.ch.feet, alert: f.aware, friend: f.side === 'ally', wild: f.pet }));
+    const foes = actorsForMap(cb, ch.feet);
     mapView.update({ feet, yaw: ch.yaw, camYaw: cam.yaw, next, spots, foes });
   }
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);

@@ -82,6 +82,7 @@ node bin/glf.js act check     # 改完以后跑一遍：测试、能力表、打
 
 ## 给开发者
 
+- 用 `node scripts/play-audit.mjs` 重放一次探索、收服和驻守。也可以在后面加导出的 `.glf.json` 文件，查看这个游戏的开场、展台和创作能力。[怎样解读这些观察](docs/29-范本拆解.md)。
 - **接手先看** [CLAUDE.md](CLAUDE.md)（方法、检查表、规矩），它会带你去 [docs/现在.md](docs/现在.md) 和 `node scripts/plan.mjs`。
 - **改底座**：怎么接着改、检查、发布，见 [docs/14](docs/14-白模运行时.md) 第 11 节。改完跑 `node bin/glf.js act check`。
 - **测试**：`npm test` 跑主线，`npm run test:archive` 跑存档那条路，全部离线，不需要 key。

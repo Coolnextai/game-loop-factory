@@ -41,6 +41,10 @@ const common = {
   harder: fields('harder', 'hp dmg more carry'),
   waves: fields('waves', 'gap gold'),
 };
+// Identity matters. A field called "speed" on a partner need not govern a wild animal.
+export function firstUses(field) {
+  return Object.keys(common).filter((group) => common[group].includes(field));
+}
 const piercing = common.effects.find((f) => f.k === 'pierce').options;
 const asFlag = (v) => piercing.find((o) => o.id === v)?.value ?? v;
 const pierce = (v, key) => flag(asFlag(v), key);
