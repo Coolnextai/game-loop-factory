@@ -1,0 +1,305 @@
+{
+  "scenario": "野外收集",
+  "checks": [
+    "explore",
+    "capture",
+    "inventory",
+    "profile",
+    "training"
+  ],
+  "build": "5fe522a",
+  "wish": "做一个纯捉宠的《折岭寻羽》，从大山谷南端出发，隔着几道长山脊去找三种会四处走动的小兽，开局别让我看到全部或在地图上标答案。要先看栖息地线索再找路，靠近会惊跑，追上打晕，手慢会醒。第一次入队让我看清等级和招式并自己选怎么培养，收齐三种并培养一次就过关，不要守城。",
+  "answer": {
+    "title": "折岭寻羽",
+    "terrain": {
+      "size": [
+        100,
+        90
+      ],
+      "sky": "#a8c9e8",
+      "tint": "#e6efe0",
+      "grass": "#7fa86b",
+      "rock": "#7c7268",
+      "path": "#c4b8a0",
+      "hills": [
+        {
+          "at": [
+            0,
+            18
+          ],
+          "size": [
+            34,
+            8
+          ],
+          "h": 7
+        },
+        {
+          "at": [
+            -26,
+            2
+          ],
+          "size": [
+            14,
+            24
+          ],
+          "h": 6
+        },
+        {
+          "at": [
+            28,
+            0
+          ],
+          "size": [
+            16,
+            22
+          ],
+          "h": 6
+        },
+        {
+          "at": [
+            -8,
+            -22
+          ],
+          "size": [
+            18,
+            7
+          ],
+          "h": 5
+        },
+        {
+          "at": [
+            22,
+            -22
+          ],
+          "size": [
+            12,
+            10
+          ],
+          "h": 5
+        }
+      ]
+    },
+    "startGold": 40,
+    "coordinates": "east-north",
+    "spawn": [
+      0,
+      -38
+    ],
+    "partners": [
+      {
+        "name": "霜尾獾",
+        "move": "scuttle",
+        "shape": "box",
+        "color": "#c9d8e8",
+        "accent": "#4e7aa6",
+        "at": [
+          -32,
+          -10
+        ],
+        "home": "西南山脚的第二道山脊背风侧",
+        "element": "冰",
+        "hp": 58,
+        "speed": 7,
+        "foeHp": 44,
+        "worth": 18,
+        "plate": 2,
+        "skills": [
+          {
+            "name": "霜爪",
+            "dmg": 14,
+            "every": 1.1,
+            "r": 7,
+            "beats": "草",
+            "color": "#bfe8ff"
+          },
+          {
+            "name": "冰棱",
+            "cost": 60,
+            "dmg": 20,
+            "every": 1.6,
+            "r": 11,
+            "beats": "草",
+            "color": "#8ad4ff",
+            "slow": 35,
+            "seconds": 3
+          }
+        ],
+        "behave": "wanderer",
+        "resting": false,
+        "wildSpeed": 8.2,
+        "notice": 11,
+        "dazed": 7
+      },
+      {
+        "name": "赤翎雀",
+        "move": "fly",
+        "shape": "cone",
+        "color": "#e56b3e",
+        "accent": "#ffd166",
+        "at": [
+          30,
+          18
+        ],
+        "home": "东北山谷隘口之间的矮坡上",
+        "element": "火",
+        "hp": 46,
+        "speed": 8.5,
+        "foeHp": 38,
+        "worth": 20,
+        "plate": 1,
+        "skills": [
+          {
+            "name": "啄火",
+            "dmg": 15,
+            "every": 1,
+            "r": 8,
+            "beats": "冰",
+            "color": "#ff9e5e"
+          },
+          {
+            "name": "旋翎",
+            "cost": 70,
+            "dmg": 18,
+            "every": 1.3,
+            "r": 6,
+            "beats": "冰",
+            "color": "#ff7040",
+            "splash": 5
+          }
+        ],
+        "behave": "critter",
+        "resting": false,
+        "wildSpeed": 9.5,
+        "notice": 10,
+        "dazed": 6
+      },
+      {
+        "name": "苔背兽",
+        "move": "roll",
+        "shape": "ball",
+        "color": "#5d8c4f",
+        "accent": "#d3e8a7",
+        "at": [
+          34,
+          -30
+        ],
+        "home": "东南低地贴近水洼的圆石堆",
+        "element": "草",
+        "hp": 68,
+        "speed": 6,
+        "foeHp": 52,
+        "worth": 22,
+        "plate": 3,
+        "skills": [
+          {
+            "name": "苔鞭",
+            "dmg": 12,
+            "every": 1.4,
+            "r": 6,
+            "beats": "冰",
+            "color": "#a8e06e"
+          },
+          {
+            "name": "卷叶盾",
+            "cost": 55,
+            "dmg": 10,
+            "every": 2,
+            "r": 5,
+            "beats": "冰",
+            "color": "#6ab84f",
+            "splash": 4,
+            "pierce": false
+          }
+        ],
+        "behave": "critter",
+        "resting": false,
+        "wildSpeed": 6.8,
+        "notice": 9,
+        "dazed": 8
+      }
+    ],
+    "pets": {
+      "cost": 25,
+      "gift": 12,
+      "xpStep": 4,
+      "power": 0.2,
+      "advantage": 2,
+      "rest": 8,
+      "sight": 18,
+      "tracking": "habitat",
+      "welcome": "choose",
+      "goal": 3
+    },
+    "partial": [],
+    "cannot": [],
+    "plays": [
+      "pets"
+    ]
+  },
+  "edits": [
+    {
+      "wish": "只改图鉴里的三条栖息地线索，删掉实际没有的水洼和圆石堆。霜尾獾在西侧长山脊的南脚，赤翎雀在东侧长山脊北面的空地，苔背兽在东南小山的东南角。三只的坐标和所有数值都保留。",
+      "changes": [
+        {
+          "op": "set",
+          "of": "species",
+          "id": "original|kind1",
+          "k": "home",
+          "v": "西侧长山脊的南脚"
+        },
+        {
+          "op": "set",
+          "of": "species",
+          "id": "original|kind2",
+          "k": "home",
+          "v": "东侧长山脊北面的空地"
+        },
+        {
+          "op": "set",
+          "of": "species",
+          "id": "original|kind3",
+          "k": "home",
+          "v": "东南小山的东南角"
+        }
+      ]
+    },
+    {
+      "wish": "让赤翎雀和苔背兽平时也主动游走，人走近就逃。只把赤翎雀的野外速度改成每秒 6 米，打晕它后 2 秒就醒。保留苔背兽原速度和昏迷时间。别动霜尾獾、入队属性、技能和图鉴线索。",
+      "changes": [
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind2",
+          "k": "behave",
+          "v": "wanderer"
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind3",
+          "k": "behave",
+          "v": "wanderer"
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind2",
+          "k": "wildSpeed",
+          "v": 6
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind2",
+          "k": "dazed",
+          "v": 2
+        }
+      ]
+    }
+  ],
+  "sha256": [
+    "aee9598853d9c2628c053fb55ade544e8e52ab8849a394e5d33a1bc9cee1540c",
+    "8e2444e4d218a2df353e71acb386f3e96f5425e162e1590af7bbbca0ff4811c0",
+    "4f239867ad04058825457d0760251021ff1aebfd5e8f88c0bf97ee2b6da05812"
+  ]
+}

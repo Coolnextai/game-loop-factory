@@ -69,6 +69,18 @@ try {
       await click(btn('发送'));
     };
     try {
+      if (process.argv.includes('--management')) {
+        const { checkManagement } = await import('./experience-pagecheck.mjs');
+        await checkManagement({ p, device, url, shots, click });
+        assert.deepEqual(errors, []);
+        continue;
+      }
+      if (process.argv.includes('--experience')) {
+        const { checkExperience } = await import('./experience-pagecheck.mjs');
+        await checkExperience({ p, device, url, shots, prompts, replies, token, click, btn, talk, ready, read, slot, send });
+        assert.deepEqual(errors, []);
+        continue;
+      }
       if (process.argv.includes('--first')) {
         await checkFirst({ browser, p, phone, device, url, shots, errors, prompts, replies, token, click, btn, item, talk, ready, read, slot, send });
         assert.deepEqual(errors, []);

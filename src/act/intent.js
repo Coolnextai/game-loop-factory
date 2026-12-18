@@ -3,6 +3,7 @@
 import { levelsOf, campaignNights } from './campaign.js';
 import { sceneWords } from './trial.js';
 import { waveSummary } from './waveEdit.js';
+import { requestedExperiences } from './plays.js';
 
 const short = (s, n) => String(s ?? '').slice(0, n);
 const constraint = /记住|不要|保留|坚持|以后|必须|一定|禁止|全程|绝不|别改|始终|不许|never|always|keep\b/i;
@@ -14,8 +15,10 @@ export function intentContext(edits, scene = '') {
   const choices = words.filter((h) => h !== want && !recent.includes(h) && constraint.test(h.text));
   const missing = records.filter((h) => h.said?.some((s) => /^(还做不出来|做了一部分)/.test(s))).slice(-3);
   const record = (h) => ({ 愿望: short(h.text, 300), 实际记录: short(h.said?.join('，'), 380) });
+  const focus = requestedExperiences(edits);
   const data = {
     创作者保留的方向: edits?.brief || undefined,
+    首版希望保留: focus.length ? focus.map((e) => e.name) : undefined,
     最初的愿望: want && record(want),
     过去明确的偏好: choices.length ? choices.slice(-8).map((h) => short(h.text, 240)) : undefined,
     近期修改: recent.length ? recent.map(record) : undefined,
@@ -89,5 +92,6 @@ export function inspectEdit(name, game, next, text, changes, cannot = []) {
 }
 
 export const reviewWords = (r) => [
+  ...(r.experience?.changes || []),
   `涉及${r.titles.join('、')}`, ...r.said, ...(r.cannot.length ? [`还做不出来：${r.cannot.join('、')}`] : []),
 ].join('\n');

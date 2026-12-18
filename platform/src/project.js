@@ -10,7 +10,8 @@ import { classOf, sourcesOf, usedOf, neededOf, askedOf, WAYS } from '../../src/a
 import { resolveLevel, solveDungeon } from '../../src/act/dungeon.js';
 import { buildLevel } from '../../src/act/level.js';
 import { campaignNights } from '../../src/act/campaign.js';
-import { playsOf } from '../../src/act/plays.js';
+import { playsOf, requestedExperiences } from '../../src/act/plays.js';
+import { reviewExperience } from '../../src/act/experience.js';
 import { canStart } from './ideas.js';
 import { startMeta } from '../../src/act/world.js';
 import { MODS } from '../../src/act/mods/index.js';
@@ -140,7 +141,7 @@ export function triedGame(entry, base) {
  * entry: { id, name, level, tag, t, wish? }; extra: whatever the caller knows that the game does not say
  * (play, img). solve: false (not run), true (run here), or { run } (a solver run already made, remake.js).
  */
-export async function projectOf(entry, game, { R, designs, load, added = null, said = null, solve = true, extra = {} }) {
+export async function projectOf(entry, game, { R, designs, load, added = null, said = null, solve = true, extra = {}, edits, experience }) {
   const { t } = entry;
   const d = designOf(designs, entry.level);
   const levels = d
@@ -154,6 +155,7 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     play: playOf(entry),
     ...(entry.kind === 'game' && canStart(game.camp) ? { starter: true } : {}),
     playNames: playsOf(withParts(game.camp)).map((p) => p.name),
+    experience: experience || reviewExperience(withParts(game.camp), {}, { expected: requestedExperiences(edits).map((e) => e.id) }),
     ...(game.camp.plays?.includes('td') ? { nights: campaignNights(entry.level, game) } : {}),
     img: null,
     wish: entry.wish || (t ? t.text : d?.fantasy || ''),

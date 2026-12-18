@@ -22,6 +22,7 @@ import { asWork, workList } from './works.js';
 import { WorkDialog } from './WorkDialog.jsx';
 import { ENTRIES, ORIGINAL } from './entries.js';
 import { StartPage } from './Start.jsx';
+import { Experience } from './Experience.jsx';
 
 const DEV = [
   { id: 'canvas', name: '制作过程' },
@@ -295,6 +296,7 @@ function Rail({ p, chat, input, compare, wide, visible, direction, scene, clearS
         <div className="me">{chat.direction || p.said || (p.kind === 'base' ? '看看底座能做什么' : p.wish)}</div>
         <div className="them">
           {producerSays(p, wide).map((x) => <p key={x}>{x}</p>)}
+          <Experience review={chat.initialReview || p.experience} />
           {chat.first?.length > 0 && <details><summary>看看最初做了什么</summary>{chat.first.map((s, i) => <p key={i}>{s}</p>)}</details>}
         </div>
         {chat.talk.map((x, i) => (x.me ? <div className="me" key={i}>{x.me}</div> : (
@@ -314,6 +316,7 @@ function Rail({ p, chat, input, compare, wide, visible, direction, scene, clearS
           <div className="summary" role="status">
             <b>将修改{chat.pending.titles.join('、')}</b>
             {chat.pending.said.map((s, i) => <p key={i}>{s}</p>)}
+            <Experience review={chat.pending.project?.experience} />
             {chat.pending.cannot.map((s, i) => <p key={i} className="gap">还做不出来 · {s}</p>)}
           </div>
           <div className="row"><Btn onClick={chat.cancel} disabled={chat.busy}>保留原版</Btn><Btn kind="primary" onClick={chat.accept} disabled={chat.busy}>应用改动</Btn></div>

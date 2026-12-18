@@ -4,6 +4,90 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkPlan, readPlan, where } from '../scripts/plan.mjs';
+import { qualification, reviewGaps, reviewSummary } from '../scripts/plan-review.mjs';
+import { digest, receipt, inspectReceipt } from '../scripts/review-receipt.mjs';
+
+test('a fresh observation can clear a check. Missing data, a different build or an unanswered risk cannot', () => {
+  const item = { id: 'explore', name: '探索', expected: true, fact: '在第二处岔路找到了商人。', ask: '为什么要去？', status: 'observed' };
+  const data = { title: '试验关', fingerprint: digest('original'), expected: ['explore'], review: { items: [item] }, limits: [] };
+  const r = receipt(digest('build'), data);
+  const record = { version: r.revision, work: r.title, checks: ['explore'] };
+  const gaps = (row, extra = {}) => inspectReceipt([row], { ...record, ...extra });
+  assert.deepEqual(gaps(r), []);
+  assert.match(gaps({ ...r, runtime: digest('other') }).join(), /与版本不符/);
+  assert.match(gaps({ ...r, review: { items: [] } }).join(), /与版本不符/);
+  assert.match(gaps(receipt(digest('build'), { ...data, fingerprint: digest('edit') })).join(), /对应作品/);
+  assert.match(gaps(r, { checks: ['capture'] }).join(), /缺失或未验证/);
+  assert.match(gaps(r, { work: '另一关' }).join(), /对应作品/);
+  for (const status of ['risk', 'unknown', 'gap']) {
+    const row = receipt(r.runtime, { ...data, review: { items: [{ ...item, status }] } });
+    const extra = { version: row.revision };
+    assert.ok(gaps(row, extra).length);
+    extra.feedback = [{ addressed: { explore: '愿意保留这条短路线。' } }];
+    assert.equal(gaps(row, extra).length === 0, status === 'risk');
+  }
+});
+
+test('every new gameplay and every recorded wish keeps its own required observations', () => {
+  const p = readPlan();
+  const find = (id) => p.items.find((r) => r.id === id);
+  const q = () => qualification(p).errors.join('\n');
+  const r = find('SU.22a').acceptance;
+  delete r['紧凑塔防'];
+  r['探索与守卫'].checks = ['explore'];
+  assert.match(q(), /紧凑塔防 未覆盖/);
+  assert.match(q(), /探索与守卫 未覆盖/);
+  find('SB.7').acceptance['生存建造'] = { checks: ['imaginary'] };
+  assert.match(q(), /未声明或重复/);
+  const future = { id: 'SB.NEW', status: 'done', deps: [] };
+  p.items.push(future);
+  p.route.find((s) => s.step === 2).items.push(future.id);
+  assert.match(q(), /SB.NEW.*未指定实际验收项/);
+  assert.match(reviewSummary(p), /探索与守卫.*手工对照.*追改与重开/);
+});
+
+test('a status edit, a missing review step or one approval for two games cannot unlock the next batch', () => {
+  const plan = readPlan();
+  const item = (id) => plan.items.find((it) => it.id === id);
+  const first = item('SU.22a');
+  first.status = 'done';
+  // Reproduce the old escape hatch. Even changing every status to done
+  // cannot suppress the actual rejection, or stand in for a playtest.
+  first.acceptance['探索与守卫'] = { feedback: [{ decision: 'rejected', work: '测试关', reason: '第一夜后停下' }] };
+  for (const id of item('SB.7').deps) item(id).status = 'done';
+  item('SB.7').status = 'todo';
+  assert.match(checkPlan(plan, { git: false }).join('\n'), /SU\.22a.*本人未通过/);
+  assert.doesNotMatch(where(plan), /SB\.7 第 2 步/);
+  item('SB.7').status = 'doing';
+  assert.match(checkPlan(plan, { git: false }).join('\n'), /SB\.7 已开始，但 SU\.22a 验收无效/);
+  item('SB.6d').deps = ['SB.5c'];
+  delete item('SB.7').acceptance['种田经营'];
+  assert.match(qualification(plan).errors.join('\n'), /必须依赖验收 SB\.6c/);
+  assert.match(qualification(plan).errors.join('\n'), /种田经营 缺独立验收/);
+  item('SB.7').deps = [];
+  item('SB.7').status = 'todo';
+  assert.doesNotMatch(where(plan), /SB\.7 第 2 步/);
+  delete plan.qualification;
+  assert.match(qualification(plan).errors.join('\n'), /验收路线缺少/);
+});
+
+test('a qualification needs the right evidence and a user decision on this work and version', () => {
+  const id = { work: '测试作品', version: '1abc234' };
+  const record = { ...id, evidence: ['基础工程', '完整经历'].map((stage) => ({
+    ...id, stage, result: 'passed', observed: '从取得到重开', source: 'test/plan.test.js',
+  })), feedback: [{ ...id, by: 'user', source: '测试输入', reason: '可以', decision: 'accepted' }] };
+  assert.deepEqual(reviewGaps('foundation', record), []);
+  assert.deepEqual(reviewGaps('solo', record), ['未选定关键经历', '手工样例']);
+  assert.deepEqual(reviewGaps('fusion', record), ['未选定关键经历', '融合对照']);
+  assert.deepEqual(reviewGaps('generation', record), ['未选定关键经历', '手工对照', '陌生愿望', '追改与重开']);
+  assert.ok(reviewGaps('solo', { ...record, version: '1abc235' }).includes('待本人确认这版'));
+  assert.ok(reviewGaps('solo', { ...record, work: '另一个作品' }).includes('完整经历'));
+  record.feedback[0].by = 'test';
+  assert.deepEqual(reviewGaps('foundation', record), ['待本人确认这版']);
+  record.feedback.push({ ...id, decision: 'rejected' });
+  record.evidence[0].source = 'docs/不存在.md';
+  assert.deepEqual(reviewGaps('foundation', record), ['基础工程', '本人未通过']);
+});
 
 test('the plan holds together', () => {
   assert.deepEqual(checkPlan(), []);

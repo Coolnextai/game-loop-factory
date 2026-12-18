@@ -32,8 +32,9 @@ const message = (p, type, edits = readEdits(store, p.game)) => ({ type, project:
 export const configFor = (p) => call(message(p, 'config'));
 export const dryRun = (p, changes) => call({ ...message(p, 'dry'), changes });
 export const importFile = (body) => call({ type: 'import', body });
-export function firstGame(project, text, idea, onStep, signal) {
-  const msg = { type: 'first', project, text, idea, key: idea ? null : keyStore.get() };
+export const buildId = async () => fetch(published('act/build.json')).then((r) => r.json()).then((b) => b.commit || '').catch(() => '');
+export function firstGame(project, text, idea, onStep, signal, expected = []) {
+  const msg = { type: 'first', project, text, idea, expected, key: idea ? null : keyStore.get() };
   return project === FIRST_LEVEL ? checkOnce(worker, msg, onStep, signal) : call(msg, onStep);
 }
 
@@ -52,6 +53,8 @@ export async function snapshotFor(p) {
 
 export function useChat(p) {
   const [edits, setEdits] = useState(null);
+  const [build, setBuild] = useState('');
+  useEffect(() => { if (edits?.firstReport?.experience && !edits.history?.length) buildId().then(setBuild); }, [edits]);
   const [live, setLive] = useState(null);
   const [slot, setSlot] = useState(null);
   const [talk, setTalk] = useState([]);
@@ -166,6 +169,8 @@ export function useChat(p) {
   const current = slot === p?.game;
   return { live: current ? live : null, history: current && edits?.history || [], direction: current && edits?.brief || '',
     opening: !current || busy, first: current && edits?.firstReport ? edits.earlier?.[0]?.said : null,
+    initialReview: current && build && edits?.work?.build === build && !edits.history?.length && edits.earlier?.length === 1
+      ? edits.firstReport?.experience : null,
     talk: current ? talk : [], busy, step, rev, undo, brief,
     pending: pending?.result, accept: () => !working.current && pending && persist(pending),
     cancel: () => { setPending(null); say({ them: '已取消，原版没动。' }); },

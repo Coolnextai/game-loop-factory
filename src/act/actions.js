@@ -100,6 +100,11 @@ export function actionFor(button, press, s, list = ACTIONS) {
   return best;
 }
 
+// Same context for the live B key and for observing a game in the workshop.
+export function management(world, mods) {
+  return { hasBag: world.items.size > 0, command: mods.find((m) => m.shortcut && m.open) };
+}
+
 /** Whether a button does anything on a hold (then a tap waits for the release, or HOLD runs out). */
 export const holds = (button, s, list = ACTIONS) => !!actionFor(button, 'hold', s, list);
 

@@ -243,6 +243,10 @@ test('the same creation path allows an immediate companion and an extended searc
     assert.equal(r.journey.goal, r.journey.caught);
     assert.equal(r.journey.roster[0].skill, 'move2');
     assert.equal(r.report.journey, r.journey);
+    assert.equal(r.report.experience, r.experience);
+    assert.equal(r.experience.items.some((e) => e.id === 'explore'), r === slow);
+    assert.ok(r.experience.items.some((e) => e.id === 'profile' && e.basis === '试跑'));
+    assert.ok(!r.experience.items.some((e) => e.id === 'together'));
     assert.ok(r.journey.timeline.every((s) => /入队.*系.*级/.test(s.feedback) && s.choices.some((n) => n.includes('学会'))));
   }
   assert.ok(quick.journey.timeline[0].asleep && quick.journey.timeline[0].joinedAt < 1);

@@ -2,11 +2,12 @@
 // the studio worker and the command-line trial use the same checks and feedback.
 import { firstMap, TRIAL_NIGHTS, firstFieldWords, firstAnimalKeys, EAST_NORTH, switchFirstAxes, firstX } from './first-layout.js';
 import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
-import { PLAYS, playWords } from './plays.js';
+import { PLAYS, allExperiences, playWords } from './plays.js';
 import { MOVES } from './bodies.js';
 import { ask, check } from './remake.js';
 import { proveNights } from './hold.js';
-import { meet, collect } from './first-journey.js';
+import { meet, collect, retryEncounter } from './first-journey.js';
+import { reviewExperience } from './experience.js';
 import { FIELD } from './field-config.js';
 import { makeTerrain, sample as heightAt, slopeAt } from './terrain.js';
 import { MOVE } from './controller.js';
@@ -50,7 +51,7 @@ function playPlan(camp, journey) {
         // A free starter says nothing about the experience of tracking a wild
         // companion. In a search game also try one outside the opening view.
         const seek = first.resting && camp.pets.tracking === 'habitat';
-        Object.assign(journey, meet(sc, partners, { first: first.id, count: seek ? 2 : 1, seek }));
+        Object.assign(journey, meet(sc, partners, { first: first.id, count: seek ? 2 : 1, seek, inspect: true }));
       }
       const p = partners.readout().roster.find((r) => r.id === first.id);
       if (!p && !journey.caught) return;
@@ -125,7 +126,7 @@ const gaps = (out) => Array.isArray(out?.cannot) ? out.cannot.filter((s) => type
 
 // Only provider-reported counts enter the trial record. There is no inferred
 // dollar price, and a local example never opens a network connection.
-export async function makeFirst(R, { text, key, sample = false, onStep, fetchImpl = globalThis.fetch }) {
+export async function makeFirst(R, { text, key, sample = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
   if (!sample && !key) return { why: '先填调用密钥，或直接试玩现成点子。', cannot: [], calls: 0 };
   if (!sample && !text?.trim()) return { why: '请先说说你想玩的游戏。', cannot: [], calls: 0 };
   const usage = [];
@@ -140,9 +141,9 @@ export async function makeFirst(R, { text, key, sample = false, onStep, fetchImp
   };
   const preset = sample === true ? FIRST_STARTERS[0] : FIRST_STARTERS.find((p) => p.data.title === sample);
   if (sample && !preset) return { why: '没有这个点子，请刷新后再试。', calls: 0, cannot: [] };
-  const r = await firstGeneration(R, preset?.text || text, { onStep, rounds: sample ? 0 : 2,
+  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, rounds: sample ? 0 : 2,
     answer: preset ? async () => structuredClone(preset.data) : (msgs) => ask(key, msgs, { fetchImpl: metered }) });
-  const report = { nights: r.nights, journey: r.journey, rejected: r.rejected, calls: sample ? 0 : r.calls, ms: r.ms, usage, cost: sample ? 0 : null };
+  const report = { nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: sample ? 0 : r.calls, ms: r.ms, usage, cost: sample ? 0 : null };
   return { ...r, calls: report.calls, report };
 }
 
@@ -170,13 +171,16 @@ function routeProblem(camp, solved, bad, coordinates) {
     + '。核对起点、目标和山脊之间的通道，保留愿望中的路程。' + bad[0];
 }
 
-export async function firstGeneration(R, text, { answer, rounds = 2, onStep = () => {} } = {}) {
-  const messages = [{ role: 'system', content: firstInstructions() }, { role: 'user', content: text }];
+export async function firstGeneration(R, text, { answer, rounds = 2, onStep = () => {}, expected = [] } = {}) {
+  const goals = allExperiences().filter((m) => expected.includes(m.id));
+  if (goals.length !== new Set(expected).size) throw new Error('选定的经历中有无法识别的项目');
+  const focus = goals.length ? '\n创作者特别希望保留' + goals.map((m) => m.name).join('、') + '。做不到的部分写明原因。' : '';
+  const messages = [{ role: 'system', content: firstInstructions() + focus }, { role: 'user', content: text }];
   const started = Date.now(); const rejected = [];
-  let calls = 0;
+  let calls = 0; let before;
   const report = () => ({ calls, rejected, ms: Date.now() - started });
   for (let i = 0; i <= rounds; i++) {
-    let out; let stage = '格式'; let truncated = false;
+    let out; let candidate; let stage = '格式'; let truncated = false;
     onStep(i ? '正在修正没通过的地方…' : '正在设计地图与玩法…');
     try {
       calls++;
@@ -190,6 +194,7 @@ export async function firstGeneration(R, text, { answer, rounds = 2, onStep = ()
     try {
       if (!out) throw new Error(truncated ? '输出达到长度上限，请精简后返回完整 JSON' : '没有收到完整 JSON');
       const game = { camp: firstMap(out), dungeons: {} };
+      candidate = game.camp;
       const added = { foes: [], waves: game.camp.line ? [FIRST_LEVEL] : [], critters: game.camp.pieces.filter((p) => p.pet).map((p) => ({ lv: FIRST_LEVEL, id: p.id })) };
       stage = '通路'; onStep('正在确认所选玩法的通路…');
       const seen = {}; const bad = check(R, FIRST_LEVEL, game, added, seen);
@@ -211,10 +216,20 @@ export async function firstGeneration(R, text, { answer, rounds = 2, onStep = ()
       if (missed) partial.push(`试找${missed.name}时，${missed.stop}。${camp.line ? '守夜按实际到队的伙伴试过。' : '这次没验证到完成收集。'}`);
       else if (journey?.complete === false) partial.push('这次的路线没能完成收集和培养，试试其他顺序或留钱学招。');
       if (camp.pets?.tracking === 'habitat' && journey.seen === journey.wild) partial.push('开场已能看到全部野生伙伴。想保留寻找过程，可以把栖息地移远或缩短观察距离。');
-      return { game, solved: seen.solved, added, said: firstSummary(camp), partial, cannot, nights, journey, ...report() };
+      // This diagnostic must never spend an extra model call or weaken a
+      // design to make an observational check pass.
+      let retry;
+      if (camp.pets && (camp.pets.tracking === 'habitat' || expected.includes('capture')) && camp.pieces.some((p) => p.pet && !p.resting)) {
+        onStep('正在试失手后的追赶和入队后的查看…');
+        try { retry = retryEncounter(R, camp); }
+        catch { partial.push('没有完成失手后的试跑。'); }
+      }
+      const experience = reviewExperience(camp, { journey, nights, retry }, { expected, before });
+      return { game, solved: seen.solved, added, said: firstSummary(camp), partial, cannot, nights, journey, experience, ...report() };
     } catch (e) {
       const reason = e.message.slice(0, 460);
       rejected.push({ stage, reason });
+      before ??= candidate;
       if (i >= rounds) return { why: `${stage}没通过，${reason}`, cannot, ...report() };
       onStep('需要再改一次，' + reason);
       if (out) messages.push({ role: 'assistant', content: JSON.stringify(out).slice(0, 26000) });

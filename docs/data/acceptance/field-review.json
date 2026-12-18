@@ -1,0 +1,937 @@
+{
+  "nights": 10,
+  "expected": [
+    "explore",
+    "capture",
+    "profile",
+    "training",
+    "inventory",
+    "defence",
+    "nextNight",
+    "together"
+  ],
+  "results": [
+    {
+      "runtime": "584bcc211d6d769ea7902ee2ef16f70bdd133f950a6755b2f62be04c0b83aa5e",
+      "title": "雾原守灯",
+      "build": "5fe522a",
+      "version": 2,
+      "fingerprint": "c00afc934fc834564ba8226439f315de9314d5380b7961d78ec324553d8fd9c9",
+      "nights": 10,
+      "expected": [
+        "explore",
+        "capture",
+        "profile",
+        "training",
+        "inventory",
+        "defence",
+        "nextNight",
+        "together"
+      ],
+      "review": {
+        "items": [
+          {
+            "id": "defence",
+            "name": "布防",
+            "ask": "开战前你先守哪里？哪里需要补救？",
+            "expected": true,
+            "status": "risk",
+            "fact": "主角原地不打，只建塔和升塔。首夜守住，守点剩 160/160 血。",
+            "basis": "试跑"
+          },
+          {
+            "id": "nextNight",
+            "name": "下一夜",
+            "ask": "首夜结束时，有什么让你想再出发或换一种部署？",
+            "expected": true,
+            "status": "risk",
+            "fact": "第二夜预告为数值变化，敌人比第一夜血多 20%、打人疼 10%、每波多来 10%。只用塔和结算强化，开头连续 6 夜守点满血，第 9 夜未守住。",
+            "basis": "试跑"
+          },
+          {
+            "id": "explore",
+            "name": "探索",
+            "ask": "暂时不追目标，沿路还有什么让你想停下或绕过去？",
+            "expected": true,
+            "status": "risk",
+            "fact": "96 × 88 米，3 只野生伙伴。除布防和出兵点外，没找到其他可交互地点。",
+            "basis": "配置"
+          },
+          {
+            "id": "capture",
+            "name": "收服",
+            "ask": "第一次放走它，第二次靠近时需要改变做法吗？",
+            "expected": true,
+            "status": "risk",
+            "fact": "开局 8.35 秒首次打晕，故意错过收服。雾奔犬醒来时剩 1 血，距人 1.75 米。立即追赶，1 次命中，0.3 秒后再次打晕。",
+            "basis": "试跑"
+          },
+          {
+            "id": "inventory",
+            "name": "随身物品",
+            "ask": "离开目标后，从哪里查看、使用身上的东西？",
+            "expected": true,
+            "status": "gap",
+            "fact": "B 键打开伙伴。没有人物背包。战斗用刀，装备栏中没有这件武器。",
+            "basis": "试跑"
+          },
+          {
+            "id": "profile",
+            "name": "查看伙伴",
+            "ask": "关掉入队提示，再找到它。能一眼看清状态、比较同伴吗？画面吸引你吗？",
+            "expected": true,
+            "status": "gap",
+            "fact": "重开资料，生命、经验、当前伤害在「培养一级　25 金」的说明里，出手间隔在「返回图鉴」的说明里。",
+            "basis": "试跑"
+          },
+          {
+            "id": "training",
+            "name": "培养",
+            "ask": "下次你想主动培养哪一只？为此愿意放弃什么？",
+            "expected": true,
+            "status": "risk",
+            "fact": "试花 25 金，生命上限 32→40，伤害 3→3.75。雾奔犬只靠出战，守住 10 夜，末次 35 级。另一路累计花 250 金培养，守住 10 夜，末次 47 级。第 6、7、8、9 夜守点余血有差别。",
+            "basis": "同版对照"
+          },
+          {
+            "id": "together",
+            "name": "伙伴与守夜",
+            "ask": "带伙伴回来以后，你会改动哪处布防？",
+            "expected": true,
+            "status": "observed",
+            "fact": "主角不出手。只用塔守住 8 夜，换一个位置给伙伴守住 10 夜。两种安排的收入和花费会不同。",
+            "basis": "同版对照"
+          }
+        ],
+        "changes": []
+      },
+      "limits": [],
+      "evidence": {
+        "journey": {
+          "wild": 3,
+          "seen": 0,
+          "unobstructed": 0,
+          "markers": 0,
+          "timeline": [
+            {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "asleep": false,
+              "distance": 24.19,
+              "hits": 4,
+              "missed": 1,
+              "dazedAt": 12.08,
+              "firstDazedAt": 8.35,
+              "retry": {
+                "hp": 1,
+                "distance": 1.75,
+                "hits": 1,
+                "seconds": 0.3
+              },
+              "wokeAt": 11.78,
+              "joinedAt": 12.7,
+              "feedback": "雾奔犬入队 · 风系 1 级 · 风扑",
+              "choices": [
+                "跟随出战",
+                "培养一级　25 金",
+                "学会回旋风刃　28 金"
+              ],
+              "seenAt": 4.25,
+              "walked": 56.92,
+              "movement": 28.65,
+              "displacement": 27.01
+            }
+          ],
+          "caught": 1,
+          "management": {
+            "hasBag": false,
+            "action": "orders",
+            "label": "伙伴",
+            "weapon": "刀",
+            "equipped": null,
+            "catalog": 0,
+            "menu": [
+              "开始守夜",
+              "雾奔犬 · 风 · 1 级",
+              "未见 · 岩系",
+              "未见 · 灯系"
+            ],
+            "detail": {
+              "title": "雾奔犬 · 风系 · 1 级 · 风扑　120 金",
+              "about": "",
+              "options": [
+                {
+                  "name": "培养一级　25 金",
+                  "text": "出战 32/32 血 · 当前伤害 3 · 经验 0/4"
+                },
+                {
+                  "name": "学会回旋风刃　28 金",
+                  "text": "5 伤害 · 11 米 · 0.8 秒一次 · 克岩 · 波及 3 米 · 减速 55%，持续 3 秒"
+                },
+                {
+                  "name": "返回图鉴",
+                  "text": "现用风扑 · 3 伤害 · 8 米 · 0.9 秒一次"
+                }
+              ]
+            },
+            "training": {
+              "available": true,
+              "before": {
+                "gold": 120,
+                "lv": 1,
+                "hpMax": 32,
+                "dmg": 3,
+                "every": 0.9
+              },
+              "after": {
+                "gold": 95,
+                "lv": 2,
+                "hpMax": 40,
+                "dmg": 3.75,
+                "every": 0.9
+              }
+            }
+          }
+        },
+        "towers": [
+          {
+            "night": 1,
+            "held": true,
+            "guard": 160,
+            "put": 5,
+            "tree": [],
+            "start": 110,
+            "spent": {
+              "build": 150,
+              "upgrade": 72,
+              "hero": 0
+            },
+            "left": 73
+          },
+          {
+            "night": 2,
+            "held": true,
+            "guard": 160,
+            "put": 5,
+            "tree": [
+              "forge"
+            ],
+            "start": 146,
+            "spent": {
+              "build": 150,
+              "upgrade": 120,
+              "hero": 0
+            },
+            "left": 80
+          },
+          {
+            "night": 3,
+            "held": true,
+            "guard": 160,
+            "put": 5,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 150,
+            "spent": {
+              "build": 150,
+              "upgrade": 120,
+              "hero": 0
+            },
+            "left": 88
+          },
+          {
+            "night": 4,
+            "held": true,
+            "guard": 160,
+            "put": 5,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 154,
+            "spent": {
+              "build": 150,
+              "upgrade": 120,
+              "hero": 0
+            },
+            "left": 111
+          },
+          {
+            "night": 5,
+            "held": true,
+            "guard": 160,
+            "put": 5,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 165,
+            "spent": {
+              "build": 150,
+              "upgrade": 120,
+              "hero": 0
+            },
+            "left": 131
+          },
+          {
+            "night": 6,
+            "held": true,
+            "guard": 160,
+            "put": 5,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 175,
+            "spent": {
+              "build": 150,
+              "upgrade": 120,
+              "hero": 0
+            },
+            "left": 159
+          },
+          {
+            "night": 7,
+            "held": true,
+            "guard": 134.4,
+            "put": 5,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 189,
+            "spent": {
+              "build": 150,
+              "upgrade": 120,
+              "hero": 0
+            },
+            "left": 178
+          },
+          {
+            "night": 8,
+            "held": true,
+            "guard": 34.2,
+            "put": 5,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 199,
+            "spent": {
+              "build": 150,
+              "upgrade": 120,
+              "hero": 0
+            },
+            "left": 206
+          },
+          {
+            "night": 9,
+            "held": false,
+            "guard": 0,
+            "put": 5,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 213,
+            "spent": {
+              "build": 150,
+              "upgrade": 120,
+              "hero": 0
+            },
+            "left": 180
+          }
+        ],
+        "baseline": [
+          {
+            "night": 1,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [],
+            "start": 110,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0
+            },
+            "left": 89,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 22,
+              "xp": 7,
+              "lv": 2,
+              "training": 0,
+              "learned": [],
+              "hpMax": 40,
+              "damage": 3.75
+            }
+          },
+          {
+            "night": 2,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [
+              "forge"
+            ],
+            "start": 154,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0
+            },
+            "left": 142,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 25,
+              "xp": 15,
+              "lv": 4,
+              "training": 0,
+              "learned": [],
+              "hpMax": 56,
+              "damage": 5.25
+            }
+          },
+          {
+            "night": 3,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 181,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0
+            },
+            "left": 173,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 25,
+              "xp": 26,
+              "lv": 7,
+              "training": 0,
+              "learned": [],
+              "hpMax": 80,
+              "damage": 7.5
+            }
+          },
+          {
+            "night": 4,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 196,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0
+            },
+            "left": 207,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 24,
+              "xp": 36,
+              "lv": 10,
+              "training": 0,
+              "learned": [],
+              "hpMax": 104,
+              "damage": 9.75
+            }
+          },
+          {
+            "night": 5,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 213,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0
+            },
+            "left": 233,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 24,
+              "xp": 49,
+              "lv": 13,
+              "training": 0,
+              "learned": [],
+              "hpMax": 128,
+              "damage": 12
+            }
+          },
+          {
+            "night": 6,
+            "held": true,
+            "guard": 157,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 226,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0
+            },
+            "left": 264,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 28,
+              "xp": 65,
+              "lv": 17,
+              "training": 0,
+              "learned": [],
+              "hpMax": 160,
+              "damage": 15
+            }
+          },
+          {
+            "night": 7,
+            "held": true,
+            "guard": 156.8,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 242,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0
+            },
+            "left": 285,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 27,
+              "xp": 82,
+              "lv": 21,
+              "training": 0,
+              "learned": [],
+              "hpMax": 192,
+              "damage": 18
+            }
+          },
+          {
+            "night": 8,
+            "held": true,
+            "guard": 136.2,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 252,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0
+            },
+            "left": 313,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 29,
+              "xp": 101,
+              "lv": 26,
+              "training": 0,
+              "learned": [],
+              "hpMax": 232,
+              "damage": 21.75
+            }
+          },
+          {
+            "night": 9,
+            "held": true,
+            "guard": 142,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 266,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0
+            },
+            "left": 340,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 23,
+              "xp": 118,
+              "lv": 30,
+              "training": 0,
+              "learned": [],
+              "hpMax": 264,
+              "damage": 24.75
+            }
+          },
+          {
+            "night": 10,
+            "held": true,
+            "guard": 114.4,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 280,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0
+            },
+            "left": 358,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 23,
+              "xp": 138,
+              "lv": 35,
+              "training": 0,
+              "learned": [],
+              "hpMax": 304,
+              "damage": 28.5
+            }
+          }
+        ],
+        "trained": [
+          {
+            "night": 1,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [],
+            "start": 110,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0,
+              "pets": 25
+            },
+            "left": 64,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 22,
+              "xp": 7,
+              "lv": 3,
+              "training": 1,
+              "learned": [],
+              "hpMax": 48,
+              "damage": 4.5
+            }
+          },
+          {
+            "night": 2,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [
+              "forge"
+            ],
+            "start": 142,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0,
+              "pets": 25
+            },
+            "left": 105,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 25,
+              "xp": 16,
+              "lv": 7,
+              "training": 2,
+              "learned": [],
+              "hpMax": 80,
+              "damage": 7.5
+            }
+          },
+          {
+            "night": 3,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 162,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0,
+              "pets": 25
+            },
+            "left": 129,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 24,
+              "xp": 28,
+              "lv": 11,
+              "training": 3,
+              "learned": [],
+              "hpMax": 112,
+              "damage": 10.5
+            }
+          },
+          {
+            "night": 4,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 174,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0,
+              "pets": 25
+            },
+            "left": 160,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 25,
+              "xp": 40,
+              "lv": 15,
+              "training": 4,
+              "learned": [],
+              "hpMax": 144,
+              "damage": 13.5
+            }
+          },
+          {
+            "night": 5,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 190,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0,
+              "pets": 25
+            },
+            "left": 185,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 21,
+              "xp": 54,
+              "lv": 19,
+              "training": 5,
+              "learned": [],
+              "hpMax": 176,
+              "damage": 16.5
+            }
+          },
+          {
+            "night": 6,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 202,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0,
+              "pets": 25
+            },
+            "left": 215,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 20,
+              "xp": 71,
+              "lv": 24,
+              "training": 6,
+              "learned": [],
+              "hpMax": 216,
+              "damage": 20.25
+            }
+          },
+          {
+            "night": 7,
+            "held": true,
+            "guard": 160,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 217,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0,
+              "pets": 25
+            },
+            "left": 235,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 19,
+              "xp": 88,
+              "lv": 30,
+              "training": 7,
+              "learned": [],
+              "hpMax": 264,
+              "damage": 24.75
+            }
+          },
+          {
+            "night": 8,
+            "held": true,
+            "guard": 129.4,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 227,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0,
+              "pets": 25
+            },
+            "left": 263,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 25,
+              "xp": 107,
+              "lv": 35,
+              "training": 8,
+              "learned": [],
+              "hpMax": 304,
+              "damage": 28.5
+            }
+          },
+          {
+            "night": 9,
+            "held": true,
+            "guard": 134.8,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 241,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0,
+              "pets": 25
+            },
+            "left": 290,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 23,
+              "xp": 124,
+              "lv": 41,
+              "training": 9,
+              "learned": [],
+              "hpMax": 352,
+              "damage": 33
+            }
+          },
+          {
+            "night": 10,
+            "held": true,
+            "guard": 114.4,
+            "put": 4,
+            "tree": [
+              "forge",
+              "heart"
+            ],
+            "start": 255,
+            "spent": {
+              "build": 120,
+              "upgrade": 96,
+              "hero": 0,
+              "pets": 25
+            },
+            "left": 308,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "雾奔犬",
+              "post": "post1",
+              "hits": 22,
+              "xp": 144,
+              "lv": 47,
+              "training": 10,
+              "learned": [],
+              "hpMax": 400,
+              "damage": 37.5
+            }
+          }
+        ]
+      },
+      "revision": "1bdeb4cebbd058ecc614e354dbca2a649f81297531113600ef5a23795c64cbf7"
+    }
+  ]
+}

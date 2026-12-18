@@ -142,6 +142,7 @@ export function PartPick({ r, draft, setPart, busy }) {
         ))}
       </div>
       {r.pick === 'switch' && r.neededBy.length > 0 && <small className="muted">{r.neededBy.join('、')}要用它，关了那些也玩不了。</small>}
+      {!!r.experiences?.length && <small className="muted">改动后要试试{r.experiences.join('、')}。</small>}
       {r.pick === 'switch' && r.state === 'off' && !d && <small className="muted">关着：东西还在，打开就回来。</small>}
     </div>
   );

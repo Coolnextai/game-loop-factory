@@ -100,6 +100,34 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .talk .them { color: #33364a; }
 .talk .them small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .talk .them p { margin: 0 0 6px; }
+.wish-focus { margin-top: 10px; color: var(--grey); font-size: 14px; }
+.wish-focus summary { color: var(--violet); cursor: pointer; padding: 5px 0; }
+.wish-focus div { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.wish-focus button { padding: 7px 12px; min-height: 38px; border: 1px solid var(--edge); border-radius: 11px; }
+.wish-focus button[aria-pressed=true] { color: white; background: var(--violet); }
+.experience-notes { margin: 10px 0; font-size: 14px; line-height: 1.6; color: #33364a; overflow-wrap: anywhere; }
+.experience-notes > p { color: #87420e; }
+.experience-notes button { display: flex; gap: 10px; align-items: center; width: 100%; padding: 9px 12px; border: 1px solid #dcd7f7; border-radius: 11px; color: var(--violet); background: #faf9ff; text-align: left; }
+.experience-notes button:hover { background: var(--soft); }
+.experience-notes button span { flex: 1; font-size: 13px; color: #565b74; }
+.experience-notes button b { display: block; font-size: 14px; color: var(--violet); }
+.experience-review { width: min(560px, 94vw); max-width: 96vw; max-height: 88dvh; padding: 0; border: 0; border-radius: 18px; background: white; color: var(--fg); box-shadow: var(--shadow); }
+.experience-review[open] { display: flex; flex-direction: column; }
+.experience-review::backdrop { background: #15102980; }
+.experience-review header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--line); padding: 20px 20px 16px; }
+.experience-review header button { flex: none; border-radius: 50%; width: 36px; height: 36px; background: var(--soft); color: var(--violet); display: grid; place-items: center; }
+.experience-review h2 { margin: 0; font-size: 19px; }
+.experience-review header p { color: var(--grey); font-size: 13px; }
+.experience-review .review-scroll { overflow: auto; overscroll-behavior: contain; padding: 0 20px; }
+.experience-review section { padding: 16px 0; overflow-wrap: anywhere; }
+.experience-review section + section { border-top: 1px solid var(--line); }
+.experience-review h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; }
+.experience-review h3 span { padding: 2px 7px; color: #514d79; background: var(--soft); border-radius: 5px; font-size: 12px; }
+.experience-review [data-state="gap"] { color: #9a3114; background: var(--bad-soft); }
+.experience-review [data-state="risk"] { color: #784604; background: var(--wait-soft); }
+.experience-review h3 small { color: var(--grey); font-weight: 500; margin-left: auto; }
+.experience-review p { margin: 6px 0 0; line-height: 1.65; font-size: 14px; }
+.experience-review .try-it { color: #5744a5; }
 .compose { padding: 8px 16px 6px; }
 .hints { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .hints button { font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--edge); border-radius: 8px; color: #4c5267; background: #fff; }

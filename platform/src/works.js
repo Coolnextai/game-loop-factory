@@ -72,6 +72,9 @@ export function createWork(store, base, name, game, { source, imported = false, 
   const earlier = source ? [...(source.earlier || []), ...source.history.map(({ text, said, changes }) => ({ text, said, changes }))] : [];
   const edits = { game, work, history: [], earlier, brief: brief || source?.brief || '', snapshot: entry === ORIGINAL || imported || !!source?.snapshot };
   if (firstReport) edits.firstReport = firstReport;
+  // Carry the author's choices when forking, never the original trial result.
+  const expected = source?.firstReport?.expected || source?.expected;
+  if (!firstReport && Array.isArray(expected) && expected.length) edits.expected = [...expected];
   const kept = commitEdits(store, id, null, edits);
   return kept.why ? kept : { work: { ...work, id }, edits: readEdits(store, id) };
 }

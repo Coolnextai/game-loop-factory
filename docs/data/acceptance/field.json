@@ -1,0 +1,573 @@
+{
+  "scenario": "探索与守卫",
+  "checks": [
+    "explore",
+    "capture",
+    "profile",
+    "training",
+    "inventory",
+    "defence",
+    "nextNight",
+    "together"
+  ],
+  "build": "5fe522a",
+  "wish": "我想在《雾原守灯》先探路捉宠再守一座信号灯。从远处的山口出发，沿山脊找三种会跑的野兽，别送睡着的，也别提前在地图上报位置。入队能看等级、选招式，收下的伙伴能跟我打或去路口驻守。夜里有两条路来袭，三波越来越凶。开局的钱要在学招和多建一座塔之间取舍，打完还能带伙伴守下一夜。",
+  "answer": {
+    "title": "雾原守灯",
+    "startGold": 110,
+    "terrain": {
+      "size": [
+        96,
+        88
+      ],
+      "sky": "#c9d6d9",
+      "tint": "#e8f0e4",
+      "grass": "#6f8f6a",
+      "rock": "#7a7f86",
+      "path": "#c9b38a",
+      "hills": [
+        {
+          "at": [
+            -30,
+            30
+          ],
+          "size": [
+            18,
+            14
+          ],
+          "h": 6
+        },
+        {
+          "at": [
+            -4,
+            36
+          ],
+          "size": [
+            22,
+            10
+          ],
+          "h": 7
+        },
+        {
+          "at": [
+            26,
+            30
+          ],
+          "size": [
+            14,
+            16
+          ],
+          "h": 5
+        },
+        {
+          "at": [
+            -34,
+            4
+          ],
+          "size": [
+            12,
+            18
+          ],
+          "h": 5
+        },
+        {
+          "at": [
+            34,
+            2
+          ],
+          "size": [
+            12,
+            20
+          ],
+          "h": 6
+        },
+        {
+          "at": [
+            -14,
+            -32
+          ],
+          "size": [
+            20,
+            8
+          ],
+          "h": 4
+        },
+        {
+          "at": [
+            18,
+            -34
+          ],
+          "size": [
+            14,
+            10
+          ],
+          "h": 5
+        },
+        {
+          "at": [
+            0,
+            16
+          ],
+          "size": [
+            10,
+            10
+          ],
+          "h": 5
+        }
+      ]
+    },
+    "coordinates": "east-north",
+    "spawn": [
+      -42,
+      38
+    ],
+    "guard": {
+      "name": "雾原信号灯",
+      "at": [
+        0,
+        -14
+      ],
+      "hp": 160,
+      "shape": "cyl",
+      "color": "#ffd166"
+    },
+    "roads": [
+      {
+        "name": "西岭灯道",
+        "path": [
+          [
+            -38,
+            20
+          ],
+          [
+            -30,
+            8
+          ],
+          [
+            -24,
+            -4
+          ],
+          [
+            -12,
+            -10
+          ]
+        ]
+      },
+      {
+        "name": "东岭灯道",
+        "path": [
+          [
+            38,
+            18
+          ],
+          [
+            28,
+            6
+          ],
+          [
+            22,
+            -6
+          ],
+          [
+            12,
+            -12
+          ]
+        ]
+      }
+    ],
+    "posts": [
+      {
+        "name": "西岔口",
+        "at": [
+          -24,
+          2
+        ]
+      },
+      {
+        "name": "山脊哨",
+        "at": [
+          -16,
+          10
+        ]
+      },
+      {
+        "name": "东岔口",
+        "at": [
+          24,
+          0
+        ]
+      },
+      {
+        "name": "灯前空地",
+        "at": [
+          -6,
+          -6
+        ]
+      },
+      {
+        "name": "东灯前哨",
+        "at": [
+          6,
+          -6
+        ]
+      }
+    ],
+    "free": true,
+    "tower": {
+      "name": "雾灯铳",
+      "shape": "cyl",
+      "color": "#5fa8a0",
+      "cost": 30,
+      "hp": 16,
+      "dmg": 3,
+      "every": 0.8,
+      "r": 12,
+      "upgrade": {
+        "name": "远雾铳",
+        "cost": 24,
+        "dmg": 6,
+        "pierce": true
+      }
+    },
+    "wall": {
+      "name": "岩灯栅",
+      "color": "#8a7f6b",
+      "way": "around",
+      "hp": 24,
+      "cost": 18
+    },
+    "partners": [
+      {
+        "name": "雾奔犬",
+        "move": "roll",
+        "shape": "box",
+        "color": "#8fb3a1",
+        "accent": "#f2e8cf",
+        "foeHp": 6,
+        "worth": 8,
+        "plate": 0,
+        "at": [
+          -24,
+          22
+        ],
+        "home": "西北山脊后的旧火塘边",
+        "element": "风",
+        "hp": 32,
+        "speed": 7,
+        "behave": "wanderer",
+        "resting": false,
+        "wildSpeed": 6,
+        "notice": 12,
+        "dazed": 6,
+        "skills": [
+          {
+            "name": "风扑",
+            "dmg": 3,
+            "every": 0.9,
+            "r": 8,
+            "color": "#b8e0d2"
+          },
+          {
+            "name": "回旋风刃",
+            "cost": 28,
+            "dmg": 5,
+            "every": 0.8,
+            "r": 11,
+            "beats": "岩",
+            "color": "#d5f4e6",
+            "splash": 3
+          }
+        ]
+      },
+      {
+        "name": "岩纹鹿",
+        "move": "scuttle",
+        "shape": "cone",
+        "color": "#a88b66",
+        "accent": "#6b5a44",
+        "foeHp": 8,
+        "worth": 10,
+        "plate": 1,
+        "at": [
+          26,
+          20
+        ],
+        "home": "东北山口的碎石堆旁",
+        "element": "岩",
+        "hp": 38,
+        "speed": 5,
+        "behave": "critter",
+        "resting": false,
+        "wildSpeed": 5,
+        "notice": 10,
+        "dazed": 7,
+        "skills": [
+          {
+            "name": "碎石顶",
+            "dmg": 4,
+            "every": 1.1,
+            "r": 7,
+            "color": "#d9c39a"
+          },
+          {
+            "name": "落岩震",
+            "cost": 34,
+            "dmg": 7,
+            "every": 1.2,
+            "r": 10,
+            "beats": "风",
+            "color": "#c2a26f",
+            "splash": 4
+          }
+        ]
+      },
+      {
+        "name": "灯尾狐",
+        "move": "fly",
+        "shape": "cone",
+        "color": "#e0a458",
+        "accent": "#fff1b8",
+        "foeHp": 5,
+        "worth": 9,
+        "plate": 0,
+        "at": [
+          -6,
+          4
+        ],
+        "home": "山脊东南的灯草洼地",
+        "element": "灯",
+        "hp": 28,
+        "speed": 8,
+        "behave": "coward",
+        "resting": false,
+        "wildSpeed": 7,
+        "notice": 11,
+        "dazed": 5,
+        "skills": [
+          {
+            "name": "灯尾扫",
+            "dmg": 2,
+            "every": 0.7,
+            "r": 9,
+            "color": "#ffe08a"
+          },
+          {
+            "name": "晃灯迷影",
+            "cost": 30,
+            "dmg": 4,
+            "every": 0.9,
+            "r": 10,
+            "beats": "岩",
+            "color": "#fff7c2",
+            "slow": 35,
+            "seconds": 2
+          }
+        ]
+      }
+    ],
+    "enemies": [
+      {
+        "name": "雾背狼",
+        "move": "roll",
+        "shape": "box",
+        "color": "#7f8f7a",
+        "accent": "#d6d2c4",
+        "foeHp": 8,
+        "worth": 5,
+        "plate": 0
+      },
+      {
+        "name": "石甲獾",
+        "move": "scuttle",
+        "shape": "box",
+        "color": "#9a856b",
+        "accent": "#5d5142",
+        "foeHp": 14,
+        "worth": 8,
+        "plate": 1
+      }
+    ],
+    "pets": {
+      "cost": 25,
+      "gift": 10,
+      "xpStep": 4,
+      "power": 0.25,
+      "advantage": 2,
+      "rest": 8,
+      "sight": 10,
+      "tracking": "habitat",
+      "welcome": "choose"
+    },
+    "waves": [
+      {
+        "budget": 4,
+        "kinds": [
+          "雾背狼"
+        ],
+        "from": [
+          "西岭灯道",
+          "东岭灯道"
+        ]
+      },
+      {
+        "budget": 7,
+        "kinds": [
+          "雾背狼",
+          "石甲獾"
+        ],
+        "from": [
+          "西岭灯道",
+          "东岭灯道"
+        ]
+      },
+      {
+        "budget": 11,
+        "kinds": [
+          "石甲獾",
+          "雾背狼"
+        ],
+        "from": [
+          "西岭灯道",
+          "东岭灯道"
+        ]
+      }
+    ],
+    "gap": 4,
+    "gold": 45,
+    "harder": {
+      "hp": 0.2,
+      "dmg": 0.1,
+      "more": 0.1,
+      "carry": 0.5
+    },
+    "growth": {
+      "heroHp": 10,
+      "towerDmg": 2,
+      "heroName": "雾行护体",
+      "towerName": "灯芯淬炼",
+      "boon": "风灯刃",
+      "boonCost": 25
+    },
+    "partial": [],
+    "cannot": [],
+    "plays": [
+      "td",
+      "pets"
+    ]
+  },
+  "edits": [
+    {
+      "wish": "三条图鉴线索写实一点，雾奔犬在西北山脊南麓，岩纹鹿在东北山脊南边的开阔地，灯尾狐在中央小山的西南脚，删掉不存在的火塘、碎石堆和灯草。另外让岩纹鹿和灯尾狐也主动游走，走近就逃，三只打晕后都只有 3 秒能捉。别动各自坐标、招式、属性、钱和守夜。",
+      "changes": [
+        {
+          "op": "set",
+          "of": "species",
+          "id": "original|kind1",
+          "k": "home",
+          "v": "西北山脊南麓"
+        },
+        {
+          "op": "set",
+          "of": "species",
+          "id": "original|kind2",
+          "k": "home",
+          "v": "东北山脊南边的开阔地"
+        },
+        {
+          "op": "set",
+          "of": "species",
+          "id": "original|kind3",
+          "k": "home",
+          "v": "中央小山的西南脚"
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind1",
+          "k": "behave",
+          "v": "wanderer"
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind2",
+          "k": "behave",
+          "v": "wanderer"
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind3",
+          "k": "behave",
+          "v": "wanderer"
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind2",
+          "k": "notice",
+          "v": 12
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind3",
+          "k": "notice",
+          "v": 12
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind1",
+          "k": "dazed",
+          "v": 3
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind2",
+          "k": "dazed",
+          "v": 3
+        },
+        {
+          "op": "set",
+          "of": "wild",
+          "id": "original|wild-kind3",
+          "k": "dazed",
+          "v": 3
+        }
+      ]
+    },
+    {
+      "wish": "只增强雾奔犬花钱学的「回旋风刃」，让它波及的敌人都减速 55%，持续 3 秒。别改伤害、学费、范围、地形、其他招式和原来的波次。",
+      "changes": [
+        {
+          "op": "set",
+          "of": "skill",
+          "id": "original|kind1|move2",
+          "k": "slow",
+          "v": 55
+        },
+        {
+          "op": "set",
+          "of": "skill",
+          "id": "original|kind1|move2",
+          "k": "seconds",
+          "v": 3
+        }
+      ]
+    }
+  ],
+  "sha256": [
+    "ac15a735cb7c8bd299021c7ef31350939b4d7ea70c186f2de5a585f2f1b115a7",
+    "5014c8948f3e7006788719b6076f24f39b5660cac6d15f816a0b3735905a8805",
+    "c00afc934fc834564ba8226439f315de9314d5380b7961d78ec324553d8fd9c9"
+  ],
+  "beforeRetry": {
+    "stage": "守夜",
+    "startGold": 80,
+    "guard": {
+      "hp": 60
+    }
+  }
+}

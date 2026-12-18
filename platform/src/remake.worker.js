@@ -62,10 +62,10 @@ async function run(m, step) {
   if (entry === ORIGINAL && m.type === 'first') {
     const sample = FIRST_STARTERS.find((s) => s.data.title === m.idea && s.text === m.text)?.data.title;
     if (m.idea && !sample) return { why: '这份点子已更新，请刷新后再试。' };
-    const r = await makeFirst(R, { text: m.text, key: m.key, sample, onStep: step });
+    const r = await makeFirst(R, { text: m.text, key: m.key, sample, onStep: step, expected: m.expected });
     if (r.why) return r;
     step('正在准备试玩…');
-    const project = await projectOf(entry, r.game, { R, designs, load, added: r.added, said: r.said, solve: { run: r.solved } });
+    const project = await projectOf(entry, r.game, { R, designs, load, edits: { firstReport: r.report }, added: r.added, said: r.said, solve: { run: r.solved } });
     return { game: r.game, said: r.said, partial: r.partial, cannot: r.cannot, calls: r.calls, project, report: r.report };
   }
   if (entry === ORIGINAL && !m.edits?.game) return { why: '找不到这版作品的底稿，请重新导入作品文件。' };
@@ -81,12 +81,12 @@ async function run(m, step) {
       : { answer: (msgs) => ask(m.key, msgs), onStep: step });
     if (r.why) return { why: r.why, cannot: r.cannot };
     step('正在准备试玩…');
-    const project = await projectOf(entry, r.game, { R, designs, load, added: r.added, said: r.said, solve: { run: r.solved } });
+    const project = await projectOf(entry, r.game, { R, designs, load, experience: r.experience, added: r.added, said: r.said, solve: { run: r.solved } });
     return { game: r.game, changes: r.changes, said: r.said, cannot: r.cannot, calls: idea ? 0 : r.calls, project };
   }
   if (m.type === 'project') {
     step('重新检查和求解改过的游戏…');
-    const project = await projectOf(entry, base, { R, designs, load, said: await saidOf(entry, m.edits.history), solve: true });
+    const project = await projectOf(entry, base, { R, designs, load, edits: m.edits, said: await saidOf(entry, m.edits.history), solve: true });
     return { project };
   }
   const history = m.edits?.history || [];
@@ -99,14 +99,14 @@ async function run(m, step) {
     if (k.why) return { why: k.why, cannot: [] };
     step('改好了，重新算画布…');
     const kept = JSON.parse(store.put()[1]);
-    const project = await projectOf(entry, k.game, { R, designs, load, added: k.added, said: await saidOf(entry, kept.history), solve: { run: k.solved } });
+    const project = await projectOf(entry, k.game, { R, designs, load, experience: k.experience, added: k.added, said: await saidOf(entry, kept.history), solve: { run: k.solved } });
     return { said: k.said, cannot: [], save: store.put(), project, config: configOf(entry.level, k.game) };
   }
   const r = await remakeAndKeep(R, store, entry.level, base, history, m.text, { answer: (msgs) => ask(m.key, msgs), onStep: step, as, scene: m.scene });
   if (r.why) return { why: r.why, cannot: r.cannot || [] };
   step('改好了，重新算画布…');
   const kept = JSON.parse(store.put()[1]);
-  const project = await projectOf(entry, r.game, { R, designs, load, added: r.added, said: await saidOf(entry, kept.history), solve: { run: r.solved } });
+  const project = await projectOf(entry, r.game, { R, designs, load, experience: r.experience, added: r.added, said: await saidOf(entry, kept.history), solve: { run: r.solved } });
   if (store.put()[0] !== editKey(as)) throw new Error('作品编号不一致');
   return { said: r.said, cannot: r.cannot, titles: r.titles, calls: r.calls, save: store.put(), project };
 }

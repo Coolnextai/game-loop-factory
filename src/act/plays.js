@@ -9,6 +9,9 @@
 //
 //   PLAYS[id] = {
 //     id, name, about,
+//     experiences: choices from the breakdown. "parts" carries them, "first" names
+//     draft fields, "edit" names editable components. Empty means unsupported.
+//     "design" goes to the authoring model, "ask" to the person playing it.
 //     goal:  { win, lose, won: { mod, is }, lost: { mod, is } }   the words, and which module's readout says it
 //     loop:  { run, long, unit }                                   a run of it, what is kept from run to run, what a run
 //            is called on screen (夜: 第 2 夜)
@@ -42,7 +45,27 @@ export const BASES = {
 
 export const PLAYS = {
   pets: {
-    id: 'pets', name: '捉宠养成', alongside: true,
+    id: 'pets', name: '捉宠养成', alongside: true, breakdown: 'pet',
+    experiences: [
+      { id: 'explore', when: 'field', name: '探索', parts: ['build', 'view', 'moves', 'pets'],
+        first: ['terrain', 'partners'], edit: ['field', 'wild', 'species'],
+        design: '寻踪时让沿途发现能改变去向，只写场上真实存在的事物', ask: '暂时不追目标，沿路还有什么让你想停下或绕过去？' },
+      { id: 'capture', when: 'awake', name: '收服', parts: ['fight', 'behave', 'pets'],
+        first: ['partners'], edit: ['foe', 'wild'],
+        design: '考虑失手后重新接近要做什么，速战可省略追逐', ask: '第一次放走它，第二次靠近时需要改变做法吗？' },
+      { id: 'inventory', when: 'field', name: '随身物品', parts: ['gear', 'goods', 'ui'],
+        first: [], edit: [],
+        design: '区分近身交互与随时管理，无法提供的背包功能如实说明', ask: '离开目标后，从哪里查看、使用身上的东西？' },
+      { id: 'profile', name: '查看伙伴', parts: ['pets', 'ui'],
+        first: ['partners'], edit: ['species'],
+        design: '入队后能重新查看个体状态，不能靠改数值改变界面布局', ask: '关掉入队提示，再找到它。能一眼看清状态、比较同伴吗？画面吸引你吗？' },
+      { id: 'training', name: '培养', parts: ['pets', 'ui'],
+        first: ['pets', 'startGold'], edit: ['pets'],
+        design: '说明花钱培养与只带它出战会怎样影响后续选择', ask: '下次你想主动培养哪一只？为此愿意放弃什么？' },
+      { id: 'together', when: 'combined', name: '伙伴与守夜', parts: ['pets', 'line'],
+        first: ['partners', 'posts', 'tower'], edit: ['line', 'wild'],
+        design: '合玩时考虑带或不带伙伴怎样改变布防', ask: '带伙伴回来以后，你会改动哪处布防？' },
+    ],
     about: '去不同地方找伙伴，打晕或趁它睡着捉住。跟随作战、驻守、召回，用属性和技能配合',
     goal: { win: '集齐目标种类并培养一次', lose: '倒地后回到出发处，已经入队的留下', won: { mod: 'pets', is: 'complete' } },
     loop: { run: '探索、观察、捕捉，和伙伴一起打', long: '补齐图鉴，培养同一个体，学招、换招，到新的地方找伙伴', unit: '趟' },
@@ -61,7 +84,15 @@ export const PLAYS = {
     },
   },
   td: {
-    id: 'td', name: '塔防',
+    id: 'td', name: '塔防', breakdown: 'td',
+    experiences: [
+      { id: 'defence', name: '布防', parts: ['line', 'waves', 'modes'],
+        first: ['roads', 'posts', 'waves', 'startGold'], edit: ['line', 'waves'],
+        design: '让来路、可用资源和失守原因能指导下一次布防', ask: '开战前你先守哪里？哪里需要补救？' },
+      { id: 'nextNight', when: 'series', name: '下一夜', parts: ['grow', 'fight', 'ui'],
+        first: ['harder', 'growth'], edit: ['harder'],
+        design: '让首夜结束时有值得重新考虑的下一步', ask: '首夜结束时，有什么让你想再出发或换一种部署？' },
+    ],
     about: '守住一样东西：敌人一波波沿路冲过来，开打前从上面看着摆东西挡、射、烧，开打了下场去打',
     goal: { win: '守住每一波', lose: '守的东西被打穿', won: { mod: 'waves', is: 'held' }, lost: { mod: 'line', is: 'lost' } },
     loop: { run: '一夜：布防，一波波来，守住', long: '一夜接一夜：敌人更凶更多、换上新敌人，多出能摆的东西，剩的钱带一半走，记最多守到第几夜', unit: '夜' },
@@ -107,6 +138,17 @@ export function checkPlay(p, { modes = [], mods = [] } = {}) {
   if (!p?.goal?.win || !p.goal.lose) bad.push(`${n}：要写怎么算赢、怎么算输`);
   for (const k of ['won', 'lost']) if (p?.goal?.[k] && !mods.includes(p.goal[k].mod)) bad.push(`${n}：${k === 'won' ? '赢' : '输'}由 ${p.goal[k].mod} 说，没有这个模块`);
   if (!p?.loop?.run) bad.push(`${n}：要写一趟是什么`);
+  if (!p?.breakdown || !Array.isArray(p?.experiences) || !p.experiences.length) bad.push(n + '：缺少玩家经历或范本拆解');
+  else {
+    const ids = new Set();
+    for (const e of p.experiences) {
+      if (['id', 'name', 'design', 'ask'].some((k) => typeof e?.[k] !== 'string' || !e[k].trim())
+        || ids.has(e.id) || (e.when && !Object.hasOwn(SITUATION, e.when))) bad.push(n + '：经历需有独立编号、适用情形、设计和试玩问题');
+      if (!e?.parts?.length || ['parts', 'first', 'edit'].some((k) => !Array.isArray(e[k]) || e[k].some((x) => typeof x !== 'string' || !x)))
+        bad.push(n + '：需说明每段经历的部件、首版字段和修改能力');
+      ids.add(e?.id);
+    }
+  }
   for (const k of ['won', 'lost']) if (!AFTER[p?.after?.[k]?.go]) bad.push(`${n}：要写${k === 'won' ? '赢' : '输'}了以后接着是什么（${Object.keys(AFTER).join('、')}）`);
   for (const [ph, m] of Object.entries(p?.modes?.phases || {})) if (!modes.includes(m)) bad.push(`${n}：${ph} 时的操作模式 ${m} 没有`);
   for (const b of p?.needs || []) if (!BASES[b]) bad.push(`${n}：没有叫 ${b} 的底座`);
@@ -187,8 +229,34 @@ export function checkPlaysOf(ids = [], used = null) {
   return bad;
 }
 
-/** A gameplay in words, for a person and for the model: one paragraph. */
+const SITUATION = {
+  field: (s) => s.pets?.tracking === 'habitat',
+  awake: (s) => s.pieces?.some((p) => p.pet && !p.resting),
+  combined: (s) => s.plays?.includes('td') && s.plays?.includes('pets'),
+  series: (s) => s.grow?.next || (s.harder && (!s.progression || s.progression.includes('harder'))),
+};
+
+export function experiencesOf(play, spec) {
+  return play.experiences.filter((e) => !spec || !e.when || SITUATION[e.when](spec));
+}
+
+export const allExperiences = () => Object.values(PLAYS).flatMap((p) => p.experiences);
+export const selectedExperiences = (s) => playsOf(s).flatMap((p) => experiencesOf(p, s));
+export function requestedExperiences(edits) {
+  const ids = edits?.firstReport?.expected || edits?.expected;
+  return Array.isArray(ids) ? allExperiences().filter((e) => ids.includes(e.id)) : [];
+}
+
+/** The generation prompt, the edit prompt and the audit share the selected moments. */
 export function playWords(p, spec = null) {
+  const design = experiencesOf(p, spec).map((e) => {
+    const fields = spec ? e.edit : e.first;
+    return e.design + '（' + (fields.length ? fields.join('、') : '不能直接配置，保留缺口') + '）';
+  }).join('。');
+  return describePlay(p, spec) + (design ? design + '。' : '');
+}
+
+function describePlay(p, spec) {
   if (spec) {
     if (p.alongside && playsOf(spec).some((x) => !x.alongside)) return `${p.name}：${p.about}。${p.fuse.action}。`;
     const on = Object.values(PROGRESSION).filter(([, has]) => has(spec)).map(([label]) => label);

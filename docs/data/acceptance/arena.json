@@ -1,0 +1,301 @@
+{
+  "scenario": "紧凑塔防",
+  "checks": [
+    "defence"
+  ],
+  "build": "5fe522a",
+  "wish": "做一场紧凑的塔防挑战《铜锣擂台》，只守锣不捉宠，场地三十多米宽，玩家一眼能看清东西两条短路，三波机械对手从两边轮流冲进来，最后一起上，给我能抢在路口打和守在锣边打的选择，开局不用跑图。",
+  "answer": {
+    "title": "铜锣擂台",
+    "startGold": 80,
+    "terrain": {
+      "size": [
+        34,
+        30
+      ],
+      "sky": "#2f3f58",
+      "tint": "#ffe3b0",
+      "grass": "#7c8a5a",
+      "rock": "#5a5668",
+      "path": "#d9b06a",
+      "hills": [
+        {
+          "at": [
+            -11,
+            10
+          ],
+          "size": [
+            4,
+            4
+          ],
+          "h": 2
+        },
+        {
+          "at": [
+            11,
+            10
+          ],
+          "size": [
+            4,
+            4
+          ],
+          "h": 2
+        },
+        {
+          "at": [
+            -11,
+            -10
+          ],
+          "size": [
+            4,
+            4
+          ],
+          "h": 2
+        },
+        {
+          "at": [
+            11,
+            -10
+          ],
+          "size": [
+            4,
+            4
+          ],
+          "h": 2
+        }
+      ]
+    },
+    "coordinates": "east-north",
+    "guard": {
+      "name": "铜锣",
+      "at": [
+        0,
+        -2
+      ],
+      "hp": 60,
+      "shape": "cyl",
+      "color": "#c98a3a"
+    },
+    "roads": [
+      {
+        "name": "西口",
+        "path": [
+          [
+            -8.8,
+            7
+          ],
+          [
+            -9,
+            7
+          ],
+          [
+            -3,
+            4
+          ]
+        ]
+      },
+      {
+        "name": "东口",
+        "path": [
+          [
+            7,
+            7
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      }
+    ],
+    "posts": [
+      {
+        "name": "西路口",
+        "at": [
+          -6,
+          5
+        ]
+      },
+      {
+        "name": "东路口",
+        "at": [
+          6,
+          5
+        ]
+      },
+      {
+        "name": "锣前左",
+        "at": [
+          -3,
+          -1
+        ]
+      },
+      {
+        "name": "锣前右",
+        "at": [
+          3,
+          -1
+        ]
+      },
+      {
+        "name": "西侧高台",
+        "at": [
+          -8,
+          0
+        ]
+      },
+      {
+        "name": "东侧高台",
+        "at": [
+          8,
+          0
+        ]
+      }
+    ],
+    "free": true,
+    "tower": {
+      "name": "铜砧炮",
+      "shape": "box",
+      "color": "#4f8fa8",
+      "cost": 26,
+      "hp": 16,
+      "dmg": 4,
+      "every": 0.9,
+      "r": 9,
+      "upgrade": {
+        "name": "回音重铳",
+        "cost": 24,
+        "dmg": 8,
+        "pierce": true
+      }
+    },
+    "wall": {
+      "name": "铜栏",
+      "color": "#7a4a3a",
+      "way": "around",
+      "hp": 24,
+      "cost": 14
+    },
+    "enemies": [
+      {
+        "name": "齿轮兵",
+        "move": "roll",
+        "shape": "ball",
+        "color": "#8a8f9c",
+        "accent": "#ffcf5a",
+        "foeHp": 6,
+        "worth": 5,
+        "plate": 0
+      },
+      {
+        "name": "铁甲蛛",
+        "move": "scuttle",
+        "shape": "box",
+        "color": "#5d546e",
+        "accent": "#c78bff",
+        "foeHp": 9,
+        "worth": 7,
+        "plate": 0.35
+      },
+      {
+        "name": "飞轮隼",
+        "move": "fly",
+        "shape": "cone",
+        "color": "#c9503f",
+        "accent": "#ffe98a",
+        "foeHp": 7,
+        "worth": 8,
+        "plate": 0
+      }
+    ],
+    "waves": [
+      {
+        "budget": 5,
+        "kinds": [
+          "齿轮兵"
+        ],
+        "from": [
+          "西口"
+        ]
+      },
+      {
+        "budget": 7,
+        "kinds": [
+          "齿轮兵",
+          "铁甲蛛"
+        ],
+        "from": [
+          "东口"
+        ]
+      },
+      {
+        "budget": 10,
+        "kinds": [
+          "齿轮兵",
+          "铁甲蛛",
+          "飞轮隼"
+        ],
+        "from": [
+          "西口",
+          "东口"
+        ]
+      }
+    ],
+    "gap": 4,
+    "gold": 45,
+    "harder": {
+      "hp": 0.18,
+      "dmg": 0.1,
+      "more": 0.08,
+      "carry": 0.5
+    },
+    "growth": {
+      "heroHp": 10,
+      "towerDmg": 2,
+      "heroName": "护锣步法",
+      "towerName": "淬铜",
+      "boon": "回响刃",
+      "boonCost": 22
+    },
+    "plays": [
+      "td"
+    ],
+    "partial": [],
+    "cannot": []
+  },
+  "edits": [
+    {
+      "wish": "只把两波之间的间隔改为 6 秒，方便我下场换边，不改任何其他内容。",
+      "changes": [
+        {
+          "op": "set",
+          "of": "waves",
+          "id": "original",
+          "k": "gap",
+          "v": 6
+        }
+      ]
+    },
+    {
+      "wish": "给这场挑战加个限制，只能在指定阵位建造，关掉空地布防。之前的波间 6 秒、敌人和各项数值都保留。",
+      "changes": [
+        {
+          "op": "set",
+          "of": "line",
+          "id": "original",
+          "k": "free",
+          "v": "posts"
+        }
+      ]
+    }
+  ],
+  "sha256": [
+    "dec4759291d3c5514c0415a338d9c1394d59d9419575b95b10e32ea54ea9c603",
+    "cc5be9786b42e08d1a7d10a7163b8d99937470618789437b1ae517446e5e1422",
+    "43e7b15b452f21c888d521914c424bb86584255c4aa148bb752275eea7524b21"
+  ]
+}

@@ -5,8 +5,8 @@ import { ArrowDown, ArrowRight, Play } from 'lucide-react';
 import { IDEAS } from './ideas.js';
 import { ORIGINAL } from './entries.js';
 import { FIRST_STARTERS } from '../../src/act/first-example.js';
-import { firstGame, keepFirst, keyStore } from './useChat.js';
-import { buildId } from './WorkDialog.jsx';
+import { firstGame, keepFirst, keyStore, buildId } from './useChat.js';
+import { Experience, Focus } from './Experience.jsx';
 
 const samples = FIRST_STARTERS.map(({ data, text }) => ({ base: ORIGINAL.id, name: data.title, text }));
 
@@ -34,6 +34,7 @@ export function FirstGame({ games, open, first }) {
   const [step, say] = useState('');
   const [error, warn] = useState('');
   const [draft, show] = useState(null);
+  const [expected, select] = useState([]);
   const here = useRef(true);
   const pending = useRef(null);
   const list = useRef(null);
@@ -60,7 +61,8 @@ export function FirstGame({ games, open, first }) {
     const project = idea?.base || base;
     const job = project === ORIGINAL.id ? new AbortController() : null;
     pending.current = job;
-    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, say, job?.signal), buildId()]);
+    const focus = original && !idea ? expected : [];
+    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, say, job?.signal, focus), buildId()]);
     if (!here.current) return;
     pending.current = null;
     say('');
@@ -80,6 +82,7 @@ export function FirstGame({ games, open, first }) {
           {draft.r.report && <p className="wishbrief">你想做的游戏 · {draft.wish}</p>}
           {draft.r.said.map((s, i) => <p key={i}>{s}</p>)}
           {draft.r.report && <Trial report={draft.r.report} />}
+          <Experience review={draft.r.report?.experience || draft.r.project?.experience} />
           {draft.r.partial?.map((s, i) => <p className="gap" key={i}>做了一部分 · {s}</p>)}
           {draft.r.cannot.map((s, i) => <p className="gap" key={i}>还做不出来 · {s}</p>)}
           <label>作品名称<input value={name} maxLength={36} onChange={(e) => rename(e.target.value)} /></label>
@@ -109,6 +112,7 @@ export function FirstGame({ games, open, first }) {
           ))}</div>}
           <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}
             placeholder={ideas.find((idea) => idea.base === base)?.text} />
+          {original && <Focus selected={expected} select={select} disabled={!!step} />}
           {(!keyStore.get() || !!error || key) && <label>{keyStore.get() ? '更换调用密钥' : '调用密钥'} · 保存在这台设备上<input type="password" autoComplete="off" value={key} onChange={(e) => enter(e.target.value)} /></label>}
           <div className="firstactions">
             <small>在线生成可能收费，最多调用 3 次。确认后保存。</small>

@@ -7,11 +7,45 @@ import { COMPONENTS, aiContext } from '../src/act/config.js';
 import { PARTS } from '../src/act/parts.js';
 import { FIRST_EXAMPLE, FIRST_LEVEL } from '../src/act/first-example.js';
 import { firstMap } from '../src/act/first-layout.js';
+import { firstInstructions } from '../src/act/first.js';
+import { readPlan } from '../scripts/plan.mjs';
+import { PLAYS, checkPlay, playWords } from '../src/act/plays.js';
+import { observations } from '../src/act/experience.js';
+import { MODS } from '../src/act/mods/index.js';
+import { MODES } from '../src/act/modes.js';
 
 test('each selected experience has a scene, responses, a possible omission and a follow-up', () => {
   const dir = new URL('../docs/data/breakdowns/', import.meta.url);
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
-  for (const name of ['td.json', 'pet.json']) assert.ok(files.includes(name));
+  const ids = new Set();
+  const plan = readPlan();
+  const prompt = firstInstructions();
+  for (const p of Object.values(PLAYS)) {
+    assert.deepEqual(checkPlay(p, { modes: MODES.map((m) => m.id), mods: MODS.map((m) => m.id) }), []);
+    const name = p.breakdown + '.json';
+    assert.ok(files.includes(name), name);
+    const { inspect, acceptance } = JSON.parse(fs.readFileSync(new URL(name, dir)));
+    assert.ok([...plan.qualification.solo, ...plan.qualification.gameplay].includes(acceptance?.item), name);
+    const scene = plan.items.find((it) => it.id === acceptance.item).acceptance[acceptance.scenario];
+    assert.ok(scene, name);
+    assert.deepEqual(new Set(inspect.flatMap((row) => row.checks)), new Set(p.experiences.map((m) => m.id)), name);
+    for (const e of p.experiences) {
+      assert.ok(!ids.has(e.id), e.id);
+      ids.add(e.id);
+      for (const id of e.parts) assert.ok(PARTS.some((p) => p.id === id), id);
+      for (const key of e.first) assert.ok(Object.hasOwn(FIRST_EXAMPLE, key), key);
+      for (const key of e.edit) {
+        assert.ok(COMPONENTS.some((c) => c.id === key), key);
+        assert.ok(PARTS.some((p) => e.parts.includes(p.id) && p.components.includes(key)), key);
+      }
+      assert.ok(Object.hasOwn(observations, e.id) && typeof observations[e.id] === 'function', e.id);
+      assert.ok(playWords(p).includes(e.design), e.id);
+      assert.ok(prompt.includes(e.design), '首版未声明 ' + e.id);
+      if (e.when !== 'combined') assert.ok(scene.checks.includes(e.id), '单玩漏验 ' + e.id);
+      else assert.ok(plan.qualification.fusion.some((id) => Object.values(plan.items.find((it) => it.id === id).acceptance)
+        .some((r) => r.checks.includes(e.id))), '组合漏验 ' + e.id);
+    }
+  }
   for (const file of files) {
     const { refs, picks, inspect } = JSON.parse(fs.readFileSync(new URL(file, dir)));
     const selected = picks.filter((p) => ['用户挑中', '用户已选'].includes(p.status)).map((p) => p.id);

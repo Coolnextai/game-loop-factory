@@ -48,7 +48,7 @@ import { usedOf } from './sources.js';
 import { actorsForMap, createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
-import { actionFor, available, holds, createPress } from './actions.js';
+import { actionFor, available, holds, createPress, management } from './actions.js';
 import { createPlays, nextWords } from './plays.js';
 import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
 
@@ -158,9 +158,8 @@ const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson 
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, worn: () => wornLooks(world.state.equip, world.items, cb.weapon, wearLooks) });
-// a level with items has a bag (I, the touch button 包, the gamepad's Back): the bag panel (panel.js)
-const hasBag = world.items.size > 0;
-const command = mods.find((m) => m.shortcut && m.open);
+// B / I opens the bag where available, otherwise the active module's shortcut.
+const { hasBag, command } = management(world, mods);
 const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.reach), bag: hasBag });
 const panel = createPanel({ coarse: matchMedia('(pointer: coarse)').matches });
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };

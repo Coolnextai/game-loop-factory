@@ -34,7 +34,8 @@ import { contextOf, setValue, checksOf, aiContext } from './config.js';
 import { setPart, checkParts, partsContext, withParts } from './parts.js';
 import { PROPS, checkReactions, reactContext, reactionWords, propsOfFoe } from './react.js';
 import { BEHAVES, checkBehave, behaveContext } from './behave.js';
-import { PLAYS, playWords, checkPlaysOf } from './plays.js';
+import { PLAYS, playWords, checkPlaysOf, requestedExperiences } from './plays.js';
+import { reviewExperience } from './experience.js';
 import { MODS } from './mods/index.js';
 import { gameOf, levelsOf, checkLinks, campaignNights } from './campaign.js';
 import { withGame } from './trip.js';
@@ -79,7 +80,8 @@ export function describe(name, game) {
       for (const p of s.pieces || []) if (p.kind === 'foe' && p.wave) foes[`${p.phase || '全天'}:${p.type}`] -= 1; // counted in waves, not as standing there
       for (const k of Object.keys(foes)) if (!foes[k]) delete foes[k];
       // the gameplays it is (plays.js, SB.5): what it is won and lost by, in words
-      const plays = (s.plays || []).map((id) => PLAYS[id]).filter(Boolean).map((p) => playWords(p, s));
+      const active = withParts(s, game.camp.parts);
+      const plays = (active.plays || []).map((id) => PLAYS[id]).filter(Boolean).map((p) => playWords(p, active));
       const local = id !== name && s.foeKinds ? Object.fromEntries(Object.entries(s.foeKinds).map(([k, v]) => [k, v.name || v.base])) : null;
       const wild = (s.pieces || []).filter((p) => p.pet).map((p) => {
         const def = foeKind(p.type, s) || foeKind(p.type, game.camp);
@@ -444,7 +446,8 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
       const seen = {};
       const review = a.why ? { problems: [a.why] } : inspectEdit(name, game, a.game, text, changes, cannot);
       problems = review.problems.length ? review.problems : check(R, name, a.game, a.added, seen);
-      if (!problems.length) return { game: a.game, titles: review.titles, said: a.said, changes, cannot, model: [].concat(out.said || []).map(String), added: a.added, solved: seen.solved, calls: round + 1 };
+      if (!problems.length) return { game: a.game, titles: review.titles, said: a.said, changes, cannot, model: [].concat(out.said || []).map(String),
+        experience: reviewEdit(game, a.game, edits), added: a.added, solved: seen.solved, calls: round + 1 };
     } catch (e) { problems = [`改动格式不对：${e.message}`]; }
     last = { problems, cannot };
     onStep(`没过检查：${problems.slice(0, 2).join('；')}`);
@@ -455,12 +458,10 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
 
 // ------------------------------------------------------------ kept in the browser, with its undo (edit.js's store)
 
-/**
- * One sentence through the model, kept when it worked: the new game with the old one in its history, and the
- * changes that made it (so the version can be made again from the levels: the studio's blind test link, SU.3).
- * name: the game's first level (what the model and the solver see); opts.as: the save it is kept under,
- * when that is not the level's own (a try: harbor~waves, tries.js).
- */
+function reviewEdit(game, next, edits) {
+  return reviewExperience(withParts(next.camp), {}, { before: withParts(game.camp), expected: requestedExperiences(edits).map((e) => e.id) });
+}
+
 /**
  * Changes made by hand (the studio's data page, SU.6; each one a 'set' from a component's declaration, SU.12), kept like a sentence: applied, checked, played through,
  * saved with the game before them so an undo, the two-versions page and the blind link work the same.
@@ -474,11 +475,19 @@ export function keepChanges(R, store, name, game, history, changes, { text = '�
   const problems = check(R, name, a.game, a.added, seen);
   if (problems.length) return { why: problems.slice(0, 3).join('；'), problems };
   const slot = as || name;
-  const kept = addEdit(store, slot, readEdits(store, slot), game, history, { text, said: a.said, changes, manual: true }, a.game);
+  const before = readEdits(store, slot);
+  const experience = reviewEdit(game, a.game, before);
+  const kept = addEdit(store, slot, before, game, history, { text, said: a.said, changes, manual: true }, a.game);
   if (kept.why) return kept;
-  return { game: a.game, said: a.said, changes, added: a.added, solved: seen.solved };
+  return { game: a.game, said: a.said, changes, added: a.added, solved: seen.solved, experience };
 }
 
+/**
+ * One sentence through the model, kept when it worked: the new game with the old one in its history, and the
+ * changes that made it (so the version can be made again from the levels: the studio's blind test link, SU.3).
+ * name: the game's first level (what the model and the solver see); opts.as: the save it is kept under,
+ * when that is not the level's own (a try: harbor~waves, tries.js).
+ */
 export async function remakeAndKeep(R, store, name, game, history, text, opts = {}) {
   const slot = opts.as || name;
   const edits = Object.hasOwn(opts, 'before') ? opts.before : readEdits(store, slot);

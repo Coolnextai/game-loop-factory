@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { qualification, reviewSummary } from './plan-review.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const at = (p) => path.join(ROOT, p);
@@ -32,7 +33,7 @@ export const readPlan = () => JSON.parse(fs.readFileSync(at('docs/plan.json'), '
 
 // every problem with the plan, as plain sentences; [] when it holds together
 export function checkPlan(plan = readPlan(), { git = true } = {}) {
-  const bad = [];
+  const { errors: bad, blocked } = qualification(plan);
   const stages = new Map(plan.stages.map((s) => [s.id, s]));
   const order = plan.stages.map((s) => s.id);
   const items = new Map();
@@ -63,6 +64,7 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
       if (!over(it) && dep.status === 'closed') bad.push(`${it.id}：依赖的 ${d} 已收起，改接承担验收的工作项`);
       if (order.indexOf(dep.stage) > order.indexOf(it.stage)) bad.push(`${it.id}：依赖更后面一步的 ${d}`);
       if (it.status !== 'todo' && dep.status !== 'done') bad.push(`${it.id} 已开始，但它依赖的 ${d} 还没做完`);
+      if (it.status !== 'todo' && blocked.has(d)) bad.push(`${it.id} 已开始，但 ${d} 验收无效`);
     }
   }
   // who put an item in (12-14, docs/24): from the stage plan.fromSince on, each item says whether the user asked
@@ -218,7 +220,9 @@ function state(plan) {
   const stage = plan.stages.find((s) => s.status === 'doing') ?? plan.stages.find((s) => s.status === 'todo');
   const doing = plan.items.find((it) => it.status === 'doing');
   const paused = new Set(plan.stages.filter((s) => s.status === 'paused' || s.status === 'closed').map((s) => s.id));
-  const ready = plan.items.filter((it) => it.status === 'todo' && !paused.has(it.stage) && it.deps.every((d) => items.get(d)?.status === 'done'));
+  const { blocked } = qualification(plan);
+  const ready = plan.items.filter((it) => it.status === 'todo' && !paused.has(it.stage) && !blocked.has(it.id)
+    && it.deps.every((d) => items.get(d)?.status === 'done' && !blocked.has(d)));
   return { stage, doing, ready, mine: plan.items.filter((it) => it.stage === stage?.id) };
 }
 
@@ -247,6 +251,7 @@ export function nowPage(plan) {
       ...plan.route.map((r) => `| ${r.step} | ${r.name} | ${r.what} | ${r.items.map((id) => { const it = plan.items.find((x) => x.id === id); return `${id}（${STATUS[it?.status]?.replace(/\*/g, '') ?? '?'}）`; }).join('、') || '—'} |`),
       '',
       ...(plan.route_note ? [plan.route_note, ''] : []),
+      ...qualification(plan).notices.map((s) => '> ' + s + '\n'),
     ] : []),
     '## 进度', '', '| 步 | 做什么 | 状态 | 完成的项 |', '|---|---|---|---|',
     ...plan.stages.filter((st) => st.status !== 'closed').map((st) => `| ${st.id} | ${st.name} | ${STAGE[st.status]} | ${count(st)} |`),
@@ -264,6 +269,7 @@ export function nowPage(plan) {
     '## 看现状的命令', '',
     '| 想知道 | 用什么 |', '|---|---|',
     '| 做到哪、正在做什么、在等用户什么、花了多少 | `node scripts/plan.mjs` |',
+    '| 哪版作品通过了哪些验收，具体卡在哪里 | `node scripts/plan.mjs --review`，重放三版《雾原守灯》用 `node scripts/experience-audit.mjs` |',
     '| 一个游戏的策划骨架，每个部件挂在哪、过没过四关 | `node scripts/design.mjs`（`--write` 重新生成 docs/25） |',
     '| 开发中按影响选测 | 计划用 `node --test test/plan.test.js`，翻滚用 `npm run test:roll`，跨局成长用 `npm run test:growth`。见 [开发检查](14-白模运行时.md#11-怎么接着做) |',
     '| 定稿时主线有没有坏 | 底座改动用下方 `act check`。其他程序改动用 `npm test`（离线，含多种打法的十夜实战） |',
@@ -286,7 +292,7 @@ export function where(plan = readPlan()) {
     ...(doing?.why ? [`为什么：${whyText(doing)}`] : []),
     `可以开始：${ready.length ? ready.map((it) => `${it.id} ${it.title}`).join('\n          ') : '无（先做完正在做的）'}`,
     `等用户：${waiting(plan).map((it) => `${it.id} ${it.wait}`).join('\n        ') || '无'}`,
-    ...costLines(plan, mine),
+    ...qualification(plan).notices, ...costLines(plan, mine),
   ].join('\n');
 }
 
@@ -311,7 +317,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     fs.writeFileSync(at(DOC), `${doc.slice(0, a + BEGIN.length)}\n\n${table(plan)}\n${doc.slice(b)}`);
     if (plan.entry) fs.writeFileSync(at(NOW), nowPage(plan));
   }
-  console.log(where(plan));
+  console.log(process.argv.includes('--review') ? reviewSummary(plan) : where(plan));
   const bad = checkPlan(plan);
   if (bad.length) { console.log(`\n计划有 ${bad.length} 处不自洽：\n- ${bad.join('\n- ')}`); process.exitCode = 1; } else console.log('\n计划自洽。');
 }
