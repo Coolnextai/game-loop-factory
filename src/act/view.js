@@ -331,7 +331,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
   const dress = combat && worn ? dressFigure(hero.rig) : null;
   // the foes: a mannequin, a shadow and a health bar each
-  const foes = (combat?.foes || []).map((f) => {
+  const foes = [...(combat?.foes || []), ...(combat?.allies || [])].map((f) => {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
     const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
     // the body list (bodies.js) says what shape it is: a man with clips, or four legs drawn by code
@@ -343,7 +343,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     scene.add(m.root);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
-    const bar = barSprite('#d94b3d'); scene.add(bar.g);
+    const bar = barSprite(f.side === 'ally' ? '#38e2a8' : f.pet ? '#ffd873' : '#d94b3d'); scene.add(bar.g);
     return { f, m, shadow, bar, hitT: 0, hover: (body.hover || 0) * (f.def.scale || 1) };
   });
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
@@ -521,7 +521,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.shadow.visible = !f.gone && below < 30;
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
           const top = (f.ch.T.height + v.hover) * (f.grow || 1) + 0.35;
-          v.bar.g.visible = !f.gone && f.act?.kind !== 'down' && (f.aware || f.hp < f.hpMax);
+          v.bar.g.visible = !f.gone && f.act?.kind !== 'down' && (f.aware || f.hp < f.hpMax || f.side === 'ally' || f.pet);
           v.bar.g.position.set(p[0], p[1] + top, p[2]); v.bar.set(f.hp / f.hpMax);
         }
         const lk = combat.lock;

@@ -23,9 +23,13 @@
 
 ## 玩法工坊（平台）
 
-在[创作台](https://coolnextai.github.io/game-loop-factory/)点「说个想法」。现在可以挑塔防地形，写一句想怎么守，确认改动后开玩。想直接试就点「独守东坡」「飞蛾扑雪」或「王先出阵」，三份现成点子都能离线改成自己的作品。在线聊天需要自己的调用密钥。
+在[创作台](https://coolnextai.github.io/game-loop-factory/)点「说个想法」，从捉宠、守城或两者组合开始，写一句想改的地方。确认改动后就能开玩。还没想好可以点「冰珠守谷」「原野同行」或三个塔防点子，直接另存成自己的作品。这五个点子无需密钥，在线聊天需要自己的调用密钥。
 
 游戏上方可以单独试某一夜，切回「继续进度」就回到自己的存档。用「点位置」标记画面，或选「上次失守」把那一波带入下一句话。详见[第一版与试玩现场](docs/18-玩法工坊.md#33-从一个想法到试玩现场su26)。
+
+**带伙伴守城。** [星火兽谷](https://coolnextai.github.io/game-loop-factory/act/?level=beacon)的铃雪团就在身边。按 F 或点「捉住」，打开「伙伴」学落雪阵，切到「俯视」点东岗派它驻守。西岗和谷口各建一座竹弩，再点「开战」。也可以把它召回身边，原来的位置就能建塔。守过第三夜，到紫晶坡再捉巡雷甲。
+
+**只想捉宠。** [风铃原野](https://coolnextai.github.io/game-loop-factory/act/?level=grove)没有守夜倒计时。带铃雪团去赤枫林，试试霜系打炎系。趁对方晕着走近捉住，再去紫晶坡。集齐三种、培养一次后，还能留下来继续玩。[两套玩法的实测和边界](docs/29-范本拆解.md#35-实测与复现)。
 
 **试试两种塔防。** [雪夜驿站](https://coolnextai.github.io/game-loop-factory/act/?level=snowpost)点固定塔位放弩台，升到顶选连射或碎甲。人物三级学会沙漏，能放慢敌群。第四夜到双峡关，可以分守两个谷口，也可以把火力集中在岔路口。[沙泉守卫](https://coolnextai.github.io/game-loop-factory/act/?level=oasis)可以在空地上自由布防，用雷击补刀，第四夜换到盐湖。两款都能花钱升塔、强化人物，或提前叫波赚金。想直接看第二张图，在[创作台](https://coolnextai.github.io/game-loop-factory/)选这个游戏，单独试第四夜。想看强化怎样带过去，从第一夜连续守。
 
@@ -79,6 +83,7 @@ node bin/glf.js act check     # 改完以后跑一遍：测试、能力表、打
 - **接手先看** [CLAUDE.md](CLAUDE.md)（方法、检查表、规矩），它会带你去 [docs/现在.md](docs/现在.md) 和 `node scripts/plan.mjs`。
 - **改底座**：怎么接着改、检查、发布，见 [docs/14](docs/14-白模运行时.md) 第 11 节。改完跑 `node bin/glf.js act check`。
 - **测试**：`npm test` 跑主线，`npm run test:archive` 跑存档那条路，全部离线，不需要 key。
+  - 在 macOS 上，若旧示例报 `realpathSync` 读取被拒绝，用 `TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)" npm run test:archive`。这样临时文件的路径和子进程允许读取的路径一致，不必扩大权限。若只在全局安装了 Playwright，可在同一个命令的 `npm run` 前加 `NODE_PATH="$(npm root -g)"`，一并检查浏览器与离线模拟的结果。
 - **一个系统怎样才算做完**：见 `docs/20` 第 6.3 节，包括数据格式、运行时、面板、无头测试、平台演示、教给模型、10 句愿望试跑、人试玩。
 
 ## 目录

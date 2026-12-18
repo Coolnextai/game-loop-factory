@@ -73,7 +73,7 @@ export function describe(name, game) {
     ...(game.camp.grow?.next ? { nights: campaignNights(name, game) } : {}),
     levels: Object.entries(levels).map(([id, s]) => {
       const foes = {};
-      for (const p of s.pieces || []) if (p.kind === 'foe') { const k = `${p.phase || '全天'}:${p.type}`; foes[k] = (foes[k] || 0) + 1; }
+      for (const p of s.pieces || []) if (p.kind === 'foe' && !p.pet) { const k = `${p.phase || '全天'}:${p.type}`; foes[k] = (foes[k] || 0) + 1; }
       // a place to hold: where, and what comes in each wave (the waves op replaces them)
       const waves = waveSummary(s);
       for (const p of s.pieces || []) if (p.kind === 'foe' && p.wave) foes[`${p.phase || '全天'}:${p.type}`] -= 1; // counted in waves, not as standing there
@@ -81,7 +81,10 @@ export function describe(name, game) {
       // the gameplays it is (plays.js, SB.5): what it is won and lost by, in words
       const plays = (s.plays || []).map((id) => PLAYS[id]).filter(Boolean).map((p) => playWords(p, s));
       const local = id !== name && s.foeKinds ? Object.fromEntries(Object.entries(s.foeKinds).map(([k, v]) => [k, v.name || v.base])) : null;
-      return { id, name: labelOf(name, game, id), phases: phasesOf(s), places: placesOf(s).map((p) => p.name), foes, ...(local ? { foeKinds: local } : {}), ...(plays.length ? { plays } : {}), ...(waves ? { waves } : {}), ...(s.weather ? { weather: s.weather } : {}), ...(s.theme ? { theme: s.theme } : {}) };
+      const wild = (s.pieces || []).filter((p) => p.pet).map((p) => ({ id: p.id, type: p.type, resting: !!p.resting }));
+      return { id, name: labelOf(name, game, id), phases: phasesOf(s), places: placesOf(s).map((p) => p.name), foes,
+        ...(wild.length ? { wild } : {}), ...(local ? { foeKinds: local } : {}), ...(plays.length ? { plays } : {}),
+        ...(waves ? { waves } : {}), ...(s.weather ? { weather: s.weather } : {}), ...(s.theme ? { theme: s.theme } : {}) };
     }),
     foeKinds: kinds,
     items: (game.camp.items || []).map((i) => ({ id: i.id, name: i.name, value: i.value })),
@@ -99,12 +102,14 @@ export function hintsOf(camp, others = []) {
   const specs = [camp, ...others];
   const pieces = specs.flatMap((s) => s.pieces || []);
   const kinds = { ...(camp.foeKinds || {}) };
-  const foe = pieces.find((p) => p.kind === 'foe' && !kinds[p.type]?.critter && !p.catch && (kinds[p.type] || FOES[p.type]));
+  const foe = pieces.find((p) => p.kind === 'foe' && !kinds[p.type]?.critter && !p.catch && !p.pet && (kinds[p.type] || FOES[p.type]));
   const out = [];
+  const move = Object.values(camp.pets?.kinds || {}).flatMap((d) => d.skills).find((s) => s?.splash);
+  if (move) out.push(`让${move.name}打到更大一片`);
   if (foe) out.push(`${kinds[foe.type]?.name || FOES[foe.type].name}再凶一点`);
   if (specs.some((s) => s.waves)) out.push('守的时候多来一波');
   else if (specs.some((s) => s.night || pieces.some((p) => p.phase === 'night'))) out.push('夜里改成守城');
-  if (!pieces.some((p) => p.catch)) out.push('加个捉精灵');
+  if (!pieces.some((p) => p.catch || p.pet)) out.push('加个捉精灵');
   out.push(specs.some((s) => s.weather === 'snow') ? '雪停了，改成晴天' : '改成下雪天');
   return out.slice(0, 3);
 }
@@ -189,7 +194,7 @@ export function apply(name, game, changes) {
       let n = 0; let swapped = 0;
       for (const [id, spec] of Object.entries(levels)) {
         if (lv && spec !== lv.spec) continue;
-        for (const p of spec.pieces || []) if (p.kind === 'foe' && p.type === c.from && (!c.phase || p.phase === c.phase)) { p.type = c.to; n++; }
+        for (const p of spec.pieces || []) if (p.kind === 'foe' && !p.pet && p.type === c.from && (!c.phase || p.phase === c.phase)) { p.type = c.to; n++; }
         if (!spec.waves?.table || (c.phase && (spec.waves.phase || spec.phase || 'day') !== c.phase)) continue;
         for (const [i, w] of spec.waves.table.entries()) {
           if (!w.kinds.includes(c.from) && w.boss !== c.from) continue;
@@ -329,6 +334,7 @@ export function check(R, name, game, added = { foes: [], critters: [], waves: []
         out.push(...checkPlaysOf(s.plays, active).map((why) => `${labelOf(name, game, id)}：${why}`));
       }
       const names = new Set(level.foes.map((f) => f.type));
+      for (const type of Object.keys(level.pets?.kinds || {})) names.add(type);
       for (const w of level.waves?.table || []) for (const k of [...w.kinds, w.boss].filter(Boolean)) names.add(k);
       for (const w of s.harder?.swap || []) { names.add(w.from); names.add(w.to); }
       for (const k of names) if (!foeKind(k, level)) out.push(`${labelOf(name, game, id)}没有敌人种类 ${k}`);
@@ -355,6 +361,7 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"kind","id":"新种类编号或现有编号","base":"现有种类编号","name":"名字","hp":数,"speed":数,"dmg":伤害倍数,"notice":视野米数,"scale":个子倍数,"color":"#rrggbb","props":["性质",...],"notProps":["去掉的性质",...],"behave":"行为名或自己写的状态"}  性质照“性质和反应”里的写，写上就自动和世界里已有的东西发生关系；行为照“行为”里的写
 {"op":"react","on":"刺激","has":"性质","does":"反应","far":true或省略}  给这个游戏加一条规则：任何有这个性质的东西碰到这个刺激都会这样（只能用“性质和反应”里列的词）
 {"op":"swap","level":"地方编号或all","from":"种类","to":"种类","phase":"day|night 可省"}
+  wild 是野外能入队的伙伴，换来敌不会替换它。图鉴、培养和互斗用 set 改 pets、species 和 skill，必须使用当前作品列出的整条编号。入队伙伴跟交悬赏的捕获物用途不同，不能用 critters 代替伙伴。
 {"op":"foes","level":"地方编号","place":"地方里的位置名","phase":"day|night","types":["种类",...]}
 {"op":"wave","level":"地方编号","n":第几波,"budget":份数,"kinds":["种类"],"from":["刷怪点编号"],"spare":加的份数,"boss":"首领种类"}  改已有的一波优先用 wave，只写要改的字段。手摆的一波只写 kinds。路线用 entrances 里的刷怪点编号，保留原来的用法就省略 from。
 {"op":"waves","level":"地方编号","place":"位置名","phase":"day|night","waves":[["种类",...],[...]],"gold":数}  已经有守城的地方（游戏里的 waves）再写一次就是整个换掉：要多一波、换敌人，把每一波都写全

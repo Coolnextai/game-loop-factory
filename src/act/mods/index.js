@@ -29,10 +29,11 @@ import { MOD as catcher } from './catch.js';
 import { MOD as life } from './life.js';
 import { MOD as line } from './line.js';
 import { MOD as grow } from './grow.js';
+import { MOD as pets } from './pets.js';
 import { createReact } from '../react.js';
 import { pointAt } from '../modes.js';
 
-export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life, line, grow];
+export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life, pets, line, grow];
 
 /**
  * Steps the modules. F (talkPressed) goes to one module only: the one whose thing is nearest (its
@@ -71,7 +72,11 @@ export function createMods(ctx) {
   // like one (its kegs drawn, its words heard); mods.react reaches it
   const react = ctx.react || createReact({ ...ctx, tune: ctx.tune?.react || {} });
   // a game's own numbers for a module (level.tune[id], config.js) over the module's defaults: its create reads tune
-  const list = [{ id: 'react', name: '性质和反应', ...react }, ...MODS.filter((m) => m.uses(ctx.level)).map((m) => ({ id: m.id, name: m.name, ...m.create({ ...ctx, react, tune: { ...(ctx.level.tune?.[m.id] || {}), ...(ctx.tune?.[m.id] || {}) } }) }))];
+  // Spreading an instance reads its getters just once, freezing e.g. "held" at
+  // the start of the night. Keep live state when adding the module's identity.
+  const named = (id, name, instance) => Object.defineProperties({ id, name }, Object.getOwnPropertyDescriptors(instance));
+  const list = [named('react', '性质和反应', react), ...MODS.filter((m) => m.uses(ctx.level)).map((m) =>
+    named(m.id, m.name, m.create({ ...ctx, react, tune: { ...(ctx.level.tune?.[m.id] || {}), ...(ctx.tune?.[m.id] || {}) } })))];
   list.react = react;
   for (const m of list) m.join?.(list); // a module that works with another (mods/grow.js calls the waves early) is handed the scene's
   ctx.world?.provide?.({ blast: (o) => !!react.bomb(o) }); // a consumable's { blast } (rules.js)

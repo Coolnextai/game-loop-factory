@@ -1273,6 +1273,27 @@
       "gaps": [
         "sample"
       ]
+    },
+    {
+      "id": "pets",
+      "kind": "mod",
+      "name": "捉宠养成",
+      "loop": "run",
+      "choice": "",
+      "cost": "",
+      "answer": "不同属性的伙伴会用自己的招式还手",
+      "growth": null,
+      "resources": [],
+      "script": [],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "待定"
+      },
+      "note": "样板原有猎物走背包与悬赏。能入队的伙伴在星火兽谷和风铃原野做了单独的设计与验证，海盗岛默认未开启。",
+      "gaps": [
+        "sample"
+      ]
     }
   ],
   "items": [

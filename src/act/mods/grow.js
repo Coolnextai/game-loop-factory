@@ -166,6 +166,7 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
   const spend = (n, on) => { world.state.wallet.gold -= n; world.emit('spent', { gold: n, on, use: 'hero' }); };
   const waves = () => mods.find((m) => m.id === 'waves');
   const line = () => mods.find((m) => m.id === 'line');
+  const finished = () => !!(level.plays?.includes('td') && (scored || line()?.lost));
   // what the tree makes of the hero, from the run's start (T4: the nodes bought between runs)
   for (const n of boughtNodes(g, world?.state.stats)) if (n.hero) M?.add({ id: `grow-tree-${n.id}`, name: n.name, from: 'tree', ...(n.hero.fight ? { fight: n.hero.fight } : {}), ...(n.hero.move ? { move: n.hero.move } : {}) });
   // A save reopened on the results screen already contains this night's points.
@@ -189,6 +190,7 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
 
   function step(dt, intent = {}) {
     events.length = 0; clock += dt;
+    if (finished()) { open = false; return; }
     // who touched whom: a blow by anything but the hero and the foes (a thing put, its fire), or a slow (line.js touched)
     for (const e of combat?.events || []) if (e.type === 'hit' && e.by !== 'hero' && !combat.foes.some((f) => f.id === e.by)) touched.set(e.to, clock);
     // what went down since (combat.js downBy: who brought it down)
@@ -208,24 +210,27 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
       }
     }
     // T4: the run held: points, by how well
-    if (!scored && waves()?.readout().held && !line()?.readout().lost) {
+    if (!scored && waves()?.held && !line()?.lost) {
       scored = true;
       const gd = line()?.readout().guard; const pts = pointsFor(g, gd ? gd.hp / (gd.hpMax || 1) : 1);
       if (world) world.state.stats.points = (world.state.stats.points || 0) + pts;
       events.push({ type: 'points', n: pts, text: `守得${pts >= pointsFor(g, 1) ? '很好' : '还行'}：得 ${pts} 点强化点数` });
     }
-    if (intent.talkPressed && !open && near()) open = true;
+    if (!finished() && intent.talkPressed && !open && near()) open = true;
   }
 
   const near = () => spot && hyp(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) < R;
   /** What can be bought or done here now: [{ do, id?, name, cost?, gold?, text }]. */
   function offers() {
+    if (finished()) return [];
     const out = (g.boons || []).filter((b) => !(b.max && (bought.get(b.id) || 0) >= b.max)).map((b) => ({ do: 'boon', id: b.id, name: b.name, cost: b.cost, text: b.about || '' }));
     const W = waves(); const c = W?.canCall?.();
-    if (c) out.push({ do: 'call', name: `提前叫下一波`, gold: c.gold, text: `早来 ${Math.round(c.secs)} 秒，多给 ${c.gold} 金` });
+    if (c?.manual) out.push({ do: 'call', name: '开始守夜', gold: 0, text: '叫来第一波' });
+    else if (c) out.push({ do: 'call', name: `提前叫下一波`, gold: c.gold, text: `早来 ${Math.round(c.secs)} 秒，多给 ${c.gold} 金` });
     return out;
   }
   function boon(b) {
+    if (finished()) return false;
     if (gold() < b.cost) { events.push({ type: 'poor', text: `${b.name}要 ${b.cost} 金，还差 ${b.cost - gold()} 金` }); return false; }
     spend(b.cost, b.id);
     const n = (bought.get(b.id) || 0) + 1; bought.set(b.id, n);
@@ -242,7 +247,7 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
     /** Buy a boon at once, call the next wave (the tests, the headless player): true when it was done. */
     buy(id) { const b = (g.boons || []).find((x) => x.id === id); return !!(b && !(b.max && (bought.get(id) || 0) >= b.max) && boon(b)); },
     call() { const W = waves(); const r = W?.call?.(); if (r) events.push({ type: 'called', gold: r.gold, text: `提前叫来下一波，多给 ${r.gold} 金` }); return r || null; },
-    reach() { return open ? 0 : near() ? hyp(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) : Infinity; },
+    reach() { return open ? 0 : !finished() && near() ? hyp(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) : Infinity; },
     act() { return '强化'; },
     spot() { return spot ? { at: spot, h: 2.6 } : null; },
     targets() { return spot && offers().length ? [{ id: 'grow', at: spot, name: '强化人物', word: '强化' }] : []; },

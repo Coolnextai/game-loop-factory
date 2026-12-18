@@ -73,6 +73,7 @@ import { isProp, propParts } from './props.js';
 import { test as holds } from './rules.js';
 import { bodiesOf, checkBodies } from './bodies.js';
 import { checkLine } from './mods/line.js';
+import { checkPets } from './crew.js';
 import { checkGrow, treeBuilds, boughtNodes } from './mods/grow.js';
 import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
@@ -118,6 +119,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     plays: spec.plays || null, // the gameplays it is (plays.js, SB.5): [id], e.g. ['td']: what it is won and lost by, its modes by phase
     react: spec.react || null, // the game's own reactions over the table's (react.js, SB.1): [{ on, has, does, far? }]
     grow: spec.grow || null, // getting stronger in a run: the hero's levels, boons, combos and streaks (mods/grow.js, SB.5b)
+    pets: spec.pets || null,
     // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js); what can be put with the tree's nodes
     // bought between runs laid on (mods/grow.js treeBuilds, SB.5b T4)
     line: spec.line ? (spec.grow?.tree && meta?.stats?.tree?.length ? { ...spec.line, builds: treeBuilds(spec.line.builds, boughtNodes(spec.grow, meta.stats)) } : spec.line) : null,
@@ -143,6 +145,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.behave != null) { const bad = checkBehave(v.behave, `${v.name || k}的行为`); if (bad.length) throw new Error(bad.join('；')); }
   for (const p of spec.pieces || []) if (p.kind === 'foe' && p.behave != null) { const bad = checkBehave(p.behave, `${p.id || p.type}的行为`); if (bad.length) throw new Error(bad.join('；')); }
   if (spec.grow) { const bad = checkGrow(spec.grow, spec.items || []); if (bad.length) throw new Error(`越打越强：${bad.join('；')}`); }
+  { const bad = checkPets(spec); if (bad.length) throw new Error(`伙伴：${bad.join('；')}`); }
   if (spec.line) { const bad = checkLine(spec.line, (spec.pieces || []).filter((p) => p.kind === 'post')); if (bad.length) throw new Error(`守线：${bad.join('；')}`); }
   // the harder sea: from its round on, a kind of foe is another
   const swaps = (out.harder?.swap || []).filter((w) => out.cycle >= (w.at ?? 1));
@@ -171,7 +174,9 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   const onGround = (p) => (p.ground && p.at ? { ...p, at: [p.at[0], p.at[1] + (out.groundAt(p.at[0], p.at[2]) ?? 0), p.at[2]] } : p);
   // a wave table (spawns.js, SB.4): its foes made now, asleep at the spawn points, woken wave by wave (mods/waves.js)
   if (out.waves?.table) {
-    const spawners = flat.filter((p) => p.kind === 'spawner').map(onGround);
+    // fillTable copies the height offset and ground flag to the whole row. Each
+    // body gets the ground at its own feet once, in the same pass as the mouth.
+    const spawners = flat.filter((p) => p.kind === 'spawner');
     const kindOf = (id) => out.foeKinds[id] || null;
     const bad = checkTable(out.waves.table, spawners, { kindOf });
     if (bad.length) throw new Error(`波次表：${bad.join('；')}`);
@@ -240,7 +245,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     } else if (p.kind === 'foe') {
       // patrol: [[x, z]...] walked round while unaware; wake: asleep (not there) until a boss's phase
       // wakes it (combat.js); watch: on guard (stealth: sight cones, suspicion, alarms), at night by default
-      out.foes.push({ id: p.id, type: swapType(p.type), at, yaw, ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
+      out.foes.push({ id: p.id, type: p.pet ? p.type : swapType(p.type), at, yaw, ...(p.pet ? { pet: true, resting: !!p.resting } : {}), ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
         ...(p.wave ? { wave: p.wave } : {}), ...(p.boss ? { boss: true } : {}), ...(p.from ? { from: p.from } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}), ...(p.behave ? { behave: p.behave } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {
@@ -358,7 +363,7 @@ export function spotsNear(spec, phase, at, n, [r0, r1] = [2.5, 6]) {
 // What of a place a game can set (the studio, SU.12; config.js): how many foes of each kind stand there, at
 // every hour or at one. More are put on free ground by those of their kind there (or by any foe there); fewer:
 // the last ones put go. The waves of a hold and the creatures to catch are their modules', not here.
-const plain = (p) => p.kind === 'foe' && !p.wave && !p.catch;
+const plain = (p) => p.kind === 'foe' && !p.wave && !p.catch && !p.pet;
 export const CONFIG = {
   id: 'place', name: '各地的敌人', about: '每个地方（白天、夜里各算一处，一直都在的算一处）每种敌人有几个。加的放在同种敌人旁边的空地上，改成 0 就没有了；也能加一种这里还没有的。',
   store: { places: true },

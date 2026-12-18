@@ -49,7 +49,7 @@ await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });
   const crypto = await import('node:crypto');
   const h = crypto.createHash('sha1');
   const walk = async (d) => { for (const e of (await fs.readdir(d, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) { const p = path.join(d, e.name); if (e.isDirectory()) await walk(p); else if (/\.(js|json|mjs)$/.test(e.name)) h.update(p).update(await fs.readFile(p)); } };
-  await walk(at('src/act')); h.update(await fs.readFile(at('scripts/studio-data.mjs'))); for (const f of ['project.js', 'entries.js']) h.update(await fs.readFile(at('platform/src', f)));
+  await walk(at('src/act')); h.update(await fs.readFile(at('scripts/studio-data.mjs'))); for (const f of ['project.js', 'entries.js', 'ideas.js']) h.update(await fs.readFile(at('platform/src', f)));
   const cache = at(`node_modules/.cache/studio/${h.digest('hex')}.json`);
   let text = await fs.readFile(cache, 'utf8').catch(() => null);
   if (!text) {

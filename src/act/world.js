@@ -42,6 +42,7 @@ import { itemTable, createBag, createEquip } from './items.js';
 import { createModifiers } from './modifiers.js';
 import { createLoot } from './loot.js';
 import { createQuests, checkQuests } from './quests.js';
+import { cleanCrew } from './crew.js';
 
 const THING_EVENTS = new Set(['earned', 'chest', 'board', 'travel', 'gateLocked', 'locked', 'picklock', 'restart']);
 // the names an event is counted under: its type, and type:<who> (got counts how many)
@@ -105,6 +106,7 @@ export function newCycle(meta, spec, keep = []) {
   // what grows from run to run and stays (SB.5b T4, mods/grow.js): the points not spent and the tree's nodes bought
   if (meta.stats?.points) m.stats.points = meta.stats.points;
   if (meta.stats?.tree?.length) m.stats.tree = [...meta.stats.tree];
+  if (meta.crew) m.crew = cleanCrew({ seen: meta.crew.seen, roster: meta.crew.roster });
   return m;
 }
 
@@ -124,7 +126,9 @@ export function nextRun(meta, spec, { to = null } = {}) {
 // state.world[place]); phase: day or night, whose count (stats.day, stats.night) says which day or night
 // it is, so a chest opened tonight is open until tomorrow night (样板关 SP.4)
 export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests: bounties = [], seed = 1, hero = null, combat: fight = null, place = 'level', phase = 'day' } = {}) {
-  const state = { ...meta, quests: { ...(meta.quests || {}) }, stats: { ...(meta.stats || {}) }, world: structuredClone(meta.world || {}), counts: {} };
+  // Replaying a night must not start with the purchases or captures of a failed attempt.
+  const state = { ...emptyMeta(), ...structuredClone(meta), counts: {} };
+  if (meta.crew) state.crew = cleanCrew(meta.crew);
   const table = itemTable(items);
   const wrong = checkQuests(bounties, { items: new Set(table.keys()) });
   if (wrong.length) throw new Error(wrong.join('; '));
@@ -150,6 +154,7 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
     if (e.type === 'down' && e.to === 'hero') emit('hero-down', { at: [...combat.hero.ch.feet] });
     else if (e.type === 'down') {
       const f = foeById.get(e.to);
+      if (!f) { emit('ally-down', { id: e.to, by: e.by }); return; }
       emit('foe-down', { id: f.id, kind: f.type, ...(f.room ? { room: f.room } : {}), at: [...f.ch.feet], by: e.by });
       downed.add(f.id);
       if (f.room && !cleared.has(f.room) && roomFoes.get(f.room).every((id) => downed.has(id))) { cleared.add(f.room); emit('room-clear', { room: f.room }); }
@@ -230,7 +235,10 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
     /** what is kept between runs */
     meta() { const { counts, ...meta } = state; return meta; },
     /** Puts a whole new meta in place (newCycle: the harder sea); the page then loads the camp again. */
-    replace(meta) { for (const k of ['wallet', 'bag', 'equip', 'flags', 'quests', 'stats', 'world']) state[k] = structuredClone(meta[k] ?? (k === 'bag' ? [] : {})); },
+    replace(meta) {
+      for (const k of ['wallet', 'bag', 'equip', 'flags', 'quests', 'stats', 'world']) state[k] = structuredClone(meta[k] ?? (k === 'bag' ? [] : {}));
+      if (meta.crew) state.crew = cleanCrew(meta.crew); else delete state.crew;
+    },
   };
   world.quests = createQuests({ list: bounties, world });
   return world;

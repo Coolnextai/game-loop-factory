@@ -2,23 +2,39 @@
 // headless, ten nights, two ways of spending — many things put and little on the hero, or few things put and the
 // hero bought up — each night written down: how strong the foes came, how strong our side stood, the gold in and out.
 // Held here: both sides climb; the map changes after the third night and what was bought comes along; the two ways
-// play out differently (the hero way's hero far stronger, its things put weaker), and the second script loses at the lake.
+// play out differently (the hero way's hero far stronger, its things put weaker). Test failure with an unattended lane.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import R from '@dimforge/rapier3d-compat';
+import { proveNights } from '../src/act/hold.js';
 import { towerNights } from '../scripts/tower-nights.mjs';
 
 const rows = await towerNights('oasis');
 const say = (r) => r.map((x) => `${x.night}${x.map === 'oasis2' ? '盐' : '沙'}${x.held ? '' : '输'} 敌${x.enemy} 我${x.ours} 人${x.hero.power} 进${x.gold.in}`).join(' | ');
 
-test('spending on placement, upgrading and the hero adds up, even on the night that restarts', () => {
+test('spending on placement, upgrading and the hero adds up and each night resolves', () => {
   for (const [style, nights] of Object.entries(rows)) for (const r of nights) {
     const g = r.gold;
+    assert.ok(!r.timedOut && r.held === (r.guard > 0), JSON.stringify(r));
     assert.equal(g.spent.build + g.spent.upgrade + g.spent.hero, g.out);
     assert.ok(g.spent.build > 0);
     assert.equal(g.spent.hero > 0, style === 'hero');
     assert.equal(g.start + g.in - g.out, g.left, JSON.stringify(r));
     if (!r.held) assert.equal(g.retry, g.start);
   }
+});
+
+test('leaving one tower unattended loses the light and restores the opening purse on retry', () => {
+  const spec = JSON.parse(fs.readFileSync(new URL('../src/act/levels/oasis.json', import.meta.url)));
+  const [r] = proveNights(R, spec, { nights: 1, strategy: {
+    fight: false, plan: () => [{ what: 'tower', at: [-8, 0, -10] }],
+  } });
+  assert.ok(!r.held && !r.timedOut && r.guard === 0 && r.tries === 2);
+  assert.ok(Object.keys(r.left).length, 'what broke it is said');
+  assert.ok(r.gold.spent.build > 0);
+  assert.equal(r.gold.start + r.gold.in - r.gold.out, r.gold.left);
+  assert.equal(r.gold.retry, r.gold.start);
 });
 
 test('ten nights, many things put: every night held; the foes, the things put, the hero and the gold all climb; the map changes after the third', { timeout: 600000 }, () => {
@@ -33,7 +49,7 @@ test('ten nights, many things put: every night held; the foes, the things put, t
   assert.ok(r[9].tree.length > r[3].tree.length && r[3].tree.length > 0, 'the tree grows, and crosses to the salt lake (T4, T1)');
 });
 
-test('the hero way plays out differently: the hero far stronger, the things put weaker; alone it gives out before the tenth night', { timeout: 600000 }, () => {
+test('buying hero upgrades produces a stronger hero and weaker structures on the same route', { timeout: 600000 }, () => {
   const a = rows.towers; const b = rows.hero; const why = `${say(a)}\n${say(b)}`;
   const both = b.filter((x) => x.held).length;
   assert.ok(both >= 5, `the hero way holds the first nights: ${why}`);
@@ -41,6 +57,7 @@ test('the hero way plays out differently: the hero far stronger, the things put 
     assert.ok(b[i].hero.power > a[i].hero.power * 1.5, `night ${i + 1}: the hero bought up (T3, T5) ${why}`);
     assert.ok(b[i].ours < a[i].ours, `night ${i + 1}: fewer things put ${why}`);
   }
-  assert.ok(b.at(-1).held === false && b.length < 10, `the hero alone does not hold all ten: ${why}`);
-  assert.ok(Object.keys(b.at(-1).left).length, 'what broke it is said');
+  assert.deepEqual(b.map((r) => r.map), a.slice(0, b.length).map((r) => r.map));
+  assert.ok(b.length === 10 || !b.at(-1).held, why);
+  if (!b.at(-1).held) assert.ok(Object.keys(b.at(-1).left).length, 'what broke it is said');
 });

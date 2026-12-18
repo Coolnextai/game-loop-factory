@@ -47,6 +47,14 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
       if (!s.air) { const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, h - 0.3, 0.08), mat(COLORS.pole)); pole.position.y = (h - 0.3) / 2; g.add(pole); }
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 20), ringMat); ring.position.y = h; g.add(ring);
       g.userData.ring = ring;
+    } else if (s.type === 'bond' || s.type === 'cast') {
+      const m = new THREE.MeshBasicMaterial({ color: s.color, transparent: true, opacity: 0.88, depthWrite: false });
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.055, 6, 36), m);
+      rim.rotation.x = -Math.PI / 2; g.add(rim);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 1, 7), m);
+      if (s.type === 'cast') g.add(beam);
+      const mote = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), m); g.add(mote);
+      Object.assign(g.userData, { m, rim, beam, mote });
     } else if (s.type === 'mark') {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), hotMat); g.add(ball);
       g.userData.ball = ball;
@@ -149,6 +157,21 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
           if (eye && Math.hypot(eye.x - s.at[0], eye.z - s.at[2]) < 1.8 && eye.y > Math.min(s.at[1], s.ring[1] - 1) - 0.5 && eye.y < s.ring[1] + 1) g.visible = false;
           g.userData.ring.material = s.hot ? hotMat : ringMat;
           g.userData.ring.rotation.y += s.hot ? 0.04 : 0;
+        } else if (s.type === 'bond') {
+          const { m, rim, mote } = g.userData;
+          m.color.set(s.color); g.position.set(...s.at);
+          rim.position.y = 0.08; rim.scale.setScalar(s.stationed ? 0.96 : 0.58);
+          mote.position.y = 1.65 + 0.08 * Math.sin(clock * 4); mote.rotation.y += dt * 2.5;
+          mote.visible = s.stationed;
+        } else if (s.type === 'cast') {
+          const { m, rim, beam, mote } = g.userData;
+          const a = new THREE.Vector3(...s.at); const b = new THREE.Vector3(...s.to);
+          const d = b.clone().sub(a); const fade = Math.min(1, s.t / 0.26);
+          m.color.set(s.color); m.opacity = 0.15 + 0.85 * Math.sqrt(fade);
+          beam.position.lerpVectors(a, b, 0.5); beam.scale.set(fade, d.length(), fade);
+          beam.quaternion.setFromUnitVectors(Y, d.normalize());
+          mote.position.copy(b); mote.scale.setScalar(1 + 2 * fade);
+          rim.position.copy(b); rim.position.y -= 0.2; rim.scale.setScalar(s.radius * (1 - fade * fade));
         } else if (s.type === 'mark') {
           g.position.set(...s.at);
           g.userData.ball.material = s.ok ? hotMat : noMat;

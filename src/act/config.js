@@ -18,6 +18,7 @@
 //   { levelList: key }             a list on every level, spec[key]: loot tables
 //   { pieces: { kind, has } }      pieces of a kind with `has` (a person with a shop): the entry is piece[has]
 //   { levelKey: key }              a level's own object spec[key] (a module's data there: waves)
+//   { entries(ctx) }               a module's nested entries ({ id, name, lv, obj }), e.g. individual moves
 //   { places: true }               each level, and each hour of it that has its own pieces
 //   { tune: modId }                a module's numbers for the whole game: camp.tune[modId] over its defaults
 //                                  (level.js keeps it, trip.js carries it to every level, mods/index.js hands it in)
@@ -54,6 +55,7 @@ const PHASE = { day: '白天', night: '夜里' };
 export const COMPONENTS = [
   FOE, ITEM, QUEST, LOOT, SHOP, PLACE, BODY, LOOK, HARDER,
   ...MODS.filter((m) => m.config).map((m) => ({ id: m.id, name: m.name, base: 'mods', module: true, store: { tune: m.id }, ...m.config })),
+  ...MODS.flatMap((m) => (m.configs || []).map((c) => ({ base: 'mods', module: true, ...c }))),
 ];
 
 // ------------------------------------------------------------ the game as the components see it
@@ -81,6 +83,13 @@ const piecesOf = (ctx) => Object.entries(ctx.levels).flatMap(([lv, s]) => (s.pie
 
 // each store: its entries' ids, and one entry { id, name, obj (what the game keeps), base (the base's), now, write() }
 const STORES = {
+  entries(c, ctx) {
+    const entries = new Map(c.store.entries(ctx).map((e) => [e.id, e]));
+    return { ids: () => [...entries.keys()], one(id) {
+      const e = entries.get(id);
+      return e ? { ...e, now: e.obj, write: () => e.obj } : null;
+    } };
+  },
   kinds(c, ctx) {
     const key = c.store.kinds; const skip = new Set(c.store.skip || []); const D = c.defaults || {};
     const over = () => ctx.camp[key] || {};

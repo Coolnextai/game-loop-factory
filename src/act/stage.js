@@ -69,7 +69,9 @@ function ownOf(part, spec) {
 /** Where a piece reaches, built on its own: { x: [lo, hi], y, z } (null if it builds nothing to measure). */
 function boundsOf(p, ctx) {
   let L;
-  try { L = buildLevel({ pieces: [placed(p, [0, 0, 0], new Set())], foeKinds: ctx.foeKinds, items: ctx.items, bodies: ctx.bodies }); } catch { return null; }
+  // Measure the body by itself. Its capture outcome belongs to the complete exhibit.
+  const piece = placed(p, [0, 0, 0], new Set()); delete piece.pet;
+  try { L = buildLevel({ pieces: [piece], foeKinds: ctx.foeKinds, items: ctx.items, bodies: ctx.bodies }); } catch { return null; }
   const b = { x: [Infinity, -Infinity], y: [Infinity, -Infinity], z: [Infinity, -Infinity] };
   const add = (x, y, z) => { b.x[0] = Math.min(b.x[0], x); b.x[1] = Math.max(b.x[1], x); b.y[0] = Math.min(b.y[0], y); b.y[1] = Math.max(b.y[1], y); b.z[0] = Math.min(b.z[0], z); b.z[1] = Math.max(b.z[1], z); };
   for (const s of [...L.solids, ...L.ghosts]) {
@@ -206,6 +208,8 @@ export function stageOf(partId, levels, { kind: want, name: called, map } = {}) 
   }
   // a foe that comes in a wave stands there from the start, unless the stage is the waves' own
   if (!('waves' in fields)) for (const q of pieces) if (q.kind === 'foe') delete q.wave;
+  if (!fields.pets) for (const q of pieces) if (q.pet) { delete q.pet; delete q.resting; }
+  if (fields.waves?.manual && kind === 'watch') fields.waves = { ...fields.waves, manual: false };
   // a stage always has its floor; the hero starts in front of the first row
   // the hero starts far enough back that the tallest thing is seen whole (SU.23: a tall one filled the view)
   const back = Math.max(STAGE.heroBack, Math.round(tall * 0.9));
@@ -263,7 +267,7 @@ export function stageOf(partId, levels, { kind: want, name: called, map } = {}) 
   if (layout) spec0.spawn = [mid[0], 0, mid[1] + 3];
   if (!exhibits.length && !Object.keys(fields).length) return { none: `这个游戏里没有「${part.name}」的东西`, part: part.id };
   // keys: the buttons (actions.js BUTTONS) the part is tried with, from its declaration (show.keys): the bar says them
-  return { part: part.id, name: part.name, kind, kindName: STAGES[kind].name, about: STAGES[kind].about, spec: spec0, exhibits, more, keys: show.keys || [],
+  return { part: part.id, name: part.name, kind, kindName: STAGES[kind].name, about: STAGES[kind].about, spec: spec0, exhibits, more, keys: show.keys || [], ...(show.keyNames ? { keyNames: show.keyNames } : {}),
     ...(here ? { map: here.name, maps: maps.map((s) => ({ id: s.name, name: s.title || s.name })) } : {}) };
 }
 

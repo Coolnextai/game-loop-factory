@@ -49,6 +49,9 @@ test('the map: round a wall, up the ramp onto a platform, round a thing put down
   assert.equal(nav.straight([-20, 0, -10], [-20, 0, 10]), true);
   hub.block('barrel', [-20, 0, 0], 1.5);
   assert.equal(nav.straight([-20, 0, -10], [-20, 0, 10]), false);
+  const flight = hub.for(body, { overBodies: true });
+  assert.equal(flight.straight([-20, 0, -10], [-20, 0, 10]), true, 'pass over a placed defence');
+  assert.equal(flight.straight([0, 0, 0], [0, 0, 10]), false, 'the solid scenery stays on the flight map');
   const by = nav.path([-20, 0, -10], [-20, 0, 10]);
   assert.ok(by.reached && Math.min(...by.points.map((p) => flat(p, [-20, 0, 0]))) > 1.5 + MOVE.radius - 0.1, 'it keeps out of the thing');
   hub.unblock('barrel');

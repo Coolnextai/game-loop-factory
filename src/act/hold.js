@@ -31,7 +31,7 @@ export function defender(sc, plan = [], { fight = false } = {}) {
     }
     if (!fight) return {};
     const H = sc.ch.feet;
-    const near = sc.cb.foes.filter(activeFoe).map((f) => [f, Math.hypot(f.ch.feet[0] - H[0], f.ch.feet[2] - H[2])]).sort((a, b) => a[1] - b[1])[0];
+    const near = sc.cb.foes.filter((f) => activeFoe(f) && !f.pet).map((f) => [f, Math.hypot(f.ch.feet[0] - H[0], f.ch.feet[2] - H[2])]).sort((a, b) => a[1] - b[1])[0];
     if (near && near[1] < HOLD.near) {
       const f = near[0]; const d = [f.ch.feet[0] - H[0], f.ch.feet[2] - H[2]]; const l = Math.hypot(...d) || 1;
       return { move: near[1] > HOLD.reach ? [d[0] / l, d[1] / l] : [0, 0], attack: Math.floor(t * 4) % 2 === 0, camYaw: Math.atan2(d[0], d[1]) };
@@ -50,6 +50,7 @@ export function proveHold(R, spec, { phase, at, meta, plan = [], fight = false, 
   const L = sc.mods.find((m) => m.id === 'line'); const W = sc.mods.find((m) => m.id === 'waves');
   if (!L || !W) throw new Error('要有守的东西（line）和波次（waves）才能证明守不守得住');
   const input = defender(sc, plan, { fight });
+  if (W.waitingForCall?.()) W.call();
   const said = [];
   let t = 0; let lost = false;
   for (; t < secs; t += HOLD.step) {
@@ -71,7 +72,7 @@ export function proveHold(R, spec, { phase, at, meta, plan = [], fight = false, 
 //   proveNights(R, spec, { levels?: { name: spec }, nights?, strategy, secs?, tries? }) -> [{ night, map, held, tries,
 //     enemy, ours, hero: { lv, dmgMul, hpMax, power }, gold: { start, in, out, spent, left }, points, tree, put, and, lost: wave, left:
 //     what was still standing by kind }]
-//   strategy: { name, plan(spec) -> [{ t?, what, at? | post? }], tree: [node ids, first first], spend(ctx) each second }
+//   strategy: { name, plan(spec) -> [{ t?, what, at? | post? }], tree: [node ids, first first], fight? (default true), spend(ctx) each second }
 //     spend's ctx: { sc, line, grow, gold(), t, night, spec }: upgrade, buy boons, call waves; the gold it spends is counted
 //   tries: a night lost is played again from its start (as the game does), so many times at most
 export const NIGHT = { flies: 1.3, hidden: 1.3, plated: 1, slows: 0.5, reveals: 0.3 };
@@ -101,7 +102,7 @@ function playNight(R, spec, meta, strategy, night, secs) {
   const purse = () => sc.world.state.wallet.gold;
   const enemy = enemyStrength(sc.cb.foes.filter((f) => String(f.wake || '').startsWith('wave-')));
   const todo = (strategy.plan?.(spec) || []).map((p) => ({ ...p })); let i = 0;
-  const fight = defender(sc, [], { fight: true });
+  const fight = defender(sc, [], { fight: strategy.fight ?? true });
   // A call and a purchase can happen in the same second. The net wallet change hides both.
   const spent = { build: 0, upgrade: 0, hero: 0 };
   const gold = { start: purse(), in: 0, out: 0, spent, early: 0, combo: 0, streak: 0 };
@@ -114,6 +115,9 @@ function playNight(R, spec, meta, strategy, night, secs) {
     gold.out += n;
     spent[use] = (spent[use] || 0) + n;
   });
+  const partners = sc.mods.find((m) => m.id === 'pets');
+  strategy.prepare?.({ sc, line: L, waves: W, grow: G, gold: purse, night, spec, partners });
+  if (W.waitingForCall?.()) W.call();
   let t = 0; let lost = false; let ours = 0;
   for (; t < secs; t += HOLD.step) {
     while (i < todo.length && (todo[i].t || 0) <= t) {
@@ -122,15 +126,23 @@ function playNight(R, spec, meta, strategy, night, secs) {
       if (!built && /还差/.test(L.events.at(-1)?.text || '')) break; // short of gold: later
       i++;
     }
-    strategy.spend?.({ sc, line: L, grow: G, waves: W, gold: purse, t, night, spec, planned: i >= todo.length });
+    strategy.spend?.({ sc, line: L, grow: G, waves: W, gold: purse, t, night, spec, partners, planned: i >= todo.length });
     run(sc, HOLD.step, (s) => fight(t + s));
-    ours = Math.max(ours, putStrength([...L.placer.things.values()]));
+    const troops = partners?.readout().roster || [];
+    const power = troops.reduce((sum, p) => sum + (p.rest ? 0 : p.dmg / p.every), 0);
+    ours = Math.max(ours, Math.round((putStrength([...L.placer.things.values()]) + power) * 10) / 10);
     if (L.readout().lost) { lost = true; break; }
     if (W.readout().held) break;
   }
   const H = sc.cb.hero; const g = G?.readout();
-  const left = {}; if (lost) for (const f of sc.cb.foes) if (activeFoe(f) && String(f.wake || '').startsWith('wave-')) left[f.def.name] = (left[f.def.name] || 0) + 1;
+  const timedOut = !lost && !W.held;
+  const left = {}; const remaining = [];
+  if (!W.held) for (const f of sc.cb.foes) if (activeFoe(f) && String(f.wake || '').startsWith('wave-')) {
+    left[f.def.name] = (left[f.def.name] || 0) + 1;
+    if (timedOut) remaining.push({ id: f.id, lane: f.lane?.id, waypoint: f.li, at: f.ch.feet.map((v) => +v.toFixed(2)) });
+  }
   return { held: !!W.readout().held, lost, t, enemy, ours, left, wave: W.readout().wave, put: L.readout().put.length,
+    guard: L.readout().guard.hp, ...(partners ? { pets: partners.readout() } : {}), ...(timedOut ? { remaining } : {}),
     hero: { hp: Math.round(H.hp), lv: g?.lv || 1, dmgMul: Math.round((H.dmgMul || 1) * 100) / 100, hpMax: H.hpMax, power: Math.round((H.dmgMul || 1) * H.hpMax * 10) / 10 },
     // The line already restored the opening wallet for a retry. Keep real expenditure and
     // the balance before the reset separate from what the next attempt starts with.
@@ -144,7 +156,8 @@ export function proveNights(R, spec, { levels = {}, nights = 10, strategy = {}, 
     if (meta && at.grow?.tree) { meta = structuredClone(meta); for (const id of strategy.tree || []) buyNode(at.grow, meta.stats, id); }
     let r = null; let k = 0;
     while (k < tries) { k++; r = playNight(R, at, meta, strategy, n, secs); if (r.held) break; }
-    rows.push({ night: n, map: at.name, held: r.held, tries: k, ...(r.held ? {} : { wave: r.wave, left: r.left }), enemy: r.enemy, ours: r.ours, hero: r.hero, gold: r.gold, put: r.put, points: r.meta.stats?.points || 0, tree: [...(r.meta.stats?.tree || [])] });
+    rows.push({ night: n, map: at.name, held: r.held, tries: k, ...(r.held ? {} : { wave: r.wave, left: r.left }), enemy: r.enemy, ours: r.ours, hero: r.hero, gold: r.gold, put: r.put, points: r.meta.stats?.points || 0, tree: [...(r.meta.stats?.tree || [])],
+      guard: r.guard, ...(r.pets ? { pets: r.pets } : {}), ...(r.remaining ? { timedOut: true, remaining: r.remaining } : {}) });
     if (!r.held) break;
     const map = nextMapOf(at.grow, n);
     const to = map ? levels[map.to] : null;

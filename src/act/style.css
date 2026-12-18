@@ -427,6 +427,9 @@ body:has(.panel:not([hidden]), .choice:not([hidden])) .z.notice:not(.alert) { di
 .modebar .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .modebar[data-mode="body"] .line { display: none; }
 .modebar[data-mode="body"] { padding-right: 5px; }
+.modebar .extra { border: 1px solid #6ed6bc; border-radius: 16px; background: #153b37; color: #ecfff8; padding: 7px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.modebar .extra + .extra { border-color: #e48d58; background: #773e24; color: #fff5df; }
+.modebar .extra:active { transform: translateY(1px); }
 .pchip { padding: 4px 10px; gap: 8px; }
 .pchip b { color: #ffd27a; }
 body.mode-top .touch-btn, body.mode-top .crosshair, body.mode-top .sb-how, body.mode-top .fchip { display: none !important; }
@@ -441,6 +444,10 @@ body.mode-top #view { cursor: pointer; }
   body.mode-top .minimap { display: none; }
 }
 @media (pointer: coarse) and (orientation: portrait) {
+  /* Multiple actions under the menu, away from the status chips and the minimap. */
+  .modebar[data-mode="body"]:has(.extra) { left: auto; right: 12px; top: 50px; transform: none; flex-direction: column; align-items: stretch; gap: 6px; padding: 5px; }
+  body:has(.touch-btn.bag:not([hidden])) .modebar[data-mode="body"]:has(.extra) { top: 116px; }
+  body:has(.modebar[data-mode="body"] .extra) .z.notice span { font-size: 15px; line-height: 1.25; padding: 6px 12px; }
   body.mode-top .z.notice span { font-size: 15px; line-height: 1.25; padding: 6px 12px; }
   body.mode-top:has(.z.notice:not([hidden])) .z.toasts { margin-top: 18px; }
 }

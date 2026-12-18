@@ -191,6 +191,14 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       modeBar.hidden = !m; document.body.classList.toggle('mode-top', m?.id === 'top');
       if (!m) return;
       modeGo.onclick = (e) => { e.stopPropagation(); (m.press || onMode)?.(); };
+      modeGo.hidden = !m.go;
+      for (const b of modeBar.querySelectorAll('.extra')) b.remove();
+      for (const x of m.extras || []) {
+        const b = document.createElement('button');
+        b.className = 'extra'; b.textContent = x.name;
+        b.onclick = (e) => { e.stopPropagation(); x.press(); };
+        modeLine.before(b);
+      }
       modeBar.dataset.mode = m.id; modeGo.textContent = m.go; modeLine.textContent = m.line;
     },
     /** The place pointed at from above (modes.js): { at, h, word, name } under the pointer, or null. */

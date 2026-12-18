@@ -30,6 +30,8 @@ import { withGame } from './trip.js';
 import { gatesOf, checkLinks } from './campaign.js';
 import { withParts } from './parts.js';
 import { RAID } from './mods/raid.js';
+import { CATCH } from './mods/catch.js';
+import { PETS } from './crew.js';
 
 export const REACH = {
   cell: 1, // grid step, m
@@ -153,6 +155,25 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
     for (const k of ['places', 'held', 'reachedFoes', 'caught']) for (const v of r[k]) all[k].add(v);
     for (const k of group) {
       const spec = levels[k]; const next = spec.grow?.next;
+      const active = withParts(spec, levels[start].parts);
+      if (active.plays?.includes('pets')) {
+        const recruits = (active.pieces || []).filter((p) => p.pet && r.caught.has(`${k}|${p.id}`));
+        const distinct = new Set(recruits.map((p) => p.type));
+        const n = active.plays.includes('td') ? 1 : active.pets.goal || 1;
+        if (distinct.size < n) {
+          all.stuck.push(`${spec.title || k} 的野生伙伴只能走到 ${distinct.size} 种，需要 ${n} 种`); all.done = false;
+        } else if (!active.plays.includes('td')) {
+          // The standalone goal needs training, a learned move or a combat level.
+          // As for a reachable foe, we assume its battle can be won.
+          const cfg = { ...PETS, ...active.pets };
+          const fee = Math.min(cfg.cost, ...[...distinct].flatMap((t) => cfg.kinds[t].skills.slice(1).map((s) => s.cost)));
+          const battles = r.reachedFoes.size + recruits.filter((p) => !p.resting).length - (recruits.some((p) => p.resting) ? 0 : 1);
+          if (r.gold < fee && battles < cfg.xpStep) {
+            all.stuck.push(`${spec.title || k} 培养或学招至少要 ${fee} 金，现有 ${r.gold} 金，可交手的对手也不够升一级`);
+            all.done = false;
+          }
+        }
+      }
       if (spec.plays?.includes('td') && !r.held.has(k)) {
         all.stuck.push(`${spec.title || spec.name || k}：要守的地方走不到或没有波次`);
         all.done = false;
@@ -289,8 +310,12 @@ function solveMap(R, levels, { start, cycle, goals, rounds }) {
       }
       for (const f of level.foes) {
         if (f.wave && !(level.waves && done.has(`${k}|waves:${lv}`))) continue; // a wave's foe comes only when the place is held
-        if (!map.near(f.at, 3)) continue;
+        if (!map.near(f.at, f.pet ? CATCH.reach : 3, f.pet ? 2 : undefined)) continue;
         // a creature to catch (mods/catch.js): worn down and caught, into the bag (each one once)
+        if (f.pet) {
+          once(`catch:${f.id}`, `伙伴入队 ${f.id}`, () => { caught.add(`${lv}|${f.id}`); state.wallet.gold += level.pets.gift || 0; });
+          continue;
+        }
         if (f.catch) { once(`catch:${f.id}`, `捉住 ${f.id}`, () => { caught.add(`${lv}|${f.id}`); give(f.catch, 1); }); continue; }
         once(`foe:${f.id}`, named.has(f.id) ? `打倒 ${f.id}` : null, () => {
           reachedFoes.add(`${lv}|${f.id}`);
@@ -385,5 +410,5 @@ function solveMap(R, levels, { start, cycle, goals, rounds }) {
   }
   const goalList = goals || [...quests.keys()].map((id) => ({ quest: id, state: 'done' }));
   const finished = goalList.every((g) => (g.level ? reached(g.level) : ok(g)));
-  return { done: finished, steps, stuck: [...new Set(stuck)], unreached, state, places: new Set(places.keys()), held, reachedFoes, caught };
+  return { done: finished, steps, stuck: [...new Set(stuck)], unreached, state, places: new Set(places.keys()), held, reachedFoes, caught, gold: gold() };
 }

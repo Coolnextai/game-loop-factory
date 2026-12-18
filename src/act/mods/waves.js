@@ -71,6 +71,7 @@ export function createWaves({ level, hero, combat, world }) {
   /** Can the next wave be called now, and for what: { secs saved, gold } or null. */
   const canCall = () => {
     if (done) return null;
+    if (w.manual && i < 0) return { secs: 0, gold: 0, manual: true };
     let secs = null;
     if (i < 0) { if (ready != null && ready > 0) secs = ready; } else if (i < ns.length - 1 && down(ns[i])) secs = Math.max(0, lull() - gap);
     if (secs == null || secs < 1) return null;
@@ -79,6 +80,9 @@ export function createWaves({ level, hero, combat, world }) {
   return {
     events,
     canCall,
+    get held() { return done; },
+    waitingForCall() { return !!w.manual && i < 0 && !done; },
+    extra() { return this.waitingForCall() ? { name: '开战', press: () => this.call() } : null; },
     call() {
       const c = canCall(); if (!c) return null;
       if (world && c.gold) { world.state.wallet.gold += c.gold; world.emit('earned', { gold: c.gold, by: 'early' }); }
@@ -89,6 +93,7 @@ export function createWaves({ level, hero, combat, world }) {
       events.length = 0;
       if (done) return;
       if (i < 0) {
+        if (w.manual) { if (!next) tell(0); return; }
         if (ready == null && hyp(w.at[0] - hero.feet[0], w.at[1] - hero.feet[2]) < (w.r || WAVES.r)) {
           ready = w.prep || 0;
           if (ready > 0) { events.push({ type: 'waves-ready', of, text: `${Math.round(ready)} 秒后敌人分 ${of} 波来：先准备` }); tell(0); }
@@ -109,12 +114,13 @@ export function createWaves({ level, hero, combat, world }) {
     },
     reset() { /* a fall: the waves stay where they were */ },
     readout() { const b = bossUp(); return { wave: i + 1, of, held: done, next: next || null, boss: b ? { id: b.id, name: b.def.name || b.type, hp: b.hp, hpMax: b.hpMax } : null }; },
-    text() { return done ? '' : i < 0 ? (ready != null ? `${Math.ceil(ready)} 秒后来第一波：${next}` : `守${name}：走过去就开始`) : next ? `下一波：${next}` : `第 ${i + 1}/${of} 波`; },
+    text() { return done ? '' : this.waitingForCall() ? '布防好再点开战' : i < 0 ? (ready != null ? `${Math.ceil(ready)} 秒后来第一波：${next}` : `守${name}：走过去就开始`) : next ? `下一波：${next}` : `第 ${i + 1}/${of} 波`; },
     // on the player's status line: the countdown, then which wave (the walk-up hint stays a prompt, not a chip)
     // and what comes next, from where, while there is time to get ready
     chips() {
       if (done) return [{ id: 'waves', text: '守住了', tone: 'good' }];
       const ahead = next ? [{ id: 'waves-next', text: `下一波：${next}` }] : [];
+      if (this.waitingForCall()) return [{ id: 'waves', text: '准备好再开战' }, ...ahead];
       if (i < 0) return ready != null ? [{ id: 'waves', text: `${Math.ceil(ready)} 秒后来第一波`, tone: ready < 10 ? 'warn' : null }, ...ahead] : [];
       const b = bossUp();
       const boss = b ? [{ id: 'waves-boss', text: `首领 ${b.def.name || b.type}：${Math.ceil(b.hp)}/${b.hpMax}`, tone: 'warn' }] : [];

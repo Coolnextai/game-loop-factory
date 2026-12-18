@@ -1,12 +1,12 @@
 // Start with a wish or an authored seed. An example the author has edited elsewhere is never the input.
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Play } from 'lucide-react';
+import { ArrowDown, ArrowRight, Play } from 'lucide-react';
 import { IDEAS } from './ideas.js';
 import { firstGame, keepFirst, keyStore } from './useChat.js';
 import { buildId } from './WorkDialog.jsx';
 
 export function FirstGame({ games, open }) {
-  const maps = games.filter((g) => g.nights?.length);
+  const maps = games.filter((g) => g.starter);
   const [base, choose] = useState(maps[0]?.id);
   const [text, write] = useState('');
   const [name, rename] = useState('');
@@ -15,6 +15,9 @@ export function FirstGame({ games, open }) {
   const [error, warn] = useState('');
   const [draft, show] = useState(null);
   const here = useRef(true);
+  const list = useRef(null);
+  const ideas = IDEAS.filter((idea) => maps.some((g) => g.id === idea.base))
+    .sort((a, b) => Number(b.base === base) - Number(a.base === base));
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   const save = (title, wish, result, build) => {
     const w = keepFirst(title, wish, result, build);
@@ -53,14 +56,19 @@ export function FirstGame({ games, open }) {
             <button type="button" className="btn primary" disabled={!name.trim()} onClick={() => save(name, draft.wish, draft.r, draft.build)}><Play />存下并开玩</button>
           </div>
         </> : <form onSubmit={(e) => { e.preventDefault(); start(); }}>
-          <h2>你想怎么守城？</h2>
-          <p>先从塔防开始。选一处地形，说说怪物从哪来，想怎么对付它们。</p>
+          <h2>你想做什么游戏？</h2>
+          <p>先选一个起点，再说说想怎么改。<span className="wishintro">可以带着伙伴守城，也可以只去野外捉宠。</span>
+            <button type="button" className="seeideas" onClick={() => list.current?.scrollIntoView({ block: 'start' })}>
+              没想好？试个现成点子，无需密钥<ArrowDown size={15} />
+            </button>
+          </p>
           <div className="locations">{maps.map((g) => (
-            <button type="button" key={g.id} aria-pressed={g.id === base} disabled={!!step} onClick={() => choose(g.id)}>
-              {g.img && <img alt="" src={g.img} />}<b>{g.name}</b>
+            <button type="button" key={g.id} aria-label={g.name} aria-pressed={g.id === base} disabled={!!step} onClick={() => choose(g.id)}>
+              {g.img && <img alt="" src={g.img} />}<b>{g.name}</b><small>{g.tag}</small>
             </button>
           ))}</div>
-          <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)} placeholder="比如，第一波从左边来，第二波换成飞行怪…" />
+          <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}
+            placeholder={ideas.find((idea) => idea.base === base)?.text} />
           {(!keyStore.get() || !!error || key) && <label>{keyStore.get() ? '更换调用密钥' : '调用密钥'} · 保存在这台设备上<input type="password" autoComplete="off" value={key} onChange={(e) => enter(e.target.value)} /></label>}
           <div className="firstactions">
             <small>在线生成可能产生费用，确认后才存成作品</small>
@@ -70,10 +78,10 @@ export function FirstGame({ games, open }) {
         {step && <p role="status">{step}</p>}
         {error && <p className="gap" role="alert">{error}</p>}
       </div>
-      <div className="starter">
+      <div className="starter" ref={list}>
         <h2>试一个现成的点子</h2>
         <p>点一下存成自己的作品，边玩边改。无需密钥。</p>
-        {IDEAS.filter((idea) => maps.some((g) => g.id === idea.base)).map((idea) => (
+        {ideas.map((idea) => (
           <button key={idea.name} disabled={!!step || !!draft} onClick={() => start(idea)} type="button">
             <b>{idea.name}</b><span>{idea.text}</span><Play />
           </button>

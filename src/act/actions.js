@@ -49,6 +49,7 @@ export const FLAGS = {
   hasThunder: '背包里有能放雷击的东西',
   hasSlow: '背包里有能放慢时间的东西',
   hasBag: '这一关有背包',
+  hasOrders: '有可指挥的伙伴或图鉴',
   otherWeapon: '背包里还有别的武器',
   canUse: '够得着能互动的东西（开箱、说话、买卖……）',
   hasHook: '这一关有钩索',
@@ -84,6 +85,7 @@ export const ACTIONS = [
   { id: 'slow', button: 'power', press: 'tap', name: '放慢时间', when: ['hasSlow'], not: ['hasThunder'] },
   // the bag: a tap opens it; a hold takes up the other weapon
   { id: 'bag', button: 'bag', press: 'tap', name: '背包', when: ['hasBag'] },
+  { id: 'orders', button: 'bag', press: 'tap', name: '伙伴', when: ['hasOrders'], not: ['hasBag'] },
   { id: 'swap', button: 'bag', press: 'hold', name: '换武器', when: ['hasBag', 'otherWeapon'] },
   // the weapon wheel: open for as long as it is held (main.js, wheel.js)
   { id: 'wheel', button: 'wheel', press: 'held', name: '武器轮盘', when: ['hasBag'] },
@@ -159,7 +161,10 @@ export function checkActions(list = ACTIONS, buttons = BUTTONS, flags = FLAGS) {
 export function createPress(hold = HOLD) {
   let down = false; let t = 0; let fired = false;
   return {
-    step(isDown, dt, canHold = true) {
+    step(isDown, dt, canHold = true, hit = false) {
+      // If both edges fell between reads the press already ended. Treating hit
+      // as a held key would merge consecutive taps into an unintended hold.
+      if (hit && !isDown) { down = false; return 'tap'; }
       let out = null;
       if (isDown && !down) { t = 0; fired = false; if (!canHold) { out = 'tap'; fired = true; } }
       else if (isDown && down) { t += dt; if (!fired && canHold && t >= hold) { out = 'hold'; fired = true; } }

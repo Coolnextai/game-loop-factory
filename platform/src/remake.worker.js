@@ -18,7 +18,7 @@
 //   ← { id, done: { said, save, project, config } | { why } }
 import R from '@dimforge/rapier3d-compat';
 import { gameOf, remake, remakeAndKeep, keepChanges, check, apply, ask } from '../../src/act/remake.js';
-import { IDEAS } from './ideas.js';
+import { IDEAS, canStart } from './ideas.js';
 import { editKey } from '../../src/act/edit.js';
 import { parseWork } from './works.js';
 import { configOf, aiContext } from '../../src/act/config.js';
@@ -62,7 +62,7 @@ async function run(m, step) {
   if (m.type === 'first') {
     const idea = IDEAS.find((x) => x.name === m.idea && x.base === entry.id);
     if (m.idea && !idea) return { why: '这份点子已更新，请重新打开创作台。' };
-    if (entry.kind !== 'game' || !base.camp.plays?.includes('td')) return { why: '请先选一处能守城的地方。' };
+    if (entry.kind !== 'game' || !canStart(base.camp)) return { why: '请先选一个起点。' };
     const r = await remake(R, entry.level, base, m.text, idea
       ? { answer: async () => idea, rounds: 0 }
       : { answer: (msgs) => ask(m.key, msgs), onStep: step });

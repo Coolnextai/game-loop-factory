@@ -753,18 +753,22 @@ pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; 
 .firstactions { margin-top: 16px; display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
 .firstactions small { color: var(--grey); font-size: 12px; }
 .firstactions .btn.primary { margin-left: auto; }
-.locations { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-.locations button { flex: 1 1 100px; text-align: left; overflow: hidden; border: 1px solid var(--edge); border-radius: 10px; }
+.locations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.locations button { text-align: left; overflow: hidden; border: 1px solid var(--edge); border-radius: 10px; }
 .locations button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--violet); color: var(--violet); background: var(--soft); }
 .locations img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; display: block; }
-.locations b { font-size: 14px; display: block; padding: 8px 10px; }
+.locations b { font-size: 14px; display: block; padding: 8px 10px 2px; }
+.locations small { display: block; padding: 0 10px 8px; color: var(--grey); font-size: 12px; }
 .starter { padding: 24px 0; }
+.seeideas { display: none; }
 .starter button { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; text-align: left; background: #fff; border: 1px solid var(--edge); border-radius: 14px; padding: 18px 20px; margin-top: 12px; width: 100%; }
 .starter button:not(:disabled):hover, .locations button:hover { border-color: var(--violet); }
 .starter span { color: var(--grey); font-size: 14px; line-height: 1.6; }
 .starter svg { grid-area: 1/2/3/3; width: 20px; color: var(--violet); align-self: center; }
 @media (max-width: 760px) {
   .firstgame { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 18px; }
+  .wishintro { display: none; }
+  .seeideas { display: flex; align-items: center; gap: 5px; color: var(--violet); min-height: 36px; }
   .wishbox { padding: 16px; }
   .wishbox input { font-size: 16px; }
   .starthead .seg { width: 100%; }

@@ -209,8 +209,8 @@ export function createBehave(kit) {
     const feet = f.ch.feet;
     const goal = [target[0], target.length > 2 ? target[1] : feet[1], target.length > 2 ? target[2] : target[1]];
     const to = [goal[0] - feet[0], goal[2] - feet[2]];
-    if (!kit.nav || f.ch.overBodies || f.ch.mode === 'swim') return kit.go(f, to, extra); // a flier, a swimmer: straight
-    const nav = kit.nav.for(kit.bodyOf(f));
+    if (!kit.nav || f.ch.mode === 'swim') return kit.go(f, to, extra);
+    const nav = kit.nav.for(kit.bodyOf(f), { overBodies: f.ch.overBodies });
     const A = agentOf(f, nav);
     if (!A) return kit.go(f, to, extra); // not on the map (a crate, a mover): straight
     A.used = true;
@@ -396,7 +396,7 @@ export function createBehave(kit) {
       for (const c of crowds) c.update(dt);
     },
     /** Orders foes (ids) to a point (null: no order): one that obeys goes there and keeps it. */
-    order(ids, at) { for (const f of foes) if (ids.includes(f.id)) f.order = at ? [at[0], at[1] ?? f.ch.feet[1], at[2]] : null; },
+    order(ids, at, allies = []) { for (const f of [...foes, ...allies]) if (ids.includes(f.id)) f.order = at ? [at[0], at[1] ?? f.ch.feet[1], at[2]] : null; },
   };
 }
 

@@ -12,8 +12,9 @@ export function howTo(st, { touch = false } = {}) {
   if (st.kind === 'watch') return '自动演示：上面能慢放、暂停、重来';
   if (st.kind === 'look') return touch ? '自己会转着看；点上面的名字去看那一样，手指拖动能转' : '自己会转着看；点上面的名字去看那一样，拖动鼠标能转';
   const keys = (st.keys || []).filter((k) => BUTTONS[k]);
-  if (touch) return keys.length ? `用屏上的按钮：${keys.map((k) => BUTTONS[k].touch).filter(Boolean).join('、')}` : '用屏上的摇杆走';
-  return ['WASD 走', '鼠标 转镜头', ...keys.map((k) => `${BUTTONS[k].show} ${BUTTONS[k].touch || k}`)].join(' · ');
+  const name = (k) => st.keyNames?.[k] || BUTTONS[k].touch;
+  if (touch) return keys.length ? `用屏上的按钮：${keys.map(name).filter(Boolean).join('、')}` : '用屏上的摇杆走';
+  return ['WASD 走', '鼠标 转镜头', ...keys.map((k) => `${BUTTONS[k].show} ${name(k) || k}`)].join(' · ');
 }
 
 // the touch buttons a stage keeps: those of the keys it is tried with (a 'use' is the 互动 button); none on a stage

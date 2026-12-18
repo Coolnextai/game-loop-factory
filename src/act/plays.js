@@ -41,6 +41,25 @@ export const BASES = {
 };
 
 export const PLAYS = {
+  pets: {
+    id: 'pets', name: '捉宠养成', alongside: true,
+    about: '去不同地方找伙伴，打晕或趁它睡着捉住。跟随作战、驻守、召回，用属性和技能配合',
+    goal: { win: '集齐目标种类并培养一次', lose: '倒地后回到出发处，已经入队的留下', won: { mod: 'pets', is: 'complete' } },
+    loop: { run: '探索、观察、捕捉，和伙伴一起打', long: '补齐图鉴，培养同一个体，学招、换招，到新的地方找伙伴', unit: '趟' },
+    after: { won: { go: 'stay', say: '继续收集和培养' }, lost: { go: 'stay', say: '回到出发处，保留图鉴和伙伴' } },
+    modes: { join: 'switch', phases: { hunt: 'body' } },
+    phase: { mod: 'pets', of: (r) => r.complete ? 'done' : 'hunt' },
+    needs: ['modes', 'nav', 'react'], mods: ['pets', 'catch'],
+    fuse: { action: '用同一份钱学招或升级塔，把伙伴派去空位后仍能召回。合玩时随主玩法结算' },
+    grow: {
+      enemy: { in: '走到其他栖息地遇上会反击的不同属性，战斗要看对方的技能', across: '和守夜结合时，随波次、地区和夜数改变来敌' },
+      ours: { in: '新伙伴、技能克制、减速和范围攻击，打中新的对手会升级', across: '名册、图鉴、培养和已学招式留下，换图重新部署' },
+      hero: { in: '收集到新伙伴就能多指挥一种能力', across: '带整队出发，守城的经验和强化树也能让人物变强' },
+      money: { from: ['入队奖励', '守夜和击倒敌人'], to: ['培养', '学会招式', '布防'], keep: '学会的招式能反复切换，余钱按主玩法结算' },
+      web: ['栖息地引导收集', '收集能补足不同属性', '驻守会占用塔位', '伙伴参战升级，守夜金可以继续投资'],
+      by: { enemy: 'pets.kinds、foeKinds', ours: 'pets.kinds 的 skills、xpStep、power', hero: 'crew.roster、grow.hero', money: 'pets.gift、cost、skills.cost 和守夜奖励' },
+    },
+  },
   td: {
     id: 'td', name: '塔防',
     about: '守住一样东西：敌人一波波沿路冲过来，开打前从上面看着摆东西挡、射、烧，开打了下场去打',
@@ -70,6 +89,7 @@ export const GROW_SIDES = { enemy: '敌方', ours: '我方', hero: '人物' };
 
 /** What may come after a run (a gameplay's after.won, after.lost). */
 export const AFTER = {
+  stay: '留在这个世界继续探索，保留图鉴和成长',
   next: '接着下一趟：从头再来但更难（敌人更厚更多、换新敌人），可能多一样能摆的，带走一部分钱（level.harder）',
   again: '这一趟重来',
 };
@@ -113,6 +133,7 @@ export function checkGrowOf(p, n = p?.name || p?.id || '玩法') {
 
 // The author chooses which parts to promise. Older holds and one-off challenges need not promise any.
 const PROGRESSION = {
+  pets: ['培养伙伴', (s) => !!s.pets && !!s.pieces?.some((p) => p.pet)],
   harder: ['后续敌人变化', (s) => !!s.harder && (s.harder.swap?.length || ['hp', 'dmg', 'notice', 'more'].some((k) => (s.harder[k] ?? HARDER[k]) > 0))],
   upgrades: ['升级设施', (s) => s.line?.builds?.some((b) => b.upgrades?.length)],
   hero: ['人物升级', (s) => s.grow?.hero?.xp?.length],
@@ -169,6 +190,7 @@ export function checkPlaysOf(ids = [], used = null) {
 /** A gameplay in words, for a person and for the model: one paragraph. */
 export function playWords(p, spec = null) {
   if (spec) {
+    if (p.alongside && playsOf(spec).some((x) => !x.alongside)) return `${p.name}：${p.about}。${p.fuse.action}。`;
     const on = Object.values(PROGRESSION).filter(([, has]) => has(spec)).map(([label]) => label);
     const next = spec.grow?.next;
     return `${p.name}：${p.about}。赢：${p.goal.win}；输：${p.goal.lose}。一趟：${p.loop.run}。`
@@ -217,8 +239,13 @@ export function nextWords(spec, cycle = 0, { unit = '趟', D = HARDER } = {}) {
  */
 export function createPlays(level, mods, modes) {
   const list = playsOf(level).filter((p) => p.mods.every((m) => mods.some((x) => x.id === m)));
+  const primary = list.find((p) => !p.alongside);
+  const runs = primary ? list.filter((p) => !p.alongside) : list;
   const events = [];
   const at = new Map(list.map((p) => [p.id, { phase: null, end: null }]));
+  // A collection goal can be reached halfway through another game. Its outcome and
+  // checkpoints follow the primary game, regardless of the order in the declaration.
+  if (primary) for (const p of list) if (p.alongside) at.set(p.id, at.get(primary.id));
   const run = level.cycle || 0; // which run this is (0 the first: world.js nextRun counts them)
   const read = (w) => { const m = mods.find((x) => x.id === w?.mod); return m ? !!m.readout?.()?.[w.is] : false; };
   return {
@@ -226,23 +253,28 @@ export function createPlays(level, mods, modes) {
     // A run replayed from its opening also restores its opening wallet and temporary skills.
     // Saving their mid-run state without the placed defences would charge for towers that vanish.
     get canSave() {
-      return list.every((p) => p.after.lost.go !== 'again' || at.get(p.id).end === 'won');
+      return runs.every((p) => p.after.lost.go !== 'again' || at.get(p.id).end === 'won');
     },
     wantMode: null, // a mode to go to (the runtime does it: main.js enterMode; sim.js just sets it)
     step() {
       events.length = 0; this.wantMode = null;
-      for (const p of list) {
+      for (const p of runs) {
         const s = at.get(p.id);
         if (s.end) continue;
         if (read(p.goal.lost)) { s.end = 'lost'; events.push({ type: 'play-lost', play: p.id, after: p.after.lost.go, text: `${p.name}输了：${p.goal.lose}` }); continue; }
-        if (read(p.goal.won)) { s.end = 'won'; events.push({ type: 'play-won', play: p.id, after: p.after.won.go, run: run + 1, text: `${runName(p, run + 1)}赢了：${p.goal.win}` }); continue; }
         const m = mods.find((x) => x.id === p.phase.mod);
         const ph = m ? p.phase.of(m.readout()) : null;
+        if (read(p.goal.won)) {
+          s.phase = ph; s.end = 'won';
+          events.push({ type: 'play-won', play: p.id, after: p.after.won.go, run: run + 1, text: `${runName(p, run + 1)}赢了：${p.goal.win}` });
+          continue;
+        }
         if (ph && ph !== s.phase) {
           s.phase = ph;
-          const want = p.modes.phases[ph];
+          const want = ph === 'prep' && level.modes?.start || p.modes.phases[ph];
           if (want && modes?.list.some((x) => x.id === want)) this.wantMode = want;
-          const say = PHASE_SAY[ph]?.[want && modes?.list.some((x) => x.id === want) ? want : 'body'];
+          const mode = want && modes?.list.some((x) => x.id === want) ? want : 'body';
+          const say = mods.map((m) => m.phaseHint?.(ph, mode)).find(Boolean) || PHASE_SAY[ph]?.[mode];
           if (say) events.push({ type: 'play-phase', play: p.id, phase: ph, text: say });
         }
       }
@@ -251,6 +283,6 @@ export function createPlays(level, mods, modes) {
     reset() {},
     readout() { return Object.fromEntries(list.map((p) => [p.id, { ...at.get(p.id), run: run + 1 }])); },
     // on the status line: which run it is, once there has been one before (第 2 夜)
-    chips() { return run ? list.map((p) => ({ id: `play-${p.id}`, text: runName(p, run + 1) })) : []; },
+    chips() { return run ? runs.map((p) => ({ id: `play-${p.id}`, text: runName(p, run + 1) })) : []; },
   };
 }

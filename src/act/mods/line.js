@@ -84,7 +84,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     keep: [{ at: guard.at, r: guard.r ?? LINE.guardR, name: guard.name || '守的东西' }], // nothing on the kept thing itself
     routes: () => (L.lanes || []).filter((l) => l.path?.length).map((l) => ({ from: [l.path[0][0], gy(l.path[0][0], l.path[0][1]), l.path[0][1]], to: guard.at, name: l.name || null })),
   });
-  const put = () => [...placer.things.values()].filter((t) => t.hp > 0);
+  const put = () => [...placer.things.values()].filter((t) => !t.unit && t.hp > 0);
+  let sources = []; let waves;
+  const finished = () => !!lost || !!(level.plays?.includes('td') && waves?.held);
+  const available = () => sources.flatMap((m) => m.deployables());
 
   // the foes with a way: they walk it (combat.js foeThink asks f.steer first)
   const walkers = [];
@@ -93,7 +96,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     if (!entry?.lane) continue;
     const lane = lanes.get(entry.lane);
     if (!lane) throw new Error(`${f.id}：没有叫 ${entry.lane} 的路`);
-    Object.assign(f, { lane, li: 0, grow: 1, walked: 0, gnawT: 0, lastAt: null });
+    const mouth = entry.from && level.spots?.find((p) => p.kind === 'spawner' && p.id === entry.from);
+    const [start] = lane.path;
+    const atStart = mouth && start && hyp(mouth.at[0] - start[0], mouth.at[2] - start[1]) < 1.2;
+    Object.assign(f, { lane, li: 0, mouth: atStart ? mouth.at : null, grow: 1, walked: 0, gnawT: 0, lastAt: null });
     f.steer = (ff, dt, go, heroDist) => { const it = steer(ff, dt, go, heroDist); ff.steerOut = it; return it; };
     walkers.push(f);
   }
@@ -125,6 +131,14 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     if (hyp(...toG) < (guard.r || N.guardR) + 0.5) return { move: [0, 0], face: Math.atan2(toG[0], toG[1]), gnaw: guard };
     // the way: the next point, then the kept thing
     const path = f.lane.path;
+    // A wave spreads across its entrance. On a steep slope the outer bodies can
+    // slide below that first marker before they gather. Once past its plane and
+    // close to the mouth, keep going downhill instead of climbing back to spawn.
+    if (!f.li && f.mouth && f.mouth[1] - feet[1] > f.ch.T.stepUp) {
+      const [x, z] = path[0]; const [nx, nz] = path[1] || [guard.at[0], guard.at[2]];
+      const dx = feet[0] - x; const dz = feet[2] - z;
+      if (hyp(dx, dz) < 2.4 && dx * (nx - x) + dz * (nz - z) > 0) f.li++;
+    }
     while (f.li < path.length && hyp(path[f.li][0] - feet[0], path[f.li][1] - feet[2]) < 1.2) f.li++;
     const to = f.li < path.length ? [path[f.li][0] - feet[0], path[f.li][1] - feet[2]] : toG;
     return go(to, { speedCap: speedOf(f) });
@@ -181,7 +195,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   // what a thing put can see and hit (T6): not one hidden (unless revealed), not one that flies from the ground
   const near = (a, f, r) => hyp(f.ch.feet[0] - a[0], f.ch.feet[2] - a[2]) < r;
   const seen = (f) => !react.has(f, 'hidden') || (C.hero.hp > 0 && near(C.hero.ch.feet, f, N.see)) || put().some((o) => o.def.reveals && near(o.at, f, o.def.reveals));
-  const canHit = (D, f) => seen(f) && !(D.shoots?.ground && react.has(f, 'flies'));
+  const canHit = (D, f) => !f.pet && seen(f) && !(D.shoots?.ground && react.has(f, 'flies'));
   /** How hard a shot lands on a foe (T6): a plated one loses its plate of each, unless the shot pierces. */
   const shotDmg = (S, f) => (react.has(f, 'plated') && !S.pierce ? Math.max(0, S.dmg - (f.def.plate || 0)) : S.dmg);
 
@@ -216,13 +230,21 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   // F at a post, a post or a piece of ground pointed at from above (modes.js): an empty place opens what to put; a
   // thing there opens what can be done with it (made better, taken away)
   const open = (place) => {
-    if (!place) return;
+    if (!place || finished()) return;
     const t = place.spot ? placer.onSpot(place.spot) : null;
     picking = t ? { thing: t } : { place };
   };
   const offer = () => [...builds.values()].filter((b) => !b.when || holds(b.when, { state: world?.state }));  // when: a rule (rules.js), e.g. from a later round on (when: { stat: 'cycle', n })
+  function send(place, unit) {
+    if (finished() || !place || !unit) return false;
+    const r = placer.station(unit, place);
+    if (!r.ok) { events.push({ type: 'cannot', text: r.why[0] }); return false; }
+    events.push({ type: 'station', id: unit.id, text: `${unit.name}驻守${place.name}，可以随时召回` });
+    return true;
+  }
   const lightUp = (t) => { t.fire?.off(); t.fire = t.def.fire ? react.source({ id: t.id, on: 'fire', at: t.at, r: t.def.fire.r, far: t.def.fire.lure || t.def.fire.r * 3, dps: t.def.fire.dps, by: t.id }) : null; };
   function putAt(place, b) {
+    if (finished()) return null;
     if (!offer().includes(b)) { events.push({ type: 'cannot', text: `${b.name}现在还不能摆` }); return null; } // a later round's thing (when)
     const r = placer.put(b, place);
     if (!r.ok) { events.push({ type: r.why[0]?.includes('金') ? 'poor' : 'cannot', text: r.why[0] }); return null; }
@@ -233,17 +255,27 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   }
 
   return {
-    events,
+    events, seen, shotDmg,
+    get lost() { return !!lost; },
+    join(mods) { sources = mods.filter((m) => m.deployables); waves = mods.find((m) => m.id === 'waves'); },
+    station(id, dest) {
+      const p = posts.find((q) => q.id === dest);
+      const place = p ? placeOf(p) : Array.isArray(dest) && L.free ? placer.whereFor(dest, 0) : null;
+      return send(place, available().find((u) => u.id === id));
+    },
     step(dt, intent = {}) {
       events.length = 0;
-      if (lost) return;
+      if (lost) { picking = null; return; }
       clock += dt;
       guard.hitT = Math.max(0, guard.hitT - dt);
       // pay for what the hero or a thing put brought down
       for (const f of C.foes) {
-        if (!f.def.worth || f.paid || f.burst || f.dormant || f.hp > 0 || !world) continue;
+        if (!f.def.worth || f.paid || f.burst || f.dormant || f.gone || f.hp > 0 || !world) continue;
         f.paid = true; world.state.wallet.gold += f.def.worth; world.emit('earned', { gold: f.def.worth, by: f.id });
       }
+      // The last tower shot can have landed at the end of the previous step.
+      // Pay for it once before closing the line on victory.
+      if (finished()) { picking = null; return; }
       for (const f of walkers) stepWalker(f, dt);
       for (const b of put()) stepBuild(b, dt);
       if (own) react.step(dt);
@@ -251,14 +283,14 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     },
     /** The posts and the things put anywhere, to be pointed at from above (modes.js): each says what pointing does. */
     targets() {
-      if (lost) return [];
+      if (finished()) return [];
       const out = posts.map((p) => { const t = placer.onSpot(p.id); return { id: p.id, at: p.at, name: p.name || '布防位', word: t ? t.def.name : '布防' }; });
       for (const t of placer.things.values()) if (!t.spot) out.push({ id: t.id, at: t.at, name: t.def.name, word: t.def.name });
       return out;
     },
     /** Pointed at from above: what F at it does (what to put, or what to do with the thing there). */
     point(id) {
-      if (lost || picking) return;
+      if (finished() || picking) return;
       const p = posts.find((q) => q.id === id); if (p) return open(placeOf(p));
       const t = placer.things.get(id); if (t) picking = { thing: t };
     },
@@ -266,7 +298,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     ...(L.free ? {
       /** A piece of ground under the pointer, from above: where a thing would stand, and can one (why not). */
       ground(at) {
-        if (lost) return null;
+        if (finished()) return null;
         const place = placer.whereFor(at, 0);
         const c = placer.can({ name: '', cost: 0 }, place, { pay: false });
         return { at: place?.at || at, ok: c.ok, word: c.ok ? '在这里摆' : c.why[0], r: PLACE.foot + PLACE.gap };
@@ -279,15 +311,20 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (!picking) return null;
       if (picking.thing) {
         const t = picking.thing;
+        if (t.unit) return { title: `${t.unit.name}正在驻守`, options: [{ name: '召回', text: '回到身边战斗，这里可以重新布防' }], skip: '继续驻守' };
         return { title: `${t.def.name}（${t.lv + 1} 级，血 ${Math.ceil(t.hp)}/${t.hpMax}）：做什么（有 ${wallet()} 金）`,
           options: placer.menu(t.id).map((o) => ({ name: o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　退 ${o.back} 金`, text: o.do === 'upgrade' ? `${o.fork ? '选了就定了，另一条路不能再走。' : ''}${o.about}` : '' })), skip: '先不动' };
       }
-      return { title: `${picking.place.name}：摆什么（有 ${wallet()} 金）`, options: offer().map((b) => ({ name: `${b.name}　${b.cost} 金`, text: b.about || '' })), skip: '先不摆' };
+      return { title: `${picking.place.name}：摆什么（有 ${wallet()} 金）`, options: [
+        ...offer().map((b) => ({ name: `${b.name}　${b.cost} 金`, text: b.about || '' })),
+        ...available().map((u) => ({ name: `派${u.name}驻守`, text: u.about })),
+      ], skip: '先不摆' };
     },
     choose(i) {
-      const pk = picking; picking = null; if (!pk) return;
+      const pk = picking; picking = null; if (!pk || finished()) return;
       if (pk.thing) {
         const t = pk.thing; const o = placer.menu(t.id)[i]; if (!o) return;
+        if (t.unit) { t.unit.recall(); events.push({ type: 'recall', id: t.unit.id, text: `${t.unit.name}回到身边` }); return; }
         if (o.do === 'upgrade') {
           const r = placer.upgrade(t.id, o.way || 0);
           if (!r.ok) { events.push({ type: 'poor', text: r.why[0] }); return; }
@@ -295,7 +332,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         } else { t.fire?.off(); const back = placer.remove(t.id); events.push({ type: 'removed', id: t.id, text: `拆了${t.def.name}，退回 ${back} 金` }); }
         return;
       }
-      const b = offer()[i]; if (b) putAt(pk.place, b);
+      const options = offer(); const b = options[i];
+      if (b) putAt(pk.place, b); else send(pk.place, available()[i - options.length]);
     },
     cancel() { picking = null; },
     /** Put a thing on a post at once (the tests, the headless player): true when it stood. */
@@ -304,9 +342,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     buildAt(at, buildId) { const b = builds.get(buildId); const place = placer.whereFor(at, 0); return b && place ? putAt(place, b) : null; },
     /** Make a thing better, take it away (the tests, the headless player). */
     upgrade(id, way = 0) { const t = placer.things.get(id); if (!t) return false; const i = placer.menu(id).findIndex((o) => o.do === 'upgrade' && (o.way || 0) === way); if (i < 0) return false; const lv = t.lv; picking = { thing: t }; this.choose(i); return t.lv > lv; },
-    remove(id) { const t = placer.things.get(id); if (!t) return false; picking = { thing: t }; this.choose(placer.menu(id).findIndex((o) => o.do === 'remove')); return true; },
+    remove(id) { const t = placer.things.get(id); if (!t || t.unit || finished()) return false; picking = { thing: t }; this.choose(placer.menu(id).findIndex((o) => o.do === 'remove')); return true; },
     placer,
-    reach() { const p = nearPost(); return p ? hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) : Infinity; },
+    reach() { const p = !finished() && nearPost(); return p ? hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) : Infinity; },
     act() { const p = nearPost(); return p && !placer.onSpot(p.id) ? '布防' : '看看'; },
     spot() { const p = nearPost(); return p ? { at: p.at, h: 1.2 } : null; },
     next() { return lost; },

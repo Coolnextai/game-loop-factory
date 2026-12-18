@@ -92,19 +92,22 @@ export function navs(phys) {
   if (HUBS.has(phys)) return HUBS.get(phys);
   const level = phys.level;
   let tris = null;
-  const maps = new Map(); const blocks = new Map();
+  const maps = new Map(); const terrainOnly = new Map(); const blocks = new Map();
   const hub = {
     version: 0, blocks, crowds: [],
-    for(body) {
+    for(body, { overBodies = false } = {}) {
+      // A flier can cross a wall placed on a lane. It still has to go around a
+      // trunk or a building. Keep that crowd independent of ground obstacles.
+      const cache = overBodies ? terrainOnly : maps;
       // bodies alike to the cell share one (a map is built in 0.1–0.5 s: one per size the level really has)
       const size = { radius: Math.ceil(body.radius / NAV.cs - 0.01) * NAV.cs, height: Math.ceil(body.height / 0.3 - 0.01) * 0.3, stepUp: Math.floor((body.stepUp + 0.01) / NAV.ch) * NAV.ch, maxSlope: Math.round(body.maxSlope / 5) * 5 };
       const k = `${size.radius.toFixed(2)}|${size.height.toFixed(2)}|${size.stepUp.toFixed(2)}|${size.maxSlope}`;
-      if (!maps.has(k)) {
+      if (!cache.has(k)) {
         tris ||= trianglesOf(level);
-        const m = createNav(tris, level, size, blocks);
-        maps.set(k, m); if (m.crowd) hub.crowds.push(m.crowd);
+        const m = createNav(tris, level, size, overBodies ? new Map() : blocks);
+        cache.set(k, m); if (m.crowd) hub.crowds.push(m.crowd);
       }
-      return maps.get(k);
+      return cache.get(k);
     },
     block(key, at, r, box = null) { if (blocks.has(key)) hub.unblock(key); blocks.set(key, { at: [at[0], at[1] ?? 0, at[2]], r, box }); for (const m of maps.values()) m.put(key, blocks.get(key)); hub.version++; },
     unblock(key) { if (!blocks.delete(key)) return; for (const m of maps.values()) m.take(key); hub.version++; },
@@ -140,7 +143,11 @@ export function createNav(tris, level, { radius, height, stepUp, maxSlope }, blo
   // water: nothing walks into it (a lake, the sea under a pier: only the floor under its surface)
   for (const w of level.waters || []) {
     const c = [(w.min[0] + w.max[0]) / 2, (w.min[1] + w.max[1]) / 2, (w.min[2] + w.max[2]) / 2];
-    tileCache.addBoxObstacle(v3([c[0], w.min[1] - 3, c[2]]), v3([(w.max[0] - w.min[0]) / 2, (w.max[1] - w.min[1]) / 2 + 3, (w.max[2] - w.min[2]) / 2]), 0);
+    // Detour takes a centre and half-extents. Extend below the lake bed, keeping
+    // the top at the surface. Starting at minY left shallow floors walkable on
+    // the mesh, so the body stopped at the shore while its route went straight on.
+    tileCache.addBoxObstacle(v3([c[0], c[1] - 3, c[2]]),
+      v3([(w.max[0] - w.min[0]) / 2 + radius, (w.max[1] - w.min[1]) / 2 + 3, (w.max[2] - w.min[2]) / 2 + radius]), 0);
   }
   for (const [k, b] of blocks) put(k, b);
   settle();

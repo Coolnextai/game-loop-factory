@@ -20,7 +20,7 @@ export function createMapView(level, { coarse = false } = {}) {
   const [arrow, gText, gFar] = goal.children;
   const panel = el('div', 'hud mappanel'); panel.hidden = true;
   const big = el('canvas', '', panel); const hint = el('div', 'hint', panel);
-  hint.textContent = coarse ? '点一下关上' : 'M 或 Esc 关上';
+  hint.textContent = (level.pets ? '金色野生 · 青色伙伴 · 红色来敌　' : '') + (coarse ? '点一下关上' : 'M 或 Esc 关上');
   panel.addEventListener('click', () => toggle(false));
 
   const R = 40; // m from the hero to the minimap's edge
@@ -34,7 +34,11 @@ export function createMapView(level, { coarse = false } = {}) {
       else if (sp.kind === 'gate' || sp.kind === 'boat') dot(sp.at, 3, sp.open === false ? '#6c7a86' : '#2b8fd8');
       else if (sp.kind === 'board' || sp.kind === 'invest') dot(sp.at, 2.5, '#e0b94a');
     }
-    for (const f of foes) dot(f.at, f.alert ? 3 : 2.2, f.alert ? '#ff3b2e' : '#c0453a');
+    for (const f of foes) {
+      if (f.friend) dot(f.at, 3.5, '#36ffe1');
+      else if (f.wild) dot(f.at, 3.5, '#ffd444');
+      else dot(f.at, f.alert ? 3 : 2.2, f.alert ? '#ff3b2e' : '#c0453a');
+    }
     if (names) {
       ctx.font = `${12 * s}px sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * s; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.fillStyle = '#222';
       for (const lb of level.labels || []) { const [x, y] = toCanvas(lb.at); ctx.strokeText(lb.text, x, y - 6 * s); ctx.fillText(lb.text, x, y - 6 * s); }
@@ -42,7 +46,7 @@ export function createMapView(level, { coarse = false } = {}) {
     if (next?.at) {
       const [x, y] = toCanvas(next.at); const t = (performance.now() / 600) % 1;
       ctx.beginPath(); ctx.arc(x, y, (6 + 6 * t) * s, 0, Math.PI * 2); ctx.strokeStyle = `rgba(230,40,30,${1 - t})`; ctx.lineWidth = 2.5 * s; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, 3.5 * s, 0, Math.PI * 2); ctx.fillStyle = '#e6281e'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 3.5 * s, 0, Math.PI * 2); ctx.fillStyle = next.why === 'wild' ? '#ffd444' : '#e6281e'; ctx.fill();
     }
     // the hero: a white arrow its way (north up, east = -x on the right: guide.js)
     const [hx, hy] = toCanvas(feet);

@@ -23,7 +23,7 @@ const remember = (slot, edits, project) => {
   views.set(slot, { revision: JSON.stringify(edits), project });
   if (views.size > 4) views.delete(views.keys().next().value);
 };
-const call = checker(() => new Worker('studio-remake.js?v=2', { type: 'module' }));
+const call = checker(() => new Worker('studio-remake.js?v=3', { type: 'module' }));
 
 const message = (p, type, edits = readEdits(store, p.game)) => ({ type, project: p.base || p.id, slot: p.game, edits });
 export const configFor = (p) => call(message(p, 'config'));

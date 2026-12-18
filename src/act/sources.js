@@ -133,6 +133,9 @@ const HAND = { useful: '有用', fair: '不碾压', cost: '有代价' };
 /** The design's classes of things (d.items) against the levels: { bad: [...], rows: [{ class, items }] }. */
 export function checkSources(d, levels, items) {
   const bad = []; const classes = d.items || [];
+  // An explicitly item-free game can still keep a wallet and a roster. Don't
+  // hide a missing classification when a level really does hand an item out.
+  if (Array.isArray(d.items) && !classes.length && !items.length && !Object.keys(sourcesOf(levels)).length) return { bad, rows: [] };
   if (!classes.length) return { bad: ['骨架没写物品分类（items）：每类东西走哪几条路、为什么'], rows: [] };
   for (const c of classes) {
     const at = `物品分类 ${c.name || c.id}`;

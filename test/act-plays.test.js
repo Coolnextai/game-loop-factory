@@ -97,7 +97,8 @@ test('a gameplay says what comes after a run; the run won goes on to the next, h
   const { after, ...bare } = PLAYS.td;
   assert.ok(checkPlay(bare, { modes: ['body', 'top'], mods: ['line', 'waves'] }).some((b) => /赢了以后接着是什么/.test(b)));
   assert.ok(checkPlay({ ...PLAYS.td, after: { won: { go: 'end' }, lost: { go: 'again' } } }, { modes: ['body', 'top'], mods: ['line', 'waves'] }).length);
-  assert.deepEqual(Object.keys(AFTER), ['next', 'again']);
+  assert.deepEqual(Object.keys(AFTER), ['stay', 'next', 'again']);
+  assert.equal(PLAYS.pets.after.won.go, 'stay');
   assert.match(playWords(PLAYS.td), /赢了以后：接着下一趟/);
   // the yard won: the play says it, with what comes after and which run it was
   const sc = makeScene(R, { ...yard(), harder: { hp: 0.3, carry: 0.5 } }, { combat: true });

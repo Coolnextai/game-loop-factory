@@ -7,6 +7,8 @@ import { TRIES } from '../../src/act/tries.js';
 
 export const ENTRIES = [
   { id: 'ranch', name: '山谷牧场', level: 'ranch', kind: 'game', tag: '只写数据', t: null },
+  { id: 'beacon', name: '星火兽谷', level: 'beacon', kind: 'game', tag: '塔防 × 捉宠养成', t: null },
+  { id: 'grove', name: '风铃原野', level: 'grove', kind: 'game', tag: '捉宠 · 探索与培养', t: null },
   { id: 'snowpost', name: '雪夜驿站', level: 'snowpost', kind: 'game', tag: '塔防 · 固定塔位', t: null },
   { id: 'oasis', name: '沙泉守卫', level: 'oasis', kind: 'game', tag: '塔防 · 自由布防', t: null },
   { id: 'harbor', name: '海盗岛小镇', level: 'harbor', kind: 'game', tag: '样板关', t: null },

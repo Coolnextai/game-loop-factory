@@ -77,7 +77,7 @@ export function propsOfFoe(f) {
   const d = f.def || {};
   const out = new Set(['living', ...(d.props || [])]);
   if (!d.boss && !d.fixed) { out.add('stuns'); out.add('sleeps'); }
-  if (d.critter || f.catch) out.add('catchable');
+  if (d.critter || f.catch || f.pet) out.add('catchable');
   if (d.notice) out.add('ears');
   if (d.fears === 'fire') out.add('fearsFire');
   if (d.seeks === 'fire') out.add('seeksFire');
@@ -130,7 +130,8 @@ export function reactContext(level = {}) {
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
 /** A captured creature still has health, but is no longer on the field. */
-export const activeFoe = (f) => !!f && !f.gone && !f.dormant && f.hp > 0 && f.act?.kind !== 'down';
+export const activeActor = (f) => !!f && !f.gone && !f.dormant && f.hp > 0 && f.act?.kind !== 'down';
+export const activeFoe = (f) => activeActor(f) && (!f.side || f.side === 'foe');
 
 /**
  * The reactions running in a scene. One per scene (mods/index.js createMods makes it and hands it to every module):
@@ -154,7 +155,7 @@ export function createReact({ level = {}, combat = null, mechs = null, world = n
   let kegN = 0; let tick = 0;
   const foeProps = new WeakMap();
   // by kind (a boss's last phase is a kind of its own), and what is caught by its place in the level
-  const propsOf = (f) => { const k = `${f.catch ? 1 : 0}`; let by = foeProps.get(f.def); if (!by) foeProps.set(f.def, by = {}); return by[k] ||= propsOfFoe(f); };
+  const propsOf = (f) => { const k = f.catch || f.pet ? 1 : 0; let by = foeProps.get(f.def); if (!by) foeProps.set(f.def, by = {}); return by[k] ||= propsOfFoe(f); };
   const H = () => combat?.hero || null;
 
   const doers = {

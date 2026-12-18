@@ -76,6 +76,17 @@ test('pressed for real: a tap and a hold of one button do two things, once each,
   assert.deepEqual(press('power', 0.1, sit({ hasSlow: true })), ['slow']);
 });
 
+test('quick use taps on consecutive slow frames never become a switch of mode', () => {
+  const use = createPress();
+  for (let i = 0; i < 10; i++) assert.equal(use.step(false, 0.1, true, true), 'tap');
+  assert.equal(use.step(false, 0.1), null);
+  assert.equal(use.step(true, 0.1, true, true), null);
+  assert.equal(use.step(true, HOLD + 0.1), 'hold');
+  assert.equal(use.step(false, 0.1), null);
+  assert.equal(use.step(true, 0.1, true, true), null);
+  assert.equal(use.step(false, 0.1), 'tap');
+});
+
 test('no gameplay key outside the table: main.js and input.js name only system keys', () => {
   const sys = Object.values(SYSTEM).flat();
   for (const f of ['main.js', 'input.js']) {

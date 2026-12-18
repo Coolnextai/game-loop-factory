@@ -40,6 +40,8 @@ import { navs } from './nav.js';
 // kind given a property (props: ['shield']) has it in the fight too; by kind (a boss's last phase is a kind of its own)
 const PROPS_OF = new WeakMap();
 const hasProp = (f, p) => { let s = PROPS_OF.get(f.def); if (!s) { s = propsOfFoe({ def: f.def }); PROPS_OF.set(f.def, s); } return s.has(p); };
+// Behaviour describes movement. It never changes who a blade or arrow can hurt.
+const friendly = (a, b) => (a.side === 'foe') === (b.side === 'foe');
 
 // The part it is in a game (parts.js, SU.18): the fight. Off, the game has no foes to fight (a creature to catch
 // is not one: mods/catch.js); the hero still swings.
@@ -400,8 +402,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // its collider comes from its body (bodies.js) times its scale: a man's, a dog's, a new species' from the list
     const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: colliderOf(def, bodiesOf(level.bodies)) }); // the game's own bodies too (SG.1)
     if (hasProp({ def }, 'flies')) ch.overBodies = true; // anything that flies (react.js) passes over the others (controller.js)
-    makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
+    const f = makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night', behave: s.behave || null });
+    if (s.catch) f.catch = s.catch;
+    if (s.pet) { f.pet = true; f.asleep = !!s.resting; f.watch = false; }
   });
   const foes = fighters.filter((f) => f.side === 'foe');
   // the harder sea (样板关 SP.17, level.harder): each round after a restart the foes have more health, hit
@@ -419,7 +423,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   let bareId = 'blade'; // what the hero holds with no weapon worn (setBare)
   const cb = {
-    C, fighters, hero: H, foes, arrows, events, lock: null, strikables: null,
+    C, fighters, hero: H, foes, allies: [], arrows, events, lock: null, strikables: null,
     respawnAt: { at: [...level.spawn], yaw: level.spawnYaw },
     alarm: false, // the alarm is up (样板关 SP.8): every guard is after the hero
     flash: 0, // s of a lightning flash left (样板关 SP.17, mods/storm.js): everything is lit
@@ -696,7 +700,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (sneak) emit('takedown', { by: att.id, to: def.id });
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
     // a creature to catch (样板关 SP.19, mods/catch.js) is never killed: worn down, it is stunned and can be caught
-    if (def.def.critter && def.hp <= 0) { def.hp = 1; def.dazed = def.def.dazed || 5; emit('dazed', { by: att.id, to: def.id }); }
+    if (def.side === 'foe' && def.hp <= 0 && propsOfFoe(def).has('catchable')) { def.hp = 1; def.dazed = def.def.dazed || 5; emit('dazed', { by: att.id, to: def.id }); }
     // struck, a foe knows (and so do those that see it fall: it shouts)
     if (def.side === 'foe' && def.watch && !sneak) { def.aware = true; def.sus = 1; }
     if (def.base.rage && !def.raged && def.hp > 0 && def.hp <= def.hpMax * def.base.rage.at) rage(def, true);
@@ -1247,8 +1251,22 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     showStates: false, now: () => time, // (the stage reads doingOf instead: cb.minds)
     bodyOf: (f) => ({ radius: f.ch.T.radius, height: f.ch.T.height, stepUp: f.ch.T.stepUp ?? 0.35, maxSlope: f.ch.T.maxSlope ?? 46 }),
   });
-  cb.order = behave.order;
+  cb.order = (ids, at) => behave.order(ids, at, cb.allies);
   cb.nav = navHub; cb.phys = phys; // (what puts things down asks them: place.js)
+  cb.clearLine = clearLine;
+  // Units on our side have the same bodies, navigation and hit rules. Reserve their bodies
+  // before the view is built, so a returning individual never needs a second rendered copy.
+  cb.addAlly = ({ id, type, hp, speed }) => {
+    const kind = foeKind(type, level);
+    if (!kind || fighters.some((g) => g.id === id)) throw new Error(`伙伴编号重复或种类不存在：${id} / ${type}`);
+    const def = { ...kind, hp, speed, critter: false, rooted: false, still: false, rage: null, phases: null };
+    const ch = createCharacter(phys, { pos: level.spawn, tune: colliderOf(def, bodiesOf(level.bodies)) });
+    ch.collider.setSensor(true); // a following unit cannot trap its owner or block the only lane
+    if (hasProp({ def }, 'flies')) ch.overBodies = true;
+    const f = makeFighter({ id, type, side: 'ally', ch, def, home: [...level.spawn], homeYaw: 0, n: fighters.length, behave: 'soldier' });
+    sleep(f); cb.allies.push(f);
+    return f;
+  };
 
   // ------------------------------------------------------------ arrows
 
@@ -1283,7 +1301,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       for (let i = 1; i <= 4 && !landed; i++) {
         const p = [ar.pos[0] + seg[0] * i / 4, ar.pos[1] + seg[1] * i / 4, ar.pos[2] + seg[2] * i / 4];
         for (const g of fighters) {
-          if (g.side === ar.from.side || !alive(g)) continue;
+          if (friendly(g, ar.from) || !alive(g)) continue;
           const f = g.ch.feet;
           if (hyp(p[0] - f[0], p[2] - f[2]) < g.ch.T.radius + 0.1 && p[1] > f[1] && p[1] < f[1] + g.ch.T.height) {
             const r = land(ar.from, g, ar.spec, ar.pos, { arrow: true });
@@ -1346,7 +1364,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
    * A foe's shield stops it at the front, as it stops any shot.
    */
   cb.strike = (id, blow, from, by = 'world') => {
-    const t = id === 'hero' ? H : foes.find((f) => f.id === id);
+    const t = id === 'hero' ? H : fighters.find((f) => f.id === id);
     if (!t || !alive(t) || t.dormant) return 'none';
     if (t.side === 'foe') t.asleep = false;
     return land({ id: by, side: 'world', dmgMul: 1 }, t, { knock: 0, poise: 0, ...blow }, from, { arrow: true });
@@ -1435,8 +1453,23 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     for (const f of foes) {
       if (f.gone) continue;
       let it = frozen.get(f) ? { move: [0, 0], drive: { vel: [0, 0] } } : foeThink(f, fdt);
+      if (!f.lane && f.slowT > 0) {
+        f.slowT -= fdt; it.speedCap = (it.speedCap ?? f.def.speed) * f.slowBy;
+        if (f.slowT <= 0) f.slowBy = 1;
+      }
       if (!it.drive && !f.act && !(it.move?.[0] || it.move?.[1]) && f.def.speed && !f.def.rooted && !f.def.still) it = { ...it, ...makeRoom(f) };
       f.ch.step({ move: [0, 0], ...it }, fdt);
+    }
+    for (const f of cb.allies) {
+      if (f.gone) continue;
+      const dx = H.ch.feet[0] - f.ch.feet[0]; const dz = H.ch.feet[2] - f.ch.feet[2];
+      const it = frozen.get(f) ? { drive: { vel: [0, 0] } }
+        : actIntent(f) || behave.think(f, { toHero: [dx, dz], dist: hyp(dx, dz), yawH: Math.atan2(dx, dz), heroUp: alive(H) }, dt);
+      if (f.slowT > 0) {
+        f.slowT -= dt; it.speedCap = (it.speedCap ?? f.def.speed) * f.slowBy;
+        if (f.slowT <= 0) f.slowBy = 1;
+      }
+      f.ch.step({ move: [0, 0], ...it }, dt);
     }
     stepBolts(fdt);
     // blows land on the bodies where they now are
@@ -1449,7 +1482,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       // a gun's blow is its ball: it flies once, then the gun reloads
       if (a.spec.shot) { if (!a.fired) { a.fired = true; fire(f, a.spec.shot, a.target, a.aimAt); f.reloadT = (wp.reload || 0) + a.spec.recover; } continue; }
       for (const g of fighters) {
-        if (g.side === f.side || a.hit.has(g.id) || g.gone) continue;
+        if (friendly(g, f) || a.hit.has(g.id) || g.gone) continue;
         if (!inReach(f, g, reach, arc, a.spec.air ? 2.2 : 1.2, line) || !clearLine(f, g)) continue;
         a.hit.add(g.id);
         if (land(f, g, a.spec, f.ch.feet) === 'parry') break;

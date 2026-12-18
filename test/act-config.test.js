@@ -27,7 +27,7 @@ test('every component declares itself well: a known store, typed fields with san
   const ids = new Set();
   for (const c of COMPONENTS) {
     assert.ok(c.id && c.name && !ids.has(c.id), `${c.id}: an id of its own and a name`); ids.add(c.id);
-    assert.ok(['kinds', 'list', 'levelList', 'pieces', 'levelKey', 'places', 'tune'].includes(Object.keys(c.store)[0]), `${c.id}: a known store`);
+    assert.ok(['kinds', 'list', 'levelList', 'pieces', 'levelKey', 'places', 'tune', 'entries'].includes(Object.keys(c.store)[0]), `${c.id}: a known store`);
     for (const f of c.fields) {
       assert.ok(TYPES.includes(f.type), `${c.id}.${f.k}: type ${f.type}`);
       if (f.type === 'number' || f.type === 'counts') assert.ok(f.min < f.max && (f.step ?? 1) > 0, `${c.id}.${f.k}: min < max, a step`);

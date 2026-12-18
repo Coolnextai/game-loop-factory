@@ -10,6 +10,7 @@
 //   - things the game no longer has (an item gone from the table, a bounty gone from the list, gear in
 //     the wrong slot): left out, and note names how many
 import { emptyMeta } from './world.js';
+import { cleanCrew } from './crew.js';
 
 export const SAVE_V = 1;
 export const saveKey = (game) => `glf-save:${game}`;
@@ -41,6 +42,7 @@ export function cleanMeta(raw, { items = new Map(), quests = [] } = {}) {
   // Purchased nodes are IDs, not counters. The active map may unlock builds that only exist on a later map.
   if (Array.isArray(raw?.stats?.tree)) meta.stats.tree = [...new Set(raw.stats.tree.filter((id) => typeof id === 'string' && id))];
   if (raw?.world && typeof raw.world === 'object') meta.world = structuredClone(raw.world);
+  if (raw?.crew) meta.crew = cleanCrew(raw.crew);
   const known = new Set(quests);
   const STATES = new Set(['active', 'ready', 'done']);
   for (const [id, q] of Object.entries(raw?.quests || {})) {

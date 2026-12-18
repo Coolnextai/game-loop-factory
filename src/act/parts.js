@@ -43,7 +43,9 @@ export const STAGES = {
 
 const fromMod = (m) => ({
   id: m.id, name: m.name, group: 'play', stage: 'try', ...(m.part || {}),
-  pick: m.off ? 'switch' : 'always', module: true, components: [...(m.config ? [m.id] : []), ...(m.part?.components || [])], off: m.off, uses: m.uses, hang: m.hang,
+  pick: m.off ? 'switch' : 'always', module: true,
+  components: [...(m.config ? [m.id] : []), ...(m.configs || []).map((c) => c.id), ...(m.part?.components || [])],
+  off: m.off, uses: m.uses, hang: m.hang,
 });
 
 /** Every part there is: the base's, then each gameplay module. */

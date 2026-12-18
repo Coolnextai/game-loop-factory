@@ -138,8 +138,22 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
     return { ok: true, why: [], thing: t };
   }
 
+  // A stationed unit reserves the same ground as a building. No purchase, upgrade or refund.
+  // The live unit owns its health and orders. Release only the reservation it actually holds.
+  function station(unit, place) {
+    const def = { name: unit.name, cost: 0, foot: unit.foot };
+    const c = can(def, place, { pay: false });
+    if (!c.ok) return c;
+    if ([...things.values()].some((t) => t.unit?.id === unit.id)) return { ok: false, why: ['已经在驻守了，先召回'] };
+    const id = `unit:${unit.id}`;
+    const t = { id, unit, def, spot: place.spot, name: place.name, at: [...place.at] };
+    things.set(id, t);
+    unit.station(t, () => { if (things.get(id) === t) things.delete(id); });
+    return { ok: true, why: [], thing: t };
+  }
+
   /** The next upgrade of a thing: { cost, name, ...changes }, or a fork { pick: [...] }, or null (at the top). */
-  const nextOf = (t) => t.base.upgrades?.[t.lv] || null;
+  const nextOf = (t) => t.base?.upgrades?.[t.lv] || null;
   /** The ways the next upgrade may go: [upgrade] (one, or a fork's), [] at the top. */
   const waysOf = (t) => { const u = nextOf(t); return u ? (u.pick || [u]) : []; };
 
@@ -161,16 +175,18 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   /** Taken away by the player: a share of what was paid comes back. */
   function remove(id) {
     const t = things.get(id); if (!t) return 0;
+    if (t.unit) { drop(id); return 0; }
     const back = Math.floor(t.paid * P.refund);
     drop(id); if (back) purse.earn(back, t.base.id);
     return back;
   }
   /** Gone (broken): nothing comes back. */
-  function drop(id) { const t = things.get(id); if (!t) return; things.delete(id); if (t.def.way === 'around' && hub) hub.unblock(id); }
+  function drop(id) { const t = things.get(id); if (!t) return; things.delete(id); if (t.unit) t.unit.recall(); if (t.def.way === 'around' && hub) hub.unblock(id); }
 
   /** What can be done with a thing put (a choice): [{ do, name, cost?, back?, way?, fork?, about? }]. */
   function menu(id) {
     const t = things.get(id); if (!t) return [];
+    if (t.unit) return [{ do: 'recall', name: '召回' }];
     const out = []; const fork = !!nextOf(t)?.pick;
     for (const [k, u] of waysOf(t).entries()) out.push({ do: 'upgrade', way: k, fork, name: `${fork ? '分岔：' : ''}升成${u.name || t.def.name}（${t.lv + 2} 级）`, cost: u.cost, about: u.about || '' });
     out.push({ do: 'remove', name: '拆掉', back: Math.floor(t.paid * P.refund) });
@@ -178,7 +194,7 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   }
 
   return {
-    things, whereFor, can, put, upgrade, remove, drop, menu, nextOf, waysOf, onSpot,
+    things, whereFor, can, put, station, upgrade, remove, drop, menu, nextOf, waysOf, onSpot,
     get free() { return free; },
     reset() { for (const id of [...things.keys()]) drop(id); n = 0; },
   };

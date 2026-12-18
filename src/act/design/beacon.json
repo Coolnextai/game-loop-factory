@@ -1,0 +1,347 @@
+{
+  "game": "beacon",
+  "name": "星火兽谷",
+  "source": "SB.6 用户选分区捉宠、图鉴、培养、跟随、驻守、召回、互斗、技能与属性搭配。名称、栖息地、费用和招式为示例默认。",
+  "fantasy": "在谷里捉到喜欢的小兽，亲手养出一支能跟我守夜的队伍",
+  "loops": [
+    {
+      "id": "moment",
+      "name": "几秒里抓住机会",
+      "what": "靠近湖岸睡着的伙伴，按捉住，再打开图鉴认伙伴和栖息地",
+      "verbs": [
+        "run",
+        "fight",
+        "build"
+      ],
+      "choices": [
+        "先出手打晕，还是趁睡着靠近捉",
+        "跟随出招，还是指挥它集火"
+      ]
+    },
+    {
+      "id": "run",
+      "name": "一夜的布防",
+      "what": "俯视点空位，决定让伙伴驻守还是在这儿造塔，准备好再开战",
+      "choices": [
+        "这点钱给塔还是给伙伴",
+        "让伙伴驻守还是召回来下场打"
+      ]
+    },
+    {
+      "id": "long",
+      "name": "带着队伍到下个地区",
+      "what": "守住三夜，带上自己养的队伍到紫晶坡，找新的雷系伙伴",
+      "choices": [
+        "先养老伙伴还是为新伙伴留钱",
+        "把点数花在哪条强化线上"
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "id": "bank",
+      "name": "湖岸守夜",
+      "levels": [
+        "beacon"
+      ],
+      "boss": "",
+      "opens": "守住三夜"
+    },
+    {
+      "id": "ridge",
+      "name": "紫晶坡",
+      "levels": [
+        "moonpass"
+      ],
+      "boss": "",
+      "opens": "继续守夜、收集雷系"
+    }
+  ],
+  "resources": [
+    {
+      "id": "gold",
+      "name": "金币",
+      "sort": "gold",
+      "kind": "flow",
+      "from": [
+        {
+          "by": "pets",
+          "what": "捉到伙伴时得奖励"
+        },
+        {
+          "by": "line",
+          "what": "击退进攻者"
+        },
+        {
+          "by": "waves",
+          "what": "守住后的奖励"
+        },
+        {
+          "by": "grow",
+          "what": "连杀和配合奖励"
+        }
+      ],
+      "to": [
+        {
+          "by": "pets",
+          "what": "培养或学新招"
+        },
+        {
+          "by": "line",
+          "what": "布防和升级"
+        },
+        {
+          "by": "grow",
+          "what": "临时强化人物"
+        }
+      ],
+      "uses": [],
+      "answer": "钱给了伙伴，原地还可以用伙伴代替一座塔"
+    }
+  ],
+  "growth": [
+    {
+      "id": "abilities",
+      "name": "伙伴成长",
+      "hero": "捉到新种类，交手积累经验，花钱培养或学新招",
+      "foe": "后遇到的对手有不同属性，会反击伙伴，受伤退场要等恢复"
+    },
+    {
+      "id": "defense",
+      "name": "守夜",
+      "hero": "人物升级，筑塔和升级，守住后点强化树",
+      "foe": "下一夜敌人更强，换区后布防地形和敌人也会变"
+    }
+  ],
+  "foeGrowth": "入侵者随夜数变强，敌方小兽也会出招",
+  "interlocks": [
+    {
+      "id": "duel",
+      "what": "新伙伴帮忙打晕下一只，捕捉后多一种对付新对手的属性",
+      "links": [
+        "pets",
+        "catch",
+        "abilities",
+        "fight"
+      ]
+    },
+    {
+      "id": "post",
+      "what": "驻守占用塔位，召回后才能在原位造塔",
+      "links": [
+        "pets",
+        "line",
+        "defense"
+      ]
+    },
+    {
+      "id": "income",
+      "what": "守夜金可以买塔，也可以给上阵的伙伴换招",
+      "links": [
+        "gold",
+        "waves",
+        "pets",
+        "line"
+      ]
+    }
+  ],
+  "pacing": [
+    "靠近湖岸睡着的伙伴，按捉住，再打开图鉴认伙伴和栖息地",
+    "往赤枫林找下一只。让伙伴出招，对方还手，打晕时靠近捉住",
+    "在图鉴里花钱培养、学新招，按对手切换招式",
+    "俯视点空位，决定让伙伴驻守还是在这儿造塔，准备好再开战",
+    "看进攻路线，召回、改派或带着伙伴一起下场补刀",
+    "守住三夜，带上自己养的队伍到紫晶坡，找新的雷系伙伴"
+  ],
+  "script": [
+    {
+      "id": "P1",
+      "what": "靠近湖岸睡着的伙伴，按捉住，再打开图鉴认伙伴和栖息地"
+    },
+    {
+      "id": "P2",
+      "what": "往赤枫林找下一只。让伙伴出招，对方还手，打晕时靠近捉住"
+    },
+    {
+      "id": "P3",
+      "what": "在图鉴里花钱培养、学新招，按对手切换招式"
+    },
+    {
+      "id": "P4",
+      "what": "俯视点空位，决定让伙伴驻守还是在这儿造塔，准备好再开战"
+    },
+    {
+      "id": "P5",
+      "what": "看进攻路线，召回、改派或带着伙伴一起下场补刀"
+    },
+    {
+      "id": "P6",
+      "what": "守住三夜，带上自己养的队伍到紫晶坡，找新的雷系伙伴"
+    }
+  ],
+  "parts": [
+    {
+      "id": "fight",
+      "kind": "base",
+      "name": "打斗",
+      "where": "src/act/combat.js",
+      "loop": "moment",
+      "choice": "先打谁",
+      "cost": "有可能挨打",
+      "answer": "靠得近的敌人会反击",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P2",
+        "P5"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "好"
+      },
+      "note": "工程实测见 docs/29 第 3 节，感受等用户试玩",
+      "gaps": [
+        "fresh"
+      ]
+    },
+    {
+      "id": "catch",
+      "kind": "mod",
+      "name": "捉住",
+      "where": "src/act/mods/catch.js",
+      "loop": "moment",
+      "choice": "追上去还是先帮伙伴",
+      "cost": "要抓住短暂的机会",
+      "answer": "醒来后需要重新打晕",
+      "growth": null,
+      "resources": [],
+      "script": [
+        "P1",
+        "P2"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "好"
+      },
+      "note": "工程实测见 docs/29 第 3 节，感受等用户试玩",
+      "gaps": [
+        "fresh"
+      ]
+    },
+    {
+      "id": "pets",
+      "kind": "mod",
+      "name": "伙伴",
+      "where": "src/act/mods/pets.js",
+      "loop": "run",
+      "choice": "谁跟随、用哪招",
+      "cost": "学招和培养花金币",
+      "answer": "对手也会出招，伙伴倒下要休息",
+      "growth": "abilities",
+      "resources": [
+        "gold"
+      ],
+      "script": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "好"
+      },
+      "note": "工程实测见 docs/29 第 3 节，感受等用户试玩",
+      "gaps": [
+        "fresh"
+      ]
+    },
+    {
+      "id": "line",
+      "kind": "mod",
+      "name": "布防",
+      "where": "src/act/mods/line.js",
+      "loop": "moment",
+      "choice": "空位派谁守",
+      "cost": "塔和驻守伙伴占同一个位置",
+      "answer": "没挡住会伤到星火灯",
+      "growth": "defense",
+      "resources": [
+        "gold"
+      ],
+      "script": [
+        "P4",
+        "P5"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "好"
+      },
+      "note": "工程实测见 docs/29 第 3 节，感受等用户试玩",
+      "gaps": [
+        "fresh"
+      ]
+    },
+    {
+      "id": "waves",
+      "kind": "mod",
+      "name": "守夜",
+      "where": "src/act/mods/waves.js",
+      "loop": "run",
+      "choice": "现在开战还是先去捉",
+      "cost": "开战就要分心防守",
+      "answer": "波次从不同方向来",
+      "growth": null,
+      "resources": [
+        "gold"
+      ],
+      "script": [
+        "P4",
+        "P6"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "好"
+      },
+      "note": "工程实测见 docs/29 第 3 节，感受等用户试玩",
+      "gaps": [
+        "fresh"
+      ]
+    },
+    {
+      "id": "grow",
+      "kind": "mod",
+      "name": "成长与换区",
+      "where": "src/act/mods/grow.js",
+      "loop": "long",
+      "choice": "点数给谁",
+      "cost": "花掉就得再赚",
+      "answer": "更强的敌人和新的地区",
+      "growth": "defense",
+      "resources": [
+        "gold"
+      ],
+      "script": [
+        "P5",
+        "P6"
+      ],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "好"
+      },
+      "note": "工程实测见 docs/29 第 3 节，感受等用户试玩",
+      "gaps": [
+        "fresh"
+      ]
+    }
+  ],
+  "items": []
+}

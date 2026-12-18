@@ -81,6 +81,16 @@ export function checkLinks(levels) {
       if (k !== '*' && !builds.has(k)) bad.add(`${id} 的强化「${node.name}」找不到设施 ${k}`);
     }
     const next = levels[s.grow?.next?.to];
+    if (next && s.pets) {
+      for (const [type, d] of Object.entries(s.pets.kinds || {})) {
+        const into = next.pets?.kinds?.[type];
+        if (!into) { bad.add(`${id} 换图后缺少伙伴 ${type}`); continue; }
+        const skills = new Set((into.skills || []).map((m) => m.id));
+        for (const sk of d.skills || []) if (!skills.has(sk.id)) bad.add(`${id} 换图后 ${type} 学过的 ${sk.id} 会丢失`);
+      }
+      const origins = new Map((s.pieces || []).filter((p) => p.pet).map((p) => [p.id, p.type]));
+      for (const p of next.pieces || []) if (p.pet && origins.has(p.id) && origins.get(p.id) !== p.type) bad.add(`${id} 换图后 ${p.id} 指向不同的伙伴`);
+    }
     if (next && s.grow?.tree) {
       const ids = new Set((next.grow?.tree || []).map((n) => n.id));
       for (const node of s.grow.tree) if (!ids.has(node.id)) bad.add(`${id} 换图后不能继承强化 ${node.id}`);

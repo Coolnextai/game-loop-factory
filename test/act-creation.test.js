@@ -1,9 +1,10 @@
-// The three starts go through the real editor, map/foe checks, solver and level builder.
+// Starter ideas go through the real editor, map/foe checks, solver and level builder.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
-import { IDEAS } from '../platform/src/ideas.js';
+import { IDEAS, canStart } from '../platform/src/ideas.js';
+import { makeScene, run } from '../src/act/sim.js';
 import { gameOf, remake, apply, firstPrompt } from '../src/act/remake.js';
 import { inspectEdit } from '../src/act/intent.js';
 import { waveSummary } from '../src/act/waveEdit.js';
@@ -48,10 +49,12 @@ test('scoped edits respect the first map, full or changed titles and the actual 
   assert.match(inspectEdit('snowpost', snow, out.game, '只改第一波', edit).problems.join(), /波次/);
 });
 
-test('first games: one lane, an airborne wave and the king first are real playable waves', async () => {
+test('first games change the actual waves, partner skill and training cost', async () => {
   const made = [];
+  const partners = [];
   for (const idea of IDEAS) {
     const base = await gameOf(idea.base, load);
+    assert.ok(canStart(base.camp), idea.base);
     const wanted = structuredClone(base);
     const r = await remake(R, idea.base, base, idea.text, { answer: () => idea, rounds: 0 });
     assert.ifError(r.why);
@@ -60,11 +63,34 @@ test('first games: one lane, an airborne wave and the king first are real playab
     assert.deepEqual(apply(idea.base, base, r.changes).game, r.game);
     const spec = r.game.camp;
     const level = buildLevel(spec);
+    if (spec.pets) {
+      partners.push(idea.base);
+      const sc = makeScene(R, spec, { combat: true });
+      const mod = (id) => sc.mods.find((m) => m.id === id);
+      run(sc, 0.2, (t) => ({ talk: t > 0.04 && t < 0.08 }));
+      assert.equal(mod('pets').readout().roster[0].id, 'bank');
+      if (idea.base === 'beacon') {
+        assert.deepEqual(base.dungeons, r.game.dungeons);
+        assert.ok(mod('line').station('bank', 'east'));
+        assert.ok(mod('waves').call());
+        const hits = run(sc, 14).map((t) => (t.mods || []).filter((e) =>
+          e.type === 'skill' && e.skill === 'hail' && e.by === 'ally:bank' && e.dmg > 0));
+        assert.equal(spec.pets.kinds.bell.skills[0].splash, 5);
+        assert.ok(hits.some((turn) => new Set(turn.map((hit) => hit.to)).size > 1), 'one starting ice bead hits the group');
+      } else {
+        const gold = sc.world.state.wallet.gold;
+        assert.ok(mod('pets').train('bank'));
+        assert.equal(sc.world.state.wallet.gold, gold - 5);
+        assert.equal(spec.pets.kinds.bell.speed, 8);
+      }
+      continue;
+    }
     made.push(level.foes.filter((f) => f.wave));
     const at = [22, level.groundAt(22, -48), -48];
     const miss = proveHold(R, spec, { at, secs: 300 });
     assert.ok(miss.lost && miss.wave > 0 && miss.guard === 0 && !miss.held, idea.name + JSON.stringify(miss));
   }
+  assert.deepEqual(partners.sort(), ['beacon', 'grove']);
   assert.ok(made[0].length && made[0].every((f) => f.lane === 'east'));
   assert.deepEqual(made[1].filter((f) => f.wave === 1).map((f) => f.type), Array(3).fill('moth'));
   assert.deepEqual(made[1].filter((f) => f.wave === 2).map((f) => f.type), Array(6).fill('crab'));

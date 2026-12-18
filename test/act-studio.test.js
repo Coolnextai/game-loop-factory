@@ -19,8 +19,16 @@ import { makeBlind, readBlind, blindGame, versionOf, readReplies, replyText, tal
 const d = await studioData({ solve: false });
 
 test('studio: the games (the one made from data only first, then the sample), every try and the base, each with a page to play', () => {
-  assert.deepEqual(d.projects.map((p) => p.id), ['ranch', 'snowpost', 'oasis', 'harbor', ...TRIES.map((t) => t.id), 'base']);
-  assert.deepEqual(d.projects.map((p) => p.kind), ['game', 'game', 'game', 'game', ...TRIES.map(() => 'try'), 'base']);
+  const games = ['ranch', 'beacon', 'grove', 'snowpost', 'oasis', 'harbor'];
+  assert.deepEqual(d.projects.map((p) => p.id), [...games, ...TRIES.map((t) => t.id), 'base']);
+  assert.deepEqual(d.projects.map((p) => p.kind), [...games.map(() => 'game'), ...TRIES.map(() => 'try'), 'base']);
+  assert.deepEqual(d.projects.filter((p) => p.starter).map((p) => p.id), ['beacon', 'grove', 'snowpost', 'oasis']);
+  for (const id of ['beacon', 'grove']) {
+    const p = d.projects.find((x) => x.id === id);
+    assert.deepEqual(p.checkup.bad, []);
+    assert.ok(p.modules.some((m) => m.id === 'pets'));
+    assert.equal(p.modules.some((m) => m.id === 'line'), id === 'beacon');
+  }
   for (const p of d.projects) {
     assert.match(p.play, /^act\//, p.name);
     assert.ok(p.wish.length > 10, `${p.name}: no wish`);
@@ -56,7 +64,7 @@ test('studio: the numbers are the checks\' own: the skeleton, the checkup, where
   assert.equal(w.said, '夜里改成守城');
   assert.ok(w.changes.length && w.modules.find((m) => m.main).id === 'waves' && w.modules.find((m) => m.main).added);
   assert.equal(d.projects.find((p) => p.id === 'cards').skeleton, null, 'no skeleton is made up for a level without one');
-  assert.deepEqual(d.projects.map((p) => p.chat), d.projects.map((p) => (['harbor', 'ranch', 'snowpost', 'oasis'].includes(p.level) ? 'model' : null)), 'only a camp game can be changed by a sentence');
+  assert.deepEqual(d.projects.map((p) => p.chat), d.projects.map((p) => (['harbor', 'ranch', 'beacon', 'grove', 'snowpost', 'oasis'].includes(p.level) ? 'model' : null)), 'only a camp game can be changed by a sentence');
 });
 
 test('studio: a sentence in the chat (the worker\'s path): kept under the try\'s save, the canvas worked out again from the changed game', async () => {

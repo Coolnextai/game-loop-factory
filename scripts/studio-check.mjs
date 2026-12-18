@@ -218,13 +218,21 @@ try {
         await p.locator('.firstgame').waitFor();
       };
       const times = [];
+      let partnerWork;
       const count = prompts.length;
       await p.evaluate((value) => {
         for (const key of Object.keys(localStorage)) if (localStorage.getItem(key) === value) localStorage.removeItem(key);
       }, token);
-      for (const [title, value] of [['独守东坡', 'east'], ['飞蛾扑雪', 'moth'], ['王先出阵', 'scorpking']]) {
+      for (const [title, value] of [['独守东坡', 'east'], ['飞蛾扑雪', 'moth'], ['王先出阵', 'scorpking'],
+        ['冰珠守谷', 'beacon'], ['原野同行', 'grove']]) {
         await wishes();
         if (!times.length) await shots(p, device + '-first');
+        if (phone && !times.length) {
+          await click(p.locator('.seeideas'));
+          const first = p.locator('.starter button').first();
+          assert.match(await first.innerText(), /冰珠守谷/);
+          assert.ok(await first.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight));
+        }
         const stamp = Date.now();
         await click(p.locator('.starter button').filter({ hasText: title }));
         await btn(title).waitFor();
@@ -232,6 +240,21 @@ try {
         times.push(Date.now() - stamp);
         const result = await read(await slot());
         assert.ok(result.work && result.brief && result.earlier.length);
+        if (value === 'beacon' || value === 'grove') {
+          const made = await p.evaluate(() => {
+            const a = document.querySelector('iframe.game').contentWindow.__act;
+            const { pets } = a.level;
+            return { map: a.levelName, cost: pets.cost, speed: pets.kinds.bell.speed,
+              splash: pets.kinds.bell.skills[0].splash, wave: a.mods.some((m) => m.id === 'waves') };
+          });
+          assert.equal(made.map, value); assert.equal(made.wave, value === 'beacon');
+          if (made.wave) {
+            assert.equal(made.splash, 5);
+            partnerWork = { id: await slot(), initial: result.game };
+          }
+          else assert.deepEqual([made.cost, made.speed], [5, 8]);
+          continue;
+        }
         const actual = await p.evaluate(() => document.querySelector('iframe.game').contentWindow.__act.level.foes.filter((f) => f.wave));
         assert.ok(actual.length);
         if (value === 'east') assert.ok(actual.every((f) => f.lane === value));
@@ -259,7 +282,7 @@ try {
       assert.doesNotMatch(prompts.at(-1), /地图编号 oasis2|月牙湖|这里再加/);
       const wave = await p.evaluate(() => document.querySelector('iframe.game').contentWindow.__act.level.foes.filter((f) => f.wave === 1));
       assert.ok(wave.length && wave.every((f) => f.type === 'raider' && f.lane === 'west'));
-      console.log(device, 'first three games', times, 'custom first game incl review', built);
+      console.log(device, 'starter ideas', times, 'custom first game incl review', built);
       if (!phone && process.argv.includes('--loss')) {
         // No defence. Real attackers take down the guard and the game reloads on its own.
         const start = await slot();
@@ -282,6 +305,33 @@ try {
         console.log('restarted, opted in to', await note.innerText());
         await shots(p, device + '-loss');
       }
+      // Return to an independently saved idea. A later edit affects the actual
+      // opening skill, without changing the other map or resetting the waves.
+      await p.goto(new URL('?p=' + encodeURIComponent(partnerWork.id), url).href);
+      await ready(); await talk();
+      const spell = { op: 'set', of: 'skill', id: 'beacon|bell|hail' };
+      replies.push({ changes: [{ ...spell, k: 'splash', v: 8 }, { ...spell, k: 'color', v: '#ff88bb' }] });
+      await send('只改星火兽谷，铃雪团的冰珠范围改成八米，颜色换成粉红。');
+      await btn('应用改动').waitFor();
+      assert.match(prompts.at(-1), /beacon\|bell\|hail/);
+      assert.deepEqual((await read(partnerWork.id)).game, partnerWork.initial);
+      await click(btn('应用改动'));
+      const waitSkill = async (radius) => {
+        await p.waitForFunction((radius) => document.querySelector('iframe.game')?.contentWindow?.__act
+          ?.level?.pets?.kinds.bell.skills[0].splash === radius, radius, { timeout: 60000 });
+        await ready();
+      };
+      await waitSkill(8);
+      const edited = (await read(partnerWork.id)).game;
+      assert.deepEqual(edited.dungeons, partnerWork.initial.dungeons);
+      assert.deepEqual(edited.camp.waves, partnerWork.initial.camp.waves);
+      assert.equal(edited.camp.pets.kinds.bell.skills[0].color, '#ff88bb');
+      await talk(); await click(btn('撤销这一句'));
+      await waitSkill(5);
+      await p.reload(); await waitSkill(5);
+      assert.deepEqual((await read(partnerWork.id)).game, partnerWork.initial);
+      assert.equal(await read('beacon'), null);
+      console.log(device, '打开冰珠守谷、只改首图、撤销和刷新通过');
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.deepEqual(errors, []);
       console.log(`${device} ok: first ${first} ms, reviewed change incl. retry ${proposal} ms, camera preview ${previewMs} ms, ${prompts.length} local answers, file ${Buffer.byteLength(text)} bytes`);

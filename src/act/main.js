@@ -159,7 +159,8 @@ const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, worn: () => wornLooks(world.state.equip, world.items, cb.weapon, wearLooks) });
 // a level with items has a bag (I, the touch button 包, the gamepad's Back): the bag panel (panel.js)
 const hasBag = world.items.size > 0;
-const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.id === 'people' || m.id === 'cards' || m.id === 'things'), bag: hasBag });
+const command = mods.find((m) => m.shortcut && m.open);
+const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.reach), bag: hasBag });
 const panel = createPanel({ coarse: matchMedia('(pointer: coarse)').matches });
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };
 let prevFeet = [...ch.feet];
@@ -188,7 +189,11 @@ function goTo(id) {
 // home: the level as it starts, mechanisms too (doors shut, keys and crates back)
 function goHome() { ch.teleport(level.spawn, level.spawnYaw); mx.reset(); for (const m of mods) m.reset(); world.reset(); fresh(level.spawn, level.spawnYaw, true); prevFeet = [...ch.feet]; cam.reset({ target: ch.feet, yaw: ch.yaw }); }
 // other levels in the menu, by reloading the page on them: the camp (a camp and its dungeons, W2.12)
-const levels = [{ id: 'ranch', name: '山谷牧场' }, { id: 'snowpost', name: '雪夜驿站（第一人称守线）' }, { id: 'oasis', name: '沙泉守卫（塔防）' }, { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' }];
+const levels = [
+  { id: 'ranch', name: '山谷牧场' }, { id: 'beacon', name: '星火兽谷（塔防 × 捉宠）' }, { id: 'grove', name: '风铃原野（捉宠）' },
+  { id: 'snowpost', name: '雪夜驿站（第一人称守线）' }, { id: 'oasis', name: '沙泉守卫（塔防）' },
+  { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' },
+];
 const openLevel = (id) => leave(`level=${id}`);
 const saver = createSaver({ store: staged ? null : progress, game, world, canSave: () => plays.canSave });
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
@@ -223,6 +228,7 @@ function openNextRun(e) {
   const there = map && campGame?.dungeons[map.to];
   const ahead = nextWords(there || g, run - 1, { unit });
   const lines = [`现在有 ${m.wallet.gold} 金${carry ? `，带 ${carry} 金进下一${unit}，加在开局的钱上` : ''}`, ...(map ? [`下一${unit}换个地方守：${map.name}（新的地形、新的口子、新的敌人；强化点数和强化树带过去）`] : []), ...ahead];
+  lines.push(...mods.flatMap((m) => m.summary?.() || []));
   const issue = lines.length;
   const retry = (text) => { advancing = false; lines[issue] = text; panel.refresh(); hud.notify(text, 'alert'); };
   // the tree (SB.5b T4): the points held well gave, spent here; what is bought is in the kept stats (world.js newCycle)
@@ -384,6 +390,7 @@ const situation = () => ({
   handThrows: !!WEAPONS[cb.weapon]?.throw,
   handAims: !!WEAPONS[cb.weapon]?.aim,
   hasModes: modes.list.length > 1,
+  hasOrders: !!command,
 });
 // going to the next way of playing (held F, or the bar's button): nothing is lost on the way; the hero waits where
 // he stands, the world goes on; back in the body the view is where it was
@@ -396,9 +403,12 @@ function showMode() {
     }
     return;
   }
-  if (modes.list.length < 2) { hud.setMode(null); return; }
+  const extras = mods.map((m) => m.extra?.()).filter(Boolean);
+  if (command) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, press: () => command.open() });
+  if (modes.list.length < 2 && !extras.length) { hud.setMode(null); return; }
   const nx = modes.after(); const w = modeWords(modes.now, { touch: input.device === 'touch', next: nx });
-  const m = { id: modes.now.id, name: w.name, line: w.line, go: nx.id === 'body' ? '回到主角' : nx.name };
+  const m = { id: modes.now.id, name: w.name, line: w.line, go: modes.list.length < 2 ? '' : nx.id === 'body' ? '回到主角' : nx.name,
+    extras: extras.map((x) => ({ name: x.name, press: () => { if (!waiting() && !turning) x.press(); } })) };
   const k = JSON.stringify(m); if (k !== modeShown) { modeShown = k; hud.setMode(m); }
 }
 function enterMode() {
@@ -495,10 +505,11 @@ function frame(now) {
     const on = inp.down[b] || inp.hit[b];
     if (waiting() || panel.isOpen() || (b === 'power' && modes.now.id !== 'body')) { blocked.add(b); presses[b].step(false, dt); continue; }
     if (blocked.has(b)) { if (!on) blocked.delete(b); continue; }
-    const p = presses[b].step(on, dt, holds(b, sit));
+    const p = presses[b].step(inp.down[b], dt, holds(b, sit), inp.hit[b]);
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
     if (a.id === 'bag') panel.open(bagPanel(world, { used: usedItems }));
+    else if (a.id === 'orders' && !finished) command.open();
     else if (a.id === 'swap') { const id = world.equip.swapWeapon(); hud.notify(id ? `拿起${world.items.get(id)?.name || id}` : '背包里没有别的武器'); }
     else if (a.id === 'thunder') edge.power = true;
     else if (a.id === 'slow') edge.slow = true;
@@ -520,7 +531,7 @@ function frame(now) {
 
   // F in a game with more than one way of playing: a tap is F as ever (on its release), held it goes to the next mode
   if (sit.hasModes) {
-    const p = waiting() ? presses.use.step(false, dt) : presses.use.step(!!inp.talkHeld, dt, true);
+    const p = waiting() ? presses.use.step(false, dt) : presses.use.step(inp.talkHeld, dt, true, inp.talkPressed);
     if (!waiting()) inp.talkPressed = p === 'tap'; // (a panel or a choice open takes F as it always did)
     if (p === 'hold') switchMode();
   }
@@ -583,11 +594,11 @@ function frame(now) {
       move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
       attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, view: firstPerson ? 'first' : null, aim: cam.aimRay(),
     }), DT);
-    events.push(...cb.events);
     mx.step(DT);
     mechEvents.push(...mx.events);
     const point = pendingPoint; pendingPoint = null; // a place pointed at from above, to this step (modes.js)
     stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
+    events.push(...cb.events); // include real blows from the modules (towers, companions, world effects)
     for (const m of mods) mechEvents.push(...m.events);
     plays.step(); mechEvents.push(...plays.events);
     if (plays.wantMode && plays.wantMode !== modes.now.id && !auto && modes.set(plays.wantMode)) enterMode();
@@ -706,7 +717,7 @@ function frame(now) {
   const wpn = world.state.equip?.weapon;
   const wName = wpn ? world.items.get(wpn)?.name : cb.weapon === 'fists' ? '空手' : null;
   const status = {
-    gold: hasBag ? world.state.wallet?.gold : null,
+    gold: hasBag || command || level.line ? world.state.wallet?.gold : null,
     // nothing in the hand says so; a gun reloading says so (SC.17: empty, it fires nothing)
     weapon: wName && (fr.reload > 0 ? `${wName}　装弹 ${fr.reload.toFixed(1)} 秒` : wName),
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
@@ -716,10 +727,14 @@ function frame(now) {
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // the next thing is worked out a few times a second; the map each frame
-    nextAt -= dt; if (nextAt <= 0) { nextAt = 0.25; next = nextThing({ level, world, quests: spec.quests || [] }); }
+    nextAt -= dt; if (nextAt <= 0) {
+      nextAt = 0.25;
+      next = mods.map((m) => m.guide?.()).find(Boolean) || nextThing({ level, world, quests: spec.quests || [] });
+    }
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
     const spots = level.spots.map((s) => ({ kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
-    const foes = cb.foes.filter((f) => f.hp > 0 && Math.hypot(f.ch.feet[0] - ch.feet[0], f.ch.feet[2] - ch.feet[2]) < 40).map((f) => ({ at: f.ch.feet, alert: f.aware }));
+    const foes = [...cb.foes, ...cb.allies].filter((f) => !f.gone && f.hp > 0 && Math.hypot(f.ch.feet[0] - ch.feet[0], f.ch.feet[2] - ch.feet[2]) < 40)
+      .map((f) => ({ at: f.ch.feet, alert: f.aware, friend: f.side === 'ally', wild: f.pet }));
     mapView.update({ feet, yaw: ch.yaw, camYaw: cam.yaw, next, spots, foes });
   }
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);

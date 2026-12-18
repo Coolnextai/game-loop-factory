@@ -237,7 +237,10 @@ try {
     await p.locator('.hud.panel .acts button', { hasText: '穿上' }).tap(); await p.waitForTimeout(150);
     const worn = await p.evaluate(() => [window.__act.world.state.equip.weapon, window.__act.cb.hero.dmgMul]);
     check(worn[0] === 'blade' && Math.abs(worn[1] - 1.3) < 1e-9, `${name}: a tap on the blade, then 穿上, wears it (${worn})`);
-    await p.locator('.hud.panel .x').tap(); await p.waitForTimeout(400);
+    await p.locator('.hud.panel .x').tap();
+    // Like the desktop check, wait for the simulation to resume. With software
+    // rendering, the next frame can arrive after the old 400 ms sleep.
+    await p.waitForFunction((n) => window.__act.steps > n, n0, { timeout: 5000 }).catch(() => {});
     const n1 = await p.evaluate(() => window.__act.steps);
     check(!(await p.locator('.hud.panel').isVisible()) && n1 > n0, `${name}: 关 closes the bag and the game goes on`);
     // a thing thrown out of the bag lands at the hero's feet as a pickup: 背包, the potion, 扔, 是
@@ -363,7 +366,8 @@ try {
     check(fh[2] > 61.3 && fh[1] > -0.1, `desktop frame: X let go hooks across the gap (${fh.map((v) => v.toFixed(2))})`);
     await shot(p, 'desktop-hook');
     const lv = await f.locator('.views .list button.level').allInnerTexts();
-    check(lv.length === 5 && /山谷牧场/.test(lv[0]) && /雪夜驿站/.test(lv[1]) && /沙泉守卫/.test(lv[2]) && /海盗岛/.test(lv[3]) && /营地/.test(lv[4]), `desktop frame: the menu offers the games (the ranch first), the sample and the camp (${lv.join(' / ')})`);
+    const names = ['山谷牧场', '星火兽谷', '风铃原野', '雪夜驿站', '沙泉守卫', '海盗岛', '营地'];
+    check(lv.length === names.length && names.every((n, i) => lv[i].includes(n)), `desktop frame: the menu offers the games (the ranch first), the sample and the camp (${lv.join(' / ')})`);
     // the people's yard: by the keeper, what to press; F a line a press; the key handed over at the end
     await f.evaluate(() => window.__act.goTo({ at: [37.5, 0, 37.4], yaw: 0, name: '' }));
     await p.waitForTimeout(400);
