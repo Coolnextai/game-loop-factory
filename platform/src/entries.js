@@ -7,7 +7,7 @@ import { TRIES } from '../../src/act/tries.js';
 import { FIRST_LEVEL } from '../../src/act/first-example.js';
 
 // No bundled level behind this entry. Only a saved work can open it.
-export const ORIGINAL = { id: FIRST_LEVEL, level: FIRST_LEVEL, name: '自创关卡', kind: 'game', tag: '塔防 × 捉宠', t: null };
+export const ORIGINAL = { id: FIRST_LEVEL, level: FIRST_LEVEL, name: '自创关卡', kind: 'game', tag: '捉宠、塔防或组合', t: null };
 
 export const ENTRIES = [
   { id: 'ranch', name: '山谷牧场', level: 'ranch', kind: 'game', tag: '只写数据', t: null },

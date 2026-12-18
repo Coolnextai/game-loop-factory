@@ -113,6 +113,9 @@ export function hintsOf(camp, others = []) {
   if (foe) out.push(`${kinds[foe.type]?.name || FOES[foe.type].name}再凶一点`);
   if (specs.some((s) => s.waves)) out.push('守的时候多来一波');
   else if (specs.some((s) => s.night || pieces.some((p) => p.phase === 'night'))) out.push('夜里改成守城');
+  const sleeper = camp.pieces?.find((p) => p.pet && p.resting);
+  if (sleeper && kinds[sleeper.type]?.name) out.push(`让野外的${kinds[sleeper.type].name}醒着游走`);
+  else if (camp.pets) out.push(camp.pets.tracking === 'habitat' ? '把发现距离拉远一些' : '只给栖息地方向，靠近再显示位置');
   if (!pieces.some((p) => p.catch || p.pet)) out.push('加个捉精灵');
   out.push(specs.some((s) => s.weather === 'snow') ? '雪停了，改成晴天' : '改成下雪天');
   return out.slice(0, 3);
@@ -300,7 +303,7 @@ export function apply(name, game, changes) {
       const local = lv && lv.spec !== camp && store?.perLevel && !String(c.id).includes('|');
       const r = setValue(ctx, local ? { ...c, id: `${lv.id}|${c.id}` } : c);
       if (r.why) return { why: r.why };
-      added.foes.push(...ctx.added.foes);
+      for (const group of ['foes', 'critters', 'waves']) added[group].push(...ctx.added[group]);
       said.push(r.said);
     } else if (c.op === 'part') {
       const r = setPart(name, g, c.id, c.v);
@@ -310,6 +313,14 @@ export function apply(name, game, changes) {
     } else return { why: `不认识的改法 ${c.op}` };
   }
   if (!said.length) return { why: '什么也没改' };
+  // A change to both size and origin can flag the same destination several
+  // times. Use the final enabled parts even if the switch comes last.
+  if (added.critters.length || added.waves.length) {
+    const active = (lv) => withParts(levels[lv], camp.parts);
+    added.critters = [...new Map(added.critters.map((p) => [p.lv + '|' + p.id, p])).values()]
+      .filter(({ lv, id }) => active(lv).pieces.some((p) => p.id === id));
+    added.waves = [...new Set(added.waves)].filter((lv) => active(lv).waves);
+  }
   for (const key of ['foeKinds', 'items', 'quests']) if (!game.camp[key] && !Object.keys(camp[key]).length) delete camp[key];
   return { game: g, said, added };
 }
@@ -366,6 +377,7 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"react","on":"刺激","has":"性质","does":"反应","far":true或省略}  给这个游戏加一条规则：任何有这个性质的东西碰到这个刺激都会这样（只能用“性质和反应”里列的词）
 {"op":"swap","level":"地方编号或all","from":"种类","to":"种类","phase":"day|night 可省"}
   wild 是野外能入队的伙伴，换来敌不会替换它。图鉴、培养和互斗用 set 改 pets、species 和 skill，必须使用当前作品列出的整条编号。入队伙伴跟交悬赏的捕获物用途不同，不能用 critters 代替伙伴。
+  只改野外那只用 set 的 wild，保留同种来敌和友方。resting 控制起初睡没睡，behave 控制野外行为，wildSpeed 控制野外速度。改地面大小、出发点用 field。放大边界不会搬动物件，要拉长寻找过程就核对实际坐标、地形、图鉴的 home 和 pets 的 sight、tracking。只改愿望涉及的部分。旧存档已收下的伙伴会留下，要试野外个体可用版本比较从头试。
   要让已有物种来袭，wave.kinds 直接填 wild 里对应的 type，不要另造相似种类。flies=true 已经会飞，不需要再加性质。props 仅用于 kind 操作，不能用 set 写。element 是被 beats 克制的属性。招式和属性按物种共用，改首招会影响敌我双方。
 {"op":"foes","level":"地方编号","place":"地方里的位置名","phase":"day|night","types":["种类",...]}
 {"op":"wave","level":"地方编号","n":第几波,"budget":份数,"kinds":["种类"],"from":["刷怪点编号"],"spare":加的份数,"boss":"首领种类"}  改已有的一波优先用 wave，只写要改的字段。手摆的一波只写 kinds。路线用 entrances 里的刷怪点编号，保留原来的用法就省略 from。

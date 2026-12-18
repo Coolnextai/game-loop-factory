@@ -301,11 +301,12 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       if (sp) { fchip.hidden = false; fchip.style.left = `${sp[0]}px`; fchip.style.top = `${sp[1]}px`; if (fchip.dataset.h !== ph) { fchip.dataset.h = ph; fchip.innerHTML = ph; } } else fchip.hidden = true;
       const pz = !sp && ph ? ph : '';
       if (prompt.dataset.h !== pz) { prompt.dataset.h = pz; prompt.innerHTML = pz; prompt.hidden = !pz; }
-      // an altar's cards
+      // A choice may also describe what the player already has.
       const cc = cards?.choice;
-      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${cc.options.map((op, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
+      const about = cc?.about ? `<div class="about">${esc(cc.about)}</div>` : '';
+      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
-      if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; }
+      if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; choiceBox.scrollTop = 0; }
       cross.hidden = !aim; if (aim) cross.classList.toggle('ok', !!aim.ok);
       if (stats.hidden) return;
       const fp = r.fight ? FIGHT_NAMES[r.fight] : null;

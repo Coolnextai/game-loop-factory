@@ -701,7 +701,7 @@ function frame(now) {
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
   const room = roomAt(level.rooms, ch.feet);
   if ((room?.id || null) !== roomWas) { roomWas = room?.id || null; if (room?.name) hud.notify(room.name, 'place'); }
-  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, phys, feetOf, events, roll, flash: cb.flash || 0, room, roofTime: hud.ui.fade.roof });
+  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, phys, feetOf, events, roll, flash: cb.flash || 0, room, roofTime: hud.ui.fade.roof });
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   const ch0 = chooser(); const cardsOut = ch0 && ch0 !== cardsMod ? { ...(cardsMod?.readout() || {}), choice: choiceOf(ch0) } : cardsMod?.readout();
@@ -729,10 +729,13 @@ function frame(now) {
   };
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
-    // the next thing is worked out a few times a second; the map each frame
-    nextAt -= dt; if (nextAt <= 0) {
-      nextAt = 0.25;
-      next = mods.map((m) => m.guide?.()).find(Boolean) || nextThing({ level, world, quests: spec.quests || [] });
+    // The quest route may be cached. A live marker must disappear as soon
+    // as its target is lost or recruited, including when a choice pauses play.
+    const live = mods.map((m) => m.guide?.()).find(Boolean);
+    nextAt -= dt;
+    if (live || nextAt <= 0) {
+      nextAt = live ? 0 : 0.25;
+      next = live || nextThing({ level, world, quests: spec.quests || [] });
     }
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
     const spots = level.spots.map((s) => ({ kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));

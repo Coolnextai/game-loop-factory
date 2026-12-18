@@ -18,7 +18,7 @@ const HELP = `glf — 玩法工坊（Game Loop Factory）
   act abilities [--save]                  量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）；--save 写进 src/act/abilities.json
   act check [--out 目录]                  改完白模后跑一遍：测试、能力表、打包、手机和桌面上的页面检查、姿势侧视图
   act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
-  act first "<一句话>" [--out 文件]       写一张塔防和捉宠新地图并试守十夜。用 --sample 代替愿望可离线试跑
+  act first "<一句话>" [--out 文件]       从头做一关捉宠、塔防或组合，试收集或守十夜。用 --sample 代替愿望可离线试跑
   act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏（模型改四层：数值、机制、玩法、世界），改前用求解器验证能通关；要 DEEPSEEK_API_KEY
   act config [--level harbor] [--game 文件]   这一局能配什么、是什么意思、现在是多少，写成给 AI 读的说明（聊天改游戏的模型读的就是它）；--game 读 act remake --out 写出的改过的游戏
   act feel '<JSON>'                       把手感面板"复制数值"得到的 JSON 写成默认值

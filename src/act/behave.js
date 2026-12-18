@@ -45,6 +45,16 @@ export const WHENS = {
 };
 
 // the behaviours every game has; a game can write its own the same way (kind.behave = { start, states })
+// Keep the same four metres between bolting and resuming a walk when a
+// placement supplies its own warning radius.
+const wander = (radius) => ({
+  start: 'wander', states: { wander: { do: 'wander', on: { ['near:' + radius]: 'flee' } }, flee: { do: 'flee', on: { ['far:' + (radius + 4)]: 'wander' } } },
+});
+// Resolve once when placing it. Changing a state machine's identity during
+// think() would reset it to the start state every frame.
+export function localBehaviour(b, radius) {
+  return b === 'wanderer' && radius ? wander(radius) : b;
+}
 export const BEHAVES = {
   fighter: {
     name: '打手', about: '站在自己的位置，发现主角就追上去打，跟丢了回去',
@@ -72,7 +82,7 @@ export const BEHAVES = {
   },
   wanderer: {
     name: '闲逛的', about: '在自己那一片随便走，主角走近了就跑开',
-    start: 'wander', states: { wander: { do: 'wander', on: { 'near:5': 'flee' } }, flee: { do: 'flee', on: { 'far:9': 'wander' } } },
+    ...wander(5),
   },
   pet: {
     name: '跟班', about: '跟在主角身边，主角走它也走',

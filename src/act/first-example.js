@@ -37,3 +37,37 @@ export const FIRST_EXAMPLE = {
   growth: { heroHp: 10, towerDmg: 2, heroName: '铜钟护体', towerName: '淬火', boon: '雷刃', boonCost: 25 },
   partial: [], cannot: [],
 };
+
+// The same bodies in two different journeys. These are ordinary authoring
+// inputs: no runtime presets, and no example data in a newly generated work.
+const { terrain, startGold, pets, partners } = FIRST_EXAMPLE;
+const collection = { plays: ['pets'], startGold, partial: [], cannot: [] };
+const ring = {
+  ...collection, title: '晚霞练习场',
+  terrain: { ...terrain, size: [32, 32], hills: [] },
+  pets: { ...pets, tracking: 'exact', welcome: 'choose', sight: 18, goal: 2 },
+  partners: partners.map((p, i) => ({ ...p, home: ['入口', '北场', '东场'][i], at: [[0, -6], [4, 7], [-8, 1]][i],
+    resting: !i, behave: ['fighter', 'coward', 'fighter'][i], wildSpeed: 4, notice: 5, dazed: 6 })),
+};
+const ridge = {
+  ...collection, title: '风脊寻踪', spawn: [0, -65],
+  terrain: { ...terrain, size: [164, 188], sky: '#a5d2e1', tint: '#ffe8c4', grass: '#6b9760', rock: '#766454',
+    hills: [{ at: [0, -21], size: [16, 45], h: 6 }, { at: [-20, 24], size: [23, 10], h: 4 },
+      { at: [53, -16], size: [14, 25], h: 7 }, { at: [-48, 49], size: [22, 12], h: 9 },
+      { at: [30, 34], size: [25, 15], h: 6 }] },
+  pets: { ...pets, tracking: 'habitat', welcome: 'choose', sight: 13, goal: 3 },
+  partners: partners.map((p, i) => ({ ...p, home: ['长脊西北角', '东侧两台之间', '西崖脚下'][i],
+    at: [[19, 17], [-34, 39], [39, -18]][i], resting: false, behave: ['wanderer', 'fighter', 'critter'][i],
+    wildSpeed: 4, notice: 5, dazed: 3 })),
+};
+const { guard, roads, posts, free, tower, wall, waves, gap, gold, harder, growth } = FIRST_EXAMPLE;
+const towerOnly = {
+  title: '燕尾关', plays: ['td'], terrain, startGold, guard, roads, posts, free, tower, wall, waves, gap, gold, harder, growth,
+  enemies: partners.map(({ name, move, shape, color, accent, foeHp, worth, plate }) => ({ name, move, shape, color, accent, foeHp, worth, plate })),
+};
+export const FIRST_STARTERS = [
+  { text: FIRST_WISH, data: FIRST_EXAMPLE },
+  { text: '小场地快捉，开局就有一只。选一招带它去对付第二只。', data: ring },
+  { text: '去野外找三种伙伴。只给方向，接近时有的会逃，有的会反击。', data: ridge },
+  { text: '只守铜钟。看清两条来路，自己拦截，或花钱补塔。', data: towerOnly },
+];

@@ -432,7 +432,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35 } = {}) {
+    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35 } = {}) {
       resize();
       clock += dt;
       updateWaves(clock);
@@ -516,13 +516,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = f.ch.yaw;
           v.m.root.scale.setScalar(f.grow || 1); // grown (a module may set it: mods/lanes.js, a ball of snow rolling)
           v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch) });
+          // A distant silhouette can be spotted in person. Panning the tactical view must not scout it.
+          if (f.obscured && fromAbove) v.m.root.visible = false;
           v.hitT = Math.max(0, v.hitT - dt);
           v.m.tint(...cue(f, v.hitT));
           const below = Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
-          v.shadow.visible = !f.gone && below < 30;
+          v.shadow.visible = !f.gone && !(fromAbove && f.obscured) && below < 30;
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
           const top = (f.ch.T.height + v.hover) * (f.grow || 1) + 0.35;
-          v.bar.g.visible = !f.gone && f.act?.kind !== 'down' && (f.aware || f.hp < f.hpMax || f.side === 'ally' || f.pet);
+          v.bar.g.visible = !f.gone && !f.obscured && f.act?.kind !== 'down' && (f.aware || f.hp < f.hpMax || f.side === 'ally' || f.pet);
           v.bar.g.position.set(p[0], p[1] + top, p[2]); v.bar.set(f.hp / f.hpMax);
         }
         const lk = combat.lock;

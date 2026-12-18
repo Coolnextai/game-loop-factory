@@ -164,7 +164,10 @@ export function stageOf(partId, levels, { kind: want, name: called, map } = {}) 
   // the places foes come in (spawns.js) are points, not things: they keep their side of the place held, set round it below
   // Some parts depend on where everything stands relative to a route. Preserve that
   // layout on the flat stage, including its waypoints. Other parts keep the gallery.
-  const layout = here && show.layout?.(here);
+  // Discovery depends on walking the real distances and seeing around the
+  // original hills. Keep the terrain but leave other modules and actors out.
+  const land = here && kind === 'try' && show.landscape?.(here) && here.pieces.find((p) => p.kind === 'terrain');
+  const layout = land ? { hold: [here.spawn[0], here.spawn[2]], points: [] } : here && show.layout?.(here);
   const gallery = layout ? [] : shown;
   const ins = gallery.filter((g) => g.p.kind === 'spawner');
   for (const g of gallery) {
@@ -179,8 +182,8 @@ export function stageOf(partId, levels, { kind: want, name: called, map } = {}) 
   const pieces = []; const exhibits = []; const views = {};
   let z0 = 0; let xMin = -10; let xMax = 10; let tall = 0;
   if (layout) for (const { p } of shown) {
-    const q = placed(p, [0, -(p.at?.[1] || 0), 0], ids);
-    delete q.ground;
+    const q = land ? structuredClone(p) : placed(p, [0, -(p.at?.[1] || 0), 0], ids);
+    if (!land) delete q.ground;
     pieces.push(q);
     if (!q.at || !q.name || q.kind === 'foe') continue;
     const [x, , z] = q.at; const view = `x${exhibits.length + 1}`;
@@ -265,6 +268,10 @@ export function stageOf(partId, levels, { kind: want, name: called, map } = {}) 
   if (show.mode) spec0.modes = { start: show.mode }; // the way of playing it opens in (modes.js)
   if (kind !== 'try') { spec0.spawn = [0, 0, -back]; }
   if (layout) spec0.spawn = [mid[0], 0, mid[1] + 3];
+  if (land) {
+    pieces[0] = structuredClone(land);
+    Object.assign(spec0, { spawn: [...here.spawn], spawnGround: here.spawnGround, spawnYaw: here.spawnYaw || 0 });
+  }
   if (!exhibits.length && !Object.keys(fields).length) return { none: `这个游戏里没有「${part.name}」的东西`, part: part.id };
   // keys: the buttons (actions.js BUTTONS) the part is tried with, from its declaration (show.keys): the bar says them
   return { part: part.id, name: part.name, kind, kindName: STAGES[kind].name, about: STAGES[kind].about, spec: spec0, exhibits, more, keys: show.keys || [], ...(show.keyNames ? { keyNames: show.keyNames } : {}),

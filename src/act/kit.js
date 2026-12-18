@@ -24,7 +24,7 @@ import { PROPS } from './props.js';
 
 // The part it is in a game (parts.js, SU.18): the buildings and the things standing about (props.js).
 export const PART = {
-  id: 'build', name: '建筑和物件', group: 'world', pick: 'always', stage: 'look', components: [], about: '房子、塔、墙、桥，树、石、箱、桶这些摆设：真尺寸，按用途上色（能走、能爬、能藏、能打碎……）',
+  id: 'build', name: '建筑和物件', group: 'world', pick: 'always', stage: 'look', components: ['field'], about: '地形、房子、塔、墙、桥，树、石、箱、桶这些摆设：真尺寸，按用途上色（能走、能爬、能藏、能打碎……）',
   show: { mine: (p) => KIT.has(p.kind) || !!PROPS[p.kind] }, // on its stage (stage.js): every building and prop of the game, one of each
 };
 export const KIT_NAMES = { house: '房子', tower: '塔', lighthouse: '灯塔', wall: '墙', pier: '栈桥', ship: '船' };

@@ -33,7 +33,7 @@ import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
 import { colliderOf, bodiesOf } from './bodies.js';
 import { propsOfFoe } from './react.js';
-import { createBehave, BEHAVE, BEHAVES, doingOf } from './behave.js';
+import { createBehave, BEHAVE, BEHAVES, doingOf, localBehaviour } from './behave.js';
 import { navs } from './nav.js';
 
 // what a fighter is (react.js properties): its shield, its wings are read here, not off its kind's own fields, so a
@@ -397,15 +397,19 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   const H = makeFighter({ id: 'hero', side: 'hero', type: 'hero', ch: hero, def: { name: '主角', hp: C.hp }, home: [...hero.feet], homeYaw: hero.yaw, n: 0 });
   (level.foes || []).forEach((s, i) => {
-    const def = foeKind(s.type, level);
-    if (!def) throw new Error(`unknown foe type ${s.type}`);
+    const kind = foeKind(s.type, level);
+    if (!kind) throw new Error(`unknown foe type ${s.type}`);
+    const def = s.pet ? { ...kind, ...s.wild } : kind;
     // its collider comes from its body (bodies.js) times its scale: a man's, a dog's, a new species' from the list
     const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: colliderOf(def, bodiesOf(level.bodies)) }); // the game's own bodies too (SG.1)
     if (hasProp({ def }, 'flies')) ch.overBodies = true; // anything that flies (react.js) passes over the others (controller.js)
     const f = makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night', behave: s.behave || null });
     if (s.catch) f.catch = s.catch;
-    if (s.pet) { f.pet = true; f.asleep = !!s.resting; f.watch = false; }
+    if (s.pet) {
+      f.pet = true; f.asleep = !!s.resting; f.watch = false;
+      if (s.wild?.notice) f.behave = localBehaviour(f.behave ?? def.behave, s.wild.notice);
+    }
   });
   const foes = fighters.filter((f) => f.side === 'foe');
   // the harder sea (样板关 SP.17, level.harder): each round after a restart the foes have more health, hit
@@ -566,6 +570,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const chest = (f) => [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height * 0.6, f.ch.feet[2]];
   const flatDist = (a, b) => hyp(b.ch.feet[0] - a.ch.feet[0], b.ch.feet[2] - a.ch.feet[2]);
   function canSee(a, b) {
+    if (a === H && b.obscured) return false;
     const o = eye(a); const t = eye(b);
     const d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]]; const l = Math.hypot(...d);
     if (l < 1e-3) return true;
@@ -869,7 +874,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   /** A foe to throw the weapon at (SC.7): the locked one, or the nearest in front within the throw's range; only one out of the heavy blow's reach. */
   function throwTarget(W) {
     const near = (W.heavy?.reach ?? W.reach) + 0.5;
-    const far = (f) => alive(f) && flatDist(H, f) > near && flatDist(H, f) <= W.throw.range && clearLine(H, f);
+    const far = (f) => alive(f) && !f.obscured && flatDist(H, f) > near && flatDist(H, f) <= W.throw.range && clearLine(H, f);
     if (cb.lock) return far(cb.lock) ? cb.lock : null;
     let best = null; let bestScore = Infinity;
     for (const f of foes) {
@@ -891,7 +896,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       const d = flatDist(H, f) - f.ch.T.radius;
       const off = Math.abs(angleTo(dirYaw, yawTo(H.ch.feet, f.ch.feet)));
       const dy = f.ch.feet[1] - H.ch.feet[1];
-      if (d > range || off > arc * DEG || dy > 1.5 || dy < (air ? -2.5 : -1.5) || !clearLine(H, f)) continue;
+      if (f.obscured || d > range || off > arc * DEG || dy > 1.5 || dy < (air ? -2.5 : -1.5) || !clearLine(H, f)) continue;
       const score = off + d * 0.15;
       if (score < bestScore) { bestScore = score; best = f; }
     }

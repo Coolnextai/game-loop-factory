@@ -1,5 +1,7 @@
 // Individual records travel with a game. The map owns bodies, positions, current HP and orders.
 // A wild piece's id is permanent within that game, its type selects a species in pets.kinds.
+import { checkEncounters } from './pet-config.js';
+
 export const PETS = { sight: 12, cost: 25, xpStep: 4, power: 0.25, advantage: 2, rest: 8, gift: 0 };
 const id = (s) => typeof s === 'string' && /^[\w-]+$/.test(s) && !Object.hasOwn(Object.prototype, s);
 const words = (s) => typeof s === 'string' && !!s.trim();
@@ -31,7 +33,7 @@ export function checkPets(spec) {
   const cfg = spec.pets;
   const wild = list(spec.pieces).filter((p) => p?.pet);
   if (!cfg) return spec.plays?.includes('pets') || wild.length ? ['缺少伙伴图鉴 pets'] : [];
-  const bad = [];
+  const bad = checkEncounters(cfg, wild);
   const kinds = cfg.kinds || {};
   const data = { ...PETS, ...cfg };
   if (!Object.keys(kinds).length || Array.isArray(kinds)) bad.push('图鉴要写有哪些种类（pets.kinds）');

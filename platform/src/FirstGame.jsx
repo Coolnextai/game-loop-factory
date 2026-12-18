@@ -4,11 +4,23 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Play } from 'lucide-react';
 import { IDEAS } from './ideas.js';
 import { ORIGINAL } from './entries.js';
-import { FIRST_EXAMPLE, FIRST_WISH } from '../../src/act/first-example.js';
+import { FIRST_STARTERS } from '../../src/act/first-example.js';
 import { firstGame, keepFirst, keyStore } from './useChat.js';
 import { buildId } from './WorkDialog.jsx';
 
-const sample = { base: ORIGINAL.id, name: FIRST_EXAMPLE.title, text: FIRST_WISH };
+const samples = FIRST_STARTERS.map(({ data, text }) => ({ base: ORIGINAL.id, name: data.title, text }));
+
+function Trial({ report }) {
+  const j = report.journey;
+  const held = !!report.nights?.length;
+  const result = held ? '一种布防方案已守过十夜' : j?.complete ? '试跑完成了收集与培养' : '只确认了通路与资源';
+  const first = j?.timeline?.find((s) => !s.asleep && s.joinedAt != null);
+  return <>
+    {j && <p>开场地图标出 {j.markers} 只野生伙伴，共 {j.wild} 只。按已知位置试走，收下了 {j.caught} 种。
+      {first && <>找到{first.name}前后走了约 {Math.round(first.walked)} 米，开局第 {Math.ceil(first.joinedAt)} 秒入队。</>}</p>}
+    <small>{result} · 生成和试跑用时 {(report.ms / 1000).toFixed(1)} 秒 · 调用 {report.calls} 次</small>
+  </>;
+}
 
 export function FirstGame({ games, open, first }) {
   const maps = games.filter((g) => g.starter);
@@ -24,7 +36,7 @@ export function FirstGame({ games, open, first }) {
   const here = useRef(true);
   const pending = useRef(null);
   const list = useRef(null);
-  const ideas = [...IDEAS.filter((idea) => maps.some((g) => g.id === idea.base)), sample]
+  const ideas = [...IDEAS.filter((idea) => maps.some((g) => g.id === idea.base)), ...samples]
     .sort((a, b) => Number(b.base === base) - Number(a.base === base));
   useEffect(() => { here.current = true; return () => { here.current = false; pending.current?.abort(); }; }, []);
   const save = (title, wish, result, build) => {
@@ -66,9 +78,9 @@ export function FirstGame({ games, open, first }) {
           <h2>第一版会这样玩</h2>
           {draft.r.report && <p className="wishbrief">你想做的游戏 · {draft.wish}</p>}
           {draft.r.said.map((s, i) => <p key={i}>{s}</p>)}
+          {draft.r.report && <Trial report={draft.r.report} />}
           {draft.r.partial?.map((s, i) => <p className="gap" key={i}>做了一部分 · {s}</p>)}
           {draft.r.cannot.map((s, i) => <p className="gap" key={i}>还做不出来 · {s}</p>)}
-          {draft.r.report && <small>一种布防方案已守过十夜 · 生成和试跑用时 {(draft.r.report.ms / 1000).toFixed(1)} 秒 · 调用 {draft.r.calls} 次</small>}
           <label>作品名称<input value={name} maxLength={36} onChange={(e) => rename(e.target.value)} /></label>
           <div className="firstactions">
             <button type="button" className="btn" onClick={() => { show(null); warn(''); }}>改一改想法</button>
@@ -83,13 +95,13 @@ export function FirstGame({ games, open, first }) {
           </p>
           <div className="locations paths">
             <button type="button" aria-label="从头做一关" aria-pressed={original} disabled={!!step} onClick={() => { fromScratch(true); warn(''); }}>
-              <b>从头做一关</b><small>塔防 × 捉宠</small>
+              <b>从头做一关</b><small>捉宠、塔防或组合</small>
             </button>
             <button type="button" aria-label="从示例改" aria-pressed={!original} disabled={!!step} onClick={() => { fromScratch(false); warn(''); }}>
               <b>从示例改</b><small>选一张现成的地图</small>
             </button>
           </div>
-          {original ? <p>想守住什么？敌人从哪来？你想捉一只会什么招式的伙伴？说个大概就行。</p> : <div className="locations">{maps.map((g) => (
+          {original ? <p>想要开场就能交手，还是先循着线索去找？可以只捉宠、只守城，也能带伙伴一起守。</p> : <div className="locations">{maps.map((g) => (
             <button type="button" key={g.id} aria-label={g.name} aria-pressed={g.id === base} disabled={!!step} onClick={() => choose(g.id)}>
               {g.img && <img alt="" src={published(g.img)} />}<b>{g.name}</b><small>{g.tag}</small>
             </button>

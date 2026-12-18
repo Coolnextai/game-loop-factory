@@ -45,7 +45,7 @@ test('the published windmill, both real edits and the authored controls expose t
   const chat = aiContext(FIRST_LEVEL, { camp: firstMap(FIRST_EXAMPLE), dungeons: {} });
   for (const key of ['behave', 'sight', 'speed']) assert.ok(chat.includes(key), key);
   assert.equal(first.speed.value, 6); assert.equal(first.damage.value, 5); assert.equal(first.gap.value, 12);
-  assert.match(first.behave.why, /behave/); assert.match(first.sight.why, /sight/); assert.match(first.terrain.why, /size/);
+  assert.equal(first.behave.value, 'wanderer'); assert.equal(first.sight.value, 7); assert.deepEqual(first.terrain.value, [74, 78]);
 
   // These measurements describe this work alone. They are not rules for new wishes.
   assert.equal(versions.length, 3);

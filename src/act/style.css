@@ -141,6 +141,24 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
   .choice button { width: min(220px, calc(50% - 4px)); min-height: 80px; }
 }
 .choice[hidden] { display: none; } /* display: flex above would otherwise show the empty box */
+.choice:has(.about) {
+  width: min(96vw, 590px); gap: 8px; background: #161b22; border: 1px solid #5a574e;
+  box-shadow: 0 8px 42px #0008; overflow-wrap: anywhere;
+}
+.choice .about { width: 100%; text-align: center; color: #a1ead4; font-size: 13px; margin-bottom: 4px; }
+.choice:has(.about) .title { font-size: 16px; margin-bottom: 0; }
+.choice:has(.about) button:not(.skip) { width: calc(50% - 4px); min-height: 76px; border-color: #756345; }
+.choice:has(.about) button:hover, .choice:has(.about) button:focus-visible { border-color: #ffd27a; }
+@media (max-height: 410px) {
+  .choice:has(.about) { gap: 5px; padding: 8px; }
+  .choice:has(.about) .title { font-size: 14px; }
+  .choice:has(.about) button { padding: 5px 8px; gap: 2px; line-height: 1.3; }
+  .choice:has(.about) button:not(.skip) { min-height: 54px; }
+  .choice:has(.about) .skip { min-height: 34px; justify-content: center; }
+}
+@media (max-width: 420px) and (min-height: 510px) {
+  .choice:has(.about) button:not(.skip) { width: 100%; min-height: 58px; gap: 3px; padding: 8px 12px; }
+}
 
 /* a panel (panel.js): the bag and later the shop, the bounties; centred over the game, which waits */
 .panel { top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: auto; box-sizing: border-box; width: min(760px, 96vw); max-height: 92vh; overflow-y: auto; padding: 12px 14px; background: rgba(20, 22, 26, 0.92); color: #fff; z-index: 5; font-size: 14px; }
@@ -303,6 +321,7 @@ kbd.key.touch.talk { width: 20px; height: 20px; min-width: 0; padding: 0; border
 #view { transition: filter 0.25s ease; }
 body.dim #view { filter: brightness(0.5) saturate(0.7); }
 .panel:not([hidden]), .mappanel:not([hidden]), .choice:not([hidden]) { animation: panelIn 0.22s ease-out; }
+.choice:has(.about):not([hidden]) { animation: none; }
 @keyframes panelIn { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } }
 .mappanel:not([hidden]) { animation-name: fadeIn; }
 @keyframes fadeIn { from { opacity: 0; } }

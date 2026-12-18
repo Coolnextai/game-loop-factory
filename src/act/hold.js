@@ -116,7 +116,6 @@ function fightNight(sc, spec, strategy, night, secs) {
   const L = sc.mods.find((m) => m.id === 'line'); const W = sc.mods.find((m) => m.id === 'waves'); const G = sc.mods.find((m) => m.id === 'grow');
   const purse = () => sc.world.state.wallet.gold;
   const enemy = enemyStrength(sc.cb.foes.filter((f) => String(f.wake || '').startsWith('wave-')));
-  const todo = (strategy.plan?.(spec) || []).map((p) => ({ ...p })); let i = 0;
   const fight = defender(sc, [], { fight: strategy.fight ?? true });
   // A call and a purchase can happen in the same second. The net wallet change hides both.
   const spent = { build: 0, upgrade: 0, hero: 0 };
@@ -132,6 +131,8 @@ function fightNight(sc, spec, strategy, night, secs) {
   });
   const partners = sc.mods.find((m) => m.id === 'pets');
   strategy.prepare?.({ sc, line: L, waves: W, grow: G, gold: purse, night, spec, partners });
+  // A station can be occupied during preparation. Plan from the actual outcome.
+  const todo = (strategy.plan?.(spec, { partners, line: L }) || []).map((p) => ({ ...p })); let i = 0;
   if (W.waitingForCall?.()) W.call();
   let t = 0; let lost = false; let ours = 0;
   for (; t < secs; t += HOLD.step) {

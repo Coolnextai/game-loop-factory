@@ -245,7 +245,10 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     } else if (p.kind === 'foe') {
       // patrol: [[x, z]...] walked round while unaware; wake: asleep (not there) until a boss's phase
       // wakes it (combat.js); watch: on guard (stealth: sight cones, suspicion, alarms), at night by default
-      out.foes.push({ id: p.id, type: p.pet ? p.type : swapType(p.type), at, yaw, ...(p.pet ? { pet: true, resting: !!p.resting } : {}), ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
+      out.foes.push({ id: p.id, type: p.pet ? p.type : swapType(p.type), at, yaw, ...(p.pet ? { pet: true, resting: !!p.resting,
+        wild: { ...(p.wildSpeed != null ? { speed: p.wildSpeed } : {}),
+          ...(p.notice != null ? { notice: p.notice, flee: p.notice } : {}), ...(p.dazed != null ? { dazed: p.dazed } : {}) },
+      } : {}), ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
         ...(p.wave ? { wave: p.wave } : {}), ...(p.boss ? { boss: true } : {}), ...(p.from ? { from: p.from } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}), ...(p.behave ? { behave: p.behave } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {
@@ -369,6 +372,7 @@ export const CONFIG = {
   store: { places: true },
   fields: [{
     k: 'foes', name: '敌人', type: 'counts', of: 'foe', min: 0, max: 30, about: '这处每种敌人几个；加的站在同种敌人旁边的空地上，0 是拿掉', addIf: (k) => !k.critter,
+    if: (e) => e.spec.pieces.some((p) => plain(p) && (p.phase || null) === e.phase),
     get: (e) => { const n = {}; for (const p of e.spec.pieces || []) if (plain(p) && (p.phase || null) === e.phase) n[p.type] = (n[p.type] || 0) + 1; return n; },
     set: (e, v, ctx, type) => {
       const spec = e.spec; const here = (p) => plain(p) && p.type === type && (p.phase || null) === e.phase;

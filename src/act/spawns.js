@@ -107,13 +107,17 @@ export function fillTable(table, spawners, kindOf, seed = SPAWN.seed, { more = 1
   return out;
 }
 
-/** Which way one point is from another, in words (north is +z, east is -x: the map, guide.js). */
-export function dirWord(from, to) {
+const directions = ['北边', '东北', '东边', '东南', '南边', '西南', '西边', '西北'];
+/** Which way one point is from another, in words (north is +z, east is -x: the map, guide.js).
+ * A live hint can retain its previous direction up to 7.5° beyond a sector
+ * boundary. One-off readings, e.g. a new wave's origin, are always exact. */
+export function dirWord(from, to, previous) {
   const dx = to[0] - from[0]; const dz = to[2] - from[2];
   if (Math.hypot(dx, dz) < 4) return '近处';
   const a = (Math.atan2(-dx, dz) * 180) / Math.PI; // 0 north, 90 east
-  const W = ['北边', '东北', '东边', '东南', '南边', '西南', '西边', '西北'];
-  return W[(Math.round(((a + 360) % 360) / 45)) % 8];
+  const i = directions.indexOf(previous);
+  if (i >= 0 && Math.abs((a - i * 45 + 540) % 360 - 180) <= 30) return previous;
+  return directions[(Math.round(((a + 360) % 360) / 45)) % 8];
 }
 
 /**

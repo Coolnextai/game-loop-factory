@@ -6,7 +6,7 @@ import { mapPicture } from './guide.js';
 
 export const MAP_RADIUS = 40; // m from the hero to the minimap's edge
 export function actorsForMap(combat, feet) {
-  return [...combat.foes, ...combat.allies].filter((f) => !f.gone && f.hp > 0
+  return [...combat.foes, ...combat.allies].filter((f) => !f.gone && !f.obscured && f.hp > 0
     && Math.hypot(f.ch.feet[0] - feet[0], f.ch.feet[2] - feet[2]) < MAP_RADIUS)
     .map((f) => ({ at: f.ch.feet, alert: f.aware, friend: f.side === 'ally', wild: f.pet }));
 }

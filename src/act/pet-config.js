@@ -1,5 +1,61 @@
 // A move is edited by stable ids. Labels, array order and map-local variations
 // never decide which species or which learned skill an edit will change.
+import { BEHAVES } from './behave.js';
+import { FIELD } from './field-config.js';
+
+// Local behaviour belongs to the placed individual, never its allies or waves.
+const wild = (ctx) => Object.entries(ctx.levels).flatMap(([lv, s]) =>
+  (s.pieces || []).filter((p) => p.pet).map((obj) => {
+    const def = s.foeKinds?.[obj.type] || ctx.camp.foeKinds?.[obj.type] || {};
+    return { id: lv + '|' + obj.id, lv, obj, def, name: ctx.label(lv) + '·' + (def.name || obj.type) };
+  }));
+const yesNo = [{ id: 'yes', name: '睡着', value: true }, { id: 'no', name: '清醒', value: false }];
+export const TRAIL = [
+  { k: 'tracking', name: '野外线索', type: 'choice', options: [
+    { id: 'exact', name: '给出精确位置，可直接指挥' }, { id: 'habitat', name: '只给栖息地方向，靠近并看见才显示位置' },
+  ], get: (e) => e.now?.tracking ?? 'exact' },
+  { k: 'welcome', name: '入队时', type: 'choice', options: [
+    { id: 'brief', name: '提示能力，继续行动' }, { id: 'choose', name: '查看能力并选择下一步，守夜交战时只提示' },
+  ], get: (e) => e.now?.welcome ?? 'brief' },
+];
+export const WILD_BEHAVES = ['fighter', 'critter', 'coward', 'wanderer'].map((id) => ({ id, name: BEHAVES[id].about }));
+const encounter = { id: 'wild', name: '野生个体', store: { entries: wild },
+  about: '只改地图里的这一只，保留同种来敌和入队后的表现。睡着可以直接捉，清醒要先打晕。调整坐标时同时核对图鉴里写的栖息地。',
+  fields: [
+    { k: 'behave', name: '野外行为', type: 'choice', options: WILD_BEHAVES,
+      get: (e) => e.obj.behave ?? e.def.behave ?? 'fighter' },
+    { k: 'resting', name: '起初是否睡着', type: 'choice', options: yesNo,
+      get: (e) => e.obj.resting ? 'yes' : 'no', set(e, v) { e.obj.resting = v === 'yes'; } },
+    { k: 'wildSpeed', name: '跑动速度', type: 'number', min: 0.5, max: 16, step: 0.1, unit: ' 米/秒',
+      get: (e) => e.obj.wildSpeed ?? e.def.speed ?? 4 },
+    { k: 'notice', name: '警戒距离', type: 'number', min: 1, max: 40, step: 1, unit: ' 米',
+      about: '会迎战的在这个范围内警觉，会躲避的在这个范围内逃跑',
+      get(e) {
+        const b = e.obj.behave ?? e.def.behave;
+        return e.obj.notice ?? (b === 'critter' || b === 'wanderer' ? e.def.flee ?? (b === 'wanderer' ? 5 : 7) : e.def.notice ?? 3);
+      } },
+    { k: 'dazed', name: '昏迷时间', type: 'number', min: 0.5, max: 30, step: 0.5, unit: ' 秒',
+      about: '在醒来前走近按捉住', get: (e) => e.obj.dazed ?? e.def.dazed ?? 5 },
+    ...['x', 'z'].map((k, i) => ({ k, name: '栖息地 ' + k.toUpperCase(), type: 'number', min: -FIELD.max / 2, max: FIELD.max / 2, unit: ' 米',
+      get: (e) => e.obj.at[i * 2], set(e, v, ctx) {
+        e.obj.at[i * 2] = v;
+        ctx.added.critters.push({ lv: e.lv, id: e.obj.id });
+      } })),
+  ] };
+// Imported works bypass both authoring forms. Validate the local overrides
+// against their declarations without rejecting custom behaviour machines.
+export function checkEncounters(cfg, wild) {
+  const bad = [];
+  for (const f of TRAIL) if (Object.hasOwn(cfg, f.k) && !f.options.some((o) => o.id === cfg[f.k])) bad.push(f.name + '选项无效');
+  for (const p of wild) {
+    if (Object.hasOwn(p, 'resting') && typeof p.resting !== 'boolean') bad.push(p.id + ' 的 resting 要写 true 或 false');
+    for (const f of encounter.fields) if (f.type === 'number' && !f.set && Object.hasOwn(p, f.k)) {
+      const value = p[f.k];
+      if (!Number.isFinite(value) || value < f.min || value > f.max) bad.push(p.id + ' 的' + f.name + '应在 ' + f.min + '～' + f.max + ' 之间');
+    }
+  }
+  return bad;
+}
 const species = (ctx) => Object.entries(ctx.levels).flatMap(([lv, s]) =>
   Object.entries(s.pets?.kinds || {}).map(([type, obj]) => ({
     id: `${lv}|${type}`, lv, obj, name: `${ctx.label(lv)}·${s.foeKinds?.[type]?.name || type}`,
@@ -8,6 +64,7 @@ const moves = (ctx) => species(ctx).flatMap((e) => e.obj.skills.map((obj, i) => 
   id: `${e.id}|${obj.id}`, lv: e.lv, name: e.name + '·' + obj.name, obj, first: i === 0,
 })));
 export const PET_COMPONENTS = [
+  encounter,
   { id: 'species', name: '伙伴种类', store: { entries: species },
     about: '按地图和种类改。出战血量和速度只改伙伴。属性也作用于同种来敌。换属性时可以一起改克制它的招式。', fields: [
       { k: 'home', name: '图鉴里的栖息地', type: 'text', max: 32, about: '只改提示，不移动实际位置' },

@@ -42,6 +42,8 @@ import { CONFIG as QUEST } from './quests.js';
 import { CONFIG as LOOT } from './loot.js';
 import { CONFIG as SHOP } from './shop.js';
 import { CONFIG as PLACE, buildLevel } from './level.js';
+import { FIELD_CONFIG } from './field-config.js';
+import { withParts } from './parts.js';
 import { CONFIG as BODY } from './bodies.js';
 import { CONFIG as LOOK } from './looks.js';
 import { CONFIG as HARDER } from './world.js';
@@ -53,7 +55,7 @@ const PHASE = { day: '白天', night: '夜里' };
 
 /** Every component that says what of it can be set: the base's own, then each module that declares a config. */
 export const COMPONENTS = [
-  FOE, ITEM, QUEST, LOOT, SHOP, PLACE, BODY, LOOK, HARDER,
+  FOE, ITEM, QUEST, LOOT, SHOP, PLACE, FIELD_CONFIG, BODY, LOOK, HARDER,
   ...MODS.filter((m) => m.config).map((m) => ({ id: m.id, name: m.name, base: 'mods', module: true, store: { tune: m.id }, ...m.config })),
   ...MODS.flatMap((m) => (m.configs || []).map((c) => ({ base: 'mods', module: true, ...c }))),
 ];
@@ -65,6 +67,7 @@ export function contextOf(name, game, { components = COMPONENTS } = {}) {
   const camp = game?.camp || {};
   const levels = game ? { [name]: camp, ...(game.dungeons || {}) } : {};
   const ctx = { name, game, camp, levels, components, base: !game, clips: Object.keys(CLIPS), added: { foes: [], critters: [], waves: [] } };
+  ctx.activeSpec = (lv) => withParts(levels[lv], camp.parts);
   ctx.label = (id) => {
     const spec = levels[id]; if (!spec) return id;
     if (spec.title) return spec.title;

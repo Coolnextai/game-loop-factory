@@ -25,7 +25,7 @@ import { parseWork } from './works.js';
 import { configOf, aiContext } from '../../src/act/config.js';
 import { projectOf, triedGame } from './project.js';
 import { entryOf, ORIGINAL } from './entries.js';
-import { FIRST_EXAMPLE, FIRST_WISH } from '../../src/act/first-example.js';
+import { FIRST_STARTERS } from '../../src/act/first-example.js';
 import { makeFirst } from '../../src/act/first.js';
 
 const load = async (n) => {
@@ -60,7 +60,7 @@ async function run(m, step) {
   const entry = entryOf(m.project);
   if (!entry) throw new Error(`没有这个项目：${m.project}`);
   if (entry === ORIGINAL && m.type === 'first') {
-    const sample = m.idea === FIRST_EXAMPLE.title && m.text === FIRST_WISH;
+    const sample = FIRST_STARTERS.find((s) => s.data.title === m.idea && s.text === m.text)?.data.title;
     if (m.idea && !sample) return { why: '这份点子已更新，请刷新后再试。' };
     const r = await makeFirst(R, { text: m.text, key: m.key, sample, onStep: step });
     if (r.why) return r;

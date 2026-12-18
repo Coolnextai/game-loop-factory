@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { moon, wish } from './first-moon.mjs';
-import { FIRST_EXAMPLE } from '../src/act/first-example.js';
+import { FIRST_EXAMPLE, FIRST_STARTERS } from '../src/act/first-example.js';
 
 export async function checkFirst({ browser, p, phone, device, url, shots, errors, prompts, replies, token, click, btn, item, talk, ready, read, slot, send }) {
   const open = async () => {
@@ -258,4 +258,75 @@ export async function checkFirst({ browser, p, phone, device, url, shots, errors
   assert.deepEqual(await read(id), changed);
   assert.equal(prompts.length, 4);
   console.log(device, '新关含一次重写', made, 'ms，连续两改', one, two, 'ms，另存重开、导入与两版盲测通过');
+
+  // A standalone short encounter, then a longer search using the same
+  // animals. Use the actual buttons for both the purchase and the edits.
+  await open();
+  const quick = FIRST_STARTERS.find(({ data }) => data.pets?.tracking === 'exact').data;
+  await click(p.locator('.starter button').filter({ hasText: quick.title }));
+  await at(quick.title);
+  const own = await slot();
+  const begin = await read(own);
+  assert.equal(begin.firstReport.nights.length, 0);
+  assert.equal(begin.firstReport.journey.markers, quick.partners.length);
+  if (phone) await click(frame.locator('.touch-btn.talk'));
+  else { await p.locator('iframe.game').focus(); await p.keyboard.press('f'); }
+  await book.getByText(/新伙伴 · /).waitFor();
+  assert.match(await book.locator('.about').innerText(), /小电弧.*伤害.*米.*秒/);
+  const portrait = p.viewportSize();
+  for (const size of phone ? [portrait, { width: 844, height: 390 }] : [portrait]) {
+    await p.setViewportSize(size); await fit();
+    await p.waitForFunction(() => {
+      const el = document.querySelector('iframe.game');
+      const choice = el.contentDocument.querySelector('.choice');
+      return el.clientWidth === el.contentWindow.innerWidth && choice.clientHeight && choice.scrollHeight <= choice.clientHeight;
+    });
+    await shot('join-' + size.width);
+  }
+  if (phone) await p.setViewportSize(portrait);
+  await click(book.getByRole('button', { name: /学会跳电/ }));
+  const learned = () => waitGame(() => document.querySelector('iframe.game')?.contentWindow?.__act?.world.state.crew.roster[0]?.skill === 'move2');
+  await learned(); await p.reload(); await learned();
+  const set = (of, k, v, tag = '') => ({ op: 'set', of, id: 'original' + tag, k, v });
+  const move = (k, v) => set('wild', k, v, '|wild-kind1');
+  await talk();
+  replies.push({ changes: [set('field', 'width', 100), set('field', 'depth', 120), set('field', 'startZ', -45),
+    set('pets', 'tracking', 'habitat'), set('pets', 'sight', 9)] });
+  await send('把草地改成 100 米宽、120 米长，从南边出发。图鉴只给方向，九米内观察。');
+  await click(btn('应用改动'));
+  await waitGame(() => document.querySelector('iframe.game')?.contentWindow?.__act?.level.pets?.tracking === 'habitat');
+  await talk();
+  replies.push({ changes: [move('resting', false), move('behave', 'wanderer'), move('wildSpeed', 3), move('dazed', 2)] });
+  await send('只让野外的电栗一开始就走动，速度三米每秒，昏迷两秒。');
+  await click(btn('应用改动'));
+  const walking = () => waitGame(() => {
+    const a = document.querySelector('iframe.game')?.contentWindow?.__act;
+    const f = a?.level.foes.find((f) => f.id === 'wild-kind1');
+    return a?.steps > 12 && !f?.resting && f?.wild?.speed === 3 && f.behave === 'wanderer';
+  });
+  await walking(); await p.reload(); await walking(); await learned();
+  const last = await read(own);
+  assert.equal(last.history.length, 2);
+  assert.deepEqual(last.game.camp.pets.kinds, begin.game.camp.pets.kinds);
+  assert.deepEqual(last.game.camp.pieces[0].size, [100, 120]);
+  assert.equal(last.game.camp.spawn[2], -45);
+  assert.equal(last.game.camp.pieces.find((f) => f.id === 'wild-kind1').dazed, 2);
+  await shot('changed-field');
+  assert.equal(prompts.length, 6);
+  // The ongoing save has already recruited that individual. Compare from
+  // fresh saves to actually see the two behaviours on the same terrain.
+  await talk();
+  await click(p.locator('.tools').getByRole('button', { name: phone ? '比' : '和改之前比', exact: true }));
+  const wildAt = (i, asleep) => p.waitForFunction(([i, asleep]) => {
+    const a = document.querySelectorAll('.sides iframe')[i]?.contentWindow?.__act;
+    const f = a?.cb.foes.find((f) => f.id === 'wild-kind1');
+    if (!f || f.gone || !f.obscured || a.steps <= 24 || !!f.asleep !== asleep || a.world.state.crew.roster.length) return false;
+    const moved = Math.hypot(f.home[0] - f.ch.feet[0], f.home[2] - f.ch.feet[2]);
+    return asleep ? moved < 0.05 : moved > 0.4;
+  }, [i, asleep], { timeout: 60000 });
+  await wildAt(0, true);
+  if (phone) await click(btn('第二版'));
+  await wildAt(phone ? 0 : 1, false);
+  await shot('wild-compare');
+  console.log(device, '单玩入队、学招重开、地形和野生个体分两次修改通过');
 }

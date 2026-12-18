@@ -4,7 +4,7 @@
 // element and moves but falls normally, so a wave can always finish.
 import { activeActor, activeFoe } from '../react.js';
 import { PETS, cleanCrew, petStats, skillWords } from '../crew.js';
-import { PET_COMPONENTS } from '../pet-config.js';
+import { PET_COMPONENTS, TRAIL } from '../pet-config.js';
 import { dirWord } from '../spawns.js';
 import { CATCH } from './catch.js';
 
@@ -21,6 +21,23 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const kinds = cfg.kinds; const nameOf = (t) => level.foeKinds[t].name;
   const crew = cleanCrew(world.state.crew, kinds); world.state.crew = crew;
   const wild = combat.foes.filter((f) => f.pet);
+  const search = cfg.tracking === 'habitat';
+  const stunned = new Set();
+  const bearings = new Map();
+  function bearing(f) {
+    const word = dirWord(hero.feet, f.home, bearings.get(f));
+    bearings.set(f, word);
+    return word;
+  }
+  // The book remembers a species. Revealing a position requires seeing this
+  // individual here and now, even after a reload or on a second map.
+  function observe(f) {
+    const inSight = activeFoe(f) && near(combat.hero, f, cfg.sight) && combat.clearLine(combat.hero, f);
+    f.obscured = search && !inSight;
+    if (!f.obscured) bearings.delete(f);
+    if (f.obscured && combat.lock === f) combat.lock = null;
+    return inSight;
+  }
   const rivals = combat.foes.filter((f) => Object.hasOwn(kinds, f.type));
   const units = new Map(); const seen = new Set(crew.seen);
   const team = () => [...units.values()].filter((u) => u.record);
@@ -54,17 +71,25 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   for (const r of crew.roster) enlist(r);
   for (const f of wild) {
     if (units.has(f.id)) { hide(f); continue; }
+    f.obscured = search;
     reserve(f.id, f.type);
   }
   function recruit(f) {
     const u = units.get(f.id);
-    if (done || !u || u.record || u.type !== f.type || !f.pet || !activeFoe(f) || !react.has(f, 'catchable')
+    if (done || !u || u.record || u.type !== f.type || !f.pet || f.obscured || !activeFoe(f) || !react.has(f, 'catchable')
         || !(f.asleep || f.dazed > 0) || !near(combat.hero, f, CATCH.reach)) return false;
     const record = { id: f.id, type: f.type, xp: 0, training: 0, learned: [], skill: u.kind.skills[0].id };
     crew.roster.push(record); enlist(record, f.ch.feet);
+    if (cfg.welcome === 'choose' && (!waves || waves.waitingForCall())) page = { id: f.id, joined: true };
     if (tracking === f.type) tracking = null;
     if (cfg.gift) { world.state.wallet.gold += cfg.gift; world.emit('earned', { gold: cfg.gift, by: 'catch' }); }
     return true;
+  }
+  function welcome(id) {
+    const u = units.get(id);
+    if (!u?.record) return null;
+    const { lv, skill } = stats(u);
+    return `${u.f.name}入队 · ${u.kind.element}系 ${lv} 级 · ${skill.name}` + (page?.joined ? '' : ' · 点伙伴下令');
   }
   const spend = (u, gold) => {
     if (world.state.wallet.gold < gold) { notice(`还差 ${gold - world.state.wallet.gold} 金`); return false; }
@@ -108,7 +133,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       recall: () => recall(u.id),
     }));
   }
-  const visible = (f) => line ? line.seen(f) : !react.has(f, 'hidden') || near(combat.hero, f, cfg.sight);
+  const visible = (f) => !f.obscured && (line ? line.seen(f) : !react.has(f, 'hidden') || near(combat.hero, f, cfg.sight));
   const attackable = (f) => activeFoe(f) && !(f.pet && (f.dazed > 0 || f.asleep)) && visible(f);
   function focus(id, target) {
     const u = units.get(id); const f = combat.foes.find((x) => x.id === target);
@@ -196,7 +221,16 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     for (const [id, fx] of flashes) { fx.t -= dt; if (fx.t <= 0) flashes.delete(id); }
     for (const f of wild) {
       if (units.get(f.id)?.record) { if (!f.gone) hide(f); continue; }
-      if (!seen.has(f.type) && activeFoe(f) && near(combat.hero, f, cfg.sight) && combat.clearLine(combat.hero, f)) updateSeen(f.type);
+      const visibleNow = observe(f);
+      if (visibleNow && !seen.has(f.type)) {
+        updateSeen(f.type);
+        if (search) events.push({ type: 'spotted-wild', id: f.id, text: `发现${f.name} · ${kinds[f.type].element}系` });
+      }
+      if (f.dazed > 0) {
+        if (visibleNow) stunned.add(f.id);
+      } else if (stunned.delete(f.id)) {
+        events.push({ type: 'escaped', id: f.id, text: `${f.name}醒了，打晕后再试` });
+      }
     }
     const group = team();
     if (group.length) {
@@ -222,13 +256,15 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   const status = (u) => u.rest ? `休息 ${Math.ceil(u.rest)} 秒` : u.at ? `驻守 · ${u.at.name || '空地'}` : u.target ? `追击${u.target.name}` : '跟随';
   const money = () => world.state.wallet.gold;
-  const nearest = (choices) => choices.sort((a, b) => dist(hero.feet, a.ch.feet) - dist(hero.feet, b.ch.feet))[0];
+  const knownDistance = (f) => dist(hero.feet, f.obscured ? f.home : f.ch.feet);
+  const nearest = (choices) => choices.sort((a, b) => knownDistance(a) - knownDistance(b))[0];
   function guide() {
-    if (done || (waves && !waves.waitingForCall()) || (!tracking && (line || !crew.roster.length))) return null;
+    if (done || (waves && !waves.waitingForCall()) || (!tracking && (line || (!search && !crew.roster.length)))) return null;
     const have = book();
     const f = nearest(wild.filter((f) => activeFoe(f) && (tracking ? tracking === f.type : !have.has(f.type))));
     if (!f) return null;
     const place = kinds[f.type].home;
+    if (f.obscured) return { text: `往${bearing(f)}找 · ${place}`, why: 'habitat' };
     const verb = f.asleep || f.dazed > 0 ? '靠近捉住' : '打晕再捉';
     return { text: seen.has(f.type) ? `${f.name} · ${verb}` : `去${place}`, at: f.ch.feet, why: 'wild' };
   }
@@ -246,6 +282,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     }
     if (u?.record) {
       const r = u.record; const v = stats(u);
+      const skill = skillWords(v.skill, v.dmg);
+      if (page.joined) add('跟随出战', `跟在身边，用${v.skill.name}迎敌`, () => notice(`${u.f.name}跟随你`));
       if (activeActor(u.f)) {
         if (u.at || u.target) add('召回跟随', '回到身边，原来的位置可以再用', () => recall(u.id));
         const targets = combat.foes.filter(attackable).sort((a, b) => Number(b === combat.lock) - Number(a === combat.lock)
@@ -262,8 +300,10 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         const power = petStats(u.kind, { ...r, skill: s.id }, cfg).dmg;
         add(`${cost ? '学会' : '换用'}${s.name}${cost ? '　' + cost + ' 金' : ''}`, skillWords(s, power), () => equip(u.id, s.id));
       }
-      add('返回图鉴', `现用${v.skill.name} · ${skillWords(v.skill, v.dmg)}`, back);
-      return { title: `${u.f.name} · ${v.lv} 级 · ${v.skill.name}　${money()} 金`, options, skip: '继续游戏' };
+      if (page.joined) return { title: `新伙伴 · ${u.f.name} · ${u.kind.element}系 · ${v.lv} 级　${money()} 金`,
+        about: `${v.skill.name} · ${skill}`, options, skip: '继续游戏' };
+      add('返回图鉴', `现用${v.skill.name} · ${skill}`, back);
+      return { title: `${u.f.name} · ${u.kind.element}系 · ${v.lv} 级 · ${v.skill.name}　${money()} 金`, options, skip: '继续游戏' };
     }
     if (waves?.waitingForCall?.()) add('开始守夜', '伙伴跟你下场，或在俯视时点空位派它驻守', () => waves.call());
     for (const a of team()) {
@@ -274,7 +314,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     for (const [type, d] of Object.entries(kinds)) if (!owned.has(type)) {
       const f = nearest(wild.filter((g) => g.type === type && activeFoe(g)));
       const track = f && level.terrains?.length && (!waves || waves.waitingForCall());
-      const where = !f ? '在别的地区' : `${dirWord(hero.feet, f.ch.feet)} ${Math.round(dist(hero.feet, f.ch.feet))} 米 · ${f.asleep || f.dazed > 0 ? '走近就能捉' : '打晕后靠近捉'}`;
+      const where = !f ? '在别的地区' : f.obscured ? `${bearing(f)} · 到附近观察`
+        : `${dirWord(hero.feet, f.ch.feet)} ${Math.round(dist(hero.feet, f.ch.feet))} 米 · ${f.asleep || f.dazed > 0 ? '走近就能捉' : '打晕后靠近捉'}`;
       add(`${seen.has(type) ? '已见 · ' + nameOf(type) : '未见 · ' + d.element + '系'}`,
         `${d.home} · ${where}${track ? (tracking === type ? (line || !crew.roster.length ? ' · 取消指路' : ' · 改跟最近一只') : ' · 点此指路') : ''}`,
         () => { if (track) tracking = tracking === type ? null : type; else notice(`${d.home} · ${where}`); });
@@ -297,7 +338,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   const over = () => !!(line?.lost || (level.plays?.includes('td') && waves?.held));
   return {
-    events, step, recruit, deployables, train, equip, recall, focus, readout, guide,
+    events, step, recruit, welcome, deployables, train, equip, recall, focus, readout, guide,
     join(mods) {
       line = mods.find((m) => m.id === 'line'); waves = mods.find((m) => m.id === 'waves');
       done = over();
@@ -309,8 +350,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     shortcut: '伙伴', open() { if (!done) page = {}; },
     phaseHint(phase, mode) {
       if (mode !== 'body' || (phase !== 'prep' && phase !== 'hunt')) return '';
-      const f = wild.find((f) => activeFoe(f) && f.asleep && near(combat.hero, f, CATCH.reach));
-      if (f) return `趁${f.name}睡着，靠近捉住`;
+      const f = wild.find((f) => activeFoe(f) && !f.obscured && f.asleep && near(combat.hero, f, CATCH.reach));
+      if (f) return '睡着时能直接捉，醒着要先打晕';
       if (line && crew.roster.length) return '点「俯视」选空位，让伙伴驻守';
       return '打开「伙伴」找栖息地';
     },
@@ -325,13 +366,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     text() { return `伙伴 ${crew.roster.length}`; },
     chips() {
       if (done) return [];
-      const close = wild.find((f) => activeFoe(f) && near(combat.hero, f, cfg.sight));
-      const hint = close ? `${close.name} · ${close.asleep || close.dazed > 0 ? '靠近捉住' : '打晕再捉'}`
-        : !line && !crew.roster.some((r) => r.training || r.learned.length || r.xp >= cfg.xpStep) ? '打开伙伴培养一次' : '';
+      const close = nearest(wild.filter((f) => activeFoe(f) && !f.obscured && near(combat.hero, f, cfg.sight)));
+      const hint = close ? `${close.name} · ${close.asleep ? '靠近捉住' : close.dazed > 0 ? '快捉 · ' + Math.ceil(close.dazed) + ' 秒' : '打晕再捉'}`
+        : !crew.roster.length ? '打开伙伴找栖息地'
+          : !line && !crew.roster.some((r) => r.training || r.learned.length || r.xp >= cfg.xpStep) ? '打开伙伴培养一次' : '';
       return [{ id: 'crew', text: `图鉴 ${book().size}/${Object.keys(kinds).length}` }, ...(hint ? [{ id: 'wild', text: hint }] : [])];
     },
     summary() { return roster().map((r) => `${r.name} ${r.lv} 级 · ${r.hits} 次命中 · ${r.assists} 次助攻`); },
-    reset() { page = null; flashes.clear(); for (const u of team()) if (u.at || u.target) recall(u.id); },
+    reset() { page = null; flashes.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target) recall(u.id); },
     shapes() {
       return [...flashes.values(), ...team().filter((u) => activeActor(u.f)).map((u) => ({
         type: 'bond', id: `bond:${u.id}`, at: u.f.ch.feet, stationed: !!u.at, color: stats(u).skill.color || '#65ffdc',
@@ -344,7 +386,8 @@ export const MOD = {
   id: 'pets', name: '捉宠养成',
   hang: { loop: 'run', line: 'abilities', verbs: ['fight', 'run'], moves: ['gold'], choice: '谁跟我走，谁留下守', cost: '驻守占一个位置，学招式花同一笔钱', answer: '敌方伙伴也会用属性招式，伙伴受伤会暂时退场' },
   part: { group: 'play', stage: 'try', needs: ['fight', 'catch'], about: '去不同地区发现伙伴，捉到后跟随战斗、培养、搭配属性和技能。点空位驻守，随时召回',
-    show: { keys: ['attack', 'use', 'bag'], keyNames: { bag: '伙伴' }, live: true, all: true, start: { gold: 100 }, onMap: (s) => !!s.pets, mine: (p) => !!p.pet, fields: (s) => ({ pets: s.pets }) } },
+    show: { keys: ['attack', 'use', 'bag'], keyNames: { bag: '伙伴' }, live: true, all: true, start: { gold: 100 }, onMap: (s) => !!s.pets,
+      landscape: (s) => s.pets.tracking === 'habitat', mine: (p) => !!p.pet, fields: (s) => ({ pets: s.pets }) } },
   uses: (level) => !!level.pets,
   off(spec) {
     if (!spec.pets) return spec;
@@ -361,6 +404,10 @@ export const MOD = {
       { k: 'cost', name: '培养一级', type: 'number', min: 1, max: 300, step: 1, int: true, unit: ' 金' },
       { k: 'gift', name: '入队奖励', type: 'number', min: 0, max: 300, step: 1, int: true, unit: ' 金' },
       { k: 'sight', name: '发现伙伴的距离', type: 'number', min: 1, max: 100, step: 1, unit: ' 米' },
+      ...TRAIL,
+      { k: 'goal', name: '收集目标种数', type: 'number', min: 1, max: 100, step: 1, int: true,
+        if: (e, ctx) => ctx.levels[e.id]?.plays?.includes('pets') && !ctx.levels[e.id].plays.includes('td'),
+        get: (e) => e.now?.goal ?? 1 },
       { k: 'xpStep', name: '交手几次升级', type: 'number', min: 1, max: 40, step: 1, int: true, unit: ' 个对手' },
       { k: 'power', name: '每级增加攻防', type: 'number', min: 0.05, max: 2, step: 0.05, unit: ' 倍' },
       { k: 'advantage', name: '属性克制', type: 'number', min: 1, max: 5, step: 0.25, unit: ' 倍' },
