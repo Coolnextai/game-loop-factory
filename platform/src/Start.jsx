@@ -14,9 +14,9 @@ import { FirstGame } from './FirstGame.jsx';
 
 const N = 3;
 
-export function StartPage({ data, wide, open, created }) {
+export function StartPage({ data, wide, open, created, first }) {
   const deck = data.deck;
-  const [tab, setTab] = useState('cards');
+  const [tab, setTab] = useState(first ? 'wish' : 'cards');
   const [shown, setShown] = useState(() => draw(deck.cards, { n: N }));
   const [kept, setKept] = useState([]);
   const [hand, setHand] = useState([]);
@@ -74,7 +74,7 @@ export function StartPage({ data, wide, open, created }) {
           </nav>
         </div>
         {!wide && tab === 'cards' && preview}
-        {tab === 'wish' ? <FirstGame games={games} open={created} /> : tab === 'cards' ? (
+        {tab === 'wish' ? <FirstGame games={games} open={created} first={first} /> : tab === 'cards' ? (
           <>
             <p className="lead">{all ? `全部 ${deck.cards.length} 张玩法卡。` : `抽了 ${N} 张：想要的点「留下」，其余的换掉；`}选一两张进这个游戏，卡上写着它和哪些咬得上。</p>
             <div className="cards">

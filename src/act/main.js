@@ -474,7 +474,9 @@ const choosing = () => !!chooser();
 const waiting = () => choosing() || panel.isOpen() || !!chat?.isOpen();
 
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  // Two embedded games can share a frame timestamp older than this game's
+  // initialization. A negative step tints an unharmed party red and lifts it.
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = Math.max(last, now);
   frames++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
   if (bench.open) { bench.frame(dt); last = now; requestAnimationFrame(frame); return; }
   const inp = input.read(dt);

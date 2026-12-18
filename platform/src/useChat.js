@@ -6,7 +6,8 @@ import { published } from '../../src/act/release.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readEdits, undoLast, commitEdits, lockEdits, conflict, editKey } from '../../src/act/edit.js';
 import { createWork } from './works.js';
-import { checker } from './checker.js';
+import { checker, checkOnce } from './checker.js';
+import { FIRST_LEVEL } from '../../src/act/first-example.js';
 
 let store = null; try { store = localStorage; } catch { /* no save on this device */ }
 const KEY = 'glf-deepseek-key'; // the game's own: one key for both chats, kept in this browser only
@@ -24,19 +25,22 @@ const remember = (slot, edits, project) => {
   views.set(slot, { revision: JSON.stringify(edits), project });
   if (views.size > 4) views.delete(views.keys().next().value);
 };
-const call = checker(() => new Worker(published('studio-remake.js'), { type: 'module' }));
+const worker = () => new Worker(published('studio-remake.js'), { type: 'module' });
+const call = checker(worker);
 
 const message = (p, type, edits = readEdits(store, p.game)) => ({ type, project: p.base || p.id, slot: p.game, edits });
 export const configFor = (p) => call(message(p, 'config'));
 export const dryRun = (p, changes) => call({ ...message(p, 'dry'), changes });
 export const importFile = (body) => call({ type: 'import', body });
-export const firstGame = (project, text, idea, onStep) =>
-  call({ type: 'first', project, text, idea, key: idea ? null : keyStore.get() }, onStep);
+export function firstGame(project, text, idea, onStep, signal) {
+  const msg = { type: 'first', project, text, idea, key: idea ? null : keyStore.get() };
+  return project === FIRST_LEVEL ? checkOnce(worker, msg, onStep, signal) : call(msg, onStep);
+}
 
 export function keepFirst(name, text, r, build) {
-  const said = [...r.said, ...r.cannot.map((s) => '还做不出来 · ' + s)];
+  const said = [...r.said, ...(r.partial || []).map((s) => '做了一部分 · ' + s), ...r.cannot.map((s) => '还做不出来 · ' + s)];
   const source = { history: [{ text, said, changes: r.changes }] };
-  const w = createWork(store, r.project.id, name, r.game, { brief: text, source, build });
+  const w = createWork(store, r.project.id, name, r.game, { brief: text, source, build, firstReport: r.report });
   if (w.work) remember(w.work.id, w.edits, r.project);
   return w;
 }
@@ -49,6 +53,7 @@ export async function snapshotFor(p) {
 export function useChat(p) {
   const [edits, setEdits] = useState(null);
   const [live, setLive] = useState(null);
+  const [slot, setSlot] = useState(null);
   const [talk, setTalk] = useState([]);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);
@@ -65,6 +70,7 @@ export function useChat(p) {
 
   const sync = useCallback(async (project) => {
     const token = ++at.current;
+    setSlot(project.game);
     setWorking(false); setPending(null);
     const e = readEdits(store, project.game);
     const cached = views.get(project.game);
@@ -157,7 +163,10 @@ export function useChat(p) {
     return kept;
   };
 
-  return { live, history: edits?.history || [], direction: edits?.brief || '', talk, busy, step, rev, undo, brief,
+  const current = slot === p?.game;
+  return { live: current ? live : null, history: current && edits?.history || [], direction: current && edits?.brief || '',
+    opening: !current || busy, first: current && edits?.firstReport ? edits.earlier?.[0]?.said : null,
+    talk: current ? talk : [], busy, step, rev, undo, brief,
     pending: pending?.result, accept: () => !working.current && pending && persist(pending),
     cancel: () => { setPending(null); say({ them: '已取消，原版没动。' }); },
     send: (text, opts) => run(text, null, opts), keep: (changes, text) => run(text, changes) };

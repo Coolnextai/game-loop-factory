@@ -2,7 +2,7 @@
 // two-key transaction, and a failed save can never leave a card pointing to a missing game.
 import { commitEdits, editKey, readEdits } from '../../src/act/edit.js';
 import { checkLinks, levelsOf, levelId } from '../../src/act/campaign.js';
-import { entryOf } from './entries.js';
+import { entryOf, ORIGINAL } from './entries.js';
 
 export const MAX_FILE = 3 * 1024 * 1024;
 const validName = (name) => typeof name === 'string' && name.trim() && name.trim().length <= 36;
@@ -63,14 +63,15 @@ export function parseWork(body) {
   } catch { return { why }; }
 }
 
-export function createWork(store, base, name, game, { source, imported = false, build = '', brief = '' } = {}) {
+export function createWork(store, base, name, game, { source, imported = false, build = '', brief = '', firstReport } = {}) {
   const entry = entryOf(base);
   if (!validName(name) || entry?.kind !== 'game' || !game?.camp) return { why: '请给作品取一个 1 至 36 字的名字。' };
   const id = `${entry.level}~work-${Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => n.toString(36)).join('-')}`;
   const work = { name: name.trim(), base, created: Date.now(), build };
   // Fork at the current design. A new work never inherits player progress or a write target.
   const earlier = source ? [...(source.earlier || []), ...source.history.map(({ text, said, changes }) => ({ text, said, changes }))] : [];
-  const edits = { game, work, history: [], earlier, brief: brief || source?.brief || '', snapshot: imported || !!source?.snapshot };
+  const edits = { game, work, history: [], earlier, brief: brief || source?.brief || '', snapshot: entry === ORIGINAL || imported || !!source?.snapshot };
+  if (firstReport) edits.firstReport = firstReport;
   const kept = commitEdits(store, id, null, edits);
   return kept.why ? kept : { work: { ...work, id }, edits: readEdits(store, id) };
 }

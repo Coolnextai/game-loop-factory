@@ -95,6 +95,17 @@ export function navs(phys) {
   const maps = new Map(); const terrainOnly = new Map(); const blocks = new Map();
   const hub = {
     version: 0, blocks, crowds: [],
+    // Dropping the WeakMap key does not release Detour's native allocations.
+    // No crowd or navigation query may outlive the mesh it reads.
+    dispose() {
+      if (HUBS.get(phys) !== hub) return;
+      for (const cache of [maps, terrainOnly]) {
+        for (const map of cache.values()) map.dispose();
+        cache.clear();
+      }
+      blocks.clear(); hub.crowds.length = 0; tris = null;
+      HUBS.delete(phys);
+    },
     for(body, { overBodies = false } = {}) {
       // A flier can cross a wall placed on a lane. It still has to go around a
       // trunk or a building. Keep that crowd independent of ground obstacles.
@@ -181,9 +192,15 @@ export function createNav(tris, level, { radius, height, stepUp, maxSlope }, blo
   }
 
   const crowd = new Crowd(navMesh, { maxAgents: NAV.agents, maxAgentRadius: Math.max(1, radius * 3) });
+  let disposed = false;
 
   return {
     path, straight, put, take, query, crowd, radius, cell: cs,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      crowd.destroy(); query.destroy(); tileCache.destroy(); navMesh.destroy();
+    },
     find: (from, to) => ({ goal: [...to], step: () => path(from, to) }),
     nodeAt: (p) => { const r = onMap(p); return r ? { x: r.point.x, y: r.point.y, z: r.point.z } : null; },
     /** The point of the map nearest p (its edge above one fallen, the shore by one in water), or null. */

@@ -1526,15 +1526,21 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (f.reloadT > 0) f.reloadT = Math.max(0, f.reloadT - dt);
       if (f.staminaMax && f.spentT > C.rest && !f.act) f.stamina = Math.min(f.staminaMax, f.stamina + C.regen * (f.guard ? 0.4 : 1) * dt);
       if (f.poiseT > 2 && f.poise < f.poiseMax) f.poise = f.poiseMax;
-      // for the view: what the fight is doing to this body
-      f.ch.anim.fight = fightAnim(f);
-      f.ch.anim.freeze = f.freeze > 0;
-      f.ch.anim.armed = f.armed;
-      // what a body drawn by code (quad.js) needs besides the fight: what it has in mind, asleep, a bark
       f.barkT = (f.barkT ?? 9) + dt;
-      f.ch.anim.mind = f.mind; f.ch.anim.asleep = !!f.asleep; f.ch.anim.barkT = f.barkT;
+      syncPose(f);
     }
   };
+
+  // The first render may come before the first physics step. Only copy state
+  // here, so previewing a scene never spends a tick or wakes a reserve.
+  function syncPose(f) {
+    const anim = f.ch.anim;
+    anim.fight = fightAnim(f);
+    anim.freeze = f.freeze > 0;
+    anim.armed = f.armed;
+    anim.mind = f.mind; anim.asleep = !!f.asleep; anim.barkT = f.barkT ?? 9;
+  }
+  cb.syncPoses = () => fighters.forEach(syncPose);
 
   function fightAnim(f) {
     const a = f.act;

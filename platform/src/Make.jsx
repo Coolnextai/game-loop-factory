@@ -56,7 +56,9 @@ export function Viewport({ p, part, back, draftGame, rev, view, setView, onScene
   const capture = (e) => {
     const api = frame.current?.contentWindow?.workshop;
     const box = frame.current?.getBoundingClientRect();
-    const report = e && box ? api?.capture(e.clientX - box.left, e.clientY - box.top) : api?.capture();
+    // In the compact editor the same running frame is shown at half size.
+    const report = e && box ? api?.capture((e.clientX - box.left) * frame.current.clientWidth / box.width,
+      (e.clientY - box.top) * frame.current.clientHeight / box.height) : api?.capture();
     if (!report) { setMark(e ? '没有选到地面，请再点一次' : '画面还在准备，点地面选位置'); return; }
     setMark(''); onScene(report);
   };

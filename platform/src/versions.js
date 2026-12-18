@@ -3,14 +3,13 @@
 // comes back as a line of text pasted into the studio. Nothing here judges which version is better.
 //
 // A version is the game after the first k sentences the chat kept (edit.js history). Side by side, the
-// studio takes the games from the history as they are. A link cannot carry whole games (about 18 KB each,
-// compressed): it carries the changes of each sentence (remake.js keeps them), made again on the levels
-// by remake.js apply, which gives the same game.
+// studio takes the games from the history as they are. A link carries the changes of each sentence.
+// New maps and imported designs include their starting snapshot as well.
 import { gameOf, apply } from '../../src/act/remake.js';
 import { writeEdits, noSpace } from '../../src/act/edit.js';
 import { parseWork, MAX_FILE } from './works.js';
 import { triedGame } from './project.js';
-import { entryOf } from './entries.js';
+import { entryOf, ORIGINAL } from './entries.js';
 
 /** The game after the first k sentences: the history keeps the game before each one; after the last, the game itself. */
 export const versionOf = (edits, k) => (k < edits.history.length ? edits.history[k].before : edits.game);
@@ -75,7 +74,7 @@ export async function makeBlind(p, edits, ks, { question = '' } = {}) {
   const body = { v: 2, id, p: p.base || p.id, q: question, a: steps(a), b: steps(b),
     start: await stamp(base), end: { a: await stamp(versionOf(edits, a)), b: await stamp(versionOf(edits, b)) } };
   // Imported works can start with arbitrary data. Keep that data, never guess a newer example.
-  if (edits.snapshot || prefix.some((c) => !c)) body.snapshot = base;
+  if (entryOf(body.p) === ORIGINAL || edits.snapshot || prefix.some((c) => !c)) body.snapshot = base;
   else if (prefix.length) body.prefix = prefix;
   for (const [side, k] of [['a', a], ['b', b]]) if (body[side].some((c) => !c)) {
     body[side] = []; (body.full ||= {})[side] = versionOf(edits, k);
@@ -101,6 +100,7 @@ export async function blindGame(body, side, load) {
   const entry = entryOf(body.p);
   const mismatch = { why: '作品底稿或改法已经变了，无法还原这两版。请创作者导出完整作品。' };
   const snapshot = body.full?.[side] || body.snapshot;
+  if (!snapshot && entry === ORIGINAL) return mismatch;
   let game;
   if (snapshot) {
     const parsed = parseWork(JSON.stringify({ format: 'glf-work', v: 1, base: entry.id, name: '盲测', game: snapshot }));

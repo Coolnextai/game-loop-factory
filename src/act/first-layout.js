@@ -1,0 +1,206 @@
+// One playable map, no catalogue lookup. Authors refer to roads and species by
+// name. Stable, local identifiers are assigned once, before any version is saved.
+import { COMPONENTS } from './config.js';
+import { MOVES } from './bodies.js';
+import { fillTable } from './spawns.js';
+import { FIRST_LEVEL } from './first-example.js';
+
+export const TRIAL_NIGHTS = 10;
+const fail = (key, why) => { throw new Error(`${key} ${why}`); };
+const rule = (test, why) => (value, key) => { if (!test(value)) fail(key, why); };
+const num = (min, max, int = false) => rule((v) => (int ? Number.isSafeInteger(v) : Number.isFinite(v)) && v >= min && v <= max,
+  `要写 ${min} 到 ${max} 的${int ? '整数' : '数'}`);
+const words = (max) => rule((s) => typeof s === 'string' && s.trim() === s && s.length > 0 && s.length <= max && !/[<>\x00-\x1f]/.test(s), `要写 1 到 ${max} 字的纯文本`);
+const name = words(24);
+const color = rule((v) => typeof v === 'string' && /^#[\da-f]{6}$/i.test(v), '用 # 加六位色值');
+const flag = rule((v) => typeof v === 'boolean', '写 true 或 false');
+const oneOf = (...names) => rule((v) => names.includes(v), '可用 ' + names.join('、'));
+const list = (min, max, item) => (xs, key) => {
+  if (!Array.isArray(xs) || xs.length < min || xs.length > max) fail(key, `要写 ${min} 到 ${max} 项`);
+  xs.forEach((v, i) => item(v, key + '[' + i + ']'));
+};
+const record = (required, optional = {}) => (data, where) => {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) fail(where, '要写对象');
+  for (const k of Object.keys(data)) if (!Object.hasOwn(required, k) && !Object.hasOwn(optional, k)) fail(where + '.' + k.slice(0, 48), '没有这个字段');
+  for (const [k, validate] of Object.entries({ ...required, ...optional })) {
+    if (Object.hasOwn(data, k)) validate(data[k], where + '.' + k);
+    else if (Object.hasOwn(required, k)) fail(where + '.' + k, '没有写');
+  }
+};
+
+// These are the same sliders and text fields an author can change after playing.
+const fields = (id, keys) => {
+  const c = COMPONENTS.find((x) => x.id === id);
+  return keys.split(' ').map((k) => c.fields.find((f) => f.k === k));
+};
+const common = {
+  pets: fields('pets', 'cost gift xpStep power advantage rest'),
+  species: fields('species', 'home element hp speed'),
+  skill: fields('skill', 'name dmg every r color'),
+  effects: fields('skill', 'cost beats splash pierce slow seconds'),
+  harder: fields('harder', 'hp dmg more carry'),
+  waves: fields('waves', 'gap gold'),
+};
+const piercing = common.effects.find((f) => f.k === 'pierce').options;
+const asFlag = (v) => piercing.find((o) => o.id === v)?.value ?? v;
+const pierce = (v, key) => flag(asFlag(v), key);
+export function firstFieldWords() {
+  return Object.entries(common).map(([group, fs]) => group + ' ' + fs.map((f) =>
+    `${f.k}=${f.name}${f.min == null ? '' : '(' + f.min + '~' + f.max + (f.unit || '') + ')'}`).join('，')).join('\n');
+}
+const validators = (fs) => Object.fromEntries(fs.map((f) => [f.k, f.type === 'number' ? num(f.min, f.max, f.int)
+  : f.type === 'choice' ? pierce : f.type === 'color' ? color : words(f.max || 24)]));
+const at = list(2, 2, num(-36, 36));
+const shape = oneOf('box', 'cyl', 'cone', 'ball');
+const cost = num(1, 9999, true);
+const dmg = num(0.1, 9999);
+const limits = list(0, 12, words(180));
+const partner = record({
+  name, at, move: oneOf(...Object.keys(MOVES)), shape, color, accent: color,
+  ...validators(common.species), foeHp: cost, worth: cost, plate: num(0, 99),
+  skills: list(2, 4, record(validators(common.skill), validators(common.effects))),
+});
+const layout = record({
+  title: words(36), terrain: record({ size: list(2, 2, num(32, 72, true)), sky: color, tint: color, grass: color, rock: color, path: color,
+    hills: list(0, 24, record({ at, size: list(2, 2, num(2, 36)), h: num(0.1, 15) })) }),
+  guard: record({ name, at, hp: cost, shape, color }),
+  roads: list(1, 4, record({ name, path: list(1, 7, at) })),
+  posts: list(2, 10, record({ name, at })), free: flag, startGold: num(0, 9999, true),
+  tower: record({ name, shape, color, cost, hp: cost, dmg, every: num(0.05, 60), r: num(0.1, 150),
+    upgrade: record({ name, cost, dmg, pierce }) }),
+  partners: list(2, 6, partner), pets: record(validators(common.pets)),
+  waves: list(1, 4, record({ budget: num(1, 12, true), kinds: list(1, 6, name), from: list(1, 4, name) })),
+  ...validators(common.waves), harder: record(validators(common.harder)),
+  growth: record({ heroHp: cost, towerDmg: cost, heroName: name, towerName: name, boon: name, boonCost: cost }),
+}, { wall: record({ name, color, cost, hp: cost, way: oneOf('chew', 'around') }), partial: limits, cannot: limits });
+
+const xyz = ([x, z]) => [x, 0, z];
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function byName(xs, prefix, field) {
+  const ids = new Map();
+  xs.forEach((o, i) => {
+    if (ids.has(o.name)) fail(field, '名字重复了 ' + o.name);
+    ids.set(o.name, prefix + (i + 1));
+  });
+  return (key) => ids.get(key) || fail(field, '找不到 ' + key);
+}
+function skill(s, i, p, choices) {
+  const { slow, seconds, splash, beats, ...base } = s;
+  if (s.pierce != null) base.pierce = asFlag(s.pierce);
+  const key = `partners.${p.name}.skills[${i}]`;
+  if (!!i !== !!s.cost) fail(key + '.cost', '首招免费省略 cost，其他招必须有学习费用');
+  if (beats && beats !== '无' && !choices.some((x) => x.element === beats)) fail(key + '.beats', '没有这种属性 ' + beats);
+  if (seconds && !slow) fail(key + '.seconds', '只有写了减速幅度 slow 才需要持续时间');
+  return { ...base, id: 'move' + (i + 1), ...(beats && beats !== '无' ? { beats } : {}), ...(splash ? { splash } : {}),
+    ...(slow ? { slow: { by: 1 - slow / 100, secs: seconds || 2 } } : {}) };
+}
+function part(shape, size, at, color, more = {}) { return { shape, size, at, color, ...more }; }
+function solid({ shape, color }, w, h, y) {
+  return part(shape, shape === 'ball' ? [w] : shape === 'box' ? [w, h, w] : [w, h], [0, y, 0], color);
+}
+function body(p) {
+  const { name, move, accent, color } = p;
+  const parts = [solid(p, 0.88, 0.78, 0.53), part('ball', [0.67], [0, 0.48, 0.21], '#ffedd0')];
+  for (const d of [-1, 1]) {
+    parts.push(part('ball', [0.135], [d * 0.146, 0.53, 0.513], '#202032'),
+      part('ball', [0.052], [d * 0.132, 0.556, 0.565], '#fffdf1'));
+    if (move === 'fly') {
+      parts.push(part('box', [0.82, 0.13, 0.52], [d * 0.31, 0.56, 0], accent, { role: 'wing', off: [d * 0.35, 0, 0] }),
+        part('cone', [0.31, 0.78], [d * 0.17, 0.57, -0.5], color, { turn: [-102, 0, 0] }));
+    } else if (move === 'scuttle') {
+      for (const z of [-0.32, 0, 0.32]) parts.push(part('box', [0.14, 0.55, 0.14], [d * 0.49, 0.26, z], accent, { role: 'leg', turn: [0, 0, d * 22] }));
+    } else {
+      parts.push(part('cone', [0.28, 0.46], [d * 0.24, 0.96, 0], accent, { turn: [0, 0, -d * 26] }),
+        part('ball', [0.33], [d * 0.39, 0.54, 0], accent));
+    }
+  }
+  return { name, move, frame: 'made', ...(move === 'fly' ? { hover: 0.52 } : {}), parts, collider: { radius: 0.4, height: 1.15, crouch: 1.1 } };
+}
+function structures({ guard: g, tower: t, wall, free }, lanes) {
+  const guard = { name: g.name, at: g.at, hp: g.hp, r: 2.2, parts: [
+    part('cyl', [2.9, 0.4], [0, 0.2, 0], '#615360'), part('cyl', [2.35, 0.34], [0, 0.56, 0], g.color),
+    solid(g, 2.15, 2.15, 1.8), part('ball', [0.7], [0, 3, 0], '#fff2a8', { role: 'flame' }),
+    ...[-1, 1].map((d) => part('box', [0.29, 3.5, 0.4], [1.32 * d, 1.75, 0], '#654041')),
+    part('box', [3.42, 0.34, 0.6], [0, 3.55, 0], g.color),
+  ] };
+  const u = t.upgrade;
+  const builds = [{ id: 'turret', name: t.name, cost: t.cost, hp: t.hp,
+    about: `每 ${t.every} 秒射击一次，能升为${u.name}`, shoots: { dmg: t.dmg, every: t.every, r: t.r },
+    upgrades: [{ name: u.name, cost: u.cost, shoots: { dmg: u.dmg, pierce: asFlag(u.pierce) } }],
+    parts: [part('cyl', [1.35, 0.42], [0, 0.21, 0], '#705567'), solid(t, 1.15, 1.18, 0.97),
+      part('ball', [0.68], [0, 1.56, 0], '#ffdf82'), part('box', [0.35, 0.34, 1.18], [0, 1.55, 0], t.color, { role: 'aim', off: [0, 0, 0.45] })] }];
+  if (wall) builds.push({ id: 'barricade', name: wall.name, cost: wall.cost, hp: wall.hp, way: wall.way, blocks: 0.82,
+    about: wall.way === 'around' ? '让来敌绕路，不能封死通路' : '挡住来敌，能被咬坏',
+    parts: [part('box', [1.72, 0.68, 0.38], [0, 0.62, 0], wall.color),
+      ...[-0.62, 0, 0.62].map((x) => part('cone', [0.32, 1.5], [x, 0.75, 0], wall.color))] });
+  return { guard, lanes, free, builds };
+}
+function grow(g) {
+  return {
+    hero: { xp: [8, 20, 45, 85, 150, 260], per: { fight: { dmgMul: 'x1.1', hpMax: '+2' } }, share: 0.5 },
+    boons: [{ id: 'boost', name: g.boon, cost: g.boonCost, fight: { dmgMul: 'x1.2' }, max: 4 }],
+    points: { base: 1, held: 1 },
+    tree: [{ id: 'forge', name: g.towerName, cost: 2, about: `塔每击多 ${g.towerDmg} 点伤害`, builds: { turret: { shoots: { dmg: '+' + g.towerDmg } } } },
+      { id: 'heart', name: g.heroName, cost: 1, about: `生命上限多 ${g.heroHp} 点`, hero: { fight: { hpMax: '+' + g.heroHp } } }],
+  };
+}
+
+export function firstMap(data) {
+  layout(data, 'map');
+  const { terrain: t, guard: g, roads, partners, posts } = data;
+  const species = byName(partners, 'kind', 'partners');
+  const lane = byName(roads, 'road', 'roads');
+  const post = byName(posts, 'post', 'posts');
+  const onLand = (a, key) => {
+    if (a.some((v, i) => Math.abs(v) > t.size[i] / 2 - 1)) fail(key, `坐标 [${a}] 要在地图 ${t.size.join('×')} 内，离边缘至少 1 米`);
+    return a;
+  };
+  onLand(g.at, 'guard.at');
+  const features = t.hills.map((h) => ({ ...h, type: 'plateau', edge: 3 }));
+  const pieces = [{ kind: 'terrain', id: 'field', at: [0, 0, 0], size: t.size, cell: 1, base: 0, features }];
+  const lanes = roads.map((r) => {
+    const path = r.path.map((a) => onLand(a, r.name + '.path'));
+    if (dist(path[0], g.at) < 8) fail(r.name, '进攻起点离守点至少 8 米');
+    if (dist(path.at(-1), g.at) > 0.01) path.push(g.at);
+    for (let i = 1; i < path.length; i++) {
+      if (dist(path[i - 1], path[i]) < 0.01) fail(r.name + '.path', '相邻路点重复');
+      features.push({ type: 'road', from: path[i - 1], to: path[i], w: 3.6, edge: 1.5 });
+    }
+    const id = lane(r.name);
+    pieces.push({ kind: 'spawner', id: 'gate-' + id, name: r.name, lane: id, at: xyz(path[0]), ground: true });
+    return { id, name: r.name, path };
+  });
+  for (const [i, p] of posts.entries()) {
+    if (dist(p.at, g.at) < 3 || posts.slice(0, i).some((q) => dist(p.at, q.at) < 2)) fail('posts.' + p.name, '离守点至少 3 米，布防位之间至少 2 米');
+    pieces.push({ kind: 'post', id: post(p.name), name: p.name, at: xyz(onLand(p.at, p.name)), ground: true });
+  }
+  const kinds = {}; const bodies = {}; const foeKinds = {};
+  for (const [i, p] of partners.entries()) {
+    const type = species(p.name);
+    if (partners.slice(0, i).some((q) => dist(q.at, p.at) < 3)) fail('partners.' + p.name, '不同栖息地要分开至少 3 米');
+    pieces.push({ kind: 'foe', id: 'wild-' + type, type, at: xyz(onLand(p.at, p.name)), ground: true, pet: true, resting: i === 0, yaw: 180 });
+    bodies[type] = body(p);
+    foeKinds[type] = { name: p.name, base: 'dog', body: type, hp: p.foeHp, notice: 3, speed: 4, gnaw: 2, worth: p.worth,
+      plate: p.plate, dazed: 9, flies: p.move === 'fly', look: { color: p.color } };
+    kinds[type] = { home: p.home, element: p.element, hp: p.hp, speed: p.speed, skills: p.skills.map((s, i) => skill(s, i, p, partners)) };
+  }
+  const [x, z] = partners[0].at;
+  // Offset the camera from the pet. Straight behind it the hero hides it.
+  const side = x < g.at[0] ? -1 : 1;
+  const spawn = xyz(onLand([x + side * 1.05, z - 1.24], 'partners[0].at 出发点'));
+  const table = data.waves.map((w) => ({ budget: w.budget, kinds: w.kinds.map(species), from: w.from.map((n) => 'gate-' + lane(n)) }));
+  // Check the whole row, not only the mouth. The row widens every night.
+  const mouths = pieces.filter((p) => p.kind === 'spawner');
+  for (const f of fillTable(table, mouths, (id) => foeKinds[id], undefined, { more: 1 + (TRIAL_NIGHTS - 1) * data.harder.more })) {
+    onLand([f.at[0], f.at[2]], `waves 第 ${f.wave} 波 ${f.lane} 展开后越界，入口往中间移或分路进攻`);
+  }
+  return {
+    name: FIRST_LEVEL, title: data.title, camp: true, chat: 'model', keep: true, plays: ['td', 'pets'], modes: { start: 'body' },
+    about: `在${partners[0].home}捉${partners[0].name}，沿路布防，守住${g.name}。`,
+    spawn, spawnGround: true, spawnYaw: 0, killY: -20, views: { start: { at: spawn, name: partners[0].home, yaw: 0, ground: true } },
+    theme: { sky: t.sky, tint: t.tint, colors: { grass: t.grass, sand: t.grass, rock: t.rock, path: t.path } },
+    start: { gold: data.startGold }, items: [], bodies, foeKinds, pets: { ...data.pets, kinds }, pieces, line: structures(data, lanes),
+    waves: { at: g.at, r: 24, manual: true, gap: data.gap, gold: data.gold, name: g.name, flag: 'held:' + FIRST_LEVEL, table },
+    harder: { ...data.harder, notice: 0 }, grow: grow(data.growth), progression: ['pets', 'harder', 'upgrades', 'hero', 'boons', 'tree'],
+  };
+}

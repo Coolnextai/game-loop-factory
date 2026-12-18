@@ -10,6 +10,7 @@ import { classOf, sourcesOf, usedOf, neededOf, askedOf, WAYS } from '../../src/a
 import { resolveLevel, solveDungeon } from '../../src/act/dungeon.js';
 import { buildLevel } from '../../src/act/level.js';
 import { campaignNights } from '../../src/act/campaign.js';
+import { playsOf } from '../../src/act/plays.js';
 import { canStart } from './ideas.js';
 import { startMeta } from '../../src/act/world.js';
 import { MODS } from '../../src/act/mods/index.js';
@@ -152,6 +153,7 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     game: t ? `${entry.level}~${t.id}` : entry.level,
     play: playOf(entry),
     ...(entry.kind === 'game' && canStart(game.camp) ? { starter: true } : {}),
+    playNames: playsOf(withParts(game.camp)).map((p) => p.name),
     ...(game.camp.plays?.includes('td') ? { nights: campaignNights(entry.level, game) } : {}),
     img: null,
     wish: entry.wish || (t ? t.text : d?.fantasy || ''),

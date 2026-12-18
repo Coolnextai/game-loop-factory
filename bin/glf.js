@@ -18,6 +18,7 @@ const HELP = `glf — 玩法工坊（Game Loop Factory）
   act abilities [--save]                  量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）；--save 写进 src/act/abilities.json
   act check [--out 目录]                  改完白模后跑一遍：测试、能力表、打包、手机和桌面上的页面检查、姿势侧视图
   act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
+  act first "<一句话>" [--out 文件]       写一张塔防和捉宠新地图并试守十夜。用 --sample 代替愿望可离线试跑
   act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏（模型改四层：数值、机制、玩法、世界），改前用求解器验证能通关；要 DEEPSEEK_API_KEY
   act config [--level harbor] [--game 文件]   这一局能配什么、是什么意思、现在是多少，写成给 AI 读的说明（聊天改游戏的模型读的就是它）；--game 读 act remake --out 写出的改过的游戏
   act feel '<JSON>'                       把手感面板"复制数值"得到的 JSON 写成默认值
@@ -67,12 +68,34 @@ async function act(args) {
     process.exitCode = r.status ?? 1;
     return;
   }
-  if (sub === 'remake') {
+  if (sub === 'remake' || sub === 'first') {
     const text = args._[2];
-    if (!text) throw new Error('用法：glf act remake "<一句话>" [--level harbor] [--out 文件]');
+    const sample = sub === 'first' && args.sample === true;
+    if (sub === 'first') {
+      if (sample ? text : !text?.trim() || args.sample) throw new Error('只选一种用法。glf act first "<一句话>" 或 glf act first --sample，可以加 --out 作品.glf.json');
+      if (args.out) {
+        if (typeof args.out !== 'string') throw new Error('--out 后面要写新作品的文件名');
+        if (await fs.stat(args.out).catch((e) => { if (e.code !== 'ENOENT') throw e; })) throw new Error('输出文件已存在，请换一个文件名');
+        await fs.access(path.dirname(path.resolve(args.out)), fs.constants.W_OK);
+      }
+    }
+    if (sub === 'remake' && !text) throw new Error('用法：glf act remake "<一句话>" [--level harbor] [--out 文件]');
     const key = process.env.DEEPSEEK_API_KEY;
-    if (!key) throw new Error('要先设环境变量 DEEPSEEK_API_KEY（key 不写进任何文件）');
+    if (!sample && !key) throw new Error('请先在环境中配置调用密钥。离线体验运行 glf act first --sample');
     const R = (await import('@dimforge/rapier3d-compat')).default; await R.init();
+    if (sub === 'first') {
+      const { makeFirst } = await import('../src/act/first.js');
+      const { workFile } = await import('../platform/src/works.js');
+      const r = await makeFirst(R, { text, key, sample, onStep: (s) => process.stderr.write(s + '\n') });
+      if (r.game && args.out) {
+        const file = workFile({ name: r.game.camp.title, id: r.game.camp.name }, r.game);
+        if (file.why) throw new Error(file.why);
+        await fs.writeFile(path.resolve(args.out), file.body, { flag: 'wx' });
+      }
+      process.stdout.write(JSON.stringify({ title: r.game?.camp.title, said: r.said, partial: r.partial, cannot: r.cannot, why: r.why, ...r.report }) + '\n');
+      process.exitCode = r.why ? 1 : 0;
+      return;
+    }
     const { gameOf, remake, ask } = await import('../src/act/remake.js');
     const dir = new URL('../src/act/levels/', import.meta.url);
     const name = args.level || 'harbor';

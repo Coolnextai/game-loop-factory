@@ -603,7 +603,52 @@ details.fold > summary small { color: var(--muted); font-size: 12.5px; }
 .sidepick button svg { width: 15px; height: 15px; }
 .sidepick button[aria-selected='true'] { background: var(--soft); color: var(--violet); font-weight: 650; }
 .sidepick .dot { font-style: normal; font-size: 11px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
-.under { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.under { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.under[hidden] { display: none; }
+.make.narrow[data-side="play"] .viewport { flex: 1; height: auto; }
+.make.narrow[data-side="play"] .sidepick { margin-bottom: max(8px, env(safe-area-inset-bottom)); }
+.make.narrow .sidepick button { min-width: 0; white-space: nowrap; }
+.make.narrow .sidepick button:last-child { flex: 1.45; }
+/* A narrow phone starts in the running game. Parts and chat keep a live
+   landscape preview, without losing progress, the selected post or a draft. */
+@media (pointer: coarse) {
+  .make.narrow .playframe { container: game / size; overflow: hidden; }
+  .make.narrow .playframe iframe.game {
+    position: absolute; inset: 0; width: calc(100% / var(--scale, 1)); height: calc(100% / var(--scale, 1));
+    transform: scale(var(--scale, 1)); transform-origin: top left;
+  }
+  @container game (orientation: portrait) and (max-height: 540px) {
+    .playframe iframe.game { --scale: 0.85; }
+  }
+  @container game (max-height: 450px) and (max-width: 600px) {
+    .playframe iframe.game { --scale: 0.7; }
+  }
+  @container game (max-height: 350px) and (max-width: 600px) {
+    .make.narrow:not([data-side="play"]) iframe.game { --scale: 0.5; }
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+  .shell.narrow:has(.make) { --bar: 44px; }
+  .make.narrow { display: grid; grid-template-columns: minmax(0, 1fr) min(43%, 342px); grid-template-rows: auto minmax(0, 1fr); }
+  .make.narrow .viewport { grid-row: 1 / -1; height: auto; }
+  .make.narrow .sidepick { margin: 4px; }
+  .make.narrow .sidepick svg { display: none; }
+  .make.narrow[data-side="play"] { grid-template-columns: minmax(0, 1fr) 136px; grid-template-rows: auto 1fr auto; background: #161826; }
+  .make.narrow[data-side="play"] .viewport { display: contents; }
+  .make.narrow[data-side="play"] .playframe { grid-column: 1; grid-row: 1 / -1; }
+  .make.narrow[data-side="play"] :is(.vphead, .vpfoot) { height: auto; flex-wrap: wrap; gap: 5px; padding: 5px; justify-content: center; }
+  .make.narrow[data-side="play"] .vphead :is(.grow, b, .muted, .from span) { display: none; }
+  .make.narrow[data-side="play"] .from select { max-width: 120px; }
+  .make.narrow[data-side="play"] .attach-scene { margin: 0; flex-wrap: wrap; justify-content: center; }
+  .make.narrow[data-side="play"] .attach-scene button { padding-inline: 5px; }
+  .make.narrow[data-side="play"] .sidepick { flex-direction: column; align-items: stretch; background: white; }
+  .make.narrow[data-side="play"] .sidepick button { flex: none; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 355px) {
+  .make.narrow[data-side="play"] .vpfoot .ok { display: none; }
+  .make.narrow[data-side="play"] .sidepick button { height: 32px; }
+}
+@media (max-width: 365px) { .make.narrow .sidepick svg { display: none; } }
 .under > .partspanel { flex: 1; border-left: 0; }
 .under > .partspanel .pphead { display: none; }
 .under > .partspanel .pplist { padding-top: 4px; }
@@ -738,7 +783,7 @@ pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; 
   .vpfoot:has(.attach-scene) { gap: 6px; padding-inline: 7px; }
 }
 
-/* First game: free-form creation and three instant, editable samples. */
+/* First game: a new map or an edited starting point. */
 .start.first { grid-template-columns: 1fr; }
 .start.first .startmain { width: 100%; max-width: 1140px; margin: 0 auto; }
 .firstgame { display: grid; grid-template-columns: 1.18fr 1fr; gap: 30px; margin: 36px 0 12px; align-items: start; }
@@ -755,6 +800,9 @@ pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; 
 .firstactions .btn.primary { margin-left: auto; }
 .locations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .locations button { text-align: left; overflow: hidden; border: 1px solid var(--edge); border-radius: 10px; }
+.locations.paths button { padding: 3px 1px; }
+.locations.paths small { line-height: 1.55; }
+.firstgame .wishbrief { overflow-wrap: anywhere; max-height: 9em; overflow-y: auto; background: var(--soft); border-radius: 10px; padding: 10px 14px; }
 .locations button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--violet); color: var(--violet); background: var(--soft); }
 .locations img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; display: block; }
 .locations b { font-size: 14px; display: block; padding: 8px 10px 2px; }
@@ -767,7 +815,6 @@ pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; 
 .starter svg { grid-area: 1/2/3/3; width: 20px; color: var(--violet); align-self: center; }
 @media (max-width: 760px) {
   .firstgame { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 18px; }
-  .wishintro { display: none; }
   .seeideas { display: flex; align-items: center; gap: 5px; color: var(--violet); min-height: 36px; }
   .wishbox { padding: 16px; }
   .wishbox input { font-size: 16px; }

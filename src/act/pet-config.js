@@ -32,7 +32,7 @@ export const PET_COMPONENTS = [
         set(e, v) { if (!v) delete e.obj.slow; else e.obj.slow = { by: (100 - v) / 100, secs: e.now.slow?.secs || 2 }; } },
       { k: 'seconds', name: '减速时间', type: 'number', min: 0.1, max: 60, step: 0.1, unit: ' 秒',
         if: (e) => !!e.now.slow, get: (e) => e.now.slow.secs, set(e, v) { e.obj.slow.secs = v; } },
-      { k: 'pierce', name: '穿甲', type: 'choice', options: [{ id: 'yes', name: '穿甲' }, { id: 'no', name: '普通' }],
+      { k: 'pierce', name: '穿甲', type: 'choice', options: [{ id: 'yes', name: '穿甲', value: true }, { id: 'no', name: '普通', value: false }],
         get: (e) => e.now.pierce ? 'yes' : 'no', set(e, v) { e.obj.pierce = v === 'yes'; } },
       { k: 'color', name: '招式特效', type: 'color', get: (e) => e.now.color || '#7ceaff' },
     ] },

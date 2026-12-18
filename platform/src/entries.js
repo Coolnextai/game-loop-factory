@@ -4,6 +4,10 @@
 // tag: the pill beside its name. The pirate island is a game here like any other: the sample, the probe the base
 // is measured by (CLAUDE.md §1), not what the platform is about.
 import { TRIES } from '../../src/act/tries.js';
+import { FIRST_LEVEL } from '../../src/act/first-example.js';
+
+// No bundled level behind this entry. Only a saved work can open it.
+export const ORIGINAL = { id: FIRST_LEVEL, level: FIRST_LEVEL, name: '自创关卡', kind: 'game', tag: '塔防 × 捉宠', t: null };
 
 export const ENTRIES = [
   { id: 'ranch', name: '山谷牧场', level: 'ranch', kind: 'game', tag: '只写数据', t: null },
@@ -15,6 +19,6 @@ export const ENTRIES = [
   ...TRIES.map((t) => ({ id: t.id, name: t.name, level: t.level, kind: 'try', tag: t.changes ? '一句话加的' : t.level === 'harbor' ? '海盗岛里的' : '单独的图', t })),
   { id: 'base', name: '动作底座', level: 'gym', kind: 'base', tag: '底座', t: null },
 ];
-export const entryOf = (id) => ENTRIES.find((e) => e.id === id) || null;
+export const entryOf = (id) => id === ORIGINAL.id ? ORIGINAL : ENTRIES.find((e) => e.id === id) || null;
 /** The game page that opens a project. */
 export const playOf = (e) => (e.t ? `act/?level=${e.level}&try=${e.t.id}` : e.id === 'base' ? 'act/' : `act/?level=${e.level}`);

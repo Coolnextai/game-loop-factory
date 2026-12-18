@@ -3,12 +3,18 @@ import { published } from '../../src/act/release.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Play } from 'lucide-react';
 import { IDEAS } from './ideas.js';
+import { ORIGINAL } from './entries.js';
+import { FIRST_EXAMPLE, FIRST_WISH } from '../../src/act/first-example.js';
 import { firstGame, keepFirst, keyStore } from './useChat.js';
 import { buildId } from './WorkDialog.jsx';
 
-export function FirstGame({ games, open }) {
+const sample = { base: ORIGINAL.id, name: FIRST_EXAMPLE.title, text: FIRST_WISH };
+
+export function FirstGame({ games, open, first }) {
   const maps = games.filter((g) => g.starter);
-  const [base, choose] = useState(maps[0]?.id);
+  const [place, choose] = useState(maps[0]?.id);
+  const [original, fromScratch] = useState(!!first);
+  const base = original ? ORIGINAL.id : place;
   const [text, write] = useState('');
   const [name, rename] = useState('');
   const [key, enter] = useState('');
@@ -16,10 +22,11 @@ export function FirstGame({ games, open }) {
   const [error, warn] = useState('');
   const [draft, show] = useState(null);
   const here = useRef(true);
+  const pending = useRef(null);
   const list = useRef(null);
-  const ideas = IDEAS.filter((idea) => maps.some((g) => g.id === idea.base))
+  const ideas = [...IDEAS.filter((idea) => maps.some((g) => g.id === idea.base)), sample]
     .sort((a, b) => Number(b.base === base) - Number(a.base === base));
-  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  useEffect(() => { here.current = true; return () => { here.current = false; pending.current?.abort(); }; }, []);
   const save = (title, wish, result, build) => {
     const w = keepFirst(title, wish, result, build);
     if (w.why) { warn(w.why); return; }
@@ -37,20 +44,31 @@ export function FirstGame({ games, open }) {
     }
     warn(''); show(null);
     say(idea ? '正在搭第一版…' : '正在读你的想法…');
-    const [r, build] = await Promise.all([firstGame(idea?.base || base, wish, idea?.name, say), buildId()]);
+    const project = idea?.base || base;
+    const job = project === ORIGINAL.id ? new AbortController() : null;
+    pending.current = job;
+    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, say, job?.signal), buildId()]);
     if (!here.current) return;
+    pending.current = null;
     say('');
+    if (r.cancelled || job?.signal.aborted) {
+      warn(idea ? '已停止试跑，没有保存作品。' : '已停止，没有保存作品。已发出的在线请求仍可能收费。');
+      return;
+    }
     if (r.why) { warn([r.why, ...(r.cannot || [])].join('，')); return; }
     if (idea) { save(idea.name, wish, r, build); return; }
-    rename(wish.slice(0, 18)); show({ wish, r, build });
+    rename(r.report ? r.game.camp.title : wish.slice(0, 18)); show({ wish, r, build });
   };
   return (
     <div className="firstgame">
       <div className="wishbox">
         {draft ? <>
           <h2>第一版会这样玩</h2>
+          {draft.r.report && <p className="wishbrief">你想做的游戏 · {draft.wish}</p>}
           {draft.r.said.map((s, i) => <p key={i}>{s}</p>)}
+          {draft.r.partial?.map((s, i) => <p className="gap" key={i}>做了一部分 · {s}</p>)}
           {draft.r.cannot.map((s, i) => <p className="gap" key={i}>还做不出来 · {s}</p>)}
+          {draft.r.report && <small>一种布防方案已守过十夜 · 生成和试跑用时 {(draft.r.report.ms / 1000).toFixed(1)} 秒 · 调用 {draft.r.calls} 次</small>}
           <label>作品名称<input value={name} maxLength={36} onChange={(e) => rename(e.target.value)} /></label>
           <div className="firstactions">
             <button type="button" className="btn" onClick={() => { show(null); warn(''); }}>改一改想法</button>
@@ -58,25 +76,33 @@ export function FirstGame({ games, open }) {
           </div>
         </> : <form onSubmit={(e) => { e.preventDefault(); start(); }}>
           <h2>你想做什么游戏？</h2>
-          <p>先选一个起点，再说说想怎么改。<span className="wishintro">可以带着伙伴守城，也可以只去野外捉宠。</span>
+          <p>选一个起点，写下你想玩的那一刻。
             <button type="button" className="seeideas" onClick={() => list.current?.scrollIntoView({ block: 'start' })}>
               没想好？试个现成点子，无需密钥<ArrowDown size={15} />
             </button>
           </p>
-          <div className="locations">{maps.map((g) => (
+          <div className="locations paths">
+            <button type="button" aria-label="从头做一关" aria-pressed={original} disabled={!!step} onClick={() => { fromScratch(true); warn(''); }}>
+              <b>从头做一关</b><small>塔防 × 捉宠</small>
+            </button>
+            <button type="button" aria-label="从示例改" aria-pressed={!original} disabled={!!step} onClick={() => { fromScratch(false); warn(''); }}>
+              <b>从示例改</b><small>选一张现成的地图</small>
+            </button>
+          </div>
+          {original ? <p>想守住什么？敌人从哪来？你想捉一只会什么招式的伙伴？说个大概就行。</p> : <div className="locations">{maps.map((g) => (
             <button type="button" key={g.id} aria-label={g.name} aria-pressed={g.id === base} disabled={!!step} onClick={() => choose(g.id)}>
               {g.img && <img alt="" src={published(g.img)} />}<b>{g.name}</b><small>{g.tag}</small>
             </button>
-          ))}</div>
+          ))}</div>}
           <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}
             placeholder={ideas.find((idea) => idea.base === base)?.text} />
           {(!keyStore.get() || !!error || key) && <label>{keyStore.get() ? '更换调用密钥' : '调用密钥'} · 保存在这台设备上<input type="password" autoComplete="off" value={key} onChange={(e) => enter(e.target.value)} /></label>}
           <div className="firstactions">
-            <small>在线生成可能产生费用，确认后才存成作品</small>
+            <small>在线生成可能收费，最多调用 3 次。确认后保存。</small>
             <button type="submit" className="btn primary" disabled={!!step || !text.trim() || !base}>做第一版<ArrowRight /></button>
           </div>
         </form>}
-        {step && <p role="status">{step}</p>}
+        {step && <p role="status">{step} {pending.current && <button type="button" className="link" onClick={() => pending.current?.abort()}>停止</button>}</p>}
         {error && <p className="gap" role="alert">{error}</p>}
       </div>
       <div className="starter" ref={list}>

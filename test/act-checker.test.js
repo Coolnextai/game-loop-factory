@@ -1,13 +1,29 @@
 // A worker can receive messages before the top-level await in its imported modules completes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checker } from '../platform/src/checker.js';
+import { checker, checkOnce } from '../platform/src/checker.js';
 
 const fake = () => ({
   sent: [],
   postMessage(msg) { this.sent.push(msg); },
   receive(data) { this.onmessage({ data }); },
   terminate() { this.stopped = true; },
+});
+
+test('a first-map trial owns its worker, releases it on exit or success and ignores late results', async () => {
+  const idle = fake(); const controller = new AbortController();
+  const before = checkOnce(() => idle, { type: 'first' }, null, controller.signal);
+  controller.abort(); idle.receive({ ready: true });
+  assert.deepEqual(await before, { cancelled: true });
+  assert.ok(idle.stopped); assert.equal(idle.sent.length, 0);
+  const sim = fake(); const other = new AbortController();
+  const during = checkOnce(() => sim, { type: 'first' }, () => other.abort(), other.signal);
+  sim.receive({ ready: true }); sim.receive({ id: 1, step: '第一夜' }); sim.receive({ id: 1, done: 'too late' });
+  assert.deepEqual(await during, { cancelled: true });
+  assert.ok(sim.stopped);
+  const good = fake(); const result = checkOnce(() => good, { type: 'first' });
+  good.receive({ ready: true }); good.receive({ id: 1, done: 'map' });
+  assert.equal(await result, 'map'); assert.ok(good.stopped);
 });
 
 test('studio waits for the listener, dispatches each queued request once and routes concurrent answers by id', async () => {

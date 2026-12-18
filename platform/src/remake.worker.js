@@ -24,7 +24,9 @@ import { editKey } from '../../src/act/edit.js';
 import { parseWork } from './works.js';
 import { configOf, aiContext } from '../../src/act/config.js';
 import { projectOf, triedGame } from './project.js';
-import { entryOf } from './entries.js';
+import { entryOf, ORIGINAL } from './entries.js';
+import { FIRST_EXAMPLE, FIRST_WISH } from '../../src/act/first-example.js';
+import { makeFirst } from '../../src/act/first.js';
 
 const load = async (n) => {
   const r = await fetch(published(`act/levels/${n}.json`));
@@ -57,6 +59,16 @@ async function run(m, step) {
   }
   const entry = entryOf(m.project);
   if (!entry) throw new Error(`没有这个项目：${m.project}`);
+  if (entry === ORIGINAL && m.type === 'first') {
+    const sample = m.idea === FIRST_EXAMPLE.title && m.text === FIRST_WISH;
+    if (m.idea && !sample) return { why: '这份点子已更新，请刷新后再试。' };
+    const r = await makeFirst(R, { text: m.text, key: m.key, sample, onStep: step });
+    if (r.why) return r;
+    step('正在准备试玩…');
+    const project = await projectOf(entry, r.game, { R, designs, load, added: r.added, said: r.said, solve: { run: r.solved } });
+    return { game: r.game, said: r.said, partial: r.partial, cannot: r.cannot, calls: r.calls, project, report: r.report };
+  }
+  if (entry === ORIGINAL && !m.edits?.game) return { why: '找不到这版作品的底稿，请重新导入作品文件。' };
   const as = m.slot || (entry.t ? `${entry.level}~${entry.t.id}` : entry.level);
   const base = m.edits?.game ? await gameOf(entry.level, load, m.edits.game) : (await startGame(entry)).game;
   if (m.type === 'snapshot') return { game: base };

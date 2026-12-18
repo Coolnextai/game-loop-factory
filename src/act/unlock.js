@@ -70,6 +70,11 @@ export function tideReach(R, level, starts, phys) {
 export function reachMap(R, level, starts, { phys = null, ...over } = {}) {
   const N = { ...REACH, ...over };
   const ph = phys || createPhysics(R, level);
+  try { return flood(ph, level, starts, N); }
+  finally { if (!phys) ph.world.free(); }
+}
+
+function flood(ph, level, starts, N) {
   const minN = Math.cos(N.slope * Math.PI / 180);
   const nodes = new Map(); // "ix,iz" -> [feet y...]
   const key = (ix, iz) => `${ix},${iz}`;
@@ -185,7 +190,13 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
   return all;
 }
 
-function solveMap(R, levels, { start, cycle, goals, rounds }) {
+function solveMap(R, levels, options) {
+  const builtCache = new Map();
+  try { return solveCached(R, levels, options, builtCache); }
+  finally { for (const { phys } of builtCache.values()) phys.world.free(); }
+}
+
+function solveCached(R, levels, { start, cycle, goals, rounds }, builtCache) {
   const camp = levels[start];
   const specOf = (id) => withParts(id === start ? camp : withGame(levels[id], camp)); // without what the game turned off (parts.js)
   const meta = startMeta(camp);
@@ -223,7 +234,7 @@ function solveMap(R, levels, { start, cycle, goals, rounds }) {
   const named = new Set([...quests.values()].map((q) => q.goal?.count).filter((c) => c?.startsWith('foe-down:')).map((c) => c.slice(9)));
   const qState = (id) => state.quests[id]?.state || 'offered';
   const setQ = (id, s) => { state.quests[id] = { ...(state.quests[id] || {}), state: s }; };
-  const builtCache = new Map(); const floodCache = new Map();
+  const floodCache = new Map();
   const build = (lv, phase) => {
     const sig = `${lv}|${phase}|${JSON.stringify(state.flags)}|${JSON.stringify(state.stats)}`;
     if (!builtCache.has(sig)) {

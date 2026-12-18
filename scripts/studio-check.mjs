@@ -1,12 +1,14 @@
 // A real browser, worker, game and storage. Only the remote answer is supplied locally. No paid network calls.
 // node scripts/platform-build.mjs /tmp/glf-site --serve 4600
 // node scripts/studio-check.mjs http://127.0.0.1:4600/ [directory for screenshots]
+// Add --first after the directory to exercise creating a new map through the same browser harness.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { API } from '../src/act/remake.js';
+import { checkFirst } from './first-check.mjs';
 
 const { chromium, devices } = await import('playwright').catch(() =>
   createRequire(import.meta.url)(path.join(execSync('npm root -g').toString().trim(), 'playwright')));
@@ -67,6 +69,11 @@ try {
       await click(btn('发送'));
     };
     try {
+      if (process.argv.includes('--first')) {
+        await checkFirst({ browser, p, phone, device, url, shots, errors, prompts, replies, token, click, btn, item, talk, ready, read, slot, send });
+        assert.deepEqual(errors, []);
+        continue;
+      }
       const start = Date.now();
       await p.goto(new URL('?p=oasis', url).href);
       await ready();
@@ -142,6 +149,7 @@ try {
       assert.deepEqual((await read(copy)).game, savedAgain.game);
       assert.deepEqual(await read(own), savedAgain);
       await shots(p, device + '-work');
+      if (phone) await click(p.getByRole('tab', { name: '部件' }));
       await click(p.locator('.pchead').filter({ hasText: '视角' }).filter({ has: p.locator('.pcname b', { hasText: /^视角$/ }) }));
       const startDraft = Date.now();
       await click(p.getByRole('radio', { name: '第一人称' }));
@@ -172,6 +180,8 @@ try {
       await click(btn('点位置'));
       const overlay = btn('在画面标记');
       const box = await overlay.boundingBox();
+      const expected = await p.locator('iframe.game').evaluate((el) => el.contentWindow.workshop.capture(el.clientWidth * 0.61, el.clientHeight * 0.63)?.point);
+      assert.ok(expected, 'the test tap should hit the terrain');
       await overlay[phone ? 'tap' : 'click']({ position: { x: box.width * .61, y: box.height * .63 } });
       await note.waitFor({ timeout: 5000 });
       assert.match(await note.innerText(), /标记/);
@@ -185,6 +195,7 @@ try {
       await ready();
       const marked = (await read(copy)).history.at(-1).changes[0];
       assert.equal(marked.level, 'oasis2');
+      assert.ok(Math.hypot(marked.at[0] - expected[0], marked.at[2] - expected[2]) < 0.6, 'tap maps to the same ground in the scaled preview');
       const at = await p.evaluate(() => document.querySelector('iframe.game').contentWindow.__act.level.foes.find((f) => f.id.startsWith('add-scorpion')).at);
       assert.ok(Math.hypot(at[0] - marked.at[0], at[2] - marked.at[2]) <= 6);
       assert.equal(await trial.inputValue(), '4');

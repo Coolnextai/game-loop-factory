@@ -391,7 +391,8 @@ export async function ask(key, messages, { fetchImpl = globalThis.fetch, model =
     // a claude.ai page may not reach other sites at all: say where it does work
     throw new Error('连不上模型。claude.ai 上的页面不让连外网，要在 GitHub 上的平台页面（合并到 main 以后）或命令行 glf act remake 里改');
   }
-  if (!r.ok) throw new Error(`模型返回 ${r.status}：${(await r.text()).slice(0, 160)}`);
+  // A provider's error body can echo private request data. Don't put it on screen or in a trial report.
+  if (!r.ok) throw new Error(`模型返回 ${r.status}，${[401, 403].includes(r.status) ? '请检查调用密钥和权限' : r.status === 429 ? '请稍后再试' : '请检查服务状态'}`);
   const j = await r.json();
   return JSON.parse(j.choices[0].message.content);
 }

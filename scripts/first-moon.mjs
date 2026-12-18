@@ -1,0 +1,30 @@
+// Independent response shared by the Node and browser checks. No catalogue imports.
+export const wish = '在蓝色的月光草原守一粒星种。南面一条山路，只能定点建塔。想捉会飞的薄荷蝶，用一大片花粉减速石球，最好再下点雨，让夜色慢慢变亮。';
+export const moon = {
+  title: '月草星种',
+  terrain: { size: [38, 46], sky: '#172d58', tint: '#c8f2ff', grass: '#387b8e', path: '#85d7de', rock: '#564c89',
+    hills: [{ at: [-11, -6], size: [11, 16], h: 5 }, { at: [14, 5], size: [7, 20], h: 3 }] },
+  guard: { name: '星种', at: [-3, 14], hp: 52, shape: 'ball', color: '#a2ffbd' },
+  roads: [{ name: '南山路', path: [[1, -15], [5, 4]] }],
+  posts: [{ name: '山脚', at: [1, -3] }, { name: '花丛', at: [7, 5] }, { name: '塔下', at: [-3, 8] }],
+  free: false, startGold: 85,
+  tower: { name: '月棱', shape: 'cone', color: '#c0a3f3', cost: 28, hp: 8, dmg: 4, every: 1, r: 9,
+    upgrade: { name: '花月镜', cost: 16, dmg: 7, pierce: false } },
+  partners: [
+    { name: '薄荷蝶', move: 'fly', shape: 'ball', color: '#467aff', accent: '#7cfff1', at: [2, 10], home: '星种旁', element: '风',
+      hp: 18, speed: 7, foeHp: 4, worth: 3, plate: 0,
+      skills: [{ name: '小风', dmg: 1, every: 0.5, r: 7, color: '#edfbff' },
+        { name: '花粉', cost: 24, dmg: 5, every: 1, r: 10, beats: '岩', color: '#aaffbb', splash: 5, slow: 60, seconds: 2.5 }] },
+    { name: '石球', move: 'roll', shape: 'cyl', color: '#9e94cc', accent: '#fff4b3', at: [12, -12], home: '西南平地', element: '岩',
+      hp: 38, speed: 3, foeHp: 6, worth: 11, plate: 1,
+      skills: [{ name: '砂尘', dmg: 1, every: 1.5, r: 4, color: '#ffa351' },
+        { name: '陨星', cost: 40, dmg: 15, every: 1.5, r: 8, color: '#d47fc6', pierce: true }] },
+  ],
+  pets: { cost: 15, gift: 15, xpStep: 3, power: 0.2, advantage: 3, rest: 5 },
+  waves: [{ budget: 3, kinds: ['石球'], from: ['南山路'] }, { budget: 5, kinds: ['石球'], from: ['南山路'] },
+    { budget: 7, kinds: ['薄荷蝶', '石球'], from: ['南山路'] }],
+  gap: 2, gold: 41, harder: { hp: 0.22, dmg: 0.08, more: 0.09, carry: 0.7 },
+  growth: { heroHp: 6, towerDmg: 1, heroName: '星之力', towerName: '凝光', boon: '月轮', boonCost: 16 },
+  partial: ['有蓝色夜空，天色还不会逐渐变亮。'],
+  cannot: ['暂时没有降雨。'],
+};

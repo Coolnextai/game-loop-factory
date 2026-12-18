@@ -12,7 +12,7 @@ export function intentContext(edits, scene = '') {
   const want = words[0];
   const recent = records.slice(-5);
   const choices = words.filter((h) => h !== want && !recent.includes(h) && constraint.test(h.text));
-  const missing = records.filter((h) => h.said?.some((s) => s.startsWith('还做不出来'))).slice(-3);
+  const missing = records.filter((h) => h.said?.some((s) => /^(还做不出来|做了一部分)/.test(s))).slice(-3);
   const record = (h) => ({ 愿望: short(h.text, 300), 实际记录: short(h.said?.join('，'), 380) });
   const data = {
     创作者保留的方向: edits?.brief || undefined,

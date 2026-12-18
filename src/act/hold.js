@@ -47,6 +47,16 @@ export function defender(sc, plan = [], { fight = false } = {}) {
 /** A night played headless with a defence: held, or lost and in which wave (see the top). */
 export function proveHold(R, spec, { phase, at, meta, plan = [], fight = false, secs = HOLD.secs } = {}) {
   const sc = makeScene(R, spec, { combat: true, ...(phase ? { phase } : {}), ...(at ? { at } : {}), ...(meta ? { meta } : {}) });
+  try { return fightWave(sc, plan, fight, secs); }
+  finally { release(sc); }
+}
+
+function release(sc) {
+  try { sc.cb.nav.dispose(); }
+  finally { sc.phys.world.free(); }
+}
+
+function fightWave(sc, plan, fight, secs) {
   const L = sc.mods.find((m) => m.id === 'line'); const W = sc.mods.find((m) => m.id === 'waves');
   if (!L || !W) throw new Error('要有守的东西（line）和波次（waves）才能证明守不守得住');
   const input = defender(sc, plan, { fight });
@@ -98,6 +108,11 @@ export function putStrength(things) {
 function playNight(R, spec, meta, strategy, night, secs) {
   // A failed try must not donate items or upgrades to the next try through a shared bag.
   const sc = makeScene(R, spec, { combat: true, ...(meta ? { meta: structuredClone(meta) } : {}) });
+  try { return fightNight(sc, spec, strategy, night, secs); }
+  finally { release(sc); }
+}
+
+function fightNight(sc, spec, strategy, night, secs) {
   const L = sc.mods.find((m) => m.id === 'line'); const W = sc.mods.find((m) => m.id === 'waves'); const G = sc.mods.find((m) => m.id === 'grow');
   const purse = () => sc.world.state.wallet.gold;
   const enemy = enemyStrength(sc.cb.foes.filter((f) => String(f.wake || '').startsWith('wave-')));
@@ -150,7 +165,7 @@ function playNight(R, spec, meta, strategy, night, secs) {
 }
 
 /** Night after night with a way of playing (see above): a row a night, until one is lost tries times running. */
-export function proveNights(R, spec, { levels = {}, nights = 10, strategy = {}, secs = 480, tries = 2 } = {}) {
+export function proveNights(R, spec, { levels = {}, nights = 10, strategy = {}, secs = 480, tries = 2, onNight } = {}) {
   const rows = []; let meta = null; let at = spec;
   for (let n = 1; n <= nights; n++) {
     if (meta && at.grow?.tree) { meta = structuredClone(meta); for (const id of strategy.tree || []) buyNode(at.grow, meta.stats, id); }
@@ -158,6 +173,7 @@ export function proveNights(R, spec, { levels = {}, nights = 10, strategy = {}, 
     while (k < tries) { k++; r = playNight(R, at, meta, strategy, n, secs); if (r.held) break; }
     rows.push({ night: n, map: at.name, held: r.held, tries: k, ...(r.held ? {} : { wave: r.wave, left: r.left }), enemy: r.enemy, ours: r.ours, hero: r.hero, gold: r.gold, put: r.put, points: r.meta.stats?.points || 0, tree: [...(r.meta.stats?.tree || [])],
       guard: r.guard, ...(r.pets ? { pets: r.pets } : {}), ...(r.remaining ? { timedOut: true, remaining: r.remaining } : {}) });
+    onNight?.(rows.at(-1));
     if (!r.held) break;
     const map = nextMapOf(at.grow, n);
     const to = map ? levels[map.to] : null;

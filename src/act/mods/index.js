@@ -80,5 +80,6 @@ export function createMods(ctx) {
   list.react = react;
   for (const m of list) m.join?.(list); // a module that works with another (mods/grow.js calls the waves early) is handed the scene's
   ctx.world?.provide?.({ blast: (o) => !!react.bomb(o) }); // a consumable's { blast } (rules.js)
+  ctx.combat?.syncPoses?.(); // modules may reserve companions at spawn, or bring them back from a save
   return list;
 }

@@ -302,6 +302,9 @@ export function setValue(ctx, ch) {
   const f = c.fields.find((x) => x.k === ch.k); if (!f) return { why: `${c.name}没有「${ch.k}」这一项` };
   if (!shown(f, e, ctx)) return { why: `${e.name}没有${f.name}可改` };
   let v = f.type === 'text' ? String(ch.v ?? '').trim() : ch.v;
+  // Either the menu id or its declared data value can be used in a change.
+  // Never coerce arbitrary strings to booleans (in particular, "no").
+  if (f.type === 'choice') v = f.options.find((o) => Object.hasOwn(o, 'value') && o.value === v)?.id ?? v;
   if (f.type === 'boxes' && Array.isArray(v)) v = v.map((b) => ({ size: b.size.map(Number), at: b.at.map(Number), color: String(b.color) }));
   const bad = wrong(f, v, ctx); if (bad) return { why: `${e.name}：${bad}` };
   let old = valueOf(f, e, ctx); let what = f.name;

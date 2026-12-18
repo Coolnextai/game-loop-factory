@@ -38,11 +38,28 @@ export function checker(start, startupMs = 60000) {
       };
     } catch (err) { fail(w, err); }
   }
-  return (msg, onStep = () => {}) => new Promise((resolve) => {
+  const call = (msg, onStep = () => {}) => new Promise((resolve) => {
     const id = ++seq;
     const job = { resolve, onStep, message: { id, ...msg } };
     waiting.set(id, job);
     if (!instance) open();
     else if (instance.ready) send(instance, job);
   });
+  call.close = () => { if (instance) fail(instance, { message: '已停止' }); };
+  return call;
+}
+
+// A generation may run three separate ten-night trials. Give it its own
+// worker so leaving the page can stop a trial without cancelling an edit.
+export async function checkOnce(start, msg, onStep, signal) {
+  if (signal?.aborted) return { cancelled: true };
+  const run = checker(start);
+  signal?.addEventListener('abort', run.close, { once: true });
+  try {
+    const result = await run(msg, onStep);
+    return signal?.aborted ? { cancelled: true } : result;
+  } finally {
+    signal?.removeEventListener('abort', run.close);
+    run.close();
+  }
 }
