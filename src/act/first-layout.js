@@ -7,7 +7,9 @@ import { fillTable } from './spawns.js';
 import { FIRST_LEVEL } from './first-example.js';
 
 export const TRIAL_NIGHTS = 10;
-const fail = (key, why) => { throw new Error(`${key} ${why}`); };
+export const EAST_NORTH = 'east-north';
+class LayoutError extends Error {}
+const fail = (key, why) => { throw new LayoutError(`${key} ${why}`); };
 const rule = (test, why) => (value, key) => { if (!test(value)) fail(key, why); };
 const num = (min, max, int = false) => rule((v) => (int ? Number.isSafeInteger(v) : Number.isFinite(v)) && v >= min && v <= max,
   `要写 ${min} 到 ${max} 的${int ? '整数' : '数'}`);
@@ -16,17 +18,35 @@ const name = words(24);
 const color = rule((v) => typeof v === 'string' && /^#[\da-f]{6}$/i.test(v), '用 # 加六位色值');
 const flag = rule((v) => typeof v === 'boolean', '写 true 或 false');
 const oneOf = (...names) => rule((v) => names.includes(v), '可用 ' + names.join('、'));
+// A retry should be able to fix related mistakes together, e.g. a group
+// at the wrong depth and three habitats missing their coordinates.
+function validateEach(entries, validate) {
+  const problems = [];
+  for (const entry of entries) {
+    try { validate(entry); } catch (e) {
+      if (!(e instanceof LayoutError)) throw e;
+      problems.push(e.message);
+      if (problems.length >= 6) break;
+    }
+  }
+  if (problems.length) throw new LayoutError(problems.join('；').slice(0, 460));
+}
 const list = (min, max, item) => (xs, key) => {
   if (!Array.isArray(xs) || xs.length < min || xs.length > max) fail(key, `要写 ${min} 到 ${max} 项`);
-  xs.forEach((v, i) => item(v, key + '[' + i + ']'));
+  validateEach(xs.keys(), (i) => item(xs[i], key + '[' + i + ']'));
 };
-const record = (required, optional = {}) => (data, where) => {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) fail(where, '要写对象');
-  for (const k of Object.keys(data)) if (!Object.hasOwn(required, k) && !Object.hasOwn(optional, k)) fail(where + '.' + k.slice(0, 48), '没有这个字段');
-  for (const [k, validate] of Object.entries({ ...required, ...optional })) {
-    if (Object.hasOwn(data, k)) validate(data[k], where + '.' + k);
-    else if (Object.hasOwn(required, k)) fail(where + '.' + k, '没有写');
-  }
+const record = (required, optional = {}) => {
+  const allowed = { ...required, ...optional };
+  return (data, where) => {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) fail(where, '要写对象');
+    const unknown = Object.keys(data).filter((k) => !Object.hasOwn(allowed, k));
+    validateEach([...unknown, ...Object.keys(allowed)], (k) => {
+      const key = where + '.' + k.slice(0, 48);
+      if (!Object.hasOwn(allowed, k)) fail(key, '没有这个字段' + misplaced(data[k]));
+      if (Object.hasOwn(data, k)) allowed[k](data[k], key);
+      else if (Object.hasOwn(required, k)) fail(key, '没有写' + (allowed[k] === at ? '，需要 [x,z] 坐标' : ''));
+    });
+  };
 };
 
 // These are the same sliders and text fields an author can change after playing.
@@ -56,9 +76,31 @@ const flagOf = (group, field) => {
 const asFlag = flagOf(common.effects, 'pierce');
 const asResting = flagOf(common.wild, 'resting');
 const pierce = (v, key) => flag(asFlag(v), key);
+// Config groups are an internal index. Only expose paths accepted by firstMap.
+const locations = [
+  ['pets', [...common.pets, ...common.discovery]],
+  ['pets', common.collection, '仅单玩捉宠'],
+  ['partners[]', [...common.species, ...common.wild]],
+  ['partners[].skills[]', [...common.skill, ...common.effects]],
+  ['harder', common.harder],
+  ['', common.waves, '仅有塔防时'],
+];
+function misplaced(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return '';
+  const keys = Object.keys(value);
+  if (!keys.length) return '';
+  const matches = locations.filter(([, fs]) => keys.every((k) => fs.some((f) => f.k === k)));
+  if (matches.length !== 1) return '';
+  const [path, , when] = matches[0];
+  return `，${when || ''}直接写 ${keys.map((k) => path ? path + '.' + k : k).join('、')}，去掉外层分组`;
+}
 export function firstFieldWords() {
-  return Object.entries(common).map(([group, fs]) => group + ' ' + fs.map((f) =>
-    `${f.k}=${f.name}${f.type === 'choice' ? '(' + f.options.map((o) => o.id + '=' + o.name).join(' / ') + ')' : ''}${f.min == null ? '' : '(' + f.min + '~' + f.max + (f.unit || '') + ')'}`).join('，')).join('\n');
+  const describe = (f) => {
+    if (f.type === 'choice') return '(' + f.options.map((o) => (o.value ?? o.id) + '=' + o.name).join(' / ') + ')';
+    return f.min == null ? '' : `(${f.min}~${f.max}${f.unit || ''})`;
+  };
+  return locations.map(([path, fs, when]) => (when ? when + '，' : '') + fs.map((f) =>
+    `${path ? path + '.' : ''}${f.k}=${f.name}${describe(f)}`).join('，')).join('\n');
 }
 const validators = (fs) => Object.fromEntries(fs.map((f) => [f.k, f.type === 'number' ? num(f.min, f.max, f.int)
   : f.type === 'choice' ? oneOf(...f.options.flatMap((o) => o.value == null ? [o.id] : [o.id, o.value])) : f.type === 'color' ? color : words(f.max || 24)]));
@@ -71,10 +113,12 @@ const animal = {
   name, move: oneOf(...Object.keys(MOVES)), shape, color, accent: color,
   foeHp: cost, worth: cost, plate: num(0, 99),
 };
-const partner = record({
+const partnerFields = {
   ...animal, at, ...validators(common.species),
   skills: list(2, 4, record(validators(common.skill), validators(common.effects))),
-}, validators(common.wild));
+};
+const partner = record(partnerFields, validators(common.wild));
+export const firstAnimalKeys = (isPartner) => Object.keys(isPartner ? partnerFields : animal).join('、');
 const defend = {
   guard: record({ name, at, hp: cost, shape, color }),
   roads: list(1, 4, record({ name, path: list(1, 7, at) })),
@@ -102,7 +146,7 @@ function layout(data) {
     ...(pets ? { partners: list(1, 6, partner), pets: record(validators(common.pets),
       { ...validators(common.discovery), ...(!td ? validators(common.collection) : {}) }) } : { enemies: enemyList }),
   }, {
-    plays: playsOf, spawn: at, partial: limits, cannot: limits,
+    plays: playsOf, coordinates: oneOf(EAST_NORTH), spawn: at, partial: limits, cannot: limits,
     ...(td ? { wall: record({ name, color, cost, hp: cost, way: oneOf('chew', 'around') }) } : {}),
     ...(td && pets ? { enemies: enemyList } : {}),
   })(data, 'map');
@@ -121,7 +165,7 @@ function byName(xs, prefix, field) {
   return (key) => ids.get(key) || fail(field, '找不到 ' + key);
 }
 // A missing species can break both a skill and several waves. Return the related errors together.
-function checkReferences({ partners = [], enemies = [], waves = [], roads = [], terrain, harder }) {
+function checkReferences({ partners = [], enemies = [], waves = [], roads = [], terrain, harder, coordinates }) {
   const problems = [];
   function check(field, refs, source, choices) {
     const missing = [...new Set(refs)].filter((value) => !choices.includes(value));
@@ -139,7 +183,9 @@ function checkReferences({ partners = [], enemies = [], waves = [], roads = [], 
     const row = fillTable(waves, mouths, () => null, undefined, { more: 1 + (TRIAL_NIGHTS - 1) * harder.more });
     const edge = terrain.size[0] / 2 - 1;
     roads.forEach(({ name, path }, i) => {
-      const offsets = row.filter((f) => f.from === name).map((f) => f.at[0]);
+      // The first off-centre arrival is always on the same side in the
+      // runtime. The two endpoint margins need not be equal.
+      const offsets = row.filter((f) => f.from === name).map((f) => firstX(f.at[0], coordinates));
       const min = +(-edge - Math.min(0, ...offsets)).toFixed(6);
       const max = +(edge - Math.max(0, ...offsets)).toFixed(6);
       const x = path[0][0];
@@ -210,15 +256,30 @@ function grow(g) {
   };
 }
 
-export function firstMap(data) {
-  const { plays, td, pets } = layout(data);
+// New drafts can use the compass a player sees. The runtime and older
+// drafts put east on negative X. This reflection works in both directions.
+export const firstX = (x, coordinates) => coordinates === EAST_NORTH && x ? -x : x;
+export function switchFirstAxes(draft) {
+  const d = structuredClone(draft);
+  const points = new Set([d.spawn, d.guard?.at, ...d.terrain.hills.map((h) => h.at),
+    ...(d.posts || []).map((p) => p.at), ...(d.partners || []).map((p) => p.at),
+    ...(d.roads || []).flatMap((r) => r.path)]);
+  for (const a of points) if (a) a[0] = firstX(a[0], EAST_NORTH);
+  if (d.coordinates === EAST_NORTH) delete d.coordinates;
+  else d.coordinates = EAST_NORTH;
+  return d;
+}
+
+export function firstMap(draft) {
+  const { plays, td, pets } = layout(draft);
+  const data = draft.coordinates === EAST_NORTH ? switchFirstAxes(draft) : draft;
   const { terrain: t, guard: g, roads = [], partners = [], enemies = [], posts = [] } = data;
   const species = byName([...partners, ...enemies], 'kind', enemies.length ? 'partners/enemies' : 'partners');
   const lane = byName(roads, 'road', 'roads');
   const post = byName(posts, 'post', 'posts');
-  checkReferences(data);
+  checkReferences(draft);
   const onLand = (a, key) => {
-    if (!inside(t.size, a)) fail(key, `坐标 [${a}] 要在地图 ${t.size.join('×')} 内，离边缘至少 1 米`);
+    if (!inside(t.size, a)) fail(key, `坐标 [${firstX(a[0], draft.coordinates)},${a[1]}] 要在地图 ${t.size.join('×')} 内，离边缘至少 1 米`);
     return a;
   };
   if (g) onLand(g.at, 'guard.at');

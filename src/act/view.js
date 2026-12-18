@@ -436,6 +436,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       resize();
       clock += dt;
       updateWaves(clock);
+      camera.position.set(...cam.pos);
       // a name close to the camera keeps the size it has at 9 m, so it does not fill the screen (SU.23: a stage's watched foe)
       for (const l of labels.children) {
         const base = l.userData.scale || (l.userData.scale = l.scale.clone());
@@ -481,7 +482,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       updateMechs?.(clock);
       updateWaters();
-      updateMods?.(feet, camera.position, dt);
+      updateMods?.(feet, camera.position, dt, fromAbove);
       movers.forEach(({ mv, m }, i) => {
         const p = phys?.movers[i]?.pos || mv.at;
         m.position.set(p[0], p[1] + mv.half[1], p[2]);
@@ -554,7 +555,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       blob.position.set(feet[0], feet[1] - below + 0.02, feet[2]);
       blob.scale.setScalar(Math.max(0.45, 1 - below * 0.06));
       if (lines.visible && phys) this.setColliders(true, phys);
-      camera.position.set(...cam.pos); camera.lookAt(...cam.look);
+      camera.lookAt(...cam.look);
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
       renderer.render(scene, camera);
     },

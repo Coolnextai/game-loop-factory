@@ -1,6 +1,6 @@
 // First playable map, single or combined. Raw suggestions never reach a save. Both
 // the studio worker and the command-line trial use the same checks and feedback.
-import { firstMap, TRIAL_NIGHTS, firstFieldWords } from './first-layout.js';
+import { firstMap, TRIAL_NIGHTS, firstFieldWords, firstAnimalKeys, EAST_NORTH, switchFirstAxes, firstX } from './first-layout.js';
 import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
 import { PLAYS, playWords } from './plays.js';
 import { MOVES } from './bodies.js';
@@ -8,8 +8,10 @@ import { ask, check } from './remake.js';
 import { proveNights } from './hold.js';
 import { meet, collect } from './first-journey.js';
 import { FIELD } from './field-config.js';
+import { makeTerrain, sample as heightAt, slopeAt } from './terrain.js';
 import { MOVE } from './controller.js';
 import { CATCH } from './mods/catch.js';
+import { BEHAVES } from './behave.js';
 import { skillWords } from './crew.js';
 import { SPAWN } from './spawns.js';
 
@@ -20,17 +22,18 @@ ${[PLAYS.td, PLAYS.pets].map((p) => playWords(p)).join('\n')}
 • ["pets"] 捉宠单玩。只写通用字段和捉宠字段，pets.goal 是目标种数（不超过 partners 数），集齐并培养或学招能完成。留够钱或入队奖励。
 • ["td"] 塔防单玩。只写通用字段、塔防字段和 enemies。不写 partners 和 pets。
 • ["td","pets"] 融合，按塔防结算。不写 pets.goal。伙伴能驻守或跟队，共用金钱。敌人既可直接用伙伴种类，也可另写 enemies。
-只生成一关。partial 列只做了部分的愿望，说清还缺什么。cannot 列没做出来的愿望。完全做不了只回 {"cannot":["具体缺口"]}。不要在文字中假装已实现。
-通用字段 title、startGold、terrain，出发点由顶层 spawn:[x,z] 指定。地图中心为原点，北是 +z，东是 -x。terrain.size 为 [宽,长]，各 ${FIELD.min}~${FIELD.max} 米。hills 每座写 {at:[x,z],size:[宽,长],h:高度}，size 为两个数的数组。坐标在界内，离边至少一米，留出可走通的平地或缓坡。高地会挡路。身体 move 选 ${JSON.stringify(MOVES)}，shape 选 ball/box/cone/cyl。颜色 # 加六位色值。
-组件字段，括号里是范围或选项。species 和 wild 放进 partners 的每一项，skill 和 effects 放进每招。discovery 和 collection 放在 pets 内。waves 的 gap、gold 写在顶层。
+只生成一关。对照创作者实际提到的要求，partial 列只做了部分的愿望，说清还缺什么。cannot 列没做出来的愿望。完全做不了只回 {"cannot":["具体缺口"]}。只列愿望中缺失的部分，完全做到就写空数组，不要推测其他操作、道具或动画。
+通用字段 title、startGold、terrain、coordinates。顶层必须写 "coordinates":"${EAST_NORTH}"，全图所有坐标写 [向东,向北] 的米数。地图中心为原点，东正西负，北正南负。例如 [-6,9] 在西北，[6,9] 在东北。顶层 spawn:[x,z] 是出发点。terrain.size 为 [宽,长]，各 ${FIELD.min}~${FIELD.max} 米。hills 每座写 {at:[x,z],size:[宽,长],h:高度}，size 为两个数的数组。坐标在界内，离边至少一米，留出可走通的平地或缓坡。高地要落在地面范围内。高地会挡路。把出发点、守点、野兽放在能相互走通的平地，避开高地底面和陡边，留出山间通道。身体 move 选 ${JSON.stringify(MOVES)}，shape 选 ball/box/cone/cyl。颜色 # 加六位色值。
+下面按 JSON 实际路径列出可调项，[] 表示数组的每一项，括号里是范围或选项。不要额外套一层对象。gap、gold 是顶层字段。
 ${firstFieldWords()}
-捉宠字段 partners、pets。1~6 个 partners。home 写玩家看得懂的地标，核对方向和坐标，彼此至少 3 米。move 是外形走法。每只另写 behave、resting 布尔值、wildSpeed、notice、dazed 决定野外回应。hp、speed 管入队表现，foeHp 是野外和进攻时的血量。每种 2~4 招，首招双方会用且省略 cost，后续招式必须有学习费用 cost。pierce 用布尔值，slow 用百分数，seconds 是减速时间，beats 只能写 partners 里已有属性名，不需要就省略。
-• 主角冲刺每秒 ${MOVE.sprint} 米，抓取距离 ${CATCH.reach} 米。睡着可直接捉，清醒要先打晕。想探索时分开出发点、栖息地和路线，按走多远布地形、遮挡和地标。让野生个体有走动或反应，基于视距 sight 和野外速度留出观察、追逐、失手机会。tracking 选 habitat，只提示栖息地，别在出生点就揭开所有位置。想速战可以场地紧凑、位置公开 tracking=exact、身边给睡着的伙伴。省略 spawn 才按第一只旁边出发。welcome 选 choose 可当场看技能并下令，brief 只提示。
-塔防字段 guard、roads、posts、free、tower、可选 wall、waves、gap、gold、harder、growth。人物下场，俯视布防，手动开战，赢后保留伙伴和强化点，失败重试。1~4 条 roads，path 从入口起最多七个路点，自动连到守点。第${TRIAL_NIGHTS}夜来敌沿 x 正负交替排开，间距 ${SPAWN.spread} 米，左右留足排队空间。2~10 个 posts 彼此隔两米以上，离守点至少 3 米。free 决定空地布防。wall.way 选 chew 或 around。
-• enemies 每项只写 name、move、shape、color、accent、foeHp、worth、plate。plate 每次抵挡伤害，worth 是击倒赏金。1~4 波，每波 budget 1~12，kinds 是已有种类名数组，from 是 roads 的名字数组。harder 按夜增幅填小数，carry 为余钱保留比例。试守会建塔、升级、买强化，有伙伴时先尝试捉第一只、驻守首个塔位。留出进攻入口和防守空间，十夜能成长。允许技能极强。
-以下只演示融合格式，另两种玩法按上面说明删去无关字段。按愿望重新设计场地和行为：
-${JSON.stringify({ ...FIRST_EXAMPLE, plays: ['td', 'pets'], pets: { ...FIRST_EXAMPLE.pets, tracking: 'habitat', sight: 10, welcome: 'choose' },
-    partners: FIRST_EXAMPLE.partners.map((p, i) => ({ ...p, behave: ['fighter', 'wanderer', 'critter'][i], resting: !i, wildSpeed: 4, notice: 5, dazed: 5 })) })}`;
+捉宠字段 partners、pets。pets 只写一层。单独捉宠时示例为 ${JSON.stringify({ ...FIRST_EXAMPLE.pets, sight: 10, tracking: 'habitat', welcome: 'choose', goal: 3 })}，融合时去掉 goal。
+• partners 有 1~6 项。每项都要写 ${firstAnimalKeys(true)}。各自的 at:[x,z] 彼此至少 3 米。home 只说实际地形线索，方位由游戏按玩家位置实时给出，别虚构没放置的地标。每只另写 behave、resting 布尔值、wildSpeed、notice、dazed 决定野外回应。hp、speed 管入队表现，foeHp 是野外和进攻时的血量。每种 2~4 招，首招双方会用且省略 cost，后续招式必须有学习费用 cost。pierce 用布尔值，slow 用百分数，seconds 是减速时间，beats 只能写 partners 里已有属性名，不需要就省略。
+• 主角冲刺每秒 ${MOVE.sprint} 米，抓取距离 ${CATCH.reach} 米。睡着可直接捉，清醒要先打晕。玩家必须在醒来前靠近，按 F 或点「捉住」才入队。想探索时分开出发点、栖息地和路线，按走多远布地形、遮挡和地标。地图不显示标记时，远处的身体仍然看得到。用山脊遮住初始视线，在旁边留可绕行的路。让野生个体有走动或反应，基于视距 sight 和野外速度留出观察、追逐、失手机会。tracking 选 habitat，只提示栖息地，别在出生点就揭开所有位置。想速战可以场地紧凑、位置公开 tracking=exact、身边给睡着的伙伴。省略 spawn 才按第一只旁边出发。welcome 选 choose 可当场看技能并下令，brief 只提示。
+塔防字段 guard、roads、posts、free、tower、可选 wall、waves、gap、gold、harder、growth。人物下场，俯视布防，手动开战，赢后保留伙伴和强化点，失败重试。1~4 条 roads，path 从入口起最多七个路点，自动连到守点。把入口和道路放在高地以外的平地，沿陡坡侧面绕。入口离守点至少 8 米，第${TRIAL_NIGHTS}夜每波约 budget × (1 + ${TRIAL_NIGHTS - 1} × harder.more) 个敌人，分摊到 from 各路，沿 x 正负交替排开，间距 ${SPAWN.spread} 米。窄场地可从南北两侧进场，给队伍左右留空间。2~10 个 posts 彼此隔两米以上，离守点至少 3 米。free 决定空地布防。wall.way 选 chew 或 around。tower.upgrade 要写 name、cost、dmg、pierce 四个字段。
+• enemies 每项只写 ${firstAnimalKeys(false)}。plate 每次抵挡伤害，worth 是击倒赏金。1~4 波，每波 budget 1~12，kinds 是已有种类名数组，from 是 roads 的名字数组。harder 按夜增幅填小数，carry 为余钱保留比例。试守会建塔、升级、买强化，有伙伴时先尝试捉第一只、驻守首个塔位。留出进攻入口和防守空间，十夜能成长。允许技能极强。
+以下是融合格式的完整例子，另两种玩法按上面说明删去无关字段。按愿望重新设计场地和行为。
+${JSON.stringify(switchFirstAxes({ ...FIRST_EXAMPLE, plays: ['td', 'pets'], pets: { ...FIRST_EXAMPLE.pets, tracking: 'habitat', sight: 10, welcome: 'choose' },
+    partners: FIRST_EXAMPLE.partners.map((p, i) => ({ ...p, behave: ['fighter', 'wanderer', 'critter'][i], resting: !i, wildSpeed: 4, notice: 5, dazed: 5 })) }))}`;
 }
 
 function playPlan(camp, journey) {
@@ -68,11 +71,23 @@ function playPlan(camp, journey) {
 
 // An actual run of a particular strategy, separate from the reachability proof.
 // No score for balance, speed of victory or ratio between two weapons.
-function trial(R, camp, onStep, journey) {
+function trial(R, camp, onStep, journey, coordinates) {
   const rows = proveNights(R, camp, { nights: TRIAL_NIGHTS, strategy: playPlan(camp, journey), tries: 1, secs: 120,
     onNight: (r) => onStep(`${r.held ? '已守住' : '试守到'}第 ${r.night} 夜，共 ${TRIAL_NIGHTS} 夜…`) });
   const a = rows[0]; const b = rows.at(-1);
-  if (b.timedOut) throw new Error(`第 ${b.night} 夜第 ${b.wave} 波没走完，检查 roads、地形和入口。仍在路上 ${JSON.stringify(b.remaining.slice(0, 3))}`);
+  if (b.timedOut) {
+    const point = describeGround(camp, coordinates);
+    const sections = new Map();
+    for (const f of b.remaining) {
+      const lane = camp.line.lanes.find((l) => l.id === f.lane);
+      const key = `${lane?.name || f.lane} 第 ${f.waypoint + 1} 个路点`;
+      if (sections.has(key)) continue;
+      const next = lane?.path[f.waypoint] || camp.line.guard.at;
+      sections.set(key, `${key}，敌人在 ${point([f.at[0], f.at[2]])}，要去 ${point(next)}`);
+      if (sections.size === 3) break;
+    }
+    throw new Error(`第 ${b.night} 夜第 ${b.wave} 波没走完，核对 roads 入口、沿路高地和排队位置。${[...sections.values()].join('；')}`);
+  }
   if (!b.held) throw new Error(`第 ${b.night} 夜第 ${b.wave} 波守点被破。检查守点位置、入口、塔位和开局金。只试过这一种打法。`);
   const noGrowth = [b.enemy <= a.enemy && '来敌 harder', b.ours <= a.ours && '布防 growth.towerDmg',
     b.hero.power <= a.hero.power && '人物 growth.heroHp'].filter(Boolean);
@@ -84,7 +99,8 @@ function trial(R, camp, onStep, journey) {
 
 export function firstSummary(s) {
   const wild = s.pieces.filter((p) => p.pet);
-  const lines = [];
+  const field = s.pieces.find((p) => p.kind === 'terrain');
+  const lines = [`场地东西宽 ${field.size[0]} 米，南北长 ${field.size[1]} 米。`];
   if (s.line) {
     const { guard, builds, lanes, free } = s.line;
     lines.push(`守住${guard.name}。${lanes.map((l) => l.name).join('、')}会来 ${s.waves.table.length} 波敌人。`,
@@ -94,8 +110,13 @@ export function firstSummary(s) {
     const first = wild[0]; const kind = s.pets.kinds[first.type]; const skill = kind.skills[1];
     if (!s.line) lines.push(`收集 ${s.pets.goal || 1} 种伙伴，再培养或学招。`);
     lines.push(s.pets.tracking === 'habitat' ? '从伙伴图鉴看栖息地方向，靠近观察。' : '打开图鉴可以给伙伴指路。',
-      wild.map(({ type }) => s.pets.kinds[type].home + '有' + s.foeKinds[type].name).join('，') + '。',
-      `${first.resting ? '靠近捉住' : '打晕再捉'}${s.foeKinds[first.type].name}，花 ${skill.cost} 金学「${skill.name}」。${skillWords(skill)}。培养一次 ${s.pets.cost} 金。`);
+      ...wild.map((p) => {
+        const k = s.foeKinds[p.type];
+        const response = BEHAVES[p.behave ?? k.behave ?? 'fighter'].about;
+        const how = p.resting ? '开场睡着，靠近可直接捉' : `${response}。打晕后 ${p.dazed ?? k.dazed} 秒内可捉`;
+        return `${k.name} · ${s.pets.kinds[p.type].home}。${how}。`;
+      }),
+      `${s.foeKinds[first.type].name}${first.resting ? '在睡觉' : '需要先打晕'}，靠近按 F 或点「捉住」入队。花 ${skill.cost} 金学「${skill.name}」。${skillWords(skill)}。培养一次 ${s.pets.cost} 金。`);
   }
   return lines;
 }
@@ -125,6 +146,30 @@ export async function makeFirst(R, { text, key, sample = false, onStep, fetchImp
   return { ...r, calls: report.calls, report };
 }
 
+function describeGround(camp, coordinates) {
+  const ground = makeTerrain(camp.pieces.find((p) => p.kind === 'terrain'));
+  return ([x, z]) => `[${firstX(x, coordinates)},${z}]（高 ${+heightAt(ground, x, z).toFixed(1)} 米，坡度 ${Math.round(slopeAt(ground, x, z))}°）`;
+}
+
+// Failed paths share a starting point. Report both ends and the terrain
+// actually sampled there, without deciding which end an author should move.
+function routeProblem(camp, solved, bad, coordinates) {
+  const other = bad.slice(0, 3).join('，');
+  if (!solved) return other;
+  const missed = [];
+  if (camp.line && !solved.held.has(camp.name)) missed.push(['guard.at', camp.line.guard.at]);
+  camp.pieces.filter((p) => p.pet).forEach((p, i) => {
+    if (!solved.caught.has(`${camp.name}|${p.id}`)) {
+      missed.push([`partners[${i}].at ${camp.foeKinds[p.type].name}`, [p.at[0], p.at[2]]]);
+    }
+  });
+  if (!missed.length) return other;
+  const point = describeGround(camp, coordinates);
+  return `从 spawn ${point([camp.spawn[0], camp.spawn[2]])} 走不到 `
+    + missed.map(([name, xy]) => name + ' ' + point(xy)).join('、')
+    + '。核对起点、目标和山脊之间的通道，保留愿望中的路程。' + bad[0];
+}
+
 export async function firstGeneration(R, text, { answer, rounds = 2, onStep = () => {} } = {}) {
   const messages = [{ role: 'system', content: firstInstructions() }, { role: 'user', content: text }];
   const started = Date.now(); const rejected = [];
@@ -148,19 +193,17 @@ export async function firstGeneration(R, text, { answer, rounds = 2, onStep = ()
       const added = { foes: [], waves: game.camp.line ? [FIRST_LEVEL] : [], critters: game.camp.pieces.filter((p) => p.pet).map((p) => ({ lv: FIRST_LEVEL, id: p.id })) };
       stage = '通路'; onStep('正在确认所选玩法的通路…');
       const seen = {}; const bad = check(R, FIRST_LEVEL, game, added, seen);
-      if (bad.length) {
-        const blocked = added.critters.flatMap(({ id }, i) => {
-          if (!seen.solved || seen.solved.caught.has(`${FIRST_LEVEL}|${id}`)) return [];
-          const p = out.partners[i];
-          return [`partners[${i}].at ${p.name} [${p.at}] 走不到，捉不着。移到能从起点走到的平地`];
-        });
-        throw new Error((blocked.length ? blocked : bad).slice(0, 3).join('，'));
-      }
+      if (bad.length) throw new Error(routeProblem(game.camp, seen.solved, bad, out.coordinates));
       const { camp } = game; const partial = [...(out.partial || [])];
+      // Hills may deliberately straddle the edge. Report only those whose
+      // entire footprint misses the ground. Keep the author's layout intact.
+      const outside = out.terrain.hills.flatMap(({ at, size }, k) =>
+        at.some((v, i) => 2 * Math.abs(v) >= out.terrain.size[i] + size[i]) ? [k + 1] : []);
+      if (outside.length) partial.push(`第 ${outside.join('、')} 处高地完全在地图外，场上看不到。可以扩大地面或重新安排地形。`);
       stage = camp.line ? '守夜' : '收集';
       onStep(camp.line ? '正在布防，试守第一夜…' : '正在寻找、收服并培养伙伴…');
       const journey = camp.pets ? {} : null;
-      const nights = camp.line ? trial(R, camp, onStep, journey) : [];
+      const nights = camp.line ? trial(R, camp, onStep, journey, out.coordinates) : [];
       if (!camp.line) Object.assign(journey, collect(R, camp));
       // The solver checked reachability and available resources. Missing a
       // moving target on this one route does not warrant lowering difficulty.

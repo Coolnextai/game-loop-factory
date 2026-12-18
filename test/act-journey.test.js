@@ -2,16 +2,20 @@
 // never thresholds imposed on unrelated games.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { buildLevel } from '../src/act/level.js';
+import { createFollowCamera } from '../src/act/camera.js';
+import { addModMeshes } from '../src/act/modview.js';
 import R from '@dimforge/rapier3d-compat';
 import { FIRST_LEVEL, FIRST_EXAMPLE, FIRST_STARTERS } from '../src/act/first-example.js';
-import { firstMap, TRIAL_NIGHTS } from '../src/act/first-layout.js';
-import { firstGeneration, makeFirst } from '../src/act/first.js';
+import { firstMap, switchFirstAxes, TRIAL_NIGHTS } from '../src/act/first-layout.js';
+import { firstGeneration, firstInstructions, firstSummary, makeFirst } from '../src/act/first.js';
 import { makeScene, run } from '../src/act/sim.js';
 import { actorsForMap } from '../src/act/mapview.js';
 import { dirWord } from '../src/act/spawns.js';
-import { configOf } from '../src/act/config.js';
+import { aiContext, configOf } from '../src/act/config.js';
 import { apply, check, hintsOf } from '../src/act/remake.js';
-import { checkPets } from '../src/act/crew.js';
+import { checkPets, skillWords } from '../src/act/crew.js';
 import { stageOf } from '../src/act/stage.js';
 import { withParts } from '../src/act/parts.js';
 
@@ -29,6 +33,183 @@ function tryIt(camp, fn, meta) {
   finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
 }
 const generate = (data) => firstGeneration(R, '按给定创作意图试一局', { answer: async () => data, rounds: 0 });
+
+test('a neutral field start near the north edge looks inland, without aiming at wild partners or changing the save', () => {
+  const raw = sample(2);
+  raw.spawn = [42, 38];
+  raw.terrain.size = [96, 88];
+  raw.terrain.hills = [];
+  raw.partners.forEach((p, i) => { p.at = [i * 8, 0]; });
+  const spec = firstMap(raw); const snapshot = structuredClone(spec);
+  const level = buildLevel(spec);
+  const yaw = Math.atan2(-42, -38);
+  assert.equal(level.spawnYaw, yaw);
+  assert.equal(level.views.start.yaw, yaw);
+  assert.deepEqual(spec, snapshot);
+  tryIt(spec, (sc) => {
+    const cam = createFollowCamera(sc.phys, { exclude: sc.ch.collider });
+    cam.reset({ target: sc.ch.feet, yaw: sc.ch.yaw });
+    const [x, z] = cam.toWorld([0, 1]);
+    assert.ok(x < 0 && z < 0, 'moving forward heads into the field');
+    assert.equal(marks(sc), 0);
+  });
+
+  const start = spec.views.start;
+  start.camYaw = 0;
+  assert.equal(buildLevel(spec).spawnYaw, 0, 'an explicit north-facing camera stays north');
+  delete start.camYaw;
+  spec.spawnYaw = 90;
+  assert.equal(buildLevel(spec).spawnYaw, Math.PI / 2);
+  spec.spawnYaw = 0;
+  spec.pieces.find((p) => p.pet).at = [42, 0, 39];
+  assert.equal(buildLevel(spec).spawnYaw, 0, 'do not turn away from an immediate interaction');
+  assert.equal(buildLevel(firstMap(sample(2))).spawnYaw, 0, 'the south entrance already faces in');
+});
+
+test('the chase camera sees the hero through visual buildings and restores them when clear or placing from above', () => {
+  const raw = sample(3);
+  raw.guard.at = [0, -2];
+  const spec = firstMap(raw);
+  tryIt(spec, (sc, pets, mod) => {
+    const scene = new THREE.Scene();
+    const line = mod('line');
+    const hp = line.readout().guard.hp;
+    const update = addModMeshes(scene, [line], () => new THREE.MeshBasicMaterial());
+    const cam = createFollowCamera(sc.phys, { exclude: sc.ch.collider });
+    const feet = sc.ch.feet;
+    cam.reset({ target: feet, yaw: sc.ch.yaw });
+    const eye = new THREE.Vector3(...cam.pos);
+    update(feet, eye);
+    const guard = scene.children.find((o) => o.userData.thing);
+    const body = guard.userData.thing;
+    assert.equal(body.root.visible, false, 'the eye is inside the guard');
+    update(feet, new THREE.Vector3(0, 3, -7));
+    assert.ok(body.root.visible && body.mats.every((m) => m.transparent && m.opacity < 0.25 && !m.depthWrite));
+    update(feet, eye, 0, true);
+    assert.ok(body.root.visible && body.mats.every((m) => !m.transparent && m.opacity === 1 && m.depthWrite));
+    update(feet, eye);
+    update(feet, new THREE.Vector3(5, 3, 2));
+    assert.ok(body.root.visible && body.mats.every((m) => m.opacity === 1));
+    assert.equal(line.readout().guard.hp, hp);
+  });
+});
+
+test('the review shows the field, every wild reaction and the time to catch even when the reply reports no gaps', async () => {
+  const raw = sample(2);
+  raw.partners[2].dazed = 2;
+  const r = await generate(raw);
+  assert.ok(r.game, r.why);
+  const lines = r.said;
+  assert.match(lines.join(''), /东西宽 164 米，南北长 188 米/);
+  const story = raw.partners.map((p) => lines.find((s) => s.includes(p.name + ' · ' + p.home)));
+  assert.match(story[0], /随便走.*走近了就跑开.*3 秒内可捉/);
+  assert.match(story[1], /追上去打/);
+  assert.match(story[2], /站着.*走近了就跑.*2 秒内可捉/);
+  assert.match(firstSummary(firstMap(sample(1))).join(''), /开场睡着，靠近可直接捉/);
+  assert.match(firstSummary(firstMap(sample(3))).join(''), /场地东西宽/);
+});
+
+test('the compass draft changes every position exactly once and replays legacy games unchanged', () => {
+  for (const { data } of FIRST_STARTERS) {
+    const old = structuredClone(data);
+    const fresh = switchFirstAxes(data);
+    assert.equal(fresh.coordinates, 'east-north');
+    assert.deepEqual(fresh.terrain.size, old.terrain.size);
+    assert.deepEqual(firstMap(fresh), firstMap(old));
+    assert.deepEqual(switchFirstAxes(fresh), old);
+    assert.deepEqual(data, old);
+  }
+  const draft = switchFirstAxes(FIRST_EXAMPLE);
+  draft.spawn = [0, 0];
+  draft.partners[0].at = [-6, 9];
+  draft.posts[0].at = [6, 9];
+  const camp = firstMap(draft);
+  assert.equal(dirWord(camp.spawn, camp.pieces.find((p) => p.pet).at), '西北');
+  assert.equal(dirWord(camp.spawn, camp.pieces.find((p) => p.kind === 'post').at), '东北');
+  assert.throws(() => firstMap({ ...draft, coordinates: 'other' }), /coordinates/);
+});
+
+test('row margins in a repair match the declared compass even for an asymmetric group', () => {
+  const raw = structuredClone(FIRST_EXAMPLE);
+  raw.waves = [{ budget: 4, from: [raw.roads[0].name], kinds: [raw.partners[0].name] }];
+  raw.harder.more = 0;
+  raw.roads[0].path[0][0] = 22;
+  assert.throws(() => firstMap(raw), /x=22.*\[-21.2, 19.4\]/);
+  const fresh = switchFirstAxes(raw);
+  assert.throws(() => firstMap(fresh), /x=-22.*\[-19.4, 21.2\]/);
+  for (const x of [-19.4, 21.2]) {
+    fresh.roads[0].path[0][0] = x;
+    assert.equal(firstMap(fresh).line.lanes[0].path[0][0], -x);
+  }
+});
+
+test('the first-map instructions show actual JSON paths and the repair names missing siblings and misplaced fields together', async () => {
+  const prompt = firstInstructions();
+  assert.match(prompt, /pets\.sight=.*pets\.tracking=.*pets\.welcome=/);
+  assert.match(prompt, /仅单玩捉宠，pets\.goal=/);
+  assert.match(prompt, /partners\[\]\.resting=.*true=.*false=/);
+  assert.match(prompt, /partners\[\]\.skills\[\]\.splash=/);
+  assert.doesNotMatch(prompt, /\b(?:discovery|collection|effects|species)\b/);
+  assert.deepEqual(firstMap(JSON.parse(prompt.split('\n').at(-1))).plays, ['td', 'pets']);
+  const raw = sample(2);
+  raw.pets.discovery = { tracking: 'habitat', sight: 12, welcome: 'choose' };
+  raw.collection = { goal: 3 };
+  for (const p of raw.partners) delete p.at;
+  const r = await generate(raw);
+  assert.equal(r.game, undefined);
+  assert.equal(r.rejected.length, 1);
+  assert.match(r.why, /map\.collection.*pets\.goal/);
+  assert.match(r.why, /pets\.discovery.*pets\.tracking.*pets\.sight.*pets\.welcome/);
+  for (const [i] of raw.partners.entries()) assert.ok(r.why.includes(`partners[${i}].at`));
+  assert.match(r.why, /\[x,z\]/);
+});
+
+test('a disconnected spawn reports the common origin, guard, terrain and habitats without changing the layout', async () => {
+  const raw = structuredClone(FIRST_EXAMPLE);
+  raw.spawn = [-27.8, -22]; raw.terrain.size = [64, 56];
+  raw.terrain.hills = [{ at: [-26, -18], size: [8, 8], h: 6 }, { at: [-28, -8], size: [6, 8], h: 5 }];
+  const saved = structuredClone(raw);
+  const r = await generate(raw);
+  assert.deepEqual(raw, saved);
+  assert.equal(r.rejected[0].stage, '通路');
+  assert.match(r.why, /spawn \[-27\.8,-22\].*坡度.*guard\.at.*partners\[0\]\.at.*partners\[2\]\.at/);
+  assert.ok(r.why.includes('[' + raw.guard.at + ']'));
+  const compass = await generate(switchFirstAxes(raw));
+  assert.match(compass.why, /spawn \[27\.8,-22\].*guard\.at \[-10,-9\].*partners\[0\]\.at 电栗 \[-6,-3\]/);
+});
+
+test('a blocked wave reports distinct unfinished road segments in the coordinates used by its author', async () => {
+  const raw = switchFirstAxes(sample(3));
+  raw.terrain.size = [72, 64];
+  raw.terrain.hills = [{ at: [-26, 4], size: [10, 14], h: 7 }];
+  raw.guard.at = [2, -8];
+  raw.roads[0].path = [[-27, 2], [-18, 2], [-8, 4]];
+  raw.harder.more = 0;
+  raw.posts = [{ name: '左路', at: [-10, 2] }, { name: '灯口', at: [2, 2] },
+    { name: '右路', at: [12, 2] }, { name: '南坡', at: [2, -16] }];
+  const r = await generate(raw);
+  assert.equal(r.rejected[0].stage, '守夜');
+  assert.match(r.why, /第 1 夜第 1 波没走完.*燕尾弯 第 2 个路点.*高 7 米.*要去 \[-18,2\].*高 0 米/);
+  assert.match(r.why, /燕尾弯 第 1 个路点.*要去 \[-27,2\].*高 7 米/);
+});
+
+test('the first report flags a hill completely off the map but keeps a partial ridge and the real travel facts', async () => {
+  const data = sample(1);
+  data.terrain.hills = [{ at: [-15, 15], size: [6, 6], h: 3 }, { at: [0, -23], size: [8, 4], h: 4 }];
+  const r = await generate(data);
+  assert.ok(!r.why, r.why);
+  assert.equal(r.game.camp.pieces[0].features.length, 2);
+  assert.match(r.partial.join(''), /第 2 处高地完全在地图外/);
+  assert.match(r.said.join(''), /按 F 或点「捉住」/);
+  const game = { camp: firstMap(sample(2)), dungeons: {} };
+  const who = game.camp.pieces.find((p) => p.pet);
+  const from = game.camp.spawn;
+  const metres = Math.round(Math.hypot(from[0] - who.at[0], from[2] - who.at[2]));
+  assert.ok(aiContext(FIRST_LEVEL, game).includes(`出发点的${dirWord(from, who.at)}，直线约 ${metres} 米`));
+  const skill = { dmg: 6, r: 11, every: 1, splash: 4, slow: { by: 0.45, secs: 3 } };
+  assert.match(skillWords(skill), /波及 4 米.*减速 55%，持续 3 秒/);
+});
+
 test('a live bearing stays readable across sector boundaries, including north, and changes on a real turn', () => {
   const at = (degrees) => [-30 * Math.sin(degrees * Math.PI / 180), 0, 30 * Math.cos(degrees * Math.PI / 180)];
   const read = (angle, previous) => dirWord([0, 0, 0], at(angle), previous);

@@ -16,8 +16,9 @@ function Trial({ report }) {
   const result = held ? '一种布防方案已守过十夜' : j?.complete ? '试跑完成了收集与培养' : '只确认了通路与资源';
   const first = j?.timeline?.find((s) => !s.asleep && s.joinedAt != null);
   return <>
-    {j && <p>开场地图标出 {j.markers} 只野生伙伴，共 {j.wild} 只。按已知位置试走，收下了 {j.caught} 种。
-      {first && <>找到{first.name}前后走了约 {Math.round(first.walked)} 米，开局第 {Math.ceil(first.joinedAt)} 秒入队。</>}</p>}
+    {j && <p>共 {j.wild} 只野生伙伴，开场地图标出 {j.markers} 只，{j.unobstructed} 只与人之间没有地形遮挡。
+      按已知位置试走，收下了 {j.caught} 种。
+      {first && <>为捉{first.name}走了约 {Math.round(first.walked)} 米，开局第 {Math.ceil(first.joinedAt)} 秒入队。</>}</p>}
     <small>{result} · 生成和试跑用时 {(report.ms / 1000).toFixed(1)} 秒 · 调用 {report.calls} 次</small>
   </>;
 }

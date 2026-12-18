@@ -1,5 +1,7 @@
 // A single, centred, walkable terrain. Changing its extent keeps distances
 // between placed things unchanged. Moving a habitat is a separate decision.
+import { CATCH } from './mods/catch.js';
+
 export const FIELD = { min: 24, max: 240, edge: 1 };
 const entries = (ctx) => Object.entries(ctx.levels).flatMap(([lv, spec]) => {
   const land = (spec.pieces || []).filter((p) => p.kind === 'terrain');
@@ -18,6 +20,22 @@ function recheck(e, ctx) {
   for (const p of spec.pieces) if (p.pet || p.catch) ctx.added.critters.push({ lv, id: p.id });
   if (spec.waves) ctx.added.waves.push(lv);
 }
+// A neutral start on a single field normally faces north. If the
+// north edge is nearer than the midline, look back into the field.
+// Do not aim at a hidden encounter or change authored camera angles.
+export function fieldHeading(level) {
+  const view = level.views.start;
+  if (!view || level.spawnYaw || view.yaw || view.camYaw != null || view.pitch != null || view.dist != null ||
+      level.terrains.length !== 1 || !level.spawn.every((v, i) => v === view.at[i])) return null;
+  const [land] = level.terrains;
+  const [x, , z] = level.spawn;
+  // A nearby companion can be the intended first interaction.
+  if (level.foes.some((f) => f.pet && Math.hypot(f.at[0] - x, f.at[2] - z) <= CATCH.reach)) return null;
+  const north = land.z0 + (land.nz - 1) * land.cell;
+  if (land.base < 0 || north - z >= z - land.at[2]) return null;
+  return Math.atan2(land.at[0] - x, land.at[2] - z);
+}
+
 export const FIELD_CONFIG = {
   id: 'field', name: '地形与出发点', store: { entries },
   about: '单位米。北是 +z，东是 -x。改变边界不移动地物，另改 wild 的 x 和 z 决定需要走多远。缩小前注意各处仍要在地图内。',

@@ -67,6 +67,7 @@
 // }
 // `at` is the center of a piece's bottom face; yaw is in degrees around +y.
 
+import { fieldHeading } from './field-config.js';
 import { makeTerrain, meshOf } from './terrain.js';
 import { KIT, expandKit } from './kit.js';
 import { isProp, propParts } from './props.js';
@@ -284,6 +285,10 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   for (const [id, v0] of Object.entries(spec.views || {})) {
     const v = onGround(v0);
     out.views[id] = { at: v.at, yaw: (v.yaw || 0) * DEG, pitch: v.pitch != null ? v.pitch * DEG : null, dist: v.dist ?? null, camYaw: v.camYaw != null ? v.camYaw * DEG : null, name: v.name || id };
+  }
+  if (spec.spawnGround && spec.views?.start?.ground) {
+    const yaw = fieldHeading(out);
+    if (yaw != null) out.spawnYaw = out.views.start.yaw = yaw;
   }
   return out;
 }

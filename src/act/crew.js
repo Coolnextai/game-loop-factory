@@ -79,5 +79,5 @@ export function petStats(d, record, cfg) {
 
 export function skillWords(s, power = s.dmg) {
   return [`${+power.toFixed(2)} 伤害 · ${s.r} 米 · ${s.every} 秒一次`, s.beats ? `克${s.beats}` : '', s.pierce ? '穿甲' : '', s.splash ? `波及 ${s.splash} 米` : '',
-    s.slow ? `减速 ${Math.round(100 * (1 - s.slow.by))}%` : ''].filter(Boolean).join(' · ');
+    s.slow ? `减速 ${Math.round(100 * (1 - s.slow.by))}%，持续 ${s.slow.secs} 秒` : ''].filter(Boolean).join(' · ');
 }

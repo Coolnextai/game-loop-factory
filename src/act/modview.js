@@ -125,6 +125,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
       g.userData.ring = ring;
     } else if (s.type === 'parts') {
       const t = createThing(s.parts); g.add(t.root); g.userData.thing = t;
+      g.userData.bounds = new THREE.Box3().setFromObject(t.root);
       if (s.lit) { const l = new THREE.PointLight('#ffb060', 2.2, 9, 1.6); l.position.y = 1.4; g.add(l); g.userData.light = l; }
       const back = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 0.02), new THREE.MeshBasicMaterial({ color: '#222', depthTest: false }));
       const fill = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 0.03), new THREE.MeshBasicMaterial({ color: '#e8a33a', depthTest: false }));
@@ -144,7 +145,19 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
   }
   let clock = 0;
 
-  return function update(feet, eye = null, dt = 0) {
+  // Like a roof, a drawn structure can be between the camera and the
+  // hero even though the physical camera sweep has no solid to hit.
+  const ray = new THREE.Ray(); const hit = new THREE.Vector3();
+  function structureOpacity(g, feet, eye) {
+    const box = g.userData.bounds;
+    ray.origin.copy(eye).sub(g.position).applyAxisAngle(Y, -g.rotation.y);
+    if (box.containsPoint(ray.origin)) return 0;
+    ray.direction.set(feet[0], feet[1] + 1.25, feet[2]).sub(eye).applyAxisAngle(Y, -g.rotation.y);
+    const length = ray.direction.lengthSq();
+    ray.direction.normalize();
+    return ray.intersectBox(box, hit) !== null && hit.distanceToSquared(ray.origin) < length ? 0.12 : 1;
+  }
+  return function update(feet, eye = null, dt = 0, fromAbove = false) {
     clock += dt;
     const seen = new Set();
     for (const m of list) {
@@ -215,6 +228,14 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
           g.position.set(...s.at); const k = 1 + 0.06 * Math.sin(clock * 3); g.userData.ring.scale.set(k, k, k);
         } else if (s.type === 'parts') {
           const u = g.userData; g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+          const opacity = eye && !fromAbove ? structureOpacity(g, feet, eye) : 1;
+          if (opacity !== (u.opacity ?? 1)) {
+            u.opacity = opacity;
+            u.thing.root.visible = opacity > 0;
+            for (const m of u.thing.mats) {
+              m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity === 1; m.needsUpdate = true;
+            }
+          }
           for (const a of u.thing.aims) a.rotation.y = (s.aim || 0) - (s.yaw || 0);
           for (const f of u.thing.flames) { const k = 0.85 + 0.25 * Math.sin(clock * 17 + f.id) * Math.sin(clock * 7.3); f.scale.set(1, k, 1); }
           if (u.light) u.light.intensity = 2 + 0.5 * Math.sin(clock * 11);

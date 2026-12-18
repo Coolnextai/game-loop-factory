@@ -2,6 +2,7 @@
 // never decide which species or which learned skill an edit will change.
 import { BEHAVES } from './behave.js';
 import { FIELD } from './field-config.js';
+import { dirWord } from './spawns.js';
 
 // Local behaviour belongs to the placed individual, never its allies or waves.
 const wild = (ctx) => Object.entries(ctx.levels).flatMap(([lv, s]) =>
@@ -21,6 +22,12 @@ export const TRAIL = [
 export const WILD_BEHAVES = ['fighter', 'critter', 'coward', 'wanderer'].map((id) => ({ id, name: BEHAVES[id].about }));
 const encounter = { id: 'wild', name: '野生个体', store: { entries: wild },
   about: '只改地图里的这一只，保留同种来敌和入队后的表现。睡着可以直接捉，清醒要先打晕。调整坐标时同时核对图鉴里写的栖息地。',
+  note({ lv, obj }, ctx) {
+    const from = ctx.levels[lv].spawn;
+    if (!from || !obj.at) return '';
+    const dx = obj.at[0] - from[0]; const dz = obj.at[2] - from[2];
+    return `当前栖息地在出发点的${dirWord(from, obj.at)}，直线约 ${Math.round(Math.hypot(dx, dz))} 米。改位置后重新核对`;
+  },
   fields: [
     { k: 'behave', name: '野外行为', type: 'choice', options: WILD_BEHAVES,
       get: (e) => e.obj.behave ?? e.def.behave ?? 'fighter' },
@@ -67,7 +74,7 @@ export const PET_COMPONENTS = [
   encounter,
   { id: 'species', name: '伙伴种类', store: { entries: species },
     about: '按地图和种类改。出战血量和速度只改伙伴。属性也作用于同种来敌。换属性时可以一起改克制它的招式。', fields: [
-      { k: 'home', name: '图鉴里的栖息地', type: 'text', max: 32, about: '只改提示，不移动实际位置' },
+      { k: 'home', name: '图鉴里的栖息地', type: 'text', max: 32, about: '只改提示，不移动实际位置。用实际地标和地形，不要猜方位或编造地图上没有的景物。游戏会按玩家位置另报实时方向' },
       { k: 'element', name: '属性', type: 'text', max: 12 },
       { k: 'hp', name: '初始出战血量', type: 'number', min: 1, max: 9999, int: true },
       { k: 'speed', name: '移动速度', type: 'number', min: 0.5, max: 16, step: 0.1, unit: ' 米/秒' },
