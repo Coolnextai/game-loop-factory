@@ -12,6 +12,8 @@
   },
   "scripts": {
     "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "test:roll": "node --test --test-name-pattern=\"a roll |rolling through\" test/act-combat.test.js",
+    "test:growth": "node --test --test-concurrency=1 \"test/act-*-nights.test.js\"",
     "test:archive": "node --test --test-concurrency=1 \"archive/test/*.test.js\"",
     "selftest": "node bin/glf.js doctor && npm test && npm run test:archive"
   },

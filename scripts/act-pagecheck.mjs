@@ -152,11 +152,14 @@ try {
     await press('attack'); await hitDummy(p);
     const hurt = await p.evaluate(() => window.__act.cb.foes.filter((f) => f.type === 'dummy' && f.hp < f.hpMax).length);
     check(hurt >= 1, `${name}: the attack button hits a dummy (${hurt} hurt)`);
-    await press('roll', 60);
-    await p.waitForFunction(() => window.__act.cb.hero.act?.kind === 'roll', null, { timeout: 5000 }).catch(() => {});
-    const rolled = await p.evaluate(() => window.__act.cb.hero.act?.kind);
+    // Watch during the press. A second read after a successful wait can miss a short roll.
+    const [rolled] = await Promise.all([
+      p.waitForFunction(() => window.__act.cb.hero.act?.kind === 'roll', null, { timeout: 5000 })
+        .then(() => true, (err) => { if (err.name === 'TimeoutError') return false; throw err; }),
+      press('roll', 60),
+    ]);
     await p.waitForFunction(() => window.__act.cb.hero.act?.kind !== 'roll');
-    check(rolled === 'roll', `${name}: the roll button rolls (${rolled})`);
+    check(rolled, `${name}: the roll button rolls`);
     const g = boxes.guard; await touch('touchStart', [{ x: g.x + g.width / 2, y: g.y + g.height / 2, id: 5 }]);
     await p.waitForFunction(() => window.__act.cb.hero.guard, null, { timeout: 5000 }).catch(() => {});
     const guarding = await p.evaluate(() => window.__act.cb.hero.guard); await touch('touchEnd', []);

@@ -1,6 +1,5 @@
 // `glf act check`: everything to run after changing the whitebox runtime, in one go.
-//   1. the runtime's tests: test/act.test.js and every test/act-*.test.js (the base, each gameplay
-//      module's act-mod-*, the substrate's: world, rules, items, equip, things...)
+//   1. the whole mainline once, including the CLI, plan and runtime (replaces a separate npm test)
 //   2. the ability table, measured again and compared with src/act/abilities.json (what
 //      levels are built to; `glf act abilities --save` updates it once a change is meant)
 //   3. a bundle for the app page (three.js and Rapier from jsDelivr)
@@ -20,19 +19,42 @@ function hasPlaywright() {
   try { return fs.existsSync(path.join(execSync('npm root -g').toString().trim(), 'playwright')); } catch { return false; }
 }
 
+// Same selection as npm test. Keep the live TAP file so a long run can be inspected
+// without launching it again, including when the child is stopped before the summary.
+function runMainTests(report) {
+  const fd = fs.openSync(report, 'w');
+  let run;
+  try {
+    run = spawnSync(process.execPath, ['--test', '--test-concurrency=1', '--test-reporter=tap', 'test/*.test.js'], {
+      cwd: ROOT, stdio: ['ignore', fd, 'inherit'],
+    });
+  } finally {
+    fs.closeSync(fd);
+  }
+  const tap = fs.readFileSync(report, 'utf8');
+  const count = (key) => Number(new RegExp(`^# ${key} (\\d+)$`, 'm').exec(tap)?.[1]);
+  const total = count('tests'), passed = count('pass');
+  const complete = total > 0 && Number.isInteger(passed) && /^# duration_ms /m.test(tap);
+  const ok = run.status === 0 && complete && passed === total && count('fail') === 0;
+  const failed = [...tap.matchAll(/^not ok \d+ - (.*)$/gm)].map((m) => m[1]);
+  if (ok) return { ok, note: `${passed}/${total}` };
+  const reason = run.error?.message || run.signal || failed.join('；') || `退出码 ${run.status}`;
+  const summary = complete ? `${passed}/${total}` : '没有完整测试汇总';
+  return { ok, note: `${summary}，${reason}，见 ${report}` };
+}
+
 export async function runActCheck({ log = console.log, out = path.join(os.tmpdir(), 'glf-act-check') } = {}) {
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
   const node = (args, opts = {}) => spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, ...opts });
   const results = [];
   const done = (name, ok, note = '') => { results.push([name, ok]); log(`${ok === null ? '跳过' : ok ? '通过' : '没过'}  ${name}${note ? `：${note}` : ''}`); };
 
-  // 1. tests
-  // every test of the runtime: test/act.test.js and test/act-*.test.js (the base, the modules, the substrate)
-  const actTests = fs.readdirSync(path.join(ROOT, 'test')).filter((f) => /^act(-.*)?\.test\.js$/.test(f)).sort().map((f) => `test/${f}`);
-  const t = node(['--test', '--test-reporter=tap', '--test-concurrency=1', ...actTests]);
-  const num = (k) => Number(new RegExp(`^# ${k} (\\d+)`, 'm').exec(t.stdout)?.[1] ?? NaN);
-  const failed = [...t.stdout.matchAll(/^not ok \d+ - (.*)$/gm)].map((m) => m[1]);
-  done('测试', t.status === 0, `${num('pass')}/${num('tests')}${failed.length ? `，没过：${failed.join('；')}` : ''}`);
+  // 1. mainline
+  const report = path.join(out, 'main.tap');
+  log(`正在跑完整主线（已含 npm test，无需另跑），进度见 ${report}`);
+  const tests = runMainTests(report);
+  done('主线测试', tests.ok, tests.note);
+  if (!tests.ok) return false;
 
   // 2. abilities
   const { default: R } = await import('@dimforge/rapier3d-compat');

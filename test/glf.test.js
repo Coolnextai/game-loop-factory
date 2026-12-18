@@ -37,6 +37,31 @@ test('glf: act runs the whitebox runtime from the mainline (measures the hero)',
   assert.match(r.stdout, /台阶：\d/);
 });
 
+test('act check runs the whole mainline once and a failing plan stops publication', (t) => {
+  // Exercise the real CLI in a tiny project. Running the actual suite here would recurse.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glf-check-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const sub of ['bin', 'src/act', 'test', 'archive/test']) fs.mkdirSync(path.join(dir, sub), { recursive: true });
+  for (const file of ['package.json', 'bin/glf.js', 'src/act/check.js']) fs.copyFileSync(file, path.join(dir, file));
+  for (const name of ['act', 'act-example', 'glf', 'plan', 'old']) {
+    const file = path.join(dir, name === 'old' ? 'archive/test' : 'test', `${name}.test.js`);
+    fs.writeFileSync(file, `import test from 'node:test';
+      import fs from 'node:fs';
+      test('${name}', () => {
+        fs.appendFileSync('visits', '${name}\\n');
+        if ('${name}' === 'plan') throw new Error('plan drift');
+      });`);
+  }
+  const r = spawnSync(process.execPath, ['bin/glf.js', 'act', 'check', '--out', 'out'], {
+    cwd: dir, encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined },
+  });
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stdout, /没过  主线测试：3\/4，plan/);
+  assert.doesNotMatch(r.stdout, /能力表|打包/);
+  assert.deepEqual(fs.readFileSync(path.join(dir, 'visits'), 'utf8').trim().split('\n').sort(), ['act', 'act-example', 'glf', 'plan']);
+  assert.match(fs.readFileSync(path.join(dir, 'out/main.tap'), 'utf8'), /plan drift/);
+});
+
 test('glf: src/ holds only the mainline; the archived path is under archive/', () => {
   assert.deepEqual(fs.readdirSync('src'), ['act']);
   for (const f of fs.readdirSync('test')) assert.match(f, /^(act(-.*)?|plan|glf)\.test\.js$/, `${f} 是主线的测试吗？旧路线的放 archive/test`);

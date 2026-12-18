@@ -78,7 +78,7 @@ node scripts/platform-build.mjs site --serve   # 打开 http://127.0.0.1:4600
 git clone https://github.com/Coolnextai/game-loop-factory.git && cd game-loop-factory
 npm install
 node bin/glf.js act           # 打开 http://127.0.0.1:4500 ，不需要 key
-node bin/glf.js act check     # 改完以后跑一遍：测试、能力表、打包、手机和桌面页面检查
+node bin/glf.js act check     # 底座定稿跑一次，已含 npm test、能力表、打包、页面检查和姿势图
 ```
 
 - **键盘鼠标**：WASD 走，空格跳，Shift 冲刺，C 蹲，J 或左键攻击，K 或右键格挡，L 翻滚，Q 锁定，按住 X 瞄准钩索，F 说话或选卡，R 回到开头，H 看全部按键。手柄和手机触屏也能玩。
@@ -88,8 +88,8 @@ node bin/glf.js act check     # 改完以后跑一遍：测试、能力表、打
 
 - 用 `node scripts/play-audit.mjs` 重放一次探索、收服和驻守。也可以在后面加导出的 `.glf.json` 文件，查看这个游戏的开场、展台和创作能力。[怎样解读这些观察](docs/29-范本拆解.md)。
 - **接手先看** [CLAUDE.md](CLAUDE.md)（方法、检查表、规矩），它会带你去 [docs/现在.md](docs/现在.md) 和 `node scripts/plan.mjs`。
-- **改底座**：怎么接着改、检查、发布，见 [docs/14](docs/14-白模运行时.md) 第 11 节。改完跑 `node bin/glf.js act check`。
-- **测试**：`npm test` 跑主线，`npm run test:archive` 跑存档那条路，全部离线，不需要 key。
+- **开发中**按影响选测。单个文件用 `node --test test/文件名.test.js`，跨局成长用 `npm run test:growth`，翻滚动作用 `npm run test:roll`。更多例子见 [docs/14 第 11 节](docs/14-白模运行时.md#11-怎么接着做)。
+- **定稿**时选一条。底座改动跑 `node bin/glf.js act check`（含完整主线），其他程序改动跑 `npm test`。只改计划跑 `node --test test/plan.test.js`。存档代码或依赖变化另跑 `npm run test:archive`。主线和存档测试均可离线运行，不需要 key。
   - 在 macOS 上，若旧示例报 `realpathSync` 读取被拒绝，用 `TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)" npm run test:archive`。这样临时文件的路径和子进程允许读取的路径一致，不必扩大权限。若只在全局安装了 Playwright，可在同一个命令的 `npm run` 前加 `NODE_PATH="$(npm root -g)"`，一并检查浏览器与离线模拟的结果。
 - **一个系统怎样才算做完**：见 `docs/20` 第 6.3 节，包括数据格式、运行时、面板、无头测试、平台演示、教给模型、10 句愿望试跑、人试玩。
 

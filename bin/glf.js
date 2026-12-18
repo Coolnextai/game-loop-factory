@@ -16,7 +16,7 @@ const HELP = `glf — 玩法工坊（Game Loop Factory）
 主线：动作底座和玩法（src/act，docs/14、docs/20、docs/24）:
   act [--port 4500] [--level gym]         白模动作冒险：在浏览器里跑测试场（角色、镜头、和世界的交互）
   act abilities [--save]                  量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）；--save 写进 src/act/abilities.json
-  act check [--out 目录]                  改完白模后跑一遍：测试、能力表、打包、手机和桌面上的页面检查、姿势侧视图
+  act check [--out 目录]                  定稿后跑一次完整主线（含 npm test）、能力表、打包、手机和桌面页面、姿势图
   act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
   act first "<一句话>" [--out 文件]       从头做一关捉宠、塔防或组合，试收集或守十夜。用 --sample 代替愿望可离线试跑
   act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏（模型改四层：数值、机制、玩法、世界），改前用求解器验证能通关；要 DEEPSEEK_API_KEY
