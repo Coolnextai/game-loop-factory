@@ -1,0 +1,317 @@
+{
+  "work": "风栖岛三趟",
+  "version": "42ab5d9d08b4",
+  "routes": [
+    {
+      "bridge": false,
+      "places": 77,
+      "reached": 5852
+    },
+    {
+      "bridge": true,
+      "places": 77,
+      "reached": 5852
+    }
+  ],
+  "bridge": [
+    {
+      "repair": false,
+      "wood": 2,
+      "seconds": 4.43,
+      "wetSeconds": 2.73
+    },
+    {
+      "repair": true,
+      "wood": 0,
+      "seconds": 3.3,
+      "wetSeconds": 0
+    }
+  ],
+  "packing": [
+    {
+      "order": "follow",
+      "limit": 25,
+      "load": 20.2,
+      "heavy": false,
+      "arrival": 13.33,
+      "available": 8,
+      "ready": 13.33
+    },
+    {
+      "order": "home",
+      "limit": 14,
+      "load": 20.2,
+      "heavy": true,
+      "arrival": 28,
+      "available": 8,
+      "ready": 28
+    },
+    {
+      "order": "courier",
+      "limit": 14,
+      "load": 1.8,
+      "heavy": false,
+      "arrival": 12.77,
+      "available": 0,
+      "ready": 13.35
+    }
+  ],
+  "watch": [
+    {
+      "order": "home",
+      "front": false,
+      "held": false,
+      "secs": 20,
+      "health": 0,
+      "scores": {
+        "west": 0,
+        "east": 0
+      },
+      "first": {
+        "at": 11,
+        "side": "west"
+      },
+      "hits": 0,
+      "dogHits": 0
+    },
+    {
+      "order": "follow",
+      "front": false,
+      "held": false,
+      "secs": 22,
+      "health": 0,
+      "scores": {
+        "west": 0,
+        "east": 1
+      },
+      "first": {
+        "at": 15,
+        "side": "west"
+      },
+      "hits": 0,
+      "dogHits": 10
+    },
+    {
+      "order": "west",
+      "front": false,
+      "held": false,
+      "secs": 24,
+      "health": 0,
+      "scores": {
+        "west": 3,
+        "east": 0
+      },
+      "first": {
+        "at": 15,
+        "side": "east"
+      },
+      "hits": 0,
+      "dogHits": 12
+    },
+    {
+      "order": "east",
+      "front": false,
+      "held": false,
+      "secs": 20,
+      "health": 0,
+      "scores": {
+        "west": 0,
+        "east": 3
+      },
+      "first": {
+        "at": 11,
+        "side": "west"
+      },
+      "hits": 0,
+      "dogHits": 12
+    },
+    {
+      "order": "home",
+      "front": true,
+      "held": true,
+      "secs": 38,
+      "health": 110,
+      "scores": {
+        "west": 6,
+        "east": 5
+      },
+      "first": null,
+      "hits": 24,
+      "dogHits": 0
+    },
+    {
+      "order": "follow",
+      "front": true,
+      "held": true,
+      "secs": 40,
+      "health": 110,
+      "scores": {
+        "west": 6,
+        "east": 5
+      },
+      "first": null,
+      "hits": 18,
+      "dogHits": 15
+    },
+    {
+      "order": "west",
+      "front": true,
+      "held": true,
+      "secs": 40,
+      "health": 110,
+      "scores": {
+        "west": 6,
+        "east": 5
+      },
+      "first": null,
+      "hits": 17,
+      "dogHits": 15
+    },
+    {
+      "order": "east",
+      "front": true,
+      "held": true,
+      "secs": 38,
+      "health": 110,
+      "scores": {
+        "west": 6,
+        "east": 5
+      },
+      "first": null,
+      "hits": 18,
+      "dogHits": 13
+    }
+  ],
+  "nights": [
+    {
+      "n": 1,
+      "foe": 31,
+      "attack": 20,
+      "hero": 100,
+      "level": 2,
+      "xp": 7,
+      "pet": 8,
+      "lamp": 110,
+      "hits": 19,
+      "petHits": 15,
+      "held": true
+    },
+    {
+      "n": 2,
+      "foe": 36,
+      "attack": 27,
+      "hero": 78,
+      "level": 2,
+      "xp": 17,
+      "pet": 0,
+      "lamp": 110,
+      "hits": 16,
+      "petHits": 16,
+      "held": true
+    },
+    {
+      "n": 3,
+      "foe": 41,
+      "attack": 27,
+      "hero": 56,
+      "level": 3,
+      "xp": 26,
+      "pet": 49,
+      "lamp": 110,
+      "hits": 19,
+      "petHits": 15,
+      "held": true
+    },
+    {
+      "n": 4,
+      "foe": 46,
+      "attack": 27,
+      "hero": 78,
+      "level": 3,
+      "xp": 39,
+      "pet": 0,
+      "lamp": 110,
+      "hits": 13,
+      "petHits": 20,
+      "held": true
+    },
+    {
+      "n": 5,
+      "foe": 51,
+      "attack": 27,
+      "hero": 78,
+      "level": 3,
+      "xp": 47,
+      "pet": 27,
+      "lamp": 110,
+      "hits": 20,
+      "petHits": 15,
+      "held": true
+    },
+    {
+      "n": 6,
+      "foe": 56,
+      "attack": 27,
+      "hero": 1,
+      "level": 3,
+      "xp": 53,
+      "pet": 46,
+      "lamp": 110,
+      "hits": 25,
+      "petHits": 13,
+      "held": true
+    },
+    {
+      "n": 7,
+      "foe": 61,
+      "attack": 27,
+      "hero": 34,
+      "level": 4,
+      "xp": 61,
+      "pet": 50,
+      "lamp": 110,
+      "hits": 25,
+      "petHits": 14,
+      "held": true
+    },
+    {
+      "n": 8,
+      "foe": 66,
+      "attack": 27,
+      "hero": 45,
+      "level": 4,
+      "xp": 68,
+      "pet": 0,
+      "lamp": 110,
+      "hits": 25,
+      "petHits": 16,
+      "held": true
+    },
+    {
+      "n": 9,
+      "foe": 71,
+      "attack": 27,
+      "hero": 34,
+      "level": 4,
+      "xp": 77,
+      "pet": 50,
+      "lamp": 110,
+      "hits": 25,
+      "petHits": 15,
+      "held": true
+    },
+    {
+      "n": 10,
+      "foe": 76,
+      "attack": 27,
+      "hero": 34,
+      "level": 4,
+      "xp": 84,
+      "pet": 0,
+      "lamp": 110,
+      "hits": 26,
+      "petHits": 16,
+      "held": true
+    }
+  ]
+}

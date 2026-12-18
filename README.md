@@ -27,6 +27,8 @@
 
 在[创作台](https://coolnextai.github.io/game-loop-factory/)点「说个想法」。选「从头做一关」，说说是直接交手，还是想先翻山找伙伴。捉宠和塔防都能单独玩，也能带伙伴一起守。选「从示例改」可以从已有地图开始。在线输入要用自己的调用密钥，现成点子无需密钥。
 
+**[试玩《风栖岛》](https://coolnextai.github.io/game-loop-factory/isle/)**　[风车醒来](https://coolnextai.github.io/game-loop-factory/isle/#mill)去林地和矿坡备料，[林深见鹿](https://coolnextai.github.io/game-loop-factory/isle/#trail)带新伙伴去北峰，[雾灯之夜](https://coolnextai.github.io/game-loop-factory/isle/#watch)去海岸找灯芯，回营守灯。建议先修风车，结算点「同岛继续」，把披肩和伙伴带去下一趟。三个开局各自存档。WASD 移动，拖动转向，F 互动，B 管行囊，P 看伙伴，M 看地图。触屏有摇杆和按钮。独立试样无需密钥，暂未开放给工坊生成。
+
 **[基础体验怎么选](docs/30-基础体验.md#6-从一趟出门重新选方向)**　对照《幻兽帕鲁》等七款游戏，看看玩家为什么想绕路、开背包、带伙伴出门。旧样例[松风渡](https://coolnextai.github.io/game-loop-factory/walk/)保留作比较，尚未获认可。按 F 接触、B 查看行囊，或直接点屏幕。点「对照」能转动镜头比较新旧血条。无需密钥，不读写你的作品。
 
 **盲玩三组真实作品。** [雾原守灯、折岭寻羽、铜锣擂台](docs/18-玩法工坊.md#2026-12-18-三种愿望的真实复验)可以分别试玩首版和两次追改之后的版本，不用密钥。试着先按图鉴绕山找伙伴，再看学招和多建一座塔怎么选。想玩小场地，就选只守铜锣。

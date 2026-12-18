@@ -1,0 +1,271 @@
+{
+  "work": "风栖岛三趟",
+  "version": "42ab5d9d08b4",
+  "browser": "Chromium",
+  "results": {
+    "mill": {
+      "version": "42ab5d9d08b4",
+      "width": 1280,
+      "height": 768,
+      "input": "keyboard + mouse",
+      "hand": "pick",
+      "markRestored": true,
+      "switchedTarget": true,
+      "cargo": 4,
+      "sail": "sail",
+      "deliveries": 1,
+      "beats": [
+        {
+          "min": 46.5,
+          "cursor": 71.12,
+          "max": 81.5
+        },
+        {
+          "min": 23.5,
+          "cursor": 30.62,
+          "max": 50.5
+        }
+      ],
+      "tracks": 2,
+      "tree": true,
+      "orders": [
+        [
+          "pup",
+          "home"
+        ],
+        [
+          "hart",
+          "follow"
+        ]
+      ],
+      "result": {
+        "held": true,
+        "n": 1,
+        "secs": 39,
+        "health": 88,
+        "max": 110,
+        "scores": {
+          "west": 6,
+          "east": 5
+        },
+        "leaks": {
+          "west": 22,
+          "east": 0
+        },
+        "first": {
+          "at": 38,
+          "side": "west"
+        },
+        "hits": 9,
+        "pets": {
+          "hart": 22
+        },
+        "posts": [
+          {
+            "id": "pup",
+            "order": "home",
+            "level": 2
+          },
+          {
+            "id": "hart",
+            "order": "follow",
+            "level": 2
+          }
+        ]
+      },
+      "carry": {
+        "slot": "mill",
+        "goal": "watch",
+        "buildings": {
+          "mill": true,
+          "tree": true
+        },
+        "equipped": {
+          "weapon": "blade",
+          "body": "sail",
+          "charm": "medal"
+        },
+        "nights": 1,
+        "day": 2
+      },
+      "completed": true
+    },
+    "trail": {
+      "version": "42ab5d9d08b4",
+      "width": 1180,
+      "height": 704,
+      "input": "keyboard + mouse",
+      "beats": [
+        {
+          "min": 46.5,
+          "cursor": 73.46,
+          "max": 81.5
+        },
+        {
+          "min": 23.5,
+          "cursor": 30.62,
+          "max": 50.5
+        }
+      ],
+      "tracks": 2,
+      "tree": true,
+      "orders": [
+        [
+          "pup",
+          "home"
+        ],
+        [
+          "hart",
+          "follow"
+        ]
+      ],
+      "completed": true
+    },
+    "watch": {
+      "version": "42ab5d9d08b4",
+      "width": 844,
+      "height": 390,
+      "input": "touch",
+      "loss": {
+        "held": false,
+        "n": 1,
+        "secs": 22,
+        "health": 0,
+        "max": 110,
+        "scores": {
+          "west": 0,
+          "east": 1
+        },
+        "leaks": {
+          "west": 100,
+          "east": 10
+        },
+        "first": {
+          "at": 15,
+          "side": "west"
+        },
+        "hits": 0,
+        "pets": {
+          "pup": 10
+        },
+        "posts": [
+          {
+            "id": "pup",
+            "order": "follow",
+            "level": 1
+          }
+        ]
+      },
+      "position": [
+        0.25,
+        25.55
+      ],
+      "result": {
+        "held": true,
+        "n": 1,
+        "secs": 41,
+        "health": 110,
+        "max": 110,
+        "scores": {
+          "west": 6,
+          "east": 5
+        },
+        "leaks": {
+          "west": 0,
+          "east": 0
+        },
+        "first": null,
+        "hits": 16,
+        "pets": {
+          "pup": 15
+        },
+        "posts": [
+          {
+            "id": "pup",
+            "order": "follow",
+            "level": 2
+          }
+        ]
+      },
+      "carry": {
+        "slot": "watch",
+        "goal": "watch",
+        "buildings": {},
+        "equipped": {
+          "weapon": "blade",
+          "body": "cape",
+          "charm": "medal"
+        },
+        "nights": 1,
+        "day": 2
+      },
+      "completed": true
+    },
+    "portrait": {
+      "version": "42ab5d9d08b4",
+      "width": 390,
+      "height": 844,
+      "input": "touch",
+      "tool": "axe",
+      "fed": 2,
+      "xp": 3,
+      "returned": 2,
+      "reopened": "axe",
+      "completed": true
+    },
+    "small": {
+      "version": "42ab5d9d08b4",
+      "width": 320,
+      "height": 568,
+      "input": "touch",
+      "tool": "axe",
+      "fed": 2,
+      "xp": 3,
+      "returned": 2,
+      "reopened": "axe",
+      "completed": true
+    },
+    "motion": {
+      "version": "42ab5d9d08b4",
+      "width": 1024,
+      "height": 640,
+      "input": "keyboard + mouse",
+      "rolled": true,
+      "jumped": true,
+      "manual": true,
+      "facingRestored": true,
+      "completed": true
+    },
+    "taming": {
+      "version": "42ab5d9d08b4",
+      "width": 390,
+      "height": 844,
+      "input": "touch",
+      "beats": [
+        {
+          "min": 46.5,
+          "cursor": 71.12,
+          "max": 81.5
+        },
+        {
+          "min": 23.5,
+          "cursor": 30.62,
+          "max": 50.5
+        }
+      ],
+      "tracks": 2,
+      "tree": true,
+      "orders": [
+        [
+          "pup",
+          "home"
+        ],
+        [
+          "hart",
+          "follow"
+        ]
+      ],
+      "completed": true
+    }
+  }
+}

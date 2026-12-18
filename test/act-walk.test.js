@@ -127,15 +127,15 @@ test('松风渡: overlay and camera checks include a narrow screen, hidden point
   assert.equal(placeTag(p, 136, 44, size, [{ left: 0, top: 0, right: 320, bottom: 568 }]), null);
 });
 
-test('SU.32: the version submitted for review has all the screen checks and is still the published candidate', async () => {
+test('SU.32: the earlier walk and its rejected review retain their own screen checks', async () => {
   const read = async (name) => JSON.parse(await fs.readFile(new URL('../docs/' + name, import.meta.url), 'utf8'));
   const step = (await read('plan.json')).items.find((it) => it.id === 'SU.32');
-  const design = step.acceptance['基础设计'];
   const report = await read('data/acceptance/walk.json');
+  const design = step.history.map(r => r.acceptance?.['基础设计']).find(r => r?.version === report.version);
+  assert.equal(design.feedback.at(-1).decision, 'rejected');
   assert.equal(design.work, report.work);
   assert.equal(design.version, report.version);
-  // Later work can change shared inventory code. Do not re-qualify the old
-  // trial against every future build. Freeze the evidence once approved.
+  // The new candidate must not overwrite the old evidence or change the old page.
   if (step.status === 'doing') assert.equal((await walkPage()).version, design.version);
   const { results } = report;
   assert.deepEqual(Object.keys(results).sort(), ['desktop', 'landscape', 'portrait', 'small']);
