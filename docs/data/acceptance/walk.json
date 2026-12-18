@@ -1,0 +1,92 @@
+{
+  "work": "松风渡",
+  "version": "fcc47b630944",
+  "browser": "Chromium",
+  "results": {
+    "desktop": {
+      "width": 1440,
+      "height": 900,
+      "input": "keyboard + mouse",
+      "version": "fcc47b630944",
+      "oldOverflow": 54,
+      "orbit": {
+        "samples": 35,
+        "quadrants": 4,
+        "invalid": 0
+      },
+      "fed": [
+        "64/100",
+        "40/40"
+      ],
+      "equipped": "wind",
+      "ate": [
+        "88/100",
+        "18/40"
+      ],
+      "twoTargets": true
+    },
+    "portrait": {
+      "width": 390,
+      "height": 844,
+      "input": "touch",
+      "version": "fcc47b630944",
+      "oldOverflow": 50,
+      "orbit": {
+        "samples": 35,
+        "quadrants": 4,
+        "invalid": 0
+      },
+      "fed": [
+        "64/100",
+        "40/40"
+      ],
+      "equipped": "wind",
+      "ate": [
+        "88/100",
+        "18/40"
+      ]
+    },
+    "landscape": {
+      "width": 844,
+      "height": 390,
+      "input": "touch",
+      "version": "fcc47b630944",
+      "oldOverflow": 23,
+      "orbit": {
+        "samples": 35,
+        "quadrants": 4,
+        "invalid": 0
+      },
+      "fed": [
+        "64/100",
+        "40/40"
+      ],
+      "equipped": "wind",
+      "ate": [
+        "88/100",
+        "18/40"
+      ]
+    },
+    "small": {
+      "width": 320,
+      "height": 568,
+      "input": "touch",
+      "version": "fcc47b630944",
+      "oldOverflow": 34,
+      "orbit": {
+        "samples": 35,
+        "quadrants": 4,
+        "invalid": 0
+      },
+      "fed": [
+        "64/100",
+        "40/40"
+      ],
+      "equipped": "wind",
+      "ate": [
+        "88/100",
+        "18/40"
+      ]
+    }
+  }
+}

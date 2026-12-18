@@ -1,6 +1,7 @@
 // The platform as one static folder (docs/18), for GitHub Pages or any static host:
 //   index.html, studio.js, studio.css   the studio (platform/src, React built with esbuild; plan SU.1)
 //   studio-remake.js                the studio's chat, in a worker (platform/src/remake.worker.js; plan SU.2)
+//   walk/                           standalone SU.32 design trial, separate from the studio and the runtime
 //   blind.html, blind.js, blind.css  the blind test page a link opens (platform/src/blind.jsx; plan SU.3)
 //   studio/data.json                the studio's canvas: the real checks and the solver run (scripts/studio-data.mjs)
 //   studio/designs.json             the design skeletons (src/act/design), for the worker to check a changed game again
@@ -31,6 +32,8 @@ for (const [entry, name] of [['main.jsx', 'studio'], ['blind.jsx', 'blind']]) {
   });
 }
 await fs.copyFile(at('platform/blind.html'), path.join(out, 'blind.html'));
+const { buildWalk } = await import('./walk-build.mjs');
+await buildWalk(path.join(out, 'walk/index.html'));
 // the studio's chat runs in a worker (plan SU.2): the model, the checks and the solver, with Rapier in it
 // (Rapier from act/vendor, the copy the game loads: one download, cached for both)
 await esbuild.build({

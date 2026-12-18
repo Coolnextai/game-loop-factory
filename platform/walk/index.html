@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#112f30">
+  <title>松风渡 · 玩法工坊</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <main id="trip" aria-label="松风渡，基础体验试样">
+    <canvas id="meadow" tabindex="-1" aria-label="点地面移动，左右拖动转身"></canvas>
+    <div id="shade"></div>
+    <div id="markers">
+      <button id="animal" data-go="deer" class="tag" aria-label="走近苔角鹿" hidden>
+        <span class="nameline"><b>苔角鹿</b><small>3 级</small><strong id="deer-life"></strong></span>
+        <span id="deer-hp" class="rail"><i></i></span>
+      </button>
+      <button class="find" id="berry" data-go="fruit" aria-label="走近灯果" hidden><i data-art="fruit"></i><span>灯果</span></button>
+      <button class="find" id="mantle" data-go="wind" aria-label="走近渡风披肩" hidden><i data-art="wind"></i><span>渡风披肩</span></button>
+      <div id="old" hidden><i></i><b></b></div>
+    </div>
+    <div id="outside">
+      <header>
+        <div class="vitals" id="player">
+          <i class="crest" data-art="dawn"></i>
+          <div class="numbers">
+            <div class="stat"><i data-art="heart"></i><b>生命</b><span class="rail life"><i></i></span><strong id="life"></strong></div>
+            <div class="stat"><i data-art="bolt"></i><b>体力</b><span class="rail energy"><i></i></span><strong id="energy"></strong></div>
+          </div>
+        </div>
+        <div class="location"><span>松 风 渡</span><small id="bearing">北</small></div>
+        <nav id="tools">
+          <button id="bag" data-open="bag"><i data-art="bag"></i>行囊 <kbd>B</kbd></button>
+          <button id="compare" data-action="compare"><i data-art="compare"></i>对照</button>
+        </nav>
+      </header>
+      <div id="task"><em id="cue"></em><span id="goal"></span></div>
+      <div id="context">
+        <button class="prompt" id="act" data-action="act"><kbd>F</kbd><span></span></button>
+        <button id="cycle" data-action="cycle" hidden>换目标 <kbd>Tab</kbd></button>
+      </div>
+      <div class="tips" id="tips"><span class="keys">WASD 移动　Shift 跑　</span>点地面走近　拖动画面转身</div>
+      <div id="stick" aria-hidden="true" hidden><i></i></div>
+      <button id="home" data-action="restart" aria-label="重新开始"><i data-art="again"></i><span>重来</span></button>
+    </div>
+    <div id="log" role="status" aria-live="polite" hidden></div>
+    <div id="study" hidden>
+      <div id="angle"></div>
+      <div id="bar-tools">
+        <div class="study-head"><b>转动镜头</b><span>左右拖动或选方向</span><button aria-label="退出对照" data-action="resume"><i data-art="close"></i></button></div>
+        <div class="pair">
+          <button data-bar="one" aria-pressed="true">新血条</button>
+          <button data-bar="old" aria-pressed="false">旧血条</button>
+        </div>
+        <div class="push">
+          <button data-yaw="0">起点</button><button data-yaw="90">90°</button><button data-yaw="180">180°</button>
+          <button data-action="spin">转一圈</button>
+        </div>
+        <div class="pair policy"><span>回到路上</span><button data-policy="always">常显状态</button><button data-policy="near">靠近再看</button></div>
+        <button data-action="resume" class="continue">回到原处</button>
+      </div>
+    </div>
+    <section id="manage" role="dialog" aria-modal="true" aria-labelledby="book-title" hidden>
+      <div id="portrait"></div>
+      <div class="folio">
+        <div class="folio-top"><h1 id="book-title">行囊</h1><button data-action="resume" aria-label="返回现场"><kbd>Esc</kbd><i data-art="close"></i></button></div>
+        <nav class="pages"><button data-open="bag">随身</button><button data-open="gear">穿戴</button><button data-open="friend">旅伴</button></nav>
+        <div id="sheet"></div>
+      </div>
+    </section>
+    <dialog id="reset">
+      <h2>再走一遍松风渡？</h2>
+      <p>果实和披肩会回到原处。只重置这次试走，不影响创作台的作品。</p>
+      <form method="dialog"><button value="cancel">继续走</button><button value="again" class="continue">重新开始</button></form>
+    </dialog>
+    <div id="startup" role="status"><b>松风渡</b><span>正在进入溪谷…</span></div>
+  </main>
+  <script type="module">/* APP */</script>
+</body>
+</html>
