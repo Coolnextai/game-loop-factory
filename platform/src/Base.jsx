@@ -4,6 +4,7 @@
 // component declares what of it can be set (config.js, SU.12) shows that and the base's values. Read only
 // for now: changing a game's data is SU.6, swapping clips and looks SU.7, the UI skin SU.8, saving to the
 // repository SU.9.
+import { published } from '../../src/act/release.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Boxes, CircleAlert, Check, Search, X } from 'lucide-react';
 import { Btn, IconBtn } from './ui.jsx';
@@ -16,7 +17,7 @@ export function BasePage({ view, setView }) {
   const [only, setOnly] = useState('');
   const [row, setRow] = useState(null);
   const nav = useRef(null);
-  useEffect(() => { fetch('studio/base.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setCat).catch((e) => setFailed(String(e))); }, []);
+  useEffect(() => { fetch(published('studio/base.json')).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setCat).catch((e) => setFailed(String(e))); }, []);
   const L = cat?.lists.find((x) => x.id === view) || cat?.lists[0];
   useEffect(() => { setQ(''); setOnly(''); setRow(null); nav.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [L?.id]);
   const tags = useMemo(() => [...new Set((L?.rows || []).map((r) => r.tag).filter(Boolean))], [L]);

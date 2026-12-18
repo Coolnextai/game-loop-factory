@@ -1,5 +1,6 @@
 // What each node of the canvas shows (Playfold's Board.tsx blocks, with our own flow in them): every number
 // comes from studio/data.json, which scripts/studio-data.mjs makes by running the real checks and the solver.
+import { published } from '../../src/act/release.js';
 import { ArrowUpRight, Box, ChevronRight, Database, FileText, Gamepad2, Maximize2, Network, Play, Puzzle, ShieldCheck, Undo2 } from 'lucide-react';
 import { Btn, IconBtn } from './ui.jsx';
 
@@ -135,7 +136,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, show }) {
       <div className="box">
         <Title icon={<Box />} name="白模" sub="three.js + Rapier" onOpen={() => go('play')} openLabel="进去玩" />
         <button type="button" className="shot" onClick={() => playAt(view)} aria-label="进去玩">
-          {p.img ? <img src={p.img} alt={`${p.name}的白模`} /> : <Idle>白模</Idle>}
+          {p.img ? <img src={published(p.img)} alt={`${p.name}的白模`} /> : <Idle>白模</Idle>}
           <span className="chip">白模</span>
           <span className="go"><Play /></span>
         </button>

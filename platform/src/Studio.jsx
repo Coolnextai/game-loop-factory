@@ -6,6 +6,7 @@
 // design skeleton and its checkup, the base's lists, what the AI reads — is under 给开发者.
 // Before: Playfold 6.0's shell (SU.1) with five pages (canvas, skeleton, parts, play, compare) and the producer
 // reporting the solver; machine play-testing was left out on purpose (whether a game is fun is the player's to say).
+import { published } from '../../src/act/release.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, Boxes, Check, ChevronDown, ChevronRight, CircleAlert, Columns2, KeyRound, LoaderCircle, MessageSquareText, Play, Puzzle, Undo2, Workflow } from 'lucide-react';
 import { FlowSurface } from './FlowSurface.jsx';
@@ -73,7 +74,7 @@ export function Studio() {
   const [side, setSide] = useState('parts'); // on a phone: what is under the game, the parts or the conversation
   const wide = useWide();
   const input = useRef(null);
-  useEffect(() => { fetch('studio/data.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setData).catch((e) => setFailed(String(e))); }, []);
+  useEffect(() => { fetch(published('studio/data.json')).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setData).catch((e) => setFailed(String(e))); }, []);
   useEffect(() => writeQuery(state), [state]);
   const projects = useMemo(() => data ? [
     ...myWorks.flatMap((w) => {

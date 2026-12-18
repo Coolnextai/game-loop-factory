@@ -2,6 +2,7 @@
 // chat inside the game (src/act/remake.js, edit.js): what one changes, the other sees. The model, the checks
 // and the solver run in a worker (remake.worker.js); here the page keeps the save in the browser and the
 // canvas of the changed game beside it. A pending result is private until the author accepts it.
+import { published } from '../../src/act/release.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readEdits, undoLast, commitEdits, lockEdits, conflict, editKey } from '../../src/act/edit.js';
 import { createWork } from './works.js';
@@ -23,7 +24,7 @@ const remember = (slot, edits, project) => {
   views.set(slot, { revision: JSON.stringify(edits), project });
   if (views.size > 4) views.delete(views.keys().next().value);
 };
-const call = checker(() => new Worker('studio-remake.js?v=3', { type: 'module' }));
+const call = checker(() => new Worker(published('studio-remake.js'), { type: 'module' }));
 
 const message = (p, type, edits = readEdits(store, p.game)) => ({ type, project: p.base || p.id, slot: p.game, edits });
 export const configFor = (p) => call(message(p, 'config'));

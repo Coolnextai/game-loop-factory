@@ -16,6 +16,7 @@
 //   ← { id, done: { said } | { why } }
 //   → { id, type: 'keep', project, edits, changes, text }  hand changes kept like a sentence: checked, solved, saved
 //   ← { id, done: { said, save, project, config } | { why } }
+import { published } from '../../src/act/release.js';
 import R from '@dimforge/rapier3d-compat';
 import { gameOf, remake, remakeAndKeep, keepChanges, check, apply, ask } from '../../src/act/remake.js';
 import { IDEAS, canStart } from './ideas.js';
@@ -26,12 +27,12 @@ import { projectOf, triedGame } from './project.js';
 import { entryOf } from './entries.js';
 
 const load = async (n) => {
-  const r = await fetch(`act/levels/${n}.json`);
+  const r = await fetch(published(`act/levels/${n}.json`));
   if (!r.ok) throw new Error(`读不到关卡 ${n}（${r.status}）`);
   return r.json();
 };
 let started = null;
-const start = () => (started ||= Promise.all([R.init(), fetch('studio/designs.json').then((r) => (r.ok ? r.json() : []))]).then(([, designs]) => designs));
+const start = () => (started ||= Promise.all([R.init(), fetch(published('studio/designs.json')).then((r) => (r.ok ? r.json() : []))]).then(([, designs]) => designs));
 
 // the store remakeAndKeep writes into: kept here, handed to the page
 const memStore = (edits) => {

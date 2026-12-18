@@ -27,6 +27,18 @@ const BASE_WISH = '官方白模，不是一款游戏，是每个游戏都站在�
 
 const git = (...a) => { try { return execFileSync('git', a, { cwd: new URL('.', ROOT), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 
+export function studioVersion() {
+  const dirty = git('status', '--porcelain', '--', 'src/act', 'platform', 'scripts', 'docs/img/act', 'package-lock.json');
+  return (git('rev-parse', '--short', 'HEAD') || 'unknown') + (dirty ? '+' : '');
+}
+
+// A warm cache may be from a dirty preview, a different commit with identical
+// gameplay or a build which still stored the old stamp. Keep the results only.
+export function forPublication({ projects, deck }, build, commit = studioVersion()) {
+  if (build.commit !== commit.replace(/\+$/, '')) throw new Error('打包期间提交发生变化，请重新打包。');
+  return { data: { projects, deck, commit }, build: { ...build, dirty: commit.endsWith('+') } };
+}
+
 /** Every project the studio opens: the sample level first, then every try, then the base. */
 export async function studioData({ solve = true, only = null } = {}) {
   await R.init();
@@ -41,8 +53,7 @@ export async function studioData({ solve = true, only = null } = {}) {
     const img = [IMG[e.id], IMG[e.level], `${e.level}.jpg`].filter((f) => f && has(`docs/img/act/${f}`)).map((f) => `img/${f}`)[0] || null;
     projects.push(await projectOf({ ...e, wish: e.id === 'base' ? BASE_WISH : e.wish }, game, { R, designs: DESIGNS, load, added, said, solve: false, extra: { img, solve: solve ? solved.get(key) : null } }));
   }
-  const dirty = git('status', '--porcelain', '--', 'src/act', 'platform', 'scripts');
-  return { commit: (git('rev-parse', '--short', 'HEAD') || 'unknown') + (dirty ? '+' : ''), projects, deck: deckOf(projects) };
+  return { commit: studioVersion(), projects, deck: deckOf(projects) };
 }
 
 /**

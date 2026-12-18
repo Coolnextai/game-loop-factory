@@ -1,10 +1,11 @@
+import { published } from '../../src/act/release.js';
 import { useEffect, useRef, useState } from 'react';
 import { Btn } from './ui.jsx';
 import { createWork, MAX_FILE, workFile } from './works.js';
 import { importFile, snapshotFor, studioStore } from './useChat.js';
 
 const TITLE = { copy: '另存为我的作品', import: '导入作品', export: '导出作品', brief: '创作方向' };
-export const buildId = async () => fetch('act/build.json').then((r) => r.json()).then((b) => b.commit || '').catch(() => '');
+export const buildId = async () => fetch(published('act/build.json')).then((r) => r.json()).then((b) => b.commit || '').catch(() => '');
 
 export function WorkDialog({ mode, p, chat, close, open }) {
   const ref = useRef(null);

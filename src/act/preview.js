@@ -8,6 +8,7 @@
 // and hears { glf: 'preview-ready' } once the figure can be drawn. #clip=<name> or #look=<id> opens on one
 // (the page check, a link). Drag to turn the figure round.
 import * as THREE from 'three';
+import { published } from './release.js';
 import { loadLibrary } from './clips.js';
 import { createFigure } from './figure.js';
 import { dressFigure } from './gear.js';
@@ -26,7 +27,7 @@ const grid = new THREE.GridHelper(6, 12, '#c4c8d2', '#d3d6de'); grid.position.y 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
 const view = { yaw: -0.6, pitch: 0.12, dist: 4.2 };
 
-const lib = loadLibrary(await (await fetch('anim/ual.json')).json());
+const lib = loadLibrary(await (await fetch(published('anim/ual.json'))).json());
 let figs = []; let now = null; let t = 0;
 
 function clear() {

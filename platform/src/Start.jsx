@@ -6,6 +6,7 @@
 //   示例游戏     a game the platform has; it opens on its parts.
 // Generating a new game from the cards picked is the next item (SU.22); until then the hand points at the
 // example games that have those gameplays.
+import { published } from '../../src/act/release.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Check, CircleAlert, Layers, Pin, PinOff, Play, Plus, RotateCcw, Shuffle, X } from 'lucide-react';
 import { checkHand, draw, HAND_MAX } from '../../src/act/deck.js';
@@ -120,7 +121,7 @@ export function StartPage({ data, wide, open, created }) {
                 const plays = (g.parts || []).filter((x) => x.group === 'play' && x.state !== 'none' && x.state !== 'off').map((x) => x.name);
                 return (
                   <button type="button" key={g.id} className="gamecard" onClick={() => open(g.id)}>
-                    {g.img ? <img src={g.img} alt="" loading="lazy" /> : <span className="noimg" />}
+                    {g.img ? <img src={published(g.img)} alt="" loading="lazy" /> : <span className="noimg" />}
                     <span className="body">
                       <b>{g.name}<em className="tag">{g.tag}</em></b>
                       <small>{g.wish}</small>

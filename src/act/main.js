@@ -9,6 +9,7 @@
 //   #spec=...       a level or dungeon spec handed over in the link, base64url of its UTF-8 JSON
 //   ?stage=fight    a part of the game on its own stage (stage.js, SU.19): ?level=<game>&stage=<part>[&as=<draft>][&name=<what the game calls it>]
 import RAPIER from '@dimforge/rapier3d-compat';
+import { published } from './release.js';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
@@ -58,7 +59,7 @@ const boot = document.getElementById('boot');
 const say = (t) => { if (boot) boot.textContent = t; };
 say('加载关卡…');
 const loadLevel = async (name) => {
-  const r = await fetch(`levels/${encodeURIComponent(name)}.json`);
+  const r = await fetch(published(`levels/${encodeURIComponent(name)}.json`));
   if (!r.ok) throw new Error(`读不到关卡 ${name}（${r.status}）`);
   return r.json();
 };
@@ -67,7 +68,7 @@ const handed = new URLSearchParams(location.hash.slice(1)).get('spec');
 const fromLink = (b64) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
 // a dungeon (rooms and links, dungeon.js) is built into a level; a level can include dungeons
 // which version this is (written by the bundle; absent when served by glf act); its start: the level opened first
-const build = await fetch('build.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const build = await fetch(published('build.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 let levelName = hashLevel || params.get('level') || build?.start || 'gym';
 let store = null; try { store = localStorage; } catch { /* no save on this device */ }
 // a camp and its dungeons (trip.js, W2.12): #level=<dungeon>&game=<camp>&home=<camp>; a camp is its own game.
@@ -127,7 +128,7 @@ const spec = staged ? staged.spec : withParts(campSpec && levelName !== root ? w
 // the game a sentence changes: the camp and the dungeons behind its gates (as they are now)
 const campGame = campSpec && !handed ? await gameOf(root, (n) => fromGame(game, n), { camp: structuredClone(campSpec) }) : null;
 say('加载动作…');
-const lib = loadLibrary(await (await fetch('anim/ual.json')).json());
+const lib = loadLibrary(await (await fetch(published('anim/ual.json'))).json());
 say('启动物理引擎…');
 await RAPIER.init();
 
@@ -274,7 +275,7 @@ const chat = (asName && !ownWork) || staged || trial ? null : campSpec && !hande
   history: () => readEdits(store, game)?.history || [],
 }) : null;
 // the whitebox's three looks (props.js): names and what things are for (B), colliders (G), the asset list's models (O)
-const assetList = fetch('assets/manifest.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+const assetList = fetch(published('assets/manifest.json')).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 const wb = {
   tags: () => hud.setLegend(view.setWhitebox(!view.whitebox), FN),
   colliders: () => { flags.碰撞体 = !flags.碰撞体; view.setColliders(flags.碰撞体, phys); },

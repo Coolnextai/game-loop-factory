@@ -1,4 +1,5 @@
 // Start with a wish or an authored seed. An example the author has edited elsewhere is never the input.
+import { published } from '../../src/act/release.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Play } from 'lucide-react';
 import { IDEAS } from './ideas.js';
@@ -64,7 +65,7 @@ export function FirstGame({ games, open }) {
           </p>
           <div className="locations">{maps.map((g) => (
             <button type="button" key={g.id} aria-label={g.name} aria-pressed={g.id === base} disabled={!!step} onClick={() => choose(g.id)}>
-              {g.img && <img alt="" src={g.img} />}<b>{g.name}</b><small>{g.tag}</small>
+              {g.img && <img alt="" src={published(g.img)} />}<b>{g.name}</b><small>{g.tag}</small>
             </button>
           ))}</div>
           <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}

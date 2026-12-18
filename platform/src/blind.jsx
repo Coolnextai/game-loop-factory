@@ -2,6 +2,7 @@
 // which is which, picks the one they found more fun (or neither) with a reason, and sends back a line of text
 // to the one who made the link; the studio counts it. The versions are made here from the link's changes on
 // the site's own levels (versions.js) and played on the game page (act/?as=…), each on a save of its own.
+import { published } from '../../src/act/release.js';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Check, Copy, FlaskConical } from 'lucide-react';
@@ -13,7 +14,7 @@ import { entryOf, playOf } from './entries.js';
 import { Btn, Logo } from './ui.jsx';
 
 let store = null; try { store = localStorage; } catch { /* */ }
-const load = async (n) => { const r = await fetch(`act/levels/${n}.json`); if (!r.ok) throw new Error(`读不到关卡 ${n}`); return r.json(); };
+const load = async (n) => { const r = await fetch(published(`act/levels/${n}.json`)); if (!r.ok) throw new Error(`读不到关卡 ${n}`); return r.json(); };
 
 function Blind() {
   const [body, setBody] = useState(null);

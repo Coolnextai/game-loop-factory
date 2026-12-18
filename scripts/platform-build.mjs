@@ -41,6 +41,23 @@ await esbuild.build({
 // matters where cdn.jsdelivr.net is slow or blocked (mainland China)
 const r = spawnSync(process.execPath, [at('scripts/act-bundle.mjs'), path.join(out, 'act')], { stdio: 'inherit' });
 if (r.status !== 0) process.exit(r.status || 1);
+// A query on main.js alone does not version its static imports. Keep the vendor
+// import maps, and ship first-party modules together for each browser entry.
+await esbuild.build({
+  entryPoints: ['main', 'preview'].map((name) => at(`src/act/${name}.js`)),
+  outdir: path.join(out, 'act'), bundle: true, format: 'esm', packages: 'external', logLevel: 'warning',
+});
+await fs.copyFile(at('platform/src/launch.js'), path.join(out, 'act/launch.js'));
+for (const page of ['index.html', 'blind.html', 'act/index.html', 'act/preview.html']) {
+  const file = path.join(out, page);
+  const html = await fs.readFile(file, 'utf8');
+  const style = html.match(/<link rel="stylesheet" href="([^"]+)">/);
+  const module = html.match(/<script type="module" src="([^"]+)"><\/script>/);
+  if (!module) throw new Error(`${page}: missing entry module`);
+  const loader = page.startsWith('act/') ? 'launch.js' : 'act/launch.js';
+  const tag = `<script src="${loader}" data-entry="${module[1]}"${style ? ` data-style="${style[1]}"` : ''}></script>`;
+  await fs.writeFile(file, html.replace(style?.[0] || '', '').replace(module[0], tag));
+}
 await fs.copyFile(at('src/act/specgen.js'), path.join(out, 'act/specgen.js'));
 await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });
 
@@ -50,17 +67,23 @@ await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });
   const h = crypto.createHash('sha1');
   const walk = async (d) => { for (const e of (await fs.readdir(d, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) { const p = path.join(d, e.name); if (e.isDirectory()) await walk(p); else if (/\.(js|json|mjs)$/.test(e.name)) h.update(p).update(await fs.readFile(p)); } };
   await walk(at('src/act')); h.update(await fs.readFile(at('scripts/studio-data.mjs'))); for (const f of ['project.js', 'entries.js', 'ideas.js']) h.update(await fs.readFile(at('platform/src', f)));
+  h.update(JSON.stringify((await fs.readdir(at('docs/img/act'))).sort()));
   const cache = at(`node_modules/.cache/studio/${h.digest('hex')}.json`);
+  const { studioData, forPublication, DESIGNS } = await import('./studio-data.mjs');
   let text = await fs.readFile(cache, 'utf8').catch(() => null);
   if (!text) {
     console.log('studio: running the checks and the solver (about two minutes)…');
-    const { studioData } = await import('./studio-data.mjs');
-    text = JSON.stringify(await studioData({ solve: !args.includes('--fast') }));
+    const { projects, deck } = await studioData({ solve: !args.includes('--fast') });
+    text = JSON.stringify({ projects, deck });
     if (!args.includes('--fast')) { await fs.mkdir(path.dirname(cache), { recursive: true }); await fs.writeFile(cache, text); }
   }
+  // The cache describes the games. A clean build after a commit can have the
+  // exact same games as a dirty preview. Stamp both pages with this build.
+  const stamp = path.join(out, 'act/build.json');
+  const { data, build } = forPublication(JSON.parse(text), JSON.parse(await fs.readFile(stamp, 'utf8')));
+  await fs.writeFile(stamp, JSON.stringify(build, null, 2) + '\n');
   await fs.mkdir(path.join(out, 'studio'), { recursive: true });
-  await fs.writeFile(path.join(out, 'studio/data.json'), text);
-  const { DESIGNS } = await import('./studio-data.mjs');
+  await fs.writeFile(path.join(out, 'studio/data.json'), JSON.stringify(data));
   await fs.writeFile(path.join(out, 'studio/designs.json'), JSON.stringify(DESIGNS));
   // the base, list by list (SU.5): fast, so made every time
   const { baseData } = await import('./base-data.mjs');

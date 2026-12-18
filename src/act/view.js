@@ -8,6 +8,7 @@
 // (doors, keys, crates...) are drawn by mechview.js.
 // No textures, no shadows, no post effects.
 import * as THREE from 'three';
+import { published } from './release.js';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
 import { dressFigure } from './gear.js';
@@ -409,7 +410,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const a = assetFor(manifest, pr);
         if (!a) continue;
         let md;
-        try { md = await loadModel(a.model); } catch (e) { console.warn('asset', a.model, e); continue; }
+        try { md = await loadModel(published(a.model)); } catch (e) { console.warn('asset', a.model, e); continue; }
         if (!assetsOn) return n;
         const { scale, offset } = fitModel(md.bounds, a.size, a.fit);
         const inner = md.scene.clone(true); inner.scale.set(...scale); inner.position.set(...offset);
