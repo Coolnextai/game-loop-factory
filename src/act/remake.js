@@ -32,7 +32,7 @@ import { intentContext, inspectEdit, reviewWords } from './intent.js';
 import { resolveScene } from './trial.js';
 import { contextOf, setValue, checksOf, aiContext } from './config.js';
 import { setPart, checkParts, partsContext, withParts } from './parts.js';
-import { PROPS, checkReactions, reactContext, reactionWords } from './react.js';
+import { PROPS, checkReactions, reactContext, reactionWords, propsOfFoe } from './react.js';
 import { BEHAVES, checkBehave, behaveContext } from './behave.js';
 import { PLAYS, playWords, checkPlaysOf } from './plays.js';
 import { MODS } from './mods/index.js';
@@ -81,7 +81,11 @@ export function describe(name, game) {
       // the gameplays it is (plays.js, SB.5): what it is won and lost by, in words
       const plays = (s.plays || []).map((id) => PLAYS[id]).filter(Boolean).map((p) => playWords(p, s));
       const local = id !== name && s.foeKinds ? Object.fromEntries(Object.entries(s.foeKinds).map(([k, v]) => [k, v.name || v.base])) : null;
-      const wild = (s.pieces || []).filter((p) => p.pet).map((p) => ({ id: p.id, type: p.type, resting: !!p.resting }));
+      const wild = (s.pieces || []).filter((p) => p.pet).map((p) => {
+        const def = foeKind(p.type, s) || foeKind(p.type, game.camp);
+        const element = (s.pets?.kinds || game.camp.pets?.kinds)?.[p.type]?.element;
+        return { id: p.id, type: p.type, resting: !!p.resting, name: def?.name, element, flies: propsOfFoe({ def }).has('flies') };
+      });
       return { id, name: labelOf(name, game, id), phases: phasesOf(s), places: placesOf(s).map((p) => p.name), foes,
         ...(wild.length ? { wild } : {}), ...(local ? { foeKinds: local } : {}), ...(plays.length ? { plays } : {}),
         ...(waves ? { waves } : {}), ...(s.weather ? { weather: s.weather } : {}), ...(s.theme ? { theme: s.theme } : {}) };
@@ -362,6 +366,7 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"react","on":"刺激","has":"性质","does":"反应","far":true或省略}  给这个游戏加一条规则：任何有这个性质的东西碰到这个刺激都会这样（只能用“性质和反应”里列的词）
 {"op":"swap","level":"地方编号或all","from":"种类","to":"种类","phase":"day|night 可省"}
   wild 是野外能入队的伙伴，换来敌不会替换它。图鉴、培养和互斗用 set 改 pets、species 和 skill，必须使用当前作品列出的整条编号。入队伙伴跟交悬赏的捕获物用途不同，不能用 critters 代替伙伴。
+  要让已有物种来袭，wave.kinds 直接填 wild 里对应的 type，不要另造相似种类。flies=true 已经会飞，不需要再加性质。props 仅用于 kind 操作，不能用 set 写。element 是被 beats 克制的属性。招式和属性按物种共用，改首招会影响敌我双方。
 {"op":"foes","level":"地方编号","place":"地方里的位置名","phase":"day|night","types":["种类",...]}
 {"op":"wave","level":"地方编号","n":第几波,"budget":份数,"kinds":["种类"],"from":["刷怪点编号"],"spare":加的份数,"boss":"首领种类"}  改已有的一波优先用 wave，只写要改的字段。手摆的一波只写 kinds。路线用 entrances 里的刷怪点编号，保留原来的用法就省略 from。
 {"op":"waves","level":"地方编号","place":"位置名","phase":"day|night","waves":[["种类",...],[...]],"gold":数}  已经有守城的地方（游戏里的 waves）再写一次就是整个换掉：要多一波、换敌人，把每一波都写全
@@ -385,7 +390,8 @@ export async function ask(key, messages, { fetchImpl = globalThis.fetch, model =
     r = await fetchImpl(API, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, stream: false, response_format: { type: 'json_object' }, max_tokens: 8000, messages }),
+      // Keep the output budget for the JSON. The default mode can consume it before returning any map.
+      body: JSON.stringify({ model, stream: false, thinking: { type: 'disabled' }, response_format: { type: 'json_object' }, max_tokens: 8000, messages }),
     });
   } catch {
     // a claude.ai page may not reach other sites at all: say where it does work
@@ -394,7 +400,14 @@ export async function ask(key, messages, { fetchImpl = globalThis.fetch, model =
   // A provider's error body can echo private request data. Don't put it on screen or in a trial report.
   if (!r.ok) throw new Error(`模型返回 ${r.status}，${[401, 403].includes(r.status) ? '请检查调用密钥和权限' : r.status === 429 ? '请稍后再试' : '请检查服务状态'}`);
   const j = await r.json();
-  return JSON.parse(j.choices[0].message.content);
+  const choice = j.choices?.[0];
+  if (choice?.finish_reason === 'length') {
+    const error = new SyntaxError('输出达到长度上限，未收到完整 JSON。请精简内容后再试');
+    error.code = 'OUTPUT_LIMIT';
+    throw error;
+  }
+  try { return JSON.parse(choice?.message?.content); }
+  catch { throw new SyntaxError('没有收到完整 JSON'); }
 }
 
 /**

@@ -13,7 +13,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const out = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--serve') || 'site');
 const at = (...p) => path.join(ROOT, ...p);

@@ -84,12 +84,41 @@ function byName(xs, prefix, field) {
   });
   return (key) => ids.get(key) || fail(field, '找不到 ' + key);
 }
-function skill(s, i, p, choices) {
+// A missing species can break both a skill and several waves. Return the related errors together.
+function checkReferences({ partners, waves, roads, terrain, harder }) {
+  const problems = [];
+  function check(field, refs, source, choices) {
+    const missing = [...new Set(refs)].filter((value) => !choices.includes(value));
+    if (missing.length) problems.push(`${field} 找不到 ${missing.join('、')}，可用 ${source} 中的 ${choices.join('、')}`);
+  }
+  check('waves[].kinds', waves.flatMap((w) => w.kinds), 'partners[].name', partners.map((p) => p.name));
+  check('waves[].from', waves.flatMap((w) => w.from), 'roads[].name', roads.map((r) => r.name));
+  const canSpawn = !problems.length;
+  const beats = partners.flatMap((p) => p.skills.map((s) => s.beats)).filter((v) => v && v !== '无');
+  check('partners[].skills[].beats', beats, 'partners[].element', partners.map((p) => p.element));
+  // First maps have unit-cost enemies. Use the director with the real names and a
+  // zero origin to measure the widest row on each road, including asymmetric rows.
+  if (canSpawn) {
+    const mouths = roads.map((r) => ({ id: r.name, at: [0, 0, 0] }));
+    const row = fillTable(waves, mouths, () => null, undefined, { more: 1 + (TRIAL_NIGHTS - 1) * harder.more });
+    const edge = terrain.size[0] / 2 - 1;
+    roads.forEach(({ name, path }, i) => {
+      const offsets = row.filter((f) => f.from === name).map((f) => f.at[0]);
+      const min = +(-edge - Math.min(0, ...offsets)).toFixed(6);
+      const max = +(edge - Math.max(0, ...offsets)).toFixed(6);
+      const x = path[0][0];
+      if (x >= min && x <= max) return;
+      const fix = min > max ? '这排比地图宽，请分路或加宽地图' : `入口 x=${x}，请改到 [${min}, ${max}] 内`;
+      problems.push(`roads[${i}].path[0] ${name} 第${TRIAL_NIGHTS}夜展开后越界，${fix}`);
+    });
+  }
+  if (problems.length) throw new Error(problems.join('；'));
+}
+function skill(s, i, p) {
   const { slow, seconds, splash, beats, ...base } = s;
   if (s.pierce != null) base.pierce = asFlag(s.pierce);
   const key = `partners.${p.name}.skills[${i}]`;
   if (!!i !== !!s.cost) fail(key + '.cost', '首招免费省略 cost，其他招必须有学习费用');
-  if (beats && beats !== '无' && !choices.some((x) => x.element === beats)) fail(key + '.beats', '没有这种属性 ' + beats);
   if (seconds && !slow) fail(key + '.seconds', '只有写了减速幅度 slow 才需要持续时间');
   return { ...base, id: 'move' + (i + 1), ...(beats && beats !== '无' ? { beats } : {}), ...(splash ? { splash } : {}),
     ...(slow ? { slow: { by: 1 - slow / 100, secs: seconds || 2 } } : {}) };
@@ -151,6 +180,7 @@ export function firstMap(data) {
   const species = byName(partners, 'kind', 'partners');
   const lane = byName(roads, 'road', 'roads');
   const post = byName(posts, 'post', 'posts');
+  checkReferences(data);
   const onLand = (a, key) => {
     if (a.some((v, i) => Math.abs(v) > t.size[i] / 2 - 1)) fail(key, `坐标 [${a}] 要在地图 ${t.size.join('×')} 内，离边缘至少 1 米`);
     return a;
@@ -182,18 +212,13 @@ export function firstMap(data) {
     bodies[type] = body(p);
     foeKinds[type] = { name: p.name, base: 'dog', body: type, hp: p.foeHp, notice: 3, speed: 4, gnaw: 2, worth: p.worth,
       plate: p.plate, dazed: 9, flies: p.move === 'fly', look: { color: p.color } };
-    kinds[type] = { home: p.home, element: p.element, hp: p.hp, speed: p.speed, skills: p.skills.map((s, i) => skill(s, i, p, partners)) };
+    kinds[type] = { home: p.home, element: p.element, hp: p.hp, speed: p.speed, skills: p.skills.map((s, i) => skill(s, i, p)) };
   }
   const [x, z] = partners[0].at;
   // Offset the camera from the pet. Straight behind it the hero hides it.
   const side = x < g.at[0] ? -1 : 1;
   const spawn = xyz(onLand([x + side * 1.05, z - 1.24], 'partners[0].at 出发点'));
   const table = data.waves.map((w) => ({ budget: w.budget, kinds: w.kinds.map(species), from: w.from.map((n) => 'gate-' + lane(n)) }));
-  // Check the whole row, not only the mouth. The row widens every night.
-  const mouths = pieces.filter((p) => p.kind === 'spawner');
-  for (const f of fillTable(table, mouths, (id) => foeKinds[id], undefined, { more: 1 + (TRIAL_NIGHTS - 1) * data.harder.more })) {
-    onLand([f.at[0], f.at[2]], `waves 第 ${f.wave} 波 ${f.lane} 展开后越界，入口往中间移或分路进攻`);
-  }
   return {
     name: FIRST_LEVEL, title: data.title, camp: true, chat: 'model', keep: true, plays: ['td', 'pets'], modes: { start: 'body' },
     about: `在${partners[0].home}捉${partners[0].name}，沿路布防，守住${g.name}。`,

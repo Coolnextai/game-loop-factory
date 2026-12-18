@@ -10,7 +10,7 @@ import { configOf } from '../src/act/config.js';
 import { proveNights } from '../src/act/hold.js';
 import { makeScene, run } from '../src/act/sim.js';
 import { startMeta } from '../src/act/world.js';
-import { apply, gameOf, remakeAndKeep } from '../src/act/remake.js';
+import { apply, describe, gameOf, remakeAndKeep } from '../src/act/remake.js';
 import { readEdits, undoLast } from '../src/act/edit.js';
 import { entryOf, ENTRIES, ORIGINAL } from '../platform/src/entries.js';
 import { projectOf } from '../platform/src/project.js';
@@ -125,6 +125,58 @@ test('specific authoring errors are caught before expensive simulation, high dam
   const hit = wild.partners[0].skills[1];
   hit.dmg = 9999; hit.splash = 100;
   assert.equal(firstMap(wild).pets.kinds.kind1.skills[1].dmg, 9999);
+});
+
+test('a missing enemy, its element and a road are reported in the same repair turn', async () => {
+  const raw = structuredClone(moon);
+  raw.partners[0].skills[1].beats = '雷';
+  raw.waves[0].kinds = ['飞蛾'];
+  raw.waves[1].from = ['北路'];
+  const r = await firstGeneration(R, wish, { answer: () => raw, rounds: 0 });
+  assert.equal(r.rejected.length, 1);
+  const { reason } = r.rejected[0];
+  assert.match(reason, /kinds.*飞蛾.*partners\[\].name.*石球/);
+  assert.match(reason, /from.*北路.*roads\[\].name.*南山路/);
+  assert.match(reason, /beats.*雷.*partners\[\].element.*岩/);
+});
+
+test('the editor sees the actual flight property and element for an existing species', () => {
+  const g = game(firstMap(moon));
+  const flyer = () => describe(FIRST_LEVEL, g).levels[0].wild.find((p) => p.type === 'kind1');
+  assert.equal(flyer().name, '薄荷蝶');
+  assert.equal(flyer().flies, true);
+  assert.equal(flyer().element, '风');
+  g.camp.foeKinds.kind1.notProps = ['flies'];
+  assert.equal(flyer().flies, false);
+});
+
+test('one repair names the missing element and gives both bounds for the entire last-night row', () => {
+  const raw = structuredClone(moon);
+  raw.partners[0].skills[1].beats = '雷';
+  raw.roads[0].path[0][0] = 16;
+  assert.throws(() => firstMap(raw), /beats.*雷.*roads\[0\].*南山路.*\[-7.2, 7.2\]/);
+  raw.partners[0].skills[1].beats = '岩';
+  for (const x of [-7.2, 7.2]) {
+    raw.roads[0].path[0][0] = x;
+    assert.equal(firstMap(raw).line.lanes[0].path[0][0], x);
+  }
+});
+
+test('the output budget goes to JSON and a truncated reply is distinguished from invalid JSON', async () => {
+  const r = await makeFirst(R, { text: wish, key: 'offline-test', fetchImpl: async (_, req) => {
+    const body = JSON.parse(req.body);
+    assert.equal(body.thinking.type, 'disabled');
+    assert.equal(body.response_format.type, 'json_object');
+    if (body.messages.length > 2) {
+      assert.match(body.messages.at(-1).content, /长度上限/);
+      assert.ok(!JSON.stringify(body).includes('unusable fragment'));
+      return response({ cannot: ['结束测试'] });
+    }
+    return Response.json({ choices: [{ finish_reason: 'length', message: { content: 'unusable fragment' } }] });
+  } });
+  assert.equal(r.calls, 2);
+  assert.match(r.rejected[0].reason, /长度上限/);
+  assert.deepEqual(r.cannot, ['结束测试']);
 });
 
 test('a skill accepts both its menu choice and its actual boolean across creation, edits and replay', () => {

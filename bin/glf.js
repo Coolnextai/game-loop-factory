@@ -64,7 +64,7 @@ async function act(args) {
     const out = args._[2];
     if (!out) throw new Error('用法：glf act bundle <目录> [--cdn]');
     const { spawnSync } = await import('node:child_process');
-    const r = spawnSync(process.execPath, [new URL('../scripts/act-bundle.mjs', import.meta.url).pathname, out, ...(args.cdn ? ['--cdn'] : [])], { stdio: 'inherit' });
+    const r = spawnSync(process.execPath, [path.resolve(import.meta.dirname, '../scripts/act-bundle.mjs'), out, ...(args.cdn ? ['--cdn'] : [])], { stdio: 'inherit' });
     process.exitCode = r.status ?? 1;
     return;
   }

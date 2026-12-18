@@ -133,10 +133,11 @@ test('studio: a dungeon is proved by its own solver; the test field has nothing 
 test('studio: the React shell and its chat worker build', async () => {
   const esbuild = await import('esbuild');
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-'));
-  const r = await esbuild.build({ entryPoints: [new URL('../platform/src/main.jsx', import.meta.url).pathname], bundle: true, format: 'esm', outfile: path.join(out, 'studio.js'), jsx: 'automatic', loader: { '.woff2': 'file' }, logLevel: 'silent' });
+  const src = path.resolve(import.meta.dirname, '../platform/src');
+  const r = await esbuild.build({ entryPoints: [path.join(src, 'main.jsx')], bundle: true, format: 'esm', outfile: path.join(out, 'studio.js'), jsx: 'automatic', loader: { '.woff2': 'file' }, logLevel: 'silent' });
   assert.deepEqual(r.errors, []);
   assert.ok(fs.statSync(path.join(out, 'studio.js')).size > 1000);
-  const w = await esbuild.build({ entryPoints: [new URL('../platform/src/remake.worker.js', import.meta.url).pathname], bundle: true, format: 'esm', outfile: path.join(out, 'w.js'), logLevel: 'silent', external: ['@dimforge/rapier3d-compat'] });
+  const w = await esbuild.build({ entryPoints: [path.join(src, 'remake.worker.js')], bundle: true, format: 'esm', outfile: path.join(out, 'w.js'), logLevel: 'silent', external: ['@dimforge/rapier3d-compat'] });
   assert.deepEqual(w.errors, []);
   fs.rmSync(out, { recursive: true, force: true });
 });
