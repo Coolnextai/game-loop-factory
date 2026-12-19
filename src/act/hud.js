@@ -63,8 +63,15 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     const b = e.target.closest('[data-i]'); if (!b) return;
     e.preventDefault(); onPick?.(Number(b.dataset.i));
   };
-  // A second finger while holding 对准 does not always send a click.
-  focusBox.addEventListener('touchstart', pickOption, { passive: false });
+  // A second finger while holding 对准 does not always send a click. A
+  // scroll must not accept an option, even if the list is very short.
+  let optionStart = null;
+  focusBox.addEventListener('touchstart', e => { optionStart = e.changedTouches[0]; }, { passive: true });
+  focusBox.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], start = optionStart;
+    optionStart = null;
+    if (start && start.identifier === t.identifier && Math.hypot(start.clientX - t.clientX, start.clientY - t.clientY) < 10) pickOption(e);
+  }, { passive: false });
   focusBox.addEventListener('click', pickOption);
   talkBox.addEventListener('click', (e) => { if (e.target.closest('[data-leave]')) onLeave?.(); });
   const fchip = el('div', 'hud fchip'); fchip.hidden = true; // the key chip over the thing F works on
@@ -303,12 +310,15 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       edge.style.opacity = k.toFixed(3); edge.className = `edge ${edgeK > pulse ? edgeTone : 'alarm'}`;
       // the talk (who says what), and what F does now: a chip over the thing itself, else in the prompt zone
       const o = talk?.open;
-      const html = o ? `<b>${esc(o.name)}</b>${esc(o.line)}${o.kind === 'person' ? `<span class="more">${chip('talk', talkKey())} ${o.i + 1 < o.n ? '继续' : '结束'}　${o.i + 1}/${o.n}${onLeave ? `<button data-leave>${d === 'key' ? 'Esc · ' : ''}离开</button>` : ''}</span>` : ''}`
+      const html = o ? `<b>${esc(o.name)}</b>${esc(o.line)}${o.kind === 'person' ? `<span class="more">${chip('talk', talkKey())} ${esc(act || '继续')}　${o.i + 1}/${o.n}${onLeave ? `<button data-leave>${d === 'key' ? 'Esc · ' : ''}离开</button>` : ''}</span>` : ''}`
         : cards?.near?.state === 'locked' ? `<span class="prompt">打倒这间的敌人，${esc(cards.near.name)}才会亮</span>` : '';
       const fo = talk?.focus;
       document.body.classList.toggle('talking', !!o || !!fo);
-      const fHtml = fo && !(o?.kind === 'person' && !o.greet) ? `<div class="who">${esc(fo.name)}</div>${fo.options.map((op, i) => `<button data-i="${i}" class="${i === fo.pick ? 'on' : ''}">${i === fo.pick && !coarse ? chip('talk', talkKey()) : ''}<span>${esc(op.name)}</span></button>`).join('')}${fo.options.length > 1 && !coarse ? `<div class="hint">${talkKey() === 'pad' ? '右摇杆' : '滚轮'}换一项</div>` : ''}${fo.far && !fo.options.length ? '<div class="hint">走近些</div>' : ''}` : '';
-      if (fHtml !== focusShown) { focusShown = fHtml; focusBox.innerHTML = fHtml; focusBox.hidden = !fHtml; }
+      const fHtml = fo && !(o?.kind === 'person' && !o.greet) ? `<div class="who">${esc(fo.name)}</div>${fo.options.map((op, i) => `<button data-i="${i}" class="${i === fo.pick ? 'on' : ''}${op.id === 'next' ? ' switch' : ''}">${i === fo.pick && !coarse ? chip('talk', talkKey()) : ''}<span>${esc(op.name)}</span></button>`).join('')}${fo.options.length > 1 && !coarse ? `<div class="hint">${talkKey() === 'pad' ? '右摇杆' : '滚轮'}换一项</div>` : ''}${fo.far && !fo.options.length ? '<div class="hint">走近些</div>' : ''}` : '';
+      if (fHtml !== focusShown) {
+        focusShown = fHtml; focusBox.innerHTML = fHtml; focusBox.hidden = !fHtml;
+        if (fHtml && !coarse) focusBox.querySelector('.on')?.scrollIntoView({block:'nearest'});
+      }
       if (html !== talkShown) { talkShown = html; talkBox.innerHTML = html; talkBox.hidden = !html; talkBox.classList.toggle('sign', o?.kind === 'sign'); }
       // On touch the target is named on the button itself. A second floating
       // prompt would compete with the objective when the player approaches it.

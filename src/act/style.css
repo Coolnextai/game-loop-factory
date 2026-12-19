@@ -382,9 +382,25 @@ body:has(.panel:not([hidden])) :is(.z.talkbox,.z.focusbox) { visibility: hidden;
 .z.focusbox button { display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; font-size: 15px; color: #f3f4f5; background: rgba(24, 27, 31, 0.72); border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; cursor: pointer; min-height: 34px; }
 .z.focusbox button.on { border-color: #d4a73c; background: rgba(42, 45, 51, 0.9); }
 .z.focusbox .hint { align-self: flex-start; font-size: 12px; color: #d9dcdf; background: rgba(24, 27, 31, 0.6); border-radius: 6px; padding: 2px 8px; }
-@media (pointer: coarse) { .z.focusbox button { min-height: 40px; font-size: 14px; } }
-/* what a person says (SR.3): a subtitle, its name first, no box (a sign keeps its slab) */
-.z.talkbox:not(.sign) { background: none; text-align: center; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+@media (pointer: coarse) {
+  .z.focusbox { touch-action: pan-y; }
+  .z.focusbox button { min-height: 40px; font-size: 14px; }
+  .z.focusbox:has(button:nth-of-type(3)):not([hidden]) {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; align-content: start;
+  }
+  .z.focusbox :is(.who,.hint,.switch) { grid-column: 1/-1; }
+  .z.focusbox:has(button:nth-of-type(3)) button { min-height: 38px; padding: 4px; justify-content: center; }
+  .z.focusbox .switch { border-color: #8ebcbd88; color: #bcfff1; }
+  .z.focusbox .switch span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+}
+/* A subtitle with the character's next action. Keep contrast on a bright path. */
+.z.talkbox:not(.sign) {
+  background: linear-gradient(90deg,#0b242edb,#122c37e8); text-align: left;
+  color: #f2faf8; border: 1px solid #8ebcbd55; border-radius: 14px; text-shadow: 0 1px 2px #08212f;
+  max-width: calc(100vw - 20px); pointer-events: auto; touch-action: pan-y;
+}
+.z.talkbox .more { color: #f9e8be; }
+body[data-screen='tall'] .z.talkbox:not(.sign) { max-width: calc(100vw - 28px); }
 
 /* the weapon wheel (SR.4, wheel.js): a ring in the middle, time slowed behind it */
 .hud.wheel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle, rgba(10, 12, 15, 0.55) 0, rgba(10, 12, 15, 0.25) 320px, transparent 520px); z-index: 30; pointer-events: auto; }

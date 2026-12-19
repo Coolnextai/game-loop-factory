@@ -174,8 +174,10 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     // Only offer neighbours that could be addressed here. Cycle in scene
     // order, so slight changes in distance cannot reshuffle the choices.
     const close = people.filter(q => dist(q) <= P.optReach && visible(q));
-    const next = close[(close.indexOf(p) + 1) % close.length];
-    if (next && next !== p) out.push({ id: 'next', to: next.id, name: `换人 · ${next.name}` });
+    if (close.length > 1) {
+      const next = close[(close.indexOf(p) + 1) % close.length];
+      out.push({ id: 'next', to: next.id, name: `换人 · ${next.name}` });
+    }
     return out;
   }
   const unarmed = () => !combat?.hero?.armed;
@@ -252,7 +254,14 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     /** F's word for the touch button: 继续 in a talk (its last line: 买卖 with a merchant), else 买卖 by a merchant, 说话 by anyone. */
     act() {
       if (focus && !(open?.kind === 'person')) { const f = focusOut(); return f.options[f.pick]?.name || null; }
-      if (open?.kind === 'person') { const p = byId.get(open.id); return open.i < open.lines.length - 1 ? '继续' : p?.shop ? '买卖' : '说完'; }
+      if (open?.kind === 'person') {
+        if (open.i < open.lines.length - 1) return '继续';
+        const p = byId.get(open.id);
+        if (!open.quiet && p.shop) return '买卖';
+        if (!open.quiet && p.quests?.length) return '看悬赏';
+        if (!p.talked && p.give) return '收下';
+        return '说完';
+      }
       const p = nearest(people, P.reach);
       return p ? (p.shop ? '买卖' : '说话') : null;
     },
