@@ -74,8 +74,15 @@ test('dropping any link from the observed outing or mixing two builds invalidate
   assert.deepEqual(reviewWalks(evidence,build),row.review.items[0]);
   for (const [damage, reason] of [
     [x=>{delete x.touch.near;},/交谈对象/],
+    [x=>{x.desk.accepted.xz=x.desk.first.xz;},/驿长身边接单/],
+    [x=>{x.touch.brought.xz=x.touch.accepted.xz;},/出门到取件点/],
+    [x=>{x.desk.paid.xz=x.desk.brought.xz;},/返回驿长/],
+    [x=>{delete x.touch.paid.xz;},/返回驿长/],
+    [x=>{delete x.desk.first.gear;},/换装/],
     [x=>{x.desk.outfitChanged=false;},/换装/],
     [x=>{delete x.touch.brought;},/邮袋/],
+    [x=>{x.desk.accepted.opened=x.desk.brought.opened;},/开箱后实际带上/],
+    [x=>{for (const s of [x.touch.paid,x.touch.reopened]) s.bag=s.bag.filter(b=>b.item!=='pendant');},/交付保留挂坠/],
     [x=>{x.desk.packOpens.pop();},/独立打开/],
     [x=>{x.touch.used.bag=x.touch.changed.bag;},/确认使用/],
     [x=>{x.desk.paid.gold++;},/交付/],
@@ -89,6 +96,10 @@ test('dropping any link from the observed outing or mixing two builds invalidate
     assert.match(broken.fact,reason);
     assert.match(inspectReceipt([{...row,evidence:changed}], record).join(),/实测内容与版本不符/);
   }
+  const otherApproach = structuredClone(evidence);
+  otherApproach.desk.brought.xz[0] += 1;
+  otherApproach.touch.paid.xz[0] += 1;
+  assert.equal(reviewWalks(otherApproach,build).status,'observed', 'another position in reach is valid');
 });
 
 test('comparison includes the other slot, cards and sets, leaves no side effects and matches a real swap', () => {
