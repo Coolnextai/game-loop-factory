@@ -162,6 +162,11 @@ for (const file of outings) test(file + ': dropping any link from the observed o
       [x=>{x.touch.departed.visible=false;},/再次出门/],
       [x=>{x.desk.departed.speed=x.desk.changed.run;},/再次出门/],
     ],
+    ...evidence.desk.framing && evidence.touch.framing ? [
+      [x=>{x.desk.framing.id='seller';},/对准后/],
+      [x=>{x.touch.framing.speaker=x.touch.framing.hero;},/对准后/],
+      [x=>{x.touch.framing.speaker[1]=x.touch.viewport.width+1;},/对准后/],
+    ] : [],
   ]) {
     const changed = structuredClone(evidence);
     damage(changed);

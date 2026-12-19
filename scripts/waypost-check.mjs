@@ -7,6 +7,8 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { PEOPLE } from '../src/act/mods/people.js';
+import { framedPair } from './waypost-review.mjs';
 
 const [url, dir, id] = process.argv.slice(2);
 assert.ok(dir && ['desk', 'touch'].includes(id) && new URL(url).searchParams.get('level') === 'waypost');
@@ -166,7 +168,23 @@ async function focusControls() {
   if (touch) await finger('touchStart',lock); else await p.keyboard.down('q');
   await box.getByText('打招呼').waitFor();
   if (!touch) await caption('.z.focusbox',false);
+  // During the turn both actors can appear side by side for a single
+  // frame even if one completely covers the other once the camera rests.
+  await ticks(60);
   await snap('focus');
+  log.framing = await p.evaluate(([width,height]) => {
+    const {view, ch, mods} = window.__act;
+    const actor = mods.find(m=>m.id==='people').shapes().find(s=>s.focused);
+    const [rx,ry,rz] = view.camera.matrixWorld.elements;
+    const span = ([x,y,z],h,r) => [-r,r].map(k => {
+      const pos = view.project([x+k*rx,y+h*.65+k*ry,z+k*rz]);
+      if (!pos || pos[0]<0 || pos[0]>innerWidth || pos[1]<0 || pos[1]>innerHeight)
+        throw Error('近身对准后人物出画');
+      return Math.round(pos[0]);
+    });
+    return {id:actor.id, hero:span(ch.feet,ch.T.height,ch.T.radius), speaker:span(actor.at,height,width/2)};
+  }, PEOPLE.body);
+  assert.ok(framedPair(log,'postmaster'), '近身对准后选错了人、人物出画或两人重叠');
   const tap = async el => {
     const option = await point(el,2);
     await finger('touchStart',lock,option);
