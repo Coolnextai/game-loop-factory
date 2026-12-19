@@ -26,7 +26,7 @@ function inReach(state, target, reach) {
 
 export function inspectWalk(trace, input, build) {
   if (!trace || trace.input !== input || trace.work !== spec.name || trace.version !== build) return ['作品、设备或线上版本不符'];
-  const { first, changed, used, accepted, brought, paid, reopened } = trace;
+  const { first, changed, used, accepted, brought, paid, reopened, departed } = trace;
   const gaps = [];
   const check = (ok, what) => { if (!ok) gaps.push(what); };
   const [quest] = spec.quests;
@@ -60,6 +60,13 @@ export function inspectWalk(trace, input, build) {
     trace.wornStats?.join('/') === [paid.stamina,paid.run].join('/'), '交付只扣一次并戴上报酬');
   check(paid && reopened && persistent(paid) === persistent(reopened) &&
     trace.reopenedSheet?.includes(item(prize).name) && trace.completed, '重开后存档、身上和行囊一致');
+  // A saved stat and a usable reward are different claims. On this trip we
+  // run past the station again, towards the same box, at the displayed pace.
+  check(departed?.visible === true && Number.isFinite(departed.yaw) && Number.isFinite(departed.speed) &&
+    departed.speed > 0 && Math.abs(departed.speed - reopened?.run) < .01 &&
+    Array.isArray(departed.xz) && departed.xz.length === 2 && departed.xz.every(Number.isFinite) &&
+    !inReach(departed,person,talkReach) && inReach(departed,chest,
+      Math.hypot(chest.at[0]-person.at[0],chest.at[2]-person.at[2])-talkReach), '读档后再次出门，人物可见且实速与穿戴一致');
   return gaps;
 }
 
@@ -67,7 +74,7 @@ export function reviewWalks({desk,touch}, build) {
   const gaps = [...inspectWalk(desk,'keyboard + mouse',build), ...inspectWalk(touch,'touch',build)];
   const [{id,name,ask}] = requestedExperiences({expected:['inventory']});
   const fact = gaps.length ? [...new Set(gaps)].join('、') :
-    `键鼠和模拟触屏均在近身说话之外打开背包。换装后跑速 ${desk.first.run} → ${desk.changed.run}，戴上报酬后 ${desk.paid.run}。交付后 ${desk.paid.gold} 金，读档保留物品、穿戴和委托结果。`;
+    `键鼠和模拟触屏均在近身说话之外打开背包。换装后跑速 ${desk.first.run} → ${desk.changed.run}，戴上报酬后 ${desk.paid.run}。交付后 ${desk.paid.gold} 金，读档保留物品、穿戴和委托结果。两端再次出门均跑到每秒 ${desk.paid.run} 米，人物可见。`;
   return { id, name, ask, expected:true, status:gaps.length ? 'gap' : 'observed', fact, basis:'线上实走' };
 }
 

@@ -128,7 +128,17 @@ for (const file of outings) test(file + ': dropping any link from the observed o
   const {evidence, build, title:work, revision:version, expected:checks} = row;
   const record = { work, version, checks };
   assert.deepEqual(inspectReceipt(results, record),[]);
-  assert.deepEqual(reviewWalks(evidence,build),row.review.items[0]);
+  const measured = reviewWalks(evidence,build);
+  const archived = ['4132cc7','402a94c','8febe44'].includes(build);
+  if (archived) {
+    // These receipts are authentic, but none observed movement at the
+    // rewarded speed. They must not qualify for the revised outing.
+    assert.equal(measured.status,'gap');
+    assert.equal(measured.fact,'读档后再次出门，人物可见且实速与穿戴一致');
+  } else {
+    assert.equal(measured.status,'observed');
+    assert.deepEqual(measured,row.review.items[0]);
+  }
   for (const [damage, reason] of [
     [x=>{delete x.touch.near;},/交谈对象/],
     [x=>{x.desk.accepted.xz=x.desk.first.xz;},/驿长身边接单/],
@@ -145,6 +155,13 @@ for (const file of outings) test(file + ': dropping any link from the observed o
     [x=>{x.desk.paid.gold++;},/交付/],
     [x=>{delete x.touch.reopened.gear.charm;},/重开/],
     [x=>{x.touch.version='0000000';},/版本不符/],
+    ...archived ? [] : [
+      [x=>{delete x.desk.departed;},/再次出门/],
+      [x=>{x.touch.departed.xz=x.touch.reopened.xz;},/再次出门/],
+      [x=>{x.desk.departed.yaw=null;},/再次出门/],
+      [x=>{x.touch.departed.visible=false;},/再次出门/],
+      [x=>{x.desk.departed.speed=x.desk.changed.run;},/再次出门/],
+    ],
   ]) {
     const changed = structuredClone(evidence);
     damage(changed);
@@ -156,7 +173,7 @@ for (const file of outings) test(file + ': dropping any link from the observed o
   const otherApproach = structuredClone(evidence);
   otherApproach.desk.brought.xz[0] += 1;
   otherApproach.touch.paid.xz[0] += 1;
-  assert.equal(reviewWalks(otherApproach,build).status,'observed', 'another position in reach is valid');
+  assert.deepEqual(reviewWalks(otherApproach,build),measured, 'another position in reach is valid');
 });
 
 test('comparison includes the other slot, cards and sets, leaves no side effects and matches a real swap', () => {

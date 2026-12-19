@@ -89,18 +89,34 @@ const state = () => p.evaluate(() => {
 const stroke = (type, y) => cdp.send('Input.dispatchTouchEvent', {
   type, touchPoints: y ? [{id:1,x:68,y}] : [],
 });
-async function move(z, person) {
+async function move(z, {person,fullRun=false} = {}) {
   const sign = (await state()).xz[1] < z ? 1 : -1;
   const k = sign > 0 ? 'w' : 's';
   if (touch) {
     await stroke('touchStart',550);
-    await stroke('touchMove',550-34*sign);
+    // 60 px reaches full running speed, 100 px would request sprinting.
+    await stroke('touchMove',550-(fullRun ? 70 : 34)*sign);
   } else await p.keyboard.down(k);
   try {
     await p.waitForFunction(([z,d,person]) => {
       const { ch, mods } = window.__act;
+      if (![ch.yaw,...ch.vel].every(Number.isFinite)) throw Error('移动时朝向或速度失效');
       return person ? mods.find(m=>m.id==='people').readout().near?.id === person : (ch.feet[2]-z)*d>=0;
     }, [z,sign,person], {timeout:52000});
+    if (fullRun) {
+      // Observe the body in motion, not just the equipment's advertised stat.
+      log.departed = await p.evaluate(() => {
+        const { ch, view } = window.__act;
+        const figure = view.scene.children.find(o => o.getObjectByName('pelvis') &&
+          Math.hypot(o.position.x-ch.feet[0],o.position.z-ch.feet[2]) < .5);
+        let visible = !!figure?.visible;
+        figure?.traverse(o => { if (!o.matrixWorld.elements.every(Number.isFinite)) visible = false; });
+        return { xz:[ch.feet[0],ch.feet[2]], yaw:ch.yaw, speed:Math.hypot(ch.vel[0],ch.vel[2]), visible };
+      });
+      await snap('departed');
+      assert.ok(log.departed.visible && Number.isFinite(log.departed.yaw));
+      assert.ok(Math.abs(log.departed.speed-log.reopened.run)<.01);
+    }
   } finally {
     if (touch) await stroke('touchEnd',0); else await p.keyboard.up(k);
   }
@@ -303,10 +319,11 @@ async function run() {
   assert.match(log.reopenedSheet,/驿使铜牌/);
   await back();
   assert.ok(await p.evaluate(() => !!localStorage.getItem('glf-save:waypost')));
+  await move((log.accepted.xz[1]+log.brought.xz[1])/2,{fullRun:true});
   if (controls) {
     // Focusing rotates the view towards the speaker. Keep the straight
     // outward walk independent, and revisit the speaker after returning.
-    await move(-12.9,'postmaster');
+    await move(-12.9,{person:'postmaster'});
     await focusControls();
     // Inspect the wheel last. Do not release on a slot and change the save.
     if (touch) await use('.touch-btn.wheel'); else await p.keyboard.down('Tab');
