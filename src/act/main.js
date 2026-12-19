@@ -704,7 +704,7 @@ function frame(now) {
   const ex = auto && staged.kind === 'look' ? staged.exhibits[lookAt] : null;
   if (ex) { orbit.yaw += turnBy[0]; orbit.pitch = Math.max(-0.1, Math.min(1.2, orbit.pitch + turnBy[1])); orbit.dist = Math.max(3, Math.min(40, orbit.dist * (1 + (inp.zoom || 0) * 0.1))); }
   if (fromAbove) topView.step(dt, { pan: inp.stick, drag: inp.pointer ? [inp.pointer.drag[0] / innerHeight, inp.pointer.drag[1] / innerHeight] : null, zoom: inp.zoom });
-  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aim: aiming });
+  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, framePair: !lk && !!foAt, aim: aiming });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
@@ -755,7 +755,7 @@ function frame(now) {
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
     const spots = level.spots.map((s) => ({ kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
     const foes = actorsForMap(cb, ch.feet);
-    mapView.update({ feet, yaw: ch.yaw, camYaw: cam.yaw, next, spots, foes });
+    mapView.update({ feet, yaw: ch.yaw, camYaw: cam.viewYaw, next, spots, foes });
   }
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   con?.frame(dt);

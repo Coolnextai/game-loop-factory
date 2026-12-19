@@ -23,6 +23,42 @@ test('the camera preview uses the same view as the whole game without mutating t
   }
 });
 
+test('a close person stays beside the hero in the view without steering the approach', () => {
+  const phys = createPhysics(R, buildLevel(flat));
+  const target = [0, 0, 0];
+  for (const [x, z] of [[0, 1], [1.15, -1.8], [-1.3, 2], [0, 3.3]]) {
+    const lockAt = [x, 0, z];
+    const cam = createFollowCamera(phys);
+    cam.reset({target});
+    for (let i = 0; i < 90; i++) cam.update(1/60, {target, lockAt, framePair:true});
+    const [dx,,dz] = cam.aimRay().dir;
+    const across = (-dz*x + dx*z) / Math.hypot(dx,dz);
+    assert.ok(across > .7 && across <= 1.05, 'make room for both bodies on a narrow screen');
+    const [mx,mz] = cam.toWorld([0,1]);
+    assert.ok((mx*x + mz*z) / Math.hypot(x,z) > .999, 'forward still closes the distance');
+    cam.reset({target,yaw:0});
+    assert.deepEqual(cam.aimRay().dir[0],0);
+  }
+});
+
+test('only third-person social focus separates bodies, and a combat lock stays centered', () => {
+  const phys = createPhysics(R, buildLevel(flat));
+  const target = [0,0,0], lockAt = [0,0,2];
+  for (const first of [true,false]) {
+    const cam = createFollowCamera(phys,{first});
+    cam.reset({target});
+    const step = (args) => cam.update(1/60,{target,lockAt,...args});
+    for (let i = 0; i < 70; i++) step({framePair:true});
+    const x = () => cam.aimRay().dir[0];
+    if (first) assert.equal(x(),0);
+    else assert.ok(x()>.3);
+    step({});
+    assert.equal(x(),0,'combat uses the sight line');
+    step({framePair:true,aim:true});
+    assert.equal(x(),0,'a raised weapon uses the sight line');
+  }
+});
+
 test('the first person is a view a game can pick; the eye is at the head and looks where it is turned', () => {
   assert.equal(PART.pick.one.find((o) => o.id === 'first').ready, true);
   const phys = createPhysics(R, buildLevel(flat));

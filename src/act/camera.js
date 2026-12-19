@@ -11,7 +11,7 @@
 // is the line through the crosshair.
 // No rendering and no DOM here: it returns a position and a look-at point.
 //
-// update(dt, { target: [x, y, z] (feet), focusHeight, look: [dYaw, dPitch], zoom, lockAt?, aim? }) -> { pos, look }
+// update(dt, { target: [x, y, z] (feet), focusHeight, look: [dYaw, dPitch], zoom, lockAt?, framePair?, aim? }) -> { pos, look }
 
 // The part it is in a game (parts.js, SU.18): the view is one of a few. The third person and (SU.20) the first:
 // the eye where the hero's eyes are, the body not drawn, the crosshair always on, the body facing where the eye
@@ -45,19 +45,24 @@ const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI;
 
 export function createFollowCamera(phys, { exclude = null, tune = {}, first = false } = {}) {
   const C = { ...CAMERA, ...tune };
+  let pairAngle = 0;
   const cam = {
     C, first, yaw: 0, pitch: C.pitch, dist: C.dist, cur: C.dist, idle: 0, last: null, aimK: 0,
+    // While talking, forward still approaches the speaker. Only the view
+    // orbits to one side so the hero's back doesn't cover the other body.
+    get viewYaw() { return cam.yaw + pairAngle; },
     focus: null, pos: [0, 0, 0], look: [0, 0, 0],
   };
 
   cam.reset = ({ target, yaw = cam.yaw, pitch = cam.first ? 0 : C.pitch, dist = C.dist, focusHeight = C.height }) => {
+    pairAngle = 0;
     cam.yaw = yaw; cam.pitch = cam.first ? Math.max(-C.firstPitch, Math.min(C.firstPitch, pitch * 0.3)) : pitch; cam.dist = dist; cam.cur = dist; cam.last = null;
     cam.focus = [target[0], target[1] + focusHeight, target[2]];
     place(true);
   };
 
   /** The unit vector the camera looks along. */
-  const forward = () => [Math.sin(cam.yaw) * Math.cos(cam.pitch), -Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
+  const forward = () => [Math.sin(cam.viewYaw) * Math.cos(cam.pitch), -Math.sin(cam.pitch), Math.cos(cam.viewYaw) * Math.cos(cam.pitch)];
 
   function place(snap) {
     const f = forward();
@@ -71,7 +76,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
     // the more it looks up, so the camera is not pushed into the ground against the hero's back
     let from = cam.focus;
     if (cam.aimK > 0.001) {
-      const right = [-Math.cos(cam.yaw), 0, Math.sin(cam.yaw)];
+      const right = [-Math.cos(cam.viewYaw), 0, Math.sin(cam.viewYaw)];
       const lift = C.aimLift * cam.aimK * Math.max(0, f[1]);
       const up = Math.max(0, phys.sweepBall(cam.focus, [0, 1, 0], lift, C.ballR, exclude) - C.margin);
       const raised = [cam.focus[0], cam.focus[1] + up, cam.focus[2]];
@@ -91,7 +96,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
   /** The line through the middle of the screen: { from, dir }. */
   cam.aimRay = () => ({ from: [...cam.pos], dir: forward() });
 
-  cam.update = (dt, { target, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, aim = false }) => {
+  cam.update = (dt, { target, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, framePair = false, aim = false }) => {
     if (cam.first) {
       // first person: the eye turns as the player turns it (a lock turns it to the foe) and rides on the head
       if (lockAt) cam.yaw += angleTo(cam.yaw, Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2])) * (1 - Math.exp(-C.lockTurn * dt));
@@ -110,6 +115,15 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
       const want = Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2]);
       cam.yaw += angleTo(cam.yaw, want) * (1 - Math.exp(-C.lockTurn * dt));
     } else cam.yaw += look[0];
+    if (aim || (lockAt && !framePair)) pairAngle = 0;
+    else {
+      // Leave about one body width to the right, less when zoomed in.
+      // Beyond the camera's usual follow distance, ease back to center.
+      const d = lockAt ? Math.hypot(lockAt[0]-target[0], lockAt[2]-target[2]) : Infinity;
+      const side = Math.min(.95, cam.dist*.2, Math.max(0, C.dist-d));
+      const angle = Math.asin(Math.min(.9, side / Math.max(.01,d)));
+      pairAngle += (angle - pairAngle) * (1 - Math.exp(-C.lockTurn * dt));
+    }
     // leash: the hero's sideways motion across the view turns it, once the player lets go of it
     cam.idle = look[0] || look[1] ? 0 : cam.idle + dt;
     if (!lockAt && cam.last && dt > 0 && cam.idle > C.leashAfter && C.leash > 0) {
