@@ -474,3 +474,85 @@ body.mode-top #view { cursor: pointer; }
 @media (pointer: coarse) and (orientation: landscape) {
   body:has(.modebar[data-mode="body"]:not([hidden])) .z.notice { margin-top: 52px; }
 }
+
+/* Player information uses the same live values as the bag. Leave room for
+   the labels even when health or stamina is empty. */
+.z.status .vitals { gap: 3px; padding: 6px 9px; border: 1px solid #b5e4de47; background: #102e38ea; border-radius: 13px; }
+.z.status .vitals .v { position: relative; height: 15px; border-radius: 5px; background: #081e29; box-shadow: none; }
+.z.status .vitals .v i { position: absolute; left: 0; bottom: 0; }
+.z.status .vitals .v b { font-size: 11px; position: relative; display: block; line-height: 15px; font-weight: 700; padding-left: 6px; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 2px #00272b, 0 0 3px #062329; }
+.z.status .hp i { background: linear-gradient(to right,#007b69,#16b198); }
+.z.status .st i { background: linear-gradient(to right,#26658b,#3099ba); }
+.z.status.low .st i { background: #ab6827; }
+.z.status .chips .c { background: #102c36ee; border: 1px solid #9ce5df33; color: #ffdda0; }
+.z.status .chips:empty { display: none; }
+.z.status .vitals .noise { margin-left: 5px; }
+.hud.panel { border: 1px solid #80c6c36b; border-radius: 20px; padding: 18px; background: linear-gradient(150deg,#214951fa,#0c2531fc 65%); box-shadow: 0 22px 70px #01131888; color: #eafafa; }
+.hud.panel .top b { font-size: 20px; color: #ffda8c; }
+.hud.panel .top span { color: #c1e2e2; font-size: 13px; }
+.hud.panel .top .x { background: #102d37; border-color: #629499; border-radius: 20px; padding: 7px 13px; }
+.hud.panel kbd { background: #08232eb8; color: #ceece4; }
+.hud.panel .tabs { padding: 6px 0; gap: 6px; }
+.hud.panel .tabs .tab { border-color: #55808466; color: #c6e4e3; background: #123641; min-height: 34px; }
+.hud.panel .tabs .tab.on { background: #226360; color: #fff2c6; border-color: #48cfba; }
+.hud.panel .cell { border-color: #59828877; color: #eaf8ff; border-radius: 10px; background: #163c46; gap: 3px; }
+.hud.panel .cell:hover { background: #235763; }
+.hud.panel .cell.on { border-color: #ffd077; background: #27565b; box-shadow: inset 0 0 0 1px #ffd077; }
+.hud.panel .cell span { color: #bce0df; }
+.hud.panel .cell.empty b { color: #bcd6da; }
+.hud.panel .detail { background: #0b2631c9; border: 1px solid #9cc9bc3d; border-radius: 14px; padding: 16px; line-height: 1.65; overflow-wrap: anywhere; }
+.hud.panel .detail > b { font-size: 18px; color: #ffe2a2; margin-bottom: 8px; }
+.hud.panel .detail .note { color: #ffda92; }
+.hud.panel .acts button { border-radius: 10px; color: #e6f6f1; border-color: #69a8a7; background: #194448; min-height: 40px; }
+.hud.panel .acts button:first-child { background: linear-gradient(110deg,#ffe18c,#ffbb5e); color: #172832; font-weight: 750; }
+.hud.panel .acts button:first-child kbd { color: #263238; background: #fff6; }
+.panel.loadout { width: min(986px,96vw); }
+.panel.loadout .body { display: grid; grid-template-columns: minmax(155px,1fr) minmax(240px,1.8fr) minmax(200px,1.22fr); align-items: stretch; }
+.panel.loadout .aside { display: grid; gap: 12px; height: auto; align-content: start; }
+.loadout .aside > div { background: #102f3a; border-radius: 12px; padding: 11px 14px; border: 1px solid #a6d8cd36; }
+.loadout .aside b { color: #65e0d0; display: block; margin-bottom: 5px; }
+.loadout .aside > div > div { display: flex; align-items: center; gap: 7px; font-size: 13px; min-height: 26px; }
+.loadout .pack-stats strong { margin-left: auto; color: #fff1ce; font-size: 13px; }
+.loadout .pack-gear .pack-icon { width: 25px; height: 26px; flex: none; }
+.panel.loadout .cells { max-height: min(52vh,460px); overflow: auto; scrollbar-color: #427681 #092733; }
+.panel.loadout .grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
+.panel.loadout .grid .cell { align-items: center; min-height: 86px; padding: 8px 3px; text-align: center; }
+.panel.loadout .grid .cell span { display: none; }
+.panel.loadout .cell b { max-width: 100%; line-height: 1.35; }
+.panel.loadout .cell i { right: 3px; top: 2px; bottom: auto; background: #0b242dbf; padding: 0 3px; border-radius: 5px; }
+.loadout .pack-icon { width: 34px; height: 34px; display: block; }
+.loadout .list .cell { padding-left: 52px; min-height: 68px; }
+.loadout .list .pack-icon { position: absolute; left: 8px; }
+@media(max-width: 740px) {
+  .hud.panel { padding: 10px; font-size: 13px; }
+  .hud.panel .top { gap: 6px; }
+  .hud.panel .top b { font-size: 16px; }
+  .hud.panel .top .x { padding: 7px 9px; }
+  .hud.panel .top span { font-size: 11px; }
+  .hud.panel .tabs { flex-wrap: nowrap; overflow-x: auto; padding: 0 0 4px; }
+  .hud.panel .tabs button { white-space: nowrap; flex-shrink: 0; }
+  .hud.panel .detail { padding: 10px; font-size: 13px; line-height: 1.45; }
+  .panel.loadout .body { grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+  .panel.loadout .aside { grid-column: 1/-1; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .loadout .aside > div { padding: 6px 9px; }
+  .loadout .aside b { font-size: 12px; margin: 0; }
+  .loadout .aside > div > div, .loadout .aside strong { min-height: 20px; font-size: 11px; }
+  .loadout .pack-gear .pack-icon { height: 18px; width: 18px; }
+  .panel.loadout .grid .cell { min-height: 62px; }
+  .panel.loadout .grid .cell b { font-size: 11px; }
+  .loadout .pack-icon { width: 24px; height: 24px; }
+}
+@media(max-width: 540px) {
+  .panel.loadout .body { display: flex; flex-direction: column; }
+  .panel.loadout .cells { max-height: 28vh; min-height: 64px; flex: auto; }
+  .hud.panel .detail { position: static; }
+}
+@media(max-height: 460px) and (min-width: 541px) {
+  .panel.loadout { padding: 8px 12px; max-height: 98vh; }
+  .panel.loadout .body { grid-template-columns: 24fr 40fr 36fr; gap: 7px; }
+  .panel.loadout .aside { grid-column: auto; grid-template-columns: auto; gap: 4px; }
+  .panel.loadout .aside > div { padding: 4px 8px; }
+  .panel.loadout .pack-gear .pack-icon { width: 17px; height: 17px; }
+  .panel.loadout .detail, .panel.loadout .cells { max-height: calc(96vh - 112px); min-height: 0; overflow-y: auto; }
+  .hud.panel .tabs { margin-bottom: 4px; }
+}

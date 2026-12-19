@@ -510,7 +510,7 @@ function frame(now) {
     const p = presses[b].step(inp.down[b], dt, holds(b, sit), inp.hit[b]);
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
-    if (a.id === 'bag') panel.open(bagPanel(world, { used: usedItems }));
+    if (a.id === 'bag') panel.open(bagPanel(world, { used: usedItems, hero: cb.hero }));
     else if (a.id === 'orders' && !finished) command.open();
     else if (a.id === 'swap') { const id = world.equip.swapWeapon(); hud.notify(id ? `拿起${world.items.get(id)?.name || id}` : '背包里没有别的武器'); }
     else if (a.id === 'thunder') edge.power = true;

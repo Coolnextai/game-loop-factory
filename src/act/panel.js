@@ -14,6 +14,7 @@
 // on a phone), on an action does it. An action with confirm asks first:
 // yes with Enter / A / the button, no with Escape / B.
 import { SLOTS } from './items.js';
+import { itemIcon, personSheet } from './loadout.js';
 import { describeChanges, change } from './modifiers.js';
 import { COMBAT, WEAPONS } from './combat.js';
 import { MOVE } from './controller.js';
@@ -41,15 +42,16 @@ export function createPanel({ coarse = false } = {}) {
   };
   function draw() {
     const secs = spec.sections(tabId());
+    // The last stack can disappear on use, sale or equip.
+    at = Math.max(0, Math.min(at, secs.reduce((n, s) => n + s.cells.length, 0) - 1));
     cells = []; layout = [];
     const parts = secs.map((s) => {
       const from = cells.length; cells.push(...s.cells);
       const cols = s.kind === 'grid' ? (s.cols || 5) : 1;
       layout.push([from, s.cells.length, cols]);
-      const cs = s.cells.map((c, j) => `<button class="cell${c.empty ? ' empty' : ''}${from + j === at ? ' on' : ''}" data-c="${from + j}"><b>${esc(c.name)}</b>${c.n > 1 ? `<i>×${c.n}</i>` : ''}${c.sub ? `<span>${esc(c.sub)}</span>` : ''}</button>`).join('');
+      const cs = s.cells.map((c, j) => `<button class="cell${c.empty ? ' empty' : ''}${from + j === at ? ' on' : ''}" data-c="${from + j}">${spec.icon?.(c) || ''}<b>${esc(c.name)}</b>${c.n > 1 ? `<i>×${c.n}</i>` : ''}${c.sub ? `<span>${esc(c.sub)}</span>` : ''}</button>`).join('');
       return `${s.title ? `<div class="sec">${esc(s.title)}</div>` : ''}<div class="${s.kind}" style="--cols:${cols}">${cs}</div>`;
     });
-    at = Math.max(0, Math.min(at, cells.length - 1));
     const d = cells[at] ? spec.detail(cells[at]) : null;
     const acts = d?.actions || [];
     const keyOf = (i) => (coarse ? '' : `<kbd>${i === 0 ? 'E' : i + 1}</kbd>`);
@@ -59,8 +61,8 @@ export function createPanel({ coarse = false } = {}) {
     const tabs = tabsOf();
     const tabBar = tabs ? `<div class="tabs">${coarse ? '' : '<kbd>Q</kbd>'}${tabs.map((t, i) => `<button class="tab${t.id === tabId() ? ' on' : ''}" data-t="${i}">${esc(t.name)}${t.n ? `<i>${t.n}</i>` : ''}</button>`).join('')}${coarse ? '' : '<kbd>R</kbd>'}</div>` : '';
     const aside = spec.aside?.(tabId()) || '';
-    box.className = `hud panel${spec.full ? ' full' : ''}`;
-    box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>I</kbd>'}关</button></div>${tabBar}
+    box.className = `hud panel${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}`;
+    box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}关闭</button></div>${tabBar}
       <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
   }
   function doAction(i) {
@@ -72,6 +74,7 @@ export function createPanel({ coarse = false } = {}) {
   function answer(yes) { const run = asking?.run; asking = null; note = yes && run ? run() || '' : ''; draw(); }
   function move(dir) {
     const sec = layout.findIndex(([from, n]) => at >= from && at < from + n);
+    if (sec < 0) return;
     const [from, n, cols] = layout[sec];
     if (dir === 'left') at = Math.max(0, at - 1);
     if (dir === 'right') at = Math.min(cells.length - 1, at + 1);
@@ -197,7 +200,7 @@ const figure = (names) => `<svg viewBox="0 0 120 210" class="fig"><circle cx="60
   <line x1="89" y1="104" x2="104" y2="128"/><line x1="60" y1="74" x2="104" y2="76"/><line x1="60" y1="40" x2="104" y2="24"/></svg>
   <div class="tags"><span style="top:4%">${esc(names.charm || '饰品：空')}</span><span style="top:30%">${esc(names.body || '身上：空')}</span><span style="top:56%">${esc(names.weapon || '武器：空手')}</span></div>`;
 
-export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES } = {}) {
+export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero = null } = {}) {
   const { bag, equip, items } = world;
   const lines = (d) => itemLines(d, items, undefined, equip.sets?.());
   const gist = (d) => describeChanges(d).slice(0, 2).join(' ') || describeEffects(d.use, items)[0] || '';
@@ -206,10 +209,11 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES } = {}
   const MAX = 4; // actions a panel shows (keys E, 2, 3, 4)
   const worn = (slot) => (equip.slots[slot] ? items.get(equip.slots[slot]) : null);
   return {
-    title: '背包',
+    title: '背包', loadout: !!hero,
+    icon: hero ? (c) => c.item || c.slot ? itemIcon(items.get(c.item) || c) : '' : null,
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
-    tabs: () => [{ id: 'worn', name: '身上' }, ...classes.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
-    aside: (tab) => (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
+    tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...classes.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
+    aside: (tab) => hero ? personSheet(hero, Object.fromEntries(SLOTS.map((slot) => [slot, worn(slot)])), esc) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
     sections: (tab) => {
       if (tab === 'worn') {
         return [{ title: '穿戴', kind: 'list', cells: SLOTS.map((slot) => {
@@ -218,7 +222,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES } = {}
             : { name: '空', sub: SLOT_NAMES[slot] + (n ? ` · 背包里有 ${n} 件能穿` : ''), slot, empty: true };
         }) }];
       }
-      const cells = bag.slots.filter((x) => classOf(x.item)?.id === tab).map((x) => {
+      const cells = bag.slots.filter((x) => tab === 'all' || classOf(x.item)?.id === tab).map((x) => {
         const d = items.get(x.item);
         return { name: d.name, n: x.n, item: x.item, sub: d.kind === 'gear' ? SLOT_NAMES[d.slot] : d.kind === 'consumable' ? gist(d) : '' };
       });
@@ -242,7 +246,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES } = {}
         acts.push({ id: 'wear', label: old ? `换上（换下${old.name}）` : '穿上' });
         bars = gearBars(d, old);
       }
-      if (d.kind === 'consumable') acts.push({ id: 'use', label: '用' });
+      if (d.kind === 'consumable') acts.push({ id: 'use', label: hero ? '使用' : '用' });
       if (d.kind !== 'quest') acts.push({ id: 'drop', label: '扔', confirm: `扔掉${d.name}${c.n > 1 ? ` ×${c.n}` : ''}？会扔在脚边，走开再回来能捡起` });
       const vs = d.kind === 'gear' && worn(d.slot) ? `比身上的${worn(d.slot).name}：绿的是强了，红的是弱了` : null;
       return { name: d.name, bars, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : [...lines(d), vs], actions: acts };
@@ -251,8 +255,11 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES } = {}
       if (id.startsWith('wear:')) { const it = id.slice(5); return equip.put(it) ? '' : `穿不上${items.get(it)?.name || it}`; }
       const d = items.get(c.item);
       if (id === 'off') return equip.off(c.slot) ? '' : '背包满了，脱不下来';
-      if (id === 'wear') return equip.put(c.item) ? '' : `穿不上${d.name}`;
-      if (id === 'use') return bag.use(c.item) ? '' : `现在用不了${d.name}`;
+      if (id === 'wear') {
+        const old = worn(d.slot);
+        return equip.put(c.item) ? (hero ? `已穿上${d.name}${old ? '，' + old.name + '放回背包' : ''}` : '') : `穿不上${d.name}`;
+      }
+      if (id === 'use') return bag.use(c.item) ? (hero ? `已使用${d.name}，还剩 ${bag.count(c.item)}` : '') : `现在用不了${d.name}`;
       if (id === 'drop') return bag.drop(c.item, c.n) ? '' : `扔不掉${d.name}`;
       return '';
     },

@@ -3,6 +3,7 @@ import { arms,clamp,distance,items,recipes,levelOf,species,yawTo } from '../cata
 import { earn } from '../company.js';
 import { station,facilities,townsfolk,patrols,prices,startGold,travelKit,rates,errand,bounty,extraShield,daylight,cargo,equipment,towerCost,voyage } from './book.js';
 import { newPatrols } from './wilds.js';
+import { notices, turnToward } from '../../../src/act/attention.js';
 
 export function beginPort(s){
   Object.assign(s.hero,{x:-1.68,z:35.3,yaw:0});
@@ -48,19 +49,24 @@ export function tendTown(g,dt){
   const {port,time,night}=g.s;
   for(const [i,q] of port.people.entries()){
     const t=station(q.id);
-    // Stay within speaking distance of one's workshop. Stop to greet the player.
-    const close=!night&&distance(g.hero,q)<3.6;
-    const phase=time*.57+2.7*i;
-    const a=clamp(Math.sin(phase)*1.9,-1,1);
-    const dx=t.x+(night?0:a*.61)-q.x;
-    const dz=t.z+(night?-.3:Math.cos(phase)*.23)-q.z;
-    const d=Math.hypot(dx,dz);
+    // Walk to a fixed work spot and stay there for a while. Chasing a
+    // moving sine target made a resting actor reverse direction every frame.
+    const d=distance(g.hero,q);
+    const looking=notices(q,dt,night?Infinity:d);
+    const side=Math.floor((time+i*2.7)/5)%2?1:-1;
+    const dx=t.x+(night?0:side*.56)-q.x,dz=t.z+(night?-.3:0)-q.z;
+    const left=Math.hypot(dx,dz);
+    let aim=night?0:i===0?2.68:i===3?-2:Math.PI;
     q.speed=0;
-    if(close)q.yaw=yawTo(q,g.hero);
-    else if(d>.036){
-      q.speed=Math.min(.72,d/dt);q.yaw=Math.atan2(dx,-dz);
-      q.x+=dx*q.speed*dt/d;q.z+=dz*q.speed*dt/d;
-    }else q.yaw=night?0:i===0?2.68:i===3?-2:Math.PI;
+    if(looking)aim=d<.08?q.yaw:yawTo(q,g.hero);
+    else if(left>.03&&dt>0){
+      aim=Math.atan2(dx,-dz);
+      if(Math.cos(aim-q.yaw)>.55){
+        q.speed=Math.min(.72,left/dt);
+        q.x+=dx*q.speed*dt/left;q.z+=dz*q.speed*dt/left;
+      }
+    }
+    q.yaw=turnToward(q.yaw,aim,5*dt);
   }
 }
 export function nearPlace(g,id){

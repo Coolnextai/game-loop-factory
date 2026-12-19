@@ -4,7 +4,7 @@ import * as T from 'three';
 import { group,shape as block,rod } from '../../walk/models.js';
 import { solid } from '../figures.js';
 import { land } from '../island.js';
-import { arms,distance,yawTo } from '../catalog.js';
+import { arms,yawTo } from '../catalog.js';
 import { townsfolk,buildings,sides,towerRange,berths,ships,voyage } from './book.js';
 import { towerTarget } from './waves.js';
 const {PI,sin,cos}=Math;
@@ -316,7 +316,7 @@ function villager(parent,t,deck=false){
   root.scale.setScalar(smith?1.096:trader?.952:1);
   return (q,t,g)=>{
     const pace=q.speed>.06?sin(t*8)*.46:0;
-    const meet=deck||distance(q,g.hero)<3.6&&!g.s.night;
+    const meet=deck||q.looking;
     root.position.set(q.x,deck?0:land(q.x,q.z),q.z);
     root.rotation.y=-q.yaw;
     head.rotation.y=.109*sin(t*1.38);head.rotation.x=.034*sin(t*2.3);

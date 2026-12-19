@@ -41,6 +41,7 @@
 //   { type: 'quests', id, name, quests } (a talk with a person with quests: [bounty ids] ends: its bounties, quests.js)
 import { test as holds, envOf } from '../rules.js';
 import { createShop } from '../shop.js';
+import { greetingDistance, notices, turnToward } from '../attention.js';
 
 export const PEOPLE = {
   reach: 2.4, // m between the hero's middle and a person's: close enough to talk
@@ -51,7 +52,7 @@ export const PEOPLE = {
   body: [0.6, 1.8, 0.6], sign: [1, 1.6, 0.3], // m: what stands in the way
   walk: 1.3, run: 3.2, // m/s on its rounds
   stay: 6, // s at a stop that does not say
-  heed: 4, // m: the hero this near, it stops what it does and looks
+  heed: greetingDistance, // m: automatic attention. A conversation or a deliberate call can reach farther.
   focus: 9, // m: how far 对准 picks a person (SR.3)
   focusArc: 0.82, // the person in front: cos of the angle off the view's way
   optReach: 3.4, // m: this near, the full list; further, only 叫住
@@ -59,7 +60,6 @@ export const PEOPLE = {
   greet: ['你好。'], // what a person says to 打招呼 with no greet of its own
 };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function createPeople({ phys, level, hero, combat = null, mechs = null, world = null, tune = {} }) {
   const P = { ...PEOPLE, ...tune };
@@ -108,7 +108,18 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
 
   const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
   const dist = (x) => { const m = mid(); return Math.abs(m[1] - (x.at[1] + 0.9)) > 1.6 ? Infinity : hyp(x.at[0] - m[0], x.at[2] - m[2]); };
-  const nearest = (list, reach, ok = () => true) => {
+  // Only a clear approach can attract attention or start a conversation.
+  // The person's own box stops the ray at the far end of an unobstructed line.
+  function visible(p) {
+    if (!phys.ray) return true;
+    const eye = [hero.feet[0], hero.feet[1] + hero.T.height * 0.8, hero.feet[2]];
+    const delta = [p.at[0] - eye[0], p.at[1] + 1.4 - eye[1], p.at[2] - eye[2]];
+    const length = Math.hypot(...delta);
+    if (length < 0.01) return true;
+    const hit = phys.ray(eye, delta.map((v) => v / length), length, hero.collider);
+    return !hit || (hit.tag === 'person' && hit.id === p.id);
+  }
+  const nearest = (list, reach, ok = visible) => {
     let best = null; let bd = reach;
     for (const x of list) { const d = dist(x); if (d <= bd && ok(x)) { best = x; bd = d; } }
     return best;
@@ -168,7 +179,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     let best = null; let bs = -Infinity;
     for (const p of people) {
       const dx = p.at[0] - hero.feet[0]; const dz = p.at[2] - hero.feet[2]; const d = hyp(dx, dz);
-      if (d > P.focus || dist(p) === Infinity) continue;
+      if (d > P.focus || dist(p) === Infinity || !visible(p)) continue;
       const c = d < 0.01 ? 1 : (Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d;
       if (c < P.focusArc && d > P.reach) continue;
       const sc = c - d * 0.03;
@@ -238,7 +249,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
       // focus (SR.3): 对准 held with the weapon away picks a person in front; its list, F does the pick
       if (intent.lock && unarmed()) {
         if (!focus) { const p = pickFocus(intent.camYaw ?? hero.yaw); if (p) { focus = { id: p.id, pick: 0 }; events.push({ type: 'focus', id: p.id }); } }
-        else if (hyp(byId.get(focus.id).at[0] - hero.feet[0], byId.get(focus.id).at[2] - hero.feet[2]) > P.focus + 1) focus = null;
+        else if (hyp(byId.get(focus.id).at[0] - hero.feet[0], byId.get(focus.id).at[2] - hero.feet[2]) > P.focus + 1 || !visible(byId.get(focus.id))) focus = null;
       } else focus = null;
       const talking = open?.kind === 'person' && !open.greet;
       if (focus && !talking) {
@@ -251,7 +262,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
       // a talk: a press opens it with the nearest person in reach, the next press goes a line on
       if (open?.kind === 'person') {
         const p = byId.get(open.id);
-        if (dist(p) > P.leave) open = null;
+        if (dist(p) > P.leave || !visible(p)) open = null;
         else if (intent.talkPressed) { open.i++; if (open.i >= open.lines.length) { if (!open.greet) finish(p, open.quiet); open = null; } }
         else if (open?.greet && (open.t = (open.t || 0) + dt) > 2.5) open = null; // a greeting fades by itself
       } else if (intent.talkPressed) {
@@ -266,19 +277,22 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
           if (!s.read) { s.read = true; events.push({ type: 'read', id: s.id, name: s.name }); }
         } else if (!s) open = null;
       }
-      // people go round their day; the hero near or talking to one, it stops (样板关 SQ.9)
-      for (const p of people) if (p.routine) round(p, dt, open?.id === p.id || dist(p) <= P.heed || p.held > 0 || focus?.id === p.id);
-      // people turn to face the hero near them, and back when it goes
+      // The same decision pauses a routine and turns its actor. Selecting
+      // someone across the square does neither until the player calls out.
       for (const p of people) {
-        const want = dist(p) <= P.reach * 1.6 || p.held > 0 || focus?.id === p.id ? Math.atan2(hero.feet[0] - p.at[0], hero.feet[2] - p.at[2]) : p.home;
-        const d = wrap(want - p.face); const s = P.turn * dt;
-        p.face = Math.abs(d) <= s ? want : p.face + Math.sign(d) * s;
+        const d = dist(p);
+        const addressed = open?.id === p.id || p.held > 0;
+        const clear = (addressed || d <= P.heed + 0.45) && visible(p);
+        const looking = notices(p, dt, clear ? d : Infinity, P.heed, clear && addressed);
+        if (p.routine?.length) round(p, dt, looking);
+        const want = !looking ? p.home : d < 0.08 ? p.face : Math.atan2(hero.feet[0] - p.at[0], hero.feet[2] - p.at[2]);
+        p.face = turnToward(p.face, want, P.turn * dt);
       }
     },
     reset() {
       events.length = 0; open = null; focus = null;
       for (const p of people) {
-        Object.assign(p, { held: 0, reply: null, at: [...p.start], home: p.yaw, face: p.yaw, talked: false, seen: false, remarked: false, ri: 0, rt: 0, doing: 'stand', speed: 0 });
+        Object.assign(p, { held: 0, looking: false, nearTime: 0, reply: null, at: [...p.start], home: p.yaw, face: p.yaw, talked: false, seen: false, remarked: false, ri: 0, rt: 0, doing: 'stand', speed: 0 });
         phys.placeBox(p.col, p.at, half);
       }
       for (const s of signs) s.read = false;

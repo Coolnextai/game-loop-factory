@@ -158,7 +158,7 @@ function barSprite(color, w = 0.9, h = 0.09) {
   const g = new THREE.Group();
   const back = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#1e2228', transparent: true, opacity: 0.7, depthTest: false }));
   back.scale.set(w + 0.04, h + 0.04, 1);
-  const fill = new THREE.Sprite(new THREE.SpriteMaterial({ color, depthTest: false }));
+  const fill = new THREE.Sprite(new THREE.SpriteMaterial({ color, transparent: true, depthTest: false, depthWrite: false }));
   fill.center.set(0, 0.5); fill.position.x = -w / 2; fill.scale.set(w, h, 1);
   back.renderOrder = 20; fill.renderOrder = 21;
   g.add(back, fill);
@@ -557,6 +557,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (lines.visible && phys) this.setColliders(true, phys);
       camera.lookAt(...cam.look);
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
+      // Sprites turn themselves, their relative offset does not. Set the
+      // group's right axis after the camera turns (including a rolling deck).
+      for (const v of foes) if (v.bar.g.visible) v.bar.g.quaternion.copy(camera.quaternion);
       renderer.render(scene, camera);
     },
     DEG,

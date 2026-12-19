@@ -4,6 +4,7 @@
 // over what F works on; the curtain (black, a title card) between places; the red at the edges.
 // The debug numbers (pose, speed, height…) and the places list are the test field's: in a game they wait
 // behind the menu button.
+import { reading } from './loadout.js';
 import { uiOf, screenKind, zones, flowBelow, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
 
 // The part it is in a game (parts.js, SU.18): what is on the screen over the game.
@@ -42,8 +43,9 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
 
   // ---- the zones
   const status = el('div', 'hud z status');
-  status.innerHTML = '<div class="vitals"><div class="v hp"><i></i></div><div class="v st"><i></i></div></div><div class="chips"></div>';
+  status.innerHTML = '<div class="vitals"><div class="v hp"><i></i><b></b></div><div class="v st"><i></i><b></b></div></div><div class="chips"></div>';
   const [hpBar, stBar] = status.querySelectorAll('.v i'); const chipsEl = status.querySelector('.chips');
+  const [hpText, stText] = status.querySelectorAll('.v b');
   // the noise meter (sense.js): how far the hero is heard, shown while guards on watch are about
   const meter = el('div', 'noise', status.querySelector('.vitals')); meter.hidden = true; // beside the stamina bar
   meter.innerHTML = `<span>声</span>${ui.noise.steps.map(() => '<i></i>').join('')}`;
@@ -260,6 +262,10 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       if (fight) {
         hpBar.style.width = `${Math.max(0, fight.hp / fight.hpMax) * 100}%`;
         stBar.style.width = `${Math.max(0, fight.stamina / fight.staminaMax) * 100}%`;
+        const hp = '生命  ' + reading(fight.hp, fight.hpMax);
+        const energy = '体力  ' + reading(fight.stamina, fight.staminaMax);
+        if (hpText.textContent !== hp) hpText.textContent = hp;
+        if (stText.textContent !== energy) stText.textContent = energy;
         status.classList.toggle('low', fight.stamina < 20);
         if (lastHp != null && fight.hp < lastHp) { edgeK = Math.max(edgeK, ui.edge.hurt * Math.min(1, (lastHp - fight.hp) / 4 + 0.4)); edgeTone = 'hurt'; }
         lastHp = fight.hp;
