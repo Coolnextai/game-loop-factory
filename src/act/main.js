@@ -432,7 +432,7 @@ function enterMode() {
 function switchMode() {
   if (waiting()) return;
   const was = modes.now; if (modes.next() === was) return;
-  enterMode(); hud.notify(modes.now.id === 'body' ? '回到主角' : pointHint() || modes.now.name, 'toast');
+  enterMode(); hud.modeHint(modes.now.id === 'body' ? '回到主角' : pointHint() || modes.now.name);
 }
 // the ground under a point of the screen (from above): the first thing the line through it meets
 function groundAt(x, y) {
@@ -686,7 +686,8 @@ function frame(now) {
   }
   for (const e of mechEvents) {
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
-    if (text) hud.notify(text, kindOf(hud.ui, e.type));
+    if (e.type === 'play-phase') hud.modeHint(text, kindOf(hud.ui, e.type));
+    else if (text) hud.notify(text, kindOf(hud.ui, e.type));
   }
   const a = acc / DT;
   const lerp3 = (p, q) => [p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a, p[2] + (q[2] - p[2]) * a];

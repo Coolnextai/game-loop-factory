@@ -150,18 +150,18 @@ export const promptHtml = (word, name, device = 'key') => `${chip('talk', device
 export function createNotices(ui = UI) {
   const queue = []; let banner = null; let toasts = []; let n = 0;
   return {
-    push(text, kind = 'toast') {
+    push(text, kind = 'toast', group) {
       if (!text) return;
       if (kind === 'toast') {
-        const same = toasts.find((t) => t.text === text);
+        const same = toasts.find((t) => t.text === text && t.group === group);
         if (same) { same.times++; same.age = 0; return; }
-        toasts.push({ id: ++n, text, times: 1, age: 0 });
+        toasts.push({ id: ++n, text, group, times: 1, age: 0 });
         if (toasts.length > ui.toasts) toasts = toasts.slice(-ui.toasts);
         return;
       }
-      if (banner?.text === text) { banner.times++; banner.age = 0; return; }
-      if (queue.some((q) => q.text === text)) return;
-      const b = { id: ++n, text, kind, times: 1, age: 0 };
+      if (banner?.text === text && banner.group === group) { banner.times++; banner.age = 0; return; }
+      if (queue.some((q) => q.text === text && q.group === group)) return;
+      const b = { id: ++n, text, kind, group, times: 1, age: 0 };
       if (kind === 'alert') {
         queue.unshift(b);
         if (banner && banner.kind !== 'alert') banner.age = Math.max(banner.age, (ui.hold[banner.kind] ?? ui.hold.banner) - 0.25); // make way
@@ -174,7 +174,12 @@ export function createNotices(ui = UI) {
       if (!banner && queue.length) banner = queue.shift();
       return { banner, toasts };
     },
-    clear() { queue.length = 0; banner = null; toasts = []; },
+    clear(group) {
+      if (group === undefined) { queue.length = 0; banner = null; toasts = []; return; }
+      if (banner?.group === group) banner = null;
+      for (let i = queue.length - 1; i >= 0; i--) if (queue[i].group === group) queue.splice(i, 1);
+      toasts = toasts.filter(t => t.group !== group);
+    },
   };
 }
 /** What kind of news an event is. */

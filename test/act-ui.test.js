@@ -36,6 +36,23 @@ test('ui: a level lays its own numbers over the defaults (the test field shows t
   assert.equal(kindOf(u, 'spotted'), 'alert'); assert.equal(kindOf(u, 'pickup'), 'toast');
 });
 
+test('changing view cancels only old controls, including those queued behind an alert', () => {
+  const n = createNotices(UI);
+  n.push('点空地布防', 'banner', 'mode');
+  assert.equal(n.step(.1).banner.text, '点空地布防');
+  n.push('敌人来了', 'alert');
+  n.push('点金圈布防', 'banner', 'mode');
+  n.push('接了悬赏', 'banner');
+  n.push('回到主角', 'toast', 'mode');
+  n.push('拿到钥匙');
+  n.clear('mode');
+  const { banner, toasts } = n.step(0);
+  assert.equal(banner.text, '敌人来了');
+  assert.deepEqual(toasts.map(t => t.text), ['拿到钥匙']);
+  assert.equal(n.step(UI.hold.alert + 1).banner.text, '接了悬赏');
+  assert.equal(n.step(UI.hold.banner + 1).banner,null);
+});
+
 test('ui: news by its weight: an alert jumps the queue and cuts the banner short, a line twice is counted', () => {
   const n = createNotices(UI);
   n.push('接了悬赏：抓老鼠', 'banner'); n.push('第一夜', 'banner');

@@ -225,6 +225,12 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const h = `<b>${esc(p.word)}</b><span>${esc(p.name)}</span>`; if (pchip.dataset.h !== h) { pchip.dataset.h = h; pchip.innerHTML = h; }
     },
     toggleMenu() { fold(list.hidden); },
+    // Controls are specific to the view. Never replay their old instructions
+    // after switching, even if an alert put them at the back of the queue.
+    modeHint(text, kind = 'toast') {
+      notices.clear('mode');
+      notices.push(text, kind === 'pop' ? 'banner' : kind, 'mode');
+    },
     /** News: kind 'toast' (light), 'banner', 'alert' (jumps the queue), 'pop' (a word in the middle), or an event's type. */
     notify(text, kind = 'toast') {
       if (!text) return;

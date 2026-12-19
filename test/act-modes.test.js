@@ -20,7 +20,10 @@ test('the modes are declared: the body and the view from above, each a view, con
   for (const m of MODES) assert.ok(m.name && m.about && m.view?.kind && Array.isArray(m.controls));
   const w = modeWords(MODES[1], { next: MODES[0] });
   assert.match(w.line, /点 选地方/); assert.match(w.line, /长按 F 回到主角/);
-  assert.match(modeWords(MODES[1], { touch: true, next: MODES[0] }).line, /拖动 挪镜头/);
+  const touch = modeWords(MODES[1], { touch: true, next: MODES[0] });
+  assert.equal(touch.go,'回到主角');
+  assert.match(touch.line, /拖动 挪镜头/);
+  assert.doesNotMatch(touch.line, /身体|长按 F/);
   assert.deepEqual(checkModes({ off: ['top'] }), []);
   assert.ok(checkModes({ off: ['body'] }).length && checkModes({ off: ['fly'] }).length && checkModes({ start: 'fly' }).length);
   assert.throws(() => buildLevel({ name: 'x', pieces: [], modes: { start: 'fly' } }), /操作模式/);
@@ -33,6 +36,19 @@ test('which games have the view from above comes from their modules: the snow po
   assert.deepEqual(ids('ranch'), ['body'], 'nothing to put or build: the body only');
   // a game can keep it out
   assert.deepEqual(makeScene(R, { ...load('snowpost'), modes: { off: ['top'] } }, { combat: true, phase: 'night' }).modes.list.map((m) => m.id), ['body']);
+});
+
+test('the same guard and actual placement action in the opening and overhead controls', () => {
+  for (const [id, point] of [['snowpost', '点金圈布防'], ['oasis', '点空地布防']]) {
+    const spec = load(id);
+    spec.line.guard.name = '河口渡船';
+    const sc = makeScene(R,spec,{ combat:true });
+    const line = sc.mods.find(m => m.id === 'line');
+    assert.equal(line.phaseHint('prep','top'), '塔防 · 守住河口渡船　' + point);
+    assert.equal(line.phaseHint('fight','top'), '');
+    assert.ok(modeWords(MODES[1],{ touch:true, point:line.pointHint() }).line.startsWith(point));
+    assert.doesNotMatch(line.phaseHint('prep','body'), /点空地|点金圈/);
+  }
 });
 
 test('the snow post from above: the hero waits, a post pointed at opens the choice, the thing stands; back in the body nothing was lost', () => {
