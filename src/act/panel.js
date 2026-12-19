@@ -41,8 +41,16 @@ export function createPanel({ coarse = false } = {}) {
     const tone = v == null || was == null || v === was ? '' : v > was ? ' up' : ' down';
     return `<div class="bar${tone}"><span>${esc(b.name)}</span>${v == null ? '<em>—</em>' : `<u><s style="width:${v}%"></s>${was != null ? `<q style="left:${was}%"></q>` : ''}</u>`}${b.text ? `<i>${esc(b.text)}</i>` : ''}</div>`;
   };
-  function draw() {
+  function draw(select) {
+    if (select?.tab) {
+      const i = tabsOf()?.findIndex(t => t.id === select.tab);
+      if (i >= 0) tab = i;
+    }
     const secs = spec.sections(tabId());
+    if (select) {
+      const i = secs.flatMap(s => s.cells).findIndex(c => select.slot ? c.slot === select.slot : c.item === select.item);
+      if (i >= 0) at = i;
+    }
     // The last stack can disappear on use, sale or equip.
     at = Math.max(0, Math.min(at, secs.reduce((n, s) => n + s.cells.length, 0) - 1));
     cells = []; layout = [];
@@ -51,7 +59,9 @@ export function createPanel({ coarse = false } = {}) {
       const cols = s.kind === 'grid' ? (s.cols || 5) : 1;
       layout.push([from, s.cells.length, cols]);
       const cs = s.cells.map((c, j) => `<button class="cell${c.empty ? ' empty' : ''}${from + j === at ? ' on' : ''}" data-c="${from + j}">${spec.icon?.(c) || ''}<b>${esc(c.name)}</b>${c.n > 1 ? `<i>×${c.n}</i>` : ''}${c.sub ? `<span>${esc(c.sub)}</span>` : ''}</button>`).join('');
-      return `${s.title ? `<div class="sec">${esc(s.title)}</div>` : ''}<div class="${s.kind}" style="--cols:${cols}">${cs}</div>`;
+      const space = Math.max(0, Math.min(20, s.capacity || 0) - s.cells.length);
+      const free = '<div class="unused" aria-hidden="true"></div>'.repeat(space);
+      return `${s.title ? `<div class="sec">${esc(s.title)}</div>` : ''}<div class="${s.kind}" style="--cols:${cols}">${cs}${free}</div>`;
     });
     const d = cells[at] ? spec.detail(cells[at]) : null;
     const acts = d?.actions || [];
@@ -65,12 +75,17 @@ export function createPanel({ coarse = false } = {}) {
     box.className = `hud panel${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}`;
     box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}关闭</button></div>${tabBar}
       <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
+    if (spec.portrait) spec.portrait(box.querySelector('.pack-portrait'));
+    const active = box.querySelector?.('.cells .on');
+    if (active?.parentElement && active.closest('.cells').scrollHeight > active.closest('.cells').clientHeight) {
+      active.scrollIntoView({ block: 'nearest' });
+    }
   }
   function doAction(i) {
     const c = cells[at]; const a = c && spec.detail(c)?.actions?.[i];
     if (!a) return;
     if (a.confirm) { asking = { text: a.confirm, run: () => spec.act(c, a.id) }; draw(); return; }
-    note = spec.act(c, a.id) || ''; draw();
+    note = spec.act(c, a.id) || ''; draw(a.select);
   }
   function answer(yes) { const run = asking?.run; asking = null; note = yes && run ? run() || '' : ''; draw(); }
   function move(dir) {
@@ -180,7 +195,7 @@ const STATS = { hpMax: ['生命', COMBAT.hp], staminaMax: ['体力', COMBAT.stam
 const statOf = (d, k) => { const op = d?.fight?.[k] ?? d?.move?.[k]; return op == null ? STATS[k][1] : change(STATS[k][1], op); };
 const fmt = (k, v) => (k === 'dmgMul' ? `×${+v.toFixed(2)}` : k === 'run' ? `${+v.toFixed(1)}` : `${Math.round(v)}`);
 /** The bars of gear d against now (the gear worn in its slot, or null: nothing; left out: d alone), for the detail: [{ name, v, was?, text }]. */
-export function gearBars(d, now) {
+export function gearBars(d, now, current, preview) {
   if (d.slot === 'weapon') {
     // the item's own damage change counts on its weapon's (barsOf is a square root of the damage: so is this)
     const of = (x) => barsOf(x ? WEAPONS[weaponOf(x)] || WEAPONS.blade : WEAPONS.fists).map((bar) => (bar.id === 'dmg' ? { ...bar, v: +Math.min(1, bar.v * Math.sqrt(statOf(x, 'dmgMul'))).toFixed(2) } : bar));
@@ -188,9 +203,13 @@ export function gearBars(d, now) {
     const was = now === undefined ? null : of(now);
     return mine.map((b, i) => ({ name: b.name, v: b.v, ...(was ? { was: was[i].v } : {}) }));
   }
-  const keys = Object.keys(STATS).filter((k) => d?.fight?.[k] != null || d?.move?.[k] != null || now?.fight?.[k] != null || now?.move?.[k] != null);
+  const before = (k) => (k === 'run' ? current?.ch?.T?.run : current?.[k]) ?? statOf(now, k);
+  const after = (k) => preview?.fight?.[k] ?? preview?.move?.[k] ?? statOf(d, k);
+  const keys = Object.keys(STATS).filter((k) => d?.fight?.[k] != null || d?.move?.[k] != null ||
+    now?.fight?.[k] != null || now?.move?.[k] != null || (preview && after(k) !== before(k)));
   return keys.map((k) => {
-    const alone = now === undefined; const v = statOf(d, k); const w = statOf(now, k); const top = STATS[k][1] * 2;
+    const alone = now === undefined; const v = after(k); const w = before(k);
+    const top = Math.max(STATS[k][1] * 2, v, w);
     const diff = v - w; const say = alone || !diff ? fmt(k, v) : `${fmt(k, v)}（${diff > 0 ? '+' : ''}${k === 'dmgMul' ? +diff.toFixed(2) : k === 'run' ? +diff.toFixed(1) : Math.round(diff)}）`;
     return { name: STATS[k][0], v: +Math.min(1, v / top).toFixed(2), ...(alone ? {} : { was: +Math.min(1, w / top).toFixed(2) }), text: say };
   });
@@ -201,7 +220,7 @@ const figure = (names) => `<svg viewBox="0 0 120 210" class="fig"><circle cx="60
   <line x1="89" y1="104" x2="104" y2="128"/><line x1="60" y1="74" x2="104" y2="76"/><line x1="60" y1="40" x2="104" y2="24"/></svg>
   <div class="tags"><span style="top:4%">${esc(names.charm || '饰品：空')}</span><span style="top:30%">${esc(names.body || '身上：空')}</span><span style="top:56%">${esc(names.weapon || '武器：空手')}</span></div>`;
 
-export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero = null } = {}) {
+export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero = null, portrait = null } = {}) {
   const { bag, equip, items } = world;
   const lines = (d) => itemLines(d, items, undefined, equip.sets?.());
   const gist = (d) => describeChanges(d).slice(0, 2).join(' ') || describeEffects(d.use, items)[0] || '';
@@ -210,11 +229,11 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
   const MAX = 4; // actions a panel shows (keys E, 2, 3, 4)
   const worn = (slot) => (equip.slots[slot] ? items.get(equip.slots[slot]) : null);
   return {
-    title: '背包', loadout: !!hero,
+    title: '背包', loadout: !!hero, portrait: hero && portrait,
     icon: hero ? (c) => c.item || c.slot ? itemIcon(items.get(c.item) || c) : '' : null,
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
     tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...classes.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
-    aside: (tab) => hero ? personSheet(hero, Object.fromEntries(SLOTS.map((slot) => [slot, worn(slot)])), esc) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
+    aside: (tab) => hero ? personSheet(hero, Object.fromEntries(SLOTS.map((slot) => [slot, worn(slot)])), esc, portrait) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
     sections: (tab) => {
       if (tab === 'worn') {
         return [{ title: '穿戴', kind: 'list', cells: SLOTS.map((slot) => {
@@ -227,7 +246,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
         const d = items.get(x.item);
         return { name: d.name, n: x.n, item: x.item, sub: d.kind === 'gear' ? SLOT_NAMES[d.slot] : d.kind === 'consumable' ? gist(d) : '' };
       });
-      return [{ kind: 'grid', cols: 4, cells: cells.length ? cells : [{ name: '这一类没有东西', empty: true }] }];
+      return [{ kind: 'grid', cols: 4, capacity: tab === 'all' ? bag.size : 0, cells: cells.length ? cells : [{ name: '这一类没有东西', empty: true }] }];
     },
     detail(c) {
       if (c.slot && !c.worn) {
@@ -244,12 +263,13 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
       let bars = null;
       if (d.kind === 'gear') {
         const old = worn(d.slot);
-        acts.push({ id: 'wear', label: old ? `换上（换下${old.name}）` : '穿上' });
-        bars = gearBars(d, old);
+        const select = hero && (old ? { item: old.id } : { tab: 'worn', slot: d.slot });
+        acts.push({ id: 'wear', label: old ? `换上（换下${old.name}）` : '穿上', ...(select ? { select } : {}) });
+        bars = gearBars(d, old, hero, hero && equip.preview?.(d));
       }
       if (d.kind === 'consumable') acts.push({ id: 'use', label: hero ? '使用' : '用' });
       if (d.kind !== 'quest') acts.push({ id: 'drop', label: '扔', confirm: `扔掉${d.name}${c.n > 1 ? ` ×${c.n}` : ''}？会扔在脚边，走开再回来能捡起` });
-      const vs = d.kind === 'gear' && worn(d.slot) ? `比身上的${worn(d.slot).name}：绿的是强了，红的是弱了` : null;
+      const vs = d.kind === 'gear' && worn(d.slot) ? (hero ? `与已穿戴的${worn(d.slot).name}对比` : `比身上的${worn(d.slot).name}：绿的是强了，红的是弱了`) : null;
       return { name: d.name, bars, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : [...lines(d), vs], actions: acts };
     },
     act(c, id) {

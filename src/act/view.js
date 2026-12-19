@@ -153,6 +153,14 @@ export function labelSprite(text) {
   return s;
 }
 
+// World labels and names attached to a walking figure use the same near size limit.
+export function fitLabel(label, eye, at = label.position) {
+  const base = label.userData.scale || (label.userData.scale = label.scale.clone());
+  const distance = eye.distanceTo(at);
+  const k = Math.min(1, Math.max(0.2, distance / 9));
+  label.scale.set(base.x * k, base.y * k, 1);
+}
+
 /** A bar that faces the camera: a dark back and a fill that shrinks toward its left end. */
 function barSprite(color, w = 0.9, h = 0.09) {
   const g = new THREE.Group();
@@ -163,6 +171,49 @@ function barSprite(color, w = 0.9, h = 0.09) {
   back.renderOrder = 20; fill.renderOrder = 21;
   g.add(back, fill);
   return { g, set(k) { fill.scale.x = Math.max(0.001, w * k); } };
+}
+
+// A still of the same body and sockets for a menu, using the game's one
+// renderer. Draw only after changing looks, never once per frame or tab.
+function makePortrait(renderer, lib, states) {
+  const width = 216, height = 288;
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-0.8, 0.8, 1.067, -1.067, 0.05, 12);
+  camera.position.set(-2.4, 1.65, 5);
+  camera.lookAt(0, 0.92, 0);
+  scene.add(new THREE.HemisphereLight('#fffaf0', '#b8d4ea', 2.1));
+  const key = new THREE.DirectionalLight('#fff4d3', 1.7);
+  key.position.set(-2, 4, 3); scene.add(key);
+  const model = createFigure(lib, { weapon: null, states });
+  const outfit = dressFigure(model.rig);
+  scene.add(model.root);
+  const target = new THREE.WebGLRenderTarget(width, height);
+  target.texture.colorSpace = THREE.SRGBColorSpace;
+  const pixels = new Uint8Array(width * height * 4);
+  const image = new ImageData(width, height);
+  let previous;
+  return (canvas, looks) => {
+    const id = JSON.stringify(looks);
+    if (previous !== id) {
+      outfit.wear(looks);
+      model.update({ pose: 'idle', t: 0, speed: 0, acc: 0, turn: 0, armed: false }, 0.1);
+      const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
+      try {
+        renderer.setRenderTarget(target); renderer.setClearAlpha(0);
+        renderer.render(scene, camera);
+        renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+      } finally {
+        renderer.setRenderTarget(before); renderer.setClearAlpha(alpha);
+      }
+      const stride = width * 4; // WebGL reads rows from the bottom up.
+      for (let y = 0; y < height; y++) {
+        image.data.set(pixels.subarray(y * stride, (y + 1) * stride), (height - 1 - y) * stride);
+      }
+      previous = id;
+    }
+    canvas.width = width; canvas.height = height;
+    canvas.getContext('2d').putImageData(image, 0, 0);
+  };
 }
 
 export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null } = {}) {
@@ -331,6 +382,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null, states: bodies.man.states }); scene.add(hero.root);
   // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
   const dress = combat && worn ? dressFigure(hero.rig) : null;
+  let portrait = null;
   // the foes: a mannequin, a shadow and a health bar each
   const foes = [...(combat?.foes || []), ...(combat?.allies || [])].map((f) => {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
@@ -371,6 +423,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     camera, scene, labels, lines,
     /** What the hero shows worn now ({ slot: look id }), or null without gear (SC.8). */
     shownGear: () => dress?.shown() ?? null,
+    portrait: dress ? (out) => {
+      portrait ??= makePortrait(renderer, lib, bodies.man.states);
+      portrait(out, worn());
+    } : null,
     /** Where a point in the world is on the screen (css px), or null: behind the camera or off it (the F chip, SQ.1). */
     project(p) {
       v3.set(p[0], p[1], p[2]).project(camera);
@@ -438,11 +494,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       updateWaves(clock);
       camera.position.set(...cam.pos);
       // a name close to the camera keeps the size it has at 9 m, so it does not fill the screen (SU.23: a stage's watched foe)
-      for (const l of labels.children) {
-        const base = l.userData.scale || (l.userData.scale = l.scale.clone());
-        const k = Math.min(1, Math.max(0.2, camera.position.distanceTo(l.position) / 9));
-        l.scale.set(base.x * k, base.y * k, 1);
-      }
+      for (const l of labels.children) fitLabel(l, camera.position);
       for (const w of sways) { w.m.rotation.x = 0.18 * Math.sin(clock * 2.1 + w.k) - 0.08; w.m.rotation.z = 0.06 * Math.sin(clock * 3.3 + w.k); }
       for (const r of level.rooms || []) {
         const want = r === room ? 1 : 0; const k = roomFade.get(r.id) || 0;

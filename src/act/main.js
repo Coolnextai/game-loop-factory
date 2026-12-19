@@ -395,6 +395,7 @@ const situation = () => ({
 // going to the next way of playing (held F, or the bar's button): nothing is lost on the way; the hero waits where
 // he stands, the world goes on; back in the body the view is where it was
 let pendingPoint = null; let hoverT = null; let modeShown = '';
+const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait }));
 function showMode() {
   if (finished) {
     if (modeShown !== 'result/' + modes.now.id) {
@@ -405,6 +406,7 @@ function showMode() {
   }
   const extras = mods.map((m) => m.extra?.()).filter(Boolean);
   if (command) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, press: () => command.open() });
+  if (hasBag && input.device === 'key' && modes.now.id === 'body') extras.push({ name: 'B · 背包', press: openBag });
   if (modes.list.length < 2 && !extras.length) { hud.setMode(null); return; }
   const nx = modes.after(); const w = modeWords(modes.now, { touch: input.device === 'touch', next: nx });
   const m = { id: modes.now.id, name: w.name, line: w.line, go: modes.list.length < 2 ? '' : nx.id === 'body' ? '回到主角' : nx.name,
@@ -480,6 +482,7 @@ function frame(now) {
   if (bench.open) { bench.frame(dt); last = now; requestAnimationFrame(frame); return; }
   const inp = input.read(dt);
 
+  const hadPanel = panel.isOpen();
   for (const k of inp.pressed) {
     // a panel open takes every key; I (Back on a gamepad) opens the bag
     if (panel.isOpen()) { panel.key(k); continue; }
@@ -505,12 +508,12 @@ function frame(now) {
   const sit = situation();
   for (const b of ['bag', 'power']) {
     const on = inp.down[b] || inp.hit[b];
-    if (waiting() || panel.isOpen() || (b === 'power' && modes.now.id !== 'body')) { blocked.add(b); presses[b].step(false, dt); continue; }
+    if (hadPanel || waiting() || (b === 'power' && modes.now.id !== 'body')) { blocked.add(b); presses[b].step(false, dt); continue; }
     if (blocked.has(b)) { if (!on) blocked.delete(b); continue; }
     const p = presses[b].step(inp.down[b], dt, holds(b, sit), inp.hit[b]);
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
-    if (a.id === 'bag') panel.open(bagPanel(world, { used: usedItems, hero: cb.hero }));
+    if (a.id === 'bag') openBag();
     else if (a.id === 'orders' && !finished) command.open();
     else if (a.id === 'swap') { const id = world.equip.swapWeapon(); hud.notify(id ? `拿起${world.items.get(id)?.name || id}` : '背包里没有别的武器'); }
     else if (a.id === 'thunder') edge.power = true;
@@ -713,7 +716,8 @@ function frame(now) {
   hud.pointing(fromAbove && hoverT ? { ...hoverT, h: 1.4 } : null, view.project); showMode();
   view.setPick(fromAbove && hoverT?.at && !waiting() ? { at: hoverT.at, ok: hoverT.ok !== false, r: hoverT.r } : null); // green or red under the pointer
   document.body.classList.toggle('dim', panel.isOpen() || !!mapView?.open || choosing() || !!chat?.isOpen());
-  input.showAct(act); // the F button, named for what F would do (opens a chest, talks…)
+  const spot = act ? fSpot(mods) : null;
+  input.showAct(act, !talk?.open && !talk?.focus ? spot?.name || cardsOut?.near?.name || '' : ''); // the F button, named for what F would do (opens a chest, talks…)
   // the status line: gold, the weapon in hand, the night's clock, who has seen the hero, the powers
   const rd = mods.find((m) => m.id === 'raid')?.readout(); const w = cb.watchOut?.() || {}; const pw = powersMod?.readout();
   const wpn = world.state.equip?.weapon;
@@ -726,7 +730,7 @@ function frame(now) {
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
     chips: [...plays.chips(), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
   };
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot: act ? fSpot(mods) : null, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.

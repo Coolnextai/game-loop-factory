@@ -162,11 +162,19 @@ export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
   const modOf = (slot, d) => ({ id: `gear:${slot}`, name: d.name, from: 'gear', move: d.move, fight: slot === 'weapon' ? { weapon: 'blade', ...d.fight } : d.fight });
   // a set worn whole (n of its pieces on at once): its own modifier, on while it is so
   const sets = new Set();
-  const checkSets = () => {
+  const wholeSets = (outfit) => {
     const worn = new Map();
-    for (const sl of SLOTS) { const st = slots[sl] && items.get(slots[sl])?.set; if (st) worn.set(st.id, { st, n: (worn.get(st.id)?.n || 0) + 1 }); }
-    for (const id of [...sets]) if (!(worn.get(id)?.n >= worn.get(id)?.st.n)) { sets.delete(id); modifiers?.remove(`set:${id}`); emit('setOff', { set: id }); }
-    for (const [id, { st, n }] of worn) if (n >= st.n && !sets.has(id)) { sets.add(id); modifiers?.add({ id: `set:${id}`, name: st.name, from: 'gear', move: st.move, fight: st.fight }); emit('setOn', { set: id, name: st.name }); }
+    for (const sl of SLOTS) {
+      const st = items.get(outfit[sl])?.set;
+      if (st) worn.set(st.id, { st, n: (worn.get(st.id)?.n || 0) + 1 });
+    }
+    return new Map([...worn].filter(([, { st, n }]) => n >= st.n).map(([id, { st }]) =>
+      [id, { id: `set:${id}`, name: st.name, from: 'gear', move: st.move, fight: st.fight }]));
+  };
+  const checkSets = () => {
+    const worn = wholeSets(slots);
+    for (const id of [...sets]) if (!worn.has(id)) { sets.delete(id); modifiers?.remove(`set:${id}`); emit('setOff', { set: id }); }
+    for (const [id, mod] of worn) if (!sets.has(id)) { sets.add(id); modifiers?.add(mod); emit('setOn', { set: id, name: mod.name }); }
   };
   const wear = (slot, id) => { slots[slot] = id; if (id) modifiers?.add(modOf(slot, items.get(id))); else modifiers?.remove(`gear:${slot}`); checkSets(); };
   for (const slot of SLOTS) {
@@ -199,6 +207,18 @@ export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
     relics: () => [...relicOn],
     /** The sets worn whole now (their ids). */
     sets: () => [...sets],
+    // Match wear(): replace just this slot, then remove broken sets and add new ones.
+    // Unchanged gear, relics and cards retain their position in the modifier list.
+    preview(d) {
+      if (d?.kind !== 'gear' || !modifiers?.preview) return null;
+      const next = wholeSets({ ...slots, [d.slot]: d.id });
+      const change = modOf(d.slot, d);
+      const active = modifiers.list.filter(m => m.id !== change.id &&
+        !(m.id.startsWith('set:') && sets.has(m.id.slice(4)) && !next.has(m.id.slice(4))));
+      active.push(change);
+      for (const [id, mod] of next) if (!sets.has(id)) active.push(mod);
+      return modifiers.preview(active);
+    },
     /** Puts on gear from the bag; what was in its slot goes back into the bag. false if it is not gear or not in the bag. */
     put(id) {
       const d = items.get(id);

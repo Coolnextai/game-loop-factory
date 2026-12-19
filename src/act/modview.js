@@ -24,7 +24,7 @@
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import * as THREE from 'three';
 import { createFigure } from './figure.js';
-import { labelSprite } from './view.js';
+import { fitLabel, labelSprite } from './view.js';
 import { createThing } from './made.js';
 
 const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478', altar: '#d4a73c', altarOff: '#6f675a',
@@ -73,7 +73,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
     } else if (s.type === 'person' && lib) {
       const fig = createFigure(lib, { color: COLORS.person, weapon: null, states }); g.add(fig.root); // the game's own clips (SU.7)
       g.userData.fig = fig;
-      if (s.name) { const l = labelSprite(s.name); l.position.y = 2.25; g.add(l); } // one on its rounds: its name goes with it
+      if (s.name) { const l = labelSprite(s.name); l.position.y = 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
     } else if (s.type === 'sign') {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(...s.size), mat(COLORS.sign)); slab.position.y = s.size[1] / 2; g.add(slab);
     } else if (s.type === 'altar') {
@@ -251,6 +251,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
           g.userData.wall.material = s.open ? g.userData.lit : g.userData.shut;
         } else if (s.type === 'person' || s.type === 'sign') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+          if (eye && g.userData.label) fitLabel(g.userData.label, eye, g.position);
           // on its rounds (people.js): walking (carrying), at its work, sitting, talking with the hero, or standing
           const pose = s.doing === 'walk' ? (s.carry ? 'carry' : s.speed > 2.5 ? 'run' : 'walk') : s.doing === 'work' ? 'work'
             : s.doing === 'sit' ? (s.talking ? 'sitTalk' : 'sit') : s.reply ? s.reply : s.talking || s.doing === 'talk' ? 'talk' : 'idle';

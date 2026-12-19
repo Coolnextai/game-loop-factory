@@ -91,11 +91,16 @@ test('people: walking off ends a talk and nothing is handed over; a person stand
   reach(sc, 0, -3);
   assert.equal(ro(sc).open, null, 'walked off');
   assert.ok(!sc.mx.keys.has('gate-key')); assert.deepEqual(ro(sc).talked, []);
-  // facing the hero when it is near (the keeper's own yaw is 180: toward -z, where the hero is)
+  // The old observation point (2.69 m away) is now outside automatic
+  // greeting range. Come closer to make the same positive observation.
   reach(sc, 2.5, 3);
   run(sc, 1);
-  const face = peopleOf(sc).shapes().find((s) => s.id === 'keeper').yaw;
-  assert.ok(Math.abs(face - Math.atan2(2.5, -1)) < 0.2, `turned to the hero: ${face}`);
+  const facing = () => peopleOf(sc).shapes().find((s) => s.id === 'keeper').yaw;
+  assert.ok(Math.cos(facing() - Math.PI) > 0.99, 'still working at a distance');
+  reach(sc, 1.2, 3);
+  run(sc, 1);
+  const target = Math.atan2(sc.ch.feet[0], sc.ch.feet[2] - 4);
+  assert.ok(Math.cos(facing() - target) > 0.99, `turned to the hero: ${facing()}`);
   // walking at it: stopped in front of it
   const sc2 = makeScene(R, yard());
   run(sc2, 3, () => ({ move: [0, 1] }));

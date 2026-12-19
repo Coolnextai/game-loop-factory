@@ -72,23 +72,30 @@ export function createModifiers({ hero, combat = null }) {
   const baseFight = H ? { dmgMul: 1, staminaMax: H.staminaMax, hpMax: H.hpMax } : null;
   const list = [];
 
-  function apply() {
+  function values(active) {
     const move = { ...baseMove };
     const fight = baseFight && { ...baseFight };
-    for (const m of list) {
+    for (const m of active) {
       for (const [k, op] of Object.entries(m.move || {})) move[k] = change(move[k], op);
       if (fight) for (const [k, op] of Object.entries(m.fight || {})) fight[k] = k === 'weapon' ? op : change(fight[k], op);
     }
+    const weapon = fight?.weapon ?? combat?.bare ?? 'blade';
+    if (fight) {
+      delete fight.weapon;
+      for (const [k, op] of Object.entries(WEAPONS[weapon]?.feel?.move || {})) move[k] = change(move[k], op);
+    }
+    return { move, fight, weapon };
+  }
+
+  function apply() {
+    const { move, fight, weapon } = values(list);
     Object.assign(hero.T, move);
     if (H) {
       // blood keeps its share of the most: armour put on in the middle of a fight brings its share,
       // and taking it off and on again gives none back
       const was = H.hpMax;
-      const { weapon = combat.bare || 'blade', ...nums } = fight; // no weapon worn: the bare hand (combat.js setBare)
       combat.setWeapon(weapon);
-      // the weapon's own feel on the movement (combat.js WEAPONS feel.move, SC.8)
-      for (const [k, op] of Object.entries(WEAPONS[combat.weapon]?.feel?.move || {})) hero.T[k] = change(hero.T[k], op);
-      Object.assign(H, nums);
+      Object.assign(H, fight);
       H.stamina = Math.min(H.stamina, H.staminaMax);
       if (H.hpMax !== was && H.hp > 0) H.hp = Math.min(H.hpMax, H.hp * H.hpMax / was);
     }
@@ -96,6 +103,8 @@ export function createModifiers({ hero, combat = null }) {
 
   return {
     list,
+    // Read the result of a prospective loadout without changing the hero, ammo or event stream.
+    preview: values,
     /** Adds a modifier (one with the same id is replaced). */
     add(m) {
       const bad = checkModifier(m);

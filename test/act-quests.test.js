@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
+import { turnInEffects } from '../src/act/quests.js';
 
 await R.init();
 const ITEMS = [
@@ -20,6 +21,29 @@ const QUESTS = [
 const floor = { kind: 'box', at: [0, -1, 5], size: [40, 1, 40] };
 const lvl = (pieces, quests = QUESTS) => ({ name: 't', spawn: [0, 0, 0], spawnYaw: 0, killY: -20, items: ITEMS, quests, pieces: [floor, ...pieces] });
 const bus = (tr) => tr.flatMap((s) => s.world || []);
+
+test('a carried goal and its matching hand-in cost are charged once, including in an old save', () => {
+  for (const repeated of [true,false]) {
+    const reward = [...(repeated ? [{take:'pelt', n:3}] : []),{give:'potion'}, {earn:8}];
+    const quest = { ...QUESTS[0], reward };
+    const sc = makeScene(R,lvl([], [quest]));
+    const w = sc.world;
+    w.quests.take(quest.id);
+    w.bag.give('pelt',3); w.quests.step();
+    assert.equal(w.quests.stateOf(quest.id),'ready');
+    const s = w.meta();
+    const next = makeScene(R,lvl([], [quest]),{meta:s}).world;
+    assert.equal(next.quests.turnIn(quest.id),'');
+    assert.equal(next.bag.count('pelt'),0);
+    assert.equal(next.bag.count('potion'),1);
+    assert.equal(next.state.wallet.gold,8);
+    assert.ok(next.quests.turnIn(quest.id));
+    assert.equal(next.state.wallet.gold,8);
+  }
+  const cost = {goal:{all:[{has:'a'},{has:'b',n:2}]},reward:[{take:'b',n:2},{take:'c'}, {take:'a'}, {take:'a',n:2}]};
+  assert.deepEqual(turnInEffects(cost), [{take:'a',n:1},{take:'b',n:2},{take:'c'},{take:'a',n:2}]);
+  assert.equal(cost.reward.length,4);
+});
 const go = (x, z) => (t, ch) => { const dx = x - ch.feet[0]; const dz = z - ch.feet[2]; const d = Math.hypot(dx, dz); return d < 0.3 ? {} : { move: [dx / d, dz / d], walk: d < 1 }; };
 const walk = (sc, x, z, secs = 6) => { const tr = []; for (let t = 0; t < secs && Math.hypot(sc.ch.feet[0] - x, sc.ch.feet[2] - z) > 0.35; t += 1 / 60) tr.push(...run(sc, 1 / 60, go(x, z))); return tr; };
 const press = (sc) => [...run(sc, 1 / 60, () => ({ talk: true })), ...run(sc, 1 / 60)];

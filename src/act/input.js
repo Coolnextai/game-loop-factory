@@ -183,10 +183,13 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     keys,
     /** The F touch button: word, what F would do now (开箱, 说话…), shown under that name; null hides it. */
     get device() { return device; },
-    showAct(word) {
+    showAct(word, name = '') {
       const b = document.querySelector('.touch-btn.talk'); if (!b) return;
       if (b.hidden !== !word) b.hidden = !word;
       if (word && b.textContent !== word) b.textContent = word;
+      if (b.dataset.target !== name) b.dataset.target = name;
+      const label = name ? `${word} · ${name}` : word || '互动';
+      if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
     },
     /** The way of playing (modes.js): from above ('top') the pointer points; anything else is the body's input. */
     setMode(id) { top = id === 'top'; pdown = null; pinch = null; taps = []; dragPx = [0, 0]; touch.move = null; touch.look = null; hover = null; },

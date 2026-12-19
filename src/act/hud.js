@@ -170,7 +170,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // ---- the curtain: black with a title card, between places
   let curtainT = null;
   const cover = (title = '', sub = '') => { cardTitle.textContent = title; cardSub.textContent = sub; curtain.classList.toggle('titled', !!title); };
-  let edgeK = 0; let edgeTone = 'hurt'; let alarmOn = false; let lastHp = null;
+  let edgeK = 0; let edgeTone = 'hurt'; let alarmOn = false; let lastHp = null; let lastHpMax = 0;
   const talkKey = () => device();
 
   // the whitebox legend (B): what each colour means in play (props.js FN)
@@ -267,8 +267,10 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         if (hpText.textContent !== hp) hpText.textContent = hp;
         if (stText.textContent !== energy) stText.textContent = energy;
         status.classList.toggle('low', fight.stamina < 20);
-        if (lastHp != null && fight.hp < lastHp) { edgeK = Math.max(edgeK, ui.edge.hurt * Math.min(1, (lastHp - fight.hp) / 4 + 0.4)); edgeTone = 'hurt'; }
-        lastHp = fight.hp;
+        // Changing armour preserves the fraction of health. Only lost health flashes red.
+        const lost = lastHpMax ? lastHp * fight.hpMax / lastHpMax - fight.hp : 0;
+        if (lost > 1e-6) { edgeK = Math.max(edgeK, ui.edge.hurt * Math.min(1, lost / 4 + 0.4)); edgeTone = 'hurt'; }
+        lastHp = fight.hp; lastHpMax = fight.hpMax;
       }
       const shown = statusChips(st);
       const chips = shown.map((c) => `<span class="c ${c.tone || ''}">${esc(c.text)}</span>`).join('');
@@ -301,9 +303,11 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const fHtml = fo && !(o?.kind === 'person' && !o.greet) ? `<div class="who">${esc(fo.name)}</div>${fo.options.map((op, i) => `<button data-i="${i}" class="${i === fo.pick ? 'on' : ''}">${i === fo.pick && !coarse ? chip('talk', talkKey()) : ''}<span>${esc(op.name)}</span></button>`).join('')}${fo.options.length > 1 && !coarse ? `<div class="hint">${talkKey() === 'pad' ? '右摇杆' : '滚轮'}换一项</div>` : ''}${fo.far && !fo.options.length ? '<div class="hint">走近些</div>' : ''}` : '';
       if (fHtml !== focusShown) { focusShown = fHtml; focusBox.innerHTML = fHtml; focusBox.hidden = !fHtml; }
       if (html !== talkShown) { talkShown = html; talkBox.innerHTML = html; talkBox.hidden = !html; talkBox.classList.toggle('sign', o?.kind === 'sign'); }
-      const sp = !o && !fo && act && spot && project ? project([spot.at[0], spot.at[1] + spot.h, spot.at[2]]) : null;
+      // On touch the target is named on the button itself. A second floating
+      // prompt would compete with the objective when the player approaches it.
+      const sp = !coarse && !o && !fo && act && spot && project ? project([spot.at[0], spot.at[1] + spot.h, spot.at[2]]) : null;
       const nearName = spot?.name || cards?.near?.name || null;
-      const ph = act && !o && !fo ? promptHtml(act, sp ? null : nearName, d) : ''; // a focus shows its own list
+      const ph = !coarse && act && !o && !fo ? promptHtml(act, sp ? null : nearName, d) : ''; // a focus shows its own list
       if (sp) { fchip.hidden = false; fchip.style.left = `${sp[0]}px`; fchip.style.top = `${sp[1]}px`; if (fchip.dataset.h !== ph) { fchip.dataset.h = ph; fchip.innerHTML = ph; } } else fchip.hidden = true;
       const pz = !sp && ph ? ph : '';
       if (prompt.dataset.h !== pz) { prompt.dataset.h = pz; prompt.innerHTML = pz; prompt.hidden = !pz; }

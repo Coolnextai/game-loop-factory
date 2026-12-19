@@ -16,9 +16,9 @@ export function itemIcon(item) {
   return `<svg class="pack-icon" viewBox="0 0 32 32" stroke="${color}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" fill="${color}" fill-opacity=".27" aria-hidden="true"><path d="${outlines[kind] || outlines.material}"/></svg>`;
 }
 export const reading = (now,max) => Math.max(0, Math.ceil(now)) + ' / ' + Math.ceil(max);
-export function personSheet(hero, worn, escape) {
+export function personSheet(hero, worn, escape, portrait) {
   const row = (label,value) => `<div><span>${label}</span><strong>${value}</strong></div>`;
-  return `<div class="pack-stats"><b>人物</b>
+  return `${portrait ? '<canvas class="pack-portrait" role="img" aria-label="当前穿戴"></canvas>' : ''}<div class="pack-stats"><b>人物</b>
     ${row('生命',reading(hero.hp,hero.hpMax))}${row('体力',reading(hero.stamina,hero.staminaMax))}
     ${hero.ch?.T?.run ? row('跑速', Number(hero.ch.T.run.toFixed(1)) + ' 米/秒') : ''}</div>
     <div class="pack-gear"><b>已穿戴</b>${Object.entries(worn).map(([slot,d]) => `<div>${itemIcon(d || {slot})}<span>${escape(d?.name || '未装备')}</span></div>`).join('')}</div>`;
