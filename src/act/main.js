@@ -723,7 +723,11 @@ function frame(now) {
   const act = panel.isOpen() || chat?.isOpen() || fromAbove ? null : fAction(mods);
   hud.pointing(fromAbove && hoverT ? { ...hoverT, h: 1.4 } : null, view.project); showMode();
   view.setPick(fromAbove && hoverT?.at && !waiting() ? { at: hoverT.at, ok: hoverT.ok !== false, r: hoverT.r } : null); // green or red under the pointer
-  document.body.classList.toggle('dim', panel.isOpen() || !!mapView?.open || choosing() || !!chat?.isOpen());
+  // Map navigation does not pause the world. If an interaction takes over,
+  // close the map so one dismissal goes straight back to the scene.
+  const paused = waiting();
+  if (mapView?.open && (paused || wheel.isOpen)) mapView.toggle(false);
+  document.body.classList.toggle('dim', paused || !!mapView?.open);
   const spot = act ? fSpot(mods) : null;
   input.showAct(act, !talk?.open && !talk?.focus ? spot?.name || cardsOut?.near?.name || '' : ''); // the F button, named for what F would do (opens a chest, talks…)
   // the status line: gold, the weapon in hand, the night's clock, who has seen the hero, the powers

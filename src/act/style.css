@@ -74,7 +74,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .vitals .hp i { background: #e0503f; }
 .vitals .st i { background: #6cc46a; }
 .vitals.low .st i { background: #e0b23f; }
-.hint { bottom: 120px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); text-align: center; transition: opacity 0.6s; }
+/* The map, weapon wheel and interaction list position their own captions. */
+.hint { width: max-content; max-width: calc(100% - 20px); text-align: center; }
 #boot { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; font-size: 16px; color: #33404d; background: #b9c4cf; z-index: 5; white-space: pre-wrap; }
 #boot.err { color: #8a1c1c; font-size: 14px; }
 @media (pointer: coarse) { .help { display: none; } }
@@ -223,7 +224,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .goal .arrow { display: inline-block; color: #ff6a4d; font-size: 14px; transition: transform 0.12s linear; }
 .goal .arrow[hidden] { display: none; }
 .goal .far { color: #c9cdd2; font-size: 13px; }
-.mappanel { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(12, 18, 26, 0.72); border-radius: 0; pointer-events: auto; }
+.mappanel { inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(12, 18, 26, 0.72); border-radius: 0; pointer-events: auto; }
 .mappanel[hidden] { display: none; }
 .mappanel canvas { border-radius: 10px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.45); }
 .mappanel .hint { color: #e8eaec; font-size: 14px; }
@@ -460,7 +461,7 @@ body[data-screen='tall'] .z.talkbox:not(.sign) { max-width: calc(100vw - 28px); 
 /* the way of playing (modes.js, SB.2): a bar at the bottom with a button to the next one; from above, the body's
    buttons and marks are away (the hero waits) and the pointer is a pointer */
 .modebar { pointer-events: auto; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 5px; border-radius: 20px; background: rgba(18, 21, 26, 0.72); color: #eef0f2; font-size: 13px; z-index: 20; max-width: calc(100vw - 24px); }
-.modebar[hidden], body:has(.panel:not([hidden]), .choice:not([hidden]), #curtain.on) .modebar { display: none; }
+.modebar[hidden], body:has(:is(.panel, .mappanel, .hud.wheel, .choice):not([hidden]), #curtain.on) .modebar { display: none; }
 body:has(.panel:not([hidden]), .choice:not([hidden])) .z.notice:not(.alert) { display: none; }
 .modebar .go { border: 0; border-radius: 15px; padding: 6px 14px; background: #f0b43c; color: #1d1a14; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .modebar .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
