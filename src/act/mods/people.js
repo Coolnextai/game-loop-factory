@@ -171,6 +171,11 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     if (p.quests?.length) out.push({ id: 'quests', name: '问活' });
     if (p.say?.length || p.news?.length) out.push({ id: 'talk', name: '说话' });
     out.push({ id: 'greet', name: '打招呼' });
+    // Only offer neighbours that could be addressed here. Cycle in scene
+    // order, so slight changes in distance cannot reshuffle the choices.
+    const close = people.filter(q => dist(q) <= P.optReach && visible(q));
+    const next = close[(close.indexOf(p) + 1) % close.length];
+    if (next && next !== p) out.push({ id: 'next', to: next.id, name: `换人 · ${next.name}` });
     return out;
   }
   const unarmed = () => !combat?.hero?.armed;
@@ -189,6 +194,11 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
   }
   function choose(p, opt) {
     focus.pick = 0;
+    if (opt.id === 'next') {
+      focus.id = opt.to;
+      events.push({ type: 'focus', id: opt.to });
+      return;
+    }
     if (opt.id === 'call') { p.held = P.held; events.push({ type: 'call', id: p.id }); return; }
     if (opt.id === 'greet') {
       const g = p.greet || P.greet; const text = g[(p.greeted = (p.greeted || 0) + 1) % g.length];
@@ -224,6 +234,12 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
 
   return {
     events, readout,
+    // Same outcome as walking away, including when a gift is still pending.
+    dismiss() {
+      if (open?.kind !== 'person') return false;
+      open = null; focus = null;
+      return true;
+    },
     /** A merchant's shop by the person's id (shop.js), or null. */
     shop: (id) => shops.get(id) || null,
     /** What the person would say if talked to now (its news first, as the world stands). */
@@ -232,7 +248,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     reach() { if (focus || open?.kind === 'person') return 0; const p = nearest(people, P.reach); return p ? dist(p) : Infinity; },
     /** 对准 now picks a person, not a foe (combat asks: the weapon away and someone in front). */
     focusing: (yaw) => !!focus || (unarmed() && !!pickFocus(yaw ?? hero.yaw)),
-    spot() { const p = open?.kind === 'person' ? byId.get(open.id) : nearest(people, P.reach); return p ? { at: p.at, h: 2.68 * (p.scale || 1), name: p.name } : null; },
+    spot() { const p = open?.kind === 'person' ? byId.get(open.id) : focus ? byId.get(focus.id) : nearest(people, P.reach); return p ? { at: p.at, h: 2.68 * (p.scale || 1), name: p.name } : null; },
     /** F's word for the touch button: 继续 in a talk (its last line: 买卖 with a merchant), else 买卖 by a merchant, 说话 by anyone. */
     act() {
       if (focus && !(open?.kind === 'person')) { const f = focusOut(); return f.options[f.pick]?.name || null; }

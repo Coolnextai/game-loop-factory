@@ -76,10 +76,8 @@ export function createPanel({ coarse = false } = {}) {
     box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}关闭</button></div>${tabBar}
       <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
     if (spec.portrait) spec.portrait(box.querySelector('.pack-portrait'));
-    const active = box.querySelector?.('.cells .on');
-    if (active?.parentElement && active.closest('.cells').scrollHeight > active.closest('.cells').clientHeight) {
-      active.scrollIntoView({ block: 'nearest' });
-    }
+    const stack = box.querySelector?.('.cells');
+    if (stack && stack.scrollHeight > stack.clientHeight) stack.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   }
   function doAction(i) {
     const c = cells[at]; const a = c && spec.detail(c)?.actions?.[i];
@@ -151,7 +149,7 @@ export function createPanel({ coarse = false } = {}) {
 }
 
 const SLOT_NAMES = { weapon: '武器', body: '身上', charm: '饰品' };
-const KIND_NAMES = { material: '材料', consumable: '消耗品', gear: '装备', quest: '任务物品' };
+const KIND_NAMES = { material: '材料', consumable: '消耗品', gear: '装备', quest: '任务物品', relic: '遗物' };
 
 /** What effects do, in words (a consumable's use). */
 export function describeEffects(list = [], items = new Map()) {
@@ -222,17 +220,21 @@ const figure = (names) => `<svg viewBox="0 0 120 210" class="fig"><circle cx="60
 
 export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero = null, portrait = null } = {}) {
   const { bag, equip, items } = world;
+  const pages = hero && classes === BAG_CLASSES ? classes.flatMap(c => {
+    if (c.id === 'clothes') return [{ id: 'charms', name: '饰品', match: { kind: 'gear', slot: 'charm' } }, c];
+    return [c.id === 'potions' ? { ...c, name: '消耗品' } : c];
+  }) : classes;
   const lines = (d) => itemLines(d, items, undefined, equip.sets?.());
   const gist = (d) => describeChanges(d).slice(0, 2).join(' ') || describeEffects(d.use, items)[0] || '';
   const fits = (slot) => bag.slots.filter((x) => { const d = items.get(x.item); return d?.kind === 'gear' && d.slot === slot; }).map((x) => x.item);
-  const classOf = (id) => bagClassOf(items.get(id), used, classes);
+  const classOf = (id) => bagClassOf(items.get(id), used, pages);
   const MAX = 4; // actions a panel shows (keys E, 2, 3, 4)
   const worn = (slot) => (equip.slots[slot] ? items.get(equip.slots[slot]) : null);
   return {
     title: '背包', loadout: !!hero, portrait: hero && portrait,
     icon: hero ? (c) => c.item || c.slot ? itemIcon(items.get(c.item) || c) : '' : null,
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
-    tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...classes.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
+    tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
     aside: (tab) => hero ? personSheet(hero, Object.fromEntries(SLOTS.map((slot) => [slot, worn(slot)])), esc, portrait) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
     sections: (tab) => {
       if (tab === 'worn') {
@@ -257,7 +259,8 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
       const d = items.get(c.item);
       if (c.worn) {
         const swap = fits(c.slot).slice(0, MAX - 1).map((id) => ({ id: `wear:${id}`, label: `换上${items.get(id).name}` }));
-        return { name: d.name, bars: gearBars(d), lines: lines(d), actions: [...swap, { id: 'off', label: '脱下' }] };
+        const total = hero && { fight: hero, move: hero.ch?.T };
+        return { name: d.name, bars: gearBars(d, undefined, hero, total), lines: lines(d), actions: [...swap, { id: 'off', label: '脱下' }] };
       }
       const acts = [];
       let bars = null;
@@ -267,15 +270,21 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
         acts.push({ id: 'wear', label: old ? `换上（换下${old.name}）` : '穿上', ...(select ? { select } : {}) });
         bars = gearBars(d, old, hero, hero && equip.preview?.(d));
       }
-      if (d.kind === 'consumable') acts.push({ id: 'use', label: hero ? '使用' : '用' });
-      if (d.kind !== 'quest') acts.push({ id: 'drop', label: '扔', confirm: `扔掉${d.name}${c.n > 1 ? ` ×${c.n}` : ''}？会扔在脚边，走开再回来能捡起` });
+      if (d.kind === 'consumable') {
+        const full = hero && hero.hp >= hero.hpMax && d.use?.length && d.use.every(e => e.heal > 0);
+        acts.push({ id: 'use', label: hero ? '使用' : '用', ...(full ? { confirm: `生命已满，无法再回血。仍要用掉一份${d.name}吗？` } : {}) });
+      }
+      if (d.kind !== 'quest' && d.kind !== 'relic') acts.push({ id: 'drop', label: '扔', confirm: `扔掉${d.name}${c.n > 1 ? ` ×${c.n}` : ''}？会扔在脚边，走开再回来能捡起` });
       const vs = d.kind === 'gear' && worn(d.slot) ? (hero ? `与已穿戴的${worn(d.slot).name}对比` : `比身上的${worn(d.slot).name}：绿的是强了，红的是弱了`) : null;
       return { name: d.name, bars, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : [...lines(d), vs], actions: acts };
     },
     act(c, id) {
-      if (id.startsWith('wear:')) { const it = id.slice(5); return equip.put(it) ? '' : `穿不上${items.get(it)?.name || it}`; }
+      if (id.startsWith('wear:')) {
+        const it = id.slice(5), name = items.get(it)?.name || it;
+        return equip.put(it) ? (hero ? `已换上${name}` : '') : `穿不上${name}`;
+      }
       const d = items.get(c.item);
-      if (id === 'off') return equip.off(c.slot) ? '' : '背包满了，脱不下来';
+      if (id === 'off') return equip.off(c.slot) ? (hero ? `${d.name}已放回背包` : '') : '背包满了，脱不下来';
       if (id === 'wear') {
         const old = worn(d.slot);
         return equip.put(c.item) ? (hero ? `已穿上${d.name}${old ? '，' + old.name + '放回背包' : ''}` : '') : `穿不上${d.name}`;

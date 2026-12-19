@@ -284,7 +284,7 @@ const wb = {
     hud.notify(n ? `换上素材清单里的模型：${n} 个（碰撞、玩法不变）` : '素材清单里还没有这一关用到的模型');
   },
 };
-const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = i; }, device: () => input.device });
+const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = i; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -438,7 +438,7 @@ function groundAt(x, y) {
   return null;
 }
 if (modes.now.id !== 'body') enterMode(); else showMode(); // a game (a stage) may start from above
-const presses = { bag: createPress(), power: createPress(), use: createPress() }; const blocked = new Set();
+const presses = { bag: createPress(), power: createPress(), use: createPress() };
 const peopleMod = mods.find((m) => m.id === 'people');
 let pickTap = null; // a phone's tap on the focus list (SR.3), for the next step
 // what something in the game uses up (a lock's pick, a wall's powder): the bag's 工具 page, against 货物 (SR.4)
@@ -496,6 +496,7 @@ function frame(now) {
     if (k === 'KeyY') wb.tags();
     if (k === 'Quote') wb.assets();
     if (k === 'KeyH') hud.toggleHelp();
+    if (k === 'Escape' && !choosing() && peopleMod?.dismiss()) continue;
     if ((k === 'Escape' && !choosing() && !mapView?.open) || k === 'Pad9') hud.toggleMenu();
     if (k === 'Backquote') { if (con) con.toggle(); else feel.toggle(); }
     const m = /^Digit(\d)$/.exec(k);
@@ -507,9 +508,7 @@ function frame(now) {
   // situation (actions.js); a press begun while the game waited (a panel open, a choice) is not one
   const sit = situation();
   for (const b of ['bag', 'power']) {
-    const on = inp.down[b] || inp.hit[b];
-    if (hadPanel || waiting() || (b === 'power' && modes.now.id !== 'body')) { blocked.add(b); presses[b].step(false, dt); continue; }
-    if (blocked.has(b)) { if (!on) blocked.delete(b); continue; }
+    if (hadPanel || waiting() || (b === 'power' && modes.now.id !== 'body')) { presses[b].cancel(inp.down[b]); continue; }
     const p = presses[b].step(inp.down[b], dt, holds(b, sit), inp.hit[b]);
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
@@ -536,7 +535,7 @@ function frame(now) {
 
   // F in a game with more than one way of playing: a tap is F as ever (on its release), held it goes to the next mode
   if (sit.hasModes) {
-    const p = waiting() ? presses.use.step(false, dt) : presses.use.step(inp.talkHeld, dt, true, inp.talkPressed);
+    const p = hadPanel || waiting() ? presses.use.cancel(inp.talkHeld) : presses.use.step(inp.talkHeld, dt, true, inp.talkPressed);
     if (!waiting()) inp.talkPressed = p === 'tap'; // (a panel or a choice open takes F as it always did)
     if (p === 'hold') switchMode();
   }

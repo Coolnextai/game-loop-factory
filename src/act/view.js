@@ -150,6 +150,17 @@ export function labelSprite(text) {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true }));
   s.scale.set(0.42 * w / 64, 0.42, 1);
+  // Bias the sprite's anchor inward while the head is still on screen.
+  // Use this frame's camera and world position even when the actor walks.
+  const projected = new THREE.Vector3();
+  s.onBeforeRender = (_, scene, camera) => {
+    projected.setFromMatrixPosition(s.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+    const scale = camera.projectionMatrix.elements[0] / Math.max(0.01, -projected.z);
+    const x = projected.x * scale;
+    const span = s.scale.x * scale;
+    const bias = THREE.MathUtils.clamp(0.5, 1 - (0.97 - x) / span, (x + 0.97) / span);
+    s.center.x = THREE.MathUtils.clamp(bias, 0, 1);
+  };
   return s;
 }
 

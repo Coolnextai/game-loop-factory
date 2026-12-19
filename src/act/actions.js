@@ -164,9 +164,14 @@ export function checkActions(list = ACTIONS, buttons = BUTTONS, flags = FLAGS) {
  * press reaches HOLD (once), or null. A button with no hold action taps as it goes down (no wait).
  */
 export function createPress(hold = HOLD) {
-  let down = false; let t = 0; let fired = false;
+  let down = false; let t = 0; let fired = false; let captured = false;
   return {
+    // A menu consumes this press, never the next one. A release and
+    // another press can both arrive between frames on a slow device.
+    cancel(isDown) { captured = isDown; down = false; },
     step(isDown, dt, canHold = true, hit = false) {
+      if (captured && isDown && !hit) return null;
+      captured = false;
       // If both edges fell between reads the press already ended. Treating hit
       // as a held key would merge consecutive taps into an unintended hold.
       if (hit && !isDown) { down = false; return 'tap'; }

@@ -94,6 +94,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     const b = document.createElement('button'); b.textContent = label; b.className = `touch-btn ${cls}`;
     b.addEventListener('touchstart', (e) => { touch[prop] = true; touchHit.add(prop); e.preventDefault(); e.stopPropagation(); }, { passive: false });
     b.addEventListener('touchend', (e) => { touch[prop] = false; e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    b.addEventListener('touchcancel', () => { touch[prop] = false; touchHit.delete(prop); });
     document.body.appendChild(b);
   };
   if (coarse) {

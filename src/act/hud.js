@@ -35,7 +35,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onSkip = null, onPick = null, onWipe = null, onChat = null, onMute = null, onMode = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onSkip = null, onPick = null, onLeave = null, onWipe = null, onChat = null, onMute = null, onMode = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -59,7 +59,14 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const talkBox = el('div', 'hud z talkbox'); talkBox.hidden = true;
   // 对准 a person (SR.3, docs/26 §2): its name and what can be done to it, the picked one with F's chip; tap one
   const focusBox = el('div', 'hud z focusbox'); focusBox.hidden = true;
-  focusBox.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) onPick?.(Number(b.dataset.i)); });
+  const pickOption = (e) => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    e.preventDefault(); onPick?.(Number(b.dataset.i));
+  };
+  // A second finger while holding 对准 does not always send a click.
+  focusBox.addEventListener('touchstart', pickOption, { passive: false });
+  focusBox.addEventListener('click', pickOption);
+  talkBox.addEventListener('click', (e) => { if (e.target.closest('[data-leave]')) onLeave?.(); });
   const fchip = el('div', 'hud fchip'); fchip.hidden = true; // the key chip over the thing F works on
   // the way of playing (modes.js, SB.2): its name and what does what, and a button to the next one (a phone's way;
   // a keyboard holds F); only in a game with more than one. pchip: the place pointed at from above, with its word
@@ -296,7 +303,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       edge.style.opacity = k.toFixed(3); edge.className = `edge ${edgeK > pulse ? edgeTone : 'alarm'}`;
       // the talk (who says what), and what F does now: a chip over the thing itself, else in the prompt zone
       const o = talk?.open;
-      const html = o ? `<b>${esc(o.name)}</b>${esc(o.line)}${o.kind === 'person' ? `<span class="more">${chip('talk', talkKey())} ${o.i + 1 < o.n ? '继续' : '结束'}　${o.i + 1}/${o.n}</span>` : ''}`
+      const html = o ? `<b>${esc(o.name)}</b>${esc(o.line)}${o.kind === 'person' ? `<span class="more">${chip('talk', talkKey())} ${o.i + 1 < o.n ? '继续' : '结束'}　${o.i + 1}/${o.n}${onLeave ? `<button data-leave>${d === 'key' ? 'Esc · ' : ''}离开</button>` : ''}</span>` : ''}`
         : cards?.near?.state === 'locked' ? `<span class="prompt">打倒这间的敌人，${esc(cards.near.name)}才会亮</span>` : '';
       const fo = talk?.focus;
       document.body.classList.toggle('talking', !!o || !!fo);
