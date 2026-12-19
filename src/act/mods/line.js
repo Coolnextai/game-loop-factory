@@ -256,6 +256,20 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
 
   return {
     events, seen, shotDmg,
+    // The opening notice and the persistent control describe the same places
+    // as targets() and ground(). An occupied post no longer has a ring.
+    pointHint() {
+      if (finished()) return '';
+      if (L.free && (offer().length || available().length)) return '点空地布防';
+      if (posts.some(p => !placer.onSpot(p.id)) && (offer().length || available().length)) return '点金圈布防';
+      return placer.things.size ? '点已有防御查看' : '';
+    },
+    phaseHint(phase, mode) {
+      if (phase !== 'prep') return '';
+      const where = mode === 'top' ? this.pointHint()
+        : posts.length && (offer().length || available().length) ? '走近金圈布防' : '';
+      return [`塔防 · 守住${guard.name || '据点'}`, where].filter(Boolean).join('　');
+    },
     get lost() { return !!lost; },
     join(mods) { sources = mods.filter((m) => m.deployables); waves = mods.find((m) => m.id === 'waves'); },
     station(id, dest) {

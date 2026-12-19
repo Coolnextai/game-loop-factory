@@ -483,12 +483,13 @@ body.mode-top #view { cursor: pointer; }
   body.mode-top .minimap { display: none; }
 }
 @media (pointer: coarse) and (orientation: portrait) {
+  .modebar[data-mode="top"] { box-sizing: border-box; width: max-content; padding: 5px 12px; gap: 4px 8px; flex-wrap: wrap; justify-content: center; }
+  .modebar[data-mode="top"] .line { flex-basis: 100%; text-align: center; font-size: 12px; white-space: normal; }
   /* Multiple actions under the menu, away from the status chips and the minimap. */
   .modebar[data-mode="body"]:has(.extra) { left: auto; right: 12px; top: 50px; transform: none; flex-direction: column; align-items: stretch; gap: 6px; padding: 5px; }
   body:has(.touch-btn.bag:not([hidden])) .modebar[data-mode="body"]:has(.extra) { top: 116px; }
-  body:has(.modebar[data-mode="body"] .extra) .z.notice span { font-size: 15px; line-height: 1.25; padding: 6px 12px; }
-  body.mode-top .z.notice span { font-size: 15px; line-height: 1.25; padding: 6px 12px; }
-  body.mode-top:has(.z.notice:not([hidden])) .z.toasts { margin-top: 18px; }
+  body:has(.modebar:not([hidden])) .z.notice span { font-size: 15px; line-height: 1.25; padding: 6px 12px; }
+  body:has(.modebar:not([hidden])):has(.z.notice:not([hidden])) .z.toasts { margin-top: 18px; }
 }
 /* In landscape the notice normally starts at y=50, right under the switch to the overhead view. */
 @media (pointer: coarse) and (orientation: landscape) {

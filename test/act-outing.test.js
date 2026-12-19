@@ -50,6 +50,37 @@ test('switch between two people, leave unfinished, come back and address only th
   assert.deepEqual(people.readout().talked,['乙']);
 });
 
+test('a visible option stays bound to the same action, person and neighbour while people move', () => {
+  const hero = {feet:[0,0,0], yaw:0, T:{height:1.8}};
+  const npc = (id,x,z) => ({kind:'person',id,name:id,at:[x,0,z],yaw:0,say:['你好']});
+  const people = createPeople({hero,phys:{addBox(){},placeBox(){}},level:{spots:[
+    {...npc('甲',0,3.41),routine:[{at:[0,1.5]}]},npc('乙',2.9,2),npc('丙',-1,2)
+  ]}});
+  const hold = (optPick, talkPressed = false) => people.step(1/60,{lock:true,camYaw:0,optPick,talkPressed});
+  const offered = id => people.readout().focus.options.find(o => o.id === id);
+  hero.feet[2] = -.15; hold();
+  const call = offered('call');
+  assert.equal(call.person,'甲');
+  hero.feet[2] = .4;
+  hold(call);
+  assert.equal(people.readout().open,null, 'calling a passing person never starts a conversation');
+  const next = offered('next');
+  assert.equal(next.to,'乙');
+  hero.feet[2] = .1; hold(next);
+  assert.equal(people.readout().focus.id,'甲', 'the same row now targets a different person');
+  const talk = offered('talk');
+  hold(offered('next'));
+  assert.equal(people.readout().focus.id,'丙');
+  hold(talk);
+  assert.equal(people.readout().open,null, 'a tap addressed to 甲 cannot talk to 丙');
+  hold(offered('greet'));
+  assert.ok(people.readout().open);
+  hold(null,true);
+  assert.equal(people.readout().open,null, 'finish a greeting without selecting the first row');
+  hold(offered('talk'));
+  assert.equal(people.readout().open.id,'丙');
+});
+
 const scene = (items) => makeScene(R, { name:'小路', spawn:[0,0,0], items,
   pieces:[{kind:'box',at:[0,-1,0],size:[12,1,12]}] }, {combat:true});
 

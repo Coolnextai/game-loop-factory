@@ -284,7 +284,7 @@ const wb = {
     hud.notify(n ? `换上素材清单里的模型：${n} 个（碰撞、玩法不变）` : '素材清单里还没有这一关用到的模型');
   },
 };
-const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = i; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
+const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -396,6 +396,7 @@ const situation = () => ({
 // he stands, the world goes on; back in the body the view is where it was
 let pendingPoint = null; let hoverT = null; let modeShown = '';
 const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait }));
+const pointHint = () => mods.map(m => m.pointHint?.()).find(Boolean);
 function showMode() {
   if (finished) {
     if (modeShown !== 'result/' + modes.now.id) {
@@ -406,10 +407,13 @@ function showMode() {
   }
   const extras = mods.map((m) => m.extra?.()).filter(Boolean);
   if (command) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, press: () => command.open() });
-  if (hasBag && input.device === 'key' && modes.now.id === 'body') extras.push({ name: 'B · 背包', press: openBag });
+  // Overhead hides the touch stick and all body buttons, including the bag.
+  if (hasBag && (input.device === 'key' || modes.now.id === 'top'))
+    extras.push({ name: input.device === 'key' ? 'B · 背包' : '背包', press: openBag });
   if (modes.list.length < 2 && !extras.length) { hud.setMode(null); return; }
-  const nx = modes.after(); const w = modeWords(modes.now, { touch: input.device === 'touch', next: nx });
-  const m = { id: modes.now.id, name: w.name, line: w.line, go: modes.list.length < 2 ? '' : nx.id === 'body' ? '回到主角' : nx.name,
+  const w = modeWords(modes.now, { touch: input.device === 'touch', next: modes.list.length > 1 ? modes.after() : null,
+    point: modes.now.id === 'top' ? pointHint() : '' });
+  const m = { id: modes.now.id, ...w,
     extras: extras.map((x) => ({ name: x.name, press: () => { if (!waiting() && !turning) x.press(); } })) };
   const k = JSON.stringify(m); if (k !== modeShown) { modeShown = k; hud.setMode(m); }
 }
@@ -428,7 +432,7 @@ function enterMode() {
 function switchMode() {
   if (waiting()) return;
   const was = modes.now; if (modes.next() === was) return;
-  enterMode(); hud.notify(modes.now.id === 'body' ? '回到主角' : `${modes.now.name}：点发光的地方摆东西`, 'toast');
+  enterMode(); hud.notify(modes.now.id === 'body' ? '回到主角' : pointHint() || modes.now.name, 'toast');
 }
 // the ground under a point of the screen (from above): the first thing the line through it meets
 function groundAt(x, y) {
@@ -440,7 +444,7 @@ function groundAt(x, y) {
 if (modes.now.id !== 'body') enterMode(); else showMode(); // a game (a stage) may start from above
 const presses = { bag: createPress(), power: createPress(), use: createPress() };
 const peopleMod = mods.find((m) => m.id === 'people');
-let pickTap = null; // a phone's tap on the focus list (SR.3), for the next step
+let shownFocus = null; let pickTap = null; // use the option the player saw, even between physics steps
 // what something in the game uses up (a lock's pick, a wall's powder): the bag's 工具 page, against 货物 (SR.4)
 const usedItems = usedOf([spec, campGame?.camp, ...Object.values(campGame?.dungeons || {})].filter(Boolean).map((sp) => ({ spec: sp })));
 // the weapon wheel (SR.4, wheel.js): held open (Tab / LB); on a phone the 武器 button opens it, a tap on a slot
@@ -565,9 +569,12 @@ function frame(now) {
   if (inp.lockPressed) edge.lock = true;
   if (inp.hookPressed) edge.hook = true;
   if (inp.hookReleased) edge.hookUp = true;
-  if (inp.talkPressed) edge.talk = true;
+  if (inp.talkPressed) {
+    if (shownFocus) edge.optPick = shownFocus.options[shownFocus.pick];
+    else edge.talk = true;
+  }
   // 对准 on a person (SR.3): the wheel or a flick of the right stick moves the pick in its list (not the view's zoom)
-  const focusing = !!peopleMod?.readout().focus;
+  const focusing = !!shownFocus;
   if (focusing && (inp.zoom || inp.flick)) edge.optMove = Math.sign(inp.zoom || inp.flick);
   if (pickTap != null) { edge.optPick = pickTap; pickTap = null; }
   if (inp.flick && !focusing) edge.flick = inp.flick;
@@ -705,6 +712,7 @@ function frame(now) {
   view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, phys, feetOf, events, roll, flash: cb.flash || 0, room, roofTime: hud.ui.fade.roof });
   const fr = cb.readout();
   const talk = peopleMod?.readout();
+  shownFocus = talk?.open?.kind === 'person' || fromAbove ? null : talk?.focus;
   const ch0 = chooser(); const cardsOut = ch0 && ch0 !== cardsMod ? { ...(cardsMod?.readout() || {}), choice: choiceOf(ch0) } : cardsMod?.readout();
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
   input.setGunUp?.(!!cb.hero?.wpn?.aim && !!cb.readout().aiming);

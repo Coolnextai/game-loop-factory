@@ -31,7 +31,7 @@
 // within focus m, the screen lists what can be done to it, read off what it has (no person written for): a shop:
 // 买, 卖; bounties: 问活; anyone: 说话, 打招呼; out of talking reach (and on its rounds): only 叫住 (it stops and
 // turns). F (talkPressed) does the one picked; a flick or the wheel (intent.optMove: -1 / 1) moves the pick; a
-// phone taps one (intent.optPick: its index). Let go of 对准 and the list goes; a talk it opened goes on. F with no
+// phone taps one (intent.optPick: the option shown). Let go of 对准 and the list goes; a talk it opened goes on. F with no
 // focus works as it always did (the nearest in reach: its talk, then its shop or bounties).
 // step(dt, intent), after the hero, the fight and the mechanisms; intent.talkPressed.
 // events (this step): { type: 'talk', id, name } { type: 'give', id, item, text }
@@ -216,7 +216,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
   /** The focus this step: who, and the list with its pick (for the screen and the tests), or null. */
   function focusOut() {
     if (!focus) return null;
-    const p = byId.get(focus.id); const options = optionsOf(p);
+    const p = byId.get(focus.id); const options = optionsOf(p).map(o => ({ ...o, person: p.id }));
     return { id: p.id, name: p.name, options, pick: Math.min(focus.pick, Math.max(0, options.length - 1)), far: dist(p) > P.optReach };
   }
 
@@ -276,12 +276,17 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
         if (!focus) { const p = pickFocus(intent.camYaw ?? hero.yaw); if (p) { focus = { id: p.id, pick: 0 }; events.push({ type: 'focus', id: p.id }); } }
         else if (hyp(byId.get(focus.id).at[0] - hero.feet[0], byId.get(focus.id).at[2] - hero.feet[2]) > P.focus + 1 || !visible(byId.get(focus.id))) focus = null;
       } else focus = null;
-      const talking = open?.kind === 'person' && !open.greet;
-      if (focus && !talking) {
+      if (focus && open?.kind !== 'person') {
         const p = byId.get(focus.id); const opts = optionsOf(p);
         if (intent.optMove && opts.length) focus.pick = (Math.min(focus.pick, opts.length - 1) + intent.optMove + opts.length) % opts.length;
-        const k = intent.optPick != null ? intent.optPick : intent.talkPressed ? Math.min(focus.pick, opts.length - 1) : -1;
-        if (k >= 0 && opts[k]) { if (open?.greet) open = null; choose(p, opts[k]); intent = { ...intent, talkPressed: false }; }
+        // A routine may have moved while a tap was in flight. 'Call' and
+        // 'Buy' can both occupy row zero. Revalidate even the next neighbour.
+        // A simulation may still select a row in the current step by index.
+        const pick = intent.optPick ?? (intent.talkPressed ? Math.min(focus.pick, opts.length - 1) : -1);
+        const opt = typeof pick === 'number' ? opts[pick]
+          : pick.person === p.id && opts.find(o => o.id === pick.id && o.to === pick.to);
+        if (opt) choose(p, opt);
+        if (intent.talkPressed) intent = { ...intent, talkPressed: false };
       }
       for (const p of people) { if (p.held > 0) p.held -= dt; if (p.reply) { p.reply.t += dt; if (p.reply.t > 1.6) p.reply = null; } }
       // a talk: a press opens it with the nearest person in reach, the next press goes a line on

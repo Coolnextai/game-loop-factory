@@ -122,10 +122,12 @@ export function createTopView(V = modeOf('top').view) {
 }
 
 /** The words for the screen in a mode: its name, and each control as "key 做什么" (touch: a phone's). */
-export function modeWords(mode, { touch = false, switchKey = '长按 F', next = null } = {}) {
-  const ctl = mode.controls.map((c) => `${touch ? c.touch : c.key} ${c.name}`);
-  if (next) ctl.push(`${touch ? '点“' + next.name + '”' : switchKey} ${next.id === 'body' ? '回到主角' : '切到' + next.name}`);
-  return { name: mode.name, line: ctl.join(' · ') };
+export function modeWords(mode, { touch = false, switchKey = '长按 F', next = null, point = '' } = {}) {
+  const ctl = mode.controls.map((c) => c.do === 'point' && point ? point : `${touch ? c.touch : c.key} ${c.name}`);
+  const go = !next ? '' : next.id === 'body' ? '回到主角' : next.name;
+  // On a phone the actual switch is already beside the gestures.
+  if (next && !touch) ctl.push(`${switchKey} ${next.id === 'body' ? go : '切到' + go}`);
+  return { name: mode.name, go, line: ctl.join(' · ') };
 }
 
 /**
