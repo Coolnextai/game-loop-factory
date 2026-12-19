@@ -8,7 +8,7 @@ import { inspectReceipt } from '../scripts/review-receipt.mjs';
 import { reviewExperience } from '../src/act/experience.js';
 import { actionFor, createPress, management } from '../src/act/actions.js';
 import { bagPanel } from '../src/act/panel.js';
-import { makeScene } from '../src/act/sim.js';
+import { makeScene, run } from '../src/act/sim.js';
 import { createPeople } from '../src/act/mods/people.js';
 await R.init();
 
@@ -84,6 +84,29 @@ test('a visible option stays bound to the same action, person and neighbour whil
 const scene = (items) => makeScene(R, { name:'小路', spawn:[0,0,0], items,
   pieces:[{kind:'box',at:[0,-1,0],size:[12,1,12]}] }, {combat:true});
 
+test('stacked gear can close the run to sprint gap without breaking a second trip or a turn', () => {
+  const walk = sc => {
+    run(sc,.2);
+    const trace = run(sc,1.3,t => ({move:t < .8 ? [0,1] : [1,0],sprint:t > 1}));
+    assert.ok(trace.every(s => [...s.feet,...s.vel].every(Number.isFinite)), 'finite movement at top speed');
+    assert.ok([sc.ch.yaw,sc.ch.anim.turn,sc.ch.anim.speed].every(Number.isFinite));
+    assert.ok(sc.ch.feet[2] > 4 && sc.ch.feet[0] > 1, 'travel forward, then turn right');
+  };
+  for (const extra of [.9,1,1.1]) {
+    const spec = {name:'回程',spawn:[0,0,0],pieces:[{kind:'box',at:[0,-1,0],size:[50,1,50]}],
+      items:[{id:'coat',name:'短衣',kind:'gear',slot:'body',move:{run:'+1.5'}},
+        {id:'boots',name:'鞋',kind:'gear',slot:'charm',move:{run:'+'+extra}}]};
+    const sc = makeScene(R,spec,{combat:true});
+    for (const id of ['coat','boots']) { sc.world.bag.give(id); sc.world.equip.put(id); }
+    assert.equal(sc.ch.T.run,7+extra);
+    assert.equal(sc.ch.T.sprint,8);
+    walk(sc);
+    const loaded = makeScene(R,spec,{combat:true,meta:sc.world.meta()});
+    assert.equal(loaded.ch.T.run,sc.ch.T.run);
+    walk(loaded);
+  }
+});
+
 test('a no-inventory walk has no empty shortcut and no demand for an inventory', () => {
   const sc = scene([]);
   const state = management(sc.world,sc.mods);
@@ -96,8 +119,11 @@ test('a no-inventory walk has no empty shortcut and no demand for an inventory',
   assert.equal(asked.items[0].status,'gap', 'omitting a requested inventory is a different case');
 });
 
-test('dropping any link from the observed outing or mixing two builds invalidates the evidence', () => {
-  const {results} = JSON.parse(fs.readFileSync(new URL('../docs/data/acceptance/waypost.json',import.meta.url)));
+const acceptance = new URL('../docs/data/acceptance/',import.meta.url);
+const outings = fs.readdirSync(acceptance).filter(f => /^waypost(?:-[0-9a-f]{7})?\.json$/.test(f));
+assert.ok(outings.includes('waypost.json'), 'keep the first observed walk');
+for (const file of outings) test(file + ': dropping any link from the observed outing or mixing two builds invalidates the evidence', () => {
+  const {results} = JSON.parse(fs.readFileSync(new URL(file,acceptance)));
   const [row] = results;
   const {evidence, build, title:work, revision:version, expected:checks} = row;
   const record = { work, version, checks };

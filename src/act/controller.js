@@ -453,7 +453,12 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       // the body turns first, slower the faster it goes; it runs where it faces
       const offFrom = (f) => (dir ? Math.acos(Math.max(-1, Math.min(1, f[0] * dir[0] + f[2] * dir[2]))) / DEG : 0);
       ch.skid = dir != null && offFrom(facing()) > T.pivotAt && speed > T.kick;
-      const turnRate = ch.skid ? T.skidTurn : speed < T.run ? lerp(T.turnStill, T.turnRun, speed / T.run) : lerp(T.turnRun, T.turnSprint, (speed - T.run) / (T.sprint - T.run));
+      // Gear can bring running up to (or past) sprint speed. With no
+      // faster gait to blend into, keep the running turn rate at the cap.
+      const turnRate = ch.skid ? T.skidTurn
+        : speed < T.run ? lerp(T.turnStill, T.turnRun, speed / T.run)
+        : T.sprint > T.run ? lerp(T.turnRun, T.turnSprint, (speed - T.run) / (T.sprint - T.run))
+        : T.turnRun;
       ch.anim.turn = dir ? turnToward(dir, turnRate, dt) : 0;
       const f = facing(); const off = offFrom(f);
       const tgt = ch.skid ? 0 : speed > T.kick ? target : target * lerp(1, 0, (off - T.startFull) / (T.startNone - T.startFull));

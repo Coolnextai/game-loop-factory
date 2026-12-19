@@ -1,0 +1,595 @@
+{
+  "results": [
+    {
+      "runtime": "a6e1790217ec026dca25f2cc8aeaed27b4bc2086432b2c2adfb37779235a5a48",
+      "title": "松岭驿站",
+      "build": "8febe44",
+      "fingerprint": "fa21e6b1f281de8ae64d58f6a4f7ece3500ffed51778f1cdf09d7497a19ee98c",
+      "expected": [
+        "inventory"
+      ],
+      "review": {
+        "items": [
+          {
+            "id": "inventory",
+            "name": "随身物品",
+            "ask": "离开目标后，从哪里查看、使用身上的东西？",
+            "expected": true,
+            "status": "observed",
+            "fact": "键鼠和模拟触屏均在近身说话之外打开背包。换装后跑速 5.5 → 7，戴上报酬后 8。交付后 12 金，读档保留物品、穿戴和委托结果。",
+            "basis": "线上实走"
+          }
+        ]
+      },
+      "evidence": {
+        "desk": {
+          "work": "松岭驿站",
+          "viewport": {
+            "width": 1280,
+            "height": 768
+          },
+          "input": "keyboard + mouse",
+          "screens": [
+            "arrival",
+            "map",
+            "pack",
+            "changed",
+            "used",
+            "near",
+            "dialogue",
+            "task",
+            "chest",
+            "letters",
+            "paid",
+            "worn",
+            "reopened",
+            "focus",
+            "wheel"
+          ],
+          "version": "8febe44",
+          "first": {
+            "xz": [
+              0,
+              -15
+            ],
+            "hp": 12,
+            "stamina": 100,
+            "run": 5.5,
+            "gear": {
+              "weapon": "knife",
+              "body": "smock",
+              "charm": null
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#6abff1"
+            },
+            "bag": [
+              {
+                "item": "coat",
+                "n": 1
+              },
+              {
+                "item": "tea",
+                "n": 2
+              }
+            ],
+            "gold": 5,
+            "opened": [],
+            "post": "offered"
+          },
+          "packOpens": [
+            "背包",
+            "背包",
+            "背包",
+            "背包"
+          ],
+          "changed": {
+            "xz": [
+              0,
+              -15
+            ],
+            "hp": 10,
+            "stamina": 118,
+            "run": 7,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": null
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 2
+              },
+              {
+                "item": "smock",
+                "n": 1
+              }
+            ],
+            "gold": 5,
+            "opened": [],
+            "post": "offered"
+          },
+          "outfitChanged": true,
+          "used": {
+            "xz": [
+              0,
+              -15
+            ],
+            "hp": 10,
+            "stamina": 118,
+            "run": 7,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": null
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 1
+              },
+              {
+                "item": "smock",
+                "n": 1
+              }
+            ],
+            "gold": 5,
+            "opened": [],
+            "post": "offered"
+          },
+          "near": "驿长阿禾",
+          "nextAction": "F 看悬赏　1/1Esc · 离开",
+          "cancelled": true,
+          "accepted": {
+            "xz": [
+              0,
+              -11.77
+            ],
+            "hp": 10,
+            "stamina": 118,
+            "run": 7,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": null
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 1
+              },
+              {
+                "item": "smock",
+                "n": 1
+              }
+            ],
+            "gold": 5,
+            "opened": [],
+            "post": "active"
+          },
+          "brought": {
+            "xz": [
+              0,
+              16.33
+            ],
+            "hp": 10,
+            "stamina": 118,
+            "run": 7,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": null
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 1
+              },
+              {
+                "item": "smock",
+                "n": 1
+              },
+              {
+                "item": "letters",
+                "n": 1
+              },
+              {
+                "item": "pendant",
+                "n": 1
+              }
+            ],
+            "gold": 5,
+            "opened": [
+              "postbox"
+            ],
+            "post": "ready"
+          },
+          "paid": {
+            "xz": [
+              -0.45,
+              -12.12
+            ],
+            "hp": 10,
+            "stamina": 130,
+            "run": 8,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": "seal"
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45",
+              "charm": "charm:#b08d3c"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 1
+              },
+              {
+                "item": "smock",
+                "n": 1
+              },
+              {
+                "item": "pendant",
+                "n": 1
+              }
+            ],
+            "gold": 12,
+            "opened": [
+              "postbox"
+            ],
+            "post": "done"
+          },
+          "wornStats": [
+            "130",
+            "8"
+          ],
+          "reopened": {
+            "xz": [
+              0,
+              -15
+            ],
+            "hp": 10,
+            "stamina": 130,
+            "run": 8,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": "seal"
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45",
+              "charm": "charm:#b08d3c"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 1
+              },
+              {
+                "item": "smock",
+                "n": 1
+              },
+              {
+                "item": "pendant",
+                "n": 1
+              }
+            ],
+            "gold": 12,
+            "opened": [
+              "postbox"
+            ],
+            "post": "done"
+          },
+          "reopenedSheet": "人物\n生命\n10 / 10\n体力\n130 / 130\n跑速\n8 米/秒\n已穿戴\n行路刀\n松风短衣\n驿使铜牌",
+          "completed": true
+        },
+        "touch": {
+          "work": "松岭驿站",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "input": "touch",
+          "screens": [
+            "arrival",
+            "map",
+            "pack",
+            "changed",
+            "used",
+            "near",
+            "dialogue",
+            "task",
+            "chest",
+            "letters",
+            "paid",
+            "worn",
+            "reopened",
+            "focus",
+            "wheel"
+          ],
+          "version": "8febe44",
+          "first": {
+            "xz": [
+              0,
+              -15
+            ],
+            "hp": 12,
+            "stamina": 100,
+            "run": 5.5,
+            "gear": {
+              "weapon": "knife",
+              "body": "smock",
+              "charm": null
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#6abff1"
+            },
+            "bag": [
+              {
+                "item": "coat",
+                "n": 1
+              },
+              {
+                "item": "tea",
+                "n": 2
+              }
+            ],
+            "gold": 5,
+            "opened": [],
+            "post": "offered"
+          },
+          "packOpens": [
+            "背包",
+            "背包",
+            "背包",
+            "背包"
+          ],
+          "changed": {
+            "xz": [
+              0,
+              -15
+            ],
+            "hp": 10,
+            "stamina": 118,
+            "run": 7,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": null
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 2
+              },
+              {
+                "item": "smock",
+                "n": 1
+              }
+            ],
+            "gold": 5,
+            "opened": [],
+            "post": "offered"
+          },
+          "outfitChanged": true,
+          "used": {
+            "xz": [
+              0,
+              -15
+            ],
+            "hp": 10,
+            "stamina": 118,
+            "run": 7,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": null
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 1
+              },
+              {
+                "item": "smock",
+                "n": 1
+              }
+            ],
+            "gold": 5,
+            "opened": [],
+            "post": "offered"
+          },
+          "near": "驿长阿禾",
+          "nextAction": " 看悬赏　1/1离开",
+          "cancelled": true,
+          "accepted": {
+            "xz": [
+              0,
+              -11.28
+            ],
+            "hp": 10,
+            "stamina": 118,
+            "run": 7,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": null
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 1
+              },
+              {
+                "item": "smock",
+                "n": 1
+              }
+            ],
+            "gold": 5,
+            "opened": [],
+            "post": "active"
+          },
+          "brought": {
+            "xz": [
+              0,
+              16.33
+            ],
+            "hp": 10,
+            "stamina": 118,
+            "run": 7,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": null
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 1
+              },
+              {
+                "item": "smock",
+                "n": 1
+              },
+              {
+                "item": "letters",
+                "n": 1
+              },
+              {
+                "item": "pendant",
+                "n": 1
+              }
+            ],
+            "gold": 5,
+            "opened": [
+              "postbox"
+            ],
+            "post": "ready"
+          },
+          "paid": {
+            "xz": [
+              -0.4,
+              -11.61
+            ],
+            "hp": 10,
+            "stamina": 130,
+            "run": 8,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": "seal"
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45",
+              "charm": "charm:#b08d3c"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 1
+              },
+              {
+                "item": "smock",
+                "n": 1
+              },
+              {
+                "item": "pendant",
+                "n": 1
+              }
+            ],
+            "gold": 12,
+            "opened": [
+              "postbox"
+            ],
+            "post": "done"
+          },
+          "wornStats": [
+            "130",
+            "8"
+          ],
+          "reopened": {
+            "xz": [
+              0,
+              -15
+            ],
+            "hp": 10,
+            "stamina": 130,
+            "run": 8,
+            "gear": {
+              "weapon": "knife",
+              "body": "coat",
+              "charm": "seal"
+            },
+            "shown": {
+              "weapon": "blade:#8d969e",
+              "body": "vest:#ef9b45",
+              "charm": "charm:#b08d3c"
+            },
+            "bag": [
+              {
+                "item": "tea",
+                "n": 1
+              },
+              {
+                "item": "smock",
+                "n": 1
+              },
+              {
+                "item": "pendant",
+                "n": 1
+              }
+            ],
+            "gold": 12,
+            "opened": [
+              "postbox"
+            ],
+            "post": "done"
+          },
+          "reopenedSheet": "人物\n生命\n10 / 10\n体力\n130 / 130\n跑速\n8 米/秒\n已穿戴\n行路刀\n松风短衣\n驿使铜牌",
+          "completed": true
+        }
+      },
+      "revision": "2f867ee648385229dea8b8d1a237f40357026b9d9dcf625166cff27e71fc347a"
+    }
+  ]
+}

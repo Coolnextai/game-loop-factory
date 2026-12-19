@@ -1,5 +1,5 @@
 // SU.33. An optional acceptance walk, after the draft link has been sent.
-// node scripts/waypost-check.mjs <act/?level=waypost> <directory> desk|touch
+// node scripts/waypost-check.mjs <act/?level=waypost> <directory> desk|touch [--controls]
 // Fresh browser context. Keyboard or touchscreen only, including on reload.
 // Read the character and save for observations. Never put the hero in place.
 import assert from 'node:assert/strict';
@@ -11,6 +11,7 @@ import path from 'node:path';
 const [url, dir, id] = process.argv.slice(2);
 assert.ok(dir && ['desk', 'touch'].includes(id) && new URL(url).searchParams.get('level') === 'waypost');
 const touch = id === 'touch';
+const controls = process.argv.includes('--controls');
 const viewport = touch ? { width: 390, height: 844 } : { width: 1280, height: 768 };
 const { chromium } = await import('playwright').catch(() =>
   createRequire(import.meta.url)(path.join(execSync('npm root -g').toString().trim(), 'playwright')));
@@ -20,6 +21,14 @@ const cdp = touch && await p.context().newCDPSession(p);
 p.setDefaultTimeout(14000);
 const errors = [];
 p.on('pageerror', (e) => errors.push(e.message));
+const pending = new Set();
+const resource = req => new URL(req.url()).pathname.split('/').pop();
+p.on('request', req => pending.add(req));
+p.on('requestfinished', req => pending.delete(req));
+p.on('requestfailed', req => {
+  pending.delete(req);
+  console.error('未加载',resource(req),req.failure()?.errorText);
+});
 const key = (k) => p.keyboard.press(k);
 const use = async (selector) => {
   const el = p.locator(selector).first();
@@ -43,7 +52,7 @@ const log = { work:'松岭驿站', viewport, input:touch ? 'touch' : 'keyboard +
 const file = (name) => path.join(dir,id+'-'+name+'.png');
 const snap = async (name) => {
   assert.deepEqual(errors, []);
-  await p.locator('.panel:visible').evaluateAll(els =>
+  await p.locator('.panel:visible,.mappanel:visible').evaluateAll(els =>
     Promise.all(els.flatMap(e => e.getAnimations()).map(a => a.finished.catch(() => {}))));
   const bounds = await p.locator('.panel:visible').evaluateAll(els => els.every(e => {
     const r = e.getBoundingClientRect();
@@ -80,7 +89,7 @@ const state = () => p.evaluate(() => {
 const stroke = (type, y) => cdp.send('Input.dispatchTouchEvent', {
   type, touchPoints: y ? [{id:1,x:68,y}] : [],
 });
-async function move(z) {
+async function move(z, person) {
   const sign = (await state()).xz[1] < z ? 1 : -1;
   const k = sign > 0 ? 'w' : 's';
   if (touch) {
@@ -88,13 +97,96 @@ async function move(z) {
     await stroke('touchMove',550-34*sign);
   } else await p.keyboard.down(k);
   try {
-    await p.waitForFunction(([z,d]) => (window.__act.ch.feet[2]-z)*d>=0, [z,sign], {timeout:52000});
+    await p.waitForFunction(([z,d,person]) => {
+      const { ch, mods } = window.__act;
+      return person ? mods.find(m=>m.id==='people').readout().near?.id === person : (ch.feet[2]-z)*d>=0;
+    }, [z,sign,person], {timeout:52000});
   } finally {
     if (touch) await stroke('touchEnd',0); else await p.keyboard.up(k);
   }
   await ticks(24);
 }
 const held = (s,item) => s.bag.reduce((n,x) => n+(x.item === item ? x.n : 0),0);
+// Optional regression for the hints which used to be shifted half a label
+// to the left. A caption can be clipped even when its parent fits.
+async function caption(parent, centered = true) {
+  const el = p.locator(parent + ' .hint');
+  await el.waitFor();
+  const ok = await el.evaluate((hint, center) => {
+    const a = hint.getBoundingClientRect(), b = hint.parentElement.getBoundingClientRect();
+    return a.left >= b.left-1 && a.right <= b.right+1 && a.top >= b.top-1 && a.bottom <= b.bottom+1 &&
+      hint.scrollWidth <= hint.clientWidth+1 && (!center || Math.abs(a.left+a.right-b.left-b.right) < 3);
+  }, centered);
+  assert.ok(ok, parent+' caption is clipped or misplaced');
+}
+async function mapControls() {
+  if (touch) await use('.minimap'); else await key('m');
+  await caption('.mappanel');
+  assert.equal(await p.locator('.modebar').isVisible(),false);
+  await snap('map');
+  if (touch) await use('.mappanel canvas');
+  // On desktop the next B must replace the map. Test this outside the
+  // four independent visits to the bag recorded for the outing.
+  else {
+    await key('b');
+    await p.locator('.panel.loadout:visible').waitFor();
+    assert.equal(await p.locator('.mappanel').isVisible(),false);
+    await back();
+    await p.locator('.modebar:visible').waitFor();
+  }
+  await p.locator('.mappanel').waitFor({state:'hidden'});
+}
+async function focusControls() {
+  const people = () => p.evaluate(() => window.__act.mods.find(m=>m.id==='people').readout());
+  const before = await people();
+  const box = p.locator('.z.focusbox');
+  const point = async (el, id) => {
+    const b = await el.boundingBox();
+    assert.ok(b);
+    return { id, x:b.x+b.width/2, y:b.y+b.height/2 };
+  };
+  const finger = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const lock = touch && await point(p.locator('.touch-btn.lock'),1);
+  if (touch) await finger('touchStart',lock); else await p.keyboard.down('q');
+  await box.getByText('打招呼').waitFor();
+  if (!touch) await caption('.z.focusbox',false);
+  await snap('focus');
+  const tap = async el => {
+    const option = await point(el,2);
+    await finger('touchStart',lock,option);
+    // CDP touchEnd names the finger lifted. Keep the first finger on 对准.
+    await finger('touchEnd',option);
+  };
+  const pick = async name => {
+    const button = box.locator('button').filter({hasText:name});
+    if (touch) return tap(button);
+    await p.mouse.move(viewport.width/2,viewport.height/2);
+    const selected = box.locator('button.on');
+    for (let i = await box.locator('button').count(); i > 0; i--) {
+      const was = await selected.getAttribute('data-i');
+      if (await button.getAttribute('data-i') === was) return f();
+      await p.mouse.wheel(0,100);
+      await p.waitForFunction(prev => document.querySelector('.focusbox button.on')?.dataset.i !== prev,was);
+    }
+    assert.fail('未能选中'+name);
+  };
+  await pick('打招呼');
+  await p.locator('.talkbox:visible').waitFor();
+  assert.match(await p.locator('.talkbox').innerText(),/你好/);
+  if (touch) await tap(p.locator('.touch-btn.talk')); else await f();
+  await p.locator('.talkbox').waitFor({state:'hidden'});
+  await box.getByText('说话').waitFor();
+  assert.equal(await p.locator('.panel').isVisible(),false);
+  await pick('说话');
+  await p.locator('.talkbox:visible').waitFor();
+  assert.equal((await people()).open?.id,'postmaster');
+  assert.match(await p.locator('.talkbox').innerText(),/家书|铜牌/);
+  if (touch) await finger('touchEnd'); else await p.keyboard.up('q');
+  if (touch) await use('[data-leave]'); else await key('Escape');
+  await p.locator('.talkbox').waitFor({state:'hidden'});
+  assert.deepEqual((await people()).talked,before.talked);
+  assert.equal((await state()).post,'done');
+}
 async function talk() {
   await f();
   await p.waitForFunction(() => window.__act.mods.find(m=>m.id==='people').readout().open?.id === 'postmaster');
@@ -108,6 +200,7 @@ async function run() {
   log.first = await state();
   assert.equal(log.first.post,'offered');
   await snap('arrival');
+  if (controls) await mapControls();
   await bag();
   await snap('pack');
   const outfit = () => p.locator('.pack-portrait').evaluate(c => c.toDataURL());
@@ -210,12 +303,24 @@ async function run() {
   assert.match(log.reopenedSheet,/驿使铜牌/);
   await back();
   assert.ok(await p.evaluate(() => !!localStorage.getItem('glf-save:waypost')));
+  if (controls) {
+    // Focusing rotates the view towards the speaker. Keep the straight
+    // outward walk independent, and revisit the speaker after returning.
+    await move(-12.9,'postmaster');
+    await focusControls();
+    // Inspect the wheel last. Do not release on a slot and change the save.
+    if (touch) await use('.touch-btn.wheel'); else await p.keyboard.down('Tab');
+    await caption('.hud.wheel');
+    assert.equal(await p.locator('.modebar').isVisible(),false);
+    await snap('wheel');
+  }
   assert.deepEqual(errors,[]);
   await fs.writeFile(path.join(dir,id+'.json'),JSON.stringify({...log,completed:true},null,2)+'\n');
   console.log(id,log.version,log.paid.post,log.paid.gear,log.paid.gold);
 }
 try { await run(); }
 catch (e) {
+  if (pending.size) console.error('仍在加载',[...pending].map(resource));
   await p.screenshot({path:file('failure')}).catch(()=>{});
   console.error(errors,await state().catch(()=>null),(await p.locator('body').innerText()).slice(0,380));
   throw e;
