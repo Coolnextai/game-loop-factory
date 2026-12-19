@@ -20,7 +20,7 @@ export function clearSight(g,o,angle=g.hero.yaw,h=g.hero){
       if(t.id&&g.gone(t))return;
       const high=({rock:1.06,ore:1.96,tent:3.32,hull:2.11})[t.kind]||7;
       if(y<land(t.x,t.z)+high)blocked=true;
-    });
+    },g.s.port?.supply);
     if(blocked)return false;
   }
   return true;
@@ -56,7 +56,7 @@ export function vantage(g,w){
     const view={x:w.x+Math.sin(a)*6.92,z:w.z+Math.cos(a)*6.92};
     if(!inside(view.x,view.z))continue;
     let open=true;
-    nearby(view.x,view.z,o=>{if(distance(o,view)<o.r+.72)open=false;});
+    nearby(view.x,view.z,o=>{if(distance(o,view)<o.r+.72)open=false;},g.s.port?.supply);
     if(open&&clearSight(g,w,-a,view))return view;
   }
 }

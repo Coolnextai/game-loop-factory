@@ -1,7 +1,9 @@
 import { icon } from './art.js';
-import { arms, distance, items, recipes, species, levelOf, trips } from './catalog.js';
-import { btn, heading, line, titleTab, weight, keycap } from './widgets.js';
+import { arms, distance, items, species, levelOf, journeys } from './catalog.js';
+import { btn, heading, line, titleTab, weight } from './widgets.js';
 import { orders } from './company.js';
+import { forecast } from './port/waves.js';
+import { equipment } from './port/book.js';
 
 function postInfo(g,id) {
   const p=g.s.pets.find(p=>p.order===id);
@@ -26,11 +28,14 @@ export function campScreen(g,u){
   const s=g.s;
   if(s.night)return `<article class="panel sheet">${btn('back',icon('close'),'roundBtn close','返回')}${plan(g)}</article>`;
   const first=({mill:'mill',trail:'tree',watch:'fort'})[s.activeTrip];
-  const list=Object.keys(recipes).sort((a,b)=>Number(b===first)-Number(a===first));
+  const blueprints=g.blueprints;
+  const list=Object.keys(blueprints).sort((a,b)=>Number(b===first)-Number(a===first));
   const current=u.recipe||list.find(id=>!g.made(id))||'soup';
-  const recipe=recipes[current];
+  const recipe=blueprints[current];
+  const finished=!!s.port&&recipe.again&&g.bag.count(recipe.gift)>0;
+  const canRepeat=Object.entries(recipe.need).every(([id,n])=>g.quantity(id)>=n);
   const deck=list.map(id=>{
-    const r=recipes[id], made=g.made(id),ready=Object.entries(r.need).every(([item,n])=>g.quantity(item)>=n);
+    const r=blueprints[id], made=g.made(id),ready=Object.entries(r.need).every(([item,n])=>g.quantity(item)>=n);
     return btn('recipe:'+id,icon(id)+'<b>'+r.name+'</b><small class="'+(ready?'green':'')+'">'+
       (made?s.built[id]?'已完成':'已找到':ready?'可制作':'缺材料')+'</small>',id===current?'chosen':'');
   }).join('');
@@ -39,21 +44,43 @@ export function campScreen(g,u){
     return `<div class="needs ${lack?'':'enough'}">${icon(id)}<div>${items.get(id).name}<small>随身 ${g.bag.count(id)} · 箱中 ${s.store[id]||0}</small></div>
       <b>${total} / ${n}</b>${lack?btn('find:'+id,'寻找','link'):icon('check')}</div>`;
   }).join('');
-  const creation=`<section class="craft slab"><div class="subhead"><h3>营火制作</h3><small>第 ${s.days} 天</small></div>
+  const creation=`<section class="craft slab"><div class="subhead"><h3>${s.port?'阿砧的锻造台':'营火制作'}</h3><small>第 ${s.days} 天</small></div>
     <div class="book">${deck}</div><div class="campShort">
-    ${btn('warehouse',icon('bag')+'储物箱','secondary')}
-    ${btn('rest',icon('moon')+'休息到次日','secondary','全队恢复，矿石、树木和食物会重新出现')}</div></section>
+    ${s.port?btn('go:locker',icon('bag')+'走到仓箱','secondary'):
+      btn('warehouse',icon('bag')+'储物箱','secondary')+btn('rest',icon('moon')+'休息到次日','secondary','全队恢复，矿石、树木和食物会重新出现')}</div></section>
     <section class="recipe slab">
       <div class="itemHead"><div class="itemBig">${icon(current)}</div><h3>${recipe.name}</h3></div>
-      <p>${recipe.info}</p>${g.made(current)?'<h4 class="green">'+(s.built[current]?'已完成':'已在岛上找到，无需再制作')+'</h4>':`<h4>材料 · 随身与储物箱共用</h4>${requirements}
-      <div class="actions">${btn('make:'+current,icon('check')+recipe.name,'primary')}</div>`}
-      <small>休息到次日会恢复全队，也会让野外资源再生。</small></section>`;
+      ${finished?forgeNext(g,current):''}
+      ${s.port?'<p class="smithLine">'+icon('smith')+'<span><b>阿砧</b>　'+smithLine(g,current)+'</span></p>':''}<p>${recipe.info}</p>${g.made(current)?'<h4 class="green">'+(s.built[current]?'已完成':'已在岛上找到，无需再制作')+'</h4>':`<h4>材料 · 随身与储物箱共用</h4>${requirements}
+      <div class="actions">${!finished||canRepeat?btn('make:'+current,icon('check')+(finished?'再做一件':recipe.name),finished?'secondary':'primary'):''}</div>`}
+      ${s.port?(finished?'':forgeNext(g,current)):'<small>休息到次日会恢复全队，也会让野外资源再生。</small>'}</section>`;
+  if(s.port)return `<article class="panel portBench">${titleTab(g,'hammer','铁匠铺')}<div class="campGrid">${creation}</div></article>`;
   return `<article class="panel camp">${titleTab(g,'camp','风车营地')}<div class="campGrid">${creation+plan(g)}</div></article>`;
 }
 
+function smithLine(g,id){
+  const {nights,port,bolts}=g.s;
+  if(id==='kit'&&g.bag.count('kit'))return '弩机装好了！去路口架起来，明天还能接着用。';
+  if(id==='fence')return '竖在投石兽出没的路口。挡过一晚，明天就要换新的。';
+  if(port.supply==='late')return '船没能进港，仓箱那点材料也能拿出来用。';
+  if(!nights)return '第一座放西口。弩弦我来上，木头和蓝晶靠你了。';
+  if(nights===1)return '铁船今晚到。先把两边守住，钢轮回来就能上三级。';
+  if(bolts.east&&bolts.west)return '两边都有弩了，带材料到路口升级。木障也能给你争取时间。';
+  return '钢轮到货了。用蓝晶和星砂就能把弩台升到三级。';
+}
+function forgeNext(g,id){
+  const s=g.s,{lead,other}=forecast(s.nights+1);
+  const slot=s.bolts[lead]&&!s.bolts[other]?other:lead;
+  const has=g.bag.count('kit')||g.bag.count('fence');
+  const target=has?slot:'vendor';
+  const go=btn('go:'+target,icon('walk')+(has?'带去'+arms[target].name:'去麦叔的摊位'),has?'primary':'secondary');
+  const grip='随身弩机 '+g.bag.count('kit')+' · 木障 '+g.bag.count('fence');
+  return `<div class="forgeNext"><small>${grip}</small>
+    ${go}${id==='kit'&&!has&&g.quantity('ore')<equipment.kit.need.ore?btn('mine',icon('pick')+'去西崖采矿','link'):''}</div>`;
+}
 export function storage(g){
-  const rows=[...items.values()].filter(v=>v.kind!=='gear'&&v.kind!=='quest');
-  const ok=g.atCamp&&!g.s.night;
+  const rows=[...items.values()].filter(v=>v.kind!=='gear'&&v.kind!=='quest'&&(g.s.port||!['kit','fence'].includes(v.id)));
+  const ok=g.canStore;
   const list=rows.map(({id,name})=>{
     const st=g.s.store[id]||0,bag=g.bag.count(id);
     return `<div class="stock">
@@ -63,8 +90,8 @@ export function storage(g){
     </div>`;
   }).join('');
   return `<article class="panel vault">${titleTab(g,'bag','营地储物箱')}
-    <div class="storage slab"><div class="subhead">${weight(g)}${ok?btn('panel:camp','去制作'+icon('next'),'link'):btn('go:camp','回营地'+icon('walk'),'link')}</div>
-    <p>${ok?'制作会先用随身材料，再用箱里存的。':'靠近安静的营地才能存取物品。在外面可以查看库存。'}</p>${list}</div></article>`;
+    <div class="storage slab"><div class="subhead">${weight(g)}${g.s.port?(ok?btn('depositAll','原料全存','link')+btn('go:bench','去打造'+icon('next'),'link'):btn('go:locker','前往仓箱'+icon('walk'),'link')):ok?btn('panel:camp','去制作'+icon('next'),'link'):btn('go:camp','回营地'+icon('walk'),'link')}</div>
+    <p>${ok?'制作会先用随身材料，再用箱里存的。':g.s.port?'白天走到帐篷边的仓箱才能存取，在外面可以查看库存。':'靠近安静的营地才能存取物品。在外面可以查看库存。'}</p>${list}</div></article>`;
 }
 export function postScreen(g){
   const id=g.menu.id, p=g.s.pets.find(v=>v.order===id);
@@ -101,10 +128,10 @@ export function endScreen(g){
       ${g.s.pets.map(p=>line(species[p.id].nick,levelOf(p).level+' 级 · 累计经验 '+p.xp)).join('')}`;
   }
   const gift=watch?'medal':'sail';
-  const next=watch?'watch':Object.keys(trips).find(t=>!g.completed(t))||'watch';
-  const go=watch?(won?'回营准备第 '+(last.n+1)+' 夜':'回营调整，再试一次'):'同岛继续 · '+trips[next].name;
+  const next=watch?'watch':Object.keys(journeys).find(t=>!g.completed(t))||'watch';
+  const go=watch?(won?'回营准备第 '+(last.n+1)+' 夜':'回营调整，再试一次'):'同岛继续 · '+journeys[next].name;
   return `<article class="panel outcome"><section class="slab">
-    <div class="reward">${icon(sign)}</div>${heading(title,watch?'第 '+last.n+' 夜':trips[wind?'mill':'trail'].name)}
+    <div class="reward">${icon(sign)}</div>${heading(title,watch?'第 '+last.n+' 夜':journeys[wind?'mill':'trail'].name)}
     ${content}<div class="actions">${btn('continue:'+next,icon('arrow')+go,'primary')}
       ${won&&(watch||wind)?btn('inspect:'+gift,icon(gift)+'查看'+items.get(gift).name,'secondary'):btn('panel:party','安排伙伴','secondary')}
       <div class="pairs">${btn('back','自由探索','link')+btn('home','换一份存档','link')}</div></div>

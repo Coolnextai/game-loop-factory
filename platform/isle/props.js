@@ -238,7 +238,7 @@ export function props(world) {
         part(tower,'gem',mint,0,1.36,0,.312,.618,.324);
         rod(tower,teal,[-.65,.879,0],[.65,.879,0],.112);
       },0,.54);
-      bolts.push([p.id,obj]);
+      bolts.push([p.id,obj,prop]);
     }
     if(p.kind==='camp'||p.kind==='post'||p.kind==='sign')continue;
     if(['berry','wood','ore','star','fish','chest','track','nut'].includes(p.kind)){
@@ -276,11 +276,13 @@ export function props(world) {
     // the ranger and the timing of an incoming strike.
     const c=camera.position,h=g.hero,vx=h.x-c.x,vz=h.z-c.z;
     const ratio=((29-c.z)*vz-c.x*vx)/Math.max(.01,vx*vx+vz*vz);
-    const hides=ratio>0&&ratio<1.06&&Math.hypot(c.x+ratio*vx,c.z+ratio*vz-29)<1.24;
+    const highView=g.s.port&&g.s.night&&c.y>land(h.x,h.z)+9;
+    const hides=ratio>0&&ratio<1.06&&Math.hypot(c.x+ratio*vx,c.z+ratio*vz-29)<(highView?.69:1.24)&&
+      (!highView||Math.hypot(h.x,h.z-29)<2.01);
     lantern.material.opacity=hides?.18:1;
     lantern.material.depthWrite=!hides;
     flame.visible=!hides;
-    treasure.visible=!g.bag.count('wick');
+    treasure.visible=g.s.port?!g.s.visits.includes('wreck'):!g.bag.count('wick');
     treasure.position.y=.881+sin(t*2)*.073;
     for(const {p,prop,base} of pines){
       prop.material=!g.menu&&obscures(g,c,p)?paleWood:base;
@@ -289,8 +291,12 @@ export function props(world) {
     beacon.intensity=(g.s.night?49:7)*(1+.094*sin(8*t));
     flame.scale.y=g.s.night?2.681+.12*sin(t*8):1.351;
     bellTree.visible=!!g.s.built.tree;
+    blades.visible=!g.s.port||!g.s.night;
     blades.rotation.z=.64+(g.s.built.mill?-(t*.861):0);
-    for(const [id,obj] of bolts)obj.visible=!!g.s.bolts[id];
+    for(const [id,obj,flag] of bolts){
+      obj.visible=!g.s.port&&!!g.s.bolts[id];
+      flag.visible=!g.s.port||!g.s.bolts[id];
+    }
     for(const [p,obj] of mutable)obj.visible=!g.gone(p)&&(p.kind!=='bridge'||!g.s.built.bridge);
     for(const [i,{jewel,h}] of shines.entries()){
       jewel.position.y=h+.115*sin(t*2.71+i*1.28);

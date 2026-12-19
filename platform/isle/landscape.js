@@ -4,6 +4,7 @@ import { random, land, pathDistance, forest, river, width, coast, height, span }
 import { solid } from './figures.js';
 import { obscures } from './sight.js';
 import { clamp } from './catalog.js';
+import { portLight } from './port/guide.js';
 
 const { PI, sin, cos, abs }=Math;
 const nightScape = {
@@ -65,7 +66,7 @@ function sky(world) {
   batch(horizon,false);
   let current;
   return (g,camera,dt,home)=>{
-    const id=g.s.night?'night':g.s.activeTrip;
+    const id=g.s.port?(home?'watch':portLight(g.s)):g.s.night?'night':g.s.activeTrip;
     const night=id==='night', target=g.hero;
     if(id!==current){
       current=id;

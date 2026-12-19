@@ -27,7 +27,9 @@
 
 在[创作台](https://coolnextai.github.io/game-loop-factory/)点「说个想法」。选「从头做一关」，说说是直接交手，还是想先翻山找伙伴。捉宠和塔防都能单独玩，也能带伙伴一起守。选「从示例改」可以从已有地图开始。在线输入要用自己的调用密钥，现成点子无需密钥。
 
-**[试玩《风栖岛》](https://coolnextai.github.io/game-loop-factory/isle/)**　[风车醒来](https://coolnextai.github.io/game-loop-factory/isle/#mill)去林地和矿坡备料，[林深见鹿](https://coolnextai.github.io/game-loop-factory/isle/#trail)带新伙伴去北峰，[雾灯之夜](https://coolnextai.github.io/game-loop-factory/isle/#watch)去海岸找灯芯，回营守灯。建议先修风车，结算点「同岛继续」，把披肩和伙伴带去下一趟。三个开局各自存档。WASD 移动，拖动转向，F 互动，B 管行囊，P 看伙伴，M 看地图。触屏有摇杆和按钮。独立试样无需密钥，暂未开放给工坊生成。
+**[试玩《风栖岛·灯港守夜》](https://coolnextai.github.io/game-loop-factory/isle/#harbor)**　白天和小岚一起备战，入夜守住港口信号灯，接回三艘船。第一块缺的蓝晶，花钱买还是去雾狼出没的西崖挖？镇里能买卖、存取、打造、接委托。入夜前可以去灯下主动迎战，打开菜单会暂停。WASD 移动，拖动转向，F 互动，Tab 换目标，G 前往，B 背包，P 伙伴，M 地图，按住 J 攻击，R 翻滚。触屏可点标记或用摇杆。独立试样无需密钥，暂未开放给工坊生成。
+
+[原来的三趟](https://coolnextai.github.io/game-loop-factory/isle/)仍能各自续玩。[风车醒来](https://coolnextai.github.io/game-loop-factory/isle/#mill)去林地和矿坡备料，[林深见鹿](https://coolnextai.github.io/game-loop-factory/isle/#trail)带新伙伴去北峰，[雾灯之夜](https://coolnextai.github.io/game-loop-factory/isle/#watch)从海岸找回灯芯。这三趟可以在结算时点「同岛继续」。灯港单独存档，四份进度都保存在当前浏览器。
 
 **[基础体验怎么选](docs/30-基础体验.md#6-从一趟出门重新选方向)**　对照《幻兽帕鲁》等七款游戏，看看玩家为什么想绕路、开背包、带伙伴出门。旧样例[松风渡](https://coolnextai.github.io/game-loop-factory/walk/)保留作比较，尚未获认可。按 F 接触、B 查看行囊，或直接点屏幕。点「对照」能转动镜头比较新旧血条。无需密钥，不读写你的作品。
 

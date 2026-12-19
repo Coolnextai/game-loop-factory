@@ -1,7 +1,12 @@
 import { icon } from './art.js';
-import { trips, species, items, distance, yawTo, dir8 } from './catalog.js';
+import { trips, journeys, species, items, distance, yawTo, dir8, camp } from './catalog.js';
 import { locations, land, forest, span, river, width, paths, random, inside } from './island.js';
-import { titleTab, btn, label, esc, keycap } from './widgets.js';
+import { titleTab, btn, label, esc } from './widgets.js';
+
+import { portMap } from './port/guide.js';
+import { laneCard } from './port/panels.js';
+import { voyage, ships, sides } from './port/book.js';
+import { lanes,entry } from './port/waves.js';
 
 const colors={shore:'#dfc580',meadow:'#9bc479',top:'#bfb988',water:'#297e91', shallows:'#4eb9b4',dawn:'#efb55f'};
 const size=160, unit=4;
@@ -70,6 +75,21 @@ export function paintMap(canvas,g){
       ctx.fillStyle='#e18f4d';for(let i=-w;i<w;i+=1.05)ctx.fillRect(cod(x)+i,cod(z)-1.25,.83,2.5);
     }
   }
+  if(g.s.port){
+    ctx.lineWidth=1.14;
+    for(const id of sides){
+      const from=entry(id),to=lanes[id];
+      ctx.beginPath();ctx.moveTo(cod(from.x),cod(from.z));ctx.lineTo(cod(to.x),cod(to.z));ctx.lineTo(cod(camp.x),cod(camp.z));
+      ctx.strokeStyle='#9a3f28';ctx.stroke();
+      ctx.lineWidth=.62;ctx.setLineDash([2,1.5]);ctx.strokeStyle='#ffd88a';ctx.stroke();ctx.setLineDash([]);
+    }
+    for(const f of g.foes){
+      if(!f.hp)continue;
+      const x=cod(f.x),y=cod(f.z);
+      ctx.beginPath();ctx.arc(x,y,2.52,0,2*Math.PI);ctx.fillStyle='#a33728';ctx.fill();
+      ctx.font='bold 4px sans-serif';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('!',x,y+1.42);
+    }
+  }
   const sel=g.selected||g.task().target;
   for(const o of g.trackable){
     const x=cod(o.x),y=cod(o.z);
@@ -82,15 +102,15 @@ export function paintMap(canvas,g){
 }
 
 const symbols={camp:'mill',gate:'seed',wreck:'wick',grove:'leaf',crag:'ore',cape:'star',bridge:'wood',west:'post',east:'post'};
-export const tripName=id=>['mill','trail','watch'].includes(id)?trips[id].name:'';
+export const tripName=id=>journeys[id]?.name||'';
 const position=p=>`left:${cod(p.x)*100/size}%;top:${cod(p.z)*100/size}%;`;
 
 function pins(g,sel){
   const near=g.s.wild.filter(w=>w.spotted&&distance(g.hero,w)<25);
-  const all=[...locations,...near,...g.s.pets];
+  const all=[...(g.s.port?portMap.slice(0,locations.length):locations),...near,...g.s.pets];
   if(sel&&!all.some(o=>o.id===sel.id))all.push(sel);
   const list=all.map(o=>{
-    const sign=symbols[o.id]||(species[o.id]?o.id:items.has(o.kind)?o.kind:'target');
+    const sign=g.s.port&&o.id==='camp'?'wick':symbols[o.id]||(species[o.id]?o.id:items.has(o.kind)?o.kind:'target');
     const name=o.id==='bridge'&&g.s.built.bridge?'新木桥':label(o);
     const pin=btn('mark:'+(o.id||'point'),icon(sign)+(o.kind&&o.kind!=='post'&&symbols[o.id]&&o.kind!=='bridge'?'<span>'+name+'</span>':''),o===sel?'chosen':'',name);
     return `<div class="mapPin ${o===sel?'active':''}" style="${position(o)}">${pin}</div>`;
@@ -109,8 +129,17 @@ export function atlasScreen(g,u){
     <div class="routeBtns">${btn('go:'+(sel.id||'point'),icon('walk')+'走过去','primary')}
     ${btn('pin:'+(sel.id||'point'),icon('pin')+'仅标记','secondary')}
     ${g.pin?btn('clear','取消标记','link'):''}</div></div>`;
-  const directions=`<div class="guides"><h4>${icon('target')}追踪旅程</h4><div class="traces">
-    ${Object.keys(trips).map(id=>btn('trace:'+id,icon(id)+tripName(id)+(g.completed(id)?icon('check'):''),id===g.s.activeTrip?'chosen':'')).join('')}</div>
+  const stops=['camp','vendor','bench','locker','cook','pilot'];
+  const directions=g.s.port?`<div class="guides portGuide">
+    <h4>${icon('ship')} 今夜护送 · ${voyage(g.s.nights+1).name}</h4>
+    <div class="shipRoute">${ships.map((ship,i)=>'<span class="'+(i<g.s.nights?'moored':i===g.s.nights?'nextShip':'')+'">'+
+      icon(i<g.s.nights?'check':'ship')+ship.name+'</span>').join('')}</div>
+    <div class="lanes">${laneCard(g,'west')+laneCard(g,'east')}</div>
+    ${btn('selectGoal','<div><b>'+task.title+'</b><small>'+task.hint+'</small></div>'+icon('next'),'goalPick')}
+    <h4>${icon('home')} 风车港 · 选一处标到图上</h4>
+    <div class="pickList portStops">${stops.map((id,i)=>btn('mark:'+id,icon(['wick','vendor','hammer','bag','cook','pilot'][i])+['雾灯','商铺','打造','仓箱','委托','引航员'][i],sel.id===id?'chosen':'' )).join('')}</div>
+    <small>红线是夜袭路线，红色叹号是${g.s.night?'正在来袭的夜兽':'雾狼'}。入夜后镇民歇业。</small></div>`:`<div class="guides"><h4>${icon('target')}追踪旅程</h4><div class="traces">
+    ${Object.keys(journeys).map(id=>btn('trace:'+id,icon(id)+tripName(id)+(g.completed(id)?icon('check'):''),id===g.s.activeTrip?'chosen':'')).join('')}</div>
     ${btn('selectGoal','<div><b>'+task.title+'</b><small>'+task.hint+'</small></div>'+icon('next'),'goalPick')}
     </div>`;
   const resources=`<div class="finds"><h4>${icon('eye')}寻找最近的</h4><div class="pickList">${['wood','ore','berry','nut','fish','star'].map(id=>btn('resource:'+id,icon(id)+items.get(id).name)).join('')}</div></div>`;

@@ -1,6 +1,8 @@
 import { art } from '../walk/art.js';
 
 const strokes = {
+  ship:'M3 14 12 11 21 14 18 20H6ZM12 3V11M5 11V6L12 3 19 6V11M2 21 7 20 12 21 17 20 22 21',
+  hammer:'M3 19 13 9 16 12 6 22ZM7 7 11 3 15 3 22 10 17 15 14 12 15 11 10 6Z',
   map:'M3 6 9 3 15 6 21 3V18L15 21 9 18 3 21Z M9 3V18 M15 6V21',
   party:'M5 14Q2 19 7 20L12 19 17 20Q22 19 19 14L15 10Q12 7 9 10ZM5 9C5 6 2 6 2 8S5 12 5 9ZM10 6C10 2 7 2 7 5S10 10 10 6ZM14 6C14 2 17 2 17 5S14 10 14 6ZM19 9C19 6 22 6 22 8S19 12 19 9Z',
   menu:'M4 6H20 M4 12H20 M4 18H20', plus:'M5 12H19 M12 5V19', next:'M9 5 16 12 9 19',
@@ -36,6 +38,10 @@ const path=(fill,d)=>`<path fill="${fill}" d="${d}"/>`;
 const dot=(color,x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
 const gold='#ffc458', pale='#fff2c4', dark='#192739', orange='#eb6734', steel='#a7d7e4', wood='#9c5230';
 const symbols={
+  coin:dot('#ac4b24',32,34,28)+dot(gold,32,30,27)+dot('#e68a2e',32,30,20)+path(pale,'M32 13 44 29 32 47 20 29Z'),
+  kit:path(wood,'M12 58 23 24 41 24 52 58Z')+path(gold,'M4 20 20 14 32 17 44 14 60 20 56 26 32 22 8 26ZM10 51H54V57H10Z')+
+    path(steel,'M28 16 32 2 37 16 35 36H29Z')+path('#55ddd1','M21 34 32 24 43 34 32 45Z')+dot(pale,32,33,4),
+  fence:[11,32,53].map(x=>path('#c67539',`M${x-6} 57V19L${x} 8 ${x+6} 19V57Z`)).join('')+path(gold,'M2 23H62V30H2ZM2 43H62V50H2Z'),
   axe:path(wood,'M7 50 44 8 49 14 16 57Z')+path(gold,'M6 50 10 45 20 54 15 59ZM29 25 33 20 39 28 35 33Z')
     +path('#557290','M25 4 48 17Q46 30 61 32L45 51Q32 29 15 16Z')+path(steel,'M21 13 40 28 53 34 45 45 33 29 16 17Z')
     +path(pale,'M55 31 61 32Q59 47 43 53L40 46Q52 41 55 31Z'),
@@ -79,8 +85,22 @@ for(const [id,fur,edge] of [['fox','#fa7339','#8c2925'],['pup','#39b89c','#19566
   path(pale,'M3 43 24 39 32 42 40 39 61 43 32 59Z M32 17 38 25 32 32 26 25Z')+
   dot(dark,21,35,4)+dot(dark,43,35,4)+dot('white',22,34,1.4)+dot('white',44,34,1.4)+path(dark,'M26 43Q32 40 38 43L32 49Z');
 
+for(const [id,coat,hair,hat] of [
+  ['vendor','#35bda8','#634239','#f6b84d'],['pilot','#3c90c4','#363656','#3c90c4'],
+  ['cook','#c35870','#612f30',pale],['smith','#a34a28','#432634','#d36537']
+]){
+  symbols[id]=path(coat,'M4 64Q6 42 32 43Q59 42 60 64Z')+path(pale,'M18 46 32 53 46 46 32 61Z')+
+    dot(hair,32,28,21)+dot('#ffbf83',32,31,17)+
+    (id==='cook'?dot(hat,22,15,11)+dot(hat,34,11,11)+dot(hat,44,16,10):
+      id==='smith'?path(hair,'M10 23 17 8 22 10 29 2 31 6 44 4 52 19 30 20Z'):
+      path(hat,'M11 22Q10 6 32 5Q55 3 54 22ZM6 21 56 19 60 25H5Z'))+
+    path(id==='cook'?coat:gold,'M13 19H51V24H13Z')+
+    dot(dark,25,31,2.3)+dot(dark,39,31,2.3)+
+    (id==='smith'?path(hair,'M14 33 26 39H38L50 33 46 46 32 53 18 46Z'):
+      id==='vendor'?path(hair,'M18 39 32 34 46 39 39 42 32 39 25 42Z'):path('#ac462b','M27 38Q32 41 37 38Q32 46 27 38Z'));
+}
 export function icon(name){
-  const id=({watch:'wick',trail:'deer',hart:'deer',tree:'seed',fort:'armor',buckle:'pack',charm:'bell',forge:'coat'})[name]||name;
+  const id=({harbor:'wick',watch:'wick',trail:'deer',hart:'deer',tree:'seed',fort:'armor',buckle:'pack',charm:'bell',forge:'coat'})[name]||name;
   if(strokes[id])return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${strokes[id]}"/></svg>`;
   if(symbols[id])return `<svg viewBox="0 0 64 64" aria-hidden="true" class="art">${symbols[id]}</svg>`;
   return art(id);

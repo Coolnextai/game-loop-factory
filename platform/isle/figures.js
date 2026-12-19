@@ -278,6 +278,17 @@ export function creature(parent,id) {
     part(g,'leaf',wild?0xff427f:cream,0,.151,-.261,.06,.119,.043,-.279);
     part(g,'leaf',fur,.03,.261,.031,.114,.141,.126,.77,.06,-.41);
   },0,deer?.648:.342,deer?-.478:-.411);
+  const sling=wild&&solid(body,'siege-rack',g=>{
+    // A stone basket above the dark coat reads from the overhead camera.
+    part(g,'skirt',0x98413b,0,.323,.184,.418,.236,.374,0,0,PI);
+    part(g,'tube',0xff9846,0,.441,.184,.43,.074,.386);
+    part(g,'rock',0xf55b28,0,.632,.191,.343,.366,.325);
+    part(g,'gem',0xffcc60,0,.772,.192,.266,.312,.22);
+    for(const j of twin){
+      rod(g,0x703552,[j*.238,.032,.1],[j*.449,.747,.107],.077);
+      part(g,'cone',0xffab4e,j*.497,.863,.103,.098,.316,.089,0,0,-j*.315);
+    }
+  });
   const ears=[], legs=[];
   for(const j of twin){
     const ear=solid(face,parts('ear'),g=>{
@@ -325,10 +336,14 @@ const tail=solid(body,parts('tail'),g=>{
     face.position.y=(deer?.648:.342)-(crouched?(deer?.61:.213):0);
     tail.rotation.y=(.37+.24*hop)*sin(t*(p.joy?21:7));
     tail.rotation.x=afraid?.8:-.18+.13*sin(t*6.15);
+    if(sling){
+      sling.visible=!!p.siege;
+      sling.rotation.x=brace?-.21:lean*.48;
+    }
     collar.visible=!!p.order;
     sacks.visible=['courier','back'].includes(p.order);
     for(const {ear,j} of ears)ear.rotation.z=-j*((deer?.974:.346)+(afraid?.635:p.state==='watch'?-.19:0)+.066*sin(t*4));
     for(const {leg,j,k} of legs)leg.rotation.x=rush*.744*sin(phase)*j*k+hop*.394+lean*.85;
-    root.scale.setScalar((p.big?1.48:wild?1.17:1)*(p.fade!=null?Math.max(.008,p.fade/.36):1));
+    root.scale.setScalar((p.big?1.48:p.siege?1.42:wild?1.17:1)*(p.fade!=null?Math.max(.008,p.fade/.36):1));
   }};
 }

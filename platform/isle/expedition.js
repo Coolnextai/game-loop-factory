@@ -1,10 +1,14 @@
 import { createBag,createEquip } from '../../src/act/items.js';
-import { arms, camp, clamp, distance, items, levelOf, recipes, species, trips, yawTo } from './catalog.js';
-import { findPlace, habitats, inside, move, objects, signs, wading } from './island.js';
+import { arms, camp, clamp, distance, items, levelOf, recipes, species, trips, journeys, yawTo } from './catalog.js';
+import { findPlace, inside, move, objects, signs, wading } from './island.js';
 import { clearSight, vantage } from './sight.js';
 import { steer } from './travel.js';
 import { abandon, close, earn, giveBait, newPet, order, touchWild, wilds, wildStep, companyStep } from './company.js';
 import { guard,startWatch,watchStep,attack,finishWatch } from './watch.js';
+import { beginPort,syncPort,portValid,portPlaces,atBox,atBench,portRecipes,placeDefence,tendTown } from './port/town.js';
+import { portMap,portTask,advanceDay } from './port/guide.js';
+import { lanes } from './port/waves.js';
+import { patrolStep } from './port/wilds.js';
 
 export const saveKey = id => 'glf:isle:1:'+id;
 const create = id => ({
@@ -19,10 +23,12 @@ const create = id => ({
 });
 export function restore(id,raw) {
   if(!Object.hasOwn(trips,id))throw new Error('未知旅程');
-  if(!raw)return create(id);
+  if(!raw)return id==='harbor'?beginPort(create(id)):create(id);
   const s=JSON.parse(raw);
   if(s?.schema!==1||s.id!==id||!Object.hasOwn(trips,s.activeTrip)||!inside(s.hero.x,s.hero.z)||!Array.isArray(s.pets)||!s.pets.length||
-    s.bag.some(r=>!items.has(r.item)||!Number.isInteger(r.n)||r.n<1)||!s.pets.every(p=>Object.hasOwn(species,p.id)))throw new Error('进度无法读取');
+    s.bag.some(r=>!items.has(r.item)||!Number.isInteger(r.n)||r.n<1)||!s.pets.every(p=>Object.hasOwn(species,p.id))||
+    (id==='harbor'?!portValid(s):s.port||s.activeTrip==='harbor'))throw new Error('进度无法读取');
+  if(s.port)syncPort(s);
   return s;
 }
 export class Expedition {
@@ -71,14 +77,20 @@ export class Expedition {
   owns(id){return this.bag.count(id)>0||Object.values(this.equip.slots).includes(id);}
   get atCamp(){return distance(this.hero,camp)<4.15;}
   get injured(){return this.hero.stun>0;}
-  get world(){return [...objects,...this.s.wild,...this.s.pets];}
+  get world(){
+    const places=this.s.port?[...portMap,...portPlaces(this)]:objects;
+    return [...places,...this.s.wild,...this.s.pets];
+  }
+  get foes(){return this.s.night?.foes||this.s.port?.raiders||[];}
+  get canStore(){return !this.s.night&&(this.s.port?atBox(this):this.atCamp);}
+  get blueprints(){return this.s.port?portRecipes:recipes;}
   get trackable(){return this.world.filter(t=>!t.kind||!this.gone(t));}
   get selected(){return typeof this.pin==='string'?this.trackable.find(t=>t.id===this.pin):this.pin;}
   get target(){return this.destination || this.selected || this.task().target;}
   get bonding(){return this.s.wild.find(w=>w.state==='bond');}
   get tempting(){return this.s.wild.find(w=>w.state==='bait'||w.state==='calm'||w.state==='bond');}
   get won(){return this.completed(this.id);}
-  completed(id) {return id==='watch'?!!this.s.nights:!!this.s.built[id==='mill'?'mill':'tree'];}
+  completed(id) {return id==='harbor'?this.s.nights>=3:id==='watch'?!!this.s.nights:!!this.s.built[id==='mill'?'mill':'tree'];}
   gone(t) {
     return !!this.s.harvest[t.id]&&(this.s.harvest[t.id]===-1||this.s.harvest[t.id]>this.s.time);
   }
@@ -95,7 +107,7 @@ export class Expedition {
   }
   open(type,id) {
     this.menu={type,id};
-    if(type==='end'||type==='join')this.s.next={type,id};
+    if(type==='end'||type==='join'||type==='brief')this.s.next={type,id};
     this.hero.running=false;this.hero.speed=0;
     this.destination=null;
     this.dirty=true;
@@ -151,7 +163,7 @@ export class Expedition {
     return true;
   }
   transfer(id,inward,all=false) {
-    if(!this.atCamp||this.s.night)return this.say('回到安静的营地才能整理储物箱。');
+    if(!this.canStore)return this.say(this.s.port?'白天走到帐篷的仓箱旁。':'回到安静的营地才能整理储物箱。');
     const store=this.s.store;
     if(!items.has(id)||['quest','gear'].includes(items.get(id).kind))return this.say('装备和信物随身携带。');
     const available=inward?(store[id]||0):this.bag.count(id);
@@ -178,12 +190,12 @@ export class Expedition {
     return true;
   }
   made(id){
-    const item=recipes[id]?.gift;
+    const item=this.blueprints[id]?.gift;
     return !!this.s.built[id]||!!(item&&items.get(item).slot&&this.owns(item));
   }
   craft(id) {
-    const recipe=recipes[id],s=this.s;
-    if(!recipe||!this.atCamp||s.night)return this.say('靠近营地的篝火再动手。');
+    const recipe=this.blueprints[id],s=this.s;
+    if(!recipe||s.night||!(s.port?atBench(this):this.atCamp))return this.say(s.port?'白天去阿砧的铁匠铺。':'靠近营地的篝火再动手。');
     if(this.made(id))return this.say('已经有了，无需再消耗材料。');
     // Only materials actually taken from the bag can make room for a gift.
     if(recipe.gift){
@@ -191,7 +203,7 @@ export class Expedition {
       if(!this.bag.fits([...changes,[recipe.gift,1]]))return this.say('背包放不下了，先存些材料到箱子里。');
     }
     if(!this.spend(recipe.need,true))return false;
-    if(id!=='soup')s.built[id]=true;
+    if(id!=='soup'&&!recipe.again)s.built[id]=true;
     if(recipe.gift)this.bag.give(recipe.gift);
     if(id==='mill'||id==='tree'){
       for(const p of s.pets)if(distance(p,camp)<14)earn(this,p,5);
@@ -199,10 +211,12 @@ export class Expedition {
       s.earned.push(id);
     }
     this.record(recipe.name+(recipe.gift?' · 获得'+items.get(recipe.gift).name:''));
-    if(id==='mill'||id==='tree'){this.stop();this.open('end',id);}
+    if(s.port)this.fx('chip',this.hero,'');
+    else if(id==='mill'||id==='tree'){this.stop();this.open('end',id);}
     return true;
   }
   rest(){
+    if(this.s.port)return this.say('守住或失守后才会天亮，吃东西能恢复生命。');
     if(!this.atCamp||this.s.night)return this.say('战斗结束后回营休息。');
     const s=this.s;
     this.hero.hp=100;this.hero.stamina=this.stats.max;
@@ -227,9 +241,15 @@ export class Expedition {
   }
   abandon(){abandon(this);}
   guard(p,goal,dt){return guard(this,p,goal,dt);}
-  start(){if(startWatch(this)){this.close();this.say('雾灯点亮了！看两侧路口，按住攻击迎敌。');}}
+  start(automatic=false){
+    if(!startWatch(this,automatic))return false;
+    this.close();
+    this.say(this.s.port?'夜袭开始 · 拦住岔口的投石兽，别让灯熄灭！':'雾灯点亮了！看两侧路口，按住攻击迎敌。');
+    return true;
+  }
   retreat(){finishWatch(this,false);}
   buildPost(id) {
+    if(this.s.port)return placeDefence(this,id,'tower');
     if(!arms[id]||distance(this.hero,arms[id])>3.7||this.s.bolts[id])return this.say('靠近一处空岗再建造。');
     if(this.s.pets.some(p=>p.order===id))return this.say('先召回这里的伙伴。');
     if(!this.spend({ore:2}))return;
@@ -239,6 +259,7 @@ export class Expedition {
     const s=this.s;
     const leg=s.activeTrip;
     const home=findPlace('camp');
+    if(s.port&&!this.tempting)return portTask(this);
     if(s.night){
       const w=s.night,next=w.schedule[0];
       return {title:'第 '+w.n+' 夜 · 守住信号灯', hint:next?arms[next.side].name+' · '+Math.max(0,Math.ceil(next.t-w.t))+' 秒后来敌':'击退最后的夜兽',target:home};
@@ -269,7 +290,7 @@ export class Expedition {
       if(!this.bag.count('wick'))return {title:'带回一枚长明灯芯',hint:'东南沉船或北峰石门',target:findPlace('wreck')};
       return {title:'回营准备第 '+(s.nights+1)+' 夜',hint:'可先安排驻守，带蓝晶建弩台',target:home};
     }
-    const next=Object.keys(trips).find(t=>!this.completed(t));
+    const next=Object.keys(journeys).find(t=>!this.completed(t));
     return {title:'风栖岛 · 自由探索', hint:next?'打开地图，追踪「'+trips[next].name+'」':'岛上的每位伙伴都在等你',target:home};
   }
 
@@ -286,9 +307,12 @@ export class Expedition {
       if(animal.state!=='bait')add(animal,animal.state==='calm'?'轻抚'+species[animal.id].name:'回应心跳','touch',3.5);
       return list;
     }
-    for(const o of objects) {
+    if(this.s.port&&!this.s.night)for(const o of portPlaces(this)){
+      add(o,o.action,o.kind,3.65,-1.25);
+    }
+    for(const o of this.s.port?portMap:objects) {
       if(this.gone(o))continue;
-      if(o.kind==='camp')add(o,this.s.night?'照看雾灯':'回到营地','camp',4.15,-1);
+      if(o.kind==='camp')add(o,this.s.night?'照看雾灯':this.s.port?'看布防 · 点灯':'回到营地','camp',4.15,this.s.port?-.36:-1);
       else if(o.kind==='post')add(o,'查看'+o.name,'post',3.6);
       else if(this.s.night)continue;
       else if(o.kind==='bridge'){
@@ -330,6 +354,10 @@ export class Expedition {
     this.destination=null;
     this.focus=null;
     if(this.pin===o.id)this.pin=null;
+    if(kind==='resident'||kind==='vault'||kind==='forge'){
+      const type=kind==='vault'?'warehouse':kind==='forge'||o.id==='smith'?'workshop':o.id;
+      this.open(type,o.id);return;
+    }
     if(['near','camp','post','observe'].includes(kind)) {
       if(kind==='observe')o.studied=true;
       this.open(kind,o.id);return;
@@ -347,9 +375,14 @@ export class Expedition {
         if(distance(o,deer)<8&&deer.order==='follow'){
           if(!this.bag.give('seed'))return this.say('背包放不下风铃种，腾出一格再来。');
           earn(this,deer,4);this.fx('level',o,'风铃种');
-          this.record('鹿角响起 · 获得风铃种，回到营地种下它。');return;
+          this.record('鹿角响起 · 获得风铃种，'+(s.port?'回铁匠铺找阿砧。':'回到营地种下它。'));return;
         }
         if(s.activeTrip==='trail')return this.say('让星角鹿同行，等它走到门边再倾听。');
+      }
+      if(s.port&&kind==='wreck'){
+        if(s.visits.includes('wreck'))return this.say('这只船舱已经空了，岸边留下了狐狸的脚印。');
+        if(!this.bag.give('ore',2))return this.say('腾出一格带回两块蓝晶。');
+        s.visits.push('wreck');this.record('从沉船中找回蓝晶 × 2 · 附近有狐狸的脚印');return;
       }
       if(!this.bag.count('wick')){
         if(!this.bag.give('wick'))return this.say('背包放不下灯芯，腾出一格再来。');
@@ -406,8 +439,9 @@ export class Expedition {
     if(manual){this.destination=null;this.focus=null;this.approach=null;}
     let dir=input.angle;
     if(this.destination) {
-      const to=this.destination;
-      const stop=to.tool?1.46:to.kind?2.15:to.state==='calm'?2.55:to.state?7.4:to.order?1.85:.55;
+      const intercept=s.port&&s.night&&lanes[this.destination.id];
+      const to=intercept||this.destination;
+      const stop=intercept?1.33:s.port&&s.night&&to.kind==='camp'?1:to.tool?1.46:to.kind==='vault'||to.kind==='forge'?1.76:to.kind?2.15:to.state==='calm'?2.55:to.state?7.4:to.order?1.85:.55;
       if(to.state&&distance(h,to)<=stop){
         if(clearSight(this,to,yawTo(h,to)))this.approach=null;
         else this.approach??=vantage(this,to);
@@ -416,6 +450,7 @@ export class Expedition {
       if(dir==null){
         if(distance(h,to)>.1)h.yaw=yawTo(h,to);
         this.destination=null;this.msg=null;
+        if(s.port&&s.night)this.pin=null;
       }
     }
     const stats=this.stats;
@@ -443,6 +478,14 @@ export class Expedition {
     h.stamina=clamp(h.stamina+dt*(running&&ds?-drain:h.roll||h.air||h.busy?0:18),0,stats.max);
     if(input.attack&&!w)attack(this);
     companyStep(this,dt);
-    if(s.night)watchStep(this,dt);else wildStep(this,dt);
+    if(s.port)tendTown(this,dt);
+    if(s.night)watchStep(this,dt);
+    else {
+      wildStep(this,dt);
+      if(s.port){
+        patrolStep(this,dt);
+        advanceDay(this,dt);
+      }
+    }
   }
 }

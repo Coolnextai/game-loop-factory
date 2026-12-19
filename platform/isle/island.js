@@ -1,4 +1,5 @@
 import { camp, arms, clamp, distance } from './catalog.js';
+import { buildings,berths } from './port/book.js';
 
 const { sin, cos, hypot, exp } = Math;
 export function random(seed) {
@@ -122,7 +123,13 @@ for(const o of obstacles) {
   if(!around.has(k))around.set(k,[]);
   around.get(k).push(o);
 }
-export function nearby(x,z,fn) {
+export function nearby(x,z,fn,port=false) {
+  if(port&&x>14&&x<31&&z>23&&z<49){
+    for(const part of berths[port].hull)fn(part);
+  }
+  if(port&&Math.abs(x)<19&&z>17&&z<39){
+    for(const b of buildings)if(Math.abs(x-b.x)<5&&Math.abs(z-b.z)<5)fn(b);
+  }
   const a=Math.floor(x/6),b=Math.floor(z/6);
   for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++){
     const rows=around.get(i*100+j);
@@ -135,7 +142,7 @@ export function move(p,dx,dz,r=.34) {
   nearby(x,z,ob=>{
     const d=hypot(x-ob.x,z-ob.z),pad=ob.r+r;
     if(d<pad && d>1e-6){ x=ob.x+(x-ob.x)*pad/d; z=ob.z+(z-ob.z)*pad/d; }
-  });
+  },p.inPort);
   if (!inside(x,z)) {
     if(inside(oldX,z))x=oldX;
     else if(inside(x,oldZ))z=oldZ;

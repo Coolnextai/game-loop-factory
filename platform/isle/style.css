@@ -200,10 +200,10 @@ body:not([data-page=play]) #toast{top:auto;bottom:3%;color:var(--gold);backgroun
 .sockets .socket{width:59px;flex-direction:column;gap:0}
 .sockets .itemArt{width:67%;height:67%}
 .socket{position:relative;display:grid;place-items:center;aspect-ratio:1/1;border-radius:12px;min-width:0;min-height:0;border:1px solid var(--hair);background:linear-gradient(148deg,#ffffff0e,#00141f40);box-shadow:inset 0 0 0 3px #ffffff05}
-.socket.gear,.itemHead.gear .itemBig{background:radial-gradient(ellipse at center bottom,#3e7788,#213851);border-color:#83c9dd6e}
-.socket.consumable,.itemHead.consumable .itemBig{background:radial-gradient(ellipse at center bottom,#496f48,#1b3e40);border-color:#91cb8b78}
-.socket.material,.itemHead.material .itemBig{background:radial-gradient(ellipse at center bottom,#756744,#384146);border-color:#ffcd8063}
-.socket.quest,.itemHead.quest .itemBig{background:radial-gradient(ellipse at center bottom,#895840,#4e3341);border-color:#ffb3387a}
+.socket.kind-gear,.itemHead.kind-gear .itemBig{background:radial-gradient(ellipse at center bottom,#3e7788,#213851);border-color:#83c9dd6e}
+.socket.kind-consumable,.itemHead.kind-consumable .itemBig{background:radial-gradient(ellipse at center bottom,#496f48,#1b3e40);border-color:#91cb8b78}
+.socket.kind-material,.itemHead.kind-material .itemBig{background:radial-gradient(ellipse at center bottom,#756744,#384146);border-color:#ffcd8063}
+.socket.kind-quest,.itemHead.kind-quest .itemBig{background:radial-gradient(ellipse at center bottom,#895840,#4e3341);border-color:#ffb3387a}
 .socket.chosen{border-color:var(--gold);box-shadow:inset 0 0 16px #ffbb502d,0 0 0 2px var(--gold),0 0 17px #ffbc503e}
 .itemArt{display:grid;place-items:center;width:78%;height:78%;position:absolute;inset:11%}
 .itemArt svg{width:100%;height:100%}
@@ -224,12 +224,13 @@ body:not([data-page=play]) #toast{top:auto;bottom:3%;color:var(--gold);backgroun
 .tabs{display:flex;gap:3px;align-items:center;justify-content:space-between}
 .tabs button{padding:7px 4px;font-size:14px;flex:1;white-space:nowrap}
 .itemGrid>.socket{align-self:start;width:100%}
-.itemGrid{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:max-content;align-content:start;gap:8px;flex:1;min-height:150px;overflow:auto;padding:5px 4px;margin:0 -3px}
+.itemGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:8px;flex:1;min-height:150px;overflow:auto;padding:5px 4px;margin:0 -3px}
 .contents footer{display:flex;gap:6px;align-items:center}
 .contents footer small{margin-right:auto}
 .vacant{flex:1;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;color:var(--muted)}
 .vacant svg{width:44px;height:44px}
 .detail{gap:13px}
+.itemFacts{display:contents}
 .itemHead{display:flex;gap:14px;align-items:center}
 .itemHead h3{margin-top:3px;color:var(--cream)}
 .itemHead small{color:var(--gold)}
@@ -470,7 +471,7 @@ body:not([data-page=play]) #toast{top:auto;bottom:3%;color:var(--gold);backgroun
   .profile .stat span svg{width:13px;height:13px}
   .weight{font-size:12px;gap:3px}
   .tabs button{font-size:12px}
-  .itemGrid{grid-template-columns:repeat(4,1fr)}
+  .itemGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
   .itemHead{gap:7px}
   .itemBig{width:54px;height:54px}
   .itemHead small{font-size:11px}
@@ -539,7 +540,7 @@ body:not([data-page=play]) #toast{top:auto;bottom:3%;color:var(--gold);backgroun
   .sockets .socket{width:38px}
   .sockets .socket small{display:none}
   .sockets .itemArt{inset:11%;height:78%;width:78%}
-  .itemGrid{grid-template-columns:repeat(5,1fr);min-height:70px;gap:5px}
+  .itemGrid{grid-template-columns:repeat(5,minmax(0,1fr));min-height:70px;gap:5px}
   .equipment .vitals,.petBio .vitals{gap:1px}
   .slab .vitals b{font-size:11px}
   .slab .vitals .meter{height:8px}
@@ -642,7 +643,7 @@ body:not([data-page=play]) #toast{top:auto;bottom:3%;color:var(--gold);backgroun
   .contents .meter{height:5px}
   .tabs{flex-wrap:wrap;gap:1px}
   .tabs button{font-size:11px;padding:4px;min-width:31%}
-  .itemGrid{grid-template-columns:repeat(3,1fr);min-height:94px}
+  .itemGrid{grid-template-columns:repeat(3,minmax(0,1fr));min-height:94px}
   .contents footer{flex-wrap:wrap;justify-content:space-between}
   .contents footer small{display:none}
   .contents footer .link{padding:2px;font-size:11px}
@@ -771,7 +772,7 @@ body:not([data-page=play]) #toast{top:auto;bottom:3%;color:var(--gold);backgroun
   .equipment .subhead small{display:none}
   .equipment .profile{display:none}
   .bagGrid{grid-template-columns:1fr 1.15fr}
-  .itemGrid{grid-template-columns:repeat(3,1fr)}
+  .itemGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .socket b{font-size:10px}
   .cardfoot svg{width:15px}
 }
@@ -828,4 +829,298 @@ body:not([data-page=play]) #toast{top:auto;bottom:3%;color:var(--gold);backgroun
   .detail .actions button{font-size:12px;padding:6px 8px}
   .detail .actions{padding:3px 0 6px}
   .itemGrid{min-height:82px}
+}
+
+/* Lantern watch. Keep inventory, party and the three older journeys intact. */
+#menu.page-home:has(.portLanding){background:linear-gradient(90deg,#071729df,#0b213351 46%,transparent 70%),linear-gradient(0deg,#03182996,transparent 38%)}
+.portLanding{padding-block:clamp(18px,4.3vh,48px) 22px}
+.portSeal,.portTitle h2,.sailOut,.isleArchives,.chooseWay,.lastLine,.portActions,.portLinks,.lanes,.marketNav,.goldCount,.signalRibbon,.starter,.starter>span,.portPay,.laneChoice>span,.voyageResult h2,.lastLine small{display:flex;align-items:center;gap:9px}
+.portTitle{align-items:start;isolation:isolate;min-height:0}
+.portTitle h1{font-size:clamp(60px,min(8.3vw,12.5vh),120px);line-height:1.21;margin:5px 0 2px;letter-spacing:.081em}
+.portTitle h2{font-family:var(--serif);font-size:clamp(20px,min(2.65vw,3.9vh),40px);color:var(--gold);letter-spacing:.34em;margin-bottom:1.5vh;text-shadow:var(--textshadow)}
+.portTitle h2 i,.portSeal i{width:44px;height:1px;background:currentColor;opacity:.77}
+.portTitle h2 i:last-child{margin-left:-.36em}
+.portSeal{color:var(--cream);font-size:14px;letter-spacing:.18em;text-shadow:var(--textshadow)}
+.portSeal i{width:23px}.portSeal svg{color:var(--gold);width:17px}
+.portTitle p{font-size:clamp(15px,1.35vw,21px);font-family:inherit;font-weight:500;letter-spacing:1.3px;margin:0;line-height:1.84}
+.sailOut{margin-top:clamp(12px,3.7vh,42px)}
+.embark{min-width:228px;gap:15px;border-radius:13px;font-size:19px;letter-spacing:1.5px;padding:12px 19px;min-height:60px;box-shadow:0 7px 30px #0822356b,inset 0 -4px #ad692348}
+.embark svg:first-child{width:32px;height:32px}
+.embark svg:last-child{margin-left:auto}
+.sailOut>.soundBtn{padding:11px}
+.isleArchives{width:100%;gap:16px;color:#f1e9ce}
+.isleArchives>span{font-weight:600;letter-spacing:3px;white-space:nowrap;font-size:13px;text-shadow:var(--textshadow)}
+.portLanding .voyages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.portLanding .journey{box-shadow:none;border-radius:11px}
+.portLanding .journey::before,.portLanding .enter p,.portLanding .cardfoot svg,.portLanding .cardhero span{display:none}
+.portLanding .enter{background:linear-gradient(120deg,#0a1f2ee6,#0f2736cd);border:1px solid #fff0af42;border-radius:11px;min-height:0;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:10px 14px}
+.portLanding .enter h2{margin:0;font-size:15px;white-space:nowrap;letter-spacing:1px}
+.portLanding .cardhero svg{width:27px;height:27px}
+.portLanding .cardfoot{border:0;margin:0 0 0 auto;padding:0}
+.portLanding .cardfoot b{font-size:12px;font-weight:500;letter-spacing:0}
+.portLanding .journey:has(.restart) .cardfoot{display:none}
+.portLanding .restart{width:32px;height:32px;right:6px;top:calc(50% - 16px);padding:5px}
+.portLanding footer{opacity:.9;margin-top:12px;font-size:12px}
+#menu.page-brief{justify-items:end;padding:4vw;background:linear-gradient(90deg,#07182610,transparent 40%,#021525bd)}
+.panel.harborCall{width:min(470px,46vw);padding:26px;gap:19px;overflow:auto}
+.signalRibbon>svg{width:23px;height:23px;flex:none}
+.signalRibbon{font-size:13px;letter-spacing:3px;color:var(--accent);font-weight:600}
+.harborCall h2,.voyageResult h2{font:800 clamp(21px,2.1vw,31px)/1.32 var(--serif);color:var(--gold)}
+.voice{display:flex;flex:none;align-items:center;gap:13px;padding:14px;border-radius:12px;background:linear-gradient(133deg,#3456699c,#163041a3);border:1px solid var(--hair)}
+.voice>span{width:56px;height:56px;flex:none;display:grid;place-items:end center;border-radius:50%;background:radial-gradient(#457a82,#182c3f);overflow:hidden;border:1px solid var(--rim)}
+.voice svg{width:94%;height:94%}
+.voice b{color:var(--cream)}
+.voice p{margin-top:4px;line-height:1.61;font-size:14px}
+.starter{font-size:14px;color:var(--cream);justify-content:space-evenly;gap:8px}
+.starter>span{flex-direction:column;gap:8px;flex:1;font-weight:600;white-space:nowrap}
+.starter svg{width:18px;height:18px;color:var(--gold)}
+.starter>span>svg{width:29px;height:29px}
+.starter>span:first-child{color:#ffbe78}
+.chooseWay>button,.portActions>button{flex:1}
+.lastLine,.marketNav,.portLinks{justify-content:space-between}
+.portActions,.portLinks,.lastLine{flex-wrap:wrap}
+.portActions:empty{display:none}
+.lastLine svg{height:14px;width:14px}
+.portSheet{width:min(525px,94vw);gap:14px}
+.portSheet>.slab:not(.stockList){flex:none}
+.portSheet .heading h2{font-size:clamp(19px,1.69vw,25px)}
+.goldCount{gap:4px;white-space:nowrap;font-weight:700;font-size:14px;letter-spacing:0;color:var(--gold)}
+.goldCount svg{width:21px;height:21px}
+.lanes{gap:9px}
+.laneChoice{display:flex;flex:1;flex-direction:column;align-items:start;text-align:left;padding:12px;border-radius:12px;border:1px solid #68dab650;background:#1c4d4b70;gap:5px;color:#bdeade}
+.laneChoice.lead{color:var(--gold);border-color:#ffca704d;background:#b66c231c}
+.laneChoice i{font-weight:600;line-height:1.65;font-style:normal;border-radius:5px;padding:2px 6px;background:#e57737;color:#201912;font-size:11px}
+.laneChoice>span{font-weight:700;gap:8px}
+.laneChoice>span svg{width:18px;height:18px}
+.laneChoice b{font-size:.91em;color:var(--cream);font-weight:600}
+.laneChoice small{font-size:.82em;line-height:1.44}
+.portLinks{gap:6px}
+.portLinks .link{font-size:.93em}
+.marketSheet{width:min(537px,94vw)}
+.marketSheet .stockList{padding:4px 12px;min-height:118px}
+.stockList .tradeRow{display:grid;grid-template-columns:39px 1fr 84px 76px;align-items:center;gap:13px;padding:9px 3px}
+.tradeRow+.tradeRow{border-top:1px solid var(--hair)}
+.tradeRow small{display:block}
+.tradeRow>svg,.requestGoods>svg{width:36px;height:36px}
+.tradeRow button{padding:7px}
+.tradeRow button:disabled{color:var(--dim);opacity:.72}
+.marketNav>.pairs{margin:0;gap:4px}
+.marketNav>.pairs button{min-width:100px;margin:0}
+.marketNav .weight{white-space:nowrap}
+.stackBtns,.postRead,.forgeNext,.voyageResult{display:flex;flex-direction:column;gap:10px}
+.requestGoods{display:flex;align-items:center;gap:19px}
+.requestGoods>div{flex:1}
+.requestGoods .meter{height:7px;margin-top:10px}
+.portBench{width:min(844px,95vw);max-height:min(685px,95dvh)}
+.portBench .campGrid{grid-template-columns:41fr 59fr}
+.portBench .slab{height:auto}
+.portBench .recipe small{margin-top:0}
+.portBench .smithLine{display:flex;gap:9px;align-items:center;padding:9px 11px;border-radius:10px;background:#6d9b9926;color:#f8efd1;font-size:13px}
+.smithLine b{color:var(--gold)}
+.smithLine svg{flex:none;width:30px;height:30px}
+.portSheet>.paneltop .heading small{display:block}
+@media(max-width:660px){
+  .portSheet>.paneltop .heading small{font-size:11px}
+  .marketSheet>.paneltop .heading small{display:none}
+  .portBench .smithLine{font-size:12px;padding:7px}
+}
+.portBench .forgeNext{margin-top:0}
+.portBench .campShort{margin-top:auto}
+.portBench .recipe:has(.forgeNext .primary) .actions button{background:#234151;color:#f6e5b7;border-color:#fcdb8055}
+.portBench .forgeNext small{text-align:center}
+.portBench .book button small{white-space:nowrap}
+.portGuide{display:grid;gap:10px}
+.portGuide h4{margin:0!important}
+.shipRoute{display:flex;gap:6px;font-size:11px;justify-content:space-between}
+.shipRoute span{display:flex;align-items:center;justify-content:center;gap:4px;flex:1;padding:4px 2px;border-bottom:2px solid #c7dcd641;color:#a2b6bb}
+.shipRoute .moored{color:#85efcd;border-color:currentColor}
+.shipRoute .nextShip{color:#ffd080;border-color:currentColor}
+.shipRoute svg{width:15px;height:15px}
+.portGuide .laneChoice{padding:8px}
+.portGuide .goalPick{width:100%}
+.portGuide .pickList>button{white-space:nowrap}
+.portGuide .pickList .chosen{border-color:var(--gold);color:var(--gold)}
+.portGuide>.lanes{align-items:stretch}
+.page-end .portReport{width:min(476px,46vw)}
+.laneReview{padding:8px 11px;background:#163c49;border-radius:9px}
+.laneReview>div,.portPay{display:flex;align-items:center;gap:8px;line-height:1.98}
+.laneReview>div strong{margin-left:auto;white-space:nowrap}
+.laneReview>div span{font-size:.9em}
+.voyageResult h2 svg{width:30px;height:30px}
+.voyageResult h4{line-height:1.66}
+.portPay{font-size:.9em;flex-wrap:wrap;line-height:1.6}
+.portReport .portActions{margin-top:8px;flex:none}
+.portReport .voyageResult{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+@media(max-height:680px){
+  .portReport .voyageResult{gap:6px}
+  .portReport .laneReview{padding:6px 9px}
+  .portReport .portActions{margin-top:3px}
+}
+#neighbors>div{position:absolute;transform:translate(-50%,-100%);text-align:center}
+.placeTag{font-size:11px;font-weight:600;background:#0c243ade;color:#ffe6ad;border:1px solid #fec6754d;box-shadow:0 2px 6px #1c254939;border-radius:6px;padding:4px 7px;white-space:nowrap}
+#dayLine:empty{display:none}
+.tideTime{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--cream);border:1px solid #f0da9652;border-radius:8px;background:#082339e8;padding:5px 10px;margin-bottom:5px;white-space:nowrap}
+.tideTime svg{width:15px;height:15px}
+.tideTime b{display:flex;gap:4px;align-items:center;color:#8ff6dc;margin-inline:5px;font-variant-numeric:tabular-nums}
+.tideTime.urgent b{color:#ff956b}
+.tideTime.urgent{border-color:#fd9875}
+#hud.inPort .touchActions .sword{display:flex}
+.inPort .offscreen{white-space:nowrap}
+.inPort .threat{color:#ffe8c8}
+#neighbors .postFlag,.returnPort{pointer-events:auto;background:#0c2c39de;border:1px solid #81d6ca94;border-radius:10px;color:#fcf3d7;box-shadow:0 3px 10px #07192354;padding:5px 9px;font-size:12px;white-space:nowrap}
+#neighbors .postFlag:hover{background:#116965}
+#neighbors .postFlag.danger,.inPort .returnPort{background:#872d1dea;border-color:#ff9963;color:#fff1c4}
+@media(max-width:680px),(max-height:480px){#neighbors .postFlag{font-size:10px;padding:4px 7px}}
+body[data-trip=harbor] #toast{pointer-events:none}
+body[data-trip=harbor][data-page=play] #toast{max-width:70vw}
+@media (max-width:980px),(max-height:690px){
+  .portLanding .cardfoot{display:none}
+  .portLanding .enter{padding:7px 11px}
+  .portLanding .enter h2{font-size:14px}
+  .portLanding .intro{padding-bottom:0}
+  .portTitle p{font-size:14px}
+  .portLanding .embark{min-width:184px;min-height:44px;padding:8px 14px;font-size:16px}
+  .portLanding .embark svg:first-child{width:25px;height:25px}
+  .panel.harborCall,.panel.portSheet{padding:15px;gap:10px}
+  .portSheet .voice,.harborCall .voice{padding:10px;gap:10px}
+  .voice p{font-size:13px}
+  .portBench{max-height:94dvh}
+  .portSheet .laneChoice{padding:10px}
+  .tideTime{font-size:11px;padding:4px 7px;gap:3px}
+  .portGuide .laneChoice b{font-size:11px}
+}
+@media(max-width:659px){
+  #menu.page-home:has(.portLanding){background:linear-gradient(0deg,#011523d9 5%,#04192418 61%,#1125326b)}
+  .portLanding{width:100%;height:100%;padding:16px 0 13px}
+  .portLanding .portTitle{justify-content:space-between;flex:1;padding:4vh 2px 3vh;align-items:center}
+  .portTitle .portSeal{font-size:12px}
+  .portTitle h1{font-size:min(17vw,8.6vh)}
+  .portTitle h2{font-size:20px;margin:5px 0 0}
+  .portTitle p{margin-top:auto;text-align:center;line-height:1.65;font-size:14px}
+  .sailOut{margin-top:13px}
+  .portLanding .mast{margin-bottom:0}
+  .portLanding .brand{font-size:12px}
+  .isleArchives{flex-direction:column;gap:5px}
+  .isleArchives>span{font-size:10px;letter-spacing:2px}
+  .portLanding .voyages{gap:4px}
+  .portLanding .journey{border-radius:9px}
+  .portLanding .enter{font-size:12px;justify-content:center;flex-direction:column;gap:4px;padding:7px 2px;border-radius:9px}
+  .portLanding .enter h2{font-size:12px}
+  .portLanding .cardhero svg{width:23px;height:23px}
+  .portLanding .restart{top:0;right:0;width:23px;height:23px;padding:3px}
+  .portLanding .journey:has(.restart) .cardhero{align-self:start;margin-left:12px}
+  .portLanding footer{font-size:10px}
+  #menu.page-brief{align-items:end;justify-items:center;background:linear-gradient(0deg,#031728be,transparent 70%);padding:9px}
+  .panel.harborCall,.panel.portReport{width:100%;max-height:76dvh}
+  .panel.portSheet,.panel.harborCall{padding:13px;gap:11px}
+  .harborCall h2{font-size:21px}
+  .portSheet .heading h2{font-size:18px}
+  .voice p{font-size:12px}
+  .voice>span{width:42px;height:42px}
+  .starter,.portSheet,.harborCall{font-size:13px}
+  .chooseWay>button,.portActions>button{font-size:12px;padding:8px}
+  .marketSheet .stockList{padding:2px 8px}
+  .stockList .tradeRow{gap:6px;grid-template-columns:32px 1fr 62px 58px;padding:8px 0}
+  .stockList .tradeRow>svg{width:29px;height:29px}
+  .goldCount{gap:3px;font-size:12px}
+  .goldCount svg{width:16px;height:16px}
+  .marketNav>.pairs button{min-width:59px;min-height:35px}
+  .panel.portBench{height:93dvh;width:100%}
+  .portBench .campGrid{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(99px,36%) minmax(0,1fr)}
+  .portBench .craft{display:block;padding:8px}
+  .portBench .book{display:grid;grid-template-columns:1fr 1fr;min-height:0;overflow:visible;gap:5px}
+  .portBench .book button{display:grid;grid-template-columns:23px 1fr;gap:0 6px}
+  .portBench .book small{margin:0;font-size:11px}
+  .portBench .book button svg{width:22px;height:22px;grid-row:1/3}
+  .portBench .craft .subhead{margin-bottom:5px}
+  .portBench .campShort{margin-top:7px}
+  .portBench .recipe{gap:8px}
+  .portBench .recipe .actions{margin-top:0}
+  .portBench .forgeNext{gap:6px}
+  .panel.portReport{max-height:66dvh}
+  .inPort .navCorner{top:109px}
+  .tideTime{font-size:10px;margin-bottom:3px;gap:4px}
+  .inPort #nearby{font-size:11px}
+  .inPort .laneTotals{display:none}
+  body[data-trip=harbor][data-page=play] #toast{top:32%;max-width:90vw}
+  @media(max-height:680px){
+    body[data-trip=harbor][data-page=play]:has(#hud:not(.night)) #toast{top:40%}
+  }
+}
+@media(max-height:500px) and (min-width:520px),(max-width:400px) and (max-height:680px){
+  .bagGrid .itemFacts{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+  .itemFacts>*{flex:none}
+  .bagGrid .detail .actions{position:static;background:none;box-shadow:none}
+}
+@media(max-width:370px) and (max-height:630px){
+  .bag .contents{padding-block:6px;gap:4px}
+  .bag .itemGrid{min-height:78px}
+  .contents .carry{margin-bottom:0}
+}
+@media(max-height:500px) and (min-width:520px){
+  .portLanding{padding:8px 0 5px}
+  .portLanding footer{display:none}
+  .portLanding .portSeal{display:flex;gap:6px;font-size:11px;letter-spacing:1px}
+  .portLanding .portSeal svg{height:14px}
+  .portLanding .intro{min-height:0}
+  .portTitle h1{font-size:clamp(38px,12vh,55px);margin:0}
+  .portTitle h2{font-size:17px;letter-spacing:.32em;margin:1vh 0}
+  .portTitle p{font-size:12px;line-height:1.52}
+  .portTitle .sailOut{margin-top:9px}
+  .portLanding .enter{padding:7px 11px;min-height:0}
+  .portLanding .embark{min-height:38px;padding:4px 11px}
+  #menu.page-brief{padding:7px 10px;align-items:center;justify-items:end}
+  .panel.harborCall{width:clamp(344px,51vw,476px);padding:11px;gap:7px;max-height:calc(100dvh - 16px)}
+  .harborCall h2{font-size:18px}
+  .voice p{line-height:1.5;font-size:12px}
+  .signalRibbon{font-size:11px}
+  .portSheet .tradeRow{padding:5px 0}
+  .portSheet>.paneltop,.portSheet>.portActions{flex:none}
+  .panel.portSheet{width:min(578px,94vw);gap:7px;padding:10px 13px}
+  .portSheet>.paneltop{padding-bottom:5px}
+  .portSheet .voice,.harborCall .voice{padding:6px 9px}
+  .portSheet .voice>span,.harborCall .voice>span{width:42px;height:42px}
+  .portSheet .laneChoice{padding:7px;gap:2px}
+  .portSheet .stockList{overflow:auto;min-height:73px}
+  .bagGrid .detail .itemBig{width:36px;height:36px}
+  .bagGrid .detail .actions{flex:none;padding:2px 0}
+  .bagGrid .detail .actions button{padding:5px 7px;font-size:12px;min-height:33px}
+  #menu.page-end:has(.portReport){align-items:center;justify-items:end;padding:7px 10px}
+  .page-end .portReport{width:clamp(338px,48vw,476px);max-height:calc(100dvh - 16px);padding:5px}
+  .page-end .portReport .slab{padding:10px;gap:6px}
+  .portSheet .tradeRow>svg{width:27px;height:27px}
+  .harborCall .starter>span{flex-direction:row;gap:4px;font-size:11px}
+  .harborCall .starter>span>svg{width:23px;height:23px}
+  .portBench .craft{overflow:auto}
+}
+@media(min-width:520px) and (max-width:659px) and (max-height:500px){
+  .panel.bag,.panel.atlas,.panel.party,.panel.portBench{height:calc(100dvh - 16px);padding:7px;gap:6px}
+  .chartGrid,.partyGrid,.portBench .campGrid{display:grid;grid-template-columns:48fr 52fr;grid-template-rows:minmax(0,1fr)}
+  .chartGrid .mapHolder{height:100%}
+  .mapHolder .mapPin button{width:20px;height:20px}
+  .mapPanel{padding:7px}
+  .mapPanel .portGuide{gap:5px}
+  .mapPanel .mapDest p{margin:3px 0 4px;font-size:11px}
+  .mapPanel .portGuide .laneChoice{gap:2px;padding:5px 7px}
+  .mapPanel .pickList{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .partyGrid{grid-template-columns:45fr 55fr;grid-template-rows:auto minmax(0,1fr)}
+  .partyGrid .roster{grid-column:1/-1;padding:3px}
+  .partyGrid .roster button{padding:3px}
+  .partyGrid .orders,.partyGrid .petBio{min-height:0;padding:7px}
+  .partyGrid .petBio .portrait{min-height:86px}
+  .portBench .campGrid{grid-template-columns:41fr 59fr}
+  .portBench .book{grid-template-columns:1fr}
+  .portBench .book button{padding:5px 8px}
+  .bagGrid{grid-template-columns:28fr 35fr 37fr;grid-template-rows:minmax(0,1fr)}
+  .bagGrid .detail{grid-column:auto}
+  .bagGrid .equipment,.bagGrid .contents,.bagGrid .detail{gap:5px;padding:6px}
+  .bagGrid .detail .actions{display:grid;grid-template-columns:1fr}
+  .bagGrid .detail .itemHead>div+div{display:block}
+  .bagGrid .tabs button{min-width:0;padding:4px 1px}
+  .bagGrid .itemGrid{grid-template-columns:repeat(4,minmax(0,1fr));min-height:69px}
+  .equipment .subhead small{display:none}
+  .portSheet .laneChoice{flex-direction:row;align-items:center;flex-wrap:wrap;gap:3px 9px}
+  .portSheet .laneChoice small{flex-basis:100%}
+  .portSheet .laneChoice>span{font-size:12px}
+  .panel.harborCall{gap:5px}
 }

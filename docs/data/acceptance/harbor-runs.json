@@ -1,0 +1,1546 @@
+{
+  "work": "风栖岛·灯港守夜",
+  "version": "4f0f86700d2f",
+  "supply": [
+    {
+      "route": "buy",
+      "attack": false,
+      "target": "vendor",
+      "start": {
+        "seconds": 0,
+        "hp": 100,
+        "gold": 8,
+        "wood": 2,
+        "ore": 1,
+        "star": 0,
+        "hunts": 0
+      },
+      "atSite": {
+        "seconds": 1.82,
+        "hp": 100,
+        "gold": 2,
+        "wood": 2,
+        "ore": 2,
+        "star": 0,
+        "hunts": 0
+      },
+      "back": {
+        "seconds": 3.57,
+        "hp": 100,
+        "gold": 2,
+        "wood": 2,
+        "ore": 2,
+        "star": 0,
+        "hunts": 0
+      }
+    },
+    {
+      "route": "mine",
+      "attack": false,
+      "target": "ore7",
+      "start": {
+        "seconds": 0,
+        "hp": 100,
+        "gold": 8,
+        "wood": 2,
+        "ore": 1,
+        "star": 0,
+        "hunts": 0
+      },
+      "atSite": {
+        "seconds": 6.28,
+        "hp": 100,
+        "gold": 8,
+        "wood": 2,
+        "ore": 3,
+        "star": 0,
+        "hunts": 0
+      },
+      "back": {
+        "seconds": 12.22,
+        "hp": 82,
+        "gold": 8,
+        "wood": 2,
+        "ore": 3,
+        "star": 0,
+        "hunts": 0
+      }
+    },
+    {
+      "route": "mine",
+      "attack": true,
+      "target": "ore7",
+      "start": {
+        "seconds": 0,
+        "hp": 100,
+        "gold": 8,
+        "wood": 2,
+        "ore": 1,
+        "star": 0,
+        "hunts": 0
+      },
+      "atSite": {
+        "seconds": 10.07,
+        "hp": 82,
+        "gold": 11,
+        "wood": 2,
+        "ore": 3,
+        "star": 1,
+        "hunts": 1
+      },
+      "back": {
+        "seconds": 21.78,
+        "hp": 82,
+        "gold": 11,
+        "wood": 2,
+        "ore": 3,
+        "star": 1,
+        "hunts": 1
+      }
+    }
+  ],
+  "town": {
+    "paid": {
+      "seconds": 1.82,
+      "hp": 100,
+      "gold": 2,
+      "wood": 2,
+      "ore": 2,
+      "star": 0,
+      "hunts": 0
+    },
+    "sold": {
+      "seconds": 1.82,
+      "hp": 100,
+      "gold": 3,
+      "wood": 2,
+      "ore": 2,
+      "star": 0,
+      "hunts": 0,
+      "berries": 2,
+      "left": 0
+    },
+    "load": 10.7,
+    "stored": {
+      "load": 1.5,
+      "store": {
+        "wood": 2,
+        "ore": 2
+      }
+    },
+    "forged": {
+      "store": {
+        "wood": 1,
+        "ore": 0
+      },
+      "kits": 1,
+      "wood": 0,
+      "ore": 0
+    },
+    "meal": {
+      "before": 3,
+      "after": 8,
+      "fish": 1,
+      "lamp": 146
+    }
+  },
+  "battles": {
+    "tests": [
+      {
+        "tower": null,
+        "order": "follow",
+        "move": "lamp",
+        "start": {
+          "x": -1.11,
+          "z": 27.18,
+          "gold": 2,
+          "time": 10.32,
+          "distance": 2.13
+        },
+        "weapon": "blade",
+        "attack": 20,
+        "armor": 4,
+        "win": false,
+        "seconds": 26,
+        "lamp": 0,
+        "max": 110,
+        "hits": 5,
+        "pet": 13,
+        "turrets": {
+          "west": 0,
+          "east": 0
+        },
+        "leaks": {
+          "west": 110,
+          "east": 0
+        },
+        "stone": 110,
+        "morning": {
+          "day": 2,
+          "ship": "白鹭号",
+          "supply": "late",
+          "gold": 3,
+          "ore": 0,
+          "stored": {},
+          "posts": {},
+          "next": "west"
+        }
+      },
+      {
+        "tower": "east",
+        "order": "follow",
+        "move": "lamp",
+        "start": {
+          "x": -1.11,
+          "z": 27.18,
+          "gold": 2,
+          "time": 10.32,
+          "distance": 2.13
+        },
+        "weapon": "blade",
+        "attack": 20,
+        "armor": 4,
+        "win": false,
+        "seconds": 26,
+        "lamp": 0,
+        "max": 110,
+        "hits": 0,
+        "pet": 12,
+        "turrets": {
+          "west": 0,
+          "east": 9
+        },
+        "leaks": {
+          "west": 110,
+          "east": 0
+        },
+        "stone": 110,
+        "morning": {
+          "day": 2,
+          "ship": "白鹭号",
+          "supply": "late",
+          "gold": 3,
+          "ore": 0,
+          "stored": {},
+          "posts": {
+            "east": 1
+          },
+          "next": "east"
+        }
+      },
+      {
+        "tower": "west",
+        "order": "follow",
+        "move": "lamp",
+        "start": {
+          "x": -1.11,
+          "z": 27.18,
+          "gold": 2,
+          "time": 10.32,
+          "distance": 2.13
+        },
+        "weapon": "blade",
+        "attack": 20,
+        "armor": 4,
+        "win": true,
+        "seconds": 40,
+        "lamp": 72,
+        "max": 110,
+        "hits": 3,
+        "pet": 16,
+        "turrets": {
+          "west": 33,
+          "east": 0
+        },
+        "leaks": {
+          "west": 38,
+          "east": 0
+        },
+        "stone": 38,
+        "morning": {
+          "day": 2,
+          "ship": "砾金号",
+          "supply": "docked",
+          "gold": 12,
+          "ore": 4,
+          "stored": {
+            "soup": 1
+          },
+          "posts": {
+            "west": 1
+          },
+          "next": "vendor"
+        }
+      },
+      {
+        "tower": "west",
+        "order": "west",
+        "move": "lamp",
+        "start": {
+          "x": -1.11,
+          "z": 27.18,
+          "gold": 2,
+          "time": 10.32,
+          "distance": 2.13
+        },
+        "weapon": "blade",
+        "attack": 20,
+        "armor": 4,
+        "win": true,
+        "seconds": 38,
+        "lamp": 110,
+        "max": 110,
+        "hits": 10,
+        "pet": 13,
+        "turrets": {
+          "west": 23,
+          "east": 0
+        },
+        "leaks": {
+          "west": 0,
+          "east": 0
+        },
+        "stone": 0,
+        "morning": {
+          "day": 2,
+          "ship": "砾金号",
+          "supply": "docked",
+          "gold": 12,
+          "ore": 4,
+          "stored": {
+            "soup": 1
+          },
+          "posts": {
+            "west": 1
+          },
+          "next": "vendor"
+        }
+      },
+      {
+        "tower": "east",
+        "order": "follow",
+        "move": "west",
+        "start": {
+          "x": -1.11,
+          "z": 27.18,
+          "gold": 2,
+          "time": 10.32,
+          "distance": 2.13
+        },
+        "weapon": "blade",
+        "attack": 20,
+        "armor": 4,
+        "win": true,
+        "seconds": 40,
+        "lamp": 110,
+        "max": 110,
+        "hits": 14,
+        "pet": 19,
+        "turrets": {
+          "west": 0,
+          "east": 15
+        },
+        "leaks": {
+          "west": 0,
+          "east": 0
+        },
+        "stone": 0,
+        "morning": {
+          "day": 2,
+          "ship": "砾金号",
+          "supply": "docked",
+          "gold": 12,
+          "ore": 4,
+          "stored": {
+            "soup": 1
+          },
+          "posts": {
+            "east": 1
+          },
+          "next": "vendor"
+        }
+      }
+    ],
+    "retry": {
+      "battle": {
+        "weapon": "blade",
+        "attack": 20,
+        "armor": 4,
+        "win": true,
+        "seconds": 40,
+        "lamp": 72,
+        "max": 110,
+        "hits": 1,
+        "pet": 18,
+        "turrets": {
+          "west": 33,
+          "east": 0
+        },
+        "leaks": {
+          "west": 38,
+          "east": 0
+        },
+        "stone": 38
+      },
+      "morning": {
+        "day": 3,
+        "ship": "砾金号",
+        "supply": "docked",
+        "gold": 13,
+        "ore": 4,
+        "stored": {
+          "soup": 1
+        },
+        "posts": {
+          "west": 1
+        },
+        "next": "vendor"
+      }
+    }
+  },
+  "nights": [
+    {
+      "day": 1,
+      "ship": "白鹭号",
+      "foes": 13,
+      "enemyHP": 610,
+      "secondsUsed": 10.32,
+      "goldLeft": 2,
+      "start": [
+        -1.11,
+        27.18
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        1,
+        0
+      ],
+      "weapon": "blade",
+      "attack": 20,
+      "armor": 4,
+      "win": true,
+      "seconds": 40,
+      "lamp": 72,
+      "max": 110,
+      "hits": 3,
+      "pet": 16,
+      "turrets": {
+        "west": 33,
+        "east": 0
+      },
+      "leaks": {
+        "west": 38,
+        "east": 0
+      },
+      "stone": 38,
+      "petLevel": 2,
+      "gold": 12,
+      "cargo": {
+        "soup": 1
+      }
+    },
+    {
+      "day": 2,
+      "ship": "砾金号",
+      "foes": 15,
+      "enemyHP": 942,
+      "secondsUsed": 7.68,
+      "goldLeft": 0,
+      "start": [
+        1.22,
+        27.25
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        1,
+        1
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 45,
+      "lamp": 53,
+      "max": 110,
+      "hits": 0,
+      "pet": 9,
+      "turrets": {
+        "west": 24,
+        "east": 37
+      },
+      "leaks": {
+        "west": 19,
+        "east": 38
+      },
+      "stone": 57,
+      "petLevel": 2,
+      "gold": 13,
+      "cargo": {
+        "ore": 1
+      }
+    },
+    {
+      "day": 3,
+      "ship": "归燕号",
+      "foes": 16,
+      "enemyHP": 1134,
+      "secondsUsed": 14.65,
+      "goldLeft": 13,
+      "start": [
+        -1.35,
+        27.39
+      ],
+      "hp": 82,
+      "harvests": 2,
+      "mill": false,
+      "posts": [
+        2,
+        1
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 46,
+      "lamp": 91,
+      "max": 110,
+      "hits": 2,
+      "pet": 9,
+      "turrets": {
+        "west": 37,
+        "east": 28
+      },
+      "leaks": {
+        "west": 0,
+        "east": 19
+      },
+      "stone": 19,
+      "petLevel": 2,
+      "gold": 29,
+      "cargo": {
+        "star": 1
+      }
+    },
+    {
+      "day": 4,
+      "ship": "潮音号",
+      "foes": 17,
+      "enemyHP": 1338,
+      "secondsUsed": 17.43,
+      "goldLeft": 29,
+      "start": [
+        1.1,
+        27.16
+      ],
+      "hp": 82,
+      "harvests": 4,
+      "mill": false,
+      "posts": [
+        2,
+        2
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 47,
+      "lamp": 15,
+      "max": 110,
+      "hits": 4,
+      "pet": 14,
+      "turrets": {
+        "west": 25,
+        "east": 38
+      },
+      "leaks": {
+        "west": 38,
+        "east": 57
+      },
+      "stone": 95,
+      "petLevel": 3,
+      "gold": 45,
+      "cargo": {
+        "soup": 1
+      }
+    },
+    {
+      "day": 5,
+      "ship": "青螺号",
+      "foes": 18,
+      "enemyHP": 1598,
+      "secondsUsed": 15.87,
+      "goldLeft": 45,
+      "start": [
+        -1.32,
+        27.39
+      ],
+      "hp": 82,
+      "harvests": 5,
+      "mill": false,
+      "posts": [
+        3,
+        2
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 45,
+      "lamp": 72,
+      "max": 110,
+      "hits": 6,
+      "pet": 11,
+      "turrets": {
+        "west": 36,
+        "east": 29
+      },
+      "leaks": {
+        "west": 0,
+        "east": 38
+      },
+      "stone": 38,
+      "petLevel": 3,
+      "gold": 61,
+      "cargo": {
+        "ore": 1
+      }
+    },
+    {
+      "day": 6,
+      "ship": "晚风号",
+      "foes": 19,
+      "enemyHP": 1884,
+      "secondsUsed": 17.75,
+      "goldLeft": 45,
+      "start": [
+        1.25,
+        27.26
+      ],
+      "hp": 100,
+      "harvests": 6,
+      "mill": false,
+      "posts": [
+        3,
+        3
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 46,
+      "lamp": 53,
+      "max": 110,
+      "hits": 9,
+      "pet": 12,
+      "turrets": {
+        "west": 28,
+        "east": 39
+      },
+      "leaks": {
+        "west": 38,
+        "east": 19
+      },
+      "stone": 57,
+      "petLevel": 3,
+      "gold": 61,
+      "cargo": {
+        "star": 1
+      }
+    },
+    {
+      "day": 7,
+      "ship": "潮音号",
+      "foes": 19,
+      "enemyHP": 2024,
+      "secondsUsed": 19.07,
+      "goldLeft": 61,
+      "start": [
+        -1.33,
+        27.37
+      ],
+      "hp": 82,
+      "harvests": 9,
+      "mill": false,
+      "posts": [
+        3,
+        3
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 10,
+      "win": true,
+      "seconds": 46,
+      "lamp": 122,
+      "max": 160,
+      "hits": 10,
+      "pet": 14,
+      "turrets": {
+        "west": 40,
+        "east": 28
+      },
+      "leaks": {
+        "west": 0,
+        "east": 38
+      },
+      "stone": 38,
+      "petLevel": 4,
+      "gold": 77,
+      "cargo": {
+        "soup": 1
+      }
+    },
+    {
+      "day": 8,
+      "ship": "青螺号",
+      "foes": 20,
+      "enemyHP": 2284,
+      "secondsUsed": 21.25,
+      "goldLeft": 65,
+      "start": [
+        -1.65,
+        27.67
+      ],
+      "hp": 88,
+      "harvests": 12,
+      "mill": true,
+      "posts": [
+        3,
+        3
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 10,
+      "win": true,
+      "seconds": 45,
+      "lamp": 100,
+      "max": 160,
+      "hits": 15,
+      "pet": 16,
+      "turrets": {
+        "west": 31,
+        "east": 37
+      },
+      "leaks": {
+        "west": 19,
+        "east": 41
+      },
+      "stone": 38,
+      "petLevel": 4,
+      "gold": 81,
+      "cargo": {
+        "ore": 1,
+        "wood": 2
+      }
+    },
+    {
+      "day": 9,
+      "ship": "晚风号",
+      "foes": 20,
+      "enemyHP": 2430,
+      "secondsUsed": 5.17,
+      "goldLeft": 81,
+      "start": [
+        -1.27,
+        27.31
+      ],
+      "hp": 100,
+      "harvests": 12,
+      "mill": true,
+      "posts": [
+        3,
+        3
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 10,
+      "win": true,
+      "seconds": 46,
+      "lamp": 119,
+      "max": 160,
+      "hits": 12,
+      "pet": 15,
+      "turrets": {
+        "west": 43,
+        "east": 32
+      },
+      "leaks": {
+        "west": 0,
+        "east": 41
+      },
+      "stone": 19,
+      "petLevel": 4,
+      "gold": 97,
+      "cargo": {
+        "star": 1,
+        "wood": 2
+      }
+    },
+    {
+      "day": 10,
+      "ship": "潮音号",
+      "foes": 20,
+      "enemyHP": 2576,
+      "secondsUsed": 7.47,
+      "goldLeft": 102,
+      "start": [
+        2.05,
+        28.46
+      ],
+      "hp": 100,
+      "harvests": 13,
+      "mill": true,
+      "posts": [
+        3,
+        3
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 10,
+      "win": true,
+      "seconds": 45,
+      "lamp": 72,
+      "max": 196,
+      "hits": 26,
+      "pet": 18,
+      "turrets": {
+        "west": 34,
+        "east": 38
+      },
+      "leaks": {
+        "west": 67,
+        "east": 57
+      },
+      "stone": 114,
+      "petLevel": 4,
+      "gold": 118,
+      "cargo": {
+        "soup": 1,
+        "wood": 2
+      }
+    }
+  ],
+  "shopping": [
+    {
+      "day": 1,
+      "ship": "白鹭号",
+      "foes": 13,
+      "enemyHP": 610,
+      "secondsUsed": 10.32,
+      "goldLeft": 2,
+      "start": [
+        -1.11,
+        27.18
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        1,
+        0
+      ],
+      "weapon": "blade",
+      "attack": 20,
+      "armor": 4,
+      "win": true,
+      "seconds": 40,
+      "lamp": 72,
+      "max": 110,
+      "hits": 3,
+      "pet": 16,
+      "turrets": {
+        "west": 33,
+        "east": 0
+      },
+      "leaks": {
+        "west": 38,
+        "east": 0
+      },
+      "stone": 38,
+      "petLevel": 2,
+      "gold": 12,
+      "cargo": {
+        "soup": 1
+      }
+    },
+    {
+      "day": 2,
+      "ship": "砾金号",
+      "foes": 15,
+      "enemyHP": 942,
+      "secondsUsed": 7.68,
+      "goldLeft": 0,
+      "start": [
+        1.22,
+        27.25
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        1,
+        1
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 45,
+      "lamp": 53,
+      "max": 110,
+      "hits": 0,
+      "pet": 9,
+      "turrets": {
+        "west": 24,
+        "east": 37
+      },
+      "leaks": {
+        "west": 19,
+        "east": 38
+      },
+      "stone": 57,
+      "petLevel": 2,
+      "gold": 13,
+      "cargo": {
+        "ore": 1
+      }
+    },
+    {
+      "day": 3,
+      "ship": "归燕号",
+      "foes": 16,
+      "enemyHP": 1134,
+      "secondsUsed": 7.18,
+      "goldLeft": 0,
+      "start": [
+        -1.25,
+        27.27
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        2,
+        1
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 45,
+      "lamp": 91,
+      "max": 110,
+      "hits": 2,
+      "pet": 9,
+      "turrets": {
+        "west": 37,
+        "east": 28
+      },
+      "leaks": {
+        "west": 0,
+        "east": 19
+      },
+      "stone": 19,
+      "petLevel": 2,
+      "gold": 16,
+      "cargo": {
+        "star": 1
+      }
+    },
+    {
+      "day": 4,
+      "ship": "潮音号",
+      "foes": 17,
+      "enemyHP": 1338,
+      "secondsUsed": 5.6,
+      "goldLeft": 1,
+      "start": [
+        1.23,
+        27.29
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        2,
+        2
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 47,
+      "lamp": 15,
+      "max": 110,
+      "hits": 4,
+      "pet": 14,
+      "turrets": {
+        "west": 25,
+        "east": 38
+      },
+      "leaks": {
+        "west": 38,
+        "east": 57
+      },
+      "stone": 95,
+      "petLevel": 3,
+      "gold": 17,
+      "cargo": {
+        "soup": 1
+      }
+    },
+    {
+      "day": 5,
+      "ship": "青螺号",
+      "foes": 18,
+      "enemyHP": 1598,
+      "secondsUsed": 6.48,
+      "goldLeft": 0,
+      "start": [
+        -1.21,
+        27.26
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        3,
+        2
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 45,
+      "lamp": 72,
+      "max": 110,
+      "hits": 6,
+      "pet": 10,
+      "turrets": {
+        "west": 36,
+        "east": 28
+      },
+      "leaks": {
+        "west": 0,
+        "east": 38
+      },
+      "stone": 38,
+      "petLevel": 3,
+      "gold": 16,
+      "cargo": {
+        "ore": 1
+      }
+    },
+    {
+      "day": 6,
+      "ship": "晚风号",
+      "foes": 19,
+      "enemyHP": 1884,
+      "secondsUsed": 5.62,
+      "goldLeft": 0,
+      "start": [
+        1.25,
+        27.27
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        3,
+        3
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 46,
+      "lamp": 53,
+      "max": 110,
+      "hits": 9,
+      "pet": 12,
+      "turrets": {
+        "west": 28,
+        "east": 39
+      },
+      "leaks": {
+        "west": 38,
+        "east": 19
+      },
+      "stone": 57,
+      "petLevel": 3,
+      "gold": 16,
+      "cargo": {
+        "star": 1
+      }
+    },
+    {
+      "day": 7,
+      "ship": "潮音号",
+      "foes": 19,
+      "enemyHP": 2024,
+      "secondsUsed": 5.87,
+      "goldLeft": 9,
+      "start": [
+        -1.82,
+        27.91
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        3,
+        3
+      ],
+      "viaKitchen": {
+        "start": [
+          2.1,
+          28.71
+        ],
+        "hold": {
+          "weapon": "blade",
+          "attack": 27,
+          "armor": 4,
+          "win": false,
+          "seconds": 47,
+          "lamp": 0,
+          "max": 196,
+          "hits": 4,
+          "pet": 15,
+          "turrets": {
+            "west": 38,
+            "east": 28
+          },
+          "leaks": {
+            "west": 158,
+            "east": 38
+          },
+          "stone": 38
+        },
+        "closer": {
+          "weapon": "blade",
+          "attack": 27,
+          "armor": 4,
+          "win": true,
+          "seconds": 48,
+          "lamp": 136,
+          "max": 196,
+          "hits": 8,
+          "pet": 18,
+          "turrets": {
+            "west": 38,
+            "east": 28
+          },
+          "leaks": {
+            "west": 22,
+            "east": 38
+          },
+          "stone": 38
+        }
+      },
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 45,
+      "lamp": 126,
+      "max": 196,
+      "hits": 10,
+      "pet": 14,
+      "turrets": {
+        "west": 40,
+        "east": 28
+      },
+      "leaks": {
+        "west": 0,
+        "east": 70
+      },
+      "stone": 38,
+      "petLevel": 3,
+      "gold": 25,
+      "cargo": {
+        "soup": 1
+      }
+    },
+    {
+      "day": 8,
+      "ship": "青螺号",
+      "foes": 20,
+      "enemyHP": 2284,
+      "secondsUsed": 4.27,
+      "goldLeft": 5,
+      "start": [
+        -1.79,
+        27.88
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        3,
+        3
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 10,
+      "win": true,
+      "seconds": 46,
+      "lamp": 100,
+      "max": 160,
+      "hits": 13,
+      "pet": 17,
+      "turrets": {
+        "west": 31,
+        "east": 40
+      },
+      "leaks": {
+        "west": 19,
+        "east": 41
+      },
+      "stone": 38,
+      "petLevel": 4,
+      "gold": 21,
+      "cargo": {
+        "ore": 1
+      }
+    },
+    {
+      "day": 9,
+      "ship": "晚风号",
+      "foes": 20,
+      "enemyHP": 2430,
+      "secondsUsed": 9.45,
+      "goldLeft": 5,
+      "start": [
+        1.12,
+        27.17
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        3,
+        3
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 10,
+      "win": true,
+      "seconds": 48,
+      "lamp": 138,
+      "max": 160,
+      "hits": 12,
+      "pet": 17,
+      "turrets": {
+        "west": 41,
+        "east": 32
+      },
+      "leaks": {
+        "west": 22,
+        "east": 0
+      },
+      "stone": 0,
+      "petLevel": 4,
+      "gold": 21,
+      "cargo": {
+        "star": 1
+      }
+    },
+    {
+      "day": 10,
+      "ship": "潮音号",
+      "foes": 20,
+      "enemyHP": 2576,
+      "secondsUsed": 9.17,
+      "goldLeft": 10,
+      "start": [
+        1.22,
+        27.25
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        3,
+        3
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 10,
+      "win": true,
+      "seconds": 46,
+      "lamp": 121,
+      "max": 196,
+      "hits": 25,
+      "pet": 14,
+      "turrets": {
+        "west": 34,
+        "east": 42
+      },
+      "leaks": {
+        "west": 57,
+        "east": 18
+      },
+      "stone": 75,
+      "petLevel": 4,
+      "gold": 26,
+      "cargo": {
+        "soup": 1
+      }
+    }
+  ],
+  "idle": [
+    {
+      "day": 1,
+      "ship": "白鹭号",
+      "foes": 13,
+      "enemyHP": 610,
+      "secondsUsed": 10.32,
+      "goldLeft": 2,
+      "start": [
+        -1.11,
+        27.18
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        1,
+        0
+      ],
+      "weapon": "blade",
+      "attack": 20,
+      "armor": 4,
+      "win": true,
+      "seconds": 40,
+      "lamp": 72,
+      "max": 110,
+      "hits": 0,
+      "pet": 19,
+      "turrets": {
+        "west": 33,
+        "east": 0
+      },
+      "leaks": {
+        "west": 38,
+        "east": 0
+      },
+      "stone": 38,
+      "petLevel": 2,
+      "gold": 12,
+      "cargo": {
+        "soup": 1
+      }
+    },
+    {
+      "day": 2,
+      "ship": "砾金号",
+      "foes": 15,
+      "enemyHP": 942,
+      "secondsUsed": 7.68,
+      "goldLeft": 0,
+      "start": [
+        1.22,
+        27.25
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        1,
+        1
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 45,
+      "lamp": 53,
+      "max": 110,
+      "hits": 0,
+      "pet": 9,
+      "turrets": {
+        "west": 24,
+        "east": 37
+      },
+      "leaks": {
+        "west": 19,
+        "east": 38
+      },
+      "stone": 57,
+      "petLevel": 2,
+      "gold": 13,
+      "cargo": {
+        "ore": 1
+      }
+    },
+    {
+      "day": 3,
+      "ship": "归燕号",
+      "foes": 16,
+      "enemyHP": 1134,
+      "secondsUsed": 14.65,
+      "goldLeft": 13,
+      "start": [
+        -1.35,
+        27.39
+      ],
+      "hp": 82,
+      "harvests": 2,
+      "mill": false,
+      "posts": [
+        2,
+        1
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": false,
+      "seconds": 53,
+      "lamp": 0,
+      "max": 110,
+      "hits": 0,
+      "pet": 9,
+      "turrets": {
+        "west": 37,
+        "east": 28
+      },
+      "leaks": {
+        "west": 91,
+        "east": 19
+      },
+      "stone": 19,
+      "petLevel": 3,
+      "gold": 13,
+      "cargo": {}
+    }
+  ],
+  "basic": [
+    {
+      "day": 1,
+      "ship": "白鹭号",
+      "foes": 13,
+      "enemyHP": 610,
+      "secondsUsed": 10.32,
+      "goldLeft": 2,
+      "start": [
+        -1.11,
+        27.18
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        1,
+        0
+      ],
+      "weapon": "blade",
+      "attack": 20,
+      "armor": 4,
+      "win": true,
+      "seconds": 40,
+      "lamp": 72,
+      "max": 110,
+      "hits": 3,
+      "pet": 16,
+      "turrets": {
+        "west": 33,
+        "east": 0
+      },
+      "leaks": {
+        "west": 38,
+        "east": 0
+      },
+      "stone": 38,
+      "petLevel": 2,
+      "gold": 12,
+      "cargo": {
+        "soup": 1
+      }
+    },
+    {
+      "day": 2,
+      "ship": "砾金号",
+      "foes": 15,
+      "enemyHP": 942,
+      "secondsUsed": 7.68,
+      "goldLeft": 0,
+      "start": [
+        1.22,
+        27.25
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        1,
+        1
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": true,
+      "seconds": 45,
+      "lamp": 53,
+      "max": 110,
+      "hits": 0,
+      "pet": 9,
+      "turrets": {
+        "west": 24,
+        "east": 37
+      },
+      "leaks": {
+        "west": 19,
+        "east": 38
+      },
+      "stone": 57,
+      "petLevel": 2,
+      "gold": 13,
+      "cargo": {
+        "ore": 1
+      }
+    },
+    {
+      "day": 3,
+      "ship": "归燕号",
+      "foes": 16,
+      "enemyHP": 1134,
+      "secondsUsed": 0.78,
+      "goldLeft": 13,
+      "start": [
+        -0.54,
+        31.03
+      ],
+      "hp": 100,
+      "harvests": 0,
+      "mill": false,
+      "posts": [
+        1,
+        1
+      ],
+      "weapon": "blade",
+      "attack": 27,
+      "armor": 4,
+      "win": false,
+      "seconds": 46,
+      "lamp": 0,
+      "max": 110,
+      "hits": 0,
+      "pet": 16,
+      "turrets": {
+        "west": 35,
+        "east": 28
+      },
+      "leaks": {
+        "west": 91,
+        "east": 19
+      },
+      "stone": 76,
+      "petLevel": 3,
+      "gold": 13,
+      "cargo": {}
+    }
+  ]
+}

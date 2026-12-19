@@ -1,8 +1,9 @@
 // SU.32. Three independent stays on one island. The cause of each trip
 // changes, but the pockets, residents, landmarks and clock always agree.
 import { itemTable } from '../../src/act/items.js';
+import { portTrip, prices } from './port/book.js';
 
-export const trips = {
+export const journeys = {
   mill: { name: '风车醒来', theme: '采集 · 远行', subtitle: '停转的风车', area: '晴岚谷', color: '#ffc464',
     tease: '去西林伐木，过溪寻找蓝晶。把行李交给伙伴，或背着它翻过山。',
     intro: '营地的风车停了。找来 4 根松木和 4 块蓝晶，让风重新吹进谷里。', reward: '渡风披肩' },
@@ -13,6 +14,8 @@ export const trips = {
     tease: '从海岸带回灯芯。让伙伴守在岔口，还是召回并肩迎战？',
     intro: '去东南海岸的沉船，或往北上山找灯芯。准备好以后，回营地点亮信号灯。', reward: '守夜徽章' },
 };
+
+export const trips = { harbor:portTrip, ...journeys };
 
 const gear = (id, name, slot, mass, info, stats) => ({ id, name, kind: 'gear', slot, mass, info, ...stats });
 const food = (id, name, mass, hp, info) => ({ id, name, kind: 'consumable', stack: 99, mass, hp, info, use: [{ heal: hp }] });
@@ -36,7 +39,9 @@ export const items = itemTable([
   goods('wick', '长明灯芯', 0, '在营地燃起雾灯后，山丘两侧的夜兽会循光而来。可重复使用。', 'quest'),
   goods('seed', '风铃种', 0, '被鹿角的铃声唤醒。带回营地种下，树会留在那里。', 'quest'),
   goods('star', '星砂', .2, '散落岛上的小小星芒。在营地可做成苔铃或行商搭扣。'),
-]);
+  goods('kit', '弩机', 2.1, '到岔口装成常驻弩台。会自动射击经过的夜兽，优先拦截投石兽。'),
+  goods('fence', '木障', 1.5, '在一侧岔口铺设，减速并削弱投石，守过一夜就会损毁。'),
+].map(item=>prices[item.id]?{...item,value:prices[item.id]}:item));
 export const tools = ['blade', 'axe', 'pick'];
 export const slots = { weapon: '手持', body: '衣装', charm: '挂饰' };
 export const types = { gear: '装备', consumable: '食物', material: '材料', quest: '信物' };

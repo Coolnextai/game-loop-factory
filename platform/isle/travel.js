@@ -8,22 +8,22 @@ const routes=new WeakMap();
 // row. The shoreline can extend beyond 75 m at a few latitudes.
 const radius=86,n=radius*2+1;
 const offsets=[1,-1,n,-n,n+1,n-1,1-n,-n-1];
-let cells;
-function grid() {
-  if(cells)return cells;
-
-  cells=new Uint8Array(n*n);
+const grids=new Map();
+function grid(port=false) {
+  if(grids.has(port))return grids.get(port);
+  const cells=new Uint8Array(n*n);
+  grids.set(port,cells);
   for(let i=0;i<cells.length;i++) {
     const x=i%n-radius,z=Math.floor(i/n)-radius;
     if(!inside(x,z))continue;
     cells[i]=1;
-    nearby(x,z,o=>{if(Math.hypot(x-o.x,z-o.z)<o.r+.52)cells[i]=0;});
+    nearby(x,z,o=>{if(Math.hypot(x-o.x,z-o.z)<o.r+.52)cells[i]=0;},port);
   }
   return cells;
 }
 const point=k=>({x:k%n-radius,z:Math.floor(k/n)-radius});
 const index=p=>(Math.round(p.z)+radius)*n+Math.round(p.x)+radius;
-function closest(p) {
+function closest(p,cells) {
   let id=index(p),best=Infinity;
   for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
     const k=index(p)+i*n+j;
@@ -33,7 +33,7 @@ function closest(p) {
   }
   return id;
 }
-function clear(a,b) {
+function clear(a,b,cells) {
   const d=distance(a,b);
   if(d<.2)return true;
   for(let k=.4;k<d;k+=.58){
@@ -42,10 +42,10 @@ function clear(a,b) {
   }
   return true;
 }
-function route(a,b) {
-  grid();
-  if(clear(a,b))return [{x:b.x,z:b.z}];
-  const start=closest(a),end=closest(b),prev=new Int32Array(cells.length);
+function route(a,b,port) {
+  const cells=grid(port);
+  if(clear(a,b,cells))return [{x:b.x,z:b.z}];
+  const start=closest(a,cells),end=closest(b,cells),prev=new Int32Array(cells.length);
   let read=0,top=0;
   const queue=new Int32Array(cells.length);
   prev[start]=-1;
@@ -70,7 +70,7 @@ function route(a,b) {
   let origin=a;
   for(let i=0;i<points.length;i++){
     let to=i;
-    while(to+1<points.length&&to-i<25&&clear(origin,points[to+1]))to++;
+    while(to+1<points.length&&to-i<25&&clear(origin,points[to+1],cells))to++;
     path.push(origin=points[to]);i=to;
   }
   path.push({x:b.x,z:b.z});
@@ -92,7 +92,7 @@ function cost(a,path,bridge,penalty){
 // Estimate travel time on foot. A short detour over the rebuilt span
 // can now beat a direct crossing. Manual movement remains unrestricted.
 export function trail(a,b,bridge=false,penalty=1/.51) {
-  let best=route(a,b);
+  let best=route(a,b,a.inPort);
   if(distance(a,b)<9||(a.x-river(a.z))*(b.x-river(b.z))>=0)return best;
   let duration=cost(a,best,bridge,penalty);
   const side=Math.sign(a.x-river(a.z));
@@ -101,7 +101,7 @@ export function trail(a,b,bridge=false,penalty=1/.51) {
     const offset=side*(width(z)+1.5);
     const left={x:river(z)+offset,z},right={x:river(z)-offset,z};
     if(distance(a,left)+distance(left,right)+distance(right,b)>=duration)continue;
-    const candidate=[...route(a,left),...route(left,right),...route(right,b)];
+    const candidate=[...route(a,left,a.inPort),...route(left,right,a.inPort),...route(right,b,a.inPort)];
     const alternative=cost(a,candidate,bridge,penalty);
     if(alternative<duration){duration=alternative;best=candidate;}
   }

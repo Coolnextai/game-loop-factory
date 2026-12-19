@@ -1,9 +1,12 @@
 import { icon } from './art.js';
 import { placeTag } from '../walk/anchors.js';
-import { arms, clamp, distance, species, items, tools, levelOf, yawTo, trips, dir8 } from './catalog.js';
-import { btn, keycap, esc, round, bar, lifeline, label } from './widgets.js';
+import { outsideTown } from './port/guide.js';
+import { arms, camp, clamp, distance, items, tools, levelOf, yawTo } from './catalog.js';
+import { btn, keycap, round, bar, lifeline, label } from './widgets.js';
 import { region } from './island.js';
 import { mood, beat, moods } from './company.js';
+import { hour,portName,sideName,sides } from './port/book.js';
+import { clearSight } from './sight.js';
 
 const $=s=>document.getElementById(s);
 function put(el,text){
@@ -15,7 +18,7 @@ const quickAI=(item,i,count,on)=>btn('quick:'+item,icon(item)+keycap(i)+(count?'
   'quick '+(on?'chosen':''),items.get(item).name);
 const circle=(cls,html,action,title)=>btn(action,html,'touchButton '+cls,title);
 export function initHud(el){
-  el.innerHTML=`<div class="navCorner"><div id="objective"></div><div id="goalBtns"></div></div>
+  el.innerHTML=`<div class="navCorner"><div id="dayLine"></div><div id="objective"></div><div id="goalBtns"></div></div>
     <div class="compass"><div id="location"></div><div class="scale"><div id="ticks"></div></div></div>
     <div id="hotMenu">${badge('bag','B','panel:bag','背包 B')+badge('party','P','panel:party','伙伴 P')+
        badge('map','M','panel:map','地图 M')+badge('menu','Esc','panel:settings','菜单 Esc')}</div>
@@ -30,11 +33,11 @@ export function initHud(el){
       circle('sword',icon('attack'),'attack','按住攻击')}</div>
     <div id="hints"></div><div id="floaters"></div><div id="markers"></div>`;
   $('ticks').innerHTML=Array.from({length:25},(_,i)=>`<span>${['北','东北','东','东南','南','西南','西','西北'][(i+4)%8]}</span>`).join('');
-  $('markers').innerHTML='<div id="waypoint"></div><div id="nearby"></div><div id="beasts"></div>';
+  $('markers').innerHTML='<div id="waypoint"></div><div id="nearby"></div><div id="beasts"></div><div id="neighbors"></div>';
 }
 function health(g){
   const h=g.hero,st=g.stats, pet=g.active||g.s.pets.find(p=>p.order==='courier')||g.s.pets[0];
-  const name=h.stun?'倒下 · 正在起身':h.wet?'涉水':st.heavy?'超重':h.crouch?'潜行中':h.running?'奔跑中':'旅人';
+  const name=h.stun?'倒下 · 正在起身':h.wet?'涉水':st.heavy?'超重':h.crouch?'潜行中':h.running?'奔跑中':g.s.port?'守灯人':'旅人';
   const hero=btn('panel:bag',`<span class="avatar">${icon('hero')}</span>
     <div><header><b>${name}</b><small class="${st.heavy?'hot':''}">${icon('weight')}${st.load} / ${st.limit}</small></header>
     ${lifeline(h.hp,100,h.stamina,st.max)}</div>`,'heroHp','人物与背包');
@@ -70,7 +73,7 @@ function combat(g){
   const {hp,max,score}=w;
   return `<div class="nightStats">
     <div>${icon('wick')}<b>信号灯</b>${bar(hp,max,hp/max<.31?'over':'xp')}<b>${hp} / ${max}</b></div>
-    <small>击退 ${score.west+score.east} / ${w.total}　　西路 ${score.west}　·　东路 ${score.east}</small></div>`;
+    <small>${g.s.port?'第 '+w.wave+'/3 波　':''}击退 ${score.west+score.east} / ${w.total}<span class="laneTotals">　　西路 ${score.west}　·　东路 ${score.east}</span></small></div>`;
 }
 function tame(g){
   const w=g.tempting;if(!w)return '';
@@ -93,7 +96,7 @@ function tame(g){
 function compass(g,v) {
   const yaw=Math.atan2(Math.sin(v.yaw),Math.cos(v.yaw));
   $('ticks').style.transform=`translate(-50%,-50%) translateX(${-yaw*4/Math.PI*72}px)`;
-  put($('location'),`${icon(g.s.night?'moon':'sun')} ${region(g.hero,!!g.s.built.bridge)}`);
+  put($('location'),`${icon(g.s.night?'moon':'sun')} ${g.s.port&&distance(g.hero,{x:0,z:29})<16?portName:region(g.hero,!!g.s.built.bridge)}`);
 }
 
 function waypoint(g,v){
@@ -133,19 +136,19 @@ function nearby(g,v){
 
 function threats(g,v) {
   const w=g.s.night,el=$('beasts');
-  if(!w){if(el.childElementCount)el.replaceChildren();return;}
-  const alive=w.foes.filter(f=>f.hp>0);
+  const alive=g.foes.filter(f=>f.hp>0&&(w||distance(f,g.hero)<17));
   const avoid=['objective','hotMenu','crew','belt','interact','combat','toast'].map(id=>$(id))
     .filter(el=>el&&!el.hidden&&el.offsetWidth).map(el=>el.getBoundingClientRect());
+  if(g.s.port&&w)for(const btn of $('neighbors').children)if(!btn.hidden)avoid.push(btn.getBoundingClientRect());
   const bounds={w:innerWidth,h:innerHeight};
   while(el.childElementCount>alive.length)el.lastChild.remove();
   alive.forEach((f,i)=>{
-    const point=v.project(f,f.big?2.64:1.98),front=point.visible;
+    const point=v.project(f,f.big||f.siege?2.64:1.98),front=point.visible;
     let mark=el.children[i];
     if(!mark){mark=document.createElement('div');el.append(mark);}
     const side=Math.sin(yawTo(g.hero,f)-v.yaw)>0;
     mark.className=front?'threat':'offscreen';
-    const urgent=f.windup>0||f.big;
+    const urgent=f.windup>0||f.big||f.siege||!w;
     const d=distance(f,g.hero);
     if(front&&!urgent&&f.hp===f.max&&d>9){mark.hidden=true;return;}
     const loc=front&&placeTag({...point,z:0},63,urgent?25:8,bounds,avoid);
@@ -154,10 +157,66 @@ function threats(g,v) {
     if(loc)avoid.push(loc);
     mark.style.left=(front?loc.left+31:side?innerWidth-32:32)+'px';
     mark.style.top=(front?loc.bottom:innerHeight*(.32+i*.048))+'px';
-    put(mark,front?(f.windup?'扑击！':f.big?'大夜兽':'')+bar(f.hp,f.max,'over'):(side?'►':'◄'));
+    const name=f.siege?(f.windup?'投石！':'投石兽'):f.windup?'扑击！':f.big?'大夜兽':!w?'雾狼':'';
+    put(mark,front?name+bar(f.hp,f.max,'over'):(f.siege?sideName[f.side]+'投石':'')+(side?'►':'◄'));
   });
 }
 
+function dayLine(g){
+  const {days,port,wallet,nights,night}=g.s;
+  if(!port||night||g.tempting)return '';
+  return btn('panel:map',`<span>第 ${days} 天</span><b>${icon('clock')}${hour(port)} 夜袭</b>${icon('coin')}${wallet.gold} 金`,
+    'tideTime'+(port.remaining<60?' urgent':''),'距离夜袭 '+hour(port)+'，已接 '+nights+' 艘，查看地图');
+}
+// Use the actual 3D position. Hide names at the edge, behind roofs, while
+// an actor is the navigation target or while labels would obscure a control.
+function residents(g,v){
+  const el=$('neighbors');
+  if(g.s.port&&g.s.night){
+    const w=g.s.night;
+    if(!el.querySelector('.postFlag')){
+      el.innerHTML=sides.map(id=>'<div>'+btn('go:'+id,'','postFlag','赶去'+arms[id].name)+'</div>').join('');
+    }
+    sides.forEach((id,i)=>{
+      const node=el.children[i],level=g.s.bolts[id];
+      const pt=v.project(arms[id],-.47);
+      const danger=w.foes.some(f=>f.side===id&&f.hp&&f.siege);
+      const line=sideName[id]+'口 '+(level?level+'级弩':g.s.pets.some(a=>a.order===id)?'驻守':'空岗');
+      node.hidden=pt.y<Math.min(125,innerHeight*.28)||pt.y>innerHeight*.73||!pt.visible;
+      if(node.hidden)return;
+      node.style.left=clamp(pt.x,44,innerWidth-44)+'px';
+      node.style.top=pt.y+25+'px';
+      node.firstElementChild.classList.toggle('danger',danger);
+      node.firstElementChild.textContent=line;
+    });
+    return;
+  }
+  if(el.querySelector('.postFlag'))el.replaceChildren();
+  if(!g.s.port||g.tempting){
+    if(el.childElementCount)el.replaceChildren();
+    return;
+  }
+  const h=g.hero,focus=g.current().select?.id;
+  const avoid=['objective','dayLine','goalBtns','waypoint','nearby','hotMenu','crew','belt','interact','toast']
+    .map(id=>$(id)).filter(e=>e&&!e.hidden&&e.offsetWidth).map(e=>e.getBoundingClientRect());
+  const names=g.world.filter(o=>['resident','forge','vault','post','camp'].includes(o.kind));
+  const goal=g.target;
+  let i=0;
+  for(const o of names.sort((a,b)=>distance(a,h)-distance(b,h))){
+    const d=distance(o,h);
+    if(d>20||o.id===focus||o.id===goal?.id||o.id==='lockerEast'||!clearSight(g,o,v.yaw))continue;
+    const pt=v.project(o,o.kind==='camp'?3.86:o.kind==='post'?3.51:o.kind==='resident'?2.26:1.71);
+    if(!pt.visible||pt.y<74||pt.y>innerHeight*.79||pt.x<48||pt.x>innerWidth-48)continue;
+    const loc=placeTag({...pt,z:0},88,23,{w:innerWidth,h:innerHeight},avoid);
+    if(!loc||Math.hypot(loc.left+44-pt.x,loc.bottom-pt.y)>22)continue;
+    let mark=el.children[i++];
+    if(!mark){mark=document.createElement('div');el.append(mark);}
+    mark.style.left=loc.left+44+'px';mark.style.top=loc.bottom+'px';avoid.push(loc);
+    put(mark,btn('go:'+o.id,o.role?o.role+' · '+o.name:o.name,'placeTag'));
+    if(i>=(innerWidth<660?3:6))break;
+  }
+  while(el.childElementCount>i)el.lastChild.remove();
+}
 const popups=[];
 function floaters(v,events,dt) {
   for(const e of events){
@@ -186,6 +245,7 @@ export function paintHud(g,v,u,dt,events) {
   if(g.menu)return;
   const night=g.s.night;
   el.classList.toggle('night',!!night);
+  el.classList.toggle('inPort',!!g.s.port);
   el.classList.toggle('taming',!!g.tempting);
   el.classList.toggle('bonding',!!g.bonding);
   el.classList.toggle('running',!!u.sprint);
@@ -193,11 +253,15 @@ export function paintHud(g,v,u,dt,events) {
   $('edge').classList.toggle('damage',g.hero.flash>.07);
   if(!u.nextHud||u.nextHud<g.s.time||u.nextHud-g.s.time>.2||events.length){
     u.nextHud=g.s.time+.073;
+    put($('dayLine'),dayLine(g));
     put($('objective'),objective(g));
     const can=g.target&&distance(g.hero,g.target)>(g.target.state?11.8:3.6);
-    const tip=night?'在灯前拦截 · 按住 '+keycap('J')+' 或攻击':g.destination?'手动移动会停止前往':defaultHints;
+    const recall=g.s.port&&!g.tempting&&(night?distance(g.hero,camp)>12:g.s.port.remaining<=60&&outsideTown(g.hero))&&g.destination?.id!=='camp';
+    const danger=g.s.port&&!night&&g.foes.some(f=>f.alert&&f.hp);
+    const tip=night?(g.s.port?'守住两路 · 按住 ':'在灯前拦截 · 按住 ')+keycap('J')+' 或攻击':
+      danger?keycap('J')+' 攻击　'+keycap('R')+' 翻滚　冲出领地可脱身':g.destination?'手动移动会停止前往':defaultHints;
     put($('hints'),g.tempting?'':tip);
-    put($('goalBtns'),night||g.tempting||!can?'':btn(g.destination?'stop':'walk',
+    put($('goalBtns'),recall?btn('go:camp',icon('wick')+'赶回港口','goBtn returnPort'):night||g.tempting||!can?'':btn(g.destination?'stop':'walk',
       (g.destination?icon('pause')+'停下':icon('walk')+'前往 '+label(g.target))+keycap('G'),'goBtn'));
     put($('crew'),health(g));put($('belt'),belt(g));put($('interact'),options(g));
     put($('combat'),combat(g));put($('tame'),tame(g));
@@ -208,5 +272,5 @@ export function paintHud(g,v,u,dt,events) {
     if(needle)needle.style.left=beat(g.bonding).value*100+'%';
   }
   if(!night)compass(g,v);
-  waypoint(g,v);nearby(g,v);threats(g,v);floaters(v,events,dt);
+  waypoint(g,v);nearby(g,v);residents(g,v);threats(g,v);floaters(v,events,dt);
 }

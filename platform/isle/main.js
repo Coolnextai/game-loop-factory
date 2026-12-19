@@ -29,7 +29,7 @@ function start(){
     hud.hidden=!!shown;
     document.body.dataset.page=shown?.type||'play';
     document.body.dataset.trip=io.g.id;
-    document.title='风栖岛 · '+(shown?.type==='home'?'选择旅程':trips[io.g.s.activeTrip].name);
+    document.title='风栖岛 · '+(shown?.type==='home'?'灯港守夜':trips[io.g.s.activeTrip].name);
     notice.hidden=io.local||shown?.type==='home';
     notice.textContent='浏览器阻止了存档，关闭后进度会丢失';
     shouldDraw=true;
@@ -39,6 +39,11 @@ function start(){
     io.action(action);
     if(previous||io.g.menu){
       if(previous!==io.g.menu||!action.startsWith('full'))refresh(previous===io.g.menu);
+      if(/^make:/.test(action)&&io.g.s.port)menu.querySelector('.recipe')?.scrollTo(0,0);
+      if(io.g.menu?.type==='bag'){
+        if(/^filter:|^sort$/.test(action))menu.querySelector('.itemGrid')?.scrollTo(0,0);
+        if(/^(filter|select|wear|off):/.test(action))menu.querySelector('.detail')?.scrollTo(0,0);
+      }
       if(/^(resource|mark|trace|selectGoal)/.test(action))menu.querySelector('.mapPanel')?.scrollTo(0,0);
       band.tap();
     }
@@ -66,7 +71,7 @@ function start(){
     requestAnimationFrame(frame);
     if(document.hidden)return;
     const g=io.g;
-    const animated=preview||['home','end'].includes(g.menu?.type);
+    const animated=preview||['home','end','brief'].includes(g.menu?.type);
     if(g.menu&&!shouldDraw&&timestamp-last<(animated?32:120))return;
     const dt=last?Math.min((timestamp-last)/1000,.124):1/60;
     last=timestamp;clock+=dt;

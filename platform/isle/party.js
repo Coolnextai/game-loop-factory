@@ -34,7 +34,7 @@ export function partyScreen(g,u){
   const arrange=`<section class="orders slab"><div class="subhead"><h3>安排</h3><small>同行 1 位</small></div>
     <div class="profile">${line('攻击',d.damage)}${line('间隔',d.interval+' 秒')}${line('移速',d.speed)}${line('分担',d.load+' 斤')}</div>
     <div class="taskCount">${line('今日照料',[p.fed?'喂过食':'可喂食',p.cared?'摸过头':'可摸头'].join(' · '))}
-      ${p.id==='pup'?line('已送达',p.runs+' 趟'):''}${line('本夜命中',p.hits+' 次')}
+      ${p.id==='pup'?line('已送达',p.runs+' 趟'):''}${line(g.s.port&&!g.s.night?'白天命中':'本夜命中',p.hits+' 次')}
       <small>随行采集、照料和守灯都能积累经验。</small>
     </div>
     <div class="actions">${p.down?'休养还剩 '+Math.ceil(p.down)+' 秒':p.order==='courier'?'<p>正在运送 '+Object.entries(p.carried).map(([id,n])=>items.get(id).name+' × '+n).join('、')+'，送达后会回来。</p>':

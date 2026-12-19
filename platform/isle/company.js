@@ -1,6 +1,7 @@
 import { species, items, camp, arms, clamp, distance, yawTo, levelOf } from './catalog.js';
-import { habitats, objects, inside } from './island.js';
+import { habitats, inside } from './island.js';
 import { walkTo } from './travel.js';
+import { lanes } from './port/waves.js';
 
 export const orders = { follow:'跟随', home:'营地休息', stay:'原地等候', courier:'运送中', west:'驻守西岔口', east:'驻守东岔口' };
 export const moods = { roam:'觅食', flee:'受惊', watch:'在观察你', bait:'闻到了香味', calm:'愿意亲近', bond:'正在靠近' };
@@ -54,7 +55,7 @@ export function order(g,id,action) {
   }else if(action==='home'){
     p.order='home';
   }else if(action==='follow'||arms[action]){
-    if(arms[action]&&g.s.bolts[action])return g.say('这处岗哨已经有弩台。');
+    if(!g.s.port&&arms[action]&&g.s.bolts[action])return g.say('这处岗哨已经有弩台。');
     const occupant=g.s.pets.find(other=>other!==p && other.order===action);
     if(occupant&&arms[action])return g.say(species[occupant.id].name+'已经在这里驻守。');
     if(action==='follow'){
@@ -82,7 +83,7 @@ export function companyStep(g,dt) {
       p.runs++;earn(g,p,3);
       g.record('小岚送达营地 · 材料已入库');
     }
-    let goal=arms[p.order],stop=.3;
+    let goal=(g.s.port?lanes:arms)[p.order],stop=.3;
     if(p.order==='stay')goal=p.wait;
     if(p.order==='courier')goal=camp;
     if(p.order==='home'){
@@ -97,7 +98,7 @@ export function companyStep(g,dt) {
       if(!h.speed&&distance(p,h)<2.45&&distance(p,h)>.85){goal=p;}
     }
     if(p.joy>.45 && !g.s.night){p.speed=0;continue;}
-    if(g.s.night&&g.guard(p,goal,dt))continue;
+    if((g.s.night||g.s.port&&p.order==='follow')&&g.guard(p,goal,dt))continue;
     const speed=base.speed+(distance(p,h)>12&&p.order==='follow'?1.15:0);
     walkTo(p,goal,speed,dt,g.s.built.bridge,stop);
     if(!p.speed&&distance(p,h)<4.5)p.yaw=yawTo(p,h);
@@ -150,6 +151,7 @@ export function touchWild(g,w) {
   }
   if(++w.beats<2){w.phase=0;g.fx('love',w,'再一次');return true;}
   const friend=newPet(w.id,w,'stay');
+  if(g.s.port)friend.inPort=g.s.port.supply;
   friend.wait={x:w.x,z:w.z};friend.joy=1.2;
   g.s.wild.splice(g.s.wild.indexOf(w),1);g.s.pets.push(friend);
   g.hero.crouch=false; g.pin=null;g.destination=null;

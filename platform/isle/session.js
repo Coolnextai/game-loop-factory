@@ -1,7 +1,9 @@
 import { Expedition, saveKey } from './expedition.js';
-import { trips, items, species } from './catalog.js';
+import { trips, journeys, items } from './catalog.js';
 import { findPlace } from './island.js';
-import { label } from './widgets.js';
+import { trade,deliver,placeDefence,chooseStart } from './port/town.js';
+import { place } from './port/guide.js';
+import { voyage } from './port/book.js';
 
 export function session(view,band) {
   const memory=new Map(), prefs='glf:isle:prefs';
@@ -44,16 +46,16 @@ export function session(view,band) {
     const valid=Object.hasOwn(trips,id);
     const bad=valid&&!fresh&&check(id)==='bad';
     playing=valid&&!bad;
-    game=playing?new Expedition(id,fresh?null:read(saveKey(id))):new Expedition('mill');
+    game=playing?new Expedition(id,fresh?null:read(saveKey(id))):new Expedition('harbor');
     ui={item:null,recipe:null,mark:null,filter:'all',pet:null,sprint:false};
     view.reset(game);address(playing?id:'');
     if(!playing){
-      Object.assign(game.hero,{yaw:.56});
+      Object.assign(game.hero,{yaw:.56,x:0,z:21});
       Object.assign(game.s.pets[0],{x:-1.42,z:20.34,yaw:.49});
       game.open('home');
       if(bad)notify('这趟进度暂时无法读取，已保留原始存档。可以选择其他旅程。');
     }else{
-      if(!game.s.time&&innerWidth>=660)game.say(trips[id].intro);
+      if(!game.s.time&&!game.menu&&innerWidth>=660)game.say(trips[id].intro);
       else if(game.s.time&&!game.menu&&!game.s.night&&!game.tempting)game.say('回到'+trips[game.s.activeTrip].name+' · 第 '+game.s.days+' 天');
       save();
     }
@@ -85,20 +87,37 @@ export function session(view,band) {
       const p=g.world.find(o=>o.id===key);
       g.interact(key);
       if(g.menu?.type==='observe'||g.tempting)view.focus(g,p);
+      if(g.menu?.type==='vendor')ui.tradeTab='buy';
+      if(g.menu?.type==='workshop')ui.recipe=g.bag.count('kit')?'fence':'kit';
     };
     const previous=g.msg;
     ui.toast=null;
+    if(m==='brief'&&!['begin','back'].includes(act))return;
     if(m==='join'&&act!=='order')return;
-    if(m==='end'&&!['back','inspect','home','panel','continue'].includes(act))return;
+    if(m==='end'&&!['back','inspect','home','panel','continue','newday'].includes(act))return;
     if(m==='reset'||m==='quit'){
       if(!['retreat','cancel','back','erase'].includes(act))return;
     }
     switch(act){
+      case 'begin':{
+        if(!chooseStart(g,id))return;
+        if(id!=='free')go(g.task().target);
+        else say('靠近镇民和设施可互动 · 地图上能查看镇里各处');
+        break;
+      }
+      case 'newday':{
+        if(m!=='end'||!s.port)return;
+        g.close();view.reset(g);view.yaw=0;view.pitch=.315;view.focus(g,null);
+        ui.sprint=false;ui.recipe=null;ui.mark=null;
+        const ship=voyage(s.last.n);
+        say('第 '+s.days+' 天 · '+ship.name+(s.last.held?'已到港，随船货物已入库':'在外海等待，今晚再接'));
+        break;
+      }
       case 'play':case 'erase':play(id,act==='erase');return;
       case 'reset':case 'quit':ui.from=m;open(act,id);break;
       case 'retreat':g.retreat();break;
       case 'continue':{
-        if(m!=='end'||!Object.hasOwn(trips,id))return;
+        if(m!=='end'||s.port||!Object.hasOwn(journeys,id))return;
         const watch=g.menu.id==='watch';
         g.close();g.stop();ui.recipe=null;ui.mark=null;
         s.activeTrip=id;band.theme(id);
@@ -110,6 +129,7 @@ export function session(view,band) {
       }
       case 'cancel':case 'back':
         if(m==='home')return;
+        if(m==='end'&&s.port)return action('newday');
         if(m==='quit'||m==='reset'){
           if(ui.from)open(ui.from);else g.close();
         }else if(m!=='end'&&s.next?.type==='end')open('end',s.next.id);
@@ -156,6 +176,23 @@ export function session(view,band) {
         break;
       }
       case 'warehouse':open('warehouse');break;
+      case 'depositAll':{
+        if(!g.canStore)break;
+        let n=0;
+        for(const r of [...s.bag])if(items.get(r.item).kind==='material'&&!['fence','kit'].includes(r.item)){
+          const amount=r.n;
+          if(g.transfer(r.item,false,true))n+=amount;
+        }
+        say(n?'原料已入库 · 共 '+n+' 份，弩机和木障留在身上':'没有需要寄存的原料');
+        break;
+      }
+      case 'shelf':ui.tradeTab=id;break;
+      case 'buy':case 'sell':if(m==='vendor')trade(g,act,id);break;
+      case 'deliver':if(m==='cook')deliver(g);break;
+      case 'mine':
+        if(s.port){s.port.plan='mine';go(g.nearest('ore',place('cape'))||place('crag'));}
+        break;
+      case 'fence':case 'moveTower':if(m==='post')placeDefence(g,id,act==='fence'?'fence':'move');break;
       case 'store':case 'deposit':case 'take':case 'withdraw':
         g.transfer(id,act==='take'||act==='withdraw',act==='store'||act==='withdraw');break;
       case 'pet':ui.pet=id;open('party');break;
@@ -180,12 +217,13 @@ export function session(view,band) {
       case 'stop':case 'clear':g.stop();say('已停止前往');break;
       case 'mark':ui.mark=id;break;
       case 'trace':
+        if(s.port||!Object.hasOwn(journeys,id))return;
         s.activeTrip=id;band.theme(id);ui.recipe=null;g.stop();ui.mark=g.task().target?.id;
         g.dirty=true;break;
       case 'selectGoal':ui.mark=g.task().target?.id;break;
       case 'resource':{
         const choice=nearest(id);
-        if(choice)ui.mark=choice.id;else say('暂时没有，回营地休息后再来。');
+        if(choice)ui.mark=choice.id;else say(s.port?'资源用尽，天亮再来。':'暂时没有，回营地休息后再来。');
         break;
       }
       case 'sighting': {
@@ -195,7 +233,7 @@ export function session(view,band) {
       }
       case 'find':{
         const goal=nearest(id);
-        if(goal)go(goal);else say('暂时没有，回营地休息后再来。');
+        if(goal)go(goal);else say(s.port?'资源用尽，天亮再来。':'暂时没有，回营地休息后再来。');
         break;
       }
       case 'act':takeAction(id||g.current().select?.id);break;

@@ -1,0 +1,258 @@
+{
+  "work": "风栖岛·灯港守夜",
+  "version": "4f0f86700d2f",
+  "browser": "Chromium",
+  "results": {
+    "desktop": {
+      "version": "4f0f86700d2f",
+      "width": 1280,
+      "height": 768,
+      "input": "keyboard + mouse",
+      "screens": [
+        "home",
+        "brief",
+        "vendor",
+        "forge",
+        "ready-west",
+        "built",
+        "plan",
+        "first-battle",
+        "first-dawn",
+        "equipment",
+        "town",
+        "roll",
+        "restock",
+        "ready-east",
+        "both",
+        "second-battle",
+        "second-dawn",
+        "upgrade",
+        "third-battle",
+        "third-dawn",
+        "history"
+      ],
+      "opening": true,
+      "paid": 2,
+      "first": {
+        "won": true,
+        "day": 1,
+        "seconds": 40,
+        "health": 72,
+        "max": 110,
+        "shots": {
+          "west": 33,
+          "east": 0
+        },
+        "stones": 38,
+        "orders": [
+          "follow"
+        ],
+        "ship": "docked",
+        "earned": 10
+      },
+      "dawnReloaded": true,
+      "grid": {
+        "count": 24,
+        "wick": true,
+        "min": 66,
+        "max": 66,
+        "square": true,
+        "spill": 0,
+        "seen": 8,
+        "covered": 0
+      },
+      "rolled": true,
+      "stockLeft": 2,
+      "second": {
+        "won": true,
+        "day": 2,
+        "seconds": 46,
+        "health": 91,
+        "max": 110,
+        "shots": {
+          "west": 24,
+          "east": 30
+        },
+        "stones": 19,
+        "orders": [
+          "east"
+        ],
+        "ship": "docked",
+        "earned": 13
+      },
+      "level": 2,
+      "third": {
+        "won": true,
+        "day": 3,
+        "seconds": 46,
+        "health": 91,
+        "max": 110,
+        "shots": {
+          "west": 38,
+          "east": 28
+        },
+        "stones": 19,
+        "orders": [
+          "follow"
+        ],
+        "ship": "docked",
+        "earned": 16
+      },
+      "returned": true,
+      "completed": true
+    },
+    "portrait": {
+      "version": "4f0f86700d2f",
+      "width": 390,
+      "height": 844,
+      "input": "touch",
+      "screens": [
+        "home",
+        "brief",
+        "village",
+        "ore",
+        "map",
+        "buy",
+        "sell",
+        "chest",
+        "forge",
+        "ready-west",
+        "order",
+        "fed",
+        "first-battle",
+        "first-dawn",
+        "cargo"
+      ],
+      "opening": true,
+      "grid": {
+        "count": 24,
+        "wick": true,
+        "min": 49,
+        "max": 49,
+        "square": true,
+        "spill": 0,
+        "seen": 8,
+        "covered": 0
+      },
+      "traded": true,
+      "forgedFromStorage": true,
+      "first": {
+        "won": true,
+        "day": 1,
+        "seconds": 40,
+        "health": 108,
+        "max": 146,
+        "shots": {
+          "west": 33,
+          "east": 0
+        },
+        "stones": 38,
+        "orders": [
+          "follow"
+        ],
+        "ship": "docked",
+        "earned": 10
+      },
+      "soup": 1,
+      "completed": true
+    },
+    "landscape": {
+      "version": "4f0f86700d2f",
+      "width": 844,
+      "height": 390,
+      "input": "touch",
+      "screens": [
+        "home",
+        "brief",
+        "mine",
+        "wolf",
+        "item",
+        "ready-west",
+        "tower",
+        "pilot",
+        "withdrawn"
+      ],
+      "opening": true,
+      "wild": {
+        "hero": 82,
+        "pet": 66,
+        "hunts": 0,
+        "ore": 3
+      },
+      "attacked": true,
+      "grid": {
+        "count": 24,
+        "wick": true,
+        "min": 48,
+        "max": 48,
+        "square": true,
+        "spill": 0,
+        "seen": 8,
+        "covered": 0
+      },
+      "kept": 1,
+      "completed": true
+    },
+    "small": {
+      "version": "4f0f86700d2f",
+      "width": 320,
+      "height": 568,
+      "input": "touch",
+      "screens": [
+        "brief",
+        "start",
+        "bag",
+        "wick",
+        "rotated",
+        "rotated-party",
+        "rotated-map",
+        "empty",
+        "loss-battle",
+        "loss-dawn",
+        "shortage",
+        "wide-brief"
+      ],
+      "opening": true,
+      "grid": {
+        "count": 24,
+        "wick": true,
+        "min": 38,
+        "max": 38,
+        "square": true,
+        "spill": 0,
+        "seen": 3,
+        "covered": 0
+      },
+      "rotated": {
+        "count": 24,
+        "wick": true,
+        "min": 37,
+        "max": 37,
+        "square": true,
+        "spill": 0,
+        "seen": 8,
+        "covered": 0
+      },
+      "loss": {
+        "won": false,
+        "day": 1,
+        "seconds": 24,
+        "health": 0,
+        "max": 110,
+        "shots": {
+          "west": 0,
+          "east": 0
+        },
+        "stones": 76,
+        "orders": [
+          "follow"
+        ],
+        "ship": "late",
+        "earned": 0
+      },
+      "shortage": true,
+      "restarted": true,
+      "completed": true
+    }
+  }
+}

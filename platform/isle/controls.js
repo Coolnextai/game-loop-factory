@@ -1,16 +1,36 @@
 import { mapPoint } from './atlas.js';
-import { clamp, items, tools, distance } from './catalog.js';
+import { clamp, items, distance } from './catalog.js';
 
 const actions={KeyB:'panel:bag',KeyP:'panel:party',KeyM:'panel:map',KeyQ:'call',KeyG:'walk',
   Space:'jump',KeyR:'roll',KeyF:'act',KeyC:'sneak',Tab:'cycle',Digit1:'quick:blade',Digit2:'quick:axe',Digit3:'quick:pick'};
 const motion=['KeyW','KeyS','KeyD','KeyA','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyJ','ShiftLeft','ShiftRight'];
+// A brief press can fall between frames or while the pick is returning.
+// Remember only one press, and cancel it on a roll, stun, blur or menu.
+export function attackInput(){
+  let pending=false;
+  return {
+    tap(){pending=true;},
+    clear(){pending=false;},
+    read(g,held){
+      const h=g.hero;
+      if(h.roll||h.stun){pending=false;return held;}
+      if(g.s.port&&h.busy>0&&h.pose==='gather')return false;
+      const strike=pending||held;
+      pending=false;
+      return strike;
+    },
+  };
+}
+
 export function controls(io,v,band,apply){
   const canvas=document.getElementById('world');
   const pad=document.getElementById('pad'),thumb=pad.querySelector('i');
   const keys=new Set(),attacks=new Set();
+  const strikes=attackInput();
+  const swing=e=>{strikes.tap();attacks.add(e.pointerId);};
   let drag=null,stick=null,model=null,dx=0,dy=0;
   const drop=()=>{
-    keys.clear();attacks.clear();drag=null;stick=null;model=null;
+    keys.clear();attacks.clear();strikes.clear();drag=null;stick=null;model=null;
     thumb.style.transform='none';dx=dy=0;
   };
   addEventListener('blur',drop);
@@ -20,12 +40,16 @@ export function controls(io,v,band,apply){
     const c=e.code,m=io.g.menu?.type;
     if(m){
       if(e.repeat)return;
-      if(c==='Escape'){apply('back');e.preventDefault();}
+      if(m==='brief'&&(c==='Enter'||c==='KeyF')){apply('begin:buy');e.preventDefault();}
+      else if(c==='Escape'){apply('back');e.preventDefault();}
       else if(['KeyP','KeyM','KeyB'].includes(c)&&!['home','end','join','reset','quit'].includes(m)){apply(actions[c]);e.preventDefault();}
       else if(c==='KeyE'&&m==='bag'){apply('use');e.preventDefault();}
       return;
     }
-    if(motion.includes(c)){keys.add(c);e.preventDefault();return;}
+    if(motion.includes(c)){
+      if(c==='KeyJ'&&!e.repeat)strikes.tap();
+      keys.add(c);e.preventDefault();return;
+    }
     if(c==='Escape'){
       e.preventDefault();if(!e.repeat)apply('panel:settings');return;
     }
@@ -46,12 +70,13 @@ export function controls(io,v,band,apply){
     if(e.pointerType==='touch')document.body.classList.add('touch');
     if(e.target===canvas&&!io.g.menu){
       canvas.setPointerCapture(e.pointerId);
-      if(e.button===0&&io.g.s.night&&e.pointerType!=='touch'){attacks.add(e.pointerId);return;}
+      const danger=io.g.s.port&&io.g.foes.some(f=>f.alert&&f.hp>0&&distance(f,io.g.hero)<9);
+      if(e.button===0&&(io.g.s.night||danger)&&e.pointerType!=='touch'){swing(e);return;}
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:v.yaw,b:v.pitch,moved:false,main:e.button===0};
       return;
     }
     if(e.target.closest('[data-do="attack"]')){
-      attacks.add(e.pointerId);e.target.setPointerCapture(e.pointerId);return;
+      swing(e);e.target.setPointerCapture(e.pointerId);return;
     }
     if(e.target.matches('[data-actor]')){
       e.target.setPointerCapture(e.pointerId);
@@ -92,7 +117,7 @@ export function controls(io,v,band,apply){
     const g=io.g;
     const objects=[];
     for(const o of g.trackable){
-      const height=o.order?.61:o.state?1:o.kind==='camp'?1.71:o.kind==='wood'?1.23:o.kind==='ore'?1:.52;
+      const height=o.order?.61:o.state?1:o.kind==='camp'?1.71:o.kind==='resident'?1.31:o.kind==='wood'?1.23:o.kind==='ore'?1:.52;
       const pt=v.project(o,height);
       if(!pt.visible)continue;
       const diff=Math.hypot(pt.x-e.clientX,pt.y-e.clientY);
@@ -121,15 +146,16 @@ export function controls(io,v,band,apply){
       if(p){io.ui.point=p;apply('mark:point');}
       else io.notify('这里是海面，选岛上的位置吧。');
     }else if(action&&action!=='attack')apply(action);
-    else if(e.target.id==='menu'&&io.g.menu?.type!=='home'&&!['reset','quit','end','join'].includes(io.g.menu?.type))apply('back');
+    else if(e.target.id==='menu'&&io.g.menu?.type!=='home'&&!['reset','quit','end','join','brief'].includes(io.g.menu?.type))apply('back');
   });
   if(matchMedia('(pointer: coarse)').matches)document.body.classList.add('touch');
   function input(){
     const held=(a,b)=>Number(keys.has(a)||keys.has(b));
     const x=dx+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft');
     const z=dy+held('KeyS','ArrowDown')-held('KeyW','ArrowUp'),strength=Math.hypot(x,z);
+    const attack=strikes.read(io.g,keys.has('KeyJ')||!!attacks.size);
     return {angle:strength>.138?v.yaw+Math.atan2(x,-z):null,power:Math.min(1,strength),
-      attack:keys.has('KeyJ')||!!attacks.size,sprint:!!(io.ui.sprint||held('ShiftLeft','ShiftRight'))};
+      attack,sprint:!!(io.ui.sprint||held('ShiftLeft','ShiftRight'))};
   }
   return {drop,input};
 }

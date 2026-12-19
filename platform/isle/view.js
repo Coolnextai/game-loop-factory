@@ -1,10 +1,12 @@
 import * as T from 'three';
 import { landscape } from './landscape.js';
+import { harborView } from './port/village.js';
 import { props } from './props.js';
 import { creature, ranger, solid } from './figures.js';
 import { shape, group } from '../walk/models.js';
-import { clamp, distance, yawTo, species } from './catalog.js';
+import { clamp, distance, yawTo } from './catalog.js';
 import { land, height, nearby, inside } from './island.js';
+import { berths } from './port/book.js';
 
 const {sin,cos,PI,max,min}=Math;
 const groundY=(x,z,b)=>max(-.21,height(x,z,b));
@@ -35,6 +37,7 @@ function actors(world){
     for(const j of [-1,1])shape(g,'rock',0xff4420,j*.126,.186,0,.128,.131,.131);
     shape(g,'gem',0xffea83,0,.614,0,.081,.156,.079);
   });
+  const guardRing=luminous(world,ring,0xffdc62);
   const beacon=luminous(world,ring,0x68ffcc);
   const pin=luminous(world,ring,0xffea79);
   return (g,t)=>{
@@ -64,8 +67,14 @@ function actors(world){
       if(warn.visible){warn.position.y=.127;warn.scale.setScalar(1.36+obj.windup);}
     };
     update(g.hero,'hero');
+    guardRing.visible=!!(g.s.port&&g.s.night);
+    if(guardRing.visible){
+      const {x,z}=g.hero;
+      guardRing.position.set(x,groundY(x,z,bridge)+.115,z);
+      guardRing.scale.setScalar(.776+.043*sin(t*5));
+    }
     for(const p of [...g.s.pets,...g.s.wild])update(p,p.id,p.id);
-    for(const f of g.s.night?.foes||[])update(f,f.id,'foe');
+    for(const f of g.foes)if(g.s.night||distance(f,g.hero)<40)update(f,f.id,'foe');
     for(const [id,m] of models)if(!present.has(id)){world.remove(m.holder);models.delete(id);}
     const p=g.tempting?.bait;
     bait.visible=beacon.visible=!!p;
@@ -84,17 +93,17 @@ function actors(world){
 }
 function sparks(world) {
   const list=[];
-  const colors={love:0xff637a,level:0xffde44,note:0x83ffcb,spawn:0xba58ff,bolt:0xffdb31,
+  const colors={stone:0xff6837,love:0xff637a,level:0xffde44,note:0x83ffcb,spawn:0xba58ff,bolt:0xffdb31,
     chip:0xffde75,hit:0xffae37,hurt:0xff5326,burst:0xc1a6ff,call:0x98f3ff,gear:0x70ffd6,slam:0xf44436};
   function add(e,g){
     const c=colors[e.name]||0xffed93;
     const y=groundY(e.x,e.z,g.s.built.bridge);
-    if(['call','slam','swing','bolt'].includes(e.name)){
+    if(['call','slam','swing','bolt','stone'].includes(e.name)){
       const slash=e.name==='swing';
       const mesh=luminous(world,slash?arc:e.to?shard:ring,c);
       mesh.position.set(e.x,y+(e.to?1.22:slash?.931:.179),e.z);
       mesh.rotation.set(slash?.297:0,-g.hero.yaw,0);
-      list.push({e,mesh,age:0,ttl:slash?.222:e.to?.187:.464,y});return;
+      list.push({e,mesh,age:0,ttl:slash?.222:e.name==='stone'?.78:e.to?.187:.464,y});return;
     }
     const count=e.name==='level'?38:e.name==='burst'?17:9;
     for(let i=0;i<count;i++){
@@ -118,8 +127,8 @@ function sparks(world) {
         const size=.085*(1-t);mesh.scale.set(size,size*1.86,size);
         mesh.rotation.z=t*5;
       }else if(e.to){
-        mesh.position.set(e.x+(e.to.x-e.x)*t,y+1+sin(t*PI)+(land(e.to.x,e.to.z)-y)*t,e.z+(e.to.z-e.z)*t);
-        mesh.scale.setScalar(.186);
+        mesh.position.set(e.x+(e.to.x-e.x)*t,y+1+sin(t*PI)*(e.name==='stone'?4:1)+(land(e.to.x,e.to.z)-y)*t,e.z+(e.to.z-e.z)*t);
+        mesh.scale.setScalar(e.name==='stone'?.51:.186);
       }else {
         mesh.scale.setScalar(.6+2*t);
         if(e.name==='swing')mesh.rotation.y=-g.hero.yaw+(t-.5)*1.75;
@@ -169,17 +178,18 @@ export function createView(canvas){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
   renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.enabled=true;
   const world=new T.Scene(),camera=new T.PerspectiveCamera(53,1,.075,275);
-  const light=landscape(world), show=props(world), pose=actors(world), particles=sparks(world), drawPortrait=portrait(renderer);
+  const light=landscape(world), show=props(world), town=harborView(world), pose=actors(world), particles=sparks(world), drawPortrait=portrait(renderer);
   const proj=new T.Vector3();
   const state={yaw:0,pitch:.286,zoom:5.25,spin:.42,manual:0,quality:'high',resize,draw,project,where,reset,focus};
   let active, aim=new T.Vector3(), eye=new T.Vector3(), radius, look=null;
-  let study=0, nearStudy=0, faceDistance=0;
+  let study=0, nearStudy=0, faceDistance=0, panorama=0, watch=null;
   function reset(g){
     active=g;
-    state.yaw=g.s.time>0?g.hero.yaw:({mill:-.707,trail:-.552,watch:1.745})[g.id];
+    state.yaw=g.s.time>0?g.hero.yaw:({mill:-.707,trail:-.552,watch:1.745,harbor:0})[g.id];
     if(!g.s.time)g.hero.yaw=state.yaw;
-    state.pitch=.27;state.zoom=5.26;state.manual=0;state.spin=.41;look=null;radius=null;
+    state.pitch=g.s.port?.315:.27;state.zoom=g.s.port?6.45:5.26;state.manual=0;state.spin=.41;look=null;radius=null;
     study=nearStudy=faceDistance=0;
+    watch=g.s.port&&g.s.night;panorama=watch?1:0;
     if(g.s.camera){
       const {yaw,pitch,zoom}=g.s.camera;
       if([yaw,pitch,zoom].every(Number.isFinite)){
@@ -203,6 +213,16 @@ export function createView(canvas){
   }
   function follow(g,t,dt,home) {
     const h=g.hero,bridge=g.s.built.bridge;
+    if(g.s.port&&['brief','end'].includes(g.menu?.type)){
+      const narrow=camera.aspect<.81;
+      const {z}=berths[g.s.port.supply];
+      // Show the actual waiting or moored ship, with the village above it.
+      const x=21.5;
+      camera.position.set(x+13.6+sin(t*.21)*.57,narrow?10.4:8.22,z+9.3);
+      if(narrow)camera.lookAt(x-.55,-1.21,z-.58);
+      else camera.lookAt(x+2.94,3.76,z-4.72);
+      radius=null;return;
+    }
     if(g.menu?.type==='end'){
       // Keep the outcome in the same world. Leave room for the account
       // of this trip on the right, or below the scene on a phone.
@@ -223,10 +243,18 @@ export function createView(canvas){
       camera.lookAt(.421,y+.458,21.34);radius=null;return;
     }
     const ease=1-Math.exp(-dt*6);
+    // Opening the defence widens the view along the two actual attack paths.
+    // Keep the player's heading in the wild, and on resuming a saved night.
+    const battle=g.s.port&&g.s.night;
+    if(battle&&!watch&&distance(h,{x:0,z:29})<19){
+      look=null;state.manual=0;state.yaw=0;state.pitch=.313;
+    }
+    watch=battle;
+    panorama+=((battle?1:0)-panorama)*(1-Math.exp(-dt*3.7));
     state.manual=max(0,state.manual-dt);
     const wild=g.tempting||(!g.destination&&g.selected?.state&&distance(h,g.selected)<11.8?g.selected:null);
     if(!state.manual){
-      const a=g.destination||look||(g.tempting?wild:null);
+      const a=battle?null:g.destination||look||(g.tempting?wild:null);
       if(a&&distance(h,a)>.6){
         const sideOn=(a.kind||a.order)&&!g.s.night&&distance(h,a)<5;
         const offset=sideOn?clamp((5-distance(h,a))*.243,0,.844):0;
@@ -245,15 +273,19 @@ export function createView(canvas){
       nearStudy+=((1-clamp((faceDistance-3)/6,0,1))-nearStudy)*ease;
     }
     const portrait=camera.aspect<.75;
-    const zoom=state.zoom+(g.s.night?2.58:0)+clamp((.93-camera.aspect)*3,0,1.43)+
+    const wide=clamp(1.07/camera.aspect,1,2.32);
+    const zoom=state.zoom+(g.s.night&&!g.s.port?2.58:0)+panorama*12.7*wide+clamp((.93-camera.aspect)*3,0,1.43)+
       study*(portrait?2.25+faceDistance*.241:.16*faceDistance);
     const swing=study*(.543+.56*nearStudy)*(portrait?.71:1);
-    const pitch=clamp(state.pitch+(g.s.night?.243:0)+study*.073,-.04,1.064);
+    const pitch=clamp(state.pitch+(g.s.night&&!g.s.port?.243:0)+panorama*.495+study*.073,-.04,1.064);
     const dx=sin(state.yaw-swing),dz=-cos(state.yaw-swing);
     const y=groundY(h.x,h.z,bridge)+1.114+h.air*.31+(observing?clamp((groundY(wild.x,wild.z,bridge)-groundY(h.x,h.z,bridge))*.28,-.4,.94)*study:0);
-    const shift=(portrait?.53:clamp(camera.aspect-.71,.31,.67)*.613)*(1-study);
-    const ahead=clamp(faceDistance*.374,.48,3.05)*study;
+    const shift=(portrait?.53:clamp(camera.aspect-.71,.31,.67)*.613)*(1-study)*(1-panorama);
+    const ahead=clamp(faceDistance*.374,.48,3.05)*study+panorama*(portrait?4.4:3.7);
     aim.set(h.x-shift*dz+sin(state.yaw)*ahead, radius===null?y:aim.y+(y-aim.y)*min(1,dt*14),h.z+shift*dx-cos(state.yaw)*ahead);
+    // Both fork markers should stay in frame while fighting at the lamp.
+    if(battle&&Math.abs(h.x)<7&&Math.cos(state.yaw)>.9&&h.z>21)
+      aim.x-=h.x*(1-Math.abs(h.x)/7)*panorama*.82;
     const pos=(d)=>eye.set(aim.x-dx*cos(pitch)*d,aim.y+sin(pitch)*d,aim.z-dz*cos(pitch)*d);
     let limit=zoom;
     // Spring arm shortens in front of hills, trunks and solid buildings.
@@ -262,9 +294,9 @@ export function createView(canvas){
       let clipped=land(v.x,v.z)+.28>v.y;
       nearby(v.x,v.z,p=>{
         const size=p.r+(p.kind==='rock'?.125:.31);
-        const high=({rock:1.21,ore:2.2,hull:2.2,tent:3.43,post:1})[p.kind]||11;
-        if(distance(v,p)<size&&v.y<land(p.x,p.z)+high)clipped=true;
-      });
+        const high=({rock:1.21,ore:2.2,hull:2.2,tent:3.43,post:1,forge:1.45,stall:3.15,oven:2.25,house:5.58})[p.kind]||11;
+        if(panorama<.2&&distance(v,p)<size&&v.y<land(p.x,p.z)+high)clipped=true;
+      },g.s.port?.supply);
       if(clipped){limit=max(1.51,i-.198);break;}
     }
     radius=radius===null||limit<radius?limit:radius+(limit-radius)*ease;
@@ -290,7 +322,7 @@ export function createView(canvas){
     if(preview)drawPortrait(g,preview,t,state.spin);
     follow(g,t,dt,home);
     g.viewYaw=state.yaw;
-    light(g,camera,t,dt,home);show(g,t,camera);pose(g,t);particles(g,events,dt);
+    light(g,camera,t,dt,home);show(g,t,camera);town(g,t,camera);pose(g,t);particles(g,events,dt);
     renderer.render(world,camera);
   }
   resize();return state;
