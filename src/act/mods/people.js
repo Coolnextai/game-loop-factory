@@ -232,7 +232,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     reach() { if (focus || open?.kind === 'person') return 0; const p = nearest(people, P.reach); return p ? dist(p) : Infinity; },
     /** 对准 now picks a person, not a foe (combat asks: the weapon away and someone in front). */
     focusing: (yaw) => !!focus || (unarmed() && !!pickFocus(yaw ?? hero.yaw)),
-    spot() { const p = open?.kind === 'person' ? byId.get(open.id) : nearest(people, P.reach); return p ? { at: p.at, h: 2.15 * (p.scale || 1) } : null; },
+    spot() { const p = open?.kind === 'person' ? byId.get(open.id) : nearest(people, P.reach); return p ? { at: p.at, h: 2.68 * (p.scale || 1), name: p.name } : null; },
     /** F's word for the touch button: 继续 in a talk (its last line: 买卖 with a merchant), else 买卖 by a merchant, 说话 by anyone. */
     act() {
       if (focus && !(open?.kind === 'person')) { const f = focusOut(); return f.options[f.pick]?.name || null; }

@@ -15,6 +15,7 @@
 // yes with Enter / A / the button, no with Escape / B.
 import { SLOTS } from './items.js';
 import { itemIcon, personSheet } from './loadout.js';
+import { turnInEffects } from './quests.js';
 import { describeChanges, change } from './modifiers.js';
 import { COMBAT, WEAPONS } from './combat.js';
 import { MOVE } from './controller.js';
@@ -330,8 +331,8 @@ export function questPanel(world, { title, ids }) {
     }) }],
     detail(c) {
       const d = qs.defs.get(c.quest); const st = qs.stateOf(c.quest);
-      const reward = describeEffects(d.reward, items);
-      const lines = [d.text, reward.length ? `奖励：${reward.join('，')}` : null, st === 'active' ? `进度 ${qs.progress(c.quest)}` : null, st === 'done' ? '已经交过了' : null];
+      const reward = describeEffects(turnInEffects(d), items);
+      const lines = [d.text, reward.length ? `交付后  ${reward.join('，')}` : null, st === 'active' ? `进度 ${qs.progress(c.quest)}` : null, st === 'done' ? '已经交过了' : null];
       const acts = st === 'offered' ? [{ id: 'take', label: '接' }] : st === 'ready' ? [{ id: 'turnIn', label: '交' }] : [];
       return { name: d.name, lines, actions: acts };
     },

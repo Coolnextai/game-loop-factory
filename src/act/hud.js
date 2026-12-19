@@ -302,7 +302,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       if (fHtml !== focusShown) { focusShown = fHtml; focusBox.innerHTML = fHtml; focusBox.hidden = !fHtml; }
       if (html !== talkShown) { talkShown = html; talkBox.innerHTML = html; talkBox.hidden = !html; talkBox.classList.toggle('sign', o?.kind === 'sign'); }
       const sp = !o && !fo && act && spot && project ? project([spot.at[0], spot.at[1] + spot.h, spot.at[2]]) : null;
-      const nearName = talk?.near?.name || cards?.near?.name || null;
+      const nearName = spot?.name || cards?.near?.name || null;
       const ph = act && !o && !fo ? promptHtml(act, sp ? null : nearName, d) : ''; // a focus shows its own list
       if (sp) { fchip.hidden = false; fchip.style.left = `${sp[0]}px`; fchip.style.top = `${sp[1]}px`; if (fchip.dataset.h !== ph) { fchip.dataset.h = ph; fchip.innerHTML = ph; } } else fchip.hidden = true;
       const pz = !sp && ph ? ph : '';

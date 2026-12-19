@@ -19,7 +19,7 @@
     {"id": "seal","name": "驿使铜牌","kind": "gear","slot": "charm","value": 12,"move": {"run": "+1"},"fight": {"staminaMax": "+12"},"text": "阿禾送的铜牌。下次出门就能用上。"}
   ],
   "quests": [
-    {"id": "post","name": "取回山村邮袋","text": "沿土路往北走到两盏灯之间。打开木箱，走近捡起邮袋和挂坠，再回来交给阿禾。","where": "postbox","goal": {"has": "letters","n": 1},"reward": [{"take": "letters","n": 1},{"give": "seal"},{"earn": 7}]}
+    {"id": "post","name": "取回山村邮袋","text": "沿土路往北走到两盏灯之间。打开木箱，走近捡起邮袋和挂坠，再回来交给阿禾。","where": "postbox","goal": {"has": "letters","n": 1},"reward": [{"give": "seal"},{"earn": 7}]}
   ],
   "pieces": [
     {"kind": "terrain","id": "ridge","at": [0,0,0],"size": [96,96],"cell": 1,"base": 1,"seed": 11,"noise": {"amp": 1.8,"scale": 13},"colors": {"grass": "#7cac68","path": "#d7b27c","low": "#64984e","rock": "#788886"},"features": [{"type": "plateau","at": [-33,17],"r": 14,"h": 9,"edge": 9},{"type": "plateau","at": [31,8],"r": 14,"h": 11,"edge": 13},{"type": "plateau","at": [10,40],"r": 16,"h": 8,"edge": 10},{"type": "flat","at": [0,-12],"size": [24,14],"h": 1.8,"edge": 5,"paint": "path"},{"type": "flat","at": [0,17],"size": [8,7],"h": 4.2,"edge": 4,"paint": "path"},{"type": "road","from": [0,-9],"to": [0,17],"w": 3.3,"edge": 2.8}]},

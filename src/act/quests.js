@@ -62,6 +62,18 @@ export function checkQuests(list, ctx = {}) {
 
 // the has-leaves of a goal (top level or under all): handed over when it is turned in
 const brought = (c) => (c?.has !== undefined ? [{ take: c.has, n: c.n || 1 }] : c?.all ? c.all.flatMap(brought) : []);
+// Some existing games repeat a hand-in as a take in their reward. Consume
+// each such pair once. A different ingredient or an additional fee stays.
+// Present and apply exactly the same transaction, with the hand-in first.
+export function turnInEffects(q) {
+  const payment = brought(q.goal);
+  const rest = [...(q.reward || [])];
+  for (const item of payment) {
+    const i = rest.findIndex((r) => r.take === item.take && (r.n || 1) === item.n);
+    if (i !== -1) rest.splice(i, 1);
+  }
+  return [...payment, ...rest];
+}
 // the first leaf with a number, for the progress shown ("1/3")
 const measured = (c) => (c?.count !== undefined || c?.has !== undefined ? c : c?.all ? c.all.map(measured).find(Boolean) : null);
 
@@ -113,7 +125,16 @@ export function createQuests({ list = [], world }) {
   function turnIn(id) {
     const why = whyNotTurnIn(id); if (why) return why;
     const d = defs.get(id);
-    if (!apply([...brought(d.goal), ...(d.reward || [])], { state: world.state, bag: world.bag, emit: world.emit, heal: world.heal })) return '背包满了，领不了奖励';
+    const effects = turnInEffects(d);
+    const required = new Map();
+    let gold = 0;
+    for (const e of effects) {
+      if (e.take) required.set(e.take, (required.get(e.take) || 0) + (e.n || 1));
+      gold += e.pay || 0;
+    }
+    for (const [item,n] of required) if (world.bag.count(item) < n) return `还差 ${n-world.bag.count(item)} 件${world.items.get(item)?.name || item}`;
+    if (gold > world.state.wallet.gold) return '钱不够，暂时没法交付';
+    if (!apply(effects, { state: world.state, bag: world.bag, emit: world.emit, heal: world.heal })) return '背包满了，领不了奖励';
     set(id, { state: 'done' });
     return '';
   }
