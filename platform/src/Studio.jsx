@@ -173,7 +173,7 @@ function DevPage({ p, d, chat, tab, setTab, at, blocks, state, set, showDetail }
     <div className="status">
       <button type="button" onClick={() => showDetail(['solve'])}>
         {allOk ? <Check className="okc" /> : <CircleAlert className="badc" />}
-        <span>{allOk ? '检查和求解都过' : '有没过的检查'}</span>
+        <span>{!allOk ? '有没过的检查' : p.solve?.done ? '检查和求解都过' : '基础检查通过'}</span>
         <ChevronRight />
       </button>
     </div>

@@ -10,19 +10,6 @@ import { Experience, Focus } from './Experience.jsx';
 
 const samples = FIRST_STARTERS.map(({ data, text }) => ({ base: ORIGINAL.id, name: data.title, text }));
 
-function Trial({ report }) {
-  const j = report.journey;
-  const held = !!report.nights?.length;
-  const result = held ? '一种布防方案已守过十夜' : j?.complete ? '试跑完成了收集与培养' : '只确认了通路与资源';
-  const first = j?.timeline?.find((s) => !s.asleep && s.joinedAt != null);
-  return <>
-    {j && <p>共 {j.wild} 只野生伙伴，开场地图标出 {j.markers} 只，{j.unobstructed} 只与人之间没有地形遮挡。
-      按已知位置试走，收下了 {j.caught} 种。
-      {first && <>为捉{first.name}走了约 {Math.round(first.walked)} 米，开局第 {Math.ceil(first.joinedAt)} 秒入队。</>}</p>}
-    <small>{result} · 生成和试跑用时 {(report.ms / 1000).toFixed(1)} 秒 · 调用 {report.calls} 次</small>
-  </>;
-}
-
 export function FirstGame({ games, open, first }) {
   const maps = games.filter((g) => g.starter);
   const [place, choose] = useState(maps[0]?.id);
@@ -67,7 +54,7 @@ export function FirstGame({ games, open, first }) {
     pending.current = null;
     say('');
     if (r.cancelled || job?.signal.aborted) {
-      warn(idea ? '已停止试跑，没有保存作品。' : '已停止，没有保存作品。已发出的在线请求仍可能收费。');
+      warn(idea ? '已停止生成，没有保存作品。' : '已停止，没有保存作品。已发出的在线请求仍可能收费。');
       return;
     }
     if (r.why) { warn([r.why, ...(r.cannot || [])].join('，')); return; }
@@ -78,18 +65,18 @@ export function FirstGame({ games, open, first }) {
     <div className="firstgame">
       <div className="wishbox">
         {draft ? <>
-          <h2>第一版会这样玩</h2>
-          {draft.r.report && <p className="wishbrief">你想做的游戏 · {draft.wish}</p>}
-          {draft.r.said.map((s, i) => <p key={i}>{s}</p>)}
-          {draft.r.report && <Trial report={draft.r.report} />}
-          <Experience review={draft.r.report?.experience || draft.r.project?.experience} />
-          {draft.r.partial?.map((s, i) => <p className="gap" key={i}>做了一部分 · {s}</p>)}
-          {draft.r.cannot.map((s, i) => <p className="gap" key={i}>还做不出来 · {s}</p>)}
+          <h2>第一版可以试玩了</h2>
           <label>作品名称<input value={name} maxLength={36} onChange={(e) => rename(e.target.value)} /></label>
           <div className="firstactions">
             <button type="button" className="btn" onClick={() => { show(null); warn(''); }}>改一改想法</button>
             <button type="button" className="btn primary" disabled={!name.trim()} onClick={() => save(name, draft.wish, draft.r, draft.build)}><Play />存下并开玩</button>
           </div>
+          {draft.r.report && <p className="wishbrief">你想做的游戏 · {draft.wish}</p>}
+          {draft.r.said.map((s, i) => <p key={i}>{s}</p>)}
+          {draft.r.report && <small>已检查场景和移动，玩法等你来试 · 生成用时 {(draft.r.report.ms / 1000).toFixed(1)} 秒 · 调用 {draft.r.report.calls} 次</small>}
+          <Experience review={draft.r.report?.experience || draft.r.project?.experience} />
+          {draft.r.partial?.map((s, i) => <p className="gap" key={i}>做了一部分 · {s}</p>)}
+          {draft.r.cannot.map((s, i) => <p className="gap" key={i}>还做不出来 · {s}</p>)}
         </> : <form onSubmit={(e) => { e.preventDefault(); start(); }}>
           <h2>你想做什么游戏？</h2>
           <p>选一个起点，写下你想玩的那一刻。

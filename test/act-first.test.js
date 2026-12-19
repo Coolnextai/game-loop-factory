@@ -215,7 +215,7 @@ test('a rejected trial tears down the ground, flying crowds and physics world, e
 
 test('offline sample uses a real catch, builds, skill, wallet and ten stored nights, without contacting a service', async () => {
   const before = structuredClone(FIRST_EXAMPLE);
-  const r = await makeFirst(R, { sample: true, fetchImpl: () => assert.fail() });
+  const r = await makeFirst(R, { sample: true, diagnose: true, fetchImpl: () => assert.fail() });
   assertPlayed(r);
   assert.equal(r.calls, 0); assert.equal(r.report.cost, 0);
   assert.deepEqual(FIRST_EXAMPLE, before);
@@ -224,22 +224,43 @@ test('offline sample uses a real catch, builds, skill, wallet and ten stored nig
   assert.deepEqual(r.cannot, []);
 });
 
-test('give back the faulty field, then the lost wave, with the original wish. Check an independent answer and meter only reported use', async () => {
+test('a basic draft runs one input, skips route and gameplay checks, and keeps the requested difficulty', async () => {
+  const hard = structuredClone(moon);
+  hard.guard.hp = 1; hard.startGold = 0; hard.pets.gift = 0;
+  const steps = [];
+  const r = await makeFirst(R, { text: wish, key: 'offline-test', onStep: (s) => steps.push(s),
+    fetchImpl: async () => response(hard) });
+  assert.equal(r.why, undefined);
+  assert.equal(r.calls, 1);
+  assert.equal(r.report.checks, 'basic');
+  assert.equal(r.solved, undefined);
+  assert.equal(r.game.camp.line.guard.hp, 1);
+  assert.equal(r.game.camp.start.gold, 0);
+  assert.deepEqual(r.report.nights, []);
+  assert.equal(r.journey, null);
+  assert.doesNotMatch(steps.join(''), /守夜|守住|试守|通路|收服|失手/);
+  assert.ok(r.experience.items.every((e) => e.basis !== '试跑'));
+});
+
+test('only malformed data needs repair. Optional diagnostics report a lost wave without rewriting the draft', async () => {
   const bad = structuredClone(moon); bad.guard.hp = 1; bad.startGold = 0; bad.pets.gift = 0;
   for (const p of bad.partners) p.foeHp = 800;
-  const replies = [{ ...moon, waves: [] }, bad, moon];
+  const replies = [{ ...moon, waves: [] }, bad];
   const messages = [];
-  const r = await makeFirst(R, { text: wish, key: 'offline-test', fetchImpl: async (_, req) => {
+  const r = await makeFirst(R, { diagnose: true, text: wish, key: 'offline-test', fetchImpl: async (_, req) => {
     messages.push(JSON.parse(req.body).messages);
     return response(replies.shift());
   } });
-  assertPlayed(r);
-  assert.equal(r.calls, 3); assert.equal(r.report.cost, null);
+  assert.ok(r.game && !r.why);
+  assert.equal(r.game.camp.line.guard.hp, 1);
+  assert.equal(r.report.checks, 'diagnostic');
+  assert.equal(r.calls, 2); assert.equal(r.report.cost, null);
   assert.ok(messages.every((m) => m[1].content === wish));
   assert.match(messages[1].at(-1).content, /map.waves/);
-  assert.match(messages[2].at(-1).content, /第 1 夜第 1 波/);
-  assert.deepEqual(r.rejected.map((v) => v.stage), ['格式', '守夜']);
-  assert.deepEqual(r.report.usage.map((v) => v.total_tokens), [1100, 1100, 1100]);
+  assert.equal(r.report.issue.stage, '守夜');
+  assert.match(r.report.issue.reason, /第 1 夜第 1 波/);
+  assert.deepEqual(r.rejected.map((v) => v.stage), ['格式']);
+  assert.deepEqual(r.report.usage.map((v) => v.total_tokens), [1100, 1100]);
   assert.doesNotMatch(JSON.stringify(r.report), /private|offline-test/);
   assert.deepEqual(r.cannot, moon.cannot);
   assert.deepEqual(r.partial, moon.partial);

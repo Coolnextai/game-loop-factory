@@ -16,9 +16,9 @@ const HELP = `glf — 玩法工坊（Game Loop Factory）
 主线：动作底座和玩法（src/act，docs/14、docs/20、docs/24）:
   act [--port 4500] [--level gym]         白模动作冒险：在浏览器里跑测试场（角色、镜头、和世界的交互）
   act abilities [--save]                  量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）；--save 写进 src/act/abilities.json
-  act check [--out 目录]                  定稿后跑一次完整主线（含 npm test）、能力表、打包、手机和桌面页面、姿势图
+  act check [--out 目录]                  按需跑一次完整主线（含 npm test）、能力表、打包、手机和桌面页面、姿势图
   act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
-  act first "<一句话>" [--out 文件]       从头做一关捉宠、塔防或组合，试收集或守十夜。用 --sample 代替愿望可离线试跑
+  act first "<一句话>" [--out 文件]       基础检查后返回草稿。--sample 离线示例，--diagnose 另查通路、收集或十夜
   act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏（模型改四层：数值、机制、玩法、世界），改前用求解器验证能通关；要 DEEPSEEK_API_KEY
   act config [--level harbor] [--game 文件]   这一局能配什么、是什么意思、现在是多少，写成给 AI 读的说明（聊天改游戏的模型读的就是它）；--game 读 act remake --out 写出的改过的游戏
   act feel '<JSON>'                       把手感面板"复制数值"得到的 JSON 写成默认值
@@ -86,14 +86,14 @@ async function act(args) {
     if (sub === 'first') {
       const { makeFirst } = await import('../src/act/first.js');
       const { workFile } = await import('../platform/src/works.js');
-      const r = await makeFirst(R, { text, key, sample, onStep: (s) => process.stderr.write(s + '\n') });
+      const r = await makeFirst(R, { text, key, sample, diagnose: args.diagnose === true, onStep: (s) => process.stderr.write(s + '\n') });
       if (r.game && args.out) {
         const file = workFile({ name: r.game.camp.title, id: r.game.camp.name }, r.game);
         if (file.why) throw new Error(file.why);
         await fs.writeFile(path.resolve(args.out), file.body, { flag: 'wx' });
       }
       process.stdout.write(JSON.stringify({ title: r.game?.camp.title, said: r.said, partial: r.partial, cannot: r.cannot, why: r.why, ...r.report }) + '\n');
-      process.exitCode = r.why ? 1 : 0;
+      process.exitCode = r.why || r.issue ? 1 : 0;
       return;
     }
     const { gameOf, remake, ask } = await import('../src/act/remake.js');

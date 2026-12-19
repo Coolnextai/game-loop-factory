@@ -18,8 +18,7 @@
 //                                                                 a merchant's stock of rum, a module's number)
 //   a part, from what the parts declare (parts.js, SU.18): whether the game has it, or which kind
 //                { op: 'part', id, v: true | false | option }     the hook off, the fight back on, the view
-// Then, before anything is kept, the changed game is checked (every name right, every level builds) and
-// played through by the solver (unlock.js): it must still be finishable and what was added must be reached.
+// All drafts must build. The solver can additionally check progression and reachability.
 // What is wrong goes back to the model, up to twice. Kept in the browser with its undo (edit.js's store).
 import { FOES, SAMPLE_FOES, foeKind } from './combat.js';
 import { itemTable } from './items.js';
@@ -327,14 +326,8 @@ export function apply(name, game, changes) {
   return { game: g, said, added };
 }
 
-// ------------------------------------------------------------ checked and played through before it is kept
-
-/**
- * What is wrong with the changed game, [] when it can be kept: every level builds at each hour, the items
- * and bounties are right, the solver plays it through (finishable, nothing stuck) and reaches what was added.
- * seen.solved: the solver's run (unlock.js solveGame), for whoever shows it (the studio, SU.2).
- */
-export function check(R, name, game, added = { foes: [], critters: [], waves: [] }, seen = {}) {
+// Drafts need valid components, referenced objects, links and buildable scenes.
+export function checkBuild(name, game) {
   const out = [];
   let table;
   const levels = levelsOf(name, game);
@@ -358,7 +351,18 @@ export function check(R, name, game, added = { foes: [], critters: [], waves: []
     } catch (e) { out.push(`${labelOf(name, game, id)}（${PHASE[ph]}）建不起来：${e.message}`); }
   }
   if (!out.length) out.push(...checkLinks(levels));
-  if (out.length) return out;
+  return out;
+}
+
+// Explicit progression check. Reuse the solver result for the studio's report.
+export function check(R, name, game, added = { foes: [], critters: [], waves: [] }, seen = {}) {
+  const out = checkBuild(name, game);
+  return out.length ? out : checkRoutes(R, name, game, added, seen);
+}
+
+export function checkRoutes(R, name, game, added, seen) {
+  const levels = levelsOf(name, game);
+  const out = [];
   let r;
   try { r = solveGame(R, levels, { start: name }); } catch (e) { return [`改了以后通不了关：${e.message}`]; }
   seen.solved = r;
@@ -429,7 +433,7 @@ export async function ask(key, messages, { fetchImpl = globalThis.fetch, model =
  * cannot } when it was not (the game as it was). The model's answer is applied, checked and played
  * through; what is wrong goes back to it, up to `rounds` more times. answer(messages) → the model's JSON.
  */
-export async function remake(R, name, game, text, { answer, rounds = 2, onStep = () => {}, edits, scene } = {}) {
+export async function remake(R, name, game, text, { answer, rounds = 2, onStep = () => {}, edits, scene, draft = false } = {}) {
   const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: firstPrompt(name, game, text, { edits, scene }) }];
   let last = null;
   for (let round = 0; round <= rounds; round++) {
@@ -437,15 +441,15 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
     const out = await answer(messages);
     const cannot = [].concat(out?.cannot || []).map(String).slice(0, 12);
     if (!Array.isArray(out?.changes) || !out.changes.length) return { why: cannot.length ? '这一句现在做不出来' : '模型没有给出有效改动', cannot };
-    onStep('检查改了以后还能不能通关（要十几秒）…');
-    await new Promise((res) => setTimeout(res, 60)); // the page says so before the solver holds it
+    onStep(draft ? '正在检查场景和引用…' : '检查改了以后还能不能通关（要十几秒）…');
+    if (!draft) await new Promise((res) => setTimeout(res, 60)); // the page says so before the solver holds it
     let problems;
     try {
       const changes = resolveScene(out.changes, scene);
       const a = apply(name, game, changes);
       const seen = {};
       const review = a.why ? { problems: [a.why] } : inspectEdit(name, game, a.game, text, changes, cannot);
-      problems = review.problems.length ? review.problems : check(R, name, a.game, a.added, seen);
+      problems = review.problems.length ? review.problems : draft ? checkBuild(name, a.game) : check(R, name, a.game, a.added, seen);
       if (!problems.length) return { game: a.game, titles: review.titles, said: a.said, changes, cannot, model: [].concat(out.said || []).map(String),
         experience: reviewEdit(game, a.game, edits), added: a.added, solved: seen.solved, calls: round + 1 };
     } catch (e) { problems = [`改动格式不对：${e.message}`]; }

@@ -1,7 +1,7 @@
 // A real browser, worker, game and storage. Only the remote answer is supplied locally. No paid network calls.
 // node scripts/platform-build.mjs /tmp/glf-site --serve 4600
 // node scripts/studio-check.mjs http://127.0.0.1:4600/ [directory for screenshots]
-// Add --first after the directory to exercise creating a new map through the same browser harness.
+// --smoke: first playable draft + one input. --first: detailed first-map regression.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -14,7 +14,7 @@ const { chromium, devices } = await import('playwright').catch(() =>
   createRequire(import.meta.url)(path.join(execSync('npm root -g').toString().trim(), 'playwright')));
 const url = new URL(process.argv[2] || 'http://127.0.0.1:4600/');
 if (!['localhost', '127.0.0.1'].includes(url.hostname)) throw new Error('请用本地创作台检查');
-const out = process.argv[3];
+const out = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
 if (out) await fs.mkdir(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const shots = async (p, key) => { if (out) await p.screenshot({ path: path.join(out, key + '.png') }); };
@@ -69,6 +69,28 @@ try {
       await click(btn('发送'));
     };
     try {
+      if (process.argv.includes('--smoke')) {
+        await p.goto(new URL('?start=first', url).href);
+        const sample = p.locator('.starter button').filter({ hasText: '赤岩暮钟' });
+        await sample.waitFor();
+        const start = Date.now();
+        await click(sample);
+        await ready();
+        const elapsed = Date.now() - start;
+        const frame = p.locator('iframe.game');
+        await frame.contentFrame().locator('canvas').first().waitFor({ state: 'visible' });
+        const work = await read(await slot());
+        assert.equal(work.firstReport.checks, 'basic');
+        assert.equal(work.firstReport.nights.length, 0);
+        assert.equal(work.firstReport.journey, null);
+        assert.equal(prompts.length, 0);
+        await frame.focus();
+        await p.keyboard.press('f');
+        await p.waitForFunction(() => document.querySelector('iframe.game').contentWindow.__act.world.state.crew.roster.length === 1);
+        assert.deepEqual(errors, []);
+        console.log('赤岩暮钟：场景可见，F 键生效，点选到可玩 ' + elapsed + ' ms');
+        break;
+      }
       if (process.argv.includes('--management')) {
         const { checkManagement } = await import('./experience-pagecheck.mjs');
         await checkManagement({ p, device, url, shots, click });
@@ -360,7 +382,7 @@ try {
       console.log(`${device} ok: first ${first} ms, reviewed change incl. retry ${proposal} ms, camera preview ${previewMs} ms, ${prompts.length} local answers, file ${Buffer.byteLength(text)} bytes`);
     } catch (err) {
       await shots(p, device + '-error');
-      console.error(device, 'errors', errors, 'calls', prompts.length, 'address', p.url(), 'status', (await p.locator('.talk, dialog, .drafttext').allTextContents()).join(' ').slice(-350));
+      console.error(device, 'errors', errors, 'calls', prompts.length, 'address', p.url(), 'status', (await p.locator('.talk, dialog, .drafttext').allTextContents().catch(() => [])).join(' ').slice(-350));
       throw err;
     } finally { await ctx.close(); }
   }

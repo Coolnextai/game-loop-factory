@@ -127,7 +127,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, show }) {
           {p.changes && <Metric name={p.talked?.length ? '一句话改的' : '一句话加的'} ok={so ? so.done && !so.problems?.length : null} value={so ? (so.problems?.length ? '没走到' : '走得到') : '—'} sub={`${p.changes.length} 处改动`} onClick={() => show('changes')} />}
         </div>
         <div className="foot">
-          <span>{so?.how || '先查格式，再让求解器把整局走一遍'}</span>
+          <span>{so?.how || '通关路线按需检查'}</span>
           <button type="button" className="link" onClick={() => show('solve')}>求解过程 <ChevronRight /></button>
         </div>
       </div>

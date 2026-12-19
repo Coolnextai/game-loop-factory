@@ -3,7 +3,7 @@
 //   studio-remake.js                the studio's chat, in a worker (platform/src/remake.worker.js; plan SU.2)
 //   walk/, isle/                    standalone SU.32 trials with independent saves
 //   blind.html, blind.js, blind.css  the blind test page a link opens (platform/src/blind.jsx; plan SU.3)
-//   studio/data.json                the studio's canvas: the real checks and the solver run (scripts/studio-data.mjs)
+//   studio/data.json                the studio's canvas: the solver runs only with --solve (scripts/studio-data.mjs)
 //   studio/designs.json             the design skeletons (src/act/design), for the worker to check a changed game again
 //   act/                            the whitebox runtime (glf act bundle, with three.js and Rapier) and the spec generator's words
 //   img/                            the pictures of the base and the modules (docs/img/act)
@@ -66,7 +66,7 @@ for (const page of ['index.html', 'blind.html', 'act/index.html', 'act/preview.h
 await fs.copyFile(at('src/act/specgen.js'), path.join(out, 'act/specgen.js'));
 await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });
 
-// the studio's canvas data: the solver takes a minute or two, so it is kept by what it was made from
+// Preview builds skip progression checks. Cache explicit solver runs only.
 {
   const crypto = await import('node:crypto');
   const h = crypto.createHash('sha1');
@@ -75,12 +75,13 @@ await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });
   h.update(JSON.stringify((await fs.readdir(at('docs/img/act'))).sort()));
   const cache = at(`node_modules/.cache/studio/${h.digest('hex')}.json`);
   const { studioData, forPublication, DESIGNS } = await import('./studio-data.mjs');
-  let text = await fs.readFile(cache, 'utf8').catch(() => null);
+  const solve = args.includes('--solve') && !args.includes('--fast');
+  let text = solve && await fs.readFile(cache, 'utf8').catch(() => null);
   if (!text) {
-    console.log('studio: running the checks and the solver (about two minutes)…');
-    const { projects, deck } = await studioData({ solve: !args.includes('--fast') });
+    if (solve) console.log('studio: checking routes…');
+    const { projects, deck } = await studioData({ solve });
     text = JSON.stringify({ projects, deck });
-    if (!args.includes('--fast')) { await fs.mkdir(path.dirname(cache), { recursive: true }); await fs.writeFile(cache, text); }
+    if (solve) { await fs.mkdir(path.dirname(cache), { recursive: true }); await fs.writeFile(cache, text); }
   }
   // The cache describes the games. A clean build after a commit can have the
   // exact same games as a dirty preview. Stamp both pages with this build.

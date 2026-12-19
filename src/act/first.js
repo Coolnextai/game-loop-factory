@@ -1,10 +1,11 @@
 // First playable map, single or combined. Raw suggestions never reach a save. Both
-// the studio worker and the command-line trial use the same checks and feedback.
+// the studio worker and the command line start with a playable draft.
 import { firstMap, TRIAL_NIGHTS, firstFieldWords, firstAnimalKeys, EAST_NORTH, switchFirstAxes, firstX } from './first-layout.js';
 import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
 import { PLAYS, allExperiences, playWords } from './plays.js';
 import { MOVES } from './bodies.js';
-import { ask, check } from './remake.js';
+import { ask, checkBuild, checkRoutes } from './remake.js';
+import { makeScene, run } from './sim.js';
 import { proveNights } from './hold.js';
 import { meet, collect, retryEncounter } from './first-journey.js';
 import { reviewExperience } from './experience.js';
@@ -126,7 +127,7 @@ const gaps = (out) => Array.isArray(out?.cannot) ? out.cannot.filter((s) => type
 
 // Only provider-reported counts enter the trial record. There is no inferred
 // dollar price, and a local example never opens a network connection.
-export async function makeFirst(R, { text, key, sample = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
+export async function makeFirst(R, { text, key, sample = false, diagnose = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
   if (!sample && !key) return { why: '先填调用密钥，或直接试玩现成点子。', cannot: [], calls: 0 };
   if (!sample && !text?.trim()) return { why: '请先说说你想玩的游戏。', cannot: [], calls: 0 };
   const usage = [];
@@ -141,9 +142,9 @@ export async function makeFirst(R, { text, key, sample = false, onStep, expected
   };
   const preset = sample === true ? FIRST_STARTERS[0] : FIRST_STARTERS.find((p) => p.data.title === sample);
   if (sample && !preset) return { why: '没有这个点子，请刷新后再试。', calls: 0, cannot: [] };
-  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, rounds: sample ? 0 : 2,
+  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, rounds: sample ? 0 : 2,
     answer: preset ? async () => structuredClone(preset.data) : (msgs) => ask(key, msgs, { fetchImpl: metered }) });
-  const report = { nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: sample ? 0 : r.calls, ms: r.ms, usage, cost: sample ? 0 : null };
+  const report = { checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: sample ? 0 : r.calls, ms: r.ms, usage, cost: sample ? 0 : null };
   return { ...r, calls: report.calls, report };
 }
 
@@ -171,7 +172,59 @@ function routeProblem(camp, solved, bad, coordinates) {
     + '。核对起点、目标和山脊之间的通道，保留愿望中的路程。' + bad[0];
 }
 
-export async function firstGeneration(R, text, { answer, rounds = 2, onStep = () => {}, expected = [] } = {}) {
+// A disposable scene exercises the real controller without touching a save.
+// A wall in one direction does not mean the controls are broken.
+function startDraft(R, camp) {
+  const sc = makeScene(R, camp, { combat: true });
+  try {
+    const [x, , z] = sc.ch.feet;
+    for (const move of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      run(sc, 0.15, () => ({ move }));
+      const pos = sc.ch.feet;
+      if (!pos.every(Number.isFinite)) throw new Error('开场人物位置无效');
+      if (Math.hypot(pos[0] - x, pos[2] - z) > 0.01) return;
+    }
+    throw new Error('开场人物无法移动，检查出发点和周围障碍');
+  } finally {
+    try { sc.cb.nav.dispose(); } finally { sc.phys.world.free(); }
+  }
+}
+
+// Diagnostics run only on request. A failed route never re-enters generation.
+function diagnoseDraft(R, game, added, out, onStep, expected, partial) {
+  const { camp } = game;
+  const seen = {};
+  let stage = '通路';
+  try {
+    onStep('正在检查通路…');
+    const bad = checkRoutes(R, FIRST_LEVEL, game, added, seen);
+    if (bad.length) throw new Error(routeProblem(camp, seen.solved, bad, out.coordinates));
+    stage = camp.line ? '守夜' : '收集';
+    onStep(camp.line ? '正在布防，试守第一夜…' : '正在寻找、收服并培养伙伴…');
+    const journey = camp.pets ? {} : null;
+    const nights = camp.line ? trial(R, camp, onStep, journey, out.coordinates) : [];
+    if (!camp.line) Object.assign(journey, collect(R, camp));
+    // The solver checked reachability and available resources. Missing a
+    // moving target on this one route does not warrant lowering difficulty.
+    const missed = journey?.timeline.find((s) => s.stop);
+    if (missed) partial.push(`试找${missed.name}时，${missed.stop}。${camp.line ? '守夜按实际到队的伙伴试过。' : '这次没验证到完成收集。'}`);
+    else if (journey?.complete === false) partial.push('这次的路线没能完成收集和培养，试试其他顺序或留钱学招。');
+    if (camp.pets?.tracking === 'habitat' && journey.seen === journey.wild) partial.push('开场已能看到全部野生伙伴。想保留寻找过程，可以把栖息地移远或缩短观察距离。');
+    // This diagnostic must never spend an extra model call or weaken a
+    // design to make an observational check pass.
+    let retry;
+    if (camp.pets && (camp.pets.tracking === 'habitat' || expected.includes('capture')) && camp.pieces.some((p) => p.pet && !p.resting)) {
+      onStep('正在试失手后的追赶和入队后的查看…');
+      try { retry = retryEncounter(R, camp); }
+      catch { partial.push('没有完成失手后的试跑。'); }
+    }
+    return { solved: seen.solved, nights, journey, retry };
+  } catch (e) {
+    return { solved: seen.solved, nights: [], journey: null, issue: { stage, reason: e.message.slice(0, 460) } };
+  }
+}
+
+export async function firstGeneration(R, text, { answer, diagnose = false, rounds = 2, onStep = () => {}, expected = [] } = {}) {
   const goals = allExperiences().filter((m) => expected.includes(m.id));
   if (goals.length !== new Set(expected).size) throw new Error('选定的经历中有无法识别的项目');
   const focus = goals.length ? '\n创作者特别希望保留' + goals.map((m) => m.name).join('、') + '。做不到的部分写明原因。' : '';
@@ -196,36 +249,21 @@ export async function firstGeneration(R, text, { answer, rounds = 2, onStep = ()
       const game = { camp: firstMap(out), dungeons: {} };
       candidate = game.camp;
       const added = { foes: [], waves: game.camp.line ? [FIRST_LEVEL] : [], critters: game.camp.pieces.filter((p) => p.pet).map((p) => ({ lv: FIRST_LEVEL, id: p.id })) };
-      stage = '通路'; onStep('正在确认所选玩法的通路…');
-      const seen = {}; const bad = check(R, FIRST_LEVEL, game, added, seen);
-      if (bad.length) throw new Error(routeProblem(game.camp, seen.solved, bad, out.coordinates));
-      const { camp } = game; const partial = [...(out.partial || [])];
+      stage = '启动'; onStep('正在检查场景和操作…');
+      const bad = checkBuild(FIRST_LEVEL, game);
+      if (bad.length) throw new Error(bad.slice(0, 3).join('，'));
+      const { camp } = game;
+      startDraft(R, camp);
+      const partial = [...(out.partial || [])];
       // Hills may deliberately straddle the edge. Report only those whose
       // entire footprint misses the ground. Keep the author's layout intact.
       const outside = out.terrain.hills.flatMap(({ at, size }, k) =>
         at.some((v, i) => 2 * Math.abs(v) >= out.terrain.size[i] + size[i]) ? [k + 1] : []);
       if (outside.length) partial.push(`第 ${outside.join('、')} 处高地完全在地图外，场上看不到。可以扩大地面或重新安排地形。`);
-      stage = camp.line ? '守夜' : '收集';
-      onStep(camp.line ? '正在布防，试守第一夜…' : '正在寻找、收服并培养伙伴…');
-      const journey = camp.pets ? {} : null;
-      const nights = camp.line ? trial(R, camp, onStep, journey, out.coordinates) : [];
-      if (!camp.line) Object.assign(journey, collect(R, camp));
-      // The solver checked reachability and available resources. Missing a
-      // moving target on this one route does not warrant lowering difficulty.
-      const missed = journey?.timeline.find((s) => s.stop);
-      if (missed) partial.push(`试找${missed.name}时，${missed.stop}。${camp.line ? '守夜按实际到队的伙伴试过。' : '这次没验证到完成收集。'}`);
-      else if (journey?.complete === false) partial.push('这次的路线没能完成收集和培养，试试其他顺序或留钱学招。');
-      if (camp.pets?.tracking === 'habitat' && journey.seen === journey.wild) partial.push('开场已能看到全部野生伙伴。想保留寻找过程，可以把栖息地移远或缩短观察距离。');
-      // This diagnostic must never spend an extra model call or weaken a
-      // design to make an observational check pass.
-      let retry;
-      if (camp.pets && (camp.pets.tracking === 'habitat' || expected.includes('capture')) && camp.pieces.some((p) => p.pet && !p.resting)) {
-        onStep('正在试失手后的追赶和入队后的查看…');
-        try { retry = retryEncounter(R, camp); }
-        catch { partial.push('没有完成失手后的试跑。'); }
-      }
-      const experience = reviewExperience(camp, { journey, nights, retry }, { expected, before });
-      return { game, solved: seen.solved, added, said: firstSummary(camp), partial, cannot, nights, journey, experience, ...report() };
+      const evidence = diagnose ? diagnoseDraft(R, game, added, out, onStep, expected, partial) : { nights: [], journey: null };
+      const experience = reviewExperience(camp, evidence, { expected, before });
+      return { game, added, said: firstSummary(camp), partial, cannot, checks: diagnose ? 'diagnostic' : 'basic',
+        nights: evidence.nights, journey: evidence.journey, solved: evidence.solved, issue: evidence.issue, experience, ...report() };
     } catch (e) {
       const reason = e.message.slice(0, 460);
       rejected.push({ stage, reason });

@@ -32,7 +32,7 @@ function tryIt(camp, fn, meta) {
   try { return fn(sc, mod('pets'), mod); }
   finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
 }
-const generate = (data) => firstGeneration(R, '按给定创作意图试一局', { answer: async () => data, rounds: 0 });
+const generate = (data) => firstGeneration(R, '按给定创作意图试一局', { answer: async () => data, rounds: 0, diagnose: true });
 
 test('a neutral field start near the north edge looks inland, without aiming at wild partners or changing the save', () => {
   const raw = sample(2);
@@ -171,11 +171,12 @@ test('a disconnected spawn reports the common origin, guard, terrain and habitat
   const saved = structuredClone(raw);
   const r = await generate(raw);
   assert.deepEqual(raw, saved);
-  assert.equal(r.rejected[0].stage, '通路');
-  assert.match(r.why, /spawn \[-27\.8,-22\].*坡度.*guard\.at.*partners\[0\]\.at.*partners\[2\]\.at/);
-  assert.ok(r.why.includes('[' + raw.guard.at + ']'));
+  assert.equal(r.issue.stage, '通路');
+  assert.ok(r.game && !r.why);
+  assert.match(r.issue.reason, /spawn \[-27\.8,-22\].*坡度.*guard\.at.*partners\[0\]\.at.*partners\[2\]\.at/);
+  assert.ok(r.issue.reason.includes('[' + raw.guard.at + ']'));
   const compass = await generate(switchFirstAxes(raw));
-  assert.match(compass.why, /spawn \[27\.8,-22\].*guard\.at \[-10,-9\].*partners\[0\]\.at 电栗 \[-6,-3\]/);
+  assert.match(compass.issue.reason, /spawn \[27\.8,-22\].*guard\.at \[-10,-9\].*partners\[0\]\.at 电栗 \[-6,-3\]/);
 });
 
 test('a blocked wave reports distinct unfinished road segments in the coordinates used by its author', async () => {
@@ -188,9 +189,10 @@ test('a blocked wave reports distinct unfinished road segments in the coordinate
   raw.posts = [{ name: '左路', at: [-10, 2] }, { name: '灯口', at: [2, 2] },
     { name: '右路', at: [12, 2] }, { name: '南坡', at: [2, -16] }];
   const r = await generate(raw);
-  assert.equal(r.rejected[0].stage, '守夜');
-  assert.match(r.why, /第 1 夜第 1 波没走完.*燕尾弯 第 2 个路点.*高 7 米.*要去 \[-18,2\].*高 0 米/);
-  assert.match(r.why, /燕尾弯 第 1 个路点.*要去 \[-27,2\].*高 7 米/);
+  assert.equal(r.issue.stage, '守夜');
+  assert.ok(r.game && !r.why);
+  assert.match(r.issue.reason, /第 1 夜第 1 波没走完.*燕尾弯 第 2 个路点.*高 7 米.*要去 \[-18,2\].*高 0 米/);
+  assert.match(r.issue.reason, /燕尾弯 第 1 个路点.*要去 \[-27,2\].*高 7 米/);
 });
 
 test('the first report flags a hill completely off the map but keeps a partial ridge and the real travel facts', async () => {
@@ -224,7 +226,7 @@ test('a live bearing stays readable across sector boundaries, including north, a
   assert.equal(read(0, '近处'), '北边');
 });
 const preset = async (n) => {
-  const r = await makeFirst(R, { sample: sample(n).title, fetchImpl: () => assert.fail('a local example made a network call') });
+  const r = await makeFirst(R, { sample: sample(n).title, diagnose: true, fetchImpl: () => assert.fail('a local example made a network call') });
   assert.equal(r.why, undefined, r.why);
   assert.ok(r.solved.done);
   assert.equal(r.calls, 0);

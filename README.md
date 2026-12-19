@@ -37,7 +37,7 @@
 
 **试两种开局。** 在[从头做一关](https://coolnextai.github.io/game-loop-factory/?start=first)点「晚霞练习场」，按 F 或点「捉住」，看电栗的等级和技能，选跟随、攻击、培养或学跳电。再试「风脊寻踪」，打开「伙伴」看栖息地，在山脊间找会跑的伙伴，打晕后趁它醒来前靠近捉住。只想守城就选「燕尾关」。
 
-**试试新关。** 打开[从头做一关](https://coolnextai.github.io/game-loop-factory/?start=first)，点「赤岩暮钟」。按 F 或点「捉住」带走电栗，点「伙伴」花 30 金学跳电。切到俯视，在红石哨派它驻守，钟前和分水岭各放一座流火铳。开战看看第一群甲虫聚在弯道上的时候会发生什么。点子用预先写好的数据，实际走新地图的检查和十夜试跑。详见[生成范围和验证](docs/18-玩法工坊.md#34-从头做一关su22a)。
+**试试新关。** 打开[从头做一关](https://coolnextai.github.io/game-loop-factory/?start=first)，点「赤岩暮钟」。按 F 或点「捉住」带走电栗，点「伙伴」花 30 金学跳电。切到俯视，在红石哨派它驻守，钟前和分水岭各放一座流火铳。开战看看第一群甲虫聚在弯道上的时候会发生什么。点子用预先写好的数据，经过基础检查就能玩。通关、捉宠和十夜模拟按需执行。详见[生成范围和验证](docs/18-玩法工坊.md#34-从头做一关su22a)。
 
 手机上默认展开「试玩」，切到「部件」或「说一句改它」时原来那局还在。游戏上方可以单独试某一夜，切回「继续进度」就回到自己的存档。用「点位置」标记画面，或选「上次失守」把那一波带入下一句话。详见[第一版与试玩现场](docs/18-玩法工坊.md#33-从一个想法到试玩现场su26)。
 
@@ -86,7 +86,7 @@ node scripts/platform-build.mjs site --serve   # 打开 http://127.0.0.1:4600
 git clone https://github.com/Coolnextai/game-loop-factory.git && cd game-loop-factory
 npm install
 node bin/glf.js act           # 打开 http://127.0.0.1:4500 ，不需要 key
-node bin/glf.js act check     # 底座定稿跑一次，已含 npm test、能力表、打包、页面检查和姿势图
+node bin/glf.js act check     # 按需完整回归，已含 npm test、能力表、打包、页面检查和姿势图
 ```
 
 - **键盘鼠标**：WASD 走，空格跳，Shift 冲刺，C 蹲，J 或左键攻击，K 或右键格挡，L 翻滚，Q 锁定，按住 X 瞄准钩索，F 说话或选卡，R 回到开头，H 看全部按键。手柄和手机触屏也能玩。
@@ -97,7 +97,7 @@ node bin/glf.js act check     # 底座定稿跑一次，已含 npm test、能力
 - 用 `node scripts/play-audit.mjs` 重放一次探索、收服和驻守。也可以在后面加导出的 `.glf.json` 文件，查看这个游戏的开场、展台和创作能力。[怎样解读这些观察](docs/29-范本拆解.md)。
 - **接手先看** [CLAUDE.md](CLAUDE.md)（方法、检查表、规矩），它会带你去 [docs/现在.md](docs/现在.md) 和 `node scripts/plan.mjs`。
 - **开发中**按影响选测。单个文件用 `node --test test/文件名.test.js`，跨局成长用 `npm run test:growth`，翻滚动作用 `npm run test:roll`。更多例子见 [docs/14 第 11 节](docs/14-白模运行时.md#11-怎么接着做)。
-- **定稿**时选一条。底座改动跑 `node bin/glf.js act check`（含完整主线），其他程序改动跑 `npm test`。只改计划跑 `node --test test/plan.test.js`。存档代码或依赖变化另跑 `npm run test:archive`。主线和存档测试均可离线运行，不需要 key。
+- **先交线上试玩**。构建与引用正常、场景可见且能操作，保留旧进度就发草稿直链。专项按反馈或风险选，完整回归按需二选一，底座用 `node bin/glf.js act check`（含主线），其他用 `npm test`。存档兼容按需用 `npm run test:archive`。
   - 在 macOS 上，若旧示例报 `realpathSync` 读取被拒绝，用 `TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)" npm run test:archive`。这样临时文件的路径和子进程允许读取的路径一致，不必扩大权限。若只在全局安装了 Playwright，可在同一个命令的 `npm run` 前加 `NODE_PATH="$(npm root -g)"`，一并检查浏览器与离线模拟的结果。
 - **一个系统怎样才算做完**：见 `docs/20` 第 6.3 节，包括数据格式、运行时、面板、无头测试、平台演示、教给模型、10 句愿望试跑、人试玩。
 

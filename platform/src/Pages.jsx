@@ -129,7 +129,7 @@ export function Detail({ what, p, close }) {
     const [kind, arg] = what;
     if (kind === 'solve') {
       const s = p.solve;
-      if (!s) return { title: '求解', el: <p>这次构建没跑求解器（--fast）。</p> };
+      if (!s) return { title: '求解', el: <p>这版没有检查通关路线，可以直接试玩。</p> };
       if (s.none) return { title: '求解', el: <p>{s.none}</p> };
       return {
         title: s.done ? `求解：${s.steps} 步打得完` : '求解：卡住了',

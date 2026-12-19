@@ -101,9 +101,9 @@ export async function checkExperience({ p, device, url, shots, prompts, replies,
   await btn('存下并开玩').waitFor({ timeout: 180000 });
   const draft = p.locator('.wishbox .experience-notes');
   const words = await expand(draft, 'review');
-  assert.match(words, /B 键打开伙伴/);
-  assert.match(words, /培养一级.*返回图鉴/);
-  assert.match(words, /立即追赶/);
+  assert.doesNotMatch(words, /自动试跑知道目标位置|立即追赶/);
+  assert.match(words, /待入队后关闭提示/);
+  assert.match(words, /还没测到失手/);
   assert.match(words, /没找到其他可交互地点/);
   assert.match(words, /想保留/);
   await capture('summary');
@@ -111,8 +111,8 @@ export async function checkExperience({ p, device, url, shots, prompts, replies,
   await ready(); await talk();
   const own = await slot();
   const current = p.locator('.talk .experience-notes');
-  assert.match(await expand(current), /立即追赶/);
-  assert.equal((await read(own)).firstReport.experience.items.find((e) => e.id === 'inventory').status, 'gap');
+  assert.match(await expand(current), /还没测到失手/);
+  assert.equal((await read(own)).firstReport.experience.items.find((e) => e.id === 'capture').status, 'unknown');
   assert.deepEqual((await read(own)).firstReport.expected, ['explore']);
   const edit = edits[0];
   replies.push({ changes: edit.changes });
@@ -130,7 +130,7 @@ export async function checkExperience({ p, device, url, shots, prompts, replies,
   await click(btn('撤销这一句'));
   await p.waitForFunction((id) => JSON.parse(localStorage.getItem('glf-edit:' + id)).history.length === 0, own);
   await ready(); await talk();
-  assert.match(await expand(current), /立即追赶/);
+  assert.match(await expand(current), /还没测到失手/);
   assert.equal(prompts.length, 2);
   assert.match(prompts[1], /首版希望保留.*探索/);
   console.log(device, '首版提示、存下试玩、修改预览、重开与撤销对应正确版本');

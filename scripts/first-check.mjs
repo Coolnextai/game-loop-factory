@@ -25,10 +25,20 @@ export async function checkFirst({ browser, p, phone, device, url, shots, errors
   assert.equal(await p.evaluate(() => Object.keys(localStorage).some((k) => k.includes('~work-'))), false);
   await fit(); await shot('wish');
   const sample = p.locator('.starter button').filter({ hasText: FIRST_EXAMPLE.title });
-  await click(sample);
-  await p.getByRole('status').filter({ hasText: /试守|已守住/ }).waitFor();
-  await click(btn('停止'));
-  await p.getByRole('alert').filter({ hasText: '已停止试跑' }).waitFor();
+  // Delay this worker download so cancellation doesn't race a fast draft.
+  const workerUrl = '**/studio-remake.js*';
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const pause = async (route) => { await held; await route.continue().catch(() => {}); };
+  await p.route(workerUrl, pause);
+  try {
+    await click(sample);
+    await click(btn('停止'));
+  } finally {
+    release();
+    await p.unroute(workerUrl, pause);
+  }
+  await p.getByRole('alert').filter({ hasText: '已停止生成' }).waitFor();
   assert.equal(await p.evaluate(() => Object.keys(localStorage).some((k) => k.includes('~work-'))), false);
   const start = Date.now();
   await click(sample);
@@ -37,7 +47,7 @@ export async function checkFirst({ browser, p, phone, device, url, shots, errors
   const first = await slot();
   const keep = await read(first);
   assert.match(first, /^original~work-/);
-  assert.ok(keep.snapshot && keep.firstReport.nights.length === 10);
+  assert.ok(keep.snapshot && keep.firstReport.checks === 'basic' && keep.firstReport.nights.length === 0);
   assert.equal(keep.firstReport.calls, 0); assert.equal(prompts.length, 0);
   await shot('start');
   if (phone) {
@@ -268,7 +278,8 @@ export async function checkFirst({ browser, p, phone, device, url, shots, errors
   const own = await slot();
   const begin = await read(own);
   assert.equal(begin.firstReport.nights.length, 0);
-  assert.equal(begin.firstReport.journey.markers, quick.partners.length);
+  assert.equal(begin.firstReport.journey, null);
+  assert.equal(begin.firstReport.checks, 'basic');
   if (phone) await click(frame.locator('.touch-btn.talk'));
   else { await p.locator('iframe.game').focus(); await p.keyboard.press('f'); }
   await book.getByText(/新伙伴 · /).waitFor();
