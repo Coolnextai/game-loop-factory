@@ -1,7 +1,11 @@
 // SU.33. Optional foundation checks, independent of the example's story and item ids.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
+import { reviewWalks } from '../scripts/waypost-review.mjs';
+import { inspectReceipt } from '../scripts/review-receipt.mjs';
+import { reviewExperience } from '../src/act/experience.js';
 import { actionFor, createPress, management } from '../src/act/actions.js';
 import { bagPanel } from '../src/act/panel.js';
 import { makeScene } from '../src/act/sim.js';
@@ -55,6 +59,36 @@ test('a no-inventory walk has no empty shortcut and no demand for an inventory',
   assert.equal(state.hasBag,false);
   assert.equal(actionFor('bag','tap',state),null);
   assert.equal(actionFor('bag','hold',state),null);
+  const game = {plays:[],pieces:[],items:[]};
+  assert.deepEqual(reviewExperience(game).items,[]);
+  const asked = reviewExperience(game, {}, { expected:['inventory'] });
+  assert.equal(asked.items[0].status,'gap', 'omitting a requested inventory is a different case');
+});
+
+test('dropping any link from the observed outing or mixing two builds invalidates the evidence', () => {
+  const {results} = JSON.parse(fs.readFileSync(new URL('../docs/data/acceptance/waypost.json',import.meta.url)));
+  const [row] = results;
+  const {evidence, build, title:work, revision:version, expected:checks} = row;
+  const record = { work, version, checks };
+  assert.deepEqual(inspectReceipt(results, record),[]);
+  assert.deepEqual(reviewWalks(evidence,build),row.review.items[0]);
+  for (const [damage, reason] of [
+    [x=>{delete x.touch.near;},/交谈对象/],
+    [x=>{x.desk.outfitChanged=false;},/换装/],
+    [x=>{delete x.touch.brought;},/邮袋/],
+    [x=>{x.desk.packOpens.pop();},/独立打开/],
+    [x=>{x.touch.used.bag=x.touch.changed.bag;},/确认使用/],
+    [x=>{x.desk.paid.gold++;},/交付/],
+    [x=>{delete x.touch.reopened.gear.charm;},/重开/],
+    [x=>{x.touch.version='0000000';},/版本不符/],
+  ]) {
+    const changed = structuredClone(evidence);
+    damage(changed);
+    const broken = reviewWalks(changed,build);
+    assert.equal(broken.status,'gap');
+    assert.match(broken.fact,reason);
+    assert.match(inspectReceipt([{...row,evidence:changed}], record).join(),/实测内容与版本不符/);
+  }
 });
 
 test('comparison includes the other slot, cards and sets, leaves no side effects and matches a real swap', () => {
