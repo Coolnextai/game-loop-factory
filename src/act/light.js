@@ -104,7 +104,7 @@ const lens = {
  */
 export function lightPass(renderer, scene, { level, sun, low = false, lamps = [], actors = () => [], tier = null, hand: own = null }) {
   const phone = tier ? tier === 'phone' : low || !!globalThis.matchMedia?.('(pointer: coarse)').matches, size = TIERS[phone ? 'phone' : 'desk'];
-  const book = ledger(), pace = pacer(), v = x => ({ value: x }), vec = (...a) => v(new T['Vector' + a.length](...a));
+  const book = ledger(renderer), pace = pacer(), v = x => ({ value: x }), vec = (...a) => v(new T['Vector' + a.length](...a));
   const U = { lkSun: vec(0, 1, 0), lkAir: vec(0, 0, 0, 1), lkFire: vec(0, 0, 0, 0), lkTime: v(0), lkNight: v(0), lkFar: v(0), lkShown: v(1), lkNoise: v(noiseTexture()), lkHeaven: vec(0, 0, 0, 0), lkDisc: v(1), lkFlat: v(0),
     lkDepth: v(null), lkCast: v(sun.shadow.matrix), lkShadeOn: v(0), lkCell: v(0), lkCrisp: v(0), lkFill: v(new T.Color()), lkSurf: vec(0, 0, 0, 0), lkBand: vec(0, 0, 0, 0), lkTurf: vec(0, 0, 0), lkLamps: v(Array.from({ length: 4 }, () => new T.Vector4())) };
   U.lkNoise.value.anisotropy = phone ? 2 : 4;
@@ -121,7 +121,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     const mix = (h, n) => new T.Color(h[n][0]).multiplyScalar(h[n][1]).multiply(new T.Color(...(hand.tint[n] || [1, 1, 1]))).multiply(new T.Color(...(p.tint?.[n] || [1, 1, 1])));
     hours = AIR.hours.map(h => ({ ...h, ...Object.fromEntries(Object.values(LIGHTS).map(n => [n, mix(h, n)])) })); hours.least = Math.max(p.least || 0, level.phase === 'night' ? 2 : 0);
     U.lkCell.value = hand.cell; U.lkCrisp.value = hand.crisp; U.lkFlat.value = hand.cloud; U.lkSurf.value.set(hand.gloss, hand.rim, hand.leaf, hand.fill); U.lkBand.value.set(...hand.edge, 0); U.lkTurf.value.set(...hand.turf);
-    P.g.value.set(L.sat, L.contrast, L.vignette, 1); P.grain.value = L.grain; if (main) { main.dispose(); main = null; }
+    P.g.value.set(L.sat, L.contrast, L.vignette, 1); P.grain.value = L.grain; if (main) { main.depthTexture.dispose(); main.dispose(); main = null; }
   }
 
   // Actors, houses and districts stream in while playing, so look again often. One look costs a walk of the scene.
@@ -154,14 +154,14 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
   const eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), board = new T.Scene(), quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; board.add(quad);
   // Phones move these buffers through little memory: 32 bits a pixel instead of 64.
   const hdr = size.packed && renderer.extensions.has('EXT_color_buffer_float') ? { format: T.RGBFormat, type: T.UnsignedInt101111Type } : { type: T.HalfFloatType };
-  const depth = new T.DepthTexture(1, 1, T.UnsignedIntType), rt = (o = hdr) => new T.WebGLRenderTarget(1, 1, { depthBuffer: false, ...o }); let main;
+  const rt = (o = hdr) => new T.WebGLRenderTarget(1, 1, { depthBuffer: false, ...o }); let main;
   const shade = rt({}), shaft = rt(), focus = rt({ type: T.HalfFloatType }), blurred = rt({ type: T.HalfFloatType }), mips = Array.from({ length: size.mips }, () => rt()), ups = mips.slice(1).map(() => rt());
-  const P = { src: v(null), add: v(null), dep: v(depth), px: vec(0, 0), nf: vec(0, 0), proj: vec(0, 0), wide: vec(0, 0), at: vec(0, 0, 0), ao: v(null), blm: v(null), ray: v(null), ray2: v(null), f: vec(0, 0, 0, 0), g: vec(1, 1, 0, 1), k: vec(0, 0, 0, 0), tint: v(new T.Color()), grain: v(0) };
+  const P = { src: v(null), add: v(null), dep: v(null), px: vec(0, 0), nf: vec(0, 0), proj: vec(0, 0), wide: vec(0, 0), at: vec(0, 0, 0), ao: v(null), blm: v(null), ray: v(null), ray2: v(null), f: vec(0, 0, 0, 0), g: vec(1, 1, 0, 1), k: vec(0, 0, 0, 0), tint: v(new T.Color()), grain: v(0) };
   const passes = Object.fromEntries(Object.entries(lens).map(([name, text]) => [name, new T.ShaderMaterial({ uniforms: P, depthTest: name === 'end', depthWrite: name === 'end', depthFunc: T.AlwaysDepth,
     vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `varying vec2 u; uniform sampler2D src,add,dep,ao,blm,ray,ray2; uniform vec2 px,nf,proj,wide; uniform vec3 at,tint; uniform vec4 g,k,f; uniform float grain;
       float lin(vec2 p){ return nf.x*nf.y/(nf.y-texture2D(dep,p).x*(nf.y-nf.x)); }
-      float out_(float z){ return f.w*max(smoothstep(f.x,f.y,z)*(z>nf.y*.9?.35:1.),.9*smoothstep(f.z,f.z*.45,z)); }
+      float out_(float z){ return f.w*max(smoothstep(f.x,f.y,z)*(z>nf.y*.9?.35:1.),.75*smoothstep(f.z,f.z*.45,z)); }
       float hash(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); } ${text(size)}` })]));
   const blit = (m, target, source, w, h) => { P.src.value = source; if (w) P.px.value.set(1 / w, 1 / h); quad.material = m; renderer.setRenderTarget(target); renderer.render(board, eye); };
   { const all = new T.Scene(); for (const m of Object.values(passes)) all.add(new T.Mesh(quad.geometry, m)); renderer.setRenderTarget(shade); renderer.compile(all, eye); renderer.setRenderTarget(null); }
@@ -212,7 +212,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     const near = Math.max(1, camera.position.distanceTo(v3.set(feet[0], feet[1] + 1, feet[2]))); let far = near + 14;
     for (const p of actors()) { const d = Math.hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z); if (d < near + 32) far = Math.max(far, d + 3); }
     keep += (far - keep) * (far > keep ? 1 : Math.min(1, dt * 1.5));
-    P.f.value.set(keep, keep + 48, near * .42, fromAbove ? 0 : hand.lens.blur);
+    P.f.value.set(keep, keep + 48, near * .22, fromAbove ? 0 : hand.lens.blur);
   }
 
   return {
@@ -233,8 +233,9 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     /** In place of rendering the scene into the drawing's target. */
     paint(target, camera) {
       const [, shafts, contact, , soft] = STEPS[pace.step], L = hand.lens, { width: W, height: H } = target, hw = Math.max(2, W >> 1), hh = Math.max(2, H >> 1);
-      main ??= new T.WebGLRenderTarget(1, 1, { ...hdr, samples: hand.cell ? 0 : size.msaa, depthTexture: depth });
-      main.setSize(W, H); for (const m of [shade, focus, blurred]) m.setSize(hw, hh); shaft.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); mips.forEach((m, j) => m.setSize(Math.max(1, hw >> j), Math.max(1, hh >> j))); ups.forEach((m, j) => m.setSize(mips[j].width, mips[j].height));
+      // Its own depth each time: a shared one keeps the old picture's size when the drawing changes.
+      main ??= new T.WebGLRenderTarget(W, H, { ...hdr, samples: hand.cell ? 0 : size.msaa, depthTexture: new T.DepthTexture(W, H, T.UnsignedIntType) });
+      main.setSize(W, H); P.dep.value = main.depthTexture; for (const m of [shade, focus, blurred]) m.setSize(hw, hh); shaft.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); mips.forEach((m, j) => m.setSize(Math.max(1, hw >> j), Math.max(1, hh >> j))); ups.forEach((m, j) => m.setSize(mips[j].width, mips[j].height));
       P.nf.value.set(camera.near, camera.far); P.proj.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]); P.wide.value.set(.0105 * H / W, .0105);
       const front = ahead.dot(dir); v3.copy(dir).multiplyScalar(400).add(camera.position).project(camera); P.at.value.set(v3.x * .5 + .5, v3.y * .5 + .5, smooth(front, .15, .6) * (1 - .7 * U.lkNight.value) * (1 - .8 * U.lkHeaven.value.y) * U.lkDisc.value);
       renderer.setRenderTarget(main); renderer.render(scene, camera); const src = main.texture;
@@ -251,7 +252,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     release() {
       book.revert(); field.release(); setShadow(before, true); renderer.shadowMap.enabled = lit0.on; sun.castShadow = lit0.cast;
       sun.position.copy(lit0.sun); sun.target.position.copy(lit0.target);
-      for (const o of [sky, main, depth, shade, shaft, focus, blurred, ...mips, ...ups, ...Object.values(passes), quad.geometry, U.lkNoise.value]) o?.dispose();
+      for (const o of [sky, main, main?.depthTexture, shade, shaft, focus, blurred, ...mips, ...ups, ...Object.values(passes), quad.geometry, U.lkNoise.value]) o?.dispose();
     },
   };
 }

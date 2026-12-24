@@ -6,9 +6,16 @@ import * as T from 'three';
 
 // What was changed and how to undo it. Weak on purpose: districts, houses and
 // actors come and go, and this must never be the reason one stays in memory.
-export function ledger() {
+export function ledger(renderer = null) {
   const undo = new WeakMap(); let refs = [], next = 4096;
   return {
+    // The renderer keeps every program a material ever had, but only the uniforms of the last one it
+    // compiled. Going back to an earlier program must bring its own uniforms along, or it reads old light.
+    bind(m, extra = null) {
+      const live = renderer?.properties?.get(m); if (!live?.uniforms) return;
+      if (m.isShaderMaterial) live.uniforms = m.uniforms; else if (extra) Object.assign(live.uniforms, extra);
+      live.uniformsList = null;
+    },
     has: o => undo.has(o),
     add(o, back) {
       undo.set(o, back); refs.push(new WeakRef(o));
@@ -160,7 +167,7 @@ export function relight(m, U, book, { kind = 'solid', body = '', vertex = '', vp
         #include <opaque_fragment>`)
       .replace('#include <fog_fragment>', '');
   };
-  m.customProgramCacheKey = () => key + '|light-' + kind; m.needsUpdate = true;
+  m.customProgramCacheKey = () => key + '|light-' + kind; m.needsUpdate = true; book.bind(m, U);
   return m;
 }
 
@@ -180,7 +187,7 @@ export function unlit(m, U, book) {
         ${m.isPointsMaterial ? 'diffuseColor.a*=smoothstep(.5,.12,length(gl_PointCoord-.5));' : ''}
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => key + '|light' + glow; m.needsUpdate = true;
+  m.customProgramCacheKey = () => key + '|light' + glow; m.needsUpdate = true; book.bind(m, { lkShown: U.lkShown });
 }
 
 // Shaders that paint their own surface (ground, water, flowers, whitebox blocks).
@@ -192,7 +199,7 @@ export function adopt(m, U, book) {
   const far = /farTree/.test(m.vertexShader), water = /shoal/.test(src), box = /fogNear/.test(src);
   const at = has('p') ? 'p' : has('vPos') ? 'vPos' : far ? 'lkQ' : null, normal = has('vNormal') ? 'vNormal' : has('norm') ? 'norm' : null;
   const was = { vertexShader: m.vertexShader, fragmentShader: src, uniforms: m.uniforms, defines: m.defines };
-  book.add(m, o => { Object.assign(o, was); o.needsUpdate = true; });
+  book.add(m, o => { Object.assign(o, was); o.needsUpdate = true; book.bind(o); });
   m.defines = { ...was.defines, LIT: 1 };
   // The hour and the haze used to be baked into these colours. Undo them, the layer carries both.
   m.uniforms = { ...U, ...was.uniforms };
@@ -214,7 +221,7 @@ export function adopt(m, U, book) {
   const linear = /colorspace_fragment|sRGBTransferEOTF|linearToOutputTexel/.test(src) ? '' : 'b=sRGBTransferEOTF(vec4(b,1.)).rgb;';
   m.fragmentShader = paint.replace('void main()', `${air}${cast}${light}${U.lkTilt && normal === 'norm' ? 'uniform sampler2D lkTilt; uniform vec4 lkArea;' : ''}\nvoid lkPaint()`) + `
     void main(){ lkPaint(); vec3 b=gl_FragColor.rgb; ${linear} { ${lit} } gl_FragColor.rgb=${at ? `lkHaze(b,${at})` : 'b'}; }`;
-  m.needsUpdate = true;
+  m.needsUpdate = true; book.bind(m);
 }
 
 /** The brushwork alone, unlit and linear: what light-field.js photographs from above. Ask before adopt(). */

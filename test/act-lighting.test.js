@@ -6,6 +6,7 @@ import { AIR, HANDS, checkHand, handOf } from '../src/act/lighting.js';
 import { DRAWINGS } from '../src/act/direction.js';
 import { drawingPass } from '../src/act/drawing.js';
 import { lightPass, pacer, TIERS } from '../src/act/light.js';
+import { adopt, ledger, relight, unlit } from '../src/act/light-surface.js';
 
 const LIT = ['onBeforeCompile', 'customProgramCacheKey'];
 // 'nobody' stands for every drawing that does not exist yet.
@@ -125,4 +126,22 @@ test('only a run of slow frames lowers the picture, and a hitch never does', () 
   const slow = pacer(); assert.equal(go(slow, 1 / 25, 5), 0); assert.ok(go(slow, 1 / 25, 10) >= 1); assert.equal(go(slow, 1 / 25, 90), 3);
   assert.equal(go(slow, 1 / 60, 60), 3);
   assert.ok(TIERS.phone.tufts[0] < TIERS.desk.tufts[0]);
+});
+
+test('turning light on again uses the new light, and turning it off gives a painted shader its own numbers back', () => {
+  // What three.js does: programs stay, but the uniforms belong to whichever was compiled last.
+  const kept = new Map(), renderer = { properties: { get: m => kept.get(m) } };
+  const book = ledger(renderer), light = n => ({ lkSun: { value: n }, lkShown: { value: n } });
+  const lit = new T.MeshLambertMaterial(), mark = new T.MeshBasicMaterial();
+  const ground = new T.ShaderMaterial({ uniforms: { watch: { value: 1.5 } }, vertexShader: 'varying vec3 p; void main(){}', fragmentShader: 'varying vec3 p; void main(){ gl_FragColor=vec4(1.); }' });
+  for (const m of [lit, mark]) kept.set(m, { uniforms: {}, uniformsList: [] });
+  kept.set(ground, { uniforms: ground.uniforms, uniformsList: [] });
+  for (const n of [1, 2]) {
+    const U = light(n); relight(lit, U, book); unlit(mark, U, book); adopt(ground, U, book);
+    assert.equal(kept.get(lit).uniforms.lkSun, U.lkSun); assert.equal(kept.get(mark).uniforms.lkShown, U.lkShown);
+    assert.equal(kept.get(ground).uniforms.lkSun, U.lkSun); assert.equal(kept.get(ground).uniforms.watch.value, 0);
+    assert.equal(kept.get(lit).uniformsList, null);
+    book.revert();
+    assert.equal(kept.get(ground).uniforms, ground.uniforms); assert.equal(kept.get(ground).uniforms.watch.value, 1.5);
+  }
 });
