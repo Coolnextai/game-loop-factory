@@ -1,7 +1,7 @@
 // A frozen view of the playable field. Input and marks use the same projection
 // and ground as the 3D bodies. The only preview state is the current wave.
 import {createTopView} from './modes.js';
-import {approach,rankGrid} from './battle.js';
+import {approach,rankGrid,LEASH} from './battle.js';
 import {commands,divisions} from './tactics.js';
 import {edgeDistance,footOf} from './place.js';
 import {drawField} from './command-paint.js';
@@ -117,7 +117,7 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
           // original button was replaced. It must not toggle the pick back.
           if(e.detail!==0)return;
           const armed=pending?.role===role && pending.team===t;
-          const part=!armed && unit.length<t.soldiers.length?{team:t,unit,role}:null;
+          const part=!armed && unit.length<t.soldiers.length?{team:t,unit,role,split:!!pending?.split}:null;
           select(t,unit[(i+1)%unit.length],part);
           if(!part)message(plan.selected.name+' · 点地移动全队');
         },'unit-card',unit[0].name+' × '+unit.length);
@@ -137,6 +137,15 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
           pending=null;refresh(forms[next]+' · 拖箭头调整朝向');
         },'formation','切换阵形');
         form.dataset.form=t.kind || '';
+        // Leaving the team is a decision of its own, never the by-product
+        // of nudging someone a few steps.
+        const mates=group(t).filter(f=>f.squadRole===plan.selected.squadRole);
+        const part=pending || {team:t,...(mates.length<t.soldiers.length?
+          {unit:mates,role:plan.selected.squadRole}:{unit:[plan.selected],single:plan.selected})};
+        button(tools,'分队',()=>{
+          pending=pending?.split?null:{...part,split:true};
+          refresh();
+        },'split','让选中的士兵单独成队').setAttribute('aria-pressed',String(!!pending?.split));
       }
       const go=manual=>{
         if(!b.launch(manual))return message('队伍受阻，换一块空地',true);
@@ -149,9 +158,10 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
       const range=target && gun && ['battery','archer'].includes(plan.selected.squadRole)?
         ' · '+Math.ceil(distance(xp(gun.at),xp(target.at)))+' / '+
           (plan.selected.squadRole==='battery'?level.line.squad.battery:level.line.squad).range+' 米':'';
-      if(pending)message((pending.role?names[pending.role]+' ×'+pending.unit.length:pending.unit[0].name)+' · 点金线间空地分队');
+      const who=pending && (pending.role?names[pending.role]+' ×'+pending.unit.length:pending.unit[0].name);
+      if(pending)message(who+(pending.split?' · 点金线间空地，单独成队':' · 点地在队里挪位'));
       else message(text || (target?'第 '+(teams().indexOf(t)+1)+' 队 · '+(t.via?'绕行 → ':'首攻 ')+targetName(target)+range:
-        '拖旗移动 · 点兵种再点地分队'));
+        '拖旗移动全队 · 拖兵种或士兵在队里挪位'));
     }else if(picking){
       const hero=state.cb.hero;
       const pick=manual=>{if(b.choose(focus,manual))back();};
@@ -171,9 +181,10 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
       const tools=add(deck,'div','field-act');
       const guide=group(team).includes(b.controlled)?b.controlled:orders.leader(team);
       const escort=orders.roster(team,scope).some(f=>f!==guide);
-      const choose=kind=>{focus=route=null;current=kind;refresh();};
+      // A marked spot can be a detour to attack from, or simply where to stand.
+      const choose=kind=>{focus=null;if(kind!=='hold')route=null;current=kind;refresh();};
       const action=(id,label)=>button(tools,label,()=>choose(id)).setAttribute('aria-pressed',String(id===current));
-      action('hold','坚守');
+      action('hold',route?'移到此处':'坚守');
       if(escort)action('escort',guide===b.controlled?'跟我':'护卫');
       if(orders.roster(team,scope).some(f=>orders.get(f)))action('auto','自主');
       const manual=b.controlled && orders.roster(team,scope).includes(b.controlled);
@@ -181,11 +192,12 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
       const send=()=>{
         if(!b.issue(team,scope,current,focus,route))return message('路线受阻，换个位置',true);
         if(delegate){b.choose(b.controlled,false);back();return;}
-        done(divisions[scope]+' · '+(route?'绕行':commands[current]));
+        done(divisions[scope]+' · '+(route?current==='hold'?'换位置':'绕行':commands[current]));
       };
       button(tools,delegate?'托管并下令':'下令',send,'march').disabled=!current;
-      const command=focus?'进攻'+targetName(focus):route?'绕行至标记处再攻营火':current==='hold'?'坚守 '+orders.seconds+' 秒':commands[current];
-      message(command?command+(manual && !delegate?' · 手操除外':''):'点旗选队 · 点地绕行 · 点目标进攻');
+      const command=focus?'进攻'+targetName(focus):route?current==='hold'?'移到标记处，坚守 '+orders.seconds+' 秒':'绕行至标记处再攻营火':
+        current==='hold'?'坚守 '+orders.seconds+' 秒':commands[current];
+      message(command?command+(manual && !delegate?' · 手操除外':''):'点旗选队 · 点地换位置或绕行 · 点目标进攻');
     }else{
       if(line.intercept)button(deck,'解除截击',()=>{b.counter(null);done('恢复自主迎击');});
       button(deck,'截击',()=>{if(b.counter(focus))done('截击'+focus.name);},'march').disabled=!focus;
@@ -283,8 +295,8 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
         return {swap:[d.t.slots.indexOf(s.f),d.t.slots.indexOf(other.f)]};
       part=[s.f];
     }
-    const split=part && part.length!==d.t.soldiers.length?part:false;
-    return {at,split};
+    if(!part || part.length===d.t.soldiers.length)return {at,split:false};
+    return pending?.split?{at,split:part}:{at,shift:part};
   }
   root.onpointermove=e=>{
     if(!touches.has(e.pointerId))return;
@@ -307,6 +319,7 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
     }
     d.last=xy;
   };
+  const moved=t=>'已挪位 · 仍在第 '+(teams().indexOf(t)+1)+' 队';
   function insideTarget(at,obj){
     const reach=.65;
     if(obj===guard)return distance(at,xp(obj.at))<=(guard.r || 2.5)+reach;
@@ -318,13 +331,14 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
     if(d.rotate && d.moved)return;
     if(d.moved){
       if(!plan || !['flag','card','man','turn'].includes(s?.kind))return;
-      const {other,heading,swap,at,split}=intent(d,xy);
-      const ok=other?b.merge(t,other):swap || heading!=null?b.reform(t,{swap,heading}):at && b.deploy(t,at,split);
-      if(!ok)return message('这里放不下，换一处金线之间的空地',true);
+      const {other,heading,swap,at,split,shift}=intent(d,xy);
+      const ok=other?b.merge(t,other):swap || heading!=null?b.reform(t,{swap,heading}):
+        at && (shift?b.shift(t,shift,at):b.deploy(t,at,split));
+      if(!ok)return message(shift?'这里站不下，换个位置':'这里放不下，换一处金线之间的空地',true);
       pending=null;
       if(other)plan.selected=other.soldiers[0];
       else if(!split && !t.soldiers.includes(plan.selected))plan.selected=t.soldiers[0];
-      refresh(other?'已合队':swap?'已换位':split?'已分队 · 拖回队旗可合队':null);
+      refresh(other?'已合队':swap?'已换位':shift?moved(t):split?'已分队 · 拖回队旗可合队':null);
       return;
     }
     if(s?.kind==='flag'){
@@ -333,17 +347,17 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
     }
     if(s?.kind==='card'){s.card.click();return;}
     if(s?.kind==='man'){
-      if(pending?.single && pending.team===t && s.f!==pending.single){
+      if(pending?.single && !pending.split && pending.team===t && s.f!==pending.single){
         const swap=[t.slots.indexOf(pending.single),t.slots.indexOf(s.f)];
         if(!b.reform(t,{swap}))return message('此处不能换位',true);
         pending=null;refresh('已换位');return;
       }
-      const part=t.soldiers.length>1 && pending?.single!==s.f?{team:t,unit:[s.f],single:s.f}:null;
+      const part=t.soldiers.length>1 && pending?.single!==s.f?{team:t,unit:[s.f],single:s.f,split:!!pending?.split}:null;
       select(t,s.f,part);
-      message(s.f.name+(part?' · 点阵位换位，点空地分队':' · 已选中'));
+      if(!part)message(s.f.name+' · 已选中');
       return;
     }
-    if(s?.kind==='slot' && pending?.single){
+    if(s?.kind==='slot' && pending?.single && !pending.split){
       const swap=[t.slots.indexOf(pending.single),s.i];
       if(!b.reform(t,{swap}))return message('这个位置放不下',true);
       pending=null;refresh('已移到空位');return;
@@ -364,7 +378,11 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
     if(!at)return;
     if(!plan){route=at;current='press';focus=null;refresh();return;}
     if(pending && !d.rotate){
-      if(!b.inField(at))return message('点两道金线之间分队，点队旗取消',true);
+      if(!pending.split){
+        if(!b.shift(t,pending.unit,at))return message('这里站不下，换个位置',true);
+        pending=null;refresh(moved(t));return;
+      }
+      if(!b.inField(at))return message('点两道金线之间分队，再点「分队」取消',true);
       if(!b.deploy(t,at,pending.unit))return message('队形受阻，换一处空地',true);
       pending=null;refresh('已分队 · 拖回队旗合队');return;
     }
@@ -394,11 +412,13 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
         const {d,xy}=preview;
         const m=intent(d,xy);
         const turn=m.heading!=null;
+        const stay=m.shift && b.previewShift(d.t,m.shift,m.at);
         const draft=turn?b.layout(teams().map(t=>t===d.t?{...t,heading:m.heading}:t)):
-          m.at && b.previewMove(d.t,m.at,m.split);
+          m.shift?stay?.rows:m.at && b.previewMove(d.t,m.at,m.split);
         setLayout(draft || b.layout());
         hover={xy,valid:!!(draft || m.swap || m.other)};
-        message(m.other?'松开合队':m.swap?'松开换位':turn && draft?'松开调整朝向':draft?m.split?'松开分队':'松开部署':'此处无法落脚',!hover.valid);
+        message(m.other?'松开合队':m.swap?'松开换位':turn && draft?'松开调整朝向':draft?m.split?'松开分队':
+          stay?stay.edge?'离队旗最远到这里 · 要单独行动先点「分队」':'松开放在这里 · 不离队':'松开部署':'此处无法落脚',!hover.valid);
         preview=null;
       }
       return dirty;
@@ -407,13 +427,14 @@ export function commandField(state,{done,back,stages,settings,leave,picking,fall
       if(!changed && revision===dirty)return;
       revision=dirty;
       const vacancies=[];
-      const arranging=plan && (drag?.moved && drag.spot?.kind==='man'?drag.t:pending?.single && pending.team);
+      const lifting=plan && !pending?.split && (drag?.moved?['man','card'].includes(drag.spot?.kind) && drag.t:pending?.team);
+      const arranging=plan && !pending?.split && (drag?.moved && drag.spot?.kind==='man'?drag.t:pending?.single && pending.team);
       if(arranging){
         const {place}=rankGrid(arranging,level);
         arranging.slots.forEach((f,i)=>{if(!f)vacancies.push({i,at:ground(place(i))});});
       }
       spots=drawField({surface,pins,plan,attack,b,orders,units,picking,vacancies,teams:attack?teams():[],selected:attack && selected(),
-        centre,staging,pending,origin,project,ground,guard,route,focus,hover,who:active(),battery:level.line.squad.battery});
+        centre,staging,pending,leash:lifting && {at:centre(lifting),r:LEASH},origin,project,ground,guard,route,stay:current==='hold',focus,hover,who:active(),battery:level.line.squad.battery});
     },
     destroy(){
       touches.clear();staging.clear();root.remove();

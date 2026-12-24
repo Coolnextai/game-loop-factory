@@ -28,7 +28,7 @@ import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
 import { dressedBody, dressBody } from './host-art.js';
 import { soldierPose } from './siege.js';
-import { createMade } from './made.js';
+import { createMade, WAITING } from './made.js';
 import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 import { FN, assetFor, fitModel } from './props.js';
@@ -38,6 +38,8 @@ import { flowerField } from './flower-field.js';
 import { valley } from './valley.js';
 import { traveller, companions } from './artactors.js';
 import { appearance } from './presentation.js';
+import { heavens } from './heavens.js';
+import { portraitEye, standsBetween } from './portrait.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 const NOHOOK = '#737c86';
@@ -298,7 +300,20 @@ function watchLighting(scene, ambient, sun, glow) {
   const gold = new THREE.Color('#ffc385'), blue = new THREE.Color('#a4c1fe');
   const red = new THREE.Color('#995d85'), indigo = new THREE.Color('#141f4c');
   let amount = 0, last, base;
-  return (hour, land, dt) => {
+  const above = { sun: new THREE.Vector3(), moon: new THREE.Vector3(), aurora: 0, cloud: 0, mist: 0, rain: 0, live: 0 }, goal = new THREE.Vector3();
+  // Ease between moments: sleeping through the day or loading a new one moves
+  // the sun a long way at once.
+  function lift(land, now, dt) {
+    const k = above.live === now.live ? 1 - Math.exp(-dt * 1.7) : 1;
+    for (const id of ['sun', 'moon']) above[id].lerp(goal.fromArray(now[id]).normalize(), k).normalize();
+    for (const id of ['aurora', 'cloud', 'mist', 'rain']) above[id] += (now[id] - above[id]) * k;
+    above.live = now.live;
+    if (!land?.heaven) return;
+    land.heaven.sunAt.value.copy(above.sun); land.heaven.moonAt.value.copy(above.moon);
+    land.heaven.heaven.value.set(above.aurora, above.cloud, above.mist, above.live);
+  }
+  const step = (hour, land, dt, now) => {
+    lift(land, now, dt);
     const sky = land?.watch ? null : land?.sky?.material.uniforms;
     if (!base || last !== land) {
       last = land;
@@ -314,7 +329,7 @@ function watchLighting(scene, ambient, sun, glow) {
     scene.background.copy(SKY.fogColor.value);
     scene.fog?.color.copy(scene.background);
     sun.color.copy(base.light).lerp(gold,a).lerp(blue,b);
-    sun.intensity = base.power * (1 - amount * .32);
+    sun.intensity = base.power * (1 - amount * .32) * (1 - .22 * above.cloud);
     if (land?.watch) land.watch.value = amount;
     ambient.intensity = 2.2 - amount * .5;
     glow.intensity = amount * 4;
@@ -324,6 +339,29 @@ function watchLighting(scene, ambient, sun, glow) {
       sky.twilight.value = b;
     }
     return amount > .4;
+  };
+  return { step, above };
+}
+
+// A passing shower: a few hundred strokes in a box around the camera. The
+// storm (mods/storm.js) is a rule and brings its own, this one is only seen.
+function drizzle(scene, low) {
+  const n = low ? 260 : 620, at = new Float32Array(n * 6);
+  const place = (o, y) => { const x = (Math.random() - .5) * 34, z = (Math.random() - .5) * 34; at.set([x, y, z, x + .09, y - .8, z], o); };
+  for (let i = 0; i < n; i++) place(i * 6, Math.random() * 20 - 4);
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#dff1ff', transparent: true, opacity: 0, depthWrite: false }));
+  lines.geometry.setAttribute('position', new THREE.BufferAttribute(at, 3));
+  lines.frustumCulled = false; lines.visible = false; scene.add(lines);
+  return (amount, pos, dt) => {
+    lines.visible = amount > .02;
+    if (!lines.visible) return;
+    lines.material.opacity = .8 * amount;
+    for (let o = 0; o < at.length; o += 6) {
+      at[o + 1] -= 17 * dt; at[o + 4] -= 17 * dt;
+      if (at[o + 1] < -4) place(o, 15 + Math.random() * 3);
+    }
+    lines.geometry.attributes.position.needsUpdate = true;
+    lines.position.set(pos[0], pos[1] - 6, pos[2]);
   };
 }
 
@@ -382,6 +420,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const glow = new THREE.PointLight('#ffb35c', night ? 6 : 0, 14, 1.6); scene.add(glow);
   let lampT = 0;
   const watchLight = watch && watchLighting(scene, ambient, sun, glow);
+  let shower = null;
   const markMeshes = [], dangerSigns=[];
   let pickSpan=null;
   let footprint, perimeter;
@@ -768,6 +807,41 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     if(count!==foes.length)styleActors(land?.kit,art);
   }
   const v3 = new THREE.Vector3(), sightOrigin = new THREE.Vector3();
+  let closeUp = null;
+  // Once per welcome, while the field is paused: what is really drawn between
+  // the lens and the newcomer. Bodies move aside on their own; glass, rings
+  // and water do not hide anyone.
+  function framePortrait(f, from, phys, ch) {
+    const { height } = f.ch.T, [x, y, z] = f.ch.feet;
+    const target = [x, y + height * .67, z];
+    const bodies = new Set([hero.root, labels, land?.sky, ...foes.map(v => v.m.root)]);
+    const drawn = [], ray = new THREE.Raycaster(), at = new THREE.Vector3(), eye = new THREE.Vector3();
+    const gather = o => {
+      if (!o.visible || bodies.has(o)) return;
+      if (o.isMesh && o.geometry?.attributes.position && ![o.material].flat().some(m => !m || m.transparent || m.visible === false)) drawn.push(o);
+      for (const c of o.children) gather(c);
+    };
+    gather(scene);
+    ray.camera = camera;
+    const points = [[.25, 0], [.55, -.3], [.55, .3], [.9, 0]];
+    const seen = from => {
+      if (phys.waterAt(from) != null) return 0;
+      eye.fromArray(from);
+      const d = Math.hypot(x - from[0], z - from[2]) || 1, a = (z - from[2]) / d, b = (from[0] - x) / d;
+      let n = 0;
+      for (const [up, side] of points) {
+        at.set(x + a * side, y + height * up, z + b * side).sub(eye);
+        ray.far = at.length() - .45; ray.near = .02;
+        ray.set(eye, at.normalize());
+        if (!drawn.some(m => ray.intersectObject(m, false).length)) n++;
+      }
+      return n / points.length;
+    };
+    const best = portraitEye({ target, toward: Math.atan2(from[0] - x, from[2] - z),
+      reach: Math.max(2.55, height * 2.65), seen,
+      sweep: (p, dir, max) => phys.sweepBall(p, dir, max, .18, ch.collider) });
+    return best ? { target, eye: best.eye, yaw: best.yaw } : {};
+  }
   return {
     camera, scene, labels, lines,
     // A new watch changes the simulation. The landscape, WebGL programs,
@@ -798,6 +872,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       for(const v of foes) {
         const f=pool.get(role(v.f))?.shift();
         v.hitT=0; v.away=true;
+        // Nothing eases while a line-up is open: a pose left over stays.
+        v.m.reset?.();v.motion=undefined;
         v.m.root.visible=v.bar.mesh.visible=v.shadow.visible=false;
         scene.remove(v.m.root,v.shadow);
         v.ward?.(v.m.root,false,0,true);
@@ -807,6 +883,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         v.bar.bind(v.f);
       }
       defender?.bind(combat.hero);
+      hero.reset?.();
       heroHitT=0;
     },
     residency() {
@@ -1181,7 +1258,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         flakes.pts.position.set(cam.pos[0], cam.pos[1] - 8, cam.pos[2]);
       }
       if (watchLight) {
-        const active = watchLight(watch.hour, land, dt);
+        const { clock: calendar } = watch;
+        const active = watchLight.step(watch.hour, land, dt, heavens(calendar?.phase, calendar?.day, level.waves?.watch?.skies));
+        // Under a roof, from above and in a close-up it would only be in the way.
+        if (watchLight.above.rain > .02 || shower) (shower ??= drizzle(scene, low))(fromAbove || room || arrival ? 0 : watchLight.above.rain, cam.pos, dt);
         if (litAtDusk !== active) { litAtDusk = active; feedLamps(feet); }
       }
       if ((night || litAtDusk) && (lampT -= dt) <= 0) {
@@ -1236,7 +1316,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           // Show the real wave at its proposed positions, keeping its
           // colliders asleep and its AI, cooldowns and command queue intact.
           const row=staging?.get(f);
-          if (!row && (trails || watchActors) && (f.dormant || f.gone || v.away)) {
+          // The last wave's fallen are frozen with the clock. Clear them from
+          // the table, but leave a companion who still has to be carried home.
+          const fallen=staging && !row && f.act?.kind==='down' && !f.awaitRescue;
+          if (!row && (trails || watchActors) && (f.dormant || f.gone || v.away) || fallen) {
             v.ward?.(v.m.root,false,dt,true);
             v.m.root.visible=v.shadow.visible=v.bar.mesh.visible=false;
             continue;
@@ -1248,7 +1331,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = yaw;
           v.m.root.scale.setScalar(f.grow || 1); // grown (a module may set it: mods/lanes.js, a ball of snow rolling)
           if(v.body.uniform)v.motion=soldierPose(f,combat.time,v.motion);
-          v.m.update(f.ch.anim, dt, { pos: p, yaw, ground: ground2(f.ch), motion:v.motion });
+          // Not on the field yet, a waiting soldier reads as 'gone' and a body
+          // would keep the last pose it was drawn in. Here everyone stands.
+          v.m.update(row ? WAITING : f.ch.anim, dt, { pos: p, yaw, ground: ground2(f.ch), motion:v.motion });
           // A distant silhouette can be spotted in person. Panning the tactical view must not scout it.
           if(row){v.m.root.visible=true;v.bar.mesh.visible=false;}
           else if (f.obscured && fromAbove) v.m.root.visible = false;
@@ -1294,22 +1379,20 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (arrival && phys) {
         // Pause is owned by the existing choice. Frame the real teammate from a
         // clear side, keep the protagonist out of the portrait, restore on return.
-        const target = new THREE.Vector3(...arrival.ch.feet);
-        target.y += arrival.ch.T.height * 0.67;
-        const angle = Math.atan2(feet[0] - target.x, feet[2] - target.z);
-        const reach = Math.max(2.55, arrival.ch.T.height * 2.65);
-        for (const offset of [1.04, -1.04, 2.2, -2.2]) {
-          const yaw = angle + offset;
-          const dir = new THREE.Vector3(Math.sin(yaw), 0.28, Math.cos(yaw)).normalize();
-          if (phys.sweepBall(target.toArray(), dir.toArray(), reach, 0.18, ch.collider) < reach) continue;
-          camera.position.copy(target).addScaledVector(dir, reach);
-          camera.lookAt(target);
-          const model = foes.find(v => v.f === arrival);
-          if (model) model.m.root.rotation.y = yaw;
-          break;
+        const spot = [...arrival.ch.feet, ...feet, land?.kit?.drawing].join();
+        if (closeUp?.f !== arrival || closeUp.spot !== spot)
+          closeUp = { f: arrival, spot, ...framePortrait(arrival, feet, phys, ch) };
+        if (closeUp.eye) {
+          camera.position.fromArray(closeUp.eye);
+          camera.lookAt(...closeUp.target);
+          for (const v of foes) {
+            if (v.f === arrival) v.m.root.rotation.y = closeUp.yaw;
+            else if (standsBetween(closeUp.eye, closeUp.target, v.f.ch.feet, v.f.ch.T.radius))
+              v.m.root.visible = v.shadow.visible = false;
+          }
+          hero.root.visible = blob.visible = false;
         }
-        hero.root.visible = blob.visible = false;
-      }
+      } else closeUp = null;
       if(watch?.spectating)hero.root.visible=blob.visible=false;
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
       performanceCues?.draw(dt, camera, hero.rig, roaming, arrival, fromAbove);
@@ -1347,7 +1430,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       // the planning view. Reset it on leaving, including after a zoom.
       if(trails && scene.fog) {
         const lift=fromAbove ? Math.max(0,camera.position.y-feet[1]-6) : 0;
-        scene.fog.near=14+lift;scene.fog.far=67+lift;
+        const thick=watchLight ? 1/(1+.8*watchLight.above.mist) : 1;
+        scene.fog.near=14*thick+lift;scene.fog.far=67*thick+lift;
         SKY.fogNear.value=12+lift;SKY.fogFar.value=67+lift;
         if(land?.raisedView)land.raisedView.value=lift;
       }
@@ -1368,7 +1452,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       for (const v of foes) {
         if((trails || watchActors) && (v.f.dormant || v.f.gone || v.away)) continue;
         v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio(),attacking,v.f===focus);
-        if(trails && v.f===arrival || soldier===v.f) v.bar.mesh.visible=false;
+        if(trails && v.f===arrival || soldier===v.f || arrival && !v.m.root.visible) v.bar.mesh.visible=false;
         if(soldier===v.f && cam.tooClose)v.m.root.visible=false;
         // A formation beyond a wall used to look shootable from indoors.
         // Skip off-screen actors and keep tactical overview intelligence.

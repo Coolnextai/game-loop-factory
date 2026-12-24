@@ -92,7 +92,8 @@ const common = hourColor + `
   uniform float time, snowLine, raisedView;
   uniform sampler2D stamps;
   uniform vec4 area;
-  uniform vec3 feet;
+  uniform vec3 feet, sunAt, moonAt;
+  uniform vec4 heaven; // aurora, clouds, mist, and whether the clock moves them
   varying vec3 p, norm;
   float hash(vec2 p) {
     vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);
@@ -103,6 +104,8 @@ const common = hourColor + `
   }
   vec3 stamp(vec2 v){return texture2D(stamps,(v-area.xy)*area.zw).rgb;}
   vec3 haze(vec3 c,float d){
+    d*=1.+.8*heaven.z;
+    c*=1.-heaven.y*vec3(.19,.13,.07);
     #if defined(LUNAR)
       return mix(c,vec3(.39,.37,.66),smoothstep(8.,68.,d)*.88);
     #elif defined(COAST)
@@ -311,10 +314,19 @@ const sky = common + `
     vec3 c=mix(vec3(.89,.976,1.),vec3(.144,.555,.902),smoothstep(.01,.43,dir.y));
     uv.x+=time*.016;
     float a=noise2(uv*.84)*.58+noise2(uv*1.82)*.27+noise2(uv*4.4)*.11+noise2(uv*10.)*.04;
+    a+=.16*heaven.y;
     vec3 clouds=mix(vec3(.78,.9,1.),vec3(1.,.995,.916),smoothstep(.48,.645,a));
+    clouds=mix(clouds,vec3(.56,.64,.74)+.2*smoothstep(.6,.86,a),.9*heaven.y);
     c=mix(c,clouds,smoothstep(.485,.517,a));
-    float glow=distance(dir,normalize(vec3(.52,.31,1.)));
-    c+=vec3(.96,.68,.34)*(.44*exp(-6.*glow)+1.-smoothstep(.041,.047,glow));
+    float glow=distance(dir,sunAt);
+    // Low over the ridge the disc grows and reddens. High, it is as drawn.
+    float low=1.-smoothstep(.02,.2,sunAt.y);
+    float disc=1.-smoothstep(.041+.034*low,.047+.034*low,glow);
+    // A wide halo bleaches the whole sky once the sun is really in view.
+    float halo=mix(.44*exp(-6.*glow),.3*exp(-(13.-8.*low)*glow),heaven.w);
+    c+=vec3(.96,.68-.2*low,.34-.2*low)*(halo+disc)*(1.-.85*heaven.y);
+    c=mix(c,vec3(1.,.93,.62),disc*heaven.w*(1.-.8*heaven.y));
+    c=mix(c,vec3(.8,.87,.92),.62*heaven.z*(1.-smoothstep(.02,.4,dir.y)));
     #ifdef SNOW
     vec2 night=dir.xz/max(.13,dir.y+.18);
     float r=smoothstep(-.03,.54,dir.y);
@@ -354,17 +366,39 @@ const sky = common + `
       c+=.96*(1.-smoothstep(.076,.081,glow));
     #endif
     if(watch>0.){
-      float moon=distance(dir,normalize(vec3(-.32,.2,1.)));
+      float moon=distance(dir,moonAt);
       vec3 deep=mix(vec3(.38,.4,.65),vec3(.055,.082,.24),smoothstep(-.1,.41,dir.y));
-      float glow=.27*exp(-7.*moon) + 1.-smoothstep(.046,.05,moon);
-      deep+=vec3(.75,.81,1.)*glow + vec3(.09,.08,.13)*smoothstep(.5,.59,a);
+      float shine=.27*exp(-7.*moon) + 1.-smoothstep(.046,.05,moon);
+      deep+=vec3(.75,.81,1.)*shine*(1.-.6*heaven.y) + vec3(.09,.08,.13)*smoothstep(.5,.59,a);
       #ifdef WATCH_SKY
         vec2 star=dir.xz/max(.15,dir.y+.27)*33.;
         vec2 pt=fract(star)-.5;
         deep+=vec3(.84,.95,1.)*(1.-smoothstep(.019,.086,length(pt)))*
-           step(.921,hash(floor(star)))*smoothstep(.012,.28,dir.y);
+           step(.921,hash(floor(star)))*smoothstep(.012,.28,dir.y)*(1.-.8*heaven.y);
+        // Two hanging curtains. A sharp lower hem, rays that fade upward, the
+        // rays drawn along the horizon ring so there is no seam behind you.
+        if(heaven.x>0.){
+          vec2 ringAt=normalize(dir.xz);
+          for(int i=0;i<2;i++){
+            float k=float(i);
+            float hem=.085+.095*k+.034*sin(ringAt.x*4.1+ringAt.y*2.3+time*.06+k*2.1)
+              +.017*sin(ringAt.x*9.-ringAt.y*7.+time*.11+k);
+            float up=dir.y-hem;
+            if(up<-.004 || up>.46)continue; // most of the dome has no curtain
+            vec2 along=ringAt*(17.+6.*k)+vec2(time*.05,-time*.04);
+            float rays=.42+.38*noise2(along)+.34*noise2(along*3.1);
+            float veil=smoothstep(-.004,.016,up)*exp(-max(0.,up)*(8.5-2.5*k))*rays;
+            float sweep=.42+.58*smoothstep(.28,.72,noise2(ringAt*1.7+vec2(time*.012+k*4.,3.)));
+            vec3 tone=mix(vec3(.2,1.,.56),vec3(.55,.36,.98),smoothstep(.03,.24,up));
+            deep=mix(deep,tone,min(.86,veil*sweep*(1.04-.3*k))*heaven.x*(1.-.8*heaven.y));
+          }
+        }
       #endif
-      c=mix(atHour(c),deep,max(0.,watch-1.));
+      vec3 evening=atHour(c);
+      // A clocked dusk has a real gradient: ember by the sun, violet overhead.
+      vec3 ember=mix(vec3(1.,.63,.36),vec3(.45,.4,.7),smoothstep(-.02,.5,dir.y+.16*glow));
+      evening=mix(evening,ember+vec3(1.,.5,.2)*(.3*exp(-3.4*glow)+disc),.66*heaven.w*min(1.,watch));
+      c=mix(evening,deep,max(0.,watch-1.));
     }
     gl_FragColor=vec4(c,1.);
   }`;
@@ -381,7 +415,8 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   const feet = { value: new T.Vector3(0, -1e4, 0) };
   entry.watch = { value: 0 };
   entry.raisedView={value:0};
-  const uniforms = { time: entry.time, feet, watch: entry.watch, raisedView: entry.raisedView, snowLine: { value: 1e4 } };
+  entry.heaven = { sunAt: { value: new T.Vector3(.52, .31, 1).normalize() }, moonAt: { value: new T.Vector3(-.32, .2, 1).normalize() }, heaven: { value: new T.Vector4() } };
+  const uniforms = { ...entry.heaven, time: entry.time, feet, watch: entry.watch, raisedView: entry.raisedView, snowLine: { value: 1e4 } };
   // The authored ramp is already in display space. The drawing target expects linear inputs.
   const shader = (source, extra = {}) => {
     const fragmentShader = kit.drawing ? source.replace('void main()', 'void fieldColor()') + `

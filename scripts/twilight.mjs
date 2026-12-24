@@ -471,6 +471,9 @@ export function twilight(source) {
   w.places=[['营火',0,0,'入夜前回到营地']];
   w.dusk=420;
   w.clock={day:480,night:120,rest:14,radius:22};
+  // What each day looks like, repeating. Looks only (heavens.js).
+  w.skies=[{day:'clear',night:'aurora'},{day:'shower',night:'stars'},{day:'mist',night:'aurora'},
+    {day:'clouds',night:'clouds'},{day:'clear',night:'stars'}];
   // Teach one response per approach before the two fronts meet. Drills
   // have no calendar and keep the full formation for each challenge.
   w.clock.opening={

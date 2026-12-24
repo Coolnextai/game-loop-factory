@@ -1953,7 +1953,6 @@ body[data-war=watch] :is(.touch-btn,.stick),body[data-war=pilot] .touch-btn:not(
 body[data-war=pilot]:not([data-special]) .touch-btn.guard,
 body[data-drill] :is(.z,.edge,.mark,.modebar),
 body:has(.war-table[open]) :is(.war-strip,.z,.views,.minimap,.modebar,.touch-btn,.stick,.artbar) {visibility:hidden!important}
-body.watch-story .modebar .extra[data-icon=drill] {background:#76382c;color:#ffe4b7;border-color:#ffae70}
 body.watch-story .modebar .extra[data-icon=watch] {background:#1d4951;color:#e1fff4;border-color:#82c4b6}
 @media (max-width:820px),(pointer:coarse) {
   .war-table {padding:12px;}
@@ -1972,11 +1971,6 @@ body.watch-story .modebar .extra[data-icon=watch] {background:#1d4951;color:#e1f
   .war-strip .war-row {gap:5px}
 }
 .war-aim.found {width:21px;height:21px;border:2px dashed #ffe798;box-shadow:0 0 3px #241909,inset 0 0 3px #302b21}
-@media (pointer:fine) and (min-width:701px) and (max-width:1160px) {
-  body.watch-story:has(.modebar [data-icon=drill]) .minimap {bottom:74px}
-  body.watch-story .modebar[data-mode=body]:has([data-icon=drill]) {max-width:97vw;gap:5px}
-  body.watch-story .modebar[data-mode=body]:has([data-icon=drill]) button {padding:7px 8px;font-size:13px}
-}
 
 .war-strip button.war-orders-button,body.watch-story .modebar .extra[data-icon=intercept] {
   background:#71452c;border-color:#ebb471;color:#ffedc2;

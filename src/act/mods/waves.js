@@ -1,4 +1,5 @@
 import {createWatchClock} from '../watch-clock.js';
+import {checkSkies} from '../heavens.js';
 // Gameplay: hold a place against waves (样板关 SP.19, docs/22 §4 layer 3: "夜里改成守城"). The foes with
 // wave: n (level.js: asleep until woken, like a boss's men) come one wave after another once the hero
 // comes within r of the place: the next wave a few seconds after the last foe of this one is down. The
@@ -51,6 +52,8 @@ export function createWaves({ level, hero, combat, world }) {
   if (!ns.length) throw new Error('waves: no foe has a wave');
   const name = w.name || '这里';
   let daylight = 0;
+  const odd=checkSkies(w.watch?.skies);
+  if(odd.length)throw Error(odd.join('；'));
   const clock=createWatchClock({config:w.watch?.clock,world,hero,focus:focus || w.at,dusk:w.watch?.dusk});
   let wiped=false;
   const hour = () => !w.watch ? null : clock ? clock.hour() : done ? 'dawn' : i >= 0 ? 'night' : daylight >= w.watch.dusk ? 'dusk' : 'day';

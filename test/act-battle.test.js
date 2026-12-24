@@ -5,7 +5,7 @@ import {makeScene,run} from '../src/act/sim.js';
 import {buildLevel} from '../src/act/level.js';
 import {checkModes} from '../src/act/modes.js';
 import {startMeta} from '../src/act/world.js';
-import {battleSpec,deployment} from '../src/act/battle.js';
+import {battleSpec,deployment,rankGrid} from '../src/act/battle.js';
 import {watchWithTown} from '../scripts/twilight.mjs';
 import {workshop} from '../scripts/daybreak.mjs';
 
@@ -605,4 +605,81 @@ test('后两夜和自由守夜都保留增援。强袭有冲锋兵，围城有�
   const count=(stage,type)=>wave(battleSpec(spec,stage),2).filter(f=>f.type===type).length;
   assert.ok(count(1,'lancer')>count(2,'lancer'));
   assert.ok(count(2,'engine')>count(1,'engine'));
+});
+
+test('单独挪骑兵仍在原队。出兵站在挪到的位置并跟队，换阵形归位，离队只由分队决定',t=>{
+  const {sc,b}=drills(t),g=b.plan.teams[0],rider=role(b,'rider');
+  assert.ok(b.deploy(g,[-34,26]));
+  const count=g.soldiers.length,at=f=>b.layout()[0].rows.find(r=>r.f===f).at;
+  const others=g.soldiers.filter(f=>f!==rider),stood=others.map(f=>at(f)),was=at(rider);
+  const near=(p,q,d=.3)=>Math.hypot(p[0]-q[0],p[2]-q[1])<d;
+  const {spot}=rankGrid(g,sc.level),aim=spot([5.5,-3]);
+  const seen=b.previewShift(g,[rider],aim);
+  assert.ok(!seen.edge && near(seen.rows[0].rows.find(r=>r.f===rider).at,aim,1.3));
+  assert.deepEqual(at(rider),was,'预演不改草案');
+  assert.ok(b.shift(g,[rider],aim));
+  assert.equal(b.plan.teams.length,1);assert.equal(g.soldiers.length,count);
+  assert.equal(b.plan.selected,rider);
+  assert.ok(near(at(rider),aim,1.3));
+  assert.deepEqual(others.map(f=>at(f)),stood,'其余人原地不动');
+  // Too far away: stop at the edge, still in the team.
+  assert.ok(b.previewShift(g,[rider],spot([40,0])).edge);
+  assert.ok(!b.shift(g,[rider],[NaN,0]) && !b.shift(g,[{}],aim) && !b.shift(g,[],aim));
+  assert.ok(b.restore());assert.deepEqual(at(rider),was);
+  assert.ok(b.shift(g,[rider],aim));
+  assert.ok(b.reform(g,{form:'wedge'}));assert.equal(g.places.size,0);
+  assert.ok(b.restore());assert.ok(near(at(rider),aim,1.3));
+  // Splitting and merging leave the others where the player put them.
+  const shield=role(b,'shield'),wing=spot([-5.5,-2]);
+  assert.ok(b.shift(g,[shield],wing));
+  assert.ok(b.deploy(g,[-28,34],[rider]));
+  assert.equal(b.plan.teams.length,2);
+  assert.ok(near(at(shield),wing,1.3));
+  assert.ok(b.restore());
+  const post=[...at(rider)];
+  assert.ok(b.launch(false));
+  assert.ok(near(rider.ch.feet,[post[0],post[2]],.35));
+  assert.equal(b.orders.team(rider),b.orders.team(shield));
+  assert.equal(b.live().length,count);
+});
+
+test('手动挪开的两人换位时交换位置，同兵种一起挪保持间距',t=>{
+  const {sc,b}=drills(t),g=b.plan.teams[0],[f,h]=g.soldiers;
+  assert.ok(b.deploy(g,[-34,26]));
+  const {spot}=rankGrid(g,sc.level);
+  const at=f=>b.layout()[0].rows.find(r=>r.f===f).at,gap=()=>Math.hypot(at(f)[0]-at(h)[0],at(f)[2]-at(h)[2]);
+  const before=gap();
+  assert.ok(b.shift(g,[f,h],spot([5.8,-3.4])));
+  assert.ok(Math.abs(gap()-before)<1.4);
+  assert.ok(b.shift(g,[f],spot([-6,1])));
+  const a=at(f),c=at(h);
+  assert.ok(b.reform(g,{swap:[g.slots.indexOf(f),g.slots.indexOf(h)]}));
+  assert.ok(Math.hypot(at(f)[0]-c[0],at(f)[2]-c[2])<1.4 && Math.hypot(at(h)[0]-a[0],at(h)[2]-a[2])<1.4);
+});
+
+test('开战后仍能让一个兵种换到标记处站住，其余人照常推进',t=>{
+  const {sc,b}=drills(t),o=b.orders,rider=role(b,'rider'),shield=role(b,'shield');
+  assert.ok(b.launch(false));
+  const from=[...rider.ch.feet],to=[from[0]+7,from[2]-4];
+  const team=o.team(rider);
+  assert.ok(b.issue(team,'horse','hold',null,to));
+  assert.equal(o.get(rider).kind,'hold');assert.equal(o.get(rider).via,undefined);
+  assert.ok(!o.get(shield));
+  assert.ok(o.get(rider).until>sc.cb.time+o.seconds);
+  run(sc,4);
+  assert.ok(Math.hypot(rider.ch.feet[0]-to[0],rider.ch.feet[2]-to[1])<2,rider.ch.feet.join());
+  assert.ok(Math.hypot(shield.ch.feet[0]-from[0],shield.ch.feet[2]-from[2])>3);
+});
+
+test('开战后标记处正好站着人，也能把全队挪过去。地图外仍然不行',t=>{
+  const {sc,b}=drills(t,1),o=b.orders;
+  assert.ok(b.launch(false));run(sc,1.5);
+  const [team]=o.active(),[x,,z]=b.live()[0].ch.feet;
+  assert.ok(o.roster(team,'all').some(f=>f.squadRole==='battery'),'要带着最宽的弩车');
+  assert.ok(b.issue(team,'all','hold',null,[x,z]));
+  const at=o.get(o.leader(team)).at;
+  assert.ok(Math.hypot(at[0]-x,at[2]-z)<=3.21);
+  for(const f of o.roster(team,'all'))
+    assert.ok(!sc.cb.phys.bodyBlocked([at[0],at[1]+.36,at[2]],f.ch.T.radius,f.ch.T.height-.32,f.ch.collider,true));
+  assert.equal(b.issue(team,'all','hold',null,[x+400,z]),false);
 });

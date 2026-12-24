@@ -272,7 +272,11 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
       return { title: `强化人物（${lv} 级，有 ${gold()} 金）`, options: offers().map((o) => ({ name: o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　+${o.gold} 金`, text: o.text })), skip: '先不买' };
     },
     choose(i) {
-      if(camp()){if(open)camp().choose(i);return;}
+      if(camp()){
+        const ask=open && camp().choose(i);
+        if(ask)open=false;
+        return ask || undefined;
+      }
       open = false; const o = offers()[i]; if (!o) return; if (o.do === 'call') this.call(); else boon(g.boons.find((b) => b.id === o.id)); },
     cancel() { open = false; },
     progress() {

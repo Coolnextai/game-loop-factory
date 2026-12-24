@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BODIES, bodiesOf, checkBodies, colliderOf, MADE_STATES } from '../src/act/bodies.js';
-import { createMade, madeState } from '../src/act/made.js';
+import { createMade, madeState, WAITING } from '../src/act/made.js';
 import { buildLevel } from '../src/act/level.js';
 
 const DT = 1 / 60;
@@ -130,4 +130,16 @@ test('同一关节合并后，偏移、法线、局部滚动、独立闪红、�
   a.detail(40);assert.ok(samples(a).length<actual.length);
   a.detail(1,true);assert.equal(meshes(a).length,body.parts.length);
   a.detail(1);assert.equal(meshes(a)[0].geometry,meshes(b)[0].geometry);
+});
+
+test('上一局倒下的身体换给下一局用：布阵时间不走，也要站着，不能躺到开战才起来', () => {
+  const m = createMade(bodiesOf({ roller: { ...roller, move: 'legs' } }).roller), body = m.root.children[0];
+  const down = { speed: 0, fight: { pose: 'down' } };
+  for (let i = 0; i < 60; i++) m.update(down, 1 / 30);
+  assert.ok(body.rotation.z > 1.3);
+  // Not on the field yet: the body reads as gone and is left exactly as it lay.
+  m.reset(); m.update({ speed: 0, fight: { pose: 'gone' } }, 0);
+  assert.ok(body.rotation.z > 1.3);
+  m.update(WAITING, 0);
+  assert.equal(body.rotation.z, 0); assert.equal(m.root.visible, true); assert.equal(m.state(), 'idle');
 });

@@ -1,6 +1,6 @@
 // The defence owns the actual hearth and fort HP. A menu is only a quote.
 // Rebuild that quote on action so a second input can't buy with stale stock.
-export function createUpkeep({guard,world,put,free,level}) {
+export function createUpkeep({guard,world,put,free,level,rehearse=()=>false}) {
   const cfg=guard.upkeep;
   if(!cfg)return null;
   const {stats,wallet}=world.state,bag=world.bag,{item,tiers}=cfg;
@@ -46,9 +46,13 @@ export function createUpkeep({guard,world,put,free,level}) {
           return '已修复营火'+(forts.length?'与 '+forts.length+' 座工事':'');
         }});
     }
-    return list.map(a=>({...a,price:[a.cost&&a.cost+' 金',crystal+' ×'+a.n].filter(Boolean).join(' · '),
+    const quoted=list.map(a=>({...a,price:[a.cost&&a.cost+' 金',crystal+' ×'+a.n].filter(Boolean).join(' · '),
       blocked:a.blocked || (wallet.gold<a.cost?'差 '+(a.cost-wallet.gold)+' 金':
         bag.count(item)<a.n?'差 '+(a.n-bag.count(item))+' '+crystal:null)}));
+    // A rehearsal belongs to the camp, next to the fire. It is not a menu.
+    if(rehearse())quoted.push({id:'drill',name:'沙盘演练',price:'不计胜负',
+      text:'照着现在的布防推演一夜，可守可攻，不耗物资和时间'});
+    return quoted;
   }
   return {
     available:free,get ruined(){return broken();},
@@ -62,6 +66,7 @@ export function createUpkeep({guard,world,put,free,level}) {
     },
     choose(i){
       const a=actions()[i];
+      if(a?.id==='drill')return {drill:true};
       if(!free() || !a || a.blocked || !bag.take(item,a.n))return;
       wallet.gold-=a.cost;
       feedback=a.apply();

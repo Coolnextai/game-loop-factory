@@ -4,7 +4,7 @@ const tau=2*Math.PI;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const dist=([x,y],[u,v])=>Math.hypot(x-u,y-v);
 export function drawField({surface,pins,plan,attack,b,orders,units,picking,vacancies,teams,selected,
-  centre,staging,pending,origin,project,ground,guard,route,focus,hover,who,battery}){
+  centre,staging,pending,leash,origin,project,ground,guard,route,stay,focus,hover,who,battery}){
   const w=innerWidth,h=innerHeight,k=Math.min(devicePixelRatio||1,2),spots=[];
   const ctx=surface.getContext('2d');
   if(surface.width!==Math.round(w*k) || surface.height!==Math.round(h*k)){
@@ -38,7 +38,7 @@ export function drawField({surface,pins,plan,attack,b,orders,units,picking,vacan
   const field=b.fieldArea;
   if(plan && field){
     const ringA=ring(origin,field.near),ringB=ring(origin,field.far);
-    if(pending || hover){
+    if((pending || hover) && !leash){
       // Tint only projected segments. Joining the hidden half across the
       // camera's near plane can otherwise cover the camp with a gold sheet.
       ctx.beginPath();
@@ -53,6 +53,11 @@ export function drawField({surface,pins,plan,attack,b,orders,units,picking,vacan
       path(edge);
       stroke('#3728187d',3.6);stroke('#ffdd91cf',1.8,[10,5]);
     }
+  }
+  // How far they can stand from the banner and still belong to it.
+  if(leash){
+    path(ring(leash.at,leash.r));
+    stroke('#0e2b307d',3.6);stroke('#9ff5dfd0',1.8,[3,7]);
   }
   const forts=orders?.targets() || [];
   if(attack){
@@ -77,7 +82,9 @@ export function drawField({surface,pins,plan,attack,b,orders,units,picking,vacan
     const cmd=plan?t:(enabled && (focus || route))?{target:focus}:orders.get(orders.leader(t));
     const start=centre(t),bend=(!plan && enabled && route?ground(route):cmd?.via || cmd?.at);
     const end=cmd?.target?.at || cmd?.guide?.ch.feet || origin;
-    const points=[start,...(bend?[bend]:[]),end].map(xy);
+    // An order to stand somewhere ends there, not at the fire.
+    const stop=bend && (!plan && enabled && route?stay:cmd?.kind==='hold');
+    const points=[start,...(bend?[bend]:[]),...(stop?[]:[end])].map(xy);
     path(points);
     stroke(enabled?'#18252c96':'#20273066',enabled?3.5:2);
     stroke(enabled?gold:'#ffdaa3a8',enabled?2:1.3,[6,6]);

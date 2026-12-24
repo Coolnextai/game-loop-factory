@@ -715,7 +715,6 @@ function showMode() {
     if(modes.battle.orders && line.threats.length)
       extras.push({name:line.intercept?'截击 · '+line.intercept.name:'截击',icon:'intercept',press:war.command});
     if(modes.battle.defending)extras.push({name:'退出挑战',icon:'withdraw',press:returnToCamp});
-    else if(waves.waitingForCall())extras.push({name:'选关演练',icon:'drill',press:war.stages});
     if(waves.waitingForCall() || waves.hour==='night')extras.push({name:'主角旁观',icon:'watch',press:shoulder});
   }
   if(field?.held) w.go='';
@@ -723,10 +722,9 @@ function showMode() {
   // and automation live in the overhead view. Never fold a hidden menu.
   const direct=war && !line.moving && !field?.held && !field?.armed;
   const actions=direct ? extras.filter(({icon})=>{
-    if(modes.now.id==='top')return !['drill','wheel','pets','bag'].includes(icon);
+    if(modes.now.id==='top')return !['wheel','pets','bag'].includes(icon);
     if(icon==='wheel' || icon==='bag')return input.device==='key' && innerWidth>=1100;
     if(icon==='estate' || icon==='watch' && waves.waitingForCall() && !modes.battle.defending)return false;
-    if(icon==='drill')return !modes.battle.defending;
     return true;
   }) : extras;
   const m = { id: modes.now.id, ...w,
@@ -933,6 +931,7 @@ function chooseOption(index) {
       hud.modeHint('点哨位或空地派驻 · 绿色可用');
     else hud.notify('当前无法派驻','toast');
   }
+  if (result?.drill && war) war.stages();
   if (result?.guideHome && mapView?.guideHome()) {
     if (modes.now.id === 'top' && modes.set('body')) enterMode();
     hud.notify('已标出回营路线 · 准备好再开战');

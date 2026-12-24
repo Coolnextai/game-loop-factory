@@ -676,7 +676,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   let recorded = false;
   return {
     industry,pressure,
-    upkeep:createUpkeep({guard,world,put,level,free:()=>!lost && !!(waves?.waitingForCall() || waves?.intermission || waves?.aftermath)}),
+    upkeep:createUpkeep({guard,world,put,level,free:()=>!lost && !!(waves?.waitingForCall() || waves?.intermission || waves?.aftermath),
+      rehearse:()=>!!(level.modes?.battle && siege && waves?.waitingForCall())}),
     ranks:siege?.ranks,fortRows,get durability(){return guard.hp;},
     garrison:()=>[...placer.things.values()].filter(t=>t.unit).map(t=>[t.unit.id,t.spot || [...t.at]]),
     summary:()=>industry?.summary() || [],

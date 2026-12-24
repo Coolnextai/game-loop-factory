@@ -75,6 +75,11 @@ export function createOrders({cfg,groups,members,combat,guard,put,level,events})
   function issue(team,scope,kind,target,guide,via) {
     const order=preview(team,scope,kind,target,guide);
     if(!order)return false;
+    // "Stand there": walk over first, then hold for the usual time.
+    if(via && kind==='hold'){
+      order.until+=distance(order.at,via)/2;
+      order.at=[...via];via=null;
+    }
     // Taking the lead ends any previous escort duty. A controlled rider
     // can order the shield to follow, then swap bodies and reverse the order.
     if(order.guide && orders.get(order.guide)?.guide)orders.delete(order.guide);

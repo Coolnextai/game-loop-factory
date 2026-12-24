@@ -36,8 +36,14 @@ const files=[0,.65,-.65,1.25,-1.25,2,-2,3,-3,4,-4].map(d=>[d,0]);
 // Only the obstructed soldier sidesteps. Keep the command flag at the
 // chosen point and re-form the original ranks once free of the obstacle.
 const openFiles=[...files,...[0,-1,1,-2,2,-3,3,-4,-5].flatMap(d=>[[d,step],[d,-step]])];
+// A soldier's own place, [side, ahead] of the banner. The grid is where a
+// drill puts him, a hand-picked place overrides it until the next drill.
+const cell=i=>[(i%width-2)*step,step*(1-Math.floor(i/width))];
+const placeOf=(team,f)=>team.places.get(f) || cell(team.slots.indexOf(f));
+// How far a soldier can stand from the banner and still march with it.
+export const LEASH=10;
 function company(soldiers) {
-  const team={lane:soldiers[0].lane,heading:0,soldiers,anchor:null,order:'auto',target:null};
+  const team={lane:soldiers[0].lane,heading:0,soldiers,anchor:null,order:'auto',target:null,places:new Map()};
   team.form=kind=>{
     if(!formations[kind])return;
     const order=[...new Set([...formations[kind],...Array.from({length:Math.max(15,soldiers.length)},(_,i)=>i)])];
@@ -45,10 +51,15 @@ function company(soldiers) {
     const rank=f=>priority.indexOf(f.squadRole);
     [...soldiers].sort((a,b)=>rank(a)-rank(b)).forEach((f,i)=>{team.slots[order[i]]=f;});
     team.kind=kind;
+    team.places=new Map();
   };
   team.swap=(a,b)=>{
     if(!team.slots[a] || !(b in team.slots) || a===b)return;
-    [team.slots[a],team.slots[b]]=[team.slots[b],team.slots[a]];
+    const f=team.slots[a],g=team.slots[b],places=new Map(team.places);
+    for(const [who,at] of [[f,team.places.get(g)],[g,team.places.get(f)]])
+      if(who && at)places.set(who,at);else places.delete(who);
+    team.places=places;
+    [team.slots[a],team.slots[b]]=[g,f];
     team.kind=null;
   };
   team.form('screen');
@@ -67,30 +78,31 @@ export function rankGrid(team,level){
   const [[x,z],[u,v]]=approach(team,level).path;
   const yaw=Math.atan2(u-x,v-z)+team.heading*Math.PI/9;
   const dx=Math.sin(yaw),dz=Math.cos(yaw);
-  const place=(index,advance=0,side=0)=>{
-    const d=step*(1-Math.floor(index/width))+advance,offset=(index%width-2)*step+side;
-    return [x+dx*d-dz*offset,z+dz*d+dx*offset];
-  };
-  return {yaw,place};
+  const spot=([side,ahead])=>[x+dx*ahead-dz*side,z+dz*ahead+dx*side];
+  const local=([a,b])=>[(b-z)*dx-(a-x)*dz,(a-x)*dx+(b-z)*dz];
+  return {yaw,spot,local,place:i=>spot(cell(i))};
 }
 export function deployment(team,level,phys,placed=[],reachable) {
-  const {yaw,place}=rankGrid(team,level);
-  const rows=team.slots.flatMap((f,i)=>f?[{f,i,col:i%width-2,row:Math.floor(i/width)}]:[]);
-  rows.sort((a,b)=>a.row-b.row || Math.abs(a.col)-Math.abs(b.col));
-  for(const r of rows){
-    const {radius,height}=r.f.ch.T;
-    for(const [advance,side] of team.anchor?openFiles:files){
-      const [a,b]=place(r.i,advance,side);
+  const {yaw,spot}=rankGrid(team,level);
+  const banner=approach(team,level).path[0];
+  const rows=team.slots.flatMap(f=>f?[{f,free:team.places.has(f),in:placeOf(team,f)}]:[]);
+  const row=r=>Math.round(r.in[1]/step);
+  rows.sort((a,b)=>row(b)-row(a) || Math.abs(a.in[0])-Math.abs(b.in[0]));
+  // The drilled ranks stand first. Someone placed by hand steps around them.
+  for(const r of [...rows.filter(r=>!r.free),...rows.filter(r=>r.free)]){
+    const {radius,height}=r.f.ch.T,checked=team.anchor || r.free;
+    for(const [advance,side] of checked?openFiles:files){
+      const [a,b]=spot([r.in[0]+side,r.in[1]+advance]);
       const y=level.groundAt(a,b);
       if(!Number.isFinite(y) || placed.some(p=>Math.hypot(p.at[0]-a,p.at[2]-b)<p.f.ch.T.radius+radius+.2))continue;
       if(phys.bodyBlocked([a,y+.36,b],radius,height-.32,r.f.ch.collider))continue;
       const at=[a,y+.12,b];
-      if(team.anchor && (roomAt(level.rooms,at) || phys.waterAt?.(at) || (reachable && !reachable(r.f,at,team.anchor))))continue;
+      if(checked && (roomAt(level.rooms,at) || phys.waterAt?.(at) || (reachable && !reachable(r.f,at,banner))))continue;
       r.at=at;break;
     }
     if(!r.at)return null;
     r.yaw=yaw;
-    r.slot={wing:(rows[0].col-r.col)*step,back:(r.row-rows[0].row)*step};
+    r.slot={wing:rows[0].in[0]-r.in[0],back:rows[0].in[1]-r.in[1]};
     placed.push(r);
   }
   return rows;
@@ -197,6 +209,7 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
       copy[i]=company(team.soldiers.filter(f=>!part.includes(f)));
       carryPlan(team,copy[i]);
       copy[i].slots=team.slots.map(f=>part.includes(f)?null:f);
+      copy[i].places=new Map([...team.places].filter(([f])=>!part.includes(f)));
       copy[i].kind=team.kind;
       copy.push(moving);
     }else copy[i]=moving;
@@ -212,6 +225,27 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
         const part=copy.at(-1).soldiers;
         if(!part.includes(plan.selected))plan.selected=part[0];
       }else team.anchor=point;
+      return true;
+    });
+  }
+  // Move part of a team without taking it out of the team. Several soldiers
+  // keep their spacing. Too far to march together: stop at the leash.
+  function shifted(team,unit,point){
+    if(!plan?.teams.includes(team) || !Array.isArray(unit) || !unit.length || !point?.every(Number.isFinite) ||
+      !unit.every(f=>team.soldiers.includes(f)))return;
+    const at=unit.map(f=>placeOf(team,f)),[side,ahead]=rankGrid(team,level).local(point);
+    const mid=[0,1].map(k=>at.reduce((n,p)=>n+p[k],0)/at.length);
+    const far=Math.hypot(side,ahead),k=far>LEASH?LEASH/far:1;
+    const places=new Map(team.places);
+    unit.forEach((f,i)=>places.set(f,[at[i][0]-mid[0]+side*k,at[i][1]-mid[1]+ahead*k]));
+    return {places,kind:null,edge:k<1};
+  }
+  function shift(team,unit,point){
+    const next=shifted(team,unit,point);
+    return edit(()=>{
+      if(!next)return false;
+      team.places=next.places;team.kind=null;
+      if(!unit.includes(plan.selected))plan.selected=unit[0];
       return true;
     });
   }
@@ -236,13 +270,23 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
       return true;
     });
   }
-  function via(unit,point){
+  // Mid-battle a thumb points roughly, and whoever stands on the spot now will
+  // have moved. Take the nearest place the whole unit can stand.
+  function nearby(unit,[x,z]){
+    for(const r of [0,1.2,2.2,3.2])for(let i=0;i<(r?8:1);i++){
+      const a=i*Math.PI/4,at=via(unit,[x+r*Math.sin(a),z+r*Math.cos(a)],true);
+      if(at)return at;
+    }
+  }
+  function via(unit,point,passing=false){
     if(!fieldArea)return;
     const [x,z]=point,[gx,gz]=level.line.guard.at,y=level.groundAt(x,z);
     if(!Number.isFinite(x+y+z) || Math.hypot(x-gx,z-gz)>fieldArea.far)return;
     if(roomAt(level.rooms,[x,y,z]) || unit.some(f=>
-      cb.phys.bodyBlocked([x,y+.36,z],f.ch.T.radius,f.ch.T.height-.32,f.ch.collider) ||
-      !connected(f,[x,y,z])))return;
+      cb.phys.bodyBlocked([x,y+.36,z],f.ch.T.radius,f.ch.T.height-.32,f.ch.collider,passing)))return;
+    // One path for each size of body, not one for each soldier.
+    const sizes=new Map(unit.map(f=>[f.ch.T.radius+'/'+f.ch.T.height+'/'+!!f.ch.overBodies,f]));
+    if([...sizes.values()].some(f=>!connected(f,[x,y,z])))return;
     return [x,y,z];
   }
   function waypoint(team,point){
@@ -260,6 +304,7 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
     const group=company([...to.soldiers,...from.soldiers]);
     carryPlan(to,group);
     group.slots=to.slots.slice();
+    group.places=new Map(to.places);
     for(const f of from.soldiers){
       if(!group.slots.includes(null))group.slots.push(...Array(width).fill(null));
       group.slots[group.slots.indexOf(null)]=f;
@@ -313,16 +358,20 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
     exercise=true;reset();return true;
   }
   return {
-    live,choose,snapshot,begin,launch,orders,layout,deploy,merge,waypoint,fieldArea,inField,mark,reform,restore,
+    live,choose,snapshot,begin,launch,orders,layout,deploy,shift,merge,waypoint,fieldArea,inField,mark,reform,restore,
     get canRestore(){return !!history.length;},
     previewMove(team,point,split){
       const copy=draftMove(team,point,split);
       return copy && layout(copy);
     },
+    previewShift(team,unit,point){
+      const next=shifted(team,unit,point),rows=next && layout(plan.teams.map(t=>t===team?{...t,...next}:t));
+      return rows && {rows,edge:next.edge};
+    },
     get defending(){return defending;},
     issue(team,scope,kind,target,point){
       if(!orders || !exercise || plan || over())return false;
-      const route=point && orders.active().includes(team) && via(orders.roster(team,scope),point);
+      const route=point && orders.active().includes(team) && nearby(orders.roster(team,scope),point);
       if(point && !route)return false;
       return orders.issue(team,scope,kind,target,controlled,route);
     },

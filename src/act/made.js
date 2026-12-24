@@ -21,6 +21,9 @@ export function geometryOf(p) {
   return new THREE.BoxGeometry(s[0], s[1], s[2]);
 }
 
+// A soldier in a line-up, before the horn: on nobody's field yet, on its feet.
+export const WAITING = { pose: 'idle', speed: 0, vy: 0, below: 0, fight: null };
+
 /** Which of MADE_STATES (or 'gone') an anim shows. */
 export function madeState(anim) {
   const f = anim.fight?.pose;
@@ -131,7 +134,7 @@ export function createMade(body, { color = '#c8ccd2', scale = 1, batch = false }
       const c = new THREE.Color(hex);
       for (const m of mats) m.emissive.copy(c).multiplyScalar(k);
     },
-    reset() { Object.assign(st, { t: 0, state: 'idle', roll: 0, step: 0, back: 0, lunge: 0, fall: 0 }); },
+    reset() { Object.assign(st, { t: 0, state: 'idle', roll: 0, step: 0, back: 0, lunge: 0, fall: 0, hover: body.move === 'fly' ? body.hover : 0 }); },
     update(anim, dt, {motion}={}) {
       if (anim.freeze) dt = 0;
       st.t += dt;

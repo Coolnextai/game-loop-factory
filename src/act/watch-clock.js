@@ -26,6 +26,8 @@ export function createWatchClock({config:c,world,hero,focus,dusk}) {
     get peaceful(){return !raid && (safe() || !!stats.restNight);},
     get elapsed(){return time;},
     get ruined(){return !!stats.ruined;},
+    /** How far through the day, or the night: what the sky follows (heavens.js). */
+    get phase(){return daylight()?{day:true,u:time/c.day}:{day:false,u:(time-c.day)/c.night};},
     get remaining(){return Math.max(0,(daylight()?c.day:c.day+c.night)-time);},
     get radius(){return c.radius;},
     get gap(){return c.rest;},

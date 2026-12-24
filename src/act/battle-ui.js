@@ -70,7 +70,7 @@ export function createBattleUI({current,sync,exit,retry,start,settings,resumeOrd
     function render(){
       open('stages');
       const head=el(sheet,'header');
-      el(head,'h2','','选关演练');
+      el(head,'h2','','沙盘演练');
       button(head,'返回营地',leave);
       el(sheet,'small','','沿用当前伙伴与 '+line.placements().length+' 座设施，胜负和消耗不写入营地');
       const row=el(sheet,'div','stage-grid');
