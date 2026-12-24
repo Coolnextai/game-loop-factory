@@ -13,7 +13,7 @@
 // A click or a tap on a cell picks it, on the cell already picked does its first action (SC.8: one tap less
 // on a phone), on an action does it. An action with confirm asks first:
 // yes with Enter / A / the button, no with Escape / B.
-import { SLOTS } from './items.js';
+import { SLOTS as ALL_SLOTS } from './items.js';
 import { itemIcon, personSheet } from './loadout.js';
 import { turnInEffects } from './quests.js';
 import { describeChanges, change } from './modifiers.js';
@@ -66,7 +66,7 @@ export function createPanel({ coarse = false } = {}) {
       const cols = s.kind === 'grid' ? (s.cols || 5) : 1;
       layout.push([from, s.cells.length, cols]);
       const cs = s.cells.map((c, j) => `<button class="cell${c.empty ? ' empty' : ''}${from + j === at ? ' on' : ''}" data-c="${from + j}">${spec.icon?.(c) || ''}<b>${esc(c.name)}</b>${c.n > 1 ? `<i>×${c.n}</i>` : ''}${c.sub ? `<span>${esc(c.sub)}</span>` : ''}</button>`).join('');
-      const space = Math.max(0, Math.min(20, s.capacity || 0) - s.cells.length);
+      const space = Math.max(0, Math.min(24, s.capacity || 0) - s.cells.length);
       const free = '<div class="unused" aria-hidden="true"></div>'.repeat(space);
       return `${s.title ? `<div class="sec">${esc(s.title)}</div>` : ''}<div class="${s.kind}" style="--cols:${cols}">${cs}${free}</div>`;
     });
@@ -185,7 +185,7 @@ export function createPanel({ coarse = false } = {}) {
   return panel;
 }
 
-const SLOT_NAMES = { weapon: '武器', body: '身上', charm: '饰品' };
+const SLOT_NAMES = { weapon: '武器', off: '盾', body: '身上', charm: '饰品' };
 const KIND_NAMES = { material: '材料', consumable: '消耗品', gear: '装备', quest: '任务物品', relic: '遗物' };
 
 /** What effects do, in words (a consumable's use). */
@@ -268,7 +268,7 @@ export function chestPanel(world,chest,receipt) {
  * world: world.js; used: the ids something uses (a lockpick, powder).
  */
 export const BAG_CLASSES = [
-  { id: 'weapons', name: '武器', match: { kind: 'gear', slot: 'weapon' } },
+  { id: 'weapons', name: '武器', match: { kind: 'gear', slot: ['weapon', 'off'] } },
   { id: 'clothes', name: '衣服', match: { kind: 'gear' } },
   { id: 'potions', name: '药', match: { kind: 'consumable' } },
   { id: 'tools', name: '工具', match: { kind: 'material', used: true } },
@@ -278,7 +278,7 @@ export const BAG_CLASSES = [
 ];
 export const bagClassOf = (d, used = new Set(), classes = BAG_CLASSES) => {
   const has = { ...d, used: used.has(d?.id) };
-  return classes.find((c) => Object.entries(c.match).every(([k, v]) => has[k] === v)) || null;
+  return classes.find((c) => Object.entries(c.match).every(([k, v]) => (Array.isArray(v) ? v.includes(has[k]) : has[k] === v))) || null;
 };
 
 // what a piece of gear changes, as bars against the hero as it starts (a weapon: its feel, wheel.js barsOf)
@@ -313,6 +313,8 @@ const figure = (names) => `<svg viewBox="0 0 120 210" class="fig"><circle cx="60
 
 export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero = null, portrait = null, progress = null } = {}) {
   const { bag, equip, items } = world;
+  // a game with no shield has no place for one
+  const SLOTS = ALL_SLOTS.filter((s) => s !== 'off' || [...items.values()].some((d) => d.slot === 'off'));
   const pages = hero && classes === BAG_CLASSES ? classes.flatMap(c => {
     if (c.id === 'clothes') return [{ id: 'charms', name: '饰品', match: { kind: 'gear', slot: 'charm' } }, c];
     return [c.id === 'potions' ? { ...c, name: '消耗品' } : c];

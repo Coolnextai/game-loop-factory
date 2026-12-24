@@ -45,7 +45,7 @@ function effect(d, prev) {
   const s = d.shoots, old = prev?.shoots;
   if (s) return `${delta(old?.dmg, s.dmg)} 点${s.pierce ? '穿甲' : '伤害'} · ${delta(old?.every, s.every)} 秒一发`;
   if(d.edge)return `耐久 ${delta(prev?.hp, d.hp)} · ${d.gate ? '自己人能过，敌人得啃开' : '点两下拉一道，自家的箭能越过'}`;
-  if(d.bed)return '靠近互动 · 睡到日落';
+  if(d.bed)return '靠近互动 · 睡一觉全恢复';
   if(d.nurse)return '每 '+d.nurse.every+' 秒治疗最虚弱的队员';
   if(d.spikes)return '踩中受伤 · 减速并中断冲锋';
   if (d.slows) return `地面移速降至 ${Math.round(d.slows.by * 100)}% · 持续 ${d.slows.secs} 秒`+(d.prime==='ice'?' · 冻结水洼':'');

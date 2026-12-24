@@ -82,7 +82,7 @@ test('ui: one look for every key: a keycap on a keyboard, the button on a gamepa
   assert.match(chip('hook', 'touch'), />钩索</);
   // text the modules write ("按 F …", "按 X 射出") shows the chip for the device in use
   assert.match(keyify('走到选卡台前按 F 选一张', 'key'), /前<kbd class="key key">F<\/kbd> 选一张/);
-  assert.match(keyify('钩索：按 X 射出', 'pad'), />RT</);
+  assert.match(keyify('钩索：按 X 射出', 'pad'), />RB</);
   assert.equal(keyify('按 W 走', 'key'), '按 W 走', 'a key with no action is left as written');
   assert.match(promptHtml('说话', '守门人', 'key'), /F<\/kbd><span>说话 · 守门人/);
 });

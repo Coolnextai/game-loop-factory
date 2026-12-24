@@ -34,6 +34,7 @@ export function createWatchClock({config:c,world,hero,focus,dusk}) {
     /** With one, a wave comes every so many seconds of the night, whether the last is beaten or not. */
     get every(){return c.every || 0;},
     get into(){return Math.max(0,time-c.day);},
+    /** To nightfall at once, from by the fire: for trying the night out (playtest.js). In the game time is sat through (mods/calm.js). */
     sleep(){
       if(!daylight() || metres()>c.radius)return false;
       time=stats.sun=c.day;

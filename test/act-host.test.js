@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import {buildLevel} from '../src/act/level.js';
-import {makeScene,run} from '../src/act/sim.js';
+import {makeScene,run,shoot as loose} from '../src/act/sim.js';
 import {createSiege,soldierPose} from '../src/act/siege.js';
 import {createMade} from '../src/act/made.js';
 import {dressBody} from '../src/act/host-art.js';
@@ -44,7 +44,7 @@ test('三夜逐入口按真实兵种出战。野兽仍在原栖息地，无编�
   assert.throws(()=>buildLevel(bad),/协攻/);
 });
 
-test('真实手弩跨三十米放箭派出同行伙伴。空射不派、驻守不动、击倒目标后归队',t=>{
+test('猎弓跨三十米射中谁，同行伙伴就去打谁。空射不派、驻守不动、击倒目标后归队',t=>{
   const {sc,pets,line,waves}=field(t);
   const cb=sc.cb;
   pets.adopt('sprig');pets.adopt('agate');
@@ -52,29 +52,22 @@ test('真实手弩跨三十米放箭派出同行伙伴。空射不派、驻守�
   assert.ok(sc.world.equip.put('field-bow'));
   assert.ok(waves.call());
   const marks=()=>pets.readout().roster;
-  const shoot=target=>{
-    const [x,y,z]=sc.ch.feet, from=[x,y+1.4,z];
-    const aim={from,dir:target ? [target.ch.feet[0]-x,target.ch.feet[1]+1-from[1],target.ch.feet[2]-z] : [0,1,-1]};
-    return run(sc,.23,t=>({attack:t<.08,aim}));
-  };
-  shoot();run(sc,.23);
-  assert.ok(shoot().some(q=>q.events.some(e=>e.type==='shoot' && !e.to)));
+  const high=[sc.ch.feet[0],sc.ch.feet[1]+30,sc.ch.feet[2]-20];
+  assert.ok(loose(sc,high).some(q=>q.events.some(e=>e.type==='shoot')));
   assert.ok(!marks().some(u=>u.target));
-  run(sc,1.1);
   const flag=line.threats.find(f=>f.squadRole==='captain');
-  if(!cb.readout().aiming){shoot(flag);run(sc,.2);}
-  const release=shoot(flag);
-  const shot=release.flatMap(q=>q.events).find(e=>e.type==='shoot' && e.by==='hero');
-  assert.ok(shot?.to && Math.hypot(shot.at[0]-flag.ch.feet[0],shot.at[2]-flag.ch.feet[2])>30);
+  const from=[...sc.ch.feet];
+  const hit=loose(sc,flag,{after:1.2}).flatMap(q=>q.events).find(e=>e.type==='arrowHit' && e.by==='hero');
+  assert.ok(hit?.to && Math.hypot(from[0]-hit.at[0],from[2]-hit.at[2])>30,JSON.stringify(hit));
   const [hunter,sentry]=marks();
-  assert.equal(hunter.target,shot.to);
+  assert.equal(hunter.target,hit.to);
   assert.equal(sentry.target,null);
   assert.equal(sentry.post,'north-ridge-post');
   assert.ok(line.readout().batteries.find(p=>p.id==='north-ridge').manned);
   run(sc,1.6);
   assert.ok(marks()[0].at[2]>hunter.at[2]+3);
   assert.deepEqual(marks()[1].post,sentry.post);
-  const f=cb.foes.find(o=>o.id===shot.to);
+  const f=cb.foes.find(o=>o.id===hit.to);
   cb.strike(f.id,{dmg:1000},[f.ch.feet[0],f.ch.feet[1],f.ch.feet[2]+1],'test');
   run(sc,.17);
   assert.ok(!marks()[0].target && !pets.actor('sprig').order);

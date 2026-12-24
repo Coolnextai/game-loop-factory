@@ -443,7 +443,7 @@ const wb = {
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('detail') === 'low';
 const dev=developerMenu({session,prepare:()=>saver.now(),
-  current:()=>({world,combat:cb,fort:!!level.line,grants:level.line?.camp?.grants,pets:mods.find(m=>m.id==='pets'),notify:text=>hud.notify(text)}),
+  current:()=>({world,combat:cb,fort:!!level.line,grants:level.line?.camp?.grants,clock:waves?.clock,pets:mods.find(m=>m.id==='pets'),notify:text=>hud.notify(text)}),
   exit:()=>{ const url=new URL(location.href);url.searchParams.delete('dev');
     if(url.href===location.href) location.reload(); else location.replace(url.href);
   }});
@@ -546,14 +546,14 @@ if (staged?.none) hud.notify(staged.none, 'banner');
 
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
 const NO_EDGE = { special:false, jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
-let edge = { ...NO_EDGE };
+let edge = { ...NO_EDGE }; let bowUp = 0;
 let hookMod = mods.find((m) => m.id === 'hook');
 // the situation the action table reads (actions.js FLAGS): worked out each frame from the modules
 const situation = () => ({
   hasThunder: !!powersMod?.has('thunder'), hasSlow: !!powersMod?.has('slow'), hasBag,
   otherWeapon: hasBag && !!world.equip.spareWeapon(), canUse: true, hasHook: !!hookMod,
   handThrows: !!WEAPONS[cb.weapon]?.throw,
-  handAims: !!WEAPONS[cb.weapon]?.aim,
+  handAims: !!WEAPONS[cb.weapon]?.aim, hasShield: !!cb.hero?.shield,
   hasModes: modes.list.length > 1,
   hasOrders: !!command, hasField:!!level.field,
 });
@@ -1097,6 +1097,10 @@ function frame(now) {
     if (inp.talkPressed && hoverT) point(hoverT);
     inp.talkPressed = false;
   }
+  // On a phone one thumb does both: held, 攻击 raises the bow and draws it, let go it flies; the sight stays up a
+  // moment for the next.
+  bowUp = input.device === 'touch' && cb.hero.wpn.aim && !delegated && !fromAbove ? (inp.attack ? 0.8 : Math.max(0, bowUp - dt)) : 0;
+  if (bowUp > 0) inp.guard = true;
   // edges of held buttons go to exactly one physics step
   if (inp.jumpPressed) edge.jump = true;
   if (inp.crouchPressed) edge.crouch = true;
@@ -1270,6 +1274,7 @@ function frame(now) {
     else if (e.type==='field' && e.kind==='water')audio.sfx('splash');
     else if (e.type==='field' && e.kind==='thunder')audio.sfx('thunder',{near:true});
     else if (e.type === 'hook') audio.sfx('hook');
+    else if (e.type === 'mend' && Math.hypot(e.at[0]-ch.feet[0],e.at[2]-ch.feet[2])<14) audio.sfx('mend');
     else if (e.type === 'flash') audio.sfx('thunder', { near: false });
     else if (e.type === 'wave') audio.sfx('wave');
     else if (e.type === 'power') audio.sfx(e.id === 'slow' ? 'slow' : 'thunder', { near: true });
@@ -1467,9 +1472,10 @@ function frame(now) {
     document.body.toggleAttribute('data-hauling',!!held);
     document.body.toggleAttribute('data-casting',!!field.armed);
   }
-  const primary = !sit.handAims ? BUTTONS.attack.touch : fr.reload>0 ? '装填' : fr.aiming ? '发射' : '瞄准';
-  const keyName = input.device==='pad' ? BUTTONS.attack.padShow : BUTTONS.attack.show;
-  if (hasBag) input.showWeapon(battle?.controlled ? (battle.info.gun?'射击':'攻击') : primary);
+  const bow = sit.handAims && !!WEAPONS[cb.weapon].draw;
+  const primary = !sit.handAims ? (WEAPONS[cb.weapon]?.cast?'施法':BUTTONS.attack.touch) : fr.reload>0 && !bow ? '装填' : fr.draw>0 || !bow && fr.aiming ? '松手' : bow ? '拉弓' : '瞄准';
+  const keyName = (b) => input.device==='pad' ? BUTTONS[b].padShow : BUTTONS[b].show;
+  if (hasBag) input.showWeapon(battle?.controlled ? (battle.info.gun?'射击':'攻击') : primary, battle?.controlled ? true : actionFor('guard','held',sit)?.id==='guard' && !sit.handAims ? actionFor('guard','held',sit).name : null);
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
   input.showButtons(available(sit).filter(b=>b.button!=='power' || !fieldPower), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
   const act = late || delegated || panel.isOpen() || chat?.isOpen() || cardsOut?.choice || fromAbove ? null : fAction(mods);
@@ -1509,13 +1515,13 @@ function frame(now) {
   const status = {
     gold: hasBag || command || level.line ? world.state.wallet?.gold : null,
     // nothing in the hand says so; a gun reloading says so (SC.17: empty, it fires nothing)
-    weapon: wName && (fr.reload > 0 ? `${wName}　装填 ${fr.reload.toFixed(1)} 秒` :
-      input.device!=='touch' && sit.handAims ? wName+' · '+keyName+' '+primary : wName),
+    weapon: wName && (fr.reload > 0 && !bow && !WEAPONS[cb.weapon]?.cast ? `${wName}　装填 ${fr.reload.toFixed(1)} 秒` :
+      input.device!=='touch' && sit.handAims && !fr.aiming ? wName+' · '+keyName('guard')+' 瞄准' : wName),
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
     chips: waves?.spectating?[...waves.chips(),...line.chips()]:[...plays.chips().filter(p=>!(level.waves?.watch?.chapters && p.id==='play-td')), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
   };
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow, draw: fr.draw } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.

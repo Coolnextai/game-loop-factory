@@ -321,6 +321,7 @@ export function watchWithTown(s) {
     s.items.push({id,name:names[i]+'卷轴',kind:'material',stack:99,value:prices[i],text:'在元素面板选用，施放消耗一张。'});
     supplier.shop.stock.push({item:id,n:99});
   });
+  supplier.shop.stock.push({item:'wood-shield',n:1});
   s.field={scrolls, vendor:supplier.id,
     range:17, cooldown:3, arms:{per:6,edge:2}, cargo:[
       {id:'well',name:'水箱',at:[8.4,5.9],fill:'water'},
@@ -407,10 +408,17 @@ export function watchWithTown(s) {
     tents,freight:'supply-cart', reunion:'return-coach',
   };
   frontier(s);
-  s.items.push({id:'field-bow',name:'猎手弩',kind:'gear',slot:'weapon',value:0,
-    fight:{weapon:'crossbow'},about:'瞄准后再按攻击发射，射程 46 米。同行伙伴追击目标。'});
+  s.items.push({id:'field-bow',name:'猎弓',kind:'gear',slot:'weapon',value:0,
+    fight:{weapon:'bow'},text:'双手。先瞄准，按住攻击拉弓，松手射出。拉满更快更疼，箭会往下掉，远处抬高一点。同行伙伴追击目标。'});
+  s.items.push({id:'long-spear',name:'营地长枪',kind:'gear',slot:'weapon',value:24,fight:{weapon:'spear',dmgMul:'x1.2'},
+    text:'双手，拿着它不能举盾。够得远，直着捅。按住攻击松开是重击，远处的敌人会把枪掷过去，记得捡回来。'});
+  // The other hand (combat.js SHIELDS): of use with a weapon of one hand only.
+  s.items.push({id:'wood-shield',name:'木盾',kind:'gear',slot:'off',value:10,fight:{shield:'wood'},
+    text:'配单手武器。举起来能挡正面的刀和箭。换上双手武器时自己背到背上。'},
+    {id:'iron-shield',name:'铁边盾',kind:'gear',slot:'off',value:26,fight:{shield:'iron',hpMax:'+3'},look:{tint:['#4b6472','#d8b24a']},
+    text:'护住的面更宽，挡一下只费三分之一体力，举着走得慢些。'});
   s.items.push({id:'staff',name:'星木法杖',kind:'gear',slot:'weapon',value:28,
-    fight:{weapon:'staff'},text:'20 米内，每发耗体力，不用卷轴。落点会波及旁边的敌人。按“元素”换。'});
+    fight:{weapon:'staff'},text:'双手。不用瞄准，按攻击就放，自己找正前方的敌人。20 米内，每发耗体力，不用卷轴。落点会波及旁边的敌人。按“元素”换。'});
   (s.start.bag ||= []).push({item:'field-bow',n:1,restore:true});
   shortTrips(s);
   host(s);
@@ -462,7 +470,7 @@ export function watchWithTown(s) {
 export function twilight(source) {
   const s=watchWithTown(source), w=s.waves.watch, a=s.presentation.trails;
   s.title='暮光营地 · 日落前归来';
-  s.about='白天采矿、收服伙伴，在营火周围自由设防。日落前回营，床铺可以跳过白天。失守要重建。';
+  s.about='白天采矿、收服伙伴，在营火周围自由设防。日落前回营，蹲下可以冥想快进，床能马上养好。失守要重建。';
   const keep=new Set(['terrain','water','tree','rock','foe','spawner','pickup']);
   const bridge=new Set(a.bridge);
   s.pieces=s.pieces.filter(p=>keep.has(p.kind) || bridge.has(p.id) ||
@@ -477,7 +485,7 @@ export function twilight(source) {
   w.dusk=420;
   // A wave every so many seconds of the night, beaten or not: three, and the
   // last has the longest to be fought in.
-  w.clock={day:480,night:120,rest:14,every:36,radius:22};
+  w.clock={day:480,night:120,rest:14,every:36,radius:22,calm:{rate:60,heal:1}};
   // What each day looks like, repeating. Looks only (heavens.js).
   w.skies=[{day:'clear',night:'aurora'},{day:'shower',night:'stars'},{day:'mist',night:'aurora'},
     {day:'clouds',night:'clouds'},{day:'clear',night:'stars'}];
@@ -529,8 +537,8 @@ export function twilight(source) {
   line.camp.market[2][0].name='关门修缮';
   works.find(b=>b.id==='garden').about='种星莓，喂伙伴、炼药或交付订单。';
   const craft=(id,ore,fee)=>({make:[id,1],need:[['amber',ore]],fee});
-  works.find(b=>b.id==='mill').recipes.push(craft('axe',2,9),craft('vest',3,12),craft('seal',4,14));
-  works.find(b=>b.id==='mill').about='筛出琥珀晶，锻造弯刀、软甲或坠饰。';
+  works.find(b=>b.id==='mill').recipes.push(craft('axe',2,9),craft('vest',3,12),craft('seal',4,14),craft('iron-shield',5,12),craft('long-spear',4,10));
+  works.find(b=>b.id==='mill').about='筛出琥珀晶，锻造弯刀、长枪、软甲、坠饰或铁边盾。';
   const oak='#704436',cedar='#bd7a46',steel='#355569',ice='#9bc6d1',linen='#f8d899',cover='#187c79';
   const bed=[block(0,.27,0,1.94,.15,1,oak),block(0,.41,0,1.87,.16,.96,linen),
     block(-.68,.55,0,.4,.19,.82,bone),block(.3,.526,0,1.28,.154,1.02,cover),block(-.25,.62,0,.14,.06,1.02,amber)];
@@ -555,7 +563,7 @@ export function twilight(source) {
       spikes:{damage:4,every:1.2},slows:{r:1.6,by:.64,secs:.85},parts:spikes},
     {id:'ward',name:'救护灯',about:'交战时每 5 秒治疗 9 米内最虚弱的主角或伙伴，不能唤醒倒下者',cost:29,hp:25,solid:1.28,blocks:.71,way:'around',
       nurse:{every:5,r:9,portion:.16},parts:beacon},
-    {id:'bed',name:'行军床',about:'主角靠近休息，跳过白天，直接入夜',cost:8,hp:20,solid:.53,blocks:.6,span:[2,1.08],way:'around',bed:true,parts:bed});
+    {id:'bed',name:'行军床',about:'睡一觉：生命体力全满，受伤和养伤的伙伴也都好了。不花时间。',cost:8,hp:20,solid:.53,blocks:.6,span:[2,1.08],way:'around',bed:true,parts:bed});
   line.builds.splice(2,0,line.builds.pop());
   sets(s);
   camp(s);

@@ -56,6 +56,7 @@ export function createWaves({ level, hero, combat, world }) {
   if(odd.length)throw Error(odd.join('；'));
   const clock=createWatchClock({config:w.watch?.clock,world,hero,focus:focus || w.at,dusk:w.watch?.dusk});
   let wiped=false;
+  let hurry=1, pace=1; // how fast the camp's time goes this step (mods/calm.js asks for it, a step at a time)
   const hour = () => !w.watch ? null : clock ? clock.hour() : done ? 'dawn' : i >= 0 ? 'night' : daylight >= w.watch.dusk ? 'dusk' : 'day';
   const events = [];
   let i = -1; let gap = 0; let done = !!(w.flag && world?.state.flags[w.flag]); let ready = null; // ready: s of getting ready left
@@ -130,6 +131,12 @@ export function createWaves({ level, hero, combat, world }) {
   };
   return {
     events,clock,
+    /** The next step counts for this many on the clock. */
+    hasten(n){hurry=n;},
+    /** How many seconds of the camp's time a second is, this step: for what goes by the clock. */
+    get pace(){return pace;},
+    /** Nobody is coming just now: by day, on a night of truce, and once the last of them is beaten. */
+    get quiet(){return !done && (clock ? !clock.raid || wiped : i<0);},
     get spectating(){return !!clock?.spectating;},
     canCall:()=>clock?null:canCall(),
     // Only the announced wave, including reinforcements actually called.
@@ -184,9 +191,10 @@ export function createWaves({ level, hero, combat, world }) {
     },
     step(dt) {
       events.length = 0;
+      pace=hurry;hurry=1;
       if (done) return;
       if(clock){
-        clock.tick(dt,events);
+        clock.tick(dt*pace,events);
         if(!clock.raid){
           if(!next && !clock.peaceful)tell(0);
           return;
@@ -266,7 +274,7 @@ export function createWaves({ level, hero, combat, world }) {
           clock.spectating?(wiped?'来敌已退 · 等待天亮':'营地守军 · 第 '+(i+1)+'/'+of+' 波'):
           clock.daylight()?late?far?'日落将至 · 营火 '+distance+' 米，快回营':'日落将至 · 留在营地':
           far?'营火 '+distance+' 米 · 入夜前回到 '+clock.radius+' 米内':
-          clock.day>1 && chapter?.brief?'今晚 · '+chapter.brief:'俯视点空地布防 · 床可跳过白天':
+          clock.day>1 && chapter?.brief?'今晚 · '+chapter.brief:'俯视点空地布防 · 蹲下可冥想快进':
           wiped?'来敌已退 · 拾取战利品':
           clock.every?'第 '+(i+1)+'/'+of+' 波'+(i<of-1?' · 下一波 '+Math.max(1,Math.ceil(due()))+' 秒':' · 守到天亮'):
           next?'下一波 '+Math.ceil(clock.gap-gap)+' 秒 · 整备':'守营 · 第 '+(i+1)+'/'+of+' 波';

@@ -158,7 +158,7 @@ test('主角和伙伴的测试保护可独立开关',t=>{
   hit(friend);assert.ok(friend.hp<allyHp);
 });
 
-test('主角站在两座建筑之间，转镜选中不同实体。开战后只出现能付款的抢修，绝不误开布防',t=>{
+test('主角站在两座建筑之间，转镜选中不同实体。开战后坏了的先动手修，再按才用琥珀晶抢修，绝不误开布防',t=>{
   const {sc,line,town,ground,waves}=field(t,[6.95,2.22,-4]);
   assert.ok(line.buildAt(ground(5,-4),'garden'));
   assert.ok(line.buildAt(ground(8.5,-4),'turret'));
@@ -172,8 +172,11 @@ test('主角站在两座建筑之间，转镜选中不同实体。开战后只�
   assert.match(line.choice().title,/松木连弩/);
   line.cancel();
   waves.call();
-  tower.hp=7;
   assert.equal(line.reach(),Infinity);
+  tower.hp=7;
+  assert.equal(fAction(sc.mods),'修松木连弩');
+  line.step(0,{talkPressed:true});
+  assert.equal(fAction(sc.mods),'正在修松木连弩');assert.equal(line.choice(),null);
   town.bag.give('amber',2);
   assert.match(fAction(sc.mods),/抢修松木连弩.*琥珀晶/);
   line.step(0,{talkPressed:true});
@@ -317,11 +320,14 @@ test('手动抢修优先，重伤时不会同帧再扣自动支援。另一座�
   const [garden,,scribe]=line.placements();
   town.bag.give('amber',4);
   assert.equal(town.assign('mill','amber'),undefined);
-  garden.hp=1;
+  garden.hp=garden.hpMax-1;
   assert.equal(town.repair(sc.cb.hero,garden,[]),false);
   waves.call();
-  line.step(.02,{talkPressed:true});
+  line.step(0,{talkPressed:true});
+  garden.hp=1;
+  line.step(0,{talkPressed:true});
   assert.equal(garden.hp,51);
+  line.cancel();run(sc,.05,()=>({move:[0,1]}));
   assert.equal(town.bag.count('amber'),3);
   assert.equal(town.canRepair(garden),false);
   scribe.hp=20;

@@ -42,7 +42,7 @@ test('the rows are the lists themselves, not typed in', () => {
   // the attack key says what it does with a gun in hand (SR.2)
   const gun = list('keys').rows.find((r) => r.raw.when?.includes('handAims'));
   assert.match(gun.cells.when, /瞄准/);
-  assert.equal(gun.cells.key, 'J');
+  assert.equal(gun.cells.key, '左键');
 });
 
 test('what stands in for something missing is marked, and the checks are the lists\' own', () => {

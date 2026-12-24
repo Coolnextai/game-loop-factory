@@ -18,17 +18,18 @@ export const HOLD = 0.35; // seconds: held this long, a press is a hold, not a t
 
 export const BUTTONS = {
   jump: { keys: ['Space'], pad: [0], show: '空格', padShow: 'A', touch: '跳跃' },
-  crouch: { keys: ['ControlLeft', 'KeyC'], pad: [3], show: 'Ctrl', padShow: 'Y', touch: '下蹲' },
+  // (C is the one shown: with Ctrl held, a browser takes W for closing the page and nothing can stop it)
+  crouch: { keys: ['ControlLeft', 'KeyC'], pad: [3], show: 'C', padShow: 'Y', touch: '下蹲' },
   sprint: { keys: ['ShiftLeft', 'ShiftRight'], pad: [10], show: 'Shift', padShow: 'L3', touch: '推远摇杆' },
   walk: { keys: ['AltLeft', 'KeyZ'], pad: [], show: 'Alt', padShow: null, touch: null },
-  attack: { keys: ['KeyJ', 'Mouse0'], pad: [2], show: 'J', padShow: 'X', touch: '攻击' },
-  // the guard gave LB to the weapon wheel (SR.4) and took RB from the sprint, which kept L3
-  guard: { keys: ['KeyK'], pad: [5], show: 'K', padShow: 'RB', touch: '格挡' },
+  // the two hands of the mouse: left strikes, right is what the other hand does (blocks, lifts the shield, raises a
+  // bow to the eye). A trigger each on a gamepad, so the right thumb stays on the view while a bow is drawn
+  attack: { keys: ['Mouse0', 'KeyJ'], pad: [2, 7], show: '左键', padShow: 'RT', touch: '攻击' },
+  guard: { keys: ['Mouse2', 'KeyK'], pad: [6], show: '右键', padShow: 'LT', touch: '格挡' },
   roll: { keys: ['KeyL', 'KeyE'], pad: [1], show: 'L', padShow: 'B', touch: '翻滚' },
-  // 对准 (docs/26 §0, after the exemplar game): the right mouse button / LT. It locks on a foe; later (SR.3), with
-  // the weapon away, at a person, what can be done to them. A gun aims with attack, not here (the user 12-14)
-  lock: { keys: ['Mouse2', 'KeyQ', 'Mouse1'], pad: [6, 11], show: '右键', padShow: 'LT', touch: '对准' },
-  hook: { keys: ['KeyX'], pad: [7], show: 'X', padShow: 'RT', touch: '钩索' },
+  // locks on a foe; with the weapon away, at a person, what can be done to them (SR.3)
+  lock: { keys: ['KeyQ', 'Mouse1'], pad: [11], show: 'Q', padShow: 'R3', touch: '锁定' },
+  hook: { keys: ['KeyX'], pad: [5], show: 'X', padShow: 'RB', touch: '钩索' },
   use: { keys: ['KeyF'], pad: [12], show: 'F', padShow: '↑', touch: '互动' },
   power: { keys: ['KeyU'], pad: [13], show: 'U', padShow: '↓', touch: '大招' },
   bag: { keys: ['KeyB', 'KeyI'], pad: [8], show: 'B', padShow: 'Back', touch: '背包' },
@@ -55,7 +56,8 @@ export const FLAGS = {
   canUse: '够得着能互动的东西（开箱、说话、买卖……）',
   hasHook: '这一关有钩索',
   handThrows: '手里的武器能扔（武器带 throw，比如长矛）',
-  handAims: '手里的武器能瞄准（武器带 aim，比如燧发手枪）',
+  handAims: '手里的武器要先瞄准（武器带 aim：弓、弩、手枪）',
+  hasShield: '单手武器，另一只手拿着盾',
   hasModes: '这个游戏不止一种操作模式（比如能从上面看着摆东西，modes.js）',
 };
 
@@ -70,9 +72,11 @@ export const ACTIONS = [
   // which the weapon decides (combat.js WEAPONS: heavy, or throw); the name says which for the phone and the help
   { id: 'attack', button: 'attack', press: 'held', name: '攻击', not: ['handThrows', 'handAims'] },
   { id: 'attack', button: 'attack', press: 'held', name: '攻击（长按扔出去）', when: ['handThrows'], not: ['handAims'] },
-  // a gun (SR.2): attack in two steps, the first raises it and aims, the second fires
-  { id: 'attack', button: 'attack', press: 'held', name: '瞄准，再按发射', when: ['handAims'] },
-  { id: 'guard', button: 'guard', press: 'held', name: '格挡' },
+  // a bow is raised with the other button and drawn with this one: let go, it flies (combat.js, W.aim)
+  { id: 'attack', button: 'attack', press: 'held', name: '按住拉弓，松手射出', when: ['handAims'] },
+  { id: 'guard', button: 'guard', press: 'held', name: '格挡', not: ['handAims', 'hasShield'] },
+  { id: 'guard', button: 'guard', press: 'held', name: '举盾', when: ['hasShield'], not: ['handAims'] },
+  { id: 'guard', button: 'guard', press: 'held', name: '瞄准', when: ['handAims'] },
   { id: 'roll', button: 'roll', press: 'held', name: '翻滚' },
   { id: 'lock', button: 'lock', press: 'held', name: '锁定' },
   { id: 'hook', button: 'hook', press: 'held', name: '钩索', when: ['hasHook'] },

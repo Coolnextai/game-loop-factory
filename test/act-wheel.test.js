@@ -50,8 +50,8 @@ test('pushed right and let go: the pistol is in the hand and drawn; the cutlass 
   assert.equal(sc.cb.weapon, 'pistol');
   assert.equal(sc.cb.hero.armed, true);
   assert.equal(sc.world.bag.count('cutlass'), 1);
-  // two presses of attack fire it (SR.2), so it really is the gun in the hand
-  const tr = run(sc, 1.2, (t) => ({ attack: (t > 0.05 && t < 0.1) || (t > 0.5 && t < 0.55) }));
+  // raised and pressed it fires, so it really is the gun in the hand
+  const tr = run(sc, 1.2, (t) => ({ guard: true, attack: t > 0.5 && t < 0.55 }));
   assert.ok(tr.flatMap((s) => s.events || []).some((e) => e.type === 'shot' || e.type === 'shoot' || e.kind === 'shot'), 'a shot');
 });
 
@@ -106,9 +106,9 @@ test('the bars come from the feel data: a gun reaches far and reloads, a blade h
   for (const id of ['cutlass', 'pistol', 'fists']) for (const v of Object.values(b(id))) assert.ok(v == null || (v >= 0 && v <= 1));
 });
 
-test('keys: Tab / LB / 武器 hold the wheel; the guard moved to RB, the bag is B (and I); no conflict', () => {
+test('keys: Tab / LB / 武器 hold the wheel; the guard on the left trigger, the bag is B (and I); no conflict', () => {
   assert.deepEqual(BUTTONS.wheel.keys, ['Tab']); assert.deepEqual(BUTTONS.wheel.pad, [4]); assert.equal(BUTTONS.wheel.touch, '武器');
-  assert.deepEqual(BUTTONS.guard.pad, [5]);
+  assert.deepEqual(BUTTONS.guard.pad, [6]); assert.deepEqual(BUTTONS.attack.pad, [2, 7]);
   assert.ok(BUTTONS.bag.keys.includes('KeyB'));
   assert.ok(ACTIONS.some((a) => a.id === 'wheel'));
   assert.deepEqual(checkActions(), []);

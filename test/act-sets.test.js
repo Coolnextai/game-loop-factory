@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import {workshop} from '../scripts/daybreak.mjs';
 import {twilight} from '../scripts/twilight.mjs';
-import {makeScene,run} from '../src/act/sim.js';
+import {makeScene,run,shoot} from '../src/act/sim.js';
 import {startMeta,campMorning} from '../src/act/world.js';
 import {cleanMeta} from '../src/act/save.js';
 import {checkQuests} from '../src/act/quests.js';
@@ -72,7 +72,7 @@ test('穿齐两件才有整套的加成，脱一件就没了',()=>start(s=>{
   assert.equal(H.patrols,1);assert.ok(H.petMul>1.4);
 },pack(['archer-cape','archer-eye','tamer-coat','tamer-whistle'])));
 
-test('真打出来的算数：背刺、弩打倒、伙伴打倒各记各的',()=>start(s=>{
+test('真打出来的算数：背刺、弓打倒、伙伴打倒各记各的',()=>start(s=>{
   const seen=[];s.world.on('feat',e=>seen.push(e.id));
   s.cb.testing={hero:true};
   let f=s.cb.foes.find(o=>o.id==='orchard-kind5-0');
@@ -84,10 +84,8 @@ test('真打出来的算数：背刺、弩打倒、伙伴打倒各记各的',()=
   assert.ok(s.world.equip.put('field-bow'));run(s,.3);
   f=s.cb.foes.find(o=>o.id==='orchard-kind5-1');
   s.ch.teleport([0,s.level.groundAt(0,-24)+.05,-24],0);put(8);f.hp=1;
-  const a=s.ch.feet,from=[a[0],a[1]+1.2,a[2]],b=f.ch.feet,to=[b[0],b[1]+f.ch.T.height*.55,b[2]];
-  const aim={from,dir:to.map((v,i)=>v-from[i])};
-  for(let i=0;i<150;i++)run(s,1/60,()=>({view:'shoulder',camYaw:0,aim,attackPressed:i===0||i===40||i===90}));
-  assert.ok(seen.includes('shot'),'弩 '+seen);
+  shoot(s,f);
+  assert.ok(seen.includes('shot'),'弓 '+seen);
   // a partner's kill: the bus tells who did it
   const g=s.cb.foes.find(o=>o.id==='orchard-kind5-2');
   s.cb.allies.push({id:'pal',gone:true,ch:g.ch});
@@ -109,9 +107,9 @@ test('背包有套装一页：写着要做什么、做了多少，一下穿整�
   assert.ok(!n || !/套|斗篷|披肩/.test(n.text||''));
 }));
 
-test('测试菜单一下给齐：法杖和四套能穿，四种野生伙伴直接入队，一只随身',()=>start(s=>{
+test('测试菜单一下给齐：新武器、盾和四套能穿，四种野生伙伴直接入队，一只随身',()=>start(s=>{
   const {bag,equip}=s.world, grant=spec.line.camp.grants.find(g=>g.once), pets=s.mods.find(m=>m.id==='pets');
-  assert.equal(grant.items.length,9);
+  assert.equal(grant.items.length,12);
   for(const g of spec.line.camp.grants)for(const p of g.items)assert.ok(bag.give(p.item,p.n,{quiet:true}),p.item+' 放不下');
   assert.ok(equip.put('staff')&&equip.put('star-robe')&&equip.put('star-ring'));run(s,.1);
   assert.deepEqual(equip.sets(),['mage']);

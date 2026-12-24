@@ -110,4 +110,6 @@ export function industry(s) {
   };
   for(const b of s.line.camp.builds)b.support=support[b.id];
   s.line.camp.repair={item:'amber',fraction:.4,cooldown:2};
+  // By hand: how much of it a second, in peace and in a raid; a companion's paws. m: how far the hands reach.
+  s.line.camp.mend={hero:.14,war:.06,pet:.04,reach:2.2};
 }

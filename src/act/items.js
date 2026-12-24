@@ -2,7 +2,7 @@
 // bag holds how many of each in slots, stacked up to the item's stack. Gold is no item: it is the
 // wallet's (rules.js earns and pays it). A level or a game brings its items as data:
 //   { id, name, kind: material | consumable | gear | quest, stack? (1), value? (0: what a shop pays
-//     for it, W2.9), use?: [effects] (a consumable's, rules.js), slot?: weapon | body | charm and
+//     for it, W2.9), use?: [effects] (a consumable's, rules.js), slot?: weapon | off | body | charm and
 //     move?/fight? (gear: the same as a card's, modifiers.js; worn, W2.5), text?,
 //     set?: { id, name, n, move?, fight? } (gear, 样板关 SP.10: n pieces of the same set worn together
 //     give the set's own modifier on top; each piece of the set carries the same set) }
@@ -25,8 +25,8 @@ export const PART = {
 };
 
 export const KINDS = ['material', 'consumable', 'gear', 'quest', 'relic'];
-export const SLOTS = ['weapon', 'body', 'charm'];
-export const BAG_SIZE = 20;
+export const SLOTS = ['weapon', 'off', 'body', 'charm']; // off: the other hand, a shield
+export const BAG_SIZE = 24;
 const posInt = (n) => Number.isInteger(n) && n > 0;
 
 const KIND_NAMES = { material: '材料', consumable: '用掉的', gear: '装备', quest: '任务物品', relic: '遗物' };

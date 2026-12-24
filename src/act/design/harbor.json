@@ -1315,6 +1315,27 @@
       "gaps": [
         "sample"
       ]
+    },
+    {
+      "id": "calm",
+      "kind": "mod",
+      "name": "冥想",
+      "loop": "run",
+      "choice": "白天剩下的时间接着用，还是坐下等过去",
+      "cost": "白天过去了，外面没采的就没了",
+      "answer": "准备好了就坐下，伤也慢慢养好",
+      "growth": null,
+      "resources": [],
+      "script": [],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "待定"
+      },
+      "note": "《暮光营地》用它等天黑。海盗岛没有昼夜钟，默认不开。",
+      "gaps": [
+        "sample"
+      ]
     }
   ],
   "items": [

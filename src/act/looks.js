@@ -2,7 +2,7 @@
 // body. Data, not code: a new weapon or coat is a new entry here (or a `look` on its item), and the hero shows
 // it the moment it is put on. The sockets are named places on a frame (bodies.js FRAMES): `hand` is the right
 // fist (+y along the thumb, where the blade points), `back` across the back (hilt over the right shoulder,
-// +y toward the left hip), `chest` the middle of the chest (+y up, +z out front), `hip` the left hip.
+// +y toward the left hip), `fist` the left hand (+y out along the fingers, +z along the thumb: a bow, a shield), `chest` the middle of the chest (+y up, +z out front), `hip` the left hip.
 // No three.js here: the tests check every look and every gear item in node; gear.js draws them.
 //
 // An item's look: its own `look` (an id here, or { base: id, color }), else by its slot: a weapon looks like
@@ -31,7 +31,7 @@ function gearBag({ items }) {
 }
 
 export const SOCKETS = {
-  biped: { hand: 'hand_r', back: 'spine_03', chest: 'spine_03', hip: 'pelvis' },
+  biped: { hand: 'hand_r', fist: 'hand_l', back: 'spine_03', chest: 'spine_03', hip: 'pelvis' },
 };
 
 const STEEL = '#8d969e'; const DARK = '#3a3f45'; const WOOD = '#6b4a2f'; const BRASS = '#b08d3c';
@@ -48,12 +48,19 @@ export const LOOKS = {
     part([0.04, 2.4, 0.04], [0, 0.75, 0], WOOD), part([0.07, 0.26, 0.025], [0, 2.07, 0], STEEL), part([0.09, 0.05, 0.05], [0, 1.92, 0], DARK)] },
   // a flintlock pistol (SR.2): held in one fist, the grip through it (+y), the barrel out over the knuckles
   // (the hand bone's length, -z here) the way the forearm points; holstered at the hip
+  // a bow, in the left fist: the limbs along the thumb's line, the string on the wrist's side (gear.js strings it and lays
+  // the arrow on; figure.js draws it)
+  bow: { name: '猎弓', socket: 'fist', sheath: 'back', string: [.66, -.2], parts: [
+    part([.05, .06, .24], [0, 0, 0], DARK), part([.045, .05, .3], [0, -.03, .26], WOOD), part([.045, .05, .3], [0, -.03, -.26], WOOD),
+    part([.035, .05, .28], [0, -.12, .52], WOOD), part([.035, .05, .28], [0, -.12, -.52], WOOD)] },
+  shield: { name: '盾', socket: 'fist', sheath: 'back', parts: [
+    part([.05, .56, .56], [-.07, -.04, 0], WOOD), part([.055, .62, .1], [-.075, -.04, 0], STEEL), part([.09, .16, .16], [-.1, -.04, 0], BRASS)] },
   crossbow: { name: '猎手弩', socket:'hand', sheath:'hip', parts:[
     part([.076,.09,.61],[0,.06,-.13],WOOD), part([.062,.18,.065],[0,-.023,.023],DARK),
     part([.64,.051,.05],[0,.09,-.32],WOOD), part([.04,.034,.58],[0,.117,-.19],BRASS),
     part([.68,.018,.016],[0,.09,-.27],STEEL)] },
   // a staff: held upright in one fist, a stone set in a ring at its head
-  staff: { name: '法杖', socket: 'hand', sheath: 'back', parts: [
+  staff: { name: '法杖', socket: 'hand', sheath: 'back', grip2: .3, parts: [
     part([.045, 1.42, .045], [0, .22, 0], WOOD), part([.2, .04, .05], [0, .93, 0], BRASS), part([.04, .24, .05], [-.1, 1.05, 0], BRASS),
     part([.04, .24, .05], [.1, 1.05, 0], BRASS), part([.11, .17, .11], [0, 1.07, 0], '#7fe6ff')] },
   pistol: { name: '燧发手枪', socket: 'hand', sheath: 'hip', parts: [
@@ -64,7 +71,7 @@ export const LOOKS = {
   charm: { name: '挂件', socket: 'hip', parts: [part([0.07, 0.1, 0.04], [0, 0, 0], BRASS), part([0.01, 0.08, 0.01], [0, 0.08, 0], DARK)] },
 };
 
-const BY_SLOT = { body: 'vest', charm: 'charm' };
+const BY_SLOT = { off: 'shield', body: 'vest', charm: 'charm' };
 
 /**
  * The looks as a game has them: the base's, with the game's own changes over each (camp.looks: { id: { name?,
@@ -98,7 +105,7 @@ export const weaponLook = (id, looks = LOOKS) => (id === BARE ? null : { id: loo
  */
 export function wornLooks(equip, items, weaponId, looks = LOOKS) {
   const out = {}; const W = weaponLook(weaponId, looks); if (W) out.weapon = W;
-  for (const slot of ['body', 'charm']) { const L = lookOf(items.get(equip?.[slot]), looks); if (L) out[slot] = L; }
+  for (const slot of ['off', 'body', 'charm']) { const L = lookOf(items.get(equip?.[slot]), looks); if (L) out[slot] = L; }
   return out;
 }
 
@@ -112,7 +119,7 @@ export function checkLooks(items = [], weapons = {}, looks = LOOKS, sockets = SO
     for (const p of L.parts || []) if (p.size?.length !== 3 || p.at?.length !== 3 || p.size.some((v) => !(v > 0))) bad.push(`${id}：有一块的大小或位置不对`);
   }
   for (const [w, d] of Object.entries(weapons)) if (w !== 'blade' && !d?.bare && !looks[w]) bad.push(`武器 ${w} 没有样子`);
-  for (const [id, L] of Object.entries(looks)) if (L.socket === 'hand' && L.sheath && !['back', 'hip'].includes(L.sheath)) bad.push(`${id}：拿在手里的收起来只能挂背上或腰上`);
+  for (const [id, L] of Object.entries(looks)) if (['hand', 'fist'].includes(L.socket) && L.sheath && !['back', 'hip'].includes(L.sheath)) bad.push(`${id}：拿在手里的收起来只能挂背上或腰上`);
   for (const it of items) if (it.kind === 'gear' && !lookOf(it, looks)) bad.push(`${it.id}（${it.name}）穿上看不见：没有样子`);
   return bad;
 }
@@ -125,11 +132,11 @@ export const CONFIG = {
   id: 'look', name: '装备的样子', base: 'looks', defaults: LOOKS,
   about: '武器和衣服穿在身上什么样：几块方块各多大、在哪、什么颜色；武器收起来挂背上还是腰上。主角穿上就是这样。',
   store: { kinds: 'looks', all: true, plain: true },
-  note: (e) => (e.base.socket === 'hand' ? '拿在手里' : `挂在${SOCKET_NAMES.find((x) => x.id === e.now.socket)?.name || e.now.socket}`),
+  note: (e) => (['hand', 'fist'].includes(e.base.socket) ? '拿在手里' : `挂在${SOCKET_NAMES.find((x) => x.id === e.now.socket)?.name || e.now.socket}`),
   fields: [
     { k: 'name', name: '名字', type: 'text', max: 10, people: true },
-    { k: 'sheath', name: '收起来挂', type: 'choice', options: SOCKET_NAMES.slice(0, 2), people: true, about: '武器收起来挂在哪', if: (e) => e.base.socket === 'hand' },
-    { k: 'socket', name: '挂在', type: 'choice', options: SOCKET_NAMES, about: '这件装备穿在哪', if: (e) => e.base.socket !== 'hand' },
+    { k: 'sheath', name: '收起来挂', type: 'choice', options: SOCKET_NAMES.slice(0, 2), people: true, about: '武器收起来挂在哪', if: (e) => ['hand', 'fist'].includes(e.base.socket) },
+    { k: 'socket', name: '挂在', type: 'choice', options: SOCKET_NAMES, about: '这件装备穿在哪', if: (e) => !['hand', 'fist'].includes(e.base.socket) },
     { k: 'grip2', name: '左手握在', type: 'number', min: 0.1, max: 1.5, step: 0.05, unit: ' 米', about: '长兵器左手握在离右手多远', if: (e) => !!e.base.grip2 },
     { k: 'parts', name: '方块', type: 'boxes', min: 0.005, max: 3, reach: 3, most: 12, about: '几块方块拼成的样子：size 长宽高、at 离挂点的位置（米；武器的 y 是沿着刀身向前），color 颜色' },
   ],

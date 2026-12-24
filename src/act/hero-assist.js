@@ -1,6 +1,7 @@
 // Detached view: send the same movement, aim and attack inputs as a player.
 // No direct damage, position writes, wave calls, purchases or item use.
 import {WEAPONS} from './combat.js';
+import {shotVelocity} from './ballistics.js';
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const still=()=>({move:[0,0]});
@@ -11,15 +12,16 @@ export function createGuardPilot(cb,mods,guard,world) {
   const anchor=[guard.at[0],0,guard.at[1]];
   let post,foe,route,waypoint,until,patrolIndex,switchAt,strafeAt,strafe;
   const weapon=id=>WEAPONS[world.items.get(id)?.fight?.weapon || 'blade'];
+  const ranged=w=>!!(w?.aim || w?.cast);
   // Equip only weapons the player carries. Leave the selected
   // weapon in hand on takeover. Never cancel recovery to switch weapons.
   let preferred;
-  function arm(ranged) {
-    if(!world || !!hero.wpn.aim===ranged || cb.time<switchAt ||
+  function arm(far) {
+    if(!world || ranged(hero.wpn)===far || cb.time<switchAt ||
        hero.act && hero.act.kind!=='aim')return;
     switchAt=cb.time+.45;
     const choices=world.bag.slots.filter(({item,n})=>n>0 &&
-      world.items.get(item)?.slot==='weapon' && !!weapon(item)?.aim===ranged);
+      world.items.get(item)?.slot==='weapon' && ranged(weapon(item))===far);
     const pick=choices.find(c=>c.item===preferred) || choices[0];
     if(pick && world.equip.put(pick.item))switchAt=cb.time+.8;
   }
@@ -105,8 +107,8 @@ export function createGuardPilot(cb,mods,guard,world) {
     if(high || d>6.2)arm(true);
     else if(d<3.9)arm(false);
 
-    const gun=hero.wpn.aim,a=hero.act;
-    const reach=gun?Math.min(gun.lock || 23,gun.range*.93):hero.wpn.reach*.91+foe.ch.T.radius;
+    const gun=hero.wpn.aim || hero.wpn.cast,a=hero.act;
+    const reach=gun?Math.min(hero.wpn.draw?26:gun.lock || 23,gun.range*.93):hero.wpn.reach*.91+foe.ch.T.radius;
     const ready=d<=reach && cb.clearLine(hero,foe);
     const it={move:[0,0],camYaw:yaw,centerYaw:yaw,view:'shoulder',plain:true};
     // When only distant siege crews remain, the usual patrol boundary
@@ -127,7 +129,10 @@ export function createGuardPilot(cb,mods,guard,world) {
     }
     if(gun) {
       const from=[p[0],p[1]+ch.T.height*.6,p[2]];
-      it.aim={from,dir:[at[0]-p[0],at[1]+foe.ch.T.height*.5-from[1],at[2]-p[2]]};
+      const chest=[at[0],at[1]+foe.ch.T.height*.55,at[2]], shot=hero.wpn.combo[0].shot;
+      // A bow is held above the mark for the fall, and ahead of it for its stride, as an archer would.
+      if(shot.free)from[1]=p[1]+ch.T.height*.8;
+      it.aim={from,dir:shot.free?shotVelocity(from,chest,shot.speed,shot.grav,foe.ch.vel):chest.map((v,i)=>v-from[i])};
       if(ready && d>4) {
         // Change firing angle between volleys. Sidestep towards the centre
         // at the perimeter; retreat only while the enemy is closing.
@@ -139,8 +144,12 @@ export function createGuardPilot(cb,mods,guard,world) {
         else it.move=toward(post);
       }
     }
-    if(ready && hero.freeze<=0 && hero.reloadT<=0 && (!a || (gun && a.kind==='aim' && a.t>=cb.C.aimRaise)))
-      it.attack=it.attackPressed=true;
+    if(hero.wpn.aim) {
+      // Raised as long as there is something in sight; drawn to the full, then let go.
+      it.guard=ready || a?.kind==='aim' && d<=reach;
+      it.attack=ready && a?.kind==='aim' && a.t>=cb.C.aimRaise && hero.reloadT<=0 && !((a.draw || 0)>=(hero.wpn.draw || .01));
+      it.attackPressed=it.attack && !a.draw;
+    }else if(ready && hero.freeze<=0 && hero.reloadT<=0 && !a)it.attack=it.attackPressed=true;
     return it;
   }
   return {reset,step,get target(){return foe;}};

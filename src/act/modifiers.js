@@ -6,7 +6,7 @@
 // (dmgMul, staminaMax, hpMax). The numbers are worked out again from the base whenever the list
 // changes, so taking a modifier off gives the base back.
 import { MOVE } from './controller.js';
-import { WEAPONS } from './combat.js';
+import { WEAPONS, SHIELDS, handsOf } from './combat.js';
 
 const FIGHT = ['dmgMul', 'staminaMax', 'hpMax', 'rangedMul', 'elementMul', 'castCost', 'stealth', 'ambush', 'petMul', 'patrols'];
 // Those that belong to one way of playing: shots, elements, a cast's stamina, how far off a guard sees the hero, a
@@ -35,6 +35,7 @@ export function checkModifier(m) {
   for (const [k, op] of Object.entries(m?.fight || {})) {
     // a weapon is a name, not a change: what the hero holds while this is on (combat.js WEAPONS)
     if (k === 'weapon') { if (!(op in WEAPONS)) out.push(`${m.id}: fight.weapon is one of ${Object.keys(WEAPONS).join(', ')}, not ${op}`); continue; }
+    if (k === 'shield') { if (!(op in SHIELDS)) out.push(`${m.id}: fight.shield is one of ${Object.keys(SHIELDS).join(', ')}, not ${op}`); continue; }
     if (!FIGHT.includes(k)) out.push(`${m.id}: fight.${k} should be one of weapon, ${FIGHT.join(', ')}`);
     try { change(1, op); } catch (e) { out.push(`${m.id}: fight.${k}: ${e.message}`); }
   }
@@ -43,7 +44,7 @@ export function checkModifier(m) {
 
 // what the numbers are called, in words (gear in the bag panel, panel.js); one not named here shows its key
 const NAMES = {
-  rangedMul: '弩箭和法杖伤害', elementMul: '元素伤害', castCost: '法杖体力', stealth: '被看见的距离', ambush: '背刺大怪', petMul: '伙伴伤害', patrols: '巡逻名额',
+  rangedMul: '弓箭和法杖伤害', elementMul: '元素伤害', castCost: '法杖体力', stealth: '被看见的距离', ambush: '背刺大怪', petMul: '伙伴伤害', patrols: '巡逻名额',
   dmgMul: '伤害', staminaMax: '体力上限', hpMax: '血量上限', walk: '走速', run: '跑速', sprint: '冲刺速度', crouchSpeed: '蹲走速度',
   jumpHeight: '跳跃高度', apexTime: '滞空', fallMul: '下落加速', maxFall: '最快下落', airJumps: '空中跳跃次数', hookAir: '空中钩索次数',
   airAccel: '空中转向', turnRun: '跑动转向', turnStill: '站着转身', climb: '攀爬速度', swim: '游速', swimFast: '快游速度', dive: '下潜速度', breath: '憋气',
@@ -64,7 +65,7 @@ export function verbsOf(m) {
 
 /** A modifier's (or gear's) changes in words: ['伤害 ×1.3', '血量上限 +5']. */
 export function describeChanges(m) {
-  const say = (k, op) => { const s = String(op); if (k === 'weapon') return `武器 ${WEAPONS[op]?.name || op}`; return `${NAMES[k] || k} ${s[0] === 'x' ? '×' : s[0] === '=' ? '= ' : '+'}${s.slice(1)}`; };
+  const say = (k, op) => { const s = String(op); if (k === 'weapon') return `武器 ${WEAPONS[op]?.name || op}${handsOf(WEAPONS[op]) > 1 ? '（双手）' : ''}`; if (k === 'shield') return `挡箭，挡住耗体力 ×${SHIELDS[op]?.cost ?? 1}`; return `${NAMES[k] || k} ${s[0] === 'x' ? '×' : s[0] === '=' ? '= ' : '+'}${s.slice(1)}`; };
   // a weapon brings its feel on the movement with it (SC.8): said right after its name
   const feel = Object.entries(WEAPONS[m?.fight?.weapon]?.feel?.move || {});
   return [...Object.entries(m?.fight || {}).flatMap(([k, op]) => (k === 'weapon' ? [[k, op], ...feel] : [[k, op]])), ...Object.entries(m?.move || {})].map(([k, op]) => say(k, op));
@@ -81,24 +82,25 @@ export function createModifiers({ hero, combat = null }) {
     const fight = baseFight && { ...baseFight };
     for (const m of active) {
       for (const [k, op] of Object.entries(m.move || {})) move[k] = change(move[k], op);
-      if (fight) for (const [k, op] of Object.entries(m.fight || {})) fight[k] = k === 'weapon' ? op : change(fight[k], op);
+      if (fight) for (const [k, op] of Object.entries(m.fight || {})) fight[k] = k === 'weapon' || k === 'shield' ? op : change(fight[k], op);
     }
     const weapon = fight?.weapon ?? combat?.bare ?? 'blade';
+    const shield = fight?.shield ?? null;
     if (fight) {
-      delete fight.weapon;
+      delete fight.weapon; delete fight.shield;
       for (const [k, op] of Object.entries(WEAPONS[weapon]?.feel?.move || {})) move[k] = change(move[k], op);
     }
-    return { move, fight, weapon };
+    return { move, fight, weapon, shield };
   }
 
   function apply() {
-    const { move, fight, weapon } = values(list);
+    const { move, fight, weapon, shield } = values(list);
     Object.assign(hero.T, move);
     if (H) {
       // blood keeps its share of the most: armour put on in the middle of a fight brings its share,
       // and taking it off and on again gives none back
       const was = H.hpMax;
-      combat.setWeapon(weapon);
+      combat.setWeapon(weapon); combat.setShield?.(shield);
       Object.assign(H, fight);
       H.stamina = Math.min(H.stamina, H.staminaMax);
       if (H.hpMax !== was && H.hp > 0) H.hp = Math.min(H.hpMax, H.hp * H.hpMax / was);

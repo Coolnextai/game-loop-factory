@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
-import { makeScene, run } from '../src/act/sim.js';
+import { makeScene, run, shoot } from '../src/act/sim.js';
 import { defender } from '../src/act/hold.js';
 import { checkModifier, describeChanges } from '../src/act/modifiers.js';
 import { WEAPONS, timeScaleOf, AIR_AIM_SLOW } from '../src/act/combat.js';
@@ -27,8 +27,8 @@ const strike = (sc) => run(sc, 1, (t) => ({ attack: t < 0.05 }));
 test('a weapon is a name in fight.weapon: known ones pass, others are named', () => {
   assert.deepEqual(checkModifier({ id: 'a', name: 'a', fight: { weapon: 'spear' } }), []);
   assert.match(checkModifier({ id: 'a', name: 'a', fight: { weapon: 'axe' } })[0], /spear, pistol/);
-  assert.deepEqual(describeChanges(ITEMS[1]), ['武器 长矛', '跑速 ×0.95', '跑动转向 ×0.85', '站着转身 ×0.85'], 'a weapon says how it moves you');
-  assert.deepEqual(describeChanges(ITEMS[2]), ['武器 燧发手枪', '伤害 ×1.1']);
+  assert.deepEqual(describeChanges(ITEMS[1]), ['武器 长矛（双手）', '跑速 ×0.95', '跑动转向 ×0.85', '站着转身 ×0.85'], 'a weapon says how it moves you');
+  assert.deepEqual(describeChanges(ITEMS[2]), ['武器 燧发手枪（双手）', '伤害 ×1.1']);
 });
 
 test('the start gear is worn, and swapping it from the bag changes the weapon in the fight', () => {
@@ -103,9 +103,9 @@ test('a spear thrust hits along its line: a foe 1.1 m beside it at 3 m is missed
   assert.ok(hit(strike(aimed)), 'turned toward it: hit');
 });
 
-// SR.2 (the user 12-14: no button of its own for aiming): attack in two steps. The first press raises the gun,
-// the feet slow, the crosshair's line (input.aim: the view's ray) followed; the second fires there. It stays up and
-// reloads by itself, seen; meanwhile a press only clicks. Left up and not fired for a while, it comes down.
+// SU.61 (the user 12-23: only what shoots is aimed): the other hand's button held raises the gun, the feet slow, the
+// crosshair's line (input.aim: the view's ray) followed; attack fires there. It stays up while held and reloads by
+// itself, seen; meanwhile a press only clicks. Not raised, attack is a blow with the fist.
 const rayAt = (sc) => { const H = sc.cb.hero; const d = dummy(sc); return () => {
   // from behind the hero's right shoulder through the foe's chest
   const from = [H.ch.feet[0] - 0.6, H.ch.feet[1] + 1.8, H.ch.feet[2] - 2.6]; const to = [d.ch.feet[0], d.ch.feet[1] + 1.2, d.ch.feet[2]];
@@ -113,43 +113,46 @@ const rayAt = (sc) => { const H = sc.cb.hero; const d = dummy(sc); return () => 
 }; };
 const fired = (tr) => tr.some((s) => s.events.some((e) => e.type === 'shoot' && e.ball));
 const landed = (tr) => tr.some((s) => s.events.some((e) => e.type === 'arrowHit' && e.to === 'd'));
-/** Two presses of attack: one at the start (it comes up), one at `at` seconds (it fires); more input by `more`. */
-const twoPress = (sc, at = 0.35, dur = 1, more = () => ({})) => { const ray = rayAt(sc); return run(sc, dur, (t) => ({ attack: t < 0.05 || (t >= at && t < at + 0.05), aim: ray(), ...more(t) })); };
+/** Raised for `dur` seconds, attack pressed at `at`; more input by `more`. */
+const raised = (sc, at = 0.35, dur = 1, more = () => ({})) => { const ray = rayAt(sc); return run(sc, dur, (t) => ({ guard: true, attack: t >= at && t < at + 0.05, aim: ray(), ...more(t) })); };
 
-test('a pistol: the first press only raises it (no shot, no blow, the crosshair on); left up 2 s unfired, it comes down', () => {
+test('a pistol: the aim button only raises it (no shot, no blow, the crosshair on); let go, it comes down; attack alone is a fist', () => {
   for (const dz of [1.4, 9]) {
     const sc = makeScene(R, level(dz), { combat: true });
     sc.world.equip.put('pistol');
     const hp0 = dummy(sc).hp; const ray = rayAt(sc);
-    const tr = run(sc, 0.6, (t) => ({ attack: t < 0.05, aim: ray() }));
-    assert.ok(!tr.some((s) => s.events.some((e) => ['shoot', 'swing', 'hit', 'dry'].includes(e.type))), `${dz} m: one press, nothing fired`);
+    const tr = run(sc, 2.6, () => ({ guard: true, aim: ray() }));
+    assert.ok(!tr.some((s) => s.events.some((e) => ['shoot', 'swing', 'hit', 'dry'].includes(e.type))), `${dz} m: raised, nothing fired`);
     assert.equal(dummy(sc).hp, hp0);
     assert.equal(sc.cb.readout().aiming, true, 'up: the crosshair on');
-    run(sc, 2.2, () => ({ aim: ray() }));
-    assert.equal(sc.cb.readout().aiming, false, 'left up, it comes down');
+    run(sc, 0.1, () => ({ aim: ray() }));
+    assert.equal(sc.cb.readout().aiming, false, 'let go, it comes down');
+    const bare = strike(sc);
+    assert.ok(!fired(bare), 'attack alone fires nothing');
+    assert.equal(hit(bare), dz < 2, `${dz} m: the fist`);
   }
 });
 
-test('a pistol, two presses: the ball lands 9 m off; it stays up and reloads, seen; a press meanwhile clicks; reloaded it shoots again', () => {
+test('a pistol, raised and pressed: the ball lands 9 m off; it stays up and reloads, seen; a press meanwhile clicks; reloaded it shoots again', () => {
   const sc = makeScene(R, level(9), { combat: true });
   sc.world.equip.put('pistol');
-  const quick = twoPress(sc, 0.08, 0.2);
-  assert.ok(!fired(quick), 'not yet up: the second press too soon does not fire');
-  run(sc, 2.5);
-  const tr = twoPress(sc);
+  const quick = raised(sc, 0.05, 0.12);
+  assert.ok(!fired(quick), 'not yet up: a press too soon does not fire');
+  run(sc, 0.5);
+  const tr = raised(sc);
   assert.ok(fired(tr), 'it fired'); assert.ok(landed(tr), 'the ball landed');
   assert.ok(dummy(sc).hp <= dummy(sc).hpMax - 6, `a ball hits hard: ${dummy(sc).hpMax - dummy(sc).hp}`);
   assert.ok(sc.cb.hero.reloadT > 0, 'reloading');
   assert.equal(sc.cb.readout().aiming, true, 'still up after the shot');
   assert.equal(sc.ch.anim.fight?.pose, 'reload', 'the reload is seen');
   const hp0 = dummy(sc).hp; const ray = rayAt(sc);
-  const empty = run(sc, 0.3, (t) => ({ attack: t < 0.05, aim: ray() }));
+  const empty = run(sc, 0.3, (t) => ({ guard: true, attack: t < 0.05, aim: ray() }));
   assert.ok(!fired(empty) && empty.some((s) => s.events.some((e) => e.type === 'dry')), 'empty: it clicks, no ball');
   assert.equal(dummy(sc).hp, hp0);
-  run(sc, 1.5, () => ({ aim: ray() }));
+  run(sc, 1.5, () => ({ guard: true, aim: ray() }));
   assert.equal(sc.cb.hero.reloadT, 0, 'reloaded');
   assert.equal(sc.cb.readout().aiming, true, 'still up: one press now fires');
-  assert.ok(fired(run(sc, 0.3, (t) => ({ attack: t < 0.05, aim: ray() }))), 'reloaded: it shoots again');
+  assert.ok(fired(run(sc, 0.3, (t) => ({ guard: true, attack: t < 0.05, aim: ray() }))), 'reloaded: it shoots again');
 });
 
 test('the pistol has no blade work: one aimed shot, no heavy, running or air blow; its body is the library\'s pistol clips', () => {
@@ -159,7 +162,7 @@ test('the pistol has no blade work: one aimed shot, no heavy, running or air blo
   assert.ok(M.aim && M.reload > 0);
 });
 
-test('a pistol up: slow on the feet, the crosshair on a foe 25 m off to one side, the second press and the ball hits it', () => {
+test('a pistol up: slow on the feet, the crosshair on a foe 25 m off to one side, a press and the ball hits it', () => {
   const far = { ...level(0), pieces: [level(0).pieces[0], { kind: 'foe', id: 'd', type: 'dummy', at: [10, 0, 23], yaw: 180 }] };
   const sc = makeScene(R, far, { combat: true });
   sc.world.equip.put('pistol');
@@ -167,13 +170,13 @@ test('a pistol up: slow on the feet, the crosshair on a foe 25 m off to one side
   let top = 0; let on = null;
   const held = run(sc, 0.9, (t) => {
     if (t > 0.5) { top = Math.max(top, Math.hypot(H.ch.vel[0], H.ch.vel[2])); on = sc.cb.readout().aimOn ?? on; }
-    return { attack: t < 0.05, move: [0, 1], aim: ray() };
+    return { guard: true, move: [0, 1], aim: ray() };
   });
   assert.equal(on, 'd', 'the crosshair is on the foe');
   assert.ok(top <= WEAPONS.pistol.aim.speed + 0.15, `slow on the feet: ${top.toFixed(2)} m/s`);
   assert.ok(!fired(held), 'up, not fired yet');
-  const go = run(sc, 1.2, (t) => ({ attack: t < 0.05, aim: ray() }));
-  assert.ok(fired(go), 'the second press: it fires'); assert.ok(landed(go), 'the ball lands where the crosshair was');
+  const go = run(sc, 1.2, (t) => ({ guard: true, attack: t < 0.05, aim: ray() }));
+  assert.ok(fired(go), 'pressed: it fires'); assert.ok(landed(go), 'the ball lands where the crosshair was');
 });
 
 test('a pistol from a crouch: it stays crouched, up and fired, and the ball lands', () => {
@@ -181,7 +184,7 @@ test('a pistol from a crouch: it stays crouched, up and fired, and the ball land
   sc.world.equip.put('pistol');
   run(sc, 0.4, () => ({ crouch: true }));
   let low = true;
-  const tr = twoPress(sc, 0.35, 1, () => ({ crouch: true }));
+  const tr = raised(sc, 0.35, 1, () => ({ crouch: true }));
   run(sc, 0.2, () => ({ crouch: true }));
   low = sc.ch.anim.pose.startsWith('crouch');
   assert.ok(fired(tr) && landed(tr), 'fired from the crouch, and it hit');
@@ -197,7 +200,7 @@ test('a pistol in the air: raised mid-jump, time slows while it is up (no limit)
   const ray = rayAt(sc); let slowed = false;
   const tr = run(sc, 1, (t) => {
     if (sc.ch.mode === 'air' && timeScaleOf({ aiming: sc.cb.readout().aiming, mode: sc.ch.mode }) < 1) slowed = true;
-    return { jump: t < 0.1, attack: (t > 0.1 && t < 0.15) || (t > 0.4 && t < 0.45), aim: ray() };
+    return { jump: t < 0.1, guard: t > 0.1, attack: t > 0.4 && t < 0.45, aim: ray() };
   });
   assert.ok(slowed, 'up in the air: time slows');
   assert.ok(fired(tr), 'it fired in the air');
@@ -318,20 +321,18 @@ test('a weapon\'s feel: the spear slows the hero while held, back to the base wh
   assert.ok(pause('spear') > pause('cutlass') * 1.3, `spear ${pause('spear')} cutlass ${pause('cutlass')}`);
 });
 
-test('adjusting aim while picking a second target keeps the weapon raised, then a single press fires', () => {
+test('held up it stays up however long, the crosshair moved to a second target, then a single press fires', () => {
   const sc = makeScene(R, level(9), { combat:true });
   try {
     sc.world.equip.put('pistol');
     const ray = rayAt(sc);
     run(sc, 2.6, t => {
       const aim = ray();
-      // Turn to the target after 1.65s. By the time we fire, the weapon
-      // has been raised over two seconds but inactive for under one.
       aim.dir[0] += Math.max(0,1.9-Math.max(1.65,t))*12;
-      return {attack:t<.05,aim};
+      return {guard:true,aim};
     });
-    assert.ok(sc.cb.readout().aiming,'moving the reticle is active input');
-    const tr=run(sc,.7,t=>({attack:t<.05,aim:ray()}));
+    assert.ok(sc.cb.readout().aiming,'held, it stays up');
+    const tr=run(sc,.7,t=>({guard:true,attack:t<.05,aim:ray()}));
     assert.ok(fired(tr) && landed(tr));
   } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
 });
@@ -342,9 +343,115 @@ test('普通瞄准射击都受远程护盾阻挡，换成短铳也不能绕开',
   sc.world.equip.put('pistol');
   const foe=dummy(sc), hp=foe.hp;
   foe.arrowWard='挡远程';
-  const tr=twoPress(sc);
+  const tr=raised(sc);
   assert.ok(fired(tr) && landed(tr));
   assert.equal(foe.hp,hp);
   assert.equal(foe.arrowWard,'挡远程');
   assert.ok(tr.some(s=>s.events.some(e=>e.type==='bounced' && e.to===foe.id)));
+});
+
+// ---- SU.61: the bow, the staff, the shield, and how many hands a thing takes ----
+const KIT = [
+  ...ITEMS,
+  { id: 'bow', name: '猎弓', kind: 'gear', slot: 'weapon', fight: { weapon: 'bow' } },
+  { id: 'staff', name: '法杖', kind: 'gear', slot: 'weapon', fight: { weapon: 'staff' } },
+  { id: 'board', name: '木盾', kind: 'gear', slot: 'off', fight: { shield: 'wood' } },
+];
+const armed = (t, id, dz = 12, foes = [{ kind: 'foe', id: 'd', type: 'dummy', at: [0, 0, dz], yaw: 180 }], more = []) => {
+  const ground = { ...level(0).pieces[0], size: [160, 1, 160] };
+  const sc = makeScene(R, { ...level(0), items: KIT, start: { bag: ['bow', 'staff', 'spear', 'board'].map((item) => ({ item, n: 1 })), equip: { weapon: 'cutlass' } }, pieces: [ground, ...foes, ...more] }, { combat: true });
+  t.after(() => { sc.cb.nav.dispose(); sc.phys.world.free(); });
+  if (id !== 'cutlass') assert.ok(sc.world.equip.put(id));
+  run(sc, 0.1);
+  return sc;
+};
+const of = (tr, type) => tr.flatMap((s) => s.events).filter((e) => e.type === type);
+
+test('the bow: how long it is drawn is how fast and how hard it flies; hardly drawn, it is only lowered', (t) => {
+  const far = {}, dmg = {};
+  for (const pull of [0.3, 0.6, 1]) {
+    const open = armed(t, 'bow', 60);
+    const flat = [0, open.ch.T.height * 0.8, 30]; // level with the hand: no lead for the fall
+    const tr = [];
+    const H = open.cb.hero;
+    for (let i = 0; i < 400 && !of(tr, 'arrowStuck').length; i++) {
+      const up = H.act?.kind === 'aim' && H.act.t >= open.cb.C.aimRaise;
+      const loosed = of(tr, 'shoot').length > 0;
+      tr.push(...run(open, 1 / 60, () => ({ aim: { from: [0, flat[1], 0], dir: [0, 0, 1] }, guard: !loosed, attack: up && !loosed && (H.act.draw || 0) < WEAPONS.bow.draw * pull })));
+    }
+    far[pull] = of(tr, 'arrowStuck')[0].at[2];
+    const near = armed(t, 'bow', 8); shoot(near, dummy(near), { pull }); dmg[pull] = dummy(near).hpMax - dummy(near).hp;
+  }
+  assert.ok(far[0.3] < far[0.6] - 3 && far[0.6] < far[1] - 5, JSON.stringify(far));
+  assert.ok(far[1] < 40, `level, even the full draw comes to the ground: ${far[1]}`);
+  assert.ok(dmg[0.3] < dmg[0.6] && dmg[0.6] < dmg[1] && dmg[1] === WEAPONS.bow.combo[0].shot.dmg, JSON.stringify(dmg));
+  const slack = armed(t, 'bow', 8);
+  const tr = run(slack, 1, (u) => ({ guard: u < 0.6, attack: u > 0.4 && u < 0.45 }));
+  assert.equal(of(tr, 'shoot').length, 0); assert.equal(slack.cb.hero.act, null);
+});
+
+test('the crosshair on a far foe lands short; held above it, it lands: nothing corrects the fall', (t) => {
+  const straight = armed(t, 'bow', 45);
+  const f = dummy(straight); const H = straight.cb.hero;
+  const tr = [];
+  for (let i = 0; i < 260; i++) {
+    const p = H.ch.feet; const from = [p[0], p[1] + H.ch.T.height * 0.8, p[2]]; const to = [f.ch.feet[0], f.ch.feet[1] + 0.9, f.ch.feet[2]];
+    const loosed = of(tr, 'shoot').length > 0;
+    tr.push(...run(straight, 1 / 60, () => ({ aim: { from, dir: to.map((v, k) => v - from[k]) }, guard: !loosed, attack: !loosed && H.act?.kind === 'aim' && H.act.t > 0.2 && (H.act.draw || 0) < WEAPONS.bow.draw })));
+  }
+  assert.equal(f.hp, f.hpMax); assert.ok(of(tr, 'arrowStuck')[0].at[2] < 40);
+  const held = armed(t, 'bow', 45);
+  shoot(held, dummy(held), { after: 1.6 });
+  assert.equal(dummy(held).hp, dummy(held).hpMax - 5);
+});
+
+test('an arrow that hits an archer does not take the drawn string out of the fingers', (t) => {
+  const sc = armed(t, 'bow', 0, [{ kind: 'foe', id: 'm', type: 'musketeer', at: [0, 0, 12], yaw: 180 }]);
+  let drawn = 0, hurt = 0;
+  for (let i = 0; i < 420 && !hurt; i++) {
+    const H = sc.cb.hero; const [q] = run(sc, 1 / 60, () => ({ guard: true, attack: true }));
+    if (q.events.some((e) => e.type === 'hit' && e.to === 'hero')) { hurt++; drawn = H.act?.kind === 'aim' ? H.act.draw : -1; }
+  }
+  assert.ok(hurt && drawn > 0, `hurt ${hurt}, drawn ${drawn}`);
+});
+
+test('the bow not raised is a fist; it cannot guard, and the shield goes to the back with it, the staff and the spear', (t) => {
+  const sc = armed(t, 'bow', 1.3);
+  assert.ok(sc.world.equip.put('board')); run(sc, 0.05);
+  const H = sc.cb.hero;
+  assert.ok(!H.shield && H.slung, 'both hands taken: slung');
+  assert.ok(hit(strike(sc)), 'the fist'); assert.ok(dummy(sc).hpMax - dummy(sc).hp < 3);
+  run(sc, 0.4, () => ({ guard: true })); assert.equal(H.guard, false);
+  for (const id of ['staff', 'spear']) { assert.ok(sc.world.equip.put(id)); run(sc, 0.05); assert.ok(!H.shield && H.slung, id); }
+  assert.ok(sc.world.equip.put('cutlass')); run(sc, 0.05);
+  assert.ok(H.shield && !H.slung, 'one hand free: on the arm');
+  assert.ok(sc.world.equip.off('off')); run(sc, 0.05);
+  assert.ok(!H.shield && !H.slung);
+});
+
+test('the shield stops what the blade cannot: an arrow from the front, for a little stamina; from behind it does not', (t) => {
+  const took = (board, yaw) => {
+    const sc = armed(t, 'cutlass', 0, [{ kind: 'foe', id: 'm', type: 'musketeer', at: [0, 0, 10], yaw: 180 }]);
+    if (board) assert.ok(sc.world.equip.put('board'));
+    const H = sc.cb.hero; H.ch.yaw = yaw; const hp = H.hp; const wind = H.stamina; let low = wind; let blocks = 0;
+    for (let i = 0; i < 420; i++) {
+      const [q] = run(sc, 1 / 60, () => ({ guard: true }));
+      low = Math.min(low, H.stamina); blocks += q.events.filter((e) => e.type === 'block' && e.board && e.arrow).length;
+      if (blocks || H.hp < hp) break;
+    }
+    return { lost: hp - H.hp, blocks, spent: wind - low };
+  };
+  const up = took(true, 0); assert.equal(up.lost, 0); assert.equal(up.blocks, 1); assert.ok(up.spent > 0 && up.spent < 60, JSON.stringify(up));
+  assert.ok(took(false, 0).lost > 0, 'a blade alone does not stop it');
+  assert.ok(took(true, Math.PI).lost > 0, 'nor does a shield turned away');
+});
+
+test('the staff needs no aiming: attack looses it at once, at whoever is ahead; held, it goes on', (t) => {
+  const sc = armed(t, 'staff', 9);
+  const one = run(sc, 0.5, (u) => ({ attack: u < 0.03 }));
+  assert.equal(of(one, 'shoot').length, 1); assert.equal(sc.cb.readout().aiming, false);
+  run(sc, 0.8); assert.ok(dummy(sc).hp < dummy(sc).hpMax, 'it found the one ahead');
+  sc.cb.hero.stamina = sc.cb.hero.staminaMax;
+  const many = run(sc, 2.2, () => ({ attack: true }));
+  assert.ok(of(many, 'shoot').length >= 2, 'held: again and again'); assert.equal(of(many, 'swing').filter((e) => e.heavy).length, 0);
 });

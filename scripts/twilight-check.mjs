@@ -719,16 +719,19 @@ try{
       await steps();
       await equip('远程','click','wheel');
       await steps();
-      const trigger=p.locator('.touch-btn.attack');
-      await tap(trigger);
-      await steps(12);
+      // one thumb: held it raises and draws, let go it flies
+      const trigger=await p.locator('.touch-btn.attack').boundingBox();
+      const thumb=await p.context().newCDPSession(p);
+      const press=(type,on)=>thumb.send('Input.dispatchTouchEvent',{type,touchPoints:on?[{x:trigger.x+trigger.width/2,y:trigger.y+trigger.height/2,id:1}]:[]});
+      await press('touchStart',true);
+      await steps(70);
       await shot('raise');
       assert.ok(await p.evaluate(()=>__act.cb.readout().aiming));
       const goal=await p.locator('.z.task .goal').boundingBox();
       const actions=await p.locator('.modebar').boundingBox();
       assert.ok(goal.x+goal.width<actions.x || goal.y>actions.y+actions.height);
-      await tap(trigger);
-      await p.waitForFunction(()=>__act.cb.hero.reloadT>0);
+      await press('touchEnd',false);
+      await p.waitForFunction(()=>__act.cb.arrows.length>0);
       await shot('shot');
       await equip('近战');
       await steps(16);

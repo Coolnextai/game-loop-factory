@@ -54,7 +54,7 @@ export function createField({phys,level,hero,combat,react,world}) {
   // What the weapon in the hand carries (cfg.arms): a bow is dipped in a scroll, per shots of it; a staff is set to
   // one element and needs none. Kept with the hero's numbers, so a new day finds them as they were.
   const arms=cfg.arms && combat ? cfg.arms : null, stats=()=>world.state.stats;
-  const holds=()=>!arms || !combat.hero.wpn.aim?null:combat.hero.wpn.casts?'staff':combat.hero.wpn.combo[0].shot?.bolt?'bow':null;
+  const holds=()=>!arms?null:combat.hero.wpn.casts?'staff':combat.hero.wpn.combo[0].shot?.bolt?'bow':null;
   const rod=()=>keys[stats().rod-1] || 'fire', tip=()=>keys[stats().tip-1] || null;
   let thrown=false; // the bow in hand, the scrolls thrown on the ground all the same
   const burns=new Map(), taught=new Set();
@@ -390,7 +390,7 @@ export function createField({phys,level,hero,combat,react,world}) {
         if(!count(op.tip) && !(same && stats().tipN>0)){choice=palette(choice.top,'还没有'+elements[op.tip].name+'卷轴，请先购买');return;}
         // What is left of another dip is lost with it: a new one starts on a new scroll.
         if(!same){stats().tip=keys.indexOf(op.tip)+1;stats().tipN=0;}
-        tell('弩上附了'+op.name,hero.feet);choice=null;return;
+        tell('弓上附了'+op.name,hero.feet);choice=null;return;
       }
       if(op.spell){
         if(cooldown>0)return;

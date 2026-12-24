@@ -66,7 +66,7 @@ test('gear goes through the bag: swaps, a full bag keeps it on, a pelt is not wo
   bag.give('pelt'); assert.equal(equip.put('pelt'), false, 'a pelt is no gear');
   bag.give('blade'); bag.give('axe'); bag.give('mail');
   assert.ok(equip.put('blade'));
-  assert.deepEqual(state.equip, { weapon: 'blade', body: null, charm: null });
+  assert.deepEqual(state.equip, { weapon: 'blade', off: null, body: null, charm: null });
   assert.equal(bag.count('blade'), 0);
   assert.ok(equip.put('axe'));
   assert.equal(state.equip.weapon, 'axe'); assert.equal(bag.count('blade'), 1, 'the blade is back in the bag');

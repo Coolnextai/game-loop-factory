@@ -29,7 +29,7 @@ export const weaponOf = (d) => d?.fight?.weapon || 'blade';
 export function barsOf(w, weapons = ALL) {
   const first = (x) => x.combo?.[0] || {};
   const dmg = (x) => first(x).shot?.dmg ?? first(x).dmg ?? 0;
-  const reach = (x) => x.aim?.range ?? x.throw?.range ?? x.reach ?? 0;
+  const reach = (x) => x.aim?.lock ?? x.aim?.range ?? x.cast?.range ?? x.throw?.range ?? x.reach ?? 0;
   const quick = (x) => { const b = first(x); const t = (b.windup || 0) + (b.active || 0) + (b.recover || 0); return t ? 1 / t : 0; };
   const list = Object.values(weapons).filter((x) => x.combo);
   const top = (f) => Math.max(...list.map(f), 1e-6);

@@ -52,7 +52,7 @@ export const countsOf = (e) => {
 };
 const KEY = { chest: 'id', 'foe-down': 'kind', 'room-clear': 'room', got: 'item', feat: 'id', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
 
-export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, body: null, charm: null }, flags: {}, quests: {}, stats: {}, world: {} });
+export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, off: null, body: null, charm: null }, flags: {}, quests: {}, stats: {}, world: {} });
 
 // Made before the systems (their conditions read its state), then attach()ed to them. items: the
 // level's or game's item definitions (items.js); the world's bag holds them in state.bag. With the

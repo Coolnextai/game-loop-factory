@@ -45,7 +45,7 @@ export function createOutings({ level, hero, combat, world, events, waiting, hom
       if (a.trigger==='shoot') {
         const target=a.target || '目标';
         if (!combat.hero.wpn.aim) return '武器 → 远程 · 射'+target;
-        return combat.hero.act?.kind==='aim' ? '对准'+target+' · 再按发射' : '按攻击瞄准'+target;
+        return combat.hero.act?.kind==='aim' ? '拉弓射'+target : '瞄准'+target;
       }
       return a.action;
     };

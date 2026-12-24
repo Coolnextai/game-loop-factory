@@ -77,8 +77,8 @@ test('effects through the world: a reward that does not fit in the bag changes n
   assert.equal(world.state.wallet.gold, 40);
   assert.equal(world.bag.count('pelt'), 15);
   assert.ok(holds({ has: 'pelt', n: 15 }, env) && !holds({ has: 'pelt', n: 16 }, env));
-  // fill the bag: 18 more slots of gear
-  for (let i = 0; i < 18; i++) assert.ok(world.bag.give('blade'));
+  // fill the bag: gear in every slot left
+  for (let i = world.bag.free(); i > 0; i--) assert.ok(world.bag.give('blade'));
   assert.equal(world.bag.free(), 0);
   assert.equal(apply([{ earn: 30 }, { give: 'potion' }], env), false, 'no room for the potion');
   assert.equal(world.state.wallet.gold, 40, 'and so no gold either');

@@ -34,7 +34,7 @@ test('the bag panel: 身上 with the three slots, then a page per class of thing
   assert.match(bp.aside('worn'), /<svg/, 'the figure on 身上');
   assert.deepEqual(bp.sections('weapons')[0].cells.map((c) => `${c.name}:${c.sub}`), ['铁刃:武器']);
   assert.deepEqual(bp.sections('potions')[0].cells.map((c) => `${c.name}:${c.sub}`), ['回春药:回血 5']);
-  assert.equal(bp.info(), '钱 42　背包 2/20 格');
+  assert.equal(bp.info(), '钱 42　背包 2/24 格');
   const blade = bp.detail(cell(bp, '铁刃'));
   assert.deepEqual(blade.lines.filter(Boolean), ['装备 · 武器', '伤害 ×1.3', '价值 30 金']);
   assert.deepEqual(blade.actions.map((a) => a.label), ['穿上', '扔']);
@@ -79,7 +79,7 @@ test('used through the panel a potion heals 5; thrown away the pelts are gone; a
 test('with the bag full, 脱下 says why it cannot, and nothing changes', () => {
   const sc = scene(); const w = sc.world;
   w.bag.give('mail'); w.equip.put('mail');
-  for (let i = 0; i < 20; i++) w.bag.give('blade');
+  for (let i = 0; i < w.bag.size; i++) w.bag.give('blade');
   const bp = bagPanel(w);
   const hpMax = sc.cb.hero.hpMax;
   assert.equal(bp.detail(worn(bp, 'body')).actions[0].label, '脱下');

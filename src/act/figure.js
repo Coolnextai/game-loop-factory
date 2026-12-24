@@ -296,6 +296,7 @@ export function createFigure(lib, opts = {}) {
       case 'nod': { const c = clip(ST.nod); sample(c, Math.min(c.dur, st.keyT), p); return 'nod'; }
       case 'shake': sample(clip(ST.shake), st.keyT, p, true); return 'shake';
       case 'work': sample(clip(ST.work), st.keyT, p, true); return 'work';
+      case 'calm': seated(p); return 'calm';
       case 'carry': {
         const c = clip(ST.carry); st.carry = (st.carry || 0) + dt * Math.max(0.3, sp / Math.max(0.5, speedOf(ST.carry)));
         sample(c, st.carry * c.dur, p, true); return 'carry';
@@ -318,6 +319,7 @@ export function createFigure(lib, opts = {}) {
       case 'swing': case 'heavy': {
         if (f.form === 'thrust') return thrust(f, p);
         if (f.form === 'pistol') return pistolShot(f, p);
+        if (f.form === 'bow') return bowShot(f, p);
         if (!f.anim || !lib.clips[f.anim]) return '';
         const t = blowTime(f);
         st.blowEnd = { name: f.anim, t };
@@ -347,6 +349,7 @@ export function createFigure(lib, opts = {}) {
         const c = clip(ST.roll); sample(c, 0.25 + clamp(f.u, 0, 1) * 0.85, p); return 'roll';
       }
       case 'guard': case 'block': {
+        if (f.board) return shieldUp(f, p);
         const c = clip(ST.guard); sample(c, 0.45, a1);
         blend(p, p, a1, 1, UPPER);
         return f.pose;
@@ -364,7 +367,7 @@ export function createFigure(lib, opts = {}) {
         const c = clip(ST.down); sample(c, Math.min(c.dur, f.u * 1.1), p); return 'down';
       }
       case 'draw': copyPose(p, procPose); return 'draw';
-      case 'aim': return pistolAim(f, p);
+      case 'aim': return f.form === 'bow' ? bowAim(f, p) : pistolAim(f, p);
       case 'reload': return pistolReload(f, p);
       case 'ready': return '';
       default: return '';
@@ -450,6 +453,54 @@ export function createFigure(lib, opts = {}) {
     return 'pistol:reload';
   }
 
+  // ---------------------------------------------------------------- a bow, posed by code
+  // Over the legs' own steps, as a gun is: side-on, the left arm out along the line of sight with the bow upright in the
+  // fist, the right hand on the string, back to the cheek as it is drawn. The string and the arrow on it are gear.js's.
+  const mx = new THREE.Matrix4(); const vx = new THREE.Vector3(); const vz = new THREE.Vector3(); const spot = new THREE.Vector3(); const qh = new THREE.Quaternion();
+  /** Hand i's fingers along `dir`, its thumb up (rolled by `cant`). */
+  function handAlong(p, i, cant) {
+    fk(p); vz.set(Math.sin(cant), Math.cos(cant), 0).addScaledVector(dir, -dir.y * Math.cos(cant)).normalize(); vx.crossVectors(dir, vz);
+    mx.makeBasis(vx, dir, vz); turn(p, i, qh.setFromRotationMatrix(mx).multiply(q2.copy(Wq[i]).invert())); fk(p);
+  }
+  function archer(p, pitch, back, k) {
+    sample(clip('Pistol_Aim_Neutral'), 0, a1);
+    for (const b of ['spine_01', 'spine_02', 'spine_03']) { fk(a1); turn(a1, I[b], ry.setFromAxisAngle(UP, -0.24)); }
+    fk(a1); turn(a1, I.neck_01, ry.setFromAxisAngle(UP, 0.6));
+    tiltChest(a1, pitch * 0.55 - PISTOL_HIGH);
+    dir.set(0, Math.sin(pitch), Math.cos(pitch));
+    // the bow arm: from its shoulder nearly straight, a little in toward the line of sight
+    spot.copy(Wp[I.upperarm_l]).addScaledVector(dir, ARM_L * 0.96); spot.x *= 0.45; spot.y += 0.04;
+    twoBone(a1, I.upperarm_l, I.lowerarm_l, I.hand_l, spot); handAlong(a1, I.hand_l, 0.16);
+    // the other hand's fingers on the string, on the same line
+    spot.copy(Wp[I.hand_l]).addScaledVector(dir, GRIP.along - back - GRIP.along * 1.1);
+    twoBone(a1, I.upperarm_r, I.lowerarm_r, I.hand_r, spot); handAlong(a1, I.hand_r, 0.16);
+    upperOver(p, a1, k);
+  }
+  function bowAim(f, p) {
+    const pull = clamp(f.draw || 0, 0, 1);
+    archer(p, (f.pitch || 0) * Math.PI / 180, rig.bow ? rig.bow(pull, true) : .2 + .4 * pull, ease(clamp(f.k ?? 1, 0, 1)));
+    if (pull >= 1) shake(p, 1, 0.5);
+    return 'bow:aim';
+  }
+  // loosed: the string forward at once, the hand still at the cheek, then down to the next arrow
+  function bowShot(f, p) {
+    const u = clamp(f.u ?? 0, 0, 1);
+    rig.bow?.(f.phase === 'windup' ? 0.9 : 0, f.phase === 'windup');
+    archer(p, (f.pitch || 0) * Math.PI / 180, .62 - (f.phase === 'recover' ? .3 * ease(u) : 0), 1);
+    return 'bow:shot';
+  }
+  // the shield held up before the chest, the weapon arm behind it
+  function shieldUp(f, p) {
+    sample(clip('Idle_Shield_Loop'), 0.3, a1);
+    fk(a1);
+    const kick = f.pose === 'block' ? 0.1 * (1 - clamp(f.u ?? 1, 0, 1)) : 0;
+    spot.copy(Wp[I.spine_03]).add(v1.set(0.12, 0.06, 0.42 - kick));
+    twoBone(a1, I.upperarm_l, I.lowerarm_l, I.hand_l, spot);
+    dir.set(-0.95, 0.3, 0.1).normalize(); handAlong(a1, I.hand_l, 0);
+    upperOver(p, a1, 1);
+    return f.pose === 'block' ? 'block' : 'guard';
+  }
+
   function shake(p, k, amp = 1) {
     // small fast tremble on the arms: the strain of holding a blow back
     const w = Math.sin(st.time * 55) * 0.02 * amp * clamp(k, 0, 1);
@@ -462,6 +513,7 @@ export function createFigure(lib, opts = {}) {
     if (key.startsWith('blow:')) return prev.startsWith('blow:') ? 0.09 : 0.07;
     if (key.startsWith('thrust:')) return prev.startsWith('thrust:') ? 0.02 : 0.07;
     if (key === 'pistol:shot' || key === 'pistol:aim') return 0.08;
+    if (key === 'bow:shot') return 0.02; if (key === 'bow:aim') return 0.1;
     if (key === 'pistol:reload') return 0.15;
     if (key.startsWith('hurt') || key === 'block') return 0.05;
     if (key === 'roll') return 0.06;
@@ -572,6 +624,27 @@ export function createFigure(lib, opts = {}) {
       q2.copy(Wq[ci]).invert().multiply(q1).normalize().toArray(p.q, fi * 4);
     }
   }
+  // Sitting on the ground with the legs crossed, the hands on the knees, breathing slowly (mods/calm.js). No clip has it.
+  const point = (p, from, to, at) => { fk(p); v1.copy(Wp[to]).sub(Wp[from]).normalize(); v2.copy(at).sub(Wp[from]).normalize(); turn(p, from, q1.setFromUnitVectors(v1, v2)); };
+  function seated(p) {
+    sample(clip(LOCO[0]), 0, p); fk(p);
+    const breath = Math.sin(st.keyT * 1.5) * 0.5 + 0.5;
+    v1.set(0, 0.13 - (Wp[I.thigh_l].y + Wp[I.thigh_r].y) / 2, 0).applyQuaternion(rootInv);
+    p.p[0] += v1.x; p.p[1] += v1.y; p.p[2] += v1.z;
+    for (const [s, x] of [['l', 1], ['r', -1]]) {
+      const [th, ca, fo] = [I[`thigh_${s}`], I[`calf_${s}`], I[`foot_${s}`]];
+      fk(p); point(p, th, ca, spot.set(Wp[th].x + x * 0.3, 0.17, Wp[th].z + 0.34));
+      fk(p); point(p, ca, fo, spot.set(-x * 0.1, 0.09, Wp[th].z + (s === 'l' ? 0.36 : 0.27)));
+      fk(p); point(p, fo, I[`ball_${s}`], spot.set(Wp[fo].x - x * 0.12, 0.06, Wp[fo].z + 0.03));
+    }
+    fk(p); turn(p, I.spine_02, q1.setFromAxisAngle(v3.set(1, 0, 0), 0.05 + breath * 0.03));
+    fk(p); turn(p, I.neck_01, q1.setFromAxisAngle(v3.set(1, 0, 0), 0.14));
+    for (const s of ['l', 'r']) {
+      fk(p); spot.copy(Wp[I[`calf_${s}`]]); spot.y += 0.09; spot.z -= 0.03;
+      twoBone(p, I[`upperarm_${s}`], I[`lowerarm_${s}`], I[`hand_${s}`], spot);
+    }
+    fk(p);
+  }
   function twoBone(p, ti, ci, fi, target) {
     fk(p);
     const l1 = Wp[ci].distanceTo(Wp[ti]); const l2 = Wp[fi].distanceTo(Wp[ci]);
@@ -651,6 +724,7 @@ export function createFigure(lib, opts = {}) {
       fromMannequin(procPose);
       // the base pose and the fight on top
       let key = base(anim, dt, a1); copyPose(out, a1);
+      if (rig.bow && anim.fight?.form !== 'bow') rig.bow(0, false);
       const fk2 = fight(anim, out, dt);
       // a blow just ended standing still: its clip's own recovery runs on until the figure does something
       const f = anim.fight;
@@ -692,7 +766,7 @@ export function createFigure(lib, opts = {}) {
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';
       // the blade in the hand or on the back (reaching back for it, still on the back)
-      if (rig.inHand) { const held = anim.armed !== false && !(f?.drawing > 0 && f.drawing < 0.5); rig.inHand.visible = held; if (rig.onBack) rig.onBack.visible = !held; if (rig.onHip) rig.onHip.visible = !held; } // a pistol has no place on the back (found on the fight's stage, SU.19)
+      if (rig.inHand) { const held = anim.armed !== false && !(f?.drawing > 0 && f.drawing < 0.5); rig.inHand.visible = held; if (rig.inFist) rig.inFist.visible = held; if (rig.onArm) { const on = held && !anim.slung; rig.onArm.visible = on; rig.slung.visible = !on; } if (rig.onBack) rig.onBack.visible = !held; if (rig.onHip) rig.onHip.visible = !held; } // a pistol has no place on the back (found on the fight's stage, SU.19)
       fk(out);
     },
   };

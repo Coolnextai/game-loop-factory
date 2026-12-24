@@ -48,16 +48,27 @@ try{
   const camp=await status();
   assert.deepEqual(camp.built,['bed']);assert.equal(camp.gold,start.gold-8);
   await bar('回到主角');await step(10);await shot('near');
-  await walkTo(p,touch,7.2,2.6);await step(6);
+  const [bx,bz]=await p.evaluate(()=>{const {at}=__act.mods.find(m=>m.id==='line').placements()[0];return [at[0],at[2]];});
+  await walkTo(p,touch,bx+1.2,bz);await step(6);
   if(touch)await tap(p.locator('.touch-btn.use:visible,.touch-btn.talk:visible').first());
   else await p.keyboard.press('f',{delay:54});
-  await p.locator('.service:visible').waitFor();await shot('sleep');
-  assert.equal((await status()).hour,'day');
-  await pick('睡到日落');await step(25);await shot('night');
+  await p.getByText('睡足了').first().waitFor({timeout:9000});await shot('sleep');
+  assert.equal((await status()).hour,'day');assert.equal(await p.locator('.service:visible').count(),0);
+  // The bed takes no time. The rest of the day is sat through: crouched, then the same button. Dusk stops it once.
+  await walkTo(p,touch,3,9);
+  const calm=()=>p.evaluate(()=>__act.mods.find(m=>m.id==='calm').active);
+  for(let n=0;n<4 && (await status()).hour!=='night';n++){
+    if(touch)await tap(p.locator('.touch-btn.crouch'));else await p.keyboard.press('c',{delay:90});
+    await step(6);
+    if(touch)await tap(p.locator('.touch-btn.talk:visible'));else await p.keyboard.press('f',{delay:54});
+    await step(4);if(!n){assert.ok(await calm());await shot('calm');}
+    await p.waitForFunction(()=>!__act.mods.find(m=>m.id==='calm').active);
+  }
+  await step(25);await shot('night');
   const night=await status();
   assert.equal(night.hour,'night');assert.equal(night.wave,1);assert.ok(!night.missed);
   assert.deepEqual(errors,[]);
-  console.log(mode,'空地建床、近身互动、睡到日落并自动迎敌通过');
+  console.log(mode,'空地建床、睡一觉不花时间、冥想到日落并自动迎敌通过');
 } catch(e) {
   await shot('error').catch(()=>{});
   throw e;

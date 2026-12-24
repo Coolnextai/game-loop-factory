@@ -242,6 +242,8 @@ export function createAudio({ store = null, drawing = () => null } = {}) {
       else if (o.kind === 'water' || o.kind === 'steam') burst(t, { len: 0.28, type: 'lowpass', f: 1700, sweep: 500, vel: 0.26 });
       else { tone(t, { f: 1760, len: 0.16, type: 'triangle', vel: 0.08 }); tone(t + 0.05, { f: 2349, len: 0.2, type: 'triangle', vel: 0.06 }); }
     },
+    // a mallet on wood
+    mend: (t) => { tone(t, { f: 330 + Math.random() * 40, f1: 190, len: 0.07, type: 'triangle', vel: 0.16 }); burst(t, { len: 0.05, type: 'bandpass', f: 1500, q: 2, vel: 0.16 }); },
     swing: (t) => burst(t, { len: 0.16, type: 'bandpass', f: 900, sweep: 2200, q: 3, vel: 0.22 }),
     shot: (t) => { burst(t, { len: 0.35, type: 'lowpass', f: 2600, sweep: 300, vel: 0.9 }); tone(t, { f: 110, f1: 40, len: 0.35, vel: 0.7 }); },
     bark: (t) => { for (const dt of [0, 0.22]) { tone(t + dt, { f: 520, f1: 260, len: 0.12, type: 'sawtooth', vel: 0.22 }); burst(t + dt, { len: 0.1, f: 900, q: 4, vel: 0.2 }); } },

@@ -16,6 +16,8 @@ export function checkCamp(line,items) {
   if(p.cell!=null && !(p.cell>=2 && p.cell<=6 && (p.frame==null || positive(p.frame))))bad.push('营地格子要 2 到 6 米');
   if(p.repair && (!known.has(p.repair.item)||!ratio(p.repair.fraction)||
     (p.repair.cooldown!=null && !positive(p.repair.cooldown))))bad.push('抢修需要材料、修复比例和有效间隔');
+  if(p.mend && !['hero','war','pet'].every(k=>ratio(p.mend[k])))bad.push('动手修要写平时、战时和伙伴每秒修多少');
+  if(p.mend && !(p.mend.reach>0))bad.push('动手修要写够得着多远');
   for(const b of p.builds){
     const r=b.support;
     if(r && (!['hero','ally','fort','shot'].includes(r.to) || !positive(r.radius) ||

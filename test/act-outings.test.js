@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
-import { makeScene, run } from '../src/act/sim.js';
+import { makeScene, run, shoot } from '../src/act/sim.js';
 import { startMeta, nextRun } from '../src/act/world.js';
 import { outingsToday } from '../src/act/outings.js';
 import { THINGS } from '../src/act/mods/things.js';
@@ -19,10 +19,7 @@ const go=(sc,[x,z])=>{
 const use=sc=>run(sc,.08,t=>({talk:t<.02}));
 const status=(sc,id)=>mod(sc,'things').readout().outings.find(a=>a.id===id);
 const fire=(sc,[x,z],y=1.24)=>{
-  const [a,b,c]=sc.ch.feet;
-  const aim={from:[a,b+1.46,c],dir:[x-a,sc.level.groundAt(x,z)+y-b-1.46,z-c]};
-  if (!sc.cb.readout().aiming) run(sc,.36,t=>({attack:t<.08,aim}));
-  return run(sc,1.28,t=>({attack:t<.08,aim}));
+  return shoot(sc,[x,sc.level.groundAt(x,z)+y,z],{after:1.28});
 };
 
 test('每条短途声明触发动作。老作品缺这项时，三天的路线、动作和奖励都保持原样',()=>{
@@ -64,17 +61,18 @@ test('三次清晨只给三种近郊选择。实跳、实射、领取与回程�
           for(const p of a.steps) go(sc,p);
           assert.ok(!f.dormant && !status(sc,a.id).ready);
           assert.ok(Math.hypot(f.ch.feet[0]-a.guard[0],f.ch.feet[2]-a.guard[1])<.75);
-          for(let i=0;i<4 && f.hp>0;i++) fire(sc,[f.ch.feet[0],f.ch.feet[2]],1);
+          for(let i=0;i<4 && f.hp>0;i++) shoot(sc,f,{after:1.28});
           assert.ok(f.hp<=0,'弓手所在位置应允许反击');
         } else {
           go(sc,[0,-15]);
-          if(sc.cb.weapon!=='crossbow')assert.ok(sc.world.equip.put('field-bow'));
+          if(sc.cb.weapon!=='bow')assert.ok(sc.world.equip.put('field-bow'));
           fire(sc,[0,-19],7);
           assert.equal(status(sc,a.id).progress,0,'射空无效');
           for(const [i,p] of a.steps.entries()){
             const tr=fire(sc,p);
             const release=tr.findIndex(t=>t.events.some(e=>e.type==='shoot' && e.by==='hero'));
-            const impact=tr.findIndex(t=>t.events.some(e=>e.type==='arrowStuck' && e.by==='hero'));
+            const arrow=tr[release]?.events.find(e=>e.type==='shoot' && e.by==='hero').projectile;
+            const impact=tr.findIndex(t=>t.events.some(e=>e.type==='arrowStuck' && e.projectile===arrow));
             assert.ok(release>=0 && impact>release);
             assert.equal(status(sc,a.id).progress,i+1);
           }
@@ -124,7 +122,7 @@ test('追踪后盗猎者真的放箭，清场领令招林卫，林卫也要等�
     assert.ok(tr.findIndex(t=>t.events.some(e=>e.type==='arrowHit'&&e.by===f.id))>released);
     assert.ok(sc.cb.hero.hp<sc.cb.hero.hpMax);
     assert.ok(sc.world.equip.put('field-bow'));
-    for(let i=0;i<4 && f.hp>0;i++) fire(sc,[f.ch.feet[0],f.ch.feet[2]],1);
+    for(let i=0;i<4 && f.hp>0;i++) shoot(sc,f,{after:1.28});
     assert.ok(f.hp<=0);
     go(sc,a.hide);use(sc);
     const things=mod(sc,'things');

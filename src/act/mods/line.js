@@ -39,6 +39,7 @@ import { createReact, activeFoe as up, activeActor } from '../react.js';
 import { createPlacer, checkPlaceable, edgeDistance, footOf, PLACE, stationDef } from '../place.js';
 
 import {createIndustry,checkCamp} from '../industry.js';
+import {createStill} from '../still.js';
 
 export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, growMax: 2.2, burstR: 1.2, see: 6, lose: '守的东西没了。这一夜重来' };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -206,14 +207,14 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const bearing = at => Math.round(Math.atan2(at[0]-guard.at[0],at[2]-guard.at[2])/quarter)*quarter;
   let moving = null, marked = null, intercept = null;
   const put = () => [...placer.things.values()].filter((t) => !t.unit && t.hp > 0);
-  let sources = []; let waves, supplyPlace, field;
+  let sources = []; let waves, supplyPlace, field, party;
   const finished = () => !!lost || !!(level.plays?.includes('td') && waves?.held);
   const available = () => sources.flatMap((m) => m.deployables());
   const unlocked = b => !b.when || holds(b.when, { state: world?.state });
   const choices = [...builds.values()];
   const camp=choices.length && level.waves?.watch?.regroup && world ? L.camp : null;
   for(const b of camp?.builds || [])builds.set(b.id,b);
-  const offer = () => choices.filter(b=>!b.retired && unlocked(b) && (!b.bed || waves?.clock?.daylight()));
+  const offer = () => choices.filter(b=>!b.retired && unlocked(b));
   const canFill = () => choices.some(unlocked) || sources.some(m => m.canDeploy?.() ?? m.deployables().length);
   const campaign = !!(level.waves?.watch?.chapters || level.waves?.watch?.regroup);
   const action = builds.size ? '布防' : '派驻伙伴';
@@ -462,6 +463,40 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   let looking;
   const fighting=()=>!waves?.clock?.peaceful && waves?.hour==='night' && !waves.intermission && !finished();
   const canPatch=t=>C.hero.hp>0 && industry.canRepair(t);
+  // Mending by hand (camp.mend): whoever stands at it brings it back little by little, for nothing but the time. A hero
+  // does it on F and goes on to the next thing hurt within reach; a companion on its rounds does it by itself
+  // (mods/pets.js). In a raid the hands are slower, and a crystal still does a piece of it at once (industry.js).
+  const mend=camp?.mend, still=mend && createStill(C,hero);
+  let patching=null;
+  const hurtHere=t=>!!t && !t.unit && t.hp>0 && t.hp<t.hpMax;
+  const canMend=t=>!!mend && hurtHere(t);
+  function mendBy(t,seconds,rate,by){
+    t.hp=Math.min(t.hpMax,t.hp+t.hpMax*rate*seconds);
+    t.mendAt=clock;
+    if(clock>=(t.knockAt || 0)){t.knockAt=clock+.62;impacts.push({type:'mend',id:t.id || 'guard',by,at:[...t.at]});} // a knock of the mallet
+    if(t.hp>=t.hpMax-1e-6){t.hp=t.hpMax;return true;}
+    return false;
+  }
+  function handsOn(t){
+    patching=t;still.begin();
+    hero.yaw=Math.atan2(t.at[0]-hero.feet[0],t.at[2]-hero.feet[2]);
+  }
+  function stepMend(dt){
+    if(!patching)return;
+    if(!still.holds() || lost){patching=null;return;}
+    if(hurtHere(patching) && distanceTo(patching)<=mend.reach && !mendBy(patching,dt,fighting()?mend.war:mend.hero,C.hero.id)){
+      hero.anim.pose='work';return;
+    }
+    const last=patching;
+    if(last.hp>=last.hpMax)events.push({type:'mended',id:last.id,at:last.at,by:C.hero.id});
+    let next=null,near=mend.reach;
+    for(const t of placer.things.values())if(hurtHere(t) && Math.abs(t.at[1]-hero.feet[1])<2){
+      const d=distanceTo(t);if(d<=near){near=d;next=t;}
+    }
+    if(next)return handsOn(next);
+    patching=null;still.end();
+    events.push({type:'mended-all',text:last.def.name+'修好了'});
+  }
   const prefer=(p,d)=>{
     if(looking==null)return d;
     const yaw=Math.atan2(p.at[0]-hero.feet[0],p.at[2]-hero.feet[2]);
@@ -497,13 +532,23 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     }
     return sources.some(m=>m.canDeploy?.() && !placer.obstacle({foot:m.deploymentFoot?.() ?? PLACE.foot},place));
   }
+  // A bed puts everything right at once: the hero, the companions, what was wearing off. It takes no time off the day.
+  function rest(bed){
+    const H=C.hero;
+    if(C.alarm || C.foes.some(f=>f.aware && f.hp>0 && !f.gone && !f.dormant && !(f.dazed>0) && hyp(f.ch.feet[0]-hero.feet[0],f.ch.feet[2]-hero.feet[2])<20))
+      return events.push({type:'poor',text:'附近有敌人，睡不着'});
+    H.hp=H.hpMax;H.stamina=H.staminaMax;H.poise=H.poiseMax;
+    Object.assign(H,{reloadT:0,slowT:0,slowBy:1});
+    const woken=party?.sleepOff?.() || 0;
+    events.push({type:'slept',id:bed.id,at:bed.at,text:'睡足了 · 生命体力全满'+(woken?' · '+woken+' 只伙伴也好了':'')});
+  }
   const nearPost = () => {
     let best = null; let d0 = N.reach;
     if(camp){
       const battle=fighting();
       let score=Infinity;
       for(const t of placer.things.values()){
-        if(battle ? !canPatch(t) : t.def.edge ? true : t.base?.recipes ? !industry.open : !arranging())continue;
+        if(battle ? !canMend(t) && !canPatch(t) : canMend(t) ? false : t.def.edge ? true : t.base?.recipes ? !industry.open : !arranging())continue;
         if(Math.abs(t.at[1]-hero.feet[1])>2)continue;
         const d=distanceTo(t);
         if(d>1.35)continue;
@@ -765,6 +810,22 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     visitSite(){const id=requested;requested=null;return id;},
     /** What everything standing in the camp adds up to (a nest's beds, its rounds). */
     sum: (key) => [...placer.things.values()].reduce((n, t) => n + (Number(t.def?.[key]) || 0), 0),
+    /** What needs mending nearest `at` and not in `taken`: for a companion on its rounds. The fire too, when no one is at it. */
+    mendable(at,taken=[]){
+      if(!mend || lost)return null;
+      let best=null,near=Infinity;
+      const all=[...placer.things.values()];
+      if(!fighting() && !this.upkeep?.ruined)all.push(guard);
+      for(const t of all)if(hurtHere(t) && !taken.includes(t)){
+        const d=hyp(t.at[0]-at[0],t.at[2]-at[2]);if(d<near){near=d;best=t;}
+      }
+      return best && {t:best,at:best.at,name:best.def?.name || guard.name,r:best.def?.span?Math.max(...best.def.span)/2:best===guard?guard.r || N.guardR:footOf(best.def)};
+    },
+    /** A companion at it, for so many seconds of the camp's time. Whether that finished it. */
+    mendBy(t,seconds,by){return !!mend && hurtHere(t) && mendBy(t,seconds,mend.pet,by);},
+    get mending(){return patching;},
+    /** What the whole camp is for. */
+    get heart(){return guard;},
     events, seen, shotDmg, placements: put, routeIssue: placer.routeIssue,
     get moving() {return moving;},
     get canDispatch() {return !!arranging() && !finished();},
@@ -846,6 +907,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       sources = mods.filter(m=>m.deployables);
       waves = mods.find(m=>m.id==='waves');
       field = mods.find(m=>m.id==='field');
+      party = mods.find(m=>m.id==='pets');
       supplyPlace = mods.find(m=>m.supplyPlace)?.supplyPlace;
       if(calendar){
         const old=world.kept().garrison;
@@ -869,13 +931,15 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (lost) return;
       if(intent.talkPressed && !picking && !waves?.spectating) {
         const target=nearPost();
-        if(target?.base && fighting()){
+        if(canMend(target) && patching!==target)handsOn(target);
+        else if(target?.base && fighting()){
           industry.repair(C.hero,target,events);
-        }else if(target?.def?.bed && waves?.clock?.daylight())picking={bed:target,thing:target};
+        }else if(target?.def?.bed)rest(target);
         else if(target?.base?.recipes)requested=target.base.id;
         else if(target?.def)picking={thing:target};
         else if(target)open(placeOf(target));
       }
+      stepMend(dt);
       clock += dt;
       guard.hitT = Math.max(0, guard.hitT - dt);
       // pay for what the hero or a thing put brought down
@@ -912,7 +976,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         g.open=Math.max(0,Math.min(1,(g.open || 0)+(want?dt/.28:-dt/.5)));
       }
       for (const b of put()) if(!b.def.edge) stepBuild(b, dt); else b.hitT = Math.max(0, b.hitT - dt);
-      industry?.grow?.(dt,C.hero,events);
+      industry?.grow?.(dt*(waves?.pace ?? 1),C.hero,events);
       if(industry?.hasOrders && fighting())
         industry.support(waves.readout().wave,C,works(),events,field);
       if (own) react.step(dt);
@@ -981,9 +1045,6 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     /** A choice open (the game waits): { title, options: [{ name, text }] } or null (main.js, hud.js). */
     choice() {
       if (!picking) return null;
-      if(picking.bed)return {service:'bed',kicker:'行军床',title:'休息到日落',balance:waves.clock.text(),
-        about:waves.clock.peaceful?'今夜休战，休息后仍可在野外行动。':'休息后立刻迎敌，工事和伙伴留在原位。',
-        options:[{name:'睡到日落',symbol:'bed',text:'跳过今天剩余的白昼'}],skip:'继续整备'};
       if (picking.menu) return picking.menu;
       if (picking.thing) {
         const t = picking.thing;
@@ -1015,12 +1076,6 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     },
     choose(i) {
       const pk = picking; if (!pk || finished()) return;
-      if(pk.bed){
-        picking=null;
-        if(i===0 && pk.bed.hp>0 && distanceTo(pk.bed)<=1.35 && C.hero.hp>0 && !waves?.spectating)
-          waves.clock.sleep();
-        return;
-      }
       // Invalid keyboard actions keep the location, including the cheaper alternatives.
       if (campaign && !pk.direct) {
         if (!Number.isInteger(i) || i < 0 || i >= this.choice().options.length) return;
@@ -1076,8 +1131,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     reach() { const p=nearPost(); return p ? distanceTo(p) : Infinity; },
     act() {
       const p=nearPost();
-      if(p?.def?.bed && waves?.clock?.daylight())return '休息到日落';
-      if(p?.base && fighting())return '抢修'+p.def.name+' · '+world.bag.def(camp.repair.item).name+'×1';
+      if(canMend(p) && patching!==p)return '修'+p.def.name;
+      if(p?.base && fighting())return canPatch(p)?'抢修'+p.def.name+' · '+world.bag.def(camp.repair.item).name+'×1':'正在修'+p.def.name;
+      if(p?.def?.bed)return '睡一觉';
       if(p?.def)return (p.base?.recipes?'经营':'查看')+p.def.name;
       return p && !placer.onSpot(p.id) ? action : '看看';
     },
@@ -1102,7 +1158,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       else if(t.def.gate) out.push({ id:t.id, type:'parts', at:t.at, yaw:t.yaw, parts:t.def.parts, hp:t.hp, hpMax:t.hpMax, hit:t.hitT>0,
         recent:recent(t), open:t.open || 0 });
       else out.push({ id: t.id, type: 'parts', ...(t.manned!=null ? {crewed:t.manned}:{} ), at: t.at, ...markOf(t), parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire,
-        recent:recent(t), ranged: !!t.def.shoots, hire: !!t.def.contract,
+        recent:recent(t) || t.mendAt!=null && clock-t.mendAt<.6, ranged: !!t.def.shoots, hire: !!t.def.contract,
         ...(campaign && t.def.shoots?.muzzle ? {muzzle:t.def.shoots.muzzle,
           load:1-Math.max(0,Math.min(1,t.cool/t.def.shoots.every))} : {}),
         reach: t.def.spikes ? 0 : t.def.nurse?.r || t.def.slows?.r || t.def.fire?.r || (!campaign && t === picking?.thing ? t.def.shoots?.r : 0),

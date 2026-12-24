@@ -29,7 +29,7 @@ export const envOf = ({ world = null, combat = null } = {}) => ({
 });
 
 const QUEST_STATES = ['offered', 'active', 'ready', 'done'];
-const WEAR_SLOTS = ['weapon', 'body', 'charm']; // items.js SLOTS
+const WEAR_SLOTS = ['weapon', 'off', 'body', 'charm']; // items.js SLOTS
 const posInt = (n) => Number.isInteger(n) && n > 0;
 
 /** What is wrong with a condition ([] when it is right); ctx: { items, foes, quests } (Sets) to check names against. */

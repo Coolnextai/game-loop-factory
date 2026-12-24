@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import {workshop} from '../scripts/daybreak.mjs';
 import {twilight,watchWithTown} from '../scripts/twilight.mjs';
-import {makeScene,run} from '../src/act/sim.js';
+import {makeScene,run,shoot} from '../src/act/sim.js';
 import {startMeta,campMorning} from '../src/act/world.js';
 import {cleanMeta} from '../src/act/save.js';
 import {createWatchClock} from '../src/act/watch-clock.js';
@@ -54,13 +54,10 @@ test('整天十分钟，倒数、日落和迟归取同一秒，重进不能抹�
   c.tick(119.99,events);assert.equal(c.ready,false);c.tick(.01,events);assert.ok(c.ready);
 });
 
-test('俯视空地建行军床，步行使用才跳过白天，波间到时自动开下一波',()=>start((s,w,l)=>{
+test('入夜自动迎敌，波间到时自动开下一波',()=>start((s,w,l)=>{
   assert.ok(!w.extra() && !w.call() && !w.requestCall());
-  const bed=l.buildAt(point(s,5.5,4.5),'bed');assert.ok(bed);
-  s.ch.teleport(point(s,bed.at[0]+1.5,bed.at[2]));run(s,.12);use(s);
-  assert.equal(l.choice()?.service,'bed');assert.equal(l.readout().picking,l.placements()[0].id);
-  l.cancel();assert.equal(w.hour,'day');
-  use(s);l.choose(0);run(s,.1);
+  s.ch.teleport(point(s,5.5,4.5));run(s,.12);assert.equal(w.hour,'day');
+  assert.ok(w.clock.sleep());run(s,.1);
   assert.equal(w.hour,'night');assert.equal(w.readout().wave,1);assert.ok(!w.spectating);
   for(const f of l.threats){f.hp=0;f.gone=true;}
   run(s,.1);assert.ok(w.intermission && !w.extra());w.step(30);assert.equal(w.readout().wave,1);
@@ -241,11 +238,7 @@ function withHunter() {
 function release(s,foe,seconds) {
   assert.ok(s.world.equip.put('field-bow'));
   run(s,.25);
-  const trace=run(s,seconds,t=>{
-    const [x,y,z]=s.ch.feet,[a,b,c]=foe.ch.feet;
-    const aim={from:[x,y+1.4,z],dir:[a-x,b+foe.ch.T.height*.6-y-1.4,c-z]};
-    return {attack:t<.06 || (t>=.4 && t<.46),aim};
-  });
+  const trace=shoot(s,foe,{after:seconds});
   return trace.flatMap(q=>[...q.events,...q.mods]);
 }
 
@@ -256,19 +249,18 @@ test('45 米高差远射命中后持续扣血，同行追的是同一个体，�
   assert.ok(f.obscured);
   const events=release(s,f,2.3);
   const shot=events.find(e=>e.type==='shoot' && e.by==='hero');
-  assert.equal(shot?.to,f.id);
   assert.ok(events.some(e=>e.type==='arrowHit' && e.projectile===shot.projectile && e.to===f.id && e.result==='hit'));
-  assert.equal(f.hp,f.hpMax-4);
+  assert.equal(f.hp,f.hpMax-5);
   assert.equal(p.readout().roster[0].target,f.id);
   run(s,6.2);
   const u=p.readout().roster[0];
   assert.ok(u.hits>=1 && u.damage>0);
-  assert.equal(f.hp,f.hpMax-4-u.damage);
+  assert.equal(f.hp,f.hpMax-5-u.damage);
   assert.ok(!p.readout().seen.includes(f.type));
   assert.ok(p.recall(u.id));
   run(s,.5);
   assert.equal(p.readout().roster[0].target,null);
-  assert.equal(f.hp,f.hpMax-4-u.damage);
+  assert.equal(f.hp,f.hpMax-5-u.damage);
   s.cb.strike(f.id,{dmg:100},s.ch.feet);
   assert.ok(f.dazed>0 && !p.recruit(f,8));
 },withHunter()));
@@ -305,10 +297,10 @@ test('草灵追击厚甲目标，进入接触范围才撞击，不能站在远�
     strike=run(s,.1).flatMap(q=>q.mods).find(e=>e.type==='skill' && e.by===a.id && e.to===f.id);
   assert.equal(strike?.skill,'tackle');
   assert.ok(strike.dmg>0 && Math.hypot(f.ch.feet[0]-a.ch.feet[0],f.ch.feet[2]-a.ch.feet[2])<2.3);
-  assert.equal(f.hp,f.hpMax-4-strike.dmg);
+  assert.equal(f.hp,f.hpMax-5-strike.dmg);
 },withHunter()));
 
-test('正面弩箭被真盾挡住，同行从侧翼打到盾兵，盾仍完好',()=>start((s,w,l,p)=>{
+test('正面的箭被真盾挡住，同行从侧翼打到盾兵，盾仍完好',()=>start((s,w,l,p)=>{
   s.ch.teleport(point(s,0,7));
   assert.ok(w.clock.sleep());
   run(s,.05);
@@ -326,7 +318,7 @@ test('正面弩箭被真盾挡住，同行从侧翼打到盾兵，盾仍完好',
 
 test('状态栏说清今晚来谁、战败缺几块晶石，临近日落和待重建在手机上也看得到',()=>start((s,w,l)=>{
   const line=()=>w.chips().find(c=>c.id==='waves-next');
-  assert.equal(line().text,'俯视点空地布防 · 床可跳过白天');assert.equal(line().tone,undefined);
+  assert.equal(line().text,'俯视点空地布防 · 蹲下可冥想快进');assert.equal(line().tone,undefined);
   const {stats}=s.world.state;
   s.ch.teleport(point(s,0,40));run(s,.05);
   assert.match(line().text,/入夜前回到/);assert.equal(line().tone,undefined);

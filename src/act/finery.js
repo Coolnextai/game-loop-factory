@@ -200,6 +200,28 @@ export function dressPart(drawing, look) {
     box(cloth,0,.119,-.19,.022,.024,.58);
     mark(stone,0,.121,-.47,.065,.059,.142);
     for(let i=0;i<3;i++)box(metal,0,.059,.066+i*.036,.091,.089,.014);
+  } else if(id==='bow'){
+    // In the fist: the limbs run along z, the belly and the string toward -y.
+    box(cloth,0,0,0,.062,.074,.25);
+    for(const s of [-1,1]){
+      box(metal,0,-.002,s*.145,.07,.086,.04);
+      box(dark,0,-.028,s*.29,.05,.062,.3,0,s*.18);
+      box(light,0,-.012,s*.29,.018,.05,.28,0,s*.18);
+      box(dark,0,-.122,s*.53,.042,.05,.27,0,s*.56);
+      box(metal,0,-.17,s*.62,.05,.05,.07,0,s*.3);
+      gem(stone,0,-.075,s*.425,.085,.1,.075);
+    }
+    mark(stone,0,.055,0,.075,.07,.11);
+  } else if(id==='shield'){
+    // Flat to the back of the hand: -x is out of the board.
+    const n=9;
+    part(new T.CylinderGeometry(.5,.5,1,n).rotateZ(Math.PI/2),dark,-.055,-.04,0,.05,.74,.74);
+    part(new T.CylinderGeometry(.5,.5,1,n).rotateZ(Math.PI/2),metal,-.068,-.04,0,.042,.69,.69);
+    part(new T.CylinderGeometry(.5,.5,1,n).rotateZ(Math.PI/2),cloth,-.08,-.04,0,.042,.58,.58);
+    box(light,-.1,-.04,0,.022,.56,.07);
+    box(light,-.1,-.04,0,.022,.07,.56);
+    gem(metal,-.115,-.04,0,.12,.25,.25);
+    mark(stone,-.15,-.04,0,.12,.13,.13);
   } else if(id==='staff'){
     box(dark,0,.2,0,.052,1.46,.052);
     for(let i=0;i<4;i++)box(metal,0,-.42+i*.3,0,.066,.03,.066);

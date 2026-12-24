@@ -63,7 +63,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const inSight = activeFoe(f) && near(combat.hero, f, cfg.sight) && combat.clearLine(combat.hero, f);
     // Shooting a body at weapon range must not discover its species.
     // Show the wounded target while contact lasts and the view is clear.
-    const reach = combat.hero.wpn.aim?.lock;
+    const reach = combat.hero.wpn.aim?.lock || combat.hero.wpn.cast?.range;
     const fighting = combat.time < f.recoverAt;
     const distance = dist(hero.feet, f.ch.feet);
     const exposed = search && !inSight && cfg.assist && activeFoe(f) && !react.has(f, 'hidden') &&
@@ -518,14 +518,16 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       return;
     }
     for (const e of combat.events) {
-      if (e.by !== combat.hero.id || (e.type !== 'shoot' && e.type !== 'hit') || !e.to) continue;
+      // An arrow flies where it is pointed: whom it was for is known only when it lands, on a shield too.
+      const lands = e.type === 'hit' || e.type === 'arrowHit';
+      if (e.by !== combat.hero.id || (e.type !== 'shoot' && !lands) || !e.to) continue;
       const f = targets.find(t => t.id === e.to) ??
-        wild.find(t => t.id === e.to && (t.inBowSight || e.type === 'hit') && canPursue(t));
+        wild.find(t => t.id === e.to && (t.inBowSight || lands) && canPursue(t));
       if (!f || dist(hero.feet,f.ch.feet) > cfg.assist.range) continue;
       for (const u of group) {
         if (u.at || u.waiting || !rested(u.f) || (u.target && !u.auto) || combat.time < u.regroup) continue;
         // A bolt still travelling to the old target must not undo a new order.
-        if (e.type === 'hit' && u.auto && u.target !== f && combat.time < u.auto.commit) continue;
+        if (lands && u.auto && u.target !== f && combat.time < u.auto.commit) continue;
         if (u.target !== f) events.push({type:'pursue',by:u.f.id,to:f.id});
         u.target = f;
         u.auto = {until:combat.time+cfg.assist.secs,commit:combat.time+1.7};
@@ -556,6 +558,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     return [x, level.groundAt(x,z), z];
   }
   function stepUnit(u, dt, targets) {
+    const spell = dt * (waves?.pace ?? 1); // the camp's time, for wounds
     const a = u.f;
     const duty=dutyOf(u);
     if(duty==='work' && a.hp>0 && !u.record.stored && !u.rest)return stepWork(u,dt);
@@ -572,9 +575,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     }
     if(cfg.care && u.record.stored){
       if(u.rest>0){
-        u.rest=Math.max(0,u.rest-dt);
+        u.rest=Math.max(0,u.rest-spell);
         if(!u.rest){
-          a.hp=Math.ceil(a.hpMax*cfg.care.revive);a.poise=a.poiseMax;
+          a.hp=Math.ceil(a.hpMax*(u.slept?1:cfg.care.revive));a.poise=a.poiseMax;u.slept=false;
           if(duty==='patrol' || duty==='work'){
             // Saved and slept off: back to what it was doing for the camp.
             delete u.record.stored;Object.assign(a,{act:null,freeze:0});moveTo(a,beat(u));
@@ -587,7 +590,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       }
       u.cool=Math.max(0,u.cool-dt);
       if(!waves || waves.canExplore() || waves.intermission || waves.away){
-        a.hp=Math.min(a.hpMax,a.hp+a.hpMax*cfg.care.restRate*dt);
+        a.hp=Math.min(a.hpMax,a.hp+a.hpMax*cfg.care.restRate*spell);
         if(Math.ceil(a.hp)===a.hpMax)a.hp=a.hpMax;
       }
       return;
@@ -599,11 +602,11 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         const after=u.returnPost?'尝试回原哨位':'归队';
         events.push({ type: 'rest', id: u.id, text: a.name+'暂时退场，'+cfg.rest+' 秒后'+after });
       }
-      u.rest = Math.max(0, u.rest - dt);
+      u.rest = Math.max(0, u.rest - spell);
       if (!u.rest) {
         Object.assign(a, { act: null, freeze: 0, poise: a.poiseMax, slowT: 0, slowBy: 1 });
         refresh(u, true);
-        if(cfg.care)a.hp=Math.ceil(a.hpMax*cfg.care.revive);
+        if(cfg.care)a.hp=Math.ceil(a.hpMax*(u.slept?1:cfg.care.revive));u.slept=false;
         moveTo(a, here(u.n));
         // A knocked-out unit releases the slot immediately. Revalidate it
         // on recovery so a replacement or a new obstruction always wins.
@@ -619,13 +622,13 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       // On its rounds: it goes for what comes near the fire, and mends a little while nothing does.
       if (!u.target) {
         const near1 = targets.filter((f) => !f.pet && atHome(f.ch.feet, 0)).sort((p, q) => dist(a.ch.feet, p.ch.feet) - dist(a.ch.feet, q.ch.feet))[0];
-        if (near1) { u.target = near1; u.auto = { base: true, until: combat.time + 9 }; }
-        else {
+        if (near1) { u.fixing = null; u.target = near1; u.auto = { base: true, until: combat.time + 9 }; }
+        else if (!repair(u, dt, spell)) {
           const to = beat(u);
           u.beatT = (u.beatT || 0) + dt;
           if (dist(a.ch.feet, to) < 1.4 ? u.beatT > 4 : u.beatT > 14) { u.beat++; u.beatT = 0; }
           combat.order([a.id], beat(u));
-          a.hp = Math.min(a.hpMax, a.hp + a.hpMax * (cfg.care?.restRate || 0) * 0.4 * dt);
+          a.hp = Math.min(a.hpMax, a.hp + a.hpMax * (cfg.care?.restRate || 0) * 0.4 * spell);
         }
       }
     }
@@ -657,11 +660,30 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (t) { u.cool = every; cast(a, t, others, skill, dmg, u); }
     }
   }
+  // Something in the camp is damaged and nobody is on it: the one on its rounds goes there and sees to it.
+  function repair(u, dt, spell) {
+    const a = u.f;
+    // One it cannot get to is left for a while, not stood in front of.
+    if (u.fixing && (u.fixT += dt) > 12) { u.shy = { t: u.fixing.t, until: combat.time + 30 }; u.fixing = null; }
+    const taken = doing('patrol').filter((o) => o !== u && o.fixing).map((o) => o.fixing.t);
+    if (u.shy && combat.time < u.shy.until) taken.push(u.shy.t);
+    const job = line?.mendable?.(a.ch.feet, taken);
+    if (!job) { u.fixing = null; return false; }
+    if (u.fixing?.t !== job.t) { u.fixing = job; u.fixT = 0; }
+    const d = dist(a.ch.feet, job.at);
+    if (d > job.r + 1.5) { combat.order([a.id], job.at); return true; }
+    u.fixT = 0;
+    combat.order([a.id], [...a.ch.feet]);
+    a.ch.yaw = Math.atan2(job.at[0] - a.ch.feet[0], job.at[2] - a.ch.feet[2]);
+    if (line.mendBy(job.t, spell, a.id)) { events.push({ type: 'mended', id: job.t.id || 'guard', by: a.id, at: job.at, text: a.name + '修好了' + job.name }); u.fixing = null; }
+    return true;
+  }
   // At a bench by day, indoors by night.
   function stepWork(u, dt) {
+    const spell = dt * (waves?.pace ?? 1);
     const a = u.f, job = jobOf(u);
     if (!job) { if (line) assign(u, 'rest'); return; }
-    a.hp = Math.min(a.hpMax, a.hp + a.hpMax * (cfg.care?.restRate || 0) * 0.5 * dt);
+    a.hp = Math.min(a.hpMax, a.hp + a.hpMax * (cfg.care?.restRate || 0) * 0.5 * spell);
     const out = waves?.hour !== 'night';
     if (out && a.gone) moveTo(a, [...job.at]);
     else if (!out && !a.gone) { free(u); hide(a); }
@@ -729,7 +751,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (over()) { done = true; page = null; flashes.clear(); }
   }
   const status = (u) => home && !u.f.awaitRescue && dutyOf(u) !== 'carry' ? (u.rest ? '养伤 ' + Math.ceil(u.rest) + ' 秒' : u.at ? '驻守 · ' + u.at.name
-    : { patrol: u.target ? '迎击' + u.target.name : '巡逻', work: '干活 · ' + (jobOf(u)?.name || ''), rest: '在窝里' }[dutyOf(u)]) : u.f.awaitRescue?'倒地 · '+dirWord(hero.feet,u.f.ch.feet)+' '+Math.ceil(dist(hero.feet,u.f.ch.feet))+' 米':
+    : { patrol: u.target ? '迎击' + u.target.name : u.fixing ? '修' + u.fixing.name : '巡逻', work: '干活 · ' + (jobOf(u)?.name || ''), rest: '在窝里' }[dutyOf(u)]) : u.f.awaitRescue?'倒地 · '+dirWord(hero.feet,u.f.ch.feet)+' '+Math.ceil(dist(hero.feet,u.f.ch.feet))+' 米':
     u.rest && cfg.care?.rescue?'休养 '+Math.ceil(u.rest)+' 秒':cfg.care && u.record.stored ? '已收回' : u.rest ? `休息 ${Math.ceil(u.rest)} 秒` : u.at ? `驻守 · ${u.at.name || '空地'}`
     : u.waiting ? '原地等候' : u.target ? `追击${u.target.name}` : '跟随';
   const money = () => world.state.wallet.gold;
@@ -952,6 +974,18 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     worker(job) { const u = home && team().find((o) => dutyOf(o) === 'work' && o.record.job === job && !o.rest && o.f.hp > 0); return u ? { id: u.id, name: u.f.name, element: u.kind.element, pace: stats(u).work } : null; },
     wounded:()=>wounded().length,
     healParty(){for(const u of wounded())nurse(u,1);},
+    /** The hero slept on it: everyone's wounds are gone and whoever was laid up is up. One still lying out there has to be fetched. */
+    sleepOff(){
+      let n=0;
+      for(const u of team()){
+        const a=u.f;
+        if(a.awaitRescue)continue;
+        if(u.rest){u.rest=1e-6;u.slept=true;n++;}
+        else if(a.hp>0 && a.hp<a.hpMax){a.hp=a.hpMax;n++;}
+        remember(u);
+      }
+      return n;
+    },
     events, step, recruit, befriend: home ? befriend : null, adopt, welcome, canDeploy, deployables, deploymentFoot, train, equip, recall, focus, readout,restoreOrders, guide,
     actor(id) { const u = units.get(id); return u?.record ? u.f : null; },
     companions() { return team().map(u => [u.id, u.f]); },

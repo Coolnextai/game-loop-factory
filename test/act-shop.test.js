@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { shopPanel } from '../src/act/panel.js';
+import { BAG_SIZE } from '../src/act/items.js';
 
 await R.init();
 const ITEMS = [
@@ -55,7 +56,7 @@ test('without enough gold, or with the bag full, nothing is bought, and it says 
   assert.equal(w.bag.count('potion'), 0);
   assert.equal(shop.stock()[0].n, 2, 'the stock is the same');
   w.state.wallet.gold = 100;
-  for (let i = 0; i < 20; i++) w.bag.give('rock');
+  for (let i = 0; i < BAG_SIZE; i++) w.bag.give('rock');
   assert.equal(w.bag.free(), 0);
   assert.equal(shop.buy('potion'), '背包满了');
   assert.equal(w.state.wallet.gold, 100);
@@ -97,7 +98,7 @@ test('the shop panel: what it sells with price and stock, the bag with what it p
   const [sells, mine] = sp.sections();
   assert.deepEqual(sells.cells.map((c) => `${c.name} ${c.sub}`), ['回春药 8 金 · 剩 2', '铁刃 30 金 · 剩 1']);
   assert.deepEqual(mine.cells.map((c) => `${c.name} ${c.sub}`), ['狼皮 卖 2 金', '王印 不收']);
-  assert.equal(sp.info(), '钱 12　背包 2/20 格');
+  assert.equal(sp.info(), `钱 12　背包 2/${BAG_SIZE} 格`);
   assert.deepEqual(sp.detail(sells.cells[0]).actions.map((a) => a.label), ['买（8 金）']);
   assert.deepEqual(sp.detail(mine.cells[1]).actions, [], 'a quest item: no 卖');
   assert.equal(sp.act(sells.cells[1], 'buy'), '钱不够：要 30 金，你有 12 金');

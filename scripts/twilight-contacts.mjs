@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { workshop } from './daybreak.mjs';
 import { twilight } from './twilight.mjs';
-import { makeScene,run } from '../src/act/sim.js';
+import { makeScene,run,shoot } from '../src/act/sim.js';
 import { nextRun } from '../src/act/world.js';
 import { outingsToday } from '../src/act/outings.js';
 import { cleanMeta } from '../src/act/save.js';
@@ -71,12 +71,9 @@ for(let day=1;day<=3;day++){
       const march=points=>{for(const q of points)move(...q);};
       if(site.trigger==='shoot'){
         march([[5.5,-.8],[3,-4.2],[0,-6.1],[0,-11],[0,-15]]);
-        if(sc.cb.weapon!=='crossbow')assert.ok(sc.world.equip.put('field-bow'));
+        if(sc.cb.weapon!=='bow')assert.ok(sc.world.equip.put('field-bow'));
         for(const [index,[x,z]] of site.steps.entries()){
-          const [a,b,c]=sc.ch.feet;
-          const aim={from:[a,b+1.46,c],dir:[x-a,sc.level.groundAt(x,z)+1.24-b-1.46,z-c]};
-          if(!sc.cb.readout().aiming)run(sc,.36,t=>({attack:t<.08,aim}));
-          run(sc,1.28,t=>({attack:t<.08,aim}));
+          shoot(sc,[x,sc.level.groundAt(x,z)+1.24,z],{after:1.28});
           assert.equal(current().progress,index+1);
           assert.ok(pets.readout().roster.every(p=>!p.target),'采矿不能触发伙伴追敌');
         }

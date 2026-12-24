@@ -49,6 +49,10 @@ export function developerMenu({session,prepare,current,exit}) {
     button('回复主角',Math.ceil(hero.hp)+' / '+hero.hpMax+' 生命',()=>{
       if(hero.hp>0) {hero.hp=hero.hpMax;hero.stamina=hero.staminaMax;}
     });
+    const clock=current().clock;
+    if(clock)button('直接到日落',clock.daylight()?'先回到营火附近':'天已经黑了',()=>{
+      if(!clock.sleep())current().notify('要在白天，并且站在营火附近');
+    });
     button('增加 100 金','持有 '+world.state.wallet.gold+' 金',()=>world.state.wallet.gold+=100);
     for(const grant of current().grants || []){
       const d=grant.items.filter(p=>world.items.has(p.item));
