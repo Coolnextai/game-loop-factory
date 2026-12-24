@@ -275,6 +275,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .mark .g { font: 900 30px/1 system-ui, sans-serif; font-style: normal; -webkit-text-stroke: 1.5px rgba(0, 0, 0, 0.75);
   background: linear-gradient(to top, #ffc83a var(--fill, 0%), rgba(255, 255, 255, 0.55) var(--fill, 0%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .mark.look .g { font-size: 24px; }
+.mark.open .g { background: none; color: #ffe37a; font-size: 20px; letter-spacing: 1px; -webkit-text-stroke: 1px rgba(40, 20, 0, 0.85); paint-order: stroke fill; animation: markPop 0.2s ease-out; }
 .mark.alert .g { background: none; color: #ff3b2f; -webkit-text-stroke: 1.5px rgba(40, 0, 0, 0.8); animation: markPop 0.25s ease-out; }
 .mark.sleep .g { font-size: 18px; background: none; color: #b9d3ff; }
 .mark .say { margin-bottom: 4px; padding: 2px 8px; border-radius: 10px; background: rgba(250, 248, 240, 0.92); color: #1b1d22; font-size: 13px; font-weight: 600; white-space: nowrap; animation: noticeIn 0.18s ease-out; }

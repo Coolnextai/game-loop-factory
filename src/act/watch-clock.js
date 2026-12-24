@@ -31,6 +31,9 @@ export function createWatchClock({config:c,world,hero,focus,dusk}) {
     get remaining(){return Math.max(0,(daylight()?c.day:c.day+c.night)-time);},
     get radius(){return c.radius;},
     get gap(){return c.rest;},
+    /** With one, a wave comes every so many seconds of the night, whether the last is beaten or not. */
+    get every(){return c.every || 0;},
+    get into(){return Math.max(0,time-c.day);},
     sleep(){
       if(!daylight() || metres()>c.radius)return false;
       time=stats.sun=c.day;

@@ -59,6 +59,11 @@ export const SENSE = {
       look: ['呜？'], check: ['嗅嗅……'], search: ['嗅嗅……', '呜……'], back: ['呜……'], spotted: ['汪汪！'], lost: ['汪？'],
       body: ['呜——！'], chest: ['嗅嗅……'], door: ['嗅嗅……'], clue: ['嗅嗅……'],
     },
+    // a wild thing (def.voice 'beast'): nothing it says is a word
+    beast: {
+      look: ['……？'], check: ['嗅嗅……'], search: ['嗅嗅……', '……'], back: ['哼……'], spotted: ['吼——！'], lost: ['……？'],
+      body: ['呜——！'], chest: ['嗅嗅……'], door: ['嗅嗅……'], clue: ['嗅嗅……'],
+    },
   },
 };
 

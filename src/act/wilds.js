@@ -8,6 +8,9 @@
 //     front?: { share, most, purse, ease?, at: { <lane id>: [x, z] }, names? }
 //       tonight's army sends part of itself ahead by day: each one beaten there is one fewer tonight
 //   }
+//     foe?: { pack, front, <kind>: {...} }  how those met in the field differ from their kind (combat.js): how far they
+//       see (notice), how far from home they follow (leash), a leap, a shot. All of them keep watch: a cone to stay out
+//       of, ears, a back to come up behind
 //   a foe or pickup piece with site: '<id>' belongs to that place (it is over when nothing of it is left)
 //   since: n          from the n-th cycle on (0: the first)
 //   turn: { of, on }  on one day in `of` (a place that moves about)
@@ -30,6 +33,7 @@ export function checkWilds(w, pieces = [], lanes = []) {
     if (s?.purse != null && !(s.purse >= 0)) bad.push(s.id + '：清完的赏金不能小于 0');
     if (s?.turn && !(Number.isInteger(s.turn.of) && s.turn.of > 0 && Number.isInteger(s.turn.on) && s.turn.on >= 0 && s.turn.on < s.turn.of)) bad.push(s.id + '：轮换写成 { of, on }');
   }
+  for (const [k, d] of Object.entries(w.foe || {})) for (const n of ['notice', 'leash', 'speed']) if (d?.[n] != null && !(d[n] > 0)) bad.push('野外的怪 ' + k + '：' + n + ' 要大于 0');
   for (const p of pieces) if (p.site != null && !ids.has(p.site)) bad.push((p.id || p.kind) + '：没有叫 ' + p.site + ' 的去处');
   if (w.front) {
     const { share, most, at } = w.front;
@@ -73,7 +77,7 @@ export function vanguard(front, pool, lanes) {
     sent.forEach((f, i) => {
       const a = i * 2.4, r = i ? 2.3 + i * .35 : 0;
       pieces.push({ kind: 'foe', id: 'van-' + f.id, type: f.type, at: [at[0] + Math.cos(a) * r, 0, at[1] + Math.sin(a) * r], ground: true,
-        yaw, watch: false, site: id, stands: f.id,
+        yaw, front: true, site: id, stands: f.id,
         // Resting by the road, not storming the line: front.ease of their blows by night.
         drill: { ...f.drill, dmgMul: (f.drill?.dmgMul ?? 1) * (front.ease ?? 1) } });
     });

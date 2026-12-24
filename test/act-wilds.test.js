@@ -92,7 +92,7 @@ test('白天打掉敌营，今晚那几个就不来；钱只给一次，读档�
     const met=new Set();
     for(let k=0;k<6;k++){
       for(const f of s.cb.foes)if(f.wave&&!f.dormant&&f.hp>0){met.add(f.id);f.hp=0;f.gone=true;}
-      waves.step(14.1);run(s,.1);
+      waves.step(waves.clock.every/2+.1);run(s,.1);
     }
     assert.equal(met.size,usual-wilds.cut.size);
     for(const id of wilds.cut)assert.ok(!met.has(id),id+' 晚上还是来了');
@@ -154,4 +154,68 @@ test('选关演练和带小镇的旧作品没有野外去处',()=>{
   const drill=battleSpec(spec);
   assert.ok(!drill.wilds && drill.pieces.every(p=>p.site==null));
   assert.equal(watchWithTown(workshop()).wilds,undefined);
+});
+
+const gapTo=(a,b)=>Math.hypot(a.ch.feet[0]-b.ch.feet[0],a.ch.feet[2]-b.ch.feet[2]);
+/** Only this site's foes are left standing: what one pack does is not another's doing. */
+const alone=(s,...ids)=>{for(const f of s.cb.foes)if((f.site||f.pet)&&!ids.includes(f.id)){f.hp=0;f.gone=true;f.ch.collider.setEnabled(false);}};
+const shootAt=(s,f)=>s.cb.launch({from:s.cb.hero,origin:[f.ch.feet[0]+1,f.ch.feet[1]+.5,f.ch.feet[2]],target:f,spec:{dmg:1,knock:0,poise:0,speed:40,grav:0,bolt:true}});
+
+test('远处放箭会招来那一只和近旁的同伴；追太远就回家，回到家养好伤',()=>start(s=>{
+  const f=foe(s,'orchard-kind5-0'), mate=foe(s,'orchard-kind5-4'), H=s.cb.hero;H.hp=H.hpMax=999;
+  alone(s,f.id,mate.id,'orchard-kind5-2');
+  // Twenty metres back along the road from the fire.
+  const road=s.cb.nav.for(MOVE).path(f.ch.feet,[0,s.level.groundAt(0,3),3]).points.find(p=>Math.hypot(p[0]-f.ch.feet[0],p[2]-f.ch.feet[2])>20);
+  s.ch.teleport([road[0],road[1]+.1,road[2]]);run(s,.2);
+  const from=gapTo(f,H);assert.ok(from>19 && !f.aware,'离它 '+from);
+  shootAt(s,f);run(s,.4);
+  assert.ok(f.aware && f.hp<f.hpMax,'挨了箭要有反应');
+  run(s,1);assert.ok(mate.aware,'近旁的同伴一起上');
+  assert.ok(!foe(s,'orchard-kind5-2').aware,'隔着十几米的不跟着来');
+  let near=99;for(let i=0;i<40;i++){run(s,.25);near=Math.min(near,gapTo(f,H));}
+  assert.ok(near<3,'追到跟前 '+near);assert.ok(H.hp<999,'还要咬得到人');
+  stand(s,30,0);run(s,1);assert.ok(!f.aware,'跑出它的地界');
+  run(s,14);assert.ok(Math.hypot(f.ch.feet[0]-f.home[0],f.ch.feet[2]-f.home[2])<8);
+  assert.equal(f.hp,f.hpMax);
+}));
+
+test('伙伴打它，它就回头咬伙伴；主角再动手又转回来',()=>{
+  const m=on(0);m.crew={seen:['kind3'],roster:[{id:'mine',type:'kind3'}]};
+  start((s,{pets})=>{
+    const f=foe(s,'scree-kind5-0'), pal=pets.actor('mine');alone(s,f.id);
+    stand(s,f.ch.feet[0]-2,f.ch.feet[2]+6);run(s,.1);
+    pal.hp=pal.hpMax=500;pal.ch.teleport([f.ch.feet[0]+1.5,f.ch.feet[1]+.1,f.ch.feet[2]]);
+    s.cb.strike(f.id,{dmg:1,poise:0},pal.ch.feet,pal.id);
+    assert.ok(f.prey===pal,'要记住是谁打的');
+    const life=pal.hp;
+    s.cb.order([pal.id],pal.ch.feet);f.hp=f.hpMax=99;
+    run(s,6);assert.ok(pal.hp<life,'要咬到伙伴');
+    s.cb.strike(f.id,{dmg:1,poise:0},s.ch.feet,'hero');assert.ok(!f.prey);
+  },m);
+});
+
+test('从背后蹲着摸过去：小怪一刀倒，老兽掉一大截但不倒；头顶先给提示',()=>{
+  for(const [id,left] of [['orchard-kind5-0',0],['lode-shell-1',0],['elder-0',44]])start(s=>{
+    const f=foe(s,id);alone(s,id);f.grazeT=9;
+    const y=f.ch.yaw, back=d=>[f.ch.feet[0]-Math.sin(y)*d,f.ch.feet[2]-Math.cos(y)*d];
+    stand(s,...back(4));run(s,.1);
+    let marked=false,cut=false;
+    for(let t=0;t<6&&!cut;t+=1/60){
+      const open=s.cb.minds().find(m=>m.id===id)?.open;marked||=open;
+      const [dx,dz]=[f.ch.feet[0]-s.ch.feet[0],f.ch.feet[2]-s.ch.feet[2]],l=Math.hypot(dx,dz);
+      cut=run(s,1/60,()=>({move:[dx/l,dz/l],crouch:true,attack:!!open})).some(r=>r.events.some(e=>e.type==='takedown'&&e.to===id));
+    }
+    assert.ok(marked && cut,id+' 没背刺成');assert.equal(Math.max(0,f.hp),left);
+    if(left)assert.ok(f.aware,'没倒的要翻脸');
+  });
+});
+
+test('跑过去会被听见，蹲着走不会',()=>{
+  const heard=crouch=>start(s=>{
+    const f=foe(s,'orchard-kind5-0');alone(s,f.id);f.grazeT=9;
+    const y=f.ch.yaw;stand(s,f.ch.feet[0]-Math.sin(y)*8,f.ch.feet[2]-Math.cos(y)*8);run(s,.1);
+    run(s,crouch?2:.7,()=>({move:[Math.sin(y),Math.cos(y)],crouch}));
+    return f.sus>0 || f.aware;
+  });
+  assert.equal(heard(false),true);assert.equal(heard(true),false);
 });

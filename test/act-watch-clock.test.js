@@ -63,8 +63,23 @@ test('俯视空地建行军床，步行使用才跳过白天，波间到时自�
   use(s);l.choose(0);run(s,.1);
   assert.equal(w.hour,'night');assert.equal(w.readout().wave,1);assert.ok(!w.spectating);
   for(const f of l.threats){f.hp=0;f.gone=true;}
-  run(s,.1);assert.ok(w.intermission && !w.extra());w.step(12);assert.equal(w.readout().wave,1);
-  w.step(2);assert.equal(w.readout().wave,2);
+  run(s,.1);assert.ok(w.intermission && !w.extra());w.step(30);assert.equal(w.readout().wave,1);
+  w.step(6);assert.equal(w.readout().wave,2);
+}));
+
+test('下一波按时来，不等上一波清完；清得快换来整备，三波都清完才算打完',()=>start((s,w,l)=>{
+  assert.ok(w.clock.sleep());run(s,.1);
+  const every=w.clock.every, first=l.threats.length;
+  assert.ok(first && w.readout().wave===1);
+  w.step(every-w.clock.into-13);assert.equal(w.incoming,null);
+  w.step(2);assert.ok(w.incoming.size && !w.intermission,'快来了先指方向，还在打就不算整备');
+  w.step(11.1);run(s,.1);assert.equal(w.readout().wave,2);
+  assert.ok(l.threats.length>first,'没打完的和新来的叠在一起');
+  for(const f of l.threats){f.hp=0;f.gone=true;}
+  run(s,.1);assert.ok(w.intermission);
+  w.step(every);run(s,.1);assert.equal(w.readout().wave,3);assert.ok(!w.intermission);
+  assert.ok(w.clock.remaining>=w.clock.every,'最后一波留的时间最长');
+  assert.ok(!w.held);
 }));
 
 test('日落未归锁定观战，不能攻击、建造或托管；营地中留守伙伴不跟离营者离开',()=>{

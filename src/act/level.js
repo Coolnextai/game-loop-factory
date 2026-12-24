@@ -339,7 +339,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
           ...(p.notice != null ? { notice: p.notice, flee: p.notice } : {}), ...(p.dazed != null ? { dazed: p.dazed } : {}),
           ...(p.wakeHpPct != null ? { wakeHpPct: p.wakeHpPct } : {}) },
       } : {}), ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
-        ...(p.site ? { site: p.site } : {}), ...(p.stands ? { stands: p.stands } : {}), ...(p.worth != null ? { worth: p.worth } : {}), ...(!p.wave && p.drill ? { drill: p.drill } : {}),
+        ...(p.site ? { site: p.site } : {}), ...(p.stands ? { stands: p.stands } : {}), ...(p.front ? { front: true } : {}), ...(p.worth != null ? { worth: p.worth } : {}), ...(!p.wave && p.drill ? { drill: p.drill } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
         ...(p.wave ? { wave: p.wave, ...(p.drill?{drill:p.drill}:{}) } : {}), ...(p.boss ? { boss: true } : {}), ...(p.from ? { from: p.from } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}), ...(p.behave ? { behave: p.behave } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {

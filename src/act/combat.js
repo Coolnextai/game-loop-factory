@@ -32,7 +32,7 @@ import { DEG } from './level.js';
 import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
 import { colliderOf, bodiesOf } from './bodies.js';
-import { propsOfFoe } from './react.js';
+import { propsOfFoe, activeActor } from './react.js';
 import { createBehave, BEHAVE, BEHAVES, doingOf, localBehaviour } from './behave.js';
 import { advance, contact, shotVelocity } from './ballistics.js';
 import { navs } from './nav.js';
@@ -408,7 +408,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   (level.foes || []).forEach((s, i) => {
     const kind = foeKind(s.type, level);
     if (!kind) throw new Error(`unknown foe type ${s.type}`);
-    const def = s.pet ? { ...kind, ...s.wild } : s.drill || s.worth!=null ? {...kind} : kind;
+    const def = s.pet ? { ...kind, ...s.wild } : s.site && level.wilds?.foe ? { ...kind, ...level.wilds.foe[s.front ? 'front' : 'pack'], ...level.wilds.foe[s.type] } : s.drill || s.worth!=null ? {...kind} : kind;
     if(s.worth!=null)def.worth=s.worth;
     if(s.drill)for(const k of ['hp','poise','gnaw'])if(s.drill[k])def[k]=(def[k] || 0)+s.drill[k];
     // its collider comes from its body (bodies.js) times its scale: a man's, a dog's, a new species' from the list
@@ -575,7 +575,33 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function alertNear(f) {
     if (f.toldNear) return;
     f.toldNear = true;
-    for (const g of foes) if (g !== f && alive(g) && g.def.notice && !g.asleep && !g.aware && flatDist(f, g) < S.dayAlert) { g.aware = true; g.sus = 1; g.cool = Math.max(g.cool, 0.6 + g.rand()); }
+    for (const g of foes) if (g !== f && alive(g) && g.def.notice && !g.pet && (!f.site || g.site === f.site) && !g.asleep && !g.aware && flatDist(f, g) < (f.def.call ?? S.dayAlert)) { g.aware = true; g.sus = 1; g.toldNear = !!f.site; g.cool = Math.max(g.cool, 0.6 + g.rand()); }
+  }
+  /** Struck: it knows, whatever it could see, and goes for the one that did it; its own pack comes along. */
+  function provoke(f, by) {
+    if (f.asleep || f.def.critter || !f.def.notice || f.dormant) return;
+    if (f.lane) { if (f.watch) { f.aware = true; f.sus = 1; } return; } // one that marches keeps its file (siege.js says when it turns)
+    by = fighters.find((g) => g.id === by.id) || by; // (a companion's blow comes through strike, by name)
+    const fresh = !f.aware;
+    f.aware = true; f.sus = 1; f.unseen = 0; f.tired = 0; f.struckT = time;
+    f.heard = [...(by.ch?.feet || H.ch.feet)];
+    if (by.side === 'ally') { f.prey = by; f.preyT = time; } else if (by === H) f.prey = null;
+    if (!fresh) return;
+    f.cool = Math.max(f.cool, 0.3 + f.rand() * 0.4);
+    if (!f.site) return;
+    f.toldNear = true;
+    say(f, 'spotted');
+    for (const g of foes) if (g !== f && g.site === f.site && alive(g) && !g.asleep && !g.aware && flatDist(f, g) < (f.def.call ?? S.dayAlert)) {
+      g.aware = true; g.toldNear = true; g.sus = 1; g.unseen = 0; g.tired = 0; g.struckT = time; g.heard = [...f.heard];
+      g.cool = Math.max(g.cool, 0.6 + g.rand());
+    }
+  }
+  /** Who a foe is after: the companion that struck it last, while that one is up and near; else the hero. */
+  function preyOf(f) {
+    const p = f.prey;
+    if (!p) return H;
+    if (activeActor(p) && time - f.preyT < 6 && flatDist(f, p) < 16 && (!alive(H) || flatDist(f, p) < flatDist(f, H) + 3)) return p;
+    f.prey = null; return H;
   }
   /** Raises the alarm: every guard knows where the hero is. */
   function raiseAlarm(by) {
@@ -742,7 +768,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const sneak = att === H && def.side === 'foe' && !def.def.boss && !arrow && !def.def.critter && (def.asleep || def.dazed > 0 || (def.watch && !def.aware
       && Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, att.ch.feet))) > C.behind * DEG));
     if (def.asleep && !sneak) { def.asleep = false; emit('woke', { to: def.id }); }
-    const dmg = sneak ? def.hp : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
+    // Something as big as a house is hurt badly by it, not felled (backstab: how badly).
+    const dmg = sneak ? Math.min(def.hp, def.def.backstab || def.hp) : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
     if (sneak) emit('takedown', { by: att.id, to: def.id });
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
     if (def.side === 'foe' && dmg > 0) def.recoverAt = time + C.homeRecovery;
@@ -758,7 +785,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       emit('dazed', { by: att.id, to: def.id });
     }
     // struck, a foe knows (and so do those that see it fall: it shouts)
-    if (def.side === 'foe' && def.watch && !sneak) { def.aware = true; def.sus = 1; }
+    if (def.side === 'foe' && (def.watch && !sneak || def.hp > 0) && dmg > 0) provoke(def, att);
     if (def.arrowWard && dmg > 0) {
       emit('wardBreak', { by: att.id, to: def.id, text: def.arrowWard + '已破 · 可以远程攻击' });
       def.arrowWard = null;
@@ -831,7 +858,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       case 'yanked': if (a.t >= C.yankMax || flatDist(f, H) < 1.7) { f.act = { kind: 'stagger', t: 0, dur: C.yankDaze, knock: null }; emit('yanked', { by: H.id, to: f.id }); } break;
       case 'shoot': {
         const s = a.spec;
-        if (!a.fired && a.t >= s.windup) { a.fired = true; fire(f, s); }
+        if (!a.fired && a.t >= s.windup) { a.fired = true; fire(f, s, a.target || H); }
         if (a.t >= s.windup + s.recover) f.act = null;
         break;
       }
@@ -842,7 +869,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         } else if (a.t >= C.foeVanish) {
           f.gone = true; f.goneT = 0; f.ch.collider.setEnabled(false); f.act = null; f.aware = false;
           // a guard's body stays where it fell: another guard that comes upon it knows someone is about (SQ.8)
-          if (f.watch && !f.def.boss) { f.body = true; cb.clue({ id: `body:${f.id}`, at: f.ch.feet, kind: 'body' }); }
+          if (f.watch && !f.def.boss && !f.site) { f.body = true; cb.clue({ id: `body:${f.id}`, at: f.ch.feet, kind: 'body' }); }
         }
         break;
       default: break;
@@ -1270,11 +1297,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const yawH0 = Math.atan2(toHero[0], toHero[1]);
     if (f.watch) {
       // on guard: what it sees in its cone (farther in the light, less of a crouch), what it hears
-      if (!f.aware && def.notice && heroUp) {
+      if (f.tired > 0) f.tired -= dt;
+      if (!f.aware && def.notice && heroUp && !(f.tired > 0)) {
         const rain = level.weather === 'storm' && !(cb.flash > 0) ? C.stormSeen : 1;
         const inHide = hideAt(H.ch.feet); const hid = inHide && H.ch.crouch; // in a bush, the hay (SQ.8)
         const high = H.ch.feet[1] - ch.feet[1] > S.highUp; // up on a roof, a tree: it seldom looks up
-        const range = hid ? S.hideNear : def.notice * (f.seeMul || 1) * (f.edgyT > 0 ? S.edgyEye : 1) * rain * cb.lightAt(H.ch.feet) * (H.ch.crouch ? C.crouchSeen : 1) * (inHide ? S.hideStand : 1) * (high ? S.highSeen : 1);
+        const range = hid ? S.hideNear : def.notice * (f.seeMul || 1) * (f.edgyT > 0 ? S.edgyEye : 1) * rain * cb.lightAt(H.ch.feet) * (H.ch.crouch ? def.crouchSeen ?? C.crouchSeen : 1) * (inHide ? S.hideStand : 1) * (high ? S.highSeen : 1);
         const off = Math.abs(angleTo(ch.yaw, yawH0));
         const inCone = off < C.cone * DEG;
         const close = !hid && dist < C.nearSeen * (H.ch.crouch ? 0.6 : 1) && off < (C.behind - 5) * DEG; // at its side it feels you, not behind
@@ -1305,7 +1333,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       f.unseen = canSee(f, H) ? 0 : f.unseen + dt;
       if (f.unseen === 0) f.heard = [...H.ch.feet];
       // lost: an alarmed guard keeps looking much longer; then it goes to where it saw the hero last
-      if (!heroUp || (!f.watch && heroFromHome > (def.notice || 10) * 2) || f.unseen > (cb.alarm ? 14 : 5)) {
+      // A blow is remembered: shot from afar it comes that far. A beast of the field keeps to its country (leash).
+      const cross = time - (f.struckT ?? -99) < 8;
+      const far = def.leash ? homeD > def.leash || (heroFromHome > def.leash * 1.3) : !f.watch && heroFromHome > Math.max((def.notice || 10) * 2, cross ? 40 : 0);
+      if (far && def.leash) { f.aware = false; f.sus = 0; f.tired = 5; f.mind = 'calm'; f.prey = null; }
+      else if (!heroUp || far || f.unseen > (cb.alarm ? 14 : cross ? 9 : 5)) {
         f.aware = false;
         if (f.watch && heroUp) { f.sus = 0.7; f.lookT = 0; f.longSearch = true; f.mind = 'look'; setMind(f, 'check', 'lost'); }
       }
@@ -1316,8 +1348,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.act) {
       // a swing tracks the hero through most of its windup, then commits
       const a = f.act;
-      if (a.kind === 'swing' && !a.directed && swingPhase(a).phase === 'windup' && swingPhase(a).u < 0.7) a.yaw += clamp(angleTo(a.yaw, yawH), -4 * dt, 4 * dt);
-      if (a.kind === 'shoot' && !a.fired) a.yaw += clamp(angleTo(a.yaw, yawH), -5 * dt, 5 * dt);
+      const yawT = f.prey && a.target === f.prey ? yawTo(ch.feet, a.target.ch.feet) : yawH;
+      if (a.kind === 'swing' && !a.directed && swingPhase(a).phase === 'windup' && swingPhase(a).u < 0.7) a.yaw += clamp(angleTo(a.yaw, yawT), -4 * dt, 4 * dt);
+      if (a.kind === 'shoot' && !a.fired) a.yaw += clamp(angleTo(a.yaw, yawT), -5 * dt, 5 * dt);
       // a combo goes on into its next blow
       if (a.kind === 'swing' && !a.directed && swingPhase(a).phase === 'recover' && def.attacks && a.step + 1 < def.attacks.length && !a.chained) {
         a.chained = true; startSwing(f, slow(def.attacks[a.step + 1]), a.step + 1, yawH, H);
@@ -1352,7 +1385,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     // what it does now: its behaviour (behave.js), a few states written as data
     f.homeD = homeD;
-    return behave.think(f, { toHero, dist, yawH, heroUp }, dt);
+    const prey = f.aware ? preyOf(f) : H;
+    if (prey !== H) {
+      const to = [prey.ch.feet[0] - ch.feet[0], prey.ch.feet[2] - ch.feet[2]];
+      return behave.think(f, { toHero: to, dist: hyp(to[0], to[1]), yawH: Math.atan2(to[0], to[1]), heroUp: true, prey }, dt);
+    }
+    return behave.think(f, { toHero, dist, yawH, heroUp, prey: H }, dt);
   }
 
   /**
@@ -1604,7 +1642,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       f.ch.collider.setEnabled(true);
       f.ch.teleport(f.home, f.homeYaw);
     }
-    Object.assign(f, { hp: f.hpMax, recoverAt: 0, reactionLock: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
+    Object.assign(f, { hp: f.hpMax, recoverAt: 0, reactionLock: 0, prey: null, struckT: -99, tired: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
     f.raged = true; rage(f, false);
     if (f.wake) sleep(f);
   }
@@ -1799,9 +1837,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
    */
   // (on the behaviour's stage, every foe, and over each what it is doing now: behave.js)
   const showing = level.stage?.part === 'behave';
+  const backOpen = (f) => f.watch && !f.aware && !f.def.boss && alive(H) && !H.wpn.aim && flatDist(f, H) < H.wpn.reach + f.ch.T.radius && canSee(f, H) &&
+    Math.abs(angleTo(f.ch.yaw, yawTo(f.ch.feet, H.ch.feet))) > C.behind * DEG;
   cb.minds = (near = 30) => foes.filter((f) => (f.watch || showing) && alive(f) && !f.dormant && hyp(f.ch.feet[0] - H.ch.feet[0], f.ch.feet[2] - H.ch.feet[2]) < near).map((f) => ({
     id: f.id, at: [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height + 0.45, f.ch.feet[2]], sus: f.aware ? 1 : f.sus, aware: f.aware,
-    asleep: !!f.asleep, mind: f.aware ? 'alert' : f.mind, say: showing ? doingOf(f) : f.say && time - f.say.t < S.sayFor ? f.say.text : '',
+    asleep: !!f.asleep, mind: f.aware ? 'alert' : f.mind, open: backOpen(f), say: showing ? doingOf(f) : f.say && time - f.say.t < S.sayFor ? f.say.text : '',
   }));
   // the hero back at the last checkpoint with everything reset, as after falling down (a module: drowning)
   cb.respawn = () => respawnAll();

@@ -471,7 +471,9 @@ export function twilight(source) {
   for(const k of ['reunion','street','town','beacons','outings','trails'])delete w[k];
   w.places=[['营火',0,0,'入夜前回到营地']];
   w.dusk=420;
-  w.clock={day:480,night:120,rest:14,radius:22};
+  // A wave every so many seconds of the night, beaten or not: three, and the
+  // last has the longest to be fought in.
+  w.clock={day:480,night:120,rest:14,every:36,radius:22};
   // What each day looks like, repeating. Looks only (heavens.js).
   w.skies=[{day:'clear',night:'aurora'},{day:'shower',night:'stars'},{day:'mist',night:'aurora'},
     {day:'clouds',night:'clouds'},{day:'clear',night:'stars'}];

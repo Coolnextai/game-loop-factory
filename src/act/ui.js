@@ -221,6 +221,7 @@ export function statusChips(r = {}) {
  */
 export function markOf(m) {
   if (m.asleep) return { glyph: 'z', fill: 0, tone: 'sleep', say: '' };
+  if (m.open) return { glyph: '背刺', fill: 1, tone: 'open', say: '' };
   if (m.aware) return { glyph: '!', fill: 1, tone: 'alert', say: m.say };
   if (['look', 'check', 'search'].includes(m.mind)) return { glyph: '?', fill: Math.max(0, Math.min(1, m.sus)), tone: m.mind === 'look' ? 'look' : 'sus', say: m.say };
   return { glyph: '', fill: 0, tone: '', say: m.say };

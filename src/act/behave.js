@@ -276,7 +276,7 @@ export function createBehave(kit) {
     }
     const v = A.a.desiredVelocityObstacleAdjusted();
     if (hyp(v.x, v.z) > 0.05) {
-      const corner=f.lane && dt>0 && hyp(...to)>1.6 && unstuck(A,feet,dt);
+      const corner=(f.lane || f.site || f.pet) && dt>0 && hyp(...to)>1.6 && unstuck(A,feet,dt);
       return kit.go(f, corner || [v.x, v.z], extra);
     }
     A.still=0;A.turn=null;
@@ -284,6 +284,8 @@ export function createBehave(kit) {
     if (!A.reached && hyp(to[0], to[1]) > BEHAVE.near) return { move: [0, 0], face: Math.atan2(to[0], to[1]) };
     return kit.go(f, to, extra);
   }
+
+  const volley = (f) => foes.filter((g) => g !== f && g.site === f.site && g.act?.kind === 'shoot').length;
 
   // ---------------------------------------------------------------- what each state does
   const DO = {
@@ -303,9 +305,14 @@ export function createBehave(kit) {
       if (f.watch && f.patrol?.length) {
         // its rounds: from point to point, at a walk
         const ch = f.ch;
+        if (f.hp < f.hpMax && f.homeD < 7 && kit.now() >= (f.recoverAt ?? 0)) f.hp = f.hpMax; // back on its rounds: mended
         const p = f.patrol[f.pi % f.patrol.length];
         const to = [p[0] - ch.feet[0], (p.length > 2 ? p[2] : p[1]) - ch.feet[2]];
-        if (hyp(to[0], to[1]) < 0.8) { f.pi++; f.lookT = 0; }
+        // (def.graze: [least, most] seconds a beast stands at each point, its back to somebody)
+        const graze = f.def.graze;
+        if (graze && f.grazeT == null) f.grazeT = f.rand() * graze[1];
+        if (graze && f.grazeT > 0) { f.grazeT -= dt; return { move: [0, 0] }; }
+        if (hyp(to[0], to[1]) < 0.8) { f.pi++; f.lookT = 0; if (graze) f.grazeT = graze[0] + f.rand() * (graze[1] - graze[0]); }
         if (f.lookT < 1.2 && hyp(to[0], to[1]) < 0.8) { f.lookT += dt; return { move: [0, 0] }; }
         return goTo(f, p, { speedCap: f.def.speed * 0.38 }, dt);
       }
@@ -365,23 +372,24 @@ export function createBehave(kit) {
     fight(f, s, dt) {
       const ch = f.ch; const def = f.def;
       const { toHero, dist, yawH, heroUp } = s;
+      const T = s.prey || H; // whom it is after (combat.js preyOf): all below is about that one
       const go = (dir, extra) => kit.go(f, dir, extra);
-      const chase = (extra = {}) => goTo(f, H.ch.feet, extra, dt);
+      const chase = (extra = {}) => goTo(f, T.ch.feet, extra, dt);
       // circling: now and then it changes direction
       f.orbitT -= dt; if (f.orbitT <= 0) { f.orbit = f.rand() < 0.5 ? -1 : 1; f.orbitT = 1.5 + f.rand() * 1.5; }
       const side = [toHero[1] / (dist || 1) * f.orbit, -toHero[0] / (dist || 1) * f.orbit];
       const away = [-toHero[0], -toHero[1]];
       // one with a blade and a gun (the black-sail captain): it shoots while the hero is off, cuts when close
-      if (def.shot && def.attacks && f.cool <= 0 && dist > (def.keep || 6) && dist < def.notice && kit.canSee(f, H)) {
-        f.act = { kind: 'shoot', spec: kit.slow(def.shot), t: 0, yaw: yawH, fired: false };
+      if (def.shot && def.attacks && f.cool <= 0 && dist > (def.keep || 6) && dist < (def.shot.r || def.notice) && kit.canSee(f, T) && !(def.shot.turns && volley(f) >= def.shot.turns)) {
+        f.act = { kind: 'shoot', spec: kit.slow(def.shot), t: 0, yaw: yawH, fired: false, target: T };
         f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]) + def.shot.windup;
         emit('draw', { by: f.id });
         return kit.actIntent(f);
       }
       if (def.shot && !def.attacks) {
         const keep = def.keep;
-        if (f.cool <= 0 && dist < def.notice && kit.canSee(f, H)) {
-          f.act = { kind: 'shoot', spec: kit.slow(def.shot), t: 0, yaw: yawH, fired: false };
+        if (f.cool <= 0 && dist < def.notice && kit.canSee(f, T)) {
+          f.act = { kind: 'shoot', spec: kit.slow(def.shot), t: 0, yaw: yawH, fired: false, target: T };
           f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]) + def.shot.windup;
           emit('draw', { by: f.id });
           return kit.actIntent(f);
@@ -392,12 +400,21 @@ export function createBehave(kit) {
       }
       if (!def.attacks) return { move: [0, 0], face: yawH };
       const atk = def.attacks[0];
-      const reach = atk.reach + H.ch.T.radius;
+      const reach = atk.reach + T.ch.T.radius;
       if (f.retreat > 0) return go(away, { face: yawH, speedCap: def.speed * 0.8 });
       const swinging = foes.filter((g) => g.act?.kind === 'swing' && kit.swingPhase(g.act).phase !== 'recover').length;
       if (f.cool <= 0 && heroUp && dist <= reach * 0.95 && swinging < 2 && Math.abs(angleTo(ch.yaw, yawH)) < 50 * DEG) {
-        kit.startSwing(f, kit.slow(atk), 0, yawH, H);
+        kit.startSwing(f, kit.slow(atk), 0, yawH, T);
         f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]);
+        return kit.actIntent(f);
+      }
+      // a leap (def.pounce: an attack with from, to: the metres it is thrown over): it closes the gap in one
+      // bound, along the line it faced when it left the ground, so a step aside lets it by
+      const leap = def.pounce;
+      if (leap && f.cool <= 0 && heroUp && dist > leap.from && dist < leap.to && swinging < 2 && Math.abs(angleTo(ch.yaw, yawH)) < 40 * DEG && kit.canSee(f, T)) {
+        kit.startSwing(f, kit.slow(leap), 0, yawH, T);
+        f.act.leap = true;
+        f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]) + 0.5;
         return kit.actIntent(f);
       }
       // fixed in place (the sea monster): it only turns to the hero and waits for it to come in reach
@@ -405,17 +422,17 @@ export function createBehave(kit) {
       // a flanker (样板关 SP.17: boarders, the captain's bodyguards): with a mate already at the hero, it goes
       // round to the hero's back (round the side it is on, not through the hero) and strikes from there
       if (def.flank && heroUp) {
-        const mate = foes.find((g) => g !== f && kit.alive(g) && g.aware && !g.asleep && !g.gone && kit.flatDist(g, H) < 4.5);
+        const mate = foes.find((g) => g !== f && kit.alive(g) && g.aware && !g.asleep && !g.gone && kit.flatDist(g, T) < 4.5);
         if (mate) {
-          const bx = H.ch.feet[0] - mate.ch.feet[0]; const bz = H.ch.feet[2] - mate.ch.feet[2]; const bl = hyp(bx, bz) || 1;
+          const bx = T.ch.feet[0] - mate.ch.feet[0]; const bz = T.ch.feet[2] - mate.ch.feet[2]; const bl = hyp(bx, bz) || 1;
           const back = [bx / bl, bz / bl];
-          const rel = [ch.feet[0] - H.ch.feet[0], ch.feet[2] - H.ch.feet[2]]; const rl = hyp(rel[0], rel[1]) || 1;
+          const rel = [ch.feet[0] - T.ch.feet[0], ch.feet[2] - T.ch.feet[2]]; const rl = hyp(rel[0], rel[1]) || 1;
           const behind = (rel[0] * back[0] + rel[1] * back[1]) / rl;
-          let spot = [H.ch.feet[0] + back[0] * reach * 0.8, H.ch.feet[2] + back[1] * reach * 0.8];
+          let spot = [T.ch.feet[0] + back[0] * reach * 0.8, T.ch.feet[2] + back[1] * reach * 0.8];
           if (behind < 0.3) {
             let o = [rel[0] - back[0] * behind * rl, rel[1] - back[1] * behind * rl]; let ol = hyp(o[0], o[1]);
             if (ol < 0.1) { o = [back[1], -back[0]]; ol = 1; }
-            spot = [H.ch.feet[0] + (o[0] / ol + back[0]) * (reach + 1), H.ch.feet[2] + (o[1] / ol + back[1]) * (reach + 1)]; // out to the side and well past
+            spot = [T.ch.feet[0] + (o[0] / ol + back[0]) * (reach + 1), T.ch.feet[2] + (o[1] / ol + back[1]) * (reach + 1)]; // out to the side and well past
           }
           const to = [spot[0] - ch.feet[0], spot[1] - ch.feet[2]];
           if (hyp(to[0], to[1]) > 0.9) {
@@ -425,6 +442,12 @@ export function createBehave(kit) {
           return { move: [0, 0], face: yawH };
         }
         f.flanking = false;
+      }
+      // one that fights from off (def.kite): it keeps its distance and works round, coming no closer than it must
+      if (def.kite && def.shot && dist > reach + 0.6) {
+        if (dist < def.keep * 0.75) return go([away[0] + side[0] * dist * 0.5, away[1] + side[1] * dist * 0.5], { face: yawH, speedCap: def.speed * 0.8 });
+        if (dist > (def.shot.r || def.notice) * 0.85 || !kit.canSee(f, T)) return chase();
+        return go(side, { face: yawH, speedCap: def.speed * 0.6 });
       }
       const ring = reach + 1.2;
       if (dist > ring + 0.5 || (f.cool <= 0 && swinging < 2)) return chase(dist < reach + 1.5 ? { face: yawH } : {});

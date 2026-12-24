@@ -24,7 +24,7 @@ import { threats } from '../tactics-rules.js';
 import { activeFoe } from '../react.js';
 
 export const CAMP_RADIUS = 22; // shared with overhead framing in a watch campaign
-export const WAVES = { r: 12, gap: 4, prep: 0, early: 1, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
+export const WAVES = { r: 12, gap: 4, prep: 0, early: 1, notice: 12, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
 export function createWaves({ level, hero, combat, world }) {
@@ -113,6 +113,10 @@ export function createWaves({ level, hero, combat, world }) {
     const b = bossOf(ns[k]);
     if (b) events.push({ type: 'boss-come', id: b.id, name: b.def.name || b.type, text: `首领来了：${b.def.name || b.type}，从${fromOf(b) || dirWord(where, b.home)}来` });
   };
+  // By the clock (clock.every): beating a wave fast buys time, being slow brings the next on top of it.
+  const beaten = () => i >= 0 && ns.slice(0, i + 1).every(down);
+  const due = () => (i + 1) * clock.every - clock.into;
+  const lullNow = () => clock?.every ? beaten() : true;
   /** Can the next wave be called now, and for what: { secs saved, gold } or null. */
   const canCall = () => {
     if (done || away) return null;
@@ -140,7 +144,7 @@ export function createWaves({ level, hero, combat, world }) {
     get incoming() { return next && !away && !done ? approaching : null; },
     get hour() { return hour(); },
     waitingForCall() { return !!w.manual && i < 0 && !done && !away; },
-    get intermission() { if(clock?.spectating)return false; return !!w.watch?.regroup && !done && i>=0 && !!next; },
+    get intermission() { if(clock?.spectating)return false; return !!w.watch?.regroup && !done && i>=0 && !!next && lullNow(); },
     extra() {
       if(clock)return null;
       if (this.intermission) return { name:'下一波', icon:'advance', press:()=>this.call() };
@@ -195,6 +199,15 @@ export function createWaves({ level, hero, combat, world }) {
             hero.collider.setEnabled(false);
           }
           start(0);return;
+        }
+        if(!clock.ready && clock.every){
+          if(i===ns.length-1){
+            if(!wiped && beaten()){wiped=true;events.push({type:'field-clear',text:'来敌已退 · 天亮前可以收集战利品'});}
+            return;
+          }
+          if(!next && (due()<=WAVES.notice || beaten()))tell(i+1);
+          if(due()<=1e-7)start(i+1);
+          return;
         }
         if(!clock.ready){
           if(wiped || !down(ns[i]))return;
@@ -254,11 +267,12 @@ export function createWaves({ level, hero, combat, world }) {
           clock.daylight()?late?far?'日落将至 · 营火 '+distance+' 米，快回营':'日落将至 · 留在营地':
           far?'营火 '+distance+' 米 · 入夜前回到 '+clock.radius+' 米内':
           clock.day>1 && chapter?.brief?'今晚 · '+chapter.brief:'俯视点空地布防 · 床可跳过白天':
-          wiped?'来敌已退 · 拾取战利品':next?'下一波 '+Math.ceil(clock.gap-gap)+' 秒 · 整备':
-          '守营 · 第 '+(i+1)+'/'+of+' 波';
+          wiped?'来敌已退 · 拾取战利品':
+          clock.every?'第 '+(i+1)+'/'+of+' 波'+(i<of-1?' · 下一波 '+Math.max(1,Math.ceil(due()))+' 秒':' · 守到天亮'):
+          next?'下一波 '+Math.ceil(clock.gap-gap)+' 秒 · 整备':'守营 · 第 '+(i+1)+'/'+of+' 波';
         const b=bossUp();
         // Small screens hide this line unless missing it would cost the player the night.
-        const urgent=clock.ruined || late && !clock.peaceful;
+        const urgent=clock.ruined || late && !clock.peaceful || clock.every && !clock.daylight() && !clock.peaceful && !wiped && i<of-1;
         return [row,{id:'waves-next',text:hint,...(urgent?{tone:'warn'}:{})},...(b?[{id:'waves-boss',boss:{name:b.name,hp:b.hp,max:b.hpMax},text:b.name}]:[])];
       }
       if (away) return [{ id: 'waves', text: '镇上整备 · 返程已付' }];
