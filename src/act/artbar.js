@@ -13,8 +13,18 @@ const marks = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
 
+/**
+ * A dressed level is lit unless this device turned that off. A bare one has no panel to turn it off with, so it stays as drawn.
+ * A link (light=on, light=off) wins and changes nothing kept.
+ */
+export function lightWanted(dressed, search = '', store = null) {
+  const asked = new URLSearchParams(search).get('light');
+  if (asked === 'on' || asked === 'off') return asked === 'on';
+  try { return dressed && store?.getItem('glf-light') !== '0'; } catch { return dressed; }
+}
+
 // Ephemeral comparisons. No navigation, progress writes, or edits to the work under review.
-export function artBar({ view, audio, pets, notify, legacy = false }) {
+export function artBar({ view, audio, pets, notify, store = null, legacy = false }) {
   const wrap = document.createElement('div');
   wrap.className = 'artbar'; wrap.hidden = true;
   wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '画风对照');
@@ -46,9 +56,14 @@ export function artBar({ view, audio, pets, notify, legacy = false }) {
   picker.onchange = () => { draw(picker.value); picker.blur(); expand(false); };
   wrap.append(picker);
   // Light is separate from the drawing: any drawing can have it (light.js).
-  const lamp = button('light', '光影', () => light(!view.lit));
+  let chosen = false;
+  const lamp = button('light', '光影', () => {
+    chosen = true; light(!view.lit);
+    try { store?.setItem('glf-light', view.lit ? '1' : '0'); } catch { /* not kept on this device */ }
+  });
   function light(on) { lamp.setAttribute('aria-pressed', String(view.setLight(on))); }
-  light(new URLSearchParams(globalThis.location?.search || '').get('light') === 'on');
+  const settle = dressed => { if (!chosen) light(lightWanted(dressed, globalThis.location?.search, store)); };
+  settle(false);
   const lock = pets ? button('pin', '锁定伙伴', () => {
     const { id, pin } = view.presentation;
     show(id, pin ? null : id);
@@ -69,6 +84,7 @@ export function artBar({ view, audio, pets, notify, legacy = false }) {
       active = view.setPresentation('plain', keep);
       notify('这套画风暂不可用，已回到白模');
     }
+    settle(!!active.world);
     const edition = active.world?.edition;
     if (edition) document.body.dataset.edition = edition;
     else delete document.body.dataset.edition;

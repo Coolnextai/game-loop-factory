@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import * as T from 'three';
 import { AIR, HANDS, checkHand, handOf } from '../src/act/lighting.js';
 import { DRAWINGS } from '../src/act/direction.js';
+import { lightWanted } from '../src/act/artbar.js';
 import { drawingPass } from '../src/act/drawing.js';
 import { lightPass, pacer, TIERS } from '../src/act/light.js';
 import { adopt, ledger, relight, unlit } from '../src/act/light-surface.js';
@@ -144,4 +145,17 @@ test('turning light on again uses the new light, and turning it off gives a pain
     book.revert();
     assert.equal(kept.get(ground).uniforms, ground.uniforms); assert.equal(kept.get(ground).uniforms.watch.value, 1.5);
   }
+});
+
+test('a dressed level is lit until this device turns it off, a bare one is not, and a link wins either way', () => {
+  const keep = v => ({ getItem: k => k === 'glf-light' ? v : null });
+  assert.equal(lightWanted(true), true);
+  assert.equal(lightWanted(true, '?level=twilight', keep(null)), true);
+  assert.equal(lightWanted(true, '', keep('1')), true);
+  assert.equal(lightWanted(true, '', keep('0')), false);
+  assert.equal(lightWanted(true, '?light=on', keep('0')), true);
+  assert.equal(lightWanted(true, '?light=off', keep('1')), false);
+  assert.equal(lightWanted(true, '', { getItem() { throw Error('no storage'); } }), true);
+  for (const v of [null, '0', '1']) assert.equal(lightWanted(false, '', keep(v)), false);
+  assert.equal(lightWanted(false, '?light=on', keep('0')), true);
 });

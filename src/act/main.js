@@ -816,7 +816,7 @@ if (mapView) { hud.adopt('minimap', mapView.mini); hud.adoptTask(mapView.goal); 
 let nextAt = 0; let next = null;
 // music and sound (样板关 SP.14): made by the page; the browser lets it start only after a press; N mutes
 const audio = createAudio({ drawing: () => view.drawing.active, store: (() => { try { return localStorage; } catch { return null; } })() });
-const art = artBar({ view, audio, legacy: params.get('compare') === 'legacy', pets: !!level.pets, notify: (s) => hud.notify(s) });
+const art = artBar({ view, audio, store, legacy: params.get('compare') === 'legacy', pets: !!level.pets, notify: (s) => hud.notify(s) });
 const cues = direction.cues;
 const performanceCues = direction.combat ? createPerformance({ cb, ch, mods, level, warm: !!(spec.presentation?.trails?.frontier && level.line) }, {
   audio, view, reduced, combatOnly: !cues, audit: params.get('trace') === 'cues',
