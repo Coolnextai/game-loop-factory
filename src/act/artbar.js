@@ -1,4 +1,4 @@
-import { DRAWINGS } from './direction.js';
+import { ART_STYLES, drawingOf } from './direction.js';
 import { looks } from './presentation.js';
 
 const marks = {
@@ -37,10 +37,10 @@ export function artBar({ view, audio, pets, notify, legacy = false }) {
   }));
   const picker = document.createElement('select');
   picker.setAttribute('aria-label', '画风');
-  for (const { id, name } of DRAWINGS) picker.add(new Option(name, id));
+  for (const { id, name } of ART_STYLES) picker.add(new Option(name, id));
   function draw(id) {
     picker.value = view.setDrawing(id);
-    document.body.dataset.drawing = picker.value;
+    document.body.dataset.drawing = drawingOf(picker.value).id; // a finish wears its kit's HUD
   }
   picker.onchange = () => { draw(picker.value); picker.blur(); expand(false); };
   wrap.append(picker);
