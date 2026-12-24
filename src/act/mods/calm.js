@@ -49,7 +49,7 @@ export function createCalm({ level, hero, combat, tune = {} }) {
     // Behind anything there is to open, take or talk to; before a companion that only follows.
     reach() { return still.on ? 0 : this.act() ? 6 : Infinity; },
     act() { return still.on ? '起身' : (hero.crouch || low > 0) && still.free() && quiet() ? '冥想' : null; },
-    spot() { return null; },
+    spot() { return { at: hero.feet, h: still.on ? 1.55 : 1.75 }; }, // over the head, not across the one sitting
     chips() { return still.on ? [{ id: 'calm', text: '冥想 · 一秒过一分钟 · 动一下就起身', tone: 'good' }] : []; },
     text() { return ''; },
     readout() { return { active: still.on }; },
