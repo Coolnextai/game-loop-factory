@@ -4,10 +4,10 @@
 import { activeActor } from './react.js';
 
 export const elements = {
-  water:{name:'泼水', text:'铺水导雷，遇火升起蒸汽', color:'#56cbe3'},
-  ice:{name:'凝冰', text:'减速，水洼结冰后能短暂冻住敌人', color:'#b8f8ff'},
-  fire:{name:'引火', text:'点燃相连的油，融冰成水', color:'#ff9148'},
-  thunder:{name:'落雷', text:'打断敌人，沿相连的水洼传导', color:'#cba0ff'},
+  water:{name:'泼水', text:'铺水导雷，遇火升起蒸汽', color:'#56cbe3', arrow:'水箭', beats:['火']},
+  ice:{name:'凝冰', text:'减速，水洼结冰后能短暂冻住敌人', color:'#b8f8ff', arrow:'冰箭', beats:['风']},
+  fire:{name:'引火', text:'点燃相连的油，融冰成水', color:'#ff9148', arrow:'火箭', beats:['冰','雷']},
+  thunder:{name:'落雷', text:'打断敌人，沿相连的水洼传导', color:'#cba0ff', arrow:'雷箭', beats:['岩','冰']},
 };
 const life = {spark:.56, water:45, oil:75, fire:4, blaze:10, frost:5, ice:12, steam:4};
 const names = {water:'水洼 · 可凝冰或导雷', oil:'油迹 · 可引火', fire:'火焰', blaze:'油火蔓延', frost:'霜地', ice:'水洼结冰', steam:'蒸汽 · 灭火并减速'};
@@ -53,29 +53,31 @@ export function createSurfaces({combat, react, release, tell, bind}) {
   }
   const patch=(p,via)=>({at:p.at,r:p.r,kind:p.kind,via:via?.at});
   function live(f) { return activeActor(f) && !f.pet && !f.obscured && !react.has(f,'flies'); }
-  function apply(key,at,r=1.8,contact=false,emitter=null) {
+  // small: an arrow's patch, with less in it than a whole scroll: { dmg, life (s) }.
+  function apply(key,at,r=1.8,contact=false,emitter=null,small=null) {
+    const power=small?.dmg ?? (contact?1:3);
     // Passive contacts only transform an existing material. A pet never
     // leaves a new area of damage on every ordinary shot.
     const touched=pools.filter(p=>near(p.at,at,p.r+(contact?r:.32)) && !(emitter && p.activated.has(emitter)));
     if(key==='thunder') {
       const water=connected(touched.filter(p=>p.kind==='water'),'water');
-      if(contact && !water.size)return;
+      if(contact && !water.size)return 0;
       const patches=[];
       for(const [p,via] of water){
         p.charge=.72;p.root=!via;
         patches.push(patch(p,via));
       }
-      const hits=combat?.thunder(contact ? -1 : r,{dmg:contact?1:3,poise:4},at,
+      const hits=combat?.thunder(contact ? -1 : r,{dmg:power,poise:4},at,
         f=>live(f) && [...water.keys()].some(p=>near(p.at,f.ch.feet,p.r))) || [];
       if(!water.size) {
         const flash=add('spark',at,r);
         flash.charge=flash.life;flash.root=true;patches.push(patch(flash));
       }
-      tell(water.size?'水面导雷 · '+water.size+' 片':'落雷',at,{hits,kind:key,patches});
-      return;
+      tell(water.size?'水面导雷 · '+water.size+' 片':'落雷',at,{hits,kind:key,patches,small:!!small});
+      return water.size;
     }
     const result=changes[key];
-    if(!result) return;
+    if(!result) return 0;
     const changed = new Set(), patches=[];
     for(const p of touched) {
       const next=result[p.kind];
@@ -92,12 +94,14 @@ export function createSurfaces({combat, react, release, tell, bind}) {
       const old=touched.find(p=>p.kind===kind && dist(p.at,at)<.8);
       const p=old || add(kind,at,r);
       if(old) {old.activated=new WeakSet();set(old,kind);}
+      if(small?.life && !old)p.left=p.life=Math.min(p.left,small.life);
       changed.add(p);patches.push(patch(p));
     }
     if(changed.size) {
       const kind=changed.values().next().value.kind;
-      tell(names[kind]+(changed.size>1?' · '+changed.size+' 片':''),at,{kind,patches});
+      tell(names[kind]+(changed.size>1?' · '+changed.size+' 片':''),at,{kind,patches,small:!!small});
     }
+    return changed.size;
   }
   function step(dt,builds) {
     for(let i=pools.length-1;i>=0;i--){

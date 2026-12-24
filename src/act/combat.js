@@ -167,6 +167,14 @@ export const WEAPONS = {
     combo:[{ dmg:0, knock:0, poise:0, windup:.05, active:.05, recover:.23, lunge:0, swing:'thrust', form:'pistol',
       shot:{ bolt:true, lead:true, dmg:4, knock:4, poise:2, speed:37, grav:22 } }],
   },
+  // A staff casts the element it is set to (field.js: infuse). It needs no scrolls, it draws on the wind instead (cost:
+  // stamina a cast), reaches less far than a bow, and its bolt bursts (splash) on whoever stands close by.
+  staff: {
+    name: '法杖', reach: 1.5, arc: 100, stopsArrows: false, reload: .5, casts: true, cost: 15,
+    aim: { speed: 3.2, range: 20, lock: 20 },
+    combo: [{ dmg: 0, knock: 0, poise: 0, windup: .09, active: .05, recover: .24, lunge: 0, swing: 'thrust', form: 'pistol',
+      shot: { orb: true, lead: true, dmg: 3, knock: 3, poise: 2, speed: 27, splash: { r: 2.1, dmg: 1.5 } } }],
+  },
   // nothing in the hand: fists. Where a level has weapons to wear, this is what the hero fights with until one is on
   // (world.js setBare): short, light, quick: a jab, a cross, a hook; held, a big hook
   fists: {
@@ -769,8 +777,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       && Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, att.ch.feet))) > C.behind * DEG));
     if (def.asleep && !sneak) { def.asleep = false; emit('woke', { to: def.id }); }
     // Something as big as a house is hurt badly by it, not felled (backstab: how badly).
-    const dmg = sneak ? Math.min(def.hp, def.def.backstab || def.hp) : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
-    if (sneak) emit('takedown', { by: att.id, to: def.id });
+    const dmg = sneak ? Math.min(def.hp, def.def.backstab * (att.ambush || 1) || def.hp) : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
+    if (sneak) emit('takedown', { by: att.id, to: def.id, open: def.dazed > 0 });
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
     if (def.side === 'foe' && dmg > 0) def.recoverAt = time + C.homeRecovery;
     // Fractional companion hits can leave a few ulps (21 - 5 × 4.2).
@@ -1001,6 +1009,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   function heroThink(input, dt) {
     const ch = H.ch; const mv = input.move || [0, 0]; const mag = hyp(mv[0], mv[1]);
+    H.plain = !!input.plain; // someone else has the hero in hand: no scrolls spent
     if (input.attackPressed) { H.buf.attack = C.buffer; H.holdT = 0; }
     if (input.attack) H.holdT += dt;
     if (input.rollPressed) H.buf.roll = C.buffer;
@@ -1101,8 +1110,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         a.idle = H.reloadT > 0 || turning ? 0 : (a.idle || 0) + dt;
         if (H.buf.attack > 0 && a.t >= C.aimRaise) {
           H.buf.attack = 0; a.idle = 0;
-          if (H.reloadT > 0) emit('dry', { by: H.id });
+          if (H.reloadT > 0 || (W.cost && H.stamina < W.cost * (H.castCost || 1) * .5)) emit('dry', { by: H.id, spent: !(H.reloadT > 0) });
           else {
+            if (W.cost) spend(H, W.cost * (H.castCost || 1));
             const line = a.line; H.act = null;
             startSwing(H, W.combo[0], 0, line ? line.yaw : a.yaw, line?.on || null);
             if (line) { H.act.aimAt = line.point; H.act.pitch = line.pitch; ch.yaw = line.yaw; }
@@ -1302,7 +1312,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         const rain = level.weather === 'storm' && !(cb.flash > 0) ? C.stormSeen : 1;
         const inHide = hideAt(H.ch.feet); const hid = inHide && H.ch.crouch; // in a bush, the hay (SQ.8)
         const high = H.ch.feet[1] - ch.feet[1] > S.highUp; // up on a roof, a tree: it seldom looks up
-        const range = hid ? S.hideNear : def.notice * (f.seeMul || 1) * (f.edgyT > 0 ? S.edgyEye : 1) * rain * cb.lightAt(H.ch.feet) * (H.ch.crouch ? def.crouchSeen ?? C.crouchSeen : 1) * (inHide ? S.hideStand : 1) * (high ? S.highSeen : 1);
+        const range = hid ? S.hideNear : def.notice * (f.seeMul || 1) * (H.stealth || 1) * (f.edgyT > 0 ? S.edgyEye : 1) * rain * cb.lightAt(H.ch.feet) * (H.ch.crouch ? def.crouchSeen ?? C.crouchSeen : 1) * (inHide ? S.hideStand : 1) * (high ? S.highSeen : 1);
         const off = Math.abs(angleTo(ch.yaw, yawH0));
         const inCone = off < C.cone * DEG;
         const close = !hid && dist < C.nearSeen * (H.ch.crouch ? 0.6 : 1) && off < (C.behind - 5) * DEG; // at its side it feels you, not behind
@@ -1319,7 +1329,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       // sure: it shouts; if it is still on its feet after a moment, the alarm goes up
       if (f.aware && !cb.alarm) {
         f.spottedT += dt;
-        if (def.bark && !f.barked) { f.barked = true; f.barkT = 0; emit('bark', { by: f.id }); }
+        if (def.bark && !f.barked) { f.barked = true; f.barkT = 0; emit('bark', { by: f.id, wild: !!f.dayWatch }); }
         if (f.spottedT > (def.bark ? 0.3 : C.alarmAfter)) { if (f.dayWatch) alertNear(f); else raiseAlarm(f); }
       }
       if (!f.aware) { f.barked = false; f.toldNear = false; }
@@ -1481,11 +1491,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (wall) { ar.pos=wall.point; ar.stuck=0; }
     }
     arrows.push(ar);
-    emit('shoot', { by:from.id, projectile:ar.id, to:target?.id, ball:from === H && !spec.grav, at:ar.pos,
+    emit('shoot', { by:from.id, projectile:ar.id, to:target?.id, ball:from === H && !spec.grav && !spec.orb, elem:spec.elem, orb:spec.orb, at:ar.pos,
       direction:[...ar.vel], pierce:!!spec.pierce });
     if (ar.stuck>=0) {
       if (spec.thrown) dropThrown(ar,ar.pos);
-      emit('arrowStuck',{ projectile:ar.id, by:from.id, at:ar.pos });
+      emit('arrowStuck',{ projectile:ar.id, by:from.id, at:ar.pos, elem:spec.elem, orb:!!spec.orb });
+      if (spec.splash) burst(ar);
     }
     return ar;
   };
@@ -1498,7 +1509,24 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // compensates for motion measured at release. A later turn can evade.
     if (target && s.lead) point = null;
     if (!point && !target) point = [o[0]+Math.sin(yaw)*20, o[1], o[2]+Math.cos(yaw)*20];
+    // What the bow is dipped in, or the staff is set to (field.js).
+    if (f === H) s = cb.infuse?.(s) || s;
     cb.launch({ from:f, origin:o, pivot:[f.ch.feet[0],o[1],f.ch.feet[2]], target, point, spec:s });
+  }
+
+  // The hero's own shots carry what is worn (modifiers.js: rangedMul, elementMul) and the element's edge.
+  const shotOf = (s, strong = 1) => {
+    const k = (H.rangedMul || 1) * (s.elem ? (H.elementMul || 1) * strong : 1);
+    return k === 1 ? s : { ...s, dmg: s.dmg * k };
+  };
+  // A bolt that bursts: those close to where it ended, but for the one it struck.
+  function burst(ar, but = null) {
+    const { r, dmg } = ar.spec.splash, at = but ? but.ch.feet : ar.pos;
+    for (const g of fighters) {
+      if (g === but || !validTarget(g, ar) || g.obscured || Math.abs(g.ch.feet[1] - at[1]) > 2.4) continue;
+      if (hyp(g.ch.feet[0] - at[0], g.ch.feet[2] - at[2]) > r + g.ch.T.radius) continue;
+      land(ar.from, g, shotOf({ ...ar.spec, dmg, knock: 1.5 }, ar.spec.elem && cb.matchup?.(ar.spec.elem, g) || 1), at, { arrow: true });
+    }
   }
 
   const validTarget = (g,ar) => alive(g) && !g.dormant && !friendly(g,ar.from)
@@ -1511,9 +1539,14 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     else if (g.arrowWard && !ar.spec.thrown) {
       result = 'block';
       emit('bounced',{ by:ar.from.id, to:g.id, ward:g.arrowWard, text:g.arrowWard+' · 用近战破除' });
-    } else result = land(ar.from,g,ar.spec,from,{arrow:true});
+    } else {
+      const strong = ar.spec.elem && cb.matchup?.(ar.spec.elem, g) || 1;
+      if (strong > 1) emit('counter', { by: ar.from.id, to: g.id, elem: ar.spec.elem, orb: !!ar.spec.orb });
+      result = land(ar.from,g,ar.from === H ? shotOf(ar.spec, strong) : ar.spec,from,{arrow:true});
+    }
+    if (ar.spec.splash && result !== 'dodge') burst(ar, g);
     if (result !== 'dodge') {
-      emit('arrowHit',{ projectile:ar.id, by:ar.from.id, to:g.id, at:ar.pos, result });
+      emit('arrowHit',{ projectile:ar.id, by:ar.from.id, to:g.id, at:ar.pos, result, elem:ar.spec.elem, orb:!!ar.spec.orb });
       if (ar.spec.thrown) dropThrown(ar,g.ch.feet);
     }
     return result;
@@ -1531,8 +1564,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       advance(ar,dt,shotRay(ar.from),obstacles,fighters,validTarget,arrowLands);
       if (ar.stuck >= 0) {
         if (ar.spec.thrown) dropThrown(ar,ar.pos);
-        emit('arrowStuck',{ projectile:ar.id, by:ar.from.id, at:ar.pos });
-      } else if (ar.t > 2.5) {
+        emit('arrowStuck',{ projectile:ar.id, by:ar.from.id, at:ar.pos, elem:ar.spec.elem, orb:!!ar.spec.orb });
+        if (ar.spec.splash) burst(ar);
+      } else if (ar.t > (ar.spec.orb ? 1.1 : 2.5)) {
         ar.done = true;
         if (ar.spec.thrown) dropThrown(ar,ar.from.ch.feet);
       }
@@ -1783,7 +1817,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.ch.carrySpeed && !a) return null;
     if (f.asleep && !a) return { pose: 'down', u: 1 }; // slumped where it stood
     // reloading a gun (SR.2): the reload clip, standing or with 对准 still held (it comes back up after)
-    if (f === H && f.reloadT > 0 && f.wpn.reload && f.reloadT <= f.wpn.reload && (!a || a.kind === 'aim')) return { pose: 'reload', form: H.wpn.combo[0].form, u: 1 - f.reloadT / f.wpn.reload };
+    if (f === H && f.reloadT > 0 && f.wpn.reload && !f.wpn.casts && f.reloadT <= f.wpn.reload && (!a || a.kind === 'aim')) return { pose: 'reload', form: H.wpn.combo[0].form, u: 1 - f.reloadT / f.wpn.reload };
     if (!a) {
       if (f.guard) return { pose: 'guard', t: f.guardT };
       // ready for a fight: a foe that has noticed the hero, or the hero with one about

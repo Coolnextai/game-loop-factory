@@ -678,7 +678,7 @@ function showMode() {
     const key=input.device==='key' && bound ? BUTTONS.power.show+' · ' : '';
     if(field.held || field.armed)extras.length=0;
     const name=field.held ? (field.held.fill==='water'?'倒水':field.held.fill==='oil'?'泼油':null)
-      : field.armed?'取消施放':field.cooldown>0?'元素 '+Math.ceil(field.cooldown)+'s':'元素';
+      : field.armed?'取消施放':field.load && modes.now.id!=='top'?field.load.name+(field.load.n!=null?' ×'+field.load.n:''):field.cooldown>0?'元素 '+Math.ceil(field.cooldown)+'s':'元素';
     if(name)extras.splice(2,0,{name:key+name,icon:'element',press:useElement});
   }
   if (modes.list.length < 2 && !extras.length) { hud.setMode(null); return; }
@@ -827,7 +827,8 @@ if (cues) document.body.dataset.cues = reduced ? 'reduced' : 'full';
 for (const t of ['keydown', 'pointerdown', 'touchstart']) addEventListener(t, () => audio.unlock(), { passive: true });
 function listen() {
   if (home) world.on('goal', () => hud.notify('走出地牢，回营地…', 'banner'));
-  world.on('quest', (e) => { const n = world.quests.defs.get(e.id)?.name; const t = { active: `接了悬赏：${n}`, ready: `悬赏做完了，回去交：${n}`, done: `交了悬赏：${n}` }[e.state]; if (t) hud.notify(t, 'quest'); });
+  world.on('quest-step', (e) => { hud.dismiss('set'); hud.notify(world.quests.defs.get(e.id).name + '　' + e.n + '/' + e.of, 'toast', 'set'); });
+  world.on('quest', (e) => { const q = world.quests.defs.get(e.id); if (q?.auto) { if (e.state === 'done') { hud.dismiss('set'); hud.notify(q.name + '到手 · 在背包里穿上', 'quest'); } return; } const n = world.quests.defs.get(e.id)?.name; const t = { active: `接了悬赏：${n}`, ready: `悬赏做完了，回去交：${n}`, done: `交了悬赏：${n}` }[e.state]; if (t) hud.notify(t, 'quest'); });
   world.on('setOn', (e) => hud.notify(`${e.name}穿齐了`, 'banner'));
   world.on('*', (e) => { recent.unshift({ 时间: +(performance.now() / 1000).toFixed(1), ...e }); recent.length = Math.min(recent.length, 40); });
   world.on('chest', () => audio.sfx('chest'));
@@ -1255,7 +1256,8 @@ function frame(now) {
     if (e.type === 'hit') audio.sfx('hit', { big: e.dmg >= 4 });
     else if (e.type === 'block' || e.type === 'parry') audio.sfx('block');
     else if (e.type === 'swing' && e.by === 'hero') audio.sfx('swing');
-    else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : 'swing');
+    else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : e.orb ? 'cast' : 'swing');
+    else if (e.type === 'dry' && e.spent) hud.notify('体力不够 · 缓一缓再放','toast');
     else if (e.type === 'down') audio.sfx('down');
     // a guard grows unsure ("?") or is sure ("!"), near enough to matter (sense.js)
     else if ((e.type === 'mind' && e.mind === 'look') || e.type === 'spotted') {
@@ -1264,7 +1266,8 @@ function frame(now) {
     }
   }
   for (const e of mechEvents) {
-    if (e.type==='field' && e.kind==='water')audio.sfx('splash');
+    if (e.type==='field' && e.small && e.kind)audio.sfx('spell',{kind:e.kind});
+    else if (e.type==='field' && e.kind==='water')audio.sfx('splash');
     else if (e.type==='field' && e.kind==='thunder')audio.sfx('thunder',{near:true});
     else if (e.type === 'hook') audio.sfx('hook');
     else if (e.type === 'flash') audio.sfx('thunder', { near: false });
@@ -1282,7 +1285,7 @@ function frame(now) {
     audio.setMood(moodOf({ phase: level.waves?.watch && mods.find(m => m.id === 'waves')?.hour === 'night' ? 'night' : level.phase, alarm: cb.alarm, boss, storm: level.weather === 'storm' }));
   }
   // what happened, said on screen by its weight (ui.js kinds: a banner, an alert that jumps the queue, a toast)
-  const FIGHT_SAY = { bounced:e=>e.text, parry: (e) => e.by === 'hero' && '弹开！', rage: (e) => e.text, wardBreak: (e) => e.text, down: (e) => e.to === 'hero' && '倒下了…', guardBreak: (e) => e.to === 'hero' && '防被破了', drown: (e) => e.to === 'hero' && '淹没了…', takedown: () => '从背后放倒了', spotted: () => '被发现了！', bark: () => '狗叫了！', phase: (e) => e.text };
+  const FIGHT_SAY = { bounced:e=>e.text, parry: (e) => e.by === 'hero' && '弹开！', rage: (e) => e.text, wardBreak: (e) => e.text, down: (e) => e.to === 'hero' && '倒下了…', guardBreak: (e) => e.to === 'hero' && '防被破了', drown: (e) => e.to === 'hero' && '淹没了…', takedown: () => '从背后放倒了', spotted: () => '被发现了！', bark: (e) => !e.wild && '狗叫了！', phase: (e) => e.text };
   for (const e of events) { const t = FIGHT_SAY[e.type]?.(e); if (!t) continue;
     const warning = (e.type==='rage' || e.type==='wardBreak') && level.waves?.watch?.chapters;
     if (warning && (finished || e.type==='wardBreak')) hud.dismiss('invasion');

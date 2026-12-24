@@ -234,6 +234,14 @@ export function createAudio({ store = null, drawing = () => null } = {}) {
     hook: (t) => { burst(t, { len: 0.28, type: 'bandpass', f: 600, sweep: 3200, q: 2, vel: 0.35 }); tone(t + 0.26, { f: 900, f1: 500, len: 0.06, type: 'square', vel: 0.12 }); },
     hit: (t, o) => { burst(t, { len: 0.12, type: 'bandpass', f: 1400, vel: 0.55 }); tone(t, { f: o.big ? 90 : 140, f1: 50, len: 0.18, vel: 0.5 }); },
     block: (t) => { tone(t, { f: 1250, len: 0.18, type: 'triangle', vel: 0.25 }); tone(t, { f: 1870, len: 0.14, type: 'triangle', vel: 0.15 }); },
+    // A staff's cast: a breath and a rising note; and what a small element does where it lands.
+    cast: (t) => { burst(t, { len: 0.22, type: 'bandpass', f: 700, sweep: 2600, q: 2, vel: 0.2 }); tone(t, { f: 420, f1: 880, len: 0.2, type: 'triangle', vel: 0.13 }); },
+    spell: (t, o) => {
+      if (o.kind === 'thunder') { burst(t, { len: 0.09, type: 'highpass', f: 3000, vel: 0.35 }); tone(t, { f: 1500, f1: 300, len: 0.12, type: 'square', vel: 0.05 }); }
+      else if (o.kind === 'fire' || o.kind === 'blaze') burst(t, { len: 0.38, type: 'lowpass', f: 900, sweep: 260, vel: 0.35 });
+      else if (o.kind === 'water' || o.kind === 'steam') burst(t, { len: 0.28, type: 'lowpass', f: 1700, sweep: 500, vel: 0.26 });
+      else { tone(t, { f: 1760, len: 0.16, type: 'triangle', vel: 0.08 }); tone(t + 0.05, { f: 2349, len: 0.2, type: 'triangle', vel: 0.06 }); }
+    },
     swing: (t) => burst(t, { len: 0.16, type: 'bandpass', f: 900, sweep: 2200, q: 3, vel: 0.22 }),
     shot: (t) => { burst(t, { len: 0.35, type: 'lowpass', f: 2600, sweep: 300, vel: 0.9 }); tone(t, { f: 110, f1: 40, len: 0.35, vel: 0.7 }); },
     bark: (t) => { for (const dt of [0, 0.22]) { tone(t + dt, { f: 520, f1: 260, len: 0.12, type: 'sawtooth', vel: 0.22 }); burst(t + dt, { len: 0.1, f: 900, q: 4, vel: 0.2 }); } },

@@ -1,5 +1,6 @@
 // The authored campaign. Its map, night order, route names and cast belong
 // to this work. The old morning-market and fitting studies stay playable.
+import {sets} from './twilight-sets.mjs';
 import { resources } from '../src/act/outpost.js';
 import { shortTrips } from './twilight-outings.mjs';
 import { host } from './twilight-host.mjs';
@@ -321,7 +322,7 @@ export function watchWithTown(s) {
     supplier.shop.stock.push({item:id,n:99});
   });
   s.field={scrolls, vendor:supplier.id,
-    range:17, cooldown:3, cargo:[
+    range:17, cooldown:3, arms:{per:6,edge:2}, cargo:[
       {id:'well',name:'水箱',at:[8.4,5.9],fill:'water'},
       {id:'lamp',name:'油箱',at:[-5.4,6],fill:'oil'},
       {id:'cut',name:'方石',at:[4.3,12],stone:true},
@@ -408,6 +409,8 @@ export function watchWithTown(s) {
   frontier(s);
   s.items.push({id:'field-bow',name:'猎手弩',kind:'gear',slot:'weapon',value:0,
     fight:{weapon:'crossbow'},about:'瞄准后再按攻击发射，射程 46 米。同行伙伴追击目标。'});
+  s.items.push({id:'staff',name:'星木法杖',kind:'gear',slot:'weapon',value:28,
+    fight:{weapon:'staff'},text:'20 米内，每发耗体力，不用卷轴。落点会波及旁边的敌人。按“元素”换。'});
   (s.start.bag ||= []).push({item:'field-bow',n:1,restore:true});
   shortTrips(s);
   host(s);
@@ -554,6 +557,7 @@ export function twilight(source) {
       nurse:{every:5,r:9,portion:.16},parts:beacon},
     {id:'bed',name:'行军床',about:'主角靠近休息，跳过白天，直接入夜',cost:8,hp:20,solid:.53,blocks:.6,span:[2,1.08],way:'around',bed:true,parts:bed});
   line.builds.splice(2,0,line.builds.pop());
+  sets(s);
   camp(s);
   wilds(s);
   return s;

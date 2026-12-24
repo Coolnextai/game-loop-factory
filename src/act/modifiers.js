@@ -8,7 +8,10 @@
 import { MOVE } from './controller.js';
 import { WEAPONS } from './combat.js';
 
-const FIGHT = ['dmgMul', 'staminaMax', 'hpMax'];
+const FIGHT = ['dmgMul', 'staminaMax', 'hpMax', 'rangedMul', 'elementMul', 'castCost', 'stealth', 'ambush', 'petMul', 'patrols'];
+// Those that belong to one way of playing: shots, elements, a cast's stamina, how far off a guard sees the hero, a
+// blow from behind on something big, the companions' blows, how many of them walk the rounds.
+const WAYS = { rangedMul: 1, elementMul: 1, castCost: 1, stealth: 1, ambush: 1, petMul: 1, patrols: 0 };
 
 /** The value after one change ('x1.5', '+1', '=2'). */
 export function change(v, op) {
@@ -40,6 +43,7 @@ export function checkModifier(m) {
 
 // what the numbers are called, in words (gear in the bag panel, panel.js); one not named here shows its key
 const NAMES = {
+  rangedMul: '弩箭和法杖伤害', elementMul: '元素伤害', castCost: '法杖体力', stealth: '被看见的距离', ambush: '背刺大怪', petMul: '伙伴伤害', patrols: '巡逻名额',
   dmgMul: '伤害', staminaMax: '体力上限', hpMax: '血量上限', walk: '走速', run: '跑速', sprint: '冲刺速度', crouchSpeed: '蹲走速度',
   jumpHeight: '跳跃高度', apexTime: '滞空', fallMul: '下落加速', maxFall: '最快下落', airJumps: '空中跳跃次数', hookAir: '空中钩索次数',
   airAccel: '空中转向', turnRun: '跑动转向', turnStill: '站着转身', climb: '攀爬速度', swim: '游速', swimFast: '快游速度', dive: '下潜速度', breath: '憋气',
@@ -69,7 +73,7 @@ export function describeChanges(m) {
 export function createModifiers({ hero, combat = null }) {
   const baseMove = { ...hero.T };
   const H = combat?.hero || null;
-  const baseFight = H ? { dmgMul: 1, staminaMax: H.staminaMax, hpMax: H.hpMax } : null;
+  const baseFight = H ? { ...WAYS, dmgMul: 1, staminaMax: H.staminaMax, hpMax: H.hpMax } : null;
   const list = [];
 
   function values(active) {

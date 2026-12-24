@@ -12,6 +12,8 @@
 // counts what happens after the bounty is taken: each active bounty keeps its own counts from the bus.
 // A ready one goes back to active if its goal stops holding (the pelts sold). The bounties and their
 // state are kept between runs (meta: state.quests); R does not clear them.
+// auto: nobody gives it and nobody is brought it: it is on from the start, and pays out where the hero stands (a set's
+// pieces, set: the set's id). It keeps its count from day to day (world.js nextRun). quest-step { id, n, of }: one more
 // Events on the bus: quest { id, state } at every change.
 import { test, apply, checkCond, checkEffects } from './rules.js';
 
@@ -82,6 +84,8 @@ export function createQuests({ list = [], world }) {
   const st = () => world.state.quests;
   const of = (id) => st()[id] || { state: 'offered' };
   const env = (q) => ({ state: { ...world.state, counts: of(q.id).counts || {} }, bag: world.bag });
+  const autos = list.filter((q) => q.auto), steps = [];
+  const turnInWith = (d) => (apply(d.reward || [], { state: world.state, bag: world.bag, emit: world.emit, heal: world.heal }) ? '' : 'full');
   const set = (id, fields) => { st()[id] = { ...of(id), ...fields }; world.emit('quest', { id, state: st()[id].state }); };
 
   // every event on the bus counts for each active bounty, under the same names the world counts
@@ -89,16 +93,26 @@ export function createQuests({ list = [], world }) {
     if (e.type === 'quest') return;
     for (const [id, q] of Object.entries(st())) {
       if (q.state !== 'active' && q.state !== 'ready') continue;
-      const c = q.counts || (q.counts = {});
-      for (const [name, n] of world.countsOf(e)) c[name] = (c[name] || 0) + n;
+      const c = q.counts || (q.counts = {}), d = defs.get(id);
+      for (const [name, n] of world.countsOf(e)) {
+        if (d?.auto && name !== d.goal.count) continue; // kept for days: only its own
+        c[name] = (c[name] || 0) + n;
+        if (d?.auto && c[name] < d.goal.n) steps.push({ id, n: c[name], of: d.goal.n });
+      }
     }
   });
 
   /** Moves bounties between active and ready as their goals hold or stop holding (after each step). */
   function step() {
+    for (const d of autos) if (of(d.id).state === 'offered' && open(d.id)) st()[d.id] = { state: 'active', counts: {} };
+    // two pieces can count the same deed: say only the one nearer to done
+    const said = new Map();
+    for (const e of steps.splice(0)) { const k = defs.get(e.id).goal.count, was = said.get(k); if (!was || was.id === e.id || e.of - e.n < was.of - was.n) said.set(k, e); }
+    for (const e of said.values()) world.emit('quest-step', e);
     for (const [id, q] of Object.entries(st())) {
       const d = defs.get(id); if (!d) continue;
       const met = test(d.goal, env(d));
+      if (d.auto) { if (met && q.state !== 'done' && turnInWith(d) === '') set(id, { state: 'done', counts: {} }); continue; }
       if (q.state === 'active' && met) set(id, { state: 'ready' });
       else if (q.state === 'ready' && !met) set(id, { state: 'active' });
     }
@@ -154,7 +168,7 @@ export function createQuests({ list = [], world }) {
     has: (id) => defs.has(id),
     stateOf: (id) => of(id).state,
     /** For the HUD: one line per taken bounty, while it is not done. */
-    lines: () => Object.entries(st()).filter(([id, q]) => defs.has(id) && (q.state === 'active' || q.state === 'ready'))
+    lines: () => Object.entries(st()).filter(([id, q]) => defs.has(id) && !defs.get(id).auto && (q.state === 'active' || q.state === 'ready'))
       .map(([id, q]) => `悬赏：<b>${defs.get(id).name}</b> ${progress(id)}${q.state === 'ready' ? ' · 可交' : ''}`),
     /** For the tests: every bounty with its state and progress. */
     readout: () => [...defs.values()].map((d) => ({ id: d.id, name: d.name, state: of(d.id).state, stateName: NAMES[of(d.id).state], progress: progress(d.id), open: open(d.id) })),

@@ -20,6 +20,7 @@ const fortIcons = {
   ore:'M5 10L11 4h11l5 6-11 18ZM5 10h22M11 4l5 24 6-24',
   coin:'M16 3a13 13 0 1 1-.01 0M16 10l5 6-5 6-5-6Z',
   sell:'M6 10h20M13 6h6M8 10l2 17h12l2-17M14 15v7m4-7v7',
+  scroll:'M7 5h16q4 0 3 5h-4v17H9V9Q9 5 7 5q-4 0-3 5h5M13 12h6m-6 5h6',
   wall:'M4 27V9l4-5 4 5v18M12 27V9l4-5 4 5v18M20 27V9l4-5 4 5v18M2 14h28M2 23h28',
   frost:'M16 3v26M5 9l22 14M5 23L27 9M11 6l5 5 5-5M11 26l5-5 5 5M4 15l6-3-2-6M24 26l-2-6 6-3',
   bolt:'M5 27l21-21m-9 2 10-3-3 10M4 19L13 28M4 7q18 0 21 21M4 7L11 21l14 7',
@@ -190,6 +191,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         ['地阵','同一滩水只会被同一座阵触发一次。火融冰后可接雷。两阵重叠时，新泼的水先遇火，化成蒸汽。'],
         ...(level.line?.camp?.cell?[['围墙','俯视点空地选木墙，点两下拉一道，接着点就接着拉。留个口或装营门，自己人能过，敌人得啃。'],
           ['小产出','星莓圃和选矿场自己慢慢攒，存满就停，走近自动收。派伙伴去干活会快些。']]:[]),
+        ...(level.field?.arms?[['元素箭和法杖','拿着弩或法杖点“元素”，选它带哪种。一张卷轴附 6 支箭；法杖只耗体力。水克火、冰克风、火克冰雷、雷克岩冰。']]:[]),
+        ...(level.quests?.some(q=>q.auto && q.set)?[['套装','背包的“套装”页写着每件要做什么。做到就到手，穿齐两件有加成。']]:[]),
         ...(level.pets?.home?[['伙伴','随身只带一只，其余住营地。巡逻有名额，夜里会迎击。住满了先合并、放归或盖兽栏。']]:level.pets?[['伙伴','在伙伴面板选派去驻守。点已驻守的伙伴可召回，白天和波间还可换岗。']]:[])
       ];
       help.innerHTML='<div class="title">守夜手册<button type="button" class="leave">关闭</button></div>'+
@@ -233,7 +236,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   function scrollCard(op,i) {
     const key=esc(op.spell), label=esc(op.name), price=op.price+' 金';
     const offer=op.unavailable ? esc(op.unavailable) : '买 1';
-    return '<div class="scroll-card" data-mark="'+key+'">'+
+    return '<div class="scroll-card'+(op.on?' on':'')+'" data-mark="'+key+'">'+
       '<button data-i="'+i+'" data-mark="'+key+'"'+(op.disabled?' disabled':'')+'>'+
         fortIcon(key)+'<b>'+(coarse?'':(i+1)+'　')+label+' ×'+op.n+'</b><span>'+esc(op.text)+'</span></button>'+
       '<div class="order-scrolls"><button data-buy="'+key+'" aria-label="'+offer+' '+label+'卷轴 '+price+'"'+(op.unavailable?' disabled':'')+'>'+
@@ -527,7 +530,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         `<button data-i="${i}" data-mark="${op.mark}" class="material">${fortIcon(op.mark)}<b>${esc(op.name)}</b><span>${esc(op.text)}</span></button>`:'').join('');
       const cargo = loads ? '<div class="supplies">标记搬运物 · 靠近搬起，持续顶住可推</div><div class="find">'+loads+'</div>' : '';
       choiceBox.classList.toggle('service',!!cc?.service);
-      const cHtml = cc?.service ? serviceCard(cc,esc) : cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':op.spell?scrollCard(op,i):`<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
+      const cHtml = cc?.service ? serviceCard(cc,esc) : cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':op.spell?scrollCard(op,i):`<button data-i="${i}" class="${op.short ? 'short' : ''}${op.on ? ' on' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
       if (placing || cards?.choice?.collection) choiceShown = null;
       else if (cHtml !== choiceShown) {

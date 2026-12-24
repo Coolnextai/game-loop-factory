@@ -50,7 +50,8 @@ function gateAlong(level, world, way, back) {
   return best && bi < way.indexOf(level.name) ? best : null;
 }
 
-export function nextThing({ level, world, quests = [] }) {
+export function nextThing({ level, world, quests: all = [] }) {
+  const quests = all.filter((q) => !q.auto); // a set's pieces come by themselves
   const phase = level.phase || world.phase || 'day';
   const people = level.spots.filter((s) => s.kind === 'person' && s.quests?.length);
   const boards = level.spots.filter((s) => s.kind === 'board' && s.quests?.length);

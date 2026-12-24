@@ -50,7 +50,7 @@ export const countsOf = (e) => {
   const k = KEY[e.type] && e[KEY[e.type]];
   return [[e.type, 1], ...(k != null ? [[`${e.type}:${k}`, e.type === 'got' ? e.n || 1 : 1]] : [])];
 };
-const KEY = { chest: 'id', 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
+const KEY = { chest: 'id', 'foe-down': 'kind', 'room-clear': 'room', got: 'item', feat: 'id', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
 
 export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, body: null, charm: null }, flags: {}, quests: {}, stats: {}, world: {} });
 
@@ -106,6 +106,8 @@ export function newCycle(meta, spec, keep = []) {
   // what grows from run to run and stays (SB.5b T4, mods/grow.js): the points not spent and the tree's nodes bought
   if (spec.grow?.hero?.persistent && meta.stats?.heroXp>0) m.stats.heroXp=meta.stats.heroXp;
   if (spec.line?.guard?.upkeep && meta.stats?.campTier>0) m.stats.campTier=meta.stats.campTier;
+  for (const q of spec.quests || []) if (q.auto && meta.quests?.[q.id]) m.quests[q.id] = structuredClone(meta.quests[q.id]);
+  if (spec.field?.arms) for (const k of ['rod', 'tip', 'tipN']) if (meta.stats?.[k] > 0) m.stats[k] = meta.stats[k]; // what the bow and the staff carry
   if (meta.stats?.points) m.stats.points = meta.stats.points;
   if (meta.stats?.tree?.length) m.stats.tree = [...meta.stats.tree];
   if (meta.crew) m.crew = cleanCrew({ seen: meta.crew.seen, roster: meta.crew.roster });
@@ -198,6 +200,18 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
     return e;
   }
 
+  // How something was done, for what asks for a way of doing it (a set's pieces): feat { id }.
+  const feats = (list) => {
+    const shot = new Set(list.filter((e) => e.type === 'arrowHit' && e.by === 'hero').map((e) => e.to));
+    for (const e of list) {
+      if (e.type === 'takedown' && !e.open) emit('feat', { id: 'backstab' });
+      else if (e.type === 'counter' && e.by === 'hero') emit('feat', { id: e.orb ? 'counter-staff' : 'counter-bow' });
+      else if (e.type === 'down' && foeById.has(e.to)) {
+        if (e.by === 'hero' && shot.has(e.to)) emit('feat', { id: 'shot' });
+        else if (combat.allies.some((a) => a.id === e.by)) emit('feat', { id: 'pet' });
+      }
+    }
+  };
   const fromFight = (e) => {
     if (e.type === 'down' && e.to === 'hero') emit('hero-down', { at: [...combat.hero.ch.feet] });
     else if (e.type === 'down') {
@@ -225,6 +239,7 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
     else if (MECH.has(e.type)) emit(e.type, { id: e.id, name: e.name, ...where });
   };
   const fromMod = (m, e) => {
+    if (e.feat) emit('feat', { id: e.feat });
     if (m.id === 'people' && e.type === 'talk') emit('talked', { person: e.id, name: e.name });
     else if (m.id === 'people' && e.type === 'give') emit('got', { item: e.item, n: 1, from: e.id });
     else if (m.id === 'people' && e.type === 'read') emit('read', { id: e.id, name: e.name });
@@ -290,6 +305,7 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
       events.splice(0, handed);
       if (missing.length && bag.slots.length < bag.size) restoreGear();
       for (const e of combat?.events || []) fromFight(e);
+      if (bounties.length && combat) feats(combat.events);
       for (const e of mechs?.events || []) fromMech(e);
       for (const m of mods) for (const e of m.events) fromMod(m, e);
       world.quests.step();

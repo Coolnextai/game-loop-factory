@@ -135,7 +135,7 @@ export function dressPart(drawing, look) {
   // Authored copper trim. Preserve the socket, blade length and reference
   // tip. Leave the original drawing and bespoke author geometry alone.
   if(look.trim==='copper' && id==='vest') {
-    const leather='#793642', copper='#d76b32';
+    const [leather,copper]=look.tint || ['#793642','#d76b32'];
     const band=(color,y,top,bottom,h,d)=>part(new T.CylinderGeometry(top,bottom,1,10),
       color,0,y,0,1,h,d);
     band(dark,0,.237,.2,.439,.75);
@@ -200,6 +200,18 @@ export function dressPart(drawing, look) {
     box(cloth,0,.119,-.19,.022,.024,.58);
     mark(stone,0,.121,-.47,.065,.059,.142);
     for(let i=0;i<3;i++)box(metal,0,.059,.066+i*.036,.091,.089,.014);
+  } else if(id==='staff'){
+    box(dark,0,.2,0,.052,1.46,.052);
+    for(let i=0;i<4;i++)box(metal,0,-.42+i*.3,0,.066,.03,.066);
+    box(cloth,0,.02,0,.064,.2,.064);
+    gem(metal,0,-.55,0,.09,.13,.09);
+    box(metal,0,.92,0,.24,.05,.07);
+    for(const s of [-1,1]){
+      box(metal,s*.135,1.03,0,.042,.24,.05,0,s*-.22);
+      gem(cloth,s*.115,1.2,0,.07,.15,.06);
+    }
+    gem(light,0,1.08,0,.15,.26,.15);
+    gem(stone,0,1.08,0,.18,.17,.18);
   } else if(id==='pistol'){
     box(dark,0,.051,-.12,.063,.064,.308);
     box(metal,0,.076,-.126,.064,.025,.3);

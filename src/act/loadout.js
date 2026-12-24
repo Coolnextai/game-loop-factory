@@ -18,6 +18,7 @@ const etched = {
   spear: ['M4 26L22 8l2 2L6 29zM13 14l4 3-7 3z','M16 10L30 2l-7 14-6-1z'],
   crossbow: ['M13 4h6v24h-6zM3 14L16 6l13 8v4l-13-7-13 7z','M15 2h2v22h-2zM3 16l13 6 13-6-13 9z'],
   pistol: ['M3 12l7-3 5 5-4 13-6-2 3-9z','M6 8h22v7H7zM21 5h4v3h-4z'],
+  staff: ['M5 26L20 11l3 3L8 29zM17 6l4 4 4-1 1 6 4-9-6-4z','M23 2l5 5-5 5-5-5z'],
   charm: ['M3 3l13 10L29 3l-4 11-9 5-9-5z','M16 11l8 8-8 11-8-11z'],
   body: ['M10 4L3 8v9l5 2v9h16v-9l5-2V8l-7-4-6 5z','M8 11l8 4 8-4v5l-8 5-8-5z'],
   consumable: ['M10 3h12v5H10zM12 9h8v4l6 6v7l-4 3H10l-4-3v-7l6-6z','M10 20h12v5H10zM14 16h4v11h-4z'],
@@ -40,7 +41,8 @@ export function itemIcon(item) {
     return `<svg class="pack-icon" viewBox="0 0 32 32" stroke="#27384a" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g>${stock[item.emblem]}</g></svg>`;
   }
   const kind = item?.slot || item?.kind;
-  const color = /^#[0-9a-f]{6}$/i.test(item?.look?.color) ? item.look.color : tone[kind] || '#a6e7db';
+  const own = item?.look?.tint?.[1] || item?.look?.color; // a set's piece wears its set's colour
+  const color = /^#[0-9a-f]{6}$/i.test(own) ? own : tone[kind] || '#a6e7db';
   const model = typeof item?.look==='string'?item.look:item?.look?.base || item?.fight?.weapon;
   const [frame,inlay]=kind==='weapon' ? (Object.hasOwn(etched,model)?etched[model]:etched.blade) :
     Object.hasOwn(etched,kind)?etched[kind]:etched.material;

@@ -42,7 +42,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const doing = (duty) => home ? team().filter((u) => dutyOf(u) === duty) : [];
   const extra = (key) => line?.sum?.(key) || 0;
   const beds = () => home ? Math.min(home.most, home.beds + extra('beds')) : Infinity;
-  const patrols = () => home ? Math.min(home.patrolMost, home.patrol + extra('patrol')) : 0;
+  const patrols = () => home ? Math.min(home.patrolMost, home.patrol + extra('patrol') + (combat.hero.patrols || 0)) : 0;
   const full = () => !!home && crew.roster.length >= beds();
   const atHome = (at, more = 6) => Math.hypot(at[0] - home.at[0], at[2] - home.at[1]) <= home.guard + more;
   const beat = (u) => { const [x, z] = home.rounds[(u.beat ??= u.n * 3) % home.rounds.length]; return [x, level.groundAt(x, z), z]; };
@@ -449,7 +449,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   function skillPower(f, skill, dmg, companion) {
     const strong = !!skill.beats && skill.beats === element(f);
-    const power = dmg * (strong ? cfg.advantage : 1);
+    const power = dmg * (strong ? cfg.advantage : 1) * (companion && combat.hero.petMul || 1);
     // A companion hits a ward first. Plate applies again on the next cast.
     const raw = skill.melee || (companion && f.arrowWard) ? power : line ? line.shotDmg({ ...skill, dmg: power }, f)
       : skill.pierce ? power : Math.max(0, power - (f.def.plate || 0));

@@ -323,13 +323,26 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
   const classOf = (id) => bagClassOf(items.get(id), used, pages);
   const MAX = 4; // actions a panel shows (keys E, 2, 3, 4)
   const worn = (slot) => (equip.slots[slot] ? items.get(equip.slots[slot]) : null);
+  // The sets earned by playing (quests.js auto): each with its pieces, what each asks, and how far that is.
+  const kits = [];
+  if (hero) for (const q of world.quests?.defs?.values() || []) if (q.auto && q.set) {
+    const d = items.get(q.reward[0].give); let k = kits.find((x) => x.set.id === q.set);
+    if (!k) kits.push(k = { set: d.set, pieces: [] });
+    k.pieces.push({ d, q });
+  }
+  const has = (p) => bag.count(p.d.id) > 0 || equip.slots[p.d.slot] === p.d.id;
+  const left = (p) => (world.quests.stateOf(p.q.id) === 'done' ? '（已卖或丢了）' : Math.min(world.state.quests[p.q.id]?.counts?.[p.q.goal.count] || 0, p.q.goal.n) + '/' + p.q.goal.n);
   return {
     title: '背包', loadout: !!hero, portrait: hero && portrait,
-    icon: hero ? (c) => c.item || c.slot ? itemIcon(items.get(c.item) || c) : '' : null,
+    icon: hero ? (c) => c.kit ? itemIcon(c.kit.pieces[0].d) : c.item || c.slot ? itemIcon(items.get(c.item) || c) : '' : null,
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
-    tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
+    tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...(kits.length ? [{ id: 'sets', name: '套装' }] : []), ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
     aside: (tab) => hero ? personSheet(hero, Object.fromEntries(SLOTS.map((slot) => [slot, worn(slot)])), esc, portrait, progress) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
     sections: (tab) => {
+      if (tab === 'sets') return [{ title: '做到就到手，穿齐两件有加成', kind: 'list', cells: kits.map((k) => {
+        const mine = k.pieces.filter(has), next = k.pieces.find((p) => !has(p));
+        return { kit: k, name: k.set.name, sub: equip.sets?.().includes(k.set.id) ? '已穿齐' : mine.length + '/' + k.pieces.length + (next ? ' · ' + next.q.text + ' ' + left(next) : ' · 可以穿了') };
+      }) }];
       if (tab === 'worn') {
         return [{ title: '穿戴', kind: 'list', cells: SLOTS.map((slot) => {
           const id = equip.slots[slot]; const n = fits(slot).length;
@@ -344,6 +357,12 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
       return [{ kind: 'grid', cols: 4, capacity: tab === 'all' ? bag.size : 0, cells: cells.length ? cells : [{ name: '这一类没有东西', empty: true }] }];
     },
     detail(c) {
+      if (c.kit) {
+        const own = c.kit.pieces.filter(has), on = equip.sets?.().includes(c.kit.set.id);
+        return { name: c.kit.set.name, lines: ['穿齐：' + describeChanges(c.kit.set).join('，') + (on ? '（已穿齐）' : ''),
+          ...c.kit.pieces.map((p) => p.d.name + (has(p) ? ' · 已有' : ' · ' + p.q.text + ' ' + left(p)) + '　' + describeChanges(p.d).join('，'))],
+        actions: own.length && !on ? [{ id: 'kit', label: own.length > 1 ? '穿上整套' : '穿上' + own[0].d.name }] : [] };
+      }
       if (c.slot && !c.worn) {
         const can = fits(c.slot);
         return { name: `${SLOT_NAMES[c.slot]}：空`, lines: [can.length ? '' : '背包里没有能穿在这里的'], actions: can.slice(0, MAX).map((id) => ({ id: `wear:${id}`, label: `穿上${items.get(id).name}` })) };
@@ -372,6 +391,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
       return { name: d.name, bars, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : [...lines(d), vs], actions: acts };
     },
     act(c, id) {
+      if (id === 'kit') return c.kit.pieces.filter(has).every((p) => equip.slots[p.d.slot] === p.d.id || equip.put(p.d.id)) ? '已穿上' + c.kit.set.name : '背包满了，换不下来';
       if (id.startsWith('wear:')) {
         const it = id.slice(5), name = items.get(it)?.name || it;
         return equip.put(it) ? (hero ? `已换上${name}` : '') : `穿不上${name}`;

@@ -52,6 +52,10 @@ export const LOOKS = {
     part([.076,.09,.61],[0,.06,-.13],WOOD), part([.062,.18,.065],[0,-.023,.023],DARK),
     part([.64,.051,.05],[0,.09,-.32],WOOD), part([.04,.034,.58],[0,.117,-.19],BRASS),
     part([.68,.018,.016],[0,.09,-.27],STEEL)] },
+  // a staff: held upright in one fist, a stone set in a ring at its head
+  staff: { name: '法杖', socket: 'hand', sheath: 'back', parts: [
+    part([.045, 1.42, .045], [0, .22, 0], WOOD), part([.2, .04, .05], [0, .93, 0], BRASS), part([.04, .24, .05], [-.1, 1.05, 0], BRASS),
+    part([.04, .24, .05], [.1, 1.05, 0], BRASS), part([.11, .17, .11], [0, 1.07, 0], '#7fe6ff')] },
   pistol: { name: '燧发手枪', socket: 'hand', sheath: 'hip', parts: [
     part([0.032, 0.032, 0.3], [0, 0.055, -0.13], '#4a4f55'), part([0.04, 0.13, 0.05], [0, -0.02, 0.02], WOOD),
     part([0.03, 0.045, 0.07], [0, 0.06, 0.03], BRASS)] },
@@ -81,7 +85,7 @@ export function lookOf(item, looks = LOOKS) {
   const base = own.base || (item.slot === 'weapon' ? item.fight?.weapon || 'blade' : BY_SLOT[item.slot]);
   const L = looks[base];
   if (!L) return null;
-  return { id: base, ...L, parts: own.color ? L.parts.map((p, i) => (i === 0 ? { ...p, color: own.color } : p)) : L.parts };
+  return { id: base, ...L, ...(own.tint ? { tint: own.tint, ...(base === 'vest' ? { trim: 'copper' } : {}) } : {}), parts: own.color ? L.parts.map((p, i) => (i === 0 ? { ...p, color: own.color } : p)) : L.parts };
 }
 
 /** The looks of a weapon id in the fight (combat.js WEAPONS keys); bare fists show nothing (null). */

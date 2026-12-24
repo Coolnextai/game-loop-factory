@@ -1,6 +1,9 @@
 import * as T from 'three';
 import { craft } from './finery.js';
 
+// What a shot carries is told by its colour and its girth: an element, or the wild one that spat it.
+const looks={fire:['#ff7a2e',1.25],ice:['#a9f0ff',1.25],water:['#3fb4ff',1.25],thunder:['#d79bff',1.25],
+  gust:['#c9ffd8',1.5],kind2:['#bfe9ff',1.2],kind3:['#ffcf6a',1.7],kind4:['#e2b4ff',1.2]};
 // Local +z follows velocity and the origin is the *tip*. No intended
 // endpoint is known to the renderer. Keep one draw per 32 live shafts.
 export function arrowView(scene, groundAt) {
@@ -38,13 +41,14 @@ export function arrowView(scene, groundAt) {
       const ar=arrows[i], [x,y,z]=ar.pos, [dx,dy,dz]=ar.vel;
       const {shafts,ground}=batches[Math.floor(i/size)] ||= group();
       const pellet=!ar.spec.bolt && !ar.spec.thrown && !ar.spec.grav;
-      const width=(ar.spec.pierce?1.3:1)*(overhead?1.95:1);
+      const look=looks[ar.spec.look], orb=ar.spec.orb;
+      const width=(ar.spec.pierce?1.3:1)*(look?.[1] || 1)*(orb?1.9:1)*(overhead?1.95:1);
       const length=(ar.spec.thrown?2.8:ar.spec.pierce?1.32:1)*(overhead?1.21:1);
       pose.position.set(x,y,z);
-      pose.scale.set(width,width,pellet ? .16 : length);
+      pose.scale.set(width,width,orb ? .52 : pellet ? .16 : length);
       pose.lookAt(x+dx,y+dy,z+dz);
       pose.updateMatrix();
-      shafts.setColorAt(shafts.count,tint.set(ar.from.side==='foe'?'#ff6b49':ar.spec.pierce?'#87edff':'#ffffff'));
+      shafts.setColorAt(shafts.count,tint.set(look?look[0]:ar.from.side==='foe'?'#ff6b49':ar.spec.pierce?'#87edff':'#ffffff'));
       shafts.setMatrixAt(shafts.count++,pose.matrix);
       // A small shadow separates the arc from the road when seen from above.
       if (groundAt && ar.stuck<0 && ar.spec.grav) {

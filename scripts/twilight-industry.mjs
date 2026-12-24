@@ -76,10 +76,10 @@ export function industry(s) {
       pot('#f58545',-.12,1.5,.26,.91,.06);
       box(timber,-.53,1.57,.27,.084,.83,.084,27);
     }),
-    workshop('scribe','书契所','#9660ce',16,'用晶石和金币订购卷轴，或签约林卫。',[
+    workshop('scribe','书契所','#9660ce',16,'用晶石和金币订购卷轴，或做一根法杖。',[
       job(['fire-scroll',3],4,['amber',1]),job(['ice-scroll',3],4,['amber',1]),
       job(['thunder-scroll',3],6,ore),job(['water-scroll',4],2,['amber',1]),
-      job(['ranger',1],8,med)
+      job(['staff',1],10,['amber',3]),job(['ranger',1],8,med)
     ],({box,pot,bud,spike})=>{
       for(const x of [-.53,.53])box('#744795',x,2.03,-.21,1.35,.15,1.53,x*-32);
       box(brass,0,2.23,-.21,.17,.17,1.64);

@@ -65,7 +65,7 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
     /** Puts on what is worn ({ weapon, body?, charm? }: looks from looks.js wornLooks); what did not change stays. */
     wear(worn, drawing, fit) {
       for (const slot of new Set([...Object.keys(on), ...Object.keys(worn)])) {
-        const L = worn[slot]; const key = L ? `${drawing || ''}:${L.id}:${L.grip2 || 0}:${L.sheath || ''}:${L.socket}:${L.trim || ""}:${JSON.stringify(L.parts)}` : null;
+        const L = worn[slot]; const key = L ? `${drawing || ''}:${L.id}:${L.grip2 || 0}:${L.sheath || ''}:${L.socket}:${L.trim || ""}:${L.tint || ""}:${JSON.stringify(L.parts)}` : null;
         if (on[slot]?.key === key && on[slot].fit === fit) continue;
         const sameEdge = slot === 'weapon' && L && on[slot]?.parts===JSON.stringify(L.parts) ? rig.edge : null;
         clear(slot);
