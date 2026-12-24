@@ -24,8 +24,9 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
 
   function install(c, book, entry) {
     const { entries, index, feedback } = book;
-    const header = `<header>${leaf}<button class="chapter" data-page="bag" aria-pressed="${!book.book}">宠物背包 · ${book.count}</button>
+    const header = `<header>${leaf}<button class="chapter" data-page="bag" aria-pressed="${!book.book}">${book.home?'营地伙伴 · '+book.count+'/'+book.home.beds:'宠物背包 · '+book.count}</button>
       <button class="chapter" data-page="book" aria-pressed="${book.book}">图鉴 · ${book.owned}/${book.total}</button>
+      ${book.home && !book.book?`<small class="duties">随身 ${book.home.carry}/1 · 巡逻 ${book.home.patrol.join('/')} · 干活 ${book.home.work.join('/')}</small>`:''}
       <strong>◆　${esc(book.gold)} 金</strong><button class="skip" data-skip aria-label="继续游戏">×</button></header>`;
     if (!entry) {
       canvas = null;
@@ -40,7 +41,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
     const number=set ? '<div class="folio-numeral" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</div>' : '';
     const tabs = entries.map((a, i) => `<button class="entry" data-browse="${i}" aria-pressed="${index === i}">
       <i>${a.model ? '<canvas aria-hidden="true"></canvas>' : compass}</i>
-      <span><b>${esc(a.name)}</b><small>${esc(a.element)}系 · ${esc(a.status)}</small></span>
+      <span><b>${esc(a.name)}${a.star?' '+'★'.repeat(a.star):''}</b><small>${esc(a.element)}系 · ${esc(a.status)}</small></span>
       ${a.level?'<em>Lv. '+esc(a.level)+'</em>':''}
       ${a.max?'<u aria-hidden="true" class="party-life" style="--life:'+Math.round(a.hp/a.max*100)+'%"></u>':''}</button>`).join('');
     const bar = (label, n, max, cls) => `<section class="meter ${cls}"><div>${label}<strong>${esc(n)} / ${esc(max)}</strong></div>
@@ -56,8 +57,8 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
             <span>${s.equipped?'当前招式':s.learned?'已学会':'可学习'}</span>
           </div>`).join('')+'</div>':''}`;
     const gain = feedback?.ok && feedback.before.max < entry.max ? '　生命上限 +' + (entry.max - feedback.before.max) : '';
-    const selected = actions.filter((_, i) => ['train', 'skill','care'].includes(c.options[i].role));
-    const orders=actions.flatMap((button,i)=>['train','skill','care'].includes(c.options[i].role)?[]:[{button,role:c.options[i].role}])
+    const selected = actions.filter((_, i) => ['train', 'skill','care','part'].includes(c.options[i].role));
+    const orders=actions.flatMap((button,i)=>['train','skill','care','part'].includes(c.options[i].role)?[]:[{button,role:c.options[i].role}])
       .sort((a,b)=>Number(b.role==='summon')-Number(a.role==='summon')).map(o=>o.button);
     const interactive = entry.model ? `<canvas class="subject" tabindex="0" aria-label="拖动旋转，轻触互动，也可以按方向键"></canvas>
       <button data-zoom aria-pressed="false" class="zoom">近看</button>
@@ -69,9 +70,10 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
         <div class="exhibit">${backdrop}${number}${interactive}</div>
         <div class="details" role="region" aria-label="${esc(c.about || entry.name)}">
           <div class="species">${entry.quality?'<em>'+esc(entry.quality)+'</em> ':''}${esc(entry.element)}系　✦　${esc(entry.status)}</div>
-          <div class="title">${esc(entry.name)} ${entry.level ? '<em>Lv. ' + entry.level + '</em>' : ''}</div>
+          <div class="title">${esc(entry.name)} ${entry.star ? '<i class="stars">' + '★'.repeat(entry.star) + '</i> ' : ''}${entry.level ? '<em>Lv. ' + entry.level + '</em>' : ''}</div>
           ${entry.hits?'<small>打晕后在亮区收紧 '+entry.hits+' 次</small>':''}
-          ${entry.fallen?'<small>靠近倒地的伙伴，按互动收回救治</small>':entry.recover?'<small>正在背包休养，醒来后可放出</small>':entry.stored?'<small>白天和波间在背包里缓慢回血</small>':''}
+          ${entry.fallen?'<small>靠近倒地的伙伴，按互动收回救治</small>':entry.recover?'<small>'+(book.home?'正在养伤，好了自己会回去':'正在背包休养，醒来后可放出')+'</small>':entry.stored?'<small>'+(book.home?'白天和波间慢慢回血':'白天和波间在背包里缓慢回血')+'</small>':''}
+          ${entry.traits?.length?'<ul class="traits">'+entry.traits.map(t=>`<li class="${t.tone}"><b>${esc(t.name)}</b>${esc(t.about)}</li>`).join('')+'</ul>':''}
           ${facts}
           ${feedback ? '<output role="status">' + esc(feedback.message) + esc(gain) + '</output>' : ''}
           <div class="development">${selected.join('')}</div>

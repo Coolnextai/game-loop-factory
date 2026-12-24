@@ -891,6 +891,13 @@ body:has(.collection:not([hidden])) #view { filter:brightness(.38) saturate(.74)
 .collection .field-skills span { grid-row:1/3; grid-column:2; font-size:12px; font-weight:bold; }
 .collection .species { font-size:13px; font-weight:bold; letter-spacing:.06em; color:#8a581d }
 .hud.collection .title { display:flex; align-items:center; gap:6px; margin:0; font-size:27px; font-weight:850; line-height:1.25; text-align:left; overflow-wrap:anywhere }
+.collection .title .stars { color:#d98a12; font-style:normal; font-size:18px; letter-spacing:1px }
+.collection header .duties { color:#acddd3; font-size:13px; white-space:nowrap }
+.collection .traits { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px }
+.collection .traits li { font-size:12px; padding:4px 9px; border-radius:12px; border:1px solid #b8c7aa; background:#f3f4dd; color:#315a53 }
+.collection .traits b { margin-right:6px }
+.collection .traits .good { border-color:#dba63a; background:#fff0c2; color:#6d4508 }
+.collection .traits .bad { border-color:#c9b3a4; background:#efe4da; color:#7a5545 }
 .collection .title em { color:#165251; border:1px solid #b8c7aa; padding:3px 10px; border-radius:15px; font-size:15px }
 .collection .meter>div:first-child { display:flex; justify-content:space-between; font-size:13px }
 .collection .rail { margin-top:5px; height:8px; border-radius:6px; background:#39533722; overflow:hidden }

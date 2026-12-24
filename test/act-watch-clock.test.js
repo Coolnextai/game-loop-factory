@@ -124,7 +124,7 @@ test('失守保存真实战损，缺料不能重建，重建仍休战一夜，�
   start((s,w)=>{w.step(480);assert.equal(w.readout().wave,1);},repaired);
 });
 
-test('倒地者留在原地，不会自行复活。存读后仍需靠近救回，醒来再放出',()=>{
+test('倒地者留在原地，不会自行复活。存读后仍需靠近救回，守营的醒来归位，随身的再放出',()=>{
   const m=startMeta(spec);
   m.crew={seen:['kind1'],roster:[{id:'wild-kind1',type:'kind1'}]};
   const saved=start((s,w,l,p)=>{
@@ -145,6 +145,10 @@ test('倒地者留在原地，不会自行复活。存读后仍需靠近救回�
     assert.equal(p.act(),'收回救治');use(s);
     assert.ok(a.gone && !a.awaitRescue && a.hp===0);
     assert.equal(p.store('wild-kind1',false),false);
+    p.step(15,{});assert.ok(a.hp>0 && !a.gone && a.hp<a.hpMax,'守营的养好就回去，不用再放一次');
+    // The one that travels waits in the bag to be let out.
+    assert.ok(p.assign('wild-kind1','carry'));a.hp=0;run(s,.1);assert.ok(a.awaitRescue);
+    s.ch.teleport(point(s,a.ch.feet[0]+1,a.ch.feet[2]));run(s,.1);use(s);
     p.step(15,{});assert.ok(a.hp>0 && a.gone);
     assert.ok(p.store('wild-kind1',false));assert.ok(!a.gone && a.hp<a.hpMax);
   },saved);

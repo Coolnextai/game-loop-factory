@@ -493,6 +493,23 @@ export function twilight(source) {
   w.chapters[2].end='铁棘王倒下了。带上战利品，修整阵地，准备迎接新一轮夜袭。';
   s.waves.manual=true;
   s.pets.care.rescue=true;
+  // One goes with you. The rest live here: a few walk the rounds, some work
+  // at a bench, the others sleep. Nests built make room for more of each.
+  s.pets.home={at:[0,0],beds:6,most:14,patrol:2,patrolMost:5,guard:19,star:.18,
+    rounds:[[0,11],[8,8],[11,0],[8,-8],[0,-11],[-8,-8],[-11,0],[-8,8]]};
+  s.pets.traits={
+    fierce:{name:'猛攻',about:'伤害 +20%',tone:'good',dmg:1.2},
+    tough:{name:'厚皮',about:'生命 +30%',tone:'good',hp:1.3},
+    swift:{name:'疾风',about:'跑得快，出招快一成',tone:'good',speed:1.2,every:.9},
+    keen:{name:'好学',about:'经验翻倍',tone:'good',xp:2},
+    busy:{name:'工作狂',about:'干活快一半',tone:'good',work:1.5},
+    lone:{name:'独行',about:'随身时伤害 +25%，巡逻时 -10%',tone:'mixed',carry:1.25,patrol:.9},
+    warden:{name:'守家',about:'巡逻时伤害 +35%，随身时 -10%',tone:'mixed',patrol:1.35,carry:.9},
+    owl:{name:'夜猫子',about:'夜里伤害 +30%，白天 -15%',tone:'mixed',night:1.3,day:.85},
+    stout:{name:'慢性子',about:'生命 +25%，出招慢两成',tone:'mixed',hp:1.25,every:1.2},
+    timid:{name:'胆小',about:'伤害 -15%，跑得快',tone:'bad',dmg:.85,speed:1.15},
+    lazy:{name:'偷懒',about:'干活慢三成，喂食多回一半',tone:'bad',work:.7,feed:1.5},
+  };
   delete s.field.vendor;
   const line=s.line;
   line.guard.upkeep.ruins=[drum(0,.1,0,3.48,.2,'#574952'),drum(0,.23,0,2.4,.22,'#3a333f'),

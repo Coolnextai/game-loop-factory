@@ -683,6 +683,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     summary:()=>industry?.summary() || [],
     look(yaw){looking=yaw;},
     visitSite(){const id=requested;requested=null;return id;},
+    /** What everything standing in the camp adds up to (a nest's beds, its rounds). */
+    sum: (key) => [...placer.things.values()].reduce((n, t) => n + (Number(t.def?.[key]) || 0), 0),
     events, seen, shotDmg, placements: put, routeIssue: placer.routeIssue,
     get moving() {return moving;},
     get canDispatch() {return !!arranging() && !finished();},

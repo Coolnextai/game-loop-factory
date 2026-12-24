@@ -184,16 +184,19 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   if (out.waves?.phase && out.waves.phase !== out.phase) out.waves = null; // waves held only at their hour
   out.lamps = []; out.rooms = []; out.props = []; out.ghosts = []; // props: the things standing there (props.js); ghosts: volumes drawn, walked through
   // The day's places (wilds.js): what is there today, by the calendar where there is one.
-  const today = meta?.stats?.calendar ?? out.cycle;
+  const today = out.today = meta?.stats?.calendar ?? out.cycle;
   if (spec.wilds) {
     const bad = checkWilds(spec.wilds, spec.pieces, (out.line?.lanes || []).map((l) => l.id));
     if (bad.length) throw new Error(`野外去处：${bad.join('；')}`);
     out.wilds = { ...spec.wilds, sites: spec.wilds.sites.filter((s) => onDay(s, out.cycle, today)) };
   }
   const away = (p) => p.site != null && out.wilds && !out.wilds.sites.some((s) => s.id === p.site);
+  // One of a kind already lives at the camp: another of them is about today, itself and not that one (pets.home).
+  const again = (p) => p.pet && spec.pets?.home && (meta?.crew?.roster || []).some((r) => r.id === p.id && r.day !== today) ? { ...p, id: `${p.id}-${today}` } : p;
   const here = (p) => (!p.phase || p.phase === out.phase) && onDay(p, out.cycle, today) && !away(p) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));
   const flat = [];
-  for (const p of spec.pieces || []) {
+  for (const piece of spec.pieces || []) {
+    const p = again(piece);
     if (!here(p)) continue;
     if (isProp(p.kind)) {
       const k = propParts(p, out.groundAt);

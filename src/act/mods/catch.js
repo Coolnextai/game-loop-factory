@@ -70,6 +70,8 @@ export function createCatch({ level, hero, combat, world, react }) {
       }
       const t=rule(f);
       if(t){
+        const crowded=!attempt && partners?.full?.();
+        if(crowded){events.push({type:'cannot',id:f.id,text:crowded});return;}
         if(!attempt){attempt={f,elapsed:0,hits:0};return;}
         if(!meter().ok){
           attempt=null;
