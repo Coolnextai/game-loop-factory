@@ -1427,6 +1427,8 @@ body.watch-story[data-screen=tall]:has(.modebar) .z.notice {
   top:320px !important; left:12px !important; width:calc(100vw - 24px) !important; margin:0; padding:0; translate:none;
 }
 body.watch-story[data-screen=tall]:has(.modebar) .z.notice span { font-size:12px; padding:6px 10px; }
+/* A long line stays clear of the button column on the right. */
+body.watch-story[data-screen=tall]:has(.modebar[data-mode=body]) .z.notice { left:8px !important; right:98px !important; width:auto !important; max-width:none !important; transform:none !important; }
 body.watch-story[data-screen=desk] .z.notice:not(.alert) {top:17% !important;}
 body.watch-story[data-screen=desk] .z.notice.alert {top:11% !important;}
 body.watch-story[data-screen=desk] .z.notice.alert span {max-width:39vw; font-size:15px; padding:6px 12px;}
@@ -2043,7 +2045,7 @@ body[data-command] :is(.war-strip,.war-aim,.z,.views,.minimap,.modebar,.touch-bt
 .unit-card[data-role=battery] .crest {clip-path:polygon(9% 95%,9% 70%,23% 70%,43% 39%,5% 58%,5% 38%,44% 23%,50% 0,57% 23%,96% 38%,96% 58%,57% 39%,78% 70%,91% 70%,91% 95%,70% 95%,50% 60%,30% 95%)}
 .unit-card[data-role=archer] .crest {clip-path:polygon(0 20%,36% 20%,50% 0,64% 20%,100% 20%,82% 53%,88% 30%,55% 30%,55% 100%,45% 100%,45% 30%,12% 30%,18% 53%)}
 @media(max-width:830px),(pointer:coarse){
-  body.watch-story .z.status .chips [data-chip=waves-next]:not(.alert){display:none}
+  body.watch-story .z.status .chips [data-chip=waves-next]:not(.alert,.warn){display:none}
   body.watch-story .war-strip:not([hidden]) {max-width:96vw}
   body.watch-story .war-strip .unit-read {max-width:86vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body.watch-story .war-strip button {padding:7px 6px}

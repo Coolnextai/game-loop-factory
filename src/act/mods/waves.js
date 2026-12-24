@@ -241,14 +241,20 @@ export function createWaves({ level, hero, combat, world }) {
       if(clock){
         const distance=Math.ceil(clock.metres());
         const row={id:'waves',text:'第 '+clock.day+' 天 · '+clock.text(),tone:clock.spectating?'warn':undefined};
-        const hint=clock.ruined?'营火已毁 · 带琥珀晶回营重建':clock.peaceful?'今夜安全 · 可外出采集':
+        const late=clock.daylight() && hour()==='dusk',far=distance>clock.radius;
+        const mend=clock.ruined && level.line?.guard?.upkeep,need=mend?.rebuild?.n;
+        const held=need?Math.min(need,world.bag.count(mend.item)):0;
+        const hint=clock.ruined?!need?'营火已毁 · 带琥珀晶回营重建':'营火已毁 · 琥珀晶 '+held+'/'+need+(held<need?' · 矿脉在营地外围':' · 回营火重建'):clock.peaceful?'今夜安全 · 可外出采集':
           clock.spectating?(wiped?'来敌已退 · 等待天亮':'营地守军 · 第 '+(i+1)+'/'+of+' 波'):
-          clock.daylight()?distance>clock.radius?'营火 '+distance+' 米 · 入夜前回到 '+clock.radius+' 米内':
-          hour()==='dusk'?'日落将至 · 留在营地':'俯视点空地布防 · 床可跳过白天':
+          clock.daylight()?late?far?'日落将至 · 营火 '+distance+' 米，快回营':'日落将至 · 留在营地':
+          far?'营火 '+distance+' 米 · 入夜前回到 '+clock.radius+' 米内':
+          clock.day>1 && chapter?.brief?'今晚 · '+chapter.brief:'俯视点空地布防 · 床可跳过白天':
           wiped?'来敌已退 · 拾取战利品':next?'下一波 '+Math.ceil(clock.gap-gap)+' 秒 · 整备':
           '守营 · 第 '+(i+1)+'/'+of+' 波';
         const b=bossUp();
-        return [row,{id:'waves-next',text:hint},...(b?[{id:'waves-boss',boss:{name:b.name,hp:b.hp,max:b.hpMax},text:b.name}]:[])];
+        // Small screens hide this line unless missing it would cost the player the night.
+        const urgent=clock.ruined || late && !clock.peaceful;
+        return [row,{id:'waves-next',text:hint,...(urgent?{tone:'warn'}:{})},...(b?[{id:'waves-boss',boss:{name:b.name,hp:b.hp,max:b.hpMax},text:b.name}]:[])];
       }
       if (away) return [{ id: 'waves', text: '镇上整备 · 返程已付' }];
       if (w.watch?.regroup && (done || this.intermission)) {

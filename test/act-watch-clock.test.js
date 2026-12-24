@@ -303,3 +303,27 @@ test('正面弩箭被真盾挡住，同行从侧翼打到盾兵，盾仍完好',
   assert.ok(!events.some(e=>e.type==='shieldBreak' && e.to===f.id));
   assert.ok(f.hp<f.hpMax);
 },withHunter()));
+
+test('状态栏说清今晚来谁、战败缺几块晶石，临近日落和待重建在手机上也看得到',()=>start((s,w,l)=>{
+  const line=()=>w.chips().find(c=>c.id==='waves-next');
+  assert.equal(line().text,'俯视点空地布防 · 床可跳过白天');assert.equal(line().tone,undefined);
+  const {stats}=s.world.state;
+  s.ch.teleport(point(s,0,40));run(s,.05);
+  assert.match(line().text,/入夜前回到/);assert.equal(line().tone,undefined);
+  w.step(430);
+  assert.match(line().text,/^日落将至 · 营火 \d+ 米，快回营$/);assert.equal(line().tone,'warn');
+  s.ch.teleport(point(s,5,3));run(s,.05);
+  assert.equal(line().text,'日落将至 · 留在营地');assert.equal(line().tone,'warn');
+  stats.ruined=1;
+  assert.equal(line().text,'营火已毁 · 琥珀晶 0/2 · 矿脉在营地外围');assert.equal(line().tone,'warn');
+  s.world.bag.give(spec.line.guard.upkeep.item,3);
+  assert.equal(line().text,'营火已毁 · 琥珀晶 2/2 · 回营火重建');
+}));
+
+test('守过一夜后，白天的提示换成下一夜的来敌',()=>{
+  start((s,w)=>{
+    const text=w.chips().find(c=>c.id==='waves-next').text;
+    assert.equal(text,'今晚 · '+spec.waves.watch.chapters[1].brief);
+  },{...startMeta(spec),stats:{cycle:1,calendar:1}});
+  for(const c of spec.waves.watch.chapters)assert.ok(c.end && c.brief,c.name);
+});

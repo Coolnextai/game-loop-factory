@@ -1193,6 +1193,7 @@ function frame(now) {
         const m=campMorning(world.meta(),spec,{lost,peaceful,forts:line.fortRows(),garrison:line.garrison()});
         const message=lost?'营火已毁 · 明晚休战 · 用琥珀晶重建':
           peaceful?'新的一天 · 休战结束':'守到天明 · 战利品已入包';
+        const story=!lost && !peaceful && level.waves.watch.chapters?.[level.cycle]?.end;
         hud.dismiss();hud.notify(message,'phase');
         // Commit before switching scenes. No rollback to the old dawn on defeat.
         const stored=saver.advance(m);
@@ -1201,7 +1202,7 @@ function frame(now) {
             const ready=await startWatch(m,routesFor(m.stats.cycle),true,level.terrains);
             const previous={cb,phys};
             overview=false;bindWatch(ready);releaseWatch(previous);
-            hud.notify(message+(stored?'':' · 本次未写入存档'),'toast');
+            hud.notify((story||message)+(stored?'':' · 本次未写入存档'),story?'banner':'toast');
           }catch(err){
             console.warn('切换清晨失败',err);
             if(stored)location.reload();
