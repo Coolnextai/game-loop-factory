@@ -1,0 +1,89 @@
+// The camp as a place to build: squares of three metres. What works stands in a
+// square, what keeps out stands on the lines between them, so a camp is laid out
+// in rows whatever order it was bought in. From the outside in: things to slow a
+// raid, the wall with its gate, the yard, the fire. The camp grows a little by
+// itself, far less than a walk outside brings home.
+import {workshop} from './twilight-industry.mjs';
+
+const part=(shape,at,size,color,turn,role)=>({shape,at,size,color,...(turn?{turn}:{}),...(role?{role}:{})});
+const block=(x,y,z,w,h,d,c,roll=0,role)=>part('box',[x,y,z],[w,h,d],c,roll?[0,0,roll]:null,role);
+const log=(x,y,z,w,h,c)=>part('cyl',[x,y,z],[w,h],c);
+const tip=(x,y,z,w,h,c)=>part('cone',[x,y,z],[w,h],c);
+const bark='#6b3d36', wood='#a0623c', pale='#c88850', rope='#e8bb6c', iron='#3d4a5c', slate='#5a7080', rim='#92b4bf', brass='#ffc05f';
+export const CELL=3, FRAME=12;
+
+function palisade() {
+  const p=[];
+  for(let i=0;i<7;i++){
+    const x=(i-3)*.43, h=1.82+[.1,-.07,.13,-.02,.09,-.11,.05][i];
+    p.push(log(x,h/2-.45,0,.42,h+.9,i%2?wood:'#8d5138'),tip(x,h+.19,0,.42,.38,pale));
+  }
+  for(const y of [.55,1.38])p.push(block(0,y,-.24,3,.17,.11,bark),block(0,y,.24,3,.17,.11,bark));
+  for(const x of [-1.5,1.5])p.push(log(x,.72,0,.5,3.34,bark),tip(x,2.57,0,.52,.36,rope));
+  return p;
+}
+function rampart() {
+  const p=[block(0,.18,0,3,1.72,.62,slate),block(0,1.33,0,3,.58,.54,iron)];
+  for(let i=0;i<4;i++)p.push(block((i-1.5)*.75,1.86,0,.42,.5,.56,i%2?slate:'#6b8391'));
+  for(let i=0;i<5;i++)p.push(block((i-2)*.6,.42+(i%2)*.44,.3,.42,.3,.08,rim),block((i-2)*.6,.42+(i%2)*.44,-.3,.42,.3,.08,rim));
+  for(const x of [-1.5,1.5])p.push(block(x,.82,0,.6,3.4,.78,iron),block(x,2.6,0,.72,.18,.88,brass));
+  return p;
+}
+// The leaf is lifted, so it needs no room to swing on either side.
+function gate(strong) {
+  const post=strong?iron:bark, leaf=strong?slate:wood, band=strong?brass:rope, p=[];
+  for(const x of [-1.38,1.38])p.push(block(x,1.1,0,.42,4.1,.62,post),block(x,3.22,0,.56,.2,.76,band));
+  p.push(block(0,2.92,0,3.1,.34,.5,post),block(0,3.2,0,.92,.42,.16,band),block(0,2.5,0,2.4,.09,.34,band));
+  for(let i=0;i<5;i++)p.push(block((i-2)*.46,1.07,0,.4,2.2,.2,i%2?leaf:strong?'#6b8391':'#8d5138',0,'lift'));
+  for(const y of [.42,1.72])p.push(block(0,y,0,2.36,.17,.3,band,0,'lift'));
+  return p;
+}
+
+export function camp(s) {
+  const line=s.line, plan=line.camp;
+  Object.assign(plan,{cell:CELL,frame:FRAME});
+  // The loose rampart is what the wall is for now. Old camps keep theirs.
+  line.builds.find(b=>b.id==='stonewall').retired=true;
+  const edge={edge:true,span:[CELL,.5],blocks:.4};
+  line.builds.unshift(
+    {id:'palisade',name:'木墙',about:'立在格子边上，点两下拉一道。敌人要绕路或啃开，自家的箭能越过',cost:5,hp:60,solid:2,...edge,way:'around',parts:palisade(),
+      upgrades:[{name:'石墙',cost:9,hp:140,about:'耐久 140',parts:rampart()}]},
+    {id:'gate',name:'营门',about:'自己人走近就开，敌人得啃开。可以直接装在墙上',cost:12,hp:75,solid:2.4,...edge,gate:true,blocks:1.2,way:'chew',parts:gate(false),
+      upgrades:[{name:'铁门',cost:18,hp:170,about:'耐久 170',parts:gate(true)}]});
+
+  const bench=id=>plan.builds.find(b=>b.id===id);
+  // It ripens on its own. No coin turns straight into berries or ore any more.
+  Object.assign(bench('garden'),{about:'自己长星莓，长得慢，存满就停。派草灵来照看会快些。',recipes:[],
+    grows:{item:'berry',every:110,cap:3,element:'风'}});
+  Object.assign(bench('garden').upgrades[0],{about:'长得更快，能多存两颗，耐久提高到 185',done:'扩建完成 · 长得更快',grows:{every:80,cap:5}});
+  Object.assign(bench('mill'),{about:'慢慢筛出琥珀晶，存满就停，派岩兽来干活会快些。也锻造弯刀、软甲和坠饰。',
+    recipes:bench('mill').recipes.filter(r=>r.make[0]!=='amber'),grows:{item:'amber',every:150,cap:3,element:'岩'}});
+  Object.assign(bench('mill').upgrades[0],{about:'筛得更快，能多存两块，锻造多产一份，耐久提高到 185',done:'扩建完成 · 筛得更快',grows:{every:110,cap:5}});
+
+  const den=workshop('den','兽栏','#c78a3a',18,'多出床位，才能多收伙伴，夜里也能多派一只巡逻。',[],({box,bud,spike,pot})=>{
+    box('#8d5138',0,.72,-.42,1.9,.72,.12);
+    for(const x of [-.92,.92])box('#8d5138',x,.62,.1,.11,.52,1.1);
+    for(let i=-3;i<=3;i++)box(i%2?'#c78a3a':linen,i*.34,1.98,-.36,.34,.11,1,0,16);
+    for(const [x,z] of [[-.46,.12],[.5,.18]]){pot('#d9a550',x,.46,z,.82,.2);bud('#f3d387',x,.56,z,.62);}
+    pot('#5c3a37',0,.5,.74,.5,.26);bud('#ff4959',-.06,.66,.74,.17);bud('#ff6f59',.1,.64,.7,.15);
+    spike(brass,0,2.4,-.66,.3,.42,0);
+  });
+  Object.assign(den,{beds:3,patrol:1,element:null,upgrades:[
+    {name:'大兽栏',cost:22,hp:185,beds:6,patrol:2,about:'床位 +6，巡逻 +2，耐久 185',done:'扩建完成 · 床位多了',parts:den.upgrades[0].parts},
+    {name:'兽营',cost:38,hp:240,beds:8,patrol:3,about:'床位 +8，巡逻 +3，耐久 240',done:'扩建完成 · 住得下一整营',parts:den.upgrades[0].parts}]});
+  delete den.support;
+  plan.builds.push(den);
+  // Loose crates and stones start in a square of their own, off the lines.
+  const loose={well:[7.5,7.5],lamp:[-7.5,7.5],cut:[4.5,14.2],quarry:[14,-4.5],hunter:[14.2,7.5],store:[-14.4,-1.5]};
+  for(const c of s.field.cargo)if(loose[c.id])c.at=loose[c.id];
+  // No trunk stands in the outer line.
+  for(const [id,x,z] of [['area-0-2',-6.4,-15.6],['area-0-5',-15.2,-7.4]]){
+    const tree=s.pieces.find(p=>p.id===id);
+    if(tree)Object.assign(tree,{at:[x,tree.at[1],z]});
+  }
+  // Raiders make for the gate. Axes go for whatever stands nearest.
+  s.waves.watch.chapters[0].brief='先守北关，再守西峡，最后两路齐攻 · 拉道木墙留个门，塔放墙后';
+  s.waves.watch.chapters[1].brief='断桥与林哨 · 墙外铺陷阱，弩塔守门，伏击破门斧手';
+  return s;
+}
+const linen='#fff1be';

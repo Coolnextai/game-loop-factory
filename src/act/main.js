@@ -694,9 +694,10 @@ function showMode() {
       w.line='点地面施放 · 以主角为中心';
     } else if(move) {
       extras.length=0;
-      if(move.t.def.span)extras.push({name:'↻ 45°',press:()=>orderFort('turn')});
-      extras.push({name:move.freshBuild?'取消建造':move.t.unit?'取消派驻':'取消搬移',press:()=>orderFort('cancel')});
-      w.line=move.freshBuild?'点空地建造 · '+move.t.def.name+' '+move.t.def.cost+' 金':move.t.unit?'点空地派驻'+move.t.def.name:'点空位放下 · 等级保留';
+      if(move.t.def.span && !move.t.def.edge)extras.push({name:'↻ '+(level.line.camp?.cell?90:45)+'°',press:()=>orderFort('turn')});
+      if(move.row && (move.from || move.done?.length))extras.push({name:move.done?.length?'撤回这道':'重选起点',press:()=>orderFort('back')});
+      extras.push({name:move.done?.length?'完成':move.freshBuild?'取消建造':move.t.unit?'取消派驻':'取消搬移',press:()=>orderFort('cancel')});
+      w.line=move.row?line.pointHint()+' · 每段 '+move.t.def.cost+' 金':move.freshBuild?'点空地建造 · '+move.t.def.name+' '+move.t.def.cost+' 金':move.t.unit?'点空地派驻'+move.t.def.name:'点空位放下 · 等级保留';
     } else if(line.threats.length && !finished) {
       extras.push({name:focusingFire?'取消指定':line.marked?'取消集火':'指定集火',press:()=>{
         if(line.marked)orderFort('focus');

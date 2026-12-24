@@ -35,7 +35,7 @@ function trace(plan, row, project, ground, decorated) {
     }
   }
   const dot = xy(x, z);
-  if (dot && row.span) {
+  if (dot && row.span && !row.edge) {
     const c=Math.cos(plan.yaw),s=Math.sin(plan.yaw);
     const corner=(u,v)=>xy(x+c*u+s*v,z-s*u+c*v);
     const w=row.span[0]/2,d=row.span[1]/2;
@@ -52,6 +52,7 @@ function trace(plan, row, project, ground, decorated) {
 }
 
 function coverage(plan, row) {
+  if (row.edge) return '立在格子边上 · 自己找方向';
   if (row.span) return row.span.join(" × ")+" 米 · 朝"+["北","西北","西","西南","南","东南","东","东北"][(Math.round(plan.yaw*4/Math.PI)+8)%8];
   if (!row.r) return '占地直径 ' + row.foot * 2 + ' 米 · 须留通路';
   const dist = (row.prev && row.prev !== row.r ? row.prev + ' → ' : '') + row.r + ' 米';
@@ -64,7 +65,7 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground, dec
   let plan, overlay, selected, width, height, fromAbove, project;
   const inlineGap = p => !p.item && p.reason.startsWith('差 ');
   function payButton(r, p) {
-    const label = [p.item && p.item + ' ×' + p.n, p.cost && p.cost + ' 金'].filter(Boolean).join(' ＋ ') || '驻守';
+    const label = (p.each ? '每段 ' : '') + [p.item && p.item + ' ×' + p.n, p.cost && p.cost + ' 金'].filter(Boolean).join(' ＋ ') || '驻守';
     const key = coarse || p.i > 8 ? '' : `<kbd>${p.i + 1}</kbd>`;
     return `<button data-i="${p.i}" ${p.reason ? 'disabled' : ''} aria-label="${esc(r.name + ' ' + label + (p.reason ? '，' + p.reason : ''))}">
       ${key}<div>${esc(label)}${inlineGap(p) ? '<small>' + esc(p.reason) + '</small>' : ''}</div></button>`;
@@ -76,7 +77,7 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground, dec
       <button data-peek="${i}" aria-label="预览${esc(r.name)}">
         ${icon(r.mark)}<div><strong>${esc(r.name)}</strong><small>${esc(r.effect)}</small></div>
       </button>
-      ${r.span && plan.ground ? '<button data-order="turn" aria-label="旋转方向">↻ 45°</button>' : ''}
+      ${r.span && !r.edge && plan.ground ? '<button data-order="turn" aria-label="旋转方向">↻ ' + plan.turn + '°</button>' : ''}
       <div class="fort-pay">${payment}</div>
       ${why ? '<div class="fort-short">' + esc(why) + '</div>' : ''}
     </div>`;
@@ -101,7 +102,7 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground, dec
       <section>${!plan.confirm && plan.rows.length ? order.map(i=>card(plan.rows[i],i)).join('') : '<p>' + esc(plan.current.effect) + '</p>'}</section>
       ${refund ? `<footer>
         ${!plan.confirm && plan.arrange && fromAbove ? '<button data-order="move">搬移</button>' : ''}
-        ${!plan.confirm && plan.arrange && plan.current.span ? '<button data-order="turn">↻ 45°</button>' : ''}
+        ${!plan.confirm && plan.arrange && plan.current.span ? '<button data-order="turn">↻ ' + plan.turn + '°</button>' : ''}
         ${plan.confirm ? '' : '<small>退 ' + refund.back + ' 金</small>'}
         <button data-i="${refund.i}">${icon('sell')}${plan.confirm ? '确认拆除 · 退 ' + refund.back + ' 金' : '拆除'}</button>
         ${plan.confirm ? '<button data-skip>保留</button>' : ''}

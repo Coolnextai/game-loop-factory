@@ -43,7 +43,8 @@ export function estateMenu({current,preview,place,notify}) {
       preview(canvas,site.id,{icon:true,parts:(built?.def||site).parts});
       node(btn,'b',site.name);
       const note=row.armed && camp.canBuild ? bag.count(row.armed)?' · 已备':' · 缺货' : '';
-      node(btn,'small',built?(built.lv+1)+' 级'+note:site.cost+' 金');
+      const held=built && camp.held?.(site.id);
+      node(btn,'small',built?(built.lv+1)+' 级'+note+(held?' · '+held.n+'/'+held.cap:''):site.cost+' 金');
     }
     const row=node(left,'div',null,'row');
     node(row,'h3',b.name);
@@ -53,9 +54,21 @@ export function estateMenu({current,preview,place,notify}) {
         dlg.close();place(b.id);
       },why);
     }else if(next){
-      button(row,camp.canBuild?'扩建 · '+next.cost+' 金':'明日可扩建',()=>finish(camp.upgrade(b.id),'扩建完成，每班多产一份'),!camp.canBuild?'明日可建':next.cost>stock.gold?'金币不足':null);
+      button(row,camp.canBuild?'扩建 · '+next.cost+' 金':'明日可扩建',()=>finish(camp.upgrade(b.id),next.done || '扩建完成，每班多产一份'),!camp.canBuild?'明日可建':next.cost>stock.gold?'金币不足':null);
     }else node(row,'b','已扩建');
-    const about=node(left,'p',b.about+(t?' 耐久 '+Math.ceil(t.hp)+'/'+t.hpMax+(next?'，扩建每班多产一份。':''):' 每种限建一座。'));
+    const about=node(left,'p',b.about+(t?' 耐久 '+Math.ceil(t.hp)+'/'+t.hpMax+(next?'。'+(next.about || '扩建每班多产一份')+'。':''):' 每种限建一座。'));
+    const g=t?.def.grows || b.grows, held=camp.held?.(b.id);
+    if(g){
+      const goods=node(left,'div',null,'row goods'), product=node(goods,'div');
+      node(product,'b',bag.def(g.item).name+(held?'　存了 '+held.n+'/'+held.cap:''));
+      node(product,'small','每 '+g.every+' 秒 1 份，最多存 '+g.cap+' 份，走近自动收');
+      node(product,'small',!held?'派伙伴来干活会更快':held.hand?held.hand.name+' 在干活 · 快 '+Math.round((held.pace-1)*100)+'%':'没人干活 · 到伙伴页派一只');
+    }
+    if(b.beds){
+      const d=t?.def || b, goods=node(left,'div',null,'row goods'), product=node(goods,'div');
+      node(product,'b','床位 +'+d.beds+'　巡逻 +'+d.patrol);
+      node(product,'small','床位多才能多收伙伴。巡逻的夜里会迎击。');
+    }
     for(const [i,r] of b.recipes.entries()){
       const q=camp.quote(b.id,i), out=q.out || r.make;
       const goods=node(left,'div',null,'row goods');

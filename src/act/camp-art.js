@@ -11,11 +11,13 @@ import { createThing, geometryOf } from './made.js';
 // bow tips must turn with the stock. Flames keep their individual joints.
 export function watchTower(parts, shared = null, fort = null) {
   const result=createThing(parts.filter(p=>p.role==='flame'));
-  for(const aim of [false,true]) {
-    const group=parts.filter(p=>p.role!=='flame' && (p.role==='aim')===aim);
+  // What is lifted (a gate's leaf) moves as one piece too.
+  for(const role of [undefined,'aim','lift']) {
+    const aim=role==='aim';
+    const group=parts.filter(p=>p.role!=='flame' && (role ? p.role===role : p.role!=='aim' && p.role!=='lift'));
     if(!group.length) continue;
     const c=craft(), {part,finish}=c;
-    if(fort && !aim)revetment(c,fort);
+    if(fort && !role)revetment(c,fort);
     for(const p of group){
       const g=geometryOf(p);
       if(p.off)g.translate(...p.off);
@@ -27,6 +29,7 @@ export function watchTower(parts, shared = null, fort = null) {
     result.mats.push(mat);
     result.root.add(piece);
     if(aim)result.aims.push(piece);
+    if(role==='lift')(result.lifts ??= []).push(piece);
   }
   return result;
 }

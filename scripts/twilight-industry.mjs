@@ -1,7 +1,7 @@
 // Authored as ordinary placeable parts so the working town, the building
 // preview, an undecorated watch and every drawing use the same footprint.
 const timber='#814331',bark='#502e30',brass='#ffc05f',linen='#fff1be',slate='#45566b';
-function workshop(id,name,color,cost,about,recipes,fill) {
+export function workshop(id,name,color,cost,about,recipes,fill) {
   const parts=[];
   const part=(shape,color,at,size,roll=0,tilt=0)=>parts.push({shape,color,at,size,turn:[tilt,0,roll]});
   const box=(c,x,y,z,w,h,d,roll,tilt)=>part('box',c,[x,y,z],[w,h,d],roll,tilt);

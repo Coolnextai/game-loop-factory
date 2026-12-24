@@ -376,6 +376,70 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
     propPose.updateMatrix();
     group.setMatrixAt(group.count++,propPose.matrix);
   }
+  // A wall is many of one piece: one batch for each look, however long it runs.
+  const walls=new Map(), tint=new THREE.Color(), hurtAt=new Map();
+  function rampart(s) {
+    let bin=walls.get(s.parts);
+    if(!bin)walls.set(s.parts,bin={geometry:watchTower(s.parts,finish).root.children[0].geometry,mesh:null,n:0,size:0});
+    if(bin.n>=bin.size){
+      const old=bin.mesh, size=bin.size=Math.max(48,bin.size*2);
+      const mesh=bin.mesh=new THREE.InstancedMesh(bin.geometry,finish,size);
+      mesh.frustumCulled=false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if(old){for(let i=0;i<bin.n;i++){old.getMatrixAt(i,propPose.matrix);mesh.setMatrixAt(i,propPose.matrix);old.getColorAt(i,tint);mesh.setColorAt(i,tint);}
+        scene.remove(old);old.dispose();}
+      scene.add(mesh);
+    }
+    propPose.position.fromArray(s.at);
+    // A wall about to give way leans.
+    propPose.rotation.set(s.wear>.5?(s.wear-.5)*.22:0,s.yaw || 0,0,'YXZ');
+    propPose.updateMatrix();
+    propPose.rotation.set(0,0,0,'XYZ');
+    bin.mesh.setMatrixAt(bin.n,propPose.matrix);
+    const w=s.wear;
+    tint.setRGB(s.hit?1.5:1-.3*w,s.hit?.75:1-.55*w,s.hit?.7:1-.6*w);
+    bin.mesh.setColorAt(bin.n++,tint);
+    if(s.hit && debris && clock-(hurtAt.get(s.id) ?? -9)>.4){hurtAt.set(s.id,clock);debris.burst(s.at,.8,'wood');}
+  }
+  // The squares to build on: drawn once over the ground, seen only from above.
+  let lattice=null;
+  function squares(s) {
+    if(!lattice){
+      const {cell:c,frame,reach}=s, n=Math.floor(reach/c), points=[], colors=[];
+      const height=(x,z)=>(ground(x,z) ?? s.at[1])+.09;
+      const line=(x0,z0,x1,z1,color,wide=.07)=>{
+        const k=Math.ceil(Math.hypot(x1-x0,z1-z0));
+        const w=wide/2/Math.hypot(x1-x0,z1-z0), sx=-(z1-z0)*w, sz=(x1-x0)*w;
+        for(let i=0;i<k;i++){
+          const q=[i/k,(i+1)/k].flatMap(t=>[-1,1].map(e=>{
+            const x=x0+(x1-x0)*t+sx*e,z=z0+(z1-z0)*t+sz*e;
+            return [x,height(x,z),z];
+          }));
+          for(const j of [0,1,2,2,1,3]){points.push(...q[j]);colors.push(...color);}
+        }
+      };
+      const [ox,,oz]=s.at, faint=[1,1,1,.34], strong=[1,.82,.36,.95];
+      for(let i=-n;i<=n;i++){
+        // (inside the round the camp may be built in)
+        const h=Math.floor(Math.sqrt(Math.max(0,reach*reach-i*i*c*c))/c)*c;
+        line(ox+i*c,oz-h,ox+i*c,oz+h,faint);line(ox-h,oz+i*c,ox+h,oz+i*c,faint);
+      }
+      if(frame)for(const k of [-1,1]){
+        line(ox-frame,oz+k*frame,ox+frame,oz+k*frame,strong,.17);line(ox+k*frame,oz-frame,ox+k*frame,oz+frame,strong,.17);
+      }
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+      g.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
+      const lines=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+      lines.renderOrder=3;
+      const mark=new THREE.Mesh(new THREE.RingGeometry(.32,.62,24).rotateX(-Math.PI/2),
+        new THREE.MeshBasicMaterial({color:'#7eefaf',transparent:true,opacity:.95,depthTest:false,depthWrite:false}));
+      mark.renderOrder=16;
+      lattice={lines,mark};scene.add(lines,mark);
+    }
+    lattice.lines.visible=true;
+    if(s.mark){lattice.mark.visible=true;lattice.mark.position.set(s.mark[0],s.mark[1]+.12,s.mark[2]);}
+  }
   function update(feet, eye = null, dt = 0, fromAbove = false, camera = null, reduced = false, defending = false, accents = true) {
     clock += dt;
     for(const bin of piles.values()){
@@ -383,6 +447,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       for(const group of bin.groups) group.count=0;
     }
     if(camera)focus.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(const bin of walls.values())bin.n=0;
+    if(lattice)lattice.lines.visible=lattice.mark.visible=false;
     const packs=trails && styled();
     const seen = new Set();
     sources.length = 0;
@@ -390,6 +456,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
     for (const m of list) {
       for (const s of m.shapes()) {
         const id = `${m.id}:${s.id}`; seen.add(id);
+        if(s.type==='rampart'){rampart(s);continue;}
+        if(s.type==='lattice'){if(fromAbove)squares(s);continue;}
         const old = meshes.get(id);
         if (trails?.frontier && (s.type==='person' || s.type==='pickup' || s.type==='chest' || s.type==='beacon')) {
           // Keep small props on the atlas. Defer their mesh and animation
@@ -594,6 +662,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
               a.position.set(c*p.x+d*z,p.y,c*z-d*p.x);
             }
           }
+          if(u.thing.lifts)for(const leaf of u.thing.lifts)leaf.position.y=1.78*(s.open || 0)*(2-(s.open || 0));
           u.winch?.(s.load,styled());
           if(u.fort && debris){
             if(s.hp<u.health && s.hit)debris.burst(s.at,s.ranged ? 1.2 : .65,'wood');
@@ -685,6 +754,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
     for(const bin of piles.values()) for(const group of bin.groups){
       group.visible=group.count>0;
       if(group.visible) group.instanceMatrix.needsUpdate=true;
+    }
+    for(const {mesh,n} of walls.values())if(mesh){
+      mesh.count=n;mesh.visible=n>0;
+      if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;}
     }
     for (const [id, g] of meshes) if (!seen.has(id)) {
       if (g.userData.fort) { releaseFort(id, g); continue; }

@@ -639,7 +639,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const o = chest(a); const t = chest(b);
     const d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]]; const l = Math.hypot(...d);
     if (l < 1e-3) return true;
-    const hit = phys.ray(o, [d[0] / l, d[1] / l, d[2] / l], l, a.ch.collider);
+    const hit = phys.ray(o, [d[0] / l, d[1] / l, d[2] / l], l, a.ch.collider, phys.notBody); // (a shut gate stops ours too)
     return !hit || hit.dist > l - b.ch.T.radius - 0.05;
   }
   /** Ground to step onto `ahead` m past the body's rim along yaw (no drop of more than 0.6 m)? */
@@ -1050,7 +1050,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       const d = ray.dir; const l = Math.hypot(...d) || 1; const dir = [d[0] / l, d[1] / l, d[2] / l];
       // A shoulder camera can sit several metres behind the muzzle.
       const reach = W.aim.range + (W.aim.lock ? Math.max(0,(ch.feet[0]-ray.from[0])*dir[0]+(ch.feet[2]-ray.from[2])*dir[2]) : 0);
-      const hit = phys.ray(ray.from, dir, reach, ch.collider);
+      const hit = phys.ray(ray.from, dir, reach, ch.collider, phys.overWalls);
       let dist = hit ? hit.dist : reach; let on = null;
       // the nearest foe the line passes through, short of the wall (the level's ray does not see the bodies)
       for (const g of foes) {
@@ -1477,7 +1477,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // Pushing a long bow through a wall must never bypass its collision.
     if (pivot) {
       const d=origin.map((x,i)=>x-pivot[i]), len=Math.hypot(...d);
-      const wall=len>.001 && phys.ray(pivot,d.map(x=>x/len),len,from.ch?.collider);
+      const wall=len>.001 && shotRay(from)(pivot,d.map(x=>x/len),len,from.ch?.collider);
       if (wall) { ar.pos=wall.point; ar.stuck=0; }
     }
     arrows.push(ar);
@@ -1520,13 +1520,15 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   }
 
   const dropThrown = (ar, at) => { if (!ar.dropped) { ar.dropped = true; emit('thrownLanded', { ...ar.spec.thrown, at: [...at] }); } };
-  const shotRay = phys.ray.bind(phys);
+  // Ours fly over the camp's own walls. A raider's bolt hits them.
+  const allRay = phys.ray.bind(phys), ownRay = (p, d, len, but) => phys.ray(p, d, len, but, phys.overWalls);
+  const shotRay = (from) => from.side === 'foe' || !phys.overWalls ? allRay : ownRay;
   function stepArrows(heroDt, foeDt = heroDt) {
     for (const ar of arrows) {
       const dt = ar.from.side === 'foe' ? foeDt : heroDt;
       ar.t += dt;
       if (ar.stuck >= 0) { ar.stuck += dt; continue; }
-      advance(ar,dt,shotRay,obstacles,fighters,validTarget,arrowLands);
+      advance(ar,dt,shotRay(ar.from),obstacles,fighters,validTarget,arrowLands);
       if (ar.stuck >= 0) {
         if (ar.spec.thrown) dropThrown(ar,ar.pos);
         emit('arrowStuck',{ projectile:ar.id, by:ar.from.id, at:ar.pos });

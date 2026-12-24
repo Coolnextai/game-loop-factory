@@ -335,6 +335,8 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       // A workshop can still be ordered as the primary target and can
       // intercept a bolt, but don't spend a whole wave sniping a farm.
       if(gun && b.def.recipes && d>6)continue;
+      // Bowmen look past a plain wall. It takes their bolts all the same.
+      if(gun && !heavy && b.def.edge && d>3)continue;
       if(d>(gun?gun.range+1:f.squadRole==='breach'?8:5.5))continue;
       if(!gun && (f.def.flies || f.squadRole==='flank' || f.def.boss) && d>1)continue;
       // A trained crew follows a nearby gun's ranging shot. Neither gun
@@ -342,7 +344,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       const ranging=heavy && gun.concentrate && b.def.shoots && dist(p,b.at)<=gun.range &&
         u.group.some(g=>g!==f && g.squadRole==='battery' && up(g) &&
           members.get(g)?.target===b && dist(p,g.ch.feet)<12);
-      const cost=d-(b===joint?3:0)-(ranging?gun.concentrate:0)-(b.def.span && !gun?2:0)-(gun && b.def.shoots?3:0)-(u.target===b?1.5:0);
+      const cost=d-(b===joint?3:0)-(ranging?gun.concentrate:0)-(b.def.span && !gun?2:0)-(b.def.gate && !gun?4:0)-(gun && b.def.shoots?3:0)-(u.target===b?1.5:0);
       if(cost<best){best=cost;t=b;}
     }
     if(gun) {

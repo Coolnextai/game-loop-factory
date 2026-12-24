@@ -16,6 +16,12 @@ export function createPhysics(R, level) {
   // Casting on the ground must not move the cursor when a carried stone
   // or a tower crosses the ray. Combat, building picks and movement still
   // collide with those same bodies.
+  // The camp's own people: its gates open to them, a raider's body is stopped.
+  // A gate is not there at all for what a friend's body asks of the world.
+  const friends = new Set();
+  let gates = 0;
+  const notGate = (c) => notBody(c) && !info.get(c.handle)?.gate;
+  const reachOf = (accept, exclude) => accept || (gates && exclude && friends.has(exclude.handle) ? notGate : notBody);
   const groundAim = (c) => {
     if(!notBody(c))return false;
     const tag=info.get(c.handle)?.tag;
@@ -67,6 +73,12 @@ export function createPhysics(R, level) {
     addBody(collider) { bodies.add(collider.handle); info.set(collider.handle, { tag: 'body' }); },
     /** Not a character's body (a filter for one that passes through the others: a flier over the walkers, SG.1). */
     notBody,
+    /** One of ours: walks through the gates of the camp (addBox: meta.gate). */
+    befriend(collider) { friends.add(collider.handle); },
+    /** What a body's own movement ignores (controller.js), or nothing. */
+    passer(collider) { return gates && friends.has(collider.handle) ? (c) => !info.get(c.handle)?.gate : undefined; },
+    /** For our shots and the eye behind them: they go over the camp's own walls. */
+    overWalls: (c) => notBody(c) && !info.get(c.handle)?.wall,
 
     /** Moves the movers to time t + dt and steps the world. */
     step(dt) {
@@ -83,8 +95,8 @@ export function createPhysics(R, level) {
 
     groundRay(origin, dir, max) { return this.ray(origin, dir, max, null, groundAim); },
     /** First hit along a ray (characters' bodies are looked through): { dist, point, normal, tag, id, mover, nohook } or null. */
-    ray(origin, dir, max, exclude = null, accept = notBody) {
-      const hit = world.castRayAndGetNormal(new R.Ray(v3(origin), v3(dir)), max, true, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, accept);
+    ray(origin, dir, max, exclude = null, accept = null) {
+      const hit = world.castRayAndGetNormal(new R.Ray(v3(origin), v3(dir)), max, true, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, reachOf(accept, exclude));
       if (!hit) return null;
       const d = hit.timeOfImpact;
       const meta = info.get(hit.collider.handle) || {};
@@ -97,7 +109,7 @@ export function createPhysics(R, level) {
 
     /** How far a ball of radius r can travel from origin along dir (unit) before touching something (solid: only what stays put, nav.js). */
     sweepBall(origin, dir, max, r, exclude = null, solid = false) {
-      return travel(sweep(origin, dir, max, r, exclude, solid ? stays : notBody), max);
+      return travel(sweep(origin, dir, max, r, exclude, solid ? stays : reachOf(null, exclude)), max);
     },
     // The shoulder camera can pass through a prop that fades between the
     // hero and lens. Keep the physical stop for sight and aiming. Only
@@ -115,7 +127,8 @@ export function createPhysics(R, level) {
       let blocked = false;
       world.intersectionsWithShape(
         { x: p[0], y: p[1] + height / 2 + 0.03, z: p[2] }, { x: 0, y: 0, z: 0, w: 1 }, new R.Cylinder(height / 2 - 0.02, radius - 0.02),
-        () => { blocked = true; return false; }, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, solid ? stays : undefined,
+        () => { blocked = true; return false; }, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined,
+        solid ? stays : gates && exclude && friends.has(exclude.handle) ? (c) => !info.get(c.handle)?.gate : undefined,
       );
       return blocked;
     },
@@ -149,6 +162,7 @@ export function createPhysics(R, level) {
     addBox(meta, at, half, yaw = 0) {
       const c = world.createCollider(R.ColliderDesc.cuboid(...half).setTranslation(at[0], at[1] + half[1], at[2]).setRotation(quatY(yaw)).setFriction(0));
       info.set(c.handle, meta);
+      if (meta.gate) gates++;
       return c;
     },
     /** Upright base. The swept arms and decorative overhang of a turret stay clear. */
@@ -159,6 +173,7 @@ export function createPhysics(R, level) {
       return c;
     },
     removeSolid(c) {
+      if (info.get(c.handle)?.gate) gates--;
       info.delete(c.handle);
       world.removeCollider(c, true);
     },
@@ -170,7 +185,7 @@ export function createPhysics(R, level) {
       const out = [];
       world.intersectionsWithShape(
         { x: at[0], y: at[1] + half[1], z: at[2] }, quatY(yaw), radius ? new R.Cylinder(half[1], radius) : new R.Cuboid(...half),
-        (c) => { const m = info.get(c.handle) || {}; out.push({ tag: m.tag || 'solid', id: m.id, body: bodies.has(c.handle) }); return true; },
+        (c) => { const m = info.get(c.handle) || {}; out.push({ tag: m.tag || 'solid', id: m.id, body: bodies.has(c.handle), wall: !!m.wall, gate: !!m.gate, friend: friends.has(c.handle) }); return true; },
         R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined,
       );
       return out;

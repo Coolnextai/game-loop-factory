@@ -182,7 +182,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {}, dor
     // Keep the solid cylinder, narrowing only the clearance for this sweep.
     if (tight) kcc.setOffset(T.skin * 0.5);
     try {
-      kcc.computeColliderMovement(collider, { x: d[0], y: d[1], z: d[2] }, filter, undefined, ch.overBodies && phys.notBody ? phys.notBody : undefined);
+      kcc.computeColliderMovement(collider, { x: d[0], y: d[1], z: d[2] }, filter, undefined, ch.overBodies && phys.notBody ? phys.notBody : phys.passer?.(collider));
     } finally {
       if (tight) kcc.setOffset(T.skin);
     }

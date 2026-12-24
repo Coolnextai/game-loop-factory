@@ -145,7 +145,7 @@ export function createOrders({cfg,groups,members,combat,guard,put,level,events})
     for(const b of targets()){
       const d=distance(at,b.at),rear=distance(b.at,guard.at);
       if(d>rule.radius || d+rear>home+7 || b.def.recipes || b.def.bed)continue;
-      const priority=d-(b.def.shoots?6:b.def.cover?4:b.def.nurse?3:0)-
+      const priority=d-(b.def.shoots?6:b.def.gate?6:b.def.edge?1:b.def.cover?4:b.def.nurse?3:0)-
         (team.breach===b?3:0)-2*(1-b.hp/b.hpMax);
       if(priority<score){score=priority;target=b;}
     }

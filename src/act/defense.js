@@ -36,7 +36,7 @@ export function coveredRoads(lanes, [gx, , gz], stop, [x, , z], r) {
 
 export function fortMark(d) {
   if (d.contract) return 'bow';
-  if(d.spikes)return 'wall';
+  if(d.spikes || d.edge)return 'wall';
   if (d.shoots) return d.shoots.pierce ? 'pierce' : 'bolt';
   return d.slows ? 'frost' : d.fire ? 'fire' : 'wall';
 }
@@ -44,6 +44,7 @@ function effect(d, prev) {
   const delta = (a, b) => a != null && a !== b ? a + ' → ' + b : b;
   const s = d.shoots, old = prev?.shoots;
   if (s) return `${delta(old?.dmg, s.dmg)} 点${s.pierce ? '穿甲' : '伤害'} · ${delta(old?.every, s.every)} 秒一发`;
+  if(d.edge)return `耐久 ${delta(prev?.hp, d.hp)} · ${d.gate ? '自己人能过，敌人得啃开' : '点两下拉一道，自家的箭能越过'}`;
   if(d.bed)return '靠近互动 · 睡到日落';
   if(d.nurse)return '每 '+d.nurse.every+' 秒治疗最虚弱的队员';
   if(d.spikes)return '踩中受伤 · 减速并中断冲锋';
@@ -59,13 +60,13 @@ const radius = d => d.spikes ? 0 : d.nurse?.r || d.shoots?.r || d.slows?.r || d.
 export function inspectPost({ site, actions, builds, units, placer, gold, bag, stock, lanes, guard, stop, incoming, posts, supplyPlace, tooFar, arrange }) {
   const t = site.thing, at = t?.at || site.place.at;
   const rows = [];
-  const plan = { at, rows, gold, incoming, arrange, yaw:t?.yaw ?? site.place?.yaw ?? 0, turned:site.turned, ground: !t, confirm: !!site.confirm,
+  const plan = { at, rows, gold, incoming, arrange: arrange && !t?.def.edge, turn: placer.cell ? 90 : 45, yaw:t?.yaw ?? site.place?.yaw ?? 0, turned:site.turned, ground: !t, confirm: !!site.confirm,
     title: t ? t.def.name : site.place.name,
     post: t && posts.find(p => p.id === t.spot)?.name,
     health: t ? `${t.lv + 1} 级 · 耐久 ${Math.ceil(t.hp)}/${t.hpMax}` : '' };
   const row = (d, prev, unit = false) => {
     const r = radius(d);
-    const result = { name: d.name, span:d.span, parts: d.parts, model: unit ? d.model : null, r, prev: prev && radius(prev), foot: footOf(d), mark: unit ? 'paw' : fortMark(d),
+    const result = { name: d.name, span:d.span, edge:!!d.edge, parts: d.parts, model: unit ? d.model : null, r, prev: prev && radius(prev), foot: footOf(d), mark: unit ? 'paw' : fortMark(d),
       effect: unit ? d.about : effect(d, prev), pay: [],
       roads: r ? coveredRoads(lanes, guard.at, stop, at, r) : [] };
     return result;
@@ -84,6 +85,7 @@ export function inspectPost({ site, actions, builds, units, placer, gold, bag, s
       const unit = i >= builds.length;
       const r = row(d, null, unit);
       const p = price(i, d.cost || 0, d.contract);
+      if (d.edge) { r.pay.push({ ...p, each: !d.gate }); rows.push(r); continue; } // (it is laid along lines, not in this square)
       const check = placer.can(unit ? stationDef(d) : d, site.place, { pay: false });
       if (!check.ok) p.reason = check.why[0];
       else if(!unit && tooFar?.(d,site.place))p.reason=tooFar(d,site.place);
@@ -98,6 +100,7 @@ export function inspectPost({ site, actions, builds, units, placer, gold, bag, s
     for (const [i, o] of actions.entries()) {
       if (o.do === 'remove') { plan.remove = { i, back: o.back }; continue; }
       const r = rows[o.way] ??= row(withChange(t.def, ways[o.way]), t.def);
+      if (o.row?.length > 1) r.effect += ' · 整道 ' + o.row.length + ' 段';
       const p = o.material ? price(i, 0, stock.item, stock.n) : price(i, o.cost);
       if (o.material && p.reason) plan.material.reason = p.reason;
       r.pay.push(p);

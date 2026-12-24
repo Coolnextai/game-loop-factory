@@ -6,6 +6,7 @@ import { host } from './twilight-host.mjs';
 import { industry } from './twilight-industry.mjs';
 import { frontier } from './twilight-frontier.mjs';
 import { wilds } from './twilight-wilds.mjs';
+import { camp } from './twilight-camp.mjs';
 const amber='#ffb843', bone='#fff0c6', seam='#392946', pine='#12695a', scale='#3b5661';
 const sides=[-1,1];
 const part=(shape,at,size,color,turn,role,off)=>({shape,at,size,color,
@@ -553,6 +554,7 @@ export function twilight(source) {
       nurse:{every:5,r:9,portion:.16},parts:beacon},
     {id:'bed',name:'行军床',about:'主角靠近休息，跳过白天，直接入夜',cost:8,hp:20,solid:.53,blocks:.6,span:[2,1.08],way:'around',bed:true,parts:bed});
   line.builds.splice(2,0,line.builds.pop());
+  camp(s);
   wilds(s);
   return s;
 }

@@ -1,4 +1,5 @@
 import {activeActor} from './react.js';
+import {edgeDistance} from './place.js';
 
 // The camp has no second purse, storage or building registry. Validate a whole
 // batch before trading with the bag. Shifts are earned in play, never by idling.
@@ -12,6 +13,7 @@ export function checkCamp(line,items) {
   if(!positive(p.shifts)||!positive(p.radius)||!line.free)bad.push('营建需要工班、范围和自由摆放');
   if(!Array.isArray(p.builds) || !p.builds.length)return [...bad,'没有工场图纸'];
   const ratio=n=>n>0 && n<=1 && Number.isFinite(n);
+  if(p.cell!=null && !(p.cell>=2 && p.cell<=6 && (p.frame==null || positive(p.frame))))bad.push('营地格子要 2 到 6 米');
   if(p.repair && (!known.has(p.repair.item)||!ratio(p.repair.fraction)||
     (p.repair.cooldown!=null && !positive(p.repair.cooldown))))bad.push('抢修需要材料、修复比例和有效间隔');
   for(const b of p.builds){
@@ -22,7 +24,9 @@ export function checkCamp(line,items) {
       (r.to!=='shot' && (!ratio(r.threshold) || (r.to!=='hero' && !ratio(r.fraction))))))bad.push(b.name+' 的支援对象、用料或范围有误');
     if(ids.has(b.id))bad.push('重名的工场 '+b.id);
     ids.add(b.id);
-    if(!Array.isArray(b.recipes) || !b.recipes.length || b.recipes.some(r=>!goods(r?.need)||!goods([r.make])||
+    const g=b.grows;
+    if(g && (!known.has(g.item) || !positive(g.every) || !positive(g.cap)))bad.push(b.name+' 的出产要写物品、间隔和存量');
+    if(!Array.isArray(b.recipes) || (!b.recipes.length && !g && !b.beds) || b.recipes.some(r=>!goods(r?.need)||!goods([r.make])||
       !Number.isSafeInteger(r.fee)||r.fee<0))bad.push(b.name+' 的原料、产品或费用有误');
   }
   if(!Array.isArray(p.market)||!p.market.length || p.market.some(day=>!Array.isArray(day)||!day.length||
@@ -31,13 +35,37 @@ export function checkCamp(line,items) {
   return bad;
 }
 
-export function createIndustry({plan,world,placed,resting,cleared,canBuild,buildable,locate,upgrade,now=()=>0}) {
+export function createIndustry({plan,world,placed,resting,cleared,canBuild,buildable,locate,upgrade,now=()=>0,worker=()=>null}) {
   const {bag,state}=world, day=state.stats.calendar ?? state.stats.cycle ?? 0;
   const kept=world.kept(), old=kept.industry;
   const ledger=old && typeof old==='object' && !Array.isArray(old) ? old : (kept.industry={});
   if(!Number.isSafeInteger(ledger.traded)||ledger.traded<0)ledger.traded=0;
   if(ledger.day!==day || !Array.isArray(ledger.done) || !Number.isSafeInteger(ledger.used) || ledger.used<0)
     Object.assign(ledger,{day,used:0,done:[]});
+  // What the camp grows by itself: little, slowly, and no more than it holds.
+  if(!ledger.stores || typeof ledger.stores!=='object' || Array.isArray(ledger.stores))ledger.stores={};
+  const store=id=>{
+    const s=ledger.stores[id];
+    return Number.isSafeInteger(s?.n) && s.n>=0 && s.t>=0 && s.t<1 ? s : (ledger.stores[id]={n:0,t:0});
+  };
+  // A pair of paws helps, the right element more.
+  const pace=(hand,g)=>hand ? 1+.4*hand.pace*(g.element && hand.element===g.element ? 2 : 1) : 1;
+  const reach=(p,t)=>t.def?.span ? edgeDistance(p,t.at,t.def.span,t.yaw) : Math.hypot(p[0]-t.at[0],p[2]-t.at[2]);
+  function grow(dt,hero,events){
+    for(const t of placed()){
+      const g=t.def?.grows;
+      if(!g)continue;
+      const s=store(t.base.id), hand=worker(t.base.id);
+      if(s.n<g.cap){
+        s.t+=dt*pace(hand,g)/g.every;
+        while(s.t>=1 && s.n<g.cap){s.t-=1;s.n++;}
+        if(s.n>=g.cap)s.t=0;
+      }
+      if(!s.n || !activeActor(hero) || reach(hero.ch.feet,t)>1.4 || !bag.give(g.item,s.n,{by:t.base.id}))continue;
+      events.push({type:'harvest',id:t.id,item:g.item,n:s.n,at:[...t.at],text:t.def.name+'　'+bag.def(g.item).name+' +'+s.n});
+      s.n=0;
+    }
+  }
   const orders=plan.market[day%plan.market.length];
   const site=id=>placed().find(t=>t.base.id===id);
   const def=id=>plan.builds.find(d=>d.id===id);
@@ -134,7 +162,15 @@ export function createIndustry({plan,world,placed,resting,cleared,canBuild,build
     get open(){return resting();},
     radius:plan.radius,
     get canBuild(){return canBuild();},
-    assign,support,summary,
+    assign,support,summary,grow,
+    /** Benches a companion can be put to work at (mods/pets.js). */
+    jobs:()=>placed().filter(t=>t.def?.grows).map(t=>({id:t.base.id,name:t.base.name,at:t.at,element:t.def.grows.element || null})),
+    /** What a bench holds, and who tends it. */
+    held(id){
+      const t=site(id),g=t?.def.grows;
+      const hand=worker(id);
+      return g ? {...g,...store(id),hand,pace:pace(hand,g)} : null;
+    },
     broken(t){
       add(losses,t.def.name);
       if(t.base?.recipes)assigned.delete(t.base.id);
