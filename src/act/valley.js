@@ -214,6 +214,15 @@ const ground = common + `
       rock=mix(vec3(.316,.172,.259),vec3(.725,.334,.177),shelf*(.5+.52*broad));
     #endif
     c=mix(c,rock,max(steep,paint.y));
+    #ifdef LIT
+      // The lighting layer (light.js) wants the brushwork alone. Light, shadow and haze are its job.
+      c=mix(c,mix(vec3(.54,.69,.81),vec3(.89,.96,1.),.49*broad+.51*dab),smoothstep(snowLine,snowLine+.84,p.y)*smoothstep(.45,.95,norm.y)*(1.-.74*trail));
+      #ifdef FIRE_COURT
+        c=mix(c,mix(vec3(.55,.34,.265),vec3(.93,.681,.442),.76*dab+.24*flakes),(1.-smoothstep(4.7,6.45,length(x-hearth)+(dab-.5)*1.1))*.81);
+      #endif
+      gl_FragColor=vec4(c,1.);
+      return;
+    #endif
     float sun=dot(normalize(norm),normalize(vec3(.52,1.,.37)));
     float cloud=noise2(x*.076+vec2(.017*time,1.8));
     float shadow=max(stamp(x+(dab-.5)*.32).r, (1.-smoothstep(.31,.55,cloud))*.65);

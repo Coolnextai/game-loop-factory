@@ -13,8 +13,7 @@ import { rangeStamp } from './range-art.js';
 import * as THREE from 'three';
 import { drawingOf } from './direction.js';
 import { drawingPass } from './drawing.js';
-import { finishPass } from './finish.js';
-import { finishOf } from './finishes.js';
+import { lightPass } from './light.js';
 import { pixelActors, pixelWeapon } from './pixel-art.js';
 import { modelPreview } from './model-preview.js';
 import { published } from './release.js';
@@ -763,7 +762,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const wardrobe = actorWardrobe(foes);
   const packs = new Map();
   const seasons = new Map(), sketches = new Map();
-  let technique = 'original', finish = null, display, voice;
+  let technique = 'original', display, voice, lighting = false, light = null;
   // A pending or failed optional drawing keeps the playable base kit.
   function combine(base) {
     const record = sketches.get(technique);
@@ -788,7 +787,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const v=makeActor(f);
     wardrobe.add(v);
     team?.add(v);
-    display?.add(v);
+    display?.add(v); light?.refresh();
     return v;
   }
   function showActors(eye, range, arrival, staging) {
@@ -920,14 +919,19 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         state: !art.world ? 'off' : technique === 'original' || land?.kit?.drawing === technique ? 'ready' :
           sketches.get(technique)?.failed || packs.get(art.world)?.state === 'fallback' || !art.world.pack ? 'fallback' : 'loading' };
     },
-    get finish() { return finish && display; },
     setDrawing(id) {
-      // Hand materials and shadows back before the next look claims them.
-      if (finish !== finishOf(id)) { display?.release(); display = null; }
-      finish = finishOf(id); technique = drawingOf(id).id;
+      technique = drawingOf(id).id;
       if (sketches.get(technique)?.failed) sketches.delete(technique);
       if (art.world) this.setPresentation(art.id, art.pin, voice);
-      return finish?.id || technique;
+      return technique;
+    },
+    // Light, air and focus over whichever drawing is on. Off gives every material back.
+    get light() { return light; },
+    get lit() { return lighting; },
+    setLight(on) {
+      lighting = !!on;
+      if (!lighting && light) { light.release(); light = null; if (!land?.kit?.drawing) { display?.release(); display = null; } if (art.world) this.setPresentation(art.id, art.pin, voice); }
+      return lighting;
     },
     get awaitingLook() { return !!art.world?.pack && !land; },
     get flowers() { return land?.field?.state; },
@@ -1062,7 +1066,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const sheet = document.querySelector('.panel:not([hidden]) .pack-portrait');
         if (sheet && portrait) sheet.refit ? sheet.refit() : portrait(sheet, worn(), kit);
       }
-      if (!kit?.drawing && display) { display.release(); display = null; }
+      if (!kit?.drawing && !lighting && display) { display.release(); display = null; }
       art = next;
       return art;
     },
@@ -1521,12 +1525,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         lockMark.rotation.y = combat.time * 3;
       }
       team?.frame(clock,dt,camera,fromAbove,defending,focus);
-      if (drawing && finish) {
-        display ??= finishPass(renderer, scene, finish, { level, sun, foes, worldText, low, lamps: SKY.lamps.value });
-        display.draw({ camera, land, hero, feet, dt, clock, fromAbove, watch: land.watch?.value ?? 0 });
-      } else if (drawing) {
+      if (drawing || lighting) {
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level.line);
-        display.draw(drawing, camera, hero);
+        if (lighting) light ??= lightPass(renderer, scene, { level, sun, low, lamps: SKY.lamps.value,
+          actors: () => foes.filter(v => !v.away && !v.f.gone && !v.f.dormant && v.m.root.visible).map(v => v.m.root.position) });
+        display.draw(drawing || 'original', camera, hero, light?.frame({ id: drawing || 'original', camera, land, feet, dt, clock, fromAbove, watch: land?.watch?.value || 0 }));
+        light?.rest();
       } else renderer.render(scene, camera);
     },
     DEG,

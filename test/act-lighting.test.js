@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import * as T from 'three';
+import { AIR, HANDS, checkHand, handOf } from '../src/act/lighting.js';
+import { DRAWINGS } from '../src/act/direction.js';
+import { drawingPass } from '../src/act/drawing.js';
+import { lightPass, pacer, TIERS } from '../src/act/light.js';
+
+const LIT = ['onBeforeCompile', 'customProgramCacheKey'];
+// 'nobody' stands for every drawing that does not exist yet.
+const ids = [...DRAWINGS.map(d => d.id), 'nobody'];
+
+function stage({ weather, packed = true } = {}) {
+  const log = { render: 0, seen: [] }, scene = new T.Scene(), sun = new T.DirectionalLight(), worldText = new T.Group();
+  scene.fog = new T.Fog('#123456', 14, 67); sun.position.set(1, 2, 3); sun.shadow.mapSize.set(700, 700); sun.shadow.bias = -.01;
+  const terrain = { nx: 21, nz: 21, cell: 2, x0: -20, z0: -20, heightAt: (x, z) => Math.sin(x * .2) + z * .05 };
+  const mesh = (m, g = new T.BoxGeometry()) => { const o = new T.Mesh(g, m); scene.add(o); return o; };
+  const trail = new T.PlaneGeometry(); trail.setAttribute('trail', new T.Float32BufferAttribute(new Float32Array(8), 2));
+  const ground = mesh(new T.ShaderMaterial({ defines: { GROUND: 1 }, uniforms: { watch: { value: 2 } }, vertexShader: 'varying vec3 p,norm; void main(){}',
+    fragmentShader: 'varying vec3 p, norm; void main(){\n#ifdef LIT\ngl_FragColor=vec4(.5); return;\n#endif\ngl_FragColor=vec4(1.); }' }), trail);
+  const solid = mesh(new T.MeshLambertMaterial()), toon = mesh(new T.MeshToonMaterial()), ring = mesh(new T.MeshBasicMaterial({ transparent: true }));
+  const block = mesh(new T.ShaderMaterial({ uniforms: { fogNear: { value: 3 }, watch: { value: 2 } }, vertexShader: 'varying vec3 vPos; void main(){}',
+    fragmentShader: 'varying vec3 vPos; uniform float fogNear,watch; void main(){ gl_FragColor=vec4(1.); }' }));
+  const sky = mesh(new T.ShaderMaterial());
+  const bar = new T.Mesh(), foes = [{ bar: { mesh: bar } }]; scene.add(bar, worldText);
+  const root = new T.Group(); scene.add(root);
+  const land = { root, sky, edition: 'coast' }, level = { terrains: [terrain], solids: [], theme: { weather } };
+  const renderer = { domElement: { width: 640, height: 360 }, autoClear: true, shadowMap: {}, info: { autoReset: true, reset() {}, programs: [], render: { calls: 1, triangles: 1 } },
+    extensions: { has: name => packed && name === 'EXT_color_buffer_float' }, setRenderTarget(t) { log.target = t; }, compile() {}, render(s, c) { log.render++; log.seen.push(s); } };
+  const camera = new T.PerspectiveCamera(); camera.position.set(0, 3, 6); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  const frame = { camera, land, hero: { root: new T.Group() }, feet: [0, 0, 0], dt: 1 / 60, clock: 1, fromAbove: false, watch: 0, id: 'cel' };
+  return { log, scene, sun, worldText, foes, bar, land, level, renderer, frame, ground, all: { ground, solid, toon, ring, block, sky } };
+}
+// Kept small: a failing comparison prints all of it.
+const look = s => ({
+  objects: Object.fromEntries(Object.entries(s.all).map(([k, o]) => [k, [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder, LIT.map(n => Object.hasOwn(o.material, n)), o.material.vertexShader, o.material.fragmentShader, o.material.uniforms && Object.entries(o.material.uniforms).map(([n, u]) => n + ':' + (u.value?.uuid ?? (typeof u.value === 'object' ? 'object' : u.value)))]])),
+  children: s.scene.children.map(o => o.uuid).sort(), fog: [s.scene.fog.color.getHexString(), s.scene.fog.near, s.scene.fog.far],
+  sun: [...s.sun.position.toArray(), ...s.sun.target.position.toArray()],
+  shadow: [s.sun.shadow.mapSize.x, s.sun.shadow.bias, s.sun.shadow.normalBias, s.sun.shadow.radius, s.sun.shadow.autoUpdate, s.sun.shadow.camera.near, s.sun.shadow.camera.far, s.sun.shadow.camera.right],
+  auto: [s.renderer.autoClear, s.renderer.info.autoReset],
+});
+
+const run = (s, light, display, extra = {}) => { const f = { ...s.frame, ...extra }; display.draw(f.id, f.camera, f.hero, light.frame(f)); light.rest(); };
+const both = (s, tier, more) => [lightPass(s.renderer, s.scene, { ...s, tier, ...more }), drawingPass(s.renderer, s.scene, tier === 'phone', s.foes, s.worldText)];
+
+test('every drawing has a usable hand, listed or not, and a wrong one is named', () => {
+  for (const id of ids) assert.deepEqual(checkHand(HANDS[id]), [], id);
+  for (const id of Object.keys(HANDS)) assert.ok(DRAWINGS.some(d => d.id === id), id + ' 不是已有画风');
+  assert.deepEqual(handOf('nobody'), handOf('original'));
+  assert.equal(handOf('cel', { lens: { blur: 0 } }).lens.bloom, handOf('cel').lens.bloom);
+  assert.match(checkHand({ edge: [1, 0, 1] }).join(), /edge/); assert.match(checkHand({ lens: { blom: 1 } }).join(), /lens\.blom/);
+  assert.match(checkHand({ tint: { sea: [1, 1, 1] } }).join(), /tint\.sea/); assert.match(checkHand({ turf: [1] }).join(), /turf/);
+  assert.equal(AIR.hours.length, 3);
+});
+
+test('no drawing is named in the code that lights them', async () => {
+  for (const file of ['light.js', 'light-field.js', 'light-surface.js']) {
+    const src = await readFile(new URL('../src/act/' + file, import.meta.url), 'utf8');
+    for (const { id } of DRAWINGS) assert.ok(!src.includes(`'${id}'`), `${file} 里写死了 ${id}`);
+  }
+});
+
+for (const tier of ['phone', 'desk']) for (const id of ids)
+  test(`${id} is lit on ${tier}, keeps its own finish, and gets everything back`, () => {
+    const s = stage(), before = look(s), [light, display] = both(s, tier);
+    for (let i = 0; i < 20; i++) run(s, light, display, { id });
+    assert.equal(light.sample.tier, tier); assert.notDeepEqual(look(s), before);
+    // The drawing's own finishing shader still has the last word before the labels.
+    const hands = s.log.seen.slice(-3).map(x => x.children[0]?.material);
+    assert.ok(hands.some(m => m?.defines?.[id.toUpperCase()] || m?.uniforms?.colours), id + ' 的收尾没有运行');
+    assert.equal(light.hand.cell > 0, light.target.filter === T.NearestFilter);
+    assert.equal(s.all.block.material.uniforms.watch.value, 0); assert.equal(s.ground.material.defines.LIT, 1);
+    light.release(); display.release();
+    assert.deepEqual(look(s), before);
+  });
+
+test('changing the drawing while lit changes the hand and nothing is left behind', () => {
+  const s = stage(), before = look(s), [light, display] = both(s, 'desk'), cells = [];
+  for (const id of ids) { for (let i = 0; i < 3; i++) run(s, light, display, { id }); cells.push(light.hand.cell); }
+  assert.deepEqual(cells, ids.map(id => handOf(id).cell));
+  light.release(); display.release(); assert.deepEqual(look(s), before);
+});
+
+test('a drawing may already paint its own colour: that code still runs, and runs first', () => {
+  const s = stage(), order = [], m = s.all.toon.material; m.onBeforeCompile = shader => { order.push('drawing'); shader.fragmentShader += '//own'; };
+  const mine = m.onBeforeCompile, [light, display] = both(s, 'desk'); run(s, light, display);
+  const shader = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <common>\n#include <opaque_fragment>' }; m.onBeforeCompile(shader);
+  assert.deepEqual(order, ['drawing']); assert.match(shader.fragmentShader, /lkLight\(lkA/); assert.match(shader.fragmentShader, /\/\/own/);
+  light.release(); assert.equal(m.onBeforeCompile, mine);
+});
+
+test('a repaint in the middle returns the new material untouched', () => {
+  const s = stage(), [light, display] = both(s, 'phone'); run(s, light, display);
+  const next = s.ground.material = s.ground.material.clone(); next.fragmentShader = 'varying vec3 p,norm; void main(){ gl_FragColor=vec4(0.); }'; next.defines = {}; const text = next.fragmentShader;
+  for (let i = 0; i < 10; i++) run(s, light, display);
+  assert.notEqual(next.fragmentShader, text); light.release();
+  assert.equal(next.fragmentShader, text); assert.equal(s.ground.renderOrder, 0);
+});
+
+test('nothing within reach is out of focus, and the view from above has no blur', () => {
+  const s = stage(), actors = [], [light, display] = both(s, 'desk', { actors: () => actors });
+  run(s, light, display); const calm = light.sample.keep; assert.ok(calm >= 15);
+  actors.push({ x: 0, y: 0, z: -22 }); run(s, light, display); assert.ok(light.sample.keep > 28, '敌人进了虚化区');
+  actors.push({ x: 0, y: 0, z: -300 }); run(s, light, display); assert.ok(light.sample.keep < 60, '远处的人不该把整片背景拉清楚');
+});
+
+test('a level without terrain, sky or theme is lit too', () => {
+  const s = stage(), before = look(s); s.level = { solids: [] }; const [light, display] = both(s, 'phone');
+  for (let i = 0; i < 10; i++) run(s, light, display, { land: null, id: 'original' });
+  assert.ok(light.sample.keep); light.release(); display.release(); assert.deepEqual(look(s), before);
+});
+
+test('camera, feet and actors are read only', () => {
+  const s = stage(), { camera, feet } = s.frame, held = () => [camera.matrixWorld.toArray(), camera.fov, camera.near, camera.far, [...feet]], was = held();
+  const [light, display] = both(s, 'desk');
+  for (const watch of [0, .5, 1, 1.5, 2]) run(s, light, display, { watch, fromAbove: watch === 1 });
+  assert.deepEqual(held(), was); light.release();
+});
+
+test('only a run of slow frames lowers the picture, and a hitch never does', () => {
+  const go = (p, dt, seconds) => { for (let t = 0; t < seconds; t += dt) p.tick(dt); return p.step; };
+  assert.equal(go(pacer(), 1 / 60, 60), 0); assert.equal(go(pacer(), 1 / 45, 60), 0);
+  const hitch = pacer(); for (let i = 0; i < 40; i++) { go(hitch, 1 / 60, 1); hitch.tick(.2); } assert.equal(hitch.step, 0);
+  const slow = pacer(); assert.equal(go(slow, 1 / 25, 5), 0); assert.ok(go(slow, 1 / 25, 10) >= 1); assert.equal(go(slow, 1 / 25, 90), 3);
+  assert.equal(go(slow, 1 / 60, 60), 3);
+  assert.ok(TIERS.phone.tufts[0] < TIERS.desk.tufts[0]);
+});

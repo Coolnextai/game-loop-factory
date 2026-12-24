@@ -22,7 +22,9 @@ void main() {
   vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
   float depth=z(uv);
   vec3 c=ink(uv);
-  #ifdef RETRO
+  #ifdef ORIGINAL
+    // The low-poly look has no hand finish. It passes through here only when it is lit (light.js).
+  #elif defined(RETRO)
     // One-pixel silhouettes at depth discontinuities, not at every grass fleck.
     float edge=max(max(z(uv+dx),z(uv-dx)),max(z(uv+dy),z(uv-dy)))-depth;
     // The same surface must not change swatches as it crosses odd/even cells.
@@ -124,7 +126,7 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
   };
   const shaders = new Map(), quad = new T.Mesh(new T.PlaneGeometry(2,2),null);
   quad.frustumCulled=false;display.add(quad);
-  let indexed, prepared, waiting = false;
+  let indexed, prepared, waiting = false, lit = false;
   const variants = new T.Group();
   if (warm) {
     // Selection rings, the translucent build ghost and the fading roofs.
@@ -173,10 +175,15 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
   return {
     sample,
     add(actor) { overlays.add(actor.bar.mesh); },
-    draw(id,camera,hero) {
+    draw(id,camera,hero,light=null) {
       const retro=id==='retro', pixel = id==='pixel', el=renderer.domElement;
-      const k = Math.min(1,(retro ? low ? 288 : 360 : pixel ? low ? 360 : 450 : low ? 680 : 1120)/Math.max(el.height,el.width*.55));
+      const k = Math.min(1,(retro ? low ? 288 : 360 : pixel ? low ? 360 : 450 : id==='original' ? low ? 900 : 1600 : low ? 680 : 1120)*(light ? light.target.scale : 1)/Math.max(el.height,el.width*.55));
       const w=Math.max(1,Math.round(el.width*k)), h=Math.max(1,Math.round(el.height*k));
+      const filter=light ? light.target.filter : T.NearestFilter;
+      if(target.texture.magFilter!==filter || lit!==!!light) {
+        lit=!!light; target.dispose();
+        Object.assign(target.texture,{magFilter:filter,minFilter:filter,format:T.RGBAFormat,type:T.UnsignedByteType},light?.target.format);
+      }
       target.setSize(w,h);
       if(!shaders.has(id)) shaders.set(id,new T.ShaderMaterial({
         uniforms,vertexShader,fragmentShader,defines:{ [id.toUpperCase()]:1 },depthWrite:true,depthTest:true,depthFunc:T.AlwaysDepth,
@@ -187,8 +194,8 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       uniforms.screenScale.value=Math.max(1,h/690);
       uniforms.focus.value=camera.position.distanceTo(hero.root.position);
       if (retro) uniforms.palette.value ??= indexedPalette();
-      if (warm && prepared !== id) {
-        prepared = id;
+      if ((warm || light) && prepared !== id+lit) {
+        prepared = id+lit;
         prepare(camera);
       }
       if (waiting) return;
@@ -196,8 +203,8 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       renderer.info.autoReset = false;
       renderer.info.reset();
       try {
-        renderer.setRenderTarget(target);
-        renderer.render(scene,camera);
+        if (light) light.paint(target,camera);
+        else { renderer.setRenderTarget(target); renderer.render(scene,camera); }
         if (retro && (w !== el.width || h !== el.height)) {
           indexed ??= indexedOutput(depth);
           indexed.cells.setSize(w,h);
