@@ -443,7 +443,7 @@ const wb = {
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('detail') === 'low';
 const dev=developerMenu({session,prepare:()=>saver.now(),
-  current:()=>({world,combat:cb,fort:!!level.line,grants:level.line?.camp?.grants,notify:text=>hud.notify(text)}),
+  current:()=>({world,combat:cb,fort:!!level.line,grants:level.line?.camp?.grants,pets:mods.find(m=>m.id==='pets'),notify:text=>hud.notify(text)}),
   exit:()=>{ const url=new URL(location.href);url.searchParams.delete('dev');
     if(url.href===location.href) location.reload(); else location.replace(url.href);
   }});

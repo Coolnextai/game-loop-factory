@@ -22,4 +22,7 @@ export function sets(s) {
   kit('tamer', '驯兽套', ['#8a4b2c', '#ffb25c'], { fight: { petMul: 'x1.25', patrols: '+1' } },
     { id: 'tamer-coat', name: '驯兽皮甲', fight: { hpMax: '+7' }, task: '收服伙伴', count: 'caught', n: 2 },
     { id: 'tamer-whistle', name: '兽牙哨', fight: { petMul: 'x1.2' }, task: '伙伴打倒敌人', count: 'feat:pet', n: 6 });
+  // The test menu hands them over at once (playtest.js), beside the scrolls and the materials.
+  s.line.camp.grants.unshift({ name: '法杖和四套装备', about: '星木法杖 · 夜行 · 游侠 · 秘法 · 驯兽', once: true,
+    items: ['staff', ...s.items.filter((d) => d.set).map((d) => d.id)].map((item) => ({ item, n: 1 })) });
 }

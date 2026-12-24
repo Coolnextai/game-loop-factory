@@ -108,3 +108,19 @@ test('背包有套装一页：写着要做什么、做了多少，一下穿整�
   const n=nextThing({level:s.level,world:s.world,quests:s.level.quests});
   assert.ok(!n || !/套|斗篷|披肩/.test(n.text||''));
 }));
+
+test('测试菜单一下给齐：法杖和四套能穿，四种野生伙伴直接入队，一只随身',()=>start(s=>{
+  const {bag,equip}=s.world, grant=spec.line.camp.grants.find(g=>g.once), pets=s.mods.find(m=>m.id==='pets');
+  assert.equal(grant.items.length,9);
+  for(const g of spec.line.camp.grants)for(const p of g.items)assert.ok(bag.give(p.item,p.n,{quiet:true}),p.item+' 放不下');
+  assert.ok(equip.put('staff')&&equip.put('star-robe')&&equip.put('star-ring'));run(s,.1);
+  assert.deepEqual(equip.sets(),['mage']);
+  assert.equal(pets.befriend(),4);run(s,1);
+  assert.ok(s.cb.foes.filter(f=>f.pet).every(f=>f.gone),'野外不再多出一只');
+  const crew=s.world.state.crew.roster;
+  assert.deepEqual(crew.map(r=>r.duty).sort(),['carry','rest','rest','rest']);
+  assert.equal(pets.arrival,null);
+  const near=pets.actor(crew.find(r=>r.duty==='carry').id);
+  assert.ok(Math.hypot(near.ch.feet[0]-s.ch.feet[0],near.ch.feet[2]-s.ch.feet[2])<8,'随身的就在身边');
+  assert.equal(pets.befriend(),0);
+}));

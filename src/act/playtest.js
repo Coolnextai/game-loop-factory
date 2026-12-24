@@ -52,12 +52,18 @@ export function developerMenu({session,prepare,current,exit}) {
     button('增加 100 金','持有 '+world.state.wallet.gold+' 金',()=>world.state.wallet.gold+=100);
     for(const grant of current().grants || []){
       const d=grant.items.filter(p=>world.items.has(p.item));
-      if(d.length)button(grant.name,d.map(p=>world.items.get(p.item).name+' '+world.bag.count(p.item)).join(' · '),()=>{
+      // Things to wear are given once; what is used up, as often as asked.
+      const own=p=>world.bag.count(p.item)>0 || Object.values(world.equip.slots).includes(p.item);
+      if(d.length)button(grant.name,grant.once?(d.every(own)?'都有了 · 在背包里穿上':grant.about):d.map(p=>world.items.get(p.item).name+' '+world.bag.count(p.item)).join(' · '),()=>{
         const rejected=[];
-        for(const p of d)if(!world.bag.give(p.item,p.n,{quiet:true}))rejected.push(world.items.get(p.item).name);
+        for(const p of d)if(!(grant.once && own(p)) && !world.bag.give(p.item,p.n,{quiet:true}))rejected.push(world.items.get(p.item).name);
         if(rejected.length)current().notify('背包已满，未加入 '+rejected.join('、'));
       });
     }
+    const pets=current().pets;
+    if(pets?.befriend)button('野生伙伴各来一只',pets.full() || '不用打晕，直接入队',()=>{
+      if(!pets.befriend())current().notify('今天的野生伙伴都在营里了');
+    });
     const foot=dlg.querySelector('footer');
     if(state.active){
       const leave=document.createElement('button');leave.textContent='退出测试，读回正常存档';leave.onclick=exit;foot.append(leave);

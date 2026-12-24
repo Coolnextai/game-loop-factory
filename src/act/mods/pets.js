@@ -207,14 +207,30 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (done || !u || u.record || u.type !== f.type || !f.pet || f.obscured || !activeFoe(f) || !react.has(f, 'catchable')
         || !(f.asleep || f.dazed > 0) || !near(combat.hero, f, CATCH.reach)) return false;
     if (full()) return false;
-    const record = { id: f.id, type: f.type, xp: 0, training: 0, learned: [], skill: u.kind.skills[0].id,
-      ...(home ? { duty: doing('carry').length ? 'rest' : 'carry', traits: rollTraits(cfg, f.id, u.kind.tier || 0), day: level.today || 0 } : {}) };
-    if (record.duty === 'rest') record.stored = true;
-    crew.roster.push(record); enlist(record, f.ch.feet);
+    join(u, f);
     if (cfg.welcome === 'choose' && (!waves || waves.canExplore())) page = { id: f.id, joined: true };
     if (tracking === f.type) tracking = null;
     if (cfg.gift) { world.state.wallet.gold += cfg.gift; world.emit('earned', { gold: cfg.gift, by: 'catch' }); }
     return true;
+  }
+  function join(u, f, at = f.ch.feet) {
+    const record = { id: f.id, type: f.type, xp: 0, training: 0, learned: [], skill: u.kind.skills[0].id,
+      ...(home ? { duty: doing('carry').length ? 'rest' : 'carry', traits: rollTraits(cfg, f.id, u.kind.tier || 0), day: level.today || 0 } : {}) };
+    if (record.duty === 'rest') record.stored = true;
+    crew.roster.push(record); enlist(record, at);
+  }
+  /** For trying things out (playtest.js): one of each wild kind about today joins, with no fight and no page. */
+  function befriend() {
+    let n = 0;
+    for (const f of combat.foes) {
+      const u = f.pet && units.get(f.id);
+      if (done || full()) break;
+      if (!u || u.record || !activeFoe(f) || crew.roster.some((r) => r.type === f.type)) continue;
+      join(u, f, here(u.n)); n++;
+      f.gone = true; f.ch.collider.setEnabled(false); // as a caught one leaves the wild (catch.js)
+      if (combat.lock === f) combat.lock = null;
+    }
+    return n;
   }
   function welcome(id) {
     const u = units.get(id);
@@ -936,7 +952,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     worker(job) { const u = home && team().find((o) => dutyOf(o) === 'work' && o.record.job === job && !o.rest && o.f.hp > 0); return u ? { id: u.id, name: u.f.name, element: u.kind.element, pace: stats(u).work } : null; },
     wounded:()=>wounded().length,
     healParty(){for(const u of wounded())nurse(u,1);},
-    events, step, recruit, adopt, welcome, canDeploy, deployables, deploymentFoot, train, equip, recall, focus, readout,restoreOrders, guide,
+    events, step, recruit, befriend: home ? befriend : null, adopt, welcome, canDeploy, deployables, deploymentFoot, train, equip, recall, focus, readout,restoreOrders, guide,
     actor(id) { const u = units.get(id); return u?.record ? u.f : null; },
     companions() { return team().map(u => [u.id, u.f]); },
     get arrival() { return page?.joined ? this.actor(page.id) : null; },
