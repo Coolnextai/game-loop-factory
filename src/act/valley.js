@@ -443,7 +443,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
     if (!low) defines.SHADOWS = 1;
     if (snow) defines.SNOW = 1;
     const material = shader(ground, { defines, uniforms: local });
-    if (!low) material.onBeforeRender = () => { local.depth.value = sun.shadow.map.depthTexture; };
+    if (!low) material.onBeforeRender = () => { local.depth.value = sun.shadow.map?.depthTexture ?? null; };
     return material;
   });
   entry.feet = feet;

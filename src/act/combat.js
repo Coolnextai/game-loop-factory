@@ -76,6 +76,7 @@ export const COMBAT = {
   aimRaise: 0.22, // seconds for a gun to come up to the eye (SR.2): a shot waits for it
   aimDrop: 2, // seconds a raised gun, loaded, waits for its shot before it comes down
   riposte: 2, // damage times this on a foe that is parried or staggered
+  farOut: 32, // m: a pack out in the field (mods/wilds.js) nobody is this near to stands still, unthought and unstepped
   respawn: 2.6, foeVanish: 2.5, dummyUp: 1.5, // a felled foe stays gone until the level is reset (R)
   foeWindup: 1, // the foes' windups (their warning) times this: below 1 they are quicker to read
   // on guard (样板关 SP.7/SP.8, a foe with watch: at night by default): it sees in a cone, farther in
@@ -407,7 +408,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   (level.foes || []).forEach((s, i) => {
     const kind = foeKind(s.type, level);
     if (!kind) throw new Error(`unknown foe type ${s.type}`);
-    const def = s.pet ? { ...kind, ...s.wild } : s.drill ? {...kind} : kind;
+    const def = s.pet ? { ...kind, ...s.wild } : s.drill || s.worth!=null ? {...kind} : kind;
+    if(s.worth!=null)def.worth=s.worth;
     if(s.drill)for(const k of ['hp','poise','gnaw'])if(s.drill[k])def[k]=(def[k] || 0)+s.drill[k];
     // its collider comes from its body (bodies.js) times its scale: a man's, a dog's, a new species' from the list
     const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, dormant: !!s.wake, tune: colliderOf(def, bodiesOf(level.bodies)) }); // the game's own bodies too (SG.1)
@@ -415,6 +417,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const f = makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night', behave: s.behave || null });
     if (s.wave) f.wave=s.wave;
+    if (s.site) f.site=s.site;
     if (s.drill?.dmgMul) f.dmgMul=s.drill.dmgMul;
     if (s.drill?.brace && def.brace) def.brace=s.drill.brace;
     if (s.catch) f.catch = s.catch;
@@ -462,6 +465,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     let l = C.dark;
     for (const m of lamps) { const d = hyp(p[0] - m.at[0], p[2] - m.at[2]); if (d < m.r) l = Math.max(l, C.dark + (1 - C.dark) * (1 - (d / m.r) ** 2)); }
     return l;
+  };
+  /** Out of today's field without a fight: beaten before a reload, or gone to ground (mods/wilds.js). Pays nothing. */
+  cb.retire = (f) => {
+    Object.assign(f, { hp: 0, act: null, gone: true, paid: true, aware: false });
+    if (f.ch.hasBody !== false) f.ch.collider.setEnabled(false);
+    if (cb.lock === f.id || cb.lock === f) cb.lock = null;
   };
   /** Wakes the sleeping foes called key (a boss's phase): they stand up where they were put, already after the hero. */
   cb.wake = (key) => {
@@ -1602,6 +1611,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   // ------------------------------------------------------------ tick
 
+  const atRest = (f) => f.ch.grounded && time > 1 && !f.aware && !f.act && !(f.freeze > 0) && !(f.dazed > 0) && !(f.slowT > 0) && f.hp === f.hpMax
+    && flatDist(f, H) > C.farOut && cb.allies.every((a) => a.gone || flatDist(f, a) > C.farOut);
   cb.step = (input, dt) => {
     time += dt; events.length = 0;
     // the foes' time (the hourglass, mods/powers.js, slows it): their acts, brains, bodies and shots
@@ -1633,6 +1644,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     behave.begin(fdt);
     for (const f of foes) {
       if (f.gone) continue;
+      // An open day has forty of these about, in packs. One nobody is near
+      // stands as it is: only the pack at hand costs anything.
+      if (f.site && atRest(f)) { f.ch.anim.speed = 0; continue; }
       let it = frozen.get(f) ? { move: [0, 0], drive: { vel: [0, 0] } } : foeThink(f, fdt);
       if (!f.lane && f.slowT > 0) {
         f.slowT -= fdt; it.speedCap = (it.speedCap ?? f.def.speed) * f.slowBy;

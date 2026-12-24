@@ -27,6 +27,18 @@ export function threatGuide(foes, overhead, guard) {
   return nearest ? {text:'来敌',at:nearest.at,origin:overhead?.focus} : null;
 }
 
+const SITE_WORDS={gold:'挖金币',camp:'有赏金',front:'今晚少来',hunt:'金币和材料',bounty:'赏金最多',gather:'采矿采果'};
+// Read at eight pixels: a coin, a banner, a star.
+function badge(ctx,kind,x,y,r,color){
+  ctx.save();ctx.translate(x,y);ctx.beginPath();
+  if(kind==='camp'){ctx.moveTo(-r*.7,r);ctx.lineTo(-r*.7,-r);ctx.lineTo(r,-r*.4);ctx.lineTo(-r*.25,r*.2);ctx.lineTo(-r*.25,r);}
+  else if(kind==='bounty')for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,k=i%2?.46:1.12;ctx.lineTo(Math.cos(a)*r*k,Math.sin(a)*r*k);}
+  else ctx.arc(0,0,r*.92,0,Math.PI*2);
+  ctx.closePath();ctx.fillStyle=color;ctx.lineWidth=r*.42;ctx.strokeStyle='#1c2430';ctx.stroke();ctx.fill();
+  if(kind==='gold'){ctx.beginPath();ctx.arc(0,0,r*.45,0,Math.PI*2);ctx.lineWidth=r*.22;ctx.strokeStyle='#8a5a10';ctx.stroke();}
+  ctx.restore();
+}
+
 const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
 
 // A player may cut a corner, approach a bridge from either bank or
@@ -101,6 +113,21 @@ export function createMapView(level, { coarse = false } = {}) {
     }
     return places;
   }
+  // The day's places (mods/wilds.js) come with the scene, not with the level's
+  // text: which are there, what is left in them, which are done with.
+  let wilds=[];
+  const siteRow=s=>Object.assign([s.name,s.at[0],s.at[1],'',s.id],{site:s});
+  function markSites(sites){
+    const key=sites.map(s=>s.id).join();
+    if(key!==wilds.key){
+      wilds=sites.map(siteRow);wilds.key=key;
+      if(!places)return;
+      if(route?.site)clearTrail();
+      places.splice(watch.places.length,Infinity,...wilds,...rescues);
+      list.dataset.key='';
+    }else sites.forEach((s,i)=>{wilds[i].site=s;});
+    if(route?.site?.done)clearTrail();
+  }
   let places=destinations();
   let day=outingsToday(level);
   const short=()=>day.length ? day.map(a=>[a.name,...a.steps[0],a.action,a.id]) : null;
@@ -129,7 +156,7 @@ export function createMapView(level, { coarse = false } = {}) {
       const [x,,z]=f.ch.feet;
       return Object.assign([f.name+' · 倒地',x,z,'靠近后收回救治'],{actor:f});
     });
-    places.splice(watch.places.length,Infinity,...rescues);
+    places.splice(watch.places.length,Infinity,...wilds,...rescues);
     list.dataset.key='';
   }
   const isTrip=r=>local && local.includes(r);
@@ -170,6 +197,7 @@ export function createMapView(level, { coarse = false } = {}) {
   function updateList() {
     const opened = new Set(last.spots.filter(p=>p.opened).map(p=>p.id));
     for (const a of last.outings) if (a.taken) opened.add(a.id);
+    for (const w of wilds) if (w.site.done) opened.add(w[4]);
     if (atlasButton) {
       atlasButton.hidden=!outdoors() || last.defending;
       atlasButton.textContent=nearby()?'全部地点':'近郊短途';
@@ -182,17 +210,19 @@ export function createMapView(level, { coarse = false } = {}) {
         :waypoint?'先到'+waypoint[0]+' · 再选终点':route?'引路中　'+(leg?leg[0]+' → ':'')+route[0]+'　·　点地图改道'
         :'点地点沿路走　·　点空地直指旗标　·　金色野生　青色伙伴';
     }
-    const sum = (nearby()?last.outings.map(a=>a.progress+'-'+a.ready).join():'') + last.lit.join() + region.map(([name,,,,cache])=>name+(opened.has(cache)?'+':'')).join();
+    const sum = wilds.map(w=>w.site.left).join() + (nearby()?last.outings.map(a=>a.progress+'-'+a.ready).join():'') + last.lit.join() + region.map(([name,,,,cache])=>name+(opened.has(cache)?'+':'')).join();
     if (list.dataset.key === sum) return;
     list.dataset.key = sum;
     const caches=region.filter(r=>r[4]);
     tally.hidden=!caches.length;
-    tally.textContent='今日补给箱　'+caches.filter(r=>opened.has(r[4])).length+' / '+caches.length;
+    tally.textContent=(wilds.length?'今日去处　已清 ':'今日补给箱　')+caches.filter(r=>opened.has(r[4])).length+' / '+caches.length;
     if(nearby()) tally.textContent='选一处就够 · 收获后可直接回营';
     list.replaceChildren();
-    region.forEach(([name,,,about,cache],i)=>{
+    region.forEach((entry,i)=>{
+      const [name,,,about,cache]=entry, site=entry.site;
       const item=el('button','',list), n=el('b','',item);
       n.textContent=String(i+1).padStart(2,'0');
+      if(site)n.style.color=site.color;
       const claimed=cache && opened.has(cache);
       const beacon=beaconAt(region[i]), active=beacon && last.lit.includes(beacon.id);
       if(claimed || active) item.classList.add('claimed');
@@ -206,9 +236,9 @@ export function createMapView(level, { coarse = false } = {}) {
           :info?.progress ? info.progress+'/'+info.total+' · '+info.text
           :a.clue+' · '+a.action;
         el('em','',label).textContent=a.reward;
-      } else el('small','',label).textContent=active && !beacon.home ? '驿火已通 · 可带伙伴往返' : about;
+      } else el('small','',label).textContent=active && !beacon.home ? '驿火已通 · 可带伙伴往返' : site ? (site.done?'明天再来':SITE_WORDS[site.front?'front':site.kind]+' · '+site.left) : about;
       if(beacon) el('strong','',item).textContent=active?'◆ 已点亮':'◇ 未点亮';
-      if(claimed && !nearby()) el('strong','',item).textContent='✓ 已开';
+      if(claimed && !nearby()) el('strong','',item).textContent=site?'✓':'✓ 已开';
       item.addEventListener('click',()=>choose(i));
     });
   }
@@ -257,7 +287,7 @@ export function createMapView(level, { coarse = false } = {}) {
         else {invalidUntil=performance.now()+1600;hint.textContent='请选择陆地上的位置';}
       }
     });
-    hint.textContent=watch.clock?'点空地标记　·　点营火或倒地伙伴引路':'选地点引路　·　金色野生　青色伙伴　红色来敌';
+    hint.textContent=watch.clock?'点一处去处，跟着路线走　·　点空地做标记':'选地点引路　·　金色野生　青色伙伴　红色来敌';
   }
   panel.addEventListener('click', e => { if(!list || e.target===panel || e.target===hint) toggle(false); });
 
@@ -267,6 +297,7 @@ export function createMapView(level, { coarse = false } = {}) {
     const spread=region.length>4?Math.max(9,Math.min(12,size/36)):14;
     const claimed=new Set(last.spots.filter(spot=>spot.opened).map(spot=>spot.id));
     for(const a of last.outings) if(a.taken) claimed.add(a.id);
+    for(const w of wilds) if(w.site.done) claimed.add(w[4]);
     const hero=toCanvas(last.feet).map(n=>n/s);
     const actors=last.foes.map(f=>toCanvas(f.at).map(n=>n/s));
     for(const [,x,z] of region) {
@@ -312,7 +343,7 @@ export function createMapView(level, { coarse = false } = {}) {
       ctx.beginPath();ctx.arc(u*s,v*s,spread*s,0,2*Math.PI);
       const selected=region[i]===(waypoint||leg||route),fire=beaconAt(region[i]);
       ctx.fillStyle=selected?'#fac066':claimed.has(region[i][4]) || fire && last.lit.includes(fire.id)?'#207761':'#123443';ctx.fill();
-      ctx.strokeStyle='#ffe09d';ctx.lineWidth=1.4*s;ctx.stroke();
+      ctx.strokeStyle=region[i].site && !region[i].site.done ? region[i].site.color : '#ffe09d';ctx.lineWidth=(region[i].site?2.4:1.4)*s;ctx.stroke();
       ctx.fillStyle=selected?'#123443':'#fff0c9';ctx.font='bold '+(12*s)+'px system-ui';
       ctx.textAlign='center';ctx.fillText(i+1,u*s,(v+4)*s);
     }
@@ -388,7 +419,7 @@ export function createMapView(level, { coarse = false } = {}) {
     }else if (next?.at) {
       const [x, y] = toCanvas(next.at); const t = (performance.now() / 600) % 1;
       ctx.beginPath(); ctx.arc(x, y, (6 + 6 * t) * s, 0, Math.PI * 2); ctx.strokeStyle = `rgba(230,40,30,${1 - t})`; ctx.lineWidth = 2.5 * s; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, 3.5 * s, 0, Math.PI * 2); ctx.fillStyle = next.why === 'wild' ? '#ffd444' : '#e6281e'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 3.5 * s, 0, Math.PI * 2); ctx.fillStyle = next.color || (next.why === 'wild' ? '#ffd444' : '#e6281e'); ctx.fill();
     }
     // the hero: a white arrow its way (north up, east = -x on the right: guide.js)
     const [hx, hy] = toCanvas(feet);
@@ -412,6 +443,13 @@ export function createMapView(level, { coarse = false } = {}) {
     ctx.drawImage(base, cx - half, cy - half, half * 2, half * 2, 0, 0, W, W);
     const toCanvas = (p) => { const [x, y] = pic.toPx(p[0], p[2]); return [(x - cx) / (half * 2) * W + W / 2, (y - cy) / (half * 2) * W + W / 2]; };
     marks(ctx, toCanvas, s);
+    // Every place that pays today, on the map or on its rim: which way, and what kind.
+    if (!last.defending) for (const { site } of wilds) if (site.pays && !site.done) {
+      const [x, y] = toCanvas([site.at[0], 0, site.at[1]]); let dx = x - W / 2, dy = y - W / 2;
+      const d = pixel ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy), rim = W / 2 - 8 * s;
+      if (d > rim) { dx *= rim / d; dy *= rim / d; }
+      badge(ctx, site.kind, W / 2 + dx, W / 2 + dy, 5.2 * s, site.color);
+    }
     // a target off the minimap: an arrowhead on its rim
     if (last.next?.at) {
       const [tx, ty] = toCanvas(last.next.at); const dx = tx - W / 2; const dy = ty - W / 2; const d = Math.hypot(dx, dy);
@@ -419,7 +457,7 @@ export function createMapView(level, { coarse = false } = {}) {
       if (distance > W / 2 - 8 * s) {
         const a = Math.atan2(dy, dx); const r = (W / 2 - 9 * s) * d / distance;
         ctx.save(); ctx.translate(W / 2 + Math.cos(a) * r, W / 2 + Math.sin(a) * r); ctx.rotate(a + Math.PI / 2);
-        ctx.beginPath(); ctx.moveTo(0, -7 * s); ctx.lineTo(6 * s, 5 * s); ctx.lineTo(-6 * s, 5 * s); ctx.closePath(); ctx.fillStyle = '#e6281e'; ctx.fill(); ctx.restore();
+        ctx.beginPath(); ctx.moveTo(0, -7 * s); ctx.lineTo(6 * s, 5 * s); ctx.lineTo(-6 * s, 5 * s); ctx.closePath(); ctx.fillStyle = last.next.color || '#e6281e'; ctx.fill(); ctx.restore();
       }
     }
     ctx.restore();
@@ -475,7 +513,7 @@ export function createMapView(level, { coarse = false } = {}) {
     dawn(next) {
       toggle(false);clearTrail();
       level=next;
-      rescues=[];places=destinations();day=outingsToday(level);local=short();
+      rescues=[];wilds=[];places=destinations();day=outingsToday(level);local=short();
       localBounds=local && outingBounds(day,homePoint);
       expanded=false; region=null; last=null; names=[]; plotted=[];
     },
@@ -489,7 +527,8 @@ export function createMapView(level, { coarse = false } = {}) {
     },
     toggle,
     /** Each frame: feet, yaw (the hero's), camYaw, next (guide.js nextThing), spots and foes as they are now. */
-    update({ feet, yaw, camYaw, next, spots = [], foes = [], lit = [], outings = [], defending = false, overhead, pressure, fallen=[] }) {
+    update({ feet, yaw, camYaw, next, spots = [], foes = [], lit = [], outings = [], defending = false, overhead, pressure, fallen=[], sites=[] }) {
+      if (list) markSites(sites);
       if (list) {
         markFallen(fallen);
         const town=watch.town && (ride?.to && ride.mapRadius

@@ -38,7 +38,7 @@ export function createWaves({ level, hero, combat, world }) {
   // A lone defender still needs a way to find the optional supply trip.
   const supplies=!level.pets && combat.foes.some(f=>f.def?.assault)
     ? (level.spots||[]).filter(c=>c.kind==='chest'&&!c.lock&&c.drops?.some(d=>d.gold)) : [];
-  let things;
+  let things, wilds;
   function supplyHint() {
     if(!supplies.length||!things) return null;
     const {opened}=things.readout();
@@ -63,7 +63,8 @@ export function createWaves({ level, hero, combat, world }) {
   // a wave's foes: its own, and its spare ones when they were called (the hero had it easy when it was told)
   const spare = (f) => f.wake?.endsWith('-spare');
   const more = new Set(); // the waves whose spare foes come
-  const inWave = (n) => level.foes.filter((f) => f.wave === n && (!spare(f) || more.has(n))).map((f) => f.id);
+  // Those beaten by day where they waited (mods/wilds.js) do not march.
+  const inWave = (n) => { const cut = wilds?.cut; return level.foes.filter((f) => f.wave === n && !cut?.has(f.id) && (!spare(f) || more.has(n))).map((f) => f.id); };
   const down = (n) => inWave(n).every((id) => combat.isDown(id));
   const where = [w.at[0], 0, w.at[1]];
   // a wave's boss: a foe put there as one (a table's boss), or one of a boss kind (combat.js: boss)
@@ -105,6 +106,7 @@ export function createWaves({ level, hero, combat, world }) {
   // the lull before the next wave: longer when the hero is hurt
   const lull = () => (w.gap ?? WAVES.gap) * (hp() < (w.hurt ?? WAVES.hurt) ? (w.lull ?? WAVES.lull) : 1);
   const start = (k) => {
+    for (const id of wilds?.cut || []) { const f = combat.foes.find((x) => x.id === id); if (f?.dormant) f.wake = 'beaten'; }
     i = k; next = ''; combat.wake(`wave-${ns[k]}`); if (more.has(ns[k])) combat.wake(`wave-${ns[k]}-spare`);
     for (const id of inWave(ns[k])) { const f = combat.foes.find((x) => x.id === id); if (f) { f.aware = true; f.watch = false; } }
     events.push(k === 0 ? { type: 'waves-start', of, text: `守住${name}：敌人分 ${of} 波来了` } : { type: 'wave', n: k + 1, of, text: `第 ${k + 1} 波（共 ${of} 波）` });
@@ -128,7 +130,7 @@ export function createWaves({ level, hero, combat, world }) {
     canCall:()=>clock?null:canCall(),
     // Only the announced wave, including reinforcements actually called.
     muster:()=>!done && (i<0 || next) && canCall() ? inWave(ns[i+1]) : [],
-    join(mods) { things=mods.find(m=>m.id==='things'); },
+    join(mods) { things=mods.find(m=>m.id==='things'); wilds=mods.find(m=>m.id==='wilds'); },
     visit(value) { away = value; if (away) departure = null; },
     get away(){return away;},
     get held() { return done; },

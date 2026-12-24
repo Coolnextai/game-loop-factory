@@ -10,7 +10,7 @@ const above = (v, h) => [v[0], v[1] + h, v[2]];
 
 export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
   const mod = id => combatOnly ? null : mods.find(m => m.id === id);
-  const line = mods.find(m=>m.id==='line' && m.placements), waves = mod('waves'), pets = mod('pets'), capture = mod('catch');
+  const line = mods.find(m=>m.id==='line' && m.placements), waves = mod('waves'), pets = mod('pets'), capture = mod('catch'), things = mod('things');
   const battle=observeBattle({cb,mods},emit);
   let running = false, heading = 0, jump = false, swing = null, stride = 0;
   let built = new Map();
@@ -47,6 +47,7 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
       if (e.type === 'hit' && e.by === 'hero' && e.dmg > 0 && e.at)
         emit('impact', 'hero', above(e.at, 0.86), { target: e.to });
     }
+    for (const e of things?.events || []) if (e.type === 'chip') emit('impact', 'hero', above(e.at, .75), { target: e.id });
   }
 
   function companions() {

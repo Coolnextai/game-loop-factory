@@ -67,6 +67,7 @@
 // }
 // `at` is the center of a piece's bottom face; yaw is in degrees around +y.
 
+import { checkWilds, onDay, vanguard } from './wilds.js';
 import { fieldHeading } from './field-config.js';
 import { makeTerrain, meshOf } from './terrain.js';
 import { KIT, expandKit } from './kit.js';
@@ -182,7 +183,15 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   if (table?.length) out.waves={...out.waves, table};
   if (out.waves?.phase && out.waves.phase !== out.phase) out.waves = null; // waves held only at their hour
   out.lamps = []; out.rooms = []; out.props = []; out.ghosts = []; // props: the things standing there (props.js); ghosts: volumes drawn, walked through
-  const here = (p) => (!p.phase || p.phase === out.phase) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));
+  // The day's places (wilds.js): what is there today, by the calendar where there is one.
+  const today = meta?.stats?.calendar ?? out.cycle;
+  if (spec.wilds) {
+    const bad = checkWilds(spec.wilds, spec.pieces, (out.line?.lanes || []).map((l) => l.id));
+    if (bad.length) throw new Error(`野外去处：${bad.join('；')}`);
+    out.wilds = { ...spec.wilds, sites: spec.wilds.sites.filter((s) => onDay(s, out.cycle, today)) };
+  }
+  const away = (p) => p.site != null && out.wilds && !out.wilds.sites.some((s) => s.id === p.site);
+  const here = (p) => (!p.phase || p.phase === out.phase) && onDay(p, out.cycle, today) && !away(p) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));
   const flat = [];
   for (const p of spec.pieces || []) {
     if (!here(p)) continue;
@@ -257,6 +266,12 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
       }
     }
     flat.push(...pool);
+    // Some of them wait by the road by day (mods/wilds.js).
+    if (out.wilds?.front && out.line) {
+      const ahead = vanguard(out.wilds.front, pool, out.line.lanes);
+      out.wilds = { ...out.wilds, sites: [...out.wilds.sites, ...ahead.sites] };
+      flat.push(...ahead.pieces);
+    }
   }
   if (out.line) {
     const routes = new Set(out.line.lanes.map((l) => l.id));
@@ -324,6 +339,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
           ...(p.notice != null ? { notice: p.notice, flee: p.notice } : {}), ...(p.dazed != null ? { dazed: p.dazed } : {}),
           ...(p.wakeHpPct != null ? { wakeHpPct: p.wakeHpPct } : {}) },
       } : {}), ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
+        ...(p.site ? { site: p.site } : {}), ...(p.stands ? { stands: p.stands } : {}), ...(p.worth != null ? { worth: p.worth } : {}), ...(!p.wave && p.drill ? { drill: p.drill } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
         ...(p.wave ? { wave: p.wave, ...(p.drill?{drill:p.drill}:{}) } : {}), ...(p.boss ? { boss: true } : {}), ...(p.from ? { from: p.from } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}), ...(p.behave ? { behave: p.behave } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {

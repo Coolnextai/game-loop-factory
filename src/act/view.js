@@ -810,15 +810,26 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   let closeUp = null;
   // Once per welcome, while the field is paused: what is really drawn between
   // the lens and the newcomer. Bodies move aside on their own; glass, rings
-  // and water do not hide anyone.
+  // and water do not hide anyone. Only what stands near can hide the newcomer,
+  // and a slow phone settles for the best angle found in time.
+  const PORTRAIT_MS = 24;
   function framePortrait(f, from, phys, ch) {
+    const until = performance.now() + PORTRAIT_MS;
     const { height } = f.ch.T, [x, y, z] = f.ch.feet;
+    const reach = Math.max(2.55, height * 2.65);
+    const round = new THREE.Sphere(new THREE.Vector3(x, y + height * .67, z), reach + 1), sphere = new THREE.Sphere();
+    const near = o => {
+      const own = o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh ? o : o.geometry;
+      if (!own.boundingSphere) own.computeBoundingSphere();
+      if (!own.boundingSphere || own.boundingSphere.radius < 0) return false;
+      return round.intersectsSphere(sphere.copy(own.boundingSphere).applyMatrix4(o.matrixWorld));
+    };
     const target = [x, y + height * .67, z];
     const bodies = new Set([hero.root, labels, land?.sky, ...foes.map(v => v.m.root)]);
     const drawn = [], ray = new THREE.Raycaster(), at = new THREE.Vector3(), eye = new THREE.Vector3();
     const gather = o => {
       if (!o.visible || bodies.has(o)) return;
-      if (o.isMesh && o.geometry?.attributes.position && ![o.material].flat().some(m => !m || m.transparent || m.visible === false)) drawn.push(o);
+      if (o.isMesh && o.geometry?.attributes.position && ![o.material].flat().some(m => !m || m.transparent || m.visible === false) && near(o)) drawn.push(o);
       for (const c of o.children) gather(c);
     };
     gather(scene);
@@ -838,7 +849,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       return n / points.length;
     };
     const best = portraitEye({ target, toward: Math.atan2(from[0] - x, from[2] - z),
-      reach: Math.max(2.55, height * 2.65), seen,
+      reach, seen, late: () => performance.now() > until,
       sweep: (p, dir, max) => phys.sweepBall(p, dir, max, .18, ch.collider) });
     return best ? { target, eye: best.eye, yaw: best.yaw } : {};
   }
@@ -1195,7 +1206,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { staging, feet = ch.feet, soldier = null, attacking = false, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site } = {}) {
+    render(ch, cam, dt, { staging, feet = ch.feet, soldier = null, attacking = false, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site, trace } = {}) {
       resize();
       if (camera.view?.enabled) camera.clearViewOffset();
       clock += dt;
@@ -1380,8 +1391,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         // Pause is owned by the existing choice. Frame the real teammate from a
         // clear side, keep the protagonist out of the portrait, restore on return.
         const spot = [...arrival.ch.feet, ...feet, land?.kit?.drawing].join();
-        if (closeUp?.f !== arrival || closeUp.spot !== spot)
-          closeUp = { f: arrival, spot, ...framePortrait(arrival, feet, phys, ch) };
+        if (closeUp?.f !== arrival || closeUp.spot !== spot) {
+          closeUp = { f: arrival, spot };
+          trace?.('找镜头');
+          // Without a close-up the welcome still shows its card over the field.
+          try { Object.assign(closeUp, framePortrait(arrival, feet, phys, ch)); }
+          catch (error) { console.error('收服特写', error); }
+          trace?.('画');
+        }
         if (closeUp.eye) {
           camera.position.fromArray(closeUp.eye);
           camera.lookAt(...closeUp.target);

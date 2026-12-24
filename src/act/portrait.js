@@ -7,10 +7,12 @@ const rises=[.28,.62,1.15], shares=[1,.72];
 /**
  * sweep(from,dir,max): how far a small ball travels. seen(eye): the share of
  * the body in view from there, 0 to 1. toward: the bearing of the hero.
+ * late(): out of time. The best one so far beats a phone that stands still.
  */
-export function portraitEye({target,toward,reach,sweep,seen}) {
+export function portraitEye({target,toward,reach,sweep,seen,late=()=>false}) {
   let best=null;
   for(const share of shares)for(const rise of rises)for(const turn of turns){
+    if(late())return best && best.view>0 ? best : null;
     const yaw=toward+turn,n=Math.hypot(1,rise),want=reach*share;
     const dir=[Math.sin(yaw)/n,rise/n,Math.cos(yaw)/n];
     const free=sweep(target,dir,want);

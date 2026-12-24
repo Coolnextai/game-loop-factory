@@ -5,6 +5,7 @@ import { shortTrips } from './twilight-outings.mjs';
 import { host } from './twilight-host.mjs';
 import { industry } from './twilight-industry.mjs';
 import { frontier } from './twilight-frontier.mjs';
+import { wilds } from './twilight-wilds.mjs';
 const amber='#ffb843', bone='#fff0c6', seam='#392946', pine='#12695a', scale='#3b5661';
 const sides=[-1,1];
 const part=(shape,at,size,color,turn,role,off)=>({shape,at,size,color,
@@ -533,13 +534,6 @@ export function twilight(source) {
       nurse:{every:5,r:9,portion:.16},parts:beacon},
     {id:'bed',name:'行军床',about:'主角靠近休息，跳过白天，直接入夜',cost:8,hp:20,solid:.53,blocks:.6,span:[2,1.08],way:'around',bed:true,parts:bed});
   line.builds.splice(2,0,line.builds.pop());
-  // Wild resources are in patches, without quest markers. The two valley
-  // seams are accessible even when the fire and every building are lost.
-  for(const [i,[x,z]] of [[-13,19],[14,-19],[-28,-24],[-37,26],[28,29],[37,-22]].entries()){
-    const ore=i<2 || i===5;
-    s.pieces.push({kind:'pickup',id:'harvest-'+i,at:[x,0,z],ground:true,item:ore?'amber':'berry',
-      n:ore?3:2,form:ore?'ore':'berry',restock:'period',gather:ore?'采矿':'采摘'});
-  }
-  for(const p of s.pieces)if(p.kind==='pickup' && p.gather)p.patch=5;
+  wilds(s);
   return s;
 }

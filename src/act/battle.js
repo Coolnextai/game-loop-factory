@@ -10,6 +10,8 @@ export function battleSpec(spec,index=0) {
   if(spec.waves?.watch?.clock){
     const {clock,...watch}=spec.waves.watch;
     spec={...spec,waves:{...spec.waves,watch}};
+    // A drill is about the line. Nothing out in the field, nobody sent ahead.
+    if(spec.wilds)spec={...spec,wilds:null,pieces:spec.pieces.filter(p=>p.site==null)};
   }
   const squad=spec.line?.squad, profile=squad?.challenges?.[index-1];
   if(!profile)return spec;

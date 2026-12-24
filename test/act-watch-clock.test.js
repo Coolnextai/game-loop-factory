@@ -231,8 +231,9 @@ function release(s,foe,seconds) {
 }
 
 test('45 米高差远射命中后持续扣血，同行追的是同一个体，不能远程开图鉴或收服',()=>start((s,w,l,p)=>{
-  s.ch.teleport(point(s,0,6));
+  // It lives behind the pit's edge now. Out on the near lip it is in plain sight from the fire, far off.
   const f=s.cb.foes.find(o=>o.id==='wild-kind3');
+  f.home=point(s,0,-39);f.ch.teleport(f.home);s.ch.teleport(point(s,0,6));run(s,.1);
   assert.ok(f.obscured);
   const events=release(s,f,2.3);
   const shot=events.find(e=>e.type==='shoot' && e.by==='hero');
@@ -254,8 +255,8 @@ test('45 米高差远射命中后持续扣血，同行追的是同一个体，�
 },withHunter()));
 
 test('有山脊挡住就不派伙伴，不扣血',()=>start(s=>{
-  s.ch.teleport(point(s,-6,-35));
-  const f=s.cb.foes.find(o=>o.id==='keeper-0');
+  s.ch.teleport(point(s,-17,-36));
+  const f=s.cb.foes.find(o=>o.id==='wild-kind3');
   assert.ok(!s.cb.clearLine(s.cb.hero,f));
   const events=release(s,f,1.6);
   assert.ok(events.some(e=>e.type==='arrowStuck' && e.by==='hero'));
@@ -275,7 +276,7 @@ test('回巢时从最后一次受伤算起，满 12 秒才恢复',()=>start(s=>{
 }));
 
 test('草灵追击厚甲目标，进入接触范围才撞击，不能站在远处反复打零',()=>start((s,w,l,p)=>{
-  s.ch.teleport(point(s,-8,9));
+  s.ch.teleport(point(s,-18,10));
   const f=s.cb.foes.find(o=>o.id==='wild-kind2'), a=p.actor('wild-kind1');
   assert.equal(l.shotDmg({dmg:p.readout().roster[0].dmg},f),0);
   const events=release(s,f,2);

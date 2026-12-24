@@ -183,7 +183,27 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       const block = new THREE.Mesh(new THREE.BoxGeometry(...s.size), on); block.position.y = s.size[1] / 2; g.add(block);
       const top = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), on); top.position.y = s.size[1] + 0.45; g.add(top);
       Object.assign(g.userData, { top, block, on, off });
+    } else if (s.type === 'plume') {
+      // A soft shaft over a place worth walking to, seen over the trees from
+      // the fire. Unlit, unfogged, no depth written: it hides nothing.
+      const m = new THREE.MeshBasicMaterial({ vertexColors: true, color: s.color, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.NormalBlending });
+      for (const [r, a] of [[.95, .34], [.36, .62]]) {
+        const geo = new THREE.CylinderGeometry(r * 1.25, r, 30, 12, 6, true).translate(0, 15, 0);
+        const y = geo.attributes.position, c = new Float32Array(y.count * 4);
+        for (let i = 0; i < y.count; i++) { const k = 1 - y.getY(i) / 30; c.set([1, 1, 1, a * Math.min(1, k * 1.5) * Math.min(1, (1 - k) * 12 + .15)], i * 4); }
+        geo.setAttribute('color', new THREE.BufferAttribute(c, 4));
+        const shaft = new THREE.Mesh(geo, m); shaft.renderOrder = 3; g.add(shaft);
+      }
+      g.userData.shaft = m;
     } else if (s.type === 'pickup') {
+      if (s.form === 'gold') {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.62), flat('#56606c')); rock.scale.y = .8; rock.position.y = .4; g.add(rock);
+        g.userData.nuggets = Array.from({ length: s.hits }, (_, i) => {
+          const m = new THREE.Mesh(new THREE.OctahedronGeometry(.2), flat('#ffc62e'));
+          m.position.set(Math.sin(i * 2.4) * .5, .45 + (i % 3) * .22, Math.cos(i * 2.4) * .5); g.add(m); return m;
+        });
+        return g;
+      }
       if (s.form === 'ore' || s.form === 'berry') {
         const berry = s.form === 'berry';
         for (const side of [-1,0,1]) {
@@ -338,10 +358,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
   const focus=new THREE.Frustum(), projection=new THREE.Matrix4();
   const region=new THREE.Sphere(new THREE.Vector3(),2);
   function pile(s,reduced) {
-    const fixed=s.form==='ore' || s.form==='berry';
-    const key=fixed ? s.form+(s.spent?':spent':':ripe') : s.kind || 'material';
+    const fixed=['ore','berry','gold'].includes(s.form);
+    const key=fixed ? s.form+(s.spent?':spent':s.left ? ':'+s.left : ':ripe') : s.kind || 'material';
     let bin=piles.get(key);
-    if(!bin) piles.set(key,bin={geometry:fixed ? harvest(s.form,s.spent):spoils(key),groups:[],count:0});
+    if(!bin) piles.set(key,bin={geometry:fixed ? harvest(s.form,s.spent,s.left):spoils(key),groups:[],count:0});
     let group=bin.groups[Math.floor(bin.count++/32)];
     if(!group){
       group=new THREE.InstancedMesh(bin.geometry,finish,32);
@@ -382,7 +402,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
             continue;
           }
         }
-        if (s.type==='pickup' && s.spent && (!packs || !['ore','berry'].includes(s.form))) {
+        if (s.type==='pickup' && s.spent && (!packs || !['ore','berry','gold'].includes(s.form))) {
           if(old)old.visible=false;
           continue;
         }
@@ -480,6 +500,13 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
           u.block.material = u.top.material = lit ? u.on : u.off;
           u.top.visible = s.state !== 'spent';
           u.top.rotation.y += s.open ? 0.08 : lit ? 0.01 : 0;
+        } else if (s.type === 'plume') {
+          // From above the map already says where. Up close the thing itself does.
+          g.position.set(...s.at); g.visible = !fromAbove && !defending && s.fade > .02;
+          g.userData.shaft.opacity = s.fade * (reduced ? .9 : .84 + .12 * Math.sin(clock * 1.7 + s.at[0]));
+        } else if (g.userData.nuggets) {
+          g.position.set(...s.at);
+          g.userData.nuggets.forEach((n, i) => { n.visible = i < s.left; });
         } else if (s.type === 'pickup') {
           g.position.set(s.at[0], s.at[1] + 0.35 + 0.08 * Math.sin(clock * 3 + s.at[0]), s.at[2]);
           g.rotation.y += dt * 2;

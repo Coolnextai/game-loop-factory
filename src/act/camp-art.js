@@ -56,7 +56,8 @@ function tools(){
   return {...c,pillar,lamp,cask};
 }
 
-export function harvest(form, spent=false) {
+export function harvest(form, spent=false, left=5) {
+  if(form==='gold')return lode(spent ? 0 : left);
   const {pillar,petal,gem,finish}=tools();
   const berry=form==='berry';
   for(let i=0;i<7;i++){
@@ -80,6 +81,24 @@ export function harvest(form, spent=false) {
     pillar('#fff3a2',0,1.04,0,.149,.22,0);
   }
   if(!spent) gem('#ffffcf',0,berry?1.026:1.398,0,.113,.238,.114);
+  return finish();
+}
+
+// A boulder split by gold. Each blow takes a nugget off, so what is left to
+// earn is read off the rock itself. Broad and low: a crystal it is not.
+function lode(left) {
+  const {pillar,petal,gem,finish}=tools();
+  for(let i=0;i<6;i++){
+    const a=i*1.047+.3,x=Math.sin(a),z=Math.cos(a);
+    petal(i%2?slate:iron,x*.62,.24+(i%3)*.08,z*.62,.9,.74,.84);
+  }
+  petal(iron,0,.62,0,1.16,1.18,1.08);petal(slate,.15,1.02,-.05,.72,.66,.68);
+  for(let i=0;i<Math.min(left,6);i++){
+    const a=i*2.4+.5,x=Math.sin(a),z=Math.cos(a),y=.5+(i%3)*.33,r=.74-(i%3)*.12;
+    petal(i%2?'#ffb01f':'#ffd23f',x*r,y,z*r,.56,.48,.53);
+    gem('#fff6b5',x*(r+.22),y+.14,z*(r+.22),.11,.17,.11);
+  }
+  if(left)pillar('#ffc52e',.02,1.38,-.03,.17,.42,.6,.2,.15);
   return finish();
 }
 

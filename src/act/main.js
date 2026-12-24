@@ -30,6 +30,7 @@ import { appearance } from './presentation.js';
 import { playSaveSlot, withParts } from './parts.js';
 import { stageOf, createDirector } from './stage.js';
 import { createStageBar } from './stagebar.js';
+import { createSteady } from './steady.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
 import { gameOf, remakeAndKeep, ask, hintsOf, apply as applyChanges } from './remake.js';
@@ -200,8 +201,9 @@ async function startWatch(meta,prepare,restore,terrains=null,source=spec) {
     // Keep the actual spawn intact for respawns and the next morning.
     const trail=level.waves?.watch?.clock && meta?.world?.[level.name]?.traveller;
     const resume=Array.isArray(trail) && trail.length===3 && trail.every(Number.isFinite)
-      && level.groundAt(trail[0],trail[2])!=null;
-    const ch = createCharacter(phys, { pos: resume ? [...trail] : level.spawn, yaw: level.spawnYaw });
+      && Math.abs(trail[1]-(level.groundAt(trail[0],trail[2]) ?? Infinity))<9;
+    // The land may have been drawn anew since. Never stand him inside a hill.
+    const ch = createCharacter(phys, { pos: resume ? [trail[0],Math.max(trail[1],level.groundAt(trail[0],trail[2])+.05),trail[2]] : level.spawn, yaw: level.spawnYaw });
     cb = createCombat(phys, level, { hero: ch });
     cb.testing=session.state;
     const navigation = prepare && prepare(cb.nav);
@@ -818,7 +820,7 @@ const cues = direction.cues;
 const performanceCues = direction.combat ? createPerformance({ cb, ch, mods, level, warm: !!(spec.presentation?.trails?.frontier && level.line) }, {
   audio, view, reduced, combatOnly: !cues, audit: params.get('trace') === 'cues',
 }) : null;
-let pets = mods.find(m => m.id === 'pets');
+let pets = mods.find(m => m.id === 'pets'), catcher = mods.find(m => m.id === 'catch');
 pets?.useGallery(direction.gallery);
 if (cues) document.body.dataset.cues = reduced ? 'reduced' : 'full';
 for (const t of ['keydown', 'pointerdown', 'touchstart']) addEventListener(t, () => audio.unlock(), { passive: true });
@@ -896,7 +898,7 @@ function bindWatch(ready){
   const mod=id=>mods.find(m=>m.id===id);
   hookMod=mod('hook');peopleMod=mod('people');cardsMod=mod('cards');powersMod=mod('powers');
   waves=mod('waves');line=mod('line');field=mod('field');
-  stormMod=mod('storm');thingsMod=mod('things');pets=mod('pets');
+  stormMod=mod('storm');thingsMod=mod('things');pets=mod('pets');catcher=mod('catch');
   pets?.useGallery(direction.gallery);
   saver=ready.saver || watchSaver();
   trip=ready.trip || createTrip({world,level:levelName,game,home});
@@ -948,8 +950,10 @@ function frame(now) {
   // initialization. A negative step tints an unharmed party red and lifts it.
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = Math.max(last, now);
   frames++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
-  if (bench.open) { bench.frame(dt); last = now; requestAnimationFrame(frame); return; }
+  if (bench.open) { bench.frame(dt); last = now; return; }
   const inp = input.read(dt);
+  const binding=inp.talkPressed && catcher?.meter();
+  if(binding && binding.hits+1>=binding.need)steady.mark('收服');
   const battle=modes.battle;
   const delegated=battle?.delegated;
   const late=waves?.spectating;
@@ -1357,7 +1361,7 @@ function frame(now) {
     if (direction.combat && (e.type==='field' && e.kind ||
         regroup && e.type==='assist-effect')) continue;
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
-    if (e.type==='caught' && finished && regroup) saver.now();
+    if (e.type==='caught' && finished && regroup) {steady.trace('存档');saver.now();}
     if (cues && pets && ['spotted-wild', 'escaped', 'caught'].includes(e.type)) {
       const group = 'wild:' + e.id;
       hud.dismiss(group);
@@ -1374,6 +1378,8 @@ function frame(now) {
       hud.dismiss('field');
       hud.notify(text, 'toast', 'field');
     }
+    // One vein, one line: the last blow's gold takes the place of the one before.
+    else if (e.type === 'chip') { hud.dismiss('vein'); hud.notify(text, 'toast', 'vein'); }
     else if (text) hud.notify(text, kindOf(hud.ui, e.type));
   }
   const a = acc / DT;
@@ -1441,8 +1447,10 @@ function frame(now) {
   if (!covered && (!backdrop || backdrop !== pausedBackdrop)) {
     if(!fromAbove && field)view.setPick(waiting()?null:preview);
     if (still === 'site') view.setPick(null);
-    view.render(ch, c, flags.暂停 || commandField ? 0 : dt * scale, { staging:commandField?.staging, feet, soldier:!fromAbove && soldier, attacking:!!soldier, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
-      room, roofTime: hud.ui.fade.roof, performanceCues, arrival, sheet: arrival && hud.arrivalRect, site: cardsOut?.choice?.deployment?.at });
+    steady.trace('画面');
+    steady.guard('画面', () => view.render(ch, c, flags.暂停 || commandField ? 0 : dt * scale, { staging:commandField?.staging, feet, soldier:!fromAbove && soldier, attacking:!!soldier, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
+      room, roofTime: hud.ui.fade.roof, performanceCues, arrival, sheet: arrival && hud.arrivalRect, site: cardsOut?.choice?.deployment?.at, trace: steady.trace }));
+    steady.trace('界面');
   }
   if(commandField && !covered)commandField.paint(backdrop!==pausedBackdrop);
   pausedBackdrop = covered ? null : backdrop;
@@ -1516,17 +1524,31 @@ function frame(now) {
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
     const spots = level.spots.map((s) => ({ id:s.id, kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
     const foes = actorsForMap(cb, ch.feet, line?.seen);
-    mapView.update({ feet, fallen:waves?.clock ? cb.allies.filter(f=>f.awaitRescue) : undefined, outings:tr.outings, lit: tr.lit, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
+    mapView.update({ sites:mods.find(m=>m.id==='wilds')?.sites(), feet, fallen:waves?.clock ? cb.allies.filter(f=>f.awaitRescue) : undefined, outings:tr.outings, lit: tr.lit, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
       overhead:fromAbove ? {focus:topView.focus,inside:view.onField} : null,
       defending, pressure:defending ? line?.pressure?.() : null });
   }
   war?.update();
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   con?.frame(dt);
-  requestAnimationFrame(frame);
 }
+// The next frame is booked first. Whatever goes wrong in this one is said
+// once on screen and dropped (steady.js); it can no longer stop the game.
+const trouble = (text) => {
+  const line = document.createElement('div');
+  line.className = 'hud trouble';
+  line.textContent = text;
+  line.addEventListener('click', () => line.remove());
+  document.body.append(line);
+  setTimeout(() => line.remove(), 20000);
+};
+const steady = createSteady({ store: progress, say: (word, error) => { console.error(error); trouble('这一帧出错已跳过，可以接着玩 · 截图给作者：' + word); },
+  recover: () => { acc = 0; } });
+if (steady.stopped) trouble('上次停在「' + steady.stopped + '」这一步 · 截图给作者');
+addEventListener('pagehide', () => steady.clear());
+const beat = (now) => { requestAnimationFrame(beat); steady.frame(() => frame(now)); };
 await navigation;
-requestAnimationFrame(frame);
+requestAnimationFrame(beat);
 // A requested preview may decorate an already playable frame. Never await a model or a texture to start.
 if (drawing) art.draw(drawing);
 if (requestedArt) art.show(requestedArt, direction.companion);
