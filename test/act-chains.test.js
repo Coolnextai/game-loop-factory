@@ -60,10 +60,10 @@ test('松手早一点也算：这一下还没打完就松开，打完自动接�
   }
   assert.deepEqual(ids.map((a) => a.spec.id), ['a1', 'a2', 'a3', 'a4', 'h4']);
   assert.deepEqual(play(fight([dummy(0, 1.7, 'd')], ['sweep']), 2, { hold: .4, then: 1 }).ids, ['a1', 'a2', 'h2', 'a1']);
-  // a light blow's string waits a moment after the blow is over, no longer
+  // the string waits about a second after the blow is over, no longer
   const slow = (gap) => { const s = fight([dummy(0, 1.7, 'd')]); const end = .05 + M.a1.windup + COMBAT.drawTime + M.a1.active + COMBAT.hitstop + M.a1.recover;
-    return events(run(s, 2, (t) => ({ attack: taps(.05, end + gap)(t) }))).filter((e) => e.type === 'swing').map((e) => e.step); };
-  assert.deepEqual(slow(.1), [0, 1]); assert.deepEqual(slow(.4), [0, 0]);
+    return events(run(s, 2.6, (t) => ({ attack: taps(.05, end + gap)(t) }))).filter((e) => e.type === 'swing').map((e) => e.step); };
+  assert.deepEqual(slow(.1), [0, 1]); assert.deepEqual(slow(COMBAT.linkFor - .15), [0, 1]); assert.deepEqual(slow(COMBAT.linkFor + .15).slice(0, 2), [0, 0]);
 });
 
 test('第一下看当时在做什么：跑着、翻滚后、挡住后、跳起、对方踉跄，各是一招，再点接着往下连', () => {
@@ -80,6 +80,43 @@ test('第一下看当时在做什么：跑着、翻滚后、挡住后、跳起�
     for (const e of events(run(g, 1 / 60, () => ({ guard: at == null, attack: on })))) { ev.push(e); if (e.type === 'block' || e.type === 'parry') at ??= t; }
   }
   assert.ok(at != null, '先挡住'); assert.ok(['riposte', 'execute'].includes(made(ev)[0]), made(ev).join());
+});
+
+test('连到第几下记在人身上：中间翻滚、跳、举挡、走开几步、换把武器都不断；收招、停太久、被打趴才重来', () => {
+  // n blows, one each `gap` s after the last is struck; between them the hero does this
+  const string = (between, gap, { n = 4, chains = CUTS, hold = 0, sc = fight([], chains) } = {}) => {
+    const H = sc.cb.hero, got = []; let last = null, left = n, since = 0, down = 0;
+    for (let i = 0; i < 520; i++) {
+      const a = H.act; since = !a || a.kind !== 'swing' || a.t > a.spec.windup + a.spec.active ? since + 1 / 60 : 0;
+      let press = false; if (left && got.length === n - left && since > (got.length ? gap : .1)) { press = true; left--; down = left || !hold ? 3 : 60; }
+      if (H.act?.kind === 'charge' && H.act.t > .4) down = 0;
+      run(sc, 1 / 60, () => ({ attack: press || down > 0, ...(got.length && left ? between(since, sc) : {}) })); down--;
+      if (H.act?.kind === 'swing' && H.act !== last) { last = H.act; got.push(last); }
+    }
+    return got;
+  };
+  const ids = (...x) => string(...x).map((a) => a.spec.id), steps = (...x) => string(...x).map((a) => a.step);
+  const roll = (s) => ({ roll: s > 0 && s < .05, move: [1, 0] });
+  assert.deepEqual(ids(roll, .45), ['a1', 'roll', 'roll', 'roll'], '滚完马上点是滚身刺'); assert.deepEqual(steps(roll, .45), [0, 1, 2, 3], '也算一下');
+  assert.deepEqual(ids(roll, 1), ['a1', 'a2', 'a3', 'a4'], '滚完缓一下再点');
+  assert.deepEqual(ids(roll, .15).slice(1), ['roll', 'roll', 'roll'], '滚着的时候就点了，滚完出手');
+  assert.deepEqual(steps((s) => ({ jump: s > 0 && s < .3 }), 1.2), [0, 1, 2, 3], '跳一下');
+  assert.deepEqual(ids((s) => ({ guard: s > .05 && s < 1.2 }), 1.35), ['a1', 'a2', 'a3', 'a4'], '举挡');
+  assert.deepEqual(ids(() => ({ move: [0, 1] }), .6), ['a1', 'a2', 'a3', 'a4'], '走开几步，不变成冲刺斩');
+  assert.deepEqual(ids((s, sc) => { if (s > .4 && s < .42) sc.cb.setWeapon(sc.cb.hero.wpnId === 'blade' ? 'spear' : 'blade'); return {}; }, .7), ['a1', 'a2', 'a3', 'a4'], '换武器');
+  assert.equal(ids(roll, .45, { n: 3, hold: 1 }).at(-1), 'h3', '滚着连到第三下，按住还是第三种收招');
+  assert.deepEqual(steps(() => ({}), COMBAT.linkFor + .6), [0, 0, 0, 0], '停太久');
+  assert.deepEqual(steps((s) => ({ guard: s > .05 }), COMBAT.stringFor + .3, { n: 2 }), [0, 0], '一直举着也有个头');
+  const hurt = fight([], CUTS); assert.deepEqual(steps((s) => { if (s > .5 && s < .52) hurt.cb.hero.act = { kind: 'stagger', t: 0, dur: .3 }; return {}; }, .9, { n: 2, sc: hurt }), [0, 0], '被打趴');
+});
+
+test('抢着点也算：出手前那一下就按了，等这一下打完就接上', () => {
+  const sc = fight([], CUTS); const ev = events(run(sc, 3, (t) => ({ attack: taps(.05, .14)(t) }))).filter((e) => e.type === 'swing');
+  assert.deepEqual(ev.map((e) => e.step), [0, 1]);
+  // a jump asked for in the middle of a blow is made when it has been struck, and the string goes on in the air
+  const up = fight([], CUTS), modes = run(up, 1.2, (t) => ({ attack: taps(.05, .7)(t), jump: t > .2 && t < .45 }));
+  const swung = modes.flatMap((s) => s.events.filter((e) => e.type === 'swing').map((e) => [e.step, s.mode]));
+  assert.deepEqual(swung, [[0, 'ground'], [1, 'air']]); assert.equal(up.cb.hero.string.n, 2);
 });
 
 test('处决：收招打出踉跄之后点一下，每次踉跄只有一回；挑飞的还没落地就不处决，照常打，伤害翻倍', () => {
@@ -121,8 +158,8 @@ test('每把近战武器都在同一张图上，动作按录下来的速度放�
     assert.deepEqual(Object.keys(moves).sort(), Object.keys(M).sort(), id);
     assert.deepEqual([...new Set(Object.values(moves).map((m) => m.chain).filter(Boolean))].sort(), [...CHAIN_IDS].sort());
     for (const [k, s] of Object.entries(moves)) {
-      assert.ok(s.name && s.id === k, id + k); for (const to of [s.tap, s.hold]) assert.ok(!to || moves[to], `${id} ${k} → ${to}`);
-      if (/^a/.test(k) && k !== 'air') assert.ok(moves[s.hold].heavyBlow, `${id} ${k} 有自己的收招`);
+      assert.ok(s.name && s.id === k, id + k); 
+      if (/^a/.test(k) && k !== 'air') assert.ok(moves['h' + k[1]].heavyBlow, `${id} ${k} 有自己的收招`);
       if (!s.anim) { assert.equal(s.form, 'thrust', id + k); continue; }
       const r = blowRates(lib, s);
       assert.ok(r.windup >= .75 && r.windup <= 1.7 && r.active >= .5 && r.active <= 1.6, `${id} ${k} ${r.windup.toFixed(2)} ${r.active.toFixed(2)}`);

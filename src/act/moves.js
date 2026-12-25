@@ -59,7 +59,7 @@ function mapMoves(wear, W) {
   return [
     play('combo', '连点：' + lights.map((s) => s.name).join('、'), lights.map((spec) => ({ spec }))),
     ...lights.map((s, i) => play(`combo${i + 1}`, `点第 ${i + 1} 下：${s.name}`, one(s))),
-    ...lights.map((s, i) => play(i ? `hold${i + 1}` : 'heavy', `${i ? `点 ${i} 下再按住` : '按住'}：${m[s.hold].name}`, [...lights.slice(0, i + 1).map((spec) => ({ spec })), { spec: m[s.hold], charge: i ? 0.3 : 0.9 }])),
+    ...lights.map((s, i) => play(i ? `hold${i + 1}` : 'heavy', `${i ? `点 ${i} 下再按住` : '按住'}：${m['h' + (s.step + 1)].name}`, [...lights.slice(0, i + 1).map((spec) => ({ spec })), { spec: m['h' + (s.step + 1)], charge: i ? 0.3 : 0.9 }])),
     play('dash', `跑着点：${m.run.name}`, one(m.run), (t) => calm('run', 6, { t }), 0.6),
     play('rolled', `翻滚后点：${m.roll.name}`, one(m.roll), (t) => calm('run', 8, { t, fight: { pose: 'roll', u: t / COMBAT.rollTime } }), COMBAT.rollTime),
     play('blocked', `挡住后点：${m.guard.name}`, one(m.guard), (t) => calm('idle', 0, { t, fight: t < 0.3 ? { pose: 'guard', t } : { pose: 'block', u: (t - 0.3) / COMBAT.blockTime } }), 0.3 + COMBAT.blockTime),

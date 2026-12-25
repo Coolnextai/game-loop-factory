@@ -29,7 +29,7 @@
 //   lockSwitch (-1 / 1: a flick to the foe on the left / right of the screen)
 import { createCharacter } from './controller.js';
 import { DEG } from './level.js';
-import { armed, chainsOf, moveOf, finisherOf } from './chains.js';
+import { armed, chainsOf, moveOf, finisherOf, nextOf } from './chains.js';
 import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
 import { colliderOf, bodiesOf } from './bodies.js';
@@ -75,9 +75,11 @@ export const COMBAT = {
   softAim: 4.5, softArc: 75, lockRange: 16, lockKeep: 22,
   thrustWidth: 0.45, // a thrust hits this far either side of its line (plus the body hit)
   aimRaise: 0.22, // seconds for a gun to come up to the eye (SR.2): a shot waits for it
-  linkFor: 0.22, lateLink: 0.5, chainFor: 0.35, counterFor: 0.6, // the moves (chains.js): a press this long after a blow is over still goes on from it; how far into a finisher's recovery the next comes; how long after a roll and after a block their openers come out
+  // the string (chains.js): kept this long standing about, this long whatever the hero does meanwhile (rolls, jumps, a guard up);
+  linkFor: 1, stringFor: 2.5, lateLink: 0.5, chainFor: 0.35, counterFor: 0.6, // how far into a finisher's recovery the next blow comes; how long after a roll and after a block their openers come out
   slack: 0.16, // a bow let go with less of a pull than this is only let down (0..1 of its draw)
-  closeUp: 4.5, // m/s: a planted weapon's next blow steps after a foe it has just sent out of reach (never without one, and never with the stick)
+  strikeTurn: 22, stickArc: 50, // rad/s a blow still turns before it is struck; how far off the stick's line (deg) a foe is still the one meant
+  closeUp: 4.5, // m/s: a planted weapon's blow steps up to a foe just out of reach on its line (never without one)
   riposte: 2, // damage times this on a foe that is parried or staggered
   farOut: 32, // m: a pack out in the field (mods/wilds.js) nobody is this near to stands still, unthought and unstepped
   respawn: 2.6, foeVanish: 2.5, dummyUp: 1.5, // a felled foe stays gone until the level is reset (R)
@@ -1097,9 +1099,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   }
 
   /** The foe a swing turns toward with no lock-on: the nearest in front, within reach of a step (in the air: below too). */
-  function softTarget(dirYaw, air = false) {
+  function softTarget(dirYaw, air = false, arc = C.softArc) {
     let best = null; let bestScore = Infinity;
-    const range = C.softAim; const arc = C.softArc;
+    const range = C.softAim;
     for (const f of foes) {
       if (!alive(f)) continue;
       const d = flatDist(H, f) - f.ch.T.radius;
@@ -1123,6 +1125,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (input.attackPressed) { H.buf.attack = C.buffer; H.holdT = 0; }
     if (input.attack) H.holdT += dt;
     if (input.rollPressed) H.buf.roll = C.buffer;
+    // of a jump and a blow asked for while one is being struck, the later is meant
+    if (input.attackPressed || input.rollPressed || !H.wpn.moves) H.buf.jump = 0; else if (input.jumpPressed && H.act?.kind === 'swing' && ch.mode === 'ground') { H.buf.jump = C.buffer; H.buf.attack = H.owed = 0; }
     // lock-on: press to lock the best foe in view, again to let go; a flick moves it along. With the weapon away
     // and a person in front, 对准 is for the person (people.js sets lockBlock, SR.3)
     if (input.lockPressed && !cb.lockBlock?.(input.camYaw ?? ch.yaw)) {
@@ -1147,17 +1151,36 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // at each combo link or charge release. Never steer a committed strike.
     const cameraMelee = input.view === 'shoulder' && Number.isFinite(input.camYaw) && !(H.wpn.aim && (input.guard || a?.kind === 'aim'));
     const facing = cameraMelee ? (input.centerYaw ?? input.camYaw) : viewYaw;
-    const wantYaw = lockYaw ?? facing ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw);
-    if (cameraMelee && a?.kind === 'swing' && !a.spec.shot && !a.spec.air && swingPhase(a).phase === 'windup')
-      a.yaw += clamp(angleTo(a.yaw, wantYaw), -dt * 15, dt * 15);
+    // The string: how many light blows deep the hero is (n), and which way off the view it is being struck (off). It is
+    // the hero's, not the blow's: only time, a finisher, or being knocked off the feet ends it.
+    const string = H.string || (H.string = { n: 0, t: 0, age: 0, off: 0 });
+    if (string.n && a?.kind !== 'swing' && a?.kind !== 'charge') {
+      string.age += dt; if (!a && onGround && !H.guard) string.t += dt;
+      if (string.t > C.linkFor || string.age > C.stringFor || a?.kind === 'stagger' || a?.kind === 'down') string.n = 0;
+    }
+    // Which way a melee blow goes: at the foe locked on; where the stick points, at a foe near that line; with the
+    // stick let go, on the way the string was going, turned as the view turns. Chosen anew for each blow, till it is struck.
+    const stickYaw = mag > 0.3 ? Math.atan2(mv[0], mv[1]) : null; let leaning = null;
+    if (cameraMelee && H.wpn.moves && lockYaw == null) {
+      if (stickYaw != null) string.off = Math.abs(angleTo(facing, stickYaw)) > 25 * DEG ? angleTo(facing, stickYaw) : 0;
+      else if (!string.n && !a) string.off = 0;
+      if (string.off && stickYaw != null) leaning = softTarget(stickYaw, inAir, C.stickArc);
+    }
+    const wantYaw = lockYaw ?? (leaning ? yawTo(ch.feet, leaning.ch.feet) : facing != null ? facing + (H.wpn.moves && cameraMelee ? string.off : 0) : null) ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw);
+    if (cameraMelee && a?.kind === 'swing' && !a.spec.shot && !a.spec.air && swingPhase(a).phase === 'windup') {
+      // The body turns as the blow is drawn back, and is round before it is struck.
+      const by = angleTo(a.yaw, a.onto && alive(a.onto) ? yawTo(ch.feet, a.onto.ch.feet) : wantYaw), step = Math.max(dt * C.strikeTurn, Math.abs(by) * dt / Math.max(dt, a.spec.windup - a.t - dt));
+      a.yaw += clamp(by, -step, step);
+    }
     const draw = () => { if (!H.armed) { H.armed = true; emit('unsheathe', { by: H.id }); return true; } return false; };
     const swingAt = (spec, step, on = null) => {
       const t = on || cb.lock || softTarget(wantYaw, !!spec.air);
       // sheathed: the blow draws the blade on its way
       if (draw()) spec = { ...spec, windup: spec.windup + C.drawTime, draw: true };
       startSwing(H, spec, step, t && (on || !cameraMelee) ? yawTo(ch.feet, t.ch.feet) : wantYaw, t);
-      const yaw = H.act.yaw;
-      if (W.planted && !spec.lunge && (spec.step > 0 || spec.heavyBlow) && t && Math.abs(angleTo(yaw, yawTo(ch.feet, t.ch.feet))) < 0.5
+      const yaw = H.act.yaw; if (on) H.act.onto = on;
+      if (cameraMelee && W.moves && !spec.air) H.act.yaw = Math.atan2(Math.sin(ch.yaw), Math.cos(ch.yaw)); // (it turns there, above)
+      if (W.planted && !spec.lunge && (step > 0 || spec.heavyBlow || leaning) && t && Math.abs(angleTo(yaw, yawTo(ch.feet, t.ch.feet))) < 0.5
         && flatDist(H, t) - t.ch.T.radius > (spec.reach ?? W.reach) * 0.7) H.act.spec = { ...spec, lunge: C.closeUp };
       else if (W.planted && !spec.air && !spec.shot && !spec.lunge) H.act.planted = true;
       else if (spec.dash) H.act.carry = cameraMelee
@@ -1166,14 +1189,14 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (spec.air) ch.yaw = H.act.yaw;
     };
     const W = H.wpn;
-    // The map of moves (chains.js). H.from: the move the next one goes on from, and for how long yet.
+    // The moves (chains.js): the next one is picked by the string's count and by what the hero is doing.
     const light = (s) => !s.air && !s.heavyBlow;
     const knows = (id) => moveOf(W, id, cb.chains);
     const special = (id) => (cb.chains.has(id) && H.stamina > 0 && W.arts?.[id]) || null; // what a chain makes of a bow or a staff
     H.rollT = a?.kind === 'roll' ? C.chainFor : Math.max(0, (H.rollT || 0) - dt);
     H.counterT = Math.max(0, (H.counterT || 0) - dt);
-    if (H.from && (H.from.w !== W || !a && (H.from.t -= dt) <= 0 || a && a.kind !== 'swing' && a.kind !== 'charge')) H.from = null;
-    if (a?.kind === 'swing' && a.spec.id) H.from = recover && (light(a.spec) || a.spec.air && onGround || swingPhase(a).u >= C.lateLink) ? { id: a.spec.id, t: C.linkFor, w: W } : null;
+    /** Far enough into this blow's recovery for the next. */
+    const linked = !!recover && !!a.spec.id && (light(a.spec) || a.spec.air && onGround || swingPhase(a).u >= C.lateLink);
     // The button let go after it was down long enough, the blow before not over: its finisher is owed.
     if (input.attackPressed || a?.kind !== 'swing') H.owed = 0;
     else if (H.attackWas && !input.attack && H.holdT >= C.chargeMin && a.spec.id && light(a.spec)) H.owed = H.holdT;
@@ -1194,20 +1217,23 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const pressed = () => {
       if (!W.moves || H.buf.attack <= 0) return null;
       if (inAir) return free && !H.airSwung && knows('air') ? { move: knows('air') } : null;
-      if (!onGround || !free && a.kind !== 'block' && !(recover && H.from)) return null;
+      if (!onGround || !free && a.kind !== 'block' && !linked) return null;
       const on = reeling(); if (on) return { move: knows('open'), on };
       if (H.counterT > 0 && !recover && H.stamina > 0 && knows('guard')) return { move: knows('guard') };
       if (!free && !recover) return null;
       if (free && H.rollT > 0 && H.stamina > 0 && knows('roll')) return { move: knows('roll') };
-      if (free && hyp(ch.vel[0], ch.vel[2]) > C.dashAt && knows('run')) return { move: knows('run') };
-      const next = H.from ? knows(W.moves[H.from.id].tap) : null;
-      return next ? { move: next } : free ? { move: knows('a1') } : null;
+      // (in a string a few steps between two blows are only steps: it takes a sprint)
+      if (free && hyp(ch.vel[0], ch.vel[2]) > C.dashAt && (!string.n || input.sprint) && knows('run')) return { move: knows('run') };
+      return { move: knows('a' + nextOf(string.n)) };
     };
     const strike = ({ move, on = null, ...more }) => {
-      H.buf.attack = 0; H.rollT = H.counterT = H.owed = 0; H.guard = false; H.from = null;
+      H.buf.attack = 0; H.rollT = H.counterT = H.owed = 0; H.guard = false;
+      const step = move.heavyBlow ? move.step : nextOf(string.n) - 1;
+      string.t = string.age = 0;
+      if (!move.heavyBlow) string.n = step + 1; else if (!on) string.n = 0;
       if (on) on.act.spent = true;
       if (move.air) H.airSwung = true;
-      swingAt({ ...move, ...more }, move.step, on);
+      swingAt({ ...move, ...more }, step, on);
       if (move.chain) emit('chain', { by: H.id, id: move.chain, name: move.name });
     };
     /** The finisher of a button held so long: the longer, the harder. */
@@ -1270,7 +1296,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const press = pressed();
     if (H.freeze <= 0 && a?.kind !== 'down') {
       if (H.buf.roll > 0 && onGround && H.stamina > 0 && (free || recover || a.kind === 'charge' || a.kind === 'aim' || a.kind === 'block')) {
-        H.buf.roll = 0; H.guard = false; spend(H, C.rollCost);
+        H.buf.roll = H.buf.attack = 0; H.guard = false; spend(H, C.rollCost);
         // the roll goes where the stick points (with no stick: straight ahead), carrying the speed that way
         const yaw = mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw;
         const carried = Math.max(0, ch.vel[0] * Math.sin(yaw) + ch.vel[2] * Math.cos(yaw));
@@ -1326,10 +1352,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
           }
         }
       } else if (press) strike(press);
-      else if (H.owed && recover && H.from && H.stamina > 0) release(finisherOf(W, H.from.id, cb.chains), H.owed);
+      else if (H.owed && linked && H.stamina > 0) release(finisherOf(W, string.n, cb.chains), H.owed);
       else if (W.moves && onGround && input.attack && (free ? H.holdT >= C.chargeMin : recover && light(a.spec) && H.holdT >= C.chargeAfter)) {
         // kept down: the finisher of the blow just struck is wound up, and let go when the button is
-        draw(); H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw, spec: finisherOf(W, H.from?.id || 'a1', cb.chains) };
+        draw(); H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw, spec: finisherOf(W, string.n, cb.chains) };
       } else if (a?.kind === 'charge') {
         a.t = H.holdT;
         // raised to be thrown (a.up): it turns to the crosshair's line as an aimed shot does
@@ -1355,13 +1381,18 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
     }
     H.wasAiming = sighting();
-    H.buf.attack = Math.max(0, H.buf.attack - dt); H.buf.roll = Math.max(0, H.buf.roll - dt);
+    // a press waits out what the hero is in the middle of, then for a moment more
+    const busy = H.freeze > 0 || W.moves && (H.act?.kind === 'roll' || H.act?.kind === 'swing' && swingPhase(H.act).phase !== 'recover');
+    if (!busy) { H.buf.attack = Math.max(0, H.buf.attack - dt); H.buf.roll = Math.max(0, H.buf.roll - dt); H.buf.jump = Math.max(0, (H.buf.jump || 0) - dt); }
     // A committed strike stays planted. After its active frames a directional
     // release can end the tail of a light recovery, without stealing a buffered
     // combo, block, roll, charge or changing the facing of the swing.
     if (level.line?.reactionGuard && onGround && H.act === a && recover && a.planted &&
         light(a.spec) && mag > .1 && !input.attack && !input.guard && H.freeze <= 0 &&
         H.buf.attack <= 0 && H.buf.roll <= 0 && swingPhase(a).u >= .4) H.act = null;
+    // a jump leaves a light blow's recovery as a roll does; one asked for while it was struck is made now
+    const hop = H.buf.jump > 0 && onGround && H.act === a && linked && !input.guard && H.freeze <= 0;
+    if (hop) { H.act = null; H.buf.jump = 0; }
     // the guard: held, on the ground, doing nothing else (it cuts a light blow's recovery short); it draws the blade
     const cuts = H.act?.kind === 'swing' && light(H.act.spec) && swingPhase(H.act).phase === 'recover';
     const guardNow = !!input.guard && !W.aim && onGround && (!H.act || H.act.kind === 'block' || cuts);
@@ -1377,7 +1408,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
     const gunUp = sighting();
     const base = {
-      move: mv, jump: input.jump, jumpPressed: !!input.jumpPressed && (!H.act || H.act.kind === 'aim') && !H.guard,
+      move: mv, jump: input.jump, jumpPressed: (hop || !!input.jumpPressed) && (!H.act || H.act.kind === 'aim') && !H.guard,
       // a gun up (or its shot) keeps the crouch: aimed and fired from a crouch (SR.2)
       crouch: !!input.crouch && (!H.act || gunUp) && !H.guard, crouchPressed: !!input.crouchPressed && (!H.act || gunUp),
       sprint: !!input.sprint, walk: !!input.walk,
@@ -1400,7 +1431,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const loosed = H.act?.kind === 'swing' && H.act.aimAt && (W.aim || W.cast);
     if (loosed) return { ...base, speedCap: loosed.speed, sprint: false, face: H.act.yaw, jumpPressed: false };
     if (ai) return { ...base, ...ai, jumpPressed: false };
-    if (H.act?.kind === 'charge') return { ...base, speedCap: C.chargeSpeed, face: lockYaw ?? (H.act.up ? H.act.yaw : facing ?? H.act.yaw), jumpPressed: false };
+    if (H.act?.kind === 'charge') return { ...base, speedCap: C.chargeSpeed, face: lockYaw ?? (H.act.up ? H.act.yaw : facing != null ? wantYaw : H.act.yaw), jumpPressed: false };
     if (H.act?.kind === 'hurl') return { ...base, speedCap: C.chargeSpeed, face: H.act.yaw, jumpPressed: false };
     // aiming a gun: slow on the feet, facing where the crosshair is
     if (H.act?.kind === 'aim') return { ...base, speedCap: W.aim.speed, sprint: false, face: H.act.yaw };

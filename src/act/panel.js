@@ -356,7 +356,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
     const cls = (x) => (x.chain && x.chain === c?.chain ? ' at' : '') + (x.lit ? '' : ' off');
     return `<div class="moves"><small>${esc(m.weapon)}　点是轻招，最后一下按住再松手是收招</small>
       ${m.ladder.map((x, i) => `<p><i>${i + 1}</i><b>点<span>${esc(x.tap)}</span></b><q></q><b class="end${cls(x)}">按住<span>${esc(x.lit ? x.hold : m.ladder[0].hold)}</span></b></p>`).join('')}
-      <small>第一下看当时在做什么</small><div>${m.openers.map((x) => `<b class="${cls(x).trim()}">${esc(x.when)}<span>${esc(x.lit ? x.name : '未点亮')}</span></b>`).join('')}</div></div>`;
+      <small>当时在做什么，这一下就换个样子，照样算一下</small><div>${m.openers.map((x) => `<b class="${cls(x).trim()}">${esc(x.when)}<span>${esc(x.lit ? x.name : '未点亮')}</span></b>`).join('')}</div></div>`;
   };
   // The hero on a stage, what is worn in frames round them, and what it all comes to (wardrobe.js).
   const room = hero && world.modifiers ? createWardrobe({ world, hero, slots: SLOTS, names: SLOT_NAMES, esc, portrait, progress, ...stage }) : null;

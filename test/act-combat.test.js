@@ -27,7 +27,7 @@ test('light blows one after another land on a dummy in reach and break its poise
 
 test('the combo needs the next press in time: a late press starts over from the first blow', () => {
   const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.8], yaw: 180 }]);
-  const ev = events(run(sc, 2, (t) => ({ attack: tap(0.05)(t) || tap(1.2)(t) })));
+  const ev = events(run(sc, 2.6, (t) => ({ attack: tap(0.05)(t) || tap(0.7 + COMBAT.linkFor + 0.2)(t) })));
   assert.deepEqual(of(ev, 'swing').map((e) => e.step), [0, 0]);
 });
 
@@ -341,8 +341,8 @@ test('a jump attack: attack in the air strikes once on the way down, onto a foe 
   const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.9], yaw: 180, id: 'd' }]);
   const tr = run(sc, 1.5, (t) => ({ jump: tap(0.05, 0.1)(t), attack: tap(0.3)(t) || tap(0.45)(t) }));
   const ev = events(tr);
-  const air = of(ev, 'swing');
-  assert.equal(air.length, 1, 'one swing a jump');
+  const air = tr.filter((s) => s.events.some((e) => e.type === 'swing')).map((s) => s.mode);
+  assert.deepEqual(air, ['air', 'ground'], 'one swing a jump: the second press waits for the ground');
   const hitAt = of(ev, 'hit', 'd')[0];
   assert.ok(hitAt, 'it lands');
   assert.equal(hitAt.dmg, WEAPON.air.dmg);

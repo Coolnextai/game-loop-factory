@@ -30,16 +30,34 @@ function combo(sc, move, opts = {}) {
   });
   return blows;
 }
-test('grounded cuts plant the feet against eight movement directions and re-aim each combo link', () => {
+const near = (a, b, e = 0.02) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < e;
+test('grounded cuts plant the feet, go where the stick points, and with the stick let go follow the view', () => {
+  const view = [0, 0.78, -0.62];
   for (let i = 0; i < 8; i++) {
-    const sc = arena(), v = [Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4)];
-    const swings = combo(sc, v);
+    const sc = arena(), way = i * Math.PI / 4, swings = combo(sc, [Math.sin(way), Math.cos(way)]);
     assert.deepEqual(swings.map(a => a.step), [0, 1, 2]);
-    assert.deepEqual(swings.map(a => a.yaw), [0, 0.78, -0.62]);
+    // The stick is the world's here. Close to the middle of the view it means the middle of the view.
+    swings.forEach((a, k) => assert.ok(near(a.yaw, Math.abs(Math.atan2(Math.sin(way - view[k]), Math.cos(way - view[k]))) > 25 * Math.PI / 180 ? way : view[k]), `${i} ${k} ${a.yaw}`));
     assert.ok(swings.every(a => a.planted && !a.strafe));
     // Only the ticks before the button press can move the hero: not one of the blows does.
     assert.ok(swings.every(a => Math.hypot(a.end[0] - a.start[0], a.end[2] - a.start[2]) < 0.001));
   }
+  assert.deepEqual(combo(arena(), [0, 0]).map(a => a.yaw), view);
+});
+test('each blow of a string goes its own way: turned until it is struck, a foe near the stick\'s line is met, the way is kept when the stick is let go', () => {
+  const sc = arena(), H = sc.cb.hero, ways = [[1, 0], [0, -1], [-1, 0], [0, 1]], got = [];
+  run(sc, 2.4, () => { const a = H.act; if (a?.kind === 'swing' && a !== got.at(-1)) got.push(a);
+    return { view: 'shoulder', camYaw: 0, centerYaw: 0, attack: !a || a.kind === 'swing' && a.t > a.spec.windup + a.spec.active && a === got.at(-1) && Math.floor(sc.cb.time * 60) % 2 === 0, move: ways[Math.min(3, got.length - (a && a.t < a.spec.windup + a.spec.active ? 1 : 0))] }; });
+  [Math.PI / 2, Math.PI, -Math.PI / 2, 0].forEach((y, i) => assert.ok(near(got[i].yaw, y), `${i} ${got[i].yaw}`));
+  // changed its mind while the blow is still drawn back
+  const late = arena(); let blow; run(late, 0.6, t => { blow = late.cb.hero.act?.kind === 'swing' ? late.cb.hero.act : blow; return { view: 'shoulder', camYaw: 0, centerYaw: 0, attack: t < 0.05, move: t < 0.1 ? [1, 0] : t < 0.25 ? [0, -1] : [-1, 0] }; });
+  assert.ok(near(blow.yaw, Math.PI), String(blow.yaw));
+  // a foe behind, off the line: the stick back is enough
+  const back = arena([{ kind: 'foe', type: 'dummy', at: [0.8, 0, -1.5], yaw: 0, id: 'back' }]);
+  const hit = run(back, 0.8, t => ({ view: 'shoulder', camYaw: 0, centerYaw: 0, move: [0, -0.5], attack: t > 0.03 && t < 0.08 })).flatMap(s => s.events).filter(e => e.type === 'hit' && e.to === 'back');
+  assert.equal(hit.length, 1);
+  const kept = arena(), seen = []; run(kept, 1.3, t => { const a = kept.cb.hero.act; if (a?.kind === 'swing' && a !== seen.at(-1)) seen.push(a); return { view: 'shoulder', camYaw: 0, centerYaw: 0, move: t < 0.3 ? [-1, 0] : [0, 0], attack: [0.05, 0.5].some(s => t >= s && t < s + 0.05) }; });
+  assert.equal(seen.length, 2); assert.ok(near(seen[1].yaw, -Math.PI / 2), String(seen[1].yaw));
 });
 test('explicit locks, charged attacks and original movement-directed melee retain their own controls', () => {
   const locked = arena([{ kind: 'foe', type: 'dummy', at: [1.3, 0, 2], yaw: 0, id: 'side' }]);
@@ -56,7 +74,7 @@ test('explicit locks, charged attacks and original movement-directed melee retai
     if (sc.cb.hero.act?.heavy) release = sc.cb.hero.act;
     return { view: 'shoulder', move: [-1, 0], camYaw: t < 0.58 ? 0 : 0.41, attack: t < 0.8 };
   });
-  assert.equal(release.yaw, 0.41);
+  assert.ok(near(release.yaw, -Math.PI / 2), 'where the stick points');
 });
 test('sampled ribbon follows the actual transformed grip and tip, including weapon swaps and occlusion', () => {
   const root = new T.Group(), inHand = new T.Group();

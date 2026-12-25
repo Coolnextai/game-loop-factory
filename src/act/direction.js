@@ -27,8 +27,8 @@ export const HERO = 'assets/drawing-pixel.glb';
 export const drawingOf = id => DRAWINGS.find(d => d.id === id) || DRAWINGS[0];
 
 export const DIRECTION = [
-  choice('facing', '近战方向', 'fight', '第三人称每次出刀的方向，主动锁定优先', [
-    ['camera', '跟随镜头中心'], ['movement', '跟随移动方向']]),
+  choice('facing', '近战方向', 'fight', '第三人称每次出刀的方向，推着方向就砍那边，主动锁定优先', [
+    ['camera', '不推时跟随镜头中心'], ['movement', '跟随移动方向']]),
   choice('artStyle', '画风', 'screen', '笔触、树木、界面、打击效果与声音一起换。主角始终是同一个人，主题和玩法保留，白模暂不显示',
     DRAWINGS.map(d => [d.id, d.name])),
   choice('worldStyle', '场景主题', 'screen', '地点、装扮和音色。保留画风，不改变碰撞和关卡内容', [
