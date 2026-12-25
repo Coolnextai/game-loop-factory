@@ -2223,6 +2223,10 @@ body .hud.choice.collection.ranch .vacant { display:grid; place-content:center; 
 body .hud.choice.collection.ranch .places :is(.cmd,.now) { display:grid; justify-items:center; align-content:center; gap:0; min-height:50px; padding:5px 2px; border-radius:9px; text-align:center }
 body .hud.choice.collection.ranch .places .now { background:#ffcb5c; color:#33200a; border:2px solid #a96f17 }
 body .hud.choice.collection.ranch .places .cmd:disabled { background:#0000001a; color:#0000008c; border-color:transparent; cursor:default; filter:none }
+.collection.ranch .firsts { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-top:5px }
+body .hud.choice.collection.ranch .firsts .cmd { display:flex; align-items:center; justify-content:center; gap:5px; min-height:44px; padding:4px; border-radius:9px; font-size:13px; line-height:1.15; white-space:nowrap }
+body .hud.choice.collection.ranch .firsts .cmd[aria-current] { background:#ffcb5c; color:#33200a; border-color:#a96f17 }
+.collection.ranch .firsts i { font-style:normal; font-size:11px; opacity:.7 }
 .hud.collection.ranch .places b { font-size:14px } .collection.ranch .places small { margin:0; color:inherit; font-size:11px; line-height:1.3; white-space:nowrap; overflow:hidden; max-width:100% }
 @media(min-width:741px) {
   body .hud.choice.collection.ranch .folio { grid-template:minmax(0,1fr)/minmax(236px,34%) minmax(170px,1fr) minmax(286px,33%); grid-template-areas:"tabs stage details" }

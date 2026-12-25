@@ -1,6 +1,7 @@
 // Individual records travel with a game. The map owns bodies, positions, current HP and orders.
 // A wild piece's id is permanent within that game, its type selects a species in pets.kinds.
 import { checkEncounters } from './pet-config.js';
+import { TASKS, orderOf } from './jobs.js';
 
 export const PETS = { sight: 12, cost: 25, xpStep: 4, power: 0.25, advantage: 2, rest: 8, gift: 0 };
 const TRAIT_KEYS = ['hp', 'dmg', 'speed', 'every', 'xp', 'work', 'feed', 'night', 'day', 'carry', 'patrol'];
@@ -55,6 +56,7 @@ export function cleanCrew(raw, kinds = null) {
       ...(list(p.traits).length ? {traits:[...new Set(p.traits.filter(id))].slice(0,3)} : {}),
       ...(count(p.day) ? {day:p.day} : {}),
       ...(id(p.job) ? {job:p.job} : {}),
+      ...(list(p.tasks).length ? {tasks:orderOf(p.tasks,TASKS)} : {}),
       ...(count(p.star) && p.star ? {star:Math.min(3,p.star)} : {}),
       ...(Number.isFinite(p.life) && p.life>=0 ? {life:p.life} : {}),
       ...(Number.isFinite(p.recover) && p.recover>0 ? {recover:p.recover} : {}),
@@ -99,6 +101,11 @@ export function checkPets(spec) {
     for (const [n, v] of Object.entries(t || {})) if (!['name', 'about', 'tone'].includes(n) && !(TRAIT_KEYS.includes(n) && positive(v))) bad.push(`词条 ${k} 的 ${n} 不认识或不是正数`);
   }
   if (!count(data.cost) || !data.cost || !count(data.xpStep) || !data.xpStep || !count(data.gift)) bad.push('培养费和升级经验要写正整数，初次入队奖励不能为负');
+  if (cfg.growth) {
+    const g = cfg.growth;
+    if (![g.first, g.lesson, g.base, g.most, g.feeds].every((n) => count(n) && n > 0) || !count(g.more) || g.most < g.base || ![g.dmg, g.hp, g.work, g.feed].every(positive))
+      bad.push('伙伴成长（growth）要写第一级的经验、每级多要的、一次培养抵多少、等级上限和每级加成');
+  }
   if (![data.power, data.rest, data.sight, data.advantage].every(positive)) bad.push('成长、休息时间、观察距离和属性倍率要大于零');
   for (const [key, d] of Object.entries(kinds)) {
     const who = spec.foeKinds?.[key];
@@ -130,18 +137,37 @@ export function checkPets(spec) {
   return bad;
 }
 
+/**
+ * How far an individual has come: { lv, into, step, top, full }. Without cfg.growth every xpStep foes is a level, for
+ * ever. With it a level costs more than the last (first, then more by each), a lesson paid for is worth so many foes
+ * (lesson), and nobody goes past the top: base, and one more for every night held, up to most.
+ *   growth: { first, more, lesson, base, most, dmg, hp, work, feeds, feed }
+ */
+export function petLevel(record, cfg, nights = 0) {
+  const g = cfg.growth;
+  if (!g) return { lv: 1 + record.training + Math.floor(record.xp / cfg.xpStep), into: record.xp % cfg.xpStep, step: cfg.xpStep, top: Infinity, full: false };
+  const top = Math.min(g.most, g.base + nights);
+  let lv = 1, into = record.xp + record.training * g.lesson, step = g.first;
+  while (lv < top && into >= step) { into -= step; lv++; step += g.more; }
+  const full = lv >= top;
+  return { lv, into: full ? Math.min(into, step) : into, step, top, full };
+}
+
 // A move can be changed without changing the actor. Both armies use the same matchup.
 // now: { night, duty }: some of what it was born with counts only then.
 export function petStats(d, record, cfg, now = {}) {
-  const lv = 1 + record.training + Math.floor(record.xp / cfg.xpStep);
+  const { lv } = petLevel(record, cfg, now.nights), g = cfg.growth;
   const skill = d.skills.find((s) => s.id === record.skill) || d.skills[0];
   const traits = list(record.traits).map((k) => cfg.traits?.[k]).filter(Boolean);
   const of = (...keys) => traits.reduce((n, t) => keys.reduce((m, k) => m * (t[k] ?? 1), n), 1);
-  const boost = (1 + (lv - 1) * cfg.power) * (1 + (record.star || 0) * (cfg.home?.star ?? 0));
+  const star = 1 + (record.star || 0) * (cfg.home?.star ?? 0);
+  const grown = (by) => (1 + (lv - 1) * by) * star;
+  // What it was fed: with growth a share of what it is, a few times at most. Without, so much more each time.
+  const fed = (n) => g ? 1 + Math.min(g.feeds, n || 0) * g.feed : 1;
   const when = [...(now.night == null ? [] : [now.night ? 'night' : 'day']), ...(now.duty === 'carry' || now.duty === 'patrol' ? [now.duty] : [])];
-  return { lv, hp: Math.round(d.hp * boost * of('hp')) + (record.vigor || 0) * 8,
-    dmg: (skill.dmg * boost + (record.fang || 0)) * of('dmg', ...when), skill, traits,
-    every: skill.every * of('every'), speed: d.speed * of('speed'), work: of('work') * (1 + (lv - 1) * 0.1), xp: of('xp'), feed: of('feed') };
+  return { lv, hp: Math.round(d.hp * grown(g?.hp ?? cfg.power) * fed(record.vigor) * of('hp')) + (g ? 0 : (record.vigor || 0) * 8),
+    dmg: (skill.dmg * grown(g?.dmg ?? cfg.power) * fed(record.fang) + (g ? 0 : record.fang || 0)) * of('dmg', ...when), skill, traits,
+    every: skill.every * of('every'), speed: d.speed * of('speed'), work: of('work') * (1 + (lv - 1) * (g?.work ?? 0.1)), xp: of('xp'), feed: of('feed') };
 }
 
 export const contactWords={ice:'冻结水洼',thunder:'水面导雷',fire:'点燃油迹'};

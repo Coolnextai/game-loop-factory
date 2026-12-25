@@ -46,6 +46,13 @@ function places(c, entry, esc, home) {
   }).join('')}</div>`;
 }
 
+// In what order it sees to things at home (jobs.js): press one to put it first.
+function firsts(c, esc) {
+  const rows = c.options.map((o, i) => ({ o, i })).filter(({ o }) => o.role === 'first');
+  return rows.length ? `<div class="firsts" role="group" aria-label="在营地先做什么">${rows.map(({ o, i }, n) =>
+    `<button class="cmd first" data-i="${i}" title="${esc(o.text)}" ${n ? '' : 'aria-current="true"'}><i>${n + 1}</i>${esc(o.name)}</button>`).join('')}</div>` : '';
+}
+
 export function createCollection(root, { esc, preview, onBrowse, onCollect, reduced }) {
   // How the camp's board is looked at: which of them, in what order. Of the screen alone, kept while the page is open.
   let only = 'all', order = 0, scrolled = 0;
@@ -96,7 +103,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
       <div class="rail"><i style="width:${Math.min(100, Math.max(0, n / max * 100 || 0))}%"></i></div></section>`;
     const actions = c.options.map((o, i) => `<button data-i="${i}" class="cmd ${o.role || 'order'}">
       <b>${esc(o.name)}</b><span>${esc(o.text)}</span></button>`);
-    const facts = entry.level ? `${bar('生命', entry.hp, entry.max, 'health')}${bar('经验', entry.xp, entry.step, 'xp')}
+    const facts = entry.level ? `${bar('生命', entry.hp, entry.max, 'health')}${entry.top ? '<section class="meter xp"><div>经验<strong>'+esc(entry.top)+'</strong></div></section>' : bar('经验', entry.xp, entry.step, 'xp')}
       <div class="skillinfo"><b>✧　${esc(entry.skill)}</b><p>${esc(entry.description)}</p></div>` :
       `<div class="skillinfo"><b>栖息地 · ${esc(entry.home)}</b><p>${esc(entry.note || entry.description)}</p></div>
         ${entry.skills ? '<div class="field-skills">'+entry.skills.map(s=>`
@@ -105,7 +112,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
             <span>${s.equipped?'当前招式':s.learned?'已学会':'可学习'}</span>
           </div>`).join('')+'</div>':''}`;
     const gain = feedback?.ok && feedback.before.max < entry.max ? '　生命上限 +' + (entry.max - feedback.before.max) : '';
-    const taken = (o) => ranch && (o.role === 'crew' || SHORT.some((s) => s[1].test(o.name)));
+    const taken = (o) => ranch && (o.role === 'crew' || o.role === 'first' || SHORT.some((s) => s[1].test(o.name)));
     const selected = actions.filter((_, i) => ['train', 'skill','care','part'].includes(c.options[i].role));
     const orders=actions.flatMap((button,i)=>['train','skill','care','part'].includes(c.options[i].role)||taken(c.options[i])?[]:[{button,role:c.options[i].role}])
       .sort((a,b)=>Number(b.role==='summon')-Number(a.role==='summon')).map(o=>o.button);
@@ -120,7 +127,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
         <div class="details" role="region" aria-label="${esc(c.about || entry.name)}">
           <div class="species">${entry.quality?'<em>'+esc(entry.quality)+'</em> ':''}${esc(entry.element)}系　✦　${esc(entry.status)}</div>
           <div class="title">${esc(entry.name)} ${entry.star ? '<i class="stars">' + '★'.repeat(entry.star) + '</i> ' : ''}${entry.level ? '<em>Lv. ' + entry.level + '</em>' : ''}</div>
-          ${ranch ? places(c, entry, esc, book.home) : ''}
+          ${ranch ? places(c, entry, esc, book.home) + firsts(c, esc) : ''}
           ${entry.hits?'<small>打晕后在亮区收紧 '+entry.hits+' 次</small>':''}
           ${entry.fallen?'<small>靠近倒地的伙伴，按互动收回救治</small>':entry.recover?'<small>'+(book.home?'正在养伤，好了自己会回去':'正在背包休养，醒来后可放出')+'</small>':entry.stored?'<small>'+(book.home?'白天和波间慢慢回血':'白天和波间在背包里缓慢回血')+'</small>':''}
           ${entry.traits?.length?'<ul class="traits">'+entry.traits.map(t=>`<li class="${t.tone}"><b>${esc(t.name)}</b>${esc(t.about)}</li>`).join('')+'</ul>':''}

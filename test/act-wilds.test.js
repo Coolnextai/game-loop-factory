@@ -29,6 +29,25 @@ const stand=(s,x,z)=>s.ch.teleport([x,s.level.groundAt(x,z)+.05,z]);
 const fell=(s,site)=>{for(const f of s.level.foes)if(f.site===site)Object.assign(foe(s,f.id),{hp:0,act:{kind:'down',t:0}});run(s,.1);};
 const tonight=s=>s.cb.foes.filter(f=>f.wave).map(f=>f.id);
 
+test('到后面几天，白天的敌营也离营地五十五米开外，站在营地里基本望不见',()=>{
+  // From an eye at the fire and round the camp, over the ground between, to the head of whoever stands there.
+  const eyes=[[0,0]];for(const r of [8,14,20])for(let i=0;i<16;i++)eyes.push([Math.sin(i/16*Math.PI*2)*r,Math.cos(i/16*Math.PI*2)*r]);
+  for(const day of [2,4,6]){
+    const l=level(day),g=(x,z)=>l.groundAt(x,z)??-9;
+    const seen=([x,,z])=>eyes.filter(([a,b])=>{
+      const from=g(a,b)+2.6,to=g(x,z)+1.9,d=Math.hypot(x-a,z-b);
+      for(let t=2;t<d-1;t++)if(g(a+(x-a)*t/d,b+(z-b)*t/d)>from+(to-from)*t/d)return false;
+      return true;
+    }).length/eyes.length;
+    const fronts=l.wilds.sites.filter(s=>s.front);assert.ok(fronts.length);
+    for(const s of fronts){
+      assert.ok(Math.hypot(...s.at)>=55,'第 '+(day+1)+' 天 '+s.name+' '+Math.hypot(...s.at));
+      const pack=l.foes.filter(f=>!f.wave&&f.site===s.id);
+      assert.ok(pack.reduce((n,f)=>n+seen(f.at),0)/pack.length<.2,s.name+' 望得见');
+    }
+  }
+});
+
 test('白天有八类去处，挣钱的都在跑十秒以内；悬赏每天换地方',()=>{
   const seen=new Set();
   for(const day of [0,1,2]){

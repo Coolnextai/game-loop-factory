@@ -33,6 +33,7 @@
 import { createUpkeep } from '../camp-ranks.js';
 import { createRuins, checkRuins } from '../ruins.js';
 import { createSiege } from '../siege.js';
+import { checkPlans } from '../jobs.js';
 import { inspectPost, fortMark } from '../defense.js';
 import { test as holds } from '../rules.js';
 import { swivelOrigin } from '../ballistics.js';
@@ -91,6 +92,7 @@ export function checkLine(line, posts = [], items = []) {
     const {battery,rally,charge,redoubts=[]}=line.squad;
     const valid=(...args)=>args.every(x=>Number.isFinite(x) && x>0);
     const tactics=line.squad.tactics;
+    bad.push(...checkPlans(line.squad.plans));
     if(tactics?.assault && ![tactics.assault.radius,tactics.assault.cover,tactics.assault.burst].every(v=>Number.isFinite(v)&&v>0))
       bad.push('协同突击需要接战距离、掩护范围和装填倍率');
     if(tactics!=null && (!valid(tactics.flank,tactics.hold) || typeof tactics.probe!=='boolean'))
@@ -186,7 +188,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const impacts = [];
   const cover = new Map();
   const gold0 = world ? world.state.wallet.gold : 0;
-  let lost = null; let picking = null; let clock = 0; // the place whose choice is open ({ place } or { thing })
+  let lost = null, routed = false; let picking = null; let clock = 0; // the place whose choice is open ({ place } or { thing })
   const C = combat;
   // what is put, and where (place.js): the posts, and anywhere when the line is free; the lanes are the ways kept open
   const body = { radius: hero.T.radius, height: hero.T.height, stepUp: hero.T.stepUp ?? 0.35, maxSlope: hero.T.maxSlope ?? 46 };
@@ -250,6 +252,12 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   function steer(f, dt, go, heroDist) {
     f.home = [...f.ch.feet]; // never walks back: where it is now is home (combat.js's lost-the-hero rule)
     const feet = f.ch.feet;
+    // The night is over and the camp stands: back up the road they came by.
+    if (routed) {
+      const [x, z] = f.lane.path[0], to = [x - feet[0], z - feet[2]];
+      f.charge = null; f.aware = false;
+      return hyp(...to) < 2 ? { move: [0, 0] } : go(to, { speedCap: Math.max(speedOf(f) * 1.35, 5) });
+    }
     if(f.pilot)return siege.control(f,dt,speedOf(f));
     // fire first, for one that seeks it
     {
@@ -912,6 +920,13 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     },
     get marked() {return marked;},
     get intercept() {return intercept;},
+    withdraw() {
+      if (routed || lost) return;
+      routed = true;
+      const left = walkers.filter(up);
+      for (const f of left) f.act = null;
+      if (left.length) events.push({ type: 'rout', n: left.length, text: '天亮了，剩下的敌人退了' });
+    },
     get threats() {return walkers.filter(visibleThreat);},
     // Only expose the visible walkers, not future spawns or hidden scouts.
     eachWalker(visit) {

@@ -13,6 +13,7 @@ export function createWatchClock({config:c,world,hero,focus,dusk}) {
   const daylight=()=>time<c.day;
   const hour=()=>time>=c.day?'night':time>=dusk?'dusk':'day';
   const text=()=>{
+    if(ready)return '天亮了';
     const n=Math.max(0,Math.ceil((daylight()?c.day:c.day+c.night)-time));
     const t=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
     return (stats.truce || stats.restNight ? (daylight()?'休战白昼':'休战夜') :stats.ruined?'待重建':daylight()?(time>=dusk?'日落前':'白昼'):absent?'离营观战':'夜晚')+' '+t;

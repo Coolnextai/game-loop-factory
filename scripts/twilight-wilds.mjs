@@ -8,6 +8,8 @@
 // buildings when the towns went and was only distance. It is gone: hills now.
 const hub={camp:[0,0],grass:[-28,-28],wood:[-30,30],mine:[0,-39],ridge:[-56,0],
   north:[0,46],west:[52,0],pass:[18,-54],watch:[22,57],south:[18,-18],fork:[22,22]};
+// Where the ones sent ahead sit by day: past the mouth of their road, a hill between them and the fire.
+const outposts={northPost:[-4,62],westPost:[55,18],bridgePost:[5,-64],woodPost:[41,45]};
 const ring={northCamp:[1,38],westCamp:[42,0],bridgeCamp:[18,-42],woodCamp:[22,45],
   scree:[37,-27],heath:[38,28]};
 const dens={thicket:[-47,42],gully:[43,-44],hollow:[-34,-50]};
@@ -27,7 +29,7 @@ export function wilds(s) {
   ],
   // Each one beaten there by day is one fewer of tonight's.
   front:{share:.36,most:4,purse:8,ease:.27,behind:['engine','shooter','mortar'],
-    at:{road1:ring.northCamp,road2:ring.westCamp,road3:ring.bridgeCamp,road4:ring.woodCamp}},
+    at:{road1:outposts.northPost,road2:outposts.westPost,road3:outposts.bridgePost,road4:outposts.woodPost}},
   // How each fights out here. They see well ahead and hear a run, follow a
   // good way, answer a blow together, and each closes in by its own trick:
   // a step aside beats a leap, a wall or a roll beats a shot, a back is open.
@@ -85,16 +87,16 @@ export function wilds(s) {
     // A pack is met alone and in the open, by a hero of the first day too.
     put({kind:'foe',id:site+'-'+type+'-'+i,site,type,worth,drill:{dmgMul:.25},yaw:(i*77)%360,at:[x,z],patrol:[turn(0),turn(2.1),turn(4.2)],...extra});
   });
-  pack('lode','shell',6,[[-4,-32],[6,-38],[12.5,-43]]);
-  pack('orchard','kind5',3,[[-37,-24],[-34,-37],[-23,-20],[-19,-31],[-38,-30]]);
-  pack('snow','kind6',4,[[-51,11],[-50,-9],[-43,1],[-46,6]]);
+  pack('lode','shell',6,[[-5,-42],[5,-45],[12.5,-43]]);
+  pack('orchard','kind5',3,[[-39,-24],[-34,-37],[-28,-34],[-26,-38],[-38,-30]]);
+  pack('snow','kind6',4,[[-55,11],[-50,-9],[-51,2],[-53,7]]);
   pack('scree','kind5',3,[[40,-22],[34,-31],[43,-27]]);
   pack('scree','shell',6,[[36,-34]],{since:1});
-  pack('heath','kind6',4,[[42,25],[34,30],[39,33]]);
-  pack('heath','kind5',3,[[33,27],[45,29]],{since:1});
+  pack('heath','kind6',4,[[46,27],[41,35],[44,32]]);
+  pack('heath','kind5',3,[[43,28],[47,31]],{since:1});
   s.foeLoot.poacher='embers';
-  pack('poachers','poacher',5,[[-41,37],[-34,38],[-39,29]],{patrol:null});
-  pack('poachers','sapper',6,[[-35,31]],{patrol:null,drill:{hp:-4,dmgMul:.45}});
+  pack('poachers','poacher',5,[[-43,38],[-37,41],[-43,31]],{patrol:null});
+  pack('poachers','sapper',6,[[-40,35]],{patrol:null,drill:{hp:-4,dmgMul:.45}});
   for(const p of s.pieces)if(p.patrol===null)delete p.patrol;
   // One worth planning for. The gear that used to lie at the far ends of the
   // map is on its back now, a different piece each time it comes round.
@@ -141,11 +143,12 @@ function land(s) {
   const flat=([x,z],h,r)=>f.push(hill(x,z,h,r,4.5),{type:'flat',at:[x,z],h,r:r*.6,edge:2});
   flat(ring.scree,2,11);flat(ring.heath,3,11);
   flat(dens.thicket,3,9);flat(dens.gully,1,9);flat(dens.hollow,1,9);
-  const at={...hub,...ring,...dens};
+  const at={...hub,...ring,...dens,...outposts};
   const road=(line,w=5.2)=>line.split(' ').forEach((id,i,ids)=>{if(i)f.push({type:'road',from:at[ids[i-1]],to:at[id],w,edge:3.4});});
   road('northCamp wood');road('grass mine bridgeCamp scree westCamp heath woodCamp northCamp');
   road('camp ridge');road('south scree');road('fork heath');
   road('wood thicket',4.4);road('scree gully',4.4);road('grass hollow',4.4);
+  road('north northPost',4.4);road('west westPost',4.4);road('pass bridgePost',4.4);road('watch woodPost',4.4);
   // The four approaches last: the army's ground is exactly as it was.
   const army=f.filter(r=>r.type==='road'&&r.w>=5.6&&r.edge===2.9);
   field.features=[...f.filter(r=>!army.includes(r)),...army];
@@ -156,7 +159,7 @@ function land(s) {
     const [a,b]=p.from,dx=p.to[0]-a,dz=p.to[1]-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
     return Math.hypot(x-a-t*dx,z-b-t*dz);
   };
-  const spots=[...Object.values(ring),...Object.values(dens),[-37,34],[-58,2],[-29,-29]];
+  const spots=[...Object.values(ring),...Object.values(dens),...Object.values(outposts),[-37,34],[-58,2],[-29,-29]];
   const clear=(x,z,gap=3.9)=>x>-78 && x<70 && z>-70 && z<76 && !paths.some(p=>off(p,x,z)<gap) && !near([x,z],spots,6.5);
   s.pieces=s.pieces.filter(p=>{
     if(p.kind==='tree'||p.kind==='rock')return Math.hypot(p.at[0],p.at[2])<23 || clear(p.at[0],p.at[2],3.1);

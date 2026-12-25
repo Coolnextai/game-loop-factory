@@ -19,6 +19,12 @@ export function host(s) {
       {name:'围城',hint:'盾卫守着投石机，先出营端掉它',factor:1.9,
         columns:[[shield,gun,flag,lob,gun,horse],[shield,flag,gun,horse,axe,gun]]}
     ],
+    // What a wave is out for. They take turns, and it is said before they come: go out for the engines when it is the
+    // towers they want, stand by the fire when it is the fire, keep behind the walls when it is you.
+    plans:[
+      {id:'snuff',name:'直扑营火',first:['fire','guns','walls','works','people'],by:{breach:['walls','fire','guns','works','people'],archer:['people','fire','guns','walls','works'],rider:['people','fire','guns','walls','works']}},
+      {id:'raze',name:'先拆工事',first:['guns','walls','works','fire','people'],by:{breach:['walls','guns','works','fire','people']}},
+      {id:'hunt',name:'先杀守军',first:['people','guns','fire','walls','works'],by:{breach:['walls','guns','people','works','fire'],battery:['guns','people','fire','walls','works']}}],
     rally:{every:8,secs:4,radius:12,speed:1.36},
     charge:{every:6.8,windup:.76,range:16,speed:13,damage:4,impact:7,wheel:9},
     // Stands beyond the towers and breaks the fire from there. Left alone it needs about a minute.

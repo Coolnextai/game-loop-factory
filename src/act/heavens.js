@@ -23,9 +23,11 @@ const arc=(from,to,u,rise)=>{
   const a=from+(to-from)*u;
   return [-Math.cos(a),rise,Math.sin(a)];
 };
+// How long the day takes to come: the end of the night, and the start of the day.
+const DAWN={night:.84,day:.08};
 /** phase: { day, u } from the clock (null: no clock). nth: the day, from 1. skies: one entry a day, repeating. */
 export function heavens(phase,nth=1,skies=null) {
-  const out={...still,aurora:0,cloud:0,rain:0,mist:0,live:0};
+  const out={...still,aurora:0,cloud:0,rain:0,mist:0,live:0,dark:null};
   if(!phase)return out;
   const {day,u}=phase, today=skies?.length ? skies[(Math.max(1,nth)-1)%skies.length] : {day:'clear',night:'stars'};
   out.live=1;
@@ -33,6 +35,19 @@ export function heavens(phase,nth=1,skies=null) {
   // over a shoulder camera. The last eighth of the day is the sunset.
   out.sun=arc(.36,2.62,day?u:1,day?.15+.2*Math.sin(Math.PI*Math.min(1,u*1.1))-.14*smooth(.86,1,u):-.05);
   out.moon=arc(.7,2.3,day?0:u,day?.06:.13+.12*Math.sin(Math.PI*u));
+  // The night runs into the day: the sun comes up where the day will find it, the moon goes down across from it.
+  // dark: 2 is night, 1 the low red light, 0 day. Null leaves it to the hour.
+  if(!day && u>DAWN.night){
+    const k=smooth(DAWN.night,1,u);
+    out.sun=arc(.3,.36,k,-.1+.12*k);
+    out.moon=arc(.7,2.3,u,(.13+.12*Math.sin(Math.PI*u))*(1-k)-.05*k);
+    out.dark=2-k;
+  }else if(day && u<DAWN.day){
+    const k=smooth(0,DAWN.day,u);
+    out.sun[1]=.02+(out.sun[1]-.02)*k;
+    out.moon=arc(.7,2.3,1,-.05);
+    out.dark=1-k;
+  }
   if(day){
     if(today.day==='clouds')out.cloud=1;
     // One passing shower around noon, with the clouds that bring it.

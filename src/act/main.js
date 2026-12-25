@@ -25,6 +25,7 @@ import {estateMenu} from './estate.js';
 import {forgePage} from './forge-ui.js';
 import { developerMenu, playtest } from './playtest.js';
 import { readSave, createSaver } from './save.js';
+import { carryOver, settled } from './dawn.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
 import { directionOf, drawingOf } from './direction.js';
 import { appearance } from './presentation.js';
@@ -197,9 +198,12 @@ const lib = loadLibrary(animationData);
 
 // A watch reuses the browser, terrain and rendering resources. New rules,
 // bodies and nav crowds are made together from one clean dawn checkpoint.
-async function startWatch(meta,prepare,restore,terrains=null,source=spec) {
+// ahead: { rest, settle }: made while the old one is still being played. It rests between the heavy parts, and
+// settle gives the meta as it stands at the very end, from where nothing waits any more.
+async function startWatch(meta,prepare,restore,terrains=null,source=spec,ahead=null) {
   let cb;
   const level = buildLevel(source, { meta, terrains, phase: meta?.stats?.raid ? 'night' : null });
+  await ahead?.rest();
   const phys = createPhysics(RAPIER, level);
   try {
     // Reloading on the road at dusk must not teleport a traveller home.
@@ -209,10 +213,12 @@ async function startWatch(meta,prepare,restore,terrains=null,source=spec) {
       && Math.abs(trail[1]-(level.groundAt(trail[0],trail[2]) ?? Infinity))<9;
     // The land may have been drawn anew since. Never stand him inside a hill.
     const ch = createCharacter(phys, { pos: resume ? [trail[0],Math.max(trail[1],level.groundAt(trail[0],trail[2])+.05),trail[2]] : level.spawn, yaw: level.spawnYaw, tune: level.move || {} });
+    await ahead?.rest();
     cb = createCombat(phys, level, { hero: ch });
     cb.testing=session.state;
     const navigation = prepare && prepare(cb.nav);
     if (restore) await navigation;
+    if (ahead) meta = await ahead.settle();
     const world = createWorld({ ...(meta ? { meta } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, forge: level.homes?.forge, place: level.name, phase: level.phase });
     const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
     cb.strikables = mx.strikables;
@@ -247,7 +253,7 @@ let cam=followCamera();
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
 // What is worn, the weapon in the metal the smith has brought it to (temper.js).
-const smithed = mods.find((m) => m.id === 'homes')?.forge;
+let homes = mods.find((m) => m.id === 'homes'), smithed = homes?.forge; // a new day brings new ones (bindWatch)
 const gearLooks = () => { const out = wornLooks(world.state.equip, world.items, cb.weapon, wearLooks); if (out.weapon && smithed) out.weapon = { ...out.weapon, tier: world.state.equip.weapon ? smithed.tier(world.state.equip.weapon) : 0 }; return out; };
 /** An item as it looks by itself. */
 const pieceLook = (d, tier = smithed && d?.slot === 'weapon' ? smithed.tier(d.id) : null) => { const L = d?.slot === 'weapon' ? weaponLook(d.fight?.weapon || 'blade', wearLooks) : lookOf(d, wearLooks); return L && tier != null && d.slot === 'weapon' ? { ...L, tier } : L; };
@@ -629,7 +635,6 @@ const estate=estateMenu({
     }
   }
 });
-const homes=mods.find(m=>m.id==='homes');
 const smithy=homes?.forge ? forgePage({current:()=>homes,icon:itemIcon,piece:(c,d,t,how)=>view.piece(c,pieceLook(d,t),how),sound:(id,o)=>audio.sfx(id,o),saved:()=>saver.now(),reduced}) : null;
 function useElement() {
   if(!field || waiting() || turning || line?.moving || !fieldOpen())return;
@@ -889,6 +894,32 @@ async function resumeWatch(meta,won) {
   hud.notify(won?'白昼整备 · 已保存':'回到清晨 · 重新布防','toast');
   releaseWatch(previous);
 }
+// The night is held: the day comes up where he stands. Everything goes on while the new day is made, then it takes
+// over with everybody in their places (dawn.js). Written down at once: closing the page now does not lose the night.
+async function daybreak(){
+  turning=true;
+  const peaceful=waves.clock.peaceful, began=performance.now();
+  const morning=()=>campMorning(world.meta(),spec,{lost:false,peaceful,forts:line.fortRows(),garrison:line.garrison()});
+  const story=!peaceful && level.waves.watch.chapters?.[level.cycle]?.end;
+  const rest=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done)));
+  line.withdraw?.();
+  let m=morning();
+  const stored=saver.advance(m);
+  try{
+    const ready=await startWatch(m,routesFor(m.stats.cycle),true,level.terrains,spec,{rest,async settle(){
+      while(dialog() || !settled({ch,cb,line},(performance.now()-began)/1000))await rest();
+      m=morning();if(stored)saver.amend(m);
+      return m;
+    }});
+    const previous={cb,phys};
+    bindWatch(ready,{ch,cb,mods,cam,mode:modes.now.id});releaseWatch(previous);
+    hud.notify((story || (peaceful?'新的一天 · 休战结束':'守到天明 · 战利品已入包'))+(stored?'':' · 本次未写入存档'),story?'banner':'toast');
+  }catch(err){
+    console.warn('切换清晨失败',err);
+    if(stored)location.reload();
+    else{turning=false;hud.notify('无法保存，请检查存储空间','alert');}
+  }
+}
 // Keep the campaign itself parked. Only the disposable physics world
 // runs during a drill. No handoff through a save slot or page reload.
 async function enterDrill(options) {
@@ -928,20 +959,26 @@ function returnToCamp(){
   syncBattle();
   hud.notify('演练结束 · 已回到原来的营地','toast');
 }
-function bindWatch(ready){
+// before: the day that ends, when the new one goes on from it in place (dawn.js).
+function bindWatch(ready,before=null){
+  const stays=before && carryOver(before,ready);
   ({level,phys,ch,cb,world,mx,mods,modes,plays}=ready);
   cam=ready.cam || followCamera();
-  if(!ready.cam)cam.reset({target:ch.feet,yaw:ch.yaw});
+  if(stays){
+    const {yaw,pitch,dist,cur}=before.cam;
+    cam.reset({target:ch.feet,yaw,pitch,dist});cam.cur=cur;
+  }else if(!ready.cam)cam.reset({target:ch.feet,yaw:ch.yaw});
   ({hasBag,command}=management(world,mods));
   const mod=id=>mods.find(m=>m.id===id);
   hookMod=mod('hook');peopleMod=mod('people');cardsMod=mod('cards');powersMod=mod('powers');
   waves=mod('waves');line=mod('line');field=mod('field');
   stormMod=mod('storm');thingsMod=mod('things');pets=mod('pets');catcher=mod('catch');
+  homes=mod('homes');smithed=homes?.forge;
   pets?.useGallery(direction.gallery);
   saver=ready.saver || watchSaver();
   trip=ready.trip || createTrip({world,level:levelName,game,home});
   if(!ready.saver)listen();
-  view.rebind(ready);
+  view.rebind(ready,!!stays);
   mapView?.dawn(level);
   feel.rebind(ch.T,cam.C,cb.C);
   performanceCues?.rebind(ready);
@@ -951,8 +988,13 @@ function bindWatch(ready){
   roomWas=shownFocus=pickTap=finished=next=pausedBackdrop=null;
   nightCheckpoint=wasSwim=advancing=turning=resultOpened=wheelPinned=false;
   modeShown='';
-  panel.close();wheel.close();enterMode();
-  hud.dismiss(); // old damage, pickups and loss messages belong to the previous watch
+  panel.close();wheel.close();
+  // The same place in another light: no opening line for the day, and no change of view on its account.
+  if(stays){plays.step();plays.events.length=0;plays.wantMode=null;}
+  if(stays && before.mode!==modes.now.id && modes.set(before.mode)){input.setMode(modes.now.id);showMode();}
+  else if(stays)showMode();
+  else enterMode();
+  if(!stays)hud.dismiss(); // old damage, pickups and loss messages belong to the previous watch
   Object.assign(window.__act,{level,phys,ch,cb,world,mx,mods,modes,plays,cam});
 }
 let stepT = 0; let wasSwim = false;
@@ -1239,13 +1281,11 @@ function frame(now) {
         }
         saver.now();
       }
-      if(!turning && (line.lost || waves.clock.ready)){
-        const lost=line.lost,peaceful=waves.clock.peaceful;
+      if(!turning && !line.lost && waves.clock.ready)daybreak();
+      if(!turning && line.lost){
         turning=advancing=true;
-        const m=campMorning(world.meta(),spec,{lost,peaceful,forts:line.fortRows(),garrison:line.garrison()});
-        const message=lost?'营火已毁 · 明晚休战 · 工事成了废墟，营火旁可一键复原'+(level.waves.watch.mercy?' · 敌军也折了人，再来会少些':''):
-          peaceful?'新的一天 · 休战结束':'守到天明 · 战利品已入包';
-        const story=!lost && !peaceful && level.waves.watch.chapters?.[level.cycle]?.end;
+        const m=campMorning(world.meta(),spec,{lost:true,forts:line.fortRows(),garrison:line.garrison()});
+        const message='营火已毁 · 明晚休战 · 工事成了废墟，营火旁可一键复原'+(level.waves.watch.mercy?' · 敌军也折了人，再来会少些':'');
         hud.dismiss();hud.notify(message,'phase');
         // Commit before switching scenes. No rollback to the old dawn on defeat.
         const stored=saver.advance(m);
@@ -1254,13 +1294,13 @@ function frame(now) {
             const ready=await startWatch(m,routesFor(m.stats.cycle),true,level.terrains);
             const previous={cb,phys};
             overview=false;bindWatch(ready);releaseWatch(previous);
-            hud.notify((story||message)+(stored?'':' · 本次未写入存档'),story?'banner':'toast');
+            hud.notify(message+(stored?'':' · 本次未写入存档'),'toast');
           }catch(err){
             console.warn('切换清晨失败',err);
             if(stored)location.reload();
             else{turning=advancing=false;hud.notify('无法保存，请检查存储空间','alert');}
           }
-        },lost?1400:650);
+        },1400);
         edge={...NO_EDGE};acc=0;break;
       }
     }

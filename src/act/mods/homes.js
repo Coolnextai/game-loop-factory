@@ -12,6 +12,7 @@
 //       say, trade: 'forge', parts?: [parts], grows?: [{ name, about, gold, n, parts?, bellows?, anvil?, top? }], top? }],
 //     forge: (forge.js) }
 import { checkForge, createForge } from '../forge.js';
+import { CHORES, firstOf } from '../jobs.js';
 
 const HOMES = { reach: 2.3, walk: 1.7, wait: 2.5 }; // m from the wall or the person; m/s up the road; s after what they want is there
 
@@ -36,6 +37,29 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
   const out = (p, [x, z]) => { const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0), a = p.at[0] + x * c + z * s, b = p.at[2] - x * s + z * c; return [a, ground(a, b), b]; };
   let waves = null, line = null, open = null, wanted = null, wait = 0;
   const tell = (text, type = 'command') => events.push({ type, text });
+  // What a neighbour sees to, first things first (jobs.js): in with the door shut while a raid is on, whoever comes to
+  // the bench, what the night broke, and then its own work.
+  const chores = (q) => q.chores || CHORES;
+  const HANDS = 1.9; // m from what is being mended
+  const pathTo = (from, to) => { const r = combat?.nav?.for(hero.T).path(from, to); return r?.points?.length ? r.points : [[...to]]; };
+  /** Along the ground round whatever stands there: true when it is within reach of `at`. */
+  function stroll(m, at, reach, dt) {
+    if (Math.hypot(at[0] - m.at[0], at[2] - m.at[2]) <= reach) { m.road = null; m.speed = 0; return true; }
+    if (!m.road || m.road.to !== at) m.road = { to: at, points: pathTo(m.at, at) };
+    if (m.road.points.length && walk(m, m.road.points[0], dt)) m.road.points.shift();
+    if (!m.road.points.length) { m.road = null; return true; }
+    return false;
+  }
+  function mendWorks(m, dt) {
+    if (m.job && (m.jobT += dt) > 40) { m.shun = m.job.t; m.job = null; } // one it cannot get to is let be
+    const job = line?.mendable?.(m.at, m.shun ? [m.shun] : [], null);
+    if (!job || waves?.hour === 'night') { m.job = null; return false; }
+    if (m.job?.t !== job.t) { m.job = job; m.jobT = 0; }
+    if (!stroll(m, job.at, job.r + HANDS, dt)) return true;
+    m.jobT = 0; m.yaw = Math.atan2(job.at[0] - m.at[0], job.at[2] - m.at[2]);
+    if (line.mendBy(job.t, dt * (waves?.pace ?? 1), 'home:' + m.q.id)) m.job = null;
+    return true;
+  }
   const homeOf = (id) => plots.find((p) => p.id === book.who[id]);
   const lodger = (p) => H.people.find((q) => book.who[q.id] === p.id);
   const empty = () => plots.find((p) => book.built[p.id] && !lodger(p));
@@ -61,6 +85,8 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
     let best = null, d0 = T.reach;
     if (Math.abs(hero.feet[1] - plots[0].at[1]) > 6) return null;
     for (const m of people) if (!m.inside && !m.coming) { const d = flat(m.at) - .3; if (d < d0) { d0 = d; best = { m, p: m.p, d, at: m.at, h: 2.4 }; } }
+    // The bench of whoever is out mending is as good as whoever stands at it.
+    if (!best) for (const m of people) if (!m.coming && !m.inside) { const d = flat(m.spot) - .3; if (d < d0) { d0 = d; best = { m, p: m.p, d, at: m.spot, h: 2.4 }; } }
     if (!best) for (const p of plots) { const d = toPlot(p); if (d < Math.min(d0, 1.6)) { d0 = d; best = { p, d, m: people.find((m) => m.p === p), at: out(p, [0, 1.6]), h: 1.6 }; } }
     return best;
   }
@@ -68,6 +94,8 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
   const short = (c) => (state.wallet.gold < c.gold ? '还差 ' + (c.gold - state.wallet.gold) + ' 金' : bag.count(c.item || H.cost.item) < c.n ? bag.def(c.item || H.cost.item).name + '不够' : null);
   const pay = (c, id) => { state.wallet.gold -= c.gold; bag.take(c.item || H.cost.item, c.n); world.emit('spent', { gold: c.gold, on: id, use: 'build' }); };
   const price = (c) => c.gold + ' 金 · ' + bag.def(c.item || H.cost.item).name + ' ×' + c.n;
+  // Whose trade a press asks for: whoever stands there, or whoever lives in the house, out mending or not.
+  const trader = (n) => n?.m && !n.m.coming ? n.m.q : null;
   function mend(id) {
     const p = plots.find((q) => q.id === id), why = !p || book.built[id] ? '已经修好了' : raid() ? '打完这一夜再修' : short(H.cost);
     if (why) { tell(why, 'poor'); return false; }
@@ -104,6 +132,14 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
       return !q ? null : empty() ? '西边山脊的房子空着 · ' + q.name + '看见你带着' + wants(q) + '就搬来' : '西边山脊有几间旧屋，修好一间，' + q.name + '会来住 · ' + price(H.cost);
     },
     join(mods) { waves = mods.find((m) => m.id === 'waves'); line = mods.find((m) => m.id === 'line'); },
+    /** Who lives here, for the morning after (dawn.js): each where they stood the day before. */
+    get folk() { return people; },
+    carry(before) {
+      for (const m of people) {
+        const o = before?.folk.find((x) => x.q.id === m.q.id);
+        if (o) Object.assign(m, { at: [...o.at], yaw: o.yaw, inside: o.inside });
+      }
+    },
     step(dt, intent = {}) {
       events.length = 0;
       const calm = !raid(), q = coming();
@@ -118,11 +154,19 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
       } else wait = 0;
       for (const m of people) {
         m.near = !m.inside && flat(m.at) < 3.6;
-        if (!calm && !m.inside) { m.coming = false; m.way = null; if (walk(m, m.door, dt)) m.inside = true; } // in with the door shut
+        if (!calm && !m.inside) { m.coming = false; m.way = null; m.job = null; m.doing = 'shelter'; if (Math.hypot(m.at[0] - m.door[0], m.at[2] - m.door[2]) > 6 ? stroll(m, m.door, .3, dt) : walk(m, m.door, dt)) m.inside = true; } // in with the door shut
         else if (calm) {
           if (m.inside) { m.inside = false; m.at = [...m.door]; }
           if (m.way) { if (walk(m, m.way, dt)) m.way = null; else continue; }
-          if (walk(m, m.spot, dt)) {
+          const doing = m.coming ? 'work' : firstOf(chores(m.q), (id) => id === 'serve' ? m.near || m.job == null && toPlot(m.p) < T.reach : id === 'mend' ? mendWorks(m, dt) : id === 'work');
+          m.doing = doing;
+          if (doing !== 'mend') m.job = null;
+          if (doing === 'mend') continue;
+          const away = Math.hypot(m.at[0] - m.spot[0], m.at[2] - m.spot[2]) > 2.6;
+          if (doing === 'serve' && away && flat(m.at) < 2.4 && flat(m.spot) > T.reach) { // caught on the way: stops for the talk
+            m.speed = 0; m.road = null; m.yaw = Math.atan2(hero.feet[0] - m.at[0], hero.feet[2] - m.at[2]); continue;
+          }
+          if (away && !m.coming ? stroll(m, m.spot, .3, dt) : walk(m, m.spot, dt)) {
             if (m.coming) { m.coming = false; tell(m.q.name + '住下了 · ' + m.q.say); }
             const want = m.near ? Math.atan2(hero.feet[0] - m.at[0], hero.feet[2] - m.at[2]) : (m.p.yaw || 0) + Math.PI;
             m.yaw += Math.atan2(Math.sin(want - m.yaw), Math.cos(want - m.yaw)) * Math.min(1, dt * 7);
@@ -133,21 +177,21 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
       if (!intent.talkPressed || open) return;
       const n = near();
       if (!n) return;
-      if (n.m && n.m.q.trade === 'forge') { if (!raid()) wanted = 'forge'; else tell('夜里关着门，打完再来'); }
-      else if (!book.built[n.p.id]) { if (coming() && !empty()) open = n.p; else tell(empty() ? '先等那间空屋住进人' : '眼下没有别的人要来，先留着'); }
+      if (trader(n)?.trade === 'forge') { if (!raid()) wanted = 'forge'; else tell('夜里关着门，打完再来'); }
+      else if (!book.built[n.p.id]) open = n.p;
       else tell(coming() ? coming().name + '看见你带着' + wants(coming()) + '就会搬来' : '空屋');
     },
     reach() { return open ? 0 : near()?.d ?? Infinity; },
     act() {
       const n = near();
-      return !n ? null : n.m && !n.m.coming ? n.m.q.trade === 'forge' ? '打铁' : '说话' : book.built[n.p.id] ? '看看' : '修房子';
+      return !n ? null : trader(n) ? trader(n).trade === 'forge' ? '打铁' : '说话' : book.built[n.p.id] ? '看看' : '修房子';
     },
     spot() { const n = near(); return n && { at: n.at, h: n.h, ...(n.m && !n.m.coming ? { name: n.m.q.name } : {}) }; },
     choice() {
       if (!open) return null;
       const q = coming(), why = short(H.cost);
       return { title: H.name, about: '有人住的房子不怕敌人，也不占布防的地方', options: [
-        { name: '修成能住的房子　' + price(H.cost), text: why || (q ? q.name + '会来住 · ' + (q.about || '') + ' · 等你背包里有' + bag.def(q.wants.item).name + ' ' + q.wants.n + ' 颗（现有 ' + bag.count(q.wants.item) + '）' : ''), short: !!why },
+        { name: '修成能住的房子　' + price(H.cost), text: why || (q ? q.name + '会来住 · ' + (q.about || '') + ' · 等你背包里有' + bag.def(q.wants.item).name + ' ' + q.wants.n + ' 颗（现有 ' + bag.count(q.wants.item) + '）' : '先空着，等下一位住客'), short: !!why },
       ], skip: '先不修' };
     },
     choose(i) { const p = open; open = null; if (p && i === 0) mend(p.id); },
@@ -163,11 +207,11 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
         if (q) grown(q).forEach((g, i) => { if (g.parts) parts(p.id + ':' + q.id + i, p, g.parts); });
       }
       for (const m of people) if (!m.inside) list.push({ id: 'home:' + m.q.id, type: 'person', at: m.at, yaw: m.yaw, attire: m.q.attire, name: m.q.name,
-        talking: false, reply: null, focused: false, doing: m.speed ? 'walk' : m.near ? 'stand' : 'work', speed: m.speed, carry: !!m.coming });
+        talking: false, reply: null, focused: false, doing: m.speed ? 'walk' : m.doing === 'mend' ? 'work' : m.near ? 'stand' : 'work', speed: m.speed, carry: !!m.coming });
       return list;
     },
     text() { return ''; },
-    readout() { return { built: Object.keys(book.built).length, people: people.map((m) => ({ id: m.q.id, home: m.p.id, inside: m.inside, coming: !!m.coming, at: [...m.at] })) }; },
+    readout() { return { built: Object.keys(book.built).length, people: people.map((m) => ({ id: m.q.id, home: m.p.id, inside: m.inside, coming: !!m.coming, doing: m.doing || null, at: [...m.at] })) }; },
     reset() { open = null; wanted = null; },
   };
 }

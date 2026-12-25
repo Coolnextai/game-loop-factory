@@ -510,7 +510,12 @@ export function twilight(source) {
   s.pets.care.rescue=true;
   // One goes with you. The rest live here: a few walk the rounds, some work
   // at a bench, the others sleep. Nests built make room for more of each.
-  s.pets.home={at:[0,0],beds:6,most:14,patrol:2,patrolMost:5,guard:19,star:.18,
+  // A companion is a hand, not the army. Each level asks more than the last and gives a little; the top follows the
+  // nights held. An older save's lessons and fights are read by the same table.
+  s.pets.growth={first:4,more:3,lesson:5,base:5,most:15,dmg:.06,hp:.09,work:.05,feeds:5,feed:.04};
+  // The quick bites hit twice a second for as much as a slow blow.
+  for(const [k,dmg] of [['kind1',1.8],['kind4',2]])Object.assign(s.pets.kinds[k].skills.find(q=>q.id==='move2'),{dmg,every:.7});
+  s.pets.home={at:[0,0],beds:6,most:14,patrol:2,patrolMost:5,guard:19,star:.1,
     rounds:[[0,11],[8,8],[11,0],[8,-8],[0,-11],[-8,-8],[-11,0],[-8,8]]};
   s.pets.traits={
     fierce:{name:'猛攻',about:'伤害 +20%',tone:'good',dmg:1.2},

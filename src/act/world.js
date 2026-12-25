@@ -349,6 +349,9 @@ export function campMorning(meta,spec,{lost,peaceful,forts,garrison=[]}) {
   const saved=m.world[spec.name]??={};
   saved.forts=structuredClone(forts);
   saved.garrison=structuredClone(garrison);
+  // What was laid down lies there in the morning too (the raid's leavings are swept up by nextRun).
+  const laid=(prev?.ground || []).filter(p=>!p.spoil).slice(-24);
+  if(laid.length)saved.ground=[...(saved.ground || []),...structuredClone(laid)];
   // No first-day stipend or new kit every time somebody sleeps. The
   // resources on an unfinished battlefield don't pay a victory bonus.
   m.wallet.gold=meta.wallet.gold+(prev?.ground || []).reduce((n,p)=>n+(p.spoil?p.gold || 0:0),0);

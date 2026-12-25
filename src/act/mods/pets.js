@@ -4,7 +4,8 @@
 // element and moves but falls normally, so a wave can always finish.
 import { reactions } from '../tactics-rules.js';
 import { activeActor, activeFoe } from '../react.js';
-import { PETS, DUTIES, cleanCrew, petStats, skillWords, contactWords, rollTraits } from '../crew.js';
+import { PETS, DUTIES, cleanCrew, petLevel, petStats, skillWords, contactWords, rollTraits } from '../crew.js';
+import { TASKS, orderOf, toFront, firstOf } from '../jobs.js';
 import { PET_COMPONENTS, TRAIL } from '../pet-config.js';
 import { dirWord } from '../spawns.js';
 import { CATCH } from './catch.js';
@@ -134,7 +135,11 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     // the first step is safe even in a cramped entryway or on a bridge.
     return [...hero.feet];
   };
-  const stats = (u) => petStats(u.kind, u.record, cfg, home ? { night: waves?.hour === 'night', duty: u.record.duty } : {});
+  // How high they can grow follows the nights held (crew.js petLevel).
+  const nights = () => world.state.stats.cycle || 0;
+  const level1 = (r) => petLevel(r, cfg, nights());
+  const grownUp = (u) => level1(u.record).full;
+  const stats = (u) => petStats(u.kind, u.record, cfg, { nights: nights(), ...(home ? { night: waves?.hour === 'night', duty: u.record.duty } : {}) });
   function refresh(u, full = false) {
     const { hp, speed } = stats(u);
     if (home) u.f.def.speed = speed;
@@ -201,10 +206,11 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const dyes = (cfg.dyes || []).filter(d => d.name && /^#[0-9a-f]{6}$/i.test(d.color));
   function nurture(u, stat) {
     if (done || !u.record || !food) return false;
+    if (cfg.growth && (u.record[stat] || 0) >= cfg.growth.feeds) { notice('已经喂到头了'); return false; }
     if (!world.bag.take(food.item, food.n)) { notice(world.bag.def(food.item).name + '不足'); return false; }
     u.record[stat] = (u.record[stat] || 0) + 1;
     refresh(u);remember(u);
-    notice(stat === 'fang' ? '招式伤害 +1' : '生命上限 +8');
+    notice(cfg.growth ? (stat === 'fang' ? '招式伤害' : '生命上限') + ' +' + Math.round(cfg.growth.feed * 100) + '%' : stat === 'fang' ? '招式伤害 +1' : '生命上限 +8');
     return true;
   }
   function recolor(u) {
@@ -258,11 +264,16 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (gold) { world.state.wallet.gold -= gold; world.emit('spent', { on: u.id, gold, use: 'pets' }); }
     return true;
   };
+  const topWords = (u) => { const l = level1(u.record); return l.top < cfg.growth.most ? `${l.top} 级到头了 · 再守住一夜能到 ${l.top + 1} 级` : `${l.top} 级，已经长成`; };
   function train(id) {
     const u = units.get(id);
-    if (done || !u?.record || !spend(u, cfg.cost)) return false;
+    if (done || !u?.record) return false;
+    if (cfg.growth && grownUp(u)) { notice(topWords(u)); return false; }
+    if (!spend(u, cfg.cost)) return false;
+    const before = stats(u).lv;
     u.record.training++; refresh(u);remember(u);
-    notice(`${u.f.name}升到了 ${stats(u).lv} 级`); return true;
+    const now = stats(u).lv, l = level1(u.record);
+    notice(now > before ? `${u.f.name}升到了 ${now} 级` : `${u.f.name}练了一课 · 经验 ${l.into}/${l.step}`); return true;
   }
   function equip(id, move) {
     const u = units.get(id); if (done || !u?.record) return false;
@@ -501,6 +512,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     return best;
   }
   function gain(u) {
+    if (cfg.growth && grownUp(u)) return;
     const before = stats(u).lv;
     u.record.xp += Math.max(1, Math.round(stats(u).xp));
     if (stats(u).lv !== before) {
@@ -667,10 +679,16 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (duty === 'patrol') {
       // On its rounds: it goes for what comes near the fire (near its post, if it has one), picks up what fell once
       // the fight is over, sees to what is broken, and mends a little itself while nothing needs it.
-      if (!u.target) {
-        const near1 = targets.filter((f) => !f.pet && inBeat(u, f.ch.feet)).sort((p, q) => dist(a.ch.feet, p.ch.feet) - dist(a.ch.feet, q.ch.feet))[0];
-        if (near1) { u.fixing = u.prize = null; u.target = near1; u.auto = { base: true, until: combat.time + 9 }; }
-        else if (!gather(u, dt) && !repair(u, dt, spell)) {
+      // In the order it was told (jobs.js): what comes earlier in the list is seen to first, and breaks off the rest.
+      if (!u.target || u.auto?.base) {
+        const tasks = tasksOf(u), early = (id) => tasks.indexOf(id) < tasks.indexOf('fight');
+        const did = firstOf(tasks, (id) => id === 'heal' ? recuperate(u, dt, spell) : id === 'mend' ? repair(u, dt, spell)
+          : id === 'haul' ? gather(u, dt, early('haul')) : !!u.target || !!engage(u, targets));
+        if (did && did !== 'fight' && u.target) { u.target = u.auto = null; }
+        if (did !== 'mend') u.fixing = null;
+        if (did !== 'haul') u.prize = null;
+        u.doing = did;
+        if (!did) {
           const to = beat(u);
           u.beatT = (u.beatT || 0) + dt;
           if (dist(a.ch.feet, to) < 1.4 ? u.beatT > 4 : u.beatT > 14) { u.beat++; u.beatT = 0; u.way = null; }
@@ -725,9 +743,26 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     return true;
   }
   const raided = () => combat.foes.some((f) => f.wave && activeFoe(f));
-  function gather(u, dt) {
+  const tasksOf = (u) => orderOf(u.record.tasks, TASKS);
+  // The nearest that has come in where it keeps watch.
+  function engage(u, targets) {
+    const a = u.f, f = targets.filter((t) => !t.pet && inBeat(u, t.ch.feet)).sort((p, q) => dist(a.ch.feet, p.ch.feet) - dist(a.ch.feet, q.ch.feet))[0];
+    if (f) { u.fixing = u.prize = null; u.target = f; u.auto = { base: true, until: combat.time + 9 }; }
+    return f;
+  }
+  // Badly hurt: to the fire, and there until it is well enough. Breaks off a fight only when told to.
+  function recuperate(u, dt, spell) {
+    const a = u.f;
+    if (a.hp >= a.hpMax * (u.mendsSelf ? .8 : .35)) { u.mendsSelf = false; return false; }
+    u.mendsSelf = true;
+    const [x, z] = home.at, side = u.n * 2.1, spot = [x + Math.sin(side) * 3.6, 0, z + Math.cos(side) * 3.6];
+    combat.order([a.id], [spot[0], level.groundAt(spot[0], spot[2]) ?? a.ch.feet[1], spot[2]]);
+    if (dist(a.ch.feet, spot) < 3) a.hp = Math.min(a.hpMax, a.hp + a.hpMax * (cfg.care?.restRate || .03) * spell);
+    return true;
+  }
+  function gather(u, dt, anyway = false) {
     const lying = things?.spoils;
-    return !!lying?.length && !raided() && carryIn(u, dt, lying.filter((p) => atHome(p.at, 10)));
+    return !!lying?.length && (anyway || !raided()) && carryIn(u, dt, lying.filter((p) => atHome(p.at, 10)));
   }
   // The one out with the hero does it too, whenever nothing is after them.
   function fetch(u, dt, targets) {
@@ -829,7 +864,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     }
     if (over()) { done = true; page = null; flashes.clear(); }
   }
-  const status = (u) => home && !u.f.awaitRescue && dutyOf(u) !== 'carry' ? (u.rest ? '养伤 ' + Math.ceil(u.rest) + ' 秒' : u.prize ? '捡战利品' : u.at && u.fixing ? '修' + u.fixing.name : u.at ? '驻守 · ' + u.at.name
+  const status = (u) => home && !u.f.awaitRescue && dutyOf(u) !== 'carry' ? (u.rest ? '养伤 ' + Math.ceil(u.rest) + ' 秒' : u.prize ? '捡战利品' : u.mendsSelf && u.doing === 'heal' ? '在营火边养伤' : u.at && u.fixing ? '修' + u.fixing.name : u.at ? '驻守 · ' + u.at.name
     : { patrol: u.target ? '迎击' + u.target.name : u.fixing ? '修' + u.fixing.name : '巡逻', work: '干活 · ' + (jobOf(u)?.name || ''), rest: '在窝里' }[dutyOf(u)]) : u.f.awaitRescue?'倒地 · '+dirWord(hero.feet,u.f.ch.feet)+' '+Math.ceil(dist(hero.feet,u.f.ch.feet))+' 米':
     u.rest && cfg.care?.rescue?'休养 '+Math.ceil(u.rest)+' 秒':cfg.care && u.record.stored ? '已收回' : u.rest ? `休息 ${Math.ceil(u.rest)} 秒` : u.at ? `驻守 · ${u.at.name || '空地'}`
     : u.waiting ? '原地等候' : u.target ? `追击${u.target.name}` : '跟随';
@@ -870,9 +905,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       return { title: `指挥攻击 · ${f.name}${element(f) ? ' · ' + element(f) : ''}`, options, skip: '取消' };
     }
     if (u?.record) {
-      const r = u.record; const v = stats(u);
+      const r = u.record; const v = stats(u), lv = level1(r);
       const skill = skillWords(v.skill, v.dmg, { current: true });
-      const about = `${status(u)} · 生命 ${Math.ceil(u.f.hp)}/${u.f.hpMax} · 经验 ${r.xp % cfg.xpStep}/${cfg.xpStep}\n${v.skill.name} · ${skill}`;
+      const about = `${status(u)} · 生命 ${Math.ceil(u.f.hp)}/${u.f.hpMax} · ${lv.full ? topWords(u) : `经验 ${lv.into}/${lv.step}`}\n${v.skill.name} · ${skill}`;
       // The greeting settles a field order. Paid training and equipment
       // stay in the bag, where both the cost and the result remain visible.
       if(cfg.care?.rescue && (u.f.awaitRescue || u.rest)){
@@ -922,17 +957,18 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         if(food && u.f.hp<u.f.hpMax)add('喂'+world.bag.def(food.item).name+'　剩 '+world.bag.count(food.item),
           '回复 '+Math.min(Math.ceil(u.f.hpMax*cfg.care.feed),u.f.hpMax-Math.ceil(u.f.hp))+' 生命 · 消耗 1 颗',()=>feed(u),'care');
       }
-      const next = petStats(u.kind, { ...r, training: r.training + 1 }, cfg);
-      add(`培养一级　${cfg.cost} 金`, `生命上限 ${v.hp} → ${next.hp} · 伤害 ${+v.dmg.toFixed(2)} → ${+next.dmg.toFixed(2)}${directed?' · 现有 '+money()+' 金':''}`, () => train(u.id), 'train');
+      const next = petStats(u.kind, { ...r, training: r.training + 1 }, cfg, { nights: nights() });
+      if (cfg.growth) add(lv.full ? '培养　到头了' : `练一课　${cfg.cost} 金`, lv.full ? topWords(u) : `经验 +${cfg.growth.lesson} · 现在 ${lv.into}/${lv.step}` + (next.lv > v.lv ? ` · 升到 ${next.lv} 级` : ''), () => train(u.id), 'train');
+      else add(`培养一级　${cfg.cost} 金`, `生命上限 ${v.hp} → ${next.hp} · 伤害 ${+v.dmg.toFixed(2)} → ${+next.dmg.toFixed(2)}${directed?' · 现有 '+money()+' 金':''}`, () => train(u.id), 'train');
       for (const s of u.kind.skills) if (s.id !== r.skill) {
         const cost = r.learned.includes(s.id) ? 0 : s.cost;
-        const power = petStats(u.kind, { ...r, skill: s.id }, cfg).dmg;
+        const power = petStats(u.kind, { ...r, skill: s.id }, cfg, { nights: nights() }).dmg;
         add(`${cost ? '学会' : '换用'}${s.name}${cost ? '　' + cost + ' 金' : ''}`, skillWords(s, power), () => equip(u.id, s.id), 'skill');
       }
       if (food && !state.joined) {
         const cost = world.bag.def(food.item).name + ' ' + world.bag.count(food.item) + '/' + food.n;
-        add('强体　' + cost, '生命上限 +8 · 已培养 ' + (r.vigor || 0) + ' 次', () => nurture(u, 'vigor'), 'train');
-        add('磨牙　' + cost, '招式伤害 +1 · 已培养 ' + (r.fang || 0) + ' 次', () => nurture(u, 'fang'), 'train');
+        add('强体　' + cost, cfg.growth ? '生命上限 +' + Math.round(cfg.growth.feed * 100) + '% · ' + Math.min(r.vigor || 0, cfg.growth.feeds) + '/' + cfg.growth.feeds : '生命上限 +8 · 已培养 ' + (r.vigor || 0) + ' 次', () => nurture(u, 'vigor'), 'train');
+        add('磨牙　' + cost, cfg.growth ? '招式伤害 +' + Math.round(cfg.growth.feed * 100) + '% · ' + Math.min(r.fang || 0, cfg.growth.feeds) + '/' + cfg.growth.feeds : '招式伤害 +1 · 已培养 ' + (r.fang || 0) + ' 次', () => nurture(u, 'fang'), 'train');
       }
       if (home) {
         const o = twin(u);
@@ -941,6 +977,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
             () => state.sure === 'merge' ? merge(u) : { sure: 'merge' }, 'part'); }
         add(state.sure === 'release' ? '再点一次 · 放归' : '放归野外', `空出一个窝 · 现在 ${crew.roster.length}/${beds()}`, () => state.sure === 'release' ? release(u) : { sure: 'release' }, 'part');
       }
+      // What it does first at home: a press puts that one at the head of the list.
+      if (home && !state.joined) tasksOf(u).forEach((k, n) => add(TASKS[k], n ? '放到最前' : '最先做', () => { r.tasks = toFront(tasksOf(u), k); notice(u.f.name + '先' + TASKS[k]); return true; }, 'first'));
       if (dyes.length && !state.joined) add('换配色', '当前 · ' + (dyes.find(d => d.color === r.dye)?.name || '原色'), () => recolor(u), 'skill');
       if (!state.joined) add('返回图鉴', '查看伙伴和栖息地', back, 'back');
       return { title: `${state.joined ? '新伙伴 · ' : ''}${u.f.name} · ${u.kind.element}系 · ${v.lv} 级　${money()} 金`,
@@ -972,15 +1010,15 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const list = choices({});
     const companions=team();
     const party = companions.map(u => {
-      const v = stats(u);
+      const v = stats(u), lv = level1(u.record);
       // The book groups by species. In the bag, two identical portraits
       // still need to be distinguishable before the player changes a dye.
       const name=companionName(u, companions);
       return { id: u.id, type: u.type, dye: u.record.dye, model: u.f.id, name, element: u.kind.element, home: u.kind.home,
         ...(home ? { duty: dutyOf(u), star: u.record.star || 0, posted: !!u.at, hurt: !!(u.rest || u.f.awaitRescue || u.f.hp < u.f.hpMax * .6), pair: !!twin(u), dmg: +v.dmg.toFixed(1), traits: v.traits.map((t) => ({ name: t.name, about: t.about, tone: t.tone })) } : {}),
         quality:quality(u.type)?.name,stored:!!u.record.stored,fallen:!!u.f.awaitRescue,recover:u.rest,
-        level: v.lv, status: status(u), hp: Math.ceil(u.f.hp), max: u.f.hpMax, xp: u.record.xp % cfg.xpStep,
-        step: cfg.xpStep, skill: v.skill.name, description: skillWords({ ...v.skill, every: +v.every.toFixed(2) }, v.dmg, { current: true }) };
+        level: v.lv, status: status(u), hp: Math.ceil(u.f.hp), max: u.f.hpMax, xp: lv.into,
+        step: lv.step, ...(lv.full ? { top: topWords(u) } : {}), skill: v.skill.name, description: skillWords({ ...v.skill, every: +v.every.toFixed(2) }, v.dmg, { current: true }) };
     });
     // Who is with you first, then who guards, who works, who sleeps.
     if (home) party.sort((a, b) => DUTIES.indexOf(a.duty) - DUTIES.indexOf(b.duty) || b.level - a.level);
@@ -1125,7 +1163,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const current = choice(), pick = current?.options[i];
       if (!pick) return;
       const book = current.collection;
-      if (book && ['train', 'skill','care','summon','part','crew'].includes(pick.role)) {
+      if (book && ['train', 'skill','care','summon','part','crew','first'].includes(pick.role)) {
         const before = book.entries[book.index], mark = pending.length;
         const ok = pick.press();
         if (ok?.sure) { page = { id: before.id, sure: ok.sure }; return; }

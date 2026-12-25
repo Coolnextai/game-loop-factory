@@ -323,7 +323,7 @@ function watchLighting(scene, ambient, sun, glow) {
       base = { power: sun.intensity, light: sun.color.clone(), tint: SKY.tint.value.clone(), fog: SKY.fogColor.value.clone(),
         hi: sky?.hi.value.clone(), lo: sky?.lo.value.clone() };
     }
-    const target = hour === 'night' ? 2 : hour === 'dusk' ? 1 : 0;
+    const target = now.dark ?? (hour === 'night' ? 2 : hour === 'dusk' ? 1 : 0);
     amount += (target - amount) * (1 - Math.exp(-dt * 1.7));
     const a = Math.min(1, amount), b = Math.max(0, amount - 1);
     SKY.day.value = 1 - a * .14 - b * .24;
@@ -890,7 +890,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     // A new watch changes the simulation. The landscape, WebGL programs,
     // selected drawing, rigs and town stay in the same renderer. Reuse a
     // rig only for the same body, side and role. Never retain an old body.
-    rebind(next) {
+    // stays: the hero is where he was and goes on with what he does (dawn.js).
+    rebind(next, stays = false) {
       const arrival=trails?.reunion && !scenery.some(p=>p.id===trails.reunion) &&
         next.level.solids.find(s=>s.id===trails.reunion);
       if(arrival) {
@@ -926,7 +927,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         v.bar.bind(v.f);
       }
       defender?.bind(combat.hero);
-      hero.reset?.();
+      if(!stays)hero.reset?.();
       heroHitT=0;
     },
     residency() {

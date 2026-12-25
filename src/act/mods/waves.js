@@ -22,6 +22,7 @@ import {checkSkies} from '../heavens.js';
 import { SPAWN, waveWords, dirWord } from '../spawns.js';
 import { threats } from '../tactics-rules.js';
 import { activeFoe } from '../react.js';
+import { planOf } from '../jobs.js';
 
 export const CAMP_RADIUS = 22; // shared with overhead framing in a watch campaign
 export const WAVES = { r: 12, gap: 4, prep: 0, early: 1, notice: 12, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
@@ -73,6 +74,8 @@ export function createWaves({ level, hero, combat, world }) {
     const take = Math.max(0, Math.min(Math.round(kin.length * Math.min(mercy.most, mercy.cut * falls)), kin.length - 2));
     for (const f of [...kin].reverse().sort((a, b) => heavy(b) - heavy(a)).slice(0, take)) weary.add(f.id);
   }
+  // What wave k is out for (jobs.js), in a word.
+  const planName = (k) => planOf(level.line?.squad?.plans, level.cycle, k)?.name || null;
   const inWave = (n) => { const cut = wilds?.cut; return level.foes.filter((f) => f.wave === n && !cut?.has(f.id) && !weary.has(f.id) && (!spare(f) || more.has(n))).map((f) => f.id); };
   const down = (n) => inWave(n).every((id) => combat.isDown(id));
   const where = [w.at[0], 0, w.at[1]];
@@ -110,7 +113,7 @@ export function createWaves({ level, hero, combat, world }) {
       const lane = level.foes.find(f => f.id === id)?.lane;
       if (lane) approaching.add(lane);
     }
-    events.push({ type: 'wave-next', n: k + 1, what: next, more: easy, text: `下一波：${next}${easy ? '（打得轻松，多来几个）' : ''}` });
+    events.push({ type: 'wave-next', n: k + 1, what: next, more: easy, text: `下一波${planName(k) ? '（' + planName(k) + '）' : ''}：${next}${easy ? '（打得轻松，多来几个）' : ''}` });
   };
   // the lull before the next wave: longer when the hero is hurt
   const lull = () => (w.gap ?? WAVES.gap) * (hp() < (w.hurt ?? WAVES.hurt) ? (w.lull ?? WAVES.lull) : 1);
@@ -144,6 +147,7 @@ export function createWaves({ level, hero, combat, world }) {
     /** How many seconds of the camp's time a second is, this step: for what goes by the clock. */
     get pace(){return pace;},
     /** Who stays away tonight, having lost men last time. */
+    planName,
     get weary(){return weary.size;},
     /** Nobody is coming just now: by day, on a night of truce, and once the last of them is beaten. */
     get quiet(){return !done && (clock ? !clock.raid || wiped : i<0);},
@@ -286,7 +290,7 @@ export function createWaves({ level, hero, combat, world }) {
           far?'营火 '+distance+' 米 · 入夜前回到 '+clock.radius+' 米内':
           clock.day>1 && chapter?.brief?'今晚 · '+chapter.brief:'俯视点空地布防 · 蹲下可冥想快进':
           wiped?'来敌已退 · 拾取战利品':
-          clock.every?'第 '+(i+1)+'/'+of+' 波'+(i<of-1?' · 下一波 '+Math.max(1,Math.ceil(due()))+' 秒':' · 守到天亮'):
+          clock.every?'第 '+(i+1)+'/'+of+' 波'+(planName(i)?' · '+planName(i):'')+(i<of-1?' · 下一波 '+Math.max(1,Math.ceil(due()))+' 秒':' · 守到天亮'):
           next?'下一波 '+Math.ceil(clock.gap-gap)+' 秒 · 整备':'守营 · 第 '+(i+1)+'/'+of+' 波';
         const b=bossUp();
         // Small screens hide this line unless missing it would cost the player the night.

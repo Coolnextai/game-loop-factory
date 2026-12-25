@@ -128,6 +128,8 @@ export function createSaver({ store, game, world, every = 30, canSave = () => tr
       advanced = true;
       return true;
     },
+    /** The morning written by advance, as it stands when it is really begun: what was done in between counts. */
+    amend(meta) { return advanced && writeSave(store, game, meta); },
     tick() { if (++t >= every) { t = 0; return now(); } return false; },
     /** forget the save (a fresh start); the page reloads after */
     wipe() { wipeSave(store, game); receipt=null; last = JSON.stringify(world.meta()); },
