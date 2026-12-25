@@ -757,9 +757,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       u.auto = null; u.target = null; if (!fixed) combat.order([a.id], null);
     }
     if (duty === 'carry' && home) fetch(u, dt, targets);
-    // If the selected ranged move cannot scratch plate, close for a
+    // If the selected ranged move cannot scratch plate (or takes less than a quarter of itself off it), close for a
     // single body strike. No ranged pierce, splash, slow or extra attack.
-    const close = cfg.assist && u.target?.def.plate && !fixed && !skillPower(u.target, skill, dmg, true).raw;
+    const close = cfg.assist && u.target?.def.plate && !fixed && skillPower(u.target, skill, dmg, true).raw <= (skill.way ? dmg * .25 : 0);
     const move = close ? { id:'tackle', r:2.2, every:Math.max(1,every), melee:true, ...(skill.way ? { way:'pounce', color:skill.color } : {}) } : { ...skill, every };
     if (u.target && !fixed) combat.order([a.id], approach(u, move));
     // Let a long-range dispatch run home. Keep the original catch-up for

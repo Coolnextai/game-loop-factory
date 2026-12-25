@@ -48,7 +48,8 @@ export function createWays({ combat, ground }) {
     chain(w) { w.pts = [body(w.by)]; w.last = w.to; w.next = 0; w.left = w.D.jumps; w.shareNow = w.D.share; },
     orbit(w) { w.life = w.D.secs; w.again = new Map(); },
     boomerang(w) {
-      const a = body(w.by), d = [Math.sin(w.yaw), 0, Math.cos(w.yaw)], wall = combat.phys?.ray(a, d, w.skill.r, w.by.ch.collider, combat.phys.notBody);
+      // at whom it is thrown, uphill and down: level, it would run into the slope
+      const a = body(w.by), b = body(w.to), far = hyp(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, d = b.map((v, i) => (v - a[i]) / far), wall = combat.phys?.ray(a, d, w.skill.r, w.by.ch.collider, combat.phys.notBody);
       w.reach = Math.max(1.5, Math.min(w.skill.r, wall ? wall.dist - .3 : Infinity)); w.from = a; w.dir = d; w.at = a; w.go = 0;
     },
     rain(w) { w.fall = []; w.next = 0; w.left = w.D.drops; },

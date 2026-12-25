@@ -289,7 +289,7 @@ test('回巢时从最后一次受伤算起，满 12 秒才恢复',()=>start(s=>{
 test('草灵追击厚甲目标，进入接触范围才撞击，不能站在远处反复打零',()=>start((s,w,l,p)=>{
   s.ch.teleport(point(s,-18,10));
   const f=s.cb.foes.find(o=>o.id==='wild-kind2'), a=p.actor('wild-kind1');
-  assert.equal(l.shotDmg({dmg:p.readout().roster[0].dmg},f),0);
+  const dmg=p.readout().roster[0].dmg;assert.ok(l.shotDmg({dmg},f)<dmg*.25);
   const events=release(s,f,2);
   assert.ok(events.some(e=>e.type==='arrowHit' && e.to===f.id));
   let strike;
