@@ -83,7 +83,7 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   const open=(name,extra={})=>{
     const url=new URL(location.href);
     const route=new URLSearchParams({level:name,...extra});
-    for(const key of ['detail','trace','cues'])if(params.has(key))route.set(key,params.get(key));
+    for(const key of ['detail','trace','cues','from'])if(params.has(key) && !(key==='from' && name===params.get('from')))route.set(key,params.get(key));
     url.search=route;url.hash='';
     location.assign(url);
   };
@@ -128,7 +128,10 @@ export function practiceGuide({config,current,params,scene,overhead}) {
     node('span',s.hint,null,b);
   });
   node('p','选分项会重开练习。训练进度独立，不写入作品存档。',null,menu);
-  button('← 基础区 · 地形、战斗、机关等',()=>open(home),null,menu);
+  // Come from a game's developer options: the way out is back to that game, where it was left.
+  const from=/^[\w-]+$/.test(params.get('from') || '')?params.get('from'):null;
+  if(from)button('← 回到游戏',()=>open(from),null,menu);
+  else button('← 基础区 · 地形、战斗、机关等',()=>open(home),null,menu);
   function directory(){if(!menu.open)menu.showModal();}
   let player;
   let toggle, struck=false;

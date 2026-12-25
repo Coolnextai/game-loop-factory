@@ -42,6 +42,8 @@ export function developerMenu({session,prepare,current,exit}) {
       b.onclick=()=>{fork();fn();draw();};
       group.append(b);
     }
+    const {yard}=current();
+    if(yard)button('去训练场练连招','左攻右变、顶刀、处决。营地存好，练完从训练目录回来',yard);
     const toggle=(title,key,detail)=>button(title,detail,()=>{state[key]=!state[key];},key);
     toggle('主角无敌','hero','免疫战斗与地表伤害');
     toggle('无限体力','stamina','持续冲刺、格挡和翻滚');

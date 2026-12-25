@@ -299,8 +299,14 @@ const levels = [
   { id: 'ranch', name: '山谷牧场' }, { id: 'beacon', name: '星火兽谷（塔防 × 捉宠）' }, { id: 'grove', name: '风铃原野（捉宠）' },
   { id: 'snowpost', name: '雪夜驿站（第一人称守线）' }, { id: 'oasis', name: '沙泉守卫（塔防）' },
   { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' },
-];
+].filter(l => !build?.only || build.only.includes(l.id)); // a page that carries a few levels offers those
 const openLevel = (id) => leave(`level=${id}`);
+// the training yard, and back to this game by its own directory (practice.js)
+const toYard = () => {
+  if (leaving) return; leaving = true;
+  const url = new URL(location.href); url.search = new URLSearchParams({ level: 'yard', view: 'chains', from: levelName }); url.hash = '';
+  hud.curtainDown().then(() => location.assign(url));
+};
 let waves=mods.find(m=>m.id==='waves');
 function watchSaver() {
   const defence=mods.find(m=>m.id==='line');
@@ -461,7 +467,7 @@ const wb = {
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('detail') === 'low';
 const dev=developerMenu({session,prepare:()=>saver.now(),
-  current:()=>({world,combat:cb,fort:!!level.line,grants:level.line?.camp?.grants,clock:waves?.clock,pets:mods.find(m=>m.id==='pets'),notify:text=>hud.notify(text),tests:hud.tests}),
+  current:()=>({world,combat:cb,fort:!!level.line,grants:level.line?.camp?.grants,clock:waves?.clock,pets:mods.find(m=>m.id==='pets'),notify:text=>hud.notify(text),tests:hud.tests,yard:hud.tests && toYard}),
   exit:()=>{ const url=new URL(location.href);url.searchParams.delete('dev');
     if(url.href===location.href) location.reload(); else location.replace(url.href);
   }});
