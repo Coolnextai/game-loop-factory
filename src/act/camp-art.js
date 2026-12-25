@@ -1,7 +1,8 @@
 // Local scenery for the watch. Decorations read the real sockets, rooms,
 // elevations and cleared nights. A single vertex-colour batch per landmark.
 import * as T from 'three';
-import { frontierArt, distantCrown } from './frontier-art.js';
+import { frontierArt } from './frontier-art.js';
+import { baked, coarse } from './crown.js';
 import { rampart, batteryCourt, prop, festivalLine, caravanTent, fireCourt, gateCord, cabinTrim } from './hearth.js';
 import { revetment } from './watch-fight.js';
 import { craft } from './finery.js';
@@ -557,12 +558,10 @@ export function districtGround(geometry,material) {
 
 export function campArt(entry,level,art) {
   districtProps(entry);
-  // Limit this LOD to the authored cel kit. Keep replacement models,
-  // ink and both pixel silhouettes intact. Culling still uses each tile's
-  // original (conservative) bounds for both camera and shadows.
-  const tree=art.frontier && entry.kit?.drawing==='cel' && entry.kit.broadleaf;
-  const forest=tree && entry.batches?.get(tree)?.group;
-  const distant=forest?.isGroup && distantCrown();
+  // The treeline shows a coarser copy of whatever tree this drawing grows. Culling still
+  // uses each tile's original bounds for both camera and shadows.
+  const tree=art.frontier && entry.kit?.broadleaf, forest=tree && entry.batches?.get(tree)?.group, far=entry.kit?.broadleaf_far;
+  const distant=forest?.isGroup && (far?baked(far):coarse(baked(tree))).applyMatrix4(new T.Matrix4().copy(tree.matrixWorld||new T.Matrix4()).invert());
   const material=new T.MeshLambertMaterial({vertexColors:true});
   // The level stores the bottom of a solid at at[1], not its centre.
   const groups=[], solids=new Map(level.solids.map(s=>[s.id,s]));
@@ -681,11 +680,9 @@ export function campArt(entry,level,art) {
   const town=level.spots.find(p=>p.ride?.returnFocus)?.ride;
   const update=(eye,dt,feet,top,reduced,room)=>{
     if(distant && forest.visible) for(const part of forest.children){
-      const {center,radius}=part.boundingSphere;
-      const d=Math.hypot(eye.x-center.x,eye.z-center.z)-radius;
-      part.visible=top || d<84;
-      if(d>43) part.geometry=distant;
-      else if(d<36) part.geometry=tree.geometry;
+      const {center,radius}=part.boundingSphere, d=Math.hypot(eye.x-center.x,eye.z-center.z)-radius;
+      if(d>26) part.geometry=distant;
+      else if(d<21) part.geometry=tree.geometry;
     }
     if(sparks) sparks(eye,reduced ? 0 : dt);
     const away=town && Math.hypot(feet[0]-town.to[0],feet[2]-town.to[2])<town.mapRadius;

@@ -12,23 +12,22 @@ const BASE = {
   cell: 0,               // painted cells per metre: shadows lock onto them, and the picture stays unsmoothed
   cloud: .2,             // 1 paints clouds in flat tones
   rim: .35, gloss: .1, leaf: .5, fill: .3,
-  turf: [.24, .032, .5],  // tufts in the ground's own colour: height, half width, how much of the meadow
   lens: { sat: 1.05, contrast: 1.06, bloom: .4, rays: .6, ao: .8, blur: .8, vignette: .13, split: .35, grain: .004 },
   tint: {},              // multiplies a light of the hour: { zenith: [r, g, b] }
 };
 export const HANDS = {
   original: {},
-  cel: { edge: [-.03, .05, 1], crisp: .85, cloud: .85, gloss: 0, rim: .5, leaf: .4, turf: [.2, .036, .5],
+  cel: { edge: [-.03, .05, 1], crisp: .85, cloud: .85, gloss: 0, rim: .5, leaf: .4,
     lens: { sat: 1.16, contrast: 1.04, bloom: .45, ao: .5 }, tint: { sun: [.88, .89, .93] } },
-  ink: { edge: [-.12, .16, .9], crisp: .55, cloud: .6, gloss: 0, rim: .2, leaf: .3, turf: [.24, .04, .38],
+  ink: { edge: [-.12, .16, .9], crisp: .55, cloud: .6, gloss: 0, rim: .2, leaf: .3,
     lens: { sat: 1, contrast: 1.08, bloom: .26, rays: .4, ao: .7, split: .2 },
     tint: { zenith: [2.2, 1.3, 1.02], horizon: [1.06, 1, .92], fog: [1.14, 1.06, .98] } },
-  pixel: { edge: [-.1, .5, .8], crisp: .7, cell: 10, cloud: .6, gloss: 0, rim: .3, leaf: .45, turf: [.34, .07, .48],
+  pixel: { edge: [-.1, .5, .8], crisp: .7, cell: 10, cloud: .6, gloss: 0, rim: .3, leaf: .45,
     lens: { sat: 1.1, bloom: .6, rays: .7, blur: 1, ao: .7, grain: .022 } },
-  retro: { edge: [-.04, .1, .9], crisp: .9, cell: 6, cloud: .9, gloss: 0, rim: .3, leaf: .35, turf: [.32, .085, .42],
+  retro: { edge: [-.04, .1, .9], crisp: .9, cell: 6, cloud: .9, gloss: 0, rim: .3, leaf: .35,
     lens: { sat: 1.14, contrast: 1.04, bloom: .45, rays: .5, blur: .55, ao: .5, split: .2, grain: .025 },
     tint: { zenith: [.45, 1.5, .98], horizon: [.92, 1.04, 1.04], fog: [.72, 1.1, 1.12] } },
-  badlands: { edge: [.0, .07, 1], crisp: .9, cloud: .9, gloss: 0, rim: .6, leaf: .2, turf: [.24, .045, .34],
+  badlands: { edge: [.0, .07, 1], crisp: .9, cloud: .9, gloss: 0, rim: .6, leaf: .2,
     lens: { sat: 1.08, contrast: 1.1, bloom: .35, ao: .5 },
     tint: { zenith: [.55, 1.12, .82], horizon: [1.16, 1., .74], fog: [1.18, 1., .82], sun: [1.05, .98, .84] } },
 };
@@ -64,7 +63,6 @@ export function checkHand(own = {}) {
   for (const k of ['crisp', 'cell', 'cloud', 'rim', 'gloss', 'leaf', 'fill']) if (!number(h[k])) bad.push(k + ' 要是数字');
   for (const k of Object.keys(BASE.lens)) if (!number(h.lens[k])) bad.push('lens.' + k + ' 要是数字');
   if (h.edge?.length !== 3 || !(h.edge[0] < h.edge[1])) bad.push('edge 要从小到大');
-  if (h.turf?.length !== 3 || !h.turf.every(number)) bad.push('turf 要写草高、半宽和多少');
   for (const [k, v] of Object.entries(h.tint)) if (!LIGHTS.includes(k) || v?.length !== 3 || !v.every(number)) bad.push('tint.' + k + ' 要写已有的光和三个倍数');
   return bad;
 }

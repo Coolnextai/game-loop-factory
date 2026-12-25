@@ -704,7 +704,8 @@ test('远林沿用原有实例，往返只切换网格，切到近处或俯视�
   assert.ok(proxy.attributes.position.count<geometry.index.count);
   view(41);assert.equal(near.geometry,proxy);
   view(20);assert.equal(near.geometry,geometry);
-  view(120);assert.ok(!near.visible);
+  // The far copy is cheap enough to stay on the horizon, the same trees in every drawing.
+  view(120);assert.ok(near.visible);assert.equal(near.geometry,proxy);
   view(120,true);assert.ok(near.visible);
   view(0);assert.equal(near.geometry,geometry);
   assert.equal(near.count,6);

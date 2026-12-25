@@ -33,7 +33,7 @@ test('every kind in the catalogue builds: its parts stand inside its size, on th
 
 test('a tree: a trunk and a crown, a hook point and a perch at the top; turned with its yaw', () => {
   const { pieces, prop } = propParts({ kind: 'tree', id: 't', at: [0, 0, 0], yaw: 90 });
-  assert.deepEqual(pieces.map((q) => q.fn).sort(), ['foliage', 'wall']);
+  assert.deepEqual(pieces.map((q) => q.fn).sort(), ['foliage', 'foliage', 'wall']);
   assert.ok(prop.sockets.hook && prop.sockets.perch);
   assert.ok(prop.sockets.hook[1] > prop.size[1] * 0.8, 'the hook point high in the crown');
   assert.ok(prop.tags.includes('hook'));

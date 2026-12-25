@@ -109,6 +109,14 @@ const light = `
   uniform vec4 lkFire, lkLamps[4];
   uniform vec3 lkFill;
   uniform vec4 lkSurf, lkBand; // gloss rim leaf fill; shade edge from, to, how drawn
+  uniform sampler2D lkTilt,lkMap; uniform vec4 lkArea; uniform float lkOpenOn;
+  float lkOpen=1.;
+  // How much sky this spot sees (light-field.js skylight). It thins out with height above the ground.
+  float lkOpenAt(vec3 p,float still){
+    if(lkOpenOn<.5) return 1.;
+    vec2 q=((still>.5?lkCellAt(p):p).xz-lkArea.xy)*lkArea.zw; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return 1.;
+    return mix(texture2D(lkTilt,q).a,1.,smoothstep(.2,2.6,p.y-texture2D(lkMap,q).r));
+  }
   // a the drawing's own colour, leaf how much light passes through, fill how much the lens lights it
   vec3 lkLight(vec3 a,vec3 n,vec3 p,float leaf,float fill,float still){
     vec3 v=normalize(cameraPosition-p); float nl=dot(n,lkSun), nv=max(0.,dot(n,v)), shadow=lkShade(p,n,still);
@@ -117,7 +125,9 @@ const light = `
     shadow*=mix(1.,mix(.42,1.,cloud),lkAir.w);
     // At a grazing angle the shadow map only sees its own steps, and the light is nearly gone anyway.
     float lights=mix(max(0.,nl),smoothstep(lkBand.x,lkBand.y,nl)*mix(.98,.78,lkCrisp),lkBand.z)*mix(1.,shadow,smoothstep(-.04,.2,nl));
-    vec3 c=a*lkSunCol*lights+a*mix(lkBounce,lkSky,.5+.5*n.y);
+    // Less sky means less of everything, and what is left leans to the colour of the shade.
+    float open=smoothstep(.12,.92,lkOpen); open=mix(open,floor(open*3.+.5)/3.,lkCrisp*.6);
+    vec3 c=a*lkSunCol*lights*mix(.62,1.,open)+a*mix(lkBounce,lkSky,.5+.5*n.y)*mix(vec3(.34,.40,.52),vec3(1.),open);
     c+=a*a*lkSunCol*leaf*lkSurf.z*(pow(max(0.,dot(-v,lkSun)),3.)*.55+.2)*mix(.35,1.,shadow)*1.5;
     if(lkSurf.x>0.) c+=lkSunCol*lights*pow(max(0.,dot(n,normalize(v+lkSun))),24.)*lkSurf.x;
     float rim=pow(1.-nv,3.)*smoothstep(-.35,.5,nl+.4*n.y); rim=mix(rim,smoothstep(.2,.3,rim)*.7,lkCrisp);
@@ -160,7 +170,7 @@ export function relight(m, U, book, { kind = 'solid', body = '', vertex = '', vp
       .replace('#include <common>', `#include <common>\nvarying vec3 lkP; varying float lkI;${air}${cast}${light}${fpars}`)
       .replace(/#include <lights_(toon|lambert)_fragment>/, '').replace(/#include <lights_fragment_(begin|maps|end)>/g, '')
       .replace('#include <opaque_fragment>', `
-        vec3 lkN=normalize((vec4(normal,0.)*viewMatrix).xyz), lkA=diffuseColor.rgb;
+        vec3 lkN=normalize((vec4(normal,0.)*viewMatrix).xyz), lkA=diffuseColor.rgb; lkOpen=lkOpenAt(lkP,lkI);
         float lkL=smoothstep(.0,.12,lkA.g-max(lkA.r,lkA.b)), lkK=1.-lkI*.7, lkS=lkI;
         ${body}
         outgoingLight=lkHaze(lkLight(lkA,lkN,lkP,lkL,lkK,lkS)+totalEmissiveRadiance,lkP);
@@ -216,10 +226,10 @@ export function adopt(m, U, book) {
     float f=.04+.96*pow(1.-max(0.,dot(n,e)),5.), g=pow(max(0.,dot(r,lkSun)),240.)*2.4; g=mix(g,smoothstep(.3,.5,g),lkCrisp);
     b=mix(b*(lkSunCol*(.4+.4*s)+lkSky*.9),lkSkyAt(r),f*.55)+lkSunCol*min(1.,g)*s*1.4;`;
   const ground = normal === 'norm' && U.lkTilt ? `vec3 n=texture2D(lkTilt,((lkCell>0.?lkCellAt(${at}):${at}).xz-lkArea.xy)*lkArea.zw).xyz; n.xz=n.xz*2.-1.; n=normalize(n);` : `vec3 n=normalize(${normal});`;
-  const lit = water ? pond : normal ? `${ground} if(!gl_FrontFacing&&${box})n=-n; b=lkLight(b,n,${at},0.,0.,1.);` : at ? `b*=lkSunCol*(.2+.6*lkShade(${at},vec3(0.,1.,0.),0.))+lkSky*.9;` : 'b*=lkSunCol*.6+lkSky*.9;';
+  const lit = water ? pond : normal ? `${ground} if(!gl_FrontFacing&&${box})n=-n; lkOpen=lkOpenAt(${at},1.); b=lkLight(b,n,${at},0.,0.,1.);` : at ? `b*=lkSunCol*(.2+.6*lkShade(${at},vec3(0.,1.,0.),0.))+lkSky*.9;` : 'b*=lkSunCol*.6+lkSky*.9;';
   // Some of these write display colours straight to the screen. The layer needs light, not display values.
   const linear = /colorspace_fragment|sRGBTransferEOTF|linearToOutputTexel/.test(src) ? '' : 'b=sRGBTransferEOTF(vec4(b,1.)).rgb;';
-  m.fragmentShader = paint.replace('void main()', `${air}${cast}${light}${U.lkTilt && normal === 'norm' ? 'uniform sampler2D lkTilt; uniform vec4 lkArea;' : ''}\nvoid lkPaint()`) + `
+  m.fragmentShader = paint.replace('void main()', `${air}${cast}${light}\nvoid lkPaint()`) + `
     void main(){ lkPaint(); vec3 b=gl_FragColor.rgb; ${linear} { ${lit} } gl_FragColor.rgb=${at ? `lkHaze(b,${at})` : 'b'}; }`;
   m.needsUpdate = true; book.bind(m);
 }
@@ -227,7 +237,7 @@ export function adopt(m, U, book) {
 /** The brushwork alone, unlit and linear: what light-field.js photographs from above. Ask before adopt(). */
 export function bare(m) {
   const src = m.fragmentShader, linear = /colorspace_fragment|sRGBTransferEOTF|linearToOutputTexel/.test(src);
-  return new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: m.vertexShader, defines: { ...m.defines, LIT: 1 },
+  return new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: m.vertexShader, defines: { ...m.defines, LIT: 1, BARE: 1 },
     uniforms: { ...m.uniforms, ...(m.uniforms.watch ? { watch: { value: 0 } } : {}) },
     fragmentShader: linear ? src : src.replace('void main()', 'void lkPaint()') + '\nvoid main(){ lkPaint(); gl_FragColor=sRGBTransferEOTF(gl_FragColor); }' });
 }

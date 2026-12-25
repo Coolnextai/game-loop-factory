@@ -54,6 +54,8 @@ void main() {
     vec3 l=ink(uv-dx),r=ink(uv+dx),t=ink(uv+dy),b=ink(uv-dy);
     float jump=max(abs(z(uv-dx)+z(uv+dx)-2.*depth),abs(z(uv-dy)+z(uv+dy)-2.*depth))/max(depth,.1);
     float edge=length(c-.25*(l+r+t+b));
+    // A blade of grass a few pixels wide is a brush mark already. Outlining it turns a meadow into scribble.
+    float stout=1.-smoothstep(.02,.05,(min(z(uv-dx*3.),z(uv+dx*3.))-depth)/max(depth,2.));
     float y=lum(c);
     #ifdef INK
       // Keep the foreground line on the nearer side only. Changes of
@@ -64,12 +66,13 @@ void main() {
       float accent=smoothstep(.28,.57,edge)*smoothstep(.01,.07,jump);
       vec3 wash=mix(vec3(.072,.114,.196),vec3(1.02,.99,.914),c);
       c=mix(wash,vec3(lum(wash)*1.03,lum(wash),lum(wash)*.95),.09+.27*(1.-fade));
-      c=mix(c,vec3(.046,.069,.13),(.078+.79*fade)*max(silhouette,accent*.38));
+      c=mix(c,vec3(.046,.069,.13),(.078+.79*fade)*max(silhouette,accent*.38)*stout);
     #elif defined(BADLANDS)
       // Black keyline, cool flat shadows and sun-baked ochre. Broad
       // colour separations stay inside the silhouette at long range.
       float fade=1.-smoothstep(11.,65.,depth);
-      float key=max(smoothstep(.043,.132,jump),smoothstep(.239,.47,edge)*.82);
+      float front=max(max(z(uv-dx),z(uv+dx)),max(z(uv-dy),z(uv+dy)))-depth;
+      float key=max(smoothstep(.043,.132,jump)*smoothstep(.0,.03,front/max(depth,2.)),smoothstep(.239,.47,edge)*.82)*stout;
       vec3 base=mix(vec3(y),c,1.09);
       base=clamp(base*.995+vec3(.015,-.016,-.021),0.,1.);
       vec3 plate=mix(base,floor(base*8.+.48)/8.,.54);
@@ -81,7 +84,7 @@ void main() {
       vec3 lift=mix(vec3(.115,.111,.215),vec3(.98,1.,1.022),c);
       vec3 dye=mix(vec3(lum(lift)),lift,1.105);
       vec3 sun=vec3(1.,.89,.64)*smoothstep(.73,.94,y)*.112;
-      c=mix(dye+sun,vec3(.133,.087,.206),border*.46);
+      c=mix(dye+sun,vec3(.133,.087,.206),border*stout*.46);
     #endif
   #endif
   gl_FragColor=vec4(c,1.);

@@ -102,33 +102,6 @@ export function pixelKit({ block, finish }, retro) {
 function pixelVillage({block,finish}) {
   const bark='#633046', blue='#15315b', teal='#0e7179', gold='#ffb42a', cream='#fff2b1';
   const sides=[-1,1];
-  for (const [name,colors] of [
-    ['broadleaf',['#144160','#08766e','#2eb571','#a0df45']],
-    ['maple',['#722251','#ca3342','#fa6424','#ffb637']],
-    ['snowPine',['#233869','#4568a3','#96d4f6','#e6ffff']],
-  ]) {
-    const pine=name==='snowPine';
-    block(bark,0,.24,0,.11,.5,.11);
-    for(const s of sides) {
-      block('#9d4a35',.075*s,.08,0,.051,.161,.112);
-      block(bark,.082*s,.31,0,.127,.06,.08);
-      block(bark,.136*s,.369,0,.063,.12,.08);
-    }
-    for(let j=0;j<4;j++){
-      const r=(pine?.36:.33)-j*(pine?.076:.055), y=.366+j*.152;
-      const dark=colors[pine?0:Math.min(2,j)], light=colors[pine?2:Math.min(3,j+1)];
-      for(const s of [0,1]){
-        block(dark,0,y,0,r*(s?1.9:1.27),.17,r*(s?1.26:1.89));
-        block(light,0,y+.07,0,r*(s?1.72:1.17),.092,r*(s?1.14:1.7));
-      }
-      for(let n=0;n<6;n++){
-        const a=n*2.4+j*.7, x=Math.round(16*r*.8*Math.sin(a))/16,z=Math.round(16*r*.8*Math.cos(a))/16;
-        block(n%3?light:colors[3],x,y+.058*(n%3)-.02,z,.127,.155,.123);
-      }
-    }
-    block(colors[3],0,.99,0,pine?.09:.155,.092,pine?.09:.16);
-    finish(name);
-  }
   block(bark,0,1.24,0,.205,2.48,.205);
   for(const y of [.2,.41,2.04,2.38])block(y===.2?blue:gold,0,y,0,.29,.12,.29);
   finish('post');

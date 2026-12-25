@@ -1,10 +1,11 @@
 // What the lighting layer (light.js) reads from the level: smooth slopes for
 // light on the ground, and tufts that wear the drawing's own ground colour.
 // Nothing here has a collider and nothing here moves one.
+import { TALLEST } from './ground-paint.js';
 import * as T from 'three';
 import { relight } from './light-surface.js';
 
-const step = T.MathUtils.smoothstep;
+const step = T.MathUtils.smoothstep, smooth = step;
 const lcg = s => () => (s = s * 48271 % 2147483647) / 2147483647;
 
 // What grows where. R height, G path, B stone, A taken (props, houses, water, cliffs, snow).
@@ -40,20 +41,56 @@ function growth(level, t, hearth, N) {
     const x = (at(i - far, j) - at(i + far, j)) / span, z = (at(i, j - far) - at(i, j + far)) / (span * D / W), l = Math.hypot(x, 1, z);
     dirs.set([(x / l * .5 + .5) * 255, 255 / l, (z / l * .5 + .5) * 255, 255], (j * N + i) * 4);
   }
+  const open = skylight(level, H, N, W, D, t);
+  for (let o = 0; o < N * N; o++) dirs[o * 4 + 3] = open[o] * 255;
   const tilt = new T.DataTexture(dirs, N, N); tilt.magFilter = tilt.minFilter = T.LinearFilter; tilt.needsUpdate = true;
   const map = new T.DataTexture(half, N, N, T.RGBAFormat, T.HalfFloatType);
   map.magFilter = map.minFilter = T.LinearFilter; map.needsUpdate = true;
   return { map, tilt, area: new T.Vector4(t.x0, t.z0, 1 / W, 1 / D), snow };
 }
 
+// How much sky each spot sees, 0..1. Hollows, the foot of a cliff or wall and the ground under a crown see
+// less of it. Worked out once from the heights and the solids, so it costs nothing while playing.
+export function skylight(level, H, N, W, D, t) {
+  const top = Float32Array.from(H), roof = new Float32Array(N * N), out = new Float32Array(N * N), dx = W / N, dz = D / N;
+  const over = (x, z, a, b, put) => {
+    const u = (x - t.x0) / dx - .5, v = (z - t.z0) / dz - .5, p = a / dx, s = b / dz;
+    for (let j = Math.max(0, Math.ceil(v - s)); j <= Math.min(N - 1, v + s); j++) for (let i = Math.max(0, Math.ceil(u - p)); i <= Math.min(N - 1, u + p); i++) put(j * N + i, (i - u) / p, (j - v) / s);
+  };
+  for (const p of level.props || []) {
+    const [x, y, z] = p.at, [w, h, d] = p.size;
+    if (p.kind === 'tree') over(x, z, w * .62, d * .62, (o, a, b) => { roof[o] = Math.max(roof[o], 1 - smooth(Math.hypot(a, b), .35, 1)); });
+    else if (w && d) over(x, z, w / 2, d / 2, o => { top[o] = Math.max(top[o], Math.min(y + h, H[o] + 5)); });
+  }
+  for (const s of level.solids || []) if (s.at && !s.prop && s.shape !== 'mesh') {
+    const a = s.r || s.half?.[0], b = s.r || s.half?.[2], h = s.h || s.half?.[1] * 2;
+    // Something held up in the air, a lintel or a deck, is a roof rather than a wall.
+    if (a && b && h && a < 12 && b < 12) over(s.at[0], s.at[2], a, b, o => { if (s.at[1] - H[o] > 1.4) roof[o] = Math.max(roof[o], .7); else top[o] = Math.max(top[o], Math.min(s.at[1] + h, H[o] + 5)); });
+  }
+  for (const r of level.rooms || []) over(r.at[0], r.at[2], r.w / 2, r.d / 2, o => { top[o] = Math.max(top[o], H[o] + 3.4); });
+  const reach = [.7, 1.6, 3.2, 6], rays = Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]);
+  const steps = rays.map(([a, b]) => reach.map(r => [Math.round(a * r / dx), Math.round(b * r / dz), 1 / r]));
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const o = j * N + i, y = H[o]; let sum = 0;
+    for (const ray of steps) {
+      let rise = 0;
+      for (const [a, b, k] of ray) { const g = (top[Math.max(0, Math.min(N - 1, j + b)) * N + Math.max(0, Math.min(N - 1, i + a))] - y) * k; if (g > rise) rise = g; }
+      sum += rise / Math.sqrt(1 + rise * rise);
+    }
+    out[o] = Math.max(0, 1 - sum / 8 * 1.25) * (1 - .55 * roof[o]);
+  }
+  return out;
+}
+
 /** Everything that depends on the level only. dye() adds what depends on the drawing. */
 export function lightField({ level, U, book, scene, renderer, tier }) {
   const t = (level.terrains || [])[0], guard = level.line?.guard?.at, hearth = guard && [guard[0], guard.at(-1)];
-  if (!t) return { hearth, t, owns: () => false, dye() {}, show() {}, release() {} };
+  U.lkOpenOn = { value: 0 };
+  if (!t) return { hearth, t, owns: () => false, dye() {}, comb() {}, show() {}, release() {} };
   const g = growth(level, t, hearth, tier.map), own = [g.map, g.tilt], dyes = new Map(), eye = new T.OrthographicCamera();
   const W = 1 / g.area.z, D = 1 / g.area.w;
-  Object.assign(U, { lkMap: { value: g.map }, lkTilt: { value: g.tilt }, lkArea: { value: g.area }, lkDye: { value: null },
-    lkFeet: { value: new T.Vector3() }, lkAhead: { value: new T.Vector2() } });
+  Object.assign(U, { lkMap: { value: g.map }, lkTilt: { value: g.tilt }, lkArea: { value: g.area }, lkDye: { value: null }, lkOpenOn: { value: 1 },
+    lkBlades: { value: new T.Vector4() }, lkTuft: { value: new T.Vector3() }, lkFeet: { value: new T.Vector3() }, lkAhead: { value: new T.Vector2() } });
   const grass = turf(); grass.visible = false;
   if (level.theme?.weather !== 'snow') scene.add(grass);
   // Straight down, x to the right and z upward, so the picture shares the map's own coordinates.
@@ -72,21 +109,23 @@ export function lightField({ level, U, book, scene, renderer, tier }) {
     geo.setAttribute('normal', new T.Float32BufferAttribute(Array(9).fill([0, 1, 0]).flat(), 3));
     geo.setAttribute('lkSeed', new T.InstancedBufferAttribute(seed, 4)); geo.instanceCount = n;
     const m = relight(new T.MeshLambertMaterial({ side: T.DoubleSide }), U, book, { kind: 'turf',
-      vpars: `attribute vec4 lkSeed; uniform sampler2D lkMap,lkNoise; uniform vec4 lkArea; uniform vec3 lkFeet,lkTurf; uniform vec2 lkAhead; uniform float lkTime; varying vec4 lkBlade;`,
+      vpars: `attribute vec4 lkSeed; uniform sampler2D lkMap,lkNoise,lkDye; uniform vec4 lkArea; uniform vec3 lkFeet; uniform vec2 lkAhead; uniform float lkTime; uniform vec4 lkBlades; uniform vec3 lkTuft; varying vec4 lkBlade;`,
       vertex: `
         const float R=${reach.toFixed(1)}; float k=position.y, turn=lkSeed.z*40.+position.z*2.1; vec2 eye=lkFeet.xz+lkAhead*R*.5;
         vec2 root=(lkSeed.xy-.5)*2.*R; root=mod(root-eye+R,2.*R)-R+eye; vec4 mm=texture2D(lkMap,(root-lkArea.xy)*lkArea.zw);
-        float clump=texture2D(lkNoise,root*.043).r*.7+texture2D(lkNoise,root*.19).r*.3, away=distance(cameraPosition.xz,root), d=distance(root,eye)/R;
-        float grow=smoothstep(1.-lkTurf.z,1.12-lkTurf.z,clump+(lkSeed.w-.5)*.16)*(1.-smoothstep(.3,.55,mm.g))*(1.-smoothstep(.1,.5,mm.b))*(1.-smoothstep(.25,.6,mm.a))*(1.-smoothstep(.7,1.,d))*smoothstep(1.4,3.4,away);
-        float hi=lkTurf.x*(.6+.6*lkSeed.z)*(position.z<.5?1.25:.85)*grow, wi=lkTurf.y*(1.+away*.03)*step(.05,grow);
-        float gust=texture2D(lkNoise,root*.018+lkTime*vec2(.021,.013)).r-.4; vec2 lean=vec2(cos(turn),sin(turn))*.38+vec2(.75,.42)*gust;
+        float lush=texture2D(lkDye,(root-lkArea.xy)*lkArea.zw).a, away=distance(cameraPosition.xz,root), d=distance(root,eye)/R;
+        float grow=smoothstep(lkSeed.w*.8,lkSeed.w*.8+.2,lush*.95)*(1.-smoothstep(.1,.5,mm.b))*(1.-smoothstep(.25,.6,mm.a))*(1.-smoothstep(.7,1.,d))*smoothstep(1.4,3.4,away);
+        // lkBlades: high, wide, lean, thick. lkTuft: clump, foot, tip (ground-paint.js).
+        grow*=min(1.,lkBlades.w)*mix(1.,smoothstep(.42,.58,texture2D(lkNoise,root*.21).r),lkTuft.x)*step(lkSeed.z*.6,lkBlades.w);
+        float hi=min(${TALLEST},lkBlades.x*(.55+.6*lkSeed.z)*(.6+.42*lush)*(position.z<.5?1.25:.85))*grow, wi=lkBlades.y*(1.+away*.03)*step(.05,grow);
+        float gust=texture2D(lkNoise,root*.018+lkTime*vec2(.021,.013)).r-.4; vec2 lean=vec2(cos(turn),sin(turn))*lkBlades.z+vec2(.75,.42)*gust;
         vec2 side=normalize(vec2(cameraPosition.z-root.y,root.x-cameraPosition.x)+.001), push=root-lkFeet.xz; float pr=1.-smoothstep(.12,.72,length(push));
         vec2 b=lean*hi*k+normalize(push+.001)*pr*.3*k; root+=side*(position.z-1.)*wi*1.3;
         transformed=vec3(root.x+side.x*position.x*wi+b.x,mm.r-.03+hi*k*(1.-.6*pr),root.y+side.y*position.x*wi+b.y); lkBlade=vec4(root,k,lkSeed.w);`,
-      fpars: 'varying vec4 lkBlade; uniform sampler2D lkDye,lkTilt; uniform vec4 lkArea;',
+      fpars: 'varying vec4 lkBlade; uniform sampler2D lkDye; uniform vec3 lkTuft;',
       // Same colour and same slope as the ground it stands on, so a tuft adds a shape and no noise.
       body: `vec2 q=(lkBlade.xy-lkArea.xy)*lkArea.zw; lkN=texture2D(lkTilt,q).xyz; lkN.xz=lkN.xz*2.-1.; lkN=normalize(lkN);
-        lkA=texture2D(lkDye,q).rgb*mix(.84,1.2,lkBlade.z)*(.94+.12*lkBlade.w); lkL=lkBlade.z*.5; lkK=0.; lkS=1.;` });
+        lkA=texture2D(lkDye,q).rgb*mix(lkTuft.y,lkTuft.z,lkBlade.z)*(.94+.12*lkBlade.w); lkL=lkBlade.z*.5; lkK=0.; lkS=1.; lkOpen=mix(lkOpen,1.,lkBlade.z*.4);` });
     const mesh = new T.Mesh(geo, m); mesh.frustumCulled = false; mesh.userData.count = n; own.push(geo, m); return mesh;
   }
 
@@ -102,7 +141,9 @@ export function lightField({ level, U, book, scene, renderer, tier }) {
       renderer.autoClear = !made.done.size; renderer.setRenderTarget(made.target); try { renderer.render(board, eye); } finally { renderer.setRenderTarget(null); renderer.autoClear = auto; }
       made.done.add(mesh);
     },
-    show(on, k = 1) { grass.visible = on && !!U.lkDye.value && U.lkTurf.value.z > 0; grass.geometry.instanceCount = grass.userData.count * k | 0; },
+    /** How the blades of this drawing grow. */
+    comb({ high, wide, lean, thick, clump, foot, tip }) { U.lkBlades.value.set(high, wide, lean, thick); U.lkTuft.value.set(clump, foot, tip); },
+    show(on, k = 1) { grass.visible = on && !!U.lkDye.value; grass.geometry.instanceCount = grass.userData.count * k | 0; },
     release() { grass.removeFromParent(); for (const { target, paint } of dyes.values()) { target.dispose(); paint.dispose(); } for (const o of own) o.dispose(); },
   };
 }

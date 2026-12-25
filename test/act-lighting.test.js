@@ -52,7 +52,7 @@ test('every drawing has a usable hand, listed or not, and a wrong one is named',
   assert.deepEqual(handOf('nobody'), handOf('original'));
   assert.equal(handOf('cel', { lens: { blur: 0 } }).lens.bloom, handOf('cel').lens.bloom);
   assert.match(checkHand({ edge: [1, 0, 1] }).join(), /edge/); assert.match(checkHand({ lens: { blom: 1 } }).join(), /lens\.blom/);
-  assert.match(checkHand({ tint: { sea: [1, 1, 1] } }).join(), /tint\.sea/); assert.match(checkHand({ turf: [1] }).join(), /turf/);
+  assert.match(checkHand({ tint: { sea: [1, 1, 1] } }).join(), /tint\.sea/); assert.match(checkHand({ turf: [1, 1, 1] }).join(), /turf/); // how grass grows is not a drawing's choice
   assert.equal(AIR.hours.length, 3);
 });
 

@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { furnish } from './artkit.js';
 import { scatter } from './wildflowers.js';
+import { groundOf, groundPaint } from './ground-paint.js';
 
 function field(t, level, signals) {
   const n = 384, data = new Uint8Array(n * n * 4);
@@ -118,7 +119,7 @@ const common = hourColor + `
   }
 `;
 // Art-directed sRGB ramp in the display shader. World-space brush marks follow sloped paths.
-const ground = common + `
+const ground = forms => common + forms + `
   varying vec2 paint;
   #ifdef FIRE_COURT
     uniform vec2 hearth;
@@ -149,78 +150,23 @@ const ground = common + `
     #if defined(PIXEL_FIELD) || defined(RETRO_FIELD)
       dist*=.77;
     #endif
-    float broad=noise2(x*.28);
-    float dab=noise2(x*.86)*.5+noise2(x*2.7)*.32+noise2(x*7.)*.18;
-    float flakes=noise2(x*vec2(11.,17.));
-    vec3 grass=mix(vec3(.13,.48,.36),vec3(.61,.834,.325),smoothstep(.16,.91,broad*.48+dab*.6));
-    grass+=.015*step(.58,dab)+.043*(flakes-.5);
-    vec3 sand=mix(vec3(.78,.52,.32),vec3(1.,.86,.62),dab*.9+broad*.23);
-    #ifdef SNOW
-    grass=mix(vec3(.32,.47,.71),vec3(.81,.91,1.),broad*.36+dab*.66);
-    grass+=step(.82,flakes)*.13;
-    sand=mix(vec3(.19,.31,.59),vec3(.47,.72,.87),dab*.91+broad*.19);
+    #ifdef BARE
+      dist=0.; // photographed from high above, but wanted as seen from beside it
     #endif
-    #if defined(COAST)
-      #ifdef SNOW
-        grass=mix(vec3(.45,.69,.81),vec3(1.,.97,.87),grass.g);
-        sand=mix(vec3(.31,.59,.71),vec3(.82,.96,.95),dab);
-      #else
-        grass=mix(vec3(.025,.53,.42),vec3(.76,.91,.41),smoothstep(.22,.89,broad*.4+dab*.79));
-        sand=mix(vec3(.89,.68,.46),vec3(1.,.95,.78),dab);
-      #endif
-    #elif defined(LUNAR)
-      #ifdef SNOW
-        grass=mix(vec3(.13,.18,.40),vec3(.56,.72,.93),broad*.41+dab*.62);
-        sand=mix(vec3(.08,.15,.39),vec3(.16,.46,.65),dab);
-      #else
-        grass=mix(vec3(.082,.136,.319),vec3(.14,.64,.60),smoothstep(.15,.92,broad*.64+dab*.54));
-        grass+=vec3(.04,.19,.15)*step(.80,flakes)*step(.5,dab);
-        sand=mix(vec3(.25,.18,.42),vec3(.93,.59,.57),dab*.86);
-      #endif
-    #endif
-    #if !defined(SNOW) && !defined(LUNAR)
-      #ifdef CEL_FIELD
-        float paintBand=smoothstep(.464,.534,.41*broad+.46*dab+.13*flakes);
-        vec3 wash=mix(vec3(.115,.575,.469),vec3(.60,.835,.337),paintBand);
-        grass=mix(grass,wash,.64)+step(.78,flakes)*vec3(.13,.088,.039);
-        sand=mix(vec3(.927,.69,.457),vec3(.968,.824,.615),smoothstep(.42,.54,dab));
-      #elif defined(INK_FIELD)
-        grass=mix(vec3(.22,.46,.48),vec3(.63,.754,.518),smoothstep(.12,.93,broad*.75+dab*.25));
-        sand=mix(vec3(.765,.615,.5),vec3(.941,.821,.651),.8*broad+.2*dab);
-      #elif defined(BADLANDS_FIELD)
-        float mesa=smoothstep(.38,.51,.71*broad+.29*dab);
-        grass=mix(vec3(.64,.314,.156),vec3(.878,.558,.252),mesa);
-        grass=mix(grass,vec3(.278,.469,.333),.84*smoothstep(.71,.831,.61*broad+.39*dab));
-        sand=mix(vec3(.721,.459,.298),vec3(.896,.677,.397),smoothstep(.34,.61,dab+.28*broad));
-      #elif defined(RETRO_FIELD)
-        float patchValue=.5*broad+.42*dab+.08*hash(floor(x*6.));
-        grass=mix(vec3(.035,.406,.387),vec3(.66,.84,.30),floor(patchValue*6.)/5.);
-        float moss=hash(floor(x*2.));
-        grass+=step(.91,moss)*vec3(.1,.093,.02);
-        sand=mix(vec3(.799,.423,.29),vec3(1.,.863,.52),floor(dab*4.)/3.);
-      #elif defined(PIXEL_FIELD)
-        float fleck=hash(floor(x*10.));
-        grass=mix(vec3(.044,.324,.39),vec3(.67,.85,.353),floor((.5*broad+.55*dab+.1*fleck)*7.)/6.);
-        grass+=step(.95,fleck)*.085;
-        sand*=.96+.092*step(.64,fleck);
-      #endif
-    #endif
-    float trail=smoothstep(.33,.68,paint.x+(dab-.5)*.96);
-    vec3 c=mix(grass,sand+step(.8,flakes)*.07,trail);
-    float steep=smoothstep(.19,.66,1.-normalize(norm).y);
-    vec3 rock=mix(vec3(.145,.294,.44),vec3(.54,.69,.75),dab*.54+broad*.46);
-    #ifdef BADLANDS_FIELD
-      float shelf=smoothstep(.18,.24,fract(p.y*.88+.12*broad));
-      rock=mix(vec3(.316,.172,.259),vec3(.725,.334,.177),shelf*(.5+.52*broad));
-    #endif
-    c=mix(c,rock,max(steep,paint.y));
+    Ground made=groundAt(p,norm,paint,dist);
+    float broad=noise2(x*.28), dab=made.dab, flakes=made.flakes, trail=made.road;
+    vec3 c=made.c;
     #ifdef LIT
       // The lighting layer (light.js) wants the brushwork alone. Light, shadow and haze are its job.
       c=mix(c,mix(vec3(.54,.69,.81),vec3(.89,.96,1.),.49*broad+.51*dab),smoothstep(snowLine,snowLine+.84,p.y)*smoothstep(.45,.95,norm.y)*(1.-.74*trail));
       #ifdef FIRE_COURT
         c=mix(c,mix(vec3(.55,.34,.265),vec3(.93,.681,.442),.76*dab+.24*flakes),(1.-smoothstep(4.7,6.45,length(x-hearth)+(dab-.5)*1.1))*.81);
       #endif
-      gl_FragColor=vec4(c,1.);
+      #ifdef BARE
+        gl_FragColor=vec4(c,made.lush); // the grass that grows here asks how thick it stands
+      #else
+        gl_FragColor=vec4(c,1.);
+      #endif
       return;
     #endif
     float sun=dot(normalize(norm),normalize(vec3(.52,1.,.37)));
@@ -417,7 +363,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   entry.edition = edition;
   const style = edition === 'lunar' ? { LUNAR: 1 } : edition === 'coast' ? { COAST: 1 } : {};
   if (kit.drawing) style[kit.drawing.toUpperCase() + '_FIELD'] = 1;
-  if(kit.drawing && level.waves?.watch?.chapters)style.WATCH_SKY=1;
+  if(level.waves?.watch?.chapters)style.WATCH_SKY=1;
   furnish(entry, kit, level, pieces);
   if (!entry.sky.visible) return;
   const snow = level.theme?.weather === 'snow';
@@ -445,13 +391,13 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
       entry.shadows = true;
     }
     const defines = { GROUND: 1, ...style };
-    if(kit.drawing && level.waves?.watch?.chapters && level.line?.guard){
+    if(level.waves?.watch?.chapters && level.line?.guard){
       defines.FIRE_COURT=1;
       local.hearth={value:new T.Vector2(...level.line.guard.at)};
     }
     if (!low) defines.SHADOWS = 1;
     if (snow) defines.SNOW = 1;
-    const material = shader(ground, { defines, uniforms: local });
+    const material = shader(ground(groundPaint(groundOf(kit.drawing, edition, snow))), { defines, uniforms: local });
     if (!low) material.onBeforeRender = () => { local.depth.value = sun.shadow.map?.depthTexture ?? null; };
     return material;
   });

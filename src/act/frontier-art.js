@@ -212,17 +212,3 @@ export function frontierArt(art,level,site) {
     if(kind==='mill')site([x,h+7.34,z-3.11],0,84,()=>build('wheel'),3,null,.48);
   }
 }
-
-// Same eleven leaf centres as scripts/drawing-pack.mjs. One large and
-// one sunlit cluster replace the six layered clusters on a distant branch.
-export function distantCrown() {
-  const {part,finish}=craft();
-  part(new T.CylinderGeometry(.023,.058,.62,7),'#542939',0,.288,0,1,1,1);
-  for(let i=0;i<11;i++){
-    const a=i*2.4,h=i/11,r=.334*Math.sqrt(1-h);
-    const x=Math.cos(a)*r, z=-Math.sin(a)*r, y=.453+h*.445+.067*Math.sin(4*a);
-    part(new T.IcosahedronGeometry(1),i%2?'#169547':'#085d57',x,y,z,.248,.183,.221,.19,.18);
-    part(new T.IcosahedronGeometry(1),i%3?'#67c643':'#c9ed35',x+.012,y+.121,z,.22,.144,.204,.1,.23);
-  }
-  return finish();
-}

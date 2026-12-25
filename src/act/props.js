@@ -40,6 +40,12 @@ const box = (name, at, size, fn, extra = {}) => ({ name, shape: 'box', at, size,
 const cyl = (name, at, r, h, fn, extra = {}) => ({ name, shape: 'cyl', at, r, h, fn, ...extra });
 
 /**
+ * A tree's solid crown, for every drawing: [from, to] in parts of its height, and the radius in parts of its
+ * width. Models are eased into this outline (crown.js); the outline never follows a model.
+ */
+export const CROWN = [[0.42, 0.82, 0.47], [0.82, 1, 0.3]];
+
+/**
  * The catalogue. size: the default [w, h, d]; build(s, p): the parts for the size s ([w, h, d]) and the
  * piece p; sockets(s, p): its named points; sizeOf(p): the size from a piece's own words (h, size, n).
  */
@@ -47,8 +53,9 @@ export const PROPS = {
   tree: {
     name: '树', size: [3.4, 6, 3.4], tags: ['hook', 'high'],
     sizeOf: (p) => (p.h ? [3.4 * p.h / 6, p.h, 3.4 * p.h / 6] : null),
-    // a trunk you bump into, and the canopy as one volume: the rope holds it, you can stand in it up high
-    build: ([w, h]) => [cyl('trunk', [0, -0.3, 0], 0.22, h * 0.45 + 0.3, 'wall'), box('canopy', [0, h * 0.42, 0], [w, h * 0.58, w], 'foliage')],
+    // a trunk you bump into, and a round crown with a narrower top: the rope holds it, you can stand on it up high
+    build: ([w, h]) => [cyl('trunk', [0, -0.3, 0], 0.22, h * 0.45 + 0.3, 'wall'),
+      ...CROWN.map(([a, b, r], i) => cyl(i ? 'canopy-top' : 'canopy', [0, h * a, 0], w * r, h * (b - a), 'foliage'))],
     sockets: ([, h]) => ({ hook: [0, h, 0], perch: [0, h, 0] }),
   },
   rock: {

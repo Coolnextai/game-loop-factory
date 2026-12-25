@@ -1,5 +1,5 @@
 // Rest-space art for a shared traveller and its environment. Original geometry.
-// A style changes the cut of the silhouette. Themes continue to supply the buildings,
+// A style changes the cut of the silhouette inside the solid the whitebox gives a thing. Themes continue to supply the buildings,
 // equipment sockets, weather, companion accessories and level data.
 import * as T from 'three';
 import fs from 'node:fs/promises';
@@ -7,6 +7,9 @@ import { pathToFileURL } from 'node:url';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { pixelKit } from './pixel-pack.mjs';
+import { TREES, LAID_OUT } from './tree-forms.mjs';
+import { checkCrown } from './crown-check.mjs';
+import { hug } from '../src/act/crown.js';
 import { compact } from './art-pack.mjs';
 
 const gold = '#ffbc43', pearl = '#fff0c1', night = '#1d2341', red = '#eb2721', shade = '#961932';
@@ -31,6 +34,11 @@ export function figureArt(style) {
   const block = (c,x,y,z,w,h,d,...r) => paint(new T.BoxGeometry(w,h,d),c,x,y,z,...r);
   const egg = (c,x,y,z,w,h,d,...r) => paint(new T.SphereGeometry(1,hard?7:12,hard?5:8).scale(w,h,d),c,x,y,z,...r);
   const band = (c,x,y,z,a,b,h,d=1,...r) => paint(new T.CylinderGeometry(a,b,h,hard?7:14).scale(1,1,d),c,x,y,z,...r);
+  function quad(color, ...ring) {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute([0,1,2,0,2,3].flatMap(i => ring[i]),3));
+    paint(g,color,0,0,0);
+  }
   function finish(name) {
     const node = new T.Mesh(mergeVertices(mergeGeometries(parts.splice(0)), .00001),material);
     node.name = name;
@@ -57,7 +65,6 @@ export function figureArt(style) {
   }
   if (pixel) {
     pixelKit({block, finish}, style === 'retro');
-    if (style === 'retro') return scene;
   } else {
     const hair = hard ? '#2a2133' : '#462339', copper = hard ? '#e7501b' : '#793038';
     const scale = hard ? .147 : .186;
@@ -201,60 +208,13 @@ export function figureArt(style) {
       finish('calf_'+side);
     }
   }
-  // Each tree is one instance. Group foliage into luminous rounded masses,
-  // slashed planes, or stepped pixel clusters instead of scaling a shared tree.
-  for (const name of ['broadleaf','maple']) {
-    const leaves = name==='maple' ? ['#8e2734','#e24022','#ff7130','#ffbd35'] :
-      hard ? ['#153448','#285954','#66984a','#ccbd49'] : ['#085d57','#169547','#67c643','#c9ed35'];
-    if(desert){
-      const sun=name==='maple'?'#ff933e':'#b0b84b';
-      band('#542f32',0,.274,0,.036,.069,.591);
-      for(let i=0;i<5;i++){
-        const a=i*2.4, h=.557+.079*i, r=.281-.029*i, x=Math.cos(a)*r,z=-Math.sin(a)*r;
-        band('#633539',x*.53,(h+.26)*.5,z*.53,.029,.047,Math.hypot(r,h-.24),1,0,a,-Math.atan2(r,h-.24));
-        band('#137b71',x,h,z,.196,.046,.169,.92,0,a,.08);
-        band(sun,x,h+.103,z,.125,.2,.074,.95,0,a,.064);
-        for(let j=0;j<4;j++){
-          const v=a+j*1.57;
-          paint(new T.OctahedronGeometry(.09).scale(.47,1.21,.48),sun,x+.122*Math.cos(v),h+.117,z-.122*Math.sin(v),0,v,-.67);
-        }
-      }
-    } else if (pixel) {
-      for (let i=0;i<5;i++)block(i%2?leather:'#694039',.014*(i%2),i*.105+.049,0,.088,.127,.09);
-      for(let i=0;i<4;i++) for(let j=0;j<5;j++) {
-        const a=j*tau/5+i*1.7,r=.225-i*.058;
-        const x=Math.round(Math.sin(a)*r*16)/16,z=Math.round(Math.cos(a)*r*16)/16;
-        block(leaves[Math.min(3,i+(j%2))],x,.432+i*.139-.036*(j%2),z,.236,.224,.241);
-        block(leaves[Math.min(3,i+1)],x+.039,.535+i*.139-.036*(j%2),z,.149,.095,.155);
-      }
-    } else {
-      band(leather,0,.202,0,.024,.057,.445);
-      if (name !== 'maple') for (let i=0;i<6;i++) {
-        const a=i*tau/6;
-        band(leather,.041*Math.cos(a),.06,-.041*Math.sin(a),.019,.029,.168,1,0,a,.59);
-      }
-      for(let i=0;i<11;i++) {
-        const a=i*2.4,h=i/11,r=.334*Math.sqrt(1-h);
-        const x=Math.cos(a)*r, z=-Math.sin(a)*r, y=.453+h*.445+.067*Math.sin(4*a);
-        band(leather,x*.51,(y+.241)*.5,z*.51,.019,.031,Math.hypot(r,y-.234),1,0,a,-Math.atan2(r,y-.234));
-        if(hard) {
-          band(leaves[1+i%2],x,y,z,.219,.099,.138,.85,.13,a,.18);
-          band(leaves[2+(i%2)],x,y+.081,z,.106,.222,.07,.83,.13,a,.18);
-          for(let k=0;k<3;k++) {
-            const b=a+k*2.117;
-            paint(new T.OctahedronGeometry(.082).scale(1.8,.46,.86),leaves[2+k%2],x+.148*Math.cos(b),y+.052+k*.024,z+.14*Math.sin(b),0,b,.18);
-          }
-        } else {
-          paint(new T.IcosahedronGeometry(1,1).scale(.209,.157,.181),leaves[i%2],x,y,z,.18,a,.19);
-          for(let j=0;j<5;j++) {
-            const b=a+j*2.38;
-            paint(new T.IcosahedronGeometry(1,0).scale(.122,.093,.127),leaves[j%3+1],
-              x+Math.cos(b)*.101,y+.058+.024*j,z+Math.sin(b)*.109,.1,b,.23);
-          }
-        }
-      }
-    }
-    finish(name);
+  for (const name of style==='retro' ? ['broadleaf','maple','snowPine'] : ['broadleaf','maple']) {
+    TREES[style]({ block, band, paint, quad, T },name);
+    let tree=mergeGeometries(parts.splice(0));
+    if (!LAID_OUT.includes(style)) hug(tree);
+    checkCrown(tree,style+' '+name);
+    parts.push(tree);finish(name);
+    if (style==='pixel') { TREES.pixel({ block, quad },name,2);finish(name+'_far'); }
   }
   return scene;
 }

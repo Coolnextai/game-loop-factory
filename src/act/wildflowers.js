@@ -157,6 +157,10 @@ export function scatter(entry, t, { shade, map, area, shore }, low, lighting) {
         if(leaf.a<.48 || (vUv.x<.8 && vUv.y<.105+.14*abs(fract(vUv.x*5.)-.5))) discard;
         if(vUv.x<.8) leaf.rgb=mix(leaf.rgb,leaf.a*vec3(.51,.716,.257),1.-smoothstep(.1,.37,vUv.y));
         vec3 col=leaf.rgb/leaf.a*tint;
+        #ifdef LIT
+          // Plain grass sits in the meadow it grows from. Only the blossoms should catch the eye.
+          if(vUv.x<.2) col*=vec3(.62,.84,.78);
+        #endif
         #ifdef LUNAR
           float petals=smoothstep(.6,.91,col.r)*step(col.g,.97);
           col=mix(col*vec3(.23,.55,.72)+vec3(.022,.038,.14),vec3(.94,.74,1.),petals);

@@ -7,6 +7,7 @@ import * as T from 'three';
 import { adopt, air, bare, ledger, noiseTexture, relight, unlit } from './light-surface.js';
 import { lightField } from './light-field.js';
 import { AIR, handOf } from './lighting.js';
+import { groundOf } from './ground-paint.js';
 
 const LIGHTS = { lkSunCol: 'sun', lkSky: 'sky', lkBounce: 'bounce', lkZenith: 'zenith', lkHorizon: 'horizon', lkFog: 'fog', lkGlow: 'glow' };
 // Sizes and counts only. The same shaders and numbers run on both.
@@ -106,7 +107,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
   const phone = tier ? tier === 'phone' : low || !!globalThis.matchMedia?.('(pointer: coarse)').matches, size = TIERS[phone ? 'phone' : 'desk'];
   const book = ledger(renderer), pace = pacer(), v = x => ({ value: x }), vec = (...a) => v(new T['Vector' + a.length](...a));
   const U = { lkSun: vec(0, 1, 0), lkAir: vec(0, 0, 0, 1), lkFire: vec(0, 0, 0, 0), lkTime: v(0), lkNight: v(0), lkFar: v(0), lkShown: v(1), lkNoise: v(noiseTexture()), lkHeaven: vec(0, 0, 0, 0), lkDisc: v(1), lkFlat: v(0),
-    lkDepth: v(null), lkCast: v(sun.shadow.matrix), lkShadeOn: v(0), lkCell: v(0), lkCrisp: v(0), lkFill: v(new T.Color()), lkSurf: vec(0, 0, 0, 0), lkBand: vec(0, 0, 0, 0), lkTurf: vec(0, 0, 0), lkLamps: v(Array.from({ length: 4 }, () => new T.Vector4())) };
+    lkDepth: v(null), lkCast: v(sun.shadow.matrix), lkShadeOn: v(0), lkCell: v(0), lkCrisp: v(0), lkFill: v(new T.Color()), lkSurf: vec(0, 0, 0, 0), lkBand: vec(0, 0, 0, 0), lkLamps: v(Array.from({ length: 4 }, () => new T.Vector4())) };
   U.lkNoise.value.anisotropy = phone ? 2 : 4;
   for (const n in LIGHTS) U[n] = v(new T.Color());
   const field = lightField({ level, U, book, scene, renderer, tier: size });
@@ -120,7 +121,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     hand = handOf(id, own); const p = AIR.places[level.theme?.weather === 'snow' ? 'snow' : where] || {}, L = hand.lens;
     const mix = (h, n) => new T.Color(h[n][0]).multiplyScalar(h[n][1]).multiply(new T.Color(...(hand.tint[n] || [1, 1, 1]))).multiply(new T.Color(...(p.tint?.[n] || [1, 1, 1])));
     hours = AIR.hours.map(h => ({ ...h, ...Object.fromEntries(Object.values(LIGHTS).map(n => [n, mix(h, n)])) })); hours.least = Math.max(p.least || 0, level.phase === 'night' ? 2 : 0);
-    U.lkCell.value = hand.cell; U.lkCrisp.value = hand.crisp; U.lkFlat.value = hand.cloud; U.lkSurf.value.set(hand.gloss, hand.rim, hand.leaf, hand.fill); U.lkBand.value.set(...hand.edge, 0); U.lkTurf.value.set(...hand.turf);
+    U.lkCell.value = hand.cell; U.lkCrisp.value = hand.crisp; U.lkFlat.value = hand.cloud; U.lkSurf.value.set(hand.gloss, hand.rim, hand.leaf, hand.fill); U.lkBand.value.set(...hand.edge, 0);
     P.g.value.set(L.sat, L.contrast, L.vignette, 1); P.grain.value = L.grain; if (main) { main.depthTexture.dispose(); main.dispose(); main = null; }
   }
 
@@ -207,6 +208,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     if (frame % size.shadeEvery === 0) shadow.needsUpdate = true;
     U.lkDepth.value = shadow.map?.depthTexture ?? null; U.lkShadeOn.value = U.lkDepth.value ? 1 : 0;
   }
+  let combed;
   // Sharp from the hero to the farthest fighter that matters, soft beyond. Nothing in reach is ever blurred.
   function focusOn(camera, feet, dt, fromAbove) {
     const near = Math.max(1, camera.position.distanceTo(v3.set(feet[0], feet[1] + 1, feet[2]))); let far = near + 14;
@@ -226,6 +228,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     frame({ id, camera, land: next, feet, dt, clock, fromAbove, watch }) {
       frame++; now = { feet, fromAbove }; choose(id, next?.edition); dress(next); light(camera, feet, clock, fromAbove, watch); pace.tick(dt);
       if (U.lkFeet) { U.lkFeet.value.fromArray(feet); camera.getWorldDirection(ahead); U.lkAhead.value.set(ahead.x, ahead.z); }
+      if (combed !== id) { combed = id; field.comb(groundOf(id).blade); }
       field.show(!fromAbove || camera.position.y - feet[1] < 26, STEPS[pace.step][3]);
       aim(camera, feet); focusOn(camera, feet, dt, fromAbove);
       return this;

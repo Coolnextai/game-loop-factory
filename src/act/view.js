@@ -15,6 +15,7 @@ import { drawingOf, HERO } from './direction.js';
 import { drawingPass } from './drawing.js';
 import { lightPass } from './light.js';
 import { pixelActors, pixelWeapon } from './pixel-art.js';
+import { baked, hug } from './crown.js';
 import { modelPreview } from './model-preview.js';
 import { published } from './release.js';
 import { DEG } from './level.js';
@@ -764,11 +765,24 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // One hero in every theme and drawing. Those choose the paint, never the person.
   const person = { state: 'none', parts: null };
   let technique = 'original', display, voice, lighting = false, light = null;
-  // A pending or failed optional drawing keeps the playable base kit.
-  function combine(base) {
+  // A theme's own trees are eased into the solid crown once. Packed drawings arrive already fitted (drawing-pack.mjs).
+  const fitted = new WeakMap();
+  function planted(base) {
+    if (!fitted.has(base)) {
+      const kit = { ...base };
+      if (kit.broadleaf) { kit.broadleaf = new THREE.Mesh(hug(baked(kit.broadleaf)), kit.broadleaf.material); kit.broadleaf.updateMatrixWorld(); }
+      fitted.set(base, kit);
+    }
+    return fitted.get(base);
+  }
+  // A pending or failed optional drawing keeps the playable base kit. A shore keeps its palms and a moonlit wood its
+  // firs in every drawing: that is the place, not the way it is drawn.
+  function combine(base, edition) {
     const record = sketches.get(technique);
-    if (!base || !record?.parts) return base;
-    if (!record.kits.has(base)) record.kits.set(base, { ...base, ...record.parts, drawing: technique });
+    if (!base) return base;
+    const kit = planted(base);
+    if (!record?.parts) return kit;
+    if (!record.kits.has(base)) record.kits.set(base, { ...kit, ...record.parts, ...(edition ? { broadleaf: kit.broadleaf, broadleaf_far: null, maple: kit.maple } : {}), drawing: technique });
     return record.kits.get(base);
   }
   const original = { tint: SKY.tint.value.clone(), near: SKY.fogNear.value, far: SKY.fogFar.value, sun: sun.color.clone() };
@@ -994,13 +1008,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         art = next;
         return art;
       }
-      const kit = combine(pack?.kit);
+      const kit = combine(pack?.kit, s?.edition);
       const key = kit || s;
       if (s && !seasons.has(key)) {
         const stage={...level,solids:scenery};
         const entry = landscape(stage, s, presentation?.pieces, kit);
         entry.stream=stream;
-        if(stream && kit?.drawing)entry.signals=trails.signals;
+        if(stream && kit)entry.signals=trails.signals;
         if(trails?.snowTrees)entry.snowTrees=new Set(trails.snowTrees);
         if (kit) {
           valley(entry, kit, stage, presentation?.pieces, grounds, sun, low, s.edition);
@@ -1370,7 +1384,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.hitT = Math.max(0, v.hitT - dt);
           dyeCoat(v);
           v.m.tint(...cue(f, v.hitT));
-          v.armour?.(!!land?.kit?.drawing,dt,performanceCues?.reduced,v.hitT);
+          v.armour?.(!!land?.kit,dt,performanceCues?.reduced,v.hitT);
           v.gear?.(performanceCues?.reduced,fromAbove);
           v.costume?.(dt,performanceCues?.reduced);
           const below = row?.at ? .12 : Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
@@ -1460,7 +1474,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       updateMods?.(feet, camera.position, dt, fromAbove, camera, performanceCues?.reduced,
         watch?.hour==='night' && !watch.intermission, !!performanceCues);
       for(const tag of postNames)if(tag.visible)tag.visible=!!updateMods?.postVisible(tag.userData.post);
-      if(debris)debris.step(dt,!!land?.kit?.drawing && !performanceCues?.reduced);
+      if(debris)debris.step(dt,!!land?.kit && !performanceCues?.reduced);
       // Lift the scenery fog by the same amount as the ground shader in
       // the planning view. Reset it on leaving, including after a zoom.
       if(trails && scene.fog) {
