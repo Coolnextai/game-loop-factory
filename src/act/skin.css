@@ -1,0 +1,160 @@
+/* One look for every panel. Loaded after style.css, which lays the panels out: where things go, how wide, what folds on a
+   phone. This page says only what they are made of. A drawing fills in the table below and every panel follows, so a new
+   drawing adds one block here and a new panel adds its name to the list of surfaces.
+
+   Colours that mean something stay with whoever says them: an item's grade (--grade), an element (--tint), a soup's or a
+   trait's own (--tone), life red, a bar better or worse than what is worn. */
+
+/* ---- the table. page: the panel. pane: a button or a card on it. well: sunk into it. line: round a pane. rim: round the
+   panel. go: the one thing to do. good: on, assigned, better. bad: missing, dangerous. */
+body {
+  --k-page:#1b222b; --k-pane:#2c3641; --k-well:#12171d; --k-line:#5d6977; --k-rim:#93a0ae;
+  --k-text:#f1f3f5; --k-dim:#b7c0c9; --k-head:#ffd27a;
+  --k-go:#ffcf70; --k-go-ink:#2a2010; --k-good:#86e0bd; --k-good-ink:#0e2c22; --k-bad:#ffa08c;
+  --k-w:1px; --k-r:12px; --k-r2:8px; --k-bw:1px; --k-shadow:0 14px 46px #0009; --k-tool:50%;
+}
+body[data-drawn=cel] {
+  --k-page:#12404f; --k-pane:#1d5563; --k-well:#0b303f; --k-line:#5fa3a6; --k-rim:#fff3d0;
+  --k-text:#f8fbf0; --k-dim:#bfe2dc; --k-head:#ffe6a3;
+  --k-go:#ffd685; --k-go-ink:#3a2a10; --k-good:#9ff3d6; --k-good-ink:#0d3a34; --k-bad:#ffb09c;
+  --k-w:2px; --k-r:18px; --k-r2:11px; --k-bw:1px; --k-shadow:0 12px 38px #06202cb0;
+}
+body[data-drawn=ink] {
+  --k-page:#241b2e; --k-pane:#3b2e49; --k-well:#160f1d; --k-line:#8b779b; --k-rim:#ffe7b0;
+  --k-text:#fff3d8; --k-dim:#d2c3d8; --k-head:#ffce4a;
+  --k-go:#ffce4a; --k-go-ink:#201424; --k-good:#7fe3d4; --k-good-ink:#0d2b2c; --k-bad:#ff9a80;
+  --k-w:3px; --k-r:2px; --k-r2:2px; --k-bw:2px; --k-tool:var(--k-r2); --k-shadow:0 0 0 3px #0e0913,8px 8px 0 2px #0e0913;
+}
+body[data-drawn=pixel] {
+  --k-page:#1c2340; --k-pane:#2d3762; --k-well:#12172e; --k-line:#6271a8; --k-rim:#f0b95a;
+  --k-text:#fff2d2; --k-dim:#c1c9e6; --k-head:#ffd98c;
+  --k-go:#ffcf6b; --k-go-ink:#33200a; --k-good:#86ecc4; --k-good-ink:#0c2f2b; --k-bad:#ffa58f;
+  --k-w:3px; --k-r:0px; --k-r2:0px; --k-bw:2px; --k-tool:var(--k-r2); --k-shadow:0 0 0 3px #12102a,0 6px 0 3px #0a0818;
+}
+body[data-drawn=retro] {
+  --k-page:#211b38; --k-pane:#383160; --k-well:#151127; --k-line:#7f6fb2; --k-rim:#faac56;
+  --k-text:#fff1d0; --k-dim:#cdc4ea; --k-head:#ffcf72;
+  --k-go:#ffc05f; --k-go-ink:#2b1626; --k-good:#89f5c3; --k-good-ink:#12302f; --k-bad:#ff9f96;
+  --k-w:3px; --k-r:0px; --k-r2:0px; --k-bw:2px; --k-tool:var(--k-r2); --k-shadow:0 0 0 2px #271a38,0 0 0 5px #7d4a4a,0 5px 0 5px #150f26;
+}
+body[data-drawn=badlands] {
+  --k-page:#2b2231; --k-pane:#4a3939; --k-well:#1a131f; --k-line:#97745a; --k-rim:#efad50;
+  --k-text:#fff0c7; --k-dim:#dfc8ab; --k-head:#ffbd43;
+  --k-go:#ffb53c; --k-go-ink:#241a29; --k-good:#a5dc9a; --k-good-ink:#18301b; --k-bad:#ff9c78;
+  --k-w:2px; --k-r:5px; --k-r2:3px; --k-bw:2px; --k-tool:var(--k-r2); --k-shadow:0 0 0 2px #190f22,3px 5px 0 2px #190f22d9;
+}
+
+/* ---- the surfaces. #skin is on no element: it lends these rules an id's weight, so they win over a panel's older
+   colours in style.css without !important. Inside, :where() adds no weight, so of two rules here the later one wins. */
+:is(.hud.panel,.hud.choice,.hud.help,.hud.views.open,.estate,.dev-options,.smithy,.war-table,.practice .lesson-menu,.atlas>section,#skin) {
+  color:var(--k-text); background:var(--k-page); border:var(--k-w) solid var(--k-rim); border-radius:var(--k-r); outline:0; box-shadow:var(--k-shadow);
+  font-family:system-ui,sans-serif; letter-spacing:normal; backdrop-filter:none; scrollbar-color:var(--k-line) transparent;
+  &::backdrop { background:#070b16b8 }
+
+  /* words: a head, plain, quiet */
+  & :where(h2,h3,.title,.sec,.top b,header strong,.fort-wallet,.funds,.trader header span:last-of-type) { color:var(--k-head); text-shadow:none }
+  & :where(h2,.title) { font-family:inherit; letter-spacing:normal }
+  & :where(small,p,.about,.lore,.odds,.duties,.fort-hint,.top span,.supplies) { color:var(--k-dim) }
+  /* nothing on a panel is smaller than this */
+  & :where(button :is(small,u),.now small,li small,h3 small,.vacant small,.tag small,.wash small,kbd,.tab i,.cmd :is(small,span,i),.top span,.socket small,.hint) { font-size:12px }
+  & :where(kbd) { color:var(--k-dim); background:var(--k-well); border:1px solid var(--k-line); border-radius:min(4px,var(--k-r2)); box-shadow:none }
+  /* a bar that stays while the rest scrolls is the panel's own colour */
+  & :where(header,.help .title,.bar.bar:has(.head),nav) { background:var(--k-page); border-color:var(--k-line) }
+  & :where(.estate footer,.collection footer,.deploy footer) { background:var(--k-well); border-color:var(--k-line) }
+
+  /* what is only read: sunk */
+  & :where(.detail,.details,.reserve,.news,.capsule,.tag,.fort-scope,.unused,.might,.stat,.moves b,.field-skills>div,output) { color:var(--k-text); background:var(--k-well); border-color:var(--k-line); border-radius:var(--k-r2) }
+  & :where(.unused,.stat,.moves b) { border-width:1px }
+  & :where(.news,.reserve,.might) { border-left:3px solid var(--k-rim) }
+  & :where(.reserve b,.owned,.claimed strong,.note,.found-caches,.fort-scope,output) { color:var(--k-good) }
+  & :where(.fort-scope.off-road,.fort-short) { color:var(--k-bad) }
+  & :where(.deploy .fort-scope,.details) { border-radius:0 }
+  & :where(.service .fort-scope) { padding:6px 9px }
+
+  /* anything to press */
+  & :where(button) { color:var(--k-text); background:var(--k-pane); border:var(--k-bw) solid var(--k-line); border-radius:var(--k-r2); box-shadow:none; text-shadow:none; font-family:inherit; letter-spacing:normal }
+  & :where(button :is(b,strong,span,small,em,i)) { color:inherit }
+  & :where(button:enabled:is(:hover,:focus-visible)) { border-color:var(--k-head) }
+  /* chosen: a word fills, a picture is framed (below) */
+  & :where(button:is([aria-pressed=true],[aria-current],.on),.now) { color:var(--k-go-ink); background:var(--k-go); border:var(--k-bw) solid var(--k-go); border-radius:var(--k-r2) }
+  & :where(.now *) { color:inherit }
+  /* the one thing to do here */
+  & :where(.acts button:first-child,.top [data-all],.cmd.train,.collection .leave,.forge-go,.estate .row>button,button.primary,.fort-pay>button,.empty-party button,.hammer,.dev-options footer button:last-child) { color:var(--k-go-ink); background:var(--k-go); border-color:var(--k-go); font-weight:700 }
+  & :where(.auto,.crew-row .fort-pay>button,.fort-pay>button:nth-of-type(2),footer .summon,.details .care,.grow,.wash) { color:var(--k-good-ink); background:var(--k-good); border-color:var(--k-good) }
+  & :where(.wipe,.deploy footer>button[data-i]) { color:var(--k-bad); background:var(--k-well); border-color:var(--k-bad) }
+  & :where(button:disabled) { color:var(--k-dim); background:var(--k-well); border:var(--k-bw) solid transparent; opacity:.8; font-weight:500 }
+
+  /* a picture to pick: the frame says chosen, the picture keeps its colours */
+  & :where(.cell,.tile,.entry,.workshops button,.rack button,.destinations button) {
+    color:var(--k-text); background:var(--k-pane); border:var(--k-bw) solid var(--k-line); font-weight:500; opacity:1;
+  }
+  & :where(.cell,.tile,.entry,.workshops button,.rack button):where(.on,[aria-pressed=true]) { background:color-mix(in srgb,var(--k-go) 24%,var(--k-pane)); border-color:var(--k-go); box-shadow:inset 0 0 0 1px var(--k-go) }
+  & :where(.cell.graded) { border-color:color-mix(in srgb,var(--grade) 78%,var(--k-pane)); background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--grade) 30%,var(--k-pane)),var(--k-pane) 74%) }
+  & :where(.cell.graded.on) { border-color:var(--k-go) }
+  & :where(.cell.empty,.vacant,.word.shut) { color:var(--k-dim); background:none; border:var(--k-bw) dashed var(--k-line) }
+  & :where(.cell:not(.on) :is(span,i:not(.better))) { color:var(--k-dim) }
+  & :where(.better,.stat.up strong,.stat em) { color:var(--k-good) }
+  & :where(.socket) { background:color-mix(in srgb,var(--grade,var(--k-line)) 16%,var(--k-well)); border:var(--k-bw) solid var(--grade,var(--k-line)) }
+  & :where(.socket.bare) { border:var(--k-bw) dashed var(--k-line) }
+  /* a row with its own buttons: the row is the card, its name is not another one inside it */
+  & :where(.fort-row) { background:var(--k-pane); border:1px solid var(--k-line); border-radius:var(--k-r2) }
+  & :where(.fort-row.chosen) { border-color:var(--k-go) }
+  & :where([data-peek],.stat) { color:var(--k-text); border-color:transparent }
+  & :where([data-peek]) { background:none }
+  & :where(.deploy section) { padding:0 6px 8px }
+
+  /* the map's numbers wear their place's colour, some of them a dark red */
+  & :where(.destinations b) { filter:brightness(1.35) }
+
+  /* an element keeps its colour on its sign and name */
+  & :where(.elements [data-i]:enabled :is(svg,b)) { color:var(--tint,var(--k-head)) }
+  & :where(.elements [data-i]:disabled svg) { color:var(--tint) }
+  & :where(.service [data-i] :is(svg,strong)) { color:var(--k-head) }
+  & :where(.service [data-i] em) { color:var(--k-bad) }
+}
+
+/* the companion's page: its text sat on cream paper, the one light sheet among dark ones */
+:is(.hud.choice.collection,#skin) {
+  & :where(.details :is(.title,.skillinfo b,.meter,span):not(.now,:is(button,.now) *)) { color:var(--k-text) }
+  & :where(.details :is(.skillinfo p,.species,small):not(:is(button,.now) *)) { color:var(--k-dim) }
+  & :where(.title em,.traits li) { color:var(--k-text); background:var(--k-pane); border:1px solid var(--k-line); border-radius:var(--k-r2) }
+  & :where(.traits .good) { color:var(--k-good); border-color:var(--k-good) }
+  & :where(.traits .bad) { color:var(--k-bad); border-color:var(--k-bad) }
+  & :where(.skillinfo) { border-color:var(--k-line) }
+  & :where(.rail) { background:var(--k-page); outline-color:var(--k-line) }
+  & :where(.empty-party) { background:var(--k-page); color:var(--k-text) }
+  & :where(.orbit) { color:var(--k-text); background:var(--k-well); border:1px solid var(--k-line); border-radius:var(--k-r2) }
+}
+
+/* ---- over the game: the same stuff, let through a little. Meters and the map keep the drawing's own art. */
+body:is(body,#skin) {
+  --k-glass:color-mix(in srgb,var(--k-page) 84%,transparent);
+  & :where(.armsbar button,.modebar button,.views:not(.open) .head,.touch-btn:not(.attack,.talk,.power)) { color:var(--k-text); background-color:var(--k-glass); border:var(--k-bw) solid var(--k-line); border-radius:var(--k-r2); box-shadow:0 2px 6px #0006; text-shadow:none; font-family:system-ui,sans-serif; letter-spacing:normal; transform:none }
+  & :where(.armsbar button,.modebar button,.touch-btn:not(.power)) { background-image:none }
+  & :where(.modebar[data-mode=body] button:is(.go,[data-icon]),.touch-btn:not(.power)) { border-radius:var(--k-tool) }
+  & .modebar :where(button)::before { filter:none }
+  & :where(.modebar button[aria-pressed=true],.modebar[data-mode=top] .go,.modebar [data-icon=advance],.touch-btn:is(.attack,.talk)) { color:var(--k-go-ink); background-color:var(--k-go); border:var(--k-bw) solid var(--k-go); text-shadow:none; transform:none; box-shadow:0 2px 6px #0006 }
+  & :where(.armsbar button[aria-pressed=true]) { background-color:var(--k-pane); border-color:var(--k-go); transform:translateY(-6px) }
+  & :where(.z.notice span,.fchip,.pchip,.z.prompt,.z.toasts .t,.z.task .goal) { color:var(--k-text); background:var(--k-glass); border-color:var(--k-line); border-radius:var(--k-r2) }
+  /* the ring of gear, and the bar that changes the look */
+  & :where(.wheel .ring) { background:radial-gradient(circle,transparent 32%,var(--k-glass) 33% 52%,var(--k-line) 53%,transparent 54%) }
+  & :where(.wheel .slot,.wheel .mid) { color:var(--k-text); background:var(--k-page); border:var(--k-bw) solid var(--k-line); box-shadow:none }
+  & :where(.wheel .slot) { border-radius:var(--k-r2) }
+  & :where(.wheel :is(.slot,.mid).on) { background:var(--k-pane); border-color:var(--k-go) }
+  & :where(.wheel .slot.worn b,.wheel .slot i,.wheel .mid b) { color:var(--k-head) }
+  & :where(.wheel .mid strong) { color:var(--k-go-ink); background:var(--k-go); border-radius:var(--k-r2) }
+  & :where(.wheel .hint) { color:var(--k-text); background:var(--k-glass); border-radius:var(--k-r2) }
+  & :where(.artbar) { color:var(--k-text); background:var(--k-page); border:var(--k-bw) solid var(--k-rim); border-radius:var(--k-r2); box-shadow:none; text-shadow:none }
+  & :where(.artbar :is(button,select)) { color:var(--k-text); background:none; border-radius:var(--k-r2); text-shadow:none }
+  & :where(.artbar select) { background:var(--k-pane); border:1px solid var(--k-line) }
+  & :where(.artbar button[aria-pressed=true]) { color:var(--k-go-ink); background:var(--k-go) }
+  & :where(.z.notice.alert span) { background:#8f2a24ee; border-color:#ffb39a; color:#fff4e6 }
+}
+
+/* the menu's test buttons, hung in the developer options */
+.dev-options .tests { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:14px; padding-top:4px; border-top:1px solid var(--k-line) }
+.dev-options .tests .sec,.dev-options .tests .benches { grid-column:1/-1; font-size:13px; font-weight:700 }
+.dev-options .tests .sec { margin-top:6px }
+.dev-options .tests .benches { display:flex; gap:6px; margin-top:8px }
+.dev-options .tests button { min-height:38px; padding:7px 9px; font-size:13px; font-weight:500; text-align:left }
+@media(max-width:620px) { .dev-options .tests { grid-template-columns:repeat(2,minmax(0,1fr)) } }

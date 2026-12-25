@@ -461,7 +461,7 @@ const wb = {
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('detail') === 'low';
 const dev=developerMenu({session,prepare:()=>saver.now(),
-  current:()=>({world,combat:cb,fort:!!level.line,grants:level.line?.camp?.grants,clock:waves?.clock,pets:mods.find(m=>m.id==='pets'),notify:text=>hud.notify(text)}),
+  current:()=>({world,combat:cb,fort:!!level.line,grants:level.line?.camp?.grants,clock:waves?.clock,pets:mods.find(m=>m.id==='pets'),notify:text=>hud.notify(text),tests:hud.tests}),
   exit:()=>{ const url=new URL(location.href);url.searchParams.delete('dev');
     if(url.href===location.href) location.reload(); else location.replace(url.href);
   }});
@@ -484,7 +484,7 @@ const place = spec.title || null;
   const said = back || saved.note;
   if (said) setTimeout(() => hud.notify(said, 'banner'), (card.title ? hud.ui.fade.card + hud.ui.fade.in : 0.5) * 1000);
 }
-const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
+const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.benches, onOpen: () => hud.fold(false) });
 // the test console (console.js, 12-14): every state of the game, seen and changed while it runs; the same panel on a
 // computer and a phone (the 台 button, or `). Off for players: on in a build without build.json, with the level's
 // debug, or with ?console in the address (kept in this browser until ?console=0)
@@ -523,7 +523,7 @@ const con = consoleOn({ search: location.search, hash: location.hash, build, deb
     { id: 'feel', name: '手感面板', run: () => { feel.toggle(); return ''; } },
   ],
 }) : null;
-const bench = createMoveBench({ lib, bar: hud.bar, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
+const bench = createMoveBench({ lib, bar: hud.benches, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
 cam.reset({ target: ch.feet, yaw: ch.yaw });
 const viewAt = params.get('view') || tripQ.get('view') || (tried && !saved.meta ? tried.view : null); // a try opens where its gameplay is, the first time
 if (viewAt) goTo(viewAt);

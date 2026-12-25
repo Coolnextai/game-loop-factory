@@ -123,25 +123,33 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   fold(!!ui.places && !coarse && innerWidth > 700);
   head.onclick = (e) => { e.stopPropagation(); fold(list.hidden); };
   const pick = (fn) => (e) => { e.stopPropagation(); fn(); if (coarse || innerWidth <= 700 || !ui.places) fold(false); };
-  const item = (cls, text, fn) => { const b = el('button', cls, list); b.textContent = text; b.onclick = pick(fn); return b; };
+  // What is for testing (the whitebox's looks, going places, a fresh start) is a player's business in no finished game:
+  // there it waits in the developer options (playtest.js), which hang it up when they open. The test field keeps it here.
+  const tucked = !!onTest && !ui.debug && !!(level.waves?.watch?.chapters || level.waves?.watch?.regroup);
+  const tests = tucked ? document.createElement('div') : null; if (tests) tests.className = 'tests';
+  const benches = tests ? el('div', 'benches', tests) : bar;
+  let shelf = list;
+  const item = (cls, text, fn) => { const b = el('button', cls, shelf); b.textContent = text; b.onclick = pick(fn); return b; };
   // one sentence changes the game (chat.js); sound; the key list; the debug numbers; a fresh start
   if (onChat) item('chat', '说一句改游戏', onChat);
   if (onMute) item('mute', '静音 / 开声音', onMute);
   if (whitebox?.art) item('art', level.waves?.watch?.clock ? '画风和光影' : '画风对照', whitebox.art);
   item('keys', level.field && level.waves?.watch?.regroup?'守夜手册':'按键说明', () => toggleHelp());
+  if(tests && onTest)item('tester','开发者选项',()=>{fold(false);onTest();});
+  shelf = tests || list;
   // the whitebox's debug looks (props.js): names and what each thing is for, the colliders, the models from the asset list
   if (whitebox) {
-    const wb = el('div', 'sec', list); wb.textContent = '白模';
+    const wb = el('div', 'sec', shelf); wb.textContent = '白模';
     item('wb', 'Y 名字、用途和图例', whitebox.tags);
     item('wb', '\\ 碰撞框', whitebox.colliders);
     item('wb', "' 换上素材清单里的模型", whitebox.assets);
   }
-  if(onTest)item('tester','开发者选项',()=>{fold(false);onTest();});
+  if(onTest && !tests)item('tester','开发者选项',()=>{fold(false);onTest();});
   if (onFrames) item('frames', '帧数 · 显示 / 收起', onFrames);
   item('dbg', '调试信息', () => toggleDebug());
   if (onWipe) {
     // two taps, so it is not done by a slip (a page inside another may not show a confirm box)
-    const w = el('button', 'wipe', list); w.textContent = '清空存档';
+    const w = el('button', 'wipe', shelf); w.textContent = '清空存档';
     let armed = 0;
     w.onclick = (e) => {
       e.stopPropagation();
@@ -150,7 +158,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       setTimeout(() => { w.textContent = '清空存档'; }, 3000);
     };
   }
-  const placesHead = el('div', 'sec', list); placesHead.textContent = '传送（测试用）';
+  const placesHead = el('div', 'sec', shelf); placesHead.textContent = '传送（测试用）';
   item('home', 'R 回起点', () => onSpawn?.());
   ids.forEach((id, i) => item('', `${(i + 1) % 10} ${level.views[id].name}`, () => onView?.(id)));
   for (const lv of levels) {
@@ -303,7 +311,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // the whitebox legend (B): what each colour means in play (props.js FN)
   const legend = el('div', 'hud legend'); legend.hidden = true;
   const hud = {
-    ids, bar, fold, ui,
+    ids, bar, benches, tests, fold, ui,
     /** Shows or hides the colour legend: fn = props.js FN ({ key: { color, name } }). */
     setLegend(on, fn = {}) {
       legend.hidden = !on;

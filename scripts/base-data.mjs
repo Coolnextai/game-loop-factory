@@ -18,7 +18,7 @@ const ROOT = new URL('..', import.meta.url);
 const text = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
 const read = (p) => JSON.parse(text(p));
 // the files the game's screens are drawn by (SU.8 turns them into a skin)
-export const UI_FILES = ['src/act/hud.js', 'src/act/ui.js', 'src/act/panel.js', 'src/act/mapview.js', 'src/act/style.css'];
+export const UI_FILES = ['src/act/hud.js', 'src/act/ui.js', 'src/act/panel.js', 'src/act/mapview.js', 'src/act/style.css', 'src/act/skin.css'];
 
 export function baseData() {
   const lib = read('src/act/anim/ual.json');

@@ -24,7 +24,7 @@ const out = path.resolve(args.find((a) => !a.startsWith('--')) || 'act-bundle');
 const cdn = args.includes('--cdn');
 
 // the page's own modules: follow relative imports from main.js (and from preview.js: the studio's 3D preview, SU.7)
-const files = new Set(['index.html', 'style.css', 'preview.html']);
+const files = new Set(['index.html', 'style.css', 'skin.css', 'preview.html']);
 const todo = ['main.js', 'preview.js'];
 while (todo.length) {
   const f = todo.pop();

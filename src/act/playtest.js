@@ -23,6 +23,7 @@ export function developerMenu({session,prepare,current,exit}) {
     tag.hidden=!state.active;
     tag.textContent='测试中'+(state.hero?' · 无敌':'');
   };
+  const putAway=e=>{ if(e.target.closest('button:not(.wipe)'))dlg.close(); };
   const fork=()=>{
     if(!state.active){prepare();session.enter();}
   };
@@ -68,6 +69,12 @@ export function developerMenu({session,prepare,current,exit}) {
     if(pets?.befriend)button('野生伙伴各来一只',pets.full() || '不用打晕，直接入队',()=>{
       if(!pets.befriend())current().notify('今天的野生伙伴都在营里了');
     });
+    // The menu's own test buttons (hud.js). One of them shows its work in the world, so the sheet is put away first.
+    const {tests}=current();
+    if(tests){
+      dlg.querySelector('footer').before(tests);
+      tests.addEventListener('click',putAway,true);
+    }
     const foot=dlg.querySelector('footer');
     if(state.active){
       const leave=document.createElement('button');leave.textContent='退出测试，读回正常存档';leave.onclick=exit;foot.append(leave);
