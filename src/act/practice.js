@@ -131,7 +131,7 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   button('← 基础区 · 地形、战斗、机关等',()=>open(home),null,menu);
   function directory(){if(!menu.open)menu.showModal();}
   let player;
-  let toggle;
+  let toggle, struck=false;
   const manual=(name,hint,collapsed=false)=>{
     root.classList.remove('showing');
     track.hidden=true;
@@ -180,6 +180,11 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   const impacts=new Set();
   function observe(){
     player?.observe();
+    // Where the words lie over the middle of the screen, the first blow puts them away. 提示 brings them back.
+    if(!struck && !player && ['swing','heavy'].includes(scene.ch.anim.fight?.pose)){
+      struck=true;
+      if(!words.hidden && root.getBoundingClientRect().top>innerHeight*.2)toggle.click();
+    }
     for(const e of defense.events)if(e.type==='shot')impacts.add(e.by);
     const state=defense.lost?'lost':waves.held?'won':waves.intermission?'pause':waves.waitingForCall()?'ready':'fight';
     if(state===last || player?.active)return;

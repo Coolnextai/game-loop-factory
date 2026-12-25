@@ -174,8 +174,8 @@
     {"kind":"foe","id":"straw1","type":"dummy","at":[19,0,-7.5],"ground":true},
     {"kind":"foe","id":"straw2","type":"dummy","at":[21.4,0,-6.6],"ground":true},
     {"kind":"foe","id":"straw3","type":"dummy","at":[16.8,0,-6.2],"ground":true},
-    {"kind":"label","text":"陪练","at":[-22,2.9,12]},
-    {"kind":"foe","id":"spar","type":"spar","at":[-22,0,10.8],"yaw":180,"ground":true},
+    {"kind":"label","text":"陪练","at":[-22,3.8,8.4]},
+    {"kind":"foe","id":"spar","type":"spar","at":[-22,0,9.6],"yaw":0,"ground":true},
     {"kind":"label","text":"大块头","at":[-12,3.4,25]},
     {"kind":"foe","id":"hulk","type":"hulk","at":[-12,0,23.4],"yaw":180,"ground":true}
   ],
@@ -190,7 +190,7 @@
     "line":{"name":"联合防线","at":[1,0,1.5],"yaw":0},
     "ways":{"name":"伙伴打法","at":[18.6,0,-13],"yaw":0},
     "chains":{"name":"连招","at":[19,0,-9.4],"yaw":0},
-    "clash":{"name":"顶刀","at":[-22,0,6],"yaw":0},
+    "clash":{"name":"顶刀","at":[-22,0,14.4],"yaw":180},
     "break":{"name":"破绽与处决","at":[-12,0,18.4],"yaw":0},
     "homes":{"name":"住客的手艺","at":[-16.2,0,-7.6],"yaw":180}
   }
