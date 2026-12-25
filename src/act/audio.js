@@ -246,6 +246,10 @@ export function createAudio({ store = null, drawing = () => null } = {}) {
     fling: (t, o) => { tone(t, { f: 210, f1: 90, len: 0.16, type: 'triangle', vel: o.near ? 0.3 : 0.12 }); burst(t + 0.05, { len: 0.4, type: 'bandpass', f: 500, sweep: 1500, q: 1.4, vel: o.near ? 0.3 : 0.12 }); },
     crash: (t, o) => { burst(t, { len: 0.42, type: 'lowpass', f: 900, sweep: 120, vel: o.near ? 0.9 : 0.4 }); tone(t, { f: 96, f1: 34, len: 0.42, vel: o.near ? 0.7 : 0.3 }); },
     drum: (t) => { for (const [d, v] of [[0, 0.8], [0.3, 0.55], [0.45, 0.6], [0.75, 0.9]]) { tone(t + d, { f: 118, f1: 52, len: 0.34, vel: v }); burst(t + d, { len: 0.06, type: 'lowpass', f: 700, vel: v * 0.5 }); } },
+    // the smith's hammer on hot metal, a step higher for every good blow in a row; on cold; and the quench
+    anvil: (t, o) => { const f = 880 * 2 ** (Math.min(9, o.n || 0) * 2 / 12); burst(t, { len: 0.05, type: 'highpass', f: 2600, vel: 0.5 }); tone(t, { f: 150, f1: 60, len: 0.12, vel: 0.55 }); for (const [k, v, l] of [[1, 0.24, 0.55], [2.76, 0.12, 0.4], [5.4, 0.06, 0.24]]) tone(t, { f: f * k, len: l * (o.fine ? 1.5 : 1), type: 'triangle', vel: v }); if (o.fine) tone(t + 0.07, { f: f * 1.5, len: 0.6, type: 'triangle', vel: 0.16 }); },
+    clank: (t) => { burst(t, { len: 0.08, type: 'bandpass', f: 900, q: 2, vel: 0.5 }); tone(t, { f: 210, f1: 120, len: 0.14, type: 'square', vel: 0.12 }); tone(t + 0.01, { f: 333, len: 0.09, type: 'square', vel: 0.07 }); },
+    quench: (t) => { burst(t, { len: 1.1, type: 'highpass', f: 5200, sweep: 1400, vel: 0.4 }); burst(t, { len: 0.3, type: 'lowpass', f: 500, vel: 0.4 }); },
     // a mallet on wood
     mend: (t) => { tone(t, { f: 330 + Math.random() * 40, f1: 190, len: 0.07, type: 'triangle', vel: 0.16 }); burst(t, { len: 0.05, type: 'bandpass', f: 1500, q: 2, vel: 0.16 }); },
     swing: (t) => burst(t, { len: 0.16, type: 'bandpass', f: 900, sweep: 2200, q: 3, vel: 0.22 }),

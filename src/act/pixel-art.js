@@ -1,5 +1,15 @@
 import * as T from 'three';
 import { LOOKS } from './looks.js';
+import { shineOf, tempered } from './temper.js';
+
+// The standard blade in each grade's metal, made once each (temper.js).
+const worked = new WeakMap();
+export function gradedBlade(part, tier) {
+  if (!worked.has(part)) worked.set(part, new Map());
+  const all = worked.get(part);
+  if (!all.has(tier)) { part.updateWorldMatrix?.(true, false); const geometry = tempered(part.geometry, 'blade', tier, part.matrixWorld); all.set(tier, { geometry, shine: shineOf('blade', tier, geometry) }); }
+  return all.get(tier);
+}
 
 // Preselect colours on a small RGB cube once. One texture read per pixel even
 // if an artist adds more swatches. The last six ramps keep night and snow readable.
@@ -36,10 +46,11 @@ export function indexedPalette() {
 export function pixelWeapon(rig) {
   const normal=JSON.stringify(LOOKS.blade.parts);
   const pairs=[rig.inHand, rig.onBack].filter(Boolean).map(joint=>({joint}));
-  let previous, last;
+  let previous, last, grade;
   return (part, weapon)=>{
-    if(part===previous && last===rig.edge) return;
-    previous=part;last=rig.edge;
+    const tier=weapon?.tier;
+    if(part===previous && last===rig.edge && grade===tier) return;
+    previous=part;last=rig.edge;grade=tier;
     const enabled=part&&weapon?.id==='blade'&&weapon.socket===LOOKS.blade.socket&&weapon.sheath===LOOKS.blade.sheath&&
       weapon.grip2===LOOKS.blade.grip2&&JSON.stringify(weapon.parts)===normal;
     for(const p of pairs){
@@ -52,14 +63,17 @@ export function pixelWeapon(rig) {
         p.skin.castShadow=true;
         p.joint.add(p.skin);
       }
-      p.skin.geometry=part.geometry;
+      const own=tier!=null ? gradedBlade(part,tier) : null;
+      p.skin.geometry=own?.geometry || part.geometry;
+      p.skin.clear();if(own?.shine)p.skin.add(own.shine.clone());
+      const seat=own ? new T.Matrix4() : part.matrixWorld;
       p.skin.matrixAutoUpdate=false;
       // A coat may displace the sheathed mesh. Copy its local fit, never the socket.
       const worn = p.joint.children.find(child => child !== p.skin);
       if (worn) {
         worn.updateMatrix();
-        p.skin.matrix.multiplyMatrices(worn.matrix, part.matrixWorld);
-      } else p.skin.matrix.copy(part.matrixWorld);
+        p.skin.matrix.multiplyMatrices(worn.matrix, seat);
+      } else p.skin.matrix.copy(seat);
       p.skin.visible=true;
     }
   };

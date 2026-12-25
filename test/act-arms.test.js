@@ -116,7 +116,8 @@ test('法杖有样子，书契所做得出来',()=>{
 });
 
 test('近战没有准星：挥剑、按住重击、贴着敌人举枪都不算瞄准；拉开了举枪才算',()=>start((s)=>{
-  const hold=(d)=>{const f=face(s,'orchard-kind5-0',d);f.hp=f.hpMax=300;let up=false;run(s,1,()=>{up=up || s.cb.readout().aiming;return {view:'shoulder',camYaw:0,attack:true,attackHeld:true};});run(s,.6);return up;};
+  const hold=(d)=>{const f=face(s,'orchard-kind5-0',d);f.hp=f.hpMax=300;f.aware=true;for(const o of s.cb.foes)if(o!==f)o.obscured=true; // nobody else at the elbow
+    let up=false;run(s,1,()=>{up=up || s.cb.readout().aiming;return {view:'shoulder',camYaw:0,attack:true,attackHeld:true};});run(s,.6);return up;};
   assert.equal(hold(1.7),false,'剑');
   s.world.bag.give('long-spear',1);assert.ok(s.world.equip.put('long-spear'));run(s,.2);
   assert.equal(hold(2),false,'枪，近身');

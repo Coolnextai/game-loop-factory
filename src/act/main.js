@@ -41,7 +41,7 @@ import { tryOf, tryMeta } from './tries.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
-import { wornLooks, looksOf, lookOf } from './looks.js';
+import { wornLooks, looksOf, lookOf, weaponLook } from './looks.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { FN } from './props.js';
@@ -245,11 +245,16 @@ function troopFrame(f){
 let cam=followCamera();
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
+// What is worn, the weapon in the metal the smith has brought it to (temper.js).
+const smithed = mods.find((m) => m.id === 'homes')?.forge;
+const gearLooks = () => { const out = wornLooks(world.state.equip, world.items, cb.weapon, wearLooks); if (out.weapon && smithed) out.weapon = { ...out.weapon, tier: world.state.equip.weapon ? smithed.tier(world.state.equip.weapon) : 0 }; return out; };
+/** An item as it looks by itself. */
+const pieceLook = (d, tier = smithed && d?.slot === 'weapon' ? smithed.tier(d.id) : null) => { const L = d?.slot === 'weapon' ? weaponLook(d.fight?.weapon || 'blade', wearLooks) : lookOf(d, wearLooks); return L && tier != null && d.slot === 'weapon' ? { ...L, tier } : L; };
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, presentation: spec.presentation,
   low: params.get('detail') === 'low', autoDetail: !params.has('detail'), packedModels: models,
   initialDrawing: drawingOf(drawing).id,
   flowers: params.get('flowers') || spec.parts?.flowers,
-  worn: () => wornLooks(world.state.equip, world.items, cb.weapon, wearLooks) });
+  worn: () => gearLooks() });
 // B / I opens the bag where available, otherwise the active module's shortcut.
 let { hasBag, command } = management(world, mods);
 const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.reach), bag: hasBag });
@@ -622,7 +627,7 @@ const estate=estateMenu({
   }
 });
 const homes=mods.find(m=>m.id==='homes');
-const smithy=homes?.forge ? forgePage({current:()=>homes,icon:itemIcon,sound:(id,o)=>audio.sfx(id,o),saved:()=>saver.now(),reduced}) : null;
+const smithy=homes?.forge ? forgePage({current:()=>homes,icon:itemIcon,piece:(c,d,t,how)=>view.piece(c,pieceLook(d,t),how),sound:(id,o)=>audio.sfx(id,o),saved:()=>saver.now(),reduced}) : null;
 function useElement() {
   if(!field || waiting() || turning || line?.moving || !fieldOpen())return;
   focusingFire=false;
@@ -1620,5 +1625,5 @@ if (!staged && window.parent !== window) window.workshop = {
   },
 };
 // for scripts (screenshots, checks): the live objects
-window.__act = { ready: true, staged, ch, cb, mx, mods, plays, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, modes, topView, switchMode, view, get steps() { return steps; } };
+window.__act = { ready: true, look: pieceLook, staged, ch, cb, mx, mods, plays, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, modes, topView, switchMode, view, get steps() { return steps; } };
 if (performanceCues?.trace) window.__act.cues = { ...performanceCues.trace, reduced, get instrument() { return audio.instrument; }, get muted() { return audio.muted; } };

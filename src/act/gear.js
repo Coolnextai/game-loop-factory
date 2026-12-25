@@ -6,6 +6,7 @@ import { dressPart } from './finery.js';
 import { SOCKETS } from './looks.js';
 import { bladeEnds } from './blade-track.js';
 import { GRIP } from './rig.js';
+import { boxed, shineOf, tempered, tierable } from './temper.js';
 
 export function dressFigure(rig, sockets = SOCKETS.biped) {
   const P = rig.rest;
@@ -45,7 +46,9 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
   const mat = (c) => { if (!mats.has(c)) { const m = new THREE.MeshLambertMaterial({ color: c }); mats.set(c, m); rig.mats.push(m); } return mats.get(c); };
   let enamel;
   const build = (L, drawing) => {
-    const skin = drawing && dressPart(drawing, L);
+    let skin = drawing && dressPart(drawing, L);
+    const worked = L.tier != null && tierable(L.id); // a smith's grade: the same shape in another metal
+    if (worked) { const plain = skin || boxed(L.parts); skin = tempered(plain, L.id, L.tier); plain.dispose(); }
     if (skin) {
       if (!enamel) {
         enamel = new THREE.MeshLambertMaterial({vertexColors:true});
@@ -53,7 +56,8 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
       }
       const mesh = new THREE.Mesh(skin,enamel);
       mesh.name=L.id;
-      mesh.userData.finish=drawing;
+      if (drawing) mesh.userData.finish=drawing;
+      const shine = worked && shineOf(L.id, L.tier, skin); if (shine) mesh.add(shine);
       return mesh;
     }
     const g = new THREE.Group(); g.name = L.id;
@@ -90,7 +94,7 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
     /** Puts on what is worn ({ weapon, body?, charm? }: looks from looks.js wornLooks); what did not change stays. */
     wear(worn, drawing, fit) {
       for (const slot of new Set([...Object.keys(on), ...Object.keys(worn)])) {
-        const L = worn[slot]; const key = L ? `${drawing || ''}:${L.id}:${L.grip2 || 0}:${L.sheath || ''}:${L.socket}:${L.trim || ""}:${L.tint || ""}:${JSON.stringify(L.parts)}` : null;
+        const L = worn[slot]; const key = L ? `${drawing || ''}:${L.id}:${L.grip2 || 0}:${L.sheath || ''}:${L.socket}:${L.trim || ""}:${L.tint || ""}:${L.tier ?? ""}:${JSON.stringify(L.parts)}` : null;
         if (on[slot]?.key === key && on[slot].fit === fit) continue;
         const sameEdge = slot === 'weapon' && L && on[slot]?.parts===JSON.stringify(L.parts) ? rig.edge : null;
         clear(slot);

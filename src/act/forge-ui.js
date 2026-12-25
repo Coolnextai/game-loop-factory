@@ -1,5 +1,7 @@
-// The smithy's page: the weapon over the fire, a bar with a lit place in it, a pointer that runs to and fro, one tap a
-// blow (forge.js has the rules). Drawn small and blown up, so it is the game's own pixels. The world waits meanwhile.
+// The smithy's page (forge.js has the rules). The weapon itself lies on the anvil, the one the hero carries, in the metal
+// it is made of (weapon-stage.js); one part of it glows and the hammer runs along it to and fro: a tap brings it down where
+// it is. Every good blow turns more of it into the next metal. Then the quench, and the new weapon held up to be looked at.
+// Drawn small and blown up, so it is the game's own pixels. The world waits meanwhile.
 import { EDGE, pointer, roomOf } from './forge.js';
 
 /** A bar to strike on, in `host`: at(centre, width, secs) lights it and starts the pointer; read() is where that is now. */
@@ -24,126 +26,232 @@ export function timingBar(host) {
   };
 }
 
-const W = 132, H = 150;
-const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); return '#' + [n >> 16, n >> 8 & 255, n & 255].map((v) => Math.round(Math.max(0, Math.min(255, k < 0 ? v * (1 + k) : v + (255 - v) * k))).toString(16).padStart(2, '0')).join(''); };
-/** A weapon of `kind` in its grade's colour, point down, on small pixels round (cx, cy). */
-function drawWeapon(g, kind, t, color, cx, cy, time) {
-  const lite = shade(color, .55), dim = shade(color, -.38), ink = '#1a1430', gold = t >= 5 ? '#ffd76a' : t >= 3 ? '#e8b04a' : '#a87442', grip = '#6b3d36';
-  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(cx + x), Math.round(cy + y), w, h); };
-  if (kind === 'bow') {
-    for (let i = -42; i <= 42; i++) { const x = Math.round(Math.cos(i / 42 * 1.45) * 20 - 14), w = 5 - Math.floor(Math.abs(i) / 16); r(x - 1, i, w + 2, 1, ink); r(x, i, w, 1, i % 9 === 0 && t >= 3 ? lite : color); r(x, i, 1, 1, lite); r(x + w - 1, i, 1, 1, dim); }
-    r(-12, -42, 1, 84, '#f4ead0'); r(3, -7, 8, 14, ink); r(4, -6, 6, 12, grip); r(4, -6, 6, 2, gold); r(4, 4, 6, 2, gold);
-    for (const s of [-1, 1]) { r(-13, s * 41 - 2, 5, 4, gold); }
-    return;
-  }
-  if (kind === 'spear' || kind === 'staff') {
-    r(-3, -48, 6, 74, ink); r(-2, -48, 4, 74, grip); r(-2, -48, 1, 74, '#a8694e');
-    for (const y of [-40, -18, 4]) r(-3, y, 6, 3, gold);
-    if (kind === 'spear') { for (let i = 0; i < 28; i++) { const w = i < 7 ? 3 + i : Math.max(1, 10 - Math.floor((i - 7) * .46)); r(-w - 1, 24 + i, w * 2 + 2, 1, ink); r(-w, 24 + i, w, 1, lite); r(0, 24 + i, w, 1, i % 4 === 0 && t >= 3 ? lite : color); } r(-8, 20, 16, 4, gold); }
-    else { for (let i = -11; i <= 11; i++) { const w = Math.round(Math.sqrt(121 - i * i)); r(-w - 1, 36 + i, w * 2 + 2, 1, ink); r(-w, 36 + i, w * 2, 1, color); r(-w + 2, 36 + i, Math.max(1, Math.floor(w / 2)), 1, i < 2 ? lite : color); } r(-3, 34, 6, 1, '#fff'); r(-1, 32, 2, 6, '#fff'); for (const s of [-1, 1]) { r(s * 13 - 1, 25, 3, 16, gold); r(s * 10 - 1, 22, 4, 4, gold); } }
-    return;
-  }
-  const curve = kind === 'cutlass' ? (i) => Math.round(Math.sin(i / 58 * 2.4) * 8 - 2) : () => 0;
-  for (let i = 0; i < 62; i++) {
-    const w = i > 54 ? Math.max(1, 6 - Math.ceil((i - 54) * .7)) : kind === 'cutlass' ? 5 + Math.floor(i / 18) : 6, x = curve(i);
-    r(x - w - 1, -16 + i, w * 2 + 2, 1, ink); r(x - w, -16 + i, w, 1, lite); r(x, -16 + i, w, 1, color); r(x + w - 1, -16 + i, 1, 1, dim); r(x, -16 + i, 1, 1, dim);
-    if (t >= 3 && i % 11 === 5) { r(x - 2, -16 + i, 4, 1, '#fff'); r(x - 1, -17 + i, 2, 3, '#fff'); }
-  }
-  r(-15, -21, 30, 7, ink); r(-14, -20, 28, 5, gold); r(-14, -20, 28, 1, '#fff2c0'); r(-3, -23, 6, 10, ink); r(-2, -22, 4, 8, color);
-  r(-4, -42, 8, 20, ink); r(-3, -41, 6, 19, grip); for (let i = 0; i < 5; i++) r(-3, -39 + i * 4, 6, 1, gold); r(-5, -48, 10, 7, ink); r(-4, -47, 8, 5, gold);
-  if (t >= 4 && Math.sin(time * 9) > .1) for (let i = 0; i < 4; i++) r((i % 2 ? 9 : -12) + Math.round(Math.sin(time * 31 + i * 7) * 3), -8 + i * 15, 3, 1, '#fff');
+const W = 256, H = 150, X0 = 34, X1 = 222, TOP = 93; // small pixels: the picture, the anvil's face
+const HOLD = { true: .1, fine: .17, edge: .06, off: .13 }; // s everything stands still as the hammer lands
+const mixHex = (a, b, k) => { const p = (h, i) => parseInt(h.slice(i, i + 2), 16); return '#' + [1, 3, 5].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, '0')).join(''); };
+const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+/** The room behind it, drawn once: brick, the hearth on the left, the trough on the right, the anvil. */
+function smithyRoom() {
+  const c = sheet(W, H), g = c.getContext('2d'), r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  r(0, 0, W, H, '#1c1430');
+  for (let y = 0; y < 13; y++) for (let x = -1; x < 14; x++) { const n = (x * 7 + y * 13 + 91) % 5; r(x * 20 + (y % 2) * 10, y * 9, 19, 8, ['#2a1e42', '#2e2147', '#271b3d', '#33244c', '#2a1d40'][n]); }
+  r(0, 117, W, 33, '#241734'); for (let i = 0; i < 9; i++) r(i * 31 - 8, 119 + (i % 3) * 9, 28, 1, '#38264c');
+  // the hearth
+  r(0, 40, 26, 80, '#3a2a3e'); r(0, 46, 22, 70, '#4b3546'); r(0, 58, 18, 40, '#1a0d18'); for (let y = 0; y < 7; y++) r(18 + (y % 2) * 3, 48 + y * 10, 5, 8, '#5d4350');
+  // tools on the wall, the trough
+  for (const [x, h] of [[196, 26], [205, 20], [214, 30]]) { r(x, 18, 2, h, '#7a5440'); r(x - 3, 18 + h, 8, 5, '#78869a'); r(x - 3, 18 + h, 8, 1, '#b8c6d4'); } r(190, 15, 34, 3, '#5a3b34');
+  r(226, 96, 30, 28, '#6d4430'); r(228, 98, 28, 5, '#2d6f93'); r(228, 98, 28, 1, '#8fd8ee'); r(226, 108, 30, 2, '#b98a4a'); r(226, 118, 30, 2, '#b98a4a');
+  // the anvil: a horn to the left, a heel, a waist, a foot
+  r(28, TOP + 1, 204, 12, '#120c22'); r(30, TOP + 2, 200, 9, '#5b6a80'); r(30, TOP + 2, 200, 2, '#c3d2de'); r(30, TOP + 9, 200, 2, '#3a465c');
+  r(14, TOP + 3, 16, 4, '#5b6a80'); r(14, TOP + 3, 16, 1, '#c3d2de'); r(8, TOP + 4, 7, 2, '#47546a');
+  r(74, TOP + 13, 108, 5, '#120c22'); r(76, TOP + 12, 104, 5, '#47546a'); r(92, TOP + 17, 72, 14, '#120c22'); r(94, TOP + 17, 68, 14, '#3a465c'); r(94, TOP + 17, 5, 14, '#5b6a80');
+  r(72, TOP + 31, 112, 11, '#120c22'); r(74, TOP + 32, 108, 9, '#47546a'); r(74, TOP + 32, 108, 1, '#8b9cb0');
+  return c;
 }
-function drawHammer(g, x, y, k) {
-  g.save(); g.translate(x, y); g.rotate(-1.05 + k * 1.5);
+/** The same picture as if it were red hot: its lights and darks on an ember's colours. */
+function heated(src) {
+  const c = sheet(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), v = d.data, ramp = [[92, 20, 18], [214, 62, 24], [255, 160, 48], [255, 236, 160], [255, 255, 236]];
+  for (let i = 0; i < v.length; i += 4) { if (!v[i + 3]) continue; const l = Math.min(.999, (.3 * v[i] + .59 * v[i + 1] + .11 * v[i + 2]) / 255 * .8 + .12) * 4, n = Math.floor(l), k = l - n; for (let j = 0; j < 3; j++) v[i + j] = ramp[n][j] + (ramp[n + 1][j] - ramp[n][j]) * k; }
+  g.putImageData(d, 0, 0); return c;
+}
+/** The hammer, its face at (x, y), lifted by `up` pixels and turned back as far as it is lifted. */
+function drawHammer(g, x, y, up) {
+  g.save(); g.translate(Math.round(x), Math.round(y - up)); g.rotate(Math.min(.62, up / 70));
   const r = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
-  r(-3, -34, 6, 40, '#1a1430'); r(-2, -34, 4, 39, '#a0623c'); r(-2, -34, 1, 39, '#d6965e');
-  r(-14, -46, 28, 16, '#1a1430'); r(-13, -45, 26, 14, '#5a7080'); r(-13, -45, 26, 3, '#a9c3cc'); r(-13, -34, 26, 3, '#38485a'); r(-13, -45, 4, 14, '#ffc05f'); r(9, -45, 4, 14, '#ffc05f');
+  r(9, -21, 50, 7, '#140d24'); r(10, -20, 48, 5, '#a0623c'); r(10, -20, 48, 1, '#dc9c62'); r(44, -21, 9, 7, '#5e3426');
+  r(-10, -31, 21, 31, '#140d24'); r(-9, -30, 19, 29, '#5d7186'); r(-9, -30, 5, 29, '#a5bccb'); r(6, -30, 4, 29, '#38475c'); r(-9, -5, 19, 4, '#d6e4ec'); r(-9, -24, 19, 3, '#f0b95a'); r(-9, -10, 19, 2, '#f0b95a');
   g.restore();
 }
 
-export function forgePage({ current, icon, sound, saved = () => {}, reduced = false }) {
+/**
+ * piece(canvas, item, tier, how): draws a weapon as it is in that grade (view.js piece). icon: the small signs elsewhere.
+ */
+export function forgePage({ current, icon, piece = null, sound, saved = () => {}, reduced = false }) {
   const dlg = document.createElement('dialog');
   dlg.className = 'smithy'; dlg.setAttribute('aria-label', '铁匠铺');
   document.body.append(dlg);
-  let picked = null, bar = null, combo = 0, say = '', tone = '', swing = -9, shake = 0, flash = -9, bolt = null, bits = [], raf = 0, ring = -9, canvas = null, held = false;
-  const homes = () => current(), forge = () => homes()?.forge;
+  let picked = null, combo = 0, say = '', tone = '', raf = 0, canvas = null, locked = 0, show = null, turnBy = 0, bits = [], pops = [], rings = [];
+  // the work under way as it is seen: the pointer's own clock, which stands still as a blow lands
+  let run = null;
+  const homes = () => current(), forge = () => homes()?.forge, clock = () => performance.now() / 1000;
   const node = (parent, tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; parent.append(e); return e; };
   const button = (parent, cls, text, note, act, why) => {
     const b = node(parent, 'button', cls); node(b, 'b', null, text); if (note || why) node(b, 'small', null, why || note);
     b.disabled = !!why; b.onclick = act; return b;
   };
+  const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* not allowed here */ } };
   const chosen = () => forge().weapons().find((w) => w.id === picked) || forge().weapons()[0];
-  function burst(n, color, y = 62, wide = 1) { if (reduced) n = Math.ceil(n / 4); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = (20 + Math.random() * 70) * wide; bits.push({ x: W / 2, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 26, t: 0, life: .35 + Math.random() * .5, c: Math.random() < .4 ? '#fff' : color }); } }
+  const grade = (t) => forge().plan.grades[t], pct = (p) => (p > 1 ? '+' + Math.round((p - 1) * 100) + '%' : '无加成');
+  let room = null; const pictures = new Map();
+  /** The weapon lying on the anvil in grade t, cold and hot. */
+  function lying(w, t) {
+    const key = w.id + ':' + t;
+    if (!pictures.has(key)) { const c = sheet(X1 - X0 + 12, 58); piece?.(c, w.d, t, { w: c.width, h: 58, lying: true, fill: .97 }); pictures.set(key, { cold: c, hot: heated(c) }); }
+    return pictures.get(key);
+  }
+  const where = (now = clock()) => {
+    if (!run) return .5;
+    if (run.stopAt != null && now >= run.goAt) { run.start += run.goAt - run.stopAt; run.stopAt = null; } // it runs on from where it stood
+    return pointer(Math.max(0, (run.stopAt ?? now) - run.start), run.secs);
+  };
+  const px = (x) => X0 + x * (X1 - X0);
+
+  function sparks(x, y, n, color, force = 1, up = 1) {
+    if (reduced) n = Math.ceil(n / 4);
+    for (let i = 0; i < n; i++) { const a = Math.random() < .5 ? -1 : 1, v = (30 + Math.random() * 130) * force; bits.push({ x, y, vx: a * v * (.35 + Math.random() * .75), vy: -v * (.25 + Math.random() * .9) * up, t: 0, life: .28 + Math.random() * .5, c: Math.random() < .35 ? '#ffffff' : Math.random() < .6 ? '#ffd76a' : color, g: 260, len: 1 }); }
+  }
+  const steam = (n) => { if (reduced) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) bits.push({ x: X0 + Math.random() * (X1 - X0), y: TOP - Math.random() * 8, vx: (Math.random() - .5) * 26, vy: -22 - Math.random() * 40, t: 0, life: .7 + Math.random() * .8, c: Math.random() < .5 ? '#e8f4ff' : '#b9cfe6', g: -8, size: 3 + Math.floor(Math.random() * 5), soft: true }); };
+  const pop = (x, y, text, color, big = false) => pops.push({ x, y, text, color, big, t: 0 });
+
+  function paintForge(g, now, dt) {
+    room ??= smithyRoom();
+    const w = run.w, r = forge().round, ago = now - run.hitAt, land = run.hit ? HOLD[run.hit] : 0, still = ago < land;
+    const shake = !reduced && ago >= .045 && ago < .045 + run.jolt * .1 ? Math.round(Math.sin(now * 95) * run.jolt * 2.2) : 0;
+    g.setTransform(1, 0, 0, 1, 0, shake);
+    g.drawImage(room, 0, 0);
+    // the hearth breathes, and lights the room
+    const f = reduced ? .8 : .72 + Math.sin(now * 7) * .08 + Math.sin(now * 17.3) * .06;
+    const glow = g.createRadialGradient(10, 80, 2, 10, 80, 110); glow.addColorStop(0, `rgba(255,140,50,${.62 * f})`); glow.addColorStop(1, 'rgba(255,90,30,0)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 6; i++) { const h = 7 + Math.abs(Math.sin(now * (3 + i) + i * 2)) * 15; g.fillStyle = i % 2 ? '#ffb040' : '#ff7a2c'; g.fillRect(i * 3, Math.round(97 - h), 3, Math.round(h)); g.fillStyle = '#ffe9a0'; g.fillRect(i * 3, Math.round(97 - h * .45), 3, Math.round(h * .45)); }
+    // the weapon: cold metal, hot over it as far as it still is, the next grade coming through blow by blow
+    run.heat = Math.max(.25, run.heat - dt * .3); // red as it is struck, and one sees what it is made of again
+    const goal = run.up != null ? run.done / run.need : 0; run.shown += (goal - run.shown) * Math.min(1, dt * 9);
+    const lift = still ? 0 : ago < .3 ? Math.sin((ago - land) / (.3 - land) * Math.PI) * -2.4 * run.jolt : 0, wy = Math.round(TOP - 27 + lift), wx = X0 - 6;
+    const pic = lying(w, w.t), next = run.up != null ? lying(w, run.up) : null;
+    g.drawImage(pic.cold, wx, wy);
+    if (next && run.shown > .01) { const cut = Math.round(next.cold.width * run.shown); g.drawImage(next.cold, 0, 0, cut, 58, wx, wy, cut, 58); if (run.shown < .995) { g.fillStyle = '#ffffff'; g.globalAlpha = .7; for (let y = 0; y < 14; y++) if ((y + Math.floor(now * 14)) % 3) g.fillRect(wx + cut, TOP - 6 + y, 1, 1); g.globalAlpha = 1; } }
+    g.globalAlpha = run.heat * .6; g.drawImage(pic.hot, wx, wy); g.globalAlpha = 1;
+    // where to strike: that part is white hot, and marked on the anvil's edge just under it
+    if (r || still) {
+      run.lit += (run.at - run.lit) * Math.min(1, dt * 16);
+      const zone = run.zone * (X1 - X0), c = px(run.lit), a = Math.round(c - zone / 2), b = Math.round(c + zone / 2), beat = reduced ? 1 : .86 + Math.sin(now * 11) * .14, rim = EDGE * (X1 - X0);
+      g.save(); g.beginPath(); g.rect(a, 0, b - a, H); g.clip(); g.globalAlpha = beat; g.drawImage(pic.hot, wx, wy); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55 * beat; g.drawImage(pic.hot, wx, wy); g.restore();
+      const shine = g.createRadialGradient(c, TOP, 1, c, TOP, 34); shine.addColorStop(0, 'rgba(255,214,110,.5)'); shine.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = shine; g.fillRect(c - 36, TOP - 36, 72, 60);
+      g.fillStyle = '#120c22'; g.fillRect(X0 - 2, TOP + 14, X1 - X0 + 4, 9); g.fillStyle = '#2f2550'; g.fillRect(X0, TOP + 16, X1 - X0, 5);
+      g.fillStyle = '#9a5a2c'; g.fillRect(Math.round(a - rim), TOP + 16, Math.round(b - a + rim * 2), 5); g.fillStyle = '#ffcf4a'; g.fillRect(a, TOP + 15, b - a, 7); g.fillStyle = '#fff8d0'; g.fillRect(Math.round(c - zone * .17), TOP + 15, Math.max(1, Math.round(zone * .34)), 7);
+    }
+    // the hammer: over the work, down in a blink, still, then back up
+    const x = px(where(now)), up = ago < .045 ? 40 * (1 - (ago / .045) ** 2) : ago < land + .045 ? 0 : ago < land + .2 ? 40 * (1 - (1 - (ago - land - .045) / .155) ** 2) : 40 + (reduced ? 0 : Math.sin(now * 5) * 1.5);
+    if (r || ago < .5) {
+      if (r) { g.fillStyle = '#fff'; g.fillRect(Math.round(x) - 1, TOP + 12, 2, 13); g.fillStyle = '#120c22'; g.fillRect(Math.round(x) - 2, TOP + 12, 1, 13); g.fillRect(Math.round(x) + 1, TOP + 12, 1, 13); g.globalAlpha = .28; g.fillStyle = '#fff'; for (let y = TOP - 36; y < TOP - 4; y += 4) g.fillRect(Math.round(x), y, 1, 2); g.globalAlpha = 1; }
+      drawHammer(g, x, TOP - 3, up);
+    }
+    if (ago >= .045 && ago < .13 && run.hit !== 'off') { const k = 1 - (ago - .045) / .085, s = Math.round((run.hit === 'fine' ? 30 : run.hit === 'true' ? 21 : 9) * k); g.fillStyle = '#fff'; g.fillRect(Math.round(x) - s, TOP - 4, s * 2, 2); g.fillRect(Math.round(x) - 1, TOP - 3 - s, 2, s * 1.4); g.fillStyle = '#ffe27a'; g.fillRect(Math.round(x - s * .6), TOP - 6, Math.round(s * 1.2), 6); }
+  }
+
+  /** The weapon held up: turning slowly by itself, or as it is dragged. After a grade won, rays, and what it gained. */
+  const stand = sheet(1, 1); let stood = '';
+  function paintStand(g, now, dt) {
+    const w = chosen(); if (!w) return;
+    const c = grade(w.t).color, age = show ? now - show.at : 9, cx = W / 2, cy = 70;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#1c1430'; g.fillRect(0, 0, W, H);
+    const halo = g.createRadialGradient(cx, cy, 4, cx, cy, 108); halo.addColorStop(0, mixHex(c, '#2a1d44', .35)); halo.addColorStop(.55, mixHex(c, '#1c1430', .8)); halo.addColorStop(1, '#1c1430'); g.fillStyle = halo; g.fillRect(0, 0, W, H);
+    if (w.t >= 2 || show) { g.save(); g.translate(cx, cy); g.rotate(reduced ? 0 : now * .12); g.fillStyle = c; const n = 6 + w.t * 2; for (let i = 0; i < n; i++) { g.rotate(Math.PI * 2 / n); g.globalAlpha = (show ? .3 : .11) + (i % 2) * .05; g.beginPath(); g.moveTo(0, 0); g.lineTo(-7, -140); g.lineTo(7, -140); g.fill(); } g.restore(); g.globalAlpha = 1; }
+    // the stone it stands on
+    g.fillStyle = '#120c22'; g.fillRect(cx - 46, 131, 92, 14); g.fillStyle = '#4c3f68'; g.fillRect(cx - 44, 132, 88, 5); g.fillStyle = '#7b6a9e'; g.fillRect(cx - 44, 132, 88, 1); g.fillStyle = '#382c52'; g.fillRect(cx - 40, 137, 80, 7); g.fillStyle = c; for (let i = 0; i < 6; i++) if (i < w.t) g.fillRect(cx - 21 + i * 8, 139, 4, 3);
+    if (!reduced) turnBy += dt * (show ? 1.5 : .55);
+    const key = w.id + ':' + w.t + ':' + Math.round(turnBy * 22);
+    if (key !== stood && piece) { stood = key; piece(stand, w.d, w.t, { w: 134, h: 134, turn: Math.sin(turnBy) * .95, tilt: -.5, fill: .94 }); }
+    const rise = show && !reduced ? Math.max(0, 1 - age / .35) ** 2 * 26 : 0, bob = reduced ? 0 : Math.round(Math.sin(now * 1.6) * 1.6);
+    g.drawImage(stand, Math.round(cx - 67), Math.round(cy - 69 + bob + rise));
+    if (w.t >= 3 && !reduced && Math.random() < dt * (3 + w.t * 2)) bits.push({ x: cx + (Math.random() - .5) * 90, y: 118 - Math.random() * 90, vx: 0, vy: -9, t: 0, life: 1, c: Math.random() < .5 ? '#fff' : c, g: 0, glint: true });
+    if (show && age < .2) { g.globalAlpha = 1 - age / .2; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+  }
+
   function paint() {
     if (!dlg.open || !canvas?.isConnected) { raf = 0; return; }
     raf = requestAnimationFrame(paint);
-    const now = performance.now() / 1000, dt = Math.min(.05, now - (paint.last || now)); paint.last = now;
-    const g = canvas.getContext('2d'), w = chosen(); if (!w) return;
-    const grade = forge().plan.grades[w.t], busy = forge().round;
-    g.clearRect(0, 0, W, H);
-    // the grade's light behind it, a ring from the better ones
-    const halo = g.createRadialGradient(W / 2, 68, 4, W / 2, 68, 58); halo.addColorStop(0, grade.color + (w.t ? '66' : '2e')); halo.addColorStop(1, grade.color + '00'); g.fillStyle = halo; g.fillRect(0, 0, W, H);
-    if (w.t >= 3) for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283 + (reduced ? 0 : now * .35); g.fillStyle = i % 4 ? grade.color : '#fff'; g.globalAlpha = i % 4 ? .5 : .95; g.fillRect(Math.round(W / 2 + Math.cos(a) * 54), Math.round(68 + Math.sin(a) * 56), 2, 2); } g.globalAlpha = 1;
-    // embers off the hearth
-    if (!reduced && Math.random() < .3) bits.push({ x: 20 + Math.random() * 92, y: H, vx: 0, vy: -24 - Math.random() * 20, t: 0, life: 1.4, c: '#ff9a4a', up: true });
-    const hit = now - swing, k = hit < .09 ? hit / .09 : hit < .34 ? 1 - (hit - .09) / .25 : 0, off = now < shake && !reduced ? Math.round(Math.sin(now * 90) * 2) : 0;
-    const bob = reduced ? 0 : Math.round(Math.sin(now * 1.7) * 1.4);
-    drawWeapon(g, w.d.fight?.weapon || 'blade', w.t, grade.color, W / 2 + off, 68 + bob, now);
-    if (busy) drawHammer(g, W - 16 - k * 14, 84 - k * 10, k);
-    const gone = now - ring; if (gone < .7) { g.strokeStyle = grade.color; g.lineWidth = 3; g.globalAlpha = 1 - gone / .7; g.beginPath(); g.arc(W / 2, 68, 14 + gone * 72, 0, 6.3); g.stroke(); g.globalAlpha = 1; }
-    if (bolt && now - bolt.t < .42) { g.fillStyle = now - bolt.t < .12 || (now * 40 | 0) % 2 ? '#fff' : bolt.c; for (const [x, y, n] of bolt.p) g.fillRect(x, y, n, 4); }
-    if (now - flash < .16) { g.globalAlpha = .75 * (1 - (now - flash) / .16); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    const now = clock(), dt = Math.min(.05, now - (paint.last || now)); paint.last = now;
+    const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
+    if (run) paintForge(g, now, dt); else paintStand(g, now, dt);
+    if (run && !forge().round && !forge().offer && now > run.endAt) finish();
+    for (const o of rings) { o.t += dt; const k = o.t / .5; if (k < 1) { g.strokeStyle = o.c; g.globalAlpha = 1 - k; g.lineWidth = 2; g.beginPath(); g.ellipse(o.x, TOP, 6 + k * o.r, 2 + k * o.r * .3, 0, 0, 6.3); g.stroke(); } } rings = rings.filter((o) => o.t < .5); g.globalAlpha = 1;
     bits = bits.filter((b) => (b.t += dt) < b.life);
-    for (const b of bits) { if (!b.up) b.vy += 150 * dt; b.x += b.vx * dt; b.y += b.vy * dt; g.fillStyle = b.c; g.globalAlpha = 1 - b.t / b.life; g.fillRect(Math.round(b.x), Math.round(b.y), 2, 2); } g.globalAlpha = 1;
+    for (const b of bits) {
+      b.vy += (b.g || 0) * dt; b.x += b.vx * dt; b.y += b.vy * dt; const k = b.t / b.life;
+      if (b.g > 0 && b.y > TOP + 1 && b.x > 28 && b.x < 230 && b.vy > 0) { b.vy *= -.42; b.vx *= .7; b.y = TOP + 1; }
+      g.globalAlpha = b.soft ? .5 * (1 - k) : 1 - k * k; g.fillStyle = b.c; const X = Math.round(b.x), Y = Math.round(b.y);
+      if (b.glint) { const s = k < .5 ? 2 : 1; g.fillRect(X - s, Y, s * 2 + 1, 1); g.fillRect(X, Y - s, 1, s * 2 + 1); }
+      else if (b.len) { g.fillRect(X, Y, 2, 2); g.globalAlpha *= .5; g.fillRect(Math.round(b.x - b.vx * .018), Math.round(b.y - b.vy * .018), 2, 1); }
+      else g.fillRect(X, Y, Math.round(b.size * (1 + k)), Math.round(b.size * (1 + k)));
+    } g.globalAlpha = 1;
+    g.textAlign = 'center'; pops = pops.filter((p) => (p.t += dt) < .8);
+    for (const p of pops) { const k = p.t / .8, s = p.t < .09 ? .6 + p.t * 8 : 1.3 - Math.min(.3, (p.t - .09) * 3); g.save(); g.translate(Math.max(40, Math.min(W - 40, p.x)), p.y - 20 * (1 - (1 - k) ** 2)); g.scale(s, s); g.globalAlpha = k > .7 ? (1 - k) / .3 : 1; g.font = `800 ${p.big ? 17 : 13}px system-ui,sans-serif`; g.lineWidth = 3; g.strokeStyle = '#1a0f2a'; g.lineJoin = 'round'; g.strokeText(p.text, 0, 0); g.fillStyle = p.color; g.fillText(p.text, 0, 0); g.restore(); } g.globalAlpha = 1;
   }
-  function strikeBolt(color) {
-    const p = []; let x = W / 2 + 14;
-    for (let y = 0; y < 66; y += 4) { x += Math.round((Math.random() - .5) * 14 + (W / 2 - x) * .2); p.push([x, y, y % 12 ? 3 : 5]); if (Math.random() < .3) for (let j = 1; j < 5; j++) p.push([x + j * (Math.random() < .5 ? 3 : -3), y + j * 3, 2]); }
-    bolt = { t: performance.now() / 1000, c: color, p };
-  }
-  function blow(x) {
-    const f = forge(), r = f.round; if (!r) return;
-    const was = f.weapons().find((w) => w.id === r.id).t, res = f.strike(x), now = performance.now() / 1000, color = f.plan.grades[was].color;
-    swing = now;
-    if (res.hit === 'true') { combo++; burst(res.fine ? 26 : 14, res.fine ? '#ffe066' : color); sound('block'); say = res.fine ? '正中火候' : '好锤'; tone = 'good'; }
-    else { combo = 0; sound(res.hit === 'edge' ? 'mend' : 'hit'); say = res.hit === 'edge' ? '擦边 · 不算，再来' : res.saved ? '星铁砧挡下了这一次' : '偏了'; tone = res.hit === 'edge' ? '' : 'bad'; shake = now + .25; }
-    if (res.up) { const g = f.plan.grades[res.t]; flash = ring = now; strikeBolt(g.color); burst(60, g.color, 62, 1.5); sound('thunder', { near: true }); say = '锻成 · ' + g.name; tone = 'up'; }
-    else if (res.fell) { flash = now; strikeBolt('#ff5a4a'); burst(26, '#ff5a4a'); sound('thunder', { near: false }); say = '走火 · 跌回' + f.plan.grades[res.t].name; tone = 'bad'; }
-    else if (res.fizzled) { say = '火候散了 · 料没了，品质没掉'; }
-    else if (res.done) { say = f.offer.words.length > 1 ? '淬出 ' + f.offer.words.length + ' 条，挑一条' : '只淬出 1 条'; tone = 'good'; ring = now; }
-    if (res.done) { saved(); held = true; setTimeout(() => { held = false; if (dlg.open) draw(); }, res.up || res.fell ? 700 : 380); lights(); told(); return; }
-    bar.at(f.round.at, f.round.zone, f.round.secs, true); lights(); told();
-  }
+
   let told = () => {}, lights = () => {};
-  const strike = (e) => { if (!forge()?.round || held) return; e?.preventDefault(); blow(bar.read(e?.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 200 ? e.timeStamp : undefined)); };
+  function begin() {
+    const r = forge().round, w = chosen(), now = clock();
+    run = { w, need: r.need, done: r.hits, up: r.kind === 'grade' ? w.t + 1 : null, at: r.at, lit: r.at, zone: r.zone, secs: r.secs, start: now + .25, stopAt: null, hitAt: -9, hit: null, jolt: 0, heat: 1, shown: 0, endAt: Infinity };
+    bits = []; pops = []; show = null;
+  }
+  function blow(x, now, at) {
+    const f = forge(), r = f.round; if (!r || now < locked) return;
+    const from = run.w.t, res = f.strike(x), kind = res.fine ? 'fine' : res.hit, hold = HOLD[kind], X = px(x);
+    Object.assign(run, { hitAt: now, hit: kind, jolt: kind === 'fine' ? 1.6 : kind === 'true' ? 1 : kind === 'edge' ? .4 : 1.2 });
+    // the hammer stands where it fell, then runs on from there
+    const pause = .045 + hold; run.stopAt = at; run.goAt = locked = now + pause;
+    if (res.hit === 'true') { combo++; run.heat = 1; sound('anvil', { n: combo - 1, fine: res.fine }); buzz(res.fine ? 32 : 18); setTimeout(() => { sparks(X, TOP - 3, res.fine ? 54 : 30, '#ff9a3c', res.fine ? 1.35 : 1); rings.push({ x: X, t: 0, r: res.fine ? 64 : 40, c: '#ffe6a0' }); pop(X, TOP - 34, res.fine ? '正中！' : '好锤', res.fine ? '#ffe45c' : '#ffffff', res.fine); }, 45); say = combo > 1 ? '连着 ' + combo + ' 锤' : ''; tone = 'good'; }
+    else { combo = 0; sound(res.hit === 'edge' ? 'mend' : 'clank'); buzz(res.hit === 'edge' ? 8 : [30, 40, 30]); setTimeout(() => { sparks(X, TOP - 3, res.hit === 'edge' ? 8 : 5, '#8fa2b8', .6); pop(X, TOP - 34, res.hit === 'edge' ? '擦边' : res.saved ? '砧挡下了' : '偏了', res.hit === 'edge' ? '#ffd9a0' : '#ff8a78'); }, 45); say = res.hit === 'edge' ? '不算，再来' : ''; tone = res.hit === 'edge' ? '' : 'bad'; }
+    if (res.done) {
+      if (res.up) { run.done = run.need; run.endAt = now + .95; say = ''; setTimeout(() => { sound('quench'); steam(46); }, 260); }
+      else if (res.fell) { run.endAt = now + 1; sparks(X, TOP - 3, 30, '#ff5a4a', 1.3); sound('thunder', { near: false }); say = '走火 · 跌回' + grade(res.t).name; tone = 'bad'; }
+      else if (res.fizzled) { run.endAt = now + .9; say = '火候散了 · 料没了，品质没掉'; }
+      else { say = f.offer.words.length > 1 ? '淬出 ' + f.offer.words.length + ' 条，挑一条' : '只淬出 1 条'; setTimeout(() => sound('quench'), 200); steam(20); setTimeout(() => { run = null; if (dlg.open) draw(); }, 650); }
+      run.result = { ...res, from }; saved();
+    } else setTimeout(() => { if (run && f.round === r) Object.assign(run, { at: r.at, done: r.hits }); }, pause * 1000);
+    lights(); told();
+  }
+  /** The work is off the anvil: a grade won is shown, anything else goes back to the bench. */
+  function finish() {
+    const res = run.result; run = null; stood = ''; pops = []; rings = [];
+    if (res?.up) { show = { at: clock(), from: res.from, to: res.t }; turnBy = -1.2; bits = []; const c = grade(res.t).color; for (let i = 0; i < (reduced ? 16 : 70); i++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 120; bits.push({ x: W / 2, y: 70, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: .5 + Math.random() * .7, c: i % 3 ? c : '#fff', g: 40, len: 1 }); } sound('thunder', { near: true }); sound('chest'); buzz([40, 50, 90]); say = ''; }
+    draw();
+  }
+  const strike = (e) => { if (!forge()?.round || !run) return; e?.preventDefault(); const now = clock(); if (now < locked) return; const at = e?.timeStamp > 0 && Math.abs(e.timeStamp / 1000 - now) < .2 ? e.timeStamp / 1000 : now; if (at < run.start) return; blow(where(at), now, at); };
   function start(slot = null) {
     const why = forge().start(chosen().id, slot);
-    if (why) { say = why; tone = 'bad'; } else { say = '指针进亮区就落锤'; tone = ''; combo = 0; sound('hook'); saved(); }
+    if (why) { say = why; tone = 'bad'; } else { combo = 0; say = '锤子走到烧亮的那段，就落锤'; tone = ''; sound('hook'); saved(); begin(); }
     draw();
   }
   function draw() {
     const f = forge(), h = homes().smithy; if (!f) return dlg.close();
     const w = chosen(); picked = w?.id;
-    bar?.stop(); const keep = canvas; dlg.replaceChildren();
+    const keep = canvas; dlg.replaceChildren();
     const head = node(dlg, 'header'); node(head, 'h2', null, '铁匠铺');
     node(head, 'b', 'funds', f.gold() + ' 金　' + f.bag.def(f.plan.item).name + ' ' + f.bag.count(f.plan.item));
     const shut = node(head, 'button', 'shut', '×'); shut.setAttribute('aria-label', '离开'); shut.onclick = () => dlg.close();
     if (!w) { node(dlg, 'p', null, '身上没有武器'); return; }
     const grades = f.plan.grades, g = grades[w.t], round = f.round, offer = f.offer; dlg.style.setProperty('--grade', g.color);
-    const body = node(dlg, 'div', 'hearth' + (round ? ' forging' : ''));
+    const body = node(dlg, 'div', 'hearth' + (run ? ' forging' : show ? ' won' : ''));
     const stage = node(body, 'div', 'stage');
-    const cap = node(stage, 'div', 'capsule'); node(cap, 'span', null, w.t + '/' + (grades.length - 1) + ' 阶'); node(cap, 'b', null, g.name);
-    if (combo > 1) node(stage, 'div', 'combo', '✦' + combo);
-    canvas = keep || document.createElement('canvas'); canvas.width = W; canvas.height = H; stage.append(canvas);
-    node(stage, 'strong', 'title', (w.t ? g.name + ' · ' : '') + w.d.name);
-    const pips = node(stage, 'div', 'pips'); lights = () => { const r = f.round; pips.replaceChildren(); if (round) for (let i = 0; i < round.need; i++) node(pips, 'i', i < (r ? r.hits : tone === 'up' || tone === 'good' ? round.need : 0) ? 'on' : ''); }; lights();
-    if (round) {
-      const strip = node(stage, 'div', 'strip'); bar = timingBar(strip); bar.at(round.at, round.zone, round.secs);
+    canvas = keep || sheet(W, H); stage.append(canvas); canvas.where = where; // (for the page's own checks)
+    if (!raf) { paint.last = 0; raf = requestAnimationFrame(paint); }
+    const line = () => { const p = node(stage, 'p', 'said'); p.setAttribute('role', 'status'); told = () => { p.textContent = say; p.className = 'said ' + tone; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; }; told(); };
+    canvas.onpointerdown = canvas.onpointermove = null; stage.onpointerdown = null;
+    if (run) {
+      const top = node(stage, 'div', 'work'); node(top, 'b', null, w.d.name);
+      if (run.up != null) { const to = node(top, 'span'); node(to, 'i', null, g.name).style.color = g.color; to.append(' → '); node(to, 'i', null, grades[run.up].name).style.color = grades[run.up].color; } else node(top, 'span', null, '淬词条');
+      const pips = node(top, 'div', 'pips'); lights = () => { const r = f.round, n = r ? r.hits : run?.result?.up ? run.need : run?.done || 0; pips.replaceChildren(); for (let i = 0; i < run.need; i++) node(pips, 'i', i < n ? 'on' : ''); }; lights();
+      line();
       const go = node(stage, 'button', 'hammer', '落锤'); stage.onpointerdown = strike; go.onclick = (e) => { if (e.detail === 0) strike(); }; go.focus({ preventScroll: true });
+      node(stage, 'small', 'odds', run.up == null ? '正中出 3 条，擦边 2 条，偏了 1 条' : w.t >= f.plan.safe ? '偏了会跌一阶' : '偏了退一锤，这一阶不会跌');
+      return;
     }
-    const line = node(stage, 'p', 'said'); line.setAttribute('role', 'status'); told = () => { line.textContent = say; line.className = 'said ' + tone; line.style.animation = 'none'; void line.offsetWidth; line.style.animation = ''; const c = stage.querySelector('.combo'); if (c) c.textContent = combo > 1 ? '✦' + combo : ''; else if (combo > 1) stage.querySelector('.capsule').after(Object.assign(document.createElement('div'), { className: 'combo', textContent: '✦' + combo })); }; told();
-    if (!raf) raf = requestAnimationFrame(paint);
-    if (round) { node(stage, 'small', 'odds', (round.kind === 'word' ? '正中出 3 条，擦边 2 条，偏了 1 条' : '亮区 ' + (round.zone * 100).toFixed(1) + '%　' + (w.t >= f.plan.safe ? '偏了会跌一阶' : '偏了退一锤，这一阶不会跌'))); return; }
+    if (show) {
+      const card = node(stage, 'div', 'prize'); node(card, 'small', null, '锻成'); node(card, 'strong', null, g.name + ' · ' + w.d.name);
+      const gain = node(card, 'div', 'gain'); node(gain, 'span', null, '伤害 ' + pct(grades[show.from].power)); node(gain, 'i', null, '▶'); const up = node(gain, 'b', null, pct(grades[show.from].power));
+      const a = grades[show.from].power, b = g.power, at = show.at; const count = () => { if (!up.isConnected) return; const k = reduced ? 1 : Math.max(0, Math.min(1, (clock() - at - .35) / .5)); up.textContent = pct(a + (b - a) * k); if (k < 1) requestAnimationFrame(count); }; count();
+      if (roomOf(w.t) > roomOf(show.from)) node(card, 'em', null, '多了一格词条');
+      const go = node(card, 'button', 'forge-go', '收下'); go.onclick = () => { show = null; bits = []; draw(); }; go.focus({ preventScroll: true });
+      return;
+    }
+    // dragged, it turns
+    let hold = null; canvas.onpointerdown = (e) => { hold = e.clientX; canvas.setPointerCapture?.(e.pointerId); }; canvas.onpointermove = (e) => { if (hold == null || !e.buttons) return; turnBy += (e.clientX - hold) * .018; hold = e.clientX; };
+    const plate = node(stage, 'div', 'plate'); node(plate, 'strong', 'title', w.d.name); const cap = node(plate, 'span', 'capsule'); node(cap, 'b', null, g.name); node(cap, 'i', null, w.t + '/' + (grades.length - 1) + ' 阶 · 伤害 ' + pct(g.power));
+    line();
     const side = node(body, 'div', 'side');
     if (offer) {
       node(side, 'h3', null, '挑一条词条'); const old = f.plan.words[w.w[offer.slot]];
@@ -152,9 +260,12 @@ export function forgePage({ current, icon, sound, saved = () => {}, reduced = fa
       return;
     }
     const racks = node(side, 'div', 'rack');
-    for (const x of f.weapons()) { const b = node(racks, 'button'); b.innerHTML = icon(x.d); b.style.setProperty('--grade', grades[x.t].color); b.setAttribute('aria-pressed', String(x.id === w.id)); node(b, 'small', null, x.d.name + (x.held ? ' · 手上' : '')); b.onclick = () => { picked = x.id; say = ''; tone = ''; draw(); }; }
+    for (const x of f.weapons()) {
+      const b = node(racks, 'button'); b.style.setProperty('--grade', grades[x.t].color); b.setAttribute('aria-pressed', String(x.id === w.id));
+      if (piece) { const c = sheet(44, 44); piece(c, x.d, x.t, { w: 44, h: 44, tilt: -.7 }); b.append(c); } else b.innerHTML = icon(x.d);
+      node(b, 'small', null, x.d.name); if (x.held) node(b, 'u', null, '手上'); b.onclick = () => { picked = x.id; say = ''; tone = ''; stood = ''; draw(); };
+    }
     const next = f.next(w.id), cost = (c) => f.bag.def(f.plan.item).name + ' ×' + c.n + ' · ' + c.gold + ' 金';
-    const pct = (p) => '+' + Math.round((p - 1) * 100) + '%';
     if (next) button(side, 'forge-go', '锻打 → ' + next.to.name, '伤害 ' + pct(g.power) + ' → ' + pct(next.to.power) + ' · ' + next.need + ' 锤 · ' + cost(next) + (next.risk ? ' · 偏了跌一阶' : ''), () => start(), next.why);
     else node(side, 'p', 'peak', '已经是' + g.name + ' · 伤害 ' + pct(g.power));
     node(side, 'h3', null, '词条');
@@ -165,16 +276,16 @@ export function forgePage({ current, icon, sound, saved = () => {}, reduced = fa
     }
     const shut2 = f.lore().filter((x) => !x.known);
     if (shut2.length) node(side, 'p', 'lore', '盖了工场，能淬出的词条更多：' + [...new Set(shut2.map((x) => x.from))].map((from) => (homes().shopName?.(from) || from) + '（' + shut2.filter((x) => x.from === from).map((x) => x.name).join('、') + '）').join(' '));
-    if (h.next) button(side, 'grow', h.next.name + '　' + h.price(h.next), h.next.about, () => { const why = homes().grow('smith'); if (why) { say = why; tone = 'bad'; } else { say = h.next.name + '好了'; tone = 'good'; sound('chest'); saved(); } draw(); }, h.short(h.next) && h.next.about + ' · ' + h.short(h.next));
+    if (h.next) button(side, 'grow', h.next.name + '　' + h.price(h.next), h.next.about, () => { const why = homes().grow('smith'); if (why) { say = why; tone = 'bad'; } else { say = h.next?.name ? '扩建好了' : '铺子扩到头了'; tone = 'good'; sound('chest'); saved(); } draw(); }, h.short(h.next) && h.next.about + ' · ' + h.short(h.next));
   }
-  dlg.addEventListener('keydown', (e) => { if (!forge()?.round || !['Space', 'KeyF', 'Enter', 'KeyJ'].includes(e.code)) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) strike(); });
-  dlg.addEventListener('close', () => { forge()?.leave(); bar?.stop(); saved(); });
+  dlg.addEventListener('keydown', (e) => { if (!run || !['Space', 'KeyF', 'Enter', 'KeyJ'].includes(e.code)) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) strike(e); });
+  dlg.addEventListener('close', () => { forge()?.leave(); run = null; show = null; saved(); });
   return {
     get visible() { return dlg.open; },
     open() {
       if (!forge() || document.querySelector('dialog[open]')) return;
       if (document.pointerLockElement) document.exitPointerLock();
-      say = ''; tone = ''; combo = 0; bits = []; dlg.showModal(); draw(); dlg.scrollTop = 0;
+      say = ''; tone = ''; combo = 0; bits = []; pops = []; run = show = null; stood = ''; pictures.clear(); dlg.showModal(); draw(); dlg.scrollTop = 0;
     },
   };
 }

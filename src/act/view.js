@@ -16,6 +16,7 @@ import { drawingPass } from './drawing.js';
 import { lightPass } from './light.js';
 import { pixelActors, pixelWeapon } from './pixel-art.js';
 import { baked, hug } from './crown.js';
+import { createWeaponStage } from './weapon-stage.js';
 import { modelPreview } from './model-preview.js';
 import { published } from './release.js';
 import { DEG } from './level.js';
@@ -653,7 +654,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null, states: bodies.man.states }); scene.add(hero.root);
   // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
   const dress = combat && worn ? dressFigure(hero.rig) : null;
-  let portrait = null, preview = null;
+  let portrait = null, preview = null, weaponStage = null;
   const fortIcons = new WeakMap();
   // A thumbnail uses the same shader for all towers. Releasing the last
   // material after every card would drop and immediately relink its program.
@@ -1120,6 +1121,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (actor) dyeCoat(actor);
       preview(canvas, actor, { ...pose, drawing: land?.kit?.drawing });
     },
+    /** One piece of gear by itself, in small pixels (weapon-stage.js): look from looks.js, tier its grade. */
+    piece: (out, look, how) => { weaponStage ??= createWeaponStage(renderer); return weaponStage(out, look, land?.kit, how); },
     fit: dress ? (out, looks, back, weapon) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
       out.refit = () => portrait(out, looks, land?.kit, person.parts, back, weapon);

@@ -73,6 +73,8 @@ export function createForge({ plan, world, kept, known = () => false, shop = () 
     get round() { return round; },
     get offer() { return offer; },
     gold: () => state.wallet.gold,
+    /** The grade a weapon has now, or 0. */
+    tier: (id) => forgedRow(plan, kept[id]).t,
     /** Every weapon the hero has, the one in hand first. */
     weapons() {
       const ids = [equip.slots.weapon, ...bag.slots.map((s) => s.item)].filter((id, i, all) => id && all.indexOf(id) === i && bag.def(id).slot === 'weapon');
