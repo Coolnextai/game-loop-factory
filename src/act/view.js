@@ -21,6 +21,7 @@ import { modelPreview } from './model-preview.js';
 import { published } from './release.js';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
+import { comingBlows } from './incoming.js';
 import { createHealthBar, separateBars, barOccluded } from './healthbar.js';
 import { actorWardrobe } from './finery.js';
 import { arrowView } from './arrow-view.js';
@@ -424,7 +425,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   let lampT = 0;
   const watchLight = watch && watchLighting(scene, ambient, sun, glow);
   let shower = null;
-  const markMeshes = [], dangerSigns=[];
+  const markMeshes = [], dangerSigns=[], blows = comingBlows(scene), coming = new Map();
   let pickSpan=null;
   let footprint, perimeter;
   let pickRing = null, pickReach=null; // where a thing would go, from above (setPick)
@@ -1353,10 +1354,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       hero.root.visible = !!soldier || !cam.tooClose;
       if (combat) {
         // colour cues: hurt red, stunned yellow, winding up orange
+        const inbound = fromAbove ? [] : combat.incoming?.() || []; coming.clear(); for (const b of inbound) coming.set(b.id, b.now);
         const cue = (f, hitT) => {
           const a = f.act;
           if (hitT > 0) return ['#ff2a1a', hitT / 0.18 * 0.9];
           if (a?.kind === 'parried' || a?.kind === 'stagger') return ['#ffd21a', 0.35 + 0.2 * Math.sin(combat.time * 18)];
+          if (coming.get(f.id)) return ['#fff2c0', 0.75]; // now: meet it, or roll through it (combat.js incoming)
           if (f.grit > 0) return ['#a63cff', 0.4 + 0.25 * Math.sin(combat.time * 14)]; // light blows no longer stop it (chains.js TURN.grit)
           if (f.side === 'foe' && a?.kind === 'swing' && a.t < a.spec.windup) return ['#ff7a00', 0.15 + 0.6 * (a.t / a.spec.windup)];
           if (f.side === 'foe' && a?.kind === 'shoot' && !a.fired) return ['#ff7a00', 0.1 + 0.5 * (a.t / a.spec.windup)];
@@ -1415,6 +1418,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
         }
         paintArrows(combat.arrows,fromAbove);
+        blows.paint(inbound, feet);
         stones.paint(combat.marks || [], dt, performanceCues?.reduced);
         // where the captain's lightning will fall: a ring on the ground that fills as it comes (a roll gets out)
         const marks = combat.marks || [];

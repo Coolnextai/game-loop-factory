@@ -294,7 +294,7 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
     chains() {
       if (!rules) return null;
       const now = combat.hero.wpn, turns = turning(level, now);
-      return { points: chainPoints(rules, lv, lit()), weapon: now?.name, turns, list: CHAIN_IDS.filter((id) => rules.ids.includes(id) || combat.chains.has(id)).map((id) => ({ id, ...CHAINS[id], how: howOf(id, turns), own: nameOf(now, id), lit: combat.chains.has(id) })), ladder: ladderOf(now, combat.chains), openers: openersOf(now, combat.chains) };
+      return { all: !rules.ids.length, points: chainPoints(rules, lv, lit()), weapon: now?.name, turns, list: CHAIN_IDS.filter((id) => rules.ids.includes(id) || combat.chains.has(id)).map((id) => ({ id, ...CHAINS[id], how: howOf(id, turns), own: nameOf(now, id), lit: combat.chains.has(id) })), ladder: ladderOf(now, combat.chains), openers: openersOf(now, combat.chains) };
     },
     light(id) {
       const why = lightChain(rules, lv, world.state.stats, id);

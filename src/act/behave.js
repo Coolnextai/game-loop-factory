@@ -403,7 +403,8 @@ export function createBehave(kit) {
       const reach = atk.reach + T.ch.T.radius;
       if (f.retreat > 0) return go(away, { face: yawH, speedCap: def.speed * 0.8 });
       const swinging = foes.filter((g) => g.act?.kind === 'swing' && kit.swingPhase(g.act).phase !== 'recover').length;
-      if (f.cool <= 0 && heroUp && dist <= reach * 0.95 && (swinging < 2 || f.grit > 0) && Math.abs(angleTo(ch.yaw, yawH)) < 50 * DEG) {
+      const most = kit.atOnce?.(f) ?? 2;
+      if (f.cool <= 0 && heroUp && dist <= reach * 0.95 && (swinging < most || f.grit > 0) && Math.abs(angleTo(ch.yaw, yawH)) < 50 * DEG) {
         kit.startSwing(f, kit.slow(atk), 0, yawH, T);
         f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]);
         return kit.actIntent(f);
@@ -411,7 +412,7 @@ export function createBehave(kit) {
       // a leap (def.pounce: an attack with from, to: the metres it is thrown over): it closes the gap in one
       // bound, along the line it faced when it left the ground, so a step aside lets it by
       const leap = def.pounce;
-      if (leap && f.cool <= 0 && heroUp && dist > leap.from && dist < leap.to && swinging < 2 && Math.abs(angleTo(ch.yaw, yawH)) < 40 * DEG && kit.canSee(f, T)) {
+      if (leap && f.cool <= 0 && heroUp && dist > leap.from && dist < leap.to && swinging < most && Math.abs(angleTo(ch.yaw, yawH)) < 40 * DEG && kit.canSee(f, T)) {
         kit.startSwing(f, kit.slow(leap), 0, yawH, T);
         f.act.leap = true;
         f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]) + 0.5;
@@ -450,7 +451,7 @@ export function createBehave(kit) {
         return go(side, { face: yawH, speedCap: def.speed * 0.6 });
       }
       const ring = reach + 1.2;
-      if (dist > ring + 0.5 || (f.cool <= 0 && swinging < 2)) return chase(dist < reach + 1.5 ? { face: yawH } : {});
+      if (dist > ring + 0.5 || (f.cool <= 0 && swinging < most)) return chase(dist < reach + 1.5 ? { face: yawH } : {});
       // waiting its turn: circle at the edge of reach, facing the hero
       const inOut = dist < ring - 0.5 ? away : [0, 0];
       return go([side[0] * 0.7 + inOut[0] / (dist || 1), side[1] * 0.7 + inOut[1] / (dist || 1)], { face: yawH, speedCap: def.speed * 0.55 });

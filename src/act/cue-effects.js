@@ -172,6 +172,8 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
         const width = Math.min(1, (reduced ? 0.11 : 0.28 + 0.32 * b.speed) * wide) * w;
         alpha = k * k * w * (0.22 + 0.62 * b.speed) * (reduced ? 0.54 : 1);
         band(edge(a, width * 0.85), a.tip, b.tip, edge(b, width), sheen, 0);
+        // a turn's fire goes on past the steel, as far as it now strikes (chains.js TURN.wide)
+        if (q.far && !reduced) band(a.tip, edge(a, -0.22 * q.far * w), edge(b, -0.22 * q.far * w), b.tip, flames[heat], 0);
         if (heat && !reduced && i % 2 === 0) star(edge(a, width * .5), (.05 + .02 * heat) * k * w, flames[heat - 1], i + t * 3);
         if (motif && !reduced) {
           // Ribbon edges stay on measured samples, even for a stepped slash.

@@ -826,6 +826,7 @@ function jumpNumbers(dt, events, more) {
   for (const p of tally.look(things, dt, marks)) numberLayer.pop(p);
   for (const e of events) if (e.type === 'chain' || e.type === 'turn') numberLayer.pop({ word: e.name, at: [ch.feet[0], ch.feet[1] + ch.T.height + .55, ch.feet[2]] });
   for (const e of events) if (e.type === 'parry' && e.clash) numberLayer.pop({ word: '顶开！', at: [e.at[0], e.at[1] + 1.5, e.at[2]] });
+  for (const e of events) if (e.type === 'slip') numberLayer.pop({ word: '闪过！', at: [e.at[0], e.at[1] + ch.T.height + .55, e.at[2]] });
   for (const e of more) if (e.type === 'broken') { const p = tally.gone(e.id); if (p) numberLayer.pop(p); }
   numberLayer.step(dt);
 }
@@ -1357,6 +1358,7 @@ function frame(now) {
     else if (e.type === 'block' || e.type === 'parry') audio.sfx('block');
     else if (e.type === 'beat') audio.sfx('beat');
     else if (e.type === 'turn' && e.embers) audio.sfx('blaze', { n: e.embers });
+    else if (e.type === 'slip') audio.sfx('blaze', { n: 1 });
     else if (e.type === 'swing' && e.by === 'hero') audio.sfx('swing');
     else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : e.orb ? 'cast' : 'swing');
     else if (e.type === 'dry' && e.spent) hud.notify('体力不够 · 缓一缓再放','toast');

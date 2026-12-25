@@ -42,14 +42,15 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
     const a = cb.hero.act, fight = ch.anim.fight;
     if (a?.kind === 'swing' && a !== swing && fight?.phase === 'active' && !a.spec.shot) {
       swing = a;
-      emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? cb.hero.embers ?? 0 });
+      emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? cb.hero.embers ?? 0, far: a.spec.embers || 0 });
     }
-    if (a?.second && a !== twice) { twice = a; emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? 0 }); } // it cuts twice: a trail each
+    if (a?.second && a !== twice) { twice = a; emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? 0, far: a.spec.embers || 0 }); } // it cuts twice: a trail each
     for (const e of cb.events) {
       if (e.type === 'hit' && e.by === 'hero' && e.dmg > 0 && e.at)
         emit('impact', 'hero', above(e.at, 0.86), { target: e.to });
       // a turn (chains.js TURN) burns where it lands, the more embers the more; a blow it met rings
       if (e.type === 'hit' && e.by === 'hero' && a?.spec?.embers && e.at) emit('burn', 'hero', above(e.at, 0.95), { heat: a.spec.embers });
+      if (e.type === 'slip') emit('clash', 'hero', above(e.at, 0.9), { heat: 3 });
       if (e.type === 'parry' && e.clash) emit('clash', 'hero', above(e.at, 1.15), { heat: 2 });
     }
     for (const e of things?.events || []) if (e.type === 'chip') emit('impact', 'hero', above(e.at, .75), { target: e.id });

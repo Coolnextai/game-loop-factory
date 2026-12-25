@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { COMBAT, WEAPON } from '../src/act/combat.js';
-import { TURN } from '../src/act/chains.js';
+import { TURN, turnOf } from '../src/act/chains.js';
 
 await R.init();
 const KINDS = {
@@ -132,14 +132,15 @@ test('自己的动作不打断：滚一下、转个方向，第几下和火都�
 
 test('训练场开着这套；陪练和大块头倒了会爬起来，不碰别的分项', () => {
   const yard = JSON.parse(fs.readFileSync(new URL('../src/act/levels/yard.json', import.meta.url), 'utf8'));
-  for (const [view, id] of [['clash', 'spar'], ['break', 'hulk']]) {
+  for (const [view, id] of [['clash', 'spar'], ['break', 'hulk'], ['crowd', 'gang1']]) {
     const sc = makeScene(R, yard, { combat: true, view }); const f = sc.cb.foes.find((x) => x.id === id);
+    if (view === 'crowd') { run(sc, 2); assert.ok(!f.aware, '先看得完提示'); run(sc, .6, () => ({ move: [0, 1] })); }
     run(sc, 3); assert.ok(f.aware, '走近就来'); sc.cb.strike(id, { dmg: 999 }, sc.ch.feet, 'hero'); run(sc, .2); assert.equal(f.act?.kind, 'down');
-    run(sc, COMBAT.dummyUp + .5); assert.ok(!f.gone && f.hp > 0);
+    run(sc, (+f.def.rises > 1 ? f.def.rises : COMBAT.dummyUp) + .5); assert.ok(!f.gone && f.hp > 0);
     sc.cb.nav.dispose(); sc.phys.world.free();
   }
-  for (const { view } of yard.practice.lessons.filter((l) => !['clash', 'break'].includes(l.view))) {
-    const sc = makeScene(R, yard, { combat: true, view }); run(sc, 1); assert.ok(!sc.cb.foes.some((f) => ['spar', 'hulk'].includes(f.id) && f.aware), view);
+  for (const { view } of yard.practice.lessons.filter((l) => !['clash', 'break', 'crowd'].includes(l.view))) {
+    const sc = makeScene(R, yard, { combat: true, view }); run(sc, 1); assert.ok(!sc.cb.foes.some((f) => /^(spar|hulk|gang)/.test(f.id) && f.aware), view);
     sc.cb.nav.dispose(); sc.phys.world.free();
   }
 });
@@ -229,4 +230,66 @@ test('架势：停手三秒才开始慢慢回，不会一下回满；没开这�
     f.poise = 0.01; f.poiseT = 0; play(sc, () => ({}), TURN.footing.wait + TURN.footing.over / 2);
     if (turns) assert.ok(Math.abs(f.poise / f.poiseMax - .5) < .05); play(sc, () => ({}), 3); assert.equal(f.poise, f.poiseMax);
   }
+});
+
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Rolls when a blow is `before` s off, then plays `then`. */
+const rolls = (f, before, then) => { let done = 0; return (sc, t) => {
+  const b = f.act; if (!done && b?.kind === 'swing' && b.spec.windup - b.t < before) { done = t; }
+  return !done ? {} : t < done + .05 ? { roll: true, move: [1, .2] } : then(sc, t - done);
+}; };
+
+test('闪刀：刀快到时翻滚躲过，火满三格、对方定住一下，马上按右键就是满火变招；没有刀来时翻滚什么也没有', () => {
+  const sc = fight([foe('soldier')]), f = sc.cb.foes[0]; f.hp = f.hpMax = 99;
+  let stood = 0;
+  const got = play(sc, rolls(f, .16, (s, t) => ({ guard: t > .3 && t < .36, camYaw: 0, view: 'shoulder' })), 3, () => { if (f.freeze > .2) stood++; });
+  const slip = got.ev.find((e) => e.type === 'slip'); assert.ok(slip, '躲过了'); assert.ok(stood > 3);
+  const turn = got.ev.find((e) => e.type === 'turn'); assert.equal(turn?.embers, TURN.most); assert.ok(turn.t - slip.t < .6);
+  assert.ok(got.ev.some((e) => e.type === 'hit' && e.by === 'hero' && e.heavy), '不推方向也打得到刚才砍他的人');
+  const idle = fight([foe('post')]); const none = play(idle, (s, t) => ({ roll: t < .05, guard: t > .5 && t < .55 }), 1.5);
+  assert.ok(!none.ev.some((e) => ['slip', 'turn'].includes(e.type))); assert.equal(idle.cb.hero.embers, 0);
+  const off = fight([foe('soldier')], { turns: false }), g = off.cb.foes[0];
+  assert.ok(!play(off, rolls(g, .16, () => ({})), 2).ev.some((e) => e.type === 'slip'), '没开这套的关卡没有');
+});
+
+test('顶开一刀火就满；火越旺，变招扫得越远越宽', () => {
+  const sc = fight([foe('soldier', 2.6)]), f = sc.cb.foes[0], H = sc.cb.hero; f.hp = f.hpMax = 99; let on = -1, tapped = false, after = 0;
+  const got = play(sc, (s, t) => {
+    const b = f.act; if (t < .5) f.cool = .1;
+    if (b?.kind === 'swing' && !tapped && b.t > b.spec.windup - .3) { tapped = true; return { attack: true }; }
+    if (tapped && on < 0 && b?.kind === 'swing' && b.t > b.spec.windup - .1) on = t;
+    return { guard: on >= 0 && t < on + .05 };
+  }, 2.4, () => { if (sc.cb.events.some((e) => e.type === 'parry' && e.clash)) after = H.embers; });
+  assert.ok(got.ev.some((e) => e.type === 'parry' && e.clash)); assert.equal(after, TURN.most);
+  const all = new Set(['sweep', 'lift', 'finish']);
+  const cold = turnOf(WEAPON, 1, all, 0), hot = turnOf(WEAPON, 1, all, 3);
+  assert.equal(cold.reach, WEAPON.moves.h1.reach); assert.ok(hot.reach > cold.reach * 1.25 && hot.arc > cold.arc + 60); assert.equal(turnOf(WEAPON, 2, all, 3).arc, 360);
+});
+
+test('处决时不会挨打；挨了一下能翻滚脱身，不会被一直打住', () => {
+  const sc = fight([foe('soldier', 1.6, 0, 'd'), foe('soldier', 1.2, 1.2, 'e')]), [d, e] = sc.cb.foes; for (const f of [d, e]) f.hp = f.hpMax = 99;
+  d.act = { kind: 'stagger', t: 0, dur: 1.5 }; e.act = { kind: 'swing', spec: e.def.attacks[0], step: 0, t: .55, yaw: Math.atan2(-1.2, -1.2), target: sc.cb.hero, hit: new Set(), heavy: false };
+  const got = play(sc, (s, t) => ({ attack: t < .05 }), .6);
+  assert.ok(got.ids.includes('open')); assert.ok(!got.ev.some((x) => x.type === 'hit' && x.to === 'hero'));
+  for (const turns of [true, false]) {
+    const s2 = fight([foe('post', 6)], { turns }), H = s2.cb.hero; H.act = { kind: 'hurt', t: 0, dur: COMBAT.hurtTime, knock: [0, 0] };
+    play(s2, (s, t) => ({ roll: t < .05 }), .2); assert.equal(H.act?.kind, turns ? 'roll' : 'hurt');
+  }
+});
+
+test('打一群：背后的人等别人砍完才砍；要砍到主角的每一刀都报出来，快到时说现在', () => {
+  const ring = (turns) => {
+    const sc = fight([0, 1, 2, 3, 4, 5].map((i) => foe('soldier', Math.cos(i * Math.PI / 3) * 1.8, Math.sin(i * Math.PI / 3) * 1.8, 'r' + i)), { turns }), H = sc.cb.hero; H.hp = H.hpMax = 999;
+    let both = 0, told = 0, now = 0, wrong = 0;
+    play(sc, () => ({ camYaw: 0 }), 10, () => {
+      const up = sc.cb.foes.filter((f) => f.act?.kind === 'swing' && f.act.t <= f.act.spec.windup), back = up.filter((f) => Math.abs(wrap(Math.atan2(f.ch.feet[0] - H.ch.feet[0], f.ch.feet[2] - H.ch.feet[2]))) > 2);
+      if (back.length > 1) both++;
+      const inc = sc.cb.incoming(); if (inc.length) told++; if (inc.some((b) => b.now)) now++;
+      if (inc.some((b) => !up.find((f) => f.id === b.id) && b.till > .02)) wrong++;
+    });
+    sc.cb.nav?.dispose?.(); return { both, told, now, wrong };
+  };
+  const on = ring(true), off = ring(false);
+  assert.equal(on.both, 0, '背后同时只有一个'); assert.ok(on.told > 60 && on.now > 20 && on.now < on.told); assert.equal(on.wrong, 0);
+  assert.ok(off.both > 0); assert.equal(off.told, 0);
 });

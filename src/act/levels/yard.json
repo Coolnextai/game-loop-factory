@@ -17,6 +17,7 @@
       {"view":"chains","name":"左攻右变","hint":"左键连砍，砍到一半按右键马上变招：第一下重劈，第二下回旋，第三下上挑，第四下裂地。砍中一下刀上多一格火，变招把火全烧掉，三格火最疼。推哪边就砍哪边，中间翻滚、跳都不断。手机上右键就是格挡键。"},
       {"view":"clash","name":"顶刀","hint":"陪练连着被左键打断三下，就发紫光硬扛着砍过来，左键拦不住。这时按右键变招能打断他；等他的刀快落下再按（手机按格挡），能把刀顶开，伤害翻倍。也可以翻滚躲开。"},
       {"view":"break","name":"破绽与处决","hint":"血条下面的细条是架势，挨打就掉，变橙就快破了。左键只能磨，变招才能打破。他一踉跄马上点左键处决。停手三秒后架势才慢慢回来。大块头挨左键不会停手。"},
+      {"view":"crowd","name":"一打多","hint":"走近就有五个人围上来。脚下黄条指着要砍你的人，变红就是刀快到了：按右键（手机按格挡）顶开，或者翻滚躲过，火会一下满三格。躲过后马上按右键就是满火变招，火越旺扫得越宽。"},
       {"view":"homes","name":"三位住客","hint":"走近各家按互动。药婆抽一碗汤，管到下一天。驯兽师洗词条、教新招，先收服一只伙伴。赌货郎赌守家时标塔最低掉到多少，线拖得越高赔得越多。"}
     ],
     "demo":[
@@ -78,6 +79,8 @@
       "attacks":[{"dmg":1,"knock":2,"poise":1,"windup":0.75,"active":0.12,"recover":0.7,"lunge":2.4,"reach":2.1,"arc":110,"swing":"r2l","anim":"Sword_Regular_A"}]},
     "hulk":{"name":"大块头","base":"brute","hp":70,"poise":12,"steadfast":true,"speed":1.9,"notice":6,"leash":7,"rises":true,"cooldown":[1.1,1.7],"look":{"color":"#a8604f"},
       "attacks":[{"dmg":1,"knock":3,"poise":2,"windup":0.95,"active":0.14,"recover":0.8,"lunge":2.2,"reach":2.6,"arc":120,"swing":"down","anim":"Sword_Attack"}]},
+    "gang":{"name":"围攻的人","base":"skirmisher","hp":14,"poise":4,"speed":3.2,"notice":6,"leash":7,"retreat":0,"rises":7,"cooldown":[0.8,1.4],"look":{"color":"#8d6f9c"},
+      "attacks":[{"dmg":1,"knock":2,"poise":1,"windup":0.62,"active":0.12,"recover":0.6,"lunge":2,"reach":2.1,"arc":110,"swing":"r2l","anim":"Sword_Regular_A"}]},
     "flag":{"name":"旗手","rank":"captain","base":"skirmisher","hp":17,"speed":3.3,"notice":3,"gnaw":2,"worth":5,"look":{"color":"#d54531"}},
     "shield":{"name":"盾卫","rank":"shield","base":"skirmisher","hp":16,"speed":3.1,"shield":true,"brace":18,"gnaw":2,"worth":5,"look":{"color":"#485e77"}},
     "rider":{"name":"突骑","rank":"rider","base":"skirmisher","hp":14,"speed":4.8,"gnaw":2,"worth":5,"look":{"color":"#d67230"}},
@@ -177,7 +180,13 @@
     {"kind":"label","text":"陪练","at":[-22,3.8,8.4]},
     {"kind":"foe","id":"spar","type":"spar","at":[-22,0,9.6],"yaw":0,"ground":true},
     {"kind":"label","text":"大块头","at":[-12,3.4,25]},
-    {"kind":"foe","id":"hulk","type":"hulk","at":[-12,0,23.4],"yaw":180,"ground":true}
+    {"kind":"foe","id":"hulk","type":"hulk","at":[-12,0,23.4],"yaw":180,"ground":true},
+    {"kind":"label","text":"一打多","at":[16,3.4,24.5]},
+    {"kind":"foe","id":"gang1","type":"gang","at":[16,0,21.4],"yaw":180,"ground":true},
+    {"kind":"foe","id":"gang2","type":"gang","at":[13.9,0,20.6],"yaw":180,"ground":true},
+    {"kind":"foe","id":"gang3","type":"gang","at":[18.1,0,20.6],"yaw":180,"ground":true},
+    {"kind":"foe","id":"gang4","type":"gang","at":[14.8,0,23],"yaw":180,"ground":true},
+    {"kind":"foe","id":"gang5","type":"gang","at":[17.2,0,23],"yaw":180,"ground":true}
   ],
   "views":{
     "start":{"name":"收服伙伴","at":[0,0,2.3],"yaw":0},
@@ -192,6 +201,7 @@
     "chains":{"name":"连招","at":[19,0,-9.4],"yaw":0},
     "clash":{"name":"顶刀","at":[-22,0,14.4],"yaw":180},
     "break":{"name":"破绽与处决","at":[-12,0,18.4],"yaw":0},
+    "crowd":{"name":"一打多","at":[16,0,14.2],"yaw":0},
     "homes":{"name":"住客的手艺","at":[-16.2,0,-7.6],"yaw":180}
   }
 }

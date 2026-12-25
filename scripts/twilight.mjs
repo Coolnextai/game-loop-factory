@@ -433,10 +433,10 @@ export function watchWithTown(s) {
       {at:3,name:'长途奔袭',about:'体力上限 +15',fight:{staminaMax:'+15'}},
       {at:5,name:'久战',about:'生命上限 +10',fight:{hpMax:'+10'}}
     ]});
-  // The blade is fought with two buttons (src/act/chains.js TURN). The execution is what breaking a footing is for, so it is
-  // known from the start; the rest of the map is lit, one point a level.
-  s.turns=true;s.chains=['execute'];
-  s.grow.chains={start:1,each:1,ids:['roll','riposte','sweep','lift','finish']};
+  // The blade is fought with two buttons (src/act/chains.js TURN), and all of it is known from the start: a level makes the
+  // hero harder to bring down, playing well comes from the hand. The bag still shows the map.
+  s.turns=true;s.chains=true;
+  s.grow.chains={start:0,each:1,ids:[]};
   s.line.guard.upkeep={item:'amber',tiers:[
     {name:'石砌火台',gold:14,n:2,hp:12,repair:12},
     {name:'守望烽台',gold:24,n:4,hp:16,repair:20,fort:10}

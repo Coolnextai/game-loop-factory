@@ -790,6 +790,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     emit('swing', { by: f.id, step, heavy: f.act.heavy });
   }
 
+  /** The blade as hot as it gets (chains.js TURN). */
+  const heat = () => { H.embers = TURN.most; H.emberT = 0; };
+
   function knockOf(a, b, blow) {
     const dx = b.ch.feet[0] - a[0]; const dz = b.ch.feet[2] - a[2]; const l = hyp(dx, dz) || 1;
     const k = (b.def.rooted || b.def.fixed || b.def.steadfast ? 0 : blow.knock);
@@ -807,11 +810,23 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (def===H ? cb.testing?.hero : def.side==='ally' && cb.testing?.party) return 'dodge';
     const da = def.act;
     def.hitFrom = yawTo(def.ch.feet, from);
-    if (da?.kind === 'roll' && da.t >= C.rollIFrom && da.t <= C.rollITo) { emit('dodge', { by: att.id, to: def.id }); return 'dodge'; }
+    if (da?.kind === 'roll' && da.t >= C.rollIFrom && da.t <= C.rollITo) {
+      emit('dodge', { by: att.id, to: def.id });
+      // rolled through as it came (chains.js TURN.slip): the blade is hot, whoever struck stands a moment, the turn is ready
+      if (def === H && !da.slipped && turning(level, H.wpn)) {
+        da.slipped = true; heat(); H.slipT = TURN.slip.lasts; H.slipOn = att.ch ? att : null;
+        H.string.n = Math.max(1, H.string.n); H.string.t = H.string.age = 0;
+        if (!arrow && !att.def?.boss) att.freeze = Math.max(att.freeze || 0, TURN.slip.stop);
+        emit('slip', { by: H.id, to: att.id, at: [...H.ch.feet] });
+      }
+      return 'dodge';
+    }
+    if (def === H && level.turns && da?.kind === 'swing' && da.spec.id === 'open') return 'dodge'; // an execution is seen through
     // a turn (chains.js TURN) meets the blow: it is knocked aside, and the turn goes on into whoever struck it
     if (!arrow && da?.spec?.clash && da.t <= da.spec.clash && att.act && att.act.kind === 'swing' && Math.abs(angleTo(da.yaw, yawTo(def.ch.feet, from))) <= (C.guardArc / 2) * DEG) {
       att.act = { kind: 'parried', t: 0, dur: C.parriedTime };
       att.freeze = def.freeze = C.parryHitstop;
+      if (def === H) heat();
       emit('parry', { by: def.id, to: att.id, clash: true, at: [...att.ch.feet] });
       return 'parry';
     }
@@ -977,7 +992,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       case 'down':
         if(f.awaitRescue){a.t=Math.min(a.t,C.foeVanish);break;}
         if (f.side === 'hero') { if (a.t >= C.respawn) respawnAll(); } else if (f.def.rooted || f.def.still || f.def.rises) {
-          if (a.t >= C.dummyUp) { f.act = null; f.hp = f.hpMax; f.poise = f.poiseMax; }
+          if (a.t >= (+f.def.rises > 1 ? f.def.rises : C.dummyUp)) { f.act = null; f.hp = f.hpMax; f.poise = f.poiseMax; }
         } else if (a.t >= C.foeVanish) {
           f.gone = true; f.goneT = 0; f.ch.collider.setEnabled(false); f.act = null; f.aware = false;
           // a guard's body stays where it fell: another guard that comes upon it knows someone is about (SQ.8)
@@ -1196,6 +1211,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       else if (!string.n && !a) string.off = 0;
       if (string.off && stickYaw != null) leaning = softTarget(stickYaw, inAir, C.stickArc);
     }
+    // just rolled through a blow, with the stick let go: at whoever struck it
+    H.slipT = Math.max(0, (H.slipT || 0) - (a?.kind === 'roll' ? 0 : dt));
+    if (H.slipT > 0 && stickYaw == null && H.slipOn && alive(H.slipOn) && lockYaw == null && flatDist(H, H.slipOn) < TURN.slip.near && facing != null && cameraMelee) string.off = angleTo(facing, yawTo(ch.feet, H.slipOn.ch.feet));
+    H.viewYaw = facing ?? input.camYaw ?? ch.yaw;
     const wantYaw = lockYaw ?? (leaning ? yawTo(ch.feet, leaning.ch.feet) : facing != null ? facing + (H.wpn.moves && cameraMelee ? string.off : 0) : null) ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw);
     if (cameraMelee && a?.kind === 'swing' && !a.spec.shot && !a.spec.air && swingPhase(a).phase === 'windup') {
       // The body turns as the blow is drawn back, and is round before it is struck.
@@ -1223,7 +1242,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     H.sentT = a?.kind === 'swing' && a.heavy ? C.linkFor : Math.max(0, (H.sentT || 0) - dt);
     // The guard button in the string is the turn; it waits in the buffer as a blow does. Out of the string it is the guard.
     if (!twoHands || (H.emberT += dt) > TURN.cool) H.embers = 0;
-    H.turnT = a?.kind === 'swing' && !a.heavy || a?.kind === 'parried' ? TURN.wait : a || H.guard ? 0 : Math.max(0, (H.turnT || 0) - dt);
+    H.turnT = a?.kind === 'swing' && !a.heavy || a?.kind === 'parried' ? TURN.wait : H.slipT > 0 && (!a || a.kind === 'roll') ? H.slipT : a || H.guard ? 0 : Math.max(0, (H.turnT || 0) - dt);
     if ((input.guardPressed || input.guard && !H.guardWas) && twoHands && string.n && H.turnT > 0) H.buf.turn = C.buffer;
     H.guardWas = !!input.guard;
     // The moves (chains.js): the next one is picked by the string's count and by what the hero is doing.
@@ -1289,7 +1308,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       && (free || a.kind === 'parried' || a.kind === 'block' || linked || a.kind === 'swing' && !a.heavy && swingPhase(a).phase === 'windup' && threatened());
     const turn = () => {
       const embers = H.embers, move = turnOf(W, string.n, cb.chains, embers);
-      H.buf.turn = H.embers = 0; H.emberT = 0;
+      H.buf.turn = H.embers = H.slipT = 0; H.emberT = 0;
       strike({ move });
       emit('turn', { by: H.id, id: move.id, name: move.name, embers });
     };
@@ -1347,7 +1366,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     };
     const press = pressed();
     if (H.freeze <= 0 && a?.kind !== 'down') {
-      if (H.buf.roll > 0 && onGround && H.stamina > 0 && (free || recover || a.kind === 'charge' || a.kind === 'aim' || a.kind === 'block')) {
+      if (H.buf.roll > 0 && onGround && H.stamina > 0 && (free || recover || a.kind === 'charge' || a.kind === 'aim' || a.kind === 'block' || level.turns && a.kind === 'hurt' && a.t >= TURN.shake)) {
         H.buf.roll = H.buf.attack = 0; H.guard = false; spend(H, C.rollCost);
         // the roll goes where the stick points (with no stick: straight ahead), carrying the speed that way
         const yaw = mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw;
@@ -1739,6 +1758,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   // what anything that walks does (behave.js): its states, as data; the fight tells it what it can do
   const navHub = navs(phys);
   const behave = createBehave({
+    atOnce: (f) => (level.turns && H.viewYaw != null && Math.abs(angleTo(H.viewYaw, yawTo(H.ch.feet, f.ch.feet))) > TURN.behind * DEG ? 1 : 2), // how many may strike at a time, this one with them
     H, foes, emit, alive, canSee, flatDist, startSwing, slow, actIntent, swingPhase, rage, go: goDir, nav: navHub,
     mind: (f, dt, go, homeD, goTo) => mindThink(f, dt, go, homeD, goTo),
     showStates: false, now: () => time, // (the stage reads doingOf instead: cb.minds)
@@ -2156,6 +2176,15 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     anim.mind = f.mind; anim.asleep = !!f.asleep; anim.barkT = f.barkT ?? 9;
   }
   cb.syncPoses = () => fighters.forEach(syncPose);
+
+  /**
+   * The blows that are coming at the hero (chains.js TURN): [{ id, yaw: where from, till: s before it lands, u: 0..1 of the way,
+   * now: a turn begun now would meet it, a roll go through it }]. Only in a level fought that way.
+   */
+  cb.incoming = () => (!level.turns || !alive(H) ? [] : foes.filter((f) => {
+    const b = f.act; if (b?.kind !== 'swing' || b.spec.shot || !alive(f) || f.dormant || f.gone || b.hit.has(H.id) || b.t > b.spec.windup + b.spec.active) return false;
+    return flatDist(f, H) - H.ch.T.radius < (b.spec.reach ?? WEAPON.reach) + (b.spec.lunge || 0) * 0.3 && Math.abs(angleTo(b.yaw, yawTo(f.ch.feet, H.ch.feet))) < 75 * DEG;
+  }).map((f) => { const b = f.act, till = b.spec.windup - b.t; return { id: f.id, yaw: yawTo(H.ch.feet, f.ch.feet), till, u: clamp(b.t / b.spec.windup, 0, 1), now: till < TURN.clash }; }));
 
   function fightAnim(f) {
     const a = f.act;

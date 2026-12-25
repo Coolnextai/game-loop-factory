@@ -37,20 +37,29 @@ export const howOf = (id, turns = false) => { const c = CHAINS[id]; return turns
 //         comes back slowly (footing), not all at once.
 //   硬扛  stopped by light blows so many times in a row, a foe sets its teeth: light blows go on hurting but no longer stop it,
 //         and it strikes back once. A turn stops it, meeting the blow turns it aside.
+// Against many it is the same two buttons, and what they come to is timing and place (no move more to learn):
+//   闪刀  a roll through a blow just as it lands heats the blade to the full, stops whoever struck for a moment (slip), and the
+//         guard button is the turn at once. A blow met by a turn heats it to the full as well.
+//   扫开  the hotter the blade the wider and farther a turn sweeps (wide, sweep): a full one is for the thick of them.
+//   出手  one coming from behind waits while another is striking (behind), and every blow that is coming shows (cb.incoming).
+//         An execution cannot be broken into, and a roll gets out from under a rain of light blows (shake).
 export const TURN = {
-  most: 3, by: [1, 1.6, 2.2, 3], poise: 1.5, // embers; damage times this with so many; footing broken more, an ember
+  most: 3, by: [1, 1.6, 2.2, 3], poise: 1.5, wide: 0.1, sweep: 25, // embers; damage times this with so many; an ember: footing broken more, reach (of itself) and arc (deg) more
   clash: 0.26, // s from the start of a turn
   wait: 0.35, // s after a blow is over the guard button still means the turn, not the guard
   cool: 5, // s without a blow landed, and the blade is cold
   grit: { after: 3, within: 1.5, lasts: 2.5 }, // flinches in a row (no longer than so many s apart); s it holds if it cannot strike
   footing: { wait: 3, over: 4 }, // s untouched before it comes back; s from none to all of it
+  slip: { lasts: 0.9, stop: 0.35, near: 5 }, // s the turn is ready after a blow rolled through; s whoever struck stands; m it is still turned to
+  shake: 0.12, // s into being struck before a roll gets the hero out
+  behind: 100, // deg off the view: from there on it is behind
 };
 /** Whether the hero fights so now: the game has it, and what is in the hand. */
 export const turning = (level, w) => !!(level.turns && w?.turns);
 /** The turn of the n-th blow, with so many embers on the blade. It takes embers, not wind. */
 export function turnOf(w, n, known, embers) {
   const m = finisherOf(w, n, known), own = { ...m, ...w.turns[m.id] };
-  return { ...own, armor: true, embers, clash: TURN.clash, dmg: own.dmg * TURN.by[embers], poise: own.poise + embers * TURN.poise };
+  return { ...own, armor: true, embers, clash: TURN.clash, dmg: own.dmg * TURN.by[embers], poise: own.poise + embers * TURN.poise, reach: own.reach * (1 + embers * TURN.wide), arc: Math.min(360, own.arc + embers * TURN.sweep) };
 }
 
 export const RUNGS = 4; // light blows in a string; the one after them is the first of the next
@@ -89,7 +98,7 @@ const ids = (xs) => [...new Set((Array.isArray(xs) ? xs : []).map((x) => (Object
 export const chainRules = (g) => (g?.chains ? { start: 1, each: 1, ...g.chains, ids: g.chains.ids ? ids(g.chains.ids) : CHAIN_IDS } : null);
 
 /** The points the hero has had by level lv, and what is left with these lit. */
-export const chainPoints = (rules, lv, lit) => Math.max(0, rules.start + Math.floor((lv - 1) / rules.each) - ids(lit).filter((id) => rules.ids.includes(id)).length); // (one since given for nothing gives its point back)
+export const chainPoints = (rules, lv, lit) => (!rules.ids.length ? 0 : Math.max(0, rules.start + Math.floor((lv - 1) / rules.each) - ids(lit).filter((id) => rules.ids.includes(id)).length)); // (one since given for nothing gives its point back)
 
 /** Light one: '' when it is done, else why not. stats: the kept stats (chains: [id]). */
 export function lightChain(rules, lv, stats, id) {

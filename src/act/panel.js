@@ -373,7 +373,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
     tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...(kits.length ? [{ id: 'sets', name: '套装' }] : []), ...(moves() ? [{ id: 'chains', name: '连招', n: moves().points }] : []), ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
     aside: (tab, c) => tab === 'chains' && ladder(c) || (room ? room.aside(tab, c) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : '')),
     sections: (tab) => {
-      if (tab === 'chains') { const m = moves(); return [{ title: m.points ? `有 ${m.points} 点招式点，升一级得一点` : '升一级得一点招式点', kind: 'list', cells: m.list.map((x) => ({ chain: x.id, item: 'chain:' + x.id, name: x.name, sub: x.how.join(' → '), ...(x.lit ? { worn: true, slot: 'chain', tint: '#f3c65c' } : {}) })) }]; }
+      if (tab === 'chains') { const m = moves(); return [{ title: m.all ? '一开始就全会，靠练熟' : m.points ? `有 ${m.points} 点招式点，升一级得一点` : '升一级得一点招式点', kind: 'list', cells: m.list.map((x) => ({ chain: x.id, item: 'chain:' + x.id, name: x.name, sub: x.how.join(' → '), ...(x.lit ? { worn: true, slot: 'chain', tint: '#f3c65c' } : {}) })) }]; }
       if (tab === 'sets') return [{ title: '做到就到手，穿齐两件有加成', kind: 'list', cells: kits.map((k) => {
         const mine = k.pieces.filter(has), next = k.pieces.find((p) => !has(p));
         return { kit: k, name: k.set.name, sub: equip.sets?.().includes(k.set.id) ? '已穿齐' : mine.length + '/' + k.pieces.length + (next ? ' · ' + next.q.text + ' ' + left(next) : ' · 可以穿了') };
@@ -390,7 +390,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
     detail(c) {
       if (c.chain) {
         const m = moves(), x = m.list.find((q) => q.id === c.chain);
-        return { name: x.name, lines: [x.how.join(' → '), x.about, x.own ? `手上的${m.weapon}：${x.own}` : `手上的${m.weapon}用不了这招`, x.lit ? '已点亮，一直会' : m.points ? '' : '还没有招式点，升一级得一点'],
+        return { name: x.name, lines: [x.how.join(' → '), x.about, x.own ? `手上的${m.weapon}：${x.own}` : `手上的${m.weapon}用不了这招`, x.lit ? (m.all ? '' : '已点亮，一直会') : m.points ? '' : '还没有招式点，升一级得一点'],
           actions: x.lit || !m.points ? [] : [{ id: 'light', label: '点亮（1 点）', select: { item: 'chain:' + x.id } }] };
       }
       if (c.kit) {

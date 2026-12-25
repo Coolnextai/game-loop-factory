@@ -1143,19 +1143,17 @@ test('守住后不离场也能发现、打晕、收服和下令。留场不重�
   }finally{close(next);}
 });
 
-test('营地也是左攻右变：处决开局就会，其余升级点亮；背包页写变招的打法，换成长矛就写回按住松手',()=>{
+test('营地也是左攻右变：招式一开始就全会，不用点；背包页写变招的打法，换成长矛就写回按住松手',()=>{
   assert.equal(spec.turns,true);
   const sc=makeScene(R,spec,{combat:true});
   try{
     run(sc,.2);
     const g=mod(sc,'grow'),H=sc.cb.hero,page=()=>g.chains();
     const at=id=>page().list.find(c=>c.id===id);
-    assert.ok(H.wpn.turns && page().turns);
-    assert.ok(at('execute').lit);assert.equal(page().points,1);
+    assert.ok(H.wpn.turns && page().turns && page().all);
+    assert.equal(page().points,0);assert.equal(page().list.length,6);assert.ok(page().list.every(c=>c.lit));
     assert.deepEqual([at('sweep'),at('lift'),at('finish')].map(c=>c.how.join('')),['点点变招','点点点变招','点点点点变招']);
     // what the page says is what the keys do
-    assert.equal(g.light('sweep'),'');assert.equal(page().points,0);
-    assert.ok(g.light('lift'));
     const struck=n=>{
       const kinds=[];let seen=null,last=null,k=0,down=0,key;
       run(sc,3,()=>{
@@ -1169,12 +1167,9 @@ test('营地也是左攻右变：处决开局就会，其余升级点亮；背�
       });
       return kinds;
     };
-    run(sc,1.5);
-    assert.deepEqual(struck(2),[H.wpn.moves.h2.name]);
-    run(sc,1.5);
-    assert.deepEqual(struck(3),[H.wpn.moves.h1.name],'没点亮的退成重劈');
-    // the one that was lit before it was given for nothing gives its point back
-    sc.world.state.stats.chains=['execute'];assert.equal(page().points,1);
+    for(const n of [1,2,3,4]){run(sc,1.5);assert.deepEqual(struck(n),[H.wpn.moves['h'+n].name]);}
+    // a level says nothing of points, an older save's lit ones change nothing
+    sc.world.state.stats.chains=['execute','roll'];assert.equal(page().points,0);
     sc.cb.setWeapon('spear');
     assert.ok(!page().turns);assert.ok(at('sweep').how.includes('松手'));
   }finally{close(sc);}
