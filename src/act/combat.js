@@ -102,6 +102,8 @@ export const COMBAT = {
 // an opener for each thing the hero may have been doing). A light blow is struck where the hero stands and hardly pushes
 // whoever it hits, so the next one reaches; a finisher steps in. Several are cut from the library's heavy combo: animFrom,
 // animAt, animTo: where in the clip the blow starts (and is held, wound up), strikes and ends.
+// again: a blow whose clip cuts twice (the spin goes round twice) strikes twice: `at` s in, for `span` s, the second time;
+// the first is `share` of the damage and holds them there, the second is the rest and all of the blow's force.
 // armor: light blows do not break it off. lift: throws who reels up. cost: the wind it takes (COMBAT.heavyCost if not said).
 const C4 = (from, at, to) => ({ anim: 'Sword_Heavy_Combo', animFrom: from, animAt: at, animTo: to });
 const BLADE = {
@@ -110,7 +112,7 @@ const BLADE = {
   a3: { name: '拖刀', dmg: 2, knock: 1.8, poise: 1.5, windup: 0.18, active: 0.12, recover: 0.3, lunge: 0, swing: 'r2l', arc: 150, ...C4(1.6, 1.82, 2.2) },
   a4: { name: '转身劈', dmg: 3, knock: 5, poise: 2, windup: 0.32, active: 0.12, recover: 0.42, lunge: 0, swing: 'spin', anim: 'Sword_Regular_C' },
   h1: { name: '重劈', dmg: 5, knock: 7, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 0, swing: 'down', reach: 2.4, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
-  h2: { name: '回旋斩', cost: 20, dmg: 4, knock: 8, poise: 4, windup: 0.18, active: 0.16, recover: 0.4, lunge: 1.5, swing: 'spin', reach: 2.7, arc: 360, ...C4(0.2, 0.45, 0.95) },
+  h2: { name: '回旋斩', cost: 20, dmg: 4, knock: 8, poise: 4, windup: 0.18, active: 0.16, recover: 0.4, lunge: 1.5, swing: 'spin', reach: 2.7, arc: 360, again: { at: 0.31, span: 0.09, share: 0.4, knock: 1 }, ...C4(0.2, 0.45, 0.95) },
   h3: { name: '上挑', cost: 20, dmg: 3, knock: 2, poise: 7, lift: 8, windup: 0.16, active: 0.13, recover: 0.3, lunge: 2.5, swing: 'l2r', reach: 2.4, arc: 100, ...C4(0.88, 1.1, 1.6) },
   h4: { name: '裂地斩', cost: 30, armor: true, dmg: 7, knock: 9, poise: 8, windup: 0.3, active: 0.13, recover: 0.55, lunge: 5.5, swing: 'down', reach: 2.8, arc: 150, ...C4(2.22, 2.57, 3.3) },
   // Running selects a stronger opener. Grounded blade swings plant through recovery.
@@ -131,7 +133,7 @@ export const WEAPON = armed({
   name: '刀', reach: 2.1, arc: 110, planted: true,
   moves: BLADE,
   // struck with the guard button (chains.js TURN): what differs from the finisher held for
-  turns: { h1: { recover: 0.4 }, h2: { recover: 0.36 }, h3: { dmg: 4 }, h4: { windup: 0.26, recover: 0.5 } },
+  turns: { h1: { recover: 0.4 }, h2: { dmg: 4.5, recover: 0.36 }, h3: { dmg: 4 }, h4: { windup: 0.26, recover: 0.5 } },
   stopsArrows: false, // a blade's guard does not stop an arrow (a shield does: SHIELDS)
   // how it feels in the hand (SC.8): stop scales the pause when a blow lands; move changes the hero's
   // movement while it is held (modifiers.js applies it, the same changes as gear: 'x0.9', '+1', '=2')
@@ -451,6 +453,14 @@ export function swingPhase(a) {
   if (a.t < s.windup) return { phase: 'windup', u: a.t / s.windup };
   if (a.t < s.windup + s.active) return { phase: 'active', u: (a.t - s.windup) / s.active };
   return { phase: 'recover', u: Math.min(1, (a.t - s.windup - s.active) / s.recover) };
+}
+
+/** What a swing strikes with at this moment (null: nothing): a blow that cuts twice, each of its two in its own time. */
+export function cutOf(a) {
+  const s = a.spec, two = s.again;
+  if (two && a.t >= two.at) return a.t < two.at + two.span ? { ...s, dmg: s.dmg * (1 - two.share), second: true } : null;
+  if (swingPhase(a).phase !== 'active') return null;
+  return two ? { ...s, dmg: s.dmg * two.share, knock: two.knock, poise: 0, lift: 0, first: true } : s;
 }
 
 export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
@@ -892,7 +902,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       emit('phase', { by: def.id, n: def.phaseN, text: p.text });
       if (p.wake) cb.wake(p.wake);
     }
-    const stop = (blow.heavyBlow ? C.heavyHitstop : C.hitstop) * (att === H ? H.wpn.feel?.stop ?? 1 : 1);
+    const stop = (blow.heavyBlow && !blow.first ? C.heavyHitstop : C.hitstop) * (att === H ? H.wpn.feel?.stop ?? 1 : 1);
     if (!arrow) att.freeze = stop;
     // A volley still deals every hit. It cannot keep restarting the same
     // reaction or freezing the target every frame. Heavy melee can break poise.
@@ -1194,7 +1204,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       startSwing(H, spec, step, t && (on || !cameraMelee) ? yawTo(ch.feet, t.ch.feet) : wantYaw, t);
       const yaw = H.act.yaw; if (on) H.act.onto = on;
       if (cameraMelee && W.moves && !spec.air) H.act.yaw = Math.atan2(Math.sin(ch.yaw), Math.cos(ch.yaw)); // (it turns there, above)
-      if (W.planted && !spec.lunge && (step > 0 || spec.heavyBlow || leaning) && t && Math.abs(angleTo(yaw, yawTo(ch.feet, t.ch.feet))) < 0.5
+      if (W.planted && !spec.lunge && (step > 0 || spec.heavyBlow || leaning || H.sentT > 0) && t && Math.abs(angleTo(yaw, yawTo(ch.feet, t.ch.feet))) < 0.5
         && flatDist(H, t) - t.ch.T.radius > (spec.reach ?? W.reach) * 0.7) H.act.spec = { ...spec, lunge: C.closeUp };
       else if (W.planted && !spec.air && !spec.shot && !spec.lunge) H.act.planted = true;
       else if (spec.dash) H.act.carry = cameraMelee
@@ -1203,6 +1213,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (spec.air) ch.yaw = H.act.yaw;
     };
     const W = H.wpn, twoHands = turning(level, W);
+    // A finisher sends them off a step: the blow after it goes after them, as one inside the string does.
+    H.sentT = a?.kind === 'swing' && a.heavy ? C.linkFor : Math.max(0, (H.sentT || 0) - dt);
     // The guard button in the string is the turn; it waits in the buffer as a blow does. Out of the string it is the guard.
     if (!twoHands || (H.emberT += dt) > TURN.cool) H.embers = 0;
     H.turnT = a?.kind === 'swing' && !a.heavy || a?.kind === 'parried' ? TURN.wait : a || H.guard ? 0 : Math.max(0, (H.turnT || 0) - dt);
@@ -2066,7 +2078,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // blows land on the bodies where they now are
     for (const f of fighters) {
       const a = f.act;
-      if (f.gone || frozen.get(f) || a?.kind !== 'swing' || swingPhase(a).phase !== 'active') continue;
+      if (f.gone || frozen.get(f) || a?.kind !== 'swing') continue;
+      const blow = cutOf(a); if (!blow) continue;
+      if (blow.second && !a.second) { a.second = true; a.hit.clear(); emit('swing', { by: f.id, step: a.step, heavy: a.heavy, again: true }); }
       const wp = f === H ? H.wpn : WEAPON;
       const reach = a.spec.reach ?? wp.reach; const arc = a.spec.arc ?? wp.arc;
       const line = a.spec.form === 'thrust' ? C.thrustWidth : 0;
@@ -2076,7 +2090,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         if (friendly(g, f) || a.hit.has(g.id) || g.gone) continue;
         if (!inReach(f, g, reach, arc, a.spec.air ? 2.2 : 1.2, line) || !clearLine(f, g)) continue;
         a.hit.add(g.id);
-        if (land(f, g, a.spec, f.ch.feet) === 'parry') break;
+        if (land(f, g, blow, f.ch.feet) === 'parry') break;
       }
       // the hero's blows land on the level too: switches, breakable walls (mechs.js)
       if (f === H && cb.strikables) {

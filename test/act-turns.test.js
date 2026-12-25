@@ -156,3 +156,44 @@ test('右键点得比一帧还快也算变招，不会漏掉', () => {
   const got = play(fight([foe('post')]), (s, t) => ({ attack: t < .05, guardPressed: Math.abs(t - .3) < .005, guard: false }), 1.2);
   assert.deepEqual(got.ids, ['a1', 'h1']);
 });
+
+test('回旋斩转两圈就打两次：第二圈刀扫过面前时真的疼；被它推开的人，接着的一刀跟得上', async () => {
+  const { loadLibrary } = await import('../src/act/clips.js'), { createFigure } = await import('../src/act/figure.js'), { Vector3 } = await import('three');
+  const lib = loadLibrary(JSON.parse(fs.readFileSync(new URL('../src/act/anim/ual.json', import.meta.url), 'utf8')));
+  const m = WEAPON.moves.h2;
+  // where the blade is: the moment its tip comes round to the front at speed, the clip played as the game plays it
+  for (const s of [m, { ...m, ...WEAPON.turns.h2 }]) {
+    const fig = createFigure(lib, { weapon: 'blade' }); fig.rig.inHand.visible = true;
+    let was = null, front = null;
+    for (let t = 0; t < s.windup + s.active + s.recover; t += 1 / 60) {
+      const W = s.windup, A = s.active, [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / s.recover];
+      fig.update({ pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'heavy', phase, u, step: 1, anim: s.anim, animFrom: s.animFrom, animAt: s.animAt, animTo: s.animTo, w: [W, A, s.recover] } }, 1 / 60, { pos: [0, 0, 0], yaw: 0, ground: () => ({ y: 0, n: [0, 1, 0] }) });
+      fig.root.updateMatrixWorld(true);
+      const tip = new Vector3(...fig.rig.edge[1]).applyMatrix4(fig.rig.inHand.matrixWorld);
+      if (was && was.distanceTo(tip) * 60 > 30 && Math.abs(Math.atan2(tip.x, tip.z)) < .6) front ??= t;
+      was = tip;
+    }
+    assert.ok(front >= s.again.at - .04 && front <= s.again.at + s.again.span, `刀 ${front} 秒扫过面前，第二次判定 ${s.again.at} 秒`);
+    assert.ok(s.again.at + s.again.span < s.windup + s.active + s.recover * COMBAT.lateLink, '下一刀接上之前已经打完');
+  }
+  for (const [turns, input] of [[true, hand([...'aag'], false)], [false, (sc, t) => ({ attack: t < .05 || t > .45 && t < 1.1 })]]) {
+    const got = play(fight([foe('post')], { turns }), input, 2.6), spin = got.ev.filter((e) => e.type === 'hit' && e.heavy);
+    assert.equal(spin.length, 2, `turns ${turns}`); assert.ok(spin[1].t - spin[0].t > .1 && spin[1].dmg > spin[0].dmg);
+    assert.equal(got.ev.filter((e) => e.type === 'swing' && e.again).length, 1);
+  }
+  const all = play(fight([foe('post')]), hand([...'aag'], false), 2.4).ev.filter((e) => e.type === 'hit' && e.heavy).reduce((n, e) => n + e.dmg, 0);
+  assert.ok(Math.abs(all - WEAPON.turns.h2.dmg * TURN.by[2]) < 1e-6, '两圈加起来是这一招的伤害');
+  // every one round the hero is cut both times
+  const ring = play(fight([foe('post', 1.6, 0, 'a'), foe('post', -.4, 1.6, 'b'), foe('post', -.4, -1.6, 'c')]), hand([...'aag'], false), 1.6);
+  for (const id of ['a', 'b', 'c']) assert.equal(ring.ev.filter((e) => e.type === 'hit' && e.to === id && e.heavy).length, 2, id);
+  // sent off out of reach by a finisher, the first blow after it steps up to them (one out of nowhere does not)
+  for (const finished of [true, false]) {
+    const far = fight([foe('post')]), H = far.cb.hero; let gap = 0, spun = false;
+    const got = play(far, (sc, t) => {
+      if (H.act?.heavy) spun = true;
+      if (!gap && !H.act && (finished ? spun : t > 2)) { gap = t; far.cb.foes[0].ch.teleport([H.ch.feet[0], 0, H.ch.feet[2] + 2.9]); }
+      return gap ? { attack: t < gap + .05 } : { attack: t < .05, guard: finished && t > .25 && t < .3 };
+    }, 3);
+    assert.equal(got.ev.filter((e) => e.type === 'hit' && e.t > gap).length, finished ? 1 : 0, finished ? '第一刀跟上去' : '平时原地挥');
+  }
+});

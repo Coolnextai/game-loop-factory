@@ -13,7 +13,7 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
   const mod = id => combatOnly ? null : mods.find(m => m.id === id);
   const line = mods.find(m=>m.id==='line' && m.placements), waves = mod('waves'), pets = mod('pets'), capture = mod('catch'), things = mod('things');
   const battle=observeBattle({cb,mods},emit);
-  let running = false, heading = 0, jump = false, swing = null, stride = 0;
+  let running = false, heading = 0, jump = false, swing = null, twice = null, stride = 0;
   let built = new Map();
   const orders = new Map();
   const at = f => above(f.ch.feet, f.ch.T.height * 0.58);
@@ -44,6 +44,7 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
       swing = a;
       emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? cb.hero.embers ?? 0 });
     }
+    if (a?.second && a !== twice) { twice = a; emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? 0 }); } // it cuts twice: a trail each
     for (const e of cb.events) {
       if (e.type === 'hit' && e.by === 'hero' && e.dmg > 0 && e.at)
         emit('impact', 'hero', above(e.at, 0.86), { target: e.to });
