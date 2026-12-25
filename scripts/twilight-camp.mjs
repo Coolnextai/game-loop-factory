@@ -39,11 +39,36 @@ function gate(strong) {
   return p;
 }
 
+// What shoots stands on a timber deck behind the wall, so it looks and looses over the stakes (2.75 m). The whole of it
+// goes up: the drum, the arms, the mouth the bolt leaves by. deck: how high; cover against what is thrown goes up with it.
+function tower(h, w) {
+  const p=[], n=w/2-.12, low=n+.13;
+  for(const x of [-1,1])for(const z of [-1,1]){
+    p.push(part('box',[x*(n+low)/2,h/2,z*(n+low)/2],[.2,h+.12,.2],bark,[-z*.13/h*57,0,x*.13/h*57]),block(x*low,.07,z*low,.34,.16,.34,slate));
+  }
+  const slope=Math.atan2(h*.62,w)*57.3, span=Math.hypot(h*.62,w)*.94;
+  for(const s of [-1,1]){
+    p.push(part('box',[0,h*.48,s*(n+.1)],[span,.1,.08],pale,[0,0,s*slope]),part('box',[s*(n+.1),h*.48,0],[.08,.1,span],pale,[s*slope,0,0]));
+    p.push(block(0,h-.14,s*n,w+.1,.15,.14,wood),block(s*n,h-.14,0,.14,.15,w+.1,wood));
+  }
+  for(let i=-2;i<=2;i++)p.push(block(i*(w+.24)/5,h-.03,0,(w+.24)/5-.03,.1,w+.24,i%2?wood:pale));
+  // The way up, at the back.
+  for(const x of [-.2,.2])p.push(block(x,h/2,-(low+.13),.07,h,.07,rope));
+  for(let i=1;i<h/.3;i++)p.push(block(0,i*.3,-(low+.13),.42,.055,.06,rope));
+  return p;
+}
+function perch(b, h, w) {
+  const up=(p)=>({...p,at:[p.at[0],p.at[1]+h,p.at[2]]}), mouth=(d)=>{ if(d.shoots?.muzzle)d.shoots={...d.shoots,muzzle:[d.shoots.muzzle[0],d.shoots.muzzle[1]+h,d.shoots.muzzle[2]]}; };
+  for(const d of [b,...(b.upgrades||[]).flatMap(u=>u.pick||[u])]){ if(d.parts)d.parts=[...tower(h,w),...d.parts.map(up)]; mouth(d); }
+  b.deck=h; b.solid+=h;
+}
+
 export function camp(s) {
   const line=s.line, plan=line.camp;
   Object.assign(plan,{cell:CELL,frame:FRAME});
   // The loose rampart is what the wall is for now. Old camps keep theirs.
   line.builds.find(b=>b.id==='stonewall').retired=true;
+  for(const [id,h,w] of [['turret',1.5,1.5],['ballista',1.3,1.62],['longbow',1.9,1.5]])perch(line.builds.find(b=>b.id===id),h,w);
   const edge={edge:true,span:[CELL,.5],blocks:.4};
   line.builds.unshift(
     {id:'palisade',name:'木墙',about:'立在格子边上，点两下拉一道。敌人要绕路或啃开，自家的箭能越过',cost:5,hp:60,solid:2,...edge,way:'around',parts:palisade(),

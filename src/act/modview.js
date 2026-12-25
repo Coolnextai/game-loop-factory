@@ -23,7 +23,7 @@
 //           while hp < hpMax; `flash`: release recoil, the projectile belongs to combat
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
-import { rangeStamp } from './range-art.js';
+import { rangeStamp, groundPatch } from './range-art.js';
 import { crewSignal } from './hearth.js';
 import * as THREE from 'three';
 import { cargoMesh, surfaceMesh } from './field-view.js';
@@ -711,7 +711,15 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
              Math.hypot(s.at[0]-feet[0],s.at[2]-feet[2])<3);
           if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
           if (u.band) {
-            const show=!!s.reach && !defending && (fromAbove || !trails?.frontier);
+            // At the camp the ground shows what a trap or a lamp reaches, day and night, from either eye. The painted ring is
+            // for the one being looked at.
+            const lies=!!s.reach && !!trails?.frontier && styled();
+            if(lies){
+              const patch=u.patch ||= groundPatch(g,ground,s.frost?'ice':s.lit?'fire':'heal');
+              patch.root.visible=true;patch.fit(s.at,s.reach,g.rotation.y);
+              patch.glow(s.picked || s.busy ? 1 : fromAbove ? .7 : .85);
+            }else if(u.patch)u.patch.root.visible=false;
+            const show=!!s.reach && !defending && (lies ? fromAbove && !!s.picked : fromAbove || !trails?.frontier);
             const painted=show && trails?.frontier && styled();
             u.band.visible = show && !painted;
             if(u.stamp)u.stamp.visible=false;

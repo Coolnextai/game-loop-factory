@@ -661,7 +661,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const icon = {canvas,drawing};
     const def=stream && drawing && level.line?.builds?.find(b=>b.parts===parts);
     const fort=def && {ranged:!!def.shoots,pierced:!!def.shoots?.pierce,hire:!!def.contract,
-      lit:!!def.fire,frost:!!def.slows};
+      lit:!!def.fire,frost:!!def.slows,deck:def.deck};
     const m = watchTower(parts,iconMaterial,fort);
     try {
       preview ??= modelPreview(renderer, low);

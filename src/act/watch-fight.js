@@ -95,7 +95,8 @@ export function raiders(){
 
 // Accents merged into the fixed half of the defence so neither the cost
 // nor the active light count depends on the number of individual fittings.
-export function revetment(c,s){
+export function revetment(out,s){
+  const c=craft();
   if(s.hire || s.frost || s.lit)return;
   if(s.ranged){
     const bronze=s.pierced?'#b3603a':'#98502f';
@@ -133,6 +134,7 @@ export function revetment(c,s){
       c.gem(edge,0,.622,.472*side,.284,.396,.056);
     }
   }
+  out.append(c.finish().translate(0,s.deck || 0,0)); // on its deck
 }
 
 export function winch(arm,s){

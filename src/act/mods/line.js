@@ -811,12 +811,12 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     /** What everything standing in the camp adds up to (a nest's beds, its rounds). */
     sum: (key) => [...placer.things.values()].reduce((n, t) => n + (Number(t.def?.[key]) || 0), 0),
     /** What needs mending nearest `at` and not in `taken`: for a companion on its rounds. The fire too, when no one is at it. */
-    mendable(at,taken=[]){
+    mendable(at,taken=[],about=null){
       if(!mend || lost)return null;
       let best=null,near=Infinity;
       const all=[...placer.things.values()];
       if(!fighting() && !this.upkeep?.ruined)all.push(guard);
-      for(const t of all)if(hurtHere(t) && !taken.includes(t)){
+      for(const t of all)if(hurtHere(t) && !taken.includes(t) && (!about || hyp(t.at[0]-about.at[0],t.at[2]-about.at[2])<=about.r)){
         const d=hyp(t.at[0]-at[0],t.at[2]-at[2]);if(d<near){near=d;best=t;}
       }
       return best && {t:best,at:best.at,name:best.def?.name || guard.name,r:best.def?.span?Math.max(...best.def.span)/2:best===guard?guard.r || N.guardR:footOf(best.def)};
@@ -1163,6 +1163,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
           load:1-Math.max(0,Math.min(1,t.cool/t.def.shoots.every))} : {}),
         reach: t.def.spikes ? 0 : t.def.nurse?.r || t.def.slows?.r || t.def.fire?.r || (!campaign && t === picking?.thing ? t.def.shoots?.r : 0),
         glow:t.released==null ? 0 : Math.max(0,1-(clock-t.released)/.46),
+        ...(t.def.deck ? {deck:t.def.deck} : {}),
+        ...(camp && t===picking?.thing ? {picked:true} : {}), ...(camp && fighting() && (t.def.slows || t.def.fire) && !t.def.spikes &&
+          C.foes.some(f=>up(f) && near(t.at,f,t.def.slows?.r || t.def.fire.r)) ? {busy:true} : {}),
         frost: !!t.def.slows && !t.def.spikes, flash: t.shotT / .15, pierced: !!t.def.shoots?.pierce,
         rank: t.lv });
       return out;

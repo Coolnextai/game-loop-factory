@@ -1318,7 +1318,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function safeAhead(f, dir) {
     const p = f.ch.feet; const r = f.ch.T.radius + 0.45;
     const at = [p[0] + dir[0] * r, p[1] + 0.6, p[2] + dir[1] * r];
-    const step = f.ch.overBodies ? 3.6 : 1.6;
+    // One that flies is lifted over a tower (phys.flyOver): from up there the ground beyond is no cliff.
+    const over = f.ch.overBodies ? phys.flyOver?.(p, f.ch.T.radius + 1.1) : null;
+    const step = f.ch.overBodies ? over > p[1] - 1 ? 7 : 3.6 : 1.6;
     const hit = phys.ray(at, [0, -1, 0], step+.4, f.ch.collider);
     return !!hit && hit.dist < step && phys.waterAt([at[0], p[1] + 0.2, at[2]]) == null;
   }

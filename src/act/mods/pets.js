@@ -45,7 +45,21 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const patrols = () => home ? Math.min(home.patrolMost, home.patrol + extra('patrol') + (combat.hero.patrols || 0)) : 0;
   const full = () => !!home && crew.roster.length >= beds();
   const atHome = (at, more = 6) => Math.hypot(at[0] - home.at[0], at[2] - home.at[1]) <= home.guard + more;
-  const beat = (u) => { const [x, z] = home.rounds[(u.beat ??= u.n * 3) % home.rounds.length]; return [x, level.groundAt(x, z), z]; };
+  // A post at the camp is a round too, a small one about that spot; it goes only where it can walk straight, never out by the gate.
+  const POST = { r: 3, ways: 5, reach: 9, mend: 13, loot: 1.3, near: 15 };
+  const heart = (u) => u.at ? u.at.at : [home.at[0], 0, home.at[1]];
+  const inBeat = (u, at, more = 0) => u.at ? dist(u.at.at, at) <= POST.reach + more : atHome(at, more);
+  function pace(u) {
+    const c = u.at.at, phys = combat.phys;
+    for (let i = 0; i < POST.ways; i++) {
+      const a = ((u.beat ??= u.n) + i) * Math.PI * 2 / POST.ways * 2 + u.n, x = c[0] + Math.sin(a) * POST.r, z = c[2] + Math.cos(a) * POST.r;
+      const y = level.groundAt(x, z), dy = y - c[1], l = Math.hypot(POST.r, dy);
+      if (Math.abs(dy) > 1.3 || phys?.ray([c[0], c[1] + .6, c[2]], [(x - c[0]) / l, dy / l, (z - c[2]) / l], l + .5, u.f.ch.collider)) continue;
+      u.beat += i; return [x, y, z];
+    }
+    return c;
+  }
+  const beat = (u) => { if (u.at) return u.way ||= pace(u); const [x, z] = home.rounds[(u.beat ??= u.n * 3) % home.rounds.length]; return [x, level.groundAt(x, z), z]; };
   const jobs = () => line?.industry?.jobs?.() || [];
   const jobOf = (u) => u.record?.job && jobs().find((j) => j.id === u.record.job);
   const mayWait = cfg.orders === 'field' || cfg.orders === 'menu';
@@ -261,7 +275,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     u.record.skill = move; notice(`${u.f.name}用上了${s.name}`); return true;
   }
   function free(u) {
-    u.auto = null; u.leave?.(); u.at = null; u.leave = null; u.target = null; u.waiting = false;
+    u.auto = u.prize = u.fixing = u.way = null; u.leave?.(); u.at = null; u.leave = null; u.target = null; u.waiting = false;
     combat.order([u.f.id], null); flashes.delete(u.f.id);
   }
   // HP belongs to the individual, never to its world body. Stowing
@@ -426,7 +440,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       get about(){return `${stats(u).lv} 级 · ${u.kind.element} · ${stats(u).skill.name} · 召回可腾出位置`;},
       station(t, leave) {
         if (home) { u.record.duty = 'patrol'; delete u.record.stored; refresh(u); }
-        u.auto = null; u.waiting = false; u.target = null; u.at = t; u.leave = leave;
+        u.auto = null; u.waiting = false; u.target = null; u.at = t; u.leave = leave; u.way = null;
         moveTo(u.f, t.at); combat.order([u.f.id], t.at); flashes.delete(u.f.id);
       },
       recall: () => recall(u.id),
@@ -618,32 +632,35 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     }
     if (!rested(a)) return;
     const { skill, dmg, every } = stats(u);
-    if (duty === 'patrol' && !u.at) {
-      // On its rounds: it goes for what comes near the fire, and mends a little while nothing does.
+    const fixed = u.at && !home; // elsewhere a post is a spot to stand and shoot from
+    if (duty === 'patrol') {
+      // On its rounds: it goes for what comes near the fire (near its post, if it has one), picks up what fell once
+      // the fight is over, sees to what is broken, and mends a little itself while nothing needs it.
       if (!u.target) {
-        const near1 = targets.filter((f) => !f.pet && atHome(f.ch.feet, 0)).sort((p, q) => dist(a.ch.feet, p.ch.feet) - dist(a.ch.feet, q.ch.feet))[0];
-        if (near1) { u.fixing = null; u.target = near1; u.auto = { base: true, until: combat.time + 9 }; }
-        else if (!repair(u, dt, spell)) {
+        const near1 = targets.filter((f) => !f.pet && inBeat(u, f.ch.feet)).sort((p, q) => dist(a.ch.feet, p.ch.feet) - dist(a.ch.feet, q.ch.feet))[0];
+        if (near1) { u.fixing = u.prize = null; u.target = near1; u.auto = { base: true, until: combat.time + 9 }; }
+        else if (!gather(u, dt) && !repair(u, dt, spell)) {
           const to = beat(u);
           u.beatT = (u.beatT || 0) + dt;
-          if (dist(a.ch.feet, to) < 1.4 ? u.beatT > 4 : u.beatT > 14) { u.beat++; u.beatT = 0; }
+          if (dist(a.ch.feet, to) < 1.4 ? u.beatT > 4 : u.beatT > 14) { u.beat++; u.beatT = 0; u.way = null; }
           combat.order([a.id], beat(u));
           a.hp = Math.min(a.hpMax, a.hp + a.hpMax * (cfg.care?.restRate || 0) * 0.4 * spell);
         }
       }
     }
-    const release = u.auto && (u.auto.base ? combat.time >= u.auto.until || !atHome(u.target.ch.feet) : (u.auto.intercept && u.target!==line?.intercept) ||
+    const release = u.auto && (u.auto.base ? combat.time >= u.auto.until || !inBeat(u, u.target.ch.feet, u.at ? 4 : 6) : (u.auto.intercept && u.target!==line?.intercept) ||
       combat.hero.hp <= 0 || combat.time >= u.auto.until ||
       dist(hero.feet,u.target.ch.feet) > cfg.assist.range+3);
-    if (u.target && (release || !targets.includes(u.target) || (u.at && !ready(a, u.target, skill)))) {
+    if (u.target && (release || !targets.includes(u.target) || (fixed && !ready(a, u.target, skill)))) {
       if(u.auto)u.returnUntil=combat.time+7;
-      u.auto = null; u.target = null; if (!u.at) combat.order([a.id], null);
+      u.auto = null; u.target = null; if (!fixed) combat.order([a.id], null);
     }
+    if (duty === 'carry' && home) fetch(u, dt, targets);
     // If the selected ranged move cannot scratch plate, close for a
     // single body strike. No ranged pierce, splash, slow or extra attack.
-    const close = cfg.assist && u.target?.def.plate && !u.at && !skillPower(u.target, skill, dmg, true).raw;
+    const close = cfg.assist && u.target?.def.plate && !fixed && !skillPower(u.target, skill, dmg, true).raw;
     const move = close ? { id:'tackle', r:2.2, every:Math.max(1,every), melee:true } : { ...skill, every };
-    if (u.target && !u.at) combat.order([a.id], approach(u, move));
+    if (u.target && !fixed) combat.order([a.id], approach(u, move));
     // Let a long-range dispatch run home. Keep the original catch-up for
     // terrain failures and fast travel, without popping a nearby ally away.
     if (duty === 'carry' && !u.waiting && !u.at && !u.target && dist(a.ch.feet, hero.feet) > 24 &&
@@ -660,6 +677,36 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (t) { u.cool = every; cast(a, t, others, skill, dmg, u); }
     }
   }
+  // What a foe left lying: walked to and brought in, one companion to a thing. A full bag, or one it cannot get to, is left for a while.
+  function carryIn(u, dt, lying) {
+    const a = u.f;
+    if (u.prize && (u.prize.taken || !lying.includes(u.prize))) u.prize = null;
+    if (u.prize && (u.prizeT += dt) > 12) { (u.leaves ??= new Map()).set(u.prize.id, combat.time + 30); u.prize = null; }
+    if (!u.prize) {
+      const others = team().filter((o) => o !== u && o.prize).map((o) => o.prize);
+      u.prize = lying.filter((p) => !others.includes(p) && !(u.leaves?.get(p.id) > combat.time)).sort((p, q) => dist(p.at, a.ch.feet) - dist(q.at, a.ch.feet))[0] || null;
+      u.prizeT = 0;
+    }
+    if (!u.prize) return false;
+    if (dist(a.ch.feet, u.prize.at) > POST.loot) { combat.order([a.id], u.prize.at); return true; }
+    if (!things.bring(u.prize, a.name)) (u.leaves ??= new Map()).set(u.prize.id, combat.time + 30);
+    u.prize = null;
+    return true;
+  }
+  const raided = () => combat.foes.some((f) => f.wave && activeFoe(f));
+  function gather(u, dt) {
+    const lying = things?.spoils;
+    return !!lying?.length && !raided() && carryIn(u, dt, lying.filter((p) => atHome(p.at, 10)));
+  }
+  // The one out with the hero does it too, whenever nothing is after them.
+  function fetch(u, dt, targets) {
+    const a = u.f, was = u.prize;
+    const free = !u.target && !u.waiting && !u.at && combat.hero.hp > 0 && things?.spoils?.length &&
+      !targets.some((f) => !f.pet && (f.aware || f.wave) && dist(f.ch.feet, hero.feet) < 16);
+    if (free && carryIn(u, dt, things.spoils.filter((p) => dist(p.at, hero.feet) < POST.near && Math.abs(p.at[1] - hero.feet[1]) < 4))) return;
+    u.prize = null;
+    if (was && !u.target) combat.order([a.id], null);
+  }
   // Something in the camp is damaged and nobody is on it: the one on its rounds goes there and sees to it.
   function repair(u, dt, spell) {
     const a = u.f;
@@ -667,7 +714,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (u.fixing && (u.fixT += dt) > 12) { u.shy = { t: u.fixing.t, until: combat.time + 30 }; u.fixing = null; }
     const taken = doing('patrol').filter((o) => o !== u && o.fixing).map((o) => o.fixing.t);
     if (u.shy && combat.time < u.shy.until) taken.push(u.shy.t);
-    const job = line?.mendable?.(a.ch.feet, taken);
+    // From a post it sees to what stands about it. The far side is for whoever is there or walks the whole round.
+    const job = line?.mendable?.(a.ch.feet, taken, u.at ? { at: u.at.at, r: POST.mend } : null);
     if (!job) { u.fixing = null; return false; }
     if (u.fixing?.t !== job.t) { u.fixing = job; u.fixT = 0; }
     const d = dist(a.ch.feet, job.at);
@@ -750,7 +798,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     }
     if (over()) { done = true; page = null; flashes.clear(); }
   }
-  const status = (u) => home && !u.f.awaitRescue && dutyOf(u) !== 'carry' ? (u.rest ? '养伤 ' + Math.ceil(u.rest) + ' 秒' : u.at ? '驻守 · ' + u.at.name
+  const status = (u) => home && !u.f.awaitRescue && dutyOf(u) !== 'carry' ? (u.rest ? '养伤 ' + Math.ceil(u.rest) + ' 秒' : u.prize ? '捡战利品' : u.at && u.fixing ? '修' + u.fixing.name : u.at ? '驻守 · ' + u.at.name
     : { patrol: u.target ? '迎击' + u.target.name : u.fixing ? '修' + u.fixing.name : '巡逻', work: '干活 · ' + (jobOf(u)?.name || ''), rest: '在窝里' }[dutyOf(u)]) : u.f.awaitRescue?'倒地 · '+dirWord(hero.feet,u.f.ch.feet)+' '+Math.ceil(dist(hero.feet,u.f.ch.feet))+' 米':
     u.rest && cfg.care?.rescue?'休养 '+Math.ceil(u.rest)+' 秒':cfg.care && u.record.stored ? '已收回' : u.rest ? `休息 ${Math.ceil(u.rest)} 秒` : u.at ? `驻守 · ${u.at.name || '空地'}`
     : u.waiting ? '原地等候' : u.target ? `追击${u.target.name}` : '跟随';
@@ -816,7 +864,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (state.joined) add('跟随出战', `跟在身边，用${v.skill.name}迎敌${benefit(u)}`, () => notice(`${u.f.name}跟随你`));
       if (activeActor(u.f)) {
         if (u.at || u.target || u.waiting) add('召回跟随', '回到身边，原来的位置可以再用', () => recall(u.id));
-        if (line?.canDispatch && (!home || u.at || deployable(u))) add(u.at?'更换哨位':'派去驻守',u.at?'点新位置再换岗，取消时留在原处':'俯视点空位 · 守住附近 '+v.skill.r+' 米', () => ({deploy:u.id}), 'dispatch');
+        if (line?.canDispatch && (!home || u.at || deployable(u))) add(u.at?'更换哨位':'派去驻守',u.at?'点新位置再换岗，取消时留在原处':(home?'俯视点空位 · 在那一片巡逻，修设施，打完捡战利品 · 射程 ':'俯视点空位 · 守住附近 ')+v.skill.r+' 米', () => ({deploy:u.id}), 'dispatch');
         if (mayWait && !u.at && !u.waiting && dutyOf(u) === 'carry') add('留在原地', '在这里等你，仍会对付射程内的敌人', () => stay(u));
         const targets = (dutyOf(u) !== 'carry' ? [] : combat.foes).filter(f => attackable(f) && (f === combat.lock || near(combat.hero, f, Math.max(cfg.sight, v.skill.r || 0) + 6))).sort((a, b) => Number(b === combat.lock) - Number(a === combat.lock)
           || dist(a.ch.feet, hero.feet) - dist(b.ch.feet, hero.feet));

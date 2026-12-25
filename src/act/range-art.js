@@ -1,6 +1,7 @@
 // Painted on a transparent square, shared by every matching instance.
 // Radii and heights come from the playfield. No screen-space radius guesses.
 import * as T from 'three';
+import { craft } from './finery.js';
 
 const maps=new Map();
 const colors={
@@ -162,4 +163,82 @@ export function rangeStamp(parent,ground) {
     mesh.geometry.computeBoundingSphere();
   };
   return mesh;
+}
+
+// What a trap or a lamp reaches, as part of the place itself: the ground inside is frosted, scorched or lit, thinly,
+// with a broken edge, and small things stand along that edge at their true distance. The same from the hero's eyes,
+// where a ring painted flat cannot be seen, and from above, where a full rosette hides the camp.
+const GROUND={
+  ice:{tint:'#a9e8ff',vein:'#f2fdff',edge:'#d8f8ff',shard:['#8fe6ff','#d9fbff','#5fc2ee']},
+  fire:{tint:'#d1421a',vein:'#ffc04a',edge:'#ffb03c',shard:['#3c2a2c','#58352c','#ff9a2f']},
+  heal:{tint:'#7fe0a4',vein:'#e6ffd6',edge:'#b6f5bd',shard:['#4f9a63','#ffe59a','#7fd08a']},
+};
+const grounds=new Map();
+function groundMap(kind){
+  if(grounds.has(kind))return grounds.get(kind);
+  const {tint,vein,edge}=GROUND[kind], canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const c=canvas.getContext('2d');
+  c.translate(128,128);c.lineCap=c.lineJoin='round';
+  let seed=kind==='ice'?7:kind==='fire'?19:31;
+  const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const rim=Array.from({length:96},(_,i)=>{const a=i*tau/96;return 119+4*Math.sin(5*a+seed)+3*Math.sin(11*a)+(rnd()-.5)*5;});
+  c.beginPath();
+  rim.forEach((r,i)=>c.lineTo(Math.cos(i*tau/96)*r,Math.sin(i*tau/96)*r));c.closePath();
+  const wash=c.createRadialGradient(0,0,20,0,0,124);
+  wash.addColorStop(0,tint+'66');wash.addColorStop(.6,tint+'48');wash.addColorStop(1,tint+'8c');
+  c.fillStyle=wash;c.fill();
+  c.save();c.clip();
+  // Cracks and feathers, thin in the middle and close toward the edge.
+  for(let i=0;i<46;i++){
+    let a=rnd()*tau,r=46+72*Math.sqrt(rnd());
+    c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+    for(let k=0;k<3;k++){a+=(rnd()-.5)*.24;r+=(rnd()-.3)*13;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}
+    c.strokeStyle=vein+(i%3?'59':'a6');c.lineWidth=i%3?1.6:2.6;c.stroke();
+  }
+  c.restore();
+  // The edge comes and goes, so it reads as ground and not as a drawn circle.
+  c.strokeStyle=edge+(kind==='fire'?'ff':'d9');c.lineWidth=kind==='fire'?5:3.4;
+  for(let i=0;i<24;i++){
+    c.beginPath();
+    for(let k=0;k<4;k++){const j=(i*4+k)%96;c.lineTo(Math.cos(j*tau/96)*rim[j]*.985,Math.sin(j*tau/96)*rim[j]*.985);}
+    if(i%4!==3)c.stroke();
+  }
+  const map=new T.CanvasTexture(canvas);
+  map.colorSpace=T.SRGBColorSpace;grounds.set(kind,map);
+  return map;
+}
+export function groundPatch(parent,ground,kind){
+  const mat=new T.MeshBasicMaterial({map:groundMap(kind),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const mesh=new T.Mesh(new T.PlaneGeometry(2,2,22,22).rotateX(-Math.PI/2),mat);
+  mesh.renderOrder=4;
+  const stones=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({vertexColors:true}));
+  const root=new T.Group();root.add(mesh,stones);parent.add(root);
+  let key;
+  return {root,fit(at,r,yaw=0){
+    root.rotation.y=-yaw; // the structure may stand turned; the ground does not
+    const now=[...at,r].join();
+    if(now===key)return;
+    key=now;
+    const h=(x,z)=>(ground?.(at[0]+x,at[2]+z)??at[1])-at[1];
+    mesh.scale.set(r,1,r);
+    const p=mesh.geometry.attributes.position;
+    for(let i=0;i<p.count;i++)p.setY(i,h(p.getX(i)*r,p.getZ(i)*r)+.05);
+    p.needsUpdate=true;mesh.geometry.computeBoundingSphere();
+    const c=craft(), shard=GROUND[kind].shard, n=Math.round(r*4.4);
+    for(let i=0;i<n;i++){
+      const a=(i+.32*Math.sin(i*5.3))*tau/n, d=r*(.965+.03*Math.sin(i*2.7)), x=Math.sin(a)*d, z=Math.cos(a)*d, y=h(x,z), k=.7+.5*Math.abs(Math.sin(i*1.9));
+      if(kind==='ice'){
+        c.gem(shard[i%3],x,y+.13*k,z,.17*k,.62*k,.17*k,.3*Math.sin(i*3.1),.25*Math.cos(i*2.3));
+        if(i%2)c.gem(shard[1],x+.14,y+.07,z+.08,.11,.3*k,.11,-.4);
+      }else if(kind==='fire'){
+        c.gem(shard[i%2],x,y+.06,z,.36*k,.27*k,.31*k,i,.2);
+        c.gem(shard[2],x,y+.2*k,z,.17*k,.42*k,.17*k,.2*Math.sin(i));
+      }else{
+        c.gem(shard[0],x,y+.05,z,.2*k,.24*k,.2*k);
+        if(i%2)c.gem(shard[1],x,y+.2*k,z,.11,.13,.11);
+      }
+    }
+    stones.geometry.dispose();stones.geometry=c.finish();
+  },glow(k){mat.opacity=k;}};
 }

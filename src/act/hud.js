@@ -196,7 +196,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
           ['小产出','星莓圃和选矿场自己慢慢攒，存满就停，走近自动收。派伙伴去干活会快些。']]:[]),
         ...(level.field?.arms?[['元素箭和法杖','拿着弓或法杖点“元素”，选它带哪种。一张卷轴附 6 支箭；法杖只耗体力。水克火、冰克风、火克冰雷、雷克岩冰。']]:[]),
         ...(level.quests?.some(q=>q.auto && q.set)?[['套装','背包的“套装”页写着每件要做什么。做到就到手，穿齐两件有加成。']]:[]),
-        ...(level.pets?.home?[['伙伴','随身只带一只，其余住营地。巡逻有名额，夜里会迎击。住满了先合并、放归或盖兽栏。']]:level.pets?[['伙伴','在伙伴面板选派去驻守。点已驻守的伙伴可召回，白天和波间还可换岗。']]:[])
+        ...(level.pets?.home?[['伙伴','随身只带一只，其余住营地。巡逻有名额，夜里会迎击，派去驻守就只守那一片。两种都会自己修设施，打完捡战利品。随身的也会捡。住满了先合并、放归或盖兽栏。']]:level.pets?[['伙伴','在伙伴面板选派去驻守。点已驻守的伙伴可召回，白天和波间还可换岗。']]:[])
       ];
       help.innerHTML='<div class="title">守夜手册<button type="button" class="leave">关闭</button></div>'+
         lines.map(([label,text])=>'<div><b>'+esc(label)+'</b><span>'+esc(text)+'</span></div>').join('');

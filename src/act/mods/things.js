@@ -186,17 +186,17 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       id: p.id, point: () => [p.at[0], p.at[1] + .6, p.at[2]], hit: ({ heavy }) => chip(p, heavy ? 2 : 1) }))];
   }
 
-  function take(p) {
+  function take(p, by = '') {
     if (p.hits) return chip(p);
     if (p.gold !== undefined) {
       apply([{ earn: p.gold }], env); p.taken = true; gone(p);
-      events.push({ type: 'earned', n: p.gold, id: p.id, text: `捡到 ${p.gold} 金` });
+      events.push({ type: 'earned', n: p.gold, id: p.id, text: by ? `${by}捡回 ${p.gold} 金` : `捡到 ${p.gold} 金` });
       return;
     }
     if (bag.give(p.item, p.n || 1, { id: p.id })) {
       p.taken = true; gone(p);
       if (p.wield && !world.equip.slots.weapon) world.equip.put(p.item); // the thrown weapon back in the empty hand
-      events.push({ type: 'picked', id: p.id, item: p.item, n: p.n || 1, text: `${p.gather ? p.gather+'获得' : '捡到'}${bag.def(p.item).name}${(p.n || 1) > 1 ? ` ×${p.n}` : ''}` });
+      events.push({ type: 'picked', id: p.id, item: p.item, n: p.n || 1, text: `${p.gather ? p.gather+'获得' : by ? by+'捡回' : '捡到'}${bag.def(p.item).name}${(p.n || 1) > 1 ? ` ×${p.n}` : ''}` });
     } else if (p.gather || full !== p.id) { full = p.id; events.push({ type: 'full', id: p.id, item: p.item, text: p.gather ? '背包已满，腾出空位后再来' : '背包满了，捡不起来' }); }
   }
   // what falls out: in a row across `at` (facing yaw), `ahead` m in front
@@ -312,6 +312,8 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     events, readout, supplyPlace,
     /** Gathered already today? */
     spent: (id) => !!pickups.find((p) => p.id === id)?.taken,
+    /** A companion at one of the spoils: into the bag it goes. False: no room. */
+    bring(p, by) { if (!p.taken) take(p, by); return p.taken; },
     get spoils(){ return pickups.filter(p=>p.spoil && !p.taken); },
     chest(id) {
       const c=chests.find(c=>c.id===id && c.inventory && c.opened);
