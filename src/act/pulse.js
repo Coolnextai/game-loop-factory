@@ -46,7 +46,8 @@ export function createPulse({ now = () => performance.now(), cfg = PULSE } = {})
   };
 }
 
-export const sayPulse = (fps, hitch) => `${fps || '—'} 帧${hitch ? ` · 卡 ${hitch.ms} 毫秒 · ${hitch.why}` : ''}`;
+/** fine: how much of the screen's own detail is drawn. Said only when a slow device has given some of it up. */
+export const sayPulse = (fps, hitch, fine = 1) => `${fps || '—'} 帧${fine < .97 ? ` · 清晰度 ${Math.round(fine * 100)}%` : ''}${hitch ? ` · 卡 ${hitch.ms} 毫秒 · ${hitch.why}` : ''}`;
 
 /** The words themselves. Shown unless put away in the menu; the choice is kept. */
 export function pulseTag(pulse, { store = null, host = document.body, key = 'glf-frames', shown = true } = {}) {
@@ -60,9 +61,9 @@ export function pulseTag(pulse, { store = null, host = document.body, key = 'glf
       try { store?.setItem(key, tag.hidden ? 'off' : 'on'); } catch { /* for this visit only */ }
       return !tag.hidden;
     },
-    show() {
+    show(fine) {
       if (tag.hidden) return;
-      const h = pulse.hitch(), text = sayPulse(pulse.fps, h);
+      const h = pulse.hitch(), text = sayPulse(pulse.fps, h, fine);
       if (text === was) return;
       was = tag.textContent = text; tag.classList.toggle('slow', !!h || pulse.low);
     },

@@ -10,7 +10,7 @@ void main(){ at=uv; gl_Position=vec4(position.xy,0.,1.); }
 const fragmentShader = `
 uniform sampler2D paint, depthMap, palette;
 uniform vec2 texel;
-uniform float nearPlane, farPlane, focus, screenScale;
+uniform float nearPlane, farPlane, focus, line, sharp;
 varying vec2 at;
 float z(vec2 p) {
   return nearPlane*farPlane / max(.0001,farPlane-texture2D(depthMap,p).x*(farPlane-nearPlane));
@@ -22,6 +22,15 @@ void main() {
   vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
   float depth=z(uv);
   vec3 c=ink(uv);
+  #if !defined(RETRO) && !defined(PIXEL)
+    // A picture drawn smaller than the screen is stretched. Bring its edges back, never past what stands beside them.
+    if(sharp>0.) {
+      vec3 e=ink(uv+dx),w=ink(uv-dx),n=ink(uv+dy),s=ink(uv-dy);
+      c=clamp(c+(c-.25*(e+w+n+s))*sharp,min(c,min(min(e,w),min(n,s))),max(c,max(max(e,w),max(n,s))));
+    }
+    // A line keeps its width on the screen however finely the picture is drawn.
+    dx*=line; dy*=line;
+  #endif
   #ifdef ORIGINAL
     // The low-poly look has no hand finish. It passes through here only when it is lit (light.js).
   #elif defined(RETRO)
@@ -49,7 +58,7 @@ void main() {
     c*=1.-.29*dot(uv-.5,uv-.5);
   #else
     #ifdef BADLANDS
-      dx*=screenScale*1.25;dy*=screenScale*1.25;
+      dx*=1.25;dy*=1.25;
     #endif
     vec3 l=ink(uv-dx),r=ink(uv+dx),t=ink(uv+dy),b=ink(uv-dy);
     float jump=max(abs(z(uv-dx)+z(uv+dx)-2.*depth),abs(z(uv-dy)+z(uv+dy)-2.*depth))/max(depth,.1);
@@ -113,6 +122,17 @@ function indexedOutput(depth) {
   return { cells, material, size };
 }
 
+// How many pixels a drawing is painted with. A smooth one gets every pixel the screen has, up to a large laptop's; it was
+// once held to 1120 lines, and on a dense screen every drawing came out soft. scale: what a slow device gives up, never
+// below the lines that read clearly. Cells are whole screen pixels, or some come out wider than their neighbours.
+export function pictureSize(id, width, height, low = false, scale = 1) {
+  const cells = id === 'retro' ? low ? 288 : 360 : id === 'pixel' ? low ? 360 : 450 : 0, tall = Math.max(height, width * .55);
+  let k;
+  if (cells) { const cell = tall / cells, whole = Math.floor(cell + .25); k = cell <= 1 ? 1 : 1 / (id === 'pixel' && whole >= 2 ? whole : cell); }
+  else { const full = low ? id === 'original' ? 900 : 680 : 1600; k = Math.min(1, Math.max(Math.min(tall, full) * scale, Math.min(full, 690)) / tall); }
+  return { k, w: Math.max(1, Math.round(width * k)), h: Math.max(1, Math.round(height * k)) };
+}
+
 export function drawingPass(renderer, scene, low, foes, worldText, warm = false) {
   // Keep the one-quad bars at native pixel resolution, including the fill and border.
   const overlays = new T.Scene();
@@ -125,7 +145,7 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
   const display = new T.Scene(), eye = new T.OrthographicCamera(-1,1,1,-1,0,1);
   const uniforms = {
     palette:{value:null},paint:{value:target.texture},depthMap:{value:depth},texel:{value:new T.Vector2()},
-    nearPlane:{value:0},farPlane:{value:0},focus:{value:0},screenScale:{value:1},
+    nearPlane:{value:0},farPlane:{value:0},focus:{value:0},line:{value:1},sharp:{value:0},
   };
   const shaders = new Map(), quad = new T.Mesh(new T.PlaneGeometry(2,2),null);
   quad.frustumCulled=false;display.add(quad);
@@ -190,9 +210,8 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
     sample,
     add(actor) { overlays.add(actor.bar.mesh); },
     draw(id,camera,hero,light=null) {
-      const retro=id==='retro', pixel = id==='pixel', el=renderer.domElement;
-      const k = Math.min(1,(retro ? low ? 288 : 360 : pixel ? low ? 360 : 450 : id==='original' ? low ? 900 : 1600 : low ? 680 : 1120)*(light ? light.target.scale : 1)/Math.max(el.height,el.width*.55));
-      const w=Math.max(1,Math.round(el.width*k)), h=Math.max(1,Math.round(el.height*k));
+      const retro=id==='retro', el=renderer.domElement;
+      const {k,w,h} = pictureSize(id,el.width,el.height,low,light ? light.target.scale : 1);
       const filter=light ? light.target.filter : T.NearestFilter;
       if(target.texture.magFilter!==filter || lit!==!!light) {
         lit=!!light; target.dispose();
@@ -205,7 +224,7 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       quad.material=shaders.get(id);
       uniforms.texel.value.set(1/w,1/h);
       uniforms.nearPlane.value=camera.near;uniforms.farPlane.value=camera.far;
-      uniforms.screenScale.value=Math.max(1,h/690);
+      uniforms.line.value=Math.max(1,h/(id==='badlands' ? 690 : 1000)); uniforms.sharp.value=k<.99 ? Math.min(1.2,(1-k)*2.4) : 0;
       uniforms.focus.value=camera.position.distanceTo(hero.root.position);
       if (retro) uniforms.palette.value ??= indexedPalette();
       if ((warm || light) && prepared !== id+lit) {
@@ -232,7 +251,7 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
         renderer.autoClear = false;
         if (overlays.children.some(m => m.visible)) renderer.render(overlays,camera);
         const { calls, triangles } = renderer.info.render;
-        Object.assign(sample, { calls, triangles, width:w, height:h, articulated: hero.root.visible });
+        Object.assign(sample, { calls, triangles, width:w, height:h, fine: filter===T.NearestFilter && light ? 1 : k, articulated: hero.root.visible });
       } finally {
         renderer.autoClear = auto;
         renderer.info.autoReset = reset;

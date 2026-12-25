@@ -6,13 +6,16 @@
 // AIR    the same day for every drawing. [colour, strength] for each light
 // HANDS  how each drawing wants to be lit. Every field is optional, and a drawing
 //        that is not listed is lit with BASE, so new ones work before anyone tunes them.
+//
+// lens.blur softens what is far behind the fight. No drawing uses it: the player reads the distance to choose where to go
+// and to see who is coming. Air and colour set the distance back instead.
 const BASE = {
   edge: [-.22, .85, .8], // where light turns to shade: a tight pair paints flat tones; how much of it is drawn
   crisp: 0,              // 1 cuts cast shadows out like paper
   cell: 0,               // painted cells per metre: shadows lock onto them, and the picture stays unsmoothed
   cloud: .2,             // 1 paints clouds in flat tones
   rim: .35, gloss: .1, leaf: .5, fill: .3,
-  lens: { sat: 1.05, contrast: 1.06, bloom: .4, rays: .6, ao: .8, blur: .8, vignette: .13, split: .35, grain: .004 },
+  lens: { sat: 1.05, contrast: 1.06, bloom: .4, rays: .6, ao: .8, blur: 0, vignette: .13, split: .35, grain: .004 },
   tint: {},              // multiplies a light of the hour: { zenith: [r, g, b] }
 };
 export const HANDS = {
@@ -23,9 +26,9 @@ export const HANDS = {
     lens: { sat: 1, contrast: 1.08, bloom: .26, rays: .4, ao: .7, split: .2 },
     tint: { zenith: [2.2, 1.3, 1.02], horizon: [1.06, 1, .92], fog: [1.14, 1.06, .98] } },
   pixel: { edge: [-.1, .5, .8], crisp: .7, cell: 10, cloud: .6, gloss: 0, rim: .3, leaf: .45,
-    lens: { sat: 1.1, bloom: .6, rays: .7, blur: 1, ao: .7, grain: .022 } },
+    lens: { sat: 1.1, bloom: .6, rays: .7, ao: .7, grain: .022 } },
   retro: { edge: [-.04, .1, .9], crisp: .9, cell: 6, cloud: .9, gloss: 0, rim: .3, leaf: .35,
-    lens: { sat: 1.14, contrast: 1.04, bloom: .45, rays: .5, blur: .55, ao: .5, split: .2, grain: .025 },
+    lens: { sat: 1.14, contrast: 1.04, bloom: .45, rays: .5, ao: .5, split: .2, grain: .025 },
     tint: { zenith: [.45, 1.5, .98], horizon: [.92, 1.04, 1.04], fog: [.72, 1.1, 1.12] } },
   badlands: { edge: [.0, .07, 1], crisp: .9, cloud: .9, gloss: 0, rim: .6, leaf: .2,
     lens: { sat: 1.08, contrast: 1.1, bloom: .35, ao: .5 },

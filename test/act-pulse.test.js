@@ -21,6 +21,7 @@ test('a hitch names the part of the work that took it, or the machine when the w
   r.frame({ 计算: 3, 画面: 130, 界面: 2 }, 140); r.p.open(r.at());
   assert.deepEqual([r.p.hitch().ms, r.p.hitch().why], [140, '画面']);
   assert.equal(sayPulse(58, r.p.hitch()), '58 帧 · 卡 140 毫秒 · 画面');
+  assert.equal(sayPulse(40, null, .72), '40 帧 · 清晰度 72%'); assert.equal(sayPulse(60, null, 1), '60 帧');
   const m = rig(); steady(m, 60); m.frame({ 计算: 3, 画面: 6, 界面: 1 }, 180); m.p.open(m.at());
   assert.equal(m.p.hitch().why, '显卡或系统');
 });

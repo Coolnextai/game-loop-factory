@@ -107,6 +107,10 @@ test('nothing within reach is out of focus, and the view from above has no blur'
   actors.push({ x: 0, y: 0, z: -300 }); run(s, light, display); assert.ok(light.sample.keep < 60, '远处的人不该把整片背景拉清楚');
 });
 
+test('no drawing blurs the distance', () => {
+  for (const id of [...Object.keys(HANDS), 'someone-new']) assert.equal(handOf(id).lens.blur, 0, id);
+});
+
 test('a level without terrain, sky or theme is lit too', () => {
   const s = stage(), before = look(s); s.level = { solids: [] }; const [light, display] = both(s, 'phone');
   for (let i = 0; i < 10; i++) run(s, light, display, { land: null, id: 'original' });
@@ -124,8 +128,12 @@ test('only a run of slow frames lowers the picture, and a hitch never does', () 
   const go = (p, dt, seconds) => { for (let t = 0; t < seconds; t += dt) p.tick(dt); return p.step; };
   assert.equal(go(pacer(), 1 / 60, 60), 0); assert.equal(go(pacer(), 1 / 45, 60), 0);
   const hitch = pacer(); for (let i = 0; i < 40; i++) { go(hitch, 1 / 60, 1); hitch.tick(.2); } assert.equal(hitch.step, 0);
-  const slow = pacer(); assert.equal(go(slow, 1 / 25, 5), 0); assert.ok(go(slow, 1 / 25, 10) >= 1); assert.equal(go(slow, 1 / 25, 90), 3);
-  assert.equal(go(slow, 1 / 60, 60), 3);
+  const slow = pacer(); assert.equal(go(slow, 1 / 25, 5), 0); assert.ok(go(slow, 1 / 25, 10) >= 1); assert.equal(go(slow, 1 / 25, 90), 5);
+  assert.equal(go(slow, 1 / 60, 90), 0, '顺了以后要清楚回来');
+  // A device that is slow at step 1 and smooth at step 2 settles there and tries again less and less often.
+  const edge = pacer(); let changes = 0, was = 0;
+  for (let t = 0; t < 600;) { const dt = edge.step < 2 ? 1 / 30 : 1 / 60; t += dt; edge.tick(dt); if (edge.step !== was) { changes++; was = edge.step; } }
+  assert.equal(edge.step, 2); assert.ok(changes <= 8, `十分钟里换了 ${changes} 次`);
   assert.ok(TIERS.phone.tufts[0] < TIERS.desk.tufts[0]);
 });
 

@@ -377,7 +377,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const gpu = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
     if (/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(gpu)) low = true;
   }
-  const ratio = Math.min(devicePixelRatio || 1, low ? 1 : 2);
+  const density = () => Math.min(devicePixelRatio || 1, low ? 1 : 2), ratio = density();
   renderer.setDrawingBufferSize(canvas.clientWidth || 1,canvas.clientHeight || 1,ratio);
   const scene = new THREE.Scene();
   // the hour (样板关 SP.6): night is dim and blue, lamps light warm pools; a level that is not night stays as it was
@@ -764,6 +764,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   };
   function resize() {
     const { w, h } = frameBox();
+    // zooming the page or moving it to another screen changes how fine the screen is
+    if (density() !== renderer.getPixelRatio()) renderer.setPixelRatio(density());
     if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
     }

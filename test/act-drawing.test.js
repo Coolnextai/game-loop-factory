@@ -9,7 +9,7 @@ import { FIRST_STARTERS, FIRST_LEVEL } from '../src/act/first-example.js';
 import { apply, checkDraft, firstPrompt } from '../src/act/remake.js';
 import { workFile, parseWork } from '../platform/src/works.js';
 import { directionOf, drawingOf, DRAWINGS, HERO } from '../src/act/direction.js';
-import { drawingPass } from '../src/act/drawing.js';
+import { drawingPass, pictureSize } from '../src/act/drawing.js';
 import { steppedPart, pixelActors, pixelWeapon, indexedPalette, swatches } from '../src/act/pixel-art.js';
 import { LOOKS } from '../src/act/looks.js';
 import { partsOf, costume } from '../src/act/artkit.js';
@@ -304,4 +304,19 @@ test('the hero is one person in every theme and drawing, and only the paint chan
   }
   assert.equal(change(null,person),false);
   assert.ok(bodyMeshes.every(m=>m.visible));
+});
+
+test('a smooth drawing gets every pixel of the screen, a slow device keeps readable lines, and cells are whole pixels',()=>{
+  const screens=[[1366,650],[1920,970],[2560,1330],[2880,1580],[1688,780]];
+  for(const [W,H] of screens) {
+    for(const id of ['original','cel','ink','badlands']) {
+      const {w,h}=pictureSize(id,W,H); assert.deepEqual([w,h],[W,H],`${id} ${W}×${H}`);
+      const worst=pictureSize(id,W,H,false,.3); assert.ok(Math.max(worst.h,worst.w*.55)>=Math.min(689,H),`${id} ${W}×${H} 降到底只剩 ${worst.h} 行`);
+    }
+    const {k}=pictureSize('pixel',W,H); if(1/k>=2) assert.equal(1/k,Math.round(1/k),`像素格 ${1/k}`);
+  }
+  // Beyond that the picture is painted smaller, and still finer than a laptop's.
+  assert.ok(pictureSize('cel',3840,1940).w>=2880);
+  // A slow device gives up detail in the smooth drawings only: cells never change size under the player.
+  assert.deepEqual(pictureSize('pixel',1920,970,false,1),pictureSize('pixel',1920,970));
 });

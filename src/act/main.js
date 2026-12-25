@@ -1657,7 +1657,7 @@ const steady = createSteady({ store: progress, say: (word, error) => { console.e
   recover: () => { acc = 0; } });
 if (steady.stopped) trouble('上次停在「' + steady.stopped + '」这一步 · 截图给作者');
 addEventListener('pagehide', () => steady.clear());
-const beat = (now) => { requestAnimationFrame(beat); pulse.open(now); steady.frame(() => frame(now)); pulse.close(); frames.show(); };
+const beat = (now) => { requestAnimationFrame(beat); pulse.open(now); steady.frame(() => frame(now)); pulse.close(); frames.show(view?.drawing?.fine); };
 document.addEventListener('visibilitychange', () => pulse.skip());
 await navigation;
 requestAnimationFrame(beat);

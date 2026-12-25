@@ -15,17 +15,21 @@ export const TIERS = {
   phone: { msaa: 2, tufts: [5000, 13], shadow: 1024, span: 20, ao: 6, rays: 12, blur: 12, mips: 4, map: 384, dye: 768, packed: true, shadeEvery: 2 },
   desk: { msaa: 4, tufts: [16000, 22], shadow: 2048, span: 30, ao: 10, rays: 24, blur: 22, mips: 5, map: 512, dye: 1536, packed: false, shadeEvery: 1 },
 };
-// A slow device gives up shafts and fine pixels first, then contact shade and part of the grass, then focus.
-const STEPS = [[1, 1, 1, 1, 1], [.84, 0, 1, 1, 1], [.72, 0, 0, .75, 1], [.62, 0, 0, .4, 0]];
+// A slow device gives up shafts, then contact shade and grass, and fine pixels last: a soft picture is what a player sees first.
+// [pixels, shafts, contact shade, grass, focus]
+const STEPS = [[1, 1, 1, 1, 1], [1, 0, 1, 1, 1], [.85, 0, 0, .75, 0], [.72, 0, 0, .55, 0], [.58, 0, 0, .4, 0], [.45, 0, 0, .4, 0]];
 const lerp = T.MathUtils.lerp, clamp = T.MathUtils.clamp, smooth = T.MathUtils.smoothstep;
 
-/** Only a run of slow frames counts, one hitch does not, and it never climbs back by itself. */
+/** Only a run of slow frames counts, one hitch does not. After a smooth stretch it tries one step back up; a step that
+    proves too much waits four times as long before the next try, so the picture never swings to and fro. */
 export function pacer(last = STEPS.length - 1) {
-  let slow = 0, warm = 0;
+  let slow = 0, warm = 0, smooth = 0, wait = 12, tried = Infinity;
   return { step: 0, tick(dt) {
     if (dt <= 0 || dt > .25 || (warm += dt) < 6) return this.step;
-    slow = clamp(slow + (dt > 1 / 42 ? dt : -dt * 2), 0, 3);
-    if (slow > 2 && this.step < last) { this.step++; slow = 0; warm = 3; }
+    const late = dt > 1 / 42; tried += dt;
+    slow = clamp(slow + (late ? dt : -dt * 2), 0, 3); smooth = late ? Math.max(0, smooth - dt * 8) : smooth + dt;
+    if (slow > 2 && this.step < last) { this.step++; if (tried < 20) wait *= 4; slow = smooth = 0; warm = 3; tried = Infinity; }
+    else if (smooth > wait && this.step > 0) { this.step--; slow = smooth = tried = 0; }
     return this.step;
   } };
 }
@@ -242,6 +246,8 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
       const [, shafts, contact, , soft] = STEPS[pace.step], L = hand.lens, { width: W, height: H } = target, hw = Math.max(2, W >> 1), hh = Math.max(2, H >> 1);
       // Its own depth each time: a shared one keeps the old picture's size when the drawing changes.
       main ??= new T.WebGLRenderTarget(W, H, { ...hdr, samples: hand.cell ? 0 : size.msaa, depthTexture: new T.DepthTexture(W, H, T.UnsignedIntType) });
+      // At this density two samples a pixel are as smooth as four, for half the memory.
+      if (!hand.cell) main.samples = W * H > 2.4e6 ? 2 : size.msaa;
       main.setSize(W, H); P.dep.value = main.depthTexture; for (const m of [shade, focus, blurred]) m.setSize(hw, hh); shaft.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); mips.forEach((m, j) => m.setSize(Math.max(1, hw >> j), Math.max(1, hh >> j))); ups.forEach((m, j) => m.setSize(mips[j].width, mips[j].height));
       P.nf.value.set(camera.near, camera.far); P.proj.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]); P.wide.value.set(.0105 * H / W, .0105);
       const front = ahead.dot(dir); v3.copy(dir).multiplyScalar(400).add(camera.position).project(camera); P.at.value.set(v3.x * .5 + .5, v3.y * .5 + .5, smooth(front, .15, .6) * (1 - .7 * U.lkNight.value) * (1 - .8 * U.lkHeaven.value.y) * U.lkDisc.value);
