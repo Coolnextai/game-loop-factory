@@ -62,7 +62,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBuy = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onPick = null, onLeave = null, onTest = null, onWipe = null, onChat = null, onMute = null, onMode = null, bindOrbit = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBuy = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onFrames = null, onPick = null, onLeave = null, onTest = null, onWipe = null, onChat = null, onMute = null, onMode = null, bindOrbit = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -137,6 +137,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     item('wb', "' 换上素材清单里的模型", whitebox.assets);
   }
   if(onTest)item('tester','开发者选项',()=>{fold(false);onTest();});
+  if (onFrames) item('frames', '帧数 · 显示 / 收起', onFrames);
   item('dbg', '调试信息', () => toggleDebug());
   if (onWipe) {
     // two taps, so it is not done by a slip (a page inside another may not show a confirm box)

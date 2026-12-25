@@ -145,8 +145,8 @@ const light = `
 
 const own = (m, k) => Object.hasOwn(m, k) ? m[k] : undefined;
 function remember(m, book) {
-  const was = { onBeforeCompile: own(m, 'onBeforeCompile'), customProgramCacheKey: own(m, 'customProgramCacheKey') };
-  book.add(m, o => { for (const k in was) { if (was[k]) o[k] = was[k]; else delete o[k]; } o.needsUpdate = true; });
+  const was = { onBeforeCompile: own(m, 'onBeforeCompile'), customProgramCacheKey: own(m, 'customProgramCacheKey') }, once = m.forceSinglePass;
+  book.add(m, o => { for (const k in was) { if (was[k]) o[k] = was[k]; else delete o[k]; } o.forceSinglePass = once; o.needsUpdate = true; });
 }
 
 /** Any lit material keeps its colour, maps, skinning and hit flash. Only its light is replaced. */
@@ -197,6 +197,9 @@ export function unlit(m, U, book) {
         ${m.isPointsMaterial ? 'diffuseColor.a*=smoothstep(.5,.12,length(gl_PointCoord-.5));' : ''}
         #include <opaque_fragment>`);
   };
+  // Two sides of a see-through mark in one go. Drawn back then front, three.js changes the material's program twice
+  // for every one of them in every picture, and a flat mark or a shaft of one colour looks the same.
+  if (m.transparent && m.side === T.DoubleSide && !m.depthWrite) m.forceSinglePass = true;
   m.customProgramCacheKey = () => key + '|light' + glow; m.needsUpdate = true; book.bind(m, { lkShown: U.lkShown });
 }
 

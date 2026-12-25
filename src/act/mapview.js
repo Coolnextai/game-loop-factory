@@ -427,6 +427,7 @@ export function createMapView(level, { coarse = false } = {}) {
     ctx.beginPath(); ctx.moveTo(0, -7 * s); ctx.lineTo(5 * s, 5 * s); ctx.lineTo(0, 2.5 * s); ctx.lineTo(-5 * s, 5 * s); ctx.closePath();
     ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5 * s; ctx.stroke(); ctx.restore();
   }
+  let drawnAt=-Infinity;
   function drawMini() {
     const pixel = document.body.dataset?.drawn === 'retro';
     const size = pixel ? M : M * 2;
@@ -581,7 +582,8 @@ export function createMapView(level, { coarse = false } = {}) {
       }
       last = { feet, yaw, next, spots, foes, lit, outings, defending };
       paintMap();
-      if(!list || panel.hidden)drawMini();
+      // Twenty times a second reads as steady on a map this small; it was the dearest single thing in a quiet frame.
+      if((!list || panel.hidden) && !(performance.now()-drawnAt<48)){drawnAt=performance.now();drawMini();}
       if(!panel.hidden)drawBig();
       goal.hidden = !next;
       goal.classList.toggle('breach',next?.why==='breach');

@@ -125,14 +125,17 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     P.g.value.set(L.sat, L.contrast, L.vignette, 1); P.grain.value = L.grain; if (main) { main.depthTexture.dispose(); main.dispose(); main = null; }
   }
 
-  // Actors, houses and districts stream in while playing, so look again often. One look costs a walk of the scene.
-  let scan = 0, land = null;
+  // Actors, houses, shots and marks turn up while playing. Look before every picture: what is drawn even once in its
+  // plain dress is compiled plain, and again lit a moment later, and each of the two stops the picture. One look walks
+  // the scene, a tenth of a millisecond.
+  let land = null;
   function dress(next) {
-    if (next !== land) { land = next; scan = 0; }
-    if (scan-- > 0) return;
-    scan = 7;
+    land = next;
     if (land?.sky && land.sky.material !== sky) { const prior = land.sky.material, order = land.sky.renderOrder; land.sky.material = sky; land.sky.renderOrder = 3; book.add(land.sky, o => { if (o.material === sky) o.material = prior; o.renderOrder = order; }); }
-    scene.traverse(o => {
+    clothe(scene);
+  }
+  function clothe(root) {
+    root.traverse(o => {
       if (!o.material || o === land?.sky) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (field.owns(m)) continue;
@@ -221,7 +224,8 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     sample, get step() { return pace.step; }, get hand() { return hand; },
     /** What the drawing's target should be: smooth pictures scale smoothly, cells stay cells. */
     get target() { return { filter: hand.cell ? T.NearestFilter : T.LinearFilter, format: hdr, scale: hand.cell ? 1 : STEPS[pace.step][0] }; },
-    refresh() { scan = 0; },
+    /** Dress what is not in the scene yet, so that its programs can be made ready beforehand (drawing.js). */
+    clothe,
     /** Hold an hour (0 day, 1 dusk, 2 night) for pictures and checks; null follows the game. */
     hold(h) { hour = h; },
     /** Before the frame: choose the hand, dress what is new, set the light. */

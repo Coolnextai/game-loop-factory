@@ -139,10 +139,21 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       variants.add(new T.Mesh(geometry,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide})));
     }
     // Translucent shields appear only when a fighter raises them.
-    variants.add(new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({transparent:true,vertexColors:true})));
-    variants.add(new T.Mesh(new T.PlaneGeometry(),new T.MeshLambertMaterial({transparent:true,vertexColors:true})));
+    const dot = new T.DataTexture(new Uint8Array(4).fill(255),1,1), plane = new T.PlaneGeometry();
+    const {DoubleSide} = T, clear = {transparent:true,depthWrite:false};
+    for (const spec of [{transparent:true,vertexColors:true},{...clear},{...clear,side:DoubleSide},{...clear,vertexColors:true,side:DoubleSide},
+      {...clear,map:dot},{...clear,map:dot,side:DoubleSide},{...clear,blending:T.AdditiveBlending},{...clear,blending:T.AdditiveBlending,side:DoubleSide},{},{vertexColors:true}]) {
+      // Shots, stones, rings of dust, marks and light: gone again in a second, and never there when the game starts.
+      variants.add(new T.Mesh(plane,new T.MeshBasicMaterial(spec)));
+    }
+    for (const spec of [{transparent:true,vertexColors:true},{transparent:true},{vertexColors:true},{}]) variants.add(new T.Mesh(plane,new T.MeshLambertMaterial(spec)));
+    // The name over a companion or a resident is lettering: it is drawn over the picture, without the light.
+    const name = new T.Sprite(new T.SpriteMaterial({map:dot,depthWrite:false}));
+    name.visible = false; overlays.add(name);
   }
-  function prepare(camera) {
+  function prepare(camera, light) {
+    // The light changes every program it touches: what is only being prepared has to wear it too.
+    light?.clothe?.(variants);
     // Batch links before the first expensive draw, with the actual scene
     // lighting, output colour space, overlays and postprocess target.
     const jobs = [], parallel = renderer.extensions.has('KHR_parallel_shader_compile');
@@ -199,7 +210,7 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       if (retro) uniforms.palette.value ??= indexedPalette();
       if ((warm || light) && prepared !== id+lit) {
         prepared = id+lit;
-        prepare(camera);
+        prepare(camera, light);
       }
       if (waiting) return;
       const auto = renderer.autoClear, reset = renderer.info.autoReset;

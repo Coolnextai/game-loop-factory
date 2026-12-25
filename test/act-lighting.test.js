@@ -159,3 +159,19 @@ test('a dressed level is lit until this device turns it off, a bare one is not, 
   for (const v of [null, '0', '1']) assert.equal(lightWanted(false, '', keep(v)), false);
   assert.equal(lightWanted(false, '?light=on', keep('0')), true);
 });
+
+test('what turns up while playing is lit in its first picture, and its program was made ready before', () => {
+  const s = stage(), [light, display] = [lightPass(s.renderer, s.scene, { ...s, tier: 'desk' }), drawingPass(s.renderer, s.scene, false, s.foes, s.worldText, true)];
+  const ready = new Set(); s.renderer.compile = o => o.traverse(m => m.material && ready.add([m.material.type, m.material.customProgramCacheKey(), !!m.material.map, m.material.transparent, m.material.side, m.material.vertexColors].join()));
+  run(s, light, display, { id: 'pixel' });
+  const key = m => [m.type, m.customProgramCacheKey(), !!m.map, m.transparent, m.side, m.vertexColors].join();
+  const clear = { transparent: true, depthWrite: false }, B = T.MeshBasicMaterial, L = T.MeshLambertMaterial;
+  // a stone, a pot of fire, the ring of dust, its shadow, a stamp on the ground, a tower that fades
+  for (const m of [new L(), new B(), new B({ ...clear, side: T.DoubleSide }), new B(clear), new B({ ...clear, map: new T.Texture(), side: T.DoubleSide }), new L({ transparent: true, vertexColors: true })]) {
+    const o = new T.Mesh(new T.PlaneGeometry(), m), plain = key(m); s.scene.add(o); run(s, light, display, { id: 'pixel' });
+    assert.notEqual(key(m), plain, m.type + ' 第一张画面没打光'); assert.ok(ready.has(key(m)), '没有事先备好：' + key(m));
+    // two passes would swap its program twice in every picture
+    assert.equal(m.forceSinglePass, m.type === 'MeshBasicMaterial' && m.side === T.DoubleSide);
+  }
+  display.release(); light.release();
+});

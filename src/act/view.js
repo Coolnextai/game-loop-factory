@@ -740,6 +740,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   if (!watchActors) roster.forEach(makeActor);
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
+  // The first lettering of a visit loads the font, some ten milliseconds: pay it here and not when a companion comes near.
+  if (stream) labelSprite('备', { detail: '名' });
   const stones = createStones(scene, level.terrains?.length ? level.groundAt : null);
   const paintArrows = arrowView(scene,level.terrains?.length ? level.groundAt : null);
   let heroHitT = 0;
@@ -750,8 +752,18 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true, opacity: 0.8 }));
   lines.visible = false; lines.renderOrder = 10; scene.add(lines);
 
+  // How large the picture is on the page. Asking the page makes it lay everything out again if a word on it has changed
+  // since, and the numbers that jump off the hurt ask one by one: a dozen layouts in one frame. Ask again only when told.
+  let box = null;
+  const told = typeof ResizeObserver === 'function' && canvas instanceof Element ? new ResizeObserver(() => { box = null; }) : null;
+  told?.observe(canvas);
+  const frameBox = () => {
+    if (box && told) return box;
+    const r = canvas.getBoundingClientRect?.() || { left: 0, top: 0, width: canvas.clientWidth, height: canvas.clientHeight };
+    return box = { left: r.left, top: r.top, width: r.width, height: r.height, w: canvas.clientWidth, h: canvas.clientHeight };
+  };
   function resize() {
-    const w = canvas.clientWidth; const h = canvas.clientHeight;
+    const { w, h } = frameBox();
     if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
     }
@@ -806,7 +818,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const v=makeActor(f);
     wardrobe.add(v);
     team?.add(v);
-    display?.add(v); light?.refresh();
+    display?.add(v);
     return v;
   }
   function showActors(eye, range, arrival, staging) {
@@ -1150,12 +1162,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     project(p, outside = false) {
       v3.set(p[0], p[1], p[2]).project(camera);
       if (v3.z > 1 || v3.z < -1 || (!outside && (Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1))) return null;
-      const r = canvas.getBoundingClientRect();
+      const r = frameBox();
       return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height];
     },
     /** The line through a point on the screen (css px), from the camera: { from, dir } (pointing from above, modes.js). */
     ray(x, y) {
-      const r = canvas.getBoundingClientRect();
+      const r = frameBox();
       v3.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1, 0.5).unproject(camera);
       const o = camera.position; const d = [v3.x - o.x, v3.y - o.y, v3.z - o.z]; const l = Math.hypot(...d) || 1;
       return { from: [o.x, o.y, o.z], dir: d.map((v) => v / l) };
@@ -1459,7 +1471,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       // The two paused portraits share one owner for projection. A deployment
       // reset used to erase the welcome offset before it was ever drawn.
       if (arrival) {
-        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const { w, h } = frameBox();
         const below = sheet ? sheet.width > w*.7 : w < 740 && h > w;
         const x = below ? w*.5 : (sheet?.left ?? w*.56)*.5;
         const y = below ? (sheet?.top ?? h*.52)*.52 : h*.47;
@@ -1472,7 +1484,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         // Reframe the paused image only. A bottom post in portrait can have
         // its entire northern arc hidden behind the sheet otherwise. Do not
         // change pan, yaw, player position or the next pick on the field.
-        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const { w, h } = frameBox();
         const at = v3.set(...site).project(camera);
         const tall = w <= 700 && h >= w;
         const cx = tall ? 0 : (at.x > 0 ? 1 : -1) * Math.min(.51, Math.max(320 / w, .35));

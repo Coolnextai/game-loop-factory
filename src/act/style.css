@@ -2366,3 +2366,11 @@ body.neat[data-art][data-drawing] .z.task .goal { background:var(--glass); borde
 @media(max-height:460px) and (min-width:641px) { .smithy { padding:8px 12px } .smithy header { margin-bottom:4px } .smithy .said { min-height:18px; margin:0 } .smithy .stage { gap:3px }
   /* Lying down there is no height for it all in a pile: the anvil left, the word and the hammer right. */
   .smithy .hearth:is(.forging,.won) .stage { display:grid; grid-template-columns:minmax(0,calc(74dvh*256/150)) minmax(150px,1fr); align-items:center; justify-items:center; column-gap:14px } .smithy .hearth:is(.forging,.won) .stage>canvas { grid-area:1/1/5/2; max-width:none } .smithy .forging .stage>:not(canvas),.smithy .won .prize { grid-column:2 } .smithy .forging .hammer { min-height:76px; width:100% } .smithy .prize>strong { font-size:20px } }
+
+/* How smoothly it runs, beside the life bar: read when wanted, never in the way. */
+.pulse { position:fixed; top:max(16px,env(safe-area-inset-top)); left:262px; z-index:1; pointer-events:none; padding:2px 8px; border-radius:9px; background:#1a14268c; color:#d9e6da; font:600 12px/1.45 system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap }
+.pulse[hidden], body:has(:is(.panel,.mappanel):not([hidden])) .pulse { display:none }
+.pulse.slow { background:#4a1f1fd9; color:#ffd9a0 }
+@media(pointer:coarse) { .pulse { left:188px; top:max(12px,env(safe-area-inset-top)); font-size:11px; padding:1px 7px } }
+/* Upright there is no room for a sentence between the bar and the buttons. */
+@media(pointer:coarse) and (max-width:480px) { .pulse { max-width:124px; white-space:normal } }

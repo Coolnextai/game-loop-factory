@@ -660,7 +660,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
             u.opacity = opacity;
             u.thing.root.visible = opacity > 0;
             for (const m of u.thing.mats) {
-              m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity === 1; m.needsUpdate = true;
+              const clear = opacity < 1; if (m.transparent !== clear) m.needsUpdate = true; // another program only when it starts or stops being see-through
+              m.transparent = clear; m.opacity = opacity; m.depthWrite = !clear;
             }
           }
           for (const a of u.thing.aims) {

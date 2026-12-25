@@ -32,6 +32,7 @@ import { playSaveSlot, withParts } from './parts.js';
 import { stageOf, createDirector } from './stage.js';
 import { createStageBar } from './stagebar.js';
 import { createSteady } from './steady.js';
+import { createPulse, pulseTag } from './pulse.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
 import { gameOf, remakeAndKeep, ask, hintsOf, apply as applyChanges } from './remake.js';
@@ -456,7 +457,7 @@ const dev=developerMenu({session,prepare:()=>saver.now(),
   exit:()=>{ const url=new URL(location.href);url.searchParams.delete('dev');
     if(url.href===location.href) location.reload(); else location.replace(url.href);
   }});
-const hud = createHud(level, { reduced,onTest:dev.open,
+const hud = createHud(level, { reduced,onTest:dev.open, onFrames: () => frames.toggle(),
   bindOrbit:input.bindOrbit, onBrowse: i => pets?.browse(i), preview: view.preview,
   onCollect: ok => { if (ok) audio.accent([523, 659, 784]); },
   whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store && !spec.practice?.lessons ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onBuy: (key,n)=>{ if(chooser()===field)field.buy(key,n); }, onOrder: orderFort, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
@@ -553,7 +554,7 @@ function autoIntent() {
 if (staged && !staged.none && staged.kind === 'look') showExhibit(0);
 if (staged?.none) hud.notify(staged.none, 'banner');
 
-let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
+let acc = 0; let steps = 0; let last = performance.now(); const pulse = createPulse(), frames = pulseTag(pulse, { store: staged ? null : progress, shown: !staged });
 const NO_EDGE = { special:false, jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
 let edge = { ...NO_EDGE }; let bowUp = 0;
 let hookMod = mods.find((m) => m.id === 'hook');
@@ -986,7 +987,7 @@ function frame(now) {
   // Two embedded games can share a frame timestamp older than this game's
   // initialization. A negative step tints an unharmed party red and lifts it.
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = Math.max(last, now);
-  frames++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
+  pulse.part('计算');
   if (bench.open) { bench.frame(dt); last = now; return; }
   const inp = input.read(dt);
   const binding=inp.talkPressed && catcher?.meter();
@@ -1502,10 +1503,10 @@ function frame(now) {
   if (!covered && (!backdrop || backdrop !== pausedBackdrop)) {
     if(!fromAbove && field)view.setPick(waiting()?null:preview);
     if (still === 'site') view.setPick(null);
-    steady.trace('画面');
+    steady.trace('画面'); pulse.part('画面');
     steady.guard('画面', () => view.render(ch, c, flags.暂停 || commandField ? 0 : dt * scale, { staging:commandField?.staging, feet, soldier:!fromAbove && soldier, attacking:!!soldier, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
       room, roofTime: hud.ui.fade.roof, performanceCues, arrival, sheet: arrival && hud.arrivalRect, site: cardsOut?.choice?.deployment?.at, trace: steady.trace }));
-    steady.trace('界面');
+    steady.trace('界面'); pulse.part('界面');
   }
   if(commandField && !covered)commandField.paint(backdrop!==pausedBackdrop);
   pausedBackdrop = covered ? null : backdrop;
@@ -1573,7 +1574,7 @@ function frame(now) {
     const held = arms.find((a) => a.worn);
     input.showWeaponIcon(held ? itemIcon(world.items.get(held.item)) : '', held?.name || '武器');
   }
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow, draw: fr.draw, on: !!fr.aimOn, wall: fr.aimWall, tone: field?.load?.color, struck: struckAt } : firstPerson && !cb.hero.act ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps: pulse.fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow, draw: fr.draw, on: !!fr.aimOn, wall: fr.aimWall, tone: field?.load?.color, struck: struckAt } : firstPerson && !cb.hero.act ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.
@@ -1609,7 +1610,8 @@ const steady = createSteady({ store: progress, say: (word, error) => { console.e
   recover: () => { acc = 0; } });
 if (steady.stopped) trouble('上次停在「' + steady.stopped + '」这一步 · 截图给作者');
 addEventListener('pagehide', () => steady.clear());
-const beat = (now) => { requestAnimationFrame(beat); steady.frame(() => frame(now)); };
+const beat = (now) => { requestAnimationFrame(beat); pulse.open(now); steady.frame(() => frame(now)); pulse.close(); frames.show(); };
+document.addEventListener('visibilitychange', () => pulse.skip());
 await navigation;
 requestAnimationFrame(beat);
 // A requested preview may decorate an already playable frame. Never await a model or a texture to start.
