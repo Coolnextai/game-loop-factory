@@ -99,14 +99,14 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       add(new THREE.BoxGeometry(.41,.05,.08),'#4c312d',0,.253,.2);
       add(new THREE.CylinderGeometry(.204,.269,.111,12),'#80312c',0,.328,-.016);
       add(new THREE.CylinderGeometry(.265,.27,.022,12),brass,0,.285,-.016);
-    } else if (job === 'keeper') {
+    } else if (job === 'keeper' || job === 'herbal') {
       for (const side of [-1,1]) {
         add(new THREE.ConeGeometry(.095,.21,7),'#e16451',side*.145,.367,0).rotation.z=-side*.3;
         add(new THREE.SphereGeometry(.064,8,6),brass,side*.18,.188,.06);
       }
     } else {
-      const green = job === 'ranger';
-      const cloth = green ? '#205450' : '#ac5435';
+      const green = job === 'ranger' || job === 'tamer';
+      const cloth = { ranger: '#205450', tamer: '#8a5a2c', hawker: '#2a4a8a' }[job] || '#ac5435';
       add(new THREE.CylinderGeometry(.305,.316,.046,14),cloth,0,.265,.024);
       add(new THREE.CylinderGeometry(.142,.222,.157,14),cloth,0,.344,.014);
       add(new THREE.CylinderGeometry(.208,.222,.036,14),brass,0,.31,.014);

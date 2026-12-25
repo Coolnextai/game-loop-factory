@@ -11,6 +11,7 @@ import { dirWord } from '../spawns.js';
 import { CATCH } from './catch.js';
 import { BEHAVE } from '../behave.js';
 import { createWays } from '../ways.js';
+import { lot } from '../trades.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const sameHeight = (a, b) => Math.abs(a.ch.feet[1] - b.ch.feet[1]) < 4;
@@ -237,7 +238,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   function join(u, f, at = f.ch.feet) {
     const record = { id: f.id, type: f.type, xp: 0, training: 0, learned: [], skill: u.kind.skills[0].id,
-      ...(home ? { duty: doing('carry').length ? 'rest' : 'carry', traits: rollTraits(cfg, f.id, u.kind.tier || 0), day: level.today || 0 } : {}) };
+      ...(home ? { duty: doing('carry').length ? 'rest' : 'carry', traits: rollTraits(cfg, f.id, u.kind.tier || 0), day: level.today || 0 } : cfg.traits ? { traits: rollTraits(cfg, f.id, u.kind.tier || 0) } : {}) };
     if (record.duty === 'rest') record.stored = true;
     crew.roster.push(record); enlist(record, at);
   }
@@ -288,6 +289,42 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     }
     u.record.skill = move; notice(`${u.f.name}用上了${s.name}`); return true;
   }
+  // The tamer (level.homes.tame): a trait washed for another, the old one still to be had back; a move only he teaches.
+  // What comes goes by the animal and how often it was washed, so loading the game again brings the same.
+  const tamer = () => level.homes?.tame || null;
+  const washPrice = (r) => { const w = tamer().wash; return Math.min(w.most, w.gold + w.more * (r.washes || 0)); };
+  function wash(id, i) {
+    const u = units.get(id), r = u?.record, was = r?.traits?.[i];
+    if (!tamer() || !was) return { why: '没有这个词条' };
+    if (r.offer) return { why: '先挑好上一次的' };
+    const gold = washPrice(r); if (world.state.wallet.gold < gold) return { why: `还差 ${gold - world.state.wallet.gold} 金` };
+    world.state.wallet.gold -= gold; world.emit('spent', { gold, on: id, use: 'pet' });
+    r.washes = (r.washes || 0) + 1;
+    const left = Object.keys(cfg.traits).filter((k) => !r.traits.includes(k));
+    // Each wash without a good one makes the next likelier to be good.
+    const weigh = (k) => ({ good: 1 + .5 * (r.dull || 0), mixed: .8, bad: .45 })[cfg.traits[k].tone];
+    let at = lot('wash', id, r.washes) * left.reduce((n, k) => n + weigh(k), 0);
+    const now = left.find((k) => (at -= weigh(k)) < 0) || left.at(-1);
+    r.dull = cfg.traits[now].tone === 'good' ? 0 : (r.dull || 0) + 1;
+    r.offer = { i, now }; return { was, now };
+  }
+  function settle(id, take) {
+    const u = units.get(id), r = u?.record, o = r?.offer; if (!o) return false;
+    delete r.offer; if (take && cfg.traits[o.now] && !r.traits.includes(o.now)) { r.traits[o.i] = o.now; refresh(u); }
+    return true;
+  }
+  function teach(id, move) {
+    const u = units.get(id), s = u?.kind.skills.find((k) => k.id === move);
+    if (!tamer() || !s?.taught) return '没有这一招';
+    if (u.record.learned.includes(move)) return '已经会了';
+    if (world.state.wallet.gold < s.cost) return `还差 ${s.cost - world.state.wallet.gold} 金`;
+    world.state.wallet.gold -= s.cost; world.emit('spent', { gold: s.cost, on: id, use: 'pet' });
+    u.record.learned.push(move); u.record.skill = move; return '';
+  }
+  /** What the tamer sees of them all: [{ id, name, element, model, lv, traits: [{ id, name, about, tone }], offer, price, moves }]. */
+  const pupils = () => crew.roster.map((r) => { const u = units.get(r.id); if (!u) return null; const v = stats(u), word = (k) => ({ id: k, ...cfg.traits[k] });
+    return { id: u.id, name: u.f.name, element: u.kind.element, model: u.f.id, lv: v.lv, traits: (r.traits || []).map(word), offer: r.offer ? { i: r.offer.i, was: word(r.traits[r.offer.i]), now: word(r.offer.now) } : null, price: washPrice(r),
+      moves: u.kind.skills.map((s) => ({ id: s.id, name: s.name, way: s.way || null, words: skillWords(s, petStats(u.kind, { ...r, skill: s.id }, cfg, { nights: nights() }).dmg), cost: s.cost || 0, taught: !!s.taught, known: !s.cost || r.learned.includes(s.id), used: r.skill === s.id })) }; }).filter(Boolean);
   function free(u) {
     u.auto = u.prize = u.fixing = u.way = null; u.leave?.(); u.at = null; u.leave = null; u.target = null; u.waiting = false;
     combat.order([u.f.id], null); flashes.delete(u.f.id);
@@ -1123,7 +1160,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       }
       return n;
     },
-    events, step, recruit, befriend: home ? befriend : null, adopt, welcome, canDeploy, deployables, deploymentFoot, train, equip, recall, focus, readout,restoreOrders, guide,
+    events, step, wash, settle, teach, pupils, words: () => Object.values(cfg.traits || {}), recruit, befriend: home ? befriend : null, adopt, welcome, canDeploy, deployables, deploymentFoot, train, equip, recall, focus, readout,restoreOrders, guide,
     actor(id) { const u = units.get(id); return u?.record ? u.f : null; },
     companions() { return team().map(u => [u.id, u.f]); },
     get arrival() { return page?.joined ? this.actor(page.id) : null; },

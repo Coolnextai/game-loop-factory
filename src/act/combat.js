@@ -477,7 +477,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (s.drill?.brace && def.brace) def.brace=s.drill.brace;
     if (s.catch) f.catch = s.catch;
     if (s.pet) {
-      f.pet = true; f.asleep = !!s.resting; f.watch = false;
+      f.pet = true; f.asleep = f.rests = !!s.resting; f.watch = false;
       if (s.wild?.notice) f.behave = localBehaviour(f.behave ?? def.behave, s.wild.notice);
     }
   });
@@ -1903,7 +1903,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       f.ch.collider.setEnabled(true);
       f.ch.teleport(f.home, f.homeYaw);
     }
-    Object.assign(f, { hp: f.hpMax, recoverAt: 0, reactionLock: 0, prey: null, struckT: -99, tired: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
+    Object.assign(f, { hp: f.hpMax, recoverAt: 0, reactionLock: 0, prey: null, struckT: -99, tired: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: !!f.rests, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
     f.raged = true; rage(f, false);
     if (f.wake) sleep(f);
   }

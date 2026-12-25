@@ -67,6 +67,7 @@ import { BUTTONS, actionFor, available, holds, createPress, management } from '.
 import { createPlays, nextWords } from './plays.js';
 import { createTally, createNumberLayer } from './numbers.js';
 import { BODILY } from './ways.js';
+import { tradePage } from './trade-ui.js';
 import { battleSpec } from './battle.js';
 import { createBattleUI } from './battle-ui.js';
 import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
@@ -636,6 +637,7 @@ const estate=estateMenu({
     }
   }
 });
+const trades=homes ? tradePage({current:()=>homes,pets:()=>mods.find(m=>m.id==='pets'),preview:view.preview,sound:(id,o)=>audio.sfx(id,o),saved:()=>saver.now(),reduced}) : null;
 const smithy=homes?.forge ? forgePage({current:()=>homes,icon:itemIcon,piece:(c,d,t,how)=>view.piece(c,pieceLook(d,t),how),sound:(id,o)=>audio.sfx(id,o),saved:()=>saver.now(),reduced}) : null;
 function useElement() {
   if(!field || waiting() || turning || line?.moving || !fieldOpen())return;
@@ -1023,7 +1025,7 @@ function chooseOption(index) {
 }
 const choosing = () => !!chooser();
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
-const dialog = () => war?.open || estate.visible || smithy?.visible || dev.visible || (regroup && (hud.menuOpen || hud.reading)) || choosing() || panel.isOpen() || !!chat?.isOpen();
+const dialog = () => war?.open || estate.visible || smithy?.visible || trades?.visible || dev.visible || (regroup && (hud.menuOpen || hud.reading)) || choosing() || panel.isOpen() || !!chat?.isOpen();
 const waiting = () => practice?.paused || (seamless && advancing) || dialog() || !!(level.waves?.watch?.places && mapView?.open);
 let pausedBackdrop = null;
 
@@ -1052,7 +1054,7 @@ function frame(now) {
     if(battle.exercise)war.troops();
     else {battle.resume();syncBattle();}
   }
-  if(delegated || war?.open || practice?.paused || dev.visible || estate.visible || smithy?.visible){inp.pressed.clear();inp.talkPressed=false;}
+  if(delegated || war?.open || practice?.paused || dev.visible || estate.visible || smithy?.visible || trades?.visible){inp.pressed.clear();inp.talkPressed=false;}
 
   if (!inp.down.wheel) suppressWheel = false; // Escape cancels until the held key is released
   const hadPanel = panel.isOpen();
@@ -1242,7 +1244,7 @@ function frame(now) {
     stepMods(mods, DT, delegated ? {} : auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk || !!demonstration?.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, viewYaw: cam.viewYaw, optMove: edge.optMove, optPick: edge.optPick });
     const site=line?.visitSite();
     if(site){estate.open(site);acc=0;}
-    if(homes?.visit()){smithy?.open();acc=0;}
+    {const at=homes?.visit();if(at){if(at==='forge')smithy?.open();else trades?.open(at);acc=0;}}
     practice?.observe();
     events.push(...cb.events); // include real blows from the modules (towers, companions, world effects)
     for (const m of mods) {

@@ -12,9 +12,10 @@
       {"view":"wall","overhead":true,"name":"转向与搬移","hint":"俯视点空地，预览拒马，转向再付钱。点已建拒马可搬移、转动和拆除。给来敌留一条路。"},
       {"view":"range","name":"换武器与弹道","hint":"打开武器轮盘换远程，对准前方白靶。先瞄准，再按攻击发射。试着走到矮墙后，看弩箭会被什么挡住。"},
       {"view":"box","name":"双栏存取","hint":"互动开补给箱。左栏选物品拿取，右栏选背包物品存入。关箱重开，余物仍然在。"},
-      {"view":"line","overhead":true,"name":"多弩守两波","hint":"第二波北路有旗手、盾卫、突骑和弩车。瞄准敌人开弩，同行雪团追击，驻守不离岗。可开 AI 守卫再开战，回到主角就接手。波间可换岗、升级。"},
-      {"view":"ways","name":"伙伴的十种打法","hint":"收服旁边的石团，在伙伴面板换招，十种各 1 金。你砍一下前面的草靶，它就跟着打。看它怎么扑、撞、砸、抛、喷、连锁、环绕、回旋、天降、地刺。"},
-      {"view":"chains","name":"连招","hint":"全程只用攻击键。翻滚接攻击是滚身刺，挡住接攻击是挡反，攻击两下停一拍再打是回旋，第二下按住是上挑，连打第四下是裂地斩。"}
+      {"view":"line","overhead":true,"name":"多弩守两波","hint":"第二波北路有旗手、盾卫、突骑和弩车。弩车停在塔够不着的地方打标塔，要自己过去拆。瞄准敌人开弩，同行雪团追击，驻守不离岗。可开 AI 守卫再开战，回到主角就接手。波间可换岗、升级。"},
+      {"view":"ways","name":"伙伴的十种打法","hint":"收服旁边的石团，在伙伴面板换招，九种各 1 金，天降要去驯兽师那儿学。你砍一下前面的草靶，它就跟着打。看它怎么扑、撞、砸、抛、喷、连锁、环绕、回旋、天降、地刺。"},
+      {"view":"chains","name":"连招","hint":"全程只用攻击键。翻滚接攻击是滚身刺，挡住接攻击是挡反，攻击两下停一拍再打是回旋，第二下按住是上挑，连打第四下是裂地斩。"},
+      {"view":"homes","name":"三位住客","hint":"走近各家按互动。药婆抽一碗汤，管到下一天。驯兽师洗词条、教新招，先收服一只伙伴。赌货郎赌守家时标塔最低掉到多少，线拖得越高赔得越多。"}
     ],
     "demo":[
       {"name":"收服雪团","text":"熟睡的伙伴可直接互动收服。清醒的需要先打晕。","op":"talk","check":"caught","seconds":2.3},
@@ -49,6 +50,19 @@
     {"id":"ore","name":"强化晶石","kind":"material","stack":20,"value":3}
   ],
   "chains":true,
+  "homes":{
+    "name":"白模住户",
+    "lived":true,
+    "cost":{"gold":1,"item":"ore","n":1},
+    "plots":[{"id":"home-a","at":[-11.6,-12.6],"yaw":0},{"id":"home-b","at":[-17.3,-12.6],"yaw":0},{"id":"home-c","at":[-23,-12.6],"yaw":0}],
+    "ruin":[{"shape":"box","at":[0,0.4,0],"size":[5,0.8,2.7],"color":"#9aa7b4"}],
+    "house":[{"shape":"box","at":[-0.85,1.1,0],"size":[3.2,2.1,2.6],"color":"#e3e8ec"},{"shape":"box","at":[-0.85,2.3,0],"size":[3.6,0.3,3],"color":"#9aa7b4"},{"shape":"box","at":[-0.35,0.8,1.32],"size":[0.8,1.6,0.08],"color":"#6c7884"},{"shape":"box","at":[1.7,2.1,0],"size":[1.8,0.14,2.8],"color":"#9aa7b4"},{"shape":"box","at":[2.5,1,1.2],"size":[0.14,2,0.14],"color":"#6c7884"},{"shape":"box","at":[2.5,1,-1.2],"size":[0.14,2,0.14],"color":"#6c7884"}],
+    "lit":[],
+    "people":[{"id":"herbal","name":"药婆","wants":{"item":"ore","n":1},"road":[-14,-2],"spot":[1.55,2.05],"chores":["shelter","serve","work"],"say":"住下了","about":"药婆","trade":"brew","parts":[{"shape":"cyl","at":[1.7,0.6,-0.4],"size":[1,1],"color":"#4a5563"},{"shape":"cyl","at":[1.7,1.12,-0.4],"size":[0.84,0.06],"color":"#8fbf5a"}]},{"id":"tamer","name":"驯兽师","wants":{"item":"ore","n":1},"road":[-14,-2],"spot":[1.55,2.05],"chores":["shelter","serve","work"],"say":"住下了","about":"驯兽师","trade":"tame","parts":[{"shape":"box","at":[1.7,0.3,-0.4],"size":[1.4,0.5,1],"color":"#d9b45c"},{"shape":"ball","at":[1.7,0.8,-0.4],"size":[0.5,0.5,0.5],"color":"#6ba7df"}]},{"id":"hawker","name":"赌货郎","wants":{"item":"ore","n":1},"road":[-14,-2],"spot":[1.55,2.05],"chores":["shelter","serve","work"],"say":"住下了","about":"赌货郎","trade":"wager","parts":[{"shape":"box","at":[1.65,0.6,0.2],"size":[1.7,0.7,0.8],"color":"#d6a26a"},{"shape":"box","at":[1.4,1.05,0.2],"size":[0.22,0.22,0.22],"color":"#ffffff"},{"shape":"box","at":[1.8,1.05,0.3],"size":[0.22,0.22,0.22],"color":"#ffffff"}]}],
+    "brew":{"prices":[16,28],"soups":[{"id":"blaze","name":"猛火汤","about":"伤害 +15%","color":"#e0563a","odds":10,"tone":"good","fight":{"dmgMul":"x1.15"}},{"id":"gruel","name":"厚米粥","about":"生命上限 +6","color":"#f0dcae","odds":12,"tone":"good","fight":{"hpMax":"+6"}},{"id":"odd","name":"怪味汤","about":"伤害 +30%，生命上限 -3","color":"#b05fd0","odds":9,"tone":"mixed","fight":{"dmgMul":"x1.3","hpMax":"+-3"}},{"id":"bitter","name":"苦药汤","about":"没有加成，当场回满血，明天头一碗不要钱","color":"#5d6b3f","odds":9,"tone":"bad","heals":true,"owes":true}]},
+    "wager":{"stakes":[10,20,30],"marks":[{"at":0.3,"pays":1.3},{"at":0.5,"pays":1.6},{"at":0.7,"pays":2},{"at":0.9,"pays":2.6},{"at":1,"pays":3.2}],"wary":{"by":0.18,"most":3,"least":1.15}},
+    "tame":{"wash":{"gold":14,"more":4,"most":34}}
+  },
   "start":{"gold":240,"equip":{"weapon":"blade"},"bag":[{"item":"bow","n":1},{"item":"tonic","n":1}]},
   "field":{"scrolls":{"water":"water-scroll","ice":"ice-scroll","fire":"fire-scroll","thunder":"thunder-scroll"},"range":22,"cooldown":3,"cargo":[
     {"id":"slab","name":"方石","at":[0,4.05],"stone":true},
@@ -68,6 +82,7 @@
     "wing":{"name":"飞行斥候","base":"dog","hp":11,"speed":4,"notice":2,"gnaw":2,"flies":true,"worth":4,"look":{"color":"#ca78be"}}
   },
   "pets":{"assist":{"range":48,"secs":11},"orders":"field","sight":8,"goal":1,"gift":0,"cost":10,"xpStep":4,"power":0.12,"rest":8,"advantage":1.5,
+    "traits":{"fierce":{"name":"猛攻","about":"伤害 +20%","tone":"good","dmg":1.2},"tough":{"name":"厚皮","about":"生命 +30%","tone":"good","hp":1.3},"swift":{"name":"疾风","about":"跑得快，出招快一成","tone":"good","speed":1.2,"every":0.9},"stout":{"name":"慢性子","about":"生命 +25%，出招慢两成","tone":"mixed","hp":1.25,"every":1.2},"timid":{"name":"胆小","about":"伤害 -15%，跑得快","tone":"bad","dmg":0.85,"speed":1.15}},
     "kinds":{"mist":{"element":"冰","home":"近石哨","hp":36,"speed":6,"skills":[
       {"id":"hail","name":"冰珠","r":12,"dmg":3,"every":1.2,"beats":"火","contact":"ice","color":"#78d6ff","slow":{"by":0.6,"secs":1}},
       {"id":"storm","name":"雷鸣","r":10,"dmg":4,"every":1.4,"cost":15,"color":"#d897ff","contact":"thunder"}
@@ -79,9 +94,9 @@
       {"id":"lob","name":"抛石","way":"lob","r":12,"dmg":3,"every":1.9,"cost":1,"color":"#9a86d8"},
       {"id":"cone","name":"吐息","way":"cone","r":6,"dmg":5,"every":1.9,"cost":1,"color":"#ff7043"},
       {"id":"chain","name":"连锁","way":"chain","r":10,"dmg":4,"every":1.7,"cost":1,"color":"#ffe14d"},
-      {"id":"orbit","name":"环刃","way":"orbit","r":3.4,"dmg":6,"every":4,"cost":1,"color":"#6fdc8c"},
+      {"id":"orbit","name":"环刃","way":"orbit","r":3,"dmg":6,"every":4,"cost":1,"color":"#6fdc8c"},
       {"id":"boomerang","name":"回旋","way":"boomerang","r":11,"dmg":3,"every":1.5,"cost":1,"color":"#39b48a"},
-      {"id":"rain","name":"天降","way":"rain","r":11,"dmg":6,"every":2.2,"cost":1,"color":"#8fd3ff"},
+      {"id":"rain","name":"天降","taught":true,"way":"rain","r":11,"dmg":6,"every":2.2,"cost":1,"color":"#8fd3ff"},
       {"id":"spikes","name":"地刺","way":"spikes","r":9,"dmg":4,"every":1.7,"cost":1,"color":"#6ba7df"}
     ]}},"fieldNotes":{"cub":"在右后方的试招角睡觉，十种打法都能学。","mist":"就在入口左手边。冰珠命中时可以冻结敌人脚下的水。"}
   },
@@ -145,6 +160,9 @@
     {"kind":"box","id":"screen","at":[-20,0,-0.2],"size":[2.1,1.1,0.45]},
     {"kind":"box","at":[-4.5,0,18],"size":[3,1.3,1]},
     {"kind":"box","at":[4.5,0,18],"size":[3,1.3,1]},
+    {"kind":"box","id":"home-a","at":[-11.6,0,-12.6],"size":[5.2,2.3,2.9],"color":"#c4ccd4"},
+    {"kind":"box","id":"home-b","at":[-17.3,0,-12.6],"size":[5.2,2.3,2.9],"color":"#c4ccd4"},
+    {"kind":"box","id":"home-c","at":[-23,0,-12.6],"size":[5.2,2.3,2.9],"color":"#c4ccd4"},
     {"kind":"label","text":"试招角","at":[19,2.9,-6]},
     {"kind":"foe","id":"rubble","type":"cub","pet":true,"resting":true,"at":[17.4,0,-12.4],"ground":true},
     {"kind":"foe","id":"straw1","type":"dummy","at":[19,0,-7.5],"ground":true},
@@ -161,6 +179,7 @@
     "box":{"name":"双栏箱包","at":[-7.5,0,-5.8],"yaw":0},
     "line":{"name":"联合防线","at":[1,0,1.5],"yaw":0},
     "ways":{"name":"伙伴打法","at":[18.6,0,-13],"yaw":0},
-    "chains":{"name":"连招","at":[19,0,-9.4],"yaw":0}
+    "chains":{"name":"连招","at":[19,0,-9.4],"yaw":0},
+    "homes":{"name":"住客的手艺","at":[-16.2,0,-7.6],"yaw":180}
   }
 }

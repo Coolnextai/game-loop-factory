@@ -12,7 +12,7 @@ export function moves(s) {
   set('kind1', [
     { name: '叶刃·回旋', way: 'boomerang', r: 11, dmg: 2.2, every: 1.3, slow },
     { like: 1, name: '风暴·吐息', way: 'cone', r: 6, dmg: 4.2, every: 1.8, cost },
-    { like: 1, name: '落叶环', way: 'orbit', r: 3.4, dmg: 6.5, every: 4, cost: 40, taught: true },
+    { like: 1, name: '落叶环', way: 'orbit', r: 3, dmg: 6.5, every: 4, cost: 40, taught: true },
   ]);
   set('kind2', [
     { name: '霜棱·地刺', way: 'spikes', r: 9, dmg: 4.6, every: 1.6, pierce: true },

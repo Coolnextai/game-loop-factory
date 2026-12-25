@@ -9,7 +9,11 @@ const jobs={
   ranger:['#136255','#82c768','#b96c45','#2c2b41'],
   keeper:['#ae375d','#ffb5ad','#ffd2a5','#652943'],
   smith:['#343b53','#ca6236','#b06240','#452326'],
-  trader:['#633378','#13acaf','#d89369','#262036']
+  trader:['#633378','#13acaf','#d89369','#262036'],
+  // the neighbours at the camp, in the cut of those above
+  tamer:['#7a4a24','#f0c25a','#c98a5c','#3a241c'],
+  hawker:['#1f3f7a','#ffb03a','#dda074','#1d1a30'],
+  herbal:['#4b6b3a','#d9b8f2','#f0c6a0','#5a3b63']
 };
 const library=new Map();
 export function tailorFor(job){
@@ -21,11 +25,13 @@ export function tailorFor(job){
   };
 }
 
-function garment(name,drawing,job) {
+const cut={tamer:'ranger',hawker:'trader',herbal:'keeper'};
+function garment(name,drawing,who) {
+  const job=cut[who]||who;
   const {part,petal,gem,box,finish}=craft();
   const {dark,light,metal:gold,gem:jewel}=artSet(drawing)||artSet('cel');
   const keeper=job==='keeper',smith=job==='smith',driver=job==='driver',ranger=job==='ranger',trader=job==='trader';
-  const [coat,trim,skin,hair]=jobs[job],sides=[-1,1];
+  const [coat,trim,skin,hair]=jobs[who],sides=[-1,1];
   const pixel=drawing==='pixel'||drawing==='retro', hard=drawing==='ink';
   const round=pixel?box:petal;
   const band=(color,x,y,z,a,b,h,d=1,roll=0)=>

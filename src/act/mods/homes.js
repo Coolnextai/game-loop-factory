@@ -10,9 +10,10 @@
 //   homes: { name, cost: { gold, item, n }, plots: [{ id, at: [x, z], yaw }], ruin: [parts], house: [parts],
 //     people: [{ id, name, attire, wants: { item, n }, road: [x, z], spot: [x, z] (from the plot, turned with it),
 //       say, trade: 'forge', parts?: [parts], grows?: [{ name, about, gold, n, parts?, bellows?, anvil?, top? }], top? }],
-//     forge: (forge.js) }
+//     forge: (forge.js), brew, wager, tame: what the other trades go by (trades.js), lived?: every house stands and has its people }
 import { checkForge, createForge } from '../forge.js';
 import { CHORES, firstOf } from '../jobs.js';
+import { TRADES, checkTrades, createBrew, createWager } from '../trades.js';
 
 const HOMES = { reach: 2.3, walk: 1.7, wait: 2.5 }; // m from the wall or the person; m/s up the road; s after what they want is there
 
@@ -25,13 +26,14 @@ export function checkHomes(spec) {
     if (!p.id || !p.name || !goods(p.wants) || p.road?.length !== 2 || p.spot?.length !== 2) bad.push('住客 ' + p.id + ' 不完整');
     if (p.trade === 'forge') bad.push(...checkForge(h.forge, items, spec.line?.camp?.builds || []));
   }
-  return bad;
+  return [...bad, ...checkTrades(h)];
 }
 
 export function createHomes({ phys, level, hero, world, combat = null, tune = {} }) {
   const T = { ...HOMES, ...tune }, H = level.homes, events = [], { bag, state } = world;
   const saved = world.kept(), book = saved.homes = saved.homes && typeof saved.homes === 'object' ? saved.homes : {};
-  for (const k of ['built', 'who', 'grown', 'forge']) if (!book[k] || typeof book[k] !== 'object') book[k] = {};
+  for (const k of ['built', 'who', 'grown', 'forge', 'brew', 'wager']) if (!book[k] || typeof book[k] !== 'object') book[k] = {};
+  if (H.lived) H.plots.forEach((p, i) => { book.built[p.id] = true; if (H.people[i]) book.who[H.people[i].id] ??= p.id; });
   const ground = (x, z) => level.groundAt?.(x, z) ?? 0;
   const plots = H.plots.map((p) => ({ ...p, at: [p.at[0], ground(...p.at), p.at[1]], box: level.solids.find((s) => s.id === p.id) }));
   const out = (p, [x, z]) => { const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0), a = p.at[0] + x * c + z * s, b = p.at[2] - x * s + z * c; return [a, ground(a, b), b]; };
@@ -75,6 +77,11 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
   const forge = smith ? createForge({ plan: H.forge, world, kept: book.forge,
     known: (id) => !!line?.placements().some((t) => t.base.id === id),
     shop: () => ({ top: smith.top, ...Object.assign({}, ...grown(smith).map(({ bellows, anvil, top }) => ({ ...(bellows ? { bellows } : {}), ...(anvil ? { anvil } : {}), ...(top ? { top } : {}) }))) }) }) : null;
+  const day = state.stats.calendar ?? state.stats.cycle ?? 0, does = (t) => H.people.find((q) => q.trade === t);
+  const brew = does('brew') ? createBrew({ plan: H.brew, world, book: book.brew, day }) : null;
+  // The fire as it burns: 0..1, or null before the line is there.
+  const fire = () => { const g = line?.heart; return g ? Math.max(0, g.hp / g.hpMax) : null; };
+  const wager = does('wager') ? createWager({ plan: H.wager, world, book: book.wager, day, fire, fell: () => !!state.stats.falls }) : null;
   const flat = (at) => Math.hypot(at[0] - hero.feet[0], at[2] - hero.feet[2]);
   /** From the hero to a plot's wall. */
   const toPlot = (p) => {
@@ -119,7 +126,10 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
     return false;
   }
   return {
-    events, forge, mend, grow,
+    events, forge, brew, wager, fire, tame: does('tame') ? H.tame : null, mend, grow,
+    get raid() { return raid(); },
+    /** For the pages: who does this trade, and what is in the purse. */
+    who: (trade) => does(trade)?.name || '', purse: () => state.wallet.gold,
     get plots() { return plots.map((p) => ({ id: p.id, at: p.at, built: !!book.built[p.id], who: lodger(p)?.id || null })); },
     /** For the smithy's page: how far it is built and what is next. */
     shopName: (id) => level.line?.camp?.builds.find((b) => b.id === id)?.name || id,
@@ -142,6 +152,8 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
     },
     step(dt, intent = {}) {
       events.length = 0;
+      const told = wager?.watch({ on: waves ? waves.hour ? raid() : waves.readout().wave > 0 && !waves.held : false, held: !!waves?.held && waves?.hour !== 'night', lost: !!line?.lost });
+      if (told) tell(told.won ? `押中了：火最低 ${Math.round(told.low * 100)}%，赢 ${told.gold} 金` : `没押中：火掉到了 ${Math.round(told.at * 100)}% 以下，${told.stake} 金归货郎`, told.won ? 'gift' : 'poor');
       const calm = !raid(), q = coming();
       if (q && calm && empty() && bag.count(q.wants.item) >= q.wants.n) {
         wait += dt;
@@ -177,14 +189,14 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
       if (!intent.talkPressed || open) return;
       const n = near();
       if (!n) return;
-      if (trader(n)?.trade === 'forge') { if (!raid()) wanted = 'forge'; else tell('夜里关着门，打完再来'); }
+      if (TRADES[trader(n)?.trade]) { if (!raid()) wanted = trader(n).trade; else tell('夜里关着门，打完再来'); }
       else if (!book.built[n.p.id]) open = n.p;
       else tell(coming() ? coming().name + '看见你带着' + wants(coming()) + '就会搬来' : '空屋');
     },
     reach() { return open ? 0 : near()?.d ?? Infinity; },
     act() {
       const n = near();
-      return !n ? null : trader(n) ? trader(n).trade === 'forge' ? '打铁' : '说话' : book.built[n.p.id] ? '看看' : '修房子';
+      return !n ? null : trader(n) ? TRADES[trader(n).trade] || '说话' : book.built[n.p.id] ? '看看' : '修房子';
     },
     spot() { const n = near(); return n && { at: n.at, h: n.h, ...(n.m && !n.m.coming ? { name: n.m.q.name } : {}) }; },
     choice() {
@@ -211,6 +223,8 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
       return list;
     },
     text() { return ''; },
+    /** The bet, while the fire is what it is about: one word, and it changes as the fire does. */
+    chips() { const b = wager?.bet; return b && raid() ? [{ id: 'wager', text: `押火线 ${Math.round(b.at * 100)}% · 最低 ${Math.round(b.low * 100)}%`, tone: b.low < b.at + .08 && b.low < 1 ? 'alert' : 'good' }] : []; },
     readout() { return { built: Object.keys(book.built).length, people: people.map((m) => ({ id: m.q.id, home: m.p.id, inside: m.inside, coming: !!m.coming, doing: m.doing || null, at: [...m.at] })) }; },
     reset() { open = null; wanted = null; },
   };

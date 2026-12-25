@@ -55,6 +55,8 @@ export function cleanCrew(raw, kinds = null) {
       ...(p.stored===true ? {stored:true} : {}),
       ...(DUTIES.includes(p.duty) ? {duty:p.duty} : {}),
       ...(list(p.traits).length ? {traits:[...new Set(p.traits.filter(id))].slice(0,3)} : {}),
+      ...(count(p.washes) && p.washes ? {washes:p.washes} : {}),...(count(p.dull) && p.dull ? {dull:p.dull} : {}),
+      ...(count(p.offer?.i) && id(p.offer.now) && p.offer.i<list(p.traits).length ? {offer:{i:p.offer.i,now:p.offer.now}} : {}),
       ...(count(p.day) ? {day:p.day} : {}),
       ...(id(p.job) ? {job:p.job} : {}),
       ...(list(p.tasks).length ? {tasks:orderOf(p.tasks,TASKS)} : {}),

@@ -17,7 +17,8 @@ function practice(t){
   return {sc,line:m('line'),waves:m('waves'),field:m('field'),friend:()=>m('pets').readout().roster[0]};
 }
 
-test('训练场八个分项有落点，演示在白模里收服、驻守、搬运、布弩、放元素，第一波后等人接手',t=>{
+test('训练场十一个分项有落点，演示在白模里收服、驻守、搬运、布弩、放元素，第一波后等人接手',t=>{
+  assert.equal(spec.practice.lessons.length,11);
   for(const lesson of spec.practice.lessons)assert.ok(spec.views[lesson.view]);
   const {sc,line,waves,field,friend}=practice(t);
   const shown=[],hits=new Set(),walks=new Map(),effects=new Set(),chains=new Set();
@@ -61,6 +62,10 @@ test('训练场八个分项有落点，演示在白模里收服、驻守、搬�
   assert.ok(waves.intermission);
   assert.ok(waves.call());
   run(sc,40);
+  // The crossbow cart stands off where no tower reaches and wears the fire down: someone has to go and break it.
+  const left=sc.cb.foes.filter(f=>f.wave && f.hp>0 && !f.gone && !f.dormant);
+  assert.deepEqual(left.map(f=>f.type),['crew']);assert.ok(!waves.held && !line.lost);
+  sc.cb.strike(left[0].id,{dmg:99},sc.ch.feet,'hero');run(sc,3);
   assert.ok(waves.held);
 });
 
