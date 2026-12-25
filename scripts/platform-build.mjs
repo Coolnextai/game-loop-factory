@@ -58,12 +58,13 @@ await fs.copyFile(at('platform/src/launch.js'), path.join(out, 'act/launch.js'))
 for (const page of ['index.html', 'blind.html', 'act/index.html', 'act/preview.html']) {
   const file = path.join(out, page);
   const html = await fs.readFile(file, 'utf8');
-  const style = html.match(/<link rel="stylesheet" href="([^"]+)">/);
+  // (every stylesheet goes through the loader, in the page's order: a later one is written to lie over an earlier one)
+  const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)];
   const module = html.match(/<script type="module" src="([^"]+)"><\/script>/);
   if (!module) throw new Error(`${page}: missing entry module`);
   const loader = page.startsWith('act/') ? 'launch.js' : 'act/launch.js';
-  const tag = `<script src="${loader}" data-entry="${module[1]}"${style ? ` data-style="${style[1]}"` : ''}></script>`;
-  await fs.writeFile(file, html.replace(/<link data-player [^>]+>/,'').replace(style?.[0] || '', '').replace(module[0], tag));
+  const tag = `<script src="${loader}" data-entry="${module[1]}"${styles.length ? ` data-style="${styles.map((s) => s[1]).join(' ')}"` : ''}></script>`;
+  await fs.writeFile(file, html.replace(/<link data-player [^>]+>/,'').replace(/<link rel="stylesheet" href="[^"]+">/g, '').replace(module[0], tag));
 }
 await fs.copyFile(at('src/act/specgen.js'), path.join(out, 'act/specgen.js'));
 await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });

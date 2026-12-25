@@ -16,10 +16,10 @@
       hint.fetchPriority = 'high';
       document.head.append(hint);
     }
-    if (style) {
+    for (const sheet of style ? style.split(' ') : []) {
       const css = document.createElement('link');
       css.rel = 'stylesheet';
-      css.href = file(style);
+      css.href = file(sheet);
       document.head.append(css);
     }
     await import(file(entry));

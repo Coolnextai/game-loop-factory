@@ -2,6 +2,7 @@
 // table with a weak pair of colours would hide words in all of them at once.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import fs from 'node:fs';
 import { DRAWINGS } from '../src/act/direction.js';
 
@@ -41,6 +42,14 @@ test('the page loads the look after the layout, and a built game carries it', ()
   const html = fs.readFileSync('src/act/index.html', 'utf8');
   assert.ok(html.indexOf('skin.css') > html.indexOf('style.css') && html.indexOf('style.css') > 0);
   assert.match(fs.readFileSync('scripts/act-bundle.mjs', 'utf8'), /'skin\.css'/);
+});
+
+test('the built page loads both sheets in order, each with the build on it, so a new look is never an old one from the cache', async () => {
+  const added = [], el = () => ({}), document = { currentScript: { src: 'http://x/act/launch.js', dataset: { entry: 'main.js', style: 'style.css skin.css' } }, baseURI: 'http://x/act/', createElement: el, head: { append: (e) => added.push(e) }, querySelector: () => ({}) };
+  vm.runInNewContext(fs.readFileSync('platform/src/launch.js', 'utf8'), { document, URL, fetch: async () => ({ ok: true, json: async () => ({ commit: 'abc', built: '1' }) }) });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(added.map((l) => l.href), ['http://x/act/style.css?v=abc-1', 'http://x/act/skin.css?v=abc-1']);
+  assert.match(fs.readFileSync('scripts/platform-build.mjs', 'utf8'), /styles\.map\(\(s\) => s\[1\]\)\.join\(' '\)/);
 });
 
 test('the rules name colours by their part, never by a value of their own', () => {
