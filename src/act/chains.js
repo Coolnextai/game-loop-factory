@@ -26,6 +26,26 @@ export const CHAINS = {
 };
 export const CHAIN_IDS = Object.keys(CHAINS);
 
+// 左攻右变 (level.turns: a game that has it; a weapon that has it: its own `turns`). The same map with two buttons in place
+// of one held down. The attack button makes the light blows; the guard button pressed in the string turns the blow just
+// struck into its rung's finisher, at once. Out of a string it is the guard it always was. What makes it worth doing:
+//   火候  a light blow that lands puts an ember on the blade (most). A turn burns them all, and hits so much harder (by).
+//   顶刀  a blow that comes in while a turn is being struck (clash) is knocked aside and leaves whoever struck it reeling.
+//   破绽  light blows only wear a foe's footing down; it takes a turn to break it (then the execution, as ever).
+export const TURN = {
+  most: 3, by: [1, 1.6, 2.2, 3], poise: 1.5, // embers; damage times this with so many; footing broken more, an ember
+  clash: 0.26, // s from the start of a turn
+  wait: 0.35, // s after a blow is over the guard button still means the turn, not the guard
+  cool: 5, // s without a blow landed, and the blade is cold
+};
+/** Whether the hero fights so now: the game has it, and what is in the hand. */
+export const turning = (level, w) => !!(level.turns && w?.turns);
+/** The turn of the n-th blow, with so many embers on the blade. It takes embers, not wind. */
+export function turnOf(w, n, known, embers) {
+  const m = finisherOf(w, n, known), own = { ...m, ...w.turns[m.id] };
+  return { ...own, armor: true, embers, clash: TURN.clash, dmg: own.dmg * TURN.by[embers], poise: own.poise + embers * TURN.poise };
+}
+
 export const RUNGS = 4; // light blows in a string; the one after them is the first of the next
 /** The count after one more light blow. */
 export const nextOf = (n) => (n >= RUNGS ? 1 : n + 1);

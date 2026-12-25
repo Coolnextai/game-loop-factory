@@ -14,7 +14,9 @@
       {"view":"box","name":"双栏存取","hint":"互动开补给箱。左栏选物品拿取，右栏选背包物品存入。关箱重开，余物仍然在。"},
       {"view":"line","overhead":true,"name":"多弩守两波","hint":"第二波北路有旗手、盾卫、突骑和弩车。弩车停在塔够不着的地方打标塔，要自己过去拆。瞄准敌人开弩，同行雪团追击，驻守不离岗。可开 AI 守卫再开战，回到主角就接手。波间可换岗、升级。"},
       {"view":"ways","name":"伙伴的十种打法","hint":"收服旁边的石团，在伙伴面板换招，九种各 1 金，天降要去驯兽师那儿学。你砍一下前面的草靶，它就跟着打。看它怎么扑、撞、砸、抛、喷、连锁、环绕、回旋、天降、地刺。"},
-      {"view":"chains","name":"连招","hint":"只用攻击键。点是轻招，最后一下按住再松手是收招：第一下重劈，第二下回旋，第三下上挑，第四下裂地。每一下推哪边就砍哪边。中间翻滚、跳、格挡都不断，接着往下数。"},
+      {"view":"chains","name":"左攻右变","hint":"左键连砍，砍到一半按右键马上变招：第一下重劈，第二下回旋，第三下上挑，第四下裂地。砍中一下刀上多一格火，变招把火全烧掉，三格火最疼。推哪边就砍哪边，中间翻滚、跳都不断。手机上右键就是格挡键。"},
+      {"view":"clash","name":"顶刀","hint":"陪练举刀发橙光时先砍他，他一样会被打断。想练顶刀：对着空气先砍一下，等他的刀快落下时按右键（手机按格挡），能把刀顶开，这一下伤害翻倍。平时按住右键还是格挡。"},
+      {"view":"break","name":"破绽与处决","hint":"大块头挨砍不会停手，轻招只攒破绽，变招才能打破。攒够火再变招，他一踉跄马上点左键处决。"},
       {"view":"homes","name":"三位住客","hint":"走近各家按互动。药婆抽一碗汤，管到下一天。驯兽师洗词条、教新招，先收服一只伙伴。赌货郎赌守家时标塔最低掉到多少，线拖得越高赔得越多。"}
     ],
     "demo":[
@@ -49,7 +51,7 @@
     {"id":"tonic","name":"回复药","kind":"consumable","stack":6,"value":3,"use":[{"heal":5}]},
     {"id":"ore","name":"强化晶石","kind":"material","stack":20,"value":3}
   ],
-  "chains":true,
+  "chains":true, "turns":true,
   "homes":{
     "name":"白模住户",
     "lived":true,
@@ -72,6 +74,10 @@
     {"id":"fuel","name":"油箱","at":[5.7,11],"fill":"oil"}
   ]},
   "foeKinds":{
+    "spar":{"name":"陪练","base":"skirmisher","hp":18,"poise":4,"speed":2.6,"notice":6,"leash":7,"retreat":0,"rises":true,"cooldown":[0.9,1.3],"look":{"color":"#7f8fb0"},
+      "attacks":[{"dmg":1,"knock":2,"poise":1,"windup":0.75,"active":0.12,"recover":0.7,"lunge":2.4,"reach":2.1,"arc":110,"swing":"r2l","anim":"Sword_Regular_A"}]},
+    "hulk":{"name":"大块头","base":"brute","hp":70,"poise":12,"steadfast":true,"speed":1.9,"notice":6,"leash":7,"rises":true,"cooldown":[1.1,1.7],"look":{"color":"#a8604f"},
+      "attacks":[{"dmg":1,"knock":3,"poise":2,"windup":0.95,"active":0.14,"recover":0.8,"lunge":2.2,"reach":2.6,"arc":120,"swing":"down","anim":"Sword_Attack"}]},
     "flag":{"name":"旗手","rank":"captain","base":"skirmisher","hp":17,"speed":3.3,"notice":3,"gnaw":2,"worth":5,"look":{"color":"#d54531"}},
     "shield":{"name":"盾卫","rank":"shield","base":"skirmisher","hp":16,"speed":3.1,"shield":true,"brace":18,"gnaw":2,"worth":5,"look":{"color":"#485e77"}},
     "rider":{"name":"突骑","rank":"rider","base":"skirmisher","hp":14,"speed":4.8,"gnaw":2,"worth":5,"look":{"color":"#d67230"}},
@@ -167,7 +173,11 @@
     {"kind":"foe","id":"rubble","type":"cub","pet":true,"resting":true,"at":[17.4,0,-12.4],"ground":true},
     {"kind":"foe","id":"straw1","type":"dummy","at":[19,0,-7.5],"ground":true},
     {"kind":"foe","id":"straw2","type":"dummy","at":[21.4,0,-6.6],"ground":true},
-    {"kind":"foe","id":"straw3","type":"dummy","at":[16.8,0,-6.2],"ground":true}
+    {"kind":"foe","id":"straw3","type":"dummy","at":[16.8,0,-6.2],"ground":true},
+    {"kind":"label","text":"陪练","at":[-22,2.9,12]},
+    {"kind":"foe","id":"spar","type":"spar","at":[-22,0,10.8],"yaw":180,"ground":true},
+    {"kind":"label","text":"大块头","at":[-12,3.4,25]},
+    {"kind":"foe","id":"hulk","type":"hulk","at":[-12,0,23.4],"yaw":180,"ground":true}
   ],
   "views":{
     "start":{"name":"收服伙伴","at":[0,0,2.3],"yaw":0},
@@ -180,6 +190,8 @@
     "line":{"name":"联合防线","at":[1,0,1.5],"yaw":0},
     "ways":{"name":"伙伴打法","at":[18.6,0,-13],"yaw":0},
     "chains":{"name":"连招","at":[19,0,-9.4],"yaw":0},
+    "clash":{"name":"顶刀","at":[-22,0,6],"yaw":0},
+    "break":{"name":"破绽与处决","at":[-12,0,18.4],"yaw":0},
     "homes":{"name":"住客的手艺","at":[-16.2,0,-7.6],"yaw":180}
   }
 }

@@ -135,6 +135,7 @@ for(const ranged of [false,true])test('俯视守卫使用'+(ranged?'已装备的
 test('营地外只防身，不打靶、不碰休息的野生伙伴，敌人消失后在委托处巡逻',t=>{
   const spec=structuredClone(yard);
   spec.spawn=[-18,0,8];
+  spec.pieces=spec.pieces.filter(p=>p.id!=='spar'); // the sparring partner fights back: not of this
   spec.pieces.find(p=>p.id==='flake').at=[-17,0,6];
   spec.pieces.push({kind:'foe',id:'attacker',type:'dog',at:[-13,0,8],ground:true});
   const {sc,ch,cb,modes}=play(t,spec);

@@ -563,7 +563,7 @@ if (staged && !staged.none && staged.kind === 'look') showExhibit(0);
 if (staged?.none) hud.notify(staged.none, 'banner');
 
 let wayHeard = 0; let acc = 0; let steps = 0; let last = performance.now(); const pulse = createPulse(), frames = pulseTag(pulse, { store: staged ? null : progress, shown: !staged });
-const NO_EDGE = { special:false, jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
+const NO_EDGE = { special:false, guard: false, jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
 let edge = { ...NO_EDGE }; let bowUp = 0;
 let hookMod = mods.find((m) => m.id === 'hook');
 // the situation the action table reads (actions.js FLAGS): worked out each frame from the modules
@@ -818,7 +818,8 @@ function jumpNumbers(dt, events, more) {
   }
   numberLayer ??= createNumberLayer({ project: view.project });
   for (const p of tally.look(things, dt, marks)) numberLayer.pop(p);
-  for (const e of events) if (e.type === 'chain') numberLayer.pop({ word: e.name, at: [ch.feet[0], ch.feet[1] + ch.T.height + .55, ch.feet[2]] });
+  for (const e of events) if (e.type === 'chain' || e.type === 'turn') numberLayer.pop({ word: e.name, at: [ch.feet[0], ch.feet[1] + ch.T.height + .55, ch.feet[2]] });
+  for (const e of events) if (e.type === 'parry' && e.clash) numberLayer.pop({ word: '顶开！', at: [e.at[0], e.at[1] + 1.5, e.at[2]] });
   for (const e of more) if (e.type === 'broken') { const p = tally.gone(e.id); if (p) numberLayer.pop(p); }
   numberLayer.step(dt);
 }
@@ -1188,7 +1189,7 @@ function frame(now) {
   if (inp.jumpPressed) edge.jump = true;
   if (inp.crouchPressed) edge.crouch = true;
   if (inp.attackPressed) edge.attack = true;
-  if (battle?.controlled && inp.hit.guard) edge.special=true;
+  if (inp.hit.guard) { edge.guard = true; if (battle?.controlled) edge.special=true; } // (a press shorter than a frame too)
   if (inp.rollPressed) edge.roll = true;
   if (inp.lockPressed) edge.lock = true;
   if (inp.hookPressed) edge.hook = true;
@@ -1234,7 +1235,7 @@ function frame(now) {
     phys.step(DT);
     cb.step(auto ? autoIntent() : modes.body({
       move: demonstration?.move || move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
-      attack: !field?.armed && inp.attack, attackPressed: !field?.armed && edge.attack, guard: inp.guard || edge.special, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, centerYaw: cam.viewYaw + inp.look[0],
+      attack: !field?.armed && inp.attack, attackPressed: !field?.armed && edge.attack, guard: inp.guard || edge.special, guardPressed: edge.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, centerYaw: cam.viewYaw + inp.look[0],
       view: firstPerson ? 'first' : cameraMelee && !fromAbove ? 'shoulder' : null, aim: cam.aimRay(),
     }), DT);
     if(session.state.stamina)cb.hero.stamina=cb.hero.staminaMax;
@@ -1349,6 +1350,7 @@ function frame(now) {
     if (e.type === 'hit') audio.sfx('hit', { big: e.dmg >= 4 });
     else if (e.type === 'block' || e.type === 'parry') audio.sfx('block');
     else if (e.type === 'beat') audio.sfx('beat');
+    else if (e.type === 'turn' && e.embers) audio.sfx('blaze', { n: e.embers });
     else if (e.type === 'swing' && e.by === 'hero') audio.sfx('swing');
     else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : e.orb ? 'cast' : 'swing');
     else if (e.type === 'dry' && e.spent) hud.notify('体力不够 · 缓一缓再放','toast');
@@ -1382,7 +1384,7 @@ function frame(now) {
     audio.setMood(moodOf({ phase: level.waves?.watch && mods.find(m => m.id === 'waves')?.hour === 'night' ? 'night' : level.phase, alarm: cb.alarm, boss, storm: level.weather === 'storm' }));
   }
   // what happened, said on screen by its weight (ui.js kinds: a banner, an alert that jumps the queue, a toast)
-  const FIGHT_SAY = { bounced:e=>e.text, parry: (e) => e.by === 'hero' && '弹开！', rage: (e) => e.text, wardBreak: (e) => e.text, down: (e) => e.to === 'hero' && '倒下了…', guardBreak: (e) => e.to === 'hero' && '防被破了', drown: (e) => e.to === 'hero' && '淹没了…', takedown: () => '从背后放倒了', spotted: () => '被发现了！', bark: (e) => !e.wild && '狗叫了！', phase: (e) => e.text };
+  const FIGHT_SAY = { bounced:e=>e.text, parry: (e) => e.by === 'hero' && !e.clash && '弹开！', rage: (e) => e.text, wardBreak: (e) => e.text, down: (e) => e.to === 'hero' && '倒下了…', guardBreak: (e) => e.to === 'hero' && '防被破了', drown: (e) => e.to === 'hero' && '淹没了…', takedown: () => '从背后放倒了', spotted: () => '被发现了！', bark: (e) => !e.wild && '狗叫了！', phase: (e) => e.text };
   for (const e of events) { const t = FIGHT_SAY[e.type]?.(e); if (!t) continue;
     const warning = (e.type==='rage' || e.type==='wardBreak') && level.waves?.watch?.chapters;
     if (warning && (finished || e.type==='wardBreak')) hud.dismiss('invasion');

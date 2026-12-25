@@ -1,0 +1,158 @@
+// 左攻右变 (src/act/chains.js TURN, combat.js): the attack button makes the light blows, the guard button in the string turns
+// the blow into its finisher; embers, meeting a blow, and what a foe does when it is struck.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import R from '@dimforge/rapier3d-compat';
+import { makeScene, run } from '../src/act/sim.js';
+import { COMBAT, WEAPON } from '../src/act/combat.js';
+import { TURN } from '../src/act/chains.js';
+
+await R.init();
+const KINDS = {
+  post: { base: 'dummy', hp: 1e5, poise: 1e5 }, // stands there: what the blows alone come to
+  soldier: { base: 'skirmisher', hp: 18, poise: 4, retreat: 0, attacks: [{ dmg: 1, knock: 2, poise: 1, windup: .75, active: .12, recover: .7, lunge: 2, reach: 2.1, arc: 110, swing: 'r2l' }] },
+  hulk: { base: 'brute', hp: 88, poise: 12, steadfast: true },
+  guard: { base: 'skirmisher', hp: 23, poise: 7, shield: true, armor: true },
+};
+const foe = (type, z = 1.7, x = 0, id = 'd') => ({ kind: 'foe', type, at: [x, 0, z], yaw: 180, id });
+function fight(foes, { turns = true, chains = true, weapon, siege = false } = {}) {
+  const sc = makeScene(R, { name: 't', spawn: [0, 0, 0], pieces: [{ kind: 'box', at: [0, -1, 0], size: [80, 1, 80] }, ...foes], foeKinds: KINDS, chains, turns }, { combat: true });
+  if (siege) sc.level.line = { reactionGuard: true }; // the camp's nights: what one reaction keeps off the next
+  if (weapon) sc.cb.setWeapon(weapon);
+  return sc;
+}
+/** A hand that plays `keys` over and over, each as soon as the last blow has been struck ('a' attack, 'g' guard). */
+function hand(keys, again = true) {
+  let k = 0, seen = null, key = null, down = 0;
+  return (sc) => {
+    const a = sc.cb.hero.act;
+    if (down > 0) { down--; return { [key]: true }; }
+    const end = a?.kind === 'swing' ? a.spec.windup + a.spec.active + (a.heavy ? a.spec.recover * COMBAT.lateLink : 0) : 0;
+    if (a && !(a.kind === 'swing' && a !== seen && a.t > end) || !again && k >= keys.length) return {};
+    seen = a; key = keys[k++ % keys.length] === 'a' ? 'attack' : 'guard'; down = 2;
+    return { [key]: true };
+  };
+}
+function play(sc, input, secs, each = () => {}) {
+  const ids = [], ev = []; let last = null;
+  for (let i = 0; i < secs * 60; i++) {
+    for (const s of run(sc, 1 / 60, () => input(sc, i / 60))) ev.push(...s.events.map((e) => ({ ...e, t: i / 60 })));
+    const a = sc.cb.hero.act; if (a?.kind === 'swing' && a !== last) { last = a; ids.push(a.spec.id); }
+    each(i / 60);
+  }
+  return { ids, ev, dmg: ev.filter((e) => e.type === 'hit' && e.to === 'd').reduce((n, e) => n + e.dmg, 0) };
+}
+
+test('左键砍，砍到第几下按右键就变成第几种，不用按住等；会连比乱点疼得多', () => {
+  for (const n of [1, 2, 3, 4]) {
+    const got = play(fight([foe('post')]), hand([...'aaaa'.slice(0, n), 'g'], false), 4);
+    assert.deepEqual(got.ids, [...['a1', 'a2', 'a3', 'a4'].slice(0, n), 'h' + n]);
+    const turned = got.ev.find((e) => e.type === 'turn');
+    assert.equal(turned.embers, Math.min(n, TURN.most));
+  }
+  const mash = play(fight([foe('post')]), hand(['a']), 20).dmg;
+  for (const n of [1, 2, 3, 4]) {
+    const got = play(fight([foe('post')]), hand([...'aaaa'.slice(0, n), 'g']), 20).dmg;
+    assert.ok(got > mash * 1.6 && got < mash * 2.6, `点 ${n} 下再变 ${got}，乱点 ${mash}`);
+  }
+  // held down, the attack button is only a blow: nothing is wound up
+  const held = play(fight([foe('post')]), () => ({ attack: true }), 2); assert.deepEqual(held.ids, ['a1']);
+});
+
+test('没在连招时右键还是格挡，变招后接着按住就举挡；没开这套的关卡和别的武器照旧', () => {
+  const sc = fight([]); play(sc, () => ({ guard: true }), .3); assert.ok(sc.cb.hero.guard);
+  const late = fight([]); play(late, (s, t) => ({ attack: t < .05, guard: t > 1.05 }), 1.4); assert.ok(late.cb.hero.guard, '一下打完歇了一会儿');
+  const kept = fight([foe('post')]); const got = play(kept, (s, t) => ({ attack: t < .05, guard: t > .3 }), 1.8);
+  assert.deepEqual(got.ids, ['a1', 'h1']); assert.ok(kept.cb.hero.guard);
+  for (const opts of [{ turns: false }, { weapon: 'spear' }]) {
+    const old = fight([foe('post')], opts); const was = play(old, (s, t) => ({ attack: t < .05, guard: t > .3 }), 1.2);
+    assert.deepEqual(was.ids, ['a1']); assert.ok(old.cb.hero.guard); assert.equal(old.cb.readout().embers, undefined);
+  }
+});
+
+test('火候：砍中一下攒一格，最多三格，砍空不攒；变招全烧掉，火越多越疼，太久不砍就凉', () => {
+  const sc = fight([foe('post')]), H = sc.cb.hero; play(sc, hand([...'aaaa'], false), 2.2); assert.equal(H.embers, TURN.most);
+  const cost = H.stamina; const got = play(sc, (s, t) => ({ guard: t < .05 }), .1); assert.equal(H.stamina, cost, '变招不花体力'); void got;
+  const miss = fight([]); play(miss, hand(['a', 'a'], false), 1.2); assert.equal(miss.cb.hero.embers, 0);
+  const hit = (n) => { const s = fight([foe('post')]); s.cb.hero.embers = n; const e = play(s, hand(['a', 'g'], false), 1.2).ev.filter((x) => x.type === 'hit' && x.heavy); return e[0].dmg; };
+  assert.ok(hit(0) < hit(1) && hit(1) < hit(2)); assert.equal(hit(2), WEAPON.moves.h1.dmg * TURN.by[3]);
+  const cold = fight([foe('post')]); play(cold, hand(['a'], false), .8); assert.equal(cold.cb.hero.embers, 1); play(cold, () => ({}), TURN.cool); assert.equal(cold.cb.hero.embers, 0);
+});
+
+test('顶刀：敌人砍来的那一刻变招，把刀顶开，自己不掉血，这一下翻倍；背后砍来的顶不开', () => {
+  const meet = (z) => {
+    const sc = fight([foe('soldier', z)]), H = sc.cb.hero, f = sc.cb.foes[0]; let on = -1, tapped = false;
+    // a blow in the air first (the foe is held back), then the turn as its blade comes down
+    const got = play(sc, (s, t) => {
+      const b = f.act; if (t < .5) f.cool = .1;
+      if (b?.kind === 'swing' && !tapped && b.t > b.spec.windup - .3) { tapped = true; return { attack: true }; }
+      if (tapped && on < 0 && b?.kind === 'swing' && b.t > b.spec.windup - .1) on = t;
+      return { guard: on >= 0 && t < on + .05 };
+    }, 2.4);
+    return { ...got, H };
+  };
+  const front = meet(2.6); const parry = front.ev.find((e) => e.type === 'parry');
+  assert.ok(parry?.clash, '顶开'); assert.equal(front.H.hp, front.H.hpMax);
+  const blow = front.ev.find((e) => e.type === 'hit' && e.heavy); assert.ok(blow.dmg >= WEAPON.moves.h1.dmg * COMBAT.riposte, String(blow.dmg));
+  const sc = fight([foe('post', 1.7), foe('soldier', -2.2, 0, 'back')]); const back = play(sc, hand(['a', 'g']), 4);
+  assert.ok(!back.ev.some((e) => e.type === 'parry')); assert.ok(sc.cb.hero.hp < sc.cb.hero.hpMax);
+});
+
+test('刀刀有反应：守夜时普通兵每一刀都被打断，一套就倒；大块头不停手，轻招只攒破绽，变招才打破，然后处决', () => {
+  const sc = fight([foe('soldier')], { siege: true }), f = sc.cb.foes[0]; const cut = [];
+  const got = play(sc, hand([...'aaag']), 3, () => {});
+  for (const e of got.ev) if (e.type === 'hit' && e.to === 'd') cut.push(e);
+  assert.ok(f.hp <= 0 && cut.length <= 4, `${cut.length} 下`); assert.equal(sc.cb.hero.hp, sc.cb.hero.hpMax, '没有还手的空');
+  // each light blow, by itself, in the middle of its wind-up
+  const mid = fight([foe('soldier')], { siege: true }), g = mid.cb.foes[0]; g.hp = g.hpMax = 99; let struck = 0, stopped = 0;
+  play(mid, hand(['a']), 5, () => { for (const e of mid.cb.events) if (e.type === 'hit' && e.to === 'd') { struck++; if (g.act?.kind === 'hurt') stopped++; } });
+  assert.ok(struck >= 8); assert.equal(stopped, struck);
+
+  const mash = fight([foe('hulk')], { siege: true }); mash.cb.hero.hp = mash.cb.hero.hpMax = 999;
+  assert.ok(!play(mash, hand(['a']), 8).ev.some((e) => e.type === 'stagger' && e.to === 'd'), '乱点打不破');
+  const big = fight([foe('hulk')], { siege: true }); big.cb.hero.hp = big.cb.hero.hpMax = 999;
+  const broke = play(big, hand([...'aaag']), 8); assert.ok(broke.ev.some((e) => e.type === 'stagger' && e.to === 'd')); assert.ok(broke.ids.includes('open'), broke.ids.join());
+});
+
+test('盾兵：砍在盾上被弹开，马上按右键就破盾', () => {
+  const sc = fight([foe('guard')]), H = sc.cb.hero; sc.cb.foes[0].cool = 9; let on = -1;
+  const got = play(sc, (s, t) => { if (H.act?.kind === 'parried' && on < 0) on = t + .1; return { attack: t < .05, guard: on > 0 && t > on && t < on + .05 }; }, 1.6);
+  assert.deepEqual(got.ids, ['a1', 'h1']); assert.ok(got.ev.some((e) => e.type === 'shieldBreak'));
+});
+
+test('自己的动作不打断：滚一下、转个方向，第几下和火都还在；变招也朝推的方向砍', () => {
+  const sc = fight([foe('post')]), H = sc.cb.hero;
+  const got = play(sc, (s, t) => ({ attack: t < .05 || t > .45 && t < .5 || t > 1.7 && t < 1.75, roll: t > .95 && t < 1, move: t > .9 && t < 1.05 ? [-1, 0] : [0, 0], guard: t > 2.05 && t < 2.1 }), 2.8);
+  assert.equal(got.ids.at(-1), 'h3', got.ids.join()); assert.equal(got.ev.find((e) => e.type === 'turn').embers, 2); void H;
+  const side = fight([foe('post'), foe('post', 0, 1.8, 'side')]);
+  const turned = play(side, (s, t) => ({ attack: t < .05, guard: t > .3 && t < .35, move: t > .15 ? [1, 0] : [0, 0], camYaw: 0, view: 'shoulder' }), 1);
+  assert.ok(turned.ev.some((e) => e.type === 'hit' && e.heavy && e.to === 'side'));
+});
+
+test('训练场开着这套；陪练和大块头倒了会爬起来，不碰别的分项', () => {
+  const yard = JSON.parse(fs.readFileSync(new URL('../src/act/levels/yard.json', import.meta.url), 'utf8'));
+  for (const [view, id] of [['clash', 'spar'], ['break', 'hulk']]) {
+    const sc = makeScene(R, yard, { combat: true, view }); const f = sc.cb.foes.find((x) => x.id === id);
+    run(sc, 3); assert.ok(f.aware, '走近就来'); sc.cb.strike(id, { dmg: 999 }, sc.ch.feet, 'hero'); run(sc, .2); assert.equal(f.act?.kind, 'down');
+    run(sc, COMBAT.dummyUp + .5); assert.ok(!f.gone && f.hp > 0);
+    sc.cb.nav.dispose(); sc.phys.world.free();
+  }
+  for (const { view } of yard.practice.lessons.filter((l) => !['clash', 'break'].includes(l.view))) {
+    const sc = makeScene(R, yard, { combat: true, view }); run(sc, 1); assert.ok(!sc.cb.foes.some((f) => ['spar', 'hulk'].includes(f.id) && f.aware), view);
+    sc.cb.nav.dispose(); sc.phys.world.free();
+  }
+});
+
+test('练破绽时陪练不会凑过来', () => {
+  const yard = JSON.parse(fs.readFileSync(new URL('../src/act/levels/yard.json', import.meta.url), 'utf8'));
+  for (const [view, other] of [['clash', 'hulk'], ['break', 'spar']]) {
+    const sc = makeScene(R, yard, { combat: true, view }); run(sc, 6, () => ({ guard: true }));
+    assert.ok(!sc.cb.foes.find((f) => f.id === other).aware, view); sc.cb.nav.dispose(); sc.phys.world.free();
+  }
+});
+
+test('右键点得比一帧还快也算变招，不会漏掉', () => {
+  const got = play(fight([foe('post')]), (s, t) => ({ attack: t < .05, guardPressed: Math.abs(t - .3) < .005, guard: false }), 1.2);
+  assert.deepEqual(got.ids, ['a1', 'h1']);
+});

@@ -76,6 +76,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // the noise meter (sense.js): how far the hero is heard, shown while guards on watch are about
   const meter = el('div', 'noise', status.querySelector('.vitals')); meter.hidden = true; // beside the stamina bar
   meter.innerHTML = `<span>声</span>${ui.noise.steps.map(() => '<i></i>').join('')}`;
+  // the embers on the blade (chains.js TURN), under the bars while such a blade is in the hand
+  const embers = el('div', 'embers', status.querySelector('.vitals')); embers.hidden = true; embers.innerHTML = '<span>火候</span><i></i><i></i><i></i>';
   const meterBars = [...meter.querySelectorAll('i')]; let meterStep = -1;
   // the marks over the guards' heads: one each, kept for the guard's id
   const marks = new Map();
@@ -193,7 +195,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         [touch?'倒水 / 泼油':'搬运时按 '+BUTTONS.power.show,'水箱和油箱能铺一条带。地上的油箱遇火会烧，水箱能灭火。'],
         [touch?'元素':BUTTONS.power.show,'先买卷轴，选中后按互动或俯视点地面施放。箱子和石块可免费标记。'],
         [touch?'武器':'1–5 / 滚轮',touch?'攻击键旁边的武器图标。点选类别，重复点同一格换同类武器，点中央确认。':'数字键直接换，滚轮换下一把，Alt + 滚轮拉近拉远。按住 Tab 也能选，还能用药。'],
-        ['近战连招',(touch?'攻击键':'左键')+'点一下出一招，最多连四下。最后一下按住，听到一声再松手是收招，点到第几下收成不同的一招。'],
+        ...(level.turns ? [['左攻右变',(touch?'攻击键':'左键')+'连砍，砍到一半按'+(touch?'格挡':'右键')+'马上变招，第几下按出的招不同。砍中一下刀上多一格火，变招全烧掉，火越多越疼。敌人砍来时变招能顶开他的刀。只有刀能这样打。']] : []),
+        ['近战连招',(level.turns?'其他武器：':'')+(touch?'攻击键':'左键')+'点一下出一招，最多连四下。最后一下按住，听到一声再松手是收招，点到第几下收成不同的一招。'],
         ['连招不断',(touch?'摇杆':'方向键')+'推哪边就砍哪边，每一下都能换。中间翻滚、跳、格挡或走两步，回来接着数，停一秒才重来。'],
         ['长矛',(touch?'按住攻击':'按住左键')+'举起，松手朝准星投出，走过去捡回来。敌人贴身时松手是收招。'],
         ...(level.pets?.capture?[
@@ -451,6 +454,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         if (hpText.textContent !== hp) hpText.textContent = hp;
         if (stText.textContent !== energy) stText.textContent = energy;
         status.classList.toggle('low', fight.stamina < 20);
+        embers.hidden = fight.embers == null; if (!embers.hidden && embers.dataset.n !== String(fight.embers)) embers.dataset.n = fight.embers;
         // Changing armour preserves the fraction of health. Only lost health flashes red.
         const lost = lastHpMax ? lastHp * fight.hpMax / lastHpMax - fight.hp : 0;
         if (lost > 1e-6) { edgeK = Math.max(edgeK, ui.edge.hurt * Math.min(1, lost / 4 + 0.4)); edgeTone = 'hurt'; }

@@ -29,7 +29,7 @@
 //   lockSwitch (-1 / 1: a flick to the foe on the left / right of the screen)
 import { createCharacter } from './controller.js';
 import { DEG } from './level.js';
-import { armed, chainsOf, moveOf, finisherOf, nextOf } from './chains.js';
+import { armed, chainsOf, moveOf, finisherOf, nextOf, TURN, turning, turnOf } from './chains.js';
 import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
 import { colliderOf, bodiesOf } from './bodies.js';
@@ -130,6 +130,8 @@ const like = (from, more) => Object.fromEntries(Object.keys(from).map((id) => [i
 export const WEAPON = armed({
   name: '刀', reach: 2.1, arc: 110, planted: true,
   moves: BLADE,
+  // struck with the guard button (chains.js TURN): what differs from the finisher held for
+  turns: { h1: { recover: 0.4 }, h2: { recover: 0.36 }, h3: { dmg: 4 }, h4: { windup: 0.26, recover: 0.5 } },
   stopsArrows: false, // a blade's guard does not stop an arrow (a shield does: SHIELDS)
   // how it feels in the hand (SC.8): stop scales the pause when a blow lands; move changes the hero's
   // movement while it is held (modifiers.js applies it, the same changes as gear: 'x0.9', '+1', '=2')
@@ -470,6 +472,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       home, homeYaw, aware: false, cool: 0, unseen: 0, orbit: 1, orbitT: 0, retreat: 0,
       gone: false, goneT: 0, rand: rng(seed * 7919 + n * 104729), buf: { attack: 0, roll: 0 }, holdT: 0,
       armed: side === 'foe', calmT: 0, airSwung: false, stopsArrows: side === 'hero' ? WEAPON.stopsArrows : false, wpn: WEAPON, wpnId: 'blade', reloadT: 0,
+      ...(side === 'hero' ? { embers: 0, emberT: 0 } : {}),
     };
     fighters.push(f);
     return f;
@@ -795,6 +798,13 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const da = def.act;
     def.hitFrom = yawTo(def.ch.feet, from);
     if (da?.kind === 'roll' && da.t >= C.rollIFrom && da.t <= C.rollITo) { emit('dodge', { by: att.id, to: def.id }); return 'dodge'; }
+    // a turn (chains.js TURN) meets the blow: it is knocked aside, and the turn goes on into whoever struck it
+    if (!arrow && da?.spec?.clash && da.t <= da.spec.clash && att.act && att.act.kind === 'swing' && Math.abs(angleTo(da.yaw, yawTo(def.ch.feet, from))) <= (C.guardArc / 2) * DEG) {
+      att.act = { kind: 'parried', t: 0, dur: C.parriedTime };
+      att.freeze = def.freeze = C.parryHitstop;
+      emit('parry', { by: def.id, to: att.id, clash: true, at: [...att.ch.feet] });
+      return 'parry';
+    }
     // a guard facing the blow
     const board = def.shield; // the hero's own, on the arm (setShield)
     const facingIt = Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, from))) <= ((board?.arc || C.guardArc) / 2) * DEG;
@@ -850,7 +860,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // Something as big as a house is hurt badly by it, not felled (backstab: how badly).
     const dmg = sneak ? Math.min(def.hp, def.def.backstab * (att.ambush || 1) || def.hp) : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
     if (sneak) emit('takedown', { by: att.id, to: def.id, open: def.dazed > 0 });
+    // the hero's own hand, fought with two buttons: every blow tells, and only a turn breaks a footing
+    const own = att === H && !arrow && att.act?.kind === 'swing' && turning(level, H.wpn);
+    if (own && !blow.heavyBlow && dmg > 0 && !att.act.lit) { att.act.lit = true; H.embers = Math.min(TURN.most, H.embers + 1); H.emberT = 0; }
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
+    if (own && !blow.heavyBlow && def.poiseMax > 0) def.poise = Math.max(0.01, def.poise);
     if (def.side === 'foe' && dmg > 0) def.recoverAt = time + C.homeRecovery;
     // Fractional companion hits can leave a few ulps (21 - 5 × 4.2).
     // Settle only roundoff at zero, before deciding stun vs defeat.
@@ -883,9 +897,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // A volley still deals every hit. It cannot keep restarting the same
     // reaction or freezing the target every frame. Heavy melee can break poise.
     const siege = level.line?.reactionGuard;
-    const recovering = siege && def.reactionLock > 0 && !blow.heavyBlow;
+    const recovering = siege && !own && def.reactionLock > 0 && !blow.heavyBlow;
     const steady = def.def.steadfast && def.poise > 0;
-    if (!recovering && !steady) def.freeze = stop;
+    if (!recovering && (!steady || own)) def.freeze = stop;
     emit('hit', { by: att.id, to: def.id, dmg, at: [...def.ch.feet], ...(blow.heavyBlow ? { heavy: true } : {}) });
     const knock = knockOf(from, def, blow);
     const bodyMode = ['ground', 'air', 'slide'].includes(def.ch.mode);
@@ -899,7 +913,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (!bodyMode || recovering || steady) return 'hit';
     // an arrow hurts, but does not take the drawn string out of the fingers: two archers can trade shots
     if (arrow && def === H && da?.kind === 'aim') return 'hit';
-    if (siege && blow.poise < 4 && (att.side === 'world' || da?.kind === 'swing') && def.poise > 0) return 'hit';
+    if (siege && !own && blow.poise < 4 && (att.side === 'world' || da?.kind === 'swing') && def.poise > 0) return 'hit';
     const armored = (def.def.armor || da?.spec?.armor) && da?.kind === 'swing';
     if (def.side === 'hero' ? blow.poise >= 4 : def.poise <= 0) {
       def.poise = def.poiseMax; def.guard = false;
@@ -910,7 +924,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       def.act = { kind: 'hurt', t: 0, dur: def.def.armor ? C.hurtTime * 0.6 : C.hurtTime, knock };
     }
     if (siege && def.act !== da && ['stagger','hurt'].includes(def.act?.kind)) {
-      if (def.def.steadfast) def.act.dur = Math.min(.32, def.act.dur);
+      if (def.def.steadfast && !own) def.act.dur = Math.min(.32, def.act.dur);
       def.reactionLock = def.act.dur + (def.side === 'hero' ? .4 : .68);
     }
     // a launching blow (the spear's heavy thrust) throws a foe it broke up into the air
@@ -946,7 +960,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
       case 'down':
         if(f.awaitRescue){a.t=Math.min(a.t,C.foeVanish);break;}
-        if (f.side === 'hero') { if (a.t >= C.respawn) respawnAll(); } else if (f.def.rooted || f.def.still) {
+        if (f.side === 'hero') { if (a.t >= C.respawn) respawnAll(); } else if (f.def.rooted || f.def.still || f.def.rises) {
           if (a.t >= C.dummyUp) { f.act = null; f.hp = f.hpMax; f.poise = f.poiseMax; }
         } else if (a.t >= C.foeVanish) {
           f.gone = true; f.goneT = 0; f.ch.collider.setEnabled(false); f.act = null; f.aware = false;
@@ -1188,7 +1202,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         : hyp(ch.vel[0], ch.vel[2]);
       if (spec.air) ch.yaw = H.act.yaw;
     };
-    const W = H.wpn;
+    const W = H.wpn, twoHands = turning(level, W);
+    // The guard button in the string is the turn; it waits in the buffer as a blow does. Out of the string it is the guard.
+    if (!twoHands || (H.emberT += dt) > TURN.cool) H.embers = 0;
+    H.turnT = a?.kind === 'swing' && !a.heavy || a?.kind === 'parried' ? TURN.wait : a || H.guard ? 0 : Math.max(0, (H.turnT || 0) - dt);
+    if ((input.guardPressed || input.guard && !H.guardWas) && twoHands && string.n && H.turnT > 0) H.buf.turn = C.buffer;
+    H.guardWas = !!input.guard;
     // The moves (chains.js): the next one is picked by the string's count and by what the hero is doing.
     const light = (s) => !s.air && !s.heavyBlow;
     const knows = (id) => moveOf(W, id, cb.chains);
@@ -1240,6 +1259,21 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const release = (move, held) => {
       const lvl = clamp((held - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1);
       spend(H, move.cost ?? C.heavyCost); strike({ move, dmg: move.dmg * (1 + 0.5 * lvl), lvl });
+    };
+    /** A blow is coming at the hero that a turn begun now would meet. */
+    const threatened = () => foes.some((f) => {
+      const b = f.act; if (b?.kind !== 'swing' || b.spec.shot || b.hit.has(H.id) || !alive(f)) return false;
+      const till = b.spec.windup - b.t;
+      return till < TURN.clash && till > -b.spec.active && flatDist(f, H) - ch.T.radius < (b.spec.reach ?? WEAPON.reach) + (b.spec.lunge || 0) * 0.12 && Math.abs(angleTo(b.yaw, yawTo(f.ch.feet, ch.feet))) < 70 * DEG;
+    });
+    /** The turn asked for: when the blow it turns has been struck (a blow drawn back is given up for one that comes in). */
+    const turnNow = () => H.buf.turn > 0 && onGround && string.n > 0
+      && (free || a.kind === 'parried' || a.kind === 'block' || linked || a.kind === 'swing' && !a.heavy && swingPhase(a).phase === 'windup' && threatened());
+    const turn = () => {
+      const embers = H.embers, move = turnOf(W, string.n, cb.chains, embers);
+      H.buf.turn = H.embers = 0; H.emberT = 0;
+      strike({ move });
+      emit('turn', { by: H.id, id: move.id, name: move.name, embers });
     };
     // a gun aimed (SC.17): where the crosshair's line meets something, and the foe it is on
     const aimLine = (ray) => {
@@ -1351,9 +1385,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
             H.act.aimAt = p; H.act.pitch = Math.atan2(p[1] - ch.feet[1] - ch.T.height * .8, Math.max(.5, hyp(p[0] - ch.feet[0], p[2] - ch.feet[2])));
           }
         }
-      } else if (press) strike(press);
-      else if (H.owed && linked && H.stamina > 0) release(finisherOf(W, string.n, cb.chains), H.owed);
-      else if (W.moves && onGround && input.attack && (free ? H.holdT >= C.chargeMin : recover && light(a.spec) && H.holdT >= C.chargeAfter)) {
+      } else if (turnNow()) turn();
+      else if (press) strike(press);
+      else if (!twoHands && H.owed && linked && H.stamina > 0) release(finisherOf(W, string.n, cb.chains), H.owed);
+      else if (W.moves && !twoHands && onGround && input.attack && (free ? H.holdT >= C.chargeMin : recover && light(a.spec) && H.holdT >= C.chargeAfter)) {
         // kept down: the finisher of the blow just struck is wound up, and let go when the button is
         draw(); H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw, spec: finisherOf(W, string.n, cb.chains) };
       } else if (a?.kind === 'charge') {
@@ -1383,7 +1418,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     H.wasAiming = sighting();
     // a press waits out what the hero is in the middle of, then for a moment more
     const busy = H.freeze > 0 || W.moves && (H.act?.kind === 'roll' || H.act?.kind === 'swing' && swingPhase(H.act).phase !== 'recover');
-    if (!busy) { H.buf.attack = Math.max(0, H.buf.attack - dt); H.buf.roll = Math.max(0, H.buf.roll - dt); H.buf.jump = Math.max(0, (H.buf.jump || 0) - dt); }
+    if (!busy) { H.buf.attack = Math.max(0, H.buf.attack - dt); H.buf.roll = Math.max(0, H.buf.roll - dt); H.buf.jump = Math.max(0, (H.buf.jump || 0) - dt); H.buf.turn = Math.max(0, (H.buf.turn || 0) - dt); }
     // A committed strike stays planted. After its active frames a directional
     // release can end the tail of a light recovery, without stealing a buffered
     // combo, block, roll, charge or changing the facing of the swing.
@@ -1395,7 +1430,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (hop) { H.act = null; H.buf.jump = 0; }
     // the guard: held, on the ground, doing nothing else (it cuts a light blow's recovery short); it draws the blade
     const cuts = H.act?.kind === 'swing' && light(H.act.spec) && swingPhase(H.act).phase === 'recover';
-    const guardNow = !!input.guard && !W.aim && onGround && (!H.act || H.act.kind === 'block' || cuts);
+    const guardNow = !!input.guard && !(H.buf.turn > 0) && !W.aim && onGround && (!H.act || H.act.kind === 'block' || cuts);
     if (guardNow && cuts) H.act = null;
     if (guardNow && !H.guard) { H.guardT = 0; H.parryOk = H.guardDown >= C.guardRest; H.guardYaw = ch.yaw; draw(); }
     if (guardNow) { H.guardT += dt; H.guardDown = 0; } else { H.guardDown += dt; }
@@ -1951,7 +1986,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function respawnAll() {
     const r = cb.respawnAt;
     H.ch.teleport(r.at, r.yaw);
-    Object.assign(H, { hp: H.hpMax, stamina: H.staminaMax, act: null, guard: false, freeze: 0, armed: false, calmT: 0 });
+    Object.assign(H, { hp: H.hpMax, stamina: H.staminaMax, act: null, guard: false, freeze: 0, armed: false, calmT: 0, embers: 0 });
     // a felled foe stays felled (the rooms the hero cleared stay cleared); those standing go home, healed; one a module
     // is walking somewhere (f.steer: mods/line.js) keeps coming, the hero's fall does not stop an attack (SG.1)
     for (const f of foes) if ((!felled(f) || f.dormant) && !(f.steer && !f.dormant)) resetFoe(f);
@@ -1959,7 +1994,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     arrows.length = 0; cb.lock = null; lockMissUntil = 0;
     emit('respawn', { to: H.id });
   }
-  const felled = (f) => f.gone || (f.act?.kind === 'down' && !f.def.rooted && !f.def.still);
+  const felled = (f) => f.gone || (f.act?.kind === 'down' && !f.def.rooted && !f.def.still && !f.def.rises);
   function resetFoe(f) {
     if (!f.wake || f.ch.hasBody) {
       f.ch.collider.setEnabled(true);
@@ -2142,7 +2177,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax, weapon: H.wpnId, weaponName: H.wpn.name, reload: H.reloadT, reloadMax: H.wpn.reload || 0,
     aiming: sighting() || raised(), raised: raised(), draw: H.act?.kind === 'aim' && H.wpn.draw ? clamp((H.act.draw || 0) / H.wpn.draw, 0, 1) : null, aimOn: H.act?.kind === 'aim' ? H.act.line?.on?.id ?? H.act.line?.mark ?? null : null, aimWall: H.act?.kind === 'aim' && !!H.act.line?.wall,
     act: H.act?.kind === 'swing' ? `${blowName(H.act)} · ${{ windup: '前摇', active: '出手', recover: '收招' }[swingPhase(H.act).phase]}` : '',
-    lock: cb.lock ? cb.lock.id : null, armed: H.armed,
+    lock: cb.lock ? cb.lock.id : null, armed: H.armed, ...(turning(level, H.wpn) ? { embers: H.embers } : {}),
     ...(time < lockMissUntil && !cb.lock ? { lockMiss: true } : {}),
   });
 

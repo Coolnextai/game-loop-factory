@@ -1,5 +1,6 @@
 // Optional, read-only observer. Sample the simulation at its fixed step so a quick
 // takeoff, contact or last shot isn't swallowed by a long rendered frame.
+import { Vector3 } from 'three';
 import { bladeTrack, contactPoint } from './blade-track.js';
 import { observeBattle } from './battle-cues.js';
 import { CUES, shotResult } from './cues.js';
@@ -41,11 +42,14 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
     const a = cb.hero.act, fight = ch.anim.fight;
     if (a?.kind === 'swing' && a !== swing && fight?.phase === 'active' && !a.spec.shot) {
       swing = a;
-      emit('swing', 'hero', above(ch.feet, 1.05), { action: a });
+      emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? cb.hero.embers ?? 0 });
     }
     for (const e of cb.events) {
       if (e.type === 'hit' && e.by === 'hero' && e.dmg > 0 && e.at)
         emit('impact', 'hero', above(e.at, 0.86), { target: e.to });
+      // a turn (chains.js TURN) burns where it lands, the more embers the more; a blow it met rings
+      if (e.type === 'hit' && e.by === 'hero' && a?.spec?.embers && e.at) emit('burn', 'hero', above(e.at, 0.95), { heat: a.spec.embers });
+      if (e.type === 'parry' && e.clash) emit('clash', 'hero', above(e.at, 1.15), { heat: 2 });
     }
     for (const e of things?.events || []) if (e.type === 'chip') emit('impact', 'hero', above(e.at, .75), { target: e.id });
   }
@@ -121,7 +125,7 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
   let waves = combatOnly ? null : context.mods.find(m => m.id === 'waves');
   const marks = waves && approachMarks(view.scene, context.level, reduced);
   let sample = bladeTrack(reduced);
-  const queue = [];
+  const queue = [], hilt = new Vector3();
   const emit = (key, subject, at, detail = {}) => {
     if (queue.length >= 96) return;
     const seq = trace && trace.events.length < 1500 ? trace.events.length : null;
@@ -197,7 +201,10 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
         effects.start(q, q.fx, q.sound);
       }
       if(context.cb.arrows?.length) effects ??= makeEffects();
-      effects?.frame(camera, dt, trace, frame, context.cb.arrows, fromAbove);
+      const lit = rig.inHand?.visible && root.visible && rig.edge && context.cb.hero.embers;
+      if (lit) { effects ??= makeEffects(); rig.inHand.updateWorldMatrix(true, false); }
+      effects?.frame(camera, dt, trace, frame, context.cb.arrows, fromAbove,
+        lit ? { edge: rig.edge.map(p => hilt.fromArray(p).applyMatrix4(rig.inHand.matrixWorld).toArray()), embers: lit } : null);
       queue.length = 0;
       frame++;
     },

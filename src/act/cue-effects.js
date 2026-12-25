@@ -62,8 +62,9 @@ export function approachMarks(scene, level, reduced) {
 const TAU = 2 * Math.PI, { sin, cos } = Math;
 const hue = hex => new THREE.Color(hex).toArray();
 const pearl = hue('#fffbd7'), ember = hue('#ff692b');
+const flames = [hue('#ffd27a'), hue('#ffab3d'), hue('#ff7a26'), hue('#ff4d1c')]; // by the embers on the blade
 const lilac = hue('#e4adff'), earth = hue('#eacc8f'), ice = hue('#a5e4ff');
-const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, tracer: .21,
+const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, burn: 0.46, tracer: .21,
   footprint:.96, bind:.8, cast:.34, gnaw:.72, breach:.51, supply:1.05, reaction:.53, shield:.36, chip:.22,
   flare: .28, blossom: 1.2, sunrise: 1.6, glint: 0.8, raise: 0.8, anchor: 0.7 };
 
@@ -165,11 +166,13 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
       const head = tail.at(-1);
       // Each pair of points lies on a measured blade, not on a predicted circle.
       const edge = (s, width) => s.tip.map((x, i) => x + (s.root[i] - x) * width);
+      const heat = q.heat || 0, wide = 1 + heat * 0.32, sheen = heat ? flames[heat] : sky;
       for (let i = 1; i < tail.length; i++) {
         const a = tail[i - 1], b = tail[i], w = i / (tail.length - 1);
-        const width = (reduced ? 0.11 : 0.28 + 0.32 * b.speed) * w;
+        const width = Math.min(1, (reduced ? 0.11 : 0.28 + 0.32 * b.speed) * wide) * w;
         alpha = k * k * w * (0.22 + 0.62 * b.speed) * (reduced ? 0.54 : 1);
-        band(edge(a, width * 0.85), a.tip, b.tip, edge(b, width), sky, 0);
+        band(edge(a, width * 0.85), a.tip, b.tip, edge(b, width), sheen, 0);
+        if (heat && !reduced && i % 2 === 0) star(edge(a, width * .5), (.05 + .02 * heat) * k * w, flames[heat - 1], i + t * 3);
         if (motif && !reduced) {
           // Ribbon edges stay on measured samples, even for a stepped slash.
           const rib=(lo,hi,c)=>band(edge(a,width*lo),edge(a,width*hi),edge(b,width*hi),edge(b,width*lo),c,.72);
@@ -184,6 +187,14 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
       }
       alpha = k * (reduced ? 0.35 : 0.84);
       star(head.tip, k * (0.033 + 0.064 * head.speed), pearl);
+    } else if (fx === 'burn') {
+      const heat = q.heat || 1;
+      if (!reduced) ring(0.3 + (0.5 + 0.28 * heat) * u, -0.35 + u * 0.12, 0.12 + 0.05 * heat, flames[heat]);
+      star(base, (0.3 + 0.13 * heat) * k, flames[heat]);
+      for (let i = 0, num = reduced ? 3 : 5 + 5 * heat; i < num; i++) {
+        const a = i * TAU / num + i % 3, r = 0.2 + u * (0.5 + 0.22 * heat + i % 4 * 0.13);
+        star(radial(a, r, u * (0.4 + i % 5 * 0.24) - 0.2 - t * t * 0.3), (0.07 + 0.02 * heat) * k * (1 + i % 3 * 0.4), flames[(i + heat) % 4], a + t * 3);
+      }
     } else if (fx === 'dust' || fx === 'skid') {
       if (fx === 'skid') ring(0.4 + 0.25 * u, 0.055, 0.13, earth, yaw + 1.55, 3.2);
       alpha *= 0.66;
@@ -219,6 +230,18 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
     }
   }
 
+  /** The embers on the blade: small flames up its length, more and redder with each. */
+  let flicker = 0;
+  function blaze({ edge: [root, tip], embers }, dt) {
+    flicker += dt; base = root; alpha = 0.9;
+    const num = reduced ? embers : 2 + embers * 3;
+    for (let i = 0; i < num; i++) {
+      const life = reduced ? 0.4 : (flicker * (1.7 + i % 3 * 0.35) + i * 0.37) % 1, along = 0.12 + 0.88 * (i + 0.5) / num;
+      const at = root.map((x, j) => x + (tip[j] - x) * along); at[1] += life * (0.12 + 0.07 * embers);
+      star(offset(at, reduced ? 0 : sin(flicker * 9 + i * 2.1) * 0.025, 0), (0.05 + 0.017 * embers) * (1 - life) + 0.012, flames[(i + embers) % 2 ? embers : embers - 1], i);
+    }
+  }
+
   return {
     clear(){ active.length=0;mesh.visible=false; },
     start(e, fx, sound) {
@@ -245,8 +268,8 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
       }
       active.push({ ...e, fx, sound, age: 0, life: life[fx] || 0.54 });
     },
-    frame(camera, dt, trace, frame, arrows, overhead=false) {
-      if (!active.length && (!arrows?.length || reduced)) { mesh.visible = false; return; }
+    frame(camera, dt, trace, frame, arrows, overhead=false, lit=null) {
+      if (!active.length && !lit && (!arrows?.length || reduced)) { mesh.visible = false; return; }
       const id = style(), technique=drawing();
       motif = artSet(technique)?.strike;
       paintSet = paints[technique];
@@ -268,6 +291,7 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
           if(++count>=16)break;
         }
       }
+      if (lit) blaze(lit, dt);
       for (let i = active.length - 1; i >= 0; i--) {
         const q = active[i];
         const first = n;
