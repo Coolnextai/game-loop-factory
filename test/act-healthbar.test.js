@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createHealthBar, separateBars, barOccluded, coversRaider } from '../src/act/healthbar.js';
+import { createHealthBar, footingOf, separateBars, barOccluded, coversRaider } from '../src/act/healthbar.js';
 
 test('隔墙不能看到整排血条，越过矮墙的身体和俯视信息不裁切',()=>{
   const phys={ray:([,y],[,dy,dz],d)=>d*dz>4 && y+dy*(4/dz)<2 ? {tag:'solid'} : null};
@@ -130,4 +130,19 @@ test('白天远射只为当前准星目标显示血条，交叠时保留目标�
   f.inBowSight=false;
   bar.update(feet,cam,size,1,false,true);
   assert.equal(bar.mesh.visible,false);
+});
+
+test('架势条：只有开了这套的关卡才有，挨过打才出现，快破变色，踉跄时随着站稳填回来，跟着血条一起藏', () => {
+  const f = { ...foe(), aware: true, poise: 12, poiseMax: 12 }, cam = camera(), at = new THREE.Vector3(0, 0, -8);
+  assert.equal(createHealthBar(f).mesh.children.length, 0);
+  const bar = createHealthBar(f, 0, Infinity, true), under = bar.mesh.children[0];
+  const show = (more) => { Object.assign(f, more); bar.update(at, cam, size, 1); bar.mesh.updateMatrixWorld(true); return under; };
+  const tone = () => under.material.uniforms.color.value.getHexString();
+  assert.equal(show({}).visible, false, '没挨过打'); assert.equal(show({ poise: 9 }).visible, true);
+  const worn = tone(), wide = under.material.uniforms.ink.value.z; show({ poise: 3 }); assert.notEqual(tone(), worn, '快破'); assert.ok(under.material.uniforms.ink.value.z < wide);
+  // right under the health bar, never over it, as wide
+  const box = (m) => new THREE.Box3().setFromObject(m, true), hp = new THREE.Mesh(bar.mesh.geometry); bar.mesh.matrixWorld.decompose(hp.position, hp.quaternion, hp.scale); hp.updateMatrixWorld();
+  assert.ok(box(under).max.y <= box(hp).min.y + 1e-6); assert.ok(Math.abs(box(under).max.x - box(hp).max.x) < 1e-6);
+  assert.deepEqual(footingOf({ ...f, act: { kind: 'stagger', t: .4, dur: .8 } }), { left: .5, tone: 'open' });
+  assert.equal(footingOf({ ...f, side: 'ally' }), null); show({ act: { kind: 'down' } }); assert.equal(bar.mesh.visible, false);
 });

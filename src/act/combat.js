@@ -476,7 +476,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const f = {
       id, side, type, ch, def, room, behave, base: def, raged: false, name: def.name, phaseN: 0,
       patrol, pi: 0, wake, watch, dayWatch, body: false, sus: 0, heard: null, lookT: 0, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, searchYaw: 0, spottedT: 0, dormant: !!wake,
-      hp: def.hp, hpMax: def.hp, poise: def.poise ?? 0, poiseMax: def.poise ?? 0, poiseT: 0, shieldT: 0,
+      hp: def.hp, hpMax: def.hp, poise: def.poise ?? 0, poiseMax: def.poise ?? 0, poiseT: 0, shieldT: 0, grit: 0, flinches: 0, flinchT: -9,
       stamina: side === 'hero' ? C.stamina : 0, staminaMax: side === 'hero' ? C.stamina : 0, spentT: 9,
       act: null, freeze: 0, guard: false, guardT: 0, guardDown: 9,
       home, homeYaw, aware: false, cool: 0, unseen: 0, orbit: 1, orbitT: 0, retreat: 0,
@@ -929,8 +929,14 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       def.poise = def.poiseMax; def.guard = false;
       def.act = { kind: 'stagger', t: 0, dur: C.staggerTime, knock };
       emit('stagger', { by: att.id, to: def.id });
-    } else if (!armored && !open) {
+    } else if (!armored && !open && !(def.grit > 0 && !blow.heavyBlow)) {
       def.guard = false;
+      // stopped by light blows again and again, it sets its teeth (chains.js TURN.grit): the next ones do not stop it
+      if (own) {
+        def.grit = 0;
+        def.flinches = blow.heavyBlow ? 0 : time - def.flinchT < TURN.grit.within ? def.flinches + 1 : 1; def.flinchT = time;
+        if (def.flinches >= TURN.grit.after && def.def.attacks) { def.grit = TURN.grit.lasts; def.cool = 0; emit('grit', { by: def.id }); }
+      }
       def.act = { kind: 'hurt', t: 0, dur: def.def.armor ? C.hurtTime * 0.6 : C.hurtTime, knock };
     }
     if (siege && def.act !== da && ['stagger','hurt'].includes(def.act?.kind)) {
@@ -2012,7 +2018,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       f.ch.collider.setEnabled(true);
       f.ch.teleport(f.home, f.homeYaw);
     }
-    Object.assign(f, { hp: f.hpMax, recoverAt: 0, reactionLock: 0, prey: null, struckT: -99, tired: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: !!f.rests, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
+    Object.assign(f, { hp: f.hpMax, recoverAt: 0, reactionLock: 0, grit: 0, gritted: null, flinches: 0, prey: null, struckT: -99, tired: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: !!f.rests, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
     f.raged = true; rage(f, false);
     if (f.wake) sleep(f);
   }
@@ -2130,7 +2136,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       f.spentT += dt; f.poiseT += dt; if (f.shieldT > 0) f.shieldT -= dt;
       if (f.reloadT > 0) f.reloadT = Math.max(0, f.reloadT - dt);
       if (f.staminaMax && f.spentT > C.rest && !f.act) f.stamina = Math.min(f.staminaMax, f.stamina + C.regen * (f.guard ? 0.4 : 1) * dt);
-      if (f.poiseT > 2 && f.poise < f.poiseMax) f.poise = f.poiseMax;
+      if (level.turns && f.side === 'foe') {
+        if (f.poiseT > TURN.footing.wait) f.poise = Math.min(f.poiseMax, f.poise + f.poiseMax / TURN.footing.over * dt);
+        // it holds till its blow is over, or something stops it
+        if (f.grit > 0) { f.grit -= dt; if (f.act?.kind === 'swing') f.gritted = f.act; else if (f.gritted || ['stagger', 'parried', 'down'].includes(f.act?.kind)) f.grit = 0; if (f.grit <= 0) { f.grit = f.flinches = 0; f.gritted = null; } }
+      } else if (f.poiseT > 2 && f.poise < f.poiseMax) f.poise = f.poiseMax;
       f.barkT = (f.barkT ?? 9) + dt;
       syncPose(f);
     }

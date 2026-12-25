@@ -106,8 +106,8 @@ test('刀刀有反应：守夜时普通兵每一刀都被打断，一套就倒�
   assert.ok(f.hp <= 0 && cut.length <= 4, `${cut.length} 下`); assert.equal(sc.cb.hero.hp, sc.cb.hero.hpMax, '没有还手的空');
   // each light blow, by itself, in the middle of its wind-up
   const mid = fight([foe('soldier')], { siege: true }), g = mid.cb.foes[0]; g.hp = g.hpMax = 99; let struck = 0, stopped = 0;
-  play(mid, hand(['a']), 5, () => { for (const e of mid.cb.events) if (e.type === 'hit' && e.to === 'd') { struck++; if (g.act?.kind === 'hurt') stopped++; } });
-  assert.ok(struck >= 8); assert.equal(stopped, struck);
+  play(mid, hand(['a', 'a']), 5, () => { for (const e of mid.cb.events) if (e.type === 'hit' && e.to === 'd') { g.flinches = 0; struck++; if (g.act?.kind === 'hurt') stopped++; } });
+  assert.ok(struck >= 8); assert.equal(stopped, struck, '还没被连着打断三下');
 
   const mash = fight([foe('hulk')], { siege: true }); mash.cb.hero.hp = mash.cb.hero.hpMax = 999;
   assert.ok(!play(mash, hand(['a']), 8).ev.some((e) => e.type === 'stagger' && e.to === 'd'), '乱点打不破');
@@ -195,5 +195,38 @@ test('回旋斩转两圈就打两次：第二圈刀扫过面前时真的疼；�
       return gap ? { attack: t < gap + .05 } : { attack: t < .05, guard: finished && t > .25 && t < .3 };
     }, 3);
     assert.equal(got.ev.filter((e) => e.type === 'hit' && e.t > gap).length, finished ? 1 : 0, finished ? '第一刀跟上去' : '平时原地挥');
+  }
+});
+
+test('硬扛：连着被左键打断三下，普通兵就顶着刀还手一次，左键拦不住；变招打断他，顶刀顶开他；隔开打或没开这套就没有', () => {
+  const start = (opts) => { const sc = fight([foe('soldier')], opts), f = sc.cb.foes[0]; f.hp = f.hpMax = 999; sc.cb.hero.hp = sc.cb.hero.hpMax = 999; return { sc, f }; };
+  const mash = start(); let stopped = 0, blows = 0, was = null, held = 0;
+  const got = play(mash.sc, hand(['a']), 9, () => {
+    const a = mash.f.act; if (a !== was) { if (a?.kind === 'hurt') stopped++; if (was?.kind === 'swing' && was.gritHit) blows++; was = a; }
+    if (a?.kind === 'swing' && mash.f.grit > 0) { a.gritHit = true; held++; }
+  });
+  assert.ok(got.ev.some((e) => e.type === 'grit') && blows >= 2 && held, '还了手');
+  assert.ok(got.ev.some((e) => e.type === 'hit' && e.to === mash.sc.cb.hero.id), '一直点左键会挨打');
+  const first = got.ev.find((e) => e.type === 'grit').t; assert.equal(got.ev.filter((e) => e.type === 'hit' && e.to === 'd' && e.t <= first).length, TURN.grit.after);
+  assert.ok(stopped >= TURN.grit.after * 2, '还完手又能打断');
+  // three light blows and a turn: it never gets its blow in
+  const good = start(); assert.ok(!play(good.sc, hand([...'aaag']), 9).ev.some((e) => e.type === 'hit' && e.to === good.sc.cb.hero.id));
+  // while it holds, the turn stops it
+  const stop = start(); let asked = false; play(stop.sc, (sc, t) => { if (stop.f.grit > 0 && stop.f.act?.kind === 'swing' && stop.f.act.t > .2) asked = true; return asked ? { guard: true } : hand2(sc, t); }, 4, () => {});
+  function hand2(sc) { return sc.cb.hero.act && sc.cb.hero.act.t < .3 ? {} : { attack: sc.time0 = !sc.time0 }; }
+  assert.ok(asked); assert.ok(!(stop.f.grit > 0), '变招打断了硬扛');
+  const apart = start(); assert.ok(!play(apart.sc, (sc, t) => { apart.f.cool = 9; return { attack: t % 2 < .05 }; }, 9).ev.some((e) => e.type === 'grit'), '隔两秒砍一下不算连着');
+  const camp = start({ turns: false }); assert.ok(!play(camp.sc, hand(['a']), 9).ev.some((e) => e.type === 'grit'));
+});
+
+test('架势：停手三秒才开始慢慢回，不会一下回满；没开这套的关卡照旧两秒回满', () => {
+  for (const turns of [true, false]) {
+    const sc = fight([foe('hulk')], { turns }), f = sc.cb.foes[0]; f.def = { ...f.def, attacks: null, speed: 0 };
+    play(sc, hand([...'aa'], false), 1); const low = f.poise; assert.ok(low < f.poiseMax);
+    play(sc, () => ({}), 1.3); assert.equal(f.poise, low);
+    play(sc, () => ({}), 1.8);
+    if (turns) assert.ok(f.poise > low && f.poise < f.poiseMax, String(f.poise)); else assert.equal(f.poise, f.poiseMax);
+    f.poise = 0.01; f.poiseT = 0; play(sc, () => ({}), TURN.footing.wait + TURN.footing.over / 2);
+    if (turns) assert.ok(Math.abs(f.poise / f.poiseMax - .5) < .05); play(sc, () => ({}), 3); assert.equal(f.poise, f.poiseMax);
   }
 });

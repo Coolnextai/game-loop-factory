@@ -15,19 +15,16 @@ export function barOccluded(phys,eye,feet,height){
   return !!hit;
 }
 
-export function createHealthBar(f, hover = 0, cap = Infinity) {
-  const color = new THREE.Color(f.side === 'ally' ? '#38e2a8' : f.pet ? '#ffd873' : '#d94b3d');
-  const ink = new THREE.Vector3(); // left, bottom and right of the filled area, in UVs
-  const mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
-    transparent: true, depthTest: false, depthWrite: false,
-    uniforms: { back: { value: back }, color: { value: color }, ink: { value: ink } },
-    vertexShader: `
+const material = (color, ink) => new THREE.ShaderMaterial({
+  transparent: true, depthTest: false, depthWrite: false,
+  uniforms: { back: { value: back }, color: { value: color }, ink: { value: ink } },
+  vertexShader: `
       varying vec2 at;
       void main() {
         at = uv;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: `
+  fragmentShader: `
       varying vec2 at;
       uniform vec3 color, back, ink;
       void main() {
@@ -35,7 +32,27 @@ export function createHealthBar(f, hover = 0, cap = Infinity) {
         gl_FragColor = vec4(filled ? color : back, 1.0);
         #include <colorspace_fragment>
       }`,
-  }));
+});
+
+/** What the thin bar under a foe's health says of its footing (null: whole, nothing to show): how much is left, and how it stands. */
+export function footingOf(f) {
+  if (!(f.poiseMax > 0) || f.side !== 'foe' || f.act?.kind === 'down') return null;
+  if (f.act?.kind === 'stagger') return { left: Math.min(1, f.act.t / f.act.dur), tone: 'open' };
+  if (f.poise >= f.poiseMax) return null;
+  const left = Math.max(0, f.poise / f.poiseMax);
+  return { left, tone: left <= 1 / 3 ? 'near' : 'worn' };
+}
+const FOOTING = { worn: '#e9eef5', near: '#ff9a2e', open: '#ffd21a' };
+
+/** footing: a game that shows how near a foe is to reeling (level.turns). */
+export function createHealthBar(f, hover = 0, cap = Infinity, footing = false) {
+  const color = new THREE.Color(f.side === 'ally' ? '#38e2a8' : f.pet ? '#ffd873' : '#d94b3d');
+  const ink = new THREE.Vector3(); // left, bottom and right of the filled area, in UVs
+  const mesh = new THREE.Mesh(quad, material(color, ink));
+  // It hangs from the health bar, so whatever hides or moves that does the same to it.
+  const tint = new THREE.Color(), level = new THREE.Vector3();
+  const under = footing ? new THREE.Mesh(quad, material(tint, level)) : null;
+  if (under) { under.name = 'footing'; under.renderOrder = 20; under.visible = false; mesh.add(under); }
   // The same pixel rectangle drives the quad and the crowd test. No
   // second projection of an interpolated enemy, no sliding bars sideways.
   const rect={x:0,y:0,w:0,h:0,hidden:false};
@@ -90,6 +107,12 @@ export function createHealthBar(f, hover = 0, cap = Infinity) {
     p.applyMatrix4(camera.matrixWorld);
     mesh.scale.set(w * pixel, h * pixel, 1);
     mesh.quaternion.copy(camera.quaternion);
+    if (!under) return;
+    const now = footingOf(f); under.visible = !!now;
+    if (!now) return;
+    const thin = Math.max(Math.round(h * 0.6), 3 * dpr), rim = Math.min(edge, dpr);
+    under.scale.y = thin / h; under.position.y = -(h + thin) / 2 / h;
+    tint.set(FOOTING[now.tone]); level.set(edge / w, rim / thin, (edge + Math.round(inside * now.left)) / w);
   }
   return { mesh, rect, update, bind(actor) { f=actor; mesh.visible=false; rect.hidden=false; } };
 }

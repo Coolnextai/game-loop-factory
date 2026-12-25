@@ -403,7 +403,7 @@ export function createBehave(kit) {
       const reach = atk.reach + T.ch.T.radius;
       if (f.retreat > 0) return go(away, { face: yawH, speedCap: def.speed * 0.8 });
       const swinging = foes.filter((g) => g.act?.kind === 'swing' && kit.swingPhase(g.act).phase !== 'recover').length;
-      if (f.cool <= 0 && heroUp && dist <= reach * 0.95 && swinging < 2 && Math.abs(angleTo(ch.yaw, yawH)) < 50 * DEG) {
+      if (f.cool <= 0 && heroUp && dist <= reach * 0.95 && (swinging < 2 || f.grit > 0) && Math.abs(angleTo(ch.yaw, yawH)) < 50 * DEG) {
         kit.startSwing(f, kit.slow(atk), 0, yawH, T);
         f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]);
         return kit.actIntent(f);

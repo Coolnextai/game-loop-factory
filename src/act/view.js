@@ -724,7 +724,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     scene.add(m.root);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
-    const bar = createHealthBar(f, (body.hover || 0) * (f.def.scale || 1), trails ? 88 : Infinity); scene.add(bar.mesh);
+    const bar = createHealthBar(f, (body.hover || 0) * (f.def.scale || 1), trails ? 88 : Infinity, !!level.turns); scene.add(bar.mesh);
     const ward = f.def.rage?.arrowWard ? arrowWard(scene, f.ch.T.height) : null;
     if (watchActors) m.root.visible=bar.mesh.visible=shadow.visible=false;
     const actor={ f, m, shadow, bar, body, ward, hitT: 0 };
@@ -1357,6 +1357,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           const a = f.act;
           if (hitT > 0) return ['#ff2a1a', hitT / 0.18 * 0.9];
           if (a?.kind === 'parried' || a?.kind === 'stagger') return ['#ffd21a', 0.35 + 0.2 * Math.sin(combat.time * 18)];
+          if (f.grit > 0) return ['#a63cff', 0.4 + 0.25 * Math.sin(combat.time * 14)]; // light blows no longer stop it (chains.js TURN.grit)
           if (f.side === 'foe' && a?.kind === 'swing' && a.t < a.spec.windup) return ['#ff7a00', 0.15 + 0.6 * (a.t / a.spec.windup)];
           if (f.side === 'foe' && a?.kind === 'shoot' && !a.fired) return ['#ff7a00', 0.1 + 0.5 * (a.t / a.spec.windup)];
           return ['#000000', 0];

@@ -31,12 +31,17 @@ export const CHAIN_IDS = Object.keys(CHAINS);
 // struck into its rung's finisher, at once. Out of a string it is the guard it always was. What makes it worth doing:
 //   火候  a light blow that lands puts an ember on the blade (most). A turn burns them all, and hits so much harder (by).
 //   顶刀  a blow that comes in while a turn is being struck (clash) is knocked aside and leaves whoever struck it reeling.
-//   破绽  light blows only wear a foe's footing down; it takes a turn to break it (then the execution, as ever).
+//   破绽  light blows only wear a foe's footing down; it takes a turn to break it (then the execution, as ever). Let be, it
+//         comes back slowly (footing), not all at once.
+//   硬扛  stopped by light blows so many times in a row, a foe sets its teeth: light blows go on hurting but no longer stop it,
+//         and it strikes back once. A turn stops it, meeting the blow turns it aside.
 export const TURN = {
   most: 3, by: [1, 1.6, 2.2, 3], poise: 1.5, // embers; damage times this with so many; footing broken more, an ember
   clash: 0.26, // s from the start of a turn
   wait: 0.35, // s after a blow is over the guard button still means the turn, not the guard
   cool: 5, // s without a blow landed, and the blade is cold
+  grit: { after: 3, within: 1.5, lasts: 2.5 }, // flinches in a row (no longer than so many s apart); s it holds if it cannot strike
+  footing: { wait: 3, over: 4 }, // s untouched before it comes back; s from none to all of it
 };
 /** Whether the hero fights so now: the game has it, and what is in the hand. */
 export const turning = (level, w) => !!(level.turns && w?.turns);
