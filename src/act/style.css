@@ -2226,11 +2226,11 @@ body.neat[data-art][data-drawing] .z.task .goal { background:var(--glass); borde
 .armsbar button[aria-pressed=true] { opacity:1; transform:translateY(-6px); border:2px solid #ffcf6b; background:#17505be6; box-shadow:0 4px 12px #0a202877; }
 .armsbar p { margin:0 0 14px; font:600 13px/18px system-ui; color:#fff6dd; text-shadow:0 1px 3px #0a2028,0 0 8px #0a2028; opacity:0; transition:opacity .4s; }
 .armsbar p.on { opacity:1; }
-@media (pointer:fine) {
+@media not all and (pointer:coarse) {
   body.neat:not(.mode-top) .modebar[data-mode=body] { left:18px !important; right:auto !important; top:auto !important; bottom:18px !important; transform:none; flex-direction:row; align-items:center; }
   body.neat:not(.mode-top) .z.prompt { margin-top:-26px; }
 }
-@media (pointer:fine) and (max-width:1060px) { body.neat .hud.armsbar { bottom:84px; } }
+@media (max-width:1060px) { body.neat .hud.armsbar { bottom:84px; } }
 
 /* a phone: the menu at the corner, the tools in one column under it (a row, on its side), the weapon by the thumb */
 @media (pointer:coarse) {

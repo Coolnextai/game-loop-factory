@@ -798,7 +798,7 @@ const neat = hasBag && !!level.waves?.watch?.clock;
 document.body.classList.toggle('neat', neat);
 let notch = 0;
 const armsNow = () => armsOf(world, mods.find((m) => m.id === 'things')?.readout?.().flung);
-const takeUp = (arm) => { if (!arm || arm.worn) return; if (arm.flung) { hud.notify(arm.name + '还插在外面 · 走过去捡回来'); return; } const said = applyChoice(arm, { world, hero: cb.hero }); if (said && input.device === 'touch') hud.notify(said); };
+const takeUp = (arm) => { if (!arm || arm.worn) return; if (arm.flung) { hud.notify(arm.name + '投出去了 · 走过去捡回来'); return; } const said = applyChoice(arm, { world, hero: cb.hero }); if (said && input.device === 'touch') hud.notify(said); };
 const armsBar = neat ? createArmsBar({ items: world.items, onPick: takeUp }) : null;
 const wheelView = hasBag ? createWheelView({
   items: world.items,
@@ -1546,7 +1546,7 @@ function frame(now) {
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.
-    const lost = thingsMod?.readout?.().flung?.length ? thingsMod.guide() : null; // a weapon thrown away and not yet fetched
+    const lost = thingsMod?.readout?.().flung?.length ? thingsMod.guide?.() : null; // a weapon thrown away and not yet fetched
     const live = lost || field?.guide() || mods.map((m) => m.guide?.()).find(Boolean);
     nextAt -= dt;
     if (live || nextAt <= 0) {

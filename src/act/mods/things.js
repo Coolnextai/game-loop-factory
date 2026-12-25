@@ -301,7 +301,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       ...(fires.length ? { lit:fires.filter(lit).map(b => b.id) } : {}),
       near: n ? { id: n.id, kind: n.kind, name: n.hits ? n.name || '金脉' : n.gather ? bag.def(n.item).name : n.kind === 'chest' ? '箱子' : n.name } : null,
       pickups: pickups.filter((p) => !p.taken).map((p) => p.id),
-      flung: pickups.filter((p) => p.wield && !p.taken).map((p) => p.item),
+      flung: [...inFlight.values(), ...pickups.filter((p) => p.wield && !p.taken).map((p) => p.item)],
       opened: chests.filter(claimed).map((c) => c.id),
       gates: Object.fromEntries(gates.map((g) => [g.id, !g.when || test(g.when, env) ? 'open' : 'locked'])),
       gold: world.state.wallet.gold, bag: bag.slots.length, size: bag.size,
