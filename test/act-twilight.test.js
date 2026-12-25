@@ -15,7 +15,7 @@ import { buildLevel } from '../src/act/level.js';
 import { createCharacter } from '../src/act/controller.js';
 import { createPhysics } from '../src/act/physics.js';
 import { bodiesOf, checkBodies } from '../src/act/bodies.js';
-import { nextRun } from '../src/act/world.js';
+import { nextRun, startMeta } from '../src/act/world.js';
 import { makeScene, run } from '../src/act/sim.js';
 import { cleanMeta } from '../src/act/save.js';
 import { createHealthBar } from '../src/act/healthbar.js';
@@ -1106,12 +1106,14 @@ test('守住后不离场也能发现、打晕、收服和下令。留场不重�
       const frames=run(sc,.125,t=>{
         const dx=f.ch.feet[0]-sc.ch.feet[0],dz=f.ch.feet[2]-sc.ch.feet[2];
         const d=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
-        return {attack:d<2.41 && i%3===0,lock:i===0 && t<.016,camYaw:yaw,centerYaw:yaw,
+        return {attack:d<2.41 && i%3===0 && i%12!==9,guard:d<2.41 && i%12===9,lock:i===0 && t<.016,camYaw:yaw,centerYaw:yaw,
           view:'shoulder',move:d>1.4?[dx/d,dz/d]:[0,0]};
       });
       hits+=frames.flatMap(q=>q.events).filter(e=>e.type==='hit' && e.by==='hero' && e.to===id).length;
     }
     assert.ok(hits>0 && f.dazed>0);
+    // the blow that felled it may have sent it a step off: up to it
+    run(sc,.9,()=>{const dx=f.ch.feet[0]-sc.ch.feet[0],dz=f.ch.feet[2]-sc.ch.feet[2],d=Math.hypot(dx,dz);return {move:d>1.2?[dx/d,dz/d]:[0,0]};});
     assert.equal(hunter.act(),'开始收服');
     assert.equal(hunter.spot().name,f.name);
     assert.equal(hunter.candidate(),id);
@@ -1139,4 +1141,58 @@ test('守住后不离场也能发现、打晕、收服和下令。留场不重�
     assert.deepEqual(mod(next,'pets').readout().roster.map(r=>r.id),[id]);
     assert.ok(next.cb.foes.find(o=>o.id===id).gone);
   }finally{close(next);}
+});
+
+test('营地也是左攻右变：处决开局就会，其余升级点亮；背包页写变招的打法，换成长矛就写回按住松手',()=>{
+  assert.equal(spec.turns,true);
+  const sc=makeScene(R,spec,{combat:true});
+  try{
+    run(sc,.2);
+    const g=mod(sc,'grow'),H=sc.cb.hero,page=()=>g.chains();
+    const at=id=>page().list.find(c=>c.id===id);
+    assert.ok(H.wpn.turns && page().turns);
+    assert.ok(at('execute').lit);assert.equal(page().points,1);
+    assert.deepEqual([at('sweep'),at('lift'),at('finish')].map(c=>c.how.join('')),['点点变招','点点点变招','点点点点变招']);
+    // what the page says is what the keys do
+    assert.equal(g.light('sweep'),'');assert.equal(page().points,0);
+    assert.ok(g.light('lift'));
+    const struck=n=>{
+      const kinds=[];let seen=null,last=null,k=0,down=0,key;
+      run(sc,3,()=>{
+        const a=H.act;
+        if(down>0){down--;return {[key]:true};}
+        if(a!==last && a?.kind==='swing' && a.heavy)kinds.push(a.spec.name);
+        last=a;
+        if(k>n || a && (a.kind!=='swing' || a===seen || a.t<=a.spec.windup+a.spec.active))return {};
+        seen=a;key=k++<n?'attack':'guard';down=2;
+        return {[key]:true};
+      });
+      return kinds;
+    };
+    run(sc,1.5);
+    assert.deepEqual(struck(2),[H.wpn.moves.h2.name]);
+    run(sc,1.5);
+    assert.deepEqual(struck(3),[H.wpn.moves.h1.name],'没点亮的退成重劈');
+    // the one that was lit before it was given for nothing gives its point back
+    sc.world.state.stats.chains=['execute'];assert.equal(page().points,1);
+    sc.cb.setWeapon('spear');
+    assert.ok(!page().turns);assert.ok(at('sweep').how.includes('松手'));
+  }finally{close(sc);}
+});
+
+test('托管的主角也会变招：被盾弹开马上变招，不会一直拿轻招砍盾',()=>{
+  const m=startMeta(spec),sc=makeScene(R,spec,{combat:true,meta:m});
+  try{
+    run(sc,.1);sc.world.bag.take('field-bow');
+    sc.ch.teleport([0,sc.level.groundAt(0,4),4]);
+    assert.ok(mod(sc,'waves').call());
+    sc.modes.set('top');assert.ok(sc.modes.setAssist(true));
+    let off=0,turned=0,was=null;
+    for(let i=0;i<60*60 && turned<2;i++){
+      const ev=run(sc,1/60).flatMap(q=>q.events),a=sc.cb.hero.act;
+      if(a!==was && a?.kind==='parried')off++;was=a;
+      turned+=ev.filter(e=>e.type==='turn').length;
+    }
+    assert.ok(off && turned>=2,off+' '+turned);
+  }finally{close(sc);}
 });

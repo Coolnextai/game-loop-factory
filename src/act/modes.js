@@ -68,7 +68,7 @@ export function createModeState(level, mods, cb, world) {
   const list = modesOf(level, mods);
   const start = list.find((m) => m.id === level.modes?.start) || list[0];
   const pilot = level.modes?.assist && cb && level.line?.guard && mods.some(m=>m.id==='line')
-    ? createGuardPilot(cb,mods,level.line.guard,world) : null;
+    ? createGuardPilot(cb,mods,level.line.guard,world,level) : null;
   const st = { list, now: start, changed: 0, canAssist:!!pilot, assist:false, get guarding(){return pilot?.target;} };
   const line=mods.find(m=>m.id==='line'), waves=mods.find(m=>m.id==='waves');
   const battle=st.battle=pilot && level.modes.battle && line.ranks && waves?.muster && level.waves.manual && level.waves.watch?.regroup

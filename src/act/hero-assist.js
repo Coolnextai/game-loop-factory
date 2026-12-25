@@ -1,12 +1,13 @@
 // Detached view: send the same movement, aim and attack inputs as a player.
 // No direct damage, position writes, wave calls, purchases or item use.
 import {WEAPONS} from './combat.js';
+import {turning} from './chains.js';
 import {shotVelocity} from './ballistics.js';
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const still=()=>({move:[0,0]});
 
-export function createGuardPilot(cb,mods,guard,world) {
+export function createGuardPilot(cb,mods,guard,world,level=null) {
   const line=mods.find(m=>m.id==='line'),field=mods.find(m=>m.id==='field');
   const hero=cb.hero,ch=hero.ch;
   const anchor=[guard.at[0],0,guard.at[1]];
@@ -149,7 +150,12 @@ export function createGuardPilot(cb,mods,guard,world) {
       it.guard=ready || a?.kind==='aim' && d<=reach;
       it.attack=ready && a?.kind==='aim' && a.t>=cb.C.aimRaise && hero.reloadT<=0 && !((a.draw || 0)>=(hero.wpn.draw || .01));
       it.attackPressed=it.attack && !a.draw;
-    }else if(ready && hero.freeze<=0 && hero.reloadT<=0 && !a)it.attack=it.attackPressed=true;
+    }else if(ready && hero.freeze<=0 && hero.reloadT<=0 && (!a || a.kind==='parried')) {
+      // Three light blows and the turn: light ones alone never break a footing. Thrown off by a shield, the turn at once.
+      const turn=turning(level,hero.wpn) && hero.turnT>0 && hero.string.n && (a || hero.string.n>=3 && hero.embers>0);
+      if(turn)it.guard=it.guardPressed=true;
+      else if(!a)it.attack=it.attackPressed=true;
+    }
     return it;
   }
   return {reset,step,get target(){return foe;}};

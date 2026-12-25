@@ -26,7 +26,7 @@
 //       new ground, new ways in, new foes; the round goes on counting and the points and the tree go along),
 //     points?: { base, held }, tree?: [{ id, name, cost, about?, need?, builds?, hero?: { fight?, move? } }] }
 import { checkModifier, change } from '../modifiers.js';
-import { CHAINS, chainRules, chainPoints, lightChain, litChains, ladderOf, openersOf, nameOf } from '../chains.js';
+import { CHAINS, CHAIN_IDS, howOf, turning, chainRules, chainPoints, lightChain, litChains, ladderOf, openersOf, nameOf } from '../chains.js';
 
 export const GROW = { r: 4, share: 0, combo: { secs: 3, gold: 2 }, streak: { gap: 3, every: 3, gold: 4 }, points: { base: 1, held: 2 } };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -293,12 +293,12 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
     /** The chains, for the bag's page: { points, list: [{ id, name, how, about, own, lit }], ladder, openers }, or null. own: what the weapon in hand calls it. */
     chains() {
       if (!rules) return null;
-      const now = combat.hero.wpn;
-      return { points: chainPoints(rules, lv, lit()), weapon: now?.name, list: rules.ids.map((id) => ({ id, ...CHAINS[id], own: nameOf(now, id), lit: combat.chains.has(id) })), ladder: ladderOf(now, combat.chains), openers: openersOf(now, combat.chains) };
+      const now = combat.hero.wpn, turns = turning(level, now);
+      return { points: chainPoints(rules, lv, lit()), weapon: now?.name, turns, list: CHAIN_IDS.filter((id) => rules.ids.includes(id) || combat.chains.has(id)).map((id) => ({ id, ...CHAINS[id], how: howOf(id, turns), own: nameOf(now, id), lit: combat.chains.has(id) })), ladder: ladderOf(now, combat.chains), openers: openersOf(now, combat.chains) };
     },
     light(id) {
       const why = lightChain(rules, lv, world.state.stats, id);
-      if (!why) { combat.chains.add(id); events.push({ type: 'chain-lit', id, text: `会了「${CHAINS[id].name}」：${CHAINS[id].how.join(' → ')}` }); }
+      if (!why) { combat.chains.add(id); events.push({ type: 'chain-lit', id, text: `会了「${CHAINS[id].name}」：${howOf(id, turning(level, combat.hero.wpn)).join(' → ')}` }); }
       return why;
     },
     readout() { return { lv, xp, need: g.hero ? levelOf(xp, g.hero.xp).need : null, boons: Object.fromEntries(bought), chain, open, points: world?.state.stats.points || 0 }; },

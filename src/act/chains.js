@@ -25,6 +25,8 @@ export const CHAINS = {
   execute: { name: '处决', at: 'open', how: ['对方踉跄', '点'], about: '收招打出踉跄，或弹开对方之后，上前点一下，一击重创。' },
 };
 export const CHAIN_IDS = Object.keys(CHAINS);
+/** How a chain is played, step by step; turns: with what is in the hand the finishers are struck with the guard button (TURN). */
+export const howOf = (id, turns = false) => { const c = CHAINS[id]; return turns && /^h/.test(c.at) ? [...Array(+c.at[1]).fill('点'), '变招'] : c.how; };
 
 // 左攻右变 (level.turns: a game that has it; a weapon that has it: its own `turns`). The same map with two buttons in place
 // of one held down. The attack button makes the light blows; the guard button pressed in the string turns the blow just
@@ -87,7 +89,7 @@ const ids = (xs) => [...new Set((Array.isArray(xs) ? xs : []).map((x) => (Object
 export const chainRules = (g) => (g?.chains ? { start: 1, each: 1, ...g.chains, ids: g.chains.ids ? ids(g.chains.ids) : CHAIN_IDS } : null);
 
 /** The points the hero has had by level lv, and what is left with these lit. */
-export const chainPoints = (rules, lv, lit) => Math.max(0, rules.start + Math.floor((lv - 1) / rules.each) - ids(lit).length);
+export const chainPoints = (rules, lv, lit) => Math.max(0, rules.start + Math.floor((lv - 1) / rules.each) - ids(lit).filter((id) => rules.ids.includes(id)).length); // (one since given for nothing gives its point back)
 
 /** Light one: '' when it is done, else why not. stats: the kept stats (chains: [id]). */
 export function lightChain(rules, lv, stats, id) {
