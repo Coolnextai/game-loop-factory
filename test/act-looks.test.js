@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { LOOKS, SOCKETS, lookOf, weaponLook, wornLooks, checkLooks } from '../src/act/looks.js';
-import { WEAPONS } from '../src/act/combat.js';
+import { WEAPONS, deepOf } from '../src/act/combat.js';
 import { loadLibrary } from '../src/act/clips.js';
 import { createFigure } from '../src/act/figure.js';
 import { dressFigure } from '../src/act/gear.js';
@@ -102,7 +102,7 @@ test('a spear thrust: the tip drives straight ahead to the reach, the left hand 
     const W = s.windup; const A = s.active; const R = s.recover; const out = [];
     for (let t = 0; t < W + A + R; t += DT) {
       const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / R];
-      fig.update({ pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'swing', swing: s.swing, form: s.form, pitch: s.pitch, lift: !!s.lift, phase, u, step: 0, w: [W, A, R] } }, DT, { pos: [0, 0, 0], yaw: 0, ground: flat });
+      fig.update({ pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'swing', swing: s.swing, form: s.form, deep: s.air ? 0 : deepOf(s), pitch: s.pitch, lift: !!s.lift, phase, u, step: 0, w: [W, A, R] } }, DT, { pos: [0, 0, 0], yaw: 0, ground: flat });
       fig.root.updateMatrixWorld(true);
       const tip = new THREE.Vector3(0, tipAt, 0).applyMatrix4(d.sockets.hand.matrixWorld);
       const r = fig.joint('hand_r'); const l = fig.joint('hand_l');

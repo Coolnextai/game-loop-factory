@@ -14,12 +14,12 @@ const events = (tr) => tr.flatMap((s) => s.events.map((e) => ({ ...e, t: s.t }))
 const of = (ev, type, to) => ev.filter((e) => e.type === type && (to == null || e.to === to));
 const tap = (at, len = 0.06) => (t) => t >= at && t < at + len;
 
-test('a three-blow combo lands on a dummy in reach, its last blow staggers; one out of reach is not touched', () => {
+test('light blows one after another land on a dummy in reach and break its poise; one out of reach is not touched', () => {
   const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.8], yaw: 180, id: 'near' }, { kind: 'foe', type: 'dummy', at: [6, 0, 0], yaw: 0, id: 'far' }]);
   const presses = [0.05, 0.4, 0.75];
   const ev = events(run(sc, 2, (t) => ({ attack: presses.some((p) => tap(p)(t)) })));
   assert.deepEqual(of(ev, 'swing').map((e) => e.step), [0, 1, 2]);
-  assert.deepEqual(of(ev, 'hit', 'near').map((e) => e.dmg), WEAPON.combo.map((c) => c.dmg));
+  assert.deepEqual(of(ev, 'hit', 'near').map((e) => e.dmg), WEAPON.combo.slice(0, 3).map((c) => c.dmg));
   assert.equal(of(ev, 'stagger', 'near').length, 1, 'the third blow breaks the dummy\'s poise');
   assert.equal(of(ev, 'hit', 'far').length, 0);
   assert.equal(sc.cb.foes[1].hp, FOES.dummy.hp);

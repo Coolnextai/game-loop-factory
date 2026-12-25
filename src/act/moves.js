@@ -3,7 +3,7 @@
 // anim.fight), so what the bench shows is what the game plays. The blows use
 // the game's own numbers (combat.js), with the phases marked for the scrubber.
 // The last group is the library's clips as they were recorded.
-import { WEAPON, WEAPONS, FOES, COMBAT } from './combat.js';
+import { WEAPON, WEAPONS, FOES, COMBAT, deepOf } from './combat.js';
 
 const calm = (pose, speed = 0, extra = {}) => ({
   pose, speed, t: 0, dist: 0, acc: 0, turn: 0, k: 0, below: 9, impact: 0, jumpT: 99, fwd: speed, lat: 0, slopeAlong: 0,
@@ -16,7 +16,7 @@ function blow(spec, t, step = 0, extra = {}) {
   if (t < 0 || t >= W + A + R) return null;
   const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / R];
   const drawing = spec.draw && phase === 'windup' && t < W * 0.5 ? Math.max(0.001, t / (W * 0.5)) : 0;
-  return { pose: spec.heavyBlow ? 'heavy' : 'swing', swing: spec.swing, form: spec.form, pitch: spec.pitch, lift: !!spec.lift, phase, u, step, air: !!spec.air, dash: !!spec.dash, drawing, anim: spec.anim, animFrom: spec.animFrom, animAt: spec.animAt, animTo: spec.animTo, w: [W, A, R], ...extra };
+  return { pose: spec.heavyBlow ? 'heavy' : 'swing', swing: spec.swing, form: spec.form, pitch: spec.pitch, ...(spec.form === 'thrust' && !spec.air ? { deep: deepOf(spec) } : {}), lift: !!spec.lift, phase, u, step, air: !!spec.air, dash: !!spec.dash, drawing, anim: spec.anim, animFrom: spec.animFrom, animAt: spec.animAt, animTo: spec.animTo, w: [W, A, R], ...extra };
 }
 const phasesOf = (spec, t0 = 0) => [
   [t0, t0 + spec.windup, 'windup'], [t0 + spec.windup, t0 + spec.windup + spec.active, 'active'],
@@ -25,73 +25,49 @@ const phasesOf = (spec, t0 = 0) => [
 const total = (s) => s.windup + s.active + s.recover;
 const ready = { pose: 'ready' };
 
-/** A move that is one blow from standing, then the figure stands on. */
-const bladeBlow = (spec, t, step = 0) => blow(spec, t, step, { planted: WEAPON.planted });
-function oneBlow(id, name, spec, { after = 1.3, step = 0, info = '' } = {}) {
-  return {
-    id, group: '主角出招', name, dur: total(spec) + after, info, phases: phasesOf(spec), spec,
-    at(t) { const f = bladeBlow(spec, t, step); return calm('idle', 0, { t, fight: f || ready }); },
-  };
-}
-
-const drawn = { ...WEAPON.combo[0], windup: WEAPON.combo[0].windup + COMBAT.drawTime, draw: true };
-// the combo: the next blow starts a little into the last one's recovery (a press held in the buffer)
-const C3 = WEAPON.combo; const startAt = [0];
-for (let i = 1; i < 3; i++) startAt.push(startAt[i - 1] + C3[i - 1].windup + C3[i - 1].active + 0.06);
-const heavy = { ...WEAPON.heavy, heavyBlow: true };
 const brute = FOES.brute.attacks[0]; const sk = FOES.skirmisher.attacks;
 
-/** The chains (chains.js) of a weapon, each after what it follows on. */
-function chainMoves(wear, W) {
-  const g = '连招' + (wear === 'blade' ? '' : ' · ' + W.name);
-  return Object.entries(W.chains).filter(([, s]) => s.recover).map(([id, s]) => {
-    const spec = { ...s, chain: id }, lead = id === 'roll' ? COMBAT.rollTime : id === 'riposte' ? COMBAT.blockTime + 0.3 : total(W.combo[0]) * 0.75;
-    const hv = W.combo[Math.min(s.step, W.combo.length - 1)];
-    return { id: `${wear}-chain-${id}`, group: g, ...(wear === 'blade' ? {} : { wear }), name: s.name, dur: lead + total(spec) + 1.2, phases: phasesOf(spec, lead), spec,
-      at(t) {
-        if (t >= lead) return calm('idle', 0, { t, fight: blow(spec, t - lead, s.step) || ready });
-        if (id === 'roll') return calm('run', 8, { t, fight: { pose: 'roll', u: t / COMBAT.rollTime } });
-        if (id === 'riposte') return calm('idle', 0, { t, fight: t < 0.3 ? { pose: 'guard', t } : { pose: 'block', u: (t - 0.3) / COMBAT.blockTime } });
-        return calm('idle', 0, { t, fight: blow(hv, t, s.step, wear === 'blade' ? { planted: true } : {}) || ready });
-      } };
+/** Blows one after another, each a little into the last one's recovery: [{ spec, charge? }] (charge: seconds wound up before it). */
+function string(list, lead = 0) {
+  let at = lead; const parts = [];
+  list.forEach(({ spec, charge = 0 }, i) => {
+    if (charge) { parts.push({ t: at, end: at + charge, charge: spec }); at += charge; }
+    parts.push({ t: at, end: i === list.length - 1 ? at + total(spec) : at + spec.windup + spec.active + 0.06, spec }); at = parts.at(-1).end;
   });
+  return parts;
 }
+const chargeAt = (s, t) => ({ pose: 'charge', form: s.form, anim: s.anim, animFrom: s.animFrom, k: Math.max(0, (t + COMBAT.chargeAfter - COMBAT.chargeMin) / (COMBAT.chargeMax - COMBAT.chargeMin)) });
 
-function spearMoves() {
-  const S = WEAPONS.spear; const sc = S.combo; const at = [0];
-  for (let i = 1; i < sc.length; i++) at.push(at[i - 1] + sc[i - 1].windup + sc[i - 1].active + 0.06);
-  const hv = { ...S.heavy, heavyBlow: true };
-  const g = '长枪'; const wear = 'spear';
+/** Every move of a weapon's map (chains.js) by itself, its string of light blows, and each finisher as it is played. */
+function mapMoves(wear, W) {
+  const own = wear === 'blade'; const group = own ? '主角出招' : W.name; const as = own ? {} : { wear };
+  const blowAt = (s, t) => blow(s, t, s.step, { planted: !!W.planted && !s.lunge && !s.air });
+  const play = (id, name, list, before = null, lead = 0) => {
+    const parts = string(list, lead); const end = parts.at(-1).end;
+    return {
+      id: own ? id : `${wear}-${id}`, group, ...as, name, dur: end + 1.3, spec: list.length === 1 ? list[0].spec : undefined,
+      phases: parts.flatMap((p) => (p.charge ? [[p.t, p.end, 'charge']] : phasesOf(p.spec, p.t).filter(([from]) => from < p.end).map(([from, to, what]) => [from, Math.min(to, p.end), what]))),
+      at(t) {
+        if (t < lead) return before(t);
+        const p = parts.find((q) => t < q.end);
+        return calm('idle', 0, { t, fight: (p && (p.charge ? chargeAt(p.charge, t - p.t) : blowAt(p.spec, t - p.t))) || ready });
+      },
+    };
+  };
+  const m = W.moves; const lights = W.combo; const one = (s) => [{ spec: s }];
+  const air = m.air;
   return [
+    play('combo', '连点：' + lights.map((s) => s.name).join('、'), lights.map((spec) => ({ spec }))),
+    ...lights.map((s, i) => play(`combo${i + 1}`, `点第 ${i + 1} 下：${s.name}`, one(s))),
+    ...lights.map((s, i) => play(i ? `hold${i + 1}` : 'heavy', `${i ? `点 ${i} 下再按住` : '按住'}：${m[s.hold].name}`, [...lights.slice(0, i + 1).map((spec) => ({ spec })), { spec: m[s.hold], charge: i ? 0.3 : 0.9 }])),
+    play('dash', `跑着点：${m.run.name}`, one(m.run), (t) => calm('run', 6, { t }), 0.6),
+    play('rolled', `翻滚后点：${m.roll.name}`, one(m.roll), (t) => calm('run', 8, { t, fight: { pose: 'roll', u: t / COMBAT.rollTime } }), COMBAT.rollTime),
+    play('blocked', `挡住后点：${m.guard.name}`, one(m.guard), (t) => calm('idle', 0, { t, fight: t < 0.3 ? { pose: 'guard', t } : { pose: 'block', u: (t - 0.3) / COMBAT.blockTime } }), 0.3 + COMBAT.blockTime),
+    play('open', `对方踉跄时点：${m.open.name}`, one(m.open)),
     {
-      id: 'spear-combo', group: g, wear, name: '三连刺', dur: at[2] + total(sc[2]) + 1.2,
-      phases: sc.flatMap((s, i) => phasesOf(s, at[i])).filter(([a], i, all) => !all[i + 1] || all[i + 1][0] >= a),
+      id: own ? 'air' : `${wear}-air`, group, ...as, name: `空中点：${air.name}`, dur: 2, phases: phasesOf(air, 0.2), spec: air,
       at(t) {
-        let f = null;
-        for (let i = sc.length - 1; i >= 0 && !f; i--) if (t >= at[i]) f = blow(sc[i], t - at[i], i);
-        return calm('idle', 0, { t, fight: f || ready });
-      },
-    },
-    {
-      id: 'spear-heavy', group: g, wear, name: '蓄力挑', dur: 0.9 + total(hv) + 1.2, phases: [[0, 0.9, 'charge'], ...phasesOf(hv, 0.9)],
-      at(t) {
-        if (t < 0.9) return calm('idle', 0, { t, fight: { pose: 'charge', form: 'thrust', k: Math.max(0, (t + COMBAT.chargeAfter - COMBAT.chargeMin) / (COMBAT.chargeMax - COMBAT.chargeMin)) } });
-        return calm('idle', 0, { t, fight: blow(hv, t - 0.9) || ready });
-      },
-    },
-    {
-      id: 'spear-dash', group: g, wear, name: '冲刺刺', dur: 0.6 + total(S.dash) + 1.2, phases: phasesOf(S.dash, 0.6),
-      at(t) {
-        if (t < 0.6) return calm('run', 6, { t });
-        const f = blow(S.dash, t - 0.6);
-        const sp = f ? Math.max(0, 6 * (1 - Math.max(0, t - 0.6 - S.dash.windup) / 0.3)) : 0;
-        return calm(sp > 3.3 ? 'run' : sp > 0.2 ? 'walk' : 'idle', sp, { t, fight: f || ready });
-      },
-    },
-    {
-      id: 'spear-air', group: g, wear, name: '跳起下刺', dur: 2, phases: phasesOf(S.air, 0.2),
-      at(t) {
-        const f = blow(S.air, t - 0.2);
+        const f = blow(air, t - 0.2);
         if (t < 0.3) return calm('jump', 0, { t, jumpT: t, fight: f || ready });
         if (t < 0.75) return calm('fall', 0, { t, below: 1.5 * (0.75 - t) / 0.45, fight: f || ready });
         if (t < 0.95) return calm('land', 0, { t, impact: 7, fight: f || ready });
@@ -100,6 +76,7 @@ function spearMoves() {
     },
   ];
 }
+const drawn = { ...WEAPON.combo[0], windup: WEAPON.combo[0].windup + COMBAT.drawTime, draw: true };
 
 // the flintlock pistol (SR.2): attack once raises it (walking slow, aimed), again fires, it reloads by itself and
 // stays up; the same crouched (the legs crouch, the arms aim) (figure.js: the library's pistol clips)
@@ -172,49 +149,14 @@ export const MOVES = [
   { id: 'swim', group: '水里', name: '游泳', dur: 2.7, loop: true, at: (t) => calm('swim', 2.4, { t, armed: false }) },
   { id: 'tread', group: '水里', name: '踩水', dur: 3.3, loop: true, at: (t) => calm('tread', 0, { t, armed: false }) },
   { id: 'dive', group: '水里', name: '潜水（往下）', dur: 2.7, loop: true, at: (t) => calm('dive', 1.2, { t, vy: -2.2, pitch: 1.07, armed: false }) },
-  // the hero's blows
-  oneBlow('combo1', '第一击', C3[0]),
-  oneBlow('combo2', '第二击', C3[1], { step: 1 }),
-  oneBlow('combo3', '第三击（收尾）', C3[2], { step: 2 }),
+  // the hero's blows (chains.js: the map every weapon has)
+  ...mapMoves('blade', WEAPON),
   {
-    id: 'combo', group: '主角出招', name: '三连击', dur: startAt[2] + total(C3[2]) + 1.4,
-    phases: C3.flatMap((s, i) => phasesOf(s, startAt[i])).filter(([a, b], i, all) => !all[i + 1] || all[i + 1][0] >= a),
-    at(t) {
-      let f = null;
-      for (let i = 2; i >= 0 && !f; i--) if (t >= startAt[i]) f = bladeBlow(C3[i], t - startAt[i], i);
-      return calm('idle', 0, { t, fight: f || ready });
-    },
+    id: 'draw', group: '主角出招', name: '拔刀就砍', dur: total(drawn) + 1.3, phases: phasesOf(drawn), spec: drawn,
+    at(t) { return calm('idle', 0, { t, armed: t > drawn.windup * 0.5, fight: blow(drawn, t, 0, { planted: true }) || ready }); },
   },
-  { ...oneBlow('draw', '拔刀出第一击', drawn), at(t) { const f = bladeBlow(drawn, t); return calm('idle', 0, { t, armed: t > drawn.windup * 0.5, fight: f || ready }); } },
-  {
-    id: 'dash', group: '主角出招', name: '冲刺斩', dur: 0.6 + total(WEAPON.dash) + 1.2, phases: phasesOf(WEAPON.dash, 0.6),
-    at(t) {
-      if (t < 0.6) return calm('run', 6, { t });
-      const f = bladeBlow(WEAPON.dash, t - 0.6);
-      return calm('idle', 0, { t, fight: f || ready });
-    },
-  },
-  {
-    id: 'heavy', group: '主角出招', name: '蓄力重击', dur: 0.9 + total(heavy) + 1.4, phases: [[0, 0.9, 'charge'], ...phasesOf(heavy, 0.9)],
-    at(t) {
-      if (t < 0.9) return calm('idle', 0, { t, fight: { pose: 'charge', k: Math.max(0, (t + COMBAT.chargeAfter - COMBAT.chargeMin) / (COMBAT.chargeMax - COMBAT.chargeMin)) } });
-      return calm('idle', 0, { t, fight: bladeBlow(heavy, t - 0.9) || ready });
-    },
-  },
-  {
-    id: 'air', group: '主角出招', name: '跳劈', dur: 2, phases: phasesOf(WEAPON.air, 0.2),
-    at(t) {
-      const f = blow(WEAPON.air, t - 0.2);
-      if (t < 0.3) return calm('jump', 0, { t, jumpT: t, fight: f || ready });
-      if (t < 0.75) return calm('fall', 0, { t, below: 1.5 * (0.75 - t) / 0.45, fight: f || ready });
-      if (t < 0.95) return calm('land', 0, { t, impact: 7, fight: f || ready });
-      return calm('idle', 0, { t, fight: f || ready });
-    },
-  },
-  // the spear (SC.16): every blow a thrust, posed by code (figure.js thrust); the bench holds a spear (wear)
-  ...chainMoves('blade', WEAPON),
-  ...spearMoves(),
-  ...chainMoves('spear', WEAPONS.spear),
+  ...mapMoves('spear', WEAPONS.spear),
+  ...mapMoves('fists', WEAPONS.fists),
   ...gunMoves(),
   {
     id: 'roll', group: '主角出招', name: '翻滚（跑着滚）', dur: 2, phases: [[0.5, 0.5 + COMBAT.rollTime, 'roll']],

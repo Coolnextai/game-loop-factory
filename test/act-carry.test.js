@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { LOOKS, wornLooks } from '../src/act/looks.js';
-import { WEAPONS } from '../src/act/combat.js';
+import { WEAPONS, deepOf } from '../src/act/combat.js';
 import { loadLibrary } from '../src/act/clips.js';
 import { createFigure } from '../src/act/figure.js';
 import { dressFigure } from '../src/act/gear.js';
@@ -53,7 +53,7 @@ const blow = (s, extra = {}) => (t) => {
   const { windup: W, active: A, recover: R } = s;
   if (t >= W + A + R) return { pose: 'ready' };
   const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / R];
-  return { pose: 'swing', swing: s.swing, form: s.form, pitch: s.pitch, lift: !!s.lift, phase, u, step: 0, w: [W, A, R], ...extra };
+  return { pose: 'swing', swing: s.swing, form: s.form, ...(s.form === 'thrust' && !s.air ? { deep: deepOf(s) } : {}), anim: s.anim, animFrom: s.animFrom, animAt: s.animAt, animTo: s.animTo, pitch: s.pitch, lift: !!s.lift, phase, u, step: 0, w: [W, A, R], ...extra };
 };
 const MOVES = { 站: {}, 走: { pose: 'run', speed: 1.8 }, 跑: { pose: 'run', speed: 5 }, 蹲: { pose: 'crouch', speed: 0 }, 蹲走: { pose: 'crouch', speed: 1.4 }, 跳: { pose: 'jump', vy: 3 }, 落: { pose: 'fall', vy: -3 } };
 
@@ -74,7 +74,7 @@ for (const id of ['bow', 'spear', 'staff']) test(`${WEAPONS[id].name}拿着、�
   if (id === 'bow') {
     check('拉弓', man(id).play({}, 1.2, (t) => ({ pose: 'aim', form: 'bow', k: Math.min(1, t / .15), draw: Math.min(1, t), pitch: 0 })));
   } else {
-    for (const [i, s] of [...W.combo, W.heavy].filter(Boolean).entries()) check('第' + (i + 1) + '式', man(id).play({ now: true }, 1.4, blow(s, { step: i, pose: i === W.combo.length ? 'heavy' : 'swing' })));
+    for (const [i, s] of (W.moves ? Object.values(W.moves).filter((m) => m.form === 'thrust' && !m.air) : W.combo).entries()) check(s.name || '第' + (i + 1) + '式', man(id).play({ now: true }, 1.4, blow(s, { step: i, pose: s.heavyBlow ? 'heavy' : 'swing' })));
   }
   if (id === 'spear') {
     check('举矛', man(id).play({}, 1, () => ({ pose: 'charge', form: 'throw', k: 1 })));

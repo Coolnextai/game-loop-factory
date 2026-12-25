@@ -29,7 +29,7 @@
 //   lockSwitch (-1 / 1: a flick to the foe on the left / right of the screen)
 import { createCharacter } from './controller.js';
 import { DEG } from './level.js';
-import { chainsOf } from './chains.js';
+import { armed, chainsOf, moveOf, finisherOf } from './chains.js';
 import { senseOf, bodyLoud, landLoud, strength, lineFor } from './sense.js';
 import { surfaceAt } from './props.js';
 import { colliderOf, bodiesOf } from './bodies.js';
@@ -75,8 +75,9 @@ export const COMBAT = {
   softAim: 4.5, softArc: 75, lockRange: 16, lockKeep: 22,
   thrustWidth: 0.45, // a thrust hits this far either side of its line (plus the body hit)
   aimRaise: 0.22, // seconds for a gun to come up to the eye (SR.2): a shot waits for it
-  beatAt: 0.55, chainFor: 0.35, counterFor: 0.6, // the chains (chains.js): the wait opens this far into the second blow's recovery; how long after it, after a roll and after a block one still comes out
+  linkFor: 0.22, lateLink: 0.5, chainFor: 0.35, counterFor: 0.6, // the moves (chains.js): a press this long after a blow is over still goes on from it; how far into a finisher's recovery the next comes; how long after a roll and after a block their openers come out
   slack: 0.16, // a bow let go with less of a pull than this is only let down (0..1 of its draw)
+  closeUp: 4.5, // m/s: a planted weapon's next blow steps after a foe it has just sent out of reach (never without one, and never with the stick)
   riposte: 2, // damage times this on a foe that is parried or staggered
   farOut: 32, // m: a pack out in the field (mods/wilds.js) nobody is this near to stands still, unthought and unstepped
   respawn: 2.6, foeVanish: 2.5, dummyUp: 1.5, // a felled foe stays gone until the level is reset (R)
@@ -95,33 +96,43 @@ export const COMBAT = {
   thunderR: 9, thunder: { dmg: 6, knock: 7, poise: 8 },
 };
 
-// the hero's blade: a combo of three, then a heavy blow (hold the attack)
-export const WEAPON = {
-  name: '刀', reach: 2.1, arc: 110, planted: true,
-  combo: [
-    { dmg: 2, knock: 3.5, poise: 1, windup: 0.18, active: 0.1, recover: 0.26, lunge: 0, swing: 'r2l', anim: 'Sword_Regular_A' },
-    { dmg: 2, knock: 3.5, poise: 1, windup: 0.17, active: 0.1, recover: 0.28, lunge: 0, swing: 'l2r', anim: 'Sword_Regular_B' },
-    { dmg: 3, knock: 6, poise: 2.5, windup: 0.32, active: 0.12, recover: 0.42, lunge: 0, swing: 'spin', anim: 'Sword_Regular_C' },
-  ],
-  heavy: { dmg: 5, knock: 9, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 0, swing: 'down', reach: 2.4, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
+// The hero's blade. Its moves lie on the map every weapon has (chains.js: four light blows, a finisher under each, and
+// an opener for each thing the hero may have been doing). A light blow is struck where the hero stands and hardly pushes
+// whoever it hits, so the next one reaches; a finisher steps in. Several are cut from the library's heavy combo: animFrom,
+// animAt, animTo: where in the clip the blow starts (and is held, wound up), strikes and ends.
+// armor: light blows do not break it off. lift: throws who reels up. cost: the wind it takes (COMBAT.heavyCost if not said).
+const C4 = (from, at, to) => ({ anim: 'Sword_Heavy_Combo', animFrom: from, animAt: at, animTo: to });
+const BLADE = {
+  a1: { name: '横斩', dmg: 2, knock: 1.8, poise: 1, windup: 0.18, active: 0.1, recover: 0.26, lunge: 0, swing: 'r2l', anim: 'Sword_Regular_A' },
+  a2: { name: '反手斩', dmg: 2, knock: 1.8, poise: 1, windup: 0.17, active: 0.1, recover: 0.28, lunge: 0, swing: 'l2r', anim: 'Sword_Regular_B' },
+  a3: { name: '拖刀', dmg: 2, knock: 1.8, poise: 1.5, windup: 0.18, active: 0.12, recover: 0.3, lunge: 0, swing: 'r2l', arc: 150, ...C4(1.6, 1.82, 2.2) },
+  a4: { name: '转身劈', dmg: 3, knock: 5, poise: 2, windup: 0.32, active: 0.12, recover: 0.42, lunge: 0, swing: 'spin', anim: 'Sword_Regular_C' },
+  h1: { name: '重劈', dmg: 5, knock: 7, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 0, swing: 'down', reach: 2.4, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
+  h2: { name: '回旋斩', cost: 20, dmg: 4, knock: 8, poise: 4, windup: 0.18, active: 0.16, recover: 0.4, lunge: 1.5, swing: 'spin', reach: 2.7, arc: 360, ...C4(0.2, 0.45, 0.95) },
+  h3: { name: '上挑', cost: 20, dmg: 3, knock: 2, poise: 7, lift: 8, windup: 0.16, active: 0.13, recover: 0.3, lunge: 2.5, swing: 'l2r', reach: 2.4, arc: 100, ...C4(0.88, 1.1, 1.6) },
+  h4: { name: '裂地斩', cost: 30, armor: true, dmg: 7, knock: 9, poise: 8, windup: 0.3, active: 0.13, recover: 0.55, lunge: 5.5, swing: 'down', reach: 2.8, arc: 150, ...C4(2.22, 2.57, 3.3) },
   // Running selects a stronger opener. Grounded blade swings plant through recovery.
-  dash: { dmg: 3, knock: 6, poise: 2, windup: 0.14, active: 0.14, recover: 0.36, lunge: 0, swing: 'thrust', reach: 2.4, arc: 120, dash: true, anim: 'Sword_Dash' },
+  run: { name: '冲刺斩', dmg: 3, knock: 3, poise: 2, windup: 0.14, active: 0.14, recover: 0.36, lunge: 0, swing: 'thrust', reach: 2.4, arc: 120, dash: true, anim: 'Sword_Dash' },
+  roll: { name: '滚身刺', dmg: 3, knock: 3, poise: 3, windup: 0.14, active: 0.14, recover: 0.32, lunge: 8, swing: 'thrust', reach: 2.6, arc: 80, anim: 'Sword_Dash' },
+  guard: { name: '挡反', armor: true, dmg: 4, knock: 3, poise: 7, windup: 0.16, active: 0.13, recover: 0.36, lunge: 2.5, swing: 'r2l', reach: 2.4, arc: 170, ...C4(1.6, 1.82, 2.2) },
+  // on a foe that reels (what it takes then is doubled: COMBAT.riposte), once each time it does
+  open: { name: '处决', armor: true, dmg: 5, knock: 5, poise: 0, windup: 0.24, active: 0.12, recover: 0.42, lunge: 8, swing: 'thrust', form: 'thrust', reach: 2.6 },
   // in the air: straight down, onto a foe below as well
-  air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.0, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
-  // the chains (chains.js), all but the roll's cut from the library's heavy combo: at: where in the clip each strikes, to: where it ends.
-  // armor: light blows do not break it off. lift: throws who reels up. A chain goes on into the combo after its step.
-  chains: {
-    roll: { name: '滚身刺', step: 0, dmg: 3, knock: 6, poise: 3, windup: 0.14, active: 0.14, recover: 0.32, lunge: 8, swing: 'thrust', reach: 2.6, arc: 80, anim: 'Sword_Dash' },
-    riposte: { name: '挡反', step: 1, armor: true, dmg: 4, knock: 7, poise: 7, windup: 0.16, active: 0.13, recover: 0.36, lunge: 2.5, swing: 'r2l', reach: 2.4, arc: 170, anim: 'Sword_Heavy_Combo', animFrom: 1.6, animAt: 1.82, animTo: 2.2 },
-    lift: { name: '上挑', step: 1, cost: 10, dmg: 2, knock: 2, poise: 6, lift: 8, windup: 0.16, active: 0.13, recover: 0.3, lunge: 2.5, swing: 'l2r', reach: 2.3, arc: 100, anim: 'Sword_Heavy_Combo', animFrom: 0.88, animAt: 1.1, animTo: 1.6 },
-    pause: { name: '顿步回旋', step: 1, cost: 12, dmg: 3, knock: 8, poise: 3, windup: 0.18, active: 0.16, recover: 0.36, lunge: 1.5, swing: 'spin', reach: 2.7, arc: 360, anim: 'Sword_Heavy_Combo', animFrom: 0.2, animAt: 0.45, animTo: 0.95 },
-    finish: { name: '裂地斩', step: 2, cost: 15, armor: true, heavyBlow: true, dmg: 6, knock: 9, poise: 6, windup: 0.3, active: 0.13, recover: 0.5, lunge: 5.5, swing: 'down', reach: 2.6, arc: 130, anim: 'Sword_Heavy_Combo', animFrom: 2.22, animAt: 2.57, animTo: 3.3 },
-  },
+  air: { name: '跳劈', dmg: 3, knock: 3, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.0, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
+};
+const clip = (anim) => ({ anim, animFrom: undefined, animAt: undefined, animTo: undefined });
+const thrust = (m) => ({ swing: 'thrust', form: 'thrust', ...clip(undefined), arc: undefined, ...m }); // no clip: figure.js poses it
+/** The same moves in another hand: from: a map of moves, more: { id: what is different }. */
+const like = (from, more) => Object.fromEntries(Object.keys(from).map((id) => [id, { ...from[id], ...more[id] }]));
+
+export const WEAPON = armed({
+  name: '刀', reach: 2.1, arc: 110, planted: true,
+  moves: BLADE,
   stopsArrows: false, // a blade's guard does not stop an arrow (a shield does: SHIELDS)
   // how it feels in the hand (SC.8): stop scales the pause when a blow lands; move changes the hero's
   // movement while it is held (modifiers.js applies it, the same changes as gear: 'x0.9', '+1', '=2')
   feel: { stop: 1 },
-};
+});
 
 // the weapons the hero can hold (样板关 SP.10): the blade above, and gear that swaps it (items with fight.weapon).
 // Aiming in the air slows time (SR.2, a rule over every aim: the hook's, a gun's, a bow's later): for as long
@@ -150,35 +161,35 @@ export const handsOf = (w) => (w?.aim ? 2 : w?.hands || 1);
 export const WEAPONS = {
   blade: WEAPON,
   // light: quicker blows (a shorter windup and recovery), quick to turn, a short pause on a hit
-  cutlass: { ...WEAPON, name: '弯刀', combo: WEAPON.combo.map((b) => ({ ...b, windup: +(b.windup * 0.85).toFixed(3), recover: +(b.recover * 0.9).toFixed(3) })),
-    feel: { stop: 0.85, move: { turnRun: 'x1.1' } } },
+  cutlass: armed({ ...WEAPON, name: '弯刀', feel: { stop: 0.85, move: { turnRun: 'x1.1' } },
+    moves: Object.fromEntries(Object.entries(BLADE).map(([id, m]) => [id, /^[ag]/.test(id) && id !== 'air' ? { ...m, windup: +(m.windup * 0.85).toFixed(3), recover: +(m.recover * 0.9).toFixed(3) } : m])) }),
   // a spear (SC.16): every blow is a thrust (form 'thrust': two hands drive it along a line and draw it back; no
   // clip, figure.js poses it), hitting along that line out to the tip; the heavy one ends lifting the tip (挑);
   // in the air it stabs down
-  spear: {
+  spear: armed({
     name: '长矛', reach: 3.1, arc: 50, stopsArrows: false, hands: 2,
     feel: { stop: 1.15, move: { run: 'x0.95', turnRun: 'x0.85', turnStill: 'x0.85' } }, // long: slower to turn, it bites
-    combo: [
-      { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.3, lunge: 2.2, swing: 'thrust', form: 'thrust' },
-      { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.32, lunge: 2.2, swing: 'thrust', form: 'thrust' },
-      { dmg: 3, knock: 7, poise: 3, windup: 0.3, active: 0.14, recover: 0.45, lunge: 3.4, swing: 'thrust', form: 'thrust', reach: 3.4 },
-    ],
-    heavy: { dmg: 6, knock: 7, poise: 9, lift: 9, windup: 0.16, active: 0.14, recover: 0.55, lunge: 5, swing: 'thrust', form: 'thrust', reach: 3.6 },
-    dash: { dmg: 4, knock: 8, poise: 3, windup: 0.14, active: 0.16, recover: 0.4, lunge: 0, swing: 'thrust', form: 'thrust', reach: 3.3, dash: true },
-    air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'thrust', form: 'thrust', pitch: -50, reach: 2.6, arc: 70, air: true },
-    chains: {
-      roll: { name: '滚身突刺', step: 0, dmg: 4, knock: 7, poise: 3, windup: 0.13, active: 0.16, recover: 0.36, lunge: 9, swing: 'thrust', form: 'thrust', reach: 3.6 },
-      riposte: { name: '挡反刺', step: 1, armor: true, dmg: 5, knock: 8, poise: 7, windup: 0.14, active: 0.12, recover: 0.4, lunge: 3, swing: 'thrust', form: 'thrust', reach: 3.5 },
-      lift: { ...WEAPON.chains.lift, name: '挑矛', reach: 3 },
-      pause: { ...WEAPON.chains.pause, name: '横扫千军', dmg: 2.5, knock: 9, reach: 3.3 },
-      finish: { ...WEAPON.chains.finish, name: '劈矛', reach: 3.3, arc: 70 },
-    },
+    moves: like(BLADE, {
+      a1: thrust({ name: '直刺', dmg: 2, knock: 2, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.3, lunge: 2.2 }),
+      a2: thrust({ name: '连刺', dmg: 2, knock: 2, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.32, lunge: 2.2 }),
+      a3: thrust({ name: '压低刺', dmg: 2, knock: 2, poise: 1.5, windup: 0.18, active: 0.1, recover: 0.32, lunge: 2.2, pitch: -12 }),
+      a4: thrust({ name: '进步长刺', dmg: 3, knock: 6, poise: 3, windup: 0.3, active: 0.14, recover: 0.45, lunge: 3.4, reach: 3.4 }),
+      h1: thrust({ name: '重挑', dmg: 6, knock: 7, poise: 9, lift: 9, windup: 0.16, active: 0.14, recover: 0.55, lunge: 5, reach: 3.6 }),
+      h2: { name: '横扫千军', dmg: 3.5, knock: 9, reach: 3.3 },
+      h3: { name: '挑矛', dmg: 4, lift: 9.5, reach: 3 },
+      h4: { name: '劈矛', reach: 3.4, arc: 70 },
+      run: thrust({ name: '冲刺刺', dmg: 4, knock: 4, poise: 3, windup: 0.14, active: 0.16, recover: 0.4, lunge: 0, reach: 3.3 }),
+      roll: thrust({ name: '滚身突刺', dmg: 4, knock: 4, poise: 3, windup: 0.13, active: 0.16, recover: 0.36, lunge: 9, reach: 3.6 }),
+      guard: thrust({ name: '挡反刺', dmg: 5, knock: 4, poise: 7, windup: 0.14, active: 0.12, recover: 0.4, lunge: 3, reach: 3.5 }),
+      open: thrust({ name: '贯穿', dmg: 6, reach: 3.5 }),
+      air: thrust({ name: '下刺', dmg: 3, knock: 3, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, pitch: -50, reach: 2.6, arc: 70 }),
+    }),
     // a weapon with throw (SC.7): a held attack with no foe within the heavy blow's reach raises it, and let go it
     // flies: at the foe locked on, else at what the crosshair is on (or the nearest foe in front within range, or just
     // ahead, where there is no crosshair); with a foe near, it is the heavy blow; it leaves the hand
     // (the hand is bare after: combat.bare) and lies where it lands, to be picked up again (mods/things.js)
     throw: { dmg: 7, knock: 8, poise: 6, speed: 27, grav: 7, range: 14, far: 34 },
-  },
+  }),
   // What must be aimed (aim): the other hand's button held raises it to the eye, the view over the shoulder and the
   // crosshair on, the feet slow (on the ground, crouched, or in the air, where time slows: timeScaleOf); attack,
   // pressed and let go, looses it. With draw it is a bow: the longer held (draw: seconds to the full), the
@@ -194,7 +205,7 @@ export const WEAPONS = {
   },
   bow: {
     name: '猎弓', reach: 1.5, arc: 100, stopsArrows: false, reload: .3, draw: .95, hands: 2,
-    aim: { speed: 2.8, range: 60, lock: 46 }, bash: BASH, chains: { roll: { name: '滚身速射', quick: 2 } }, // quick: the string comes back so much faster
+    aim: { speed: 2.8, range: 60, lock: 46 }, bash: BASH, arts: { roll: { name: '滚身速射', quick: 2 } }, // quick: the string comes back so much faster
     combo: [{ dmg: 0, knock: 0, poise: 0, windup: .03, active: .05, recover: .24, lunge: 0, swing: 'thrust', form: 'bow',
       shot: { bolt: true, free: true, dmg: 5, knock: 4, poise: 2.5, speed: 48, grav: 18, stay: 7 } }],
   },
@@ -211,31 +222,31 @@ export const WEAPONS = {
   staff: {
     name: '法杖', reach: 1.5, arc: 100, stopsArrows: false, reload: .5, casts: true, cost: 15, hands: 2,
     cast: { speed: 4, range: 20, arc: 32 },
-    chains: { finish: { name: '大法球', after: 3, within: 1.4, shot: { orb: true, lead: true, big: 1.9, dmg: 5, knock: 6, poise: 5, speed: 22, splash: { r: 3.4, dmg: 4 } } } }, // the cast after so many, each within so long of the last
+    arts: { finish: { name: '大法球', after: 3, within: 1.4, shot: { orb: true, lead: true, big: 1.9, dmg: 5, knock: 6, poise: 5, speed: 22, splash: { r: 3.4, dmg: 4 } } } }, // the cast after so many, each within so long of the last
     combo: [{ dmg: 0, knock: 0, poise: 0, windup: .09, active: .05, recover: .24, lunge: 0, swing: 'thrust', form: 'pistol',
       shot: { orb: true, lead: true, dmg: 3, knock: 3, poise: 2, speed: 27, splash: { r: 2.1, dmg: 1.5 } } }],
   },
   // nothing in the hand: fists. Where a level has weapons to wear, this is what the hero fights with until one is on
   // (world.js setBare): short, light, quick: a jab, a cross, a hook; held, a big hook
-  fists: {
+  fists: armed({
     name: '空手', bare: true, reach: 1.5, arc: 100, stopsArrows: false,
     feel: { stop: 0.8 },
-    combo: [
-      { dmg: 1, knock: 2.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.2, lunge: 1.8, swing: 'thrust', anim: 'Punch_Jab' },
-      { dmg: 1, knock: 2.5, poise: 0.7, windup: 0.15, active: 0.08, recover: 0.22, lunge: 1.8, swing: 'thrust', anim: 'Punch_Cross' },
-      { dmg: 1.5, knock: 5, poise: 1.5, windup: 0.22, active: 0.1, recover: 0.34, lunge: 2.4, swing: 'l2r', anim: 'Melee_Hook' },
-    ],
-    heavy: { dmg: 2.5, knock: 8, poise: 4, windup: 0.2, active: 0.12, recover: 0.45, lunge: 3.4, swing: 'l2r', reach: 1.7, arc: 90, anim: 'Melee_Hook' },
-    dash: { dmg: 1.5, knock: 5, poise: 1.5, windup: 0.12, active: 0.12, recover: 0.32, lunge: 0, swing: 'thrust', reach: 1.7, arc: 100, dash: true, anim: 'Sword_Dash' },
-    air: { dmg: 1.5, knock: 4, poise: 1.5, windup: 0.1, active: 0.16, recover: 0.28, lunge: 0, swing: 'down', reach: 1.5, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
-    chains: {
-      roll: { name: '滚身直拳', step: 0, dmg: 2, knock: 5, poise: 2, windup: 0.16, active: 0.1, recover: 0.26, lunge: 7, swing: 'thrust', reach: 1.8, arc: 90, anim: 'Punch_Cross' },
-      riposte: { name: '格挡反拳', step: 1, armor: true, dmg: 2.5, knock: 6, poise: 6, windup: 0.2, active: 0.1, recover: 0.3, lunge: 3, swing: 'l2r', reach: 1.8, arc: 110, anim: 'Melee_Hook' },
-      lift: { ...WEAPON.chains.lift, name: '上勾拳', dmg: 1.5, reach: 1.7 },
-      pause: { ...WEAPON.chains.pause, name: '回旋扫', dmg: 1.5, reach: 1.9 },
-      finish: { ...WEAPON.chains.finish, name: '砸地拳', dmg: 3.5, reach: 1.9 },
-    },
-  },
+    moves: like(BLADE, {
+      a1: { name: '刺拳', dmg: 1, knock: 1.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.2, lunge: 1.8, swing: 'thrust', anim: 'Punch_Jab' },
+      a2: { name: '直拳', dmg: 1, knock: 1.5, poise: 0.7, windup: 0.15, active: 0.08, recover: 0.22, lunge: 1.8, swing: 'thrust', anim: 'Punch_Cross' },
+      a3: { name: '刺拳', dmg: 1, knock: 1.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.2, lunge: 1.8, swing: 'thrust', arc: 100, ...clip('Punch_Jab') },
+      a4: { name: '摆拳', dmg: 1.5, knock: 4, poise: 1.5, windup: 0.22, active: 0.1, recover: 0.34, lunge: 2.4, swing: 'l2r', anim: 'Melee_Hook' },
+      h1: { name: '重摆拳', dmg: 2.5, knock: 8, poise: 4, windup: 0.2, active: 0.12, recover: 0.45, lunge: 3.4, swing: 'l2r', reach: 1.7, arc: 90, ...clip('Melee_Hook') },
+      h2: { name: '回旋扫', dmg: 2, reach: 1.9 },
+      h3: { name: '上勾拳', dmg: 1.5, reach: 1.7 },
+      h4: { name: '砸地拳', dmg: 3.5, reach: 1.9 },
+      run: { name: '冲拳', dmg: 1.5, knock: 3, poise: 1.5, windup: 0.12, active: 0.12, recover: 0.32, reach: 1.7, arc: 100 },
+      roll: { name: '滚身直拳', dmg: 2, knock: 3, poise: 2, windup: 0.16, active: 0.1, recover: 0.26, lunge: 7, reach: 1.8, arc: 90, anim: 'Punch_Cross' },
+      guard: { name: '格挡反拳', dmg: 2.5, knock: 3, poise: 6, windup: 0.2, active: 0.1, recover: 0.3, lunge: 3, swing: 'l2r', reach: 1.8, arc: 110, ...clip('Melee_Hook') },
+      open: { name: '重拳', dmg: 3, windup: 0.2, active: 0.12, recover: 0.4, reach: 1.9, arc: 90, form: undefined, ...clip('Punch_Cross') },
+      air: { name: '下砸', dmg: 1.5, knock: 3, poise: 1.5, windup: 0.1, active: 0.16, recover: 0.28, reach: 1.5 },
+    }),
+  }),
 };
 
 export const FOES = {
@@ -426,6 +437,9 @@ function rng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+
+/** How deep the legs go under a thrust (figure.js lungeLegs): the further it steps, the deeper. */
+export const deepOf = (s) => (s.dash ? 0.9 : Math.min(1, Math.max(0.45, (s.lunge || 0) / 5)));
 
 /** Which part of a swing it is in: 'windup', 'active' or 'recover', and how far through it (0..1). */
 export function swingPhase(a) {
@@ -1137,36 +1151,70 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (cameraMelee && a?.kind === 'swing' && !a.spec.shot && !a.spec.air && swingPhase(a).phase === 'windup')
       a.yaw += clamp(angleTo(a.yaw, wantYaw), -dt * 15, dt * 15);
     const draw = () => { if (!H.armed) { H.armed = true; emit('unsheathe', { by: H.id }); return true; } return false; };
-    const swingAt = (spec, step) => {
-      const t = cb.lock || softTarget(wantYaw, !!spec.air);
+    const swingAt = (spec, step, on = null) => {
+      const t = on || cb.lock || softTarget(wantYaw, !!spec.air);
       // sheathed: the blow draws the blade on its way
       if (draw()) spec = { ...spec, windup: spec.windup + C.drawTime, draw: true };
-      startSwing(H, spec, step, t && !cameraMelee ? yawTo(ch.feet, t.ch.feet) : wantYaw, t);
-      if (W.planted && !spec.air && !spec.shot && !spec.chain && !spec.lunge) H.act.planted = true;
+      startSwing(H, spec, step, t && (on || !cameraMelee) ? yawTo(ch.feet, t.ch.feet) : wantYaw, t);
+      const yaw = H.act.yaw;
+      if (W.planted && !spec.lunge && (spec.step > 0 || spec.heavyBlow) && t && Math.abs(angleTo(yaw, yawTo(ch.feet, t.ch.feet))) < 0.5
+        && flatDist(H, t) - t.ch.T.radius > (spec.reach ?? W.reach) * 0.7) H.act.spec = { ...spec, lunge: C.closeUp };
+      else if (W.planted && !spec.air && !spec.shot && !spec.lunge) H.act.planted = true;
       else if (spec.dash) H.act.carry = cameraMelee
         ? Math.max(0, ch.vel[0] * Math.sin(wantYaw) + ch.vel[2] * Math.cos(wantYaw))
         : hyp(ch.vel[0], ch.vel[2]);
       if (spec.air) ch.yaw = H.act.yaw;
     };
     const W = H.wpn;
-    // The chains it knows (chains.js): what this press comes out as, when it is not the plain next blow.
-    const chain = (id) => (cb.chains.has(id) && H.stamina > 0 && W.chains?.[id]) || null;
+    // The map of moves (chains.js). H.from: the move the next one goes on from, and for how long yet.
+    const light = (s) => !s.air && !s.heavyBlow;
+    const knows = (id) => moveOf(W, id, cb.chains);
+    const special = (id) => (cb.chains.has(id) && H.stamina > 0 && W.arts?.[id]) || null; // what a chain makes of a bow or a staff
     H.rollT = a?.kind === 'roll' ? C.chainFor : Math.max(0, (H.rollT || 0) - dt);
     H.counterT = Math.max(0, (H.counterT || 0) - dt);
-    const second = a?.kind === 'swing' && a.step === 1 && !a.spec.chain && !a.spec.air && !a.spec.heavyBlow && recover;
-    if (second && swingPhase(a).u >= C.beatAt && !a.beat && chain('pause')) { a.beat = true; emit('beat', { by: H.id }); }
-    H.beatT = second ? C.chainFor : a ? 0 : Math.max(0, (H.beatT || 0) - dt);
-    const link = () => {
-      if (W.aim || W.cast || !W.chains || !onGround) return null;
-      const press = H.buf.attack > 0;
-      if (press && (free || a.kind === 'block') && H.counterT > 0 && chain('riposte')) return 'riposte';
-      if (press && free && H.rollT > 0 && chain('roll')) return 'roll';
-      if (second && input.attack && H.holdT >= C.chargeAfter && chain('lift')) return 'lift';
-      if (press && (second && a.beat || free && H.beatT > 0) && chain('pause')) return 'pause';
-      if (press && recover && a.step === W.combo.length - 1 && !a.spec.heavyBlow && !a.spec.air && chain('finish')) return 'finish';
-      return null;
+    if (H.from && (H.from.w !== W || !a && (H.from.t -= dt) <= 0 || a && a.kind !== 'swing' && a.kind !== 'charge')) H.from = null;
+    if (a?.kind === 'swing' && a.spec.id) H.from = recover && (light(a.spec) || a.spec.air && onGround || swingPhase(a).u >= C.lateLink) ? { id: a.spec.id, t: C.linkFor, w: W } : null;
+    // The button let go after it was down long enough, the blow before not over: its finisher is owed.
+    if (input.attackPressed || a?.kind !== 'swing') H.owed = 0;
+    else if (H.attackWas && !input.attack && H.holdT >= C.chargeMin && a.spec.id && light(a.spec)) H.owed = H.holdT;
+    H.attackWas = !!input.attack;
+    /** The foe ahead that reels, or was parried, a step away at most: struck down once each time it does. */
+    const reeling = () => {
+      const m = knows('open'); if (!m) return null;
+      let best = null, least = Infinity;
+      for (const f of foes) {
+        if (!alive(f) || f.dormant || f.gone || f.act?.spent || !['stagger', 'parried'].includes(f.act?.kind) || f.ch.mode === 'air' || Math.abs(f.ch.feet[1] - ch.feet[1]) > 1) continue;
+        const d = flatDist(H, f) - f.ch.T.radius;
+        if (d > m.reach + 1.2 || Math.abs(angleTo(wantYaw, yawTo(ch.feet, f.ch.feet))) > C.softArc * DEG || d >= least || !clearLine(H, f)) continue;
+        best = f; least = d;
+      }
+      return best;
     };
-    const lightBlow = (step) => (step === 0 && W.dash && hyp(ch.vel[0], ch.vel[2]) > C.dashAt ? W.dash : W.combo[step]);
+    /** What a press makes now: { move, on? }, or null (it waits in the buffer). */
+    const pressed = () => {
+      if (!W.moves || H.buf.attack <= 0) return null;
+      if (inAir) return free && !H.airSwung && knows('air') ? { move: knows('air') } : null;
+      if (!onGround || !free && a.kind !== 'block' && !(recover && H.from)) return null;
+      const on = reeling(); if (on) return { move: knows('open'), on };
+      if (H.counterT > 0 && !recover && H.stamina > 0 && knows('guard')) return { move: knows('guard') };
+      if (!free && !recover) return null;
+      if (free && H.rollT > 0 && H.stamina > 0 && knows('roll')) return { move: knows('roll') };
+      if (free && hyp(ch.vel[0], ch.vel[2]) > C.dashAt && knows('run')) return { move: knows('run') };
+      const next = H.from ? knows(W.moves[H.from.id].tap) : null;
+      return next ? { move: next } : free ? { move: knows('a1') } : null;
+    };
+    const strike = ({ move, on = null, ...more }) => {
+      H.buf.attack = 0; H.rollT = H.counterT = H.owed = 0; H.guard = false; H.from = null;
+      if (on) on.act.spent = true;
+      if (move.air) H.airSwung = true;
+      swingAt({ ...move, ...more }, move.step, on);
+      if (move.chain) emit('chain', { by: H.id, id: move.chain, name: move.name });
+    };
+    /** The finisher of a button held so long: the longer, the harder. */
+    const release = (move, held) => {
+      const lvl = clamp((held - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1);
+      spend(H, move.cost ?? C.heavyCost); strike({ move, dmg: move.dmg * (1 + 0.5 * lvl), lvl });
+    };
     // a gun aimed (SC.17): where the crosshair's line meets something, and the foe it is on
     const aimLine = (ray) => {
       const d = ray.dir; const l = Math.hypot(...d) || 1; const dir = [d[0] / l, d[1] / l, d[2] / l];
@@ -1219,8 +1267,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       const point = [ray.from[0] + dir[0] * dist, ray.from[1] + dir[1] * dist, ray.from[2] + dir[2] * dist];
       return { point, on, yaw: Math.atan2(dir[0], dir[2]), pitch: Math.asin(clamp(dir[1], -1, 1)) };
     };
-    const chains = (s) => !s.air && !s.heavyBlow;
-    const next = link();
+    const press = pressed();
     if (H.freeze <= 0 && a?.kind !== 'down') {
       if (H.buf.roll > 0 && onGround && H.stamina > 0 && (free || recover || a.kind === 'charge' || a.kind === 'aim' || a.kind === 'block')) {
         H.buf.roll = 0; H.guard = false; spend(H, C.rollCost);
@@ -1257,7 +1304,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         // from the ground, crouched or in the air; after a shot it is still up
         if (!H.wasAiming) draw();
         H.buf.attack = 0;
-        const quick = H.rollT > 0 && W.draw && chain('roll');
+        const quick = H.rollT > 0 && W.draw && special('roll');
         if (quick) emit('chain', { by: H.id, id: 'roll', name: quick.name });
         H.act = { kind: 'aim', ...(quick ? { quick: quick.quick } : {}), t: H.wasAiming ? C.aimRaise : 0, draw: 0, yaw: lockYaw ?? viewYaw ?? ch.yaw, pitch: 0 };
       } else if (W.aim && free && H.buf.attack > 0 && onGround) {
@@ -1269,7 +1316,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
           else {
             draw(); spend(H, W.cost * (H.castCost || 1));
             const to = castAt(W, wantYaw, cb.lock ? null : input.aim);
-            const big = chain('finish'), last = H.casts || (H.casts = { n: 0, at: -9 });
+            const big = special('finish'), last = H.casts || (H.casts = { n: 0, at: -9 });
             last.n = big && time - last.at <= big.within ? last.n + 1 : 1; last.at = time;
             const burst = big && last.n > big.after;
             if (burst) { last.n = 0; emit('chain', { by: H.id, id: 'finish', name: big.name }); }
@@ -1278,24 +1325,18 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
             H.act.aimAt = p; H.act.pitch = Math.atan2(p[1] - ch.feet[1] - ch.T.height * .8, Math.max(.5, hyp(p[0] - ch.feet[0], p[2] - ch.feet[2])));
           }
         }
-      } else if (next) {
-        const s = W.chains[next];
-        H.buf.attack = 0; H.rollT = H.counterT = H.beatT = 0; H.guard = false; H.holdT = -.6; // the button still down does not wind up another
-       
-        spend(H, s.cost || 0); swingAt({ ...s, chain: next }, s.step);
-        emit('chain', { by: H.id, id: next, name: s.name });
-      } else if (recover && H.buf.attack > 0 && chains(a.spec) && a.step + 1 < W.combo.length) {
-        // On from a chain it steps in after whom that sent back.
-        const s = W.combo[a.step + 1];
-        H.buf.attack = 0; swingAt(a.spec.chain && !s.lunge ? { ...s, lunge: 4.5 } : s, a.step + 1);
-      } else if (W.heavy && a?.kind === 'swing' && chains(a.spec) && recover && input.attack && H.holdT >= C.chargeAfter) {
-        H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw };
+      } else if (press) strike(press);
+      else if (H.owed && recover && H.from && H.stamina > 0) release(finisherOf(W, H.from.id, cb.chains), H.owed);
+      else if (W.moves && onGround && input.attack && (free ? H.holdT >= C.chargeMin : recover && light(a.spec) && H.holdT >= C.chargeAfter)) {
+        // kept down: the finisher of the blow just struck is wound up, and let go when the button is
+        draw(); H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw, spec: finisherOf(W, H.from?.id || 'a1', cb.chains) };
       } else if (a?.kind === 'charge') {
         a.t = H.holdT;
         // raised to be thrown (a.up): it turns to the crosshair's line as an aimed shot does
         a.up = !!W.throw && !closeBy(W);
         if (a.up && !cb.lock && input.aim) { const line = aimLine(input.aim); a.yaw = line.yaw; a.pitch = line.pitch; }
-        if (!W.heavy) H.act = null; // the weapon changed in the hand
+        if (!a.ready && a.t >= C.chargeMin) { a.ready = true; emit('beat', { by: H.id }); } // it can be let go
+        if (!W.moves || W.moves[a.spec.id] !== a.spec) H.act = null; // the weapon changed in the hand
         else if (!input.attack) {
           if (W.throw && H.holdT >= C.chargeMin && H.stamina > 0 && !closeBy(W)) {
             // the weapon's own throw, not the heavy blow: at whom it is locked on or the crosshair is on, else where that points
@@ -1308,19 +1349,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
               : [ch.feet[0] + Math.sin(yaw) * W.throw.range, ch.feet[1] + .1, ch.feet[2] + Math.cos(yaw) * W.throw.range]);
             emit('throw', { by: H.id, weapon: H.wpnId, n });
             cb.setWeapon(bareId);
-          } else if (H.holdT >= C.chargeMin && H.stamina > 0) {
-            const lvl = clamp((H.holdT - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1);
-            const hv = W.heavy;
-            spend(H, C.heavyCost);
-            swingAt({ ...hv, dmg: hv.dmg * (1 + 0.5 * lvl), heavyBlow: true, lvl }, 0);
-          } else H.act = null;
+          } else if (H.holdT >= C.chargeMin && H.stamina > 0) release(a.spec, H.holdT);
+          else H.act = null;
         }
-      } else if (free && H.buf.attack > 0 && onGround) {
-        H.buf.attack = 0; swingAt(lightBlow(0), 0);
-      } else if (W.air && free && H.buf.attack > 0 && inAir && !H.airSwung) {
-        H.buf.attack = 0; H.airSwung = true; swingAt(W.air, 0);
-      } else if (W.heavy && free && onGround && input.attack && H.holdT >= C.chargeMin) {
-        draw(); H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw };
       }
     }
     H.wasAiming = sighting();
@@ -1329,10 +1360,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // release can end the tail of a light recovery, without stealing a buffered
     // combo, block, roll, charge or changing the facing of the swing.
     if (level.line?.reactionGuard && onGround && H.act === a && recover && a.planted &&
-        chains(a.spec) && mag > .1 && !input.attack && !input.guard && H.freeze <= 0 &&
+        light(a.spec) && mag > .1 && !input.attack && !input.guard && H.freeze <= 0 &&
         H.buf.attack <= 0 && H.buf.roll <= 0 && swingPhase(a).u >= .4) H.act = null;
     // the guard: held, on the ground, doing nothing else (it cuts a light blow's recovery short); it draws the blade
-    const cuts = H.act?.kind === 'swing' && chains(H.act.spec) && swingPhase(H.act).phase === 'recover';
+    const cuts = H.act?.kind === 'swing' && light(H.act.spec) && swingPhase(H.act).phase === 'recover';
     const guardNow = !!input.guard && !W.aim && onGround && (!H.act || H.act.kind === 'block' || cuts);
     if (guardNow && cuts) H.act = null;
     if (guardNow && !H.guard) { H.guardT = 0; H.parryOk = H.guardDown >= C.guardRest; H.guardYaw = ch.yaw; draw(); }
@@ -1353,7 +1384,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     };
     if (H.freeze > 0) return { ...base, move: [0, 0], jumpPressed: false, drive: { vel: [0, 0] } };
     const ai = actIntent(H);
-    if (cameraMelee && ai?.drive && H.act?.kind === 'swing' && !H.act.planted && !H.act.spec.air && !H.act.spec.shot && !H.act.spec.chain && mag > 0.1) {
+    if (cameraMelee && ai?.drive && H.act?.kind === 'swing' && !W.planted && !H.act.spec.air && !H.act.spec.shot && !H.act.spec.chain && mag > 0.1) {
       const { yaw, vel } = ai.drive;
       const forward = mv[0] * Math.sin(yaw) + mv[1] * Math.cos(yaw);
       // Sidesteps and retreat keep their direction. Never convert a backwards
@@ -2053,11 +2084,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         const { phase, u } = swingPhase(a); const s = a.spec;
         // drawing (0..1): the first half of the windup, where the hand goes back for the blade
         const drawing = s.draw && phase === 'windup' && a.t < s.windup * 0.5 ? Math.max(0.001, a.t / (s.windup * 0.5)) : 0;
-        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, planted: !!a.planted, strafe: !!a.strafe, form: s.form, pitch: a.pitch != null ? a.pitch * 180 / Math.PI : s.pitch, lift: !!s.lift, aimed: !!a.aimAt, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, animAt: s.animAt, animTo: s.animTo, w: [s.windup, s.active, s.recover] };
+        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, planted: !!a.planted, strafe: !!a.strafe, form: s.form, pitch: a.pitch != null ? a.pitch * 180 / Math.PI : s.pitch, ...(f === H && s.form === 'thrust' && !s.air ? { deep: deepOf(s) } : {}), lift: !!s.lift, aimed: !!a.aimAt, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, animAt: s.animAt, animTo: s.animTo, w: [s.windup, s.active, s.recover] };
       }
       case 'aim': return { pose: 'aim', form: H.wpn.combo[0].form, k: clamp(a.t / C.aimRaise, 0, 1), draw: H.wpn.draw ? clamp((a.draw || 0) / H.wpn.draw, 0, 1) : 0, pitch: (a.pitch || 0) * 180 / Math.PI };
       case 'hurl': return { pose: 'swing', form: 'throw', phase: a.t < a.dur * .3 ? 'active' : 'recover', u: a.t < a.dur * .3 ? a.t / (a.dur * .3) : (a.t / a.dur - .3) / .7, step: 0, w: [0, a.dur * .3, a.dur * .7] };
-      case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1), form: f !== H ? undefined : a.up ? 'throw' : H.wpn.heavy?.form, pitch: (a.pitch || 0) * 180 / Math.PI };
+      case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1), form: f !== H ? undefined : a.up ? 'throw' : a.spec?.form, anim: a.spec?.anim, animFrom: a.spec?.animFrom, pitch: (a.pitch || 0) * 180 / Math.PI };
       case 'roll': return { pose: 'roll', u: a.t / C.rollTime };
       case 'rush': return { pose: 'swing', form: 'slash', phase: a.v > 0 ? 'active' : a.v ? 'recover' : 'windup', u: clamp(a.t / a.dur, 0, 1), step: 0, w: [a.dur, a.dur, a.dur] };
       case 'shoot': {
@@ -2075,7 +2106,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   }
 
   /** The hero's fight in numbers, for the panel and the tests. */
-  const blowName = (a) => (a.spec.chain ? a.spec.name : a.heavy ? '重击' : a.spec.dash ? '冲刺斩' : a.spec.air ? '跳劈' : `第 ${a.step + 1} 击`) + (a.spec.draw ? '（拔刀）' : '');
+  const blowName = (a) => (a.spec.name || (a.heavy ? '重击' : `第 ${a.step + 1} 击`)) + (a.spec.draw ? '（拔刀）' : '');
   cb.readout = () => ({
     hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax, weapon: H.wpnId, weaponName: H.wpn.name, reload: H.reloadT, reloadMax: H.wpn.reload || 0,
     aiming: sighting() || raised(), raised: raised(), draw: H.act?.kind === 'aim' && H.wpn.draw ? clamp((H.act.draw || 0) / H.wpn.draw, 0, 1) : null, aimOn: H.act?.kind === 'aim' ? H.act.line?.on?.id ?? H.act.line?.mark ?? null : null, aimWall: H.act?.kind === 'aim' && !!H.act.line?.wall,

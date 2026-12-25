@@ -92,7 +92,7 @@ export function createMoveBench({ lib, bar, onOpen, onClose }) {
   function lookOf(m) { return LOOKS[m.look || 'hero']; }
   function figure(m) {
     const L = lookOf(m);
-    const f = createFigure(lib, { color: L.color, scale: L.scale, weapon: m.raw ? 'blade' : L.weapon });
+    const f = createFigure(lib, { color: L.color, scale: L.scale, weapon: m.raw ? 'blade' : m.wear === 'fists' ? null : L.weapon });
     // a move made for a weapon of the gear (wear: a look of looks.js) shows it in the hand
     if (m.wear && WEAR[m.wear]) dressFigure(f.rig).wear({ weapon: { id: m.wear, ...WEAR[m.wear] } });
     gl.scene.add(f.root);

@@ -22,7 +22,7 @@ test('the foreman in three phases: its men come out at two thirds, it sweeps wid
   assert.equal(foe(sc, 'm1').gone, true, 'its men are not there yet');
   assert.equal(sc.cb.isDown('m1'), false, 'and not down either');
   sc.cb.hero.dmgMul = 4; // a strong hero: each light blow 8, so the fight is short
-  const seen = [];
+  const seen = []; let out = false;
   for (let i = 0; i < 120 && !sc.cb.isDown('boss'); i++) {
     sc.cb.hero.hp = sc.cb.hero.hpMax; // the test is about the boss, not about surviving it
     const tr = run(sc, 0.5, (t, ch) => {
@@ -30,10 +30,11 @@ test('the foreman in three phases: its men come out at two thirds, it sweeps wid
       return { move: d > 1.5 ? [dx / d, dz / d] : [0, 0], attack: d < 2 && t < 0.05 };
     });
     for (const s of tr) for (const e of s.events) if (e.type === 'phase' || e.type === 'wake') seen.push(e.type === 'phase' ? `phase${e.n}` : `wake:${e.to}`);
+    out ||= foe(sc, 'm1').gone === false;
   }
   assert.ok(sc.cb.isDown('boss'), 'felled');
   assert.deepEqual(seen.filter((x) => x.startsWith('phase')), ['phase1', 'phase2']);
   assert.ok(seen.includes('wake:m1') && seen.includes('wake:m2'), 'its men woke');
   assert.ok(seen.indexOf('wake:m1') > seen.indexOf('phase1') - 1);
-  assert.equal(foe(sc, 'm1').gone, false);
+  assert.equal(out, true, 'and stood there (the sweeps meant for the foreman may fell them too)');
 });

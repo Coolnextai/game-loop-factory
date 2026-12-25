@@ -26,7 +26,7 @@
 //       new ground, new ways in, new foes; the round goes on counting and the points and the tree go along),
 //     points?: { base, held }, tree?: [{ id, name, cost, about?, need?, builds?, hero?: { fight?, move? } }] }
 import { checkModifier, change } from '../modifiers.js';
-import { CHAINS, chainRules, chainPoints, lightChain, litChains } from '../chains.js';
+import { CHAINS, chainRules, chainPoints, lightChain, litChains, ladderOf, openersOf, nameOf } from '../chains.js';
 
 export const GROW = { r: 4, share: 0, combo: { secs: 3, gold: 2 }, streak: { gap: 3, every: 3, gold: 4 }, points: { base: 1, held: 2 } };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -290,11 +290,11 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
       const h=g.hero;
       return {lv,xp,need:levelOf(xp,h.xp).need,next:h.learn?.find(l=>l.at>lv)};
     },
-    /** The chains, for the bag's page: { points, list: [{ id, name, how, about, own, lit }] }, or null. own: what the weapon in hand calls it. */
+    /** The chains, for the bag's page: { points, list: [{ id, name, how, about, own, lit }], ladder, openers }, or null. own: what the weapon in hand calls it. */
     chains() {
       if (!rules) return null;
-      const now = combat.hero.wpn, names = now?.chains || {};
-      return { points: chainPoints(rules, lv, lit()), weapon: now?.name, list: rules.ids.map((id) => ({ id, ...CHAINS[id], own: names[id]?.name || null, lit: combat.chains.has(id) })) };
+      const now = combat.hero.wpn;
+      return { points: chainPoints(rules, lv, lit()), weapon: now?.name, list: rules.ids.map((id) => ({ id, ...CHAINS[id], own: nameOf(now, id), lit: combat.chains.has(id) })), ladder: ladderOf(now, combat.chains), openers: openersOf(now, combat.chains) };
     },
     light(id) {
       const why = lightChain(rules, lv, world.state.stats, id);

@@ -413,7 +413,7 @@ export function watchWithTown(s) {
   s.items.push({id:'field-bow',name:'猎弓',kind:'gear',slot:'weapon',value:0,
     fight:{weapon:'bow'},text:'双手。先瞄准，按住攻击拉弓，松手射出。拉满更快更疼，箭会往下掉，远处抬高一点。同行伙伴追击目标。'});
   s.items.push({id:'long-spear',name:'营地长枪',kind:'gear',slot:'weapon',value:24,fight:{weapon:'spear',dmgMul:'x1.2'},
-    text:'双手，拿着它不能举盾。够得远，直着捅。按住攻击松开是重击，远处的敌人会把枪掷过去，记得捡回来。'});
+    text:'双手，拿着它不能举盾。够得远，直着捅。按住攻击再松手是收招，远处的敌人会把枪掷过去，记得捡回来。'});
   // The other hand (combat.js SHIELDS): of use with a weapon of one hand only.
   s.items.push({id:'wood-shield',name:'木盾',kind:'gear',slot:'off',value:10,fight:{shield:'wood'},
     text:'配单手武器。举起来能挡正面的刀和箭。换上双手武器时自己背到背上。'},

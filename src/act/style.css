@@ -623,6 +623,14 @@ body:has(.panel:not([hidden])) .touch-btn { visibility: hidden; pointer-events: 
 .panel.loadout .detail { overflow: hidden auto; max-height: calc(92vh - 136px); } .panel.loadout .aside { max-height: calc(92vh - 136px); overflow: hidden auto; scrollbar-width: thin; }
 .panel.loadout .detail .note { padding-top: 10px; margin-top: 12px; border-top: 1px solid #88ccc943; color: #a6f0b0; }
 .panel.loadout .bar { margin: 6px 0; } .panel.loadout .bar i { font-size: 12px; font-variant-numeric: tabular-nums; } .panel.loadout .bar.up i { color: #76e4c6; }
+.moves { display: grid; gap: 7px; } .moves small { color: #a9cbd3; font-size: 12.5px; }
+.moves p { display: grid; grid-template-columns: 20px 1fr 22px 1fr; align-items: center; gap: 5px; margin: 0; position: relative; } .moves p + p::before { content: ''; position: absolute; left: 9px; top: -9px; height: 11px; border-left: 2px solid #74e6d566; }
+.moves p > i { width: 20px; height: 20px; border-radius: 50%; background: #74e6d533; color: #b9fff4; font: 700 12px/20px system-ui; text-align: center; } .moves q { quotes: none; height: 2px; background: linear-gradient(90deg,#74e6d566,#f3c65c); }
+.moves b { display: grid; padding: 6px 9px; background: #14233f; border: 1px solid #ffffff1f; font-weight: 500; font-size: 11.5px; color: #9fc0c8; } .moves b span { font-size: 14px; font-weight: 700; color: #eef8f8; }
+.moves b.end { border-color: #f3c65c88; } .moves b.at { border-color: #ffe08a; background: #4a3b1c; } .moves b.off { border-style: dashed; border-color: #ffffff30; } .moves b.off span { color: #8ba3ab; }
+.moves > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(86px,1fr)); gap: 5px; }
+.loadout .list .cell:not(:has(.pack-icon)) { padding-left: 14px; min-height: 54px; }
+@media(max-width: 540px), (max-height: 460px) { .moves { gap: 4px; } .moves p > b { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 7px; padding: 4px 8px; } .moves > div b { padding: 3px 7px; } .moves p + p::before { top: -6px; height: 8px; } }
 @media(max-width: 740px) {
   .hud.panel { padding: 10px; font-size: 13px; }
   .hud.panel .top { gap: 6px; }

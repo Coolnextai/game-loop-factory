@@ -30,7 +30,7 @@ test('clips: they decode to what was recorded (how far the root travels, unit ro
 });
 
 const blows = [
-  ...WEAPON.combo.map((s, i) => [`第 ${i + 1} 击`, s, 'hero']), ['重击', WEAPON.heavy, 'hero'], ['冲刺斩', WEAPON.dash, 'hero'], ['跳劈', WEAPON.air, 'hero'],
+  ...Object.values(WEAPON.moves).filter((s) => s.anim).map((s) => [s.name, s, 'hero']),
   ...FOES.brute.attacks.map((s) => ['莽汉', s, 'foe']), ...FOES.skirmisher.attacks.map((s) => ['游击', s, 'foe']),
 ];
 
@@ -47,14 +47,14 @@ test('blows: each names a clip, played near the speed it was recorded at (a foe\
 test('blows: the clip\'s strike (the hand at its fastest) falls in the blow\'s active window, in the game\'s own timing', () => {
   for (const [name, s] of blows) {
     const fig = createFigure(lib, { weapon: 'blade' });
-    const T = blowTimes(lib, s.anim, s.animFrom);
+    const T = blowTimes(lib, s.anim, s.animFrom, s.animAt, s.animTo);
     // the right hand's speed over the blow, as the figure plays it
     let prev = null; let best = 0; let at = 0;
     const total = s.windup + s.active + s.recover;
     for (let t = 0; t < total; t += DT) {
       const W = s.windup; const A = s.active;
       const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / s.recover];
-      const anim = { pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'swing', phase, u, step: 0, anim: s.anim, animFrom: s.animFrom, w: [W, A, s.recover] } };
+      const anim = { pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'swing', phase, u, step: 0, anim: s.anim, animFrom: s.animFrom, animAt: s.animAt, animTo: s.animTo, w: [W, A, s.recover] } };
       fig.update(anim, DT, { pos: [0, 0, 0], yaw: 0, ground: flat });
       const h = fig.joint('hand_r');
       if (prev && t > 0.05) { const v = h.distanceTo(prev) / DT; if (v > best) { best = v; at = t; } }

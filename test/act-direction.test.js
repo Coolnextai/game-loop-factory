@@ -23,7 +23,8 @@ function combo(sc, move, opts = {}) {
   const blows = [];
   run(sc, 1.42, t => {
     const a = sc.cb.hero.act;
-    if (a?.kind === 'swing' && a !== prev) { prev = a; blows.push(a); }
+    if (a?.kind === 'swing' && a !== prev) { prev = a; blows.push(a); a.start = [...sc.ch.feet]; }
+    if (a?.kind === 'swing') a.end = [...sc.ch.feet];
     return { view: 'shoulder', move, camYaw: 0, centerYaw: t < 0.35 ? 0 : t < 0.69 ? 0.78 : -0.62,
       attack: [0.05, 0.4, 0.75].some(start => t >= start && t < start + 0.05), ...opts };
   });
@@ -36,8 +37,8 @@ test('grounded cuts plant the feet against eight movement directions and re-aim 
     assert.deepEqual(swings.map(a => a.step), [0, 1, 2]);
     assert.deepEqual(swings.map(a => a.yaw), [0, 0.78, -0.62]);
     assert.ok(swings.every(a => a.planted && !a.strafe));
-    // Only the first three ticks, before the button press, can move the hero.
-    assert.ok(Math.hypot(sc.ch.feet[0], sc.ch.feet[2]) < 0.1);
+    // Only the ticks before the button press can move the hero: not one of the blows does.
+    assert.ok(swings.every(a => Math.hypot(a.end[0] - a.start[0], a.end[2] - a.start[2]) < 0.001));
   }
 });
 test('explicit locks, charged attacks and original movement-directed melee retain their own controls', () => {

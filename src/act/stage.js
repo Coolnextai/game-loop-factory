@@ -282,8 +282,8 @@ export function stageOf(partId, levels, { kind: want, name: called, map } = {}) 
 
 /** What the fight's stage does at each foe, in order (combat.js's PART can say otherwise: show.routine). */
 export const ROUTINE = [
-  { name: '三下连招', attack: 'tap', n: 3, secs: 1.5 },
-  { name: '蓄力重击', attack: 'hold', secs: 1.4, hold: 0.75 },
+  { name: '连点四下', attack: 'tap', n: 4, secs: 2 },
+  { name: '按住再松手：收招', attack: 'hold', secs: 1.4, hold: 0.75 },
   { name: '翻滚', roll: true, secs: 0.9 },
   { name: '格挡', guard: true, secs: 1.0 },
 ];

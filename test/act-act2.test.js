@@ -40,7 +40,9 @@ test('a shield bearer: a light cut off its shield does nothing; a heavy blow kno
   assert.ok(s2.shieldT > 0, 'open for a while');
   // it reels back from the blow: after it, and cut while the shield is still down
   run(sc2, 0.9, (t, ch) => go(s2.ch.feet[0], s2.ch.feet[2] - 1.5)(t, ch));
-  run(sc2, 0.7, (t) => ({ attack: t < 0.05 }));
+  // (walking up may end with its back to the foe: it turns to it as it cuts)
+  const to = (ch) => { const x = s2.ch.feet[0] - ch.feet[0], z = s2.ch.feet[2] - ch.feet[2], l = Math.hypot(x, z); return [x / l, z / l]; };
+  run(sc2, 0.7, (t, ch) => ({ attack: t < 0.05, move: t < 0.05 ? to(ch) : [0, 0] }));
   assert.ok(s2.hp < s2.hpMax, 'now a cut lands');
 });
 

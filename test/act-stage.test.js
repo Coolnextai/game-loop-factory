@@ -128,7 +128,7 @@ test('the watched fight plays itself: up to each kind of foe, the routine, round
   assert.equal(laps, 1, `went round once (said: ${said.join(' / ')})`);
   assert.equal(struck.size, ids.size, `struck every kind: ${[...struck].join(',')} of ${[...ids].join(',')}`);
   assert.equal(heroHurt, 0, 'no foe struck back');
-  for (const r of ['三下连招', '蓄力重击', '翻滚', '格挡']) assert.ok(said.includes(r), r);
+  for (const r of ['连点四下', '按住再松手：收招', '翻滚', '格挡']) assert.ok(said.includes(r), r);
   assert.ok(sc.cb.foes.every((f) => !f.gone), 'every foe is still there (they get up)');
   void prev;
 });

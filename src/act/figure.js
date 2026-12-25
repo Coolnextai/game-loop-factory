@@ -62,7 +62,7 @@ export const BLOW_CLIPS = {
   Sword_Regular_C: { start: 0.2 },
   Sword_Attack: { start: 0 },
   Sword_Dash: { start: 0.1 },
-  Sword_Heavy_Combo: { start: 0.2 }, // four blows in one clip: a blow of it says which (animFrom, animAt, animTo: the chains)
+  Sword_Heavy_Combo: { start: 0.2 }, // four blows in one clip: a blow of it says which (animFrom, animAt, animTo)
   // bare fists (12-14): the jab is the left hand, the cross and the hook the right (act-anims.mjs strike.hand)
   Punch_Jab: { start: 0 },
   Punch_Cross: { start: 0 },
@@ -344,8 +344,9 @@ export function createFigure(lib, opts = {}) {
         if (f.form === 'throw') return throwing(f, p);
         // a thrusting weapon holds the thrust drawn back (SC.16), trembling as the charge fills
         if (f.form === 'thrust') { const key = thrust({ phase: 'windup', u: 1, step: 0 }, p); shake(p, f.k ?? 0, f.k >= 1 ? 2.5 : 1); return `charge:${key}`; }
-        const Tm = blowTimes(lib, 'Sword_Attack');
-        sample(clip('Sword_Attack'), Tm.t1 - 0.1, a1);
+        // wound up where the blow it is held for begins
+        const name = f.anim && lib.clips[f.anim]?.strike ? f.anim : 'Sword_Attack';
+        sample(clip(name), f.animFrom ?? blowTimes(lib, name).t1 - 0.1, a1);
         shake(a1, f.k ?? 0, f.k >= 1 ? 2.5 : 1);
         copyPose(p, a1); return 'charge';
       }
@@ -398,6 +399,7 @@ export function createFigure(lib, opts = {}) {
   function thrust(f, p) {
     const { k, pitch } = thrustAt(f);
     const out = Math.max(0, k);
+    if (f.deep > 0) lungeLegs(f, p);
     fk(p);
     // the chest: side-on behind the shaft, which runs past it on the right, never through it; the right shoulder comes
     // forward as the fist goes out; leaning after it
@@ -411,6 +413,21 @@ export function createFigure(lib, opts = {}) {
     hand.y += -0.32 + 0.16 * out; hand.z += 0.14 + 0.1 * out; hand.addScaledVector(dir, 0.4 * k);
     holdLine(p, hand, dir);
     return `thrust:${f.step}`;
+  }
+  const LEGS = maskOf(lib, ['thigh_l', 'thigh_r']); LEGS[PEL] = 1;
+  const trunk = new THREE.Quaternion();
+  /** The legs under a thrust: the recorded lunge's (gathered, driven out long, back up), as far as f.deep; the trunk stays as it was. */
+  function lungeLegs(f, p) {
+    const T2 = blowTimes(lib, 'Sword_Dash'); const u = clamp(f.u ?? 0, 0, 1);
+    const t = f.phase === 'windup' ? T2.start + ease(u) * (T2.t1 - T2.start) : f.phase === 'active' ? T2.t1 + u * (T2.t2 - T2.t1) : T2.t2 + Math.min(0.25, u * f.w[2]);
+    const w = f.deep * (f.phase === 'windup' ? ease(Math.min(1, u * 1.6)) : f.phase === 'active' ? 1 : 1 - ease(clamp((u - 0.35) / 0.65, 0, 1)));
+    fk(p); trunk.copy(Wq[I.spine_01]);
+    sample(clip('Sword_Dash'), t, a2);
+    blend(p, p, a2, w, LEGS); // (the pelvis's place goes with it)
+    fk(p);
+    // part of the way down, the knees bend as much as it takes for the lower foot to stand on the ground
+    p.p[2] -= Math.min(...['l', 'r'].map((s) => Math.min(Wp[I['foot_' + s]].y - FOOT_REST_H, Wp[I['ball_' + s]].y - BALL_REST_H)));
+    q1.copy(Wq[PEL]).invert().multiply(trunk).normalize().toArray(p.q, I.spine_01 * 4);
   }
   const SIDE = 0.3; // m from the middle: a shaft this far out clears the hips and the chest
   // A shaft thrown overarm: carried back over the shoulder beside the head, point ahead, the other arm out before it;
