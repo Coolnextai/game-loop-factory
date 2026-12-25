@@ -1043,7 +1043,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (!ray) return { point: flat, yaw };
     const l = Math.hypot(...ray.dir) || 1; const dir = ray.dir.map((v) => v / l);
     const back = Math.max(0, (f[0] - ray.from[0]) * dir[0] + (f[2] - ray.from[2]) * dir[2]);
-    const hit = phys.ray(ray.from, dir, W.cast.range + back, H.ch.collider, phys.overWalls);
+    const hit = phys.ray(ray.from, dir, W.cast.range + back, H.ch.collider, phys.throughGates);
     // what the eye meets before it has passed the hero is no target
     const point = hit && hit.dist > back + 1 ? hit.point || ray.from.map((v, i) => v + dir[i] * hit.dist) : flat;
     return { point, yaw: yawTo(f, point) };
@@ -1122,8 +1122,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       const d = ray.dir; const l = Math.hypot(...d) || 1; const dir = [d[0] / l, d[1] / l, d[2] / l];
       // A shoulder camera can sit several metres behind the muzzle.
       const reach = (W.aim ? W.aim.range : W.throw.far) + (!W.aim || W.aim.lock ? Math.max(0,(ch.feet[0]-ray.from[0])*dir[0]+(ch.feet[2]-ray.from[2])*dir[2]) : 0);
-      const hit = phys.ray(ray.from, dir, reach, ch.collider, phys.overWalls);
-      let dist = hit ? hit.dist : reach; let on = null;
+      // What stands between the eye and the hero's back is not aimed at.
+      const past = Math.max(0, (ch.feet[0]-ray.from[0])*dir[0]+(ch.feet[2]-ray.from[2])*dir[2] - .6);
+      const hit = phys.ray(ray.from.map((v, i) => v + dir[i] * past), dir, reach - past, ch.collider, phys.throughGates);
+      let dist = hit ? hit.dist + past : reach; let on = null;
       // the nearest foe the line passes through, short of the wall (the level's ray does not see the bodies)
       for (const g of foes) {
         if (!alive(g) || g.dormant || (g.obscured && !g.inBowSight)) continue;
@@ -1147,7 +1149,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         for (const g of foes) if (alive(g) && !g.dormant && (!g.obscured || g.inBowSight)) near(g.ch.feet, g.ch.T.radius, g.ch.T.height);
         for (const o of obstacles) if (o.aim && o.active) near(o.at, o.radius, o.height, o.id);
         const far = depth ?? dist;
-        return { point: ray.from.map((v, i) => v + dir[i] * far), on, mark, yaw: Math.atan2(dir[0], dir[2]), pitch: Math.asin(clamp(dir[1], -1, 1)) };
+        return { point: ray.from.map((v, i) => v + dir[i] * far), on, mark, wall: !on && !mark && hit?.tag === 'fort' && dist < 14, yaw: Math.atan2(dir[0], dir[2]), pitch: Math.asin(clamp(dir[1], -1, 1)) };
       }
       // Physical weak points use the same volume as the flying tip. Keep
       // the aim point inside it so gravity compensation converges there.
@@ -1668,9 +1670,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (under) p[1] = under.point[1] + .05;
     if (b) { p[0] = clamp(p[0], b[0], b[1]); p[2] = clamp(p[2], b[2], b[3]); if (p[0] <= b[0] || p[0] >= b[1] || p[2] <= b[2] || p[2] >= b[3]) p[1] = level.groundAt(p[0], p[2]) + .1; }
     emit('thrownLanded', { ...ar.spec.thrown, at: p }); } };
-  // Ours fly over the camp's own walls. A raider's bolt hits them.
-  const allRay = phys.ray.bind(phys), ownRay = (p, d, len, but) => phys.ray(p, d, len, but, phys.overWalls);
-  const shotRay = (from) => from.side === 'foe' || !phys.overWalls ? allRay : ownRay;
+  // A tower stands above the walls and looses over them. A shot from the hand has to clear them, as a raider's has.
+  const allRay = phys.ray.bind(phys), overRay = (p, d, len, but) => phys.ray(p, d, len, but, phys.overWalls);
+  const handRay = (p, d, len, but) => phys.ray(p, d, len, but, phys.throughGates);
+  const shotRay = (from) => from.side === 'foe' || !phys.overWalls ? allRay : from.side === 'world' ? overRay : handRay;
   function stepArrows(heroDt, foeDt = heroDt) {
     for (const ar of arrows) {
       const dt = ar.from.side === 'foe' ? foeDt : heroDt;
@@ -1967,7 +1970,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const blowName = (a) => (a.heavy ? '重击' : a.spec.dash ? '冲刺斩' : a.spec.air ? '跳劈' : `第 ${a.step + 1} 击`) + (a.spec.draw ? '（拔刀）' : '');
   cb.readout = () => ({
     hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax, weapon: H.wpnId, weaponName: H.wpn.name, reload: H.reloadT, reloadMax: H.wpn.reload || 0,
-    aiming: sighting() || raised(), raised: raised(), draw: H.act?.kind === 'aim' && H.wpn.draw ? clamp((H.act.draw || 0) / H.wpn.draw, 0, 1) : null, aimOn: H.act?.kind === 'aim' ? H.act.line?.on?.id ?? H.act.line?.mark ?? null : null,
+    aiming: sighting() || raised(), raised: raised(), draw: H.act?.kind === 'aim' && H.wpn.draw ? clamp((H.act.draw || 0) / H.wpn.draw, 0, 1) : null, aimOn: H.act?.kind === 'aim' ? H.act.line?.on?.id ?? H.act.line?.mark ?? null : null, aimWall: H.act?.kind === 'aim' && !!H.act.line?.wall,
     act: H.act?.kind === 'swing' ? `${blowName(H.act)} · ${{ windup: '前摇', active: '出手', recover: '收招' }[swingPhase(H.act).phase]}` : '',
     lock: cb.lock ? cb.lock.id : null, armed: H.armed,
     ...(time < lockMissUntil && !cb.lock ? { lockMiss: true } : {}),

@@ -77,8 +77,10 @@ export function createPhysics(R, level) {
     befriend(collider) { friends.add(collider.handle); },
     /** What a body's own movement ignores (controller.js), or nothing. */
     passer(collider) { return gates && friends.has(collider.handle) ? (c) => !info.get(c.handle)?.gate : undefined; },
-    /** For our shots and the eye behind them: they go over the camp's own walls. */
+    /** For what the towers loose, from their decks: it goes over the camp's own walls. */
     overWalls: (c) => notBody(c) && !info.get(c.handle)?.wall,
+    /** For a shot from the hand, and the eye behind it: a wall stops it, an open gate does not (meta.open: mods/line.js). */
+    throughGates: (c) => { const m = info.get(c.handle); return notBody(c) && !(m?.gate && m.open); },
 
     /** Moves the movers to time t + dt and steps the world. */
     step(dt) {

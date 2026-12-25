@@ -718,6 +718,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     const place = p ? placeOf(p) : !row.spot && L.free && Array.isArray(row.at) && row.at.length === 3 &&
       row.at.every(Number.isFinite) ? placer.cell ? { at:[...row.at], spot:null, name:'空地' } : placer.whereFor(row.at, 0) : null;
     if (!place || !b) continue;
+    // What an older save put where the houses are now: its price back.
+    if (level.homes?.plots.some(h => Math.abs(place.at[0]-h.at[0])<4.1 && Math.abs(place.at[2]-h.at[1])<3)) {
+      purse.earn(Number.isFinite(row.paid) ? Math.max(0,row.paid) : b.cost || 0,b.id); continue;
+    }
     // A tile rebuilt without yesterday's obstacles can report a slightly
     // different floor. Preserve a verified placement on the same terrain.
     if (!p && level.waves?.watch?.regroup && Math.abs(row.at[1]-place.at[1])<.2)
@@ -974,6 +978,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if(placer.cell)for(const g of placer.things.values())if(g.def?.gate){
         const want=[C.hero,...C.allies].some(a=>activeActor(a) && edgeDistance(a.ch.feet,g.at,g.def.span,g.yaw)<1.5)?1:0;
         g.open=Math.max(0,Math.min(1,(g.open || 0)+(want?dt/.28:-dt/.5)));
+        const body=C.phys?.info?.get(g.collider?.handle);if(body)body.open=g.open>.5; // a shot goes out under the lifted leaf
       }
       for (const b of put()) if(!b.def.edge) stepBuild(b, dt); else b.hitT = Math.max(0, b.hitT - dt);
       industry?.grow?.(dt*(waves?.pace ?? 1),C.hero,events);
@@ -1168,6 +1173,11 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
           C.foes.some(f=>up(f) && near(t.at,f,t.def.slows?.r || t.def.fire.r)) ? {busy:true} : {}),
         frost: !!t.def.slows && !t.def.spikes, flash: t.shotT / .15, pierced: !!t.def.shoots?.pierce,
         rank: t.lv });
+      // What a bench has ready lies on it, to be seen from across the yard (picked up by walking by).
+      for (const t of put()) { const g=t.def.grows, held=g && industry?.held(t.base.id)?.n; if (held) for (let i=0;i<Math.min(held,3);i++) {
+        const a=(t.yaw || 0)+(i-1)*.62, r=footOf(t.def)+.2;
+        out.push({ id:t.id+':ware'+i, type:'parts', at:[t.at[0]+Math.sin(a)*r,t.at[1],t.at[2]+Math.cos(a)*r], yaw:a, parts:t.base.grows?.ware || WARE, hp:1, hpMax:1 });
+      } }
       return out;
     },
     readout() { return { ...(batteries.length?{batteries:batteries.map(b=>({id:b.id,hp:b.hp,manned:b.manned,at:b.at}))}:{}),guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.base.id, lv: b.lv, way: b.way ?? null, hp: b.hp, at: b.at, ...markOf(b) })), lost: !!lost, picking: picking ? (picking.thing?.id || picking.place.spot || 'ground') : null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
@@ -1179,6 +1189,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
 
 // what a thing looks like when the game says nothing (plain parts; a game says its own: parts)
 const DEFAULT_GUARD = [{ shape: 'cyl', size: [1.6, 0.5], at: [0, 0.25, 0], color: '#6d6a66' }, { shape: 'cone', size: [1, 1.2], at: [0, 1.1, 0], color: '#ff9a3c', role: 'flame' }];
+const WARE = [{ shape: 'box', size: [.34, .22, .34], at: [0, .11, 0], color: '#8a5a38' }, { shape: 'ball', size: [.26], at: [0, .28, 0], color: '#ffc05f' }];
 const DEFAULT_PUT = {
   shoots: [{ shape: 'box', size: [0.8, 1.4, 0.8], at: [0, 0.7, 0], color: '#7a5a3a' }, { shape: 'box', size: [0.2, 0.2, 1.1], at: [0, 1.55, 0], color: '#3a2c22', role: 'aim' }],
   fire: [{ shape: 'cyl', size: [0.9, 0.7], at: [0, 0.35, 0], color: '#4a4440' }, { shape: 'cone', size: [0.6, 0.8], at: [0, 1.1, 0], color: '#ff8a2a', role: 'flame' }],

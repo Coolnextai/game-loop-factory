@@ -1336,6 +1336,27 @@
       "gaps": [
         "sample"
       ]
+    },
+    {
+      "id": "homes",
+      "kind": "mod",
+      "name": "住家和手艺人",
+      "loop": "long",
+      "choice": "钱和琥珀晶拿去添防御，还是修房子请手艺人、把武器打上去",
+      "cost": "打铁会失手，料没了，高的品质还会掉一阶",
+      "answer": "看准亮区再落锤，铺子扩建了更稳",
+      "growth": null,
+      "resources": [],
+      "script": [],
+      "checks": {
+        "useful": "待定",
+        "fair": "待定",
+        "cost": "待定"
+      },
+      "note": "《暮光营地》用它给武器升品质、改词条。海盗岛没有旧屋，默认不开。",
+      "gaps": [
+        "sample"
+      ]
     }
   ],
   "items": [

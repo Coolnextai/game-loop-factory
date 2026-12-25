@@ -81,6 +81,12 @@ test('工班按波补充。交货和制药扣同一份货，当天重进不重�
   assert.equal(town.bag.count('tonic'),2);
   assert.equal(town.work('garden',0),'工班用完');
   const cash=town.stock.gold;
+  // Struck in the light, a batch gives one more. A coat or a blade never comes in twos.
+  { const e=economy(), shop=plan=>plan.recipes.findIndex(r=>e.town.bag.def(r.make[0]).slot);
+    e.town.bag.give('berry',9);e.town.bag.give('amber',9);
+    assert.equal(e.town.work('apothecary',0,true),undefined);assert.equal(e.town.bag.count('tonic'),3);
+    const mill=e.params.plan?.builds.find(b=>b.id==='mill'), i=mill?shop(mill):-1;
+    if(i>=0){const it=mill.recipes[i].make[0],was=e.town.bag.count(it);e.world.state.wallet.gold=200;assert.equal(e.town.work('mill',i,true),undefined);assert.equal(e.town.bag.count(it),was+1);} }
   assert.equal(town.ship(0),undefined);
   assert.equal(town.ship(0),'已交货');
   assert.equal(town.ship(2),'缺货');

@@ -8,6 +8,7 @@ import { industry } from './twilight-industry.mjs';
 import { frontier } from './twilight-frontier.mjs';
 import { wilds } from './twilight-wilds.mjs';
 import { camp } from './twilight-camp.mjs';
+import { homes } from './twilight-homes.mjs';
 const amber='#ffb843', bone='#fff0c6', seam='#392946', pine='#12695a', scale='#3b5661';
 const sides=[-1,1];
 const part=(shape,at,size,color,turn,role,off)=>({shape,at,size,color,
@@ -568,6 +569,7 @@ export function twilight(source) {
   line.builds.splice(2,0,line.builds.pop());
   sets(s);
   camp(s);
+  homes(s);
   wilds(s);
   return s;
 }

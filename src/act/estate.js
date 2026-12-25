@@ -1,6 +1,9 @@
+import {timingBar} from './forge-ui.js';
+import {judge} from './forge.js';
+
 // Management reads the same structures and previews as the placement picker.
 // Nothing is spent when surveying a site or cancelling the ghost.
-export function estateMenu({current,preview,place,notify}) {
+export function estateMenu({current,preview,place,notify,news=()=>null,sound=()=>{}}) {
   const dlg=document.createElement('dialog');
   dlg.className='estate';
   dlg.setAttribute('aria-label','营地经营');
@@ -76,7 +79,19 @@ export function estateMenu({current,preview,place,notify}) {
       node(product,'b',name(out));
       if(t)node(product,'span','背包 '+bag.count(out[0]),'owned');
       node(product,'small',[...r.need.map(requirement),...(r.fee?[r.fee+' 金']:[])].join(' · '));
-      if(t)button(goods,q.why || '开工',()=>finish(camp.work(b.id,i),'已入包　'+name(out)),q.why);
+      // The bench is worked by hand: one tap to start, one as the pointer crosses the light, for one more of it.
+      if(t && bag.def(out[0]).slot)button(goods,q.why || '开工',()=>finish(camp.work(b.id,i),'已入包　'+name(out)),q.why);
+      else if(t){
+        const begin=button(goods,q.why || '开工',()=>{
+          const at=.3+Math.random()*.4, zone=.2, bar=timingBar(goods);
+          goods.classList.add('working');bar.at(at,zone,1);
+          begin.replaceWith(button(goods,'落锤',()=>{
+            const fine=judge(bar.read(),at,zone)==='true';bar.stop();sound(fine?'block':'mend');
+            finish(camp.work(b.id,i,fine),fine?'火候正好 · 多出一份　'+bag.def(out[0]).name+' ×'+(out[1]+1):'已入包　'+name(out));
+          }));
+          goods.querySelector('button').focus();
+        },q.why);
+      }
       else node(goods,'small','背包 '+bag.count(out[0]));
     }
     const r=b.support;
@@ -116,6 +131,7 @@ export function estateMenu({current,preview,place,notify}) {
     node(store,'small','交货从背包扣货，不占工班。');
     if(camp.maintenance && r?.to==='fort')node(left,'small','战时靠近受损建筑，互动可花 1 份'+
       bag.def(camp.maintenance.item).name+'抢修 '+Math.round(camp.maintenance.fraction*100)+'%。');
+    if(news())node(left,'p',news(),'news');
     const foot=node(dlg,'footer');
     node(foot,'strong',message || '开工一批用一班人手，守完一波补一班。').setAttribute('role','status');
     node(foot,'small',camp.canBuild?'可在营火周围 '+camp.radius+' 米内建造。俯视点工场可搬迁或拆除，守住就能留到明天。':'今天还可以开工和交货，明早再建新工场。');

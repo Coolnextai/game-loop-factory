@@ -477,6 +477,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // by the original solid objects. Keep those keys for newly selected looks.
   const scenery=level.solids.slice();
   if(trails)for(const id of [trails.freight,trails.reunion,...(trails.ramparts||[]),...(trails.tents||[]),...(trails.crystals||[])]) if(id)displays.add(id);
+  const homesteads=new Set((level.homes?.plots || []).map(p=>p.id));
   const localParts=[], parts=new Map(), assetIds=new Set();
   function addPart(s) {
     const [geo, y] = shapeGeo(s);
@@ -485,6 +486,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const fades = roomParts.has(s.id);
     const m = new THREE.Mesh(geo, fades ? gridMaterial(color, false, true) : mat(color));
     place(m, s, y);
+    if (homesteads.has(s.id)) m.layers.set(31); // the house on it is drawn by its module (mods/homes.js)
     if (displays.has(s.id) || presentation?.pieces?.[s.id] || s.fn === 'roof' || s.fn === 'wall') bound.set(s, m);
     if (fades) roomParts.set(s.id, m);
     if(stream) { parts.set(s,m); if(assetIds.has(s.prop))m.visible=false; }

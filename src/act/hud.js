@@ -256,7 +256,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     if(order) { onOrder?.(order.dataset.order); return; }
     const b = e.target.closest('[data-i]'); if (b) onChoose?.(Number(b.dataset.i));
   });
-  const cross = el('div', 'crosshair'); cross.hidden = true; // the crosshair (the hook, aiming)
+  const cross = el('div', 'crosshair'); cross.innerHTML = '<i></i><i></i><i></i><i></i><u></u>'; cross.hidden = true; // the crosshair (the hook, aiming)
 
   // ---- placing the zones for this screen (again when it turns or is resized)
   const place = (e, b) => {
@@ -557,7 +557,10 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       cross.classList.toggle('ok', !missed && !!aim?.ok);
       // the bow's pull: the ring closes on the point as it is drawn
       const pull = !missed && aim?.draw != null; cross.classList.toggle('bow', pull); cross.classList.toggle('full', pull && aim.draw >= 1);
-      if (pull) cross.style.setProperty('--pull', aim.draw.toFixed(2));
+      cross.classList.toggle('on', pull && !!aim.on); cross.classList.toggle('blocked', pull && !!aim.wall && !aim.on);
+      if (pull) { cross.style.setProperty('--gap', (17 - 11 * aim.draw).toFixed(1) + 'px'); cross.style.setProperty('--tone', aim.tone || '#fff6da'); }
+      if (aim?.struck && aim.struck !== struck) { cross.classList.remove('struck'); void cross.offsetWidth; cross.classList.add('struck'); }
+      struck = aim?.struck;
       if (stats.hidden) return;
       const fp = r.fight ? FIGHT_NAMES[r.fight] : null;
       const f = (v, dd = 2) => (Number.isFinite(v) ? v.toFixed(dd) : '—');
@@ -574,6 +577,6 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         <div class="ver">${version}</div>`;
     },
   };
-  let talkShown = ''; let focusShown = '';
+  let talkShown = ''; let focusShown = ''; let struck;
   return hud;
 }

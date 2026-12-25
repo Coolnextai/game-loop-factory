@@ -101,3 +101,22 @@ test('词条按编号定下来，读档重来也不变；有的只在夜里或�
   const r=cleanCrew({roster:[{id:'a',type:'kind1',duty:'king',traits:['owl','owl','__proto__'],star:9}]},cfg.kinds).roster[0];
   assert.deepEqual([r.duty,r.traits,r.star],[undefined,['owl'],3]);
 });
+
+test('巡逻满了能换下最弱的，自动安排按属性分活、把最能打的派去巡逻，驻守和随身的不动',()=>start((s,pets)=>{
+  pets.open();pets.useGallery(true);
+  const pick=id=>pets.browse(pets.choice().collection.entries.findIndex(e=>e.id===id));
+  const press=re=>{const c=pets.choice(),i=c.options.findIndex(o=>re.test(o.name));assert.ok(i>=0,String(re));const o=c.options[i];pets.choose(i);return o;};
+  pets.assign('p1','patrol');pets.assign('p2','patrol');
+  pick('p3');const o=press(/^去巡逻/);
+  assert.match(o.text,/^换下/);
+  const on=Object.entries(duties(s)).filter(([,d])=>d==='patrol').map(([id])=>id);
+  assert.equal(on.length,2);assert.ok(on.includes('p3'));
+  // Everything asleep, one press puts the camp to work.
+  for(const id of on)pets.assign(id,'rest');
+  s.world.state.crew.roster.find(r=>r.id==='p3').training=6;
+  pick('p1');press(/^自动安排/);
+  assert.equal(duties(s).p0,'carry');assert.equal(duties(s).p3,'patrol');
+  assert.equal(Object.values(duties(s)).filter(d=>d==='patrol').length,2);
+  assert.match(pets.choice().collection.feedback.message,/安排好了/);
+  press(/^自动安排/);assert.match(pets.choice().collection.feedback.message,/最合适/);
+},meta('kind1','kind2','kind3','kind4','kind1')));

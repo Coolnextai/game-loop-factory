@@ -39,6 +39,7 @@
 //   quest       { id, state }                     a bounty taken, ready, back to active, turned in (quests.js)
 // Anything may also emit its own (emit(type, fields)).
 import { itemTable, createBag, createEquip } from './items.js';
+import { forgedMod } from './forge.js';
 import { createModifiers } from './modifiers.js';
 import { createLoot } from './loot.js';
 import { createQuests, checkQuests } from './quests.js';
@@ -138,6 +139,9 @@ export function nextRun(meta, spec, { to = null, rest = false } = {}) {
   }
   if (!to && spec.line?.keepPosts && meta.world?.[spec.name]?.forts)
     m.world[spec.name] = { forts: structuredClone(meta.world[spec.name].forts) };
+  // The houses mended, who lives in them, and what was done to the weapons (mods/homes.js).
+  if (!to && spec.homes && meta.world?.[spec.name]?.homes)
+    (m.world[spec.name] ??= {}).homes = structuredClone(meta.world[spec.name].homes);
   // A watch carrying its supplies into another night must also carry
   // receipts for one-off chests. Ordinary daily caches still refill.
   if (!to && spec.line?.keepSupplies && spec.waves?.watch) {
@@ -175,7 +179,7 @@ export function nextRun(meta, spec, { to = null, rest = false } = {}) {
 // place: the level's name (what is kept of it: chests opened, things on the ground, stock sold, under
 // state.world[place]); phase: day or night, whose count (stats.day, stats.night) says which day or night
 // it is, so a chest opened tonight is open until tomorrow night (样板关 SP.4)
-export function createWorld({ meta = emptyMeta(), start = null, items = [], loot = [], quests: bounties = [], seed = 1, hero = null, combat: fight = null, place = 'level', phase = 'day' } = {}) {
+export function createWorld({ meta = emptyMeta(), start = null, items = [], loot = [], quests: bounties = [], seed = 1, hero = null, combat: fight = null, place = 'level', phase = 'day', forge = null } = {}) {
   // Replaying a night must not start with the purchases or captures of a failed attempt.
   const state = { ...emptyMeta(), ...structuredClone(meta), counts: {} };
   if (meta.crew) state.crew = cleanCrew(meta.crew);
@@ -271,7 +275,8 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
   };
   restoreGear();
   const modifiers = hero ? createModifiers({ hero, combat: fight }) : null;
-  const equip = createEquip({ state, bag, items: table, modifiers, emit });
+  const equip = createEquip({ state, bag, items: table, modifiers, emit,
+    forged: (d) => forgedMod(forge, d, state.world[place]?.homes?.forge?.[d.id]) });
   // a level with weapons to wear: the hand holds only what is worn, nothing worn is bare fists (not a blade);
   // a level with nothing to wear keeps the hero's blade (combat.js setBare)
   if (modifiers && fight?.setBare && [...table.values()].some((d) => d.kind === 'gear' && d.slot === 'weapon')) { fight.setBare('fists'); modifiers.refresh(); }

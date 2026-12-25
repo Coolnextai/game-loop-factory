@@ -32,11 +32,12 @@ import { MOD as grow } from './grow.js';
 import { MOD as pets } from './pets.js';
 import { MOD as wilds } from './wilds.js';
 import { MOD as calm } from './calm.js';
+import { MOD as homes } from './homes.js';
 import { createField } from '../field.js';
 import { createReact } from '../react.js';
 import { pointAt } from '../modes.js';
 
-export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life, pets, line, grow, wilds, calm];
+export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life, pets, line, grow, wilds, homes, calm];
 
 /**
  * Steps the modules. F (talkPressed) goes to the nearest primary interaction

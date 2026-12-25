@@ -78,6 +78,7 @@ import { checkField } from './field.js';
 import { checkLine } from './mods/line.js';
 import { checkPets } from './crew.js';
 import { checkGrow, treeBuilds, boughtNodes } from './mods/grow.js';
+import { checkHomes } from './mods/homes.js';
 import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
 import { checkModes } from './modes.js';
@@ -141,6 +142,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     react: spec.react || null, // the game's own reactions over the table's (react.js, SB.1): [{ on, has, does, far? }]
     grow: spec.grow || null, // getting stronger in a run: the hero's levels, boons, combos and streaks (mods/grow.js, SB.5b)
     pets: spec.pets || null,
+    homes: spec.homes || null, // houses to mend and who comes to live in them (mods/homes.js)
     // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js); what can be put with the tree's nodes
     // bought between runs laid on (mods/grow.js treeBuilds, SB.5b T4)
     line: spec.line ? (spec.grow?.tree && meta?.stats?.tree?.length ? { ...spec.line, builds: treeBuilds(spec.line.builds, boughtNodes(spec.grow, meta.stats)) } : spec.line) : null,
@@ -169,6 +171,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   for (const p of spec.pieces || []) if (p.kind === 'foe' && p.behave != null) { const bad = checkBehave(p.behave, `${p.id || p.type}的行为`); if (bad.length) throw new Error(bad.join('；')); }
   if (spec.grow) { const bad = checkGrow(spec.grow, spec.items || []); if (bad.length) throw new Error(`越打越强：${bad.join('；')}`); }
   { const bad = checkPets(spec); if (bad.length) throw new Error(`伙伴：${bad.join('；')}`); }
+  if (spec.homes) { const bad = checkHomes(spec); if (bad.length) throw new Error(`住家：${bad.join('；')}`); }
   if (spec.field) checkField(spec.field,spec.items,spec.pieces);
   if (spec.line) { const bad = checkLine(spec.line, (spec.pieces || []).filter((p) => p.kind === 'post'),spec.items || []); if (bad.length) throw new Error(`守线：${bad.join('；')}`); }
   // the harder sea: from its round on, a kind of foe is another

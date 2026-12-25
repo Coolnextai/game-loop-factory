@@ -146,10 +146,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .crosshair::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(60, 64, 70, 0.9); }
 .crosshair.ok { border-color: #3d9a41; }
 .crosshair.ok::after { background: #3d9a41; }
-.crosshair.bow { border-color: transparent; background: none; }
-.crosshair.bow::before { content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; box-sizing: border-box; border: 2px solid #fff6da; border-radius: 50%; opacity: calc(.5 + .5 * var(--pull)); transform: scale(calc(1 - .62 * var(--pull))); filter: drop-shadow(0 0 1px #241a16); }
-.crosshair.bow::after { background: #fff6da; box-shadow: 0 0 0 1px #241a16; }
-.crosshair.bow.full::before { border-color: #ffb938; border-width: 3px; }
+/* The bow's: four ticks that close on the point as it is drawn. The colour is what the arrow is dipped in, red on a
+   body, gold at the full, a bar when the camp's own wall stands in the way. Dark edges, so it reads on snow and at night. */
+.crosshair i, .crosshair u { display: none; position: absolute; left: 50%; top: 50%; }
+.crosshair.bow { border-color: transparent !important; background: none; box-shadow: none !important; }
+.crosshair.bow i { display: block; width: 3px; height: 9px; margin: -4.5px 0 0 -1.5px; background: var(--tone); box-shadow: 0 0 0 1px #1b1420c9; transform: rotate(var(--turn)) translateY(calc(-1 * var(--gap) - 4.5px)); }
+.crosshair i:nth-of-type(1) { --turn: 0deg; } .crosshair i:nth-of-type(2) { --turn: 90deg; } .crosshair i:nth-of-type(3) { --turn: 180deg; } .crosshair i:nth-of-type(4) { --turn: 270deg; }
+.crosshair.bow::after { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: var(--tone); box-shadow: 0 0 0 1px #1b1420c9; }
+.crosshair.bow.full { --tone: #ffc53d !important; }
+.crosshair.bow.full i { height: 11px; }
+.crosshair.bow.on { --tone: #ff6a55 !important; }
+.crosshair.bow.on.full i { width: 4px; margin-left: -2px; }
+.crosshair.bow.blocked i { opacity: .38; }
+.crosshair.bow.blocked::after { width: 16px; height: 3px; margin: -1.5px 0 0 -8px; background: #d8d3dc; }
+.crosshair.struck u { display: block; width: 0; height: 0; animation: struck .34s ease-out both; }
+.crosshair u::before, .crosshair u::after { content: ''; position: absolute; width: 26px; height: 3px; left: -13px; top: -1.5px; transform: rotate(45deg); background: linear-gradient(90deg, #fff 30%, transparent 30% 70%, #fff 70%); filter: drop-shadow(0 0 1px #1b1420); }
+.crosshair u::after { transform: rotate(-45deg); }
+@keyframes struck { 0% { transform: scale(.6); opacity: 1; } 60% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
 .crosshair.missed { border-color: #ffce78; box-shadow: 0 0 0 1px #482c1e, inset 0 0 0 1px #482c1e; }
 .crosshair.missed::after { width: 100%; height: 2px; margin: -1px 0 0 -50%; border-radius: 0; background: #ffce78; transform: rotate(-45deg); box-shadow: 0 0 0 1px #482c1e; }
 .stats .warn b { color: #ff8a6a; }
@@ -1121,7 +1134,7 @@ body[data-art][data-drawn=retro] {
   --pixel-paper:#211b38;
   --pixel-mint:#89f5c3;
 }
-body[data-art][data-drawn=retro] :is(.minimap,.panel,.choice,.goal,.notice,.prompt,.fchip,.pchip,.modebar .line,.modebar .hint) {
+body[data-art][data-drawn=retro] :is(.minimap,.panel,.choice,.goal,.notice span,.prompt,.fchip,.pchip,.modebar .line,.modebar .hint) {
   border-radius: 0;
   color:#fff4d5;
   background: var(--pixel-paper);
@@ -2179,6 +2192,61 @@ body[data-screen=tall]:has(.bind-gauge:not([hidden])) :is(.minimap,.modebar,.z.t
   .hud.collection .details .development .cmd.care{grid-column:1/-1}
 }
 
+/* ---- the camp's companions as a board (collection.js): a duty a shelf, a place a square, the free ones dashed */
+.collection.ranch .sift { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px }
+.hud.collection.ranch .sift button { padding:6px 10px; font-size:13px; font-weight:700; border:1px solid #ffffff3d; border-radius:9px; color:#e8f2e4 }
+.hud.collection.ranch .sift button[aria-pressed=true] { background:#ffdf93; color:#183737; border-color:transparent }
+.hud.collection.ranch .sift button:disabled { opacity:.42 }
+.hud.collection.ranch .sift .auto { background:#2f8f77; border-color:#8fe3c4; color:#fff }
+.collection.ranch .berths { display:flex; flex-wrap:wrap; align-content:flex-start; gap:10px 16px; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; min-height:0; flex:1; padding:0 2px 6px; scrollbar-width:thin }
+.collection.ranch .berths section { flex:0 1 auto; min-width:0 }
+.hud.collection.ranch h3 { display:flex; align-items:baseline; gap:8px; margin:0 0 6px; font-size:14px; color:#ffe39b }
+.collection.ranch h3 small { margin:0; font-variant-numeric:tabular-nums }
+.collection.ranch .berths section>div { display:flex; flex-wrap:wrap; gap:7px }
+body .hud.choice.collection.ranch nav { display:flex; flex-direction:column; overflow:hidden; padding:14px 12px 0; gap:0 }
+body .hud.choice.collection.ranch .tile { display:grid; justify-items:center; align-content:start; gap:1px; position:relative; min-height:0; width:78px; margin:0; padding:5px 3px 9px; text-align:center; border:2px solid #ffffff1f; border-radius:10px; background:#0003; flex:none }
+body .hud.choice.collection.ranch .tile[aria-pressed=true] { border-color:#ffd77e; background:#ffd77e2e; box-shadow:0 0 0 2px #ffd77e66 }
+body .hud.choice.collection.ranch .tile i { width:52px; height:46px; border-radius:8px; box-shadow:none; background:radial-gradient(circle at 50% 70%,var(--tint),#ffffff14 75%) }
+body .hud.choice.collection.ranch .tile b { font-size:12px; line-height:1.25; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+body .hud.choice.collection.ranch .tile em { display:block; position:absolute; left:4px; top:3px; margin:0; font-size:12px; color:#fff; text-shadow:0 0 3px #000,0 1px 2px #000 }
+.hud.collection.ranch .tile s { position:absolute; right:4px; top:32px; text-decoration:none; font-size:10px; color:#ffd24a; text-shadow:0 0 2px #000,0 0 2px #000 }
+.hud.collection.ranch .tile q { quotes:none; position:absolute; right:2px; top:2px; padding:0 4px; font-size:10px; font-weight:700; line-height:1.55; border-radius:5px; background:#d9573f; color:#fff }
+.hud.collection.ranch .tile q.on { background:#3f8ad1 } .hud.collection.ranch .tile q.up { background:#e0a22e; color:#2a1a08 }
+body .hud.choice.collection.ranch .tile .party-life { left:6px; right:6px; bottom:3px; height:4px }
+.hud.collection.ranch .tile.hurt .party-life { background:linear-gradient(to right,#ff8a62 var(--life),#102e37 var(--life)) }
+body .hud.choice.collection.ranch .vacant { display:grid; place-content:center; width:78px; min-height:72px; border:2px dashed #ffffff4d; border-radius:10px; color:#ffffffa6; text-align:center }
+.hud.collection.ranch .vacant:enabled:hover { border-color:#8fe3c4; color:#8fe3c4 }
+.hud.collection.ranch .vacant b { font-size:19px; line-height:1 } .collection.ranch .vacant small { margin:2px 0 0; color:inherit }
+.hud.collection.ranch .places { display:grid; grid-template-columns:repeat(5,1fr); gap:5px }
+body .hud.choice.collection.ranch .places :is(.cmd,.now) { display:grid; justify-items:center; align-content:center; gap:0; min-height:50px; padding:5px 2px; border-radius:9px; text-align:center }
+body .hud.choice.collection.ranch .places .now { background:#ffcb5c; color:#33200a; border:2px solid #a96f17 }
+body .hud.choice.collection.ranch .places .cmd:disabled { background:#0000001a; color:#0000008c; border-color:transparent; cursor:default; filter:none }
+.hud.collection.ranch .places b { font-size:14px } .collection.ranch .places small { margin:0; color:inherit; font-size:11px; line-height:1.3; white-space:nowrap; overflow:hidden; max-width:100% }
+@media(min-width:741px) {
+  body .hud.choice.collection.ranch .folio { grid-template:minmax(0,1fr)/minmax(236px,34%) minmax(170px,1fr) minmax(286px,33%); grid-template-areas:"tabs stage details" }
+}
+@media(max-width:740px) {
+  body .hud.choice.collection.ranch .folio { overflow:hidden }
+  body .hud.choice.collection.ranch nav { order:-2; max-height:39dvh; padding:8px 8px 0; touch-action:pan-y }
+  body .hud.choice.collection.ranch .folio .exhibit { order:-1; height:19dvh; min-height:112px }
+  body .hud.choice.collection.ranch .details { flex:1 1 0; min-height:0; overflow-y:auto; align-content:start; touch-action:pan-y }
+  .collection.ranch .berths { gap:6px 12px }
+  .collection.ranch .berths section>div { gap:5px }
+  .hud.collection.ranch h3 { margin-bottom:3px }
+  body .hud.choice.collection.ranch :is(.tile,.vacant) { width:62px }
+  body .hud.choice.collection.ranch .tile i { width:46px; height:38px }
+  body .hud.choice.collection.ranch .tile s { top:25px }
+  body .hud.choice.collection.ranch .vacant { min-height:62px }
+  .collection.ranch .sift { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-bottom:6px }
+  .hud.collection.ranch header .duties { display:none }
+}
+@media(max-height:500px) and (min-width:741px) {
+  body .hud.choice.collection.ranch nav { padding:7px 8px 0 }
+  .collection.ranch .orbit span { display:none }
+  body .hud.choice.collection.ranch :is(.tile,.vacant) { width:70px }
+  .hud.collection.ranch .sift { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-bottom:5px }
+}
+
 /* ---- the camp's own screen, seen with the hero (main.js neat): one line of state, one column of round tools, the
    weapon in its place, and the middle of the view left alone. The view from above keeps its own bar. */
 body.neat { --glass:#10313dc9; --line:#fff3d499; --cream:#fff6dd; --gold:#ffcf6b; }
@@ -2258,3 +2326,39 @@ body.neat[data-art][data-drawing] .z.task .goal { background:var(--glass); borde
   body.neat:not(.mode-top) .modebar[data-mode=body] { top:8px !important; right:112px !important; flex-direction:row; }
   body.neat.watch-story[data-art][data-drawing][data-screen]:not(.mode-top):has(.modebar) .z.task { width:290px !important; }
 }
+
+/* ---- the smithy (forge-ui.js) and the bar a blow is timed on */
+.strikebar { position:relative; height:22px; border:3px solid #f0b95a; outline:3px solid #241737; background:#1b1430; overflow:visible; touch-action:manipulation }
+.strikebar :is(i,s) { position:absolute; top:0; bottom:0 }
+.strikebar s { background:#2c6f7c } .strikebar i { background:linear-gradient(#fff3b0,#ffc53d 45%,#f08c2a); box-shadow:0 0 10px #ffc53db0 }
+.strikebar u { position:absolute; top:-9px; bottom:-9px; width:6px; margin-left:-3px; background:#fff; box-shadow:0 0 0 2px #241737,0 0 9px var(--grade,#fff) }
+.strikebar.idle u { opacity:.5 }
+.estate .goods.working { display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px } .estate .goods.working .strikebar { grid-column:1/-1; order:9; margin:6px 4px }
+.estate .goods.working button { min-width:92px; min-height:44px }
+.estate .news { margin-top:10px; padding:9px 11px; border-left:3px solid #ffc870; background:#0f2630; color:#ffe5a5 }
+.smithy { box-sizing:border-box; width:min(820px,96vw); max-height:95dvh; padding:14px; overflow:auto; border:3px solid #f0b95a; outline:4px solid #1d1430; color:#fff2d2; background:radial-gradient(ellipse at 28% 70%,#5b2b36,#241a3d 62%,#171230); font:500 14px/1.45 system-ui,sans-serif; overscroll-behavior:contain }
+.smithy::backdrop { background:#0a0716c4 }
+.smithy header { display:flex; align-items:center; gap:12px; margin-bottom:8px } .smithy h2 { margin:0; font-size:20px; color:#ffd98c } .smithy .funds { margin-left:auto; color:#ffe5a5; font-variant-numeric:tabular-nums }
+.smithy button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation } .smithy .shut:is(button) { width:38px; height:38px; font-size:21px; line-height:1; background:#2f2550; border:2px solid #7f6aa8 }
+.smithy .hearth { display:grid; grid-template-columns:minmax(230px,1fr) minmax(290px,1.15fr); gap:16px }
+.smithy .hearth.forging { grid-template-columns:1fr }
+.smithy .stage { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; user-select:none; -webkit-user-select:none } .smithy .forging .stage { cursor:pointer; padding-bottom:6px }
+.smithy canvas { width:min(264px,72vw,44dvh); aspect-ratio:132/150; image-rendering:pixelated }
+.smithy .capsule { display:flex; gap:8px; align-items:center; padding:3px 14px; border:2px solid var(--grade); background:#160f2bcc; font-size:14px } .smithy .capsule b { color:var(--grade) }
+.smithy .combo { position:absolute; right:8%; top:34px; font-size:24px; font-weight:800; color:#ffe066; text-shadow:0 2px 0 #4a2413 } .smithy .combo:empty { display:none }
+.smithy .title { font-size:19px; color:var(--grade); text-shadow:0 2px 0 #140d26 }
+.smithy .pips { display:flex; gap:12px; min-height:16px } .smithy .pips i { width:12px; height:12px; transform:rotate(45deg); border:2px solid #f0b95a; background:#1b1430 } .smithy .pips .on { background:#ffd65c; box-shadow:0 0 9px #ffc53d }
+.smithy .strip { width:min(480px,92%); padding:12px 0 } .smithy .hammer { width:min(300px,80%); min-height:56px; font-size:20px; font-weight:800; color:#33200a; background:linear-gradient(#ffe08a,#f2a83c); border:3px solid #241737; outline:2px solid #ffd98c } .smithy .hammer:active { transform:translateY(2px) }
+.smithy .said { margin:2px 0; min-height:22px; font-weight:700; text-align:center; animation:told .22s ease-out } .smithy .said.good { color:#a6f0b0 } .smithy .said.bad { color:#ff9a84 } .smithy .said.up { color:var(--grade); font-size:18px }
+@keyframes told { from { transform:scale(1.18) } }
+.smithy .odds { color:#bfb1dc }
+.smithy .side { display:flex; flex-direction:column; gap:7px; min-width:0 } .smithy h3 { margin:4px 0 0; font-size:14px; color:#ffd98c }
+.smithy .rack { display:flex; gap:7px; flex-wrap:wrap } .smithy .rack button { display:grid; justify-items:center; width:76px; padding:5px 3px; background:#1b1430; border:2px solid #57477f; border-bottom-color:var(--grade) } .smithy .rack button[aria-pressed=true] { border-color:var(--grade); background:#3a2c5e } .smithy .rack svg { width:32px; height:32px } .smithy .rack small { font-size:11px; line-height:1.25 }
+.smithy .side>button { display:flex; flex-direction:column; align-items:flex-start; gap:1px; padding:8px 12px; text-align:left; background:#2f2550; border:2px solid #7f6aa8 } .smithy .side>button small { color:#d3c6ec; font-size:12px } .smithy .side>button:disabled { cursor:default; opacity:.62 } .smithy .side>button:enabled:hover { filter:brightness(1.15) }
+.smithy .side>.forge-go { background:linear-gradient(#ffd97f,#ee9f3a); border-color:#fff0c0; color:#33200a } .smithy .side>.forge-go small { color:#5a3510 } .smithy .side>.forge-go b { font-size:17px }
+.smithy .side>.grow { background:#1f4a4f; border-color:#78c8b8 }
+.smithy .word.shut { width:auto; height:auto; padding:7px 12px; font-size:13px; line-height:1.4; color:#a596c6; border:2px dashed #57477f; background:none } .smithy .lore { margin:0; font-size:12px; color:#b9abd8 } .smithy .peak { margin:0; color:var(--grade); font-weight:700 }
+@media(max-width:640px) { .smithy { padding:10px } .smithy .hearth { grid-template-columns:1fr; gap:8px } .smithy .hearth:not(.forging) canvas { width:min(176px,24dvh) } .smithy .forging canvas { width:min(290px,42dvh) } .smithy .forging .hammer { min-height:74px } }
+@media(max-height:460px) and (min-width:641px) { .smithy canvas { width:min(170px,38dvh) } .smithy .said { min-height:18px } .smithy .stage { gap:3px } .smithy .strip { padding:9px 0 } .smithy .hammer { min-height:44px }
+  /* Lying down there is no height for it all in a pile: the weapon left, the work right. */
+  .smithy .forging .stage { display:grid; grid-template-columns:minmax(150px,.7fr) 1fr; grid-template-rows:repeat(7,auto); justify-items:center; align-items:center; column-gap:14px } .smithy .forging canvas { grid-area:1/1/7/2; width:min(230px,58dvh) } .smithy .forging .title { grid-area:7/1/8/2 } .smithy .forging .stage>:not(canvas,.title,.combo) { grid-column:2 } .smithy .forging .combo { right:4% ; top:0 } .smithy .forging .hammer { min-height:62px } }

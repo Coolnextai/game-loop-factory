@@ -365,7 +365,7 @@ export function createField({phys,level,hero,combat,react,world}) {
     /** What the weapon in the hand carries now, for the button: { name, n? }, or null. */
     get load(){
       const h=holds(), k=h==='staff'?rod():h==='bow'?tip():null;
-      return k && {key:k,name:h==='staff'?elements[k].name:elements[k].arrow,...(h==='bow'?{n:(stats().tipN || 0)+count(k)*arms.per}:{})};
+      return k && {key:k,color:elements[k].color,name:h==='staff'?elements[k].name:elements[k].arrow,...(h==='bow'?{n:(stats().tipN || 0)+count(k)*arms.per}:{})};
     },
     reach(){if(combat?.hero.hp<=0)return Infinity;const m=nearest();return m ? dist(hero.feet,m.pos) : Infinity;},
     act(){return held?'放下':armed?elements[armed].name:'搬'+(nearest()?.name || '起');},

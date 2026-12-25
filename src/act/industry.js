@@ -194,13 +194,15 @@ export function createIndustry({plan,world,placed,resting,cleared,canBuild,build
     get stock(){return {day:day+1,traded:ledger.traded,shifts:limit()-ledger.used,gold:state.wallet.gold};},
     get orders(){return orders.map((_,i)=>order(i));},
     bag,quote,locate,upgrade,
-    work(id,index){
+    /** One batch. fine: a good blow of the hammer over it, one more of what it makes (estate.js). */
+    work(id,index,fine=false){
       const {why,need,fee,out}=quote(id,index);
       if(why)return why;
       for(const row of need)bag.take(...row);
       state.wallet.gold-=fee;
       ledger.used++;
       bag.give(...out,{by:id});
+      if(fine && !bag.def(out[0]).slot)bag.give(out[0],1,{by:id}); // a second coat is no reward
       if(fee)world.emit('spent',{gold:fee,on:id,use:'work'});
     },
     ship(index){

@@ -79,7 +79,7 @@ async function deploy(site,day) {
   await bar('伙伴');
   await p.locator('.collection:visible .dispatch').first().waitFor();
   await shot('orders-'+day);
-  await click('.collection','派去驻守');
+  await click('.collection .places','驻守');
   await steps();
   await shot('pick-'+day);
   await aim(site);await steps(8);

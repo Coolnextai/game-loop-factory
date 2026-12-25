@@ -90,16 +90,24 @@ test('营门只给自己人开。敌人的身子过不去，主角走过去就�
   assert.equal(s.phys.ray([1.5,g.at[1]+1,14],[0,0,-1],2.4,s.ch.collider),null);
 }));
 
-test('自家的箭越过墙，敌人的箭打在墙上',()=>camp((s,l)=>{
+test('人手里射的箭打在墙上，塔的箭越过墙，开着的营门放箭过去',()=>camp((s,l)=>{
   l.wallRow(at(s,-6,12),at(s,6,12),'palisade');
   const y=l.placements()[0].at[1]+1;
-  const shot=from=>{
-    const ar=s.cb.launch({from,origin:[1.5,y,10],point:[1.5,y,14],spec:{dmg:1,speed:30,grav:0,bolt:true}});
+  const shot=(from,h=y,x=1.5)=>{
+    const ar=s.cb.launch({from,origin:[x,h,10],point:[x,h,14],spec:{dmg:1,speed:30,grav:0,bolt:true}});
     run(s,.2);return ar;
   };
-  assert.ok(shot(s.cb.hero).pos[2]>12.5);
+  assert.ok(shot(s.cb.hero).pos[2]<12,'主角的箭');
+  assert.ok(shot({id:'ally:p1',side:'ally'}).pos[2]<12,'伙伴的箭');
+  assert.ok(shot(s.cb.hero,y+2).pos[2]>12.5,'抬高了能过墙头');
   assert.ok(shot({id:'tower',side:'world'}).pos[2]>12.5);
   assert.ok(shot({id:'raider',side:'foe'}).pos[2]<12);
+  // The gate: shut it is a wall, open (someone of ours at it) an arrow goes out.
+  const gate=l.buildAt(at(s,7.5,12),'gate');assert.ok(gate);
+  s.ch.teleport(at(s,0,3));run(s,1);assert.ok(!gate.open);
+  assert.ok(shot(s.cb.hero,y,7.5).pos[2]<12,'门关着');
+  s.ch.teleport(at(s,7.5,10.6));run(s,.6);assert.ok(gate.open>.9);
+  assert.ok(shot(s.cb.hero,y,7.5).pos[2]>12.5,'门开着');
 }));
 
 test('整道一起升级，隔夜墙、门、耐久和朝向都还在',()=>camp((s,l)=>{

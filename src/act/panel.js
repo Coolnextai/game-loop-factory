@@ -319,7 +319,10 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
     if (c.id === 'clothes') return [{ id: 'charms', name: '饰品', match: { kind: 'gear', slot: 'charm' } }, c];
     return [c.id === 'potions' ? { ...c, name: '消耗品' } : c];
   }) : classes;
-  const lines = (d) => itemLines(d, items, undefined, equip.sets?.());
+  // What the smith did to it (forge.js).
+  const lines = (d) => { const m = equip.forged?.(d), out = itemLines(d, items, undefined, equip.sets?.());
+    if (m) out.splice(1, 0, `锻到${m.name}：${describeChanges(m).join('，')}`);
+    return out; };
   const gist = (d) => describeChanges(d).slice(0, 2).join(' ') || describeEffects(d.use, items)[0] || '';
   const fits = (slot) => bag.slots.filter((x) => { const d = items.get(x.item); return d?.kind === 'gear' && d.slot === slot; }).map((x) => x.item);
   const classOf = (id) => bagClassOf(items.get(id), used, pages);

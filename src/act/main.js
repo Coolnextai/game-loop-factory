@@ -22,6 +22,7 @@ import { kindOf, roomAt, titleCard } from './ui.js';
 import { createWorld, startMeta, newCycle, nextRun, campMorning, HARDER } from './world.js';
 import { itemTable } from './items.js';
 import {estateMenu} from './estate.js';
+import {forgePage} from './forge-ui.js';
 import { developerMenu, playtest } from './playtest.js';
 import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
@@ -210,7 +211,7 @@ async function startWatch(meta,prepare,restore,terrains=null,source=spec) {
     cb.testing=session.state;
     const navigation = prepare && prepare(cb.nav);
     if (restore) await navigation;
-    const world = createWorld({ ...(meta ? { meta } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase });
+    const world = createWorld({ ...(meta ? { meta } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, forge: level.homes?.forge, place: level.name, phase: level.phase });
     const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
     cb.strikables = mx.strikables;
     const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
@@ -609,7 +610,7 @@ function shoulder(){
   if(modes.battle.watch())syncBattle();
 }
 const estate=estateMenu({
-  current:()=>line?.industry,preview:view.preview,
+  current:()=>line?.industry,preview:view.preview,news:()=>homes?.news,sound:id=>audio.sfx(id),
   notify:()=>audio.accent([523,659]),
   place(id){
     if(modes.now.id!=='top')switchMode();
@@ -619,6 +620,8 @@ const estate=estateMenu({
     }
   }
 });
+const homes=mods.find(m=>m.id==='homes');
+const smithy=homes?.forge ? forgePage({current:()=>homes,icon:itemIcon,sound:(id,o)=>audio.sfx(id,o),saved:()=>saver.now(),reduced}) : null;
 function useElement() {
   if(!field || waiting() || turning || line?.moving || !fieldOpen())return;
   focusingFire=false;
@@ -786,7 +789,7 @@ const practice=spec.practice && !staged && !handed ? practiceGuide({
 }) : null;
 const presses = { bag: createPress(), power: createPress(), use: createPress() };
 let peopleMod = mods.find((m) => m.id === 'people');
-let shownFocus = null; let pickTap = null; // use the option the player saw, even between physics steps
+let struckAt = 0; let shownFocus = null; let pickTap = null; // use the option the player saw, even between physics steps
 // what something in the game uses up (a lock's pick, a wall's powder): the bag's 工具 page, against 货物 (SR.4)
 const usedItems = usedOf([spec, campGame?.camp, ...Object.values(campGame?.dungeons || {})].filter(Boolean).map((sp) => ({ spec: sp })));
 // the weapon wheel (SR.4, wheel.js): held open (Tab / LB); on a phone the 武器 button opens it, a tap on a slot
@@ -952,7 +955,7 @@ function chooseOption(index) {
 }
 const choosing = () => !!chooser();
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
-const dialog = () => war?.open || estate.visible || dev.visible || (regroup && (hud.menuOpen || hud.reading)) || choosing() || panel.isOpen() || !!chat?.isOpen();
+const dialog = () => war?.open || estate.visible || smithy?.visible || dev.visible || (regroup && (hud.menuOpen || hud.reading)) || choosing() || panel.isOpen() || !!chat?.isOpen();
 const waiting = () => practice?.paused || (seamless && advancing) || dialog() || !!(level.waves?.watch?.places && mapView?.open);
 let pausedBackdrop = null;
 
@@ -981,7 +984,7 @@ function frame(now) {
     if(battle.exercise)war.troops();
     else {battle.resume();syncBattle();}
   }
-  if(delegated || war?.open || practice?.paused || dev.visible || estate.visible){inp.pressed.clear();inp.talkPressed=false;}
+  if(delegated || war?.open || practice?.paused || dev.visible || estate.visible || smithy?.visible){inp.pressed.clear();inp.talkPressed=false;}
 
   if (!inp.down.wheel) suppressWheel = false; // Escape cancels until the held key is released
   const hadPanel = panel.isOpen();
@@ -1171,6 +1174,7 @@ function frame(now) {
     stepMods(mods, DT, delegated ? {} : auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk || !!demonstration?.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, viewYaw: cam.viewYaw, optMove: edge.optMove, optPick: edge.optPick });
     const site=line?.visitSite();
     if(site){estate.open(site);acc=0;}
+    if(homes?.visit()){smithy?.open();acc=0;}
     practice?.observe();
     events.push(...cb.events); // include real blows from the modules (towers, companions, world effects)
     for (const m of mods) {
@@ -1272,6 +1276,7 @@ function frame(now) {
     acc -= DT;
   }
   for (const e of events) {
+    if (e.type === 'arrowHit' && e.by === cb.hero.id) struckAt++; // the crosshair's cross (hud.js)
     if (e.type === 'hit') audio.sfx('hit', { big: e.dmg >= 4 });
     else if (e.type === 'block' || e.type === 'parry') audio.sfx('block');
     else if (e.type === 'swing' && e.by === 'hero') audio.sfx('swing');
@@ -1542,7 +1547,7 @@ function frame(now) {
     const held = arms.find((a) => a.worn);
     input.showWeaponIcon(held ? itemIcon(world.items.get(held.item)) : '', held?.name || '武器');
   }
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow, draw: fr.draw } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow, draw: fr.draw, on: !!fr.aimOn, wall: fr.aimWall, tone: field?.load?.color, struck: struckAt } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.

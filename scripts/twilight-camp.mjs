@@ -71,15 +71,16 @@ export function camp(s) {
   for(const [id,h,w] of [['turret',1.5,1.5],['ballista',1.3,1.62],['longbow',1.9,1.5]])perch(line.builds.find(b=>b.id===id),h,w);
   const edge={edge:true,span:[CELL,.5],blocks:.4};
   line.builds.unshift(
-    {id:'palisade',name:'木墙',about:'立在格子边上，点两下拉一道。敌人要绕路或啃开，自家的箭能越过',cost:5,hp:60,solid:2,...edge,way:'around',parts:palisade(),
-      upgrades:[{name:'石墙',cost:9,hp:140,about:'耐久 140',parts:rampart()}]},
-    {id:'gate',name:'营门',about:'自己人走近就开，敌人得啃开。可以直接装在墙上',cost:12,hp:75,solid:2.4,...edge,gate:true,blocks:1.2,way:'chew',parts:gate(false),
+    {id:'palisade',name:'木墙',about:'立在格子边上，点两下拉一道。敌人要绕路或啃开。塔在台上，箭能越过。人站墙后要抬高了射，或开门',cost:5,hp:60,solid:2.3,...edge,way:'around',parts:palisade(),
+      upgrades:[{name:'石墙',cost:9,hp:140,solid:2.15,about:'耐久 140',parts:rampart()}]},
+    {id:'gate',name:'营门',about:'自己人走近就开，敌人得啃开。可以直接装在墙上',cost:12,hp:75,solid:3.1,...edge,gate:true,blocks:1.2,way:'chew',parts:gate(false),
       upgrades:[{name:'铁门',cost:18,hp:170,about:'耐久 170',parts:gate(true)}]});
 
   const bench=id=>plan.builds.find(b=>b.id===id);
   // It ripens on its own. No coin turns straight into berries or ore any more.
   Object.assign(bench('garden'),{about:'自己长星莓，长得慢，存满就停。派草灵来照看会快些。',recipes:[],
-    grows:{item:'berry',every:110,cap:3,element:'风'}});
+    grows:{item:'berry',every:110,cap:3,element:'风',ware:[block(0,.12,0,.4,.24,.4,wood),block(0,.25,0,.44,.05,.44,pale),
+      part('ball',[-.08,.32,.06],[.2],'#e8485c'),part('ball',[.1,.33,-.03],[.2],'#f36a6a'),part('ball',[0,.4,.02],[.17],'#ff8f86')]}});
   Object.assign(bench('garden').upgrades[0],{about:'长得更快，能多存两颗，耐久提高到 185',done:'扩建完成 · 长得更快',grows:{every:80,cap:5}});
   Object.assign(bench('mill'),{about:'慢慢筛出琥珀晶，存满就停，派岩兽来干活会快些。也锻造弯刀、软甲和坠饰。',
     recipes:bench('mill').recipes.filter(r=>r.make[0]!=='amber'),grows:{item:'amber',every:150,cap:3,element:'岩'}});
@@ -99,7 +100,7 @@ export function camp(s) {
   delete den.support;
   plan.builds.push(den);
   // Loose crates and stones start in a square of their own, off the lines.
-  const loose={well:[7.5,7.5],lamp:[-7.5,7.5],cut:[4.5,14.2],quarry:[14,-4.5],hunter:[14.2,7.5],store:[-14.4,-1.5]};
+  const loose={well:[7.5,7.5],lamp:[-7.5,7.5],cut:[4.5,14.2],quarry:[14,-4.5],hunter:[14.2,7.5],store:[-14.2,7.5]};
   for(const c of s.field.cargo)if(loose[c.id])c.at=loose[c.id];
   // No trunk stands in the outer line.
   for(const [id,x,z] of [['area-0-2',-6.4,-15.6],['area-0-5',-15.2,-7.4]]){
