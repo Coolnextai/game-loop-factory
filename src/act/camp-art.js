@@ -13,9 +13,9 @@ import { createThing, geometryOf } from './made.js';
 export function watchTower(parts, shared = null, fort = null) {
   const result=createThing(parts.filter(p=>p.role==='flame'));
   // What is lifted (a gate's leaf) moves as one piece too.
-  for(const role of [undefined,'aim','lift']) {
+  for(const role of [undefined,'aim','lift','throw']) {
     const aim=role==='aim';
-    const group=parts.filter(p=>p.role!=='flame' && (role ? p.role===role : p.role!=='aim' && p.role!=='lift'));
+    const group=parts.filter(p=>p.role!=='flame' && (role ? p.role===role : p.role!=='aim' && p.role!=='lift' && p.role!=='throw'));
     if(!group.length) continue;
     const c=craft(), {part,finish}=c;
     if(fort && !role)revetment(c,fort);
@@ -31,6 +31,7 @@ export function watchTower(parts, shared = null, fort = null) {
     result.root.add(piece);
     if(aim)result.aims.push(piece);
     if(role==='lift')(result.lifts ??= []).push(piece);
+    if(role==='throw')(result.arms ??= []).push(piece);
   }
   return result;
 }

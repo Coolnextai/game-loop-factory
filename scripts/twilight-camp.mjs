@@ -76,6 +76,23 @@ export function camp(s) {
     {id:'gate',name:'营门',about:'自己人走近就开，敌人得啃开。可以直接装在墙上',cost:12,hp:75,solid:3.1,...edge,gate:true,blocks:1.2,way:'chew',parts:gate(false),
       upgrades:[{name:'铁门',cost:18,hp:170,about:'耐久 170',parts:gate(true)}]});
 
+  // Two things to command by night: a stone-thrower of our own, and a drum to send everyone out together.
+  const at=(role,p)=>({...p,role});
+  const sling=[block(0,.2,0,1.7,.24,.24,bark),...[-1,1].flatMap(x=>[at('aim',block(x*.62,.3,0,.24,.3,2.5,wood)),at('aim',part('box',[x*.62,1.12,-.42],[.17,1.9,.19],pale,[24,0,0])),
+      at('aim',part('box',[x*.62,1.12,.42],[.17,1.9,.19],pale,[-24,0,0])),at('aim',block(x*.62,1.98,0,.3,.24,.34,iron)),at('aim',log(x*.78,.36,-.86,.62,.14,iron))]),
+    at('aim',block(0,.42,-1,1.3,.2,.24,bark)),at('aim',block(0,.42,1,1.3,.2,.24,bark)),at('aim',block(0,1.98,0,1.5,.13,.13,brass)),
+    at('throw',part('box',[0,1.5,-.95],[.17,.2,2.5],wood,[-23,0,0])),at('throw',block(0,1.02,-2.06,.62,.16,.6,iron)),at('throw',part('ball',[0,1.24,-2.06],[.46],'#8d8a86')),
+    at('throw',block(0,2.1,.5,.92,.78,.62,slate)),at('throw',block(0,2.52,.5,1,.12,.7,brass))];
+  const up=(o)=>({...o});
+  line.builds.push(
+    {id:'catapult',name:'投石机',about:'越过墙砸 34 米内的一片，9 米内够不着。先砸敌人的投石机，走得慢的躲不开',cost:42,hp:30,solid:1.3,foot:1.2,blocks:1.1,way:'around',arm:[2,0],
+      shoots:{lob:true,r:34,min:9,every:7,dmg:8,splash:2.6,flight:1.9,pierce:true},parts:sling,
+      upgrades:[up({name:'重型投石机',cost:34,hp:46,about:'砸得更重更快，溅得更开',shoots:{lob:true,r:36,min:9,every:5.8,dmg:12,splash:3.1,flight:1.9,pierce:true}})]},
+    {id:'drum',name:'战鼓',about:'夜里走近擂响：弩塔 9 秒内快六成，巡逻的伙伴一起出击最要紧的敌人。歇 32 秒能再擂',cost:20,hp:24,solid:1.5,foot:.8,blocks:.8,way:'around',drum:true,
+      parts:[...[-1,1].flatMap(x=>[part('box',[x*.52,.62,0],[.16,1.3,.18],bark,[0,0,x*12]),block(x*.5,.07,0,.3,.14,.9,wood)]),block(0,.55,0,1.1,.13,.14,wood),
+        part('cyl',[0,1.24,0],[1.26,.86],'#b34a3c',[90,0,0]),part('cyl',[0,1.24,.45],[1.16,.07],'#fff1be',[90,0,0]),part('cyl',[0,1.24,-.45],[1.16,.07],'#fff1be',[90,0,0]),
+        part('cyl',[0,1.24,.4],[1.34,.09],brass,[90,0,0]),part('cyl',[0,1.24,-.4],[1.34,.09],brass,[90,0,0]),part('box',[.5,.5,.42],[.07,.62,.07],pale,[0,0,24]),part('box',[.62,.5,.42],[.07,.62,.07],pale,[0,0,-16])]});
+
   const bench=id=>plan.builds.find(b=>b.id===id);
   // It ripens on its own. No coin turns straight into berries or ore any more.
   Object.assign(bench('garden'),{about:'自己长星莓，长得慢，存满就停。派草灵来照看会快些。',recipes:[],

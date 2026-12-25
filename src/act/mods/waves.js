@@ -65,7 +65,15 @@ export function createWaves({ level, hero, combat, world }) {
   const spare = (f) => f.wake?.endsWith('-spare');
   const more = new Set(); // the waves whose spare foes come
   // Those beaten by day where they waited (mods/wilds.js) do not march.
-  const inWave = (n) => { const cut = wilds?.cut; return level.foes.filter((f) => f.wave === n && !cut?.has(f.id) && (!spare(f) || more.has(n))).map((f) => f.id); };
+  // After a lost night the army comes back short of men, its engines first (watch.mercy: { cut, most }).
+  const weary = new Set(), mercy = w.watch?.mercy, falls = world?.state.stats.falls || 0;
+  if (mercy && falls) for (const n of ns) {
+    const kin = level.foes.filter((f) => f.wave === n && !f.boss && !spare(f));
+    const heavy = (f) => { const x = combat.foes.find((g) => g.id === f.id); return x?.def.rank === 'mortar' ? 2 : x?.def.rank === 'battery' ? 1 : 0; };
+    const take = Math.max(0, Math.min(Math.round(kin.length * Math.min(mercy.most, mercy.cut * falls)), kin.length - 2));
+    for (const f of [...kin].reverse().sort((a, b) => heavy(b) - heavy(a)).slice(0, take)) weary.add(f.id);
+  }
+  const inWave = (n) => { const cut = wilds?.cut; return level.foes.filter((f) => f.wave === n && !cut?.has(f.id) && !weary.has(f.id) && (!spare(f) || more.has(n))).map((f) => f.id); };
   const down = (n) => inWave(n).every((id) => combat.isDown(id));
   const where = [w.at[0], 0, w.at[1]];
   // a wave's boss: a foe put there as one (a table's boss), or one of a boss kind (combat.js: boss)
@@ -107,7 +115,7 @@ export function createWaves({ level, hero, combat, world }) {
   // the lull before the next wave: longer when the hero is hurt
   const lull = () => (w.gap ?? WAVES.gap) * (hp() < (w.hurt ?? WAVES.hurt) ? (w.lull ?? WAVES.lull) : 1);
   const start = (k) => {
-    for (const id of wilds?.cut || []) { const f = combat.foes.find((x) => x.id === id); if (f?.dormant) f.wake = 'beaten'; }
+    for (const id of [...(wilds?.cut || []), ...weary]) { const f = combat.foes.find((x) => x.id === id); if (f?.dormant) f.wake = 'beaten'; }
     i = k; next = ''; combat.wake(`wave-${ns[k]}`); if (more.has(ns[k])) combat.wake(`wave-${ns[k]}-spare`);
     for (const id of inWave(ns[k])) { const f = combat.foes.find((x) => x.id === id); if (f) { f.aware = true; f.watch = false; } }
     events.push(k === 0 ? { type: 'waves-start', of, text: `守住${name}：敌人分 ${of} 波来了` } : { type: 'wave', n: k + 1, of, text: `第 ${k + 1} 波（共 ${of} 波）` });
@@ -135,6 +143,8 @@ export function createWaves({ level, hero, combat, world }) {
     hasten(n){hurry=n;},
     /** How many seconds of the camp's time a second is, this step: for what goes by the clock. */
     get pace(){return pace;},
+    /** Who stays away tonight, having lost men last time. */
+    get weary(){return weary.size;},
     /** Nobody is coming just now: by day, on a night of truce, and once the last of them is beaten. */
     get quiet(){return !done && (clock ? !clock.raid || wiped : i<0);},
     get spectating(){return !!clock?.spectating;},

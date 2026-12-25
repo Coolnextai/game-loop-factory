@@ -173,6 +173,33 @@ function cart(c) {
     c.gem(ruby,s*.543,.917,.99,.183,.261,.142);
   }
 }
+// A stone-thrower: the bed of the cart, two trestles, and a man at the winch behind.
+function frame(c) {
+  c.box(iron,0,.486,0,1.85,.193,.244);
+  for(const s of sides){
+    c.box(oak,s*.5,.7,0,.22,.27,2.5);
+    c.box(gold,s*.5,.72,1.13,.27,.33,.14);
+    c.box(gold,s*.5,.72,-1.13,.27,.33,.14);
+    c.box(oak,s*.5,1.32,-.32,.17,1.42,.19,0);
+    c.box(leather,s*.5,1.32,.36,.17,1.42,.19,0);
+    c.box(wine,s*.5,1.02,.02,.1,.42,.62);
+    c.box(iron,s*.5,1.94,.03,.3,.27,.88);
+    c.gem(bright,s*.68,1.94,.05,.12,.22,.22);
+  }
+  for(const z of [-1.02,-.2,.92])c.box(leather,0,.72,z,1.2,.16,.2);
+  c.drum(steel,0,.96,-.86,.2,1.24,.2,pi/2);
+  for(let i=-2;i<=2;i++)c.drum(cream,i*.09,.96,-.86,.25,.05,.25,pi/2);
+}
+function beam(c) {
+  c.drum(gold,0,0,0,.2,1.12,.2,pi/2);
+  c.box(oak,0,0,-.9,.19,.22,2.5);
+  for(const z of [-.4,-1,-1.6])c.box(gold,0,0,z,.23,.26,.09);
+  c.box(iron,0,.06,-2.06,.62,.13,.6);
+  for(const s of sides)c.box(iron,s*.29,.16,-2.06,.07,.2,.6);
+  c.box(wine,0,-.06,.7,.86,.74,.58);
+  c.box(gold,0,.33,.7,.94,.1,.66);
+  c.gem(red,0,-.06,1.01,.3,.42,.09);
+}
 function wheel(c) {
   c.ring(iron,0,0,0,.446,.078);
   c.ring(gold,0,0,.047,.421,.031);
@@ -248,11 +275,11 @@ function uniform(actor) {
   const {body,m}=actor,id=body.uniform;
   const mat=new T.MeshLambertMaterial({vertexColors:true});
   m.rig.mats.push(mat);
-  const leader=id==='king'||id==='standard',mounted=id==='lancer',engine=id==='engine';
-  const shield=id==='pavise',axe=id==='sapper',gun=engine || id==='shooter';
+  const leader=id==='king'||id==='standard',mounted=id==='lancer',engine=id==='engine' || id==='mortar';
+  const shield=id==='pavise',axe=id==='sapper',hurl=id==='mortar',gun=id==='engine' || id==='shooter';
   const root=m.rig.lift,rise=mounted?.708:0;
   const steed=mounted && mount(root,'charger',mat,horse);
-  const rig=mount(root,id+'/coat',mat,c=>engine?cart(c):cuirass(c,id,rise));
+  const rig=mount(root,id+'/coat',mat,c=>hurl?frame(c):engine?cart(c):cuirass(c,id,rise));
   const limbs=[];
   for(const sign of sides) {
     if(engine) {
@@ -275,8 +302,10 @@ function uniform(actor) {
       c.gem(cream,0,.608,.041,.071,.936,.053);
     }else if(shield)pavise(c);
     else if(mounted || axe)pole(c,axe);
+    else if(hurl)beam(c);
     else bow(c,engine);
   });
+  const boulder=hurl && mount(tool,'boulder',mat,c=>c.gem('#8d8a86',0,.3,-2.06,.62,.56,.6));
   const bolt=gun && mount(tool,'quarrel',mat,c=>{
     c.box(black,0,.186,.163,.09,.104,1.948);
     c.gem(bright,0,.186,1.242,.25,.205,.517);
@@ -295,7 +324,7 @@ function uniform(actor) {
     // contact even at low frame rates or immediately after a handover.
     stroke=pose?.stroke || track(stroke,0,19);
     const pull=Math.max(0,-stroke),push=Math.max(0,stroke);
-    const hit=pose?.kick || 0,load=pose?.load || 0;
+    const hit=hurl?0:pose?.kick || 0,load=hurl?0:pose?.load || 0,wound=pose?.load || 0;
     screen=track(screen,pose?.screen?1:0,11);
     const signal=pose?.signal || 0;
     brace=track(brace,Number(!!pose?.shield),14);
@@ -338,6 +367,12 @@ function uniform(actor) {
       tool.position.set(.254-.136*push+.227*pull,1.136+.418*pull,.443+.233*push-.229*pull);
       tool.rotation.set(.381-1.05*pull+1.21*push,-pi/2,.167*stroke);
       left(tool,0,-.185);right(tool,0,.113);
+    }else if(hurl){
+      // Cocked, the long arm lies back; let go, the box of stones falls and the arm flies over.
+      const swing=(pose?.stroke || 0)>0?pose.stroke:0;
+      tool.position.set(0,1.92,.05);
+      tool.rotation.x=.42-1.9*swing-.1*Math.sin(t*22)*(reduced?0:Math.max(0,wound-.8));
+      boulder.visible=swing<.35 && wound>.25;
     }else{
       const up=Math.min(1,load*2.7);
       tool.rotation.x=(engine?-.065:.19)-up*(engine?.143:.359)-hit*.123;

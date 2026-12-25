@@ -142,25 +142,30 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
   .bench-list .g { width: 100%; }
   .bench-ctl button { padding: 7px 8px; }
 }
-.crosshair { position: fixed; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid rgba(60, 64, 70, 0.85); border-radius: 50%; pointer-events: none; }
-.crosshair::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(60, 64, 70, 0.9); }
+.numbers { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.numbers b { position: absolute; left: 0; top: 0; font: 900 20px/1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; letter-spacing: -.02em; white-space: nowrap; color: #fff6dc; will-change: transform, opacity;
+  text-shadow: 1.5px 0 #221627, -1.5px 0 #221627, 0 1.5px #221627, 0 -1.5px #221627, 1px 1px #221627, -1px -1px #221627, 1px -1px #221627, -1px 1px #221627, 0 3px 3px #0007; }
+.numbers .foe.big { color: #ffcf3f; } .numbers .hero { color: #ff6b5e; } .numbers .ally { color: #ff9f8a; } .numbers .fort { color: #ffa64d; font-size: 17px; }
+.numbers .heal { color: #7df09a; }
+body:has(dialog[open]) .numbers, body:has(.panel:not([hidden])) .numbers, body:has(.collection:not([hidden])) .numbers { visibility: hidden; }
+.crosshair { position: fixed; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; box-sizing: border-box; border: 1px solid rgba(255, 248, 226, 0.92); box-shadow: 0 0 0 1px #1b142099; border-radius: 50%; pointer-events: none; }
+.crosshair::after { content: ''; position: absolute; left: 50%; top: 50%; width: 2px; height: 2px; margin: -1px 0 0 -1px; border-radius: 50%; background: #fff8e2; }
 .crosshair.ok { border-color: #3d9a41; }
 .crosshair.ok::after { background: #3d9a41; }
 /* The bow's: four ticks that close on the point as it is drawn. The colour is what the arrow is dipped in, red on a
    body, gold at the full, a bar when the camp's own wall stands in the way. Dark edges, so it reads on snow and at night. */
 .crosshair i, .crosshair u { display: none; position: absolute; left: 50%; top: 50%; }
 .crosshair.bow { border-color: transparent !important; background: none; box-shadow: none !important; }
-.crosshair.bow i { display: block; width: 3px; height: 9px; margin: -4.5px 0 0 -1.5px; background: var(--tone); box-shadow: 0 0 0 1px #1b1420c9; transform: rotate(var(--turn)) translateY(calc(-1 * var(--gap) - 4.5px)); }
+.crosshair.bow i { display: block; width: 2px; height: 5px; margin: -2.5px 0 0 -1px; background: var(--tone); box-shadow: 0 0 0 1px #1b1420c9; transform: rotate(var(--turn)) translateY(calc(-1 * var(--gap) - 2.5px)); }
 .crosshair i:nth-of-type(1) { --turn: 0deg; } .crosshair i:nth-of-type(2) { --turn: 90deg; } .crosshair i:nth-of-type(3) { --turn: 180deg; } .crosshair i:nth-of-type(4) { --turn: 270deg; }
-.crosshair.bow::after { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: var(--tone); box-shadow: 0 0 0 1px #1b1420c9; }
+.crosshair.bow::after { width: 2px; height: 2px; margin: -1px 0 0 -1px; background: var(--tone); box-shadow: 0 0 0 1px #1b1420c9; }
 .crosshair.bow.full { --tone: #ffc53d !important; }
-.crosshair.bow.full i { height: 11px; }
 .crosshair.bow.on { --tone: #ff6a55 !important; }
-.crosshair.bow.on.full i { width: 4px; margin-left: -2px; }
+.crosshair.bow.on.full i { height: 6px; }
 .crosshair.bow.blocked i { opacity: .38; }
-.crosshair.bow.blocked::after { width: 16px; height: 3px; margin: -1.5px 0 0 -8px; background: #d8d3dc; }
+.crosshair.bow.blocked::after { width: 10px; height: 2px; margin: -1px 0 0 -5px; background: #d8d3dc; }
 .crosshair.struck u { display: block; width: 0; height: 0; animation: struck .34s ease-out both; }
-.crosshair u::before, .crosshair u::after { content: ''; position: absolute; width: 26px; height: 3px; left: -13px; top: -1.5px; transform: rotate(45deg); background: linear-gradient(90deg, #fff 30%, transparent 30% 70%, #fff 70%); filter: drop-shadow(0 0 1px #1b1420); }
+.crosshair u::before, .crosshair u::after { content: ''; position: absolute; width: 16px; height: 2px; left: -8px; top: -1px; transform: rotate(45deg); background: linear-gradient(90deg, #fff 30%, transparent 30% 70%, #fff 70%); filter: drop-shadow(0 0 1px #1b1420); }
 .crosshair u::after { transform: rotate(-45deg); }
 @keyframes struck { 0% { transform: scale(.6); opacity: 1; } 60% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
 .crosshair.missed { border-color: #ffce78; box-shadow: 0 0 0 1px #482c1e, inset 0 0 0 1px #482c1e; }

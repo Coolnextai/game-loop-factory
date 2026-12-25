@@ -63,6 +63,7 @@ import { createPerformance } from './performance.js';
 import { artBar } from './artbar.js';
 import { BUTTONS, actionFor, available, holds, createPress, management } from './actions.js';
 import { createPlays, nextWords } from './plays.js';
+import { createTally, createNumberLayer } from './numbers.js';
 import { battleSpec } from './battle.js';
 import { createBattleUI } from './battle-ui.js';
 import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
@@ -237,7 +238,7 @@ const cabins = new Set(spec.presentation?.trails?.cabins || []);
 const framing=spec.line?.squad?.camera;
 const followCamera=()=>createFollowCamera(phys,{exclude:ch.collider,first:firstPerson,tune:framing});
 function troopFrame(f){
-  const heavy=f.squadRole==='battery';
+  const heavy=f.squadRole==='battery' || f.squadRole==='mortar';
   return {dist:heavy?framing?.gunDist ?? 6.6:framing?.troopDist ?? 6.6,
     focusHeight:f.ch.T.height*.79+(heavy?framing?.gunLift || 0:framing?.height ? .34:0)};
 }
@@ -360,7 +361,7 @@ function openNextRun(e) {
   lines.push(...mods.flatMap((m) => m.summary?.() || []));
   if (g.line?.keepSupplies) {
     const supplies = m.bag.map(x => world.bag.def(x.item).name + ' ×' + x.n);
-    const forts = world.kept().forts?.length;
+    const forts = world.kept().forts?.filter((r) => !r.ruin).length;
     if (supplies.length) lines.push('背包带回　' + supplies.join('、'));
     if (forts && !map) lines.push('留守设施　' + forts + ' 处 · 天亮后修复');
   }
@@ -789,6 +790,21 @@ const practice=spec.practice && !staged && !handed ? practiceGuide({
 }) : null;
 const presses = { bag: createPress(), power: createPress(), use: createPress() };
 let peopleMod = mods.find((m) => m.id === 'people');
+// The numbers over whatever is hurt or healed (numbers.js): everyone in the fight, and all that stands in the camp.
+const tally = createTally(); let numberLayer = null;
+function jumpNumbers(dt, events, more) {
+  const things = [], marks = new Set();
+  for (const e of events) if (e.type === 'takedown' || e.type === 'counter' || e.type === 'hit' && e.heavy) marks.add(e.to);
+  for (const f of cb.fighters) if (!f.dormant && !f.gone && !(f.obscured && f.side === 'foe')) things.push({ id: f.id, hp: f.hp, hpMax: f.hpMax, side: f.side, at: [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height + .25, f.ch.feet[2]] });
+  if (line) {
+    const top = (t, h) => [t.at[0], t.at[1] + h, t.at[2]];
+    for (const t of line.standing()) things.push({ id: t.id || 'guard', hp: t.hp, hpMax: t.hpMax, side: 'fort', at: top(t, Math.min(2.6, (t.def || t).solid || 1) + .5) });
+  }
+  numberLayer ??= createNumberLayer({ project: view.project });
+  for (const p of tally.look(things, dt, marks)) numberLayer.pop(p);
+  for (const e of more) if (e.type === 'broken') { const p = tally.gone(e.id); if (p) numberLayer.pop(p); }
+  numberLayer.step(dt);
+}
 let struckAt = 0; let shownFocus = null; let pickTap = null; // use the option the player saw, even between physics steps
 // what something in the game uses up (a lock's pick, a wall's powder): the bag's 工具 page, against 货物 (SR.4)
 const usedItems = usedOf([spec, campGame?.camp, ...Object.values(campGame?.dungeons || {})].filter(Boolean).map((sp) => ({ spec: sp })));
@@ -1219,7 +1235,7 @@ function frame(now) {
         const lost=line.lost,peaceful=waves.clock.peaceful;
         turning=advancing=true;
         const m=campMorning(world.meta(),spec,{lost,peaceful,forts:line.fortRows(),garrison:line.garrison()});
-        const message=lost?'营火已毁 · 明晚休战 · 用琥珀晶重建':
+        const message=lost?'营火已毁 · 明晚休战 · 工事成了废墟，营火旁可一键复原'+(level.waves.watch.mercy?' · 敌军也折了人，再来会少些':''):
           peaceful?'新的一天 · 休战结束':'守到天明 · 战利品已入包';
         const story=!lost && !peaceful && level.waves.watch.chapters?.[level.cycle]?.end;
         hud.dismiss();hud.notify(message,'phase');
@@ -1275,6 +1291,7 @@ function frame(now) {
     edge = { ...NO_EDGE };
     acc -= DT;
   }
+  jumpNumbers(dt, events, mechEvents);
   for (const e of events) {
     if (e.type === 'arrowHit' && e.by === cb.hero.id) struckAt++; // the crosshair's cross (hud.js)
     if (e.type === 'hit') audio.sfx('hit', { big: e.dmg >= 4 });
@@ -1300,6 +1317,8 @@ function frame(now) {
     else if (e.type === 'power') audio.sfx(e.id === 'slow' ? 'slow' : 'thunder', { near: true });
   }
   for (const e of events) if (e.type === 'bolt') audio.sfx('thunder', { near: true });
+    else if (e.type === 'lob' || e.type === 'lobLand' || e.type === 'quake') audio.sfx(e.type === 'lob' ? 'fling' : 'crash', { near: Math.hypot(e.at[0] - ch.feet[0], e.at[2] - ch.feet[2]) < 16 });
+  for (const e of mechEvents) if (e.type === 'drum') audio.sfx('drum');
   {
     // footsteps by the hero's speed, soft crouching; a splash going into the water; the piece the world calls for
     const r = ch.readout(); const swim = ch.mode === 'swim';
@@ -1426,8 +1445,8 @@ function frame(now) {
   const ex = auto && staged.kind === 'look' ? staged.exhibits[lookAt] : null;
   if (ex) { orbit.yaw += turnBy[0]; orbit.pitch = Math.max(-0.1, Math.min(1.2, orbit.pitch + turnBy[1])); orbit.dist = Math.max(3, Math.min(40, orbit.dist * (1 + (inp.zoom || 0) * 0.1))); }
   if (fromAbove && !waiting()) topView.step(dt, { pan: inp.stick, turn:inp.look, drag: inp.pointer ? [inp.pointer.drag[0] / innerHeight, inp.pointer.drag[1] / innerHeight] : null, zoom: inp.zoom });
-  const swordAim = !delegated && cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim &&
-    ['swing', 'charge'].includes(cb.hero.act?.kind);
+  // Only the camera reads this: a blade in the hand puts no crosshair up.
+  const blading = !delegated && cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim && ['swing', 'charge'].includes(cb.hero.act?.kind);
   const subject=battle?.focus;
   const soldier=subject && subject!==cb.hero ? subject : null;
   const room = roomAt(level.rooms, soldier?.ch.feet || ch.feet);
@@ -1451,7 +1470,7 @@ function frame(now) {
       turnBy[0]=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-5*dt));
     }
   }
-  const c = commandField ? commandField.camera.where() : fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: follow, focusHeight:height, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, closeLock: !!lk && cameraMelee && !cb.hero.wpn.aim, aim: aiming, fighting: swordAim || !!subject });
+  const c = commandField ? commandField.camera.where() : fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: follow, focusHeight:height, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, closeLock: !!lk && cameraMelee && !cb.hero.wpn.aim, aim: aiming, fighting: blading || !!subject });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
@@ -1547,7 +1566,7 @@ function frame(now) {
     const held = arms.find((a) => a.worn);
     input.showWeaponIcon(held ? itemIcon(world.items.get(held.item)) : '', held?.name || '武器');
   }
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow, draw: fr.draw, on: !!fr.aimOn, wall: fr.aimWall, tone: field?.load?.color, struck: struckAt } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow, draw: fr.draw, on: !!fr.aimOn, wall: fr.aimWall, tone: field?.load?.color, struck: struckAt } : firstPerson && !cb.hero.act ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.

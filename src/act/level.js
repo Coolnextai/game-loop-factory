@@ -242,7 +242,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
           if(!Array.isArray(ranks))throw new Error(lane+'：编队需要兵种列表');
           for(const id of ranks) {
             const rank=kindOf(id)?.rank;
-            if(!rank || (rank==='battery' && !out.line.squad.battery) || (rank==='rider' && !out.line.squad.charge))
+            if(!rank || (rank==='battery' && !out.line.squad.battery) || (rank==='mortar' && !out.line.squad.mortar) || (rank==='rider' && !out.line.squad.charge))
               throw new Error(lane+'：编队兵种或战术缺失 '+id);
           }
         }

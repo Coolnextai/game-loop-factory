@@ -674,6 +674,13 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
               a.position.set(c*p.x+d*z,p.y,c*z-d*p.x);
             }
           }
+          // A throwing arm turns about its axle, and the whole of it turns to face what it throws at.
+          if(u.thing.arms && s.arm)for(const a of u.thing.arms){
+            const yaw=(s.aim || 0)-(s.yaw || 0),up=-1.75*(s.swing || 0),[y,z]=s.arm;
+            a.rotation.set(up,yaw,0,'YXZ');
+            const py=y-(y*Math.cos(up)-z*Math.sin(up)),pz=z-(y*Math.sin(up)+z*Math.cos(up));
+            a.position.set(Math.sin(yaw)*pz,py,Math.cos(yaw)*pz);
+          }
           if(u.thing.lifts)for(const leaf of u.thing.lifts)leaf.position.y=1.78*(s.open || 0)*(2-(s.open || 0));
           u.winch?.(s.load,styled());
           if(u.fort && debris){

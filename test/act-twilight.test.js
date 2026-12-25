@@ -1101,6 +1101,7 @@ test('守住后不离场也能发现、打晕、收服和下令。留场不重�
     use(sc);
     assert.equal(p.readout().roster.length,0);
     let hits=0;
+    sc.cb.hero.hp=sc.cb.hero.hpMax; // the night before may have cost some: this is about the catch
     for(let i=0;i<70 && !f.dazed;i++){
       const frames=run(sc,.125,t=>{
         const dx=f.ch.feet[0]-sc.ch.feet[0],dz=f.ch.feet[2]-sc.ch.feet[2];

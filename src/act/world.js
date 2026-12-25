@@ -341,6 +341,9 @@ export function campMorning(meta,spec,{lost,peaceful,forts,garrison=[]}) {
     m.stats.best=prior.best || 0;
   }
   if(lost)m.stats.truce=1;
+  // Nights lost in a row: those who came paid for it too, and fewer come next time (mods/waves.js, watch.mercy).
+  if(lost)m.stats.falls=(prior.falls || 0)+1;
+  else if(!peaceful)delete m.stats.falls;
   if(lost || prior.ruined)m.stats.ruined=1;
   const prev=meta.world?.[spec.name];
   const saved=m.world[spec.name]??={};

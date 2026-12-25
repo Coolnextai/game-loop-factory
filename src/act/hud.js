@@ -558,7 +558,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       // the bow's pull: the ring closes on the point as it is drawn
       const pull = !missed && aim?.draw != null; cross.classList.toggle('bow', pull); cross.classList.toggle('full', pull && aim.draw >= 1);
       cross.classList.toggle('on', pull && !!aim.on); cross.classList.toggle('blocked', pull && !!aim.wall && !aim.on);
-      if (pull) { cross.style.setProperty('--gap', (17 - 11 * aim.draw).toFixed(1) + 'px'); cross.style.setProperty('--tone', aim.tone || '#fff6da'); }
+      if (pull) { cross.style.setProperty('--gap', (8 - 5.5 * aim.draw).toFixed(1) + 'px'); cross.style.setProperty('--tone', aim.tone || '#fff6da'); }
       if (aim?.struck && aim.struck !== struck) { cross.classList.remove('struck'); void cross.offsetWidth; cross.classList.add('struck'); }
       struck = aim?.struck;
       if (stats.hidden) return;

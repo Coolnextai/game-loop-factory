@@ -1,12 +1,12 @@
 // Authored troop roster, roads, terraces and gun stations for the valley.
 // No controller, hit test, targeting or terrain logic lives in this file.
 export function host(s) {
-  const flag='standard', shield='pavise', horse='lancer', gun='engine', bow='shooter', axe='sapper';
+  const flag='standard', shield='pavise', horse='lancer', gun='engine', bow='shooter', axe='sapper', lob='mortar';
   const columns={
-    road1:[[flag,shield,horse,axe,bow],[shield,flag,bow],[shield,gun,flag,axe]],
+    road1:[[flag,shield,horse,axe,bow],[shield,flag,bow],[shield,lob,flag,axe]],
     road2:[[horse,flag,gun,axe],[flag,shield,gun,horse,axe,bow],[horse,flag,axe,gun]],
-    road3:[[shield,flag,gun,axe,horse],[shield,flag,gun],[gun,shield,flag,axe]],
-    road4:[[horse,flag,axe,horse],[horse,flag,gun,horse,axe],[horse,flag,bow,shield]]
+    road3:[[shield,flag,gun,axe,horse],[shield,flag,lob],[shield,flag,gun,lob,axe]],
+    road4:[[horse,flag,axe,horse],[horse,flag,lob,shield,axe,horse,bow,gun],[horse,flag,bow,shield]]
   };
   const army=s.line.squad;
   Object.assign(army,{columns,
@@ -16,11 +16,13 @@ export function host(s) {
     challenges:[
       {name:'强袭',hint:'骑兵冲塔，斧手拆墙',factor:1.55,
         columns:[[shield,horse,gun,horse,flag,axe],[horse,flag,axe,gun,horse,shield]]},
-      {name:'围城',hint:'盾卫推进，弩车集中拆塔',factor:1.9,
-        columns:[[shield,gun,flag,axe,gun,horse],[shield,flag,gun,horse,axe,gun]]}
+      {name:'围城',hint:'盾卫守着投石机，先出营端掉它',factor:1.9,
+        columns:[[shield,gun,flag,lob,gun,horse],[shield,flag,gun,horse,axe,gun]]}
     ],
     rally:{every:8,secs:4,radius:12,speed:1.36},
-    charge:{every:6.8,windup:.76,range:16,speed:13,damage:4,impact:7},
+    charge:{every:6.8,windup:.76,range:16,speed:13,damage:4,impact:7,wheel:9},
+    // Stands beyond the towers and breaks the fire from there. Left alone it needs about a minute.
+    mortar:{range:31,near:7,setup:2.4,every:6.2,draw:3.4,flight:2.1,r:2.6,hit:4,works:9,hearth:5,scatter:1.1,post:3.6,sally:9.5},
     battery:{concentrate:9,range:32,draw:1.65,interval:4.35,damage:7,hit:4,speed:30}
   });
   const iron='#3a3b50', red='#ba3035', gold='#ffb752';
@@ -33,11 +35,12 @@ export function host(s) {
     [gun,'battery','破城弩车',21,2.85,2,7,10,1.64,.76],
     [bow,'archer','游弩手',14,4.17,2,3,6,1.77,.36],
     [axe,'breach','破门斧手',18,4.28,4,4,6,1.87,.4],
+    [lob,'mortar','抛石车',26,2.75,2,9,14,2.2,.84],
     ['king','captain','铁棘王',88,2.6,6,12,40,2.06,.49]
   ]){
     const parts=[box([0,h*.42,0],[r*1.55,h*.75,r*1.43],iron),
       box([0,h*.83,0],[.48,.51,.5],red),box([0,h*.86,.25],[.34,.07,.03],gold)];
-    for(const side of [-1,1])parts.push({...box([side*r*.55,.29,0],[r*.55,.58,id===gun?1:.25],iron),role:'leg'});
+    for(const side of [-1,1])parts.push({...box([side*r*.55,.29,0],[r*.55,.58,id===gun || id===lob?1:.25],iron),role:'leg'});
     const hand=(at,size,color,off=[0,0,0])=>({...box(at,size,color),off,role:'weapon'});
     if(id===shield)parts.push(hand([0,.89,.46],[1.2,1.6,.16],iron),hand([0,.89,.46],[.18,1.54,.08],gold,[0,.03,.1]));
     if(id===flag || id==='king')parts.push(box([-.42,1.65,0],[.07,2.86,.07],gold),box([-.75,2.59,0],[.66,.91,.06],red),
@@ -45,16 +48,20 @@ export function host(s) {
     if(id===horse)parts.push(box([0,1,.14],[.89,.78,2.16],red),hand([.4,1.65,.69],[.1,3.7,.1],gold,[0,.44,0]));
     if(id===gun || id===bow)parts.push(hand([0,1.18,.28],[id===gun?2.35:1.02,.14,.22],gold),
       hand([0,1.18,.28],[.21,.13,id===gun?2.3:.86],iron,[0,.12,.13]));
+    if(id===lob)parts.push(box([-.42,1.2,-.1],[.14,1.5,.16],gold),box([.42,1.2,-.1],[.14,1.5,.16],gold),
+      hand([0,1.86,-.1],[.17,.19,2.9],iron,[0,0,-.72]),hand([0,1.86,-.1],[.74,.62,.5],red,[0,-.1,.78]));
     if(id===axe)parts.push(hand([.39,1.1,.29],[.12,1.35,.12],gold),
       hand([.39,1.1,.29],[.44,.36,.16],iron,[0,.56,0]));
     const body='army-'+id;
     s.bodies[body]={name,frame:'made',move:'scuttle',collider:{radius:r,height:h,crouch:h},parts,uniform:id};
     if(id==='king'){
-      Object.assign(s.foeKinds.monarch,{body,base:'brute',rank,scale:1.34,notice:4});
+      Object.assign(s.foeKinds.monarch,{body,bolt:{name:'震地',around:true,every:[7,10],within:5.4,r:5.2,delay:1.3,dmg:5,works:9,knock:9,poise:7},base:'brute',rank,scale:1.34,notice:4});
       continue;
     }
     s.foeKinds[id]={name,rank,base:'skirmisher',body,hp,speed,gnaw,poise,worth,scale:1,notice:5,
-      retreat:0,steadfast:id===gun,armor:id===shield,shield:id===shield,brace:id===shield?26:0,plate:id===gun?2:0,element:id===horse?'风':id===shield?'岩':'火',
+      retreat:0,steadfast:id===gun || id===lob,armor:id===shield,shield:id===shield,brace:id===shield?26:0,plate:id===gun?2:0,
+      // The standard-bearer throws a pot of fire at whoever stands still near him.
+      ...(id===flag?{bolt:{name:'火油罐',thrown:'fire',every:[9,13],within:13,r:2,delay:1.35,dmg:3,knock:3,poise:3}}:{}),element:id===horse?'风':id===shield?'岩':'火',
       cooldown:[.8,1.25],attacks:[{dmg:id===horse || id===axe?3:2,knock:4,poise:2,windup:.49,
         active:.13,recover:.54,lunge:1.65,reach:id===horse?2.52:1.98,arc:108,
         swing:id===horse?'thrust':'down',anim:'Sword_Attack'}]};

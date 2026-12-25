@@ -84,7 +84,7 @@ export function createGuardPilot(cb,mods,guard,world) {
       const score=d+.52*risk-(f===foe?2:0)-(f===line.marked?40:0)-
         (d<3.4?18:0)-(f.squadRole==='archer'?2:0)-
         (risk<3.3 ? 26 : f.gnawT>0?8:0)-
-        (f.squadRole==='battery' && f.siegeDraw>0?6:0);
+        (f.squadRole==='battery' && f.siegeDraw>0?6:0)-(f.squadRole==='mortar'?9:0);
       if(score<best){target=f;best=score;}
     }
     for(const f of cb.foes) {
@@ -114,9 +114,9 @@ export function createGuardPilot(cb,mods,guard,world) {
     // When only distant siege crews remain, the usual patrol boundary
     // can leave the guard shuffling behind the same piece of cover.
     // Break off the sortie immediately if a closer threat appears.
-    const sortie=home && !ready && (foe.squadRole==='battery' || foe.squadRole==='archer') &&
+    const sortie=home && !ready && ['battery','archer','mortar'].includes(foe.squadRole) &&
       !line.threats.some(f=>f!==foe && !f.obscured && distance(anchor,f.ch.feet)<19);
-    const center=home?anchor:post,limit=sortie?31:home?19:10;
+    const center=home?anchor:post,limit=sortie?34:home?19:10;
     if(!ready) {
       const k=Math.min(1,limit/Math.max(.01,distance(center,at)));
       const goal=[center[0]+k*(at[0]-center[0]),at[1],center[2]+k*(at[2]-center[2])];

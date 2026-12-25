@@ -841,7 +841,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const recovering = siege && def.reactionLock > 0 && !blow.heavyBlow;
     const steady = def.def.steadfast && def.poise > 0;
     if (!recovering && !steady) def.freeze = stop;
-    emit('hit', { by: att.id, to: def.id, dmg, at: [...def.ch.feet] });
+    emit('hit', { by: att.id, to: def.id, dmg, at: [...def.ch.feet], ...(blow.heavyBlow ? { heavy: true } : {}) });
     const knock = knockOf(from, def, blow);
     const bodyMode = ['ground', 'air', 'slide'].includes(def.ch.mode);
     if (def.hp <= 0) {
@@ -1003,11 +1003,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (best) { cb.lock = best; emit('lockSwitch', { to: best.id }); }
   }
 
-  /** Somebody in front within the heavy blow's reach: a held attack is that blow, not a throw. */
+  /** Somebody within the heavy blow's reach, or a step off it in front: a held attack is that blow, not a throw.
+   *  In a melee nothing goes to the shoulder: no far sight comes up over a close fight. */
   function closeBy(W) {
     const near = (W.heavy?.reach ?? W.reach) + 0.5;
-    return foes.some((f) => alive(f) && !f.dormant && !f.obscured && flatDist(H, f) <= near && Math.abs(f.ch.feet[1] - H.ch.feet[1]) < 2
-      && (f === cb.lock || Math.abs(angleTo(H.ch.yaw, yawTo(H.ch.feet, f.ch.feet))) < 75 * DEG));
+    return foes.some((f) => alive(f) && !f.dormant && !f.obscured && !(f.dazed > 0) && flatDist(H, f) <= near + 1.2 && Math.abs(f.ch.feet[1] - H.ch.feet[1]) < 2
+      && (f === cb.lock || flatDist(H, f) <= 2.4 || (f.aware || flatDist(H, f) <= near) && Math.abs(angleTo(H.ch.yaw, yawTo(H.ch.feet, f.ch.feet))) < 100 * DEG));
   }
   /** A foe to throw the weapon at (SC.7): the locked one, or the nearest in front within the throw's range; only one out of the heavy blow's reach. */
   function throwTarget(W) {
@@ -1067,7 +1068,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   /** What must be aimed is up at the eye, or its shot is just leaving: the view over the shoulder, the crosshair on. */
   /** A weapon held up to be thrown. */
-  const raised = () => H.act?.kind === 'charge' && !!H.act.up;
+  const raised = () => H.act?.kind === 'charge' && !!H.act.up && H.holdT >= C.chargeMin + 0.14;
   const sighting = () => !!H.wpn.aim && (H.act?.kind === 'aim' || (H.act?.kind === 'swing' && !!H.act.aimAt));
 
   function heroThink(input, dt) {
@@ -1397,6 +1398,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function foeThink(f, dt) {
     const ch = f.ch; const def = f.def;
     if (f.asleep) return { move: [0, 0], drive: { vel: [0, 0] } };
+    if (f.casting?.t > 0 && !f.act && !(f.dazed > 0)) return { move: [0, 0], face: ch.yaw };
     // dazed (a creature worn down; any foe that stuns caught in a blast: react.js): it stands where it is for a while
     if (f.dazed > 0) {
       f.dazed -= dt; f.act = null;
@@ -1696,9 +1698,41 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   // a boss with a bolt (the black-sail captain's last phase): every few seconds a ring on the ground where the
   // hero stands, and after a moment lightning there: whoever is inside is struck (its own men too), a roll dodges it
+  /**
+   * A stone thrown high: nothing between stops it, and the ground under where it comes down shows it all the way
+   * (cb.marks), so whoever stands there can get out. Our own men are not hurt by our own; land(at) says what else it breaks.
+   */
+  cb.lob = ({ from, origin, at, secs, r, blow, land: down, look = 'stone' }) => {
+    const m = { at: [...at], r, t: secs, by: from, blow: { ...blow, delay: secs }, spare: true, ours: from.side !== 'foe', land: down,
+      stone: { origin: [...origin], top: Math.max(4, hyp(at[0] - origin[0], at[2] - origin[2]) * .34), look } };
+    cb.marks.push(m);
+    emit('lob', { by: from.id, at: m.at, from: m.stone.origin, r, ours: m.ours });
+    return m;
+  };
+  const canCast = (f) => alive(f) && !f.gone && !f.dormant && !f.asleep && !(f.dazed > 0) && !(f.freeze > 0) && !['stagger', 'parried', 'down', 'yanked'].includes(f.act?.kind);
+  // What the strong ones do beside their blows: the ground struck around them (around), or something thrown where a
+  // body stands (thrown). Shown on the ground first. The one who does it stands still for it, and a blow that makes it reel ends it.
+  function stepSkill(f, b, dt) {
+    if (f.casting) { if (f.casting.t <= 0 || !cb.marks.includes(f.casting)) f.casting = null; else return; }
+    if (!canCast(f) || f.pet || f.pilot) return;
+    f.boltT = (f.boltT ?? b.every[0] * (.35 + .3 * f.rand())) - dt;
+    if (f.boltT > 0 || f.act) return;
+    const p = f.ch.feet, reach = b.within ?? b.r;
+    const prey = [H, ...cb.allies].filter((t) => alive(t) && !t.gone && !t.dormant && !friendly(t, f) && Math.abs(t.ch.feet[1] - p[1]) < 3 && (f.aware || f.lane || t !== H) && hyp(t.ch.feet[0] - p[0], t.ch.feet[2] - p[2]) < reach && !t.obscured)
+      .sort((a, c) => flatDist(f, a) - flatDist(f, c))[0];
+    if (!prey && !(b.around && cb.worksNear?.(p, b.r))) return;
+    f.boltT = b.every[0] + f.rand() * (b.every[1] - b.every[0]);
+    const at = b.around ? [...p] : [...prey.ch.feet];
+    const m = b.thrown ? cb.lob({ from: f, origin: [p[0], p[1] + f.ch.T.height, p[2]], at, secs: b.delay, r: b.r, blow: b, look: b.thrown })
+      : { at, r: b.r, t: b.delay, by: f, blow: b, spare: true };
+    if (!b.thrown) { cb.marks.push(m); f.casting = m; f.raisedAt = time; f.castFor = b.delay; }
+    if (b.works) m.land = (where) => cb.onQuake?.(where, b.r, b.works, f);
+    emit('boltMark', { by: f.id, at, r: b.r, skill: b.name });
+  }
   function stepBolts(dt) {
     for (const f of foes) {
       const b = f.def.bolt;
+      if (b?.around || b?.thrown) { stepSkill(f, b, dt); continue; }
       if (!b || !alive(f) || f.dormant || !f.aware || !alive(H)) continue;
       if (b.interruptible && (f.gone || f.obscured || f.asleep || f.dazed>0)) continue;
       if (f.boltT == null) f.boltT = b.every[0] * 0.5;
@@ -1711,19 +1745,20 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
     }
     for (const m of cb.marks) {
-      if (m.blow.interruptible && (m.by.dazed>0 || m.by.gone || !alive(m.by))) {
+      if (m.by.casting === m ? !canCast(m.by) : m.blow.interruptible && !m.stone && (m.by.dazed>0 || m.by.gone || !alive(m.by))) {
         m.t=0; emit('boltCancelled',{by:m.by.id}); continue;
       }
       m.t -= dt;
       if (m.t > 0) continue;
       const hits = [];
       for (const g of fighters) {
-        if (g === m.by || !alive(g)) continue;
+        if (g === m.by || !alive(g) || g.dormant || m.spare && friendly(g, m.by)) continue;
         if (hyp(g.ch.feet[0] - m.at[0], g.ch.feet[2] - m.at[2]) > m.r + g.ch.T.radius || Math.abs(g.ch.feet[1] - m.at[1]) > 2.5) continue;
         const r = land(m.by, g, m.blow, m.at, { arrow: true });
         if (r !== 'dodge' && r !== 'none') hits.push(g.id);
       }
-      emit('bolt', { by: m.by.id, at: m.at, hits });
+      m.landed = true; m.land?.(m.at, hits);
+      emit(m.spare ? m.stone ? 'lobLand' : 'quake' : 'bolt', { by: m.by.id, at: m.at, r: m.r, hits, ...(m.spare ? { ours: !!m.ours } : {}) });
     }
     cb.marks = cb.marks.filter((m) => m.t > 0);
   }

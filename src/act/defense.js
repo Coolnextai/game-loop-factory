@@ -37,14 +37,17 @@ export function coveredRoads(lanes, [gx, , gz], stop, [x, , z], r) {
 export function fortMark(d) {
   if (d.contract) return 'bow';
   if(d.spikes || d.edge)return 'wall';
+  if (d.shoots?.lob) return 'pierce';
   if (d.shoots) return d.shoots.pierce ? 'pierce' : 'bolt';
   return d.slows ? 'frost' : d.fire ? 'fire' : 'wall';
 }
 function effect(d, prev) {
   const delta = (a, b) => a != null && a !== b ? a + ' → ' + b : b;
   const s = d.shoots, old = prev?.shoots;
+  if (s?.lob) return `${delta(old?.dmg, s.dmg)} 点范围伤害 · ${s.min} 米外才够得着 · 先砸敌人的投石机`;
   if (s) return `${delta(old?.dmg, s.dmg)} 点${s.pierce ? '穿甲' : '伤害'} · ${delta(old?.every, s.every)} 秒一发`;
   if(d.edge)return `耐久 ${delta(prev?.hp, d.hp)} · ${d.gate ? '自己人能过，敌人得啃开' : '点两下拉一道，自家的箭能越过'}`;
+  if(d.drum)return '夜里走近擂鼓：弩塔加速，伙伴一起出击';
   if(d.bed)return '靠近互动 · 睡一觉全恢复';
   if(d.nurse)return '每 '+d.nurse.every+' 秒治疗最虚弱的队员';
   if(d.spikes)return '踩中受伤 · 减速并中断冲锋';

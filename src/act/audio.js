@@ -242,6 +242,10 @@ export function createAudio({ store = null, drawing = () => null } = {}) {
       else if (o.kind === 'water' || o.kind === 'steam') burst(t, { len: 0.28, type: 'lowpass', f: 1700, sweep: 500, vel: 0.26 });
       else { tone(t, { f: 1760, len: 0.16, type: 'triangle', vel: 0.08 }); tone(t + 0.05, { f: 2349, len: 0.2, type: 'triangle', vel: 0.06 }); }
     },
+    // An engine's arm let go; a stone or a great blow coming down on the ground.
+    fling: (t, o) => { tone(t, { f: 210, f1: 90, len: 0.16, type: 'triangle', vel: o.near ? 0.3 : 0.12 }); burst(t + 0.05, { len: 0.4, type: 'bandpass', f: 500, sweep: 1500, q: 1.4, vel: o.near ? 0.3 : 0.12 }); },
+    crash: (t, o) => { burst(t, { len: 0.42, type: 'lowpass', f: 900, sweep: 120, vel: o.near ? 0.9 : 0.4 }); tone(t, { f: 96, f1: 34, len: 0.42, vel: o.near ? 0.7 : 0.3 }); },
+    drum: (t) => { for (const [d, v] of [[0, 0.8], [0.3, 0.55], [0.45, 0.6], [0.75, 0.9]]) { tone(t + d, { f: 118, f1: 52, len: 0.34, vel: v }); burst(t + d, { len: 0.06, type: 'lowpass', f: 700, vel: v * 0.5 }); } },
     // a mallet on wood
     mend: (t) => { tone(t, { f: 330 + Math.random() * 40, f1: 190, len: 0.07, type: 'triangle', vel: 0.16 }); burst(t, { len: 0.05, type: 'bandpass', f: 1500, q: 2, vel: 0.16 }); },
     swing: (t) => burst(t, { len: 0.16, type: 'bandpass', f: 900, sweep: 2200, q: 3, vel: 0.22 }),

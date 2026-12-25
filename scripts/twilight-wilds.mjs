@@ -26,7 +26,7 @@ export function wilds(s) {
     {id:'heath',name:'风草甸',kind:'hunt',at:ring.heath},
   ],
   // Each one beaten there by day is one fewer of tonight's.
-  front:{share:.36,most:4,purse:8,ease:.27,behind:['engine','shooter'],
+  front:{share:.36,most:4,purse:8,ease:.27,behind:['engine','shooter','mortar'],
     at:{road1:ring.northCamp,road2:ring.westCamp,road3:ring.bridgeCamp,road4:ring.woodCamp}},
   // How each fights out here. They see well ahead and hear a run, follow a
   // good way, answer a blow together, and each closes in by its own trick:
@@ -44,6 +44,8 @@ export function wilds(s) {
       attacks:[{dmg:4,knock:7,poise:4,windup:.66,active:.16,recover:.8,lunge:2.4,reach:2.5,arc:130,swing:'down',anim:'Sword_Attack'}],
       pounce:{from:3.6,to:9,dmg:4,knock:9,poise:5,windup:.9,active:.5,recover:1,lunge:12,reach:1.9,arc:80,swing:'down',anim:'Sword_Attack'}},
     elder:{notice:18,leash:26,backstab:24,cooldown:[1.6,2.5],
+      // It rears and drives the ground up all round it: shown first, and a roll gets out.
+      bolt:{name:'震地',around:true,every:[6,9],within:4.6,r:4.8,delay:1.2,dmg:9,knock:10,poise:6},
       attacks:[{dmg:6,knock:9,poise:5,windup:.76,active:.18,recover:.85,lunge:2.6,reach:3.4,arc:140,swing:'down',anim:'Sword_Attack'}],
       pounce:{from:4.4,to:11,dmg:7,knock:11,poise:6,windup:1,active:.62,recover:1.2,lunge:12.5,reach:2.5,arc:80,swing:'down',anim:'Sword_Attack'}},
     poacher:{voice:'guard',notice:18,keep:9,leash:26},

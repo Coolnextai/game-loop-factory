@@ -32,7 +32,7 @@ const formations={
 const carryPlan=(from,to)=>{
   for(const key of ['lane','anchor','order','target','heading','via'])to[key]=from[key];
 };
-const priority=['shield','breach','rider','captain','archer','battery'];
+const priority=['shield','breach','rider','captain','archer','battery','mortar'];
 const width=5, step=1.95;
 const files=[0,.65,-.65,1.25,-1.25,2,-2,3,-3,4,-4].map(d=>[d,0]);
 // Only the obstructed soldier sidesteps. Keep the command flag at the
@@ -346,7 +346,7 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
   }
   function begin(copy,defence=false){
     if(exercise || defending || !waves.waitingForCall() || !copy)return false;
-    if(copy.meta.world[level.name].forts.length!==line.placements().length)return false;
+    if(copy.meta.world[level.name].forts.filter(r=>!r.ruin).length!==line.placements().length)return false;
     field?.restoreField(copy.field);
     const h=copy.hero;
     cb.hero.ch.teleport(h.feet,h.yaw);

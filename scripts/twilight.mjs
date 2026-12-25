@@ -487,6 +487,7 @@ export function twilight(source) {
   w.dusk=420;
   // A wave every so many seconds of the night, beaten or not: three, and the
   // last has the longest to be fought in.
+  w.mercy={cut:.2,most:.4};
   w.clock={day:480,night:120,rest:14,every:36,radius:22,calm:{rate:60,heal:1}};
   // What each day looks like, repeating. Looks only (heavens.js).
   w.skies=[{day:'clear',night:'aurora'},{day:'shower',night:'stars'},{day:'mist',night:'aurora'},
@@ -529,10 +530,12 @@ export function twilight(source) {
   line.guard.upkeep.ruins=[drum(0,.1,0,3.48,.2,'#574952'),drum(0,.23,0,2.4,.22,'#3a333f'),
     ...Array.from({length:9},(_,i)=>block(Math.sin(i*.7)*1.27,.29,Math.cos(i*.7)*1.27,.73,.45,.55,scale,i*13,i*9))];
   line.guard.upkeep.rebuild={n:2};
+  // What falls lies there as a ruin: a third of its price raises it again, half of that after a lost night.
+  line.ruins={share:.35,fallen:.5};
   line.lose='营火熄灭 · 明晚休战，采晶重建';
   delete line.squad.redoubts;
   Object.assign(line.squad.rally,{every:6.8,secs:4.4,radius:15});
-  Object.assign(line.squad.tactics,{assault:{radius:24,cover:9,burst:1.18}});
+  Object.assign(line.squad.tactics,{assault:{radius:24,cover:9,burst:1.18},gather:{at:22,wait:5,spread:6}});
   // Recover all gear paths even on a day with no raiders and no shops.
   const works=line.camp.builds;
   line.camp.market[0][0].name='守夜口粮';

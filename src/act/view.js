@@ -23,6 +23,7 @@ import { createFigure } from './figure.js';
 import { createHealthBar, separateBars, barOccluded } from './healthbar.js';
 import { actorWardrobe } from './finery.js';
 import { arrowView } from './arrow-view.js';
+import { createStones } from './stones.js';
 import { raiders, fragments, squadGear } from './watch-fight.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
@@ -663,7 +664,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const canvas = document.createElement('canvas');
     const icon = {canvas,drawing};
     const def=stream && drawing && level.line?.builds?.find(b=>b.parts===parts);
-    const fort=def && {ranged:!!def.shoots,pierced:!!def.shoots?.pierce,hire:!!def.contract,
+    const fort=def && {ranged:!!def.shoots && !def.shoots.lob,pierced:!!def.shoots?.pierce,hire:!!def.contract,
       lit:!!def.fire,frost:!!def.slows,deck:def.deck};
     const m = watchTower(parts,iconMaterial,fort);
     try {
@@ -737,6 +738,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   if (!watchActors) roster.forEach(makeActor);
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
+  const stones = createStones(scene, level.terrains?.length ? level.groundAt : null);
   const paintArrows = arrowView(scene,level.terrains?.length ? level.groundAt : null);
   let heroHitT = 0;
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false }));
@@ -1392,6 +1394,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
         }
         paintArrows(combat.arrows,fromAbove);
+        stones.paint(combat.marks || [], dt, performanceCues?.reduced);
         // where the captain's lightning will fall: a ring on the ground that fills as it comes (a roll gets out)
         const marks = combat.marks || [];
         for(const sign of dangerSigns)sign.visible=false;
@@ -1401,12 +1404,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
             if(markMeshes[i])markMeshes[i].visible=false;
             const sign=dangerSigns[i] ||= rangeStamp(scene,level.groundAt);
             sign.fit(mk.at,mk.r,'thunder');
-            sign.material.color.setRGB(1,.66-.46*k,.56-.4*k);
+            // Ours falls blue: nobody of the camp need run from it.
+            if(mk.ours)sign.material.color.setRGB(.5,.86,1);
+            else sign.material.color.setRGB(1,.66-.46*k,.56-.4*k);
             sign.material.opacity=.55+.45*k;
             return;
           }
           if (!markMeshes[i]) { markMeshes[i] = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), new THREE.MeshBasicMaterial({ color: '#ffe066', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); markMeshes[i].rotation.x = -Math.PI / 2; markMeshes[i].renderOrder = 15; scene.add(markMeshes[i]); }
-          const m = markMeshes[i]; m.visible = true;
+          const m = markMeshes[i]; m.visible = true; m.material.color.set(mk.ours ? '#7fdcff' : '#ffe066');
           m.position.set(mk.at[0], mk.at[1] + 0.06, mk.at[2]); m.scale.setScalar(mk.r * (0.35 + 0.65 * k));
           m.material.opacity = 0.4 + 0.5 * k;
         });

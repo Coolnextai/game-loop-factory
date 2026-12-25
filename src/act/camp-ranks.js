@@ -1,6 +1,6 @@
 // The defence owns the actual hearth and fort HP. A menu is only a quote.
 // Rebuild that quote on action so a second input can't buy with stale stock.
-export function createUpkeep({guard,world,put,free,level,rehearse=()=>false}) {
+export function createUpkeep({guard,world,put,free,level,ruins=null,restore=()=>'',rehearse=()=>false}) {
   const cfg=guard.upkeep;
   if(!cfg)return null;
   const {stats,wallet}=world.state,bag=world.bag,{item,tiers}=cfg;
@@ -17,14 +17,23 @@ export function createUpkeep({guard,world,put,free,level,rehearse=()=>false}) {
   const broken=()=>!!cfg.rebuild && !!stats.ruined;
   if(broken())guard.hp=0;
   let feedback='';
+  // All that fell put up again, and all that is hurt made good, in one go: a night's damage must not take a day of errands.
+  function again(){
+    const q=ruins?.quote();
+    if(!q || !q.all && !q.hurt)return [];
+    return [{id:'restore',symbol:'repair',name:'一键复原',n:0,cost:0,price:q.cost?q.cost+' 金':'不花钱',
+      text:(q.all?(q.n<q.all?'钱够重建 '+q.n+'/'+q.all+' 处（全部要 '+q.total+' 金），先立弩塔':'重建 '+q.all+' 处废墟，等级都还在'):'')+(q.hurt?(q.all?'；':'')+'修好 '+q.hurt+' 处损伤':''),
+      blocked:q.n || q.hurt?null:'差 '+Math.max(1,Math.min(...q.rows.map(r=>ruins.cost(r)))-wallet.gold)+' 金',apply:restore}];
+  }
   function actions(){
     const now=tiers[tier-1],next=tiers[tier],list=[];
     if(broken()){
       const n=cfg.rebuild.n;
-      return [{id:'rebuild',symbol:'repair',name:'重建营火',text:'重燃营火，恢复原有等级。已毁工事须重新修建。',n,cost:0,
+      return [{id:'rebuild',symbol:'repair',name:'重建营火',text:'重燃营火，恢复原有等级',n,cost:0,
         price:crystal+' ×'+n,blocked:bag.count(item)<n?'还差 '+(n-bag.count(item))+' · 营地外围寻找矿脉':null,
-        apply(){delete stats.ruined;guard.hp=guard.hpMax;return stats.truce?'营火已重建 · 今晚仍休战':'营火已重建';}}];
+        apply(){delete stats.ruined;guard.hp=guard.hpMax;return stats.truce?'营火已重建 · 今晚仍休战':'营火已重建';}},...again()];
     }
+    list.push(...again());
     if(next)list.push({id:'upgrade',name:'加固为'+next.name,n:next.n,cost:next.gold,
       text:'耐久上限 '+guard.hpMax+' → '+(guard.hpMax+next.hp)+' · 每次修复 '+next.repair+
         (next.fort?'，同时修复附近工事':'，解锁波间修复'),
@@ -46,7 +55,7 @@ export function createUpkeep({guard,world,put,free,level,rehearse=()=>false}) {
           return '已修复营火'+(forts.length?'与 '+forts.length+' 座工事':'');
         }});
     }
-    const quoted=list.map(a=>({...a,price:[a.cost&&a.cost+' 金',crystal+' ×'+a.n].filter(Boolean).join(' · '),
+    const quoted=list.map(a=>({...a,price:a.price || [a.cost&&a.cost+' 金',crystal+' ×'+a.n].filter(Boolean).join(' · '),
       blocked:a.blocked || (wallet.gold<a.cost?'差 '+(a.cost-wallet.gold)+' 金':
         bag.count(item)<a.n?'差 '+(a.n-bag.count(item))+' '+crystal:null)}));
     // A rehearsal belongs to the camp, next to the fire. It is not a menu.
@@ -67,7 +76,7 @@ export function createUpkeep({guard,world,put,free,level,rehearse=()=>false}) {
     choose(i){
       const a=actions()[i];
       if(a?.id==='drill')return {drill:true};
-      if(!free() || !a || a.blocked || !bag.take(item,a.n))return;
+      if(!free() || !a || a.blocked || a.n && !bag.take(item,a.n))return;
       wallet.gold-=a.cost;
       feedback=a.apply();
       world.emit('spent',{gold:a.cost,on:a.id,use:'camp'});
