@@ -42,7 +42,7 @@ test('弓上附元素：一张卷轴六支，第一支射出才扣，用完自�
   const {bag,equip}=s.world;
   assert.ok(equip.put('field-bow'));run(s,.2);
   pick(field,'火箭');assert.equal(bag.count('fire-scroll'),2);
-  assert.deepEqual(field.load,{key:'fire',name:'火箭',n:12});
+  assert.deepEqual(field.load,{key:'fire',name:'火箭',n:12,color:'#ff9148'});
   const spec0=WEAPONS.bow.combo[0].shot, spent=[];
   for(let i=0;i<13;i++){spent.push(s.cb.infuse(spec0).elem || null);}
   assert.equal(spent.filter(e=>e==='fire').length,12);assert.equal(spent[12],null);
@@ -87,7 +87,7 @@ test('法杖不耗卷轴只耗体力，落点波及旁边的，选过的元素�
     assert.ok(s.world.equip.put('staff'));run(s,.2);
     field.open(false);
     assert.deepEqual(field.choice().options.map(o=>o.name),['泼水','凝冰','引火','落雷']);
-    field.choose(3);assert.deepEqual(field.load,{key:'thunder',name:'落雷'});
+    field.choose(3);assert.deepEqual(field.load,{key:'thunder',name:'落雷',color:'#cba0ff'});
     const a=face(s,'elder-0-kind5-0'), b=face(s,'elder-0-kind5-1');
     b.ch.teleport([1.5,s.level.groundAt(1.5,-15)+.05,-15]);
     const wind=s.cb.hero.stamina, hp=b.hp, r=strike(s,a);
