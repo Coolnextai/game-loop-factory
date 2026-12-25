@@ -65,6 +65,14 @@ body[data-drawn=badlands] {
   /* what is only read: sunk */
   & :where(.detail,.details,.reserve,.news,.capsule,.tag,.fort-scope,.unused,.might,.stat,.moves b,.field-skills>div,output) { color:var(--k-text); background:var(--k-well); border-color:var(--k-line); border-radius:var(--k-r2) }
   & :where(.unused,.stat,.moves b) { border-width:1px }
+  /* the chart of moves: known, not yet (dashed, quiet), and the one looked at */
+  & :where(.moves p>i) { color:var(--k-good); background:color-mix(in srgb,var(--k-good) 20%,var(--k-well)) }
+  & :where(.moves b span) { color:var(--k-text) }
+  & :where(.moves b.off,.moves b.off span) { color:color-mix(in srgb,var(--k-dim) 72%,var(--k-well)) }
+  & :where(.moves b.off) { border-style:dashed }
+  & :where(.moves b.end:not(.off)) { border-color:color-mix(in srgb,var(--k-go) 55%,var(--k-well)) }
+  & :where(.moves b.at) { background:color-mix(in srgb,var(--k-go) 24%,var(--k-pane)); border-color:var(--k-go) }
+  & :where(.moves b.at,.moves b.at span) { color:var(--k-text) }
   & :where(.news,.reserve,.might) { border-left:3px solid var(--k-rim) }
   & :where(.reserve b,.owned,.claimed strong,.note,.found-caches,.fort-scope,output) { color:var(--k-good) }
   & :where(.fort-scope.off-road,.fort-short) { color:var(--k-bad) }
