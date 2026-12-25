@@ -10,24 +10,29 @@ const BASE = {
   tones: 0, // flat tones in a ramp, 0 blends
   soft: .05, // how far an edge fades
   cell: 0, // painted cells per metre
-  mark: 'sprig', // what is drawn in the turf and on rock: sprig (soft leaves), stroke (pen lines), tile (cells)
+  mark: 'sprig', // what is drawn in the turf, on earth and on rock:
+  // sprig soft leaves, stroke pen lines, tile cells and brickwork, facet flat cut planes, bloom round lit masses,
+  // sprite a tile set with fluted cliffs, crack parched plates and layered rock
   blade: { high: .3, wide: .058, lean: .38, thick: 1, clump: 0, foot: .84, tip: 1.2 },
   // high, wide: metres. lean: how far it arches. thick: how much of the meadow has blades. clump: 0 even, 1 in tufts.
   // foot, tip: how much darker and lighter than the ground.
 };
 // Blades never hide a foe, a drop or the edge of a road: about the height of a calf (light-field.js cuts them here).
 export const TALLEST = .45;
-const MARKS = ['sprig', 'stroke', 'tile'];
+const MARKS = ['sprig', 'stroke', 'tile', 'facet', 'bloom', 'sprite', 'crack'];
 export const GROUNDS = {
-  original: {},
-  cel: { grass: [[.115, .51, .43], [.33, .70, .39], [.62, .84, .34]], path: [[.82, .59, .39], [.94, .79, .57]], tones: 3, soft: .012 },
+  original: { mark: 'facet', blade: { high: .27, wide: .08, lean: .22, thick: .8, clump: .3, foot: .84, tip: 1.18 } },
+  cel: { grass: [[.115, .51, .43], [.33, .70, .39], [.62, .84, .34]], path: [[.82, .59, .39], [.94, .79, .57]], tones: 3, soft: .012, mark: 'bloom',
+    blade: { high: .3, wide: .072, lean: .55, thick: 1, clump: .55, foot: .92, tip: 1.16 } },
   ink: { grass: [[.22, .44, .46], [.42, .60, .49], [.65, .76, .52]], path: [[.77, .65, .53], [.90, .80, .65]], tones: 3, soft: .008, mark: 'stroke',
     blade: { high: .37, wide: .036, lean: .85, thick: .8, clump: .9, foot: .42, tip: 1.12 } },
   pixel: { grass: [[.05, .34, .38], [.27, .57, .36], [.65, .82, .35]], path: [[.72, .49, .32], [.96, .81, .58]], tones: 5, soft: .01, cell: 10, mark: 'tile',
     blade: { high: .25, wide: .085, lean: .14, thick: 1, clump: .35, foot: .72, tip: 1.3 } },
-  retro: { grass: [[.035, .39, .387], [.30, .62, .35], [.66, .84, .30]], path: [[.74, .42, .29], [.93, .76, .48]], tones: 4, soft: .01, cell: 6 },
+  retro: { grass: [[.035, .39, .387], [.30, .62, .35], [.66, .84, .30]], path: [[.74, .42, .29], [.93, .76, .48]], tones: 4, soft: .01, cell: 6, mark: 'sprite',
+    blade: { high: .22, wide: .11, lean: .08, thick: .7, clump: .5, foot: .7, tip: 1.3 } },
   badlands: { grass: [[.47, .25, .17], [.68, .40, .20], [.79, .60, .27]], path: [[.76, .53, .35], [.88, .70, .48]],
-    rock: [[.316, .172, .259], [.725, .374, .217]], tones: 3, soft: .012 },
+    rock: [[.316, .172, .259], [.725, .374, .217]], tones: 3, soft: .012, mark: 'crack',
+    blade: { high: .42, wide: .032, lean: .7, thick: .6, clump: 1, foot: .6, tip: 1.35 } },
 };
 // Snow and moonlight colour the place itself, whichever drawing is on. A shore only tints an undrawn one.
 const PLACES = {
@@ -40,7 +45,8 @@ const PLACES = {
 
 /** One drawing's row, with the place's own colours over it. */
 export function groundOf(drawing, edition = '', snow = false) {
-  const place = snow ? PLACES['snow' + (edition || '')] || PLACES.snow : edition === 'lunar' || !drawing ? PLACES[edition] : null;
+  drawing ||= 'original'; // the undrawn valley
+  const place = snow ? PLACES['snow' + (edition || '')] || PLACES.snow : edition === 'lunar' || drawing === 'original' ? PLACES[edition] : null;
   const own = GROUNDS[drawing];
   return { ...BASE, ...own, blade: { ...BASE.blade, ...own?.blade }, ...place };
 }
@@ -49,6 +55,15 @@ const FORMS = `
   float tones(float v){ v=clamp(v,0.,1.); return TONES>0.?min(floor(v*TONES),TONES-1.)/(TONES-1.):v; }
   vec3 grassAt(float v){ v=tones(v); return v<.5?mix(GRASS0,GRASS1,v*2.):mix(GRASS1,GRASS2,v*2.-1.); }
   float cut(float at,float v,float w){ return smoothstep(at-w,at+w,v); }
+  #if MARK==3||MARK==4||MARK==6
+  // Irregular plates with straight sides: the way to a plate's middle, its own number, the gap to its neighbour.
+  vec4 plate(vec2 p){
+    vec2 i=floor(p), to=vec2(0.); float a=9., b=9., id=0.;
+    for(int v=-1;v<2;v++)for(int u=-1;u<2;u++){ vec2 o=i+vec2(float(u),float(v)); float h=hash(o+2.7); vec2 d=o+.5+.72*(vec2(h,hash(o+8.3))-.5)-p;
+      float l=dot(d,d); if(l<a){ b=a; a=l; to=d; id=h; } else b=min(b,l); }
+    return vec4(to,id,sqrt(b)-sqrt(a));
+  }
+  #endif
   struct Ground { vec3 c; float road, steep, lush, dab, flakes; };
   Ground groundAt(vec3 at, vec3 n, vec2 worn, float dist){
     Ground g; vec2 x=at.xz; if(CELL>0.) x=(floor(x*CELL)+.5)/CELL;
@@ -81,6 +96,30 @@ const FORMS = `
         float leaf=step(abs(at7.y-abs(at7.x-1.)),.1)*step(abs(at7.x-1.),1.1), foot=step(abs(at7.y+1.),.1)*step(abs(at7.x-1.),.1);
         grass=mix(grass,grassAt(tone+.42),leaf*near); grass=mix(grass,grassAt(tone-.3),foot*near);
       }
+    #elif MARK==3
+      // Cut planes: each keeps one tone, and one in a few catches the sun.
+      vec4 pl=plate(x*.95); float far3=1.-smoothstep(26.,60.,dist);
+      grass=grassAt(tone+((pl.z-.5)*.3+step(.86,pl.z)*.16)*far3);
+    #elif MARK==4
+      // Round masses, each a ball of leaves: a crisp crescent on the sun's side, shade on the other.
+      vec4 pl=plate(x*1.15); float size=.3+.16*pl.z, far4=1.-smoothstep(20.,42.,dist), ball=1.-cut(size,length(pl.xy),.02+w);
+      float lit=ball*cut(size*.92,length(pl.xy-vec2(-.1,-.15)*(.7+pl.z)),.02+w), on=step(.38,pl.z)*mix(.35,1.,g.lush)*far4;
+      grass=mix(grass,grassAt(tone+.3),lit*on); grass=mix(grass,grass*vec3(.86,.94,.95),ball*(1.-lit)*on*.8);
+    #elif MARK==5
+      // A tile set: tones meet in a dither, and a few motifs repeat on a steady grid.
+      vec2 ce=floor(x*CELL+.01), tl=floor(ce/8.), in8=ce-tl*8.; grass=grassAt(tone+(mod(ce.x+ce.y,2.)-.5)*.07);
+      float r=hash(tl+3.7); if(near>0.&&r<.4+.5*g.lush){
+        vec2 o=in8-vec2(1.+4.*mod(tl.y,2.),2.); float blade5=0., foot5=0.;
+        for(int i=0;i<2;i++){ vec2 e=o-vec2(float(i)*3.,float(i)*3.); float ax=abs(e.x-1.);
+          blade5+=step(ax,1.1)*step(abs(e.y-(ax>.5?1.:0.)),.1)+step(ax,1.1)*step(.5,ax)*step(abs(e.y-2.),.1)*step(r,.5); foot5+=step(ax,1.1)*step(abs(e.y+1.),.1); }
+        grass=mix(grass,grassAt(tone+.36),min(1.,blade5)*near); grass=mix(grass,grassAt(tone-.34),min(1.,foot5)*near*.8);
+      }
+    #elif MARK==6
+      // Parched: between the stands of dead grass the earth has split into plates that curl at the rim.
+      vec4 pl=plate(x*1.7); float dry=(1.-g.lush)*smoothstep(.5,.62,noise2(x*.42+60.)), split=1.-smoothstep(.012,.03+w,pl.w*mix(.55,1.5,noise2(x*3.1)));
+      grass=grassAt(tone+(pl.z-.5)*.1*dry*near+.1*dry*near*(smoothstep(.06,.1,pl.w)-smoothstep(.13,.2,pl.w)));
+      grass=mix(grass,grass*DARK,split*dry*near*.55);
+      float straw=noise2(vec2(x.x*7.+x.y*3.,x.y*1.3)); grass=mix(grass,grassAt(tone+.34),step(.72,straw)*g.lush*near*.7);
     #else
     vec2 q=x*2.3, id=floor(q); float r=hash(id+3.7);
     if(near>0.&&r<.2+.6*g.lush){ // a few strokes laid side by side, all combed roughly the same way
@@ -105,9 +144,21 @@ const FORMS = `
     #elif MARK==2
       vec2 pc=floor(x*CELL+.01), pi=floor(pc/vec2(5.,3.)); float pr=hash(pi+11.); vec2 pl=pc-pi*vec2(5.,3.);
       if(near>0.&&pr<.13) path=mix(path,pr<.05?mix(PATH1,vec3(1.),.14):path*.88,step(pl.x,2.1)*step(pl.y,1.1)*step(.4,pl.x+pl.y)*near);
+    #elif MARK==3
+      vec4 pw=plate(x*.7+40.); path*=mix(1.,.93+.13*pw.z,far3);
+    #elif MARK==4
+      // Broad washes: one paler pool down the middle of the way, with a rounded edge.
+      vec4 pw=plate(x*.55+40.); path=mix(path,mix(PATH1,vec3(1.),.12),cut(.5,mid*.75+.5-length(pw.xy)*.6,.02+w)*near*.6);
+    #elif MARK==5
+      vec2 pc=floor(x*CELL+.01), pt=floor(pc/4.), pi4=pc-pt*4.; float pr=hash(pt+11.);
+      if(near>0.&&pr<.2) path=mix(path,pr<.07?mix(PATH1,vec3(1.),.2):path*.84,step(abs(pi4.y-1.),.1)*step(pi4.x,pr<.07?1.1:2.1)*near);
+    #elif MARK==6
+      // Wind has combed the dust into ripples, broken here and there by a split.
+      float rip=fract((x.x*.5+x.y*.87)*2.6+lobe*1.5+broad*2.); path*=1.-.09*cut(.62,rip,.05+w*3.)*near*step(.38,fine);
+      vec4 pw=plate(x*.8+40.); path=mix(path,path*DARK,(1.-smoothstep(.016,.034+w,pw.w))*step(.56,noise2(x*.6+9.))*near*.6);
     #endif
     vec2 s=x*1.5+31.; vec2 is=floor(s); float rs=hash(is);
-    if(near>0.&&rs<(.13+.3*cut(.35,1.-mid,.2))*(MARK==0?1.:.45)){ // a pebble pressed into the road, lit from the sun's side
+    if(near>0.&&rs<(.13+.3*cut(.35,1.-mid,.2))*(MARK==0||MARK==3?1.:MARK==5?0.:.45)){ // a pebble pressed into the road, lit from the sun's side
       vec2 d=s-is-.5-.5*(vec2(hash(is+2.3),hash(is+6.1))-.5); float a=3.1*hash(is+4.4); d=mat2(cos(a),sin(a),-sin(a),cos(a))*d*vec2(1.,1.45);
       float k=.07+.11*hash(is+8.8), l=length(d); vec3 stone=mix(PATH1,vec3(.86,.87,.86),.45)*mix(.74,1.06,step(-.1*k,dot(d,vec2(.8,.6))));
       path=mix(path,path*.68,(1.-smoothstep(k,k*1.12+w,length(d+vec2(.022,.016))))*near); path=mix(path,stone,(1.-smoothstep(k*.88,k+w*.5,l))*near);
@@ -130,6 +181,21 @@ const FORMS = `
         // Blocks of stone in courses, each with a lit top row and a dark one under it.
         vec2 bc=floor(f*CELL+.01), row=vec2(0.,floor(bc.y/5.)); vec2 bl=vec2(floor((bc.x+3.*mod(row.y,2.)*1.)/7.),row.y); float by=bc.y-row.y*5., bx=mod(bc.x+3.*mod(row.y,2.),7.);
         v=.3+.42*hash(bl+2.)+.2*big; v+=by>3.5?.22:by<.5||bx<.5?-.3:0.; vec3 rock=mix(ROCK0,ROCK1,tones(v));
+      #elif MARK==3
+        // Hewn planes, large ones, each at its own slant to the light.
+        vec4 pr3=plate(f*vec2(.62,.8)+20.); vec3 rock=mix(ROCK0,ROCK1,clamp(.16+.72*pr3.z+.12*big,0.,1.)); rock*=mix(.86,1.,smoothstep(.0,.05+w,pr3.w));
+      #elif MARK==4
+        // Boulders pressed together, each with a lit shoulder and a soft dark seam.
+        vec4 pr4=plate(f*vec2(.5,.68)+20.+.22*vec2(chip,noise2(f*1.9+3.))); vec3 rock=mix(ROCK0,ROCK1,tones(.48+.62*dot(-pr4.xy,vec2(-.3,.95))+.12*(pr4.z-.5))); rock*=mix(.72,1.,cut(.06,pr4.w,.015+w));
+      #elif MARK==5
+        // Fluted columns under a lit cap: light on the left of each, dark on the right.
+        vec2 bc=floor(f*CELL+.01); float col=floor(bc.x/5.), bx=bc.x-col*5., by=mod(bc.y+floor(5.*hash(vec2(col,3.))),14.);
+        v=bx<.5?.62:bx<2.5?.8:bx<3.5?.45:.02; v+=by>12.5?.25:by<.5?-.5:0.; vec3 rock=mix(ROCK0,ROCK1,tones(v));
+      #elif MARK==6
+        // Layers laid down one on another, thick and thin, with an inked bed line between.
+        float lay=f.y*1.7+1.1*big+.2*chip+.1*f.x, bed=floor(lay), at6=fract(lay); v=.18+.7*hash(vec2(bed,5.))+.12*chip;
+        vec3 rock=mix(ROCK0,ROCK1,tones(v)); rock=mix(rock,rock*DARK,(1.-cut(.09,at6,.02+w))*.8);
+        rock=mix(rock,rock*DARK,(1.-smoothstep(.02,.05+w*2.,abs(fract(f.x*.33+.05*chip+hash(vec2(bed,9.)))-.5)))*step(.6,hash(vec2(bed,1.)))*near*.5);
       #else
         vec3 rock=mix(ROCK0,ROCK1,tones(v));
       #endif
@@ -144,6 +210,7 @@ export function groundPaint(paint) {
   return `
   #define MARK ${Math.max(0, MARKS.indexOf(mark))}
   #define LINE vec3(.30,.36,.52)
+  #define DARK vec3(.46,.36,.42)
   #define GRASS0 ${vec(grass[0])}
   #define GRASS1 ${vec(grass[1])}
   #define GRASS2 ${vec(grass[2])}

@@ -152,3 +152,47 @@ function tieredTrees({ block }, name) {
   }
   block(colors[3],0,.955,0,pine?.13:.3,.09,pine?.13:.3);
 }
+
+// The shore's palm, in every drawing: that is the place, not the way it is drawn. A date palm rather than a
+// coconut palm, because its fronds arch out, over and down again and so fill the crown a climber stands on.
+export function palm({ paint, T }) {
+  const bark='#8a5236', ring='#5f3034', heart='#0a5a50', tones=['#14785a','#2fa057','#6cc255','#bce054'];
+  // Ringed bark, open at both ends of each ring: nobody sees the caps.
+  for(let i=0;i<5;i++) paint(new T.CylinderGeometry(.036-.001*i,i?.044-.001*i:.066,.125,6,1,true),i%2?ring:bark,0,.055+i*.12,0);
+  paint(new T.IcosahedronGeometry(1,0).scale(.13,.18,.13),heart,0,.7,0);
+  // Three rounds: young fronds stand in the middle, the next lie out level, old ones hang down round the trunk.
+  for(const [n,reach,out,tip,wide,first] of [[7,.2,.98,.93,.066,3],[10,.385,.93,.66,.088,2],[10,.36,.8,.41,.088,1]])
+    for(let i=0;i<n;i++) frond((i+first*.37)*tau/n,reach-.02*(i%2),out-.02*(i%3),tip+.035*(i%2),wide,tones[first-(i%3===2?1:0)]);
+  for(let i=0;i<4;i++) paint(new T.OctahedronGeometry(.034),'#e9913a',.08*Math.cos(i*1.57),.6+.012*(i%2),.08*Math.sin(i*1.57));
+  // A folded leaf along an arc, notched down both edges and closed underneath.
+  function frond(a,reach,out,tip,wide,color){
+    const S=3, y0=.74, rows=[], c=Math.cos(a), s=Math.sin(a);
+    for(let k=0;k<=S;k++){
+      const t=k/S, q=1-t, r=2*q*t*reach*.95+t*t*reach, y=q*q*y0+2*q*t*out+t*t*tip;
+      const w=wide*Math.sin(Math.PI*(.14+.74*t))*(k%2?1.12:.92);
+      rows.push([[r,y+.012,0],[r,y-w*.42,w],[r,y-.012,0],[r,y-w*.42,-w]]);
+    }
+    // The lit face and the under face are smooth in themselves and meet in a hard edge.
+    for(const side of [[3,0,1],[1,2,3]]){
+      const v=[], f=[];
+      for(const row of rows) for(const j of side){ const [r,y,w]=row[j]; v.push(r*c-w*s,y,r*s+w*c); }
+      for(let k=0;k<S;k++) for(let j=0;j<2;j++){ const p=k*3+j; f.push(p,p+3,p+1,p+1,p+3,p+4); }
+      const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(v,3)); g.setIndex(f); g.computeVertexNormals(); paint(g,color,0,0,0);
+    }
+  }
+}
+
+// The moonlit wood's fir: skirts of boughs, broad almost to the top, where a climber stands.
+export function fir({ paint, T }) {
+  const bark='#3a2350', tones=['#143a5e','#226a86','#3fa7a8','#86e6d6'];
+  paint(new T.CylinderGeometry(.034,.062,.5,6,1,true),bark,0,.25,0);
+  [[.44,.2,.385,.24],[.55,.19,.38,.22],[.66,.18,.365,.2],[.77,.16,.3,.13],[.86,.14,.24,.012]].forEach(([y,h,wide,top],j)=>{
+    const N=9, v=[], turn=j*.35, at=(r,k,up)=>{ const a=(k+turn)*tau/N/2; return [r*Math.cos(a),up,r*Math.sin(a)]; };
+    // Every second point of the hem hangs lower and farther out.
+    for(let k=0;k<N*2;k++){
+      const lo=q=>at(wide*(q%2?1:.86),q,y+(q%2?-.035:.015)), hi=q=>at(top,q,y+h);
+      v.push(...lo(k),...hi(k),...lo(k+1), ...lo(k+1),...hi(k),...hi(k+1), ...lo(k),...lo(k+1),0,y+.05,0);
+    }
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(v,3)); g.computeVertexNormals(); paint(g,tones[Math.min(3,j)],0,0,0);
+  });
+}

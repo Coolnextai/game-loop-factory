@@ -82,7 +82,7 @@ test('licensed inputs produce small local kits with full attachment points and s
 });
 
 test('three looks share all three works and two quality tiers with full frame samples and attributable action traces', async () => {
-  const samples = JSON.parse(await proof('samples.json'));
+  const samples = JSON.parse(await proof('samples.json')), receipt = JSON.parse(await asset('editions.json'));
   const { runtime, runs, starts } = samples;
   const traces = JSON.parse(await proof('checks.json'));
   const fallback = JSON.parse(await proof('failure.json'));
@@ -107,7 +107,8 @@ test('three looks share all three works and two quality tiers with full frame sa
       const base = rows.find(r => r.id === 'valley');
       for (const id of ['valley', ...editions]) {
         const row = rows.find(r => r.id === id);
-        assert.equal(row.kit, (await bytes('src/act/' + STYLES[id].pack)).length);
+        // The run is an archive. A kit whose tree was redrawn since (place-trees.mjs) says which size that run loaded.
+        assert.equal(row.kit, receipt.files[id + '.glb']?.measured ?? (await bytes('src/act/' + STYLES[id].pack)).length);
         assert.equal(row.frames.length, 16);
         for (const [i, key] of ['medianMs','calls','triangles'].entries()) {
           assert.ok(row[key] > 0);

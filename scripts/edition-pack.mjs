@@ -9,6 +9,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { compact } from './art-pack.mjs';
 import { expedition } from './atelier-models.mjs';
+import { PLACE_TREES, placeTree } from './place-trees.mjs';
 
 const [, , nature, sounds] = process.argv;
 if (!sounds) throw Error('node scripts/edition-pack.mjs Nature.zip InterfaceSounds.zip');
@@ -200,7 +201,7 @@ for (const id of ['coast','lunar']) {
     _defaultMat:['#e5955b','#fff4c9'],wood:['#533152','#f1be89'],
   };
   const models = {
-    broadleaf:[moon?'tree_pineTallA_detailed':'tree_palmDetailedTall',[1.03,1.05,1.04,-.03]],
+    broadleaf:[PLACE_TREES[id].from],
     boulder:['stone_largeC',[1,1.1,1,-.105]],
     thicket:['plant_bushDetailed',[1,1.04,1,-.035]],
     rail:['fence_planks',[4,1,.2,0]],
@@ -208,7 +209,8 @@ for (const id of ['coast','lunar']) {
     lily:['lily_large',[.94,.32,.94,0]],
     grove:[moon?'mushroom_redGroup':'plant_bushLarge',[.92,.68,.92,-.064]],
   };
-  for(const [slot,[file,dimensions]] of Object.entries(models))await naturePart(kit,slot,file,dimensions,palettes);
+  for(const [slot,[file,dimensions]] of Object.entries(models))if(slot!=='broadleaf')await naturePart(kit,slot,file,dimensions,palettes);
+  const old=kit.getObjectByName('broadleaf'), tree=new T.Mesh(placeTree(id),kit.children[0].material); tree.name='broadleaf'; if(old)kit.remove(old); kit.add(tree);
   // Existing authored tree-wide colliders only supply the canopy. Keep the real trunk.
   const crown=kit.getObjectByName('maple').geometry;
   const p=crown.attributes.position, colors=crown.attributes.color;

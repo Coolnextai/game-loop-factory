@@ -16,7 +16,7 @@
   "files": {
     "coast.glb": {
       "inputs": {
-        "broadleaf": "tree_palmDetailedTall",
+        "broadleaf": "scripts/tree-forms.mjs palm",
         "boulder": "stone_largeC",
         "thicket": "plant_bushDetailed",
         "rail": "fence_planks",
@@ -24,8 +24,9 @@
         "lily": "lily_large",
         "grove": "plant_bushLarge"
       },
-      "bytes": 426136,
-      "sha256": "24deca6a661835010f458192dffeb9afc44eb05dca9051da8599536a85258af3"
+      "bytes": 432264,
+      "sha256": "ff3fd89e0b673096796832deb174f9abfed6066b22559d1dc1abd85278743fcd",
+      "measured": 426136
     },
     "coast.bin": {
       "inputs": {
@@ -37,7 +38,7 @@
     },
     "lunar.glb": {
       "inputs": {
-        "broadleaf": "tree_pineTallA_detailed",
+        "broadleaf": "scripts/tree-forms.mjs fir",
         "boulder": "stone_largeC",
         "thicket": "plant_bushDetailed",
         "rail": "fence_planks",
@@ -45,8 +46,9 @@
         "lily": "lily_large",
         "grove": "mushroom_redGroup"
       },
-      "bytes": 418952,
-      "sha256": "ffd4d714833242236ce4ae6742c06eb8f6b7f5230120e7479593139757344b41"
+      "bytes": 429408,
+      "sha256": "657d14220abc0d018bdf0d9e782f285aa72d8f502ec96fc714bb5c9885e7198a",
+      "measured": 418952
     },
     "lunar.bin": {
       "inputs": {

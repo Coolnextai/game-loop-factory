@@ -29,13 +29,22 @@ export function baked(mesh) {
 const BANDS = 10;
 /** Eases a tree's crown into the solid one, in place. `follow` 0 only scales it, 1 follows the outline exactly. */
 export function hug(g, follow = .75) {
-  const p = g.attributes.position, m = g.attributes.normal, n = new T.Vector3(), wide = i => Math.hypot(p.getX(i), p.getZ(i));
+  const p = g.attributes.position, m = g.attributes.normal, n = new T.Vector3(), n1 = new T.Vector3(), wide = i => Math.hypot(p.getX(i), p.getZ(i));
   // The crown starts where the model first spreads. Roots and a flared trunk are below it.
   let lo = 9, hi = 0;
   for (let i = 0; i < p.count; i++) { const y = p.getY(i); hi = Math.max(hi, y); if (y > .22 && wide(i) > .17) lo = Math.min(lo, y); }
   if (!(hi > lo)) return g;
   const at = y => (y - lo) / (hi - lo) * BANDS - .5, rows = Array.from({ length: BANDS }, () => [.02]);
-  for (let i = 0; i < p.count; i++) if (p.getY(i) >= lo) rows[Math.max(0, Math.min(BANDS - 1, Math.round(at(p.getY(i)))))].push(wide(i));
+  // Measured over the faces, not the points: a plain model and a fine one of the same shape give the same answer.
+  const ix = g.index?.array, corners = ix ? ix.length : p.count, A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), q = new T.Vector3();
+  for (let c = 0; c < corners; c += 3) {
+    [A, B, C].forEach((v, k) => v.fromBufferAttribute(p, ix ? ix[c + k] : c + k));
+    const n = Math.min(24, 1 + Math.ceil(Math.sqrt(q.subVectors(B, A).cross(n1.subVectors(C, A)).length() / 2) * 30));
+    for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) {
+      q.copy(A).multiplyScalar(n - i - j).addScaledVector(B, i).addScaledVector(C, j).divideScalar(n);
+      if (q.y >= lo) rows[Math.max(0, Math.min(BANDS - 1, Math.round(at(q.y))))].push(Math.hypot(q.x, q.z));
+    }
+  }
   // Where most of the leaves end, not the one longest twig: a few tips may stand out of the solid.
   const reach = rows.map(r => r.sort((a, b) => a - b)[Math.floor((r.length - 1) * .9)]);
   // A shallow crown (a palm) is not dragged down over its whole trunk: it would become another kind of tree.

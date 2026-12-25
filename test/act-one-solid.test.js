@@ -14,7 +14,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { partsOf } from '../src/act/artkit.js';
 import { baked, coarse, hug } from '../src/act/crown.js';
-import { checkCrown } from '../scripts/crown-check.mjs';
+import { checkCrown, crownFit } from '../scripts/crown-check.mjs';
 import { skylight } from '../src/act/light-field.js';
 import { digest } from '../scripts/review-receipt.mjs';
 await R.init();
@@ -53,6 +53,11 @@ test('every tree fills the one solid crown, whoever drew it, and the check refus
   const own = baked((await load('expedition')).broadleaf);
   assert.throws(() => checkCrown(own, '原样'), /对不上/);
   checkCrown(hug(own), '贴合后');
+  // So do the shore's palm and the moonlit fir, which stay in every drawing. 
+  const shore = crownFit(hug(baked((await load('coast')).broadleaf))), moon = crownFit(hug(baked((await load('lunar')).broadleaf)));
+  assert.ok(shore.air < .2 && shore.leaf < .1, JSON.stringify(shore)); assert.ok(moon.air < .2 && moon.leaf < .1, JSON.stringify(moon));
+  // However a model shares its points, it is eased the same way.
+  const loose = baked((await load('coast')).broadleaf); assert.ok(Math.abs(crownFit(hug(loose.toNonIndexed())).air - shore.air) < .01);
   const far = coarse(own); assert.ok(far.attributes.position.count / 3 < (own.index?.count || own.attributes.position.count) / 3 * .5);
   far.computeBoundingBox(); assert.ok(Math.abs(far.boundingBox.max.y - 1) < .08);
 });
@@ -76,8 +81,11 @@ test('a drawing covers the ground its own way, but a road, laid stone and a clif
     for (const line of ['float edge=worn.x+', 'g.road=cut(.5,edge,w)', 'if(worn.y>.02)', 'g.steep=cut(.32,']) assert.ok(shared.includes(line), id + ' ' + line);
   }
   assert.deepEqual(Object.keys(GROUNDS), DRAWINGS.map(d => d.id));
-  assert.notEqual(code('pixel').match(/#define MARK \d/)[0], code('ink').match(/#define MARK \d/)[0]);
-  assert.equal(code('nobody'), code('original'));
+  // Each drawing has its own marks and its own blades; a new one without a row still gets a whole ground.
+  const mark = id => code(id).match(/#define MARK (\d)/)[1];
+  assert.equal(new Set([...DRAWINGS.map(d => d.id), 'nobody'].map(mark)).size, DRAWINGS.length + 1);
+  assert.equal(new Set(DRAWINGS.map(d => JSON.stringify(groundOf(d.id).blade))).size, DRAWINGS.length);
+  assert.equal(code(undefined), code('original'));
   for (const edition of ['', 'coast', 'lunar']) for (const snow of [false, true]) for (const id of ids) {
     const g = groundOf(id, edition, snow);
     assert.deepEqual([g.grass.length, g.path.length, g.rock.length], [3, 2, 2]);
