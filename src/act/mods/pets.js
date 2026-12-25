@@ -10,6 +10,7 @@ import { PET_COMPONENTS, TRAIL } from '../pet-config.js';
 import { dirWord } from '../spawns.js';
 import { CATCH } from './catch.js';
 import { BEHAVE } from '../behave.js';
+import { createWays } from '../ways.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const sameHeight = (a, b) => Math.abs(a.ch.feet[1] - b.ch.feet[1]) < 4;
@@ -94,6 +95,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const team = () => [...units.values()].filter((u) => u.record);
   const book = () => new Set(crew.roster.map((r) => r.type));
   const events = []; const pending = []; const flashes = new Map();
+  const ways = createWays({ combat, ground: (x, z) => level.groundAt(x, z) });
   const directed=wild.some(f=>f.def.reaction);
   const supplies=directed ? level.spots.filter(p=>p.kind==='chest' && p.drops?.some(d=>d.gold)) : [];
   let things=null;
@@ -279,6 +281,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const u = units.get(id); if (done || !u?.record) return false;
     const s = u.kind.skills.find((sk) => sk.id === move);
     if (!s || u.record.skill === move) return false;
+    if (s.taught && !u.record.learned.includes(move)) { notice(`${s.name}要请驯兽师来教`); return false; }
     if (s.cost && !u.record.learned.includes(move)) {
       if (!spend(u, s.cost)) return false;
       u.record.learned.push(move);
@@ -532,29 +535,41 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const hits = skill.splash ? [target, ...possible.filter((f) => f !== target && near(f, target, skill.splash) && combat.clearLine(a, f))] : [target];
     a.ch.yaw = Math.atan2(target.ch.feet[0] - a.ch.feet[0], target.ch.feet[2] - a.ch.feet[2]);
     a.barkT = 0;
+    if (skill.way) {
+      // Whom it may still hit is looked at as it goes: the move takes its time.
+      const side = owner ? () => combat.foes.filter((f) => f === target || attackable(f) && (possible.includes(f) || !f.pet)) : () => possible.filter(activeActor);
+      ways.start(a, target, side, skill, (f, o) => applyHit(a, f, target, skill, dmg, owner, o));
+      events.push({ type: 'way', by: a.id, way: skill.way, at: [...a.ch.feet] });
+      return;
+    }
     const flash={ id: `cast:${a.id}`, type:'cast', at:center(a), to:center(target), t:.26,
       color:skill.color || '#7ceaff', radius:skill.splash || .6, ally:!!owner };
     flashes.set(a.id,flash);
-    for (const f of hits) {
+    for (const f of hits) applyHit(a, f, target, skill, dmg, owner, { flash, count: hits.length });
+  }
+  /** What one hit of a move does. o: { share? (of the move's damage, plate taken off first), flash?, count?, knock?, poise?, from? } */
+  function applyHit(a, f, target, skill, dmg, owner, o = {}) {
+    {
       const { strong, raw } = skillPower(f, skill, dmg, owner);
       const old = f.hp;
-      const res = raw > 0 ? combat.strike(f.id, { dmg: raw, poise: 1 }, a.ch.feet, a.id) : 'armor';
+      const res = raw > 0 ? combat.strike(f.id, { dmg: raw * (o.share ?? 1), poise: o.poise ?? 1, ...(o.knock ? { knock: o.knock } : {}) }, o.from || a.ch.feet, a.id) : 'armor';
       const actual = Math.max(0, old - f.hp);
       if (skill.slow && activeActor(f) && res !== 'block') {
         f.slowT = Math.max(f.slowT || 0, skill.slow.secs);
         f.slowBy = Math.min(f.slowBy ?? 1, skill.slow.by);
       }
       events.push({ type: 'skill', by: a.id, to: f.id, skill: skill.id, strong, dmg: actual, res,
-        ...(f===target ? {cast:flash} : {}),
+        ...(f===target && o.flash ? {cast:o.flash} : {}),
         ...(actual && skill.contact ? {contact:skill.contact,at:[...f.ch.feet]} : {}) });
-      if (!owner || !actual) continue;
+      if (!owner || !actual) return res;
       if (directed && !owner.faced.has(f.id)) {
-        const effect=[strong?'克制 ×'+cfg.advantage:'',skill.slow?'减速':'',skill.pierce&&f.def.plate?'穿甲':'',hits.length>1?'波及 '+hits.length+' 只':''].filter(Boolean).join(' · ');
+        const effect=[strong?'克制 ×'+cfg.advantage:'',skill.slow?'减速':'',skill.pierce&&f.def.plate?'穿甲':'',o.count>1?'波及 '+o.count+' 只':''].filter(Boolean).join(' · ');
         if(effect && target===f) events.push({type:'assist-effect',by:a.id,to:f.id,text:a.name+' · '+effect});
       }
       owner.hits++; owner.damage += actual;
       if (!owner.faced.has(f.id)) { owner.faced.add(f.id); gain(owner); }
       if (f.hp <= 0) owner.kills++; else owner.helping.add(f);
+      return res;
     }
   }
   // Only a released shot or a real hit can dispatch the travelling party.
@@ -708,14 +723,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     // If the selected ranged move cannot scratch plate, close for a
     // single body strike. No ranged pierce, splash, slow or extra attack.
     const close = cfg.assist && u.target?.def.plate && !fixed && !skillPower(u.target, skill, dmg, true).raw;
-    const move = close ? { id:'tackle', r:2.2, every:Math.max(1,every), melee:true } : { ...skill, every };
+    const move = close ? { id:'tackle', r:2.2, every:Math.max(1,every), melee:true, ...(skill.way ? { way:'pounce', color:skill.color } : {}) } : { ...skill, every };
     if (u.target && !fixed) combat.order([a.id], approach(u, move));
     // Let a long-range dispatch run home. Keep the original catch-up for
     // terrain failures and fast travel, without popping a nearby ally away.
     if (duty === 'carry' && !u.waiting && !u.at && !u.target && dist(a.ch.feet, hero.feet) > 24 &&
         !(u.returnUntil>combat.time)) moveTo(a, here(u.n));
     u.cool = Math.max(0, u.cool - dt);
-    if (u.cool || a.freeze > 0 || a.act?.kind === 'stagger') return;
+    if (u.cool || a.freeze > 0 || a.act?.kind === 'stagger' || a.act?.kind === 'rush') return;
     const possible = targets.filter((f) => !f.pet || f === u.target || f.aware || f.hp < f.hpMax || near(a, f, f.def.notice || 0));
     const mark=line?.intercept;
     if (u.target && ready(a,u.target,move)) {
@@ -811,6 +826,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const u = nearby();
       if(u?.f.awaitRescue)rescue(u);else if (u) page = { id: u.id };
     }
+    ways.step(dt);
     for (const [id, fx] of flashes) { fx.t -= dt; if (fx.t <= 0) flashes.delete(id); }
     for (const f of wild) {
       if (units.get(f.id)?.record) { if (!f.gone) hide(f); continue; }
@@ -862,7 +878,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       nightRoster = roster();
       crew.results = nightRoster.map(({ id, hits, assists }) => ({ id, hits, assists }));
     }
-    if (over()) { done = true; page = null; flashes.clear(); }
+    if (over()) { done = true; page = null; flashes.clear(); ways.clear(); }
   }
   const status = (u) => home && !u.f.awaitRescue && dutyOf(u) !== 'carry' ? (u.rest ? '养伤 ' + Math.ceil(u.rest) + ' 秒' : u.prize ? '捡战利品' : u.mendsSelf && u.doing === 'heal' ? '在营火边养伤' : u.at && u.fixing ? '修' + u.fixing.name : u.at ? '驻守 · ' + u.at.name
     : { patrol: u.target ? '迎击' + u.target.name : u.fixing ? '修' + u.fixing.name : '巡逻', work: '干活 · ' + (jobOf(u)?.name || ''), rest: '在窝里' }[dutyOf(u)]) : u.f.awaitRescue?'倒地 · '+dirWord(hero.feet,u.f.ch.feet)+' '+Math.ceil(dist(hero.feet,u.f.ch.feet))+' 米':
@@ -960,7 +976,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const next = petStats(u.kind, { ...r, training: r.training + 1 }, cfg, { nights: nights() });
       if (cfg.growth) add(lv.full ? '培养　到头了' : `练一课　${cfg.cost} 金`, lv.full ? topWords(u) : `经验 +${cfg.growth.lesson} · 现在 ${lv.into}/${lv.step}` + (next.lv > v.lv ? ` · 升到 ${next.lv} 级` : ''), () => train(u.id), 'train');
       else add(`培养一级　${cfg.cost} 金`, `生命上限 ${v.hp} → ${next.hp} · 伤害 ${+v.dmg.toFixed(2)} → ${+next.dmg.toFixed(2)}${directed?' · 现有 '+money()+' 金':''}`, () => train(u.id), 'train');
-      for (const s of u.kind.skills) if (s.id !== r.skill) {
+      for (const s of u.kind.skills) if (s.id !== r.skill && (!s.taught || r.learned.includes(s.id))) {
         const cost = r.learned.includes(s.id) ? 0 : s.cost;
         const power = petStats(u.kind, { ...r, skill: s.id }, cfg, { nights: nights() }).dmg;
         add(`${cost ? '学会' : '换用'}${s.name}${cost ? '　' + cost + ' 金' : ''}`, skillWords(s, power), () => equip(u.id, s.id), 'skill');
@@ -1218,9 +1234,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       return [crewChip, ...(hint ? [{ id: 'wild', text: hint }] : [])];
     },
     summary() { return (nightRoster || roster()).map((r) => `${r.name} ${r.lv} 级 · ${r.hits} 次命中 · ${r.assists} 次助攻`); },
-    reset() { page = null; for(const u of team())u.returnPost=null; flashes.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target || u.waiting) recall(u.id); },
+    reset() { page = null; for(const u of team())u.returnPost=null; flashes.clear(); ways.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target || u.waiting) recall(u.id); },
     shapes() {
-      return [...flashes.values(), ...team().filter((u) => activeActor(u.f)).map((u) => ({
+      return [...flashes.values(), ...ways.shapes(), ...team().filter((u) => activeActor(u.f)).map((u) => ({
         type: 'bond', id: `bond:${u.id}`, at: u.f.ch.feet, stationed: !!u.at, color: stats(u).skill.color || '#65ffdc',
       }))];
     },

@@ -110,6 +110,7 @@ export function newCycle(meta, spec, keep = []) {
   for (const q of spec.quests || []) if (q.auto && meta.quests?.[q.id]) m.quests[q.id] = structuredClone(meta.quests[q.id]);
   if (spec.field?.arms) for (const k of ['rod', 'tip', 'tipN']) if (meta.stats?.[k] > 0) m.stats[k] = meta.stats[k]; // what the bow and the staff carry
   if (meta.stats?.points) m.stats.points = meta.stats.points;
+  if (meta.stats?.chains?.length) m.stats.chains = [...meta.stats.chains];
   if (meta.stats?.tree?.length) m.stats.tree = [...meta.stats.tree];
   if (meta.crew) m.crew = cleanCrew({ seen: meta.crew.seen, roster: meta.crew.roster });
   return m;

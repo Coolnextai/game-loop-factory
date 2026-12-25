@@ -3,6 +3,7 @@
 import { BEHAVES } from './behave.js';
 import { FIELD } from './field-config.js';
 import { dirWord } from './spawns.js';
+import { WAYS } from './ways.js';
 
 // Local behaviour belongs to the placed individual, never its allies or waves.
 const wild = (ctx) => Object.entries(ctx.levels).flatMap(([lv, s]) =>
@@ -102,6 +103,8 @@ export const PET_COMPONENTS = [
         set(e, v) { if (!v) delete e.obj.slow; else e.obj.slow = { by: (100 - v) / 100, secs: e.now.slow?.secs || 2 }; } },
       { k: 'seconds', name: '减速时间', type: 'number', min: 0.1, max: 60, step: 0.1, unit: ' 秒',
         if: (e) => !!e.now.slow, get: (e) => e.now.slow.secs, set(e, v) { e.obj.slow.secs = v; } },
+      { k: 'way', name: '打法', type: 'choice', options: [{ id: 'none', name: '一闪即中', value: null }, ...Object.entries(WAYS).map(([id, w]) => ({ id, name: w.name, value: id }))],
+        about: '怎么打出去：扑、撞、砸、抛、喷、连锁、环绕、回旋、天降、地刺', get: (e) => e.now.way || 'none', set(e, v) { if (!v || v === 'none') delete e.obj.way; else e.obj.way = v; } },
       { k: 'pierce', name: '穿甲', type: 'choice', options: [{ id: 'yes', name: '穿甲', value: true }, { id: 'no', name: '普通', value: false }],
         get: (e) => e.now.pierce ? 'yes' : 'no', set(e, v) { e.obj.pierce = v === 'yes'; } },
       { k: 'color', name: '招式特效', type: 'color', get: (e) => e.now.color || '#7ceaff' },

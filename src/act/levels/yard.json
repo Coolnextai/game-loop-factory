@@ -12,7 +12,9 @@
       {"view":"wall","overhead":true,"name":"转向与搬移","hint":"俯视点空地，预览拒马，转向再付钱。点已建拒马可搬移、转动和拆除。给来敌留一条路。"},
       {"view":"range","name":"换武器与弹道","hint":"打开武器轮盘换远程，对准前方白靶。先瞄准，再按攻击发射。试着走到矮墙后，看弩箭会被什么挡住。"},
       {"view":"box","name":"双栏存取","hint":"互动开补给箱。左栏选物品拿取，右栏选背包物品存入。关箱重开，余物仍然在。"},
-      {"view":"line","overhead":true,"name":"多弩守两波","hint":"第二波北路有旗手、盾卫、突骑和弩车。瞄准敌人开弩，同行雪团追击，驻守不离岗。可开 AI 守卫再开战，回到主角就接手。波间可换岗、升级。"}
+      {"view":"line","overhead":true,"name":"多弩守两波","hint":"第二波北路有旗手、盾卫、突骑和弩车。瞄准敌人开弩，同行雪团追击，驻守不离岗。可开 AI 守卫再开战，回到主角就接手。波间可换岗、升级。"},
+      {"view":"ways","name":"伙伴的十种打法","hint":"收服旁边的石团，在伙伴面板换招，十种各 1 金。你砍一下前面的草靶，它就跟着打。看它怎么扑、撞、砸、抛、喷、连锁、环绕、回旋、天降、地刺。"},
+      {"view":"chains","name":"连招","hint":"全程只用攻击键。翻滚接攻击是滚身刺，挡住接攻击是挡反，攻击两下停一拍再打是回旋，第二下按住是上挑，连打第四下是裂地斩。"}
     ],
     "demo":[
       {"name":"收服雪团","text":"熟睡的伙伴可直接互动收服。清醒的需要先打晕。","op":"talk","check":"caught","seconds":2.3},
@@ -46,6 +48,7 @@
     {"id":"tonic","name":"回复药","kind":"consumable","stack":6,"value":3,"use":[{"heal":5}]},
     {"id":"ore","name":"强化晶石","kind":"material","stack":20,"value":3}
   ],
+  "chains":true,
   "start":{"gold":240,"equip":{"weapon":"blade"},"bag":[{"item":"bow","n":1},{"item":"tonic","n":1}]},
   "field":{"scrolls":{"water":"water-scroll","ice":"ice-scroll","fire":"fire-scroll","thunder":"thunder-scroll"},"range":22,"cooldown":3,"cargo":[
     {"id":"slab","name":"方石","at":[0,4.05],"stone":true},
@@ -59,6 +62,7 @@
     "shield":{"name":"盾卫","rank":"shield","base":"skirmisher","hp":16,"speed":3.1,"shield":true,"brace":18,"gnaw":2,"worth":5,"look":{"color":"#485e77"}},
     "rider":{"name":"突骑","rank":"rider","base":"skirmisher","hp":14,"speed":4.8,"gnaw":2,"worth":5,"look":{"color":"#d67230"}},
     "crew":{"name":"弩车","rank":"battery","base":"skirmisher","hp":14,"speed":2.5,"gnaw":1,"worth":6,"look":{"color":"#71402e"}},
+    "cub":{"name":"石团","base":"dog","hp":10,"speed":3,"notice":3,"gnaw":1,"worth":2,"dazed":8,"look":{"color":"#c9a26b"}},
     "mist":{"name":"雪团","base":"dog","hp":8,"speed":3,"notice":3,"gnaw":1,"worth":2,"dazed":8,"look":{"color":"#7fcbe8"}},
     "foot":{"name":"步兵","base":"dog","hp":16,"speed":3.4,"notice":2,"gnaw":2,"worth":4,"look":{"color":"#dc685e"},"element":"火"},
     "wing":{"name":"飞行斥候","base":"dog","hp":11,"speed":4,"notice":2,"gnaw":2,"flies":true,"worth":4,"look":{"color":"#ca78be"}}
@@ -67,7 +71,19 @@
     "kinds":{"mist":{"element":"冰","home":"近石哨","hp":36,"speed":6,"skills":[
       {"id":"hail","name":"冰珠","r":12,"dmg":3,"every":1.2,"beats":"火","contact":"ice","color":"#78d6ff","slow":{"by":0.6,"secs":1}},
       {"id":"storm","name":"雷鸣","r":10,"dmg":4,"every":1.4,"cost":15,"color":"#d897ff","contact":"thunder"}
-    ]}},"fieldNotes":{"mist":"就在入口左手边。冰珠命中时可以冻结敌人脚下的水。"}
+    ]},
+    "cub":{"element":"岩","home":"试招角","hp":36,"speed":6,"skills":[
+      {"id":"pounce","name":"扑咬","way":"pounce","r":8,"dmg":3,"every":1.4,"color":"#ffb347"},
+      {"id":"charge","name":"冲撞","way":"charge","r":9,"dmg":4,"every":2,"cost":1,"color":"#ff8c5a"},
+      {"id":"slam","name":"震地","way":"slam","r":5.5,"dmg":4,"every":2,"cost":1,"color":"#c9a26b"},
+      {"id":"lob","name":"抛石","way":"lob","r":12,"dmg":3,"every":1.9,"cost":1,"color":"#9a86d8"},
+      {"id":"cone","name":"吐息","way":"cone","r":6,"dmg":5,"every":1.9,"cost":1,"color":"#ff7043"},
+      {"id":"chain","name":"连锁","way":"chain","r":10,"dmg":4,"every":1.7,"cost":1,"color":"#ffe14d"},
+      {"id":"orbit","name":"环刃","way":"orbit","r":3.4,"dmg":6,"every":4,"cost":1,"color":"#6fdc8c"},
+      {"id":"boomerang","name":"回旋","way":"boomerang","r":11,"dmg":3,"every":1.5,"cost":1,"color":"#39b48a"},
+      {"id":"rain","name":"天降","way":"rain","r":11,"dmg":6,"every":2.2,"cost":1,"color":"#8fd3ff"},
+      {"id":"spikes","name":"地刺","way":"spikes","r":9,"dmg":4,"every":1.7,"cost":1,"color":"#6ba7df"}
+    ]}},"fieldNotes":{"cub":"在右后方的试招角睡觉，十种打法都能学。","mist":"就在入口左手边。冰珠命中时可以冻结敌人脚下的水。"}
   },
   "line":{"squad":{"range":10,"interval":2.6,"damage":3,
     "columns":{"north":[[],["flag","shield","rider","crew"]]},
@@ -128,7 +144,12 @@
     {"kind":"foe","id":"target","type":"dummy","at":[-22,0,3],"ground":true},
     {"kind":"box","id":"screen","at":[-20,0,-0.2],"size":[2.1,1.1,0.45]},
     {"kind":"box","at":[-4.5,0,18],"size":[3,1.3,1]},
-    {"kind":"box","at":[4.5,0,18],"size":[3,1.3,1]}
+    {"kind":"box","at":[4.5,0,18],"size":[3,1.3,1]},
+    {"kind":"label","text":"试招角","at":[19,2.9,-6]},
+    {"kind":"foe","id":"rubble","type":"cub","pet":true,"resting":true,"at":[17.4,0,-12.4],"ground":true},
+    {"kind":"foe","id":"straw1","type":"dummy","at":[19,0,-7.5],"ground":true},
+    {"kind":"foe","id":"straw2","type":"dummy","at":[21.4,0,-6.6],"ground":true},
+    {"kind":"foe","id":"straw3","type":"dummy","at":[16.8,0,-6.2],"ground":true}
   ],
   "views":{
     "start":{"name":"收服伙伴","at":[0,0,2.3],"yaw":0},
@@ -138,6 +159,8 @@
     "wall":{"name":"拒马","at":[9,0,6],"yaw":0},
     "range":{"name":"试射","at":[-22,0,-5],"yaw":0},
     "box":{"name":"双栏箱包","at":[-7.5,0,-5.8],"yaw":0},
-    "line":{"name":"联合防线","at":[1,0,1.5],"yaw":0}
+    "line":{"name":"联合防线","at":[1,0,1.5],"yaw":0},
+    "ways":{"name":"伙伴打法","at":[18.6,0,-13],"yaw":0},
+    "chains":{"name":"连招","at":[19,0,-9.4],"yaw":0}
   }
 }

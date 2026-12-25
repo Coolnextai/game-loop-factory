@@ -66,6 +66,7 @@ import { artBar } from './artbar.js';
 import { BUTTONS, actionFor, available, holds, createPress, management } from './actions.js';
 import { createPlays, nextWords } from './plays.js';
 import { createTally, createNumberLayer } from './numbers.js';
+import { BODILY } from './ways.js';
 import { battleSpec } from './battle.js';
 import { createBattleUI } from './battle-ui.js';
 import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
@@ -560,7 +561,7 @@ function autoIntent() {
 if (staged && !staged.none && staged.kind === 'look') showExhibit(0);
 if (staged?.none) hud.notify(staged.none, 'banner');
 
-let acc = 0; let steps = 0; let last = performance.now(); const pulse = createPulse(), frames = pulseTag(pulse, { store: staged ? null : progress, shown: !staged });
+let wayHeard = 0; let acc = 0; let steps = 0; let last = performance.now(); const pulse = createPulse(), frames = pulseTag(pulse, { store: staged ? null : progress, shown: !staged });
 const NO_EDGE = { special:false, jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
 let edge = { ...NO_EDGE }; let bowUp = 0;
 let hookMod = mods.find((m) => m.id === 'hook');
@@ -577,7 +578,7 @@ const situation = () => ({
 // From above the world runs. The hero waits until the player delegates.
 let pendingPoint = null; let hoverT = null; let modeShown = '';
 let defendingLastFrame = false, hadSpot = false;
-const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait, progress:mods.find(m=>m.id==='grow')?.progress(),
+const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait, progress:mods.find(m=>m.id==='grow')?.progress(), chains:()=>mods.find(m=>m.id==='grow')?.chains?.(), light:id=>mods.find(m=>m.id==='grow').light(id),
   piece:(c,d,how)=>view.piece(c,pieceLook(d),how), tryOn:d=>({...gearLooks(),[d.slot]:pieceLook(d)}), sound:(id,o)=>audio.sfx(id,o), reduced,
   grade:d=>{ const w=smithed && d?.slot==='weapon' && smithed.weapons().find(x=>x.id===d.id), g=w && smithed.plan.grades[w.t]; return g ? {name:g.name,color:g.color,t:w.t,of:smithed.plan.grades.length-1,words:w.w.map(id=>smithed.plan.words[id]).filter(Boolean)} : null; } }));
 let line=mods.find(m=>m.id==='line');
@@ -815,6 +816,7 @@ function jumpNumbers(dt, events, more) {
   }
   numberLayer ??= createNumberLayer({ project: view.project });
   for (const p of tally.look(things, dt, marks)) numberLayer.pop(p);
+  for (const e of events) if (e.type === 'chain') numberLayer.pop({ word: e.name, at: [ch.feet[0], ch.feet[1] + ch.T.height + .55, ch.feet[2]] });
   for (const e of more) if (e.type === 'broken') { const p = tally.gone(e.id); if (p) numberLayer.pop(p); }
   numberLayer.step(dt);
 }
@@ -1344,6 +1346,7 @@ function frame(now) {
     if (e.type === 'arrowHit' && e.by === cb.hero.id) struckAt++; // the crosshair's cross (hud.js)
     if (e.type === 'hit') audio.sfx('hit', { big: e.dmg >= 4 });
     else if (e.type === 'block' || e.type === 'parry') audio.sfx('block');
+    else if (e.type === 'beat') audio.sfx('beat');
     else if (e.type === 'swing' && e.by === 'hero') audio.sfx('swing');
     else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : e.orb ? 'cast' : 'swing');
     else if (e.type === 'dry' && e.spent) hud.notify('体力不够 · 缓一缓再放','toast');
@@ -1382,6 +1385,8 @@ function frame(now) {
     const warning = (e.type==='rage' || e.type==='wardBreak') && level.waves?.watch?.chapters;
     if (warning && (finished || e.type==='wardBreak')) hud.dismiss('invasion');
     if (!finished || !warning) hud.notify(t, kindOf(hud.ui,e.type), warning ? 'invasion' : undefined); }
+  // A companion's move is heard where it starts, not more than a few at a time.
+  for (const e of mechEvents) if (e.type === 'way' && performance.now() - wayHeard > 160 && Math.hypot(e.at[0] - ch.feet[0], e.at[2] - ch.feet[2]) < 16) { wayHeard = performance.now(); audio.sfx(BODILY.has(e.way) || e.way === 'boomerang' ? 'swing' : 'cast'); }
   // A respawn or ride crosses empty space in one step. Both cameras
   // must follow the new position without sweeping through the world.
   const revived = events.some(e => e.type === 'respawn' && e.to === 'hero');

@@ -146,7 +146,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .numbers b { position: absolute; left: 0; top: 0; font: 900 20px/1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; letter-spacing: -.02em; white-space: nowrap; color: #fff6dc; will-change: transform, opacity;
   text-shadow: 1.5px 0 #221627, -1.5px 0 #221627, 0 1.5px #221627, 0 -1.5px #221627, 1px 1px #221627, -1px -1px #221627, 1px -1px #221627, -1px 1px #221627, 0 3px 3px #0007; }
 .numbers .foe.big { color: #ffcf3f; } .numbers .hero { color: #ff6b5e; } .numbers .ally { color: #ff9f8a; } .numbers .fort { color: #ffa64d; font-size: 17px; }
-.numbers .heal { color: #7df09a; }
+.numbers .heal { color: #7df09a; } .numbers .word { color: #ffe08a; font-size: 18px; letter-spacing: .08em; }
 body:has(dialog[open]) .numbers, body:has(.panel:not([hidden])) .numbers, body:has(.collection:not([hidden])) .numbers { visibility: hidden; }
 .crosshair { position: fixed; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; box-sizing: border-box; border: 1px solid rgba(255, 248, 226, 0.92); box-shadow: 0 0 0 1px #1b142099; border-radius: 50%; pointer-events: none; }
 .crosshair::after { content: ''; position: absolute; left: 50%; top: 50%; width: 2px; height: 2px; margin: -1px 0 0 -1px; border-radius: 50%; background: #fff8e2; }

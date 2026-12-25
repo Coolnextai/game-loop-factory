@@ -12,6 +12,7 @@
 import { createBag } from './items.js';
 import { emptyMeta } from './world.js';
 import { cleanCrew } from './crew.js';
+import { litChains } from './chains.js';
 
 export const SAVE_V = 1;
 export const saveKey = (game) => `glf-save:${game}`;
@@ -41,6 +42,7 @@ export function cleanMeta(raw, { items = new Map(), quests = [] } = {}) {
   // sold, things dropped on the ground, a raid under way): plain data, kept as it is
   for (const [k, v] of Object.entries(raw?.stats || {})) if (Number.isFinite(v)) meta.stats[k] = v;
   // Purchased nodes are IDs, not counters. The active map may unlock builds that only exist on a later map.
+  if (Array.isArray(raw?.stats?.chains)) meta.stats.chains = litChains(raw.stats);
   if (Array.isArray(raw?.stats?.tree)) meta.stats.tree = [...new Set(raw.stats.tree.filter((id) => typeof id === 'string' && id))];
   if (raw?.world && typeof raw.world === 'object') meta.world = structuredClone(raw.world);
   if (raw?.crew) meta.crew = cleanCrew(raw.crew);

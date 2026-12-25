@@ -62,6 +62,7 @@ export const BLOW_CLIPS = {
   Sword_Regular_C: { start: 0.2 },
   Sword_Attack: { start: 0 },
   Sword_Dash: { start: 0.1 },
+  Sword_Heavy_Combo: { start: 0.2 }, // four blows in one clip: a blow of it says which (animFrom, animAt, animTo: the chains)
   // bare fists (12-14): the jab is the left hand, the cross and the hook the right (act-anims.mjs strike.hand)
   Punch_Jab: { start: 0 },
   Punch_Cross: { start: 0 },
@@ -69,16 +70,16 @@ export const BLOW_CLIPS = {
 };
 export const HALF = 0.05;
 
-/** The clip seconds where a blow starts (from: the blow's own start, if it has one), its active window, and the end. */
-export function blowTimes(lib, name, from = null) {
+/** The clip seconds where a blow starts (from: the blow's own start, if it has one), its active window, and the end. at, to: one blow out of a clip of several. */
+export function blowTimes(lib, name, from = null, at = null, to = null) {
   const c = lib.clips[name]; const b = BLOW_CLIPS[name];
-  const peak = c.strike.peak; const rec = b.rec ? lib.clips[b.rec].dur : 0;
-  return { start: from ?? b.start, t1: peak - HALF, t2: peak + HALF, end: c.dur + rec };
+  const peak = at ?? c.strike.peak; const rec = b.rec ? lib.clips[b.rec].dur : 0;
+  return { start: from ?? b.start, t1: peak - HALF, t2: peak + HALF, end: to ?? c.dur + rec };
 }
 
 /** The playback rates of a blow's windup, active and recover against its clip (1 = as recorded). */
 export function blowRates(lib, spec) {
-  const T = blowTimes(lib, spec.anim, spec.animFrom);
+  const T = blowTimes(lib, spec.anim, spec.animFrom, spec.animAt, spec.animTo);
   return { windup: (T.t1 - T.start) / spec.windup, active: (T.t2 - T.t1) / spec.active, recover: Math.min(T.end - T.t2, spec.recover * 1.2) / spec.recover };
 }
 
@@ -224,7 +225,7 @@ export function createFigure(lib, opts = {}) {
 
   /** Clip seconds of a blow at its phase (the blow's spec timings in f.w). */
   function blowTime(f) {
-    const Tm = blowTimes(lib, f.anim, f.animFrom); const [W, R] = [f.w[0], f.w[2]];
+    const Tm = blowTimes(lib, f.anim, f.animFrom, f.animAt, f.animTo); const [W, R] = [f.w[0], f.w[2]];
     const u = clamp(f.u ?? 0, 0, 1);
     if (f.phase === 'windup') {
       const N = Tm.t1 - Tm.start; const tw = u * W;

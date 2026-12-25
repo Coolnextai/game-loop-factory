@@ -2,6 +2,7 @@
 // A wild piece's id is permanent within that game, its type selects a species in pets.kinds.
 import { checkEncounters } from './pet-config.js';
 import { TASKS, orderOf } from './jobs.js';
+import { WAYS } from './ways.js';
 
 export const PETS = { sight: 12, cost: 25, xpStep: 4, power: 0.25, advantage: 2, rest: 8, gift: 0 };
 const TRAIT_KEYS = ['hp', 'dmg', 'speed', 'every', 'xp', 'work', 'feed', 'night', 'day', 'carry', 'patrol'];
@@ -118,6 +119,8 @@ export function checkPets(spec) {
       if (!count(s?.cost ?? 0) || (i === 0 ? !!s?.cost : !s?.cost)) bad.push(`${key} 第一招入队就会，后面的招式写学习费用`);
       if (s?.splash != null && !positive(s.splash)) bad.push(`${key} 的范围必须大于零`);
       if (s?.beats != null && !words(s.beats)) bad.push(`${key} 要写克制的属性名`);
+      if (s?.way != null && !Object.hasOwn(WAYS, s.way)) bad.push(`${key} 的打法只有 ${Object.keys(WAYS).join('、')}`);
+      if (s?.taught != null && (typeof s.taught !== 'boolean' || i === 0)) bad.push(`${key} 的 taught 写 true：只有驯兽师会教，第一招不能写`);
       if (s?.pierce != null && typeof s.pierce !== 'boolean') bad.push(`${key} 的穿甲要写开或关`);
       if (s?.slow != null && !(positive(s.slow.by) && s.slow.by < 1 && positive(s.slow.secs))) bad.push(`${key} 的减速要写速度比例和持续秒数`);
       if (s?.color != null && !/^#[\da-f]{6}$/i.test(s.color)) bad.push(`${key} 的招式颜色用六位色值`);
@@ -175,6 +178,6 @@ export const contactWords={ice:'冻结水洼',thunder:'水面导雷',fire:'点�
 export function skillWords(s, power = s.dmg, { current = false } = {}) {
   const dmg = +power.toFixed(2);
   const damage = current ? `当前伤害 ${dmg}` : `${dmg} 伤害`;
-  return [`${damage} · ${s.r} 米 · ${s.every} 秒一次`, s.beats ? `克${s.beats}` : '', s.pierce ? '穿甲' : '', s.splash ? `波及 ${s.splash} 米` : '',
+  return [s.way ? `${WAYS[s.way].name}：${WAYS[s.way].about}` : '', `${damage} · ${s.r} 米 · ${s.every} 秒一次`, s.beats ? `克${s.beats}` : '', s.pierce ? '穿甲' : '', s.splash ? `波及 ${s.splash} 米` : '',
     contactWords[s.contact], s.slow ? `减速 ${Math.round(100 * (1 - s.slow.by))}%，持续 ${s.slow.secs} 秒` : ''].filter(Boolean).join(' · ');
 }

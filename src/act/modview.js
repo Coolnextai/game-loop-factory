@@ -25,6 +25,7 @@
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import { rangeStamp, groundPatch } from './range-art.js';
 import { crewSignal } from './hearth.js';
+import { createWaysView } from './ways-view.js';
 import * as THREE from 'three';
 import { cargoMesh, surfaceMesh } from './field-view.js';
 import { fieldSign } from './outing-art.js';
@@ -58,6 +59,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       scene.add(lamp);
     }
   }
+  const ways = list.some((m) => m.id === 'pets') ? createWaysView(scene) : null;
   // plain colours: the grid of the level's material turns a thin ring into mostly lines
   const flat = (color) => new THREE.MeshLambertMaterial({ color });
   const ringMat = flat(COLORS.ring); const hotMat = flat(COLORS.hot); const ropeMat = flat(COLORS.rope); const noMat = flat(COLORS.no);
@@ -462,10 +464,12 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
     if(lattice)lattice.lines.visible=lattice.mark.visible=false;
     const packs=trails && styled();
     const seen = new Set();
+    ways?.begin();
     sources.length = 0;
     let hearth;
     for (const m of list) {
       for (const s of m.shapes()) {
+        if (s.type === 'way') { ways?.add(s); continue; }
         const id = `${m.id}:${s.id}`; seen.add(id);
         if(s.type==='rampart'){rampart(s);continue;}
         if(s.type==='lattice'){if(fromAbove)squares(s);continue;}
@@ -769,6 +773,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
         }
       }
     }
+    ways?.end();
     if (lamps.length) {
       const distance = at => (at[0]-feet[0])**2+(at[2]-feet[2])**2;
       if (sources.length>lamps.length) sources.sort((a,b)=>distance(a)-distance(b));

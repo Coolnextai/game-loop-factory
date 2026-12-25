@@ -16,7 +16,7 @@ function blow(spec, t, step = 0, extra = {}) {
   if (t < 0 || t >= W + A + R) return null;
   const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / R];
   const drawing = spec.draw && phase === 'windup' && t < W * 0.5 ? Math.max(0.001, t / (W * 0.5)) : 0;
-  return { pose: spec.heavyBlow ? 'heavy' : 'swing', swing: spec.swing, form: spec.form, pitch: spec.pitch, lift: !!spec.lift, phase, u, step, air: !!spec.air, dash: !!spec.dash, drawing, anim: spec.anim, animFrom: spec.animFrom, w: [W, A, R], ...extra };
+  return { pose: spec.heavyBlow ? 'heavy' : 'swing', swing: spec.swing, form: spec.form, pitch: spec.pitch, lift: !!spec.lift, phase, u, step, air: !!spec.air, dash: !!spec.dash, drawing, anim: spec.anim, animFrom: spec.animFrom, animAt: spec.animAt, animTo: spec.animTo, w: [W, A, R], ...extra };
 }
 const phasesOf = (spec, t0 = 0) => [
   [t0, t0 + spec.windup, 'windup'], [t0 + spec.windup, t0 + spec.windup + spec.active, 'active'],
@@ -40,6 +40,22 @@ const C3 = WEAPON.combo; const startAt = [0];
 for (let i = 1; i < 3; i++) startAt.push(startAt[i - 1] + C3[i - 1].windup + C3[i - 1].active + 0.06);
 const heavy = { ...WEAPON.heavy, heavyBlow: true };
 const brute = FOES.brute.attacks[0]; const sk = FOES.skirmisher.attacks;
+
+/** The chains (chains.js) of a weapon, each after what it follows on. */
+function chainMoves(wear, W) {
+  const g = '连招' + (wear === 'blade' ? '' : ' · ' + W.name);
+  return Object.entries(W.chains).filter(([, s]) => s.recover).map(([id, s]) => {
+    const spec = { ...s, chain: id }, lead = id === 'roll' ? COMBAT.rollTime : id === 'riposte' ? COMBAT.blockTime + 0.3 : total(W.combo[0]) * 0.75;
+    const hv = W.combo[Math.min(s.step, W.combo.length - 1)];
+    return { id: `${wear}-chain-${id}`, group: g, ...(wear === 'blade' ? {} : { wear }), name: s.name, dur: lead + total(spec) + 1.2, phases: phasesOf(spec, lead), spec,
+      at(t) {
+        if (t >= lead) return calm('idle', 0, { t, fight: blow(spec, t - lead, s.step) || ready });
+        if (id === 'roll') return calm('run', 8, { t, fight: { pose: 'roll', u: t / COMBAT.rollTime } });
+        if (id === 'riposte') return calm('idle', 0, { t, fight: t < 0.3 ? { pose: 'guard', t } : { pose: 'block', u: (t - 0.3) / COMBAT.blockTime } });
+        return calm('idle', 0, { t, fight: blow(hv, t, s.step, wear === 'blade' ? { planted: true } : {}) || ready });
+      } };
+  });
+}
 
 function spearMoves() {
   const S = WEAPONS.spear; const sc = S.combo; const at = [0];
@@ -196,7 +212,9 @@ export const MOVES = [
     },
   },
   // the spear (SC.16): every blow a thrust, posed by code (figure.js thrust); the bench holds a spear (wear)
+  ...chainMoves('blade', WEAPON),
   ...spearMoves(),
+  ...chainMoves('spear', WEAPONS.spear),
   ...gunMoves(),
   {
     id: 'roll', group: '主角出招', name: '翻滚（跑着滚）', dur: 2, phases: [[0.5, 0.5 + COMBAT.rollTime, 'roll']],

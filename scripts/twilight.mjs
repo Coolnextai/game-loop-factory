@@ -1,5 +1,6 @@
 // The authored campaign. Its map, night order, route names and cast belong
 // to this work. The old morning-market and fitting studies stay playable.
+import { moves } from './twilight-moves.mjs';
 import {sets} from './twilight-sets.mjs';
 import { resources } from '../src/act/outpost.js';
 import { shortTrips } from './twilight-outings.mjs';
@@ -432,6 +433,7 @@ export function watchWithTown(s) {
       {at:3,name:'长途奔袭',about:'体力上限 +15',fight:{staminaMax:'+15'}},
       {at:5,name:'久战',about:'生命上限 +10',fight:{hpMax:'+10'}}
     ]});
+  s.grow.chains={start:1,each:1}; // the hero's chains, one point a level (src/act/chains.js)
   s.line.guard.upkeep={item:'amber',tiers:[
     {name:'石砌火台',gold:14,n:2,hp:12,repair:12},
     {name:'守望烽台',gold:24,n:4,hp:16,repair:20,fort:10}
@@ -513,8 +515,7 @@ export function twilight(source) {
   // A companion is a hand, not the army. Each level asks more than the last and gives a little; the top follows the
   // nights held. An older save's lessons and fights are read by the same table.
   s.pets.growth={first:4,more:3,lesson:5,base:5,most:15,dmg:.06,hp:.09,work:.05,feeds:5,feed:.04};
-  // The quick bites hit twice a second for as much as a slow blow.
-  for(const [k,dmg] of [['kind1',1.8],['kind4',2]])Object.assign(s.pets.kinds[k].skills.find(q=>q.id==='move2'),{dmg,every:.7});
+  moves(s);
   s.pets.home={at:[0,0],beds:6,most:14,patrol:2,patrolMost:5,guard:19,star:.1,
     rounds:[[0,11],[8,8],[11,0],[8,-8],[0,-11],[-8,-8],[-11,0],[-8,8]]};
   s.pets.traits={

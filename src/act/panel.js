@@ -348,6 +348,8 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
   }
   const has = (p) => bag.count(p.d.id) > 0 || equip.slots[p.d.slot] === p.d.id;
   const left = (p) => (world.quests.stateOf(p.q.id) === 'done' ? '（已卖或丢了）' : Math.min(world.state.quests[p.q.id]?.counts?.[p.q.goal.count] || 0, p.q.goal.n) + '/' + p.q.goal.n);
+  // The chains (chains.js), lit with the points of a level: a page of their own.
+  const moves = () => stage.chains?.() || null;
   // The hero on a stage, what is worn in frames round them, and what it all comes to (wardrobe.js).
   const room = hero && world.modifiers ? createWardrobe({ world, hero, slots: SLOTS, names: SLOT_NAMES, esc, portrait, progress, ...stage }) : null;
   const slotCell = (slot, fresh = false) => {
@@ -358,11 +360,12 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
   const drawn = (d) => (room && d?.kind === 'gear' ? room.icon(d) : itemIcon(d));
   return {
     title: '背包', loadout: !!hero, showcase: room?.showcase, mounted: room?.mounted, tapStat: room?.tapStat, slotCell,
-    icon: hero ? (c) => c.kit ? drawn(c.kit.pieces[0].d) : c.item || c.slot ? drawn(items.get(c.item) || c) : '' : null,
+    icon: hero ? (c) => c.chain ? '' : c.kit ? drawn(c.kit.pieces[0].d) : c.item || c.slot ? drawn(items.get(c.item) || c) : '' : null,
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
-    tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...(kits.length ? [{ id: 'sets', name: '套装' }] : []), ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
+    tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...(kits.length ? [{ id: 'sets', name: '套装' }] : []), ...(moves() ? [{ id: 'chains', name: '连招', n: moves().points }] : []), ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
     aside: (tab, c) => room ? room.aside(tab, c) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
     sections: (tab) => {
+      if (tab === 'chains') { const m = moves(); return [{ title: m.points ? `有 ${m.points} 点招式点，升一级得一点` : '升一级得一点招式点', kind: 'list', cells: m.list.map((x) => ({ chain: x.id, item: 'chain:' + x.id, name: x.name, sub: x.how.join(' → '), ...(x.lit ? { worn: true, slot: 'chain', tint: '#f3c65c' } : {}) })) }]; }
       if (tab === 'sets') return [{ title: '做到就到手，穿齐两件有加成', kind: 'list', cells: kits.map((k) => {
         const mine = k.pieces.filter(has), next = k.pieces.find((p) => !has(p));
         return { kit: k, name: k.set.name, sub: equip.sets?.().includes(k.set.id) ? '已穿齐' : mine.length + '/' + k.pieces.length + (next ? ' · ' + next.q.text + ' ' + left(next) : ' · 可以穿了') };
@@ -377,6 +380,11 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
       return [{ kind: 'grid', cols: 4, capacity: tab === 'all' ? bag.size : 0, cells: cells.length ? cells : [{ name: '这一类没有东西', empty: true }] }];
     },
     detail(c) {
+      if (c.chain) {
+        const m = moves(), x = m.list.find((q) => q.id === c.chain);
+        return { name: x.name, lines: [x.how.join(' → '), x.about, x.own ? `手上的${m.weapon}：${x.own}` : `手上的${m.weapon}用不了这招`, x.lit ? '已点亮，一直会' : ''],
+          actions: x.lit ? [] : [{ id: 'light', label: m.points ? '点亮（1 点）' : '还没有招式点', select: { item: 'chain:' + x.id } }] };
+      }
       if (c.kit) {
         const own = c.kit.pieces.filter(has), on = equip.sets?.().includes(c.kit.set.id);
         return { name: c.kit.set.name, lines: ['穿齐：' + describeChanges(c.kit.set).join('，') + (on ? '（已穿齐）' : ''),
@@ -413,6 +421,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
       return { name: d.name, bars, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : [...lines(d), vs], actions: acts };
     },
     act(c, id) {
+      if (id === 'light') { const why = stage.light(c.chain); if (!why) stage.sound?.('levelup'); return why || `会了「${moves().list.find((x) => x.id === c.chain).name}」`; }
       if (id === 'kit') return c.kit.pieces.filter(has).every((p) => equip.slots[p.d.slot] === p.d.id || equip.put(p.d.id)) ? '已穿上' + c.kit.set.name : '背包满了，换不下来';
       if (id.startsWith('wear:')) {
         const it = id.slice(5), name = items.get(it)?.name || it;

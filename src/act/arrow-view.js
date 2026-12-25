@@ -42,10 +42,10 @@ export function arrowView(scene, groundAt) {
       const {shafts,ground}=batches[Math.floor(i/size)] ||= group();
       const pellet=!ar.spec.bolt && !ar.spec.thrown && !ar.spec.grav;
       const look=looks[ar.spec.look], orb=ar.spec.orb;
-      const width=(ar.spec.pierce?1.3:1)*(look?.[1] || 1)*(orb?1.9:1)*(overhead?1.95:1);
+      const width=(ar.spec.pierce?1.3:1)*(look?.[1] || 1)*(orb?1.9*(ar.spec.big || 1):1)*(overhead?1.95:1);
       const length=(ar.spec.thrown?2.8:ar.spec.pierce?1.32:1)*(overhead?1.21:1);
       pose.position.set(x,y,z);
-      pose.scale.set(width,width,orb ? .52 : pellet ? .16 : length);
+      pose.scale.set(width,width,orb ? .52*(ar.spec.big || 1) : pellet ? .16 : length);
       pose.lookAt(x+dx,y+dy,z+dz);
       pose.updateMatrix();
       shafts.setColorAt(shafts.count,tint.set(look?look[0]:ar.from.side==='foe'?'#ff6b49':ar.spec.pierce?'#87edff':'#ffffff'));

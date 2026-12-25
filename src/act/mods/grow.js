@@ -18,6 +18,7 @@
 //     or *>: changes like { shoots: { dmg: '+0.5' }, hp: 'x1.2' } }, laid on the level's builds: level.js) or the hero
 //     (hero: a modifier, laid on at the run's start here); need: a node bought first
 //   level.grow: { at?: [x, z] (else the line's kept thing, else the waves' place), r?,
+//     chains?: { each?, start?, ids? } (chains.js: a point every so many levels, lit in the bag, kept),
 //     hero?: { xp: [8, 20, 36], per: { fight?, move? }, learn?: [{ at: level, name, about?, fight?, move?, give?: item }], share? },
 //     boons?: [{ id, name, cost, about?, fight?, move?, heal?: share of blood, max?: times in a run }],
 //     combo?: { secs, gold }, streak?: { gap, every, gold },
@@ -25,6 +26,7 @@
 //       new ground, new ways in, new foes; the round goes on counting and the points and the tree go along),
 //     points?: { base, held }, tree?: [{ id, name, cost, about?, need?, builds?, hero?: { fight?, move? } }] }
 import { checkModifier, change } from '../modifiers.js';
+import { CHAINS, chainRules, chainPoints, lightChain, litChains } from '../chains.js';
 
 export const GROW = { r: 4, share: 0, combo: { secs: 3, gold: 2 }, streak: { gap: 3, every: 3, gold: 4 }, points: { base: 1, held: 2 } };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -58,6 +60,7 @@ export function checkGrow(g = {}, items = null) {
     if (b.fight || b.move) bad.push(...mod(b, b.name || b.id));
   }
   if (g.combo && !(g.combo.gold >= 0 && g.combo.secs > 0)) bad.push('配合补刀要写几秒内（secs）、多给多少钱（gold）');
+  if (g.chains && !(typeof g.chains === 'object' && (g.chains.start ?? 1) >= 0 && (g.chains.each ?? 1) >= 1 && (g.chains.ids || []).every((x) => Object.hasOwn(CHAINS, x)))) bad.push('连招（grow.chains）要写几级得一点（each）、开局几点（start）和招式编号（ids）');
   if (g.streak && !(g.streak.every >= 2 && g.streak.gap > 0 && g.streak.gold >= 0)) bad.push('连杀要写隔几秒内算连着（gap）、每几个（every，至少 2）、给多少钱（gold）');
   if (g.next && !(Number.isInteger(g.next.at) && g.next.at >= 1 && g.next.to && g.next.name)) bad.push('换图要写第几趟打完换（next.at）、换到哪一关（next.to）、叫什么（next.name）');
   const ids = new Map((g.tree || []).map((n) => [n.id, n]));
@@ -169,6 +172,9 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
   const finished = () => !!(level.plays?.includes('td') && (scored || line()?.lost));
   // what the tree makes of the hero, from the run's start (T4: the nodes bought between runs)
   for (const n of boughtNodes(g, world?.state.stats)) if (n.hero) M?.add({ id: `grow-tree-${n.id}`, name: n.name, from: 'tree', ...(n.hero.fight ? { fight: n.hero.fight } : {}), ...(n.hero.move ? { move: n.hero.move } : {}) });
+  // The chains (chains.js): a point a level, lit in the bag, kept from day to day.
+  const rules = chainRules(g), lit = () => litChains(world?.state.stats);
+  if (rules && combat) for (const id of lit()) combat.chains.add(id);
   // A save reopened on the results screen already contains this night's points.
   let scored = !!(level.waves?.flag && world?.state.flags[level.waves.flag]);
 
@@ -189,7 +195,7 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
         if (l.fight || l.move) M?.add({ id: `grow-learn-${l.name}`, name: l.name, from: 'grow', ...(l.fight ? { fight: l.fight } : {}), ...(l.move ? { move: l.move } : {}) });
         if (!restoring && l.give) world?.bag.give(l.give, 1, { from: 'grow' });
       }
-      if(!restoring)events.push({ type: 'level-up', lv, learnt: learnt.map((l) => l.name), text: `升到 ${lv} 级${learnt.length ? `，学会了${learnt.map((l) => l.name).join('、')}` : ''}` });
+      if(!restoring)events.push({ type: 'level-up', lv, learnt: learnt.map((l) => l.name), text: `升到 ${lv} 级${learnt.length ? `，学会了${learnt.map((l) => l.name).join('、')}` : ''}${rules && lit().length < rules.ids.length && (lv - 1) % rules.each === 0 ? ' · 得一点招式点，背包「连招」里点亮' : ''}` });
     }
   }
 
@@ -283,6 +289,17 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
       if(!g.hero?.persistent)return null;
       const h=g.hero;
       return {lv,xp,need:levelOf(xp,h.xp).need,next:h.learn?.find(l=>l.at>lv)};
+    },
+    /** The chains, for the bag's page: { points, list: [{ id, name, how, about, own, lit }] }, or null. own: what the weapon in hand calls it. */
+    chains() {
+      if (!rules) return null;
+      const now = combat.hero.wpn, names = now?.chains || {};
+      return { points: chainPoints(rules, lv, lit()), weapon: now?.name, list: rules.ids.map((id) => ({ id, ...CHAINS[id], own: names[id]?.name || null, lit: combat.chains.has(id) })) };
+    },
+    light(id) {
+      const why = lightChain(rules, lv, world.state.stats, id);
+      if (!why) { combat.chains.add(id); events.push({ type: 'chain-lit', id, text: `会了「${CHAINS[id].name}」：${CHAINS[id].how.join(' → ')}` }); }
+      return why;
     },
     readout() { return { lv, xp, need: g.hero ? levelOf(xp, g.hero.xp).need : null, boons: Object.fromEntries(bought), chain, open, points: world?.state.stats.points || 0 }; },
     text() { return g.hero ? `${lv} 级` : ''; },

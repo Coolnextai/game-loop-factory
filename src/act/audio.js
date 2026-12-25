@@ -234,6 +234,8 @@ export function createAudio({ store = null, drawing = () => null } = {}) {
     hook: (t) => { burst(t, { len: 0.28, type: 'bandpass', f: 600, sweep: 3200, q: 2, vel: 0.35 }); tone(t + 0.26, { f: 900, f1: 500, len: 0.06, type: 'square', vel: 0.12 }); },
     hit: (t, o) => { burst(t, { len: 0.12, type: 'bandpass', f: 1400, vel: 0.55 }); tone(t, { f: o.big ? 90 : 140, f1: 50, len: 0.18, vel: 0.5 }); },
     block: (t) => { tone(t, { f: 1250, len: 0.18, type: 'triangle', vel: 0.25 }); tone(t, { f: 1870, len: 0.14, type: 'triangle', vel: 0.15 }); },
+    beat: (t) => tone(t, { f: 1760, len: 0.07, type: 'triangle', vel: 0.09 }), // the moment to go on with a chain
+    levelup: (t) => [523, 659, 988].forEach((f, i) => tone(t + i * 0.08, { f, len: 0.3, type: 'triangle', vel: 0.12 })),
     // A staff's cast: a breath and a rising note; and what a small element does where it lands.
     cast: (t) => { burst(t, { len: 0.22, type: 'bandpass', f: 700, sweep: 2600, q: 2, vel: 0.2 }); tone(t, { f: 420, f1: 880, len: 0.2, type: 'triangle', vel: 0.13 }); },
     spell: (t, o) => {

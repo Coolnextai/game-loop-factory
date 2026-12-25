@@ -50,6 +50,7 @@ export function createNumberLayer({ project, host = document.body, cfg = NUMBERS
       if (live.length >= cfg.most) free.push(live.shift());
       const e = free.pop() || { el: box.appendChild(document.createElement('b')) };
       const heal = p.n > 0;
+      if (p.word) { e.el.textContent = p.word; e.el.className = 'word'; Object.assign(e, { t: 0, at: [...p.at], x: 0, big: false, heal: false }); e.el.style.opacity = 0; live.push(e); return; }
       e.el.textContent = (heal ? '+' : '') + sayNumber(Math.abs(p.n));
       e.el.className = p.side + (heal ? ' heal' : '') + (p.big ? ' big' : '');
       // Neighbouring numbers of the same thing step aside for one another.

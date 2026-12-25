@@ -7,16 +7,17 @@ const CLODS = 7, LIFE = .62;
 export function createStones(scene, groundAt) {
   const rock = new T.DodecahedronGeometry(.42), pot = new T.IcosahedronGeometry(.27);
   const mats = { stone: new T.MeshLambertMaterial({ color: '#8d8a86' }), fire: new T.MeshBasicMaterial({ color: '#ff8a2c' }) };
+  const inks = new Map(), tinted = (c) => { if (!inks.has(c)) inks.set(c, new T.MeshBasicMaterial({ color: c })); return inks.get(c); }; // a companion's throw has its own colour
   const shadow = new T.MeshBasicMaterial({ color: '#1f1321', opacity: .4, transparent: true, depthWrite: false }), disc = new T.CircleGeometry(.5, 14).rotateX(-Math.PI / 2);
   const clod = new T.BoxGeometry(.24, .2, .24), earth = { stone: new T.MeshLambertMaterial({ color: '#8a6a4b' }), fire: new T.MeshBasicMaterial({ color: '#ffb54a' }) };
   const flying = new Map(), bursts = [], idle = [];
   let marks = [];
   function burst(m) {
-    const g = new T.Group(), kind = m.stone?.look === 'fire' ? 'fire' : 'stone';
-    const ring = new T.Mesh(new T.RingGeometry(.86, 1, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: kind === 'fire' ? '#ffb352' : '#f1ddb2', transparent: true, depthWrite: false, side: T.DoubleSide }));
+    const g = new T.Group(), kind = m.stone?.look === 'fire' ? 'fire' : 'stone', own = m.stone?.color;
+    const ring = new T.Mesh(new T.RingGeometry(.86, 1, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: own || (kind === 'fire' ? '#ffb352' : '#f1ddb2'), transparent: true, depthWrite: false, side: T.DoubleSide }));
     g.add(ring);
     const many = CLODS + Math.round(m.r), bits = Array.from({ length: many }, (_, i) => {
-      const b = new T.Mesh(clod, earth[kind]), a = i / many * Math.PI * 2 + i * .7, v = 1.3 + (i * 37 % 10) / 7;
+      const b = new T.Mesh(clod, own ? tinted(own) : earth[kind]), a = i / many * Math.PI * 2 + i * .7, v = 1.3 + (i * 37 % 10) / 7;
       b.userData = { x: Math.sin(a) * v * m.r * .55, z: Math.cos(a) * v * m.r * .55, y: 4 + (i * 53 % 10) * .32, s: .7 + (i * 29 % 10) / 14 };
       g.add(b); return b;
     });
@@ -32,7 +33,7 @@ export function createStones(scene, groundAt) {
       for (const m of marks) {
         if (!m.stone) continue;
         let o = flying.get(m);
-        if (!o) { o = idle.pop() || { stone: new T.Mesh(rock, mats.stone), shade: new T.Mesh(disc, shadow) }; o.stone.geometry = m.stone.look === 'fire' ? pot : rock; o.stone.material = mats[m.stone.look] || mats.stone; scene.add(o.stone, o.shade); o.stone.visible = o.shade.visible = true; flying.set(m, o); }
+        if (!o) { o = idle.pop() || { stone: new T.Mesh(rock, mats.stone), shade: new T.Mesh(disc, shadow) }; o.stone.geometry = m.stone.look === 'stone' ? rock : pot; o.stone.material = m.stone.color ? tinted(m.stone.color) : mats[m.stone.look] || mats.stone; scene.add(o.stone, o.shade); o.stone.visible = o.shade.visible = true; flying.set(m, o); }
         const k = Math.max(0, Math.min(1, 1 - m.t / m.blow.delay)), a = m.stone.origin, x = a[0] + (m.at[0] - a[0]) * k, z = a[2] + (m.at[2] - a[2]) * k;
         o.stone.position.set(x, a[1] + (m.at[1] - a[1]) * k + 4 * m.stone.top * k * (1 - k), z);
         o.stone.rotation.set(k * 9, k * 5, 0);
