@@ -60,6 +60,11 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
     for (const p of L.parts) { const m = new THREE.Mesh(new THREE.BoxGeometry(...p.size), mat(p.color)); m.position.fromArray(p.at); g.add(m); }
     return g;
   };
+  /** On the back as its look says (looks.js lie), inside a group of its own: what is worn may still push that out (artkit.js). */
+  const lay = (m, lie) => {
+    if (!lie) return m;
+    const g = new THREE.Group(); g.name = m.name; g.userData.finish = m.userData.finish; m.rotation.set(lie.turn[0], 0, lie.turn[1]); m.position.fromArray(lie.at); g.add(m); return g;
+  };
   const on = {}; // slot -> { key, groups }
   // The string from tip to tip and the arrow on it: pull 0 (at rest) to 1 (at the cheek), arrow laid on or not.
   // How far back the hand on it is, in the fist's space, comes back for the pose (figure.js).
@@ -89,12 +94,12 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
         if (on[slot]?.key === key && on[slot].fit === fit) continue;
         const sameEdge = slot === 'weapon' && L && on[slot]?.parts===JSON.stringify(L.parts) ? rig.edge : null;
         clear(slot);
-        if (slot === 'weapon') { rig.grip2 = 0; rig.edge = null; rig.bow = null; }
+        if (slot === 'weapon') { rig.grip2 = 0; rig.edge = null; rig.bow = null; rig.hold = null; }
         if (!L) continue;
         if (slot === 'weapon') {
           // in the hand and, sheathed, on the back (or the hip): figure.js shows the one or the other
           rig.edge = sameEdge || bladeEnds(L.parts);
-          const a = build(L, drawing), b = build(L, drawing);
+          const a = build(L, drawing), b = lay(build(L, drawing), L.lie); rig.hold = L.hold || null;
           (L.socket === 'fist' ? fist : hand).add(a);
           if (L.string) rig.bow = stringed(a, L.string);
           if (L.sheath === 'hip') hip.add(b);

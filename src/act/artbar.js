@@ -102,7 +102,8 @@ export function artBar({ view, audio, pets, notify, store = null, legacy = false
     }
   }
   return { show, draw, light, toggle() {
-    if (!wrap.hidden) wrap.hidden = true;
+    // (on the camp's quiet screen it is out of sight until asked for: asking opens it)
+    if (!wrap.hidden && (wrap.classList.contains('expanded') || !document.body.classList.contains('neat'))) wrap.hidden = true;
     else { show(view.presentation.id, view.presentation.pin); expand(true); }
   } };
 }

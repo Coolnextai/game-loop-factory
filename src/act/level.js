@@ -151,6 +151,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     tune: spec.tune || null, // a game's own numbers for its modules: { modId: { key: value } } over their defaults (config.js, mods/index.js)
     stage: spec.stage ? { part: spec.stage.part, kind: spec.stage.kind } : null, // a part's stage (stage.js)
     lit: !!spec.lit, // lit enough at night to see (a stage, stage.js: view.js)
+    move: spec.move || null, // the hero's own movement numbers over the base's (controller.js MOVE)
     ui: spec.ui || null, // the screen's own settings (ui.js uiOf: the test field shows the debug numbers, the key list, the places)
   };
   // a game's own bodies (bodies.js, SG.1: one made of parts) are checked, and every kind's body is one there is
@@ -175,6 +176,12 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   const swapType = (t) => swaps.reduce((k, w) => (w.from === k ? w.to : k), t);
   // the terrain first: the pieces standing on it need its heights
   out.terrains = terrains || (spec.pieces || []).filter((p) => p.kind === 'terrain').map(makeTerrain);
+  // Land with slopes to walk up has no cliffs to stop anyone at its edge (controller.js stops them).
+  const land = (spec.pieces || []).find((p) => p.kind === 'terrain' && p.repose);
+  if (land) {
+    const [x, , z] = land.at || [0, 0, 0], [w, d] = land.size, rim = land.rim ?? 5;
+    out.bounds = [x - w / 2 + rim, x + w / 2 - rim, z - d / 2 + rim, z + d / 2 - rim];
+  }
   out.groundAt = (x, z) => groundAt(out, x, z);
   out.phase = phase || spec.phase || 'day';
   const chapter=out.waves?.watch?.chapters?.[out.cycle];

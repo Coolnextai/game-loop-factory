@@ -44,13 +44,15 @@ export const LOOKS = {
   cutlass: { name: '弯刀', socket: 'hand', sheath: 'back', parts: [
     part([0.04, 0.62, 0.11], [0, 0.45, 0.01], STEEL), part([0.04, 0.2, 0.13], [0, 0.84, 0.04], STEEL),
     part([0.12, 0.06, 0.1], [0, 0.11, 0.02], BRASS), part([0.035, 0.16, 0.035], [0, 0, 0], DARK)] },
-  spear: { name: '长枪', socket: 'hand', sheath: 'back', grip2: 0.55, parts: [
+  // hold: how it is carried when no blow is on (figure.js); lie: how it lies across the back, turned (radians about x, z)
+  // and moved in the back's own space (gear.js): a long shaft with its head up, a bow flat against the back
+  spear: { name: '长枪', socket: 'hand', sheath: 'back', grip2: 0.55, hold: 'spear', lie: { turn: [0, Math.PI], at: [0, 1.05, 0] }, parts: [
     part([0.04, 2.4, 0.04], [0, 0.75, 0], WOOD), part([0.07, 0.26, 0.025], [0, 2.07, 0], STEEL), part([0.09, 0.05, 0.05], [0, 1.92, 0], DARK)] },
   // a flintlock pistol (SR.2): held in one fist, the grip through it (+y), the barrel out over the knuckles
   // (the hand bone's length, -z here) the way the forearm points; holstered at the hip
   // a bow, in the left fist: the limbs along the thumb's line, the string on the wrist's side (gear.js strings it and lays
   // the arrow on; figure.js draws it)
-  bow: { name: '猎弓', socket: 'fist', sheath: 'back', string: [.66, -.2], parts: [
+  bow: { name: '猎弓', socket: 'fist', sheath: 'back', string: [.66, -.2], hold: 'bow', lie: { turn: [Math.PI / 2, 0], at: [0, .38, .14] }, parts: [
     part([.05, .06, .24], [0, 0, 0], DARK), part([.045, .05, .3], [0, -.03, .26], WOOD), part([.045, .05, .3], [0, -.03, -.26], WOOD),
     part([.035, .05, .28], [0, -.12, .52], WOOD), part([.035, .05, .28], [0, -.12, -.52], WOOD)] },
   shield: { name: '盾', socket: 'fist', sheath: 'back', parts: [
@@ -60,7 +62,7 @@ export const LOOKS = {
     part([.64,.051,.05],[0,.09,-.32],WOOD), part([.04,.034,.58],[0,.117,-.19],BRASS),
     part([.68,.018,.016],[0,.09,-.27],STEEL)] },
   // a staff: held upright in one fist, a stone set in a ring at its head
-  staff: { name: '法杖', socket: 'hand', sheath: 'back', grip2: .3, parts: [
+  staff: { name: '法杖', socket: 'hand', sheath: 'back', grip2: .3, hold: 'staff', lie: { turn: [0, Math.PI], at: [0, .72, 0] }, parts: [
     part([.045, 1.42, .045], [0, .22, 0], WOOD), part([.2, .04, .05], [0, .93, 0], BRASS), part([.04, .24, .05], [-.1, 1.05, 0], BRASS),
     part([.04, .24, .05], [.1, 1.05, 0], BRASS), part([.11, .17, .11], [0, 1.07, 0], '#7fe6ff')] },
   pistol: { name: '燧发手枪', socket: 'hand', sheath: 'hip', parts: [

@@ -60,7 +60,7 @@ export const COMBAT = {
   rollCost: 20, rollTime: 0.42, rollSpeed: 8, rollBoost: 2.5, rollIFrom: 0.02, rollITo: 0.3,
   dashAt: 4.2, // faster than this on the ground, the first blow is the running slash
   drawTime: 0.06, sheatheAfter: 3, // the blade: drawing adds this to the first blow; put away after this calm
-  heavyCost: 25, chargeAfter: 0.2, chargeMin: 0.35, chargeMax: 1.1, chargeSpeed: 1.2,
+  heavyCost: 25, chargeAfter: 0.2, chargeMin: 0.35, chargeMax: 1.1, chargeSpeed: 1.2, hurlTime: 0.42,
   // guard: raised within parryWindow s of a blow parries it (only if it was down guardRest s first);
   // otherwise a blocked blow costs guardCost stamina per point of damage; empty, the guard breaks
   parryWindow: 0.18, guardRest: 0.25, guardSpeed: 1.6, guardArc: 120, guardCost: 9,
@@ -155,10 +155,11 @@ export const WEAPONS = {
     heavy: { dmg: 6, knock: 7, poise: 9, lift: 9, windup: 0.16, active: 0.14, recover: 0.55, lunge: 5, swing: 'thrust', form: 'thrust', reach: 3.6 },
     dash: { dmg: 4, knock: 8, poise: 3, windup: 0.14, active: 0.16, recover: 0.4, lunge: 0, swing: 'thrust', form: 'thrust', reach: 3.3, dash: true },
     air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'thrust', form: 'thrust', pitch: -50, reach: 2.6, arc: 70, air: true },
-    // a weapon with throw (SC.7): a held attack let go at a foe out of the heavy blow's reach (locked, or the
-    // nearest in front within range) throws it instead of the heavy blow; near, it is the heavy blow; it leaves the hand
+    // a weapon with throw (SC.7): a held attack with no foe within the heavy blow's reach raises it, and let go it
+    // flies: at the foe locked on, else at what the crosshair is on (or the nearest foe in front within range, or just
+    // ahead, where there is no crosshair); with a foe near, it is the heavy blow; it leaves the hand
     // (the hand is bare after: combat.bare) and lies where it lands, to be picked up again (mods/things.js)
-    throw: { dmg: 7, knock: 8, poise: 6, speed: 26, grav: 6, range: 14 },
+    throw: { dmg: 7, knock: 8, poise: 6, speed: 27, grav: 7, range: 14, far: 34 },
   },
   // What must be aimed (aim): the other hand's button held raises it to the eye, the view over the shoulder and the
   // crosshair on, the feet slow (on the ground, crouched, or in the air, where time slows: timeScaleOf); attack,
@@ -889,7 +890,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         break;
       }
       case 'roll': if (a.t >= C.rollTime) f.act = null; break;
-      case 'hurt': case 'stagger': case 'parried': case 'block': if (a.t >= a.dur) f.act = null; break;
+      case 'hurt': case 'stagger': case 'parried': case 'block': case 'hurl': if (a.t >= a.dur) f.act = null; break;
       case 'yanked': if (a.t >= C.yankMax || flatDist(f, H) < 1.7) { f.act = { kind: 'stagger', t: 0, dur: C.yankDaze, knock: null }; emit('yanked', { by: H.id, to: f.id }); } break;
       case 'shoot': {
         const s = a.spec;
@@ -1002,6 +1003,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (best) { cb.lock = best; emit('lockSwitch', { to: best.id }); }
   }
 
+  /** Somebody in front within the heavy blow's reach: a held attack is that blow, not a throw. */
+  function closeBy(W) {
+    const near = (W.heavy?.reach ?? W.reach) + 0.5;
+    return foes.some((f) => alive(f) && !f.dormant && !f.obscured && flatDist(H, f) <= near && Math.abs(f.ch.feet[1] - H.ch.feet[1]) < 2
+      && (f === cb.lock || Math.abs(angleTo(H.ch.yaw, yawTo(H.ch.feet, f.ch.feet))) < 75 * DEG));
+  }
   /** A foe to throw the weapon at (SC.7): the locked one, or the nearest in front within the throw's range; only one out of the heavy blow's reach. */
   function throwTarget(W) {
     const near = (W.heavy?.reach ?? W.reach) + 0.5;
@@ -1059,6 +1066,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   }
 
   /** What must be aimed is up at the eye, or its shot is just leaving: the view over the shoulder, the crosshair on. */
+  /** A weapon held up to be thrown. */
+  const raised = () => H.act?.kind === 'charge' && !!H.act.up;
   const sighting = () => !!H.wpn.aim && (H.act?.kind === 'aim' || (H.act?.kind === 'swing' && !!H.act.aimAt));
 
   function heroThink(input, dt) {
@@ -1112,7 +1121,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const aimLine = (ray) => {
       const d = ray.dir; const l = Math.hypot(...d) || 1; const dir = [d[0] / l, d[1] / l, d[2] / l];
       // A shoulder camera can sit several metres behind the muzzle.
-      const reach = W.aim.range + (W.aim.lock ? Math.max(0,(ch.feet[0]-ray.from[0])*dir[0]+(ch.feet[2]-ray.from[2])*dir[2]) : 0);
+      const reach = (W.aim ? W.aim.range : W.throw.far) + (!W.aim || W.aim.lock ? Math.max(0,(ch.feet[0]-ray.from[0])*dir[0]+(ch.feet[2]-ray.from[2])*dir[2]) : 0);
       const hit = phys.ray(ray.from, dir, reach, ch.collider, phys.overWalls);
       let dist = hit ? hit.dist : reach; let on = null;
       // the nearest foe the line passes through, short of the wall (the level's ray does not see the bodies)
@@ -1126,7 +1135,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
       // An arrow that flies where it points: the crosshair is off the hand's shoulder, so the two lines must meet at
       // the right depth. That is the depth of whoever stands under the crosshair, however far above it is held.
-      if (W.combo[0].shot.free) {
+      if (W.combo[0].shot?.free) {
         const flat = hyp(dir[0], dir[2]) || 1e-6; let side = Infinity; let depth = null; let mark = null;
         const near = (at, radius, high, id) => {
           const x = at[0] - ray.from[0]; const z = at[2] - ray.from[2];
@@ -1216,17 +1225,20 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw };
       } else if (a?.kind === 'charge') {
         a.t = H.holdT;
+        // raised to be thrown (a.up): it turns to the crosshair's line as an aimed shot does
+        a.up = !!W.throw && !closeBy(W);
+        if (a.up && !cb.lock && input.aim) { const line = aimLine(input.aim); a.yaw = line.yaw; a.pitch = line.pitch; }
         if (!W.heavy) H.act = null; // the weapon changed in the hand
         else if (!input.attack) {
-          const far = W.throw && H.holdT >= C.chargeMin && H.stamina > 0 ? throwTarget(W) : null;
-          if (far) {
-            // the weapon's own throw, not the heavy blow: it flies at the foe out of reach
+          if (W.throw && H.holdT >= C.chargeMin && H.stamina > 0 && !closeBy(W)) {
+            // the weapon's own throw, not the heavy blow: at whom it is locked on or the crosshair is on, else where that points
+            const line = !cb.lock && input.aim ? aimLine(input.aim) : null;
+            const at = line ? line.on || null : throwTarget(W), yaw = at ? yawTo(ch.feet, at.ch.feet) : line ? line.yaw : ch.yaw;
             spend(H, C.heavyCost);
             const n = ++throws;
-            const at = far;
-            ch.yaw = yawTo(ch.feet, at.ch.feet);
-            H.act = null;
-            fire(H, { ...W.throw, thrown: { weapon: H.wpnId, n } }, at);
+            ch.yaw = yaw; H.act = { kind: 'hurl', t: 0, dur: C.hurlTime, yaw };
+            fire(H, { ...W.throw, thrown: { weapon: H.wpnId, n } }, at, at ? null : line ? line.point
+              : [ch.feet[0] + Math.sin(yaw) * W.throw.range, ch.feet[1] + .1, ch.feet[2] + Math.cos(yaw) * W.throw.range]);
             emit('throw', { by: H.id, weapon: H.wpnId, n });
             cb.setWeapon(bareId);
           } else if (H.holdT >= C.chargeMin && H.stamina > 0) {
@@ -1290,7 +1302,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const loosed = H.act?.kind === 'swing' && H.act.aimAt && (W.aim || W.cast);
     if (loosed) return { ...base, speedCap: loosed.speed, sprint: false, face: H.act.yaw, jumpPressed: false };
     if (ai) return { ...base, ...ai, jumpPressed: false };
-    if (H.act?.kind === 'charge') return { ...base, speedCap: C.chargeSpeed, face: lockYaw ?? facing ?? H.act.yaw, jumpPressed: false };
+    if (H.act?.kind === 'charge') return { ...base, speedCap: C.chargeSpeed, face: lockYaw ?? (H.act.up ? H.act.yaw : facing ?? H.act.yaw), jumpPressed: false };
+    if (H.act?.kind === 'hurl') return { ...base, speedCap: C.chargeSpeed, face: H.act.yaw, jumpPressed: false };
     // aiming a gun: slow on the feet, facing where the crosshair is
     if (H.act?.kind === 'aim') return { ...base, speedCap: W.aim.speed, sprint: false, face: H.act.yaw };
     if (H.guard) return { ...base, speedCap: H.shield?.speed || C.guardSpeed, face: lockYaw ?? viewYaw ?? H.guardYaw, sprint: false };
@@ -1644,7 +1657,15 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     return result;
   }
 
-  const dropThrown = (ar, at) => { if (!ar.dropped) { ar.dropped = true; emit('thrownLanded', { ...ar.spec.thrown, at: [...at] }); } };
+  const dropThrown = (ar, at) => { if (!ar.dropped) { ar.dropped = true;
+    // never past the edge of the map, where nobody can go and fetch it
+    // out of what it struck and down to the floor below, where a hand can reach it
+    const p = [...at], b = level.bounds, l = Math.hypot(...ar.vel) || 1;
+    if (ar.stuck >= 0) for (const i of [0, 2]) p[i] -= ar.vel[i] / l * .5;
+    const under = phys.ray([p[0], p[1] + .4, p[2]], [0, -1, 0], 30, ar.from.ch.collider);
+    if (under) p[1] = under.point[1] + .05;
+    if (b) { p[0] = clamp(p[0], b[0], b[1]); p[2] = clamp(p[2], b[2], b[3]); if (p[0] <= b[0] || p[0] >= b[1] || p[2] <= b[2] || p[2] >= b[3]) p[1] = level.groundAt(p[0], p[2]) + .1; }
+    emit('thrownLanded', { ...ar.spec.thrown, at: p }); } };
   // Ours fly over the camp's own walls. A raider's bolt hits them.
   const allRay = phys.ray.bind(phys), ownRay = (p, d, len, but) => phys.ray(p, d, len, but, phys.overWalls);
   const shotRay = (from) => from.side === 'foe' || !phys.overWalls ? allRay : ownRay;
@@ -1658,7 +1679,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         if (ar.spec.thrown) dropThrown(ar,ar.pos);
         emit('arrowStuck',{ projectile:ar.id, by:ar.from.id, at:ar.pos, elem:ar.spec.elem, orb:!!ar.spec.orb });
         if (ar.spec.splash) burst(ar);
-      } else if (ar.t > (ar.spec.orb ? 1.1 : ar.spec.free ? 6 : 2.5)) {
+      } else if (ar.t > (ar.spec.orb ? 1.1 : ar.spec.free || ar.spec.thrown ? 6 : 2.5)) {
         ar.done = true;
         if (ar.spec.thrown) dropThrown(ar,ar.from.ch.feet);
       }
@@ -1923,7 +1944,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, planted: !!a.planted, strafe: !!a.strafe, form: s.form, pitch: a.pitch != null ? a.pitch * 180 / Math.PI : s.pitch, lift: !!s.lift, aimed: !!a.aimAt, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, w: [s.windup, s.active, s.recover] };
       }
       case 'aim': return { pose: 'aim', form: H.wpn.combo[0].form, k: clamp(a.t / C.aimRaise, 0, 1), draw: H.wpn.draw ? clamp((a.draw || 0) / H.wpn.draw, 0, 1) : 0, pitch: (a.pitch || 0) * 180 / Math.PI };
-      case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1), form: f === H ? H.wpn.heavy?.form : undefined };
+      case 'hurl': return { pose: 'swing', form: 'throw', phase: a.t < a.dur * .3 ? 'active' : 'recover', u: a.t < a.dur * .3 ? a.t / (a.dur * .3) : (a.t / a.dur - .3) / .7, step: 0, w: [0, a.dur * .3, a.dur * .7] };
+      case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1), form: f !== H ? undefined : a.up ? 'throw' : H.wpn.heavy?.form, pitch: (a.pitch || 0) * 180 / Math.PI };
       case 'roll': return { pose: 'roll', u: a.t / C.rollTime };
       case 'shoot': {
         const s = a.spec;
@@ -1943,7 +1965,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const blowName = (a) => (a.heavy ? '重击' : a.spec.dash ? '冲刺斩' : a.spec.air ? '跳劈' : `第 ${a.step + 1} 击`) + (a.spec.draw ? '（拔刀）' : '');
   cb.readout = () => ({
     hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax, weapon: H.wpnId, weaponName: H.wpn.name, reload: H.reloadT, reloadMax: H.wpn.reload || 0,
-    aiming: sighting(), draw: H.act?.kind === 'aim' && H.wpn.draw ? clamp((H.act.draw || 0) / H.wpn.draw, 0, 1) : null, aimOn: H.act?.kind === 'aim' ? H.act.line?.on?.id ?? H.act.line?.mark ?? null : null,
+    aiming: sighting() || raised(), raised: raised(), draw: H.act?.kind === 'aim' && H.wpn.draw ? clamp((H.act.draw || 0) / H.wpn.draw, 0, 1) : null, aimOn: H.act?.kind === 'aim' ? H.act.line?.on?.id ?? H.act.line?.mark ?? null : null,
     act: H.act?.kind === 'swing' ? `${blowName(H.act)} · ${{ windup: '前摇', active: '出手', recover: '收招' }[swingPhase(H.act).phase]}` : '',
     lock: cb.lock ? cb.lock.id : null, armed: H.armed,
     ...(time < lockMissUntil && !cb.lock ? { lockMiss: true } : {}),

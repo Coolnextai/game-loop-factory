@@ -127,7 +127,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // one sentence changes the game (chat.js); sound; the key list; the debug numbers; a fresh start
   if (onChat) item('chat', '说一句改游戏', onChat);
   if (onMute) item('mute', '静音 / 开声音', onMute);
-  if (whitebox?.art) item('art', '画风对照', whitebox.art);
+  if (whitebox?.art) item('art', level.waves?.watch?.clock ? '画风和光影' : '画风对照', whitebox.art);
   item('keys', level.field && level.waves?.watch?.regroup?'守夜手册':'按键说明', () => toggleHelp());
   // the whitebox's debug looks (props.js): names and what each thing is for, the colliders, the models from the asset list
   if (whitebox) {
@@ -183,7 +183,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         [touch?'互动':'F','靠近搬起，再按放下。持续顶住可推，方石挡路，飞行敌人能越过。'],
         [touch?'倒水 / 泼油':'搬运时按 '+BUTTONS.power.show,'水箱和油箱能铺一条带。地上的油箱遇火会烧，水箱能灭火。'],
         [touch?'元素':BUTTONS.power.show,'先买卷轴，选中后按互动或俯视点地面施放。箱子和石块可免费标记。'],
-        [touch?'武器':'Tab','点选类别，重复点同一格换同类武器，点中央确认。'],
+        [touch?'武器':'1–5 / 滚轮',touch?'攻击键旁边的武器图标。点选类别，重复点同一格换同类武器，点中央确认。':'数字键直接换，滚轮换下一把，Alt + 滚轮拉近拉远。按住 Tab 也能选，还能用药。'],
+        ['长矛',(touch?'按住攻击':'按住左键')+'举起，松手朝准星投出，走过去捡回来。敌人贴身时松手是重击。'],
         ...(level.pets?.capture?[
           ['野外收服','打晕再靠近。互动开始，指针进入亮区时再次互动，品质越高需要按准的次数越多。'],
           ['伙伴休整',level.pets.home?'倒地后要走近收回，背包里能看方向与距离。随身的醒来后手动放出，守营的自己归位。':level.pets.care?.rescue?'倒地后必须走近收回。可在背包查看方向与距离。醒来后手动放出。':'收回解除驻守，休整时回血。喂食单独治疗，驿站可为全队疗伤。']
@@ -339,7 +340,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         prev=b;
       }
       for(const b of old.values())b.remove();
-      modeBar.dataset.mode = m.id; modeGo.textContent = m.go; modeLine.textContent = m.line;
+      modeGo.dataset.icon = 'view'; modeBar.dataset.mode = m.id; modeGo.textContent = m.go; modeLine.textContent = m.line;
     },
     /** The place pointed at from above (modes.js): { at, h, word, name } under the pointer, or null. */
     pointing(p, project) {
@@ -471,6 +472,10 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         shown=shown.filter(c=>c.id!=='crew' && c.text!==n.banner?.text &&
           !(c.id==='waves-route' && (kind==='tall'||n.banner)) && !(kind==='tall' && c.id==='grow'));
       }
+      // With the camp's quiet screen (main.js neat): what the hand holds shows elsewhere, advice waits for the view from
+      // above, and only what is wrong or running out is said beside the day, the gold and the fire.
+      if (document.body.classList.contains('neat') && !fromAbove)
+        shown = [...shown].sort((a, b) => !!(a.tone && a.id !== 'guard') - !!(b.tone && b.id !== 'guard')).filter(c => ['gold','waves','guard'].includes(c.id) || c.tone && c.id !== 'grow').map(c => c.id === 'guard' ? { ...c, text: '营火 ' + c.text.split(' ').at(-1) } : c);
       if (document.body.dataset.art === 'valley' && !task.hidden) {
         const active = task.querySelector('.goal:not([hidden]) .text')?.textContent;
         if (active) shown = shown.filter(c => c.text !== active);

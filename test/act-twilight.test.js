@@ -220,7 +220,7 @@ test('从车夫和营火沿引路走到二十一处地点。直奔林地和白�
   // Only permanent obstructions here. NPCs, combat and a player's own
   // placements are checked separately in the live game.
   const level=buildLevel(spec), phys=createPhysics(R,level);
-  const hero=createCharacter(phys,{pos:level.spawn,yaw:level.spawnYaw});
+  const hero=createCharacter(phys,{pos:level.spawn,yaw:level.spawnYaw,tune:level.move||{}});
   try {
     for(const start of [level.spawn,[0,level.groundAt(0,0),0]]) {
       for(const [name,x,z] of level.waves.watch.places) {
@@ -594,7 +594,7 @@ test('改造换实物，一根轴转动，拆掉时释放旧模型并保留独�
 
 test('外圈每条支路可双向通行，城门可穿过，城墙能沿楼梯登上',()=>{
   const level=buildLevel(spec), phys=createPhysics(R,level);
-  const hero=createCharacter(phys,{pos:level.spawn,yaw:level.spawnYaw});
+  const hero=createCharacter(phys,{pos:level.spawn,yaw:level.spawnYaw,tune:level.move||{}});
   const {nodes,links}=level.waves.watch.trails;
   const failures=[];
   function walk([x,z],points,name) {

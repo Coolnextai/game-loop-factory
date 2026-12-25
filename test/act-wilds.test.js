@@ -214,7 +214,7 @@ test('跑过去会被听见，蹲着走不会',()=>{
   const heard=crouch=>start(s=>{
     const f=foe(s,'orchard-kind5-0');alone(s,f.id);f.grazeT=9;
     const y=f.ch.yaw;stand(s,f.ch.feet[0]-Math.sin(y)*8,f.ch.feet[2]-Math.cos(y)*8);run(s,.1);
-    run(s,crouch?2:.7,()=>({move:[Math.sin(y),Math.cos(y)],crouch}));
+    run(s,crouch?2:1,()=>({move:[Math.sin(y),Math.cos(y)],crouch}));
     return f.sus>0 || f.aware;
   });
   assert.equal(heard(false),true);assert.equal(heard(true),false);

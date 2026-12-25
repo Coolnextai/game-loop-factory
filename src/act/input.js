@@ -36,7 +36,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   const keys = new Set();
   let pressed = new Set(); let released = new Set();
   let gunUp = false; // a gun raised (main.js says): the thumb on 攻击 drags the crosshair, as on 钩
-  let look = [0, 0]; let zoom = 0; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
+  let look = [0, 0]; let zoom = 0; let nearer = false; let last = { jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false };
   const touch = { move: null, look: null, jump: false, crouch: false, attack: false, guard: false, roll: false, lock: false, hook: false, talk: false, power: false, bag: false, wheel: false };
   const touchHit = new Set(); // touch buttons pressed since the last read (a quick tap is down for no frame)
   const mouse = new Set(); // Mouse0 Mouse1 Mouse2 down (a button of the table, as a key)
@@ -121,7 +121,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     if (drag) travel += Math.abs(e.movementX) + Math.abs(e.movementY);
     if (document.pointerLockElement === canvas || drag || mouse.has('Mouse2')) { look[0] -= e.movementX * MOUSE; look[1] += e.movementY * MOUSE; flickX += e.movementX; }
   });
-  canvas.addEventListener('wheel', (e) => { zoom += Math.sign(e.deltaY) * 0.12; e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { zoom += Math.sign(e.deltaY) * 0.12; nearer = e.altKey || e.ctrlKey; e.preventDefault(); }, { passive: false });
 
   // touch: left half is a floating stick (pushed far, a sprint), right half drags the view; buttons
   const btn = (label, cls, prop) => {
@@ -273,6 +273,12 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     /** A gun is up (SR.2): a drag of the thumb on 攻击 turns the view, the crosshair with it. */
     setGunUp(on) { gunUp = !!on; },
     /** The attack button's word (攻击, 拉弓, 松手, 装填), and the other hand's (格挡, 举盾; none: a bow needs only the one thumb). */
+    /** The weapon button drawn as what is in the hand (armsbar.js). */
+    showWeaponIcon(icon, name) {
+      const b = document.querySelector('.touch-btn.wheel'); if (!b || b.dataset.name === name) return;
+      b.dataset.name = name; b.setAttribute('aria-label', '换武器，现在是' + name);
+      b.innerHTML = icon + '<span></span>'; b.lastChild.textContent = name;
+    },
     showWeapon(word, other = '格挡') {
       const a = document.querySelector('.touch-btn.attack'); if (a && word && a.textContent !== word) a.textContent = word;
       const g = document.querySelector('.touch-btn.guard'); if (!g) return;
@@ -362,7 +368,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
         look[0] += (Number(down.lock) - Number(down.roll)) * dt * 2;
         taps = []; dragPx = [0, 0];
       }
-      const out = { pointer, talkHeld: talk, stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, lockHeld: lock, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
+      const out = { pointer, talkHeld: talk, stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, nearer, attack, guard, lockHeld: lock, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
       look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();
       return out;
     },

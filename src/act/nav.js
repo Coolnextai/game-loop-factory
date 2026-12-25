@@ -88,7 +88,7 @@ export function trianglesOf(level) {
 
 // The publisher and game must round to exactly the same cells.
 export function navProfile(body) {
-  const size = { radius: Math.ceil(body.radius / NAV.cs - 0.01) * NAV.cs, height: Math.ceil(body.height / 0.3 - 0.01) * 0.3, stepUp: Math.floor((body.stepUp + 0.01) / NAV.ch) * NAV.ch, maxSlope: Math.round(body.maxSlope / 5) * 5 };
+  const size = { radius: Math.ceil(body.radius / NAV.cs - 0.01) * NAV.cs, height: Math.ceil(body.height / 0.3 - 0.01) * 0.3, stepUp: Math.floor((body.stepUp + 0.01) / NAV.ch) * NAV.ch, maxSlope: Math.min(45, Math.round(body.maxSlope / 5) * 5) }; // a route keeps to easy ground, whoever can scramble steeper
   const k = `${size.radius.toFixed(2)}|${size.height.toFixed(2)}|${size.stepUp.toFixed(2)}|${size.maxSlope}`;
   return { key: k, size };
 }

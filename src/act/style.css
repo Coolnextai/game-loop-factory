@@ -2178,3 +2178,83 @@ body[data-screen=tall]:has(.bind-gauge:not([hidden])) :is(.minimap,.modebar,.z.t
   .hud.collection .entry .party-life{bottom:1px}
   .hud.collection .details .development .cmd.care{grid-column:1/-1}
 }
+
+/* ---- the camp's own screen, seen with the hero (main.js neat): one line of state, one column of round tools, the
+   weapon in its place, and the middle of the view left alone. The view from above keeps its own bar. */
+body.neat { --glass:#10313dc9; --line:#fff3d499; --cream:#fff6dd; --gold:#ffcf6b; }
+body.neat .z.status.campaign .chips { gap:2px !important; margin:3px 0 0 3px; padding:2px 5px; width:fit-content; align-items:center; border-radius:14px; background:#10313d8f; }
+body.neat[data-art][data-drawing] .z.status.campaign .chips .c { background:none; border:0; border-radius:0; box-shadow:none; color:var(--cream); font:600 13px/20px system-ui; padding:0 6px; text-shadow:0 1px 2px #0a2028; white-space:nowrap; }
+body.neat[data-art][data-drawing] .z.status.campaign .chips .c:first-child { color:var(--gold); padding-left:4px; }
+body.neat[data-art][data-drawing] .z.status.campaign .chips .c:is(.warn,.alert,.good) { border-radius:7px; padding:2px 9px; background:#8d5316e6; }
+body.neat[data-art][data-drawing] .z.status.campaign .chips .c.alert { background:#b0261fe8; }
+body.neat[data-art][data-drawing] .z.status.campaign .chips .c.good { background:#1c6a4ce6; }
+body.neat .z.status .vitals .noise { display:none; }
+body.neat .artbar:not(.expanded) { display:none; }
+body.neat .artbar.expanded { top:56px; left:50%; right:auto; transform:translateX(-50%); padding:5px; border-radius:16px; }
+
+/* round tools: an icon, its word small under it */
+body.neat:not(.mode-top) .modebar[data-mode=body] { background:none; border:0; box-shadow:none; padding:0; gap:6px !important; }
+body.neat[data-art][data-drawing]:not(.mode-top) .modebar[data-mode=body] button:is(.go,[data-icon=pets],[data-icon=element],[data-icon=bag],[data-icon=estate],[data-icon=intercept],[data-icon=watch],[data-icon=wheel]),
+body.neat[data-art][data-drawing] .touch-btn.bag {
+  position:relative; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  width:54px; min-width:54px; height:54px; min-height:54px; padding:0; border-radius:50%; border:1.5px solid var(--line);
+  background:var(--glass); color:var(--cream); font:600 11px/13px system-ui; letter-spacing:0; box-shadow:0 2px 6px #0a202866; text-shadow:0 1px 2px #0a2028; white-space:nowrap; overflow:hidden;
+}
+body.neat .modebar[data-mode=body] button:is(.go,[data-icon]:not([data-icon=advance],[data-icon=withdraw],[data-icon=orders]))::before, body.neat .touch-btn.bag::before {
+  content:"" !important; display:block; width:22px !important; height:22px !important; margin:0; background-color:transparent; background-position:center; background-size:contain; background-repeat:no-repeat;
+}
+body.neat[data-art] .modebar[data-mode=body] .go::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6d9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 19l5-13 8 0 5 13z M6 13h12 M12 6v13'/%3E%3C/svg%3E"); }
+body.neat[data-art] .modebar[data-mode=body] [data-icon=element]::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6d9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3q7 7 5 12a5.3 5.3 0 01-10 0Q6 11 9 9q1 2 2 2 2-3 1-8z'/%3E%3C/svg%3E"); }
+body.neat[data-art] .modebar[data-mode=body] [data-icon=intercept]::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6d9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4l11 11M13 17l4-4M16 16l4 4M20 4L9 15M7 13l4 4M8 16l-4 4'/%3E%3C/svg%3E"); }
+body.neat[data-art] .modebar[data-mode=body] [data-icon=watch]::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6d9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12q10-12 20 0-10 12-20 0z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"); }
+body.neat[data-art] .modebar[data-mode=body] [data-icon=estate]::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6d9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V11l8-7 8 7v9zM10 20v-6h4v6'/%3E%3C/svg%3E"); }
+body.neat[data-art] .modebar[data-mode=body] [data-icon=pets]::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6d9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg fill='%23fff6d9' stroke='none'%3E%3Ccircle cx='4.5' cy='11.5' r='2.2'/%3E%3Cellipse cx='9' cy='6.5' rx='2.2' ry='2.8'/%3E%3Cellipse cx='15' cy='6.5' rx='2.2' ry='2.8'/%3E%3Ccircle cx='19.5' cy='11.5' r='2.2'/%3E%3Cpath d='M12 11q3 0 5 4.500 2 5-2 5-3-1-6 0-4 0-2-5Q9 11 12 11z'/%3E%3C/g%3E%3C/svg%3E"); }
+body.neat[data-art] .modebar[data-mode=body] [data-icon=bag]::before, body.neat .touch-btn.bag::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6d9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7V5q0-2 3-2t3 2v2M5 9q0-2 3-2h8q3 0 3 2l1 10q0 2-3 2H7q-3 0-3-2zM5 13q7 4 14 0M12 13v4'/%3E%3C/svg%3E"); }
+body.neat .modebar[data-mode=body] [data-icon=wheel], body.neat .touch-btn.bag small { display:none !important; }
+body.neat .modebar[data-mode=body] button:hover { filter:brightness(1.25); }
+body.neat[data-art][data-drawing] .z.task .goal { background:var(--glass); border:0; border-left:3px solid var(--gold); border-radius:4px 14px 14px 4px; padding:5px 11px; font-size:13px; box-shadow:none; }
+
+/* the weapons at hand, on a computer (armsbar.js) */
+.hud.armsbar { background:none; padding:0; border:0; box-shadow:none; position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:3; pointer-events:none; text-align:center; }
+.armsbar[hidden], body:has(:is(.panel,.mappanel,.hud.wheel,.choice,.help,.collection):not([hidden]),#curtain.on) .armsbar { display:none; }
+.armsbar div { display:flex; justify-content:center; gap:7px; pointer-events:auto; }
+.armsbar button { position:relative; width:50px; height:50px; padding:0; border-radius:13px; border:1.5px solid #fff3d44d; background:#10313d9e; cursor:pointer; opacity:.82; transition:transform .12s,opacity .12s; }
+.armsbar button svg { width:32px; height:32px; margin:auto; display:block; }
+.armsbar button kbd { position:absolute; left:5px; top:3px; font:700 11px/12px system-ui; color:#fff6dd; opacity:.85; background:none; border:0; padding:0; box-shadow:none; }
+.armsbar button:hover { opacity:1; }
+.armsbar button[data-flung] { opacity:.45; border-style:dashed; }
+.armsbar button[aria-pressed=true] { opacity:1; transform:translateY(-6px); border:2px solid #ffcf6b; background:#17505be6; box-shadow:0 4px 12px #0a202877; }
+.armsbar p { margin:0 0 14px; font:600 13px/18px system-ui; color:#fff6dd; text-shadow:0 1px 3px #0a2028,0 0 8px #0a2028; opacity:0; transition:opacity .4s; }
+.armsbar p.on { opacity:1; }
+@media (pointer:fine) {
+  body.neat:not(.mode-top) .modebar[data-mode=body] { left:18px !important; right:auto !important; top:auto !important; bottom:18px !important; transform:none; flex-direction:row; align-items:center; }
+  body.neat:not(.mode-top) .z.prompt { margin-top:-26px; }
+}
+@media (pointer:fine) and (max-width:1060px) { body.neat .hud.armsbar { bottom:84px; } }
+
+/* a phone: the menu at the corner, the tools in one column under it (a row, on its side), the weapon by the thumb */
+@media (pointer:coarse) {
+  body.neat[data-art][data-drawing] .views:not(.open) .bar .head { width:44px; height:44px; padding:0; border-radius:50%; font-size:0; border:1.5px solid var(--line); background:var(--glass) center/22px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6d9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E"); box-shadow:0 2px 6px #0a202866; }
+  body.neat[data-art][data-drawing]:not(.mode-top) .modebar[data-mode=body] button:is(.go,[data-icon=pets],[data-icon=element],[data-icon=estate],[data-icon=intercept],[data-icon=watch]),
+  body.neat[data-art][data-drawing] .touch-btn.bag { width:46px; min-width:46px; height:46px; min-height:46px; font-size:10px; line-height:11px; }
+  body.neat .modebar[data-mode=body] button:is(.go,[data-icon]:not([data-icon=advance],[data-icon=withdraw],[data-icon=orders]))::before, body.neat .touch-btn.bag::before { width:20px !important; height:20px !important; }
+  body.neat[data-art][data-drawing] .touch-btn.bag { position:fixed; top:60px; right:10px; bottom:auto; }
+  body.neat[data-art][data-drawing] .touch-btn.wheel { top:auto; right:98px; bottom:158px; width:56px; height:56px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0; font-size:10px; line-height:11px; border-color:var(--gold); }
+  body.neat .touch-btn.wheel svg { width:28px; height:28px; }
+  body.neat .touch-btn.wheel span { max-width:50px; overflow:hidden; white-space:nowrap; }
+  body.neat[data-art][data-drawing] .touch-btn:not(.attack,.talk,.power.ready) { background:var(--glass); border:1.5px solid var(--line); box-shadow:0 2px 6px #0a202855; }
+  body.neat:not(.mode-top) .modebar[data-mode=body] { left:auto !important; right:10px !important; bottom:auto !important; top:112px !important; transform:none !important; flex-direction:column; align-items:flex-end; gap:6px; }
+  body.neat .modebar[data-mode=body] [data-icon=pets] { order:-1; }
+  body.neat:not(.mode-top) .minimap { scale:.8; transform-origin:0 0; translate:-3px -4px; }
+  body.neat .z.status { width:max-content !important; max-width:calc(100vw - 76px); }
+  body.neat .z.status .vitals { width:158px; }
+  body.neat[data-art][data-drawing]:not(.mode-top) .z.status.campaign .chips .c { font-size:12px; line-height:18px; padding:0 5px; }
+  body.neat.watch-story[data-art][data-drawing][data-screen]:not(.mode-top):has(.modebar) .z.task { top:calc(var(--status-bottom) + 10px) !important; left:112px !important; width:calc(100vw - 180px) !important; padding:0 !important; translate:none !important; text-align:left; }
+  body.neat[data-art][data-drawing] .z.task .goal { font-size:12px; padding:4px 9px; }
+  body.neat:not(.mode-top) .z.toasts { top:calc(var(--status-bottom) + 44px) !important; left:112px !important; width:calc(100vw - 180px) !important; max-width:270px; }
+}
+@media (pointer:coarse) and (min-width:601px) {
+  body.neat[data-art][data-drawing] .touch-btn.bag { top:8px; right:60px; }
+  body.neat:not(.mode-top) .modebar[data-mode=body] { top:8px !important; right:112px !important; flex-direction:row; }
+  body.neat.watch-story[data-art][data-drawing][data-screen]:not(.mode-top):has(.modebar) .z.task { width:290px !important; }
+}

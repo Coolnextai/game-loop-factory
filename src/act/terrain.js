@@ -4,6 +4,10 @@
 // level builder (level.js) puts pieces marked `ground` on top of it.
 //
 //   { kind: 'terrain', id?, at: [cx, 0, cz], size: [sx, sz], cell?: 2, base?: -6, seed?,
+//     repose?: 34                                              no slope steeper than this many degrees: hills
+//                                                              ease down to it and banks run out into shores,
+//                                                              roads and flats staying as they were made, and
+//                                                              the ground within asMade: [x, z, r]
 //     noise?: { amp, scale }, colors?: { sand, grass, rock, low },
 //     features: [
 //       { type: 'island',  at: [x, z], r, h, edge?, wobble? }   a round rise from base to h, its edge
@@ -43,6 +47,41 @@ function roadAlong(f, x, z) {
   const L2 = vx * vx + vz * vz || 1;
   const t = Math.min(1, Math.max(0, ((x - ax) * vx + (z - az) * vz) / L2));
   return { t, d: Math.hypot(x - (ax + vx * t), z - (az + vz * t)) };
+}
+
+/**
+ * Eases every slope steeper than its limit (steep: tangents, a little different from place to place). A point sinks until it is within that slope of all around it (a cliff becomes a
+ * hill, a dug bank a shore), then rises again to meet ground that must not move (keep > 0: a road along a hollow gets
+ * an embankment). Two sweeps of a distance transform each way, exact to a few percent and the same every time.
+ */
+function ease(h, keep, nx, nz, cell, steep, bank) {
+  const d1 = cell, d2 = cell * Math.SQRT2, made = h.slice();
+  const spread = (v, sign, fixed, limit) => {
+    const pull = (n, m, along) => { const d = limit[n] * along; if (!(fixed && keep[n]) && sign * (v[n] - v[m]) > d) v[n] = v[m] + sign * d; };
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const n = j * nx + i;
+      if (i) pull(n, n - 1, d1);
+      if (j) { pull(n, n - nx, d1); if (i) pull(n, n - nx - 1, d2); if (i < nx - 1) pull(n, n - nx + 1, d2); }
+    }
+    for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) {
+      const n = j * nx + i;
+      if (i < nx - 1) pull(n, n + 1, d1);
+      if (j < nz - 1) { pull(n, n + nx, d1); if (i < nx - 1) pull(n, n + nx + 1, d2); if (i) pull(n, n + nx - 1, d2); }
+    }
+  };
+  spread(h, 1, true, steep);
+  const floor = Float32Array.from(h, (v, n) => keep[n] ? v : -Infinity);
+  spread(floor, -1, false, bank);
+  for (let n = 0; n < h.length; n++) if (!keep[n] && floor[n] > h[n]) h[n] = floor[n];
+  // Round the tops and the feet, which would be a cone's. Ground that was gentle already stays as it was made.
+  const moved = Uint8Array.from(h, (v, n) => Math.abs(v - made[n]) > .15 ? 1 : 0);
+  for (let k = 0; k < 2; k++) {
+    const was = h.slice();
+    for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const n = j * nx + i;
+      if (moved[n] && !keep[n]) h[n] = was[n] * .5 + (was[n - 1] + was[n + 1] + was[n - nx] + was[n + nx]) * .125;
+    }
+  }
 }
 
 /** The grid of a terrain piece: { x0, z0, cell, nx, nz, h: Float32Array (nx * nz, row by row along x), at, heightAt(x, z) }. */
@@ -101,6 +140,24 @@ export function makeTerrain(p) {
       const land = smooth(base, base + 3, h[n]);
       h[n] += (fbm(x / p.noise.scale, z / p.noise.scale, seed) - 0.5) * 2 * p.noise.amp * land * (1 - calm[n]);
     }
+  }
+  if (p.repose) {
+    const keep = new Uint8Array(h.length);
+    for (let n = 0; n < h.length; n++) if (path[n] > .5 || stone[n] > .5) keep[n] = 1;
+    for (const f of feats) if (f.type === 'flat') for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (inside(f, x0 + i * cell, z0 + j * cell, seed) > 0) keep[j * nx + i] = 1;
+    }
+    const steep = Float32Array.from(h, (v, n) => {
+      const x = x0 + n % nx * cell, z = z0 + Math.floor(n / nx) * cell;
+      return Math.tan(p.repose * (.68 + .32 * smooth(.3, .7, fbm(x / 13, z / 13, seed + 5))) * Math.PI / 180);
+    });
+    if (p.asMade) {
+      const [a, b, r] = p.asMade;
+      for (let n = 0; n < h.length; n++) if (Math.hypot(x0 + n % nx * cell - a, z0 + Math.floor(n / nx) * cell - b) < r) keep[n] = 1;
+    }
+    // A road beside a pond would fill it in: its bank there may drop more sharply, still to be climbed out of.
+    const bank = steep.map((v, n) => feats.some(f => f.type === 'dig' && inside(f, x0 + n % nx * cell, z0 + Math.floor(n / nx) * cell, seed) > -4) ? Math.max(v, 1.19) : v);
+    ease(h, keep, nx, nz, cell, steep, bank);
   }
   const t = { id: p.id || 'terrain', at, cell, nx, nz, x0, z0, h, base, colors: p.colors || null, ...(Number.isFinite(p.snowLine) ? { snowLine:p.snowLine } : {}), paint: { path, stone } };
   t.heightAt = (x, z) => sample(t, x, z);

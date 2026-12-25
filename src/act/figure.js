@@ -101,6 +101,7 @@ export function createFigure(lib, opts = {}) {
   const UPPER = maskOf(lib, ['spine_01']); // the trunk, arms and head
   UPPER[PEL] = 0;
   const ARMS = maskOf(lib, ['clavicle_l', 'clavicle_r', 'neck_01']);
+  const ARM = { l: maskOf(lib, ['clavicle_l']), r: maskOf(lib, ['clavicle_r']) };
 
   // ---------------------------------------------------------------- forward kinematics (figure space)
   const T = lib.bones.map((b) => new THREE.Vector3().fromArray(b.t));
@@ -318,6 +319,7 @@ export function createFigure(lib, opts = {}) {
     switch (f.pose) {
       case 'swing': case 'heavy': {
         if (f.form === 'thrust') return thrust(f, p);
+        if (f.form === 'throw') return throwing(f, p);
         if (f.form === 'pistol') return pistolShot(f, p);
         if (f.form === 'bow') return bowShot(f, p);
         if (!f.anim || !lib.clips[f.anim]) return '';
@@ -337,6 +339,8 @@ export function createFigure(lib, opts = {}) {
         return `blow:${f.anim}:${f.step}`;
       }
       case 'charge': {
+        // about to be thrown: up beside the head
+        if (f.form === 'throw') return throwing(f, p);
         // a thrusting weapon holds the thrust drawn back (SC.16), trembling as the charge fills
         if (f.form === 'thrust') { const key = thrust({ phase: 'windup', u: 1, step: 0 }, p); shake(p, f.k ?? 0, f.k >= 1 ? 2.5 : 1); return `charge:${key}`; }
         const Tm = blowTimes(lib, 'Sword_Attack');
@@ -369,7 +373,8 @@ export function createFigure(lib, opts = {}) {
       case 'draw': copyPose(p, procPose); return 'draw';
       case 'aim': return f.form === 'bow' ? bowAim(f, p) : pistolAim(f, p);
       case 'reload': return pistolReload(f, p);
-      case 'ready': return '';
+      // a spear is held ready as it strikes: low at the side, both hands on it
+      case 'ready': return rig.hold === 'spear' && anim.armed !== false && !BUSY.has(anim.pose) ? thrust({ phase: 'recover', u: 1, step: 0 }, p) : '';
       default: return '';
     }
   }
@@ -393,15 +398,36 @@ export function createFigure(lib, opts = {}) {
     const { k, pitch } = thrustAt(f);
     const out = Math.max(0, k);
     fk(p);
-    // the chest: turned back with the fist drawn, the right shoulder forward with it out; leaning after it
-    for (const b of ['spine_01', 'spine_02']) { turn(p, I[b], ry.setFromAxisAngle(UP, 0.22 * k)); fk(p); }
+    // the chest: side-on behind the shaft, which runs past it on the right, never through it; the right shoulder comes
+    // forward as the fist goes out; leaning after it
+    for (const b of ['spine_01', 'spine_02']) { turn(p, I[b], ry.setFromAxisAngle(UP, -0.3 + 0.42 * k)); fk(p); }
+    turn(p, I.neck_01, ry.setFromAxisAngle(UP, 0.5 - 0.5 * k)); fk(p);
     if (out > 0) { turn(p, I.spine_01, rx.setFromAxisAngle(v2.set(1, 0, 0), 0.14 * out)); fk(p); }
-    // the line: ahead (+z), pitched
-    dir.set(0, Math.sin(pitch), Math.cos(pitch));
-    // the fist: below the right shoulder and in toward the middle at the guard, out along the line with the blow
-    hand.copy(Wp[I.upperarm_r]).add(v1.set(0.1, -0.3 + 0.16 * out, 0.2)).addScaledVector(dir, 0.4 * k);
+    // the line: ahead (+z), pitched, the point a little in toward the middle
+    dir.set(0.07, Math.sin(pitch), Math.cos(pitch)).normalize();
+    // the fist: at the right side, clear of it, at the guard, out along the line with the blow
+    hand.copy(Wp[I.upperarm_r]); hand.x = -SIDE + 0.16 * out;
+    hand.y += -0.32 + 0.16 * out; hand.z += 0.14 + 0.1 * out; hand.addScaledVector(dir, 0.4 * k);
     holdLine(p, hand, dir);
     return `thrust:${f.step}`;
+  }
+  const SIDE = 0.3; // m from the middle: a shaft this far out clears the hips and the chest
+  // A shaft thrown overarm: carried back over the shoulder beside the head, point ahead, the other arm out before it;
+  // let go, the arm follows through. The hand is empty by then (combat.js), the arm only finishes the throw.
+  function throwing(f, p) {
+    const u = clamp(f.u ?? 0, 0, 1), k = f.phase === 'active' ? 1 - (1 - u) ** 2 : f.phase === 'recover' ? 1 : 0;
+    const low = f.phase === 'recover' ? ease(u) : 0, pitch = (f.pitch || 0) * Math.PI / 180;
+    fk(p);
+    for (const b of ['spine_01', 'spine_02', 'spine_03']) { turn(p, I[b], ry.setFromAxisAngle(UP, (-0.3 + 0.52 * k) * (1 - low))); fk(p); }
+    turn(p, I.spine_01, rx.setFromAxisAngle(v2.set(1, 0, 0), (-0.1 + 0.3 * k) * (1 - low))); fk(p);
+    turn(p, I.neck_01, ry.setFromAxisAngle(UP, (0.75 - 1.1 * k) * (1 - low))); fk(p);
+    dir.set(0.05, Math.sin(pitch), Math.cos(pitch)).normalize();
+    spot.copy(Wp[I.upperarm_l]).add(v1.set(0.06, 0.05 - 0.4 * k, 0.42 - 0.4 * k));
+    twoBone(p, I.upperarm_l, I.lowerarm_l, I.hand_l, spot); fk(p);
+    hand.copy(Wp[I.upperarm_r]); hand.x = Math.min(hand.x, -0.26) - 0.06 * (1 - k); hand.y += 0.26 - 0.1 * k - 0.6 * low; hand.z += -0.1 + 0.5 * k - 0.3 * low;
+    holdLine(p, hand, dir);
+    if (f.pose === 'charge') shake(p, f.k ?? 0, f.k >= 1 ? 1.5 : 0.6);
+    return `throw:${f.phase || 'raised'}`;
   }
   /** The right fist to `at` (figure space), the weapon in it along `along` (a unit direction). */
   function holdLine(p, at, along) {
@@ -516,6 +542,7 @@ export function createFigure(lib, opts = {}) {
     if (key === 'bow:shot') return 0.02; if (key === 'bow:aim') return 0.1;
     if (key === 'pistol:reload') return 0.15;
     if (key.startsWith('hurt') || key === 'block') return 0.05;
+    if (key.startsWith('throw:')) return key === 'throw:active' ? 0.03 : 0.12;
     if (key === 'roll') return 0.06;
     if (key === 'land' || key === 'landHard') return 0.06;
     if (key === 'jump') return 0.1;
@@ -663,6 +690,36 @@ export function createFigure(lib, opts = {}) {
     turn(p, ti, q1.setFromUnitVectors(v1, v2));
   }
 
+  // ---------------------------------------------------------------- carrying it, no blow on (looks.js hold)
+  // The clips were recorded with a sword in the hand: a bow or a long shaft held their way goes through the body. The
+  // carrying hand is moved out to the side, over the legs' own steps and the arm's own swing, and turned so the thing
+  // points where it is carried: a bow along the leg, a spear up and ahead (lower at a run), a staff like a walking stick.
+  const CARRY = {
+    bow: { hand: 'l', x: 0.36, y: 0.93, z: 0.05, tilt: [0.42, 0.3], swing: 0.3 },
+    spear: { hand: 'r', x: 0.36, y: 0.98, z: 0.1, tilt: [1.12, 0.32], swing: 0.3 },
+    staff: { hand: 'r', x: 0.4, y: 1, z: 0.16, tilt: [1.4, 0.62], swing: 0.35 },
+  };
+  const thumb = new THREE.Vector3(), aim3 = new THREE.Vector3();
+  /** Hand i's thumb along `up` (what it holds runs that way), its fingers as near to `along` as that allows. */
+  function handTo(p, i, along, up) {
+    fk(p); vz.copy(up).normalize(); aim3.copy(along).addScaledVector(vz, -along.dot(vz)).normalize(); vx.crossVectors(aim3, vz);
+    mx.makeBasis(vx, aim3, vz); turn(p, i, qh.setFromRotationMatrix(mx).multiply(q2.copy(Wq[i]).invert())); fk(p);
+  }
+  function carrying(anim, p, dt, busy) {
+    const C = CARRY[rig.hold], want = C && anim.armed !== false && !busy && !BUSY.has(anim.pose) && anim.pose !== 'calm' ? 1 : 0;
+    st.hold = (st.hold || 0) + (want - (st.hold || 0)) * (1 - Math.exp(-dt * 14));
+    if (!C || st.hold < 0.02) return;
+    fk(p); copyPose(a4, p);
+    const s = C.hand === 'l' ? 1 : -1, i = I['hand_' + C.hand], low = Wp[PEL].y - 0.92, fast = clamp((anim.speed || 0) / 4.5, 0, 1);
+    const sway = clamp(Wp[i].z, -0.4, 0.4) * C.swing;
+    spot.set(s * C.x, C.y + low, C.z + sway);
+    twoBone(a4, I['upperarm_' + C.hand], I['lowerarm_' + C.hand], i, spot);
+    const t = C.tilt[0] + (C.tilt[1] - C.tilt[0]) * fast;
+    thumb.set(s * 0.06, Math.sin(t), Math.cos(t)); v1.set(s * 0.25, -0.6, 0.5);
+    handTo(a4, i, v1, thumb);
+    blend(p, p, a4, st.hold, C.hand === 'l' ? ARM.l : ARM.r);
+  }
+
   // ---------------------------------------------------------------- the second hand on a long weapon (SC.8)
   // a weapon held in two hands (gear.js sets rig.grip2: how far along it from the right fist): while it is
   // drawn and the hands are free (not climbing, swimming, rolling, down), the left arm reaches the grip
@@ -671,8 +728,10 @@ export function createFigure(lib, opts = {}) {
   const BUSY = new Set(['hang', 'shimmy', 'climb', 'climbIdle', 'climbUp', 'swim', 'dive', 'pull', 'push', 'ledge']);
   function twoHands(anim, p, dt) {
     const fp = anim.fight?.pose;
-    const want = rig.grip2 > 0 && anim.armed !== false && !BUSY.has(anim.pose) && !['roll', 'down', 'stagger', 'gone'].includes(fp) ? 1 : 0;
-    st.two = (st.two || 0) + (want - (st.two || 0)) * (1 - Math.exp(-dt * 12));
+    // (one hand carries it until there is a fight; thrown, it leaves both)
+    const both = rig.hold ? !!fp && anim.fight.form !== 'throw' : true;
+    const want = rig.grip2 > 0 && both && anim.armed !== false && !BUSY.has(anim.pose) && !['roll', 'down', 'stagger', 'gone'].includes(fp) ? 1 : 0;
+    st.two = (st.two || 0) + (want - (st.two || 0)) * (1 - Math.exp(-dt * (rig.hold ? 20 : 12)));
     if (st.two < 0.02) return;
     fk(p);
     const hr = I.hand_r; const hl = I.hand_l;
@@ -760,6 +819,7 @@ export function createFigure(lib, opts = {}) {
         if (u >= 1) st.fade = null; else blend(out, st.fadeFrom, out, ease(u));
       }
       additive(anim, out, f?.planted ? fk2 : key, dt);
+      carrying(anim, out, dt, !!fk2 || !!st.tail);
       copyPose(st.last, out);
       fitLegs(anim, out, env, dt);
       twoHands(anim, out, dt);

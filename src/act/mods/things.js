@@ -301,6 +301,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       ...(fires.length ? { lit:fires.filter(lit).map(b => b.id) } : {}),
       near: n ? { id: n.id, kind: n.kind, name: n.hits ? n.name || '金脉' : n.gather ? bag.def(n.item).name : n.kind === 'chest' ? '箱子' : n.name } : null,
       pickups: pickups.filter((p) => !p.taken).map((p) => p.id),
+      flung: pickups.filter((p) => p.wield && !p.taken).map((p) => p.item),
       opened: chests.filter(claimed).map((c) => c.id),
       gates: Object.fromEntries(gates.map((g) => [g.id, !g.when || test(g.when, env) ? 'open' : 'locked'])),
       gold: world.state.wallet.gold, bag: bag.slots.length, size: bag.size,
@@ -316,9 +317,10 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       const c=chests.find(c=>c.id===id && c.inventory && c.opened);
       return c && inventory(c);
     },
+    // the weapon thrown away comes before any other errand
+    guide() { const p = pickups.find((p) => p.wield && !p.taken); return p ? { text: '捡回' + bag.def(p.item).name, at: p.at } : trips?.guide(); },
     ...(fires.length || trips ? {
       join(mods) { waves = mods.find(m => m.id === 'waves'); pets = mods.find(m => m.id === 'pets'); },
-      ...(trips ? { guide:()=>trips.guide() } : {}),
       choice() {
         if (trips?.choice()) return trips.choice();
         if (!journey) return null;
@@ -414,7 +416,8 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     shapes() {
       const st = readout().gates;
       return [
-        ...pickups.filter((p) => !p.taken || p.gather && p.form).map((p) => ({ id: p.id, ...(p.taken ? { spent:true } : {}), type: 'pickup', at: p.at, form: p.form, gold: p.gold !== undefined && !p.hits, ...(p.hits ? { left: p.left, hits: p.hits } : {}), kind: p.item && bag.has(p.item) ? bag.def(p.item).kind : null })),
+        ...pickups.filter((p) => p.wield && !p.taken).map((p) => ({ id: p.id, type: 'stuck', at: p.at, look: bag.def(p.item).fight?.weapon })),
+        ...pickups.filter((p) => !p.wield && (!p.taken || p.gather && p.form)).map((p) => ({ id: p.id, ...(p.taken ? { spent:true } : {}), type: 'pickup', at: p.at, form: p.form, gold: p.gold !== undefined && !p.hits, ...(p.hits ? { left: p.left, hits: p.hits } : {}), kind: p.item && bag.has(p.item) ? bag.def(p.item).kind : null })),
         ...chests.map((c) => ({ id: c.id, type: 'chest', at: c.at, yaw: c.yaw, size: T.chest, opened: cleared(c) })),
         ...(trips?.shapes() || []),
         ...fires.map(b=>({id:b.id,type:'beacon',at:b.at,lit:lit(b),resting:resting(b)})),

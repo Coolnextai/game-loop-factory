@@ -70,6 +70,9 @@ export const MOVE = {
   // by mods/hook.js): none in the base, given by modifiers (modifiers.js: a card)
   airJumps: 0, hookAir: 0,
   stepUp: 0.35, snap: 0.3, maxSlope: 46,
+  // walking straight up a slope takes wind out of the stride: from hillAt degrees, down to hillPace of the speed at
+  // maxSlope (1: none). A level whose hero may walk up steeper ground than the base says so (level.move)
+  hillAt: 24, hillPace: 1,
   // a slope steeper than maxSlope: the feet skid down it, the body turns to face down; speed
   // grows with the steepness (gravity's pull along it less slideDrag) up to slideMax; the
   // player steers across at slideControl of the run speed, slideSteer m/s² to get there
@@ -438,6 +441,11 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {}, dor
     let target = dir ? base * Math.min(1, mag) : 0;
     if (ch.depth > T.wadeDepth) target *= T.wade;
     if (ch.land > 0) target *= ch.landHard ? 0.2 : 0.7;
+    const hill = ch.groundHit?.normal;
+    if (T.hillPace < 1 && dir && wasGrounded && hill && ch.slope > T.hillAt * DEG) {
+      const up = -(dir[0] * hill[0] + dir[2] * hill[2]) / Math.max(1e-6, hyp(hill[0], hill[2]));
+      if (up > 0) target *= lerp(1, T.hillPace, up * (ch.slope / DEG - T.hillAt) / (T.maxSlope - T.hillAt));
+    }
     const want = dir ? [dir[0] * target, dir[2] * target] : [0, 0];
     // on a slope too steep to stand on (it was sliding last step, and still is)
     const n0 = ch.groundHit?.normal;
@@ -776,6 +784,12 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {}, dor
       if (ch.onDrown) ch.onDrown(); else ch.teleport(ch.spawn, ch.spawnYaw);
     }
 
+    // the edge of the land, where its hills can be walked up: no further
+    const B = phys.level.bounds;
+    if (B && (ch.feet[0] < B[0] || ch.feet[0] > B[1] || ch.feet[2] < B[2] || ch.feet[2] > B[3])) {
+      setFeet([Math.max(B[0], Math.min(B[1], ch.feet[0])), ch.feet[1], Math.max(B[2], Math.min(B[3], ch.feet[2]))]);
+      probeGround();
+    }
     // safety: back to the last safe ground when falling out of the level
     if (ch.feet[1] < phys.level.killY) ch.teleport(ch.lastSafe, ch.yaw);
     // (not on something that moves or goes away: a crate, a door, a breakable wall)

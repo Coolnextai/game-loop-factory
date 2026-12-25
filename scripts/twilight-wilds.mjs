@@ -116,6 +116,8 @@ export function wilds(s) {
 function land(s) {
   const field=s.pieces.find(p=>p.kind==='terrain'), art=s.presentation.trails;
   field.size=[152,150];field.at=[-4,0,3]; // x -80..72, z -72..78
+  // Hills are for walking over and banks for wading out of. Nothing between the roads is a wall.
+  field.repose=36;field.asMade=[0,0,17];s.move={maxSlope:58,hillPace:.55};
   const near=(p,list,r=1.2)=>list.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<r);
   const lanes=s.line.lanes.flatMap(l=>l.path), posts=[[-6,21],[20,-7],[-4,12],[11,-4]];
   const known=[...Object.values(hub),...lanes,...posts];

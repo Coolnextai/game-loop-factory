@@ -285,6 +285,40 @@ test('a spear held and let go at a foe 8 m off is thrown: it hits, leaves the ha
   assert.equal(sc.world.state.equip.weapon, 'spear');
 });
 
+test('with nobody about a held spear is raised to be thrown, flies at the crosshair, sticks there, and is fetched back', () => {
+  const sc = makeScene(R, level(30), { combat: true });
+  try {
+    sc.world.equip.put('spear');
+    // the view looks to the right of where the hero stands facing, at the ground some way off
+    const from = [0, 3, -4], spot = [-7, 0, 9], d = spot.map((v, i) => v - from[i]), l = Math.hypot(...d);
+    const aim = { from, dir: d.map((v) => v / l) };
+    let raised = false;
+    const tr = run(sc, 2.2, (t) => { raised ||= !!sc.cb.readout().raised; return { attack: t < 0.9, aim }; });
+    assert.ok(raised, 'held up first, with the crosshair shown');
+    assert.ok(tr.some((s) => s.events.some((e) => e.type === 'throw')), 'thrown with no foe there');
+    const at = tr.flatMap((s) => s.events).find((e) => e.type === 'thrownLanded')?.at;
+    assert.ok(at && Math.hypot(at[0] - spot[0], at[2] - spot[2]) < 1, `it came down at ${at}, not ${spot}`);
+    assert.equal(sc.cb.weapon, 'fists');
+    const things = sc.mods.find((m) => m.id === 'things');
+    assert.deepEqual([things.guide().at, things.readout().flung], [at, ['spear']], 'the way to it is shown');
+    run(sc, 5, (t, ch) => { const x = at[0] - ch.feet[0], z = at[2] - ch.feet[2], n = Math.hypot(x, z); return { move: n > .3 ? [x / n, z / n] : [0, 0] }; });
+    assert.equal(sc.cb.weapon, 'spear', 'back in the hand');
+    assert.ok(!things.guide());
+  } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
+});
+
+test('a spear that strikes a wall above the head lies at its foot, in reach', () => {
+  const spec = level(30); spec.pieces.push({ kind: 'box', at: [0, 3, 8], size: [8, 6, 1] });
+  const sc = makeScene(R, spec, { combat: true });
+  try {
+    sc.world.equip.put('spear');
+    const from = [0, 2, -4], d = [0, 2.6, 11.5], l = Math.hypot(...d);
+    const tr = run(sc, 1.6, (t) => ({ attack: t < 0.8, aim: { from, dir: d.map((v) => v / l) } }));
+    const at = tr.flatMap((s) => s.events).find((e) => e.type === 'thrownLanded')?.at;
+    assert.ok(at && at[1] < .3 && at[2] < 7.4, `on the floor before the wall: ${at}`);
+  } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
+});
+
 test('near a foe, the same held attack with a spear is still the heavy thrust, not a throw', () => {
   const sc = makeScene(R, level(3), { combat: true });
   sc.world.equip.put('spear');

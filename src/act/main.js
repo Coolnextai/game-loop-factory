@@ -50,6 +50,8 @@ import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
 import { createPanel, bagPanel, chestPanel, shopPanel, questPanel, restartPanel, runPanel } from './panel.js';
 import { whyNotNode, buyNode, nextMapOf } from './mods/grow.js';
+import { armsOf, nextArm, createArmsBar, NOTCH } from './armsbar.js';
+import { itemIcon } from './loadout.js';
 import { createWheel, createWheelView, wheelOf, applyChoice } from './wheel.js';
 import { usedOf } from './sources.js';
 import { CAMP_RADIUS } from './mods/waves.js';
@@ -203,7 +205,7 @@ async function startWatch(meta,prepare,restore,terrains=null,source=spec) {
     const resume=Array.isArray(trail) && trail.length===3 && trail.every(Number.isFinite)
       && Math.abs(trail[1]-(level.groundAt(trail[0],trail[2]) ?? Infinity))<9;
     // The land may have been drawn anew since. Never stand him inside a hill.
-    const ch = createCharacter(phys, { pos: resume ? [trail[0],Math.max(trail[1],level.groundAt(trail[0],trail[2])+.05),trail[2]] : level.spawn, yaw: level.spawnYaw });
+    const ch = createCharacter(phys, { pos: resume ? [trail[0],Math.max(trail[1],level.groundAt(trail[0],trail[2])+.05),trail[2]] : level.spawn, yaw: level.spawnYaw, tune: level.move || {} });
     cb = createCombat(phys, level, { hero: ch });
     cb.testing=session.state;
     const navigation = prepare && prepare(cb.nav);
@@ -726,7 +728,7 @@ function showMode() {
   const direct=war && !line.moving && !field?.held && !field?.armed;
   const actions=direct ? extras.filter(({icon})=>{
     if(modes.now.id==='top')return !['wheel','pets','bag'].includes(icon);
-    if(icon==='wheel' || icon==='bag')return input.device==='key' && innerWidth>=1100;
+    if(icon==='wheel' || icon==='bag')return input.device==='key' && (innerWidth>=1100 || neat);
     if(icon==='estate' || icon==='watch' && waves.waitingForCall() && !modes.battle.defending)return false;
     return true;
   }) : extras;
@@ -791,6 +793,13 @@ const usedItems = usedOf([spec, campGame?.camp, ...Object.values(campGame?.dunge
 // shows it in the middle, a tap on the middle takes it up, a tap outside closes it
 const wheel = createWheel(); let wheelPinned = false, suppressWheel = false;
 const wheelTake = () => { const word = applyChoice(wheel.close(), { world, hero: cb.hero }); wheelPinned = false; if (word) hud.notify(word); };
+// The camp's own screen: fewer things on it, each in its place (style.css, body.neat), weapons by number and by the wheel.
+const neat = hasBag && !!level.waves?.watch?.clock;
+document.body.classList.toggle('neat', neat);
+let notch = 0;
+const armsNow = () => armsOf(world, mods.find((m) => m.id === 'things')?.readout?.().flung);
+const takeUp = (arm) => { if (!arm || arm.worn) return; if (arm.flung) { hud.notify(arm.name + '还插在外面 · 走过去捡回来'); return; } const said = applyChoice(arm, { world, hero: cb.hero }); if (said && input.device === 'touch') hud.notify(said); };
+const armsBar = neat ? createArmsBar({ items: world.items, onPick: takeUp }) : null;
 const wheelView = hasBag ? createWheelView({
   items: world.items,
   onCycle: dir => wheel.cycle(dir),
@@ -1021,7 +1030,8 @@ function frame(now) {
         // upgrade on the preceding menu. A repeated key must be harmless.
         const plan = choiceOf(owner).deployment;
         if (!plan || (!plan.confirm && index !== plan.remove?.i)) chooseOption(index);
-      } else goTo(hud.ids[(index + 10) % 10]);
+      } else if (neat) { if (modes.now.id === 'body' && !delegated && !panel.isOpen()) takeUp(armsNow()[index]); }
+      else goTo(hud.ids[(index + 10) % 10]);
     }
     if (k === 'Escape' && choosing()) chooser().cancel();
   }
@@ -1119,6 +1129,11 @@ function frame(now) {
   if (focusing && (inp.zoom || inp.flick)) edge.optMove = Math.sign(inp.zoom || inp.flick);
   if (pickTap != null) { edge.optPick = pickTap; pickTap = null; }
   if (inp.flick && !focusing) edge.flick = inp.flick;
+  notch = Math.max(0, notch - dt);
+  if (neat && inp.zoom && !inp.nearer && !focusing && input.device === 'key' && modes.now.id === 'body' && !delegated && !commandField && !waiting() && !panel.isOpen()) {
+    if (!notch) { notch = NOTCH; takeUp(nextArm(armsNow(), Math.sign(inp.zoom))); }
+    inp.zoom = 0;
+  }
 
   // aiming the hook off the ground (in the air, on the line) slows time down
   const hk = hookMod?.readout();
@@ -1473,7 +1488,7 @@ function frame(now) {
     document.body.toggleAttribute('data-casting',!!field.armed);
   }
   const bow = sit.handAims && !!WEAPONS[cb.weapon].draw;
-  const primary = !sit.handAims ? (WEAPONS[cb.weapon]?.cast?'施法':BUTTONS.attack.touch) : fr.reload>0 && !bow ? '装填' : fr.draw>0 || !bow && fr.aiming ? '松手' : bow ? '拉弓' : '瞄准';
+  const primary = fr.raised ? '投出' : !sit.handAims ? (WEAPONS[cb.weapon]?.cast?'施法':BUTTONS.attack.touch) : fr.reload>0 && !bow ? '装填' : fr.draw>0 || !bow && fr.aiming ? '松手' : bow ? '拉弓' : '瞄准';
   const keyName = (b) => input.device==='pad' ? BUTTONS[b].padShow : BUTTONS[b].show;
   if (hasBag) input.showWeapon(battle?.controlled ? (battle.info.gun?'射击':'攻击') : primary, battle?.controlled ? true : actionFor('guard','held',sit)?.id==='guard' && !sit.handAims ? actionFor('guard','held',sit).name : null);
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
@@ -1521,11 +1536,18 @@ function frame(now) {
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
     chips: waves?.spectating?[...waves.chips(),...line.chips()]:[...plays.chips().filter(p=>!(level.waves?.watch?.chapters && p.id==='play-td')), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
   };
+  if (neat) {
+    const arms = armsNow();
+    armsBar.show(input.device !== 'touch' && modes.now.id === 'body' && !delegated ? arms : null, dt);
+    const held = arms.find((a) => a.worn);
+    input.showWeaponIcon(held ? itemIcon(world.items.get(held.item)) : '', held?.name || '武器');
+  }
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow, draw: fr.draw } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.
-    const live = field?.guide() || mods.map((m) => m.guide?.()).find(Boolean);
+    const lost = thingsMod?.readout?.().flung?.length ? thingsMod.guide() : null; // a weapon thrown away and not yet fetched
+    const live = lost || field?.guide() || mods.map((m) => m.guide?.()).find(Boolean);
     nextAt -= dt;
     if (live || nextAt <= 0) {
       nextAt = live ? 0 : 0.25;

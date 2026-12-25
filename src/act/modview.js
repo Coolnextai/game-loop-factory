@@ -9,6 +9,7 @@
 //   sign  a stone slab of `size` standing at `at`, facing `yaw`
 //   altar  a gold block of `size` (an altar's cards: mods/cards.js), its top cube turning while it is open;
 //          grey while its room's foes stand, grey with no top cube once spent
+//   stuck   a weapon thrown, standing in the ground where it fell (look: whose), a light over it to find it by
 //   pickup  a small thing bobbing and turning over the floor: a gold coin, or a cube coloured by what
 //           it is (a potion red, gear steel, a material tan, a quest item violet) (mods/things.js)
 //   chest   a brown box of `size`, its lid up once opened
@@ -34,6 +35,8 @@ import { tailorFor } from './resident-art.js';
 import { hearthFire, fireGlow, signalLamp } from './hearth.js';
 import { harvest, watchTower, spoils } from './camp-art.js';
 import { createThing } from './made.js';
+import { LOOKS } from './looks.js';
+import { dressPart } from './finery.js';
 import { costume } from './artkit.js';
 
 const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478', altar: '#d4a73c', altarOff: '#6f675a',
@@ -195,6 +198,14 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
         const shaft = new THREE.Mesh(geo, m); shaft.renderOrder = 3; g.add(shaft);
       }
       g.userData.shaft = m;
+    } else if (s.type === 'stuck') {
+      const L = LOOKS[s.look] || LOOKS.spear, skin = styled() && dressPart(document.body.dataset.drawing || 'cel', L), m = new THREE.Group();
+      if (skin) m.add(new THREE.Mesh(skin, new THREE.MeshLambertMaterial({ vertexColors: true })));
+      else for (const p of L.parts) { const b = new THREE.Mesh(new THREE.BoxGeometry(...p.size), flat(p.color)); b.position.fromArray(p.at); m.add(b); }
+      const tip = Math.max(...L.parts.map((p) => p.at[1] + p.size[1] / 2));
+      m.position.y = -tip + .3; const lean = new THREE.Group(); lean.add(m); lean.rotation.set(Math.PI - .34, 0, .16); g.add(lean);
+      const light = new THREE.Mesh(new THREE.CylinderGeometry(.1, .16, 7, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#8ff5e0', transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide }));
+      light.position.y = 3.5; g.add(light);
     } else if (s.type === 'pickup') {
       if (s.form === 'gold') {
         const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.62), flat('#56606c')); rock.scale.y = .8; rock.position.y = .4; g.add(rock);
@@ -575,7 +586,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
         } else if (g.userData.nuggets) {
           g.position.set(...s.at);
           g.userData.nuggets.forEach((n, i) => { n.visible = i < s.left; });
-        } else if (s.type === 'pickup') {
+        } else if (s.type === 'stuck') g.position.set(...s.at);
+        else if (s.type === 'pickup') {
           g.position.set(s.at[0], s.at[1] + 0.35 + 0.08 * Math.sin(clock * 3 + s.at[0]), s.at[2]);
           g.rotation.y += dt * 2;
         } else if (s.type === 'chest') {
