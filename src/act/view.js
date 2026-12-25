@@ -263,18 +263,19 @@ function makePortrait(renderer, lib, states) {
   target.texture.colorSpace = THREE.SRGBColorSpace;
   const pixels = new Uint8Array(width * height * 4);
   const image = new ImageData(width, height);
-  let previous, previousKit, previousBody;
-  return (canvas, looks, kit, body, back = false, drawWeapon = false) => {
-    const id = JSON.stringify([looks, !!kit, kit?.drawing, back, drawWeapon]);
+  let previous, previousKit, previousBody, dressed;
+  // back: true for the back, or how far round it is turned; t: seconds, for one that breathes
+  return (canvas, looks, kit, body, back = false, drawWeapon = false, t = 0) => {
+    const worn = JSON.stringify([looks, !!kit, kit?.drawing]), id = worn + back + drawWeapon + t;
     if (previous !== id || previousKit !== kit || previousBody !== body) {
-      const fit = change(kit, body) ? clearance : undefined;
+      const same = dressed === worn && previousKit === kit && previousBody === body;
+      const fit = same ? undefined : change(kit, body) ? clearance : undefined;
       camera.position.y = kit ? 1.725 : 1.65;
       camera.zoom = kit ? 0.91 : 1;
       camera.updateProjectionMatrix();
-      outfit.wear(looks, kit?.drawing, fit);
-      blade(kit?.pixelBlade, looks.weapon);
-      model.update({ pose: 'idle', t: 0, speed: 0, acc: 0, turn: 0, armed: drawWeapon }, 0.1);
-      model.root.rotation.y = back ? Math.PI : 0;
+      if (!same) { outfit.wear(looks, kit?.drawing, fit); blade(kit?.pixelBlade, looks.weapon); dressed = worn; }
+      model.update({ pose: 'idle', t, speed: 0, acc: 0, turn: 0, armed: drawWeapon }, t ? 0.05 : 0.1);
+      model.root.rotation.y = back === true ? Math.PI : Number(back) || 0;
       const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
       try {
         renderer.setRenderTarget(target); renderer.setClearAlpha(0);
@@ -1128,9 +1129,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       out.refit = () => portrait(out, looks, land?.kit, person.parts, back, weapon);
       out.refit();
     } : null,
-    portrait: dress ? (out) => {
+    portrait: dress ? (out, { looks, yaw = 0, armed = false, t = 0 } = {}) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
-      portrait(out, worn(), land?.kit, person.parts);
+      out.refit = () => portrait(out, looks || worn(), land?.kit, person.parts, yaw, armed, t);
+      out.refit();
     } : null,
     captionTop(id) {
       const badge = team?.caption(id);

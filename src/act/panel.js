@@ -14,12 +14,13 @@
 // on a phone), on an action does it. An action with confirm asks first:
 // yes with Enter / A / the button, no with Escape / B.
 import { SLOTS as ALL_SLOTS } from './items.js';
-import { itemIcon, personSheet } from './loadout.js';
+import { itemIcon } from './loadout.js';
 import { turnInEffects } from './quests.js';
 import { describeChanges, change } from './modifiers.js';
 import { COMBAT, WEAPONS } from './combat.js';
 import { MOVE } from './controller.js';
 import { barsOf, weaponOf } from './wheel.js';
+import { createWardrobe } from './wardrobe.js';
 
 const MOVE_KEYS = { up: ['ArrowUp', 'KeyW', 'Pad12'], down: ['ArrowDown', 'KeyS', 'Pad13'], left: ['ArrowLeft', 'KeyA', 'Pad14'], right: ['ArrowRight', 'KeyD', 'Pad15'] };
 const DO_KEYS = ['Enter', 'NumpadEnter', 'Space', 'KeyE', 'Pad0'];
@@ -33,6 +34,9 @@ export function createPanel({ coarse = false } = {}) {
   document.body.appendChild(box);
   let spec = null; let cells = []; let at = 0; let asking = null; let note = ''; let onClose = null; let tab = 0;
   let layout = []; // per section: [first cell index, count, cols]
+  let fresh = false; // it was put there just now
+  let held = null; // a slot being looked at beside the page (spec.slotCell), while the page stays where it is
+  const current = () => (held ? spec.slotCell(held, fresh) : cells[at]);
 
   const tabsOf = () => spec.tabs?.() || null;
   const tabId = () => { const t = tabsOf(); return t ? t[Math.min(tab, t.length - 1)]?.id : undefined; };
@@ -42,6 +46,7 @@ export function createPanel({ coarse = false } = {}) {
     return `<div class="bar${tone}"><span>${esc(b.name)}</span>${v == null ? '<em>—</em>' : `<u><s style="width:${v}%"></s>${was != null ? `<q style="left:${was}%"></q>` : ''}</u>`}${b.text ? `<i>${esc(b.text)}</i>` : ''}</div>`;
   };
   function draw(select) {
+    if (select?.look) { held = spec.slotCell ? select.look : null; fresh = !!select.fresh; }
     if (select?.tab) {
       const i = tabsOf()?.findIndex(t => t.id === select.tab);
       if (i >= 0) tab = i;
@@ -65,20 +70,20 @@ export function createPanel({ coarse = false } = {}) {
       const from = cells.length; cells.push(...s.cells);
       const cols = s.kind === 'grid' ? (s.cols || 5) : 1;
       layout.push([from, s.cells.length, cols]);
-      const cs = s.cells.map((c, j) => `<button class="cell${c.empty ? ' empty' : ''}${from + j === at ? ' on' : ''}" data-c="${from + j}">${spec.icon?.(c) || ''}<b>${esc(c.name)}</b>${c.n > 1 ? `<i>×${c.n}</i>` : ''}${c.sub ? `<span>${esc(c.sub)}</span>` : ''}</button>`).join('');
+      const cs = s.cells.map((c, j) => `<button class="cell${c.empty ? ' empty' : ''}${c.tint ? ' graded' : ''}${from + j === at && !held ? ' on' : ''}" data-c="${from + j}"${c.tint ? ` style="--grade:${c.tint}"` : ''}>${spec.icon?.(c) || ''}<b>${esc(c.name)}</b>${c.n > 1 ? `<i>×${c.n}</i>` : ''}${c.better ? '<em class="better" title="换上更强">▲</em>' : ''}${c.sub ? `<span>${esc(c.sub)}</span>` : ''}</button>`).join('');
       const space = Math.max(0, Math.min(24, s.capacity || 0) - s.cells.length);
       const free = '<div class="unused" aria-hidden="true"></div>'.repeat(space);
       return `${s.title ? `<div class="sec">${esc(s.title)}</div>` : ''}<div class="${s.kind}" style="--cols:${cols}">${cs}${free}</div>`;
     });
-    const d = cells[at] ? spec.detail(cells[at]) : null;
+    const seen = current(), d = seen ? spec.detail(seen) : null;
     const acts = d?.actions || [];
     const keyOf = (i) => (coarse ? '' : `<kbd>${i === 0 ? 'E' : i + 1}</kbd>`);
     const detail = asking
       ? `<div class="ask">${esc(asking.text)}<div class="acts"><button data-yes="1">${coarse ? '' : '<kbd>E</kbd>'}是</button><button data-no="1">${coarse ? '' : '<kbd>Esc</kbd>'}否</button></div></div>`
-      : d ? `<b>${esc(d.name)}</b>${d.bars?.length ? `<div class="bars">${d.bars.map(barHtml).join('')}</div>` : ''}${d.lines.filter(Boolean).map((l) => `<div>${esc(l)}</div>`).join('')}<div class="acts">${acts.map((a, i) => `<button data-a="${i}">${keyOf(i)}${esc(a.label)}</button>`).join('')}</div>` : '';
+      : d ? `${spec.showcase?.(seen) || ''}<b>${esc(d.name)}</b>${d.bars?.length ? `<div class="bars">${d.bars.map(barHtml).join('')}</div>` : ''}${d.lines.filter(Boolean).map((l) => `<div>${esc(l)}</div>`).join('')}<div class="acts">${acts.map((a, i) => `<button data-a="${i}">${keyOf(i)}${esc(a.label)}</button>`).join('')}</div>` : '';
     const tabs = tabsOf();
     const tabBar = tabs ? `<div class="tabs">${coarse ? '' : '<kbd>Q</kbd>'}${tabs.map((t, i) => `<button class="tab${t.id === tabId() ? ' on' : ''}" data-t="${i}">${esc(t.name)}${t.n ? `<i>${t.n}</i>` : ''}</button>`).join('')}${coarse ? '' : '<kbd>R</kbd>'}</div>` : '';
-    const aside = spec.aside?.(tabId(), cells[at]) || '';
+    const aside = spec.aside?.(tabId(), seen) || '';
     const trail=spec.progress ? '<div class="milestones">'+Array.from({length:spec.progress[1]},(_,i)=>
       '<i class="'+(i<spec.progress[0]?'lit':'')+'"></i>').join('')+'</div>' : '';
     const collect = spec.exchange && spec.available() ? '<button data-all="1">'+(coarse?'':'<kbd>F</kbd>')+'全部拿取</button>' : '';
@@ -88,6 +93,7 @@ export function createPanel({ coarse = false } = {}) {
     box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span>${collect}<button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}${esc(spec.closeText || '关闭')}</button></div>${tabBar}
       <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${trail}${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
     if (spec.portrait) spec.portrait(box.querySelector('.pack-portrait'), cells[at]);
+    spec.mounted?.(box, seen);
     const stack = box.querySelector?.('.cells');
     box.querySelectorAll?.('.cells,.cells .list,.tabs').forEach((o,i)=>{
       if(offsets[i]) [o.scrollTop,o.scrollLeft]=offsets[i];
@@ -108,7 +114,7 @@ export function createPanel({ coarse = false } = {}) {
     note=spec.collect(); at=0; draw();
   }
   function doAction(i) {
-    const c = cells[at]; const a = c && spec.detail(c)?.actions?.[i];
+    const c = current(); const a = c && spec.detail(c)?.actions?.[i];
     if (!a) return;
     if (a.confirm) { asking = { text: a.confirm, run: () => spec.act(c, a.id) }; draw(); return; }
     note = spec.act(c, a.id) || '';
@@ -116,6 +122,7 @@ export function createPanel({ coarse = false } = {}) {
   }
   function answer(yes) { const run = asking?.run; asking = null; note = yes && run ? run() || '' : ''; draw(); }
   function move(dir) {
+    if (held) { held = null; note = ''; draw(); return; }
     const sec = layout.findIndex(([from, n]) => at >= from && at < from + n);
     if (sec < 0) return;
     const [from, n, cols] = layout[sec];
@@ -136,6 +143,8 @@ export function createPanel({ coarse = false } = {}) {
     if (t.dataset.all) takeAll();
     else if (t.dataset.turn && spec.turn) { spec.turn(); draw(); }
     else if (t.dataset.x) panel.close();
+    else if (t.dataset.slot && !asking) { note = ''; draw({ look: t.dataset.slot }); }
+    else if (t.dataset.stat) { spec.tapStat?.(t.dataset.stat); draw(); }
     else if (t.dataset.t !== undefined) panel.toTab(Number(t.dataset.t));
     else if (t.dataset.yes) answer(true);
     else if (t.dataset.no) answer(false);
@@ -149,14 +158,14 @@ export function createPanel({ coarse = false } = {}) {
     isOpen: () => !!spec,
     /** Opens a panel (closing the one open); onClose runs when it is closed. */
     open(s, { onClose: done = null } = {}) {
-      spec = s; asking = null; note = ''; onClose = done; box.hidden = false; tab = 0;
+      spec = s; asking = null; note = ''; onClose = done; box.hidden = false; tab = 0; held = null;
       const all = s.sections(tabId()).flatMap((x) => x.cells); const first = all.findIndex((c) => !c.empty); // the focus starts on the first thing there is
       at = Math.max(0, first); draw();
     },
     /** To page i of the tabs (the focus to its first thing). */
     toTab(i) {
       const t = tabsOf(); if (!spec || !t || asking) return;
-      tab = (i + t.length) % t.length; note = '';
+      tab = (i + t.length) % t.length; note = ''; held = null;
       const all = spec.sections(tabId()).flatMap((x) => x.cells); at = Math.max(0, all.findIndex((c) => !c.empty)); draw();
     },
     close() { if (!spec) return; spec = null; asking = null; box.hidden = true; box.innerHTML = ''; const f = onClose; onClose = null; f?.(); },
@@ -174,11 +183,11 @@ export function createPanel({ coarse = false } = {}) {
       else if (CLOSE_KEYS.includes(k)) panel.close();
     },
     /** A tap or click on cell i (as the page does): picks it, or on the one picked does its first action. */
-    tap(i) { if (!spec || asking) return; if (i === at && !spec.fitting && !spec.exchange) doAction(0); else { at = i; note = ''; draw(); } },
+    tap(i) { if (!spec || asking) return; if (i === at && !held && !spec.fitting && !spec.exchange) doAction(0); else { at = i; held = null; note = ''; draw(); } },
     /** What it shows, for scripts and tests: the focused cell, the detail's actions, a question, the note. */
     readout() {
       if (!spec) return null;
-      const c = cells[at]; const d = c ? spec.detail(c) : null;
+      const c = current(); const d = c ? spec.detail(c) : null;
       return { title: spec.title, tab: tabId() ?? null, tabs: (tabsOf() || []).map((t) => t.name), at, cell: c?.name ?? null, actions: (d?.actions || []).map((a) => a.label), bars: d?.bars || null, asking: asking?.text ?? null, note };
     },
   };
@@ -311,7 +320,7 @@ const figure = (names) => `<svg viewBox="0 0 120 210" class="fig"><circle cx="60
   <line x1="89" y1="104" x2="104" y2="128"/><line x1="60" y1="74" x2="104" y2="76"/><line x1="60" y1="40" x2="104" y2="24"/></svg>
   <div class="tags"><span style="top:4%">${esc(names.charm || '饰品：空')}</span><span style="top:30%">${esc(names.body || '身上：空')}</span><span style="top:56%">${esc(names.weapon || '武器：空手')}</span></div>`;
 
-export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero = null, portrait = null, progress = null } = {}) {
+export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero = null, portrait = null, progress = null, ...stage } = {}) {
   const { bag, equip, items } = world;
   // a game with no shield has no place for one
   const SLOTS = ALL_SLOTS.filter((s) => s !== 'off' || [...items.values()].some((d) => d.slot === 'off'));
@@ -321,6 +330,8 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
   }) : classes;
   // What the smith did to it (forge.js).
   const lines = (d) => { const m = equip.forged?.(d), out = itemLines(d, items, undefined, equip.sets?.());
+    if (room && d.kind === 'gear') return [describeChanges(d).filter((x) => !/转/.test(x)).join('，').replace(/^武器 /, ''), m && `${m.name}　${describeChanges(m).join('，')}`,
+      ...(stage.grade?.(d)?.words || []).map((w) => `「${w.name}」${w.about}`), setLine(d, equip.sets?.()), d.text, d.value ? `价值 ${d.value} 金` : null].filter(Boolean);
     if (m) out.splice(1, 0, `锻到${m.name}：${describeChanges(m).join('，')}`);
     return out; };
   const gist = (d) => describeChanges(d).slice(0, 2).join(' ') || describeEffects(d.use, items)[0] || '';
@@ -337,27 +348,31 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
   }
   const has = (p) => bag.count(p.d.id) > 0 || equip.slots[p.d.slot] === p.d.id;
   const left = (p) => (world.quests.stateOf(p.q.id) === 'done' ? '（已卖或丢了）' : Math.min(world.state.quests[p.q.id]?.counts?.[p.q.goal.count] || 0, p.q.goal.n) + '/' + p.q.goal.n);
+  // The hero on a stage, what is worn in frames round them, and what it all comes to (wardrobe.js).
+  const room = hero && world.modifiers ? createWardrobe({ world, hero, slots: SLOTS, names: SLOT_NAMES, esc, portrait, progress, ...stage }) : null;
+  const slotCell = (slot, fresh = false) => {
+    const id = equip.slots[slot], n = fits(slot).length;
+    return id ? { name: items.get(id).name, sub: [SLOT_NAMES[slot], gist(items.get(id))].filter(Boolean).join(' · '), slot, item: id, worn: true, ...(fresh === true && { fresh }), ...(room && { tint: room.tint(items.get(id)) }) }
+      : { name: '空', sub: SLOT_NAMES[slot] + (n ? ` · 背包里有 ${n} 件能穿` : ''), slot, empty: true };
+  };
+  const drawn = (d) => (room && d?.kind === 'gear' ? room.icon(d) : itemIcon(d));
   return {
-    title: '背包', loadout: !!hero, portrait: hero && portrait,
-    icon: hero ? (c) => c.kit ? itemIcon(c.kit.pieces[0].d) : c.item || c.slot ? itemIcon(items.get(c.item) || c) : '' : null,
+    title: '背包', loadout: !!hero, showcase: room?.showcase, mounted: room?.mounted, tapStat: room?.tapStat, slotCell,
+    icon: hero ? (c) => c.kit ? drawn(c.kit.pieces[0].d) : c.item || c.slot ? drawn(items.get(c.item) || c) : '' : null,
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
     tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...(kits.length ? [{ id: 'sets', name: '套装' }] : []), ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
-    aside: (tab) => hero ? personSheet(hero, Object.fromEntries(SLOTS.map((slot) => [slot, worn(slot)])), esc, portrait, progress) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
+    aside: (tab, c) => room ? room.aside(tab, c) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
     sections: (tab) => {
       if (tab === 'sets') return [{ title: '做到就到手，穿齐两件有加成', kind: 'list', cells: kits.map((k) => {
         const mine = k.pieces.filter(has), next = k.pieces.find((p) => !has(p));
         return { kit: k, name: k.set.name, sub: equip.sets?.().includes(k.set.id) ? '已穿齐' : mine.length + '/' + k.pieces.length + (next ? ' · ' + next.q.text + ' ' + left(next) : ' · 可以穿了') };
       }) }];
       if (tab === 'worn') {
-        return [{ title: '穿戴', kind: 'list', cells: SLOTS.map((slot) => {
-          const id = equip.slots[slot]; const n = fits(slot).length;
-          return id ? { name: items.get(id).name, sub: [SLOT_NAMES[slot], gist(items.get(id))].filter(Boolean).join(' · '), slot, item: id, worn: true }
-            : { name: '空', sub: SLOT_NAMES[slot] + (n ? ` · 背包里有 ${n} 件能穿` : ''), slot, empty: true };
-        }) }];
+        return [{ title: '穿戴', kind: 'list', cells: SLOTS.map((s) => slotCell(s)) }];
       }
       const cells = bag.slots.filter((x) => tab === 'all' || classOf(x.item)?.id === tab).map((x) => {
         const d = items.get(x.item);
-        return { name: d.name, n: x.n, item: x.item, sub: d.kind === 'gear' ? SLOT_NAMES[d.slot] : d.kind === 'consumable' ? gist(d) : '' };
+        return { name: d.name, n: x.n, item: x.item, ...(room && d.kind === 'gear' && { tint: room.tint(d), better: room.gain(d) > 0 }), sub: d.kind === 'gear' ? SLOT_NAMES[d.slot] : d.kind === 'consumable' ? gist(d) : '' };
       });
       return [{ kind: 'grid', cols: 4, capacity: tab === 'all' ? bag.size : 0, cells: cells.length ? cells : [{ name: '这一类没有东西', empty: true }] }];
     },
@@ -375,24 +390,26 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
       if (c.empty) return null;
       const d = items.get(c.item);
       if (c.worn) {
-        const swap = fits(c.slot).slice(0, MAX - 1).map((id) => ({ id: `wear:${id}`, label: `换上${items.get(id).name}` }));
+        const swap = (c.fresh ? [] : [...new Set(fits(c.slot))]).slice(0, MAX - 1).map((id) => ({ id: `wear:${id}`, label: `换上${items.get(id).name}` }));
         const total = hero && { fight: hero, move: hero.ch?.T };
-        return { name: d.name, bars: gearBars(d, undefined, hero, total), lines: lines(d), actions: [...swap, { id: 'off', label: '脱下' }] };
+        return { name: d.name, bars: gearBars(d, undefined, hero, total).filter((b) => !room || b.v != null), lines: lines(d), actions: [...swap, { id: 'off', label: '脱下' }] };
       }
       const acts = [];
       let bars = null;
       if (d.kind === 'gear') {
         const old = worn(d.slot);
-        const select = hero && (old ? { item: old.id } : { tab: 'worn', slot: d.slot });
-        acts.push({ id: 'wear', label: old ? `换上（换下${old.name}）` : '穿上', ...(select ? { select } : {}) });
+        // what was just put on is what is looked at next, the page left where it was
+        const select = room ? { look: d.slot, fresh: true } : hero && (old ? { item: old.id } : { tab: 'worn', slot: d.slot });
+        acts.push({ id: 'wear', label: old ? room ? '换上' : `换上（换下${old.name}）` : '穿上', ...(select ? { select } : {}) });
         bars = gearBars(d, old, hero, hero && equip.preview?.(d));
+        if (room) bars = bars.filter((b) => b.v != null);
       }
       if (d.kind === 'consumable') {
         const full = hero && hero.hp >= hero.hpMax && d.use?.length && d.use.every(e => e.heal > 0);
         acts.push({ id: 'use', label: hero ? '使用' : '用', ...(full ? { confirm: `生命已满，无法再回血。仍要用掉一份${d.name}吗？` } : {}) });
       }
       if (d.kind !== 'quest' && d.kind !== 'relic') acts.push({ id: 'drop', label: '扔', confirm: `扔掉${d.name}${c.n > 1 ? ` ×${c.n}` : ''}？会扔在脚边，走开再回来能捡起` });
-      const vs = d.kind === 'gear' && worn(d.slot) ? (hero ? `与已穿戴的${worn(d.slot).name}对比` : `比身上的${worn(d.slot).name}：绿的是强了，红的是弱了`) : null;
+      const vs = d.kind === 'gear' && worn(d.slot) ? (hero ? null : `比身上的${worn(d.slot).name}：绿的是强了，红的是弱了`) : null;
       return { name: d.name, bars, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : [...lines(d), vs], actions: acts };
     },
     act(c, id) {

@@ -250,6 +250,8 @@ export function createAudio({ store = null, drawing = () => null } = {}) {
     anvil: (t, o) => { const f = 880 * 2 ** (Math.min(9, o.n || 0) * 2 / 12); burst(t, { len: 0.05, type: 'highpass', f: 2600, vel: 0.5 }); tone(t, { f: 150, f1: 60, len: 0.12, vel: 0.55 }); for (const [k, v, l] of [[1, 0.24, 0.55], [2.76, 0.12, 0.4], [5.4, 0.06, 0.24]]) tone(t, { f: f * k, len: l * (o.fine ? 1.5 : 1), type: 'triangle', vel: v }); if (o.fine) tone(t + 0.07, { f: f * 1.5, len: 0.6, type: 'triangle', vel: 0.16 }); },
     clank: (t) => { burst(t, { len: 0.08, type: 'bandpass', f: 900, q: 2, vel: 0.5 }); tone(t, { f: 210, f1: 120, len: 0.14, type: 'square', vel: 0.12 }); tone(t + 0.01, { f: 333, len: 0.09, type: 'square', vel: 0.07 }); },
     quench: (t) => { burst(t, { len: 1.1, type: 'highpass', f: 5200, sweep: 1400, vel: 0.4 }); burst(t, { len: 0.3, type: 'lowpass', f: 500, vel: 0.4 }); },
+    // a piece of gear put on: a buckle, then two notes, up when it is the better one
+    dress: (t, o) => { burst(t, { len: 0.07, type: 'bandpass', f: 1900, q: 2, vel: 0.35 }); burst(t + 0.06, { len: 0.12, type: 'lowpass', f: 700, vel: 0.35 }); const [a, b] = o.up === false ? [494, 392] : [587, 880]; tone(t + 0.1, { f: a, len: 0.16, type: 'triangle', vel: 0.2 }); tone(t + 0.2, { f: b, len: 0.42, type: 'triangle', vel: 0.24 }); },
     // a mallet on wood
     mend: (t) => { tone(t, { f: 330 + Math.random() * 40, f1: 190, len: 0.07, type: 'triangle', vel: 0.16 }); burst(t, { len: 0.05, type: 'bandpass', f: 1500, q: 2, vel: 0.16 }); },
     swing: (t) => burst(t, { len: 0.16, type: 'bandpass', f: 900, sweep: 2200, q: 3, vel: 0.22 }),

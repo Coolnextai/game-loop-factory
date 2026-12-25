@@ -43,7 +43,7 @@ export function checkModifier(m) {
 }
 
 // what the numbers are called, in words (gear in the bag panel, panel.js); one not named here shows its key
-const NAMES = {
+export const NAMES = {
   rangedMul: '弓箭和法杖伤害', elementMul: '元素伤害', castCost: '法杖体力', stealth: '被看见的距离', ambush: '背刺大怪', petMul: '伙伴伤害', patrols: '巡逻名额',
   dmgMul: '伤害', staminaMax: '体力上限', hpMax: '血量上限', walk: '走速', run: '跑速', sprint: '冲刺速度', crouchSpeed: '蹲走速度',
   jumpHeight: '跳跃高度', apexTime: '滞空', fallMul: '下落加速', maxFall: '最快下落', airJumps: '空中跳跃次数', hookAir: '空中钩索次数',

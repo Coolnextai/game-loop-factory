@@ -51,13 +51,3 @@ export function itemIcon(item) {
   return `<svg class="pack-icon" viewBox="0 0 32 32" stroke="${color}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" fill="${color}" fill-opacity=".27" aria-hidden="true"><path d="${outlines[kind] || outlines.material}"/><g class="etch" display="none" stroke-width="1.3" fill-opacity="1"><path fill="var(--metal)" stroke="var(--etched-edge)" d="${frame}"/><path fill="${color}" stroke="var(--etched-edge)" d="${inlay}"/></g></svg>`;
 }
 export const reading = (now,max) => Math.max(0, Math.ceil(now)) + ' / ' + Math.ceil(max);
-export function personSheet(hero, worn, escape, portrait, progress) {
-  const row = (label,value) => `<div><span>${label}</span><strong>${value}</strong></div>`;
-  return `${portrait ? '<canvas class="pack-portrait" role="img" aria-label="当前穿戴"></canvas>' : ''}<div class="pack-stats"><b>人物${progress?' · '+progress.lv+' 级':''}</b>
-    ${progress ? '<div class="career" title="击倒或参与击倒敌人可得经验，跨夜保留"><span>参战经验</span><strong>'+
-      (progress.need ? reading(progress.xp,progress.need) : '满级')+'</strong></div>'+
-      (progress.next?'<small>'+progress.next.at+' 级 · '+escape(progress.next.name+' '+(progress.next.about||''))+'</small>':'') : ''}
-    ${row('生命',reading(hero.hp,hero.hpMax))}${row('体力',reading(hero.stamina,hero.staminaMax))}
-    ${hero.ch?.T?.run ? row('跑速', Number(hero.ch.T.run.toFixed(1)) + ' 米/秒') : ''}</div>
-    <div class="pack-gear"><b>已穿戴</b>${Object.entries(worn).map(([slot,d]) => `<div>${itemIcon(d || {slot})}<span>${escape(d?.name || '未装备')}</span></div>`).join('')}</div>`;
-}

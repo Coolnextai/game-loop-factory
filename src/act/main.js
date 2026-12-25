@@ -570,7 +570,9 @@ const situation = () => ({
 // From above the world runs. The hero waits until the player delegates.
 let pendingPoint = null; let hoverT = null; let modeShown = '';
 let defendingLastFrame = false, hadSpot = false;
-const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait, progress:mods.find(m=>m.id==='grow')?.progress() }));
+const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait, progress:mods.find(m=>m.id==='grow')?.progress(),
+  piece:(c,d,how)=>view.piece(c,pieceLook(d),how), tryOn:d=>({...gearLooks(),[d.slot]:pieceLook(d)}), sound:(id,o)=>audio.sfx(id,o), reduced,
+  grade:d=>{ const w=smithed && d?.slot==='weapon' && smithed.weapons().find(x=>x.id===d.id), g=w && smithed.plan.grades[w.t]; return g ? {name:g.name,color:g.color,t:w.t,of:smithed.plan.grades.length-1,words:w.w.map(id=>smithed.plan.words[id]).filter(Boolean)} : null; } }));
 let line=mods.find(m=>m.id==='line');
 let field=mods.find(m=>m.id==='field');
 let focusingFire=false;
