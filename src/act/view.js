@@ -11,7 +11,7 @@ import { arrowWard, campArt, districtGround, watchTower } from './camp-art.js';
 import { marketArt } from './market-art.js';
 import { rangeStamp } from './range-art.js';
 import * as THREE from 'three';
-import { drawingOf } from './direction.js';
+import { drawingOf, HERO } from './direction.js';
 import { drawingPass } from './drawing.js';
 import { lightPass } from './light.js';
 import { pixelActors, pixelWeapon } from './pixel-art.js';
@@ -23,7 +23,6 @@ import { createHealthBar, separateBars, barOccluded } from './healthbar.js';
 import { actorWardrobe } from './finery.js';
 import { arrowView } from './arrow-view.js';
 import { raiders, fragments, squadGear } from './watch-fight.js';
-import { watchDress } from './hearth.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
@@ -243,7 +242,7 @@ export function fitLabel(label, eye, at = label.position) {
 
 // A still of the same body and sockets for a menu, using the game's one
 // renderer. Draw only after changing looks, never once per frame or tab.
-function makePortrait(renderer, lib, states, camp) {
+function makePortrait(renderer, lib, states) {
   const width = 216, height = 288;
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-0.8, 0.8, 1.067, -1.067, 0.05, 12);
@@ -255,19 +254,17 @@ function makePortrait(renderer, lib, states, camp) {
   const model = createFigure(lib, { weapon: null, states });
   const outfit = dressFigure(model.rig);
   const change = costume(model.rig);
-  const mantle=camp && watchDress(model.rig);
   const blade = pixelWeapon(model.rig);
   scene.add(model.root);
   const target = new THREE.WebGLRenderTarget(width, height);
   target.texture.colorSpace = THREE.SRGBColorSpace;
   const pixels = new Uint8Array(width * height * 4);
   const image = new ImageData(width, height);
-  let previous, previousKit;
-  return (canvas, looks, kit, back = false, drawWeapon = false) => {
+  let previous, previousKit, previousBody;
+  return (canvas, looks, kit, body, back = false, drawWeapon = false) => {
     const id = JSON.stringify([looks, !!kit, kit?.drawing, back, drawWeapon]);
-    if (previous !== id || previousKit !== kit) {
-      const fit = change(kit) ? clearance : undefined;
-      if(mantle)mantle.visible=!!fit && kit?.drawing==='cel';
+    if (previous !== id || previousKit !== kit || previousBody !== body) {
+      const fit = change(kit, body) ? clearance : undefined;
       camera.position.y = kit ? 1.725 : 1.65;
       camera.zoom = kit ? 0.91 : 1;
       camera.updateProjectionMatrix();
@@ -287,7 +284,7 @@ function makePortrait(renderer, lib, states, camp) {
       for (let y = 0; y < height; y++) {
         image.data.set(pixels.subarray(y * stride, (y + 1) * stride), (height - 1 - y) * stride);
       }
-      previous = id; previousKit = kit;
+      previous = id; previousKit = kit; previousBody = body;
     }
     canvas.width = width; canvas.height = height;
     canvas.getContext('2d').putImageData(image, 0, 0);
@@ -315,8 +312,9 @@ function watchLighting(scene, ambient, sun, glow) {
   }
   const step = (hour, land, dt, now) => {
     lift(land, now, dt);
-    const sky = land?.watch ? null : land?.sky?.material.uniforms;
-    if (!base || last !== land) {
+    // While a theme is still loading, the lighting layer's own sky stands in and has no such colours.
+    const own = land?.watch ? null : land?.sky?.material.uniforms, sky = own?.hi ? own : null;
+    if (!base || last !== land || (sky && !base.hi)) {
       last = land;
       base = { power: sun.intensity, light: sun.color.clone(), tint: SKY.tint.value.clone(), fog: SKY.fogColor.value.clone(),
         hi: sky?.hi.value.clone(), lo: sky?.lo.value.clone() };
@@ -755,13 +753,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // Decorations are built lazily, at most once per declared style. This view owns the overrides.
   const dressHero = traveller(hero.rig);
   const outfit = costume(hero.rig);
-  const mantle=stream && watchDress(hero.rig);
   let fitGear;
   const blade = dress && pixelWeapon(hero.rig);
   const actorArt = pixelActors(foes);
   const wardrobe = actorWardrobe(foes);
   const packs = new Map();
   const seasons = new Map(), sketches = new Map();
+  // One hero in every theme and drawing. Those choose the paint, never the person.
+  const person = { state: 'none', parts: null };
   let technique = 'original', display, voice, lighting = false, light = null;
   // A pending or failed optional drawing keeps the playable base kit.
   function combine(base) {
@@ -959,6 +958,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           if (art.world === s) this.setPresentation(art.id, art.pin, voice);
         });
       }
+      if (s?.pack && person.state === 'none') {
+        person.state = 'loading';
+        const settle = state => { person.state = state; if (art.world) this.setPresentation(art.id, art.pin, voice); };
+        loadModel(published(HERO)).then(({ scene }) => {
+          const parts = partsOf(scene);
+          if (!parts.Head || !parts.spine_03) throw Error('主角造型不完整');
+          person.parts = parts; settle('ready');
+        }).catch(error => { console.warn('主角造型不可用，暂用素材包里的人物', error); settle('failed'); });
+      }
       const id = technique;
       if (s?.pack && id !== 'original' && !sketches.has(id)) {
         const record = { kits: new WeakMap() };
@@ -980,7 +988,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       // still selects the light fallback, and a late response respects the current choice.
       const pack = packs.get(s), sketch = sketches.get(id);
       if (!land && pack && pack.state !== 'fallback' &&
-          (!pack.kit || (sketch && !sketch.parts && !sketch.failed))) {
+          (!pack.kit || person.state === 'loading' || (sketch && !sketch.parts && !sketch.failed))) {
         art = next;
         return art;
       }
@@ -990,7 +998,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const stage={...level,solids:scenery};
         const entry = landscape(stage, s, presentation?.pieces, kit);
         entry.stream=stream;
-        if(stream && kit?.drawing==='cel')entry.signals=trails.signals;
+        if(stream && kit?.drawing)entry.signals=trails.signals;
         if(trails?.snowTrees)entry.snowTrees=new Set(trails.snowTrees);
         if (kit) {
           valley(entry, kit, stage, presentation?.pieces, grounds, sun, low, s.edition);
@@ -1054,8 +1062,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         scene.fog = new THREE.Fog(horizon, 14, 67);
       }
       if (flakes) flakes.pts.material = s?.edition ? flakes.soft : flakes.original;
-      const equipped = outfit(kit);
-      if(mantle)mantle.visible=equipped && kit?.drawing==='cel';
+      const equipped = outfit(kit, person.parts);
       fitGear = equipped ? clearance : undefined;
       dressHero(equipped ? null : s);
       team ??= companions(foes, mods, worldText, labelSprite, play);
@@ -1064,7 +1071,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (land !== prior) {
         document.body.dataset.drawn = kit?.drawing || 'original';
         const sheet = document.querySelector('.panel:not([hidden]) .pack-portrait');
-        if (sheet && portrait) sheet.refit ? sheet.refit() : portrait(sheet, worn(), kit);
+        if (sheet && portrait) sheet.refit ? sheet.refit() : portrait(sheet, worn(), kit, person.parts);
       }
       if (!kit?.drawing && !lighting && display) { display.release(); display = null; }
       art = next;
@@ -1096,13 +1103,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       preview(canvas, actor, { ...pose, drawing: land?.kit?.drawing });
     },
     fit: dress ? (out, looks, back, weapon) => {
-      portrait ??= makePortrait(renderer, lib, bodies.man.states, stream);
-      out.refit = () => portrait(out, looks, land?.kit, back, weapon);
+      portrait ??= makePortrait(renderer, lib, bodies.man.states);
+      out.refit = () => portrait(out, looks, land?.kit, person.parts, back, weapon);
       out.refit();
     } : null,
     portrait: dress ? (out) => {
-      portrait ??= makePortrait(renderer, lib, bodies.man.states, stream);
-      portrait(out, worn(), land?.kit);
+      portrait ??= makePortrait(renderer, lib, bodies.man.states);
+      portrait(out, worn(), land?.kit, person.parts);
     } : null,
     captionTop(id) {
       const badge = team?.caption(id);
@@ -1361,7 +1368,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.hitT = Math.max(0, v.hitT - dt);
           dyeCoat(v);
           v.m.tint(...cue(f, v.hitT));
-          v.armour?.(land?.kit?.drawing==='cel',dt,performanceCues?.reduced,v.hitT);
+          v.armour?.(!!land?.kit?.drawing,dt,performanceCues?.reduced,v.hitT);
           v.gear?.(performanceCues?.reduced,fromAbove);
           v.costume?.(dt,performanceCues?.reduced);
           const below = row?.at ? .12 : Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
@@ -1451,7 +1458,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       updateMods?.(feet, camera.position, dt, fromAbove, camera, performanceCues?.reduced,
         watch?.hour==='night' && !watch.intermission, !!performanceCues);
       for(const tag of postNames)if(tag.visible)tag.visible=!!updateMods?.postVisible(tag.userData.post);
-      if(debris)debris.step(dt,land?.kit?.drawing==='cel' && !performanceCues?.reduced);
+      if(debris)debris.step(dt,!!land?.kit?.drawing && !performanceCues?.reduced);
       // Lift the scenery fog by the same amount as the ground shader in
       // the planning view. Reset it on leaving, including after a zoom.
       if(trails && scene.fog) {

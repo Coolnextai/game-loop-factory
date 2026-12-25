@@ -166,68 +166,6 @@ export function hearthFire(){
   return {mesh,step};
 }
 
-// The same cut as the cel traveller. Work aprons, dispatch tubes and arrows
-// travel with the spine, independent of animation clips and hand sockets.
-export function watchDress(rig,job='sentinel'){
-  const c=craft(), hero=job==='sentinel', driver=job==='driver';
-  const dye={driver:'#ab3b2d',smith:'#824130',ranger:'#28634f',keeper:'#873b65',sentinel:'#184864'}[job]||jade;
-  const metal=job==='smith'?'#d3d9ea':gold;
-  const roll=(col,x,y,z,r,h,a=0)=>c.part(new T.CylinderGeometry(1,1,1,8),col,x,y,z,r,h,r,a);
-  if(hero){
-    // Lacquered shoulder lames and a sunburst on the mantle.
-    for(const s of pair){
-      for(let j=0;j<3;j++){
-        const x=(.222+.018*j)*s,y=.039-j*.054;
-        c.gem(j===0?metal:dye,x,y,-.024,.242,.129,.377,-s*.22);
-        c.box(j===0?cream:gold,x,y-.043,-.12,.168,.019,.118,-s*.24);
-      }
-      for(let j=0;j<3;j++){
-        c.gem(j===1?cream:metal,s*(.135+j*.033),-.099+j*.049,-.298,.205-j*.028,.049,.032,s*.41);
-      }
-    }
-    c.gem(black,0,-.119,-.303,.205,.26,.044);
-    c.gem(gold,0,-.119,-.325,.172,.218,.035);
-    c.gem('#1bf4cc',0,-.119,-.344,.085,.144,.025);
-    c.gem(cream,0,-.283,-.308,.051,.123,.029);
-  }else{
-    c.box(dye,0,-.13,.157,.323,.48,.083);
-    c.box(metal,0,-.345,.202,.331,.03,.019);
-    for(const s of pair){
-      c.box(oak,s*.116,.015,.167,.043,.226,.074,-s*.19);
-      c.gem(metal,s*.146,.076,.214,.065,.089,.024);
-    }
-    c.box(black,0,-.213,.192,.433,.061,.081);
-    c.box(metal,0,-.213,.239,.11,.079,.015);
-    c.gem(cream,0,-.085,.214,.18,.173,.022);
-    c.gem(dye,0,-.085,.23,.081,.095,.014);
-    if(driver || job==='ranger'){
-      c.box(oak,0,-.103,-.232,.357,.355,.128);
-      c.box(dye,0,-.031,-.309,.364,.159,.042);
-      c.gem(metal,0,-.082,-.339,.1,.122,.029);
-      roll(cream,0,.119,-.207,.081,.492,Math.PI/2);
-      for(const s of pair)roll(oak,.135*s,.119,-.207,.089,.048,Math.PI/2);
-      if(driver){
-        c.box(oak,-.226,-.229,.186,.159,.174,.091);
-        c.box(bronze,-.226,-.184,.239,.167,.08,.025);
-        c.gem(gold,-.226,-.192,.256,.05,.061,.016);
-      }else for(let i=0;i<3;i++){
-        roll(oak,.213+.041*i,.164,-.256,.012,.606,-.24);
-        c.gem(cream,.273+.041*i,.436,-.256,.064,.153,.04,-.33);
-      }
-    }
-    if(job==='smith'){
-      c.box(oak,.229,-.18,.123,.041,.432,.049,-.39);
-      c.box(black,.297,.002,.122,.223,.115,.129,-.39);
-    }
-  }
-  const bone=rig.B('spine_03'), anchor=new T.Group();
-  anchor.applyMatrix4(bone.matrixWorld.clone().invert().multiply(new T.Matrix4().setPosition(rig.rest.spine_03)));
-  const uniform=new T.Mesh(c.finish(),new T.MeshLambertMaterial({vertexColors:true}));
-  uniform.castShadow=true;anchor.add(uniform);
-  bone.add(anchor);anchor.visible=false;
-  return anchor;
-}
-
 export function caravanTent(i){
   const c=craft(), shade=i?'#157c78':'#c44236';
   prop(c,'tent_detailedClosed',0,-.074,0,2.598,0,[shade,i?'#409c89':'#ff9356',i?'#173e4c':'#832830']);

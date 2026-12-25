@@ -471,6 +471,7 @@ export function twilight(source) {
   const s=watchWithTown(source), w=s.waves.watch, a=s.presentation.trails;
   s.title='暮光营地 · 日落前归来';
   s.about='白天采矿、收服伙伴，在营火周围自由设防。日落前回营，蹲下可以冥想快进，床能马上养好。失守要重建。';
+  s.parts={...s.parts,artStyle:'pixel'};
   const keep=new Set(['terrain','water','tree','rock','foe','spawner','pickup']);
   const bridge=new Set(a.bridge);
   s.pieces=s.pieces.filter(p=>keep.has(p.kind) || bridge.has(p.id) ||

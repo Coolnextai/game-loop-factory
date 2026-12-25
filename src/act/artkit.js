@@ -115,17 +115,20 @@ export function costume(rig, resident = false, tailor = null) {
     .multiply(new T.Matrix4().setPosition(rig.rest[b.name]))]);
   const layers = new Map();
   let active;
-  return (kit) => {
+  // `body` is one person kept across kits: the kit then only paints it.
+  return (kit, body = null) => {
     if (active) active.forEach(m => { m.visible = false; });
     // A partial skeleton would leave gaps between segments. Keep the previous procedural traveller.
-    const ready = kit && transforms.every(([b]) => kit[b.name]);
+    const cut = body && transforms.every(([b]) => body[b.name]) ? body : kit;
+    const ready = kit && transforms.every(([b]) => cut[b.name]);
     rig.bodyMeshes.forEach(m => { m.visible = !ready; });
     if (!ready) return false;
-    if (!layers.has(kit)) {
+    const key = cut === kit ? kit : kit.drawing || 'original';
+    if (!layers.has(key)) {
       const mat = kit.drawing ? toon(kit.drawing) : enamel();
       mat.emissive.copy(rig.mats[0].emissive); rig.mats.push(mat);
-      layers.set(kit, transforms.map(([b, local]) => {
-        const part = (resident && kit['resident_' + b.name]) || kit[b.name];
+      layers.set(key, transforms.map(([b, local]) => {
+        const part = (resident && kit['resident_' + b.name]) || cut[b.name];
         const custom=tailor?.(b.name,kit.drawing);
         const m = new T.Mesh(custom || part.geometry, mat);
         m.castShadow = m.receiveShadow = true;
@@ -135,7 +138,7 @@ export function costume(rig, resident = false, tailor = null) {
         b.add(m); return m;
       }));
     }
-    active = layers.get(kit);
+    active = layers.get(key);
     active.forEach(m => { m.visible = true; });
     return true;
   };

@@ -417,7 +417,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   entry.edition = edition;
   const style = edition === 'lunar' ? { LUNAR: 1 } : edition === 'coast' ? { COAST: 1 } : {};
   if (kit.drawing) style[kit.drawing.toUpperCase() + '_FIELD'] = 1;
-  if(kit.drawing==='cel' && level.waves?.watch?.chapters)style.WATCH_SKY=1;
+  if(kit.drawing && level.waves?.watch?.chapters)style.WATCH_SKY=1;
   furnish(entry, kit, level, pieces);
   if (!entry.sky.visible) return;
   const snow = level.theme?.weather === 'snow';
@@ -445,7 +445,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
       entry.shadows = true;
     }
     const defines = { GROUND: 1, ...style };
-    if(kit.drawing==='cel' && level.waves?.watch?.chapters && level.line?.guard){
+    if(kit.drawing && level.waves?.watch?.chapters && level.line?.guard){
       defines.FIRE_COURT=1;
       local.hearth={value:new T.Vector2(...level.line.guard.at)};
     }

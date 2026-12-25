@@ -8,11 +8,11 @@ import { firstGeneration, firstInstructions } from '../src/act/first.js';
 import { FIRST_STARTERS, FIRST_LEVEL } from '../src/act/first-example.js';
 import { apply, checkDraft, firstPrompt } from '../src/act/remake.js';
 import { workFile, parseWork } from '../platform/src/works.js';
-import { directionOf, drawingOf, DRAWINGS } from '../src/act/direction.js';
+import { directionOf, drawingOf, DRAWINGS, HERO } from '../src/act/direction.js';
 import { drawingPass } from '../src/act/drawing.js';
 import { steppedPart, pixelActors, pixelWeapon, indexedPalette, swatches } from '../src/act/pixel-art.js';
 import { LOOKS } from '../src/act/looks.js';
-import { partsOf } from '../src/act/artkit.js';
+import { partsOf, costume } from '../src/act/artkit.js';
 import { buildDrawing } from '../scripts/drawing-pack.mjs';
 import { drawingGaps, pixelGaps, whiteboxGaps } from '../scripts/scene-review.mjs';
 import { digest } from '../scripts/review-receipt.mjs';
@@ -273,4 +273,35 @@ for (const parallel of [false,true]) test('场景、俯视、画风和血条在�
   assert.equal(work[5],'draw');
   assert.ok(work.slice(5).every(w=>w==='draw'));
   pass.release();
+});
+
+test('the hero is one person in every theme and drawing, and only the paint changes',async()=>{
+  const load=async file=>partsOf((await new GLTFLoader().parseAsync(Uint8Array.from(await read('src/act/'+file)).buffer,'')).scene);
+  const person=await load(HERO), names=Object.keys(await load('assets/expedition.glb')).filter(n=>/^(Head|neck|spine|pelvis|upperarm|lowerarm|hand|thigh|calf|foot|ball)/.test(n));
+  assert.equal(names.length,19);
+  for(const name of names)assert.ok(person[name],name);
+  const bones=names.map(name=>Object.assign(new T.Bone(),{name}));
+  const bodyMeshes=bones.map(b=>{const m=new T.Mesh();b.add(m);return m;});
+  const rig={bodyMeshes,rest:Object.fromEntries(names.map(n=>[n,new T.Vector3()])),mats:[new T.MeshLambertMaterial()]};
+  const change=costume(rig), worn=()=>bones.map(b=>b.children.filter(c=>c.visible));
+  const paints=new Set();
+  for(const theme of ['expedition','coast','lunar']) {
+    const base=await load('assets/'+theme+'.glb');
+    for(const {id} of DRAWINGS) {
+      const kit=id==='original' ? base : {...base,...await load('assets/drawing-'+id+'.glb'),drawing:id};
+      assert.ok(change(kit,person));
+      const shown=worn();
+      assert.ok(shown.every((list,i)=>list.length===1&&list[0].geometry===person[names[i]].geometry),theme+' '+id);
+      paints.add(shown[0][0].material);
+    }
+  }
+  assert.equal(paints.size,DRAWINGS.length,'one coat of paint per drawing, shared by the themes');
+  // A missing hero file keeps a whole person from the kit instead of a half-dressed one.
+  const kit=await load('assets/coast.glb');
+  for(const body of [null,{Head:person.Head}]) {
+    assert.ok(change(kit,body));
+    assert.ok(worn().every((list,i)=>list[0].geometry===kit[names[i]].geometry));
+  }
+  assert.equal(change(null,person),false);
+  assert.ok(bodyMeshes.every(m=>m.visible));
 });
