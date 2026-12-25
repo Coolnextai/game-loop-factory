@@ -5,6 +5,9 @@ import { readFile, readdir } from 'node:fs/promises';
 import R from '@dimforge/rapier3d-compat';
 import { daybreak } from '../scripts/daybreak.mjs';
 import { makeScene, run } from '../src/act/sim.js';
+import { buildLevel } from '../src/act/level.js';
+import { createNav, navProfile, trianglesOf } from '../src/act/nav.js';
+import { MOVE } from '../src/act/controller.js';
 import { DRAWINGS } from '../src/act/direction.js';
 import { GROUNDS, TALLEST, groundOf, groundPaint } from '../src/act/ground-paint.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -98,4 +101,20 @@ test('hollows, the foot of a wall and the ground under a crown see less sky', ()
   for (const [name, x, z] of [['pit', 12, 12], ['wall', 30, 47], ['tree', 45, 12], ['deck', 50, 45]]) assert.ok(sky[at(x, z)] < open - .15, name + ' ' + sky[at(x, z)]);
   assert.ok(sky.every(v => v >= 0 && v <= 1));
   assert.equal(digest(H.join()), before); assert.equal(JSON.stringify(level), kept);
+});
+
+test('a body on the ground goes round a tree and may pass under the crown, never through the trunk', () => {
+  const pieces = [{ kind: 'box', id: 'floor', at: [0, -1, 0], size: [40, 1, 40], tag: 'ground' }];
+  for (let i = -2; i < 3; i++) pieces.push({ kind: 'tree', id: 't' + i, at: [i * 4, 0, 0], h: 6 });
+  const level = buildLevel({ name: 'g', spawn: [0, 0, -8], pieces }), map = createNav(trianglesOf(level), level, navProfile(MOVE).size);
+  try {
+    assert.equal(map.straight([0, 0, -6], [0, 0, 6]), false, 'the trunk is in the way');
+    assert.equal(map.straight([1.4, 0, -6], [1.4, 0, 6]), true, 'under the leaves is open');
+    const way = map.path([0, 0, -6], [0, 0, 6]); assert.ok(way.reached);
+    let long = 0; for (let i = 1; i < way.points.length; i++) {
+      const [a, b] = [way.points[i - 1], way.points[i]], n = 40; long += Math.hypot(b[0] - a[0], b[2] - a[2]);
+      for (let k = 0; k <= n; k++) assert.ok(Math.hypot(a[0] + (b[0] - a[0]) * k / n, a[2] + (b[2] - a[2]) * k / n) > .4, 'cuts the trunk');
+    }
+    assert.ok(long < 13.5, 'a small detour: ' + long);
+  } finally { map.dispose(); }
 });
