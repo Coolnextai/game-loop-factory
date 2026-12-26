@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { BODIES, bodiesOf, checkBodies, colliderOf, MADE_STATES } from '../src/act/bodies.js';
 import { createMade, madeState, WAITING } from '../src/act/made.js';
 import { buildLevel } from '../src/act/level.js';
+import { advance } from '../src/act/ballistics.js';
 
 const DT = 1 / 60;
 const roller = { name: '滚石', frame: 'made', move: 'roll', collider: { radius: 0.5, height: 1, crouch: 1 },
@@ -22,6 +23,16 @@ test('a game\'s own bodies join the list, checked; the base stays as it was', ()
   assert.equal(list.man, BODIES.man);
   assert.equal(BODIES.roller, undefined);
   assert.deepEqual(colliderOf({ body: 'roller', scale: 2 }, list), { radius: 1, height: 2, crouchHeight: 2 });
+});
+
+test('one that flies is struck where it is seen, and its walking body is no taller for it: an arrow through the air under it goes on', () => {
+  assert.equal(colliderOf({ body: 'bat' }, bodiesOf({ bat })).hover, undefined, 'only where the game asks for it');
+  const list = bodiesOf({ bat: { ...bat, aloft: true } }), c = colliderOf({ body: 'bat', scale: 2 }, list);
+  assert.deepEqual(c, { radius: .6, height: 1.2, crouchHeight: 1.2, hover: 3 });
+  const f = { ch: { feet: [0, 0, 3], T: colliderOf({ body: 'bat' }, list) } };
+  const shot = (y) => { let hit = false; const ar = { from: {}, spec: {}, vel: [0, 0, 20], pos: [0, y, 0], stuck: -1 };
+    advance(ar, .5, () => null, [], [f], () => true, () => { hit = true; return 'hit'; }); return hit; };
+  assert.deepEqual([.4, 1.2, 1.7, 2.05, 2.4].map(shot), [false, false, true, true, false]);
 });
 
 test('what is wrong with a made body is said in words', () => {

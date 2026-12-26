@@ -40,7 +40,7 @@ test('点是轻招，点到第几下再按住松手，就收成第几种收招�
     const got = play(fight([dummy(0, 1.7, 'd')], CUTS), n, { hold: .4 });
     assert.deepEqual(got.ids, [...['a1', 'a2', 'a3', 'a4'].slice(0, n), end], `${n} 下`);
     assert.ok(got.ev.some((e) => e.type === 'beat'), '到了能松手的时候有一声');
-    assert.equal(got.hits.length, n + 1 + (n === 2), `每一下都打中，回旋斩转两圈打两下：${got.hits}`);
+    assert.equal(got.hits.length, n + (M[end].cuts?.length || 1), `每一下都打中，收招打几段就疼几下：${got.hits}`);
   }
   assert.deepEqual(play(fight([dummy(0, 1.7, 'd')], CUTS), 4).ids, ['a1', 'a2', 'a3', 'a4'], '只点不按住');
   // each finisher is for something else: all round, up, hardest

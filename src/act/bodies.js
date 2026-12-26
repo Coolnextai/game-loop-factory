@@ -24,13 +24,15 @@ export const QUAD_STATES = ['idle', 'walk', 'run', 'alert', 'sniff', 'bark', 'po
 // frame for (a ball of snow, a moth, a crab) says what it is made of in its own data, and made.js draws and
 // moves it. Nothing here names one creature: the parts are plain shapes, the way it moves is one of a few,
 // and a part's role says what moves it.
-//   { name, frame: 'made', move: 'roll'|'fly'|'scuttle', hover? (fly: how high, m), collider: { radius, height, crouch },
+//   { name, frame: 'made', move: 'roll'|'fly'|'scuttle', hover? (fly: how high, m), aloft? (fly: arrows hit it up there), collider: { radius, height, crouch },
 //     parts: [{ shape: 'box'|'ball'|'cyl'|'cone', size: [w,h,d] | [d] | [d,h], at: [x,y,z] (its joint, over the feet),
 //               off?: [x,y,z] (the shape from its joint), turn?: [x,y,z] degrees, color?, role?: 'wing'|'leg'|'keep'|'weapon' }] }
 // roll: the whole body turns over as it goes (a 'keep' part does not: a face that stays in front);
 // fly: it hangs `hover` m up and bobs, its 'wing' parts beat; scuttle: its 'leg' parts step in turns, left and
 // right out of step. Every made body also lunges at a blow, is thrown back by one, and falls over when down.
 export const MADE_STATES = ['idle', 'move', 'attack', 'hurt', 'down'];
+/** The kinds of soldier soldier.js can draw. */
+export const ARMY = ['standard', 'pavise', 'lancer', 'engine', 'shooter', 'sapper', 'mortar', 'king'];
 export const MOVES = { roll: '滚着走', fly: '扑着翅膀飞', scuttle: '多条腿爬' };
 export const SHAPES = { box: 3, ball: 1, cyl: 2, cone: 2 }; // how many numbers its size has
 
@@ -41,6 +43,7 @@ export const FRAMES = {
     'push', 'slide', 'hurt', 'stagger', 'down', 'guard', 'ready', 'swing', 'sit', 'sitTalk', 'talk', 'nod', 'shake', 'work', 'carry'],
   quad: QUAD_STATES,
   made: MADE_STATES,
+  soldier: MADE_STATES, // one of the army's, on the man's bones with its own gear (soldier.js): { frame: 'soldier', soldier: 'pavise', collider }
 };
 
 /** The states in plain words, for the studio (the base page, the 配置 page). */
@@ -86,8 +89,12 @@ export function bodyOf(def = {}, list = BODIES) {
 
 /** The collider of a kind: its body's, times its scale (combat.js makes the character with it). */
 export function colliderOf(def = {}, list = BODIES) {
-  const c = bodyOf(def, list).collider; const sc = def.scale || 1;
-  return { radius: c.radius * sc, height: c.height * sc, crouchHeight: c.crouch * sc };
+  const b = bodyOf(def, list), c = b.collider, sc = def.scale || 1;
+  // one that flies is seen `hover` m up: arrows and aim go there (T.hover). It still walks the ground's ways, so the body
+  // that is pushed and finds a path is as it was: making that taller changed who could hold a night.
+  // Only for a body that says so (`aloft`): the older games were balanced, and their proofs recorded, without it.
+  const up = b.move === 'fly' && b.aloft ? b.hover || 0 : 0;
+  return { radius: c.radius * sc, height: c.height * sc, crouchHeight: c.crouch * sc, ...(up ? { hover: up * sc } : {}) };
 }
 
 /**
@@ -103,6 +110,7 @@ export function checkBodies(list = BODIES, clips = null) {
     for (const k of ['radius', 'height', 'crouch']) if (!(b.collider?.[k] > 0)) bad.push(`${id}：碰撞体 ${k} 要是正数`);
     if (b.frame === 'quad') for (const k of ['shoulder', 'length']) if (!(b.size?.[k] > 0)) bad.push(`${id}：四条腿的要写 size.${k}`);
     if (b.frame === 'made') bad.push(...checkMade(id, b));
+    if (b.frame === 'soldier' && !ARMY.includes(b.soldier)) bad.push(`${id}：没有这种兵 ${b.soldier}（只有 ${ARMY.join('、')}）`);
     for (const s of need) {
       const v = b.states?.[s];
       if (v == null) { bad.push(`${id}：${s} 没写怎么显示`); continue; }
@@ -154,7 +162,7 @@ export function bodiesOf(own = null, list = BODIES) {
   const out = { ...list };
   for (const [id, b] of Object.entries(own)) {
     if (list[id]) out[id] = { ...list[id], states: { ...list[id].states, ...(b.states || {}) } };
-    else if (b.frame === 'made') out[id] = madeBody(b); // a body the game made itself (SG.1)
+    else if (b.frame === 'made' || b.frame === 'soldier') out[id] = madeBody(b); // a body the game made itself (SG.1)
   }
   return out;
 }
@@ -174,7 +182,7 @@ export const CONFIG = {
   id: 'body', name: '人物的动作', base: 'bodies', defaults: BODIES,
   about: '每种人物做每件事时放哪段动作片段，主角、敌人、游戏里的人都照这张表动；四条腿的是程序画的，没有片段可换。',
   store: { kinds: 'bodies', all: true, plain: true },
-  note: (e) => `${{ quad: '四条腿', made: '零件拼的' }[e.base.frame] || '两条腿'}${e.base.model ? '' : '，白模'}`,
+  note: (e) => `${{ quad: '四条腿', made: '零件拼的', soldier: '兵' }[e.base.frame] || '两条腿'}${e.base.model ? '' : '，白模'}`,
   fields: FRAMES.biped.filter((k) => k !== 'swing').map((k) => ({
     k, name: STATE_NAMES[k] || k, type: 'clip', people: PEOPLE_STATES.includes(k), about: '这件事放的片段',
     if: (e) => e.base.frame === 'biped' && e.base.states[k] !== 'proc',

@@ -13,10 +13,10 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
   const mod = id => combatOnly ? null : mods.find(m => m.id === id);
   const line = mods.find(m=>m.id==='line' && m.placements), waves = mod('waves'), pets = mod('pets'), capture = mod('catch'), things = mod('things');
   const battle=observeBattle({cb,mods},emit);
-  let running = false, heading = 0, jump = false, swing = null, twice = null, stride = 0;
+  let running = false, heading = 0, jump = false, swing = null, cut = 0, stride = 0;
   let built = new Map();
   const orders = new Map();
-  const at = f => above(f.ch.feet, f.ch.T.height * 0.58);
+  const at = f => above(f.ch.feet, (f.ch.T.hover || 0) + f.ch.T.height * 0.58);
   function motion() {
     const { speed, dist } = ch.anim;
     if (ch.grounded && ch.mode === 'ground' && speed > 2.4) {
@@ -41,15 +41,19 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
   function combat() {
     const a = cb.hero.act, fight = ch.anim.fight;
     if (a?.kind === 'swing' && a !== swing && fight?.phase === 'active' && !a.spec.shot) {
-      swing = a;
+      swing = a; cut = 0;
       emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? cb.hero.embers ?? 0, far: a.spec.embers || 0 });
     }
-    if (a?.second && a !== twice) { twice = a; emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? 0, far: a.spec.embers || 0 }); } // it cuts twice: a trail each
+    if (a && a === swing && a.cut > cut) { // a blow of several cuts: a trail each; the ground's own is a crack in it
+      cut = a.cut;
+      if (!a.spec.cuts[cut].quake) emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? 0, far: a.spec.embers || 0 });
+    }
     for (const e of cb.events) {
       if (e.type === 'hit' && e.by === 'hero' && e.dmg > 0 && e.at)
         emit('impact', 'hero', above(e.at, 0.86), { target: e.to });
       // a turn (chains.js TURN) burns where it lands, the more embers the more; a blow it met rings
       if (e.type === 'hit' && e.by === 'hero' && a?.spec?.embers && e.at) emit('burn', 'hero', above(e.at, 0.95), { heat: a.spec.embers });
+      if (e.type === 'crack') emit('crack', 'hero', above(e.at, 0.06), { yaw: e.yaw, r: e.r, arc: e.arc * Math.PI / 180, heat: a?.spec?.embers || 0 });
       if (e.type === 'slip') emit('clash', 'hero', above(e.at, 0.9), { heat: 3 });
       if (e.type === 'parry' && e.clash) emit('clash', 'hero', above(e.at, 1.15), { heat: 2 });
     }

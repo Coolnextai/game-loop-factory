@@ -472,7 +472,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         let t, best=Infinity;
         if(D.shoots.lob){b.cool=hurlStone(b,D.shoots)?D.shoots.every:.5;return;}
         for(const f of C.foes){
-          if(!up(f)) continue;
+          if(!up(f) || f.def.parade) continue; // (a line-up is for looking at)
           const range=hyp(f.ch.feet[0]-b.at[0], f.ch.feet[2]-b.at[2]);
           if(range>=D.shoots.r || !canHit(D,f)) continue;
           const score=priority(D.shoots,f,range);

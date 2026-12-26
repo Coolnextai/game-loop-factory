@@ -79,8 +79,9 @@ export function blowTimes(lib, name, from = null, at = null, to = null) {
 
 /** The playback rates of a blow's windup, active and recover against its clip (1 = as recorded). */
 export function blowRates(lib, spec) {
-  const T = blowTimes(lib, spec.anim, spec.animFrom, spec.animAt, spec.animTo);
-  return { windup: (T.t1 - T.start) / spec.windup, active: (T.t2 - T.t1) / spec.active, recover: Math.min(T.end - T.t2, spec.recover * 1.2) / spec.recover };
+  const T = blowTimes(lib, spec.anim, spec.animFrom, spec.animAt, spec.animTo), K = spec.track;
+  // run by hand (its track), the blow's rate is that of its first cut
+  return { windup: (T.t1 - T.start) / spec.windup, active: K ? (K[1][1] - K[0][1]) / (K[1][0] - K[0][0]) : (T.t2 - T.t1) / spec.active, recover: Math.min(T.end - T.t2, spec.recover * 1.2) / spec.recover };
 }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -89,7 +90,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 // the swimming clips have the water at their feet's level: in the game the surface is this far above the feet
 const WATERLINE = 1.3;
 
-/** opts: color, scale, weapon ('blade' | 'bow' | null). */
+/** opts: color, scale, weapon ('blade' | 'bow' | null), layer(tools, anim, dt): moves the pose before it goes on the bones. */
 export function createFigure(lib, opts = {}) {
   const rig = createRig(lib, opts);
   const scale = opts.scale || 1;
@@ -239,6 +240,19 @@ export function createFigure(lib, opts = {}) {
     if (f.phase === 'active') return Tm.t1 + u * (Tm.t2 - Tm.t1);
     return Tm.t2 + u * Math.min(Tm.end - Tm.t2, R * 1.2);
   }
+  /** A blow run by hand (its track, combat.js): the clip seconds now, how far the whole body has spun besides (rad), how high it is (m). */
+  function tracked(f) {
+    if (!f.track || f.phase === 'windup') return null;
+    const t = f.phase === 'active' ? (f.u ?? 0) * f.w[1] : f.w[1] + (f.u ?? 0) * f.w[2], K = f.track; let i = 0;
+    while (i < K.length - 2 && t >= K[i + 1][0]) i++;
+    const [[t0, c0, r0 = 0, h0 = 0], [t1, c1, r1 = 0, h1 = 0]] = [K[i], K[i + 1]], k = clamp((t - t0) / (t1 - t0), 0, 1);
+    return { t: c0 + (c1 - c0) * k, spin: (r0 + (r1 - r0) * k) * Math.PI / 180, up: h0 + (h1 - h0) * ease(k) };
+  }
+  /** The whole body turned on its spot: its first bone, round the upright. */
+  function spinBody(p, rad) {
+    const c = Math.cos(rad / 2), s = Math.sin(rad / 2), [x, y, z, w] = p.q;
+    p.q[0] = c * x + s * z; p.q[1] = c * y + s * w; p.q[2] = c * z - s * x; p.q[3] = c * w - s * y;
+  }
   /** A blow's clip (and its recovery clip after it) at clip seconds t. */
   function blowPose(name, t, p) {
     const c = clip(name); const r = BLOW_CLIPS[name].rec;
@@ -324,9 +338,11 @@ export function createFigure(lib, opts = {}) {
         if (f.form === 'pistol') return pistolShot(f, p);
         if (f.form === 'bow') return bowShot(f, p);
         if (!f.anim || !lib.clips[f.anim]) return '';
-        const t = blowTime(f);
+        const run = tracked(f), t = run?.t ?? blowTime(f);
         st.blowEnd = { name: f.anim, t };
         blowPose(f.anim, t, a1);
+        if (run?.spin) spinBody(a1, run.spin);
+        if (run?.up) a1.p[2] += run.up;
         // a long warning shakes the raised blade
         if (f.phase === 'windup' && f.w[0] > 0.4) shake(a1, f.u);
         if (f.strafe && !air && !f.air && (anim.speed || 0) > 0.3) {
@@ -841,6 +857,7 @@ export function createFigure(lib, opts = {}) {
       copyPose(st.last, out);
       fitLegs(anim, out, env, dt);
       twoHands(anim, out, dt);
+      opts.layer?.({ p: out, I, Wp, Wq, restW, fk, turn, twoBone, handTo, copyPose, blend }, anim, dt); // a body's own work on top (soldier.js)
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';
       // the blade in the hand or on the back (reaching back for it, still on the back)

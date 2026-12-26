@@ -17,7 +17,7 @@ import { lot } from '../trades.js';
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const sameHeight = (a, b) => Math.abs(a.ch.feet[1] - b.ch.feet[1]) < 4;
 const near = (a, b, r) => dist(a.ch.feet, b.ch.feet) < r && sameHeight(a, b);
-const center = (f) => [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height * 0.55, f.ch.feet[2]];
+const center = (f) => [f.ch.feet[0], f.ch.feet[1] + (f.ch.T.hover || 0) + f.ch.T.height * 0.55, f.ch.feet[2]];
 const hide = (f) => { f.gone = true; if (f.ch.hasBody!==false) f.ch.collider.setEnabled(false); };
 const moveTo = (f, at) => { f.ch.teleport(at); f.ch.collider.setEnabled(true); f.dormant = f.gone = false; };
 const rested = (f) => activeActor(f) && !f.asleep && !(f.dazed > 0);

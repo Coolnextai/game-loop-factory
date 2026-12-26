@@ -130,7 +130,7 @@ export function createGuardPilot(cb,mods,guard,world,level=null) {
     }
     if(gun) {
       const from=[p[0],p[1]+ch.T.height*.6,p[2]];
-      const chest=[at[0],at[1]+foe.ch.T.height*.55,at[2]], shot=hero.wpn.combo[0].shot;
+      const chest=[at[0],at[1]+(foe.ch.T.hover || 0)+foe.ch.T.height*.55,at[2]], shot=hero.wpn.combo[0].shot;
       // A bow is held above the mark for the fall, and ahead of it for its stride, as an archer would.
       if(shot.free)from[1]=p[1]+ch.T.height*.8;
       it.aim={from,dir:shot.free?shotVelocity(from,chest,shot.speed,shot.grav,foe.ch.vel):chest.map((v,i)=>v-from[i])};

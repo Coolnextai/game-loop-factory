@@ -8,16 +8,20 @@ const iron='#292c44',steel='#586581',edge='#a5bbca',bright='#ffdfa0',gold='#e599
 const stock=new Map();
 function mount(parent,key,mat,draw,x=0,y=0,z=0) {
   if(!stock.has(key)) {
-    const c=craft();
-    c.ring=(color,x,y,z,r,t,roll=0,tilt=0)=>c.part(new T.TorusGeometry(r,t,5,16),color,x,y,z,1,1,1,roll,tilt);
-    c.cone=(color,x,y,z,w,h,d,roll=0,tilt=0)=>c.part(new T.ConeGeometry(.5,1,7),color,x,y,z,w,h,d,roll,tilt);
-    c.drum=(color,x,y,z,w,h,d,roll=0,tilt=0)=>c.part(new T.CylinderGeometry(.44,.5,1,10),color,x,y,z,w,h,d,roll,tilt);
+    const c=kit(craft());
     draw(c);
     stock.set(key,c.finish());
   }
   const mesh=new T.Mesh(stock.get(key),mat);
   mesh.position.set(x,y,z);parent.add(mesh);
   return mesh;
+}
+// The shapes a costume is cut from, over anything that takes a part.
+function kit(c) {
+    c.ring=(color,x,y,z,r,t,roll=0,tilt=0)=>c.part(new T.TorusGeometry(r,t,5,16),color,x,y,z,1,1,1,roll,tilt);
+    c.cone=(color,x,y,z,w,h,d,roll=0,tilt=0)=>c.part(new T.ConeGeometry(.5,1,7),color,x,y,z,w,h,d,roll,tilt);
+    c.drum=(color,x,y,z,w,h,d,roll=0,tilt=0)=>c.part(new T.CylinderGeometry(.44,.5,1,10),color,x,y,z,w,h,d,roll,tilt);
+    return c;
 }
 function emblem(c,x,y,z,k) {
   c.gem(gold,x,y,z,.28*k,.57*k,.095*k);
@@ -27,7 +31,7 @@ function emblem(c,x,y,z,k) {
     c.gem(bright,x+s*.215*k,y+.18*k,z,.089*k,.23*k,.06*k,-s*.96);
   }
 }
-function cuirass(c,id,offset) {
+function cuirass(c,id,offset,sleeves=true) {
   const crown=id==='king',leader=id==='standard'||crown, heavy=id==='pavise'||crown,
     chest=heavy?.79:.636,trim=leader?gold:edge,mail=leader?wine:steel;
   const y=offset;
@@ -43,8 +47,10 @@ function cuirass(c,id,offset) {
   c.petal(mail,0,y+1.286,.035,chest*1.09,.443,.618);
   for(const s of sides) {
     c.box(trim,s*.143,y+1.186,.319,.312,.045,.042,s*.37);
-    c.drum(iron,s*chest*.609,y+1.129,.027,.257,.435,.278,-s*.132,-.24);
-    c.petal(leather,s*chest*.655,y+.94,.118,.237,.284,.254);
+    if(sleeves){
+      c.drum(iron,s*chest*.609,y+1.129,.027,.257,.435,.278,-s*.132,-.24);
+      c.petal(leather,s*chest*.655,y+.94,.118,.237,.284,.254);
+    }
     for(let i=0;i<3;i++) {
       const x=s*(chest*.55+i*.041);
       c.drum(i===1?trim:mail,x,y+1.45-i*.082,0,(heavy?.486:.382)-i*.024,.153,.504-i*.034,s*.28);
@@ -141,7 +147,7 @@ function bow(c,big){
     c.part(line,cream,s*.61*w,.108*w,-.361*w,1,1,1);
   }
 }
-function cart(c) {
+function cart(c,crew=true) {
   c.box(iron,0,.486,0,1.75,.193,.244);
   for(const s of sides){
     c.box(oak,s*.404,.738,0,.208,.289,1.98);
@@ -154,6 +160,7 @@ function cart(c) {
   c.drum(iron,0,1.183,0,.92,.266,.876);
   c.drum(gold,0,1.247,0,.967,.052,.902);
   // A kneeling gunner tends the winch from behind the arm.
+  if(crew){
   c.petal(wine,0,1.041,-1.134,.69,.796,.516);
   c.drum(gold,0,1.279,-1.141,.522,.089,.55);
   c.petal(black,0,1.469,-1.142,.474,.449,.474);
@@ -165,6 +172,7 @@ function cart(c) {
     c.box(leather,s*.416,1.072,-.918,.169,.172,.438,0,-.216);
     c.box(bright,s*.091,1.464,-.916,.127,.044,.042);
   }
+  }
   // Rear windlass, bound bolts and ratchet.
   c.drum(steel,0,1.014,-.812,.187,1.29,.188,pi/2);
   for(let i=-2;i<=2;i++)c.drum(cream,i*.079,1.014,-.812,.229,.042,.229,pi/2);
@@ -174,7 +182,7 @@ function cart(c) {
   }
 }
 // A stone-thrower: the bed of the cart, two trestles, and a man at the winch behind.
-function frame(c) {
+function frame(c,winch=true) {
   c.box(iron,0,.486,0,1.85,.193,.244);
   for(const s of sides){
     c.box(oak,s*.5,.7,0,.22,.27,2.5);
@@ -187,8 +195,8 @@ function frame(c) {
     c.gem(bright,s*.68,1.94,.05,.12,.22,.22);
   }
   for(const z of [-1.02,-.2,.92])c.box(leather,0,.72,z,1.2,.16,.2);
-  c.drum(steel,0,.96,-.86,.2,1.24,.2,pi/2);
-  for(let i=-2;i<=2;i++)c.drum(cream,i*.09,.96,-.86,.25,.05,.25,pi/2);
+  if(winch)c.drum(steel,0,.96,-.86,.2,1.24,.2,pi/2);
+  if(winch)for(let i=-2;i<=2;i++)c.drum(cream,i*.09,.96,-.86,.25,.05,.25,pi/2);
 }
 function beam(c) {
   c.drum(gold,0,0,0,.2,1.12,.2,pi/2);
@@ -237,6 +245,65 @@ function fetlock(c){
   c.drum(iron,0,-.453,0,.202,.447,.202,0,.088);
   c.drum(gold,0,-.479,0,.211,.088,.211);
   c.drum(black,0,-.724,.014,.245,.186,.273);
+}
+
+function sword(c){
+  c.drum(leather,0,0,0,.088,.41,.088);
+  c.gem(gold,0,-.214,0,.116,.143,.117);
+  c.box(gold,0,.165,0,.439,.072,.091);
+  c.gem(edge,0,.625,0,.208,1.14,.105);
+  c.gem(cream,0,.608,.041,.071,.936,.053);
+}
+function quarrel(c){
+  c.box(black,0,.186,.163,.09,.104,1.948);
+  c.gem(bright,0,.186,1.242,.25,.205,.517);
+  for(const s of sides)c.gem(red,s*.067,.178,-.736,.134,.158,.526);
+}
+
+/** The same uniform cut for the walking skeleton (soldier.js). piece(bone, matrix, draw): what draw makes, moved by
+ * matrix, goes with bone (a name, or a function of where a part is). rest: the joints as they stand, arms out. */
+export function armour(id,rest,piece) {
+  const M=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx)=>new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(sx,sy,sz));
+  const put=(bone,matrix,draw)=>piece(bone,matrix,c=>draw(kit(c)));
+  const crew=id==='engine'||id==='mortar', slim=.88;
+  put((x,y)=>y>1.53?'Head':y>1.12?'spine_03':y>.95?'spine_01':'pelvis',M(0,0,0,0,0,0,slim,1,slim),c=>cuirass(c,crew?'crew':id,0,false));
+  // sleeves and vambraces were drawn hanging: lay them along the bones
+  for(const [k,s] of [['l',1],['r',-1]]){
+    const J=n=>rest[n+'_'+k], along=(a,b,over,wide)=>{const d=b.clone().sub(a),m=M(a.x,a.y,a.z,0,0,s*pi/2,wide,d.length()*over/.34,wide);return m;};
+    put('upperarm_'+k,along(J('upperarm'),J('lowerarm'),1.05,.82),c=>{c.drum(iron,0,-.17,0,.242,.37,.25);c.drum(steel,0,-.225,0,.265,.108,.27);c.petal(black,0,-.34,0,.238,.22,.24);});
+    put('lowerarm_'+k,along(J('lowerarm'),J('hand'),1,.82),c=>{c.drum(steel,0,-.14,0,.242,.275,.243);c.drum(gold,0,-.225,0,.245,.052,.252);});
+    put('hand_'+k,M(J('hand').x+s*.07,J('hand').y,J('hand').z),c=>c.petal(leather,0,0,0,.2,.19,.2));
+    const hip=J('thigh').x+s*.03;
+    put('thigh_'+k,M(hip,0,0),c=>c.drum(iron,0,.72,0,.225,.44,.245));
+    put('calf_'+k,M(J('calf').x+s*.01,0,0),c=>{c.gem(steel,0,.53,.06,.24,.25,.2);c.drum(steel,0,.31,-.01,.235,.4,.25);c.drum(edge,0,.42,-.01,.245,.045,.258);});
+    put('foot_'+k,M(J('foot').x+s*.01,0,0),c=>{c.box(black,0,.075,.03,.225,.15,.36);c.petal(iron,0,.14,.07,.225,.19,.28);});
+  }
+  if(id==='standard'||id==='king'){put('tool',M(),sword);put('flag',M(0,.28,0),standard);}
+  if(id==='pavise')put('tool',M(0,0,0,0,0,0,.94),pavise);
+  if(id==='sapper')put('tool',M(0,.12,0,0,-pi/2,0),c=>pole(c,true));
+  if(id==='shooter'){put('tool',M(),c=>bow(c,false));put('bolt',M(0,0,0,0,0,0,.485),quarrel);}
+  if(id==='engine'){
+    put('bed',M(),c=>cart(c,false));put('gun',M(),c=>{bow(c,true);c.drum(leather,0,.02,-1.12,.07,.72,.07,pi/2);});put('bolt',M(),quarrel);
+    for(const n of [0,1])put('w'+n,M(0,0,0,0,(n?-1:1)*pi/2),wheel);
+  }
+  if(id==='mortar'){
+    put('bed',M(),c=>frame(c,false));put('gun',M(0,0,0,0,0,0,1,1,.62),beam);put('bolt',M(),c=>c.gem('#8d8a86',0,0,0,.62,.56,.6));
+    put('winch',M(),c=>{c.drum(steel,0,0,0,.18,1.0,.18,pi/2);for(let i=-2;i<=2;i++)c.drum(cream,i*.09,0,0,.23,.05,.23,pi/2);
+      for(const s of sides){c.box(gold,s*.52,0,0,.06,.5,.08);c.drum(leather,s*.42,s*.2,0,.06,.22,.06,pi/2);}});
+    for(const n of [0,1,2,3])put('w'+n,M(0,0,0,0,(n%2?-1:1)*pi/2,0,.86),wheel);
+  }
+  if(id==='lancer'){
+    put('tool',M(0,.55,0),c=>pole(c,false));
+    // the head and neck were drawn as they stand, bent forward: take the bend out, the pose puts it back
+    const from=(x,y,z,a)=>M(x,y,z,a).invert();
+    const parts=c=>horse(c), pick=(bone,test,matrix)=>put((x,y,z)=>test(x,y,z)?bone:null,matrix,parts);
+    const neck=(x,y,z)=>z>.52&&y>1.35, tail=(x,y,z)=>z<-1;
+    pick('neck',neck,from(0,1.32,.58,.62));pick('tail',tail,from(0,1.28,-.78,.25));pick('trunk',(x,y,z)=>!neck(x,y,z)&&!tail(x,y,z),from(0,1.12,0,0));
+    for(const k of ['fl','fr','bl','br']){
+      put(k,M(),c=>c.petal('#63333a',0,-.2,0,.28,.68,.36));
+      put(k+'2',M(0,.346,0),c=>{c.drum(iron,0,-.4,0,.195,.5,.2);c.drum(gold,0,-.479,0,.211,.088,.211);c.drum(black,0,-.75,.014,.245,.17,.273);});
+    }
+  }
 }
 
 // Two links follow the grip in local chest space. The pole, shield or bow
@@ -294,23 +361,14 @@ function uniform(actor) {
   const right=!engine && arm(rig,mat,1,rise,shield || id==='king');
   const flag=leader && mount(rig,'standard',mat,standard);
   const tool=mount(rig,id+'/hand',mat,c=>{
-    if(leader){
-      c.drum(leather,0,0,0,.088,.41,.088);
-      c.gem(gold,0,-.214,0,.116,.143,.117);
-      c.box(gold,0,.165,0,.439,.072,.091);
-      c.gem(edge,0,.625,0,.208,1.14,.105);
-      c.gem(cream,0,.608,.041,.071,.936,.053);
-    }else if(shield)pavise(c);
+    if(leader)sword(c);
+    else if(shield)pavise(c);
     else if(mounted || axe)pole(c,axe);
     else if(hurl)beam(c);
     else bow(c,engine);
   });
   const boulder=hurl && mount(tool,'boulder',mat,c=>c.gem('#8d8a86',0,.3,-2.06,.62,.56,.6));
-  const bolt=gun && mount(tool,'quarrel',mat,c=>{
-    c.box(black,0,.186,.163,.09,.104,1.948);
-    c.gem(bright,0,.186,1.242,.25,.205,.517);
-    for(const s of sides)c.gem(red,s*.067,.178,-.736,.134,.158,.526);
-  });
+  const bolt=gun && mount(tool,'quarrel',mat,quarrel);
   if(gun)bolt.scale.setScalar(engine?1:.485);
   let t=0,travel=0,brace=0,rush=0,stride=0,stroke=0,screen=0;
   return (dt,reduced)=>{

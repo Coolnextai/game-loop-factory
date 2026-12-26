@@ -49,7 +49,7 @@ export function shoot(sc, to, { pull = 1, after = 0.8, patience = 5 } = {}) {
   const trace = [];
   const frame = (more) => {
     const p = H.ch.feet; const from = [p[0], p[1] + H.ch.T.height * 0.8, p[2]];
-    const f = to.ch?.feet; const at = f ? [f[0], f[1] + to.ch.T.height * 0.55, f[2]] : to;
+    const f = to.ch?.feet; const at = f ? [f[0], f[1] + (to.ch.T.hover || 0) + to.ch.T.height * 0.55, f[2]] : to;
     const dir = s.free ? shotVelocity(from, at, s.speed, s.grav || 0) : at.map((v, i) => v - from[i]);
     const [q] = run(sc, DT, () => ({ view: 'shoulder', camYaw: Math.atan2(dir[0], dir[2]), aim: { from, dir }, ...more }));
     trace.push(q);

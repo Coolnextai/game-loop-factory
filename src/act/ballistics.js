@@ -27,7 +27,7 @@ export function shotVelocity(origin, point, speed, gravity = 0, motion = null) {
 export function swivelOrigin(base, socket, target, speed, grav) {
   const [side,y,length]=socket;
   const c=target.ch, [x,h,z]=c.feet;
-  const end=[x,h+c.T.height*.6,z];
+  const end=[x,h+(c.T.hover || 0)+c.T.height*.6,z];
   const reach=Math.min(length, Math.max(0, Math.hypot(x-base[0],z-base[2])-.25));
   let angle=Math.atan2(x-base[0],z-base[2]);
   const pivot=[base[0],base[1]+y,base[2]];
@@ -110,7 +110,8 @@ export function advance(ar, dt, ray, targets, fighters, valid, land) {
       if (f.dormant || f.gone) continue;
       const q=f.ch.feet, r=f.ch.T.radius+.08;
       if(q[0]<x0-r || q[0]>x1+r || q[2]<z0-r || q[2]>z1+r) continue;
-      const k = contact(p,d,q,r,f.ch.T.height);
+      // where it is seen: the air under one that flies is air
+      const up=f.ch.T.hover, k = contact(p,d,up?[q[0],q[1]+up,q[2]]:q,r,f.ch.T.height);
       if (k < t && valid(f,ar)) { t = k; victim = f; }
     }
     const step = Math.min(1,t);

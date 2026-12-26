@@ -19,6 +19,7 @@
       {"view":"break","name":"破绽与处决","hint":"血条下面的细条是架势，挨打就掉，变橙就快破了。左键只能磨，变招才能打破。他一踉跄马上点左键处决。停手三秒后架势才慢慢回来。大块头挨左键不会停手。"},
       {"view":"crowd","name":"一打多","hint":"走近就有五个人围上来。脚下黄条指着要砍你的人，变红就是刀快到了：按右键（手机按格挡）顶开，或者翻滚躲过，火会一下满三格。躲过后马上按右键就是满火变招，火越旺扫得越宽。"},
       {"view":"join","name":"伙伴合击","hint":"先按互动收服旁边的石团，再往前走，五个人会围上来。左键砍满三格火，按右键（手机按格挡）变招，石团就扑到敌人背后一起打。火候旁的爪印亮着才行，用过等六秒。给它换招，合击也跟着变。"},
+      {"view":"muster","name":"敌军新动作","hint":"盔甲还是原来那套，换的是动作：走路会迈腿，出手会用腰腿，手一直握着家伙，倒地是人倒下。八种兵站成一排轮流做动作，走过去看，也可以砍。"},
       {"view":"homes","name":"三位住客","hint":"走近各家按互动。药婆抽一碗汤，管到下一天。驯兽师洗词条、教新招，先收服一只伙伴。赌货郎赌守家时标塔最低掉到多少，线拖得越高赔得越多。"}
     ],
     "demo":[
@@ -75,7 +76,25 @@
     {"id":"vat","name":"油箱","at":[7.5,4],"fill":"oil"},
     {"id":"fuel","name":"油箱","at":[5.7,11],"fill":"oil"}
   ]},
+  "bodies":{
+    "army-standard":{"name":"旗手","frame":"soldier","soldier":"standard","collider":{"radius":0.39,"height":1.98,"crouch":1.98}},
+    "army-pavise":{"name":"盾卫","frame":"soldier","soldier":"pavise","collider":{"radius":0.49,"height":1.93,"crouch":1.93}},
+    "army-lancer":{"name":"骑兵","frame":"soldier","soldier":"lancer","collider":{"radius":0.59,"height":2.52,"crouch":2.52}},
+    "army-engine":{"name":"弩车","frame":"soldier","soldier":"engine","collider":{"radius":0.76,"height":1.64,"crouch":1.64}},
+    "army-shooter":{"name":"弩手","frame":"soldier","soldier":"shooter","collider":{"radius":0.36,"height":1.77,"crouch":1.77}},
+    "army-sapper":{"name":"斧手","frame":"soldier","soldier":"sapper","collider":{"radius":0.4,"height":1.87,"crouch":1.87}},
+    "army-mortar":{"name":"抛石车","frame":"soldier","soldier":"mortar","collider":{"radius":0.84,"height":2.2,"crouch":2.2}},
+    "army-king":{"name":"铁棘王","frame":"soldier","soldier":"king","collider":{"radius":0.49,"height":2.06,"crouch":2.06}}
+  },
   "foeKinds":{
+    "m-standard":{"name":"旗手","base":"dummy","body":"army-standard","hp":24,"poise":6,"rises":4,"parade":0.1,"look":{"color":"#d54531"}},
+    "m-pavise":{"name":"盾卫","base":"dummy","body":"army-pavise","hp":24,"poise":6,"rises":4,"parade":1.0,"look":{"color":"#485e77"}},
+    "m-lancer":{"name":"骑兵","base":"dummy","body":"army-lancer","hp":24,"poise":6,"rises":4,"parade":1.9,"look":{"color":"#d67230"}},
+    "m-engine":{"name":"弩车","base":"dummy","body":"army-engine","hp":24,"poise":6,"rises":4,"parade":2.8,"look":{"color":"#8a5236"}},
+    "m-shooter":{"name":"弩手","base":"dummy","body":"army-shooter","hp":24,"poise":6,"rises":4,"parade":3.7,"look":{"color":"#4f8a5b"}},
+    "m-sapper":{"name":"斧手","base":"dummy","body":"army-sapper","hp":24,"poise":6,"rises":4,"parade":4.6,"look":{"color":"#8a4a6a"}},
+    "m-mortar":{"name":"抛石车","base":"dummy","body":"army-mortar","hp":24,"poise":6,"rises":4,"parade":5.5,"look":{"color":"#7a6a3c"}},
+    "m-king":{"name":"铁棘王","base":"dummy","body":"army-king","hp":24,"poise":6,"rises":4,"parade":6.4,"scale":1.34,"look":{"color":"#b01f3a"}},
     "spar":{"name":"陪练","base":"skirmisher","hp":18,"poise":4,"speed":2.6,"notice":6,"leash":7,"retreat":0,"rises":true,"cooldown":[0.9,1.3],"look":{"color":"#7f8fb0"},
       "attacks":[{"dmg":1,"knock":2,"poise":1,"windup":0.75,"active":0.12,"recover":0.7,"lunge":2.4,"reach":2.1,"arc":110,"swing":"r2l","anim":"Sword_Regular_A"}]},
     "hulk":{"name":"大块头","base":"brute","hp":70,"poise":12,"steadfast":true,"speed":1.9,"notice":6,"leash":7,"rises":true,"cooldown":[1.1,1.7],"look":{"color":"#a8604f"},
@@ -188,7 +207,15 @@
     {"kind":"foe","id":"gang2","type":"gang","at":[13.9,0,20.6],"yaw":180,"ground":true},
     {"kind":"foe","id":"gang3","type":"gang","at":[18.1,0,20.6],"yaw":180,"ground":true},
     {"kind":"foe","id":"gang4","type":"gang","at":[14.8,0,23],"yaw":180,"ground":true},
-    {"kind":"foe","id":"gang5","type":"gang","at":[17.2,0,23],"yaw":180,"ground":true}
+    {"kind":"foe","id":"gang5","type":"gang","at":[17.2,0,23],"yaw":180,"ground":true},
+    {"kind":"foe","id":"m-standard","type":"m-standard","at":[-6,0,-13.4],"yaw":0,"ground":true},
+    {"kind":"foe","id":"m-pavise","type":"m-pavise","at":[-3.6,0,-13.4],"yaw":0,"ground":true},
+    {"kind":"foe","id":"m-lancer","type":"m-lancer","at":[-1,0,-13.4],"yaw":0,"ground":true},
+    {"kind":"foe","id":"m-engine","type":"m-engine","at":[2,0,-13.4],"yaw":0,"ground":true},
+    {"kind":"foe","id":"m-shooter","type":"m-shooter","at":[4.6,0,-13.4],"yaw":0,"ground":true},
+    {"kind":"foe","id":"m-sapper","type":"m-sapper","at":[7,0,-13.4],"yaw":0,"ground":true},
+    {"kind":"foe","id":"m-mortar","type":"m-mortar","at":[9.8,0,-13.4],"yaw":0,"ground":true},
+    {"kind":"foe","id":"m-king","type":"m-king","at":[13,0,-13.4],"yaw":0,"ground":true}
   ],
   "views":{
     "start":{"name":"收服伙伴","at":[0,0,2.3],"yaw":0},
@@ -205,6 +232,7 @@
     "break":{"name":"破绽与处决","at":[-12,0,18.4],"yaw":0},
     "crowd":{"name":"一打多","at":[16,0,14.2],"yaw":0},
     "join":{"name":"伙伴合击","at":[17,0,12.4],"yaw":0},
+    "muster":{"name":"敌军新动作","at":[3.4,0,-7.2],"yaw":180},
     "homes":{"name":"住客的手艺","at":[-16.2,0,-7.6],"yaw":180}
   }
 }

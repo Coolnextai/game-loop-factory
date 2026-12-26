@@ -25,7 +25,7 @@ export function createWays({ combat, ground }) {
   const live = [];
   let n = 0;
   const alive = (f) => f.hp > 0 && !f.gone && !f.dormant;
-  const feet = (f) => f.ch.feet, body = (f) => [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height * .55, f.ch.feet[2]];
+  const feet = (f) => f.ch.feet, body = (f) => [f.ch.feet[0], f.ch.feet[1] + (f.ch.T.hover || 0) + f.ch.T.height * .55, f.ch.feet[2]];
   const touch = (w, f, r) => flat(feet(w.by), feet(f)) < r + w.by.ch.T.radius + f.ch.T.radius && Math.abs(feet(w.by)[1] - feet(f)[1]) < 2.2;
   const around = (w, at, r, high = 2.4) => w.foes().filter((f) => alive(f) && flat(at, feet(f)) < r + f.ch.T.radius && Math.abs(feet(f)[1] - at[1]) < high);
   const yawTo = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]);

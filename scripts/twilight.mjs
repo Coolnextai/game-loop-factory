@@ -291,6 +291,7 @@ export function watchWithTown(s) {
   s.pets.formation=[[1.53,-.18],[-1.53,-.18],[1.09,-1.26],[-1.09,-1.26],[1.28,.99],[-1.28,.99]];
   companions(s.bodies);
   invaders(s.bodies);
+  for (const b of Object.values(s.bodies)) if (b.move === 'fly') b.aloft = true; // struck where it is seen (bodies.js)
   // These are separate hunting grounds. Explicit watch:true is a global
   // stealth alarm and used to pull the orchard guard across the whole map.
   // Use the existing daylight sentries: nearby noise, no distant alarm.

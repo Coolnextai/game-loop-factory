@@ -103,7 +103,7 @@ test('刀刀有反应：守夜时普通兵每一刀都被打断，一套就倒�
   const sc = fight([foe('soldier')], { siege: true }), f = sc.cb.foes[0]; const cut = [];
   const got = play(sc, hand([...'aaag']), 3, () => {});
   for (const e of got.ev) if (e.type === 'hit' && e.to === 'd') cut.push(e);
-  assert.ok(f.hp <= 0 && cut.length <= 4, `${cut.length} 下`); assert.equal(sc.cb.hero.hp, sc.cb.hero.hpMax, '没有还手的空');
+  assert.ok(f.hp <= 0 && cut.length <= 5, `${cut.length} 下`); // three light ones and a turn of two cuts assert.equal(sc.cb.hero.hp, sc.cb.hero.hpMax, '没有还手的空');
   // each light blow, by itself, in the middle of its wind-up
   const mid = fight([foe('soldier')], { siege: true }), g = mid.cb.foes[0]; g.hp = g.hpMax = 99; let struck = 0, stopped = 0;
   play(mid, hand(['a', 'a']), 5, () => { for (const e of mid.cb.events) if (e.type === 'hit' && e.to === 'd') { g.flinches = 0; struck++; if (g.act?.kind === 'hurt') stopped++; } });
@@ -158,35 +158,62 @@ test('右键点得比一帧还快也算变招，不会漏掉', () => {
   assert.deepEqual(got.ids, ['a1', 'h1']);
 });
 
-test('回旋斩转两圈就打两次：第二圈刀扫过面前时真的疼；被它推开的人，接着的一刀跟得上', async () => {
+test('刀扫过谁谁就疼：每一招，刀每次高速扫过面前都有判定，每段判定也都有刀', async () => {
   const { loadLibrary } = await import('../src/act/clips.js'), { createFigure } = await import('../src/act/figure.js'), { Vector3 } = await import('three');
   const lib = loadLibrary(JSON.parse(fs.readFileSync(new URL('../src/act/anim/ual.json', import.meta.url), 'utf8')));
-  const m = WEAPON.moves.h2;
-  // where the blade is: the moment its tip comes round to the front at speed, the clip played as the game plays it
-  for (const s of [m, { ...m, ...WEAPON.turns.h2 }]) {
-    const fig = createFigure(lib, { weapon: 'blade' }); fig.rig.inHand.visible = true;
-    let was = null, front = null;
-    for (let t = 0; t < s.windup + s.active + s.recover; t += 1 / 60) {
+  /** The moments the blade's tip goes past the front at speed, the clip played as the game plays it. */
+  const passes = (s) => {
+    const fig = createFigure(lib, { weapon: 'blade' }), out = []; fig.rig.inHand.visible = true; let was = null;
+    for (let t = 0; t < s.windup + s.active + s.recover * COMBAT.lateLink; t += 1 / 120) {
       const W = s.windup, A = s.active, [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / s.recover];
-      fig.update({ pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'heavy', phase, u, step: 1, anim: s.anim, animFrom: s.animFrom, animAt: s.animAt, animTo: s.animTo, w: [W, A, s.recover] } }, 1 / 60, { pos: [0, 0, 0], yaw: 0, ground: () => ({ y: 0, n: [0, 1, 0] }) });
+      fig.update({ pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: { pose: 'heavy', phase, u, step: 1, anim: s.anim, animFrom: s.animFrom, animAt: s.animAt, animTo: s.animTo, track: s.track, w: [W, A, s.recover] } }, 1 / 120, { pos: [0, 0, 0], yaw: 0, ground: () => ({ y: 0, n: [0, 1, 0] }) });
       fig.root.updateMatrixWorld(true);
       const tip = new Vector3(...fig.rig.edge[1]).applyMatrix4(fig.rig.inHand.matrixWorld);
-      if (was && was.distanceTo(tip) * 60 > 30 && Math.abs(Math.atan2(tip.x, tip.z)) < .6) front ??= t;
+      // (it takes a third of the clip's own speed to look like a cut)
+      if (was && t > .06 && was.distanceTo(tip) * 120 > 24 && Math.hypot(tip.x, tip.z) > .7 && Math.abs(Math.atan2(tip.x, tip.z)) < .6) { if (out.length && t - out.at(-1).b < .03) out.at(-1).b = t; else out.push({ a: t, b: t }); }
       was = tip;
     }
-    assert.ok(front >= s.again.at - .04 && front <= s.again.at + s.again.span, `刀 ${front} 秒扫过面前，第二次判定 ${s.again.at} 秒`);
-    assert.ok(s.again.at + s.again.span < s.windup + s.active + s.recover * COMBAT.lateLink, '下一刀接上之前已经打完');
+    return out;
+  };
+  for (const [id, m] of Object.entries(WEAPON.moves)) {
+    if (m.form) continue; // (a thrust has no clip)
+    for (const s of [m, WEAPON.turns[id] && { ...m, ...WEAPON.turns[id] }, m.hot && { ...m, ...WEAPON.turns[id], ...m.hot }].filter(Boolean)) {
+      const cuts = (s.cuts || [{ at: 0, span: s.active }]).map((c) => ({ a: s.windup + c.at, b: s.windup + c.at + c.span, quake: c.quake })), seen = passes(s);
+      for (const p of seen) assert.ok(cuts.some((c) => c.a <= p.b + .02 && c.b >= p.a - .02), `${s.name} ${p.a.toFixed(2)} 秒刀扫过面前却没伤害`);
+      for (const c of cuts) if (!c.quake) assert.ok(seen.some((p) => c.a <= p.b + .02 && c.b >= p.a - .02), `${s.name} ${c.a.toFixed(2)} 秒没刀却有伤害`);
+      assert.ok(cuts.at(-1).b < s.windup + s.active + s.recover * COMBAT.lateLink, `${s.name} 下一刀接上之前已经打完`);
+      assert.ok(!s.cuts || Math.abs(s.cuts.reduce((n, c) => n + (c.share ?? 1), 0) - 1) < 1e-9, `${s.name} 几段加起来是一招`);
+    }
   }
-  for (const [turns, input] of [[true, hand([...'aag'], false)], [false, (sc, t) => ({ attack: t < .05 || t > .45 && t < 1.1 })]]) {
-    const got = play(fight([foe('post')], { turns }), input, 2.6), spin = got.ev.filter((e) => e.type === 'hit' && e.heavy);
-    assert.equal(spin.length, 2, `turns ${turns}`); assert.ok(spin[1].t - spin[0].t > .1 && spin[1].dmg > spin[0].dmg);
-    assert.equal(got.ev.filter((e) => e.type === 'swing' && e.again).length, 1);
+});
+
+test('重招打几段就真的疼几下：回旋斩两圈（火满三圈）、上挑两下、裂地斩两下（火满三下），推开的、挑飞的、围一圈的都挨满', () => {
+  const heavy = (foes, keys, hot, opts) => {
+    const sc = fight(foes, opts); for (const f of sc.cb.foes) f.cool = 99;
+    return play(sc, (() => { const h = hand([...keys], false); return (s) => { if (!s.cb.hero.act?.heavy) s.cb.hero.embers = hot; return h(s); }; })(), 4).ev;
+  };
+  const tough = { ...KINDS.soldier, hp: 4000 }; KINDS.tough = tough;
+  for (const [id, keys, plain, full] of [['h2', 'aag', 2, 3], ['h3', 'aaag', 2, 2], ['h4', 'aaaag', 2, 3]]) for (const hot of [1, 3]) for (const type of ['post', 'tough', 'hulk']) {
+    if (type === 'hulk') KINDS.hulk = { ...KINDS.hulk, hp: 4000 };
+    const ev = heavy([foe(type)], keys, hot), got = ev.filter((e) => e.type === 'hit' && e.heavy), n = hot === 3 ? full : plain;
+    assert.equal(got.length, n, `${id} 火${hot} ${type} 挨了 ${got.length} 下`);
+    for (let i = 1; i < n; i++) assert.ok(got[i].t - got[i - 1].t > .1, `${id} 一下是一下`);
+    if (type === 'post') { const all = got.reduce((k, e) => k + e.dmg, 0), dmg = WEAPON.turns[id].dmg ?? WEAPON.moves[id].dmg; assert.ok(Math.abs(all - dmg * TURN.by[hot]) < 1e-6, `${id} 加起来还是这一招的伤害 ${all}`); }
   }
-  const all = play(fight([foe('post')]), hand([...'aag'], false), 2.4).ev.filter((e) => e.type === 'hit' && e.heavy).reduce((n, e) => n + e.dmg, 0);
-  assert.ok(Math.abs(all - WEAPON.turns.h2.dmg * TURN.by[2]) < 1e-6, '两圈加起来是这一招的伤害');
-  // every one round the hero is cut both times
-  const ring = play(fight([foe('post', 1.6, 0, 'a'), foe('post', -.4, 1.6, 'b'), foe('post', -.4, -1.6, 'c')]), hand([...'aag'], false), 1.6);
-  for (const id of ['a', 'b', 'c']) assert.equal(ring.ev.filter((e) => e.type === 'hit' && e.to === id && e.heavy).length, 2, id);
+  // the opening it makes itself is not paid twice: thrown up by the first cut, the second is what it always is
+  const up = heavy([foe('tough')], 'aaag', 3).filter((e) => e.type === 'hit' && e.heavy); assert.equal(up[0].dmg, up[1].dmg);
+  // every one round the hero is cut each time round, and it stops once a turn, not at every body
+  const at = [[0, 1.6], [1.6, .3], [-1.6, .3], [.9, -1.3], [-.9, -1.3]].map(([x, z], i) => foe('post', z, x, 's' + i));
+  for (const [hot, n] of [[1, 2], [3, 3]]) {
+    const ev = heavy(at, 'aag', hot), hits = ev.filter((e) => e.type === 'hit' && e.heavy);
+    for (const f of at) assert.equal(hits.filter((e) => e.to === f.id).length, n, `${f.id} 火${hot}`);
+    assert.ok(hits.at(-1).t - hits[0].t < 1, `${(hits.at(-1).t - hits[0].t).toFixed(2)} 秒转完`);
+  }
+  // the ground splits farther out than the blade goes
+  const far = heavy([foe('post', 1.7), foe('post', 6.2, 0, 'far')], 'aaaag', 1).filter((e) => e.type === 'crack'); assert.equal(far.length, 1);
+});
+
+test('变招把人推开后，接着的一刀跟得上', () => {
   // sent off out of reach by a finisher, the first blow after it steps up to them (one out of nowhere does not)
   for (const finished of [true, false]) {
     const far = fight([foe('post')]), H = far.cb.hero; let gap = 0, spun = false;

@@ -16,6 +16,7 @@ export const CUES = {
   swing:    { fx: 'arc' },
   impact:   { fx: 'sparks' },
   burn:     { fx: 'burn' },
+  crack:    { fx: 'crack' },
   clash:    { fx: 'burn', notes: [988, 1480] },
   discover: { fx: 'glint', notes: [880, 1175] },
   daze:     { fx: 'stars' },

@@ -64,7 +64,7 @@ const hue = hex => new THREE.Color(hex).toArray();
 const pearl = hue('#fffbd7'), ember = hue('#ff692b');
 const flames = [hue('#ffd27a'), hue('#ffab3d'), hue('#ff7a26'), hue('#ff4d1c')]; // by the embers on the blade
 const lilac = hue('#e4adff'), earth = hue('#eacc8f'), ice = hue('#a5e4ff');
-const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, burn: 0.46, tracer: .21,
+const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, burn: 0.46, crack: 0.5, tracer: .21,
   footprint:.96, bind:.8, cast:.34, gnaw:.72, breach:.51, supply:1.05, reaction:.53, shield:.36, chip:.22,
   flare: .28, blossom: 1.2, sunrise: 1.6, glint: 0.8, raise: 0.8, anchor: 0.7 };
 
@@ -196,6 +196,24 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
       for (let i = 0, num = reduced ? 3 : 5 + 5 * heat; i < num; i++) {
         const a = i * TAU / num + i % 3, r = 0.2 + u * (0.5 + 0.22 * heat + i % 4 * 0.13);
         star(radial(a, r, u * (0.4 + i % 5 * 0.24) - 0.2 - t * t * 0.3), (0.07 + 0.02 * heat) * k * (1 + i % 3 * 0.4), flames[(i + heat) % 4], a + t * 3);
+      }
+    } else if (fx === 'crack') {
+      // the ground split ahead of the blade: jagged lines out to where it hurts, a low wave of dust running along them
+      const heat = q.heat || 0, glow = heat ? flames[heat] : gold, n = reduced ? 3 : 7, wide = q.arc * .8, out = q.r * Math.min(1, t * 2.6);
+      for (let i = 0; i < n; i++) {
+        const a = yaw + wide * (i / (n - 1) - .5); let was = radial(a, .7, 0);
+        for (let j = 1; j <= 5; j++) {
+          const r = .7 + (out - .7) * j / 5; if (r <= .7) break;
+          const at = radial(a + (j % 2 ? .07 : -.07) * (i % 2 ? 1 : -1), r, 0), w = .075 * k * (1.15 - j / 6);
+          const side = [cos(a) * w, 0, -sin(a) * w], p = (o, m) => [o[0] + side[0] * m, o[1], o[2] + side[2] * m];
+          band(p(was, 1.9), p(was, -1.9), p(at, -1.9), p(at, 1.9), earth, .85); band(p(was, .8), p(was, -.8), p(at, -.8), p(at, .8), glow, 1);
+          was = at;
+        }
+      }
+      if (!reduced) ring(Math.max(.5, out), .05 + .22 * k, .3 * k, earth, yaw - wide / 2, wide);
+      for (let i = 0, num = reduced ? 3 : 9 + 2 * heat; i < num; i++) {
+        const a = yaw + wide * ((i * .618) % 1 - .5), r = out * (.45 + .55 * ((i * .37) % 1));
+        star(radial(a, r, u * (.35 + i % 4 * .22) - t * t * .5), (.07 + .02 * (i % 3)) * k * 1.5, i % 3 ? earth : glow, a + t * 3);
       }
     } else if (fx === 'dust' || fx === 'skid') {
       if (fx === 'skid') ring(0.4 + 0.25 * u, 0.055, 0.13, earth, yaw + 1.55, 3.2);

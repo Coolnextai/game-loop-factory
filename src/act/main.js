@@ -670,7 +670,7 @@ function targetUnder(x,y) {
   let closest, reach=input.device==='touch'?38:25;
   for (const f of line.threats) {
     const [a,b,c]=f.ch.feet;
-    const p=view.project([a,b+f.ch.T.height*.55,c]);
+    const p=view.project([a,b+(f.ch.T.hover || 0)+f.ch.T.height*.55,c]);
     if(!p)continue;
     const d=Math.hypot(p[0]-x,p[1]-y);
     if(d<reach){reach=d;closest=f;}
@@ -1361,6 +1361,7 @@ function frame(now) {
     else if (e.type === 'turn' && e.embers) audio.sfx('blaze', { n: e.embers });
     else if (e.type === 'slip') audio.sfx('blaze', { n: 1 });
     else if (e.type === 'swing' && e.by === 'hero') audio.sfx('swing');
+    else if (e.type === 'crack') audio.sfx('crash', { near: true });
     else if (e.type === 'shoot') audio.sfx(e.ball ? 'shot' : e.orb ? 'cast' : 'swing');
     else if (e.type === 'dry' && e.spent) hud.notify('体力不够 · 缓一缓再放','toast');
     else if (e.type === 'down') audio.sfx('down');
