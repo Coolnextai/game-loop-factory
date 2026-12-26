@@ -18,7 +18,7 @@ function practice(t){
 }
 
 test('训练场每个分项都有落点，演示里收服、驻守、搬运、布弩、放元素，第一波后等人接手',t=>{
-  assert.equal(spec.practice.lessons.length,17);
+  assert.equal(spec.practice.lessons.length,18);
   for(const lesson of spec.practice.lessons)assert.ok(spec.views[lesson.view]);
   const {sc,line,waves,field,friend}=practice(t);
   const shown=[],hits=new Set(),walks=new Map(),effects=new Set(),chains=new Set();

@@ -22,6 +22,7 @@
       {"view":"join","name":"伙伴合击","hint":"先按互动收服旁边的石团，再往前走，五个人会围上来。左键砍满三格火，按右键（手机按格挡）变招，石团就扑到敌人背后一起打。火候旁的爪印亮着才行，用过等六秒。给它换招，合击也跟着变。"},
       {"view":"muster","name":"敌军新动作","hint":"盔甲还是原来那套，换的是动作：走路会迈腿，出手会用腰腿，手一直握着家伙，倒地是人倒下。八种兵站成一排轮流做动作，走过去看，也可以砍。"},
       {"view":"wardrobe","wardrobe":true,"name":"换衣服","hint":"四个衣架四套衣服。走近按互动整套换上，再按一次换回来。面板里头、身、腿脚可以混着穿。"},
+      {"view":"folk","name":"镇民高矮","hint":"八个镇民各有各的身高和胖瘦：铁匠最高最壮，药婆最矮、有点驼背，赌货郎肚子大。衣服和脸没换。走近比一比，也可以换画风看。"},
       {"view":"homes","name":"三位住客","hint":"走近各家按互动。药婆抽一碗汤，管到下一天。驯兽师洗词条、教新招，先收服一只伙伴。赌货郎赌守家时标塔最低掉到多少，线拖得越高赔得越多。"}
     ],
     "demo":[
@@ -57,6 +58,7 @@
     {"id":"ore","name":"强化晶石","kind":"material","stack":20,"value":3}
   ],
   "chains":true, "turns":true, "joins":true,
+  "folk":true,
   "rack":[
     {"id":"rack-night","set":"night","at":[17.6,1.2],"yaw":0},{"id":"rack-archer","set":"archer","at":[15.6,0.8],"yaw":0},
     {"id":"rack-mage","set":"mage","at":[13.6,0.8],"yaw":0},{"id":"rack-tamer","set":"tamer","at":[11.6,1.2],"yaw":0}],
@@ -176,6 +178,14 @@
   "waves":{"name":"标塔","manual":true,"at":[0,-1],"r":40,"watch":{"focus":[0,8.8],"focusName":"标塔","regroup":true,"dusk":999},
     "table":[{"budget":5,"kinds":["foot"],"from":["northgate"]},{"budget":8,"kinds":["foot","wing"],"from":["northgate","sidegate"]}]},
   "pieces":[
+    {"kind":"person","id":"folk-smith","name":"铁匠","at":[-18.8,0,11.6],"yaw":180,"attire":"smith","say":["站一会儿，让你看看高矮。"]},
+    {"kind":"person","id":"folk-herbal","name":"药婆","at":[-17.65,0,12.1],"yaw":180,"attire":"herbal","say":["站一会儿，让你看看高矮。"]},
+    {"kind":"person","id":"folk-tamer","name":"驯兽师","at":[-16.5,0,11.6],"yaw":180,"attire":"tamer","say":["站一会儿，让你看看高矮。"]},
+    {"kind":"person","id":"folk-hawker","name":"赌货郎","at":[-15.35,0,12.1],"yaw":180,"attire":"hawker","say":["站一会儿，让你看看高矮。"]},
+    {"kind":"person","id":"folk-trader","name":"行商","at":[-14.2,0,11.6],"yaw":180,"attire":"trader","say":["站一会儿，让你看看高矮。"]},
+    {"kind":"person","id":"folk-driver","name":"车夫","at":[-13.05,0,12.1],"yaw":180,"attire":"driver","say":["站一会儿，让你看看高矮。"]},
+    {"kind":"person","id":"folk-ranger","name":"巡林人","at":[-11.9,0,11.6],"yaw":180,"attire":"ranger","say":["站一会儿，让你看看高矮。"]},
+    {"kind":"person","id":"folk-keeper","name":"掌柜","at":[-10.75,0,12.1],"yaw":180,"attire":"keeper","say":["站一会儿，让你看看高矮。"]},
     {"kind":"terrain","id":"floor","at":[0,0,6],"size":[52,44],"cell":1,"base":0,"colors":{"sand":"#d3dce3","grass":"#c0cdd4","low":"#aeb8c6","rock":"#909da5"},"features":[{"type":"road","from":[0,-1],"to":[0,25],"w":4},{"type":"road","from":[20,10],"to":[10,10],"w":4},{"type":"road","from":[10,10],"to":[0,-1],"w":4}]},
     {"kind":"foe","id":"flake","type":"mist","pet":true,"resting":true,"at":[1.45,0,2.45],"ground":true},
     {"kind":"post","id":"left","name":"近石哨","at":[-4,0,7],"ground":true},
@@ -244,6 +254,7 @@
     "join":{"name":"伙伴合击","at":[17,0,12.4],"yaw":0},
     "muster":{"name":"敌军新动作","at":[3.4,0,-7.2],"yaw":180},
     "wardrobe":{"name":"换衣服","at":[14.6,0,5],"yaw":180},
+    "folk":{"name":"镇民高矮","at":[-14.8,0,7.6],"yaw":0},
     "homes":{"name":"住客的手艺","at":[-16.2,0,-7.6],"yaw":180}
   }
 }

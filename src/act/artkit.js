@@ -109,10 +109,13 @@ export function clearance(piece, socket) {
 }
 
 // Capture the bind transform now, not when a download finishes mid-swing.
-export function costume(rig, resident = false, tailor = null) {
+/** fit: (bone) => a matrix about its joint, for a person of another build (folk.js). */
+export function costume(rig, resident = false, tailor = null, fit = null) {
   const bones = new Set(rig.bodyMeshes.map(m => m.parent));
-  const transforms = [...bones].map(b => [b, b.matrixWorld.clone().invert()
-    .multiply(new T.Matrix4().setPosition(rig.rest[b.name]))]);
+  // A person of another size is scaled at its root: what is worn stands in the figure's own space, so it scales too.
+  rig.root.updateMatrixWorld(true);
+  const transforms = [...bones].map(b => [b, b.matrixWorld.clone().invert().multiply(rig.root.matrixWorld)
+    .multiply(new T.Matrix4().setPosition(rig.rest[b.name])).multiply(fit ? fit(b.name) : new T.Matrix4())]);
   const layers = new Map(), paints = new Map();
   let active, worn = '';
   // `body` is one person kept across kits: the kit then only paints it.

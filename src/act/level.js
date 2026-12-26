@@ -148,6 +148,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     turns: !!spec.turns, // the guard button in a string turns the blow into its finisher (chains.js TURN)
     pets: spec.pets || null,
     wardrobe: !!spec.wardrobe, // the hero's clothes are picked in the bag (attire.js)
+    folk: !!spec.folk, // its people each have a build of their own (folk.js)
     rack: spec.rack || null, // clothes stands: [{ set, at, yaw }] (rack.js)
     homes: spec.homes || null, // houses to mend and who comes to live in them (mods/homes.js)
     // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js); what can be put with the tree's nodes
@@ -372,7 +373,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
       out.spots.push(s);
       if (p.kind === 'person') {
         if (!p.name || !p.say?.length) throw new Error(`person ${s.id}: needs a name and something to say`);
-        if (!p.routine) out.labels.push({ at: [at[0], at[1] + 2.25, at[2]], text: p.name, ...(p.attire ? {resident:s.id} : {}) }); // one on its rounds carries its own (modview.js)
+        if (!p.routine) out.labels.push({ at: [at[0], at[1] + 2.25, at[2]], text: p.name, ...(p.attire ? {resident:s.id} : {}), ...(p.attire && spec.folk ? {attire:p.attire} : {}) }); // one on its rounds carries its own (modview.js)
         if (p.give) out.gives.push({ item: p.give.item, name: p.give.name || p.give.item, by: s.id });
       }
       if (p.kind === 'sign' && !p.text) throw new Error(`sign ${s.id}: needs a text`);

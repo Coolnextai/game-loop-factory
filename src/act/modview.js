@@ -33,6 +33,7 @@ import { createFigure } from './figure.js';
 import { fitLabel, residentLabel } from './view.js';
 import { winch } from './watch-fight.js';
 import { tailorFor } from './resident-art.js';
+import { FOLK, scaleOf, embody, bearing, nameAt } from './folk.js';
 import { hearthFire, fireGlow, signalLamp } from './hearth.js';
 import { harvest, watchTower, spoils } from './camp-art.js';
 import { createThing } from './made.js';
@@ -44,7 +45,7 @@ const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f4
   gold: '#e0b840', consumable: '#e05a6a', gear: '#8fb3d9', material: '#b09a7a', quest: '#c78ae0', chest: '#8a5a2b', lid: '#6e4520',
   wood: '#9a7a4e', note: '#efe6cf', stone: '#7d7a74', gateOpen: '#5b8fd6', gateShut: '#3a3d42' };
 
-export function addModMeshes(scene, mods, mat, { lib = null, ground = null, states = null, trails = null, debris = null, styled = () => false, kit = () => null } = {}) {
+export function addModMeshes(scene, mods, mat, { lib = null, ground = null, states = null, trails = null, debris = null, styled = () => false, kit = () => null, folk = false } = {}) {
   const list = mods.filter((m) => m.shapes);
   if (!list.length) return null;
   const meshes = new Map();
@@ -174,13 +175,15 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       const line = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), ropeMat); g.add(line);
       g.userData.line = line;
     } else if (s.type === 'person' && lib) {
-      const fig = createFigure(lib, { color: COLORS.person, weapon: null, states }); g.add(fig.root); // the game's own clips (SU.7)
+      const who = folk && FOLK[s.attire] ? s.attire : null; // a body of its own (folk.js)
+      const fig = createFigure(lib, { color: COLORS.person, weapon: null, states, ...(who && { scale: scaleOf(who), layer: bearing(who) }) }); g.add(fig.root); // the game's own clips (SU.7)
+      const own = who && embody(fig, who);
       g.userData.fig = fig;
-      const tailor=trails?.frontier ? tailorFor(s.attire) : null;
+      const tailor=trails?.frontier || who ? tailorFor(s.attire) : null;
       g.userData.resident=!!tailor;
-      g.userData.dress = costume(fig.rig, true, tailor);
+      g.userData.dress = costume(fig.rig, true, tailor, own?.fit);
       if (s.attire && !tailor) g.userData.hat = headwear(fig.rig, s.attire);
-      if (s.name) { const l = residentLabel(s.name); l.position.y = 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
+      if (s.name) { const l = residentLabel(s.name); l.position.y = who ? nameAt(who) : 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
     } else if (s.type === 'sign') {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(...s.size), mat(COLORS.sign)); slab.position.y = s.size[1] / 2; g.add(slab);
     } else if (s.type === 'altar') {

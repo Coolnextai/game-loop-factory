@@ -32,6 +32,7 @@ import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
 import { dressedBody, dressBody, armour } from './host-art.js';
 import { createSoldier, drill } from './soldier.js';
+import { FOLK, embody, nameAt } from './folk.js';
 import { soldierPose } from './siege.js';
 import { createMade, WAITING } from './made.js';
 import { addMechMeshes } from './mechview.js';
@@ -642,7 +643,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // the body list as this game has it (bodies.js bodiesOf, SU.7): each figure plays its body's clips
   const bodies = bodiesOf(level.bodies);
   const debris=stream && fragments(scene);
-  const updateMods = addModMeshes(scene, mods, mat, { lib, trails, debris, ground:level.groundAt, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
+  const updateMods = addModMeshes(scene, mods, mat, { lib, trails, debris, ground:level.groundAt, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit, folk: level.folk });
   let clock = 0;
   const worldText = new THREE.Group(); scene.add(worldText);
   const labels = new THREE.Group(), postNames=[]; worldText.add(labels);
@@ -654,10 +655,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     }
     if (stream && l.resident) s.userData.resident=l.resident;
     s.position.set(...l.at);
+    if (FOLK[l.attire]) s.position.y += nameAt(l.attire) - 2.25; // over that person's own head
     labels.add(s);
   }
 
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null, states: bodies.man.states }); scene.add(hero.root);
+  if (level.folk) embody(hero, 'hero'); // its whitebox, cut like the others'; what it wears is as it was
   // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
   const dress = combat && worn ? dressFigure(hero.rig) : null;
   let portrait = null, preview = null, weaponStage = null;

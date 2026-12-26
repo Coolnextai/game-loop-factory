@@ -282,7 +282,7 @@ test('the hero is one person in every theme and drawing, and only the paint chan
   for(const name of names)assert.ok(person[name],name);
   const bones=names.map(name=>Object.assign(new T.Bone(),{name}));
   const bodyMeshes=bones.map(b=>{const m=new T.Mesh();b.add(m);return m;});
-  const rig={bodyMeshes,rest:Object.fromEntries(names.map(n=>[n,new T.Vector3()])),mats:[new T.MeshLambertMaterial()]};
+  const rig={root:new T.Group(),bodyMeshes,rest:Object.fromEntries(names.map(n=>[n,new T.Vector3()])),mats:[new T.MeshLambertMaterial()]};
   const change=costume(rig), worn=()=>bones.map(b=>b.children.filter(c=>c.visible));
   const paints=new Set();
   for(const theme of ['expedition','coast','lunar']) {
