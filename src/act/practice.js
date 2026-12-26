@@ -134,7 +134,7 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   else button('← 基础区 · 地形、战斗、机关等',()=>open(home),null,menu);
   function directory(){if(!menu.open)menu.showModal();}
   let player;
-  let toggle, struck=false;
+  let toggle, struck=false, stood;
   const manual=(name,hint,collapsed=false)=>{
     root.classList.remove('showing');
     track.hidden=true;
@@ -183,8 +183,9 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   const impacts=new Set();
   function observe(){
     player?.observe();
-    // Where the words lie over the middle of the screen, the first blow puts them away. 提示 brings them back.
-    if(!struck && !player && ['swing','heavy'].includes(scene.ch.anim.fight?.pose)){
+    // Where the words lie over the middle of the screen, the first blow or a few steps put them away. 提示 brings them back.
+    stood??=[...scene.ch.feet];
+    if(!struck && !player && (['swing','heavy'].includes(scene.ch.anim.fight?.pose) || Math.hypot(scene.ch.feet[0]-stood[0],scene.ch.feet[2]-stood[2])>1)){
       struck=true;
       if(!words.hidden && root.getBoundingClientRect().top>innerHeight*.2)toggle.click();
     }

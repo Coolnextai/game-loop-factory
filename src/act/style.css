@@ -1869,6 +1869,13 @@ body:has(.practice.showing) :is(.hud.z.toasts,.minimap,.hud.z.status,.hud.z.noti
   body:has(.practice.entrance) .console-btn {top:63px; left:39%}
   body:has(.practice:not(.entrance)) :is(.minimap,[data-chip="wild"],[data-chip="waves-route"]){visibility:hidden}
 }
+/* A phone on its side: under the hero, clear of the buttons on the right. */
+@media(max-height:480px) and (min-width:600px){
+  .practice:not(.entrance):not(.showing) {left:auto;right:250px;transform:none;top:auto;bottom:max(6px,env(safe-area-inset-bottom));width:min(345px,42vw)}
+  .practice:not(.entrance):not(.showing) .instruction {padding:6px 9px}
+  .practice:not(.entrance):not(.showing) p {margin-top:4px;font-size:12px;line-height:1.45}
+  .practice:not(.entrance):not(.showing) nav button {padding:4px 8px;font-size:12px}
+}
 @media(max-width:840px) and (orientation:portrait) {
   .practice:not(.entrance,.showing) {top:calc(var(--status-bottom,145px) + 10px);bottom:auto;left:10px;transform:none;width:calc(100vw - 121px)}
   .practice:not(.showing) .instruction header {align-items:flex-start;flex-direction:column}
