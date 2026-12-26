@@ -50,12 +50,14 @@ export function createNumberLayer({ project, host = document.body, cfg = NUMBERS
       if (live.length >= cfg.most) free.push(live.shift());
       const e = free.pop() || { el: box.appendChild(document.createElement('b')) };
       const heal = p.n > 0;
-      if (p.word) { e.el.textContent = p.word; e.el.className = 'word'; Object.assign(e, { t: 0, at: [...p.at], x: 0, big: false, heal: false }); e.el.style.opacity = 0; live.push(e); return; }
+      if (p.word) { e.el.textContent = p.word; e.el.className = 'word'; Object.assign(e, { id: null, t: 0, at: [...p.at], x: 0, big: false, heal: false }); e.el.style.opacity = 0; live.push(e); return; }
       e.el.textContent = (heal ? '+' : '') + sayNumber(Math.abs(p.n));
       e.el.className = p.side + (heal ? ' heal' : '') + (p.big ? ' big' : '');
       // Neighbouring numbers of the same thing step aside for one another.
       lane = (lane + 1) % 5;
-      Object.assign(e, { t: 0, at: [...p.at], x: (lane - 2) * 11, big: p.big, heal });
+      // One blow in several cuts: each number beside the last on the same head, left and right in turn, never over it.
+      const near = p.id == null ? 0 : live.filter((o) => o.id === p.id && o.t < .6).length;
+      Object.assign(e, { id: p.id, t: 0, at: [...p.at], x: near ? (near % 2 ? 1 : -1) * (40 + 12 * near) : (lane - 2) * 11, big: p.big, heal });
       e.el.style.opacity = 0; live.push(e);
     },
     step(dt) {

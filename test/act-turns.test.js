@@ -213,6 +213,33 @@ test('重招打几段就真的疼几下：回旋斩两圈（火满三圈）、�
   const far = heavy([foe('post', 1.7), foe('post', 6.2, 0, 'far')], 'aaaag', 1).filter((e) => e.type === 'crack'); assert.equal(far.length, 1);
 });
 
+test('没有空刀：血薄的留到最后一刀才倒，每刀都掉血、一点不多；上挑的第二刀扫一圈；挑飞的人留在够得着的地方；招被打断也不会赖着不倒', () => {
+  const heavyHits = (ev, to) => ev.filter((e) => e.type === 'hit' && e.heavy && (!to || e.to === to));
+  for (const [id, keys, n, hot] of [['h2', 'aag', 2, 1], ['h2', 'aag', 3, 3], ['h3', 'aaag', 2, 1], ['h4', 'aaaag', 2, 1], ['h4', 'aaaag', 3, 3]]) for (const left of [.5, 2, 4]) {
+    const sc = fight([foe('soldier')]), f = sc.cb.foes[0], H = sc.cb.hero, h = hand([...keys], false); f.cool = 99; f.hp = f.hpMax = 400; let set = false;
+    const { ev } = play(sc, (s) => { if (H.act?.heavy) { if (!set) { set = true; f.hp = left; } } else H.embers = hot; return h(s); }, 3);
+    const got = heavyHits(ev); assert.equal(got.length, n, `${id} 火${hot} 剩${left}血：${got.length} 刀`);
+    assert.ok(got.every((e) => e.dmg > 0) && got.slice(0, -1).reduce((k, e) => k + e.dmg, 0) < left, '最后一刀还有血可掉');
+    const down = ev.filter((e) => e.type === 'down'); assert.equal(down.length, 1); assert.equal(down[0].t, got.at(-1).t, '最后一刀倒');
+  }
+  // broken off after the first cut: whoever was as good as dead falls then
+  {
+    const sc = fight([foe('soldier')]), f = sc.cb.foes[0], H = sc.cb.hero, h = hand([...'aag'], false); f.cool = 99; f.hp = f.hpMax = 400; let was = false;
+    const { ev } = play(sc, (s) => { if (H.act?.heavy) { if (!was) { was = true; f.hp = 2; } else if (f.doom) H.act = null; } return h(s); }, 2);
+    assert.equal(ev.filter((e) => e.type === 'down').length, 1); assert.ok(!f.doom);
+  }
+  // the lift's second cut goes all the way round: those beside and behind are cut by it
+  const ring = [[0, 1.6], [1.6, .2], [-1.6, .2], [0, -1.6]].map(([x, z], i) => foe('post', z, x, 's' + i));
+  const { ev } = play(fight(ring), hand([...'aaag'], false), 3);
+  assert.ok(ring.every((f) => heavyHits(ev, f.id).at(-1)?.dmg === heavyHits(ev, 's0')[1].dmg), '一圈人都挨到第二刀'); assert.equal(heavyHits(ev, 's3').length, 1, '背后的只挨这一刀');
+  // and the blow after it still reaches whoever is up in the air (it hurts twice as much then)
+  KINDS.stout = { ...KINDS.soldier, hp: 4000 };
+  for (const z of [1.3, 1.7, 2.1]) {
+    const sc = fight([foe('stout', z)]); sc.cb.foes[0].cool = 99; const r = play(sc, hand([...'aaaga'], false), 4);
+    const last = r.ev.filter((e) => e.type === 'hit' && e.to === 'd').at(-1); assert.ok(!last.heavy, `站${z}米：挑飞后接的一刀砍中了`); assert.equal(last.dmg, WEAPON.moves.a1.dmg * COMBAT.riposte);
+  }
+});
+
 test('变招把人推开后，接着的一刀跟得上', () => {
   // sent off out of reach by a finisher, the first blow after it steps up to them (one out of nowhere does not)
   for (const finished of [true, false]) {

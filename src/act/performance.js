@@ -190,7 +190,9 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
       if (!reduced && roaming && !arrival && recoil > 0)
         camera.rotateX(-0.009 * Math.sin(recoil * Math.PI / 0.12));
       const action = context.cb.hero.act;
-      const path = sample(rig, action, ch.anim.fight?.phase, dt);
+      // the pause when a blow bites holds its trail too: gone by the time the body moved again, the cut that bit looked like one through air
+      const held = action?.kind === 'swing' && context.cb.hero.freeze > 0;
+      const path = sample(rig, action, ch.anim.fight?.phase, held ? 0 : dt);
       for (const q of queue) {
         if (q.key === 'swing') {
           if (q.action !== action || !path) continue;
@@ -210,7 +212,7 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
       const lit = rig.inHand?.visible && root.visible && rig.edge && context.cb.hero.embers;
       if (lit) { effects ??= makeEffects(); rig.inHand.updateWorldMatrix(true, false); }
       effects?.frame(camera, dt, trace, frame, context.cb.arrows, fromAbove,
-        lit ? { edge: rig.edge.map(p => hilt.fromArray(p).applyMatrix4(rig.inHand.matrixWorld).toArray()), embers: lit } : null);
+        lit ? { edge: rig.edge.map(p => hilt.fromArray(p).applyMatrix4(rig.inHand.matrixWorld).toArray()), embers: lit } : null, held);
       queue.length = 0;
       frame++;
     },

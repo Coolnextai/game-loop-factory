@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTally, sayNumber } from '../src/act/numbers.js';
+import { createTally, createNumberLayer, sayNumber } from '../src/act/numbers.js';
 
 const at = [0, 1, 0];
 const one = (hp, more = {}) => [{ id: 'a', hp, hpMax: 20, at, side: 'foe', ...more }];
@@ -34,4 +34,20 @@ test('numbers: getting up again and changing armour are not wounds or cures', ()
   assert.deepEqual(t.look(one(28, { hpMax: 28 }), .016), [], 'a coat put on');
   assert.equal(t.gone('a').n, -28, 'gone with its last blow');
   assert.equal(t.gone('a'), null);
+});
+
+test('numbers: one blow in several cuts says each beside the last, never over it', () => {
+  const real = globalThis.document, made = [];
+  globalThis.document = { createElement: () => { const el = { style: {}, setAttribute() {}, append() {}, appendChild(c) { made.push(c); return c; } }; return el; } };
+  try {
+    for (let first = 0; first < 5; first++) {
+      made.length = 0;
+      const layer = createNumberLayer({ project: () => [100, 100], host: { append() {} } });
+      const pop = (id) => layer.pop({ id, n: -4, at, side: 'foe' });
+      for (let i = 0; i < first; i++) pop('other' + i);
+      for (let i = 0; i < 3; i++) { pop('a'); layer.step(.2); }
+      const x = made.slice(first).map((el) => +el.style.transform.match(/translate\((-?[\d.]+)px/)[1]);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) assert.ok(Math.abs(x[i] - x[j]) > 20, `${x.map(Math.round)}`);
+    }
+  } finally { globalThis.document = real; }
 });

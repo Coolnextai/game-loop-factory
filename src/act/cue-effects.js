@@ -288,7 +288,7 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
       }
       active.push({ ...e, fx, sound, age: 0, life: life[fx] || 0.54 });
     },
-    frame(camera, dt, trace, frame, arrows, overhead=false, lit=null) {
+    frame(camera, dt, trace, frame, arrows, overhead=false, lit=null, held=false) {
       if (!active.length && !lit && (!arrows?.length || reduced)) { mesh.visible = false; return; }
       const id = style(), technique=drawing();
       motif = artSet(technique)?.strike;
@@ -324,7 +324,7 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
             ...(q.fx === 'arc' ? { bladeSamples: q.samples.length } : {}) });
           q.seq = null;
         }
-        q.age += dt;
+        if (!held || q.fx !== 'arc') q.age += dt;
         if (q.age >= q.life) active.splice(i, 1);
       }
       mesh.visible = n > 0;
