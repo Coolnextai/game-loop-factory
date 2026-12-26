@@ -10,7 +10,8 @@ import { PET_COMPONENTS, TRAIL } from '../pet-config.js';
 import { dirWord } from '../spawns.js';
 import { CATCH } from './catch.js';
 import { BEHAVE } from '../behave.js';
-import { createWays } from '../ways.js';
+import { createWays, WAYS } from '../ways.js';
+import { TURN, turning } from '../chains.js';
 import { lot } from '../trades.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -589,8 +590,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     {
       const { strong, raw } = skillPower(f, skill, dmg, owner);
       const old = f.hp;
-      const res = raw > 0 ? combat.strike(f.id, { dmg: raw * (o.share ?? 1), poise: o.poise ?? 1, ...(o.knock ? { knock: o.knock } : {}) }, o.from || a.ch.feet, a.id) : 'armor';
+      const res = raw > 0 ? combat.strike(f.id, { dmg: raw * (o.share ?? 1), poise: o.poise ?? skill.poise ?? 1, ...(o.knock ? { knock: o.knock } : {}) }, o.from || a.ch.feet, a.id) : 'armor';
       const actual = Math.max(0, old - f.hp);
+      if (actual && telling?.a === a && combat.time < telling.till && !telling.on.has(f)) { telling.on.add(f); dashes.push({ way: 'clap', a, n: ++dashed, t: 0, ended: 0, yaw: a.ch.yaw, color: skill.color || '#7ceaff', at: center(f) }); }
       if (skill.slow && activeActor(f) && res !== 'block') {
         f.slowT = Math.max(f.slowT || 0, skill.slow.secs);
         f.slowBy = Math.min(f.slowBy ?? 1, skill.slow.by);
@@ -608,6 +610,50 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (f.hp <= 0) owner.kills++; else owner.helping.add(f);
       return res;
     }
+  }
+  // 合击 (chains.js TURN.join): the hero's turn at its hottest brings in the one at the hero's side. It dashes to the far
+  // side of whoever is struck, so the two have him between them, and does the move it has from there.
+  const JOIN = TURN.join; let joint = null, joinT = 0, dashes = [], dashed = 0, telling = null;
+  const partner = () => team().filter((u) => dutyOf(u) === 'carry' && !u.at && !u.waiting && !u.record.stored && rested(u.f) && near(u.f, combat.hero, JOIN.near))
+    .sort((a, b) => dist(a.f.ch.feet, hero.feet) - dist(b.f.ch.feet, hero.feet))[0];
+  /** null: no such thing here, or nobody to come; else how near it is to being ready, 0..1. */
+  const joinReady = () => (level.joins && turning(level, combat.hero.wpn) && partner() ? 1 - joinT / JOIN.cool : null);
+  /** Where it lands: past the foe as the hero sees him, or as near to that as there is room for. */
+  function beyond(a, f) {
+    const c = f.ch.feet, yaw = Math.atan2(c[0] - hero.feet[0], c[2] - hero.feet[2]), phys = combat.phys;
+    for (const by of [0, .8, -.8, 1.6, -1.6]) {
+      const x = c[0] + Math.sin(yaw + by) * JOIN.stand, z = c[2] + Math.cos(yaw + by) * JOIN.stand, y = phys ? phys.ray([x, c[1] + 1.1, z], [0, -1, 0], 2.2, f.ch.collider, phys.notBody)?.point[1] : c[1];
+      if (y == null || Math.abs(y - c[1]) > 1) continue;
+      if (phys?.ray([c[0], c[1] + .7, c[2]], [Math.sin(yaw + by), 0, Math.cos(yaw + by)], JOIN.stand + a.ch.T.radius, f.ch.collider, phys.notBody)) continue;
+      return [x, y, z];
+    }
+    return null;
+  }
+  function together(targets) {
+    const e = combat.events.find((e) => e.type === 'turn' && e.by === combat.hero.id && e.embers === TURN.most);
+    if (!e || !level.joins || joinT > 0 || joint) return;
+    const u = partner(), own = combat.hero.act?.target; if (!u) return;
+    const f = targets.includes(own) ? own : targets.filter((t) => !t.pet && near(t, combat.hero, 5)).sort((a, b) => dist(a.ch.feet, hero.feet) - dist(b.ch.feet, hero.feet))[0];
+    if (!f) return;
+    const a = u.f, to = beyond(a, f) || f.ch.feet, d = dist(a.ch.feet, to), v = Math.max(JOIN.v, d / JOIN.secs), yaw = Math.atan2(to[0] - a.ch.feet[0], to[2] - a.ch.feet[2]);
+    a.freeze = 0; a.ch.yaw = yaw; combat.order([a.id], null);
+    joint = { u, f, blow: combat.hero.act, act: combat.rush(a, { yaw, v, secs: d / v, through: true }) };
+    dashes.push(joint.dash = { a, n: ++dashed, t: 0, ended: null, yaw, color: stats(u).skill.color || '#7ceaff' });
+  }
+  function stepJoint(targets) {
+    const { u, f, act, dash, blow } = joint, a = u.f;
+    if (a.act === act) return;
+    // It is the second blow of the two: the hero's lands first, and it goes for one still standing after that.
+    if (combat.hero.act === blow && blow.t < blow.spec.windup + .05) { a.ch.yaw = Math.atan2(f.ch.feet[0] - a.ch.feet[0], f.ch.feet[2] - a.ch.feet[2]); joint.act = combat.rush(a, { yaw: a.ch.yaw, v: 0, secs: .03 }); return; }
+    joint = null; dash.ended = dash.t; dash.at = [...a.ch.feet];
+    const { skill, dmg, every } = stats(u), way = WAYS[skill.way];
+    const possible = targets.filter((t) => !t.pet || t === f), t = possible.includes(f) && ready(a, f, skill) ? f : aim(a, possible, skill);
+    if (!t) return; // nobody left there: it is kept for the next
+    telling = { a, till: combat.time + 1.6, on: new Set() }; // whom it hits now, it shows on
+    joinT = JOIN.cool; u.cool = Math.max(1, every);
+    if (cfg.assist && (!u.target || u.auto)) { u.target = t; u.auto = { until: combat.time + cfg.assist.secs, commit: combat.time + 1.7 }; } // and stays on him, unless it was told of another
+    cast(a, t, possible, way ? { ...skill, wayOf: { ...skill.wayOf, poise: (skill.wayOf?.poise ?? way.poise) * JOIN.poise } } : { ...skill, poise: 3 * JOIN.poise }, dmg * JOIN.by, u);
+    events.push({ type: 'join', by: a.id, to: t.id, at: [...t.ch.feet], h: t.ch.T.height });
   }
   // Only a released shot or a real hit can dispatch the travelling party.
   // Melee commands, holding ground and occupying a post take precedence.
@@ -863,7 +909,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const u = nearby();
       if(u?.f.awaitRescue)rescue(u);else if (u) page = { id: u.id };
     }
-    ways.step(dt);
+    ways.step(dt); joinT = Math.max(0, joinT - dt);
+    for (const d of dashes) d.t += dt; if (dashes.length) dashes = dashes.filter((d) => d.ended == null || d.t < d.ended + (d.way ? .42 : .3));
     for (const [id, fx] of flashes) { fx.t -= dt; if (fx.t <= 0) flashes.delete(id); }
     for (const f of wild) {
       if (units.get(f.id)?.record) { if (!f.gone) hide(f); continue; }
@@ -894,6 +941,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         if (t) { f.moveCool = s.every; cast(f, t, allies.filter(activeActor), s, s.dmg * (f.dmgMul ?? 1)); }
       }
       assist(home ? group.filter(u=>dutyOf(u)==='carry') : group,targets);
+      together(targets);
       if(Array.isArray(cfg.formation)){
         let index=0;
         for(const u of group){
@@ -907,6 +955,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         // Only the dispatched unit keeps the quarry beyond discovery range.
         const current = targets.filter(attackable);
         if (u.auto && u.target?.obscured && canPursue(u.target)) current.push(u.target);
+        if (joint?.u === u) { if (rested(u.f)) { stepJoint(current); remember(u); continue; } joint.dash.ended = joint.dash.t; joint = null; }
         stepUnit(u, dt, current);
         remember(u);
       }
@@ -915,7 +964,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       nightRoster = roster();
       crew.results = nightRoster.map(({ id, hits, assists }) => ({ id, hits, assists }));
     }
-    if (over()) { done = true; page = null; flashes.clear(); ways.clear(); }
+    if (over()) { done = true; page = null; flashes.clear(); ways.clear(); joint = null; dashes = []; }
   }
   const status = (u) => home && !u.f.awaitRescue && dutyOf(u) !== 'carry' ? (u.rest ? '养伤 ' + Math.ceil(u.rest) + ' 秒' : u.prize ? '捡战利品' : u.mendsSelf && u.doing === 'heal' ? '在营火边养伤' : u.at && u.fixing ? '修' + u.fixing.name : u.at ? '驻守 · ' + u.at.name
     : { patrol: u.target ? '迎击' + u.target.name : u.fixing ? '修' + u.fixing.name : '巡逻', work: '干活 · ' + (jobOf(u)?.name || ''), rest: '在窝里' }[dutyOf(u)]) : u.f.awaitRescue?'倒地 · '+dirWord(hero.feet,u.f.ch.feet)+' '+Math.ceil(dist(hero.feet,u.f.ch.feet))+' 米':
@@ -1270,10 +1319,15 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
           : !line && !crew.roster.some((r) => r.training || r.learned.length || r.xp >= cfg.xpStep) ? '打开伙伴培养一次' : '';
       return [crewChip, ...(hint ? [{ id: 'wild', text: hint }] : [])];
     },
+    /** How near the companion is to coming in with a turn (0..1), null where there is no such thing or nobody to come. */
+    joint: joinReady,
     summary() { return (nightRoster || roster()).map((r) => `${r.name} ${r.lv} 级 · ${r.hits} 次命中 · ${r.assists} 次助攻`); },
-    reset() { page = null; for(const u of team())u.returnPost=null; flashes.clear(); ways.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target || u.waiting) recall(u.id); },
+    reset() { page = null; for(const u of team())u.returnPost=null; flashes.clear(); ways.clear(); joint = telling = null; dashes = []; joinT = 0; stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target || u.waiting) recall(u.id); },
     shapes() {
-      return [...flashes.values(), ...ways.shapes(), ...team().filter((u) => activeActor(u.f)).map((u) => ({
+      const set = combat.hero.embers === TURN.most && joinReady() === 1 && partner();
+      const drawn = dashes.map((d) => ({ type: 'way', way: d.way || 'join', id: 'join:' + d.n, n: d.n, t: d.t, ended: d.ended, color: d.color, r: 1.5, yaw: d.yaw, feet: d.a.ch.feet, chest: center(d.a), at: d.at || d.a.ch.feet }));
+      if (set) drawn.push({ type: 'way', way: 'set', id: 'set', n: 0, t: combat.time, ended: null, color: stats(set).skill.color || '#7ceaff', at: [set.f.ch.feet[0], set.f.ch.feet[1] + set.f.ch.T.height + .35, set.f.ch.feet[2]] });
+      return [...flashes.values(), ...ways.shapes(), ...drawn, ...team().filter((u) => activeActor(u.f)).map((u) => ({
         type: 'bond', id: `bond:${u.id}`, at: u.f.ch.feet, stationed: !!u.at, color: stats(u).skill.color || '#65ffdc',
       }))];
     },

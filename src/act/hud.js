@@ -77,7 +77,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const meter = el('div', 'noise', status.querySelector('.vitals')); meter.hidden = true; // beside the stamina bar
   meter.innerHTML = `<span>声</span>${ui.noise.steps.map(() => '<i></i>').join('')}`;
   // the embers on the blade (chains.js TURN), under the bars while such a blade is in the hand
-  const embers = el('div', 'embers', status.querySelector('.vitals')); embers.hidden = true; embers.innerHTML = '<span>火候</span><i></i><i></i><i></i>';
+  const embers = el('div', 'embers', status.querySelector('.vitals')); embers.hidden = true; embers.innerHTML = '<span>火候</span><i></i><i></i><i></i><svg class="paw" viewBox="0 0 16 16" aria-label="伙伴合击" hidden><ellipse cx="3" cy="7" rx="1.6" ry="2.1"/><ellipse cx="6.2" cy="3.8" rx="1.6" ry="2.2"/><ellipse cx="9.8" cy="3.8" rx="1.6" ry="2.2"/><ellipse cx="13" cy="7" rx="1.6" ry="2.1"/><path d="M8 7.6c2.4 0 4.4 2.6 4.4 4.6 0 1.6-1.4 2.2-2.6 1.9-1.2-.3-2.4-.3-3.6 0-1.2.3-2.6-.3-2.6-1.9 0-2 2-4.6 4.4-4.6z"/></svg>';
+  const paw = embers.querySelector('.paw'); let pawAt = null; // the companion comes in with the next hot turn (chains.js TURN.join)
   const meterBars = [...meter.querySelectorAll('i')]; let meterStep = -1;
   // the marks over the guards' heads: one each, kept for the guard's id
   const marks = new Map();
@@ -197,6 +198,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         [touch?'武器':'1–5 / 滚轮',touch?'攻击键旁边的武器图标。点选类别，重复点同一格换同类武器，点中央确认。':'数字键直接换，滚轮换下一把，Alt + 滚轮拉近拉远。按住 Tab 也能选，还能用药。'],
         ...(level.turns ? [['左攻右变',(touch?'攻击键':'左键')+'连砍，砍到一半按'+(touch?'格挡':'右键')+'马上变招，第几下按出的招不同。砍中一下刀上多一格火，变招全烧掉，火越多越疼。敌人砍来时变招能顶开他的刀。只有刀能这样打。'],
           ['打一群','脚下的黄条指着要砍你的人，变红就是刀快到了。变红时按'+(touch?'格挡':'右键')+'顶开，或者翻滚躲过，火都会一下满三格，躲过后马上按'+(touch?'格挡':'右键')+'就是满火变招。火越旺扫得越宽。'],
+          ...(level.joins ? [['伙伴合击','火候旁边的爪印亮着，带着三格火变招，随身伙伴就会扑到敌人背后一起打，用的是它自己的招，伤害是平时的三倍。用过一次要等六秒。']] : []),
           ['架势与硬扛','敌人血条下的细条是架势，变招才能打破，破了马上点攻击处决。普通兵连着被轻招打断三下会发紫光硬扛还手，这时变招、顶刀或翻滚。']] : []),
         ['近战连招',(level.turns?'其他武器：':'')+(touch?'攻击键':'左键')+'点一下出一招，最多连四下。最后一下按住，听到一声再松手是收招，点到第几下收成不同的一招。'],
         ['连招不断',(touch?'摇杆':'方向键')+'推哪边就砍哪边，每一下都能换。中间翻滚、跳、格挡或走两步，回来接着数，停一秒才重来。'],
@@ -457,6 +459,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         if (stText.textContent !== energy) stText.textContent = energy;
         status.classList.toggle('low', fight.stamina < 20);
         embers.hidden = fight.embers == null; if (!embers.hidden && embers.dataset.n !== String(fight.embers)) embers.dataset.n = fight.embers;
+        const near = fight.joint == null ? null : Math.floor(fight.joint * 20) / 20;
+        if (near !== pawAt) { pawAt = near; paw.toggleAttribute('hidden', near == null); paw.classList.toggle('ready', near === 1); paw.style.opacity = near === 1 ? '' : .25 + .35 * (near || 0); }
         // Changing armour preserves the fraction of health. Only lost health flashes red.
         const lost = lastHpMax ? lastHp * fight.hpMax / lastHpMax - fight.hp : 0;
         if (lost > 1e-6) { edgeK = Math.max(edgeK, ui.edge.hurt * Math.min(1, lost / 4 + 0.4)); edgeTone = 'hurt'; }

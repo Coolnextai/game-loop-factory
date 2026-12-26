@@ -43,6 +43,8 @@ export const howOf = (id, turns = false) => { const c = CHAINS[id]; return turns
 //   扫开  the hotter the blade the wider and farther a turn sweeps (wide, sweep): a full one is for the thick of them.
 //   出手  one coming from behind waits while another is striking (behind), and every blow that is coming shows (cb.incoming).
 //         An execution cannot be broken into, and a roll gets out from under a rain of light blows (shake).
+//   合击  (level.joins) a turn with the blade at its hottest brings the companion at the hero's side in: it dashes past to the
+//         far side of whoever is struck and does its own move from there, harder (join; mods/pets.js). Nothing to press for it.
 export const TURN = {
   most: 3, by: [1, 1.6, 2.2, 3], poise: 1.5, wide: 0.1, sweep: 25, // embers; damage times this with so many; an ember: footing broken more, reach (of itself) and arc (deg) more
   clash: 0.26, // s from the start of a turn
@@ -53,6 +55,7 @@ export const TURN = {
   slip: { lasts: 0.9, stop: 0.35, near: 5 }, // s the turn is ready after a blow rolled through; s whoever struck stands; m it is still turned to
   shake: 0.12, // s into being struck before a roll gets the hero out
   behind: 100, // deg off the view: from there on it is behind
+  join: { cool: 6, near: 12, by: 3, poise: 1.5, stand: 2.2, v: 17, secs: .5 }, // s till the next; m off the hero it still comes; its move's damage and footing times this; m past the foe it lands, how fast, no longer than
 };
 /** Whether the hero fights so now: the game has it, and what is in the hand. */
 export const turning = (level, w) => !!(level.turns && w?.turns);

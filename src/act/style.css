@@ -290,6 +290,10 @@ body:has(dialog[open]) .numbers, body:has(.panel:not([hidden])) .numbers, body:h
 .z.status .embers i { width: 9px; height: 9px; transform: rotate(45deg) scale(0.8); background: rgba(20, 24, 30, 0.55); border: 1px solid rgba(255, 255, 255, 0.4); transition: background 0.1s, transform 0.12s; }
 .z.status .embers[data-n="1"] i:nth-of-type(-n+1), .z.status .embers[data-n="2"] i:nth-of-type(-n+2), .z.status .embers[data-n="3"] i { background: #ff9a2e; border-color: #ffe2a8; transform: rotate(45deg) scale(1); }
 .z.status .embers[data-n="3"] i { background: #ff4d1c; box-shadow: 0 0 6px #ff7a26; }
+.z.status .embers .paw { width: 14px; height: 14px; margin-left: 4px; fill: #cfd8dc; transition: opacity 0.1s; }
+.z.status .embers .paw[hidden] { display: none; }
+.z.status .embers .paw.ready { fill: #7ff0c8; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); }
+.z.status .embers[data-n="3"] .paw.ready { fill: #fff3c4; filter: drop-shadow(0 0 4px #ff7a26); transform: scale(1.25); }
 .z.status .noise span { margin-right: 2px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 .z.status .noise i { width: 4px; background: rgba(255, 255, 255, 0.22); border-radius: 1px; transition: background 0.12s; }
 .z.status .noise i:nth-of-type(1) { height: 4px; } .z.status .noise i:nth-of-type(2) { height: 6px; }

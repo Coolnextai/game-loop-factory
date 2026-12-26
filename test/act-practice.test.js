@@ -17,8 +17,8 @@ function practice(t){
   return {sc,line:m('line'),waves:m('waves'),field:m('field'),friend:()=>m('pets').readout().roster[0]};
 }
 
-test('训练场十四个分项有落点，演示在白模里收服、驻守、搬运、布弩、放元素，第一波后等人接手',t=>{
-  assert.equal(spec.practice.lessons.length,14);
+test('训练场十五个分项有落点，演示在白模里收服、驻守、搬运、布弩、放元素，第一波后等人接手',t=>{
+  assert.equal(spec.practice.lessons.length,15);
   for(const lesson of spec.practice.lessons)assert.ok(spec.views[lesson.view]);
   const {sc,line,waves,field,friend}=practice(t);
   const shown=[],hits=new Set(),walks=new Map(),effects=new Set(),chains=new Set();
@@ -100,7 +100,7 @@ test('伙伴选新哨前留在原处，取消、选到弩位和方石上不丢�
 });
 
 test('各分项一进场就能做提示里的操作，不用先回营拿装备',()=>{
-  const actions={start:'捉住',block:'搬方石',water:'搬水箱',oil:'搬油箱',box:'打开训练补给箱'};
+  const actions={start:'捉住',block:'搬方石',water:'搬水箱',oil:'搬油箱',box:'打开训练补给箱',join:'捉住'};
   for(const {view} of spec.practice.lessons){
     const s=makeScene(R,spec,{combat:true,view});
     try{

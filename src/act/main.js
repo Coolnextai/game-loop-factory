@@ -827,6 +827,7 @@ function jumpNumbers(dt, events, more) {
   for (const e of events) if (e.type === 'chain' || e.type === 'turn') numberLayer.pop({ word: e.name, at: [ch.feet[0], ch.feet[1] + ch.T.height + .55, ch.feet[2]] });
   for (const e of events) if (e.type === 'parry' && e.clash) numberLayer.pop({ word: '顶开！', at: [e.at[0], e.at[1] + 1.5, e.at[2]] });
   for (const e of events) if (e.type === 'slip') numberLayer.pop({ word: '闪过！', at: [e.at[0], e.at[1] + ch.T.height + .55, e.at[2]] });
+  for (const e of more) if (e.type === 'join') numberLayer.pop({ word: '合击！', at: [e.at[0], e.at[1] + e.h + .9, e.at[2]] });
   for (const e of more) if (e.type === 'broken') { const p = tally.gone(e.id); if (p) numberLayer.pop(p); }
   numberLayer.step(dt);
 }
@@ -1399,6 +1400,7 @@ function frame(now) {
     if (!finished || !warning) hud.notify(t, kindOf(hud.ui,e.type), warning ? 'invasion' : undefined); }
   // A companion's move is heard where it starts, not more than a few at a time.
   for (const e of mechEvents) if (e.type === 'way' && performance.now() - wayHeard > 160 && Math.hypot(e.at[0] - ch.feet[0], e.at[2] - ch.feet[2]) < 16) { wayHeard = performance.now(); audio.sfx(BODILY.has(e.way) || e.way === 'boomerang' ? 'swing' : 'cast'); }
+  for (const e of mechEvents) if (e.type === 'join') audio.sfx('blaze', { n: 3 });
   // A respawn or ride crosses empty space in one step. Both cameras
   // must follow the new position without sweeping through the world.
   const revived = events.some(e => e.type === 'respawn' && e.to === 'hero');
@@ -1631,7 +1633,7 @@ function frame(now) {
     const held = arms.find((a) => a.worn);
     input.showWeaponIcon(held ? itemIcon(world.items.get(held.item)) : '', held?.name || '武器');
   }
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps: pulse.fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow, draw: fr.draw, on: !!fr.aimOn, wall: fr.aimWall, tone: field?.load?.color, struck: struckAt } : firstPerson && !cb.hero.act ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps: pulse.fps, flags, dt, fight: { ...fr, joint: pets?.joint?.() ?? null, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow, draw: fr.draw, on: !!fr.aimOn, wall: fr.aimWall, tone: field?.load?.color, struck: struckAt } : firstPerson && !cb.hero.act ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.

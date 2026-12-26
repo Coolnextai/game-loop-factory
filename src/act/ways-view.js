@@ -82,6 +82,24 @@ export function createWaysView(scene) {
         for (let j = -1; j < 2; j++) { const h = (j ? .8 : 1.35) * up; put('spike', [d.at[0] + dz * j * .42, d.at[1] - .06, d.at[2] - dx * j * .42], [j ? .42 : .55, h, j ? .42 : .55], s.color, j ? 0 : .4, yaw(s.yaw + j * .7 + i, .28)); }
       }
     },
+    // 合击 (mods/pets.js join): the dash past the foe, and where it comes down
+    join(s, k) {
+      const [dx, dz] = fwd(s.yaw);
+      if (s.ended == null) { for (let i = -2; i < 3; i++) { const o = i * .2, l = 1.7 + .5 * Math.sin(i * 2.7 + s.n); beam([s.chest[0] - dx * .3 + dz * o, s.chest[1] + .16 * (i % 2), s.chest[2] - dz * .3 - dx * o], [s.chest[0] - dx * l + dz * o, s.chest[1] + .16 * (i % 2), s.chest[2] - dz * l - dx * o], i ? .07 : .12, s.color, i ? .15 : .7); } return; }
+      const e = 1 - (1 - k) ** 2; put('ring', [s.at[0], s.at[1] + .1, s.at[2]], [s.r * (.3 + .7 * e), 2.4 * (1 - k), s.r * (.3 + .7 * e)], s.color, .5);
+    },
+    // its blow in the joint strike, on each it hits: a burst in its own colour round a white heart
+    clap(s, k) {
+      const e = 1 - (1 - k) ** 3, small = 1 - k * k;
+      if (k < .45) put('shard', s.at, 1.5 * (1 - k / .45), '#ffffff', 0, yaw(s.n + k * 6));
+      put('ring', s.at, [.3 + 1.7 * e, 3.2 * small, .3 + 1.7 * e], s.color, .35);
+      for (let i = 0; i < 12; i++) {
+        const t = i * Math.PI / 6 + s.n * 1.7, up = ((i * 5) % 7) / 3 - .8, d = (.35 + 1.75 * e) * (i % 2 ? 1 : .72), x = Math.sin(t) * d, z = Math.cos(t) * d;
+        beam([s.at[0] + x * .55, s.at[1] + up * d * .3, s.at[2] + z * .55], [s.at[0] + x, s.at[1] + up * d * .55, s.at[2] + z], .17 * small, i % 3 ? s.color : '#ffe9b0', i % 3 ? .2 : .5);
+      }
+    },
+    // it is ready to come in: three sparks go round over its head
+    set(s) { for (let i = 0; i < 3; i++) { const t = s.t * 5 + i * Math.PI * 2 / 3; put('shard', [s.at[0] + Math.sin(t) * .26, s.at[1] + .04 * Math.sin(s.t * 9 + i), s.at[2] + Math.cos(t) * .26], .15, i % 2 ? '#ff7a26' : s.color, .25, yaw(t)); } },
   };
   let drawn = false;
   return {
@@ -91,4 +109,4 @@ export function createWaysView(scene) {
     end() { if (drawn) for (const s of Object.values(sets)) if (s.count) { s.instanceMatrix.needsUpdate = true; s.instanceColor.needsUpdate = true; } },
   };
 }
-const LAST = { pounce: .22, slam: .45, chain: .3, charge: .1 };
+const LAST = { join: .3, clap: .42, pounce: .22, slam: .45, chain: .3, charge: .1 };

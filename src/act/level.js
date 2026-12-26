@@ -143,6 +143,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     react: spec.react || null, // the game's own reactions over the table's (react.js, SB.1): [{ on, has, does, far? }]
     grow: spec.grow || null, // getting stronger in a run: the hero's levels, boons, combos and streaks (mods/grow.js, SB.5b)
     chains: spec.chains || null, // the chains the hero knows from the start (chains.js): true or a list
+    joins: !!spec.joins, // a turn at its hottest brings the companion in (chains.js TURN.join)
     turns: !!spec.turns, // the guard button in a string turns the blow into its finisher (chains.js TURN)
     pets: spec.pets || null,
     homes: spec.homes || null, // houses to mend and who comes to live in them (mods/homes.js)
