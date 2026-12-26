@@ -73,3 +73,10 @@ test('敌人背后是墙或悬崖，伙伴落在旁边，不穿墙不掉下去�
   const e = turn(edge); assert.equal(e.joins.length, 1); assert.ok(e.at.every((p) => p[1] > -.2), '没掉下去');
   const down = field(); near(down.sc, 2.2); down.cub.hp = 0; run(down.sc, .1); assert.equal(down.pets.joint(), null); assert.equal(turn(down).joins.length, 0);
 });
+
+test('一圈圈转的环刃，合击只加一倍半：同一个人要挨好几下', () => {
+  assert.equal(WAYS.orbit.joined, 1.5);
+  const s = field({ skill: { way: 'orbit', r: 3 } }); near(s.sc, 2.2); const { ev, joins } = turn(s, 3, 4);
+  assert.equal(joins.length, 1); const cuts = ev.filter((e) => e.type === 'skill' && e.to === 'a');
+  assert.ok(cuts.length > 1); for (const e of cuts) assert.ok(e.dmg <= 3 * 1.5 + .01, e.dmg);
+});

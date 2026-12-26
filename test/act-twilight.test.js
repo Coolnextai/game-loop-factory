@@ -1145,6 +1145,7 @@ test('守住后不离场也能发现、打晕、收服和下令。留场不重�
 
 test('营地也是左攻右变：招式一开始就全会，不用点；背包页写变招的打法，换成长矛就写回按住松手',()=>{
   assert.equal(spec.turns,true);
+  assert.equal(spec.joins,true);assert.equal(spec.parts.artStyle,'cel');
   const sc=makeScene(R,spec,{combat:true});
   try{
     run(sc,.2);

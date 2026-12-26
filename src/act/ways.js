@@ -9,7 +9,7 @@ export const WAYS = {
   lob: { name: '抛投', about: '抛过去，落地炸开一片', share: 1.1, knock: 3, poise: 3, r: 2.2 },
   cone: { name: '吐息', about: '朝前喷一片，连中三下', share: .38, knock: .6, poise: .6 },
   chain: { name: '连锁', about: '打中一个，再跳到旁边两个', share: 1, knock: 1, poise: 2, jumps: 3, leap: 5.5 },
-  orbit: { name: '环刃', about: '绕着自己转，碰到就伤', share: .28, knock: 1.5, poise: 1, secs: 3.2, r: 2.3 },
+  orbit: { name: '环刃', about: '绕着自己转，碰到就伤', joined: 1.5, share: .28, knock: 1.5, poise: 1, secs: 3.2, r: 2.3 },
   boomerang: { name: '回旋', about: '飞出去再飞回来，来回各打一次', share: .55, knock: 1, poise: 1 },
   rain: { name: '天降', about: '从天上连着砸下四处', share: .35, knock: 1.5, poise: 2, drops: 4, r: 1.4 },
   spikes: { name: '地刺', about: '贴着地面一路刺过去', share: 1, knock: 2, poise: 3, r: .95 },

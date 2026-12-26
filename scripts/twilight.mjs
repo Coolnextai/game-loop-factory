@@ -435,7 +435,7 @@ export function watchWithTown(s) {
     ]});
   // The blade is fought with two buttons (src/act/chains.js TURN), and all of it is known from the start: a level makes the
   // hero harder to bring down, playing well comes from the hand. The bag still shows the map.
-  s.turns=true;s.chains=true;
+  s.turns=true;s.chains=true;s.joins=true;
   s.grow.chains={start:0,each:1,ids:[]};
   s.line.guard.upkeep={item:'amber',tiers:[
     {name:'石砌火台',gold:14,n:2,hp:12,repair:12},
@@ -477,7 +477,7 @@ export function twilight(source) {
   const s=watchWithTown(source), w=s.waves.watch, a=s.presentation.trails;
   s.title='暮光营地 · 日落前归来';
   s.about='白天采矿、收服伙伴，在营火周围自由设防。日落前回营，蹲下可以冥想快进，床能马上养好。失守要重建。';
-  s.parts={...s.parts,artStyle:'pixel'};
+  s.parts={...s.parts,artStyle:'cel'};
   const keep=new Set(['terrain','water','tree','rock','foe','spawner','pickup']);
   const bridge=new Set(a.bridge);
   s.pieces=s.pieces.filter(p=>keep.has(p.kind) || bridge.has(p.id) ||

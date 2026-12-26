@@ -652,7 +652,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     telling = { a, till: combat.time + 1.6, on: new Set() }; // whom it hits now, it shows on
     joinT = JOIN.cool; u.cool = Math.max(1, every);
     if (cfg.assist && (!u.target || u.auto)) { u.target = t; u.auto = { until: combat.time + cfg.assist.secs, commit: combat.time + 1.7 }; } // and stays on him, unless it was told of another
-    cast(a, t, possible, way ? { ...skill, wayOf: { ...skill.wayOf, poise: (skill.wayOf?.poise ?? way.poise) * JOIN.poise } } : { ...skill, poise: 3 * JOIN.poise }, dmg * JOIN.by, u);
+    cast(a, t, possible, way ? { ...skill, wayOf: { ...skill.wayOf, poise: (skill.wayOf?.poise ?? way.poise) * JOIN.poise } } : { ...skill, poise: 3 * JOIN.poise }, dmg * (way?.joined ?? JOIN.by), u); // one that cuts the same man again and again has its own
     events.push({ type: 'join', by: a.id, to: t.id, at: [...t.ch.feet], h: t.ch.T.height });
   }
   // Only a released shot or a real hit can dispatch the travelling party.
