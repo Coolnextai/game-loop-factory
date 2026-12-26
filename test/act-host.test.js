@@ -5,11 +5,16 @@ import {buildLevel} from '../src/act/level.js';
 import {makeScene,run,shoot as loose} from '../src/act/sim.js';
 import {createSiege,soldierPose} from '../src/act/siege.js';
 import {createMade} from '../src/act/made.js';
-import {dressBody} from '../src/act/host-art.js';
+import fs from 'node:fs';
+import {Vector3} from 'three';
+import {dressBody,armour} from '../src/act/host-art.js';
+import {createSoldier} from '../src/act/soldier.js';
+import {loadLibrary} from '../src/act/clips.js';
 import {workshop} from '../scripts/daybreak.mjs';
 import {watchWithTown} from '../scripts/twilight.mjs';
 
 await R.init();
+const lib=loadLibrary(JSON.parse(fs.readFileSync(new URL('../src/act/anim/ual.json',import.meta.url))));
 const spec=watchWithTown(workshop());
 function field(t) {
   const sc=makeScene(R,spec,{combat:true});
@@ -27,7 +32,7 @@ test('三夜逐入口按真实兵种出战。野兽仍在原栖息地，无编�
       if(f.lane){
         entrances.add(f.lane);
         const k=lv.foeKinds[f.type];
-        assert.ok(k.rank && !f.pet && !k.flies && k.base!=='dog' && lv.bodies[k.body].uniform);
+        assert.ok(k.rank && !f.pet && !k.flies && k.base!=='dog' && lv.bodies[k.body].soldier);
       }else if(f.pet)assert.ok(lv.bodies[lv.foeKinds[f.type].body].familiar);
     }
   }
@@ -118,7 +123,7 @@ test('鼓舞只覆盖附近同队。击倒旗手即散，冰地打断已压枪�
 test('造型只读战斗姿态。头盔、耳尖和武器没有异常长的尖刺，颜色与动作独立',()=>{
   const seen=new Set();
   for(const body of Object.values(spec.bodies)){
-    if(!body.uniform && !body.familiar)continue;
+    if(!body.familiar)continue;
     const m=createMade({...body,parts:[]});
     const actor={f:{hp:1,ch:{anim:{speed:2}},gnawT:0},m,body,hitT:0};
     const pose=dressBody(actor);
@@ -135,11 +140,11 @@ test('造型只读战斗姿态。头盔、耳尖和武器没有异常长的尖�
       const {min,max}=g.boundingBox;
       for(const axis of ['x','y','z']){
         assert.ok(Number.isFinite(max[axis]-min[axis]));
-        assert.ok(max[axis]-min[axis]<(body.uniform?4.3:2.4),body.name);
+        assert.ok(max[axis]-min[axis]<2.4,body.name);
       }
     });
   }
-  assert.ok(seen.size>35);
+  assert.ok(seen.size>15,String(seen.size));
 });
 
 test('在断桥坡脚召回，同行者脚底不能埋进旁边的高坡，随后能追上主角',t=>{
@@ -156,23 +161,19 @@ test('在断桥坡脚召回，同行者脚底不能埋进旁边的高坡，随�
 });
 
 test('白模和着装共用挥击、破门与发射时刻。起手先收，接触帧伸出，格挡打断不会伪造后坐',()=>{
-  const anim={speed:0},f={hp:1,ch:{anim},squadRole:'breach'};
+  const anim={pose:'idle',speed:0,vy:0,below:0,acc:0,turn:0},f={hp:1,ch:{anim},squadRole:'breach'};
   const body=spec.bodies['army-sapper'];
-  const white=createMade(body,{batch:true}),dressed=createMade({...body,parts:[]});
-  const actor={body,m:dressed,f,hitT:0},pose=dressBody(actor);
+  const axe=createSoldier(lib,body.soldier,{height:body.collider.height,dress:armour});
   const swing=(phase,u)=>{
     anim.fight={pose:'swing',phase,u};
-    const motion=actor.motion=soldierPose(f,1);
-    white.update(anim,1/60,{motion});
-    dressed.update(anim,1/60,{motion});
-    pose(1/60,false);
-    const coat=dressed.rig.lift.children.find(o=>o.isMesh && o.children.length>2);
-    return {stroke:motion.stroke,weapon:white.rig.grips[0].joint.rotation.x,coat:coat.rotation.y,
-      arm:coat.children[0].quaternion.clone()};
+    const motion=soldierPose(f,1);
+    axe.update(anim,1/60,{motion});axe.root.updateMatrixWorld(true);
+    const blade=new Vector3(0,.62,.2).applyMatrix4(axe.props.tool.matrixWorld);
+    return {stroke:motion.stroke,blade};
   };
   const wind=swing('windup',.72),hit=swing('active',.45),end=swing('recover',1);
   assert.ok(wind.stroke<0 && hit.stroke===1 && Math.abs(end.stroke)<.01);
-  assert.ok(wind.weapon<0 && hit.weapon>1 && wind.coat*hit.coat<0 && wind.arm.angleTo(hit.arm)>.2);
+  assert.ok(wind.blade.y>hit.blade.y+.5 && hit.blade.z>wind.blade.z+.4,'斧头先举过头，再劈到面前');
   assert.ok(Math.abs(swing('windup',1).stroke-swing('active',0).stroke)<.001);
   assert.ok(Math.abs(swing('active',1).stroke-swing('recover',0).stroke)<.001);
   anim.fight=null;

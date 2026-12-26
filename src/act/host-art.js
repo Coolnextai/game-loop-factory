@@ -87,14 +87,6 @@ function cuirass(c,id,offset,sleeves=true) {
       .137,leader?.325:.215,.364,0,-.45-.38*i);
   }
 }
-function boot(c) {
-  c.drum(iron,0,-.19,0,.271,.361,.283);
-  c.drum(steel,0,-.39,0,.267,.305,.28);
-  c.drum(edge,0,-.286,0,.276,.043,.285);
-  c.gem(steel,0,-.274,.134,.257,.249,.125);
-  c.box(black,0,-.568,.064,.25,.166,.389);
-  c.petal(iron,0,-.49,.129,.242,.197,.296);
-}
 function standard(c) {
   c.drum(oak,0,0,0,.062,2.62,.062);
   c.cone(bright,0,1.404,0,.148,.38,.148);
@@ -240,12 +232,6 @@ function horse(c){
     c.box(black,s*.437,1.007,.038,.198,.164,.433);
   }
 }
-function fetlock(c){
-  c.petal('#63333a',0,-.154,0,.285,.484,.35);
-  c.drum(iron,0,-.453,0,.202,.447,.202,0,.088);
-  c.drum(gold,0,-.479,0,.211,.088,.211);
-  c.drum(black,0,-.724,.014,.245,.186,.273);
-}
 
 function sword(c){
   c.drum(leather,0,0,0,.088,.41,.088);
@@ -306,141 +292,6 @@ export function armour(id,rest,piece) {
   }
 }
 
-// Two links follow the grip in local chest space. The pole, shield or bow
-// moves first. The elbow folds out and down instead of stretching the wrist.
-function arm(rig,mat,side,y,wide){
-  const upper=mount(rig,'sleeve',mat,c=>{
-    c.drum(iron,0,-.17,0,.242,.37,.25);
-    c.drum(steel,0,-.225,0,.265,.108,.27);
-    c.petal(black,0,-.34,0,.238,.22,.24);
-  });
-  const lower=mount(rig,'vambrace',mat,c=>{
-    c.drum(steel,0,-.14,0,.242,.275,.243);
-    c.drum(gold,0,-.225,0,.245,.052,.252);
-    c.petal(leather,0,-.335,0,.223,.241,.247);
-  });
-  const base=upper.position.set(side*(wide?.458:.386),1.36+y,.034);
-  const hand=new T.Vector3(),elbow=lower.position,dir=new T.Vector3(),down=new T.Vector3(0,-1,0);
-  function aim(link,start,end){
-    dir.subVectors(end,start);
-    link.scale.y=dir.length()/.34;
-    link.quaternion.setFromUnitVectors(down,dir.normalize());
-  }
-  return (grip,x=0,y=0,z=0)=>{
-    hand.set(x,y,z);
-    if(grip)hand.applyQuaternion(grip.quaternion).add(grip.position);
-    const d=dir.subVectors(hand,base).length();
-    dir.normalize();
-    elbow.set(side*.48,-1,-.34);
-    elbow.addScaledVector(dir,-elbow.dot(dir)).setLength(Math.sqrt(Math.max(0,.34**2-d*d*.25)));
-    elbow.add(base).addScaledVector(dir,d*.5);
-    aim(upper,base,elbow);aim(lower,elbow,hand);
-  };
-}
-
-function uniform(actor) {
-  const {body,m}=actor,id=body.uniform;
-  const mat=new T.MeshLambertMaterial({vertexColors:true});
-  m.rig.mats.push(mat);
-  const leader=id==='king'||id==='standard',mounted=id==='lancer',engine=id==='engine' || id==='mortar';
-  const shield=id==='pavise',axe=id==='sapper',hurl=id==='mortar',gun=id==='engine' || id==='shooter';
-  const root=m.rig.lift,rise=mounted?.708:0;
-  const steed=mounted && mount(root,'charger',mat,horse);
-  const rig=mount(root,id+'/coat',mat,c=>hurl?frame(c):engine?cart(c):cuirass(c,id,rise));
-  const limbs=[];
-  for(const sign of sides) {
-    if(engine) {
-      const rim=mount(root,'wheel',mat,wheel,.696*sign,.513,0);
-      rim.rotation.y=sign*pi/2;
-      limbs.push(rim);
-    }else if(mounted) {
-      for(const z of [.55,-.574])limbs.push(mount(root,'steed',mat,fetlock,.247*sign,.826,z));
-    }else limbs.push(mount(root,'boot',mat,boot,sign*.194,.654,0));
-  }
-  const left=!engine && arm(rig,mat,-1,rise,shield || id==='king');
-  const right=!engine && arm(rig,mat,1,rise,shield || id==='king');
-  const flag=leader && mount(rig,'standard',mat,standard);
-  const tool=mount(rig,id+'/hand',mat,c=>{
-    if(leader)sword(c);
-    else if(shield)pavise(c);
-    else if(mounted || axe)pole(c,axe);
-    else if(hurl)beam(c);
-    else bow(c,engine);
-  });
-  const boulder=hurl && mount(tool,'boulder',mat,c=>c.gem('#8d8a86',0,.3,-2.06,.62,.56,.6));
-  const bolt=gun && mount(tool,'quarrel',mat,quarrel);
-  if(gun)bolt.scale.setScalar(engine?1:.485);
-  let t=0,travel=0,brace=0,rush=0,stride=0,stroke=0,screen=0;
-  return (dt,reduced)=>{
-    const f=actor.f,v=f.ch.anim.speed || 0;
-    if(f.freeze || f.hp<=0)dt=0;
-    t+=dt;travel+=v*dt;
-    const pose=actor.motion;
-    const track=(a,b,k)=>a+(b-a)*(1-Math.exp(-k*dt));
-    const phase=travel*(mounted?2.96:4.3);
-    // Lost attacks blend back to guard. The strike itself follows actual
-    // contact even at low frame rates or immediately after a handover.
-    stroke=pose?.stroke || track(stroke,0,19);
-    const pull=Math.max(0,-stroke),push=Math.max(0,stroke);
-    const hit=hurl?0:pose?.kick || 0,load=hurl?0:pose?.load || 0,wound=pose?.load || 0;
-    screen=track(screen,pose?.screen?1:0,11);
-    const signal=pose?.signal || 0;
-    brace=track(brace,Number(!!pose?.shield),14);
-    rush=track(rush,pose?.charge || 0,12);
-    stride=track(stride,Math.min(1,v/2.4)*(mounted?1:1-.78*Math.abs(stroke)),16);
-    const sway=reduced?0:.027*Math.sin(3.2*t)+.059*stride*Math.abs(Math.sin(phase));
-    const lean=engine?0:(reduced?.055:.154)*stroke+.14*rush-.08*hit;
-    const hip=.85+rise;
-    rig.rotation.x=lean;
-    rig.rotation.y=-(shield?.14:mounted?.12:.26)*stroke;
-    rig.position.z=-Math.sin(lean)*hip+(engine?-.114*hit:.108*stroke);
-    rig.position.y=engine?0:sway-.078*pull-.054*push-.048*rush-.108*screen;
-    if(steed)steed.position.y=sway;
-    for(let i=0;i<limbs.length;i++){
-      const l=limbs[i];
-      if(engine)l.rotation.z=-Math.sign(l.position.x)*travel/.515;
-      else {
-        const step=phase+(mounted?[0,pi,.57+pi,.57][i]:i*pi);
-        l.rotation.x=Math.sin(step)*stride*(mounted?.705:.613);
-        l.position.y=(mounted?.826:.654)+Math.max(0,Math.cos(step))*.103*stride;
-        if(!mounted)l.position.z=(i?1:-1)*(.062+.125*push)-.09*pull;
-      }
-    }
-    if(leader){
-      flag.position.set(-.553,1.323+(f.inspired?.206:0)+.42*signal,.142+.095*pull);
-      flag.rotation.set(-.142-.108*stride,.06*stroke-.38*signal,(f.inspired?.124:.287)+.046*Math.sin(t*3));
-      tool.position.set(.466-.34*push,1.078+.47*pull+.09*push+.36*signal,.348+.253*push-.188*pull);
-      tool.rotation.set(.472-.81*pull+1.24*push-.83*signal,.32,-.27+.63*push);
-      left(flag);right(tool);
-      if(!actor.hitT)mat.emissive.setHex(f.inspired?0x692e0a:0);
-    }else if(shield){
-      tool.rotation.set(-.136*push-.186*screen,.18*pull,.026*Math.sin(t*3)-.88*brace);
-      tool.position.set(-.26*brace,1.012-.29*brace+.154*push+.19*screen,.532+.269*push+.128*screen-.084*pull);
-      left(tool,-.29,.12,-.034);right(tool,.29,.083,-.034);
-    }else if(mounted){
-      tool.position.set(.509,1.901+.092*pull,.388+.284*push+.11*rush);
-      tool.rotation.set(.478+1.076*Math.max(rush,push)-.346*pull,0,-.065);
-      left(null,-.245,1.821,.473);right(tool);
-    }else if(axe){
-      tool.position.set(.254-.136*push+.227*pull,1.136+.418*pull,.443+.233*push-.229*pull);
-      tool.rotation.set(.381-1.05*pull+1.21*push,-pi/2,.167*stroke);
-      left(tool,0,-.185);right(tool,0,.113);
-    }else if(hurl){
-      // Cocked, the long arm lies back; let go, the box of stones falls and the arm flies over.
-      const swing=(pose?.stroke || 0)>0?pose.stroke:0;
-      tool.position.set(0,1.92,.05);
-      tool.rotation.x=.42-1.9*swing-.1*Math.sin(t*22)*(reduced?0:Math.max(0,wound-.8));
-      boulder.visible=swing<.35 && wound>.25;
-    }else{
-      const up=Math.min(1,load*2.7);
-      tool.rotation.x=(engine?-.065:.19)-up*(engine?.143:.359)-hit*.123;
-      tool.position.set(engine?0:.078,engine?1.337:1.17+.26*up,(engine?0:.554)-.133*load-.189*hit+.132*push);
-      bolt.visible=hit<.02;
-      bolt.position.z=(engine?.24:.11)*(1-load);
-      if(!engine){left(tool,-.136,-.052,.053);right(tool,.103,-.065,-.162);}
-    }
-  };
-}
 // One dyeable coat with separate irises, guard hairs and markings. The
 // moving head, paired legs and tail also appear in collection portraits.
 const species={
@@ -682,5 +533,5 @@ function familiar(actor) {
   };
 }
 
-export const dressedBody=body=>!!(body.uniform || species[body.familiar]);
-export const dressBody=actor=>actor.body.uniform ? uniform(actor) : familiar(actor);
+export const dressedBody=body=>!!species[body.familiar];
+export const dressBody=familiar;

@@ -1,6 +1,7 @@
 // Four ways to play, each with two pieces to earn by playing that way. No giver and no hand-in: what is done counts by
 // itself (quests.js: auto), the piece goes into the bag, and both worn together add the set's own.
 export function sets(s) {
+  s.wardrobe = true; // each kit's coat shows as its set, and the bag lets the looks be picked apart from it (attire.js)
   const kit = (id, name, n, way, body, charm) => {
     const set = { id, name, n: 2, ...way };
     for (const [slot, p] of [['body', body], ['charm', charm]]) {

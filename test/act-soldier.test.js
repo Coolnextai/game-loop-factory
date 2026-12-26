@@ -93,3 +93,15 @@ test('穿上盔甲还是那副身子：同一副骨架、只画一次、每种�
     assert.ok(Math.abs(low(points(s, (n) => /foot|w\d|2$/.test(n)))) < .09, `${id} 脚底 ${low(points(s, (n) => /foot|w\d|2$/.test(n))).toFixed(2)}`);
   }
 });
+
+test('远处的兵隔帧动，走的路和时间不少；出手换姿势那一下不拖', () => {
+  const near = make('sapper', armour), far = make('sapper', armour); far.detail(50);
+  const walk = { ...idle, pose: 'walk', speed: 2 };
+  for (let i = 0; i < 91; i++) { near.update(walk, 1 / 30, env()); far.update(walk, 1 / 30, env()); }
+  near.root.updateMatrixWorld(true); far.root.updateMatrixWorld(true);
+  const foot = (s) => new T.Vector3().setFromMatrixPosition(s.rig.B('foot_l').matrixWorld);
+  assert.ok(foot(near).distanceTo(foot(far)) < .12, foot(near).distanceTo(foot(far)).toFixed(2));
+  far.update({ ...walk, fight: { pose: 'gone' } }, 1 / 30, env()); assert.equal(far.root.visible, false);
+  let moved = 0, was = null; far.reset(); for (let i = 0; i < 30; i++) { far.update(walk, 1 / 30, env()); const q = far.rig.B('calf_l').quaternion.clone(); if (was && !q.equals(was)) moved++; was = q; }
+  assert.ok(moved < 12 && moved > 6, `三十帧里动了 ${moved} 次`);
+});

@@ -1,5 +1,5 @@
 // The panel beside the clothes stands: the whole sets, then head, body and legs each on its own, and a picture that turns.
-import { SLOTS, OUTFITS, tidyOutfit, wholeOutfit, outfitKey } from './outfits.js';
+import { SLOTS, OUTFITS, tidyOutfit, wholeOutfit, outfitKey } from './attire.js';
 
 export function wardrobePanel({ get, set, draw }) {
   const root = document.createElement('aside'); root.className = 'wardrobe'; root.setAttribute('aria-label', '换衣服');

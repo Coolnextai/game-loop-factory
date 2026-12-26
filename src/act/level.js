@@ -147,6 +147,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     joins: !!spec.joins, // a turn at its hottest brings the companion in (chains.js TURN.join)
     turns: !!spec.turns, // the guard button in a string turns the blow into its finisher (chains.js TURN)
     pets: spec.pets || null,
+    wardrobe: !!spec.wardrobe, // the hero's clothes are picked in the bag (attire.js)
     rack: spec.rack || null, // clothes stands: [{ set, at, yaw }] (rack.js)
     homes: spec.homes || null, // houses to mend and who comes to live in them (mods/homes.js)
     // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js); what can be put with the tree's nodes

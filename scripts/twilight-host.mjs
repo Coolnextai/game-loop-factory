@@ -31,9 +31,7 @@ export function host(s) {
     mortar:{range:31,near:7,setup:2.4,every:6.2,draw:3.4,flight:2.1,r:2.6,hit:4,works:9,hearth:5,scatter:1.1,post:3.6,sally:9.5},
     battery:{concentrate:9,range:32,draw:1.65,interval:4.35,damage:7,hit:4,speed:30}
   });
-  const iron='#3a3b50', red='#ba3035', gold='#ffb752';
-  // Whitebox silhouettes. Dimensions drive aim, navigation and collisions.
-  const box=(at,size,color)=>({shape:'box',at,size,color});
+  // On the hero's bones, in armour (soldier.js). The sizes drive aim, navigation and collisions.
   for(const [id,rank,name,hp,speed,gnaw,poise,worth,h,r] of [
     [flag,'captain','赤旗尉',20,3.85,4,5,9,1.98,.39],
     [shield,'shield','铁壁卫',23,3.28,4,7,8,1.93,.49],
@@ -44,22 +42,8 @@ export function host(s) {
     [lob,'mortar','抛石车',26,2.75,2,9,14,2.2,.84],
     ['king','captain','铁棘王',88,2.6,6,12,40,2.06,.49]
   ]){
-    const parts=[box([0,h*.42,0],[r*1.55,h*.75,r*1.43],iron),
-      box([0,h*.83,0],[.48,.51,.5],red),box([0,h*.86,.25],[.34,.07,.03],gold)];
-    for(const side of [-1,1])parts.push({...box([side*r*.55,.29,0],[r*.55,.58,id===gun || id===lob?1:.25],iron),role:'leg'});
-    const hand=(at,size,color,off=[0,0,0])=>({...box(at,size,color),off,role:'weapon'});
-    if(id===shield)parts.push(hand([0,.89,.46],[1.2,1.6,.16],iron),hand([0,.89,.46],[.18,1.54,.08],gold,[0,.03,.1]));
-    if(id===flag || id==='king')parts.push(box([-.42,1.65,0],[.07,2.86,.07],gold),box([-.75,2.59,0],[.66,.91,.06],red),
-      hand([.44,1.11,.39],[.12,1.13,.12],gold,[0,.47,0]));
-    if(id===horse)parts.push(box([0,1,.14],[.89,.78,2.16],red),hand([.4,1.65,.69],[.1,3.7,.1],gold,[0,.44,0]));
-    if(id===gun || id===bow)parts.push(hand([0,1.18,.28],[id===gun?2.35:1.02,.14,.22],gold),
-      hand([0,1.18,.28],[.21,.13,id===gun?2.3:.86],iron,[0,.12,.13]));
-    if(id===lob)parts.push(box([-.42,1.2,-.1],[.14,1.5,.16],gold),box([.42,1.2,-.1],[.14,1.5,.16],gold),
-      hand([0,1.86,-.1],[.17,.19,2.9],iron,[0,0,-.72]),hand([0,1.86,-.1],[.74,.62,.5],red,[0,-.1,.78]));
-    if(id===axe)parts.push(hand([.39,1.1,.29],[.12,1.35,.12],gold),
-      hand([.39,1.1,.29],[.44,.36,.16],iron,[0,.56,0]));
     const body='army-'+id;
-    s.bodies[body]={name,frame:'made',move:'scuttle',collider:{radius:r,height:h,crouch:h},parts,uniform:id};
+    s.bodies[body]={name,frame:'soldier',soldier:id,collider:{radius:r,height:h,crouch:h}};
     if(id==='king'){
       Object.assign(s.foeKinds.monarch,{body,bolt:{name:'震地',around:true,every:[7,10],within:5.4,r:5.2,delay:1.3,dmg:5,works:9,knock:9,poise:7},base:'brute',rank,scale:1.34,notice:4});
       continue;
@@ -108,6 +92,7 @@ export function host(s) {
     s.pieces.push({id,kind:'box',color:'#5b4851',ground:true,at:[x,-.36,z],yaw,size:[w,h+.36,.72]});
   }
   const heavy=s.line.builds.find(b=>b.id==='ballista');
+  const iron='#3a3b50', gold='#ffb752', box=(at,size,color)=>({shape:'box',at,size,color});
   const {nodes,links}=s.waves.watch.trails;
   nodes.batteryTurn=[17.6,-2.35];
   links.push(['ember','batteryTurn'],['batteryTurn','spur-post'],['lane','north-ridge-post']);

@@ -276,7 +276,7 @@ function makePortrait(renderer, lib, states) {
       const same = dressed === worn && previousKit === kit && previousBody === body;
       const fit = same ? undefined : clothes.wear(kit, body, choice) || undefined;
       camera.position.y = kit ? 1.725 : 1.65;
-      camera.zoom = kit ? 0.91 : 1;
+      camera.zoom = kit ? choice?.head === 'mage' ? 0.85 : 0.91 : 1; // room for a tall hat
       camera.updateProjectionMatrix();
       if (!same) { outfit.wear(looks, kit?.drawing, fit); blade(kit?.pixelBlade, looks.weapon); dressed = worn; }
       model.update({ pose: 'idle', t, speed: 0, acc: 0, turn: 0, armed: drawWeapon }, t ? 0.05 : 0.1);
@@ -736,7 +736,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     if (watchActors) m.root.visible=bar.mesh.visible=shadow.visible=false;
     const actor={ f, m, shadow, bar, body, ward, hitT: 0 };
     if(dressed)actor.costume=dressBody(actor);
-    else {
+    else if(!m.soldier) {
       if(fitRaider)actor.armour=fitRaider(actor);
       actor.gear=squadGear(actor);
     }
@@ -745,6 +745,18 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     return actor;
   }
   if (!watchActors) roster.forEach(makeActor);
+  else {
+    // The shapes of each kind that will come, cut while nothing else is to be done, not in the frame the first is seen.
+    const kinds=[...new Map(roster.map(f=>[bodyOf(f.def,bodies).soldier,f])).entries()].filter(([id])=>id);
+    const later=window.requestIdleCallback ? fn=>window.requestIdleCallback(fn,{timeout:4000}) : fn=>setTimeout(fn,300);
+    const cut=()=>{
+      const [id]=kinds.shift() || [];
+      if(!id)return;
+      createSoldier(lib,id,{dress:armour});
+      later(cut);
+    };
+    later(cut);
+  }
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
   // The first lettering of a visit loads the font, some ten milliseconds: pay it here and not when a companion comes near.
@@ -784,7 +796,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const stands = level.rack && clothesStands(scene, level, () => createFigure(lib, { weapon: null, states: bodies.man.states }));
   let wearing = tidyOutfit(null); // the hero's clothes (outfits.js), whatever the drawing
   // a coat of its own takes the place of the vest that stands for the body slot
-  const seen = (looks) => (looks?.body && wearing.body !== 'own' ? { ...looks, body: undefined } : looks);
+  const seen = (looks, on = wearing) => (looks?.body && on.body !== 'own' ? { ...looks, body: undefined } : looks);
   let fitGear;
   const blade = dress && pixelWeapon(hero.rig);
   const actorArt = pixelActors(foes);
@@ -836,12 +848,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   }
   function showActors(eye, range, arrival, staging) {
     const count=foes.length;
+    let fresh=0; // a soldier takes a while to make: a column of them appears one a frame, far off
     for(const f of roster) {
       const p=f.ch.feet, cached=actors.get(f);
       const limit=range+(cached && !cached.away ? 8 : 0);
       const near=staging?.has(f) || !f.dormant && !f.gone && (f===arrival || f===combat.lock ||
         (eye.x-p[0])**2+(eye.z-p[2])**2 < limit*limit);
-      const v=cached || (near && addActor(f));
+      const v=cached || (near && (f===arrival || staging?.has(f) || !bodyOf(f.def,bodies).soldier || !fresh++) && addActor(f));
       if(!v || v.away===!near)continue;
       // Keep a single rig for a returning individual and its portrait. Don't
       // visit all of its bones during scene.updateMatrixWorld while away.
@@ -1158,15 +1171,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       preview(canvas, actor, { ...pose, drawing: land?.kit?.drawing });
     },
     /** One piece of gear by itself, in small pixels (weapon-stage.js): look from looks.js, tier its grade. */
-    piece: (out, look, how) => { weaponStage ??= createWeaponStage(renderer); return weaponStage(out, look, land?.kit, how); },
-    fit: dress ? (out, looks, back, weapon) => {
+    piece: (out, look, how) => { weaponStage ??= createWeaponStage(renderer, hero.rig.rest); return weaponStage(out, look, land?.kit, how); },
+    fit: dress ? (out, looks, back, weapon, outfit = null) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
-      out.refit = () => portrait(out, seen(looks), land?.kit, person.parts, back, weapon, 0, wearing);
+      out.refit = () => { const on = outfit || wearing; portrait(out, seen(looks, on), land?.kit, person.parts, back, weapon, 0, on); };
       out.refit();
     } : null,
-    portrait: dress ? (out, { looks, yaw = 0, armed = false, t = 0 } = {}) => {
+    portrait: dress ? (out, { looks, yaw = 0, armed = false, t = 0, outfit = null } = {}) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
-      out.refit = () => portrait(out, seen(looks || worn()), land?.kit, person.parts, yaw, armed, t, wearing);
+      out.refit = () => { const on = outfit || wearing; portrait(out, seen(looks || worn(), on), land?.kit, person.parts, yaw, armed, t, on); };
       out.refit();
     } : null,
     captionTop(id) {
@@ -1419,7 +1432,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
             v.m.detail(trails ? Math.hypot(camera.position.x-p[0],camera.position.y-p[1],camera.position.z-p[2])/(f.grow||1) : 0, !!f.dye);
           v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = yaw;
           v.m.root.scale.setScalar(f.grow || 1); // grown (a module may set it: mods/lanes.js, a ball of snow rolling)
-          if(v.body.uniform || v.body.soldier)v.motion=soldierPose(f,combat.time,v.motion);
+          if(v.body.soldier)v.motion=soldierPose(f,combat.time,v.motion);
           if(f.def.parade && !f.act)drill(v.body.soldier,combat.time+f.def.parade,v.motion); // shows its moves in a line-up
           // Not on the field yet, a waiting soldier reads as 'gone' and a body
           // would keep the last pose it was drawn in. Here everyone stands.

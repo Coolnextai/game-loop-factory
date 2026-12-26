@@ -624,6 +624,11 @@ body:has(.panel:not([hidden])) .touch-btn { visibility: hidden; pointer-events: 
 .panel.loadout .cell b { max-width: 100%; line-height: 1.3; font-size: 12.5px; } .panel.loadout .cell > i { right: 3px; top: 2px; bottom: auto; background: #0b242dbf; padding: 0 3px; border-radius: 5px; }
 .panel.loadout .cell.graded { border: 2px solid color-mix(in srgb,var(--grade) 72%,#1b2c44); background: radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--grade) 30%,#14294a),#14233f 74%); } .panel.loadout .cell.graded.on { border-color: #ffe08a; }
 .loadout .better { position: absolute; top: 1px; left: 5px; font-style: normal; font-size: 12px; color: #86ecb0; }
+.panel.loadout .grid:has(.look) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.panel.loadout .grid .cell.look { min-height: 42px; justify-content: center; }
+.hud.panel .grid .cell.look.shown { background: #1f7a6c; color: #f2fffa; }
+.hud.panel .grid .cell.look.shown:not(.on) { border-color: #86ecd2; box-shadow: none; }
+.panel .cell.look.shown b::before { content: '✓ '; color: #a8ffe6; }
 .loadout .list .cell { padding-left: 62px; min-height: 68px; } .loadout .list .pack-icon { position: absolute; left: 8px; }
 .loadout .unused { border: 1px solid #73a4ab2e; background: #0a27305e; min-height: clamp(60px,9.5vh,84px); }
 .loadout .exhibit-case { position: relative; margin: -8px -10px 8px; text-align: center; background: radial-gradient(ellipse at 50% 52%,color-mix(in srgb,var(--grade) 46%,#1a2747),#101a35 76%); border-bottom: 2px solid var(--grade); }

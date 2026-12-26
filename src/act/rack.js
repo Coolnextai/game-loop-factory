@@ -1,7 +1,7 @@
 // Clothes stands (level.rack = [{ set, at: [x, z], yaw }]): F at one puts the whole set on, F again puts the old clothes
 // back. What is on is `outfit` ({ head, body, legs }: outfits.js); the page's panel mixes the pieces. Looks only: nothing
 // here is read by the fight or the body.
-import { OUTFITS, tidyOutfit, wholeOutfit, outfitKey } from './outfits.js';
+import { OUTFITS, tidyOutfit, wholeOutfit, outfitKey } from './attire.js';
 
 export const RACK = { reach: 1.7, tall: 2.15 };
 const named = (id) => OUTFITS.find((o) => o.id === id);

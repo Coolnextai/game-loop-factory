@@ -67,9 +67,9 @@ export function outfitValues(world, d = null) {
 
 /**
  * hero: the fighter; slots: [id]; names: { slot: name }; portrait(canvas, { looks, yaw, armed, t }), piece(canvas, d, how), tryOn(d):
- * looks with d on; grade(d): { name, color, t, of, words } or null; sound(id, o).
+ * { looks, outfit } with d on; tryLook({ slot, id }): the same with those clothes picked (attire.js); grade(d): { name, color, t, of, words } or null; sound(id, o).
  */
-export function createWardrobe({ world, hero, slots, names, esc, portrait = null, piece = null, tryOn = null, grade = () => null, progress = null, sound = () => {}, reduced = false }) {
+export function createWardrobe({ world, hero, slots, names, esc, portrait = null, piece = null, tryOn = null, tryLook = null, grade = () => null, progress = null, sound = () => {}, reduced = false }) {
   const { equip, items } = world, worn = (s) => (equip.slots[s] ? items.get(equip.slots[s]) : null);
   const tintOf = (d) => grade(d)?.color || (/^#[0-9a-f]{6}$/i.test(d?.look?.tint?.[1]) ? d.look.tint[1] : '#9fc6d0');
   const thumbs = new Map();
@@ -115,7 +115,7 @@ export function createWardrobe({ world, hero, slots, names, esc, portrait = null
     if (stage) drag(stage, (k) => { yaw += k; });
     if (big) drag(big, (k) => { gem += k; });
     power = powerOf(outfitValues(world).now);
-    const sig = JSON.stringify(equip.slots);
+    const sig = JSON.stringify([equip.slots, world.state.attire]);
     if (wasWorn != null && sig !== wasWorn) { lit = now(); spin = reduced ? 0 : 1; sound('dress', { up: power >= (shown ?? power) }); }
     wasWorn = sig; shown ??= power;
     paint(true); if (!raf) { last = now(); raf = requestAnimationFrame(loop); }
@@ -124,7 +124,7 @@ export function createWardrobe({ world, hero, slots, names, esc, portrait = null
     const t = now(); if (!force && t - lastPaint < 1 / 20) return; lastPaint = t;
     const d = picked(cell), stage = box.querySelector('.pack-portrait'), big = box.querySelector('.gem');
     const trying = d && equip.slots[d.slot] !== d.id;
-    if (stage && portrait) portrait(stage, { looks: trying && tryOn ? tryOn(d) : undefined, yaw: yaw + (1 - (1 - spin) ** 3) * -Math.PI * 2, armed: !d || d.slot === 'weapon' || d.slot === 'off', t: reduced ? 0 : t });
+    if (stage && portrait) portrait(stage, { ...(cell?.look && tryLook ? tryLook(cell.look) : trying && tryOn ? tryOn(d) : null), yaw: yaw + (1 - (1 - spin) ** 3) * -Math.PI * 2, armed: !d || d.slot === 'weapon' || d.slot === 'off', t: reduced ? 0 : t });
     if (big && d) piece(big, d, { w: 132, h: 112, turn: d.slot === 'weapon' ? Math.sin(gem) * 1.05 : Math.sin(gem) * .8, tilt: d.slot === 'weapon' ? -.72 : 0, fill: .9 });
   }
   function loop() {

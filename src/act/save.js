@@ -13,6 +13,7 @@ import { createBag } from './items.js';
 import { emptyMeta } from './world.js';
 import { cleanCrew } from './crew.js';
 import { litChains } from './chains.js';
+import { cleanAttire } from './attire.js';
 
 export const SAVE_V = 1;
 export const saveKey = (game) => `glf-save:${game}`;
@@ -46,6 +47,7 @@ export function cleanMeta(raw, { items = new Map(), quests = [] } = {}) {
   if (Array.isArray(raw?.stats?.tree)) meta.stats.tree = [...new Set(raw.stats.tree.filter((id) => typeof id === 'string' && id))];
   if (raw?.world && typeof raw.world === 'object') meta.world = structuredClone(raw.world);
   if (raw?.crew) meta.crew = cleanCrew(raw.crew);
+  if (cleanAttire(raw?.attire)) meta.attire = cleanAttire(raw.attire);
   const known = new Set(quests);
   const STATES = new Set(['active', 'ready', 'done']);
   for (const [id, q] of Object.entries(raw?.quests || {})) {

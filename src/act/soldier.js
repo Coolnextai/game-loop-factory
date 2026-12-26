@@ -186,6 +186,7 @@ function shapesOf(id, kind, R, slot, color, dress) {
 }
 
 // ---------------------------------------------------------------- the soldier
+const FAR = [18, 34]; // m from the eye
 const stock = new Map();
 
 /** id: one of SOLDIERS; opts: color, scale, height (the collider's, before scale), states (the clips of its body),
@@ -332,17 +333,21 @@ export function createSoldier(lib, id, { color = '#8a94a0', scale = 1, height = 
       props[k].rotation.x = -Math.sin(a) * amp + (back ? -.12 : 0) + .1 * Math.max(0, -st.stroke); props[k + '2'].rotation.x = (back ? .12 : 0) + s * (.75 + .3 * run) * Math.max(0, Math.cos(a));
     });
   }
-  const plain = { fight: null }; let tintK = 0; const tintC = new THREE.Color();
+  const plain = { fight: null }; let afar = 0, idle = 0, owed = 0, was, tintK = 0, lit = false; const tintC = new THREE.Color();
   return {
     root, rig, soldier: id, mesh, props, joint: fig.joint,
-    detail() {},
-    tint(hex, k) { if (k === tintK && !k) return; tintK = k; mat.emissive.copy(tintC.set(hex)).multiplyScalar(k); },
+    /** How far the eye is, m: from afar every second or third frame is enough for the joints (the place is new in each). */
+    detail(d) { afar = d > FAR[1] ? 2 : d > FAR[0] ? 1 : 0; },
+    // stirred by its captain it glows a little, whenever nothing else is to be told
+    tint(hex, k) { const stirred = !k && !!props.flag && !!motion?.inspired; if (k === tintK && !k && stirred === lit) return; tintK = k; lit = stirred; mat.emissive.copy(tintC.set(stirred ? '#692e0a' : hex)).multiplyScalar(stirred ? 1 : k); },
     reset() { fig.reset(); Object.assign(st, { t: 0, travel: 0, stroke: 0, screen: 0, brace: 0, rush: 0, stride: 0, hold: 1, fall: 0, wind: 0 }); },
     update(anim, dt, env = {}) {
       if (anim.freeze) dt = 0;
       const f = anim.fight?.pose, down = f === 'down', v0 = anim.speed || 0;
       root.visible = f !== 'gone'; if (!root.visible) return;
       motion = env.motion || null;
+      if (idle < afar && was === f) { idle++; owed += dt; return; }
+      dt += owed; idle = owed = 0; was = f;
       const to = (a, b, r) => a + (b - a) * (1 - Math.exp(-r * dt)), m = motion || {};
       st.t += dt; if (!down) st.travel += v0 * dt;
       // the blow is where the fight says it is at any frame rate; only a lost one eases back

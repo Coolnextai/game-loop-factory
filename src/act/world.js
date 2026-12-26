@@ -38,6 +38,7 @@
 //   quests      { person, name, quests }          a talk with a person who has bounties ends (quests.js)
 //   quest       { id, state }                     a bounty taken, ready, back to active, turned in (quests.js)
 // Anything may also emit its own (emit(type, fields)).
+import { cleanAttire } from './attire.js';
 import { itemTable, createBag, createEquip } from './items.js';
 import { forgedMod } from './forge.js';
 import { createModifiers } from './modifiers.js';
@@ -112,6 +113,7 @@ export function newCycle(meta, spec, keep = []) {
   if (meta.stats?.points) m.stats.points = meta.stats.points;
   if (meta.stats?.chains?.length) m.stats.chains = [...meta.stats.chains];
   if (meta.stats?.tree?.length) m.stats.tree = [...meta.stats.tree];
+  if (cleanAttire(meta.attire)) m.attire = cleanAttire(meta.attire); // the clothes picked (attire.js)
   if (meta.crew) m.crew = cleanCrew({ seen: meta.crew.seen, roster: meta.crew.roster });
   return m;
 }
@@ -325,6 +327,7 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
     replace(meta) {
       for (const k of ['wallet', 'bag', 'equip', 'flags', 'quests', 'stats', 'world']) state[k] = structuredClone(meta[k] ?? (k === 'bag' ? [] : {}));
       if (meta.crew) state.crew = cleanCrew(meta.crew); else delete state.crew;
+      if (cleanAttire(meta.attire)) state.attire = cleanAttire(meta.attire); else delete state.attire;
     },
   };
   world.quests = createQuests({ list: bounties, world });

@@ -32,7 +32,7 @@ export function soldierPose(f,now,out={}) {
   const signal=now-(f.raisedAt ?? -Infinity), held=f.casting?.t>0?f.castFor || .95:.95;
   out.signal=signal>=0 && signal<held?Math.sin(Math.PI*signal/held):0;
   if(f.squadRole==='mortar'){const s=now-(f.threwAt ?? -Infinity);out.stroke=s<.14?smooth(s/.14):s<.5?1:Math.max(-.9*(f.siegeDraw || 0),1-(s-.5)/1.2);}
-  out.role=f.squadRole;
+  out.role=f.squadRole;out.inspired=!!f.inspired;
   return out;
 }
 

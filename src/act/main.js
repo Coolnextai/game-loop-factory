@@ -13,6 +13,7 @@ import { unpack, prepareRoutes, initial, initialName } from './packs.js';
 import { published } from './release.js';
 import { buildLevel } from './level.js';
 import { practiceGuide } from './practice.js';
+import { attireOf, pickAttire, outfitOfGear } from './attire.js';
 import { wardrobePanel, keepOutfit, keptOutfit } from './wardrobe-panel.js';
 import { outfitKey, OUTFITS } from './outfits.js';
 import { createPhysics } from './physics.js';
@@ -261,11 +262,19 @@ let homes = mods.find((m) => m.id === 'homes'), smithed = homes?.forge; // a new
 const gearLooks = () => { const out = wornLooks(world.state.equip, world.items, cb.weapon, wearLooks); if (out.weapon && smithed) out.weapon = { ...out.weapon, tier: world.state.equip.weapon ? smithed.tier(world.state.equip.weapon) : 0 }; return out; };
 /** An item as it looks by itself. */
 const pieceLook = (d, tier = smithed && d?.slot === 'weapon' ? smithed.tier(d.id) : null) => { const L = d?.slot === 'weapon' ? weaponLook(d.fight?.weapon || 'blade', wearLooks) : lookOf(d, wearLooks); return L && tier != null && d.slot === 'weapon' ? { ...L, tier } : L; };
+// The clothes (attire.js): what the hero shows as it is, with a piece of gear on, or with a look picked. A coat drawn in
+// full, or one picked by hand, takes the place of the plain vest that stands for the body slot.
+const dressed = (gear = null, look = null) => {
+  const { state, items } = world, looks = gearLooks(), picked = look ? pickAttire(state.attire, look.slot, look.id) : state.attire;
+  if (gear) looks[gear.slot] = pieceLook(gear);
+  if (picked?.body) looks.body = undefined;
+  return { looks, outfit: attireOf(picked, gear?.slot === 'body' ? gear : items.get(state.equip.body)) };
+};
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, presentation: spec.presentation,
   low: params.get('detail') === 'low', autoDetail: !params.has('detail'), packedModels: models,
   initialDrawing: drawingOf(drawing).id,
   flowers: params.get('flowers') || spec.parts?.flowers,
-  worn: () => gearLooks() });
+  worn: () => (spec.wardrobe ? dressed().looks : gearLooks()) });
 // B / I opens the bag where available, otherwise the active module's shortcut.
 let { hasBag, command } = management(world, mods);
 const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.reach), bag: hasBag });
@@ -588,7 +597,7 @@ const situation = () => ({
 let pendingPoint = null; let hoverT = null; let modeShown = '';
 let defendingLastFrame = false, hadSpot = false;
 const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait, progress:mods.find(m=>m.id==='grow')?.progress(), chains:()=>mods.find(m=>m.id==='grow')?.chains?.(), light:id=>mods.find(m=>m.id==='grow').light(id),
-  piece:(c,d,how)=>view.piece(c,pieceLook(d),how), tryOn:d=>({...gearLooks(),[d.slot]:pieceLook(d)}), sound:(id,o)=>audio.sfx(id,o), reduced,
+  piece:(c,d,how)=>{ const coat=spec.wardrobe && d.slot==='body' && outfitOfGear(d); return view.piece(c,coat ? {...pieceLook(d),coat} : pieceLook(d),how); }, tryOn:d=>spec.wardrobe ? dressed(d) : {looks:{...gearLooks(),[d.slot]:pieceLook(d)}}, ...(spec.wardrobe && {tryLook:l=>dressed(null,l), attire:{picked:()=>world.state.attire, pick:(slot,id)=>{ const p=pickAttire(world.state.attire,slot,id); if(p) world.state.attire=p; else delete world.state.attire; }}}), sound:(id,o)=>audio.sfx(id,o), reduced,
   grade:d=>{ const w=smithed && d?.slot==='weapon' && smithed.weapons().find(x=>x.id===d.id), g=w && smithed.plan.grades[w.t]; return g ? {name:g.name,color:g.color,t:w.t,of:smithed.plan.grades.length-1,words:w.w.map(id=>smithed.plan.words[id]).filter(Boolean)} : null; } }));
 let line=mods.find(m=>m.id==='line');
 let field=mods.find(m=>m.id==='field');
@@ -1446,7 +1455,7 @@ function frame(now) {
     const preview = fitting ? (out, item, back) => {
       const looks = wornLooks(world.state.equip, world.items, cb.weapon, wearLooks);
       if (item?.kind === 'gear') looks[item.slot] = lookOf(item, wearLooks);
-      view.fit(out, looks, back, item?.slot === 'weapon' && !back);
+      view.fit(out, looks, back, item?.slot === 'weapon' && !back, spec.wardrobe ? dressed(item?.kind === 'gear' ? item : null).outfit : null);
     } : null;
     panel.open(shopPanel(world, peopleMod.shop(shopEv.id), shopEv.mode, { used: usedItems, preview, supplies: !!spec.presentation?.trails }));
   }
@@ -1580,7 +1589,7 @@ function frame(now) {
     if(!fromAbove && field)view.setPick(waiting()?null:preview);
     if (still === 'site') view.setPick(null);
     steady.trace('画面'); pulse.part('画面');
-    if (rack) dressing();
+    if (rack) dressing(); else if (spec.wardrobe) view.outfit(dressed().outfit);
     steady.guard('画面', () => view.render(ch, c, flags.暂停 || commandField ? 0 : dt * scale, { staging:commandField?.staging, feet, soldier:!fromAbove && soldier, attacking:!!soldier, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
       room, roofTime: hud.ui.fade.roof, performanceCues, arrival, sheet: arrival && hud.arrivalRect, site: cardsOut?.choice?.deployment?.at, trace: steady.trace }));
     steady.trace('界面'); pulse.part('界面');

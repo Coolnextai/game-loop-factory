@@ -13,6 +13,7 @@
 // A click or a tap on a cell picks it, on the cell already picked does its first action (SC.8: one tap less
 // on a phone), on an action does it. An action with confirm asks first:
 // yes with Enter / A / the button, no with Escape / B.
+import { OUTFITS, SLOTS as SLOTS_OF_LOOK } from './attire.js';
 import { SLOTS as ALL_SLOTS } from './items.js';
 import { itemIcon } from './loadout.js';
 import { turnInEffects } from './quests.js';
@@ -70,7 +71,7 @@ export function createPanel({ coarse = false } = {}) {
       const from = cells.length; cells.push(...s.cells);
       const cols = s.kind === 'grid' ? (s.cols || 5) : 1;
       layout.push([from, s.cells.length, cols]);
-      const cs = s.cells.map((c, j) => `<button class="cell${c.empty ? ' empty' : ''}${c.tint ? ' graded' : ''}${from + j === at && !held ? ' on' : ''}" data-c="${from + j}"${c.tint ? ` style="--grade:${c.tint}"` : ''}>${spec.icon?.(c) || ''}<b>${esc(c.name)}</b>${c.n > 1 ? `<i>×${c.n}</i>` : ''}${c.better ? '<em class="better" title="换上更强">▲</em>' : ''}${c.sub ? `<span>${esc(c.sub)}</span>` : ''}</button>`).join('');
+      const cs = s.cells.map((c, j) => `<button class="cell${c.empty ? ' empty' : ''}${c.look ? ' look' : ''}${c.shown ? ' shown' : ''}${c.tint ? ' graded' : ''}${from + j === at && !held ? ' on' : ''}" data-c="${from + j}"${c.look ? ` aria-pressed="${!!c.shown}"` : ''}${c.tint ? ` style="--grade:${c.tint}"` : ''}>${spec.icon?.(c) || ''}<b>${esc(c.name)}</b>${c.n > 1 ? `<i>×${c.n}</i>` : ''}${c.better ? '<em class="better" title="换上更强">▲</em>' : ''}${c.sub ? `<span>${esc(c.sub)}</span>` : ''}</button>`).join('');
       const space = Math.max(0, Math.min(24, s.capacity || 0) - s.cells.length);
       const free = '<div class="unused" aria-hidden="true"></div>'.repeat(space);
       return `${s.title ? `<div class="sec">${esc(s.title)}</div>` : ''}<div class="${s.kind}" style="--cols:${cols}">${cs}${free}</div>`;
@@ -183,7 +184,7 @@ export function createPanel({ coarse = false } = {}) {
       else if (CLOSE_KEYS.includes(k)) panel.close();
     },
     /** A tap or click on cell i (as the page does): picks it, or on the one picked does its first action. */
-    tap(i) { if (!spec || asking) return; if (i === at && !held && !spec.fitting && !spec.exchange) doAction(0); else { at = i; held = null; note = ''; draw(); } },
+    tap(i) { if (!spec || asking) return; if (cells[i]?.look) { at = i; held = null; note = ''; doAction(0); if (spec && !cells[i]?.shown) draw(); } else if (i === at && !held && !spec.fitting && !spec.exchange) doAction(0); else { at = i; held = null; note = ''; draw(); } },
     /** What it shows, for scripts and tests: the focused cell, the detail's actions, a question, the note. */
     readout() {
       if (!spec) return null;
@@ -365,14 +366,24 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
     return id ? { name: items.get(id).name, sub: [SLOT_NAMES[slot], gist(items.get(id))].filter(Boolean).join(' · '), slot, item: id, worn: true, ...(fresh === true && { fresh }), ...(room && { tint: room.tint(items.get(id)) }) }
       : { name: '空', sub: SLOT_NAMES[slot] + (n ? ` · 背包里有 ${n} 件能穿` : ''), slot, empty: true };
   };
+  // The clothes, apart from what is worn for its numbers (attire.js): the whole sets, then each slot.
+  const lookRows = () => {
+    const picked = stage.attire.picked() || {}, slots = SLOTS_OF_LOOK.map(([k]) => k);
+    const row = (slot, title) => ({ title, kind: 'grid', cols: 3, cells: [null, ...OUTFITS.map((o) => o.id)].map((id) => {
+      const o = OUTFITS.find((x) => x.id === id);
+      return { name: !o ? '跟着装备' : slot === 'all' ? o.name : o[slot], look: { slot, id }, shown: (slot === 'all' ? slots : [slot]).every((k) => (picked[k] || null) === id) };
+    }) });
+    return [row('all', '整套'), ...SLOTS_OF_LOOK.map(([k, name]) => row(k, name))];
+  };
   const drawn = (d) => (room && d?.kind === 'gear' ? room.icon(d) : itemIcon(d));
   return {
     title: '背包', loadout: !!hero, showcase: room?.showcase, mounted: room?.mounted, tapStat: room?.tapStat, slotCell,
-    icon: hero ? (c) => c.chain ? '' : c.kit ? drawn(c.kit.pieces[0].d) : c.item || c.slot ? drawn(items.get(c.item) || c) : '' : null,
+    icon: hero ? (c) => c.chain || c.look ? '' : c.kit ? drawn(c.kit.pieces[0].d) : c.item || c.slot ? drawn(items.get(c.item) || c) : '' : null,
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
-    tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...(kits.length ? [{ id: 'sets', name: '套装' }] : []), ...(moves() ? [{ id: 'chains', name: '连招', n: moves().points }] : []), ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
+    tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...(kits.length ? [{ id: 'sets', name: '套装' }] : []), ...(stage.attire ? [{ id: 'looks', name: '外观' }] : []), ...(moves() ? [{ id: 'chains', name: '连招', n: moves().points }] : []), ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
     aside: (tab, c) => tab === 'chains' && ladder(c) || (room ? room.aside(tab, c) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : '')),
     sections: (tab) => {
+      if (tab === 'looks') return lookRows();
       if (tab === 'chains') { const m = moves(); return [{ title: m.all ? '一开始就全会，靠练熟' : m.points ? `有 ${m.points} 点招式点，升一级得一点` : '升一级得一点招式点', kind: 'list', cells: m.list.map((x) => ({ chain: x.id, item: 'chain:' + x.id, name: x.name, sub: x.how.join(' → '), ...(x.lit ? { worn: true, slot: 'chain', tint: '#f3c65c' } : {}) })) }]; }
       if (tab === 'sets') return [{ title: '做到就到手，穿齐两件有加成', kind: 'list', cells: kits.map((k) => {
         const mine = k.pieces.filter(has), next = k.pieces.find((p) => !has(p));
@@ -388,6 +399,11 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
       return [{ kind: 'grid', cols: 4, capacity: tab === 'all' ? bag.size : 0, cells: cells.length ? cells : [{ name: '这一类没有东西', empty: true }] }];
     },
     detail(c) {
+      if (c.look) {
+        const o = OUTFITS.find((x) => x.id === c.look.id), whole = c.look.slot === 'all';
+        return { name: o ? whole ? o.name + '这一身' : o[c.look.slot] : '跟着装备', lines: [o ? whole ? o.about : `${o.name}这一身的` : '身上的衣服是哪一套，就显示哪一套', '只换样子，数值不变'],
+          actions: c.shown ? [] : [{ id: 'look', label: '换上' }] };
+      }
       if (c.chain) {
         const m = moves(), x = m.list.find((q) => q.id === c.chain);
         return { name: x.name, lines: [x.how.join(' → '), x.about, x.own ? `手上的${m.weapon}：${x.own}` : `手上的${m.weapon}用不了这招`, x.lit ? (m.all ? '' : '已点亮，一直会') : m.points ? '' : '还没有招式点，升一级得一点'],
@@ -429,6 +445,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
       return { name: d.name, bars, lines: d.kind === 'quest' ? [...lines(d), '任务要用，扔不掉'] : [...lines(d), vs], actions: acts };
     },
     act(c, id) {
+      if (id === 'look') { stage.attire.pick(c.look.slot, c.look.id); return ''; }
       if (id === 'light') { const why = stage.light(c.chain); if (!why) stage.sound?.('levelup'); return why || `会了「${moves().list.find((x) => x.id === c.chain).name}」`; }
       if (id === 'kit') return c.kit.pieces.filter(has).every((p) => equip.slots[p.d.slot] === p.d.id || equip.put(p.d.id)) ? '已穿上' + c.kit.set.name : '背包满了，换不下来';
       if (id.startsWith('wear:')) {

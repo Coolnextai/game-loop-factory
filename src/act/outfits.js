@@ -5,22 +5,10 @@
 import * as T from 'three';
 import { craft } from './finery.js';
 
-export const SLOTS = [['head', '头'], ['body', '身'], ['legs', '腿脚']];
-/** The sets. `about` says what one sees; the first is what the hero always wore. */
-export const OUTFITS = [
-  { id: 'own', name: '旅人', about: '羽毛帽、背包', head: '羽毛帽', body: '背包', legs: '长靴' },
-  { id: 'night', name: '夜行', about: '兜帽、蒙面、长斗篷', head: '兜帽', body: '斗篷', legs: '绑腿靴' },
-  { id: 'archer', name: '游侠', about: '束发羽、短衣、箭袋', head: '束发羽', body: '箭袋', legs: '翻口靴' },
-  { id: 'mage', name: '秘法', about: '尖顶帽、开衩长袍', head: '尖顶帽', body: '长袍', legs: '翘头靴' },
-  { id: 'tamer', name: '驯兽', about: '兽耳帽、毛领皮甲', head: '兽耳帽', body: '皮甲', legs: '毛边靴' },
-];
-const IDS = new Set(OUTFITS.map((o) => o.id));
-/** Any choice made whole: { head, body, legs }, each a set there is. */
-export const tidyOutfit = (o) => Object.fromEntries(SLOTS.map(([k]) => [k, IDS.has(o?.[k]) ? o[k] : 'own']));
-export const wholeOutfit = (id) => tidyOutfit(Object.fromEntries(SLOTS.map(([k]) => [k, id])));
+export { SLOTS, OUTFITS, tidyOutfit, wholeOutfit, outfitKey } from './attire.js';
+
 /** How far out something slung on the back hangs, to clear what is worn there (the hero's own pack: artkit.js clearance). */
 export const BACK = { night: .15, archer: .15, mage: .075, tamer: .14 };
-export const outfitKey = (o) => SLOTS.map(([k]) => o[k]).join('.');
 
 const DYE = {
   night: { coat: '#34315f', deep: '#211f42', lit: '#544d8e', trim: '#9a84e8', metal: '#d6cdf2', gem: '#c9a8ff', skin: '#ffac6d', strap: '#17152e' },
@@ -340,4 +328,16 @@ export function capeOf(body) {
     // the lining, seen when it lifts
     if (!end) k.wedge(d.trim, 0, -h / 2, .016, w * .86, h, .006, (w + .05) / w);
   }]));
+}
+
+/** A set's coat by itself, arms out, as it lies in the bag: [{ geometry, at }] (the geometries are shared, not to be disposed). */
+export function coatOf(body, rest) {
+  if (!BODY[body]) return [];
+  const out = [];
+  for (const [bone, p] of Object.entries(rest)) {
+    const name = limb(bone), over = BODY[body][name], s = side(bone);
+    if (over && !/^(lowerarm|hand|calf|foot|ball)$/.test(name)) out.push({ geometry: sewn(`${name === 'thigh' ? 'skirt' : 'body'}:${body}:${bone}`, [over, DYE[body], s]), at: [p.x, p.y, p.z] });
+  }
+  const back = rest.spine_03; (capeOf(body) || []).forEach((geometry, i) => out.push({ geometry, at: [back.x, back.y + CAPE.y - i * CAPE.step, back.z + CAPE.z] }));
+  return out;
 }
