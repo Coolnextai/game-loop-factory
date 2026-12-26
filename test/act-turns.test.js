@@ -187,6 +187,28 @@ test('刀扫过谁谁就疼：每一招，刀每次高速扫过面前都有判�
   }
 });
 
+// What was missed for long: the finishers are cut out of one clip of four blows, and after the blow the clip ran on.
+test('打完就停：招打完站着不动，刀只慢慢收回来，不会再多挥几刀', async () => {
+  const { loadLibrary } = await import('../src/act/clips.js'), { createFigure } = await import('../src/act/figure.js'), { Vector3 } = await import('three');
+  const { WEAPONS } = await import('../src/act/combat.js');
+  const lib = loadLibrary(JSON.parse(fs.readFileSync(new URL('../src/act/anim/ual.json', import.meta.url), 'utf8'))), dt = 1 / 60, env = { pos: [0, 0, 0], yaw: 0, ground: () => ({ y: 0, n: [0, 1, 0] }) };
+  for (const kind of ['blade', 'cutlass', 'spear', 'fists']) for (const [id, m] of Object.entries(WEAPONS[kind].moves)) {
+    const turn = WEAPONS[kind].turns?.[id];
+    for (const s of [m, turn && { ...m, ...turn }, turn && m.hot && { ...m, ...turn, ...m.hot }].filter(Boolean)) {
+      const fig = createFigure(lib, { weapon: kind === 'cutlass' ? 'blade' : kind }), W = s.windup, A = s.active, all = W + A + s.recover; let was = null, top = 0;
+      if (fig.rig.inHand) fig.rig.inHand.visible = true;
+      const tip = () => { fig.root.updateMatrixWorld(true); return fig.rig.inHand ? new Vector3(...(fig.rig.edge?.[1] || [0, 1, 0])).applyMatrix4(fig.rig.inHand.matrixWorld) : fig.joint('hand_r'); };
+      for (let t = 0; t < all + 3; t += dt) {
+        const [phase, u] = t < W ? ['windup', t / W] : t < W + A ? ['active', (t - W) / A] : ['recover', (t - W - A) / s.recover];
+        const blow = { pose: s.heavyBlow ? 'heavy' : 'swing', swing: s.swing, form: s.form, pitch: s.pitch, planted: true, phase, u, step: s.step, anim: s.anim, animFrom: s.animFrom, animAt: s.animAt, animTo: s.animTo, track: s.track, w: [W, A, s.recover] };
+        fig.update({ pose: 'idle', speed: 0, t, acc: 0, turn: 0, armed: true, fight: t < all ? blow : { pose: 'ready' } }, dt, env);
+        const at = tip(); if (was && t > all + dt) top = Math.max(top, at.distanceTo(was) / dt); was = at;
+      }
+      assert.ok(top < 22, `${WEAPONS[kind].name} ${s.name} 打完以后刀还以每秒 ${top.toFixed(0)} 米挥动`);
+    }
+  }
+});
+
 test('重招打几段就真的疼几下：回旋斩两圈（火满三圈）、上挑两下、裂地斩两下（火满三下），推开的、挑飞的、围一圈的都挨满', () => {
   const heavy = (foes, keys, hot, opts) => {
     const sc = fight(foes, opts); for (const f of sc.cb.foes) f.cool = 99;

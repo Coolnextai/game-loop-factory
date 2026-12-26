@@ -339,7 +339,7 @@ export function createFigure(lib, opts = {}) {
         if (f.form === 'bow') return bowShot(f, p);
         if (!f.anim || !lib.clips[f.anim]) return '';
         const run = tracked(f), t = run?.t ?? blowTime(f);
-        st.blowEnd = { name: f.anim, t };
+        st.blowEnd = f.animTo != null || f.track ? null : { name: f.anim, t };
         blowPose(f.anim, t, a1);
         if (run?.spin) spinBody(a1, run.spin);
         if (run?.up) a1.p[2] += run.up;
@@ -583,6 +583,7 @@ export function createFigure(lib, opts = {}) {
     if (key === 'guard') return 0.1;
     if (key === 'charge') return 0.12;
     if (prev.startsWith('tail:')) return 0.3;
+    if (prev.startsWith('blow:') && key === 'loco') return st.blowEnd ? 0.32 : 0.55; // the blade is brought back, slowly enough not to be taken for one more cut
     if (prev.startsWith('blow:') || prev === 'roll') return 0.16;
     return 0.2;
   };
@@ -819,7 +820,8 @@ export function createFigure(lib, opts = {}) {
       let key = base(anim, dt, a1); copyPose(out, a1);
       if (rig.bow && anim.fight?.form !== 'bow') rig.bow(0, false);
       const fk2 = fight(anim, out, dt);
-      // a blow just ended standing still: its clip's own recovery runs on until the figure does something
+      // a blow just ended standing still: its clip's own recovery runs on until the figure does something. One cut out of a
+      // longer clip has none: what comes after it there is the next blow of that clip, a blade going through air for nothing.
       const f = anim.fight;
       if (fk2) st.tail = null;
       else if (st.lastFight?.startsWith('blow:') && st.blowEnd && key === 'loco' && (anim.speed || 0) < 0.5 && !st.lastFight.endsWith(':air')) {

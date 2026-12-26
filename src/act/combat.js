@@ -116,13 +116,13 @@ const C4 = (from, at, to) => ({ anim: 'Sword_Heavy_Combo', animFrom: from, animA
 // the spin: the clip goes round once; for each time round after it the body spins, the blade held out
 const ROUND = .16;
 const spins = (...shares) => shares.map((share, i) => ({ at: i * ROUND, span: ROUND, share, knock: 1, round: 100 }));
-const spun = (n, after) => [[0, .385], [ROUND, .53], [n * ROUND, .55, (n - 1) * 360], [n * ROUND + after, .78, (n - 1) * 360]];
+const spun = (n, after) => [[0, .385], [ROUND, .53], [n * ROUND, .55, (n - 1) * 360], [n * ROUND + after, .62, (n - 1) * 360]];
 const BLADE = {
   a1: { name: '横斩', dmg: 2, knock: 1.8, poise: 1, windup: 0.18, active: 0.1, recover: 0.26, lunge: 0, swing: 'r2l', anim: 'Sword_Regular_A' },
   a2: { name: '反手斩', dmg: 2, knock: 1.8, poise: 1, windup: 0.17, active: 0.1, recover: 0.28, lunge: 0, swing: 'l2r', anim: 'Sword_Regular_B' },
   a3: { name: '拖刀', dmg: 2, knock: 1.8, poise: 1.5, windup: 0.18, active: 0.12, recover: 0.3, lunge: 0, swing: 'r2l', arc: 150, ...C4(1.6, 1.82, 2.2) },
   a4: { name: '转身劈', cuts: [{ at: .05, span: .07 }], dmg: 3, knock: 5, poise: 2, windup: 0.32, active: 0.12, recover: 0.42, lunge: 0, swing: 'spin', anim: 'Sword_Regular_C' },
-  h1: { name: '重劈', cuts: [{ at: .07, span: .07 }], dmg: 5, knock: 7, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 0, swing: 'down', reach: 2.4, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
+  h1: { name: '重劈', cuts: [{ at: .07, span: .07 }], dmg: 5, knock: 7, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 0, swing: 'down', reach: 2.4, arc: 140, anim: 'Sword_Attack', animFrom: 0.23, animTo: 0.74 },
   h2: { name: '回旋斩', cost: 20, dmg: 4, knock: 8, poise: 4, windup: 0.14, active: 0.32, recover: 0.34, lunge: 1.5, swing: 'spin', reach: 3, arc: 360, ...C4(0.2, 0.435, 0.95),
     cuts: spins(.4, .6), track: spun(2, .34), hot: { active: .48, cuts: spins(.25, .25, .5), track: spun(3, .34) } },
   h3: { name: '上挑', cost: 20, dmg: 3, knock: 1, poise: 7, lift: 8, windup: 0.16, active: 0.34, recover: 0.32, lunge: 2.5, swing: 'l2r', reach: 2.7, arc: 100, ...C4(0.88, 1.14, 1.6),
@@ -139,7 +139,7 @@ const BLADE = {
   // on a foe that reels (what it takes then is doubled: COMBAT.riposte), once each time it does
   open: { name: '处决', armor: true, dmg: 5, knock: 5, poise: 0, windup: 0.24, active: 0.12, recover: 0.42, lunge: 8, swing: 'thrust', form: 'thrust', reach: 2.6 },
   // in the air: straight down, onto a foe below as well
-  air: { name: '跳劈', cuts: [{ at: .09, span: .09 }], dmg: 3, knock: 3, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.0, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
+  air: { name: '跳劈', cuts: [{ at: .09, span: .09 }], dmg: 3, knock: 3, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.0, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2, animTo: 0.74 },
 };
 const clip = (anim) => ({ anim, animFrom: undefined, animAt: undefined, animTo: undefined, cuts: undefined, track: undefined, hot: undefined });
 const thrust = (m) => ({ swing: 'thrust', form: 'thrust', ...clip(undefined), arc: undefined, ...m }); // no clip: figure.js poses it
