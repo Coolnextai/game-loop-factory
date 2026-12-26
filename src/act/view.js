@@ -38,7 +38,10 @@ import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 import { FN, assetFor, fitModel } from './props.js';
 import { landscape } from './artworld.js';
-import { partsOf, costume, clearance, replaceSlot, SLOTS } from './artkit.js';
+import { partsOf, replaceSlot, SLOTS } from './artkit.js';
+import { suit } from './uniform.js';
+import { dressUp, clothesStands } from './wardrobe-view.js';
+import { outfitKey, tidyOutfit } from './outfits.js';
 import { flowerField } from './flower-field.js';
 import { valley } from './valley.js';
 import { traveller, companions } from './artactors.js';
@@ -258,7 +261,7 @@ function makePortrait(renderer, lib, states) {
   key.position.set(-2, 4, 3); scene.add(key);
   const model = createFigure(lib, { weapon: null, states });
   const outfit = dressFigure(model.rig);
-  const change = costume(model.rig);
+  const clothes = dressUp(model.rig);
   const blade = pixelWeapon(model.rig);
   scene.add(model.root);
   const target = new THREE.WebGLRenderTarget(width, height);
@@ -267,11 +270,11 @@ function makePortrait(renderer, lib, states) {
   const image = new ImageData(width, height);
   let previous, previousKit, previousBody, dressed;
   // back: true for the back, or how far round it is turned; t: seconds, for one that breathes
-  return (canvas, looks, kit, body, back = false, drawWeapon = false, t = 0) => {
-    const worn = JSON.stringify([looks, !!kit, kit?.drawing]), id = worn + back + drawWeapon + t;
+  return (canvas, looks, kit, body, back = false, drawWeapon = false, t = 0, choice = undefined) => {
+    const worn = JSON.stringify([looks, !!kit, kit?.drawing, choice]), id = worn + back + drawWeapon + t;
     if (previous !== id || previousKit !== kit || previousBody !== body) {
       const same = dressed === worn && previousKit === kit && previousBody === body;
-      const fit = same ? undefined : change(kit, body) ? clearance : undefined;
+      const fit = same ? undefined : clothes.wear(kit, body, choice) || undefined;
       camera.position.y = kit ? 1.725 : 1.65;
       camera.zoom = kit ? 0.91 : 1;
       camera.updateProjectionMatrix();
@@ -483,7 +486,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // by the original solid objects. Keep those keys for newly selected looks.
   const scenery=level.solids.slice();
   if(trails)for(const id of [trails.freight,trails.reunion,...(trails.ramparts||[]),...(trails.tents||[]),...(trails.crystals||[])]) if(id)displays.add(id);
-  const homesteads=new Set((level.homes?.plots || []).map(p=>p.id));
+  const homesteads=new Set([...(level.homes?.plots || []), ...(level.rack || [])].map(p=>p.id).filter(Boolean));
   const localParts=[], parts=new Map(), assetIds=new Set();
   function addPart(s) {
     const [geo, y] = shapeGeo(s);
@@ -724,6 +727,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       : body.frame === 'soldier' ? createSoldier(lib, body.soldier, { color: look.color, scale: f.def.scale || 1, height: body.collider.height, states: bodies.man.states, dress: armour })
       : body.frame === 'made' ? createMade(dressed ? {...body,parts:[]} : body, { color: look.color, scale: f.def.scale || 1, batch:!!f.lane && !f.pet })
         : createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield, states: body.states });
+    if (own?.uniform && !body.frame.match(/quad|soldier|made/)) suit(m.rig, own.uniform);
     scene.add(m.root);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' || body.frame === 'soldier' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
@@ -776,7 +780,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
 
   // Decorations are built lazily, at most once per declared style. This view owns the overrides.
   const dressHero = traveller(hero.rig);
-  const outfit = costume(hero.rig);
+  const clothes = dressUp(hero.rig);
+  const stands = level.rack && clothesStands(scene, level, () => createFigure(lib, { weapon: null, states: bodies.man.states }));
+  let wearing = tidyOutfit(null); // the hero's clothes (outfits.js), whatever the drawing
+  // a coat of its own takes the place of the vest that stands for the body slot
+  const seen = (looks) => (looks?.body && wearing.body !== 'own' ? { ...looks, body: undefined } : looks);
   let fitGear;
   const blade = dress && pixelWeapon(hero.rig);
   const actorArt = pixelActors(foes);
@@ -1100,8 +1108,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         scene.fog = new THREE.Fog(horizon, 14, 67);
       }
       if (flakes) flakes.pts.material = s?.edition ? flakes.soft : flakes.original;
-      const equipped = outfit(kit, person.parts);
-      fitGear = equipped ? clearance : undefined;
+      const equipped = clothes.wear(kit, person.parts, wearing);
+      fitGear = equipped || undefined;
+      stands?.paint(kit, person.parts);
       dressHero(equipped ? null : s);
       team ??= companions(foes, mods, worldText, labelSprite, play);
       styleActors(kit, next);
@@ -1109,11 +1118,19 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (land !== prior) {
         document.body.dataset.drawn = kit?.drawing || 'original';
         const sheet = document.querySelector('.panel:not([hidden]) .pack-portrait');
-        if (sheet && portrait) sheet.refit ? sheet.refit() : portrait(sheet, worn(), kit, person.parts);
+        if (sheet && portrait) sheet.refit ? sheet.refit() : portrait(sheet, seen(worn()), kit, person.parts, false, false, 0, wearing);
       }
       if (!kit?.drawing && !lighting && display) { display.release(); display = null; }
       art = next;
       return art;
+    },
+    /** The hero's clothes: { head, body, legs }, each a set of outfits.js. Looks only. Gives what is on. */
+    outfit(choice) {
+      if (choice) {
+        const next = tidyOutfit(choice);
+        if (outfitKey(next) !== outfitKey(wearing)) { wearing = next; fitGear = clothes.wear(land?.kit, person.parts, wearing) || undefined; }
+      }
+      return { ...wearing, shown: clothes.worn };
     },
     /** What the hero shows worn now ({ slot: look id }), or null without gear (SC.8). */
     shownGear: () => dress?.shown() ?? null,
@@ -1144,12 +1161,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     piece: (out, look, how) => { weaponStage ??= createWeaponStage(renderer); return weaponStage(out, look, land?.kit, how); },
     fit: dress ? (out, looks, back, weapon) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
-      out.refit = () => portrait(out, looks, land?.kit, person.parts, back, weapon);
+      out.refit = () => portrait(out, seen(looks), land?.kit, person.parts, back, weapon, 0, wearing);
       out.refit();
     } : null,
     portrait: dress ? (out, { looks, yaw = 0, armed = false, t = 0 } = {}) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
-      out.refit = () => portrait(out, looks || worn(), land?.kit, person.parts, yaw, armed, t);
+      out.refit = () => portrait(out, seen(looks || worn()), land?.kit, person.parts, yaw, armed, t, wearing);
       out.refit();
     } : null,
     captionTop(id) {
@@ -1348,11 +1365,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       // the legs are fitted to the ground under each foot
       const ground = phys ? (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, ch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : null;
       if (dress) {
-        const looks = worn();
+        const looks = seen(worn());
         dress.wear(looks, land?.kit?.drawing, fitGear);
         blade(land?.kit?.pixelBlade, looks.weapon);
       }
       hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground });
+      clothes.step(dt); stands?.step(dt, feet);
       hero.root.visible = !!soldier || !cam.tooClose;
       if (combat) {
         // colour cues: hurt red, stunned yellow, winding up orange

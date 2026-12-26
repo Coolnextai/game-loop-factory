@@ -95,7 +95,7 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   document.body.append(root);
   if(config.hall){
     root.classList.add('entrance');
-    node('b','白模训练场');
+    node('b','训练场');
     button('看联合演示',()=>open(config.hall,{demo:1}),'start');
     button('分项练习',()=>open(config.hall,{lessons:1}));
     return null;
@@ -116,7 +116,7 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   // weapon, inventory or pause shortcuts in the world behind it.
   menu.addEventListener('keydown',e=>e.stopPropagation());
   const head=node('header',null,null,menu);
-  node('strong','白模训练场',null,head);
+  node('strong','训练场',null,head);
   button('继续练习',()=>menu.close(),null,head);
   const auto=button('观看联合演示　›',replay,'start',menu);
   auto.title='演示中可以随时接手';
@@ -207,5 +207,5 @@ export function practiceGuide({config,current,params,scene,overhead}) {
       words.textContent=impacts.size+' 座弩塔击中过敌人，伙伴命中 '+hits+' 次。可重练，或从训练目录换项目。';
     }
   }
-  return {player,observe,get paused(){return menu.open || defense.lost;},restart:()=>practice(lesson.view)};
+  return {player,lesson,observe,get paused(){return menu.open || defense.lost;},restart:()=>practice(lesson.view)};
 }

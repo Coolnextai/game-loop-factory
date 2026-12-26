@@ -73,12 +73,13 @@ import { makeTerrain, meshOf } from './terrain.js';
 import { KIT, expandKit } from './kit.js';
 import { isProp, propParts } from './props.js';
 import { test as holds } from './rules.js';
-import { bodiesOf, checkBodies } from './bodies.js';
+import { ARMY, bodiesOf, checkBodies } from './bodies.js';
 import { checkField } from './field.js';
 import { checkLine } from './mods/line.js';
 import { checkPets } from './crew.js';
 import { checkGrow, treeBuilds, boughtNodes } from './mods/grow.js';
 import { checkHomes } from './mods/homes.js';
+import { checkRack } from './rack.js';
 import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
 import { checkModes } from './modes.js';
@@ -146,6 +147,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     joins: !!spec.joins, // a turn at its hottest brings the companion in (chains.js TURN.join)
     turns: !!spec.turns, // the guard button in a string turns the blow into its finisher (chains.js TURN)
     pets: spec.pets || null,
+    rack: spec.rack || null, // clothes stands: [{ set, at, yaw }] (rack.js)
     homes: spec.homes || null, // houses to mend and who comes to live in them (mods/homes.js)
     // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js); what can be put with the tree's nodes
     // bought between runs laid on (mods/grow.js treeBuilds, SB.5b T4)
@@ -169,6 +171,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.body && !bodyIds[v.body]) throw new Error(`${v.name || k}：没有叫 ${v.body} 的身体`);
   { const bad = checkModes(spec.modes); if (bad.length) throw new Error(`操作模式：${bad.join('；')}`); }
   { const bad = [...checkPlaysOf(spec.plays || []), ...checkProgression(spec)]; if (bad.length) throw new Error(`玩法：${bad.join('；')}`); }
+  for (const [k, v] of Object.entries(out.foeKinds)) if (v.uniform && !ARMY.includes(v.uniform)) throw new Error(`${v.name || k}：没有叫 ${v.uniform} 的盔甲`);
   { const bad = checkReactions(spec.react || [], out.foeKinds); if (bad.length) throw new Error(`性质和反应：${bad.join('；')}`); }
   // what the foes do (behave.js): a kind's behaviour, a placed one's
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.behave != null) { const bad = checkBehave(v.behave, `${v.name || k}的行为`); if (bad.length) throw new Error(bad.join('；')); }
@@ -177,6 +180,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   { const bad = checkChains(spec.chains); if (bad.length) throw new Error(bad.join('；')); }
   { const bad = checkPets(spec); if (bad.length) throw new Error(`伙伴：${bad.join('；')}`); }
   if (spec.homes) { const bad = checkHomes(spec); if (bad.length) throw new Error(`住家：${bad.join('；')}`); }
+  if (spec.rack) { const bad = checkRack(spec.rack); if (bad.length) throw new Error(bad.join('；')); }
   if (spec.field) checkField(spec.field,spec.items,spec.pieces);
   if (spec.line) { const bad = checkLine(spec.line, (spec.pieces || []).filter((p) => p.kind === 'post'),spec.items || []); if (bad.length) throw new Error(`守线：${bad.join('；')}`); }
   // the harder sea: from its round on, a kind of foe is another

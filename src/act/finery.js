@@ -313,7 +313,7 @@ export function actorWardrobe(actors) {
       kind='quad';rig.head.add(mount);
       mount.scale.setScalar(body.size.length*.18);
       mount.position.z=body.size.length*.135;
-    } else if(rig.B && rig.rest?.Head && !m.soldier) {
+    } else if(rig.B && rig.rest?.Head && !m.soldier && !rig.uniform) {
       kind='biped';
       const bone=rig.B('Head');
       const rest=bone.matrixWorld.clone().invert().multiply(new T.Matrix4().setPosition(rig.rest.Head));

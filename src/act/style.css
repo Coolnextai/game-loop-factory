@@ -1820,6 +1820,25 @@ body.watch-story .hud.choice.deploy:not([hidden]){animation:fadeIn .1s ease-out}
 body.watch-story .hud.help .title {position:sticky;top:-14px;padding-top:10px;background:#1e414b;z-index:2}
 body.watch-story[data-hauling] .modebar .extra[data-icon=element]{background:#174b51;border-color:#91e2cb}
 
+/* Clothes to try on (wardrobe-panel.js): beside the figure, never over it. */
+.wardrobe { position:fixed; z-index:24; left:max(12px,env(safe-area-inset-left)); top:176px; width:346px; box-sizing:border-box; padding:11px 13px; color:#f2fcff; font:13px/1.45 system-ui,sans-serif; background:#0e2634f2; border:1px solid #8cc8c790; border-radius:15px; box-shadow:0 6px 22px #0c202f47; }
+.wardrobe button { color:inherit; font:inherit; cursor:pointer; touch-action:manipulation; border:1px solid #7193a1; border-radius:9px; background:#214152; padding:5px 7px; white-space:nowrap; }
+.wardrobe button:is(:hover,:focus-visible) { border-color:#fff; }
+.wardrobe button[aria-pressed="true"] { color:#103337; font-weight:650; background:#97f2d9; border-color:#d2ffed; }
+.wardrobe .mirror { display:grid; justify-items:center; width:100%; padding:2px 0 5px; margin-bottom:9px; background:radial-gradient(circle at 50% 42%,#3d6a78,#173443 75%); }
+.wardrobe .mirror[hidden] { display:none; }
+.wardrobe .mirror canvas { width:138px; height:184px; }
+.wardrobe .mirror small { color:#b9d5da; font-size:11px; }
+.wardrobe .row { display:grid; grid-template-columns:36px 1fr; align-items:start; margin-top:7px; }
+.wardrobe .row b { color:#ffda94; padding-top:6px; }
+.wardrobe .row>div { display:flex; flex-wrap:wrap; gap:4px; }
+.wardrobe p { margin:9px 0 0; color:#c1d8de; font-size:12px; text-wrap:pretty; }
+body:has(:is(.hud.choice,.hud.wheel,.panel,.help,.mappanel,.atlas):not([hidden]),.views.open:not(.debug),.practice dialog[open]) .wardrobe { visibility:hidden; }
+@media (max-height:760px),(max-width:1100px) { .wardrobe { top:150px; } .wardrobe .mirror canvas { width:96px; height:128px; } .wardrobe p { display:none; } }
+@media (min-width:761px) and (max-width:1100px) and (min-height:461px) { body:has(.wardrobe) .practice:not(.entrance) { left:370px; right:auto; transform:none; width:min(424px,calc(100vw - 386px)); } }
+@media (max-width:760px) { .wardrobe { top:auto; bottom:calc(196px + env(safe-area-inset-bottom)); width:min(248px,64vw); padding:8px 10px; font-size:12px; } .wardrobe .mirror,.wardrobe p { display:none; } .wardrobe .row { margin-top:5px; grid-template-columns:32px 1fr; } .wardrobe .row>div { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } }
+@media (max-height:460px) { .wardrobe { top:112px; bottom:auto; width:264px; padding:7px 9px; font-size:12px; } .wardrobe .mirror,.wardrobe p { display:none; } .wardrobe .row { margin-top:4px; grid-template-columns:32px 1fr; } .wardrobe .row>div { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } .wardrobe button { padding:4px 8px; } }
+
 /* A free-standing practice strip above the world. The directory uses a native
    modal, so its controls get keyboard focus without taking over game input. */
 .practice { position:fixed; z-index:24; top:max(12px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(424px,46vw); color:#f2fcff; font:14px/1.5 system-ui,sans-serif; }

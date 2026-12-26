@@ -13,6 +13,8 @@ import { unpack, prepareRoutes, initial, initialName } from './packs.js';
 import { published } from './release.js';
 import { buildLevel } from './level.js';
 import { practiceGuide } from './practice.js';
+import { wardrobePanel, keepOutfit, keptOutfit } from './wardrobe-panel.js';
+import { outfitKey, OUTFITS } from './outfits.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
 import { createCombat, WEAPONS, timeScaleOf } from './combat.js';
@@ -810,6 +812,20 @@ const practice=spec.practice && !staged && !handed ? practiceGuide({
     if(h>0)topView.height=Math.min(topView.height,Math.max(h,h*.77*innerHeight/innerWidth));
   }
 }) : null;
+// The clothes stands (rack.js): what is chosen there is what the hero shows, and stays on through the lessons.
+const rack = mods.find((m) => m.id === 'rack');
+rack?.put(keptOutfit());
+const wardrobe = rack && practice?.lesson.wardrobe ? wardrobePanel({ get: () => rack.outfit, set: (o) => rack.put(o), draw: (c, yaw) => view.portrait?.(c, { yaw }) }) : null;
+let dressedAs = '';
+function dressing() {
+  const key = outfitKey(rack.outfit), now = view.outfit(key === dressedAs ? null : rack.outfit);
+  if (key !== dressedAs) {
+    const whole = OUTFITS.find((o) => key === [o.id, o.id, o.id].join('.'));
+    if (dressedAs && whole) hud.notify('换上' + whole.name);
+    dressedAs = key; keepOutfit(rack.outfit);
+  }
+  wardrobe?.frame(now.shown && now.shown + document.body.dataset.drawn);
+}
 const presses = { bag: createPress(), power: createPress(), use: createPress() };
 let peopleMod = mods.find((m) => m.id === 'people');
 // The numbers over whatever is hurt or healed (numbers.js): everyone in the fight, and all that stands in the camp.
@@ -1564,6 +1580,7 @@ function frame(now) {
     if(!fromAbove && field)view.setPick(waiting()?null:preview);
     if (still === 'site') view.setPick(null);
     steady.trace('画面'); pulse.part('画面');
+    if (rack) dressing();
     steady.guard('画面', () => view.render(ch, c, flags.暂停 || commandField ? 0 : dt * scale, { staging:commandField?.staging, feet, soldier:!fromAbove && soldier, attacking:!!soldier, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
       room, roofTime: hud.ui.fade.roof, performanceCues, arrival, sheet: arrival && hud.arrivalRect, site: cardsOut?.choice?.deployment?.at, trace: steady.trace }));
     steady.trace('界面'); pulse.part('界面');

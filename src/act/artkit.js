@@ -113,10 +113,11 @@ export function costume(rig, resident = false, tailor = null) {
   const bones = new Set(rig.bodyMeshes.map(m => m.parent));
   const transforms = [...bones].map(b => [b, b.matrixWorld.clone().invert()
     .multiply(new T.Matrix4().setPosition(rig.rest[b.name]))]);
-  const layers = new Map();
-  let active;
+  const layers = new Map(), paints = new Map();
+  let active, worn = '';
   // `body` is one person kept across kits: the kit then only paints it.
-  return (kit, body = null) => {
+  // `outfit`: { id, cut(bone, part) }, the hero's clothes (outfits.js); one set of meshes is kept a drawing, for what is on now.
+  return (kit, body = null, outfit = null) => {
     if (active) active.forEach(m => { m.visible = false; });
     // A partial skeleton would leave gaps between segments. Keep the previous procedural traveller.
     const cut = body && transforms.every(([b]) => body[b.name]) ? body : kit;
@@ -124,12 +125,20 @@ export function costume(rig, resident = false, tailor = null) {
     rig.bodyMeshes.forEach(m => { m.visible = !ready; });
     if (!ready) return false;
     const key = cut === kit ? kit : kit.drawing || 'original';
+    if (worn !== (outfit?.id || '')) {
+      worn = outfit?.id || '';
+      for (const meshes of layers.values()) meshes.forEach(m => m.removeFromParent());
+      layers.clear();
+    }
     if (!layers.has(key)) {
-      const mat = kit.drawing ? toon(kit.drawing) : enamel();
-      mat.emissive.copy(rig.mats[0].emissive); rig.mats.push(mat);
+      if (!paints.has(key)) {
+        const mat = kit.drawing ? toon(kit.drawing) : enamel();
+        mat.emissive.copy(rig.mats[0].emissive); rig.mats.push(mat); paints.set(key, mat);
+      }
+      const mat = paints.get(key);
       layers.set(key, transforms.map(([b, local]) => {
         const part = (resident && kit['resident_' + b.name]) || cut[b.name];
-        const custom=tailor?.(b.name,kit.drawing);
+        const custom = outfit?.cut(b.name, part) || tailor?.(b.name,kit.drawing);
         const m = new T.Mesh(custom || part.geometry, mat);
         m.castShadow = m.receiveShadow = true;
         m.matrixAutoUpdate = false;
@@ -140,7 +149,7 @@ export function costume(rig, resident = false, tailor = null) {
     }
     active = layers.get(key);
     active.forEach(m => { m.visible = true; });
-    return true;
+    return active[0].material;
   };
 }
 
