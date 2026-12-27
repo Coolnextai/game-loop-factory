@@ -29,6 +29,7 @@ async function open(level, low) {
   });
   const url = new URL('play/', base);
   url.search = new URLSearchParams({ level, trial: '1', session: 'flower-bench', detail: low ? 'low' : 'normal' });
+  url.searchParams.set('keep', ''); // the canvas is read after the frame
   await page.goto(url.href);
   await page.waitForFunction(() => window.firstPlay && window.__act?.view.flowers?.status === 'ready');
   await page.evaluate(() => {

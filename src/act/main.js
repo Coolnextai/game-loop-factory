@@ -271,7 +271,7 @@ const dressed = (gear = null, look = null) => {
   return { looks, outfit: attireOf(picked, gear?.slot === 'body' ? gear : items.get(state.equip.body)) };
 };
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, presentation: spec.presentation,
-  low: params.get('detail') === 'low', autoDetail: !params.has('detail'), packedModels: models,
+  low: params.get('detail') === 'low', autoDetail: !params.has('detail'), keepPicture: params.has('keep'), packedModels: models,
   initialDrawing: drawingOf(drawing).id,
   flowers: params.get('flowers') || spec.parts?.flowers,
   worn: () => (spec.wardrobe ? dressed().looks : gearLooks()) });
@@ -1591,7 +1591,7 @@ function frame(now) {
     steady.trace('画面'); pulse.part('画面');
     if (rack) dressing(); else if (spec.wardrobe) view.outfit(dressed().outfit);
     steady.guard('画面', () => view.render(ch, c, flags.暂停 || commandField ? 0 : dt * scale, { staging:commandField?.staging, feet, soldier:!fromAbove && soldier, attacking:!!soldier, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
-      room, roofTime: hud.ui.fade.roof, performanceCues, arrival, sheet: arrival && hud.arrivalRect, site: cardsOut?.choice?.deployment?.at, trace: steady.trace }));
+      room, roofTime: hud.ui.fade.roof, performanceCues, arrival, load: pulse.load, sheet: arrival && hud.arrivalRect, site: cardsOut?.choice?.deployment?.at, trace: steady.trace }));
     steady.trace('界面'); pulse.part('界面');
   }
   if(commandField && !covered)commandField.paint(backdrop!==pausedBackdrop);
@@ -1696,7 +1696,7 @@ const steady = createSteady({ store: progress, say: (word, error) => { console.e
   recover: () => { acc = 0; } });
 if (steady.stopped) trouble('上次停在「' + steady.stopped + '」这一步 · 截图给作者');
 addEventListener('pagehide', () => steady.clear());
-const beat = (now) => { requestAnimationFrame(beat); pulse.open(now); steady.frame(() => frame(now)); pulse.close(); frames.show(view?.drawing?.fine); };
+const beat = (now) => { requestAnimationFrame(beat); pulse.open(now); steady.frame(() => frame(now)); pulse.close(); frames.show(view?.drawing?.fine, view?.load); };
 document.addEventListener('visibilitychange', () => pulse.skip());
 await navigation;
 requestAnimationFrame(beat);

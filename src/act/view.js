@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { drawingOf, HERO } from './direction.js';
 import { drawingPass } from './drawing.js';
 import { lightPass } from './light.js';
+import { cardOf, gpuClock } from './load.js';
 import { pixelActors, pixelWeapon } from './pixel-art.js';
 import { baked, hug } from './crown.js';
 import { createWeaponStage } from './weapon-stage.js';
@@ -374,10 +375,12 @@ function drizzle(scene, low) {
   };
 }
 
-export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null, presentation = null, flowers = 'classic', packedModels = new Map(), low = false, autoDetail = false, initialDrawing = 'original' } = {}) {
+export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null, presentation = null, flowers = 'classic', packedModels = new Map(), low = false, autoDetail = false, initialDrawing = 'original', keepPicture = false } = {}) {
   // The drawing pass resolves a single-sample offscreen buffer onto one
   // fullscreen quad. MSAA on that quad never smooths the scene edges.
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: initialDrawing === 'original', preserveDrawingBuffer: true });
+  // A laptop with two graphics chips gives a page the weak one unless it asks. Keeping the finished picture costs a copy
+  // of it every frame, so only a script that reads the canvas afterwards asks for that (?keep).
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: initialDrawing === 'original', preserveDrawingBuffer: keepPicture, powerPreference: 'high-performance' });
   if (autoDetail) {
     const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
     const gpu = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
@@ -711,6 +714,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         m.color.lerp(ink,.78);
     });
   }
+  const crowdRoots = [];
   const nearLens=new THREE.Vector3(), heroCentre=new THREE.Vector3();
   // Combat keeps identities and progress for the whole run. A sleeping wave
   // needs no skeleton, equipment, shadow, health bar or portrait in the scene.
@@ -809,6 +813,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // One hero in every theme and drawing. Those choose the paint, never the person.
   const person = { state: 'none', parts: null };
   let technique = 'original', display, voice, lighting = false, light = null;
+  const worked = gpuClock(renderer.getContext()), card = cardOf(renderer.getContext());
   // A theme's own trees are eased into the solid crown once. Packed drawings arrive already fitted (drawing-pack.mjs).
   const fitted = new WeakMap();
   function planted(base) {
@@ -989,6 +994,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     // Light, air and focus over whichever drawing is on. Off gives every material back.
     get light() { return light; },
     get lit() { return lighting; },
+    /** How hard the card works on a picture (ms, null where the browser does not tell) and which card it is. */
+    get load() { return { gpu: worked.ms, card }; },
     setLight(on) {
       lighting = !!on;
       if (!lighting && light) { light.release(); light = null; if (!land?.kit?.drawing) { display?.release(); display = null; } if (art.world) this.setPresentation(art.id, art.pin, voice); }
@@ -1296,7 +1303,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { staging, feet = ch.feet, soldier = null, attacking = false, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site, trace } = {}) {
+    render(ch, cam, dt, { staging, feet = ch.feet, soldier = null, attacking = false, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site, trace, load = null } = {}) {
       resize();
       if (camera.view?.enabled) camera.clearViewOffset();
       clock += dt;
@@ -1618,10 +1625,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (drawing || lighting) {
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level.line);
         if (lighting) light ??= lightPass(renderer, scene, { level, sun, low, lamps: SKY.lamps.value,
-          actors: () => foes.filter(v => !v.away && !v.f.gone && !v.f.dormant && v.m.root.visible).map(v => v.m.root.position) });
-        display.draw(drawing || 'original', camera, hero, light?.frame({ id: drawing || 'original', camera, land, feet, dt, clock, fromAbove, watch: land?.watch?.value || 0 }));
+          actors: () => foes.filter(v => !v.away && !v.f.gone && !v.f.dormant && v.m.root.visible).map(v => v.m.root.position),
+          bodies: () => { crowdRoots.length = 1; crowdRoots[0] = hero.root; for (const v of foes) if (!v.away) crowdRoots.push(v.m.root); return crowdRoots; } });
+        const lit = light?.frame({ id: drawing || 'original', camera, land, feet, dt, clock, fromAbove, watch: land?.watch?.value || 0, load: load && { ...load, gpu: worked.ms } });
+        worked.begin();
+        try { display.draw(drawing || 'original', camera, hero, lit); } finally { worked.end(); }
         light?.rest();
-      } else renderer.render(scene, camera);
+      } else { worked.begin(); try { renderer.render(scene, camera); } finally { worked.end(); } }
     },
     DEG,
   };

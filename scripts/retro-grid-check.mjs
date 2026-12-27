@@ -13,6 +13,7 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if (m.type()==='error') errors.push(m.text());});
   await page.route('**/boot.js',route=>route.fulfill({contentType:'text/javascript',body:''}));
+  url.searchParams.set('keep', ''); // the canvas is read after the frame
   await page.goto(url.href);
   const report=await page.evaluate(async()=>{
     const T=await import('three'), {drawingPass}=await import('./drawing.js');

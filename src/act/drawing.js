@@ -15,7 +15,11 @@ varying vec2 at;
 float z(vec2 p) {
   return nearPlane*farPlane / max(.0001,farPlane-texture2D(depthMap,p).x*(farPlane-nearPlane));
 }
+#ifdef ENCODED
+vec3 ink(vec2 p) { return texture2D(paint,p).rgb; } // the lighting layer hands over display colours
+#else
 vec3 ink(vec2 p) { return sRGBTransferOETF(texture2D(paint,p)).rgb; }
+#endif
 float lum(vec3 c){return dot(c,vec3(.26,.61,.13));}
 void main() {
   vec2 uv=at;
@@ -213,15 +217,16 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       const retro=id==='retro', el=renderer.domElement;
       const {k,w,h} = pictureSize(id,el.width,el.height,low,light ? light.target.scale : 1);
       const filter=light ? light.target.filter : T.NearestFilter;
+      const encoded=!!light?.target.encoded, look=id+(encoded ? '+' : '');
       if(target.texture.magFilter!==filter || lit!==!!light) {
         lit=!!light; target.dispose();
-        Object.assign(target.texture,{magFilter:filter,minFilter:filter,format:T.RGBAFormat,type:T.UnsignedByteType},light?.target.format);
+        Object.assign(target.texture,{magFilter:filter,minFilter:filter});
       }
       target.setSize(w,h);
-      if(!shaders.has(id)) shaders.set(id,new T.ShaderMaterial({
-        uniforms,vertexShader,fragmentShader,defines:{ [id.toUpperCase()]:1 },depthWrite:true,depthTest:true,depthFunc:T.AlwaysDepth,
+      if(!shaders.has(look)) shaders.set(look,new T.ShaderMaterial({
+        uniforms,vertexShader,fragmentShader,defines:{ [id.toUpperCase()]:1, ...(encoded ? { ENCODED:1 } : {}) },depthWrite:true,depthTest:true,depthFunc:T.AlwaysDepth,
       }));
-      quad.material=shaders.get(id);
+      quad.material=shaders.get(look);
       uniforms.texel.value.set(1/w,1/h);
       uniforms.nearPlane.value=camera.near;uniforms.farPlane.value=camera.far;
       uniforms.line.value=Math.max(1,h/(id==='badlands' ? 690 : 1000)); uniforms.sharp.value=k<.99 ? Math.min(1.2,(1-k)*2.4) : 0;

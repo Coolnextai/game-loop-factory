@@ -43,6 +43,8 @@ export async function replaceSlot(entry, slot, load) {
 // A narrow, honey-coloured highlight on sunward contours. Keep Three's fog, shadows and hit tint.
 // Sample lighting on the actual normals, before fog and the display pass.
 const ramps = new Map();
+// Its own code only decides how light falls on it, never its colour: under the lighting layer it is a plain colour (crowd.js).
+const shaded = mat => { mat.userData.shadedOnly = true; return mat; };
 function toon(id) {
   if (id === 'retro' || id === 'pixel') {
     // Retain colour in the shadowed half of a small face or helmet.
@@ -51,7 +53,7 @@ function toon(id) {
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
         'outgoingLight = outgoingLight * .75 + diffuseColor.rgb * .37;\n#include <opaque_fragment>');
     };
-    return mat;
+    return shaded(mat);
   }
   if (!ramps.has(id)) {
     const levels = id === 'badlands' ? [9, 15, 16, 182, 194, 255] : id === 'ink' ? [44, 65, 126, 186, 202, 249] : [18, 18, 31, 192, 192, 255];
@@ -72,7 +74,7 @@ function toon(id) {
     `);
   };
   mat.customProgramCacheKey = () => 'drawing-' + id;
-  return mat;
+  return shaded(mat);
 }
 
 function enamel() {
@@ -85,7 +87,7 @@ function enamel() {
       #include <opaque_fragment>
     `);
   };
-  return mat;
+  return shaded(mat);
 }
 
 export function partsOf(scene) {

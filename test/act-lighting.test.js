@@ -57,7 +57,7 @@ test('every drawing has a usable hand, listed or not, and a wrong one is named',
 });
 
 test('no drawing is named in the code that lights them', async () => {
-  for (const file of ['light.js', 'light-field.js', 'light-surface.js']) {
+  for (const file of ['light.js', 'light-field.js', 'light-surface.js', 'crowd.js', 'shadows.js', 'load.js']) {
     const src = await readFile(new URL('../src/act/' + file, import.meta.url), 'utf8');
     for (const { id } of DRAWINGS) assert.ok(!src.includes(`'${id}'`), `${file} 里写死了 ${id}`);
   }
@@ -81,6 +81,10 @@ test('changing the drawing while lit changes the hand and nothing is left behind
   const s = stage(), before = look(s), [light, display] = both(s, 'desk'), cells = [];
   for (const id of ids) { for (let i = 0; i < 3; i++) run(s, light, display, { id }); cells.push(light.hand.cell); }
   assert.deepEqual(cells, ids.map(id => handOf(id).cell));
+  // A drawing made of cells has hard edges: it must not keep the smooth one's picture, nor the other way round.
+  const looks = id => { const all = [], set = s.renderer.setRenderTarget; s.renderer.setRenderTarget = t => { if (t?.depthTexture) all.push(t.samples || 0); set(t); }; run(s, light, display, { id }); s.renderer.setRenderTarget = set; return Math.max(...all); };
+  const cell = ids.find(id => handOf(id).cell), smooth = ids.find(id => !handOf(id).cell);
+  assert.deepEqual([smooth, cell, smooth, cell].map(looks), [4, 0, 4, 0]);
   light.release(); display.release(); assert.deepEqual(look(s), before);
 });
 
@@ -128,13 +132,29 @@ test('only a run of slow frames lowers the picture, and a hitch never does', () 
   const go = (p, dt, seconds) => { for (let t = 0; t < seconds; t += dt) p.tick(dt); return p.step; };
   assert.equal(go(pacer(), 1 / 60, 60), 0); assert.equal(go(pacer(), 1 / 45, 60), 0);
   const hitch = pacer(); for (let i = 0; i < 40; i++) { go(hitch, 1 / 60, 1); hitch.tick(.2); } assert.equal(hitch.step, 0);
-  const slow = pacer(); assert.equal(go(slow, 1 / 25, 5), 0); assert.ok(go(slow, 1 / 25, 10) >= 1); assert.equal(go(slow, 1 / 25, 90), 5);
+  // A weak card: every step down is a little faster, and none is fast enough.
+  const weak = (p, seconds) => { for (let t = 0; t < seconds;) { const dt = 1 / (18 + p.step); t += dt; p.tick(dt); } return p.step; };
+  const slow = pacer(); assert.equal(weak(slow, 5), 0); assert.ok(weak(slow, 10) >= 1); assert.equal(weak(slow, 90), 5);
   assert.equal(go(slow, 1 / 60, 90), 0, '顺了以后要清楚回来');
   // A device that is slow at step 1 and smooth at step 2 settles there and tries again less and less often.
   const edge = pacer(); let changes = 0, was = 0;
   for (let t = 0; t < 600;) { const dt = edge.step < 2 ? 1 / 30 : 1 / 60; t += dt; edge.tick(dt); if (edge.step !== was) { changes++; was = edge.step; } }
   assert.equal(edge.step, 2); assert.ok(changes <= 8, `十分钟里换了 ${changes} 次`);
   assert.ok(TIERS.phone.tufts[0] < TIERS.desk.tufts[0]);
+});
+
+test('the picture is only made softer while that helps', () => {
+  const run = (p, seconds, frame) => { let low = 0; for (let t = 0; t < seconds;) { const { dt, ...load } = frame(p.step); t += dt; p.tick(dt, load); low = Math.max(low, p.step); } return low; };
+  // The game's own work takes most of every frame, or the system shows thirty pictures a second and nobody is busy.
+  assert.equal(run(pacer(), 120, () => ({ dt: 1 / 25, own: 34, gpu: 9 })), 0, '程序慢，不该动画质');
+  assert.equal(run(pacer(), 120, () => ({ dt: 1 / 25, own: 34 })), 0, '程序慢，浏览器不报显卡用时，也不该动画质');
+  assert.equal(run(pacer(), 120, () => ({ dt: 1 / 30, own: 5, gpu: 6 })), 0, '系统锁 30 帧，不该动画质');
+  // A card that needs 30 ms goes straight to the step that fits and stays: one change, not five and not to and fro.
+  const cost = [1, .85, .65, .45, .32, .22], card = pacer(); let changes = 0, was = 0;
+  run(card, 600, step => { if (step !== was) { changes++; was = step; } const gpu = 30 * cost[step]; return { dt: Math.max(1 / 60, gpu / 1000), own: 5, gpu }; });
+  assert.equal(card.step, 3); assert.equal(changes, 1);
+  // Nobody tells what holds it up, and nothing it gives up makes it faster: all of it comes back and stays.
+  const none = pacer(); assert.equal(run(none, 60, () => ({ dt: 1 / 30, own: 5 })), 5); assert.equal(none.step, 0); assert.equal(run(none, 200, () => ({ dt: 1 / 30, own: 5 })), 0);
 });
 
 test('turning light on again uses the new light, and turning it off gives a painted shader its own numbers back', () => {

@@ -75,6 +75,9 @@ const FORMS = `
     float meadow=noise2(x*.13+19.)*.62+broad*.38;
     float edge=worn.x+(lobe-.5)*.42+(fine-.5)*.2;
     g.road=cut(.5,edge,w); g.lush=cut(.47,meadow+(lobe-.5)*.16,.05+w)*(1.-cut(.36,edge,.08));
+    // Turf and road are painted apart and laid over each other. What the other covers whole is not worked out: a plate looks
+    // at nine neighbours, and it is most of the brushwork.
+    bool turf=g.road<1., way=g.road>0.;
     float tone=.62*broad+.3*lobe+.16*fine; tone=mix(tone*.86+.2,tone*.8+.02,g.lush);
     vec3 grass=grassAt(tone);
     #if MARK==1
@@ -98,13 +101,14 @@ const FORMS = `
       }
     #elif MARK==3
       // Cut planes: each keeps one tone, and one in a few catches the sun.
-      vec4 pl=plate(x*.95); float far3=1.-smoothstep(26.,60.,dist);
-      grass=grassAt(tone+((pl.z-.5)*.3+step(.86,pl.z)*.16)*far3);
+      float far3=1.-smoothstep(26.,60.,dist);
+      if(turf&&far3>0.){ vec4 pl=plate(x*.95); grass=grassAt(tone+((pl.z-.5)*.3+step(.86,pl.z)*.16)*far3); }
     #elif MARK==4
       // Round masses, each a ball of leaves: a crisp crescent on the sun's side, shade on the other.
-      vec4 pl=plate(x*1.15); float size=.3+.16*pl.z, far4=1.-smoothstep(20.,42.,dist), ball=1.-cut(size,length(pl.xy),.02+w);
+      float far4=1.-smoothstep(20.,42.,dist); if(turf&&far4>0.){
+      vec4 pl=plate(x*1.15); float size=.3+.16*pl.z, ball=1.-cut(size,length(pl.xy),.02+w);
       float lit=ball*cut(size*.92,length(pl.xy-vec2(-.1,-.15)*(.7+pl.z)),.02+w), on=step(.38,pl.z)*mix(.35,1.,g.lush)*far4;
-      grass=mix(grass,grassAt(tone+.3),lit*on); grass=mix(grass,grass*vec3(.86,.94,.95),ball*(1.-lit)*on*.8);
+      grass=mix(grass,grassAt(tone+.3),lit*on); grass=mix(grass,grass*vec3(.86,.94,.95),ball*(1.-lit)*on*.8); }
     #elif MARK==5
       // A tile set: tones meet in a dither, and a few motifs repeat on a steady grid.
       vec2 ce=floor(x*CELL+.01), tl=floor(ce/8.), in8=ce-tl*8.; grass=grassAt(tone+(mod(ce.x+ce.y,2.)-.5)*.07);
@@ -116,10 +120,10 @@ const FORMS = `
       }
     #elif MARK==6
       // Parched: between the stands of dead grass the earth has split into plates that curl at the rim.
-      vec4 pl=plate(x*1.7); float dry=(1.-g.lush)*smoothstep(.5,.62,noise2(x*.42+60.)), split=1.-smoothstep(.012,.03+w,pl.w*mix(.55,1.5,noise2(x*3.1)));
+      if(turf&&near>0.){ vec4 pl=plate(x*1.7); float dry=(1.-g.lush)*smoothstep(.5,.62,noise2(x*.42+60.)), split=1.-smoothstep(.012,.03+w,pl.w*mix(.55,1.5,noise2(x*3.1)));
       grass=grassAt(tone+(pl.z-.5)*.1*dry*near+.1*dry*near*(smoothstep(.06,.1,pl.w)-smoothstep(.13,.2,pl.w)));
       grass=mix(grass,grass*DARK,split*dry*near*.55);
-      float straw=noise2(vec2(x.x*7.+x.y*3.,x.y*1.3)); grass=mix(grass,grassAt(tone+.34),step(.72,straw)*g.lush*near*.7);
+      float straw=noise2(vec2(x.x*7.+x.y*3.,x.y*1.3)); grass=mix(grass,grassAt(tone+.34),step(.72,straw)*g.lush*near*.7); }
     #else
     vec2 q=x*2.3, id=floor(q); float r=hash(id+3.7);
     if(near>0.&&r<.2+.6*g.lush){ // a few strokes laid side by side, all combed roughly the same way
@@ -145,20 +149,20 @@ const FORMS = `
       vec2 pc=floor(x*CELL+.01), pi=floor(pc/vec2(5.,3.)); float pr=hash(pi+11.); vec2 pl=pc-pi*vec2(5.,3.);
       if(near>0.&&pr<.13) path=mix(path,pr<.05?mix(PATH1,vec3(1.),.14):path*.88,step(pl.x,2.1)*step(pl.y,1.1)*step(.4,pl.x+pl.y)*near);
     #elif MARK==3
-      vec4 pw=plate(x*.7+40.); path*=mix(1.,.93+.13*pw.z,far3);
+      if(way&&far3>0.){ vec4 pw=plate(x*.7+40.); path*=mix(1.,.93+.13*pw.z,far3); }
     #elif MARK==4
       // Broad washes: one paler pool down the middle of the way, with a rounded edge.
-      vec4 pw=plate(x*.55+40.); path=mix(path,mix(PATH1,vec3(1.),.12),cut(.5,mid*.75+.5-length(pw.xy)*.6,.02+w)*near*.6);
+      if(way&&near>0.){ vec4 pw=plate(x*.55+40.); path=mix(path,mix(PATH1,vec3(1.),.12),cut(.5,mid*.75+.5-length(pw.xy)*.6,.02+w)*near*.6); }
     #elif MARK==5
       vec2 pc=floor(x*CELL+.01), pt=floor(pc/4.), pi4=pc-pt*4.; float pr=hash(pt+11.);
       if(near>0.&&pr<.2) path=mix(path,pr<.07?mix(PATH1,vec3(1.),.2):path*.84,step(abs(pi4.y-1.),.1)*step(pi4.x,pr<.07?1.1:2.1)*near);
     #elif MARK==6
       // Wind has combed the dust into ripples, broken here and there by a split.
       float rip=fract((x.x*.5+x.y*.87)*2.6+lobe*1.5+broad*2.); path*=1.-.09*cut(.62,rip,.05+w*3.)*near*step(.38,fine);
-      vec4 pw=plate(x*.8+40.); path=mix(path,path*DARK,(1.-smoothstep(.016,.034+w,pw.w))*step(.56,noise2(x*.6+9.))*near*.6);
+      if(way&&near>0.){ vec4 pw=plate(x*.8+40.); path=mix(path,path*DARK,(1.-smoothstep(.016,.034+w,pw.w))*step(.56,noise2(x*.6+9.))*near*.6); }
     #endif
     vec2 s=x*1.5+31.; vec2 is=floor(s); float rs=hash(is);
-    if(near>0.&&rs<(.13+.3*cut(.35,1.-mid,.2))*(MARK==0||MARK==3?1.:MARK==5?0.:.45)){ // a pebble pressed into the road, lit from the sun's side
+    if(way&&near>0.&&rs<(.13+.3*cut(.35,1.-mid,.2))*(MARK==0||MARK==3?1.:MARK==5?0.:.45)){ // a pebble pressed into the road, lit from the sun's side
       vec2 d=s-is-.5-.5*(vec2(hash(is+2.3),hash(is+6.1))-.5); float a=3.1*hash(is+4.4); d=mat2(cos(a),sin(a),-sin(a),cos(a))*d*vec2(1.,1.45);
       float k=.07+.11*hash(is+8.8), l=length(d); vec3 stone=mix(PATH1,vec3(.86,.87,.86),.45)*mix(.74,1.06,step(-.1*k,dot(d,vec2(.8,.6))));
       path=mix(path,path*.68,(1.-smoothstep(k,k*1.12+w,length(d+vec2(.022,.016))))*near); path=mix(path,stone,(1.-smoothstep(k*.88,k+w*.5,l))*near);

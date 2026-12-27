@@ -85,7 +85,7 @@ export const air = `
     return mix(lkHorizon,lkZenith,1.-exp(-y*3.4))+lkGlow*(.34*pow(s,9.)+.3*pow(s,64.));
   }
   vec3 lkHaze(vec3 c,vec3 p){
-    vec3 v=p-cameraPosition; float l=length(v), d=max(0.,l-lkFar-10.); vec3 n=v/max(.001,l);
+    vec3 v=p-cameraPosition; float l=length(v), d=l-lkFar-10.; if(d<=0.) return c; vec3 n=v/l; // no air to see this close
     float base=exp(-max(0.,cameraPosition.y-lkAir.z)*lkAir.y), k=v.y*lkAir.y, q=abs(k)>.01?(1.-exp(-k))/k:1.;
     float f=min(.96,1.-exp(-d*lkAir.x*base*clamp(q,0.,6.)));
     vec3 a=mix(lkFog,lkHorizon,smoothstep(15.,120.,d)*.7)+lkGlow*.7*pow(max(0.,dot(n,lkSun)),5.);
@@ -94,15 +94,15 @@ export const air = `
 
 // One shadow lookup for every surface. A drawing made of cells gets its shadows in the same cells.
 const cast = `
-  uniform highp sampler2DShadow lkDepth; uniform mat4 lkCast; uniform float lkCell,lkCrisp,lkShadeOn;
+  uniform highp sampler2DShadow lkDepth; uniform mat4 lkCast; uniform float lkCell,lkCrisp,lkShadeOn; uniform vec4 lkHere; // the middle of the shaded ground on the map, and where it fades
   vec3 lkCellAt(vec3 p){ return lkCell>0.?(floor(p*lkCell)+.5)/lkCell:p; }
   float lkShade(vec3 p,vec3 n,float still){
     if(lkShadeOn<.5) return 1.;
     if(lkCell>0.&&still>.5) p=lkCellAt(p+n*.004)+n*.5/lkCell;
-    vec3 q=(lkCast*vec4(p+n*.12,1.)).xyz; float e=max(abs(q.x-.5),abs(q.y-.5)); if(e>.49||q.z<0.||q.z>1.) return 1.;
+    vec3 q=(lkCast*vec4(p+n*.12,1.)).xyz; float e=max(abs(q.x-lkHere.x),abs(q.y-lkHere.y)); if(e>lkHere.w||q.z<0.||q.z>1.) return 1.;
     vec2 d=vec2(.0009,.0003); q.z-=.0006;
     float s=.25*(texture(lkDepth,q+vec3(d,0.))+texture(lkDepth,q-vec3(d,0.))+texture(lkDepth,q+vec3(-d.y,d.x,0.))+texture(lkDepth,q+vec3(d.y,-d.x,0.)));
-    return mix(mix(s,smoothstep(.36,.64,s),lkCrisp),1.,smoothstep(.4,.49,e));
+    return mix(mix(s,smoothstep(.36,.64,s),lkCrisp),1.,smoothstep(lkHere.z,lkHere.w,e));
   }`;
 
 const light = `
@@ -134,18 +134,22 @@ const light = `
     c+=(lkSunCol*.7*shadow+lkSky*.45)*rim*lkSurf.y*fill*(a*.8+.2);
     // A soft reflector beside the lens keeps faces and gear readable against the light.
     c+=a*lkFill*fill*(nv*.8+.2);
+    // A flame or a lantern reaches only so far. Beyond that, and by day, nothing is worked out for it.
     vec3 f=lkFire.xyz-at; float r=length(f);
-    c+=a*vec3(1.,.44,.13)*lkFire.w*(max(0.,dot(n,f/r))*.75+.25)*5.4/(1.+.085*r*r)*smoothstep(30.,6.,r);
+    if(r<30.) c+=a*vec3(1.,.44,.13)*lkFire.w*(max(0.,dot(n,f/r))*.75+.25)*5.4/(1.+.085*r*r)*smoothstep(30.,6.,r);
     for(int i=0;i<4;i++) if(lkLamps[i].w>0.){
       vec3 q=lkLamps[i].xyz-at; float e=length(q);
-      c+=a*vec3(1.,.58,.24)*lkLamps[i].w*(max(0.,dot(n,q/e))*.7+.3)*2.3/(1.+.3*e*e)*smoothstep(10.,3.,e);
+      if(e<10.) c+=a*vec3(1.,.58,.24)*lkLamps[i].w*(max(0.,dot(n,q/e))*.7+.3)*2.3/(1.+.3*e*e)*smoothstep(10.,3.,e);
     }
     return c;
   }`;
 
+/** Materials whose colour a drawing works out itself. No single colour stands for them (crowd.js). */
+export const painted = new WeakSet();
 const own = (m, k) => Object.hasOwn(m, k) ? m[k] : undefined;
 function remember(m, book) {
   const was = { onBeforeCompile: own(m, 'onBeforeCompile'), customProgramCacheKey: own(m, 'customProgramCacheKey') }, once = m.forceSinglePass;
+  if (was.onBeforeCompile && !m.userData.shadedOnly) painted.add(m); else painted.delete(m);
   book.add(m, o => { for (const k in was) { if (was[k]) o[k] = was[k]; else delete o[k]; } o.forceSinglePass = once; o.needsUpdate = true; });
 }
 

@@ -15,6 +15,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({ viewport: { width: 950, height: 610 } });
+  url.searchParams.set('keep', ''); // the canvas is read after the frame
   await page.goto(url.href);
   await page.waitForFunction(() => window.__act?.steps > 6 && !document.querySelector('#curtain.on') &&
     __act.view.presentation.pack === 'ready' && __act.cues);
