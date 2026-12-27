@@ -178,6 +178,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       const who = folk && FOLK[s.attire] ? s.attire : null; // a body of its own (folk.js)
       const fig = createFigure(lib, { color: COLORS.person, weapon: null, states, ...(who && { scale: scaleOf(who), layer: bearing(who) }) }); g.add(fig.root); // the game's own clips (SU.7)
       const own = who && embody(fig, who);
+      g.userData.size = who ? scaleOf(who) : 1; // shorter legs step quicker over the same ground
       g.userData.fig = fig;
       const tailor=trails?.frontier || who ? tailorFor(s.attire) : null;
       g.userData.resident=!!tailor;
@@ -772,7 +773,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
           // on its rounds (people.js): walking (carrying), at its work, sitting, talking with the hero, or standing
           const pose = s.doing === 'walk' ? (s.carry ? 'carry' : s.speed > 2.5 ? 'run' : 'walk') : s.doing === 'work' ? 'work'
             : s.doing === 'sit' ? (s.talking ? 'sitTalk' : 'sit') : s.reply ? s.reply : s.talking || s.doing === 'talk' ? 'talk' : 'idle';
-          g.userData.fig?.update({ pose, speed: s.speed || 0, t: clock, acc: 0, turn: 0, armed: false }, dt, null);
+          g.userData.fig?.update({ pose, speed: (s.speed || 0) / (g.userData.size || 1), t: clock, acc: 0, turn: 0, armed: false }, dt, null);
         }
       }
     }

@@ -85,6 +85,7 @@ export const WAGER={stakes:[10,20,30],marks:[{at:.3,pays:1.3},{at:.5,pays:1.6},{
 export const TAME={wash:{gold:14,more:4,most:34}};
 
 export function homes(s) {
+  s.folk = true; // each of them is as tall and as broad as that person is (folk.js)
   const plots=[[-17,-3.1,0],[-23.2,-3.1,0],[-20,3.1,180],[-26.2,3.1,180]].map(([x,z,yaw],i)=>({id:'homestead-'+i,at:[x,z],yaw:yaw*Math.PI/180}));
   for(const [i,p] of plots.entries())
     s.pieces.push({kind:'box',id:p.id,at:[p.at[0],0,p.at[1]],size:[...PLOT],yaw:i>1?180:0,ground:true,color:'#a08a70'});

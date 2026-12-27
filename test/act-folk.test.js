@@ -8,6 +8,9 @@ import { loadLibrary } from '../src/act/clips.js';
 import { createFigure } from '../src/act/figure.js';
 import { FOLK, scaleOf, embody, bearing, folkCut, fitOf } from '../src/act/folk.js';
 import { costume } from '../src/act/artkit.js';
+import { buildLevel } from '../src/act/level.js';
+import { twilight } from '../scripts/twilight.mjs';
+import { workshop } from '../scripts/daybreak.mjs';
 import { tailorFor } from '../src/act/resident-art.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL('../src/act/' + p, import.meta.url), 'utf8'));
@@ -71,4 +74,26 @@ test('穿上衣服量：衣服跟着各人的大小走，药婆比铁匠矮一�
   };
   const tall = Object.fromEntries(Object.keys(FOLK).filter((w) => w !== 'hero').map((w) => [w, worn(w)]));
   assert.ok(tall.smith - tall.herbal > .2);
+});
+
+test('营地里的四位住客用各自的身体，走路时踩着的脚不打滑', () => {
+  const camp = twilight(workshop());
+  assert.equal(camp.folk, true);
+  assert.deepEqual(camp.homes.people.map((p) => p.attire).filter((a) => !FOLK[a]), []);
+  assert.equal(buildLevel(camp).folk, true);
+  const planted = (who, speed) => { // how fast the foot goes back while it bears the weight: should be the walk's own 1.4 m/s
+    const fig = createFigure(lib, { weapon: null, scale: scaleOf(who), layer: bearing(who) }), rows = []; let last = null; embody(fig, who);
+    for (let i = 0; i < 360; i++) {
+      fig.update({ pose: 'walk', speed, t: i / 60, acc: 0, turn: 0, armed: false }, 1 / 60, env); fig.root.updateMatrixWorld(true);
+      const f = ['ball_l', 'ball_r'].map((b) => fig.rig.B(b).getWorldPosition(new T.Vector3()));
+      if (last && i > 60) f.forEach((q, k) => rows.push([q.y, (last[k].z - q.z) * 60]));
+      last = f;
+    }
+    const low = Math.min(...rows.map((r) => r[0])), v = rows.filter((r) => r[0] < low + .015).map((r) => r[1]).sort((a, b) => a - b);
+    return v[v.length >> 1];
+  };
+  for (const who of ['herbal', 'hawker', 'tamer', 'smith']) {
+    const v = planted(who, 1.4 / scaleOf(who)); assert.ok(Math.abs(v - 1.4) < .07, `${who} 踩着的脚每秒 ${v.toFixed(2)} 米，该 1.4`);
+  }
+  assert.ok(planted('herbal', 1.4) < 1.32, '不按个子换算，药婆的脚就会打滑');
 });
