@@ -10,7 +10,7 @@ void main(){ at=uv; gl_Position=vec4(position.xy,0.,1.); }
 const fragmentShader = `
 uniform sampler2D paint, depthMap, palette;
 uniform vec2 texel;
-uniform float nearPlane, farPlane, focus, line, sharp;
+uniform float nearPlane, farPlane, focus, line;
 varying vec2 at;
 float z(vec2 p) {
   return nearPlane*farPlane / max(.0001,farPlane-texture2D(depthMap,p).x*(farPlane-nearPlane));
@@ -27,11 +27,6 @@ void main() {
   float depth=z(uv);
   vec3 c=ink(uv);
   #if !defined(RETRO) && !defined(PIXEL)
-    // A picture drawn smaller than the screen is stretched. Bring its edges back, never past what stands beside them.
-    if(sharp>0.) {
-      vec3 e=ink(uv+dx),w=ink(uv-dx),n=ink(uv+dy),s=ink(uv-dy);
-      c=clamp(c+(c-.25*(e+w+n+s))*sharp,min(c,min(min(e,w),min(n,s))),max(c,max(max(e,w),max(n,s))));
-    }
     // A line keeps its width on the screen however finely the picture is drawn.
     dx*=line; dy*=line;
   #endif
@@ -104,6 +99,48 @@ void main() {
   gl_FragDepth=texture2D(depthMap,uv).x;
 }`;
 
+// The last step of every drawing without cells: from the finished picture to the screen. An outline is worked out from a depth
+// that has one value a pixel, so it comes out in steps however finely the scene itself was drawn, and so do the edges of a cast
+// shadow. Smooth the steps along the edge they belong to (after Lottes, FXAA), then bring back what stretching or smoothing took.
+// Colours are display colours by now, which is what the eye compares.
+const finish = `
+uniform sampler2D sheet, depthMap;
+uniform vec2 texel, step_; // a pixel of the picture, a pixel of the screen
+uniform float sharp, spare; // sharp: 0 to the screen as it is, 1 to be stretched yet, 2 stretch it
+varying vec2 at;
+vec3 get(vec2 p){ return texture2D(sheet,p).rgb; }
+float lum(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
+// Stretched with a curve through four pixels instead of a line between two (Catmull-Rom, in five looks).
+vec3 stretched(vec2 p){
+  vec2 q=p/texel, m=floor(q-.5)+.5, f=q-m, a=f*(-.5+f*(1.-.5*f)), b=1.+f*f*(-2.5+1.5*f), c=f*(.5+f*(2.-1.5*f)), d=f*f*(-.5+.5*f), e=b+c;
+  vec2 mid=(m+c/e)*texel, lo=(m-1.)*texel, hi=(m+2.)*texel;
+  vec3 m0=get(mid), n=get(vec2(mid.x,hi.y)), s=get(vec2(mid.x,lo.y)), l=get(vec2(lo.x,mid.y)), r=get(vec2(hi.x,mid.y));
+  vec4 o=vec4(s,1.)*e.x*a.y+vec4(l,1.)*a.x*e.y+vec4(m0,1.)*e.x*e.y+vec4(r,1.)*d.x*e.y+vec4(n,1.)*e.x*d.y; o/=o.a;
+  // The same five looks say what lies around, so the edge can be drawn up again without looking anew, and never past its neighbours.
+  return clamp(o.rgb+(o.rgb-.25*(n+s+l+r))*.3,min(m0,min(min(n,s),min(l,r))),max(m0,max(max(n,s),max(l,r))));
+}
+void main(){
+  gl_FragDepth=texture2D(depthMap,at).x;
+  if(sharp>1.5){ gl_FragColor=vec4(stretched(at),1.); return; } // smooth already, and smaller than the screen
+  // Drawn finer than the screen: four looks share out what one pixel covers.
+  if(spare>1.){ vec2 o=step_*.25; gl_FragColor=vec4(.25*(get(at+o)+get(at-o)+get(at+vec2(o.x,-o.y))+get(at+vec2(-o.x,o.y))),1.); return; }
+  vec3 c=get(at), n=get(at+vec2(0.,texel.y)), s=get(at-vec2(0.,texel.y)), e=get(at+vec2(texel.x,0.)), w=get(at-vec2(texel.x,0.));
+  float lc=lum(c), ln=lum(n), ls=lum(s), le=lum(e), lw=lum(w), lo=min(lc,min(min(ln,ls),min(le,lw))), hi=max(lc,max(max(ln,ls),max(le,lw))), range=hi-lo;
+  vec2 p=at; bool edge=range>max(.05,hi*.13);
+  if(edge){
+    float ne=lum(get(at+texel)), sw=lum(get(at-texel)), nw=lum(get(at+vec2(-texel.x,texel.y))), se=lum(get(at+vec2(texel.x,-texel.y)));
+    float level=abs(nw+sw-2.*lw)+2.*abs(ln+ls-2.*lc)+abs(ne+se-2.*le), upright=abs(nw+ne-2.*ln)+2.*abs(lw+le-2.*lc)+abs(sw+se-2.*ls);
+    bool flat_=level>=upright; float a=flat_?ls:lw, b=flat_?ln:le, ga=abs(a-lc), gb=abs(b-lc), size=flat_?texel.y:texel.x; if(ga>=gb) size=-size;
+    float mean=.5*(lc+(ga>=gb?a:b)), grade=.25*max(ga,gb); vec2 to=flat_?vec2(0.,size):vec2(size,0.), along=flat_?vec2(texel.x,0.):vec2(0.,texel.y), r=at+to*.5, u=r-along, v=r+along;
+    float du=lum(get(u))-mean, dv=lum(get(v))-mean; bool eu=abs(du)>=grade, ev=abs(dv)>=grade;
+    for(int i=0;i<7&&!(eu&&ev);i++){ float k=i<2?1.5:i<5?2.:4.; if(!eu){ u-=along*k; du=lum(get(u))-mean; eu=abs(du)>=grade; } if(!ev){ v+=along*k; dv=lum(get(v))-mean; ev=abs(dv)>=grade; } }
+    float lu=flat_?at.x-u.x:at.y-u.y, lv=flat_?v.x-at.x:v.y-at.y; bool nearer=lu<lv; bool wrong=((nearer?du:dv)<0.)==(lc<mean);
+    float off=wrong?0.:.5-min(lu,lv)/(lu+lv), sub=smoothstep(0.,1.,abs((2.*(ln+ls+le+lw)+ne+nw+se+sw)/12.-lc)/range);
+    p+=to*max(off,sub*sub*.5);
+  }
+  vec3 o=edge?get(p):c; gl_FragColor=vec4(sharp>.5?o:clamp(o+(o-.25*(n+s+e+w))*(edge?.12:.3),min(c,min(min(n,s),min(e,w))),max(c,max(max(n,s),max(e,w)))),1.);
+}`;
+
 // Only the indexed style shades once per cell. Use one integer address for
 // its colour and the depth tested by native labels, even at e.g. 2.5x scale.
 function indexedOutput(depth) {
@@ -129,11 +166,14 @@ function indexedOutput(depth) {
 // How many pixels a drawing is painted with. A smooth one gets every pixel the screen has, up to a large laptop's; it was
 // once held to 1120 lines, and on a dense screen every drawing came out soft. scale: what a slow device gives up, never
 // below the lines that read clearly. Cells are whole screen pixels, or some come out wider than their neighbours.
-export function pictureSize(id, width, height, low = false, scale = 1) {
+// most: pixels of picture for every pixel of screen. A phone's screen is finer than its card can fill, so its picture is drawn at
+// two to a point and stretched with care; a card with time to spare draws more than the screen shows (light.js), and that is
+// what makes thin lines and leaves come out clean.
+export function pictureSize(id, width, height, low = false, scale = 1, most = 1) {
   const cells = id === 'retro' ? low ? 288 : 360 : id === 'pixel' ? low ? 360 : 450 : 0, tall = Math.max(height, width * .55);
   let k;
   if (cells) { const cell = tall / cells, whole = Math.floor(cell + .25); k = cell <= 1 ? 1 : 1 / (id === 'pixel' && whole >= 2 ? whole : cell); }
-  else { const full = low ? id === 'original' ? 900 : 680 : 1600; k = Math.min(1, Math.max(Math.min(tall, full) * scale, Math.min(full, 690)) / tall); }
+  else { const full = low ? id === 'original' ? 900 : 680 : most > 1 ? 2160 : 1600; k = Math.min(Math.max(1, most), Math.max(Math.min(tall * most, full) * scale, Math.min(full, 690)) / tall); }
   return { k, w: Math.max(1, Math.round(width * k)), h: Math.max(1, Math.round(height * k)) };
 }
 
@@ -149,10 +189,16 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
   const display = new T.Scene(), eye = new T.OrthographicCamera(-1,1,1,-1,0,1);
   const uniforms = {
     palette:{value:null},paint:{value:target.texture},depthMap:{value:depth},texel:{value:new T.Vector2()},
-    nearPlane:{value:0},farPlane:{value:0},focus:{value:0},line:{value:1},sharp:{value:0},
+    nearPlane:{value:0},farPlane:{value:0},focus:{value:0},line:{value:1},
   };
+  const celled = id => /^(retro|pixel)/.test(id);
   const shaders = new Map(), quad = new T.Mesh(new T.PlaneGeometry(2,2),null);
   quad.frustumCulled=false;display.add(quad);
+  const sheet = new T.WebGLRenderTarget(1,1,{depthBuffer:false,magFilter:T.LinearFilter,minFilter:T.LinearFilter});
+  const even = new T.WebGLRenderTarget(1,1,{depthBuffer:false,magFilter:T.LinearFilter,minFilter:T.LinearFilter});
+  const last = new T.Scene(), ends = {sheet:{value:sheet.texture},depthMap:{value:depth},texel:uniforms.texel,step_:{value:new T.Vector2()},sharp:{value:0},spare:{value:1}};
+  const page = new T.Mesh(quad.geometry,new T.ShaderMaterial({uniforms:ends,vertexShader,fragmentShader:finish,depthFunc:T.AlwaysDepth}));
+  page.frustumCulled=false;last.add(page);
   let indexed, prepared, waiting = false, lit = false;
   const variants = new T.Group();
   if (warm) {
@@ -199,7 +245,12 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       compile(scene,camera);
       compile(variants,camera,scene);
     } finally { renderer.setRenderTarget(null); }
-    compile(display,eye);
+    if (celled(prepared)) compile(display,eye);
+    else {
+      renderer.setRenderTarget(sheet);
+      try { compile(display,eye); } finally { renderer.setRenderTarget(null); }
+      compile(last,eye);
+    }
     compile(overlays,camera);
     if (!parallel) ready();
     else {
@@ -215,7 +266,8 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
     add(actor) { overlays.add(actor.bar.mesh); },
     draw(id,camera,hero,light=null) {
       const retro=id==='retro', el=renderer.domElement;
-      const {k,w,h} = pictureSize(id,el.width,el.height,low,light ? light.target.scale : 1);
+      const ratio=renderer.getPixelRatio(), usual=Math.min(1,2/ratio), most=light?.target.spare ? Math.max(1,1.5/ratio) : usual;
+      const {k,w,h} = pictureSize(id,el.width,el.height,low,light ? light.target.scale : 1,most), smooth=!celled(id);
       const filter=light ? light.target.filter : T.NearestFilter;
       const encoded=!!light?.target.encoded, look=id+(encoded ? '+' : '');
       if(target.texture.magFilter!==filter || lit!==!!light) {
@@ -229,7 +281,8 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       quad.material=shaders.get(look);
       uniforms.texel.value.set(1/w,1/h);
       uniforms.nearPlane.value=camera.near;uniforms.farPlane.value=camera.far;
-      uniforms.line.value=Math.max(1,h/(id==='badlands' ? 690 : 1000)); uniforms.sharp.value=k<.99 ? Math.min(1.2,(1-k)*2.4) : 0;
+      uniforms.line.value=Math.max(1,h/(id==='badlands' ? 690 : 1000));
+      if(smooth){ sheet.setSize(w,h); ends.step_.value.set(1/el.width,1/el.height); ends.sheet.value=sheet.texture; ends.sharp.value=k<.99 ? 1 : 0; ends.spare.value=k; }
       uniforms.focus.value=camera.position.distanceTo(hero.root.position);
       if (retro) uniforms.palette.value ??= indexedPalette();
       if ((warm || light) && prepared !== id+lit) {
@@ -251,12 +304,16 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
           renderer.render(display,eye);
           quad.material=indexed.material;
         }
+        if (smooth) {
+          renderer.setRenderTarget(sheet); renderer.render(display,eye);
+          if (ends.sharp.value) { even.setSize(w,h); renderer.setRenderTarget(even); renderer.render(last,eye); ends.sheet.value=even.texture; ends.sharp.value=2; }
+        }
         renderer.setRenderTarget(null);
-        renderer.render(display,eye);
+        renderer.render(smooth ? last : display,eye);
         renderer.autoClear = false;
         if (overlays.children.some(m => m.visible)) renderer.render(overlays,camera);
         const { calls, triangles } = renderer.info.render;
-        Object.assign(sample, { calls, triangles, width:w, height:h, fine: filter===T.NearestFilter && light ? 1 : k, articulated: hero.root.visible });
+        Object.assign(sample, { calls, triangles, width:w, height:h, fine: !smooth ? 1 : Math.min(1,k/pictureSize(id,el.width,el.height,low,1,usual).k), articulated: hero.root.visible });
       } finally {
         renderer.autoClear = auto;
         renderer.info.autoReset = reset;
@@ -269,7 +326,7 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       for (const material of shaders.values()) material.dispose();
       indexed?.cells.dispose(); indexed?.material.dispose();
       for (const m of variants.children) { m.geometry.dispose(); m.material.dispose(); }
-      quad.geometry.dispose(); target.dispose();uniforms.palette.value?.dispose();
+      quad.geometry.dispose(); page.material.dispose(); sheet.dispose(); even.dispose(); target.dispose();uniforms.palette.value?.dispose();
     },
   };
 }

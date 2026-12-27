@@ -3,6 +3,8 @@
 // What covers it is the drawing's own: colours, the marks in the grass, how turf meets earth, how a rock
 // face is cut, and how the blades that stand on it grow. Fill in one row of GROUNDS; anything left out,
 // or a drawing that is not listed, uses BASE.
+import { GRAIN, TILE } from './grit.js';
+
 const BASE = {
   grass: [[.13, .46, .34], [.33, .64, .33], [.61, .83, .33]], // hollow, middle, sunlit
   path: [[.72, .49, .31], [.98, .84, .60]],
@@ -10,6 +12,7 @@ const BASE = {
   tones: 0, // flat tones in a ramp, 0 blends
   soft: .05, // how far an edge fades
   cell: 0, // painted cells per metre
+  grit: .7, // how much small stuff lies on the ground close to the eye: crumbs and scuffs on earth, short strokes in the turf
   mark: 'sprig', // what is drawn in the turf, on earth and on rock:
   // sprig soft leaves, stroke pen lines, tile cells and brickwork, facet flat cut planes, bloom round lit masses,
   // sprite a tile set with fluted cliffs, crack parched plates and layered rock
@@ -52,7 +55,8 @@ export function groundOf(drawing, edition = '', snow = false) {
 }
 
 const FORMS = `
-  float tones(float v){ v=clamp(v,0.,1.); return TONES>0.?min(floor(v*TONES),TONES-1.)/(TONES-1.):v; }
+  float STEP=.002; // how much of a tone one pixel covers: far away the steps between tones run together instead of breaking into dots
+  float tones(float v){ v=clamp(v,0.,1.); if(TONES<=0.) return v; float t=v*TONES, f=floor(t); return min(f+(STEP>0.?smoothstep(1.-STEP,1.,t-f):0.),TONES-1.)/(TONES-1.); }
   vec3 grassAt(float v){ v=tones(v); return v<.5?mix(GRASS0,GRASS1,v*2.):mix(GRASS1,GRASS2,v*2.-1.); }
   float cut(float at,float v,float w){ return smoothstep(at-w,at+w,v); }
   #if MARK==3||MARK==4||MARK==6
@@ -64,17 +68,24 @@ const FORMS = `
     return vec4(to,id,sqrt(b)-sqrt(a));
   }
   #endif
-  struct Ground { vec3 c; float road, steep, lush, dab, flakes; };
+  struct Ground { vec3 c; float road, steep, lush, dab, broad; };
   Ground groundAt(vec3 at, vec3 n, vec2 worn, float dist){
     Ground g; vec2 x=at.xz; if(CELL>0.) x=(floor(x*CELL)+.5)/CELL;
     // An edge stays as thick on screen as the distance allows, so it never shimmers far away.
     float w=SOFT+.0022*dist, near=1.-smoothstep(13.,30.,dist);
     float broad=noise2(x*.28), lobe=noise2(x*1.7+3.1), fine=noise2(x*4.6);
-    g.dab=broad*.2+lobe*.5+fine*.3; g.flakes=noise2(x*vec2(11.,17.));
-    // Grass stands in stretches with thin turf between them.
-    float meadow=noise2(x*.13+19.)*.62+broad*.38;
+    #ifdef BARE
+      float px=0.;
+    #else
+      // Metres of ground under one pixel. What is smaller than that is not drawn, or it comes out as grit that crawls.
+      vec2 ax=dFdx(at.xz), ay=dFdy(at.xz); float px=CELL>0.?0.:length(abs(ax)+abs(ay)); fine=mix(fine,.5,smoothstep(.06,.2,px)); lobe=mix(lobe,.5,smoothstep(.2,.7,px));
+    #endif
+    STEP=CELL>0.?0.:clamp(px*TONES*1.1,.002,1.);
+    g.dab=broad*.2+lobe*.5+fine*.3; g.broad=broad;
     float edge=worn.x+(lobe-.5)*.42+(fine-.5)*.2;
-    g.road=cut(.5,edge,w); g.lush=cut(.47,meadow+(lobe-.5)*.16,.05+w)*(1.-cut(.36,edge,.08));
+    g.road=cut(.5,edge,w); g.lush=0.;
+    // Grass stands in stretches with thin turf between them; none of it on the road.
+    if(edge<.44){ float meadow=noise2(x*.13+19.)*.62+broad*.38; g.lush=cut(.47,meadow+(lobe-.5)*.16,.05+w)*(1.-cut(.36,edge,.08)); }
     // Turf and road are painted apart and laid over each other. What the other covers whole is not worked out: a plate looks
     // at nine neighbours, and it is most of the brushwork.
     bool turf=g.road<1., way=g.road>0.;
@@ -167,6 +178,21 @@ const FORMS = `
       float k=.07+.11*hash(is+8.8), l=length(d); vec3 stone=mix(PATH1,vec3(.86,.87,.86),.45)*mix(.74,1.06,step(-.1*k,dot(d,vec2(.8,.6))));
       path=mix(path,path*.68,(1.-smoothstep(k,k*1.12+w,length(d+vec2(.022,.016))))*near); path=mix(path,stone,(1.-smoothstep(k*.88,k+w*.5,l))*near);
     }
+    #if MARK!=2&&MARK!=5&&!defined(BARE)
+    // Close to the eye: crumbs, scuffs and short strokes, painted beforehand (grit.js).
+    float by=GRIT*(1.-smoothstep(9.,20.,dist));
+    if(by>.01){
+      // Which copy of the picture: between what the long and the short side of a slanting pixel would ask for.
+      vec4 lie=texture2DLodEXT(grit,x*${(1 / TILE).toFixed(4)},log2(max(1.,${(GRAIN / TILE).toFixed(1)}*sqrt(length(ax)*length(ay)))))*2.-1.;
+      if(way){
+        // Crumbs gather in hollows and along the edge of the turf.
+        float drift=smoothstep(.44,.6,lobe*.6+broad*.4+.4*(1.-smoothstep(.5,.85,edge)));
+        path*=1.+by*.06*lie.b; path*=1.-by*.36*drift*max(0.,-lie.r);
+        path=mix(path,mix(PATH1,vec3(.8,.82,.84),.35)*(.93+.22*lie.g),by*drift*max(0.,lie.r));
+      }
+      if(turf) grass=mix(grass,grassAt(tone+(lie.a>0.?.3:-.28)),abs(lie.a)*by*(.42+.4*g.lush));
+    }
+    #endif
     g.c=mix(grass,path,g.road);
     // Laid stone: slabs in staggered rows with an earth joint.
     if(worn.y>.02){ vec2 b=x*vec2(.8,1.25); b.x+=.5*mod(floor(b.y),2.); vec2 f=abs(fract(b)-.5), ib=floor(b);
@@ -210,7 +236,7 @@ const FORMS = `
 const vec = a => `vec3(${a.map(n => n.toFixed(4)).join(',')})`;
 /** The ground as shader text for one row. Needs noise2() and hash(). */
 export function groundPaint(paint) {
-  const { grass, path, rock, tones, soft, cell, mark } = paint;
+  const { grass, path, rock, tones, soft, cell, mark, grit = 0 } = paint;
   return `
   #define MARK ${Math.max(0, MARKS.indexOf(mark))}
   #define LINE vec3(.30,.36,.52)
@@ -222,5 +248,5 @@ export function groundPaint(paint) {
   #define PATH1 ${vec(path[1])}
   #define ROCK0 ${vec(rock[0])}
   #define ROCK1 ${vec(rock[1])}
-  const float TONES=${tones.toFixed(1)}, SOFT=${soft.toFixed(4)}, CELL=${cell.toFixed(1)};` + FORMS;
+  const float GRIT=${grit.toFixed(2)}, TONES=${tones.toFixed(1)}, SOFT=${soft.toFixed(4)}, CELL=${cell.toFixed(1)};` + FORMS;
 }

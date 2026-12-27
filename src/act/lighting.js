@@ -21,7 +21,7 @@ const BASE = {
 export const HANDS = {
   original: {},
   cel: { edge: [-.03, .05, 1], crisp: .85, cloud: .85, gloss: 0, rim: .5, leaf: .4,
-    lens: { sat: 1.16, contrast: 1.04, bloom: .45, ao: .5 }, tint: { sun: [.88, .89, .93] } },
+    lens: { sat: 1.16, contrast: 1.09, bloom: .4, ao: .65 }, tint: { sun: [.79, .79, .81] } },
   ink: { edge: [-.12, .16, .9], crisp: .55, cloud: .6, gloss: 0, rim: .2, leaf: .3,
     lens: { sat: 1, contrast: 1.08, bloom: .26, rays: .4, ao: .7, split: .2 },
     tint: { zenith: [2.2, 1.3, 1.02], horizon: [1.06, 1, .92], fog: [1.14, 1.06, .98] } },
@@ -38,12 +38,12 @@ export const HANDS = {
 // Strengths are display-linear: a white board in full sun comes out near 1.
 export const AIR = {
   hours: [
-    { dir: [.68, .46, .58], sun: ['#ffedcc', 1.3], sky: ['#a2bff2', .44], bounce: ['#b8b48a', .2], zenith: ['#2f7fdc', .92], horizon: ['#cfe8f4', .95],
-      fog: ['#86c2ee', 1], glow: ['#ffdf9e', .36], haze: .0125, fall: .06, lift: 1 },
-    { dir: [.74, .27, .62], sun: ['#ffb772', 1.5], sky: ['#8f98d8', .42], bounce: ['#a07c68', .2], zenith: ['#4a62b0', .85], horizon: ['#ffc493', .98],
-      fog: ['#b08fa2', .85], glow: ['#ff9448', .6], haze: .0125, fall: .065, lift: 1 },
-    { dir: [-.5, .5, .55], sun: ['#a8c2ff', .52], sky: ['#5f7ec8', .27], bounce: ['#31466e', .16], zenith: ['#101c4c', .95], horizon: ['#3a5a9c', .8],
-      fog: ['#2b467c', .7], glow: ['#86a8ff', .22], haze: .0125, fall: .07, lift: 1.12 },
+    { dir: [.68, .46, .58], sun: ['#ffedcc', 1.3], sky: ['#a2bff2', .44], bounce: ['#b8b48a', .2], zenith: ['#2670dc', .92], mid: ['#69b0f0', 1], horizon: ['#cfe8f4', .95],
+      cloud: ['#fffaee', .92], shade: ['#8fb4e4', .84], orb: ['#ffe79a', 1.02], fog: ['#86c2ee', 1], glow: ['#ffdf9e', .36], haze: .0125, fall: .06, lift: 1 },
+    { dir: [.74, .27, .62], sun: ['#ffb772', 1.5], sky: ['#8f98d8', .42], bounce: ['#a07c68', .2], zenith: ['#3f4fa6', .9], mid: ['#c87bb0', .95], horizon: ['#ffb482', 1],
+      cloud: ['#ffae96', .82], shade: ['#93609f', .84], orb: ['#ffdf74', 1.02], fog: ['#b08fa2', .85], glow: ['#ff9448', .6], haze: .0125, fall: .065, lift: 1 },
+    { dir: [-.5, .5, .55], sun: ['#a8c2ff', .52], sky: ['#5f7ec8', .27], bounce: ['#31466e', .16], zenith: ['#0e1846', .95], mid: ['#22367e', .95], horizon: ['#3a5a9c', .8],
+      cloud: ['#4c62ac', .8], shade: ['#1e2c68', .85], orb: ['#f2f5ff', 1], fog: ['#2b467c', .7], glow: ['#86a8ff', .22], haze: .0125, fall: .07, lift: 1.12 },
   ],
   // A theme may tint the air, or say that its day never gets lighter than an hour.
   places: {
@@ -56,7 +56,7 @@ export const AIR = {
 const merge = (a, b) => ({ ...a, ...b, lens: { ...a.lens, ...b?.lens }, tint: { ...a.tint, ...b?.tint } });
 export const handOf = (id, own) => merge(merge(BASE, HANDS[id]), own);
 
-const LIGHTS = ['sun', 'sky', 'bounce', 'zenith', 'horizon', 'fog', 'glow'];
+const LIGHTS = ['sun', 'sky', 'bounce', 'zenith', 'mid', 'horizon', 'cloud', 'shade', 'orb', 'fog', 'glow'];
 const number = v => Number.isFinite(v) && v >= 0;
 /** What is wrong with a hand, in words. Empty when it can be used. */
 export function checkHand(own = {}) {

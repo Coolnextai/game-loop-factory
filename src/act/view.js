@@ -386,7 +386,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const gpu = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
     if (/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(gpu)) low = true;
   }
-  const density = () => Math.min(devicePixelRatio || 1, low ? 1 : 2), ratio = density();
+  // The screen's own pixels, up to three to a point. The picture itself is drawn coarser than that (drawing.js pictureSize).
+  let finest = 2; const smoothCanvas = !!renderer.getContext().getContextAttributes?.()?.antialias;
+  const density = () => Math.min(devicePixelRatio || 1, low ? 1 : finest), ratio = density();
   renderer.setDrawingBufferSize(canvas.clientWidth || 1,canvas.clientHeight || 1,ratio);
   const scene = new THREE.Scene();
   // the hour (样板关 SP.6): night is dim and blue, lamps light warm pools; a level that is not night stays as it was
@@ -1623,6 +1625,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       team?.frame(clock,dt,camera,fromAbove,defending,focus);
       if (drawing || lighting) {
+        // Three only where the last step stretches the picture (drawing.js), and not on a card that is already giving things up.
+        finest = smoothCanvas || light?.step > 1 ? 2 : 3;
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level.line);
         if (lighting) light ??= lightPass(renderer, scene, { level, sun, low, lamps: SKY.lamps.value,
           actors: () => foes.filter(v => !v.away && !v.f.gone && !v.f.dormant && v.m.root.visible).map(v => v.m.root.position),
@@ -1631,7 +1635,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         worked.begin();
         try { display.draw(drawing || 'original', camera, hero, lit); } finally { worked.end(); }
         light?.rest();
-      } else { worked.begin(); try { renderer.render(scene, camera); } finally { worked.end(); } }
+      } else { finest = 2; worked.begin(); try { renderer.render(scene, camera); } finally { worked.end(); } }
     },
     DEG,
   };

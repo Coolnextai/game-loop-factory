@@ -76,19 +76,19 @@ export function noiseTexture(n = 256) {
 // Sky colour and height fog share one description, so a far ridge always
 // dissolves into the sky that is really behind it.
 export const air = `
-  uniform vec3 lkSun,lkSunCol,lkSky,lkBounce,lkZenith,lkHorizon,lkFog,lkGlow;
+  uniform vec3 lkSun,lkOrb,lkSunCol,lkSky,lkBounce,lkZenith,lkMid,lkHorizon,lkFog,lkGlow; // lkOrb: where the sun is seen, lower than its light comes from
   uniform vec4 lkAir; // density, height falloff, base height, clouds in play
   uniform float lkTime,lkNight,lkFar,lkShown;
   uniform sampler2D lkNoise;
   vec3 lkSkyAt(vec3 d){
-    float y=max(0.,d.y), s=max(0.,dot(d,lkSun));
-    return mix(lkHorizon,lkZenith,1.-exp(-y*3.4))+lkGlow*(.34*pow(s,9.)+.3*pow(s,64.));
+    float y=max(0.,d.y), s=max(0.,dot(d,lkOrb)), s2=s*s, s4=s2*s2, s8=s4*s4, s16=s8*s8, s32=s16*s16;
+    return mix(mix(lkHorizon,lkMid,smoothstep(0.,.24,y)),lkZenith,smoothstep(.1,.78,y))+lkGlow*(.13*s8*s+.1*s32*s32);
   }
   vec3 lkHaze(vec3 c,vec3 p){
     vec3 v=p-cameraPosition; float l=length(v), d=l-lkFar-10.; if(d<=0.) return c; vec3 n=v/l; // no air to see this close
     float base=exp(-max(0.,cameraPosition.y-lkAir.z)*lkAir.y), k=v.y*lkAir.y, q=abs(k)>.01?(1.-exp(-k))/k:1.;
-    float f=min(.96,1.-exp(-d*lkAir.x*base*clamp(q,0.,6.)));
-    vec3 a=mix(lkFog,lkHorizon,smoothstep(15.,120.,d)*.7)+lkGlow*.7*pow(max(0.,dot(n,lkSun)),5.);
+    float f=min(.96,1.-exp(-d*lkAir.x*base*clamp(q,0.,6.))), s=max(0.,dot(n,lkOrb)), s2=s*s;
+    vec3 a=mix(lkFog,lkHorizon,smoothstep(15.,120.,d)*.7)+lkGlow*.7*s2*s2*s;
     return mix(c,a,f);
   }`;
 
@@ -102,6 +102,12 @@ const cast = `
     vec3 q=(lkCast*vec4(p+n*.12,1.)).xyz; float e=max(abs(q.x-lkHere.x),abs(q.y-lkHere.y)); if(e>lkHere.w||q.z<0.||q.z>1.) return 1.;
     vec2 d=vec2(.0009,.0003); q.z-=.0006;
     float s=.25*(texture(lkDepth,q+vec3(d,0.))+texture(lkDepth,q-vec3(d,0.))+texture(lkDepth,q+vec3(-d.y,d.x,0.))+texture(lkDepth,q+vec3(d.y,-d.x,0.)));
+    // Only where an edge runs through: nine looks weighed as one wide soft square, or a slanting edge comes out like a saw.
+    if(s>.01&&s<.99&&lkCell<=0.){
+      vec2 z=vec2(textureSize(lkDepth,0)), t=q.xy*z+.5, b=floor(t), f=t-b, r=1./z; b=(b-.5)*r;
+      vec3 wx=vec3(4.-3.*f.x,7.,1.+3.*f.x), wy=vec3(4.-3.*f.y,7.,1.+3.*f.y), ux=vec3((3.-2.*f.x)/wx.x-2.,(3.+f.x)/7.,f.x/wx.z+2.)*r.x, uy=vec3((3.-2.*f.y)/wy.x-2.,(3.+f.y)/7.,f.y/wy.z+2.)*r.y; s=0.;
+      for(int i=0;i<3;i++) for(int j=0;j<3;j++) s+=wx[i]*wy[j]*texture(lkDepth,vec3(b+vec2(ux[i],uy[j]),q.z)); s/=144.;
+    }
     return mix(mix(s,smoothstep(.36,.64,s),lkCrisp),1.,smoothstep(lkHere.z,lkHere.w,e));
   }`;
 

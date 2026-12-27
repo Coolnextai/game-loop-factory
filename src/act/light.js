@@ -11,12 +11,13 @@ import { lightField } from './light-field.js';
 import { AIR, handOf } from './lighting.js';
 import { groundOf } from './ground-paint.js';
 import { heldBy } from './load.js';
+import { RING, drawSky, skyShader } from './sky.js';
 
-const LIGHTS = { lkSunCol: 'sun', lkSky: 'sky', lkBounce: 'bounce', lkZenith: 'zenith', lkHorizon: 'horizon', lkFog: 'fog', lkGlow: 'glow' };
+const LIGHTS = { lkSunCol: 'sun', lkSky: 'sky', lkBounce: 'bounce', lkZenith: 'zenith', lkMid: 'mid', lkHorizon: 'horizon', lkFog: 'fog', lkGlow: 'glow', lkCloud: 'cloud', lkShadeCol: 'shade', lkOrbCol: 'orb' };
 // Sizes and counts only. The same shaders and numbers run on both.
 export const TIERS = {
-  phone: { msaa: 2, tufts: [5000, 13], shadow: 1024, span: 20, ao: 6, rays: 12, blur: 12, mips: 4, map: 384, dye: 768, packed: true, shadeEvery: 2 },
-  desk: { msaa: 4, tufts: [16000, 22], shadow: 2048, span: 30, ao: 10, rays: 24, blur: 22, mips: 5, map: 512, dye: 1536, packed: false, shadeEvery: 1 },
+  phone: { msaa: 2, tufts: [5000, 13], lawn: [2000, 4.5], shadow: 1024, span: 20, ao: 6, rays: 12, blur: 12, mips: 4, map: 384, dye: 768, packed: true, shadeEvery: 2 },
+  desk: { msaa: 4, tufts: [16000, 22], lawn: [6400, 6.5], shadow: 2048, span: 30, ao: 10, rays: 24, blur: 22, mips: 5, map: 512, dye: 1536, packed: false, shadeEvery: 1 },
 };
 // A slow card gives up what is missed least: shafts, half the looks at an edge and half the bits of a colour that nobody sees
 // before the lens has closed, then grass and focus, then contact shade.
@@ -32,15 +33,20 @@ const lerp = T.MathUtils.lerp, clamp = T.MathUtils.clamp, smooth = T.MathUtils.s
     or the system holds the picture up, it would be spoilt for nothing. Where the card's time is known the step that fits is
     taken at once. After a smooth stretch it tries one step back up; a step that proves too much waits four times as long
     before the next try, so the picture never swings to and fro. If the lowest step is no faster than the highest was, the
-    picture was never what held it up: all of it comes back and is left alone for five minutes. */
+    picture was never what held it up: all of it comes back and is left alone for five minutes.
+    spare: the card is known to have more than twice the time it needs, so the picture may be drawn finer than the screen
+    (drawing.js pictureSize). Given up at the first sign of trouble, and not tried again for two minutes. */
 export function pacer(last = STEPS.length - 1) {
-  let slow = 0, warm = 0, smooth = 0, wait = 12, tried = Infinity, usual = 0, first = 0, rest = 0;
-  return { step: 0, tick(dt, load) {
+  let slow = 0, warm = 0, smooth = 0, wait = 12, tried = Infinity, usual = 0, first = 0, rest = 0, easy = 0, hard = 0;
+  return { step: 0, spare: false, tick(dt, load) {
     if (dt <= 0 || dt > .25 || (warm += dt) < 6) return this.step;
     const who = heldBy(dt * 1000, load), late = dt > 1 / 42 && (who === 'card' || who === 'unknown'); tried += dt; rest -= dt;
     // What the card would need for a step, going by what it needs now.
     const fits = n => load?.gpu == null || load.gpu * COST[n] / COST[this.step] <= FITS;
     usual += (dt - usual) * (usual ? Math.min(1, dt * 1.5) : 1);
+    const { gpu } = load || {}; hard -= dt;
+    if (this.spare ? late || !(gpu < FITS - 1) : gpu * 2.3 < FITS * .6 && !this.step && hard <= 0) easy += dt; else easy = Math.max(0, easy - dt * 2);
+    if (easy > (this.spare ? .8 : 4)) { this.spare = !this.spare; easy = 0; if (!this.spare) { hard = 120; slow = 0; } }
     slow = clamp(slow + (late ? dt : -dt * 2), 0, 3); smooth = late ? Math.max(0, smooth - dt * 8) : smooth + dt;
     if (slow > 2 && rest <= 0) {
       if (this.step < last) {
@@ -53,66 +59,24 @@ export function pacer(last = STEPS.length - 1) {
   } };
 }
 
-// The clouds are soft shapes with a hard edge drawn round them. The shapes take ten looks into the noise for every pixel of
-// sky, a quarter of the whole scene, and hardly change from one pixel to the next: they are worked out on a small picture
-// (cloudShader), and the sky at full size only draws the edges. NEAR: the small one looks as closely as the full one would.
-const NEAR = 4;
-const cloudShader = `varying vec2 u; uniform mat4 back; uniform sampler2D lkNoise; uniform float lkTime; uniform vec3 lkSun;
-  float r1(vec2 q,float b){ return texture2D(lkNoise,q,b-${Math.log2(NEAR).toFixed(1)}).r; } float g1(vec2 q){ return texture2D(lkNoise,q,-${Math.log2(NEAR).toFixed(1)}).g; }
-  void main(){
-    vec4 f=back*vec4(u*2.-1.,1.,1.); vec3 d=normalize(f.xyz/f.w); if(d.y<-.05){ gl_FragColor=vec4(0.); return; }
-    vec2 w=mat2(.83,.56,-.56,.83)*d.xz/max(.09,d.y+.12)*.075+.13+lkTime*.0011, t=lkSun.xz*.02;
-    float a=r1(w,2.5)*.68+g1(w*1.9+.2)*.22+g1(w*4.7)*.1;
-    vec2 r=normalize(d.xz), q=vec2(r.x+r.y*.37,r.y-r.x*.21)*.3+lkTime*.0005; float v=max(0.,d.y)*.55;
-    float heap=r1(q,2.5)*.6+g1(q*1.7+vec2(v,-v))*.26+g1(q*4.3+vec2(-v,v)*1.7)*.12;
-    gl_FragColor=vec4(a,(r1(w,3.)-r1(w+t,3.))*3.,heap,(g1(q*1.7+vec2(v,-v))-g1(q*1.7+vec2(v,-v)+vec2(.01,-.012)))*1.4); }`;
-const skyShader = `varying vec3 p; uniform vec4 lkHeaven; uniform float lkDisc,lkFlat; uniform sampler2D lkClouds; uniform vec2 lkView; ${air}
-  float n1(vec2 q){ return texture2D(lkNoise,q).r; }
-  void main(){
-    vec3 d=normalize(p-cameraPosition), c=lkSkyAt(d); float s=max(0.,dot(d,lkSun)), up=smoothstep(.015,.2,d.y);
-    vec4 soft=texture2D(lkClouds,gl_FragCoord.xy*lkView);
-    // Detail only frays the edge of a cloud, it never punches holes in one.
-    float over=lkHeaven.y, a=soft.r, at=.67-.25*over, dens=mix(smoothstep(at-.03,at+.16,a),smoothstep(at,at+.018,a),lkFlat);
-    float bright=clamp(.95+soft.g-(a-at)*2.6,0.,1.);
-    // A bank of heaped clouds standing on the ridge gives the distance a size.
-    float y=max(0.,d.y), heap=soft.b, crest=(heap-.45+.12*over)*.62-y;
-    float bank=mix(smoothstep(0.,.03,crest),smoothstep(.0,.005,crest),lkFlat)*(1.-lkNight*.4);
-    float lit=clamp(1.02-crest*4.2+soft.a,0.,1.);
-    bright=mix(bright,lit,bank); bright=mix(bright,smoothstep(.3,.42,bright)*.75+.2,lkFlat*.85)*(1.-.35*over);
-    vec3 cl=mix(lkSky*1.15+lkFog*.42,lkSunCol*.72+lkSky*.4,bright)+lkGlow*pow(s,6.)*.6;
-    c=mix(c,cl,dens*up*mix(.94,.6,lkNight)*(1.-bank)); dens=max(dens*up,bank);
-    c=mix(c,mix(cl,mix(lkFog,lkHorizon,.7),.15+.6*smoothstep(.16,0.,y)),bank*.95);
-    float veil=1.-min(1.,dens)*.85, edge=mix(.9994,.9991,lkNight); c+=lkSunCol*smoothstep(edge,edge+.0003,s)*mix(3.,1.6,lkNight)*veil*lkDisc;
-    if(lkNight>.05){
-      vec2 g=d.xz/max(.2,d.y+.3)*46.; float h=fract(sin(dot(floor(g),vec2(12.98,78.23)))*43758.5);
-      c+=vec3(.8,.9,1.)*smoothstep(.13,.02,length(fract(g)-.5))*step(.95,h)*lkNight*(.6+.4*sin(lkTime*2.+h*90.))*up*(1.-min(1.,dens));
-      // Two hanging curtains with a sharp lower hem, on the nights the calendar gives them.
-      if(lkHeaven.x>0.){ vec2 r=normalize(d.xz);
-        for(int i=0;i<2;i++){ float k=float(i), y=d.y-(.085+.095*k+.034*sin(r.x*4.1+r.y*2.3+lkTime*.06+k*2.1)+.017*sin(r.x*9.-r.y*7.+lkTime*.11+k));
-          if(y<-.004||y>.46)continue; vec2 q=r*(1.1+.4*k)+vec2(lkTime*.003,-lkTime*.0025);
-          float rays=.35+.55*n1(q)+.4*n1(q*3.1), sweep=.4+.6*smoothstep(.3,.7,n1(r*.11+vec2(lkTime*.0008+k*.27,.3)));
-          c+=mix(vec3(.1,.85,.4),vec3(.42,.22,.9),smoothstep(.03,.24,y))*smoothstep(-.004,.016,y)*exp(-max(0.,y)*(8.5-2.5*k))*rays*sweep*lkHeaven.x*lkNight*(.85-.25*k)*(1.-.8*over); } }
-    }
-    c=mix(mix(lkFog,lkHorizon,.75)+lkGlow*.5*pow(s,5.),c,smoothstep(-.02,.13,d.y));
-    // Broken up here so a compact colour buffer never shows a band.
-    gl_FragColor=vec4(c*(1.+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.035),1.); }`;
-
 const lens = {
   ao: tier => `vec3 pos(vec2 p){float z=lin(p);return vec3((p*2.-1.)*proj*z,z);}
     // Half-size pixels sit on the seam between full ones. Read from a centre, or flat ground grows stripes.
-    void main(){ vec2 q=u+px*.5; vec3 c=pos(q); if(c.z>40.){gl_FragColor=vec4(1.);return;}
+    void main(){ vec2 q=u+px*.5; vec3 c=pos(q); if(c.z>40.){gl_FragColor=vec4(1.,40.,0.,1.);return;}
       vec3 dx=pos(q+vec2(px.x,0.))-c,dx2=c-pos(q-vec2(px.x,0.)),dy=pos(q+vec2(0.,px.y))-c,dy2=c-pos(q-vec2(0.,px.y));
       if(abs(dx2.z)<abs(dx.z))dx=dx2; if(abs(dy2.z)<abs(dy.z))dy=dy2; vec3 n=normalize(cross(dy,dx)); if(n.z>0.)n=-n;
       float h=hash()*6.283,o=0.; const float N=${tier.ao}.;
       for(float i=0.;i<N;i++){ float a=h+i*2.39996,r=(i+.5)/N; vec2 s=clamp(vec2(cos(a),sin(a))*r*.62/(c.z*proj),-.16,.16); vec3 v=pos(q+s)-c; float l=length(v);
         o+=max(0.,dot(v/max(l,.001),n)-.13-c.z*.003)*(1.-smoothstep(.35,1.2,l)); }
-      gl_FragColor=vec4(vec3(clamp(1.-o*2.1/N,0.,1.)),1.); }`,
+      gl_FragColor=vec4(clamp(1.-o*2.1/N,0.,1.),c.z,0.,1.); }`, // with how far it is, so that the last step finds both in one look,
   first: () => `void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i%2==0?-1.:1.,i<2?-1.:1.); vec3 s=min(texture2D(src,u+o*px).rgb,vec3(5.)); float l=max(s.r,max(s.g,s.b)); c+=s*smoothstep(.82,1.5,l)/(1.+l*.25); } gl_FragColor=vec4(c*.25,1.); }`,
   down: () => `void main(){ vec2 q=vec2(px.x,-px.y); gl_FragColor=vec4((texture2D(src,u).rgb*4.+texture2D(src,u+px).rgb+texture2D(src,u-px).rgb+texture2D(src,u+q).rgb+texture2D(src,u-q).rgb)/8.,1.); }`,
   up: () => `void main(){ vec3 c=(texture2D(src,u+vec2(px.x,0.)).rgb+texture2D(src,u-vec2(px.x,0.)).rgb+texture2D(src,u+vec2(0.,px.y)).rgb+texture2D(src,u-vec2(0.,px.y)).rgb)*.17+(texture2D(src,u+px*.7).rgb+texture2D(src,u-px*.7).rgb)*.16; gl_FragColor=vec4(c*.95+texture2D(add,u).rgb,1.); }`,
   ray: tier => `void main(){ vec2 d=at.xy-u; float h=hash(),w=1.,s=0.; vec3 c=vec3(0.); const float N=${tier.rays}.;
       for(float i=0.;i<N;i++){ vec2 p=u+d*(i+h)/N*.92; c+=clamp(texture2D(src,p).rgb-.86,0.,1.)*2.*step(.99999,texture2D(dep,p).x)*w; s+=w; w*=.955; }
       gl_FragColor=vec4(c/s*exp(-length(d*vec2(proj.x/proj.y,1.))*1.5)*at.z,1.); }`,
+  // The grain of the shafts, shared out while the picture is small: one look at full size instead of four.
+  calm: () => `void main(){ gl_FragColor=vec4((texture2D(src,u+px*vec2(1.,.5)).rgb+texture2D(src,u+px*vec2(-.5,1.)).rgb+texture2D(src,u-px*vec2(1.,.5)).rgb+texture2D(src,u+px*vec2(.5,-1.)).rgb)*.25,1.); }`,
   // Half-size picture with how far out of focus it is. f: sharp until, fully soft at, too close to the lens.
   soft: () => `void main(){ vec3 c=vec3(0.); float w=0.,k=0.; for(int i=0;i<4;i++){ vec2 p=u+(vec2(i%2,i/2)-.5)*px; float z=lin(p), b=out_(z), q=.05+b; c+=min(texture2D(src,p).rgb,vec3(4.))*q; k+=b; w+=q; } gl_FragColor=vec4(c/w,k*.25); }`,
   // A soft thing never takes colour from a sharp one: a sample counts only if its own blur reaches here.
@@ -122,17 +86,17 @@ const lens = {
   // Colours below the shoulder leave as the drawing mixed them; only the brightest roll off. They leave as display colours:
   // the drawing reads each pixel five times over (drawing.js) and need not turn it back every time. The last line is
   // sRGBTransferOETF(c^2.2) in one power instead of two, within a tenth of the smallest step a screen can show.
-  end: () => `void main(){ vec3 c=texture2D(src,u).rgb; float z=lin(u);
-      if(k.x>0.&&z<38.){ float s=0.,w=0.; for(int i=0;i<4;i++){ vec2 p=u+(vec2(i%2,i/2)-.5)*px*2.; float q=1./(.02+abs(lin(p)-z)); s+=texture2D(ao,p).r*q; w+=q; }
+  end: () => `void main(){ vec3 c=texture2D(src,u).rgb; float raw=texture2D(dep,u).x, z=nf.x*nf.y/(nf.y-raw*(nf.y-nf.x));
+      if(k.x>0.&&z<38.){ float s=0.,w=0.; for(int i=0;i<4;i++){ vec2 a=texture2D(ao,u+(vec2(i%2,i/2)-.5)*px*2.).rg; float q=1./(.02+abs(a.y-z)); s+=a.x*q; w+=q; }
         float a=mix(1.,s/w,k.x*(1.-smoothstep(16.,38.,z))); c*=mix(vec3(a),vec3(1.),(1.-a)*tint*1.2); }
       if(f.w>0.){ vec4 b=texture2D(ray2,u); c=mix(c,b.rgb,smoothstep(.04,.3,out_(z))); }
       c+=texture2D(blm,u).rgb*k.y*.42;
-      if(k.z>0.) c+=(texture2D(ray,u+px*vec2(2.,1.)).rgb+texture2D(ray,u+px*vec2(-1.,2.)).rgb+texture2D(ray,u-px*vec2(2.,1.)).rgb+texture2D(ray,u+px*vec2(1.,-2.)).rgb)*.2*k.z;
+      if(k.z>0.) c+=texture2D(ray,u).rgb*.8*k.z;
       c*=g.w*(1.-g.z*smoothstep(.25,1.05,length((u-.5)*vec2(1.12,1.25))*1.25));
       c=max(vec3(0.),c); c=mix(c,.7+.3*(1.-exp(-(c-.7)/.3)),step(.7,c));
       c=pow(c,vec3(.4545)); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,g.x); c=(c-.5)*g.y+.5;
       c+=k.w*mix(vec3(-.016,.002,.03),vec3(.024,.008,-.026),smoothstep(.15,.75,l))+(hash()-.5)*grain;
-      c=clamp(c,0.,1.); gl_FragColor=vec4(mix(1.055*pow(c,vec3(.916667))-.055,c*c*(5.694+27.405*c),step(c,vec3(.0727))),1.); gl_FragDepth=texture2D(dep,u).x; }`,
+      c=clamp(c,0.,1.); gl_FragColor=vec4(mix(1.055*pow(c,vec3(.916667))-.055,c*c*(5.694+27.405*c),step(c,vec3(.0727))),1.); gl_FragDepth=raw; }`,
 };
 
 /**
@@ -142,10 +106,11 @@ const lens = {
 export function lightPass(renderer, scene, { level, sun, low = false, lamps = [], actors = () => [], bodies = () => [], tier = null, hand: own = null }) {
   const phone = tier ? tier === 'phone' : low || !!globalThis.matchMedia?.('(pointer: coarse)').matches, size = TIERS[phone ? 'phone' : 'desk'];
   const book = ledger(renderer), pace = pacer(), v = x => ({ value: x }), vec = (...a) => v(new T['Vector' + a.length](...a));
-  const U = { lkSun: vec(0, 1, 0), lkAir: vec(0, 0, 0, 1), lkFire: vec(0, 0, 0, 0), lkTime: v(0), lkNight: v(0), lkFar: v(0), lkShown: v(1), lkNoise: v(noiseTexture()), lkHeaven: vec(0, 0, 0, 0), lkDisc: v(1), lkFlat: v(0), lkClouds: v(null), lkView: vec(1, 1),
+  const U = { lkSun: vec(0, 1, 0), lkAir: vec(0, 0, 0, 1), lkFire: vec(0, 0, 0, 0), lkTime: v(0), lkNight: v(0), lkFar: v(0), lkShown: v(1), lkNoise: v(noiseTexture()), lkHeaven: vec(0, 0, 0, 0), lkDisc: v(1), lkFlat: v(0), lkOrb: vec(0, 1, 0), lkBits: v(.006), lkFine: v(0),
     lkDepth: v(null), lkCast: v(sun.shadow.matrix), lkShadeOn: v(0), lkHere: vec(.5, .5, .4, .49), lkCell: v(0), lkCrisp: v(0), lkFill: v(new T.Color()), lkSurf: vec(0, 0, 0, 0), lkBand: vec(0, 0, 0, 0), lkLamps: v(Array.from({ length: 4 }, () => new T.Vector4())) };
   U.lkNoise.value.anisotropy = phone ? 2 : 4;
   for (const n in LIGHTS) U[n] = v(new T.Color());
+  const heaven = drawSky(renderer, phone); U.lkRing = v(heaven.ring.texture); U.lkSheet = v(heaven.sheet.texture);
   const field = lightField({ level, U, book, scene, renderer, tier: size });
   const people = crowd(scene, { painted }); relight(people.skin, U, book);
   const sky = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: U, fragmentShader: skyShader,
@@ -202,10 +167,8 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
   // Phones move these buffers through little memory: 32 bits a pixel instead of 64. So does any card that falls behind.
   const wide64 = { type: T.HalfFloatType }, tight = renderer.extensions.has('EXT_color_buffer_float') ? { format: T.RGBFormat, type: T.UnsignedInt101111Type } : wide64, hdr = size.packed ? tight : wide64;
   const rt = (o = hdr) => new T.WebGLRenderTarget(1, 1, { depthBuffer: false, ...o }); let main;
-  const shade = rt({}), shaft = rt(), focus = rt({ type: T.HalfFloatType }), blurred = rt({ type: T.HalfFloatType }), mips = Array.from({ length: size.mips }, () => rt()), ups = mips.slice(1).map(() => rt());
+  const shade = rt({ type: T.HalfFloatType, format: T.RGFormat }), shaft = rt(), calm = rt(), focus = rt({ type: T.HalfFloatType }), blurred = rt({ type: T.HalfFloatType }), mips = Array.from({ length: size.mips }, () => rt()), ups = mips.slice(1).map(() => rt());
   const P = { src: v(null), add: v(null), dep: v(null), px: vec(0, 0), nf: vec(0, 0), proj: vec(0, 0), wide: vec(0, 0), at: vec(0, 0, 0), ao: v(null), blm: v(null), ray: v(null), ray2: v(null), f: vec(0, 0, 0, 0), g: vec(1, 1, 0, 1), k: vec(0, 0, 0, 0), tint: v(new T.Color()), grain: v(0) };
-  const clouds = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, type: T.HalfFloatType }); U.lkClouds.value = clouds.texture;
-  const cloudy = new T.ShaderMaterial({ uniforms: { ...U, back: v(new T.Matrix4()) }, depthTest: false, depthWrite: false, fragmentShader: cloudShader, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}' });
   const passes = Object.fromEntries(Object.entries(lens).map(([name, text]) => [name, new T.ShaderMaterial({ uniforms: P, depthTest: name === 'end', depthWrite: name === 'end', depthFunc: T.AlwaysDepth,
     vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `varying vec2 u; uniform sampler2D src,add,dep,ao,blm,ray,ray2; uniform vec2 px,nf,proj,wide; uniform vec3 at,tint; uniform vec4 g,k,f; uniform float grain;
@@ -213,7 +176,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
       float out_(float z){ return f.w*max(smoothstep(f.x,f.y,z)*(z>nf.y*.9?.35:1.),.75*smoothstep(f.z,f.z*.45,z)); }
       float hash(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); } ${text(size)}` })]));
   const blit = (m, target, source, w, h) => { P.src.value = source; if (w) P.px.value.set(1 / w, 1 / h); quad.material = m; renderer.setRenderTarget(target); renderer.render(board, eye); };
-  { const all = new T.Scene(); for (const m of [cloudy, ...Object.values(passes)]) all.add(new T.Mesh(quad.geometry, m)); renderer.setRenderTarget(shade); renderer.compile(all, eye); renderer.setRenderTarget(null); }
+  { const all = new T.Scene(); for (const m of Object.values(passes)) all.add(new T.Mesh(quad.geometry, m)); renderer.setRenderTarget(shade); renderer.compile(all, eye); renderer.setRenderTarget(null); }
 
   const sample = { tier: phone ? 'phone' : 'desk' }, dir = new T.Vector3(), v3 = new T.Vector3(), ahead = new T.Vector3(), c3 = new T.Color();
   const shadow = sun.shadow, before = { size: shadow.mapSize.x, near: shadow.camera.near, far: shadow.camera.far, right: shadow.camera.right, bias: shadow.bias, normalBias: shadow.normalBias, radius: shadow.radius };
@@ -244,7 +207,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     // The calendar moves the sun and moon; this only keeps them high enough to light the field.
     const sky3 = land?.heaven, calendar = sky3?.heaven.value, live = calendar?.w && hour == null;
     if (live) { const s = sky3.sunAt.value, m = sky3.moonAt.value; dir.set(s.x, .17 + .9 * Math.max(0, s.y), s.z).normalize(); v3.set(m.x, .24 + .9 * Math.max(0, m.y), m.z).normalize(); dir.lerp(v3, smooth(w, 1.35, 1.65)); } else dir.fromArray(A.dir).lerp(v3.fromArray(B.dir), f);
-    U.lkSun.value.copy(dir.normalize()); const change = i === 1 ? Math.sin(Math.PI * f) : 0; U.lkSunCol.value.multiplyScalar(1 - .75 * change); U.lkDisc.value = 1 - change;
+    U.lkSun.value.copy(dir.normalize()); U.lkOrb.value.copy(live ? w < 1.5 ? sky3.sunAt.value : sky3.moonAt.value : dir).normalize(); const change = i === 1 ? Math.sin(Math.PI * f) : 0; U.lkSunCol.value.multiplyScalar(1 - .75 * change); U.lkDisc.value = 1 - change;
     U.lkHeaven.value.set(0, 0, 0, 0); if (calendar) U.lkHeaven.value.copy(calendar); if (level.weather === 'storm') U.lkHeaven.value.y = .9; const { y: cloud, z: mist } = U.lkHeaven.value;
     U.lkSunCol.value.multiplyScalar(1 - .55 * cloud); U.lkSky.value.multiplyScalar(1 + .22 * cloud); U.lkGlow.value.multiplyScalar(1 - .8 * cloud); c3.setScalar(.5 * (U.lkZenith.value.g + U.lkSky.value.g)); U.lkZenith.value.lerp(c3, .6 * cloud); U.lkHorizon.value.lerp(c3, .5 * cloud);
     U.lkAir.value.set(mix('haze') * (1 + 1.5 * mist + .5 * cloud), mix('fall'), feet[1] - 1, 1); U.lkTime.value = clock; U.lkNight.value = Math.max(0, w - 1); U.lkFar.value = fromAbove ? Math.max(0, camera.position.y - feet[1] - 6) : 0;
@@ -269,15 +232,6 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     if (frame % size.shadeEvery === 0) shadow.needsUpdate = true;
     U.lkDepth.value = shadow.map?.depthTexture ?? null; U.lkShadeOn.value = U.lkDepth.value ? 1 : 0;
   }
-  // The soft shapes of the clouds, as this camera sees them. Looking down at the plan there is no sky to draw.
-  const far4 = new T.Vector4();
-  function heavens(camera, W, H) {
-    if (land?.sky?.material !== sky) return;
-    const back = cloudy.uniforms.back.value.copy(camera.matrixWorld).setPosition(0, 0, 0).multiply(camera.projectionMatrixInverse); let seen = false;
-    for (const x of [-1, 1]) for (const y of [-1, 1]) { far4.set(x, y, 1, 1).applyMatrix4(back); seen ||= far4.y / far4.w > 0; }
-    U.lkView.value.set(1 / W, 1 / H); if (!seen) return;
-    clouds.setSize(Math.max(1, Math.ceil(W / NEAR)), Math.max(1, Math.ceil(H / NEAR))); blit(cloudy, clouds, null);
-  }
   let combed;
   // Sharp from the hero to the farthest fighter that matters, soft beyond. Nothing in reach is ever blurred.
   function focusOn(camera, feet, dt, fromAbove) {
@@ -290,7 +244,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
   return {
     sample, people, shades, get step() { return pace.step; }, get hand() { return hand; },
     /** What the drawing's target should be: smooth pictures scale smoothly, cells stay cells. */
-    get target() { return { filter: hand.cell ? T.NearestFilter : T.LinearFilter, encoded: true, scale: hand.cell ? 1 : STEPS[pace.step][0] }; },
+    get target() { return { filter: hand.cell ? T.NearestFilter : T.LinearFilter, encoded: true, scale: hand.cell ? 1 : STEPS[pace.step][0], spare: !hand.cell && pace.spare }; },
     /** Dress what is not in the scene yet, so that its programs can be made ready beforehand (drawing.js). */
     clothe,
     /** Hold an hour (0 day, 1 dusk, 2 night) for pictures and checks; null follows the game. */
@@ -313,10 +267,9 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
       // three.js asks for either only once, when it makes the buffer.
       if (main && (main.samples !== samples || main.texture.type !== kind.type)) { main.depthTexture.dispose(); main.dispose(); main = null; }
       main ??= new T.WebGLRenderTarget(W, H, { ...kind, samples, depthTexture: new T.DepthTexture(W, H, T.UnsignedIntType) });
-      main.setSize(W, H); P.dep.value = main.depthTexture; for (const m of [shade, focus, blurred]) m.setSize(hw, hh); shaft.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); mips.forEach((m, j) => m.setSize(Math.max(1, hw >> j), Math.max(1, hh >> j))); ups.forEach((m, j) => m.setSize(mips[j].width, mips[j].height));
-      P.nf.value.set(camera.near, camera.far); P.proj.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]); P.wide.value.set(.0105 * H / W, .0105);
-      const front = ahead.dot(dir); v3.copy(dir).multiplyScalar(400).add(camera.position).project(camera); P.at.value.set(v3.x * .5 + .5, v3.y * .5 + .5, smooth(front, .15, .6) * (1 - .7 * U.lkNight.value) * (1 - .8 * U.lkHeaven.value.y) * U.lkDisc.value);
-      heavens(camera, W, H);
+      main.setSize(W, H); P.dep.value = main.depthTexture; for (const m of [shade, focus, blurred]) m.setSize(hw, hh); for (const m of [shaft, calm]) m.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); mips.forEach((m, j) => m.setSize(Math.max(1, hw >> j), Math.max(1, hh >> j))); ups.forEach((m, j) => m.setSize(mips[j].width, mips[j].height));
+      P.nf.value.set(camera.near, camera.far); P.proj.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]); P.wide.value.set(.0105 * H / W, .0105); U.lkFine.value = Math.max(0, Math.log2(RING * 2 * P.proj.value.y / H));
+      const orb = U.lkOrb.value, front = ahead.dot(orb); v3.copy(orb).multiplyScalar(400).add(camera.position).project(camera); P.at.value.set(v3.x * .5 + .5, v3.y * .5 + .5, smooth(front, .15, .6) * (1 - .7 * U.lkNight.value) * (1 - .8 * U.lkHeaven.value.y) * U.lkDisc.value);
       // Everything has moved by now. Work out once where it all stands: the bodies need it before the scene is drawn.
       scene.updateMatrixWorld(); const auto = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false;
       people.gather(bodies()); people.on();
@@ -326,16 +279,16 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
       if (dark) blit(passes.ao, shade, src, W, H);
       blit(passes.first, mips[0], src, W, H); for (let j = 1; j < mips.length; j++) blit(passes.down, mips[j], mips[j - 1].texture, mips[j - 1].width, mips[j - 1].height);
       let from = mips.at(-1); for (let j = ups.length - 1; j >= 0; j--) { P.add.value = mips[j].texture; blit(passes.up, ups[j], from.texture, from.width, from.height); from = ups[j]; } P.add.value = null;
-      if (rays) blit(passes.ray, shaft, src, W, H);
+      if (rays) { blit(passes.ray, shaft, src, W, H); blit(passes.calm, calm, shaft.texture, shaft.width, shaft.height); }
       if (P.f.value.w > 0) { blit(passes.soft, focus, src, W, H); blit(passes.blur, blurred, focus.texture, hw, hh); }
-      P.ao.value = shade.texture; P.blm.value = ups[0].texture; P.ray.value = shaft.texture; P.ray2.value = blurred.texture; blit(passes.end, target, src, hw, hh); P.ao.value = P.blm.value = P.ray.value = P.ray2.value = P.src.value = null;
+      P.ao.value = shade.texture; P.blm.value = ups[0].texture; P.ray.value = calm.texture; P.ray2.value = blurred.texture; blit(passes.end, target, src, hw, hh); P.ao.value = P.blm.value = P.ray.value = P.ray2.value = P.src.value = null;
       Object.assign(sample, { step: pace.step, keep });
     },
     rest,
     release() {
       people.release(); shades.release(); book.revert(); field.release(); setShadow(before, true); renderer.shadowMap.enabled = lit0.on; sun.castShadow = lit0.cast;
       sun.position.copy(lit0.sun); sun.target.position.copy(lit0.target);
-      for (const o of [sky, cloudy, clouds, main, main?.depthTexture, shade, shaft, focus, blurred, ...mips, ...ups, ...Object.values(passes), quad.geometry, U.lkNoise.value]) o?.dispose();
+      for (const o of [sky, heaven, main, main?.depthTexture, shade, shaft, calm, focus, blurred, ...mips, ...ups, ...Object.values(passes), quad.geometry, U.lkNoise.value]) o?.dispose();
     },
   };
 }

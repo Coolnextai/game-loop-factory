@@ -26,6 +26,7 @@ test('only scaled 16-bit scenes resolve cells before drawing native labels and b
   const renderer={
     domElement:{width:960,height:540}, autoClear:true,
     info:{autoReset:true,reset(){frames=[];},render:{}},
+    getPixelRatio:()=>1,
     setRenderTarget(t){target=t;},
     render(s){frames.push({target,scene:s,material:s.children[0]?.material,clear:this.autoClear});},
   };
@@ -42,7 +43,9 @@ test('only scaled 16-bit scenes resolve cells before drawing native labels and b
   assert.equal(labels.target,null);
   assert.equal(labels.clear,false);
   assert.deepEqual(labels.scene.children,[text,bar]);
-  for(const id of ['pixel','cel','ink','badlands']) assert.equal(draw(id).length,3);
+  assert.equal(draw('pixel').length,3);
+  // A smooth drawing is finished on a page of its own size first: only the last step knows the screen.
+  for(const id of ['cel','ink','badlands']) { const [w,own,end,over]=draw(id); assert.ok(own.target && !end.target && !over.target,id); assert.equal(end.material.uniforms.sheet.value,own.target.texture); assert.equal(w.target.width,own.target.width); }
   assert.equal(draw('retro')[1].target,cells.target);
   renderer.domElement={width:320,height:180};
   assert.equal(draw('retro').length,3);
@@ -254,6 +257,7 @@ for (const parallel of [false,true]) test('场景、俯视、画风和血条在�
     domElement:{width:960,height:540},
     info:{autoReset:true,reset(){},render:{},programs:[{getUniforms(){work.push('inspect');}}]},
     extensions:{has:key=>parallel && key==='KHR_parallel_shader_compile'},
+    getPixelRatio:()=>1,
     setRenderTarget(t){target=t;},
     compile(){work.push(target?'world':'output');},
     compileAsync(){this.compile();return gate;},
@@ -261,17 +265,18 @@ for (const parallel of [false,true]) test('场景、俯视、画风和血条在�
   };
   const pass=drawingPass(renderer,scene,false,[],new T.Group(),true);
   pass.draw('cel',camera,hero);
-  assert.deepEqual(work.slice(0,4),['world','world','output','output']);
+  // The world twice (what is there, what may come), the drawing on its page, then the last step and the labels on the screen.
+  assert.deepEqual(work.slice(0,5),['world','world','world','output','output']);
   if(parallel) {
-    assert.equal(work.length,4);
+    assert.equal(work.length,5);
     assert.equal(target,null);
     complete();
     await new Promise(r=>setImmediate(r));
   }
   pass.draw('cel',camera,hero);
-  assert.equal(work[4],'inspect');
-  assert.equal(work[5],'draw');
-  assert.ok(work.slice(5).every(w=>w==='draw'));
+  assert.equal(work[5],'inspect');
+  assert.equal(work[6],'draw');
+  assert.ok(work.slice(6).every(w=>w==='draw'));
   pass.release();
 });
 
@@ -319,4 +324,17 @@ test('a smooth drawing gets every pixel of the screen, a slow device keeps reada
   assert.ok(pictureSize('cel',3840,1940).w>=2880);
   // A slow device gives up detail in the smooth drawings only: cells never change size under the player.
   assert.deepEqual(pictureSize('pixel',1920,970,false,1),pictureSize('pixel',1920,970));
+});
+
+test('a dense screen gets two pixels of picture to a point and is stretched with care, a card to spare draws more than is shown',()=>{
+  const phone=pictureSize('cel',2532,1170,false,1,2/3); assert.deepEqual([phone.w,phone.h],[1688,780]);
+  const fine=pictureSize('cel',1920,970,false,1,1.5); assert.ok(fine.k>1.4 && fine.k<=1.5);
+  assert.ok(pictureSize('cel',3840,1940,false,1,1.5).h<=2160,'再有余力也有上限');
+  for(const id of ['pixel','retro']) assert.deepEqual(pictureSize(id,1920,970,false,1,1.5),pictureSize(id,1920,970),'格子不能变大小');
+  const scene=new T.Scene(), sizes=[], freed=[]; let target;
+  const renderer={domElement:{width:2532,height:1170},autoClear:true,info:{autoReset:true,reset(){},render:{}},getPixelRatio:()=>3,setRenderTarget(t){target=t;},render(s){const m=s.children[0]?.material;sizes.push([target?.width||0,m?.uniforms?.sharp?.value]);if(target&&!freed.includes(target)){freed.push(target);}}};
+  const pass=drawingPass(renderer,scene,false,[],new T.Group()); pass.draw('cel',new T.PerspectiveCamera(),{root:new T.Group()});
+  // painted, drawn, its edges smoothed, and only then stretched: smoothing the stretched picture leaves a fringe
+  assert.deepEqual(sizes.slice(0,4),[[1688,undefined],[1688,undefined],[1688,1],[0,2]]); assert.equal(pass.sample.fine,1,'这不算降画质');
+  let gone=0; for(const t of freed) t.addEventListener('dispose',()=>gone++); pass.release(); assert.equal(gone,freed.length); assert.equal(gone,3);
 });

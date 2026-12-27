@@ -7,6 +7,8 @@ import { DRAWINGS } from '../src/act/direction.js';
 import { lightWanted } from '../src/act/artbar.js';
 import { drawingPass } from '../src/act/drawing.js';
 import { lightPass, pacer, TIERS } from '../src/act/light.js';
+import { puffs } from '../src/act/sky.js';
+import { GRAIN, gritMap, gritPicture } from '../src/act/grit.js';
 import { adopt, ledger, relight, unlit } from '../src/act/light-surface.js';
 
 const LIT = ['onBeforeCompile', 'customProgramCacheKey'];
@@ -29,7 +31,7 @@ function stage({ weather, packed = true } = {}) {
   const root = new T.Group(); scene.add(root);
   const land = { root, sky, edition: 'coast' }, level = { terrains: [terrain], solids: [], theme: { weather } };
   const renderer = { domElement: { width: 640, height: 360 }, autoClear: true, shadowMap: {}, info: { autoReset: true, reset() {}, programs: [], render: { calls: 1, triangles: 1 } },
-    extensions: { has: name => packed && name === 'EXT_color_buffer_float' }, setRenderTarget(t) { log.target = t; }, compile() {}, render(s, c) { log.render++; log.seen.push(s); } };
+    extensions: { has: name => packed && name === 'EXT_color_buffer_float' }, getPixelRatio: () => 1, getRenderTarget: () => log.target || null, getClearColor: c => c, getClearAlpha: () => 1, setClearColor() {}, clear() {}, setRenderTarget(t) { log.target = t; }, compile() {}, render(s, c) { log.render++; log.seen.push(s); } };
   const camera = new T.PerspectiveCamera(); camera.position.set(0, 3, 6); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
   const frame = { camera, land, hero: { root: new T.Group() }, feet: [0, 0, 0], dt: 1 / 60, clock: 1, fromAbove: false, watch: 0, id: 'cel' };
   return { log, scene, sun, worldText, foes, bar, land, level, renderer, frame, ground, all: { ground, solid, toon, ring, block, sky } };
@@ -57,7 +59,7 @@ test('every drawing has a usable hand, listed or not, and a wrong one is named',
 });
 
 test('no drawing is named in the code that lights them', async () => {
-  for (const file of ['light.js', 'light-field.js', 'light-surface.js', 'crowd.js', 'shadows.js', 'load.js']) {
+  for (const file of ['light.js', 'light-field.js', 'light-surface.js', 'sky.js', 'crowd.js', 'shadows.js', 'load.js']) {
     const src = await readFile(new URL('../src/act/' + file, import.meta.url), 'utf8');
     for (const { id } of DRAWINGS) assert.ok(!src.includes(`'${id}'`), `${file} 里写死了 ${id}`);
   }
@@ -202,4 +204,36 @@ test('what turns up while playing is lit in its first picture, and its program w
     assert.equal(m.forceSinglePass, m.type === 'MeshBasicMaterial' && m.side === T.DoubleSide);
   }
   display.release(); light.release();
+});
+
+test('a card with time to spare draws a finer picture, and gives it back at the first sign of trouble', () => {
+  const go = (p, seconds, load, dt = 1 / 60) => { for (let t = 0; t < seconds; t += dt) p.tick(dt, load); return p.spare; };
+  assert.equal(go(pacer(), 60), false, '浏览器不报显卡用时，不冒险'); assert.equal(go(pacer(), 60, { own: 5, gpu: 8 }), false, '没有余力');
+  const p = pacer(); assert.equal(go(p, 8, { own: 3, gpu: 2 }), false, '先看几秒'); assert.equal(go(p, 8, { own: 3, gpu: 2 }), true); assert.equal(go(p, 60, { own: 3, gpu: 5 }), true, '画细了还顺，就留着');
+  assert.equal(go(p, 2, { own: 3, gpu: 20 }, 1 / 30), false); assert.equal(p.step, 0, '先退回平时，不动别的'); assert.equal(go(p, 60, { own: 3, gpu: 2 }), false, '两分钟内不再试');
+  assert.equal(go(p, 90, { own: 3, gpu: 2 }), true);
+});
+
+test('the clouds leave the places open where the sun comes up and goes down, and the sky is drawn once', () => {
+  // Bearings of the sun by the calendar: it comes up around 2.78 and goes down around .52, seen from the camp.
+  for (const at of [2.78, .52]) for (const [turn, up, r] of puffs(true)) { const d = Math.abs((turn - at + 3 * Math.PI) % (2 * Math.PI) - Math.PI); assert.ok(d > .1 || up + r < .12, `${at} 前面有一团高云`); }
+  assert.deepEqual(puffs(true), puffs(true), '每次开局的云要一样');
+  const s = stage(), [light, display] = both(s, 'desk'), after = s.log.render, sky = s.all.sky; run(s, light, display); const one = s.log.render - after; for (let i = 0; i < 5; i++) run(s, light, display);
+  assert.ok((s.log.render - after - one) / 5 <= one, '云图不该每张画面重画'); assert.ok(sky.material); light.release(); display.release();
+});
+
+test('every hour of every air gives the sky all of its colours', () => {
+  for (const hour of AIR.hours) for (const k of ['zenith', 'mid', 'horizon', 'cloud', 'shade', 'orb']) assert.ok(hour[k], `缺 ${k}`);
+});
+
+test('the small stuff on the ground is one picture that repeats without a seam and leaves the colours alone from afar', () => {
+  const n = GRAIN, a = gritPicture(), at = (x, y, c) => a[(y * n + x) * 4 + c]; assert.deepEqual(a, gritPicture(), '每次开局要一样');
+  for (let c = 0; c < 4; c++) {
+    let sum = 0, seam = 0, inside = 0; for (let i = c; i < a.length; i += 4) sum += a[i];
+    // Far away one look covers the whole picture: it has to come out as the middle, which changes nothing.
+    assert.ok(Math.abs(sum / n / n - 128) < 8, `第 ${c} 路平均 ${sum / n / n}`);
+    for (let i = 0; i < n; i++) { seam += Math.abs(at(i, 0, c) - at(i, n - 1, c)) + Math.abs(at(0, i, c) - at(n - 1, i, c)); inside += Math.abs(at(i, 300, c) - at(i, 301, c)) + Math.abs(at(300, i, c) - at(301, i, c)); }
+    assert.ok(seam < inside * 2.5 + n, `第 ${c} 路有接缝：${seam} 比 ${inside}`);
+  }
+  assert.equal(gritMap(), gritMap(), '全游戏只要一张');
 });

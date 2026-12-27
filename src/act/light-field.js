@@ -91,51 +91,56 @@ export function lightField({ level, U, book, scene, renderer, tier }) {
   const W = 1 / g.area.z, D = 1 / g.area.w;
   Object.assign(U, { lkMap: { value: g.map }, lkTilt: { value: g.tilt }, lkArea: { value: g.area }, lkDye: { value: null }, lkOpenOn: { value: 1 },
     lkBlades: { value: new T.Vector4() }, lkTuft: { value: new T.Vector3() }, lkFeet: { value: new T.Vector3() }, lkAhead: { value: new T.Vector2() } });
-  const grass = turf(); grass.visible = false;
-  if (level.theme?.weather !== 'snow') scene.add(grass);
+  // Far ones stand in tufts. Close to the lens, which hangs a few steps behind the hero, a lawn of finer, bent blades covers all of the turf, or it reads as paint.
+  const grass = turf(tier.tufts), lawn = turf(tier.lawn, true), stands = [grass, lawn]; for (const o of stands) o.visible = false;
+  if (level.theme?.weather !== 'snow') scene.add(grass, lawn);
   // Straight down, x to the right and z upward, so the picture shares the map's own coordinates.
   eye.up.set(0, 0, 1); eye.position.set(g.area.x + W / 2, 500, g.area.y + D / 2); eye.lookAt(eye.position.x, 0, eye.position.z);
   Object.assign(eye, { left: W / 2, right: -W / 2, top: D / 2, bottom: -D / 2, near: 1, far: 1000 }); eye.updateProjectionMatrix(); eye.updateMatrixWorld();
 
   // One ring of tufts wraps around the player. The count never depends on the size of the world.
-  function turf() {
-    const [count, reach] = tier.tufts, geo = new T.InstancedBufferGeometry(), r = lcg(77), side = Math.ceil(Math.sqrt(count)), rows = [];
+  function turf([count, reach], fine = false) {
+    const geo = new T.InstancedBufferGeometry(), r = lcg(fine ? 177 : 77), side = Math.ceil(Math.sqrt(count)), rows = [];
     for (let i = 0; i < side * side; i++) rows.push([(i % side + r()) / side, (Math.floor(i / side) + r()) / side, r(), r()]);
     const n = rows.length, seed = new Float32Array(n * 4), stride = 7919 % n || 1;
     for (let i = 0; i < n; i++) seed.set(rows[i * stride % n], i * 4); // any prefix is an even thinning
     const p = [], ix = [];
-    for (let k = 0; k < 3; k++) { p.push(-1, 0, k, 1, 0, k, 0, 1, k); ix.push(k * 3, k * 3 + 1, k * 3 + 2); }
+    for (let k = 0; k < 3; k++) {
+      const o = p.length / 3;
+      if (fine) { p.push(-1, 0, k, 1, 0, k, -.72, .5, k, .72, .5, k, 0, 1, k); ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4); }
+      else { p.push(-1, 0, k, 1, 0, k, 0, 1, k); ix.push(o, o + 1, o + 2); }
+    }
     geo.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geo.setIndex(ix);
-    geo.setAttribute('normal', new T.Float32BufferAttribute(Array(9).fill([0, 1, 0]).flat(), 3));
+    geo.setAttribute('normal', new T.Float32BufferAttribute(Array(p.length / 3).fill([0, 1, 0]).flat(), 3));
     geo.setAttribute('lkSeed', new T.InstancedBufferAttribute(seed, 4)); geo.instanceCount = n;
-    const m = relight(new T.MeshLambertMaterial({ side: T.DoubleSide }), U, book, { kind: 'turf',
+    const m = relight(new T.MeshLambertMaterial({ side: T.DoubleSide }), U, book, { kind: fine ? 'lawn' : 'turf',
       vpars: `attribute vec4 lkSeed; uniform sampler2D lkMap,lkNoise,lkDye; uniform vec4 lkArea; uniform vec3 lkFeet; uniform vec2 lkAhead; uniform float lkTime; uniform vec4 lkBlades; uniform vec3 lkTuft; varying vec4 lkBlade;`,
       vertex: `
-        const float R=${reach.toFixed(1)}; float k=position.y, turn=lkSeed.z*40.+position.z*2.1; vec2 eye=lkFeet.xz+lkAhead*R*.5;
+        const float R=${reach.toFixed(1)}; float k=position.y, turn=lkSeed.z*40.+position.z*2.1; vec2 eye=${fine ? 'cameraPosition.xz+lkAhead*R*.8' : 'lkFeet.xz+lkAhead*R*.5'};
         vec2 root=(lkSeed.xy-.5)*2.*R; root=mod(root-eye+R,2.*R)-R+eye; vec4 mm=texture2D(lkMap,(root-lkArea.xy)*lkArea.zw);
-        float lush=texture2D(lkDye,(root-lkArea.xy)*lkArea.zw).a, away=distance(cameraPosition.xz,root), d=distance(root,eye)/R;
-        float grow=smoothstep(lkSeed.w*.8,lkSeed.w*.8+.2,lush*.95)*(1.-smoothstep(.1,.5,mm.b))*(1.-smoothstep(.25,.6,mm.a))*(1.-smoothstep(.7,1.,d))*smoothstep(1.4,3.4,away);
+        float full=texture2D(lkDye,(root-lkArea.xy)*lkArea.zw).a, lush=clamp((full-.3)/.7,0.,1.), away=distance(cameraPosition.xz,root), d=distance(root,eye)/R;
+        float grow=${fine ? 'smoothstep(.16,.29,full)*step(lkSeed.w,.72+.28*lush)' : 'smoothstep(lkSeed.w*.8,lkSeed.w*.8+.2,lush*.95)'}*(1.-smoothstep(.1,.5,mm.b))*(1.-smoothstep(.25,.6,mm.a))*(1.-smoothstep(.7,1.,d))*smoothstep(${fine ? '.7,1.6' : '1.4,3.4'},away);
         // lkBlades: high, wide, lean, thick. lkTuft: clump, foot, tip (ground-paint.js).
-        grow*=min(1.,lkBlades.w)*mix(1.,smoothstep(.42,.58,texture2D(lkNoise,root*.21).r),lkTuft.x)*step(lkSeed.z*.6,lkBlades.w);
-        float hi=min(${TALLEST},lkBlades.x*(.55+.6*lkSeed.z)*(.6+.42*lush)*(position.z<.5?1.25:.85))*grow, wi=lkBlades.y*(1.+away*.03)*step(.05,grow);
+        float stand=smoothstep(.42,.58,texture2D(lkNoise,root*.21).r); grow*=min(1.,lkBlades.w)*mix(1.,stand,lkTuft.x*${fine ? '.35' : '1.'})*step(lkSeed.z*.6,lkBlades.w);
+        float hi=min(${TALLEST},lkBlades.x*(.55+.6*lkSeed.z)*(.6+.42*lush)*(position.z<.5?1.25:.85)${fine ? '*(.42+.3*lush)' : ''})*grow, wi=lkBlades.y*${fine ? '.44' : '1.'}*(1.+away*.03)*step(.05,grow);
         float gust=texture2D(lkNoise,root*.018+lkTime*vec2(.021,.013)).r-.4; vec2 lean=vec2(cos(turn),sin(turn))*lkBlades.z+vec2(.75,.42)*gust;
         vec2 side=normalize(vec2(cameraPosition.z-root.y,root.x-cameraPosition.x)+.001), push=root-lkFeet.xz; float pr=1.-smoothstep(.12,.72,length(push));
-        vec2 b=lean*hi*k+normalize(push+.001)*pr*.3*k; root+=side*(position.z-1.)*wi*1.3;
+        vec2 b=lean*hi*${fine ? 'k*k*1.35' : 'k'}+normalize(push+.001)*pr*.3*k; root+=${fine ? 'vec2(cos(turn*1.7),sin(turn*1.7))*.075*(position.z-.6)' : 'side*(position.z-1.)*wi*1.3'};
         transformed=vec3(root.x+side.x*position.x*wi+b.x,mm.r-.03+hi*k*(1.-.6*pr),root.y+side.y*position.x*wi+b.y); lkBlade=vec4(root,k,lkSeed.w);`,
       fpars: 'varying vec4 lkBlade; uniform sampler2D lkDye; uniform vec3 lkTuft;',
       // Same colour and same slope as the ground it stands on, so a tuft adds a shape and no noise.
       body: `vec2 q=(lkBlade.xy-lkArea.xy)*lkArea.zw; lkN=texture2D(lkTilt,q).xyz; lkN.xz=lkN.xz*2.-1.; lkN=normalize(lkN);
-        lkA=texture2D(lkDye,q).rgb*mix(lkTuft.y,lkTuft.z,lkBlade.z)*(.94+.12*lkBlade.w); lkL=lkBlade.z*.5; lkK=0.; lkS=1.; lkOpen=mix(lkOpen,1.,lkBlade.z*.4);` });
+        lkA=texture2D(lkDye,q).rgb*mix(lkTuft.y${fine ? '*.94' : ''},lkTuft.z${fine ? '*1.05' : ''},lkBlade.z)*(.94+.12*lkBlade.w); lkL=lkBlade.z*.5; lkK=0.; lkS=1.; lkOpen=mix(lkOpen,1.,lkBlade.z*.4);` });
     const mesh = new T.Mesh(geo, m); mesh.frustumCulled = false; mesh.userData.count = n; own.push(geo, m); return mesh;
   }
 
   return {
-    hearth, t, owns: m => m === grass.material,
+    hearth, t, owns: m => stands.some(o => o.material === m),
     /** A picture of the bare ground from above, once per ground material: works for any drawing that can paint a ground. */
     dye(mesh, make) {
       const m = mesh.material; let made = dyes.get(m);
       if (!made) dyes.set(m, made = { done: new Set(), target: new T.WebGLRenderTarget(tier.dye, tier.dye, { type: T.HalfFloatType, magFilter: T.LinearFilter, minFilter: T.LinearFilter }), paint: make() });
-      U.lkDye.value = made.target.texture; grass.visible = true;
+      U.lkDye.value = made.target.texture; for (const o of stands) o.visible = true;
       if (made.done.has(mesh)) return;
       const board = new T.Scene(), sheet = new T.Mesh(mesh.geometry, made.paint), auto = renderer.autoClear; mesh.updateWorldMatrix(true, false); sheet.matrixAutoUpdate = false; sheet.matrix.copy(mesh.matrixWorld); sheet.frustumCulled = false; board.add(sheet);
       renderer.autoClear = !made.done.size; renderer.setRenderTarget(made.target); try { renderer.render(board, eye); } finally { renderer.setRenderTarget(null); renderer.autoClear = auto; }
@@ -143,7 +148,7 @@ export function lightField({ level, U, book, scene, renderer, tier }) {
     },
     /** How the blades of this drawing grow. */
     comb({ high, wide, lean, thick, clump, foot, tip }) { U.lkBlades.value.set(high, wide, lean, thick); U.lkTuft.value.set(clump, foot, tip); },
-    show(on, k = 1) { grass.visible = on && !!U.lkDye.value; grass.geometry.instanceCount = grass.userData.count * k | 0; },
-    release() { grass.removeFromParent(); for (const { target, paint } of dyes.values()) { target.dispose(); paint.dispose(); } for (const o of own) o.dispose(); },
+    show(on, k = 1) { for (const o of stands) { o.visible = on && !!U.lkDye.value; o.geometry.instanceCount = o.userData.count * k | 0; } },
+    release() { for (const o of stands) o.removeFromParent(); for (const { target, paint } of dyes.values()) { target.dispose(); paint.dispose(); } for (const o of own) o.dispose(); },
   };
 }

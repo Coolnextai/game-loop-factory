@@ -5,6 +5,7 @@ import * as T from 'three';
 import { furnish } from './artkit.js';
 import { scatter } from './wildflowers.js';
 import { groundOf, groundPaint } from './ground-paint.js';
+import { gritMap } from './grit.js';
 
 function field(t, level, signals) {
   const n = 384, data = new Uint8Array(n * n * 4);
@@ -91,7 +92,7 @@ const hourColor = `
   }`;
 const common = hourColor + `
   uniform float time, snowLine, raisedView;
-  uniform sampler2D stamps;
+  uniform sampler2D stamps, grit;
   uniform vec4 area;
   uniform vec3 feet, sunAt, moonAt;
   uniform vec4 heaven; // aurora, clouds, mist, and whether the clock moves them
@@ -154,7 +155,12 @@ const ground = forms => common + forms + `
       dist=0.; // photographed from high above, but wanted as seen from beside it
     #endif
     Ground made=groundAt(p,norm,paint,dist);
-    float broad=noise2(x*.28), dab=made.dab, flakes=made.flakes, trail=made.road;
+    float broad=made.broad, dab=made.dab, flakes=0., trail=made.road;
+    #ifdef SNOW
+      flakes=noise2(x*vec2(11.,17.));
+    #elif defined(FIRE_COURT)
+      if(length(x-hearth)<8.) flakes=noise2(x*vec2(11.,17.)); // only the clay around the fire is speckled
+    #endif
     vec3 c=made.c;
     #ifdef LIT
       // The lighting layer (light.js) wants the brushwork alone. Light, shadow and haze are its job.
@@ -163,7 +169,7 @@ const ground = forms => common + forms + `
         c=mix(c,mix(vec3(.55,.34,.265),vec3(.93,.681,.442),.76*dab+.24*flakes),(1.-smoothstep(4.7,6.45,length(x-hearth)+(dab-.5)*1.1))*.81);
       #endif
       #ifdef BARE
-        gl_FragColor=vec4(c,made.lush); // the grass that grows here asks how thick it stands
+        gl_FragColor=vec4(c,(1.-smoothstep(.0,.3,made.road))*(1.-made.steep)*(.3+.7*made.lush)); // the grass that grows here asks whether this is turf at all, and how thick it stands
       #else
         gl_FragColor=vec4(c,1.);
       #endif
@@ -382,7 +388,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   entry.grounds = grounds.map(({ s }) => {
     const t = s.terrain;
     const sheet = field(t, level, entry.signals);
-    const local = { ...uniforms, snowLine: { value: t.snowLine ?? 1e4 }, stamps: { value: sheet.map }, area: { value: sheet.area } };
+    const local = { ...uniforms, snowLine: { value: t.snowLine ?? 1e4 }, stamps: { value: sheet.map }, grit: { value: gritMap() }, area: { value: sheet.area } };
     if (!snow) scatter(entry, t, sheet, low, level.waves?.watch && {hourColor, linear:kit.drawing});
     if (grounds.length === 1) entry.lagoon = shader(water, { defines: style, uniforms: local, transparent: true, depthWrite: false, side: T.FrontSide });
     if (!low) {
