@@ -14,8 +14,20 @@ import {playDocument} from '../scripts/lab-image/player.mjs';
 import {directory,listing} from '../scripts/lab-image/find.mjs';
 import {project} from '../scripts/lab-image/project.mjs';
 import {examples} from '../scripts/lab-image/examples.mjs';
-import {outputWarning,eventTab,authorOutput,projectMatches} from '../platform/lab/trace.js';
+import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin} from '../platform/lab/trace.js';
 import {DESKTOP} from '../src/act/desktop.js';
+
+test('同名作品的来源按实际继承内容显示，未核对的分支不推断',()=>{
+  const note=(...keys)=>runOrigin(keys.map(command=>({command,title:'同名'})));
+  const fork=['snapshot','comparison','design/request','thread/fork'];
+  assert.equal(note('start','design'),'');
+  assert.equal(note(...fork),'');
+  assert.match(note('snapshot','thread/start'),/独立构思/);
+  assert.match(note(...fork,'fork/verified'),/沿用构思，未继承作品代码/);
+  assert.match(note(...fork,'location','fork/verified'),/路径说明有变动/);
+  assert.match(note('original','snapshot','thread/start'),/^追改/);
+  assert.match(note('original','extension','thread/fork','fork/verified'),/^续做.*源码.*会话/);
+});
 
 test('创作记录区分继承的输入、实际命令与输出中途报错',()=>{
   assert.equal(eventTab('design/request'),'prompt');

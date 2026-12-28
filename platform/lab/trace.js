@@ -13,6 +13,18 @@ export function eventTab(command){
   return 'all';
 }
 
+// The same title may refer to a fresh design, another implementation of it,
+// or a revision that inherited code. Don't guess the source from the title.
+export function runOrigin(rows){
+  const has=key=>rows.some(e=>e.command===key);
+  if(has('original'))return has('extension')&&has('fork/verified')?
+    '续做 · 沿用原作源码和交付前的会话':'追改 · 沿用原作源码';
+  if(has('design/request')&&has('comparison')&&has('fork/verified'))
+    return '独立对照 · 沿用构思，未继承作品代码'+(has('location')?' · 工程路径说明有变动':'');
+  if(has('thread/start')&&has('snapshot')&&!has('thread/fork'))return '独立构思 · 新建工程';
+  return '';
+}
+
 // Match what this tool actually returned. The audit log can be longer than
 // the author's context, and workbox_exec is allowed to use head or grep.
 export function authorOutput(text){

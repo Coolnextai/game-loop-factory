@@ -1,5 +1,5 @@
 import {playDocument,receiveSave} from './player.mjs';
-import {outputWarning,eventTab,authorOutput,projectMatches} from './trace.js';
+import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin} from './trace.js';
 const $=q=>document.querySelector(q),param=new URLSearchParams(location.search);
 const local=location.origin==='http://127.0.0.1:4781';
 const id=param.get('run'),work=param.get('work'),edit=param.get('edit'),rows=[];
@@ -68,7 +68,7 @@ function display(e){
     div.append(capture);
   }else{
     const label=({original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',design:'独立构思',project:'初始工程清单',
-      comparison:'独立验证','design/request':'沿用的首轮输入','thread/fork':'从构思另开会话','fork/verified':'核对原文',
+      comparison:'独立验证',location:'工程路径说明变动',extension:'续做来源','design/request':'沿用的首轮输入','thread/fork':'另开会话','fork/verified':'核对原文',
       prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
     const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
     if(c==='failed'||c==='reject')r.className='bad';div.append(r);
@@ -104,7 +104,8 @@ function log(events){
     }
     $('#last').textContent=e.command==='exec'?'执行中　'+short(e.detail):e.command==='exit'?'命令 #'+e.number+' 结束，退出码 '+e.code:short(e.detail)||e.command;
   }
-  $('#model').textContent=(model||'Codex 桌面版')+'　·　'+cmd+' 条命令';
+  const origin=runOrigin(rows);
+  $('#model').textContent=[origin,model||'Codex 桌面版',cmd+' 条命令'].filter(Boolean).join('　·　');
   if(follow&&!view.querySelector('.selected'))view.scrollTop=view.scrollHeight;
 }
 function change(next,step){
