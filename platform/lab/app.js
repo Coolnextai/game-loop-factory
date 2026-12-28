@@ -23,6 +23,16 @@ function section(text,body,patch=false){
   };
   return details;
 }
+function jump(tab,n,label){
+  const a=make('a',label,'jump'),url=new URL(location.href);
+  url.searchParams.set('tab',tab);url.searchParams.set('step',n);
+  a.href=url.href;
+  a.onclick=event=>{
+    if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||event.button)return;
+    event.preventDefault();change(tab,n);
+  };
+  return a;
+}
 function display(e){
   const {command:c,detail:d,number:n}=e;
   if(c==='item/agentMessage/delta'||c==='thread/read')return;
@@ -43,7 +53,16 @@ function display(e){
     const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
     if(c==='failed'||c==='reject')r.className='bad';div.append(r);
   }
-  article.append(make('time',time(e.ms)),div);$('#timeline').append(article);
+  const line=make('div');line.append(make('time',time(e.ms)));
+  if(Number.isSafeInteger(n)){
+    article.dataset.step=n;
+    if(c==='diff'){
+      line.append(jump('cmd',n,'命令'));
+      const source=$('#timeline .shell[data-step="'+n+'"]');
+      source?.firstElementChild.append(jump('code',n,'改动'));
+    }
+  }
+  article.append(line,div);$('#timeline').append(article);
 }
 function log(events){
   const view=$('#timeline'),follow=view.scrollHeight-view.scrollTop-view.clientHeight<50;
@@ -65,17 +84,26 @@ function log(events){
     $('#last').textContent=e.command==='exec'?'执行中　'+short(e.detail):e.command==='exit'?'命令 #'+e.number+' 结束，退出码 '+e.code:short(e.detail)||e.command;
   }
   $('#model').textContent=(model||'Codex 桌面版')+'　·　'+cmd+' 条命令';
-  if(follow)view.scrollTop=view.scrollHeight;
+  if(follow&&!view.querySelector('.selected'))view.scrollTop=view.scrollHeight;
 }
-function change(next){
+function change(next,step){
   mode=next;
   const url=new URL(location.href);
   if(next==='all')url.searchParams.delete('tab');else url.searchParams.set('tab',next);
+  const target=Number.isSafeInteger(step)&&['cmd','code'].includes(mode)?
+    $('#timeline '+(mode==='cmd'?'.shell':'.diff')+'[data-step="'+step+'"]'):null;
+  if(target)url.searchParams.set('step',step);else url.searchParams.delete('step');
   history.replaceState(null,'',url);
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   $('#timeline').hidden=mode==='files';$('#files').hidden=mode!=='files';
   for(const e of $('#timeline').children)e.hidden=mode!=='all'&&mode!==e.dataset.type;
-  $('#timeline').scrollTop=0;
+  $('#timeline .selected')?.classList.remove('selected');
+  if(target){
+    target.classList.add('selected');
+    const details=target.querySelector('details');
+    if(details)details.open=true;
+  }
+  $('#timeline').scrollTop=target?.offsetTop||0;
 }
 function files(){
   $('#brief div').append(make('p',game.report));
@@ -139,7 +167,7 @@ async function start(){
     const tick=()=>{$('#duration').textContent=time(state==='running'&&started?Date.now()-started:rows.at(-1)?.ms||0);};
     await update();tick();setInterval(tick,1000);
     const tab=param.get('tab');
-    if(['code','cmd','prompt'].includes(tab)||tab==='files'&&game)change(tab);
+    if(['code','cmd','prompt'].includes(tab)||tab==='files'&&game)change(tab,Number(param.get('step')));
     return;
   }
   $('#create').hidden=false;
