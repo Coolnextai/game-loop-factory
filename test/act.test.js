@@ -393,7 +393,11 @@ test('tune: tuned numbers go back into the defaults, only where the object has t
   // the real files: every number the feel panel can tune is written exactly once
   const { MOVE } = await import('../src/act/controller.js'); const { CAMERA } = await import('../src/act/camera.js');
   const same = { run: MOVE.run, sprint: MOVE.sprint, runUp: MOVE.runUp, stopTime: MOVE.stopTime, turnRun: MOVE.turnRun, turnStill: MOVE.turnStill, jumpHeight: MOVE.jumpHeight, apexTime: MOVE.apexTime, fallMul: MOVE.fallMul, apexMul: MOVE.apexMul, airAccel: MOVE.airAccel };
-  const ctl = fs.readFileSync(new URL('../src/act/controller.js', import.meta.url), 'utf8');
+  const ctl = fs.readFileSync(new URL('../src/act/movement.js', import.meta.url), 'utf8');
+  // With no overrides the real CLI still locates every writable object, without writing.
+  const { execFileSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  execFileSync(process.execPath,[fileURLToPath(new URL('../bin/glf.js',import.meta.url)),'act','feel','{}']);
   const r2 = setDefaults(ctl, 'MOVE', same);
   assert.equal(r2.changed.length, 0); assert.equal(r2.used.length, Object.keys(same).length);
   const cam = fs.readFileSync(new URL('../src/act/camera.js', import.meta.url), 'utf8');

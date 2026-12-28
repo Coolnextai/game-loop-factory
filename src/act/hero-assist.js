@@ -1,6 +1,6 @@
 // Detached view: send the same movement, aim and attack inputs as a player.
 // No direct damage, position writes, wave calls, purchases or item use.
-import {WEAPONS} from './combat.js';
+import {WEAPONS} from './weapons.js';
 import {turning} from './chains.js';
 import {shotVelocity} from './ballistics.js';
 

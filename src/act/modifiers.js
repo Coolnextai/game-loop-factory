@@ -5,8 +5,8 @@
 // move: the hero's tuning (controller.js MOVE, and airJumps, hookAir); fight: the hero's fighter
 // (dmgMul, staminaMax, hpMax). The numbers are worked out again from the base whenever the list
 // changes, so taking a modifier off gives the base back.
-import { MOVE } from './controller.js';
-import { WEAPONS, SHIELDS, handsOf } from './combat.js';
+import { MOVE } from './movement.js';
+import { WEAPONS, SHIELDS, handsOf } from './weapons.js';
 
 const FIGHT = ['dmgMul', 'staminaMax', 'hpMax', 'rangedMul', 'elementMul', 'castCost', 'stealth', 'ambush', 'petMul', 'patrols'];
 // Those that belong to one way of playing: shots, elements, a cast's stamina, how far off a guard sees the hero, a

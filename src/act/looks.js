@@ -11,7 +11,7 @@
 // the left arm there while it is drawn); with none it is held in one hand.
 // Real models come with the asset call (docs/23 §5); until then these boxes stand in, with the same sockets.
 
-import { WEAPONS } from './combat.js';
+import { WEAPONS } from './weapons.js';
 
 // The part it is in a game (parts.js, SU.18): what the hero holds and wears, and how it looks.
 export const PART = {

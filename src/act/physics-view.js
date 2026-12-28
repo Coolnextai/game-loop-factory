@@ -1,6 +1,7 @@
 // The renderer doesn't advance bodies. All drawing and hit positions refer to
 // the same plane; letterbox margins are outside the input surface.
 import { createDynamics,planeLevels } from './dynamics.js';
+import { jsonSlot } from './storage.js';
 
 export function mapPointer(rect,size,x,y,clamp=false){
   if(!(rect.width>0&&rect.height>0))return null;
@@ -9,14 +10,13 @@ export function mapPointer(rect,size,x,y,clamp=false){
   return uv.map((v,i)=>Math.max(0,Math.min(1,v))*size[i]);
 }
 export function planeSave(store,slot,total){
-  const key='glf-physics:'+slot;
-  let saved;
-  try{saved=JSON.parse(store?.getItem(key));}catch{}
+  const progress=jsonSlot(store,'glf-physics:'+slot);
+  const saved=progress.read().value;
   const completed=Number.isInteger(saved?.completed)?Math.max(0,Math.min(total,saved.completed)):0;
   const data={completed,index:0,best:Array(total).fill(null)};
   if(Number.isInteger(saved?.index)&&saved.index>=0&&saved.index<=completed&&saved.index<total)data.index=saved.index;
   for(let i=0;i<completed;i++)if(Number.isFinite(saved?.best?.[i]))data.best[i]=saved.best[i];
-  function persist(){try{store?.setItem(key,JSON.stringify(data));}catch{/* storage may be disabled */}}
+  function persist(){return progress.write(data).ok;}
   return {data,select(i){
     if(!Number.isInteger(i)||i<0||i>data.completed||i>=total)return false;
     data.index=i;persist();return true;

@@ -19,7 +19,7 @@
 // alone picks its colour (props.js FN); the colours written here are kept for a later dressed look.
 // Every kit piece may have id (its parts are <id>-wall-n …), show (a condition: there only while it
 // holds, level.js) and phase ('day' | 'night').
-import { DEG } from './level.js';
+import { DEG } from './angles.js';
 import { PROPS } from './props.js';
 
 // The part it is in a game (parts.js, SU.18): the buildings and the things standing about (props.js).

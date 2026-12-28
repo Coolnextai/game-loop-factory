@@ -3,18 +3,11 @@ import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import {build} from 'esbuild';
 import {limits} from './lab-box.mjs';
+import {playDocument} from './lab-image/player.mjs';
 
 const read = file => fs.readFileSync(file,'utf8');
 
-// Temporary extraction, verbatim, for a control that doesn't need equipment.
-function bagSource(){
-  const source=read('src/act/items.js');
-  const size=source.match(/^export const BAG_SIZE = .*;$/m)?.[0];
-  const bag=source.match(/^export function createBag\([\s\S]*?^}/m)?.[0];
-  if(!size||!bag)throw Error('需要重新核对背包源码边界');
-  return "import {apply} from './src/act/rules.js';\n"+size+'\n'+bag+'\n';
-}
-
+const bagImport="import {createBag} from './src/act/bag.js';";
 const trade=`
   import {createShop} from './src/act/shop.js';
   const state={bag:[],wallet:{gold:20}};
@@ -39,8 +32,8 @@ export async function checkBrowser(options,image){
       report({press:[p.step(true,0),p.step(true,.21),p.step(false,.01)],
         center:mapPointer(r,[20,10],110,70),outside:mapPointer(r,[20,10],3,4)});`],
     ['trade','esm',"import {createBag} from './src/act/items.js';"+trade],
-    ['extractedTradeESM','esm',bagSource()+trade],
-    ['extractedTrade','iife',bagSource()+trade],
+    ['standaloneTradeESM','esm',bagImport+trade],
+    ['standaloneTrade','iife',bagImport+trade],
     ['save','esm',`
       import {readSave,writeSave} from './src/act/save.js';
       const raw={fleet:[{name:'A'}],bag:{coin:170},story:[1,0],docked:true};
@@ -67,7 +60,8 @@ export async function checkBrowser(options,image){
     const contents="function report(value){document.body.dataset.result=JSON.stringify(value)}\n"+source;
     const b=await build({...options,format,stdin:{contents,resolveDir:process.cwd()}});
     const buf=b.outputFiles[0].contents;
-    cases.push({id,format,bytes:buf.length,js:Buffer.from(buf).toString('base64')});
+    const js=Buffer.from(buf).toString('base64');
+    cases.push({id,format,bytes:buf.length,html:playDocument({js,css:'',format})});
   }
   const output=execFileSync('docker',['run','--pull=never','--rm','-i',...limits,'--entrypoint=node',image,
     '--input-type=module','-e','await ('+containerProbe.toString()+')()'],{
@@ -75,24 +69,17 @@ export async function checkBrowser(options,image){
   return JSON.parse(output);
 }
 
-// Same image, browser, sandbox and policy. Only the two esm probes set script.type.
+// Hold the old image and browser constant. Use the shipping player for both formats.
 async function containerProbe(){
   const {chromium}=await import('playwright-core');
-  const {playDocument}=await import('/kit/player.mjs');
   const {readFileSync}=await import('node:fs');
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
   const results=[];
   try{
-    for(const {id,format,bytes,js} of JSON.parse(readFileSync(0,'utf8'))){
+    for(const {id,format,bytes,html} of JSON.parse(readFileSync(0,'utf8'))){
       const page=await browser.newPage();
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message.slice(0,180)));
-      let html=playDocument({js,css:''});
-      if(format==='esm'){
-        const tag="const script=document.createElement('script');";
-        if(!html.includes(tag))throw Error('需要复核播放器');
-        html=html.replace(tag,tag+"script.type='module';");
-      }
       await page.route('http://work.invalid/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><iframe sandbox="allow-scripts"></iframe>'}));
       await page.goto('http://work.invalid/');
       await page.locator('iframe').evaluate((f,doc)=>{f.srcdoc=doc},html);

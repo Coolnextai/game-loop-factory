@@ -6,7 +6,7 @@ import path from 'node:path';
 import http from 'node:http';
 import {once} from 'node:events';
 import {desktopServer} from '../scripts/desktop.mjs';
-import {changes,limits} from '../scripts/lab-box.mjs';
+import {changes,limits,dependencyReport} from '../scripts/lab-box.mjs';
 import {develop,labJobs,emptyBrief} from '../scripts/lab-task.mjs';
 import {playDocument} from '../scripts/lab-image/player.mjs';
 import {DESKTOP} from '../src/act/desktop.js';
@@ -49,6 +49,9 @@ test('不指定玩法，构思前无法运行工具，执行失败、修复和�
   assert.equal(emptyBrief,'从零创作一款全新的原创游戏。请做一部内容充实、值得长时间投入的完整作品，不做小游戏。所有创意由你决定。');
   assert.equal(prompts[0],emptyBrief+'\n先独立完成构思。这一轮不用工具，只返回一个 JSON 对象，title 写游戏名，design 写你的完整构思。');
   assert.doesNotMatch(prompts.join(' '),/纸船|物体|连锁|塔防|回合|关卡|战斗|碰撞|经营|物理/);
+  assert.doesNotMatch(prompts[0],/find\.mjs|底座|检索|复用/);
+  assert.match(prompts[1],/node \/kit\/find\.mjs search/);
+  assert.match(prompts[1],/完全跳过/);
   assert.match(prompts[2],/startup error/);
   assert.deepEqual(calls,['test 2','test 3']);
   assert.equal(events.filter(([name])=>name==='reject').length,1);
@@ -102,4 +105,41 @@ test('公开记录保留原始命令与源码，剔除会话标识并校验文�
   assert.throws(()=>portableLab({...trace,events:[{detail:'/Users/example/'}]},game),/私有/);
   game.files['game.js'].body+=' extra';
   assert.throws(()=>portableLab(trace,game),/不一致/);
+});
+
+test('目录来自当前源码，保留无用例和仅 Node 的导出，查询可以没有匹配',async()=>{
+  const {directory,search,snippet}=await import('../scripts/lab-image/find.mjs');
+  const {examples}=await import('../scripts/lab-image/examples.mjs');
+  const rows=await directory();
+  const find=id=>rows.find(r=>r.file==='src/act/'+id);
+  assert.ok(rows.length>250);
+  assert.deepEqual(rows.filter(r=>r.error),[]);
+  assert.ok(find('serve.js').node&&find('check.js').node);
+  assert.ok(!find('nav.js').node);
+  assert.ok(find('items.js').names.includes('createBag'));
+  const hits=q=>search(rows,q).map(h=>h.id);
+  assert.ok(hits('满包时别扣钱').slice(0,3).includes('exchange.js#quoteTrade'));
+  assert.equal(hits('点击拖动坐标')[0],'physics-view.js#mapPointer');
+  assert.equal(hits('createBag')[0],'bag.js#createBag');
+  assert.deepEqual(hits('NoImplementation_009999'),[]);
+  for(const id of Object.keys(examples)){
+    const [file,name]=id.split('#');
+    assert.ok(find(file).names.includes(name),id);
+    assert.match(snippet(find(file),name),/function check/);
+  }
+  assert.match(snippet(find('input.js'),'createInput'),/typeof createInput/);
+});
+
+test('底座原件、修改、新增、第三方、启动调用分开，未采集和未见调用分开',()=>{
+  const a='src/act/a.js',b='src/act/b.js',c='src/act/new.js',d='../kit/node_modules/x.js';
+  const modules=[a,b,c,d].map(file=>({file,bytes:2}));
+  const initial={[a]:{hash:'a'},[b]:{hash:'b'}},current={...initial,[b]:{hash:'c'}};
+  const report=calls=>dependencyReport(modules,calls,initial,current);
+  const e=report([{file:b,name:'read'},{file:c,name:'own'}]);
+  assert.deepEqual(e.base.map(m=>m.changed),[false,true]);
+  assert.deepEqual(e.calls,[{file:b,name:'read'}]);
+  assert.equal(e.own[0].file,c);assert.equal(e.packages[0].file,d);
+  assert.equal(report(null).calls,null);assert.deepEqual(report([]).calls,[]);
+  assert.match(playDocument({js:'YQ==',css:''}),/\["YQ==","",\{\},false\]/);
+  assert.match(playDocument({js:'YQ==',css:'',format:'esm'}),/\["YQ==","",\{\},true\]/);
 });

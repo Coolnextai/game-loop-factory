@@ -21,7 +21,7 @@ import { baked, hug } from './crown.js';
 import { createWeaponStage } from './weapon-stage.js';
 import { modelPreview } from './model-preview.js';
 import { published } from './release.js';
-import { DEG } from './level.js';
+import { DEG } from './angles.js';
 import { createFigure } from './figure.js';
 import { comingBlows } from './incoming.js';
 import { createHealthBar, separateBars, barOccluded } from './healthbar.js';

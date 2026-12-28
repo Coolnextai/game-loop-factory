@@ -7,6 +7,7 @@
 // The stock comes back when the level starts again (R; W2.12: each visit to the camp).
 // Events on the bus: bought { item, gold, from }, sold { item, gold, to }.
 import { apply, test as testCond } from './rules.js';
+import { quoteTrade } from './exchange.js';
 
 export const SHOP = { buy: 1, sell: 0.5 };
 
@@ -53,9 +54,12 @@ export function createShop({ person, world, keep = false }) {
     if(!Number.isSafeInteger(n) || n<1)return '购买数量不对';
     if (!left.has(id)) return `${person.name}不卖这个`;
     if (left.get(id) < 1) return '卖完了';
-    if(left.get(id)<n)return '仅剩 '+left.get(id)+' 件';
-    if (gold() < buyPrice(id)*n) return `钱不够：要 ${buyPrice(id)*n} 金，你有 ${gold()} 金`;
-    if (!world.bag.fits([[id, n]])) return '背包满了';
+    const {reason} = quoteTrade({quantity:n, stock:left.get(id), funds:gold(), price:buyPrice(id),
+      fits: count => world.bag.fits([[id, count]])});
+    if (reason === 'invalid') return '买不了';
+    if (reason === 'stock') return '仅剩 '+left.get(id)+' 件';
+    if (reason === 'funds') return `钱不够：要 ${buyPrice(id)*n} 金，你有 ${gold()} 金`;
+    if (reason === 'capacity') return '背包满了';
     return '';
   }
   /** Why it cannot be sold now ('' when it can). */
@@ -75,8 +79,11 @@ export function createShop({ person, world, keep = false }) {
     buy(id,n=1) {
       const why = whyNotBuy(id,n); if (why) return why;
       const p = buyPrice(id)*n;
-      if (!apply([{ pay: p }, { give: id, n }], env())) return '买不了';
+      // All listeners, including a reentrant purchase, must see committed stock.
+      if (!world.bag.give(id, n, {quiet:true})) return '买不了';
+      world.state.wallet.gold -= p;
       left.set(id, left.get(id) - n); remember();
+      world.emit('got', { item: id, n });
       world.emit('bought', { item: id, gold: p, from: person.id, ...(n>1?{n}:{}) });
       return '';
     },

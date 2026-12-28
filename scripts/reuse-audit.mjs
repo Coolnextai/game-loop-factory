@@ -2,6 +2,8 @@
 // No generated code is imported or executed here. Run from the repository root.
 import fs from 'node:fs';
 import {build, version} from 'esbuild';
+import {options as production} from './lab-image/build.mjs';
+import {directory} from './lab-image/find.mjs';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {isDeepStrictEqual} from 'node:util';
@@ -9,9 +11,7 @@ import {apply,canApply} from '../src/act/rules.js';
 import {capabilityBook,findPages} from '../src/act/capabilities.js';
 
 const base='src/act/';
-const options={bundle:true,format:'iife',platform:'browser',write:false,outfile:'/work/build.js',
-  target:'es2022',logLevel:'silent',charset:'utf8',metafile:true,
-  loader:{'.svg':'dataurl','.jpg':'dataurl','.webp':'dataurl','.png':'dataurl','.woff2':'dataurl','.glb':'dataurl'}};
+const options={...production,format:'iife',logLevel:'silent'};
 const entries=fs.readdirSync(base,{recursive:true}).filter(n=>n.endsWith('.js')).sort().map(n=>base+n);
 const local=p=>p.startsWith(base);
 const name=p=>p.slice(base.length);
@@ -53,26 +53,27 @@ const rows=[];
 for(const file of entries){
   const closure=graph.get(file);
   const classic=await compile(file);
-  const retry=classic.ok?undefined:await compile(file,ns,'esm');
-  rows.push({file:name(file),closure:closure.size,via:closure.get(base+'nav.js'),classic,retry});
+  const current=await compile(file,ns,production.format);
+  rows.push({file:name(file),closure:closure.size,via:closure.get(base+'nav.js'),classic,current});
 }
 const blocked=rows.filter(r=>!r.classic.ok);
 const failedNav=blocked.filter(r=>r.classic.errors.some(s=>s.includes('src/act/nav.js:')));
 const summary={esbuild:version,files:rows.length,classicPass:rows.length-blocked.length,
   navErrors:failedNav.length,failedWithoutNav:blocked.filter(r=>!failedNav.includes(r)).map(r=>r.file),
-  fixedCompilationOnly:blocked.filter(r=>r.retry.ok).length,stillBlocked:blocked.filter(r=>!r.retry.ok).map(r=>r.file),
+  fixedCompilationOnly:blocked.filter(r=>r.current.ok).length,stillBlocked:blocked.filter(r=>!r.current.ok).map(r=>r.file),
+  productionPass:rows.filter(r=>r.current.ok).length,
   localOnly:rows.filter(r=>r.closure===1).length,
   cycles:[...components.values()].sort((a,b)=>b.length-a.length)};
 const probes={};
 for(const [file,symbol] of Object.entries({
-  loot:'rng',rules:'apply',quests:'createQuests',shop:'createShop',items:'createBag',save:'readSave',world:'createWorld',
+  bag:'createBag',exchange:'quoteTrade',storage:'jsonSlot',events:'createEvents',loot:'rng',rules:'apply',quests:'createQuests',shop:'createShop',save:'readSave',world:'createWorld',
   dynamics:'createDynamics','physics-view':'mapPointer',input:'createInput',actions:'createPress',physics:'createPhysics',
   terrain:'sample',combat:'createCombat',nav:'createNav',capabilities:'findPages',industry:'createIndustry',
   responses:'createResponses',hud:'createHud',view:'createView',objects:'createObjects',mods:'createMods'
 })){
   const entry=base+(file==='mods'?'mods/index':file)+'.js';
   const classic=await compile(entry,symbol);
-  probes[symbol]={file:name(entry),classic,...(!classic.ok?{retry:await compile(entry,symbol,'esm')}:{})};
+  probes[symbol]={file:name(entry),classic,current:await compile(entry,symbol,production.format)};
 }
 const {events,game}=JSON.parse(fs.readFileSync('platform/lab/works/city.json','utf8'));
 const commands=events.filter(e=>e.command==='exec'&&e.by==='Codex');
@@ -80,7 +81,9 @@ const listed=events.find(e=>e.command==='exit'&&e.number===1).detail.split('\n')
 const design=events.find(e=>e.command==='design').detail;
 const terms='存档 生产 航线 船队 航行 任务 地图 海域 经营 资源 岛屿 建造 航海 轨迹 天气 探索 潮汐 移动 材料 建筑 战斗 速度 视野 事件 结局'.split(' ');
 const book=capabilityBook();
+const index=await directory();
 const discovery={
+  modules:index.length,exports:index.reduce((n,r)=>n+r.names.length,0),nodeOnly:index.filter(r=>r.node).map(r=>name(r.file)),
   pageCount:book.size,
   pathOrImport:[...book.values()].filter(p=>/src\/act|\bimport\b/.test(p.body)).map(p=>p.id),
   terms:findPages(book,terms.filter(t=>design.includes(t))),
@@ -102,7 +105,8 @@ try{
 }catch(error){missingBag.error=error.message;}
 missingBag.after=env.state.wallet.gold;
 const results={summary,discovery,evidence,probes,missingBag,rows};
-if(!evidence.work.identical)process.exitCode=1;
+if(!evidence.work.identical||missingBag.preflight||missingBag.before!==missingBag.after||
+   !isDeepStrictEqual(summary.stillBlocked,discovery.nodeOnly)||index.some(r=>r.error))process.exitCode=1;
 if(process.argv.includes('--browser')){
   const {checkBrowser}=await import('./reuse-probes.mjs');
   const image=events.find(e=>e.command==='docker run').detail.split(' ').at(-1);
@@ -112,8 +116,8 @@ if(process.argv.includes('--browser')){
   results.behavior={
     input: isDeepStrictEqual(values.input,{press:[null,'hold',null],center:[10,5],outside:null}),
     trade: isDeepStrictEqual(values.trade?.after,[12,2,2])&&!!values.trade?.rejected&&
-      isDeepStrictEqual(values.trade.after,values.trade.final)&&isDeepStrictEqual(values.trade,values.extractedTradeESM)&&
-      isDeepStrictEqual(values.trade,values.extractedTrade),
+      isDeepStrictEqual(values.trade.after,values.trade.final)&&isDeepStrictEqual(values.trade,values.standaloneTradeESM)&&
+      isDeepStrictEqual(values.trade,values.standaloneTrade),
     wrappedSave: isDeepStrictEqual(values.save?.kept,{fleet:[{name:'A'}],bag:{coin:170},story:[1,0],docked:true}),
     replay: isDeepStrictEqual(values.physics,{result:'won',lights:1,spent:1}),
   };
@@ -126,7 +130,7 @@ else{
   console.log('目录',book.size,'页。抽查词中没有返回条目的词',discovery.terms.filter(t=>!t.hits.length).map(t=>t.term));
   if(results.browser)console.log(JSON.stringify(results.browser,null,2),results.behavior);
   console.table(Object.entries(probes).map(([symbol,p])=>({symbol,file:p.file,
-    localFilesBefore:graph.get(base+p.file).size,classicBytes:p.classic.bytes??'不通过',esmRetryBytes:p.retry?.bytes??'—'})));
+    localFilesBefore:graph.get(base+p.file).size,classicBytes:p.classic.bytes??'不通过',productionBytes:p.current.bytes??'—'})));
 }
 
 // Compile only the recorded JS and CSS as text. Do not run the bundle,

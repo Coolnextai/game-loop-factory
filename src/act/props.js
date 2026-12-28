@@ -18,7 +18,7 @@
 //
 // A generated game uses this same catalogue (specgen, chat edits): its new things carry the contract.
 // Pure data and pure functions; no three.js.
-import { DEG } from './level.js';
+import { DEG } from './angles.js';
 
 /** The legend: what a colour means in play (the only thing a colour says in a whitebox). */
 export const FN = {

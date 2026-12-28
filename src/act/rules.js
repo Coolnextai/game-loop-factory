@@ -114,6 +114,16 @@ export function checkEffects(list, ctx = {}, where = 'effects') {
 export function canApply(list, env = {}) {
   const need = new Map(); const changes = []; let pay = 0;
   for (const e of list) {
+    if ((e.pay !== undefined || e.earn !== undefined) && !Number.isFinite(env.state?.wallet?.gold)) return false;
+    if (e.flag && !env.state?.flags) return false;
+    if (e.pay !== undefined && (!Number.isSafeInteger(e.pay) || e.pay < 0)) return false;
+    if (e.earn !== undefined && (!Number.isSafeInteger(e.earn) || e.earn < 0)) return false;
+    if (e.give !== undefined || e.take !== undefined) {
+      const bag = env.bag;
+      if (!bag || typeof bag.fits !== 'function' || !posInt(e.n ?? 1)) return false;
+      if (e.give !== undefined && (!e.give || typeof bag.give !== 'function' || (bag.has && !bag.has(e.give)))) return false;
+      if (e.take !== undefined && (!e.take || typeof bag.take !== 'function' || typeof bag.count !== 'function')) return false;
+    }
     if (e.pay) pay += e.pay;
     if (e.take) { need.set(e.take, (need.get(e.take) || 0) + (e.n || 1)); changes.push([e.take, -(e.n || 1)]); }
     if (e.give) changes.push([e.give, e.n || 1]);
@@ -122,17 +132,23 @@ export function canApply(list, env = {}) {
   if (!env.change && list.some(e=>e.change))return false;
   if (list.some((e) => e.blast) && !env.blast) return false; // nothing here to throw it (no scene)
   for (const [item, n] of need) if (count(env, item) < n) return false;
-  if (env.bag && changes.length && !env.bag.fits(changes)) return false;
+  // A later take cannot make room for an earlier give. The bag simulates
+  // takes first, so also check the prefix before any intervening removal.
+  for (let i = 1; i < changes.length; i++) {
+    if (changes[i][1] < 0 && changes[i-1][1] > 0 && !env.bag.fits(changes.slice(0,i))) return false;
+  }
+  if (changes.length && !env.bag.fits(changes)) return false;
   return true;
 }
 
 /** Does the effects in order; false (and nothing done) when they cannot all be done. */
 export function apply(list, env = {}) {
+  // Keep the public error for a missing adapter, before writing any effect.
+  if (!env.bag && list.some(e => e.give !== undefined || e.take !== undefined)) throw new Error('give and take need a bag');
   if (!canApply(list, env)) return false;
   const st = env.state;
   for (const e of list) {
     if (e.give !== undefined || e.take !== undefined) {
-      if (!env.bag) throw new Error('give and take need a bag');
       if (e.give !== undefined) env.bag.give(e.give, e.n || 1); else env.bag.take(e.take, e.n || 1);
     } else if (e.earn) st.wallet.gold += e.earn;
     else if (e.pay) st.wallet.gold -= e.pay;

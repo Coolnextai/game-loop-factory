@@ -1,4 +1,4 @@
-import {playDocument} from './player.mjs';
+import {playDocument,receiveSave} from './player.mjs';
 const $=q=>document.querySelector(q),param=new URLSearchParams(location.search);
 const local=location.origin==='http://127.0.0.1:4781';
 const id=param.get('run'),work=param.get('work'),rows=[];
@@ -51,7 +51,7 @@ function display(e){
     const label='#'+n+'　退出码 '+e.code+(warning?'　输出含 '+warning[0]:'')+(d?'　'+short(d):'');
     const r=d?section(label,d):make('span',label);if(e.code||warning)r.className='bad';div.append(r);
   }else{
-    const label=({message:'Codex 回复',design:'独立构思',prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
+    const label=({dependencies:'依赖与启动',message:'Codex 回复',design:'独立构思',prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
     const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
     if(c==='failed'||c==='reject')r.className='bad';div.append(r);
   }
@@ -113,6 +113,17 @@ function files(){
   $('#brief div').append(make('p',game.report));
   const div=$('#files');
   div.append(make('p','底座 '+game.base.slice(0,8)+'　·　'+game.delta.length+' 个文件有变化'));
+  if(game.evidence){
+    const {base,own,packages,calls}=game.evidence;
+    const list=rows=>rows.map(r=>r.file+'　'+r.bytes+' B'+(r.changed?'　副本有修改':'')).join('\n');
+    const checks=rows.filter(e=>e.command==='exec'&&/\bnode\s+\/kit\/find\.mjs\b/.test(e.detail));
+    if(checks.length)div.append(section('含查询工具的命令　'+checks.length,checks.map(e=>'#'+e.number+'　'+e.detail).join('\n\n')));
+    div.append(section('包内底座文件　'+base.length,list(base)||'没有底座文件进入包。'));
+    div.append(section('作品文件　'+own.length,list(own)),section('第三方依赖　'+packages.length,list(packages)||'无'));
+    div.append(section('启动时运行过的底座函数　'+(calls?.length??'未采集'),
+      '这里列出检查期间进入的具名函数，名称经过打包，行号对应源码。不能据此判断玩家之后的操作或玩法效果。\n'+
+      (calls||[]).map(c=>c.file+':'+c.line+'　'+c.name).join('\n')));
+  }else div.append(make('p','这份旧记录没有采集打包依赖和启动调用。'));
   for(const item of game.delta){
     const f=game.files[item.file];
     const node=section(item.op+'　'+item.file+(f?'　'+f.size+' B':''));
@@ -135,13 +146,7 @@ function play(){
   try{initial=JSON.parse(localStorage.getItem(key))||{};}catch{}
   const frame=make('iframe');frame.setAttribute('sandbox','allow-scripts');
   frame.title=game.title;document.title=game.title;
-  window.addEventListener('message',e=>{
-    if(e.source!==frame.contentWindow||e.origin!=='null'||e.data?.type!=='glf-save')return;
-    try{
-      const data=e.data.data;if(!data||typeof data!=='object'||Array.isArray(data))return;
-      const value=JSON.stringify(data);if(value.length<=524288)localStorage.setItem(key,value);
-    }catch{}
-  });
+  window.addEventListener('message',e=>receiveSave(e,frame,{setItem:(k,v)=>localStorage.setItem(k,v)},key));
   frame.srcdoc=playDocument(game.pack,initial);
   document.body.classList.add('play');document.body.append(frame);frame.focus();
 }

@@ -59,6 +59,23 @@ export function changes(before,after){
   return result;
 }
 
+// Emitted bytes are different from observed calls. Neither proves that a
+// particular rule caused a player-visible result. Keep new files separate.
+export function dependencyReport(modules,calls,initial,current){
+  const report={base:[],own:[],packages:[],calls:null};
+  for(const {file,bytes} of modules){
+    const original=Object.hasOwn(initial,file);
+    if(original&&file.startsWith('src/act/')){
+      const same=Object.hasOwn(current,file)&&initial[file].hash===current[file].hash;
+      report.base.push({file,bytes,changed:!same});
+    }else if(file.includes('node_modules/'))report.packages.push({file,bytes});
+    else report.own.push({file,bytes});
+  }
+  const included=new Set(report.base.map(m=>m.file));
+  if(calls)report.calls=calls.filter(c=>included.has(c.file));
+  return report;
+}
+
 export async function openBox({emit,signal,base}){
   const id='glf-'+randomUUID();
   const close=()=>docker(['rm','-f',id],{timeout:15000,soft:true}).catch(()=>{});
@@ -111,14 +128,24 @@ git init -q && git add . && git -c user.name=Studio -c user.email=studio@localho
         return (await run(['node','/kit/files.cjs','image',file],{limit:6*MB})).out;
       },
       async finish(){
-        const r=await execute('node /kit/build.mjs && node /kit/check.mjs','工坊');
-        if(r.code!==0)throw Error(r.text.slice(-2000)||'构建或启动失败');
-        const pack=JSON.parse((await run(['node','/kit/build.mjs','--export'],{limit:17*MB})).out);
-        await record(seq);
+        const number=++seq,by='工坊';
+        emit('exec','node /kit/check.mjs --export',{number,by});
+        let result;
+        try{
+          const r=await run(['node','/kit/check.mjs','--export'],{limit:19*MB});
+          result=JSON.parse(r.out);
+          emit('exit',JSON.stringify(result.state)+' /tmp/preview.png\n'+r.err,{number,by,code:0});
+        }catch(e){
+          emit('exit',e.message,{number,by,code:1});throw e;
+        }finally{await record(number);}
+        const {pack,modules,calls}=result;
         const delta=changes(initial,prev);
         const files=Object.fromEntries(delta.filter(c=>c.op!=='删除').map(c=>[c.file,prev[c.file]]));
         if(!Object.hasOwn(files,'game.js'))throw Error('未交付 game.js');
-        return {pack,delta,files};
+        const evidence=dependencyReport(modules,calls,initial,prev);
+        emit('dependencies',evidence.base.length+' 个底座文件进入包，'+
+          (evidence.calls===null?'启动调用未能采集':evidence.calls.length+' 处底座函数在启动检查中运行'));
+        return {pack,delta,files,evidence};
       }};
   }catch(e){await close();throw e;}
 }

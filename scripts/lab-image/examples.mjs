@@ -1,0 +1,108 @@
+// Annotations for measured behaviours, not an allow-list. All other exports
+// remain discoverable. Snippets run only when requested, in a throwaway frame.
+export const examples={
+  'bag.js#createBag':{
+    title:'背包、物品堆叠、库存、空间和满包检查',
+    limits:'直接修改 state.bag 槽位数组。items 是定义 Map，stack 为每格上限。fits 只预检，give/take 返回成功与否。未知物品可能抛错。无需装备、角色或场景。',
+    code:`const state={bag:[]};
+const bag=createBag({state,size:1,items:new Map([['a',{stack:2}]])});
+check(bag.give('a',2) && !bag.give('a') && bag.count('a')===2);
+return state.bag;`},
+  'exchange.js#quoteTrade':{
+    title:'交易预检、逐件动态定价、部分成交、满包时别扣钱',
+    limits:'只算候选，作品负责一次提交和通知。价格为非负整数或纯函数，参数为从 0 开始的件序。fits 接受累计件数。默认整单，partial 可只买下前几件。reason 表示停在哪里。',
+    code:`const quote=partial=>quoteTrade({quantity:4,stock:4,funds:10,price:i=>3+i,fits:n=>n<=2,partial});
+check(quote(false).n===0 && quote(true).n===2 && quote(true).total===7);
+return quote(true);`},
+  'shop.js#createShop':{
+    title:'商店买卖、扣钱、库存、背包满时整单拒绝',
+    limits:'物品表、钱包和背包由作品提供。整单同价，失败返回原因。跨期保存另需 kept/period。按件浮价、部分成交可单独查 quoteTrade。',
+    imports:`import {createBag} from './src/act/bag.js';`,
+    code:`const state={bag:[],wallet:{gold:20}}, items=new Map([['a',{value:4,stack:2}]]);
+const bag=createBag({state,items,size:1});
+const shop=createShop({person:{id:'s',shop:{stock:[{item:'a',n:4}]}},world:{state,items,bag,emit(){}}});
+check(!shop.buy('a',2) && shop.buy('a') && state.wallet.gold===12 && bag.count('a')===2 && shop.stock()[0].n===2);
+return {state,stock:shop.stock()};`},
+  'rules.js#apply':{
+    title:'条件与效果、物资扣除、标记和奖励',
+    limits:'已通过 checkEffects 的效果按顺序写入。canApply 可预检。give/take 要传背包，缺失会抛错。回调需要自己保证成功，不回滚外部副作用。',
+    code:`const state={wallet:{gold:5},flags:{}};
+check(!apply([{pay:3},{pay:3}],{state}) && state.wallet.gold===5);
+check(apply([{pay:2},{flag:'a'}],{state}) && state.flags.a);
+return state;`},
+  'storage.js#jsonSlot':{
+    title:'自定义进度、存档读档、保存恢复、旧档迁移、多个槽位',
+    limits:'保留原 JSON 键值和形状。构造时可传 migrate 和 validate。write 同步，commit 等待父页写入确认，失败检查 ok 和 error。限制为 JSON 可表示的数据。',
+    code:`const s=jsonSlot(localStorage,'probe',{validate:v=>Number.isInteger(v.n)});
+check((await s.commit({n:7})).ok && !s.write({}).ok && s.read().value.n===7);
+return s.read();`},
+  'save.js#readSave':{
+    title:'动作世界旧存档清洗、物品和任务恢复',
+    limits:'按底座的 meta 结构清洗，需传 items 和 quests。自定义字段请放在 meta.world，任意 JSON 查 jsonSlot。',
+    imports:`import {writeSave} from './src/act/save.js';`,
+    code:`check(writeSave(localStorage,'a',{world:{n:5}}));
+const {meta}=readSave(localStorage,'a');
+check(meta.world.n===5);
+return meta.world;`},
+  'events.js#createEvents':{
+    title:'自定义事件通知、订阅、监听和取消',
+    limits:'同步派发，先记录再通知。监听器可重入，on 返回取消订阅函数。不会自动存历史。',
+    code:`const seen=[],bus=createEvents();
+const off=bus.on('*',e=>seen.push(e.type));
+bus.emit('a');off();bus.emit('b');
+check(seen.join()==='a');return seen;`},
+  'actions.js#createPress':{
+    title:'按键或触摸的短按、点击与长按判定',
+    limits:'一个实例处理一个按键。每帧传布尔值和秒，返回 tap、hold 或 null。无 DOM 绑定。',
+    code:`const p=createPress(.2);
+const events=[p.step(true,0),p.step(true,.21),p.step(false,.01)];
+check(events[1]==='hold' && events[2]===null);return events;`},
+  'physics-view.js#mapPointer':{
+    title:'鼠标和触摸、点击与拖拽、拖动坐标映射到画布',
+    limits:'传内容矩形和 clientX/Y，CSS 像素转换为自定二维单位，左上角原点。默认越界返回 null，末参 true 钳制。不区分手势。',
+    code:`const rect={left:10,top:20,width:200,height:100};
+const center=mapPointer(rect,[20,10],110,70);
+check(center.join()==='10,5' && mapPointer(rect,[20,10],0,0)===null);return center;`},
+  'dynamics.js#createDynamics':{
+    title:'连续物理、刚体运动、力、冲量和碰撞',
+    limits:'二维平面，位置与速度用场景单位和秒。初始化 Rapier，advance 按 120 Hz 步进，不自带绘制。结束调用 dispose()。完整三维场景另查 createPhysics。',
+    imports:`import R from '@dimforge/rapier3d-compat';`,
+    code:`await R.init();
+const sim=createDynamics(R,{size:[10,10],bodies:[{id:'a',type:'dynamic',at:[2,2],r:.3,velocity:[1,0]}]});
+try{sim.advance(.2);const pos=sim.byId.get('a').at;check(pos[0]>2);return pos;}finally{sim.dispose();}`},
+  'physics.js#createPhysics':{
+    title:'三维物理、碰撞体、地面、射线命中与遮挡',
+    limits:'Rapier 三维查询，米和秒，Y 轴朝上。静态盒子的 at 为底面中心，half 为半尺寸。重力由调用者处理。释放 world.free()。',
+    imports:`import R from '@dimforge/rapier3d-compat';`,
+    code:`await R.init();
+const p=createPhysics(R,{solids:[{id:'a',shape:'box',at:[0,-1,0],half:[3,.5,3]}],movers:[]});
+try{const hit=p.ray([0,2,0],[0,-1,0],4);check(hit.id==='a' && Math.abs(hit.dist-2)<.001);return hit.point;}finally{p.world.free();}`},
+  'nav.js#createNav':{
+    title:'三维寻路、路径规划与绕障',
+    limits:'静态场景三角形、身体尺寸和坡度，米和角度。模块加载时初始化导航。路径可能只到最近位置，检查 reached。调用 dispose() 释放。',
+    imports:`import {trianglesOf,navProfile} from './src/act/nav.js';`,
+    code:`const level={solids:[{shape:'box',at:[0,-1,0],half:[8,.5,8]}]};
+const {size}=navProfile({radius:.3,height:1.8,stepUp:.3,maxSlope:40});
+const nav=createNav(trianglesOf(level),level,size);
+try{const path=nav.path([0,0,0],[2,0,2]);check(path.reached);return path.points;}finally{nav.dispose();}`},
+  'terrain.js#sample':{
+    title:'地形生成、高度采样与地图表面',
+    limits:'以米指定 X、Z 位置，返回地面高度。传入 makeTerrain 生成的高度场。无需物理或绘制。',
+    imports:`import {makeTerrain} from './src/act/terrain.js';`,
+    code:`const t=makeTerrain({size:[8,8],base:2});
+const y=sample(t,1.5,-1);check(y===2);return y;`},
+  'ballistics.js#shotVelocity':{
+    title:'抛物线、弹道、发射速度与提前量',
+    limits:'三维位置、初速度和重力加速度使用一致的距离和时间单位。返回初速度向量，不推进时间或判断碰撞。',
+    code:`const v=shotVelocity([0,0,0],[4,0,0],5);
+check(Math.abs(v[0]-5)<.001);return v;`},
+  'loot.js#rng':{
+    title:'带种子的伪随机数、可重放的随机序列',
+    limits:'同样的种子和调用顺序获得相同结果。要重放须保存种子与调用进度。',
+    code:`const a=rng(7),b=rng(7);check(a()===b());return a();`},
+  'world.js#createWorld':{
+    title:'动作世界状态、事件计数、装备和物品',
+    limits:'创建一份独立的运行状态，会复制传入的 meta。这里只验证事件与计数，不初始化战斗和场景。需要自有数据结构可单用 createEvents。',
+    code:`const w=createWorld();
+w.emit('got',{item:'a',n:3});check(w.state.counts['got:a']===3);return w.state.counts;`}
+};

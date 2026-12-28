@@ -54,22 +54,9 @@ export const countsOf = (e) => {
 };
 const KEY = { chest: 'id', 'foe-down': 'kind', 'room-clear': 'room', got: 'item', feat: 'id', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
 
-export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, off: null, body: null, charm: null }, flags: {}, quests: {}, stats: {}, world: {} });
-
-// Made before the systems (their conditions read its state), then attach()ed to them. items: the
-// level's or game's item definitions (items.js); the world's bag holds them in state.bag. With the
-// hero (and its fighter), the world keeps the hero's one modifier list (cards and gear) and what it wears.
-/**
- * What a fresh game starts with (样板关 SP.4): a level's start { gold?, bag?: [{ item, n }], equip?: { slot: item },
- * flags?, stats? } on an empty meta, so the hero's sword is in its slot from the first second.
- */
-export function startMeta(spec = {}) {
-  const m = emptyMeta(); const s = spec.start || {};
-  m.wallet.gold = s.gold || 0;
-  m.bag = (s.bag || []).map((x) => ({ item: x.item, n: x.n || 1 }));
-  Object.assign(m.equip, s.equip || {}); Object.assign(m.flags, s.flags || {}); Object.assign(m.stats, s.stats || {});
-  return m;
-}
+import { createEvents } from './events.js';
+import { emptyMeta, startMeta } from './meta.js';
+export { emptyMeta, startMeta };
 
 /**
  * The next round (样板关 SP.17's harder sea; SB.5: a gameplay's next run, plays.js after): what each round adds, by the
@@ -192,20 +179,16 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
   const tables = createLoot(loot, { items: new Set(table.keys()), seed });
   const events = []; // this step's, and what was emitted since the last step (a potion drunk from the bag)
   let handed = 0; // how many of them the last step handed out
-  const listeners = new Map();
   let combat = null; let mechs = null; let mods = [];
   const foeById = new Map();
   const roomFoes = new Map();
   const downed = new Set();
   const cleared = new Set();
 
-  function emit(type, fields = {}) {
-    const e = { type, ...fields };
+  const { emit, on } = createEvents(e => {
     events.push(e);
     for (const [name, n] of countsOf(e)) state.counts[name] = (state.counts[name] || 0) + n;
-    for (const fn of [...(listeners.get(type) || []), ...(listeners.get('*') || [])]) fn(e);
-    return e;
-  }
+  });
 
   // How something was done, for what asks for a way of doing it (a set's pieces): feat { id }.
   const feats = (list) => {
@@ -284,7 +267,7 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
   // a level with nothing to wear keeps the hero's blade (combat.js setBare)
   if (modifiers && fight?.setBare && [...table.values()].some((d) => d.kind === 'gear' && d.slot === 'weapon')) { fight.setBare('fists'); modifiers.refresh(); }
   // a relic picked up is on at once (items.js: relics)
-  (listeners.get('got') || listeners.set('got', []).get('got')).push((e) => { if (table.get(e.item)?.kind === 'relic') equip.syncRelics(); });
+  on('got', (e) => { if (table.get(e.item)?.kind === 'relic') equip.syncRelics(); });
 
   const world = {
     state, events, emit, bag, equip, modifiers, heal, items: table, loot: tables, countsOf, place, phase,
@@ -304,10 +287,7 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
       return this;
     },
     /** fn(event) for every event of a type ('*' for all); returns a function that stops it */
-    on(type, fn) {
-      listeners.set(type, [...(listeners.get(type) || []), fn]);
-      return () => listeners.set(type, (listeners.get(type) || []).filter((g) => g !== fn));
-    },
+    on,
     /** after the systems have stepped: their events onto the bus */
     step() {
       events.splice(0, handed);

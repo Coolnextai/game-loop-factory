@@ -88,7 +88,8 @@ import { checkTable, fillTable, threatOf } from './spawns.js';
 import { checkChains } from './chains.js';
 import { checkPlaysOf, checkProgression } from './plays.js';
 
-export const DEG = Math.PI / 180;
+import { DEG } from './angles.js';
+export { DEG };
 
 /** The mechanisms' default sizes ([w, h, d]; a plate [w, d]; null: no size). */
 export const MECH_SIZES = {

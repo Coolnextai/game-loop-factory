@@ -10,7 +10,7 @@
 //
 // wheelOf(world, weapons) -> { slots: [{ id, name, entries: [entry] }], center } is the ring as things stand;
 // createWheel() keeps the choosing (open, aim, cycle, close -> the choice); applyChoice does it.
-import { WEAPONS as ALL } from './combat.js';
+import { WEAPONS as ALL } from './weapons.js';
 import { itemIcon } from './loadout.js';
 import { describeEffects } from './panel.js';
 

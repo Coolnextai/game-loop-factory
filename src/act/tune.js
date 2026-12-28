@@ -1,5 +1,5 @@
 // Tuned numbers back into the code as defaults: the feel panel's "复制数值" JSON
-// goes into MOVE (controller.js) and CAMERA (camera.js), so what someone tuned in
+// goes into MOVE (movement.js) and CAMERA (camera.js), so what someone tuned in
 // the page becomes what every game on this runtime starts from. Text in, text out;
 // `glf act feel` reads and writes the files.
 

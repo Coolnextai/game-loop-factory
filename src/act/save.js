@@ -9,8 +9,8 @@
 //   - another version, or unreadable: nothing is read, and note says to start again
 //   - things the game no longer has (an item gone from the table, a bounty gone from the list, gear in
 //     the wrong slot): left out, and note names how many
-import { createBag } from './items.js';
-import { emptyMeta } from './world.js';
+import { createBag } from './bag.js';
+import { emptyMeta } from './meta.js';
 import { cleanCrew } from './crew.js';
 import { litChains } from './chains.js';
 import { cleanAttire } from './attire.js';

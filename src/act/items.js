@@ -11,7 +11,7 @@
 //     it cannot be thrown away or sold.
 // The bag keeps its slots in the world's state (state.bag: [{ item, n }]), so what the world keeps
 // is what the bag has. A quest item cannot be thrown away (nor sold, W2.9).
-import { checkEffects, apply } from './rules.js';
+import { checkEffects } from './rules.js';
 import { checkModifier } from './modifiers.js';
 
 // The part it is in a game (parts.js, SU.18): the things of a game, where they drop and who sells them.
@@ -26,7 +26,7 @@ export const PART = {
 
 export const KINDS = ['material', 'consumable', 'gear', 'quest', 'relic'];
 export const SLOTS = ['weapon', 'off', 'body', 'charm']; // off: the other hand, a shield
-export const BAG_SIZE = 24;
+export { BAG_SIZE, createBag } from './bag.js';
 const posInt = (n) => Number.isInteger(n) && n > 0;
 
 const KIND_NAMES = { material: '材料', consumable: '用掉的', gear: '装备', quest: '任务物品', relic: '遗物' };
@@ -78,75 +78,6 @@ export function itemTable(items = []) {
   if (ids.size !== items.length) bad.push('two items have the same id');
   if (bad.length) throw new Error(bad.join('; '));
   return new Map(items.map((i) => [i.id, i]));
-}
-
-/**
- * The bag over state.bag. emit (the bus): got { item, n } when something goes in, dropped { item, n }, used { item }.
- * env (rules.js) is what a consumable's effects need: heal, the state...
- */
-export function createBag({ state, items = new Map(), size = BAG_SIZE, emit = () => {}, env = () => ({}) }) {
-  const slots = state.bag; // [{ item, n }]
-  const def = (id) => { const d = items.get(id); if (!d) throw new Error(`no item ${id}`); return d; };
-  const stackOf = (id) => def(id).stack || 1;
-  const count = (id) => slots.filter((s) => s.item === id).reduce((a, s) => a + s.n, 0);
-
-  /** Whether these changes ([[item, +n or -n]...], takes first) all fit: enough to take, room to give. */
-  function fits(changes) {
-    const sim = slots.map((s) => ({ ...s }));
-    for (const [id, n] of [...changes].sort((a, b) => a[1] - b[1])) {
-      if (n < 0) {
-        let left = -n;
-        for (const s of sim) if (s.item === id && left > 0) { const k = Math.min(s.n, left); s.n -= k; left -= k; }
-        if (left > 0) return false;
-        for (let i = sim.length - 1; i >= 0; i--) if (sim[i].n === 0) sim.splice(i, 1);
-      } else {
-        let left = n; const st = stackOf(id);
-        for (const s of sim) if (s.item === id && s.n < st && left > 0) { const k = Math.min(st - s.n, left); s.n += k; left -= k; }
-        while (left > 0) { if (sim.length >= size) return false; const k = Math.min(st, left); sim.push({ item: id, n: k }); left -= k; }
-      }
-    }
-    return true;
-  }
-  // quiet: back from being worn, not newly got (no got event, nothing counted for a bounty);
-  // the rest goes with the got event (id: the pickup it was, from: who gave it)
-  function give(id, n = 1, { quiet = false, ...also } = {}) {
-    if (!fits([[id, n]])) return false;
-    let left = n; const st = stackOf(id);
-    for (const s of slots) if (s.item === id && s.n < st && left > 0) { const k = Math.min(st - s.n, left); s.n += k; left -= k; }
-    while (left > 0) { const k = Math.min(st, left); slots.push({ item: id, n: k }); left -= k; }
-    if (!quiet) emit('got', { item: id, n, ...also });
-    return true;
-  }
-  function take(id, n = 1) {
-    if (count(id) < n) return false;
-    let left = n;
-    for (let i = slots.length - 1; i >= 0 && left > 0; i--) {
-      if (slots[i].item !== id) continue;
-      const k = Math.min(slots[i].n, left); slots[i].n -= k; left -= k;
-      if (slots[i].n === 0) slots.splice(i, 1);
-    }
-    return true;
-  }
-  const bag = {
-    size, slots, count, fits, give, take, def,
-    has: (id) => items.has(id),
-    free: () => size - slots.length,
-    /** Throws n away (what lands on the floor is the level's, W2.6). A quest item is kept: false. */
-    drop(id, n = 1) {
-      if (items.get(id)?.kind === 'quest' || items.get(id)?.kind === 'relic' || !take(id, n)) return false;
-      emit('dropped', { item: id, n });
-      return true;
-    },
-    /** Uses one of a consumable: its effects, then one less. false if there is none, or it is no consumable, or its effects cannot be done. */
-    use(id) {
-      const d = items.get(id);
-      if (d?.kind !== 'consumable' || count(id) < 1) return false;
-      if (!apply(d.use, { ...env(), bag })) return false;
-      take(id, 1); emit('used', { item: id });
-      return true;
-    },
-  };
-  return bag;
 }
 
 /**
