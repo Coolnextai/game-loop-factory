@@ -75,7 +75,7 @@ async function run(m, step) {
     if (m.idea && !idea) return { why: '这份点子已更新，请重新打开创作台。' };
     if (entry.kind !== 'game' || !canStart(base.camp)) return { why: '请先选一个起点。' };
     const r = await remake(R, entry.level, base, m.text, {
-      onStep: step, rounds: idea ? 0 : 2, answer: idea ? async () => idea : (msgs) => ask(m.key, msgs, {onTrace:step}),
+      onStep: step, onTrace:m.key?.desktop ? step : undefined, rounds: idea ? 0 : 2, answer: idea ? async () => idea : (msgs) => ask(m.key, msgs, {onTrace:step}),
     });
     if (r.why) return { why: r.why, cannot: r.cannot };
     step('正在准备试玩…');
@@ -101,7 +101,7 @@ async function run(m, step) {
     return { said: k.said, cannot: [], save: store.put(), project, config: configOf(entry.level, k.game) };
   }
   const answer = m.shortcut ? () => ({ changes: [m.shortcut] }) : (msgs) => ask(m.key, msgs, {onTrace:step});
-  const r = await remakeAndKeep(R, store, entry.level, base, history, m.text, { answer, rounds: m.shortcut ? 0 : 2, onStep: step, as, scene: m.scene });
+  const r = await remakeAndKeep(R, store, entry.level, base, history, m.text, { answer, rounds: m.shortcut ? 0 : 2, onStep: step, onTrace:m.key?.desktop ? step : undefined, as, scene: m.scene });
   if (r.why) return { why: r.why, cannot: r.cannot || [] };
   step('改好了，重新算画布…');
   const kept = JSON.parse(store.put()[1]);

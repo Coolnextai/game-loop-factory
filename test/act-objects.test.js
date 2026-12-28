@@ -175,11 +175,13 @@ test('studio save: timing the ride changes the result, the recorded local edit o
     }else run(s,5);
     assert.equal(result.end,ride?'won':'lost');
   }
-  const r=await remake(R,FIRST_LEVEL,game,edit.text,{answer:async messages=>{
+  const trace=[];
+  const r=await remake(R,FIRST_LEVEL,game,edit.text,{onTrace:e=>trace.push(e.command),answer:async messages=>{
     assert.match(messages[0].content,/"op":"transition"/);
     return JSON.parse(edit.raw[0]);
   }});
   assert.ok(r.game,r.why);
+  assert.deepEqual(trace,['apply','checkDraft']);
   const expected=structuredClone(game.camp.responses);
   expected[0].effects[0].duration*=2;
   assert.deepEqual(r.game.camp.responses,expected);

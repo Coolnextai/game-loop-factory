@@ -268,7 +268,7 @@ function Rail({ p, chat, input, compare, wide, visible, direction, scene, clearS
   const talk = useRef(null);
   const hints = p.chat === 'model' ? p.hints || [] : []; // made from the game (remake.js hintsOf)
   const can = p.chat === 'model';
-  useEffect(() => { if (visible) talk.current?.scrollTo({ top: talk.current.scrollHeight, behavior: 'smooth' }); }, [chat.talk.length, chat.step, visible]);
+  useEffect(() => { if (visible) talk.current?.scrollTo({ top: talk.current.scrollHeight, behavior: 'smooth' }); }, [chat.talk.length, chat.step, !!chat.activity?.rows.length, visible]);
   useEffect(() => { if (chat.talk.at(-1)?.key) setAskKey(true); }, [chat.talk]);
   const send = (t) => {
     const v = (t ?? text).trim();

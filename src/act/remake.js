@@ -526,7 +526,7 @@ export async function ask(key, messages, { fetchImpl = globalThis.fetch, model =
  * Return a draft or { why, cannot }. Repair invalid edits or startup errors only.
  * Use checkRoutes separately for explicit diagnostics, outside the model retry loop.
  */
-export async function remake(R, name, game, text, { answer, rounds = 2, onStep = () => {}, edits, scene } = {}) {
+export async function remake(R, name, game, text, { answer, rounds = 2, onStep = () => {}, onTrace, edits, scene } = {}) {
   const messages = [{ role: 'system', content: game.camp.invention ? reviseInvention : SYSTEM }, { role: 'user', content: firstPrompt(name, game, text, { edits, scene }) }];
   let last = null;
   for (let round = 0; round <= rounds; round++) {
@@ -538,12 +538,15 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
     let problems;
     try {
       const changes = resolveScene(out.changes, scene);
+      onTrace?.({command:'apply',detail:'预览 '+changes.length+' 项改动'});
       const a = apply(name, game, changes);
       const review = a.why ? { problems: [a.why] } : inspectEdit(name, game, a.game, text, changes, cannot);
+      if(!review.problems.length)onTrace?.({command:'checkDraft',detail:'检查修改后的场景和操作'});
       problems = review.problems.length ? review.problems : checkDraft(R, name, a.game);
       if (!problems.length) return { game: a.game, titles: review.titles, said: a.said, changes, cannot, model: [].concat(out.said || []).map(String),
         experience: reviewEdit(game, a.game, edits), added: a.added, checks: 'basic', calls: round + 1 };
     } catch (e) { problems = [`改动格式不对：${e.message}`]; }
+    onTrace?.({command:'reject',detail:problems.slice(0,2).join('，').slice(0,420)});
     last = { problems, cannot };
     onStep(`没过检查：${problems.slice(0, 2).join('；')}`);
     messages.push({ role: 'assistant', content: JSON.stringify(out) }, { role: 'user', content: againPrompt(problems) });

@@ -44,6 +44,16 @@ export function FirstGame({ games, open, first, inventions=[] }) {
   const here = useRef(true);
   const pending = useRef(null);
   const list = useRef(null);
+  const status=useRef(null), heading=useRef(null);
+  const tracing=!!step && activity.rows.length>0;
+  // Bring the stop control and commands into view once, without fighting a
+  // creator who scrolls back up while later events arrive.
+  useEffect(()=>{
+    if(tracing)status.current?.scrollIntoView({block:'start'});
+  },[tracing]);
+  useEffect(()=>{
+    if(draft)heading.current?.scrollIntoView({block:'start'});
+  },[draft]);
   const ideas = [...IDEAS.filter((idea) => maps.some((g) => g.id === idea.base)), ...samples]
     .sort((a, b) => Number(b.base === base) - Number(a.base === base));
   useEffect(() => { here.current = true; return () => { here.current = false; pending.current?.abort(); }; }, []);
@@ -97,7 +107,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
     <div className="firstgame">
       <div className="wishbox">
         {draft ? <>
-          <h2>第一版可以试玩了</h2>
+          <h2 ref={heading}>第一版可以试玩了</h2>
           <label>作品名称<input value={name} maxLength={36} onChange={(e) => rename(e.target.value)} /></label>
           <div className="firstactions">
             <button type="button" className="btn" onClick={() => { show(null); warn(''); activity.reset(); }}>改一改想法</button>
@@ -163,7 +173,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           </div>
           </>}
         </form>}
-        {step && <p role="status">{step} {pending.current && <button type="button" className="link" onClick={() => pending.current?.abort()}>停止</button>}</p>}
+        {step && <p role="status" ref={status}>{step} {pending.current && <button type="button" className="link" onClick={() => pending.current?.abort()}>停止</button>}</p>}
         <GenerationLog {...activity} running={!!step}/>
         {error && <p className="gap" role="alert">{error}</p>}
       </div>

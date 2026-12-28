@@ -17,6 +17,7 @@ export function GenerationLog({rows,start,running=false,recorded=false,resumed=f
   },[running,rows]);
   const active=rows?.at(-1);
   if(!active)return null;
+  const age=Math.max(0,Math.floor((now-start-active.ms)/1000));
   const design=rows.find(r=>r.command==='design');
   return <details className="gen-log" open={running}>
     <summary>
@@ -32,6 +33,6 @@ export function GenerationLog({rows,start,running=false,recorded=false,resumed=f
         <div><code>{command}</code><div>{detail}</div></div>
       </div>)}
     </div>
-    <div className="gen-foot">{running?'实时更新 · '+Math.max(0,Math.floor((now-start-active.ms)/1000))+' 秒前收到更新':'已记录 '+rows.length+' 条命令和结果'} · 仅显示公开信息</div>
+    <div className="gen-foot">{running?(age?'上次更新在 '+age+' 秒前':'实时更新中'):'已记录 '+rows.length+' 条命令和结果'} · 仅显示公开信息</div>
   </details>;
 }
