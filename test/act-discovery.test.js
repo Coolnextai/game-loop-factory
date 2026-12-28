@@ -265,6 +265,10 @@ test('entire desktop reply: break through, ride the raft, free all three, or tim
     const walk=(seconds,x,z)=>run(s,seconds,()=>({move:[x,z]}));
     const hit=()=>run(s,2,t=>({attack:t%.5<.12}));
     const flags=s.world.state.flags;
+    assert.equal(m.chips()[0].text,'剩余 75 秒');
+    const notices=[];
+    const step=m.step;
+    m.step=(...args)=>{step(...args);notices.push(...m.events.map(e=>e.text));};
     run(s,.25);walk(.41,1,0);walk(.8,0,1);hit();
     assert.ok(flags.cutRight && !flags.cutLeft && !flags.crossing);
     walk(3.04,0,1);run(s,.23);
@@ -284,6 +288,8 @@ test('entire desktop reply: break through, ride the raft, free all three, or tim
     assert.equal(m.end,null);
     walk(1.42,-1,0);walk(.23,0,1);hit();
     assert.ok(flags.freeA);
+    assert.ok(notices.some(s=>s.includes('浮木')));
+    assert.deepEqual(m.chips(),[]);
     assert.equal(m.end,'won');
   });
   start(g,(s,m)=>{

@@ -44,9 +44,14 @@ export function createResponses({level,world,combat,mechs,hero,react}) {
     if (bad.length) throw Error(bad.join('，'));
   });
   const env={...envOf({world,combat}),blast:o=>react.bomb(o),
+    emit(type,fields){
+      world.emit(type,fields);
+      if(type==='say')events.push({type:'response',text:fields.text});
+    },
     open:id=>{mechs.byId.get(id).forced=true;},
     addMod:id=>world.modifiers.add({...cards.get(id),from:'card'})};
   const guide=level.creation;
+  const deadline=Math.min(...rules.filter(r=>r.on==='elapsed' && !r.source && !r.when && !r.match && r.result).map(r=>r.seconds));
   let outcome=null, menu=false, closed=false, time=0;
   const watched=new Map();
   const listened=new Set(rules.filter(r=>!r.source).map(r=>r.on));
@@ -97,6 +102,10 @@ export function createResponses({level,world,combat,mechs,hero,react}) {
     },
     get end(){return outcome?.result || null;},
     readout(){return {end:this.end,seconds:time};},
+    chips(){
+      if(outcome||!Number.isFinite(deadline)||deadline<=time)return [];
+      return [{id:'deadline',text:'剩余 '+Math.ceil(deadline-time)+' 秒',tone:'time'}];
+    },
     showGuide(){if (outcome) closed=false; else menu=true;},
     choice(){
       if(outcome && !closed)return {title:(this.end==='won'?'胜利':'失败')+' · '+level.title,

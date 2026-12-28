@@ -859,6 +859,9 @@ pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; 
 .starter button { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; text-align: left; background: #fff; border: 1px solid var(--edge); border-radius: 14px; padding: 18px 20px; margin-top: 12px; width: 100%; }
 .starter button:not(:disabled):hover, .locations button:hover { border-color: var(--violet); }
 .starter span { color: var(--grey); font-size: 14px; line-height: 1.6; }
+.starter details { color: var(--grey); font-size: 13px; margin-top: 10px; line-height: 1.6; }
+.starter summary { cursor: pointer; }
+.starter details + h2 { margin-top: 24px; }
 .starter svg { grid-area: 1/2/3/3; width: 20px; color: var(--violet); align-self: center; }
 @media (max-width: 760px) {
   .firstgame { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 18px; }

@@ -17,6 +17,11 @@ const openWish = '自由创造一款你想玩的游戏，主题和规则都由�
 
 export function FirstGame({ games, open, first, inventions=[] }) {
   const [desktop,setDesktop]=useState(()=>!!keyStore.get()?.desktop);
+  const previous=inventions.filter(item=>!item.desktop);
+  const launchDraft=item=><button type="button" key={item.id} disabled={!!step}
+    onClick={()=>window.open(published('act/?level='+item.id),'_blank','noopener')}>
+    <b>{item.title}</b><span>{item.how||item.wish}</span><Play />
+  </button>;
   const maps = games.filter((g) => g.starter);
   const [place, choose] = useState(maps[0]?.id);
   const [original, fromScratch] = useState(!!first);
@@ -159,12 +164,13 @@ export function FirstGame({ games, open, first, inventions=[] }) {
         {invent && inventions.length>0 && <>
           <h2>试玩 AI 自己想的游戏</h2>
           <p>下面是自由创作的原始草稿，点开就能玩，无需密钥。</p>
-          {inventions.map(item=><button type="button" key={item.id} disabled={!!step}
-            onClick={()=>window.open(published('act/?level='+item.id),'_blank','noopener')}>
-            <b>{item.title}</b>
-            <span>{item.idea?<>{'最初构思 · '+item.idea}<br/>查过 · {item.consulted.join('、')}</>:'当时的愿望 · '+item.wish}</span>
-            <Play />
-          </button>)}
+          {inventions.filter(item=>item.desktop).map(item=><div key={item.id}>
+            {launchDraft(item)}
+            <details><summary>Codex 桌面版的构思和查过的 {item.consulted.length} 份说明</summary>
+              <p>{item.idea}</p><p>{item.consulted.join('、')}</p>
+            </details>
+          </div>)}
+          {previous.length>0&&<details><summary>早期原稿对照（{previous.length}）</summary>{previous.map(launchDraft)}</details>}
         </>}
         <h2>试一个现成的点子</h2>
         <p>点一下存成自己的作品，边玩边改。无需密钥。</p>
