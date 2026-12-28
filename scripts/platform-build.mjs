@@ -25,6 +25,7 @@ const at = (...p) => path.join(ROOT, ...p);
 await fs.rm(out, { recursive: true, force: true });
 await fs.mkdir(out, { recursive: true });
 await fs.copyFile(at('platform/index.html'), path.join(out, 'index.html'));
+const developed=JSON.parse(await fs.readFile(at('platform/lab/works/index.json'),'utf8'));
 await fs.cp(at('platform/lab'),path.join(out,'lab'),{recursive:true});
 await fs.copyFile(at('scripts/lab-image/player.mjs'),path.join(out,'lab/player.mjs'));
 const esbuild = await import('esbuild');
@@ -112,7 +113,7 @@ await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });
   const { data, build } = forPublication(JSON.parse(text), JSON.parse(await fs.readFile(stamp, 'utf8')));
   await fs.writeFile(stamp, JSON.stringify(build, null, 2) + '\n');
   await fs.mkdir(path.join(out, 'studio'), { recursive: true });
-  await fs.writeFile(path.join(out, 'studio/data.json'), JSON.stringify({...data,inventions}));
+  await fs.writeFile(path.join(out, 'studio/data.json'), JSON.stringify({...data,inventions,developed}));
   await fs.writeFile(path.join(out, 'studio/designs.json'), JSON.stringify(DESIGNS));
   // the base, list by list (SU.5): fast, so made every time
   const { baseData } = await import('./base-data.mjs');

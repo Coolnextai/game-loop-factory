@@ -920,3 +920,4 @@ details.gen-log { flex:none; min-width:0; max-width:100%; margin:14px 0 6px; bor
 .lab-open:hover{background:#efebff}
 .lab-open strong{display:flex;align-items:center;justify-content:space-between}
 .lab-open span{display:block;color:var(--grey);font-size:13px;margin-top:4px}
+.lab-record {display:inline-block;margin:6px 0 18px;color:var(--violet);font-size:14px}

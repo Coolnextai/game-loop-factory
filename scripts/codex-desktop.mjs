@@ -89,7 +89,7 @@ export function desktopSession({launch=spawn,lab,model=process.env.GLF_CODEX_MOD
     if(!turn||!threadId||p?.threadId!==threadId)return;
     if(method==='item/started' && !(lab&&p.item?.type==='dynamicToolCall') && /toolCall|commandExecution|fileChange|webSearch|imageGeneration/i.test(p.item?.type))
       return close(Error('创作只接受数据回复，已停止工具请求。'));
-    if(method==='turn/started')trace(method,'已接收请求，等待返回作品数据');
+    if(method==='turn/started')trace(method,lab?'桌面版已接收本轮开发请求':'已接收请求，等待返回作品数据');
     if(method==='item/agentMessage/delta' && typeof p.delta==='string'){
       // A long answer is still making progress. Only public response data
       // resets the timeout, never a status poll or a private notification.

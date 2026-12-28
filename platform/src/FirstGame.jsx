@@ -17,7 +17,7 @@ import { Experience, Focus } from './Experience.jsx';
 const samples = FIRST_STARTERS.map(({ data, text }) => ({ base: ORIGINAL.id, name: data.title, text }));
 const openWish = '从零想一款内容充实、值得长时间玩的完整原创游戏，玩法完全由你决定。';
 
-export function FirstGame({ games, open, first, inventions=[] }) {
+export function FirstGame({ games, open, first, inventions=[], developed=[] }) {
   const [desktop,setDesktop]=useState(()=>!!keyStore.get()?.desktop);
   const previous=inventions.filter(item=>!item.desktop);
   const launchDraft=item=><button type="button" key={item.id} disabled={!!step}
@@ -184,6 +184,15 @@ export function FirstGame({ games, open, first, inventions=[] }) {
         {error && <p className="gap" role="alert">{error}</p>}
       </div>
       <div className="starter" ref={list}>
+        {invent && developed.length>0 && <>
+          <h2>从源码开发的作品</h2>
+          {developed.map(item=><div key={item.key}>
+            <button type="button" onClick={()=>window.open(published('lab/?play=1&work='+item.key),'_blank','noopener')}>
+              <b>{item.title}</b><span>独立开发实录 · 点击试玩</span><Play/>
+            </button>
+            <a className="lab-record" target="_blank" rel="noopener" href={published('lab/?work='+item.key)}>查看命令与代码改动 ↗</a>
+          </div>)}
+        </>}
         {invent && inventions.length>0 && <>
           <h2>试玩 AI 自己想的游戏</h2>
           <p>下面是自由创作的原始草稿，点开就能玩，无需密钥。</p>

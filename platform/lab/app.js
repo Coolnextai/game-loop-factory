@@ -50,6 +50,7 @@ function log(events){
   for(const e of events){
     rows.push(e);display(e);
     if(e.started)started=e.started;
+    if(e.command==='thread/started')$('#title').textContent='正在独立构思';
     if(e.title){$('#title').textContent=e.title;document.title=e.title+' · 生成记录';}
     if(e.threadId&&/^[0-9a-f-]{36}$/.test(e.threadId)){
       model=e.model+' · '+e.effort;
@@ -58,6 +59,9 @@ function log(events){
     if(e.command==='design'){
       $('#brief').hidden=false;$('#brief div').textContent=e.detail;
     }
+    if(e.command==='thread/read'||e.command==='item/agentMessage/delta'){
+      $('#pulse').textContent='最近回报 '+time(e.ms)+'　'+e.detail;continue;
+    }
     $('#last').textContent=e.command==='exec'?'执行中　'+short(e.detail):e.command==='exit'?'命令 #'+e.number+' 结束，退出码 '+e.code:short(e.detail)||e.command;
   }
   $('#model').textContent=(model||'Codex 桌面版')+'　·　'+cmd+' 条命令';
@@ -65,6 +69,9 @@ function log(events){
 }
 function change(next){
   mode=next;
+  const url=new URL(location.href);
+  if(next==='all')url.searchParams.delete('tab');else url.searchParams.set('tab',next);
+  history.replaceState(null,'',url);
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   $('#timeline').hidden=mode==='files';$('#files').hidden=mode!=='files';
   for(const e of $('#timeline').children)e.hidden=mode!=='all'&&mode!==e.dataset.type;
@@ -112,6 +119,8 @@ async function update(){
   const running=state==='running';
   $('#stop').hidden=!running;
   $('#status').textContent=running?'正在开发':state==='completed'?'已完成　/　实录':'已停止';
+  $('#pulse').hidden=!running;
+  if(state==='failed'&&!rows.some(e=>e.title))$('#title').textContent='开发已停止';
   if(running){setTimeout(()=>update().catch(error),1300);return;}
   if(state==='completed'){
     game=packaged?.game||await fetchData('./api/'+id+'/game');
@@ -129,17 +138,30 @@ async function start(){
     document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>change(b.dataset.mode));
     const tick=()=>{$('#duration').textContent=time(state==='running'&&started?Date.now()-started:rows.at(-1)?.ms||0);};
     await update();tick();setInterval(tick,1000);
+    const tab=param.get('tab');
+    if(['code','cmd','prompt'].includes(tab)||tab==='files'&&game)change(tab);
     return;
   }
   $('#create').hidden=false;
   $('form').hidden=!local;$('#local').hidden=local;
+  const releases=await fetchData('./works/index.json');
+  if(releases.length){
+    $('#recent').append(make('h3','已发布作品'));
+    for(const item of releases){
+      const play=make('a',item.title+'　▶ 试玩');play.href='?play=1&work='+item.key;
+      const history=make('a','查看命令和源码 ↗');history.href='?work='+item.key;
+      $('#recent').append(play,history);
+    }
+  }
   if(!local)return;
   $('form').onsubmit=async e=>{
     e.preventDefault();$('form button').disabled=true;
     try{const {id}=await fetchData('./api/start',{wish:$('textarea').value});location.href='?run='+id;}
     catch(e){error(e);$('form button').disabled=false;}
   };
-  for(const r of await fetchData('./api/list')){
+  const localRuns=await fetchData('./api/list');
+  if(localRuns.length)$('#recent').append(make('h3','本机记录'));
+  for(const r of localRuns){
     const anchor=make('a',new Date(r.started).toLocaleString('zh-CN')+'　·　查看开发记录　→');
     anchor.href='?run='+r.id;$('#recent').append(anchor);
   }

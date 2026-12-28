@@ -1,0 +1,33 @@
+// Explicit snapshot of one reviewed local run for the static site. The server
+// never publishes a run on its own, never copies a local account or thread id,
+// and never loads a generated module into the build process.
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {labJobs} from './lab-task.mjs';
+
+export function portableLab(trace,game){
+  if(trace?.state!=='completed'||!game?.pack?.js||!game?.files?.['game.js']||!Array.isArray(game.delta))throw Error('请选择已完成的开发记录');
+  for(const [name,file] of Object.entries(game.files)){
+    const digest=createHash('sha256').update(Buffer.from(file.body,file.binary?'base64':'utf8')).digest('hex');
+    if(digest!==file.hash||!game.delta.some(d=>d.file===name&&d.hash===digest))throw Error('源码与最终差异不一致');
+  }
+  const events=trace.events.map(({ms,command,detail,number,by,code,title,changed})=>({ms,command,detail,number,by,code,title,changed}));
+  const data={state:'completed',events,game};
+  if(/sk-[a-z0-9_-]{16,}|(?:github_pat_|ghp_)[a-z0-9_]{12,}|Bearer [a-z0-9]{12,}|BEGIN [A-Z ]*PRIVATE KEY|[\\/]Users[\\/]/i.test(JSON.stringify(data)))
+    throw Error('记录中可能有私有信息，未导出');
+  return data;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const [id,key]=process.argv.slice(2);
+  if(!/^[a-z0-9-]{1,48}$/.test(key||''))throw Error('用法 node scripts/package-lab.mjs 本机记录编号 作品编号');
+  const jobs=labJobs(),data=portableLab(jobs.get(id),jobs.get(id,0,true));
+  const dir=path.resolve(import.meta.dirname,'../platform/lab/works');
+  fs.mkdirSync(dir,{recursive:true});
+  const file=path.join(dir,key+'.json'),index=path.join(dir,'index.json');
+  const older=fs.existsSync(index)?JSON.parse(fs.readFileSync(index,'utf8')):[];
+  fs.writeFileSync(file,JSON.stringify(data,null,2)+'\n',{flag:'wx'});
+  fs.writeFileSync(index,JSON.stringify([{key,title:data.game.title},...older],null,2)+'\n');
+  console.log(data.game.title,'lab/?work='+key+'&play=1','lab/?work='+key);
+}

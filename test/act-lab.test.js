@@ -1,0 +1,105 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import {once} from 'node:events';
+import {desktopServer} from '../scripts/desktop.mjs';
+import {changes,limits} from '../scripts/lab-box.mjs';
+import {develop,labJobs,emptyBrief} from '../scripts/lab-task.mjs';
+import {playDocument} from '../scripts/lab-image/player.mjs';
+import {DESKTOP} from '../src/act/desktop.js';
+
+test('隔离开发只收本机愿望，不接收命令、工具路径或配对网页的开发请求',async t=>{
+  const seen=[];
+  const server=desktopServer('/unused',{lab:{create:w=>{seen.push(w);return 'ok';},close(){},list(){return []}}});
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(()=>server.close());
+  const send=(body,origin=DESKTOP,token='local')=>new Promise((resolve,reject)=>{
+    const req=http.request({host:'127.0.0.1',port:server.address().port,path:'/lab/api/start',method:'POST',
+      headers:{origin,host:new URL(DESKTOP).host,'x-glf-desktop':token,'content-type':'application/json'}},r=>{
+      r.resume();resolve(r.statusCode);
+    });req.on('error',reject);req.end(JSON.stringify(body));
+  });
+  for(const origin of ['null','https://coolnextai.github.io','https://other.example'])assert.equal(await send({wish:''},origin),403);
+  assert.equal(await send({wish:''},DESKTOP,''),403);
+  for(const body of [{cmd:'id'},{wish:'',command:'id'},{wish:'',image:'untrusted'},{wish:[]}])assert.equal(await send(body),400);
+  assert.equal(await send({wish:''}),202);
+  assert.deepEqual(seen,['']);
+});
+
+test('不指定玩法，构思前无法运行工具，执行失败、修复和检查保留同一份副本',async()=>{
+  const prompts=[],calls=[],events=[];
+  let built=0,closed=0;
+  const result=await develop({emit:(...a)=>events.push(a),signal:new AbortController().signal,
+    boxFactory:async()=>({
+      close(){closed++},
+      async execute(command){calls.push(command);return {code:calls.length===1?7:0,text:'result'};},
+      async finish(){if(!built++)throw Error('startup error');return {pack:{js:'YQ==',css:''}}}
+    }),
+    sessionFactory:({lab})=>({close(){closed++;},async ask(messages){
+      prompts.push(messages[0].content);
+      const r=await lab.call('workbox_exec',{command:'test '+prompts.length});
+      if(prompts.length===1){assert.equal(r.success,false);return JSON.stringify({title:'测试',design:'自行决定'});}
+      assert.match(r.contentItems[0].text,/^exit /);
+      return r.success?'complete':'retry';
+    }})
+  });
+  assert.equal(emptyBrief,'从零创作一款全新的原创游戏。请做一部内容充实、值得长时间投入的完整作品，不做小游戏。所有创意由你决定。');
+  assert.equal(prompts[0],emptyBrief+'\n先独立完成构思。这一轮不用工具，只返回一个 JSON 对象，title 写游戏名，design 写你的完整构思。');
+  assert.doesNotMatch(prompts.join(' '),/纸船|物体|连锁|塔防|回合|关卡|战斗|碰撞|经营|物理/);
+  assert.match(prompts[2],/startup error/);
+  assert.deepEqual(calls,['test 2','test 3']);
+  assert.equal(events.filter(([name])=>name==='reject').length,1);
+  assert.equal(result.report,'complete');assert.equal(closed,2);
+});
+
+test('记录只读快照的新增、修改和删除，路径和文件内容不进入宿主命令',()=>{
+  const entry=body=>({body,hash:body,size:body.length});
+  const k='a (b)/file = 1.js';
+  const delta=changes({[k]:entry('before\n'),gone:entry('now')},{[k]:entry('after\n'),added:entry('new')});
+  assert.deepEqual(delta.map(x=>x.op),['修改','删除','新增']);
+  assert.match(delta[0].patch,/-before\n\+after/);
+  assert.match(delta[2].patch,/^\+new/);
+  for(const flag of ['--network=none','--cap-drop=ALL','--read-only','--user=1000:1000'])assert.ok(limits.includes(flag));
+  assert.ok(!limits.some(x=>x.startsWith('--mount')||x.startsWith('-v')));
+  const html=playDocument({js:'YWJj',css:''},{state:'</script><script>ignored'});
+  assert.equal(html.match(/<script>/g).length,1);assert.match(html,/default-src 'none'/);
+  const view=readFileSync(new URL('../platform/lab/app.js',import.meta.url),'utf8');
+  assert.match(view,/setAttribute\('sandbox','allow-scripts'\)/);
+  assert.ok(!view.includes('allow-same-origin'));
+});
+
+test('取消后停止工作并保留已完成的命令，下次启动能查看历史',async t=>{
+  const directory=mkdtempSync(path.join(tmpdir(),'glf-runs-'));
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  const jobs=labJobs({directory,run:async({emit,signal})=>{
+    emit('exec','test');await once(signal,'abort');throw Error('stopped');
+  }});
+  const id=jobs.create('');await new Promise(r=>setImmediate(r));
+  assert.throws(()=>jobs.create(''),/正在进行/);
+  assert.equal(jobs.get('../bad'),null);
+  assert.equal(jobs.get(id,1).events[0].command,'exec');
+  jobs.cancel(id);await new Promise(r=>setImmediate(r));
+  const reload=labJobs({directory});
+  assert.equal(reload.get(id).state,'failed');
+  assert.equal(reload.get(id).events.at(-1).command,'failed');
+  assert.equal(reload.get(id,0,true),null);
+});
+
+test('公开记录保留原始命令与源码，剔除会话标识并校验文件',async()=>{
+  const {portableLab}=await import('../scripts/package-lab.mjs');
+  const {createHash}=await import('node:crypto');
+  const body='sample text',hash=createHash('sha256').update(body).digest('hex');
+  const game={files:{'game.js':{body,hash}},delta:[{file:'game.js',hash}],pack:{js:'YQ=='}};
+  const trace={state:'completed',events:[{command:'exec',number:1,by:'Codex',detail:'ls',model:'selected',threadId:'private-id'}]};
+  const data=portableLab(trace,game);
+  assert.equal(data.events[0].detail,'ls');
+  assert.ok(!JSON.stringify(data).includes('private-id'));
+  assert.equal(data.game.files['game.js'].body,body);
+  assert.throws(()=>portableLab({...trace,state:'running'},game),/已完成/);
+  assert.throws(()=>portableLab({...trace,events:[{detail:'/Users/example/'}]},game),/私有/);
+  game.files['game.js'].body+=' extra';
+  assert.throws(()=>portableLab(trace,game),/不一致/);
+});
