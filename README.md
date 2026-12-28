@@ -4,7 +4,7 @@
 
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
-**陌生创意试作**　[《失物夜班》柜台版](https://coolnextai.github.io/game-loop-factory/act/?level=lostfound)在出生点按 F，比较同一件失物的两份口供，选人后点「接」和「交」，关闭面板结算，再布防、开战。可对照[只用蓝图的夜袭版](https://coolnextai.github.io/game-loop-factory/act/?level=nightwatch)。原话生成失败，两版补了哪些数据见[试作记录](docs/31-工厂验收.md#fresh-wish)。
+**陌生创意试作（未通过）**　《失物夜班》原话生成失败，手动补数据后，作者试玩认为仍是带答题的塔防。两版保留作对照。[《失物夜班》柜台版](https://coolnextai.github.io/game-loop-factory/act/?level=lostfound)在出生点按 F，比较同一件失物的两份口供，选人后点「接」和「交」，关闭面板结算，再布防、开战。可对照[只用蓝图的夜袭版](https://coolnextai.github.io/game-loop-factory/act/?level=nightwatch)。两版补了哪些数据见[试作记录](docs/31-工厂验收.md#fresh-wish)。
 
 **今天能做什么**　抽卡、留换、试玩法，从示例开始改，试部件、比两个版本。现有抽卡页用旧的模块卡判断关联。新版玩法卡会从玩法声明里生成，帮人找出怎么融合。选卡直接生成全新游戏仍在计划中。
 
