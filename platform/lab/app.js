@@ -188,7 +188,7 @@ async function start(){
     if(['code','cmd','prompt'].includes(tab)||tab==='files'&&game)change(tab,Number(param.get('step')));
     return;
   }
-  $('#create').hidden=false;
+  // Keep the new-work form hidden until we have resolved the requested copy.
   $('form').hidden=!local;$('#local').hidden=local;
   const releases=await fetchData('./works/index.json');
   if(releases.length){
@@ -207,11 +207,13 @@ async function start(){
     if(!workTitle)throw Error('请在原作所在的本机工坊修改');
     $('#create h1').textContent='修改《'+workTitle+'》';
     $('#create p').textContent='只修改独立副本。原作、记录和存档都会保留。';
+    $('textarea').setAttribute('aria-label','修改要求');
     $('textarea').placeholder='想把哪里改成什么样？';
     $('textarea').required=true;
     $('form button').textContent='开始修改副本　↗';
     $('#local').href=editURL(edit);
   }
+  $('#create').hidden=false;
   if(!local)return;
   $('form').onsubmit=async e=>{
     e.preventDefault();$('form button').disabled=true;
