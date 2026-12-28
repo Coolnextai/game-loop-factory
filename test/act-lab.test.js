@@ -85,6 +85,7 @@ test('预览只由当次入口构建，失败后不残留旧页面，修复后�
 test('作者短看目录就能辨认有用例的接口，原有全表和按路径筛选仍可用',async()=>{
   const rows=await directory(),lines=listing(rows),first=lines.slice(0,70);
   const pkg=project(rows);
+  assert.match(pkg.playtest,/\/kit\/playtest\.mjs --help/);
   assert.ok(Object.keys(examples).length);
   for(const [id,guide] of Object.entries(examples)){
     const hit=first.find(l=>l.startsWith(id+'  '));

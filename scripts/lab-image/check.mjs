@@ -1,8 +1,8 @@
-import {chromium} from 'playwright-core';
+import {withPlayer} from './playtest.mjs';
 import {rmSync} from 'node:fs';
 import {SourceMap} from 'node:module';
 import {pathToFileURL} from 'node:url';
-import {playDocument,receiveSave} from './player.mjs';
+import {playDocument} from './player.mjs';
 import {buildPage,bundle} from './build.mjs';
 
 // Only report named functions actually entered in this browser window.
@@ -26,19 +26,8 @@ function observed(entries,{map,source}){
 }
 
 export async function inspect(html,{trace,expectResult=false}={}){
-  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--no-sandbox','--enable-unsafe-swiftshader']});
-  try{
-    const page=await browser.newPage({viewport:{width:1280,height:800}});
-    const problems=[];
-    page.on('pageerror',err=>problems.push(err.message));
-    page.on('console',msg=>{if(msg.type()==='error')problems.push(msg.text().slice(0,250))});
-    await page.route('http://work.invalid/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><style>*{margin:0;border:0}</style><iframe sandbox="allow-scripts" width="1280" height="800"></iframe>'}));
-    await page.goto('http://work.invalid/');
-    await page.evaluate("addEventListener('message',e=>("+receiveSave+")(e,document.querySelector('iframe'),localStorage,'check'))");
-    await page.locator('iframe').evaluate((f,doc)=>new Promise(resolve=>{
-      f.onload=()=>resolve();f.srcdoc=doc;
-    }),html);
-    const frame=page.frames()[1];
+  return withPlayer(async ({page,problems,mount})=>{
+    const frame=await mount(html);
     let cdp;
     if(trace){
       // A sandboxed origin may live in its own renderer. Attach after the
@@ -67,7 +56,7 @@ export async function inspect(html,{trace,expectResult=false}={}){
       }catch{ /* Missing diagnostics must not reject a playable build. */ }
     }
     return {state,calls};
-  }finally{await browser.close()}
+  });
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
