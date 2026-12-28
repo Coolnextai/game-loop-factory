@@ -53,6 +53,18 @@ export function createNav2D({bounds, radius, obstacles = []}) {
     }
     return true;
   }
+  function trace(from, goal) {
+    if (!mesh) {
+      // Keep sub-cell detail around discs. Longer chords in a coarse
+      // contour can cross the very margin the original geometry requires.
+      mesh = createNav(trianglesOf(level), level, {...size, maxSimplificationError: .75});
+      for (const [k, p] of discs) mesh.put(k, {at: at(p), r: p.r / unit});
+    }
+    return mesh.path(at(from), at(goal));
+  }
+  function safe(from, nodes) {
+    return nodes.every((p, i) => clear(i ? nodes[i - 1] : from, p));
+  }
   // Excludes the start, includes the exact destination. Never return a
   // partial path or silently substitute a point near an unreachable goal.
   function path(from, to) {
@@ -60,14 +72,46 @@ export function createNav2D({bounds, radius, obstacles = []}) {
     if (from.x === to.x && from.y === to.y) return [];
     const goal = {x: to.x, y: to.y};
     if (clear(from, goal)) return [goal];
-    if (!mesh) {
-      mesh = createNav(trianglesOf(level), level, size);
-      for (const [k, p] of discs) mesh.put(k, {at: at(p), r: p.r / unit});
-    }
-    const route = mesh.path(at(from), at(goal));
-    if (!route?.reached) return null;
+    const route = trace(from, goal);
+    if (!route?.points.length) return null;
     const nodes = route.points.slice(1, -1).map(xy).concat(goal);
-    return nodes.every((p, i) => clear(i ? nodes[i - 1] : from, p)) ? nodes : null;
+    if (route.reached && safe(from, nodes)) return nodes;
+    // The mesh can snap either end. Keep its extra corners only if both
+    // connectors pass the same continuous check, including the exact goal.
+    const joined = route.points.map(xy).concat(goal).filter((p, i, points) => {
+      const previous = i ? points[i - 1] : from;
+      return p.x !== previous.x || p.y !== previous.y;
+    });
+    return safe(from, joined) ? joined : null;
+  }
+  // The centre can be occupied. Stop within the caller's range, without
+  // removing the target or silently accepting an out-of-range partial path.
+  function pathWithin(from, center, range) {
+    active();
+    if (!Number.isFinite(range) || range < 0) throw Error('范围须是非负有限数');
+    if (range === 0) return path(from, center);
+    if (!point(center) || !clear(from, from)) return null;
+    const dx = from.x - center.x, dy = from.y - center.y, d = Math.hypot(dx, dy);
+    if (d <= range) return [];
+    if (!Number.isFinite(d) || d - range > Math.hypot(w, h)) return null;
+    const within = p => Math.hypot(p.x - center.x, p.y - center.y) <= range;
+    // Leave one cell of slack where possible. Also allow a narrow rim or
+    // exact contact. Never assume the point facing the start is accessible.
+    const aim = (x, y) => {
+      const p = {x: center.x + x, y: center.y + y};
+      return within(p) ? path(from, p) : null;
+    };
+    const inset = Math.max(0, range - NAV.cs * unit);
+    const direct = aim(dx / d * inset, dy / d * inset);
+    if (direct) return direct;
+    const nodes = trace(from, center)?.points.slice(1).map(xy);
+    if (nodes?.length && within(nodes.at(-1)) && safe(from, nodes)) return nodes;
+    // Allow for rounding on the rim. A blocked front may still be
+    // approachable from the sides or back. Try exact contact last.
+    const r = range * (1 - Math.sqrt(Number.EPSILON));
+    const x = dx / d * r, y = dy / d * r;
+    return aim(x, y) || aim(-y, x) || aim(y, -x) || aim(-x, -y) ||
+      aim(dx / d * range, dy / d * range);
   }
   function dispose() {
     if (disposed) return;
@@ -75,5 +119,5 @@ export function createNav2D({bounds, radius, obstacles = []}) {
     mesh?.dispose();
     discs.clear();
   }
-  return {path, clear, put, remove, dispose};
+  return {path, pathWithin, clear, put, remove, dispose};
 }

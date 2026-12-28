@@ -169,13 +169,14 @@ export function navs(phys) {
   return hub;
 }
 
-function generate(tris, { radius, height, stepUp, maxSlope }) {
+function generate(tris, { radius, height, stepUp, maxSlope, maxSimplificationError }) {
   const { cs, ch } = NAV;
   const cfg = {
     cs, ch, tileSize: NAV.tile, expectedLayersPerTile: 6, maxObstacles: NAV.obstacles,
     walkableRadius: Math.max(1, Math.round(radius / cs)), walkableHeight: Math.ceil(height / ch - 0.01),
     walkableClimb: Math.round(stepUp / ch), walkableSlopeAngle: maxSlope,
   };
+  if (maxSimplificationError !== undefined) cfg.maxSimplificationError = maxSimplificationError;
   const made = generateTileCache(tris.positions, tris.indices, cfg);
   if (!made.success) throw new Error(`寻路：导航网格没建成（${made.error || '?'}）`);
   return made;

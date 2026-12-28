@@ -101,14 +101,16 @@ try{sim.advance(.2);const pos=sim.byId.get('a').at;check(pos[0]>2);return pos;}f
 const p=createPhysics(R,{solids:[{id:'a',shape:'box',at:[0,-1,0],half:[3,.5,3]}],movers:[]});
 try{const hit=p.ray([0,2,0],[0,-1,0],4);check(hit.id==='a' && Math.abs(hit.dist-2)<.001);return hit.point;}finally{p.world.free();}`},
   'nav2d.js#createNav2D':{
-    signature:'createNav2D({bounds:[x0,y0,x1,y1],radius,obstacles:[{x,y,r}]}) → {path(a,b) → {x,y}[] | null,clear(a,b),put(key,disc),remove(key),dispose()}',
-    title:'二维平面寻路、线段能否通过、绕开可移动的圆形障碍',
-    limits:'平面坐标单位自定，矩形边界，圆形物体。沿用三维导航库，打包有体积成本。障碍用数组下标或 Map 键，改变时调用 put。只在查询时规划，不代为移动。返回不含起点、含精确终点的路径，同一点返回 []。窄道可能漏解，未找到安全路线返回 null。用完释放。',
+    signature:'createNav2D({bounds:[x0,y0,x1,y1],radius,obstacles:[{x,y,r}]}) → {path(a,b) → {x,y}[] | null,pathWithin(a,center,range) → {x,y}[] | null,clear(a,b),put(key,disc),remove(key),dispose()}',
+    title:'二维平面寻路、靠近目标到互动距离、线段能否通过、绕开可移动的圆形障碍',
+    limits:'平面坐标单位自定，矩形边界，圆形物体。沿用三维导航库，打包有体积成本。障碍用数组下标或 Map 键，改变时调用 put。只在查询时规划，不代为移动。path 和 pathWithin 返回 {x,y}[]，不含起点。path 要到达精确终点，pathWithin 可接近被占据的中心，range 是允许的最大中心距。已在范围内返回 []。窄道可能漏解，未找到安全路线返回 null。用完释放。',
     code:`const a={x:1,y:5},b={x:9,y:5};
 const nav=createNav2D({bounds:[0,0,10,10],radius:.4,obstacles:[{x:5,y:5,r:1}]});
 try{
   const route=nav.path(a,b);
   check(!nav.clear(a,b)&&route?.length>1&&route.every((v,i)=>nav.clear(i?route[i-1]:a,v)));
+  const center={x:5,y:5}, near=nav.pathWithin(a,center,2)?.at(-1);
+  check(nav.path(a,center)===null&&near&&Math.hypot(near.x-center.x,near.y-center.y)<=2);
   nav.put(0,{x:5,y:1,r:1});
   check(nav.path(a,b)?.length===1);
   return route;
