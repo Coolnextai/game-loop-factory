@@ -1,9 +1,11 @@
 // Bind the existing world bus to the same conditions and effects used by
 // mechanisms and inventory. A response never calls another response recursively.
 import { apply, checkCond, checkEffects, envOf, test } from './rules.js';
+import { objectSignals } from './objects.js';
 import { CARDS } from './mods/cards.js';
 
 export const signals = {
+  ...objectSignals,
   'foe-down':'击倒 id kind by', 'hero-down':'主角倒下', 'hero-respawn':'复活', 'ally-down':'队友倒下 id',
   'room-clear':'清空房间 room', rage:'激怒 id', phase:'阶段 id', spotted:'被发现 id', bark:'吠叫 id',
   alarm:'警报 id', calm:'平静 id', takedown:'背袭 id', shieldBreak:'破盾 id', asleep:'睡着 id', woke:'惊醒 id',
@@ -20,13 +22,13 @@ export const signals = {
   elapsed:'经过时间，另写 seconds 秒数，每局一次',
 };
 
-export function createResponses({level,world,combat,mechs,hero,react}) {
+export function createResponses({level,world,combat,mechs,hero,react,objects}) {
   const rules=level.responses || [], events=[], queue=[], used=new Set();
   const cards=new Map([...CARDS,...level.cards].map(c=>[c.id,c]));
   const foes=new Set(level.foes.map(f=>f.id)), doors=new Set(level.mechs.filter(m=>m.kind==='door').map(m=>m.id));
-  const ctx={foes,doors,cards,items:world.items,quests:new Set(level.quests.map(q=>q.id))};
+  const ctx={objects:objects?.byId,foes,doors,cards,items:world.items,quests:new Set(level.quests.map(q=>q.id))};
   const ids=new Set([...level.mechs,...level.foes,...level.spots].map(p=>p.id));
-  const surfaces=new Set([...level.solids,...level.movers,...level.mechs,...(level.field?.cargo||[])].map(p=>p.id));
+  const surfaces=new Set([...level.solids,...level.movers,...(level.objects||[]),...level.mechs,...(level.field?.cargo||[])].map(p=>p.id));
   if (!Array.isArray(rules) || rules.length>128) throw Error('responses 是不超过 128 条的数组');
   rules.forEach((r,i)=>{
     const key='responses['+i+']';
@@ -40,10 +42,15 @@ export function createResponses({level,world,combat,mechs,hero,react}) {
         !ids.has(r.match.id)) throw Error(key+' 找不到对象 '+r.match.id);
     if (!r.source && r.match?.id && ['jump','land','footing'].includes(r.on) && !surfaces.has(r.match.id)) throw Error(key+' 找不到支撑物 '+r.match.id);
     if (r.match?.item && r.match.item!=='key' && !world.items.has(r.match.item)) throw Error(key+' 找不到物品 '+r.match.item);
+    if(!r.source && Object.hasOwn(objectSignals,r.on)){
+      if(!objects)throw Error(key+' 需要 kind 为 object 的物体');
+      objects.checkRule(r,key);
+    }
+    ctx.checkChange=objects && (e=>objects.checkChange(e,r));
     const bad=[...(r.when?checkCond(r.when,ctx,key):[]),...checkEffects(r.effects??[],ctx,key)];
     if (bad.length) throw Error(bad.join('，'));
   });
-  const env={...envOf({world,combat}),blast:o=>react.bomb(o),
+  const env={...envOf({world,combat}),objects:objects?.byId,blast:o=>react.bomb(o),
     emit(type,fields){
       world.emit(type,fields);
       if(type==='say')events.push({type:'response',text:fields.text});
@@ -79,6 +86,7 @@ export function createResponses({level,world,combat,mechs,hero,react}) {
     for (const [source,system] of watched) for(const e of system.events) queue.push({...e,source});
     for (const r of rules) if (!r.source && r.on==='elapsed' && !used.has(r) && time>=r.seconds) queue.push({type:'elapsed',timer:r});
     for (const e of queue.splice(0)) {
+      if(objects)env.change=effect=>objects.change(effect,e);
       for (const r of rules) {
         if (r.on!==e.type || (r.source||null)!==(e.source||null) || used.has(r) || (e.timer && e.timer!==r)) continue;
         if (!Object.entries(r.match||{}).every(([k,v])=>e[k]===v)) continue;

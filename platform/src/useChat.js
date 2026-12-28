@@ -6,6 +6,7 @@ import { published } from '../../src/act/release.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readEdits, undoLast, commitEdits, lockEdits, conflict, editKey } from '../../src/act/edit.js';
 import { createWork } from './works.js';
+import { useActivity } from './useActivity.js';
 import { checker, checkOnce } from './checker.js';
 import { FIRST_LEVEL } from '../../src/act/first-example.js';
 import { shortcutOf } from './shortcuts.js';
@@ -62,6 +63,7 @@ export function useChat(p) {
   const [talk, setTalk] = useState([]);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);
+  const activity=useActivity();
   const [step, setStep] = useState('');
   const [rev, setRev] = useState(0);
   const at = useRef(0);
@@ -91,7 +93,7 @@ export function useChat(p) {
 
   useEffect(() => {
     if (!p) return undefined;
-    setTalk([]); sync(p);
+    setTalk([]); activity.reset(); sync(p);
     const changed = (event) => {
       if (event.key && event.key !== editKey(p.game)) return;
       const stale = JSON.stringify(readEdits(store, p.game)) !== JSON.stringify(base.current);
@@ -131,11 +133,13 @@ export function useChat(p) {
     }
     const before = base.current;
     const token = ++at.current;
+    activity.reset();
     setWorking(true, hand || shortcut ? '正在检查…' : '正在理解你的想法…');
     const result = await call({ ...message(p, hand ? 'keep' : 'remake', before), text, changes, key, scene, shortcut },
-      (s) => { if (at.current === token) setStep(s); });
+      (s) => { if (at.current === token) typeof s==='string'?setStep(s):activity.add(s); });
     if (token !== at.current) return { why: conflict };
     setWorking(false);
+    if(key?.desktop)activity.add(result.why?{command:'reject',detail:result.why}:{command:'projectOf',detail:'修改预览已准备好'});
     if (result.why) { say({ them: result.why, cannot: result.cannot, failed: true }); return result; }
     const proposal = { before, result, text, hand, token };
     if (hand) return persist(proposal);
@@ -173,10 +177,11 @@ export function useChat(p) {
 
   const current = slot === p?.game;
   return { live: current ? live : null, history: current && edits?.history || [], direction: current && edits?.brief || '',
+    firstActivity: current && edits?.firstReport?.activity,
     opening: !current || busy, first: current && edits?.firstReport ? edits.earlier?.[0]?.said : null,
     initialReview: current && build && edits?.work?.build === build && !edits.history?.length && edits.earlier?.length === 1
       ? edits.firstReport?.experience : null,
-    talk: current ? talk : [], busy, step, rev, undo, brief,
+    talk: current ? talk : [], busy, step, rev, activity, undo, brief,
     pending: pending?.result, accept: () => !working.current && pending && persist(pending),
     cancel: () => { setPending(null); say({ them: '已取消，原版没动。' }); },
     send: (text, opts) => run(text, null, opts), keep: (changes, text) => run(text, changes) };

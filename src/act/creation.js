@@ -108,7 +108,8 @@ const delivery=`用你亲自查到的能力实现一款真实可玩的小游戏�
 可按需写 camp.responses 自创事件和结局（查 events），也能用 kind 为 goal 的实体终点（可加 when 条件），没有自动胜负。只有原设计为持续游玩才写顶层 endless:true。不能靠文字宣称规则，输赢必须有对应数据。务必保留核心动作，必要时用可执行的近似实现并在 cannot 列出差异。不必重写主角已有操作。只写游戏真正需要的字段，不要抄目录。when 中 has 仅指背包里的物品编号，不能写文字或条件。如果没有额外条件就不写 when。需要限制终点时先查 conditions。确认有可操作的对象和胜负判定。先写 camp，再根据实际有的东西写 how，最后写 cannot。how 用一句短句，不能声称还没做出的效果。JSON 不换行。`;
 const lookup='请按你的原始构思决定需要查询的底座能力。在 open 选择说明的英文编号，然后在 plan 写明这些能力如何结合。只返回 JSON。编号严格照目录，不限制组合，要选出用于玩家动手的场景物件和判断结局的方法，按需查清具体用法，plan 简述结合方法。打开说明之后仍可换关键词查询。先查询，不要生成游戏数据。';
 
-export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},check}) {
+export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},onTrace,check}) {
+  const log=(command,detail)=>onTrace?.({command,detail:String(detail).slice(0,620)});
   let calls=0,design,book,ideaPlan='',fix='',failures=0,lookups=0,terms=[],pages=[],cannot=[];
   const start=Date.now(), rejected=[],trace=[];
   const report=()=>({calls,ms:Date.now()-start,rejected,design,trace,cannot,consulted:pages.map(id=>book.get(id).name)});
@@ -118,6 +119,7 @@ export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},check}) {
     const stage={design:'独立构思玩法',lookup:'查找所需能力',assemble:'组装可玩的世界'}[step];
     const results=book?findPages(book,terms.filter(t=>t!=='*')):[];
     const found=unique(results.flatMap(r=>r.hits));
+    if(results.length)log('findPages',results.map(r=>r.term+' → '+(r.hits.join('、')||'无匹配')).join(' · '));
     const directory=book?[...book.values()].map(p=>p.id+' '+p.name).join('，'):'';
     const matches=found.map(id=>book.get(id).name+' «'+id+'»').join('，');
     const index=terms.includes('*')||!matches?directory:matches+'。完整目录 '+directory;
@@ -125,12 +127,13 @@ export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},check}) {
     const refs=pages.map(id=>id+' '+book.get(id).body).join('\n');
     const syntax=step==='assemble'?'世界事件写 camp.responses 数组。每条 {on:英文事件名,match:限定字段,result:"won"或"lost",text:提示}。按需省略 match 和 text，或以 effects 数组代替 result。不要给完全相同的事件和条件写两个相反结果。判断条件 when 必须是对象，不能写句子。':'';
     const system=step==='design'?creativeBrief:step==='lookup'?lookup:delivery;
-    const user=step==='design'?wish:context+(step==='lookup'||terms.length?'根据你查的词找到的说明（可按编号打开任何页） '+index+'。通用说明有 events 世界事件与结局，conditions 条件，effects 效果，goal 实体终点，scene 关卡字段。\n':'')+
+    const user=step==='design'?wish:context+(step==='lookup'||terms.length?'根据你查的词找到的说明（可按编号打开任何页） '+index+'。通用说明有 events 世界事件与结局，conditions 条件，effects 效果。物体需要自行变化或影响其他物体时查 object，goal 实体终点，scene 关卡字段。\n':'')+
       (refs?'你查到的说明（?表示可选）\n'+refs+'\n'+syntax:'');
     const messages=[{role:'system',content:system},{role:'user',content:user+fix}];
     const entry={step,...(book?{results,read:pages,all:index===directory && (step==='lookup'||terms.length>0)}:{})};
     trace.push(entry);
     onStep((fix?'正在修正':'正在')+stage+'…');
+    log('createFreely / '+step,'第 '+(calls+1)+' 次请求 · '+(fix?'修正 · ':'')+stage);
     let out;
     try {
       calls++;
@@ -141,6 +144,7 @@ export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},check}) {
       if(cannot.length && Object.keys(out).length===1)return {why:'没有实现这次的设计',...report()};
       if(step==='design'){
         if(![out.title,out.play,out.ending].every(prose)||!strings(out.needs).length||!out.needs.every(prose))throw Error('请写清 title、play、ending 和 needs');
+        log('design','《'+out.title+'》'+out.play+' '+out.ending);
         design=out; terms=strings(out.needs); book=capabilityBook(); fix=''; continue;
       }
       if(step==='lookup'||out.open||out.search){
@@ -155,17 +159,23 @@ export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},check}) {
         lookups++;
         entry.open=ids; entry.search=search; if(prose(out.plan))entry.plan=out.plan;
         pages=unique([...pages,...ids]);
+        if(ids.length)log('open',ids.join(' · '));
+        if(prose(out.plan))log('plan',out.plan);
         terms=query;
         if (prose(out.plan)) ideaPlan=out.plan;
         fix=''; continue;
       }
+      log('assemble','组装场景和规则');
       const game=assemble(out,design);
+      log('checkDraft','检查 '+game.camp.pieces.length+' 个物件、'+(game.camp.responses?.length||0)+' 条回应，启动场景并移动');
       onStep('正在检查场景、引用和操作…');
       const problems=check(game);
       if(problems.length)throw Error(problems.slice(0,3).join('，'));
+      log('checkDraft','启动检查通过 · '+out.how);
       return {game,said:[out.how],partial:[],checks:'basic',...report()};
     } catch(e) {
       const reason=e.message.slice(0,420);
+      log('reject',stage+'未通过 · '+reason);
       rejected.push({stage,reason});
       if(++failures>rounds)break;
       if(step==='lookup')terms=['*'];
@@ -175,6 +185,7 @@ export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},check}) {
         const keys=list=>Array.isArray(list)?list.map(i=>i?.id).filter(Boolean).join('、'):'';
         if(/no item|找不到物品|item:|物品编号|物品写错了/.test(reason)) hints.push('has 只能查询 camp.items 中定义的物品。当前可用的物品编号为 '+(keys(items)||'空，没有可用的 has')+'。需要其他判定请改用下面的条件。',book.get('items').body);
         if(/no item|condition|when|no foe|找不到对象/.test(reason))hints.push('当前场景物件编号 '+(keys(pieces)||'无')+'。'+book.get('conditions').body);
+        if(/object|物体|状态|change/.test(reason))hints.push(book.get('object').body);
         if(/responses|缺少实际结局|未知世界事件/.test(reason))hints.push(book.get('events').body);
       }
       fix='\n上一次没有通过：'+reason+'。'+hints.join('\n')+'保留构思，修正后重新返回完整 JSON。'+

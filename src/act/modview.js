@@ -126,7 +126,11 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
   }
   function make(s) {
     const g = new THREE.Group(); scene.add(g);
-    if(s.type==='landmark')g.userData.landmark=landmark(g,s,residentLabel,fitLabel);
+    if(s.type==='object'){
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),flat(s.color));
+      mesh.castShadow=mesh.receiveShadow=true;
+      g.add(mesh);
+    }else if(s.type==='landmark')g.userData.landmark=landmark(g,s,residentLabel,fitLabel);
     else if(s.type==='cargo')g.userData.cargo=cargoMesh(g,s,finish);
     else if(s.type==='surface')g.userData.pool=surfaceMesh(g);
     else if(s.type==='fieldSign') g.add(fieldSign(s.model,s.aim));
@@ -507,7 +511,14 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
         const g = meshes.get(id);
         if(!g.parent)scene.add(g);
         g.visible = true;
-        if(s.type==='landmark')g.userData.landmark(s,reduced?0:clock,eye,feet);
+        if(s.type==='object'){
+          const mesh=g.children[0];
+          mesh.scale.fromArray(s.size);
+          mesh.material.color.set(s.color);
+          g.position.fromArray(s.at);
+          g.position.y+=s.size[1]/2;
+          g.rotation.y=s.yaw;
+        }else if(s.type==='landmark')g.userData.landmark(s,reduced?0:clock,eye,feet);
         else if(s.type==='cargo')g.userData.cargo(s,packs);
         else if(s.type==='surface')g.userData.pool(s,reduced?0:clock,!!trails?.frontier && styled());
         else if(s.type==='fieldSign'){

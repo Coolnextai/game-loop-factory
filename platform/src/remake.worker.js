@@ -60,7 +60,7 @@ async function run(m, step) {
   if (entry === ORIGINAL && m.type === 'first') {
     const sample = FIRST_STARTERS.find((s) => s.data.title === m.idea && s.text === m.text)?.data.title;
     if (m.idea && !sample) return { why: '这份点子已更新，请刷新后再试。' };
-    const r = await makeFirst(R, { text: m.text, key: m.key, sample, plan: m.plan, inventRules:m.inventRules, graphOnly:m.graphOnly, directed:m.graphOnly && !sample && !m.plan, onStep: step, expected: m.expected });
+    const r = await makeFirst(R, { text: m.text, key: m.key, sample, plan: m.plan, inventRules:m.inventRules, graphOnly:m.graphOnly, directed:m.graphOnly && !sample && !m.plan, onStep: step, onTrace:m.key?.desktop ? step : undefined, expected: m.expected });
     if (r.why) return r;
     step('正在准备试玩…');
     const project = await projectOf(entry, r.game, { R, designs, load, edits: { firstReport: r.report }, experience: r.experience, said: r.said, solve: false });
@@ -75,7 +75,7 @@ async function run(m, step) {
     if (m.idea && !idea) return { why: '这份点子已更新，请重新打开创作台。' };
     if (entry.kind !== 'game' || !canStart(base.camp)) return { why: '请先选一个起点。' };
     const r = await remake(R, entry.level, base, m.text, {
-      onStep: step, rounds: idea ? 0 : 2, answer: idea ? async () => idea : (msgs) => ask(m.key, msgs),
+      onStep: step, rounds: idea ? 0 : 2, answer: idea ? async () => idea : (msgs) => ask(m.key, msgs, {onTrace:step}),
     });
     if (r.why) return { why: r.why, cannot: r.cannot };
     step('正在准备试玩…');
@@ -100,7 +100,7 @@ async function run(m, step) {
     const project = await projectOf(entry, k.game, { R, designs, load, experience: k.experience, added: k.added, said: await saidOf(entry, kept.history), solve: false });
     return { said: k.said, cannot: [], save: store.put(), project, config: configOf(entry.level, k.game) };
   }
-  const answer = m.shortcut ? () => ({ changes: [m.shortcut] }) : (msgs) => ask(m.key, msgs);
+  const answer = m.shortcut ? () => ({ changes: [m.shortcut] }) : (msgs) => ask(m.key, msgs, {onTrace:step});
   const r = await remakeAndKeep(R, store, entry.level, base, history, m.text, { answer, rounds: m.shortcut ? 0 : 2, onStep: step, as, scene: m.scene });
   if (r.why) return { why: r.why, cannot: r.cannot || [] };
   step('改好了，重新算画布…');

@@ -17,6 +17,7 @@ import { BasePage } from './Base.jsx';
 import { Differs, usePartDraft } from './Data.jsx';
 import { canFinish, PartsPanel, Viewport } from './Make.jsx';
 import { Btn, IconBtn, Logo } from './ui.jsx';
+import { GenerationLog } from './GenerationLog.jsx';
 import { DesktopLink } from './DesktopLink.jsx';
 import { keyStore, useChat, studioStore } from './useChat.js';
 import { asWork, workList } from './works.js';
@@ -298,6 +299,7 @@ function Rail({ p, chat, input, compare, wide, visible, direction, scene, clearS
         <div className="them">
           {producerSays(p, wide).map((x) => <p key={x}>{x}</p>)}
           <Experience review={chat.initialReview || p.experience} />
+          <GenerationLog recorded rows={chat.firstActivity}/>
           {chat.first?.length > 0 && <details><summary>看看最初做了什么</summary>{chat.first.map((s, i) => <p key={i}>{s}</p>)}</details>}
         </div>
         {chat.talk.map((x, i) => (x.me ? <div className="me" key={i}>{x.me}</div> : (
@@ -309,6 +311,7 @@ function Rail({ p, chat, input, compare, wide, visible, direction, scene, clearS
             {x.saved && <div className="links"><button type="button" className="link" onClick={compare}>和改之前比 <ChevronRight /></button></div>}
           </div>
         )))}
+        <GenerationLog {...chat.activity} running={chat.busy}/>
         {chat.busy && <div className="them working"><p><LoaderCircle className="spin" />{chat.step || '在改…'}</p><p className="muted">这期间可以接着玩。</p></div>}
       </div>
       <div className="compose">

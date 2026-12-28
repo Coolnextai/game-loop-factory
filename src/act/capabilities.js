@@ -39,6 +39,7 @@ export const levelFields={
 export const dataFields=new Set(Object.values(levelFields).join(' ').split(' '));
 
 const pieces={
+  object:'自定义物体状态、变形移动与连锁反应，id、at:[x,y,z]底面中心、size:[宽,高,深]、initial:初始状态名、states:{状态名:属性对象,…}。状态名由你取。可选 tag 表示一类物体的性质。每个状态只覆盖物体顶层的 at(绝对坐标)、size、yaw(度)、color("#rrggbb")、solid(默认true，false可穿过仍能感应)、visible(默认true)、use(操作短语，近身按F触发 interact，默认false)、hit(true可近战打中触发 struck，默认false)。未覆盖的属性从物体顶层继承。无变化写空对象。移动会载人。camp.responses 的 effects 写 {change:物体id,state:目标状态名,duration?:过渡秒数}，也能用 change:{tag:性质名} 同时影响同性质物体，限定距离可在 tag 旁加 near:物体id、radius:米。change 也能写 "$self" 指本次物体或 "$other" 指接触的另一物体。位置尺寸转角线性过渡，结束时其他属性生效并发 changed 事件，同状态不重发。中途改目标则取消上一次变化。match 按 id、tag、state 过滤，changed 还可匹配 from。contact 在两物体刚接触或碰到主角时触发，separate 在分开时触发，match 可加 other:另一物体id或"hero"、otherTag、otherState。用 contact 判断相遇，changed 判断已到位，footing 判断实际踩上。responses.when 可写 {object:物体id,state:状态名}。事件和胜负查 events。',
   box:'方块、墙和平台，实体障碍 size:[宽,高,深]，可选 yaw,color,tag,collide,nohook。底面 y 加高等于顶面。',
   cyl:'圆柱 r 半径 h 高度，可选 color。',
   ramp:'斜坡 size:[宽,高,长]，沿局部 +z 升高。',stairs:'楼梯 steps 阶数，rise 阶高，run 每阶进深，width 宽，可写 landing。',
@@ -61,8 +62,8 @@ const pieces={
   foe:'可行动敌人（怪物、生物） type 为英文种类或 camp.foeKinds 里的自创编号。可另写 behave,patrol:[[x,z],…],watch:true,loot,room,catch,pet,wave,lane。种类 '+kinds(FOES),
 };
 export const pieceKinds=new Set([...Object.keys(pieces),...Object.keys(KIT_NAMES),...Object.keys(PROPS)]);
-const condition='每个条件一个对象。{has:物品id,n:数量} 查背包，{gold:数}，{flag:标记名}，{down:[敌人id]}，{count:事件名,n:次数}，{quest:任务id,state:offered|active|ready|done}，{stat:属性名,n:下限}，{wears:槽或物品id}。组合用 {all:[条件]}，{any:[条件]}，{not:条件}。count 可带后缀 got:物品id、foe-down:种类、chest:宝箱id、talked:人物id、read:标牌id、open:门id、checkpoint:存档点id、card:卡id。';
-const effects='effects 数组，每项单个效果 {give:物品id,n:数量}、{take:物品id,n:数量}、{earn:金数}、{pay:金数}、{heal:治疗量}、{flag:标记名}、{open:门id}、{mod:卡id}、{say:文字} 或 {blast:{r,dmg,daze,fuse}}。';
+const condition='每个条件一个对象。仅 camp.responses 的 when 可额外用 {object:物体id,state:状态名}。{has:物品id,n:数量} 查背包，{gold:数}，{flag:标记名}，{down:[敌人id]}，{count:事件名,n:次数}，{quest:任务id,state:offered|active|ready|done}，{stat:属性名,n:下限}，{wears:槽或物品id}。组合用 {all:[条件]}，{any:[条件]}，{not:条件}。count 可带后缀 got:物品id、foe-down:种类、chest:宝箱id、talked:人物id、read:标牌id、open:门id、checkpoint:存档点id、card:卡id。';
+const effects='仅 camp.responses 可另用 {change:物体id,state:目标状态名,duration?:秒}，详查 object。effects 数组，每项单个效果 {give:物品id,n:数量}、{take:物品id,n:数量}、{earn:金数}、{pay:金数}、{heal:治疗量}、{flag:标记名}、{open:门id}、{mod:卡id}、{say:文字} 或 {blast:{r,dmg,daze,fuse}}。';
 const eventHelp='camp.responses 数组，每条 {on:事件英文名,match?:事件字段等值对象,when?:条件,effects?:效果数组,once?:true,result?:"won"或"lost",text?:提示}。on 只写事件名，限定具体对象另写 match。可自由组合，不需要终点。也可指定 source 为 combat 或已启用模块的英文编号，on 改用其原生事件名，详查 actions。省略 source 时的事件有 '+json(signals);
 const equipment='camp.items 数组每项 {id,name,kind,stack?,value?,text?}，kind 用 '+KINDS.join('/')+'。消耗品 use:[效果]，装备 slot 用 '+SLOTS.join('/')+'，可加 fight,move,set。开局 camp.start:{gold,bag:[{item,n}],equip:{槽:物品id},flags,stats}。物品 id 和场景对象 id 分开。';
 const routes={

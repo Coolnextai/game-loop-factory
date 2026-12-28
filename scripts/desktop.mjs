@@ -67,10 +67,17 @@ export function desktopServer(site,{reply=desktopReply}={}){
       const job=new AbortController();
       jobs.add(job);
       res.once('close',()=>job.abort());
+      const stream=req.headers.accept==='application/x-ndjson';
+      const line=data=>JSON.stringify(data)+'\n';
+      if(stream)res.writeHead(200,{'content-type':'application/x-ndjson; charset=utf-8'});
+      const onTrace=stream?event=>{if(!res.destroyed)res.write(line({event}));}:undefined;
+      const finish=(status,data)=>{
+        if(!res.destroyed)stream?res.end(line(data)):send(status,data);
+      };
       try{
-        const answer=await reply(messages,{signal:job.signal});
-        if(!res.destroyed)send(200,{answer});
-      }catch(e){if(!res.destroyed)send(502,{why:e.message});}
+        const answer=await reply(messages,{signal:job.signal,onTrace});
+        finish(200,{answer});
+      }catch(e){finish(502,{why:e.message});}
       finally{jobs.delete(job);}
       return;
     }

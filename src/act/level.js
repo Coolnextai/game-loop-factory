@@ -130,7 +130,7 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export function buildLevel(spec, { meta = null, phase = null, terrains = null } = {}) {
   const out = {
     name: spec.name || 'level', title: spec.title || null, spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
-    solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], spots: [], views: {}, killY: spec.killY ?? -30,
+    solids: [], waters: [], movers: [], objects: [], labels: [], foes: [], mechs: [], spots: [], views: {}, killY: spec.killY ?? -30,
     give: [...(spec.give || [])], keep: !!spec.keep, // keep: the level keeps its world (样板关 SP.4: mods/things.js, shop.js)
     gives: [], // what people hand over: { item, name, by } (a door may want one of these as its key)
     cards: [...(spec.cards || [])], // the level's own cards, beside the base's (mods/cards.js)
@@ -329,7 +329,9 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     marks = Object.fromEntries(['fn', 'surface', 'prop', 'sway'].filter((k) => p[k] != null).map((k) => [k, p[k]]));
     const yaw = (p.yaw || 0) * DEG;
     const at = p.at || [0, 0, 0];
-    if (p.kind === 'box') {
+    if (p.kind === 'object') {
+      out.objects.push(p);
+    } else if (p.kind === 'box') {
       const [sx, sy, sz] = p.size;
       solid({ id: p.id, shape: 'box', at, half: [sx / 2, sy / 2, sz / 2], yaw, tag: p.tag || 'solid', color: p.color });
     } else if (p.kind === 'terrain') {

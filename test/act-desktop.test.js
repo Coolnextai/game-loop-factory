@@ -76,3 +76,42 @@ test('recorded desktop studio run makes an original, changes just its title, and
   assert.deepEqual(checkDraft(R,'original',updated.game),[]);
   assert.equal(replies.length,0);
 });
+
+test('the paired stream delivers a real progress line before the final answer and stops on disconnect',async t=>{
+  let release;
+  const wait=new Promise(r=>{release=r;});
+  let aborted;
+  const cancel=new Promise(r=>{aborted=r;});
+  const server=desktopServer('/unused',{reply:async(_,{signal,onTrace})=>{
+    onTrace({command:'turn/start',detail:'已发出'});
+    signal.addEventListener('abort',aborted,{once:true});
+    await wait;
+    return '{"title":"新游戏"}';
+  }});
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(()=>{release();server.closeAllConnections();server.close();});
+  const request=()=>http.request({hostname:'127.0.0.1',port:server.address().port,path:'/answer',method:'POST',
+    headers:{Host:new URL(DESKTOP).host,Origin:DESKTOP,'Content-Type':'application/json','X-GLF-Desktop':'local',Accept:'application/x-ndjson'}});
+  const q=request();q.end(JSON.stringify({messages}));
+  const [r]=await once(q,'response');
+  assert.match(r.headers['content-type'],/ndjson/);
+  assert.equal(JSON.parse((await once(r,'data'))[0]).event.command,'turn/start');
+  r.destroy();await cancel;
+});
+test('the desktop reader preserves fragmented Chinese events, terminal failures and truncated replies',async()=>{
+  const trace=[],onTrace=e=>trace.push(e);
+  const respond=text=>async(_,options)=>{
+    assert.equal(options.headers.Accept,'application/x-ndjson');
+    const bytes=new TextEncoder().encode(text);
+    return new Response(new ReadableStream({start(c){
+      for(let i=0;i<bytes.length;i+=2)c.enqueue(bytes.slice(i,i+2));
+      c.close();
+    }}),{headers:{'Content-Type':'application/x-ndjson'}});
+  };
+  const event={command:'thread/start',detail:'建立会话'};
+  const first=JSON.stringify({event})+'\n';
+  assert.deepEqual(await ask(desktop,messages,{onTrace,fetchImpl:respond(first+JSON.stringify({answer:'{"a":1}'})+'\n')}),{a:1});
+  assert.deepEqual(trace,[event]);
+  await assert.rejects(ask(desktop,messages,{onTrace,fetchImpl:respond(first+'{"why":"失败"}\n')}),/失败/);
+  await assert.rejects(ask(desktop,messages,{onTrace,fetchImpl:respond(first)}),/中断/);
+});

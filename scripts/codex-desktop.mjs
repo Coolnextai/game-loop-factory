@@ -18,19 +18,29 @@ export function desktopExecutable() {
   throw Error('找不到桌面应用附带的 Codex 服务。请安装桌面版，或设置 GLF_CODEX_DESKTOP 指向应用内的可执行文件。');
 }
 
-export function desktopReply(messages,{signal,probe=false,timeout=180000,launch=spawn}={}) {
+export function desktopReply(messages,{signal,onTrace,probe=false,timeout=180000,launch=spawn}={}) {
   const exe=desktopExecutable();
   const cwd=fs.mkdtempSync(path.join(os.tmpdir(),'glf-session-'));
   const env={};
   for(const k of ['HOME','USER','PATH','TMPDIR','LANG','CODEX_HOME','SYSTEMROOT','USERPROFILE','APPDATA','LOCALAPPDATA','HTTPS_PROXY','NO_PROXY'])
     if(process.env[k])env[k]=process.env[k];
   return new Promise((resolve,reject)=>{
-    const child=launch(exe,['app-server','--listen','stdio://'],{stdio:['pipe','pipe','ignore'],cwd,env});
+    const args=['app-server','--listen','stdio://'];
+    const child=launch(exe,args,{stdio:['pipe','pipe','ignore'],cwd,env});
     const lines=createInterface({input:child.stdout,crlfDelay:Infinity});
     const timer=setTimeout(()=>fail('桌面创作超时，请缩短愿望或稍后重试。'),timeout);
     const cancel=()=>fail('已停止桌面创作。');
     let closed=false,threadId,answer='',phase='';
-    const send=(method,params,id)=>child.stdin.write(JSON.stringify({method,params,id})+'\n');
+    // Only expose known calls and public answer counts, never RPC parameters,
+    // account details, notification bodies, reasoning, or diagnostic output.
+    const trace=(command,detail)=>onTrace?.({command,detail});
+    trace(['codex',...args].join(' '),'启动桌面服务');
+    let chars=0,lastDelta=0;
+    const send=(method,params,id)=>{
+      child.stdin.write(JSON.stringify({method,params,id})+'\n');
+      const label={initialize:'连接桌面版','account/read':'检查登录','thread/start':'创建隔离会话','turn/start':'提交本轮创作请求'};
+      if(label[method])trace(method,label[method]);
+    };
     const finish=(error,value)=>{
       if(closed)return;
       closed=true;
@@ -77,10 +87,19 @@ export function desktopReply(messages,{signal,probe=false,timeout=180000,launch=
         phase='创作';
         const text=messages.filter(m=>m.role!=='system').map(m=>m.role==='assistant'?'上次回答 '+m.content:m.content).join('\n');
         send('turn/start',{threadId,input:[{type:'text',text,text_elements:[]}],effort:'medium'},4);
-      } else if(method==='item/completed' && p.threadId===threadId && p.item?.type==='agentMessage'){
+      } else if(method==='turn/started' && threadId && p.threadId===threadId){
+        trace(method,'已接收请求，等待返回作品数据');
+      } else if(method==='item/agentMessage/delta' && threadId && p.threadId===threadId && typeof p.delta==='string'){
+        chars+=p.delta.length;
+        if(Date.now()-lastDelta>250){
+          lastDelta=Date.now();
+          trace(method,'已收到 '+chars+' 个字符');
+        }
+      } else if(method==='item/completed' && threadId && p.threadId===threadId && p.item?.type==='agentMessage'){
         answer=p.item.text;
       } else if(method==='turn/completed' && p.threadId===threadId){
         if(p.turn?.status!=='completed'||!answer)return fail('桌面版没有交回完整回复。请检查网络、登录和可用额度。');
+        trace(method,'收到完整回复 · '+answer.length+' 个字符');
         finish(null,answer);
       }
     });

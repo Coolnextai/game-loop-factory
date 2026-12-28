@@ -2,6 +2,8 @@
 import { published } from '../../src/act/release.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Play } from 'lucide-react';
+import { useActivity } from './useActivity.js';
+import { GenerationLog } from './GenerationLog.jsx';
 import { DesktopLink } from './DesktopLink.jsx';
 import { GraphInput, RegionMap } from './RegionMap.jsx';
 import { WorldForm, blankWorld, planOf } from './WorldForm.jsx';
@@ -34,6 +36,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
   const [text, write] = useState('');
   const [name, rename] = useState('');
   const [key, enter] = useState('');
+  const activity=useActivity();
   const [step, say] = useState('');
   const [error, warn] = useState('');
   const [draft, show] = useState(null);
@@ -68,20 +71,23 @@ export function FirstGame({ games, open, first, inventions=[] }) {
       enter('');
       if (!keyStore.get()) { warn('浏览器没有保存权限，请检查站点设置。'); return; }
     }
-    warn(''); show(null);
+    warn(''); show(null); activity.reset();
+    const progress=s=>typeof s==='string'?say(s):activity.add(s);
     say(idea || plan ? '正在搭第一版…' : '正在读你的想法…');
     const project = idea?.base || base;
     const job = project === ORIGINAL.id ? new AbortController() : null;
     pending.current = job;
     const focus = original && !invent && !idea && !plan ? expected : [];
-    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, say, job?.signal, focus, plan, useGraph, invent && !idea), buildId()]);
+    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, progress, job?.signal, focus, plan, useGraph, invent && !idea), buildId()]);
     if (!here.current) return;
     pending.current = null;
     say('');
     if (r.cancelled || job?.signal.aborted) {
+      if(desktop && !idea && !plan)activity.add({command:'abort',detail:'已停止本次请求'});
       warn(idea || plan ? '已停止生成，没有保存作品。' : '已停止，没有保存作品。已发出的在线请求仍可能收费。');
       return;
     }
+    if(desktop && !idea && !plan)activity.add(r.why?{command:'reject',detail:r.why}:{command:'projectOf',detail:'试玩已准备好'});
     if (r.why) { warn([r.why, ...(r.cannot || [])].join('，')); return; }
     if (plan && local && world.from) r.report.replan = { from:world.from, keep:['artStyle'] };
     if (idea) { save(idea.name, wish, r, build); return; }
@@ -94,7 +100,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           <h2>第一版可以试玩了</h2>
           <label>作品名称<input value={name} maxLength={36} onChange={(e) => rename(e.target.value)} /></label>
           <div className="firstactions">
-            <button type="button" className="btn" onClick={() => { show(null); warn(''); }}>改一改想法</button>
+            <button type="button" className="btn" onClick={() => { show(null); warn(''); activity.reset(); }}>改一改想法</button>
             <button type="button" className="btn primary" disabled={!name.trim()} onClick={() => save(name, draft.wish, draft.r, draft.build)}><Play />存下并开玩</button>
           </div>
           {draft.r.report && <p className="wishbrief">你想做的游戏 · {draft.wish}</p>}
@@ -158,6 +164,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           </>}
         </form>}
         {step && <p role="status">{step} {pending.current && <button type="button" className="link" onClick={() => pending.current?.abort()}>停止</button>}</p>}
+        <GenerationLog {...activity} running={!!step}/>
         {error && <p className="gap" role="alert">{error}</p>}
       </div>
       <div className="starter" ref={list}>
@@ -166,6 +173,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           <p>下面是自由创作的原始草稿，点开就能玩，无需密钥。</p>
           {inventions.filter(item=>item.desktop).map(item=><div key={item.id}>
             {launchDraft(item)}
+            <GenerationLog recorded rows={item.activity}/>
             <details><summary>Codex 桌面版的构思和查过的 {item.consulted.length} 份说明</summary>
               <p>{item.idea}</p><p>{item.consulted.join('、')}</p>
             </details>

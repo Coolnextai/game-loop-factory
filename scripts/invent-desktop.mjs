@@ -13,21 +13,28 @@ import { workFile } from '../platform/src/works.js';
 const [wish,output]=process.argv.slice(2);
 if (!wish?.trim() || !output) throw Error('用法 node scripts/invent-desktop.mjs "愿望" 新记录.json');
 if (fs.existsSync(output) || fs.existsSync(output+'.glf.json')) throw Error('请另选新文件');
-const raw=[],requests=[];
+const raw=[],requests=[],activity=[];
+const start=Date.now();
+const onTrace=event=>{
+  const line={ms:Date.now()-start,...event};
+  if(event.command==='item/agentMessage/delta' && activity.at(-1)?.command===event.command)activity.pop();
+  activity.push(line);
+  console.error(line.ms,line.command,line.detail);
+};
 const sha = value=>createHash('sha256').update(value).digest('hex');
-const files=['creation','capabilities','responses','first'].map(name=>fs.readFileSync(new URL('../src/act/'+name+'.js',import.meta.url)));
+const files=['creation','capabilities','responses','objects','rules','first'].map(name=>fs.readFileSync(new URL('../src/act/'+name+'.js',import.meta.url)));
 const source={provider:'desktop',base:execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim(),
   prompt:sha(creativeBrief),catalog:sha(JSON.stringify([...capabilityBook()])),generator:sha(Buffer.concat(files))};
 await R.init();
 const answer=async (messages,{step})=>{
-  const reply=await desktopReply(messages);
+  const reply=await desktopReply(messages,{onTrace});
   requests.push({step,hash:sha(JSON.stringify(messages))});
   raw.push(reply);
   console.error(step, reply.slice(0,300));
   return JSON.parse(reply);
 };
-const {game,why,calls,ms,cannot,checks,rejected,design,trace}=await firstGeneration(R,wish,{inventRules:true,answer,onStep:console.error});
-const receipt={version:2,wish,source,requests,raw,design,trace,why,calls,ms,cannot,checks,rejected};
+const {game,why,calls,ms,cannot,checks,rejected,design,trace}=await firstGeneration(R,wish,{inventRules:true,answer,onTrace,onStep:console.error});
+const receipt={version:2,wish,source,requests,raw,design,trace,activity,why,calls,ms,cannot,checks,rejected};
 fs.writeFileSync(output,JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
 if (game) {
   const file=workFile({name:game.camp.title,id:game.camp.name},game);

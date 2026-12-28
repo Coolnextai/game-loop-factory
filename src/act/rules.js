@@ -38,12 +38,15 @@ export function checkCond(c, ctx = {}, where = 'condition') {
   const name = (set, id, what) => { if (set && !set.has(id)) out.push(`${where}: no ${what} ${id}`); };
   if (!c || typeof c !== 'object' || Array.isArray(c)) return [`${where}: a condition is an object like { "has": "potion" }`];
   const keys = Object.keys(c);
-  const head = keys.find((k) => ['all', 'any', 'not', 'has', 'gold', 'flag', 'count', 'quest', 'down', 'stat', 'wears'].includes(k));
+  const head = keys.find((k) => ['all', 'any', 'not', 'has', 'gold', 'flag', 'count', 'quest', 'down', 'stat', 'wears', 'object'].includes(k));
   if (!head) return [`${where}: ${JSON.stringify(c)} is no condition (all, any, not, has, gold, flag, count, quest, down, stat, wears)`];
   if (head === 'all' || head === 'any') {
     if (!Array.isArray(c[head]) || !c[head].length) out.push(`${where}: ${head} needs a list of conditions`);
     else c[head].forEach((x, i) => out.push(...checkCond(x, ctx, `${where}.${head}[${i}]`)));
   } else if (head === 'not') out.push(...checkCond(c.not, ctx, `${where}.not`));
+  else if (head === 'object') {
+    if(!ctx.objects?.get(c.object)?.states.has(c.state))out.push(`${where}: 找不到对象或状态 ${c.object} → ${c.state}，只在 responses 中使用`);
+  }
   else if (head === 'has') { name(ctx.items, c.has, 'item'); if (c.n !== undefined && !posInt(c.n)) out.push(`${where}: n must be a whole number above 0`); }
   else if (head === 'gold') { if (!posInt(c.gold)) out.push(`${where}: gold must be a whole number above 0`); }
   else if (head === 'flag') { if (typeof c.flag !== 'string' || !c.flag) out.push(`${where}: flag needs a name`); }
@@ -64,6 +67,7 @@ export function test(c, env = {}) {
   if (c.all) return c.all.every((x) => test(x, env));
   if (c.any) return c.any.some((x) => test(x, env));
   if (c.not) return !test(c.not, env);
+  if (c.object !== undefined) return env.objects?.get(c.object)?.state===c.state;
   if (c.has !== undefined) return count(env, c.has) >= (c.n || 1);
   if (c.gold !== undefined) return (st.wallet?.gold || 0) >= c.gold;
   if (c.flag !== undefined) return !!st.flags?.[c.flag];
@@ -76,7 +80,7 @@ export function test(c, env = {}) {
 }
 const count = (env, item) => (env.bag ? env.bag.count(item) : (env.state?.bag || []).filter((s) => s.item === item).reduce((a, s) => a + s.n, 0));
 
-const EFFECTS = ['give', 'take', 'earn', 'pay', 'flag', 'open', 'mod', 'heal', 'say', 'blast'];
+const EFFECTS = ['give', 'take', 'earn', 'pay', 'flag', 'open', 'mod', 'heal', 'say', 'blast', 'change'];
 const BLAST_KEYS = ['r', 'dmg', 'daze', 'fuse', 'hear'];
 /** What is wrong with a list of effects; ctx: { items, doors, cards } (Sets) to check names against. */
 export function checkEffects(list, ctx = {}, where = 'effects') {
@@ -94,6 +98,10 @@ export function checkEffects(list, ctx = {}, where = 'effects') {
     else if (head === 'flag' || head === 'say') { if (typeof v !== 'string' || !v) out.push(`${w}: ${head} needs a text`); }
     else if (head === 'open') { if (ctx.doors && !ctx.doors.has(v)) out.push(`${w}: no door ${v}`); }
     else if (head === 'mod') { if (ctx.cards && !ctx.cards.has(v)) out.push(`${w}: no card ${v}`); }
+    else if (head === 'change') {
+      const problem=ctx.checkChange ? ctx.checkChange(e) : 'change 需要在 responses 中声明，并提供 kind 为 object 的物体';
+      if(problem)out.push(w+': '+problem);
+    }
     else if (head === 'blast') {
       if (v !== true && (typeof v !== 'object' || !v)) out.push(`${w}: blast is true or { r, dmg, daze, fuse, hear }`);
       else if (v !== true) for (const [k, n] of Object.entries(v)) if (!BLAST_KEYS.includes(k) || !(typeof n === 'number' && n >= 0)) out.push(`${w}: blast.${k} must be one of ${BLAST_KEYS.join(', ')}, a number`);
@@ -111,6 +119,7 @@ export function canApply(list, env = {}) {
     if (e.give) changes.push([e.give, e.n || 1]);
   }
   if (pay > (env.state?.wallet?.gold || 0)) return false;
+  if (!env.change && list.some(e=>e.change))return false;
   if (list.some((e) => e.blast) && !env.blast) return false; // nothing here to throw it (no scene)
   for (const [item, n] of need) if (count(env, item) < n) return false;
   if (env.bag && changes.length && !env.bag.fits(changes)) return false;
@@ -132,6 +141,7 @@ export function apply(list, env = {}) {
     else if (e.mod) env.addMod?.(e.mod);
     else if (e.heal) env.heal?.(e.heal);
     else if (e.say) env.emit?.('say', { text: e.say });
+    else if (e.change) env.change(e);
     else if (e.blast) env.blast(e.blast === true ? {} : e.blast);
   }
   return true;

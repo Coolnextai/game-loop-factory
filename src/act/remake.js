@@ -21,6 +21,8 @@
 // All drafts must build. The solver can additionally check progression and reachability.
 // What is wrong goes back to the model, up to twice. Kept in the browser with its undo (edit.js's store).
 import { FOES, SAMPLE_FOES, foeKind } from './combat.js';
+import { objectContext,editObject } from './objects.js';
+import { safeTree } from './data-tree.js';
 import { askDesktop } from './desktop.js';
 import { makeScene, run } from './sim.js';
 import { itemTable } from './items.js';
@@ -179,7 +181,10 @@ export function apply(name, game, changes) {
     const lv = c.level != null && c.level !== 'all' ? lvOf(c.level) : null;
     if (c.level != null && c.level !== 'all' && !lv) return { why: `没有叫「${c.level}」的地方` };
     const kindOk = (k) => !!(FOES[k] || camp.foeKinds[k] || lv?.spec.foeKinds?.[k]);
-    if (c.op==='invention') {
+    if (c.op==='object'||c.op==='transition') {
+      if(!safeTree(c) || c.level==='all')return {why:'请指定单个地图和有效的属性'};
+      try {said.push(editObject((lv||lvOf(name)).spec,c));}catch(e){return {why:e.message};}
+    } else if (c.op==='invention') {
       try { said.push(changeInvention(camp,c)); } catch (e) { return {why:e.message}; }
     } else if (c.op === 'region' || c.op==='tactics' || c.op==='kits') {
       try { said.push(c.op==='region'?changeRegion(camp,c):c.op==='kits'?changeKits(camp,c):changeTactics(camp,c)); }
@@ -482,13 +487,14 @@ const regionContext = s => s.worldPlan?.version===2 ?
   '。单独调整一个未锁定区域可用 {"op":"region","id":"地名","height":3,"cover":"grove","gold":20}。只写改动字段，height 为 0 至 12 整数，cover 可选 camp,grove,grass,ore,snow,rock,harbor,ruins,beacon。gold 只能改已有箱子。不要自动解锁。\\n' : '';
 export const firstPrompt = (name, game, text, { edits, scene } = {}) => game.camp.invention ?
   `${intentContext(edits,scene)}完整现行规则（每次由程序按这些条件重新判定）\n${JSON.stringify(game.camp.invention)}\n只改本次要求。玩家说「${text}」`
-  : `${regionContext(game.camp)}游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${additions(game)}${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
+  : `${objectContext(levelsOf(name,game))}${regionContext(game.camp)}游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${additions(game)}${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
 export const againPrompt = (problems) => `这样改不行，游戏检查出来：\n- ${problems.join('\n- ')}\n换个改法，再回一个完整的 JSON。`;
 
 export const API = 'https://api.deepseek.com/chat/completions';
 /** One question to the model: the answer's JSON. The key goes only to the model's own address. */
 export async function ask(key, messages, { fetchImpl = globalThis.fetch, model = 'deepseek-flash' } = {}) {
-  if(key?.desktop===true)return askDesktop(key,messages,{fetchImpl});
+  // Forward the full transport options (including the progress callback).
+  if(key?.desktop===true)return askDesktop(key,messages,arguments[2]);
   let r;
   try {
     r = await fetchImpl(API, {
