@@ -46,8 +46,10 @@ function display(e){
     div.append(make('strong','#'+n+'　文件改动'));
     for(const change of e.changed)div.append(section(change.op+'　'+change.file,change.patch,true));
   }else if(c==='exit'){
-    const label='#'+n+'　退出码 '+e.code+(d?'　'+short(d):'');
-    const r=d?section(label,d):make('span',label);if(e.code)r.className='bad';div.append(r);
+    // A test runner can catch a timeout and still return zero. Keep both facts.
+    const warning=!e.code&&d?.match(/Timeout [0-9]+ms exceeded|^NOT FOUND\b|^AssertionError\b/im);
+    const label='#'+n+'　退出码 '+e.code+(warning?'　输出含 '+warning[0]:'')+(d?'　'+short(d):'');
+    const r=d?section(label,d):make('span',label);if(e.code||warning)r.className='bad';div.append(r);
   }else{
     const label=({message:'Codex 回复',design:'独立构思',prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
     const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
@@ -102,6 +104,8 @@ function change(next,step){
     target.classList.add('selected');
     const details=target.querySelector('details');
     if(details)details.open=true;
+    const warning=$('#timeline .exit[data-step="'+step+'"] details.bad');
+    if(mode==='cmd'&&warning)warning.open=true;
   }
   $('#timeline').scrollTop=target?.offsetTop||0;
 }
