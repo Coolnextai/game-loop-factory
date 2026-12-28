@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {openBox} from './lab-box.mjs';
+import {authorOutput} from '../platform/lab/trace.js';
 import {desktopSession} from './codex-desktop.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
@@ -41,7 +42,7 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
     }
     if(name!=='workbox_exec')throw Error('未授权的工具');
     const {code,text}=await box.execute(args.command);
-    return textResult('exit '+code+'\n'+(text.length>18000?text.slice(0,12000)+'\n…输出较长，可分段查看…\n'+text.slice(-6000):text),code===0);
+    return textResult('exit '+code+'\n'+authorOutput(text),code===0);
   }
   try{
     box=await boxFactory({signal,emit,base,source});

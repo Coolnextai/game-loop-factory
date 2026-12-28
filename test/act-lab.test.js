@@ -14,7 +14,7 @@ import {playDocument} from '../scripts/lab-image/player.mjs';
 import {directory,listing} from '../scripts/lab-image/find.mjs';
 import {project} from '../scripts/lab-image/project.mjs';
 import {examples} from '../scripts/lab-image/examples.mjs';
-import {outputWarning,eventTab} from '../platform/lab/trace.js';
+import {outputWarning,eventTab,authorOutput,projectMatches} from '../platform/lab/trace.js';
 import {DESKTOP} from '../src/act/desktop.js';
 
 test('创作记录区分继承的输入、实际命令与输出中途报错',()=>{
@@ -28,8 +28,28 @@ test('创作记录区分继承的输入、实际命令与输出中途报错',()=
   assert.match(outputWarning('AssertionError [ERR_ASSERTION]'),/AssertionError/);
   assert.match(outputWarning('Timeout 5000ms exceeded.'),/Timeout/);
   assert.match(outputWarning('{"canvas":1}\n✘ [ERROR] Expected "}" but found "×"'),/ERROR/);
+  assert.match(outputWarning("ERR IndexSizeError: Failed to execute 'ellipse'"),/IndexSizeError/);
+  assert.equal(outputWarning('const x = "ERR IndexSizeError: text"'),undefined);
   assert.equal(outputWarning('console.warn("[ERROR] sample")'),undefined);
   assert.equal(outputWarning("throw new TypeError('bad')\nerrors 0"),undefined);
+});
+
+test('创作记录只匹配实际回传的工程清单行，作者、工具、长输出和代码差异互不混算',()=>{
+  const imports={'#act/a':'./a.js','#act/b':'./b.js','#act/*.js':'./src/act/*.js'};
+  const api={a:'a(x) → x',b:'b() → []'},detail=JSON.stringify({imports,api},null,2);
+  const partial=detail.split('\n').slice(0,3).join('\n');
+  const clipped='1'.repeat(12000)+detail+'2'.repeat(6000);
+  const run=(number,detail)=>({command:'exit',by:'Codex',number,detail});
+  assert.equal(projectMatches([]),null);
+  assert.equal(projectMatches([{command:'project',detail:'bad'}]),null);
+  const rows=[{command:'project',detail},{command:'exec',by:'Codex',number:1,detail},
+    {command:'diff',detail},{...run(2,detail),by:'工坊'},run(3,partial),run(4,clipped),
+    run(5,'import {a} from "#act/a"'),run(6,detail)];
+  assert.equal(authorOutput('z'.repeat(18000)).length,18000);
+  assert.equal(authorOutput(clipped),'1'.repeat(12000)+'\n…输出较长，可分段查看…\n'+'2'.repeat(6000));
+  assert.deepEqual(projectMatches(rows),{names:2,docs:2,matches:[
+    {number:3,paths:['#act/a'],docs:[]},{number:6,paths:['#act/a','#act/b'],docs:['a','b']},
+  ]});
 });
 
 test('预览只由当次入口构建，失败后不残留旧页面，修复后从新源码重建',t=>{
@@ -298,17 +318,19 @@ test('追改从已交付作品开始，同一原稿可开独立副本，未交�
 
 test('追改也先构思，开发时可不检索，保留原稿指纹和相对原稿的实际差异',async()=>{
   const prompts=[],commands=[];
+  const output='X'.repeat(12000)+'omitted'+'Y'.repeat(6000);
   const source={game:{title:'旧作',base:'previous'},digest:'checked'};
   const result=await develop({wish:'只改体验',source,signal:new AbortController().signal,emit(){},
     boxFactory:async options=>{
       assert.equal(options.source,source);
-      return {execute:async command=>{commands.push(command);return {code:0,text:'ok'};},
+      return {execute:async command=>{commands.push(command);return {code:0,text:output};},
         async finish(){return {revision:[{file:'game.js',op:'修改'}]}},close(){}};
     },
     sessionFactory:({lab})=>({close(){},async ask(messages){
       prompts.push(messages[0].content);
       const r=await lab.call('workbox_exec',{command:'check'});
       assert.equal(r.success,prompts.length===2);
+      if(r.success)assert.equal(r.contentItems[0].text,'exit 0\n'+authorOutput(output));
       return prompts.length===1?'{"title":"旧作修改","design":"独立构思"}':'完成';
     }})
   });

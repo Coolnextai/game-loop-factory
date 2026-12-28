@@ -1,5 +1,5 @@
 import {playDocument,receiveSave} from './player.mjs';
-import {outputWarning,eventTab} from './trace.js';
+import {outputWarning,eventTab,authorOutput,projectMatches} from './trace.js';
 const $=q=>document.querySelector(q),param=new URLSearchParams(location.search);
 const local=location.origin==='http://127.0.0.1:4781';
 const id=param.get('run'),work=param.get('work'),edit=param.get('edit'),rows=[];
@@ -51,6 +51,8 @@ function display(e){
     const warning=!e.code&&outputWarning(d);
     const label='#'+n+'　退出码 '+e.code+(warning?'　输出含 '+warning:'')+(d?'　'+short(d):'');
     const r=d?section(label,d):make('span',label);if(e.code||warning)r.className='bad';div.append(r);
+    if(e.by==='Codex'&&d&&authorOutput(d)!==d)
+      div.append(section('输出较长，查看实际回传给作者的片段','exit '+e.code+'\n'+authorOutput(d)));
   }else if(c==='view'&&local&&!work&&/^[a-f0-9]{64}\.(png|jpeg)$/.test(e.screen)){
     $('[data-mode=view]').hidden=false;
     const url='./api/'+id+'/screen/'+e.screen;
@@ -141,6 +143,19 @@ function files(){
   if(game.evidence){
     const {base,own,packages,calls}=game.evidence;
     const list=rows=>rows.map(r=>r.file+'　'+r.bytes+' B'+(r.changed?'　副本有修改':'')).join('\n');
+    const seen=projectMatches(rows);
+    if(seen){
+      const box=make('div',null,'manifest');
+      box.append(make('strong','工程清单在命令输出中的记录'),
+        make('p','初始清单有 '+seen.names+' 个独立导入名和 '+seen.docs+' 条调用说明。仅核对回传文字，是否使用另看打包和实际调用。'));
+      if(!seen.matches.length)box.append(make('p','未匹配到初始清单的导入名或调用说明。'));
+      for(const {number,paths,docs} of seen.matches){
+        const row=make('p');
+        row.append(jump('cmd',number,'查看 #'+number),make('span','导入名 '+paths.length+' 个，调用说明 '+docs.length+' 条'));
+        box.append(row);
+      }
+      div.append(box);
+    }
     const checks=rows.filter(e=>e.command==='exec'&&/\bnode\s+\/kit\/find\.mjs\b/.test(e.detail));
     if(checks.length)div.append(section('含查询工具的命令　'+checks.length,checks.map(e=>'#'+e.number+'　'+e.detail).join('\n\n')));
     div.append(section('包内底座文件　'+base.length,list(base)||'没有底座文件进入包。'));
