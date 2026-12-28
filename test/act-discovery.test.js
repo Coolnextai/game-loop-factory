@@ -239,6 +239,7 @@ async function replay(round,source='round') {
   const {camp}=JSON.parse(data.raw.at(-1));
   assert.deepEqual(r.game.camp.pieces.slice(r.game.camp.creation.floor?1:0),camp.pieces);
   assert.deepEqual(r.game.camp.responses,camp.responses);
+  assert.deepEqual(r.game.camp.physics,camp.physics);
   return r.game;
 }
 
@@ -346,4 +347,86 @@ test('blank studio desktop recording: all twelve deliveries work with only walki
     assert.equal(result.end,'won');
     assert.equal(s.world.state.wallet.gold,17);
   });
+});
+
+test('桌面原稿重放，以正常指针事件对照传播时间、惯性、加速、刹车、转向和碰撞',async()=>{
+  const {camp}=await replay(5,'desktop');
+  const probe=(fn)=>{
+    const sc=makeScene(R,camp);
+    try{return fn(sc.dynamics,sc.dynamics.byId.get('paper'));}
+    finally{sc.dispose();}
+  };
+  const click=(s,point)=>{
+    for(const on of ['down','up','tap'])s.input({on,point});
+  };
+  probe((s,b)=>{
+    const initial=b.at;
+    click(s,[7,17.75]);
+    s.advance(.075);assert.deepEqual(b.at,initial);assert.equal(b.speed,0);
+    s.advance(.025);assert.ok(b.speed>10);
+    const events=s.advance(.9);
+    const contact=events.find(e=>e.type==='enter'&&[e.a,e.b].includes('lamp1'));
+    const echo=events.find(e=>e.type==='pulse');
+    assert.ok(Math.abs(echo.time-contact.time-.5)<1e-7);
+    assert.equal(s.vars.lit,1);assert.equal(s.vars.spent,1);
+  });
+  const motion=point=>probe((s,b)=>{
+    click(s,[7,17.75]);s.advance(.15);
+    if(point)click(s,point);
+    s.advance(.3);return b.velocity;
+  });
+  const drift=motion();
+  assert.ok(drift[1]<-5&&drift[1]>-6);
+  assert.ok(motion([7,16.6])[1]<-12);
+  assert.ok(Math.abs(motion([7,10])[1])<1);
+  assert.ok(motion([8.4,15.63])[0]<-6);
+  probe((s,b)=>{
+    click(s,[6.15,16.72]);s.advance(.5);
+    assert.ok(b.velocity[0]>0&&b.velocity[1]<0);
+    const ev=s.advance(.2);
+    assert.ok(ev.some(e=>e.type==='enter'&&[e.a,e.b].includes('pad2')));
+    assert.ok(b.velocity[0]<0&&b.velocity[1]>0);
+  });
+  probe(s=>{
+    for(let i=0;i<6;i++)click(s,[.5,4]);
+    s.advance(.45);
+    assert.equal(s.vars.rain,0);assert.equal(s.outcome,null);
+    s.advance(.3);assert.equal(s.outcome?.result,'lost');
+  });
+  probe(s=>{
+    for(let i=0;i<5;i++)click(s,[.5,4]);
+    click(s,[7,17.75]);s.advance(1);
+    assert.equal(s.vars.rain,0);assert.equal(s.outcome,null);
+    s.advance(4);assert.equal(s.outcome?.result,'won');
+  });
+});
+
+test('桌面物理稿十二关，只给出按下时间和坐标，逐关点亮、入港并结算',async()=>{
+  const {camp}=await replay(5,'desktop');
+  // Player inputs only. No state edits, jumps to the goal or response substitutes.
+  // Time in seconds since the level started, then x and y.
+  const taps=[
+    [[0,7,17.75]],[[0,11.4,19.83]],[[0,2.31,20],[3,8.66,10.58]],
+    [[0,11.61,19.8]],[[0,2.03,20.88],[2.55,7.22,11.38]],[[0,4.94,19.9]],
+    [[0,10.96,19.97]],[[0,3.32,20.05],[2.25,9.79,9.67]],[[0,11.87,20.01],[3,5.57,10.64]],
+    [[0,2.52,19.75],[2.4,13.9,9.4]],[[0,1.54,19.02],[2.4,9.21,15.92]],[[0,12.13,19.85],[2.85,3.53,4.19]],
+  ];
+  assert.equal(camp.physics.levels.length,taps.length);
+  let lights=0,drops=0;
+  for(const [stage,inputs] of taps.entries()){
+    const sc=makeScene(R,camp,{stage}),s=sc.dynamics;
+    try{
+      for(const [time,x,y] of inputs){
+        s.advance(time-s.time+1e-10);
+        for(const on of ['down','up','tap'])s.input({on,point:[x,y]});
+      }
+      s.advance(9);
+      assert.equal(s.outcome?.result,'won',s.spec.title);
+      assert.equal(s.vars.lit,s.vars.total);assert.equal(s.vars.spent,inputs.length);
+      assert.equal(s.vars.landed,1);assert.ok(s.byId.get('w'+(stage+1)).marked);
+      if(stage===11)assert.ok(s.byId.get('moon').marked&&s.byId.get('rainVeil').marked);
+      lights+=s.vars.lit;drops+=s.vars.spent;
+    }finally{sc.dispose();}
+  }
+  assert.equal(lights,31);assert.equal(drops,19);
 });
