@@ -115,3 +115,41 @@ test('the desktop reader preserves fragmented Chinese events, terminal failures 
   await assert.rejects(ask(desktop,messages,{onTrace,fetchImpl:respond(first+'{"why":"失败"}\n')}),/失败/);
   await assert.rejects(ask(desktop,messages,{onTrace,fetchImpl:respond(first)}),/中断/);
 });
+
+test('command activity exposes public method names and response size, never raw RPC data or private notifications',async t=>{
+  const {desktopReply}=await import('../scripts/codex-desktop.mjs');
+  const {PassThrough}=await import('node:stream');
+  const {EventEmitter}=await import('node:events');
+  const before=process.env.GLF_CODEX_DESKTOP;
+  process.env.GLF_CODEX_DESKTOP=process.execPath;
+  t.after(()=>{if(before)process.env.GLF_CODEX_DESKTOP=before;else delete process.env.GLF_CODEX_DESKTOP;});
+  const events=[];
+  const reply=await desktopReply(messages,{onTrace:e=>events.push(e),timeout:3000,launch:()=>{
+    const child=new EventEmitter();
+    child.stdin=new PassThrough();child.stdout=new PassThrough();
+    child.kill=()=>child.emit('close');
+    const send=obj=>child.stdout.write(JSON.stringify(obj)+'\n');
+    child.stdin.on('data',buf=>{
+      const {id,params}=JSON.parse(buf);
+      if(id===1)send({id,result:{}});
+      if(id===2)send({id,result:{account:{type:'chatgpt',email:'private-account'}}});
+      if(id===3){
+        assert.deepEqual(params.environments,[]);
+        assert.equal(params.isolatedDynamicTools,true);
+        send({id,result:{thread:{id:'private-id'}}});
+      }
+      if(id===4){
+        const p={threadId:'private-id'};
+        send({method:'item/reasoning/textDelta',params:{...p,delta:'private-fields'}});
+        send({method:'item/agentMessage/delta',params:{...p,delta:'private-body'}});
+        send({method:'item/completed',params:{...p,item:{type:'agentMessage',text:'{"ok":true}'}}});
+        send({method:'turn/completed',params:{...p,turn:{status:'completed'}}});
+      }
+    });
+    return child;
+  }});
+  assert.equal(reply,'{"ok":true}');
+  assert.doesNotMatch(JSON.stringify(events),/private|reasoning|glf-session-/);
+  assert.ok(events.some(e=>e.command==='turn/start'));
+  assert.ok(events.some(e=>e.command==='item/agentMessage/delta' && e.detail.includes('12')));
+});

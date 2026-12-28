@@ -854,7 +854,7 @@ pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; 
 .locations img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; display: block; }
 .locations b { font-size: 14px; display: block; padding: 8px 10px 2px; }
 .locations small { display: block; padding: 0 10px 8px; color: var(--grey); font-size: 12px; }
-.starter { padding: 24px 0; }
+.starter { min-width:0; padding: 24px 0; }
 .seeideas { display: none; }
 .starter button { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; text-align: left; background: #fff; border: 1px solid var(--edge); border-radius: 14px; padding: 18px 20px; margin-top: 12px; width: 100%; }
 .starter button:not(:disabled):hover, .locations button:hover { border-color: var(--violet); }
@@ -904,6 +904,6 @@ details.gen-log { min-width:0; max-width:100%; margin:14px 0 6px; border:1px sol
 .gen-lines { max-height:min(35vh,295px); overflow:auto; padding:6px 14px; background:#1d2031; color:#e4e6f4; overscroll-behavior:contain; }
 .gen-lines>div { display:grid; grid-template-columns:40px minmax(0,1fr); gap:8px; padding:7px 0; overflow-wrap:anywhere; }
 .gen-lines time,.gen-lines code { color:#adb3d0; font:12px/1.6 ui-monospace,monospace; }
-.gen-lines code { color:#92ead6; }
+.gen-lines code { color:#92ead6; background:transparent; padding:0; }
 .gen-lines .rejected,.gen-lines .rejected code { color:#ffbca4; }
 .gen-foot { padding:7px 12px; font-size:12px; color:var(--grey); }
