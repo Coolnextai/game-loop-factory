@@ -1,0 +1,1128 @@
+{
+  "source": {
+    "provider": "desktop",
+    "base": "6326853",
+    "entry": "studio",
+    "capture": "前两次原文。最后一轮保存创作台实际作品和回看记录，未取得网络原文。"
+  },
+  "wish": "从零发明一款全新的原创小游戏，题材、角色、操作和输赢都由你决定。让玩家能亲手改变一个物体，让物体之间发生看得见、会影响结果的连锁变化。不要河狸、砍树、搭桥、渡河、漂流、救援、诱敌、塔防、答题或跑圈改数值。",
+  "firstReplies": [
+    "{\n  \"play\": \"你操纵一颗小樱桃，顶着长柄勺的勺头绕支点转动，把勺头对准高处的蛋糕，勺柄也随之转到另一侧的一排饼干下方。撞倒第一块饼干后，趁饼干还在接连倾倒，赶紧跳进勺头，等最后一块厚饼干砸下勺柄，把你弹向蛋糕。\",\n  \"needs\": [\"推动\", \"旋转\", \"倒塌\", \"弹射\", \"勺子\"],\n  \"ending\": \"落进蛋糕顶端的奶油花里就获胜；饼干倒完时没坐上勺头，或弹出后掉到餐桌上就失败。\",\n  \"title\": \"樱桃上座\"\n}",
+    "{\"open\":[\"scene\",\"object\",\"crate\",\"box\",\"cyl\",\"move\",\"actions\",\"react\",\"events\",\"conditions\",\"effects\",\"goal\",\"modes\"],\"plan\":\"查明玩家碰撞推动、自定义物体绕支点旋转及位置联动的用法，用可推动的勺头、勺柄和圆柱支点组成长柄勺。查明饼干受撞倾倒、依次触发下一块饼干的方法，让最后一块厚饼干砸下勺柄，带动勺头上扬。结合玩家位置检测和移动效果，按勺子朝向弹射坐在勺头里的樱桃。用方块和圆柱搭建餐桌与蛋糕，在奶油花处设置落点，结合事件和条件判断落入奶油花获胜、错过弹射或弹射后落回桌面失败。\"}"
+  ],
+  "requestHashes": [
+    "cd6ba839d6145bb3eabc053320bd866fe4a74c15a0b94848f5e2ecbf12781ad5",
+    "7d09c7f47a69ebb09fbe2e03aa256424cff8778d5e8be040e428c00a36503088"
+  ],
+  "game": {
+    "camp": {
+      "name": "original",
+      "spawn": [
+        3,
+        0,
+        1.5
+      ],
+      "phase": "day",
+      "killY": -3,
+      "move": {
+        "jumpHeight": 1.15,
+        "airJumps": 0,
+        "run": 5.5,
+        "sprint": 7,
+        "grabReach": 1.1,
+        "vaultMax": 0.8
+      },
+      "pieces": [
+        {
+          "kind": "box",
+          "id": "table",
+          "at": [
+            0,
+            -0.5,
+            5
+          ],
+          "size": [
+            22,
+            0.5,
+            23
+          ],
+          "color": "#dba675",
+          "tag": "low"
+        },
+        {
+          "kind": "cyl",
+          "id": "pivot",
+          "at": [
+            0,
+            0,
+            4
+          ],
+          "r": 0.58,
+          "h": 0.55,
+          "color": "#b87538"
+        },
+        {
+          "kind": "object",
+          "id": "shaft",
+          "at": [
+            -0.5,
+            0.55,
+            4
+          ],
+          "size": [
+            0.6,
+            0.25,
+            5
+          ],
+          "yaw": 90,
+          "color": "#a5b8cd",
+          "initial": "cross",
+          "states": {
+            "cross": {},
+            "turn": {
+              "at": [
+                -0.35,
+                0.55,
+                3.65
+              ],
+              "yaw": 45
+            },
+            "aim": {
+              "at": [
+                0,
+                0.55,
+                3.5
+              ],
+              "yaw": 0
+            },
+            "pressed": {
+              "at": [
+                0,
+                0.12,
+                3.5
+              ],
+              "yaw": 0,
+              "color": "#748da9"
+            }
+          }
+        },
+        {
+          "kind": "object",
+          "id": "head",
+          "at": [
+            3,
+            0.35,
+            4
+          ],
+          "size": [
+            2.1,
+            0.45,
+            2.1
+          ],
+          "color": "#b6deed",
+          "initial": "cross",
+          "states": {
+            "cross": {},
+            "turn": {
+              "at": [
+                2.12,
+                0.35,
+                6.12
+              ],
+              "yaw": 45
+            },
+            "aim": {
+              "at": [
+                0,
+                0.35,
+                7
+              ],
+              "yaw": 90,
+              "color": "#69d4cf"
+            },
+            "up": {
+              "at": [
+                0,
+                4.8,
+                8.5
+              ],
+              "yaw": 90,
+              "color": "#f4ce65"
+            },
+            "down": {
+              "at": [
+                0,
+                0.35,
+                7
+              ],
+              "yaw": 90
+            }
+          }
+        },
+        {
+          "kind": "object",
+          "id": "seat",
+          "at": [
+            0,
+            -2,
+            0
+          ],
+          "size": [
+            0.1,
+            0.1,
+            0.1
+          ],
+          "visible": false,
+          "solid": false,
+          "initial": "empty",
+          "states": {
+            "empty": {},
+            "occupied": {}
+          }
+        },
+        {
+          "kind": "object",
+          "id": "cookie1",
+          "at": [
+            5.5,
+            0,
+            1
+          ],
+          "size": [
+            0.35,
+            1.9,
+            1.05
+          ],
+          "color": "#bb7139",
+          "solid": false,
+          "initial": "waiting",
+          "states": {
+            "waiting": {},
+            "ready": {
+              "color": "#f2b852"
+            },
+            "fallen": {
+              "at": [
+                4.95,
+                0,
+                1
+              ],
+              "size": [
+                1.65,
+                0.35,
+                1.05
+              ],
+              "color": "#ae6030"
+            }
+          }
+        },
+        {
+          "kind": "object",
+          "id": "cookie2",
+          "at": [
+            4.3,
+            0,
+            1
+          ],
+          "size": [
+            0.35,
+            1.9,
+            1.05
+          ],
+          "color": "#e4a454",
+          "solid": false,
+          "initial": "standing",
+          "states": {
+            "standing": {},
+            "fallen": {
+              "at": [
+                3.75,
+                0,
+                1
+              ],
+              "size": [
+                1.65,
+                0.35,
+                1.05
+              ],
+              "color": "#b97938"
+            }
+          }
+        },
+        {
+          "kind": "object",
+          "id": "cookie3",
+          "at": [
+            3.1,
+            0,
+            1
+          ],
+          "size": [
+            0.35,
+            1.9,
+            1.05
+          ],
+          "color": "#bc743c",
+          "solid": false,
+          "initial": "standing",
+          "states": {
+            "standing": {},
+            "fallen": {
+              "at": [
+                2.55,
+                0,
+                1
+              ],
+              "size": [
+                1.65,
+                0.35,
+                1.05
+              ],
+              "color": "#96502c"
+            }
+          }
+        },
+        {
+          "kind": "object",
+          "id": "cookie4",
+          "at": [
+            1.9,
+            0,
+            1
+          ],
+          "size": [
+            0.35,
+            1.9,
+            1.05
+          ],
+          "color": "#e4a454",
+          "solid": false,
+          "initial": "standing",
+          "states": {
+            "standing": {},
+            "fallen": {
+              "at": [
+                1.35,
+                0,
+                1
+              ],
+              "size": [
+                1.65,
+                0.35,
+                1.05
+              ],
+              "color": "#b97938"
+            }
+          }
+        },
+        {
+          "kind": "object",
+          "id": "weight",
+          "at": [
+            0.7,
+            0.85,
+            1
+          ],
+          "size": [
+            0.65,
+            2.15,
+            1.35
+          ],
+          "color": "#864526",
+          "solid": false,
+          "initial": "standing",
+          "states": {
+            "standing": {},
+            "fallen": {
+              "at": [
+                0,
+                0.8,
+                1
+              ],
+              "size": [
+                2.1,
+                0.65,
+                1.35
+              ],
+              "color": "#64321e"
+            },
+            "pressed": {
+              "at": [
+                0,
+                0.37,
+                1
+              ],
+              "size": [
+                2.1,
+                0.65,
+                1.35
+              ],
+              "color": "#64321e"
+            }
+          }
+        },
+        {
+          "kind": "cyl",
+          "id": "cake",
+          "at": [
+            0,
+            0,
+            12
+          ],
+          "r": 2.15,
+          "h": 4.55,
+          "color": "#dd8d77"
+        },
+        {
+          "kind": "cyl",
+          "id": "icing",
+          "at": [
+            0,
+            4.55,
+            12
+          ],
+          "r": 2.2,
+          "h": 0.35,
+          "color": "#ffe4bb"
+        },
+        {
+          "kind": "cyl",
+          "id": "cream",
+          "at": [
+            0,
+            4.9,
+            12
+          ],
+          "r": 0.95,
+          "h": 0.35,
+          "color": "#fff9ef"
+        },
+        {
+          "kind": "cyl",
+          "id": "berry1",
+          "at": [
+            1.45,
+            4.9,
+            12.55
+          ],
+          "r": 0.23,
+          "h": 0.3,
+          "color": "#b52e47"
+        },
+        {
+          "kind": "cyl",
+          "id": "berry2",
+          "at": [
+            -1.45,
+            4.9,
+            12.55
+          ],
+          "r": 0.23,
+          "h": 0.3,
+          "color": "#b52e47"
+        },
+        {
+          "kind": "cyl",
+          "id": "berry3",
+          "at": [
+            0,
+            4.9,
+            13.65
+          ],
+          "r": 0.23,
+          "h": 0.3,
+          "color": "#b52e47"
+        }
+      ],
+      "responses": [
+        {
+          "on": "contact",
+          "match": {
+            "id": "head",
+            "state": "cross",
+            "other": "hero"
+          },
+          "once": true,
+          "effects": [
+            {
+              "change": "head",
+              "state": "turn",
+              "duration": 0.5
+            },
+            {
+              "change": "shaft",
+              "state": "turn",
+              "duration": 0.5
+            }
+          ]
+        },
+        {
+          "on": "changed",
+          "match": {
+            "id": "head",
+            "state": "turn"
+          },
+          "effects": [
+            {
+              "change": "head",
+              "state": "aim",
+              "duration": 0.5
+            },
+            {
+              "change": "shaft",
+              "state": "aim",
+              "duration": 0.5
+            }
+          ]
+        },
+        {
+          "on": "changed",
+          "match": {
+            "id": "shaft",
+            "state": "aim"
+          },
+          "effects": [
+            {
+              "change": "cookie1",
+              "state": "ready"
+            },
+            {
+              "say": "勺柄对准了！撞一下金黄的第一块饼干。"
+            }
+          ]
+        },
+        {
+          "on": "contact",
+          "match": {
+            "id": "cookie1",
+            "state": "ready",
+            "other": "hero"
+          },
+          "when": {
+            "object": "head",
+            "state": "aim"
+          },
+          "once": true,
+          "effects": [
+            {
+              "change": "cookie1",
+              "state": "fallen",
+              "duration": 0.65
+            },
+            {
+              "say": "快跳上青色勺头，站稳！"
+            }
+          ]
+        },
+        {
+          "on": "changed",
+          "match": {
+            "id": "cookie1",
+            "state": "fallen"
+          },
+          "effects": [
+            {
+              "change": "cookie2",
+              "state": "fallen",
+              "duration": 0.6
+            }
+          ]
+        },
+        {
+          "on": "changed",
+          "match": {
+            "id": "cookie2",
+            "state": "fallen"
+          },
+          "effects": [
+            {
+              "change": "cookie3",
+              "state": "fallen",
+              "duration": 0.6
+            }
+          ]
+        },
+        {
+          "on": "changed",
+          "match": {
+            "id": "cookie3",
+            "state": "fallen"
+          },
+          "effects": [
+            {
+              "change": "cookie4",
+              "state": "fallen",
+              "duration": 0.6
+            }
+          ]
+        },
+        {
+          "on": "changed",
+          "match": {
+            "id": "cookie4",
+            "state": "fallen"
+          },
+          "effects": [
+            {
+              "change": "weight",
+              "state": "fallen",
+              "duration": 0.55
+            }
+          ]
+        },
+        {
+          "on": "footing",
+          "match": {
+            "id": "head"
+          },
+          "when": {
+            "object": "head",
+            "state": "aim"
+          },
+          "effects": [
+            {
+              "change": "seat",
+              "state": "occupied"
+            }
+          ]
+        },
+        {
+          "on": "jump",
+          "match": {
+            "id": "head"
+          },
+          "when": {
+            "not": {
+              "flag": "lifted"
+            }
+          },
+          "effects": [
+            {
+              "change": "seat",
+              "state": "empty"
+            }
+          ]
+        },
+        {
+          "on": "separate",
+          "match": {
+            "id": "head",
+            "other": "hero"
+          },
+          "when": {
+            "not": {
+              "flag": "lifted"
+            }
+          },
+          "effects": [
+            {
+              "change": "seat",
+              "state": "empty"
+            }
+          ]
+        },
+        {
+          "on": "footing",
+          "match": {
+            "id": "table"
+          },
+          "when": {
+            "not": {
+              "flag": "lifted"
+            }
+          },
+          "effects": [
+            {
+              "change": "seat",
+              "state": "empty"
+            }
+          ]
+        },
+        {
+          "on": "footing",
+          "match": {
+            "id": "shaft"
+          },
+          "effects": [
+            {
+              "change": "seat",
+              "state": "empty"
+            }
+          ]
+        },
+        {
+          "on": "changed",
+          "match": {
+            "id": "weight",
+            "state": "fallen"
+          },
+          "when": {
+            "object": "seat",
+            "state": "empty"
+          },
+          "result": "lost",
+          "text": "厚饼干落下时，勺头里没有樱桃！"
+        },
+        {
+          "on": "changed",
+          "match": {
+            "id": "weight",
+            "state": "fallen"
+          },
+          "when": {
+            "all": [
+              {
+                "object": "seat",
+                "state": "occupied"
+              },
+              {
+                "object": "shaft",
+                "state": "aim"
+              },
+              {
+                "object": "head",
+                "state": "aim"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "flag": "lifted"
+            },
+            {
+              "change": "shaft",
+              "state": "pressed",
+              "duration": 0.22
+            },
+            {
+              "change": "weight",
+              "state": "pressed",
+              "duration": 0.22
+            },
+            {
+              "change": "head",
+              "state": "up",
+              "duration": 0.48
+            }
+          ]
+        },
+        {
+          "on": "changed",
+          "match": {
+            "id": "head",
+            "state": "up"
+          },
+          "effects": [
+            {
+              "flag": "launched"
+            },
+            {
+              "say": "向前跳，落到白色奶油花上！"
+            }
+          ]
+        },
+        {
+          "on": "jump",
+          "match": {
+            "id": "head"
+          },
+          "when": {
+            "flag": "launched"
+          },
+          "once": true,
+          "effects": [
+            {
+              "flag": "takeoff"
+            },
+            {
+              "change": "head",
+              "state": "down",
+              "duration": 0.65
+            }
+          ]
+        },
+        {
+          "on": "footing",
+          "match": {
+            "id": "cream"
+          },
+          "when": {
+            "all": [
+              {
+                "flag": "launched"
+              },
+              {
+                "flag": "takeoff"
+              }
+            ]
+          },
+          "result": "won",
+          "text": "樱桃上座！蛋糕完成了。"
+        },
+        {
+          "on": "footing",
+          "match": {
+            "id": "table"
+          },
+          "when": {
+            "flag": "lifted"
+          },
+          "result": "lost",
+          "text": "樱桃掉回了餐桌！"
+        },
+        {
+          "on": "footing",
+          "match": {
+            "id": "shaft"
+          },
+          "when": {
+            "flag": "lifted"
+          },
+          "result": "lost",
+          "text": "樱桃落在了勺柄上。"
+        },
+        {
+          "on": "footing",
+          "match": {
+            "id": "pivot"
+          },
+          "when": {
+            "flag": "lifted"
+          },
+          "result": "lost",
+          "text": "樱桃掉回了支点。"
+        },
+        {
+          "on": "footing",
+          "match": {
+            "id": "head"
+          },
+          "when": {
+            "flag": "takeoff"
+          },
+          "result": "lost",
+          "text": "没能跳到蛋糕上。"
+        }
+      ],
+      "title": "樱桃上座",
+      "creation": {
+        "how": "走过去顶动蓝色勺头，撞倒金黄饼干后赶快跳上青色勺头，等它弹起再向前跳到蛋糕中央的白色奶油花上。",
+        "gaps": [
+          "主角使用原生角色，不能变成樱桃外形。",
+          "勺子采用接触触发的分段转动，不能连续自由控制旋转角度。",
+          "饼干以位置和尺寸变化模拟倾倒，按前一块倒下的结果接力，不能模拟真实刚体翻倒。",
+          "弹射由勺头快速载人升高并前移实现，最后一跳需要玩家亲自按空格。"
+        ],
+        "floor": false
+      },
+      "about": "走过去顶动蓝色勺头，撞倒金黄饼干后赶快跳上青色勺头，等它弹起再向前跳到蛋糕中央的白色奶油花上。",
+      "camp": true,
+      "chat": "model",
+      "keep": true
+    },
+    "dungeons": {}
+  },
+  "report": {
+    "provider": "desktop",
+    "activity": [
+      {
+        "ms": 0,
+        "command": "createFreely / design",
+        "detail": "第 1 次请求 · 独立构思玩法"
+      },
+      {
+        "ms": 9,
+        "command": "codex app-server --listen stdio://",
+        "detail": "启动桌面服务"
+      },
+      {
+        "ms": 9,
+        "command": "initialize",
+        "detail": "连接桌面版"
+      },
+      {
+        "ms": 247,
+        "command": "account/read",
+        "detail": "检查登录"
+      },
+      {
+        "ms": 1844,
+        "command": "thread/start",
+        "detail": "创建隔离会话"
+      },
+      {
+        "ms": 1857,
+        "command": "turn/start",
+        "detail": "提交本轮创作请求"
+      },
+      {
+        "ms": 1884,
+        "command": "turn/started",
+        "detail": "已接收请求，等待返回作品数据"
+      },
+      {
+        "ms": 14941,
+        "command": "item/agentMessage/delta",
+        "detail": "已收到 205 个字符"
+      },
+      {
+        "ms": 15067,
+        "command": "turn/completed",
+        "detail": "收到完整回复 · 231 个字符"
+      },
+      {
+        "ms": 15067,
+        "command": "design",
+        "detail": "《樱桃上座》你操纵一颗小樱桃，顶着长柄勺的勺头绕支点转动，把勺头对准高处的蛋糕，勺柄也随之转到另一侧的一排饼干下方。撞倒第一块饼干后，趁饼干还在接连倾倒，赶紧跳进勺头，等最后一块厚饼干砸下勺柄，把你弹向蛋糕。 落进蛋糕顶端的奶油花里就获胜；饼干倒完时没坐上勺头，或弹出后掉到餐桌上就失败。"
+      },
+      {
+        "ms": 15069,
+        "command": "findPages",
+        "detail": "推动 → crate · 旋转 → 无匹配 · 倒塌 → 无匹配 · 弹射 → 无匹配 · 勺子 → 无匹配"
+      },
+      {
+        "ms": 15069,
+        "command": "createFreely / lookup",
+        "detail": "第 2 次请求 · 查找所需能力"
+      },
+      {
+        "ms": 15075,
+        "command": "codex app-server --listen stdio://",
+        "detail": "启动桌面服务"
+      },
+      {
+        "ms": 15075,
+        "command": "initialize",
+        "detail": "连接桌面版"
+      },
+      {
+        "ms": 15236,
+        "command": "account/read",
+        "detail": "检查登录"
+      },
+      {
+        "ms": 16585,
+        "command": "thread/start",
+        "detail": "创建隔离会话"
+      },
+      {
+        "ms": 16590,
+        "command": "turn/start",
+        "detail": "提交本轮创作请求"
+      },
+      {
+        "ms": 16607,
+        "command": "turn/started",
+        "detail": "已接收请求，等待返回作品数据"
+      },
+      {
+        "ms": 22150,
+        "command": "item/agentMessage/delta",
+        "detail": "已收到 291 个字符"
+      },
+      {
+        "ms": 22279,
+        "command": "turn/completed",
+        "detail": "收到完整回复 · 306 个字符"
+      },
+      {
+        "ms": 22279,
+        "command": "open",
+        "detail": "scene · object · crate · box · cyl · move · actions · react · events · conditions · effects · goal · modes"
+      },
+      {
+        "ms": 22279,
+        "command": "plan",
+        "detail": "查明玩家碰撞推动、自定义物体绕支点旋转及位置联动的用法，用可推动的勺头、勺柄和圆柱支点组成长柄勺。查明饼干受撞倾倒、依次触发下一块饼干的方法，让最后一块厚饼干砸下勺柄，带动勺头上扬。结合玩家位置检测和移动效果，按勺子朝向弹射坐在勺头里的樱桃。用方块和圆柱搭建餐桌与蛋糕，在奶油花处设置落点，结合事件和条件判断落入奶油花获胜、错过弹射或弹射后落回桌面失败。"
+      },
+      {
+        "ms": 22280,
+        "command": "createFreely / assemble",
+        "detail": "第 3 次请求 · 组装可玩的世界"
+      },
+      {
+        "ms": 22282,
+        "command": "codex app-server --listen stdio://",
+        "detail": "启动桌面服务"
+      },
+      {
+        "ms": 22282,
+        "command": "initialize",
+        "detail": "连接桌面版"
+      },
+      {
+        "ms": 22408,
+        "command": "account/read",
+        "detail": "检查登录"
+      },
+      {
+        "ms": 23900,
+        "command": "thread/start",
+        "detail": "创建隔离会话"
+      },
+      {
+        "ms": 23906,
+        "command": "turn/start",
+        "detail": "提交本轮创作请求"
+      },
+      {
+        "ms": 23922,
+        "command": "turn/started",
+        "detail": "已接收请求，等待返回作品数据"
+      },
+      {
+        "ms": 63700,
+        "command": "item/agentMessage/delta",
+        "detail": "已收到 5985 个字符"
+      },
+      {
+        "ms": 63924,
+        "command": "turn/completed",
+        "detail": "收到完整回复 · 6025 个字符"
+      },
+      {
+        "ms": 63924,
+        "command": "assemble",
+        "detail": "组装场景和规则"
+      },
+      {
+        "ms": 63925,
+        "command": "checkDraft",
+        "detail": "检查 16 个物件、22 条回应，启动场景并移动"
+      },
+      {
+        "ms": 63973,
+        "command": "checkDraft",
+        "detail": "启动检查通过 · 走过去顶动蓝色勺头，撞倒金黄饼干后赶快跳上青色勺头，等它弹起再向前跳到蛋糕中央的白色奶油花上。"
+      }
+    ],
+    "origin": "online-creation",
+    "design": {
+      "play": "你操纵一颗小樱桃，顶着长柄勺的勺头绕支点转动，把勺头对准高处的蛋糕，勺柄也随之转到另一侧的一排饼干下方。撞倒第一块饼干后，趁饼干还在接连倾倒，赶紧跳进勺头，等最后一块厚饼干砸下勺柄，把你弹向蛋糕。",
+      "needs": [
+        "推动",
+        "旋转",
+        "倒塌",
+        "弹射",
+        "勺子"
+      ],
+      "ending": "落进蛋糕顶端的奶油花里就获胜；饼干倒完时没坐上勺头，或弹出后掉到餐桌上就失败。",
+      "title": "樱桃上座"
+    },
+    "trace": [
+      {
+        "step": "design"
+      },
+      {
+        "step": "lookup",
+        "results": [
+          {
+            "term": "推动",
+            "hits": [
+              "crate"
+            ]
+          },
+          {
+            "term": "旋转",
+            "hits": []
+          },
+          {
+            "term": "倒塌",
+            "hits": []
+          },
+          {
+            "term": "弹射",
+            "hits": []
+          },
+          {
+            "term": "勺子",
+            "hits": []
+          }
+        ],
+        "read": [],
+        "all": false,
+        "open": [
+          "scene",
+          "object",
+          "crate",
+          "box",
+          "cyl",
+          "move",
+          "actions",
+          "react",
+          "events",
+          "conditions",
+          "effects",
+          "goal",
+          "modes"
+        ],
+        "search": [],
+        "plan": "查明玩家碰撞推动、自定义物体绕支点旋转及位置联动的用法，用可推动的勺头、勺柄和圆柱支点组成长柄勺。查明饼干受撞倾倒、依次触发下一块饼干的方法，让最后一块厚饼干砸下勺柄，带动勺头上扬。结合玩家位置检测和移动效果，按勺子朝向弹射坐在勺头里的樱桃。用方块和圆柱搭建餐桌与蛋糕，在奶油花处设置落点，结合事件和条件判断落入奶油花获胜、错过弹射或弹射后落回桌面失败。"
+      },
+      {
+        "step": "assemble",
+        "results": [],
+        "read": [
+          "scene",
+          "object",
+          "crate",
+          "box",
+          "cyl",
+          "move",
+          "actions",
+          "react",
+          "events",
+          "conditions",
+          "effects",
+          "goal",
+          "modes"
+        ],
+        "all": false
+      }
+    ],
+    "consulted": [
+      "关卡与世界字段",
+      "自定义物体状态、变形移动与连锁反应",
+      "推箱子",
+      "方块、墙和平台",
+      "圆柱",
+      "移动与身体参数",
+      "操作与输入",
+      "性质和连锁反应",
+      "事件触发与胜负",
+      "世界条件和组合",
+      "改变物品能力机关",
+      "实体终点",
+      "视角和操作模式"
+    ],
+    "checks": "basic",
+    "experience": {
+      "items": [],
+      "changes": []
+    },
+    "expected": [],
+    "rejected": [],
+    "calls": 3,
+    "ms": 63973,
+    "usage": [],
+    "cost": null
+  },
+  "edit": {
+    "text": "只把第一条已有的物体过渡用时调整为原来的两倍，不要改动其他内容。没有这种过渡就说明缺口。",
+    "raw": [
+      "{\"said\":[\"勺头第一次转动的用时从0.5秒延长到1秒，其他内容不变。\"],\"changes\":[{\"op\":\"transition\",\"level\":\"original\",\"rule\":0,\"effect\":0,\"set\":{\"duration\":1}}],\"cannot\":[]}"
+    ],
+    "changes": [
+      {
+        "op": "transition",
+        "level": "original",
+        "rule": 0,
+        "effect": 0,
+        "set": {
+          "duration": 1
+        }
+      }
+    ],
+    "first": "{\"said\":[],\"changes\":[],\"cannot\":[\"第一条过渡是勺头转向，用时应从0.5秒改为1秒，但当前允许的修改指令不支持单独调整物体过渡用时。\"]}"
+  }
+}

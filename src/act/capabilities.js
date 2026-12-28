@@ -39,7 +39,7 @@ export const levelFields={
 export const dataFields=new Set(Object.values(levelFields).join(' ').split(' '));
 
 const pieces={
-  object:'自定义物体状态、变形移动与连锁反应，id、at:[x,y,z]底面中心、size:[宽,高,深]、initial:初始状态名、states:{状态名:属性对象,…}。状态名由你取。可选 tag 表示一类物体的性质。每个状态只覆盖物体顶层的 at(绝对坐标)、size、yaw(度)、color("#rrggbb")、solid(默认true，false可穿过仍能感应)、visible(默认true)、use(操作短语，近身按F触发 interact，默认false)、hit(true可近战打中触发 struck，默认false)。未覆盖的属性从物体顶层继承。无变化写空对象。移动会载人。camp.responses 的 effects 写 {change:物体id,state:目标状态名,duration?:过渡秒数}，也能用 change:{tag:性质名} 同时影响同性质物体，限定距离可在 tag 旁加 near:物体id、radius:米。change 也能写 "$self" 指本次物体或 "$other" 指接触的另一物体。位置尺寸转角线性过渡，结束时其他属性生效并发 changed 事件，同状态不重发。中途改目标则取消上一次变化。match 按 id、tag、state 过滤，changed 还可匹配 from。contact 在两物体刚接触或碰到主角时触发，separate 在分开时触发，match 可加 other:另一物体id或"hero"、otherTag、otherState。用 contact 判断相遇，changed 判断已到位，footing 判断实际踩上。responses.when 可写 {object:物体id,state:状态名}。事件和胜负查 events。',
+  object:'自定义物体状态、变形移动、旋转、碰撞与连锁反应，id、at:[x,y,z]底面中心、size:[宽,高,深]、initial:初始状态名、states:{状态名:属性对象,…}。状态名由你取。可选 tag 表示一类物体的性质。每个状态只覆盖物体顶层的 at(绝对坐标)、size、yaw(度)、color("#rrggbb")、solid(默认true，false可穿过仍能感应)、visible(默认true)、use(操作短语，近身按F触发 interact，默认false)、hit(true可近战打中触发 struck，默认false)。未覆盖的属性从物体顶层继承。无变化写空对象。移动会载人。camp.responses 的 effects 写 {change:物体id,state:目标状态名,duration?:过渡秒数}，也能用 change:{tag:性质名} 同时影响同性质物体，限定距离可在 tag 旁加 near:物体id、radius:米。change 也能写 "$self" 指本次物体或 "$other" 指接触的另一物体。位置尺寸转角线性过渡，结束时其他属性生效并发 changed 事件，同状态不重发。中途改目标则取消上一次变化。match 按 id、tag、state 过滤，changed 还可匹配 from。contact 在两物体刚接触或碰到主角时触发，separate 在分开时触发，match 可加 other:另一物体id或"hero"、otherTag、otherState。用 contact 判断相遇，changed 判断已到位，footing 判断实际踩上。responses.when 可写 {object:物体id,state:状态名}。事件和胜负查 events。',
   box:'方块、墙和平台，实体障碍 size:[宽,高,深]，可选 yaw,color,tag,collide,nohook。底面 y 加高等于顶面。',
   cyl:'圆柱 r 半径 h 高度，可选 color。',
   ramp:'斜坡 size:[宽,高,长]，沿局部 +z 升高。',stairs:'楼梯 steps 阶数，rise 阶高，run 每阶进深，width 宽，可写 landing。',
@@ -95,7 +95,7 @@ export function capabilityBook() {
   add('looks','装备外观和穿戴','camp.looks:{编号:{name,socket,sheath,parts:[{at,size,color}]}}，现有 '+names(LOOKS)+' 挂点 '+json(SOCKETS)+'。wardrobe、folk 为开关，rack:[{set,at,yaw}]。');
   add('move','移动与身体参数','camp.move 覆盖以下默认项 '+json(MOVE)+'。camp.chains:true 或连招数组，turns、joins 开启变招和协作。');
   add('actions','操作与输入',ACTIONS.map(a=>[a.id,a.name,a.press,BUTTONS[a.button]?.show].join(' ')).join('，')+'。由相应部件响应，无任意按键脚本。动作事件 jump 起跳、land 落地、footing 首次接触新支撑物，都可用 match.id 或 match.tag 限定脚下的实际物体。camp.responses 可用 source:combat 监听 swing 挥击、hit 命中、roll 翻滚、parry 招架、slip 闪避、block 格挡、shoot 射击、arrowHit 箭命中、drown 溺水等，match 的 by 是发起者、to 是目标，主角为 hero。source:hook 有 hook、hooked、miss。source:field 有 frozen 和 field。');
-  add('modes','视角和操作模式','camp.modes:{start,off:[模式id],assist}，可选 '+MODES.map(m=>m.id+' '+m.name).join('，')+'。camp.ui 可覆盖界面设置。');
+  add('modes','视角和操作模式','camp.modes:{start,off:[模式id],assist}，可选 '+MODES.map(m=>m.id+' '+m.name).join('，')+'。只有存在俯视可选目标或布置地面的模块时才启用 top，普通动作关卡使用 body，top 下 WASD 移动镜头。camp.ui 可覆盖界面设置。');
   add('theme','天气场景与氛围','camp.theme:{name,colors:{sand,grass,rock,low,path,stone},sky,fog,weather:"snow"}，camp.weather:"storm" 配 storm，lit:true 夜间补光。另查 part.worldStyle 和 part.artStyle。');
   add('growth','成长和世界节奏','camp.grow 管等级、boons、tree、next。harder:{hp,dmg,notice,more,carry,keep,swap:[{at,from,to}]}。waves:{at:[x,z],r,gap,flag,gold,name,table}，与 line、spawner 或 foe.wave 配合。其他见对应 mod 及 cfg。');
   add('config','组件参数修改','顶层 changes 数组可调用编辑器 {op:"set",of:组件id,id:条目编号,k:字段,v:新值,key?:子项} 或 {op:"part",id:部件id,v:值}，需先在 camp 配置对象。查 cfg.编号 和 part.编号。');

@@ -173,7 +173,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           <p>下面是自由创作的原始草稿，点开就能玩，无需密钥。</p>
           {inventions.filter(item=>item.desktop).map(item=><div key={item.id}>
             {launchDraft(item)}
-            <GenerationLog recorded rows={item.activity}/>
+            <GenerationLog recorded rows={item.activity} resumed={item.resumed}/>
             <details><summary>Codex 桌面版的构思和查过的 {item.consulted.length} 份说明</summary>
               <p>{item.idea}</p><p>{item.consulted.join('、')}</p>
             </details>

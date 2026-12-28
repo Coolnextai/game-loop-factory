@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const duration=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
 
-export function GenerationLog({rows,start,running=false,recorded=false}){
+export function GenerationLog({rows,start,running=false,recorded=false,resumed=false}){
   const [now,tick]=useState(Date.now);
   const list=useRef(null), follow=useRef(true);
   useEffect(()=>{
@@ -23,6 +23,7 @@ export function GenerationLog({rows,start,running=false,recorded=false}){
       <strong>{recorded?'回看这次生成':running?'Codex 正在创作':'查看生成过程'}</strong>
       <time>{duration(running?Math.max(active.ms,now-start):active.ms)}</time>
     </summary>
+    {resumed && <div className="gen-design">前两轮沿用创作台的原始回答，计时从续跑开始。</div>}
     {design && <div className="gen-design">{design.detail}</div>}
     <div className="gen-lines" tabIndex="0" aria-label="命令与返回结果" ref={list}
       onScroll={({currentTarget:e})=>{follow.current=e.scrollHeight-e.scrollTop-e.clientHeight<28;}}>
@@ -31,6 +32,6 @@ export function GenerationLog({rows,start,running=false,recorded=false}){
         <div><code>{command}</code><div>{detail}</div></div>
       </div>)}
     </div>
-    <div className="gen-foot">{running?'实时更新 · 已等待当前返回 '+Math.max(0,Math.floor((now-start-active.ms)/1000))+' 秒':'已记录 '+rows.length+' 条命令和结果'} · 仅显示公开信息</div>
+    <div className="gen-foot">{running?'实时更新 · '+Math.max(0,Math.floor((now-start-active.ms)/1000))+' 秒前收到更新':'已记录 '+rows.length+' 条命令和结果'} · 仅显示公开信息</div>
   </details>;
 }

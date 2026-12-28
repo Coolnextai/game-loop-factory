@@ -43,6 +43,20 @@ export function writeSample(target, s, version) {
   }
 }
 
+// A studio save keeps the actual game and the command history, not the
+// provider's wire format. Keep it distinct from a verbatim reply replay.
+export async function writeStudioDraft(target,slot,{game,report,wish}){
+  const {default:R}=await import('@dimforge/rapier3d-compat');
+  const {checkDraft}=await import('../src/act/remake.js');
+  await R.init();
+  if(!/^invent-[a-z0-9-]+$/.test(slot)||report.provider!=='desktop'||!report.activity?.length)throw Error('桌面生成记录不完整');
+  const errors=checkDraft(R,game.camp.name,game);
+  if(errors.length)throw Error(errors.join('，'));
+  writeSample(target,{...game.camp,name:slot},'SU.64');
+  return {id:slot,title:game.camp.title,wish,desktop:true,how:game.camp.creation.how,
+    idea:report.design.play,consulted:report.consulted,activity:report.activity};
+}
+
 // Rebuild public drafts solely from their recorded answers. A failed run
 // stays in the ledger, never replaced by a hand-written sample.
 export async function writeInventions(target, records) {
@@ -59,7 +73,7 @@ export async function writeInventions(target, records) {
     if (!r.game || i!==calls) throw Error(slot+' 无法重放 '+(r.why || '调用次数变化'));
     writeSample(target,{...r.game.camp,name:slot},'SU.64');
     drafts.push({id:slot,title:r.game.camp.title,wish,...(r.design?{
-      desktop:record.source?.provider==='desktop',how:r.game.camp.creation?.how,idea:r.design.play,consulted:r.consulted,...(record.activity?{activity:record.activity}:{}),
+      desktop:record.source?.provider==='desktop',how:r.game.camp.creation?.how,idea:r.design.play,consulted:r.consulted,...(record.activity?{activity:record.activity,resumed:!!record.source?.resumed}:{}),
     }:{})});
   }
   return drafts;

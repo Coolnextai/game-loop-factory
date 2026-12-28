@@ -14,7 +14,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { writeDaybreak } from './daybreak.mjs';
 import { writeRebuild } from './rebuild.mjs';
-import { writeBlueprintPair, writeInventions } from './write-sample.mjs';
+import { writeBlueprintPair, writeInventions, writeStudioDraft } from './write-sample.mjs';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -63,6 +63,7 @@ for (const [id,round] of Object.entries({'invent-b':'round13','invent-a':'round8
   records[id]=JSON.parse(await fs.readFile(at('docs/data/acceptance/inventions',round+'.json'),'utf8'));
 }
 const inventions = await writeInventions(out,records);
+inventions.unshift(await writeStudioDraft(out,'invent-f',JSON.parse(await fs.readFile(at('docs/data/acceptance/discovery/studio2.json'),'utf8'))));
 // A query on main.js alone does not version its static imports. Keep the vendor
 // import maps, and ship first-party modules together for each browser entry.
 await esbuild.build({
