@@ -78,6 +78,9 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
       return close(Error('创作只接受数据回复，已停止工具请求。'));
     if(method==='turn/started')trace(method,'已接收请求，等待返回作品数据');
     if(method==='item/agentMessage/delta' && typeof p.delta==='string'){
+      // A long answer is still making progress. Only public response data
+      // resets the timeout, never a status poll or a private notification.
+      if(p.delta.length)turn.resetTimeout();
       turn.chars+=p.delta.length;
       if(Date.now()-turn.lastDelta>250){
         turn.lastDelta=Date.now();
@@ -149,9 +152,13 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
     if(trace)throw Error('请等待本轮创作结束。');
     if(closed||signal?.aborted)throw Error('已停止桌面创作。');
     trace=(command,detail,meta)=>onTrace?.({command,detail,...meta});
-    let heartbeat;
+    let heartbeat,timer;
     const cancel=()=>close(Error('已停止桌面创作。'));
-    const timer=setTimeout(()=>close(Error('桌面创作超时，请稍后重试。')),timeout);
+    const resetTimeout=()=>{
+      clearTimeout(timer);
+      timer=setTimeout(()=>close(Error('桌面创作超时，请稍后重试。')),timeout);
+    };
+    resetTimeout();
     signal?.addEventListener('abort',cancel,{once:true});
     try{
       if(!initialized)await connect();
@@ -159,7 +166,7 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
       if(!threadId)await start();
       const text=[...messages.filter(m=>m.role!=='system'),...messages.filter(m=>m.role==='system')]
         .map(m=>m.role==='assistant'?'上次回答 '+m.content:m.content).join('\n');
-      const done=new Promise((resolve,reject)=>{turn={resolve,reject,chars:0,lastDelta:0};});
+      const done=new Promise((resolve,reject)=>{turn={resolve,reject,resetTimeout,chars:0,lastDelta:0};});
       heartbeat=setInterval(checkActive,15000,turn);
       const [,answer]=await Promise.all([call('turn/start',{threadId,model,effort,input:[{type:'text',text,text_elements:[]}]},'提交本轮创作请求'),done]);
       const {thread}=await call('thread/read',{threadId,includeTurns:false},'核对本轮会话、模型与推理强度');

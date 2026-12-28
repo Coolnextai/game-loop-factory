@@ -73,7 +73,7 @@ export async function writeInventions(target, records) {
     if (!r.game || i!==calls) throw Error(slot+' 无法重放 '+(r.why || '调用次数变化'));
     writeSample(target,{...r.game.camp,name:slot},'SU.64');
     drafts.push({id:slot,title:r.game.camp.title,wish,...(r.design?{
-      desktop:record.source?.provider==='desktop',how:r.game.camp.creation?.how,idea:r.design.play,consulted:r.consulted,...(record.activity?{activity:record.activity,resumed:!!record.source?.resumed}:{}),
+      desktop:record.source?.provider==='desktop',how:r.game.camp.creation?.how,idea:r.design.play,consulted:r.consulted,...(record.activity?{activity:record.activity,resumed:record.source?.resumed?.completed}:{}),
     }:{})});
   }
   return drafts;

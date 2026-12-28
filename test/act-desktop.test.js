@@ -151,7 +151,7 @@ test('one durable thread per creation, verifies the selected configuration and s
   const events=[],calls=[];
   const model='selected',effort='max';
   const thread={id:'record',model,reasoningEffort:effort,ephemeral:false};
-  let extraTools=false,pause=false;
+  let extraTools=false,pause=false,write;
   const launch=(_,args)=>{
     assert.ok(args.includes('shell_tool')&&args.includes('unified_exec'));
     const child=new EventEmitter();
@@ -187,7 +187,7 @@ test('one durable thread per creation, verifies the selected configuration and s
         assert.equal(params.model,model);
         assert.equal(params.threadId,thread.id);
         assert.equal(params.input[0].text,'做一关\nJSON');
-        if(pause)return;
+        if(pause){write=send;return;}
         const p={threadId:thread.id};
         send({method:'item/reasoning/textDelta',params:{...p,delta:'private-fields'}});
         send({method:'item/agentMessage/delta',params:{...p,delta:'private-body'}});
@@ -214,17 +214,28 @@ test('one durable thread per creation, verifies the selected configuration and s
   await assert.rejects(desktopSession({launch,model,effort}).ask(messages,options),/外部工具/);
   assert.equal(count('turn/start'),2);
   extraTools=false;pause=true;
-  t.mock.timers.enable({apis:['setInterval']});
+  t.mock.timers.enable({apis:['setInterval','setTimeout']});
   const controller=new AbortController();
-  const delayed=desktopSession({launch,model,effort}).ask(messages,{...options,signal:controller.signal});
+  const delayed=desktopSession({launch,model,effort}).ask(messages,{...options,signal:controller.signal,timeout:20000});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(count('turn/start'),3);
   t.mock.timers.tick(15000);
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(count('thread/read'),3);
   assert.match(events.at(-1).detail,/仍在运行/);
+  write({method:'item/agentMessage/delta',params:{threadId:thread.id,delta:'继续输出'}});
+  await new Promise(resolve=>setImmediate(resolve));
+  t.mock.timers.tick(6000);
+  await new Promise(resolve=>setImmediate(resolve));
   controller.abort();
   await assert.rejects(delayed,/已停止/);
   t.mock.timers.tick(30000);
   assert.equal(count('thread/read'),3);
+  const silent=desktopSession({launch,model,effort}).ask(messages,{...options,timeout:20000});
+  await new Promise(resolve=>setImmediate(resolve));
+  t.mock.timers.tick(15000);
+  await new Promise(resolve=>setImmediate(resolve));
+  // An active status by itself must not reset the output timer.
+  t.mock.timers.tick(5000);
+  await assert.rejects(silent,/超时/);
 });

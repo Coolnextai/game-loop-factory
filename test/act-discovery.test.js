@@ -47,6 +47,18 @@ test('the directory tracks runtime declarations, including native fields with no
   assert.deepEqual(findPages(pages,['xyzxyz'])[0].hits,[]);
 });
 
+test('free design can begin without search terms or a win condition',async()=>{
+  const calls=[];
+  const design={title:'练习',play:'随意试',ending:'一直继续',needs:[]};
+  const result=await generate([design,{open:['field']},cargo],(step,text)=>calls.push({step,text}));
+  assert.ok(result.game,result.why);
+  assert.deepEqual(result.design,design);
+  assert.equal(result.trace[1].all,true);
+  assert.match(calls[1].text,/part\./);
+  assert.doesNotMatch(calls[2].text,/要选出|物体需要自行变化|围绕这个互动|世界事件写 camp\.responses/);
+  assert.deepEqual(result.game.camp.pieces.map(p=>p.kind),['terrain']);
+});
+
 test('free design sees no menu, can search, inspect a different page and actually lift cargo',async()=>{
   const log=[];
   const result=await generate([idea,{open:['field']},{search:['水域']},{open:['water']},cargo],(step,text)=>log.push({step,text}));

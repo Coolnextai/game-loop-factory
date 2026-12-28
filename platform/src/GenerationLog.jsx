@@ -40,7 +40,7 @@ export function GenerationLog({rows,start,running=false,recorded=false,resumed=f
       </button>}
       {expanded && prompt && <p>{prompt.detail}</p>}
     </div>}
-    {resumed && <div className="gen-design">前两轮沿用创作台的原始回答，计时从续跑开始。</div>}
+    {resumed && <div className="gen-design">前 {resumed} 轮沿用创作台的原始回答，计时从续跑开始。</div>}
     {design && <div className="gen-design">{design.detail}</div>}
     <div className="gen-lines" tabIndex="0" aria-label="命令与返回结果" ref={list}
       onScroll={({currentTarget:e})=>{follow.current=e.scrollHeight-e.scrollTop-e.clientHeight<28;}}>

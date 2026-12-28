@@ -1,0 +1,499 @@
+{
+  "version": 2,
+  "wish": "从零想一个原创游戏，玩法完全由你决定。",
+  "source": {
+    "provider": "desktop",
+    "input": "blank-studio",
+    "base": "4e899fe",
+    "resumed": {
+      "entry": "studio",
+      "completed": 3,
+      "interrupted": "assemble",
+      "reason": "timeout",
+      "sameRequest": "d7237f04736b9b1f976ccadb7f7ab8118d360db7fdedd2b87cba689591865ef1"
+    },
+    "prompt": "d73d8b93e61fe161ee587a77953a8630ae4cfdf49bb6b8f1987d51d07021b387",
+    "catalog": "538b6e1c314337588acbb5ed54b3ade7471526d115e89aa92dd20de7a51cd222",
+    "generator": "89a42951a9cc22b7795bf72125c1f7ee2464a43e82ebf5687289cbd491245f01",
+    "saved": "112c68b14f8b6200eb429f86d10f1fe3688904c090f3a543ac15c2690aaad074"
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "72ed061a17b5e221f2e44b57be8324e186ef15c99bd59f3f3ac4b83ede7ad44d",
+      "transmitted": "cd8dd2623e79ccc0417eb6a72998692e269069089b5dcdc6eef61781e98b4c8b"
+    },
+    {
+      "step": "lookup",
+      "hash": "b785a9999612e0aef901ee8190012f2ac6514f375bff3647558e52c76f273595",
+      "transmitted": "fadd5c7cfb4693d17f91f3b82232ae4428d2085d738dfee032a8c9ca7e35fbc5"
+    },
+    {
+      "step": "assemble",
+      "hash": "3ac739924044dac2c3de2d30e277724b8c3a765d4d37c1e39bb26e5824a9fed5",
+      "transmitted": "2beb0f9e65644990c2c19095d15be21b8760bad29b31bd0dfaa0cbb5d232f740"
+    },
+    {
+      "step": "assemble",
+      "hash": "3117719b14b13ed1619ee76eb8aba70b596cb9fd63c7712ada708da8d9c08b25",
+      "transmitted": "d7237f04736b9b1f976ccadb7f7ab8118d360db7fdedd2b87cba689591865ef1"
+    }
+  ],
+  "raw": [
+    "{\n  \"title\": \"六滴雨的邮局\",\n  \"play\": \"你是一场只有六滴水的雨，要把载着信的纸船送到对岸。俯视一座夜色中的荷塘，点击水面便会落下一滴雨，荡开一圈波纹。波峰碰到纸船时，会沿远离落点的方向推它一把。点船尾加速，点船头刹车，点侧面转向。纸船会逐渐减速，撞上荷叶则会弹开。沿途的河灯被纸船擦亮后，会在半秒后释放一圈免费的波纹。你需要巧妙利用这些连锁推力，用有限的雨滴点亮所有河灯，最后让纸船驶入亮着暖光的码头。\",\n  \"ending\": \"雨滴耗尽后，只要纸船或波纹还在运动，就仍有送达的希望。水面恢复平静却未完成投递时，可以立即重试。每送达一封信，河岸上就会亮起一扇窗。共十二关，逐渐加入漂移的荷叶、狭窄的桥洞和不同方向的水流。最后一封信送达时，整座水乡灯火通明，雨停月升。通关后可以继续挑战每关的最少雨滴纪录。\",\n  \"needs\": [\n    \"二维画布\",\n    \"触摸与鼠标点击\",\n    \"逐帧更新\",\n    \"向量与速度计算\",\n    \"圆形碰撞检测\",\n    \"弹性反射\",\n    \"波纹扩散动画\",\n    \"粒子特效\",\n    \"发光效果\",\n    \"音效播放\",\n    \"关卡管理\",\n    \"本地存档\"\n  ]\n}",
+    "{\n  \"open\": [\n    \"scene\",\n    \"modes\",\n    \"actions\",\n    \"object\",\n    \"move\",\n    \"events\",\n    \"conditions\",\n    \"effects\",\n    \"react\",\n    \"part.view\",\n    \"part.ui\",\n    \"part.feedback\",\n    \"water\",\n    \"goal\"\n  ],\n  \"search\": [\n    \"点击地面\",\n    \"指针世界坐标\",\n    \"径向推力\",\n    \"速度衰减\",\n    \"碰撞反弹\",\n    \"延迟触发\",\n    \"范围扩张\",\n    \"自定义计数器\",\n    \"关卡重置\",\n    \"进度保存\"\n  ],\n  \"plan\": \"优先确认底座能否实现固定俯视视角、自由点按水面和自定义物体运动。用独立物体表现纸船、扩散波纹、荷叶与河灯，让波峰首次接触纸船时施加径向推力，河灯点亮后延迟半秒释放免费波纹。通过事件与条件管理六滴雨的消耗、河灯状态、靠岸胜利和静止后的失败判定，再根据底座能力设计十二关及水乡逐渐亮灯的演出。\"\n}",
+    "{\"open\":[\"gate\",\"items\",\"cfg.item\",\"label\",\"sign\",\"box\",\"pier\",\"lantern\",\"house\",\"theme\",\"part.artStyle\",\"part.worldStyle\",\"part.modes\",\"part.moves\",\"part.build\",\"config\",\"plate\",\"field\"]}",
+    "{\n  \"camp\": {\n    \"name\": \"六滴雨的邮局\",\n    \"title\": \"六滴雨的邮局\",\n    \"about\": \"一座荷塘，十二封夜信。借河灯的回声，把纸船送到亮着灯的那一岸。\",\n    \"phase\": \"night\",\n    \"lit\": true,\n    \"spawn\": [0,3.21,-5.1],\n    \"spawnYaw\": 0,\n    \"parts\": {\n      \"view\": \"first\",\n      \"artStyle\": \"ink\",\n      \"worldStyle\": \"lunar\",\n      \"feedback\": \"off\"\n    },\n    \"modes\": {\n      \"start\": \"body\",\n      \"off\": [\"top\"]\n    },\n    \"move\": {\n      \"walk\": 2.2,\n      \"run\": 4.2,\n      \"sprint\": 5.5,\n      \"jumpHeight\": 0.6\n    },\n    \"start\": {\n      \"gold\": 0\n    },\n    \"theme\": {\n      \"name\": \"月下水乡\",\n      \"colors\": {\n        \"sand\": \"#667b89\",\n        \"grass\": \"#244e49\",\n        \"rock\": \"#43566a\",\n        \"low\": \"#17364c\",\n        \"path\": \"#88624c\",\n        \"stone\": \"#8197a1\"\n      }\n    },\n    \"pieces\": [\n      {\"kind\":\"box\",\"at\":[0,0,-6],\"size\":[16.6,3.2,5.6],\"color\":\"#70483a\"},\n      {\"kind\":\"box\",\"at\":[0,3.2,-3.26],\"size\":[16.6,0.16,0.19],\"color\":\"#cca46d\"},\n      {\"kind\":\"box\",\"at\":[0,3.2,-8.68],\"size\":[16.6,0.8,0.23],\"color\":\"#513b37\"},\n      {\"kind\":\"box\",\"at\":[8.19,3.2,-6],\"size\":[0.22,0.8,5.6],\"color\":\"#513b37\"},\n      {\"kind\":\"box\",\"at\":[-8.19,3.2,-6],\"size\":[0.22,0.8,5.6],\"color\":\"#513b37\"},\n      {\"kind\":\"object\",\"id\":\"railFront\",\"at\":[0,3.2,-3.22],\"size\":[16.6,4,0.12],\"visible\":false,\"initial\":\"fixed\",\"states\":{\"fixed\":{}}},\n      {\"kind\":\"object\",\"id\":\"railBack\",\"at\":[0,3.2,-8.7],\"size\":[16.6,4,0.12],\"visible\":false,\"initial\":\"fixed\",\"states\":{\"fixed\":{}}},\n      {\"kind\":\"object\",\"id\":\"railLeft\",\"at\":[8.22,3.2,-6],\"size\":[0.12,4,5.6],\"visible\":false,\"initial\":\"fixed\",\"states\":{\"fixed\":{}}},\n      {\"kind\":\"object\",\"id\":\"railRight\",\"at\":[-8.22,3.2,-6],\"size\":[0.12,4,5.6],\"visible\":false,\"initial\":\"fixed\",\"states\":{\"fixed\":{}}},\n      {\"kind\":\"water\",\"at\":[0,0,6.4],\"size\":[10,0.4,19.2]},\n      {\"kind\":\"box\",\"at\":[5.39,0,6.4],\"size\":[0.78,0.67,19.2],\"color\":\"#5b7280\"},\n      {\"kind\":\"box\",\"at\":[-5.39,0,6.4],\"size\":[0.78,0.67,19.2],\"color\":\"#5b7280\"},\n      {\"kind\":\"box\",\"at\":[0,0,18.7],\"size\":[21,0.65,5.4],\"color\":\"#657986\"},\n      {\"kind\":\"lantern\",\"at\":[5.4,0.67,1.2]},\n      {\"kind\":\"lantern\",\"at\":[-5.4,0.67,1.2]},\n      {\"kind\":\"lantern\",\"at\":[5.4,0.67,14.6]},\n      {\"kind\":\"lantern\",\"at\":[-5.4,0.67,14.6]},\n      {\"kind\":\"lantern\",\"at\":[7.6,3.2,-7.9]},\n      {\"kind\":\"lantern\",\"at\":[-7.6,3.2,-7.9]},\n\n      {\"kind\":\"object\",\"id\":\"restartKey\",\"tag\":\"keys\",\"at\":[6.1,3.2,-3.96],\"size\":[1.36,0.46,0.78],\"color\":\"#d65d52\",\"initial\":\"ready\",\"states\":{\"ready\":{\"use\":\"重投本封信\"},\"busy\":{\"color\":\"#574647\",\"size\":[1.36,0.16,0.78]}}},\n      {\"kind\":\"object\",\"id\":\"keyL\",\"tag\":\"keys\",\"at\":[3.05,3.2,-3.96],\"size\":[1.36,0.46,0.78],\"color\":\"#55d9a9\",\"initial\":\"ready\",\"states\":{\"ready\":{\"use\":\"落雨·向左推\"},\"busy\":{\"color\":\"#365357\",\"size\":[1.36,0.16,0.78]}}},\n      {\"kind\":\"object\",\"id\":\"keyU\",\"tag\":\"keys\",\"at\":[0,3.2,-3.96],\"size\":[1.36,0.46,0.78],\"color\":\"#69dcff\",\"initial\":\"ready\",\"states\":{\"ready\":{\"use\":\"落雨·向前推\"},\"busy\":{\"color\":\"#365357\",\"size\":[1.36,0.16,0.78]}}},\n      {\"kind\":\"object\",\"id\":\"keyR\",\"tag\":\"keys\",\"at\":[-3.05,3.2,-3.96],\"size\":[1.36,0.46,0.78],\"color\":\"#f49bc9\",\"initial\":\"ready\",\"states\":{\"ready\":{\"use\":\"落雨·向右推\"},\"busy\":{\"color\":\"#365357\",\"size\":[1.36,0.16,0.78]}}},\n      {\"kind\":\"object\",\"id\":\"keyD\",\"tag\":\"keys\",\"at\":[-6.1,3.2,-3.96],\"size\":[1.36,0.46,0.78],\"color\":\"#e7d9ac\",\"initial\":\"ready\",\"states\":{\"ready\":{\"use\":\"落雨·向后推\"},\"busy\":{\"color\":\"#365357\",\"size\":[1.36,0.16,0.78]}}},\n      {\"kind\":\"label\",\"at\":[6.1,3.99,-3.8],\"text\":\"重投\"},\n      {\"kind\":\"label\",\"at\":[3.05,3.99,-3.8],\"text\":\"← 左推\"},\n      {\"kind\":\"label\",\"at\":[0,3.99,-3.8],\"text\":\"↑ 前推\"},\n      {\"kind\":\"label\",\"at\":[-3.05,3.99,-3.8],\"text\":\"右推 →\"},\n      {\"kind\":\"label\",\"at\":[-6.1,3.99,-3.8],\"text\":\"↓ 后推\"},\n\n      {\"kind\":\"box\",\"at\":[3,0.413,8],\"size\":[0.06,0.018,12.4],\"color\":\"#568b94\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,0.413,8],\"size\":[0.06,0.018,12.4],\"color\":\"#568b94\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[-3,0.413,8],\"size\":[0.06,0.018,12.4],\"color\":\"#568b94\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,0.413,2],\"size\":[6.4,0.018,0.06],\"color\":\"#568b94\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,0.413,5],\"size\":[6.4,0.018,0.06],\"color\":\"#568b94\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,0.413,8],\"size\":[6.4,0.018,0.06],\"color\":\"#568b94\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,0.413,11],\"size\":[6.4,0.018,0.06],\"color\":\"#568b94\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,0.413,14],\"size\":[6.4,0.018,0.06],\"color\":\"#568b94\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[3,0.433,2],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,0.433,2],\"size\":[0.87,0.025,0.87],\"yaw\":45,\"color\":\"#a7d1d3\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[-3,0.433,2],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[3,0.433,5],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,0.433,5],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[-3,0.433,5],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[3,0.433,8],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,0.433,8],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[-3,0.433,8],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[3,0.433,11],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,0.433,11],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[-3,0.433,11],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[3,0.433,14],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[-3,0.433,14],\"size\":[0.62,0.025,0.62],\"yaw\":45,\"color\":\"#72a8aa\",\"collide\":false},\n      {\"kind\":\"object\",\"id\":\"dock\",\"at\":[0,0.433,14],\"size\":[1.6,0.04,1.6],\"solid\":false,\"color\":\"#b38755\",\"initial\":\"waiting\",\"states\":{\"waiting\":{},\"lit\":{\"color\":\"#ffdf73\",\"size\":[1.9,0.04,1.9]}}},\n      {\"kind\":\"box\",\"at\":[0,0.4,15.55],\"size\":[4.45,0.2,0.9],\"color\":\"#97613d\",\"collide\":false},\n      {\"kind\":\"label\",\"at\":[0,1.96,15.8],\"text\":\"收信码头\"},\n\n      {\n        \"kind\":\"object\",\"id\":\"hull\",\"tag\":\"boatParts\",\"at\":[0,0.51,2],\"size\":[1.12,0.27,1.12],\"yaw\":45,\"solid\":false,\"color\":\"#fff9e9\",\"initial\":\"C0\",\n        \"states\":{\n          \"L0\":{\"at\":[3,0.51,2]},\"C0\":{},\"R0\":{\"at\":[-3,0.51,2]},\n          \"L1\":{\"at\":[3,0.51,5]},\"C1\":{\"at\":[0,0.51,5]},\"R1\":{\"at\":[-3,0.51,5]},\n          \"L2\":{\"at\":[3,0.51,8]},\"C2\":{\"at\":[0,0.51,8]},\"R2\":{\"at\":[-3,0.51,8]},\n          \"L3\":{\"at\":[3,0.51,11]},\"C3\":{\"at\":[0,0.51,11]},\"R3\":{\"at\":[-3,0.51,11]},\n          \"L4\":{\"at\":[3,0.51,14]},\"C4\":{\"at\":[0,0.51,14]},\"R4\":{\"at\":[-3,0.51,14]}\n        }\n      },\n      {\n        \"kind\":\"object\",\"id\":\"fold\",\"tag\":\"boatParts\",\"at\":[0,0.78,2],\"size\":[0.16,0.61,0.83],\"yaw\":35,\"solid\":false,\"color\":\"#fff2cd\",\"initial\":\"C0\",\n        \"states\":{\n          \"L0\":{\"at\":[3,0.78,2]},\"C0\":{},\"R0\":{\"at\":[-3,0.78,2]},\n          \"L1\":{\"at\":[3,0.78,5]},\"C1\":{\"at\":[0,0.78,5]},\"R1\":{\"at\":[-3,0.78,5]},\n          \"L2\":{\"at\":[3,0.78,8]},\"C2\":{\"at\":[0,0.78,8]},\"R2\":{\"at\":[-3,0.78,8]},\n          \"L3\":{\"at\":[3,0.78,11]},\"C3\":{\"at\":[0,0.78,11]},\"R3\":{\"at\":[-3,0.78,11]},\n          \"L4\":{\"at\":[3,0.78,14]},\"C4\":{\"at\":[0,0.78,14]},\"R4\":{\"at\":[-3,0.78,14]}\n        }\n      },\n      {\n        \"kind\":\"object\",\"id\":\"seal\",\"tag\":\"boatParts\",\"at\":[0,1.29,2],\"size\":[0.31,0.22,0.3],\"yaw\":45,\"solid\":false,\"color\":\"#e34f40\",\"initial\":\"C0\",\n        \"states\":{\n          \"L0\":{\"at\":[3,1.29,2]},\"C0\":{},\"R0\":{\"at\":[-3,1.29,2]},\n          \"L1\":{\"at\":[3,1.29,5]},\"C1\":{\"at\":[0,1.29,5]},\"R1\":{\"at\":[-3,1.29,5]},\n          \"L2\":{\"at\":[3,1.29,8]},\"C2\":{\"at\":[0,1.29,8]},\"R2\":{\"at\":[-3,1.29,8]},\n          \"L3\":{\"at\":[3,1.29,11]},\"C3\":{\"at\":[0,1.29,11]},\"R3\":{\"at\":[-3,1.29,11]},\n          \"L4\":{\"at\":[3,1.29,14]},\"C4\":{\"at\":[0,1.29,14]},\"R4\":{\"at\":[-3,1.29,14]}\n        }\n      },\n      {\n        \"kind\":\"object\",\"id\":\"trace\",\"at\":[0,0.475,2],\"size\":[1.55,0.028,1.17],\"solid\":false,\"color\":\"#a0e4e7\",\"initial\":\"C0\",\n        \"states\":{\n          \"L0\":{\"at\":[3,0.475,2]},\"C0\":{},\"R0\":{\"at\":[-3,0.475,2]},\n          \"L1\":{\"at\":[3,0.475,5]},\"C1\":{\"at\":[0,0.475,5]},\"R1\":{\"at\":[-3,0.475,5]},\n          \"L2\":{\"at\":[3,0.475,8]},\"C2\":{\"at\":[0,0.475,8]},\"R2\":{\"at\":[-3,0.475,8]},\n          \"L3\":{\"at\":[3,0.475,11]},\"C3\":{\"at\":[0,0.475,11]},\"R3\":{\"at\":[-3,0.475,11]},\n          \"L4\":{\"at\":[3,0.475,14]},\"C4\":{\"at\":[0,0.475,14]},\"R4\":{\"at\":[-3,0.475,14]}\n        }\n      },\n\n      {\"kind\":\"object\",\"id\":\"waveU\",\"tag\":\"ripple\",\"at\":[0,0.56,0.55],\"size\":[7.9,0.15,0.18],\"color\":\"#83ebff\",\"solid\":false,\"initial\":\"home\",\"states\":{\"home\":{},\"cross\":{\"at\":[0,0.56,15.45]},\"spent\":{\"color\":\"#467681\"}}},\n      {\"kind\":\"object\",\"id\":\"waveD\",\"tag\":\"ripple\",\"at\":[0,0.56,15.45],\"size\":[7.9,0.15,0.18],\"color\":\"#e9e7c5\",\"solid\":false,\"initial\":\"home\",\"states\":{\"home\":{},\"cross\":{\"at\":[0,0.56,0.55]},\"spent\":{\"color\":\"#467681\"}}},\n      {\"kind\":\"object\",\"id\":\"waveL\",\"tag\":\"ripple\",\"at\":[-4.55,0.56,8],\"size\":[0.18,0.15,13.6],\"color\":\"#68f3c7\",\"solid\":false,\"initial\":\"home\",\"states\":{\"home\":{},\"cross\":{\"at\":[4.55,0.56,8]},\"spent\":{\"color\":\"#467681\"}}},\n      {\"kind\":\"object\",\"id\":\"waveR\",\"tag\":\"ripple\",\"at\":[4.55,0.56,8],\"size\":[0.18,0.15,13.6],\"color\":\"#ffc1e3\",\"solid\":false,\"initial\":\"home\",\"states\":{\"home\":{},\"cross\":{\"at\":[-4.55,0.56,8]},\"spent\":{\"color\":\"#467681\"}}},\n\n      {\n        \"kind\":\"object\",\"id\":\"lampA\",\"tag\":\"riverLamp\",\"at\":[0,0.53,5],\"size\":[0.74,0.82,0.74],\"yaw\":45,\"solid\":false,\"color\":\"#ffac32\",\"initial\":\"C1\",\n        \"states\":{\n          \"C1\":{},\"L0\":{\"at\":[3,0.53,2]},\"R0\":{\"at\":[-3,0.53,2]},\n          \"L1\":{\"at\":[3,0.53,5]},\"R1\":{\"at\":[-3,0.53,5]},\"C2\":{\"at\":[0,0.53,8]},\n          \"lit\":{\"at\":[1.42,0.61,15.35],\"color\":\"#fff19a\",\"size\":[0.53,0.77,0.53]}\n        }\n      },\n      {\n        \"kind\":\"object\",\"id\":\"lampB\",\"tag\":\"riverLamp\",\"at\":[0,0.53,8],\"size\":[0.74,0.82,0.74],\"yaw\":45,\"solid\":false,\"color\":\"#ffac32\",\"initial\":\"C2\",\n        \"states\":{\n          \"C2\":{},\"R1\":{\"at\":[-3,0.53,5]},\"R2\":{\"at\":[-3,0.53,8]},\n          \"L3\":{\"at\":[3,0.53,11]},\"C3\":{\"at\":[0,0.53,11]},\"R3\":{\"at\":[-3,0.53,11]},\n          \"lit\":{\"at\":[-1.42,0.61,15.35],\"color\":\"#fff19a\",\"size\":[0.53,0.77,0.53]}\n        }\n      },\n      {\n        \"kind\":\"object\",\"id\":\"lampC\",\"tag\":\"riverLamp\",\"at\":[0,0.61,15.35],\"size\":[0.74,0.82,0.74],\"yaw\":45,\"solid\":false,\"color\":\"#ffac32\",\"initial\":\"lit\",\n        \"states\":{\n          \"R2\":{\"at\":[-3,0.53,8]},\"L3\":{\"at\":[3,0.53,11]},\"L4\":{\"at\":[3,0.53,14]},\n          \"lit\":{\"color\":\"#fff19a\",\"size\":[0.53,0.77,0.53]}\n        }\n      },\n      {\n        \"kind\":\"object\",\"id\":\"jade\",\"tag\":\"current\",\"at\":[6,-1,8],\"size\":[1.48,0.14,1.48],\"yaw\":45,\"solid\":false,\"color\":\"#35df92\",\"initial\":\"gone\",\n        \"states\":{\n          \"gone\":{\"visible\":false},\"C1\":{\"at\":[0,0.47,5]},\"C3\":{\"at\":[0,0.47,11]},\n          \"R3\":{\"at\":[-3,0.47,11]},\"R4\":{\"at\":[-3,0.47,14]}\n        }\n      },\n      {\n        \"kind\":\"object\",\"id\":\"petal\",\"tag\":\"current\",\"at\":[-6,-1,8],\"size\":[1.48,0.14,1.48],\"yaw\":45,\"solid\":false,\"color\":\"#f478be\",\"initial\":\"gone\",\n        \"states\":{\"gone\":{\"visible\":false},\"C1\":{\"at\":[0,0.47,5]},\"L2\":{\"at\":[3,0.47,8]}}\n      },\n      {\"kind\":\"object\",\"id\":\"archL\",\"tag\":\"bridge\",\"at\":[3.49,-1,8],\"size\":[3.02,0.3,1.65],\"color\":\"#a88152\",\"solid\":false,\"initial\":\"hidden\",\"states\":{\"hidden\":{\"visible\":false},\"raised\":{\"at\":[3.49,0.41,8]}}},\n      {\"kind\":\"object\",\"id\":\"archR\",\"tag\":\"bridge\",\"at\":[-3.49,-1,8],\"size\":[3.02,0.3,1.65],\"color\":\"#a88152\",\"solid\":false,\"initial\":\"hidden\",\"states\":{\"hidden\":{\"visible\":false},\"raised\":{\"at\":[-3.49,0.41,8]}}},\n      {\"kind\":\"object\",\"id\":\"bridgePostL\",\"tag\":\"bridge\",\"at\":[1.85,-1.5,8],\"size\":[0.25,1.08,0.3],\"color\":\"#d3ad78\",\"solid\":false,\"initial\":\"hidden\",\"states\":{\"hidden\":{\"visible\":false},\"raised\":{\"at\":[1.85,0.4,8]}}},\n      {\"kind\":\"object\",\"id\":\"bridgePostR\",\"tag\":\"bridge\",\"at\":[-1.85,-1.5,8],\"size\":[0.25,1.08,0.3],\"color\":\"#d3ad78\",\"solid\":false,\"initial\":\"hidden\",\"states\":{\"hidden\":{\"visible\":false},\"raised\":{\"at\":[-1.85,0.4,8]}}},\n\n      {\"kind\":\"box\",\"at\":[6,0.65,19],\"size\":[5.8,3.55,3.2],\"color\":\"#815749\"},\n      {\"kind\":\"box\",\"at\":[0,0.65,19],\"size\":[5.8,3.55,3.2],\"color\":\"#775347\"},\n      {\"kind\":\"box\",\"at\":[-6,0.65,19],\"size\":[5.8,3.55,3.2],\"color\":\"#815749\"},\n      {\"kind\":\"box\",\"at\":[6,4.2,19],\"size\":[6.18,0.38,3.75],\"color\":\"#263d52\"},\n      {\"kind\":\"box\",\"at\":[0,4.2,19],\"size\":[6.18,0.38,3.75],\"color\":\"#263d52\"},\n      {\"kind\":\"box\",\"at\":[-6,4.2,19],\"size\":[6.18,0.38,3.75],\"color\":\"#263d52\"},\n      {\"kind\":\"box\",\"at\":[6,4.58,19],\"size\":[5.25,0.27,2.66],\"color\":\"#38566a\"},\n      {\"kind\":\"box\",\"at\":[0,4.58,19],\"size\":[5.25,0.27,2.66],\"color\":\"#38566a\"},\n      {\"kind\":\"box\",\"at\":[-6,4.58,19],\"size\":[5.25,0.27,2.66],\"color\":\"#38566a\"},\n      {\"kind\":\"object\",\"id\":\"win1\",\"at\":[8.1,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffda79\"}}},\n      {\"kind\":\"object\",\"id\":\"win2\",\"at\":[6.7,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffdf86\"}}},\n      {\"kind\":\"object\",\"id\":\"win3\",\"at\":[5.3,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffcb68\"}}},\n      {\"kind\":\"object\",\"id\":\"win4\",\"at\":[3.9,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffda79\"}}},\n      {\"kind\":\"object\",\"id\":\"win5\",\"at\":[2.1,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffdf86\"}}},\n      {\"kind\":\"object\",\"id\":\"win6\",\"at\":[0.7,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffcb68\"}}},\n      {\"kind\":\"object\",\"id\":\"win7\",\"at\":[-0.7,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffda79\"}}},\n      {\"kind\":\"object\",\"id\":\"win8\",\"at\":[-2.1,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffdf86\"}}},\n      {\"kind\":\"object\",\"id\":\"win9\",\"at\":[-3.9,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffcb68\"}}},\n      {\"kind\":\"object\",\"id\":\"win10\",\"at\":[-5.3,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffda79\"}}},\n      {\"kind\":\"object\",\"id\":\"win11\",\"at\":[-6.7,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#ffdf86\"}}},\n      {\"kind\":\"object\",\"id\":\"win12\",\"at\":[-8.1,2.09,17.32],\"size\":[0.91,1.18,0.12],\"color\":\"#253b51\",\"solid\":false,\"initial\":\"dark\",\"states\":{\"dark\":{},\"on\":{\"color\":\"#fff4ab\"}}},\n      {\"kind\":\"box\",\"at\":[6,2.62,17.23],\"size\":[5.7,0.065,0.06],\"color\":\"#654234\"},\n      {\"kind\":\"box\",\"at\":[0,2.62,17.23],\"size\":[5.7,0.065,0.06],\"color\":\"#654234\"},\n      {\"kind\":\"box\",\"at\":[-6,2.62,17.23],\"size\":[5.7,0.065,0.06],\"color\":\"#654234\"},\n      {\n        \"kind\":\"object\",\"id\":\"chapter\",\"at\":[8.1,3.57,17.2],\"size\":[0.42,0.42,0.35],\"yaw\":45,\"color\":\"#ff6656\",\"solid\":false,\"initial\":\"p1\",\n        \"states\":{\n          \"p1\":{},\"p2\":{\"at\":[6.7,3.57,17.2]},\"p3\":{\"at\":[5.3,3.57,17.2]},\"p4\":{\"at\":[3.9,3.57,17.2]},\n          \"p5\":{\"at\":[2.1,3.57,17.2]},\"p6\":{\"at\":[0.7,3.57,17.2]},\"p7\":{\"at\":[-0.7,3.57,17.2]},\"p8\":{\"at\":[-2.1,3.57,17.2]},\n          \"p9\":{\"at\":[-3.9,3.57,17.2]},\"p10\":{\"at\":[-5.3,3.57,17.2]},\"p11\":{\"at\":[-6.7,3.57,17.2]},\"p12\":{\"at\":[-8.1,3.57,17.2]}\n        }\n      },\n\n      {\"kind\":\"box\",\"at\":[0,1.33,16.65],\"size\":[7.4,0.44,0.2],\"color\":\"#21364c\",\"collide\":false},\n      {\n        \"kind\":\"object\",\"id\":\"meter\",\"at\":[0,1.4,16.48],\"size\":[7.2,0.3,0.12],\"color\":\"#60e0ff\",\"solid\":false,\"initial\":\"n6\",\n        \"states\":{\n          \"n6\":{},\"n5\":{\"at\":[0.6,1.4,16.48],\"size\":[6,0.3,0.12]},\n          \"n4\":{\"at\":[1.2,1.4,16.48],\"size\":[4.8,0.3,0.12]},\n          \"n3\":{\"at\":[1.8,1.4,16.48],\"size\":[3.6,0.3,0.12]},\n          \"n2\":{\"at\":[2.4,1.4,16.48],\"size\":[2.4,0.3,0.12],\"color\":\"#ffd07c\"},\n          \"n1\":{\"at\":[3,1.4,16.48],\"size\":[1.2,0.3,0.12],\"color\":\"#ff796d\"},\n          \"n0\":{\"at\":[3.6,1.4,16.48],\"size\":[0.04,0.3,0.12],\"visible\":false}\n        }\n      },\n      {\"kind\":\"box\",\"at\":[2.4,1.37,16.37],\"size\":[0.075,0.36,0.08],\"color\":\"#263b4b\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[1.2,1.37,16.37],\"size\":[0.075,0.36,0.08],\"color\":\"#263b4b\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[0,1.37,16.37],\"size\":[0.075,0.36,0.08],\"color\":\"#263b4b\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[-1.2,1.37,16.37],\"size\":[0.075,0.36,0.08],\"color\":\"#263b4b\",\"collide\":false},\n      {\"kind\":\"box\",\"at\":[-2.4,1.37,16.37],\"size\":[0.075,0.36,0.08],\"color\":\"#263b4b\",\"collide\":false},\n      {\"kind\":\"label\",\"at\":[4.54,1.6,16.34],\"text\":\"余雨\"},\n\n      {\n        \"kind\":\"object\",\"id\":\"beat\",\"at\":[-4.06,1.38,16.45],\"size\":[0.32,0.32,0.32],\"yaw\":45,\"solid\":false,\"color\":\"#94f4ee\",\"initial\":\"idle\",\n        \"states\":{\n          \"idle\":{},\"U\":{\"color\":\"#69dcff\"},\"D\":{\"color\":\"#e7d9ac\"},\"L\":{\"color\":\"#55d9a9\"},\"R\":{\"color\":\"#f49bc9\"},\n          \"delay\":{\"size\":[0.46,0.46,0.46],\"color\":\"#ffda74\"},\n          \"judge\":{\"size\":[0.22,0.22,0.22]},\"score\":{\"size\":[0.56,0.56,0.56],\"color\":\"#fff5a1\"},\n          \"reset\":{\"size\":[0.13,0.13,0.13],\"color\":\"#ed8267\"}\n        }\n      },\n      {\"kind\":\"object\",\"id\":\"echo\",\"at\":[0,-2,0],\"size\":[0.1,0.1,0.1],\"solid\":false,\"visible\":false,\"initial\":\"none\",\"states\":{\"none\":{},\"again\":{},\"left\":{},\"right\":{}}},\n      {\"kind\":\"object\",\"id\":\"moonCore\",\"tag\":\"moon\",\"at\":[0,1.56,23],\"size\":[3.1,1.15,0.32],\"solid\":false,\"color\":\"#fff3c0\",\"initial\":\"low\",\"states\":{\"low\":{},\"rise\":{\"at\":[0,8.45,23]}}},\n      {\"kind\":\"object\",\"id\":\"moonMiddle\",\"tag\":\"moon\",\"at\":[0,1.02,23.04],\"size\":[2.58,2.23,0.25],\"solid\":false,\"color\":\"#fff3c0\",\"initial\":\"low\",\"states\":{\"low\":{},\"rise\":{\"at\":[0,7.91,23.04]}}},\n      {\"kind\":\"object\",\"id\":\"moonEdge\",\"tag\":\"moon\",\"at\":[0,0.64,23.08],\"size\":[1.37,2.99,0.19],\"solid\":false,\"color\":\"#fff3c0\",\"initial\":\"low\",\"states\":{\"low\":{},\"rise\":{\"at\":[0,7.53,23.08]}}}\n    ],\n    \"responses\": [\n      {\"on\":\"elapsed\",\"seconds\":0.6,\"effects\":[{\"say\":\"第一封·初雨。短按 F 向前推，看看两盏河灯怎样接力。\"}]},\n\n      {\"on\":\"interact\",\"match\":{\"id\":\"keyU\",\"state\":\"ready\"},\"effects\":[{\"change\":{\"tag\":\"keys\"},\"state\":\"busy\"},{\"change\":\"waveU\",\"state\":\"cross\",\"duration\":1.15}]},\n      {\"on\":\"interact\",\"match\":{\"id\":\"keyD\",\"state\":\"ready\"},\"effects\":[{\"change\":{\"tag\":\"keys\"},\"state\":\"busy\"},{\"change\":\"waveD\",\"state\":\"cross\",\"duration\":1.15}]},\n      {\"on\":\"interact\",\"match\":{\"id\":\"keyL\",\"state\":\"ready\"},\"effects\":[{\"change\":{\"tag\":\"keys\"},\"state\":\"busy\"},{\"change\":\"waveL\",\"state\":\"cross\",\"duration\":0.82}]},\n      {\"on\":\"interact\",\"match\":{\"id\":\"keyR\",\"state\":\"ready\"},\"effects\":[{\"change\":{\"tag\":\"keys\"},\"state\":\"busy\"},{\"change\":\"waveR\",\"state\":\"cross\",\"duration\":0.82}]},\n      {\"on\":\"interact\",\"match\":{\"id\":\"restartKey\",\"state\":\"ready\"},\"effects\":[{\"change\":{\"tag\":\"keys\"},\"state\":\"busy\"},{\"change\":\"beat\",\"state\":\"reset\"}]},\n\n      {\"on\":\"contact\",\"match\":{\"tag\":\"ripple\",\"other\":\"hull\"},\"effects\":[{\"change\":\"$self\",\"state\":\"spent\"}]},\n      {\"on\":\"contact\",\"match\":{\"id\":\"hull\",\"otherTag\":\"ripple\"},\"effects\":[{\"change\":\"$other\",\"state\":\"spent\"}]},\n      {\"on\":\"changed\",\"match\":{\"tag\":\"ripple\",\"state\":\"cross\"},\"effects\":[{\"change\":\"$self\",\"state\":\"spent\"}]},\n\n      {\"on\":\"changed\",\"match\":{\"tag\":\"ripple\",\"state\":\"spent\"},\"when\":{\"object\":\"meter\",\"state\":\"n1\"},\"effects\":[{\"change\":\"meter\",\"state\":\"n0\",\"duration\":0.08}]},\n      {\"on\":\"changed\",\"match\":{\"tag\":\"ripple\",\"state\":\"spent\"},\"when\":{\"object\":\"meter\",\"state\":\"n2\"},\"effects\":[{\"change\":\"meter\",\"state\":\"n1\",\"duration\":0.08}]},\n      {\"on\":\"changed\",\"match\":{\"tag\":\"ripple\",\"state\":\"spent\"},\"when\":{\"object\":\"meter\",\"state\":\"n3\"},\"effects\":[{\"change\":\"meter\",\"state\":\"n2\",\"duration\":0.08}]},\n      {\"on\":\"changed\",\"match\":{\"tag\":\"ripple\",\"state\":\"spent\"},\"when\":{\"object\":\"meter\",\"state\":\"n4\"},\"effects\":[{\"change\":\"meter\",\"state\":\"n3\",\"duration\":0.08}]},\n      {\"on\":\"changed\",\"match\":{\"tag\":\"ripple\",\"state\":\"spent\"},\"when\":{\"object\":\"meter\",\"state\":\"n5\"},\"effects\":[{\"change\":\"meter\",\"state\":\"n4\",\"duration\":0.08}]},\n      {\"on\":\"changed\",\"match\":{\"tag\":\"ripple\",\"state\":\"spent\"},\"when\":{\"object\":\"meter\",\"state\":\"n6\"},\"effects\":[{\"change\":\"meter\",\"state\":\"n5\",\"duration\":0.08}]},\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"waveU\",\"state\":\"spent\"},\"effects\":[{\"change\":\"beat\",\"state\":\"U\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"waveD\",\"state\":\"spent\"},\"effects\":[{\"change\":\"beat\",\"state\":\"D\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"waveL\",\"state\":\"spent\"},\"effects\":[{\"change\":\"beat\",\"state\":\"L\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"waveR\",\"state\":\"spent\"},\"effects\":[{\"change\":\"beat\",\"state\":\"R\"}]},\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"object\":\"trace\",\"state\":\"L0\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L1\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"object\":\"trace\",\"state\":\"L1\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L2\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"any\":[{\"object\":\"trace\",\"state\":\"L2\"},{\"object\":\"trace\",\"state\":\"L4\"}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L3\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"object\":\"trace\",\"state\":\"L3\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L4\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"object\":\"trace\",\"state\":\"C0\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C1\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"object\":\"trace\",\"state\":\"C1\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C2\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"any\":[{\"object\":\"trace\",\"state\":\"C2\"},{\"object\":\"trace\",\"state\":\"C4\"}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C3\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"object\":\"trace\",\"state\":\"C3\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C4\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"object\":\"trace\",\"state\":\"R0\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R1\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"object\":\"trace\",\"state\":\"R1\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R2\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"any\":[{\"object\":\"trace\",\"state\":\"R2\"},{\"object\":\"trace\",\"state\":\"R4\"}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R3\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"U\"},\"when\":{\"object\":\"trace\",\"state\":\"R3\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R4\",\"duration\":0.58}]},\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"any\":[{\"object\":\"trace\",\"state\":\"L0\"},{\"object\":\"trace\",\"state\":\"L2\"}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L1\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"object\":\"trace\",\"state\":\"L1\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L0\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"object\":\"trace\",\"state\":\"L3\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L2\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"object\":\"trace\",\"state\":\"L4\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L3\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"any\":[{\"object\":\"trace\",\"state\":\"C0\"},{\"object\":\"trace\",\"state\":\"C2\"}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C1\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"object\":\"trace\",\"state\":\"C1\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C0\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"object\":\"trace\",\"state\":\"C3\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C2\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"object\":\"trace\",\"state\":\"C4\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C3\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"any\":[{\"object\":\"trace\",\"state\":\"R0\"},{\"object\":\"trace\",\"state\":\"R2\"}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R1\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"object\":\"trace\",\"state\":\"R1\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R0\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"object\":\"trace\",\"state\":\"R3\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R2\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"D\"},\"when\":{\"object\":\"trace\",\"state\":\"R4\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R3\",\"duration\":0.58}]},\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"L\"},\"when\":{\"object\":\"trace\",\"state\":\"C0\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L0\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"L\"},\"when\":{\"object\":\"trace\",\"state\":\"C1\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L1\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"L\"},\"when\":{\"object\":\"trace\",\"state\":\"C2\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L2\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"L\"},\"when\":{\"object\":\"trace\",\"state\":\"C3\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L3\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"L\"},\"when\":{\"object\":\"trace\",\"state\":\"C4\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"L4\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"R\"},\"when\":{\"object\":\"trace\",\"state\":\"C0\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R0\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"R\"},\"when\":{\"object\":\"trace\",\"state\":\"C1\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R1\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"R\"},\"when\":{\"object\":\"trace\",\"state\":\"C2\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R2\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"R\"},\"when\":{\"object\":\"trace\",\"state\":\"C3\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R3\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"R\"},\"when\":{\"object\":\"trace\",\"state\":\"C4\"},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"R4\",\"duration\":0.58}]},\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\"},\"when\":{\"all\":[{\"any\":[{\"object\":\"beat\",\"state\":\"L\"},{\"object\":\"beat\",\"state\":\"R\"}]},{\"any\":[{\"object\":\"trace\",\"state\":\"L0\"},{\"object\":\"trace\",\"state\":\"R0\"}]}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C0\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\"},\"when\":{\"all\":[{\"any\":[{\"object\":\"beat\",\"state\":\"L\"},{\"object\":\"beat\",\"state\":\"R\"}]},{\"any\":[{\"object\":\"trace\",\"state\":\"L1\"},{\"object\":\"trace\",\"state\":\"R1\"}]}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C1\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\"},\"when\":{\"all\":[{\"any\":[{\"object\":\"beat\",\"state\":\"L\"},{\"object\":\"beat\",\"state\":\"R\"}]},{\"any\":[{\"object\":\"trace\",\"state\":\"L2\"},{\"object\":\"trace\",\"state\":\"R2\"}]}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C2\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\"},\"when\":{\"all\":[{\"any\":[{\"object\":\"beat\",\"state\":\"L\"},{\"object\":\"beat\",\"state\":\"R\"}]},{\"any\":[{\"object\":\"trace\",\"state\":\"L3\"},{\"object\":\"trace\",\"state\":\"R3\"}]}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C3\",\"duration\":0.58}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\"},\"when\":{\"all\":[{\"any\":[{\"object\":\"beat\",\"state\":\"L\"},{\"object\":\"beat\",\"state\":\"R\"}]},{\"any\":[{\"object\":\"trace\",\"state\":\"L4\"},{\"object\":\"trace\",\"state\":\"R4\"}]}]},\"effects\":[{\"change\":{\"tag\":\"boatParts\"},\"state\":\"C4\",\"duration\":0.58}]},\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"L0\"},\"effects\":[{\"change\":\"trace\",\"state\":\"L0\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"C0\"},\"effects\":[{\"change\":\"trace\",\"state\":\"C0\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"R0\"},\"effects\":[{\"change\":\"trace\",\"state\":\"R0\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"L1\"},\"effects\":[{\"change\":\"trace\",\"state\":\"L1\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"C1\"},\"effects\":[{\"change\":\"trace\",\"state\":\"C1\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"R1\"},\"effects\":[{\"change\":\"trace\",\"state\":\"R1\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"L2\"},\"effects\":[{\"change\":\"trace\",\"state\":\"L2\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"C2\"},\"effects\":[{\"change\":\"trace\",\"state\":\"C2\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"R2\"},\"effects\":[{\"change\":\"trace\",\"state\":\"R2\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"L3\"},\"effects\":[{\"change\":\"trace\",\"state\":\"L3\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"C3\"},\"effects\":[{\"change\":\"trace\",\"state\":\"C3\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"R3\"},\"effects\":[{\"change\":\"trace\",\"state\":\"R3\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"L4\"},\"effects\":[{\"change\":\"trace\",\"state\":\"L4\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"C4\"},\"effects\":[{\"change\":\"trace\",\"state\":\"C4\",\"duration\":0.18}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"hull\",\"state\":\"R4\"},\"effects\":[{\"change\":\"trace\",\"state\":\"R4\",\"duration\":0.18}]},\n\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"hull\"},\n        \"when\":{\"any\":[{\"object\":\"beat\",\"state\":\"U\"},{\"object\":\"beat\",\"state\":\"D\"},{\"object\":\"beat\",\"state\":\"L\"},{\"object\":\"beat\",\"state\":\"R\"}]},\n        \"effects\":[\n          {\"change\":\"echo\",\"state\":\"none\"},\n          {\"change\":{\"tag\":\"riverLamp\",\"near\":\"hull\",\"radius\":1.05},\"state\":\"lit\",\"duration\":0.28},\n          {\"change\":{\"tag\":\"current\",\"near\":\"hull\",\"radius\":1.05},\"state\":\"gone\",\"duration\":0.24},\n          {\"change\":\"beat\",\"state\":\"delay\",\"duration\":0.5}\n        ]\n      },\n      {\"on\":\"changed\",\"match\":{\"tag\":\"riverLamp\",\"state\":\"lit\"},\"effects\":[{\"change\":\"echo\",\"state\":\"again\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"jade\",\"state\":\"gone\"},\"effects\":[{\"change\":\"echo\",\"state\":\"left\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"petal\",\"state\":\"gone\"},\"effects\":[{\"change\":\"echo\",\"state\":\"right\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"trace\",\"state\":\"L2\"},\"when\":{\"object\":\"archL\",\"state\":\"raised\"},\"effects\":[{\"change\":\"echo\",\"state\":\"right\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"trace\",\"state\":\"R2\"},\"when\":{\"object\":\"archR\",\"state\":\"raised\"},\"effects\":[{\"change\":\"echo\",\"state\":\"left\"}]},\n      {\n        \"on\":\"changed\",\"match\":{\"tag\":\"riverLamp\",\"state\":\"lit\"},\n        \"when\":{\"all\":[{\"object\":\"lampA\",\"state\":\"lit\"},{\"object\":\"lampB\",\"state\":\"lit\"},{\"object\":\"lampC\",\"state\":\"lit\"}]},\n        \"effects\":[{\"change\":\"dock\",\"state\":\"lit\",\"duration\":0.15}]\n      },\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"delay\"},\"when\":{\"object\":\"echo\",\"state\":\"none\"},\"effects\":[{\"change\":\"beat\",\"state\":\"judge\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"delay\"},\"when\":{\"object\":\"echo\",\"state\":\"left\"},\"effects\":[{\"change\":\"beat\",\"state\":\"L\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"delay\"},\"when\":{\"object\":\"echo\",\"state\":\"right\"},\"effects\":[{\"change\":\"beat\",\"state\":\"R\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"delay\"},\"when\":{\"all\":[{\"object\":\"echo\",\"state\":\"again\"},{\"object\":\"waveU\",\"state\":\"spent\"}]},\"effects\":[{\"change\":\"beat\",\"state\":\"U\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"delay\"},\"when\":{\"all\":[{\"object\":\"echo\",\"state\":\"again\"},{\"object\":\"waveD\",\"state\":\"spent\"}]},\"effects\":[{\"change\":\"beat\",\"state\":\"D\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"delay\"},\"when\":{\"all\":[{\"object\":\"echo\",\"state\":\"again\"},{\"object\":\"waveL\",\"state\":\"spent\"}]},\"effects\":[{\"change\":\"beat\",\"state\":\"L\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"delay\"},\"when\":{\"all\":[{\"object\":\"echo\",\"state\":\"again\"},{\"object\":\"waveR\",\"state\":\"spent\"}]},\"effects\":[{\"change\":\"beat\",\"state\":\"R\"}]},\n\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"judge\"},\n        \"when\":{\"all\":[{\"object\":\"hull\",\"state\":\"C4\"},{\"object\":\"lampA\",\"state\":\"lit\"},{\"object\":\"lampB\",\"state\":\"lit\"},{\"object\":\"lampC\",\"state\":\"lit\"}]},\n        \"effects\":[{\"change\":\"beat\",\"state\":\"score\",\"duration\":0.15}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"judge\"},\n        \"when\":{\"all\":[\n          {\"object\":\"meter\",\"state\":\"n0\"},\n          {\"not\":{\"all\":[{\"object\":\"hull\",\"state\":\"C4\"},{\"object\":\"lampA\",\"state\":\"lit\"},{\"object\":\"lampB\",\"state\":\"lit\"},{\"object\":\"lampC\",\"state\":\"lit\"}]}}\n        ]},\n        \"effects\":[{\"say\":\"最后一圈水纹散了。重新装好这封信，再试一次。\"},{\"change\":\"beat\",\"state\":\"reset\",\"duration\":1.15}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"judge\"},\n        \"when\":{\"all\":[\n          {\"not\":{\"object\":\"meter\",\"state\":\"n0\"}},\n          {\"not\":{\"all\":[{\"object\":\"hull\",\"state\":\"C4\"},{\"object\":\"lampA\",\"state\":\"lit\"},{\"object\":\"lampB\",\"state\":\"lit\"},{\"object\":\"lampC\",\"state\":\"lit\"}]}}\n        ]},\n        \"effects\":[{\"change\":\"beat\",\"state\":\"idle\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"judge\"},\n        \"when\":{\"all\":[{\"object\":\"hull\",\"state\":\"C4\"},{\"not\":{\"object\":\"meter\",\"state\":\"n0\"}},{\"not\":{\"all\":[{\"object\":\"lampA\",\"state\":\"lit\"},{\"object\":\"lampB\",\"state\":\"lit\"},{\"object\":\"lampC\",\"state\":\"lit\"}]}}]},\n        \"effects\":[{\"say\":\"还有河灯留在水上。离开码头，把它们带回来。\"}]\n      },\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"idle\"},\"effects\":[{\"change\":{\"tag\":\"ripple\"},\"state\":\"home\"},{\"change\":{\"tag\":\"keys\"},\"state\":\"ready\"}]},\n\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"meter\"},\n        \"when\":{\"all\":[{\"object\":\"chapter\",\"state\":\"p10\"},{\"not\":{\"object\":\"jade\",\"state\":\"gone\"}},{\"any\":[{\"object\":\"meter\",\"state\":\"n5\"},{\"object\":\"meter\",\"state\":\"n3\"},{\"object\":\"meter\",\"state\":\"n1\"}]}]},\n        \"effects\":[{\"change\":\"jade\",\"state\":\"R3\",\"duration\":0.32}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"meter\"},\n        \"when\":{\"all\":[{\"object\":\"chapter\",\"state\":\"p10\"},{\"not\":{\"object\":\"jade\",\"state\":\"gone\"}},{\"any\":[{\"object\":\"meter\",\"state\":\"n4\"},{\"object\":\"meter\",\"state\":\"n2\"},{\"object\":\"meter\",\"state\":\"n0\"}]}]},\n        \"effects\":[{\"change\":\"jade\",\"state\":\"C3\",\"duration\":0.32}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"meter\"},\n        \"when\":{\"all\":[{\"object\":\"chapter\",\"state\":\"p12\"},{\"not\":{\"object\":\"jade\",\"state\":\"gone\"}},{\"any\":[{\"object\":\"meter\",\"state\":\"n5\"},{\"object\":\"meter\",\"state\":\"n3\"},{\"object\":\"meter\",\"state\":\"n1\"}]}]},\n        \"effects\":[{\"change\":\"jade\",\"state\":\"C3\",\"duration\":0.32}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"meter\"},\n        \"when\":{\"all\":[{\"object\":\"chapter\",\"state\":\"p12\"},{\"not\":{\"object\":\"jade\",\"state\":\"gone\"}},{\"any\":[{\"object\":\"meter\",\"state\":\"n4\"},{\"object\":\"meter\",\"state\":\"n2\"},{\"object\":\"meter\",\"state\":\"n0\"}]}]},\n        \"effects\":[{\"change\":\"jade\",\"state\":\"R3\",\"duration\":0.32}]\n      },\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"meter\",\"state\":\"n1\"},\"effects\":[{\"earn\":1}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"meter\",\"state\":\"n2\"},\"effects\":[{\"earn\":2}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"meter\",\"state\":\"n3\"},\"effects\":[{\"earn\":3}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"meter\",\"state\":\"n4\"},\"effects\":[{\"earn\":4}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"meter\",\"state\":\"n5\"},\"effects\":[{\"earn\":5}]},\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p12\"},\"effects\":[{\"change\":\"win12\",\"state\":\"on\"},{\"change\":{\"tag\":\"moon\"},\"state\":\"rise\",\"duration\":3.2},{\"say\":\"最后一封信，是写给送信的雨。谢谢你，让我们等到了月亮。\"}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p11\"},\"effects\":[{\"change\":\"win11\",\"state\":\"on\"},{\"change\":\"chapter\",\"state\":\"p12\",\"duration\":0.86}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p10\"},\"effects\":[{\"change\":\"win10\",\"state\":\"on\"},{\"change\":\"chapter\",\"state\":\"p11\",\"duration\":0.86}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p9\"},\"effects\":[{\"change\":\"win9\",\"state\":\"on\"},{\"change\":\"chapter\",\"state\":\"p10\",\"duration\":0.86}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p8\"},\"effects\":[{\"change\":\"win8\",\"state\":\"on\"},{\"change\":{\"tag\":\"bridge\"},\"state\":\"raised\",\"duration\":0.75},{\"change\":\"chapter\",\"state\":\"p9\",\"duration\":0.86}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p7\"},\"effects\":[{\"change\":\"win7\",\"state\":\"on\"},{\"change\":\"chapter\",\"state\":\"p8\",\"duration\":0.86}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p6\"},\"effects\":[{\"change\":\"win6\",\"state\":\"on\"},{\"change\":\"chapter\",\"state\":\"p7\",\"duration\":0.86}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p5\"},\"effects\":[{\"change\":\"win5\",\"state\":\"on\"},{\"change\":\"chapter\",\"state\":\"p6\",\"duration\":0.86}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p4\"},\"effects\":[{\"change\":\"win4\",\"state\":\"on\"},{\"change\":\"chapter\",\"state\":\"p5\",\"duration\":0.86}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p3\"},\"effects\":[{\"change\":\"win3\",\"state\":\"on\"},{\"change\":\"chapter\",\"state\":\"p4\",\"duration\":0.86}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p2\"},\"effects\":[{\"change\":\"win2\",\"state\":\"on\"},{\"change\":\"chapter\",\"state\":\"p3\",\"duration\":0.86}]},\n      {\"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"score\"},\"when\":{\"object\":\"chapter\",\"state\":\"p1\"},\"effects\":[{\"change\":\"win1\",\"state\":\"on\"},{\"change\":\"chapter\",\"state\":\"p2\",\"duration\":0.86}]},\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"chapter\"},\"effects\":[{\"change\":\"beat\",\"state\":\"reset\"}]},\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\n        \"effects\":[\n          {\"change\":{\"tag\":\"keys\"},\"state\":\"busy\"},\n          {\"change\":{\"tag\":\"ripple\"},\"state\":\"home\"},\n          {\"change\":{\"tag\":\"boatParts\"},\"state\":\"C0\",\"duration\":0.62},\n          {\"change\":\"meter\",\"state\":\"n6\",\"duration\":0.45},\n          {\"change\":\"echo\",\"state\":\"none\"},\n          {\"change\":\"dock\",\"state\":\"waiting\"},\n          {\"change\":\"beat\",\"state\":\"idle\",\"duration\":1.12}\n        ]\n      },\n\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p1\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"C1\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"C2\",\"duration\":0.64},{\"say\":\"第一封·初雨。两盏灯，一条直路。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p2\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"L1\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"L3\",\"duration\":0.64},{\"say\":\"第二封·柳岸。先把纸船送上左边的水路。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p3\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"R0\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"C3\",\"duration\":0.64},{\"say\":\"第三封·回声。向岸外推，船会向内反弹。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p4\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"L1\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"R3\",\"duration\":0.64},{\"say\":\"第四封·两岸。左右各有一盏灯，六滴刚好够用。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p5\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"L1\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"C3\",\"duration\":0.64},{\"change\":\"jade\",\"state\":\"C1\",\"duration\":0.55},{\"say\":\"第五封·青荷。绿叶免费向左拨一次，河灯仍记着你按的方向。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p6\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"R1\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"L3\",\"duration\":0.64},{\"change\":\"jade\",\"state\":\"C3\",\"duration\":0.55},{\"change\":\"petal\",\"state\":\"C1\",\"duration\":0.55},{\"say\":\"第六封·并蒂。粉荷右拨，青荷左拨，各自只能借力一次。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p7\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"L0\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"R2\",\"duration\":0.64},{\"change\":\"lampC\",\"state\":\"L4\",\"duration\":0.64},{\"change\":\"jade\",\"state\":\"R4\",\"duration\":0.55},{\"change\":\"petal\",\"state\":\"gone\"},{\"say\":\"第七封·三更。第三盏灯也离开了码头，三盏都要接回来。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p8\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"C1\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"C2\",\"duration\":0.64},{\"change\":\"lampC\",\"state\":\"R2\",\"duration\":0.64},{\"change\":\"jade\",\"state\":\"C3\",\"duration\":0.55},{\"change\":\"petal\",\"state\":\"L2\",\"duration\":0.55},{\"say\":\"第八封·回邮。顺流错过的灯，可以回头去接。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p9\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"R1\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"C2\",\"duration\":0.64},{\"change\":\"lampC\",\"state\":\"L3\",\"duration\":0.64},{\"change\":\"jade\",\"state\":\"gone\"},{\"change\":\"petal\",\"state\":\"gone\"},{\"say\":\"第九封·窄桥。两侧桥翼会把船免费拨回中间的桥洞。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p10\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"L0\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"R1\",\"duration\":0.64},{\"change\":\"lampC\",\"state\":\"L3\",\"duration\":0.64},{\"change\":\"jade\",\"state\":\"C3\",\"duration\":0.55},{\"change\":\"petal\",\"state\":\"gone\"},{\"say\":\"第十封·浮萍。每落一滴雨，青荷便在中、右两格之间漂移。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p11\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"C2\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"R3\",\"duration\":0.64},{\"change\":\"lampC\",\"state\":\"L3\",\"duration\":0.64},{\"change\":\"jade\",\"state\":\"C3\",\"duration\":0.55},{\"change\":\"petal\",\"state\":\"C1\",\"duration\":0.55},{\"say\":\"第十一封·晚潮。荷叶暂歇，试着让一次落雨引出最长的连锁。\"}]\n      },\n      {\n        \"on\":\"changed\",\"match\":{\"id\":\"beat\",\"state\":\"reset\"},\"when\":{\"object\":\"chapter\",\"state\":\"p12\"},\n        \"effects\":[{\"change\":\"lampA\",\"state\":\"L1\",\"duration\":0.64},{\"change\":\"lampB\",\"state\":\"R1\",\"duration\":0.64},{\"change\":\"lampC\",\"state\":\"L3\",\"duration\":0.64},{\"change\":\"jade\",\"state\":\"R3\",\"duration\":0.55},{\"change\":\"petal\",\"state\":\"C1\",\"duration\":0.55},{\"say\":\"第十二封·月升。青荷重新漂动，最后一扇窗正等着你。\"}]\n      },\n\n      {\"on\":\"changed\",\"match\":{\"id\":\"moonCore\",\"state\":\"rise\"},\"result\":\"won\",\"text\":\"十二封信全部送达。窗灯连成一条金色的河，月亮升起来了。今晚，雨也可以回家了。\"}\n    ]\n  },\n  \"how\": \"用 WASD 在雨台上走近彩色按台，短按 F 落雨。箭头表示推船方向，等按台恢复颜色再操作；红台可重投本封。每封六滴，对岸蓝条显示余量。白船每次走一格，向岸外推会反弹。触碰金灯后，半秒后免费重复刚按的方向，可以连续借力。青荷左拨、粉荷右拨，各用一次；桥翼会把船拨回中路。第十、十二封的青荷随落雨漂移。接回全部河灯，再停在最远一排中央的金格。雨尽后仍会等待连锁结束，未送达则自动重试本封。每送一封亮一扇窗，每剩一滴得一金。送完十二封，迎接月升。\",\n  \"cannot\": [\n    \"底座未提供任意水面点按坐标和自由物理计算，因此改为第一人称高台操控四向雨波，在三列五行的荷塘中进行离散推船解谜。\",\n    \"波纹采用横纵移动的水波带，纸船采用分段位移动画；没有连续惯性、真实圆形波纹或任意角度的弹性碰撞。\",\n    \"十二关共用一座水乡，通过物体状态切换灯位、荷叶和桥翼，而非十二张独立地图。\",\n    \"河灯与窗户通过颜色、尺寸和位置变化表现点亮，未实现自定义粒子、动态光源及专属雨声音效。\",\n    \"实现了本轮节雨金币奖励和结局判定，未实现跨局保存、逐关最少雨滴纪录及通关后的自由选关。\"\n  ]\n}"
+  ],
+  "design": {
+    "title": "六滴雨的邮局",
+    "play": "你是一场只有六滴水的雨，要把载着信的纸船送到对岸。俯视一座夜色中的荷塘，点击水面便会落下一滴雨，荡开一圈波纹。波峰碰到纸船时，会沿远离落点的方向推它一把。点船尾加速，点船头刹车，点侧面转向。纸船会逐渐减速，撞上荷叶则会弹开。沿途的河灯被纸船擦亮后，会在半秒后释放一圈免费的波纹。你需要巧妙利用这些连锁推力，用有限的雨滴点亮所有河灯，最后让纸船驶入亮着暖光的码头。",
+    "ending": "雨滴耗尽后，只要纸船或波纹还在运动，就仍有送达的希望。水面恢复平静却未完成投递时，可以立即重试。每送达一封信，河岸上就会亮起一扇窗。共十二关，逐渐加入漂移的荷叶、狭窄的桥洞和不同方向的水流。最后一封信送达时，整座水乡灯火通明，雨停月升。通关后可以继续挑战每关的最少雨滴纪录。",
+    "needs": [
+      "二维画布",
+      "触摸与鼠标点击",
+      "逐帧更新",
+      "向量与速度计算",
+      "圆形碰撞检测",
+      "弹性反射",
+      "波纹扩散动画",
+      "粒子特效",
+      "发光效果",
+      "音效播放",
+      "关卡管理",
+      "本地存档"
+    ]
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "二维画布",
+          "hits": []
+        },
+        {
+          "term": "触摸与鼠标点击",
+          "hits": []
+        },
+        {
+          "term": "逐帧更新",
+          "hits": []
+        },
+        {
+          "term": "向量与速度计算",
+          "hits": [
+            "cfg.foe",
+            "cfg.hook",
+            "cfg.wild",
+            "cfg.species"
+          ]
+        },
+        {
+          "term": "圆形碰撞检测",
+          "hits": [
+            "object",
+            "part.worldStyle"
+          ]
+        },
+        {
+          "term": "弹性反射",
+          "hits": []
+        },
+        {
+          "term": "波纹扩散动画",
+          "hits": [
+            "part.artStyle"
+          ]
+        },
+        {
+          "term": "粒子特效",
+          "hits": [
+            "cfg.skill"
+          ]
+        },
+        {
+          "term": "发光效果",
+          "hits": [
+            "door",
+            "events",
+            "effects",
+            "items",
+            "quests",
+            "part.artStyle"
+          ]
+        },
+        {
+          "term": "音效播放",
+          "hits": []
+        },
+        {
+          "term": "关卡管理",
+          "hits": [
+            "scene",
+            "part.journal",
+            "modes",
+            "part.worldStyle"
+          ]
+        },
+        {
+          "term": "本地存档",
+          "hits": [
+            "events",
+            "conditions"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "scene",
+        "modes",
+        "actions",
+        "object",
+        "move",
+        "events",
+        "conditions",
+        "effects",
+        "react",
+        "part.view",
+        "part.ui",
+        "part.feedback",
+        "water",
+        "goal"
+      ],
+      "search": [
+        "点击地面",
+        "指针世界坐标",
+        "径向推力",
+        "速度衰减",
+        "碰撞反弹",
+        "延迟触发",
+        "范围扩张",
+        "自定义计数器",
+        "关卡重置",
+        "进度保存"
+      ],
+      "plan": "优先确认底座能否实现固定俯视视角、自由点按水面和自定义物体运动。用独立物体表现纸船、扩散波纹、荷叶与河灯，让波峰首次接触纸船时施加径向推力，河灯点亮后延迟半秒释放免费波纹。通过事件与条件管理六滴雨的消耗、河灯状态、靠岸胜利和静止后的失败判定，再根据底座能力设计十二关及水乡逐渐亮灯的演出。"
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "点击地面",
+          "hits": [
+            "modes",
+            "cfg.line"
+          ]
+        },
+        {
+          "term": "指针世界坐标",
+          "hits": [
+            "scene",
+            "conditions",
+            "growth",
+            "object",
+            "cfg.wild"
+          ]
+        },
+        {
+          "term": "径向推力",
+          "hits": []
+        },
+        {
+          "term": "速度衰减",
+          "hits": [
+            "cfg.foe",
+            "cfg.hook",
+            "cfg.wild",
+            "cfg.species"
+          ]
+        },
+        {
+          "term": "碰撞反弹",
+          "hits": [
+            "object",
+            "part.worldStyle"
+          ]
+        },
+        {
+          "term": "延迟触发",
+          "hits": [
+            "events",
+            "object"
+          ]
+        },
+        {
+          "term": "范围扩张",
+          "hits": [
+            "cfg.wild",
+            "cfg.skill"
+          ]
+        },
+        {
+          "term": "自定义计数器",
+          "hits": [
+            "object",
+            "pickup"
+          ]
+        },
+        {
+          "term": "关卡重置",
+          "hits": [
+            "scene",
+            "modes",
+            "part.worldStyle",
+            "cfg.line"
+          ]
+        },
+        {
+          "term": "进度保存",
+          "hits": []
+        }
+      ],
+      "read": [
+        "scene",
+        "modes",
+        "actions",
+        "object",
+        "move",
+        "events",
+        "conditions",
+        "effects",
+        "react",
+        "part.view",
+        "part.ui",
+        "part.feedback",
+        "water",
+        "goal"
+      ],
+      "all": false,
+      "open": [
+        "gate",
+        "items",
+        "cfg.item",
+        "label",
+        "sign",
+        "box",
+        "pier",
+        "lantern",
+        "house",
+        "theme",
+        "part.artStyle",
+        "part.worldStyle",
+        "part.modes",
+        "part.moves",
+        "part.build",
+        "config",
+        "plate",
+        "field"
+      ],
+      "search": []
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "scene",
+        "modes",
+        "actions",
+        "object",
+        "move",
+        "events",
+        "conditions",
+        "effects",
+        "react",
+        "part.view",
+        "part.ui",
+        "part.feedback",
+        "water",
+        "goal",
+        "gate",
+        "items",
+        "cfg.item",
+        "label",
+        "sign",
+        "box",
+        "pier",
+        "lantern",
+        "house",
+        "theme",
+        "part.artStyle",
+        "part.worldStyle",
+        "part.modes",
+        "part.moves",
+        "part.build",
+        "config",
+        "plate",
+        "field"
+      ],
+      "all": false
+    }
+  ],
+  "activity": [
+    {
+      "command": "createFreely / design",
+      "ms": 2,
+      "detail": "第 1 次请求 · 独立构思玩法"
+    },
+    {
+      "command": "prompt",
+      "ms": 3,
+      "detail": "从零想一个原创游戏，玩法完全由你决定。\n请用中文返回一个 JSON 对象。title 是游戏名，play 是你设计的玩法，ending 说明游戏如何延续或结束，needs 是你想查询的底座能力关键词数组。"
+    },
+    {
+      "command": "design",
+      "ms": 3,
+      "detail": "《六滴雨的邮局》你是一场只有六滴水的雨，要把载着信的纸船送到对岸。俯视一座夜色中的荷塘，点击水面便会落下一滴雨，荡开一圈波纹。波峰碰到纸船时，会沿远离落点的方向推它一把。点船尾加速，点船头刹车，点侧面转向。纸船会逐渐减速，撞上荷叶则会弹开。沿途的河灯被纸船擦亮后，会在半秒后释放一圈免费的波纹。你需要巧妙利用这些连锁推力，用有限的雨滴点亮所有河灯，最后让纸船驶入亮着暖光的码头。 雨滴耗尽后，只要纸船或波纹还在运动，就仍有送达的希望。水面恢复平静却未完成投递时，可以立即重试。每送达一封信，河岸上就会亮起一扇窗。共十二关，逐渐加入漂移的荷叶、狭窄的桥洞和不同方向的水流。最后一封信送达时，整座水乡灯火通明，雨停月升。通关后可以继续挑战每关的最少雨滴纪录。"
+    },
+    {
+      "command": "findPages",
+      "ms": 6,
+      "detail": "二维画布 → 无匹配 · 触摸与鼠标点击 → 无匹配 · 逐帧更新 → 无匹配 · 向量与速度计算 → cfg.foe、cfg.hook、cfg.wild、cfg.species · 圆形碰撞检测 → object、part.worldStyle · 弹性反射 → 无匹配 · 波纹扩散动画 → part.artStyle · 粒子特效 → cfg.skill · 发光效果 → door、events、effects、items、quests、part.artStyle · 音效播放 → 无匹配 · 关卡管理 → scene、part.journal、modes、part.worldStyle · 本地存档 → events、conditions"
+    },
+    {
+      "command": "createFreely / lookup",
+      "ms": 6,
+      "detail": "第 2 次请求 · 查找所需能力"
+    },
+    {
+      "command": "open",
+      "ms": 6,
+      "detail": "scene · modes · actions · object · move · events · conditions · effects · react · part.view · part.ui · part.feedback · water · goal"
+    },
+    {
+      "command": "plan",
+      "ms": 6,
+      "detail": "优先确认底座能否实现固定俯视视角、自由点按水面和自定义物体运动。用独立物体表现纸船、扩散波纹、荷叶与河灯，让波峰首次接触纸船时施加径向推力，河灯点亮后延迟半秒释放免费波纹。通过事件与条件管理六滴雨的消耗、河灯状态、靠岸胜利和静止后的失败判定，再根据底座能力设计十二关及水乡逐渐亮灯的演出。"
+    },
+    {
+      "command": "findPages",
+      "ms": 7,
+      "detail": "点击地面 → modes、cfg.line · 指针世界坐标 → scene、conditions、growth、object、cfg.wild · 径向推力 → 无匹配 · 速度衰减 → cfg.foe、cfg.hook、cfg.wild、cfg.species · 碰撞反弹 → object、part.worldStyle · 延迟触发 → events、object · 范围扩张 → cfg.wild、cfg.skill · 自定义计数器 → object、pickup · 关卡重置 → scene、modes、part.worldStyle、cfg.line · 进度保存 → 无匹配"
+    },
+    {
+      "command": "createFreely / assemble",
+      "ms": 7,
+      "detail": "第 3 次请求 · 组装可玩的世界"
+    },
+    {
+      "command": "open",
+      "ms": 7,
+      "detail": "gate · items · cfg.item · label · sign · box · pier · lantern · house · theme · part.artStyle · part.worldStyle · part.modes · part.moves · part.build · config · plate · field"
+    },
+    {
+      "command": "createFreely / assemble",
+      "ms": 7,
+      "detail": "第 4 次请求 · 组装可玩的世界"
+    },
+    {
+      "command": "codex app-server --listen stdio:// --disable shell_tool --disable unified_exec --disable apps --disable plugins --disable browser_use --disable hooks --disable multi_agent --disable multi_agent_v2 --disable memories",
+      "ms": 8,
+      "detail": "启动桌面服务"
+    },
+    {
+      "command": "initialize",
+      "ms": 8,
+      "detail": "连接桌面版"
+    },
+    {
+      "command": "account/read",
+      "ms": 35,
+      "detail": "检查登录"
+    },
+    {
+      "command": "model/list",
+      "ms": 1362,
+      "detail": "检查可用模型与推理强度"
+    },
+    {
+      "command": "config/read",
+      "ms": 1364,
+      "detail": "停用本次创作不需要的外部工具"
+    },
+    {
+      "command": "thread/resume",
+      "ms": 1367,
+      "detail": "接续本次工坊会话"
+    },
+    {
+      "command": "mcpServerStatus/list",
+      "ms": 1493,
+      "detail": "核对工具隔离"
+    },
+    {
+      "command": "thread/started",
+      "ms": 1495,
+      "detail": "会话已建立"
+    },
+    {
+      "command": "turn/start",
+      "ms": 1495,
+      "detail": "提交本轮创作请求"
+    },
+    {
+      "command": "turn/started",
+      "ms": 1499,
+      "detail": "已接收请求，等待返回作品数据"
+    },
+    {
+      "command": "thread/read",
+      "ms": 16498,
+      "detail": "桌面服务确认本轮仍在运行，尚未输出正文"
+    },
+    {
+      "command": "thread/read",
+      "ms": 31499,
+      "detail": "桌面服务确认本轮仍在运行，尚未输出正文"
+    },
+    {
+      "command": "thread/read",
+      "ms": 46499,
+      "detail": "桌面服务确认本轮仍在运行，尚未输出正文"
+    },
+    {
+      "command": "item/agentMessage/delta",
+      "ms": 266180,
+      "detail": "已收到 44468 个字符"
+    },
+    {
+      "command": "turn/completed",
+      "ms": 266487,
+      "detail": "收到完整回复 · 44477 个字符"
+    },
+    {
+      "command": "thread/read",
+      "ms": 266487,
+      "detail": "核对本轮会话、模型与推理强度"
+    },
+    {
+      "command": "assemble",
+      "ms": 266489,
+      "detail": "组装场景和规则"
+    },
+    {
+      "command": "checkDraft",
+      "ms": 266490,
+      "detail": "检查 110 个物件、128 条回应，启动场景并移动"
+    },
+    {
+      "command": "checkDraft",
+      "ms": 266543,
+      "detail": "启动检查通过 · 用 WASD 在雨台上走近彩色按台，短按 F 落雨。箭头表示推船方向，等按台恢复颜色再操作；红台可重投本封。每封六滴，对岸蓝条显示余量。白船每次走一格，向岸外推会反弹。触碰金灯后，半秒后免费重复刚按的方向，可以连续借力。青荷左拨、粉荷右拨，各用一次；桥翼会把船拨回中路。第十、十二封的青荷随落雨漂移。接回全部河灯，再停在最远一排中央的金格。雨尽后仍会等待连锁结束，未送达则自动重试本封。每送一封亮一扇窗，每剩一滴得一金。送完十二封，迎接月升。"
+    }
+  ],
+  "calls": 4,
+  "ms": 266541,
+  "cannot": [
+    "底座未提供任意水面点按坐标和自由物理计算，因此改为第一人称高台操控四向雨波，在三列五行的荷塘中进行离散推船解谜。",
+    "波纹采用横纵移动的水波带，纸船采用分段位移动画；没有连续惯性、真实圆形波纹或任意角度的弹性碰撞。",
+    "十二关共用一座水乡，通过物体状态切换灯位、荷叶和桥翼，而非十二张独立地图。",
+    "河灯与窗户通过颜色、尺寸和位置变化表现点亮，未实现自定义粒子、动态光源及专属雨声音效。",
+    "实现了本轮节雨金币奖励和结局判定，未实现跨局保存、逐关最少雨滴纪录及通关后的自由选关。"
+  ],
+  "checks": "basic",
+  "rejected": []
+}

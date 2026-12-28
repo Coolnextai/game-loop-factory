@@ -55,6 +55,7 @@ await writeBlueprintPair(out, 'nightwatch', 'lostfound', 'SU.64');
 // Only publication knows which outputs are on display. This list never
 // enters the studio worker or the first-generation conversation.
 const records = {
+  'invent-g':JSON.parse(await fs.readFile(at('docs/data/acceptance/discovery/desktop4.json'),'utf8')),
   'invent-e':JSON.parse(await fs.readFile(at('docs/data/acceptance/discovery/desktop3.json'),'utf8')),
   'invent-d':JSON.parse(await fs.readFile(at('docs/data/acceptance/discovery/desktop2.json'),'utf8')),
   'invent-c':JSON.parse(await fs.readFile(at('docs/data/acceptance/discovery/round15.json'),'utf8')),
@@ -63,7 +64,7 @@ for (const [id,round] of Object.entries({'invent-b':'round13','invent-a':'round8
   records[id]=JSON.parse(await fs.readFile(at('docs/data/acceptance/inventions',round+'.json'),'utf8'));
 }
 const inventions = await writeInventions(out,records);
-inventions.unshift(await writeStudioDraft(out,'invent-f',JSON.parse(await fs.readFile(at('docs/data/acceptance/discovery/studio2.json'),'utf8'))));
+inventions.splice(1,0,await writeStudioDraft(out,'invent-f',JSON.parse(await fs.readFile(at('docs/data/acceptance/discovery/studio2.json'),'utf8'))));
 // A query on main.js alone does not version its static imports. Keep the vendor
 // import maps, and ship first-party modules together for each browser entry.
 await esbuild.build({
