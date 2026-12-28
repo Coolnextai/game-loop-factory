@@ -55,21 +55,24 @@ export async function directory(){
   return [...all.values()];
 }
 
-// The first screen should still make sense if a caller pipes it through head.
 // Join by file AND export so renames, re-exports and edits to this checkout
 // don't silently substitute a different function for the tested one.
-export function listing(rows,filter=''){
-  const paths=rows.filter(r=>label(r).includes(filter));
+export function guided(rows){
   const entries=[];
-  if(!filter){
-    for(const row of paths){
-      if(row.error||row.node)continue;
-      for(const name of row.names){
-        const guide=example(row,name);
-        if(guide)entries.push(label(row,name)+'  '+guide.title+'  ·  '+guide.limits.split('。',1)[0]);
-      }
+  for(const row of rows){
+    if(row.error||row.node)continue;
+    for(const name of row.names){
+      const guide=example(row,name);
+      if(guide)entries.push({file:row.file,name,id:label(row,name),guide});
     }
   }
+  return entries;
+}
+
+// The first screen should still make sense if a caller pipes it through head.
+export function listing(rows,filter=''){
+  const paths=rows.filter(r=>label(r).includes(filter));
+  const entries=filter?[]:guided(paths).map(({id,guide})=>id+'  '+guide.title+'  ·  '+guide.limits.split('。',1)[0]);
   const lines=[rows.length+' 个源码文件，按需过滤或用管道分页。声明另查 pages，资源另查 assets。'];
   if(entries.length){
     lines.push('以下 '+entries.length+' 个导出有独立行为用例。标识相对于 src/act/，完整文件表在下方。',

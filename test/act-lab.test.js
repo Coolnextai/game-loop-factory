@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,mkdtempSync,rmSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
+import {build} from 'esbuild';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
@@ -10,6 +11,7 @@ import {changes,limits,dependencyReport} from '../scripts/lab-box.mjs';
 import {develop,labJobs,emptyBrief,revisionSource} from '../scripts/lab-task.mjs';
 import {playDocument} from '../scripts/lab-image/player.mjs';
 import {directory,listing} from '../scripts/lab-image/find.mjs';
+import {project} from '../scripts/lab-image/project.mjs';
 import {examples} from '../scripts/lab-image/examples.mjs';
 import {outputWarning,eventTab} from '../platform/lab/trace.js';
 import {DESKTOP} from '../src/act/desktop.js';
@@ -28,10 +30,13 @@ test('创作记录区分继承的输入、实际命令与输出中途报错',()=
 
 test('作者短看目录就能辨认有用例的接口，原有全表和按路径筛选仍可用',async()=>{
   const rows=await directory(),lines=listing(rows),first=lines.slice(0,70);
+  const pkg=project(rows);
   assert.ok(Object.keys(examples).length);
   for(const [id,guide] of Object.entries(examples)){
     const hit=first.find(l=>l.startsWith(id+'  '));
     assert.ok(hit?.includes(guide.title)&&hit.includes(guide.limits.split('。',1)[0]),id);
+    const [file,name]=id.split('#');
+    assert.equal(pkg.imports['#act/'+name],'./src/act/'+file,id);
   }
   const raw=rows.map(r=>[r.file.slice('src/act/'.length),r.node?'[Node]':'',r.error||r.names.join(' ')].join(' '));
   assert.deepEqual(lines.slice(-rows.length),raw);
@@ -49,6 +54,28 @@ test('目录随当前副本更新，未配用例、同名、损坏和仅服务�
   assert.match(text,/storage\.js  renamed/);
   assert.match(text,/bag\.js  syntax/);
   assert.match(text,/actions\.js \[Node\] createPress/);
+  assert.deepEqual(project(rows).imports,{'#act/*.js':'./src/act/*.js'});
+});
+
+test('空工程只暴露可选导入，不自动加载。按名称和原路径构建结果相同',async t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),'glf-project-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  // Use the real package resolution rules, not a mock for aliases.
+  mkdirSync(path.join(dir,'src/act'),{recursive:true});
+  copyFileSync('src/act/storage.js',path.join(dir,'src/act/storage.js'));
+  const rows=[{file:'src/act/storage.js',names:['jsonSlot']}];
+  writeFileSync(path.join(dir,'package.json'),JSON.stringify(project(rows)));
+  const compile=async contents=>{
+    const result=await build({absWorkingDir:dir,stdin:{contents,resolveDir:dir},bundle:true,format:'esm',
+      write:false,platform:'browser',metafile:true});
+    return {js:result.outputFiles[0].text,files:Object.keys(result.metafile.inputs)};
+  };
+  assert.deepEqual((await compile('export const x=1')).files,['<stdin>']);
+  const from=p=>compile("import {jsonSlot} from '"+p+"';console.log(jsonSlot)");
+  const direct=await from('./src/act/storage.js');
+  assert.ok(direct.files.some(f=>f.endsWith('src/act/storage.js')));
+  assert.deepEqual(await from('#act/jsonSlot'),direct);
+  assert.deepEqual(await from('#act/storage.js'),direct);
 });
 
 test('隔离开发只收本机愿望，不接收命令、工具路径或配对网页的开发请求',async t=>{

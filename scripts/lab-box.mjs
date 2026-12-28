@@ -100,8 +100,9 @@ export async function openBox({emit,signal,base,source}){
     signal.addEventListener('abort',close,{once:true});
     const input=execFileSync('git',['archive',base,'src/act','LICENSE'],{cwd:repo,maxBuffer:64*MB});
     await run(['tar','-xf','-'],{input});
-    await run(['sh','-c',`printf '%s\\n' '{"type":"module","private":true}' > package.json
-git init -q && git add . && git -c user.name=Studio -c user.email=studio@localhost commit -qm base`]);
+    const project=await run(['node','/kit/project.mjs']);
+    emit('project',project.err+project.out);
+    await run(['sh','-c','git init -q && git add . && git -c user.name=Studio -c user.email=studio@localhost commit -qm base']);
     const initial=await snapshot();
     if(source){
       const {files,delta}=source.game;
