@@ -59,6 +59,8 @@ test('作者短看目录就能辨认有用例的接口，原有全表和按路�
     assert.ok(hit?.includes(guide.title)&&hit.includes(guide.limits.split('。',1)[0]),id);
     const [file,name]=id.split('#');
     assert.equal(pkg.imports['#act/'+name],'./src/act/'+file,id);
+    assert.ok(guide.signature.startsWith(name+'(')&&guide.signature.includes(' → '),id);
+    assert.equal(pkg.api[name],guide.signature+' · '+guide.title,id);
   }
   const raw=rows.map(r=>[r.file.slice('src/act/'.length),r.node?'[Node]':'',r.error||r.names.join(' ')].join(' '));
   assert.deepEqual(lines.slice(-rows.length),raw);
@@ -77,6 +79,9 @@ test('目录随当前副本更新，未配用例、同名、损坏和仅服务�
   assert.match(text,/bag\.js  syntax/);
   assert.match(text,/actions\.js \[Node\] createPress/);
   assert.deepEqual(project(rows).imports,{'#act/*.js':'./src/act/*.js'});
+  assert.deepEqual(project(rows).api,{});
+  const dup=row('storage.js',['jsonSlot']);
+  assert.deepEqual(project([dup,dup]).api,{});
 });
 
 test('空工程只暴露可选导入，不自动加载。按名称和原路径构建结果相同',async t=>{

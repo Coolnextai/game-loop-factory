@@ -128,6 +128,7 @@ export async function inspectEntry(row,name,run){
   if(row.error)throw Error(row.file+' '+row.error);
   const guide=example(row,name),code=snippet(row,name);
   console.log(label(row,name),guide?.title||row.summary);
+  if(guide?.signature)console.log(guide.signature);
   if(!name)console.log('导出',row.names.join(' ')||'无具名导出');
   const line=name&&row.source.split('\n').findIndex(s=>s.includes(name)&&/\bexport\b/.test(s));
   if(Number.isInteger(line)&&line>=0)console.log(row.file+':'+(line+1),row.source.split('\n')[line].slice(0,300));

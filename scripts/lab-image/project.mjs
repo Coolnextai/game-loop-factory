@@ -5,19 +5,23 @@ import {pathToFileURL} from 'node:url';
 import {directory,guided} from './find.mjs';
 
 export function project(rows){
-  const paths=new Map();
-  for(const {name,file} of guided(rows)){
+  const paths=new Map(),entries=guided(rows);
+  for(const {name,file} of entries){
     // A future second guide with the same export must not take over the name.
     const key='#act/'+name;
     paths.set(key,paths.has(key)?null:'./'+file);
   }
   const imports=Object.fromEntries([...paths].filter(([,file])=>file));
   imports['#act/*.js']='./src/act/*.js';
+  // Only a compact call shape, generated from the same guides as show/try.
+  // The developer sees it when reading the manifest, never in the brief.
+  const api=Object.fromEntries(entries.filter(({name,guide})=>imports['#act/'+name]&&guide.signature)
+    .map(({name,guide})=>[name,guide.signature+' · '+guide.title]));
   return {
     type:'module',private:true,
     description:"可选本地模块。按名称导入的写法为 import { X } from '#act/X'。可用 node /kit/find.mjs show X 查接口、用例和限制。",
     scripts:{act:'node /kit/find.mjs'},
-    imports,
+    imports,api,
   };
 }
 
