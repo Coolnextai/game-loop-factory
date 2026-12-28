@@ -11,7 +11,20 @@ import {develop,labJobs,emptyBrief,revisionSource} from '../scripts/lab-task.mjs
 import {playDocument} from '../scripts/lab-image/player.mjs';
 import {directory,listing} from '../scripts/lab-image/find.mjs';
 import {examples} from '../scripts/lab-image/examples.mjs';
+import {outputWarning,eventTab} from '../platform/lab/trace.js';
 import {DESKTOP} from '../src/act/desktop.js';
+
+test('创作记录区分继承的输入、实际命令与输出中途报错',()=>{
+  assert.equal(eventTab('design/request'),'prompt');
+  assert.equal(eventTab('prompt'),'prompt');
+  assert.equal(eventTab('design'),'all');
+  assert.equal(eventTab('exec'),'cmd');
+  assert.equal(eventTab('diff'),'code');
+  assert.match(outputWarning('errors 0\npage.evaluate: ReferenceError: uninitialized\nerrors 0'),/ReferenceError/);
+  assert.match(outputWarning('AssertionError [ERR_ASSERTION]'),/AssertionError/);
+  assert.match(outputWarning('Timeout 5000ms exceeded.'),/Timeout/);
+  assert.equal(outputWarning("throw new TypeError('bad')\nerrors 0"),undefined);
+});
 
 test('作者短看目录就能辨认有用例的接口，原有全表和按路径筛选仍可用',async()=>{
   const rows=await directory(),lines=listing(rows),first=lines.slice(0,70);

@@ -1,4 +1,5 @@
 import {playDocument,receiveSave} from './player.mjs';
+import {outputWarning,eventTab} from './trace.js';
 const $=q=>document.querySelector(q),param=new URLSearchParams(location.search);
 const local=location.origin==='http://127.0.0.1:4781';
 const id=param.get('run'),work=param.get('work'),edit=param.get('edit'),rows=[];
@@ -37,7 +38,7 @@ function jump(tab,n,label){
 function display(e){
   const {command:c,detail:d,number:n}=e;
   if(c==='item/agentMessage/delta'||c==='thread/read')return;
-  const type=c==='exec'||c==='exit'?'cmd':c==='diff'?'code':c==='prompt'?'prompt':'all';
+  const type=eventTab(c);
   const article=make('article',null,c==='exec'?'shell':c==='diff'?'diff':c==='exit'?'exit':'meta');
   article.dataset.type=type;article.hidden=mode!=='all'&&mode!==type;
   const div=make('div');
@@ -47,12 +48,13 @@ function display(e){
     div.append(make('strong','#'+n+'　文件改动'));
     for(const change of e.changed)div.append(section(change.op+'　'+change.file,change.patch,true));
   }else if(c==='exit'){
-    // A test runner can catch a timeout and still return zero. Keep both facts.
-    const warning=!e.code&&d?.match(/Timeout [0-9]+ms exceeded|^NOT FOUND\b|^AssertionError\b/im);
-    const label='#'+n+'　退出码 '+e.code+(warning?'　输出含 '+warning[0]:'')+(d?'　'+short(d):'');
+    const warning=!e.code&&outputWarning(d);
+    const label='#'+n+'　退出码 '+e.code+(warning?'　输出含 '+warning:'')+(d?'　'+short(d):'');
     const r=d?section(label,d):make('span',label);if(e.code||warning)r.className='bad';div.append(r);
   }else{
-    const label=({original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',design:'独立构思',prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
+    const label=({original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',design:'独立构思',
+      comparison:'独立验证','design/request':'沿用的首轮输入','thread/fork':'从构思另开会话','fork/verified':'核对原文',
+      prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
     const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
     if(c==='failed'||c==='reject')r.className='bad';div.append(r);
   }
@@ -72,7 +74,7 @@ function log(events){
   for(const e of events){
     rows.push(e);display(e);
     if(e.started)started=e.started;
-    if(e.command==='thread/started')$('#title').textContent='正在独立构思';
+    if(e.command==='thread/started'&&!rows.some(r=>r.title))$('#title').textContent='正在独立构思';
     if(e.title){$('#title').textContent=e.title;document.title=e.title+' · 生成记录';}
     if(e.threadId&&/^[0-9a-f-]{36}$/.test(e.threadId)){
       model=e.model+' · '+e.effort;
