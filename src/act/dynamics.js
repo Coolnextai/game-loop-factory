@@ -284,6 +284,12 @@ export function createDynamics(R,source,stage=0){
           if(!match(ctx.other,rule.a)||!match(ctx.self,rule.b))continue;
           c={...ctx,self:ctx.other,other:ctx.self};
         }
+      }else if(rule.a&&ctx.hits){
+        // An overlapping zone should not swallow an input bound to a
+        // different shape. A group binding still fires once per gesture.
+        const self=ctx.hits.find(b=>!b.removed&&match(b,rule.a));
+        if(!self)continue;
+        c={...ctx,self};
       }else if(rule.a&&(!ctx.self||!match(ctx.self,rule.a)))continue;
       if(!passes(rule.when,c))continue;
       if(rule.once)fired.add(rule);
@@ -309,9 +315,11 @@ export function createDynamics(R,source,stage=0){
     const {point:p,origin=p}=event;
     if(!vec(p)||!vec(origin)||p.some((v,i)=>v<0||v>size[i]))return;
     const pos=on==='drag'?origin:p;
-    const self=bodies.findLast(b=>!b.removed&&!b.wall&&b.collider?.containsPoint(vector(pos)));
+    const location=vector(pos);
+    const hits=bodies.filter(b=>!b.removed&&!b.wall&&b.collider?.containsPoint(location))
+      .sort((a,b)=>(b.spec.layer??(b.dynamic?1:0))-(a.spec.layer??(a.dynamic?1:0))||b.index-a.index);
     lastInput={on,point:[...p],origin:[...origin]};
-    fire(on,{...lastInput,drag:sub(p,origin),self});
+    fire(on,{...lastInput,drag:sub(p,origin),hits,self:hits[0]});
   }
   function step(){
     tick++;

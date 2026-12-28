@@ -5,7 +5,8 @@ import {createDynamics,planeLevels} from '../src/act/dynamics.js';
 import {mapPointer,planeSave} from '../src/act/physics-view.js';
 import {makeScene,run} from '../src/act/sim.js';
 import {assemble} from '../src/act/creation.js';
-import {apply,checkDraft} from '../src/act/remake.js';
+import {apply,checkDraft,remake} from '../src/act/remake.js';
+import {workFile,parseWork} from '../platform/src/works.js';
 import {capabilityBook,findPages} from '../src/act/capabilities.js';
 await R.init();
 
@@ -100,4 +101,35 @@ test('每关独立复用公共配置，记录按作品隔离，重试保留较�
   assert.equal(save.select(1),true);save.finish(2);
   assert.deepEqual(planeSave(store,'one',2).data,{index:1,completed:2,best:[3,2]});
   assert.equal(planeSave(store,'two',2).data.completed,0);
+});
+
+test('重叠形状各自收到绑定的输入，同组一次点按只触发一次，区域外无效',t=>{
+  const s=scene(t,{size:[10,10],vars:{panelHits:0,groupHits:0},
+    bodies:[{id:'panel',tag:'sensor',type:'sensor',at:[4,4],size:[6,6]},
+      {id:'strip',tag:'sensor',type:'sensor',at:[4,4],size:[6,1],zone:[0,1],layer:2},
+      {id:'tile',type:'dynamic',at:[4,4],size:[1,1]}],
+    rules:[{on:'down',a:'panel',do:[{add:['panelHits',1]}]},
+      {on:'down',a:'sensor',do:[{mark:'self'},{add:['groupHits',1]}]},
+      {on:'down',a:'tile',do:[{impulse:'self',vector:[3,0]}]}]});
+  s.input({on:'down',point:[4,4]});
+  assert.deepEqual(s.vars,{panelHits:1,groupHits:1});
+  assert.equal(s.byId.get('strip').marked,true);assert.equal(s.byId.get('panel').marked,false);
+  near(s.byId.get('tile').velocity[0],3);
+  s.input({on:'down',point:[8,9]});assert.deepEqual(s.vars,{panelHits:1,groupHits:1});
+});
+
+test('追改拒绝无效阻尼，第二次只改一个字段，作品文件往返不丢物理数据',async()=>{
+  const game=draft(),name=game.camp.name;
+  let n=0;
+  const r=await remake(R,name,game,'只把阻尼改为 1',{answer:async messages=>{
+    assert.match(messages[0].content,/physics/);
+    if(n)assert.match(messages.at(-1).content,/damping/);
+    return {changes:[{op:'physics',path:['bodies',0,'damping'],value:++n===1?-1:1}]};
+  }});
+  assert.ok(r.game,r.why);assert.equal(n,2);
+  const out=workFile({name:game.camp.title,id:name},r.game);
+  assert.ok(out.body,out.why);
+  const expected=structuredClone(game);expected.camp.physics.bodies[0].damping=1;
+  assert.deepEqual(parseWork(out.body).game,expected);
+  assert.equal(game.camp.physics.bodies[0].damping,.55);
 });
