@@ -1,0 +1,186 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "f352970",
+    "prompt": "ea8b5467030a75b6c1c4ffbc315dd23960456fbaede858d1b59758e994ea3e7b",
+    "catalog": "369dabd12ac79ad9d445607e636f57acbd118e0dd224e40107fbab18fa0caccd",
+    "generator": "a14a2f8c1d0ff41afe219198268d2b6637df91f99e849d74aadb464271d6034f"
+  },
+  "options": {
+    "seed": 42,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "fbaa6ba444ff00f185d650990e6b2946ad132669848b2cfb5d4b7eb16174f35c",
+      "input": 244,
+      "output": 70
+    },
+    {
+      "step": "lookup",
+      "hash": "772d028b8c9e6ee8fcc897b06a9e131879a9d660439f1bf0507b7004330f4976",
+      "input": 789,
+      "output": 255
+    },
+    {
+      "step": "assemble",
+      "hash": "03304502c0f40bc801d39bc3978a0f64ac4cd214746a925028ab0cae3fbd3262",
+      "input": 1525,
+      "output": 1050
+    },
+    {
+      "step": "assemble",
+      "hash": "a2644e64e24ddc15c70017bb38f964f86c2bfc46ce9b6a9ede1f34f91bde3d27",
+      "input": 1551,
+      "output": 725
+    },
+    {
+      "step": "assemble",
+      "hash": "57a533ed1415d39dce0b07e4fd9d5b1a9b006c1f17d3d5e3ba01e01c587f7ae3",
+      "input": 2648,
+      "output": 758
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"玩家操纵角色，用剑砍向一块巨大的岩石。岩石被劈开，露出了一条通道。\",\n  \"needs\": [\"岩石\", \"劈开\", \"通道\"],\n  \"ending\": \"玩家成功通过通道，探索了未知的洞穴。\",\n  \"title\": \"破岩探险\"\n}",
+    "{\"open\": [\"rock\", \"breakable\", \"checkpoint\", \"stairs\", \"chest\", \"sign\", \"key\", \"switch\", \"plate\", \"mover\", \"stairs\", \"props\", \"tree\", \"bench\"], \"plan\": \"在破岩探险中，玩家需要通过一条由岩石组成的通道。在通道中，玩家需要击碎可打碎的墙壁来开辟前进的道路，同时通过压力板来触发机关，打开开关，从而获得钥匙，打开宝箱，获取物品。在通道的尽头，玩家需要通过楼梯到达一个检查点，以记录重生点，然后通过一系列的楼梯和平台，最终到达一个有石碑的区域，获取任务奖励。在这个过程中，玩家可以收集各种道具和装备，这些道具和装备可以在后续的探索中使用。最终，玩家需要通过一系列的楼梯和平台，最终到达一个有石碑的区域，获取任务奖励。在探索过程中，玩家可以发现各种场景装饰和建筑，如树木、长凳等，这些场景装饰和建筑可以为玩家提供休息和探索的场所。同时，玩家可以通过发现各种道具和装备，如宝箱、悬赏板等，来解锁更多场景和道具。\"}",
+    "{\n  \"camp\": {\n    \"pieces\": [\n      {\"kind\": \"rock\", \"id\": \"rock1\", \"at\": [0, 0, 0], \"ground\": true, \"size\": [2.5, 1.75, 2], \"yaw): 0, \": \"cover\"},\n      {\"kind\": \"breakable\", \"id\": \"breakable1\", \"at\": [3, 0, 0], \"size\": [4, 5, 0.4], \"flag\": \"bomb\"},\n      {\"kind\": \"switch\", \"id\": \"switch1\", \"at\": [6, 0, 0], \"yaw\": 90},\n      {\"kind\": \"plate\", \"id\": \"plate1\", \"at\": [9, 0, 0], \"size\": [1.6, 1.6]},\n      {\"kind\": \"stairs\", \"id\": \"stairs1\", \"at\": [12, 0, 0], \"steps\": 3, \"width\": 2, \"rise\": 1, \"run\": 1, \"landing\": 1},\n      {\"kind\": \"chest\", \"id\": \"chest1\", \"at\": [15, 0, 0], \"lock\": \"key1\"},\n      {\"kind\": \"sign\", \"id\": \"sign1\", \"at\": [18, 0, 0], \"text\": \"任务奖励\"},\n      {\"kind\": \"key\", \"id\": \"key1\", \"at\": [12, 0, 0], \"yaw\": 90},\n      {\"kind\": \"checkpoint\", \"id\": \"checkpoint1\", \"at\": [15, 0, 0], \"yaw\": 90},\n      {\"kind\": \"tree\", \"id\": \"tree1\", \"at\": [3, 3, 0], \"size\": [3.4, 6, 3.4], \"yaw): 45, \": \"hook\"},\n      {\"kind\": \"bench\", \"id\": \"bench1\", \"at\": [6, 0, 0], \"size\": [2, 0.45, 0.5], \"yaw: 0, \": \"act\"},\n      {\"kind\": \"stairs\", \"id\": \"stairs2\", \"at\": [18, 0, 0], \"steps\": 2, \"width\": 2, \"rise\": 1, \"run\": 1, \"landing\": 1},\n      {\"kind\": \"stairs\", \"id\": \"stairs3\", \"at\": [21, 0, 0], \"steps\": 2, \"width\": 2, \"rise\": 1, \"run\": 1, \"landing\": 1},\n      {\"kind\": \"stairs\", \"id\": \"stairs4\", \"at\": [24, 0, 0], \"steps\": 2, \"width\": 2, \"rise\": 1, \"run\": 1, \"landing\": 1},\n      {\"kind\": \"stairs\", \"id\": \"stairs5\", \"at\": [27, 0, 0], \"steps\": 2, \"width\": 2, \"rise\": 1, \"run\": 1, \"landing\": 1},\n      {\"kind\": \"stairs\", \"id\": \"stairs6\", \"at\": [30, 0, 0], \"steps\": 2, \"width\": 2, \"rise\": 1, \"run\": 1, \"landing\": 1},\n      {\"kind\": \"stairs\", \"id\": \"stairs7\", \"at\": [33, 0, 0], \"steps\": 2, \"width\": 2, \"rise\": 1, \"run\": 1, \"landing\": 1},\n      {\"kind\": \"stairs\", \"id\": \"stairs8\", \"at\": [36, 0, 0], \"steps\": 2, \"width\": 2, \"rise\": 1, \"run\": 1, \"landing\": 1},\n      {\"kind\": \"stairs\", \"id\": \"stairs9\", \"at\": [39, 0, 0], \"steps\": 2, \"width\": 2, \"rise\": 1, \"run\": 1, \"landing\": 1},\n      {\"kind\": \"stairs\", \"id\": \"stairs10\", \"at\": [42, 0, 0], \"steps\": 2, \"width\": 2, \"rise\": 1, \"run\": 1, \"landing\": 1},\n      {\"kind\": \"stairs\", \"id\": \"stairs11\", \"at\": [45, 0, 0], \"steps\": 2, \"width\": 2, \"rise\": ",
+    "{\n  \"camp\": {\n    \"pieces\": [\n      {\"kind\": \"rock\", \"id\": \"rock_0\", \"at\": [0, 0, 0], \"yaw\": 0, \"ground\": false, \"size\": [2.5, 1.75, 2]},\n      {\"kind\": \"breakable\", \"id\": \"breakable_0\", \"at\": [2, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"red\"},\n      {\"kind\": \"chest\", \"id\": \"chest_0\", \"at\": [4, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"blue\"},\n      {\"kind\": \"sign\", \"id\": \"sign_0\", \"at\": [6, 0, 0], \"text\": \"前方通道已开启\"},\n      {\"kind\": \"stairs\", \"id\": \"stairs_0\", \"at\": [8, 0, 0], \"steps\": 3, \"width\": 1, \"rise\": 0.5, \"run\": 0.5},\n      {\"kind\": \"chest\", \"id\": \"chest_1\", \"at\": [11, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"purple\"},\n      {\"kind\": \"key\", \"id\": \"key_0\", \"at\": [13, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"gold\"},\n      {\"kind\": \"switch\", \"id\": \"switch_0\", \"at\": [15, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"silver\"},\n      {\"kind\": \"plate\", \"id\": \"plate_0\", \"at\": [17, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"gray\"},\n      {\"kind\": \"stairs\", \"id\": \"stairs_1\", \"at\": [19, 0, 0], \"steps\": 2, \"width\": 1, \"rise\": 0.5, \"run\": 0.5},\n      {\"kind\": \"chest\", \"id\": \"chest_2\", \"at\": [21, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"green\"},\n      {\"kind\": \"sign\", \"id\": \"sign_1\", \"at\": [23, 0, 0], \"text\": \"获取钥匙\"},\n      {\"kind\": \"stairs\", \"id\": \"stairs_2\", \"at\": [25, 0, 0], \"steps\": 4, \"width\": 1, \"rise\": 0.5, \"run\": 0.5},\n      {\"kind\": \"sign\", \"id\": \"sign_2\", \"at\": [27, 0, 0], \"text\": \"到达检查点\"}\n    ],\n    \"spawn\": [0, 0, 0]\n  },\n  \"how\": \"用剑劈开岩石，探索通道获取钥匙并打开宝箱。\",\n  \"cannot\": [\"通道中没有足够的机关来触发开关\", \"没有足够的钥匙来打开宝箱\"],\n  \"endless\": false\n}",
+    "{\n  \"camp\": {\n    \"pieces\": [\n      {\"kind\": \"rock\", \"id\": \"rock_0\", \"at\": [0, 0, 0], \"yaw\": 0, \"ground\": false, \"size\": [2.5, 1.75, 2]},\n      {\"kind\": \"breakable\", \"id\": \"breakable_0\", \"at\": [2, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"red\"},\n      {\"kind\": \"chest\", \"id\": \"chest_0\", \"at\": [4, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"blue\"},\n      {\"kind\": \"sign\", \"id\": \"sign_0\", \"at\": [6, 0, 0], \"text\": \"前方通道已开启\"},\n      {\"kind\": \"stairs\", \"id\": \"stairs_0\", \"at\": [8, 0, 0], \"steps\": 3, \"width\": 1, \"rise\": 0.5, \"run\": 0.5},\n      {\"kind\": \"chest\", \"id\": \"chest_1\", \"at\": [11, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"purple\"},\n      {\"kind\": \"key\", \"id\": \"key_0\", \"at\": [13, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"gold\"},\n      {\"kind\": \"switch\", \"id\": \"switch_0\", \"at\": [15, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"silver\"},\n      {\"kind\": \"plate\", \"id\": \"plate_0\", \"at\": [17, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"gray\"},\n      {\"kind\": \"stairs\", \"id\": \"stairs_1\", \"at\": [19, 0, 0], \"steps\": 2, \"width\": 1, \"rise\": 0.5, \"run\": 0.5},\n      {\"kind\": \"chest\", \"id\": \"chest_2\", \"at\": [21, 0, 0], \"yaw\": 0, \"ground\": false, \"color\": \"green\"},\n      {\"kind\": \"sign\", \"id\": \"sign_1\", \"at\": [23, 0, 0], \"text\": \"获取钥匙\"},\n      {\"kind\": \"stairs\", \"id\": \"stairs_2\", \"at\": [25, 0, 0], \"steps\": 4, \"width\": 1, \"rise\": 0.5, \"run\": 0.5},\n      {\"kind\": \"sign\", \"id\": \"sign_2\", \"at\": [27, 0, 0], \"text\": \"到达检查点\"}\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\"on\": \"goal\", \"result\": \"won\", \"text\": \"你成功通过了通道，获得了宝藏！\"}\n    ]\n  },\n  \"how\": \"用剑劈开岩石，探索通道获取钥匙并打开宝箱。\",\n  \"cannot\": [\"通道中没有足够的机关来触发开关\", \"没有足够的钥匙来打开宝箱\"],\n  \"endless\": false\n}"
+  ],
+  "design": {
+    "play": "玩家操纵角色，用剑砍向一块巨大的岩石。岩石被劈开，露出了一条通道。",
+    "needs": [
+      "岩石",
+      "劈开",
+      "通道"
+    ],
+    "ending": "玩家成功通过通道，探索了未知的洞穴。",
+    "title": "破岩探险"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "岩石",
+          "hits": []
+        },
+        {
+          "term": "劈开",
+          "hits": []
+        },
+        {
+          "term": "通道",
+          "hits": []
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "rock",
+        "breakable",
+        "checkpoint",
+        "stairs",
+        "chest",
+        "sign",
+        "key",
+        "switch",
+        "plate",
+        "mover",
+        "props",
+        "tree",
+        "bench"
+      ],
+      "search": [],
+      "plan": "在破岩探险中，玩家需要通过一条由岩石组成的通道。在通道中，玩家需要击碎可打碎的墙壁来开辟前进的道路，同时通过压力板来触发机关，打开开关，从而获得钥匙，打开宝箱，获取物品。在通道的尽头，玩家需要通过楼梯到达一个检查点，以记录重生点，然后通过一系列的楼梯和平台，最终到达一个有石碑的区域，获取任务奖励。在这个过程中，玩家可以收集各种道具和装备，这些道具和装备可以在后续的探索中使用。最终，玩家需要通过一系列的楼梯和平台，最终到达一个有石碑的区域，获取任务奖励。在探索过程中，玩家可以发现各种场景装饰和建筑，如树木、长凳等，这些场景装饰和建筑可以为玩家提供休息和探索的场所。同时，玩家可以通过发现各种道具和装备，如宝箱、悬赏板等，来解锁更多场景和道具。"
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "rock",
+        "breakable",
+        "checkpoint",
+        "stairs",
+        "chest",
+        "sign",
+        "key",
+        "switch",
+        "plate",
+        "mover",
+        "props",
+        "tree",
+        "bench"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "rock",
+        "breakable",
+        "checkpoint",
+        "stairs",
+        "chest",
+        "sign",
+        "key",
+        "switch",
+        "plate",
+        "mover",
+        "props",
+        "tree",
+        "bench"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "rock",
+        "breakable",
+        "checkpoint",
+        "stairs",
+        "chest",
+        "sign",
+        "key",
+        "switch",
+        "plate",
+        "mover",
+        "props",
+        "tree",
+        "bench"
+      ],
+      "all": false
+    }
+  ],
+  "why": "没有生成可运行的游戏。草稿无法启动：chest chest_0: drops ([{ \"item\": \"potion\" }, { \"gold\": 10 }]) or loot (a table) say what it holds; chest chest_1: drops ([{ \"item\": \"potion\" }, { \"gold\": 10 }]) or loot (a table) say what it holds; chest chest_2: drops ([{ \"item\": \"potion\" }, { \"gold\": 10 }]) or loot (a table) say what it holds",
+  "calls": 5,
+  "ms": 192810,
+  "cannot": [
+    "通道中没有足够的机关来触发开关",
+    "没有足够的钥匙来打开宝箱"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "请只回完整、安全的 JSON 对象。"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "缺少实际结局。查 events 自定义胜负或 goal 终点。明确设计为持续游玩的可写顶层 endless:true。"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "草稿无法启动：chest chest_0: drops ([{ \"item\": \"potion\" }, { \"gold\": 10 }]) or loot (a table) say what it holds; chest chest_1: drops ([{ \"item\": \"potion\" }, { \"gold\": 10 }]) or loot (a table) say what it holds; chest chest_2: drops ([{ \"item\": \"potion\" }, { \"gold\": 10 }]) or loot (a table) say what it holds"
+    }
+  ]
+}

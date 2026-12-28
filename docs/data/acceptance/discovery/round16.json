@@ -1,0 +1,151 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "ee7eccd3c930bf2cdf4d128eb87165dec7413001127da83b8077f4bc874b4556",
+    "catalog": "7e5c4ef221a92c24b6f72d9e0230f5c498d364277aeeeef09acafe02e0980001",
+    "generator": "4b84e9b291d6adfb298dff66f825ee3e5a7fa351d17b2d8b9a525df99693549b"
+  },
+  "options": {
+    "seed": 43,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "1c8011436137f5ddc8788f582357a5f274eb5568d6e0559068e6c3760dc94cd3",
+      "input": 239,
+      "output": 51
+    },
+    {
+      "step": "lookup",
+      "hash": "179ce22ba70a3d46d94276f60463c4c3042875af669e2a8a26167f51c8be783e",
+      "input": 240,
+      "output": 94
+    },
+    {
+      "step": "assemble",
+      "hash": "981c9b277ca61be154a82640d5d15ea13660fb8aa1be19bc93abceb11794c1af",
+      "input": 1281,
+      "output": 490
+    },
+    {
+      "step": "assemble",
+      "hash": "6c88cd0c6c88ef71ec60433dceee3019d5f64bb331e5186f75a754391cd54b5b",
+      "input": 1605,
+      "output": 492
+    },
+    {
+      "step": "assemble",
+      "hash": "6c88cd0c6c88ef71ec60433dceee3019d5f64bb331e5186f75a754391cd54b5b",
+      "input": 1605,
+      "output": 422
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"玩家操纵角色跳跃过障碍并收集金币。\",\n  \"needs\": [\"角色\", \"障碍\", \"金币\"],\n  \"ending\": \"收集全部金币并抵达终点。\",\n  \"title\": \"金币冲刺\"\n}",
+    "{\"open\": [\"box\", \"pickup\", \"graph\"], \"plan\": \"在游戏《金币冲刺》中，玩家操纵角色跳跃过由方块、墙和平台构成的障碍，并拾取金币。角色的跳跃高度和方向由玩家决定。角色收集全部金币后，将触发终点事件，玩家可通过成套内容的图解查看当前关卡的布局，辅助判断收集金币的路径和抵达终点的最佳方式。\"}",
+    "{\n  \"how\": \"跳跃过障碍并收集金币。\",\n  \"cannot\": [\"角色的跳跃方向由玩家决定\", \"不能靠文字宣称规则，输赢必须有对应数据\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"box\",\n        \"id\": \"obstacle1\",\n        \"at\": [5, 2, 0],\n        \"size\": [2, 1, 1],\n        \"collide\": true\n      },\n      {\n        \"kind\": \"box\",\n        \"id\": \"box2\",\n        \"at\": [10, 2, 0],\n        \"size\": [2, 1, 1],\n        \"collide\": true\n      },\n      {\n        \"kind\": \"box\",\n        \"id\": \"box3\",\n        \"at\": [15, 2, 0],\n        \"size\": [2, 1, 1],\n        \"collide\": true\n      },\n      {\n        \"kind\": \"pickup\",\n        \"id\": \"gold1\",\n        \"at\": [5, 0, 0],\n        \"item\": \"gold\",\n        \"n\": 5\n      },\n      {\n        \"kind\": \"pickup\",\n        \"id\": \"gold2\",\n        \"at\": [10, 0, 0],\n        \"item\": \"gold\",\n        \"n\": 5\n      },\n      {\n        \"kind\": \"pickup\",\n        \"id\": \"gold3\",\n        \"at\": [15, 0, 0],\n        \"item\": \"gold\",\n        \"n\": 5\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"ally-down\",\n        \"result\": \"lost\",\n        \"text\": \"敌人追上了你，游戏结束。\"\n      }\n    ],\n    \"items\": [\n      {\n        \"id\": \"gold\",\n        \"name\": \"金币\"\n      }\n    ],\n    \"quests\": [\n      {\n        \"id\": \"goal\",\n        \"at\": [20, 0, 0],\n        \"when\": {\"has\": \"gold\"},\n        \"text\": \"收集全部金币并抵达终点。\"\n      }\n    ]\n  }\n}",
+    "{\n  \"how\": \"跳跃过障碍并收集金币。\",\n  \"cannot\": [\"角色的跳跃方向由玩家决定\", \"不能靠文字宣称规则，输赢必须有对应数据\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"box\",\n        \"id\": \"obstacle1\",\n        \"at\": [5, 2, 0],\n        \"size\": [2, 1, 1],\n        \"collide\": true\n      },\n      {\n        \"kind\": \"box\",\n        \"id\": \"box2\",\n        \"at\": [10, 2, 0],\n        \"size\": [2, 1, 1],\n        \"collide\": true\n      },\n      {\n        \"kind\": \"box\",\n        \"id\": \"box3\",\n        \"at\": [15, 2, 0],\n        \"size\": [2, 1, 1],\n        \"collide\": true\n      },\n      {\n        \"kind\": \"pickup\",\n        \"id\": \"gold1\",\n        \"at\": [5, 0, 0],\n        \"item\": \"gold\",\n        \"n\": 5\n      },\n      {\n        \"kind\": \"pickup\",\n        \"id\": \"gold2\",\n        \"at\": [10, 0, 0],\n        \"item\": \"gold\",\n        \"n\": 5\n      },\n      {\n        \"kind\": \"pickup\",\n        \"id\": \"gold3\",\n        \"at\": [15, 0, 0],\n        \"item\": \"gold\",\n        \"n\": 5\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"ally-down\",\n        \"result\": \"lost\",\n        \"text\": \"敌人追上了你，游戏结束。\"\n      }\n    ],\n    \"items\": [\n      {\n        \"id\": \"gold\",\n        \"name\": \"金币\"\n      }\n    ],\n    \"quests\": [\n      {\n        \"id\": \"goal\",\n        \"at\": [20, 0, 0],\n        \"when\": {\n          \"has\": \"gold\"\n        },\n        \"text\": \"收集全部金币并抵达终点。\"\n      }\n    ]\n  }\n}",
+    "{\n  \"how\": \"跳跃过障碍并收集金币。\",\n  \"cannot\": [\"角色的跳跃方向由玩家决定\", \"不能靠文字宣称规则，输赢必须有对应数据\"],\n  \"camp\": {\n    \"pieces\": [\n      {\"kind\": \"box\", \"id\": \"obstacle1\", \"at\": [5, 2, 0], \"size\": [2, 1, 1], \"collide\": true},\n      {\"kind\": \"box\", \"id\": \"box2\", \"at\": [10, 2, 0], \"size\": [2, 1, 1], \"collide\": true},\n      {\"kind\": \"box\", \"id\": \"box3\", \"at\": [15, 2, 0], \"size\": [2, 1, 1], \"collide\": true},\n      {\"kind\": \"pickup\", \"id\": \"gold1\", \"at\": [5, 0, 0], \"item\": \"gold\", \"n\": 5},\n      {\"kind\": \"pickup\", \"id\": \"gold2\", \"at\": [10, 0, 0], \"item\": \"gold\", \"n\": 5},\n      {\"kind\": \"pickup\", \"id\": \"gold3\", \"at\": [15, 0, 0], \"item\": \"gold\", \"n\": 5}\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\"on\": \"ally-down\", \"result\": \"lost\", \"text\": \"敌人追上了你，游戏结束。\"}\n    ],\n    \"items\": [\n      {\"id\": \"gold\", \"name\": \"金币\"}\n    ],\n    \"quests\": [\n      {\"id\": \"goal\", \"at\": [20, 0, 0], \"when\": {\"has\": \"gold\"}, \"text\": \"收集全部金币并抵达终点。\"}\n    ]\n  }\n}"
+  ],
+  "design": {
+    "play": "玩家操纵角色跳跃过障碍并收集金币。",
+    "needs": [
+      "角色",
+      "障碍",
+      "金币"
+    ],
+    "ending": "收集全部金币并抵达终点。",
+    "title": "金币冲刺"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "角色",
+          "hits": []
+        },
+        {
+          "term": "障碍",
+          "hits": [
+            "box"
+          ]
+        },
+        {
+          "term": "金币",
+          "hits": [
+            "pickup",
+            "graph"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "box",
+        "pickup",
+        "graph"
+      ],
+      "search": [],
+      "plan": "在游戏《金币冲刺》中，玩家操纵角色跳跃过由方块、墙和平台构成的障碍，并拾取金币。角色的跳跃高度和方向由玩家决定。角色收集全部金币后，将触发终点事件，玩家可通过成套内容的图解查看当前关卡的布局，辅助判断收集金币的路径和抵达终点的最佳方式。"
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "box",
+        "pickup",
+        "graph"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "box",
+        "pickup",
+        "graph"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "box",
+        "pickup",
+        "graph"
+      ],
+      "all": false
+    }
+  ],
+  "why": "没有生成可运行的游戏。物品写错了：item gold: kind is one of material, consumable, gear, quest, relic",
+  "calls": 5,
+  "ms": 85538,
+  "cannot": [
+    "角色的跳跃方向由玩家决定",
+    "不能靠文字宣称规则，输赢必须有对应数据"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "物品写错了：item gold: kind is one of material, consumable, gear, quest, relic"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "物品写错了：item gold: kind is one of material, consumable, gear, quest, relic"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "物品写错了：item gold: kind is one of material, consumable, gear, quest, relic"
+    }
+  ]
+}

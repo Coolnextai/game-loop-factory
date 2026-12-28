@@ -1,0 +1,159 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "f352970",
+    "prompt": "ea8b5467030a75b6c1c4ffbc315dd23960456fbaede858d1b59758e994ea3e7b",
+    "catalog": "369dabd12ac79ad9d445607e636f57acbd118e0dd224e40107fbab18fa0caccd",
+    "generator": "5583d1a63a89256dbe9ce8dfffa797dba2f766295bf65312dd9dcca56f3e6ba7"
+  },
+  "options": {
+    "seed": 48,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "fbaa6ba444ff00f185d650990e6b2946ad132669848b2cfb5d4b7eb16174f35c",
+      "input": 244,
+      "output": 75
+    },
+    {
+      "step": "lookup",
+      "hash": "5ebf9dc696af6575a450678001ca34ca633d634fae6c9613ffe0579e038f0338",
+      "input": 249,
+      "output": 84
+    },
+    {
+      "step": "assemble",
+      "hash": "e10caaf62ff594fba65ce69b0ecffb7c0115a78972fb795473f5ad6abf358bc2",
+      "input": 1934,
+      "output": 375
+    },
+    {
+      "step": "assemble",
+      "hash": "4ac543c1f63d6e6e0317ae24677fb70bf0a23ad2b7335e56e59e080cfb21096f",
+      "input": 2636,
+      "output": 404
+    },
+    {
+      "step": "assemble",
+      "hash": "4ac543c1f63d6e6e0317ae24677fb70bf0a23ad2b7335e56e59e080cfb21096f",
+      "input": 2636,
+      "output": 404
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"玩家用激光笔照射到一个悬浮的光圈上，光圈开始发光，照亮了玩家面前的迷宫。\",\n  \"needs\": [\"激光笔\", \"光圈\", \"迷宫\"],\n  \"ending\": \"玩家成功找到迷宫出口并取得胜利。\",\n  \"title\": \"光圈迷宫\"\n}",
+    "{\n  \"open\": [\"rooms\", \"events\", \"conditions\", \"effects\", \"goal\", \"scene\"],\n  \"plan\": \"玩家使用激光笔照射到一个悬浮的光圈上，光圈开始发光，照亮了玩家面前的迷宫。玩家需要在迷宫中寻找出口，并在过程中解决谜题。最终，玩家成功找到迷宫出口并取得胜利。\"\n}",
+    "{\n  \"how\": \"玩家用激光笔照射悬浮的光圈，照亮迷宫，寻找出口并取得胜利。\",\n  \"cannot\": [\"无法直接跳过关键动作\"],\n  \"camp\": {\n    \"start\": 0,\n    \"goal\": \"{kind:goal,when:has:光圈}\",\n    \"rooms\": [\n      { \"id\": \"\",\n        \"at\": [0, 0],\n        \"size\": [10, 10],\n        \"items\": [{ \"kind\": \"光圈\", \"id\": \"光圈1\"}]\n      },\n      { \"id\": \"1\",\n        \"at\": [1, 0],\n        \"size\": [10, 10],\n        \"items\": [{ \"kind\": \"激光笔\", \"id\": \"激光笔1\"}]\n      },\n      { \"id\": \"2\",\n        \"at\": [2, 0],\n        \"size\": [10, 10],\n        \"items\": []\n      }\n    ],\n    \"links\": [\n      { \"a\": \"0\", \"b\": \"1\", \"via\": \"open\" },\n      { \"a\": \"1\", \"b\": \"2\", \"via\": \"open\" }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"spawnYaw\": 0,\n    \"spawnGround\": false,\n    \"killY\": 0,\n    \"views\": {\n      \"0\": { \"at\": 0, \"yaw\": 0, \"pitch\": 0, \"dist\": 100, \"camYaw\": 0 }\n    },\n    \"phase\": \"day\",\n    \"seed\": 12345,\n    \"lit\": false\n  }\n}",
+    "{\n  \"how\": \"玩家用激光笔照射悬浮的光圈，照亮迷宫，寻找出口并取得胜利。\",\n  \"cannot\": [\"无法直接跳过关键动作\"],\n  \"camp\": {\n    \"start\": 0,\n    \"goal\": \"{kind:goal,when:has:光圈}\",\n    \"rooms\": [\n      {\n        \"id\": \"\",\n        \"at\": [0, 0],\n        \"size\": [10, 10],\n        \"items\": [\n          {\n            \"kind\": \"光圈\",\n            \"id\": \"光圈1\"\n          }\n        ]\n      },\n      {\n        \"id\": \"1\",\n        \"at\": [1, 0],\n        \"size\": [10, 10],\n        \"items\": [\n          {\n            \"kind\": \"激光笔\",\n            \"id\": \"激光笔1\"\n          }\n        ]\n      },\n      {\n        \"id\": \"2\",\n        \"at\": [2, 0],\n        \"size\": [10, 10],\n        \"items\": []\n      }\n    ],\n    \"links\": [\n      {\n        \"a\": \"0\",\n        \"b\": \"1\",\n        \"via\": \"open\"\n      },\n      {\n        \"a\": \"1\",\n        \"b\": \"2\",\n        \"via\": \"open\"\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"spawnYaw\": 0,\n    \"spawnGround\": false,\n    \"killY\": 0,\n    \"views\": {\n      \"0\": {\n        \"at\": 0,\n        \"yaw\": 0,\n        \"pitch\": 0,\n        \"dist\": 100,\n        \"camYaw\": 0\n      }\n    },\n    \"phase\": \"day\",\n    \"seed\": 12345,\n    \"lit\": false\n  }\n}",
+    "{\n  \"how\": \"玩家用激光笔照射悬浮的光圈，照亮迷宫，寻找出口并取得胜利。\",\n  \"cannot\": [\"无法直接跳过关键动作\"],\n  \"camp\": {\n    \"start\": 0,\n    \"goal\": \"{kind:goal,when:has:光圈}\",\n    \"rooms\": [\n      {\n        \"id\": \"\",\n        \"at\": [0, 0],\n        \"size\": [10, 10],\n        \"items\": [\n          {\n            \"kind\": \"光圈\",\n            \"id\": \"光圈1\"\n          }\n        ]\n      },\n      {\n        \"id\": \"1\",\n        \"at\": [1, 0],\n        \"size\": [10, 10],\n        \"items\": [\n          {\n            \"kind\": \"激光笔\",\n            \"id\": \"激光笔1\"\n          }\n        ]\n      },\n      {\n        \"id\": \"2\",\n        \"at\": [2, 0],\n        \"size\": [10, 10],\n        \"items\": []\n      }\n    ],\n    \"links\": [\n      {\n        \"a\": \"0\",\n        \"b\": \"1\",\n        \"via\": \"open\"\n      },\n      {\n        \"a\": \"1\",\n        \"b\": \"2\",\n        \"via\": \"open\"\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"spawnYaw\": 0,\n    \"spawnGround\": false,\n    \"killY\": 0,\n    \"views\": {\n      \"0\": {\n        \"at\": 0,\n        \"yaw\": 0,\n        \"pitch\": 0,\n        \"dist\": 100,\n        \"camYaw\": 0\n      }\n    },\n    \"phase\": \"day\",\n    \"seed\": 12345,\n    \"lit\": false\n  }\n}"
+  ],
+  "design": {
+    "play": "玩家用激光笔照射到一个悬浮的光圈上，光圈开始发光，照亮了玩家面前的迷宫。",
+    "needs": [
+      "激光笔",
+      "光圈",
+      "迷宫"
+    ],
+    "ending": "玩家成功找到迷宫出口并取得胜利。",
+    "title": "光圈迷宫"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "激光笔",
+          "hits": []
+        },
+        {
+          "term": "光圈",
+          "hits": []
+        },
+        {
+          "term": "迷宫",
+          "hits": [
+            "rooms"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "rooms",
+        "events",
+        "conditions",
+        "effects",
+        "goal",
+        "scene"
+      ],
+      "search": [],
+      "plan": "玩家使用激光笔照射到一个悬浮的光圈上，光圈开始发光，照亮了玩家面前的迷宫。玩家需要在迷宫中寻找出口，并在过程中解决谜题。最终，玩家成功找到迷宫出口并取得胜利。"
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "rooms",
+        "events",
+        "conditions",
+        "effects",
+        "goal",
+        "scene"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "rooms",
+        "events",
+        "conditions",
+        "effects",
+        "goal",
+        "scene"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "rooms",
+        "events",
+        "conditions",
+        "effects",
+        "goal",
+        "scene"
+      ],
+      "all": false
+    }
+  ],
+  "why": "没有生成可运行的游戏。dungeon : a room has no id; rooms  and 1 overlap; rooms  and 2 overlap; rooms 1 and 2 overlap; room : no item kind 光圈 (key, switch, hook, checkpoint, person, sign, chest, pickup); room 1: no item kind 激光笔 (key, switch, hook, checkpoint, person, sign, chest, pickup); start: no room called 0; goal: no room called {kind:goal,when:has:光圈}; link 1 (0 - 1): no room called 0; link 2 (1 - 2): the rooms do not share a wall",
+  "calls": 5,
+  "ms": 77784,
+  "cannot": [
+    "无法直接跳过关键动作"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "dungeon : a room has no id; rooms  and 1 overlap; rooms  and 2 overlap; rooms 1 and 2 overlap; room : no item kind 光圈 (key, switch, hook, checkpoint, person, sign, chest, pickup); room 1: no item kind 激光笔 (key, switch, hook, checkpoint, person, sign, chest, pickup); start: no room called 0; goal: no room called {kind:goal,when:has:光圈}; link 1 (0 - 1): no room called 0; link 2 (1 - 2): the rooms do not share a wall"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "dungeon : a room has no id; rooms  and 1 overlap; rooms  and 2 overlap; rooms 1 and 2 overlap; room : no item kind 光圈 (key, switch, hook, checkpoint, person, sign, chest, pickup); room 1: no item kind 激光笔 (key, switch, hook, checkpoint, person, sign, chest, pickup); start: no room called 0; goal: no room called {kind:goal,when:has:光圈}; link 1 (0 - 1): no room called 0; link 2 (1 - 2): the rooms do not share a wall"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "dungeon : a room has no id; rooms  and 1 overlap; rooms  and 2 overlap; rooms 1 and 2 overlap; room : no item kind 光圈 (key, switch, hook, checkpoint, person, sign, chest, pickup); room 1: no item kind 激光笔 (key, switch, hook, checkpoint, person, sign, chest, pickup); start: no room called 0; goal: no room called {kind:goal,when:has:光圈}; link 1 (0 - 1): no room called 0; link 2 (1 - 2): the rooms do not share a wall"
+    }
+  ]
+}

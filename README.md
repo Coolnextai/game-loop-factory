@@ -4,7 +4,7 @@
 
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
-**不选玩法卡（试验版）**　[从头做一关](https://coolnextai.github.io/game-loop-factory/?start=first)默认进入「自由创作」。可以写愿望或留空点「交给 AI 创作」。模型先想玩法，再搜底座能力，按需翻说明、做关卡和规则。有错交给它自己改。在线新建需要自己的调用密钥。免密钥试玩[《极限跳跃》原稿](https://coolnextai.github.io/game-loop-factory/act/?level=invent-c)，模型做了移动平台，原地起跳却也能赢。旧版[《跳跃的森林》](https://coolnextai.github.io/game-loop-factory/act/?level=invent-b)和[《时间竞速》](https://coolnextai.github.io/game-loop-factory/act/?level=invent-a)仍可对照。见[原始回复与实测](docs/31-工厂验收.md#discovery)。
+**用桌面版从空白开始**　先登录 Codex 桌面版，在仓库运行 `npm run desktop`，打开[本机创作台](http://127.0.0.1:4781/?start=first)。也可以从[在线工坊](https://coolnextai.github.io/game-loop-factory/?start=first)点「连接本机 Codex」。留空点「交给 AI 创作」或写愿望。先构思，再自主检索部件和世界规则，交付游戏数据。使用桌面账号额度，无需另填密钥。直接试玩[《咬一座桥》原稿](https://coolnextai.github.io/game-loop-factory/act/?level=invent-d)，选一侧打穿缺口、过桥，搭浮木上岛救援。见[桌面版实测和限制](docs/31-工厂验收.md#desktop)。
 
 **陌生创意试作（未通过）**　《失物夜班》原话生成失败，手动补数据后，作者试玩认为仍是带答题的塔防。两版保留作对照。[《失物夜班》柜台版](https://coolnextai.github.io/game-loop-factory/act/?level=lostfound)在出生点按 F，比较同一件失物的两份口供，选人后点「接」和「交」，关闭面板结算，再布防、开战。可对照[只用蓝图的夜袭版](https://coolnextai.github.io/game-loop-factory/act/?level=nightwatch)。两版补了哪些数据见[试作记录](docs/31-工厂验收.md#fresh-wish)，生成和追改为什么受限见[架构分析与复验](docs/36-自由创作架构.md)。
 

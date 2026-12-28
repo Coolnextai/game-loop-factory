@@ -9,11 +9,12 @@ import { createWork } from './works.js';
 import { checker, checkOnce } from './checker.js';
 import { FIRST_LEVEL } from '../../src/act/first-example.js';
 import { shortcutOf } from './shortcuts.js';
+import { connectedDesktop } from '../../src/act/desktop.js';
 
 let store = null; try { store = localStorage; } catch { /* no save on this device */ }
 const KEY = 'glf-deepseek-key'; // the game's own: one key for both chats, kept in this browser only
 export const keyStore = {
-  get: () => { try { return store?.getItem(KEY) || ''; } catch { return ''; } },
+  get: () => { const desktop=connectedDesktop(); if(desktop)return desktop; try { return store?.getItem(KEY) || ''; } catch { return ''; } },
   set: (k) => { try { if (k) store.setItem(KEY, k); else store.removeItem(KEY); } catch { /* */ } },
 };
 
@@ -125,7 +126,7 @@ export function useChat(p) {
     const key = hand || shortcut ? null : keyStore.get();
     if (!hand && !again) say({ me: text });
     if (!hand && !shortcut && !key) {
-      say({ them: '先填自己的调用密钥。它只保存在这台设备上，填好后会接着改这一句。', key: text });
+      say({ them: '先连接本机 Codex 或填自己的调用密钥。连接后会接着改这一句。', key: text });
       return {};
     }
     const before = base.current;

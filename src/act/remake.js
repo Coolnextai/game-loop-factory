@@ -21,6 +21,7 @@
 // All drafts must build. The solver can additionally check progression and reachability.
 // What is wrong goes back to the model, up to twice. Kept in the browser with its undo (edit.js's store).
 import { FOES, SAMPLE_FOES, foeKind } from './combat.js';
+import { askDesktop } from './desktop.js';
 import { makeScene, run } from './sim.js';
 import { itemTable } from './items.js';
 import { checkQuests } from './quests.js';
@@ -487,6 +488,7 @@ export const againPrompt = (problems) => `这样改不行，游戏检查出来�
 export const API = 'https://api.deepseek.com/chat/completions';
 /** One question to the model: the answer's JSON. The key goes only to the model's own address. */
 export async function ask(key, messages, { fetchImpl = globalThis.fetch, model = 'deepseek-flash' } = {}) {
+  if(key?.desktop===true)return askDesktop(key,messages,{fetchImpl});
   let r;
   try {
     r = await fetchImpl(API, {

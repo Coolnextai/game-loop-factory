@@ -17,6 +17,7 @@ import { BasePage } from './Base.jsx';
 import { Differs, usePartDraft } from './Data.jsx';
 import { canFinish, PartsPanel, Viewport } from './Make.jsx';
 import { Btn, IconBtn, Logo } from './ui.jsx';
+import { DesktopLink } from './DesktopLink.jsx';
 import { keyStore, useChat, studioStore } from './useChat.js';
 import { asWork, workList } from './works.js';
 import { WorkDialog } from './WorkDialog.jsx';
@@ -260,6 +261,7 @@ function producerSays(p, wide) {
 
 function Rail({ p, chat, input, compare, wide, visible, direction, scene, clearScene }) {
   const [text, setText] = useState('');
+  const [desktop,setDesktop]=useState(()=>!!keyStore.get()?.desktop);
   const [askKey, setAskKey] = useState(false);
   const [keyText, setKeyText] = useState('');
   const talk = useRef(null);
@@ -274,9 +276,8 @@ function Rail({ p, chat, input, compare, wide, visible, direction, scene, clearS
     if (keyStore.get()) clearScene();
     setText('');
   };
-  const saveKey = () => {
-    const k = keyText.trim(); if (!k) return;
-    keyStore.set(k); setKeyText(''); setAskKey(false);
+  const resumeChat=()=>{
+    setKeyText(''); setAskKey(false);
     const waiting = chat.talk.at(-1)?.key; // a sentence was waiting for the key: carry on with it
     if (waiting) {
       chat.send(waiting, { again: true, scene });
@@ -328,8 +329,9 @@ function Rail({ p, chat, input, compare, wide, visible, direction, scene, clearS
           </div>
         )}
         {can && hints.length > 0 && <div className="hints">{hints.map((h) => <button type="button" key={h} disabled={chat.busy} onClick={() => send(h)}>{h}</button>)}</div>}
-        {askKey ? (
-          <form className="box-in key" onSubmit={(e) => { e.preventDefault(); saveKey(); }}>
+        {can&&<DesktopLink busy={chat.busy} change={active=>{setDesktop(active);if(active)resumeChat();}}/>}
+        {askKey && !desktop ? (
+          <form className="box-in key" onSubmit={(e) => { e.preventDefault(); if(keyText.trim()){keyStore.set(keyText.trim());resumeChat();} }}>
             <label><KeyRound /><input type="password" autoComplete="off" value={keyText} placeholder="DeepSeek 的 key（sk-…）" onChange={(e) => setKeyText(e.target.value)} /></label>
             <div className="inrow">
               <span>只存在这台设备的浏览器里，只发给 api.deepseek.com</span>
@@ -341,7 +343,7 @@ function Rail({ p, chat, input, compare, wide, visible, direction, scene, clearS
           <div className="box-in">
             <textarea ref={input} rows={wide ? 3 : 2} value={text} disabled={!can} placeholder={can ? (chat.busy ? '正在改上一句…' : '说一句想怎么改…') : why} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
             <div className="inrow">
-              <span>{can && <><button type="button" className="keylink" onClick={() => setAskKey(true)}>{keyStore.get() ? '换 key' : '填 key'}</button> · <button type="button" className="keylink" disabled={chat.busy} onClick={direction}>创作方向</button></>}</span>
+              <span>{can && <>{!desktop&&<><button type="button" className="keylink" onClick={() => setAskKey(true)}>{keyStore.get() ? '换 key' : '填 key'}</button> · </>}<button type="button" className="keylink" disabled={chat.busy} onClick={direction}>创作方向</button></>}</span>
               <IconBtn label="发送" className="send" disabled={!text.trim() || chat.busy || !can} onClick={() => send()}><ArrowUp /></IconBtn>
             </div>
           </div>

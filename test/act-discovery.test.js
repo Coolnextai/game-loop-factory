@@ -205,8 +205,8 @@ test('references are repaired by the author, with actual item and object ids, an
   assert.equal(r.rejected.length,1);
 });
 
-async function replay(round) {
-  const data=JSON.parse(fs.readFileSync(new URL('../docs/data/acceptance/discovery/round'+round+'.json',import.meta.url),'utf8'));
+async function replay(round,source='round') {
+  const data=JSON.parse(fs.readFileSync(new URL('../docs/data/acceptance/discovery/'+source+round+'.json',import.meta.url),'utf8'));
   let i=0;
   const r=await firstGeneration(R,data.wish,{inventRules:true,answer:async(_,info)=>{
     assert.equal(data.requests[i].step,info.step);
@@ -234,5 +234,60 @@ test('blank #15 builds a real mover, but its recorded rule wins at takeoff, even
     assert.equal(m.end,'won');
     assert.equal(s.ch.mode,'air');
     assert.ok(Math.abs(s.ch.feet[2]-z)<.05);
+  });
+});
+
+test('ground contact reports the support sampled by the controller, not just a button or a horizontal position',()=>{
+  const make=id=>testGame({how:'一块地面到另一块',floor:false,camp:{spawn:[0,0,1],
+    pieces:[{kind:'box',at:[0,-1,0],id:'first',size:[6,1,4]},{kind:'box',at:[0,-1,4],id:'next',size:[6,1,4]}],
+    responses:[{on:'jump',match:{id:'first'},effects:[{flag:'leapt'}]},
+      {on:'land',match:{id},when:{flag:'leapt'},result:'won'}]}});
+  const g=make('next');
+  start(g,(s,m)=>{
+    run(s,.25); run(s,.12,()=>({jump:true})); run(s,1);
+    assert.equal(s.world.state.flags.leapt,true);
+    assert.equal(s.world.state.counts.land,1);
+    assert.equal(m.end,null);
+    run(s,1,t=>({move:[0,1],jump:t<.25}));
+    assert.ok(s.ch.feet[2]>2);
+    assert.equal(m.end,'won');
+  });
+  assert.ok(checkDraft(R,'original',make('missing')).some(s=>s.includes('missing')));
+});
+
+test('entire desktop reply: break through, ride the raft, free all three, or time out without reaching the island',async()=>{
+  const g=await replay(2,'desktop');
+  assert.equal(g.camp.creation.floor,false);
+  assert.equal(g.camp.creation.gaps.length,5);
+  assert.equal(g.camp.plays,undefined);
+  assert.equal(g.camp.invention,undefined);
+  start(g,(s,m)=>{
+    const walk=(seconds,x,z)=>run(s,seconds,()=>({move:[x,z]}));
+    const hit=()=>run(s,2,t=>({attack:t%.5<.12}));
+    const flags=s.world.state.flags;
+    run(s,.25);walk(.41,1,0);walk(.8,0,1);hit();
+    assert.ok(flags.cutRight && !flags.cutLeft && !flags.crossing);
+    walk(3.04,0,1);run(s,.23);
+    assert.ok(flags.crossing && flags.reachedReef && !flags.rodeRaft);
+    walk(.4,-1,0);walk(.55,0,1);hit();
+    assert.ok(flags.branchCut);
+    run(s,4);walk(.6,0,1);
+    assert.equal(s.ch.ground.id,'raft');
+    const before=s.ch.feet[2];
+    run(s,6.15);
+    assert.ok(s.ch.feet[2]-before>9 && flags.rodeRaft && !flags.rescueReady);
+    run(s,.84,t=>({move:[0,1],jump:t<.32}));run(s,.35);
+    assert.ok(flags.rescueReady);
+    walk(.48,0,1);hit();
+    walk(.73,1,0);walk(.19,0,1);hit();
+    assert.ok(flags.freeB && flags.freeC && !flags.freeA);
+    assert.equal(m.end,null);
+    walk(1.42,-1,0);walk(.23,0,1);hit();
+    assert.ok(flags.freeA);
+    assert.equal(m.end,'won');
+  });
+  start(g,(s,m)=>{
+    run(s,74.9);assert.equal(m.end,null);
+    run(s,.2);assert.equal(m.end,'lost');
   });
 });

@@ -181,7 +181,7 @@ export async function makeFirst(R, { text, key, sample = false, plan, inventRule
   const local = plan || preset?.data;
   const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, inventRules, graphOnly, directed, kits: directed, rounds: local ? 0 : 2,
     answer: local ? async () => structuredClone(local) : (msgs) => ask(key, msgs, { fetchImpl: metered }) });
-  const report = { ...(r.design?{origin:'online-creation',design:r.design,trace:r.trace,consulted:r.consulted}:inventRules?{origin:'online-invention'}:{}), ...(r.tactics?{tactics:r.tactics}:{}), checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
+  const report = { ...(!local&&key?.desktop?{provider:'desktop'}:{}), ...(r.design?{origin:'online-creation',design:r.design,trace:r.trace,consulted:r.consulted}:inventRules?{origin:'online-invention'}:{}), ...(r.tactics?{tactics:r.tactics}:{}), checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
     ...(r.game?.camp.worldPlan ? { origin:r.game.camp.worldPlan.version===2?(plan?'authored-graph':'online-graph'):(plan?'planned':'online-plan'), world:r.game.camp.worldPlan.request } : {}) };
   return { ...r, calls: report.calls, report };
 }

@@ -2,6 +2,7 @@
 import { published } from '../../src/act/release.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Play } from 'lucide-react';
+import { DesktopLink } from './DesktopLink.jsx';
 import { GraphInput, RegionMap } from './RegionMap.jsx';
 import { WorldForm, blankWorld, planOf } from './WorldForm.jsx';
 import { worldBrief } from '../../src/act/world-options.js';
@@ -15,6 +16,7 @@ const samples = FIRST_STARTERS.map(({ data, text }) => ({ base: ORIGINAL.id, nam
 const openWish = '自由创造一款你想玩的游戏，主题和规则都由你决定。';
 
 export function FirstGame({ games, open, first, inventions=[] }) {
+  const [desktop,setDesktop]=useState(()=>!!keyStore.get()?.desktop);
   const maps = games.filter((g) => g.starter);
   const [place, choose] = useState(maps[0]?.id);
   const [original, fromScratch] = useState(!!first);
@@ -55,8 +57,8 @@ export function FirstGame({ games, open, first, inventions=[] }) {
     }
     const wish = plan?.graph ? '按区域蓝图另建作品' : plan ? (world.from ? '从《'+world.from+'》的首版选择重规划，保持画风。' : '') + worldBrief(plan) : idea?.text || text.trim() || (invent ? openWish : '');
     if (!wish) return;
-    if (!idea && !plan && (key.trim() || !keyStore.get())) {
-      if (!key.trim()) { warn('请先填调用密钥，也可以直接试旁边的点子。'); return; }
+    if (!idea && !plan && !desktop && (key.trim() || !keyStore.get())) {
+      if (!key.trim()) { warn('请连接本机 Codex 或填调用密钥，也可以直接试旁边的点子。'); return; }
       keyStore.set(key.trim());
       enter('');
       if (!keyStore.get()) { warn('浏览器没有保存权限，请检查站点设置。'); return; }
@@ -92,7 +94,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           </div>
           {draft.r.report && <p className="wishbrief">你想做的游戏 · {draft.wish}</p>}
           {draft.r.said.map((s, i) => <p key={i}>{s}</p>)}
-          {draft.r.report && <small>已检查场景和移动，玩法等你来试 · 生成用时 {(draft.r.report.ms / 1000).toFixed(1)} 秒 · 调用 {draft.r.report.calls} 次</small>}
+          {draft.r.report && <small>{draft.r.report.provider==='desktop'?'Codex 桌面版 · ':''}已检查场景和移动，玩法等你来试 · 生成用时 {(draft.r.report.ms / 1000).toFixed(1)} 秒 · 调用 {draft.r.report.calls} 次</small>}
           {draft.r.report?.world?.graph && <RegionMap graph={draft.r.report.world.graph}/>}
           {draft.r.report?.design && <details>
             <summary>对照 AI 的最初构思</summary>
@@ -140,9 +142,10 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}
             placeholder={invent ? openWish : ideas.find((idea) => idea.base === base)?.text} />
           {original && !invent && <Focus selected={expected} select={select} disabled={!!step} />}
-          {(!keyStore.get() || !!error || key) && <label>{keyStore.get() ? '更换调用密钥' : '调用密钥'} · 保存在这台设备上<input type="password" autoComplete="off" value={key} onChange={(e) => enter(e.target.value)} /></label>}
+          <DesktopLink busy={!!step} change={active=>{setDesktop(active);enter('');warn('');}}/>
+          {!desktop && (!keyStore.get() || !!error || key) && <label>{keyStore.get() ? '更换调用密钥' : '或填调用密钥'} · 保存在这台设备上<input type="password" autoComplete="off" value={key} onChange={(e) => enter(e.target.value)} /></label>}
           <div className="firstactions">
-            <small>在线生成可能收费{invent?'，最多调用 7 次':''}。确认后保存。</small>
+            <small>{desktop?'使用桌面账号额度':'在线生成可能收费'}{invent?'，最多调用 7 次':''}。确认后保存。</small>
             <button type="submit" className="btn primary" disabled={!!step || (!invent && !text.trim()) || !base}>
               {invent && !text.trim()?'交给 AI 创作':'做第一版'}<ArrowRight />
             </button>
@@ -158,7 +161,9 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           <p>下面是自由创作的原始草稿，点开就能玩，无需密钥。</p>
           {inventions.map(item=><button type="button" key={item.id} disabled={!!step}
             onClick={()=>window.open(published('act/?level='+item.id),'_blank','noopener')}>
-            <b>{item.title}</b><span>当时的愿望 · {item.wish}</span><Play />
+            <b>{item.title}</b>
+            <span>{item.idea?<>{'最初构思 · '+item.idea}<br/>查过 · {item.consulted.join('、')}</>:'当时的愿望 · '+item.wish}</span>
+            <Play />
           </button>)}
         </>}
         <h2>试一个现成的点子</h2>

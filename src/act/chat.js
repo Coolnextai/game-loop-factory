@@ -25,7 +25,7 @@ export function createChat({ send, undo, history, key = null, hint = '比如：�
       ${note ? `<div class="note">${note}</div>` : ''}
       <div class="sec">已经改过的${h.length ? '' : '：还没有'}</div>
       ${h.map((x, i) => `<div class="said"><b>“${esc(x.text)}”</b>${x.said.map((l) => `<div>${esc(l)}</div>`).join('')}${i === h.length - 1 && !busy ? '<button data-undo="1">撤销这一句</button>' : ''}</div>`).reverse().join('')}
-      ${key && !needKey ? '<button class="forget" data-forget="1">换一个 key</button>' : ''}`;
+      ${key?.get()?.desktop ? '<div class="sec">由 Codex 桌面版处理</div>' : key && !needKey ? '<button class="forget" data-forget="1">换一个 key</button>' : ''}`;
     const input = box.querySelector('input');
     box.querySelector('form').onsubmit = async (e) => {
       e.preventDefault();

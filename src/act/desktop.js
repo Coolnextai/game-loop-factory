@@ -1,0 +1,52 @@
+// The desktop companion is always loopback. Never take a host, an executable
+// or a credential from a work, its URL or model output.
+export const DESKTOP='http://127.0.0.1:4781';
+const slot='glf.desktop.session';
+export function connectedDesktop(){
+  if(globalThis.location?.origin===DESKTOP)return {desktop:true};
+  try{
+    const token=sessionStorage.getItem(slot);
+    if(token)return {desktop:true,token};
+  }catch{}
+  return null;
+}
+
+export function disconnectDesktop(){
+  try{sessionStorage.removeItem(slot);}catch{}
+}
+
+export function pairDesktop(){
+  return new Promise((resolve,reject)=>{
+    const popup=window.open(DESKTOP+'/connect','_blank','popup,width=490,height=460');
+    if(!popup){reject(Error('请允许打开本机连接窗口。'));return;}
+    function finish(error){
+      clearInterval(timer);window.removeEventListener('message',receive);
+      popup.close();
+      if(error)reject(error);else resolve();
+    }
+    function receive(e){
+      if(e.origin!==DESKTOP||e.source!==popup||e.data?.type!=='glf-connect'||!/^[a-f0-9]{64}$/.test(e.data.token))return;
+      try{sessionStorage.setItem(slot,e.data.token);}catch{return finish(Error('请允许当前标签页使用会话存储。'));}
+      finish();
+    }
+    window.addEventListener('message',receive);
+    const stop=Date.now()+90000;
+    const timer=setInterval(()=>{
+      if(popup.closed||Date.now()>stop)finish(Error('没有连接到桌面版。在本机工坊目录运行 npm run desktop 后重试。'));
+    },500);
+  });
+}
+
+export async function askDesktop(connection,messages,{fetchImpl=globalThis.fetch}={}){
+  let response;
+  try{
+    response=await fetchImpl(DESKTOP+'/answer',{method:'POST',credentials:'omit',redirect:'error',
+      headers:{'Content-Type':'application/json','X-GLF-Desktop':connection.token||'local'},
+      body:JSON.stringify({messages})});
+  }catch{throw Error('连不上本机 Codex。请确认桌面连接正在运行，或直接在本机工坊打开。');}
+  if(response.status===403)throw Error('桌面连接已失效，请重新连接。');
+  let body;
+  try{body=await response.json();}catch{throw Error('无法读取桌面回复。');}
+  if(!response.ok)throw Error(body.why||'桌面创作请求未完成。');
+  try{return JSON.parse(body.answer);}catch{throw new SyntaxError('桌面版没有返回完整的 JSON。');}
+}

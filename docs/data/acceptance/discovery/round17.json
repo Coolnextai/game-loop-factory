@@ -1,0 +1,156 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "f352970",
+    "prompt": "ee7eccd3c930bf2cdf4d128eb87165dec7413001127da83b8077f4bc874b4556",
+    "catalog": "7e5c4ef221a92c24b6f72d9e0230f5c498d364277aeeeef09acafe02e0980001",
+    "generator": "4b84e9b291d6adfb298dff66f825ee3e5a7fa351d17b2d8b9a525df99693549b"
+  },
+  "options": {
+    "seed": 44,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "1c8011436137f5ddc8788f582357a5f274eb5568d6e0559068e6c3760dc94cd3",
+      "input": 239,
+      "output": 54
+    },
+    {
+      "step": "lookup",
+      "hash": "54bf51c8b3b3a1c2368e1c0e7d3e2c46539ddc607d9a09e0e373b3654635b31c",
+      "input": 252,
+      "output": 78
+    },
+    {
+      "step": "assemble",
+      "hash": "82894d8341b3547b49e90a7c12f9ef603c84de5fda6e8aaeac90ad41398df2e7",
+      "input": 756,
+      "output": 388
+    },
+    {
+      "step": "assemble",
+      "hash": "788a02c8c915c288d97db065c31ab0a01215c09ca7a58f925d1d44aabe345b2a",
+      "input": 1225,
+      "output": 383
+    },
+    {
+      "step": "assemble",
+      "hash": "eadb9b1499fd1ee0621abf094d7462ebbf12d6d2f6c5ef186dfa6b43f66683c8",
+      "input": 1222,
+      "output": 241
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"玩家控制角色在森林中寻找宝藏。\",\n  \"needs\": [\"森林\", \"宝藏\", \"路径\", \"陷阱\"],\n  \"ending\": \"找到宝藏并安全回到起点。\",\n  \"title\": \"森林之谜\"\n}",
+    "{\n  \"open\": [\"tree\", \"chest\"],\n  \"plan\": \"在森林中探索，玩家需要找到一个隐藏的宝箱。通过解决谜题和避开陷阱，玩家可以收集线索并逐渐靠近宝箱。玩家的健康和装备会随着游戏进程逐渐增强。最终，玩家找到宝箱并安全返回起点，赢得游戏胜利。\"\n}",
+    "{\n  \"how\": \"探索森林，找到宝藏并安全返回起点。\",\n  \"cannot\": [\"宝藏在森林的某个角落，玩家需要通过解决谜题和避开陷阱找到它。\", \"玩家的健康和装备会随着游戏进程逐渐增强。\", \"玩家成功找到宝藏并安全返回起点，赢得游戏胜利。\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"chest\",\n        \"id\": \"chest1\",\n        \"at\": [10, 0, 0],\n        \"inventory\": true,\n        \"label\": \"隐藏的宝箱\"\n      },\n      {\n        \"kind\": \"tree\",\n        \"id\": \"tree1\",\n        \"at\": [0, 0, 0],\n        \"ground\": true,\n        \"size\": [3.4, 6, 3.4],\n        \"labelX\": \"树\"\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"chest\",\n        \"result\": \"won\",\n        \"text\": \"找到了宝藏！\"\n      },\n      {\n        \"on\": \"chest\",\n        \"result\": \"lost\",\n        \"text\": \"宝箱被陷阱触发，失去了宝藏。\"\n      }\n    ],\n    \"foeLoot\": [\n      {\n        \"kind\": \"chest\",\n        \"id\": \"chest2\",\n        \"at\": [10, 0, 0],\n        \"inventory\": true,\n        \"labelel\": \"陷阱中的宝箱\"\n      }\n    ],\n    \"quests\": [\n      {\n        \"kind\": \"tree\",\n        \"id\": \"tree1\",\n        \"at\": [0, 0, 0],\n        \"label\": \"树\"\n      }\n    ]\n  }\n}",
+    "{\n  \"how\": \"探索森林，找到宝藏并安全返回起点。\",\n  \"cannot\": [\"宝藏在森林的某个角落，玩家需要通过解决谜题和避开陷阱找到它。\", \"玩家的健康和装备会随着游戏进程逐渐增强。\", \"玩家成功找到宝藏并安全返回起点，赢得游戏胜利。\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"chest\",\n        \"id\": \"chest1\",\n        \"at\": [10, 0, 0],\n        \"inventory\": true,\n        \"label\": \"隐藏的宝箱\"\n      },\n      {\n        \"kind\": \"tree\",\n        \"id\": \"tree1\",\n        \"at\": [0, 0, 0],\n        \"ground\": true,\n        \"size\": [3.4, 6, 3.4],\n        \"labelX\": \"树\"\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"chest\",\n        \"result\": \"won\",\n        \"text\": \"找到了宝藏！\"\n      },\n      {\n        \"on\": \"chest\",\n        \"result\": \"lost\",\n        \"text\": \"宝箱被陷阱触发，失去了宝藏。\"\n      }\n    ],\n    \"foeLoot\": [\n      {\n        \"kind\": \"chest\",\n        \"id\": \"chest2\",\n        \"at\": [10, 0, 0],\n        \"inventory\": true,\n        \"label\": \"陷阱中的宝箱\"\n      }\n    ],\n    \"quests\": [\n      {\n        \"kind\": \"tree\",\n        \"id\": \"tree1\",\n        \"at\": [0, 0, 0],\n        \"label\": \"树\"\n      }\n    ]\n  }\n}",
+    "{\"how\":\"探索森林，找到宝藏并安全返回起点。\",\"cannot\":[\"宝藏在森林的某个角落，玩家需要通过解决谜题和避开陷阱找到它。\",\"玩家的健康和装备会随着游戏进程逐渐增强。\",\"玩家成功找到宝藏并安全返回起点，赢得游戏胜利。\"],\"camp\":{\"pieces\":[{\"kind\":\"chest\",\"id\":\"chest1\",\"at\":[10,0,0],\"inventory\":true,\"label\":\"隐藏的宝箱\"},{\"kind\":\"tree\",\"id\":\"tree1\",\"at\":[0,0,0],\"ground\":true,\"size\":[3.4,6,3.4],\"labelX\":\"树\"}],\"spawn\":[0,0,0],\"responses\":[{\"on\":\"chest\",\"result\":\"won\",\"text\":\"找到了宝藏！\"},{\"on\":\"chest\",\"result\":\"lost\",\"text\":\"宝箱被陷阱触发，失去了宝藏。\"}],\"foeLoot\":[{\"kind\":\"chest\",\"id\":\"chest2\",\"at\":[10,0,0],\"inventory\":true,\"label\":\"陷阱中的宝箱\"}],\"quests\":[{\"kind\":\"tree\",\"id\":\"tree1\",\"at\":[0,0,0],\"label\":\"树\"}]}}"
+  ],
+  "design": {
+    "play": "玩家控制角色在森林中寻找宝藏。",
+    "needs": [
+      "森林",
+      "宝藏",
+      "路径",
+      "陷阱"
+    ],
+    "ending": "找到宝藏并安全回到起点。",
+    "title": "森林之谜"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "森林",
+          "hits": [
+            "tree"
+          ]
+        },
+        {
+          "term": "宝藏",
+          "hits": [
+            "chest"
+          ]
+        },
+        {
+          "term": "路径",
+          "hits": []
+        },
+        {
+          "term": "陷阱",
+          "hits": [
+            "mod.grow",
+            "part.grow",
+            "kit.defences"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "tree",
+        "chest"
+      ],
+      "search": [],
+      "plan": "在森林中探索，玩家需要找到一个隐藏的宝箱。通过解决谜题和避开陷阱，玩家可以收集线索并逐渐靠近宝箱。玩家的健康和装备会随着游戏进程逐渐增强。最终，玩家找到宝箱并安全返回起点，赢得游戏胜利。"
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "tree",
+        "chest"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "tree",
+        "chest"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "tree",
+        "chest"
+      ],
+      "all": false
+    }
+  ],
+  "why": "没有生成可运行的游戏。悬赏写错了：bounty tree1: needs a name，悬赏写错了：bounty tree1.goal: a condition is an object like { \"has\": \"potion\" }",
+  "calls": 5,
+  "ms": 75741,
+  "cannot": [
+    "宝藏在森林的某个角落，玩家需要通过解决谜题和避开陷阱找到它。",
+    "玩家的健康和装备会随着游戏进程逐渐增强。",
+    "玩家成功找到宝藏并安全返回起点，赢得游戏胜利。"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "悬赏写错了：bounty tree1: needs a name，悬赏写错了：bounty tree1.goal: a condition is an object like { \"has\": \"potion\" }"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "悬赏写错了：bounty tree1: needs a name，悬赏写错了：bounty tree1.goal: a condition is an object like { \"has\": \"potion\" }"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "悬赏写错了：bounty tree1: needs a name，悬赏写错了：bounty tree1.goal: a condition is an object like { \"has\": \"potion\" }"
+    }
+  ]
+}

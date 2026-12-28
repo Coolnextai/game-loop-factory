@@ -16,7 +16,7 @@ export const signals = {
   gateLocked:'传送锁 id', locked:'上锁 id', picklock:'开锁 id', restart:'新一轮 id', shop:'商店 person',
   bought:'买 item from', sold:'卖 item to', quests:'悬赏 person', quest:'任务 id state', 'quest-step':'任务推进',
   caught:'捕获', held:'守住', hunted:'狩猎', invested:'投资', spent:'花费', wager:'下注', 'action-result':'行动结果',
-  lift:'搬起货物 id',place:'成功放下货物 id',pour:'倾倒 id fill',jump:'跳离地面',land:'落地',motion:'切换动作 mode',
+  lift:'搬起货物 id',place:'成功放下货物 id',pour:'倾倒 id fill',jump:'起跳 id tag 为离开的表面',land:'落地 id tag 为实际踩到的表面',footing:'脚下支撑物改变 id tag',motion:'切换动作 mode',
   elapsed:'经过时间，另写 seconds 秒数，每局一次',
 };
 
@@ -26,6 +26,7 @@ export function createResponses({level,world,combat,mechs,hero,react}) {
   const foes=new Set(level.foes.map(f=>f.id)), doors=new Set(level.mechs.filter(m=>m.kind==='door').map(m=>m.id));
   const ctx={foes,doors,cards,items:world.items,quests:new Set(level.quests.map(q=>q.id))};
   const ids=new Set([...level.mechs,...level.foes,...level.spots].map(p=>p.id));
+  const surfaces=new Set([...level.solids,...level.movers,...level.mechs,...(level.field?.cargo||[])].map(p=>p.id));
   if (!Array.isArray(rules) || rules.length>128) throw Error('responses 是不超过 128 条的数组');
   rules.forEach((r,i)=>{
     const key='responses['+i+']';
@@ -37,6 +38,7 @@ export function createResponses({level,world,combat,mechs,hero,react}) {
     if (r.match && (typeof r.match!=='object' || Array.isArray(r.match))) throw Error(key+' match 必须是对象');
     if (r.match?.id && ['switch','break','press','release','goal','chest','read','open','checkpoint','foe-down','got'].includes(r.on) &&
         !ids.has(r.match.id)) throw Error(key+' 找不到对象 '+r.match.id);
+    if (!r.source && r.match?.id && ['jump','land','footing'].includes(r.on) && !surfaces.has(r.match.id)) throw Error(key+' 找不到支撑物 '+r.match.id);
     if (r.match?.item && r.match.item!=='key' && !world.items.has(r.match.item)) throw Error(key+' 找不到物品 '+r.match.item);
     const bad=[...(r.when?checkCond(r.when,ctx,key):[]),...checkEffects(r.effects??[],ctx,key)];
     if (bad.length) throw Error(bad.join('，'));
@@ -48,17 +50,25 @@ export function createResponses({level,world,combat,mechs,hero,react}) {
   let outcome=null, menu=false, closed=false, time=0;
   const watched=new Map();
   const listened=new Set(rules.filter(r=>!r.source).map(r=>r.on));
-  let mode=hero.mode;
+  let mode=hero.mode, support=null;
+  const tracksGround=['jump','land','footing'].some(k=>listened.has(k));
   if (guide && !level.plays?.length) listened.add('goal');
   world.on('*',e=>{if(!outcome && listened.has(e.type)) queue.push(e);});
   function step(dt) {
     events.length=0;
     if (outcome) return;
     time+=dt;
-    if (listened.has('jump') && hero.jumping && hero.jumpT<=dt+1e-6) world.emit('jump');
+    if (tracksGround) {
+      // Read the character controller's support, including moving bodies.
+      // Proximity or horizontal overlap alone does not mean contact.
+      const at=hero.grounded && hero.ground ? {id:hero.ground.id,tag:hero.ground.tag}:null;
+      if (listened.has('jump') && hero.jumping && hero.jumpT<=dt+1e-6) world.emit('jump',support||{});
+      if (listened.has('land') && mode==='air' && hero.grounded) world.emit('land',at||{});
+      if (listened.has('footing') && at && (!support || at.id!==support.id || at.tag!==support.tag)) world.emit('footing',at);
+      support=at;
+    }
     if (hero.mode!==mode) {
       if (listened.has('motion')) world.emit('motion',{mode:hero.mode});
-      if (listened.has('land') && mode==='air' && hero.grounded) world.emit('land');
       mode=hero.mode;
     }
     for (const [source,system] of watched) for(const e of system.events) queue.push({...e,source});
@@ -98,6 +108,6 @@ export function createResponses({level,world,combat,mechs,hero,react}) {
     },
     choose(i){if ((outcome && i===0) || (menu && i===-1)) return {restartCreation:true};},
     cancel(){menu=false; if(outcome) closed=true;},
-    reset(){queue.length=events.length=0; used.clear(); outcome=null; time=0; mode=hero.mode; menu=closed=false;},
+    reset(){queue.length=events.length=0; used.clear(); outcome=null; time=0; mode=hero.mode; support=null; menu=closed=false;},
   };
 }

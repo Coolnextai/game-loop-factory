@@ -1,0 +1,160 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "f352970",
+    "prompt": "ee7eccd3c930bf2cdf4d128eb87165dec7413001127da83b8077f4bc874b4556",
+    "catalog": "7e5c4ef221a92c24b6f72d9e0230f5c498d364277aeeeef09acafe02e0980001",
+    "generator": "4b84e9b291d6adfb298dff66f825ee3e5a7fa351d17b2d8b9a525df99693549b"
+  },
+  "options": {
+    "seed": 45,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "1c8011436137f5ddc8788f582357a5f274eb5568d6e0559068e6c3760dc94cd3",
+      "input": 239,
+      "output": 56
+    },
+    {
+      "step": "lookup",
+      "hash": "ffdc105f079a49c2f1d5cb048d023dae9965436ae0d6df7ddb59ddb420db837e",
+      "input": 282,
+      "output": 129
+    },
+    {
+      "step": "assemble",
+      "hash": "4744138e7597fa17a8f98c4f324a63899181ff80c98f72fa48afe8c333ddf503",
+      "input": 1545,
+      "output": 187
+    },
+    {
+      "step": "assemble",
+      "hash": "5454acb5006c0af2366d7b19f5b4d1d9ac6ee0aedd9cba1709373a59fb7b2e52",
+      "input": 2055,
+      "output": 209
+    },
+    {
+      "step": "assemble",
+      "hash": "bd1f904f650ca141a6c03e3e506057d3bdbbd8c4eacd30200f33c68946eb9cfb",
+      "input": 2051,
+      "output": 209
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"玩家操控角色跳跃避开障碍，最终到达终点。\",\n  \"needs\": [\"跳跃\", \"避开\", \"终点\"],\n  \"ending\": \"玩家在规定时间内到达终点，成功完成任务。\",\n  \"title\": \"跳跃挑战\"\n}",
+    "{\n  \"open\": [\"goal\", \"mover\", \"rooms\", \"events\"],\n  \"plan\": \"基于玩家操控角色跳跃避开障碍，最终到达终点的主题，我们设计了一个跳跃挑战游戏。玩家需要在规定时间内完成任务，通过跳跃和避开各种障碍物到达终点。游戏将设定在一系列迷宫和解谜通路中，玩家需要通过解决谜题和避开障碍来前进。游戏的结局将取决于玩家是否在规定时间内到达终点，成功完成任务。玩家可以通过跳跃和避开障碍来影响游戏进度，最终的结局将取决于玩家的策略和技巧。\"\n}",
+    "{\n  \"how\": \"跳跃避开障碍，最终到达终点\",\n  \"cannot\": [\"使用鼠标左键攻击\", \"F 互动\", \"跳跃避开障碍\"],\n  \"camp\": {\n    \"start\": \"{start}\",\n    \"goal\": \"{end}\",\n    \"rooms\": [\n      { \"id\": \"{start}\", \"at\": [0, 0], \"size\": [10, 10], \"items\": [{ \"kind\": \"goal\", \"id\": \"{end}\" }] },\n      { \"id\": \"{end}\", \"at\": [10, 0], \"size\": [10, 10], \"items\": [{ \"kind\": \"goal\", \"id\": \"{end}\" }] }\n    ],\n    \"links\": [\n      { \"a\": \"{start}\", \"b\": \"{end}\", \"via\": \"open\" }\n    ]\n  }\n}",
+    "{\n  \"how\": \"跳跃避开障碍，最终到达终点\",\n  \"cannot\": [\"使用鼠标左键攻击\", \"F 互动\"],\n  \"camp\": {\n    \"start\": \"{start}\",\n    \"goal\": \"{end}\",\n    \"rooms\": [\n      {\n        \"id\": \"{start}\",\n        \"at\": [0, 0],\n        \"size\": [10, 10],\n        \"items\": [\n          {\n            \"kind\": \"goal\",\n            \"id\": \"{end}\"\n          }\n        ]\n      },\n      {\n        \"id\": \"{end}\",\n        \"at\": [10, 0],\n        \"size\": [10, 10],\n        \"items\": [\n          {\n            \"kind\": \"goal\",\n            \"id\": \"{end}\"\n          }\n        ]\n      }\n    ],\n    \"links\": [\n      {\n        \"a\": \"{start}\",\n        \"b\": \"{end}\",\n        \"via\": \"open\"\n      }\n    ]\n  }\n}",
+    "{\n  \"how\": \"跳跃避开障碍，最终到达终点\",\n  \"cannot\": [\"使用鼠标左键攻击\", \"F 互动\"],\n  \"camp\": {\n    \"start\": \"{start}\",\n    \"goal\": \"{end}\",\n    \"rooms\": [\n      {\n        \"id\": \"{start}\",\n        \"at\": [0, 0],\n        \"size\": [10, 10],\n        \"items\": [\n          {\n            \"kind\": \"goal\",\n            \"id\": \"{end}\"\n          }\n        ]\n      },\n      {\n        \"id\": \"{end}\",\n        \"at\": [10, 0],\n        \"size\": [10, 10],\n        \"items\": [\n          {\n            \"kind\": \"goal\",\n            \"id\": \"{end}\"\n          }\n        ]\n      }\n    ],\n    \"links\": [\n      {\n        \"a\": \"{start}\",\n        \"b\": \"{end}\",\n        \"via\": \"open\"\n      }\n    ]\n  }\n}"
+  ],
+  "design": {
+    "play": "玩家操控角色跳跃避开障碍，最终到达终点。",
+    "needs": [
+      "跳跃",
+      "避开",
+      "终点"
+    ],
+    "ending": "玩家在规定时间内到达终点，成功完成任务。",
+    "title": "跳跃挑战"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "跳跃",
+          "hits": [
+            "actions",
+            "invention"
+          ]
+        },
+        {
+          "term": "避开",
+          "hits": [
+            "graph"
+          ]
+        },
+        {
+          "term": "终点",
+          "hits": [
+            "goal",
+            "mover",
+            "rooms",
+            "events"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "goal",
+        "mover",
+        "rooms",
+        "events"
+      ],
+      "search": [],
+      "plan": "基于玩家操控角色跳跃避开障碍，最终到达终点的主题，我们设计了一个跳跃挑战游戏。玩家需要在规定时间内完成任务，通过跳跃和避开各种障碍物到达终点。游戏将设定在一系列迷宫和解谜通路中，玩家需要通过解决谜题和避开障碍来前进。游戏的结局将取决于玩家是否在规定时间内到达终点，成功完成任务。玩家可以通过跳跃和避开障碍来影响游戏进度，最终的结局将取决于玩家的策略和技巧。"
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "goal",
+        "mover",
+        "rooms",
+        "events"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "goal",
+        "mover",
+        "rooms",
+        "events"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "goal",
+        "mover",
+        "rooms",
+        "events"
+      ],
+      "all": false
+    }
+  ],
+  "why": "没有生成可运行的游戏。dungeon : room {start}: no item kind goal (key, switch, hook, checkpoint, person, sign, chest, pickup); room {end}: no item kind goal (key, switch, hook, checkpoint, person, sign, chest, pickup)",
+  "calls": 5,
+  "ms": 83603,
+  "cannot": [
+    "使用鼠标左键攻击",
+    "F 互动"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "dungeon : room {start}: no item kind goal (key, switch, hook, checkpoint, person, sign, chest, pickup); room {end}: no item kind goal (key, switch, hook, checkpoint, person, sign, chest, pickup)"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "dungeon : room {start}: no item kind goal (key, switch, hook, checkpoint, person, sign, chest, pickup); room {end}: no item kind goal (key, switch, hook, checkpoint, person, sign, chest, pickup)"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "dungeon : room {start}: no item kind goal (key, switch, hook, checkpoint, person, sign, chest, pickup); room {end}: no item kind goal (key, switch, hook, checkpoint, person, sign, chest, pickup)"
+    }
+  ]
+}

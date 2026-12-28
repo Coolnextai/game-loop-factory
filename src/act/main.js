@@ -40,6 +40,7 @@ import { createPulse, pulseTag } from './pulse.js';
 import { checkupPanel, measure, report, TRIAL } from './checkup.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
+import { connectedDesktop } from './desktop.js';
 import { gameOf, remakeAndKeep, ask, hintsOf, apply as applyChanges } from './remake.js';
 import { runMap } from './campaign.js';
 import { trialRun, sceneOf } from './trial.js';
@@ -445,13 +446,13 @@ function openNextRun(e) {
 const keyStore = { get: () => { try { return store.getItem('glf-deepseek-key') || ''; } catch { return ''; } }, set: (k) => { try { if (k) store.setItem('glf-deepseek-key', k); else store.removeItem('glf-deepseek-key'); } catch { /* */ } } };
 const ownWork = asName && readEdits(store, asName)?.work;
 const chat = (asName && !ownWork) || staged || trial ? null : campSpec && !handed && store && campSpec.chat === 'model' ? createChat({
-  key: keyStore, hint: `比如：${hintsOf(campSpec).join(' / ')}`,
+  key: { ...keyStore, get: () => connectedDesktop() || keyStore.get() }, hint: `比如：${hintsOf(campSpec).join(' / ')}`,
   send: async (text, onStep) => {
     const e = readEdits(store, game);
     // the game as it is now: a try's game has that try's changes in it (fromGame); the model sees the levels' own names
     const base = await gameOf(root, (n) => fromGame(game, n), e?.game || campGame);
     const r = await remakeAndKeep(RAPIER, store, root, base, e?.history || [], text, {
-      answer: (m) => ask(keyStore.get(), m), onStep, as: game, before: e,
+      answer: (m) => ask(connectedDesktop() || keyStore.get(), m), onStep, as: game, before: e,
       review: (summary) => window.confirm(`${summary}\n\n要保存这些改动吗？`),
     });
     if (!r.why) again(`改好了：${r.said.join('；')}`);

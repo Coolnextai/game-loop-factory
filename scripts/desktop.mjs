@@ -1,0 +1,111 @@
+// npm run desktop: serve an isolated build and a narrow data-only transport.
+// A published studio tab may also pair by explicit consent in a local popup.
+import http from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { desktopReply } from './codex-desktop.mjs';
+import { DESKTOP } from '../src/act/desktop.js';
+
+const web='https://coolnextai.github.io';
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
+  '.woff2':'font/woff2','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.wasm':'application/wasm'};
+const max=1024*1024;
+
+function pairPage(res,token){
+  const nonce=randomBytes(16).toString('hex');
+  res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; frame-ancestors 'none'; base-uri 'none'");
+  res.writeHead(200,{'content-type':types['.html']}).end(`<!doctype html><html lang="zh"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1"><title>连接桌面版 · 玩法工坊</title>
+    <style>body{font:16px/1.7 system-ui;color:#28263a;background:#f7f6ff;padding:24px;max-width:420px;margin:auto}small{color:#5344af}h1{font-size:24px}button{border:0;border-radius:12px;padding:14px;background:#5b47c9;color:white;font:inherit;cursor:pointer;width:100%}a{color:#5143aa}</style>
+    <small>玩法工坊　·　本机连接</small><h1>让创作台使用 Codex 桌面版</h1>
+    <p>允许 coolnextai.github.io 的发起标签页把游戏愿望和作品数据交给桌面版处理。使用当前账号的额度。工坊收不到你的登录凭据。</p>
+    <button>允许连接</button><p><a href="/?start=first" target="_blank" rel="noopener">直接打开本机创作台</a></p>
+    <script nonce="` + nonce + `">document.querySelector('button').onclick=()=>{
+      if(!opener){location.replace('/?start=first');return}
+      opener.postMessage({type:'glf-connect',token:'` + token + `'},'` + web + `');
+    }</script></html>`);
+}
+
+export function desktopServer(site,{reply=desktopReply}={}){
+  const access=randomBytes(32).toString('hex');
+  const jobs=new Set();
+  const server=http.createServer(async(req,res)=>{
+    const send=(status,body)=>res.writeHead(status,{'content-type':'application/json'}).end(JSON.stringify(body));
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('X-Frame-Options','SAMEORIGIN');
+    res.setHeader('Cache-Control','no-store');
+    if(req.headers.host!==new URL(DESKTOP).host)return send(403,{});
+    const origin=req.headers.origin;
+    if(req.url==='/answer'){
+      if(origin!==DESKTOP && origin!==web)return send(403,{});
+      res.setHeader('Access-Control-Allow-Origin',origin);
+      res.setHeader('Vary','Origin');
+      if(req.method==='OPTIONS'){
+        res.setHeader('Access-Control-Allow-Methods','POST');
+        res.setHeader('Access-Control-Allow-Headers','content-type, x-glf-desktop');
+        res.setHeader('Access-Control-Allow-Private-Network','true');
+        res.writeHead(204).end();return;
+      }
+      if(req.method!=='POST'||req.headers['x-glf-desktop']!==(origin===web?access:'local')||
+        req.headers['content-type']!=='application/json')return send(403,{});
+      if(jobs.size>=3)return send(429,{why:'桌面版正在处理其他愿望，请稍后重试。'});
+      let data;
+      try{
+        const buffer=[];let size=0;
+        for await(const chunk of req){size+=chunk.length;if(size>max)return send(413,{why:'作品上下文过大。'});buffer.push(chunk);}
+        data=JSON.parse(Buffer.concat(buffer).toString('utf8'));
+      }catch{return send(400,{});}
+      const messages=data?.messages;
+      if(!Array.isArray(messages)||!messages.length||messages.length>32||messages.some(m=>
+        !['system','user','assistant'].includes(m?.role)||typeof m.content!=='string')||
+        !messages.some(m=>m.role==='user'))return send(400,{});
+      const job=new AbortController();
+      jobs.add(job);
+      res.once('close',()=>job.abort());
+      try{
+        const answer=await reply(messages,{signal:job.signal});
+        if(!res.destroyed)send(200,{answer});
+      }catch(e){if(!res.destroyed)send(502,{why:e.message});}
+      finally{jobs.delete(job);}
+      return;
+    }
+    if(req.method!=='GET')return send(405,{});
+    if(req.url==='/connect')return pairPage(res,access);
+    try {
+      const route=decodeURIComponent(new URL(req.url,DESKTOP).pathname);
+      const file=path.resolve(site,'.'+route+(route.endsWith('/')?'index.html':''));
+      if(!file.startsWith(site+path.sep))return send(403,{});
+      const st=await fs.stat(file);
+      if(!st.isFile())return send(404,{});
+      res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream','content-length':st.size});
+      createReadStream(file).on('error',()=>res.destroy()).pipe(res);
+    }catch{send(404,{});}
+  });
+  server.cancelAll=()=>{for(const job of jobs)job.abort();};
+  return server;
+}
+
+async function main(){
+  await desktopReply([],{probe:true});
+  const site=await fs.mkdtemp(path.join(os.tmpdir(),'glf-studio-'));
+  const server=desktopServer(site);
+  const close=async()=>{
+    server.cancelAll();server.closeAllConnections();server.close();
+    await fs.rm(site,{recursive:true,force:true});
+  };
+  try{
+    console.log('已连接 Codex 桌面版，正在准备玩法工坊…');
+    execFileSync(process.execPath,[fileURLToPath(new URL('platform-build.mjs',import.meta.url)),site],{stdio:['ignore','ignore','inherit']});
+    await new Promise((resolve,reject)=>server.once('error',reject).listen(4781,'127.0.0.1',resolve));
+    console.log('本机工坊 '+DESKTOP+'/?start=first　按 Ctrl+C 断开');
+    process.once('SIGINT',close);process.once('SIGTERM',close);
+  }catch(e){await close();throw e;}
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  main().catch(e=>{console.error(e.code==='EADDRINUSE'?'连接端口已被占用，请检查是否已在运行。':e.message);process.exitCode=1;});
+}

@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "provider": "desktop",
+    "base": "f352970",
+    "prompt": "ea8b5467030a75b6c1c4ffbc315dd23960456fbaede858d1b59758e994ea3e7b",
+    "catalog": "369dabd12ac79ad9d445607e636f57acbd118e0dd224e40107fbab18fa0caccd",
+    "generator": "3d639e3f5892d5b6c216b51edd2f94bbb6af318e6c22c909f6ddf0a8040233bb"
+  },
+  "requests": [],
+  "raw": [],
+  "trace": [
+    {
+      "step": "design"
+    }
+  ],
+  "why": "请使用支持隔离创作会话的桌面版。",
+  "calls": 1,
+  "ms": 1481,
+  "cannot": [],
+  "rejected": []
+}

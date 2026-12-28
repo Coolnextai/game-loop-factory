@@ -11,6 +11,7 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "desktop": "node scripts/desktop.mjs",
     "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
     "test:roll": "node --test --test-name-pattern=\"a roll |rolling through\" test/act-combat.test.js",
     "test:growth": "node --test --test-concurrency=1 \"test/act-*-nights.test.js\"",

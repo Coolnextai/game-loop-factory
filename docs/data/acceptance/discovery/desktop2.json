@@ -1,0 +1,173 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "provider": "desktop",
+    "base": "f352970",
+    "prompt": "ea8b5467030a75b6c1c4ffbc315dd23960456fbaede858d1b59758e994ea3e7b",
+    "catalog": "369dabd12ac79ad9d445607e636f57acbd118e0dd224e40107fbab18fa0caccd",
+    "generator": "3d639e3f5892d5b6c216b51edd2f94bbb6af318e6c22c909f6ddf0a8040233bb"
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "fbaa6ba444ff00f185d650990e6b2946ad132669848b2cfb5d4b7eb16174f35c"
+    },
+    {
+      "step": "lookup",
+      "hash": "3c46a5d3f5515d5588423c85d47896819bc3023b9fd0dd0c2e5864a46dd1853d"
+    },
+    {
+      "step": "assemble",
+      "hash": "41b2b43e58db8366da2fbdf3bd6cb5bf1610430982b80fa62dd08a373b0e6d6f"
+    },
+    {
+      "step": "assemble",
+      "hash": "1ba1d8637f7c251d2d4f74d53a5b352d19f180fb0bdb45cd9da54c196ab562a6"
+    }
+  ],
+  "raw": [
+    "{\"play\":\"你操纵一只河狸，绕到树干一侧啃出缺口，让大树朝缺口方向倒下，横架在急流上。沿树干爬到对岸后，你能啃到下一棵树，也能咬断脚下树干的枝杈，让它脱离岩缝，载着你顺流漂走。\",\"needs\":[\"啃咬\",\"树干\",\"倒下\",\"漂浮\",\"水流\"],\"ending\":\"趁洪水淹没河心小岛前，搭桥或乘木筏抵达岛上，咬断困住三只小河狸的藤笼即可获胜；被急流冲下瀑布则失败。\",\"title\":\"咬一座桥\"}",
+    "{\"open\":[\"scene\",\"tree\",\"cyl\",\"box\",\"breakable\",\"switch\",\"mover\",\"water\",\"rock\",\"actions\",\"part.facing\",\"move\",\"mod.tide\",\"events\",\"conditions\",\"effects\",\"config\",\"actor\",\"looks\"],\"plan\":\"查清树木、圆柱和平台的碰撞及状态切换能力，用树干两侧可攻击的缺口实现定向啃咬，按击中的一侧决定倒木桥的朝向。查明移动平台能否由咬断枝杈触发，模拟倒木脱离岩缝后载着玩家顺流漂行。结合水域、岩石与潮水设计急流、河心岛和洪水时限。用可打碎物件制作藤笼，查询事件、条件与效果如何记录三只小河狸的获救状态，全部获救判胜，跌入瀑布或洪水淹岛前未完成救援判负。同时确认河狸外形、近战方向及移动参数的实现方式。\"}",
+    "{\"camp\":{\"name\":\"咬一座桥\",\"title\":\"咬一座桥\",\"spawn\":[0,0,0],\"killY\":-2.2,\"phase\":\"day\",\"parts\":{\"facing\":\"movement\"},\"move\":{\"run\":4.8,\"sprint\":6,\"jumpHeight\":1,\"airJumps\":0},\"pieces\":[{\"kind\":\"water\",\"id\":\"river\",\"at\":[0,-8,17],\"size\":[48,5,58],\"tide\":{\"low\":-3,\"high\":0.5,\"period\":150}},{\"kind\":\"box\",\"id\":\"bank\",\"at\":[0,-4,1],\"size\":[13,4,10],\"color\":\"#779451\"},{\"kind\":\"tree\",\"id\":\"pineL\",\"at\":[-5,0,1]},{\"kind\":\"tree\",\"id\":\"pineR\",\"at\":[5,0,1]},{\"kind\":\"cyl\",\"id\":\"trunk\",\"at\":[0,0,4.6],\"r\":1.25,\"h\":5,\"color\":\"#74452b\"},{\"kind\":\"breakable\",\"id\":\"biteL\",\"at\":[-2.4,0,5.3],\"size\":[2.1,2.5,1],\"hp\":2,\"flag\":\"cutL\"},{\"kind\":\"breakable\",\"id\":\"biteR\",\"at\":[2.4,0,5.3],\"size\":[2.1,2.5,1],\"hp\":2,\"flag\":\"cutR\"},{\"kind\":\"box\",\"id\":\"logL\",\"at\":[-2.4,-0.55,11],\"size\":[1.45,0.55,10],\"color\":\"#a47143\",\"nohook\":true},{\"kind\":\"box\",\"id\":\"logR\",\"at\":[2.4,-0.55,11],\"size\":[1.45,0.55,10],\"color\":\"#a47143\",\"nohook\":true},{\"kind\":\"box\",\"id\":\"ledge\",\"at\":[0,-4,18],\"size\":[7,4,4],\"color\":\"#777c70\"},{\"kind\":\"rock\",\"id\":\"cragL\",\"at\":[-2.7,0,18.8]},{\"kind\":\"rock\",\"id\":\"cragR\",\"at\":[2.7,0,18.8]},{\"kind\":\"breakable\",\"id\":\"branch\",\"at\":[0,0,19.4],\"size\":[3.1,1.8,0.55],\"hp\":2,\"flag\":\"released\"},{\"kind\":\"mover\",\"id\":\"raft\",\"at\":[0,-0.45,21.7],\"size\":[3.2,0.45,3],\"path\":[[0,0,8]],\"period\":12},{\"kind\":\"box\",\"id\":\"island\",\"at\":[0,-4,35.5],\"size\":[12,4,8],\"color\":\"#8da758\"},{\"kind\":\"tree\",\"id\":\"islandTree\",\"at\":[0,0,38.4]},{\"kind\":\"breakable\",\"id\":\"cageA\",\"at\":[-4,0,34.5],\"size\":[1.7,1.9,1.7],\"hp\":2,\"flag\":\"freeA\"},{\"kind\":\"breakable\",\"id\":\"cageB\",\"at\":[0,0,35.5],\"size\":[1.7,1.9,1.7],\"hp\":2,\"flag\":\"freeB\"},{\"kind\":\"breakable\",\"id\":\"cageC\",\"at\":[4,0,34.5],\"size\":[1.7,1.9,1.7],\"hp\":2,\"flag\":\"freeC\"}],\"responses\":[{\"on\":\"break\",\"match\":{\"id\":\"biteL\"},\"text\":\"左侧缺口已打开，沿左边的倒木过河！\"},{\"on\":\"break\",\"match\":{\"id\":\"biteR\"},\"text\":\"右侧缺口已打开，沿右边的倒木过河！\"},{\"on\":\"footing\",\"match\":{\"id\":\"logL\"},\"when\":{\"flag\":\"cutL\"},\"effects\":[{\"flag\":\"crossed\"}],\"once\":true},{\"on\":\"footing\",\"match\":{\"id\":\"logR\"},\"when\":{\"flag\":\"cutR\"},\"effects\":[{\"flag\":\"crossed\"}],\"once\":true},{\"on\":\"footing\",\"match\":{\"id\":\"logL\"},\"when\":{\"not\":{\"flag\":\"cutL\"}},\"result\":\"lost\",\"text\":\"左侧树根还没咬断，倒木翻进了急流！\"},{\"on\":\"footing\",\"match\":{\"id\":\"logR\"},\"when\":{\"not\":{\"flag\":\"cutR\"}},\"result\":\"lost\",\"text\":\"右侧树根还没咬断，倒木翻进了急流！\"},{\"on\":\"break\",\"match\":{\"id\":\"branch\"},\"text\":\"枝杈断了！等浮木靠近再跳上去。\"},{\"on\":\"footing\",\"match\":{\"id\":\"raft\"},\"when\":{\"all\":[{\"flag\":\"crossed\"},{\"flag\":\"released\"}]},\"effects\":[{\"flag\":\"aboard\"},{\"say\":\"站稳，浮木靠近小岛时跳上岸！\"}],\"once\":true},{\"on\":\"footing\",\"match\":{\"id\":\"raft\"},\"when\":{\"not\":{\"all\":[{\"flag\":\"crossed\"},{\"flag\":\"released\"}]}},\"result\":\"lost\",\"text\":\"没有解开倒木，急流把你冲走了。\"},{\"on\":\"footing\",\"match\":{\"id\":\"island\"},\"when\":{\"flag\":\"aboard\"},\"effects\":[{\"flag\":\"arrived\"},{\"say\":\"快咬开三个藤笼！\"}],\"once\":true},{\"on\":\"footing\",\"match\":{\"id\":\"island\"},\"when\":{\"not\":{\"flag\":\"aboard\"}},\"result\":\"lost\",\"text\":\"没能乘上浮木，被岛边的急流卷走了。\"},{\"on\":\"break\",\"match\":{\"id\":\"cageA\"},\"when\":{\"all\":[{\"flag\":\"arrived\"},{\"flag\":\"freeB\"},{\"flag\":\"freeC\"}]},\"result\":\"won\",\"text\":\"三个藤笼全部打开，小河狸们得救了！\"},{\"on\":\"break\",\"match\":{\"id\":\"cageB\"},\"when\":{\"all\":[{\"flag\":\"arrived\"},{\"flag\":\"freeA\"},{\"flag\":\"freeC\"}]},\"result\":\"won\",\"text\":\"三个藤笼全部打开，小河狸们得救了！\"},{\"on\":\"break\",\"match\":{\"id\":\"cageC\"},\"when\":{\"all\":[{\"flag\":\"arrived\"},{\"flag\":\"freeA\"},{\"flag\":\"freeB\"}]},\"result\":\"won\",\"text\":\"三个藤笼全部打开，小河狸们得救了！\"},{\"on\":\"elapsed\",\"seconds\":50,\"text\":\"洪水逼近，还有25秒！\"},{\"on\":\"elapsed\",\"seconds\":75,\"result\":\"lost\",\"text\":\"洪水淹没了河心岛，救援失败。\"},{\"on\":\"hero-down\",\"result\":\"lost\",\"text\":\"你被急流冲下了瀑布。\"}]},\"floor\":false,\"how\":\"75秒内用左键击碎树干一侧的障碍，沿同侧倒木过河，击断枝杈后跳上往返浮木，到岛上打碎三个藤笼获胜。\",\"cannot\":[\"主角沿用原生角色和近战攻击，没有河狸造型与专属啃咬动画。\",\"倒木桥预先铺设，以击碎对应侧障碍并实际踏上桥面代替树木定向倾倒。\",\"浮木按固定周期往返，咬断枝杈是安全乘坐的必要条件，不能直接触发漂流。\",\"用涨潮、坠落边界和倒计时模拟洪水与瀑布，没有真实水流推力。\",\"以三个可击碎的藤笼记录救援结果，没有小河狸实体与脱笼动画。\"]}",
+    "{\"camp\":{\"name\":\"咬一座桥\",\"title\":\"咬一座桥\",\"spawn\":[0,0,0],\"killY\":-1.6,\"parts\":{\"facing\":\"movement\"},\"move\":{\"run\":4.8,\"sprint\":5.8,\"jumpHeight\":1,\"airJumps\":0,\"hookAir\":0},\"pieces\":[{\"kind\":\"box\",\"id\":\"bank\",\"at\":[0,-3,0],\"size\":[12,3,9],\"color\":\"#689653\"},{\"kind\":\"water\",\"id\":\"river\",\"at\":[0,-6,17],\"size\":[42,4,45],\"tide\":{\"low\":-2,\"high\":0.3,\"period\":150}},{\"kind\":\"cyl\",\"id\":\"stump\",\"at\":[0,0,3.3],\"r\":1.1,\"h\":3.6,\"color\":\"#78452b\"},{\"kind\":\"breakable\",\"id\":\"leftNotch\",\"at\":[-2,0,4],\"size\":[1.8,3.2,0.8],\"hp\":2,\"flag\":\"cutLeft\"},{\"kind\":\"breakable\",\"id\":\"rightNotch\",\"at\":[2,0,4],\"size\":[1.8,3.2,0.8],\"hp\":2,\"flag\":\"cutRight\"},{\"kind\":\"box\",\"id\":\"leftLog\",\"at\":[-2,-0.55,9.5],\"size\":[1.65,0.55,10],\"color\":\"#ac713c\",\"nohook\":true},{\"kind\":\"box\",\"id\":\"rightLog\",\"at\":[2,-0.55,9.5],\"size\":[1.65,0.55,10],\"color\":\"#ac713c\",\"nohook\":true},{\"kind\":\"box\",\"id\":\"reef\",\"at\":[0,-3,16.5],\"size\":[7,3,4],\"color\":\"#788578\",\"nohook\":true},{\"kind\":\"rock\",\"id\":\"reefStone\",\"at\":[-2.4,0,16.8],\"size\":[1.8,1.4,1.6]},{\"kind\":\"breakable\",\"id\":\"branch\",\"at\":[0,0,18],\"size\":[3.6,2.8,0.6],\"hp\":2,\"flag\":\"branchCut\"},{\"kind\":\"mover\",\"id\":\"raft\",\"at\":[0,-0.5,20.1],\"size\":[3.4,0.5,3],\"path\":[[0,0,10]],\"period\":14},{\"kind\":\"box\",\"id\":\"island\",\"at\":[0,-3,35.5],\"size\":[12,3,8],\"color\":\"#83a957\",\"nohook\":true},{\"kind\":\"box\",\"id\":\"nestBack\",\"at\":[0,0,38.3],\"size\":[10,1.8,0.35],\"color\":\"#765033\"},{\"kind\":\"box\",\"id\":\"nestSideL\",\"at\":[-4.9,0,37],\"size\":[0.25,1.8,2.6],\"color\":\"#765033\"},{\"kind\":\"box\",\"id\":\"nestSideR\",\"at\":[4.9,0,37],\"size\":[0.25,1.8,2.6],\"color\":\"#765033\"},{\"kind\":\"box\",\"id\":\"dividerL\",\"at\":[-1.65,0,37],\"size\":[0.22,1.8,2.6],\"color\":\"#765033\"},{\"kind\":\"box\",\"id\":\"dividerR\",\"at\":[1.65,0,37],\"size\":[0.22,1.8,2.6],\"color\":\"#765033\"},{\"kind\":\"breakable\",\"id\":\"cageA\",\"at\":[-3.25,0,35.7],\"size\":[3,1.8,0.3],\"hp\":2,\"flag\":\"freeA\"},{\"kind\":\"breakable\",\"id\":\"cageB\",\"at\":[0,0,35.7],\"size\":[3,1.8,0.3],\"hp\":2,\"flag\":\"freeB\"},{\"kind\":\"breakable\",\"id\":\"cageC\",\"at\":[3.25,0,35.7],\"size\":[3,1.8,0.3],\"hp\":2,\"flag\":\"freeC\"},{\"kind\":\"box\",\"id\":\"kitA\",\"at\":[-3.25,0,37.2],\"size\":[0.95,0.7,1.1],\"color\":\"#9b6037\"},{\"kind\":\"box\",\"id\":\"headA\",\"at\":[-3.25,0.5,36.85],\"size\":[0.8,0.65,0.65],\"color\":\"#bd8050\"},{\"kind\":\"box\",\"id\":\"toothA\",\"at\":[-3.25,0.59,36.5],\"size\":[0.26,0.24,0.09],\"color\":\"#fff1cd\"},{\"kind\":\"box\",\"id\":\"kitB\",\"at\":[0,0,37.2],\"size\":[0.95,0.7,1.1],\"color\":\"#9b6037\"},{\"kind\":\"box\",\"id\":\"headB\",\"at\":[0,0.5,36.85],\"size\":[0.8,0.65,0.65],\"color\":\"#bd8050\"},{\"kind\":\"box\",\"id\":\"toothB\",\"at\":[0,0.59,36.5],\"size\":[0.26,0.24,0.09],\"color\":\"#fff1cd\"},{\"kind\":\"box\",\"id\":\"kitC\",\"at\":[3.25,0,37.2],\"size\":[0.95,0.7,1.1],\"color\":\"#9b6037\"},{\"kind\":\"box\",\"id\":\"headC\",\"at\":[3.25,0.5,36.85],\"size\":[0.8,0.65,0.65],\"color\":\"#bd8050\"},{\"kind\":\"box\",\"id\":\"toothC\",\"at\":[3.25,0.59,36.5],\"size\":[0.26,0.24,0.09],\"color\":\"#fff1cd\"}],\"responses\":[{\"on\":\"break\",\"match\":{\"id\":\"leftNotch\"},\"effects\":[{\"flag\":\"cutLeft\"},{\"say\":\"左侧缺口啃开了，沿左边的倒木过河！\"}],\"once\":true},{\"on\":\"break\",\"match\":{\"id\":\"rightNotch\"},\"effects\":[{\"flag\":\"cutRight\"},{\"say\":\"右侧缺口啃开了，沿右边的倒木过河！\"}],\"once\":true},{\"on\":\"footing\",\"match\":{\"id\":\"leftLog\"},\"when\":{\"flag\":\"cutLeft\"},\"effects\":[{\"flag\":\"crossing\"}],\"once\":true},{\"on\":\"footing\",\"match\":{\"id\":\"rightLog\"},\"when\":{\"flag\":\"cutRight\"},\"effects\":[{\"flag\":\"crossing\"}],\"once\":true},{\"on\":\"footing\",\"match\":{\"id\":\"reef\"},\"when\":{\"flag\":\"crossing\"},\"effects\":[{\"flag\":\"reachedReef\"},{\"say\":\"啃断前面的枝杈，等浮木靠近再上去。\"}],\"once\":true},{\"on\":\"break\",\"match\":{\"id\":\"branch\"},\"effects\":[{\"flag\":\"branchCut\"},{\"say\":\"枝杈断了！踩上往返的浮木。\"}],\"once\":true},{\"on\":\"footing\",\"match\":{\"id\":\"raft\"},\"when\":{\"all\":[{\"flag\":\"reachedReef\"},{\"flag\":\"branchCut\"}]},\"effects\":[{\"flag\":\"rodeRaft\"},{\"say\":\"站稳，浮木靠近小岛时再跳上岸！\"}],\"once\":true},{\"on\":\"footing\",\"match\":{\"id\":\"island\"},\"when\":{\"flag\":\"rodeRaft\"},\"effects\":[{\"flag\":\"rescueReady\"},{\"say\":\"找到三只小河狸了，快打碎三面笼门！\"}],\"once\":true},{\"on\":\"break\",\"match\":{\"id\":\"cageA\"},\"effects\":[{\"flag\":\"freeA\"},{\"say\":\"左边的小河狸得救了！\"}],\"once\":true},{\"on\":\"break\",\"match\":{\"id\":\"cageB\"},\"effects\":[{\"flag\":\"freeB\"},{\"say\":\"中间的小河狸得救了！\"}],\"once\":true},{\"on\":\"break\",\"match\":{\"id\":\"cageC\"},\"effects\":[{\"flag\":\"freeC\"},{\"say\":\"右边的小河狸得救了！\"}],\"once\":true},{\"on\":\"break\",\"match\":{\"id\":\"cageA\"},\"when\":{\"all\":[{\"flag\":\"rescueReady\"},{\"flag\":\"freeB\"},{\"flag\":\"freeC\"}]},\"result\":\"won\",\"text\":\"三只小河狸全部获救，你们赶在洪峰前团聚了！\"},{\"on\":\"break\",\"match\":{\"id\":\"cageB\"},\"when\":{\"all\":[{\"flag\":\"rescueReady\"},{\"flag\":\"freeA\"},{\"flag\":\"freeC\"}]},\"result\":\"won\",\"text\":\"三只小河狸全部获救，你们赶在洪峰前团聚了！\"},{\"on\":\"break\",\"match\":{\"id\":\"cageC\"},\"when\":{\"all\":[{\"flag\":\"rescueReady\"},{\"flag\":\"freeA\"},{\"flag\":\"freeB\"}]},\"result\":\"won\",\"text\":\"三只小河狸全部获救，你们赶在洪峰前团聚了！\"},{\"on\":\"elapsed\",\"seconds\":55,\"effects\":[{\"say\":\"洪峰还有20秒抵达！\"}]},{\"on\":\"elapsed\",\"seconds\":75,\"result\":\"lost\",\"text\":\"洪峰淹没了河心岛，救援失败。\"},{\"on\":\"hero-down\",\"result\":\"lost\",\"text\":\"你没能逃过急流。\"},{\"on\":\"hero-respawn\",\"result\":\"lost\",\"text\":\"你被急流冲下了瀑布。\"}]},\"floor\":false,\"how\":\"75秒内用左键打碎树桩一侧的缺口，走对应的木桥，打断枝杈后搭浮木上岛，打碎三扇笼门获胜。\",\"cannot\":[\"以近战攻击模拟啃咬，未能将主角替换为河狸模型。\",\"倒木桥预先铺设，通过击碎对应侧缺口并实际踩上木桥确认路线，不能动态模拟树木倾倒。\",\"浮木按固定周期往返，不能由枝杈断裂触发漂流；救援判定要求先断枝再登筏。\",\"以涨潮、坠落和75秒时限模拟洪水灾害，未实现真实水流推动与瀑布。\",\"小河狸采用静态方块造型，藤笼以可打碎的笼门代替。\"]}"
+  ],
+  "design": {
+    "play": "你操纵一只河狸，绕到树干一侧啃出缺口，让大树朝缺口方向倒下，横架在急流上。沿树干爬到对岸后，你能啃到下一棵树，也能咬断脚下树干的枝杈，让它脱离岩缝，载着你顺流漂走。",
+    "needs": [
+      "啃咬",
+      "树干",
+      "倒下",
+      "漂浮",
+      "水流"
+    ],
+    "ending": "趁洪水淹没河心小岛前，搭桥或乘木筏抵达岛上，咬断困住三只小河狸的藤笼即可获胜；被急流冲下瀑布则失败。",
+    "title": "咬一座桥"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "啃咬",
+          "hits": []
+        },
+        {
+          "term": "树干",
+          "hits": []
+        },
+        {
+          "term": "倒下",
+          "hits": [
+            "events",
+            "cfg.raid"
+          ]
+        },
+        {
+          "term": "漂浮",
+          "hits": []
+        },
+        {
+          "term": "水流",
+          "hits": []
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "scene",
+        "tree",
+        "cyl",
+        "box",
+        "breakable",
+        "switch",
+        "mover",
+        "water",
+        "rock",
+        "actions",
+        "part.facing",
+        "move",
+        "mod.tide",
+        "events",
+        "conditions",
+        "effects",
+        "config",
+        "actor",
+        "looks"
+      ],
+      "search": [],
+      "plan": "查清树木、圆柱和平台的碰撞及状态切换能力，用树干两侧可攻击的缺口实现定向啃咬，按击中的一侧决定倒木桥的朝向。查明移动平台能否由咬断枝杈触发，模拟倒木脱离岩缝后载着玩家顺流漂行。结合水域、岩石与潮水设计急流、河心岛和洪水时限。用可打碎物件制作藤笼，查询事件、条件与效果如何记录三只小河狸的获救状态，全部获救判胜，跌入瀑布或洪水淹岛前未完成救援判负。同时确认河狸外形、近战方向及移动参数的实现方式。"
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "scene",
+        "tree",
+        "cyl",
+        "box",
+        "breakable",
+        "switch",
+        "mover",
+        "water",
+        "rock",
+        "actions",
+        "part.facing",
+        "move",
+        "mod.tide",
+        "events",
+        "conditions",
+        "effects",
+        "config",
+        "actor",
+        "looks"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "scene",
+        "tree",
+        "cyl",
+        "box",
+        "breakable",
+        "switch",
+        "mover",
+        "water",
+        "rock",
+        "actions",
+        "part.facing",
+        "move",
+        "mod.tide",
+        "events",
+        "conditions",
+        "effects",
+        "config",
+        "actor",
+        "looks"
+      ],
+      "all": false
+    }
+  ],
+  "calls": 4,
+  "ms": 96808,
+  "cannot": [
+    "以近战攻击模拟啃咬，未能将主角替换为河狸模型。",
+    "倒木桥预先铺设，通过击碎对应侧缺口并实际踩上木桥确认路线，不能动态模拟树木倾倒。",
+    "浮木按固定周期往返，不能由枝杈断裂触发漂流；救援判定要求先断枝再登筏。",
+    "以涨潮、坠落和75秒时限模拟洪水灾害，未实现真实水流推动与瀑布。",
+    "小河狸采用静态方块造型，藤笼以可打碎的笼门代替。"
+  ],
+  "checks": "basic",
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "草稿无法启动：responses[0] 缺少 effects 或 result"
+    }
+  ]
+}
