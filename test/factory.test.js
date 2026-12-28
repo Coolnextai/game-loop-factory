@@ -18,10 +18,13 @@ const errors = (p) => qualification(p).errors.join('\n');
 test('a sample waiting for feedback keeps its priority. Solo trials come before fusion', () => {
   const plan = readPlan();
   // This fixture isolates the two original solo reviews, after their
-  // separately checked whole-work prerequisite.
-  const whole = get(plan, plan.factory.delivery.whole);
-  whole.status = 'done';
-  whole.factory.proof = 'docs/31-工厂验收.md#visible-delivery';
+  // separately checked whole-work and rebuild prerequisites.
+  // Each step needs a record of its own.
+  for (const [step, proof] of [['whole', 'docs/31-工厂验收.md#visible-delivery'], ['rebuild', 'docs/28-玩法底座.md']]) {
+    const task = get(plan, plan.factory.delivery[step]);
+    task.status = 'done';
+    task.factory.proof = proof;
+  }
   const world = get(plan, 'SU.33');
   world.status = 'doing';
   for (const id of ['SB.5c', 'SB.6c', 'SB.6d']) get(plan, id).status = 'todo';
