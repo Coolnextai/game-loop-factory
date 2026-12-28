@@ -27,6 +27,7 @@ nav button[aria-pressed=true]{background:#263449;color:white}
 article{display:grid;grid-template-columns:62px minmax(0,1fr);padding:14px 18px;border-bottom:1px solid var(--line);gap:8px}
 time{font-weight:400;color:#8291a6;line-height:24px}article:last-child{border-bottom:0}
 summary{cursor:pointer;overflow-wrap:anywhere}summary:hover{color:white}
+.capture img{display:block;width:auto;max-width:100%;max-height:55vh;object-fit:contain;margin-top:8px;border-radius:6px;cursor:zoom-in}
 pre{font:13px/1.62 ui-monospace,"SFMono-Regular",Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 2px;padding:13px;border-radius:6px;background:#0a1019;color:#c7d6ed;tab-size:2}
 pre span{display:block}.plus{color:#97e0b4}.minus{color:#ffaaa7}
 .meta{color:#a1b6d1}.shell summary{color:#a6f2db}.exit{color:#a6b6c8}.diff summary{color:#c8b9ff}

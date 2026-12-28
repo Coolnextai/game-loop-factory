@@ -75,6 +75,30 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
 
 export const labRoot=path.join(os.homedir(),'.local','share','game-loop-factory','runs');
 const valid=id=>/^[0-9a-f-]{36}$/.test(id);
+
+// Keep the exact bytes returned by workbox_view. Do not re-read a mutable
+// path, duplicate the image in the event stream, or publish it with a work.
+function localScreens(dir){
+  let remaining=64*1024*1024;
+  return imageUrl=>{
+    const match=typeof imageUrl==='string'&&imageUrl.match(/^data:image\/(png|jpeg);base64,/);
+    if(!match||imageUrl.length>6*1024*1024)return {screenError:'图片读取失败'};
+    const bytes=Buffer.from(imageUrl.slice(match[0].length),'base64');
+    if(!bytes.length||bytes.length>4*1024*1024)return {screenError:'图片大小无效'};
+    const png=match[1]==='png';
+    if((png?bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a':
+      bytes.subarray(0,3).toString('hex')!=='ffd8ff'))return {screenError:'图片格式无效'};
+    const screen=createHash('sha256').update(bytes).digest('hex')+'.'+match[1];
+    const file=path.join(dir,screen);
+    if(!fs.existsSync(file)){
+      if(bytes.length>remaining)return {screenError:'本次截图已达 64 MiB，保留查看记录'};
+      try{fs.writeFileSync(file,bytes,{mode:0o600,flag:'wx'});}
+      catch{return {screenError:'本机未能存下截图'};}
+      remaining-=bytes.length;
+    }
+    return {screen};
+  };
+}
 // The browser chooses only a published key or a completed local run. No
 // source code, paths, git references or build commands cross the HTTP API.
 export function revisionSource(ref,get){
@@ -103,9 +127,11 @@ export function labJobs({directory=labRoot,run=develop}={}){
     const id=randomUUID(),dir=runDir(id),controller=new AbortController(),started=Date.now();
     fs.mkdirSync(dir,{recursive:true,mode:0o700});
     const log=path.join(dir,'events.jsonl');
+    const storeScreen=localScreens(dir);
     const job=active={id,controller,events:[],state:'running',started};
     let bytes=0;
     function emit(command,detail='',meta={}){
+      if(command==='view')meta=storeScreen(meta.imageUrl);
       if(command==='item/agentMessage/delta'&&job.events.at(-1)?.command===command&&Date.now()-started-job.events.at(-1).ms<2500)return;
       const event={ms:Date.now()-started,command,detail,...meta},line=JSON.stringify(event)+'\n';
       bytes+=Buffer.byteLength(line);
@@ -138,5 +164,11 @@ export function labJobs({directory=labRoot,run=develop}={}){
     const events=active?.id===id?active.events:fs.readFileSync(file,'utf8').trim().split('\n').map(x=>JSON.parse(x));
     return {id,events:events.slice(since),state:active?.id===id?'running':events.at(-1)?.command==='completed'?'completed':'failed'};
   }
-  return {create,cancel,get,list,close:()=>active?.controller.abort()};
+  function screen(id,name){
+    if(!valid(id)||!/^[a-f0-9]{64}\.(png|jpeg)$/.test(name))return null;
+    const file=path.join(runDir(id),name);
+    if(!fs.existsSync(file))return null;
+    return fs.readFileSync(file);
+  }
+  return {create,cancel,get,list,screen,close:()=>active?.controller.abort()};
 }

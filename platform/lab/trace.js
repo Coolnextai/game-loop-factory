@@ -8,6 +8,7 @@ export function outputWarning(output){
 export function eventTab(command){
   if(command==='exec'||command==='exit')return 'cmd';
   if(command==='diff')return 'code';
+  if(command==='view')return 'view';
   if(command==='prompt'||command==='design/request')return 'prompt';
   return 'all';
 }

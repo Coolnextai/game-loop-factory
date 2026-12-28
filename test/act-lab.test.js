@@ -22,6 +22,7 @@ test('创作记录区分继承的输入、实际命令与输出中途报错',()=
   assert.equal(eventTab('design'),'all');
   assert.equal(eventTab('exec'),'cmd');
   assert.equal(eventTab('diff'),'code');
+  assert.equal(eventTab('view'),'view');
   assert.match(outputWarning('errors 0\npage.evaluate: ReferenceError: uninitialized\nerrors 0'),/ReferenceError/);
   assert.match(outputWarning('AssertionError [ERR_ASSERTION]'),/AssertionError/);
   assert.match(outputWarning('Timeout 5000ms exceeded.'),/Timeout/);
@@ -164,14 +165,51 @@ test('取消后停止工作并保留已完成的命令，下次启动能查看�
   assert.equal(reload.get(id,0,true),null);
 });
 
+test('截图按实际返回内容留在本机，改写同一路径不覆盖旧图，不允许跨站或任意文件读取',async t=>{
+  const directory=mkdtempSync(path.join(tmpdir(),'glf-views-'));
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  const data='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+  const jobs=labJobs({directory,run:async({emit})=>{
+    for(const imageUrl of ['data:image/png;base64,'+data,'data:image/jpeg;base64,/9j/2Q==','data:text/html;base64,QQ=='])
+      emit('view','/tmp/preview.png',{imageUrl});
+    return {title:'完成'};
+  }});
+  const id=jobs.create('');await new Promise(r=>setImmediate(r));
+  const lab=labJobs({directory});
+  const [a,b,c]=lab.get(id).events.filter(e=>e.command==='view');
+  assert.notEqual(a.screen,b.screen);
+  assert.equal(lab.screen(id,a.screen).toString('base64'),data);
+  assert.equal(lab.screen(id,b.screen).toString('base64'),'/9j/2Q==');
+  assert.ok(!c.screen&&c.screenError);
+  assert.doesNotMatch(JSON.stringify(lab.get(id)),/imageUrl|data:image|data:text/);
+  assert.equal(lab.screen(id,'events.jsonl'),null);
+  assert.equal(lab.screen('../'+id,a.screen),null);
+  const server=desktopServer('/unused',{lab});
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(()=>server.close());
+  const get=(name,origin=DESKTOP)=>new Promise((resolve,reject)=>{
+    const req=http.get({host:'127.0.0.1',port:server.address().port,path:'/lab/api/'+id+'/screen/'+name,
+      headers:{origin,host:new URL(DESKTOP).host}},r=>{
+      const chunks=[];r.on('data',d=>chunks.push(d));
+      r.on('end',()=>resolve({status:r.statusCode,type:r.headers['content-type'],data:Buffer.concat(chunks).toString('base64')}));
+    });
+    req.on('error',reject);
+  });
+  assert.deepEqual(await get(a.screen),{status:200,type:'image/png',data});
+  assert.equal((await get(a.screen,'https://other.example')).status,403);
+  assert.equal((await get('game.json')).status,404);
+});
+
 test('公开记录保留原始命令与源码，剔除会话标识并校验文件',async()=>{
   const {portableLab}=await import('../scripts/package-lab.mjs');
   const {createHash}=await import('node:crypto');
   const body='sample text',hash=createHash('sha256').update(body).digest('hex');
   const game={files:{'game.js':{body,hash}},delta:[{file:'game.js',hash}],pack:{js:'YQ=='}};
-  const trace={state:'completed',events:[{command:'exec',number:1,by:'Codex',detail:'ls',model:'selected',threadId:'private-id'}]};
+  const trace={state:'completed',events:[{command:'exec',number:1,by:'Codex',detail:'ls',model:'selected',threadId:'private-id'},
+    {command:'view',detail:'/tmp/preview.png',screen:'private.png'}]};
   const data=portableLab(trace,game);
   assert.equal(data.events[0].detail,'ls');
+  assert.equal(data.events[1].screen,undefined);
   assert.ok(!JSON.stringify(data).includes('private-id'));
   assert.equal(data.game.files['game.js'].body,body);
   assert.throws(()=>portableLab({...trace,state:'running'},game),/已完成/);

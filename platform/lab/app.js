@@ -51,12 +51,26 @@ function display(e){
     const warning=!e.code&&outputWarning(d);
     const label='#'+n+'　退出码 '+e.code+(warning?'　输出含 '+warning:'')+(d?'　'+short(d):'');
     const r=d?section(label,d):make('span',label);if(e.code||warning)r.className='bad';div.append(r);
+  }else if(c==='view'&&local&&!work&&/^[a-f0-9]{64}\.(png|jpeg)$/.test(e.screen)){
+    $('[data-mode=view]').hidden=false;
+    const url='./api/'+id+'/screen/'+e.screen;
+    const capture=make('details',null,'capture');
+    capture.append(make('summary','查看截图　'+d));
+    capture.ontoggle=()=>{
+      if(!capture.open||capture.children.length>1)return;
+      const link=make('a'),img=make('img');
+      link.href=url;link.target='_blank';link.rel='noopener';
+      img.alt=d+'，打开原图';img.src=url;
+      link.append(img);capture.append(link);
+    };
+    div.append(capture);
   }else{
-    const label=({original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',design:'独立构思',
+    const label=({original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',design:'独立构思',project:'初始工程清单',
       comparison:'独立验证','design/request':'沿用的首轮输入','thread/fork':'从构思另开会话','fork/verified':'核对原文',
       prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
     const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
     if(c==='failed'||c==='reject')r.className='bad';div.append(r);
+    if(c==='view'&&e.screenError)div.append(make('span','　'+e.screenError,'bad'));
   }
   const line=make('div');line.append(make('time',time(e.ms)));
   if(Number.isSafeInteger(n)){
@@ -187,7 +201,8 @@ async function start(){
     const tick=()=>{$('#duration').textContent=time(state==='running'&&started?Date.now()-started:rows.at(-1)?.ms||0);};
     await update();tick();setInterval(tick,1000);
     const tab=param.get('tab');
-    if(['code','cmd','prompt'].includes(tab)||tab==='files'&&game)change(tab,Number(param.get('step')));
+    if(['code','cmd','prompt'].includes(tab)||tab==='files'&&game||
+      tab==='view'&&!$('[data-mode=view]').hidden)change(tab,Number(param.get('step')));
     return;
   }
   // Keep the new-work form hidden until we have resolved the requested copy.

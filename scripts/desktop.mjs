@@ -67,6 +67,13 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
       try{
         if(req.method==='GET'){
           if(route==='list')return send(200,lab.list());
+          const screen=route.match(/^([a-f0-9-]{36})\/screen\/([a-f0-9]{64}\.(png|jpeg))$/);
+          if(screen){
+            const image=lab.screen(screen[1],screen[2]);
+            if(!image)return send(404,{});
+            res.writeHead(200,{'content-type':'image/'+screen[3]});
+            return res.end(image);
+          }
           if(!m||m[2]==='stop')return send(404,{});
           const state=lab.get(m[1],Math.max(0,Number(url.searchParams.get('since'))||0),m[2]==='game');
           return send(state?200:404,state||{});

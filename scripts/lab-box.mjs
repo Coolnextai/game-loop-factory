@@ -134,8 +134,11 @@ export async function openBox({emit,signal,base,source}){
     return {execute,close,
       async view(file){
         if(typeof file!=='string'||file.length>500||file.includes('\0'))throw Error('图片路径无效');
-        emit('view',file);
-        return (await run(['node','/kit/files.cjs','image',file],{limit:6*MB})).out;
+        let imageUrl;
+        try{
+          imageUrl=(await run(['node','/kit/files.cjs','image',file],{limit:6*MB})).out;
+          return imageUrl;
+        }finally{emit('view',file,{imageUrl});}
       },
       async finish(){
         const number=++seq,by='工坊';
