@@ -4,7 +4,7 @@
 
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
-**[先构思，再按需查底座](docs/31-工厂验收.md#independent-code)**　隔离开发可以查源码、用例和资源，也可以完全自己写。保留原稿、命令、文件差异、入包文件和启动调用。[改造前的审计](docs/37-底座复用审计.md)与旧作对照分别记录。本机打开已有作品，点「修改副本」，可从原稿再改一版。[组合能力与旧作实改记录](docs/31-工厂验收.md#composition) · [原作](https://coolnextai.github.io/game-loop-factory/lab/?work=city&play=1) · [对照 A](https://coolnextai.github.io/game-loop-factory/lab/?work=city-a&play=1) · [对照 B](https://coolnextai.github.io/game-loop-factory/lab/?work=city-b&play=1)。暂不生成新作。
+**[先构思，再按需查底座](docs/31-工厂验收.md#independent-code)**　隔离开发可以查源码、用例和资源，也可以完全自己写。保留原稿、命令、文件差异、入包文件和启动调用。[改造前的审计](docs/37-底座复用审计.md)与旧作对照分别记录。本机打开已有作品，点「修改副本」，可从原稿再改一版。[组合能力与旧作实改记录](docs/31-工厂验收.md#composition) · [《长街入海》修改前](https://coolnextai.github.io/game-loop-factory/lab/?work=city&play=1) · [对照 A](https://coolnextai.github.io/game-loop-factory/lab/?work=city-a&play=1) · [对照 B](https://coolnextai.github.io/game-loop-factory/lab/?work=city-b&play=1)。[从空白创作时会主动用什么](docs/31-工厂验收.md#blank-measurement)。
 
 **《长街入海》原始草稿**　[直接试玩](https://coolnextai.github.io/game-loop-factory/lab/?work=city&play=1) · [两轮提示词](https://coolnextai.github.io/game-loop-factory/lab/?work=city&tab=prompt) · [执行命令](https://coolnextai.github.io/game-loop-factory/lab/?work=city&tab=cmd) · [逐次改动](https://coolnextai.github.io/game-loop-factory/lab/?work=city&tab=code) · [最终源码](https://coolnextai.github.io/game-loop-factory/lab/?work=city&tab=files)。从空白开始，桌面会话自行设计、实现和测试，未人工补写作品。
 
