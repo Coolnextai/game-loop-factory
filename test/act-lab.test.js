@@ -9,7 +9,34 @@ import {desktopServer} from '../scripts/desktop.mjs';
 import {changes,limits,dependencyReport} from '../scripts/lab-box.mjs';
 import {develop,labJobs,emptyBrief,revisionSource} from '../scripts/lab-task.mjs';
 import {playDocument} from '../scripts/lab-image/player.mjs';
+import {directory,listing} from '../scripts/lab-image/find.mjs';
+import {examples} from '../scripts/lab-image/examples.mjs';
 import {DESKTOP} from '../src/act/desktop.js';
+
+test('作者短看目录就能辨认有用例的接口，原有全表和按路径筛选仍可用',async()=>{
+  const rows=await directory(),lines=listing(rows),first=lines.slice(0,70);
+  assert.ok(Object.keys(examples).length);
+  for(const [id,guide] of Object.entries(examples)){
+    const hit=first.find(l=>l.startsWith(id+'  '));
+    assert.ok(hit?.includes(guide.title)&&hit.includes(guide.limits.split('。',1)[0]),id);
+  }
+  const raw=rows.map(r=>[r.file.slice('src/act/'.length),r.node?'[Node]':'',r.error||r.names.join(' ')].join(' '));
+  assert.deepEqual(lines.slice(-rows.length),raw);
+  const path='storage.js';
+  assert.deepEqual(listing(rows,path).slice(1),raw.filter(s=>s.split(' ')[0].includes(path)));
+});
+
+test('目录随当前副本更新，未配用例、同名、损坏和仅服务器模块不会冒充有用例的入口',()=>{
+  const row=(file,names,flags={})=>({file:'src/act/'+file,names,...flags});
+  const rows=[row('fresh.js',['custom','jsonSlot']),row('storage.js',['renamed']),
+    row('bag.js',['createBag'],{error:'syntax'}),row('actions.js',['createPress'],{node:true})];
+  const text=listing(rows).join('\n');
+  assert.doesNotMatch(text,/#|独立行为用例/);
+  assert.match(text,/fresh\.js  custom jsonSlot/);
+  assert.match(text,/storage\.js  renamed/);
+  assert.match(text,/bag\.js  syntax/);
+  assert.match(text,/actions\.js \[Node\] createPress/);
+});
 
 test('隔离开发只收本机愿望，不接收命令、工具路径或配对网页的开发请求',async t=>{
   const seen=[];

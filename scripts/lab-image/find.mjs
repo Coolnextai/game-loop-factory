@@ -55,6 +55,31 @@ export async function directory(){
   return [...all.values()];
 }
 
+// The first screen should still make sense if a caller pipes it through head.
+// Join by file AND export so renames, re-exports and edits to this checkout
+// don't silently substitute a different function for the tested one.
+export function listing(rows,filter=''){
+  const paths=rows.filter(r=>label(r).includes(filter));
+  const entries=[];
+  if(!filter){
+    for(const row of paths){
+      if(row.error||row.node)continue;
+      for(const name of row.names){
+        const guide=example(row,name);
+        if(guide)entries.push(label(row,name)+'  '+guide.title+'  ·  '+guide.limits.split('。',1)[0]);
+      }
+    }
+  }
+  const lines=[rows.length+' 个源码文件，按需过滤或用管道分页。声明另查 pages，资源另查 assets。'];
+  if(entries.length){
+    lines.push('以下 '+entries.length+' 个导出有独立行为用例。标识相对于 src/act/，完整文件表在下方。',
+      'node /kit/find.mjs show 标识  查看导入、示例、限制和包大小。try 标识  在浏览器验证用例。',
+      ...entries,'全部源码与导出（list 路径片段 可单独筛选）');
+  }
+  for(const r of paths)lines.push([label(r),r.node?'[Node]':'',r.error||r.names.join(' ')].join(' '));
+  return lines;
+}
+
 export function search(rows,query){
   const words=query.toLowerCase().trim().slice(0,256).split(/[\s，。！？、,]+/).filter(Boolean);
   const tokens=[...new Set(words.flatMap(word=>[...word.matchAll(/(?=([\u3400-\u9fff]{2}))/g)].map(m=>m[1])))];
@@ -155,8 +180,7 @@ async function main([action,...args]){
   }
   const rows=await directory();
   if(action==='list'){
-    console.log(rows.length,'个源码文件，按需过滤或用管道分页。声明另查 pages，资源另查 assets。');
-    for(const r of rows)if(label(r).includes(query))console.log(label(r),r.node?'[Node]':'',r.error||r.names.join(' '));
+    console.log(listing(rows,query).join('\n'));
   }else if(action==='search'){
     const hits=search(rows,query).slice(0,12);
     if(!hits.length)console.log('没有匹配的代码，可跳过或自行编写。');

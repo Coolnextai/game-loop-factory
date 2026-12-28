@@ -76,7 +76,7 @@ const center=mapPointer(rect,[20,10],110,70);
 check(center.join()==='10,5' && mapPointer(rect,[20,10],0,0)===null);return center;`},
   'dynamics.js#createDynamics':{
     title:'连续物理、刚体运动、力、冲量和碰撞',
-    limits:'二维平面，位置与速度用场景单位和秒。初始化 Rapier，advance 按 120 Hz 步进，不自带绘制。结束调用 dispose()。完整三维场景另查 createPhysics。',
+    limits:'二维平面，宽高各 1 到 500 场景单位，时间用秒。显示尺寸不同可统一换算长度和速度。初始化 Rapier，advance 按 120 Hz 步进，不自带绘制。结束调用 dispose()。完整三维场景另查 createPhysics。',
     imports:`import R from '@dimforge/rapier3d-compat';`,
     code:`await R.init();
 const sim=createDynamics(R,{size:[10,10],bodies:[{id:'a',type:'dynamic',at:[2,2],r:.3,velocity:[1,0]}]});
