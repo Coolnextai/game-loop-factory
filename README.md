@@ -2,7 +2,7 @@
 
 让喜欢游戏、想亲手创造却不会开发的人，尽快玩到自己的第一版。有点子就说，没想好就抽卡、试示例，边玩边改。玩法由创作者自己取舍。想了解目标、来路和下一步，先看[主线](docs/00-主线.md)。设计依据见 [CORE.md](CORE.md)。
 
-**当前开发仓库**　[JunyeZzzz/game-loop-factory](https://github.com/JunyeZzzz/game-loop-factory)。下文原平台的在线示例保留作历史参照，和个人仓库的开发进度分开。最新《暮光营地》可按[本地运行步骤](#暮光营地试玩)进入。
+**当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
 **今天能做什么**　抽卡、留换、试玩法，从示例开始改，试部件、比两个版本。现有抽卡页用旧的模块卡判断关联。新版玩法卡会从玩法声明里生成，帮人找出怎么融合。选卡直接生成全新游戏仍在计划中。
 
@@ -111,7 +111,7 @@ node scripts/platform-build.mjs site --serve   # 打开 http://127.0.0.1:4600
 需要 Node ≥ 22.13：
 
 ```bash
-git clone https://github.com/JunyeZzzz/game-loop-factory.git && cd game-loop-factory
+git clone https://github.com/Coolnextai/game-loop-factory.git && cd game-loop-factory
 npm install
 node bin/glf.js act           # 打开 http://127.0.0.1:4500 ，不需要 key
 node bin/glf.js act check     # 按需完整回归，已含 npm test、能力表、打包、页面检查和姿势图
