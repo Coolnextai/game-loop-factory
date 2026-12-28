@@ -1,3 +1,4 @@
+import { poacher } from '../src/act/kits/outdoors.js';
 // Three optional detours along existing roads. The far side of the same
 // area keeps its wild population and supply box. Nothing gates the night.
 export function shortTrips(s) {
@@ -25,9 +26,7 @@ export function shortTrips(s) {
         { clue:'溪边足迹', steps:[[-14,14],[-18,15]], guard:[-25,17], hide:[-26,18] },
       ] },
   ];
-  s.foeKinds.poacher={ base:'archer', name:'盗猎弓手', hp:6, speed:2.2, notice:13, keep:6,
-    look:{ weapon:'bow', color:'#ac533f' }, cooldown:[1.35,1.8],
-    shot:{ dmg:2, knock:3, poise:1, windup:.95, recover:.6, speed:16, grav:17, bolt:true } };
+  poacher(s);
   s.pieces.push({kind:'foe',id:'wood-hunter',type:'poacher',at:[-23,0,20],ground:true,
     yaw:123,watch:false,wake:'snare'});
 }

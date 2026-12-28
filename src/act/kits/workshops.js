@@ -1,5 +1,5 @@
-// Authored as ordinary placeable parts so the working town, the building
-// preview, an undecorated watch and every drawing use the same footprint.
+// What a camp makes for itself: a garden, a mill, an apothecary, a scribe, and a den that lets more companions stay.
+// Placed like any other device, by the player. What they make and ask for are the items of kits/arms.js.
 const timber='#814331',bark='#502e30',brass='#ffc05f',linen='#fff1be',slate='#45566b';
 export function workshop(id,name,color,cost,about,recipes,fill) {
   const parts=[];
@@ -27,6 +27,7 @@ export function workshop(id,name,color,cost,about,recipes,fill) {
     upgrades:[{name:'精制'+name,cost:14,about:'每班多产一份，耐久提高到 185',hp:185,parts}]};
 }
 
+/** Four benches, the orders of the day, and what hands and companions mend. */
 export function industry(s) {
   const job=(make,fee,...need)=>({make,fee,need});
   const food=['berry',2],ore=['amber',2],med=['tonic',2];
@@ -112,4 +113,48 @@ export function industry(s) {
   s.line.camp.repair={item:'amber',fraction:.4,cooldown:2};
   // By hand: how much of it a second, in peace and in a raid; a companion's paws. m: how far the hands reach.
   s.line.camp.mend={hero:.14,war:.06,pet:.04,reach:2.2};
+}
+
+const block=(x,y,z,w,h,d,c)=>({shape:'box',at:[x,y,z],size:[w,h,d],color:c}), wood='#a0623c', pale='#c88850';
+const part=(shape,at,size,color)=>({shape,at,size,color});
+/** They ripen on their own, a little; the den is the fifth. A companion of the right element makes one faster. */
+export function benches(s) {
+  const plan=s.line.camp;
+  const hand=(element)=>{const type=Object.keys(s.pets?.kinds||{}).find(k=>s.pets.kinds[k].element===element);return type?s.foeKinds[type].name:element+'系伙伴';};
+  const bench=id=>plan.builds.find(b=>b.id===id);
+  // It ripens on its own. No coin turns straight into berries or ore any more.
+  Object.assign(bench('garden'),{about:`自己长星莓，长得慢，存满就停。派${hand('风')}来照看会快些。`,recipes:[],
+    grows:{item:'berry',every:110,cap:3,element:'风',ware:[block(0,.12,0,.4,.24,.4,wood),block(0,.25,0,.44,.05,.44,pale),
+      part('ball',[-.08,.32,.06],[.2],'#e8485c'),part('ball',[.1,.33,-.03],[.2],'#f36a6a'),part('ball',[0,.4,.02],[.17],'#ff8f86')]}});
+  Object.assign(bench('garden').upgrades[0],{about:'长得更快，能多存两颗，耐久提高到 185',done:'扩建完成 · 长得更快',grows:{every:80,cap:5}});
+  Object.assign(bench('mill'),{about:`慢慢筛出琥珀晶，存满就停，派${hand('岩')}来干活会快些。也锻造弯刀、软甲和坠饰。`,
+    recipes:bench('mill').recipes.filter(r=>r.make[0]!=='amber'),grows:{item:'amber',every:150,cap:3,element:'岩'}});
+  Object.assign(bench('mill').upgrades[0],{about:'筛得更快，能多存两块，锻造多产一份，耐久提高到 185',done:'扩建完成 · 筛得更快',grows:{every:110,cap:5}});
+
+  const den=workshop('den','兽栏','#c78a3a',18,'多出床位，才能多收伙伴，夜里也能多派一只巡逻。',[],({box,bud,spike,pot})=>{
+    box('#8d5138',0,.72,-.42,1.9,.72,.12);
+    for(const x of [-.92,.92])box('#8d5138',x,.62,.1,.11,.52,1.1);
+    for(let i=-3;i<=3;i++)box(i%2?'#c78a3a':linen,i*.34,1.98,-.36,.34,.11,1,0,16);
+    for(const [x,z] of [[-.46,.12],[.5,.18]]){pot('#d9a550',x,.46,z,.82,.2);bud('#f3d387',x,.56,z,.62);}
+    pot('#5c3a37',0,.5,.74,.5,.26);bud('#ff4959',-.06,.66,.74,.17);bud('#ff6f59',.1,.64,.7,.15);
+    spike(brass,0,2.4,-.66,.3,.42,0);
+  });
+  Object.assign(den,{beds:3,patrol:1,element:null,upgrades:[
+    {name:'大兽栏',cost:22,hp:185,beds:6,patrol:2,about:'床位 +6，巡逻 +2，耐久 185',done:'扩建完成 · 床位多了',parts:den.upgrades[0].parts},
+    {name:'兽营',cost:38,hp:240,beds:8,patrol:3,about:'床位 +8，巡逻 +3，耐久 240',done:'扩建完成 · 住得下一整营',parts:den.upgrades[0].parts}]});
+  delete den.support;
+  plan.builds.push(den);
+}
+
+/** With no shop to go to, the orders come from the camp itself and the mill forges what is worn. */
+export function selfMade(s) {
+  const line=s.line;
+  // Recover all gear paths even on a day with no raiders and no shops.
+  const works=line.camp.builds;
+  line.camp.market[0][0].name='守夜口粮';
+  line.camp.market[2][0].name='关门修缮';
+  works.find(b=>b.id==='garden').about='种星莓，喂伙伴、炼药或交付订单。';
+  const craft=(id,ore,fee)=>({make:[id,1],need:[['amber',ore]],fee});
+  works.find(b=>b.id==='mill').recipes.push(craft('axe',2,9),craft('vest',3,12),craft('seal',4,14),craft('iron-shield',5,12),craft('long-spear',4,10));
+  works.find(b=>b.id==='mill').about='筛出琥珀晶，锻造弯刀、长枪、软甲、坠饰或铁边盾。';
 }

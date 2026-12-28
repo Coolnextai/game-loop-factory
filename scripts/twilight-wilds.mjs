@@ -1,3 +1,4 @@
+import { bites, elder, manners, planter, vanguard } from '../src/act/kits/outdoors.js';
 // The day of this one campaign, laid out as a wheel you can learn in one lap.
 // The fire is the hub. Eight spokes, one ring about forty metres out: from any
 // place to the next is eight seconds at a run, and home is never further than
@@ -27,52 +28,19 @@ export function wilds(s) {
     {id:'scree',name:'乱石坡',kind:'hunt',at:ring.scree},
     {id:'heath',name:'风草甸',kind:'hunt',at:ring.heath},
   ],
-  // Each one beaten there by day is one fewer of tonight's.
-  front:{share:.36,most:4,purse:8,ease:.27,behind:['engine','shooter','mortar'],
-    at:{road1:outposts.northPost,road2:outposts.westPost,road3:outposts.bridgePost,road4:outposts.woodPost}},
-  // How each fights out here. They see well ahead and hear a run, follow a
-  // good way, answer a blow together, and each closes in by its own trick:
-  // a step aside beats a leap, a wall or a roll beats a shot, a back is open.
-  foe:{
-    pack:{voice:'beast',notice:15,hear:1.1,smell:0,leash:32,call:9,graze:[4,8],crouchSeen:.42},
-    front:{notice:16,leash:26,smell:0,graze:[5,9],crouchSeen:.42},
-    kind5:{cooldown:[1.2,2.1],
-      attacks:[{dmg:2,knock:3,poise:1,windup:.34,active:.12,recover:.45,lunge:4,reach:1.9,arc:100,swing:'r2l',anim:'Sword_Regular_A'}],
-      pounce:{from:2.8,to:6.6,dmg:3,knock:5,poise:2,windup:.6,active:.3,recover:.7,lunge:11,reach:1.7,arc:90,swing:'down',anim:'Sword_Attack'}},
-    kind6:{cooldown:[1.8,2.8],keep:7,kite:true,
-      shot:{dmg:3,knock:4,poise:1,windup:.75,recover:.5,speed:16,grav:0,r:14,turns:2,look:'gust'},
-      attacks:[{dmg:2,knock:4,poise:1,windup:.36,active:.12,recover:.5,lunge:3,reach:2,arc:110,swing:'l2r',anim:'Sword_Regular_B'}]},
-    shell:{speed:3.8,cooldown:[1.8,2.8],
-      attacks:[{dmg:4,knock:7,poise:4,windup:.66,active:.16,recover:.8,lunge:2.4,reach:2.5,arc:130,swing:'down',anim:'Sword_Attack'}],
-      pounce:{from:3.6,to:9,dmg:4,knock:9,poise:5,windup:.9,active:.5,recover:1,lunge:12,reach:1.9,arc:80,swing:'down',anim:'Sword_Attack'}},
-    elder:{notice:18,leash:26,backstab:24,cooldown:[1.6,2.5],
-      // It rears and drives the ground up all round it: shown first, and a roll gets out.
-      bolt:{name:'震地',around:true,every:[6,9],within:4.6,r:4.8,delay:1.2,dmg:9,knock:10,poise:6},
-      attacks:[{dmg:6,knock:9,poise:5,windup:.76,active:.18,recover:.85,lunge:2.6,reach:3.4,arc:140,swing:'down',anim:'Sword_Attack'}],
-      pounce:{from:4.4,to:11,dmg:7,knock:11,poise:6,windup:1,active:.62,recover:1.2,lunge:12.5,reach:2.5,arc:80,swing:'down',anim:'Sword_Attack'}},
-    poacher:{voice:'guard',notice:18,keep:9,leash:26},
-    sapper:{voice:'guard'},
-  }};
+  front:vanguard({road1:outposts.northPost,road2:outposts.westPost,road3:outposts.bridgePost,road4:outposts.woodPost}),
+  foe:manners()};
 
   s.pieces=s.pieces.filter(p=>!(p.kind==='pickup' || p.kind==='foe' && !p.pet));
   // The four that can be won over live deep in their places, not on the spot
   // everyone walks to: near enough to be met, far enough to be left alone.
   const lairs={'wild-kind1':[-23,21],'wild-kind2':[-19,33],'wild-kind3':[-2,-52],'wild-kind4':[-63,1]};
   for(const p of s.pieces)if(lairs[p.id])p.at=[lairs[p.id][0],0,lairs[p.id][1]];
-  // Three of them stand and fight, with the element they will fight for you with.
-  const bite={dmg:2,knock:3,poise:1,windup:.36,active:.12,recover:.5,lunge:3.4,reach:1.9,arc:100,swing:'r2l',anim:'Sword_Regular_A'};
-  for(const [id,notice,dmg] of [['kind2',10,2],['kind3',10,2],['kind4',12,2]]){
-    Object.assign(s.foeKinds[id],{voice:'beast',keep:4.5,cooldown:[1.3,2.1],attacks:[bite],
-      shot:{dmg,knock:3,poise:1,windup:.7,recover:.5,speed:15,grav:0,r:12,look:id}});
-    s.pieces.find(p=>p.id==='wild-'+id).notice=notice;
-  }
-  const put=p=>s.pieces.push({ground:true,...p,at:[p.at[0],0,p.at[1]]});
-  // --- what is taken with the hands. Every patch moves a little each day.
-  const vein=(id,site,x,z,extra)=>put({kind:'pickup',id,site,name:'金脉',form:'gold',gather:'凿金',gold:2,hits:4,last:2,restock:'period',patch:2.4,at:[x,z],...extra});
+  bites(s,[['kind2',10,2],['kind3',10,2],['kind4',12,2]]);
+  const {put,vein,ore,fruit,pack}=planter(s);
   vein('lode-0','lode',-9,-45);vein('lode-1','lode',8.5,-35);vein('lode-2','lode',1.5,-47);
   vein('lode-3','lode',-10,-36,{since:1});
-  const node=(form,item,n,gather)=>(id,site,x,z,patch=3)=>put({kind:'pickup',id,...(site?{site}:{}),item,n,form,gather,restock:'period',patch,at:[x,z]});
-  const ore=node('ore','amber',3,'采矿'),fruit=node('berry','berry',3,'采摘');
+  // --- what is taken with the hands. Every patch moves a little each day.
   [[-60,8],[-52,8],[-59,-8],[-50,-3]].forEach(([x,z],i)=>ore('snow-'+i,'snow',x,z));
   [[-22,-34],[-36,-31],[-31,-20],[-21,-25]].forEach(([x,z],i)=>fruit('orchard-'+i,'orchard',x,z));
   ore('scree-0','scree',42,-31);ore('scree-1','scree',33,-22);
@@ -82,11 +50,6 @@ export function wilds(s) {
   ore('harvest-0',null,-13,19,4);ore('harvest-1',null,14,-19,4);
 
   // --- what is fought. A pack keeps to its ground and walks it.
-  const pack=(site,type,worth,places,extra={})=>places.forEach(([x,z],i)=>{
-    const a=i*2.1+x*.3,r=2.6,turn=k=>[x+Math.cos(a+k)*r,z+Math.sin(a+k)*r];
-    // A pack is met alone and in the open, by a hero of the first day too.
-    put({kind:'foe',id:site+'-'+type+'-'+i,site,type,worth,drill:{dmgMul:.25},yaw:(i*77)%360,at:[x,z],patrol:[turn(0),turn(2.1),turn(4.2)],...extra});
-  });
   pack('lode','shell',6,[[-5,-42],[5,-45],[12.5,-43]]);
   pack('orchard','kind5',3,[[-39,-24],[-34,-37],[-28,-34],[-26,-38],[-38,-30]]);
   pack('snow','kind6',4,[[-55,11],[-50,-9],[-51,2],[-53,7]]);
@@ -100,7 +63,7 @@ export function wilds(s) {
   for(const p of s.pieces)if(p.patrol===null)delete p.patrol;
   // One worth planning for. The gear that used to lie at the far ends of the
   // map is on its back now, a different piece each time it comes round.
-  s.foeKinds.elder={...structuredClone(s.foeKinds.shell),name:'铁背老兽',hp:68,scale:1.45,speed:3.1,poise:11,notice:7,worth:26};
+  elder(s);
   s.loot.push({id:'elder-pack',entries:[{w:1,item:'ranger',n:1}]});
   for(const [i,key] of ['thicket','gully','hollow'].entries()){
     const [x,z]=dens[key],turn={of:3,on:i};

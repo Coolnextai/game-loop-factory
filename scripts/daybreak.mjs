@@ -7,31 +7,15 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildGraph } from '../src/act/graph-build.js';
 import { marketSquare, resources } from '../src/act/outpost.js';
+import { goods, spoils } from '../src/act/kits/arms.js';
+import { keep } from '../src/act/kits/partners.js';
+import { armoury } from '../src/act/kits/stations.js';
 import { ORIGINAL } from '../platform/src/entries.js';
 import { workFile } from '../platform/src/works.js';
 
 const read = name => JSON.parse(fs.readFileSync(new URL('../'+name, import.meta.url)));
 const shape = (shape, at, size, color, extra={}) => ({ shape, at, size, color, ...extra });
 const trim = '#ffcc6c', iron = '#394461', oak = '#9e4f32';
-function marksman() {
-  const aim = (at,size,color,turn) => shape('box',at,size,color,{role:'aim',turn});
-  const parts = [shape('cyl',[0,.1,0],[1.6,.2],iron),shape('cyl',[0,.22,0],[1.4,.09],trim),
-    shape('cone',[0,.92,0],[.9,1.35],'#226264'),shape('cyl',[0,.92,0],[.57,.15],oak),
-    shape('ball',[0,1.44,0],[.5],'#e7b583'),shape('cone',[0,1.81,0],[.85,.52],'#245651'),
-    shape('cyl',[0,1.57,0],[.88,.068],trim),aim([0,1.2,.32],[.08,.08,1.1],iron),
-    aim([0,1.2,.38],[.85,.095,.11],oak)];
-  for(const s of [-1,1]) parts.push(shape('box',[s*.17,.44,0],[.22,.38,.32],iron),
-    shape('ball',[s*.105,1.42,.22],[.07],iron),shape('ball',[s*.31,1.15,.15],[.26],oak));
-  return parts;
-}
-function sentryParts() {
-  const parts = [shape('cyl',[0,.16,0],[1.67,.32],iron),shape('cyl',[0,.35,0],[1.56,.08],trim),
-    shape('cyl',[0,.84,0],[.99,.94],oak),shape('cyl',[0,1.36,0],[1.48,.23],iron),
-    shape('cyl',[0,1.53,0],[1.36,.12],trim),shape('box',[0,1.74,0],[.36,.34,1.98],iron,{role:'aim'}),
-    shape('box',[0,1.97,0],[.13,.1,2.1],trim,{role:'aim'}),shape('box',[0,1.83,0],[2.08,.18,.13],oak,{role:'aim'})];
-  for(let i=0;i<6;i++) parts.push(shape('cyl',[.53*Math.cos(i*Math.PI/3),.83,.53*Math.sin(i*Math.PI/3)],[.19,1],iron));
-  return parts;
-}
 function masks(bodies) {
   for(const [key,b] of Object.entries(bodies)) {
     if(key==='carapace') continue;
@@ -86,36 +70,10 @@ export function daybreak() {
   Object.assign(s,{name:'daybreak',title:'暮光营地 · 晨市',chat:false,
     about:'车夫就在营火旁。进镇补给、招募或野外采集，回营布防。开战后守三波。'});
   s.start={gold:74,equip:{weapon:'camp-blade'}};
-  s.items=[
-    {id:'amber',name:'琥珀晶',kind:'material',stack:99,value:4,text:'3 枚可替代一次防御升级的金币。晶矿、雪岭或击退夜袭获得。'},
-    {id:'berry',name:'星莓',kind:'material',stack:99,value:3,text:'2 枚可在宠物背包强体或磨牙。草坡、林地或夜袭获得。'},
-    {id:'ranger',name:'林卫雇佣令',kind:'material',stack:8,value:19,text:'每张可在空塔位派一名长弓林卫，另付 1 金。'},
-    {id:'tonic',name:'松蜜药剂',kind:'consumable',value:5,stack:9,use:[{heal:8}],text:'立即恢复 8 点生命。'},
-    {id:'camp-blade',name:'营地佩剑',kind:'gear',slot:'weapon',value:4,fight:{weapon:'blade'}},
-    {id:'axe',name:'赤铜弯刀',kind:'gear',slot:'weapon',value:26,fight:{weapon:'cutlass',dmgMul:'x1.35'}},
-    {id:'vest',name:'猎手软甲',kind:'gear',slot:'body',value:21,fight:{hpMax:'+8'}},
-    {id:'seal',name:'锐锋坠饰',kind:'gear',slot:'charm',value:17,fight:{dmgMul:'x1.2'}},
-  ];
-  s.loot=[{id:'embers',entries:[{w:2,item:'amber',n:1},{w:1,item:'berry',n:1}]}];
-  s.foeLoot={kind5:'embers',kind6:'embers',shell:'embers',monarch:'king'};
-  s.loot.push({id:'king',entries:[{w:1,item:'amber',n:4}]});
-  Object.assign(s.pets,{food:{item:'berry',n:2},dyes:[
-    {name:'珊瑚红',color:'#f45745'},{name:'潮汐蓝',color:'#459af2'},{name:'蜜糖黄',color:'#ffba30'}]});
-  const [bow,wall]=s.line.builds;
-  const [,heavy,,oil,tar]=read('src/act/levels/oasis.json').line.builds;
-  delete heavy.when;
-  Object.assign(s.line,{free:true,showApproach:true,reactionGuard:true,keepSupplies:true,keepPosts:true,upgradeMaterial:{item:'amber',n:3}});
-  bow.about='连射 · 每发 4 点，遇重甲可改造为破阵弩';
-  bow.upgrades=[{pick:[{name:'速射轮弩',cost:19,shoots:{every:.43},about:'射击间隔缩短到 0.43 秒'},
-    {name:'破阵弩',cost:22,shoots:{dmg:8,pierce:true},about:'单发 8 点，无视护甲'}]}];
-  Object.assign(heavy,{name:'远射重弩',cost:39,about:'19 米 · 8 点穿甲伤害 · 射速慢',parts:sentryParts(),
-    shoots:{r:19,every:1.9,dmg:8,pierce:true},upgrades:[{name:'床弩',cost:28,shoots:{dmg:13},about:'每发 13 点穿甲伤害'}]});
-  wall.upgrades=[{name:'铁木围栏',cost:12,hp:wall.hp+36,about:'额外承受 36 点伤害'}];
-  Object.assign(tar,{name:'霜冻阵',about:'地面敌人减速一半，搭配弩塔',slows:{r:4.3,by:.5,secs:1.5},
-    upgrades:[{name:'寒潮',cost:12,slows:{r:6,by:.34},about:'覆盖 6 米，速度降至 34%'}]});
-  Object.assign(oil,{name:'火油阵',about:'灼烧岩甲兽、风刃 · 半径 4 米',upgrades:[{name:'焚风',cost:16,fire:{r:5,dps:3},about:'半径 5 米，每秒 3 点'}]});
-  s.line.builds.push(heavy,tar,oil,{id:'longbow',name:'长弓林卫',cost:1,contract:'ranger',hp:24,parts:marksman(),
-    about:'招募后派驻 · 15 米速射',shoots:{r:15,every:.62,dmg:3},upgrades:[{name:'巡林队长',cost:18,shoots:{dmg:5},about:'每箭 5 点'}]});
+  goods(s);
+  spoils(s);
+  keep(s);
+  armoury(s);
   for (const [i,[x,z]] of [[0,12],[12,0],[16,-12],[11,14],[3.2,18],[14,4]].entries())
     s.pieces.push({kind:'post', id:'watch-'+i,name:['北关','西峡','断桥','林哨','北关','西峡'][i],at:[x,0,z],ground:true});
   s.pieces.push(...marketSquare({id:'grove',name:'杉木镇',center:[106,0,0],stop:[6.68,0,4.28],cost:8,shops:[
