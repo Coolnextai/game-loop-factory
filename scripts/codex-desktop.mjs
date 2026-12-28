@@ -130,10 +130,26 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
     if(tools.nextCursor||tools.data.some(server=>Object.keys(server.tools??{}).length))throw Error('桌面会话仍有外部工具，已停止。');
     trace('thread/started','会话已建立',{threadId,model,effort});
   }
-  async function ask(messages,{signal,onTrace,probe=false,timeout=600000}={}){
+  function verify(thread){
+    if(thread?.id!==threadId||thread.ephemeral!==false||thread.model!==model||thread.reasoningEffort!==effort)
+      throw Error('无法核对桌面会话及模型设置，已停止。');
+  }
+  async function checkActive(current){
+    if(current!==turn||current.checking||Date.now()-current.lastDelta<15000)return;
+    current.checking=true;
+    try{
+      const {thread}=await call('thread/read',{threadId,includeTurns:false});
+      if(turn!==current)return;
+      verify(thread);
+      if(thread.status?.type==='active')trace('thread/read',current.chars?'桌面服务仍在生成回复':'桌面服务确认本轮仍在运行，尚未输出正文');
+    }catch(e){if(current===turn)close(e);}
+    finally{current.checking=false;}
+  }
+  async function ask(messages,{signal,onTrace,probe=false,timeout=1800000}={}){
     if(trace)throw Error('请等待本轮创作结束。');
     if(closed||signal?.aborted)throw Error('已停止桌面创作。');
     trace=(command,detail,meta)=>onTrace?.({command,detail,...meta});
+    let heartbeat;
     const cancel=()=>close(Error('已停止桌面创作。'));
     const timer=setTimeout(()=>close(Error('桌面创作超时，请稍后重试。')),timeout);
     signal?.addEventListener('abort',cancel,{once:true});
@@ -144,10 +160,10 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
       const text=[...messages.filter(m=>m.role!=='system'),...messages.filter(m=>m.role==='system')]
         .map(m=>m.role==='assistant'?'上次回答 '+m.content:m.content).join('\n');
       const done=new Promise((resolve,reject)=>{turn={resolve,reject,chars:0,lastDelta:0};});
+      heartbeat=setInterval(checkActive,15000,turn);
       const [,answer]=await Promise.all([call('turn/start',{threadId,model,effort,input:[{type:'text',text,text_elements:[]}]},'提交本轮创作请求'),done]);
       const {thread}=await call('thread/read',{threadId,includeTurns:false},'核对本轮会话、模型与推理强度');
-      if(thread?.id!==threadId||thread.ephemeral!==false||thread.model!==model||thread.reasoningEffort!==effort)
-        throw Error('无法核对桌面会话及模型设置，已停止。');
+      verify(thread);
       if(!named){
         let title;
         try{title=JSON.parse(answer)?.title;}catch{}
@@ -158,7 +174,7 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
       }
       return answer;
     }catch(e){close(e);throw e;}
-    finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);trace=null;}
+    finally{clearInterval(heartbeat);clearTimeout(timer);signal?.removeEventListener('abort',cancel);trace=null;}
   }
   return {ask,close};
 }

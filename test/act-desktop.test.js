@@ -151,7 +151,7 @@ test('one durable thread per creation, verifies the selected configuration and s
   const events=[],calls=[];
   const model='selected',effort='max';
   const thread={id:'record',model,reasoningEffort:effort,ephemeral:false};
-  let extraTools=false;
+  let extraTools=false,pause=false;
   const launch=(_,args)=>{
     assert.ok(args.includes('shell_tool')&&args.includes('unified_exec'));
     const child=new EventEmitter();
@@ -168,7 +168,7 @@ test('one durable thread per creation, verifies the selected configuration and s
         'config/read':{config:{mcp_servers:{external:{}}}},
         'thread/start':{thread,model,reasoningEffort:effort,instructionSources:[]},
         'mcpServerStatus/list':{data:[{tools:extraTools?{test:{}}:{}}]},
-        'thread/read':{thread},
+        'thread/read':{thread:{...thread,status:{type:'active'}}},
       };
       if(method==='thread/start'){
         assert.deepEqual(params.environments,[]);
@@ -187,6 +187,7 @@ test('one durable thread per creation, verifies the selected configuration and s
         assert.equal(params.model,model);
         assert.equal(params.threadId,thread.id);
         assert.equal(params.input[0].text,'做一关\nJSON');
+        if(pause)return;
         const p={threadId:thread.id};
         send({method:'item/reasoning/textDelta',params:{...p,delta:'private-fields'}});
         send({method:'item/agentMessage/delta',params:{...p,delta:'private-body'}});
@@ -212,4 +213,18 @@ test('one durable thread per creation, verifies the selected configuration and s
   extraTools=true;
   await assert.rejects(desktopSession({launch,model,effort}).ask(messages,options),/外部工具/);
   assert.equal(count('turn/start'),2);
+  extraTools=false;pause=true;
+  t.mock.timers.enable({apis:['setInterval']});
+  const controller=new AbortController();
+  const delayed=desktopSession({launch,model,effort}).ask(messages,{...options,signal:controller.signal});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(count('turn/start'),3);
+  t.mock.timers.tick(15000);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(count('thread/read'),3);
+  assert.match(events.at(-1).detail,/仍在运行/);
+  controller.abort();
+  await assert.rejects(delayed,/已停止/);
+  t.mock.timers.tick(30000);
+  assert.equal(count('thread/read'),3);
 });
