@@ -14,7 +14,7 @@ import { KITS } from '../src/act/kits/catalog.js';
 import { PROPS } from '../src/act/props.js';
 import { KIT } from '../src/act/kit.js';
 import { MECH_SIZES, SPOT_KINDS } from '../src/act/level.js';
-import { makeScene, run } from '../src/act/sim.js';
+import { makeScene, run, DT } from '../src/act/sim.js';
 import { apply, checkDraft } from '../src/act/remake.js';
 import { workFile, parseWork } from '../platform/src/works.js';
 await R.init();
@@ -309,5 +309,36 @@ test('entire desktop reply: break through, ride the raft, free all three, or tim
   start(g,(s,m)=>{
     run(s,74.9);assert.equal(m.end,null);
     run(s,.2);assert.equal(m.end,'lost');
+  });
+});
+
+test('blank studio desktop recording: all twelve deliveries work with only walking and interaction',async()=>{
+  const game=await replay(4,'desktop');
+  // These are playthrough inputs for this recording, never sent to the author.
+  const letters=['UU','LUUL','RUUU','ULUURU','ULU','UULU','LURUUL','UDRUU','RULU','LRUUL','UUULRU','UDLUUL'];
+  start(game,(s,result)=>{
+    const objects=s.mods.find(m=>m.id==='objects').byId;
+    const state=id=>objects.get(id).state;
+    run(s,1);
+    for(const [index,inputs] of letters.entries()){
+      assert.equal(state('chapter'),'p'+(index+1));
+      for(const direction of inputs){
+        const button=objects.get('key'+direction);
+        for(let i=0;i<240;i++){
+          const dist=button.at[0]-s.ch.feet[0];
+          if(Math.abs(dist)<.25)break;
+          run(s,DT,()=>({move:[Math.sign(dist),0]}));
+        }
+        run(s,.24);
+        run(s,.085,()=>({talk:true}));
+        run(s,.07);
+        for(let j=0;j<110 && button.state==='busy' && !result.end;j++)run(s,.1);
+        run(s,.28);
+      }
+      assert.equal(state('win'+(index+1)),'on');
+      if(index<11)assert.equal(result.end,null);
+    }
+    assert.equal(result.end,'won');
+    assert.equal(s.world.state.wallet.gold,17);
   });
 });
