@@ -22,7 +22,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
   const previous=inventions.filter(item=>!item.desktop);
   const launchDraft=item=><button type="button" key={item.id} disabled={!!step}
     onClick={()=>window.open(published('act/?level='+item.id),'_blank','noopener')}>
-    <b>{item.title}</b><span>{item.how||item.wish}</span><Play />
+    <b>{item.title}{item.physics?' · 物理版':''}</b><span>{item.how||item.wish}</span><Play />
   </button>;
   const maps = games.filter((g) => g.starter);
   const [place, choose] = useState(maps[0]?.id);
