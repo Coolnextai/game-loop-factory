@@ -37,6 +37,11 @@ test('a sample waiting for feedback keeps its priority. Solo trials come before 
   assert.ok(qualification(plan).blocked.has(world.id));
   assert.doesNotMatch(where(plan), /可以开始：SB\.5c/);
   record.feedback.push({ decision: 'accepted', by: 'user', source: '测试', reason: '测试', work: record.work, version: record.version });
+  const trial = get(plan, 'SU.64');
+  trial.status = 'doing';
+  assert.deepEqual(priorities(plan), [trial.id, 'SB.6c']);
+  assert.ok(!priorities(plan).includes('SU.22a'));
+  trial.status = 'done';
   assert.deepEqual(priorities(plan), ['SB.5c', 'SB.6c']);
   assert.match(where(plan), /可以开始：SB\.5c/);
   // Prioritise the actual prerequisite even if it appears later in the file.

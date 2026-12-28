@@ -6,6 +6,26 @@ import { publishRoutes } from './bake-nav.mjs';
 import { ORIGINAL } from '../platform/src/entries.js';
 import { workFile } from '../platform/src/works.js';
 
+// Keep the unedited blueprint playable alongside a separately authored work.
+// Only the latter includes the extra data. Neither run asks a model during publication.
+export async function writeBlueprintPair(target, base, edited, version) {
+  const { default: R } = await import('@dimforge/rapier3d-compat');
+  const { makeFirst } = await import('../src/act/first.js');
+  const { checkDraft } = await import('../src/act/remake.js');
+  const read = id => JSON.parse(fs.readFileSync(new URL('../docs/data/gameplay/' + id + '.json', import.meta.url)));
+  const { wish, input } = read(base);
+  await R.init();
+  const made = await makeFirst(R, { text: wish, plan: input });
+  if (!made.game) throw new Error(made.why);
+  const raw = made.game.camp;
+  const extra = read(edited);
+  const camp = { ...raw, ...extra, pieces: [...raw.pieces, ...extra.pieces] };
+  const errors = checkDraft(R, camp.name, { camp, dungeons: {} });
+  if (errors.length) throw new Error(errors.join('，'));
+  writeSample(target, { ...raw, name: base }, version);
+  writeSample(target, { ...camp, name: edited }, version);
+}
+
 export function writeSample(target, s, version) {
   // A portable work is an independent creation. Only the standalone URL uses
   // a named level, so its progress cannot collide with a studio import.

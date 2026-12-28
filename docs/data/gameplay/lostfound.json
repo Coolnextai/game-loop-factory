@@ -1,0 +1,28 @@
+{
+  "about":"先到柜台按 F。读失物记录和两份口供，选定失主后点「接」再点「交」。找对一件多 30 金，够建一座塔。去前方守住寄存处。",
+  "start":{"gold":30,"bag":[{"item":"bell","n":1},{"item":"umbrella","n":1}]},
+  "items":[
+    {"id":"bell","name":"空心铜铃","kind":"quest","text":"没有铃舌，内壁却有三道新鲜抓痕。"},
+    {"id":"umbrella","name":"倒挂的伞","kind":"quest","text":"伞面落满干灰，伞里有一圈水藻。"},
+    {"id":"chime","name":"回声扣","kind":"gear","slot":"charm","fight":{"dmgMul":"x1.3"},"text":"铃里的小爪子敲了三下。真失主留下了谢礼。"},
+    {"id":"cape","name":"水草披风","kind":"gear","slot":"body","fight":{"hpMax":"+8"},"look":{"base":"vest","color":"#278681"},"text":"真失主留下的披风，闻起来像雨后的池塘。"},
+    {"id":"fakebell","name":"冒领者留下的空扣","kind":"gear","slot":"charm","text":"交错了。空扣一声不响，柜台也没收到酬金。"},
+    {"id":"fakecape","name":"冒领者留下的破披风","kind":"gear","slot":"body","look":{"base":"vest","color":"#806f60"},"text":"交错了。披风破了个洞，柜台也没收到酬金。"}
+  ],
+  "quests":[
+    {"id":"claim1","name":"铜铃 · 夜巡犬","text":"选好后先接再交，关窗结算。\n查验：没有铃舌，内壁有三道新抓痕。\n夜巡犬说：“昨夜我还摇着它巡街，铁铃舌撞得我耳朵疼。”","goal":{"has":"bell"},"when":{"has":"bell"},"reward":[{"flag":"receipt1"}]},
+    {"id":"claim2","name":"铜铃 · 寄居鼠","text":"选好后先接再交，关窗结算。\n查验：没有铃舌，内壁有三道新抓痕。\n寄居鼠说：“那是我家。门卡住的时候，我从里面挠了三下。”","goal":{"has":"bell"},"when":{"has":"bell"},"reward":[{"flag":"receipt2"}]},
+    {"id":"claim3","name":"雨伞 · 池塘精","text":"选好后先接再交，关窗结算。\n查验：伞面落满干灰，伞里有一圈水藻。\n池塘精说：“我把伞倒挂在梁下，盛了半伞池水睡觉，昨晚没下雨。”","goal":{"has":"umbrella"},"when":{"has":"umbrella"},"reward":[{"flag":"receipt3"}]},
+    {"id":"claim4","name":"雨伞 · 雾鸦","text":"选好后先接再交，关窗结算。\n查验：伞面落满干灰，伞里有一圈水藻。\n雾鸦说：“刚才在码头淋了场大雨。我撑着伞，翅膀一点没湿。”","goal":{"has":"umbrella"},"when":{"has":"umbrella"},"reward":[{"flag":"receipt4"}]},
+    {"id":"bellMiss","name":"交错了！空扣","auto":true,"goal":{"flag":"receipt1"},"reward":[{"give":"fakebell"}]},
+    {"id":"bellHit","name":"认对了！30 金和回声扣","auto":true,"goal":{"flag":"receipt2"},"reward":[{"give":"chime"},{"earn":30}]},
+    {"id":"rainHit","name":"认对了！30 金和水草披风","auto":true,"goal":{"flag":"receipt3"},"reward":[{"give":"cape"},{"earn":30}]},
+    {"id":"rainMiss","name":"交错了！破披风","auto":true,"goal":{"flag":"receipt4"},"reward":[{"give":"fakecape"}]}
+  ],
+  "pieces":[
+    {"id":"counter","kind":"board","at":[-2.75,0,-6.65],"ground":true,"yaw":202.5,"name":"失物柜台","quests":["claim1","claim2","claim3","claim4"]},
+    {"id":"desk-lamp","kind":"lantern","at":[-4.3,0,-6.1],"ground":true},
+    {"id":"office","kind":"house","at":[-8.2,0,-3.5],"ground":true,"size":[5,4,4],"floors":1,"name":"怪物寄存处","yaw":90,"color":"#40787d"},
+    {"id":"clerk","kind":"person","at":[-5.3,0,-3.65],"ground":true,"yaw":135,"name":"值班员阿灯","say":["柜台有两件失物。每件都有两个怪物来领，先把两份口供都看完。","认准了，先接再交。失主谢你 30 金，够造一座塔。冒牌货只会塞给你一件破烂。","到金圈旁布防。开战后，东西两边的冒领者都会来。"]}
+  ]
+}
