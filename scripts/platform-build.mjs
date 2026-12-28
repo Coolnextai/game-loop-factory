@@ -25,6 +25,8 @@ const at = (...p) => path.join(ROOT, ...p);
 await fs.rm(out, { recursive: true, force: true });
 await fs.mkdir(out, { recursive: true });
 await fs.copyFile(at('platform/index.html'), path.join(out, 'index.html'));
+await fs.cp(at('platform/lab'),path.join(out,'lab'),{recursive:true});
+await fs.copyFile(at('scripts/lab-image/player.mjs'),path.join(out,'lab/player.mjs'));
 const esbuild = await import('esbuild');
 // Recast (nav.js) is not bundled again: the studio and its worker load act/vendor/recast, the copy the game loads
 const recast = { name: 'recast', setup: (b) => b.onResolve({ filter: /^recast-navigation(\/generators)?$/ }, () => ({ path: './act/vendor/recast/recast.mjs', external: true })) };

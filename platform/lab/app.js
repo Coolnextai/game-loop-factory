@@ -1,0 +1,147 @@
+import {playDocument} from './player.mjs';
+const $=q=>document.querySelector(q),param=new URLSearchParams(location.search);
+const local=location.origin==='http://127.0.0.1:4781';
+const id=param.get('run'),work=param.get('work'),rows=[];
+let mode='all',game,packaged,state='running',started,model='',cmd=0;
+const make=(name,text,cls)=>{const n=document.createElement(name);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
+const short=s=>String(s||'').trim().split('\n')[0].slice(0,132);
+const time=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+function error(e){const p=$('[role=alert]');p.hidden=false;p.textContent=e.message;}
+async function fetchData(url,body){
+  const response=await fetch(url,body?{method:'POST',headers:{'content-type':'application/json','x-glf-desktop':'local'},body:JSON.stringify(body)}:{cache:'no-store'});
+  if(!response.ok)throw Error((await response.json().catch(()=>({}))).why||'找不到记录，请检查工坊版本和本机连接。');
+  return response.json();
+}
+function section(text,body,patch=false){
+  const details=make('details');details.append(make('summary',text));
+  if(body!=null)details.ontoggle=()=>{
+    if(!details.open||details.children.length>1)return;
+    const pre=make('pre');
+    if(!patch||body.length>500000)pre.textContent=body;
+    else for(const line of body.split('\n'))pre.append(make('span',line||' ',line.startsWith('+')?'plus':line.startsWith('-')?'minus':''));
+    details.append(pre);
+  };
+  return details;
+}
+function display(e){
+  const {command:c,detail:d,number:n}=e;
+  if(c==='item/agentMessage/delta'||c==='thread/read')return;
+  const type=c==='exec'||c==='exit'?'cmd':c==='diff'?'code':c==='prompt'?'prompt':'all';
+  const article=make('article',null,c==='exec'?'shell':c==='diff'?'diff':c==='exit'?'exit':'meta');
+  article.dataset.type=type;article.hidden=mode!=='all'&&mode!==type;
+  const div=make('div');
+  if(c==='exec'){
+    cmd++;div.append(section('#'+n+'　'+e.by+'　$ '+short(d),d));
+  }else if(c==='diff'){
+    div.append(make('strong','#'+n+'　文件改动'));
+    for(const change of e.changed)div.append(section(change.op+'　'+change.file,change.patch,true));
+  }else if(c==='exit'){
+    const label='#'+n+'　退出码 '+e.code+(d?'　'+short(d):'');
+    const r=d?section(label,d):make('span',label);if(e.code)r.className='bad';div.append(r);
+  }else{
+    const label=({message:'Codex 回复',design:'独立构思',prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
+    const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
+    if(c==='failed'||c==='reject')r.className='bad';div.append(r);
+  }
+  article.append(make('time',time(e.ms)),div);$('#timeline').append(article);
+}
+function log(events){
+  const view=$('#timeline'),follow=view.scrollHeight-view.scrollTop-view.clientHeight<50;
+  for(const e of events){
+    rows.push(e);display(e);
+    if(e.started)started=e.started;
+    if(e.title){$('#title').textContent=e.title;document.title=e.title+' · 生成记录';}
+    if(e.threadId&&/^[0-9a-f-]{36}$/.test(e.threadId)){
+      model=e.model+' · '+e.effort;
+      $('#thread').href='codex://threads/'+e.threadId;$('#thread').hidden=false;
+    }
+    if(e.command==='design'){
+      $('#brief').hidden=false;$('#brief div').textContent=e.detail;
+    }
+    $('#last').textContent=e.command==='exec'?'执行中　'+short(e.detail):e.command==='exit'?'命令 #'+e.number+' 结束，退出码 '+e.code:short(e.detail)||e.command;
+  }
+  $('#model').textContent=(model||'Codex 桌面版')+'　·　'+cmd+' 条命令';
+  if(follow)view.scrollTop=view.scrollHeight;
+}
+function change(next){
+  mode=next;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  $('#timeline').hidden=mode==='files';$('#files').hidden=mode!=='files';
+  for(const e of $('#timeline').children)e.hidden=mode!=='all'&&mode!==e.dataset.type;
+  $('#timeline').scrollTop=0;
+}
+function files(){
+  $('#brief div').append(make('p',game.report));
+  const div=$('#files');
+  div.append(make('p','底座 '+game.base.slice(0,8)+'　·　'+game.delta.length+' 个文件有变化'));
+  for(const item of game.delta){
+    const f=game.files[item.file];
+    const node=section(item.op+'　'+item.file+(f?'　'+f.size+' B':''));
+    node.append(section('对照原始底座',item.patch,true));
+    if(f&&!f.binary)node.append(section('完整源码',f.body));
+    div.append(node);
+  }
+  $('[data-mode=files]').disabled=false;
+  const dest=new URL(location.href);dest.searchParams.set('play','1');
+  Object.assign($('#play'),{hidden:false,href:dest.href,target:'_blank',rel:'noopener'});
+  $('#save').hidden=false;$('#save').onclick=()=>{
+    const a=make('a');a.download='workshop-'+game.base.slice(0,8)+'.json';
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({events:rows,game},null,2)],{type:'application/json'}));
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  };
+}
+function play(){
+  const key='glf.run.'+(work||id);
+  let initial={};
+  try{initial=JSON.parse(localStorage.getItem(key))||{};}catch{}
+  const frame=make('iframe');frame.setAttribute('sandbox','allow-scripts');
+  frame.title=game.title;document.title=game.title;
+  window.addEventListener('message',e=>{
+    if(e.source!==frame.contentWindow||e.origin!=='null'||e.data?.type!=='glf-save')return;
+    try{
+      const data=e.data.data;if(!data||typeof data!=='object'||Array.isArray(data))return;
+      const value=JSON.stringify(data);if(value.length<=524288)localStorage.setItem(key,value);
+    }catch{}
+  });
+  frame.srcdoc=playDocument(game.pack,initial);
+  document.body.classList.add('play');document.body.append(frame);frame.focus();
+}
+async function update(){
+  const data=packaged||await fetchData('./api/'+id+'?since='+rows.length);
+  state=data.state;log(data.events);
+  const running=state==='running';
+  $('#stop').hidden=!running;
+  $('#status').textContent=running?'正在开发':state==='completed'?'已完成　/　实录':'已停止';
+  if(running){setTimeout(()=>update().catch(error),1300);return;}
+  if(state==='completed'){
+    game=packaged?.game||await fetchData('./api/'+id+'/game');
+    if(param.get('play')==='1')play();else files();
+  }
+}
+async function start(){
+  if(work||id){
+    if(work){
+      if(!/^[a-z0-9-]{1,48}$/.test(work))throw Error('作品编号无效');
+      packaged=await fetchData('./works/'+work+'.json');
+    }else if(!local||!/^[a-f0-9-]{36}$/.test(id))throw Error('开发记录只能从当前本机查看。');
+    $('#run').hidden=false;
+    $('#stop').onclick=()=>fetchData('./api/'+id+'/stop',{}).catch(error);
+    document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>change(b.dataset.mode));
+    const tick=()=>{$('#duration').textContent=time(state==='running'&&started?Date.now()-started:rows.at(-1)?.ms||0);};
+    await update();tick();setInterval(tick,1000);
+    return;
+  }
+  $('#create').hidden=false;
+  $('form').hidden=!local;$('#local').hidden=local;
+  if(!local)return;
+  $('form').onsubmit=async e=>{
+    e.preventDefault();$('form button').disabled=true;
+    try{const {id}=await fetchData('./api/start',{wish:$('textarea').value});location.href='?run='+id;}
+    catch(e){error(e);$('form button').disabled=false;}
+  };
+  for(const r of await fetchData('./api/list')){
+    const anchor=make('a',new Date(r.started).toLocaleString('zh-CN')+'　·　查看开发记录　→');
+    anchor.href='?run='+r.id;$('#recent').append(anchor);
+  }
+}
+start().catch(error);

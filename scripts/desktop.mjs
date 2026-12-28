@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { desktopReply, desktopSession } from './codex-desktop.mjs';
+import { labJobs } from './lab-task.mjs';
 import { DESKTOP } from '../src/act/desktop.js';
 
 const web='https://coolnextai.github.io';
@@ -31,7 +32,7 @@ function pairPage(res,token){
     }</script></html>`);
 }
 
-export function desktopServer(site,{reply=desktopReply,createSession=desktopSession}={}){
+export function desktopServer(site,{reply=desktopReply,createSession=desktopSession,lab=labJobs()}={}){
   const access=randomBytes(32).toString('hex');
   const jobs=new Set(),waiting=new Map();
   // Only accept single-use continuations issued here, tied to this origin.
@@ -56,6 +57,31 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
     res.setHeader('Cache-Control','no-store');
     if(req.headers.host!==new URL(DESKTOP).host)return send(403,{});
     const origin=req.headers.origin;
+    // Local-only controller. No web pairing, caller-supplied commands, paths,
+    // executable names, model overrides or auto-start on page load.
+    if(req.url.startsWith('/lab/api/')){
+      if((origin && origin!==DESKTOP)||!['same-origin','none',undefined].includes(req.headers['sec-fetch-site']))return send(403,{});
+      res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+      const url=new URL(req.url,DESKTOP),route=url.pathname.slice('/lab/api/'.length);
+      const m=route.match(/^([a-f0-9-]{36})(?:\/(game|stop))?$/);
+      try{
+        if(req.method==='GET'){
+          if(route==='list')return send(200,lab.list());
+          if(!m||m[2]==='stop')return send(404,{});
+          const state=lab.get(m[1],Math.max(0,Number(url.searchParams.get('since'))||0),m[2]==='game');
+          return send(state?200:404,state||{});
+        }
+        if(req.method!=='POST'||origin!==DESKTOP||req.headers['x-glf-desktop']!=='local'||
+          req.headers['content-type']!=='application/json')return send(403,{});
+        if(m?.[2]==='stop'){lab.cancel(m[1]);return send(200,{});}
+        if(route!=='start')return send(404,{});
+        const buf=[];let n=0;
+        for await(const chunk of req){n+=chunk.length;if(n>8192)return send(413,{});buf.push(chunk);}
+        const body=JSON.parse(Buffer.concat(buf).toString('utf8'));
+        if(typeof body?.wish!=='string'||body.wish.length>1500||Object.keys(body).length!==1)return send(400,{});
+        return send(202,{id:lab.create(body.wish)});
+      }catch(e){return send(400,{why:e.message});}
+    }
     if(req.url==='/answer'){
       if(origin!==DESKTOP && origin!==web)return send(403,{});
       res.setHeader('Access-Control-Allow-Origin',origin);
@@ -119,6 +145,7 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
     }catch{send(404,{});}
   });
   server.cancelAll=()=>{
+    lab.close();
     for(const job of jobs)job.abort();
     for(const token of waiting.keys())release(token).close();
   };

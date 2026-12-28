@@ -27,7 +27,7 @@ const args=['app-server','--listen','stdio://',...disabled.flatMap(name=>['--dis
 
 // One studio creation owns one thread. Both the login and the thread handle
 // stay on this side of the transport. The browser never chooses a thread.
-export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,effort=process.env.GLF_CODEX_EFFORT||'max'}={}){
+export function desktopSession({launch=spawn,lab,model=process.env.GLF_CODEX_MODEL,effort=process.env.GLF_CODEX_EFFORT||'max'}={}){
   const env={};
   for(const k of ['HOME','USER','PATH','TMPDIR','LANG','CODEX_HOME','SYSTEMROOT','USERPROFILE','APPDATA','LOCALAPPDATA','HTTPS_PROXY','NO_PROXY'])
     if(process.env[k])env[k]=process.env[k];
@@ -64,17 +64,30 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
     if(closed)return;
     let m;try{m=JSON.parse(line);}catch{return close(Error('无法读取桌面服务的回复。'));}
     const {params:p,method,id,result,error}=m;
-    if(method && id!=null)return close(Error('本次创作仅允许返回作品数据。'));
+    if(method && id!=null){
+      // Only the local controller installs these tools. No app-server
+      // approval, host shell or filesystem operation is forwarded.
+      if(!lab||method!=='item/tool/call'||!turn||p?.threadId!==threadId||p.namespace||
+        !lab.tools.some(t=>t.name===p.tool))return close(Error('本次创作拒绝了意外的工具请求。'));
+      const current=turn;
+      current.resetTimeout();
+      Promise.resolve().then(()=>lab.call(p.tool,p.arguments)).then(result=>{
+        if(closed||turn!==current)return;
+        current.resetTimeout();
+        child.stdin.write(JSON.stringify({id,result})+'\n');
+      }).catch(e=>close(e));
+      return;
+    }
     if(id!=null){
       const req=pending.get(id);
       if(!req)return;
       pending.delete(id);
-      if(error)req.reject(Error('桌面请求失败（'+req.method+'），请检查桌面版及登录状态。'));
+      if(error)req.reject(Error('桌面请求失败（'+req.method+'），请检查桌面版及登录状态。'+(lab&&req.method==='thread/start'?' '+String(error.message).slice(0,220):'')));
       else req.resolve(result);
       return;
     }
     if(!turn||!threadId||p?.threadId!==threadId)return;
-    if(method==='item/started' && /toolCall|commandExecution|fileChange|webSearch|imageGeneration/i.test(p.item?.type))
+    if(method==='item/started' && !(lab&&p.item?.type==='dynamicToolCall') && /toolCall|commandExecution|fileChange|webSearch|imageGeneration/i.test(p.item?.type))
       return close(Error('创作只接受数据回复，已停止工具请求。'));
     if(method==='turn/started')trace(method,'已接收请求，等待返回作品数据');
     if(method==='item/agentMessage/delta' && typeof p.delta==='string'){
@@ -87,7 +100,10 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
         trace(method,'已收到 '+turn.chars+' 个字符');
       }
     }
-    if(method==='item/completed' && p.item?.type==='agentMessage')turn.answer=p.item.text;
+    if(method==='item/completed' && p.item?.type==='agentMessage'){
+      turn.answer=p.item.text;
+      if(lab)trace('message',turn.answer);
+    }
     if(method==='turn/completed'){
       if(p.turn?.status!=='completed'||!turn.answer)return close(Error('桌面版没有交回完整回复。请检查网络、登录和可用额度。'));
       trace(method,'收到完整回复 · '+turn.answer.length+' 个字符');
@@ -123,8 +139,10 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
     const result=await call('thread/start',{cwd,ephemeral:false,model,allowProviderModelFallback:false,
       approvalPolicy:'never',sandbox:'read-only',environments:[],selectedCapabilityRoots:[],
       config:{model_reasoning_effort:effort,project_doc_max_bytes:0,web_search:'disabled',mcp_servers},
-      baseInstructions:'只依据本会话收到的内容作答。不要执行命令、读取文件或使用工具。只返回完整 JSON 对象。',
-      developerInstructions:'每轮遵循工坊给出的回复格式。'},'新建保留历史的工坊会话');
+      ...(lab?{dynamicTools:lab.tools,baseInstructions:lab.instructions,
+        developerInstructions:'只使用工坊提供的隔离工具。'}:{
+        baseInstructions:'只依据本会话收到的内容作答。不要执行命令、读取文件或使用工具。只返回完整 JSON 对象。',
+        developerInstructions:'每轮遵循工坊给出的回复格式。'})},'新建保留历史的工坊会话');
     threadId=result.thread?.id;
     if(!threadId||result.thread.ephemeral!==false)throw Error('桌面版未能保存创作会话。');
     if(result.model!==model||result.reasoningEffort!==effort)throw Error('桌面会话的模型或推理强度不符，已停止。');
@@ -144,7 +162,7 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
       const {thread}=await call('thread/read',{threadId,includeTurns:false});
       if(turn!==current)return;
       verify(thread);
-      if(thread.status?.type==='active')trace('thread/read',current.chars?'桌面服务仍在生成回复':'桌面服务确认本轮仍在运行，尚未输出正文');
+      if(thread.status?.type==='active')trace('thread/read',lab?'桌面服务确认本轮仍在执行':current.chars?'桌面服务仍在生成回复':'桌面服务确认本轮仍在运行，尚未输出正文');
     }catch(e){if(current===turn)close(e);}
     finally{current.checking=false;}
   }
@@ -174,7 +192,7 @@ export function desktopSession({launch=spawn,model=process.env.GLF_CODEX_MODEL,e
       if(!named){
         let title;
         try{title=JSON.parse(answer)?.title;}catch{}
-        const name='玩法工坊 · '+(typeof title==='string'?title.trim().replace(/\s+/g,' ').slice(0,36):'创作记录');
+        const name=(lab?'工坊开发 · ':'玩法工坊 · ')+(typeof title==='string'?title.trim().replace(/\s+/g,' ').slice(0,36):'创作记录');
         await call('thread/name/set',{threadId,name});
         named=true;
         trace('thread/name/set',name);

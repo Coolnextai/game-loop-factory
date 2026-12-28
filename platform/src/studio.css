@@ -915,3 +915,8 @@ details.gen-log { flex:none; min-width:0; max-width:100%; margin:14px 0 6px; bor
 .gen-lines code { color:#92ead6; background:transparent; padding:0; }
 .gen-lines .rejected,.gen-lines .rejected code { color:#ffbca4; }
 .gen-foot { padding:7px 12px; font-size:12px; color:var(--grey); }
+
+.lab-open{display:block;text-decoration:none;color:var(--violet);padding:15px 17px;border-radius:13px;margin-top:16px;border:1px solid #c8bdf6;background:#f6f4ff}
+.lab-open:hover{background:#efebff}
+.lab-open strong{display:flex;align-items:center;justify-content:space-between}
+.lab-open span{display:block;color:var(--grey);font-size:13px;margin-top:4px}

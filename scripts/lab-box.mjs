@@ -1,0 +1,124 @@
+// All untrusted commands, compilers and browser checks run inside one disposable
+// container. No bind mounts, host file writes, host shell evaluation or sockets.
+import {spawn,execFileSync} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+
+const repo=fileURLToPath(new URL('..',import.meta.url)),imageDir=path.join(repo,'scripts/lab-image');
+const MB=1024*1024;
+export const limits=['--network=none','--read-only','--init','--cap-drop=ALL','--security-opt=no-new-privileges',
+  '--user=1000:1000','--cpus=3','--memory=2g','--memory-swap=2g','--pids-limit=256','--shm-size=128m',
+  '--tmpfs=/work:rw,nosuid,nodev,uid=1000,gid=1000,mode=0700,size=128m',
+  '--tmpfs=/tmp:rw,nosuid,nodev,uid=1000,gid=1000,mode=0700,size=384m'];
+function docker(args,{input,signal,timeout=90000,limit=MB,progress,soft=false}={}){
+  return new Promise((resolve,reject)=>{
+    if(signal?.aborted)return reject(Error('已停止'));
+    const child=spawn('docker',args,{cwd:repo,signal,timeout,killSignal:'SIGKILL',stdio:['pipe','pipe','pipe']});
+    let out='',err='',overflow=false;
+    for(const [stream,isErr] of [[child.stdout,false],[child.stderr,true]]){
+      stream.setEncoding('utf8');
+      stream.on('data',chunk=>{
+        progress?.(chunk);
+        if(out.length+err.length+chunk.length<=limit){if(isErr)err+=chunk;else out+=chunk;}
+        else overflow=true;
+      });
+    }
+    child.on('error',e=>reject(Error(signal?.aborted?'已停止':e.code==='ENOENT'?'未找到 Docker，请启动本机 Docker。':e.message)));
+    child.stdin.on('error',()=>{});child.stdin.end(input);
+    child.on('close',(code,killed)=>{
+      if(killed||code==null)return reject(Error('隔离任务超时或中断，已终止环境'));
+      if(overflow&&!soft)return reject(Error('隔离输出超过上限'));
+      if(code!==0&&!soft)return reject(Error((err||out||'Docker 未能执行').slice(-1500)));
+      resolve({code,out,err:err+(overflow?'\n[输出过长，已截断]':'')});
+    });
+  });
+}
+const asText=entry=>entry?.body??'';
+function difference(a,b){
+  if(a?.binary||b?.binary)return '二进制文件 '+(a?.size||0)+' → '+(b?.size||0)+' 字节';
+  if((a?.size||0)+(b?.size||0)>2*MB)return '大文件，见完整源码';
+  if(!a||!b)return asText(a||b).split('\n').map(line=>(b?'+':'-')+line).join('\n');
+  // Use fixed names. Neither file names nor source become host command lines.
+  const dir=mkdtempSync(path.join(tmpdir(),'glf-diff-'));
+  try{
+    writeFileSync(path.join(dir,'before'),a.body);writeFileSync(path.join(dir,'after'),b.body);
+    try{return execFileSync('diff',['-u','before','after'],{cwd:dir,encoding:'utf8',timeout:3500,maxBuffer:5*MB});}
+    catch(e){return e.status===1?String(e.stdout).split('\n').slice(2).join('\n'):'见完整源码';}
+  }finally{rmSync(dir,{recursive:true,force:true});}
+}
+export function changes(before,after){
+  const result=[];
+  for(const file of new Set([...Object.keys(before),...Object.keys(after)])){
+    const a=Object.hasOwn(before,file)?before[file]:null,b=Object.hasOwn(after,file)?after[file]:null;
+    if(a?.hash===b?.hash)continue;
+    result.push({file,op:!b?'删除':!a?'新增':'修改',patch:difference(a,b),hash:b?.hash});
+  }
+  return result;
+}
+
+export async function openBox({emit,signal,base}){
+  const id='glf-'+randomUUID();
+  const close=()=>docker(['rm','-f',id],{timeout:15000,soft:true}).catch(()=>{});
+  const run=(args,options={})=>docker(['exec','-i',id,...args],{signal,...options});
+  const snapshot=async(prev={})=>{
+    const input=JSON.stringify(Object.fromEntries(Object.entries(prev).map(([k,v])=>[k,v.hash])));
+    const {out}=await run(['node','/kit/files.cjs'],{input,limit:60*MB});
+    const next=JSON.parse(out);
+    for(const [k,v] of Object.entries(next))if(v.body==null){
+      if(!Object.hasOwn(prev,k)||prev[k].hash!==v.hash)throw Error('文件快照无效');
+      next[k]=prev[k];
+    }
+    return next;
+  };
+  try{
+    emit('docker build','准备隔离镜像，仅由工坊的固定工具目录构建');
+    const {out}=await docker(['build','--quiet',imageDir],{signal,timeout:900000});
+    const image=out.trim().split('\n').at(-1);
+    if(!/^sha256:[\da-f]{64}$/.test(image))throw Error('镜像构建失败');
+    emit('docker run',limits.join(' ')+' '+image);
+    await docker(['run','-d','--rm','--name',id,...limits,image,'sleep','7200'],{signal});
+    signal.addEventListener('abort',close,{once:true});
+    const input=execFileSync('git',['archive',base,'src/act','LICENSE'],{cwd:repo,maxBuffer:64*MB});
+    await run(['tar','-xf','-'],{input});
+    await run(['sh','-c',`printf '%s\\n' '{"type":"module","private":true}' > package.json
+git init -q && git add . && git -c user.name=Studio -c user.email=studio@localhost commit -qm base`]);
+    const initial=await snapshot();
+    let prev=initial,seq=0;
+    emit('snapshot','独立工作目录 /work · 底座 '+base.slice(0,8)+' · '+Object.keys(initial).length+' 个文件');
+    async function record(number){
+      const next=await snapshot(prev),changed=changes(prev,next);
+      prev=next;
+      if(changed.length)emit('diff',changed.map(c=>c.op+' '+c.file).join('，'),{number,changed});
+    }
+    async function execute(command,by='Codex'){
+      if(typeof command!=='string'||!command.trim()||command.includes('\0')||Buffer.byteLength(command)>120000)
+        return {code:2,text:'命令为空或过长，请分段执行（每次小于 120 KB）。'};
+      const number=++seq;
+      emit('exec',command,{number,by});
+      const r=await run(['sh','-c',command],{soft:true,limit:256*1024});
+      const text=[r.out,r.err].filter(Boolean).join('\n');
+      emit('exit',text,{number,code:r.code,by});
+      await record(number);
+      return {code:r.code,text};
+    }
+    return {execute,close,
+      async view(file){
+        if(typeof file!=='string'||file.length>500||file.includes('\0'))throw Error('图片路径无效');
+        emit('view',file);
+        return (await run(['node','/kit/files.cjs','image',file],{limit:6*MB})).out;
+      },
+      async finish(){
+        const r=await execute('node /kit/build.mjs && node /kit/check.mjs','工坊');
+        if(r.code!==0)throw Error(r.text.slice(-2000)||'构建或启动失败');
+        const pack=JSON.parse((await run(['node','/kit/build.mjs','--export'],{limit:17*MB})).out);
+        await record(seq);
+        const delta=changes(initial,prev);
+        const files=Object.fromEntries(delta.filter(c=>c.op!=='删除').map(c=>[c.file,prev[c.file]]));
+        if(!Object.hasOwn(files,'game.js'))throw Error('未交付 game.js');
+        return {pack,delta,files};
+      }};
+  }catch(e){await close();throw e;}
+}

@@ -1,0 +1,114 @@
+import {randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {openBox} from './lab-box.mjs';
+import {desktopSession} from './codex-desktop.mjs';
+
+const root=fileURLToPath(new URL('..',import.meta.url));
+export const emptyBrief='从零创作一款全新的原创游戏。请做一部内容充实、值得长时间投入的完整作品，不做小游戏。所有创意由你决定。';
+const designBrief='先独立完成构思。这一轮不用工具，只返回一个 JSON 对象，title 写游戏名，design 写你的完整构思。';
+const implementation=`现在把你自己设计的游戏真正做出来。独立负责底层代码、作品内容、界面与测试，直接使用隔离工具写入文件、运行命令并自查修复。请实现完整作品，别停在演示、计划或小样。面向中文玩家。
+工程环境：workbox_exec 在断网的 /work 执行 sh 命令。每条命令从 /work 开始，文件保留。可用 heredoc 写文件。可以直接改写和增加底座源码（src/act），也可以自行编写所需的新模块，按需查阅。没有人替你补内容。
+交付入口 game.js。打包后在空白浏览器 body 中运行，可用本地 ES 模块、导入 CSS 和内嵌资源。只打包入口可达的依赖，无外部请求。独立存档使用 localStorage.getItem/setItem。已装 Node、esbuild、Playwright Core 和浏览器，依赖可查 /kit/package.json。
+构建用 node /kit/build.mjs，输出 play.html。启动检查用 node /kit/check.mjs，截图 /tmp/preview.png 可用 workbox_view 查看。可自写测试，浏览器路径 process.env.CHROME_BIN，在容器中用 --no-sandbox。不能使用其他环境。最后报告实际实现、操作、测试和不足。`;
+const tool=(name,description,key)=>({type:'function',name,description,
+  inputSchema:{type:'object',properties:{[key]:{type:'string'}},required:[key],additionalProperties:false}});
+export const toolSpecs=[tool('workbox_exec','在本次隔离工作区中执行一条 sh 命令。返回退出码和输出。','command'),
+  tool('workbox_view','查看隔离工作区中的 PNG 或 JPEG。','file')];
+const textResult=(text,success=true)=>({contentItems:[{type:'inputText',text}],success});
+
+export async function develop({wish='',emit,signal,boxFactory=openBox,sessionFactory=desktopSession}){
+  const base=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+  const brief=wish.trim()||emptyBrief;
+  let box,session,plan,build,chain=Promise.resolve();
+  const ask=async content=>{
+    emit('prompt',content);
+    return session.ask([{role:'user',content}],{signal,onTrace:({command,detail,...meta})=>emit(command,detail,meta)});
+  };
+  async function dispatch(name,args){
+    if(!build)return textResult('请先完成本轮的独立构思。',false);
+    if(signal.aborted)throw Error('已停止');
+    if(name==='workbox_view'){
+      try{return {contentItems:[{type:'inputImage',imageUrl:await box.view(args.file)}],success:true};}
+      catch(e){return textResult(e.message,false);}
+    }
+    if(name!=='workbox_exec')throw Error('未授权的工具');
+    const {code,text}=await box.execute(args.command);
+    return textResult('exit '+code+'\n'+(text.length>18000?text.slice(0,12000)+'\n…输出较长，可分段查看…\n'+text.slice(-6000):text),code===0);
+  }
+  try{
+    box=await boxFactory({signal,emit,base});
+    session=sessionFactory({lab:{tools:toolSpecs,instructions:'只遵循本次创作要求。所有执行和文件操作只可通过提供的隔离工具完成，不能访问宿主。仅输出公开进展和结果。',
+      call(name,args){const task=chain.then(()=>dispatch(name,args));chain=task.catch(()=>{});return task;}}});
+    const design=await ask(brief+'\n'+designBrief);
+    try{plan=JSON.parse(design);}catch{plan={design};}
+    const title=typeof plan?.title==='string'?plan.title.slice(0,80):'原创作品';
+    emit('design',String(plan?.design??design),{title});
+    build=true;
+    let report=await ask(implementation);
+    for(let attempt=0;;attempt++){
+      await chain;
+      if(signal.aborted)throw Error('已停止');
+      try{
+        const result=await box.finish();
+        if(signal.aborted)throw Error('已停止');
+        emit('ready','构建与启动检查通过',{title});
+        return {base,brief,title,design,report,...result};
+      }catch(e){
+        if(signal.aborted||attempt>=2)throw e;
+        emit('reject',e.message);
+        report=await ask('本次构建或启动没有通过。请在同一工作区自行修复并重新验证。原始报错如下。\n'+e.message);
+      }
+    }
+  }finally{session?.close();await box?.close();}
+}
+
+export const labRoot=path.join(os.homedir(),'.local','share','game-loop-factory','runs');
+const valid=id=>/^[0-9a-f-]{36}$/.test(id);
+export function labJobs({directory=labRoot,run=develop}={}){
+  let active;
+  const runDir=id=>path.join(directory,id);
+  function create(wish){
+    if(active)throw Error('已有开发任务正在进行');
+    const id=randomUUID(),dir=runDir(id),controller=new AbortController(),started=Date.now();
+    fs.mkdirSync(dir,{recursive:true,mode:0o700});
+    const log=path.join(dir,'events.jsonl');
+    const job=active={id,controller,events:[],state:'running',started};
+    let bytes=0;
+    function emit(command,detail='',meta={}){
+      if(command==='item/agentMessage/delta'&&job.events.at(-1)?.command===command&&Date.now()-started-job.events.at(-1).ms<2500)return;
+      const event={ms:Date.now()-started,command,detail,...meta},line=JSON.stringify(event)+'\n';
+      bytes+=Buffer.byteLength(line);
+      if(bytes>48*1024*1024){controller.abort();return;}
+      fs.appendFileSync(log,line,{mode:0o600});job.events.push(event);
+    }
+    emit('start',wish||emptyBrief,{started});
+    const timer=setTimeout(()=>controller.abort(),7200000);timer.unref();
+    Promise.resolve().then(()=>run({wish,signal:controller.signal,emit})).then(result=>{
+      if(controller.signal.aborted)throw Error('已停止');
+      fs.writeFileSync(path.join(dir,'game.json'),JSON.stringify(result),{mode:0o600});
+      emit('completed',result.title);
+    }).catch(e=>emit('failed',controller.signal.aborted?'开发停止，容器已关闭。':e.message))
+      .finally(()=>{active=null;clearTimeout(timer);});
+    return id;
+  }
+  const cancel=id=>{if(active&&active.id===id)active.controller.abort();};
+  function list(){
+    return fs.existsSync(directory)?fs.readdirSync(directory).filter(valid).map(id=>{
+      const file=path.join(runDir(id),'events.jsonl');
+      return {id,started:fs.existsSync(file)?fs.statSync(file).birthtimeMs:0};
+    }).sort((a,b)=>b.started-a.started).slice(0,30):[];
+  }
+  function get(id,since=0,game=false){
+    if(!valid(id))return null;
+    const dir=runDir(id),file=path.join(dir,game?'game.json':'events.jsonl');
+    if(!fs.existsSync(file))return null;
+    if(game)return JSON.parse(fs.readFileSync(file,'utf8'));
+    const events=active?.id===id?active.events:fs.readFileSync(file,'utf8').trim().split('\n').map(x=>JSON.parse(x));
+    return {id,events:events.slice(since),state:active?.id===id?'running':events.at(-1)?.command==='completed'?'completed':'failed'};
+  }
+  return {create,cancel,get,list,close:()=>active?.controller.abort()};
+}

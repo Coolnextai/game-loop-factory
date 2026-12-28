@@ -15,7 +15,7 @@ import { firstGame, keepFirst, keyStore, buildId } from './useChat.js';
 import { Experience, Focus } from './Experience.jsx';
 
 const samples = FIRST_STARTERS.map(({ data, text }) => ({ base: ORIGINAL.id, name: data.title, text }));
-const openWish = '从零想一个原创游戏，玩法完全由你决定。';
+const openWish = '从零想一款内容充实、值得长时间玩的完整原创游戏，玩法完全由你决定。';
 
 export function FirstGame({ games, open, first, inventions=[] }) {
   const [desktop,setDesktop]=useState(()=>!!keyStore.get()?.desktop);
@@ -157,7 +157,13 @@ export function FirstGame({ games, open, first, inventions=[] }) {
             {Object.entries({invent:'自由创作',free:'捉宠与守城',preset:'地形预设',graph:'导入蓝图',detail:'详细参数'}).map(([id,label])=>
               <button key={id} type="button" disabled={!!step} aria-pressed={method===id} onClick={()=>{setMethod(id);warn('');}}>{label}</button>)}
           </div>}
-          {invent && <p>说说想让玩家做什么，或留空让 AI 自己想。它会先设计玩法，再查需要的部件和规则，搭出可以试玩的场景。</p>}
+          {invent && <>
+            <a className="lab-open" href={published('lab/')} target="_blank" rel="noopener">
+              <strong>让 Codex 独立开发完整游戏 <ArrowRight size={18}/></strong>
+              <span>在隔离环境里改底座、写代码和测试，实时查看命令与文件差异</span>
+            </a>
+            <p>也可以只用现有部件生成作品数据。写下你的想法，或留空让 AI 独立构思。</p>
+          </>}
           {original && method==='free' && <p>说说想怎么探索、变强或布防。AI 会安排遭遇、收支和路线。地形预设和导入蓝图可免密钥使用。</p>}
           {original && method==='graph' ? <GraphInput value={blueprint} write={writePlan} busy={!!step}/> : original && local ? <WorldForm value={world} change={changeWorld} busy={!!step}/> : <>
           <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}
