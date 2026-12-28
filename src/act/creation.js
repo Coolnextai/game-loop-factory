@@ -8,8 +8,7 @@ import { apply } from './remake.js';
 
 // The creative brief is deliberately independent of the implementation,
 // the examples, the game registries and even the retrieval results.
-export const creativeBrief=`你要从零发明一款原创 3D 小游戏。优先遵循创作者的愿望。玩法交给你时，先想一个你自己觉得新奇的互动。玩家操纵角色，亲手对场景中的某个物体做了什么？这个物体的变化怎样又改变了玩家下一步能做的事？围绕这个互动自由设计一次短小、有输赢的挑战。去掉分数和文字后也要看得出自己做到了什么。构思一定要具体到动作的对象和真实后果。题材、操作、世界与规则完全由你决定。不要介绍故事或罗列系统。
-只回中文 JSON。play 写两句，分别描述玩家怎样改变物体、这个变化怎样影响接下来的操作。needs 是下一步你要查询的关键词数组，每个词写通用的物体名、动作名或事件名。至少一个词是玩家操作的动词。只写三至五个短词，别写主题或故事。ending 要写一个清楚的获胜条件，可以再写如何失败，最后写 title 游戏名。不要写代码或地图。`;
+export const creativeBrief='请用中文返回一个 JSON 对象。title 是游戏名，play 是你设计的玩法，ending 说明游戏如何延续或结束，needs 是你想查询的底座能力关键词数组。';
 const strings=(a,n=12)=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.trim()).slice(0,n):[];
 const prose=v=>typeof v==='string' && v.trim();
 const vec=(x,n=3)=>Array.isArray(x)&&x.length===n&&x.every(Number.isFinite);
@@ -101,12 +100,11 @@ export function assemble(out,design) {
   return game;
 }
 
-const delivery=`用你亲自查到的能力实现一款真实可玩的小游戏。区分玩家尝试的动作和场景里发生的结果。请用结果判断成功，检查能不能跳过你设计的关键动作。保留最初构思里最重要的操作，做出最小的一幕。只输出一个 JSON 对象，不写代码。
-你已查过资料，现在请用下面的格式交付一关。缺少资料可单独返回 open 说明编号数组或 search 搜索词数组补查。要使用还没查过的物件或字段，可打开对应页或 scene（全部原生字段和物件）。
-顶层 how 用一句中文告诉玩家实际做什么、怎样结束。cannot 为没能实现的原设计细节字符串数组。camp 是主关对象，camp.pieces 是场景物件数组，camp.spawn 是出生点。按资料直接写 camp 的其他字段。只写引擎能执行的东西。不要把设计说明或伪代码放进 camp。
-物件的数量、位置、组合由你决定。给出能真正玩到的挑战。利用空间和相互作用，检查能否绕过核心操作。每件物件必须写 kind（英文编号）、独一的 id、at:[x,y,z] 三个数字，参数直接写在物件上。y 是底面高度，平地 y=0。主角从 [0,0,0] 面朝 +z，此时画面左侧是 +x、右侧是 -x。WASD 移动，空格跳，鼠标左键攻击，F 互动。不写地形时自动给一块平地，顶层 floor:false 可以取消。不要把出生点放进障碍。
-可按需写 camp.responses 自创事件和结局（查 events），也能用 kind 为 goal 的实体终点（可加 when 条件），没有自动胜负。只有原设计为持续游玩才写顶层 endless:true。不能靠文字宣称规则，输赢必须有对应数据。务必保留核心动作，必要时用可执行的近似实现并在 cannot 列出差异。不必重写主角已有操作。只写游戏真正需要的字段，不要抄目录。when 中 has 仅指背包里的物品编号，不能写文字或条件。如果没有额外条件就不写 when。需要限制终点时先查 conditions。确认有可操作的对象和胜负判定。先写 camp，再根据实际有的东西写 how，最后写 cannot。how 用一句短句，不能声称还没做出的效果。JSON 不换行。`;
-const lookup='请按你的原始构思决定需要查询的底座能力。在 open 选择说明的英文编号，然后在 plan 写明这些能力如何结合。只返回 JSON。编号严格照目录，不限制组合，要选出用于玩家动手的场景物件和判断结局的方法，按需查清具体用法，plan 简述结合方法。打开说明之后仍可换关键词查询。先查询，不要生成游戏数据。';
+const delivery=`请用查到的底座能力实现你自己的设计。需要补查时可只返回 open（说明编号数组）或 search（关键词数组）。完成时只交一个 JSON 对象，按下面的接口交付。
+主关用 camp 对象，camp.pieces 是数组，可为空。camp 的其他字段见 scene。也可按资料用 plan 替代 camp。可选顶层 dungeons 是以编号为键的其他关卡，changes 是修改数组。没有地形时默认补平地，可用顶层 floor:false 关闭。
+按对应页写物件 kind 和字段，若写 id 须唯一。位置 at 和出生点 spawn 是 [x,y,z]，y 为底面高度，默认平地 y=0。默认出生点 [0,0,0] 面向 +z，左边是 +x。若设计有结局请实现对应判定，持续游玩可写顶层 endless:true。
+顶层 how 是给玩家的中文玩法说明，限 320 字，只写实际可玩的内容。cannot 是没能实现的部分及与原设计差异的文字数组。只使用资料中可执行的字段。`;
+const lookup='请根据最初构思自己查阅底座。回复 JSON，open 是想看的说明编号数组，按目录原样填写。可用 search 关键词数组继续搜索。plan 可简述你的实现想法。';
 
 export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},onTrace,check}) {
   const log=(command,detail)=>onTrace?.({command,detail:String(detail).slice(0,620)});
@@ -120,20 +118,21 @@ export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},onTrace,c
     const results=book?findPages(book,terms.filter(t=>t!=='*')):[];
     const found=unique(results.flatMap(r=>r.hits));
     if(results.length)log('findPages',results.map(r=>r.term+' → '+(r.hits.join('、')||'无匹配')).join(' · '));
-    const directory=book?[...book.values()].map(p=>p.id+' '+p.name).join('，'):'';
+    const directory=book?[...book.values()].map(p=>p.id+' '+p.name).sort().join('，'):'';
     const matches=found.map(id=>book.get(id).name+' «'+id+'»').join('，');
     const index=terms.includes('*')||!matches?directory:matches+'。完整目录 '+directory;
     const context=design?'原愿望 '+wish+'\n你的最初构思 '+JSON.stringify(design)+'\n'+(ideaPlan?'你的实施想法 '+ideaPlan+'\n':''):'';
     const refs=pages.map(id=>id+' '+book.get(id).body).join('\n');
-    const syntax=step==='assemble'?'世界事件写 camp.responses 数组。每条 {on:英文事件名,match:限定字段,result:"won"或"lost",text:提示}。按需省略 match 和 text，或以 effects 数组代替 result。不要给完全相同的事件和条件写两个相反结果。判断条件 when 必须是对象，不能写句子。':'';
+    const syntax=pages.includes('events')?'世界事件写 camp.responses 数组。每条 {on:英文事件名,match:限定字段,result:"won"或"lost",text:提示}。按需省略 match 和 text，或以 effects 数组代替 result。不要给完全相同的事件和条件写两个相反结果。判断条件 when 必须是对象，不能写句子。':'';
     const system=step==='design'?creativeBrief:step==='lookup'?lookup:delivery;
-    const user=step==='design'?wish:context+(step==='lookup'||terms.length?'根据你查的词找到的说明（可按编号打开任何页） '+index+'。通用说明有 events 世界事件与结局，conditions 条件，effects 效果。物体需要自行变化或影响其他物体时查 object，goal 实体终点，scene 关卡字段。\n':'')+
+    const user=step==='design'?wish:context+(step==='lookup'||terms.length?'根据你查的词找到的说明（可按编号打开任何页） '+index+'。\n':'')+
       (refs?'你查到的说明（?表示可选）\n'+refs+'\n'+syntax:'');
     const messages=[{role:'system',content:system},{role:'user',content:user+fix}];
     const entry={step,...(book?{results,read:pages,all:index===directory && (step==='lookup'||terms.length>0)}:{})};
     trace.push(entry);
     onStep((fix?'正在修正':'正在')+stage+'…');
     log('createFreely / '+step,'第 '+(calls+1)+' 次请求 · '+(fix?'修正 · ':'')+stage);
+    if(!calls)onTrace?.({command:'prompt',detail:wish+'\n'+creativeBrief});
     let out;
     try {
       calls++;
@@ -143,7 +142,7 @@ export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},onTrace,c
       cannot=strings(out.cannot);
       if(cannot.length && Object.keys(out).length===1)return {why:'没有实现这次的设计',...report()};
       if(step==='design'){
-        if(![out.title,out.play,out.ending].every(prose)||!strings(out.needs).length||!out.needs.every(prose))throw Error('请写清 title、play、ending 和 needs');
+        if(![out.title,out.play,out.ending].every(prose)||!Array.isArray(out.needs)||!out.needs.every(prose))throw Error('请写清 title、play、ending 和 needs');
         log('design','《'+out.title+'》'+out.play+' '+out.ending);
         design=out; terms=strings(out.needs); book=capabilityBook(); fix=''; continue;
       }

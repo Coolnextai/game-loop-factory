@@ -167,10 +167,11 @@ export async function makeFirst(R, { text, key, sample = false, plan, inventRule
   if (!sample && !plan && !key) return { why: '先填调用密钥，或直接试玩现成点子。', cannot: [], calls: 0 };
   if (!sample && !text?.trim()) return { why: '请先说说你想玩的游戏。', cannot: [], calls: 0 };
   const usage = [];
+  const connection=key?.desktop && inventRules ? {...key,series:true}:key;
   const activity=[],start=Date.now();
   const record=key?.desktop && !plan && !sample ? event=>{
     if(event.command==='item/agentMessage/delta' && activity.at(-1)?.command===event.command)activity.pop();
-    activity.push({ms:Date.now()-start,command:event.command,detail:event.detail});
+    activity.push({ms:Date.now()-start,command:event.command,detail:event.detail,...(event.threadId?{threadId:event.threadId,model:event.model,effort:event.effort}:{})});
     onTrace?.(event);
   }:onTrace;
   const metered = async (...args) => {
@@ -186,7 +187,7 @@ export async function makeFirst(R, { text, key, sample = false, plan, inventRule
   if (sample && !preset) return { why: '没有这个点子，请刷新后再试。', calls: 0, cannot: [] };
   const local = plan || preset?.data;
   const r = await firstGeneration(R, preset?.text || text, { onStep, onTrace:record, expected, diagnose, inventRules, graphOnly, directed, kits: directed, rounds: local ? 0 : 2,
-    answer: local ? async () => structuredClone(local) : (msgs) => ask(key, msgs, { fetchImpl: key?.desktop ? fetchImpl : metered, onTrace:record }) });
+    answer: local ? async () => structuredClone(local) : (msgs) => ask(connection, msgs, { fetchImpl: key?.desktop ? fetchImpl : metered, onTrace:record }) });
   const report = { ...(!local&&key?.desktop?{provider:'desktop',activity}:{}), ...(r.design?{origin:'online-creation',design:r.design,trace:r.trace,consulted:r.consulted}:inventRules?{origin:'online-invention'}:{}), ...(r.tactics?{tactics:r.tactics}:{}), checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
     ...(r.game?.camp.worldPlan ? { origin:r.game.camp.worldPlan.version===2?(plan?'authored-graph':'online-graph'):(plan?'planned':'online-plan'), world:r.game.camp.worldPlan.request } : {}) };
   return { ...r, calls: report.calls, report };

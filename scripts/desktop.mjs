@@ -8,7 +8,7 @@ import { createReadStream } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { desktopReply } from './codex-desktop.mjs';
+import { desktopReply, desktopSession } from './codex-desktop.mjs';
 import { DESKTOP } from '../src/act/desktop.js';
 
 const web='https://coolnextai.github.io';
@@ -23,7 +23,7 @@ function pairPage(res,token){
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>连接桌面版 · 玩法工坊</title>
     <style>body{font:16px/1.7 system-ui;color:#28263a;background:#f7f6ff;padding:24px;max-width:420px;margin:auto}small{color:#5344af}h1{font-size:24px}button{border:0;border-radius:12px;padding:14px;background:#5b47c9;color:white;font:inherit;cursor:pointer;width:100%}a{color:#5143aa}</style>
     <small>玩法工坊　·　本机连接</small><h1>让创作台使用 Codex 桌面版</h1>
-    <p>允许 coolnextai.github.io 的发起标签页把游戏愿望和作品数据交给桌面版处理。使用当前账号的额度。工坊收不到你的登录凭据。</p>
+    <p>允许 coolnextai.github.io 的发起标签页把游戏愿望和作品数据交给桌面版处理。使用当前账号的额度，创作内容会保留在桌面会话里。工坊收不到你的登录凭据。</p>
     <button>允许连接</button><p><a href="/?start=first" target="_blank" rel="noopener">直接打开本机创作台</a></p>
     <script nonce="` + nonce + `">document.querySelector('button').onclick=()=>{
       if(!opener){location.replace('/?start=first');return}
@@ -31,9 +31,24 @@ function pairPage(res,token){
     }</script></html>`);
 }
 
-export function desktopServer(site,{reply=desktopReply}={}){
+export function desktopServer(site,{reply=desktopReply,createSession=desktopSession}={}){
   const access=randomBytes(32).toString('hex');
-  const jobs=new Set();
+  const jobs=new Set(),waiting=new Map();
+  // Only accept single-use continuations issued here, tied to this origin.
+  // A stalled tab or a closed worker cannot hold a server process indefinitely.
+  function release(token){
+    const saved=waiting.get(token);
+    if(!saved)return;
+    waiting.delete(token);clearTimeout(saved.timer);
+    return saved.session;
+  }
+  function park(session,origin){
+    const token=randomBytes(32).toString('hex');
+    const timer=setTimeout(()=>release(token)?.close(),45000);
+    timer.unref();
+    waiting.set(token,{session,origin,timer});
+    return token;
+  }
   const server=http.createServer(async(req,res)=>{
     const send=(status,body)=>res.writeHead(status,{'content-type':'application/json'}).end(JSON.stringify(body));
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -53,7 +68,6 @@ export function desktopServer(site,{reply=desktopReply}={}){
       }
       if(req.method!=='POST'||req.headers['x-glf-desktop']!==(origin===web?access:'local')||
         req.headers['content-type']!=='application/json')return send(403,{});
-      if(jobs.size>=3)return send(429,{why:'桌面版正在处理其他愿望，请稍后重试。'});
       let data;
       try{
         const buffer=[];let size=0;
@@ -64,6 +78,10 @@ export function desktopServer(site,{reply=desktopReply}={}){
       if(!Array.isArray(messages)||!messages.length||messages.length>32||messages.some(m=>
         !['system','user','assistant'].includes(m?.role)||typeof m.content!=='string')||
         !messages.some(m=>m.role==='user'))return send(400,{});
+      if(data.continuation!=null && waiting.get(data.continuation)?.origin!==origin)
+        return send(409,{why:'本次创作会话已失效，请重新开始。'});
+      if(jobs.size>=3 || (!data.continuation && waiting.size+jobs.size>=6))
+        return send(429,{why:'桌面版正在处理其他愿望，请稍后重试。'});
       const job=new AbortController();
       jobs.add(job);
       res.once('close',()=>job.abort());
@@ -74,11 +92,18 @@ export function desktopServer(site,{reply=desktopReply}={}){
       const finish=(status,data)=>{
         if(!res.destroyed)stream?res.end(line(data)):send(status,data);
       };
+      let session;
       try{
-        const answer=await reply(messages,{signal:job.signal,onTrace});
-        finish(200,{answer});
+        if(data.continuation)session=release(data.continuation);
+        else if(data.begin===true)session=createSession();
+        const answer=await (session?.ask??reply)(messages,{signal:job.signal,onTrace});
+        if(session && !res.destroyed){
+          const continuation=park(session,origin);
+          session=null;
+          finish(200,{answer,continuation});
+        }else finish(200,{answer});
       }catch(e){finish(502,{why:e.message});}
-      finally{jobs.delete(job);}
+      finally{session?.close();jobs.delete(job);}
       return;
     }
     if(req.method!=='GET')return send(405,{});
@@ -93,7 +118,11 @@ export function desktopServer(site,{reply=desktopReply}={}){
       createReadStream(file).on('error',()=>res.destroy()).pipe(res);
     }catch{send(404,{});}
   });
-  server.cancelAll=()=>{for(const job of jobs)job.abort();};
+  server.cancelAll=()=>{
+    for(const job of jobs)job.abort();
+    for(const token of waiting.keys())release(token).close();
+  };
+  server.on('close',server.cancelAll);
   return server;
 }
 

@@ -15,7 +15,7 @@ import { firstGame, keepFirst, keyStore, buildId } from './useChat.js';
 import { Experience, Focus } from './Experience.jsx';
 
 const samples = FIRST_STARTERS.map(({ data, text }) => ({ base: ORIGINAL.id, name: data.title, text }));
-const openWish = '自由创造一款你想玩的游戏，主题和规则都由你决定。';
+const openWish = '从零想一个原创游戏，玩法完全由你决定。';
 
 export function FirstGame({ games, open, first, inventions=[] }) {
   const [desktop,setDesktop]=useState(()=>!!keyStore.get()?.desktop);
@@ -166,7 +166,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           <DesktopLink busy={!!step} change={active=>{setDesktop(active);enter('');warn('');}}/>
           {!desktop && (!keyStore.get() || !!error || key) && <label>{keyStore.get() ? '更换调用密钥' : '或填调用密钥'} · 保存在这台设备上<input type="password" autoComplete="off" value={key} onChange={(e) => enter(e.target.value)} /></label>}
           <div className="firstactions">
-            <small>{desktop?'使用桌面账号额度':'在线生成可能收费'}{invent?'，最多调用 7 次':''}。确认后保存。</small>
+            <small>{desktop?'占用桌面账号额度并保存会话':'在线生成可能收费'}{invent?'，最多调用 7 次':''}。确认后保存。</small>
             <button type="submit" className="btn primary" disabled={!!step || (!invent && !text.trim()) || !base}>
               {invent && !text.trim()?'交给 AI 创作':'做第一版'}<ArrowRight />
             </button>

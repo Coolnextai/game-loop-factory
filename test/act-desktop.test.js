@@ -15,7 +15,12 @@ const messages=[{role:'system',content:'JSON'},{role:'user',content:'做一关'}
 
 test('the loopback studio rejects arbitrary origins, rebinding, unpaired tabs and non-message requests',async t=>{
   const seen=[];
-  const server=desktopServer('/unused',{reply:async m=>{seen.push(m);return '{}';}});
+  let sessions=0,closed=0;
+  const server=desktopServer('/unused',{reply:async m=>{seen.push(m);return '{}';},
+    createSession:()=>{
+      const current=++sessions;
+      return {ask:async()=>String(current),close:()=>{closed++;}};
+    }});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   t.after(()=>server.close());
@@ -41,6 +46,21 @@ test('the loopback studio rejects arbitrary origins, rebinding, unpaired tabs an
   assert.equal((await query({origin:web,token})).status,200);
   assert.equal((await query()).status,200);
   assert.deepEqual(seen,[messages,messages]);
+  const a=JSON.parse((await query({body:{messages,begin:true}})).result);
+  const b=JSON.parse((await query({body:{messages,begin:true}})).result);
+  assert.equal(a.answer,'1');
+  assert.equal(b.answer,'2');
+  assert.notEqual(a.continuation,b.continuation);
+  const body={messages,continuation:a.continuation};
+  assert.equal((await query({body,origin:web,token})).status,409);
+  assert.equal((await query({body:{messages,continuation:'untrusted-id'}})).status,409);
+  const next=JSON.parse((await query({body})).result);
+  assert.equal(next.answer,'1');
+  assert.notEqual(a.continuation,next.continuation);
+  assert.equal((await query({body})).status,409);
+  server.cancelAll();
+  assert.equal(closed,2);
+  assert.equal((await query({body:{messages,continuation:next.continuation}})).status,409);
 });
 
 test('desktop disconnect never sends messages or a pairing to another provider',async()=>{
@@ -54,16 +74,21 @@ test('recorded desktop studio run makes an original, changes just its title, and
   await R.init();
   const record=JSON.parse(fs.readFileSync(new URL('../docs/data/acceptance/discovery/studio.json',import.meta.url)));
   const replies=[...record.raw,record.edit.raw];
+  const continuation='a'.repeat(64);
   const fetchImpl=async(url,options)=>{
     assert.equal(url,DESKTOP+'/answer');
     assert.equal(options.headers.authorization,undefined);
-    assert.deepEqual(Object.keys(JSON.parse(options.body)),['messages']);
-    return Response.json({answer:replies.shift()});
+    const {messages:input,...rest}=JSON.parse(options.body);
+    assert.ok(input.length);
+    assert.deepEqual(rest,replies.length===4?{begin:true}:replies.length===1?{}:{continuation});
+    return Response.json({answer:replies.shift(),continuation});
   };
   const r=await makeFirst(R,{text:record.wish,key:desktop,inventRules:true,fetchImpl});
   assert.ok(r.game,r.why);
   assert.equal(r.report.provider,'desktop');
   assert.equal(r.report.calls,3);
+  assert.deepEqual(desktop,{desktop:true});
+  assert.ok(!JSON.stringify(r.report).includes(continuation));
   assert.doesNotMatch(JSON.stringify(r.report),/X-GLF-Desktop|sessionStorage/);
   const original=structuredClone(r.game);
   const edit=await ask(desktop,[{role:'user',content:record.edit.text}],{fetchImpl});
@@ -116,30 +141,53 @@ test('the desktop reader preserves fragmented Chinese events, terminal failures 
   await assert.rejects(ask(desktop,messages,{onTrace,fetchImpl:respond(first)}),/中断/);
 });
 
-test('command activity exposes public method names and response size, never raw RPC data or private notifications',async t=>{
-  const {desktopReply}=await import('../scripts/codex-desktop.mjs');
+test('one durable thread per creation, verifies the selected configuration and streams only public activity',async t=>{
+  const {desktopSession}=await import('../scripts/codex-desktop.mjs');
   const {PassThrough}=await import('node:stream');
   const {EventEmitter}=await import('node:events');
   const before=process.env.GLF_CODEX_DESKTOP;
   process.env.GLF_CODEX_DESKTOP=process.execPath;
   t.after(()=>{if(before)process.env.GLF_CODEX_DESKTOP=before;else delete process.env.GLF_CODEX_DESKTOP;});
-  const events=[];
-  const reply=await desktopReply(messages,{onTrace:e=>events.push(e),timeout:3000,launch:()=>{
+  const events=[],calls=[];
+  const model='selected',effort='max';
+  const thread={id:'record',model,reasoningEffort:effort,ephemeral:false};
+  let extraTools=false;
+  const launch=(_,args)=>{
+    assert.ok(args.includes('shell_tool')&&args.includes('unified_exec'));
     const child=new EventEmitter();
     child.stdin=new PassThrough();child.stdout=new PassThrough();
     child.kill=()=>child.emit('close');
     const send=obj=>child.stdout.write(JSON.stringify(obj)+'\n');
     child.stdin.on('data',buf=>{
-      const {id,params}=JSON.parse(buf);
-      if(id===1)send({id,result:{}});
-      if(id===2)send({id,result:{account:{type:'chatgpt',email:'private-account'}}});
-      if(id===3){
+      const {id,method,params}=JSON.parse(buf);
+      calls.push(method);
+      if(id==null)return;
+      const results={
+        'account/read':{account:{type:'chatgpt',email:'private-account'}},
+        'model/list':{data:[{model,isDefault:true,supportedReasoningEfforts:[{reasoningEffort:effort}]}]},
+        'config/read':{config:{mcp_servers:{external:{}}}},
+        'thread/start':{thread,model,reasoningEffort:effort,instructionSources:[]},
+        'mcpServerStatus/list':{data:[{tools:extraTools?{test:{}}:{}}]},
+        'thread/read':{thread},
+      };
+      if(method==='thread/start'){
         assert.deepEqual(params.environments,[]);
-        assert.equal(params.isolatedDynamicTools,true);
-        send({id,result:{thread:{id:'private-id'}}});
+        assert.equal(params.ephemeral,false);
+        assert.equal(params.cwd,process.cwd());
+        assert.equal(params.projectId,undefined);
+        assert.equal(params.allowProviderModelFallback,false);
+        assert.equal(params.config.project_doc_max_bytes,0);
+        assert.equal(params.config.mcp_servers.external.enabled,false);
+        assert.equal(params.model,model);
+        assert.equal(params.config.model_reasoning_effort,effort);
       }
-      if(id===4){
-        const p={threadId:'private-id'};
+      send({id,result:results[method]||{}});
+      if(method==='turn/start'){
+        assert.equal(params.effort,effort);
+        assert.equal(params.model,model);
+        assert.equal(params.threadId,thread.id);
+        assert.equal(params.input[0].text,'做一关\nJSON');
+        const p={threadId:thread.id};
         send({method:'item/reasoning/textDelta',params:{...p,delta:'private-fields'}});
         send({method:'item/agentMessage/delta',params:{...p,delta:'private-body'}});
         send({method:'item/completed',params:{...p,item:{type:'agentMessage',text:'{"ok":true}'}}});
@@ -147,9 +195,21 @@ test('command activity exposes public method names and response size, never raw 
       }
     });
     return child;
-  }});
-  assert.equal(reply,'{"ok":true}');
+  };
+  const session=desktopSession({launch,model,effort});
+  const options={onTrace:e=>events.push(e),timeout:3000};
+  for(let i=0;i<2;i++)assert.equal(await session.ask(messages,options),'{"ok":true}');
+  session.close();
+  const count=method=>calls.filter(m=>m===method).length;
+  assert.equal(count('thread/start'),1);
+  assert.equal(count('thread/name/set'),1);
+  assert.equal(count('thread/read'),2);
   assert.doesNotMatch(JSON.stringify(events),/private|reasoning|glf-session-/);
-  assert.ok(events.some(e=>e.command==='turn/start'));
+  assert.ok(events.some(e=>e.threadId===thread.id && e.model===model && e.effort===effort));
   assert.ok(events.some(e=>e.command==='item/agentMessage/delta' && e.detail.includes('12')));
+  await assert.rejects(desktopSession({launch,model:'missing',effort}).ask(messages,options),/不支持/);
+  await assert.rejects(desktopSession({launch,model,effort:'missing'}).ask(messages,options),/不支持/);
+  extraTools=true;
+  await assert.rejects(desktopSession({launch,model,effort}).ask(messages,options),/外部工具/);
+  assert.equal(count('turn/start'),2);
 });

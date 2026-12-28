@@ -900,6 +900,7 @@ pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; 
 .wishbox [role="status"],.wishbox h2 { scroll-margin-top:80px; }
 details.gen-log { flex:none; min-width:0; max-width:100%; margin:14px 0 6px; border:1px solid var(--edge); border-radius:12px; background:#f7f8fd; color:#353457; overflow:hidden; font-size:13px; line-height:1.5; }
 .gen-log summary { padding:10px 13px; color:#423c83; cursor:pointer; }
+.gen-lines code + div { white-space:pre-line; }
 .gen-log summary time { float:right; font-variant-numeric:tabular-nums; }
 .gen-design { padding:0 13px 10px; overflow-wrap:anywhere; max-height:8.5em; overflow:auto; }
 .gen-lines { max-height:min(35vh,295px); overflow:auto; padding:6px 14px; background:#1d2031; color:#e4e6f4; overscroll-behavior:contain; }

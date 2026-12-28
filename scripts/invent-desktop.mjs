@@ -1,7 +1,7 @@
 // Probe the same no-card path as the studio through the desktop application.
 // The record contains the wish and the verbatim responses, no credentials.
 import fs from 'node:fs';
-import { desktopReply } from './codex-desktop.mjs';
+import { desktopSession } from './codex-desktop.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import R from '@dimforge/rapier3d-compat';
@@ -16,7 +16,8 @@ if (fs.existsSync(output) || fs.existsSync(output+'.glf.json')) throw Error('请
 const raw=[],requests=[],activity=[];
 const start=Date.now();
 const onTrace=event=>{
-  const line={ms:Date.now()-start,...event};
+  const line={ms:Date.now()-start,command:event.command,detail:event.detail};
+  if(event.threadId)console.error('Codex',event.threadId,event.model,event.effort);
   if(event.command==='item/agentMessage/delta' && activity.at(-1)?.command===event.command)activity.pop();
   activity.push(line);
   console.error(line.ms,line.command,line.detail);
@@ -26,14 +27,15 @@ const files=['creation','capabilities','responses','objects','rules','first'].ma
 const source={provider:'desktop',base:execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim(),
   prompt:sha(creativeBrief),catalog:sha(JSON.stringify([...capabilityBook()])),generator:sha(Buffer.concat(files))};
 await R.init();
+const session=desktopSession();
 const answer=async (messages,{step})=>{
-  const reply=await desktopReply(messages,{onTrace});
+  const reply=await session.ask(messages,{onTrace});
   requests.push({step,hash:sha(JSON.stringify(messages))});
   raw.push(reply);
   console.error(step, reply.slice(0,300));
   return JSON.parse(reply);
 };
-const {game,why,calls,ms,cannot,checks,rejected,design,trace}=await firstGeneration(R,wish,{inventRules:true,answer,onTrace,onStep:console.error});
+const {game,why,calls,ms,cannot,checks,rejected,design,trace}=await firstGeneration(R,wish,{inventRules:true,answer,onTrace,onStep:console.error}).finally(()=>session.close());
 const receipt={version:2,wish,source,requests,raw,design,trace,activity,why,calls,ms,cannot,checks,rejected};
 fs.writeFileSync(output,JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
 if (game) {

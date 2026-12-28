@@ -63,7 +63,7 @@ export async function askDesktop(connection,messages,{fetchImpl=globalThis.fetch
   try{
     response=await fetchImpl(DESKTOP+'/answer',{method:'POST',credentials:'omit',redirect:'error',
       headers:{Accept:onTrace?'application/x-ndjson':'application/json','Content-Type':'application/json','X-GLF-Desktop':connection.token||'local'},
-      body:JSON.stringify({messages})});
+      body:JSON.stringify({messages,...(connection.series?connection.continuation?{continuation:connection.continuation}:{begin:true}:{})})});
   }catch{throw Error('连不上本机 Codex。请确认桌面连接正在运行，或直接在本机工坊打开。');}
   if(response.status===403)throw Error('桌面连接已失效，请重新连接。');
   let body;
@@ -72,5 +72,9 @@ export async function askDesktop(connection,messages,{fetchImpl=globalThis.fetch
       ?await streamReply(response,onTrace):await response.json();
   }catch{throw Error('桌面回复中断或无法读取，请重试。');}
   if(!response.ok||body.why)throw Error(body.why||'桌面创作请求未完成。');
+  if(connection.series){
+    if(!/^[a-f0-9]{64}$/.test(body.continuation||''))throw Error('请重启本机工坊服务以保留同一条桌面会话。');
+    connection.continuation=body.continuation;
+  }
   try{return JSON.parse(body.answer);}catch{throw new SyntaxError('桌面版没有返回完整的 JSON。');}
 }

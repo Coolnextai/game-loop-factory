@@ -18,12 +18,19 @@ export function GenerationLog({rows,start,running=false,recorded=false,resumed=f
   const active=rows?.at(-1);
   if(!active)return null;
   const age=Math.max(0,Math.floor((now-start-active.ms)/1000));
+  const session=rows.find(r=>r.command==='thread/started' && /^[a-f0-9-]{36}$/.test(r.threadId));
+  const title=rows.find(r=>r.command==='thread/name/set');
   const design=rows.find(r=>r.command==='design');
   return <details className="gen-log" open={running}>
     <summary>
       <strong>{recorded?'回看这次生成':running?'Codex 正在创作':'查看生成过程'}</strong>
       <time>{duration(running?Math.max(active.ms,now-start):active.ms)}</time>
     </summary>
+    {session && <div className="gen-design">
+      <strong>{session.model} · {session.effort}</strong><br/>
+      {title?.detail || '桌面会话'} · <a href={'codex://threads/'+session.threadId}>在 Codex 打开</a>
+      <br/><small>{session.threadId}</small>
+    </div>}
     {resumed && <div className="gen-design">前两轮沿用创作台的原始回答，计时从续跑开始。</div>}
     {design && <div className="gen-design">{design.detail}</div>}
     <div className="gen-lines" tabIndex="0" aria-label="命令与返回结果" ref={list}

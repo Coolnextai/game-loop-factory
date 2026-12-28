@@ -54,7 +54,7 @@ export async function writeStudioDraft(target,slot,{game,report,wish}){
   if(errors.length)throw Error(errors.join('，'));
   writeSample(target,{...game.camp,name:slot},'SU.64');
   return {id:slot,title:game.camp.title,wish,desktop:true,how:game.camp.creation.how,
-    idea:report.design.play,consulted:report.consulted,activity:report.activity};
+    idea:report.design.play,consulted:report.consulted,activity:report.activity.map(({ms,command,detail})=>({ms,command,detail}))};
 }
 
 // Rebuild public drafts solely from their recorded answers. A failed run

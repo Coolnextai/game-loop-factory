@@ -7,7 +7,7 @@ export function useActivity(){
   const [rows,setRows]=useState([]);
   const reset=()=>{start.current=Date.now();setRows([]);};
   const add=event=>{
-    const row={ms:Date.now()-start.current,command:event.command,detail:event.detail};
+    const row={ms:Date.now()-start.current,command:event.command,detail:event.detail,...(event.threadId?{threadId:event.threadId,model:event.model,effort:event.effort}:{})};
     setRows(old=>[...(row.command==='item/agentMessage/delta' && old.at(-1)?.command===row.command ? old.slice(0,-1) : old),row]);
   };
   return {start:start.current,rows,add,reset};
