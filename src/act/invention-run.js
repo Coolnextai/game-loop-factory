@@ -2,12 +2,14 @@
 // choice UI. Only physics decides when an area is entered or a roll starts.
 import { compileInvention, enabled, satisfies, transition, RANGE } from './invention.js';
 
-const format = ({key,op,n})=>key+(op==='@'?'在':op)+n;
+const symbols={'@':'在','>=':'≥','<=':'≤','!=':'≠'};
+const format = ({key,op,n})=>key+(symbols[op] || op)+n;
 const describe = rules=>rules.map(format).join('，');
 const bound = n=>Number.isFinite(n) && Math.abs(n)<100;
 
 export function createInvention({level,hero,combat,world}) {
   const data=level.invention, book=compileInvention(data);
+  const variable=new Set(book.rules.flatMap(r=>r.effects.map(e=>e.key)));
   const events=[], keep=world.kept();
   const fresh=()=>({state:book.initial, ticks:0, inside:[], started:false});
   let save=keep.invention ||= fresh();
@@ -86,8 +88,8 @@ export function createInvention({level,hero,combat,world}) {
     if (menu==='guide') return {title:data.title,about:data.goal+'　'+summary(),guide:true,restart:save.started,
       options:[
         {name:'操作',text:(book.sites.length?'走进地上的光圈。':'')+'互动用 F 或屏幕上的动作键。'+(book.rules.some(r=>r.on==='每秒')?'第一次行动开始计时，查看玩法时暂停。':'')},
-        ...book.rules.map(r=>({name:r.at+' · '+r.on+' · '+r.name,text:save.state.used.includes(r.id)?'已完成':detail(r)})),
         ...book.endings.map(e=>({name:e.result==='胜'?'胜利':'失败',text:describe(e.when)})),
+        ...book.rules.map(r=>({name:r.at+' · '+r.on+(r.on===r.name?'':' · '+r.name),text:save.state.used.includes(r.id)?'已完成':detail(r)})),
       ],skip:'返回游戏'};
     if (!menu) return null;
     return {title:'选择行动',about:summary(),options:menu.map(r=>({name:r.name,text:r.at+' · '+detail(r),short:!enabled(book,save.state,r)}))};
@@ -115,14 +117,17 @@ export function createInvention({level,hero,combat,world}) {
     },
     text(){return '';},
     readout(){return {...structuredClone(save.state),end:end(),ticks:save.ticks};},
-    chips(){return Object.entries(save.state.values).map(([k,v],i)=>({id:'value-'+i,text:k+(typeof v==='number'?' ':'在')+v}));},
+    // Static facts remain visible in the guide. Keep the live HUD for
+    // values the player or the world can actually change.
+    chips(){return Object.entries(save.state.values).filter(([k])=>variable.has(k))
+      .map(([k,v],i)=>({id:'value-'+i,text:k+(typeof v==='number'?' ':'在')+v}));},
     shapes(){
       return book.sites.filter(visible).map(p=>{
         const actions=book.rules.filter(r=>r.at===p.name);
         const ready=actions.find(r=>enabled(book,save.state,r));
         return {id:p.name,type:'landmark',name:p.name,at:position(p),look:p.look,range:RANGE,
           hot:distance(p)<=RANGE,active:!actions.length || !!ready,
-          hint:ready ? ready.on+' · '+ready.name : actions.length?'暂无行动':''};
+          hint:ready ? (ready.name===ready.on ? ready.on : ready.on+' · '+ready.name) : actions.length?'暂无行动':''};
       });
     },
   };

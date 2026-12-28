@@ -5,8 +5,8 @@ import R from '@dimforge/rapier3d-compat';
 import { firstGeneration, makeFirst } from '../src/act/first.js';
 import { buildInvention } from '../src/act/invention-design.js';
 import { rulesSchema } from '../src/act/invention-prompts.js';
-import { compileInvention, inspectInvention } from '../src/act/invention.js';
-import { apply, checkDraft, remake } from '../src/act/remake.js';
+import { compileInvention, inspectInvention, transition } from '../src/act/invention.js';
+import { apply, checkDraft, hintsOf, remake } from '../src/act/remake.js';
 import { playSaveSlot } from '../src/act/parts.js';
 import { parseWork, workFile } from '../platform/src/works.js';
 import { cleanMeta } from '../src/act/save.js';
@@ -171,6 +171,15 @@ test('reject unknown grammar, unsupported plans and impossible outcomes without 
   assert.ok((await ask(simplified.invention)).game);
 });
 
+function walk(sc,x,z) {
+  for(let j=0;j<120;j++) {
+    const dx=x-sc.ch.feet[0],dz=z-sc.ch.feet[2],d=Math.hypot(dx,dz);
+    if (d<.55) break;
+    run(sc,.05,()=>({move:[dx/d,dz/d]}));
+  }
+  run(sc,.15);
+}
+
 // Re-run the actual answers through both generation and physics. This
 // deliberately documents a shortcut in the model's work, not a design goal.
 test('an unchanged local reply can be won by jumping and rolling, also by standing still, or lost in one action',async t=>{
@@ -185,17 +194,9 @@ test('an unchanged local reply can be won by jumping and rolling, also by standi
   assert.deepEqual(spec.invention.rules,final.rules);
   assert.deepEqual(spec.invention.endings,final.endings);
   const [sc,m]=scene(t,spec);
-  function go(x,z) {
-    for(let j=0;j<120;j++) {
-      const dx=x-sc.ch.feet[0],dz=z-sc.ch.feet[2],d=Math.hypot(dx,dz);
-      if (d<.55) break;
-      run(sc,.05,()=>({move:[dx/d,dz/d]}));
-    }
-    run(sc,.15);
-  }
-  go(5,5);run(sc,.05,()=>({jump:true}));run(sc,1.1);
+  walk(sc,5,5);run(sc,.05,()=>({jump:true}));run(sc,1.1);
   assert.equal(m.readout().values.当前时间,1);
-  go(-5,5);run(sc,.05,()=>({roll:true}));run(sc,1.1);
+  walk(sc,-5,5);run(sc,.05,()=>({roll:true}));run(sc,1.1);
   assert.equal(m.readout().values.当前时间,2);
   function select([sc,m],index,repeat) {
     for (let j=0;j<repeat;j++) { press(sc);m.choose(index);run(sc,.05); }
@@ -213,4 +214,53 @@ test('a broader ending cannot silently swallow another, even with a large search
   const failed=await firstGeneration(R,r.wish,{inventRules:true,rounds:0,answer:async()=>JSON.parse(r.raw[i++])});
   assert.match(failed.why,/先触发/);
   assert.ok(!failed.game);
+});
+
+test('an entirely open wish, the same two replies, then the model corrects the blocked ending without manual data',async t=>{
+  const {readFileSync}=await import('node:fs');
+  const record=n=>JSON.parse(readFileSync(new URL('../docs/data/acceptance/inventions/round'+n+'.json',import.meta.url)));
+  const first=record(12),r=record(13);
+  assert.equal(r.wish,first.wish);
+  assert.deepEqual(r.raw.slice(0,2),first.raw);
+  let i=0;
+  const result=await firstGeneration(R,r.wish,{inventRules:true,answer:async messages=>{
+    if (i===2) assert.match(messages[1].content,/先触发/);
+    return JSON.parse(r.raw[i++]);
+  }});
+  assert.equal(i,3);
+  const spec=result.game.camp;
+  assert.deepEqual(spec.plays,[]);
+  assert.deepEqual(spec.invention.places,JSON.parse(r.raw[0]).places);
+  assert.deepEqual(spec.invention.rules,JSON.parse(r.raw[1]).rules);
+  assert.deepEqual(spec.invention.endings,JSON.parse(r.raw[2]).endings);
+  assert.doesNotMatch(hintsOf(spec).join(' '),/捉|城|宠/);
+  const [sc,m]=scene(t,spec);
+  assert.equal(m.chips().length,3);
+  for(let j=0;j<5;j++) {run(sc,.05,()=>({jump:true}));run(sc,1);}
+  for(let j=0;j<3;j++) {run(sc,.05,()=>({roll:true}));run(sc,.95);walk(sc,0,0);}
+  assert.equal(m.readout().values.跳跃次数,5);
+  assert.equal(m.readout().values.翻滚次数,3);
+  for(let j=0;j<16 && !m.end;j++) walk(sc,0,j%2 ? 1 : 6);
+  assert.equal(m.end,'won');
+  const [hasty,other]=scene(t,spec);
+  for(let j=0;j<12 && !other.end;j++) walk(hasty,0,j%2 ? 1 : 7);
+  assert.equal(other.end,'lost');
+  assert.equal(other.readout().values.时间值,m.readout().values.时间值);
+});
+
+test('same verb in two places keeps its own use count and can be edited without changing its neighbour',()=>{
+  const data=structuredClone(leap);
+  data.places.push({name:'山顶',x:10,z:10,look:'树'});
+  Object.assign(data.rules[1],{once:true});
+  data.rules.push({...data.rules[1],at:'山顶'});
+  data.endings[0].when=['跃起>=2'];
+  const book=compileInvention(data);
+  const one=transition(book,book.initial,book.rules[1]);
+  assert.equal(transition(book,one,book.rules[1]),one);
+  assert.equal(transition(book,one,book.rules[2]).end.result,'胜');
+  const edit={op:'invention',of:'rules',id:'起飞',v:{once:false}};
+  const original=buildInvention(data);
+  assert.ok(apply('original',original,[edit]).why);
+  const changed=apply('original',original,[{...edit,at:'山顶'}]);
+  assert.deepEqual(changed.game.camp.invention.rules.slice(1).map(r=>r.once),[true,false]);
 });

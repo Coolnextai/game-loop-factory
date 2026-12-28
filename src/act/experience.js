@@ -229,8 +229,8 @@ export function reviewExperience(s, evidence = {}, { expected = [], before } = {
     for (const [i,r] of s.invention.rules.entries()) items.push({id:'action-'+i,name:r.name,
       ask:'在「'+r.at+'」试试'+r.on+'，看看下一步发生什么。',...missing((r.when?.length?'需要 '+r.when.join('、')+'。':'')+'效果 '+r.effects.join('、'))});
     if (before?.invention) {
-      for (const r of before.invention.rules) if (!s.invention.rules.some(n=>n.name===r.name))
-        changes.push('请核对「'+r.name+'」是否有意移除或改名。');
+      for (const r of before.invention.rules) if (!s.invention.rules.some(n=>n.name===r.name && n.at===r.at && n.on===r.on))
+        changes.push('请核对「'+r.at+' · '+r.on+' · '+r.name+'」是否有意移除或改变触发方式。');
       if (JSON.stringify(before.invention.endings)!==JSON.stringify(s.invention.endings)) changes.push('这次修改改变了结局，请核对。');
     }
   }

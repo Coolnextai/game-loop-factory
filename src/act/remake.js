@@ -111,6 +111,14 @@ export function describe(name, game) {
  * camp: the game's first level; others: the levels behind its gates.
  */
 export function hintsOf(raw, others = []) {
+  if (raw.invention) {
+    const {places,rules}=raw.invention;
+    const moving=places.find(p=>p.to && p.seconds<=60);
+    const action=rules.find(r=>r.on!=='每秒');
+    return ['把目标写得更具体，标出获胜所需的条件',
+      ...(moving ? ['让「'+moving.name+'」单程时间加倍'] : []),
+      ...(action ? ['让「'+action.at+'」的「'+action.name+'」'+(action.once?'可以重复触发':'每局只触发一次')] : [])];
+  }
   const specs = [raw, ...others].map((s) => withParts(s, { ...raw.parts, ...s.parts }));
   const camp = specs[0];
   const pieces = specs.flatMap((s) => s.pieces || []);

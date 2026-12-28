@@ -4,7 +4,7 @@
 
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
-**不选玩法卡（试验版）**　[从头做一关](https://coolnextai.github.io/game-loop-factory/?start=first)默认进入「自由创作」。留空点「交给 AI 创作」，或写自己的愿望。可直接玩[《时间竞速》原稿](https://coolnextai.github.io/game-loop-factory/act/?level=invent-a)，这版可以原地加速赢。模型先想玩法，再写出动作发生的条件、后果和输赢。运行时沿用第三人称操作、场地和地标。点左上角「查看玩法」看具体规则。在线新建需要自己的调用密钥。见[原始回复与实测](docs/31-工厂验收.md#invention)。
+**不选玩法卡（试验版）**　[从头做一关](https://coolnextai.github.io/game-loop-factory/?start=first)默认进入「自由创作」。留空点「交给 AI 创作」，或写自己的愿望。完全留白时，模型做了[《跳跃的森林》](https://coolnextai.github.io/game-loop-factory/act/?level=invent-b)。先在出生圈跳 5 次、翻滚 3 次，再反复穿过移动的宝箱圈，让时间值降到 20。还可对照[《时间竞速》原稿](https://coolnextai.github.io/game-loop-factory/act/?level=invent-a)，这版可以原地加速赢。模型先想玩法，再写出动作发生的条件、后果和输赢。运行时沿用第三人称操作、场地和地标。点左上角「查看玩法」看具体规则。在线新建需要自己的调用密钥。见[原始回复与实测](docs/31-工厂验收.md#invention)。
 
 **陌生创意试作（未通过）**　《失物夜班》原话生成失败，手动补数据后，作者试玩认为仍是带答题的塔防。两版保留作对照。[《失物夜班》柜台版](https://coolnextai.github.io/game-loop-factory/act/?level=lostfound)在出生点按 F，比较同一件失物的两份口供，选人后点「接」和「交」，关闭面板结算，再布防、开战。可对照[只用蓝图的夜袭版](https://coolnextai.github.io/game-loop-factory/act/?level=nightwatch)。两版补了哪些数据见[试作记录](docs/31-工厂验收.md#fresh-wish)，生成和追改为什么受限见[架构分析与复验](docs/36-自由创作架构.md)。
 
