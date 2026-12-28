@@ -151,6 +151,9 @@ test('不指定玩法，构思前无法运行工具，执行失败、修复和�
   assert.doesNotMatch(prompts.join(' '),/纸船|物体|连锁|塔防|回合|关卡|战斗|碰撞|经营|物理/);
   assert.doesNotMatch(prompts[0],/find\.mjs|底座|检索|复用/);
   assert.match(prompts[1],/node \/kit\/find\.mjs search/);
+  assert.doesNotMatch(prompts[0],/package\.json/);
+  assert.match(prompts[1],/可选模块.*\/work\/package\.json.*已装依赖.*\/kit\/package\.json/);
+  for(const id of Object.keys(examples))assert.equal(prompts[1].includes(id.split('#')[1]+'('),false,id);
   assert.match(prompts[1],/完全跳过/);
   assert.match(prompts[2],/startup error/);
   assert.deepEqual(calls,['test 2','test 3']);

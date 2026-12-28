@@ -14,7 +14,7 @@ const original='现在把你自己设计的游戏真正做出来。独立负责�
 const revision='现在实际修改 /work 里的原作副本，先看原有实现和操作，按真实源码调整方案。只改这次要求的体验，不从头重做，不替换原来的验证脚本。请自行写入文件，运行并检查修改前后玩家能观察到的结果，修好发现的问题。';
 const environment=`工程环境：workbox_exec 在断网的 /work 执行 sh 命令。每条命令从 /work 开始，文件保留。可用 heredoc 写文件。可以直接改写和增加底座源码（src/act），也可以自行编写所需的新模块，按需查阅。没有人替你补内容。
 按自己的构思决定实现。可选用 node /kit/find.mjs search "需求" 搜索现有代码，show 标识 查看接口和限制，try 标识 在隔离浏览器实测，list 浏览目录。可以完全跳过、修改副本或自行编写，不需要为了现成代码改变设计。
-交付入口 game.js。打包后在空白浏览器 body 中运行，可用本地 ES 模块、导入 CSS 和内嵌资源。只打包入口可达的依赖，无外部请求。独立存档使用 localStorage.getItem/setItem，合计上限 524288 个 JSON 字符，需要确认落盘可 await localStorage.flush()。已装 Node、esbuild、Playwright Core 和浏览器，依赖可查 /kit/package.json。
+交付入口 game.js。打包后在空白浏览器 body 中运行，可用本地 ES 模块、导入 CSS 和内嵌资源。只打包入口可达的依赖，无外部请求。独立存档使用 localStorage.getItem/setItem，合计上限 524288 个 JSON 字符，需要确认落盘可 await localStorage.flush()。已装 Node、esbuild、Playwright Core 和浏览器，工程的可选模块及调用方式见 /work/package.json，已装依赖见 /kit/package.json。
 构建用 node /kit/build.mjs，输出 play.html。启动检查用 node /kit/check.mjs，截图 /tmp/preview.png 可用 workbox_view 查看。可自写测试，浏览器路径 process.env.CHROME_BIN，在容器中用 --no-sandbox。不能使用其他环境。最后报告实际实现、操作、测试和不足。`;
 const tool=(name,description,key)=>({type:'function',name,description,
   inputSchema:{type:'object',properties:{[key]:{type:'string'}},required:[key],additionalProperties:false}});
