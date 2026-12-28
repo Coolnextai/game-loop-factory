@@ -61,7 +61,8 @@ function nativeLevel(input,id,design,guide) {
   }
   // A blank sheet can be explicitly removed (voids, vertical worlds). Never
   // add objectives, paths, landmarks, controls or actors to the proposal.
-  const floor=!rooms && !s.pieces.some(p=>p.kind==='terrain') && guide.floor!==false;
+  if(s.physics && (s.pieces.length||s.responses||s.invention||s.plays))throw Error('physics 使用独立的平面世界，物体放在 physics.bodies，规则放在 physics.rules，camp.pieces 留空');
+  const floor=!s.physics && !rooms && !s.pieces.some(p=>p.kind==='terrain') && guide.floor!==false;
   if(floor){
     for(const m of s.field?.cargo||[]) if(vec(m.at,2))extent=Math.max(extent,...m.at.map(Math.abs));
     const size=Math.max(32,Math.ceil(extent+6)*2);
@@ -93,9 +94,10 @@ export function assemble(out,design) {
     game=edited.game;
   }
   const levels=[game.camp,...Object.values(game.dungeons)];
-  if(!levels.some(s=>s.plays?.length||s.invention||s.responses?.some(r=>r.result)||s.pieces.some(p=>p.kind==='goal')) && out.endless!==true)
+  const hasResult=s=>s.physics&&[s.physics,...s.physics.levels??[]].some(l=>l.rules?.some(r=>r.do?.some(e=>e.result)));
+  if(!levels.some(s=>hasResult(s)||s.plays?.length||s.invention||s.responses?.some(r=>r.result)||s.pieces.some(p=>p.kind==='goal')) && out.endless!==true)
     throw Error('缺少实际结局。查 events 自定义胜负或 goal 终点。明确设计为持续游玩的可写顶层 endless:true。');
-  if(!levels.some(s=>s.invention||s.field?.cargo?.length||s.pieces.some(p=>!['terrain','label','goal'].includes(p.kind))||s.pieces.some(p=>p.features?.length)||s.responses?.length||s.move))
+  if(!levels.some(s=>s.physics||s.invention||s.field?.cargo?.length||s.pieces.some(p=>!['terrain','label','goal'].includes(p.kind))||s.pieces.some(p=>p.features?.length)||s.responses?.length||s.move))
     throw Error('场上没有可玩的内容，请实现你设计的操作');
   return game;
 }
@@ -124,7 +126,8 @@ export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},onTrace,c
     const context=design?'原愿望 '+wish+'\n你的最初构思 '+JSON.stringify(design)+'\n'+(ideaPlan?'你的实施想法 '+ideaPlan+'\n':''):'';
     const refs=pages.map(id=>id+' '+book.get(id).body).join('\n');
     const syntax=pages.includes('events')?'世界事件写 camp.responses 数组。每条 {on:英文事件名,match:限定字段,result:"won"或"lost",text:提示}。按需省略 match 和 text，或以 effects 数组代替 result。不要给完全相同的事件和条件写两个相反结果。判断条件 when 必须是对象，不能写句子。':'';
-    const system=step==='design'?creativeBrief:step==='lookup'?lookup:delivery;
+    const system=step==='design'?creativeBrief:step==='lookup'?lookup:delivery+
+      (pages.some(p=>['physics','dynamics','input2d','paint2d','logic2d'].includes(p))?'\n若选择 camp.physics，使用你查到的二维物理接口，三维坐标与人物默认值不适用。关卡统一写在 physics.levels，可以复用公共声明。':'');
     const user=step==='design'?wish:context+(step==='lookup'||terms.length?'根据你查的词找到的说明（可按编号打开任何页） '+index+'。\n':'')+
       (refs?'你查到的说明（?表示可选）\n'+refs+'\n'+syntax:'');
     const messages=[{role:'system',content:system},{role:'user',content:user+fix}];
@@ -166,7 +169,7 @@ export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},onTrace,c
       }
       log('assemble','组装场景和规则');
       const game=assemble(out,design);
-      log('checkDraft','检查 '+game.camp.pieces.length+' 个物件、'+(game.camp.responses?.length||0)+' 条回应，启动场景并移动');
+      log('checkDraft',game.camp.physics?'检查物理场景、输入和规则':'检查 '+game.camp.pieces.length+' 个物件、'+(game.camp.responses?.length||0)+' 条回应，启动场景并移动');
       onStep('正在检查场景、引用和操作…');
       const problems=check(game);
       if(problems.length)throw Error(problems.slice(0,3).join('，'));
@@ -184,7 +187,8 @@ export async function createFreely(wish,{answer,rounds=2,onStep=()=>{},onTrace,c
         const keys=list=>Array.isArray(list)?list.map(i=>i?.id).filter(Boolean).join('、'):'';
         if(/no item|找不到物品|item:|物品编号|物品写错了/.test(reason)) hints.push('has 只能查询 camp.items 中定义的物品。当前可用的物品编号为 '+(keys(items)||'空，没有可用的 has')+'。需要其他判定请改用下面的条件。',book.get('items').body);
         if(/no item|condition|when|no foe|找不到对象/.test(reason))hints.push('当前场景物件编号 '+(keys(pieces)||'无')+'。'+book.get('conditions').body);
-        if(/object|物体|状态|change/.test(reason))hints.push(book.get('object').body);
+        if(out.camp.physics)hints.push(...['physics','dynamics','input2d','logic2d','paint2d'].filter(id=>!pages.includes(id)).map(id=>book.get(id).body));
+        else if(/object|物体|状态|change/.test(reason))hints.push(book.get('object').body);
         if(/responses|缺少实际结局|未知世界事件/.test(reason))hints.push(book.get('events').body);
       }
       fix='\n上一次没有通过：'+reason+'。'+hints.join('\n')+'保留构思，修正后重新返回完整 JSON。'+

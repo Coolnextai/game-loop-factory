@@ -1,5 +1,6 @@
 // Searchable documentation, not a map generator. A page describes native data
 // and links to the declarations also used by the editor and the runtime.
+import { physicsPages } from './physics-spec.js';
 import { MECH_SIZES, SPOT_KINDS } from './level.js';
 import { KIT_NAMES } from './kit.js';
 import { PROPS } from './props.js';
@@ -33,7 +34,7 @@ export const levelFields={
   scene:'name title camp about keep chat spawn spawnYaw spawnGround killY pieces views phase seed lit',
   settings:'parts tune modes ui move sense give', appearance:'theme weather storm wardrobe folk rack',
   actor:'foeKinds bodies looks chains turns joins', goods:'start items loot foeLoot quests cards',
-  world:'field react responses', growth:'plays progression grow harder pets night waves line homes wilds',
+  world:'field react responses physics', growth:'plays progression grow harder pets night waves line homes wilds',
   rules:'invention',
 };
 export const dataFields=new Set(Object.values(levelFields).join(' ').split(' '));
@@ -74,6 +75,7 @@ const routes={
 export function capabilityBook() {
   const pages=new Map();
   const add=(id,name,body)=>pages.set(id,{id,name,body});
+  for(const [id,[name,help]] of Object.entries(physicsPages))add(id,name,help);
   add('scene','关卡与世界字段','camp 原生字段分组 '+json(levelFields)+'。可设 spawnYaw 朝向角度，spawnGround:true 贴地，killY 坠落高度，views:{地点id:{at,yaw,pitch,dist,camYaw}}，phase:day|night。其他关用同一结构。');
   for (const [id,desc] of Object.entries(pieces)) add(id,desc.split(/[，。 ]/)[0],'camp.pieces 中 kind="'+id+'"，'+desc+(MECH_SIZES[id]?' 默认尺寸 '+json(MECH_SIZES[id]):''));
   for(const id of [...SPOT_KINDS,...Object.keys(MECH_SIZES)]) if(!pages.has(id))throw Error('缺少物件说明 '+id);
@@ -113,7 +115,7 @@ export function capabilityBook() {
 // even when a concept has no literal match. Only opened pages give instructions.
 export function findPages(book,terms) {
   const rows=[...book.values()];
-  const related={树林:'树',森林:'树',宝物:'宝箱',宝藏:'宝箱',收集:'拾取',机关:'开关',物理:'推',推动:'推箱子',推开:'推箱子',搬动:'搬运',攀爬:'移动',抓取:'搬运',打破:'打碎',破坏:'打碎',摧毁:'打碎',敲击:'打中',切换:'开关',拾起:'背包',跳台:'平台',挡路:'墙',击败:'击倒',追击:'行为',逃跑:'行为',颜色:'主题',攻击:'战斗',战士:'敌人',阻挡:'墙',照明:'光',装扮:'装备',投掷:'投',开门:'门',通关:'胜负',风景:'场景'};
+  const related={树林:'树',森林:'树',宝物:'宝箱',宝藏:'宝箱',收集:'拾取',机关:'开关',物理:'连续刚体',推动:'推箱子',推开:'推箱子',搬动:'搬运',攀爬:'移动',抓取:'搬运',打破:'打碎',破坏:'打碎',摧毁:'打碎',敲击:'打中',切换:'开关',拾起:'背包',跳台:'平台',挡路:'墙',击败:'击倒',追击:'行为',逃跑:'行为',颜色:'主题',攻击:'战斗',战士:'敌人',阻挡:'墙',照明:'光',装扮:'装备',投掷:'投',开门:'门',通关:'胜负',风景:'场景'};
   return terms.map(term=>{
     const word=term.trim().toLowerCase().slice(0,80);
     const chunks=[...new Set(Array.from(word,(_,i)=>word.slice(i,i+2)).filter(c=>/^[一-龥]{2}$/.test(c)))];

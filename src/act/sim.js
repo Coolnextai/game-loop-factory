@@ -1,5 +1,6 @@
 // Headless driving for tests and measurements: a level, its physics and a
 // character, stepped at 60 Hz with scripted input.
+import { createDynamics } from './dynamics.js';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
 import { createCharacter } from './controller.js';
@@ -18,7 +19,11 @@ export const DT = 1 / 60;
  * A level with the hero in it; with combat, its foes too (sc.cb) and run() steps the fight; with
  * mechanisms in the level (doors, keys, crates...), sc.mx and run() steps them.
  */
-export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, combatTune, meta: given, phase } = {}) {
+export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, combatTune, meta: given, phase, stage=0 } = {}) {
+  if(spec.physics){
+    const dynamics=createDynamics(R,spec.physics,stage);
+    return {level:spec,dynamics,dispose:dynamics.dispose};
+  }
   const meta = given || (spec.start ? startMeta(spec) : null);
   const ph = phase || (meta?.stats?.raid ? 'night' : null);
   const level = buildLevel(withParts(spec), { meta, phase: ph });
@@ -74,6 +79,12 @@ export function run(sc, seconds, input = () => ({})) {
   const trace = [];
   const n = Math.round(seconds / DT);
   for (let i = 0; i < n; i++) {
+    if(sc.dynamics){
+      const event=input(i*DT,sc.dynamics);
+      for(const e of Array.isArray(event)?event:[event])sc.dynamics.input(e);
+      trace.push({t:i*DT,events:sc.dynamics.advance(DT)});
+      continue;
+    }
     const given = input(i * DT, sc.ch);
     // the switch (modes.js): a press goes to the next mode; out of the body, the hero gets nothing of the input
     if (given.mode && !sc.prev.mode) sc.modes.next();

@@ -21,6 +21,8 @@
 // All drafts must build. The solver can additionally check progression and reachability.
 // What is wrong goes back to the model, up to twice. Kept in the browser with its undo (edit.js's store).
 import { FOES, SAMPLE_FOES, foeKind } from './combat.js';
+import { planeLevels } from './dynamics.js';
+import { physicsEdit,editPhysics } from './physics-spec.js';
 import { objectContext,editObject } from './objects.js';
 import { safeTree } from './data-tree.js';
 import { askDesktop } from './desktop.js';
@@ -181,7 +183,10 @@ export function apply(name, game, changes) {
     const lv = c.level != null && c.level !== 'all' ? lvOf(c.level) : null;
     if (c.level != null && c.level !== 'all' && !lv) return { why: `没有叫「${c.level}」的地方` };
     const kindOk = (k) => !!(FOES[k] || camp.foeKinds[k] || lv?.spec.foeKinds?.[k]);
-    if (c.op==='object'||c.op==='transition') {
+    if(c.op==='physics'){
+      if(!safeTree(c)||c.level==='all')return {why:'请指定单个地图和有效的属性'};
+      try{said.push(editPhysics((lv||lvOf(name)).spec,c));}catch(e){return {why:e.message};}
+    } else if (c.op==='object'||c.op==='transition') {
       if(!safeTree(c) || c.level==='all')return {why:'请指定单个地图和有效的属性'};
       try {said.push(editObject((lv||lvOf(name)).spec,c));}catch(e){return {why:e.message};}
     } else if (c.op==='invention') {
@@ -385,6 +390,7 @@ export function checkBuild(name, game) {
   for (const [id, spec] of Object.entries(levels)) for (const ph of phasesOf(spec)) {
     try {
       const s = withParts(id === name ? spec : withGame(spec, game.camp));
+      if(s.physics)planeLevels(s.physics);
       const level = buildLevel(s, { phase: ph });
       if (s.plays?.length && (!s.waves?.phase || s.waves.phase === ph)) {
         const active = MODS.filter((m) => m.uses(level)).map((m) => m.id);
@@ -405,6 +411,14 @@ export function checkBuild(name, game) {
 // A wall in one direction does not mean the controls are broken.
 function startDraft(R, camp) {
   const sc = makeScene(R, camp, { combat: true });
+  if(sc.dynamics){
+    try{
+      const point=sc.dynamics.spec.size.map(v=>v/2);
+      run(sc,.15,t=>t?{}:[{on:'down',point},{on:'up',point},{on:'tap',point}]);
+      if(sc.dynamics.snapshot().bodies.some(b=>![...b.at,...b.velocity].every(Number.isFinite)))throw Error('物理世界出现无效坐标');
+    }finally{sc.dispose();}
+    return;
+  }
   try {
     const [x, , z] = sc.ch.feet;
     for (const move of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -487,7 +501,8 @@ const regionContext = s => s.worldPlan?.version===2 ?
   kitContext(s.worldPlan.request)+
   tacticsContext(s.worldPlan.request.tactics)+'自由区域 '+JSON.stringify(s.worldPlan.request.graph)+'，锁定 '+JSON.stringify(s.worldPlan.locked || [])+
   '。单独调整一个未锁定区域可用 {"op":"region","id":"地名","height":3,"cover":"grove","gold":20}。只写改动字段，height 为 0 至 12 整数，cover 可选 camp,grove,grass,ore,snow,rock,harbor,ruins,beacon。gold 只能改已有箱子。不要自动解锁。\\n' : '';
-export const firstPrompt = (name, game, text, { edits, scene } = {}) => game.camp.invention ?
+export const firstPrompt = (name, game, text, { edits, scene } = {}) => game.camp.physics ?
+  '当前游戏 '+game.camp.title+'，physics 内容 '+JSON.stringify(game.camp.physics)+'\n只改本次要求。玩家说「'+text+'」' : game.camp.invention ?
   `${intentContext(edits,scene)}完整现行规则（每次由程序按这些条件重新判定）\n${JSON.stringify(game.camp.invention)}\n只改本次要求。玩家说「${text}」`
   : `${objectContext(levelsOf(name,game))}${regionContext(game.camp)}游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${additions(game)}${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
 export const againPrompt = (problems) => `这样改不行，游戏检查出来：\n- ${problems.join('\n- ')}\n换个改法，再回一个完整的 JSON。`;
@@ -527,7 +542,7 @@ export async function ask(key, messages, { fetchImpl = globalThis.fetch, model =
  * Use checkRoutes separately for explicit diagnostics, outside the model retry loop.
  */
 export async function remake(R, name, game, text, { answer, rounds = 2, onStep = () => {}, onTrace, edits, scene } = {}) {
-  const messages = [{ role: 'system', content: game.camp.invention ? reviseInvention : SYSTEM }, { role: 'user', content: firstPrompt(name, game, text, { edits, scene }) }];
+  const messages = [{ role: 'system', content: game.camp.physics ? physicsEdit : game.camp.invention ? reviseInvention : SYSTEM }, { role: 'user', content: firstPrompt(name, game, text, { edits, scene }) }];
   let last = null;
   for (let round = 0; round <= rounds; round++) {
     onStep(round ? `第 ${round + 1} 次问模型…` : '问模型…');

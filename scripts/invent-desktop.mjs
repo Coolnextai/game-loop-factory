@@ -23,7 +23,7 @@ const onTrace=event=>{
   console.error(line.ms,line.command,line.detail);
 };
 const sha = value=>createHash('sha256').update(value).digest('hex');
-const files=['creation','capabilities','responses','objects','rules','first'].map(name=>fs.readFileSync(new URL('../src/act/'+name+'.js',import.meta.url)));
+const files=['creation','capabilities','responses','objects','rules','first','dynamics','physics-spec','physics-view'].map(name=>fs.readFileSync(new URL('../src/act/'+name+'.js',import.meta.url)));
 const source={provider:'desktop',base:execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim(),
   prompt:sha(creativeBrief),catalog:sha(JSON.stringify([...capabilityBook()])),generator:sha(Buffer.concat(files))};
 await R.init();

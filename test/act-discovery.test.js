@@ -229,7 +229,12 @@ async function replay(round,source='round') {
   assert.ok(r.game,r.why);
   assert.equal(i,data.calls);
   assert.deepEqual(r.design,data.design);
-  assert.deepEqual(r.trace,data.trace);
+  // Preserve the model's requests and opened pages. Only the live book's
+  // search ranking can evolve when capabilities are added.
+  const expected=structuredClone(data.trace);
+  const book=capabilityBook();
+  for(const step of expected)if(step.results?.length)step.results=findPages(book,step.results.map(x=>x.term));
+  assert.deepEqual(r.trace,expected);
   assert.deepEqual(r.rejected,data.rejected);
   const {camp}=JSON.parse(data.raw.at(-1));
   assert.deepEqual(r.game.camp.pieces.slice(r.game.camp.creation.floor?1:0),camp.pieces);

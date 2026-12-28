@@ -2459,3 +2459,48 @@ body.neat[data-art][data-drawing] .z.task .goal { background:var(--glass); borde
 .rules-book .rule b {color:#ffdb8c}
 .rules-book .rule span {font-size:13px}
 .rules-book .skip {position:sticky;bottom:0}
+
+/* The game supplies the palette and the world aspect ratio. */
+.physics-game {
+  position:fixed; inset:0; display:flex; flex-direction:column; gap:12px; color:#eef6ff;
+  padding:max(env(safe-area-inset-top),14px) max(env(safe-area-inset-right),4vw) max(12px,env(safe-area-inset-bottom)) max(env(safe-area-inset-left),4vw);
+  background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--field) 78%,#17273d),#060d16 89%);
+  font:15px/1.45 system-ui,-apple-system,"PingFang SC",sans-serif; color-scheme:dark;
+}
+.physics-game header, .physics-game section { width:min(100%,1320px); margin:0 auto; }
+.physics-game header, .physics-game nav, .physics-game .actions, .physics-game .readings { display:flex; align-items:center; gap:8px; }
+.physics-game header { justify-content:space-between; }
+.physics-game header b { font:700 clamp(18px,2.1vw,30px)/1.4 "Songti SC",serif; letter-spacing:.05em; }
+.physics-game small { color:var(--highlight); display:block; font-size:13px; letter-spacing:.06em; }
+.physics-game button { font:inherit; color:inherit; background:#d9f5ff0b; padding:9px 16px; border-radius:10px; border:1px solid #e3f8ff33; cursor:pointer; touch-action:manipulation; white-space:nowrap; }
+.physics-game button:hover:enabled { background:#d9f5ff24; border-color:var(--highlight); }
+.physics-game button:focus-visible { outline:2px solid var(--highlight); outline-offset:2px; }
+.physics-game button:disabled { opacity:.45; cursor:default; }
+.physics-game section { display:flex; flex-direction:column; min-height:0; flex:1; gap:10px; }
+.physics-game .readings { justify-content:center; flex-wrap:wrap; column-gap:clamp(15px,4vw,58px); color:#c6dcea; font-variant-numeric:tabular-nums; }
+.physics-game .readings:empty { display:none; }
+.physics-game .readings strong { font-size:1.28em; color:var(--highlight); margin-left:4px; }
+.physics-game .playfield { flex:1; min-height:0; position:relative; display:grid; place-items:center; grid-template:minmax(0,1fr) / minmax(0,1fr); }
+.physics-game #view { position:static; cursor:crosshair; border-radius:16px; outline:1px solid #c5eef42b; box-shadow:0 12px 42px #01070e70; }
+.physics-game .hint { color:#d5e3ed; text-align:center; min-height:1.55em; line-height:1.55; max-height:18vh; overflow:auto; margin:1px auto; max-width:60em; }
+.physics-game dialog { padding:0; color:inherit; background:#102030; border:1px solid #bddbff30; border-radius:20px; box-shadow:0 20px 80px #0007; width:min(480px,90vw); max-height:90dvh; }
+.physics-game dialog::backdrop { background:#040b15a8; backdrop-filter:blur(3px); }
+.physics-game .sheet { padding:clamp(16px,4vw,32px); }
+.physics-game h2 { font-size:1.6em; margin:8px 0; }
+.physics-game p { color:#c9d9ec; }
+.physics-game .choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr)); gap:8px; }
+.physics-game .choices button { text-align:left; white-space:normal; }
+.physics-game .actions { justify-content:flex-end; margin-top:22px; }
+.physics-game .actions button:last-child { color:#081427; background:var(--highlight); font-weight:650; }
+@media (max-width:620px), (max-height:560px) {
+  .physics-game { padding:max(env(safe-area-inset-top),8px) max(env(safe-area-inset-right),9px) max(6px,env(safe-area-inset-bottom)) max(env(safe-area-inset-left),9px); font-size:13px; gap:6px; }
+  .physics-game section, .physics-game nav { gap:5px; }
+  .physics-game button { padding:9px; font-size:13px; }
+  .physics-game small { font-size:11px; }
+  .physics-game #view { border-radius:9px; }
+}
+@media (max-height:480px) {
+  .physics-game header small { display:inline; margin-left:12px; }
+  .physics-game .hint { max-height:9vh; }
+  .physics-game button { padding:6px 10px; }
+}

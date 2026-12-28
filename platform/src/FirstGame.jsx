@@ -115,7 +115,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           </div>
           {draft.r.report && <p className="wishbrief">你想做的游戏 · {draft.wish}</p>}
           {draft.r.said.map((s, i) => <p key={i}>{s}</p>)}
-          {draft.r.report && <small>{draft.r.report.provider==='desktop'?'Codex 桌面版 · ':''}已检查场景和移动，玩法等你来试 · 生成用时 {(draft.r.report.ms / 1000).toFixed(1)} 秒 · 调用 {draft.r.report.calls} 次</small>}
+          {draft.r.report && <small>{draft.r.report.provider==='desktop'?'Codex 桌面版 · ':''}已检查场景和操作，玩法等你来试 · 生成用时 {(draft.r.report.ms / 1000).toFixed(1)} 秒 · 调用 {draft.r.report.calls} 次</small>}
           {draft.r.report?.world?.graph && <RegionMap graph={draft.r.report.world.graph}/>}
           {draft.r.report?.design && <details>
             <summary>对照 AI 的最初构思</summary>

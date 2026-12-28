@@ -8,6 +8,7 @@
 //   ?view=stairs    start at an anchor
 //   #spec=...       a level or dungeon spec handed over in the link, base64url of its UTF-8 JSON
 //   ?stage=fight    a part of the game on its own stage (stage.js, SU.19): ?level=<game>&stage=<part>[&as=<draft>][&name=<what the game calls it>]
+import { openPhysics } from './physics-view.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { unpack, prepareRoutes, initial, initialName } from './packs.js';
 import { published } from './release.js';
@@ -159,6 +160,12 @@ const staged = stageId ? await (async () => {
   return st.none ? { ...st, spec: { name: 'stage', title: '展台', spawn: [0, 0, 0], pieces: [{ kind: 'box', at: [0, -0.5, 0], size: [30, 1, 30] }], stage: { part: stageId, kind: 'try' } } } : st;
 })() : null;
 const spec = staged ? staged.spec : withParts(campSpec && levelName !== root ? withGame(resolved, campSpec) : resolved);
+if (spec.physics) {
+  say('加载物理场景…');
+  await RAPIER.init();
+  openPhysics(RAPIER, spec, saveSlot, staged ? null : progress);
+  boot?.remove();
+} else {
 // the game a sentence changes: the camp and the dungeons behind its gates (as they are now)
 const campGame = campSpec && !handed ? await gameOf(root, (n) => fromGame(game, n), { camp: structuredClone(campSpec) }) : null;
 // the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
@@ -1739,3 +1746,4 @@ if (!staged && window.parent !== window) window.workshop = {
 // for scripts (screenshots, checks): the live objects
 window.__act = { ready: true, look: pieceLook, staged, ch, cb, mx, mods, plays, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, modes, topView, switchMode, view, get steps() { return steps; } };
 if (performanceCues?.trace) window.__act.cues = { ...performanceCues.trace, reduced, get instrument() { return audio.instrument; }, get muted() { return audio.muted; } };
+}
