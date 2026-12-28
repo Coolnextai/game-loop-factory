@@ -1,6 +1,7 @@
 // The planner chooses what a player can do before it places the locations.
 // Keep the legacy geography-only prompt byte-for-byte replayable.
 import { PLAYS } from './plays.js';
+import { kitsFor } from './kits/catalog.js';
 import { graphInstructions, ELEMENTS } from './graph-brief.js';
 
 import { abilities, reactions, threats } from './tactics-rules.js';
@@ -77,6 +78,22 @@ export function orderRaids(input,choice) {
   names.forEach((name,i)=>{out.tactics.army[i][0]=name;});
   lanes.forEach((lane,i)=>{out.tactics.sorties[i][0]=lane;});
   return out;
+}
+
+// Which kits a planned map is made with (kits/catalog.js). The list is what this plan can take, so a kit written down
+// there is offered here with nothing to add.
+export const kitsPrompt='地图和玩法已经定好，再挑这一版装上哪些成套内容。只回 JSON {"kits":[名字],"words":[[原叫法,新叫法]]}。kits 只能从「可选」里挑，按原话要经历的事来定。原话有白天外出、经营、守夜、多天成长时，相关的都装上。原话要简单、很快打完一局或只玩一样时，少装或写空数组。依赖的会自动带上。words 把「可改叫法」里和愿望不搭的名词换成贴合这个世界的叫法，每个二到五个字，合适的就不写。不要改变愿望里已有的名字。';
+export function kitOffer(plan) {
+  const list=kitsFor(plan);
+  return list.length?{可选:list.map(k=>[k.name,k.about]),可改叫法:[...new Set(list.flatMap(k=>k.words||[]))]}:null;
+}
+export function chooseKits(input,offer,choice) {
+  const {kits,words=[]}=choice||{}, names=new Set(offer.可选.map(k=>k[0])), old=new Set(offer.可改叫法);
+  if(!Array.isArray(kits)||!kits.every(k=>names.has(k))) throw new Error('kits 只能从 '+[...names].join('、')+' 里选');
+  if(!Array.isArray(words)||!words.every(w=>Array.isArray(w)&&w.length===2&&old.has(w[0])&&typeof w[1]==='string')) throw new Error('words 只能换 '+[...old].join('、'));
+  const said=words.map(([a,b])=>[a,b.trim()]).filter(([a,b])=>b&&b!==a);
+  if(new Set(said.map(w=>w[1])).size!==said.length) throw new Error('words 里的新叫法不能重复');
+  return {...input,...(kits.length?{kits:[...new Set(kits)]}:{}),...(kits.length&&said.length?{words:said}:{})};
 }
 
 // Names are local references. A generated leaf can be distinguished by

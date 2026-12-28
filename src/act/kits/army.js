@@ -37,6 +37,25 @@ export function warfare(s, columns=march(s.line.lanes)) {
   });
 }
 
+/** Two more for a raid that has only its light kinds: one in plate, and the king who comes on the last night. of: one of
+ *  the raid's own, front: the road the king takes. */
+export function elites(s, {of, front='正面'}) {
+  const base=s.foeKinds[of];
+  s.bodies.carapace={name:'岩甲兽',frame:'made',move:'scuttle',collider:{radius:.5,height:.8,crouch:.8},parts:[]};
+  s.foeKinds.shell={...base,name:'岩甲兽',body:'carapace',hp:25,worth:9,speed:3.4,plate:4,flies:false,assault:'重甲',element:'岩',gnaw:5,poise:6,armor:true,fears:'fire'};
+  s.foeKinds.monarch={base:'dog',name:'铁棘王',body:'crown',hp:88,speed:2.6,scale:1.68,notice:0,gnaw:6,worth:40,boss:true,shield:false,
+    look:{color:'#7a3e1c'},poise:12,steadfast:true,plate:4,
+    attacks:[{dmg:3,knock:8,poise:4,windup:.8,active:.16,recover:.9,lunge:1.8,reach:2.6,arc:130,swing:'down',anim:'Sword_Attack'}],
+    // Half beaten, it puts up a shield of thorns that only a blade, a companion or burning oil breaks.
+    rage:{at:.5,text:'铁棘王张开棘盾 · 挥剑、伙伴或火油破盾',speed:4.2,cooldown:[.6,1.1],
+      preview:front+'铁棘王 · 火油、伙伴或挥剑破盾',wardHint:'挥剑、伙伴或火油破盾',arrowWard:'棘盾',fears:'fire'}};
+}
+/** What the raid's own two are worth beside them. */
+export function temper(s, {roll, fly}) {
+  if(roll)Object.assign(s.foeKinds[roll],{hp:15,gnaw:3,poise:3});
+  if(fly)Object.assign(s.foeKinds[fly],{hp:18,gnaw:4,poise:4,fears:'fire'});
+}
+
 /** Who they are. The king is whatever the level calls its monarch. */
 export function troops(s) {
   // On the hero's bones, in armour (soldier.js). The sizes drive aim, navigation and collisions.

@@ -54,7 +54,7 @@ function landMasses(s,map) {
 // role checks, prior-map comparisons and playthroughs are research work.
 export function inspectRoads(s,layout) {
   const level=buildLevel(s), issues=[];
-  const roads=s.pieces.find(p=>p.kind==='terrain')?.features?.filter(f=>f.type==='road') || [];
+  const field=s.pieces.find(p=>p.kind==='terrain'), soft=!!field?.repose, roads=field?.features?.filter(f=>f.type==='road') || [];
   for (const z of layout.zones) {
     const h=level.groundAt(...z.at);
     if(h==null || Math.abs(h-z.h)>.5) issues.push(z.name+' 被其他路线或地区覆盖，请将区域分开');
@@ -74,7 +74,8 @@ export function inspectRoads(s,layout) {
       }
       last=h;
       if (bridge && i>steps*.25 && i<steps*.75) {
-        wet ||= [-5,5].some(d=>waterAt(level,p.map((x,j)=>x+normal[j]*d)));
+        // Eased ground (terrain.js repose) meets a crossing with a bank, so its water begins further out.
+        wet ||= (soft?[-5,5,-8,8,-11,11]:[-5,5]).some(d=>waterAt(level,p.map((x,j)=>x+normal[j]*d)));
       }
     }
     if (bridge && !wet) issues.push(label+' 桥边没有水面，请拉开两岸');

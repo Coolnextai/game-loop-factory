@@ -47,7 +47,7 @@ test('旧屋和修好的房子占地一样，路线、寻路、能盖的格子�
   assert.equal(line.buildAt([-17,s.level.groundAt(-17,-3),-3],'turret'),null,'房子上不能再盖');
 }));
 
-test('修好房子、背包有琥珀晶，铁匠沿西边的路走来住下；夜里打起来躲进屋，打完再出来；隔天还在',()=>{
+test('修好房子、背包有琥珀晶，铁匠沿东边的路走来住下；夜里打起来躲进屋，打完再出来；隔天还在',()=>{
   const poor=rich();poor.bag=poor.bag.filter(x=>x.item!=='amber');poor.bag.push({item:'amber',n:1});
   start((s,h)=>{
     stand(s,-17,-.6);run(s,.1);
@@ -58,7 +58,7 @@ test('修好房子、背包有琥珀晶，铁匠沿西边的路走来住下；�
   },poor);
   const day=start((s,h,{waves})=>{
     h.mend('homestead-0');run(s,3);
-    const [m]=h.readout().people;assert.ok(m.coming);assert.ok(m.at[0]<-28,'从西边来');
+    const [m]=h.readout().people;assert.ok(m.coming);assert.ok(m.at[0]<-28,'从东边来');
     run(s,14);const [n]=h.readout().people;assert.ok(!n.coming);assert.ok(Math.abs(n.at[0]+15.45)<.4 && Math.abs(n.at[2]+1.05)<.4,'在铁砧前 '+n.at);
     stand(s,-15.4,0);run(s,.1);assert.equal(h.act(),'打铁');
     h.step(.02,{talkPressed:true});assert.equal(h.visit(),'forge');assert.equal(h.visit(),null);

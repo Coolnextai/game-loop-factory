@@ -14,7 +14,7 @@ export const cargo=(home=[0,0])=>CARGO.map(([id,name,at,what])=>({id,name,at:[at
 export const powers=(cargo)=>({scrolls:{...SCROLLS},range:17,cooldown:3,arms:{per:6,edge:2},cargo});
 /** What each device and each companion's blow is made of. */
 export function primes(s) {
-  for(const b of s.line.builds) {
+  for(const b of s.line?.builds||[]) {
     if(b.slows)b.prime='ice';
     if(b.fire)b.prime='fire';
   }

@@ -1,5 +1,6 @@
 // What a camp makes for itself: a garden, a mill, an apothecary, a scribe, and a den that lets more companions stay.
 // Placed like any other device, by the player. What they make and ask for are the items of kits/arms.js.
+import { HANDS } from './stations.js';
 const timber='#814331',bark='#502e30',brass='#ffc05f',linen='#fff1be',slate='#45566b';
 export function workshop(id,name,color,cost,about,recipes,fill) {
   const parts=[];
@@ -110,9 +111,7 @@ export function industry(s) {
     scribe:{to:'shot',items:Object.values(s.field.scrolls),radius:16},
   };
   for(const b of s.line.camp.builds)b.support=support[b.id];
-  s.line.camp.repair={item:'amber',fraction:.4,cooldown:2};
-  // By hand: how much of it a second, in peace and in a raid; a companion's paws. m: how far the hands reach.
-  s.line.camp.mend={hero:.14,war:.06,pet:.04,reach:2.2};
+  Object.assign(s.line.camp,structuredClone(HANDS));
 }
 
 const block=(x,y,z,w,h,d,c)=>({shape:'box',at:[x,y,z],size:[w,h,d],color:c}), wood='#a0623c', pale='#c88850';

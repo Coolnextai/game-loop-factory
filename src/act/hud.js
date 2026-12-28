@@ -140,6 +140,13 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   item('keys', level.field && level.waves?.watch?.regroup?'守夜手册':'按键说明', () => toggleHelp());
   if(tests && onTest)item('tester','开发者选项',()=>{fold(false);onTest();});
   if (onCheckup) item('exam', '画面体检 · 约 20 秒', () => { fold(false); onCheckup(); }); // a player's too: only their own machine can tell
+  const others = () => {
+    for (const lv of levels) {
+      if (lv.id === current) continue;
+      const b = item('level', `▸ ${lv.name}`, () => onLevel?.(lv.id)); b.dataset.level = lv.id;
+    }
+  };
+  if (build?.only) others(); // a page made with a few games to try: which one is the player's own choice
   shelf = tests || list;
   // the whitebox's debug looks (props.js): names and what each thing is for, the colliders, the models from the asset list
   if (whitebox) {
@@ -165,10 +172,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const placesHead = el('div', 'sec', shelf); placesHead.textContent = '传送（测试用）';
   item('home', 'R 回起点', () => onSpawn?.());
   ids.forEach((id, i) => item('', `${(i + 1) % 10} ${level.views[id].name}`, () => onView?.(id)));
-  for (const lv of levels) {
-    if (lv.id === current) continue;
-    const b = item('level', `▸ ${lv.name}`, () => onLevel?.(lv.id)); b.dataset.level = lv.id;
-  }
+  if (!build?.only) others();
 
   // ---- the key list (H, or the menu), and the debug numbers (the test field shows them from the start)
   const help = el('div', 'hud help'); help.hidden = !ui.help || coarse;
@@ -212,7 +216,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         ...(level.waves.watch.places?[[touch?'地图':'M',level.waves.watch.clock?'点营火引路，野外自由采摘、采矿。':'选短途路线或标记途经点，点营地可以引路回家。']]:[]),
         ['地阵','同一滩水只会被同一座阵触发一次。火融冰后可接雷。两阵重叠时，新泼的水先遇火，化成蒸汽。'],
         ...(level.line?.camp?.cell?[['围墙','俯视点空地选木墙，点两下拉一道，接着点就接着拉。留个口或装营门，自己人能过，敌人得啃。'],
-          ['小产出','星莓圃和选矿场自己慢慢攒，存满就停，走近自动收。派伙伴去干活会快些。']]:[]),
+          ...(level.line.camp.builds.some(b=>b.grows)?[['小产出',level.line.camp.builds.filter(b=>b.grows).map(b=>b.name).join('和')+'自己慢慢攒，存满就停，走近自动收。'+(level.pets?'派伙伴去干活会快些。':'')]]:[])]:[]),
         ...(level.field?.arms?[['元素箭和法杖','拿着弓或法杖点“元素”，选它带哪种。一张卷轴附 6 支箭；法杖只耗体力。水克火、冰克风、火克冰雷、雷克岩冰。']]:[]),
         ...(level.quests?.some(q=>q.auto && q.set)?[['套装','背包的“套装”页写着每件要做什么。做到就到手，穿齐两件有加成。']]:[]),
         ...(level.pets?.home?[['伙伴','随身只带一只，其余住营地。巡逻有名额，夜里会迎击，派去驻守就只守那一片。两种都会自己修设施，打完捡战利品。随身的也会捡。住满了先合并、放归或盖兽栏。']]:level.pets?[['伙伴','在伙伴面板选派去驻守。点已驻守的伙伴可召回，白天和波间还可换岗。']]:[])

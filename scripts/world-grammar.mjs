@@ -56,6 +56,12 @@ export function ordersGrammar({sites,waves,quotes}) {
     JSON.stringify(',"amount":'),money,JSON.stringify(',"build":'),'("true" | "false")',JSON.stringify(',"upgrade":'),'("true" | "false")',
     JSON.stringify(',"units":['),units,JSON.stringify('],"merge":'),'("false" | "true")','"}"'].join(' ')+'\n';
 }
+export function kitsGrammar(offer) {
+  const kit=offer.可选.map(k=>literal(k[0])).join(' | '), word=offer.可改叫法.map(literal).join(' | ')||'"\\"\\""';
+  return ['root ::= '+JSON.stringify('{"kits":[')+' (kit ("," kit){0,8})? '+JSON.stringify('],"words":[')+' (pair ("," pair){0,11})? "]}"',
+    'kit ::= '+kit,'pair ::= "[" old "," name "]"','old ::= '+word,
+    readFileSync(new URL('./world-plan.gbnf',import.meta.url),'utf8').split('\n').find(l=>l.startsWith('name ::= '))].join('\n')+'\n';
+}
 export function generationGrammar(phase,design=true) {
   switch(phase.step) {
     case 'intent': return intentGrammar();
@@ -63,6 +69,7 @@ export function generationGrammar(phase,design=true) {
     case 'orders': return ordersGrammar(phase);
     case 'formation': return formationGrammar(phase);
     case 'match': return matchGrammar(phase.options);
+    case 'kits': return kitsGrammar(phase.offer);
     case 'plan': return graphGrammar(design,phase.intent);
     default: throw new Error('未知规划阶段');
   }

@@ -5,10 +5,12 @@ import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
 import { auditGraph, inspectRoads } from './graph-review.js';
 import { applyOrders, orderOptions, ordersPrompt } from './guard-orders.js';
 import { reviewTactics } from './gameplay-review.js';
-import { nameLeaves, formationPrompt, orderRaids, intentPrompt, guardIntent, guardPrompt, playsOfIntent, planPrompt, matchOptions, matchPlan, linkPrompt } from './gameplay-brief.js';
+import { nameLeaves, formationPrompt, orderRaids, intentPrompt, guardIntent, guardPrompt, playsOfIntent, planPrompt, matchOptions, matchPlan, linkPrompt, kitsPrompt, kitOffer, chooseKits } from './gameplay-brief.js';
 import { readGraph } from './region-graph.js';
 import { graphInstructions } from './graph-brief.js';
 import { buildGraph } from './graph-build.js';
+import { missingKits } from './kits/index.js';
+import { wholeKits } from './kits/catalog.js';
 import { reviewWorld } from './world-review.js';
 import { LAND } from './world-options.js';
 import { designWorld, WORLD_PROMPT } from './world-design.js';
@@ -120,12 +122,13 @@ export function firstSummary(s) {
   if (s.worldPlan?.version===2) {
     const g=s.worldPlan.request.graph;
     lines.push('从'+g.start+'出发 · '+g.zones.map(z=>z[0]).join('、'));
-    if (s.worldPlan.adjustments?.length) lines.push('为避开重叠自动调整 · '+s.worldPlan.adjustments.map(
+    if (s.worldPlan.adjustments?.length) lines.push('为避开重叠、留够路程自动调整 · '+s.worldPlan.adjustments.map(
       a=>a.name+' 偏转 '+a.turn+'°，路程 '+a.metres+' 米').join('，'));
     if(g.paths?.length) lines.push('可走的路 · '+g.paths.map(p=>p.join(' → ')).join('，'));
     if(g.bridges?.length) lines.push('桥 · '+g.bridges.map(p=>p.join(' ↔ ')).join('，'));
-    if(g.supplies?.length) lines.push('补给 · '+g.supplies.map(([id,gold])=>id+' '+gold+' 金').join('，'));
-    if(g.cycle==='watch') lines.push('黄昏会提醒你回防。点开战才入夜。');
+    if(g.supplies?.length && s.pieces.some(p=>p.kind==='chest')) lines.push('补给 · '+g.supplies.map(([id,gold])=>id+' '+gold+' 金').join('，'));
+    if(s.worldPlan.request.kits?.length) lines.push('装上了 · '+wholeKits(s.worldPlan.request.kits).map(k=>k.name+'（'+k.about+'）').join('；'));
+    if(g.cycle==='watch') lines.push(s.waves?.watch?.clock?'白天有时限，天黑敌人自己会来。':'黄昏会提醒你回防。点开战才入夜。');
   } else if (s.worldPlan) {
     const w=s.worldPlan.request.world;
     lines.push(LAND[w.landform] + ' · ' + (w.pace==='short'?'紧凑':'远行') + ' · 地图种子 ' + w.seed +
@@ -173,7 +176,7 @@ export async function makeFirst(R, { text, key, sample = false, plan, graphOnly 
   const preset = sample === true ? FIRST_STARTERS[0] : FIRST_STARTERS.find((p) => p.data.title === sample);
   if (sample && !preset) return { why: '没有这个点子，请刷新后再试。', calls: 0, cannot: [] };
   const local = plan || preset?.data;
-  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, graphOnly, directed, rounds: local ? 0 : 2,
+  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, graphOnly, directed, kits: directed, rounds: local ? 0 : 2,
     answer: local ? async () => structuredClone(local) : (msgs) => ask(key, msgs, { fetchImpl: metered }) });
   const report = { ...(r.tactics?{tactics:r.tactics}:{}), checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
     ...(r.game?.camp.worldPlan ? { origin:r.game.camp.worldPlan.version===2?(plan?'authored-graph':'online-graph'):(plan?'planned':'online-plan'), world:r.game.camp.worldPlan.request } : {}) };
@@ -238,7 +241,8 @@ function diagnoseDraft(R, game, added, out, onStep, expected, partial) {
   }
 }
 
-export async function firstGeneration(R, text, { answer, directed = false, graphOnly = false, diagnose = false, rounds = 2, onStep = () => {}, expected = [],
+// kits: ask, once the map is planned, which kits it is to be made with (left out of recorded runs, which answer step by step).
+export async function firstGeneration(R, text, { answer, directed = false, kits: withKits = false, graphOnly = false, diagnose = false, rounds = 2, onStep = () => {}, expected = [],
   presentationDefaults = { worldStyle: 'valley', feedback: 'on' } } = {}) {
   const goals = allExperiences().filter((m) => expected.includes(m.id));
   if (goals.length !== new Set(expected).size) throw new Error('选定的经历中有无法识别的项目');
@@ -318,6 +322,14 @@ export async function firstGeneration(R, text, { answer, directed = false, graph
           const choice=await answer(askFor(linkPrompt,text+'\n'+JSON.stringify(options)),{step:'match',options});
           out=matchPlan(out,options,choice);
         }
+        const offer=withKits && kitOffer(out);
+        if(offer) {
+          stage='成套内容';
+          onStep('正在挑这一版装上哪些内容…');
+          calls++;
+          out=chooseKits(out,offer,await answer(askFor(kitsPrompt,text+'\n'+JSON.stringify(offer)),{step:'kits',offer}));
+          readGraph(out);
+        }
       }
       const source = out.world || out.graph ? out : null;
       const design = out.graph ? buildGraph(out) : out.world ? designWorld(out) : null;
@@ -347,7 +359,11 @@ export async function firstGeneration(R, text, { answer, directed = false, graph
       if (diagnose && source) partial.push(...(source.graph ? auditGraph : reviewWorld)(camp, source).issues);
       const evidence = diagnose ? diagnoseDraft(R, game, added, data, onStep, expected, partial) : { nights: [], journey: null };
       const experience = reviewExperience(camp, evidence, { expected, before });
-      const tactics=out.tactics && reviewTactics(camp,out,{expected});
+      // What the plan says of its foes and waves is checked on the map as planned: kits add to that and are checked by what they add.
+      const {kits,words,...bare}=out;
+      const tactics=out.tactics && reviewTactics(kits?.length||words?.length?buildGraph(bare).camp:camp,bare,{expected});
+      const lost=missingKits(camp,out);
+      if(lost.length) partial.push(...lost.map(k=>k+'没有放上去'));
       if(tactics?.issues.length) throw new Error(tactics.issues.join('，'));
       return { game, ...(tactics?{tactics,design:source}:{}), added, said: [...named,...firstSummary(camp)], partial, cannot, checks: diagnose ? 'diagnostic' : 'basic',
         nights: evidence.nights, journey: evidence.journey, solved: evidence.solved, issue: evidence.issue, experience, ...report() };

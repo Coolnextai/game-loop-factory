@@ -17,10 +17,10 @@ export function emblems(s) {
   const emblems={berry:'berries',amber:'crystal',ranger:'writ',tonic:'honey'};
   for(const item of s.items) if(Object.hasOwn(emblems,item.id)) item.emblem=emblems[item.id];
 }
-/** What the fallen leave. */
-export function spoils(s) {
+/** What the fallen leave. kinds: the raid's own. */
+export function spoils(s, kinds=['kind5','kind6']) {
   s.loot=[{id:'embers',entries:[{w:2,item:'amber',n:1},{w:1,item:'berry',n:1}]}];
-  s.foeLoot={kind5:'embers',kind6:'embers',shell:'embers',monarch:'king'};
+  s.foeLoot={...Object.fromEntries(kinds.map(k=>[k,'embers'])),shell:'embers',monarch:'king'};
   s.loot.push({id:'king',entries:[{w:1,item:'amber',n:4}]});
 }
 
@@ -43,6 +43,7 @@ export function weapons(s) {
 /** What a level of the hero is worth, and the blade fought with two buttons. */
 export function hero(s) {
   // Durable camp improvements and personal experience have separate owners.
+  s.grow ||= {hero:{}};
   delete s.grow.boons;
   s.progression=s.progression.filter(p=>p!=='boons');
   Object.assign(s.grow.hero,{persistent:true,xp:[12,32,62,102,152,212],share:.5,
@@ -82,6 +83,6 @@ export function sets(s) {
     { id: 'tamer-coat', name: '驯兽皮甲', fight: { hpMax: '+7' }, task: '收服伙伴', count: 'caught', n: 2 },
     { id: 'tamer-whistle', name: '兽牙哨', fight: { petMul: 'x1.2' }, task: '伙伴打倒敌人', count: 'feat:pet', n: 6 });
   // The test menu hands them over at once (playtest.js), beside the scrolls and the materials.
-  s.line.camp.grants.unshift({ name: '新武器、盾和四套装备', about: '星木法杖 · 营地长枪 · 木盾 · 铁边盾 · 夜行 · 游侠 · 秘法 · 驯兽', once: true,
+  s.line?.camp?.grants?.unshift({ name: '新武器、盾和四套装备', about: '星木法杖 · 营地长枪 · 木盾 · 铁边盾 · 夜行 · 游侠 · 秘法 · 驯兽', once: true,
     items: ['staff', 'long-spear', 'wood-shield', 'iron-shield', ...s.items.filter((d) => d.set).map((d) => d.id)].map((item) => ({ item, n: 1 })) });
 }

@@ -283,8 +283,9 @@ export function createWaves({ level, hero, combat, world }) {
         const row={id:'waves',text:'第 '+clock.day+' 天 · '+clock.text(),tone:clock.spectating?'warn':undefined};
         const late=clock.daylight() && hour()==='dusk',far=distance>clock.radius;
         const mend=clock.ruined && level.line?.guard?.upkeep,need=mend?.rebuild?.n;
+        const goods=m=>m?.item?world.bag.def(m.item).name:'材料';
         const held=need?Math.min(need,world.bag.count(mend.item)):0;
-        const hint=clock.ruined?!need?'营火已毁 · 带琥珀晶回营重建':'营火已毁 · 琥珀晶 '+held+'/'+need+(held<need?' · 矿脉在营地外围':' · 回营火重建'):clock.peaceful?'今夜安全 · 可外出采集':
+        const hint=clock.ruined?!need?'营火已毁 · 带'+goods(mend)+'回营重建':'营火已毁 · '+goods(mend)+' '+held+'/'+need+(held<need?' · 矿脉在营地外围':' · 回营火重建'):clock.peaceful?'今夜安全 · 可外出采集':
           clock.spectating?(wiped?'来敌已退 · 等待天亮':'营地守军 · 第 '+(i+1)+'/'+of+' 波'):
           clock.daylight()?late?far?'日落将至 · 营火 '+distance+' 米，快回营':'日落将至 · 留在营地':
           far?'营火 '+distance+' 米 · 入夜前回到 '+clock.radius+' 米内':

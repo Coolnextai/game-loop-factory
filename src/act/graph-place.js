@@ -2,6 +2,7 @@
 // how many regions there are, which ones connect or what the player finds.
 import { plannedGraph } from './gameplay-plan.js';
 import { HEADINGS } from './graph-brief.js';
+import { roomFor } from './kits/catalog.js';
 
 const requireValue=(ok,msg)=>{if(!ok) throw new Error(msg);};
 const gap=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
@@ -49,6 +50,8 @@ export function placeGraph(plan) {
       links.get(a).add(b);
     }
   }
+  // An army needs a road to march down and a day outside needs distance (kits/catalog.js): too near is moved out, and said.
+  const room=roomFor(plan.kits);
   const pending=branches.slice();
   for (const gate of entrances) {
     requireValue(Array.isArray(gate)&&gate.length===7,'入口依次写地名、环境、进攻目标、方向、路程、半径、海拔');
@@ -58,13 +61,15 @@ export function placeGraph(plan) {
     const i=pending.findIndex(b=>Array.isArray(b)&&centres.has(b[2]));
     requireValue(i!==-1,'每个分支的第三项是相邻的上游地名，需要能接到起点。未连接 '+pending.map(b=>b?.[0]).join('、'));
     const [row]=pending.splice(i,1);
-    const [name,kind,from,way,dir,metres,radius,height]=row;
+    const [name,kind,from,way,dir,asked,radius,height]=row;
     requireValue(row.length===8,name+' 这一行需要 8 个字段');
     requireValue(!centres.has(name),'地名重复 '+name+(way==='raid'
       ? '。入口已单独建区，请只在 entrances 保留入口，删掉 branches 里的重复行。'
       : '。每个分支都需要独立的地名。'));
     requireValue(['path','bridge',...(defence?['raid']:[])].includes(way),name+' 的连接类型不符 '+way);
-    requireValue(HEADINGS.includes(dir)&&Number.isInteger(metres)&&metres>=15&&metres<=65,name+' 的方位或距离不符，距离为 15 至 65 米');
+    requireValue(HEADINGS.includes(dir)&&Number.isInteger(asked)&&asked>=15&&asked<=65,name+' 的方位或距离不符，距离为 15 至 65 米');
+    const least=way==='raid'?room.entrance:from===start?room.branch:0;
+    const metres=Math.max(asked,Math.min(65,(from===start?least:Math.min(30,least))||0));
     const a=centres.get(from), angle=HEADINGS.indexOf(dir)*45;
     const adjacent=[...new Set([from,...(links.get(name)||[])])].filter(n=>centres.has(n)).map(n=>centres.get(n));
     // Preserve the preference whenever possible. Try a nearby heading or
@@ -77,7 +82,7 @@ export function placeGraph(plan) {
         const p=[Math.round(a[0]+d*Math.sin(yaw)),Math.round(a[1]+d*Math.cos(yaw))];
         if(!adjacent.every(q=>available(p,q,centres,edges))) continue;
         placed=p;
-        if(turn || d!==metres) adjustments.push({name,turn,metres:d});
+        if(turn || d!==asked) adjustments.push({name,turn,metres:d});
         break;
       }
       if(placed) break;

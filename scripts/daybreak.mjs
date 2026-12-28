@@ -1,17 +1,14 @@
 // Rebuild the independent SU.59 playtest from the previous wish.
 // No branches on the name of this work exist in the runtime.
 import fs from 'node:fs';
-import { publishRoutes } from './bake-nav.mjs';
+import { writeSample } from './write-sample.mjs';
 import { twilight } from './twilight.mjs';
-import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildGraph } from '../src/act/graph-build.js';
 import { marketSquare, resources } from '../src/act/outpost.js';
 import { goods, spoils } from '../src/act/kits/arms.js';
 import { keep } from '../src/act/kits/partners.js';
 import { armoury } from '../src/act/kits/stations.js';
-import { ORIGINAL } from '../platform/src/entries.js';
-import { workFile } from '../platform/src/works.js';
 
 const read = name => JSON.parse(fs.readFileSync(new URL('../'+name, import.meta.url)));
 const shape = (shape, at, size, color, extra={}) => ({ shape, at, size, color, ...extra });
@@ -126,22 +123,6 @@ export function workshop() {
   return s;
 }
 
-function writeSample(target, s, version) {
-  // A portable work is an independent creation. Only the standalone URL uses
-  // a named level, so its progress cannot collide with a studio import.
-  const file = workFile({ name: s.title, base: ORIGINAL.id },
-    { camp: { ...s, name: ORIGINAL.level }, dungeons: {} }, version);
-  if (file.why) throw new Error(file.why);
-  fs.mkdirSync(path.join(target, 'act/levels'), { recursive: true });
-  fs.writeFileSync(path.join(target, 'act/levels', s.name + '.json'), JSON.stringify(s));
-  fs.writeFileSync(path.join(target, s.name + '.glf.json'), file.body);
-  const dir = path.join(target, 'act'), fileBuild = path.join(dir, 'build.json');
-  if (s.presentation?.trails?.frontier && fs.existsSync(fileBuild)) {
-    const build = JSON.parse(fs.readFileSync(fileBuild));
-    (build.routes ??= {})[s.name] = publishRoutes(dir,s);
-    fs.writeFileSync(fileBuild, JSON.stringify(build,null,2)+'\n');
-  }
-}
 export function writeDaybreak(target) {
   writeSample(target, daybreak(), 'SU.59');
   writeSample(target, workshop(), 'SU.60');

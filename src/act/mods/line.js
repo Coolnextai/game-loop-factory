@@ -779,7 +779,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       row.at.every(Number.isFinite) ? placer.cell ? { at:[...row.at], spot:null, name:'空地' } : placer.whereFor(row.at, 0) : null;
     if (!place || !b) continue;
     // What an older save put where the houses are now: its price back.
-    if (level.homes?.plots.some(h => Math.abs(place.at[0]-h.at[0])<4.1 && Math.abs(place.at[2]-h.at[1])<3)) {
+    if (level.homes?.plots.some(h => {
+      const x=place.at[0]-h.at[0], z=place.at[2]-h.at[1], c=Math.cos(h.yaw||0), k=Math.sin(h.yaw||0);
+      return Math.abs(x*c-z*k)<4.1 && Math.abs(x*k+z*c)<3;
+    })) {
       purse.earn(Number.isFinite(row.paid) ? Math.max(0,row.paid) : b.cost || 0,b.id); continue;
     }
     // A tile rebuilt without yesterday's obstacles can report a slightly

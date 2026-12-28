@@ -3,6 +3,7 @@
 import { placeGraph } from './graph-place.js';
 import { needsOf } from './world-options.js';
 import { COVERS, ELEMENTS } from './graph-brief.js';
+import { checkKits } from './kits/catalog.js';
 
 export const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const point = (a,b,k) => [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
@@ -29,10 +30,12 @@ const linkKey = (a,b) => JSON.stringify([a,b].sort());
 
 export function readGraph(design) {
   const {plan}=placeGraph(design);
-  keys(plan,['tactics','title','plays','graph','parts','partial','cannot'],'设计');
+  keys(plan,['tactics','title','plays','graph','kits','words','parts','partial','cannot'],'设计');
   const {plays,graph:g}=plan;
   list(plays,1,2,'plays');
   requirePlan(plays.every(p=>['pets','td'].includes(p)) && new Set(plays).size===plays.length,'请选择捉宠 pets 或塔防 td 或两者');
+  const kits=checkKits(plan);
+  requirePlan(!kits.length,kits.join('；'));
   const needs=needsOf(plays), hunt=needs.has('habitats'), defence=needs.has('guard');
   keys(g,['ground','start','zones','paths','bridges','pets','supplies','seed','startGold',
     ...(defence?['guard','raids','cycle','waves','enemies']:[])],'graph');

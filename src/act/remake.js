@@ -35,7 +35,8 @@ import { partOf, setPart, checkParts, partsContext, playSwitches, withParts } fr
 import { drawingOf } from './direction.js';
 import { appendPlay, playOffers } from './add-play.js';
 import { MOVES, HABITS } from './gameplay-brief.js';
-import { changeRegion, changeTactics } from './graph-edit.js';
+import { changeKits, changeRegion, changeTactics } from './graph-edit.js';
+import { kitsFor, wholeKits } from './kits/catalog.js';
 import { PROPS, checkReactions, reactContext, reactionWords, propsOfFoe } from './react.js';
 import { BEHAVES, checkBehave, behaveContext } from './behave.js';
 import { PLAYS, playWords, checkPlaysOf, requestedExperiences } from './plays.js';
@@ -168,8 +169,8 @@ export function apply(name, game, changes) {
     const lv = c.level != null && c.level !== 'all' ? lvOf(c.level) : null;
     if (c.level != null && c.level !== 'all' && !lv) return { why: `没有叫「${c.level}」的地方` };
     const kindOk = (k) => !!(FOES[k] || camp.foeKinds[k] || lv?.spec.foeKinds?.[k]);
-    if (c.op === 'region' || c.op==='tactics') {
-      try { said.push(c.op==='region'?changeRegion(camp,c):changeTactics(camp,c)); }
+    if (c.op === 'region' || c.op==='tactics' || c.op==='kits') {
+      try { said.push(c.op==='region'?changeRegion(camp,c):c.op==='kits'?changeKits(camp,c):changeTactics(camp,c)); }
       catch (e) { return { why:e.message }; }
       if (camp.waves) added.waves.push(name);
       for (const p of camp.pieces.filter(p=>p.pet)) added.critters.push({lv:name,id:p.id});
@@ -458,7 +459,10 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 const additions = game => playOffers([game.camp, ...Object.values(game.dungeons || {})])
   .map(o => '可追加' + o.name + '。' + o.about + JSON.stringify({ op: 'addPlay', id: o.id }) + '\n').join('');
 const tacticsContext = t=>t?'玩法原案 '+JSON.stringify(t)+'。对照现行数据。用 {"op":"tactics","id":"栖息地名","habit":"蓄爆","basic":"牵制","learn":"贯穿","beats":"冰","hp":20}。habit 可选'+HABITS.join('、')+'，招式可选'+MOVES.join('、')+'。改某一波用 {"op":"tactics","wave":1,"lane":1,"enemy":2,"count":4}，入口和敌军从 1 起编号，0 表示全部。收支单独用 tactics，funds 开局金、gift 入队金、train 培养价、fee 学招价、tower 建塔价、growth 每夜生命涨幅百分数、reward 夜奖、goal 收齐或成长。只写本次要求改变的字段。\n':'';
+const kitContext = r => { const list=kitsFor(r); return list.length ? '成套内容现在装着 '+(wholeKits(r.kits||[]).map(k=>k.name).join('、')||'无')+'，还能装 '
+  +list.filter(k=>!wholeKits(r.kits||[]).includes(k)).map(k=>k.name+'（'+k.about+'）').join('；')+'。装上或拿掉用 {"op":"kits","add":["军队"],"drop":["旧屋"]}，地图会按原规划重新拼，手动改过的作品不能换。' : ''; };
 const regionContext = s => s.worldPlan?.version===2 ?
+  kitContext(s.worldPlan.request)+
   tacticsContext(s.worldPlan.request.tactics)+'自由区域 '+JSON.stringify(s.worldPlan.request.graph)+'，锁定 '+JSON.stringify(s.worldPlan.locked || [])+
   '。单独调整一个未锁定区域可用 {"op":"region","id":"地名","height":3,"cover":"grove","gold":20}。只写改动字段，height 为 0 至 12 整数，cover 可选 camp,grove,grass,ore,snow,rock,harbor,ruins,beacon。gold 只能改已有箱子。不要自动解锁。\\n' : '';
 export const firstPrompt = (name, game, text, { edits, scene } = {}) => `${regionContext(game.camp)}游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${additions(game)}${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;

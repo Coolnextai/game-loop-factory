@@ -13,6 +13,7 @@
 //     forge: (forge.js), brew, wager, tame: what the other trades go by (trades.js), lived?: every house stands and has its people }
 import { checkForge, createForge } from '../forge.js';
 import { CHORES, firstOf } from '../jobs.js';
+import { dirWord } from '../spawns.js';
 import { TRADES, checkTrades, createBrew, createWager } from '../trades.js';
 
 const HOMES = { reach: 2.3, walk: 1.7, wait: 2.5 }; // m from the wall or the person; m/s up the road; s after what they want is there
@@ -65,6 +66,10 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
   const homeOf = (id) => plots.find((p) => p.id === book.who[id]);
   const lodger = (p) => H.people.find((q) => book.who[q.id] === p.id);
   const empty = () => plots.find((p) => book.built[p.id] && !lodger(p));
+  // Which side of the camp they stand on, and which way a newcomer comes from, as the map has it.
+  const heart = level.line?.guard?.at || [level.spawn[0], level.spawn[2]];
+  const side = (p) => dirWord([heart[0], 0, heart[1]], [p[0], 0, p[1]]);
+  const row = side([0, 1].map((k) => plots.reduce((n, p) => n + p.at[k], 0) / Math.max(1, plots.length)));
   /** Who has no home yet: a house is worth mending for them. */
   const coming = () => H.people.find((q) => !homeOf(q.id));
   const people = [];
@@ -139,7 +144,7 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
     /** One line for the camp's page (estate.js): how the houses stand, or null. */
     get news() {
       const q = coming();
-      return !q ? null : empty() ? '西边山脊的房子空着 · ' + q.name + '看见你带着' + wants(q) + '就搬来' : '西边山脊有几间旧屋，修好一间，' + q.name + '会来住 · ' + price(H.cost);
+      return !q ? null : empty() ? row + '的房子空着 · ' + q.name + '看见你带着' + wants(q) + '就搬来' : row + '有几间旧屋，修好一间，' + q.name + '会来住 · ' + price(H.cost);
     },
     join(mods) { waves = mods.find((m) => m.id === 'waves'); line = mods.find((m) => m.id === 'line'); },
     /** Who lives here, for the morning after (dawn.js): each where they stood the day before. */
@@ -160,8 +165,8 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
         if (wait > T.wait) {
           wait = 0; book.who[q.id] = empty().id;
           settle(q, [q.road[0], ground(...q.road), q.road[1]]); people.at(-1).coming = true;
-          const m = people.at(-1); m.way = [m.door[0] - Math.sign(m.door[0] - m.at[0]) * 1.5, 0, (m.door[2] + m.at[2]) / 2]; // up the road to the house first, then round to the bench
-          tell(q.name + '沿西边的路来了');
+          const m = people.at(-1); m.way = out(m.p, [0, 3.2]); // up the road to the house first, then round to the bench
+          tell(q.name + '从' + side(q.road) + '来了');
         }
       } else wait = 0;
       for (const m of people) {
@@ -169,7 +174,7 @@ export function createHomes({ phys, level, hero, world, combat = null, tune = {}
         if (!calm && !m.inside) { m.coming = false; m.way = null; m.job = null; m.doing = 'shelter'; if (Math.hypot(m.at[0] - m.door[0], m.at[2] - m.door[2]) > 6 ? stroll(m, m.door, .3, dt) : walk(m, m.door, dt)) m.inside = true; } // in with the door shut
         else if (calm) {
           if (m.inside) { m.inside = false; m.at = [...m.door]; }
-          if (m.way) { if (walk(m, m.way, dt)) m.way = null; else continue; }
+          if (m.way) { if (stroll(m, m.way, .3, dt)) m.way = null; else continue; }
           const doing = m.coming ? 'work' : firstOf(chores(m.q), (id) => id === 'serve' ? m.near || m.job == null && toPlot(m.p) < T.reach : id === 'mend' ? mendWorks(m, dt) : id === 'work');
           m.doing = doing;
           if (doing !== 'mend') m.job = null;

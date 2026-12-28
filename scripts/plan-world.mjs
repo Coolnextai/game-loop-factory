@@ -13,10 +13,10 @@ import { firstGeneration } from '../src/act/first.js';
 import { ask } from '../src/act/remake.js';
 import { workFile } from '../platform/src/works.js';
 
-const { values:{local,design,resume,prefix,seed='42'},positionals:[file,dir] }=parseArgs({allowPositionals:true,options:{
-  resume:{type:'string'},prefix:{type:'string'},design:{type:'boolean'},local:{type:'string'},seed:{type:'string'},
+const { values:{local,design,kits,resume,prefix,seed='42'},positionals:[file,dir] }=parseArgs({allowPositionals:true,options:{
+  resume:{type:'string'},prefix:{type:'string'},design:{type:'boolean'},kits:{type:'boolean'},local:{type:'string'},seed:{type:'string'},
 }});
-if(!file || !dir) throw new Error('node scripts/plan-world.mjs 愿望.txt 新目录 [--design] [--local 权重.gguf] [--seed 整数]');
+if(!file || !dir) throw new Error('node scripts/plan-world.mjs 愿望.txt 新目录 [--design [--kits]] [--local 权重.gguf] [--seed 整数]');
 if(!local&&!process.env.DEEPSEEK_API_KEY) throw new Error('请选择本地权重，或配置在线服务。');
 const wish=(await fs.readFile(file,'utf8')).trim();
 if (!wish || wish.length>800 || !Number.isSafeInteger(Number(seed))) throw new Error('愿望限 1 到 800 字，种子为整数');
@@ -53,7 +53,7 @@ async function localAnswer(filename) {
 const infer=local ? await localAnswer(path.resolve(local)) :
   async messages=>JSON.stringify(await ask(process.env.DEEPSEEK_API_KEY,messages));
 
-const result=await firstGeneration(R,wish,{graphOnly:true,directed:design,onStep:msg=>console.log(msg),
+const result=await firstGeneration(R,wish,{graphOnly:true,directed:design,kits:design&&kits,onStep:msg=>console.log(msg),
   answer:async (messages,phase)=>{
     trace.system=messages[0].content;
     const request=messages.at(-1).content;

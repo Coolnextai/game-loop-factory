@@ -2,6 +2,9 @@
 // and the fire that is kept. They stand wherever the player puts them, so nothing here knows a map. Each function adds
 // its part to a level's line; the order they are called in is the order they are built up in (kits/index.js).
 const amber='#ffb843', bone='#fff0c6', seam='#392946', pine='#12695a', scale='#3b5661';
+/** What is damaged is put right with a crystal at once, or by hand: how much of it a second, in peace and in a raid; a
+ *  companion's paws. reach: how far the hands reach, in metres. */
+export const HANDS={repair:{item:'amber',fraction:.4,cooldown:2},mend:{hero:.14,war:.06,pet:.04,reach:2.2}};
 const sides=[-1,1];
 const part=(shape,at,size,color,turn,role,off)=>({shape,at,size,color,
   ...(turn?{turn}:{}),...(role?{role}:{}),...(off?{off}:{})});

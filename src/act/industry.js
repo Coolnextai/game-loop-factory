@@ -10,14 +10,17 @@ export function checkCamp(line,items) {
   const positive=n=>Number.isSafeInteger(n)&&n>0;
   const goods=a=>Array.isArray(a) && a.every(row=>Array.isArray(row) && known.has(row[0]) && positive(row[1])) &&
     new Set(a.map(row=>row[0])).size===a.length;
-  if(!positive(p.shifts)||!positive(p.radius)||!line.free)bad.push('营建需要工班、范围和自由摆放');
-  if(!Array.isArray(p.builds) || !p.builds.length)return [...bad,'没有工场图纸'];
+  // A camp may be only the ground its walls stand on: no benches, then no shifts and no orders either.
+  const bare=!p.shifts && !p.builds?.length && !p.market?.length;
+  if(!bare&&!positive(p.shifts)||!positive(p.radius)||!line.free)bad.push('营建需要工班、范围和自由摆放');
+  if(!bare && (!Array.isArray(p.builds) || !p.builds.length))return [...bad,'没有工场图纸'];
   const ratio=n=>n>0 && n<=1 && Number.isFinite(n);
   if(p.cell!=null && !(p.cell>=2 && p.cell<=6 && (p.frame==null || positive(p.frame))))bad.push('营地格子要 2 到 6 米');
   if(p.repair && (!known.has(p.repair.item)||!ratio(p.repair.fraction)||
     (p.repair.cooldown!=null && !positive(p.repair.cooldown))))bad.push('抢修需要材料、修复比例和有效间隔');
   if(p.mend && !['hero','war','pet'].every(k=>ratio(p.mend[k])))bad.push('动手修要写平时、战时和伙伴每秒修多少');
   if(p.mend && !(p.mend.reach>0))bad.push('动手修要写够得着多远');
+  if(bare)return bad;
   for(const b of p.builds){
     const r=b.support;
     if(r && (!['hero','ally','fort','shot'].includes(r.to) || !positive(r.radius) ||
@@ -68,7 +71,7 @@ export function createIndustry({plan,world,placed,resting,cleared,canBuild,build
       s.n=0;
     }
   }
-  const orders=plan.market[day%plan.market.length];
+  const orders=plan.market[day%plan.market.length] || [];
   const site=id=>placed().find(t=>t.base.id===id);
   const def=id=>plan.builds.find(d=>d.id===id);
   const limit=()=>plan.shifts+cleared()+(ledger.traded>=2?1:0);

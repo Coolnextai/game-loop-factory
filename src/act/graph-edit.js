@@ -5,6 +5,7 @@ import { buildGraph } from './graph-build.js';
 import { readGraph, requirePlan } from './region-graph.js';
 import { inspectRoads } from './graph-review.js';
 import { GRAPH_VERSION } from './graph-brief.js';
+import { KITS, kitOf, roomFor, wholeKits } from './kits/catalog.js';
 
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function changeRegion(s,c) {
@@ -63,6 +64,42 @@ export function changeRegion(s,c) {
   requirePlan(!issues.length,issues.join('，'));
   spec.request=next;
   return '已调整'+c.id+'，其他区域对象和成长保留';
+}
+
+// Kits touch most of a level, so putting one on or taking one off makes the level again from its plan. That is done to a
+// work nobody has changed by hand since; one that has been is left alone and said so.
+const made=(s,skip)=>JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k,v])=>!skip.has(k)&&!(v&&typeof v==='object'&&!Object.keys(v).length)).sort(([a],[b])=>a<b?-1:1)));
+export function changeKits(s,c) {
+  const spec=s.worldPlan, skip=new Set(['parts','worldPlan','name','chat','partial']);
+  requirePlan(spec?.version===GRAPH_VERSION,'仅自由规划的作品可以换成套内容');
+  requirePlan(Object.keys(c).every(k=>['op','add','drop','words'].includes(k)),'这里只能写 add、drop 和 words');
+  const list=v=>(Array.isArray(v)?v:v==null?[]:[v]);
+  for(const k of [...list(c.add),...list(c.drop)]) requirePlan(kitOf(k),'没有叫「'+k+'」的成套内容，可选 '+KITS.map(k=>k.name).join('、'));
+  const next=structuredClone(spec.request), drop=new Set(list(c.drop).map(k=>kitOf(k).id));
+  const on=wholeKits([...(next.kits||[]),...list(c.add)]).filter(k=>!drop.has(k.id));
+  // What stood on something taken off comes off with it.
+  next.kits=on.filter(k=>wholeKits([k.id]).every(q=>!drop.has(q.id))).map(k=>k.name);
+  if(!next.kits.length) delete next.kits;
+  if(c.words!==undefined) next.words=[...new Map([...(next.words||[]),...list(c.words)])];
+  requirePlan(!equal(spec.request,next),'这些内容没有变化');
+  requirePlan(made(s,skip)===made(buildGraph(spec.request).camp,skip),'这份作品已经手动改过，整套换内容会盖掉改动，保留原作');
+  const camp=buildGraph(spread(next)).camp, issues=inspectRoads(camp,readGraph(camp.worldPlan.request));
+  requirePlan(!issues.length,issues.join('，'));
+  for(const k of Object.keys(s)) if(!skip.has(k)) delete s[k];
+  for(const [k,v] of Object.entries(camp)) if(!skip.has(k)) s[k]=v;
+  spec.request=camp.worldPlan.request;
+  return '现在装着 '+(next.kits?.join('、')||'基本玩法')+'，地图按原规划重新拼好';
+}
+// A finished plan has its places on the ground already. When a kit needs more room the whole map is drawn out evenly:
+// what lies next to what, and which way, stays.
+function spread(plan) {
+  const need=roomFor(plan.kits), g=plan.graph, home=g.zones.find(z=>z[0]===g.start), mouths=new Set((g.raids||[]).map(r=>Array.isArray(r)?r[0]:r));
+  const far=z=>Math.hypot(z[1]-home[1],z[2]-home[2]), rest=g.zones.filter(z=>z!==home);
+  const least=Math.min(...rest.filter(z=>!mouths.has(z[0])).map(far)), gate=Math.min(...rest.filter(z=>mouths.has(z[0])).map(far));
+  const most=88/Math.max(1,...rest.flatMap(z=>[Math.abs(z[1]),Math.abs(z[2])]));
+  const k=Math.min(most,Math.max(1,(need.branch||0)/least,(need.entrance||0)/gate));
+  if(!(k>1.01)) return plan;
+  return {...plan,graph:{...g,zones:g.zones.map(z=>[z[0],Math.round(z[1]*k),Math.round(z[2]*k),...z.slice(3)])}};
 }
 
 // A tactical change may couple several fields (e.g. a warning, a behaviour

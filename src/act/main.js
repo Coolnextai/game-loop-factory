@@ -311,6 +311,8 @@ const levels = [
   { id: 'ranch', name: '山谷牧场' }, { id: 'beacon', name: '星火兽谷（塔防 × 捉宠）' }, { id: 'grove', name: '风铃原野（捉宠）' },
   { id: 'snowpost', name: '雪夜驿站（第一人称守线）' }, { id: 'oasis', name: '沙泉守卫（塔防）' },
   { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' },
+  // written out when the site is built (scripts/daybreak.mjs, rebuild.mjs): there only where it has been
+  ...[{ id: 'twilight', name: '暮光营地（手做）' }, { id: 'rebuild', name: '暮光营地（按愿望重建）' }].filter(l => build?.routes?.[l.id]),
 ].filter(l => !build?.only || build.only.includes(l.id)); // a page that carries a few levels offers those
 const openLevel = (id) => leave(`level=${id}`);
 // the training yard, and back to this game by its own directory (practice.js)
@@ -703,7 +705,7 @@ function showMode() {
     return;
   }
   const extras = mods.map((m) => m.extra?.()).filter(Boolean);
-  if(line?.industry?.open && !field?.held && !field?.armed)extras.push({name:'营建',icon:'estate',press:()=>estate.open()});
+  if(line?.industry?.open && line.industry.sites.length && !field?.held && !field?.armed)extras.push({name:'营建',icon:'estate',press:()=>estate.open()});
   if (finished && regroup && waves?.canExplore()) extras.unshift({name:'战报 · 回营',icon:'advance',press:()=>openNextRun(finished)});
   if (command && fieldOpen()) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, icon: command.id, press: () => command.open() });
   // Hold for directional selection, or open the very same wheel by click.

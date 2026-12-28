@@ -65,3 +65,103 @@ export function planter(s) {
   const ore=node('ore','amber',3,'采矿'), fruit=node('berry','berry',3,'采摘');
   return {put,vein,ore,fruit,pack};
 }
+
+const TENT=[3.77,2.46,2.91];
+// What each kind of country is good for by day. A plan's places keep their own names; what is said here is what for.
+const COUNTRY={
+  ore:{kind:'gold',what:'金脉',seams:3,ore:1,pack:['heavy',6,3]},
+  snow:{kind:'gather',what:'晶脉',ore:4,pack:['fly',4,4]},
+  grass:{kind:'gather',what:'果丛',fruit:4,pack:['roll',3,5]},
+  grove:{kind:'camp',what:'盗猎营',fruit:1,camp:true,purse:12},
+  rock:{kind:'hunt',what:'兽群',ore:2,pack:['heavy',6,2],also:['roll',3,2]},
+  ruins:{kind:'hunt',what:'兽群',ore:1,pack:['heavy',6,2],also:['fly',4,2]},
+};
+const OTHER={kind:'gather',what:'果丛',fruit:2,ore:1,pack:['roll',3,3]};
+
+/** The whole day outside, on any planned map (site: kits/site.js). as: { roll, fly, heavy } who runs in packs here. */
+export function roam(s, site, as) {
+  const {polar,heading,distance}=site.tools, w=s.wilds={sites:[],foe:manners(as)}, {home}=site;
+  s.pieces=s.pieces.filter(p=>!(p.kind==='pickup' || p.kind==='chest' || p.kind==='foe' && !p.pet));
+  const {put,vein,ore,fruit,pack}=planter(s), run=k=>as[k]||as.roll||as.fly||as.heavy, tents=[];
+  const where={ore:[],fruit:[]};
+  poacher(s);elder(s,as.heavy);
+  (s.foeLoot ||= {}).poacher='embers';
+  s.loot.push(...[['hoard-0','axe'],['hoard-1','vest'],['elder-pack','ranger']].map(([id,item])=>({id,entries:[{w:1,item,n:1}]})));
+  for(const [i,z] of site.places.entries()){
+    const c=COUNTRY[z.cover]||OTHER, id='place-'+i, out=heading(home,z.at), r=Math.max(7,z.radius);
+    w.sites.push({id,name:z.name+' · '+c.what,kind:c.kind,at:[...z.at],...(c.purse?{purse:c.purse}:{})});
+    // Those that can be won over live at the far end: near enough to be met, far enough from the pack to be left alone.
+    const lair=polar(z.at,out,r*.85);
+    for(const p of s.pieces)if(p.pet&&distance([p.at[0],p.at[2]],z.at)<4){p.at=[lair[0],0,lair[1]];site.clear(lair,2.4);}
+    const round=(n,from,to,d)=>Array.from({length:n},(_,j)=>polar(z.at,out+(n>1?from+(to-from)*j/(n-1):from),d));
+    const flank=(n,d)=>Array.from({length:n},(_,j)=>polar(z.at,out+(j%2?1:-1)*(1.15+Math.floor(j/2)*.75),d));
+    const things=flank((c.seams||0)+(c.ore||0)+(c.fruit||0),r*.88);
+    things.forEach((p,j)=>{
+      site.clear(p,2.2);
+      if(j<(c.seams||0))vein(id+'-vein-'+j,id,...p,j===2?{since:1}:{});
+      else if(j<(c.seams||0)+(c.ore||0)){ore(id+'-ore-'+j,id,...p,2.4);where.ore.push(z.name);}
+      else{fruit(id+'-fruit-'+j,id,...p,2.4);where.fruit.push(z.name);}
+    });
+    for(const [k,[who,worth,n]] of [c.pack,c.also].filter(Boolean).entries()){
+      // Round the near half of the place, drawn in toward its middle where the path comes from home.
+      const at=Array.from({length:n},(_,j)=>{
+        const a=n>1?1.35+(Math.PI*2-2.7)*j/(n-1):Math.PI, d=(r*(k?.2:.62)+n*.4)*(1+.6*Math.min(0,Math.cos(a)));
+        return polar(z.at,out+a,d);
+      });
+      at.forEach(p=>site.clear(p,2.2));
+      pack(id,run(who),worth,at,k?{since:1}:{});
+    }
+    if(c.camp){
+      const at=round(3,Math.PI-.9,Math.PI+.9,r*.5), [ax]=round(1,Math.PI,0,r*.25);
+      [...at,ax].forEach(p=>site.clear(p,2.2));
+      pack(id,'poacher',5,at,{patrol:null});
+      if(s.foeKinds.sapper)pack(id,'sapper',6,[ax],{patrol:null,drill:{hp:-4,dmgMul:.45}});
+      for(const [j,p] of round(2,-.7,.7,r*.45).entries()){
+        site.clear(p,3);
+        const tent='poacher-tent-'+tents.length;
+        s.pieces.push({kind:'box',id:tent,at:[p[0],0,p[1]],size:[...TENT],yaw:Math.round((heading(p,z.at)*180/Math.PI+360)%360),ground:true,color:j?'#12695a':'#b64835'});
+        tents.push(tent);
+      }
+    }
+  }
+  site.ring();
+  // Two grounds of their own between the planned places, so that a day has more than one way round.
+  const known=[...site.places.map(z=>z.at),...site.lanes.map(l=>l.path[0])], ring=[32,36,40,44,48,52,56];
+  for(const [id,name,h,plan] of [
+    ['scree','乱石坡',2,(at,id)=>{ore('scree-0',id,...polar(at,.4,6),2.4);ore('scree-1',id,...polar(at,3.4,6),2.4);
+      pack(id,run('roll'),3,[polar(at,1.6,5),polar(at,4.8,5),polar(at,5.7,7)]);pack(id,run('heavy'),6,[polar(at,2.4,3)],{since:1});}],
+    ['heath','风草甸',3,(at,id)=>{fruit('heath-0',id,...polar(at,.4,6),2.4);fruit('heath-1',id,...polar(at,3.4,6),2.4);
+      pack(id,run('fly'),4,[polar(at,1.6,5),polar(at,4.8,5),polar(at,5.7,7)]);pack(id,run('roll'),3,[polar(at,2.4,3),polar(at,3,7)],{since:1});}],
+  ]){
+    const at=[9,7,6].map(r=>site.spot(r,{rings:ring,road:1,best:site.apart(known)})).find(Boolean);
+    if(!at)continue;
+    known.push(at);
+    site.clearing(at,8,h,2);
+    w.sites.push({id,name,kind:'hunt',at});
+    plan(at,id);
+  }
+  // One worth planning for, on a different ground each day of three. What it carries changes with it.
+  const dens=[0,1,2].map(()=>{const at=[7,5].map(r=>site.spot(r,{rings:[48,54,60,66],edge:13,best:site.apart(known)})).find(Boolean);if(at)known.push(at);return at;}).filter(Boolean);
+  for(const [i,at] of dens.entries()){
+    const id='elder-'+i, turn=dens.length>1?{of:dens.length,on:i}:undefined, more=turn?{turn}:{}, [x,z]=at;
+    site.clearing(at,7,1+i,1);
+    w.sites.push({id,name:'悬赏 · '+s.foeKinds.elder.name,kind:'bounty',at,...more});
+    put({kind:'foe',id,site:id,type:'elder',drill:{dmgMul:.3},yaw:i*120,at,...more,loot:['hoard-0','hoard-1','elder-pack'][i],patrol:[[x+2.5,z],[x-1.5,z+2],[x-1.5,z-2]]});
+    pack(id,run('roll'),3,[[x+4,z+2],[x-3,z-3.5]],more);
+  }
+  // Tonight's army waits by its own roads, off the road itself: its camp is met by going to look for it.
+  const at={};
+  for(const l of site.lanes){
+    const mouth=l.path[0], p=[5,4].map(r=>site.spot(r,{from:mouth,rings:[18,20,23,26],road:4,edge:12,best:q=>Math.min(distance(q,home),66)})).find(Boolean);
+    if(p){at[l.id]=p;site.clearing(p,5,site.mouthOf(site.lanes.indexOf(l))?.h??2,1);}
+  }
+  if(Object.keys(at).length)w.front=vanguard(at);
+  // Two seams stay within sight of the fire. A lost night is rebuilt from these.
+  const near=[];
+  for(const [i,make] of [ore,ore,fruit].entries()){
+    const p=site.spot(2.5,{rings:[21,24,27],best:site.apart(near)});
+    if(!p)continue;
+    near.push(p);site.clear(p,2.5);make('harvest-'+i,null,...p,2.4);
+  }
+  return {tents,where:{ore:[...new Set(where.ore)],fruit:[...new Set(where.fruit)]}};
+}

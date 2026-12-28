@@ -8,6 +8,8 @@ import { fauna, species, defenceData } from './world-design.js';
 import { landmark } from './world-sites.js';
 import { distance, point, readGraph, requirePlan, segmentGap } from './region-graph.js';
 import { GRAPH_VERSION, ELEMENTS } from './graph-brief.js';
+import { roomFor } from './kits/catalog.js';
+import { applyKits } from './kits/index.js';
 
 const round = p => p.map(n=>+n.toFixed(2));
 const extent = z => Array.isArray(z.r) ? Math.max(...z.r) : z.r;
@@ -39,7 +41,7 @@ function opening({start,guard,habitats,zones,edges}) {
 
 function actors(plan,layout,spawn) {
   const {guard,raids,start,habitats,sea,zones}=layout, g=plan.graph;
-  const size=[0,1].map(i=>2*Math.ceil(Math.max(Math.abs(spawn[i])+12,
+  const size=[0,1].map(i=>2*Math.ceil(Math.max(roomFor(plan.kits).half??0,Math.abs(spawn[i])+12,
     ...zones.map(z=>Math.abs(z.at[i])+Math.max(extent(z)+6,18)))));
   const data={
     title:plan.title,plays:plan.plays,spawn,startGold:g.startGold??(guard?35:18),
@@ -229,6 +231,8 @@ export function buildGraph(design) {
   if (plan.tactics) linkTactics(plan.tactics,camp,layout);
   terrain(camp,layout,g.seed??1);
   populate(camp,layout,g.seed??1);
+  const short=applyKits(camp,plan,layout);
+  if(short.length)camp.partial=[...(camp.partial||[]),...short];
   camp.worldPlan={version:GRAPH_VERSION,request:structuredClone(plan),...(adjustments?{adjustments}:{})};
   return {camp,data};
 }
