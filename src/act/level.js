@@ -79,6 +79,7 @@ import { checkLine } from './mods/line.js';
 import { checkPets } from './crew.js';
 import { checkGrow, treeBuilds, boughtNodes } from './mods/grow.js';
 import { checkHomes } from './mods/homes.js';
+import { compileInvention } from './invention.js';
 import { checkRack } from './rack.js';
 import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
@@ -140,6 +141,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     cycle: meta?.stats?.cycle || 0, harder: spec.harder || null, // which round of the sea this is, and what each round adds
     modes: spec.modes || null, // the ways of playing it keeps out, the one it starts in (modes.js, SB.2): { off?, start?, assist? }
     plays: spec.plays || null, // the gameplays it is (plays.js, SB.5): [id], e.g. ['td']: what it is won and lost by, its modes by phase
+    invention: spec.invention || null,
     field: spec.field || null,
     react: spec.react || null, // the game's own reactions over the table's (react.js, SB.1): [{ on, has, does, far? }]
     grow: spec.grow || null, // getting stronger in a run: the hero's levels, boons, combos and streaks (mods/grow.js, SB.5b)
@@ -183,6 +185,10 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   { const bad = checkPets(spec); if (bad.length) throw new Error(`伙伴：${bad.join('；')}`); }
   if (spec.homes) { const bad = checkHomes(spec); if (bad.length) throw new Error(`住家：${bad.join('；')}`); }
   if (spec.rack) { const bad = checkRack(spec.rack); if (bad.length) throw new Error(bad.join('；')); }
+  if (spec.invention) {
+    if (spec.plays?.length) throw Error('自创规则有自己的结局，不能同时套用玩法卡');
+    compileInvention(spec.invention);
+  }
   if (spec.field) checkField(spec.field,spec.items,spec.pieces);
   if (spec.line) { const bad = checkLine(spec.line, (spec.pieces || []).filter((p) => p.kind === 'post'),spec.items || []); if (bad.length) throw new Error(`守线：${bad.join('；')}`); }
   // the harder sea: from its round on, a kind of foe is another

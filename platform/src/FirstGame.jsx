@@ -12,13 +12,15 @@ import { firstGame, keepFirst, keyStore, buildId } from './useChat.js';
 import { Experience, Focus } from './Experience.jsx';
 
 const samples = FIRST_STARTERS.map(({ data, text }) => ({ base: ORIGINAL.id, name: data.title, text }));
+const openWish = '自由创造一款你想玩的游戏，主题和规则都由你决定。';
 
-export function FirstGame({ games, open, first }) {
+export function FirstGame({ games, open, first, inventions=[] }) {
   const maps = games.filter((g) => g.starter);
   const [place, choose] = useState(maps[0]?.id);
   const [original, fromScratch] = useState(!!first);
-  const [method, setMethod] = useState('free');
+  const [method, setMethod] = useState('invent');
   const [blueprint, writePlan] = useState('');
+  const invent = original && method==='invent';
   const local = method==='preset';
   const [world, changeWorld] = useState(blankWorld);
   const base = original ? ORIGINAL.id : place;
@@ -51,7 +53,7 @@ export function FirstGame({ games, open, first }) {
         if(!plan?.graph) throw new Error();
       } catch { warn('需要含 graph 的完整区域蓝图。'); return; }
     }
-    const wish = plan?.graph ? '按区域蓝图另建作品' : plan ? (world.from ? '从《'+world.from+'》的首版选择重规划，保持画风。' : '') + worldBrief(plan) : idea?.text || text.trim();
+    const wish = plan?.graph ? '按区域蓝图另建作品' : plan ? (world.from ? '从《'+world.from+'》的首版选择重规划，保持画风。' : '') + worldBrief(plan) : idea?.text || text.trim() || (invent ? openWish : '');
     if (!wish) return;
     if (!idea && !plan && (key.trim() || !keyStore.get())) {
       if (!key.trim()) { warn('请先填调用密钥，也可以直接试旁边的点子。'); return; }
@@ -64,8 +66,8 @@ export function FirstGame({ games, open, first }) {
     const project = idea?.base || base;
     const job = project === ORIGINAL.id ? new AbortController() : null;
     pending.current = job;
-    const focus = original && !idea && !plan ? expected : [];
-    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, say, job?.signal, focus, plan, useGraph), buildId()]);
+    const focus = original && !invent && !idea && !plan ? expected : [];
+    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, say, job?.signal, focus, plan, useGraph, invent && !idea), buildId()]);
     if (!here.current) return;
     pending.current = null;
     say('');
@@ -111,30 +113,33 @@ export function FirstGame({ games, open, first }) {
           </p>
           <div className="locations paths">
             <button type="button" aria-label="从头做一关" aria-pressed={original} disabled={!!step} onClick={() => { fromScratch(true); warn(''); }}>
-              <b>从头做一关</b><small>捉宠、塔防或组合</small>
+              <b>从头做一关</b><small>自己想玩法或选现成的</small>
             </button>
             <button type="button" aria-label="从示例改" aria-pressed={!original} disabled={!!step} onClick={() => { fromScratch(false); warn(''); }}>
               <b>从示例改</b><small>选一张现成的地图</small>
             </button>
           </div>
-          {original ? <p>想要开场就能交手，还是先循着线索去找？可以只捉宠、只守城，也能带伙伴一起守。</p> : <div className="locations">{maps.map((g) => (
+          {original ? null : <div className="locations">{maps.map((g) => (
             <button type="button" key={g.id} aria-label={g.name} aria-pressed={g.id === base} disabled={!!step} onClick={() => choose(g.id)}>
               {g.img && <img alt="" src={published(g.img)} />}<b>{g.name}</b><small>{g.tag}</small>
             </button>
           ))}</div>}
           {original && <div className="world-method">
-            {Object.entries({free:'AI 自由规划',preset:'地形预设',graph:'导入蓝图',detail:'详细参数'}).map(([id,label])=>
+            {Object.entries({invent:'自由创作',free:'捉宠与守城',preset:'地形预设',graph:'导入蓝图',detail:'详细参数'}).map(([id,label])=>
               <button key={id} type="button" disabled={!!step} aria-pressed={method===id} onClick={()=>{setMethod(id);warn('');}}>{label}</button>)}
           </div>}
+          {invent && <p>不用选玩法卡。说说想让玩家做什么，也可以完全交给 AI。它会安排地点、动作、代价和结局。试验版可用走位、跳跃、翻滚、互动和时间触发规则。</p>}
           {original && method==='free' && <p>说说想怎么探索、变强或布防。AI 会安排遭遇、收支和路线。地形预设和导入蓝图可免密钥使用。</p>}
           {original && method==='graph' ? <GraphInput value={blueprint} write={writePlan} busy={!!step}/> : original && local ? <WorldForm value={world} change={changeWorld} busy={!!step}/> : <>
           <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}
-            placeholder={ideas.find((idea) => idea.base === base)?.text} />
-          {original && <Focus selected={expected} select={select} disabled={!!step} />}
+            placeholder={invent ? openWish : ideas.find((idea) => idea.base === base)?.text} />
+          {original && !invent && <Focus selected={expected} select={select} disabled={!!step} />}
           {(!keyStore.get() || !!error || key) && <label>{keyStore.get() ? '更换调用密钥' : '调用密钥'} · 保存在这台设备上<input type="password" autoComplete="off" value={key} onChange={(e) => enter(e.target.value)} /></label>}
           <div className="firstactions">
-            <small>在线生成可能收费，最多调用 3 次。确认后保存。</small>
-            <button type="submit" className="btn primary" disabled={!!step || !text.trim() || !base}>做第一版<ArrowRight /></button>
+            <small>在线生成可能收费{invent?'，最多调用 4 次':''}。确认后保存。</small>
+            <button type="submit" className="btn primary" disabled={!!step || (!invent && !text.trim()) || !base}>
+              {invent && !text.trim()?'交给 AI 创作':'做第一版'}<ArrowRight />
+            </button>
           </div>
           </>}
         </form>}
@@ -142,6 +147,14 @@ export function FirstGame({ games, open, first }) {
         {error && <p className="gap" role="alert">{error}</p>}
       </div>
       <div className="starter" ref={list}>
+        {invent && inventions.length>0 && <>
+          <h2>试玩 AI 自己想的游戏</h2>
+          <p>下面是自由创作的原始草稿，点开就能玩，无需密钥。</p>
+          {inventions.map(item=><button type="button" key={item.id} disabled={!!step}
+            onClick={()=>window.open(published('act/?level='+item.id),'_blank','noopener')}>
+            <b>{item.title}</b><span>当时的愿望 · {item.wish}</span><Play />
+          </button>)}
+        </>}
         <h2>试一个现成的点子</h2>
         <p>点一下存成自己的作品，边玩边改。无需密钥。</p>
         {ideas.map((idea) => (

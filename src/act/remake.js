@@ -42,6 +42,7 @@ import { BEHAVES, checkBehave, behaveContext } from './behave.js';
 import { PLAYS, playWords, checkPlaysOf, requestedExperiences } from './plays.js';
 import { reviewExperience } from './experience.js';
 import { MODS } from './mods/index.js';
+import { changeInvention, finishInventionEdit, reviseInvention } from './invention-design.js';
 import { gameOf, levelsOf, checkLinks, campaignNights } from './campaign.js';
 import { withGame } from './trip.js';
 export { gameOf, levelsOf };
@@ -169,7 +170,9 @@ export function apply(name, game, changes) {
     const lv = c.level != null && c.level !== 'all' ? lvOf(c.level) : null;
     if (c.level != null && c.level !== 'all' && !lv) return { why: `没有叫「${c.level}」的地方` };
     const kindOk = (k) => !!(FOES[k] || camp.foeKinds[k] || lv?.spec.foeKinds?.[k]);
-    if (c.op === 'region' || c.op==='tactics' || c.op==='kits') {
+    if (c.op==='invention') {
+      try { said.push(changeInvention(camp,c)); } catch (e) { return {why:e.message}; }
+    } else if (c.op === 'region' || c.op==='tactics' || c.op==='kits') {
       try { said.push(c.op==='region'?changeRegion(camp,c):c.op==='kits'?changeKits(camp,c):changeTactics(camp,c)); }
       catch (e) { return { why:e.message }; }
       if (camp.waves) added.waves.push(name);
@@ -341,6 +344,9 @@ export function apply(name, game, changes) {
     } else return { why: `不认识的改法 ${c.op}` };
   }
   if (!said.length) return { why: '什么也没改' };
+  if (changes.some(c=>c.op==='invention')) {
+    try { finishInventionEdit(game.camp,camp); } catch(e) { return {why:e.message}; }
+  }
   // A change to both size and origin can flag the same destination several
   // times. Use the final enabled parts even if the switch comes last.
   if (added.critters.length || added.waves.length) {
@@ -465,7 +471,9 @@ const regionContext = s => s.worldPlan?.version===2 ?
   kitContext(s.worldPlan.request)+
   tacticsContext(s.worldPlan.request.tactics)+'自由区域 '+JSON.stringify(s.worldPlan.request.graph)+'，锁定 '+JSON.stringify(s.worldPlan.locked || [])+
   '。单独调整一个未锁定区域可用 {"op":"region","id":"地名","height":3,"cover":"grove","gold":20}。只写改动字段，height 为 0 至 12 整数，cover 可选 camp,grove,grass,ore,snow,rock,harbor,ruins,beacon。gold 只能改已有箱子。不要自动解锁。\\n' : '';
-export const firstPrompt = (name, game, text, { edits, scene } = {}) => `${regionContext(game.camp)}游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${additions(game)}${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
+export const firstPrompt = (name, game, text, { edits, scene } = {}) => game.camp.invention ?
+  `${intentContext(edits,scene)}完整现行规则（每次由程序按这些条件重新判定）\n${JSON.stringify(game.camp.invention)}\n只改本次要求。玩家说「${text}」`
+  : `${regionContext(game.camp)}游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${additions(game)}${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
 export const againPrompt = (problems) => `这样改不行，游戏检查出来：\n- ${problems.join('\n- ')}\n换个改法，再回一个完整的 JSON。`;
 
 export const API = 'https://api.deepseek.com/chat/completions';
@@ -501,7 +509,7 @@ export async function ask(key, messages, { fetchImpl = globalThis.fetch, model =
  * Use checkRoutes separately for explicit diagnostics, outside the model retry loop.
  */
 export async function remake(R, name, game, text, { answer, rounds = 2, onStep = () => {}, edits, scene } = {}) {
-  const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: firstPrompt(name, game, text, { edits, scene }) }];
+  const messages = [{ role: 'system', content: game.camp.invention ? reviseInvention : SYSTEM }, { role: 'user', content: firstPrompt(name, game, text, { edits, scene }) }];
   let last = null;
   for (let round = 0; round <= rounds; round++) {
     onStep(round ? `第 ${round + 1} 次问模型…` : '问模型…');

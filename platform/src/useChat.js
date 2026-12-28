@@ -34,8 +34,8 @@ export const configFor = (p) => call(message(p, 'config'));
 export const dryRun = (p, changes) => call({ ...message(p, 'dry'), changes });
 export const importFile = (body) => call({ type: 'import', body });
 export const buildId = async () => fetch(published('act/build.json')).then((r) => r.json()).then((b) => b.commit || '').catch(() => '');
-export function firstGame(project, text, idea, onStep, signal, expected = [], plan = null, graphOnly = false) {
-  const msg = { type: 'first', project, text, idea, expected, plan, graphOnly, key: idea || plan ? null : keyStore.get() };
+export function firstGame(project, text, idea, onStep, signal, expected = [], plan = null, graphOnly = false, inventRules = false) {
+  const msg = { type: 'first', project, text, idea, expected, plan, graphOnly, inventRules, key: idea || plan ? null : keyStore.get() };
   return project === FIRST_LEVEL ? checkOnce(worker, msg, onStep, signal) : call(msg, onStep);
 }
 

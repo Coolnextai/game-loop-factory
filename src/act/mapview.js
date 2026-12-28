@@ -391,7 +391,15 @@ export function createMapView(level, { coarse = false } = {}) {
     for (const sp of spots) {
       if(names && nearby()) break;
       if(names && list && outdoors() && sp.at[0] > level.terrains[0].x0+(level.terrains[0].nx-1)*level.terrains[0].cell)continue;
-      if (sp.kind === 'person') dot(sp.at, 3, '#b48ad8');
+      if (sp.kind==='landmark') {
+        dot(sp.at,4,sp.active?'#faba49':'#888','#372335');
+        if (names) {
+          const [x,y]=toCanvas(sp.at);
+          ctx.save();ctx.textAlign='center';ctx.font='bold '+13*s+'px sans-serif';ctx.lineWidth=3*s;
+          ctx.strokeStyle='#253544';ctx.fillStyle='#fff';
+          ctx.strokeText(sp.name,x,y-8*s);ctx.fillText(sp.name,x,y-8*s);ctx.restore();
+        }
+      } else if (sp.kind === 'person') dot(sp.at, 3, '#b48ad8');
       else if (sp.kind === 'chest' && !sp.opened) dot(sp.at, 2.5, '#8a5a2b');
       else if (sp.kind === 'gate' || sp.kind === 'boat') dot(sp.at, 3, sp.open === false ? '#6c7a86' : '#2b8fd8');
       else if (sp.kind === 'board' || sp.kind === 'invest') dot(sp.at, 2.5, '#e0b94a');

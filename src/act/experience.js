@@ -225,6 +225,15 @@ export function reviewExperience(s, evidence = {}, { expected = [], before } = {
     items.push({ id, name: moment.name, ask: moment.ask, expected: true, ...result('gap', '选定的经历没有接入这份作品。') });
   }
   const changes = [];
+  if (s.invention) {
+    for (const [i,r] of s.invention.rules.entries()) items.push({id:'action-'+i,name:r.name,
+      ask:'在「'+r.at+'」试试'+r.on+'，看看下一步发生什么。',...missing((r.when?.length?'需要 '+r.when.join('、')+'。':'')+'效果 '+r.effects.join('、'))});
+    if (before?.invention) {
+      for (const r of before.invention.rules) if (!s.invention.rules.some(n=>n.name===r.name))
+        changes.push('请核对「'+r.name+'」是否有意移除或改名。');
+      if (JSON.stringify(before.invention.endings)!==JSON.stringify(s.invention.endings)) changes.push('这次修改改变了结局，请核对。');
+    }
+  }
   if (before) {
     const omitted = selectedExperiences(before).filter((m) => !ids.has(m.id));
     if (omitted.length) changes.push('修改后不再按「' + omitted.map((e) => e.name).join('、') + '」检查，请核对这是否是你的选择。');

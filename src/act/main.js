@@ -485,7 +485,8 @@ const dev=developerMenu({session,prepare:()=>saver.now(),
   exit:()=>{ const url=new URL(location.href);url.searchParams.delete('dev');
     if(url.href===location.href) location.reload(); else location.replace(url.href);
   }});
-const hud = createHud(level, { reduced,onTest:dev.open, onFrames: () => frames.toggle(), onCheckup: () => examine(),
+const invention = mods.find(m=>m.id==='invention');
+const hud = createHud(level, { onGuide:invention && (()=>invention.showGuide()), reduced,onTest:dev.open, onFrames: () => frames.toggle(), onCheckup: () => examine(),
   bindOrbit:input.bindOrbit, onBrowse: i => pets?.browse(i), preview: view.preview,
   onCollect: ok => { if (ok) audio.accent([523, 659, 784]); },
   whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store && !spec.practice?.lessons ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onBuy: (key,n)=>{ if(chooser()===field)field.buy(key,n); }, onOrder: orderFort, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
@@ -1047,6 +1048,7 @@ const choiceOf = (m) => (m.choice ? m.choice() : m === cardsMod ? m.readout().ch
 const chooser = () => mods.find((m) => choiceOf(m)) || null;
 function chooseOption(index) {
   const result = chooser()?.choose(index);
+  if (result?.restartInvention) {goHome(); saver.now(); return;}
   if(result?.deploy && line) {
     if(modes.now.id!=='top' && modes.set('top')) enterMode();
     focusingFire=false;
@@ -1676,6 +1678,7 @@ function frame(now) {
     }
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
     const spots = level.spots.map((s) => ({ id:s.id, kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
+    if (invention) for (const marker of invention.shapes()) spots.push({...marker,kind:marker.type});
     const foes = actorsForMap(cb, ch.feet, line?.seen);
     mapView.update({ sites:mods.find(m=>m.id==='wilds')?.sites(), feet, fallen:waves?.clock ? cb.allies.filter(f=>f.awaitRescue) : undefined, outings:tr.outings, lit: tr.lit, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
       overhead:fromAbove ? {focus:topView.focus,inside:view.onField} : null,

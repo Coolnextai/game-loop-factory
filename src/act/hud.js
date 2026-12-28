@@ -62,7 +62,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBuy = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onFrames = null, onCheckup = null, onPick = null, onLeave = null, onTest = null, onWipe = null, onChat = null, onMute = null, onMode = null, bindOrbit = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onGuide, onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBuy = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onFrames = null, onCheckup = null, onPick = null, onLeave = null, onTest = null, onWipe = null, onChat = null, onMute = null, onMode = null, bindOrbit = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -72,6 +72,13 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const status = el('div', 'hud z status');
   status.innerHTML = '<div class="vitals"><div class="v hp"><i></i><b></b></div><div class="v st"><i></i><b></b></div></div><div class="chips"></div>';
   const [hpBar, stBar] = status.querySelectorAll('.v i'); const chipsEl = status.querySelector('.chips');
+  if (onGuide) {
+    status.classList.add('authored');
+    const guide=el('button','rules-guide',status);
+    guide.textContent=level.invention.goal;
+    guide.setAttribute('aria-label','查看玩法 · '+level.invention.goal);
+    guide.addEventListener('click',onGuide);
+  }
   const [hpText, stText] = status.querySelectorAll('.v b');
   // the noise meter (sense.js): how far the hero is heard, shown while guards on watch are about
   const meter = el('div', 'noise', status.querySelector('.vitals')); meter.hidden = true; // beside the stamina bar
@@ -563,7 +570,9 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         `<button data-i="${i}" data-mark="${op.mark}" class="material">${fortIcon(op.mark)}<b>${esc(op.name)}</b><span>${esc(op.text)}</span></button>`:'').join('');
       const cargo = loads ? '<div class="supplies">标记搬运物 · 靠近搬起，持续顶住可推</div><div class="find">'+loads+'</div>' : '';
       choiceBox.classList.toggle('service',!!cc?.service);
-      const cHtml = cc?.service ? serviceCard(cc,esc) : cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':op.spell?scrollCard(op,i):`<button data-i="${i}" class="${op.short ? 'short' : ''}${op.on ? ' on' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
+      choiceBox.classList.toggle('rules-book',!!cc?.guide);
+      const cHtml = cc?.guide ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map(o=>`<div class="rule"><b>${esc(o.name)}</b><span>${esc(o.text)}</span></div>`).join('')}${cc.restart?'<button data-i="-1"><b>从头再来</b><span>清空本局进度</span></button>':''}<button class="skip" data-skip>${esc(cc.skip)}</button>`
+        : cc?.service ? serviceCard(cc,esc) : cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':op.spell?scrollCard(op,i):`<button data-i="${i}" class="${op.short ? 'short' : ''}${op.on ? ' on' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
       if (placing || cards?.choice?.collection) choiceShown = null;
       else if (cHtml !== choiceShown) {

@@ -10,14 +10,16 @@ const stage = message => {
 // hint cannot replace edits, saves, a stage or an inline creation.
 const hash=new URLSearchParams(location.hash.slice(1)), query=new URLSearchParams(location.search);
 const level=hash.get('level') || query.get('level');
-const initial = !hash.has('spec') && /^[a-zA-Z0-9_-]+$/.test(level || '') &&
+// A studio work has its own data in the browser. There may be no level
+// file at all, and an example with the same name would be stale.
+const initial = !hash.has('spec') && !query.has('as') && /^[a-zA-Z0-9_-]+$/.test(level || '') &&
   fetch('levels/'+level+'.json'+version).then(r => r.ok ? r.json() : null).catch(() => null);
 const hint=document.createElement('link');
 hint.rel='preload'; hint.as='fetch'; hint.crossOrigin='anonymous';
 hint.href='build.json'+version;
 document.head.append(hint);
 if (initial) initial.then(spec => {
-  if (!spec?.presentation?.trails?.frontier || query.has('as') || query.has('stage')) return;
+  if (!spec?.presentation?.trails?.frontier || query.has('stage')) return;
   // Start the browser's GPU process once, using the actual canvas. No
   // second context and no game objects. Only the postprocess path can
   // skip drawing-buffer MSAA. A plain scene keeps Three's default setup.

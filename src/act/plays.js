@@ -351,6 +351,9 @@ export function nextWords(spec, cycle = 0, { unit = '趟', D = HARDER } = {}) {
  * mods: the scene's modules; modes: the mode state (modes.js).
  */
 export function createPlays(level, mods, modes) {
+  // A work can declare its own terminal predicates without registering a card.
+  const authored = mods.find(m=>m.id==='invention');
+  let previousEnd=null;
   const list = playsOf(level).filter((p) => p.mods.every((m) => mods.some((x) => x.id === m)));
   const primary = list.find((p) => !p.alongside);
   const runs = primary ? list.filter((p) => !p.alongside) : list;
@@ -371,6 +374,10 @@ export function createPlays(level, mods, modes) {
     wantMode: null, // a mode to go to (the runtime does it: main.js enterMode; sim.js just sets it)
     step() {
       events.length = 0; this.wantMode = null;
+      if (authored && previousEnd!==authored.end) {
+        previousEnd=authored.end;
+        if (previousEnd) events.push({type:'play-'+previousEnd, play:authored.id, after:'again'});
+      }
       for (const p of runs) {
         const s = at.get(p.id);
         if (s.end) continue;
@@ -397,7 +404,10 @@ export function createPlays(level, mods, modes) {
     },
     // after a fall the run goes on where it was (the modules keep their own state)
     reset() {},
-    readout() { return Object.fromEntries(list.map((p) => [p.id, { ...at.get(p.id), run: run + 1 }])); },
+    readout() {
+      if (authored) return {invention:authored.readout()};
+      return Object.fromEntries(list.map((p) => [p.id, { ...at.get(p.id), run: run + 1 }]));
+    },
     // on the status line: which run it is, once there has been one before (第 2 夜)
     chips() { return run ? runs.map((p) => ({ id: `play-${p.id}`, text: runName(p, run + 1) })) : []; },
   };

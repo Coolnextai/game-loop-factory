@@ -2446,3 +2446,16 @@ body.neat[data-art][data-drawing] .z.task .goal { background:var(--glass); borde
 .checkup dt { opacity:.78 } .checkup dd { margin:0; text-align:right }
 .checkup .foot { display:flex; gap:10px; justify-content:flex-end } .checkup .foot button { min-height:38px; padding:4px 18px; font:inherit }
 @media(max-height:460px) { .checkup { padding:8px 14px; font-size:12px; line-height:1.36 } .checkup .line { margin-bottom:4px } .checkup dl { margin-bottom:4px; gap:0 14px } .checkup .foot button { min-height:32px } }
+
+/* A work's own goal opens its live rules on either input device. */
+.hud.status.authored {max-height:none !important}
+.hud.status.authored .vitals {display:none}
+.hud.status .rules-guide {flex-shrink:0;pointer-events:auto;cursor:pointer;text-align:left;color:#fff;
+  font:inherit;font-size:13px;line-height:1.45;border:1px solid #d5fbea66;border-radius:10px;
+  padding:8px 11px;background:#132631dc;max-height:22vh;overflow:auto;touch-action:pan-y}
+.hud.status .rules-guide::before {content:'查看玩法  ›';display:block;color:#aeffde;font-weight:650;font-size:12px}
+.hud.choice.rules-book {width:min(430px,94vw);flex-direction:row;align-content:flex-start}
+.rules-book .rule {width:100%;display:grid;gap:3px;background:#ffffff0f;border-radius:8px;padding:8px 12px}
+.rules-book .rule b {color:#ffdb8c}
+.rules-book .rule span {font-size:13px}
+.rules-book .skip {position:sticky;bottom:0}

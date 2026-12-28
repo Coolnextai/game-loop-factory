@@ -33,6 +33,7 @@ import { MOD as pets } from './pets.js';
 import { MOD as wilds } from './wilds.js';
 import { MOD as calm } from './calm.js';
 import { MOD as homes } from './homes.js';
+import { createInvention } from '../invention-run.js';
 import { createField } from '../field.js';
 import { createReact } from '../react.js';
 import { createRack } from '../rack.js';
@@ -93,6 +94,7 @@ export function createMods(ctx) {
     named(m.id, m.name, m.create({ ...ctx, react, tune: { ...(ctx.level.tune?.[m.id] || {}), ...(ctx.tune?.[m.id] || {}) } })))];
   list.react = react;
   // Optional environment, like reactions. Works without a defence line.
+  if (ctx.level.invention) list.push(named('invention',ctx.level.invention.title,createInvention(ctx)));
   if (ctx.level.field) list.push(named('field','搬运与地表',createField({...ctx,react})));
   if (ctx.level.rack) list.push(named('rack','衣架',createRack(ctx))); // looks only, for trying clothes on
   for (const m of list) m.join?.(list); // a module that works with another (mods/grow.js calls the waves early) is handed the scene's

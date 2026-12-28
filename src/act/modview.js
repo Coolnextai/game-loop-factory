@@ -28,6 +28,7 @@ import { crewSignal } from './hearth.js';
 import { createWaysView } from './ways-view.js';
 import * as THREE from 'three';
 import { cargoMesh, surfaceMesh } from './field-view.js';
+import { landmark } from './landmark.js';
 import { fieldSign } from './outing-art.js';
 import { createFigure } from './figure.js';
 import { fitLabel, residentLabel } from './view.js';
@@ -125,7 +126,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
   }
   function make(s) {
     const g = new THREE.Group(); scene.add(g);
-    if(s.type==='cargo')g.userData.cargo=cargoMesh(g,s,finish);
+    if(s.type==='landmark')g.userData.landmark=landmark(g,s,residentLabel,fitLabel);
+    else if(s.type==='cargo')g.userData.cargo=cargoMesh(g,s,finish);
     else if(s.type==='surface')g.userData.pool=surfaceMesh(g);
     else if(s.type==='fieldSign') g.add(fieldSign(s.model,s.aim));
     else if (s.type === 'beacon') {
@@ -505,7 +507,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
         const g = meshes.get(id);
         if(!g.parent)scene.add(g);
         g.visible = true;
-        if(s.type==='cargo')g.userData.cargo(s,packs);
+        if(s.type==='landmark')g.userData.landmark(s,reduced?0:clock,eye,feet);
+        else if(s.type==='cargo')g.userData.cargo(s,packs);
         else if(s.type==='surface')g.userData.pool(s,reduced?0:clock,!!trails?.frontier && styled());
         else if(s.type==='fieldSign'){
           g.position.fromArray(s.at);

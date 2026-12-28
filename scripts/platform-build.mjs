@@ -14,7 +14,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { writeDaybreak } from './daybreak.mjs';
 import { writeRebuild } from './rebuild.mjs';
-import { writeBlueprintPair } from './write-sample.mjs';
+import { writeBlueprintPair, writeInventions } from './write-sample.mjs';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -52,6 +52,13 @@ if (r.status !== 0) process.exit(r.status || 1);
 writeDaybreak(out);
 await writeRebuild(out);
 await writeBlueprintPair(out, 'nightwatch', 'lostfound', 'SU.64');
+// Only publication knows which outputs are on display. This list never
+// enters the studio worker or the first-generation conversation.
+const records = {};
+for (const [id,round] of Object.entries({'invent-a':'round8'})) {
+  records[id]=JSON.parse(await fs.readFile(at('docs/data/acceptance/inventions',round+'.json'),'utf8'));
+}
+const inventions = await writeInventions(out,records);
 // A query on main.js alone does not version its static imports. Keep the vendor
 // import maps, and ship first-party modules together for each browser entry.
 await esbuild.build({
@@ -96,7 +103,7 @@ await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });
   const { data, build } = forPublication(JSON.parse(text), JSON.parse(await fs.readFile(stamp, 'utf8')));
   await fs.writeFile(stamp, JSON.stringify(build, null, 2) + '\n');
   await fs.mkdir(path.join(out, 'studio'), { recursive: true });
-  await fs.writeFile(path.join(out, 'studio/data.json'), JSON.stringify(data));
+  await fs.writeFile(path.join(out, 'studio/data.json'), JSON.stringify({...data,inventions}));
   await fs.writeFile(path.join(out, 'studio/designs.json'), JSON.stringify(DESIGNS));
   // the base, list by list (SU.5): fast, so made every time
   const { baseData } = await import('./base-data.mjs');

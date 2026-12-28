@@ -60,7 +60,7 @@ async function run(m, step) {
   if (entry === ORIGINAL && m.type === 'first') {
     const sample = FIRST_STARTERS.find((s) => s.data.title === m.idea && s.text === m.text)?.data.title;
     if (m.idea && !sample) return { why: '这份点子已更新，请刷新后再试。' };
-    const r = await makeFirst(R, { text: m.text, key: m.key, sample, plan: m.plan, graphOnly:m.graphOnly, directed:m.graphOnly && !sample && !m.plan, onStep: step, expected: m.expected });
+    const r = await makeFirst(R, { text: m.text, key: m.key, sample, plan: m.plan, inventRules:m.inventRules, graphOnly:m.graphOnly, directed:m.graphOnly && !sample && !m.plan, onStep: step, expected: m.expected });
     if (r.why) return r;
     step('正在准备试玩…');
     const project = await projectOf(entry, r.game, { R, designs, load, edits: { firstReport: r.report }, experience: r.experience, said: r.said, solve: false });

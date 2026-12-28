@@ -1,5 +1,6 @@
 // First playable map, single or combined. Raw suggestions never reach a save. Both
 // the studio worker and the command line start with a playable draft.
+import { invent } from './invention-design.js';
 import { firstMap, TRIAL_NIGHTS, firstFieldWords, firstAnimalKeys, EAST_NORTH, switchFirstAxes, firstX } from './first-layout.js';
 import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
 import { auditGraph, inspectRoads } from './graph-review.js';
@@ -159,7 +160,8 @@ const gaps = (out) => Array.isArray(out?.cannot) ? out.cannot.filter((s) => type
 
 // Only provider-reported counts enter the trial record. There is no inferred
 // dollar price, and a local example never opens a network connection.
-export async function makeFirst(R, { text, key, sample = false, plan, graphOnly = false, directed = false, diagnose = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
+export async function makeFirst(R, { text, key, sample = false, plan, inventRules = false, graphOnly = false, directed = false, diagnose = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
+  if (inventRules && (sample || plan || directed || graphOnly || expected.length)) return { why:'自由创作不使用预选玩法和蓝图。',calls:0,cannot:[] };
   if (sample && plan) return { why: '已有点子和新世界只能选一个起点。', calls:0, cannot:[] };
   if (!sample && !plan && !key) return { why: '先填调用密钥，或直接试玩现成点子。', cannot: [], calls: 0 };
   if (!sample && !text?.trim()) return { why: '请先说说你想玩的游戏。', cannot: [], calls: 0 };
@@ -176,9 +178,9 @@ export async function makeFirst(R, { text, key, sample = false, plan, graphOnly 
   const preset = sample === true ? FIRST_STARTERS[0] : FIRST_STARTERS.find((p) => p.data.title === sample);
   if (sample && !preset) return { why: '没有这个点子，请刷新后再试。', calls: 0, cannot: [] };
   const local = plan || preset?.data;
-  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, graphOnly, directed, kits: directed, rounds: local ? 0 : 2,
+  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, inventRules, graphOnly, directed, kits: directed, rounds: local ? 0 : 2,
     answer: local ? async () => structuredClone(local) : (msgs) => ask(key, msgs, { fetchImpl: metered }) });
-  const report = { ...(r.tactics?{tactics:r.tactics}:{}), checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
+  const report = { ...(inventRules?{origin:'online-invention'}:{}), ...(r.tactics?{tactics:r.tactics}:{}), checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
     ...(r.game?.camp.worldPlan ? { origin:r.game.camp.worldPlan.version===2?(plan?'authored-graph':'online-graph'):(plan?'planned':'online-plan'), world:r.game.camp.worldPlan.request } : {}) };
   return { ...r, calls: report.calls, report };
 }
@@ -242,8 +244,14 @@ function diagnoseDraft(R, game, added, out, onStep, expected, partial) {
 }
 
 // kits: ask, once the map is planned, which kits it is to be made with (left out of recorded runs, which answer step by step).
-export async function firstGeneration(R, text, { answer, directed = false, kits: withKits = false, graphOnly = false, diagnose = false, rounds = 2, onStep = () => {}, expected = [],
+export async function firstGeneration(R, text, { answer, inventRules = false, directed = false, kits: withKits = false, graphOnly = false, diagnose = false, rounds = 2, onStep = () => {}, expected = [],
   presentationDefaults = { worldStyle: 'valley', feedback: 'on' } } = {}) {
+  if (inventRules) {
+    if (directed || graphOnly || withKits || expected.length) throw Error('自由创作不使用预选玩法和蓝图。');
+    const result=await invent(text,{answer, rounds, onStep, check:game=>checkDraft(R,FIRST_LEVEL,game)});
+    if (result.game) result.experience=reviewExperience(result.game.camp);
+    return result;
+  }
   const goals = allExperiences().filter((m) => expected.includes(m.id));
   if (goals.length !== new Set(expected).size) throw new Error('选定的经历中有无法识别的项目');
   const focus = goals.length ? '\n创作者特别希望保留' + goals.map((m) => m.name).join('、') + '。做不到的部分写明原因。' : '';

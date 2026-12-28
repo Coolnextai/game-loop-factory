@@ -163,6 +163,7 @@ export async function checkFirst({ browser, p, phone, device, url, shots, errors
     console.log(device, '刷新结算保留', end.gold, '金、', end.hits, '次命中、', end.xp, '经验，次夜', next.gold, '金');
   }
   await open();
+  await click(btn('详细参数'));
   await p.getByLabel('我的游戏想法').fill(wish);
   await p.locator('.wishbox input[type=password]').fill(token);
   replies.push({ ...moon, roads: [] }, moon);

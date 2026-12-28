@@ -74,7 +74,7 @@ export function StartPage({ data, wide, open, created, first }) {
           </nav>
         </div>
         {!wide && tab === 'cards' && preview}
-        {tab === 'wish' ? <FirstGame games={games} open={created} first={first} /> : tab === 'cards' ? (
+        {tab === 'wish' ? <FirstGame games={games} open={created} first={first} inventions={data.inventions} /> : tab === 'cards' ? (
           <>
             <p className="lead">{all ? `全部 ${deck.cards.length} 张玩法卡。` : `抽了 ${N} 张：想要的点「留下」，其余的换掉；`}选一两张进这个游戏，卡上写着它和哪些咬得上。</p>
             <div className="cards">

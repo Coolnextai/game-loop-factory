@@ -42,3 +42,23 @@ export function writeSample(target, s, version) {
     fs.writeFileSync(fileBuild, JSON.stringify(build,null,2)+'\n');
   }
 }
+
+// Rebuild public drafts solely from their recorded answers. A failed run
+// stays in the ledger, never replaced by a hand-written sample.
+export async function writeInventions(target, records) {
+  const {default:R}=await import('@dimforge/rapier3d-compat');
+  const {firstGeneration}=await import('../src/act/first.js');
+  const drafts=[];
+  await R.init();
+  for (const [slot,record] of Object.entries(records)) {
+    if (!/^invent-[a-z0-9-]+$/.test(slot)) throw Error('需要独立的自创作品编号');
+    const {wish,raw,calls,why}=record;
+    if (why || !calls || raw.length!==calls) throw Error(slot+' 记录不完整');
+    let i=0;
+    const r=await firstGeneration(R,wish,{inventRules:true,answer:async()=>JSON.parse(raw[i++])});
+    if (!r.game || i!==calls) throw Error(slot+' 无法重放 '+(r.why || '调用次数变化'));
+    writeSample(target,{...r.game.camp,name:slot},'SU.64');
+    drafts.push({id:slot,title:r.game.camp.title,wish});
+  }
+  return drafts;
+}

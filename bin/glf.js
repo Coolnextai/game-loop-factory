@@ -18,6 +18,7 @@ const HELP = `glf — 玩法工坊（Game Loop Factory）
   act abilities [--save]                  量出角色的能力表（台阶、坡、跳高、跳远、翻越、扒边）；--save 写进 src/act/abilities.json
   act check [--out 目录]                  按需跑一次完整主线（含 npm test）、能力表、打包、手机和桌面页面、姿势图
   act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
+  act first "<一句话>" --invent           不选现成玩法，由模型设计规则与结局
   act first "<一句话>" [--out 文件]       基础检查后返回草稿。--sample 离线示例，--diagnose 另查通路、收集或十夜
   act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏，基础检查后给草稿。--diagnose 另查通路
   act config [--level harbor] [--game 文件]   这一局能配什么、是什么意思、现在是多少，写成给 AI 读的说明（聊天改游戏的模型读的就是它）；--game 读 act remake --out 写出的改过的游戏
@@ -43,7 +44,7 @@ function parseArgs(argv) {
     if (a.startsWith('--')) {
       const key = a.slice(2);
       const next = argv[i + 1];
-      if (next === undefined || next.startsWith('-')) args[key] = true;
+      if (key==='invent' || next === undefined || next.startsWith('-')) args[key] = true;
       else { args[key] = next; i++; }
     } else if (a === '-m') {
       args.m = argv[++i];
@@ -86,7 +87,7 @@ async function act(args) {
     if (sub === 'first') {
       const { makeFirst } = await import('../src/act/first.js');
       const { workFile } = await import('../platform/src/works.js');
-      const r = await makeFirst(R, { text, key, sample, diagnose: args.diagnose === true, onStep: (s) => process.stderr.write(s + '\n') });
+      const r = await makeFirst(R, { text, key, sample, inventRules:args.invent===true, diagnose: args.diagnose === true, onStep: (s) => process.stderr.write(s + '\n') });
       if (r.game && args.out) {
         const file = workFile({ name: r.game.camp.title, id: r.game.camp.name }, r.game);
         if (file.why) throw new Error(file.why);
