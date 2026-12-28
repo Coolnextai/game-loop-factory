@@ -1,0 +1,181 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "637bbce532c4b46d1e2b98da3f343034eeb81504977e387cd48dc3b714819eb4",
+    "catalog": "d3596bddc1282e21122e7ceb10dc27a504f2a93eb4c62ba77ecb97ec74dfbb10",
+    "generator": "66359096b318ff2f9c1b9142908ecc2138c0e2fc534ff5e9ba90e2f1c6b251d9"
+  },
+  "options": {
+    "seed": 196,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "f31f74e834241dfbc862e26b94cd897d647dc4e9e17c6c729bdd444063d60bc1",
+      "input": 195,
+      "output": 141
+    },
+    {
+      "step": "lookup",
+      "hash": "17b273a48da55c41e7c7731d2c01115c98471e2e468eb4f6bb5ba23c8ef88982",
+      "input": 351,
+      "output": 36
+    },
+    {
+      "step": "lookup",
+      "hash": "dbaa920d51e5fc0981c7235d46df6a29ec9931b0b567274a0f69637fe03172e8",
+      "input": 616,
+      "output": 163
+    },
+    {
+      "step": "lookup",
+      "hash": "d73bb029a792fa3d7fc3d126cd4d3dc6273e20fc550b02348742f062eace56e2",
+      "input": 628,
+      "output": 134
+    }
+  ],
+  "raw": [
+    "{\n  \"title\": \"迷宫探险\",\n  \"play\": \"玩家在一个复杂的迷宫中探索，使用键盘和鼠标移动角色，寻找隐藏的宝物。玩家可以决定是否打开门锁、收集线索或与迷宫中的生物互动。通过解决谜题和避开陷阱，玩家可以前进到更深的迷宫区域，最终找到宝物并赢得游戏。\",\n  \"ending\": \"玩家找到宝物并成功逃离迷宫，游戏结束。玩家也可以选择继续探索，尝试不同的路线和策略，挑战更高难度的迷宫。\",\n  \"needs\": [\"迷宫\", \"探索\", \"谜题\", \"宝物\", \"互动\"]\n}",
+    "{\"plan\": \"迷宫探险\", \"open\": [\"迷宫\", \"探索\", \"谜题\", \"宝物\", \"互动\"], \"search\": [\"*\"]}",
+    "{\n  \"plan\": \"创建一款名为《迷宫探险》的游戏，玩家在一个复杂的迷宫中探索，使用键盘和鼠标移动角色，寻找隐藏的宝物。玩家可以决定是否打开门锁、收集线索或与迷宫中的生物互动。通过解决谜题和避开陷阱，玩家可以前进到更深的迷宫区域，最终找到宝物并赢得游戏。玩家也可以选择继续探索，尝试不同的路线和策略，挑战更高难度的迷宫。\",\n  \"open\": [\"10001\", \"10002\", \"10003\", \"10004\", \"10005\"],\n  \"search\": [\"迷宫\", \"探索\", \"谜题\", \"宝物\", \"互动\"]\n}",
+    "{\"plan\": \"玩家在一个复杂的迷宫中探索，使用键盘和鼠标移动角色，寻找隐藏的宝物。玩家可以决定是否打开门锁、收集线索或与迷宫中的生物互动。通过解决谜题和避开陷阱，玩家可以前进到更深的迷宫区域，最终找到宝物并赢得游戏。玩家也可以选择继续探索，尝试不同的路线和策略，挑战更高难度的迷宫。\", \"open\": [\"10001\", \"10002\", \"10003\", \"10004\", \"10005\"], \"search\": [\"*\"]}"
+  ],
+  "design": {
+    "title": "迷宫探险",
+    "play": "玩家在一个复杂的迷宫中探索，使用键盘和鼠标移动角色，寻找隐藏的宝物。玩家可以决定是否打开门锁、收集线索或与迷宫中的生物互动。通过解决谜题和避开陷阱，玩家可以前进到更深的迷宫区域，最终找到宝物并赢得游戏。",
+    "ending": "玩家找到宝物并成功逃离迷宫，游戏结束。玩家也可以选择继续探索，尝试不同的路线和策略，挑战更高难度的迷宫。",
+    "needs": [
+      "迷宫",
+      "探索",
+      "谜题",
+      "宝物",
+      "互动"
+    ]
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "迷宫",
+          "hits": []
+        },
+        {
+          "term": "探索",
+          "hits": [
+            "graph"
+          ]
+        },
+        {
+          "term": "谜题",
+          "hits": []
+        },
+        {
+          "term": "宝物",
+          "hits": []
+        },
+        {
+          "term": "互动",
+          "hits": [
+            "actions",
+            "invention",
+            "mod.calm",
+            "part.calm"
+          ]
+        }
+      ],
+      "read": []
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "迷宫",
+          "hits": []
+        },
+        {
+          "term": "探索",
+          "hits": [
+            "graph"
+          ]
+        },
+        {
+          "term": "谜题",
+          "hits": []
+        },
+        {
+          "term": "宝物",
+          "hits": []
+        },
+        {
+          "term": "互动",
+          "hits": [
+            "actions",
+            "invention",
+            "mod.calm",
+            "part.calm"
+          ]
+        }
+      ],
+      "read": []
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "迷宫",
+          "hits": []
+        },
+        {
+          "term": "探索",
+          "hits": [
+            "graph"
+          ]
+        },
+        {
+          "term": "谜题",
+          "hits": []
+        },
+        {
+          "term": "宝物",
+          "hits": []
+        },
+        {
+          "term": "互动",
+          "hits": [
+            "actions",
+            "invention",
+            "mod.calm",
+            "part.calm"
+          ]
+        }
+      ],
+      "read": []
+    }
+  ],
+  "why": "没有生成可运行的游戏。目录中没有 10001、10002、10003、10004、10005，请按英文编号查询。scene 关卡与世界字段，box 方块、墙和平台，cyl 圆柱，ramp 斜坡，stairs 楼梯，mover 移动平台，water 水域可游泳，terrain 地形，label 空中文字，door 门，key 钥匙走近自动拿，switch 开关要攻击打中才打开，plate 压力板，crate 推箱子，breakable 可打碎的墙，checkpoint 通过时记录重生点，goal 实体终点，ring 空中钩索挂点，person 人物，sign 石碑，altar 选卡台，pickup 自动拾取，chest 宝箱，board 悬赏板，gate 跨地图入口，cask 可下药的酒桶，boat 日夜出发点，invest 投资建设，post 布防位，spawner 刷怪点，foe 可行动敌人，props 场景装饰和建筑，events 事件触发与胜负",
+  "calls": 4,
+  "ms": 178902,
+  "cannot": [],
+  "rejected": [
+    {
+      "stage": "查找所需能力",
+      "reason": "目录中没有 迷宫、探索、谜题、宝物、互动，请按英文编号查询。scene 关卡与世界字段，box 方块、墙和平台，cyl 圆柱，ramp 斜坡，stairs 楼梯，mover 移动平台，water 水域可游泳，terrain 地形，label 空中文字，door 门，key 钥匙走近自动拿，switch 开关要攻击打中才打开，plate 压力板，crate 推箱子，breakable 可打碎的墙，checkpoint 通过时记录重生点，goal 实体终点，ring 空中钩索挂点，person 人物，sign 石碑，altar 选卡台，pickup 自动拾取，chest 宝箱，board 悬赏板，gate 跨地图入口，cask 可下药的酒桶，boat 日夜出发点，invest 投资建设，post 布防位，spawner 刷怪点，foe 可行动敌人，props 场景装饰和建筑，events 事件触发与胜负，conditions 世界条"
+    },
+    {
+      "stage": "查找所需能力",
+      "reason": "目录中没有 10001、10002、10003、10004、10005，请按英文编号查询。scene 关卡与世界字段，box 方块、墙和平台，cyl 圆柱，ramp 斜坡，stairs 楼梯，mover 移动平台，water 水域可游泳，terrain 地形，label 空中文字，door 门，key 钥匙走近自动拿，switch 开关要攻击打中才打开，plate 压力板，crate 推箱子，breakable 可打碎的墙，checkpoint 通过时记录重生点，goal 实体终点，ring 空中钩索挂点，person 人物，sign 石碑，altar 选卡台，pickup 自动拾取，chest 宝箱，board 悬赏板，gate 跨地图入口，cask 可下药的酒桶，boat 日夜出发点，invest 投资建设，post 布防位，spawner 刷怪点，foe 可行动敌人，props 场景装饰和建筑，events 事件触发与胜负"
+    },
+    {
+      "stage": "查找所需能力",
+      "reason": "目录中没有 10001、10002、10003、10004、10005，请按英文编号查询。scene 关卡与世界字段，box 方块、墙和平台，cyl 圆柱，ramp 斜坡，stairs 楼梯，mover 移动平台，water 水域可游泳，terrain 地形，label 空中文字，door 门，key 钥匙走近自动拿，switch 开关要攻击打中才打开，plate 压力板，crate 推箱子，breakable 可打碎的墙，checkpoint 通过时记录重生点，goal 实体终点，ring 空中钩索挂点，person 人物，sign 石碑，altar 选卡台，pickup 自动拾取，chest 宝箱，board 悬赏板，gate 跨地图入口，cask 可下药的酒桶，boat 日夜出发点，invest 投资建设，post 布防位，spawner 刷怪点，foe 可行动敌人，props 场景装饰和建筑，events 事件触发与胜负"
+    }
+  ]
+}

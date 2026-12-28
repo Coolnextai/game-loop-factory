@@ -1,0 +1,479 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "3543e9a4c7fbd56ad5acc719b94b74b46565c698ad6e43b9c6679486268e4bbc",
+    "catalog": "7e5c4ef221a92c24b6f72d9e0230f5c498d364277aeeeef09acafe02e0980001",
+    "generator": "4719c5c3de9db97a4d6dbe3255ffb35f5e64b07de488e17fca88bb15ed1bd423"
+  },
+  "options": {
+    "seed": 44,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "1001f700e37250d5e421cffe8741e0004f57d5bc72358ef5f80fa77f96b31255",
+      "input": 195,
+      "output": 67
+    },
+    {
+      "step": "lookup",
+      "hash": "60617c20861b93aa6cce1719a0114548bef67e3857a1142a32da8a2192d0db7a",
+      "input": 255,
+      "output": 56
+    },
+    {
+      "step": "lookup",
+      "hash": "998255fc77d82a4b292f18d01d8ec6a5d2054419d73a02693d070b7a69a5a862",
+      "input": 450,
+      "output": 75
+    },
+    {
+      "step": "lookup",
+      "hash": "dc5a42758ad9232e63339e862b21ee580b0e8cd6c1347a02e8ae2a4f8843c0f6",
+      "input": 531,
+      "output": 68
+    },
+    {
+      "step": "lookup",
+      "hash": "47f17b9e03940c7c3934fee6796db8a7963b045b9234555f82129c5f16c149d4",
+      "input": 442,
+      "output": 25
+    },
+    {
+      "step": "lookup",
+      "hash": "77824cab06f295a3f9ef70e0afc7a8aff2a04b85cfe6b32ba3c6dbedac4df2e4",
+      "input": 1538,
+      "output": 25
+    },
+    {
+      "step": "lookup",
+      "hash": "77824cab06f295a3f9ef70e0afc7a8aff2a04b85cfe6b32ba3c6dbedac4df2e4",
+      "input": 1538,
+      "output": 25
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"投掷骰子决定角色的移动方向。\",\n  \"needs\": [\"骰子\", \"角色\", \"方向\"],\n  \"ending\": \"玩家在规定时间内到达终点即获胜。失败条件为超出地图范围或被敌人击败。\",\n  \"title\": \"骰子迷宫\"\n}",
+    "{\"search\":[\"投掷骰子决定角色的移动方向。\",\"骰子\",\"角色\",\"方向\",\"玩家在规定时间内到达终点即获胜。\",\"失败条件为超出地图范围或被敌人击败。\",\"自由创造一款你想玩的游戏\",\"骰子迷宫\"]}",
+    "{\"search\": [\"移动平台\", \"移动与身体参数\", \"地图\", \"终点\", \"敌人\", \"规则\", \"游戏设计\", \"自由创造\", \"骰子\", \"角色\", \"方向\", \"时间限制\", \"终点\", \"失败条件\", \"地图范围\", \"敌人击败\", \"游戏规则\", \"游戏结局\", \"游戏主题\"]}",
+    "{\"search\": [\"part.facing\", \"cfg.field\", \"actor\", \"cfg.species\", \"part.modes\", \"cfg.body\", \"part.behave\", \"goal\", \"foe\", \"cfg.foe\", \"cfg.place\", \"behave\", \"config\", \"conditions\", \"react\", \"invention\"]}",
+    "{\"search\":[\"part.facing\",\"cfg.field\",\"actor\",\"scene\",\"foe\",\"cfg.foe\",\"conditions\"]}",
+    "{\"search\":[\"part.facing\",\"cfg.field\",\"actor\",\"scene\",\"foe\",\"cfg.foe\",\"conditions\"]}",
+    "{\"search\":[\"part.facing\",\"cfg.field\",\"actor\",\"scene\",\"foe\",\"cfg.foe\",\"conditions\"]}"
+  ],
+  "design": {
+    "play": "投掷骰子决定角色的移动方向。",
+    "needs": [
+      "骰子",
+      "角色",
+      "方向"
+    ],
+    "ending": "玩家在规定时间内到达终点即获胜。失败条件为超出地图范围或被敌人击败。",
+    "title": "骰子迷宫"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "骰子",
+          "hits": []
+        },
+        {
+          "term": "角色",
+          "hits": []
+        },
+        {
+          "term": "方向",
+          "hits": [
+            "part.facing",
+            "graph",
+            "cfg.species"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [],
+      "search": [
+        "投掷骰子决定角色的移动方向。",
+        "骰子",
+        "角色",
+        "方向",
+        "玩家在规定时间内到达终点即获胜。",
+        "失败条件为超出地图范围或被敌人击败。",
+        "自由创造一款你想玩的游戏",
+        "骰子迷宫"
+      ]
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "投掷骰子决定角色的移动方向。",
+          "hits": [
+            "part.facing",
+            "mover",
+            "move",
+            "cfg.field",
+            "cfg.species",
+            "graph",
+            "cfg.hook"
+          ]
+        },
+        {
+          "term": "骰子",
+          "hits": []
+        },
+        {
+          "term": "角色",
+          "hits": []
+        },
+        {
+          "term": "方向",
+          "hits": [
+            "part.facing",
+            "graph",
+            "cfg.species"
+          ]
+        },
+        {
+          "term": "玩家在规定时间内到达终点即获胜。",
+          "hits": [
+            "goal",
+            "events",
+            "mover",
+            "plate",
+            "rooms",
+            "actions",
+            "mod.tide",
+            "mod.people"
+          ]
+        },
+        {
+          "term": "失败条件为超出地图范围或被敌人击败。",
+          "hits": [
+            "conditions",
+            "gate",
+            "foe",
+            "actor",
+            "cfg.foe",
+            "cfg.place",
+            "behave",
+            "cfg.wild"
+          ]
+        },
+        {
+          "term": "自由创造一款你想玩的游戏",
+          "hits": [
+            "cfg.foe",
+            "events",
+            "react",
+            "graph",
+            "mod.people",
+            "part.bounties",
+            "part.people",
+            "part.modes"
+          ]
+        },
+        {
+          "term": "骰子迷宫",
+          "hits": [
+            "rooms"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [],
+      "search": [
+        "移动平台",
+        "移动与身体参数",
+        "地图",
+        "终点",
+        "敌人",
+        "规则",
+        "游戏设计",
+        "自由创造",
+        "骰子",
+        "角色",
+        "方向",
+        "时间限制"
+      ]
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "移动平台",
+          "hits": [
+            "mover",
+            "box",
+            "move",
+            "part.facing",
+            "cfg.field",
+            "cfg.species"
+          ]
+        },
+        {
+          "term": "移动与身体参数",
+          "hits": [
+            "move",
+            "mover",
+            "config",
+            "actor",
+            "modes",
+            "part.facing",
+            "cfg.field",
+            "cfg.species"
+          ]
+        },
+        {
+          "term": "地图",
+          "hits": [
+            "gate",
+            "part.behave",
+            "cfg.field",
+            "cfg.wild",
+            "cfg.species"
+          ]
+        },
+        {
+          "term": "终点",
+          "hits": [
+            "goal",
+            "mover",
+            "rooms",
+            "events"
+          ]
+        },
+        {
+          "term": "敌人",
+          "hits": [
+            "foe",
+            "actor",
+            "cfg.foe",
+            "cfg.place",
+            "rooms",
+            "conditions",
+            "behave",
+            "react"
+          ]
+        },
+        {
+          "term": "规则",
+          "hits": [
+            "invention",
+            "react"
+          ]
+        },
+        {
+          "term": "游戏设计",
+          "hits": [
+            "react",
+            "mod.people",
+            "part.people",
+            "part.modes",
+            "cfg.foe",
+            "cfg.body",
+            "cfg.people",
+            "cfg.raid"
+          ]
+        },
+        {
+          "term": "自由创造",
+          "hits": [
+            "events",
+            "graph",
+            "kit.defences"
+          ]
+        },
+        {
+          "term": "骰子",
+          "hits": []
+        },
+        {
+          "term": "角色",
+          "hits": []
+        },
+        {
+          "term": "方向",
+          "hits": [
+            "part.facing",
+            "graph",
+            "cfg.species"
+          ]
+        },
+        {
+          "term": "时间限制",
+          "hits": [
+            "goal",
+            "events",
+            "actions",
+            "mod.tide",
+            "mod.people",
+            "mod.things",
+            "mod.wilds",
+            "mod.calm"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [],
+      "search": [
+        "part.facing",
+        "cfg.field",
+        "actor",
+        "cfg.species",
+        "part.modes",
+        "cfg.body",
+        "part.behave",
+        "goal",
+        "foe",
+        "cfg.foe",
+        "cfg.place",
+        "behave"
+      ]
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "part.facing",
+          "hits": [
+            "part.facing"
+          ]
+        },
+        {
+          "term": "cfg.field",
+          "hits": [
+            "cfg.field",
+            "part.build"
+          ]
+        },
+        {
+          "term": "actor",
+          "hits": [
+            "actor",
+            "scene"
+          ]
+        },
+        {
+          "term": "cfg.species",
+          "hits": [
+            "cfg.species",
+            "part.pets"
+          ]
+        },
+        {
+          "term": "part.modes",
+          "hits": [
+            "part.modes"
+          ]
+        },
+        {
+          "term": "cfg.body",
+          "hits": [
+            "cfg.body",
+            "part.moves"
+          ]
+        },
+        {
+          "term": "part.behave",
+          "hits": [
+            "part.behave"
+          ]
+        },
+        {
+          "term": "goal",
+          "hits": [
+            "goal",
+            "rooms",
+            "events",
+            "quests",
+            "invention",
+            "cfg.pets"
+          ]
+        },
+        {
+          "term": "foe",
+          "hits": [
+            "foe",
+            "cfg.foe",
+            "scene",
+            "rooms",
+            "events",
+            "conditions",
+            "loot",
+            "actor"
+          ]
+        },
+        {
+          "term": "cfg.foe",
+          "hits": [
+            "cfg.foe",
+            "part.fight"
+          ]
+        },
+        {
+          "term": "cfg.place",
+          "hits": [
+            "cfg.place",
+            "part.fight"
+          ]
+        },
+        {
+          "term": "behave",
+          "hits": [
+            "behave",
+            "part.behave",
+            "foe",
+            "actor",
+            "cfg.foe",
+            "cfg.wild"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false
+    },
+    {
+      "step": "lookup",
+      "results": [],
+      "read": [],
+      "all": true
+    },
+    {
+      "step": "lookup",
+      "results": [],
+      "read": [],
+      "all": true
+    }
+  ],
+  "why": "没有生成可运行的游戏。已查三次，请用已有资料交付作品",
+  "calls": 7,
+  "ms": 150313,
+  "cannot": [],
+  "rejected": [
+    {
+      "stage": "查找所需能力",
+      "reason": "已查三次，请用已有资料交付作品"
+    },
+    {
+      "stage": "查找所需能力",
+      "reason": "已查三次，请用已有资料交付作品"
+    },
+    {
+      "stage": "查找所需能力",
+      "reason": "已查三次，请用已有资料交付作品"
+    }
+  ]
+}

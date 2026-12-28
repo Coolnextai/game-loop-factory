@@ -352,7 +352,7 @@ export function nextWords(spec, cycle = 0, { unit = '趟', D = HARDER } = {}) {
  */
 export function createPlays(level, mods, modes) {
   // A work can declare its own terminal predicates without registering a card.
-  const authored = mods.find(m=>m.id==='invention');
+  const authored = mods.find(m=>m.id==='invention' || m.id==='responses');
   let previousEnd=null;
   const list = playsOf(level).filter((p) => p.mods.every((m) => mods.some((x) => x.id === m)));
   const primary = list.find((p) => !p.alongside);
@@ -405,7 +405,7 @@ export function createPlays(level, mods, modes) {
     // after a fall the run goes on where it was (the modules keep their own state)
     reset() {},
     readout() {
-      if (authored) return {invention:authored.readout()};
+      if (authored && !list.length) return {[authored.id]:authored.readout()};
       return Object.fromEntries(list.map((p) => [p.id, { ...at.get(p.id), run: run + 1 }]));
     },
     // on the status line: which run it is, once there has been one before (第 2 夜)

@@ -142,6 +142,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     modes: spec.modes || null, // the ways of playing it keeps out, the one it starts in (modes.js, SB.2): { off?, start?, assist? }
     plays: spec.plays || null, // the gameplays it is (plays.js, SB.5): [id], e.g. ['td']: what it is won and lost by, its modes by phase
     invention: spec.invention || null,
+    creation: spec.creation || null, responses: spec.responses || null,
     field: spec.field || null,
     react: spec.react || null, // the game's own reactions over the table's (react.js, SB.1): [{ on, has, does, far? }]
     grow: spec.grow || null, // getting stronger in a run: the hero's levels, boons, combos and streaks (mods/grow.js, SB.5b)

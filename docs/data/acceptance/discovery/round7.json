@@ -1,0 +1,291 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "5b7bfb2bdd0b533a3b301150e89911e301bb8ccbcfdc80c7fa8fa394a8e4cd52",
+    "catalog": "7e5c4ef221a92c24b6f72d9e0230f5c498d364277aeeeef09acafe02e0980001",
+    "generator": "30073f0a19ef0ba5870676174cac596a2040aa8df9cf4d36751e98016f2e3aa9"
+  },
+  "options": {
+    "seed": 83,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "132fe1f7597066f1201f5f5f43c2607bf230db265cbd2db9e0c10a720784e4e8",
+      "input": 201,
+      "output": 124
+    },
+    {
+      "step": "lookup",
+      "hash": "3ffb7c34015929b8e37c4418dcdc2b17fd2197609dc0b0818253358cbbd97a1e",
+      "input": 336,
+      "output": 167
+    },
+    {
+      "step": "assemble",
+      "hash": "9295917b4a6ac2c0c685d94d05de1611c5b29bb3ddeb50964291444c2ac7bddf",
+      "input": 2309,
+      "output": 752
+    },
+    {
+      "step": "assemble",
+      "hash": "3d3102642d787f6d09ce15076d8f329f707152106343dc3a4b286e367111301b",
+      "input": 3088,
+      "output": 1010
+    },
+    {
+      "step": "assemble",
+      "hash": "3d3102642d787f6d09ce15076d8f329f707152106343dc3a4b286e367111301b",
+      "input": 3088,
+      "output": 1010
+    }
+  ],
+  "raw": [
+    "{\n  \"title\": \"时空穿梭者\",\n  \"play\": \"玩家操控一个时空穿梭者，穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。\",\n  \"ending\": \"玩家探索并穿越所有星球，收集所有能量碎片，成功修复时空裂缝，回到起始点。\",\n  \"needs\": [\"能量碎片\", \"时空裂缝\", \"星球\", \"技能\", \"修复\"]\n}",
+    "{\n  \"plan\": \"构建一个名为《时空穿梭者》的游戏，玩家操控一个时空穿梭者，穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。游戏的结局是玩家探索并穿越所有星球，收集所有能量碎片，成功修复时空裂缝，回到起始点。\",\n  \"open\": [\"cfg.powers\", \"mod.pets\", \"part.pets\", \"part.journal\", \"cfg.skill\", \"events\", \"conditions\", \"effects\", \"goal\", \"scene\"],\n  \"search\": [\"能量碎片\", \"时空裂缝\", \"星球\", \"技能\", \"修复\"]\n}",
+    "{\"how\":\"玩家操控时空穿梭者穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。游戏的结局是玩家探索并穿越所有星球，收集所有能量碎片，成功修复时空裂缝，回到起始点。\",\"cannot\":[\"大招\",\"宠物养成\",\"伙伴管理\",\"世界事件与结局\",\"条件\",\"效果\",\"实体终点\",\"存档点\",\"商店\",\"悬赏任务\",\"投资\",\"下注\",\"行动结果\",\"存档点\",\"传送\",\"门锁\",\"上锁\",\"开锁\",\"新一轮\",\"装备\",\"脱下装备\",\"拾金\",\"拾取物品\",\"物品掉落\",\"物品购买\",\"物品出售\",\"任务推进\",\"任务完成\"],\"camp\":{\"pieces\":[{\"kind\":\"goal\",\"id\":\"goal1\",\"at\":[50,0,0],\"spawn\":true,\"spawnYaw\":0,\"spawnGround\":true,\"killY\":0,\"when\":\"收集所有能量碎片并修复时空裂缝\",\"lockedText\":\"时空裂缝尚未修复\"}],\"spawn\":[{\"at\":[0,0,0],\"spawnYaw\":0,\"spawnGround\":true,\"killY\":0}],\"title\":\"时空穿梭者\",\"play\":\"玩家操控时空穿梭者，穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。\",\"ending\":\"玩家探索并穿越所有星球，收集所有能量碎片，成功修复时空裂缝，回到起始点。\",\"scene\":{\"name\":\"时空穿梭者\",\"title\":\"时空穿梭者\",\"camp\":{\"scene\":\"name title camp about keep chat spawn spawnYaw spawnGround killY pieces views phase seed lit\",\"settings\":\"parts tune modes ui move sense give\",\"appearance\":\"theme weather storm wardrobe folk rack\",\"actor\":\"foeKinds bodies looks chains turns joins\",\"goods\":\"start items loot foeLoot quests cards\",\"world\":\"field react responses\",\"growth\":\"plays progression grow harder pets night waves line homes wilds\",\"rules\":\"invention\"},\"about\":\"玩家操控时空穿梭者穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。\",\"keep\":{\"energyFragments\":0,\"goal1\":false},\"chat\":{\"default\":\"时空穿梭者，穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。\",\"goal1\":\"收集所有能量碎片并修复时空裂缝\"},\"spawn\":[{\"at\":[0,0,0],\"spawnYaw\":0,\"spawnGround\":true,\"killY\":0}],\"spawnYaw\":0,\"spawnGround\":true,\"killY\":0,\"pieces\":[{\"kind\":\"goal\",\"id\":\"goal1\",\"at\":[50,0,0],\"spawn\":true,\"spawnYaw\":0,\"spawnGround\":true,\"killY\":0,\"when\":\"收集所有能量碎片并修复时空裂缝\",\"lockedText\":\"时空裂缝尚未修复\"}],\"views\":{\"goal1\":{\"at\":[50,0,0],\"yaw\":0,\"pitch\":0,\"dist\":100,\"camYaw\":0}},\"phase\":\"day\",\"seed\":0,\"lit\":false}}}",
+    "{\n  \"how\": \"玩家操控时空穿梭者穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。游戏的结局是玩家探索并穿越所有星球，收集所有能量碎片，成功修复时空裂缝，回到起始点。\",\n  \"cannot\": [\"大招\", \"宠物养成\", \"伙伴管理\", \"世界事件与结局\", \"条件\", \"效果\", \"实体终点\", \"存档点\", \"商店\", \"悬赏任务\", \"投资\", \"下注\", \"行动结果\", \"存档点\", \"传送\", \"门锁\", \"上锁\", \"开锁\", \"新一轮\", \"装备\", \"脱下装备\", \"拾金\", \"拾取物品\", \"物品掉落\", \"物品购买\", \"物品出售\", \"任务推进\", \"任务完成\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"goal\",\n        \"id\": \"goal1\",\n        \"at\": [50, 0, 0],\n        \"spawn\": true,\n        \"spawnYaw\": 0,\n        \"spawnGround\": true,\n        \"killY\": 0,\n        \"when\": \"收集所有能量碎片并修复时空裂缝\",\n        \"lockedText\": \"时空裂缝尚未修复\"\n      }\n    ],\n    \"spawn\": [\n      {\n        \"at\": [0, 0, 0],\n        \"spawnYaw\": 0,\n        \"spawnGround\": true,\n        \"killY\": 0\n      }\n    ],\n    \"title\": \"时空穿梭者\",\n    \"play\": \"玩家操控时空穿梭者，穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。\",\n    \"ending\": \"玩家探索并穿越所有星球，收集所有能量碎片，成功修复时空裂缝，回到起始点。\",\n    \"scene\": {\n      \"name\": \"时空穿梭者\",\n      \"title\": \"时空穿梭者\",\n      \"camp\": {\n        \"scene\": \"name title camp about keep chat spawn spawnYaw spawnGround killY pieces views phase seed lit\",\n        \"settings\": \"parts tune modes ui move sense give\",\n        \"appearance\": \"theme weather storm wardrobe folk rack\",\n        \"actor\": \"foeKinds bodies looks chains turns joins\",\n        \"goods\": \"start items loot foeLoot quests cards\",\n        \"world\": \"field react responses\",\n        \"growth\": \"plays progression grow harder pets night waves line homes wilds\",\n        \"rules\": \"invention\"\n      },\n      \"about\": \"玩家操控时空穿梭者穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。\",\n      \"keep\": {\n        \"energyFragments\": 0,\n        \"goal1\": false\n      },\n      \"chat\": {\n        \"default\": \"时空穿梭者，穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。\",\n        \"goal1\": \"收集所有能量碎片并修复时空裂缝\"\n      },\n      \"spawn\": [\n        {\n          \"at\": [0, 0, 0],\n          \"spawnYaw\": 0,\n          \"spawnGround\": true,\n          \"killY\": 0\n        }\n      ],\n      \"spawnYaw\": 0,\n      \"spawnGround\": true,\n      \"killY\": 0,\n      \"pieces\": [\n        {\n          \"kind\": \"goal\",\n          \"id\": \"goal1\",\n          \"at\": [50, 0, 0],\n          \"spawn\": true,\n          \"spawnYaw\": 0,\n          \"spawnGround\": true,\n          \"killY\": 0,\n          \"when\": \"收集所有能量碎片并修复时空裂缝\",\n          \"lockedText\": \"时空裂缝尚未修复\"\n        }\n      ],\n      \"views\": {\n        \"goal1\": {\n          \"at\": [50, 0, 0],\n          \"yaw\": 0,\n          \"pitch\": 0,\n          \"dist\": 100,\n          \"camYaw\": 0\n        }\n      },\n      \"phase\": \"day\",\n      \"seed\": 0,\n      \"lit\": false\n    }\n  }\n}",
+    "{\n  \"how\": \"玩家操控时空穿梭者穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。游戏的结局是玩家探索并穿越所有星球，收集所有能量碎片，成功修复时空裂缝，回到起始点。\",\n  \"cannot\": [\"大招\", \"宠物养成\", \"伙伴管理\", \"世界事件与结局\", \"条件\", \"效果\", \"实体终点\", \"存档点\", \"商店\", \"悬赏任务\", \"投资\", \"下注\", \"行动结果\", \"存档点\", \"传送\", \"门锁\", \"上锁\", \"开锁\", \"新一轮\", \"装备\", \"脱下装备\", \"拾金\", \"拾取物品\", \"物品掉落\", \"物品购买\", \"物品出售\", \"任务推进\", \"任务完成\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"goal\",\n        \"id\": \"goal1\",\n        \"at\": [50, 0, 0],\n        \"spawn\": true,\n        \"spawnYaw\": 0,\n        \"spawnGround\": true,\n        \"killY\": 0,\n        \"when\": \"收集所有能量碎片并修复时空裂缝\",\n        \"lockedText\": \"时空裂缝尚未修复\"\n      }\n    ],\n    \"spawn\": [\n      {\n        \"at\": [0, 0, 0],\n        \"spawnYaw\": 0,\n        \"spawnGround\": true,\n        \"killY\": 0\n      }\n    ],\n    \"title\": \"时空穿梭者\",\n    \"play\": \"玩家操控时空穿梭者，穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。\",\n    \"ending\": \"玩家探索并穿越所有星球，收集所有能量碎片，成功修复时空裂缝，回到起始点。\",\n    \"scene\": {\n      \"name\": \"时空穿梭者\",\n      \"title\": \"时空穿梭者\",\n      \"camp\": {\n        \"scene\": \"name title camp about keep chat spawn spawnYaw spawnGround killY pieces views phase seed lit\",\n        \"settings\": \"parts tune modes ui move sense give\",\n        \"appearance\": \"theme weather storm wardrobe folk rack\",\n        \"actor\": \"foeKinds bodies looks chains turns joins\",\n        \"goods\": \"start items loot foeLoot quests cards\",\n        \"world\": \"field react responses\",\n        \"growth\": \"plays progression grow harder pets night waves line homes wilds\",\n        \"rules\": \"invention\"\n      },\n      \"about\": \"玩家操控时空穿梭者穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。\",\n      \"keep\": {\n        \"energyFragments\": 0,\n        \"goal1\": false\n      },\n      \"chat\": {\n        \"default\": \"时空穿梭者，穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。\",\n        \"goal1\": \"收集所有能量碎片并修复时空裂缝\"\n      },\n      \"spawn\": [\n        {\n          \"at\": [0, 0, 0],\n          \"spawnYaw\": 0,\n          \"spawnGround\": true,\n          \"killY\": 0\n        }\n      ],\n      \"spawnYaw\": 0,\n      \"spawnGround\": true,\n      \"killY\": 0,\n      \"pieces\": [\n        {\n          \"kind\": \"goal\",\n          \"id\": \"goal1\",\n          \"at\": [50, 0, 0],\n          \"spawn\": true,\n          \"spawnYaw\": 0,\n          \"spawnGround\": true,\n          \"killY\": 0,\n          \"when\": \"收集所有能量碎片并修复时空裂缝\",\n          \"lockedText\": \"时空裂缝尚未修复\"\n        }\n      ],\n      \"views\": {\n        \"goal1\": {\n          \"at\": [50, 0, 0],\n          \"yaw\": 0,\n          \"pitch\": 0,\n          \"dist\": 100,\n          \"camYaw\": 0\n        }\n      },\n      \"phase\": \"day\",\n      \"seed\": 0,\n      \"lit\": false\n    }\n  }\n}"
+  ],
+  "design": {
+    "title": "时空穿梭者",
+    "play": "玩家操控一个时空穿梭者，穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。",
+    "ending": "玩家探索并穿越所有星球，收集所有能量碎片，成功修复时空裂缝，回到起始点。",
+    "needs": [
+      "能量碎片",
+      "时空裂缝",
+      "星球",
+      "技能",
+      "修复"
+    ]
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "能量碎片",
+          "hits": [
+            "cfg.powers"
+          ]
+        },
+        {
+          "term": "时空裂缝",
+          "hits": []
+        },
+        {
+          "term": "星球",
+          "hits": []
+        },
+        {
+          "term": "技能",
+          "hits": [
+            "mod.pets",
+            "part.pets",
+            "part.journal",
+            "cfg.skill"
+          ]
+        },
+        {
+          "term": "修复",
+          "hits": []
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "cfg.powers",
+        "mod.pets",
+        "part.pets",
+        "part.journal",
+        "cfg.skill",
+        "events",
+        "conditions",
+        "effects",
+        "goal",
+        "scene"
+      ],
+      "search": [
+        "能量碎片",
+        "时空裂缝",
+        "星球",
+        "技能",
+        "修复"
+      ],
+      "plan": "构建一个名为《时空穿梭者》的游戏，玩家操控一个时空穿梭者，穿梭于不同的星球，寻找隐藏的时空裂缝。玩家需要收集能量碎片，这些碎片可以用来打开时空裂缝。使用跳跃和滑翔技能，避免障碍物并攻击敌人。玩家每穿越一个星球，会解锁新的星球和技能。游戏的结局是玩家探索并穿越所有星球，收集所有能量碎片，成功修复时空裂缝，回到起始点。"
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "能量碎片",
+          "hits": [
+            "cfg.powers"
+          ]
+        },
+        {
+          "term": "时空裂缝",
+          "hits": []
+        },
+        {
+          "term": "星球",
+          "hits": []
+        },
+        {
+          "term": "技能",
+          "hits": [
+            "mod.pets",
+            "part.pets",
+            "part.journal",
+            "cfg.skill"
+          ]
+        },
+        {
+          "term": "修复",
+          "hits": []
+        }
+      ],
+      "read": [
+        "cfg.powers",
+        "mod.pets",
+        "part.pets",
+        "part.journal",
+        "cfg.skill",
+        "events",
+        "conditions",
+        "effects",
+        "goal",
+        "scene"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "能量碎片",
+          "hits": [
+            "cfg.powers"
+          ]
+        },
+        {
+          "term": "时空裂缝",
+          "hits": []
+        },
+        {
+          "term": "星球",
+          "hits": []
+        },
+        {
+          "term": "技能",
+          "hits": [
+            "mod.pets",
+            "part.pets",
+            "part.journal",
+            "cfg.skill"
+          ]
+        },
+        {
+          "term": "修复",
+          "hits": []
+        }
+      ],
+      "read": [
+        "cfg.powers",
+        "mod.pets",
+        "part.pets",
+        "part.journal",
+        "cfg.skill",
+        "events",
+        "conditions",
+        "effects",
+        "goal",
+        "scene"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "能量碎片",
+          "hits": [
+            "cfg.powers"
+          ]
+        },
+        {
+          "term": "时空裂缝",
+          "hits": []
+        },
+        {
+          "term": "星球",
+          "hits": []
+        },
+        {
+          "term": "技能",
+          "hits": [
+            "mod.pets",
+            "part.pets",
+            "part.journal",
+            "cfg.skill"
+          ]
+        },
+        {
+          "term": "修复",
+          "hits": []
+        }
+      ],
+      "read": [
+        "cfg.powers",
+        "mod.pets",
+        "part.pets",
+        "part.journal",
+        "cfg.skill",
+        "events",
+        "conditions",
+        "effects",
+        "goal",
+        "scene"
+      ],
+      "all": false
+    }
+  ],
+  "why": "没有生成可运行的游戏。关卡没有字段 play ending scene。查 scene 获取字段。",
+  "calls": 5,
+  "ms": 235136,
+  "cannot": [
+    "大招",
+    "宠物养成",
+    "伙伴管理",
+    "世界事件与结局",
+    "条件",
+    "效果",
+    "实体终点",
+    "存档点",
+    "商店",
+    "悬赏任务",
+    "投资",
+    "下注"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 play ending scene。查 scene 获取字段。"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 play ending scene。查 scene 获取字段。"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 play ending scene。查 scene 获取字段。"
+    }
+  ]
+}

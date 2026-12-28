@@ -55,7 +55,7 @@ export async function writeInventions(target, records) {
     const {wish,raw,calls,why}=record;
     if (why || !calls || raw.length!==calls) throw Error(slot+' 记录不完整');
     let i=0;
-    const r=await firstGeneration(R,wish,{inventRules:true,answer:async()=>JSON.parse(raw[i++])});
+    const r=await firstGeneration(R,wish,{inventRules:record.version===2?true:'v1',answer:async()=>JSON.parse(raw[i++])});
     if (!r.game || i!==calls) throw Error(slot+' 无法重放 '+(r.why || '调用次数变化'));
     writeSample(target,{...r.game.camp,name:slot},'SU.64');
     drafts.push({id:slot,title:r.game.camp.title,wish});

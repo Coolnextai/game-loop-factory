@@ -94,6 +94,12 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           {draft.r.said.map((s, i) => <p key={i}>{s}</p>)}
           {draft.r.report && <small>已检查场景和移动，玩法等你来试 · 生成用时 {(draft.r.report.ms / 1000).toFixed(1)} 秒 · 调用 {draft.r.report.calls} 次</small>}
           {draft.r.report?.world?.graph && <RegionMap graph={draft.r.report.world.graph}/>}
+          {draft.r.report?.design && <details>
+            <summary>对照 AI 的最初构思</summary>
+            <p>{draft.r.report.design.play}</p><p>{draft.r.report.design.ending}</p>
+            <p>它想查的能力 · {draft.r.report.design.needs.join('、')}</p>
+            <p>实际查阅 · {draft.r.report.consulted.join('、')}</p>
+          </details>}
           {draft.r.report?.tactics && <details>
             <summary>查看打法与花费</summary>
             {draft.r.report.tactics.connections.map(c=><p key={c.name}>{c.home} · {c.name}带来{c.basic}，可学{c.learn}{c.targets.length?'，克制'+c.targets.join('、'):''}</p>)}
@@ -128,7 +134,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
             {Object.entries({invent:'自由创作',free:'捉宠与守城',preset:'地形预设',graph:'导入蓝图',detail:'详细参数'}).map(([id,label])=>
               <button key={id} type="button" disabled={!!step} aria-pressed={method===id} onClick={()=>{setMethod(id);warn('');}}>{label}</button>)}
           </div>}
-          {invent && <p>不用选玩法卡。说说想让玩家做什么，也可以完全交给 AI。它会安排地点、动作、代价和结局。试验版可用走位、跳跃、翻滚、互动和时间触发规则。</p>}
+          {invent && <p>说说想让玩家做什么，或留空让 AI 自己想。它会先设计玩法，再查需要的部件和规则，搭出可以试玩的场景。</p>}
           {original && method==='free' && <p>说说想怎么探索、变强或布防。AI 会安排遭遇、收支和路线。地形预设和导入蓝图可免密钥使用。</p>}
           {original && method==='graph' ? <GraphInput value={blueprint} write={writePlan} busy={!!step}/> : original && local ? <WorldForm value={world} change={changeWorld} busy={!!step}/> : <>
           <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}
@@ -136,7 +142,7 @@ export function FirstGame({ games, open, first, inventions=[] }) {
           {original && !invent && <Focus selected={expected} select={select} disabled={!!step} />}
           {(!keyStore.get() || !!error || key) && <label>{keyStore.get() ? '更换调用密钥' : '调用密钥'} · 保存在这台设备上<input type="password" autoComplete="off" value={key} onChange={(e) => enter(e.target.value)} /></label>}
           <div className="firstactions">
-            <small>在线生成可能收费{invent?'，最多调用 4 次':''}。确认后保存。</small>
+            <small>在线生成可能收费{invent?'，最多调用 7 次':''}。确认后保存。</small>
             <button type="submit" className="btn primary" disabled={!!step || (!invent && !text.trim()) || !base}>
               {invent && !text.trim()?'交给 AI 创作':'做第一版'}<ArrowRight />
             </button>

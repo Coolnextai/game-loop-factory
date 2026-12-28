@@ -1,0 +1,141 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "f760332368d74ba1df5442593aefc8c56c41c92a14f0a76bef13014a990639ca",
+    "catalog": "7e5c4ef221a92c24b6f72d9e0230f5c498d364277aeeeef09acafe02e0980001",
+    "generator": "8716beb5c7cc9607073eb8046e1b5eb06cec81914084ea8d4e16324de09467f7"
+  },
+  "options": {
+    "seed": 47,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "a6d03aaee0bc28f9aea9d6be2e3d8c548ddebcd820623cce1837d8e2557e05f1",
+      "input": 232,
+      "output": 75
+    },
+    {
+      "step": "lookup",
+      "hash": "5159521820e529c03e85752b6d58fdb0afe85c0ddc26c2ca169204a69d575d58",
+      "input": 244,
+      "output": 71
+    },
+    {
+      "step": "assemble",
+      "hash": "9820ec9ab0ec60d65ecee811e78b3b0c755d0ec1701bfe554a5434bc1b2e69f4",
+      "input": 780,
+      "output": 201
+    },
+    {
+      "step": "assemble",
+      "hash": "2c315c27d48a415663ea274b03830f4fa9ffba884722ba215a1a35d36a3fc2be",
+      "input": 1307,
+      "output": 288
+    },
+    {
+      "step": "assemble",
+      "hash": "6172b3b9a7f184d2a5ebe7f1b3ac990c4dc384f4b2ef96cd03ed14fc243cf04d",
+      "input": 1314,
+      "output": 335
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"玩家用手指推动一个纸板车，纸板车沿着绳子滑行，绳子被拉直。\",\n  \"needs\": [\"纸板车\", \"绳子\", \"手指\"],\n  \"ending\": \"当纸板车成功越过终点线时获胜。\",\n  \"title\": \"绳子滑行者\"\n}",
+    "{\"open\":[\"cfg.hook\"],\"plan\":\"玩家通过拉动绳子上的钩索，推动纸板车前进，到达终点线则视为胜利。玩家需要策略地控制钩索的力度与方向，避免纸板车与绳子脱离轨道。玩家的结局将根据纸板车是否成功越过终点线而定。\"}",
+    "{\"how\":\"拉动钩索，推动纸板车前进，越过终点线获胜。\",\"cannot\":[\"绳子飞出去太久\",\"纸板车偏离轨道\",\"不能靠文字宣称规则\"], \"camp\":{\"pieces\":[{\"kind\":\"board\",\"id\":\"1\",\"at\":[10,0,0],\"w\":10,\"h\":2,\"color1\":\"red\",\"color2\":\"blue\"},{\"kind\":\"rock\",\"id\":\"2\",\"at\":[15,0,0],\"w\":2,\"h\":1,\"color1\":\"gray\",\"color2\":\"gray\"},{\"kind\":\"goal\",\"id\":\"3\",\"at\":[40,0,0],\"when\":{\"has\":\"3\"}}],\"spawn\":[0,0,0],\"responses\":[{\"on\":\"goal\",\"result\":\"won\"},{\"on\":\"room-clear\",\"result\":\"lost\"}],\"spawnGround\":false,\"tune\":{\"hook\":{\"speed\":8}},\"give\":[]}}",
+    "{\n  \"how\": \"拉动钩索，推动纸板车前进，越过终点线获胜。\",\n  \"cannot\": [\"绳子飞出去太久\", \"纸板车偏离轨道\", \"不能靠文字宣称规则\"],\n  \"camp\": {\n    \"pieces\": [\n      {\"kind\": \"board\", \"id\": \"1\", \"at\": [10, 0, 0], \"w\": 10, \"h\": 2, \"color1\": \"red\", \"color2\": \"blue\"},\n      {\"kind\": \"rock\", \"id\": \"2\", \"at\": [15, 0, 0], \"w\": 2, \"h\": 1, \"color1\": \"gray\", \"color2\": \"gray\"},\n      {\"kind\": \"goal\", \"id\": \"3\", \"at\": [40, 0, 0], \"when\": {\"all\": [{\"has\": \"3\"}]}}\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\"on\": \"goal\", \"result\": \"won\"},\n      {\"on\": \"room-clear\", \"result\": \"lost\"}\n    ],\n    \"spawnGround\": false,\n    \"tune\": {\n      \"hook\": {\n        \"speed\": 8\n      }\n    },\n    \"give\": []\n  }\n}",
+    "{\n  \"how\": \"拉动钩索，推动纸板车前进，越过终点线获胜。\",\n  \"cannot\": [\"绳子飞出去太久\", \"纸板车偏离轨道\", \"不能靠文字宣称规则\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"board\",\n        \"id\": \"1\",\n        \"at\": [10, 0, 0],\n        \"w\": 10,\n        \"h\": 2,\n        \"color1\": \"red\",\n        \"color2\": \"blue\"\n      },\n      {\n        \"kind\": \"rock\",\n        \"id\": \"2\",\n        \"at\": [15, 0, 0],\n        \"w\": 2,\n        \"h\": 1,\n        \"color1\": \"gray\",\n        \"color2\": \"gray\"\n      },\n      {\n        \"kind\": \"goal\",\n        \"id\": \"3\",\n        \"at\": [40, 0, 0],\n        \"when\": {\n          \"all\": [\n            {\n              \"has\": \"3\"\n            }\n          ]\n        }\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"goal\",\n        \"result\": \"won\"\n      },\n      {\n        \"on\": \"room-clear\",\n        \"result\": \"lost\"\n      }\n    ],\n    \"spawnGround\": false,\n    \"tune\": {\n      \"hook\": {\n        \"speed\": 8\n      }\n    },\n    \"give\": []\n  }\n}"
+  ],
+  "design": {
+    "play": "玩家用手指推动一个纸板车，纸板车沿着绳子滑行，绳子被拉直。",
+    "needs": [
+      "纸板车",
+      "绳子",
+      "手指"
+    ],
+    "ending": "当纸板车成功越过终点线时获胜。",
+    "title": "绳子滑行者"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "纸板车",
+          "hits": []
+        },
+        {
+          "term": "绳子",
+          "hits": [
+            "cfg.hook"
+          ]
+        },
+        {
+          "term": "手指",
+          "hits": []
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "cfg.hook"
+      ],
+      "search": [],
+      "plan": "玩家通过拉动绳子上的钩索，推动纸板车前进，到达终点线则视为胜利。玩家需要策略地控制钩索的力度与方向，避免纸板车与绳子脱离轨道。玩家的结局将根据纸板车是否成功越过终点线而定。"
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "cfg.hook"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "cfg.hook"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "cfg.hook"
+      ],
+      "all": false
+    }
+  ],
+  "why": "没有生成可运行的游戏。草稿无法启动：goal 3.all[0]: no item 3",
+  "calls": 5,
+  "ms": 84789,
+  "cannot": [
+    "绳子飞出去太久",
+    "纸板车偏离轨道",
+    "不能靠文字宣称规则"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "草稿无法启动：goal 3: no item 3"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "草稿无法启动：goal 3.all[0]: no item 3"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "草稿无法启动：goal 3.all[0]: no item 3"
+    }
+  ]
+}

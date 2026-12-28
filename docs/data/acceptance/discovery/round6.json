@@ -1,0 +1,180 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "108813d162be1af95a2d2354aae42095d36fdc76be3d5ceb4d1f7b4a689115b4",
+    "catalog": "4b9f85b613ed7a285250f6c22fd636296cd067c735e1f14d07a4b1b61191cc89",
+    "generator": "945bbe3378f674a16626fbfaa942bb57327fdb418a0389e8230b9cf17ae6ddd2"
+  },
+  "options": {
+    "seed": 42,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "5dda68306a8887651397270d12f7b42d46104e7a9dadb1e982a1fd383ddd8659",
+      "input": 179,
+      "output": 111
+    },
+    {
+      "step": "lookup",
+      "hash": "c1af47bec00c54dcda373780fca49003d40b0158b2b5084c9503cc9d739cbd45",
+      "input": 1383,
+      "output": 27
+    },
+    {
+      "step": "assemble",
+      "hash": "73a61c3e0409e18dd8e694bf4d37ee4de46697ba095dd12c983db541bd746fab",
+      "input": 1842,
+      "output": 908
+    },
+    {
+      "step": "assemble",
+      "hash": "5ee61206d14cd7e7aae845220319f25b8a72d161dd6bc3b49858cc1517680d09",
+      "input": 2403,
+      "output": 554
+    },
+    {
+      "step": "assemble",
+      "hash": "10b7f87cc47e1d56ad9541d423ede259eb01391f0197baf79274dd80e0aa7918",
+      "input": 2430,
+      "output": 560
+    }
+  ],
+  "raw": [
+    "{\n  \"title\": \"迷雾森林探险\",\n  \"play\": \"玩家手持手柄，操控着一个穿着红色斗篷的小人，穿过一片雾气弥漫的森林。突然，小人发现前方有一条发光的小径，他决定向左转，沿着这条神秘的小径探索，最终发现了一座隐藏的宝藏。\",\n  \"ending\": \"游戏以发现宝藏结束，玩家可以选择继续探索更多未知的迷雾森林。\",\n  \"needs\": [\"森林\", \"发光小径\", \"宝藏\"]\n}",
+    "{\"plan\": \"森林\", \"open\": [\"scene\"], \"search\": [\"森林\", \"发光小径\", \"宝藏\"]}",
+    "{\n  \"how\": \"玩家操控手持手柄的小人，穿过雾气弥漫的森林，寻找发光的小径。\",\n  \"cannot\": [\"宝藏\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"terrain\",\n        \"id\": \"forest\",\n        \"at\": [0, 0, 0],\n        \"size\": [100, 100],\n        \"base\": -1,\n        \"theme\": \"雾气弥漫\",\n        \"weather\": \"雾\"\n      },\n      {\n        \"kind\": \"ramp\",\n        \"id\": \"path\",\n        \"at\": [50, 0, 0],\n        \"size\": [10, 100, 5],\n        \"theme\": \"发光的小径\",\n        \"weather\": \"雾\"\n      },\n      {\n        \"kind\": \"chest\",\n        \"id\": \"treasure\",\n        \"at\": [50, 50, 0],\n        \"size\": [5, 5],\n        \"theme\": \"宝藏\",\n        \"weather\": \"雾\"\n      }\n    ],\n    \"spawn\": {\n      \"at\": [0, 0, 0],\n      \"id\": \"start\",\n      \"name\": \"起点\",\n      \"theme\": \"雾气弥漫\",\n      \"weather\": \"雾\"\n    },\n    \"spawnYaw\": 0,\n    \"spawnGround\": true,\n    \"killY\": -2,\n    \"endless\": false,\n    \"floor\": false,\n    \"theme\": \"雾气弥漫\",\n    \"weather\": \"雾\",\n    \"goals\": [\n      {\n        \"kind\": \"goal\",\n        \"id\": \"findPath\",\n        \"at\": [50, 0, 0],\n        \"name\": \"找到发光的小径\",\n        \"theme\": \"雾气弥漫\",\n        \"weather\": \"雾\"\n      },\n      {\n        \"kind\": \"goal\",\n        \"id\": \"openChest\",\n        \"at\": [50, 50, 0],\n        \"name\": \"打开宝藏\",\n        \"theme\": \"雾气弥漫\",\n        \"weather\": \"雾\"\n      }\n    ],\n    \"events\": [\n      {\n        \"kind\": \"events\",\n        \"id\": \"findPath\",\n        \"trigger\": \"at\",\n        \"at\": [50, 0, 0],\n        \"when\": \"player.walks\",\n        \"actions\": [\n          {\n            \"kind\": \"react\",\n            \"id\": \"pathFound\",\n            \"trigger\": \"at\",\n            \"at\": [50, 0, 0],\n            \"actions\": [\n              {\n                \"kind\": \"move\",\n                \"id\": \"nextStep\",\n                \"trigger\": \"at\",\n                \"at\": [50, 10, 0],\n                \"actions\": [\n                  {\n                    \"kind\": \"move\",\n                    \"id\": \"moveToPath\",\n                    \"trigger\": \"at\",\n                    \"at\": [50, 0, 0],\n                    \"actions\": [\n                     ],\n                    \"when\": \"player.walks\"\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      },\n      {\n        \"kind\": \"events\",\n        \"id\": \"openChest\",\n        \"trigger\": \"at\",\n        \"at\": [50, 50, 0],\n        \"when\": \"player.touches\",\n        \"actions\": [\n          {\n            \"kind\": \"react\",\n            \"id\": \"chestOpen\",\n            \"trigger\": \"at\",\n            \"at\": [50, 50, 0],\n            \"actions\": [\n              {\n                \"kind\": \"react\",\n                \"id\": \"findTreasure\",\n                \"trigger\": \"at\",\n                \"at\": [50, 50, 0],\n                \"actions\": [\n                  {\n                    \"kind\": \"react\",\n                    \"id\": \"endGame\",\n                    \"trigger\": \"at\",\n                    \"at\": [50, 50, 0],\n                    \"actions\": [\n                     ],\n                    \"when\": \"player.touches\"\n                    }\n                ]\n              }\n            ]\n          }\n        ]\n      }\n    ],\n    \"conditions\": {},\n    \"effects\": {},\n    \"go\": {}\n  }\n}",
+    "{\"how\":\"玩家操控手持手柄的小人，穿过雾气弥漫的森林，寻找发光的小径。玩家发现发光的小径后，决定向左转，沿着这条神秘的小径探索，最终发现了一座隐藏的宝藏。\",\"cannot\":[\"宝藏\"],\"camp\":{\"pieces\":[{\"kind\":\"terrain\",\"id\":\"forest\",\"at\":[0,0,0],\"size\":[100,100],\"base\":-1,\"theme\":\"雾气弥漫\",\"weather\":\"雾\"},{\"kind\":\"ramp\",\"id\":\"path\",\"at\":[50,0,0],\"size\":[10,100,5],\"theme\":\"发光的小径\",\"weather\":\"雾\"},{\"kind\":\"chest\",\"id\":\"treasure\",\"at\":[50,50,0],\"size\":[5,5],\"theme\":\"宝藏\",\"weather\":\"雾\"}],\"spawn\":{\"at\":[0,0,0],\"id\":\"start\",\"name\":\"起点\",\"theme\":\"雾气弥漫\",\"weather\":\"雾\"},\"spawnYaw\":0,\"spawnGround\":true,\"killY\":-2,\"endless\":false,\"floor\":false,\"theme\":\"雾气弥漫\",\"weather\":\"雾\",\"goals\":[{\"kind\":\"goal\",\"id\":\"findPath\",\"at\":[50,0,0],\"name\":\"找到发光的小径\",\"theme\":\"雾气弥漫\",\"weather\":\"雾\"},{\"kind\":\"goal\",\"id\":\"openChest\",\"at\":[50,50,0],\"name\":\"打开宝藏\",\"theme\":\"雾气弥漫\",\"weather\":\"雾\"}],\"events\":[{\"kind\":\"events\",\"id\":\"findPath\",\"trigger\":\"at\",\"at\":[50,0,0],\"when\":\"player.walks\",\"actions\":[{\"kind\":\"react\",\"id\":\"pathFound\",\"trigger\":\"at\",\"at\":[50,0,0],\"actions\":[{\"kind\":\"move\",\"id\":\"nextStep\",\"trigger\":\"at\",\"at\":[50,10,0],\"actions\":[{\"kind\":\"move\",\"id\":\"moveToPath\",\"trigger\":\"at\",\"at\":[50,0,0],\"actions\":[],\"when\":\"player.walks\"}]}]}]},{\"kind\":\"events\",\"id\":\"openChest\",\"trigger\":\"at\",\"at\":[50,50,0],\"when\":\"player.touches\",\"actions\":[{\"kind\":\"react\",\"id\":\"chestOpen\",\"trigger\":\"at\",\"at\":[50,50,0],\"actions\":[{\"kind\":\"react\",\"id\":\"findTreasure\",\"trigger\":\"at\",\"at\":[50,50,0],\"actions\":[{\"kind\":\"react\",\"id\":\"endGame\",\"trigger\":\"at\",\"at\":[50,50,0],\"actions\":[],\"when\":\"player.touches\"}]}]}]}],\"conditions\":{},\"effects\":{},\"go\":{}}}",
+    "{\"how\":\"玩家手持手柄，操控着一个穿着红色斗篷的小人，穿过一片雾气弥漫的森林。小人发现前方有一条发光的小径，决定向左转，沿着这条神秘的小径探索，最终发现了一座隐藏的宝藏。\",\"cannot\":[\"宝藏\"],\"camp\":{\"pieces\":[{\"kind\":\"terrain\",\"id\":\"forest\",\"at\":[0,0,0],\"size\":[100,100],\"base\":-1,\"theme\":\"雾气弥漫\",\"weather\":\"雾\"},{\"kind\":\"ramp\",\"id\":\"path\",\"at\":[50,0,0],\"size\":[10,100,5],\"theme\":\"发光的小径\",\"weather\":\"雾\"},{\"kind\":\"chest\",\"id\":\"treasure\",\"at\":[50,50,0],\"size\":[5,5],\"theme\":\"宝藏\",\"weather\":\"雾\"}],\"spawn\":{\"at\":[0,0,0],\"id\":\"start\",\"name\":\"起点\",\"theme\":\"雾气弥漫\",\"weather\":\"雾\"},\"spawnYaw\":0,\"spawnGround\":true,\"killY\":-2,\"endless\":false,\"floor\":false,\"theme\":\"雾气弥漫\",\"weather\":\"雾\",\"goals\":[{\"kind\":\"goal\",\"id\":\"findPath\",\"at\":[50,0,0],\"name\":\"找到发光的小径\",\"theme\":\"雾气弥漫\",\"weather\":\"雾\"},{\"kind\":\"goal\",\"id\":\"openChest\",\"at\":[50,50,0],\"name\":\"打开宝藏\",\"theme\":\"雾气弥漫\",\"weather\":\"雾\"}],\"events\":[{\"kind\":\"events\",\"id\":\"findPath\",\"trigger\":\"at\",\"at\":[50,0,0],\"when\":\"player.walks\",\"actions\":[{\"kind\":\"react\",\"id\":\"pathFound\",\"trigger\":\"at\",\"at\":[50,0,0],\"actions\":[{\"kind\":\"move\",\"id\":\"nextStep\",\"trigger\":\"at\",\"at\":[50,10,0],\"actions\":[{\"kind\":\"move\",\"id\":\"moveToPath\",\"trigger\":\"at\",\"at\":[50,0,0],\"actions\":[],\"when\":\"player.walks\"}]}]}]},{\"kind\":\"events\",\"id\":\"openChest\",\"trigger\":\"at\",\"at\":[50,50,0],\"when\":\"player.touches\",\"actions\":[{\"kind\":\"react\",\"id\":\"chestOpen\",\"trigger\":\"at\",\"at\":[50,50,0],\"actions\":[{\"kind\":\"react\",\"id\":\"findTreasure\",\"trigger\":\"at\",\"at\":[50,50,0],\"actions\":[{\"kind\":\"react\",\"id\":\"endGame\",\"trigger\":\"at\",\"at\":[50,50,0],\"actions\":[],\"when\":\"player.touches\"}]}]}]}],\"conditions\":{},\"effects\":{},\"go\":{}}}"
+  ],
+  "design": {
+    "title": "迷雾森林探险",
+    "play": "玩家手持手柄，操控着一个穿着红色斗篷的小人，穿过一片雾气弥漫的森林。突然，小人发现前方有一条发光的小径，他决定向左转，沿着这条神秘的小径探索，最终发现了一座隐藏的宝藏。",
+    "ending": "游戏以发现宝藏结束，玩家可以选择继续探索更多未知的迷雾森林。",
+    "needs": [
+      "森林",
+      "发光小径",
+      "宝藏"
+    ]
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "森林",
+          "hits": []
+        },
+        {
+          "term": "发光小径",
+          "hits": []
+        },
+        {
+          "term": "宝藏",
+          "hits": []
+        }
+      ],
+      "read": [],
+      "all": true,
+      "open": [
+        "scene"
+      ],
+      "search": [
+        "森林",
+        "发光小径",
+        "宝藏"
+      ],
+      "plan": "森林"
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "森林",
+          "hits": []
+        },
+        {
+          "term": "发光小径",
+          "hits": []
+        },
+        {
+          "term": "宝藏",
+          "hits": []
+        }
+      ],
+      "read": [
+        "scene"
+      ],
+      "all": true
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "森林",
+          "hits": []
+        },
+        {
+          "term": "发光小径",
+          "hits": []
+        },
+        {
+          "term": "宝藏",
+          "hits": []
+        }
+      ],
+      "read": [
+        "scene"
+      ],
+      "all": true
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "森林",
+          "hits": []
+        },
+        {
+          "term": "发光小径",
+          "hits": []
+        },
+        {
+          "term": "宝藏",
+          "hits": []
+        }
+      ],
+      "read": [
+        "scene"
+      ],
+      "all": true
+    }
+  ],
+  "why": "没有生成可运行的游戏。关卡没有字段 endless floor goals events conditions effects go。查 scene 获取字段。",
+  "calls": 5,
+  "ms": 132622,
+  "cannot": [
+    "宝藏"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 endless floor goals events conditions effects go。查 scene 获取字段。"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 endless floor goals events conditions effects go。查 scene 获取字段。"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 endless floor goals events conditions effects go。查 scene 获取字段。"
+    }
+  ]
+}

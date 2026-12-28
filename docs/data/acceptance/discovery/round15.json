@@ -1,0 +1,109 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "ee7eccd3c930bf2cdf4d128eb87165dec7413001127da83b8077f4bc874b4556",
+    "catalog": "7e5c4ef221a92c24b6f72d9e0230f5c498d364277aeeeef09acafe02e0980001",
+    "generator": "4b84e9b291d6adfb298dff66f825ee3e5a7fa351d17b2d8b9a525df99693549b"
+  },
+  "options": {
+    "seed": 42,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "1c8011436137f5ddc8788f582357a5f274eb5568d6e0559068e6c3760dc94cd3",
+      "input": 239,
+      "output": 71
+    },
+    {
+      "step": "lookup",
+      "hash": "7db92231690e618b86efd3e43557e0b9b126d4b783a3eb108844d31e450b365e",
+      "input": 260,
+      "output": 91
+    },
+    {
+      "step": "assemble",
+      "hash": "30dffba34999605b2d5b2144f38120958a005983f889245eb045e21759d1cb6d",
+      "input": 826,
+      "output": 288
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"玩家操纵角色跳上高处的平台，平台突然摇晃导致角色失足坠下。\",\n  \"needs\": [\"平台\", \"摇晃\", \"角色\", \"坠下\"],\n  \"ending\": \"玩家角色成功到达终点并找到隐藏的宝藏。\",\n  \"title\": \"极限跳跃\"\n}",
+    "{\n  \"open\": [\"box\", \"mover\", \"part.storm\"],\n  \"plan\": \"在游戏的开始，玩家需要操作角色跳上移动平台，如果平台突然被风暴摇晃，角色就会失足坠下。玩家需要在角色坠下前成功到达终点并找到隐藏的宝藏，以确保游戏的顺利进行。角色坠下后，游戏自动结束，玩家需要重新开始。\"\n}",
+    "{\n  \"how\": \"玩家操控角色跳上移动平台，避免平台摇晃导致坠下。\",\n  \"cannot\": [\"摇晃导致角色坠下前无法到达终点\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"box\",\n        \"id\": \"platform\",\n        \"at\": [0, 0, 0],\n        \"size\": [10, 1, 1],\n        \"color\": \"blue\"\n      },\n      {\n        \"kind\": \"mover\",\n        \"id\": \"mover\",\n        \"at\": [5, 0, 0],\n        \"size\": [10, 1, 1],\n        \"path\": [[-5, 0, 0], [5, 0, 0]],\n        \"period\": 5,\n        \"collide\": true\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"jump\",\n        \"result\": \"won\",\n        \"text\": \"成功跳上平台，继续前进。\"\n      },\n      {\n        \"on\": \"land\",\n        \"result\": \"lost\",\n        \"text\": \"平台摇晃，角色坠下。\"\n      }\n    ],\n    \"parts\": {\n      \"storm\": false\n    }\n  }\n}"
+  ],
+  "design": {
+    "play": "玩家操纵角色跳上高处的平台，平台突然摇晃导致角色失足坠下。",
+    "needs": [
+      "平台",
+      "摇晃",
+      "角色",
+      "坠下"
+    ],
+    "ending": "玩家角色成功到达终点并找到隐藏的宝藏。",
+    "title": "极限跳跃"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "平台",
+          "hits": [
+            "box",
+            "mover"
+          ]
+        },
+        {
+          "term": "摇晃",
+          "hits": [
+            "mod.storm",
+            "part.storm"
+          ]
+        },
+        {
+          "term": "角色",
+          "hits": []
+        },
+        {
+          "term": "坠下",
+          "hits": []
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "box",
+        "mover",
+        "part.storm"
+      ],
+      "search": [],
+      "plan": "在游戏的开始，玩家需要操作角色跳上移动平台，如果平台突然被风暴摇晃，角色就会失足坠下。玩家需要在角色坠下前成功到达终点并找到隐藏的宝藏，以确保游戏的顺利进行。角色坠下后，游戏自动结束，玩家需要重新开始。"
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "box",
+        "mover",
+        "part.storm"
+      ],
+      "all": false
+    }
+  ],
+  "calls": 3,
+  "ms": 42532,
+  "cannot": [
+    "摇晃导致角色坠下前无法到达终点"
+  ],
+  "checks": "basic",
+  "rejected": []
+}

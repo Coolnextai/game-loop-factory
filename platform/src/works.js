@@ -1,3 +1,4 @@
+import { safeTree } from '../../src/act/data-tree.js';
 // One saved work is a self-contained edited game. The shelf is derived from the edit keys: no
 // two-key transaction, and a failed save can never leave a card pointing to a missing game.
 import { commitEdits, editKey, readEdits } from '../../src/act/edit.js';
@@ -26,14 +27,6 @@ export function workList(store) {
 export function asWork(p, w) {
   return { ...p, id: w.id, game: w.id, name: w.name, tag: '我的作品', base: w.base, work: w,
     play: `act/?level=${encodeURIComponent(p.level)}&as=${encodeURIComponent(w.id)}` };
-}
-
-function safeTree(x, depth = 0) {
-  if (depth > 64) return false;
-  if (typeof x === 'string') return !/[\u0000]|<\s*[!/a-z]|(?:javascript|data|https?):|sk-[a-z0-9_-]{16,}/i.test(x);
-  if (typeof x === 'number') return Number.isFinite(x);
-  if (!x || typeof x !== 'object') return true;
-  return Object.entries(x).every(([k, v]) => !['__proto__', 'constructor', 'prototype', 'apiKey', 'authorization', 'accessToken'].includes(k) && safeTree(v, depth + 1));
 }
 
 // Portable files are snapshots of the design. Never include device keys, the author's conversation,

@@ -486,7 +486,8 @@ const dev=developerMenu({session,prepare:()=>saver.now(),
     if(url.href===location.href) location.reload(); else location.replace(url.href);
   }});
 const invention = mods.find(m=>m.id==='invention');
-const hud = createHud(level, { onGuide:invention && (()=>invention.showGuide()), reduced,onTest:dev.open, onFrames: () => frames.toggle(), onCheckup: () => examine(),
+const instructions = invention || (level.creation && mods.find(m=>m.id==='responses'));
+const hud = createHud(level, { onGuide:instructions && (()=>instructions.showGuide()), reduced,onTest:dev.open, onFrames: () => frames.toggle(), onCheckup: () => examine(),
   bindOrbit:input.bindOrbit, onBrowse: i => pets?.browse(i), preview: view.preview,
   onCollect: ok => { if (ok) audio.accent([523, 659, 784]); },
   whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store && !spec.practice?.lessons ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onBuy: (key,n)=>{ if(chooser()===field)field.buy(key,n); }, onOrder: orderFort, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
@@ -1048,6 +1049,7 @@ const choiceOf = (m) => (m.choice ? m.choice() : m === cardsMod ? m.readout().ch
 const chooser = () => mods.find((m) => choiceOf(m)) || null;
 function chooseOption(index) {
   const result = chooser()?.choose(index);
+  if (result?.restartCreation) {wipe(); return;}
   if (result?.restartInvention) {goHome(); saver.now(); return;}
   if(result?.deploy && line) {
     if(modes.now.id!=='top' && modes.set('top')) enterMode();

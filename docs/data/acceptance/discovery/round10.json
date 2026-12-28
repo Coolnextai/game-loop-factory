@@ -1,0 +1,363 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "3543e9a4c7fbd56ad5acc719b94b74b46565c698ad6e43b9c6679486268e4bbc",
+    "catalog": "7e5c4ef221a92c24b6f72d9e0230f5c498d364277aeeeef09acafe02e0980001",
+    "generator": "adb38f06c26dca4045f299a556f86f778472e16337d13880490f168916b77bbb"
+  },
+  "options": {
+    "seed": 42,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "1001f700e37250d5e421cffe8741e0004f57d5bc72358ef5f80fa77f96b31255",
+      "input": 195,
+      "output": 43
+    },
+    {
+      "step": "lookup",
+      "hash": "36a73fc15bf3248d17f8d03a7933d2b42f07be09e0b4b5e25e0c827e20268956",
+      "input": 250,
+      "output": 32
+    },
+    {
+      "step": "lookup",
+      "hash": "39c9a9e7e601e28bf17e9c865db2d6d212b09d3c10827a4d3395f775a5063bc1",
+      "input": 312,
+      "output": 51
+    },
+    {
+      "step": "lookup",
+      "hash": "59e2938af485f0fbf5818bbfc5aff0d01093732ca4a1e72e32fa26a89e5b7444",
+      "input": 388,
+      "output": 17
+    },
+    {
+      "step": "lookup",
+      "hash": "5a1da1506605f5d44ba2e9713b19f2d395d8b06160d59884340da92b3a862be9",
+      "input": 269,
+      "output": 39
+    },
+    {
+      "step": "lookup",
+      "hash": "c7a208665a972226521b51f6e76b70cef1ada537bc8be94102f08efa98f20678",
+      "input": 1515,
+      "output": 39
+    },
+    {
+      "step": "lookup",
+      "hash": "c7a208665a972226521b51f6e76b70cef1ada537bc8be94102f08efa98f20678",
+      "input": 1515,
+      "output": 28
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"跳跃\",\n  \"needs\": [\"草丛\", \"陷阱\", \"宝藏\"],\n  \"ending\": \"收集到所有宝藏\",\n  \"title\": \"宝藏猎人\"\n}",
+    "{\n  \"search\": [\"bush\", \"props\", \"mod.grow\", \"part.grow\", \"kit.defences\", \"chest\"]\n}",
+    "{\n  \"search\": [\"bush\", \"props\", \"react\", \"mod.grow\", \"kit.defences\", \"chest\", \"rooms\", \"events\", \"conditions\", \"behave\", \"looks\", \"mod.things\"]\n}",
+    "{\"search\":[\"草丛\",\"宝藏\",\"陷阱\",\"宝藏猎人\",\"跳跃\"]}",
+    "{\n  \"search\": [\"bush\", \"props\", \"chest\", \"mod.grow\", \"part.grow\", \"kit.defences\", \"actions\", \"invention\"]\n}",
+    "{\n  \"search\": [\"bush\", \"props\", \"chest\", \"mod.grow\", \"part.grow\", \"kit.defences\", \"actions\", \"invention\"]\n}",
+    "{\"search\":[\"bush\",\"props\",\"chest\",\"mod.grow\",\"part.grow\",\"kit.defences\",\"actions\",\"invention\"]}"
+  ],
+  "design": {
+    "play": "跳跃",
+    "needs": [
+      "草丛",
+      "陷阱",
+      "宝藏"
+    ],
+    "ending": "收集到所有宝藏",
+    "title": "宝藏猎人"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "草丛",
+          "hits": [
+            "bush",
+            "props"
+          ]
+        },
+        {
+          "term": "陷阱",
+          "hits": [
+            "mod.grow",
+            "part.grow",
+            "kit.defences"
+          ]
+        },
+        {
+          "term": "宝藏",
+          "hits": [
+            "chest"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [],
+      "search": [
+        "bush",
+        "props",
+        "mod.grow",
+        "part.grow",
+        "kit.defences",
+        "chest"
+      ]
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "bush",
+          "hits": [
+            "bush",
+            "props"
+          ]
+        },
+        {
+          "term": "props",
+          "hits": [
+            "props",
+            "react"
+          ]
+        },
+        {
+          "term": "mod.grow",
+          "hits": [
+            "mod.grow"
+          ]
+        },
+        {
+          "term": "part.grow",
+          "hits": [
+            "part.grow"
+          ]
+        },
+        {
+          "term": "kit.defences",
+          "hits": [
+            "kit.defences"
+          ]
+        },
+        {
+          "term": "chest",
+          "hits": [
+            "chest",
+            "rooms",
+            "events",
+            "conditions",
+            "behave",
+            "looks",
+            "mod.things"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [],
+      "search": [
+        "bush",
+        "props",
+        "react",
+        "mod.grow",
+        "kit.defences",
+        "chest",
+        "rooms",
+        "events",
+        "conditions",
+        "behave",
+        "looks",
+        "mod.things"
+      ]
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "bush",
+          "hits": [
+            "bush",
+            "props"
+          ]
+        },
+        {
+          "term": "props",
+          "hits": [
+            "props",
+            "react"
+          ]
+        },
+        {
+          "term": "react",
+          "hits": [
+            "react",
+            "part.react",
+            "scene",
+            "cfg.line"
+          ]
+        },
+        {
+          "term": "mod.grow",
+          "hits": [
+            "mod.grow"
+          ]
+        },
+        {
+          "term": "kit.defences",
+          "hits": [
+            "kit.defences"
+          ]
+        },
+        {
+          "term": "chest",
+          "hits": [
+            "chest",
+            "rooms",
+            "events",
+            "conditions",
+            "behave",
+            "looks",
+            "mod.things"
+          ]
+        },
+        {
+          "term": "rooms",
+          "hits": [
+            "rooms"
+          ]
+        },
+        {
+          "term": "events",
+          "hits": [
+            "events"
+          ]
+        },
+        {
+          "term": "conditions",
+          "hits": [
+            "conditions",
+            "goal"
+          ]
+        },
+        {
+          "term": "behave",
+          "hits": [
+            "behave",
+            "part.behave",
+            "foe",
+            "actor",
+            "cfg.foe",
+            "cfg.wild"
+          ]
+        },
+        {
+          "term": "looks",
+          "hits": [
+            "looks",
+            "scene",
+            "cfg.look"
+          ]
+        },
+        {
+          "term": "mod.things",
+          "hits": [
+            "mod.things"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [],
+      "search": [
+        "草丛",
+        "宝藏",
+        "陷阱",
+        "宝藏猎人",
+        "跳跃"
+      ]
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "草丛",
+          "hits": [
+            "bush",
+            "props"
+          ]
+        },
+        {
+          "term": "宝藏",
+          "hits": [
+            "chest"
+          ]
+        },
+        {
+          "term": "陷阱",
+          "hits": [
+            "mod.grow",
+            "part.grow",
+            "kit.defences"
+          ]
+        },
+        {
+          "term": "宝藏猎人",
+          "hits": [
+            "chest"
+          ]
+        },
+        {
+          "term": "跳跃",
+          "hits": [
+            "actions",
+            "invention"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false
+    },
+    {
+      "step": "lookup",
+      "results": [],
+      "read": [],
+      "all": true
+    },
+    {
+      "step": "lookup",
+      "results": [],
+      "read": [],
+      "all": true
+    }
+  ],
+  "why": "没有生成可运行的游戏。已查三次，请用已有资料交付作品",
+  "calls": 7,
+  "ms": 174528,
+  "cannot": [],
+  "rejected": [
+    {
+      "stage": "查找所需能力",
+      "reason": "已查三次，请用已有资料交付作品"
+    },
+    {
+      "stage": "查找所需能力",
+      "reason": "已查三次，请用已有资料交付作品"
+    },
+    {
+      "stage": "查找所需能力",
+      "reason": "已查三次，请用已有资料交付作品"
+    }
+  ]
+}

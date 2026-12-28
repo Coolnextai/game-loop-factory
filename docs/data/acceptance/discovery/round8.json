@@ -1,0 +1,308 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "da2ce262965a293b8a2c1fe093fde7ab1300c948a1996a426afbc5a11833b89f",
+    "catalog": "7e5c4ef221a92c24b6f72d9e0230f5c498d364277aeeeef09acafe02e0980001",
+    "generator": "2400424faadea5c2d87b783a9ad359e6732b4ebb2497e2d08c5ee83217cca222"
+  },
+  "options": {
+    "seed": 42,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "af66ff364a78544d6f36a8039d0c69043076ebe8e0b6db839d115c58bf2c0f92",
+      "input": 213,
+      "output": 88
+    },
+    {
+      "step": "lookup",
+      "hash": "6217fe378b3e39a1dccb82e46ffdc7167e7f0ed9f6a834851080a47fa9e35c78",
+      "input": 311,
+      "output": 140
+    },
+    {
+      "step": "assemble",
+      "hash": "645214d2faaec94bae7af2137db76681eb0409ed854107fb0ae0e506cdc72686",
+      "input": 1407,
+      "output": 333
+    },
+    {
+      "step": "assemble",
+      "hash": "bd1798177470694366c140e4bce78c032b01fdc896f04fef786845f588e9cfe2",
+      "input": 1614,
+      "output": 317
+    },
+    {
+      "step": "assemble",
+      "hash": "bd1798177470694366c140e4bce78c032b01fdc896f04fef786845f588e9cfe2",
+      "input": 1614,
+      "output": 317
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"玩家用摇杆控制角色，在空中突然按下跳跃键，角色瞬间向上跃起，同时按下快速移动键，角色在空中划出一道弧线，最终平稳落地。\",\n  \"needs\": [\"角色\", \"跳跃键\", \"快速移动键\"],\n  \"ending\": \"玩家继续探索，寻找更多隐藏的道具或秘密。\",\n  \"title\": \"空中舞者\"\n}",
+    "{\n  \"open\": [\"move\"],\n  \"plan\": \"玩家通过摇杆控制角色的移动方向，跳跃键触发角色的跳跃动作，快速移动键使得角色在跳跃过程中划出一道弧线。这些操作共同决定了角色在空中的运动轨迹。玩家通过这些组合键的操作，完成角色的跳跃与空中运动，最终平稳落地。在空中舞者游戏中，角色的动作与环境的结合使得玩家能够探索游戏世界，寻找隐藏的道具或秘密。\",\n  \"search\": [\"摇杆控制角色移动\", \"跳跃键触发角色跳跃\", \"快速移动键划出弧线\", \"空中动作组合\", \"角色平稳落地\"]\n}",
+    "{\n  \"how\": \"玩家控制角色在空中跳跃并划出弧线，最终平稳落地。\",\n  \"cannot\": [\"摇杆控制角色移动方向\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"goal\",\n        \"id\": \"landing\",\n        \"at\": [5, 0, 0]\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"jump\",\n        \"when\": {\n          \"keys\": [\"space\"]\n        },\n        \"effects\": [\n          {\n            \"kind\": \"jump\",\n            \"id\": \"jump1\",\n            \"at\": [0, 1.5, 0]\n          }\n        ]\n      },\n      {\n        \"on\": \"move\",\n        \"when\": {\n          \"keys\": [\"f\"]\n        },\n        \"effects\": [\n          {\n            \"kind\": \"move\",\n            \"id\": \"move1\",\n            \"at\": [0, 0, 0]\n          }\n        ]\n      }\n    ],\n    \"turns\": [\n      \"jump1\",\n      \"move1\"\n    ],\n    \"joins\": [\n      \"jump1\",\n      \"move1\"\n    ],\n    \"react\": [\n      {\n        \"on\": \"jump1\",\n        \"when\": {\n          \"keys\": [\"f\"]\n        },\n        \"effect\": \"move1\"\n      }\n    ],\n    \"harder\": false,\n    \"invention\": false,\n    \"include\": []\n  }\n}",
+    "{\n  \"how\": \"玩家控制角色在空中跳跃并划出弧线，最终平稳落地。\",\n  \"cannot\": [\"摇杆控制角色移动方向\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"goal\",\n        \"id\": \"landing\",\n        \"at\": [5, 0, 0]\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"jump\",\n        \"when\": {\n          \"keys\": [\"space\"]\n        },\n        \"effects\": [\n          {\n            \"kind\": \"jump\",\n            \"id\": \"jump1\",\n            \"at\": [0, 1.5, 0]\n          }\n        ]\n      },\n      {\n        \"on\": \"move\",\n        \"when\": {\n          \"keys\": [\"f\"]\n        },\n        \"effects\": [\n          {\n            \"kind\": \"move\",\n            \"id\": \"move1\",\n            \"at\": [0, 0, 0]\n          }\n        ]\n      }\n    ],\n    \"turns\": [\"jump1\", \"move1\"],\n    \"joins\": [\"jump1\", \"move1\"],\n    \"react\": [\n      {\n        \"on\": \"jump1\",\n        \"when\": {\n          \"keys\": [\"f\"]\n        },\n        \"effect\": \"move1\"\n      }\n    ],\n    \"harder\": false,\n    \"invention\": false,\n    \"include\": []\n  }\n}",
+    "{\n  \"how\": \"玩家控制角色在空中跳跃并划出弧线，最终平稳落地。\",\n  \"cannot\": [\"摇杆控制角色移动方向\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"goal\",\n        \"id\": \"landing\",\n        \"at\": [5, 0, 0]\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"jump\",\n        \"when\": {\n          \"keys\": [\"space\"]\n        },\n        \"effects\": [\n          {\n            \"kind\": \"jump\",\n            \"id\": \"jump1\",\n            \"at\": [0, 1.5, 0]\n          }\n        ]\n      },\n      {\n        \"on\": \"move\",\n        \"when\": {\n          \"keys\": [\"f\"]\n        },\n        \"effects\": [\n          {\n            \"kind\": \"move\",\n            \"id\": \"move1\",\n            \"at\": [0, 0, 0]\n          }\n        ]\n      }\n    ],\n    \"turns\": [\"jump1\", \"move1\"],\n    \"joins\": [\"jump1\", \"move1\"],\n    \"react\": [\n      {\n        \"on\": \"jump1\",\n        \"when\": {\n          \"keys\": [\"f\"]\n        },\n        \"effect\": \"move1\"\n      }\n    ],\n    \"harder\": false,\n    \"invention\": false,\n    \"include\": []\n  }\n}"
+  ],
+  "design": {
+    "play": "玩家用摇杆控制角色，在空中突然按下跳跃键，角色瞬间向上跃起，同时按下快速移动键，角色在空中划出一道弧线，最终平稳落地。",
+    "needs": [
+      "角色",
+      "跳跃键",
+      "快速移动键"
+    ],
+    "ending": "玩家继续探索，寻找更多隐藏的道具或秘密。",
+    "title": "空中舞者"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "角色",
+          "hits": []
+        },
+        {
+          "term": "跳跃键",
+          "hits": [
+            "actions",
+            "invention"
+          ]
+        },
+        {
+          "term": "快速移动键",
+          "hits": [
+            "mover",
+            "move",
+            "part.facing",
+            "cfg.field",
+            "cfg.species"
+          ]
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "move"
+      ],
+      "search": [
+        "摇杆控制角色移动",
+        "跳跃键触发角色跳跃",
+        "快速移动键划出弧线",
+        "空中动作组合",
+        "角色平稳落地"
+      ],
+      "plan": "玩家通过摇杆控制角色的移动方向，跳跃键触发角色的跳跃动作，快速移动键使得角色在跳跃过程中划出一道弧线。这些操作共同决定了角色在空中的运动轨迹。玩家通过这些组合键的操作，完成角色的跳跃与空中运动，最终平稳落地。在空中舞者游戏中，角色的动作与环境的结合使得玩家能够探索游戏世界，寻找隐藏的道具或秘密。"
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "摇杆控制角色移动",
+          "hits": [
+            "mover",
+            "move",
+            "mod.line",
+            "part.line",
+            "part.modes",
+            "part.view",
+            "part.facing",
+            "cfg.field"
+          ]
+        },
+        {
+          "term": "跳跃键触发角色跳跃",
+          "hits": [
+            "events",
+            "actions",
+            "invention"
+          ]
+        },
+        {
+          "term": "快速移动键划出弧线",
+          "hits": [
+            "mover",
+            "move",
+            "part.facing",
+            "cfg.field",
+            "cfg.species"
+          ]
+        },
+        {
+          "term": "空中动作组合",
+          "hits": [
+            "cfg.body",
+            "label",
+            "ring",
+            "conditions",
+            "part.moves",
+            "part.feedback",
+            "events",
+            "react"
+          ]
+        },
+        {
+          "term": "角色平稳落地",
+          "hits": [
+            "events",
+            "cfg.body"
+          ]
+        }
+      ],
+      "read": [
+        "move"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "摇杆控制角色移动",
+          "hits": [
+            "mover",
+            "move",
+            "mod.line",
+            "part.line",
+            "part.modes",
+            "part.view",
+            "part.facing",
+            "cfg.field"
+          ]
+        },
+        {
+          "term": "跳跃键触发角色跳跃",
+          "hits": [
+            "events",
+            "actions",
+            "invention"
+          ]
+        },
+        {
+          "term": "快速移动键划出弧线",
+          "hits": [
+            "mover",
+            "move",
+            "part.facing",
+            "cfg.field",
+            "cfg.species"
+          ]
+        },
+        {
+          "term": "空中动作组合",
+          "hits": [
+            "cfg.body",
+            "label",
+            "ring",
+            "conditions",
+            "part.moves",
+            "part.feedback",
+            "events",
+            "react"
+          ]
+        },
+        {
+          "term": "角色平稳落地",
+          "hits": [
+            "events",
+            "cfg.body"
+          ]
+        }
+      ],
+      "read": [
+        "move"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "摇杆控制角色移动",
+          "hits": [
+            "mover",
+            "move",
+            "mod.line",
+            "part.line",
+            "part.modes",
+            "part.view",
+            "part.facing",
+            "cfg.field"
+          ]
+        },
+        {
+          "term": "跳跃键触发角色跳跃",
+          "hits": [
+            "events",
+            "actions",
+            "invention"
+          ]
+        },
+        {
+          "term": "快速移动键划出弧线",
+          "hits": [
+            "mover",
+            "move",
+            "part.facing",
+            "cfg.field",
+            "cfg.species"
+          ]
+        },
+        {
+          "term": "空中动作组合",
+          "hits": [
+            "cfg.body",
+            "label",
+            "ring",
+            "conditions",
+            "part.moves",
+            "part.feedback",
+            "events",
+            "react"
+          ]
+        },
+        {
+          "term": "角色平稳落地",
+          "hits": [
+            "events",
+            "cfg.body"
+          ]
+        }
+      ],
+      "read": [
+        "move"
+      ],
+      "all": false
+    }
+  ],
+  "why": "没有生成可运行的游戏。关卡没有字段 include。查 scene 获取字段。",
+  "calls": 5,
+  "ms": 291219,
+  "cannot": [
+    "摇杆控制角色移动方向"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 include。查 scene 获取字段。"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 include。查 scene 获取字段。"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 include。查 scene 获取字段。"
+    }
+  ]
+}

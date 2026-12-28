@@ -1,0 +1,159 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "16d4970aa85332f56255c2375d237b88f94ddc75d485d6fa267bf35ac788095b",
+    "catalog": "7a47ca7aa1691e1cb93cacffd1f31aa94b9177688f5fbaa95773e9afafbf9b74",
+    "generator": "0f5ad67f4c9be399308f5957715613e53600143d2564ca122c0432cb83113392"
+  },
+  "options": {
+    "seed": 42,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "8198bebc0d55e4973084b1d93c750bb65afe0daa9a0cfd450f661e71a0ed7f54",
+      "input": 218,
+      "output": 148
+    },
+    {
+      "step": "lookup",
+      "hash": "ece6d6c00b6660364566e877f782ceca80f91c5cac18dfe96eed20d24417727d",
+      "input": 407,
+      "output": 164
+    },
+    {
+      "step": "assemble",
+      "hash": "449c9387fa972ac2c105f15b7c40c165a80e2f992dee7b1ce8e9d0138c916df6",
+      "input": 3938,
+      "output": 15
+    }
+  ],
+  "raw": [
+    "{\n  \"title\": \"迷宫探险\",\n  \"play\": \"玩家操控一个勇敢的探险家，在一个充满谜题和机关的迷宫中探索。玩家需要通过解谜找到前进的路径，同时避开陷阱和怪物。每次完成一个谜题，可以收集一个道具，收集到特定道具后可以解锁新的迷宫区域。\",\n  \"ending\": \"当玩家收集到所有道具并成功通过迷宫所有区域时，游戏结束。玩家可以挑战更高难度的迷宫，或者探索不同的迷宫路线。\",\n  \"needs\": [\"迷宫\", \"谜题\", \"道具\", \"陷阱\", \"怪物\", \"收集\", \"解锁\", \"难度\", \"路线\"]\n}",
+    "{\n  \"plan\": \"创建一个名为'迷宫探险'的游戏，玩家操控一个勇敢的探险家，在一个充满谜题和机关的迷宫中探索。玩家需要通过解谜找到前进的路径，同时避开陷阱和怪物。每次完成一个谜题，可以收集一个道具，收集到特定道具后可以解锁新的迷宫区域。当玩家收集到所有道具并成功通过迷宫所有区域时，游戏结束。玩家可以挑战更高难度的迷宫，或者探索不同的迷宫路线。\",\n  \"open\": [\"cfg.pets\", \"events\", \"graph\", \"kit.defences\", \"part.grow\", \"pickup\", \"spawner\", \"field\", \"play.td\", \"props\", \"scene\"],\n  \"search\": [\"*\"]\n}",
+    "{\"cannot\":[\"多层悬空、技能解锁通路\"]}"
+  ],
+  "design": {
+    "title": "迷宫探险",
+    "play": "玩家操控一个勇敢的探险家，在一个充满谜题和机关的迷宫中探索。玩家需要通过解谜找到前进的路径，同时避开陷阱和怪物。每次完成一个谜题，可以收集一个道具，收集到特定道具后可以解锁新的迷宫区域。",
+    "ending": "当玩家收集到所有道具并成功通过迷宫所有区域时，游戏结束。玩家可以挑战更高难度的迷宫，或者探索不同的迷宫路线。",
+    "needs": [
+      "迷宫",
+      "谜题",
+      "道具",
+      "陷阱",
+      "怪物",
+      "收集",
+      "解锁",
+      "难度",
+      "路线"
+    ]
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "迷宫",
+          "hits": []
+        },
+        {
+          "term": "谜题",
+          "hits": []
+        },
+        {
+          "term": "道具",
+          "hits": [
+            "props"
+          ]
+        },
+        {
+          "term": "陷阱",
+          "hits": [
+            "mod.grow",
+            "part.grow",
+            "kit.defences"
+          ]
+        },
+        {
+          "term": "怪物",
+          "hits": []
+        },
+        {
+          "term": "收集",
+          "hits": [
+            "pickup",
+            "cfg.pets"
+          ]
+        },
+        {
+          "term": "解锁",
+          "hits": [
+            "events",
+            "graph"
+          ]
+        },
+        {
+          "term": "难度",
+          "hits": []
+        },
+        {
+          "term": "路线",
+          "hits": [
+            "spawner",
+            "field",
+            "play.td"
+          ]
+        }
+      ],
+      "read": [],
+      "open": [
+        "cfg.pets",
+        "events",
+        "graph",
+        "kit.defences",
+        "part.grow",
+        "pickup",
+        "spawner",
+        "field",
+        "play.td",
+        "props",
+        "scene"
+      ],
+      "search": [
+        "*"
+      ]
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "cfg.pets",
+        "events",
+        "graph",
+        "kit.defences",
+        "part.grow",
+        "pickup",
+        "spawner",
+        "field",
+        "play.td",
+        "props",
+        "scene"
+      ]
+    }
+  ],
+  "why": "没有实现这次的设计",
+  "calls": 3,
+  "ms": 61466,
+  "cannot": [
+    "多层悬空、技能解锁通路"
+  ],
+  "rejected": []
+}

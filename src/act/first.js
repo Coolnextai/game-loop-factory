@@ -1,5 +1,6 @@
 // First playable map, single or combined. Raw suggestions never reach a save. Both
 // the studio worker and the command line start with a playable draft.
+import { createFreely } from './creation.js';
 import { invent } from './invention-design.js';
 import { firstMap, TRIAL_NIGHTS, firstFieldWords, firstAnimalKeys, EAST_NORTH, switchFirstAxes, firstX } from './first-layout.js';
 import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
@@ -180,7 +181,7 @@ export async function makeFirst(R, { text, key, sample = false, plan, inventRule
   const local = plan || preset?.data;
   const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, inventRules, graphOnly, directed, kits: directed, rounds: local ? 0 : 2,
     answer: local ? async () => structuredClone(local) : (msgs) => ask(key, msgs, { fetchImpl: metered }) });
-  const report = { ...(inventRules?{origin:'online-invention'}:{}), ...(r.tactics?{tactics:r.tactics}:{}), checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
+  const report = { ...(r.design?{origin:'online-creation',design:r.design,trace:r.trace,consulted:r.consulted}:inventRules?{origin:'online-invention'}:{}), ...(r.tactics?{tactics:r.tactics}:{}), checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
     ...(r.game?.camp.worldPlan ? { origin:r.game.camp.worldPlan.version===2?(plan?'authored-graph':'online-graph'):(plan?'planned':'online-plan'), world:r.game.camp.worldPlan.request } : {}) };
   return { ...r, calls: report.calls, report };
 }
@@ -248,7 +249,8 @@ export async function firstGeneration(R, text, { answer, inventRules = false, di
   presentationDefaults = { worldStyle: 'valley', feedback: 'on' } } = {}) {
   if (inventRules) {
     if (directed || graphOnly || withKits || expected.length) throw Error('自由创作不使用预选玩法和蓝图。');
-    const result=await invent(text,{answer, rounds, onStep, check:game=>checkDraft(R,FIRST_LEVEL,game)});
+    const generate=inventRules==='v1'?invent:createFreely;
+    const result=await generate(text,{answer, rounds, onStep, check:game=>checkDraft(R,FIRST_LEVEL,game)});
     if (result.game) result.experience=reviewExperience(result.game.camp);
     return result;
   }

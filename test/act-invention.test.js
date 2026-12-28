@@ -112,7 +112,7 @@ test('rolling at a moving target, stopping to read the rules and starting over u
 test('no card preselection, model repairs conflicts itself, then round trip through the portable format and real edit API',async()=>{
   const [idea,rules]=stages(leap);
   const answers=[idea,{...rules,endings:[{...leap.endings[0],when:['风=3']}]},rules];
-  const result=await makeFirst(R,{text:'我想试试飞',key:'test',inventRules:true,fetchImpl:async (_,opts)=>{
+  const result=await makeFirst(R,{text:'我想试试飞',key:'test',inventRules:'v1',fetchImpl:async (_,opts)=>{
     const {messages}=JSON.parse(opts.body);
     assert.doesNotMatch(messages[0].content,/捉宠|塔防|认领|收服|守卫|浮力|起飞/);
     if (answers.length<3) assert.match(messages[0].content,/门前/);
@@ -156,7 +156,7 @@ test('the local grammar only contains the names the model invented in this sessi
 test('reject unknown grammar, unsupported plans and impossible outcomes without substituting a game',async()=>{
   const ask=answer=>{
     const replies=answer.cannot?[answer]:stages(answer);
-    return firstGeneration(R,'全新规则',{inventRules:true,rounds:0,answer:async()=>replies.shift()});
+    return firstGeneration(R,'全新规则',{inventRules:'v1',rounds:0,answer:async()=>replies.shift()});
   };
   for (const bad of [{plays:['td']},{script:'a'},{state:{陌生:1}},{state:{风:0,跃起:0}}])
     assert.ok((await ask({...leap,...bad})).why);
@@ -186,7 +186,7 @@ test('an unchanged local reply can be won by jumping and rolling, also by standi
   const {readFileSync}=await import('node:fs');
   const record=JSON.parse(readFileSync(new URL('../docs/data/acceptance/inventions/round8.json',import.meta.url)));
   let i=0;
-  const r=await firstGeneration(R,record.wish,{inventRules:true,answer:async()=>JSON.parse(record.raw[i++])});
+  const r=await firstGeneration(R,record.wish,{inventRules:'v1',answer:async()=>JSON.parse(record.raw[i++])});
   assert.equal(i,record.calls);
   assert.deepEqual(r.game.camp.plays,[]);
   const spec=r.game.camp;
@@ -211,7 +211,7 @@ test('a broader ending cannot silently swallow another, even with a large search
   const {readFileSync}=await import('node:fs');
   const r=JSON.parse(readFileSync(new URL('../docs/data/acceptance/inventions/round12.json',import.meta.url)));
   let i=0;
-  const failed=await firstGeneration(R,r.wish,{inventRules:true,rounds:0,answer:async()=>JSON.parse(r.raw[i++])});
+  const failed=await firstGeneration(R,r.wish,{inventRules:'v1',rounds:0,answer:async()=>JSON.parse(r.raw[i++])});
   assert.match(failed.why,/先触发/);
   assert.ok(!failed.game);
 });
@@ -223,7 +223,7 @@ test('an entirely open wish, the same two replies, then the model corrects the b
   assert.equal(r.wish,first.wish);
   assert.deepEqual(r.raw.slice(0,2),first.raw);
   let i=0;
-  const result=await firstGeneration(R,r.wish,{inventRules:true,answer:async messages=>{
+  const result=await firstGeneration(R,r.wish,{inventRules:'v1',answer:async messages=>{
     if (i===2) assert.match(messages[1].content,/先触发/);
     return JSON.parse(r.raw[i++]);
   }});

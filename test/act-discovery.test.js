@@ -1,0 +1,238 @@
+// Engine fixtures exercise independent combinations. The generated work below
+// uses only the recorded provider answers, never one of these fixtures.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import R from '@dimforge/rapier3d-compat';
+import { firstGeneration, makeFirst } from '../src/act/first.js';
+import { assemble } from '../src/act/creation.js';
+import { dataFields, capabilityBook, findPages, pieceKinds } from '../src/act/capabilities.js';
+import { COMPONENTS } from '../src/act/config.js';
+import { PARTS, playSaveSlot } from '../src/act/parts.js';
+import { MODS } from '../src/act/mods/index.js';
+import { KITS } from '../src/act/kits/catalog.js';
+import { PROPS } from '../src/act/props.js';
+import { KIT } from '../src/act/kit.js';
+import { MECH_SIZES, SPOT_KINDS } from '../src/act/level.js';
+import { makeScene, run } from '../src/act/sim.js';
+import { apply, checkDraft } from '../src/act/remake.js';
+import { workFile, parseWork } from '../platform/src/works.js';
+await R.init();
+
+const idea={title:'试验',play:'带回行李',ending:'拿走',needs:['搬运物件']};
+const cargo={how:'按 F 搬动石头',endless:true,camp:{pieces:[],field:{cargo:[{id:'bag',name:'行李',stone:true,at:[0,1.6]}]}}};
+const testGame=(out)=>assemble(structuredClone(out),idea);
+function start(game,fn){
+  const sc=makeScene(R,game.camp,{combat:true});
+  try{return fn(sc,sc.mods.find(m=>m.id==='responses'));}
+  finally{sc.cb.nav.dispose();sc.phys.world.free();}
+}
+function generate(replies,inspect=()=>{}){
+  return firstGeneration(R,'从空白开始',{inventRules:true,answer:async(messages,{step})=>{
+    inspect(step,messages.map(x=>x.content).join('\n'));
+    assert.ok(replies.length,'意外的补问');
+    return structuredClone(replies.shift());
+  }});
+}
+
+test('the directory tracks runtime declarations, including native fields with no gameplay card',()=>{
+  const pages=capabilityBook();
+  for(const [prefix,list] of [['part',PARTS],['mod',MODS],['cfg',COMPONENTS],['kit',KITS]])
+    for(const entity of list)assert.ok(pages.has(prefix+'.'+entity.id),prefix+'.'+entity.id);
+  for(const kind of [...Object.keys(MECH_SIZES),...SPOT_KINDS,...KIT,...Object.keys(PROPS)])assert.ok(pieceKinds.has(kind),kind);
+  const src=fs.readFileSync(new URL('../src/act/level.js',import.meta.url),'utf8');
+  for(const [,key] of src.matchAll(/\bspec\.(\w+)/g))assert.ok(['stage','creation'].includes(key)||dataFields.has(key),key);
+  for(const [,kind] of src.matchAll(/p\.kind === '([^']+)'/g))assert.ok(pieceKinds.has(kind),kind);
+  assert.ok(findPages(pages,['搬运物件'])[0].hits.includes('field'));
+  assert.deepEqual(findPages(pages,['xyzxyz'])[0].hits,[]);
+});
+
+test('free design sees no menu, can search, inspect a different page and actually lift cargo',async()=>{
+  const log=[];
+  const result=await generate([idea,{open:['field']},{search:['水域']},{open:['water']},cargo],(step,text)=>log.push({step,text}));
+  assert.ok(result.game,result.why);
+  assert.doesNotMatch(log[0].text,/玩法卡|塔防|捉宠|计分|trigger|camp|陷阱|events|诱敌|field|搬运|光圈/);
+  assert.match(log[1].text,/搬运/);
+  assert.doesNotMatch(log[1].text,/camp\.field:/);
+  assert.match(log[2].text,/camp\.field:/);
+  assert.doesNotMatch(log[2].text,/潮海拔/);
+  assert.match(log[4].text,/潮海拔/);
+  assert.equal(result.calls,5);
+  assert.deepEqual(result.trace.at(-1).read,['field','water']);
+  assert.equal(result.game.camp.plays,undefined);
+  assert.equal(result.game.camp.invention,undefined);
+  assert.equal(result.game.camp.pieces.length,1);
+  start(result.game,(sc,m)=>{
+    m.showGuide();assert.equal(m.choice().about,cargo.how);m.cancel();
+    run(sc,.15);run(sc,.08,()=>({talk:true}));
+    assert.equal(sc.mods.find(x=>x.id==='field').held?.id,'bag');
+    assert.ok(sc.ch.carrySpeed);
+    assert.equal(m.end,null);
+  });
+});
+
+const board={how:'踩下压板后穿过门',camp:{pieces:[
+  {kind:'plate',id:'tap',at:[0,0,3]},
+  {kind:'switch',id:'lock',at:[5,0,3]},
+  {kind:'door',id:'door',by:['lock'],at:[0,0,8]},
+  {kind:'goal',id:'port',at:[0,0,12],when:{flag:'ready'}}],
+  responses:[{on:'press',match:{id:'tap'},effects:[{open:'door'},{flag:'ready'}],once:true},
+    {on:'elapsed',seconds:5,result:'lost'}]}};
+
+test('physical pressure causes a lasting change of passage, native goal and independent timeout give different outcomes',()=>{
+  const game=testGame(board);
+  assert.deepEqual(checkDraft(R,'original',game),[]);
+  start(game,(sc,m)=>{
+    run(sc,.2);
+    assert.equal(sc.mx.byId.get('door').isOpen,false);
+    run(sc,3,()=>({move:[0,1]}));
+    assert.equal(sc.world.state.counts.press,1);
+    assert.equal(sc.world.state.counts.release,1);
+    assert.ok(sc.mx.byId.get('door').isOpen);
+    assert.ok(sc.ch.feet[2]>11);
+    assert.equal(sc.plays.readout().responses.end,'won');
+    assert.deepEqual(m.choose(0),{restartCreation:true});
+  });
+  start(game,(sc,m)=>{
+    run(sc,5.2);
+    assert.equal(sc.world.state.flags.ready,undefined);
+    assert.equal(m.end,'lost');
+    assert.match(m.choice().title,/失败/);
+  });
+});
+
+test('removing a referenced piece is reported, deliberate simplification and a separate floor work',async()=>{
+  const cut=structuredClone(board);
+  cut.camp.pieces.shift();
+  const repeat=await generate([idea,{open:['events']},cut,board]);
+  assert.ok(repeat.game,repeat.why);
+  assert.match(repeat.rejected[0].reason,/tap/);
+  const s={how:'穿过通道',camp:{pieces:[{kind:'box',at:[0,-1,4],size:[8,1,16]},{kind:'goal',id:'exit',at:[0,0,8]}]},floor:false};
+  const simpler=testGame(s);
+  assert.deepEqual(simpler.camp.pieces,s.camp.pieces);
+  start(simpler,(sc,m)=>{run(sc,2,()=>({move:[0,1]}));assert.equal(m.end,'won');});
+  const label=playSaveSlot('work',simpler.camp);
+  const copy=parseWork(workFile({name:idea.title,id:'original'},simpler).body);
+  assert.equal(label,playSaveSlot('work',copy.game.camp));
+  assert.notEqual(label,playSaveSlot('work',repeat.game.camp));
+  const edited=apply('original',repeat.game,[{op:'set',of:'field',id:'original',k:'startX',v:2}]);
+  assert.ok(edited.game,edited.why);
+  assert.deepEqual(edited.game.camp.responses,board.camp.responses);
+  assert.equal(edited.game.camp.spawn[0],2);
+  assert.equal(repeat.game.camp.spawn[0],0);
+});
+
+test('the real studio entry uses the new protocol, preserves gaps and never silently substitutes a card',async()=>{
+  const parts=[idea,{open:['field']},{...cargo,cannot:['没有外壳']}];
+  const reply=async()=>Response.json({choices:[{message:{content:JSON.stringify(parts.shift())}}]});
+  const r=await makeFirst(R,{text:'空白',inventRules:true,key:'test',fetchImpl:reply});
+  assert.ok(r.game,r.why);
+  assert.equal(r.report.origin,'online-creation');
+  assert.equal(r.report.calls,3);
+  assert.deepEqual(r.report.design,idea);
+  assert.deepEqual(r.game.camp.creation.gaps,['没有外壳']);
+  const absent=await generate([idea,{open:['scene']},{cannot:['没有这项操作']}]);
+  assert.ok(!absent.game);assert.deepEqual(absent.cannot,['没有这项操作']);
+  const refused=await makeFirst(R,{text:'x',inventRules:true,expected:['hold'],key:'test',fetchImpl:reply});
+  assert.equal(refused.calls,0);
+});
+
+test('unknown logic, infinite grids, executable content and unrecognized world signals fail closed',()=>{
+  for(const edit of [{logic:'missing'},{pieces:[{kind:'terrain',size:[1e8,3],at:[0,0,0]}]},
+    {pieces:[{kind:'label',text:'<script>',at:[1,2,3]}]}, {pieces:[{kind:'other'}]}])
+    assert.throws(()=>testGame({...cargo,camp:{...cargo.camp,...edit}}));
+  for(const r of [{on:'other',result:'won'},{on:'press',effects:[{give:'absent'}]},{on:'press',effects:[{open:'absent'}]}]){
+    const x=testGame({...cargo,camp:{...cargo.camp,responses:[r]}});
+    assert.ok(checkDraft(R,'original',x).length);
+  }
+});
+
+test('inspect room construction independently, break a real wall then finish, not a disguised floor',()=>{
+  const game=testGame({how:'打通墙壁',camp:{
+    start:'one',goal:'two',rooms:[{id:'one',at:[0,0]},{id:'two',at:[0,1]}],links:[{a:'one',b:'two',via:'breakable'}]}});
+  assert.equal(game.camp.creation.floor,false);
+  start(game,(sc,m)=>{
+    const forward=()=>({move:[0,1]});
+    run(sc,1.6,forward);
+    assert.equal(m.end,null);
+    assert.ok(sc.ch.feet[2]<12);
+    run(sc,4,t=>({attack:t%.45<.08}));
+    run(sc,1.85,forward);
+    assert.equal(sc.world.state.counts.break,1);
+    assert.equal(m.end,'won');
+  });
+});
+
+test('cargo only emits after actual lifting and placement, with a visible effect and no card',()=>{
+  const example=structuredClone(cargo);
+  example.camp.responses=[
+    {on:'lift',match:{id:'bag'},effects:[{flag:'held'}]},
+    {on:'place',when:{flag:'held'},result:'won',text:'放下了'}];
+  start(testGame(example),(sc,m)=>{
+    const press=()=>run(sc,.08,()=>({talk:true}));
+    run(sc,.2);press();
+    assert.equal(sc.world.state.flags.held,true);
+    assert.equal(m.end,null);
+    run(sc,.3);press();
+    assert.equal(m.end,'won');
+    assert.equal(m.choice().about,'放下了');
+    m.cancel();assert.equal(m.choice(),null);
+    m.showGuide();assert.deepEqual(m.choose(0),{restartCreation:true});
+  });
+});
+
+test('native combat events, existing stats, and new objectives share a scene',()=>{
+  const game=testGame({how:'翻滚',camp:{pieces:[{kind:'tree',id:'fir',at:[3,0,1]}],
+    responses:[{source:'combat',on:'roll',match:{by:'hero'},result:'won'}]}});
+  start(game,(sc,m)=>{
+    run(sc,.5);assert.equal(m.end,null);
+    run(sc,.2,()=>({roll:true}));
+    assert.equal(m.end,'won');
+  });
+});
+
+test('references are repaired by the author, with actual item and object ids, and the complete book can be searched', async()=>{
+  const bad=structuredClone(board);
+  bad.camp.pieces.at(-1).when={has:'a sentence'};
+  const calls=[];
+  const r=await generate([idea,{search:['*']},{open:['plate','conditions']},bad,board],(_,p)=>calls.push(p));
+  assert.ok(r.game,r.why);
+  assert.equal(r.trace[2].all,true);
+  assert.match(calls[2],/part\./);
+  assert.match(calls[4],/没有可用的 has/);
+  assert.match(calls[4],/tap、lock、door、port/);
+  assert.deepEqual(r.game.camp.pieces.slice(1),board.camp.pieces);
+  assert.equal(r.rejected.length,1);
+});
+
+async function replay(round) {
+  const data=JSON.parse(fs.readFileSync(new URL('../docs/data/acceptance/discovery/round'+round+'.json',import.meta.url),'utf8'));
+  let i=0;
+  const r=await firstGeneration(R,data.wish,{inventRules:true,answer:async(_,info)=>{
+    assert.equal(data.requests[i].step,info.step);
+    return JSON.parse(data.raw[i++]);
+  }});
+  assert.ok(r.game,r.why);
+  assert.equal(i,data.calls);
+  assert.deepEqual(r.design,data.design);
+  assert.deepEqual(r.trace,data.trace);
+  assert.deepEqual(r.rejected,data.rejected);
+  const {camp}=JSON.parse(data.raw.at(-1));
+  assert.deepEqual(r.game.camp.pieces.slice(r.game.camp.creation.floor?1:0),camp.pieces);
+  assert.deepEqual(r.game.camp.responses,camp.responses);
+  return r.game;
+}
+
+test('blank #15 builds a real mover, but its recorded rule wins at takeoff, even off the platform',async()=>{
+  const g=await replay(15);
+  start(g,(s,m)=>{
+    assert.equal(s.level.movers.length,1);
+    run(s,.4);
+    assert.equal(m.end,null);
+    const z=s.ch.feet[2];
+    run(s,.15,()=>({jump:true,jumpPressed:true}));
+    assert.equal(m.end,'won');
+    assert.equal(s.ch.mode,'air');
+    assert.ok(Math.abs(s.ch.feet[2]-z)<.05);
+  });
+});

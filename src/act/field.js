@@ -244,11 +244,13 @@ export function createField({phys,level,hero,combat,react,world}) {
       if(!m)return;
       if(!hero.grounded || combat?.hero.act)return tell('站稳再搬',m.pos);
       clear(m);tracked=null;held=m;hero.carrySpeed=m.stone?2.35:3.85;
+      if (level.responses) world.emit('lift',{id:m.id,at:[...m.pos]});
       tell(m.name+' · 转身选落点，绿色可放',m.pos);
     } else {
       const drop=landing();
       if(!drop.ok)return tell(drop.word,hero.feet);
       if(!put(held,drop.at))return tell('会堵死道路，换个位置',drop.at);
+      if (level.responses) world.emit('place',{id:held.id,at:[...drop.at]});
       tell('放下'+held.name,drop.at);
       hero.carrySpeed=null;held=null;
     }
@@ -424,6 +426,7 @@ export function createField({phys,level,hero,combat,react,world}) {
                 (!d || !phys.ray([t.at[0],t.at[1]+.42,t.at[2]],[Math.sin(side)*Math.sign(d),0,Math.cos(side)*Math.sign(d)],Math.abs(d))))
               surfaces.apply(held.fill,at,1.65);
           }
+          if (level.responses) world.emit('pour',{id:held.id,fill:held.fill,at:[...t.at]});
           held=null;hero.carrySpeed=null;
         }else tell(t.word,hero.feet);
       } else if(pending?.at && armed)cast(pending.at);

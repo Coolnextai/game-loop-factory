@@ -77,7 +77,7 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
     if (m.key && byId.get(m.key)?.kind !== 'key' && !gifts.has(m.key)) throw new Error(`door ${m.id}: no key called ${m.key}`);
     const half = m.size && m.kind !== 'plate' ? [m.size[0] / 2, m.size[1] / 2, m.size[2] / 2] : null;
     if (m.kind === 'door') {
-      m.half = half; m.drop = 0; m.unlocked = false; m.isOpen = false;
+      m.half = half; m.drop = 0; m.forced = false; m.unlocked = false; m.isOpen = false;
       m.collider = phys.addBox({ tag: 'door', id: m.id, nohook: !!m.nohook }, m.at, half, m.yaw);
     } else if (m.kind === 'crate') {
       m.half = half; m.home = [...m.at]; m.pos = [...m.at]; m.vy = 0; m.pushT = 0; m.tip = null; m.settled = null;
@@ -180,7 +180,7 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
         m.unlocked = true; emit('unlock', m, { key: m.key });
       }
     }
-    const want = (!m.key || m.unlocked) && (!m.by || m.by.every(isOn));
+    const want = m.forced || (!m.locked && (!m.key || m.unlocked) && (!m.by || m.by.every(isOn)));
     const h = m.half[1] * 2;
     if (want && m.drop < h) {
       if (m.drop === 0) emit('open', m);
@@ -288,7 +288,7 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
     reset() {
       keys.clear(); events.length = 0; pending = [];
       for (const m of list) {
-        if (m.kind === 'door') { m.drop = 0; m.unlocked = false; m.isOpen = false; m.collider.setEnabled(true); phys.placeBox(m.collider, m.at, m.half); }
+        if (m.kind === 'door') { m.drop = 0; m.forced = false; m.unlocked = false; m.isOpen = false; m.collider.setEnabled(true); phys.placeBox(m.collider, m.at, m.half); }
         if (m.kind === 'crate') { m.pos = [...m.home]; m.vy = 0; m.tip = null; m.pushT = 0; m.settled = null; phys.placeBox(m.collider, m.pos, m.half); }
         if (m.kind === 'breakable') { m.hp = m.hpMax; m.broken = false; m.collider.setEnabled(true); }
         if (m.kind === 'switch') m.on = false;

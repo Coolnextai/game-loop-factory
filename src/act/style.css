@@ -2448,7 +2448,7 @@ body.neat[data-art][data-drawing] .z.task .goal { background:var(--glass); borde
 @media(max-height:460px) { .checkup { padding:8px 14px; font-size:12px; line-height:1.36 } .checkup .line { margin-bottom:4px } .checkup dl { margin-bottom:4px; gap:0 14px } .checkup .foot button { min-height:32px } }
 
 /* A work's own goal opens its live rules on either input device. */
-.hud.status.authored {max-height:none !important}
+.hud.status:has(.rules-guide) {max-height:none !important}
 .hud.status.authored .vitals {display:none}
 .hud.status .rules-guide {flex-shrink:0;pointer-events:auto;cursor:pointer;text-align:left;color:#fff;
   font:inherit;font-size:13px;line-height:1.45;border:1px solid #d5fbea66;border-radius:10px;

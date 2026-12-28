@@ -1,0 +1,140 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "87666b20210098deb7cc71d5804c387722a1bb6fb04875a8d33869e9ee984e54",
+    "catalog": "7e5c4ef221a92c24b6f72d9e0230f5c498d364277aeeeef09acafe02e0980001",
+    "generator": "448140e2d16cd3af6bfafeb411cc4c789aebee3d9d8e0ce4e16d785807743761"
+  },
+  "options": {
+    "seed": 45,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "3029dbc2ea08e8705943bb682f22f6398206692fc6098673af6cec60fcb3ea31",
+      "input": 213,
+      "output": 60
+    },
+    {
+      "step": "lookup",
+      "hash": "dd4627bee580be63e53797d29a49dbe928450c08303c4231a027ab7387c518a4",
+      "input": 230,
+      "output": 85
+    },
+    {
+      "step": "assemble",
+      "hash": "ac197d83c0c17005223b79cdb6905a0861a081b7ba863abc200315970406555a",
+      "input": 821,
+      "output": 212
+    },
+    {
+      "step": "assemble",
+      "hash": "6489a355a08772b69242ffeb99ddd1b77cf99ad76e1cd2dfffea84915fe142e9",
+      "input": 1057,
+      "output": 350
+    },
+    {
+      "step": "assemble",
+      "hash": "6489a355a08772b69242ffeb99ddd1b77cf99ad76e1cd2dfffea84915fe142e9",
+      "input": 1057,
+      "output": 350
+    }
+  ],
+  "raw": [
+    "{\n  \"play\": \"玩家用魔法石吸引周围生物，生物被吸入魔法石。\",\n  \"needs\": [\"生物\", \"魔法石\", \"吸入\"],\n  \"ending\": \"玩家成功收集所有生物，赢得游戏。\",\n  \"title\": \"魔法生物收集者\"\n}",
+    "{\n  \"open\": [\"foe\"],\n  \"plan\": \"将'可行动敌人'（怪物、生物）与'生物'、'魔法石'、'吸入'能力结合，设计一个包含生物、魔法石和可行动敌人的游戏。玩家使用魔法石吸引周围生物，生物被吸入魔法石。游戏结束条件为玩家成功收集所有生物，赢得游戏。\"\n}",
+    "{\"how\":\"玩家使用魔法石吸引周围生物，生物被吸入魔法石。玩家成功收集所有生物，赢得游戏。\",\"cannot\":[\"不能直接吸入生物\",\"无限制收集生物\"],\"camp\":{\"pieces\":[{\"kind\":\"foe\",\"id\":\"1\",\"at\":[5,0,5],\"type\":\"dummy\"},{\"kind\":\"foe\",\"id\":\"2\",\"at\":[10,0,5],\"type\":\"brute\"},{\"kind\":\"foe\",\"id\":\"3\",\"at\":[15,0,5],\"type\":\"skirmisher\"},{\"kind\":\"foe\",\"id\":\"4\",\"at\":[20,0,5],\"type\":\"dog\"},{\"kind\":\"goal\",\"id\":\"5\",\"at\":[25,0,5],\"when\":{\"has\":\"all foes collected\"}}],\"spawn\":[0,0,0],\"responses\":[{\"on\":\"ally-down\",\"match\":{\"id\":\"5\",\"has\":\"collected\"}}],\"spawnYaw\":0,\"spawnGround\":false,\"looks\":\"魔法生物收集者\"}}",
+    "{\n  \"how\": \"玩家使用魔法石吸引周围生物，生物被吸入魔法石。玩家成功收集所有生物，赢得游戏。\",\n  \"cannot\": [\"不能直接吸入生物\", \"无限制收集生物\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"foe\",\n        \"id\": \"1\",\n        \"at\": [5, 0, 5],\n        \"type\": \"dummy\"\n      },\n      {\n        \"kind\": \"foe\",\n        \"id\": \"2\",\n        \"at\": [10, 0, 5],\n        \"type\": \"brute\"\n      },\n      {\n        \"kind\": \"foe\",\n        \"id\": \"3\",\n        \"at\": [15, 0, 5],\n        \"type\": \"skirmisher\"\n      },\n      {\n        \"kind\": \"foe\",\n        \"id\": \"4\",\n        \"at\": [20, 0, 5],\n        \"type\": \"dog\"\n      },\n      {\n        \"kind\": \"goal\",\n        \"id\": \"5\",\n        \"at\": [25, 0, 5],\n        \"when\": {\n          \"has\": \"all foes collected\"\n        }\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"ally-down\",\n        \"match\": {\n          \"id\": \"5\",\n          \"has\": \"collected\"\n        }\n      }\n    ],\n    \"spawnYaw\": 0,\n    \"spawnGround\": false,\n    \"looks\": \"魔法生物收集者\"\n  }\n}",
+    "{\n  \"how\": \"玩家使用魔法石吸引周围生物，生物被吸入魔法石。玩家成功收集所有生物，赢得游戏。\",\n  \"cannot\": [\"无限制收集生物\", \"不能直接吸入生物\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"foe\",\n        \"id\": \"1\",\n        \"at\": [5, 0, 5],\n        \"type\": \"dummy\"\n      },\n      {\n        \"kind\": \"foe\",\n        \"id\": \"2\",\n        \"at\": [10, 0, 5],\n        \"type\": \"brute\"\n      },\n      {\n        \"kind\": \"foe\",\n        \"id\": \"3\",\n        \"at\": [15, 0, 5],\n        \"type\": \"skirmisher\"\n      },\n      {\n        \"kind\": \"foe\",\n        \"id\": \"4\",\n        \"at\": [20, 0, 5],\n        \"type\": \"dog\"\n      },\n      {\n        \"kind\": \"goal\",\n        \"id\": \"5\",\n        \"at\": [25, 0, 5],\n        \"when\": {\n          \"has\": \"all foes collected\"\n        }\n      }\n    ],\n    \"spawn\": [0, 0, 0],\n    \"responses\": [\n      {\n        \"on\": \"ally-down\",\n        \"match\": {\n          \"id\": \"5\",\n          \"has\": \"collected\"\n        }\n      }\n    ],\n    \"spawnYaw\": 0,\n    \"spawnGround\": false,\n    \"looks\": \"魔法生物收集者\"\n  }\n}"
+  ],
+  "design": {
+    "play": "玩家用魔法石吸引周围生物，生物被吸入魔法石。",
+    "needs": [
+      "生物",
+      "魔法石",
+      "吸入"
+    ],
+    "ending": "玩家成功收集所有生物，赢得游戏。",
+    "title": "魔法生物收集者"
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "生物",
+          "hits": [
+            "foe"
+          ]
+        },
+        {
+          "term": "魔法石",
+          "hits": []
+        },
+        {
+          "term": "吸入",
+          "hits": []
+        }
+      ],
+      "read": [],
+      "all": false,
+      "open": [
+        "foe"
+      ],
+      "search": [],
+      "plan": "将'可行动敌人'（怪物、生物）与'生物'、'魔法石'、'吸入'能力结合，设计一个包含生物、魔法石和可行动敌人的游戏。玩家使用魔法石吸引周围生物，生物被吸入魔法石。游戏结束条件为玩家成功收集所有生物，赢得游戏。"
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "foe"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "foe"
+      ],
+      "all": false
+    },
+    {
+      "step": "assemble",
+      "results": [],
+      "read": [
+        "foe"
+      ],
+      "all": false
+    }
+  ],
+  "why": "没有生成可运行的游戏。草稿无法启动：goal 5: no item all foes collected",
+  "calls": 5,
+  "ms": 87369,
+  "cannot": [
+    "无限制收集生物",
+    "不能直接吸入生物"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "草稿无法启动：goal 5: no item all foes collected"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "草稿无法启动：goal 5: no item all foes collected"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "草稿无法启动：goal 5: no item all foes collected"
+    }
+  ]
+}

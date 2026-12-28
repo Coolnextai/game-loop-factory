@@ -73,10 +73,11 @@ export function createHud(level, { onGuide, onView, onSpawn, build, levels = [],
   status.innerHTML = '<div class="vitals"><div class="v hp"><i></i><b></b></div><div class="v st"><i></i><b></b></div></div><div class="chips"></div>';
   const [hpBar, stBar] = status.querySelectorAll('.v i'); const chipsEl = status.querySelector('.chips');
   if (onGuide) {
-    status.classList.add('authored');
+    if (level.invention) status.classList.add('authored');
+    const goal=level.invention?.goal || level.creation.how;
     const guide=el('button','rules-guide',status);
-    guide.textContent=level.invention.goal;
-    guide.setAttribute('aria-label','查看玩法 · '+level.invention.goal);
+    guide.textContent=goal;
+    guide.setAttribute('aria-label','查看玩法 · '+goal);
     guide.addEventListener('click',onGuide);
   }
   const [hpText, stText] = status.querySelectorAll('.v b');

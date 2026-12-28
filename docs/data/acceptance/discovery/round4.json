@@ -1,0 +1,256 @@
+{
+  "version": 2,
+  "wish": "自由创造一款你想玩的游戏，主题和规则都由你决定。",
+  "source": {
+    "base": "edd7e36",
+    "prompt": "16d4970aa85332f56255c2375d237b88f94ddc75d485d6fa267bf35ac788095b",
+    "catalog": "7a47ca7aa1691e1cb93cacffd1f31aa94b9177688f5fbaa95773e9afafbf9b74",
+    "generator": "0f5ad67f4c9be399308f5957715613e53600143d2564ca122c0432cb83113392"
+  },
+  "options": {
+    "seed": 651,
+    "num_ctx": 12288,
+    "temperature": 0.55
+  },
+  "requests": [
+    {
+      "step": "design",
+      "hash": "8198bebc0d55e4973084b1d93c750bb65afe0daa9a0cfd450f661e71a0ed7f54",
+      "input": 218,
+      "output": 158
+    },
+    {
+      "step": "lookup",
+      "hash": "00696677c523535239a05a3c34a038f7b899030bb5b43d9e5723992c5161faaa",
+      "input": 398,
+      "output": 75
+    },
+    {
+      "step": "assemble",
+      "hash": "50e33352c4c20c97470eeaf4d5bac8fadfcb51c3b0132a344306280663eaeaac",
+      "input": 1896,
+      "output": 114
+    },
+    {
+      "step": "assemble",
+      "hash": "d20b8252619fe37089579b50064ec28281244e861228d605948f1386a5a0b21a",
+      "input": 2012,
+      "output": 149
+    },
+    {
+      "step": "assemble",
+      "hash": "3fc692be5428e9a199afcc4a4d867d7fe9066f2dab8bf0c49034b62a584cfb18",
+      "input": 2074,
+      "output": 149
+    }
+  ],
+  "raw": [
+    "{\n  \"title\": \"色彩之舞\",\n  \"play\": \"玩家操控角色在色彩斑斓的三维空间中自由舞蹈，通过特定键鼠或手柄操作，角色可以改变舞蹈动作和颜色。玩家需要在有限时间内收集不同颜色的光点，每收集一个光点，角色的舞蹈动作和颜色会相应变化。游戏会根据玩家收集光点的先后顺序，随机生成一系列动作和颜色组合，玩家需要在接下来的舞蹈中重复这些组合，以获得高分。\",\n  \"ending\": \"游戏结束后，玩家通过得分评估游戏表现，得分越高，玩家在下次游戏中可以享受更丰富的内容和挑战。\",\n  \"needs\": [\"舞蹈动作\", \"颜色\", \"光点\", \"得分\"]\n}",
+    "{\n  \"plan\": \"使用part.moves和part.react来实现舞蹈动作和颜色变化，使用events来生成动作和颜色组合，并通过react来记录玩家的得分。\",\n  \"open\": [\"part.moves\", \"part.react\", \"events\", \"react\"],\n  \"search\": [\"动作\", \"颜色\", \"光点\", \"得分\"]\n}",
+    "{\n  \"how\": \"在色彩斑斓的三维空间中舞蹈，收集光点以改变动作和颜色。\",\n  \"cannot\": [\"舞蹈动作\", \"颜色\", \"光点\", \"得分\"],\n  \"camp\": {\n    \"pieces\": [\n      {\n        \"kind\": \"goal\",\n        \"id\": \"danceEnd\",\n        \"at\": [0, 0, 0],\n        \"when\": \"collect 3 red dots\"\n      }\n    ],\n    \"spawn\": [0, 0, 0]\n  }\n}",
+    "{\"how\":\"在色彩斑斓的三维空间中舞蹈，收集光点以改变动作和颜色。玩家需要在有限时间内收集不同颜色的光点，每收集一个光点，角色的舞蹈动作和颜色会相应变化。游戏会根据玩家收集光点的先后顺序，随机生成一系列动作和颜色组合，玩家需要在接下来的舞蹈中重复这些组合，以获得高分。\",\"cannot\":[\"舞蹈动作\",\"颜色\",\"光点\",\"得分\"],\"camp\":{\"pieces\":[{\"kind\":\"goal\",\"id\":\"danceEnd\",\"at\":[0,0,0],\"when\":\"collect 3 red dots\"}],\"spawn\":[0,0,0],\"floor\":false,\"endless\":false,\"responses\":[]}}",
+    "{\"how\":\"在色彩斑斓的三维空间中舞蹈，收集光点以改变动作和颜色。玩家需要在有限时间内收集不同颜色的光点，每收集一个光点，角色的舞蹈动作和颜色会相应变化。游戏会根据玩家收集光点的先后顺序，随机生成一系列动作和颜色组合，玩家需要在接下来的舞蹈中重复这些组合，以获得高分。\",\"cannot\":[\"舞蹈动作\",\"颜色\",\"光点\",\"得分\"],\"camp\":{\"pieces\":[{\"kind\":\"goal\",\"id\":\"danceEnd\",\"at\":[0,0,0],\"when\":\"collect 3 red dots\"}],\"spawn\":[0,0,0],\"floor\":false,\"endless\":false,\"responses\":[]}}"
+  ],
+  "design": {
+    "title": "色彩之舞",
+    "play": "玩家操控角色在色彩斑斓的三维空间中自由舞蹈，通过特定键鼠或手柄操作，角色可以改变舞蹈动作和颜色。玩家需要在有限时间内收集不同颜色的光点，每收集一个光点，角色的舞蹈动作和颜色会相应变化。游戏会根据玩家收集光点的先后顺序，随机生成一系列动作和颜色组合，玩家需要在接下来的舞蹈中重复这些组合，以获得高分。",
+    "ending": "游戏结束后，玩家通过得分评估游戏表现，得分越高，玩家在下次游戏中可以享受更丰富的内容和挑战。",
+    "needs": [
+      "舞蹈动作",
+      "颜色",
+      "光点",
+      "得分"
+    ]
+  },
+  "trace": [
+    {
+      "step": "design"
+    },
+    {
+      "step": "lookup",
+      "results": [
+        {
+          "term": "舞蹈动作",
+          "hits": [
+            "part.moves",
+            "part.feedback",
+            "cfg.body",
+            "events",
+            "react",
+            "actor",
+            "part.react",
+            "cfg.line"
+          ]
+        },
+        {
+          "term": "颜色",
+          "hits": [
+            "cfg.foe",
+            "cfg.look"
+          ]
+        },
+        {
+          "term": "光点",
+          "hits": []
+        },
+        {
+          "term": "得分",
+          "hits": []
+        }
+      ],
+      "read": [],
+      "open": [
+        "part.moves",
+        "part.react",
+        "events",
+        "react"
+      ],
+      "search": [
+        "动作",
+        "颜色",
+        "光点",
+        "得分"
+      ]
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "动作",
+          "hits": [
+            "part.moves",
+            "part.feedback",
+            "cfg.body",
+            "events",
+            "react",
+            "actor",
+            "part.react",
+            "cfg.line"
+          ]
+        },
+        {
+          "term": "颜色",
+          "hits": [
+            "cfg.foe",
+            "cfg.look"
+          ]
+        },
+        {
+          "term": "光点",
+          "hits": []
+        },
+        {
+          "term": "得分",
+          "hits": []
+        }
+      ],
+      "read": [
+        "part.moves",
+        "part.react",
+        "events",
+        "react"
+      ]
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "动作",
+          "hits": [
+            "part.moves",
+            "part.feedback",
+            "cfg.body",
+            "events",
+            "react",
+            "actor",
+            "part.react",
+            "cfg.line"
+          ]
+        },
+        {
+          "term": "颜色",
+          "hits": [
+            "cfg.foe",
+            "cfg.look"
+          ]
+        },
+        {
+          "term": "光点",
+          "hits": []
+        },
+        {
+          "term": "得分",
+          "hits": []
+        }
+      ],
+      "read": [
+        "part.moves",
+        "part.react",
+        "events",
+        "react"
+      ]
+    },
+    {
+      "step": "assemble",
+      "results": [
+        {
+          "term": "动作",
+          "hits": [
+            "part.moves",
+            "part.feedback",
+            "cfg.body",
+            "events",
+            "react",
+            "actor",
+            "part.react",
+            "cfg.line"
+          ]
+        },
+        {
+          "term": "颜色",
+          "hits": [
+            "cfg.foe",
+            "cfg.look"
+          ]
+        },
+        {
+          "term": "光点",
+          "hits": []
+        },
+        {
+          "term": "得分",
+          "hits": []
+        }
+      ],
+      "read": [
+        "part.moves",
+        "part.react",
+        "events",
+        "react"
+      ]
+    }
+  ],
+  "why": "没有生成可运行的游戏。关卡没有字段 floor endless。查 scene 获取字段。",
+  "calls": 5,
+  "ms": 61000,
+  "cannot": [
+    "舞蹈动作",
+    "颜色",
+    "光点",
+    "得分"
+  ],
+  "rejected": [
+    {
+      "stage": "组装可玩的世界",
+      "reason": "草稿无法启动：goal danceEnd: a condition is an object like { \"has\": \"potion\" }"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 floor endless。查 scene 获取字段。"
+    },
+    {
+      "stage": "组装可玩的世界",
+      "reason": "关卡没有字段 floor endless。查 scene 获取字段。"
+    }
+  ]
+}

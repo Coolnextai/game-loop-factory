@@ -76,9 +76,9 @@ const inactive = (spec, set) => playSwitches(spec).filter((p) => p.parts.every((
 // The original combination and every pre-existing solo keep their save key.
 export function playSaveSlot(game, camp) {
   // Each revision keeps its own progress. Undo returns to the previous run.
-  if (camp?.invention) {
+  if (camp?.invention || camp?.creation) {
     let stamp=2166136261;
-    for (const c of JSON.stringify(camp.invention)) stamp=Math.imul(stamp^c.codePointAt(0),16777619);
+    for (const c of JSON.stringify(camp.invention || camp)) stamp=Math.imul(stamp^c.codePointAt(0),16777619);
     game+=':rules:'+(stamp>>>0).toString(36);
   }
   if(camp?.waves?.watch?.clock)game+=':calendar';

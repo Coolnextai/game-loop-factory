@@ -54,7 +54,9 @@ await writeRebuild(out);
 await writeBlueprintPair(out, 'nightwatch', 'lostfound', 'SU.64');
 // Only publication knows which outputs are on display. This list never
 // enters the studio worker or the first-generation conversation.
-const records = {};
+const records = {
+  'invent-c':JSON.parse(await fs.readFile(at('docs/data/acceptance/discovery/round15.json'),'utf8')),
+};
 for (const [id,round] of Object.entries({'invent-b':'round13','invent-a':'round8'})) {
   records[id]=JSON.parse(await fs.readFile(at('docs/data/acceptance/inventions',round+'.json'),'utf8'));
 }

@@ -172,7 +172,7 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     play: playOf(entry),
     ...(entry.kind === 'game' && canStart(game.camp) ? { starter: true } : {}),
     ...editableRegions(game.camp.worldPlan),
-    playNames: active.invention ? [active.invention.title] : playsOf(active).map((p) => p.name),
+    playNames: active.creation ? [active.title] : active.invention ? [active.invention.title] : playsOf(active).map((p) => p.name),
     playSwitches: playSwitches(game.camp),
     playOffers: playOffers(Object.values(levelsOf(entry.level, game))),
     experience: experience || reviewExperience(active, {}, { expected: requestedExperiences(edits).map((e) => e.id) }),
