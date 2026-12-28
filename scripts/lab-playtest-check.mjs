@@ -1,8 +1,8 @@
 // Explicit Docker integration test. No local browser install required.
-// node --test test/lab-playtest.mjs
+// node --test scripts/lab-playtest-check.mjs
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {openBox} from '../scripts/lab-box.mjs';
+import {openBox} from './lab-box.mjs';
 
 test('隔离浏览器用真实点击、触控、外层存档和重开核对当前源码',async t=>{
   const box=await openBox({base:'HEAD',emit(){},signal:t.signal});
