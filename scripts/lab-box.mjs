@@ -76,7 +76,7 @@ export function dependencyReport(modules,calls,initial,current){
   return report;
 }
 
-export async function openBox({emit,signal,base}){
+export async function openBox({emit,signal,base,source}){
   const id='glf-'+randomUUID();
   const close=()=>docker(['rm','-f',id],{timeout:15000,soft:true}).catch(()=>{});
   const run=(args,options={})=>docker(['exec','-i',id,...args],{signal,...options});
@@ -103,7 +103,16 @@ export async function openBox({emit,signal,base}){
     await run(['sh','-c',`printf '%s\\n' '{"type":"module","private":true}' > package.json
 git init -q && git add . && git -c user.name=Studio -c user.email=studio@localhost commit -qm base`]);
     const initial=await snapshot();
-    let prev=initial,seq=0;
+    if(source){
+      const {files,delta}=source.game;
+      const input=JSON.stringify({files,delta:delta.map(({file,op,hash})=>({file,op,hash}))});
+      await run(['node','/kit/restore.cjs'],{input});
+      // Let git diff in the box compare against the supplied work, too.
+      await run(['sh','-c','git add -f . && git -c user.name=Studio -c user.email=studio@localhost commit --allow-empty -qm original']);
+      emit('restore','已校验并还原《'+source.game.title+'》独立副本 · '+Object.keys(files).length+' 份文件');
+    }
+    const start=source?await snapshot(initial):initial;
+    let prev=start,seq=0;
     emit('snapshot','独立工作目录 /work · 底座 '+base.slice(0,8)+' · '+Object.keys(initial).length+' 个文件');
     async function record(number){
       const next=await snapshot(prev),changed=changes(prev,next);
@@ -142,10 +151,16 @@ git init -q && git add . && git -c user.name=Studio -c user.email=studio@localho
         const delta=changes(initial,prev);
         const files=Object.fromEntries(delta.filter(c=>c.op!=='删除').map(c=>[c.file,prev[c.file]]));
         if(!Object.hasOwn(files,'game.js'))throw Error('未交付 game.js');
+        const revision=source?changes(start,prev):undefined;
+        if(revision){
+          const inputs=new Set(modules.map(m=>m.file));
+          if(!revision.some(c=>inputs.has(c.file)||c.op==='删除'&&/\.(?:m?js|css|json)$/.test(c.file)))
+            throw Error('没有发现能进入作品的修改。请在现有源码副本实际完成所要求的改动。');
+        }
         const evidence=dependencyReport(modules,calls,initial,prev);
         emit('dependencies',evidence.base.length+' 个底座文件进入包，'+
           (evidence.calls===null?'启动调用未能采集':evidence.calls.length+' 处底座函数在启动检查中运行'));
-        return {pack,delta,files,evidence};
+        return {pack,delta,files,evidence,revision};
       }};
   }catch(e){await close();throw e;}
 }

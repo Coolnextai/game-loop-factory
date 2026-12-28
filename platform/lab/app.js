@@ -1,7 +1,8 @@
 import {playDocument,receiveSave} from './player.mjs';
 const $=q=>document.querySelector(q),param=new URLSearchParams(location.search);
 const local=location.origin==='http://127.0.0.1:4781';
-const id=param.get('run'),work=param.get('work'),rows=[];
+const id=param.get('run'),work=param.get('work'),edit=param.get('edit'),rows=[];
+const editURL=ref=>(local?'':'http://127.0.0.1:4781/lab/')+'?edit='+encodeURIComponent(ref);
 let mode='all',game,packaged,state='running',started,model='',cmd=0;
 const make=(name,text,cls)=>{const n=document.createElement(name);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const short=s=>String(s||'').trim().split('\n')[0].slice(0,132);
@@ -51,7 +52,7 @@ function display(e){
     const label='#'+n+'　退出码 '+e.code+(warning?'　输出含 '+warning[0]:'')+(d?'　'+short(d):'');
     const r=d?section(label,d):make('span',label);if(e.code||warning)r.className='bad';div.append(r);
   }else{
-    const label=({dependencies:'依赖与启动',message:'Codex 回复',design:'独立构思',prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
+    const label=({original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',design:'独立构思',prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
     const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
     if(c==='failed'||c==='reject')r.className='bad';div.append(r);
   }
@@ -112,7 +113,15 @@ function change(next,step){
 function files(){
   $('#brief div').append(make('p',game.report));
   const div=$('#files');
-  div.append(make('p','底座 '+game.base.slice(0,8)+'　·　'+game.delta.length+' 个文件有变化'));
+  const revise=make('a','修改副本 ↗');
+  revise.href=editURL(work?'work:'+work:'run:'+id);
+  $('#play').before(revise);
+  if(game.parent){
+    div.append(make('p','原作《'+game.parent.title+'》　·　本次改动 '+game.revision.length+' 个文件'));
+    for(const c of game.revision)div.append(section(c.op+'　'+c.file+'　与上版比较',c.patch,true));
+    div.append(section('原稿校验值',game.parent.digest));
+  }
+  div.append(make('p','底座 '+game.base.slice(0,8)+'　·　完整副本相对底座有 '+game.delta.length+' 个文件变化'));
   if(game.evidence){
     const {base,own,packages,calls}=game.evidence;
     const list=rows=>rows.map(r=>r.file+'　'+r.bytes+' B'+(r.changed?'　副本有修改':'')).join('\n');
@@ -190,10 +199,23 @@ async function start(){
       $('#recent').append(play,history);
     }
   }
+  if(edit!==null){
+    if(!/^(work:[a-z0-9-]{1,48}|run:[0-9a-f-]{36})$/.test(edit))throw Error('原作编号无效');
+    const key=edit.slice(edit.indexOf(':')+1);
+    const workTitle=edit.startsWith('work:')?releases.find(item=>item.key===key)?.title:
+      local?(await fetchData('./api/'+key+'/game')).title:null;
+    if(!workTitle)throw Error('请在原作所在的本机工坊修改');
+    $('#create h1').textContent='修改《'+workTitle+'》';
+    $('#create p').textContent='只修改独立副本。原作、记录和存档都会保留。';
+    $('textarea').placeholder='想把哪里改成什么样？';
+    $('textarea').required=true;
+    $('form button').textContent='开始修改副本　↗';
+    $('#local').href=editURL(edit);
+  }
   if(!local)return;
   $('form').onsubmit=async e=>{
     e.preventDefault();$('form button').disabled=true;
-    try{const {id}=await fetchData('./api/start',{wish:$('textarea').value});location.href='?run='+id;}
+    try{const {id}=await fetchData('./api/start',{wish:$('textarea').value,...(edit===null?{}:{from:edit})});location.href='?run='+id;}
     catch(e){error(e);$('form button').disabled=false;}
   };
   const localRuns=await fetchData('./api/list');

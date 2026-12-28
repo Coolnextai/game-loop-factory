@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
@@ -10,8 +10,9 @@ import {desktopSession} from './codex-desktop.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
 export const emptyBrief='从零创作一款全新的原创游戏。请做一部内容充实、值得长时间投入的完整作品，不做小游戏。所有创意由你决定。';
 const designBrief='先独立完成构思。这一轮不用工具，只返回一个 JSON 对象，title 写游戏名，design 写你的完整构思。';
-const implementation=`现在把你自己设计的游戏真正做出来。独立负责底层代码、作品内容、界面与测试，直接使用隔离工具写入文件、运行命令并自查修复。请实现完整作品，别停在演示、计划或小样。面向中文玩家。
-工程环境：workbox_exec 在断网的 /work 执行 sh 命令。每条命令从 /work 开始，文件保留。可用 heredoc 写文件。可以直接改写和增加底座源码（src/act），也可以自行编写所需的新模块，按需查阅。没有人替你补内容。
+const original='现在把你自己设计的游戏真正做出来。独立负责底层代码、作品内容、界面与测试，直接使用隔离工具写入文件、运行命令并自查修复。请实现完整作品，别停在演示、计划或小样。面向中文玩家。';
+const revision='现在实际修改 /work 里的原作副本，先看原有实现和操作，按真实源码调整方案。只改这次要求的体验，不从头重做，不替换原来的验证脚本。请自行写入文件，运行并检查修改前后玩家能观察到的结果，修好发现的问题。';
+const environment=`工程环境：workbox_exec 在断网的 /work 执行 sh 命令。每条命令从 /work 开始，文件保留。可用 heredoc 写文件。可以直接改写和增加底座源码（src/act），也可以自行编写所需的新模块，按需查阅。没有人替你补内容。
 按自己的构思决定实现。可选用 node /kit/find.mjs search "需求" 搜索现有代码，show 标识 查看接口和限制，try 标识 在隔离浏览器实测，list 浏览目录。可以完全跳过、修改副本或自行编写，不需要为了现成代码改变设计。
 交付入口 game.js。打包后在空白浏览器 body 中运行，可用本地 ES 模块、导入 CSS 和内嵌资源。只打包入口可达的依赖，无外部请求。独立存档使用 localStorage.getItem/setItem，合计上限 524288 个 JSON 字符，需要确认落盘可 await localStorage.flush()。已装 Node、esbuild、Playwright Core 和浏览器，依赖可查 /kit/package.json。
 构建用 node /kit/build.mjs，输出 play.html。启动检查用 node /kit/check.mjs，截图 /tmp/preview.png 可用 workbox_view 查看。可自写测试，浏览器路径 process.env.CHROME_BIN，在容器中用 --no-sandbox。不能使用其他环境。最后报告实际实现、操作、测试和不足。`;
@@ -21,9 +22,11 @@ export const toolSpecs=[tool('workbox_exec','在本次隔离工作区中执行�
   tool('workbox_view','查看隔离工作区中的 PNG 或 JPEG。','file')];
 const textResult=(text,success=true)=>({contentItems:[{type:'inputText',text}],success});
 
-export async function develop({wish='',emit,signal,boxFactory=openBox,sessionFactory=desktopSession}){
+export async function develop({wish='',source,emit,signal,boxFactory=openBox,sessionFactory=desktopSession}){
   const base=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+  if(source&&!wish.trim())throw Error('请写明要修改的内容');
   const brief=wish.trim()||emptyBrief;
+  const parent=source?{title:source.game.title,digest:source.digest,base:source.game.base}:undefined;
   let box,session,plan,build,chain=Promise.resolve();
   const ask=async content=>{
     emit('prompt',content);
@@ -41,15 +44,18 @@ export async function develop({wish='',emit,signal,boxFactory=openBox,sessionFac
     return textResult('exit '+code+'\n'+(text.length>18000?text.slice(0,12000)+'\n…输出较长，可分段查看…\n'+text.slice(-6000):text),code===0);
   }
   try{
-    box=await boxFactory({signal,emit,base});
+    box=await boxFactory({signal,emit,base,source});
     session=sessionFactory({lab:{tools:toolSpecs,instructions:'只遵循本次创作要求。所有执行和文件操作只可通过提供的隔离工具完成，不能访问宿主。仅输出公开进展和结果。',
       call(name,args){const task=chain.then(()=>dispatch(name,args));chain=task.catch(()=>{});return task;}}});
-    const design=await ask(brief+'\n'+designBrief);
+    const design=await ask(source?
+      '只追改现有作品《'+parent.title+'》，不生成新游戏。创作者的要求：'+brief+
+      '\n先独立考虑怎样改好这一次体验。第一轮不用工具，只返回 JSON 对象，title 写本次修改的简短名称，design 写你的构思。下一轮会提供原作副本。':
+      brief+'\n'+designBrief);
     try{plan=JSON.parse(design);}catch{plan={design};}
     const title=typeof plan?.title==='string'?plan.title.slice(0,80):'原创作品';
     emit('design',String(plan?.design??design),{title});
     build=true;
-    let report=await ask(implementation);
+    let report=await ask((source?revision:original)+'\n'+environment);
     for(let attempt=0;;attempt++){
       await chain;
       if(signal.aborted)throw Error('已停止');
@@ -57,7 +63,7 @@ export async function develop({wish='',emit,signal,boxFactory=openBox,sessionFac
         const result=await box.finish();
         if(signal.aborted)throw Error('已停止');
         emit('ready','构建与启动检查通过',{title});
-        return {base,brief,title,design,report,...result};
+        return {base,brief,title,design,report,parent,...result};
       }catch(e){
         if(signal.aborted||attempt>=2)throw e;
         emit('reject',e.message);
@@ -69,11 +75,31 @@ export async function develop({wish='',emit,signal,boxFactory=openBox,sessionFac
 
 export const labRoot=path.join(os.homedir(),'.local','share','game-loop-factory','runs');
 const valid=id=>/^[0-9a-f-]{36}$/.test(id);
+// The browser chooses only a published key or a completed local run. No
+// source code, paths, git references or build commands cross the HTTP API.
+export function revisionSource(ref,get){
+  let game;
+  if(typeof ref!=='string')throw Error('原作编号无效');
+  if(/^work:[a-z0-9-]{1,48}$/.test(ref)){
+    const key=ref.slice(5),dir=path.join(root,'platform/lab/works');
+    const published=JSON.parse(fs.readFileSync(path.join(dir,'index.json'),'utf8'));
+    if(published.some(entry=>entry.key===key))game=JSON.parse(fs.readFileSync(path.join(dir,key+'.json'),'utf8')).game;
+  }else if(ref.startsWith('run:')&&valid(ref.slice(4))){
+    const id=ref.slice(4);
+    if(get(id,0)?.state==='completed')game=get(id,0,true);
+  }
+  if(!game?.files?.['game.js']||!Array.isArray(game.delta))throw Error('没有找到已完成的原作');
+  const digest=createHash('sha256').update(JSON.stringify(game.delta.map(d=>[d.file,d.op,d.hash]))).digest('hex');
+  return {game,digest};
+}
+
 export function labJobs({directory=labRoot,run=develop}={}){
   let active;
   const runDir=id=>path.join(directory,id);
-  function create(wish){
+  function create(wish,ref){
     if(active)throw Error('已有开发任务正在进行');
+    const source=ref===undefined?undefined:revisionSource(ref,get);
+    if(source&&!wish.trim())throw Error('请写明要修改的内容');
     const id=randomUUID(),dir=runDir(id),controller=new AbortController(),started=Date.now();
     fs.mkdirSync(dir,{recursive:true,mode:0o700});
     const log=path.join(dir,'events.jsonl');
@@ -87,8 +113,9 @@ export function labJobs({directory=labRoot,run=develop}={}){
       fs.appendFileSync(log,line,{mode:0o600});job.events.push(event);
     }
     emit('start',wish||emptyBrief,{started});
+    if(source)emit('original','修改《'+source.game.title+'》的独立副本 · 原稿 '+source.digest);
     const timer=setTimeout(()=>controller.abort(),7200000);timer.unref();
-    Promise.resolve().then(()=>run({wish,signal:controller.signal,emit})).then(result=>{
+    Promise.resolve().then(()=>run({wish,source,signal:controller.signal,emit})).then(result=>{
       if(controller.signal.aborted)throw Error('已停止');
       fs.writeFileSync(path.join(dir,'game.json'),JSON.stringify(result),{mode:0o600});
       emit('completed',result.title);

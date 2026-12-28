@@ -78,8 +78,11 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
         const buf=[];let n=0;
         for await(const chunk of req){n+=chunk.length;if(n>8192)return send(413,{});buf.push(chunk);}
         const body=JSON.parse(Buffer.concat(buf).toString('utf8'));
-        if(typeof body?.wish!=='string'||body.wish.length>1500||Object.keys(body).length!==1)return send(400,{});
-        return send(202,{id:lab.create(body.wish)});
+        if(typeof body?.wish!=='string'||body.wish.length>1500||
+           Object.keys(body).some(k=>k!=='wish'&&k!=='from'))return send(400,{});
+        if(body.from!==undefined&&(typeof body.from!=='string'||!body.wish.trim()||
+           !/^(work:[a-z0-9-]{1,48}|run:[0-9a-f-]{36})$/.test(body.from)))return send(400,{});
+        return send(202,{id:lab.create(body.wish,body.from)});
       }catch(e){return send(400,{why:e.message});}
     }
     if(req.url==='/answer'){

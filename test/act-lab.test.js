@@ -7,13 +7,13 @@ import http from 'node:http';
 import {once} from 'node:events';
 import {desktopServer} from '../scripts/desktop.mjs';
 import {changes,limits,dependencyReport} from '../scripts/lab-box.mjs';
-import {develop,labJobs,emptyBrief} from '../scripts/lab-task.mjs';
+import {develop,labJobs,emptyBrief,revisionSource} from '../scripts/lab-task.mjs';
 import {playDocument} from '../scripts/lab-image/player.mjs';
 import {DESKTOP} from '../src/act/desktop.js';
 
 test('隔离开发只收本机愿望，不接收命令、工具路径或配对网页的开发请求',async t=>{
   const seen=[];
-  const server=desktopServer('/unused',{lab:{create:w=>{seen.push(w);return 'ok';},close(){},list(){return []}}});
+  const server=desktopServer('/unused',{lab:{create:(w,ref)=>{seen.push(ref?[w,ref]:w);return 'ok';},close(){},list(){return []}}});
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(()=>server.close());
   const send=(body,origin=DESKTOP,token='local')=>new Promise((resolve,reject)=>{
@@ -26,7 +26,13 @@ test('隔离开发只收本机愿望，不接收命令、工具路径或配对�
   assert.equal(await send({wish:''},DESKTOP,''),403);
   for(const body of [{cmd:'id'},{wish:'',command:'id'},{wish:'',image:'untrusted'},{wish:[]}])assert.equal(await send(body),400);
   assert.equal(await send({wish:''}),202);
-  assert.deepEqual(seen,['']);
+  for(const from of ['../x','run:invalid','work:../bad',{},false]){
+    assert.equal(await send({wish:'修改',from}),400);
+  }
+  assert.equal(await send({wish:'',from:'work:example'}),400);
+  assert.equal(await send({wish:'修改',from:'work:example',base:'arbitrary'}),400);
+  assert.equal(await send({wish:'修改',from:'work:example'}),202);
+  assert.deepEqual(seen,['',['修改','work:example']]);
 });
 
 test('不指定玩法，构思前无法运行工具，执行失败、修复和检查保留同一份副本',async()=>{
@@ -142,4 +148,42 @@ test('底座原件、修改、新增、第三方、启动调用分开，未采�
   assert.equal(report(null).calls,null);assert.deepEqual(report([]).calls,[]);
   assert.match(playDocument({js:'YQ==',css:''}),/\["YQ==","",\{\},false\]/);
   assert.match(playDocument({js:'YQ==',css:'',format:'esm'}),/\["YQ==","",\{\},true\]/);
+});
+
+test('追改从已交付作品开始，同一原稿可开独立副本，未交付或未知来源被拒绝',()=>{
+  const published=JSON.parse(readFileSync(new URL('../platform/lab/works/index.json',import.meta.url)));
+  const source=revisionSource('work:'+published[0].key);
+  const id='a'.repeat(36),get=(key,offset,full)=>key===id&&(full?source.game:{state:'completed'});
+  const copy=revisionSource('run:'+id,get);
+  assert.equal(copy.digest,source.digest);
+  assert.ok(copy.game.files['game.js'].hash);
+  assert.throws(()=>revisionSource('run:'+id,()=>({state:'running'})),/没有找到/);
+  for(const k of ['work:missing-file','work:../city','run:../bad','source:path',null])
+    assert.throws(()=>revisionSource(k,get));
+});
+
+test('追改也先构思，开发时可不检索，保留原稿指纹和相对原稿的实际差异',async()=>{
+  const prompts=[],commands=[];
+  const source={game:{title:'旧作',base:'previous'},digest:'checked'};
+  const result=await develop({wish:'只改体验',source,signal:new AbortController().signal,emit(){},
+    boxFactory:async options=>{
+      assert.equal(options.source,source);
+      return {execute:async command=>{commands.push(command);return {code:0,text:'ok'};},
+        async finish(){return {revision:[{file:'game.js',op:'修改'}]}},close(){}};
+    },
+    sessionFactory:({lab})=>({close(){},async ask(messages){
+      prompts.push(messages[0].content);
+      const r=await lab.call('workbox_exec',{command:'check'});
+      assert.equal(r.success,prompts.length===2);
+      return prompts.length===1?'{"title":"旧作修改","design":"独立构思"}':'完成';
+    }})
+  });
+  assert.equal(prompts.length,2);
+  assert.match(prompts[0],/只追改现有作品《旧作》/);
+  assert.doesNotMatch(prompts[0],/底座|检索|find\.mjs|从零/);
+  assert.match(prompts[1],/副本/);assert.match(prompts[1],/可以完全跳过/);
+  assert.doesNotMatch(prompts[1],/composition|createEvents|jsonSlot|quoteTrade/);
+  assert.deepEqual(commands,['check']);
+  assert.equal(result.parent.digest,'checked');
+  assert.equal(result.revision[0].op,'修改');
 });

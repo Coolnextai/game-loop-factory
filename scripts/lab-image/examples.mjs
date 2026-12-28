@@ -44,6 +44,17 @@ return s.read();`},
 const {meta}=readSave(localStorage,'a');
 check(meta.world.n===5);
 return meta.world;`},
+  'composition.js#createComposition':{
+    title:'自由组合、事件联动、状态变化、条件触发、跨系统事务、预览、失败回滚',
+    limits:'只在任意数据副本上同步计算，read 读当前状态，write 最后同步替换一次。use 按 on 事件或 select 值变化注册，返回移除函数。select 建议取标量，按每条消息的净变化比较。run 可调用已有函数、emit 排队或 reject 取消。循环超出 limit 取消。on 只收到成功事件。外部副作用、异步保存放在提交后，不能回滚外部 I/O。每次复制状态，避免把整套引擎或每帧物理塞进来。',
+    code:`let data={x:1,y:0};
+const c=createComposition({read:()=>data,write:next=>{data=next}});
+c.use({id:'a',on:'input',run:({state,event})=>{state.x+=event.delta}});
+const off=c.use({id:'b',select:s=>s.x,run:({state,value,emit})=>{state.y=value*2;emit('updated')}});
+const receipt=c.dispatch('input',{delta:2});
+check(receipt.committed && data.y===6);
+off();c.dispatch('input',{delta:1});check(data.y===6);
+return receipt.trace;`},
   'events.js#createEvents':{
     title:'自定义事件通知、订阅、监听和取消',
     limits:'同步派发，先记录再通知。监听器可重入，on 返回取消订阅函数。不会自动存历史。',
