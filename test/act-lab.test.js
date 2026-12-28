@@ -187,3 +187,24 @@ test('追改也先构思，开发时可不检索，保留原稿指纹和相对�
   assert.equal(result.parent.digest,'checked');
   assert.equal(result.revision[0].op,'修改');
 });
+
+test('还原只处理登记且校验一致的普通源码，不执行入口或接受越界文件',async t=>{
+  const {spawnSync}=await import('node:child_process');
+  const {createHash}=await import('node:crypto');
+  const {fileURLToPath}=await import('node:url');
+  const reader=fileURLToPath(new URL('../scripts/lab-image/restore.cjs',import.meta.url));
+  const cwd=mkdtempSync(path.join(tmpdir(),'glf-copy-'));
+  t.after(()=>rmSync(cwd,{recursive:true,force:true}));
+  const entry=body=>({body,hash:createHash('sha256').update(body).digest('hex')});
+  const restore=(files,delta=Object.entries(files).map(([file,f])=>({file,hash:f.hash,op:'新增'})))=>
+    spawnSync(process.execPath,[reader],{input:JSON.stringify({files,delta}),cwd,encoding:'utf8'});
+  const game=entry('throw Error("不要运行")'),files={'game.js':game,'src/a.js':entry('export const a=1')};
+  assert.equal(restore(files).status,0);
+  assert.equal(readFileSync(path.join(cwd,'src/a.js'),'utf8'),files['src/a.js'].body);
+  assert.match(restore({'game.js':{...game,body:'changed'}}).stderr,/原稿校验不符/);
+  assert.match(restore(files,[{file:'game.js',hash:game.hash,op:'修改'}]).stderr,/文件未登记/);
+  for(const file of ['src/../a.js','src/.git/a','node_modules/a','play.html']){
+    assert.match(restore({...files,[file]:game}).stderr,/原作文件名无效/);
+  }
+  assert.equal(readFileSync(path.join(cwd,'game.js'),'utf8'),game.body);
+});

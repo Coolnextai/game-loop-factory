@@ -105,3 +105,39 @@ test('拒绝无效草稿，提交后通知失败另记，其他观察者仍运�
   assert.deepEqual(receipt.warnings,['输出不可用']);
   const unsafe=setup({n:1},{copy:s=>s});assert.equal(unsafe.flow.dispatch('a').ok,false);
 });
+
+test('真实接触能改变数据，数据能反过来改变同一刚体的运动。移除或拒绝时不施力',async()=>{
+  const {default:R}=await import('@dimforge/rapier3d-compat');
+  const {createDynamics}=await import('../src/act/dynamics.js');
+  await R.init();
+  for(const mode of ['connected','detached','rejected']){
+    const sim=createDynamics(R,{size:[10,10],bodies:[
+      {id:'a',type:'dynamic',at:[2,2],velocity:[4,0],r:.2},
+      {id:'b',type:'sensor',at:[3,2],r:.3}
+    ]});
+    try{
+      const {flow,owner}=setup({n:0});
+      flow.use({id:'contact',on:'enter',run:({state})=>state.n++});
+      const off=flow.use({id:'change',select:s=>s.n,run:({emit,event,value})=>{
+        emit('adjust',{ids:[event.a,event.b],dy:value*2});
+      }});
+      if(mode==='detached')off();
+      if(mode==='rejected')flow.use({id:'stop',on:'adjust',run:({reject})=>reject('取消')});
+      flow.on('adjust',e=>{
+        for(const id of e.ids){
+          const body=sim.byId.get(id);
+          if(body.dynamic)body.rb.applyImpulse({x:0,y:e.dy,z:0},true);
+        }
+      });
+      const contacts=sim.advance(.2).filter(e=>e.type==='enter');
+      assert.equal(contacts.length,1);
+      const receipt=flow.dispatch('enter',contacts[0]);
+      assert.equal(receipt.committed,mode!=='rejected');
+      assert.equal(owner.data.n,mode==='rejected'?0:1);
+      sim.advance(.2);
+      const [x,y]=sim.byId.get('a').at;
+      assert.ok(x>3.5);
+      assert.ok(Math.abs(y-(mode==='connected'?2.4:2))<.001);
+    }finally{sim.dispose();}
+  }
+});
