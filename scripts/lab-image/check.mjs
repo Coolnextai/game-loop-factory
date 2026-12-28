@@ -1,9 +1,9 @@
 import {chromium} from 'playwright-core';
-import {readFileSync} from 'node:fs';
+import {rmSync} from 'node:fs';
 import {SourceMap} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {playDocument,receiveSave} from './player.mjs';
-import {bundle} from './build.mjs';
+import {buildPage,bundle} from './build.mjs';
 
 // Only report named functions actually entered in this browser window.
 // Do not count module initializers, imports or zero-count ranges as calls.
@@ -76,7 +76,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     const {state,calls}=await inspect(playDocument(pack,{},true),{trace:{map,source:Buffer.from(pack.js,'base64').toString('utf8')}});
     process.stdout.write(JSON.stringify({pack,modules,calls,state}));
   }else{
-    const {state}=await inspect(readFileSync('/work/play.html','utf8'));
+    rmSync('/tmp/preview.png',{force:true});
+    const {html}=await buildPage();
+    const {state}=await inspect(html);
     console.log(JSON.stringify(state),'/tmp/preview.png');
   }
 }

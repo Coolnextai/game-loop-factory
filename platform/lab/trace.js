@@ -2,7 +2,7 @@
 // the actual exit code and surface the diagnostic separately, without treating
 // source listings that mention an error class as failed runs.
 export function outputWarning(output){
-  return output?.match(/Timeout [0-9]+ms exceeded|^NOT FOUND\b|^AssertionError\b|^(?:[\w.]+: )?(?:Reference|Type|Syntax|Range|URI|Eval)Error:(?=\s|$)/im)?.[0];
+  return output?.match(/Timeout [0-9]+ms exceeded|^(?:✘\s*)?\[ERROR\](?=\s|$)|^NOT FOUND\b|^AssertionError\b|^(?:[\w.]+: )?(?:Reference|Type|Syntax|Range|URI|Eval)Error:(?=\s|$)/im)?.[0];
 }
 
 export function eventTab(command){

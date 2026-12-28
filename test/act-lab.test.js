@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,rmSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
 import {build} from 'esbuild';
+import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
@@ -26,7 +27,27 @@ test('创作记录区分继承的输入、实际命令与输出中途报错',()=
   assert.match(outputWarning('errors 0\npage.evaluate: ReferenceError: uninitialized\nerrors 0'),/ReferenceError/);
   assert.match(outputWarning('AssertionError [ERR_ASSERTION]'),/AssertionError/);
   assert.match(outputWarning('Timeout 5000ms exceeded.'),/Timeout/);
+  assert.match(outputWarning('{"canvas":1}\n✘ [ERROR] Expected "}" but found "×"'),/ERROR/);
+  assert.equal(outputWarning('console.warn("[ERROR] sample")'),undefined);
   assert.equal(outputWarning("throw new TypeError('bad')\nerrors 0"),undefined);
+});
+
+test('预览只由当次入口构建，失败后不残留旧页面，修复后从新源码重建',t=>{
+  const cwd=mkdtempSync(path.join(tmpdir(),'glf-preview-'));
+  t.after(()=>rmSync(cwd,{recursive:true,force:true}));
+  const entry=path.join(cwd,'game.js'),page=path.join(cwd,'play.html');
+  const run=()=>spawnSync(process.execPath,[path.resolve('scripts/lab-image/build.mjs')],{cwd,encoding:'utf8'});
+  writeFileSync(entry,'document.body.textContent="first"');
+  assert.equal(run().status,0);
+  const first=readFileSync(page,'utf8');
+  writeFileSync(entry,'const broken={a:×}');
+  const failed=run();
+  assert.notEqual(failed.status,0);
+  assert.match(outputWarning(failed.stderr),/ERROR/);
+  assert.throws(()=>readFileSync(page,'utf8'),{code:'ENOENT'});
+  writeFileSync(entry,'document.body.textContent="second"');
+  assert.equal(run().status,0);
+  assert.notEqual(readFileSync(page,'utf8'),first);
 });
 
 test('作者短看目录就能辨认有用例的接口，原有全表和按路径筛选仍可用',async()=>{

@@ -1,5 +1,5 @@
 import {build} from 'esbuild';
-import {writeFileSync} from 'node:fs';
+import {rmSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {playDocument} from './player.mjs';
 
@@ -22,11 +22,20 @@ export async function bundle(source,{trace=false}={}){
   return {pack,modules,map:trace?JSON.parse(output('.js.map')):null};
 }
 
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+// Build and check use the same entry. A failed build must not leave a
+// previous page available as evidence for the new source.
+export async function buildPage(){
+  rmSync('play.html',{force:true});
   const {pack}=await bundle();
-  if(process.argv.includes('--export'))process.stdout.write(JSON.stringify(pack));
+  const html=playDocument(pack);
+  writeFileSync('play.html',html,{flag:'wx'});
+  return {html,pack};
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  if(process.argv.includes('--export'))process.stdout.write(JSON.stringify((await bundle()).pack));
   else{
-    writeFileSync('/work/play.html',playDocument(pack));
+    const {pack}=await buildPage();
     console.log('play.html ready',pack.js.length+pack.css.length,'bytes');
   }
 }
