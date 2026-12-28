@@ -29,6 +29,34 @@ document.body.append(button);
   const result=await box.finish();
   assert.ok(result.evidence.calls?.some(c=>c.file==='src/act/storage.js'));
   assert.deepEqual(result.evidence.base.map(b=>b.file),['src/act/storage.js']);
+  await t.test('同时开始的两场试玩与交付检查能依次完成，点击不重放，进度不串档',async()=>{
+    await run(`node --input-type=module <<'EOF'
+import assert from 'node:assert/strict';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {playtest} from '/kit/playtest.mjs';
+let runs=0,active=0,check;
+const progress=await Promise.all([3,8].map(n=>playtest(async ({ui,waitSave,page})=>{
+  assert.equal(++active,1);
+  if(++runs===1){
+    check=promisify(execFile)(process.execPath,['/kit/check.mjs','--export']);
+    check.catch(()=>{}); // observed below, after both tests release their browsers
+    await page.waitForTimeout(400);
+  }
+  const button=ui.getByRole('button');
+  assert.equal(await button.textContent(),String(n));
+  await button.click();
+  const data=await waitSave(s=>s.n===String(n+1));
+  --active;
+  return data.n;
+},{initial:{n:String(n)}})));
+assert.deepEqual(progress,['4','9']);
+assert.equal(runs,2);
+const {stdout}=await check;
+const result=JSON.parse(stdout);
+assert.ok(result.calls.some(c=>c.file==='src/act/storage.js'));
+EOF`);
+  });
   await run(`node --input-type=module <<'EOF'
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';

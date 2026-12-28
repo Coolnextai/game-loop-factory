@@ -4,9 +4,14 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright-core';
 import {bundle} from './build.mjs';
+import {withBrowserSlot} from './browser-slot.mjs';
 import {playDocument,receiveSave} from './player.mjs';
 
-export async function withPlayer(run,{viewport={width:1280,height:800},touch=false}={}){
+export function withPlayer(run,options){
+  return withBrowserSlot(()=>openPlayer(run,options));
+}
+
+async function openPlayer(run,{viewport={width:1280,height:800},touch=false}={}){
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--no-sandbox','--enable-unsafe-swiftshader']});
   try{
     const page=await browser.newPage({viewport,hasTouch:touch});
@@ -69,6 +74,7 @@ export async function playtest(run,{initial={},viewport,touch,timeout=5000}={}){
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)console.log(`
 可选的浏览器测试。每次从 game.js 重新打包，用交付页相同的隔离方式运行。写在单独的 .mjs 文件，用 node 执行。
+同一个隔离区的浏览器测试和交付检查依次运行。前一次结束后再开下一次，等待超过 12 秒会说明原因。
 
 import {playtest} from '/kit/playtest.mjs'
 await playtest(async ({page,ui,frame,assert,save,waitSave,reload})=>{
