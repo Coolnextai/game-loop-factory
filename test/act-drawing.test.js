@@ -19,7 +19,7 @@ import { digest } from '../scripts/review-receipt.mjs';
 import { rehearsals } from '../scripts/scene-study.mjs';
 
 const read = file => readFile(new URL('../'+file,import.meta.url));
-test('only scaled 16-bit scenes resolve cells before drawing native labels and bars',()=>{
+test('scaled scenes made of cells resolve them before drawing native labels and bars',()=>{
   const scene=new T.Scene(), text=new T.Group(), bar=new T.Group();
   const camera=new T.PerspectiveCamera(), hero={root:new T.Group()};
   let frames=[], target;
@@ -43,7 +43,8 @@ test('only scaled 16-bit scenes resolve cells before drawing native labels and b
   assert.equal(labels.target,null);
   assert.equal(labels.clear,false);
   assert.deepEqual(labels.scene.children,[text,bar]);
-  assert.equal(draw('pixel').length,3);
+  // Every drawing in cells works a cell out once, however many pixels of the screen it covers.
+  { const [,own,end]=draw('pixel'); assert.deepEqual([own.target.width,own.target.height],[800,450]); assert.equal(end.target,null); assert.equal(end.material.uniforms.colours.value,own.target.texture); }
   // A smooth drawing is finished on a page of its own size first: only the last step knows the screen.
   for(const id of ['cel','ink','badlands']) { const [w,own,end,over]=draw(id); assert.ok(own.target && !end.target && !over.target,id); assert.equal(end.material.uniforms.sheet.value,own.target.texture); assert.equal(w.target.width,own.target.width); }
   assert.equal(draw('retro')[1].target,cells.target);
@@ -332,9 +333,9 @@ test('a dense screen gets two pixels of picture to a point and is stretched with
   assert.ok(pictureSize('cel',3840,1940,false,1,1.5).h<=2160,'再有余力也有上限');
   for(const id of ['pixel','retro']) assert.deepEqual(pictureSize(id,1920,970,false,1,1.5),pictureSize(id,1920,970),'格子不能变大小');
   const scene=new T.Scene(), sizes=[], freed=[]; let target;
-  const renderer={domElement:{width:2532,height:1170},autoClear:true,info:{autoReset:true,reset(){},render:{}},getPixelRatio:()=>3,setRenderTarget(t){target=t;},render(s){const m=s.children[0]?.material;sizes.push([target?.width||0,m?.uniforms?.sharp?.value]);if(target&&!freed.includes(target)){freed.push(target);}}};
+  const renderer={domElement:{width:2532,height:1170},autoClear:true,info:{autoReset:true,reset(){},render:{}},getPixelRatio:()=>3,setRenderTarget(t){target=t;},render(s){const m=s.children[0]?.material;sizes.push([target?.width||0,m?.uniforms?.spare?.value]);if(target&&!freed.includes(target)){freed.push(target);}}};
   const pass=drawingPass(renderer,scene,false,[],new T.Group()); pass.draw('cel',new T.PerspectiveCamera(),{root:new T.Group()});
-  // painted, drawn, its edges smoothed, and only then stretched: smoothing the stretched picture leaves a fringe
-  assert.deepEqual(sizes.slice(0,4),[[1688,undefined],[1688,undefined],[1688,1],[0,2]]); assert.equal(pass.sample.fine,1,'这不算降画质');
-  let gone=0; for(const t of freed) t.addEventListener('dispose',()=>gone++); pass.release(); assert.equal(gone,freed.length); assert.equal(gone,3);
+  // painted, drawn, then smoothed and stretched in one go over the screen
+  assert.deepEqual(sizes.slice(0,3),[[1688,undefined],[1688,undefined],[0,1688/2532]]); assert.equal(pass.sample.fine,1,'这不算降画质');
+  let gone=0; for(const t of freed) t.addEventListener('dispose',()=>gone++); pass.release(); assert.equal(gone,freed.length); assert.equal(gone,2);
 });

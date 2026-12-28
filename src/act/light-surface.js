@@ -77,7 +77,7 @@ export function noiseTexture(n = 256) {
 // dissolves into the sky that is really behind it.
 export const air = `
   uniform vec3 lkSun,lkOrb,lkSunCol,lkSky,lkBounce,lkZenith,lkMid,lkHorizon,lkFog,lkGlow; // lkOrb: where the sun is seen, lower than its light comes from
-  uniform vec4 lkAir; // density, height falloff, base height, clouds in play
+  uniform vec4 lkAir; // density at the lens, height falloff, base height, clouds in play
   uniform float lkTime,lkNight,lkFar,lkShown;
   uniform sampler2D lkNoise;
   vec3 lkSkyAt(vec3 d){
@@ -86,8 +86,8 @@ export const air = `
   }
   vec3 lkHaze(vec3 c,vec3 p){
     vec3 v=p-cameraPosition; float l=length(v), d=l-lkFar-10.; if(d<=0.) return c; vec3 n=v/l; // no air to see this close
-    float base=exp(-max(0.,cameraPosition.y-lkAir.z)*lkAir.y), k=v.y*lkAir.y, q=abs(k)>.01?(1.-exp(-k))/k:1.;
-    float f=min(.96,1.-exp(-d*lkAir.x*base*clamp(q,0.,6.))), s=max(0.,dot(n,lkOrb)), s2=s*s;
+    float k=v.y*lkAir.y, q=abs(k)>.01?(1.-exp(-k))/k:1.;
+    float f=min(.96,1.-exp(-d*lkAir.x*clamp(q,0.,6.))), s=max(0.,dot(n,lkOrb)), s2=s*s;
     vec3 a=mix(lkFog,lkHorizon,smoothstep(15.,120.,d)*.7)+lkGlow*.7*s2*s2*s;
     return mix(c,a,f);
   }`;
@@ -127,19 +127,21 @@ const light = `
   vec3 lkLight(vec3 a,vec3 n,vec3 p,float leaf,float fill,float still){
     vec3 v=normalize(cameraPosition-p); float nl=dot(n,lkSun), nv=max(0.,dot(n,v)), shadow=lkShade(p,n,still);
     vec3 at=still>.5?lkCellAt(p):p;
-    float cloud=texture2D(lkNoise,at.xz*.0085+lkTime*.0021).r; cloud=mix(smoothstep(.34,.6,cloud),smoothstep(.45,.49,cloud),lkCrisp);
+    float cloud=texture2DLodEXT(lkNoise,at.xz*.0085+lkTime*.0021,0.).r; cloud=mix(smoothstep(.34,.6,cloud),smoothstep(.45,.49,cloud),lkCrisp);
     shadow*=mix(1.,mix(.42,1.,cloud),lkAir.w);
     // At a grazing angle the shadow map only sees its own steps, and the light is nearly gone anyway.
     float lights=mix(max(0.,nl),smoothstep(lkBand.x,lkBand.y,nl)*mix(.98,.78,lkCrisp),lkBand.z)*mix(1.,shadow,smoothstep(-.04,.2,nl));
     // Less sky means less of everything, and what is left leans to the colour of the shade.
     float open=smoothstep(.12,.92,lkOpen); open=mix(open,floor(open*3.+.5)/3.,lkCrisp*.6);
     vec3 c=a*lkSunCol*lights*mix(.62,1.,open)+a*mix(lkBounce,lkSky,.5+.5*n.y)*mix(vec3(.34,.40,.52),vec3(1.),open);
-    c+=a*a*lkSunCol*leaf*lkSurf.z*(pow(max(0.,dot(-v,lkSun)),3.)*.55+.2)*mix(.35,1.,shadow)*1.5;
+    if(leaf>0.){ float back=max(0.,dot(-v,lkSun)); c+=a*a*lkSunCol*leaf*lkSurf.z*(back*back*back*.55+.2)*mix(.35,1.,shadow)*1.5; }
     if(lkSurf.x>0.) c+=lkSunCol*lights*pow(max(0.,dot(n,normalize(v+lkSun))),24.)*lkSurf.x;
-    float rim=pow(1.-nv,3.)*smoothstep(-.35,.5,nl+.4*n.y); rim=mix(rim,smoothstep(.2,.3,rim)*.7,lkCrisp);
-    c+=(lkSunCol*.7*shadow+lkSky*.45)*rim*lkSurf.y*fill*(a*.8+.2);
-    // A soft reflector beside the lens keeps faces and gear readable against the light.
-    c+=a*lkFill*fill*(nv*.8+.2);
+    if(fill>0.){ // the ground and the houses have none of this
+      float turn=1.-nv, rim=turn*turn*turn*smoothstep(-.35,.5,nl+.4*n.y); rim=mix(rim,smoothstep(.2,.3,rim)*.7,lkCrisp);
+      c+=(lkSunCol*.7*shadow+lkSky*.45)*rim*lkSurf.y*fill*(a*.8+.2);
+      // A soft reflector beside the lens keeps faces and gear readable against the light.
+      c+=a*lkFill*fill*(nv*.8+.2);
+    }
     // A flame or a lantern reaches only so far. Beyond that, and by day, nothing is worked out for it.
     vec3 f=lkFire.xyz-at; float r=length(f);
     if(r<30.) c+=a*vec3(1.,.44,.13)*lkFire.w*(max(0.,dot(n,f/r))*.75+.25)*5.4/(1.+.085*r*r)*smoothstep(30.,6.,r);
@@ -238,8 +240,8 @@ export function adopt(m, U, book) {
     vec3 n=normalize(vec3((w1.b+w2.b-1.)*.5,1.,(w1.a+w2.a-1.)*.5)), r=reflect(-e,n); r.y=abs(r.y); float s=lkShade(at,vec3(0.,1.,0.),0.);
     float f=.04+.96*pow(1.-max(0.,dot(n,e)),5.), g=pow(max(0.,dot(r,lkSun)),240.)*2.4; g=mix(g,smoothstep(.3,.5,g),lkCrisp);
     b=mix(b*(lkSunCol*(.4+.4*s)+lkSky*.9),lkSkyAt(r),f*.55)+lkSunCol*min(1.,g)*s*1.4;`;
-  const ground = normal === 'norm' && U.lkTilt ? `vec3 n=texture2D(lkTilt,((lkCell>0.?lkCellAt(${at}):${at}).xz-lkArea.xy)*lkArea.zw).xyz; n.xz=n.xz*2.-1.; n=normalize(n);` : `vec3 n=normalize(${normal});`;
-  const lit = water ? pond : normal ? `${ground} if(!gl_FrontFacing&&${box})n=-n; lkOpen=lkOpenAt(${at},1.); b=lkLight(b,n,${at},0.,0.,1.);` : at ? `b*=lkSunCol*(.2+.6*lkShade(${at},vec3(0.,1.,0.),0.))+lkSky*.9;` : 'b*=lkSunCol*.6+lkSky*.9;';
+  const ground = normal === 'norm' && U.lkTilt ? `vec4 tl=texture2D(lkTilt,((lkCell>0.?lkCellAt(${at}):${at}).xz-lkArea.xy)*lkArea.zw); vec3 n=tl.xyz; n.xz=n.xz*2.-1.; n=normalize(n); if(lkOpenOn>.5) lkOpen=tl.a;` : `vec3 n=normalize(${normal}); lkOpen=lkOpenAt(${at},1.);`; // the ground's own slope comes with how much sky it sees, in one look
+  const lit = water ? pond : normal ? `${ground} if(!gl_FrontFacing&&${box})n=-n; b=lkLight(b,n,${at},0.,0.,1.);` : at ? `b*=lkSunCol*(.2+.6*lkShade(${at},vec3(0.,1.,0.),0.))+lkSky*.9;` : 'b*=lkSunCol*.6+lkSky*.9;';
   // Some of these write display colours straight to the screen. The layer needs light, not display values.
   const linear = /colorspace_fragment|sRGBTransferEOTF|linearToOutputTexel/.test(src) ? '' : 'b=sRGBTransferEOTF(vec4(b,1.)).rgb;';
   m.fragmentShader = paint.replace('void main()', `${air}${cast}${light}\nvoid lkPaint()`) + `

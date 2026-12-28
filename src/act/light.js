@@ -16,8 +16,8 @@ import { RING, drawSky, skyShader } from './sky.js';
 const LIGHTS = { lkSunCol: 'sun', lkSky: 'sky', lkBounce: 'bounce', lkZenith: 'zenith', lkMid: 'mid', lkHorizon: 'horizon', lkFog: 'fog', lkGlow: 'glow', lkCloud: 'cloud', lkShadeCol: 'shade', lkOrbCol: 'orb' };
 // Sizes and counts only. The same shaders and numbers run on both.
 export const TIERS = {
-  phone: { msaa: 2, tufts: [5000, 13], lawn: [2000, 4.5], shadow: 1024, span: 20, ao: 6, rays: 12, blur: 12, mips: 4, map: 384, dye: 768, packed: true, shadeEvery: 2 },
-  desk: { msaa: 4, tufts: [16000, 22], lawn: [6400, 6.5], shadow: 2048, span: 30, ao: 10, rays: 24, blur: 22, mips: 5, map: 512, dye: 1536, packed: false, shadeEvery: 1 },
+  phone: { msaa: 2, tufts: [5000, 13], lawn: [2000, 4.5], shadow: 1024, span: 20, ao: 6, blur: 12, mips: 3, map: 384, dye: 768, packed: true, shadeEvery: 2 },
+  desk: { msaa: 4, tufts: [16000, 22], lawn: [6400, 6.5], shadow: 2048, span: 30, ao: 10, blur: 22, mips: 4, map: 512, dye: 1536, packed: false, shadeEvery: 1 },
 };
 // A slow card gives up what is missed least: shafts, half the looks at an edge and half the bits of a colour that nobody sees
 // before the lens has closed, then grass and focus, then contact shade.
@@ -59,6 +59,8 @@ export function pacer(last = STEPS.length - 1) {
   } };
 }
 
+// Towards at.xy over a share of the way. Less counts the farther it is: exp(-1.1) at the end.
+const drawnOut = (share, fade, more = '') => `void main(){ vec2 d=at.xy-u; float s=0.; vec3 c=vec3(0.); for(float i=0.;i<6.;i++){ float t=(i+.5)/6.*${share}, w=exp(-1.1*t); c+=texture2D(src,u+d*t*.92).rgb*w; s+=w; } gl_FragColor=vec4(c/s*${fade}${more},1.); }`;
 const lens = {
   ao: tier => `vec3 pos(vec2 p){float z=lin(p);return vec3((p*2.-1.)*proj*z,z);}
     // Half-size pixels sit on the seam between full ones. Read from a centre, or flat ground grows stripes.
@@ -69,14 +71,16 @@ const lens = {
       for(float i=0.;i<N;i++){ float a=h+i*2.39996,r=(i+.5)/N; vec2 s=clamp(vec2(cos(a),sin(a))*r*.62/(c.z*proj),-.16,.16); vec3 v=pos(q+s)-c; float l=length(v);
         o+=max(0.,dot(v/max(l,.001),n)-.13-c.z*.003)*(1.-smoothstep(.35,1.2,l)); }
       gl_FragColor=vec4(clamp(1.-o*2.1/N,0.,1.),c.z,0.,1.); }`, // with how far it is, so that the last step finds both in one look,
+  // What is bright enough to glow, a quarter of the size at once: four looks take in all sixteen pixels, and a glow has no fine lines to lose.
   first: () => `void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i%2==0?-1.:1.,i<2?-1.:1.); vec3 s=min(texture2D(src,u+o*px).rgb,vec3(5.)); float l=max(s.r,max(s.g,s.b)); c+=s*smoothstep(.82,1.5,l)/(1.+l*.25); } gl_FragColor=vec4(c*.25,1.); }`,
   down: () => `void main(){ vec2 q=vec2(px.x,-px.y); gl_FragColor=vec4((texture2D(src,u).rgb*4.+texture2D(src,u+px).rgb+texture2D(src,u-px).rgb+texture2D(src,u+q).rgb+texture2D(src,u-q).rgb)/8.,1.); }`,
   up: () => `void main(){ vec3 c=(texture2D(src,u+vec2(px.x,0.)).rgb+texture2D(src,u-vec2(px.x,0.)).rgb+texture2D(src,u+vec2(0.,px.y)).rgb+texture2D(src,u-vec2(0.,px.y)).rgb)*.17+(texture2D(src,u+px*.7).rgb+texture2D(src,u-px*.7).rgb)*.16; gl_FragColor=vec4(c*.95+texture2D(add,u).rgb,1.); }`,
-  ray: tier => `void main(){ vec2 d=at.xy-u; float h=hash(),w=1.,s=0.; vec3 c=vec3(0.); const float N=${tier.rays}.;
-      for(float i=0.;i<N;i++){ vec2 p=u+d*(i+h)/N*.92; c+=clamp(texture2D(src,p).rgb-.86,0.,1.)*2.*step(.99999,texture2D(dep,p).x)*w; s+=w; w*=.955; }
-      gl_FragColor=vec4(c/s*exp(-length(d*vec2(proj.x/proj.y,1.))*1.5)*at.z,1.); }`,
-  // The grain of the shafts, shared out while the picture is small: one look at full size instead of four.
-  calm: () => `void main(){ gl_FragColor=vec4((texture2D(src,u+px*vec2(1.,.5)).rgb+texture2D(src,u+px*vec2(-.5,1.)).rgb+texture2D(src,u-px*vec2(1.,.5)).rgb+texture2D(src,u+px*vec2(.5,-1.)).rgb)*.25,1.); }`,
+  // Shafts, in three small steps: what shines through between things, then drawn out towards the sun in short steps and again in
+  // long ones. Six looks and six count as thirty-six, where one go needed as many looks as it had steps and left grain to clear away.
+  open: () => `void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 p=u+(vec2(i%2,i/2)-.5)*px*.5; c+=clamp(texture2D(src,p).rgb-.86,0.,1.)*step(.99999,texture2D(dep,p).x); } gl_FragColor=vec4(c*.5,1.); }`,
+  near: () => drawnOut('1./6.', '1.'),
+  // The glow comes along here, so that the last step finds both in one look.
+  ray: () => drawnOut('1.', 'exp(-length(d*vec2(proj.x/proj.y,1.))*1.5)*at.z*.8*k.z', '+texture2D(add,u).rgb*k.y*.46'),
   // Half-size picture with how far out of focus it is. f: sharp until, fully soft at, too close to the lens.
   soft: () => `void main(){ vec3 c=vec3(0.); float w=0.,k=0.; for(int i=0;i<4;i++){ vec2 p=u+(vec2(i%2,i/2)-.5)*px; float z=lin(p), b=out_(z), q=.05+b; c+=min(texture2D(src,p).rgb,vec3(4.))*q; k+=b; w+=q; } gl_FragColor=vec4(c/w,k*.25); }`,
   // A soft thing never takes colour from a sharp one: a sample counts only if its own blur reaches here.
@@ -86,17 +90,16 @@ const lens = {
   // Colours below the shoulder leave as the drawing mixed them; only the brightest roll off. They leave as display colours:
   // the drawing reads each pixel five times over (drawing.js) and need not turn it back every time. The last line is
   // sRGBTransferOETF(c^2.2) in one power instead of two, within a tenth of the smallest step a screen can show.
-  end: () => `void main(){ vec3 c=texture2D(src,u).rgb; float raw=texture2D(dep,u).x, z=nf.x*nf.y/(nf.y-raw*(nf.y-nf.x));
+  end: (tier, worn) => `${worn} void main(){ vec3 c=texture2D(src,u).rgb; float raw=texture2D(dep,u).x, z=nf.x*nf.y/(nf.y-raw*(nf.y-nf.x));
       if(k.x>0.&&z<38.){ float s=0.,w=0.; for(int i=0;i<4;i++){ vec2 a=texture2D(ao,u+(vec2(i%2,i/2)-.5)*px*2.).rg; float q=1./(.02+abs(a.y-z)); s+=a.x*q; w+=q; }
         float a=mix(1.,s/w,k.x*(1.-smoothstep(16.,38.,z))); c*=mix(vec3(a),vec3(1.),(1.-a)*tint*1.2); }
       if(f.w>0.){ vec4 b=texture2D(ray2,u); c=mix(c,b.rgb,smoothstep(.04,.3,out_(z))); }
-      c+=texture2D(blm,u).rgb*k.y*.42;
-      if(k.z>0.) c+=texture2D(ray,u).rgb*.8*k.z;
+      c+=texture2D(ray,u).rgb*(k.z>0.?1.:k.y*.46);
       c*=g.w*(1.-g.z*smoothstep(.25,1.05,length((u-.5)*vec2(1.12,1.25))*1.25));
       c=max(vec3(0.),c); c=mix(c,.7+.3*(1.-exp(-(c-.7)/.3)),step(.7,c));
       c=pow(c,vec3(.4545)); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,g.x); c=(c-.5)*g.y+.5;
       c+=k.w*mix(vec3(-.016,.002,.03),vec3(.024,.008,-.026),smoothstep(.15,.75,l))+(hash()-.5)*grain;
-      c=clamp(c,0.,1.); gl_FragColor=vec4(mix(1.055*pow(c,vec3(.916667))-.055,c*c*(5.694+27.405*c),step(c,vec3(.0727))),1.); gl_FragDepth=raw; }`,
+      c=clamp(c,0.,1.); gl_FragColor=vec4(mix(1.055*pow(c,vec3(.916667))-.055,c*c*(5.694+27.405*c),step(c,vec3(.0727))),1.); ${worn ? 'gl_FragColor.rgb=stroke(gl_FragColor.rgb,u,vec2(rim.x,0.),vec2(0.,rim.y),z);' : 'gl_FragDepth=raw;'} }`,
 };
 
 /**
@@ -168,13 +171,16 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
   const wide64 = { type: T.HalfFloatType }, tight = renderer.extensions.has('EXT_color_buffer_float') ? { format: T.RGBFormat, type: T.UnsignedInt101111Type } : wide64, hdr = size.packed ? tight : wide64;
   const rt = (o = hdr) => new T.WebGLRenderTarget(1, 1, { depthBuffer: false, ...o }); let main;
   const shade = rt({ type: T.HalfFloatType, format: T.RGFormat }), shaft = rt(), calm = rt(), focus = rt({ type: T.HalfFloatType }), blurred = rt({ type: T.HalfFloatType }), mips = Array.from({ length: size.mips }, () => rt()), ups = mips.slice(1).map(() => rt());
-  const P = { src: v(null), add: v(null), dep: v(null), px: vec(0, 0), nf: vec(0, 0), proj: vec(0, 0), wide: vec(0, 0), at: vec(0, 0, 0), ao: v(null), blm: v(null), ray: v(null), ray2: v(null), f: vec(0, 0, 0, 0), g: vec(1, 1, 0, 1), k: vec(0, 0, 0, 0), tint: v(new T.Color()), grain: v(0) };
-  const passes = Object.fromEntries(Object.entries(lens).map(([name, text]) => [name, new T.ShaderMaterial({ uniforms: P, depthTest: name === 'end', depthWrite: name === 'end', depthFunc: T.AlwaysDepth,
+  const P = { src: v(null), add: v(null), dep: v(null), px: vec(0, 0), nf: vec(0, 0), proj: vec(0, 0), wide: vec(0, 0), at: vec(0, 0, 0), ao: v(null), ray: v(null), ray2: v(null), f: vec(0, 0, 0, 0), g: vec(1, 1, 0, 1), k: vec(0, 0, 0, 0), tint: v(new T.Color()), grain: v(0), rim: vec(0, 0) };
+  // worn: what the drawing does to a picture (drawing.js), done in the same go. The depth then stays where the scene was drawn.
+  const pass = (text, deep, worn = '') => new T.ShaderMaterial({ uniforms: P, depthTest: deep, depthWrite: deep, depthFunc: T.AlwaysDepth,
     vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 u; uniform sampler2D src,add,dep,ao,blm,ray,ray2; uniform vec2 px,nf,proj,wide; uniform vec3 at,tint; uniform vec4 g,k,f; uniform float grain;
+    fragmentShader: `varying vec2 u; uniform sampler2D src,add,dep,ao,ray,ray2; uniform vec2 px,nf,proj,wide,rim; uniform vec3 at,tint; uniform vec4 g,k,f; uniform float grain;
       float lin(vec2 p){ return nf.x*nf.y/(nf.y-texture2D(dep,p).x*(nf.y-nf.x)); }
       float out_(float z){ return f.w*max(smoothstep(f.x,f.y,z)*(z>nf.y*.9?.35:1.),.75*smoothstep(f.z,f.z*.45,z)); }
-      float hash(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); } ${text(size)}` })]));
+      float hash(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); } ${text(size, worn)}` });
+  const passes = Object.fromEntries(Object.entries(lens).map(([name, text]) => [name, pass(text, name === 'end')])), clad = new Map();
+  const cladIn = worn => { let m = clad.get(worn.id); if (!m) clad.set(worn.id, m = pass(lens.end, false, 'float z(vec2 p){ return lin(p); } vec3 ink(vec2 p){ return sqrt(clamp(texture2D(src,p).rgb*g.w,0.,1.)); }' + worn.text)); return m; };
   const blit = (m, target, source, w, h) => { P.src.value = source; if (w) P.px.value.set(1 / w, 1 / h); quad.material = m; renderer.setRenderTarget(target); renderer.render(board, eye); };
   { const all = new T.Scene(); for (const m of Object.values(passes)) all.add(new T.Mesh(quad.geometry, m)); renderer.setRenderTarget(shade); renderer.compile(all, eye); renderer.setRenderTarget(null); }
 
@@ -210,7 +216,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
     U.lkSun.value.copy(dir.normalize()); U.lkOrb.value.copy(live ? w < 1.5 ? sky3.sunAt.value : sky3.moonAt.value : dir).normalize(); const change = i === 1 ? Math.sin(Math.PI * f) : 0; U.lkSunCol.value.multiplyScalar(1 - .75 * change); U.lkDisc.value = 1 - change;
     U.lkHeaven.value.set(0, 0, 0, 0); if (calendar) U.lkHeaven.value.copy(calendar); if (level.weather === 'storm') U.lkHeaven.value.y = .9; const { y: cloud, z: mist } = U.lkHeaven.value;
     U.lkSunCol.value.multiplyScalar(1 - .55 * cloud); U.lkSky.value.multiplyScalar(1 + .22 * cloud); U.lkGlow.value.multiplyScalar(1 - .8 * cloud); c3.setScalar(.5 * (U.lkZenith.value.g + U.lkSky.value.g)); U.lkZenith.value.lerp(c3, .6 * cloud); U.lkHorizon.value.lerp(c3, .5 * cloud);
-    U.lkAir.value.set(mix('haze') * (1 + 1.5 * mist + .5 * cloud), mix('fall'), feet[1] - 1, 1); U.lkTime.value = clock; U.lkNight.value = Math.max(0, w - 1); U.lkFar.value = fromAbove ? Math.max(0, camera.position.y - feet[1] - 6) : 0;
+    const fall = mix('fall'); U.lkAir.value.set(mix('haze') * (1 + 1.5 * mist + .5 * cloud) * Math.exp(-Math.max(0, camera.position.y - feet[1] + 1) * fall), fall, feet[1] - 1, 1); U.lkTime.value = clock; U.lkNight.value = Math.max(0, w - 1); U.lkFar.value = fromAbove ? Math.max(0, camera.position.y - feet[1] - 6) : 0;
     P.g.value.w = mix('lift'); U.lkShown.value = 1 / P.g.value.w; U.lkFill.value.copy(U.lkSky.value).lerp(U.lkSunCol.value, .25).multiplyScalar(hand.fill * (1 + .5 * Math.min(1, w) + 5 * U.lkNight.value)); P.tint.value.copy(U.lkSky.value);
     const { hearth, t } = field, dusk = Math.min(1, w); if (hearth && t) U.lkFire.value.set(hearth[0], t.heightAt(...hearth) + 1.5, hearth[1], (.16 + .5 * dusk + .5 * U.lkNight.value) * (.93 + .07 * Math.sin(clock * 9.3) * Math.sin(clock * 5.1)));
     // Four lanterns at most, each fading out before a fifth could take its place.
@@ -254,12 +260,14 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
       frame++; now = { feet, fromAbove }; choose(id, next?.edition); dress(next); light(camera, feet, clock, fromAbove, watch); pace.tick(load?.gap ?? dt, load);
       if (U.lkFeet) { U.lkFeet.value.fromArray(feet); camera.getWorldDirection(ahead); U.lkAhead.value.set(ahead.x, ahead.z); }
       if (combed !== id) { combed = id; field.comb(groundOf(id).blade); }
-      field.show(!fromAbove || camera.position.y - feet[1] < 26, STEPS[pace.step][3]);
+      camera.updateMatrixWorld(); field.show(!fromAbove || camera.position.y - feet[1] < 26, STEPS[pace.step][3], camera, feet, U.lkAhead?.value);
       aim(camera, feet); focusOn(camera, feet, dt, fromAbove);
       return this;
     },
-    /** In place of rendering the scene into the drawing's target. */
-    paint(target, camera) {
+    /** A drawing's own finish, put on with the last step of the light: to be compiled beforehand. */
+    wearing(worn) { quad.material = cladIn(worn); return board; },
+    /** In place of rendering the scene into the drawing's target. worn: a finish to put on at once; then it says where the depth is. */
+    paint(target, camera, worn = null) {
       const [, shafts, contact, , soft, looks] = STEPS[pace.step], L = hand.lens, { width: W, height: H } = target, hw = Math.max(2, W >> 1), hh = Math.max(2, H >> 1);
       // Its own depth each time: a shared one keeps the old picture's size when the drawing changes.
       // At this density two samples a pixel are as smooth as four, for half the memory.
@@ -267,7 +275,7 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
       // three.js asks for either only once, when it makes the buffer.
       if (main && (main.samples !== samples || main.texture.type !== kind.type)) { main.depthTexture.dispose(); main.dispose(); main = null; }
       main ??= new T.WebGLRenderTarget(W, H, { ...kind, samples, depthTexture: new T.DepthTexture(W, H, T.UnsignedIntType) });
-      main.setSize(W, H); P.dep.value = main.depthTexture; for (const m of [shade, focus, blurred]) m.setSize(hw, hh); for (const m of [shaft, calm]) m.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); mips.forEach((m, j) => m.setSize(Math.max(1, hw >> j), Math.max(1, hh >> j))); ups.forEach((m, j) => m.setSize(mips[j].width, mips[j].height));
+      main.setSize(W, H); P.dep.value = main.depthTexture; for (const m of [shade, focus, blurred]) m.setSize(hw, hh); for (const m of [shaft, calm]) m.setSize(Math.max(1, W >> 2), Math.max(1, H >> 2)); mips.forEach((m, j) => m.setSize(Math.max(1, W >> j + 2), Math.max(1, H >> j + 2))); ups.forEach((m, j) => m.setSize(mips[j].width, mips[j].height));
       P.nf.value.set(camera.near, camera.far); P.proj.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]); P.wide.value.set(.0105 * H / W, .0105); U.lkFine.value = Math.max(0, Math.log2(RING * 2 * P.proj.value.y / H));
       const orb = U.lkOrb.value, front = ahead.dot(orb); v3.copy(orb).multiplyScalar(400).add(camera.position).project(camera); P.at.value.set(v3.x * .5 + .5, v3.y * .5 + .5, smooth(front, .15, .6) * (1 - .7 * U.lkNight.value) * (1 - .8 * U.lkHeaven.value.y) * U.lkDisc.value);
       // Everything has moved by now. Work out once where it all stands: the bodies need it before the scene is drawn.
@@ -279,16 +287,16 @@ export function lightPass(renderer, scene, { level, sun, low = false, lamps = []
       if (dark) blit(passes.ao, shade, src, W, H);
       blit(passes.first, mips[0], src, W, H); for (let j = 1; j < mips.length; j++) blit(passes.down, mips[j], mips[j - 1].texture, mips[j - 1].width, mips[j - 1].height);
       let from = mips.at(-1); for (let j = ups.length - 1; j >= 0; j--) { P.add.value = mips[j].texture; blit(passes.up, ups[j], from.texture, from.width, from.height); from = ups[j]; } P.add.value = null;
-      if (rays) { blit(passes.ray, shaft, src, W, H); blit(passes.calm, calm, shaft.texture, shaft.width, shaft.height); }
+      if (rays) { blit(passes.open, shaft, src, shaft.width, shaft.height); blit(passes.near, calm, shaft.texture); P.add.value = ups[0].texture; blit(passes.ray, shaft, calm.texture); P.add.value = null; }
       if (P.f.value.w > 0) { blit(passes.soft, focus, src, W, H); blit(passes.blur, blurred, focus.texture, hw, hh); }
-      P.ao.value = shade.texture; P.blm.value = ups[0].texture; P.ray.value = calm.texture; P.ray2.value = blurred.texture; blit(passes.end, target, src, hw, hh); P.ao.value = P.blm.value = P.ray.value = P.ray2.value = P.src.value = null;
-      Object.assign(sample, { step: pace.step, keep });
+      P.ao.value = shade.texture; P.ray.value = rays ? shaft.texture : ups[0].texture; P.ray2.value = blurred.texture; if (worn) P.rim.value.set(worn.line / W, worn.line / H); blit(worn ? cladIn(worn) : passes.end, target, src, hw, hh); P.ao.value = P.ray.value = P.ray2.value = P.src.value = null;
+      Object.assign(sample, { step: pace.step, keep }); return worn ? main.depthTexture : null;
     },
     rest,
     release() {
       people.release(); shades.release(); book.revert(); field.release(); setShadow(before, true); renderer.shadowMap.enabled = lit0.on; sun.castShadow = lit0.cast;
       sun.position.copy(lit0.sun); sun.target.position.copy(lit0.target);
-      for (const o of [sky, heaven, main, main?.depthTexture, shade, shaft, calm, focus, blurred, ...mips, ...ups, ...Object.values(passes), quad.geometry, U.lkNoise.value]) o?.dispose();
+      for (const o of [sky, heaven, main, main?.depthTexture, shade, shaft, calm, focus, blurred, ...mips, ...ups, ...Object.values(passes), ...clad.values(), quad.geometry, U.lkNoise.value]) o?.dispose();
     },
   };
 }

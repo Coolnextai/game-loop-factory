@@ -12,9 +12,10 @@ import { marketArt } from './market-art.js';
 import { rangeStamp } from './range-art.js';
 import * as THREE from 'three';
 import { drawingOf, HERO } from './direction.js';
-import { drawingPass } from './drawing.js';
+import { celled, drawingPass } from './drawing.js';
 import { lightPass } from './light.js';
 import { cardOf, gpuClock } from './load.js';
+import { leaveOut } from './checkup.js';
 import { pixelActors, pixelWeapon } from './pixel-art.js';
 import { baked, hug } from './crown.js';
 import { createWeaponStage } from './weapon-stage.js';
@@ -386,7 +387,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const gpu = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
     if (/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(gpu)) low = true;
   }
-  // The screen's own pixels, up to three to a point. The picture itself is drawn coarser than that (drawing.js pictureSize).
+  // The screen's own pixels, up to two to a point, or three for a drawing made of cells: those need whole ones. A denser screen
+  // shows the canvas a little larger. The page does that for nothing, and what it takes from the lines is given back first (drawing.js).
   let finest = 2; const smoothCanvas = !!renderer.getContext().getContextAttributes?.()?.antialias;
   const density = () => Math.min(devicePixelRatio || 1, low ? 1 : finest), ratio = density();
   renderer.setDrawingBufferSize(canvas.clientWidth || 1,canvas.clientHeight || 1,ratio);
@@ -814,6 +816,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const seasons = new Map(), sketches = new Map();
   // One hero in every theme and drawing. Those choose the paint, never the person.
   const person = { state: 'none', parts: null };
+  let again = null; // draws the last picture once more
   let technique = 'original', display, voice, lighting = false, light = null;
   const worked = gpuClock(renderer.getContext()), card = cardOf(renderer.getContext());
   // A theme's own trees are eased into the solid crown once. Packed drawings arrive already fitted (drawing-pack.mjs).
@@ -998,6 +1001,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     get lit() { return lighting; },
     /** How hard the card works on a picture (ms, null where the browser does not tell) and which card it is. */
     get load() { return { gpu: worked.ms, card }; },
+    /** The last picture, to be drawn again without some of its things (checkup.js). The game must stand still until undo(). */
+    trial() {
+      if (!again) throw new Error('还没画过一张');
+      const gl = renderer.getContext(), out = leaveOut(renderer, () => ({ scene, sky: land?.sky, people: new Set([hero.root, ...foes.map(v => v.m.root)]) })), dot = new Uint8Array(4), ratio = renderer.getPixelRatio(), still = again;
+      return { draw(kinds) { out.set(kinds); still(0, null); }, wait() { renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); },
+        small(on) { renderer.setPixelRatio(on ? ratio / 2 : ratio); }, undo() { out.undo(); renderer.setPixelRatio(ratio); still(0, null); },
+        about: { size: [canvas.width, canvas.height], dots: Math.round(ratio * 100) / 100, step: light?.step || 0, lit: lighting, card } };
+    },
     setLight(on) {
       lighting = !!on;
       if (!lighting && light) { light.release(); light = null; if (!land?.kit?.drawing) { display?.release(); display = null; } if (art.world) this.setPresentation(art.id, art.pin, voice); }
@@ -1625,17 +1636,19 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       team?.frame(clock,dt,camera,fromAbove,defending,focus);
       if (drawing || lighting) {
-        // Three only where the last step stretches the picture (drawing.js), and not on a card that is already giving things up.
-        finest = smoothCanvas || light?.step > 1 ? 2 : 3;
+        // Not on a card that is already giving things up.
+        finest = !celled(drawing) || smoothCanvas || light?.step > 1 ? 2 : 3;
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level.line);
         if (lighting) light ??= lightPass(renderer, scene, { level, sun, low, lamps: SKY.lamps.value,
           actors: () => foes.filter(v => !v.away && !v.f.gone && !v.f.dormant && v.m.root.visible).map(v => v.m.root.position),
           bodies: () => { crowdRoots.length = 1; crowdRoots[0] = hero.root; for (const v of foes) if (!v.away) crowdRoots.push(v.m.root); return crowdRoots; } });
-        const lit = light?.frame({ id: drawing || 'original', camera, land, feet, dt, clock, fromAbove, watch: land?.watch?.value || 0, load: load && { ...load, gpu: worked.ms } });
-        worked.begin();
-        try { display.draw(drawing || 'original', camera, hero, lit); } finally { worked.end(); }
-        light?.rest();
-      } else { finest = 2; worked.begin(); try { renderer.render(scene, camera); } finally { worked.end(); } }
+        const picture = (dt, load) => {
+          const lit = light?.frame({ id: drawing || 'original', camera, land, feet, dt, clock, fromAbove, watch: land?.watch?.value || 0, load });
+          try { display.draw(drawing || 'original', camera, hero, lit, (devicePixelRatio || 1) / renderer.getPixelRatio()); } finally { light?.rest(); }
+        };
+        worked.begin(); try { picture(dt, load && { ...load, gpu: worked.ms }); } finally { worked.end(); }
+        again = picture;
+      } else { finest = 2; worked.begin(); try { renderer.render(scene, camera); } finally { worked.end(); } again = () => renderer.render(scene, camera); }
     },
     DEG,
   };

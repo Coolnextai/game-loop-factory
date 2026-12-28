@@ -46,7 +46,7 @@ body[data-drawn=badlands] {
 
 /* ---- the surfaces. #skin is on no element: it lends these rules an id's weight, so they win over a panel's older
    colours in style.css without !important. Inside, :where() adds no weight, so of two rules here the later one wins. */
-:is(.hud.panel,.hud.choice,.hud.help,.hud.views.open,.estate,.dev-options,.smithy,.war-table,.practice .lesson-menu,.atlas>section,#skin) {
+:is(.hud.panel,.hud.choice,.hud.help,.hud.views.open,.estate,.dev-options,.smithy,.war-table,.practice .lesson-menu,.atlas>section,.checkup,#skin) {
   color:var(--k-text); background:var(--k-page); border:var(--k-w) solid var(--k-rim); border-radius:var(--k-r); outline:0; box-shadow:var(--k-shadow);
   font-family:system-ui,sans-serif; letter-spacing:normal; backdrop-filter:none; scrollbar-color:var(--k-line) transparent;
   &::backdrop { background:#070b16b8 }

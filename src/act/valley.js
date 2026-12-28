@@ -5,7 +5,7 @@ import * as T from 'three';
 import { furnish } from './artkit.js';
 import { scatter } from './wildflowers.js';
 import { groundOf, groundPaint } from './ground-paint.js';
-import { gritMap } from './grit.js';
+import { gritMap, softMap } from './grit.js';
 
 function field(t, level, signals) {
   const n = 384, data = new Uint8Array(n * n * 4);
@@ -70,11 +70,24 @@ function field(t, level, signals) {
   return { map, area, shore, shade };
 }
 
+const dice = `
+  float hash(vec2 p) {
+    vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);
+  }
+  // Two numbers for little more than one.
+  vec2 hash2(vec2 p) {
+    vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy);
+  }
+  float noise2(vec2 p){
+    vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+  }`;
 const vertex = `
   varying vec3 p, norm;
   #ifdef GROUND
     attribute vec2 trail;
-    varying vec2 paint;
+    varying vec2 paint, wide;
+    ${dice}
   #endif
   void main(){
     #ifdef GROUND
@@ -82,6 +95,10 @@ const vertex = `
     #endif
     p=(modelMatrix*vec4(position,1.)).xyz;
     norm=normal;
+    #ifdef GROUND
+      // Stretches of ground wider than three metres bend too little to be asked for at every pixel. A corner each metre is enough.
+      wide=vec2(noise2(p.xz*.28),noise2(p.xz*.13+19.));
+    #endif
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`;
 const hourColor = `
@@ -92,18 +109,12 @@ const hourColor = `
   }`;
 const common = hourColor + `
   uniform float time, snowLine, raisedView;
-  uniform sampler2D stamps, grit;
+  uniform sampler2D stamps, grit, soft;
   uniform vec4 area;
   uniform vec3 feet, sunAt, moonAt;
   uniform vec4 heaven; // aurora, clouds, mist, and whether the clock moves them
   varying vec3 p, norm;
-  float hash(vec2 p) {
-    vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);
-  }
-  float noise2(vec2 p){
-    vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
-  }
+  ${dice}
   vec3 stamp(vec2 v){return texture2D(stamps,(v-area.xy)*area.zw).rgb;}
   vec3 haze(vec3 c,float d){
     d*=1.+.8*heaven.z;
@@ -121,7 +132,7 @@ const common = hourColor + `
 `;
 // Art-directed sRGB ramp in the display shader. World-space brush marks follow sloped paths.
 const ground = forms => common + forms + `
-  varying vec2 paint;
+  varying vec2 paint, wide;
   #ifdef FIRE_COURT
     uniform vec2 hearth;
   #endif
@@ -154,7 +165,7 @@ const ground = forms => common + forms + `
     #ifdef BARE
       dist=0.; // photographed from high above, but wanted as seen from beside it
     #endif
-    Ground made=groundAt(p,norm,paint,dist);
+    Ground made=groundAt(p,norm,paint,wide,dist);
     float broad=made.broad, dab=made.dab, flakes=0., trail=made.road;
     #ifdef SNOW
       flakes=noise2(x*vec2(11.,17.));
@@ -388,7 +399,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   entry.grounds = grounds.map(({ s }) => {
     const t = s.terrain;
     const sheet = field(t, level, entry.signals);
-    const local = { ...uniforms, snowLine: { value: t.snowLine ?? 1e4 }, stamps: { value: sheet.map }, grit: { value: gritMap() }, area: { value: sheet.area } };
+    const local = { ...uniforms, snowLine: { value: t.snowLine ?? 1e4 }, stamps: { value: sheet.map }, grit: { value: gritMap() }, soft: { value: softMap() }, area: { value: sheet.area } };
     if (!snow) scatter(entry, t, sheet, low, level.waves?.watch && {hourColor, linear:kit.drawing});
     if (grounds.length === 1) entry.lagoon = shader(water, { defines: style, uniforms: local, transparent: true, depthWrite: false, side: T.FrontSide });
     if (!low) {

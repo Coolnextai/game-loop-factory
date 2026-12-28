@@ -2436,3 +2436,13 @@ body.neat[data-art][data-drawing] .z.task .goal { background:var(--glass); borde
 @media(pointer:coarse) { .pulse { left:188px; top:max(12px,env(safe-area-inset-top)); font-size:11px; padding:1px 7px } }
 /* Upright there is no room for a sentence between the bar and the buttons. */
 @media(pointer:coarse) and (max-width:480px) { .pulse { max-width:124px; white-space:normal } }
+
+/* The check-up of the picture (checkup.js): one page that fits a photograph, on a phone lying down too. */
+.checkup { position:fixed; z-index:70; left:50%; top:50%; transform:translate(-50%,-50%); box-sizing:border-box; width:min(560px,calc(100vw - 24px)); max-height:calc(100dvh - 20px); overflow:auto; padding:14px 18px; background:#1b222b; color:#f1f3f5; font:14px/1.5 system-ui,sans-serif; border-radius:12px }
+.checkup h3 { margin:0 0 4px; font-size:16px }
+.checkup .line { margin:0 0 8px }
+.checkup progress { width:100% }
+.checkup dl { display:grid; grid-template-columns:auto 1fr; gap:2px 16px; margin:0 0 10px; font-variant-numeric:tabular-nums }
+.checkup dt { opacity:.78 } .checkup dd { margin:0; text-align:right }
+.checkup .foot { display:flex; gap:10px; justify-content:flex-end } .checkup .foot button { min-height:38px; padding:4px 18px; font:inherit }
+@media(max-height:460px) { .checkup { padding:8px 14px; font-size:12px; line-height:1.36 } .checkup .line { margin-bottom:4px } .checkup dl { margin-bottom:4px; gap:0 14px } .checkup .foot button { min-height:32px } }

@@ -62,7 +62,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBuy = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onFrames = null, onPick = null, onLeave = null, onTest = null, onWipe = null, onChat = null, onMute = null, onMode = null, bindOrbit = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBuy = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onFrames = null, onCheckup = null, onPick = null, onLeave = null, onTest = null, onWipe = null, onChat = null, onMute = null, onMode = null, bindOrbit = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -139,6 +139,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   if (whitebox?.art) item('art', level.waves?.watch?.clock ? '画风和光影' : '画风对照', whitebox.art);
   item('keys', level.field && level.waves?.watch?.regroup?'守夜手册':'按键说明', () => toggleHelp());
   if(tests && onTest)item('tester','开发者选项',()=>{fold(false);onTest();});
+  if (onCheckup) item('exam', '画面体检 · 约 20 秒', () => { fold(false); onCheckup(); }); // a player's too: only their own machine can tell
   shelf = tests || list;
   // the whitebox's debug looks (props.js): names and what each thing is for, the colliders, the models from the asset list
   if (whitebox) {

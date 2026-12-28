@@ -72,7 +72,8 @@ export function drawSky(renderer, small = false) {
   // A big ball turns so slowly from light to dark that 256 steps show along the edge of a tone.
   const deep = small ? {} : { type: T.HalfFloatType }, lit = rt(W, H, { depthBuffer: true, ...deep }); draw(lit, [mesh(near, ball)], new T.Color(.5, .5, .5));
   const keep = { magFilter: T.LinearFilter, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true, depthBuffer: false };
-  const ring = new T.WebGLRenderTarget(W, H, { ...keep, ...deep, wrapS: T.RepeatWrapping }), sheet = new T.WebGLRenderTarget(S, S, { ...keep, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping });
+  // The ring is seen at one size over the whole screen (lkFine): no pixel ever stands between two of its copies.
+  const ring = new T.WebGLRenderTarget(W, H, { ...keep, ...deep, minFilter: T.LinearMipmapNearestFilter, wrapS: T.RepeatWrapping }), sheet = new T.WebGLRenderTarget(S, S, { ...keep, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping });
   const page = (target, uniforms, fragmentShader) => { const geo = new T.PlaneGeometry(2, 2), m = new T.ShaderMaterial({ uniforms, vertexShader: flat, fragmentShader, depthTest: false, depthWrite: false }), q = new T.Mesh(geo, m); q.frustumCulled = false; own.push(geo, m); draw(target, [q], 0); };
   page(ring, { a: { value: inside.texture }, b: { value: lit.texture } }, `varying vec2 u; uniform sampler2D a,b; void main(){ vec2 f=texture2D(a,u).rg, l=vec2(0.); float w=0.;
     // Where one ball meets the next a hair of light is left over: brushed out here, once, so that the edges between tones stay clean.

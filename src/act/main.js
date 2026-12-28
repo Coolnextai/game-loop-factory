@@ -37,6 +37,7 @@ import { stageOf, createDirector } from './stage.js';
 import { createStageBar } from './stagebar.js';
 import { createSteady } from './steady.js';
 import { createPulse, pulseTag } from './pulse.js';
+import { checkupPanel, measure, report, TRIAL } from './checkup.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
 import { createChat } from './chat.js';
 import { gameOf, remakeAndKeep, ask, hintsOf, apply as applyChanges } from './remake.js';
@@ -482,7 +483,7 @@ const dev=developerMenu({session,prepare:()=>saver.now(),
   exit:()=>{ const url=new URL(location.href);url.searchParams.delete('dev');
     if(url.href===location.href) location.reload(); else location.replace(url.href);
   }});
-const hud = createHud(level, { reduced,onTest:dev.open, onFrames: () => frames.toggle(),
+const hud = createHud(level, { reduced,onTest:dev.open, onFrames: () => frames.toggle(), onCheckup: () => examine(),
   bindOrbit:input.bindOrbit, onBrowse: i => pets?.browse(i), preview: view.preview,
   onCollect: ok => { if (ok) audio.accent([523, 659, 784]); },
   whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store && !spec.practice?.lessons ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onBuy: (key,n)=>{ if(chooser()===field)field.buy(key,n); }, onOrder: orderFort, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
@@ -1696,7 +1697,20 @@ const steady = createSteady({ store: progress, say: (word, error) => { console.e
   recover: () => { acc = 0; } });
 if (steady.stopped) trouble('上次停在「' + steady.stopped + '」这一步 · 截图给作者');
 addEventListener('pagehide', () => steady.clear());
-const beat = (now) => { requestAnimationFrame(beat); pulse.open(now); steady.frame(() => frame(now)); pulse.close(); frames.show(view?.drawing?.fine, view?.load); };
+// Watch the game as it runs, then stop it and measure one picture (checkup.js). It goes on once the page of numbers is closed.
+let examined = false;
+async function examine() {
+  if (document.querySelector('.checkup')) return;
+  const box = checkupPanel(), next = () => new Promise(go => requestAnimationFrame(go));
+  try {
+    box.say('先看平时跑多快，照常玩两秒…'); await new Promise(go => setTimeout(go, TRIAL.live * 1000));
+    const live = { fps: pulse.fps, own: pulse.load.own, gpu: view.load.gpu }, trial = view.trial(); let result;
+    examined = true; result = await measure(trial, { next, say: share => box.say('正在量，游戏先停一下…', share) });
+    document.exitPointerLock?.(); box.show(report(result, { ...trial.about, live, drawing: drawingOf(view.drawing.active).name, device: navigator.userAgent }), () => { examined = false; pulse.skip(); });
+    window.__act.checkup = result;
+  } catch (e) { console.error(e); examined = false; pulse.skip(); box.remove(); hud.notify('没量成，再试一次'); }
+}
+const beat = (now) => { requestAnimationFrame(beat); if (examined) return; pulse.open(now); steady.frame(() => frame(now)); pulse.close(); frames.show(view?.drawing?.fine, view?.load); };
 document.addEventListener('visibilitychange', () => pulse.skip());
 await navigation;
 requestAnimationFrame(beat);
