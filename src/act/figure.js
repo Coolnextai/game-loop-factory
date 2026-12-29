@@ -33,6 +33,7 @@ import { createRig, GRIP } from './rig.js';
 import { createMannequin } from './mannequin.js';
 import { newPose, copyPose, sample, blend, maskOf, restPose } from './clips.js';
 import { motionClip } from './motion.js';
+import { fitRestGrip } from './motion-body.js';
 import { BODIES } from './bodies.js';
 
 /**
@@ -336,7 +337,8 @@ export function createFigure(lib, opts = {}) {
       case 'swing': case 'heavy': {
         if (f.take) {
           st.blowEnd = null;
-          sample(motionClip(f.take, lib.bones), f.time, p);
+          if (f.solved) copyPose(p,f.solved);
+          else sample(motionClip(f.take, lib.bones), f.time, p);
           return `blow:take:${f.step}`;
         }
         if (f.form === 'thrust') return thrust(f, p);
@@ -855,6 +857,7 @@ export function createFigure(lib, opts = {}) {
         if (key !== prevKey.split('|')[0]) st.keyT = 0;
         st.key = full;
       }
+      if (f?.solved) st.fade = null;
       if (st.fade) {
         st.fade.t += dt;
         const u = st.fade.t / st.fade.dur;
@@ -863,8 +866,10 @@ export function createFigure(lib, opts = {}) {
       if (!f?.take) additive(anim, out, f?.planted ? fk2 : key, dt);
       carrying(anim, out, dt, !!fk2 || !!st.tail);
       copyPose(st.last, out);
-      fitLegs(anim, out, env, dt);
+      if (!f?.solved) fitLegs(anim, out, env, dt);
       if (!f?.take) twoHands(anim, out, dt);
+      st.restGrip = env?.phys && rig.edge && anim.armed && !rig.grip2 && (!f || f.pose === 'ready')
+        ? fitRestGrip(out,lib,rig,env,dt,st.restGrip) : null;
       opts.layer?.({ p: out, I, Wp, Wq, restW, fk, turn, twoBone, handTo, copyPose, blend }, anim, dt); // a body's own work on top (soldier.js)
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';

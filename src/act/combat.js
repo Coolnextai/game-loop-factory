@@ -303,8 +303,9 @@ function rng(seed) {
 /** How deep the legs go under a thrust (figure.js lungeLegs): the further it steps, the deeper. */
 export const deepOf = (s) => (s.dash ? 0.9 : Math.min(1, Math.max(0.45, (s.lunge || 0) / 5)));
 
-import { swingPhase, strikePose, strikeImpact, strikeSpec, strikeDuration } from './strikes.js';
-import { motionTime, motionDelta, contactSegment, sweptContact } from './motion.js';
+import { swingPhase, strikePose, strikeImpact, strikeSpec, strikeDuration, flightDrive, resolveFlight, canContact } from './strikes.js';
+import { solveHeldMotion } from './motion-body.js';
+import { motionTime, motionDelta, sweptContact } from './motion.js';
 export { swingPhase };
 
 /** What a swing strikes with at this moment (null: nothing): a blow of several cuts, each in its own time. */
@@ -847,7 +848,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
       case 'swing': {
         const s = a.spec;
         // Consume even the final partial step once before releasing control.
-        if (a.strike?.travel && before < strikeDuration(s)) {
+        if (a.lock > 0) a.lock = Math.max(0, a.lock - dt);
+        if ((a.strike?.travel && before < strikeDuration(s)) || (a.launched && !a.landed && f.ch.mode === 'air') || a.lock > 0) {
           a.t = Math.min(a.t, strikeDuration(s));
           return;
         }
@@ -886,10 +888,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
     if (!a) return null;
     switch (a.kind) {
       case 'swing': {
-        if (a.strike?.travel) {
-          const delta = motionDelta(a.strike, a.driven ?? 0, a.t, strikeDuration(a.spec), a.yaw);
+        if (a.strike?.travel || a.strike?.flight) {
+          const delta = a.strike.travel ? motionDelta(a.strike, a.driven ?? 0, a.t, strikeDuration(a.spec), a.yaw) : [0, 0];
           a.driven = a.t;
-          return { move: [0, 0], drive: { vel: delta.map(v => dt > 0 ? v / dt : 0), yaw: a.yaw } };
+          return { move: [0, 0], drive: flightDrive(a, ch, { vel: delta.map(v => dt > 0 ? v / dt : 0), yaw: a.yaw }) };
         }
         if (a.planted) return { move: [0, 0], drive: { vel: [0, 0], yaw: a.yaw } };
         const s = a.spec; const { phase, u } = swingPhase(a);
@@ -1071,7 +1073,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
     if (ch.mode === 'pull' && input.attackPressed && H.freeze <= 0 && !H.act) ch.letGo?.();
     const a = H.act; const onGround = ch.mode === 'ground'; const inAir = ch.mode === 'air';
     if (!inAir) H.airSwung = false; // one jump attack a jump
-    const recover = a?.kind === 'swing' && swingPhase(a).phase === 'recover';
+    const recover = a?.kind === 'swing' && !a.lock && !(a.launched && !a.landed) && swingPhase(a).phase === 'recover';
     const free = !a;
     // Sample the centre of the view independently from movement. Choose again
     // at each combo link or charge release. Never steer a committed strike.
@@ -1369,7 +1371,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
     };
     if (H.freeze > 0) return { ...base, move: [0, 0], jumpPressed: false, drive: { vel: [0, 0] } };
     const ai = actIntent(H, dt);
-    if (cameraMelee && ai?.drive && H.act?.kind === 'swing' && !H.act.strike?.travel && !W.planted && !H.act.spec.air && !H.act.spec.shot && !H.act.spec.chain && mag > 0.1) {
+    if (cameraMelee && ai?.drive && H.act?.kind === 'swing' && !H.act.strike?.travel && !H.act.strike?.flight && !W.planted && !H.act.spec.air && !H.act.spec.shot && !H.act.spec.chain && mag > 0.1) {
       const { yaw, vel } = ai.drive;
       const forward = mv[0] * Math.sin(yaw) + mv[1] * Math.cos(yaw);
       // Sidesteps and retreat keep their direction. Never convert a backwards
@@ -1946,7 +1948,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
     const body = H.gone ? {} : heroThink(load ? {...input, sprint:false, jump:false, jumpPressed:false, rollPressed:false,
       attack:false, attackPressed:false, guard:false} : input, dt);
     if (load) body.speedCap = Math.min(body.speedCap ?? Infinity,load);
-    if(!H.gone)H.ch.step(body, dt);
+    const action = H.act;
+    if(!H.gone && !(action?.frame && frozen.get(H)))H.ch.step(body, dt);
+    if (action?.strike) resolveFlight(action, H.ch);
     // what the guards hear of it (sense.js): its steps, by how it moves; a landing, by how far it fell
     cb.heroLoud = Math.max(0, cb.heroLoud - dt * 10);
     underfoot(); cb.hidden = !!H.ch.crouch && hideAt(H.ch.feet);
@@ -1987,6 +1991,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
     for (const f of fighters) {
       const a = f.act;
       if (f.gone || frozen.get(f) || a?.kind !== 'swing') continue;
+      if (a.strike?.motion?.take) {
+        const time = motionTime(a.strike.motion, a.t, strikeDuration(a.spec));
+        a.frame = solveHeldMotion(a.strike.motion.take, time, f.ch, phys, f.wpnId, a.frame, dt, fighters, f.ch.anim.fight?.pose === 'ready');
+        if (a.frame.blocked) { emit('obstructed',{by:f.id}); f.act=null; continue; }
+      }
+      if (!canContact(a, f.ch)) continue;
       const blow = cutOf(a); if (!blow) continue;
       if (blow.cut && a.cut !== blow.cut) {
         a.held = new Set(a.hit); // pushed a little by the cut before, they are still in reach of this one
@@ -1999,10 +2009,13 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
       const line = !a.strike?.contact && a.spec.form === 'thrust' ? C.thrustWidth : 0;
       let touches;
       if (a.strike?.contact?.from) {
-        const t = motionTime(a.strike.motion, a.t, strikeDuration(a.spec));
-        const segment = contactSegment(a.strike, t, f.ch.feet, f.ch.yaw), prev = a.segment;
+        const segment = [a.strike.contact.from,a.strike.contact.to].map(k => a.frame.points[k]);
+        if (!segment.every(Boolean)) continue; // missing attachment, e.g. unequipped in mid-swing
+        const prev = a.segment;
         a.segment = segment;
-        touches = (feet, body) => sweptContact(segment, prev, a.strike.contact.radius, feet, body);
+        const edge = a.frame?.axis && [a.strike.contact.from,a.strike.contact.to].some(k => k === 'tip' || k === 'grip');
+        const width = edge ? Math.min(a.frame.radius, a.strike.contact.radius) : a.strike.contact.radius;
+        touches = (feet, body) => sweptContact(segment, prev, width, feet, body);
       }
       // a gun's blow is its ball: it flies once, then the gun reloads
       if (a.spec.shot) { if (!a.fired) { a.fired = true; fire(f, a.spec.shot, a.target, a.aimAt); f.reloadT = (wp.reload || 0) + a.spec.recover; } continue; }

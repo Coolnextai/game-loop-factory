@@ -143,7 +143,8 @@ export async function openBox({emit,signal,base,source}){
           await run(['node','-e',"const f=require('node:fs'); f.writeFileSync(process.argv[1],f.readFileSync(0),{flag:'wx'})",file],{input:JSON.stringify(take)});
           const report={file,...meta,duration:take.dur,points:Object.keys(take.points),
             axes:'path[i] 为相对起点的 [左,前]。points[部位][i] 为本帧相对脚下的 [左,上,前] 米。时间 i/fps。grip 和 tip 是白模单手剑的参考挂点。',
-            samples:take.path.flatMap((p,i)=>i%Math.round(meta.fps/5)===0||i===meta.frames-1?[[i,...p]]:[])};
+            height:'clearance[i] 为原片最低脚离地高度，仅供设计。实际起落由 flight 和物理控制器决定。samples 为 [帧,左,前,原离地高度]。',
+            samples:take.path.flatMap((p,i)=>i%Math.round(meta.fps/5)===0||i===meta.frames-1?[[i,...p,take.clearance[i]]]:[])};
           await record(number);
           emit('exit',JSON.stringify(report),{number,by,code:0});
           return report;

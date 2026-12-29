@@ -40,7 +40,9 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
 
   function combat() {
     const a = cb.hero.act, fight = ch.anim.fight;
-    if (a?.kind === 'swing' && a !== swing && fight?.phase === 'active' && !a.spec.shot) {
+    const contact = a?.strike?.contact;
+    const limb = contact?.from && ![contact.from,contact.to].some(k => k === 'grip' || k === 'tip');
+    if (a?.kind === 'swing' && a !== swing && fight?.phase === 'active' && !a.spec.shot && !limb) {
       swing = a; cut = 0;
       emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? cb.hero.embers ?? 0, far: a.spec.embers || 0 });
     }
@@ -50,7 +52,8 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
     }
     for (const e of cb.events) {
       if (e.type === 'hit' && e.by === 'hero' && e.dmg > 0 && e.at)
-        emit('impact', 'hero', above(e.at, 0.86), { target: e.to });
+        emit('impact', 'hero', above(e.at, 0.86), { target: e.to,
+          ...(a?.segment ? { edge: { root:a.segment[0], tip:a.segment[1] } } : {}) });
       // a turn (chains.js TURN) burns where it lands, the more embers the more; a blow it met rings
       if (e.type === 'hit' && e.by === 'hero' && a?.spec?.embers && e.at) emit('burn', 'hero', above(e.at, 0.95), { heat: a.spec.embers });
       if (e.type === 'crack') emit('crack', 'hero', above(e.at, 0.06), { yaw: e.yaw, r: e.r, arc: e.arc * Math.PI / 180, heat: a?.spec?.embers || 0 });
@@ -190,6 +193,7 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
       if (!reduced && roaming && !arrival && recoil > 0)
         camera.rotateX(-0.009 * Math.sin(recoil * Math.PI / 0.12));
       const action = context.cb.hero.act;
+      if (action?.frame) root.rotation.x = root.rotation.z = 0;
       // the pause when a blow bites holds its trail too: gone by the time the body moved again, the cut that bit looked like one through air
       const held = action?.kind === 'swing' && context.cb.hero.freeze > 0;
       const path = sample(rig, action, ch.anim.fight?.phase, held ? 0 : dt);
@@ -201,7 +205,7 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
         if (q.key === 'impact') {
           const body = view.impactBody(q.target);
           if (body) {
-            q.at = contactPoint(path?.samples.at(-1), body.feet, body.radius, body.height, ch.feet);
+            q.at = contactPoint(q.edge || path?.samples.at(-1), body.feet, body.radius, body.height, ch.feet);
             if (q.seq != null) q.body = body;
           }
         }

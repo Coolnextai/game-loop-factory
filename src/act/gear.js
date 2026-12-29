@@ -98,11 +98,12 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
         if (on[slot]?.key === key && on[slot].fit === fit) continue;
         const sameEdge = slot === 'weapon' && L && on[slot]?.parts===JSON.stringify(L.parts) ? rig.edge : null;
         clear(slot);
-        if (slot === 'weapon') { rig.grip2 = 0; rig.edge = null; rig.bow = null; rig.hold = null; }
+        if (slot === 'weapon') { rig.grip2 = 0; rig.edge = null; rig.heldParts = null; rig.bow = null; rig.hold = null; }
         if (!L) continue;
         if (slot === 'weapon') {
           // in the hand and, sheathed, on the back (or the hip): figure.js shows the one or the other
           rig.edge = sameEdge || bladeEnds(L.parts);
+          rig.heldParts = L.parts;
           const a = build(L, drawing), b = lay(build(L, drawing), L.lie); rig.hold = L.hold || null;
           (L.socket === 'fist' ? fist : hand).add(a);
           if (L.string) rig.bow = stringed(a, L.string);

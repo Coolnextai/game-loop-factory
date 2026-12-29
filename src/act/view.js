@@ -1405,7 +1405,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         dress.wear(looks, land?.kit?.drawing, fitGear);
         blade(land?.kit?.pixelBlade, looks.weapon);
       }
-      hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground });
+      hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground, phys });
       clothes.step(dt); stands?.step(dt, feet);
       hero.root.visible = !!soldier || !cam.tooClose;
       if (combat) {

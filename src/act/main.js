@@ -1541,7 +1541,7 @@ function frame(now) {
   }
   const a = acc / DT;
   const lerp3 = (p, q) => [p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a, p[2] + (q[2] - p[2]) * a];
-  const feet = lerp3(prevFeet, ch.feet);
+  const feet = ch.anim.fight?.solved ? [...ch.feet] : lerp3(prevFeet, ch.feet);
   const feetOf = (f) => lerp3(prevOf.get(f) || f.ch.feet, f.ch.feet);
   const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? (ch.headUnder ? 0.9 : 1.25) : cam.first ? 1.55 : cam.C.height;
   // the camera frames a foe locked on, or a person 对准 picks (SR.3)

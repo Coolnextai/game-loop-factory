@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
-import { Vector3 } from 'three';
+import { Box3, Line3, Ray, Vector3 } from 'three';
+import { OBB } from 'three/addons/math/OBB.js';
 import { loadLibrary } from '../src/act/clips.js';
 import { createFigure } from '../src/act/figure.js';
+import { dressFigure } from '../src/act/gear.js';
+import { weaponLook } from '../src/act/looks.js';
+import { bladeTrack } from '../src/act/blade-track.js';
 import { makeScene, run, DT } from '../src/act/sim.js';
 
 test('同一输入换动作不改命中，换命中不改动作、镜头与脚步', async () => {
@@ -51,6 +55,24 @@ test('同一输入换动作不改命中，换命中不改动作、镜头与脚�
   assert.ok(c.distance>3 && a.distance<.3);
 });
 
+// Compare the actual oriented boxes, including blade thickness, guard and
+// pommel. A centre line alone can miss an overlap with the head or off arm.
+function bounds(mesh) {
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  return new OBB().fromBox3(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+}
+
+// Independent distance from the rendered edge to the target capsule surface.
+function gapToTarget(base, tip, {feet, T:{height, radius}}) {
+  const start = new Vector3(...feet), closest = new Vector3(), top = start.clone();
+  start.y += radius;
+  top.y += height - radius;
+  const up = new Ray(start, new Vector3(0,1,0));
+  const d = up.distanceSqToSegment(base, tip, closest);
+  if (closest.y > top.y) return new Line3(base,tip).closestPointToPoint(top,true,closest).distanceTo(top) - radius;
+  return Math.sqrt(Math.max(0,d)) - radius;
+}
+
 test('生成动作按真实剑刃判定，前进遇墙停下，攻击不穿墙', async () => {
   await R.init();
   const read = path => JSON.parse(fs.readFileSync(new URL('../' + path, import.meta.url)));
@@ -58,31 +80,68 @@ test('生成动作按真实剑刃判定，前进遇墙停下，攻击不穿墙',
   const {take, result:{strike}} = read('docs/data/acceptance/strike-generated.json');
   const a1 = {...strike, motion:{...strike.motion,take}};
   const lib = loadLibrary(read('src/act/anim/ual.json'));
+  const barrier = {kind:'box',id:'barrier',at:[-3,0,-32.08],size:[4,3,.15]};
+  const wallZ = barrier.at[2] + barrier.size[2] / 2;
   for (const wall of [false,true]) {
     const level = {...read('src/act/levels/'+source+'.json'), ...common, strikes:{blade:{a1}}};
-    if (wall) level.pieces.push({kind:'box',id:'barrier',at:[-3,0,-32.08],size:[4,3,.15]});
+    if (wall) level.pieces.push(barrier);
     const sc=makeScene(R,level,{combat:true}), {cb,ch,phys}=sc;
-    const target=cb.foes.find(f=>f.id==='dummy-2'), figure=createFigure(lib,{weapon:'blade'});
-    let hits=0, top=0;
+    const target=cb.foes.find(f=>f.id==='dummy-2'), figure=createFigure(lib);
+    const {rig}=figure, gear=dressFigure(rig), track=bladeTrack(false), parts=[];
+    gear.wear({weapon:weaponLook(cb.weapon)});
+    rig.inHand.traverse(m=>{if(m.isMesh) parts.push(m);});
+    assert.ok(parts.length && rig.edge);
+    const body=rig.bodyMeshes.filter(m=>m.parent.name!=='hand_r');
+    const phases=new Set();
+    let hits=0, top=0, previous, frozen=false, interrupted=false;
     try {
       for (let i=0;i<105;i++) {
         run(sc, DT, ()=>({attack:i>=4&&i<8,move:[0,0],yaw:Math.PI}));
-        figure.update(ch.anim,DT);
-        top=Math.max(top,target.ch.feet[1]);
-        if (!cb.events.some(e=>e.type==='hit' && e.to===target.id)) continue;
-        hits++;
-        assert.equal(ch.anim.fight.phase,'active');
         figure.root.position.fromArray(ch.feet);
         figure.root.rotation.y=ch.yaw;
-        // Check against the rendered blade, independently of baked landmarks.
-        const [x,y,z]=target.ch.feet;
-        const [a,b]=figure.rig.edge.map(p=>figure.rig.inHand.localToWorld(new Vector3(...p)));
-        assert.ok(Array.from({length:41},(_,k)=>a.clone().lerp(b,k/40)).some(p=>
-          Math.hypot(p.x-x,p.z-z)<target.ch.T.radius && p.y>y && p.y<y+target.ch.T.height));
+        figure.update(ch.anim,DT);
+        figure.root.updateMatrixWorld(true);
+        top=Math.max(top,target.ch.feet[1]);
+        if (cb.events.some(e=>e.type==='obstructed' && e.by===cb.hero.id)) interrupted=true;
+        const hit=cb.events.some(e=>e.type==='hit' && e.to===target.id);
+        const act=cb.hero.act, phase=ch.anim.fight?.phase;
+        const path=track(rig,act,phase,ch.anim.freeze?0:DT);
+        if (!ch.anim.fight?.take) { assert.ok(!hit); continue; }
+        phases.add(phase);
+        assert.ok(rig.inHand.visible && act.frame?.points?.tip, '出手时缺少可见剑刃或对应轨迹');
+        const [base,tip]=rig.edge.map(p=>rig.inHand.localToWorld(new Vector3(...p)));
+        const {points}=act.frame;
+        assert.ok(base.distanceTo(new Vector3(...points.grip))<.001 && tip.distanceTo(new Vector3(...points.tip))<.001,
+          '第 '+i+' 帧可见剑刃与判定错位');
+        const last=path.samples.at(-1);
+        assert.ok(tip.distanceTo(new Vector3(...last.tip))<.003 && base.distanceTo(new Vector3(...last.root))<.003,
+          '第 '+i+' 帧拖尾与可见剑刃错位');
+        if(previous) assert.ok(tip.distanceTo(previous)<=22*DT+.001, '剑尖相邻帧跳变');
+        if(frozen && ch.anim.freeze) assert.ok(tip.distanceTo(previous)<.001, '命中停顿时剑尖仍在移动');
+        previous=tip; frozen=ch.anim.freeze;
+        const boxes=body.map(bounds);
+        for(const mesh of parts) {
+          const held=bounds(mesh);
+          const j=boxes.findIndex(box=>box.intersectsOBB(held));
+          assert.ok(j<0, '第 '+i+' 帧武器穿过 '+body[j]?.parent.name);
+          const {min}=new Box3().setFromObject(mesh);
+          assert.ok(min.y>=-.001, '第 '+i+' 帧武器穿入地面');
+          if(wall) assert.ok(min.z>=wallZ-.001, '第 '+i+' 帧武器穿墙 '+(wallZ-min.z).toFixed(4)+' 米');
+        }
+        const gap=gapToTarget(base,tip,target.ch);
+        assert.ok(gap>=-.001, '剑刃穿入目标');
+        if(hit) {
+          hits++;
+          assert.equal(phase,'active');
+          assert.ok(gap<=.046, '未触及目标就已结算命中');
+        }
       }
+      if (interrupted) assert.ok(wall, '无遮挡时出手被打断');
+      else assert.deepEqual([...phases],['windup','active','recover']);
       assert.ok(!cb.hero.act);
       if (wall) {
-        assert.ok(ch.feet[2]>-31.75 && ch.feet[2]<-31.55);
+        // The toes or the weapon can be obstructed before the main capsule.
+        assert.ok(ch.feet[2]>=wallZ+ch.T.radius-.01 && ch.feet[2]<common.spawn[2]);
         assert.equal(hits,0); assert.equal(target.hp,20);
       } else {
         assert.equal(hits,1); assert.equal(target.hp,9.6);
@@ -90,5 +149,57 @@ test('生成动作按真实剑刃判定，前进遇墙停下，攻击不穿墙',
         assert.ok(Math.abs(ch.feet[2]+32.11)<.01 && Math.abs(ch.feet[0]+2.82)<.01);
       }
     } finally { cb.nav?.dispose(); phys.world.free(); }
+  }
+});
+
+test('生成动作的持械、空中部位接触、脚底与落地，包含低顶和墙边收势', async () => {
+  await R.init();
+  const read = path => JSON.parse(fs.readFileSync(new URL('../' + path, import.meta.url)));
+  const {source,common}=read('docs/data/acceptance/strike-comparison.json');
+  const {take,result:{strike}}=read('docs/data/acceptance/strike-flight.json');
+  const a1={...strike,motion:{...strike.motion,take}}, lib=loadLibrary(read('src/act/anim/ual.json'));
+  for (const obstacle of ['open','wall','ceiling']) {
+    const level={...read('src/act/levels/'+source+'.json'),...common,strikes:{blade:{a1}}};
+    if(obstacle==='wall') level.pieces.push({kind:'box',id:'wall',at:[-3,0,-32.08],size:[4,3,.15]});
+    if(obstacle==='ceiling') level.pieces.push({kind:'box',id:'roof',at:[-3,2.02,-32],size:[5,.12,5]});
+    const sc=makeScene(R,level,{combat:true}), {ch,cb,phys}=sc;
+    const target=cb.foes.find(f=>f.id==='dummy-2'), fig=createFigure(lib,{weapon:'blade'}), rig=fig.rig;
+    dressFigure(rig).wear({weapon:weaponLook(cb.weapon)});
+    const parts=[], body=rig.bodyMeshes.filter(m=>m.parent.name!=='hand_r');
+    rig.inHand.traverse(m=>{if(m.isMesh)parts.push(m);});
+    let hits=0, peak=0, landed=false;
+    try {
+      for (let i=0;i<108;i++) {
+        run(sc,DT,()=>({attack:i>=12 && i<16,move:[0,0],yaw:Math.PI}));
+        fig.root.position.fromArray(ch.feet);fig.root.rotation.y=ch.yaw;
+        fig.update(ch.anim,DT,{pos:ch.feet,yaw:ch.yaw,phys});fig.root.updateMatrixWorld(true);
+        peak=Math.max(peak,ch.feet[1]);
+        if(peak>.05 && ch.grounded)landed=true;
+        if(rig.inHand.visible && obstacle==='wall')
+          for(const mesh of parts)assert.ok(new Box3().setFromObject(mesh).min.z>=-32.006,'持械或收势穿过墙');
+        if(!cb.hero.act?.frame)continue;
+        const boxes=body.map(bounds);
+        for(const part of parts)assert.ok(!boxes.some(box=>box.intersectsOBB(bounds(part))),'武器与身体交叠');
+        for(const mesh of [...rig.bodyMeshes,...parts]){
+          const b=new Box3().setFromObject(mesh);
+          assert.ok(b.min.y>=-.003,'身体或武器穿过地面');
+          if(obstacle==='wall')assert.ok(b.min.z>=-32.006,'肢体穿墙');
+          if(obstacle==='ceiling')assert.ok(b.max.y<=2.021,'穿过低顶');
+        }
+        if(cb.events.some(e=>e.type==='hit'&&e.to===target.id)){
+          hits++;
+          assert.equal(ch.mode,'air');
+          assert.ok(ch.feet[1]>.25);
+          const segment=[strike.contact.from,strike.contact.to].map(k=>rig.B(k).getWorldPosition(new Vector3()));
+          assert.ok(gapToTarget(...segment,target.ch)<=strike.contact.radius);
+          assert.ok(gapToTarget(...rig.edge.map(v=>rig.inHand.localToWorld(new Vector3(...v))),target.ch)>.3);
+        }
+      }
+      assert.equal(hits,obstacle==='open'?1:0);
+      assert.equal(target.hp,obstacle==='open'?9.6:20);
+      if(obstacle==='open')assert.ok(peak>.34 && landed);
+      if(obstacle==='ceiling')assert.ok(peak<.23);
+      assert.ok(ch.grounded && !cb.hero.act);
+    } finally {cb.nav?.dispose();phys.world.free();}
   }
 });

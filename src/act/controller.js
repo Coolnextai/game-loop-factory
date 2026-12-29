@@ -366,6 +366,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {}, dor
   }
 
   function stepBody(intent, dt) {
+    ch.hitCeiling = ch.hitWall = false;
     const mv = intent.move; const mag = hyp(mv[0], mv[1]);
     let dir = mag > 0.05 ? [mv[0] / mag, 0, mv[1] / mag] : null;
     ch.wish = dir; // where the player wants to go (mechs.js: pushing a crate)
@@ -513,12 +514,21 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {}, dor
       ch.vel[1] = Math.max(D.jumpV, ch.vel[1]);
       ch.airLeft -= 1; ch.jumping = true; ch.buffer = 0; ch.peakY = ch.feet[1]; ch.jumpT = 0;
     }
+    // Action impulses go through the same capsule, slope, ceiling and floor
+    // resolution as a regular jump. A packet never sets a world position.
+    if (drive?.launch > 0 && wasGrounded && !sliding) {
+      ch.vel[1] = drive.launch;
+      ch.jumping = true; ch.coyote = ch.buffer = ch.jumpT = 0;
+      ch.peakY = ch.feet[1]; ch.powerSlide = null;
+    }
     if (ch.jumping) ch.jumpT += dt;
     const rising = ch.vel[1] > 0;
     const vyStart = ch.vel[1];
     if (sliding) { /* the slide set the speed down the slope */ } else if (!wasGrounded || rising) {
       const float = ch.jumping && Math.abs(ch.vel[1]) < T.apexBand;
-      ch.vel[1] -= D.gravity * (float ? T.apexMul : ch.vel[1] > 0 ? 1 : T.fallMul) * dt;
+      const gravity = (ch.vel[1] > 0 ? drive?.gravity : drive?.fallGravity ?? drive?.gravity)
+        ?? D.gravity * (float ? T.apexMul : ch.vel[1] > 0 ? 1 : T.fallMul);
+      ch.vel[1] -= gravity * dt;
       if (ch.vel[1] < -T.maxFall) ch.vel[1] = -T.maxFall;
     } else ch.vel[1] = 0;
 
@@ -551,11 +561,12 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {}, dor
     // at a step's face would stop the controller stepping up)
     ch.moved = hyp(res.m[0], res.m[2]) / dt;
     for (const n of res.normals) {
+      if (Math.abs(n[1]) < 0.4 && n[0] * want3[0] + n[2] * want3[2] < -1e-5) ch.hitWall = true;
       if (Math.abs(n[1]) < 0.4 && !wasGrounded) {
         const nl = hyp(n[0], n[2]); const nx = n[0] / nl; const nz = n[2] / nl;
         const into = ch.vel[0] * nx + ch.vel[2] * nz;
         if (into < 0) { ch.vel[0] -= into * nx; ch.vel[2] -= into * nz; }
-      } else if (n[1] < -0.4 && ch.vel[1] > 0) ch.vel[1] = 0;
+      } else if (n[1] < -0.4 && ch.vel[1] > 0) { ch.hitCeiling = true; ch.vel[1] = 0; }
     }
     ch.grounded = res.grounded && ch.vel[1] <= 0.01;
     probeGround();

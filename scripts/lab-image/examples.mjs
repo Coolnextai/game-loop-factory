@@ -13,7 +13,7 @@ return camera.focus;`},
   'motion.js#motionClip':{
     signature:'motionClip(take,lib.bones) → 可直接 sample 的全身动作',
     title:'workbox_motion 生成骨骼动画、自定义动作、选段与播放',
-    limits:'隔离工具按英文描述生成 2–10 秒动作，返回可 import 的 JSON 文件。文件即 take，含 fps、dur、每帧 path 和 points，局部 +X 左、+Y 上、+Z 前，单位米。用 clips.js 的 sample 自由采样，或给人物近战 strikes[武器名][招式名].motion 传 {take,from?,to?}，起止单位为源动作秒。可选位移查 motionDelta，命中查 strikeSpec。不含物理位移或自动伤害。',
+    limits:'隔离工具按英文描述生成 2–10 秒动作，返回可 import 的 JSON 文件。文件即 take，含 fps、dur、每帧 path 和 points，局部 +X 左、+Y 上、+Z 前，单位米。新片段的 bind 是骨骼绑定数据，clearance[i] 是原片第 i 帧最低脚离地米数，仅供选帧，身体高度由物理决定。用 clips.js 的 sample 自由采样，或给人物近战 strikes[武器名][招式名].motion 传 {take,from?,to?}，起止单位为源动作秒。水平位移查 motionDelta，起跳查 flightDrive，命中查 strikeSpec。',
     code:`const take={format:'act-motion-1',fps:30,frames:1,dur:0,bones:['root'],rot:'AAAAAAAA/38=',pel:'AAAAAAAA'};
 const clip=motionClip(take,[{name:'root'}]);
 check(clip.q[3]===1 && clip.p.length===3);
@@ -21,18 +21,47 @@ return {frames:clip.frames,fps:clip.fps};`},
   'motion.js#motionDelta':{
     signature:'motionDelta({travel,motion?},start,end,duration,yaw) → [dx,dz]',
     title:'根运动、动作位移曲线和物理阻挡',
-    limits:'单步世界水平米数，时间为秒，朝向为弧度。travel 用从原点开始的 [游戏秒,累计左移,累计前进] 序列或用 "root" 跟随 motion.take 的选段。近战出手直接填 travel，实际移动经原角色控制器。动画里的起跳高度只影响姿态。',
+    limits:'单步世界水平米数，时间为秒，朝向为弧度。travel 用从原点开始的 [游戏秒,累计左移,累计前进] 序列或用 "root" 跟随 motion.take 的选段。近战出手直接填 travel，实际移动经原角色控制器。起落独立填 flight、landing，碰撞响应查 resolveFlight。',
     code:`const delta=motionDelta({travel:[[0,0,0],[1,2,4]]},.25,.75,1,0);
 check(delta[0]===1 && delta[1]===2);
 return delta;`},
   'strikes.js#strikeSpec':{
-    signature:'strikeSpec(spec,{timing?,contact?,motion?,travel?}) → 本次出手参数',
-    title:'自定义近战出手、骨骼碰撞、判定窗口与范围',
-    limits:'关卡 strikes[武器名][招式名] 各项独立可选。timing 为 windup、active、recover 三个正秒数，影片匀速映射到总时长。contact 用 {from,to,radius} 指定 motion.take.points 中两点及半径米，或 {reach,arc} 指定米与角度。点可重合，grip 到 tip 对应白模单手剑。显式接触替代旧多段判定，active 内每目标只命中一次，仍检查遮挡和防御。命中后果查 strikeImpact。',
+    signature:'strikeSpec(spec,{timing?,contact?,motion?,travel?,flight?,collision?,landing?}) → 校验后应用时长和范围的出手参数',
+    title:'自定义近战出手、武器轨迹、骨骼碰撞、判定窗口与范围',
+    limits:'各项直接写在关卡 strikes[武器名][招式名]，保留原配置供运行时使用。timing 为 windup、active、recover 三个正秒数，选段按总时长匀速播放。contact 用 {from,to,radius} 指定两个挂点名和半径米，或 {reach,arc} 指定米与角度。点可重合。新片段用 solveHeldMotion 约束持械轨迹，实际挂点查 act.frame.points，grip、tip 的判定半径受武器限制。显式接触替代旧多段判定，active 内每目标只命中一次，仍检查遮挡和防御。contact.when 查 canContact，命中后果查 strikeImpact。起落和碰撞查 flightDrive、resolveFlight。',
     code:`const base={windup:1,active:1,recover:1};
 const next=strikeSpec(base,{contact:{reach:2,arc:90}});
 check(next.arc===90 && base.arc===undefined);
 return next;`},
+  'strikes.js#flightDrive':{
+    signature:'flightDrive(action,body,drive) → 写入一次起跳速度和空中重力的 drive',
+    title:'动作起跳、腾空、垂直位移、重力和下落速度',
+    limits:'近战在 strikes[武器名][招式名] 填 flight:{at,speed,gravity,fallGravity?}。at 是从出手起算的游戏秒，须在动作时长内。speed 为向上初速米/秒，gravity、fallGravity 是上升、下落的正加速度大小（米/秒²），省略后者沿用前者。只在地面起跳一次。直接调用时传可变动作状态和含 vel 的驱动，交给角色 step，再用 resolveFlight 读实际碰撞。无需把原片 clearance 叠加到位置。',
+    code:`const action={t:.1,strike:{flight:{at:.1,speed:4,gravity:12}}};
+const first=flightDrive(action,{mode:'ground',grounded:true},{vel:[0,0]});
+const next=flightDrive(action,{mode:'air',grounded:false},{vel:[0,0]});
+check(first.launch===4 && next.launch===undefined && next.gravity===12);
+return {first,next};`},
+  'strikes.js#resolveFlight':{
+    signature:'resolveFlight(action,body) → 将碰墙、撞顶和落地结果记入动作状态',
+    title:'身体物理碰撞、碰墙滑动或撞墙制动、撞顶和落地恢复',
+    limits:'近战 collision.wall 用 slide 沿墙滑动或 stop 刹住水平位移，collision.ceiling 用 fall 受阻下落或 cancel 取消后续命中，默认 slide、fall。landing:{lock,stop?} 从真实落地开始锁定恢复至少 lock 秒，非负，stop 为 true 时停止剩余水平位移。单独调用时在每步移动后传入同一 action，body 提供 grounded、hitWall、hitCeiling。',
+    code:`const action={strike:{landing:{lock:.1,stop:true}}};
+resolveFlight(action,{grounded:false});
+check(action.airborne && !action.landed);
+resolveFlight(action,{grounded:true});
+check(action.landed && action.braked && action.lock===.1);
+return action;`},
+  'strikes.js#canContact':{
+    signature:'canContact(action,body) → 当前身体状态是否允许命中',
+    title:'空中命中、地面命中、落地命中和撞顶后的接触条件',
+    limits:'contact.when 可省略，默认 any。air 仅离地且处于空中，ground 只要着地，land 要求本次动作先离地再着地，着地后持续有效。还须在 active 时段内并通过实际接触检测。撞顶取消后均不可命中。',
+    code:`const action={strike:{contact:{when:'land'}}};
+const before=canContact(action,{grounded:true});
+action.landed=true;
+const after=canContact(action,{grounded:true});
+check(!before && after && !canContact({...action,cancelled:true},{grounded:true}));
+return {before,after};`},
   'strikes.js#strikePose':{
     signature:'strikePose({spec,t,step},motion?) → 动作姿态、阶段和进度',
     title:'人物姿势、战斗手感、出手动作和动画时序',

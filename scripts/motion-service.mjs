@@ -83,7 +83,7 @@ export async function retarget(bytes,meta,signal){
   const len=(a,b)=>rig.rest[a].distanceTo(rig.rest[b]);
   const [,hip,knee,ankle]=pos[0].map(vec);
   const scale=(len('thigh_l','calf_l')+len('calf_l','foot_l'))/(hip.distanceTo(knee)+knee.distanceTo(ankle));
-  const points={},path=[],q=[],p=[],names=Object.keys(joints);
+  const points={},path=[],clearance=[],q=[],p=[],names=Object.keys(joints);
   for(let i=0;i<frames;i++){
     for(const [j,name] of names.entries()){
       const bone=rig.B(name),m=rotation[i][j];
@@ -97,7 +97,10 @@ export async function retarget(bytes,meta,signal){
     pelvis.position.copy(rig.rest.pelvis).add(new Vector3(offset.x,0,offset.z)).applyQuaternion(invRoot);
     const floor=Math.max(...['l','r'].flatMap(s=>[.09-at(rig.B('foot_'+s)).y,.023-at(rig.B('ball_'+s)).y]));
     const air=Math.max(0,Math.min(...pos[i].slice(3).map(v=>v[1]))-.02)*scale;
-    pelvis.position.add(new Vector3(0,floor+air,0).applyQuaternion(invRoot));
+    // The author can measure the intended take-off and landing. Only the
+    // controller lifts the body, even if the source jumped much higher.
+    clearance.push(Math.round(air*1000)/1000);
+    pelvis.position.add(new Vector3(0,floor,0).applyQuaternion(invRoot));
     p.push(...pelvis.position.toArray());
     for(const bone of rig.bones){
       q.push(...bone.quaternion.toArray());
@@ -109,6 +112,7 @@ export async function retarget(bytes,meta,signal){
     path.push(xyz(delta).filter((_,j)=>j!==1));
   }
   return {format:'act-motion-1',frames,fps,dur:(frames-1)/fps,bones:data.bones.map(b=>b.name),
+    bind:data.bones.map(b=>[b.parent,...b.t]),clearance,
     rot:pack(q,32767),pel:pack(p,10000),path,points};
 }
 
