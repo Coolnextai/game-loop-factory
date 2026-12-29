@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {setImmediate as tick} from 'node:timers/promises';
-import {labJobs} from '../scripts/lab-task.mjs';
+import {labJobs,develop} from '../scripts/lab-task.mjs';
 import {comparison,implementation,library,original,readOnly,requestText,verifyReview,watchOriginal} from '../scripts/lab-review.mjs';
-import {checkReport} from '../scripts/lab-review-cli.mjs';
+import {checkReport,runReport} from '../scripts/lab-review-cli.mjs';
 import {deviation} from '../platform/lab/review/paths.js';
 
 const archive=library();
@@ -140,6 +140,69 @@ test('用首稿和原有回复回放本机流程，先与另外三份比，再�
   assert.equal(state.replies.length,2);
   assert.ok(!jobs.get(id).events.some(e=>e.detail?.includes('核心重合')));
   assert.equal(jobs.get(id).state,'completed');
+  const trace={state:'completed',events:samples[3].events,game:samples[3].game};
+  const published=runReport(samples[3].key,trace,state,archive);
+  checkReport(published,archive,trace);
+  assert.equal(published.reviews.length,1);
+  assert.equal(published.design.pairs.length,3);
+  assert.doesNotMatch(JSON.stringify(published),/threadId|@current/);
+});
+test('可选的构思对照只控制是否进入开发，不给作者透题，默认仍边开发边对照',async t=>{
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'glf-screen-'));
+  let resolve;
+  const prompts=[];
+  const jobs=labJobs({directory,reviewFactory:({done})=>({
+    design:()=>new Promise(ok=>{resolve=ok;}),complete:done,stop:done
+  }),run:options=>develop({...options,boxFactory:async()=>({close(){},finish:async()=>({})}),
+    sessionFactory:()=>({close(){},ask:async([{content}])=>{
+      prompts.push(content);return JSON.stringify({title:'独立稿',design:'原话'});
+    }})})});
+  t.after(()=>{jobs.close();fs.rmSync(directory,{recursive:true,force:true});});
+  assert.throws(()=>jobs.create('',undefined,false,true),/先对照/);
+  for(const [screen,level,build] of [[true,'核心重合',false],[true,'证据不足',false],[true,'局部相通',true],[false,'核心重合',true]]){
+    prompts.length=0;
+    const id=jobs.create('',undefined,true,screen);await tick();
+    assert.equal(prompts.length,screen?1:2);
+    resolve({pairs:[{level,shared:'比对材料不得交给创作会话'}]});await tick();
+    assert.equal(jobs.get(id).state,build?'completed':'failed');
+    assert.equal(prompts.length,build?2:1);
+    assert.doesNotMatch(prompts.join(''),/比对材料不得交给创作会话|核心重合|局部相通/);
+  }
+});
+test('只存构思的对照可回放，停稿不混入作品库，也不能篡改首稿',()=>{
+  for(const key of ['xiu-chao','needle-draft','mend-night']){
+    const trace=read('../works/'+key);
+    assert.equal(trace.state,'failed');
+    assert.equal(trace.game,undefined);
+    assert.equal(trace.review.designOnly,true);
+    assert.equal(trace.review.reviews.length,0);
+    assert.equal(trace.review.design.pairs.filter(p=>p.level==='核心重合').length,2);
+    assert.ok(!archive.works.some(w=>w.key===key));
+    checkReport(trace.review,archive,trace);
+    trace.events.find(e=>e.command==='design').detail+='另一份原文';
+    assert.throws(()=>checkReport(trace.review,archive,trace));
+  }
+});
+test('按同一作者的原始偏好顺序对照，重合才换下一项，落地前不查底座、不泄露旧作',async t=>{
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'glf-rank-'));
+  const prompts=[],seen=[];
+  const choices=[3,1,2,4].map(n=>({title:'题目'+n,design:'独立稿'+n}));
+  const jobs=labJobs({directory,ranked:true,screenOriginals:true,reviewFactory:({done})=>({
+    async design(title,design){seen.push(design);return {pairs:[{level:seen.length===1?'核心重合':'明显不同'}]};},
+    complete:done,stop:done
+  }),run:options=>develop({...options,boxFactory:async()=>({close(){},finish:async()=>({})}),
+    sessionFactory:()=>({close(){},ask:async([{content}])=>{
+      prompts.push(content);return prompts.length===1?JSON.stringify({choices}):'交付';
+    }})})});
+  t.after(()=>{jobs.close();fs.rmSync(directory,{recursive:true,force:true});});
+  const id=jobs.create('',undefined,true);await tick();
+  assert.deepEqual(seen,['独立稿3','独立稿1']);
+  assert.equal(jobs.get(id).state,'completed');
+  assert.equal(jobs.get(id).events.filter(e=>e.command==='design').length,1);
+  assert.deepEqual(JSON.parse(jobs.get(id,0,true).design),choices[1]);
+  assert.equal(prompts.length,2);
+  assert.match(prompts[1],/第 2 位/);
+  assert.doesNotMatch(prompts[1],/核心重合|明显不同|旧作/);
 });
 test('未选评审没有额外调用，已选时评审不拦交付、不能改稿、可单独停止',async t=>{
   const tasks=[];

@@ -19,7 +19,7 @@ export function desktopExecutable() {
   throw Error('找不到桌面应用附带的 Codex 服务。请安装桌面版，或设置 GLF_CODEX_DESKTOP 指向应用内的可执行文件。');
 }
 
-const cwd=fileURLToPath(new URL('..',import.meta.url)).replace(/[\\/]$/,'');
+const studioRoot=fileURLToPath(new URL('..',import.meta.url)).replace(/[\\/]$/,'');
 // Durable threads cannot use the temporary-thread-only dynamic tool catalog.
 // Disable executors at launch, omit tool environments, check the thread itself.
 const disabled=['shell_tool','unified_exec','apps','plugins','browser_use','hooks','multi_agent','multi_agent_v2','memories'];
@@ -27,7 +27,7 @@ const args=['app-server','--listen','stdio://',...disabled.flatMap(name=>['--dis
 
 // One studio creation owns one thread. Both the login and the thread handle
 // stay on this side of the transport. The browser never chooses a thread.
-export function desktopSession({launch=spawn,lab,model=process.env.GLF_CODEX_MODEL,effort=process.env.GLF_CODEX_EFFORT||'max'}={}){
+export function desktopSession({launch=spawn,lab,cwd=studioRoot,model=process.env.GLF_CODEX_MODEL,effort=process.env.GLF_CODEX_EFFORT||'max'}={}){
   const env={};
   for(const k of ['HOME','USER','PATH','TMPDIR','LANG','CODEX_HOME','SYSTEMROOT','USERPROFILE','APPDATA','LOCALAPPDATA','HTTPS_PROXY','NO_PROXY'])
     if(process.env[k])env[k]=process.env[k];

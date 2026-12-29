@@ -13,6 +13,7 @@ import {watchOriginal} from './lab-review.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
 export const emptyBrief='从零创作一款全新的原创游戏。请做一部内容充实、值得长时间投入的完整作品，不做小游戏。所有创意由你决定。';
 const designBrief='先独立完成构思。这一轮不用工具，只返回一个 JSON 对象，title 写游戏名，design 写你的完整构思。';
+const rankedBrief='请先独立构思四个玩法彼此完全不同的原创方案。由你自己决定优先想实现哪一个，按你的偏好从高到低排序。只会开发其中一款。这一轮不用工具，只返回 JSON 对象，choices 为四项数组，每项的 title 是游戏名，design 是该方案的完整设计，每份约 350 字。';
 const original='现在把你自己设计的游戏真正做出来。独立负责底层代码、作品内容、界面与测试，直接使用隔离工具写入文件、运行命令并自查修复。请实现完整作品，别停在演示、计划或小样。面向中文玩家。';
 const revision='现在实际修改 /work 里的原作副本，先看原有实现和操作，按真实源码调整方案。只改这次要求的体验，不从头重做，不替换原来的验证脚本。请自行写入文件，运行并检查修改前后玩家能观察到的结果，修好发现的问题。';
 const environment=`工程环境：workbox_exec 在断网的 /work 执行 sh 命令。每条命令从 /work 开始，文件保留。可用 heredoc 写文件。可以直接改写和增加底座源码（src/act），也可以自行编写所需的新模块，按需查阅。没有人替你补内容。
@@ -39,7 +40,7 @@ export async function workboxCall(box,name,args){
   return textResult('exit '+code+'\n'+authorOutput(text),code===0);
 }
 
-export async function develop({wish='',source,emit,signal,boxFactory=openBox,sessionFactory=desktopSession}){
+export async function develop({wish='',source,emit,signal,boxFactory=openBox,sessionFactory=desktopSession,beforeBuild,choose}){
   const base=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   if(source&&!wish.trim())throw Error('请写明要修改的内容');
   const brief=wish.trim()||emptyBrief;
@@ -58,15 +59,27 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
     box=await boxFactory({signal,emit,base,source});
     session=sessionFactory({lab:{tools:toolSpecs,instructions:'只遵循本次创作要求。所有执行和文件操作只可通过提供的隔离工具完成，不能访问宿主。仅输出公开进展和结果。',
       call(name,args){const task=chain.then(()=>dispatch(name,args));chain=task.catch(()=>{});return task;}}});
-    const design=await ask(source?
+    let design=await ask(source?
       '只追改现有作品《'+parent.title+'》，不生成新游戏。创作者的要求：'+brief+
       '\n先独立考虑怎样改好这一次体验。第一轮不用工具，只返回 JSON 对象，title 写本次修改的简短名称，design 写你的构思。下一轮会提供原作副本。':
-      brief+'\n'+designBrief);
+      brief+'\n'+(choose?rankedBrief:designBrief));
+    let pick='';
+    if(choose){
+      const {choices}=JSON.parse(design);
+      if(!Array.isArray(choices)||choices.length!==4||
+        !choices.every(c=>typeof c?.title==='string'&&c.title.trim()&&typeof c.design==='string'&&c.design.trim()))
+        throw Error('无法核实候选构思及作者排序，已保留原始回复');
+      const rank=await choose(choices);
+      design=JSON.stringify(choices[rank]);
+      pick='这次开发你排在第 '+(rank+1)+' 位的方案。\n';
+    }
     try{plan=JSON.parse(design);}catch{plan={design};}
     const title=typeof plan?.title==='string'?plan.title.slice(0,80):'原创作品';
     emit('design',String(plan?.design??design),{title});
+    if(beforeBuild)await beforeBuild();
+    signal.throwIfAborted();
     build=true;
-    let report=await ask((source?revision:original)+'\n'+environment);
+    let report=await ask(pick+(source?revision:original)+'\n'+environment);
     for(let attempt=0;;attempt++){
       await chain;
       if(signal.aborted)throw Error('已停止');
@@ -128,13 +141,14 @@ export function revisionSource(ref,get){
   return {game,digest};
 }
 
-export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOriginal}={}){
+export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOriginal,screenOriginals=false,ranked=false}={}){
   let active;
   const readers=new Map();
   const runDir=id=>path.join(directory,id);
-  function create(wish,ref,review=false){
+  function create(wish,ref,review=false,screen=screenOriginals&&review){
     if(active)throw Error('已有开发任务正在进行');
     if(review&&ref!==undefined)throw Error('对照只适用于独立构思');
+    if(screen&&!review)throw Error('先对照构思才能选择重合时停稿');
     const source=ref===undefined?undefined:revisionSource(ref,get);
     if(source&&!wish.trim())throw Error('请写明要修改的内容');
     const id=randomUUID(),dir=runDir(id),controller=new AbortController(),started=Date.now();
@@ -143,6 +157,7 @@ export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOrigin
     const storeScreen=localScreens(dir);
     const observer=review?reviewFactory({directory:dir,done:()=>readers.delete(id)}):null;
     if(observer)readers.set(id,observer);
+    let comparison;
     const job=active={id,controller,events:[],state:'running',started};
     let bytes=0;
     function emit(command,detail='',meta={}){
@@ -152,13 +167,35 @@ export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOrigin
       bytes+=Buffer.byteLength(line);
       if(bytes>48*1024*1024){controller.abort();return;}
       fs.appendFileSync(log,line,{mode:0o600});job.events.push(event);
-      if(command==='design')observer?.design(meta.title,detail);
+      if(command==='design'&&!comparison)comparison=observer?.design(meta.title,detail);
       if(command==='failed')observer?.stop();
     }
-    emit('start',wish||emptyBrief,{started,...(review?{review:true}:{})});
+    emit('start',wish||emptyBrief,{started,...(review?{review:true}:{}),...(screen?{screenOriginals:true}:{})});
     if(source)emit('original','修改《'+source.game.title+'》的独立副本 · 原稿 '+source.digest);
     const timer=setTimeout(()=>controller.abort(),7200000);timer.unref();
-    Promise.resolve().then(()=>run({wish,source,signal:controller.signal,emit})).then(result=>{
+    const choose=screen&&ranked?async choices=>{
+      for(const [i,choice] of choices.entries()){
+        controller.signal.throwIfAborted();
+        emit('screen','按作者顺序对照第 '+(i+1)+' 份《'+choice.title+'》');
+        comparison=observer.design(choice.title,choice.design);
+        const result=await comparison;
+        controller.signal.throwIfAborted();
+        if(!result?.pairs?.some(p=>p.level==='核心重合')||i===choices.length-1)return i;
+        emit('screen','第 '+(i+1)+' 份与旧稿核心重合，保留本次对照，继续下一份。\n'+JSON.stringify(result,null,2));
+      }
+    }:undefined;
+    const beforeBuild=screen?async()=>{
+      if(!choose)emit('screen','等待独立构思对照，作者还未收到开发要求');
+      const result=await comparison;
+      controller.signal.throwIfAborted();
+      if(!result?.pairs?.length)
+        throw Error('这次无法核实创意差异，原稿已保留');
+      const hits=result.pairs.filter(p=>p.level==='核心重合').length;
+      if(hits)throw Error('与 '+hits+' 份独立首稿的核心取舍重合，保留构思，不进入开发');
+      if(result.pairs.some(p=>p.level==='证据不足'))throw Error('这次无法核实创意差异，原稿已保留');
+      emit('screen','已对照 '+result.pairs.length+' 份独立首稿，未发现核心重合');
+    }:undefined;
+    Promise.resolve().then(()=>run({wish,source,signal:controller.signal,emit,beforeBuild,choose})).then(result=>{
       if(controller.signal.aborted)throw Error('已停止');
       fs.writeFileSync(path.join(dir,'game.json'),JSON.stringify(result),{mode:0o600});
       emit('completed',result.title);

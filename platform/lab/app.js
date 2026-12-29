@@ -45,7 +45,12 @@ function display(e){
   const type=eventTab(c);
   const article=make('article',null,c==='exec'?'shell':c==='diff'?'diff':c==='exit'?'exit':'meta');
   article.dataset.type=type;
-  if(c==='design')article.dataset.design='';
+  let choices;
+  if(c==='message'&&!rows.some(e=>e.command==='design')){
+    try{choices=JSON.parse(d).choices;}catch{}
+    if(!Array.isArray(choices)||!choices.every(x=>typeof x?.title==='string'&&typeof x.design==='string'))choices=null;
+  }
+  if(c==='design'||choices||c==='screen')article.dataset.design='';
   article.hidden=!inTab(article);
   const div=make('div');
   if(c==='exec'){
@@ -72,6 +77,10 @@ function display(e){
       link.append(img);capture.append(link);
     };
     div.append(capture);
+  }else if(choices){
+    div.append(make('strong','作者的候选方案 · 按原始顺序'));
+    choices.forEach(({title,design},i)=>div.append(section((i+1)+'　'+title,design)));
+    div.append(section('整轮原始回复',d));
   }else if(type==='prompt'||c==='design'){
     const label=briefLabel(c,rows);
     const item=section(label+(c==='design'&&e.title?' · '+e.title:''),d);
@@ -84,7 +93,7 @@ function display(e){
   }else{
     const label=({original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',project:'初始工程清单',
       comparison:'对照来源',location:'工程路径说明变动',extension:'续做来源','thread/fork':'另开会话','fork/verified':'核对原文',
-      view:'查看截图',failed:'任务中断',reject:'退回修复',start:'任务登记'})[c]||c;
+      view:'查看截图',screen:'构思对照',failed:'任务中断',reject:'退回修复',start:'任务登记'})[c]||c;
     const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
     if(c==='failed'||c==='reject')r.className='bad';div.append(r);
     if(c==='view'&&e.screenError)div.append(make('span','　'+e.screenError,'bad'));
@@ -112,10 +121,16 @@ function log(events){
       model=e.model+' · '+e.effort;
       $('#thread').href='codex://threads/'+e.threadId;$('#thread').hidden=false;
     }
+    if(e.command==='screen'&&local&&id&&!work&&rows[0]?.review){
+      $('#review').href='./review/?run='+id;$('#review').hidden=false;
+      if(!rows.some(r=>r.command==='design'))$('#title').textContent='正在对照候选构思';
+    }
     if(e.command==='design'){
       $('#brief').hidden=false;$('#brief div').textContent=e.detail;
       if(local&&id&&!work&&rows[0]?.review){
         $('#review').href='./review/?run='+id;$('#review').hidden=false;
+      }else if(work&&packaged?.review){
+        $('#review').href='./review/?report='+work;$('#review').hidden=false;
       }
     }
     if(e.command==='thread/read'||e.command==='item/agentMessage/delta'){
@@ -306,9 +321,13 @@ async function start(){
   }
   $('#create').hidden=false;
   if(!local)return;
+  const compare=$('#compare input');
+  const toggleScreen=()=>{$('#screen').hidden=edit!==null||!compare.checked;};
+  compare.addEventListener('change',toggleScreen);toggleScreen();
   $('form').onsubmit=async e=>{
     e.preventDefault();$('form button').disabled=true;
-    const options=edit!==null?{from:edit}:$('#compare input').checked?{review:true}:{};
+    const options=edit!==null?{from:edit}:compare.checked?{review:true}:{};
+    if(options.review&&$('#screen input').checked)options.screen=true;
     try{const {id}=await fetchData('./api/start',{wish:$('textarea').value,...options});location.href='?run='+id;}
     catch(e){error(e);$('form button').disabled=false;}
   };

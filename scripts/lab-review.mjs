@@ -145,8 +145,8 @@ export function verifyReview(task,answer){
   return {key:work.key,snapshot:work.snapshot,proof,checks};
 }
 
-// Opt-in side channel. A failure in either review must never feed a repair
-// request back to the author, replace the work or hold up a playable build.
+// The ordinary review is concurrent. A caller can await the design check
+// before commissioning an implementation. Neither review talks to the author.
 export function watchOriginal({directory,archive=library,reader=readOnly,done}){
   const controller=new AbortController();
   const state={version:1,pending:['comparison','implementation'],issues:[],reviews:[],threads:[],instructions:{},replies:[]};
@@ -172,6 +172,7 @@ export function watchOriginal({directory,archive=library,reader=readOnly,done}){
       const result=verifyReview(task,answer);
       if(kind==='comparison')state.design=result;
       else state.reviews.push(result);
+      return result;
     }catch(e){
       if(!controller.signal.aborted)state.issues.push({kind,reason:limited(e.message||'评审未完成',180)});
     }finally{
@@ -186,9 +187,13 @@ export function watchOriginal({directory,archive=library,reader=readOnly,done}){
   },{once:true});
   return {
     design(title,design){
+      if(!state.pending.includes('comparison')){
+        state.pending.unshift('comparison');
+        delete state.design;
+      }
       state.current={title,key:'@current'};
       persist();
-      review('comparison',()=>{
+      return review('comparison',()=>{
         const {works}=archive();
         return comparison([...works,{...state.current,design}],'@current');
       });

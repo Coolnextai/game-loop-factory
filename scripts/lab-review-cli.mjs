@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {library,comparison,implementation,requestText,readOnly,digest,verifyReview} from './lab-review.mjs';
+import {library,comparison,implementation,requestText,readOnly,digest,verifyReview,original} from './lab-review.mjs';
+import {independentRun} from '../platform/lab/trace.js';
 
 export async function collect(tasks,dir,signal){
   fs.mkdirSync(dir,{recursive:true,mode:0o700});
@@ -28,7 +29,7 @@ export async function collect(tasks,dir,signal){
   await Promise.all([runner(),runner()]);
 }
 
-export function replay({works,excluded},lookup){
+export function replay({works,excluded,focus,designOnly,events},lookup){
   const replies=[],instructions={};
   function verify(task){
     const prompt=requestText(task),id=digest(prompt);
@@ -38,22 +39,70 @@ export function replay({works,excluded},lookup){
     replies.push({id,answer});
     return result;
   }
-  const design=verify(comparison(works));
-  const reviews=works.map(w=>verify(implementation(w)));
-  const report={version:1,excluded,design,reviews,instructions,replies};
+  const earlier=[];
+  if(focus&&events){
+    let choices;
+    try{choices=JSON.parse(events.find(e=>e.command==='message').detail).choices;}catch{}
+    if(Array.isArray(choices)){
+      const selected=works.find(w=>w.key===focus);
+      const rank=choices.findIndex(c=>c.title===selected.title&&c.design===selected.design);
+      if(rank<0)throw Error('采用的构思不在原始回复中');
+      for(const choice of choices.slice(0,rank)){
+        const result=verify(comparison(works.map(w=>w===selected?{key:focus,...choice}:w),focus));
+        if(!result.pairs.some(p=>p.level==='核心重合'))throw Error('跳过了没有重合的优先方案');
+        earlier.push(result);
+      }
+    }
+  }
+  const design=verify(comparison(works,focus));
+  const targets=focus?works.filter(w=>w.key===focus):works;
+  const reviews=designOnly?[]:targets.map(w=>verify(implementation(w)));
+  const report={version:1,excluded,design,reviews,instructions,replies,...(focus?{focus}:{}),...(designOnly?{designOnly:true}:{}),...(earlier.length?{earlier}:{})};
   if(/sk-[a-z0-9_-]{16,}|(?:github_pat_|ghp_)[a-z0-9_]{12,}|Bearer [a-z0-9]{12,}|BEGIN [A-Z ]*PRIVATE KEY|[\\/]Users[\\/]|"threadId":/i.test(JSON.stringify(report)))
     throw Error('评审有私有信息，未导出');
   return report;
 }
 
-export function checkReport(report,archive=library()){
+// Reconstruct both inputs from the archived work. Never forward local
+// thread identities or overwrite the earlier all-pairs report.
+export function runReport(key,trace,state,archive=library()){
+  if(!/^[a-z0-9-]{1,48}$/.test(key)||!state?.design||state.pending?.length)
+    throw Error('独立对照尚未完成');
+  const designOnly=trace.state==='failed'&&!trace.game;
+  const first=trace.events.find(e=>e.command==='design');
+  const current=designOnly?{key,title:first?.title,design:first?.detail}:original(key,trace);
+  if(!current?.design||!independentRun(trace.events)||state.design.works.filter(w=>w.key==='@current').length!==1)
+    throw Error('没有可核实的独立首稿');
+  const works=state.design.works.map(w=>w.key==='@current'?current:archive.works.find(x=>x.key===w.key));
+  if(works.includes(undefined)||new Set(works.map(w=>w.key)).size!==works.length)
+    throw Error('对照来源缺失或重复');
+  const report=replay({works,focus:key,designOnly,events:trace.events},id=>{
+    const raw=state.replies.find(r=>r.id===id);
+    if(!raw)throw Error('原稿、交付或评审输入已变化');
+    return raw.answer;
+  });
+  if(report.design.proof.input!==state.design.proof.input||
+     !designOnly&&report.reviews[0].proof.input!==state.reviews[0]?.proof.input)
+    throw Error('评审输入未核实');
+  return report;
+}
+
+export function checkReport(report,archive=library(),trace){
   // A report covers its original participants. Later releases are not assessed
   // by an older review, nor do they invalidate the recorded control group.
-  const works=report.reviews.map(r=>archive.works.find(w=>w.key===r.key));
-  if(works.includes(undefined)||report.excluded.some(k=>!archive.excluded.includes(k)))
+  const works=(report.focus?report.design.works:report.reviews).map(r=>{
+    if(report.designOnly&&r.key===report.focus&&trace?.state==='failed'&&independentRun(trace.events)){
+      const first=trace.events.find(e=>e.command==='design');
+      if(first)return {key:r.key,title:first.title,design:first.detail};
+    }
+    return archive.works.find(w=>w.key===r.key);
+  });
+  if(works.includes(undefined)||report.excluded?.some(k=>!archive.excluded.includes(k)))
     throw Error('作品的来源已变化');
-  const original=replay({works,excluded:report.excluded},id=>report.replies.find(r=>r.id===id)?.answer);
-  if(JSON.stringify(original)!==JSON.stringify(report))throw Error('对照结果与原始评审或作品不符');
+  const events=trace?.events||works.find(w=>w.key===report.focus)?.events;
+  const replayed=replay({works,excluded:report.excluded,focus:report.focus,designOnly:report.designOnly,events},
+    id=>report.replies.find(r=>r.id===id)?.answer);
+  if(JSON.stringify(replayed)!==JSON.stringify(report))throw Error('对照结果与原始评审或作品不符');
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

@@ -91,11 +91,12 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
         for await(const chunk of req){n+=chunk.length;if(n>8192)return send(413,{});buf.push(chunk);}
         const body=JSON.parse(Buffer.concat(buf).toString('utf8'));
         if(typeof body?.wish!=='string'||body.wish.length>1500||
-           Object.keys(body).some(k=>!['wish','from','review'].includes(k))||
+           Object.keys(body).some(k=>!['wish','from','review','screen'].includes(k))||
+           (body.screen!==undefined&&(typeof body.screen!=='boolean'||body.review!==true))||
            (body.review!==undefined&&(typeof body.review!=='boolean'||body.from!==undefined)))return send(400,{});
         if(body.from!==undefined&&(typeof body.from!=='string'||!body.wish.trim()||
            !/^(work:[a-z0-9-]{1,48}|run:[0-9a-f-]{36})$/.test(body.from)))return send(400,{});
-        return send(202,{id:lab.create(body.wish,body.from,body.review)});
+        return send(202,{id:lab.create(body.wish,body.from,body.review,body.screen)});
       }catch(e){return send(400,{why:e.message});}
     }
     if(req.url==='/answer'){

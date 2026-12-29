@@ -1,7 +1,7 @@
 import {deviation,plot} from './paths.js';
 
 const $=q=>document.querySelector(q);
-const run=new URLSearchParams(location.search).get('run');
+const params=new URLSearchParams(location.search),run=params.get('run'),report=params.get('report');
 const local=location.origin==='http://127.0.0.1:4781';
 const endpoint='../api/'+run+'/';
 const color={'核心重合':'warn','局部相通':'some','明显不同':'ok','部分保留':'warn','保留':'ok','偏离':'warn','明确变更':'some'};
@@ -21,11 +21,16 @@ function link(label,url,external=false){
 function details(label,content){
   const d=el('details');d.append(el('summary',label),el('pre',content));return d;
 }
-const title=k=>data.design?.works.find(w=>w.key===k)?.title||data.current?.title||k;
+const title=k=>{
+  const name=data.design?.works.find(w=>w.key===k)?.title||data.current?.title||k;
+  if(!data.design?.works.some(w=>w.key!==k&&w.title===name))return name;
+  return name+(k==='@current'||k===data.focus?'（本次）':'（'+k+'）');
+};
 const workURL=k=>'../?'+(k==='@current'?'run='+run:'work='+encodeURIComponent(k));
 const measured=(r,choice)=>observations.find(o=>o.key===r.key&&o.snapshot===r.snapshot&&(!choice||o.promise===choice.promise));
-const workLink=k=>'?'+new URLSearchParams({...(run?{run}:{}),work:k});
-const pairLink=p=>'?'+new URLSearchParams({...(run?{run}:{}),pair:p.a+','+p.b});
+const context=run?{run}:report?{report}:{};
+const workLink=k=>'?'+new URLSearchParams({...context,work:k});
+const pairLink=p=>'?'+new URLSearchParams({...context,pair:p.a+','+p.b});
 function target(label,href,active,tag){
   const a=link('',href);a.append(el('small',tag,color[tag]||'quiet'),el('b',label));
   if(active)a.setAttribute('aria-current','page');
@@ -47,7 +52,7 @@ function renderPair(p){
   for(const [key,quote] of [[p.a,p.left],[p.b,p.right]]){
     const card=el('div',null,'card');
     const w=data.design.works.find(w=>w.key===key);
-    card.append(el('h3',w.title),el('p',w.decision),el('small','原稿摘录'),el('blockquote',quote),links(key,true));
+    card.append(el('h3',title(key)),el('p',w.decision),el('small','原稿摘录'),el('blockquote',quote),links(key,true));
     split.append(card);
   }
   detail.append(split,el('p','这组判断只依据独立构思。成品中的实际做法可能不同。','meta-note'));
@@ -137,7 +142,9 @@ function render(){
   }
   for(const reply of data.replies){
     const r=works.find(w=>w.proof.input===reply.id);
-    const label=r?title(r.key):data.design?.proof.input===reply.id?'构思比较':'未通过校验';
+    const previous=data.earlier?.findIndex(d=>d.proof.input===reply.id);
+    const label=r?title(r.key):data.design?.proof.input===reply.id?'构思比较':
+      previous>=0?'已跳过的第 '+(previous+1)+' 份候选':run?'候选对照记录':'未通过校验';
     method.append(details('原始回复 · '+label,'输入 SHA-256 '+reply.id+'\n\n'+reply.answer));
   }
 }
@@ -150,13 +157,21 @@ async function read(url,options){
 async function refresh(){
   try{
     if(run&&(!local||!/^[a-f0-9-]{36}$/.test(run)))throw Error('本机评审只能在发起评审的工坊打开。');
-    const next=await read(run?endpoint+'review':'./report.json');
-    if(!data&&!run)observations=await read('./observation.json').catch(()=>[]);
+    if(report&&!/^[a-z0-9-]{1,48}$/.test(report))throw Error('作品编号无效');
+    const next=report?(await read('../works/'+report+'.json')).review:await read(run?endpoint+'review':'./report.json');
+    if(report&&(!next||next.focus!==report))throw Error('这份作品没有独立对照记录。');
+    if(!data&&!run&&!report)observations=await read('./observation.json').catch(()=>[]);
     if(JSON.stringify(next)!==JSON.stringify(data)){
       data=next;
-      $('#intro').textContent=run?'本次独立评审不影响开发与试玩。':
+      $('#intro').textContent=run?'独立评审不会把结论发给创作会话。':report?
+        '《'+title(report)+'》与 '+data.design.pairs.length+' 份已有独立构思比较。'+
+        (data.designOnly?'这份构思已停止，没有交付游戏。':'成品对照依据这一版的源码和运行记录。'):
         data.design.works.length+' 份独立构思，排除 '+data.excluded.length+' 份非独立或来源未核实的版本。比较玩家做的决定，再看哪些选择留到了成品里。';
       const progress=$('#progress');progress.replaceChildren();
+      if(report){
+        progress.append(link('查看本次完整记录 ↗',workURL(report),true));
+        if(!data.designOnly)progress.append(link('直接试玩 ↗',workURL(report)+'&play=1',true));
+      }
       const stage=k=>k==='comparison'?'构思对照':'原稿与成品';
       if(data.pending?.length){
         progress.append(el('span',data.pending.map(stage).join('、')+'等待结果'));
