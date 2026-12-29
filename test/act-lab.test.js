@@ -101,6 +101,21 @@ test('作者短看目录就能辨认有用例的接口，原有全表和按路�
   assert.deepEqual(listing(rows,path).slice(1),raw.filter(s=>s.split(' ')[0].includes(path)));
 });
 
+test('工程清单短读时先拿到真实调用方式，命令记录不把说明当成导入路径',async()=>{
+  const pkg=project(await directory()),detail=JSON.stringify(pkg,null,2);
+  const preview=detail.split('\n').slice(0,10).join('\n');
+  assert.ok(preview.includes("from '#act/X'")&&preview.includes('/kit/find.mjs show X'));
+  assert.ok(preview.includes('/kit/playtest.mjs'));
+  const seen=projectMatches([{command:'project',detail},
+    {command:'exit',by:'Codex',number:1,detail:preview},
+    {command:'exit',by:'Codex',number:2,detail}]);
+  const [short,all]=seen.matches;
+  assert.ok(short.docs.length>0);
+  assert.deepEqual(short.paths,[]);
+  assert.deepEqual(all.docs,Object.keys(pkg.api));
+  assert.deepEqual(all.paths,all.docs.map(name=>'#act/'+name));
+});
+
 test('目录随当前副本更新，未配用例、同名、损坏和仅服务器模块不会冒充有用例的入口',()=>{
   const row=(file,names,flags={})=>({file:'src/act/'+file,names,...flags});
   const rows=[row('fresh.js',['custom','jsonSlot']),row('storage.js',['renamed']),

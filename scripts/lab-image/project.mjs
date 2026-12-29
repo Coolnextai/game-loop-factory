@@ -20,9 +20,10 @@ export function project(rows){
   return {
     type:'module',private:true,
     description:"可选本地模块。按名称导入的写法为 import { X } from '#act/X'。可用 node /kit/find.mjs show X 查接口、用例和限制。",
-    scripts:{act:'node /kit/find.mjs'},
     playtest:"可选浏览器测试，操作、读档和刷新。import {playtest} from '/kit/playtest.mjs'。用例见 node /kit/playtest.mjs --help。",
-    imports,api,
+    // A short preview should show how to call a module before listing paths.
+    api,imports,
+    scripts:{act:'node /kit/find.mjs'},
   };
 }
 
