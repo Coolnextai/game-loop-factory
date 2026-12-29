@@ -1,6 +1,7 @@
 // Optional author tests. The exporter uses the same browser and save bridge,
 // but keeps its own checks and coverage independent of the author's tests.
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright-core';
 import {bundle} from './build.mjs';
@@ -12,7 +13,15 @@ export function withPlayer(run,options){
 }
 
 async function openPlayer(run,{viewport={width:1280,height:800},touch=false}={}){
-  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--no-sandbox','--enable-unsafe-swiftshader']});
+  // Some Alpine Chromium builds ship ANGLE and Mesa without SwiftShader.
+  // Use the image's software driver in those headless containers only.
+  const mesa=existsSync('/usr/lib/dri/swrast_dri.so')&&!existsSync('/usr/lib/chromium/libvk_swiftshader.so');
+  const browser=await chromium.launch({
+    executablePath:process.env.CHROME_BIN,
+    args:['--disable-dev-shm-usage','--no-sandbox',...(mesa?
+      ['--use-gl=angle','--use-angle=gl-egl','--ignore-gpu-blocklist','--disable-gpu-compositing']:['--enable-unsafe-swiftshader'])],
+    ...(mesa?{env:{...process.env,EGL_PLATFORM:'surfaceless',LIBGL_ALWAYS_SOFTWARE:'1'}}:{}),
+  });
   try{
     const page=await browser.newPage({viewport,hasTouch:touch});
     const problems=[];

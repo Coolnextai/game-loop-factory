@@ -4,6 +4,8 @@
 
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
+**[试玩《缝海人》首版](https://coolnextai.github.io/game-loop-factory/lab/sea-stitch-first.html)**　只限定第三人称，作者独立构思。点「开始冒险」，按 R 到旗边，按 F 起针，按住 D 绕回金线。[生成记录与实测](docs/31-工厂验收.md#third-person-original)。
+
 **[一挥扫过三靶](https://coolnextai.github.io/game-loop-factory/act/?level=strike-sweep)** · [同场换武器 · 潮门钺与单手剑](https://coolnextai.github.io/game-loop-factory/act/?level=strike-kit)　轻点 J 横扫，按住约一秒再松开接下劈。长按 B 换装。[只换武器，沿用同一套动作](https://coolnextai.github.io/game-loop-factory/act/?level=strike-same) · [生成与验证记录](docs/31-工厂验收.md#weapon-actions)。
 
 **[试玩持剑腾空 · 掠地飞肩](https://coolnextai.github.io/game-loop-factory/act/?level=strike-flight)**　开场轻点 J，持剑跃起，用左肩撞击。原测试场，同一镜头与操作。[实际生成、物理约束与同场验证](docs/31-工厂验收.md#physical-motion)。

@@ -4,6 +4,26 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openBox} from './lab-box.mjs';
 
+test('隔离试玩和交付可以用 WebGL 2 画出像素',async t=>{
+  const box=await openBox({base:'HEAD',emit(){},signal:t.signal});
+  t.after(()=>box.close());
+  const result=await box.execute(`cat > game.js <<'EOF'
+const canvas=document.body.appendChild(document.createElement('canvas'));
+const gl=canvas.getContext('webgl2');
+if(!gl)throw Error('WebGL 2 unavailable');
+gl.clearColor(0,1,0,1);
+gl.clear(gl.COLOR_BUFFER_BIT);
+const pixel=new Uint8Array(4);
+gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+if(pixel.join()!=='0,255,0,255')throw Error('WebGL pixel mismatch '+pixel);
+EOF
+node /kit/check.mjs`,'测试');
+  assert.equal(result.code,0,result.text);
+  assert.match(result.text,/"canvas":1/);
+  const game=await box.finish();
+  assert.ok(game.pack.js);
+});
+
 test('隔离浏览器用真实点击、触控、外层存档和重开核对当前源码',async t=>{
   const box=await openBox({base:'HEAD',emit(){},signal:t.signal});
   t.after(()=>box.close());
