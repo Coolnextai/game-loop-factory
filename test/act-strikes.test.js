@@ -119,6 +119,7 @@ test('同一动作集换单手和双手装备，握点、实刃、目标和收�
       const body=rig.bodyMeshes.filter(m=>m.parent.name!=='hand_r' && !(rig.grip2 && m.parent.name==='hand_l'));
       const point=p=>rig.inHand.localToWorld(new Vector3(...p));
       const palm=side=>rig.B('hand_'+side).localToWorld(new Vector3(0,GRIP.along,0));
+      let previous;
       for(let i=0;i<202;i++) {
         // Keep the facing fixed even when removing the centre target.
         run(sc,DT,()=>({attack:i>=12 && i<77,move:[0,0],view:'shoulder',camYaw:Math.PI,yaw:Math.PI}));
@@ -135,6 +136,8 @@ test('同一动作集换单手和双手装备，握点、实刃、目标和收�
         assert.ok(palm('r').distanceTo(point([0,0,0]))<.001,where+' 右手脱离');
         if(rig.grip2)assert.ok(palm('l').distanceTo(point([0,rig.grip2,0]))<.001,where+' 左手脱离');
         const [base,tip]=rig.edge.map(point);
+        if(previous)assert.ok(previous.distanceTo(tip)<=27*DT+.001,where+' 刃尖突跳');
+        previous=tip;
         if(a?.spec?.id==='a1') arc.push(tip.clone().sub(new Vector3(...ch.feet)).applyAxisAngle(new Vector3(0,1,0),-ch.yaw).x);
         if(a?.spec?.id==='h1') heights.push(tip.y-ch.feet[1]);
         if(a?.frame) {

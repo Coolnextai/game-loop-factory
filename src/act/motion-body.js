@@ -384,14 +384,14 @@ export function fitRestGrip(pose, lib, rig, {phys,pos=[0,0,0],yaw=0}, dt, last, 
   return {axis:grip.axis,points:{tip:grip.tip.toArray()}};
 }
 
-function constrainedGrip({joints:j,rot}, idx, edge, prev, dt, phys, parts, radius=.045, aim) {
+function constrainedGrip({joints:j,rot}, idx, edge, prev, dt, phys, parts, radius=.045) {
   const wrist=j.hand_r, arm=unit(j.lowerarm_r,wrist), self=body(j);
   // A free hand can cross the blade even when the wrist clears it.
   const palmDir=vec(0,1,0).applyQuaternion(rot[ENTRY.bones.indexOf('hand_l')]);
   for (const t of [.05,.1,.15]) self.push([j.hand_l.clone().addScaledVector(palmDir,t),.058]);
-  const raw=aim ?? vec(0,0,1).applyQuaternion(rot[idx]);
+  const raw=vec(0,0,1).applyQuaternion(rot[idx]);
   const old=prev?.axis, last=prev?.points.tip;
-  const allowed=angularSpeed*dt, move=(aim ? 27 : tipSpeed)*dt;
+  const allowed=angularSpeed*dt, move=tipSpeed*dt;
   const forward=vec(0,0,1);
   function poseFor(z) {
     const dot=z.dot(arm);
@@ -446,9 +446,12 @@ function constrainedGrip({joints:j,rot}, idx, edge, prev, dt, phys, parts, radiu
       if(g) return g;
     }
   }
-  for(const theta of (old ? [allowed*.5,allowed] : [.2,.45,.75,1.05,1.4,1.8,2.3,2.8,Math.PI])) {
-    for(let i=0;i<20;i++) {
-      const g=poseFor(candidate(theta,(i%2?1:-1)*Math.ceil(i/2)*Math.PI/10));
+  // In a narrow gap, missing the small feasible turn between two samples
+  // forces a discontinuous reset. Search the prior wrist's cone more finely.
+  const samples=old ? 32 : 20;
+  for(const theta of (old ? [allowed*.25,allowed*.5,allowed*.75,allowed] : [.2,.45,.75,1.05,1.4,1.8,2.3,2.8,Math.PI])) {
+    for(let i=0;i<samples;i++) {
+      const g=poseFor(candidate(theta,(i%2?1:-1)*Math.ceil(i/2)*2*Math.PI/samples));
       if(g) return g;
     }
   }
@@ -520,7 +523,7 @@ export function solveHeldMotion(take,time,ch,phys,weapon,prev,dt,_fighters=[],re
     valid=true;
     if(!edge) break;
     if(!clear(phys,frame.joints.spine_03,frame.joints.hand_r,.055))continue;
-    grip=constrainedGrip(frame,idx,edge,prev,step,phys,look.parts,look.radius,aim);
+    grip=constrainedGrip(frame,idx,edge,prev,step,phys,look.parts,look.radius);
     if(grip) break;
   }
   if(!valid || edge && !grip) {
