@@ -122,10 +122,15 @@ function log(events){
   for(const e of events){
     rows.push(e);display(e);
     if(e.started)started=e.started;
-    if(e.command==='draft'&&local&&id&&!work){
+    if(e.command==='draft'&&((local&&id&&!work)||packaged?.preview===work&&work)){
       $('#draft div div').textContent=e.detail;
-      $('#draft a').href='?run='+id+'&draft=1';
+      $('#draft a').href=work?'?draft='+work:'?run='+id+'&draft=1';
       $('#draft').hidden=false;
+      if(work){
+        $('#draft strong').textContent='开发中交出的第一份草稿';
+        $('#draft small').textContent='独立存档 · '+time(e.ms)+' 本机可试';
+        continue;
+      }
       const timing=()=>{
         let first;
         try{first=Number(localStorage.getItem(draftClock));}catch{}
@@ -270,14 +275,14 @@ function files(){
   };
 }
 function play(draft=false){
-  const key=draft?'glf.draft.'+(work?work+'.'+param.get('draft'):id):'glf.run.'+(work||id);
+  const key=draft?'glf.draft.'+(work?work+'.'+param.get('draft'):id||'public.'+param.get('draft')):'glf.run.'+(work||id);
   let initial={};
   try{initial=JSON.parse(localStorage.getItem(key))||{};}catch{}
   const frame=make('iframe');frame.setAttribute('sandbox','allow-scripts');
   if(game.parent?.project)frame.sandbox.add('allow-pointer-lock');
   frame.title=(draft?(work?'历史复原 · ':'草稿 · '):'')+game.title;document.title=frame.title;
   window.addEventListener('message',e=>receiveSave(e,frame,{setItem:(k,v)=>localStorage.setItem(k,v)},key));
-  const clock=draft&&local&&!work;
+  const clock=draft&&local&&id&&!work;
   if(clock)window.addEventListener('message',e=>{
     if(e.source!==frame.contentWindow||e.origin!=='null'||e.data?.type!=='glf-first-input')return;
     try{if(!localStorage.getItem(draftClock))localStorage.setItem(draftClock,String(Date.now()));}catch{}
@@ -507,6 +512,12 @@ function compareEffort(copies){
   $('#recent').append(box);
 }
 async function start(){
+  if(!work&&!id&&param.has('draft')){
+    const key=param.get('draft');
+    if(!/^[a-z0-9-]{1,48}$/.test(key))throw Error('草稿编号无效');
+    game=await fetchData('./drafts/'+key+'.json');
+    return play(true);
+  }
   if(work||id){
     if(work){
       if(!/^[a-z0-9-]{1,48}$/.test(work))throw Error('作品编号无效');

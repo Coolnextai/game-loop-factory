@@ -517,6 +517,39 @@ test('开发中的操作失败可重试，首个通过的草稿独立可读，�
   assert.equal(labJobs({directory}).draft(id).pack.js,'first');
 });
 
+test('完整工程只接收登记项，把发布关卡和导航读入副本，不接受任意路径',t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),'glf-project-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const [{key,level}]=JSON.parse(readFileSync('platform/lab/projects.json','utf8'));
+  mkdirSync(path.join(dir,'act/levels'),{recursive:true});
+  const raw=JSON.stringify({name:level,title:'保留原始数据',any:[1,2,3]});
+  const write=(name,data)=>writeFileSync(path.join(dir,'act',name),data);
+  write('levels/'+level+'.json',raw);
+  write('routes-0.bin',Buffer.from([1,0,2]));
+  const atlas=file=>write('build.json',JSON.stringify({commit:'abc1234',routes:{[level]:{packs:[{file}]}}}));
+  atlas('routes-0.bin');
+  const {game}=revisionSource('project:'+key,null,dir);
+  assert.deepEqual(JSON.parse(game.files[game.original.levelFile].body),JSON.parse(raw));
+  assert.equal(game.files['routes-0.bin'].body,'AQAC');
+  assert.match(game.files['game.js'].body,/src\/act\/main.js/);
+  assert.throws(()=>revisionSource('project:../base',null,dir));
+  assert.throws(()=>revisionSource('project:no-such-project',null,dir));
+  atlas('../x.bin');
+  assert.throws(()=>revisionSource('project:'+key,null,dir),/导航/);
+});
+
+test('显式交付草稿必须对应同一次操作成功，不带本地会话或源码',async()=>{
+  const {portableDraft}=await import('../scripts/package-lab.mjs');
+  const draft={title:'开发中',number:5,how:'打开背包',pack:{js:'YQ=='},threadId:'private',files:{}};
+  const trace={state:'running',events:[{command:'exit',number:5,code:0},
+    {command:'draft',number:5,detail:draft.how,ms:7800}]};
+  assert.deepEqual(JSON.parse(JSON.stringify(portableDraft(trace,draft))),{
+    title:draft.title,number:5,how:draft.how,pack:draft.pack,ms:7800});
+  assert.throws(()=>portableDraft(trace,{...draft,number:6}),/草稿/);
+  trace.events[0].code=1;
+  assert.throws(()=>portableDraft(trace,draft),/草稿/);
+});
+
 test('公开记录保留原始命令与源码，剔除会话标识并校验文件',async()=>{
   const {portableLab}=await import('../scripts/package-lab.mjs');
   const {createHash}=await import('node:crypto');
