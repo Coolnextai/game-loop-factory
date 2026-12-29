@@ -19,8 +19,11 @@ test('a sample waiting for feedback keeps its priority. Solo trials come before 
   const plan = readPlan();
   // This fixture isolates the two original solo reviews, after their
   // separately checked whole-work and rebuild prerequisites.
+  for (const id of plan.factory.current ?? []) {
+    const task = get(plan, id);
+    if (task.status === 'doing') task.status = 'todo';
+  }
   delete plan.factory.current;
-  get(plan,'SU.65').status='todo';
   get(plan,'SB.5c').deps.push('SU.64');
   // Each step needs a record of its own.
   for (const [step, proof] of [['whole', 'docs/31-工厂验收.md#visible-delivery'], ['rebuild', 'docs/28-玩法底座.md']]) {
