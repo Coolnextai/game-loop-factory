@@ -1,4 +1,5 @@
 import {deviation,plot} from './paths.js';
+import {named} from './selection/record.js';
 
 const $=q=>document.querySelector(q);
 const params=new URLSearchParams(location.search),run=params.get('run'),report=params.get('report');
@@ -104,7 +105,25 @@ function renderWork(r){
     if(sample)detail.append(renderObservation(sample));
   }
 }
+function renderSelection(ballot){
+  const box=$('#selection');
+  box.hidden=!ballot;
+  if(!ballot||box.dataset.input===ballot.proof.input)return;
+  box.dataset.input=ballot.proof.input;
+  const names=Object.fromEntries([...ballot.rows,...ballot.history].map(r=>[r.id,r.title]));
+  const card=el('div',null,'finding');
+  card.append(el('small','匿名选稿 · '+ballot.wish),el('h2',ballot.pick?'选中《'+names[ballot.pick]+'》':'未选稿'),
+    el('p',named(ballot.why,names)),el('p',ballot.limit,'quiet'));
+  for(const r of ballot.rows){
+    const body=[r.fit,r.action,r.loop,r.systems,'「'+r.quote+'」',...r.vs.map(v=>names[v.id]+'　'+v.delta)];
+    card.append(details(r.title,named(body.join('\n\n'),names)));
+  }
+  card.append(details('候选之间 · '+ballot.pairs.length+' 组',ballot.pairs.map(p=>
+    names[p.a]+' × '+names[p.b]+'　'+named(p.delta,names)).join('\n\n')));
+  box.replaceChildren(card);
+}
 function render(){
+  renderSelection(data.selection);
   const query=new URLSearchParams(location.search);
   const pairs=[...(data.design?.pairs||[])].sort((a,b)=>displayOrder.indexOf(a.level)-displayOrder.indexOf(b.level));
   const works=data.reviews;
@@ -138,12 +157,12 @@ function render(){
   method.append(el('p','先按生成记录筛选独立首稿，排除继承构思、沿用代码和来源不明的版本。只把编号与原稿送去两两比较。另开独立只读会话，每次只看一款的原稿、交付脚本和最后的命令输出摘录。'));
   method.append(el('p','工厂核对原文、源码行号、配对和输出来源。语义判断来自模型，可能有误。检查只覆盖所列选择，不对整款作品打分，也不触发重做。'));
   for(const [key,instruction] of Object.entries(data.instructions)){
-    method.append(details(key==='comparison'?'构思对照的完整要求':'成品核对的完整要求',instruction));
+    method.append(details(({selection:'匿名选稿',comparison:'构思对照',implementation:'成品核对'})[key]+'的完整要求',instruction));
   }
   for(const reply of data.replies){
     const r=works.find(w=>w.proof.input===reply.id);
     const previous=data.earlier?.findIndex(d=>d.proof.input===reply.id);
-    const label=r?title(r.key):data.design?.proof.input===reply.id?'构思比较':
+    const label=r?title(r.key):data.selection?.proof.input===reply.id?'匿名选稿':data.design?.proof.input===reply.id?'构思比较':
       previous>=0?'已跳过的第 '+(previous+1)+' 份候选':run?'候选对照记录':'未通过校验';
     method.append(details('原始回复 · '+label,'输入 SHA-256 '+reply.id+'\n\n'+reply.answer));
   }
@@ -172,7 +191,7 @@ async function refresh(){
         progress.append(link('查看本次完整记录 ↗',workURL(report),true));
         if(!data.designOnly)progress.append(link('直接试玩 ↗',workURL(report)+'&play=1',true));
       }
-      const stage=k=>k==='comparison'?'构思对照':'原稿与成品';
+      const stage=k=>k==='selection'?'匿名选稿':k==='comparison'?'构思对照':'原稿与成品';
       if(data.pending?.length){
         progress.append(el('span',data.pending.map(stage).join('、')+'等待结果'));
         const cancel=el('button','停止评审');

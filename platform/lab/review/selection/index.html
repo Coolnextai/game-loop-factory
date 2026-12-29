@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>匿名选稿对照 · 玩法工坊</title>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../review.css">
+<link rel="stylesheet" href="./selection.css">
+</head>
+<body>
+<header><a class="back" href="../">← 玩法对照</a><span>玩法工坊</span><a class="new" href="#source">核对原文 ↓</a></header>
+<main>
+  <h1>同一批构思，换个要求会选谁？</h1>
+  <p id="intro" role="status">正在读取匿名选稿记录…</p>
+  <div id="results" hidden>
+    <div class="bar">
+      <h2>选稿结果</h2>
+      <nav id="round" aria-label="展示顺序">
+        <button type="button" aria-pressed="true">首轮</button>
+        <button type="button" aria-pressed="false">换序复验</button>
+      </nav>
+    </div>
+    <div id="picks" class="split" aria-live="polite"></div>
+    <p class="note">只比较构思。游戏里的手感、镜头和实际操作，还要靠实机验证。</p>
+    <section id="evidence">
+      <h2>每份稿为什么入选或落选？</h2>
+      <nav id="options" aria-label="查看候选"></nav>
+      <div id="analysis" aria-live="polite"></div>
+    </section>
+    <section id="source">
+      <h2>核对原文</h2>
+      <p>评审只收到下方的匿名文字。每次单独开只读会话，互相看不到回复。页面在收到结果后才把编号换回名字。</p>
+      <div id="records"></div>
+    </section>
+  </div>
+</main>
+<script type="module" src="./selection.js"></script>
+</body>
+</html>

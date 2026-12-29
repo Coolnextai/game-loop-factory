@@ -50,7 +50,7 @@ function display(e){
     try{choices=JSON.parse(d).choices;}catch{}
     if(!Array.isArray(choices)||!choices.every(x=>typeof x?.title==='string'&&typeof x.design==='string'))choices=null;
   }
-  if(c==='design'||choices||c==='screen')article.dataset.design='';
+  if(c==='design'||choices||c==='screen'||c==='selection')article.dataset.design='';
   article.hidden=!inTab(article);
   const div=make('div');
   if(c==='exec'){
@@ -77,6 +77,8 @@ function display(e){
       link.append(img);capture.append(link);
     };
     div.append(capture);
+  }else if(c==='selection'){
+    div.append(section('匿名选稿 · '+e.title,'输入 SHA-256 '+d));
   }else if(choices){
     div.append(make('strong','作者的候选方案 · 按原始顺序'));
     choices.forEach(({title,design},i)=>div.append(section((i+1)+'　'+title,design)));
@@ -331,7 +333,7 @@ async function start(){
   const compare=$('#compare input'),screen=$('#screen input');
   const toggleScreen=()=>{
     $('#screen').hidden=edit!==null||!compare.checked;
-    $('#ranked').hidden=$('#screen').hidden||!screen.checked;
+    $('#ranked').hidden=$('#screen').hidden;
   };
   for(const input of [compare,screen])input.addEventListener('change',toggleScreen);
   toggleScreen();
@@ -339,7 +341,7 @@ async function start(){
     e.preventDefault();$('form button').disabled=true;
     const options=edit!==null?{from:edit}:compare.checked?{review:true}:{};
     if(options.review&&screen.checked)options.screen=true;
-    if(options.screen&&$('#ranked input').checked)options.ranked=true;
+    if(options.review&&$('#ranked input').checked)options.ranked=true;
     try{const {id}=await fetchData('./api/start',{wish:$('textarea').value,...options});location.href='?run='+id;}
     catch(e){error(e);$('form button').disabled=false;}
   };

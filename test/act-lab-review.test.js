@@ -5,7 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import {setImmediate as tick} from 'node:timers/promises';
 import {labJobs,develop} from '../scripts/lab-task.mjs';
-import {comparison,implementation,library,original,readOnly,requestText,verifyReview,watchOriginal} from '../scripts/lab-review.mjs';
+import {comparison,digest,implementation,library,original,readOnly,requestText,selection,verifyReview,watchOriginal} from '../scripts/lab-review.mjs';
+import {archivedBatch,checkSelection,trials} from '../scripts/lab-selection.mjs';
+import {message,verdict} from '../platform/lab/review/selection/record.js';
 import {checkReport,runReport} from '../scripts/lab-review-cli.mjs';
 import {attachReview} from '../scripts/package-lab.mjs';
 import {fingerprint,inputs} from '../scripts/lab-usage.mjs';
@@ -204,26 +206,39 @@ test('只存构思的对照可回放，停稿不混入作品库，也不能篡�
     assert.throws(()=>checkReport(trace.review,archive,trace));
   }
 });
-test('按同一作者的原始偏好顺序对照，重合才换下一项，落地前不查底座、不泄露旧作',async t=>{
+test('整批独立选稿，只把所选序号交回作者。单独启用不因共用操作停稿，也不回退首选',async t=>{
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'glf-rank-'));
   const prompts=[],seen=[];
   const choices=[3,1,2,4].map(n=>({title:'题目'+n,design:'独立稿'+n}));
-  const jobs=labJobs({directory,ranked:true,screenOriginals:true,reviewFactory:({done})=>({
-    async design(title,design){seen.push(design);return {pairs:[{level:seen.length===1?'核心重合':'明显不同'}]};},
+  let pick='C4';
+  const jobs=labJobs({directory,ranked:true,reviewFactory:({done})=>({
+    async select(rows,wish){
+      assert.deepEqual(rows,choices);
+      assert.equal(wish,'有意保留原操作');
+      return {pick,proof:{input:'第一轮'},why:'独立判断',rows:[{id:'C4',title:rows[1].title,ref:digest(rows[1].design)}]};
+    },
+    async design(title,design){seen.push(design);return {pairs:[{level:'核心重合'}]};},
     complete:done,stop:done
   }),run:options=>develop({...options,boxFactory:async()=>({close(){},finish:async()=>({})}),
     sessionFactory:()=>({close(){},ask:async([{content}])=>{
       prompts.push(content);return prompts.length===1?JSON.stringify({choices}):'交付';
     }})})});
   t.after(()=>{jobs.close();fs.rmSync(directory,{recursive:true,force:true});});
-  const id=jobs.create('',undefined,true);await tick();
-  assert.deepEqual(seen,['独立稿3','独立稿1']);
+  const id=jobs.create(' 有意保留原操作 ',undefined,true);await tick();
+  assert.deepEqual(seen,['独立稿1']);
   assert.equal(jobs.get(id).state,'completed');
   assert.equal(jobs.get(id).events.filter(e=>e.command==='design').length,1);
   assert.deepEqual(JSON.parse(jobs.get(id,0,true).design),choices[1]);
   assert.equal(prompts.length,2);
   assert.match(prompts[1],/第 2 位/);
-  assert.doesNotMatch(prompts[1],/核心重合|明显不同|旧作/);
+  assert.doesNotMatch(prompts.join(''),/核心重合|独立判断|旧作|C4|彼此完全不同/);
+  assert.throws(()=>jobs.create('',undefined,false,false,true),/独立对照/);
+  pick=null;
+  prompts.length=0;
+  const noPick=jobs.create('有意保留原操作',undefined,true);await tick();
+  assert.equal(jobs.get(noPick).state,'failed');
+  assert.match(jobs.get(noPick).events.at(-1).detail,/保留全部候选/);
+  assert.equal(prompts.length,1);
 });
 test('未选评审没有额外调用，已选时评审不拦交付、不能改稿、可单独停止',async t=>{
   const tasks=[];
@@ -250,4 +265,96 @@ test('评审报错也不会让作者重做或覆盖作品',async t=>{
   assert.equal(jobs.review(id).issues.length,2);
   assert.equal(jobs.get(id).state,'completed');
   assert.ok(jobs.get(id).events.every(e=>!e.detail?.includes('评审不可用')));
+});
+
+test('每次独立评审只收到该次的意愿和匿名正文，调换作者原排序或载入顺序不改变输入',()=>{
+  const batch=archivedBatch('whale-express'),report=read('selection/report');
+  assert.deepEqual(batch.peers.map(w=>w.key).sort(),samples.map(w=>w.key).sort());
+  const wishes=report.groups.map(g=>g.wish);
+  const tasks=trials(batch,wishes);
+  assert.equal(tasks.length,4);
+  checkSelection(report,batch);
+  const flipped={choices:batch.choices.toReversed(),peers:batch.peers.toReversed()};
+  checkSelection(report,flipped);
+  for(const [i,task] of tasks.entries()){
+    const raw=requestText(task),group=report.groups[i%2],round=group.rounds[Math.floor(i/2)];
+    assert.equal(raw,message(report,group,round));
+    assert.equal(raw,requestText(trials(flipped,wishes)[i]));
+    assert.deepEqual(Object.keys(task.data),['wish','candidates','history']);
+    assert.deepEqual(Object.values(task.data.candidates).sort(),batch.choices.map(c=>c.design).sort());
+    for(const w of [...batch.choices,...batch.peers])assert.ok(!raw.includes(w.title));
+    const result=verifyReview(task,round.answer);
+    assert.equal(result.rows.length,4);
+    assert.equal(result.pairs.length,6);
+    assert.ok(result.rows.every(r=>r.vs.length===4));
+    assert.equal(result.rows.find(r=>r.id===result.pick).title,verdict(report,round).names[result.pick]);
+    assert.equal(requestText(task).replace(group.wish,'<要求>'),
+      requestText(tasks[i^1]).replace(wishes[1-i%2],'<要求>'));
+  }
+  for(const group of report.groups){
+    const [a,b]=group.rounds.map(r=>verdict(report,r));
+    assert.equal(a.index,b.index);
+    assert.notEqual(a.pick,b.pick);
+    assert.deepEqual(group.rounds[0].order.toReversed(),group.rounds[1].order);
+  }
+  const [first,next]=report.groups.map(g=>verdict(report,g.rounds[0]));
+  assert.notEqual(first.index,next.index);
+  assert.doesNotMatch(JSON.stringify(report),/threadId|[\/]Users[\/]/);
+  report.groups[0].rounds[0].order.reverse();
+  assert.throws(()=>checkSelection(report,batch),/不符/);
+});
+
+test('支持其他批次和无旧作，拒绝漏稿、虚构引文、少配对、重复或错选，允许明确不选',()=>{
+  const {choices,peers}=archivedBatch('whale-express');
+  const [group]=read('selection/report').groups,task=selection(choices,peers,group.wish);
+  for(const change of [
+    r=>r.rows.pop(),r=>r.rows[1].id=r.rows[0].id,r=>r.rows[0].vs.pop(),r=>r.pairs.pop(),
+    r=>r.pairs[0]={...r.pairs[1],a:r.pairs[1].b,b:r.pairs[1].a},
+    r=>r.rows[0].quote='并不在原始资料中的文字',r=>r.pick='H1'
+  ]){
+    const answer=JSON.parse(group.rounds[0].answer);
+    change(answer);
+    assert.throws(()=>verifyReview(task,JSON.stringify(answer)));
+  }
+  const pair=selection(samples.slice(0,2),[],'沿用我指定的视角');
+  const answer={rows:Object.entries(pair.data.candidates).map(([id,s])=>({
+    id,quote:s.slice(0,16),action:'待核',loop:'待核',systems:'待核',fit:'待核',vs:[]})),
+    pairs:[{a:'C2',b:'C1',delta:'资料不足'}],pick:null,why:'证据不足',limit:'只有构思'};
+  assert.equal(verifyReview(pair,JSON.stringify(answer)).pick,null);
+  assert.throws(()=>selection([choices[0],choices[0]],peers,'比较'),/重复/);
+});
+
+test('以存档回放整批选稿到交付对照，回传的稿号须与实际采用的原文一致',async t=>{
+  const key='whale-express',trace=read('../works/'+key),{choices,peers}=archivedBatch(key);
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'glf-selection-'));
+  t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+  // Simulated handoff only. Reuse the completed release for the matching
+  // selection to exercise the export path without creating a game.
+  const record=read('selection/report');
+  const group=record.groups.find(g=>{
+    const {names,pick}=verdict(record,g.rounds[0]);
+    return names[pick]===trace.game.title;
+  });
+  const replies=[...trace.review.replies,{id:group.rounds[0].proof.input,answer:group.rounds[0].answer}];
+  let completed;
+  const finished=new Promise(resolve=>{completed=resolve;});
+  const reviewer=watchOriginal({directory,archive:()=>({works:peers}),done:completed,
+    reader:async task=>replies.find(r=>r.id===digest(requestText(task))).answer});
+  const ballot=await reviewer.select(choices,group.wish);
+  assert.equal(ballot.rows.find(r=>r.id===ballot.pick).title,trace.game.title);
+  const start=trace.events.find(e=>e.command==='start');
+  start.detail=group.wish;
+  trace.events.splice(trace.events.findIndex(e=>e.command==='design'),0,
+    {command:'selection',title:trace.game.title,detail:ballot.proof.input});
+  await reviewer.design(trace.game.title,trace.events.find(e=>e.command==='design').detail);
+  reviewer.complete(trace.game,trace.events);
+  await finished;
+  const state=JSON.parse(fs.readFileSync(path.join(directory,'review.json'),'utf8'));
+  assert.deepEqual(state.issues,[]);
+  const output=runReport(key,trace,state,archive);
+  assert.deepEqual(output.selection,ballot);
+  checkReport(output,archive,trace);
+  const marker=trace.events.find(e=>e.command==='selection');
+  marker.title='误选';
+  assert.throws(()=>checkReport(output,archive,trace),/不符/);
 });

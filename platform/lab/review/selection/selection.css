@@ -1,0 +1,52 @@
+main{overflow-wrap:anywhere}
+#intro{margin-top:12px}
+.bar{margin:32px 0 16px}
+.bar h2,#evidence h2,#source h2{font-size:21px}
+#round{padding:4px;background:#0b1017;border:1px solid var(--line);border-radius:10px;margin:0}
+nav button{border-radius:7px;font-weight:550;font-size:15px}
+nav button:hover{color:white}
+nav button[aria-pressed=true]{color:#f1f6ff;background:#28384b}
+.split{margin:0;gap:20px}
+.split>.card{--accent:var(--lit);padding:clamp(17px,2vw,26px);border-color:#2d3b48}
+.split>.card:nth-child(even){--accent:#b8bdff}
+#picks .card{border-top:2px solid var(--accent);background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 6%,#151c28),#151c28 62%)}
+.heading,.winner{display:flex;align-items:center;gap:11px}
+.heading{line-height:1.55;font-size:15px;color:#e1eaf3}
+.tag{color:var(--accent);background:color-mix(in srgb,currentColor 11%,transparent);width:25px;min-width:25px;text-align:center;font:700 15px/25px ui-monospace,monospace;border-radius:6px}
+.winner{flex-wrap:wrap;gap:6px 15px;margin:22px 0 12px}
+.winner h3{font-size:clamp(25px,2.4vw,34px);color:var(--accent);line-height:1.3;letter-spacing:-.02em}
+.card p,#analysis>details p{color:#d3ddea;line-height:1.85;margin-bottom:18px}
+.card>strong{margin:20px 0 6px;color:var(--accent)}
+.card details,#records>details{font-size:14px;border-top:1px solid #303d4f;padding-top:13px}
+#picks details{margin-top:auto}
+summary{color:#adbed3}
+details p{margin:10px 0 7px}
+.note{font-size:14px;margin:12px 0 0}
+#evidence,#source{padding:28px 0 0;margin-top:32px;border-top:1px solid var(--line)}
+#options{flex-wrap:wrap;margin-bottom:14px}
+#options button{border:1px solid var(--line);background:#151d29;color:#c0cee1}
+#options button[aria-pressed=true]{border-color:var(--lit);color:var(--lit);background:#183330}
+#analysis>details{margin-bottom:14px}
+#analysis>details p{white-space:pre-wrap}
+#analysis .card{display:block}
+#analysis strong{display:block}
+#analysis details+details{margin-top:12px}
+dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:9px 12px;line-height:1.7;font-size:14px}
+dd{color:#bdcbdd;margin:0}
+dt{color:#eff4fc}
+blockquote{margin:20px 0;padding-left:14px;border-left:2px solid var(--accent);color:#ccd7e5;font-size:14px;line-height:1.75}
+#source>p{margin:10px 0 20px}
+#records details{margin-bottom:13px}
+#records details details{margin-top:12px}
+#records>details>summary{color:#d5e4f5;font-size:15px}
+pre{max-height:54vh}
+@media(max-width:780px){
+  .bar{margin:24px 0 12px}
+  .bar h2,#evidence h2,#source h2{font-size:18px}
+  .split{gap:14px}
+  .winner{margin:14px 0 7px}
+  .card p{font-size:14px;line-height:1.75;margin-bottom:12px}
+  .heading{font-size:14px}
+  nav button{font-size:14px;padding:7px 10px}
+  #evidence,#source{margin-top:22px;padding-top:22px}
+}

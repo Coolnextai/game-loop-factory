@@ -8,12 +8,12 @@ import {openBox} from './lab-box.mjs';
 import {motionTool} from './motion-service.mjs';
 import {authorOutput} from '../platform/lab/trace.js';
 import {desktopSession} from './codex-desktop.mjs';
-import {watchOriginal} from './lab-review.mjs';
+import {digest,watchOriginal} from './lab-review.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 export const emptyBrief='从零创作一款全新的原创游戏。请做一部内容充实、值得长时间投入的完整作品，不做小游戏。所有创意由你决定。';
 const designBrief='先独立完成构思。这一轮不用工具，只返回一个 JSON 对象，title 写游戏名，design 写你的完整构思。';
-const rankedBrief='请先独立构思四个玩法彼此完全不同的原创方案。由你自己决定优先想实现哪一个，按你的偏好从高到低排序。只会开发其中一款。这一轮不用工具，只返回 JSON 对象，choices 为四项数组，每项的 title 是游戏名，design 是该方案的完整设计，每份约 350 字。';
+const rankedBrief='请先独立构思四份原创方案。由你自己决定优先想实现哪一个，按你的偏好从高到低排序。只会开发其中一款。这一轮不用工具，只返回 JSON 对象，choices 为四项数组，每项的 title 是游戏名，design 是该方案的完整设计。';
 const original='现在把你自己设计的游戏真正做出来。独立负责底层代码、作品内容、界面与测试，直接使用隔离工具写入文件、运行命令并自查修复。请实现完整作品，别停在演示、计划或小样。面向中文玩家。';
 const revision='现在实际修改 /work 里的原作副本，先看原有实现和操作，按真实源码调整方案。只改这次要求的体验，不从头重做，不替换原来的验证脚本。请自行写入文件，运行并检查修改前后玩家能观察到的结果，修好发现的问题。';
 const environment=`工程环境：workbox_exec 在断网的 /work 执行 sh 命令。每条命令从 /work 开始，文件保留。可用 heredoc 写文件。可以直接改写和增加底座源码（src/act），也可以自行编写所需的新模块，按需查阅。没有人替你补内容。
@@ -145,11 +145,11 @@ export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOrigin
   let active;
   const readers=new Map();
   const runDir=id=>path.join(directory,id);
-  function create(wish,ref,review=false,screen=screenOriginals&&review,ordered=ranked&&screen){
+  function create(wish,ref,review=false,screen=screenOriginals&&review,ordered=ranked&&review){
     if(active)throw Error('已有开发任务正在进行');
     if(review&&ref!==undefined)throw Error('对照只适用于独立构思');
     if(screen&&!review)throw Error('先对照构思才能选择重合时停稿');
-    if(ordered&&!screen)throw Error('按作者排序对照需要先等构思对照');
+    if(ordered&&!review)throw Error('选稿需要独立对照');
     const source=ref===undefined?undefined:revisionSource(ref,get);
     if(source&&!wish.trim())throw Error('请写明要修改的内容');
     const id=randomUUID(),dir=runDir(id),controller=new AbortController(),started=Date.now();
@@ -171,22 +171,25 @@ export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOrigin
       if(command==='design'&&!comparison)comparison=observer?.design(meta.title,detail);
       if(command==='failed')observer?.stop();
     }
-    emit('start',wish||emptyBrief,{started,...(review?{review:true}:{}),...(screen?{screenOriginals:true}:{})});
+    const brief=wish.trim()||emptyBrief;
+    emit('start',brief,{started,...(review?{review:true}:{}),...(screen?{screenOriginals:true}:{})});
     if(source)emit('original','修改《'+source.game.title+'》的独立副本 · 原稿 '+source.digest);
     const timer=setTimeout(()=>controller.abort(),7200000);timer.unref();
     const choose=ordered?async choices=>{
-      for(const [i,choice] of choices.entries()){
-        controller.signal.throwIfAborted();
-        emit('screen','按作者顺序对照第 '+(i+1)+' 份《'+choice.title+'》');
-        comparison=observer.design(choice.title,choice.design);
-        const result=await comparison;
-        controller.signal.throwIfAborted();
-        if(!result?.pairs?.some(p=>p.level==='核心重合')||i===choices.length-1)return i;
-        emit('screen','第 '+(i+1)+' 份与旧稿核心重合，保留本次对照，继续下一份。\n'+JSON.stringify(result,null,2));
-      }
+      controller.signal.throwIfAborted();
+      emit('screen','整批匿名比较 '+choices.length+' 份候选，作者还未收到开发要求');
+      const result=await observer.select(choices,brief);
+      controller.signal.throwIfAborted();
+      const winner=result?.rows.find(row=>row.id===result.pick);
+      if(!winner)throw Error('没有可核实的选稿结果，保留全部候选，未进入开发');
+      const index=choices.findIndex(c=>digest(c.design)===winner.ref&&c.title===winner.title);
+      if(index<0)throw Error('选稿与作者原文不符，未进入开发');
+      emit('selection',result.proof.input,{title:winner.title});
+      emit('screen','选中《'+winner.title+'》\n'+result.why);
+      return index;
     }:undefined;
     const beforeBuild=screen?async()=>{
-      if(!choose)emit('screen','等待独立构思对照，作者还未收到开发要求');
+      emit('screen','等待独立构思对照，作者还未收到开发要求');
       const result=await comparison;
       controller.signal.throwIfAborted();
       if(!result?.pairs?.length)

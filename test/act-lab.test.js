@@ -258,14 +258,15 @@ test('隔离开发只收本机愿望，不接收命令、工具路径或配对�
   assert.equal(await send({wish:'',review:true}),202);
   assert.equal(await send({wish:'',review:true,screen:true}),202);
   assert.equal(await send({wish:'',review:true,screen:true,ranked:true}),202);
-  assert.equal(await send({wish:'',review:true,ranked:true}),400);
+  assert.equal(await send({wish:'',review:true,ranked:true}),202);
+  assert.equal(await send({wish:'',ranked:true}),400);
   assert.equal(await send({wish:'',review:true,screen:true,ranked:'true'}),400);
   assert.equal(await send({wish:'',screen:true}),400);
   assert.equal(await send({wish:'',review:true,screen:'true'}),400);
   assert.equal(await send({wish:'',review:'true'}),400);
   assert.equal(await send({wish:'修改',from:'work:example',review:true}),400);
   assert.equal(await send({wish:'',review:true},'https://other.example'),403);
-  assert.deepEqual(seen,['',['修改','work:example'],['',true],['',true,true],['',true,true,true]]);
+  assert.deepEqual(seen,['',['修改','work:example'],['',true],['',true,true],['',true,true,true],['',true,true]]);
 });
 
 test('不指定玩法，构思前无法运行工具，执行失败、修复和检查保留同一份副本',async()=>{

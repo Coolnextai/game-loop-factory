@@ -92,7 +92,7 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
         const body=JSON.parse(Buffer.concat(buf).toString('utf8'));
         if(typeof body?.wish!=='string'||body.wish.length>1500||
            Object.keys(body).some(k=>!['wish','from','review','screen','ranked'].includes(k))||
-           (body.ranked!==undefined&&(typeof body.ranked!=='boolean'||body.screen!==true))||
+           (body.ranked!==undefined&&(typeof body.ranked!=='boolean'||body.review!==true))||
            (body.screen!==undefined&&(typeof body.screen!=='boolean'||body.review!==true))||
            (body.review!==undefined&&(typeof body.review!=='boolean'||body.from!==undefined)))return send(400,{});
         if(body.from!==undefined&&(typeof body.from!=='string'||!body.wish.trim()||
