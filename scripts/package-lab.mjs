@@ -7,6 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {labJobs} from './lab-task.mjs';
 import {runReport} from './lab-review-cli.mjs';
+import {usage} from './lab-usage.mjs';
 
 export function portableLab(trace,game){
   if(trace?.state!=='completed'||!game?.pack?.js||!game?.files?.['game.js']||!Array.isArray(game.delta))throw Error('请选择已完成的开发记录');
@@ -19,18 +20,27 @@ export function portableLab(trace,game){
 function publicTrace(trace,game){
   const events=trace.events.map(({ms,command,detail,number,by,code,title,changed})=>({ms,command,detail,number,by,code,title,changed}));
   const data={state:trace.state,events,game};
+  return checked(data);
+}
+function checked(data){
   if(/sk-[a-z0-9_-]{16,}|(?:github_pat_|ghp_)[a-z0-9_]{12,}|Bearer [a-z0-9]{12,}|BEGIN [A-Z ]*PRIVATE KEY|[\\/]Users[\\/]/i.test(JSON.stringify(data)))
     throw Error('记录中可能有私有信息，未导出');
   return data;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const [id,key,mode]=process.argv.slice(2);
+  const [id,key,mode,actions]=process.argv.slice(2);
   if(!/^[a-z0-9-]{1,48}$/.test(key||''))throw Error('用法 node scripts/package-lab.mjs 本机记录编号 作品编号');
+  if(mode!==undefined&&!['--review','--design-only'].includes(mode)||actions&&mode!=='--review')
+    throw Error('可选 --design-only 或 --review [操作数组]');
   const jobs=labJobs(),trace=jobs.get(id),game=jobs.get(id,0,true);
   const stopped=mode==='--design-only'&&trace?.state==='failed'&&!game;
   if(mode==='--design-only'&&!stopped)throw Error('只可用未交付的独立构思');
   const data=stopped?publicTrace(trace):portableLab(trace,game);
   if(stopped||mode==='--review')data.review=runReport(key,data,jobs.review(id));
+  if(actions){
+    const {hash,start,play,steps}=await usage(game,JSON.parse(actions));
+    data.activity=checked({hash,start,play,steps});
+  }
   const dir=path.resolve(import.meta.dirname,'../platform/lab/works');
   fs.mkdirSync(dir,{recursive:true});
   const file=path.join(dir,key+'.json'),index=path.join(dir,'index.json');

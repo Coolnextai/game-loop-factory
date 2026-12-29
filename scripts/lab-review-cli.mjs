@@ -48,7 +48,7 @@ export function replay({works,excluded,focus,designOnly,events},lookup){
       const rank=choices.findIndex(c=>c.title===selected.title&&c.design===selected.design);
       if(rank<0)throw Error('采用的构思不在原始回复中');
       for(const choice of choices.slice(0,rank)){
-        const result=verify(comparison(works.map(w=>w===selected?{key:focus,...choice}:w),focus));
+        const result=verify(comparison(works.map(w=>w===selected?{key:focus,title:choice.title,design:choice.design}:w),focus));
         if(!result.pairs.some(p=>p.level==='核心重合'))throw Error('跳过了没有重合的优先方案');
         earlier.push(result);
       }
@@ -68,8 +68,10 @@ export function replay({works,excluded,focus,designOnly,events},lookup){
 export function runReport(key,trace,state,archive=library()){
   if(!/^[a-z0-9-]{1,48}$/.test(key)||!state?.design||state.pending?.length)
     throw Error('独立对照尚未完成');
-  const designOnly=trace.state==='failed'&&!trace.game;
+  const designOnly=trace.state==='failed'&&!trace.game&&trace.events.at(-1)?.command==='failed';
   const first=trace.events.find(e=>e.command==='design');
+  const action=trace.events.find(e=>e.command==='exec');
+  if(action&&trace.events.indexOf(action)<trace.events.indexOf(first))throw Error('首稿前已有操作');
   const current=designOnly?{key,title:first?.title,design:first?.detail}:original(key,trace);
   if(!current?.design||!independentRun(trace.events)||state.design.works.filter(w=>w.key==='@current').length!==1)
     throw Error('没有可核实的独立首稿');
@@ -91,7 +93,8 @@ export function checkReport(report,archive=library(),trace){
   // A report covers its original participants. Later releases are not assessed
   // by an older review, nor do they invalidate the recorded control group.
   const works=(report.focus?report.design.works:report.reviews).map(r=>{
-    if(report.designOnly&&r.key===report.focus&&trace?.state==='failed'&&independentRun(trace.events)){
+    if(report.designOnly&&r.key===report.focus&&trace?.state==='failed'&&!trace.game&&
+       trace.events.at(-1)?.command==='failed'&&independentRun(trace.events)){
       const first=trace.events.find(e=>e.command==='design');
       if(first)return {key:r.key,title:first.title,design:first.detail};
     }

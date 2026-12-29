@@ -15,6 +15,16 @@ import {playDocument} from '../scripts/lab-image/player.mjs';
 import {directory,listing} from '../scripts/lab-image/find.mjs';
 import {project} from '../scripts/lab-image/project.mjs';
 import {examples} from '../scripts/lab-image/examples.mjs';
+import {inputs,fingerprint} from '../scripts/lab-usage.mjs';
+
+test('操作对照只接受普通输入，对照包变化时可检出',()=>{
+  const steps=[['button','开始'],['move',[300,150]],['click',[300,150]],['down','w'],['wait',250],['up','w'],['press','Space']];
+  assert.equal(inputs(steps),steps);
+  for(const bad of [[],[['wait',0]],[['wait',90000]],[['evaluate','x']],[[17,'x']],[['click',[0]]],[['down',{}]]]){
+    assert.throws(()=>inputs(bad));
+  }
+  assert.notEqual(fingerprint({js:'a',css:'b'}),fingerprint({js:'a',css:'c'}));
+});
 
 test('动作生成只收描述、时长和种子，独立构思后可选，结果留在隔离副本',async()=>{
   const args={prompt:'Turn to look behind you.',duration:2,seed:0};
@@ -226,7 +236,7 @@ test('空工程只暴露可选导入，不自动加载。按名称和原路径�
 
 test('隔离开发只收本机愿望，不接收命令、工具路径或配对网页的开发请求',async t=>{
   const seen=[];
-  const server=desktopServer('/unused',{lab:{create:(w,ref,review,screen)=>{seen.push(ref?[w,ref]:screen?[w,review,screen]:review?[w,review]:w);return 'ok';},close(){},list(){return []}}});
+  const server=desktopServer('/unused',{lab:{create:(w,ref,review,screen,ranked)=>{seen.push(ref?[w,ref]:review?[w,review,screen,ranked].filter(x=>x!==undefined):w);return 'ok';},close(){},list(){return []}}});
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(()=>server.close());
   const send=(body,origin=DESKTOP,token='local')=>new Promise((resolve,reject)=>{
@@ -247,12 +257,15 @@ test('隔离开发只收本机愿望，不接收命令、工具路径或配对�
   assert.equal(await send({wish:'修改',from:'work:example'}),202);
   assert.equal(await send({wish:'',review:true}),202);
   assert.equal(await send({wish:'',review:true,screen:true}),202);
+  assert.equal(await send({wish:'',review:true,screen:true,ranked:true}),202);
+  assert.equal(await send({wish:'',review:true,ranked:true}),400);
+  assert.equal(await send({wish:'',review:true,screen:true,ranked:'true'}),400);
   assert.equal(await send({wish:'',screen:true}),400);
   assert.equal(await send({wish:'',review:true,screen:'true'}),400);
   assert.equal(await send({wish:'',review:'true'}),400);
   assert.equal(await send({wish:'修改',from:'work:example',review:true}),400);
   assert.equal(await send({wish:'',review:true},'https://other.example'),403);
-  assert.deepEqual(seen,['',['修改','work:example'],['',true],['',true,true]]);
+  assert.deepEqual(seen,['',['修改','work:example'],['',true],['',true,true],['',true,true,true]]);
 });
 
 test('不指定玩法，构思前无法运行工具，执行失败、修复和检查保留同一份副本',async()=>{

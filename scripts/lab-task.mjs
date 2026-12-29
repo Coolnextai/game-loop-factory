@@ -145,10 +145,11 @@ export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOrigin
   let active;
   const readers=new Map();
   const runDir=id=>path.join(directory,id);
-  function create(wish,ref,review=false,screen=screenOriginals&&review){
+  function create(wish,ref,review=false,screen=screenOriginals&&review,ordered=ranked&&screen){
     if(active)throw Error('已有开发任务正在进行');
     if(review&&ref!==undefined)throw Error('对照只适用于独立构思');
     if(screen&&!review)throw Error('先对照构思才能选择重合时停稿');
+    if(ordered&&!screen)throw Error('按作者排序对照需要先等构思对照');
     const source=ref===undefined?undefined:revisionSource(ref,get);
     if(source&&!wish.trim())throw Error('请写明要修改的内容');
     const id=randomUUID(),dir=runDir(id),controller=new AbortController(),started=Date.now();
@@ -173,7 +174,7 @@ export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOrigin
     emit('start',wish||emptyBrief,{started,...(review?{review:true}:{}),...(screen?{screenOriginals:true}:{})});
     if(source)emit('original','修改《'+source.game.title+'》的独立副本 · 原稿 '+source.digest);
     const timer=setTimeout(()=>controller.abort(),7200000);timer.unref();
-    const choose=screen&&ranked?async choices=>{
+    const choose=ordered?async choices=>{
       for(const [i,choice] of choices.entries()){
         controller.signal.throwIfAborted();
         emit('screen','按作者顺序对照第 '+(i+1)+' 份《'+choice.title+'》');

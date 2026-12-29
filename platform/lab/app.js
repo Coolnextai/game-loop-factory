@@ -207,6 +207,13 @@ function files(){
     div.append(section('启动时运行过的底座函数　'+(calls?.length??'未采集'),
       '这里列出检查期间进入的具名函数，名称经过打包，行号对应源码。不能据此判断玩家之后的操作或玩法效果。\n'+
       (calls||[]).map(c=>c.file+':'+c.line+'　'+c.name).join('\n')));
+    if(packaged?.activity){
+      const {hash,steps,start,play}=packaged.activity;
+      const show=rows=>rows.map(c=>c.file+':'+c.line+'　'+c.name).join('\n')||'未发现底座函数调用';
+      div.append(section('实际操作期间运行过的底座函数　'+play.length,
+        '交付包与复验包一致。单独记录开始操作前和操作期间的调用。期间包含自动运行的逻辑，未覆盖其他路线。\n'+
+        '操作顺序　'+JSON.stringify(steps)+'\n\n操作前\n'+show(start)+'\n\n操作期间\n'+show(play)+'\n\n包校验值　'+hash));
+    }
   }else div.append(make('p','这份旧记录没有采集打包依赖和启动调用。'));
   for(const item of game.delta){
     const f=game.files[item.file];
@@ -321,13 +328,18 @@ async function start(){
   }
   $('#create').hidden=false;
   if(!local)return;
-  const compare=$('#compare input');
-  const toggleScreen=()=>{$('#screen').hidden=edit!==null||!compare.checked;};
-  compare.addEventListener('change',toggleScreen);toggleScreen();
+  const compare=$('#compare input'),screen=$('#screen input');
+  const toggleScreen=()=>{
+    $('#screen').hidden=edit!==null||!compare.checked;
+    $('#ranked').hidden=$('#screen').hidden||!screen.checked;
+  };
+  for(const input of [compare,screen])input.addEventListener('change',toggleScreen);
+  toggleScreen();
   $('form').onsubmit=async e=>{
     e.preventDefault();$('form button').disabled=true;
     const options=edit!==null?{from:edit}:compare.checked?{review:true}:{};
-    if(options.review&&$('#screen input').checked)options.screen=true;
+    if(options.review&&screen.checked)options.screen=true;
+    if(options.screen&&$('#ranked input').checked)options.ranked=true;
     try{const {id}=await fetchData('./api/start',{wish:$('textarea').value,...options});location.href='?run='+id;}
     catch(e){error(e);$('form button').disabled=false;}
   };
