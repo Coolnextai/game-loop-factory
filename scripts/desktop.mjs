@@ -32,7 +32,7 @@ function pairPage(res,token){
     }</script></html>`);
 }
 
-export function desktopServer(site,{reply=desktopReply,createSession=desktopSession,lab=labJobs()}={}){
+export function desktopServer(site,{reply=desktopReply,createSession=desktopSession,lab=labJobs({site})}={}){
   const access=randomBytes(32).toString('hex');
   const jobs=new Set(),waiting=new Map();
   // Only accept single-use continuations issued here, tied to this origin.
@@ -96,7 +96,7 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
            (body.screen!==undefined&&(typeof body.screen!=='boolean'||body.review!==true))||
            (body.review!==undefined&&(typeof body.review!=='boolean'||body.from!==undefined)))return send(400,{});
         if(body.from!==undefined&&(typeof body.from!=='string'||!body.wish.trim()||
-           !/^(work:[a-z0-9-]{1,48}|run:[0-9a-f-]{36})$/.test(body.from)))return send(400,{});
+           !/^((?:project|work):[a-z0-9-]{1,48}|run:[0-9a-f-]{36})$/.test(body.from)))return send(400,{});
         return send(202,{id:lab.create(body.wish,body.from,body.review,body.screen,body.ranked)});
       }catch(e){return send(400,{why:e.message});}
     }

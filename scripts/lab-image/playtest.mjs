@@ -29,7 +29,7 @@ async function openPlayer(run,{viewport={width:1280,height:800},touch=false}={})
     page.on('console',msg=>{if(msg.type()==='error')problems.push(msg.text().slice(0,250))});
     const host='http://work.invalid/';
     await page.route(host,route=>route.fulfill({contentType:'text/html',
-      body:'<!doctype html><style>*{margin:0;border:0}iframe{display:block;width:100vw;height:100vh}</style><iframe sandbox="allow-scripts"></iframe>'}));
+      body:'<!doctype html><style>*{margin:0;border:0}iframe{display:block;width:100vw;height:100vh}</style><iframe sandbox="allow-scripts allow-pointer-lock"></iframe>'}));
     const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('check')??'{}'));
     const mount=async (doc,initial)=>{
       // A fresh host discards messages from the old frame. Only the outer

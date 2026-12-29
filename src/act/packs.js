@@ -10,7 +10,7 @@ export const decoder = packed ? globalThis[Symbol.for('act.boot')].decoder : new
 export const {initial,level:initialName} = packed ? globalThis[Symbol.for('act.boot')] : {};
 
 export async function unpack(url, pack, priority = 'auto', signal) {
-  const key = url.includes('?') ? url : url+'?asset='+encodeURIComponent(pack.integrity.slice(-16));
+  const key = url.includes('?') || /^(?:data|blob):/.test(url) ? url : url+'?asset='+encodeURIComponent(pack.integrity.slice(-16));
   // Preloads use a CORS request with same-origin credentials. Match it
   // for reuse, limiting publisher assets to this origin.
   if (typeof location !== 'undefined' && new URL(key,location.href).origin!==location.origin)

@@ -1,6 +1,6 @@
 // The outer studio never imports or evaluates a game's code. Use an opaque,
 // scripts-only iframe and exchange only a bounded save for this one build.
-function boot(code,css,initial,module,notifyInput){
+async function boot(code,css,initial,module,notifyInput,compression){
   const values=new Map(Object.entries(initial));
   let seq=0;
   const pending=new Map();
@@ -53,7 +53,10 @@ function boot(code,css,initial,module,notifyInput){
   const style=document.createElement('style');style.textContent=read(css);document.head.append(style);
   const script=document.createElement('script');
   if(module)script.type='module';
-  script.textContent=read(code)+(module?'\n;globalThis.__glfLoaded=true;\n//# sourceURL=glf-game.mjs':'');
+  const source=compression==='gzip'
+    ?await new Response(new Blob([Uint8Array.from(atob(code),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+    :read(code);
+  script.textContent=source+(module?'\n;globalThis.__glfLoaded=true;\n//# sourceURL=glf-game.mjs':'');
   document.body.append(script);
 }
 // Also used by the offline browser check with a throwaway store.
@@ -69,8 +72,8 @@ export function receiveSave(e,frame,store,key){
   }catch{}
   if(Number.isSafeInteger(id))e.source.postMessage({type:'glf-saved',id,ok},'*');
 }
-export function playDocument({js,css,format},initial={},defer=false,notifyInput=false){
-  const args=JSON.stringify([js,css,initial,format==='esm',...(notifyInput?[true]:[])]).replaceAll('<','\\u003c');
+export function playDocument({js,css,format,compression},initial={},defer=false,notifyInput=false){
+  const args=JSON.stringify([js,css,initial,format==='esm',...(compression?[notifyInput,compression]:notifyInput?[true]:[])]).replaceAll('<','\\u003c');
   return `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src data: blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
 <style>html,body{margin:0;height:100%}</style></head><body><script>${defer?"addEventListener('glf-check',()=>":""}(${boot})(...${args})${defer?",{once:true})":""}</script></body></html>`;

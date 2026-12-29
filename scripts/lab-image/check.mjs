@@ -1,3 +1,4 @@
+import {gunzipSync} from 'node:zlib';
 import {withPlayer} from './playtest.mjs';
 import {rmSync} from 'node:fs';
 import {SourceMap} from 'node:module';
@@ -62,7 +63,7 @@ export async function inspect(html,{trace,expectResult=false}={}){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   if(process.argv.includes('--export')){
     const {pack,modules,map}=await bundle(undefined,{trace:true});
-    const {state,calls}=await inspect(playDocument(pack,{},true),{trace:{map,source:Buffer.from(pack.js,'base64').toString('utf8')}});
+    const {state,calls}=await inspect(playDocument(pack,{},true),{trace:{map,source:(pack.compression?gunzipSync(Buffer.from(pack.js,'base64')):Buffer.from(pack.js,'base64')).toString('utf8')}});
     process.stdout.write(JSON.stringify({pack,modules,calls,state}));
   }else{
     rmSync('/tmp/preview.png',{force:true});

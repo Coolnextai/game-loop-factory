@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {openBox} from './lab-box.mjs';
+import {projectSource} from './lab-project.mjs';
 import {motionTool} from './motion-service.mjs';
 import {authorOutput} from '../platform/lab/trace.js';
 import {desktopSession} from './codex-desktop.mjs';
@@ -53,7 +54,9 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
   const base=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   if(source&&!wish.trim())throw Error('请写明要修改的内容');
   const brief=wish.trim()||emptyBrief;
-  const parent=source?{title:source.game.title,digest:source.digest,base:source.game.base}:undefined;
+  const originalProject=source?.game.original||source?.game.parent?.project;
+  const parent=source?{title:source.game.title,digest:source.digest,base:source.game.base,
+    ...(originalProject?{project:originalProject}:{})}:undefined;
   let box,session,plan,title,build,sent=false,chain=Promise.resolve();
   const ask=async content=>{
     emit('prompt',content);
@@ -69,7 +72,7 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
       try{
         const {pack,number}=await box.preview(args.check);
         signal.throwIfAborted();
-        onDraft({title,how:args.how.trim(),pack,number});
+        onDraft({title,how:args.how.trim(),pack,number,...(originalProject?{parent}:{})});
         sent=true;
         return textResult('草稿已可独立试玩，请继续完成正式交付。');
       }catch(e){return textResult(e.message,false);}
@@ -79,7 +82,8 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
   try{
     session=sessionFactory({lab:{tools:onDraft?[...toolSpecs,previewTool]:toolSpecs,instructions:'只遵循本次创作要求。所有执行和文件操作只可通过提供的隔离工具完成，不能访问宿主。仅输出公开进展和结果。',
       call(name,args){const task=chain.then(()=>dispatch(name,args));chain=task.catch(()=>{});return task;}}});
-    const request=source?revisionBrief(parent.title,brief):brief+'\n'+(choose?rankedBrief:designBrief);
+    const context=originalProject?'\n原工程介绍：'+(source.game.about||parent.title)+'。拿到工程后先核对实际实现，可根据发现调整初步方案。':'';
+    const request=source?revisionBrief(parent.title,brief)+context:brief+'\n'+(choose?rankedBrief:designBrief);
     // Research only. Replaying one public change plan in fresh workboxes
     // keeps the design fixed. No reviewer or previous implementation travels.
     if(sharedPlan){
@@ -110,7 +114,9 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
     const inherited=sharedPlan?'只修改《'+parent.title+'》的副本。创作者要求：'+brief+
       '\n已确定的追改方案原文：\n'+sharedPlan.reply+'\n':'';
     const preview=onDraft?'\n本次要求的变化刚能实际操作时，请尽早用 workbox_preview 交一份独立草稿，然后继续开发。只保留首份通过的草稿，预览失败不妨碍最后交付。':'';
-    let report=await ask(inherited+pick+(source?revision:original)+'\n'+environment+preview);
+    const project=originalProject?'\n这是完整工程副本，game.js 连接原始关卡 '+originalProject.levelFile+
+      '、resources.js、src/act/main.js 和原有素材。只在副本内修改，保留独立运行。':'';
+    let report=await ask(inherited+pick+(source?revision:original)+'\n'+environment+project+preview);
     for(let attempt=0;;attempt++){
       await chain;
       if(signal.aborted)throw Error('已停止');
@@ -156,10 +162,12 @@ function localScreens(dir){
 }
 // The browser chooses only a published key or a completed local run. No
 // source code, paths, git references or build commands cross the HTTP API.
-export function revisionSource(ref,get){
+export function revisionSource(ref,get,site){
   let game;
   if(typeof ref!=='string')throw Error('原作编号无效');
-  if(/^work:[a-z0-9-]{1,48}$/.test(ref)){
+  if(/^project:[a-z0-9-]{1,48}$/.test(ref)){
+    game=projectSource(ref.slice(8),site);
+  }else if(/^work:[a-z0-9-]{1,48}$/.test(ref)){
     const key=ref.slice(5),dir=path.join(root,'platform/lab/works');
     const published=JSON.parse(fs.readFileSync(path.join(dir,'index.json'),'utf8'));
     if(published.some(entry=>entry.key===key))game=JSON.parse(fs.readFileSync(path.join(dir,key+'.json'),'utf8')).game;
@@ -172,7 +180,7 @@ export function revisionSource(ref,get){
   return {game,digest};
 }
 
-export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOriginal,screenOriginals=false,ranked=false}={}){
+export function labJobs({site,directory=labRoot,run=develop,reviewFactory=watchOriginal,screenOriginals=false,ranked=false}={}){
   let active;
   const readers=new Map();
   const runDir=id=>path.join(directory,id);
@@ -181,7 +189,7 @@ export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOrigin
     if(review&&ref!==undefined)throw Error('对照只适用于独立构思');
     if(screen&&!review)throw Error('先对照构思才能选择重合时停稿');
     if(ordered&&!review)throw Error('选稿需要独立对照');
-    const source=ref===undefined?undefined:revisionSource(ref,get);
+    const source=ref===undefined?undefined:revisionSource(ref,get,site);
     if(source&&!wish.trim())throw Error('请写明要修改的内容');
     const id=randomUUID(),dir=runDir(id),controller=new AbortController(),started=Date.now();
     fs.mkdirSync(dir,{recursive:true,mode:0o700});
@@ -205,6 +213,7 @@ export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOrigin
     const brief=wish.trim()||emptyBrief;
     emit('start',brief,{started,...(review?{review:true}:{}),...(screen?{screenOriginals:true}:{})});
     if(source)emit('original','修改《'+source.game.title+'》的独立副本 · 原稿 '+source.digest);
+    if(source?.game.original)emit('project/source',source.game.original.levelFile+' · SHA-256 '+source.game.original.sha256);
     const timer=setTimeout(()=>controller.abort(),7200000);timer.unref();
     const choose=ordered?async choices=>{
       controller.signal.throwIfAborted();

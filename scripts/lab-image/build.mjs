@@ -1,4 +1,5 @@
 import {build} from 'esbuild';
+import {gzipSync} from 'node:zlib';
 import {rmSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {playDocument} from './player.mjs';
@@ -12,7 +13,10 @@ export async function bundle(source,{trace=false}={}){
   const entry=source===undefined?{entryPoints:['game.js']}:{stdin:{contents:source,resolveDir:process.cwd()}};
   const {outputFiles,metafile}=await build({...options,...entry,sourcemap:trace?'external':false,sourcesContent:false});
   const output=kind=>Buffer.from(outputFiles.find(f=>f.path.endsWith(kind))?.contents||[]);
-  const pack={format:'esm',js:output('.js').toString('base64'),css:output('.css').toString('base64')};
+  const js=output('.js'),css=output('.css'),compress=js.length+css.length>12*1024*1024;
+  if(js.length>40*1024*1024)throw Error('解压后的脚本超过 40 MiB');
+  const pack={format:'esm',js:(compress?gzipSync(js):js).toString('base64'),css:css.toString('base64'),
+    ...(compress?{compression:'gzip'}:{})};
   if(!pack.js||pack.js.length+pack.css.length>16*1024*1024)throw Error('入口为空或打包超出 16 MiB');
   const included=new Map();
   for(const out of Object.values(metafile.outputs))for(const [file,{bytesInOutput:n}] of Object.entries(out.inputs)){

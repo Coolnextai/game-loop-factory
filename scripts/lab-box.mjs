@@ -109,6 +109,10 @@ export async function openBox({emit,signal,base,source,needs,commandTimeoutMs=36
       const {files,delta}=source.game;
       const input=JSON.stringify({files,delta:delta.map(({file,op,hash})=>({file,op,hash}))});
       await run(['node','/kit/restore.cjs'],{input});
+      if(source.game.original&&!source.game.pack){
+        const original=await run(['node','/kit/build.mjs','--export'],{limit:18*MB});
+        source.game.pack=JSON.parse(original.out);
+      }
       // Let git diff in the box compare against the supplied work, too.
       await run(['sh','-c','git add -f . && git -c user.name=Studio -c user.email=studio@localhost commit --allow-empty -qm original']);
       emit('restore','已校验并还原《'+source.game.title+'》独立副本 · '+Object.keys(files).length+' 份文件');
@@ -142,7 +146,7 @@ export async function openBox({emit,signal,base,source,needs,commandTimeoutMs=36
         try{
           // The check uses the same offline privileges as workbox_exec.
           const input="import {preview} from '/kit/preview.mjs'\nawait preview(async ({page,ui,frame,assert,save,waitSave,reload})=>{\n"+check+"\n})";
-          const r=await run(['node','--input-type=module','-'],{input,limit:18*MB,timeout:30000});
+          const r=await run(['node','--input-type=module','-'],{input,limit:18*MB,timeout:90000});
           const pack=JSON.parse(r.out);
           if(pack?.format!=='esm'||typeof pack.js!=='string'||!pack.js||typeof pack.css!=='string')
             throw Error('草稿运行包无效');

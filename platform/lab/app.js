@@ -207,6 +207,11 @@ function files(){
     div.append(make('p','原作《'+game.parent.title+'》　·　本次改动 '+game.revision.length+' 个文件'));
     for(const c of game.revision)div.append(section(c.op+'　'+c.file+'　与上版比较',c.patch,true));
     div.append(section('原稿校验值',game.parent.digest));
+    if(game.parent.project){
+      const link=make('a','查看原工程 ↗');
+      link.href='?edit='+encodeURIComponent('project:'+game.parent.project.key);
+      div.append(link,section('原始关卡校验值',game.parent.project.sha256));
+    }
   }
   div.append(make('p','底座 '+game.base.slice(0,8)+'　·　完整副本相对底座有 '+game.delta.length+' 个文件变化'));
   if(game.evidence){
@@ -269,6 +274,7 @@ function play(draft=false){
   let initial={};
   try{initial=JSON.parse(localStorage.getItem(key))||{};}catch{}
   const frame=make('iframe');frame.setAttribute('sandbox','allow-scripts');
+  if(game.parent?.project)frame.sandbox.add('allow-pointer-lock');
   frame.title=(draft?(work?'历史复原 · ':'草稿 · '):'')+game.title;document.title=frame.title;
   window.addEventListener('message',e=>receiveSave(e,frame,{setItem:(k,v)=>localStorage.setItem(k,v)},key));
   const clock=draft&&local&&!work;
@@ -571,6 +577,17 @@ async function start(){
     $('#create').hidden=false;
     return;
   }
+  const projects=await fetchData('./projects.json');
+  if(projects.length){
+    $('#recent').append(make('h3','从完整工程开始'));
+    for(const item of projects){
+      const play=make('a',item.title+'　▶ 试玩原作');
+      play.href='../act/?level='+encodeURIComponent(item.level);
+      const copy=make('a','在本机修改独立副本 ↗');
+      copy.href=editURL('project:'+item.key);
+      $('#recent').append(play,copy);
+    }
+  }
   if(releases.length){
     $('#recent').append(make('h3','已发布作品'));
     for(const item of releases.filter(item=>!item.variantOf)){
@@ -589,9 +606,10 @@ async function start(){
   }
   if(edit!==null){
     $('#compare').hidden=$('#cost').hidden=true;
-    if(!/^(work:[a-z0-9-]{1,48}|run:[0-9a-f-]{36})$/.test(edit))throw Error('原作编号无效');
+    if(!/^((?:project|work):[a-z0-9-]{1,48}|run:[0-9a-f-]{36})$/.test(edit))throw Error('原作编号无效');
     const key=edit.slice(edit.indexOf(':')+1);
-    const workTitle=edit.startsWith('work:')?releases.find(item=>item.key===key)?.title:
+    const workTitle=edit.startsWith('project:')?projects.find(item=>item.key===key)?.title:
+      edit.startsWith('work:')?releases.find(item=>item.key===key)?.title:
       local?(await fetchData('./api/'+key+'/game')).title:null;
     if(!workTitle)throw Error('请在原作所在的本机工坊修改');
     $('#create h1').textContent='修改《'+workTitle+'》';
