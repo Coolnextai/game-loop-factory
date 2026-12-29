@@ -137,6 +137,12 @@ const y=sample(t,1.5,-1);check(y===2);return y;`},
     limits:'三维位置、初速度和重力加速度使用一致的距离和时间单位。返回初速度向量，不推进时间或判断碰撞。',
     code:`const v=shotVelocity([0,0,0],[4,0,0],5);
 check(Math.abs(v[0]-5)<.001);return v;`},
+  'random.js#seededRange':{
+    signature:'seededRange(seed) → (from=0,to=1) → number',
+    title:'按种子在指定区间取随机小数，重现位置与尺寸',
+    limits:'传入整数种子，每个实例独立。无参数取 [0,1)，按两个端点缩放，可反向，端点相同也消耗一次。序列与 rng 不同。',
+    code:`const a=seededRange(7),b=seededRange(7);
+const x=a(-12,12);check(x===-12+24*b() && a()===b());return x;`},
   'loot.js#rng':{
     signature:'rng(seed) → () → number ∈ [0,1)，可重复',
     title:'带种子的伪随机数、可重放的随机序列',

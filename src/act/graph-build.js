@@ -1,6 +1,7 @@
 // Translate a free region graph into an ordinary first map. Only gameplay
 // recipes and engine primitives are shared with the parameterised examples.
 import { planEncounters, planInvasion, linkTactics } from './gameplay-plan.js';
+import { seededRange } from './random.js';
 import { placeGraph } from './graph-place.js';
 import { firstMap, TRIAL_NIGHTS } from './first-layout.js';
 import { fillTable } from './spawns.js';
@@ -20,7 +21,7 @@ const side = (p,d) => p[0]>d[0]+5 ? '西' : p[0]<d[0]-5 ? '东' : p[1]>d[1] ? '�
 function regionRandom(seed,name) {
   let key=seed;
   for (const ch of name) key=Math.imul(key^ch.codePointAt(0),16777619);
-  return ()=>((key=(Math.imul(key,1664525)+1013904223)>>>0)/4294967296);
+  return seededRange(key);
 }
 
 // Face the goal on entry. Pick an open camera corridor within its region,

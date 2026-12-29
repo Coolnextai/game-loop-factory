@@ -1,13 +1,11 @@
 // Original low-poly scenery. The only inputs are the existing land, water volumes and prop sockets.
 // Packed geometry and a local seeded sampler keep draw counts and the game's random stream independent.
 import * as THREE from 'three';
+import { seededRange } from './random.js';
 
 const TAU = Math.PI * 2;
 const color = (v) => new THREE.Color(v);
-function sampler() {
-  let n = 737;
-  return () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296);
-}
+const sampler = () => seededRange(737);
 
 // One unlit, vertex-shaded batch for the whole landscape. Triangles share neither materials nor
 // normals with the collision mesh. The lower portions of the crowns sit in shade.
@@ -172,7 +170,7 @@ export function landscape(level, theme, pieces, kit) {
   sky.renderOrder = -1; root.add(sky);
   const lake = surface(theme.water, theme.shore, time, false);
   const rnd = sampler(); const pos = new Float32Array((snow ? 550 : 125) * 3);
-  for (let i = 0; i < pos.length; i++) pos[i] = rnd() * 24 - 12;
+  for (let i = 0; i < pos.length; i++) pos[i] = rnd(-12, 12);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const motes = new THREE.Points(geo, new THREE.PointsMaterial({ size: snow ? 0.055 : 0.04,
     color: snow ? '#ffffff' : '#fff6b9', depthWrite: false, transparent: true, opacity: 0.85 }));

@@ -1,6 +1,7 @@
 // A planned map read as ground to live on: which way the raids come, where there is room for a row of houses, a hunting
 // ground, a hill. The kits ask this for a place; nothing here knows a game or a name. The same plan gives the same
 // ground every time (seeded), and what is found is taken, so two kits never stand in one spot.
+import { seededRange } from '../random.js';
 import { distance, point, segmentGap } from '../region-graph.js';
 
 const YARD = 17; // the camp's own ground: the walls' frame, to its corners
@@ -18,8 +19,7 @@ export function siteOf(s, layout, seed = 1) {
   const ways = edges.map((e) => [e.a.at, e.b.at]), links = [], hills = [], grounds = [];
   const taken = zones.map((z) => ({ at: z.at, r: z === start ? YARD : mouths.has(z) ? 13 : z.radius }));
   taken.push(...s.pieces.filter((p) => p.kind === 'water').map((p) => ({ at: [p.at[0], p.at[2]], r: Math.max(p.size[0], p.size[2]) / 2 })));
-  let key = Math.imul(seed, 2654435761) | 0;
-  const rnd = () => ((key = (Math.imul(key, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const rnd = seededRange(Math.imul(seed, 2654435761));
   const within = (p, edge) => [0, 1].every((i) => Math.abs(p[i] - field.at[i * 2]) < field.size[i] / 2 - edge);
   const off = (p, lines) => Math.min(Infinity, ...lines.map(([a, b]) => segmentGap(p, a, b)));
 

@@ -1,5 +1,6 @@
 // The author chooses the experiences, extent and landform. No existing map,
 // asset placement, demo ID or title participates in the layout.
+import { seededRange } from './random.js';
 import { PIERCE_COST } from './tactics-rules.js';
 import { PLAYS } from './plays.js';
 import { firstMap } from './first-layout.js';
@@ -35,11 +36,6 @@ export function worldRequest(input) {
       landmark:choices(w.landmark??(landform==='coast'?'beacon':'fire'),['beacon','fire'],'守点')}:{}),
   }};
 }
-function random(seed) {
-  let n = seed;
-  return () => ((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
-}
-
 // The axes are those of the whitebox: +z forward (north), +x left (west).
 // A return trip has its own path. Attacks use the southern flank or the
 // two ends of a causeway. Keep the fields around the junction clear.
@@ -151,7 +147,7 @@ export function defenceData(w,r) {
 }
 
 export function designWorld(input) {
-  const request = worldRequest(input), w = request.world, rnd=random(w.seed);
+  const request = worldRequest(input), w = request.world, rnd=seededRange(w.seed);
   const r = regions(w,rnd), sea = w.landform==='coast';
   const data = {
     title:request.title,plays:request.plays,spawn:r.spawn,startGold:w.approaches?35:18,

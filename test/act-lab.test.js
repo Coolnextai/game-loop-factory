@@ -146,6 +146,23 @@ test('目录随当前副本更新，未配用例、同名、损坏和仅服务�
   assert.deepEqual(project([dup,dup]).api,{});
 });
 
+test('可独立使用固定种子做区间采样，混合调用保持原有布景序列',async()=>{
+  const {seededRange}=await import('../src/act/random.js');
+  const next=seededRange(7),again=seededRange(7);
+  // Freeze the existing scenery sequence, including an equal interval consuming a draw.
+  for(const [i,[lo,hi]] of [[30,302],[-32,16],[0,1],[.5,1.6],[5,5],[-13,-3]].entries()){
+    const u=[1025555898,3923423697,2630631676,3981355051,211918734,3675562389][i]/4294967296;
+    assert.equal(again(),u);
+    assert.equal(i===2?next():next(lo,hi),lo+(hi-lo)*u);
+  }
+  assert.equal(seededRange(19)(-1,-67),-1-66*seededRange(19)());
+  const pkg=project(await directory());
+  assert.equal(pkg.imports['#act/seededRange'],'./src/act/random.js');
+  assert.match(pkg.api.seededRange,/区间/);
+  const result=await build({entryPoints:['src/act/random.js'],bundle:true,format:'esm',platform:'browser',metafile:true,write:false});
+  assert.deepEqual(Object.keys(result.metafile.inputs),['src/act/random.js']);
+});
+
 test('空工程只暴露可选导入，不自动加载。按名称和原路径构建结果相同',async t=>{
   const dir=mkdtempSync(path.join(tmpdir(),'glf-project-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
