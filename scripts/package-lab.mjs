@@ -27,6 +27,16 @@ function checked(data){
     throw Error('记录中可能有私有信息，未导出');
   return data;
 }
+// Publish a playable work first. A later review may only annotate the identical
+// public record. The existing index order and any other metadata stay intact.
+export function attachReview(key,released,reviewed,index){
+  const {review,activity,...source}=reviewed;
+  const rows=index.filter(item=>item.key===key);
+  if(!review||review.focus!==key||review.designOnly||rows.length!==1||rows[0].review||
+     source.state!=='completed'||JSON.stringify(released)!==JSON.stringify(source))
+    throw Error('原作品、发布清单或评审记录不符，未更新');
+  return index.map(item=>item.key===key?{...item,review:true}:item);
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const [id,key,mode,actions]=process.argv.slice(2);
   if(!/^[a-z0-9-]{1,48}$/.test(key||''))throw Error('用法 node scripts/package-lab.mjs 本机记录编号 作品编号');
@@ -45,10 +55,12 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   fs.mkdirSync(dir,{recursive:true});
   const file=path.join(dir,key+'.json'),index=path.join(dir,'index.json');
   const older=fs.existsSync(index)?JSON.parse(fs.readFileSync(index,'utf8')):[];
-  fs.writeFileSync(file,JSON.stringify(data,null,2)+'\n',{flag:'wx'});
+  const append=mode==='--review'&&fs.existsSync(file);
+  const annotated=append?attachReview(key,JSON.parse(fs.readFileSync(file,'utf8')),data,older):null;
+  fs.writeFileSync(file,JSON.stringify(data,null,2)+'\n',{flag:append?'w':'wx'});
   if(!stopped){
     const item={key,title:data.game.title,...(data.review?{review:true}:{})};
-    fs.writeFileSync(index,JSON.stringify([item,...older],null,2)+'\n');
+    fs.writeFileSync(index,JSON.stringify(annotated||[item,...older],null,2)+'\n');
     console.log(data.game.title,'lab/?work='+key+'&play=1');
   }
   console.log('lab/?work='+key,data.review?'lab/review/?report='+key:'');

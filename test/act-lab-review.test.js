@@ -7,6 +7,8 @@ import {setImmediate as tick} from 'node:timers/promises';
 import {labJobs,develop} from '../scripts/lab-task.mjs';
 import {comparison,implementation,library,original,readOnly,requestText,verifyReview,watchOriginal} from '../scripts/lab-review.mjs';
 import {checkReport,runReport} from '../scripts/lab-review-cli.mjs';
+import {attachReview} from '../scripts/package-lab.mjs';
+import {fingerprint,inputs} from '../scripts/lab-usage.mjs';
 import {deviation} from '../platform/lab/review/paths.js';
 
 const archive=library();
@@ -66,6 +68,20 @@ test('冻结版真实评审可离线回放，重合与兑现是两项独立结�
   assert.equal(c.run,44);
   assert.match(c.counter,/关闭/);
   assert.doesNotMatch(JSON.stringify(report),/threadId|[\/]Users[\/]/);
+});
+
+test('公开的独立对照按各自发布时的参与者回放，操作证据要与同一份交付包一致',()=>{
+  for(const item of read('../works/index').filter(item=>item.review)){
+    const trace=read('../works/'+item.key),{review,activity,game}=trace;
+    assert.equal(review.focus,item.key);
+    assert.equal(review.reviews.length,1);
+    assert.equal(review.reviews[0].key,item.key);
+    checkReport(review,archive,trace);
+    if(!activity)continue;
+    assert.equal(activity.hash,fingerprint(game.pack));
+    inputs(activity.steps);
+    for(const call of [...activity.start,...activity.play])assert.ok(game.evidence.base.some(m=>m.file===call.file));
+  }
 });
 
 test('少一对、篡改原话、虚构命令或行号都不采信',()=>{
@@ -146,6 +162,11 @@ test('用首稿和原有回复回放本机流程，先与另外三份比，再�
   assert.equal(published.reviews.length,1);
   assert.equal(published.design.pairs.length,3);
   assert.doesNotMatch(JSON.stringify(published),/threadId|@current/);
+  const key=samples[3].key,rows=[{key:'other'},{key,title:samples[3].title}],enriched={...trace,review:published};
+  assert.deepEqual(attachReview(key,trace,enriched,rows),[rows[0],{...rows[1],review:true}]);
+  assert.throws(()=>attachReview(key,{...trace,events:trace.events.slice(1)},enriched,rows));
+  assert.throws(()=>attachReview(key,trace,enriched,rows.slice(0,1)));
+  assert.throws(()=>attachReview(key,enriched,enriched,rows));
 });
 test('可选的构思对照只控制是否进入开发，不给作者透题，默认仍边开发边对照',async t=>{
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'glf-screen-'));

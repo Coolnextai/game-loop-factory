@@ -1,7 +1,8 @@
 [
   {
     "key": "whale-express",
-    "title": "鲸背特快"
+    "title": "鲸背特快",
+    "review": true
   },
   {
     "key": "sea-stitch",
