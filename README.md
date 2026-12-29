@@ -4,6 +4,8 @@
 
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
+**[试玩《猫湾捞星记》首次构建](https://coolnextai.github.io/game-loop-factory/lab/star-net-first.html)**　按住画圈，松开收网。首版保留小屏月亮与标题重叠的问题。[构思、实际操作与底座回归](docs/31-工厂验收.md#mini-check)。
+
 **[试玩《白浪街·四季街约》](https://coolnextai.github.io/game-loop-factory/lab/?work=bailang-summer&play=1)**　原作者另存修复，已同档走到三个结局。可按 N 领航、E 互动，第一港竣工后按 K 办街约。旧版进度保留，各入口单独存档。[修复要求](https://coolnextai.github.io/game-loop-factory/lab/?work=bailang-summer&tab=prompt) · [命令](https://coolnextai.github.io/game-loop-factory/lab/?work=bailang-summer&tab=cmd) · [实际改动](https://coolnextai.github.io/game-loop-factory/lab/?work=bailang-summer&tab=code&step=57) · [实测](docs/31-工厂验收.md#summer-fix) · [六份独立实现实际复用了什么](docs/31-工厂验收.md#save-ack)
 
 **[保留《白浪街·四季街约》修复前版本，夏信会停画](https://coolnextai.github.io/game-loop-factory/lab/?work=bailang-depth&play=1)**　作者从《第八次出航》继续开发，进度单独保存。N 领航、E 互动，第一座母港竣工后按 K 办街约。[追改原文](https://coolnextai.github.io/game-loop-factory/lab/?work=bailang-depth&tab=prompt) · [命令](https://coolnextai.github.io/game-loop-factory/lab/?work=bailang-depth&tab=cmd) · [代码](https://coolnextai.github.io/game-loop-factory/lab/?work=bailang-depth&tab=code) · [体量和复用实测](docs/31-工厂验收.md#four-seasons)

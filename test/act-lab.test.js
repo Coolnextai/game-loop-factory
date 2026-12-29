@@ -146,6 +146,26 @@ test('目录随当前副本更新，未配用例、同名、损坏和仅服务�
   assert.deepEqual(project([dup,dup]).api,{});
 });
 
+test('二维轮廓可以接收映射后的坐标、凹形和自交线，相邻区域的公共边只命中一侧',async()=>{
+  const {pointInPolygon:hit}=await import('../src/act/polygon.js');
+  const {mapPointer}=await import('../src/act/physics-view.js');
+  const shape=[[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]];
+  const click=(x,y)=>mapPointer({left:10,top:20,width:60,height:60},[6,6],x,y);
+  assert.ok(hit(shape,click(20,60)));
+  assert.ok(!hit(shape,click(50,60))); // inside its box but outside the outline
+  assert.ok(!hit(shape,click(1,0)));
+  const points=shape.map(([x,y])=>({x,y})).reverse();
+  assert.ok(hit([...points,points[0]],{x:5,y:1}));
+  assert.ok(!hit(points,4,4));
+  const right=[[2,2],[6,2],[6,6],[2,6]];
+  assert.deepEqual([hit(shape,2,4),hit(right,2,4)],[false,true]);
+  assert.ok(!hit([...shape,...shape],1,1)); // even-odd, twice around
+  assert.ok(hit([[0,0],[4,4],[0,4],[4,0]],2,1));
+  for(const bad of [[],[[0,0],[1,1]],[[0,0],null,[3,3]],[[0,0],[1,NaN],[3,3]]])assert.equal(hit(bad,1,1),false);
+  const pkg=project(await directory());
+  assert.equal(pkg.imports['#act/pointInPolygon'],'./src/act/polygon.js');
+});
+
 test('可独立使用固定种子做区间采样，混合调用保持原有布景序列',async()=>{
   const {seededRange}=await import('../src/act/random.js');
   const next=seededRange(7),again=seededRange(7);

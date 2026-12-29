@@ -77,6 +77,12 @@ check(seen.join()==='a');return seen;`},
     code:`const p=createPress(.2);
 const events=[p.step(true,0),p.step(true,.21),p.step(false,.01)];
 check(events[1]==='hold' && events[2]===null);return events;`},
+  'polygon.js#pointInPolygon':{
+    signature:'pointInPolygon(vertices, point) 或 (vertices,x,y) → boolean',
+    title:'点在多边形内、任意轮廓的命中检测与区域选择',
+    limits:'顶点和点可用 [x,y] 或 {x,y}，使用同一坐标系。自动闭合，交叠按奇偶判断。向右计交点，矩形含左上边、不含右下边。无效输入返回 false。只判断点。',
+    code:`const ring=[[0,0],[6,0],[6,2],[2,2],[2,5],[0,5]];
+check(pointInPolygon(ring,{x:1,y:4}) && !pointInPolygon(ring,[4,4]));return true;`},
   'physics-view.js#mapPointer':{
     signature:'mapPointer(rect,[width,height],clientX,clientY,clamp=false) → [x,y] | null',
     title:'鼠标和触摸、点击与拖拽、拖动坐标映射到画布',
