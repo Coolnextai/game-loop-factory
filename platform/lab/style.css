@@ -67,4 +67,15 @@ body.play>header,body.play>main{display:none}
 .rounds td,.rounds th{overflow-wrap:anywhere}
 .rounds td a{color:#d4f8eb}
 .rounds td a:hover{color:var(--lit)}
+.trails{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.trails>div{background:#10141d;border-radius:9px;padding:10px 4px}
+.trails canvas{width:100%;display:block;aspect-ratio:1}
+.trails small{color:var(--dim)}
+.legend,.samples{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0;font-size:14px}
+.legend span:first-child{color:#ffcf77}
+.legend span:last-child{color:#84e9df}
+.samples select{font:inherit;background:transparent;border:1px solid #495461;padding:4px;border-radius:6px}
+.samples input{min-width:60px;flex:1;accent-color:var(--lit)}
+.samples output{font-variant-numeric:tabular-nums;min-width:4.5em}
+@media(max-width:480px){.trails{gap:4px;font-size:12px}.legend,.samples{font-size:12px;gap:6px}}
 @media(max-width:550px){.effort table,#recent .effort a{font-size:12px}.effort th,.effort td{padding:8px 2px}.effort th[scope=row]{max-width:8em}}

@@ -7,7 +7,10 @@ const editURL=ref=>(local?'':'http://127.0.0.1:4781/lab/')+'?edit='+encodeURICom
 let mode='all',game,packaged,state='running',started,model='';
 const make=(name,text,cls)=>{const n=document.createElement(name);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const short=s=>String(s||'').trim().split('\n')[0].slice(0,132);
-const time=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+const time=ms=>{
+  const seconds=Math.round(ms/1000);
+  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+};
 function error(e){const p=$('[role=alert]');p.hidden=false;p.textContent=e.message;}
 async function fetchData(url,body){
   const response=await fetch(url,body?{method:'POST',headers:{'content-type':'application/json','x-glf-desktop':'local'},body:JSON.stringify(body)}:{cache:'no-store'});
@@ -271,9 +274,85 @@ async function update(){
     if(param.get('play')==='1')play();else files();
   }
 }
+// Replot recorded points, without running a game or touching a player's save.
+function comparePaths(file){
+  const view=make('details',null,'paths');
+  view.append(make('summary','对照两种操作留下的线和重开后的滑行位置'));
+  const draw=async()=>{
+    if(!view.open)return;
+    view.removeEventListener('toggle',draw);
+    let data;
+    try{data=await fetchData('./'+file+'.json');}
+    catch{view.append(make('p','轨迹暂时没能加载。仍可打开下面的试玩和操作记录。'));return;}
+    const grid=make('div',null,'trails'),position=make('output');
+    const controls=make('div',null,'samples');
+    const slider=make('input');slider.type='range';slider.min='0';
+    slider.setAttribute('aria-label','重开后的滑行帧');
+    const select=make('select');select.setAttribute('aria-label','修改轮次');
+    for(const [i,set] of data.rounds.entries()){
+      const option=make('option',set.name);option.value=i;select.append(option);
+    }
+    select.value=data.rounds.length-1;
+    const legend=make('div',null,'legend');
+    for(const label of data.labels)legend.append(make('span',label));
+    controls.append(select,slider,position);
+    view.append(make('p',data.description),legend,grid,controls);
+    const colors=['#ffcf77','#84e9df'];
+    const all=Object.values(data.trials).flatMap(t=>t.paths.flatMap(p=>p.line));
+    const limits=[0,1].map(i=>all.map(p=>p[i]));
+    const width=Math.max(...limits.map(v=>Math.max(...v)-Math.min(...v)));
+    const center=limits.map(v=>(Math.max(...v)+Math.min(...v))/2);
+    const point=p=>center.map((x,i)=>160+266*(p[i]-x)/width);
+    function refresh(){
+      const {keys}=data.rounds[select.value],plots=[];
+      grid.replaceChildren();
+      for(const key of keys){
+        const {name,paths,note}=data.trials[key];
+        const panel=make('div'),canvas=make('canvas');
+        canvas.width=canvas.height=320;
+        panel.append(make('strong',name),canvas,make('small',note));grid.append(panel);
+        const ctx=canvas.getContext('2d');
+        plots.push(n=>{
+          ctx.clearRect(0,0,320,320);
+          // Draw the dashed path on top so coincident traces remain legible.
+          for(const i of [1,0]){
+            ctx.lineWidth=4;ctx.strokeStyle=colors[i];ctx.setLineDash(i?[]:[10,7]);
+            ctx.beginPath();for(const p of paths[i].line)ctx.lineTo(...point(p));
+            ctx.stroke();
+          }
+          for(const i of [0,1]){
+            ctx.beginPath();ctx.arc(...point(paths[i].samples[n]),i?8:15,0,2*Math.PI);
+            ctx.fillStyle=colors[i];ctx.fill();ctx.setLineDash([]);ctx.strokeStyle='#10141d';ctx.lineWidth=2;ctx.stroke();
+          }
+        });
+      }
+      slider.max=data.trials[keys[0]].paths[0].samples.length-1;
+      slider.value=slider.max;
+      slider.oninput=()=>{
+        position.textContent='第 '+(+slider.value+1)+' 帧';
+        for(const plot of plots)plot(+slider.value);
+      };
+      slider.oninput();
+    }
+    select.onchange=refresh;refresh();
+  };
+  view.addEventListener('toggle',draw);
+  view.open=param.get('trails')==='1';
+  return view;
+}
 function showRounds(original,copies,group){
   const root=make('section',null,'effort rounds');
   root.append(make('h2','逐轮对照'));
+  if(copies.some(item=>item.round>1)){
+    const lanes=[...new Set(copies.map(item=>item.lane))];
+    const sums=lanes.map(lane=>{
+      const elapsed=copies.filter(item=>item.lane===lane).reduce((ms,item)=>ms+item.run.readyMs,0);
+      return lane+' '+time(elapsed);
+    });
+    root.append(make('p','各轮到启动检查完成的用时合计　'+sums.join('　·　')));
+  }
+  if(group.summary)root.append(make('p',group.summary));
+  if(group.trails)root.append(comparePaths(group.trails));
   for(const round of new Set(copies.map(item=>item.round))){
     const versions=copies.filter(item=>item.round===round);
     const request=make('details');
@@ -298,13 +377,21 @@ function showRounds(original,copies,group){
       const source=copies.find(s=>s.key===item.parent)||original;
       return target(source.key,source===original?'原作':source.short);
     });
-    row('首改运行代码',(r,item)=>target(item.key,time(Math.round(r.firstMs/1000)*1000),'tab=code&step='+r.firstChange));
-    row('末改运行代码',(r,item)=>target(item.key,time(Math.round(r.lastMs/1000)*1000),'tab=code&step='+r.lastChange));
-    row('启动检查完成',r=>time(Math.round(r.readyMs/1000)*1000));
+    row('首改运行代码',(r,item)=>target(item.key,time(r.firstMs),'tab=code&step='+r.firstChange));
+    row('末改运行代码',(r,item)=>target(item.key,time(r.lastMs),'tab=code&step='+r.lastChange));
+    if(versions.every(item=>item.run.deliveredMs!=null))row('作者交稿',r=>time(r.deliveredMs));
+    row('启动检查完成',r=>time(r.readyMs));
     row('作者命令',(r,item)=>target(item.key,r.commands+' 条','tab=cmd'));
+    if(versions.some(item=>item.run.nonzero?.length))row('退出码非零',(r,item)=>{
+      if(!r.nonzero?.length)return '无';
+      const links=make('span');
+      for(const n of r.nonzero)links.append(target(item.key,'#'+n,'tab=cmd&step='+n),' ');
+      return links;
+    });
     if(versions.some(item=>item.run.patches))row('原生文件编辑',r=>r.patches?r.patches+' 次':'经命令修改');
     row('成品文件',(r,item)=>target(item.key,r.files+' 个','tab=files'));
     row('成品增删行',(r,item)=>target(item.key,'+'+r.added+' / −'+r.deleted,'tab=code'));
+    for(const check of group.results?.[round-1]||[])row(check.label,(_,item)=>check.values[item.key]||'未测');
     root.append(table);
   }
   root.append(make('p','从本次请求登记计时，包含读原作和自查。启动检查完成后还需独立试玩与发布。命令允许批量操作，原生文件编辑单列。成品只计前后任一运行包包含的文件，忽略空行。'));

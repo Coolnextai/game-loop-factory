@@ -21,7 +21,7 @@ ${src}
  return [x,y,z,yaw,v,turn,...cam.position.toArray(),...cam.quaternion.toArray(),cam.fov,cam.aspect,sim.drawing?1:0]
 }`,{trace:true})
 // Produce a throwaway save with the jump unlocked. No player save is loaded.
-const {pack:seedPack}=await bundle(`
+const seedPack=globalThis.legacySave?null:(await bundle(`
 import {fresh,Voyage} from './voyage.js'
 import {jobs,sample} from './bay.js'
 const v=new Voyage(fresh())
@@ -34,14 +34,17 @@ for(let j of jobs.slice(0,3)){
  }
 }
 v.data.pos={x:-13,z:69,yaw:0}; v.data.played=true; v.data.at=3
-window.demo=v.data`)
+window.demo=v.data`)).pack
 const result=await withPlayer(async({page,problems,mount})=>{
  page.setDefaultTimeout(20000)
  const k=page.keyboard,m=page.mouse;
- const seedPage=await mount(playDocument(seedPack))
- await seedPage.waitForFunction(()=>window.demo)
- const fixture=await seedPage.evaluate(()=>window.demo)
- assert.equal(fixture.records.filter(Boolean).length,3)
+ let fixture=globalThis.legacySave
+ if(!fixture){
+  const seedPage=await mount(playDocument(seedPack))
+  await seedPage.waitForFunction(()=>window.demo)
+  fixture=await seedPage.evaluate(()=>window.demo)
+  assert.equal(fixture.records.filter(Boolean).length,3)
+ }
  // Rows: phase, xyz, yaw, speed, steering, eye xyz, rotation xyzw, fov, aspect, drawing.
  const trail=[],pictures={};
  let f,cdp

@@ -46,6 +46,8 @@ test('动作生成只收描述、时长和种子，独立构思后可选，结�
 });
 import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin,briefLabel,revisionGroup} from '../platform/lab/trace.js';
 import {roundEffort,revisionAt} from '../scripts/lab-effort.mjs';
+import {riding} from '../scripts/probes/edits/direction.mjs';
+import {createHash} from 'node:crypto';
 import {DESKTOP} from '../src/act/desktop.js';
 
 test('同一作品的单次对照与连续修改分开，原生编辑保留在命令记录',()=>{
@@ -81,6 +83,37 @@ test('连续修改同轮同愿望，每次都能由本路上一稿及逐次差�
         const hashes=g=>Object.fromEntries(Object.entries(g.files).map(([file,data])=>[file,data.hash]));
         assert.deepEqual(hashes(revisionAt(parent,events,last.number,game.base)),hashes(game));
         parents.set(item.lane,item.key);
+      }
+    }
+  }
+});
+
+test('实测轨迹对应发布包，重开后采样点落在各自的线上，方向按点序核算',()=>{
+  const read=file=>JSON.parse(readFileSync(new URL('../platform/lab/'+file+'.json',import.meta.url)));
+  const list=read('works/index');
+  for(const source of list)for(const group of source.groups||[]){
+    if(!group.trails)continue;
+    const {rounds,trials}=read(group.trails);
+    const {copies}=revisionGroup(list,source,group.key);
+    assert.ok(rounds.length>0);
+    assert.equal(rounds.length,group.results.length);
+    for(const [i,round] of rounds.entries()){
+      const keys=copies.filter(c=>c.round===i+1).map(c=>c.key);
+      assert.ok(keys.length>=2);
+      assert.deepEqual(round.keys,[source.key,...keys]);
+      for(const result of group.results[i])assert.deepEqual(Object.keys(result.values),keys);
+    }
+    assert.deepEqual(new Set(rounds.flatMap(r=>r.keys)),new Set(Object.keys(trials)));
+    const frames=trials[source.key].paths[0].samples.length;
+    for(const [key,trial] of Object.entries(trials)){
+      const {game}=read('works/'+key);
+      assert.equal(createHash('sha256').update(JSON.stringify(game.pack)).digest('hex'),trial.hash);
+      assert.equal(trial.paths.length,2);
+      for(const {line,samples,signedDistance} of trial.paths){
+        assert.equal(samples.length,frames);
+        const check=riding(line,samples);
+        assert.equal(check.delta,signedDistance);
+        assert.equal(check.maxError,0);
       }
     }
   }

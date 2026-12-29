@@ -17,13 +17,15 @@ export function roundEffort({state,game,events},parent){
   const live=new Set([parent,game].flatMap(g=>[...g.evidence.base,...g.evidence.own].map(m=>m.file)));
   const writes=events.filter(e=>e.command==='diff'&&e.changed.some(c=>live.has(c.file)));
   const first=writes[0],last=writes.at(-1),ready=events.findLast(e=>e.command==='ready');
-  assert.ok(first&&last&&ready&&ready.ms>=last.ms);
+  const delivered=events.findLast(e=>e.command==='turn/completed');
+  assert.ok(first&&last&&ready&&delivered&&ready.ms>=delivered.ms&&delivered.ms>=last.ms);
   const commands=events.filter(e=>e.command==='exec'&&e.by==='Codex');
+  const nonzero=events.filter(e=>e.command==='exit'&&e.by==='Codex'&&e.code!==0).map(e=>e.number);
   const files=game.revision.filter(c=>live.has(c.file));
   const lines=files.flatMap(c=>c.patch.split('\n')).filter(l=>/^[+-].*\S/.test(l));
   return {
     brief:game.brief,firstMs:first.ms,firstChange:first.number,lastMs:last.ms,lastChange:last.number,
-    readyMs:ready.ms,commands:commands.length,
+    deliveredMs:delivered.ms,readyMs:ready.ms,commands:commands.length,nonzero,
     patches:events.filter(e=>e.command==='fileChange'&&e.by==='Codex').length,
     files:files.length,added:lines.filter(l=>l.startsWith('+')).length,deleted:lines.filter(l=>l.startsWith('-')).length
   };

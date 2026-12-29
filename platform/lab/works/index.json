@@ -33,8 +33,35 @@
           "调节辅助强度，重开保留"
         ],
         "description": "两条路径从同一份首发稿开始，使用相同的引擎、模型和修改要求。每轮各开独立会话，第二次从各自的第一稿接着改。没有指定实现或要求复用，交稿后没有人工补游戏。",
-        "note": "两边共用原作依赖和离线浏览器。直接组用原生编辑器和终端，工厂组先写方案，再由工坊提供项目和工具。开发方式不同，条数不能直接换算成劳动量。目前先开放第一轮。",
-        "proof": "same-work"
+        "note": "两边共用原作依赖和离线浏览器。直接组用原生编辑器和终端，工厂组先写方案，再由工坊提供项目和工具。开发方式不同，条数不能直接换算成劳动量。",
+        "proof": "same-work",
+        "trails": "seam-paths",
+        "results": [
+          [
+            {
+              "label": "持续右转 / 松手",
+              "values": {
+                "seam-direct-1": "37.70 / 38.45 米",
+                "seam-factory-1": "37.70 / 38.98 米"
+              }
+            },
+            {
+              "label": "重开后搭轨",
+              "values": {
+                "seam-direct-1": "两次都顺向",
+                "seam-factory-1": "两次方向相反"
+              }
+            },
+            {
+              "label": "非画线时的移动和镜头",
+              "values": {
+                "seam-direct-1": "109 / 109 帧相同",
+                "seam-factory-1": "109 / 109 帧相同"
+              }
+            }
+          ]
+        ],
+        "summary": "两轮均可试玩，轨迹图先展示第一轮。"
       }
     ]
   },
@@ -53,8 +80,12 @@
       "firstChange": 12,
       "lastMs": 837711,
       "lastChange": 64,
+      "deliveredMs": 1043576,
       "readyMs": 1047681,
       "commands": 48,
+      "nonzero": [
+        68
+      ],
       "patches": 18,
       "files": 7,
       "added": 132,
@@ -76,12 +107,68 @@
       "firstChange": 11,
       "lastMs": 889767,
       "lastChange": 34,
+      "deliveredMs": 1117435,
       "readyMs": 1121516,
       "commands": 37,
+      "nonzero": [
+        26
+      ],
       "patches": 0,
       "files": 8,
       "added": 211,
       "deleted": 73
+    }
+  },
+  {
+    "key": "seam-direct-2",
+    "title": "直接开发 · 第二次修改",
+    "short": "直接 ②",
+    "lane": "直接开发",
+    "variantOf": "sea-stitch",
+    "series": "edits",
+    "parent": "seam-direct-1",
+    "round": 2,
+    "run": {
+      "brief": "在你上一版《缝海人》的基础上继续修改。我想在游戏里自己调节画线的辅助强度，除了关闭，还要能在不同的非零强度间选择，实际操作要有差别。选好后刷新或重新打开仍保留选择。继续保留上一版自己画线的能力，任何强度都不要替我决定路线。保留原有滑行手感、第三人称镜头、其他玩法、画面和旧进度。",
+      "firstMs": 215374,
+      "firstChange": 12,
+      "lastMs": 550803,
+      "lastChange": 38,
+      "deliveredMs": 817551,
+      "readyMs": 822144,
+      "commands": 26,
+      "nonzero": [],
+      "patches": 9,
+      "files": 6,
+      "added": 67,
+      "deleted": 28
+    }
+  },
+  {
+    "key": "seam-factory-2",
+    "title": "工厂 · 第二次修改",
+    "short": "工厂 ②",
+    "lane": "工厂",
+    "variantOf": "sea-stitch",
+    "series": "edits",
+    "parent": "seam-factory-1",
+    "round": 2,
+    "run": {
+      "brief": "在你上一版《缝海人》的基础上继续修改。我想在游戏里自己调节画线的辅助强度，除了关闭，还要能在不同的非零强度间选择，实际操作要有差别。选好后刷新或重新打开仍保留选择。继续保留上一版自己画线的能力，任何强度都不要替我决定路线。保留原有滑行手感、第三人称镜头、其他玩法、画面和旧进度。",
+      "firstMs": 260247,
+      "firstChange": 15,
+      "lastMs": 691086,
+      "lastChange": 26,
+      "deliveredMs": 817384,
+      "readyMs": 821467,
+      "commands": 28,
+      "nonzero": [
+        10
+      ],
+      "patches": 0,
+      "files": 6,
+      "added": 104,
+      "deleted": 25
     }
   },
   {
