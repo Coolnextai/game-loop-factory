@@ -79,6 +79,11 @@ test('连续修改同轮同愿望，每次都能由本路上一稿及逐次差�
         assert.equal(game.parent.base,parent.base);
         assert.deepEqual(roundEffort(trace,parent),item.run);
         assert.ok(events.some(e=>e.command==='prompt'&&e.detail.includes(game.brief)));
+        if(item.replay){
+          const edit=events.find(e=>e.command==='diff'&&e.number===item.replay.number);
+          assert.equal(edit.ms,item.replay.ms);
+          assert.ok(edit.ms>=item.run.firstMs&&edit.ms<=item.run.lastMs);
+        }
         const last=events.findLast(e=>e.command==='diff');
         const hashes=g=>Object.fromEntries(Object.entries(g.files).map(([file,data])=>[file,data.hash]));
         assert.deepEqual(hashes(revisionAt(parent,events,last.number,game.base)),hashes(game));
@@ -96,6 +101,7 @@ test('实测轨迹对应发布包，重开后采样点落在各自的线上，�
     const {rounds,trials}=read(group.trails);
     const {copies}=revisionGroup(list,source,group.key);
     assert.ok(rounds.length>0);
+    assert.equal(rounds.length,new Set(copies.map(c=>c.round)).size);
     assert.equal(rounds.length,group.results.length);
     for(const [i,round] of rounds.entries()){
       const keys=copies.filter(c=>c.round===i+1).map(c=>c.key);

@@ -378,6 +378,8 @@ function showRounds(original,copies,group){
       return target(source.key,source===original?'原作':source.short);
     });
     row('首改运行代码',(r,item)=>target(item.key,time(r.firstMs),'tab=code&step='+r.firstChange));
+    if(versions.every(item=>item.replay))row('回放通过时间',(_,item)=>
+      target(item.key,time(item.replay.ms)+' · #'+item.replay.number,'tab=code&step='+item.replay.number));
     row('末改运行代码',(r,item)=>target(item.key,time(r.lastMs),'tab=code&step='+r.lastChange));
     if(versions.every(item=>item.run.deliveredMs!=null))row('作者交稿',r=>time(r.deliveredMs));
     row('启动检查完成',r=>time(r.readyMs));
@@ -389,7 +391,7 @@ function showRounds(original,copies,group){
       return links;
     });
     if(versions.some(item=>item.run.patches))row('原生文件编辑',r=>r.patches?r.patches+' 次':'经命令修改');
-    row('成品文件',(r,item)=>target(item.key,r.files+' 个','tab=files'));
+    row('改动的运行文件',(r,item)=>target(item.key,r.files+' 个','tab=files'));
     row('成品增删行',(r,item)=>target(item.key,'+'+r.added+' / −'+r.deleted,'tab=code'));
     for(const check of group.results?.[round-1]||[])row(check.label,(_,item)=>check.values[item.key]||'未测');
     root.append(table);
@@ -527,9 +529,9 @@ async function start(){
       row.append(make('strong',item===original?'原作':item.title));
       if(item.finding)row.append(make('p',item.finding));
       const links=make('div');
-      for(const [label,query] of [['▶ 试玩','play=1'],['提示词','tab=prompt'],['命令','tab=cmd'],['改动','tab=code'],['源码','tab=files']]){
+      for(const [label,query] of [['▶ 试玩','play=1'],['全过程',''],['提示词','tab=prompt'],['命令','tab=cmd'],['改动','tab=code'],['源码','tab=files']]){
         const a=make('a',label);
-        a.href='?work='+item.key+'&'+query;
+        a.href='?work='+item.key+(query?'&'+query:'');
         a.setAttribute('aria-label',item.title+' '+label);
         links.append(a);
       }

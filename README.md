@@ -2,7 +2,7 @@
 
 让喜欢游戏、想亲手创造却不会开发的人，尽快玩到自己的第一版。有点子就说，没想好就抽卡、试示例，边玩边改。玩法由创作者自己取舍。想了解目标、来路和下一步，先看[主线](docs/00-主线.md)。设计依据见 [CORE.md](CORE.md)。
 
-**[工厂、成熟引擎和每一款游戏，各自负责什么](docs/39-工厂与引擎的边界.md)**　暂停扩充通用玩法系统。保留已有白模和自由源码两条路径。用《缝海人》首发稿[对照直接开发和工厂连续修改](https://coolnextai.github.io/game-loop-factory/lab/?versions=sea-stitch&series=edits)，每版可独立试玩、核对提示词、命令和逐次改动。详见[共同实测和计时口径](docs/31-工厂验收.md#same-work)。
+**[工厂、成熟引擎和每一款游戏，各自负责什么](docs/39-工厂与引擎的边界.md)**　暂停扩充通用玩法系统。保留已有白模和自由源码两条路径。[《缝海人》两路连续修改与轨迹](https://coolnextai.github.io/game-loop-factory/lab/?versions=sea-stitch&series=edits&trails=1)已交付。两轮中工厂多用 73 秒，自动还原了两个开发起点。各版可独立试玩、核对提示词、命令和逐次改动。详见[共同实测和计时口径](docs/31-工厂验收.md#same-work)。
 
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
