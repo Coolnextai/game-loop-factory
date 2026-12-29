@@ -8,14 +8,20 @@
     "foeKinds": { "dummy": { "base": "dummy", "rooted": false, "still": true } }
   },
   "variants": {
-    "strike-base": { "name": "原招 · 横斩" },
+    "strike-base": {
+      "name": "原招 · 横斩",
+      "strikes": { "blade": { "a1": { "motion": { "anim": "Sword_Regular_A", "animAt": 0.29 } } } }
+    },
     "strike-motion": {
       "name": "只换动作 · 纵劈",
-      "strikes": { "blade": { "a1": { "motion": { "anim": "Sword_Attack", "swing": "down" } } } }
+      "strikes": { "blade": { "a1": { "motion": { "anim": "Sword_Attack", "swing": "down", "animAt": 0.475 } } } }
     },
     "strike-impact": {
       "name": "只换效果 · 推开",
-      "strikes": { "blade": { "a1": { "impact": { "dmg": 0, "knock": 32, "poise": 0 } } } }
+      "strikes": { "blade": { "a1": {
+        "motion": { "anim": "Sword_Regular_A", "animAt": 0.29 },
+        "impact": { "dmg": 0, "knock": 32, "poise": 0 }
+      } } }
     }
   }
 }
