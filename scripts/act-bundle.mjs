@@ -63,6 +63,11 @@ const field = {
   start:equipped(held,'blade'), strikes:{[held]:'authored',blade:sample.variants['strike-generated'].strikes.blade}
 };
 sample.variants['strike-kit'] = { ...field, name:label };
+const group = sample.group;
+sample.variants['strike-sweep'] = {
+  ...field, name:label+' · 连扫三靶',
+  pieces:sourceLevel.pieces.map(p=>Object.hasOwn(group,p.id) ? {...p,at:group[p.id]} : p)
+};
 sample.variants['strike-same'] = {
   ...field, name:'同套动作 · 更换装备', start:equipped('blade',held),
   strikes:{[held]:'authored',blade:'authored'}

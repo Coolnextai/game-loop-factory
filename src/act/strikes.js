@@ -3,6 +3,14 @@ import { motionTime } from './motion.js';
 // Keep the original move unchanged unless its clock or contact was edited.
 export function strikeSpec(spec, { motion, travel, timing, contact, flight, landing, collision }) {
   const take = motion?.take;
+  if (motion?.aim != null) {
+    const keys=motion.aim;
+    if (!take || !Array.isArray(keys) || keys.length<2 || keys.some((p,i) =>
+      !Array.isArray(p) || p.length!==3 || !p.every(Number.isFinite) ||
+      (i ? p[0]<=keys[i-1][0] : p[0]!==0)) ||
+      Math.abs(keys.at(-1)[0]-strikeDuration(timing || spec))>1e-5)
+      throw Error('动作朝向需要从 0 秒到收招的 [秒,水平角,仰角] 序列');
+  }
   if (take) {
     const { from = 0, to = take.dur } = motion;
     if (!(Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to > from && to <= take.dur)) throw Error('无效的动作选段');
@@ -114,11 +122,11 @@ export function strikePose(a, motion, deep) {
 }
 
 // Only after range, occlusion, dodge and guard were resolved. Zero is a
-// deliberate override. An impact cannot move the attacker or change timings.
+// deliberate override. Hit-stop pauses the clock without changing clip time.
 export function strikeImpact(blow, impact) {
   if (!impact) return blow;
   const result = { ...blow };
-  for (const k of ['dmg', 'knock', 'poise', 'lift']) {
+  for (const k of ['dmg', 'knock', 'poise', 'lift','hitstop']) {
     const v = impact[k];
     if (v === undefined) continue;
     if (!Number.isFinite(v) || v < 0) throw Error('无效的命中效果 ' + k);

@@ -21,6 +21,26 @@ export function motionTime(motion, t, duration) {
   return from + (to - from) * Math.max(0, Math.min(1, t / duration));
 }
 
+// Shape-preserving Hermite interpolation. Ease into reversals, but let a
+// moving blade pass through intermediate keys without coming to a stop.
+export function motionAim(keys,t,yaw) {
+  if (!keys) return null;
+  const i=keys.findIndex(k=>k[0]>=t);
+  function angle(k) {
+    if(i<1) return keys[i===0 ? 0 : keys.length-1][k];
+    const slope=j=>(keys[j+1][k]-keys[j][k])/(keys[j+1][0]-keys[j][0]);
+    function tangent(j) {
+      if(!j || j===keys.length-1) return 0;
+      const a=slope(j-1), b=slope(j);
+      return a*b>0 ? 2*a*b/(a+b) : 0;
+    }
+    const a=keys[i-1], b=keys[i], h=b[0]-a[0], u=(t-a[0])/h;
+    return a[k]+(b[k]-a[k])*u*u*(3-2*u)+h*u*(1-u)*((1-u)*tangent(i-1)-u*tangent(i));
+  }
+  const bearing=yaw+angle(1)*Math.PI/180, pitch=angle(2)*Math.PI/180;
+  return [Math.sin(bearing)*Math.cos(pitch),Math.sin(pitch),Math.cos(bearing)*Math.cos(pitch)];
+}
+
 const mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
 function pointAt(take, points, time) {
   const frame = Math.min(take.frames - 1, Math.max(0, time * take.fps)), i = Math.floor(frame);

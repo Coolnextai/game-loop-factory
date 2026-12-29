@@ -44,7 +44,7 @@ return delta;`},
   'strikes.js#strikeSpec':{
     signature:'strikeSpec(spec,{timing?,contact?,motion?,travel?,flight?,collision?,landing?}) → 校验后应用时长和范围的出手参数',
     title:'自定义近战出手、武器轨迹、骨骼碰撞、判定窗口与范围',
-    limits:'各项直接写在关卡 strikes[武器名][招式名]，保留原配置供运行时使用。timing 为 windup、active、recover 三个正秒数，选段按总时长匀速播放。contact 用 {from,to,radius} 指定两个挂点名和半径米，或 {reach,arc} 指定米与角度。点可重合。新片段用 solveHeldMotion 约束持械轨迹，实际挂点查 act.frame.points，grip、tip 的判定半径受武器限制。显式接触替代旧多段判定，active 内每目标只命中一次，仍检查遮挡和防御。contact.when 查 canContact，命中后果查 strikeImpact。起落和碰撞查 flightDrive、resolveFlight。',
+    limits:'各项直接写在关卡 strikes[武器名][招式名]，保留原配置供运行时使用。timing 为 windup、active、recover 三个正秒数，选段按总时长匀速播放。可选 motion.aim 为 [游戏秒,水平角度,仰角度数] 的多帧数组，时间从 0 严格递增到三段总时长。0 度朝前，水平正左负右，仰角正上负下。插值后驱动肩膀与握点，保持自身和场景约束，普通目标不拦停挥击。contact 用 {from,to,radius} 指定两个挂点名和半径米，或 {reach,arc} 指定米与角度。点可重合。新片段用 solveHeldMotion 约束持械轨迹，实际挂点查 act.frame.points，grip、tip 的判定半径受武器限制。显式接触替代旧多段判定，active 内每目标只命中一次，仍检查遮挡和防御。contact.when 查 canContact，命中后果查 strikeImpact。起落和碰撞查 flightDrive、resolveFlight。',
     code:`const base={windup:1,active:1,recover:1};
 const next=strikeSpec(base,{contact:{reach:2,arc:90}});
 check(next.arc===90 && base.arc===undefined);
@@ -87,9 +87,9 @@ const pose=strikePose({spec,t:.25,step:0},{anim:'b'});
 check(pose.phase==='active' && pose.anim==='b' && spec.anim==='a');
 return pose;`},
   'strikes.js#strikeImpact':{
-    signature:'strikeImpact(blow,{dmg?,knock?,poise?,lift?}) → 命中结果参数',
+    signature:'strikeImpact(blow,{dmg?,knock?,poise?,lift?,hitstop?}) → 命中结果参数',
     title:'命中效果、伤害、击退、削韧和挑飞',
-    limits:'只覆盖命中参数，值为非负数。关卡主角近战用 strikes[武器名][招式名].impact。闪避、格挡在前，身体能否移动和碰撞在后。',
+    limits:'只覆盖命中参数，值为非负数。hitstop 为命中停顿秒数，0 表示贯穿不停，同一挥击连续命中多人只给出手者停一次。关卡主角近战用 strikes[武器名][招式名].impact。闪避、格挡在前，身体能否移动和碰撞在后。',
     code:`const hit={dmg:2,knock:3};
 const changed=strikeImpact(hit,{dmg:0});
 check(changed.dmg===0 && changed.knock===3 && hit.dmg===2);

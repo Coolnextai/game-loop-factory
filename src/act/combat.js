@@ -306,7 +306,7 @@ export const deepOf = (s) => (s.dash ? 0.9 : Math.min(1, Math.max(0.45, (s.lunge
 import { swingPhase, strikePose, strikeImpact, strikeSpec, strikeDuration, flightDrive, resolveFlight, canContact } from './strikes.js';
 import { solveHeldMotion } from './motion-body.js';
 import { bindArmaments } from './armaments.js';
-import { motionTime, motionDelta, sweptContact } from './motion.js';
+import { motionTime, motionDelta, motionAim, sweptContact } from './motion.js';
 export { swingPhase };
 
 /** What a swing strikes with at this moment (null: nothing): a blow of several cuts, each in its own time. */
@@ -658,10 +658,15 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes: 
   }
 
   function startSwing(f, spec, step, yaw, target) {
+    const charge = f.act?.kind==='charge' ? f.act : null;
     const previous = f.act?.frame;
     f.act = { kind: 'swing', spec, step, t: 0, yaw, target, hit: new Set(), heavy: !!spec.heavyBlow };
     if (f === H && spec.id && !spec.shot && strikes) f.act.strike = strikes[f.wpnId]?.[spec.id];
     if (previous && f.act.strike?.motion?.take) f.act.frame = previous;
+    if (charge?.prepared && charge.preparing===f.act.strike?.motion) {
+      f.act.t=charge.prepared;
+      f.act.driven=charge.driven;
+    }
     f.guard = false;
     emit('swing', { by: f.id, step, heavy: f.act.heavy });
   }
@@ -800,9 +805,14 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes: 
       emit('phase', { by: def.id, n: def.phaseN, text: p.text });
       if (p.wake) cb.wake(p.wake);
     }
-    const stop = (blow.heavyBlow && !blow.light ? C.heavyHitstop : C.hitstop) * (att === H ? H.wpn.feel?.stop ?? 1 : 1);
-    // (a blade going round a ring of them stops once each time round, not at every body)
-    if (!arrow && !(blow.round != null && att.act?.halted === blow.cut)) { att.freeze = stop; if (blow.round != null && att.act) att.act.halted = blow.cut; }
+    const stop = blow.hitstop ?? (blow.heavyBlow && !blow.light ? C.heavyHitstop : C.hitstop) * (att === H ? H.wpn.feel?.stop ?? 1 : 1);
+    // A continuous swing pauses only once, even when it sweeps a crowd.
+    const sweep = att.act?.strike?.contact?.from && att.act.kind==='swing';
+    if (!arrow && !(sweep && att.act.paused) && !(blow.round != null && att.act?.halted === blow.cut)) {
+      att.freeze = stop;
+      if (sweep) att.act.paused = true;
+      if (blow.round != null && att.act) att.act.halted = blow.cut;
+    }
     // A volley still deals every hit. It cannot keep restarting the same
     // reaction or freezing the target every frame. Heavy melee can break poise.
     const siege = level.line?.reactionGuard;
@@ -1332,10 +1342,18 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes: 
         // kept down: the finisher of the blow just struck is wound up, and let go when the button is
         const spec = finisherOf(W, string.n, cb.chains);
         draw(); H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw, spec };
-        const preparing = strikes?.[H.wpnId]?.[spec.id]?.motion;
-        if (preparing?.take) { H.act.preparing = preparing; H.act.frame = a?.frame; }
+        const follow = strikes?.[H.wpnId]?.[spec.id];
+        if (follow?.motion?.take) {
+          H.act.preparing = follow.motion; H.act.frame = a?.frame;
+          // Carry the arc into the wind-up while held. Hold the gathered
+          // pose before the hit window and resume from it on release.
+          if (follow.motion.aim && !follow.flight && !W.throw) {
+            H.act.follow=follow; H.act.prepared=0;
+          }
+        }
       } else if (a?.kind === 'charge') {
         a.t = H.holdT;
+        if (input.attack && a.follow) a.prepared=Math.min(a.prepared+dt,(a.follow.timing ?? a.spec).windup*.8);
         // raised to be thrown (a.up): it turns to the crosshair's line as an aimed shot does
         a.up = !!W.throw && !closeBy(W);
         if (a.up && !cb.lock && input.aim) { const line = aimLine(input.aim); a.yaw = line.yaw; a.pitch = line.pitch; }
@@ -1392,6 +1410,13 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes: 
       sprint: !!input.sprint, walk: !!input.walk,
     };
     if (H.freeze > 0) return { ...base, move: [0, 0], jumpPressed: false, drive: { vel: [0, 0] } };
+    const charging=H.act;
+    if(charging?.follow?.travel && charging.prepared>(charging.driven ?? 0)) {
+      const delta=motionDelta(charging.follow,charging.driven ?? 0,charging.prepared,
+        strikeDuration(charging.follow.timing ?? charging.spec),ch.yaw);
+      charging.driven=charging.prepared;
+      if(!mag && dt>0) return {...base,drive:{vel:delta.map(v=>v/dt),yaw:ch.yaw}};
+    }
     const ai = actIntent(H, dt);
     if (cameraMelee && ai?.drive && H.act?.kind === 'swing' && !H.act.strike?.travel && !H.act.strike?.flight && !W.planted && !H.act.spec.air && !H.act.spec.shot && !H.act.spec.chain && mag > 0.1) {
       const { yaw, vel } = ai.drive;
@@ -2016,8 +2041,15 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes: 
       // Wind up from the preceding grip without exposing a damage window.
       const motion = a.preparing ?? a.strike?.motion;
       if (motion?.take) {
-        const time = a.preparing ? motion.from ?? 0 : motionTime(motion, a.t, strikeDuration(a.spec));
-        a.frame = solveHeldMotion(motion.take, time, f.ch, phys, f.wpnId, a.frame, dt, fighters, f.ch.anim.fight?.pose === 'ready',looks[f.wpnId]);
+        const cursor = a.preparing ? a.prepared ?? 0 : a.t;
+        const clock = a.follow?.timing ?? a.spec;
+        const time = motionTime(motion,cursor,strikeDuration(clock));
+        const direction = motion.aim && {
+          axis:motionAim(motion.aim,cursor,f.ch.yaw),
+          start:motionAim(motion.aim,clock.windup,f.ch.yaw),
+          end:motionAim(motion.aim,clock.windup+clock.active,f.ch.yaw),
+        };
+        a.frame = solveHeldMotion(motion.take, time, f.ch, phys, f.wpnId, a.frame, dt, fighters, f.ch.anim.fight?.pose === 'ready',looks[f.wpnId],direction);
         if (a.frame.blocked) {
           // Don't re-arm a blocked swing as a fresh charge on the same held press.
           f.obstructed = true; f.owed = 0; f.buf.attack = 0;
@@ -2056,8 +2088,6 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes: 
         if (blow.round != null && !cameRound(blow.round, blow.u, angleTo(a.yaw, yawTo(f.ch.feet, g.ch.feet)), Math.asin(Math.min(1, g.ch.T.radius / Math.max(.1, flatDist(f, g)))), blow.back)) continue;
         a.hit.add(g.id);
         if (land(f, g, blow, f.ch.feet) === 'parry') break;
-        if (a.frame?.origin && g.act?.kind === 'stagger' && g.act.from === a)
-          a.frame.rebound = g.act.knock;
       }
       // the hero's blows land on the level too: switches, breakable walls (mechs.js)
       if (f === H && cb.strikables) {

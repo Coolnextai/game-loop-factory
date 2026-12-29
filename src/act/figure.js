@@ -880,7 +880,7 @@ export function createFigure(lib, opts = {}) {
       else if (!st.fade && !st.tail) st.recoverGrip = null;
       st.restGrip = pair || (env?.phys && rig.edge && anim.armed && !rig.grip2 && (!f || f.pose === 'ready'))
         ? fitRestGrip(out,lib,rig,env || {},dt,st.restGrip,f?.solved,st.recoverGrip === rig.edge) : null;
-      if (rig.heldParts) rig.inHand.rotation.y = st.restGrip?.roll ?? 0;
+      if (rig.heldParts) rig.inHand.rotation.y = f?.solved?.roll ?? st.restGrip?.roll ?? 0;
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';
       // the blade in the hand or on the back (reaching back for it, still on the back)

@@ -1,5 +1,6 @@
 {
   "source": "gym",
+  "group": { "dummy-1": [-4.08, 0, -32.52], "dummy-3": [-1.92, 0, -32.52] },
   "common": {
     "spawn": [-3, 0, -31.35],
     "spawnYaw": 180,
