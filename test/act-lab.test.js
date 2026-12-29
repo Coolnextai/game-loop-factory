@@ -226,7 +226,7 @@ test('空工程只暴露可选导入，不自动加载。按名称和原路径�
 
 test('隔离开发只收本机愿望，不接收命令、工具路径或配对网页的开发请求',async t=>{
   const seen=[];
-  const server=desktopServer('/unused',{lab:{create:(w,ref)=>{seen.push(ref?[w,ref]:w);return 'ok';},close(){},list(){return []}}});
+  const server=desktopServer('/unused',{lab:{create:(w,ref,review)=>{seen.push(ref?[w,ref]:review?[w,review]:w);return 'ok';},close(){},list(){return []}}});
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(()=>server.close());
   const send=(body,origin=DESKTOP,token='local')=>new Promise((resolve,reject)=>{
@@ -245,7 +245,11 @@ test('隔离开发只收本机愿望，不接收命令、工具路径或配对�
   assert.equal(await send({wish:'',from:'work:example'}),400);
   assert.equal(await send({wish:'修改',from:'work:example',base:'arbitrary'}),400);
   assert.equal(await send({wish:'修改',from:'work:example'}),202);
-  assert.deepEqual(seen,['',['修改','work:example']]);
+  assert.equal(await send({wish:'',review:true}),202);
+  assert.equal(await send({wish:'',review:'true'}),400);
+  assert.equal(await send({wish:'修改',from:'work:example',review:true}),400);
+  assert.equal(await send({wish:'',review:true},'https://other.example'),403);
+  assert.deepEqual(seen,['',['修改','work:example'],['',true]]);
 });
 
 test('不指定玩法，构思前无法运行工具，执行失败、修复和检查保留同一份副本',async()=>{

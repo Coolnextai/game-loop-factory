@@ -4,13 +4,15 @@
 <meta name="referrer" content="no-referrer"><title>隔离开发 · 玩法工坊</title>
 <link rel="stylesheet" href="./style.css">
 </head><body>
-<header><a class="back" href="../?start=first">← 玩法工坊</a><span>隔离开发</span><a class="new" href="./">新建作品 ＋</a></header>
+<header><a class="back" href="../?start=first">← 玩法工坊</a><span>隔离开发</span><a href="./review/">玩法对照</a><a class="new" href="./">新建作品 ＋</a></header>
 <main>
  <section id="create" hidden>
    <small>CODEX　/　独立工作区</small><h1>想做一款什么游戏？</h1>
    <p>留空，让 Codex 从零设计一部完整作品。也可以写下你自己的想法。</p>
    <form><textarea maxlength="1500" aria-label="游戏想法" placeholder="由 Codex 独立构思"></textarea>
    <aside>使用本机桌面账号额度。需要启动 Docker。每次开发都在独立的断网容器中进行，作品、命令和改动保存在本机。</aside>
+   <label id="compare"><input type="checkbox" name="review"> 独立构思后，对照旧作和成品</label>
+   <aside id="cost">另开两个只读会话，使用桌面账号额度。先比较构思，交付后再读本次源码和运行记录。作者看不到对照结果，不会自动改稿。</aside>
    <button class="primary" type="submit">开始开发　↗</button></form>
    <a class="primary" id="local" hidden href="http://127.0.0.1:4781/lab/">打开本机开发环境 ↗</a>
    <section id="recent"></section>
@@ -20,6 +22,7 @@
    <div class="bar"><div><small id="status"></small><h1 id="title">准备工作区</h1></div>
      <button id="stop" hidden>停止开发</button><a id="play" href="#" hidden class="primary">开始试玩　▶</a></div>
    <div class="byline"><span id="model"></span><a id="thread" hidden>在 Codex 中查看 ↗</a><span id="duration"></span></div>
+   <a id="review" hidden target="_blank" rel="noopener">查看本次玩法对照 ↗</a>
    <p id="last" role="status"></p><div id="pulse"></div>
    <details id="brief" hidden><summary>构思与交付说明</summary><div></div></details>
    <nav><button data-mode="all" aria-pressed="true">过程</button><button data-mode="cmd">命令</button><button data-mode="code">逐次改动</button><button data-mode="view" hidden>截图</button><button data-mode="files" disabled>最终源码</button><button data-mode="prompt">提示词</button><button id="save" hidden>下载记录 ↓</button></nav>

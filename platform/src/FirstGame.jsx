@@ -186,6 +186,7 @@ export function FirstGame({ games, open, first, inventions=[], developed=[] }) {
       <div className="starter" ref={list}>
         {invent && developed.length>0 && <>
           <h2>从源码开发的作品</h2>
+          <a className="lab-record" target="_blank" rel="noopener" href={published('lab/review/')}>对照独立构思，查看成品保留了哪些选择 ↗</a>
           {developed.map(item=><div key={item.key}>
             <button type="button" onClick={()=>window.open(published('lab/?play=1&work='+item.key),'_blank','noopener')}>
               <b>{item.title}</b><span>独立开发实录 · 点击试玩</span><Play/>

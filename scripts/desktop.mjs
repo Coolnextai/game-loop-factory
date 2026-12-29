@@ -63,7 +63,7 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
       if((origin && origin!==DESKTOP)||!['same-origin','none',undefined].includes(req.headers['sec-fetch-site']))return send(403,{});
       res.setHeader('Cross-Origin-Resource-Policy','same-origin');
       const url=new URL(req.url,DESKTOP),route=url.pathname.slice('/lab/api/'.length);
-      const m=route.match(/^([a-f0-9-]{36})(?:\/(game|stop))?$/);
+      const m=route.match(/^([a-f0-9-]{36})(?:\/(game|stop|review|stop-review))?$/);
       try{
         if(req.method==='GET'){
           if(route==='list')return send(200,lab.list());
@@ -74,22 +74,28 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
             res.writeHead(200,{'content-type':'image/'+screen[3]});
             return res.end(image);
           }
-          if(!m||m[2]==='stop')return send(404,{});
+          if(!m||m[2]==='stop'||m[2]==='stop-review')return send(404,{});
+          if(m[2]==='review'){
+            const result=lab.review(m[1]);
+            return send(result?200:404,result||{});
+          }
           const state=lab.get(m[1],Math.max(0,Number(url.searchParams.get('since'))||0),m[2]==='game');
           return send(state?200:404,state||{});
         }
         if(req.method!=='POST'||origin!==DESKTOP||req.headers['x-glf-desktop']!=='local'||
           req.headers['content-type']!=='application/json')return send(403,{});
         if(m?.[2]==='stop'){lab.cancel(m[1]);return send(200,{});}
+        if(m?.[2]==='stop-review'){lab.stopReview(m[1]);return send(200,{});}
         if(route!=='start')return send(404,{});
         const buf=[];let n=0;
         for await(const chunk of req){n+=chunk.length;if(n>8192)return send(413,{});buf.push(chunk);}
         const body=JSON.parse(Buffer.concat(buf).toString('utf8'));
         if(typeof body?.wish!=='string'||body.wish.length>1500||
-           Object.keys(body).some(k=>k!=='wish'&&k!=='from'))return send(400,{});
+           Object.keys(body).some(k=>!['wish','from','review'].includes(k))||
+           (body.review!==undefined&&(typeof body.review!=='boolean'||body.from!==undefined)))return send(400,{});
         if(body.from!==undefined&&(typeof body.from!=='string'||!body.wish.trim()||
            !/^(work:[a-z0-9-]{1,48}|run:[0-9a-f-]{36})$/.test(body.from)))return send(400,{});
-        return send(202,{id:lab.create(body.wish,body.from)});
+        return send(202,{id:lab.create(body.wish,body.from,body.review)});
       }catch(e){return send(400,{why:e.message});}
     }
     if(req.url==='/answer'){

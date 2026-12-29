@@ -8,6 +8,7 @@ import {openBox} from './lab-box.mjs';
 import {motionTool} from './motion-service.mjs';
 import {authorOutput} from '../platform/lab/trace.js';
 import {desktopSession} from './codex-desktop.mjs';
+import {watchOriginal} from './lab-review.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 export const emptyBrief='从零创作一款全新的原创游戏。请做一部内容充实、值得长时间投入的完整作品，不做小游戏。所有创意由你决定。';
@@ -127,17 +128,21 @@ export function revisionSource(ref,get){
   return {game,digest};
 }
 
-export function labJobs({directory=labRoot,run=develop}={}){
+export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOriginal}={}){
   let active;
+  const readers=new Map();
   const runDir=id=>path.join(directory,id);
-  function create(wish,ref){
+  function create(wish,ref,review=false){
     if(active)throw Error('已有开发任务正在进行');
+    if(review&&ref!==undefined)throw Error('对照只适用于独立构思');
     const source=ref===undefined?undefined:revisionSource(ref,get);
     if(source&&!wish.trim())throw Error('请写明要修改的内容');
     const id=randomUUID(),dir=runDir(id),controller=new AbortController(),started=Date.now();
     fs.mkdirSync(dir,{recursive:true,mode:0o700});
     const log=path.join(dir,'events.jsonl');
     const storeScreen=localScreens(dir);
+    const observer=review?reviewFactory({directory:dir,done:()=>readers.delete(id)}):null;
+    if(observer)readers.set(id,observer);
     const job=active={id,controller,events:[],state:'running',started};
     let bytes=0;
     function emit(command,detail='',meta={}){
@@ -147,19 +152,36 @@ export function labJobs({directory=labRoot,run=develop}={}){
       bytes+=Buffer.byteLength(line);
       if(bytes>48*1024*1024){controller.abort();return;}
       fs.appendFileSync(log,line,{mode:0o600});job.events.push(event);
+      if(command==='design')observer?.design(meta.title,detail);
+      if(command==='failed')observer?.stop();
     }
-    emit('start',wish||emptyBrief,{started});
+    emit('start',wish||emptyBrief,{started,...(review?{review:true}:{})});
     if(source)emit('original','修改《'+source.game.title+'》的独立副本 · 原稿 '+source.digest);
     const timer=setTimeout(()=>controller.abort(),7200000);timer.unref();
     Promise.resolve().then(()=>run({wish,source,signal:controller.signal,emit})).then(result=>{
       if(controller.signal.aborted)throw Error('已停止');
       fs.writeFileSync(path.join(dir,'game.json'),JSON.stringify(result),{mode:0o600});
       emit('completed',result.title);
+      observer?.complete(result,job.events);
     }).catch(e=>emit('failed',controller.signal.aborted?'开发停止，容器已关闭。':e.message))
       .finally(()=>{active=null;clearTimeout(timer);});
     return id;
   }
-  const cancel=id=>{if(active&&active.id===id)active.controller.abort();};
+  function cancel(id){
+    if(active?.id===id)active.controller.abort();
+    readers.get(id)?.stop();
+  }
+  function review(id){
+    if(!valid(id))return null;
+    const file=path.join(runDir(id),'review.json');
+    if(!fs.existsSync(file))return null;
+    const state=JSON.parse(fs.readFileSync(file,'utf8'));
+    if(state.pending.length&&!readers.has(id)){
+      state.issues.push(...state.pending.map(kind=>({kind,reason:'上次评审中断'})));
+      state.pending=[];
+    }
+    return state;
+  }
   function list(){
     return fs.existsSync(directory)?fs.readdirSync(directory).filter(valid).map(id=>{
       const file=path.join(runDir(id),'events.jsonl');
@@ -180,5 +202,8 @@ export function labJobs({directory=labRoot,run=develop}={}){
     if(!fs.existsSync(file))return null;
     return fs.readFileSync(file);
   }
-  return {create,cancel,get,list,screen,close:()=>active?.controller.abort()};
+  return {create,cancel,get,list,screen,review,stopReview:id=>readers.get(id)?.stop(),close(){
+    active?.controller.abort();
+    for(const observer of readers.values())observer.stop();
+  }};
 }

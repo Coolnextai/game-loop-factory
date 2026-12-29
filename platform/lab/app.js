@@ -114,6 +114,9 @@ function log(events){
     }
     if(e.command==='design'){
       $('#brief').hidden=false;$('#brief div').textContent=e.detail;
+      if(local&&id&&!work&&rows[0]?.review){
+        $('#review').href='./review/?run='+id;$('#review').hidden=false;
+      }
     }
     if(e.command==='thread/read'||e.command==='item/agentMessage/delta'){
       $('#pulse').textContent='最近回报 '+time(e.ms)+'　'+e.detail;continue;
@@ -258,6 +261,7 @@ async function start(){
     }
   }
   if(edit!==null){
+    $('#compare').hidden=$('#cost').hidden=true;
     if(!/^(work:[a-z0-9-]{1,48}|run:[0-9a-f-]{36})$/.test(edit))throw Error('原作编号无效');
     const key=edit.slice(edit.indexOf(':')+1);
     const workTitle=edit.startsWith('work:')?releases.find(item=>item.key===key)?.title:
@@ -275,7 +279,8 @@ async function start(){
   if(!local)return;
   $('form').onsubmit=async e=>{
     e.preventDefault();$('form button').disabled=true;
-    try{const {id}=await fetchData('./api/start',{wish:$('textarea').value,...(edit===null?{}:{from:edit})});location.href='?run='+id;}
+    const options=edit!==null?{from:edit}:$('#compare input').checked?{review:true}:{};
+    try{const {id}=await fetchData('./api/start',{wish:$('textarea').value,...options});location.href='?run='+id;}
     catch(e){error(e);$('form button').disabled=false;}
   };
   const localRuns=await fetchData('./api/list');

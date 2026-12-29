@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>玩法对照 · 玩法工坊</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./review.css">
+</head>
+<body>
+<header><a href="../" class="back">← 隔离开发</a><span>玩法工坊</span><a href="#method" class="new" id="about">查看依据 ↓</a></header>
+<main>
+  <h1>玩法对照</h1>
+  <p id="intro">正在读取对照记录…</p>
+  <div id="progress" role="status"></div>
+  <nav id="switches" aria-label="对照方式"></nav>
+  <div id="board" hidden>
+    <div id="list" aria-label="选择对照"></div>
+    <section id="detail" aria-live="polite"></section>
+  </div>
+  <details id="method"><summary>评审方法与原始回复</summary><div></div></details>
+</main>
+<script type="module" src="./review.js"></script>
+</body>
+</html>

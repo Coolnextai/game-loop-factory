@@ -4,6 +4,8 @@
 
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
+**[四款作品的玩法对照](https://coolnextai.github.io/game-loop-factory/lab/review/)**　哪些选择重复了，哪些到了成品里变了？点开[《缝海人》的原稿、源码和实测轨迹](https://coolnextai.github.io/game-loop-factory/lab/review/?work=sea-stitch)。本机隔离开发时可勾选「独立构思后，对照旧作和成品」。默认关闭，另用两个只读会话，结果不会发回作者。[检查范围和离线回放](docs/31-工厂验收.md#choice-review)
+
 **[试玩《缝海人》](https://coolnextai.github.io/game-loop-factory/lab/?work=sea-stitch&play=1)**　第三人称海湾冒险。按 R 到旗边，按 F 起针，按住 D 绕回金线。[原始要求与构思](https://coolnextai.github.io/game-loop-factory/lab/?work=sea-stitch&tab=prompt) · [逐条命令](https://coolnextai.github.io/game-loop-factory/lab/?work=sea-stitch&tab=cmd) · [源码与复用](docs/31-工厂验收.md#third-person-original) · [首版独立存档](https://coolnextai.github.io/game-loop-factory/lab/sea-stitch-first.html)。
 
 **[一挥扫过三靶](https://coolnextai.github.io/game-loop-factory/act/?level=strike-sweep)** · [同场换武器 · 潮门钺与单手剑](https://coolnextai.github.io/game-loop-factory/act/?level=strike-kit)　轻点 J 横扫，按住约一秒再松开接下劈。长按 B 换装。[只换武器，沿用同一套动作](https://coolnextai.github.io/game-loop-factory/act/?level=strike-same) · [生成与验证记录](docs/31-工厂验收.md#weapon-actions)。
