@@ -7,7 +7,7 @@ import {buildPage,bundle} from './build.mjs';
 
 // Only report named functions actually entered in this browser window.
 // Do not count module initializers, imports or zero-count ranges as calls.
-function observed(entries,{map,source}){
+export function observed(entries,{map,source}){
   const script=entries.find(e=>e.url.endsWith('glf-game.mjs'));
   if(!script||!map)return null;
   const lines=[0],lookup=new SourceMap(map),calls=new Map();

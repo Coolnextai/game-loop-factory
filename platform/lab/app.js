@@ -252,12 +252,41 @@ async function start(){
   // Keep the new-work form hidden until we have resolved the requested copy.
   $('form').hidden=!local;$('#local').hidden=local;
   const releases=await fetchData('./works/index.json');
+  const versions=param.get('versions');
+  if(versions&&edit===null){
+    const original=releases.find(item=>item.key===versions);
+    if(!original)throw Error('找不到这份原作。');
+    const copies=releases.filter(item=>item.variantOf===versions);
+    $('form').hidden=$('#local').hidden=true;
+    $('#create small').textContent='原作与副本　/　'+copies.length+' 份独立修改';
+    document.title=$('#create h1').textContent='《'+original.title+'》版本对照';
+    $('#create p').textContent='每份副本独立存档。点开试玩，或查看当时发出的要求、执行的命令和逐次改动。';
+    for(const item of [original,...copies]){
+      const row=make('article',null,'version');
+      row.append(make('strong',item===original?'原作':item.title));
+      if(item.finding)row.append(make('p',item.finding));
+      const links=make('div');
+      for(const [label,query] of [['▶ 试玩','play=1'],['提示词','tab=prompt'],['命令','tab=cmd'],['改动','tab=code'],['源码','tab=files']]){
+        const a=make('a',label);
+        a.href='?work='+item.key+'&'+query;
+        a.setAttribute('aria-label',item.title+' '+label);
+        links.append(a);
+      }
+      row.append(links);$('#recent').append(row);
+    }
+    $('#create').hidden=false;
+    return;
+  }
   if(releases.length){
     $('#recent').append(make('h3','已发布作品'));
-    for(const item of releases){
+    for(const item of releases.filter(item=>!item.variantOf)){
       const play=make('a',item.title+'　▶ 试玩');play.href='?play=1&work='+item.key;
       const history=make('a','查看命令和源码 ↗');history.href='?work='+item.key;
       $('#recent').append(play,history);
+      if(releases.some(copy=>copy.variantOf===item.key)){
+        const link=make('a','对照原作与修改副本 ↗');
+        link.href='?versions='+item.key;$('#recent').append(link);
+      }
     }
   }
   if(edit!==null){

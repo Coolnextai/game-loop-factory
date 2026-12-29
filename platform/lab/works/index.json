@@ -4,6 +4,18 @@
     "title": "缝海人"
   },
   {
+    "key": "follow-b",
+    "title": "B · 补充独立跟拍说明",
+    "variantOf": "sea-stitch",
+    "finding": "作者保留了原作的跟拍算法，通过角色状态快照把移动和取景拆开。"
+  },
+  {
+    "key": "follow-c",
+    "title": "C · 可单独取用平滑与转向",
+    "variantOf": "sea-stitch",
+    "finding": "作者取用了底座的指数平滑，镜头位置、视场角和遮挡仍由作品决定。"
+  },
+  {
     "key": "star-net",
     "title": "猫湾捞星记"
   },

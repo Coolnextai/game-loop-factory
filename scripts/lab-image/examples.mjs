@@ -3,13 +3,54 @@
 export const examples={
   'avatar.js#createAvatar':{
     signature:'createAvatar(phys,{pos,yaw,tune,body?,makeBody?,makeCamera?}) → {body,follow(options)}',
-    title:'第三人称自由视角、人物移动、跟随镜头和遮挡',
-    limits:'默认沿用物理世界与地面控制器，也能传自有 body。位置为脚底 [x,y,z]，朝向用弧度。每帧先更新身体，再用 camera.update(dt,{target:body.feet,look}) 跟随。默认镜头需要物理遮挡查询，战斗可省略。',
+    title:'地面角色移动与镜头组装，可传自有身体。单独跟拍查 createFollowCamera',
+    limits:'默认用 createCharacter 结算地面移动和碰撞。已有位置来源时，传自有 body 可保留移动控制权。follow 用 feet 和 yaw 初始化，不会自动更新镜头。每帧先更新身体，再用 camera.update(dt,{target:body.feet,look}) 跟随。默认镜头需要物理遮挡查询，战斗可省略。',
     code:`const body={feet:[1,0,2],yaw:.5};
 const hero=createAvatar({sweepBall:(_from,_dir,distance)=>distance},{body});
 const camera=hero.follow();
 check(hero.body===body && camera.yaw===.5);
 return camera.focus;`},
+  'camera.js#createFollowCamera':{
+    signature:'createFollowCamera(phys,{tune?,exclude?}) → reset({target,yaw}), update(dt,{target,look?,zoom?}) → {pos,look,tooClose}',
+    title:'独立第三人称镜头，任意移动目标、平滑跟随、环绕、遮挡拉近。零朝向 +Z，需距离查询，不改目标或视场角',
+    limits:'target 是 [x,y,z]，Y 向上，yaw 从 +Z 转向 +X，单位弧度。dt 用秒，输入 look 是 [偏航增量,俯仰增量]，返回 look 是世界坐标。先 reset，传送后再 reset。tune.leash 控制横向移动引起的自动转向。第三人称默认用 phys.sweepBall(from,dir,distance,radius,exclude) 查能走多远，遇阻收近再放出。可自行提供查询，不需要角色、战斗或渲染库。镜臂绕同一个焦点转动，视场角交给渲染端。',
+    code:`let clearance=10;
+const phys={sweepBall:(_from,_dir,d)=>Math.min(d,clearance)};
+const cam=createFollowCamera(phys,{tune:{leash:0}});
+cam.reset({target:[2,0,0],yaw:0});
+const target=[3,0,0], step=()=>cam.update(1/60,{target});
+const wide=step();
+clearance=2;
+const near=step();
+clearance=10;
+const after=step();
+check(wide.pos[0]>2 && wide.pos[0]<3 && wide.pos[2]<near.pos[2]);
+check(wide.pos[2]<after.pos[2] && after.pos[2]<near.pos[2] && target[0]===3);
+return [wide.pos,near.pos,after.pos];`},
+  'camera-math.js#frameCamera':{
+    signature:'frameCamera({anchor,forward,eye,aim?,resolve?}) → {pos,look}',
+    title:'独立镜头取景，机位与注视点分别偏移，自定跟拍和遮挡响应。无物理、渲染或移动依赖',
+    limits:'世界 Y 向上。anchor 是世界坐标 [x,y,z]，forward 是任意非零水平前向 [x,z]，保留已归一的方向。eye 和 aim 是相对锚点的 [右,上,前]，aim 缺省看向锚点。可选 resolve({pos,look}) 拿到世界坐标，按场景查询返回要替换的 {pos?,look?}。只算当前帧，视场角、输入和状态由调用者控制。',
+    code:`const room={anchor:[2,0,1],forward:[4,0],eye:[2,3,-6],aim:[0,1,2]};
+const wide=frameCamera(room);
+const inside=frameCamera({...room,resolve:({pos:[x,y,z]})=>({pos:[Math.max(x,0),y,z]})});
+check(wide.pos.join()==='-4,3,3' && inside.pos.join()==='0,3,3');
+check(inside.look.join()==='4,1,1' && wide.look.join()===inside.look.join());
+return inside;`},
+  'camera-math.js#damp':{
+    signature:'damp(value,goal,rate,dt) → number',
+    title:'单独使用标量指数平滑，适用于镜头、音量或任意连续量',
+    limits:'dt 为秒，rate 是非负响应速率，单位每秒。只算当前一步，调用者持有状态。角度走最短弧查 dampAngle。',
+    code:`const a=damp(2,5,6,1/60);
+check(a>2 && a<5 && Math.abs(damp(a,5,6,1/60)-damp(2,5,6,1/30))<1e-12);
+return a;`},
+  'camera-math.js#dampAngle':{
+    signature:'dampAngle(value,goal,rate,dt) → radians',
+    title:'单独使用朝向跟随，弧度最短弧指数平滑，不约束坐标系',
+    limits:'dt 为秒，rate 是非负响应速率，单位每秒。返回连续角度，跨越 ±π 不跳变。角差按 atan2(sin Δ, cos Δ) 计算。输入和输出都是绝对角度。',
+    code:`const a=dampAngle(3,-3,10,.1);
+check(a>Math.PI && a<2*Math.PI-3);
+return a;`},
   'armaments.js#heldShape':{
     signature:'heldShape({id,name,armament:{parts,edge,radius,grip2?,lie?}}) → 装备形体',
     title:'自定义武器外形、握点、偏心刃口和实物碰撞',

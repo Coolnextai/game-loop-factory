@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { createFollowCamera, CAMERA, PART } from '../src/act/camera.js';
+import { damp, dampAngle, frameCamera } from '../src/act/camera-math.js';
 import { makeScene, run } from '../src/act/sim.js';
 import { createPhysics } from '../src/act/physics.js';
 import { buildLevel } from '../src/act/level.js';
@@ -13,6 +14,45 @@ import { stageOf } from '../src/act/stage.js';
 
 await R.init();
 const flat = { name: 'flat', spawn: [0, 0, 0], spawnYaw: 0, pieces: [{ kind: 'box', at: [0, -0.5, 0], size: [80, 1, 80] }] };
+
+test('camera damping is independent of frame subdivisions and takes the short arc in either direction', () => {
+  for (const [step, start, goal] of [[damp, 6, 18], [dampAngle, 3, -3], [dampAngle, -3, 3]]) {
+    assert.equal(step(start, goal, 7, 0), start);
+    assert.equal(step(start, goal, 0, .3), start);
+    const a = step(start, goal, 7, .1);
+    assert.ok(Math.abs(step(a, goal, 7, .2) - step(start, goal, 7, .3)) < 1e-12);
+    if (step === dampAngle) assert.ok(Math.abs(a) > Math.PI && Math.sign(a) === Math.sign(start));
+  }
+  for (const dir of [-1, 1]) {
+    assert.equal(dampAngle(0, dir * Math.PI, 1, Math.log(2)), dir * Math.PI / 2);
+  }
+});
+
+test('framing accepts any horizontal basis and leaves corrections and target ownership to the caller', () => {
+  const anchor = Object.freeze([2, 0, 1]);
+  const ride = { anchor, forward: [4, 0], eye: [2, 3, -6], aim: [0, 1, 2] };
+  const wide = { pos: [-4, 3, 3], look: [4, 1, 1] };
+  assert.deepEqual(frameCamera(ride), wide);
+  assert.deepEqual(frameCamera({ ...ride, resolve(proposal) {
+    assert.deepEqual(proposal, wide);
+    return { pos: [0, 2, 1] };
+  } }), { pos: [0, 2, 1], look: wide.look });
+  const orbit = { anchor, forward: [0, -1], eye: [3, 4, -1] };
+  assert.deepEqual(frameCamera({ ...orbit, resolve: () => ({ look: [1, 2, 3] }) }),
+    { pos: [5, 4, 2], look: [1, 2, 3] });
+  assert.deepEqual(frameCamera(orbit), { pos: [5, 4, 2], look: anchor });
+  assert.deepEqual(frameCamera(ride), wide);
+  assert.throws(() => frameCamera({ ...ride, forward: [0, 0] }), RangeError);
+});
+
+test('a camera sharing a unit basis with a spatial query preserves the same coordinates', () => {
+  const yaw = .2, forward = [Math.sin(yaw), Math.cos(yaw)];
+  const shot = frameCamera({ anchor: [0, 0, 0], forward, eye: [0, 1, -1], aim: [0, 2, 1] });
+  assert.deepEqual(shot.pos, [-forward[0], 1, -forward[1]]);
+  assert.deepEqual(shot.look, [forward[0], 2, forward[1]]);
+  const delta = Math.atan2(forward[0], forward[1]);
+  assert.equal(dampAngle(0, yaw, 4, .25), damp(0, delta, 4, .25));
+});
 
 test('the camera preview uses the same view as the whole game without mutating the original', () => {
   for (const view of ['first', 'third']) {

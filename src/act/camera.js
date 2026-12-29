@@ -18,6 +18,7 @@
 // looks (combat.js: view 'first'). These are the body's two cameras; seen from above is a way of playing of its
 // own (modes.js, SB.2: 操作模式), which a game has where something in it can be put or built.
 import { course } from './controller.js';
+import { damp } from './camera-math.js';
 
 export const PART = {
   id: 'view', name: '视角', group: 'screen', stage: 'try', components: [],
@@ -126,8 +127,8 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
       return { pos: cam.pos, look: cam.look, tooClose: true };
     }
     const visit = indoors && counter && !aim && !lockAt && !fighting;
-    cam.counterK += (Number(visit) - cam.counterK) * (1 - Math.exp(-C.aimRate * dt));
-    cam.aimK += ((aim ? 1 : 0) - cam.aimK) * (1 - Math.exp(-C.aimRate * dt));
+    cam.counterK = damp(cam.counterK, Number(visit), C.aimRate, dt);
+    cam.aimK = damp(cam.aimK, aim ? 1 : 0, C.aimRate, dt);
     if (lockAt) {
       // locked on: the view's yaw belongs to the line from the hero to the foe
       const want = Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2]);
@@ -140,7 +141,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
       const d = lockAt ? Math.hypot(lockAt[0]-target[0], lockAt[2]-target[2]) : Infinity;
       const side = Math.min(.95, cam.dist*.2, Math.max(0, C.dist-d));
       const angle = Math.asin(Math.min(.9, side / Math.max(.01,d)));
-      pairAngle += (angle - pairAngle) * (1 - Math.exp(-C.lockTurn * dt));
+      pairAngle = damp(pairAngle, angle, C.lockTurn, dt);
     }
     // leash: the hero's sideways motion across the view turns it, once the player lets go of it
     cam.idle = fighting || look[0] || look[1] ? 0 : cam.idle + dt;
@@ -162,7 +163,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
     // Through a doorway a clear centre ray can still leave the camera
     // outside. Pull it in without destroying the player's zoom setting.
     if (indoors && !cam.first) cam.cur = Math.min(cam.cur, 1.84);
-    cam.cur = Math.min(out, cam.cur + (out - cam.cur) * (1 - Math.exp(-C.outRate * dt)));
+    cam.cur = Math.min(out, damp(cam.cur, out, C.outRate, dt));
     if (visit) cam.cur = Math.min(cam.cur, 1.72);
     place(false);
     // Use the actual collision-limited boom. Keep pitch and the direction
