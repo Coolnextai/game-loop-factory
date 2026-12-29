@@ -6,7 +6,7 @@ export function outputWarning(output){
 }
 
 export function eventTab(command){
-  if(command==='exec'||command==='exit')return 'cmd';
+  if(command==='exec'||command==='exit'||command==='fileChange'||command==='patch')return 'cmd';
   if(command==='diff')return 'code';
   if(command==='view')return 'view';
   if(command==='prompt'||command==='design/request')return 'prompt';
@@ -39,6 +39,7 @@ export function independentRun(rows){
 }
 export function runOrigin(rows){
   const has=key=>rows.some(e=>e.command===key);
+  if(has('native'))return '直接开发 · Codex 原生工具';
   if(has('original')&&has('comparison')&&has('design/request'))return '追改对照 · 同一份原作与修改方案';
   if(has('original'))return has('extension')&&has('fork/verified')?
     '续做 · 沿用原作源码和交付前的会话':'追改 · 沿用原作源码';
@@ -46,6 +47,15 @@ export function runOrigin(rows){
     return '独立对照 · 沿用构思，未继承作品代码'+(has('location')?' · 工程路径说明有变动':'');
   if(independentRun(rows))return '独立构思 · 新建工程';
   return '';
+}
+
+// A new round branches from the previous delivery on its own path. A set of
+// single-edit controls for the same work stays available at the old URL.
+export function revisionGroup(releases,original,series=''){
+  const group=original.groups?.find(s=>s.key===series);
+  if(series&&!group)throw Error('没有找到这组对照。');
+  const copies=releases.filter(r=>r.variantOf===original.key&&(r.series||'')===series);
+  return {group,copies};
 }
 
 // Match what this tool actually returned. The audit log can be longer than

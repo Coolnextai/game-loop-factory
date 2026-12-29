@@ -1,5 +1,5 @@
 import {playDocument,receiveSave} from './player.mjs';
-import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin,briefLabel} from './trace.js';
+import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin,briefLabel,revisionGroup} from './trace.js';
 const $=q=>document.querySelector(q),param=new URLSearchParams(location.search);
 const local=location.origin==='http://127.0.0.1:4781';
 const id=param.get('run'),work=param.get('work'),edit=param.get('edit'),rows=[];
@@ -43,7 +43,7 @@ function display(e){
   const {command:c,detail:d,number:n}=e;
   if(c==='item/agentMessage/delta'||c==='thread/read')return;
   const type=eventTab(c);
-  const article=make('article',null,c==='exec'?'shell':c==='diff'?'diff':c==='exit'?'exit':'meta');
+  const article=make('article',null,c==='exec'||c==='fileChange'?'shell':c==='diff'?'diff':c==='exit'?'exit':'meta');
   article.dataset.type=type;
   let choices;
   if(c==='message'&&!rows.some(e=>e.command==='design')){
@@ -55,6 +55,8 @@ function display(e){
   const div=make('div');
   if(c==='exec'){
     div.append(section('#'+n+'　'+e.by+'　$ '+short(d),d));
+  }else if(c==='fileChange'||c==='patch'){
+    div.append(section('#'+n+'　'+(c==='fileChange'?short(d):'原生编辑记录'),d));
   }else if(c==='diff'){
     div.append(make('strong','#'+n+'　文件改动'));
     for(const change of e.changed)div.append(section(change.op+'　'+change.file,change.patch,true));
@@ -62,7 +64,7 @@ function display(e){
     const warning=!e.code&&outputWarning(d);
     const label='#'+n+'　退出码 '+e.code+(warning?'　输出含 '+warning:'')+(d?'　'+short(d):'');
     const r=d?section(label,d):make('span',label);if(e.code||warning)r.className='bad';div.append(r);
-    if(e.by==='Codex'&&d&&authorOutput(d)!==d)
+    if(e.by==='Codex'&&!rows.some(row=>row.command==='native')&&d&&authorOutput(d)!==d)
       div.append(section('输出较长，查看实际回传给作者的片段','exit '+e.code+'\n'+authorOutput(d)));
   }else if(c==='view'&&local&&!work&&/^[a-f0-9]{64}\.(png|jpeg)$/.test(e.screen)){
     $('[data-mode=view]').hidden=false;
@@ -93,7 +95,7 @@ function display(e){
     }
     div.append(item);
   }else{
-    const label=({original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',project:'初始工程清单',
+    const label=({native:'直接开发',original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',project:'初始工程清单',
       comparison:'对照来源',location:'工程路径说明变动',extension:'续做来源','thread/fork':'另开会话','fork/verified':'核对原文',
       view:'查看截图',screen:'构思对照',failed:'任务中断',reject:'退回修复',start:'任务登记'})[c]||c;
     const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
@@ -143,7 +145,7 @@ function log(events){
   const origin=runOrigin(rows);
   const cmds=rows.filter(e=>e.command==='exec');
   const author=cmds.filter(e=>e.by==='Codex').length,studio=cmds.filter(e=>e.by==='工坊').length;
-  const counts=author+studio===cmds.length?'作者 '+author+' 条命令'+(studio?'，工坊 '+studio+' 条':''):cmds.length+' 条命令';
+  const counts=rows.some(e=>e.command==='native')?'作者 '+author+' 条命令，原生编辑 '+rows.filter(e=>e.command==='fileChange').length+' 次':author+studio===cmds.length?'作者 '+author+' 条命令'+(studio?'，工坊 '+studio+' 条':''):cmds.length+' 条命令';
   $('#model').textContent=[origin,model||'Codex 桌面版',counts].filter(Boolean).join('　·　');
   if(follow&&!view.querySelector('.selected'))view.scrollTop=view.scrollHeight;
 }
@@ -171,6 +173,10 @@ function change(next,step){
   $('#timeline').scrollTop=target?.offsetTop||0;
 }
 function files(){
+  if(rows.some(e=>e.command==='native')){
+    $('#brief').hidden=false;
+    $('#brief summary').textContent='直接开发交付说明';
+  }
   $('#brief div').append(make('p',game.report));
   const div=$('#files');
   const evidence=game.evidence;
@@ -264,6 +270,51 @@ async function update(){
     game=packaged?.game||await fetchData('./api/'+id+'/game');
     if(param.get('play')==='1')play();else files();
   }
+}
+function showRounds(original,copies,group){
+  const root=make('section',null,'effort rounds');
+  root.append(make('h2','逐轮对照'));
+  for(const round of new Set(copies.map(item=>item.round))){
+    const versions=copies.filter(item=>item.round===round);
+    const request=make('details');
+    request.append(make('summary','第 '+round+' 次 · '+group.rounds[round-1]),
+      make('p',versions[0].run.brief));
+    root.append(request);
+    const table=make('table');
+    const row=(title,cell,header=false)=>{
+      const tr=table.insertRow(),label=make('th',title);
+      label.scope=header?'col':'row';tr.append(label);
+      for(const item of versions){
+        const value=make(header?'th':'td');
+        if(header)value.scope='col';
+        value.append(cell(item.run,item));tr.append(value);
+      }
+    };
+    const target=(key,label,query='play=1')=>{
+      const a=make('a',label);a.href='?work='+key+'&'+query;return a;
+    };
+    row('版本',(_,item)=>target(item.key,'▶ '+item.lane),true);
+    row('基于',(_,item)=>{
+      const source=copies.find(s=>s.key===item.parent)||original;
+      return target(source.key,source===original?'原作':source.short);
+    });
+    row('首改运行代码',(r,item)=>target(item.key,time(Math.round(r.firstMs/1000)*1000),'tab=code&step='+r.firstChange));
+    row('末改运行代码',(r,item)=>target(item.key,time(Math.round(r.lastMs/1000)*1000),'tab=code&step='+r.lastChange));
+    row('启动检查完成',r=>time(Math.round(r.readyMs/1000)*1000));
+    row('作者命令',(r,item)=>target(item.key,r.commands+' 条','tab=cmd'));
+    if(versions.some(item=>item.run.patches))row('原生文件编辑',r=>r.patches?r.patches+' 次':'经命令修改');
+    row('成品文件',(r,item)=>target(item.key,r.files+' 个','tab=files'));
+    row('成品增删行',(r,item)=>target(item.key,'+'+r.added+' / −'+r.deleted,'tab=code'));
+    root.append(table);
+  }
+  root.append(make('p','从本次请求登记计时，包含读原作和自查。启动检查完成后还需独立试玩与发布。命令允许批量操作，原生文件编辑单列。成品只计前后任一运行包包含的文件，忽略空行。'));
+  if(group.note)root.append(make('p',group.note));
+  if(group.proof){
+    const link=make('a','查看原版、各轮实测与局限 ↗');
+    link.href='https://github.com/Coolnextai/game-loop-factory/blob/main/docs/31-工厂验收.md#'+group.proof;
+    root.append(link);
+  }
+  $('#recent').append(root);
 }
 function compareEffort(copies){
   const measured=copies.filter(item=>item.effort);
@@ -362,21 +413,27 @@ async function start(){
   if(versions&&edit===null){
     const original=releases.find(item=>item.key===versions);
     if(!original)throw Error('找不到这份原作。');
-    const copies=releases.filter(item=>item.variantOf===versions);
+    const {group,copies}=revisionGroup(releases,original,param.get('series')||'');
     $('form').hidden=$('#local').hidden=true;
-    $('#create small').textContent='原作与副本　/　'+copies.length+' 份独立修改';
-    document.title=$('#create h1').textContent='《'+original.title+'》版本对照';
-    $('#create p').textContent=original.comparison||'每份副本独立存档。点开试玩，或查看当时发出的要求、执行的命令和逐次改动。';
-    if(copies.some(item=>item.effort)){
+    $('#create small').textContent=group?'原版与连续修改　/　'+copies.length+' 份交付':'原作与副本　/　'+copies.length+' 份独立修改';
+    document.title=$('#create h1').textContent='《'+original.title+'》'+(group?.title||'版本对照');
+    $('#create p').textContent=group?.description||original.comparison||'每份副本独立存档。点开试玩，或查看当时发出的要求、执行的命令和逐次改动。';
+    for(const item of original.groups||[]){
+      if(item===group)continue;
+      const link=make('a',item.title+' ↗');
+      link.href='?versions='+versions+'&series='+encodeURIComponent(item.key);$('#recent').before(link);
+    }
+    if(group||copies.some(item=>item.effort)){
       const links=make('div',null,'try-copies');
       for(const item of [original,...copies]){
-        const a=make('a','▶ '+(item===original?'原作':item.title));
+        const a=make('a','▶ '+(item===original?'原作':item.short||item.title));
         a.href='?work='+item.key+'&play=1';
         links.append(a);
       }
       links.append(make('span','独立存档'));
       $('#recent').before(links);
     }
+    if(group)showRounds(original,copies,group);
     compareEffort(copies);
     for(const item of [original,...copies]){
       const row=make('article',null,'version');
@@ -401,6 +458,10 @@ async function start(){
       const history=make('a','查看命令和源码 ↗');history.href='?work='+item.key;
       $('#recent').append(play,history);
       if(releases.some(copy=>copy.variantOf===item.key)){
+        for(const group of item.groups||[]){
+          const edits=make('a',group.title+' ↗');
+          edits.href='?versions='+item.key+'&series='+encodeURIComponent(group.key);$('#recent').append(edits);
+        }
         const link=make('a','对照原作与修改副本 ↗');
         link.href='?versions='+item.key;$('#recent').append(link);
       }

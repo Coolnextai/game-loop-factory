@@ -23,7 +23,66 @@
   },
   {
     "key": "sea-stitch",
-    "title": "缝海人"
+    "title": "缝海人",
+    "groups": [
+      {
+        "key": "edits",
+        "title": "连续修改对照",
+        "rounds": [
+          "默认辅助下自己画线",
+          "调节辅助强度，重开保留"
+        ],
+        "description": "两条路径从同一份首发稿开始，使用相同的引擎、模型和修改要求。每轮各开独立会话，第二次从各自的第一稿接着改。没有指定实现或要求复用，交稿后没有人工补游戏。",
+        "note": "两边共用原作依赖和离线浏览器。直接组用原生编辑器和终端，工厂组先写方案，再由工坊提供项目和工具。开发方式不同，条数不能直接换算成劳动量。目前先开放第一轮。",
+        "proof": "same-work"
+      }
+    ]
+  },
+  {
+    "key": "seam-direct-1",
+    "title": "直接开发 · 第一次修改",
+    "short": "直接 ①",
+    "lane": "直接开发",
+    "variantOf": "sea-stitch",
+    "series": "edits",
+    "parent": "sea-stitch",
+    "round": 1,
+    "run": {
+      "brief": "只修改现有《缝海人》。默认设置下，从小旗起针时，我想自己画出线的形状。同一个起点，用不同的转向操作，实际留下的线和接下来能做到的事要能不同。辅助可以帮我，但不要替我决定路线，不能只把辅助默认关掉。保留原有滑行手感、第三人称镜头、其他玩法、画面和旧进度。",
+      "firstMs": 134292,
+      "firstChange": 12,
+      "lastMs": 837711,
+      "lastChange": 64,
+      "readyMs": 1047681,
+      "commands": 48,
+      "patches": 18,
+      "files": 7,
+      "added": 132,
+      "deleted": 64
+    }
+  },
+  {
+    "key": "seam-factory-1",
+    "title": "工厂 · 第一次修改",
+    "short": "工厂 ①",
+    "lane": "工厂",
+    "variantOf": "sea-stitch",
+    "series": "edits",
+    "parent": "sea-stitch",
+    "round": 1,
+    "run": {
+      "brief": "只修改现有《缝海人》。默认设置下，从小旗起针时，我想自己画出线的形状。同一个起点，用不同的转向操作，实际留下的线和接下来能做到的事要能不同。辅助可以帮我，但不要替我决定路线，不能只把辅助默认关掉。保留原有滑行手感、第三人称镜头、其他玩法、画面和旧进度。",
+      "firstMs": 171529,
+      "firstChange": 11,
+      "lastMs": 889767,
+      "lastChange": 34,
+      "readyMs": 1121516,
+      "commands": 37,
+      "patches": 0,
+      "files": 8,
+      "added": 211,
+      "deleted": 73
+    }
   },
   {
     "key": "follow-a",

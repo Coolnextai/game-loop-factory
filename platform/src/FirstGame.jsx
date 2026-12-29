@@ -193,6 +193,7 @@ export function FirstGame({ games, open, first, inventions=[], developed=[] }) {
             </button>
             <a className="lab-record" target="_blank" rel="noopener" href={published('lab/?work='+item.key)}>查看命令与代码改动 ↗</a>
             {item.review && <>　<a className="lab-record" target="_blank" rel="noopener" href={published('lab/review/?report='+item.key)}>查看玩法与成品对照 ↗</a></>}
+            {item.groups?.map(group=><a key={group.key} className="lab-record" target="_blank" rel="noopener" href={published('lab/?versions='+item.key+'&series='+encodeURIComponent(group.key))}>　{group.title} ↗</a>)}
             {developed.some(copy=>copy.variantOf===item.key) && <>　<a className="lab-record" target="_blank" rel="noopener" href={published('lab/?versions='+item.key)}>对照原作与修改副本 ↗</a></>}
           </div>)}
         </>}

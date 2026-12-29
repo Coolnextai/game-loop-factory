@@ -8,6 +8,27 @@ import assert from 'node:assert/strict';
 import {digest,worksDir} from './lab-review.mjs';
 import {authorOutput,projectMatches} from '../platform/lab/trace.js';
 
+// Count both native edits and shell-driven work from the same starting point.
+// A round always compares with its immediate parent, even when the original
+// has several independent branches. The author's optional design time counts.
+export function roundEffort({state,game,events},parent){
+  assert.equal(state,'completed');
+  assert.equal(game.parent.digest,digest(JSON.stringify(parent.delta.map(d=>[d.file,d.op,d.hash]))));
+  const live=new Set([parent,game].flatMap(g=>[...g.evidence.base,...g.evidence.own].map(m=>m.file)));
+  const writes=events.filter(e=>e.command==='diff'&&e.changed.some(c=>live.has(c.file)));
+  const first=writes[0],last=writes.at(-1),ready=events.findLast(e=>e.command==='ready');
+  assert.ok(first&&last&&ready&&ready.ms>=last.ms);
+  const commands=events.filter(e=>e.command==='exec'&&e.by==='Codex');
+  const files=game.revision.filter(c=>live.has(c.file));
+  const lines=files.flatMap(c=>c.patch.split('\n')).filter(l=>/^[+-].*\S/.test(l));
+  return {
+    brief:game.brief,firstMs:first.ms,firstChange:first.number,lastMs:last.ms,lastChange:last.number,
+    readyMs:ready.ms,commands:commands.length,
+    patches:events.filter(e=>e.command==='fileChange'&&e.by==='Codex').length,
+    files:files.length,added:lines.filter(l=>l.startsWith('+')).length,deleted:lines.filter(l=>l.startsWith('-')).length
+  };
+}
+
 export function effort({game,events,state,activity},original,checkedAt){
   assert.equal(state,'completed');
   assert.equal(game.parent.digest,digest(JSON.stringify(original.delta.map(d=>[d.file,d.op,d.hash]))));

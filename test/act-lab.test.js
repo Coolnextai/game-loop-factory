@@ -44,8 +44,47 @@ test('动作生成只收描述、时长和种子，独立构思后可选，结�
   });
   assert.equal(n,1);
 });
-import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin,briefLabel} from '../platform/lab/trace.js';
+import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin,briefLabel,revisionGroup} from '../platform/lab/trace.js';
+import {roundEffort,revisionAt} from '../scripts/lab-effort.mjs';
 import {DESKTOP} from '../src/act/desktop.js';
+
+test('同一作品的单次对照与连续修改分开，原生编辑保留在命令记录',()=>{
+  const original={key:'a',groups:[{key:'chain'}]};
+  const old={key:'b',variantOf:'a'},copy={key:'c',variantOf:'a',series:'chain'};
+  const list=[original,old,copy,{key:'d',variantOf:'z',series:'chain'}];
+  assert.deepEqual(revisionGroup(list,original).copies,[old]);
+  assert.deepEqual(revisionGroup(list,original,'chain').copies,[copy]);
+  assert.throws(()=>revisionGroup(list,original,'missing'));
+  assert.match(runOrigin([{command:'original'},{command:'native'}]),/直接开发/);
+  for(const kind of ['fileChange','patch'])assert.equal(eventTab(kind),'cmd');
+});
+
+test('连续修改同轮同愿望，每次都能由本路上一稿及逐次差异还原交付源码',()=>{
+  const read=key=>JSON.parse(readFileSync(new URL('../platform/lab/works/'+key+'.json',import.meta.url)));
+  const list=read('index');
+  for(const source of list)for(const group of source.groups||[]){
+    const {copies}=revisionGroup(list,source,group.key);
+    const lanes=new Set(copies.map(c=>c.lane)),parents=new Map();
+    assert.ok(lanes.size>=2);
+    for(const round of [...new Set(copies.map(c=>c.round))].sort((a,b)=>a-b)){
+      const versions=copies.filter(c=>c.round===round);
+      assert.equal(versions.length,lanes.size);
+      assert.deepEqual(new Set(versions.map(c=>c.lane)),lanes);
+      assert.equal(new Set(versions.map(c=>c.run.brief)).size,1);
+      for(const item of versions){
+        assert.equal(item.parent,parents.get(item.lane)??source.key);
+        const parent=read(item.parent).game,trace=read(item.key),{game,events}=trace;
+        assert.equal(game.parent.base,parent.base);
+        assert.deepEqual(roundEffort(trace,parent),item.run);
+        assert.ok(events.some(e=>e.command==='prompt'&&e.detail.includes(game.brief)));
+        const last=events.findLast(e=>e.command==='diff');
+        const hashes=g=>Object.fromEntries(Object.entries(g.files).map(([file,data])=>[file,data.hash]));
+        assert.deepEqual(hashes(revisionAt(parent,events,last.number,game.base)),hashes(game));
+        parents.set(item.lane,item.key);
+      }
+    }
+  }
+});
 
 test('同名作品的来源按实际继承内容显示，未核对的分支不推断',()=>{
   const note=(...keys)=>runOrigin(keys.map(command=>({command,title:'同名'})));

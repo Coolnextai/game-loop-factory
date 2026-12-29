@@ -9,7 +9,7 @@ import {openBox} from './lab-box.mjs';
 
 const original='sea-stitch';
 const read=key=>JSON.parse(fs.readFileSync(new URL('../platform/lab/works/'+key+'.json',import.meta.url)));
-const copies=read('index').filter(x=>x.variantOf===original).map(x=>x.key);
+const copies=read('index').filter(x=>x.variantOf===original&&!x.series).map(x=>x.key);
 const requested=process.argv.slice(2);
 for(const key of requested)assert.ok(copies.includes(key),'未知副本 '+key);
 const probe=fs.readFileSync(new URL('./probes/follow.mjs',import.meta.url),'utf8');
