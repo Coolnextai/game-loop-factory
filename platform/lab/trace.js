@@ -13,6 +13,23 @@ export function eventTab(command){
   return 'all';
 }
 
+// Work from the events available at this exact point in the timeline.
+// In a comparison the inherited request and design precede the new prompt.
+export function briefLabel(command,rows){
+  const has=key=>rows.some(e=>e.command===key);
+  if(command==='design/request')return '沿用的首轮输入';
+  if(command==='design'){
+    if(has('original'))return '作者的修改方案';
+    return has('design/request')?'沿用的原构思':'作者交回的构思';
+  }
+  if(command==='prompt'){
+    const task=has('reject')?'修复要求':has('design')?'开发要求与工程说明':
+      has('original')?'修改要求':'创作要求';
+    return '本次发给 Codex · '+task;
+  }
+  return '';
+}
+
 // The same title may refer to a fresh design, another implementation of it,
 // or a revision that inherited code. Don't guess the source from the title.
 export function runOrigin(rows){

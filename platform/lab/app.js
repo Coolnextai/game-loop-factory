@@ -1,10 +1,10 @@
 import {playDocument,receiveSave} from './player.mjs';
-import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin} from './trace.js';
+import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin,briefLabel} from './trace.js';
 const $=q=>document.querySelector(q),param=new URLSearchParams(location.search);
 const local=location.origin==='http://127.0.0.1:4781';
 const id=param.get('run'),work=param.get('work'),edit=param.get('edit'),rows=[];
 const editURL=ref=>(local?'':'http://127.0.0.1:4781/lab/')+'?edit='+encodeURIComponent(ref);
-let mode='all',game,packaged,state='running',started,model='',cmd=0;
+let mode='all',game,packaged,state='running',started,model='';
 const make=(name,text,cls)=>{const n=document.createElement(name);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const short=s=>String(s||'').trim().split('\n')[0].slice(0,132);
 const time=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
@@ -26,8 +26,9 @@ function section(text,body,patch=false){
   return details;
 }
 function jump(tab,n,label){
-  const a=make('a',label,'jump'),url=new URL(location.href);
-  url.searchParams.set('tab',tab);url.searchParams.set('step',n);
+  const a=make('a',label,n==null?'':'jump'),url=new URL(location.href);
+  url.searchParams.set('tab',tab);
+  if(n==null)url.searchParams.delete('step');else url.searchParams.set('step',n);
   a.href=url.href;
   a.onclick=event=>{
     if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||event.button)return;
@@ -35,15 +36,20 @@ function jump(tab,n,label){
   };
   return a;
 }
+function inTab(article){
+  return mode==='all'||mode===article.dataset.type||mode==='prompt'&&article.hasAttribute('data-design');
+}
 function display(e){
   const {command:c,detail:d,number:n}=e;
   if(c==='item/agentMessage/delta'||c==='thread/read')return;
   const type=eventTab(c);
   const article=make('article',null,c==='exec'?'shell':c==='diff'?'diff':c==='exit'?'exit':'meta');
-  article.dataset.type=type;article.hidden=mode!=='all'&&mode!==type;
+  article.dataset.type=type;
+  if(c==='design')article.dataset.design='';
+  article.hidden=!inTab(article);
   const div=make('div');
   if(c==='exec'){
-    cmd++;div.append(section('#'+n+'　'+e.by+'　$ '+short(d),d));
+    div.append(section('#'+n+'　'+e.by+'　$ '+short(d),d));
   }else if(c==='diff'){
     div.append(make('strong','#'+n+'　文件改动'));
     for(const change of e.changed)div.append(section(change.op+'　'+change.file,change.patch,true));
@@ -66,10 +72,19 @@ function display(e){
       link.append(img);capture.append(link);
     };
     div.append(capture);
+  }else if(type==='prompt'||c==='design'){
+    const label=briefLabel(c,rows);
+    const item=section(label+(c==='design'&&e.title?' · '+e.title:''),d);
+    if(c==='design')$('#brief summary').textContent=label+'与交付说明';
+    else if(!$('#timeline [data-type=prompt]')){
+      article.dataset.firstInput='';
+      if(mode==='prompt')item.open=true;
+    }
+    div.append(item);
   }else{
-    const label=({original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',design:'独立构思',project:'初始工程清单',
-      comparison:'独立验证',location:'工程路径说明变动',extension:'续做来源','design/request':'沿用的首轮输入','thread/fork':'另开会话','fork/verified':'核对原文',
-      prompt:'发给 Codex',view:'查看截图',failed:'任务中断',reject:'退回修复',start:'创作要求'})[c]||c;
+    const label=({original:'原作',restore:'还原副本',dependencies:'依赖与启动',message:'Codex 回复',project:'初始工程清单',
+      comparison:'对照来源',location:'工程路径说明变动',extension:'续做来源','thread/fork':'另开会话','fork/verified':'核对原文',
+      view:'查看截图',failed:'任务中断',reject:'退回修复',start:'任务登记'})[c]||c;
     const r=String(d).length>124||String(d).includes('\n')?section(label+'　'+short(d),d):make('span',label+'　'+d);
     if(c==='failed'||c==='reject')r.className='bad';div.append(r);
     if(c==='view'&&e.screenError)div.append(make('span','　'+e.screenError,'bad'));
@@ -90,7 +105,8 @@ function log(events){
   for(const e of events){
     rows.push(e);display(e);
     if(e.started)started=e.started;
-    if(e.command==='thread/started'&&!rows.some(r=>r.title))$('#title').textContent='正在独立构思';
+    if(e.command==='thread/started'&&!rows.some(r=>r.title))$('#title').textContent=
+      rows.some(r=>r.command==='original')?'正在拟定修改方案':'正在独立构思';
     if(e.title){$('#title').textContent=e.title;document.title=e.title+' · 生成记录';}
     if(e.threadId&&/^[0-9a-f-]{36}$/.test(e.threadId)){
       model=e.model+' · '+e.effort;
@@ -105,7 +121,10 @@ function log(events){
     $('#last').textContent=e.command==='exec'?'执行中　'+short(e.detail):e.command==='exit'?'命令 #'+e.number+' 结束，退出码 '+e.code:short(e.detail)||e.command;
   }
   const origin=runOrigin(rows);
-  $('#model').textContent=[origin,model||'Codex 桌面版',cmd+' 条命令'].filter(Boolean).join('　·　');
+  const cmds=rows.filter(e=>e.command==='exec');
+  const author=cmds.filter(e=>e.by==='Codex').length,studio=cmds.filter(e=>e.by==='工坊').length;
+  const counts=author+studio===cmds.length?'作者 '+author+' 条命令'+(studio?'，工坊 '+studio+' 条':''):cmds.length+' 条命令';
+  $('#model').textContent=[origin,model||'Codex 桌面版',counts].filter(Boolean).join('　·　');
   if(follow&&!view.querySelector('.selected'))view.scrollTop=view.scrollHeight;
 }
 function change(next,step){
@@ -118,7 +137,9 @@ function change(next,step){
   history.replaceState(null,'',url);
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   $('#timeline').hidden=mode==='files';$('#files').hidden=mode!=='files';
-  for(const e of $('#timeline').children)e.hidden=mode!=='all'&&mode!==e.dataset.type;
+  for(const e of $('#timeline').children)e.hidden=!inTab(e);
+  const first=$('#timeline [data-first-input] details');
+  if(first&&mode==='prompt')first.open=true;
   $('#timeline .selected')?.classList.remove('selected');
   if(target){
     target.classList.add('selected');
@@ -132,6 +153,10 @@ function change(next,step){
 function files(){
   $('#brief div').append(make('p',game.report));
   const div=$('#files');
+  const evidence=game.evidence;
+  const summary=evidence?'作品包内有 '+evidence.base.length+' 个底座文件，'+evidence.own.length+' 个作品文件。':
+    '这份旧记录没有采集底座文件清单。';
+  $('#last').replaceChildren(summary+'　',jump('files',null,'查看源码'));
   const revise=make('a','修改副本 ↗');
   revise.href=editURL(work?'work:'+work:'run:'+id);
   $('#play').before(revise);

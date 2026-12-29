@@ -14,7 +14,7 @@ import {playDocument} from '../scripts/lab-image/player.mjs';
 import {directory,listing} from '../scripts/lab-image/find.mjs';
 import {project} from '../scripts/lab-image/project.mjs';
 import {examples} from '../scripts/lab-image/examples.mjs';
-import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin} from '../platform/lab/trace.js';
+import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin,briefLabel} from '../platform/lab/trace.js';
 import {DESKTOP} from '../src/act/desktop.js';
 
 test('同名作品的来源按实际继承内容显示，未核对的分支不推断',()=>{
@@ -27,6 +27,20 @@ test('同名作品的来源按实际继承内容显示，未核对的分支不�
   assert.match(note(...fork,'location','fork/verified'),/路径说明有变动/);
   assert.match(note('original','snapshot','thread/start'),/^追改/);
   assert.match(note('original','extension','thread/fork','fork/verified'),/^续做.*源码.*会话/);
+});
+
+test('同一标题下原构思、沿用构思和修改方案各自标明来源，开发输入与构思分开',()=>{
+  const labels=(...keys)=>{
+    const events=keys.map(command=>({command,title:'同名'}));
+    return events.map((e,i)=>briefLabel(e.command,events.slice(0,i+1))).filter(Boolean);
+  };
+  const dev='本次发给 Codex · 开发要求与工程说明';
+  assert.deepEqual(labels('start','prompt','thread/start','design','prompt'),
+    ['本次发给 Codex · 创作要求','作者交回的构思',dev]);
+  assert.deepEqual(labels('comparison','design/request','design','prompt','thread/fork','fork/verified'),
+    ['沿用的首轮输入','沿用的原构思',dev]);
+  assert.deepEqual(labels('original','prompt','design','prompt','reject','prompt'),
+    ['本次发给 Codex · 修改要求','作者的修改方案',dev,'本次发给 Codex · 修复要求']);
 });
 
 test('创作记录区分继承的输入、实际命令与输出中途报错',()=>{
