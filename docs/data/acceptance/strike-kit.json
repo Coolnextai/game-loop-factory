@@ -1,0 +1,2231 @@
+{
+  "weapon": {
+    "id": "chaomenyue",
+    "name": "潮门钺",
+    "grip2": 0.53,
+    "parts": [
+      {
+        "size": [
+          0.036,
+          1.82,
+          0.036
+        ],
+        "at": [
+          0,
+          0.63,
+          0
+        ],
+        "color": "#633a2b"
+      },
+      {
+        "size": [
+          0.052,
+          0.08,
+          0.052
+        ],
+        "at": [
+          0,
+          -0.26,
+          0
+        ],
+        "color": "#27383b"
+      },
+      {
+        "size": [
+          0.056,
+          0.018,
+          0.056
+        ],
+        "at": [
+          0,
+          -0.291,
+          0
+        ],
+        "color": "#c79751"
+      },
+      {
+        "size": [
+          0.044,
+          0.022,
+          0.044
+        ],
+        "at": [
+          0,
+          -0.209,
+          0
+        ],
+        "color": "#b88745"
+      },
+      {
+        "size": [
+          0.041,
+          0.23,
+          0.041
+        ],
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "color": "#742d26"
+      },
+      {
+        "size": [
+          0.045,
+          0.016,
+          0.045
+        ],
+        "at": [
+          0,
+          -0.123,
+          0
+        ],
+        "color": "#c79751"
+      },
+      {
+        "size": [
+          0.045,
+          0.016,
+          0.045
+        ],
+        "at": [
+          0,
+          0.123,
+          0
+        ],
+        "color": "#c79751"
+      },
+      {
+        "size": [
+          0.041,
+          0.24,
+          0.041
+        ],
+        "at": [
+          0,
+          0.53,
+          0
+        ],
+        "color": "#742d26"
+      },
+      {
+        "size": [
+          0.045,
+          0.016,
+          0.045
+        ],
+        "at": [
+          0,
+          0.402,
+          0
+        ],
+        "color": "#c79751"
+      },
+      {
+        "size": [
+          0.045,
+          0.016,
+          0.045
+        ],
+        "at": [
+          0,
+          0.658,
+          0
+        ],
+        "color": "#c79751"
+      },
+      {
+        "size": [
+          0.039,
+          0.42,
+          0.039
+        ],
+        "at": [
+          0,
+          0.89,
+          0
+        ],
+        "color": "#214846"
+      },
+      {
+        "size": [
+          0.044,
+          0.018,
+          0.044
+        ],
+        "at": [
+          0,
+          1.109,
+          0
+        ],
+        "color": "#c79751"
+      },
+      {
+        "size": [
+          0.046,
+          0.094,
+          0.046
+        ],
+        "at": [
+          0,
+          1.165,
+          0
+        ],
+        "color": "#852f25"
+      },
+      {
+        "size": [
+          0.062,
+          0.34,
+          0.052
+        ],
+        "at": [
+          0,
+          1.39,
+          0
+        ],
+        "color": "#24383c"
+      },
+      {
+        "size": [
+          0.068,
+          0.026,
+          0.058
+        ],
+        "at": [
+          0,
+          1.225,
+          0
+        ],
+        "color": "#c1914c"
+      },
+      {
+        "size": [
+          0.068,
+          0.026,
+          0.058
+        ],
+        "at": [
+          0,
+          1.555,
+          0
+        ],
+        "color": "#c1914c"
+      },
+      {
+        "size": [
+          0.046,
+          0.016,
+          0.042
+        ],
+        "at": [
+          0,
+          1.576,
+          0
+        ],
+        "color": "#e0b76d"
+      },
+      {
+        "size": [
+          0.066,
+          0.094,
+          0.034
+        ],
+        "at": [
+          -0.064,
+          1.39,
+          0
+        ],
+        "color": "#304b4c"
+      },
+      {
+        "size": [
+          0.016,
+          0.11,
+          0.042
+        ],
+        "at": [
+          -0.105,
+          1.39,
+          0
+        ],
+        "color": "#b58242"
+      },
+      {
+        "size": [
+          0.032,
+          0.032,
+          0.06
+        ],
+        "at": [
+          0,
+          1.39,
+          0
+        ],
+        "color": "#e0b76d"
+      },
+      {
+        "size": [
+          0.124,
+          0.044,
+          0.024
+        ],
+        "at": [
+          0.093,
+          1.262,
+          0
+        ],
+        "color": "#b88643"
+      },
+      {
+        "size": [
+          0.124,
+          0.044,
+          0.024
+        ],
+        "at": [
+          0.093,
+          1.518,
+          0
+        ],
+        "color": "#b88643"
+      },
+      {
+        "size": [
+          0.104,
+          0.014,
+          0.028
+        ],
+        "at": [
+          0.093,
+          1.262,
+          0
+        ],
+        "color": "#dfb66c"
+      },
+      {
+        "size": [
+          0.104,
+          0.014,
+          0.028
+        ],
+        "at": [
+          0.093,
+          1.518,
+          0
+        ],
+        "color": "#dfb66c"
+      },
+      {
+        "size": [
+          0.037,
+          0.36,
+          0.024
+        ],
+        "at": [
+          0.1735,
+          1.39,
+          0
+        ],
+        "color": "#254849"
+      },
+      {
+        "size": [
+          0.008,
+          0.36,
+          0.028
+        ],
+        "at": [
+          0.164,
+          1.39,
+          0
+        ],
+        "color": "#c79751"
+      },
+      {
+        "size": [
+          0.036,
+          0.41,
+          0.016
+        ],
+        "at": [
+          0.21,
+          1.375,
+          0
+        ],
+        "color": "#71898c"
+      },
+      {
+        "size": [
+          0.024,
+          0.44,
+          0.006
+        ],
+        "at": [
+          0.24,
+          1.37,
+          0
+        ],
+        "color": "#e2eded"
+      }
+    ],
+    "edge": [
+      [
+        0.252,
+        1.15,
+        0
+      ],
+      [
+        0.252,
+        1.59,
+        0
+      ]
+    ],
+    "radius": 0.02
+  },
+  "strikes": {
+    "a1": {
+      "name": "开潮",
+      "motion": {
+        "take": {"format":"act-motion-1","frames":72,"fps":30,"dur":2.3666666666666667,"bones":["root","pelvis","spine_01","spine_02","spine_03","neck_01","Head","clavicle_l","upperarm_l","lowerarm_l","hand_l","clavicle_r","upperarm_r","lowerarm_r","hand_r","thigh_l","calf_l","foot_l","ball_l","thigh_r","calf_r","foot_r","ball_r"],"bind":[[-1,0,0,0],[0,0,0.0501,0.9167],[1,0,0.13818,0],[2,0,0.12403,0],[3,0,0.14127,0],[4,0,0.17289,0],[5,0,0.08259,0],[4,0.0188,0.14055,0.0809],[7,-0.03007,0.21858,-0.01697],[8,0,0.27444,0],[9,0,0.27264,0],[4,-0.0188,0.14055,0.0809],[11,0.03007,0.21858,-0.01697],[12,0,0.27444,0],[13,0,0.27264,0],[1,0.089,0.02777,0.04602],[15,0,0.40031,0],[16,0,0.42948,0],[17,0,0.1733,0],[1,-0.089,0.02777,0.04602],[19,0,0.40031,0],[20,0,0.42948,0],[21,0,0.1733,0]],"clearance":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"rot":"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","pel":"yADgAfwhywDiAQMi0ADmAQUi1wDzAQEi4QAAAvsh7wAMAvUhAwEZAu4hGwEmAuohNwExAughVQE7AukhdAFGAu0hkQFSAvEhrQFhAvUhxgFyAvYh2wGEAvQh7QGXAu8h+wGqAuYhBwK+AtwhDwLRAtMhFALgAsshEgLoAskhCALoAs0h8wHdAtgh0AHJAuchngGwAvchXQGRAgciCwFwAhQiqgBMAhsiOQAlAhoiwv//ARIiS//cAQEi3v69AeQhhv6oAbkhTv6ZAYAhPf6KATwhR/53AekgY/5iAYcgjv5TAQwgxv5AAYgfBP8dAe8eQ//uAGQehP++APEdvP+MAI0d3f9eAC4d5f84AM8c0/8fAHccpv8aADEcYP8vAPsbC/9bAN8bsP6ZANsbWf7fAO0bEP4mARsc3f1mAWQcwf2cAcscwf3OAUUd3P38AcwdDf4mAlQeUf5MAtgeov5uAlUf/v6PAsofYf+uAjogxv/JAp4gKgDeAvUgiQDtAjsh3wD1AnEhLQH5ApohbwH4ArchpQH0AsohzwHwAtch7gHrAt8hBgLkAuUhFgLaAush","path":[[0,0],[0,0],[-0.001,0],[-0.001,0],[-0.001,0],[-0.001,0],[-0.002,0],[-0.002,0],[-0.002,0.001],[-0.002,0.001],[-0.003,0.001],[-0.003,0.001],[-0.003,0.001],[-0.004,0.001],[-0.004,0.001],[-0.004,0.001],[-0.004,0.001],[-0.005,0.001],[-0.005,0.001],[-0.005,0.001],[-0.006,0.001],[-0.006,0.002],[-0.006,0.002],[-0.007,0.002],[-0.007,0.002],[-0.007,0.002],[-0.008,0.002],[-0.008,0.002],[-0.008,0.002],[-0.009,0.002],[-0.009,0.002],[-0.009,0.002],[-0.01,0.002],[-0.01,0.003],[-0.01,0.003],[-0.011,0.003],[-0.011,0.003],[-0.011,0.003],[-0.012,0.003],[-0.012,0.003],[-0.012,0.003],[-0.013,0.003],[-0.013,0.003],[-0.013,0.003],[-0.014,0.003],[-0.014,0.003],[-0.014,0.003],[-0.015,0.003],[-0.015,0.003],[-0.015,0.003],[-0.015,0.004],[-0.016,0.004],[-0.016,0.004],[-0.016,0.004],[-0.016,0.004],[-0.016,0.004],[-0.016,0.004],[-0.016,0.003],[-0.016,0.003],[-0.016,0.003],[-0.016,0.003],[-0.016,0.003],[-0.016,0.003],[-0.016,0.003],[-0.016,0.003],[-0.015,0.003],[-0.015,0.003],[-0.015,0.003],[-0.015,0.003],[-0.015,0.003],[-0.014,0.002],[-0.014,0.002]],"points":{"root":[[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]],"pelvis":[[0.02,0.87,-0.048],[0.02,0.871,-0.048],[0.021,0.871,-0.049],[0.022,0.871,-0.05],[0.023,0.87,-0.051],[0.024,0.869,-0.052],[0.026,0.869,-0.054],[0.028,0.868,-0.055],[0.031,0.868,-0.056],[0.034,0.868,-0.057],[0.037,0.868,-0.058],[0.04,0.869,-0.059],[0.043,0.869,-0.061],[0.045,0.869,-0.063],[0.048,0.869,-0.064],[0.049,0.869,-0.066],[0.051,0.868,-0.068],[0.052,0.867,-0.07],[0.053,0.866,-0.072],[0.053,0.865,-0.074],[0.053,0.865,-0.074],[0.052,0.865,-0.074],[0.05,0.866,-0.073],[0.046,0.868,-0.071],[0.041,0.87,-0.069],[0.035,0.871,-0.066],[0.027,0.872,-0.062],[0.017,0.873,-0.059],[0.006,0.873,-0.055],[-0.006,0.872,-0.051],[-0.018,0.871,-0.048],[-0.029,0.868,-0.045],[-0.038,0.863,-0.042],[-0.043,0.858,-0.041],[-0.045,0.851,-0.039],[-0.044,0.843,-0.037],[-0.041,0.833,-0.035],[-0.037,0.82,-0.034],[-0.031,0.807,-0.032],[-0.025,0.792,-0.028],[-0.019,0.778,-0.024],[-0.012,0.766,-0.019],[-0.007,0.756,-0.014],[-0.004,0.747,-0.009],[-0.003,0.738,-0.006],[-0.004,0.729,-0.003],[-0.009,0.722,-0.003],[-0.016,0.716,-0.005],[-0.025,0.714,-0.009],[-0.034,0.713,-0.015],[-0.042,0.715,-0.022],[-0.05,0.719,-0.029],[-0.055,0.727,-0.036],[-0.057,0.737,-0.041],[-0.057,0.749,-0.046],[-0.055,0.763,-0.051],[-0.05,0.776,-0.055],[-0.043,0.79,-0.059],[-0.035,0.802,-0.062],[-0.026,0.814,-0.066],[-0.016,0.825,-0.069],[-0.006,0.835,-0.071],[0.004,0.844,-0.073],[0.014,0.851,-0.075],[0.022,0.856,-0.076],[0.03,0.86,-0.076],[0.037,0.863,-0.076],[0.042,0.865,-0.076],[0.046,0.866,-0.075],[0.049,0.867,-0.075],[0.052,0.868,-0.074],[0.053,0.868,-0.073]],"spine_01":[[0.025,1.004,-0.014],[0.026,1.005,-0.015],[0.027,1.005,-0.015],[0.028,1.005,-0.017],[0.029,1.004,-0.019],[0.031,1.004,-0.02],[0.033,1.003,-0.022],[0.035,1.003,-0.024],[0.038,1.002,-0.025],[0.04,1.003,-0.026],[0.043,1.003,-0.027],[0.046,1.004,-0.029],[0.048,1.004,-0.03],[0.051,1.004,-0.031],[0.053,1.004,-0.033],[0.054,1.003,-0.035],[0.056,1.002,-0.037],[0.057,1.001,-0.039],[0.058,1,-0.041],[0.058,1,-0.042],[0.058,0.999,-0.043],[0.057,1,-0.043],[0.055,1.001,-0.042],[0.052,1.002,-0.04],[0.048,1.004,-0.037],[0.042,1.005,-0.034],[0.035,1.007,-0.031],[0.027,1.007,-0.028],[0.017,1.007,-0.024],[0.005,1.006,-0.02],[-0.007,1.005,-0.016],[-0.019,1.001,-0.011],[-0.031,0.997,-0.007],[-0.042,0.99,-0.003],[-0.051,0.983,0.001],[-0.058,0.974,0.003],[-0.062,0.963,0.006],[-0.064,0.95,0.007],[-0.063,0.936,0.008],[-0.06,0.92,0.011],[-0.057,0.905,0.015],[-0.052,0.893,0.021],[-0.047,0.882,0.026],[-0.044,0.873,0.03],[-0.043,0.864,0.033],[-0.044,0.855,0.035],[-0.046,0.849,0.035],[-0.049,0.845,0.033],[-0.054,0.843,0.028],[-0.058,0.844,0.022],[-0.061,0.847,0.015],[-0.064,0.852,0.007],[-0.065,0.86,0],[-0.064,0.871,-0.007],[-0.061,0.883,-0.012],[-0.056,0.897,-0.017],[-0.049,0.91,-0.022],[-0.04,0.924,-0.025],[-0.031,0.936,-0.029],[-0.021,0.948,-0.032],[-0.011,0.959,-0.034],[0,0.969,-0.037],[0.01,0.977,-0.038],[0.019,0.984,-0.04],[0.028,0.99,-0.04],[0.036,0.994,-0.041],[0.042,0.996,-0.04],[0.047,0.998,-0.04],[0.051,1,-0.04],[0.054,1.001,-0.039],[0.056,1.001,-0.038],[0.058,1.002,-0.038]],"spine_02":[[0.026,1.127,0.004],[0.027,1.127,0.004],[0.028,1.128,0.003],[0.029,1.127,0.001],[0.031,1.127,-0.002],[0.032,1.126,-0.004],[0.034,1.126,-0.006],[0.037,1.126,-0.008],[0.04,1.126,-0.01],[0.042,1.126,-0.012],[0.045,1.126,-0.013],[0.048,1.127,-0.014],[0.051,1.127,-0.016],[0.053,1.127,-0.017],[0.055,1.127,-0.019],[0.057,1.126,-0.02],[0.058,1.125,-0.022],[0.06,1.124,-0.024],[0.061,1.123,-0.025],[0.062,1.123,-0.027],[0.062,1.122,-0.027],[0.061,1.123,-0.027],[0.059,1.124,-0.026],[0.056,1.125,-0.024],[0.053,1.127,-0.022],[0.048,1.128,-0.019],[0.041,1.13,-0.016],[0.034,1.13,-0.013],[0.025,1.13,-0.009],[0.014,1.129,-0.005],[0.002,1.127,0],[-0.012,1.124,0.007],[-0.027,1.119,0.014],[-0.043,1.112,0.021],[-0.058,1.104,0.027],[-0.071,1.094,0.032],[-0.081,1.081,0.037],[-0.089,1.066,0.041],[-0.094,1.05,0.043],[-0.096,1.032,0.048],[-0.097,1.016,0.053],[-0.095,1.003,0.059],[-0.093,0.991,0.065],[-0.091,0.981,0.068],[-0.091,0.972,0.07],[-0.09,0.965,0.071],[-0.09,0.96,0.07],[-0.09,0.957,0.067],[-0.09,0.957,0.063],[-0.089,0.959,0.057],[-0.087,0.963,0.05],[-0.085,0.969,0.042],[-0.081,0.978,0.034],[-0.077,0.99,0.027],[-0.071,1.003,0.02],[-0.063,1.017,0.014],[-0.054,1.031,0.009],[-0.044,1.044,0.004],[-0.033,1.057,0],[-0.022,1.069,-0.004],[-0.012,1.08,-0.007],[-0.001,1.09,-0.01],[0.01,1.098,-0.012],[0.02,1.105,-0.014],[0.029,1.111,-0.015],[0.036,1.115,-0.015],[0.043,1.118,-0.016],[0.048,1.12,-0.016],[0.052,1.121,-0.016],[0.055,1.122,-0.016],[0.058,1.123,-0.015],[0.059,1.124,-0.015]],"spine_03":[[0.027,1.267,-0.007],[0.028,1.268,-0.008],[0.029,1.268,-0.009],[0.03,1.268,-0.012],[0.032,1.268,-0.015],[0.034,1.267,-0.017],[0.036,1.267,-0.02],[0.039,1.266,-0.023],[0.042,1.266,-0.025],[0.045,1.266,-0.027],[0.048,1.267,-0.029],[0.051,1.267,-0.031],[0.053,1.267,-0.032],[0.056,1.267,-0.034],[0.059,1.267,-0.035],[0.061,1.267,-0.036],[0.063,1.266,-0.038],[0.065,1.265,-0.039],[0.066,1.264,-0.04],[0.068,1.263,-0.041],[0.068,1.263,-0.042],[0.067,1.263,-0.042],[0.066,1.264,-0.041],[0.063,1.266,-0.04],[0.059,1.267,-0.037],[0.054,1.269,-0.035],[0.048,1.27,-0.032],[0.041,1.271,-0.029],[0.032,1.27,-0.025],[0.021,1.27,-0.02],[0.008,1.268,-0.013],[-0.007,1.265,-0.004],[-0.023,1.26,0.006],[-0.04,1.253,0.017],[-0.057,1.245,0.028],[-0.072,1.235,0.039],[-0.086,1.222,0.05],[-0.098,1.206,0.06],[-0.109,1.189,0.068],[-0.117,1.169,0.077],[-0.122,1.151,0.086],[-0.124,1.136,0.094],[-0.124,1.124,0.1],[-0.124,1.114,0.103],[-0.124,1.106,0.103],[-0.124,1.099,0.101],[-0.122,1.095,0.098],[-0.118,1.093,0.093],[-0.114,1.094,0.087],[-0.109,1.097,0.08],[-0.104,1.101,0.071],[-0.098,1.109,0.06],[-0.091,1.118,0.05],[-0.084,1.13,0.04],[-0.076,1.143,0.032],[-0.067,1.158,0.023],[-0.057,1.172,0.016],[-0.046,1.185,0.01],[-0.035,1.198,0.005],[-0.024,1.21,0],[-0.012,1.221,-0.004],[-0.001,1.231,-0.008],[0.009,1.24,-0.011],[0.02,1.247,-0.014],[0.029,1.252,-0.016],[0.037,1.256,-0.017],[0.044,1.259,-0.018],[0.049,1.261,-0.019],[0.053,1.263,-0.02],[0.056,1.264,-0.02],[0.059,1.264,-0.02],[0.061,1.265,-0.02]],"neck_01":[[0.026,1.44,0.006],[0.027,1.441,0.004],[0.029,1.441,0.002],[0.03,1.441,-0.001],[0.032,1.44,-0.004],[0.034,1.44,-0.008],[0.037,1.439,-0.012],[0.039,1.439,-0.015],[0.042,1.439,-0.018],[0.046,1.439,-0.021],[0.049,1.439,-0.023],[0.053,1.44,-0.025],[0.056,1.44,-0.027],[0.059,1.44,-0.028],[0.063,1.44,-0.029],[0.066,1.439,-0.03],[0.069,1.438,-0.031],[0.072,1.437,-0.031],[0.074,1.436,-0.032],[0.076,1.435,-0.032],[0.077,1.435,-0.033],[0.077,1.435,-0.032],[0.075,1.436,-0.032],[0.073,1.438,-0.03],[0.069,1.44,-0.029],[0.065,1.441,-0.027],[0.06,1.442,-0.024],[0.053,1.443,-0.022],[0.046,1.443,-0.018],[0.036,1.442,-0.012],[0.024,1.44,-0.004],[0.009,1.436,0.008],[-0.01,1.432,0.022],[-0.032,1.425,0.038],[-0.056,1.416,0.055],[-0.081,1.404,0.071],[-0.105,1.39,0.087],[-0.129,1.371,0.101],[-0.151,1.351,0.112],[-0.17,1.328,0.121],[-0.183,1.307,0.129],[-0.19,1.29,0.136],[-0.195,1.277,0.14],[-0.199,1.265,0.141],[-0.201,1.256,0.139],[-0.201,1.25,0.134],[-0.198,1.247,0.13],[-0.192,1.246,0.126],[-0.183,1.249,0.122],[-0.171,1.254,0.117],[-0.158,1.261,0.109],[-0.144,1.27,0.1],[-0.13,1.282,0.09],[-0.116,1.295,0.08],[-0.102,1.31,0.07],[-0.089,1.325,0.06],[-0.075,1.34,0.051],[-0.061,1.354,0.043],[-0.048,1.367,0.036],[-0.034,1.38,0.03],[-0.022,1.391,0.024],[-0.009,1.401,0.019],[0.003,1.41,0.015],[0.014,1.418,0.011],[0.024,1.423,0.008],[0.033,1.428,0.005],[0.041,1.431,0.004],[0.047,1.433,0.002],[0.052,1.434,0.001],[0.056,1.435,0],[0.059,1.436,-0.001],[0.061,1.437,-0.001]],"Head":[[0.016,1.512,0.044],[0.017,1.513,0.042],[0.019,1.514,0.04],[0.021,1.514,0.036],[0.023,1.513,0.033],[0.025,1.513,0.029],[0.027,1.513,0.025],[0.03,1.512,0.022],[0.033,1.512,0.018],[0.036,1.513,0.015],[0.039,1.513,0.013],[0.043,1.514,0.01],[0.046,1.514,0.008],[0.049,1.515,0.007],[0.053,1.514,0.005],[0.056,1.514,0.004],[0.059,1.513,0.003],[0.062,1.512,0.003],[0.065,1.511,0.002],[0.067,1.51,0.002],[0.068,1.51,0.002],[0.068,1.51,0.002],[0.066,1.511,0.003],[0.064,1.512,0.004],[0.061,1.514,0.006],[0.057,1.516,0.008],[0.052,1.517,0.01],[0.047,1.517,0.013],[0.04,1.517,0.018],[0.031,1.516,0.024],[0.02,1.514,0.033],[0.004,1.51,0.045],[-0.017,1.505,0.06],[-0.044,1.497,0.076],[-0.075,1.487,0.093],[-0.108,1.473,0.108],[-0.139,1.457,0.122],[-0.169,1.435,0.134],[-0.196,1.412,0.143],[-0.219,1.387,0.151],[-0.235,1.364,0.158],[-0.245,1.346,0.164],[-0.251,1.331,0.167],[-0.256,1.319,0.167],[-0.258,1.31,0.165],[-0.258,1.303,0.162],[-0.255,1.3,0.158],[-0.247,1.3,0.155],[-0.235,1.304,0.153],[-0.22,1.311,0.151],[-0.203,1.319,0.147],[-0.185,1.33,0.14],[-0.166,1.343,0.132],[-0.147,1.358,0.124],[-0.129,1.373,0.115],[-0.111,1.39,0.106],[-0.094,1.405,0.098],[-0.078,1.42,0.09],[-0.062,1.434,0.083],[-0.047,1.447,0.076],[-0.033,1.459,0.07],[-0.02,1.469,0.065],[-0.007,1.479,0.06],[0.004,1.486,0.056],[0.015,1.492,0.053],[0.025,1.497,0.05],[0.033,1.5,0.048],[0.039,1.502,0.046],[0.045,1.504,0.045],[0.049,1.505,0.043],[0.052,1.506,0.042],[0.054,1.507,0.042]],"clavicle_l":[[0.042,1.402,0.085],[0.043,1.403,0.083],[0.045,1.403,0.081],[0.047,1.403,0.078],[0.049,1.403,0.075],[0.051,1.403,0.072],[0.054,1.403,0.068],[0.056,1.403,0.065],[0.059,1.403,0.062],[0.062,1.403,0.059],[0.065,1.404,0.057],[0.068,1.404,0.056],[0.071,1.405,0.054],[0.074,1.405,0.053],[0.077,1.404,0.051],[0.079,1.404,0.05],[0.082,1.402,0.05],[0.084,1.401,0.049],[0.086,1.399,0.048],[0.088,1.398,0.048],[0.088,1.398,0.047],[0.088,1.398,0.048],[0.087,1.399,0.048],[0.085,1.401,0.05],[0.083,1.402,0.051],[0.08,1.404,0.053],[0.077,1.405,0.055],[0.073,1.406,0.057],[0.068,1.405,0.06],[0.059,1.404,0.065],[0.047,1.401,0.073],[0.03,1.397,0.085],[0.007,1.391,0.099],[-0.024,1.382,0.116],[-0.061,1.371,0.132],[-0.1,1.357,0.144],[-0.138,1.338,0.152],[-0.17,1.316,0.157],[-0.197,1.291,0.159],[-0.218,1.265,0.162],[-0.233,1.242,0.164],[-0.241,1.224,0.167],[-0.246,1.209,0.168],[-0.249,1.197,0.168],[-0.25,1.187,0.168],[-0.248,1.181,0.167],[-0.243,1.179,0.167],[-0.233,1.18,0.169],[-0.22,1.185,0.171],[-0.204,1.192,0.172],[-0.185,1.202,0.17],[-0.165,1.213,0.166],[-0.145,1.227,0.159],[-0.125,1.243,0.151],[-0.105,1.259,0.143],[-0.086,1.276,0.134],[-0.068,1.292,0.126],[-0.051,1.307,0.118],[-0.035,1.321,0.111],[-0.021,1.334,0.105],[-0.007,1.346,0.1],[0.006,1.357,0.095],[0.018,1.367,0.091],[0.03,1.375,0.087],[0.04,1.381,0.084],[0.05,1.385,0.082],[0.058,1.389,0.08],[0.064,1.391,0.079],[0.069,1.393,0.078],[0.073,1.394,0.077],[0.076,1.395,0.076],[0.079,1.395,0.076]],"upperarm_l":[[0.23,1.452,-0.019],[0.232,1.453,-0.021],[0.233,1.453,-0.024],[0.235,1.452,-0.028],[0.236,1.451,-0.032],[0.238,1.449,-0.037],[0.241,1.448,-0.041],[0.244,1.447,-0.044],[0.247,1.446,-0.047],[0.25,1.445,-0.05],[0.253,1.445,-0.051],[0.257,1.444,-0.053],[0.261,1.444,-0.053],[0.264,1.443,-0.054],[0.268,1.442,-0.054],[0.271,1.44,-0.054],[0.274,1.439,-0.054],[0.277,1.437,-0.053],[0.28,1.435,-0.053],[0.282,1.433,-0.052],[0.283,1.432,-0.052],[0.283,1.432,-0.052],[0.281,1.433,-0.051],[0.279,1.434,-0.051],[0.276,1.436,-0.052],[0.271,1.439,-0.053],[0.266,1.441,-0.056],[0.259,1.442,-0.058],[0.25,1.442,-0.059],[0.24,1.44,-0.057],[0.228,1.436,-0.049],[0.215,1.43,-0.033],[0.199,1.421,-0.006],[0.179,1.41,0.033],[0.153,1.398,0.084],[0.119,1.385,0.141],[0.076,1.373,0.199],[0.025,1.36,0.25],[-0.027,1.348,0.289],[-0.077,1.335,0.317],[-0.12,1.325,0.336],[-0.156,1.315,0.349],[-0.179,1.303,0.357],[-0.188,1.29,0.359],[-0.183,1.281,0.357],[-0.167,1.275,0.35],[-0.14,1.274,0.339],[-0.107,1.275,0.325],[-0.072,1.279,0.307],[-0.036,1.283,0.284],[-0.002,1.29,0.257],[0.03,1.298,0.225],[0.058,1.309,0.191],[0.082,1.323,0.158],[0.101,1.337,0.127],[0.119,1.352,0.099],[0.134,1.366,0.076],[0.148,1.379,0.056],[0.162,1.392,0.04],[0.175,1.402,0.028],[0.188,1.413,0.018],[0.2,1.422,0.01],[0.212,1.431,0.004],[0.223,1.437,-0.002],[0.233,1.442,-0.006],[0.242,1.446,-0.01],[0.249,1.448,-0.013],[0.256,1.449,-0.015],[0.26,1.45,-0.017],[0.264,1.449,-0.019],[0.267,1.449,-0.021],[0.269,1.449,-0.022]],"lowerarm_l":[[0.307,1.235,0.13],[0.309,1.236,0.128],[0.311,1.236,0.126],[0.313,1.236,0.122],[0.315,1.235,0.118],[0.318,1.234,0.115],[0.321,1.233,0.111],[0.325,1.233,0.107],[0.329,1.232,0.105],[0.333,1.233,0.103],[0.337,1.233,0.102],[0.34,1.234,0.102],[0.344,1.234,0.103],[0.347,1.234,0.104],[0.349,1.234,0.105],[0.352,1.233,0.107],[0.354,1.232,0.108],[0.356,1.231,0.11],[0.358,1.229,0.112],[0.36,1.228,0.112],[0.36,1.227,0.113],[0.36,1.226,0.112],[0.36,1.226,0.111],[0.36,1.228,0.11],[0.361,1.232,0.11],[0.361,1.237,0.11],[0.361,1.245,0.111],[0.36,1.251,0.111],[0.356,1.253,0.11],[0.348,1.249,0.108],[0.337,1.238,0.106],[0.322,1.218,0.103],[0.303,1.192,0.103],[0.282,1.167,0.109],[0.259,1.15,0.134],[0.231,1.14,0.189],[0.197,1.14,0.28],[0.145,1.163,0.398],[0.075,1.218,0.509],[-0.008,1.288,0.578],[-0.101,1.346,0.609],[-0.191,1.369,0.616],[-0.249,1.355,0.617],[-0.266,1.325,0.62],[-0.249,1.288,0.623],[-0.201,1.244,0.621],[-0.133,1.2,0.604],[-0.063,1.162,0.571],[-0.001,1.133,0.528],[0.05,1.114,0.482],[0.091,1.103,0.436],[0.124,1.1,0.39],[0.153,1.103,0.346],[0.178,1.112,0.305],[0.2,1.124,0.269],[0.22,1.138,0.238],[0.239,1.153,0.212],[0.257,1.167,0.192],[0.272,1.18,0.176],[0.285,1.191,0.165],[0.296,1.201,0.155],[0.306,1.21,0.147],[0.316,1.217,0.141],[0.325,1.223,0.136],[0.334,1.228,0.132],[0.342,1.231,0.128],[0.349,1.233,0.125],[0.354,1.233,0.123],[0.358,1.233,0.121],[0.36,1.232,0.119],[0.362,1.232,0.117],[0.364,1.231,0.116]],"hand_l":[[0.148,1.456,0.15],[0.15,1.456,0.149],[0.151,1.457,0.147],[0.153,1.456,0.144],[0.155,1.455,0.14],[0.157,1.454,0.136],[0.16,1.453,0.131],[0.164,1.452,0.127],[0.167,1.452,0.123],[0.172,1.452,0.12],[0.176,1.453,0.118],[0.18,1.454,0.117],[0.184,1.455,0.116],[0.187,1.455,0.116],[0.19,1.455,0.115],[0.193,1.455,0.115],[0.196,1.454,0.115],[0.199,1.453,0.115],[0.201,1.452,0.115],[0.202,1.45,0.116],[0.201,1.448,0.117],[0.198,1.444,0.119],[0.193,1.441,0.121],[0.187,1.438,0.123],[0.183,1.438,0.124],[0.181,1.441,0.123],[0.179,1.447,0.12],[0.177,1.453,0.117],[0.174,1.456,0.115],[0.168,1.454,0.116],[0.159,1.443,0.123],[0.146,1.423,0.137],[0.128,1.393,0.157],[0.101,1.357,0.184],[0.062,1.32,0.217],[0.01,1.284,0.256],[-0.047,1.261,0.305],[-0.107,1.264,0.374],[-0.184,1.291,0.463],[-0.279,1.315,0.564],[-0.366,1.324,0.67],[-0.419,1.323,0.757],[-0.444,1.314,0.803],[-0.45,1.29,0.818],[-0.441,1.253,0.813],[-0.416,1.208,0.785],[-0.373,1.171,0.729],[-0.32,1.153,0.66],[-0.265,1.153,0.592],[-0.214,1.164,0.531],[-0.167,1.182,0.475],[-0.125,1.205,0.425],[-0.086,1.23,0.381],[-0.05,1.258,0.342],[-0.017,1.285,0.308],[0.013,1.311,0.279],[0.04,1.334,0.256],[0.063,1.354,0.236],[0.083,1.371,0.22],[0.099,1.387,0.206],[0.114,1.4,0.195],[0.127,1.412,0.185],[0.14,1.422,0.177],[0.15,1.429,0.171],[0.159,1.434,0.165],[0.168,1.438,0.161],[0.175,1.44,0.157],[0.181,1.442,0.154],[0.186,1.443,0.152],[0.19,1.443,0.15],[0.193,1.444,0.148],[0.196,1.444,0.147]],"clavicle_r":[[0.004,1.401,0.084],[0.006,1.403,0.082],[0.007,1.403,0.08],[0.009,1.403,0.077],[0.011,1.403,0.074],[0.013,1.403,0.071],[0.016,1.403,0.067],[0.019,1.403,0.064],[0.021,1.403,0.061],[0.024,1.404,0.058],[0.027,1.404,0.056],[0.031,1.405,0.054],[0.033,1.405,0.052],[0.036,1.406,0.051],[0.039,1.405,0.05],[0.042,1.405,0.049],[0.044,1.404,0.048],[0.047,1.402,0.047],[0.049,1.401,0.046],[0.05,1.4,0.045],[0.051,1.4,0.045],[0.05,1.4,0.045],[0.049,1.401,0.046],[0.048,1.403,0.048],[0.045,1.405,0.05],[0.043,1.406,0.052],[0.04,1.408,0.055],[0.036,1.408,0.059],[0.03,1.408,0.063],[0.022,1.407,0.069],[0.01,1.404,0.077],[-0.007,1.4,0.087],[-0.031,1.393,0.1],[-0.061,1.384,0.112],[-0.097,1.373,0.121],[-0.134,1.358,0.126],[-0.167,1.34,0.128],[-0.195,1.318,0.129],[-0.218,1.294,0.128],[-0.236,1.269,0.129],[-0.248,1.246,0.13],[-0.254,1.228,0.131],[-0.257,1.213,0.132],[-0.26,1.2,0.133],[-0.261,1.19,0.132],[-0.26,1.183,0.131],[-0.257,1.179,0.133],[-0.25,1.18,0.136],[-0.24,1.183,0.14],[-0.227,1.19,0.143],[-0.212,1.199,0.144],[-0.195,1.211,0.143],[-0.177,1.224,0.139],[-0.159,1.24,0.135],[-0.14,1.256,0.13],[-0.122,1.273,0.124],[-0.105,1.29,0.118],[-0.088,1.305,0.112],[-0.073,1.319,0.107],[-0.058,1.333,0.102],[-0.044,1.345,0.097],[-0.031,1.356,0.092],[-0.019,1.366,0.089],[-0.008,1.374,0.085],[0.003,1.38,0.083],[0.012,1.385,0.081],[0.02,1.388,0.079],[0.026,1.391,0.078],[0.031,1.393,0.077],[0.035,1.394,0.076],[0.038,1.395,0.076],[0.041,1.396,0.076]],"upperarm_r":[[-0.2,1.408,-0.002],[-0.199,1.409,-0.002],[-0.198,1.41,-0.003],[-0.196,1.41,-0.005],[-0.194,1.409,-0.007],[-0.192,1.409,-0.01],[-0.19,1.408,-0.013],[-0.187,1.407,-0.017],[-0.184,1.407,-0.02],[-0.181,1.406,-0.024],[-0.177,1.406,-0.027],[-0.174,1.406,-0.031],[-0.17,1.407,-0.035],[-0.166,1.408,-0.038],[-0.163,1.409,-0.04],[-0.16,1.41,-0.042],[-0.157,1.411,-0.044],[-0.154,1.412,-0.046],[-0.152,1.413,-0.047],[-0.15,1.414,-0.049],[-0.149,1.415,-0.05],[-0.149,1.416,-0.05],[-0.15,1.417,-0.05],[-0.152,1.418,-0.047],[-0.155,1.42,-0.044],[-0.159,1.421,-0.038],[-0.164,1.422,-0.031],[-0.169,1.423,-0.023],[-0.176,1.423,-0.014],[-0.185,1.423,-0.007],[-0.197,1.422,0],[-0.211,1.42,0.004],[-0.228,1.417,0.002],[-0.245,1.412,-0.009],[-0.256,1.406,-0.03],[-0.256,1.395,-0.054],[-0.25,1.382,-0.073],[-0.243,1.364,-0.082],[-0.239,1.346,-0.086],[-0.235,1.326,-0.085],[-0.23,1.309,-0.082],[-0.223,1.294,-0.078],[-0.218,1.28,-0.075],[-0.22,1.267,-0.075],[-0.227,1.254,-0.077],[-0.237,1.241,-0.081],[-0.25,1.229,-0.083],[-0.263,1.22,-0.081],[-0.277,1.214,-0.076],[-0.289,1.213,-0.069],[-0.298,1.216,-0.059],[-0.304,1.223,-0.05],[-0.307,1.234,-0.039],[-0.306,1.247,-0.029],[-0.302,1.263,-0.02],[-0.296,1.279,-0.013],[-0.287,1.295,-0.007],[-0.277,1.31,-0.003],[-0.266,1.325,-0.001],[-0.254,1.339,-0.001],[-0.243,1.351,-0.001],[-0.232,1.363,-0.002],[-0.22,1.373,-0.003],[-0.21,1.382,-0.005],[-0.2,1.388,-0.006],[-0.191,1.394,-0.007],[-0.183,1.398,-0.007],[-0.177,1.402,-0.008],[-0.173,1.404,-0.008],[-0.169,1.407,-0.007],[-0.167,1.409,-0.007],[-0.164,1.411,-0.006]],"lowerarm_r":[[-0.399,1.329,0.169],[-0.397,1.331,0.17],[-0.395,1.333,0.171],[-0.393,1.334,0.171],[-0.39,1.335,0.17],[-0.387,1.335,0.169],[-0.384,1.335,0.167],[-0.38,1.335,0.165],[-0.377,1.335,0.162],[-0.373,1.334,0.158],[-0.37,1.333,0.154],[-0.366,1.332,0.15],[-0.363,1.332,0.145],[-0.36,1.332,0.141],[-0.358,1.333,0.137],[-0.356,1.334,0.134],[-0.354,1.336,0.131],[-0.353,1.338,0.129],[-0.351,1.34,0.126],[-0.35,1.341,0.124],[-0.35,1.341,0.122],[-0.35,1.34,0.12],[-0.351,1.339,0.12],[-0.353,1.338,0.121],[-0.357,1.337,0.123],[-0.36,1.336,0.128],[-0.365,1.335,0.135],[-0.369,1.332,0.142],[-0.375,1.328,0.149],[-0.383,1.322,0.154],[-0.394,1.314,0.157],[-0.408,1.305,0.157],[-0.423,1.293,0.15],[-0.438,1.277,0.131],[-0.448,1.256,0.097],[-0.446,1.227,0.05],[-0.435,1.191,-0.003],[-0.416,1.153,-0.055],[-0.395,1.121,-0.099],[-0.374,1.094,-0.131],[-0.356,1.074,-0.148],[-0.338,1.057,-0.155],[-0.326,1.041,-0.155],[-0.323,1.025,-0.151],[-0.328,1.008,-0.146],[-0.339,0.992,-0.136],[-0.356,0.979,-0.121],[-0.373,0.969,-0.1],[-0.392,0.965,-0.073],[-0.409,0.967,-0.042],[-0.422,0.976,-0.01],[-0.432,0.991,0.022],[-0.438,1.011,0.051],[-0.442,1.034,0.077],[-0.443,1.06,0.1],[-0.442,1.088,0.12],[-0.439,1.117,0.136],[-0.435,1.146,0.15],[-0.428,1.173,0.159],[-0.421,1.199,0.166],[-0.414,1.222,0.17],[-0.405,1.242,0.173],[-0.397,1.26,0.174],[-0.388,1.274,0.174],[-0.38,1.286,0.174],[-0.373,1.296,0.174],[-0.367,1.304,0.174],[-0.362,1.311,0.174],[-0.357,1.316,0.176],[-0.354,1.321,0.177],[-0.351,1.324,0.178],[-0.348,1.327,0.18]],"hand_r":[[-0.294,1.503,0.351],[-0.291,1.505,0.351],[-0.288,1.507,0.352],[-0.286,1.507,0.352],[-0.283,1.507,0.353],[-0.28,1.506,0.352],[-0.278,1.506,0.352],[-0.275,1.505,0.35],[-0.271,1.504,0.347],[-0.268,1.504,0.344],[-0.265,1.503,0.339],[-0.261,1.503,0.335],[-0.259,1.502,0.331],[-0.257,1.501,0.328],[-0.256,1.5,0.327],[-0.255,1.5,0.326],[-0.254,1.5,0.325],[-0.253,1.5,0.324],[-0.252,1.499,0.324],[-0.251,1.498,0.323],[-0.251,1.496,0.323],[-0.251,1.493,0.323],[-0.253,1.49,0.325],[-0.256,1.487,0.327],[-0.26,1.486,0.331],[-0.265,1.486,0.335],[-0.268,1.488,0.339],[-0.271,1.489,0.342],[-0.272,1.49,0.342],[-0.273,1.489,0.339],[-0.276,1.487,0.332],[-0.283,1.483,0.321],[-0.295,1.476,0.306],[-0.308,1.463,0.282],[-0.321,1.443,0.25],[-0.33,1.414,0.211],[-0.34,1.379,0.171],[-0.35,1.34,0.132],[-0.358,1.303,0.1],[-0.361,1.269,0.078],[-0.361,1.244,0.065],[-0.361,1.227,0.058],[-0.364,1.216,0.051],[-0.373,1.206,0.046],[-0.386,1.193,0.046],[-0.399,1.181,0.052],[-0.408,1.172,0.065],[-0.414,1.168,0.082],[-0.418,1.171,0.104],[-0.42,1.18,0.129],[-0.418,1.194,0.155],[-0.413,1.212,0.18],[-0.404,1.234,0.203],[-0.394,1.258,0.225],[-0.383,1.284,0.244],[-0.372,1.31,0.262],[-0.36,1.336,0.278],[-0.348,1.362,0.292],[-0.336,1.386,0.304],[-0.325,1.406,0.314],[-0.314,1.424,0.323],[-0.303,1.439,0.331],[-0.293,1.45,0.339],[-0.283,1.459,0.345],[-0.273,1.464,0.35],[-0.264,1.468,0.355],[-0.257,1.471,0.359],[-0.251,1.473,0.363],[-0.246,1.475,0.367],[-0.241,1.478,0.369],[-0.237,1.48,0.371],[-0.234,1.482,0.373]],"thigh_l":[[0.109,0.882,0.003],[0.11,0.883,0.003],[0.111,0.883,0.002],[0.112,0.883,0],[0.113,0.882,-0.001],[0.114,0.881,-0.002],[0.116,0.881,-0.004],[0.118,0.881,-0.005],[0.121,0.88,-0.006],[0.124,0.881,-0.006],[0.127,0.881,-0.007],[0.129,0.882,-0.008],[0.132,0.882,-0.009],[0.134,0.882,-0.01],[0.136,0.882,-0.012],[0.138,0.882,-0.013],[0.139,0.881,-0.015],[0.14,0.88,-0.016],[0.14,0.878,-0.018],[0.141,0.878,-0.019],[0.141,0.877,-0.02],[0.14,0.878,-0.02],[0.138,0.879,-0.019],[0.135,0.88,-0.018],[0.131,0.882,-0.018],[0.126,0.883,-0.017],[0.119,0.885,-0.017],[0.111,0.885,-0.017],[0.101,0.885,-0.016],[0.09,0.884,-0.015],[0.079,0.882,-0.011],[0.067,0.88,-0.006],[0.055,0.876,0.003],[0.043,0.87,0.015],[0.031,0.862,0.031],[0.017,0.852,0.046],[0.005,0.84,0.057],[-0.005,0.826,0.065],[-0.01,0.811,0.07],[-0.013,0.794,0.075],[-0.013,0.778,0.08],[-0.011,0.765,0.085],[-0.007,0.754,0.09],[-0.004,0.745,0.095],[-0.002,0.736,0.098],[-0.001,0.729,0.101],[0,0.724,0.101],[0,0.72,0.098],[0,0.719,0.092],[0,0.721,0.083],[0.001,0.724,0.072],[0.003,0.73,0.06],[0.006,0.738,0.048],[0.011,0.749,0.036],[0.017,0.762,0.025],[0.024,0.775,0.016],[0.033,0.789,0.007],[0.042,0.802,0],[0.052,0.814,-0.006],[0.062,0.825,-0.011],[0.072,0.836,-0.015],[0.083,0.846,-0.018],[0.093,0.855,-0.021],[0.103,0.862,-0.023],[0.112,0.867,-0.024],[0.12,0.871,-0.024],[0.126,0.874,-0.024],[0.132,0.876,-0.024],[0.136,0.878,-0.024],[0.139,0.879,-0.023],[0.141,0.88,-0.023],[0.143,0.88,-0.022]],"calf_l":[[0.208,0.498,0.058],[0.209,0.499,0.058],[0.21,0.499,0.057],[0.21,0.499,0.057],[0.211,0.498,0.057],[0.212,0.498,0.058],[0.213,0.498,0.058],[0.214,0.497,0.058],[0.216,0.497,0.059],[0.217,0.497,0.058],[0.217,0.497,0.058],[0.218,0.497,0.057],[0.219,0.497,0.057],[0.22,0.497,0.056],[0.22,0.497,0.056],[0.221,0.496,0.057],[0.222,0.496,0.058],[0.222,0.495,0.059],[0.222,0.494,0.06],[0.223,0.494,0.06],[0.223,0.494,0.06],[0.223,0.494,0.06],[0.223,0.495,0.058],[0.223,0.497,0.055],[0.223,0.498,0.051],[0.222,0.5,0.047],[0.221,0.502,0.043],[0.22,0.504,0.039],[0.217,0.505,0.035],[0.212,0.506,0.032],[0.206,0.505,0.031],[0.198,0.504,0.034],[0.189,0.5,0.04],[0.178,0.495,0.053],[0.164,0.487,0.072],[0.146,0.476,0.094],[0.123,0.463,0.118],[0.102,0.448,0.142],[0.083,0.433,0.162],[0.068,0.415,0.176],[0.058,0.399,0.186],[0.053,0.385,0.193],[0.054,0.374,0.201],[0.058,0.366,0.209],[0.063,0.36,0.218],[0.07,0.355,0.225],[0.08,0.354,0.231],[0.09,0.355,0.234],[0.099,0.359,0.235],[0.108,0.365,0.233],[0.116,0.373,0.227],[0.126,0.383,0.217],[0.136,0.393,0.204],[0.147,0.405,0.189],[0.158,0.418,0.176],[0.168,0.431,0.16],[0.177,0.442,0.145],[0.184,0.451,0.129],[0.189,0.458,0.115],[0.193,0.465,0.104],[0.198,0.472,0.095],[0.202,0.479,0.086],[0.206,0.484,0.079],[0.21,0.488,0.073],[0.214,0.491,0.068],[0.217,0.494,0.065],[0.22,0.495,0.063],[0.222,0.496,0.061],[0.224,0.497,0.06],[0.225,0.497,0.06],[0.226,0.497,0.06],[0.227,0.497,0.059]],"foot_l":[[0.257,0.116,-0.131],[0.258,0.116,-0.131],[0.258,0.116,-0.132],[0.259,0.116,-0.132],[0.259,0.116,-0.133],[0.26,0.116,-0.133],[0.26,0.116,-0.134],[0.26,0.116,-0.134],[0.26,0.116,-0.134],[0.26,0.115,-0.135],[0.261,0.115,-0.135],[0.261,0.115,-0.135],[0.261,0.115,-0.135],[0.261,0.115,-0.135],[0.261,0.114,-0.135],[0.262,0.114,-0.135],[0.262,0.114,-0.135],[0.262,0.114,-0.135],[0.262,0.114,-0.136],[0.262,0.114,-0.136],[0.263,0.114,-0.137],[0.263,0.114,-0.136],[0.263,0.114,-0.136],[0.264,0.114,-0.136],[0.265,0.114,-0.135],[0.266,0.114,-0.135],[0.267,0.114,-0.134],[0.268,0.114,-0.134],[0.27,0.114,-0.133],[0.27,0.113,-0.133],[0.271,0.113,-0.132],[0.27,0.114,-0.131],[0.268,0.114,-0.13],[0.264,0.116,-0.13],[0.259,0.121,-0.131],[0.254,0.129,-0.133],[0.251,0.141,-0.137],[0.257,0.155,-0.131],[0.269,0.168,-0.121],[0.28,0.175,-0.11],[0.288,0.18,-0.104],[0.288,0.182,-0.104],[0.287,0.183,-0.105],[0.287,0.186,-0.105],[0.287,0.189,-0.107],[0.288,0.193,-0.108],[0.289,0.194,-0.108],[0.287,0.192,-0.111],[0.28,0.19,-0.116],[0.271,0.187,-0.122],[0.262,0.182,-0.129],[0.254,0.175,-0.136],[0.249,0.165,-0.143],[0.247,0.157,-0.147],[0.249,0.148,-0.146],[0.25,0.14,-0.144],[0.251,0.131,-0.143],[0.253,0.124,-0.141],[0.254,0.118,-0.14],[0.254,0.116,-0.138],[0.255,0.115,-0.137],[0.255,0.115,-0.136],[0.255,0.115,-0.135],[0.256,0.115,-0.134],[0.255,0.115,-0.134],[0.255,0.114,-0.133],[0.255,0.114,-0.133],[0.255,0.114,-0.132],[0.255,0.114,-0.132],[0.254,0.114,-0.132],[0.254,0.114,-0.132],[0.254,0.114,-0.132]],"ball_l":[[0.295,0.025,0.011],[0.295,0.025,0.011],[0.296,0.025,0.011],[0.296,0.025,0.011],[0.296,0.025,0.01],[0.296,0.025,0.01],[0.296,0.025,0.01],[0.296,0.025,0.009],[0.296,0.025,0.009],[0.296,0.025,0.009],[0.296,0.025,0.009],[0.296,0.025,0.009],[0.297,0.025,0.009],[0.297,0.025,0.009],[0.297,0.025,0.009],[0.298,0.025,0.01],[0.298,0.026,0.009],[0.298,0.026,0.009],[0.298,0.026,0.009],[0.299,0.026,0.008],[0.3,0.026,0.007],[0.3,0.026,0.008],[0.301,0.026,0.008],[0.303,0.026,0.009],[0.304,0.025,0.009],[0.306,0.025,0.009],[0.308,0.025,0.009],[0.31,0.025,0.009],[0.313,0.025,0.009],[0.315,0.025,0.01],[0.317,0.025,0.01],[0.318,0.025,0.01],[0.318,0.025,0.01],[0.316,0.025,0.008],[0.313,0.025,0.003],[0.306,0.025,-0.005],[0.299,0.026,-0.017],[0.302,0.027,-0.024],[0.308,0.029,-0.024],[0.316,0.03,-0.022],[0.319,0.032,-0.019],[0.315,0.033,-0.019],[0.312,0.034,-0.019],[0.308,0.035,-0.023],[0.306,0.035,-0.03],[0.305,0.036,-0.036],[0.306,0.036,-0.04],[0.307,0.034,-0.042],[0.304,0.034,-0.044],[0.3,0.034,-0.045],[0.295,0.033,-0.046],[0.29,0.031,-0.046],[0.286,0.028,-0.043],[0.285,0.028,-0.038],[0.288,0.027,-0.028],[0.291,0.027,-0.019],[0.294,0.027,-0.011],[0.296,0.027,-0.005],[0.298,0.027,0.001],[0.298,0.027,0.004],[0.297,0.027,0.006],[0.297,0.027,0.007],[0.296,0.027,0.009],[0.296,0.026,0.009],[0.295,0.026,0.01],[0.294,0.026,0.011],[0.294,0.026,0.011],[0.293,0.026,0.012],[0.292,0.026,0.012],[0.292,0.026,0.012],[0.292,0.026,0.012],[0.293,0.026,0.012]],"thigh_r":[[-0.068,0.889,0.003],[-0.068,0.89,0.004],[-0.067,0.89,0.003],[-0.066,0.89,0.002],[-0.065,0.89,0.001],[-0.064,0.89,0],[-0.062,0.889,-0.002],[-0.059,0.889,-0.003],[-0.057,0.889,-0.005],[-0.054,0.889,-0.006],[-0.051,0.889,-0.007],[-0.048,0.89,-0.009],[-0.046,0.89,-0.011],[-0.044,0.89,-0.013],[-0.042,0.89,-0.015],[-0.04,0.889,-0.017],[-0.039,0.888,-0.02],[-0.038,0.887,-0.022],[-0.037,0.887,-0.024],[-0.037,0.886,-0.026],[-0.037,0.886,-0.027],[-0.038,0.886,-0.027],[-0.04,0.887,-0.025],[-0.043,0.888,-0.022],[-0.047,0.89,-0.017],[-0.052,0.892,-0.012],[-0.058,0.893,-0.006],[-0.066,0.894,0.001],[-0.075,0.894,0.008],[-0.085,0.893,0.013],[-0.097,0.89,0.017],[-0.109,0.887,0.019],[-0.122,0.881,0.015],[-0.134,0.874,0.007],[-0.143,0.866,-0.007],[-0.146,0.857,-0.024],[-0.144,0.847,-0.04],[-0.138,0.835,-0.053],[-0.13,0.822,-0.062],[-0.121,0.807,-0.066],[-0.112,0.794,-0.067],[-0.104,0.783,-0.066],[-0.097,0.773,-0.062],[-0.094,0.763,-0.058],[-0.094,0.753,-0.053],[-0.097,0.744,-0.048],[-0.103,0.736,-0.044],[-0.113,0.731,-0.039],[-0.124,0.729,-0.036],[-0.135,0.729,-0.033],[-0.145,0.731,-0.03],[-0.152,0.737,-0.027],[-0.156,0.745,-0.024],[-0.158,0.756,-0.021],[-0.156,0.768,-0.018],[-0.151,0.782,-0.016],[-0.144,0.796,-0.015],[-0.135,0.809,-0.015],[-0.126,0.822,-0.016],[-0.116,0.834,-0.017],[-0.105,0.845,-0.019],[-0.095,0.854,-0.021],[-0.085,0.863,-0.023],[-0.075,0.87,-0.024],[-0.066,0.875,-0.025],[-0.058,0.879,-0.025],[-0.052,0.882,-0.024],[-0.046,0.883,-0.024],[-0.042,0.885,-0.023],[-0.039,0.885,-0.023],[-0.037,0.886,-0.022],[-0.035,0.886,-0.021]],"calf_r":[[-0.208,0.53,0.112],[-0.207,0.53,0.11],[-0.205,0.53,0.109],[-0.204,0.53,0.108],[-0.203,0.53,0.107],[-0.202,0.53,0.107],[-0.201,0.529,0.106],[-0.199,0.529,0.104],[-0.197,0.529,0.102],[-0.194,0.529,0.099],[-0.191,0.529,0.095],[-0.188,0.528,0.092],[-0.185,0.528,0.088],[-0.183,0.528,0.085],[-0.181,0.527,0.083],[-0.18,0.527,0.082],[-0.18,0.527,0.081],[-0.18,0.527,0.081],[-0.18,0.528,0.081],[-0.18,0.528,0.081],[-0.18,0.528,0.081],[-0.181,0.528,0.081],[-0.181,0.528,0.082],[-0.182,0.528,0.084],[-0.184,0.529,0.087],[-0.186,0.529,0.093],[-0.189,0.53,0.1],[-0.192,0.53,0.11],[-0.197,0.53,0.12],[-0.202,0.529,0.132],[-0.209,0.527,0.143],[-0.218,0.526,0.154],[-0.231,0.525,0.163],[-0.249,0.525,0.167],[-0.271,0.527,0.164],[-0.294,0.53,0.154],[-0.314,0.533,0.142],[-0.328,0.534,0.131],[-0.338,0.534,0.123],[-0.346,0.534,0.12],[-0.352,0.533,0.119],[-0.354,0.533,0.121],[-0.357,0.532,0.124],[-0.36,0.53,0.13],[-0.364,0.528,0.138],[-0.369,0.524,0.147],[-0.373,0.52,0.158],[-0.377,0.515,0.17],[-0.378,0.509,0.183],[-0.375,0.504,0.196],[-0.369,0.499,0.207],[-0.36,0.496,0.216],[-0.349,0.494,0.222],[-0.337,0.495,0.224],[-0.323,0.496,0.224],[-0.309,0.5,0.22],[-0.295,0.504,0.213],[-0.283,0.509,0.204],[-0.271,0.513,0.194],[-0.26,0.518,0.182],[-0.25,0.522,0.169],[-0.239,0.526,0.156],[-0.229,0.528,0.143],[-0.219,0.53,0.131],[-0.21,0.531,0.121],[-0.202,0.531,0.112],[-0.195,0.531,0.105],[-0.19,0.531,0.099],[-0.186,0.53,0.095],[-0.183,0.53,0.092],[-0.181,0.529,0.09],[-0.179,0.529,0.088]],"foot_r":[[-0.287,0.111,0.056],[-0.287,0.111,0.056],[-0.286,0.111,0.055],[-0.286,0.111,0.055],[-0.286,0.111,0.055],[-0.285,0.111,0.054],[-0.285,0.111,0.054],[-0.285,0.111,0.054],[-0.284,0.111,0.054],[-0.284,0.111,0.054],[-0.284,0.111,0.054],[-0.285,0.111,0.054],[-0.285,0.111,0.055],[-0.285,0.111,0.055],[-0.284,0.111,0.055],[-0.284,0.111,0.055],[-0.284,0.111,0.055],[-0.284,0.111,0.055],[-0.283,0.111,0.055],[-0.283,0.111,0.055],[-0.283,0.111,0.054],[-0.282,0.111,0.054],[-0.282,0.111,0.054],[-0.281,0.111,0.054],[-0.28,0.111,0.054],[-0.279,0.112,0.053],[-0.278,0.113,0.052],[-0.277,0.113,0.051],[-0.275,0.113,0.05],[-0.274,0.113,0.049],[-0.274,0.114,0.048],[-0.274,0.113,0.048],[-0.276,0.113,0.049],[-0.279,0.113,0.051],[-0.283,0.113,0.053],[-0.288,0.112,0.055],[-0.292,0.112,0.056],[-0.295,0.112,0.058],[-0.298,0.111,0.057],[-0.3,0.111,0.056],[-0.301,0.111,0.056],[-0.301,0.111,0.057],[-0.301,0.111,0.056],[-0.301,0.111,0.056],[-0.299,0.111,0.055],[-0.298,0.111,0.053],[-0.295,0.111,0.052],[-0.291,0.111,0.05],[-0.287,0.111,0.049],[-0.284,0.111,0.047],[-0.28,0.111,0.046],[-0.277,0.111,0.044],[-0.274,0.111,0.042],[-0.272,0.111,0.041],[-0.27,0.111,0.04],[-0.269,0.111,0.04],[-0.269,0.111,0.041],[-0.268,0.111,0.041],[-0.268,0.111,0.042],[-0.268,0.111,0.044],[-0.268,0.111,0.045],[-0.268,0.111,0.047],[-0.269,0.111,0.048],[-0.27,0.111,0.05],[-0.27,0.111,0.051],[-0.271,0.111,0.052],[-0.271,0.111,0.053],[-0.272,0.111,0.054],[-0.273,0.111,0.054],[-0.273,0.111,0.055],[-0.274,0.111,0.055],[-0.274,0.111,0.055]],"ball_r":[[-0.341,0.023,0.195],[-0.34,0.023,0.195],[-0.339,0.023,0.195],[-0.339,0.023,0.194],[-0.338,0.023,0.194],[-0.337,0.023,0.194],[-0.337,0.023,0.194],[-0.336,0.023,0.193],[-0.336,0.023,0.193],[-0.336,0.023,0.193],[-0.336,0.023,0.194],[-0.336,0.023,0.194],[-0.337,0.023,0.194],[-0.337,0.023,0.194],[-0.337,0.023,0.194],[-0.337,0.023,0.195],[-0.336,0.023,0.195],[-0.335,0.023,0.195],[-0.335,0.023,0.195],[-0.334,0.023,0.194],[-0.334,0.023,0.194],[-0.334,0.023,0.194],[-0.334,0.023,0.194],[-0.333,0.023,0.194],[-0.333,0.023,0.193],[-0.333,0.023,0.192],[-0.332,0.023,0.19],[-0.331,0.023,0.189],[-0.33,0.023,0.187],[-0.331,0.023,0.185],[-0.331,0.023,0.184],[-0.333,0.023,0.184],[-0.335,0.023,0.185],[-0.337,0.023,0.188],[-0.339,0.023,0.191],[-0.343,0.023,0.193],[-0.346,0.023,0.194],[-0.349,0.023,0.196],[-0.353,0.023,0.195],[-0.355,0.023,0.195],[-0.355,0.023,0.195],[-0.356,0.023,0.195],[-0.357,0.023,0.195],[-0.357,0.023,0.194],[-0.356,0.023,0.193],[-0.353,0.023,0.192],[-0.349,0.023,0.191],[-0.344,0.023,0.19],[-0.339,0.023,0.189],[-0.335,0.023,0.187],[-0.331,0.023,0.186],[-0.328,0.023,0.184],[-0.325,0.023,0.182],[-0.324,0.023,0.181],[-0.323,0.023,0.18],[-0.322,0.023,0.18],[-0.321,0.023,0.18],[-0.32,0.023,0.181],[-0.32,0.023,0.182],[-0.319,0.023,0.183],[-0.32,0.023,0.185],[-0.32,0.023,0.187],[-0.321,0.023,0.188],[-0.322,0.023,0.189],[-0.323,0.023,0.191],[-0.323,0.023,0.192],[-0.324,0.023,0.193],[-0.325,0.023,0.193],[-0.326,0.023,0.194],[-0.326,0.023,0.194],[-0.326,0.023,0.195],[-0.326,0.023,0.195]],"grip":[[-0.152,1.542,0.356],[-0.149,1.543,0.356],[-0.146,1.544,0.356],[-0.144,1.544,0.356],[-0.141,1.544,0.357],[-0.138,1.543,0.358],[-0.135,1.54,0.359],[-0.132,1.539,0.359],[-0.128,1.537,0.357],[-0.125,1.536,0.353],[-0.121,1.535,0.349],[-0.118,1.534,0.345],[-0.116,1.533,0.342],[-0.114,1.531,0.34],[-0.112,1.53,0.34],[-0.111,1.528,0.34],[-0.11,1.527,0.34],[-0.109,1.526,0.341],[-0.108,1.525,0.34],[-0.107,1.523,0.34],[-0.107,1.521,0.34],[-0.108,1.518,0.341],[-0.11,1.515,0.344],[-0.113,1.512,0.347],[-0.117,1.512,0.351],[-0.122,1.515,0.354],[-0.126,1.522,0.354],[-0.13,1.53,0.35],[-0.132,1.536,0.342],[-0.135,1.539,0.329],[-0.141,1.54,0.312],[-0.152,1.54,0.29],[-0.168,1.539,0.265],[-0.187,1.532,0.235],[-0.204,1.519,0.201],[-0.217,1.497,0.165],[-0.229,1.469,0.134],[-0.245,1.439,0.106],[-0.258,1.409,0.085],[-0.263,1.378,0.073],[-0.261,1.351,0.069],[-0.259,1.332,0.067],[-0.261,1.321,0.061],[-0.272,1.311,0.054],[-0.287,1.302,0.05],[-0.306,1.294,0.051],[-0.32,1.289,0.055],[-0.33,1.286,0.061],[-0.336,1.288,0.07],[-0.338,1.294,0.084],[-0.337,1.304,0.102],[-0.331,1.318,0.12],[-0.321,1.336,0.137],[-0.309,1.356,0.155],[-0.296,1.377,0.172],[-0.282,1.4,0.188],[-0.267,1.423,0.204],[-0.252,1.445,0.218],[-0.236,1.465,0.231],[-0.221,1.483,0.243],[-0.207,1.499,0.255],[-0.193,1.512,0.266],[-0.18,1.522,0.277],[-0.168,1.53,0.287],[-0.156,1.535,0.296],[-0.145,1.538,0.305],[-0.135,1.539,0.313],[-0.127,1.539,0.32],[-0.12,1.54,0.326],[-0.114,1.54,0.331],[-0.109,1.541,0.334],[-0.105,1.543,0.337]],"tip":[[0.663,1.387,0.008],[0.665,1.379,0.007],[0.667,1.375,0.008],[0.669,1.374,0.01],[0.674,1.371,0.015],[0.678,1.366,0.022],[0.683,1.359,0.031],[0.688,1.352,0.036],[0.692,1.345,0.04],[0.696,1.339,0.041],[0.7,1.334,0.04],[0.703,1.329,0.039],[0.705,1.326,0.037],[0.708,1.324,0.036],[0.71,1.322,0.039],[0.712,1.319,0.041],[0.713,1.317,0.043],[0.714,1.316,0.042],[0.715,1.318,0.038],[0.715,1.324,0.032],[0.715,1.333,0.025],[0.715,1.344,0.02],[0.714,1.356,0.018],[0.712,1.365,0.019],[0.708,1.377,0.019],[0.703,1.396,0.013],[0.694,1.425,-0.003],[0.68,1.459,-0.036],[0.659,1.483,-0.084],[0.631,1.492,-0.142],[0.593,1.498,-0.208],[0.545,1.511,-0.28],[0.49,1.533,-0.349],[0.434,1.564,-0.415],[0.393,1.596,-0.468],[0.378,1.624,-0.497],[0.388,1.656,-0.494],[0.388,1.703,-0.477],[0.388,1.737,-0.45],[0.405,1.741,-0.409],[0.44,1.717,-0.36],[0.477,1.68,-0.317],[0.501,1.639,-0.296],[0.502,1.614,-0.292],[0.48,1.614,-0.301],[0.431,1.637,-0.337],[0.367,1.655,-0.397],[0.304,1.65,-0.464],[0.254,1.625,-0.521],[0.217,1.595,-0.557],[0.196,1.564,-0.576],[0.188,1.536,-0.583],[0.186,1.516,-0.584],[0.195,1.5,-0.576],[0.209,1.491,-0.564],[0.227,1.488,-0.549],[0.249,1.486,-0.531],[0.275,1.486,-0.51],[0.304,1.485,-0.488],[0.332,1.489,-0.467],[0.36,1.496,-0.444],[0.387,1.506,-0.422],[0.414,1.518,-0.399],[0.439,1.53,-0.378],[0.464,1.538,-0.356],[0.488,1.543,-0.335],[0.51,1.543,-0.315],[0.528,1.541,-0.297],[0.544,1.537,-0.282],[0.556,1.533,-0.271],[0.564,1.533,-0.264],[0.571,1.529,-0.258]]}},
+        "from": 1.2,
+        "to": 2
+      },
+      "timing": {
+        "windup": 0.36,
+        "active": 0.32,
+        "recover": 0.28
+      },
+      "travel": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.36,
+          -0.003,
+          0
+        ],
+        [
+          0.68,
+          -0.005,
+          0.001
+        ],
+        [
+          0.96,
+          -0.005,
+          0
+        ]
+      ],
+      "contact": {
+        "from": "grip",
+        "to": "tip"
+      },
+      "impact": {
+        "dmg": 3,
+        "poise": 2.5,
+        "knock": 2.2,
+        "lift": 0
+      }
+    },
+    "h1": {
+      "name": "落闸",
+      "motion": {
+        "take": {"format":"act-motion-1","frames":75,"fps":30,"dur":2.466666666666667,"bones":["root","pelvis","spine_01","spine_02","spine_03","neck_01","Head","clavicle_l","upperarm_l","lowerarm_l","hand_l","clavicle_r","upperarm_r","lowerarm_r","hand_r","thigh_l","calf_l","foot_l","ball_l","thigh_r","calf_r","foot_r","ball_r"],"bind":[[-1,0,0,0],[0,0,0.0501,0.9167],[1,0,0.13818,0],[2,0,0.12403,0],[3,0,0.14127,0],[4,0,0.17289,0],[5,0,0.08259,0],[4,0.0188,0.14055,0.0809],[7,-0.03007,0.21858,-0.01697],[8,0,0.27444,0],[9,0,0.27264,0],[4,-0.0188,0.14055,0.0809],[11,0.03007,0.21858,-0.01697],[12,0,0.27444,0],[13,0,0.27264,0],[1,0.089,0.02777,0.04602],[15,0,0.40031,0],[16,0,0.42948,0],[17,0,0.1733,0],[1,-0.089,0.02777,0.04602],[19,0,0.40031,0],[20,0,0.42948,0],[21,0,0.1733,0]],"clearance":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"rot":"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","pel":"4QAhAycj6AAsAyYj7QA4AyQj7wBKAyAj8ABeAxwj8QB0Axgj9ACNAxQj+ACoAw4j+gDDAwcj+ADdA/8i7QD2A/Yi1gANBOoisgAiBNcifwAwBLsiQgAyBJUi/v8iBGciuP/+Azcicf/GAwkiKf9+A9sh4/4lA64ho/7AAoIhbv5UAlYhRf7pASchLP6BAfggJ/4gAcsgNP7JAKQgUv5+AIAgfv5AAGEguf4QAEogAf/v/0kgTv/a/2MgnP/Q/5og4v/Y/+ggHgD2/0EhUAAnAJ0heABmAPchmQCvAEkiuwD+AIoi4gBPAbwiCgGaAeAiMgHgAfgiVwEeAgIjeQFUAgUjmAGEAgIjsgGwAv0ixQHXAvIizgH9AuAi0AEiA8giywFDA7AiwQFaA58iswFrA5cioQF1A5YiiAF+A5giaQGFA5siRgGJA54iHwGMA6Ai+ACNA6Ii0ACLA6MipwCIA6MifACGA6MiTQCDA6IiHACCA58i6f+AA5Yiuf96A4Qij/9xA20ia/9hA1QiTf9NA0IiNP8zAzkiIP8UAzoiEP/xAkMiAv/IAlEi9P6dAmMi5/50Angi2/5LAo0i2v4nAqQi","path":[[0,0],[0,0.001],[0.001,0.001],[0.001,0.002],[0.001,0.003],[0.002,0.003],[0.002,0.004],[0.002,0.004],[0.003,0.005],[0.003,0.006],[0.003,0.006],[0.004,0.007],[0.004,0.008],[0.004,0.008],[0.005,0.009],[0.005,0.01],[0.006,0.01],[0.006,0.011],[0.006,0.011],[0.007,0.012],[0.007,0.012],[0.008,0.013],[0.008,0.013],[0.009,0.013],[0.01,0.014],[0.01,0.014],[0.011,0.014],[0.012,0.014],[0.013,0.014],[0.013,0.014],[0.014,0.014],[0.015,0.013],[0.016,0.013],[0.017,0.012],[0.018,0.012],[0.019,0.011],[0.021,0.01],[0.022,0.01],[0.023,0.009],[0.024,0.008],[0.025,0.007],[0.026,0.006],[0.028,0.005],[0.029,0.004],[0.03,0.003],[0.031,0.002],[0.033,0.001],[0.034,0],[0.035,-0.001],[0.036,-0.002],[0.037,-0.003],[0.038,-0.004],[0.04,-0.005],[0.041,-0.006],[0.042,-0.007],[0.043,-0.009],[0.044,-0.01],[0.045,-0.011],[0.046,-0.012],[0.047,-0.013],[0.048,-0.014],[0.049,-0.015],[0.05,-0.016],[0.051,-0.018],[0.052,-0.019],[0.053,-0.02],[0.054,-0.021],[0.055,-0.022],[0.056,-0.023],[0.057,-0.024],[0.058,-0.025],[0.059,-0.027],[0.06,-0.028],[0.062,-0.029],[0.062,-0.03]],"points":{"root":[[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]],"pelvis":[[0.022,0.9,-0.08],[0.023,0.9,-0.081],[0.024,0.9,-0.082],[0.024,0.899,-0.084],[0.024,0.899,-0.086],[0.024,0.898,-0.088],[0.024,0.898,-0.091],[0.025,0.897,-0.094],[0.025,0.897,-0.096],[0.025,0.896,-0.099],[0.024,0.895,-0.101],[0.021,0.894,-0.104],[0.018,0.892,-0.106],[0.013,0.889,-0.107],[0.007,0.885,-0.107],[0,0.881,-0.106],[-0.007,0.876,-0.102],[-0.014,0.871,-0.097],[-0.021,0.867,-0.089],[-0.029,0.862,-0.081],[-0.035,0.858,-0.07],[-0.04,0.853,-0.06],[-0.044,0.849,-0.049],[-0.047,0.844,-0.039],[-0.047,0.84,-0.029],[-0.046,0.836,-0.02],[-0.043,0.832,-0.013],[-0.039,0.829,-0.006],[-0.033,0.827,-0.002],[-0.026,0.826,0.002],[-0.018,0.829,0.004],[-0.01,0.835,0.005],[-0.003,0.842,0.004],[0.003,0.851,0.001],[0.008,0.861,-0.004],[0.012,0.87,-0.01],[0.015,0.878,-0.018],[0.019,0.884,-0.025],[0.023,0.889,-0.033],[0.027,0.893,-0.041],[0.031,0.895,-0.048],[0.034,0.896,-0.054],[0.038,0.896,-0.06],[0.041,0.896,-0.064],[0.043,0.896,-0.069],[0.045,0.895,-0.073],[0.046,0.893,-0.077],[0.046,0.89,-0.08],[0.046,0.888,-0.083],[0.045,0.886,-0.086],[0.044,0.886,-0.087],[0.042,0.885,-0.089],[0.039,0.886,-0.089],[0.036,0.886,-0.09],[0.033,0.886,-0.091],[0.029,0.886,-0.091],[0.025,0.887,-0.091],[0.021,0.887,-0.091],[0.017,0.887,-0.09],[0.012,0.887,-0.09],[0.008,0.887,-0.09],[0.003,0.886,-0.09],[-0.002,0.885,-0.09],[-0.007,0.884,-0.089],[-0.011,0.881,-0.088],[-0.015,0.879,-0.087],[-0.018,0.877,-0.084],[-0.02,0.876,-0.082],[-0.022,0.876,-0.079],[-0.024,0.877,-0.075],[-0.025,0.878,-0.071],[-0.027,0.88,-0.067],[-0.028,0.882,-0.063],[-0.029,0.885,-0.059],[-0.029,0.887,-0.055]],"spine_01":[[0.023,1.035,-0.049],[0.023,1.035,-0.051],[0.023,1.034,-0.052],[0.023,1.034,-0.053],[0.023,1.033,-0.055],[0.023,1.033,-0.057],[0.023,1.033,-0.06],[0.023,1.032,-0.063],[0.023,1.031,-0.065],[0.023,1.031,-0.068],[0.022,1.03,-0.071],[0.022,1.029,-0.074],[0.02,1.027,-0.077],[0.017,1.024,-0.079],[0.014,1.021,-0.082],[0.009,1.017,-0.083],[0.003,1.012,-0.082],[-0.003,1.008,-0.079],[-0.009,1.003,-0.073],[-0.015,0.999,-0.066],[-0.021,0.995,-0.058],[-0.026,0.99,-0.049],[-0.031,0.986,-0.04],[-0.033,0.981,-0.031],[-0.035,0.977,-0.023],[-0.034,0.973,-0.016],[-0.032,0.97,-0.01],[-0.029,0.967,-0.004],[-0.025,0.965,0],[-0.02,0.965,0.004],[-0.015,0.967,0.007],[-0.01,0.973,0.009],[-0.005,0.98,0.011],[-0.001,0.989,0.011],[0.002,0.998,0.01],[0.004,1.006,0.008],[0.006,1.014,0.004],[0.008,1.02,0],[0.01,1.024,-0.005],[0.011,1.027,-0.011],[0.012,1.028,-0.016],[0.012,1.029,-0.022],[0.011,1.028,-0.027],[0.011,1.027,-0.032],[0.011,1.026,-0.036],[0.012,1.025,-0.04],[0.012,1.022,-0.043],[0.011,1.02,-0.046],[0.011,1.017,-0.049],[0.01,1.015,-0.051],[0.009,1.015,-0.052],[0.007,1.014,-0.053],[0.006,1.015,-0.053],[0.004,1.015,-0.053],[0.002,1.016,-0.053],[0,1.016,-0.053],[-0.002,1.017,-0.053],[-0.004,1.017,-0.052],[-0.006,1.017,-0.052],[-0.008,1.018,-0.052],[-0.011,1.018,-0.052],[-0.013,1.018,-0.052],[-0.015,1.018,-0.052],[-0.017,1.016,-0.052],[-0.018,1.015,-0.053],[-0.02,1.013,-0.052],[-0.021,1.011,-0.052],[-0.022,1.011,-0.05],[-0.022,1.011,-0.048],[-0.023,1.012,-0.045],[-0.023,1.013,-0.041],[-0.023,1.015,-0.037],[-0.023,1.017,-0.033],[-0.023,1.019,-0.029],[-0.023,1.022,-0.026]],"spine_02":[[0.024,1.158,-0.04],[0.024,1.158,-0.041],[0.024,1.158,-0.042],[0.023,1.157,-0.043],[0.023,1.157,-0.045],[0.022,1.157,-0.046],[0.022,1.156,-0.049],[0.022,1.155,-0.051],[0.022,1.155,-0.054],[0.022,1.154,-0.056],[0.022,1.153,-0.06],[0.022,1.152,-0.063],[0.022,1.151,-0.066],[0.021,1.148,-0.071],[0.019,1.145,-0.075],[0.015,1.14,-0.078],[0.01,1.136,-0.08],[0.004,1.132,-0.08],[-0.002,1.127,-0.077],[-0.008,1.123,-0.072],[-0.014,1.118,-0.066],[-0.02,1.114,-0.059],[-0.025,1.109,-0.052],[-0.029,1.105,-0.045],[-0.032,1.1,-0.038],[-0.033,1.096,-0.032],[-0.033,1.093,-0.027],[-0.032,1.089,-0.022],[-0.029,1.087,-0.018],[-0.027,1.087,-0.015],[-0.023,1.09,-0.012],[-0.018,1.095,-0.009],[-0.014,1.103,-0.005],[-0.01,1.112,-0.002],[-0.007,1.121,0.001],[-0.004,1.13,0.003],[-0.001,1.138,0.004],[0.001,1.143,0.005],[0.002,1.147,0.005],[0.002,1.15,0.004],[0,1.15,0.002],[-0.004,1.15,0],[-0.007,1.149,-0.004],[-0.011,1.147,-0.007],[-0.013,1.145,-0.011],[-0.016,1.143,-0.013],[-0.017,1.14,-0.016],[-0.019,1.137,-0.018],[-0.02,1.134,-0.02],[-0.021,1.132,-0.021],[-0.022,1.131,-0.022],[-0.023,1.131,-0.022],[-0.024,1.131,-0.022],[-0.025,1.132,-0.022],[-0.025,1.132,-0.022],[-0.026,1.133,-0.021],[-0.026,1.134,-0.021],[-0.027,1.135,-0.021],[-0.027,1.136,-0.021],[-0.028,1.136,-0.021],[-0.028,1.137,-0.021],[-0.028,1.138,-0.022],[-0.028,1.138,-0.023],[-0.028,1.137,-0.025],[-0.027,1.136,-0.027],[-0.027,1.134,-0.028],[-0.027,1.133,-0.029],[-0.027,1.133,-0.029],[-0.026,1.133,-0.028],[-0.026,1.134,-0.026],[-0.025,1.136,-0.023],[-0.024,1.138,-0.02],[-0.023,1.14,-0.017],[-0.023,1.143,-0.014],[-0.022,1.145,-0.011]],"spine_03":[[0.026,1.297,-0.065],[0.026,1.297,-0.066],[0.026,1.297,-0.066],[0.025,1.297,-0.067],[0.025,1.296,-0.068],[0.025,1.296,-0.07],[0.024,1.295,-0.072],[0.024,1.295,-0.074],[0.024,1.294,-0.076],[0.023,1.294,-0.079],[0.023,1.293,-0.082],[0.023,1.292,-0.086],[0.022,1.29,-0.09],[0.021,1.287,-0.096],[0.018,1.283,-0.102],[0.013,1.279,-0.107],[0.007,1.274,-0.112],[-0.001,1.269,-0.114],[-0.01,1.264,-0.113],[-0.018,1.259,-0.109],[-0.026,1.254,-0.104],[-0.033,1.249,-0.099],[-0.04,1.243,-0.093],[-0.046,1.238,-0.087],[-0.051,1.233,-0.082],[-0.055,1.228,-0.077],[-0.057,1.224,-0.073],[-0.057,1.22,-0.07],[-0.057,1.217,-0.067],[-0.055,1.216,-0.065],[-0.051,1.218,-0.063],[-0.045,1.224,-0.06],[-0.037,1.232,-0.057],[-0.029,1.243,-0.051],[-0.021,1.254,-0.045],[-0.013,1.265,-0.038],[-0.006,1.275,-0.031],[0,1.282,-0.023],[0.003,1.287,-0.016],[0.003,1.29,-0.011],[0,1.291,-0.007],[-0.005,1.291,-0.004],[-0.011,1.29,-0.004],[-0.018,1.288,-0.004],[-0.024,1.286,-0.006],[-0.029,1.283,-0.007],[-0.034,1.28,-0.008],[-0.037,1.276,-0.009],[-0.04,1.273,-0.01],[-0.042,1.271,-0.011],[-0.044,1.27,-0.012],[-0.045,1.27,-0.012],[-0.046,1.27,-0.012],[-0.046,1.271,-0.012],[-0.046,1.272,-0.012],[-0.045,1.273,-0.013],[-0.045,1.274,-0.013],[-0.044,1.275,-0.014],[-0.044,1.276,-0.015],[-0.043,1.277,-0.016],[-0.042,1.278,-0.017],[-0.041,1.278,-0.019],[-0.04,1.278,-0.021],[-0.039,1.278,-0.025],[-0.037,1.276,-0.029],[-0.036,1.275,-0.033],[-0.036,1.274,-0.035],[-0.035,1.273,-0.037],[-0.035,1.274,-0.037],[-0.034,1.275,-0.037],[-0.032,1.277,-0.036],[-0.031,1.279,-0.034],[-0.03,1.281,-0.033],[-0.029,1.283,-0.03],[-0.028,1.285,-0.028]],"neck_01":[[0.024,1.469,-0.048],[0.024,1.469,-0.049],[0.023,1.469,-0.05],[0.023,1.469,-0.05],[0.022,1.468,-0.051],[0.022,1.468,-0.052],[0.021,1.467,-0.054],[0.021,1.467,-0.055],[0.021,1.466,-0.058],[0.022,1.465,-0.06],[0.022,1.465,-0.064],[0.024,1.464,-0.068],[0.026,1.462,-0.074],[0.028,1.459,-0.082],[0.029,1.455,-0.091],[0.029,1.451,-0.101],[0.026,1.445,-0.11],[0.021,1.44,-0.118],[0.016,1.434,-0.124],[0.009,1.428,-0.126],[0.003,1.423,-0.127],[-0.003,1.417,-0.127],[-0.009,1.41,-0.127],[-0.016,1.404,-0.126],[-0.023,1.398,-0.125],[-0.03,1.393,-0.123],[-0.036,1.389,-0.121],[-0.042,1.385,-0.118],[-0.047,1.383,-0.115],[-0.051,1.382,-0.112],[-0.053,1.385,-0.109],[-0.053,1.391,-0.104],[-0.051,1.4,-0.097],[-0.047,1.411,-0.089],[-0.041,1.423,-0.079],[-0.034,1.434,-0.066],[-0.027,1.445,-0.052],[-0.022,1.453,-0.037],[-0.02,1.458,-0.022],[-0.023,1.461,-0.009],[-0.03,1.461,0.002],[-0.039,1.46,0.01],[-0.051,1.457,0.016],[-0.062,1.453,0.019],[-0.073,1.449,0.022],[-0.083,1.445,0.023],[-0.09,1.44,0.025],[-0.096,1.435,0.027],[-0.1,1.43,0.029],[-0.103,1.427,0.031],[-0.105,1.425,0.033],[-0.106,1.425,0.034],[-0.106,1.425,0.036],[-0.105,1.426,0.037],[-0.103,1.427,0.038],[-0.1,1.429,0.039],[-0.096,1.43,0.039],[-0.093,1.432,0.039],[-0.089,1.434,0.038],[-0.084,1.436,0.038],[-0.08,1.438,0.036],[-0.075,1.439,0.034],[-0.069,1.44,0.032],[-0.063,1.441,0.028],[-0.058,1.44,0.023],[-0.053,1.439,0.018],[-0.049,1.439,0.014],[-0.045,1.439,0.01],[-0.042,1.441,0.008],[-0.039,1.442,0.006],[-0.036,1.444,0.005],[-0.033,1.447,0.004],[-0.031,1.45,0.004],[-0.029,1.452,0.004],[-0.026,1.455,0.005]],"Head":[[0.011,1.535,0],[0.01,1.535,-0.001],[0.01,1.535,-0.002],[0.009,1.534,-0.002],[0.009,1.534,-0.003],[0.008,1.534,-0.004],[0.008,1.533,-0.006],[0.008,1.533,-0.007],[0.009,1.532,-0.009],[0.01,1.531,-0.011],[0.012,1.529,-0.013],[0.015,1.527,-0.017],[0.02,1.525,-0.021],[0.025,1.521,-0.027],[0.031,1.517,-0.036],[0.037,1.512,-0.046],[0.041,1.506,-0.057],[0.043,1.501,-0.068],[0.044,1.496,-0.077],[0.043,1.492,-0.086],[0.041,1.487,-0.093],[0.037,1.483,-0.1],[0.032,1.478,-0.106],[0.024,1.474,-0.111],[0.016,1.47,-0.115],[0.007,1.467,-0.118],[-0.003,1.464,-0.12],[-0.014,1.463,-0.119],[-0.024,1.462,-0.117],[-0.035,1.463,-0.112],[-0.043,1.467,-0.107],[-0.051,1.473,-0.1],[-0.056,1.482,-0.091],[-0.06,1.492,-0.08],[-0.062,1.502,-0.067],[-0.062,1.511,-0.054],[-0.062,1.518,-0.04],[-0.062,1.524,-0.026],[-0.065,1.527,-0.012],[-0.07,1.528,0.002],[-0.079,1.527,0.014],[-0.09,1.524,0.024],[-0.102,1.519,0.032],[-0.114,1.515,0.038],[-0.125,1.509,0.044],[-0.134,1.504,0.049],[-0.141,1.498,0.055],[-0.145,1.492,0.061],[-0.148,1.486,0.067],[-0.15,1.481,0.073],[-0.151,1.478,0.077],[-0.15,1.476,0.081],[-0.148,1.476,0.085],[-0.145,1.476,0.088],[-0.141,1.477,0.091],[-0.136,1.479,0.094],[-0.13,1.481,0.095],[-0.124,1.483,0.096],[-0.118,1.485,0.097],[-0.111,1.487,0.097],[-0.103,1.489,0.097],[-0.095,1.491,0.096],[-0.087,1.491,0.094],[-0.078,1.491,0.092],[-0.069,1.49,0.088],[-0.061,1.488,0.084],[-0.054,1.487,0.08],[-0.048,1.487,0.078],[-0.043,1.489,0.075],[-0.038,1.491,0.073],[-0.033,1.495,0.07],[-0.028,1.499,0.068],[-0.025,1.504,0.066],[-0.022,1.508,0.065],[-0.019,1.512,0.064]],"clavicle_l":[[0.037,1.429,0.03],[0.036,1.429,0.03],[0.035,1.429,0.029],[0.034,1.429,0.028],[0.033,1.428,0.028],[0.032,1.427,0.026],[0.032,1.427,0.025],[0.032,1.426,0.023],[0.032,1.425,0.021],[0.034,1.425,0.018],[0.036,1.424,0.014],[0.04,1.423,0.009],[0.046,1.422,0.003],[0.052,1.42,-0.006],[0.059,1.416,-0.017],[0.065,1.412,-0.029],[0.068,1.408,-0.041],[0.069,1.403,-0.053],[0.068,1.398,-0.062],[0.066,1.392,-0.068],[0.064,1.386,-0.072],[0.06,1.381,-0.076],[0.056,1.375,-0.078],[0.051,1.369,-0.079],[0.045,1.364,-0.079],[0.04,1.361,-0.078],[0.035,1.359,-0.076],[0.029,1.358,-0.071],[0.023,1.359,-0.066],[0.017,1.363,-0.058],[0.012,1.369,-0.05],[0.006,1.377,-0.039],[0.001,1.388,-0.026],[-0.003,1.399,-0.012],[-0.007,1.41,0.003],[-0.009,1.418,0.018],[-0.013,1.425,0.033],[-0.017,1.428,0.048],[-0.024,1.428,0.062],[-0.034,1.426,0.072],[-0.047,1.421,0.08],[-0.063,1.415,0.084],[-0.078,1.409,0.085],[-0.093,1.402,0.085],[-0.105,1.395,0.085],[-0.114,1.388,0.085],[-0.12,1.381,0.086],[-0.124,1.375,0.087],[-0.127,1.369,0.089],[-0.128,1.365,0.091],[-0.128,1.363,0.092],[-0.127,1.362,0.094],[-0.125,1.363,0.097],[-0.121,1.364,0.099],[-0.116,1.366,0.101],[-0.111,1.368,0.103],[-0.105,1.37,0.104],[-0.099,1.373,0.105],[-0.092,1.375,0.105],[-0.085,1.378,0.105],[-0.078,1.381,0.105],[-0.07,1.383,0.103],[-0.061,1.385,0.101],[-0.052,1.386,0.097],[-0.043,1.386,0.092],[-0.035,1.386,0.087],[-0.029,1.386,0.083],[-0.023,1.387,0.079],[-0.018,1.389,0.077],[-0.014,1.392,0.075],[-0.009,1.395,0.074],[-0.005,1.398,0.074],[-0.002,1.402,0.074],[0,1.405,0.074],[0.003,1.408,0.075]],"upperarm_l":[[0.241,1.413,-0.054],[0.241,1.413,-0.053],[0.24,1.413,-0.053],[0.239,1.413,-0.052],[0.239,1.413,-0.052],[0.239,1.413,-0.052],[0.239,1.412,-0.053],[0.239,1.411,-0.055],[0.239,1.41,-0.058],[0.239,1.409,-0.063],[0.239,1.407,-0.071],[0.24,1.405,-0.082],[0.241,1.401,-0.098],[0.242,1.397,-0.118],[0.239,1.389,-0.142],[0.232,1.38,-0.169],[0.221,1.368,-0.197],[0.204,1.356,-0.221],[0.184,1.343,-0.242],[0.161,1.328,-0.257],[0.138,1.313,-0.267],[0.116,1.297,-0.273],[0.097,1.284,-0.275],[0.081,1.273,-0.276],[0.069,1.266,-0.276],[0.062,1.262,-0.275],[0.06,1.262,-0.273],[0.062,1.264,-0.269],[0.069,1.269,-0.263],[0.079,1.279,-0.254],[0.093,1.295,-0.242],[0.112,1.317,-0.224],[0.134,1.345,-0.198],[0.156,1.376,-0.164],[0.175,1.409,-0.123],[0.189,1.44,-0.078],[0.194,1.468,-0.032],[0.192,1.49,0.012],[0.183,1.506,0.052],[0.168,1.515,0.088],[0.148,1.517,0.121],[0.126,1.512,0.148],[0.104,1.503,0.169],[0.084,1.491,0.184],[0.069,1.477,0.194],[0.06,1.463,0.199],[0.055,1.45,0.201],[0.055,1.436,0.201],[0.056,1.425,0.2],[0.059,1.416,0.197],[0.063,1.41,0.192],[0.069,1.407,0.186],[0.076,1.406,0.178],[0.084,1.407,0.169],[0.093,1.408,0.158],[0.102,1.41,0.146],[0.111,1.412,0.134],[0.118,1.413,0.121],[0.126,1.415,0.108],[0.133,1.416,0.096],[0.14,1.417,0.082],[0.146,1.418,0.069],[0.153,1.417,0.053],[0.159,1.416,0.037],[0.164,1.414,0.02],[0.168,1.412,0.003],[0.17,1.41,-0.013],[0.171,1.409,-0.025],[0.172,1.409,-0.035],[0.173,1.409,-0.043],[0.174,1.409,-0.049],[0.176,1.409,-0.053],[0.177,1.409,-0.057],[0.177,1.41,-0.058],[0.179,1.41,-0.059]],"lowerarm_l":[[0.306,1.149,-0.015],[0.306,1.149,-0.015],[0.306,1.149,-0.015],[0.305,1.149,-0.014],[0.306,1.149,-0.014],[0.306,1.15,-0.014],[0.307,1.15,-0.014],[0.309,1.149,-0.014],[0.311,1.149,-0.016],[0.314,1.148,-0.02],[0.318,1.148,-0.026],[0.326,1.148,-0.035],[0.337,1.149,-0.047],[0.351,1.151,-0.061],[0.366,1.155,-0.078],[0.381,1.16,-0.099],[0.393,1.167,-0.125],[0.4,1.175,-0.154],[0.401,1.183,-0.188],[0.396,1.189,-0.226],[0.384,1.191,-0.266],[0.366,1.19,-0.306],[0.344,1.185,-0.343],[0.319,1.179,-0.376],[0.292,1.17,-0.404],[0.268,1.161,-0.425],[0.249,1.151,-0.439],[0.237,1.145,-0.444],[0.236,1.147,-0.443],[0.249,1.163,-0.436],[0.276,1.195,-0.42],[0.316,1.243,-0.392],[0.366,1.311,-0.34],[0.412,1.395,-0.259],[0.437,1.483,-0.157],[0.435,1.558,-0.05],[0.412,1.616,0.046],[0.379,1.654,0.127],[0.342,1.677,0.196],[0.306,1.684,0.254],[0.271,1.678,0.306],[0.236,1.659,0.352],[0.203,1.63,0.391],[0.173,1.594,0.423],[0.145,1.55,0.448],[0.122,1.501,0.464],[0.106,1.45,0.471],[0.097,1.402,0.47],[0.095,1.358,0.463],[0.098,1.322,0.451],[0.107,1.293,0.436],[0.119,1.269,0.418],[0.135,1.249,0.396],[0.153,1.232,0.369],[0.172,1.218,0.339],[0.191,1.206,0.307],[0.208,1.196,0.273],[0.221,1.188,0.24],[0.233,1.183,0.208],[0.242,1.179,0.179],[0.249,1.176,0.153],[0.255,1.173,0.128],[0.26,1.169,0.103],[0.263,1.165,0.08],[0.265,1.161,0.056],[0.265,1.157,0.033],[0.265,1.154,0.012],[0.264,1.152,-0.006],[0.263,1.151,-0.018],[0.262,1.15,-0.026],[0.26,1.149,-0.031],[0.259,1.148,-0.033],[0.257,1.148,-0.033],[0.255,1.148,-0.031],[0.254,1.147,-0.03]],"hand_l":[[0.231,0.897,0.058],[0.23,0.897,0.057],[0.229,0.897,0.057],[0.228,0.898,0.056],[0.227,0.898,0.055],[0.226,0.898,0.055],[0.226,0.898,0.054],[0.227,0.898,0.054],[0.229,0.899,0.055],[0.232,0.9,0.056],[0.236,0.902,0.058],[0.241,0.908,0.061],[0.249,0.917,0.065],[0.259,0.93,0.069],[0.272,0.947,0.072],[0.287,0.971,0.074],[0.302,1.001,0.072],[0.318,1.038,0.066],[0.334,1.08,0.055],[0.352,1.129,0.036],[0.369,1.179,0.006],[0.382,1.225,-0.036],[0.392,1.266,-0.087],[0.397,1.299,-0.144],[0.396,1.324,-0.204],[0.389,1.341,-0.261],[0.377,1.355,-0.31],[0.361,1.368,-0.349],[0.342,1.388,-0.372],[0.324,1.418,-0.373],[0.311,1.457,-0.353],[0.305,1.505,-0.316],[0.304,1.565,-0.264],[0.304,1.636,-0.192],[0.304,1.714,-0.102],[0.307,1.793,0.003],[0.313,1.86,0.114],[0.317,1.902,0.223],[0.313,1.914,0.327],[0.298,1.9,0.421],[0.272,1.865,0.505],[0.24,1.815,0.575],[0.203,1.755,0.633],[0.164,1.686,0.679],[0.124,1.607,0.713],[0.086,1.521,0.733],[0.054,1.431,0.738],[0.03,1.343,0.728],[0.016,1.26,0.705],[0.011,1.189,0.673],[0.013,1.13,0.634],[0.018,1.083,0.59],[0.027,1.046,0.542],[0.038,1.017,0.491],[0.052,0.994,0.439],[0.066,0.977,0.387],[0.082,0.963,0.339],[0.097,0.952,0.295],[0.111,0.944,0.257],[0.124,0.937,0.225],[0.135,0.932,0.198],[0.145,0.928,0.175],[0.153,0.923,0.154],[0.16,0.919,0.135],[0.165,0.915,0.117],[0.169,0.911,0.101],[0.172,0.909,0.087],[0.174,0.908,0.076],[0.176,0.907,0.067],[0.177,0.906,0.062],[0.178,0.905,0.059],[0.179,0.904,0.058],[0.178,0.904,0.059],[0.177,0.903,0.061],[0.176,0.903,0.064]],"clavicle_r":[[-0.001,1.429,0.027],[-0.001,1.429,0.026],[-0.002,1.429,0.026],[-0.003,1.428,0.025],[-0.004,1.428,0.024],[-0.005,1.427,0.022],[-0.005,1.427,0.021],[-0.005,1.426,0.019],[-0.005,1.425,0.017],[-0.004,1.425,0.015],[-0.002,1.424,0.012],[0.002,1.423,0.008],[0.008,1.423,0.004],[0.015,1.421,-0.002],[0.022,1.418,-0.01],[0.028,1.415,-0.019],[0.033,1.411,-0.028],[0.035,1.408,-0.036],[0.036,1.404,-0.043],[0.036,1.399,-0.046],[0.035,1.395,-0.049],[0.034,1.39,-0.05],[0.031,1.385,-0.052],[0.027,1.38,-0.052],[0.022,1.375,-0.052],[0.017,1.372,-0.05],[0.011,1.37,-0.048],[0.005,1.369,-0.044],[-0.002,1.368,-0.039],[-0.01,1.37,-0.034],[-0.018,1.374,-0.027],[-0.026,1.381,-0.02],[-0.033,1.389,-0.011],[-0.039,1.398,-0.001],[-0.044,1.407,0.009],[-0.047,1.414,0.02],[-0.05,1.42,0.03],[-0.054,1.422,0.04],[-0.059,1.423,0.05],[-0.068,1.421,0.057],[-0.08,1.417,0.061],[-0.093,1.411,0.062],[-0.107,1.405,0.061],[-0.12,1.398,0.059],[-0.131,1.391,0.058],[-0.139,1.385,0.057],[-0.146,1.378,0.058],[-0.15,1.372,0.06],[-0.153,1.366,0.062],[-0.155,1.362,0.064],[-0.155,1.36,0.067],[-0.155,1.359,0.069],[-0.153,1.359,0.073],[-0.151,1.36,0.076],[-0.147,1.362,0.079],[-0.142,1.364,0.083],[-0.137,1.366,0.085],[-0.132,1.368,0.087],[-0.126,1.371,0.089],[-0.119,1.374,0.091],[-0.113,1.377,0.092],[-0.105,1.379,0.093],[-0.097,1.381,0.092],[-0.089,1.382,0.09],[-0.08,1.383,0.087],[-0.073,1.383,0.084],[-0.066,1.384,0.081],[-0.061,1.385,0.079],[-0.056,1.387,0.078],[-0.051,1.39,0.077],[-0.047,1.393,0.077],[-0.043,1.397,0.077],[-0.04,1.4,0.078],[-0.037,1.404,0.079],[-0.035,1.407,0.08]],"upperarm_r":[[-0.187,1.409,-0.09],[-0.187,1.409,-0.092],[-0.187,1.409,-0.094],[-0.188,1.409,-0.096],[-0.188,1.409,-0.098],[-0.189,1.409,-0.099],[-0.189,1.409,-0.101],[-0.19,1.409,-0.102],[-0.191,1.41,-0.102],[-0.191,1.411,-0.103],[-0.191,1.412,-0.102],[-0.19,1.413,-0.1],[-0.189,1.415,-0.097],[-0.188,1.416,-0.091],[-0.187,1.417,-0.082],[-0.187,1.418,-0.071],[-0.186,1.42,-0.058],[-0.185,1.423,-0.042],[-0.183,1.427,-0.025],[-0.179,1.431,-0.007],[-0.174,1.434,0.01],[-0.17,1.434,0.024],[-0.167,1.434,0.035],[-0.165,1.431,0.045],[-0.167,1.427,0.052],[-0.17,1.422,0.057],[-0.177,1.415,0.059],[-0.186,1.406,0.06],[-0.2,1.394,0.057],[-0.215,1.382,0.049],[-0.23,1.369,0.036],[-0.242,1.357,0.019],[-0.25,1.347,-0.002],[-0.252,1.341,-0.025],[-0.246,1.339,-0.049],[-0.234,1.342,-0.073],[-0.219,1.349,-0.093],[-0.204,1.358,-0.109],[-0.189,1.367,-0.121],[-0.177,1.376,-0.131],[-0.168,1.385,-0.14],[-0.161,1.392,-0.148],[-0.157,1.398,-0.154],[-0.156,1.401,-0.159],[-0.158,1.403,-0.162],[-0.162,1.403,-0.162],[-0.167,1.401,-0.161],[-0.173,1.398,-0.159],[-0.18,1.395,-0.156],[-0.187,1.393,-0.153],[-0.194,1.391,-0.149],[-0.202,1.39,-0.145],[-0.209,1.388,-0.14],[-0.217,1.386,-0.134],[-0.223,1.383,-0.127],[-0.23,1.381,-0.12],[-0.236,1.38,-0.112],[-0.242,1.38,-0.104],[-0.246,1.38,-0.096],[-0.25,1.382,-0.088],[-0.253,1.384,-0.079],[-0.254,1.386,-0.071],[-0.255,1.388,-0.063],[-0.255,1.389,-0.055],[-0.255,1.39,-0.049],[-0.254,1.391,-0.043],[-0.253,1.393,-0.036],[-0.253,1.394,-0.03],[-0.251,1.396,-0.025],[-0.249,1.398,-0.02],[-0.247,1.4,-0.016],[-0.245,1.402,-0.013],[-0.243,1.404,-0.009],[-0.242,1.406,-0.006],[-0.24,1.408,-0.003]],"lowerarm_r":[[-0.249,1.145,-0.046],[-0.25,1.145,-0.049],[-0.25,1.145,-0.052],[-0.251,1.145,-0.055],[-0.253,1.145,-0.057],[-0.254,1.145,-0.059],[-0.256,1.146,-0.06],[-0.258,1.147,-0.061],[-0.26,1.148,-0.061],[-0.263,1.149,-0.062],[-0.266,1.151,-0.062],[-0.269,1.153,-0.062],[-0.272,1.156,-0.059],[-0.276,1.159,-0.05],[-0.28,1.163,-0.034],[-0.283,1.169,-0.011],[-0.284,1.175,0.018],[-0.281,1.183,0.049],[-0.274,1.191,0.081],[-0.263,1.198,0.112],[-0.252,1.204,0.138],[-0.241,1.207,0.161],[-0.232,1.21,0.18],[-0.224,1.21,0.196],[-0.218,1.208,0.209],[-0.217,1.205,0.218],[-0.22,1.199,0.223],[-0.229,1.19,0.224],[-0.245,1.177,0.218],[-0.265,1.161,0.204],[-0.285,1.144,0.182],[-0.302,1.126,0.154],[-0.313,1.11,0.121],[-0.315,1.098,0.085],[-0.309,1.09,0.048],[-0.3,1.088,0.011],[-0.289,1.092,-0.026],[-0.278,1.099,-0.058],[-0.268,1.107,-0.086],[-0.258,1.115,-0.113],[-0.247,1.122,-0.14],[-0.234,1.128,-0.166],[-0.221,1.133,-0.189],[-0.208,1.136,-0.207],[-0.198,1.138,-0.221],[-0.19,1.138,-0.229],[-0.185,1.137,-0.232],[-0.184,1.134,-0.233],[-0.186,1.132,-0.231],[-0.192,1.129,-0.227],[-0.201,1.127,-0.222],[-0.211,1.124,-0.215],[-0.223,1.122,-0.206],[-0.234,1.119,-0.195],[-0.246,1.115,-0.181],[-0.256,1.112,-0.166],[-0.266,1.11,-0.15],[-0.274,1.109,-0.135],[-0.279,1.109,-0.122],[-0.283,1.111,-0.109],[-0.287,1.113,-0.098],[-0.289,1.115,-0.088],[-0.291,1.117,-0.077],[-0.293,1.118,-0.066],[-0.296,1.119,-0.055],[-0.299,1.121,-0.045],[-0.303,1.123,-0.034],[-0.306,1.125,-0.025],[-0.308,1.128,-0.017],[-0.309,1.131,-0.01],[-0.308,1.133,-0.003],[-0.307,1.135,0.004],[-0.306,1.137,0.011],[-0.304,1.139,0.017],[-0.303,1.142,0.023]],"hand_r":[[-0.13,0.914,0.036],[-0.13,0.915,0.034],[-0.131,0.915,0.033],[-0.132,0.916,0.031],[-0.133,0.916,0.03],[-0.135,0.917,0.029],[-0.136,0.917,0.028],[-0.138,0.918,0.027],[-0.141,0.919,0.027],[-0.143,0.922,0.029],[-0.146,0.924,0.031],[-0.149,0.928,0.035],[-0.151,0.932,0.041],[-0.154,0.936,0.049],[-0.157,0.938,0.058],[-0.159,0.94,0.07],[-0.158,0.943,0.084],[-0.153,0.947,0.099],[-0.145,0.953,0.115],[-0.134,0.959,0.131],[-0.123,0.963,0.146],[-0.113,0.967,0.158],[-0.105,0.969,0.169],[-0.097,0.969,0.179],[-0.091,0.968,0.189],[-0.087,0.966,0.199],[-0.085,0.963,0.207],[-0.086,0.958,0.212],[-0.092,0.952,0.214],[-0.101,0.943,0.212],[-0.114,0.933,0.209],[-0.126,0.923,0.202],[-0.136,0.915,0.193],[-0.142,0.909,0.18],[-0.145,0.907,0.166],[-0.146,0.912,0.15],[-0.145,0.924,0.134],[-0.143,0.939,0.117],[-0.139,0.954,0.099],[-0.136,0.965,0.079],[-0.136,0.972,0.059],[-0.138,0.975,0.038],[-0.141,0.975,0.019],[-0.143,0.974,0.002],[-0.145,0.972,-0.011],[-0.145,0.97,-0.019],[-0.145,0.968,-0.023],[-0.144,0.965,-0.022],[-0.143,0.962,-0.021],[-0.144,0.959,-0.02],[-0.145,0.954,-0.018],[-0.146,0.949,-0.016],[-0.147,0.945,-0.013],[-0.147,0.939,-0.009],[-0.147,0.933,-0.004],[-0.147,0.926,0],[-0.147,0.919,0.004],[-0.146,0.914,0.007],[-0.145,0.911,0.01],[-0.144,0.911,0.013],[-0.144,0.911,0.017],[-0.144,0.911,0.021],[-0.146,0.909,0.025],[-0.149,0.907,0.028],[-0.153,0.904,0.032],[-0.158,0.902,0.035],[-0.162,0.901,0.039],[-0.164,0.903,0.044],[-0.164,0.906,0.048],[-0.163,0.909,0.052],[-0.162,0.911,0.058],[-0.159,0.914,0.064],[-0.157,0.916,0.07],[-0.156,0.919,0.076],[-0.153,0.921,0.081]],"thigh_l":[[0.111,0.916,-0.029],[0.112,0.916,-0.029],[0.112,0.916,-0.03],[0.112,0.916,-0.031],[0.112,0.916,-0.033],[0.112,0.915,-0.035],[0.112,0.915,-0.037],[0.112,0.915,-0.04],[0.113,0.914,-0.043],[0.113,0.914,-0.047],[0.113,0.913,-0.052],[0.113,0.912,-0.058],[0.112,0.91,-0.065],[0.109,0.907,-0.073],[0.105,0.903,-0.081],[0.1,0.899,-0.087],[0.095,0.894,-0.091],[0.088,0.89,-0.093],[0.081,0.886,-0.092],[0.073,0.881,-0.089],[0.066,0.877,-0.083],[0.061,0.873,-0.077],[0.056,0.868,-0.069],[0.053,0.863,-0.062],[0.052,0.859,-0.053],[0.053,0.856,-0.045],[0.056,0.853,-0.037],[0.061,0.85,-0.029],[0.067,0.849,-0.021],[0.075,0.851,-0.012],[0.083,0.855,-0.003],[0.09,0.862,0.007],[0.096,0.871,0.015],[0.101,0.881,0.021],[0.103,0.89,0.025],[0.105,0.898,0.028],[0.104,0.905,0.029],[0.104,0.909,0.029],[0.102,0.912,0.029],[0.101,0.914,0.029],[0.098,0.915,0.028],[0.095,0.916,0.028],[0.093,0.915,0.026],[0.092,0.915,0.024],[0.092,0.915,0.021],[0.093,0.914,0.017],[0.095,0.912,0.013],[0.096,0.91,0.009],[0.097,0.908,0.005],[0.098,0.907,0.001],[0.098,0.907,-0.001],[0.098,0.907,-0.004],[0.097,0.907,-0.006],[0.097,0.907,-0.008],[0.095,0.908,-0.01],[0.094,0.908,-0.013],[0.092,0.908,-0.015],[0.09,0.907,-0.016],[0.089,0.907,-0.018],[0.087,0.907,-0.021],[0.085,0.907,-0.024],[0.083,0.907,-0.027],[0.081,0.906,-0.031],[0.079,0.904,-0.034],[0.077,0.901,-0.037],[0.076,0.899,-0.039],[0.074,0.897,-0.04],[0.073,0.896,-0.041],[0.072,0.896,-0.04],[0.071,0.896,-0.038],[0.071,0.897,-0.036],[0.07,0.898,-0.033],[0.069,0.9,-0.03],[0.068,0.902,-0.027],[0.068,0.904,-0.024]],"calf_l":[[0.191,0.525,-0.001],[0.19,0.525,-0.001],[0.19,0.525,-0.001],[0.189,0.524,-0.001],[0.189,0.524,-0.001],[0.189,0.524,-0.001],[0.189,0.524,-0.001],[0.189,0.524,-0.001],[0.189,0.524,-0.001],[0.19,0.524,-0.001],[0.191,0.524,-0.002],[0.194,0.524,-0.002],[0.198,0.524,-0.002],[0.203,0.524,-0.003],[0.208,0.524,-0.003],[0.212,0.524,-0.003],[0.215,0.523,-0.003],[0.217,0.522,-0.002],[0.218,0.521,0],[0.217,0.519,0.004],[0.216,0.517,0.008],[0.215,0.515,0.014],[0.215,0.512,0.02],[0.215,0.508,0.027],[0.216,0.505,0.034],[0.218,0.502,0.041],[0.22,0.498,0.048],[0.223,0.494,0.055],[0.224,0.491,0.062],[0.224,0.488,0.067],[0.222,0.487,0.07],[0.217,0.488,0.07],[0.209,0.491,0.067],[0.2,0.495,0.061],[0.19,0.5,0.053],[0.181,0.505,0.043],[0.173,0.51,0.033],[0.167,0.514,0.025],[0.162,0.516,0.019],[0.156,0.518,0.015],[0.151,0.519,0.013],[0.145,0.519,0.015],[0.14,0.518,0.017],[0.136,0.517,0.02],[0.133,0.517,0.024],[0.132,0.516,0.028],[0.131,0.514,0.033],[0.131,0.513,0.038],[0.131,0.511,0.042],[0.131,0.511,0.045],[0.131,0.511,0.046],[0.132,0.511,0.047],[0.133,0.512,0.047],[0.134,0.513,0.047],[0.135,0.513,0.047],[0.136,0.514,0.047],[0.137,0.515,0.047],[0.139,0.515,0.047],[0.14,0.516,0.047],[0.142,0.517,0.047],[0.144,0.517,0.046],[0.147,0.518,0.046],[0.15,0.519,0.046],[0.153,0.519,0.047],[0.157,0.519,0.049],[0.161,0.518,0.051],[0.164,0.518,0.053],[0.166,0.518,0.054],[0.167,0.518,0.054],[0.168,0.519,0.054],[0.168,0.519,0.053],[0.168,0.52,0.052],[0.167,0.521,0.051],[0.165,0.521,0.051],[0.164,0.522,0.049]],"foot_l":[[0.251,0.112,-0.101],[0.251,0.112,-0.101],[0.25,0.111,-0.102],[0.249,0.111,-0.103],[0.249,0.111,-0.103],[0.248,0.111,-0.104],[0.247,0.111,-0.105],[0.247,0.111,-0.106],[0.246,0.111,-0.107],[0.246,0.111,-0.107],[0.246,0.111,-0.108],[0.247,0.111,-0.109],[0.248,0.111,-0.11],[0.249,0.111,-0.112],[0.251,0.111,-0.114],[0.252,0.111,-0.116],[0.252,0.111,-0.119],[0.252,0.111,-0.121],[0.252,0.111,-0.123],[0.253,0.111,-0.125],[0.252,0.111,-0.127],[0.252,0.111,-0.129],[0.251,0.111,-0.13],[0.251,0.111,-0.132],[0.249,0.111,-0.134],[0.248,0.111,-0.135],[0.246,0.111,-0.137],[0.244,0.111,-0.138],[0.242,0.111,-0.138],[0.239,0.111,-0.138],[0.236,0.111,-0.138],[0.234,0.111,-0.136],[0.232,0.111,-0.133],[0.229,0.111,-0.13],[0.227,0.111,-0.126],[0.225,0.111,-0.122],[0.223,0.111,-0.118],[0.221,0.111,-0.114],[0.219,0.111,-0.112],[0.215,0.111,-0.11],[0.212,0.111,-0.108],[0.208,0.112,-0.108],[0.204,0.112,-0.108],[0.201,0.112,-0.108],[0.198,0.113,-0.107],[0.196,0.113,-0.107],[0.194,0.113,-0.106],[0.192,0.112,-0.105],[0.191,0.111,-0.104],[0.19,0.111,-0.103],[0.189,0.111,-0.101],[0.188,0.111,-0.1],[0.187,0.111,-0.098],[0.187,0.111,-0.096],[0.187,0.111,-0.095],[0.187,0.111,-0.093],[0.187,0.111,-0.091],[0.188,0.111,-0.09],[0.188,0.111,-0.088],[0.188,0.111,-0.087],[0.189,0.111,-0.086],[0.19,0.111,-0.084],[0.19,0.111,-0.083],[0.191,0.111,-0.083],[0.192,0.111,-0.083],[0.193,0.111,-0.083],[0.193,0.111,-0.082],[0.193,0.111,-0.082],[0.193,0.111,-0.081],[0.193,0.111,-0.08],[0.193,0.111,-0.079],[0.193,0.111,-0.078],[0.193,0.111,-0.076],[0.192,0.111,-0.075],[0.192,0.112,-0.073]],"ball_l":[[0.257,0.023,0.048],[0.256,0.023,0.048],[0.256,0.023,0.047],[0.255,0.023,0.046],[0.254,0.023,0.046],[0.253,0.023,0.045],[0.253,0.023,0.044],[0.252,0.023,0.043],[0.252,0.023,0.043],[0.252,0.023,0.042],[0.253,0.023,0.041],[0.254,0.023,0.04],[0.257,0.023,0.038],[0.259,0.023,0.037],[0.262,0.023,0.035],[0.264,0.023,0.032],[0.266,0.023,0.03],[0.267,0.023,0.027],[0.268,0.023,0.025],[0.269,0.023,0.023],[0.269,0.023,0.021],[0.27,0.023,0.02],[0.27,0.023,0.018],[0.27,0.023,0.016],[0.269,0.023,0.014],[0.268,0.023,0.012],[0.267,0.023,0.011],[0.265,0.023,0.01],[0.262,0.023,0.01],[0.259,0.023,0.01],[0.256,0.023,0.01],[0.253,0.023,0.012],[0.25,0.023,0.015],[0.247,0.023,0.018],[0.243,0.023,0.022],[0.239,0.023,0.026],[0.236,0.023,0.03],[0.232,0.023,0.035],[0.229,0.023,0.037],[0.225,0.023,0.039],[0.221,0.023,0.041],[0.216,0.023,0.041],[0.212,0.023,0.041],[0.209,0.023,0.041],[0.206,0.023,0.041],[0.204,0.023,0.041],[0.202,0.023,0.042],[0.2,0.023,0.044],[0.198,0.023,0.045],[0.196,0.023,0.046],[0.194,0.023,0.048],[0.192,0.023,0.049],[0.191,0.023,0.051],[0.191,0.023,0.053],[0.19,0.023,0.055],[0.191,0.023,0.056],[0.191,0.023,0.058],[0.192,0.023,0.059],[0.192,0.023,0.061],[0.193,0.023,0.062],[0.194,0.023,0.063],[0.196,0.023,0.065],[0.197,0.023,0.066],[0.199,0.023,0.066],[0.2,0.023,0.066],[0.2,0.023,0.066],[0.2,0.023,0.067],[0.2,0.023,0.067],[0.2,0.023,0.068],[0.2,0.023,0.069],[0.2,0.023,0.07],[0.2,0.023,0.071],[0.2,0.023,0.073],[0.2,0.023,0.074],[0.2,0.023,0.076]],"thigh_r":[[-0.067,0.917,-0.029],[-0.066,0.917,-0.031],[-0.066,0.917,-0.033],[-0.066,0.916,-0.035],[-0.066,0.915,-0.037],[-0.066,0.915,-0.04],[-0.066,0.914,-0.043],[-0.066,0.913,-0.045],[-0.065,0.913,-0.047],[-0.065,0.912,-0.048],[-0.065,0.911,-0.049],[-0.065,0.91,-0.048],[-0.065,0.909,-0.046],[-0.066,0.907,-0.042],[-0.067,0.904,-0.036],[-0.068,0.901,-0.029],[-0.069,0.897,-0.021],[-0.071,0.893,-0.012],[-0.073,0.889,-0.002],[-0.075,0.885,0.009],[-0.077,0.882,0.021],[-0.079,0.878,0.034],[-0.08,0.874,0.045],[-0.081,0.87,0.056],[-0.08,0.867,0.066],[-0.078,0.863,0.075],[-0.076,0.86,0.082],[-0.074,0.858,0.087],[-0.072,0.855,0.09],[-0.07,0.855,0.091],[-0.069,0.856,0.09],[-0.069,0.86,0.087],[-0.069,0.865,0.081],[-0.07,0.872,0.073],[-0.07,0.878,0.062],[-0.072,0.885,0.05],[-0.073,0.891,0.036],[-0.074,0.897,0.021],[-0.074,0.901,0.005],[-0.072,0.903,-0.011],[-0.071,0.904,-0.027],[-0.068,0.904,-0.041],[-0.066,0.903,-0.053],[-0.063,0.902,-0.062],[-0.06,0.9,-0.069],[-0.059,0.897,-0.074],[-0.058,0.895,-0.077],[-0.058,0.891,-0.079],[-0.058,0.888,-0.08],[-0.059,0.886,-0.081],[-0.06,0.885,-0.08],[-0.062,0.885,-0.079],[-0.064,0.885,-0.078],[-0.067,0.886,-0.076],[-0.07,0.887,-0.073],[-0.073,0.888,-0.071],[-0.077,0.889,-0.068],[-0.08,0.889,-0.065],[-0.083,0.89,-0.061],[-0.086,0.891,-0.058],[-0.09,0.892,-0.054],[-0.093,0.892,-0.05],[-0.096,0.893,-0.045],[-0.099,0.892,-0.04],[-0.101,0.891,-0.036],[-0.102,0.89,-0.031],[-0.103,0.889,-0.026],[-0.104,0.889,-0.021],[-0.104,0.89,-0.016],[-0.105,0.892,-0.011],[-0.105,0.894,-0.006],[-0.105,0.897,0],[-0.105,0.899,0.005],[-0.106,0.902,0.009],[-0.106,0.904,0.013]],"calf_r":[[-0.139,0.53,0.041],[-0.14,0.53,0.04],[-0.141,0.53,0.039],[-0.142,0.53,0.039],[-0.143,0.53,0.039],[-0.144,0.53,0.038],[-0.144,0.53,0.038],[-0.145,0.53,0.038],[-0.145,0.529,0.038],[-0.145,0.529,0.039],[-0.144,0.529,0.04],[-0.143,0.528,0.042],[-0.142,0.526,0.046],[-0.14,0.524,0.052],[-0.137,0.522,0.059],[-0.134,0.518,0.067],[-0.131,0.513,0.076],[-0.126,0.508,0.084],[-0.122,0.503,0.093],[-0.117,0.498,0.101],[-0.112,0.492,0.108],[-0.107,0.487,0.115],[-0.102,0.482,0.12],[-0.099,0.476,0.126],[-0.095,0.472,0.13],[-0.093,0.468,0.134],[-0.091,0.464,0.137],[-0.09,0.461,0.141],[-0.091,0.459,0.144],[-0.094,0.459,0.145],[-0.098,0.461,0.145],[-0.103,0.465,0.142],[-0.109,0.471,0.136],[-0.115,0.478,0.13],[-0.12,0.485,0.122],[-0.124,0.493,0.112],[-0.13,0.501,0.102],[-0.136,0.507,0.091],[-0.142,0.513,0.079],[-0.149,0.518,0.068],[-0.155,0.522,0.057],[-0.161,0.525,0.048],[-0.166,0.527,0.041],[-0.169,0.528,0.035],[-0.172,0.529,0.032],[-0.174,0.529,0.032],[-0.176,0.529,0.034],[-0.178,0.528,0.038],[-0.18,0.528,0.043],[-0.182,0.527,0.047],[-0.183,0.527,0.05],[-0.183,0.527,0.052],[-0.184,0.527,0.054],[-0.184,0.526,0.056],[-0.184,0.526,0.058],[-0.184,0.526,0.061],[-0.185,0.526,0.063],[-0.185,0.526,0.066],[-0.186,0.526,0.068],[-0.186,0.525,0.071],[-0.186,0.525,0.074],[-0.186,0.524,0.078],[-0.186,0.524,0.081],[-0.186,0.523,0.086],[-0.186,0.521,0.091],[-0.186,0.52,0.096],[-0.186,0.519,0.1],[-0.185,0.518,0.103],[-0.184,0.517,0.104],[-0.183,0.517,0.105],[-0.181,0.517,0.105],[-0.179,0.517,0.104],[-0.178,0.518,0.102],[-0.178,0.518,0.1],[-0.177,0.519,0.098]],"foot_r":[[-0.2,0.111,-0.035],[-0.201,0.111,-0.035],[-0.201,0.111,-0.036],[-0.202,0.111,-0.036],[-0.203,0.111,-0.037],[-0.203,0.111,-0.038],[-0.204,0.111,-0.039],[-0.204,0.111,-0.039],[-0.205,0.111,-0.04],[-0.205,0.111,-0.041],[-0.205,0.111,-0.043],[-0.204,0.111,-0.044],[-0.203,0.111,-0.046],[-0.201,0.111,-0.049],[-0.2,0.111,-0.052],[-0.199,0.111,-0.056],[-0.199,0.112,-0.06],[-0.199,0.112,-0.063],[-0.199,0.112,-0.066],[-0.2,0.112,-0.069],[-0.201,0.112,-0.071],[-0.202,0.112,-0.073],[-0.203,0.113,-0.075],[-0.204,0.113,-0.077],[-0.205,0.113,-0.078],[-0.207,0.113,-0.08],[-0.208,0.113,-0.081],[-0.21,0.113,-0.081],[-0.212,0.113,-0.081],[-0.214,0.114,-0.08],[-0.216,0.113,-0.079],[-0.218,0.113,-0.077],[-0.22,0.113,-0.073],[-0.222,0.113,-0.069],[-0.225,0.113,-0.065],[-0.226,0.113,-0.061],[-0.229,0.113,-0.055],[-0.231,0.113,-0.051],[-0.233,0.113,-0.047],[-0.237,0.113,-0.043],[-0.24,0.113,-0.04],[-0.244,0.113,-0.038],[-0.248,0.113,-0.036],[-0.252,0.113,-0.035],[-0.255,0.113,-0.034],[-0.257,0.113,-0.033],[-0.259,0.113,-0.032],[-0.26,0.112,-0.031],[-0.261,0.112,-0.03],[-0.262,0.112,-0.029],[-0.263,0.112,-0.028],[-0.264,0.112,-0.027],[-0.264,0.112,-0.026],[-0.265,0.112,-0.025],[-0.264,0.112,-0.023],[-0.264,0.112,-0.022],[-0.264,0.112,-0.021],[-0.263,0.112,-0.02],[-0.263,0.112,-0.019],[-0.262,0.112,-0.018],[-0.262,0.112,-0.017],[-0.261,0.112,-0.017],[-0.26,0.112,-0.017],[-0.259,0.112,-0.017],[-0.258,0.112,-0.017],[-0.257,0.112,-0.018],[-0.257,0.112,-0.018],[-0.256,0.112,-0.018],[-0.256,0.112,-0.017],[-0.257,0.112,-0.016],[-0.257,0.112,-0.015],[-0.257,0.111,-0.014],[-0.257,0.111,-0.013],[-0.258,0.111,-0.011],[-0.258,0.111,-0.01]],"ball_r":[[-0.187,0.023,0.114],[-0.188,0.023,0.113],[-0.189,0.023,0.113],[-0.19,0.023,0.112],[-0.19,0.023,0.111],[-0.191,0.023,0.111],[-0.191,0.023,0.11],[-0.191,0.023,0.109],[-0.191,0.023,0.108],[-0.191,0.023,0.107],[-0.191,0.023,0.106],[-0.19,0.023,0.104],[-0.189,0.023,0.102],[-0.188,0.023,0.1],[-0.187,0.023,0.096],[-0.186,0.023,0.093],[-0.185,0.023,0.089],[-0.184,0.023,0.085],[-0.184,0.023,0.082],[-0.183,0.023,0.079],[-0.183,0.024,0.077],[-0.183,0.024,0.075],[-0.183,0.024,0.073],[-0.183,0.024,0.071],[-0.184,0.024,0.069],[-0.184,0.024,0.068],[-0.184,0.024,0.066],[-0.185,0.024,0.065],[-0.187,0.024,0.065],[-0.189,0.024,0.066],[-0.191,0.024,0.067],[-0.193,0.024,0.07],[-0.194,0.024,0.073],[-0.197,0.025,0.078],[-0.198,0.025,0.082],[-0.199,0.025,0.086],[-0.2,0.025,0.091],[-0.202,0.025,0.095],[-0.204,0.025,0.099],[-0.209,0.024,0.103],[-0.214,0.024,0.107],[-0.22,0.024,0.109],[-0.225,0.024,0.111],[-0.229,0.024,0.112],[-0.233,0.024,0.113],[-0.236,0.024,0.114],[-0.239,0.024,0.116],[-0.242,0.024,0.117],[-0.244,0.024,0.118],[-0.246,0.024,0.119],[-0.248,0.024,0.12],[-0.249,0.024,0.121],[-0.251,0.024,0.122],[-0.251,0.024,0.124],[-0.252,0.024,0.125],[-0.252,0.024,0.127],[-0.251,0.024,0.128],[-0.251,0.024,0.129],[-0.251,0.024,0.13],[-0.251,0.024,0.13],[-0.25,0.024,0.131],[-0.249,0.024,0.132],[-0.248,0.024,0.132],[-0.247,0.023,0.132],[-0.246,0.023,0.131],[-0.246,0.023,0.131],[-0.245,0.023,0.131],[-0.245,0.023,0.131],[-0.246,0.023,0.131],[-0.246,0.023,0.132],[-0.246,0.023,0.133],[-0.246,0.023,0.134],[-0.246,0.023,0.136],[-0.246,0.023,0.137],[-0.246,0.023,0.139]],"grip":[[0.006,0.899,0.09],[0.006,0.9,0.088],[0.005,0.901,0.089],[0.002,0.901,0.09],[0,0.902,0.091],[-0.002,0.902,0.091],[-0.005,0.903,0.092],[-0.007,0.904,0.093],[-0.011,0.906,0.095],[-0.016,0.91,0.101],[-0.022,0.916,0.11],[-0.03,0.924,0.122],[-0.038,0.932,0.134],[-0.041,0.938,0.143],[-0.039,0.94,0.146],[-0.032,0.94,0.145],[-0.022,0.939,0.139],[-0.01,0.939,0.13],[0.001,0.94,0.121],[0.011,0.942,0.116],[0.019,0.944,0.113],[0.025,0.946,0.112],[0.03,0.946,0.113],[0.033,0.945,0.116],[0.036,0.944,0.12],[0.039,0.941,0.126],[0.041,0.94,0.133],[0.043,0.941,0.143],[0.042,0.943,0.154],[0.038,0.942,0.166],[0.03,0.941,0.178],[0.019,0.939,0.19],[0.009,0.938,0.198],[0,0.938,0.202],[-0.008,0.943,0.206],[-0.019,0.953,0.212],[-0.032,0.971,0.216],[-0.043,0.989,0.212],[-0.05,1.005,0.204],[-0.055,1.015,0.192],[-0.063,1.018,0.178],[-0.075,1.015,0.165],[-0.089,1.009,0.152],[-0.103,1.002,0.141],[-0.115,0.995,0.131],[-0.124,0.99,0.125],[-0.131,0.987,0.123],[-0.134,0.985,0.123],[-0.136,0.983,0.124],[-0.135,0.98,0.125],[-0.13,0.976,0.126],[-0.123,0.971,0.127],[-0.115,0.967,0.129],[-0.106,0.963,0.131],[-0.095,0.956,0.132],[-0.083,0.947,0.131],[-0.07,0.938,0.128],[-0.059,0.93,0.124],[-0.05,0.924,0.121],[-0.043,0.922,0.119],[-0.039,0.92,0.119],[-0.036,0.918,0.12],[-0.034,0.915,0.12],[-0.033,0.91,0.118],[-0.031,0.903,0.114],[-0.03,0.897,0.108],[-0.029,0.893,0.101],[-0.027,0.892,0.097],[-0.026,0.894,0.096],[-0.024,0.897,0.097],[-0.021,0.9,0.099],[-0.018,0.903,0.102],[-0.015,0.906,0.106],[-0.013,0.91,0.109],[-0.01,0.913,0.111]],"tip":[[0.716,1.337,0.426],[0.713,1.34,0.428],[0.704,1.343,0.443],[0.692,1.344,0.463],[0.681,1.343,0.479],[0.673,1.344,0.49],[0.666,1.344,0.498],[0.658,1.347,0.506],[0.646,1.354,0.517],[0.626,1.366,0.537],[0.591,1.387,0.57],[0.54,1.418,0.613],[0.495,1.449,0.644],[0.482,1.467,0.649],[0.51,1.47,0.624],[0.574,1.457,0.562],[0.654,1.436,0.465],[0.727,1.413,0.336],[0.776,1.392,0.198],[0.798,1.376,0.071],[0.802,1.365,-0.032],[0.795,1.355,-0.111],[0.784,1.346,-0.171],[0.771,1.339,-0.217],[0.757,1.334,-0.251],[0.744,1.333,-0.273],[0.736,1.343,-0.273],[0.735,1.371,-0.239],[0.736,1.414,-0.172],[0.733,1.456,-0.085],[0.719,1.496,0.015],[0.692,1.532,0.118],[0.654,1.565,0.217],[0.606,1.596,0.303],[0.545,1.626,0.397],[0.457,1.657,0.508],[0.342,1.688,0.609],[0.233,1.71,0.675],[0.15,1.72,0.713],[0.091,1.717,0.736],[0.045,1.701,0.755],[-0.003,1.674,0.773],[-0.057,1.645,0.788],[-0.11,1.618,0.796],[-0.155,1.595,0.801],[-0.191,1.579,0.802],[-0.222,1.573,0.799],[-0.243,1.574,0.794],[-0.254,1.578,0.789],[-0.243,1.579,0.788],[-0.208,1.578,0.79],[-0.161,1.577,0.792],[-0.11,1.577,0.791],[-0.051,1.575,0.787],[0.017,1.569,0.781],[0.092,1.553,0.773],[0.165,1.53,0.764],[0.231,1.506,0.752],[0.283,1.486,0.74],[0.323,1.472,0.73],[0.353,1.461,0.723],[0.38,1.451,0.714],[0.413,1.439,0.699],[0.453,1.424,0.675],[0.504,1.404,0.637],[0.562,1.379,0.585],[0.613,1.357,0.529],[0.646,1.344,0.487],[0.666,1.34,0.459],[0.679,1.343,0.438],[0.69,1.349,0.42],[0.699,1.358,0.402],[0.705,1.367,0.388],[0.711,1.376,0.372],[0.718,1.382,0.357]]}},
+        "from": 0.8,
+        "to": 2.2
+      },
+      "timing": {
+        "windup": 0.8,
+        "active": 0.36,
+        "recover": 0.52
+      },
+      "travel": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.48,
+          0.011,
+          0.035
+        ],
+        [
+          0.8,
+          0.02,
+          0.18
+        ],
+        [
+          1,
+          0.026,
+          0.25
+        ],
+        [
+          1.16,
+          0.031,
+          0.26
+        ],
+        [
+          1.44,
+          0.038,
+          0.26
+        ],
+        [
+          1.68,
+          0.044,
+          0.26
+        ]
+      ],
+      "contact": {
+        "from": "grip",
+        "to": "tip"
+      },
+      "impact": {
+        "dmg": 7,
+        "poise": 8,
+        "knock": 3,
+        "lift": 0
+      }
+    }
+  },
+  "design": {
+    "title": "潮门钺",
+    "design": "一把取形于古渡口水闸的长柄重钺。两道铜梁架起镂空钺首，墨青铁骨托住一道笔直的银白长刃，背面的小铜砣平衡偏心重量。刃口朝武器局部 +X，双手始终握定，右手掌尾，左手领锋。\n\n第一招「开潮」：快而横。左足在前，屈膝拧腰，将钺首蓄至身体右侧，后脚蹬地带动髋肩转向左方。右手回抽至肋侧，左手引柄送出，长刃贴着腰腹高度从右向左扫过一道宽弧。命中时短促顿刃，将敌人沿挥动方向打得侧身踉跄。钺首顺惯性绕至左侧，再沉腕收回。全程约1.15秒，蓄势0.32秒，扫切0.28秒，卸力复位0.55秒。\n\n第二招「落闸」：重而纵。收柄贴身，双手将钺首举过头顶，刃口转向正前方，身体略向后蓄重。短暂悬停后左脚踏进，髋部下沉，肩背带着双臂向前下方劈落。右手将柄尾收至腰间，左手压住前柄，银刃沿身体正前方的竖直弧线砸至离地一掌处。命中有明显的沉重停顿，使敌人屈膝倒地；落空则需屈膝承住惯性，再借腿腰之力拔起复位。全程约1.85秒，举钺0.62秒，悬停0.18秒，劈落0.32秒，回收0.73秒。\n\n两招仅在真实刃口扫过目标时造成伤害，同一挥击对同一目标只结算一次。保留原有镜头、日常移动和按键。",
+    "weapon": {
+      "id": "chaomenyue",
+      "name": "潮门钺",
+      "grip2": 0.53,
+      "parts": [
+        {
+          "size": [
+            0.036,
+            1.82,
+            0.036
+          ],
+          "at": [
+            0,
+            0.63,
+            0
+          ],
+          "color": "#633a2b"
+        },
+        {
+          "size": [
+            0.052,
+            0.08,
+            0.052
+          ],
+          "at": [
+            0,
+            -0.26,
+            0
+          ],
+          "color": "#27383b"
+        },
+        {
+          "size": [
+            0.056,
+            0.018,
+            0.056
+          ],
+          "at": [
+            0,
+            -0.291,
+            0
+          ],
+          "color": "#c79751"
+        },
+        {
+          "size": [
+            0.044,
+            0.022,
+            0.044
+          ],
+          "at": [
+            0,
+            -0.209,
+            0
+          ],
+          "color": "#b88745"
+        },
+        {
+          "size": [
+            0.041,
+            0.23,
+            0.041
+          ],
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "color": "#742d26"
+        },
+        {
+          "size": [
+            0.045,
+            0.016,
+            0.045
+          ],
+          "at": [
+            0,
+            -0.123,
+            0
+          ],
+          "color": "#c79751"
+        },
+        {
+          "size": [
+            0.045,
+            0.016,
+            0.045
+          ],
+          "at": [
+            0,
+            0.123,
+            0
+          ],
+          "color": "#c79751"
+        },
+        {
+          "size": [
+            0.041,
+            0.24,
+            0.041
+          ],
+          "at": [
+            0,
+            0.53,
+            0
+          ],
+          "color": "#742d26"
+        },
+        {
+          "size": [
+            0.045,
+            0.016,
+            0.045
+          ],
+          "at": [
+            0,
+            0.402,
+            0
+          ],
+          "color": "#c79751"
+        },
+        {
+          "size": [
+            0.045,
+            0.016,
+            0.045
+          ],
+          "at": [
+            0,
+            0.658,
+            0
+          ],
+          "color": "#c79751"
+        },
+        {
+          "size": [
+            0.039,
+            0.42,
+            0.039
+          ],
+          "at": [
+            0,
+            0.89,
+            0
+          ],
+          "color": "#214846"
+        },
+        {
+          "size": [
+            0.044,
+            0.018,
+            0.044
+          ],
+          "at": [
+            0,
+            1.109,
+            0
+          ],
+          "color": "#c79751"
+        },
+        {
+          "size": [
+            0.046,
+            0.094,
+            0.046
+          ],
+          "at": [
+            0,
+            1.165,
+            0
+          ],
+          "color": "#852f25"
+        },
+        {
+          "size": [
+            0.062,
+            0.34,
+            0.052
+          ],
+          "at": [
+            0,
+            1.39,
+            0
+          ],
+          "color": "#24383c"
+        },
+        {
+          "size": [
+            0.068,
+            0.026,
+            0.058
+          ],
+          "at": [
+            0,
+            1.225,
+            0
+          ],
+          "color": "#c1914c"
+        },
+        {
+          "size": [
+            0.068,
+            0.026,
+            0.058
+          ],
+          "at": [
+            0,
+            1.555,
+            0
+          ],
+          "color": "#c1914c"
+        },
+        {
+          "size": [
+            0.046,
+            0.016,
+            0.042
+          ],
+          "at": [
+            0,
+            1.576,
+            0
+          ],
+          "color": "#e0b76d"
+        },
+        {
+          "size": [
+            0.066,
+            0.094,
+            0.034
+          ],
+          "at": [
+            -0.064,
+            1.39,
+            0
+          ],
+          "color": "#304b4c"
+        },
+        {
+          "size": [
+            0.016,
+            0.11,
+            0.042
+          ],
+          "at": [
+            -0.105,
+            1.39,
+            0
+          ],
+          "color": "#b58242"
+        },
+        {
+          "size": [
+            0.032,
+            0.032,
+            0.06
+          ],
+          "at": [
+            0,
+            1.39,
+            0
+          ],
+          "color": "#e0b76d"
+        },
+        {
+          "size": [
+            0.124,
+            0.044,
+            0.024
+          ],
+          "at": [
+            0.093,
+            1.262,
+            0
+          ],
+          "color": "#b88643"
+        },
+        {
+          "size": [
+            0.124,
+            0.044,
+            0.024
+          ],
+          "at": [
+            0.093,
+            1.518,
+            0
+          ],
+          "color": "#b88643"
+        },
+        {
+          "size": [
+            0.104,
+            0.014,
+            0.028
+          ],
+          "at": [
+            0.093,
+            1.262,
+            0
+          ],
+          "color": "#dfb66c"
+        },
+        {
+          "size": [
+            0.104,
+            0.014,
+            0.028
+          ],
+          "at": [
+            0.093,
+            1.518,
+            0
+          ],
+          "color": "#dfb66c"
+        },
+        {
+          "size": [
+            0.037,
+            0.36,
+            0.024
+          ],
+          "at": [
+            0.1735,
+            1.39,
+            0
+          ],
+          "color": "#254849"
+        },
+        {
+          "size": [
+            0.008,
+            0.36,
+            0.028
+          ],
+          "at": [
+            0.164,
+            1.39,
+            0
+          ],
+          "color": "#c79751"
+        },
+        {
+          "size": [
+            0.036,
+            0.41,
+            0.016
+          ],
+          "at": [
+            0.21,
+            1.375,
+            0
+          ],
+          "color": "#71898c"
+        },
+        {
+          "size": [
+            0.024,
+            0.44,
+            0.006
+          ],
+          "at": [
+            0.24,
+            1.37,
+            0
+          ],
+          "color": "#e2eded"
+        }
+      ],
+      "edge": [
+        [
+          0.252,
+          1.15,
+          0
+        ],
+        [
+          0.252,
+          1.59,
+          0
+        ]
+      ],
+      "radius": 0.02
+    }
+  },
+  "prompts": [
+    "在现有第三人称测试场，独立原创设计一把双手长柄武器和一套与它匹配的战斗动作。武器、用法、造型、节奏和命中后果由你全权决定。两招需要肉眼可分辨，持握与轨迹符合身体和物理。保留镜头、日常移动和按键。本轮只构思，不用工具。只返回 JSON 对象，title 写名称，design 写两招的构思，weapon 写你自己的武器数据。武器坐标单位米，右手原点、轴沿 +Y、左手在 [0,grip2,0]。weapon={id:英文小写标识,name:中文名,grip2:正数,parts:[{size:[x,y,z],at:[x,y,z],color:\"#rrggbb\"}],edge:[[x,y,z],[x,y,z]],radius:正数}，每个 parts 是长方体，at 为中心。edge 是实体上真正致伤的线段两端，radius 为该处碰撞半径。下轮你亲自调用动作服务实现。",
+    "请立即亲自用 workbox_motion 生成你的两招。可分别调用或同段裁切。服务每次接收一条不超过600字符的英文动作描述。检查实际产物中的双手位置、时间和出手方向，取好片段，并亲自写出动作配置。可用 workbox_exec 在隔离副本查询和计算，src/act/strikes.js 有时序和效果单位。取到的 grip、tip 是旧单手剑参考点，双握要用 hand_r 和 hand_l 看姿势；新的双握求解由工坊接入，副本内尚无，不要实现或声称已过实战。不要写新游戏、改源文件或抄录长数组。快速给出第一版。只回复 JSON 对象 {strikes:{a1:{name,motion:{take:工具返回的文件名,from:起秒,to:止秒},timing:{windup,active,recover},travel:[[0,0,0],...],contact:{from:\"grip\",to:\"tip\",radius},impact:{dmg,poise,knock,lift}},a2 或 h1: 同结构},reason:选择依据及限制}。a1 为轻按 J，第二招可选接续 J 的 a2 或按住 J 的 h1。时间均为秒，travel 为 [秒,累计左移米,累计前移米]。运行时 grip 与 tip 为装备 edge 两端，contact.radius 表示该动作额外的接触余量（无额外余量填 0），动作不要绑定武器长度。你决定两招的具体细节。",
+    "工坊的接触接口已更新，我更正上一轮半径字段的说明。grip 到 tip 的接触直接取当前武器的实体半径。省略 contact.radius 会自动跟随换装；若填数字表示硬上限，填 0 会让无穿模条件下的接触无法成立。请你按真实接口自行定稿接触字段，保留先前所有其余设计和数值，不必再生成片段。仅返回 JSON 对象，键为刚才两招的槽位名，值为各自完整的 contact 对象，其他字段不用重抄。\n",
+    "同场实装反馈：目标在正前1.65米、半径0.30米。轻按 J 开潮能命中，目标生命从20变17。按住 J 的实际语义是先开潮，再自动接落闸。实测开潮将木桩推到了起点前方2.138米，重招的实刃在生效期最远只到前方约1.65米，横偏约0.18米，所以第二段接不上。请你自己决定如何调整两招使按住 J 时有机会自然连续命中，远处仍会落空。保留你已选武器、两段素材和真实接触字段，不能放大判定或改场景，不再调用服务或工具。只回复 JSON {changes:{a1:{...},h1:{...}},reason:简短理由}。changes 里只写确实要改的字段，若更改 travel、timing 或 impact 就给出该字段的完整新值；其余属性原样保留。碰撞、伤害和后续验证由工坊实测。\n"
+  ],
+  "base": "bc85c530e5b1949d6a3ec12e2f50b0e795a7660a",
+  "commands": [
+    {
+      "tool": "workbox_motion",
+      "input": {
+        "prompt": "A fighter performs one fast waist-high horizontal sweep with a long two-handed poleaxe. Left foot forward, right hand grips near the rear by the right hip, left hand grips the shaft half a meter farther forward. Wind up by turning torso to the right, bringing the axe head to the right side. Step slightly forward and rotate hips and shoulders powerfully to swing the poleaxe from right to left across the front in a level arc. Follow through to the left, then return to guard. Both hands stay firmly on the same rigid shaft, no regripping, no spins.",
+        "duration": 3,
+        "seed": 245
+      },
+      "code": 0,
+      "output": {
+        "file": "motion-6fc684e8-a9ce-476b-b260-370169fef9af.json",
+        "frames": 90,
+        "fps": 30,
+        "seed": 245,
+        "candidates": 8,
+        "steps": 200,
+        "selected": 1,
+        "duration": 2.966666666666667,
+        "points": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "Head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "ball_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "ball_r",
+          "grip",
+          "tip"
+        ],
+        "axes": "path[i] 为相对起点的 [左,前]。points[部位][i] 为本帧相对脚下的 [左,上,前] 米。时间 i/fps。grip 和 tip 是白模单手剑的参考挂点。",
+        "height": "clearance[i] 为原片最低脚离地高度，仅供设计。实际起落由 flight 和物理控制器决定。samples 为 [帧,左,前,原离地高度]。",
+        "samples": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            -0.076,
+            0.031,
+            0
+          ],
+          [
+            12,
+            -0.165,
+            0.076,
+            0
+          ],
+          [
+            18,
+            -0.269,
+            0.137,
+            0
+          ],
+          [
+            24,
+            -0.367,
+            0.2,
+            0
+          ],
+          [
+            30,
+            -0.435,
+            0.248,
+            0
+          ],
+          [
+            36,
+            -0.452,
+            0.266,
+            0
+          ],
+          [
+            42,
+            -0.422,
+            0.255,
+            0
+          ],
+          [
+            48,
+            -0.362,
+            0.225,
+            0
+          ],
+          [
+            54,
+            -0.287,
+            0.186,
+            0
+          ],
+          [
+            60,
+            -0.215,
+            0.147,
+            0
+          ],
+          [
+            66,
+            -0.158,
+            0.115,
+            0
+          ],
+          [
+            72,
+            -0.116,
+            0.089,
+            0
+          ],
+          [
+            78,
+            -0.084,
+            0.069,
+            0
+          ],
+          [
+            84,
+            -0.059,
+            0.053,
+            0
+          ],
+          [
+            89,
+            -0.041,
+            0.04,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "tool": "workbox_motion",
+      "input": {
+        "prompt": "A fighter executes a single powerful two-handed overhead poleaxe chop straight down in front. Left foot forward. Right hand holds the butt end, left hand half a meter ahead on the rigid shaft. Raise the axe overhead with both hands, left hand higher than right, pause at the top. Step forward slightly, bend the knees and drive both arms down in a fast vertical chopping arc. Finish low with the left hand forward and lower than the right hand near the waist. Recover to ready stance. Keep both hands on the shaft throughout. No side swing or spin.",
+        "duration": 3,
+        "seed": 739
+      },
+      "code": 0,
+      "output": {
+        "file": "motion-213ce896-d455-43d6-8448-bac8bb351575.json",
+        "frames": 90,
+        "fps": 30,
+        "seed": 739,
+        "candidates": 8,
+        "steps": 200,
+        "selected": 4,
+        "duration": 2.966666666666667,
+        "points": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "Head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "ball_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "ball_r",
+          "grip",
+          "tip"
+        ],
+        "axes": "path[i] 为相对起点的 [左,前]。points[部位][i] 为本帧相对脚下的 [左,上,前] 米。时间 i/fps。grip 和 tip 是白模单手剑的参考挂点。",
+        "height": "clearance[i] 为原片最低脚离地高度，仅供设计。实际起落由 flight 和物理控制器决定。samples 为 [帧,左,前,原离地高度]。",
+        "samples": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            -0.044,
+            0.045,
+            0
+          ],
+          [
+            12,
+            -0.09,
+            0.094,
+            0
+          ],
+          [
+            18,
+            -0.14,
+            0.152,
+            0
+          ],
+          [
+            24,
+            -0.195,
+            0.222,
+            0
+          ],
+          [
+            30,
+            -0.246,
+            0.292,
+            0
+          ],
+          [
+            36,
+            -0.279,
+            0.342,
+            0
+          ],
+          [
+            42,
+            -0.279,
+            0.352,
+            0
+          ],
+          [
+            48,
+            -0.246,
+            0.319,
+            0
+          ],
+          [
+            54,
+            -0.193,
+            0.264,
+            0
+          ],
+          [
+            60,
+            -0.139,
+            0.208,
+            0
+          ],
+          [
+            66,
+            -0.099,
+            0.165,
+            0
+          ],
+          [
+            72,
+            -0.073,
+            0.136,
+            0
+          ],
+          [
+            78,
+            -0.056,
+            0.116,
+            0
+          ],
+          [
+            84,
+            -0.044,
+            0.103,
+            0
+          ],
+          [
+            89,
+            -0.037,
+            0.094,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "tool": "workbox_exec",
+      "command": "cat src/act/strikes.js; ls -la; ls src/act",
+      "code": 0
+    },
+    {
+      "tool": "workbox_exec",
+      "command": "node --input-type=commonjs <<'JS'\nconst fs=require('fs');\nfor (let f of fs.readdirSync('.').filter(f=>f.startsWith('motion-'))) {\nlet m=JSON.parse(fs.readFileSync(f,'utf8'));console.log(f,m.dur, Object.keys(m));\nconst n=v=>v.toFixed(2).padStart(5), F=a=>a.map(n).join(' '); console.log('frame time    right             left                sep   axis L,U,F          yaw elev      path');\nfor(let i=0;i<m.frames;i+=3){let r=m.points.hand_r[i],l=m.points.hand_l[i],d=l.map((v,k)=>v-r[k]),s=Math.hypot(...d),a=d.map(x=>x/s);console.log(i,n(i/m.fps),F(r),'|',F(l),'|',n(s),F(a),'|',Math.round(Math.atan2(a[0],a[2])*180/Math.PI),Math.round(Math.asin(a[1])*180/Math.PI),'|',F(m.path[i]))}\n}\nJS\ncat src/act/motion.js | head -110; grep -nE 'poise:|knock:|a1:|h1:' src/act/{moves,combat,config,chains,actions}.js | head -35",
+      "code": 0
+    },
+    {
+      "tool": "workbox_motion",
+      "input": {
+        "prompt": "A man chops a log on the ground directly in front of him with a heavy woodcutting axe held with both hands. He stands with legs apart facing straight forward. He lifts both hands high above his head, his left hand higher up the long axe handle than his right. In one fast overhead strike he slams the axe down in front of him, bending deeply forward with knees bent, his left arm reaching forward and down and his right hand near his belt. Then he straightens up. Feet planted.",
+        "duration": 2.5,
+        "seed": 612
+      },
+      "code": 0,
+      "output": {
+        "file": "motion-62753812-3625-4fe3-93c8-41380f64ab36.json",
+        "frames": 75,
+        "fps": 30,
+        "seed": 612,
+        "candidates": 8,
+        "steps": 200,
+        "selected": 7,
+        "duration": 2.466666666666667,
+        "points": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "Head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "ball_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "ball_r",
+          "grip",
+          "tip"
+        ],
+        "axes": "path[i] 为相对起点的 [左,前]。points[部位][i] 为本帧相对脚下的 [左,上,前] 米。时间 i/fps。grip 和 tip 是白模单手剑的参考挂点。",
+        "height": "clearance[i] 为原片最低脚离地高度，仅供设计。实际起落由 flight 和物理控制器决定。samples 为 [帧,左,前,原离地高度]。",
+        "samples": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            -0.002,
+            0.002,
+            0
+          ],
+          [
+            12,
+            -0.003,
+            0.003,
+            0
+          ],
+          [
+            18,
+            -0.005,
+            0.004,
+            0
+          ],
+          [
+            24,
+            -0.006,
+            0.005,
+            0
+          ],
+          [
+            30,
+            -0.008,
+            0.004,
+            0
+          ],
+          [
+            36,
+            -0.009,
+            0.002,
+            0
+          ],
+          [
+            42,
+            -0.01,
+            -0.002,
+            0
+          ],
+          [
+            48,
+            -0.012,
+            -0.009,
+            0
+          ],
+          [
+            54,
+            -0.013,
+            -0.021,
+            0
+          ],
+          [
+            60,
+            -0.015,
+            -0.037,
+            0
+          ],
+          [
+            66,
+            -0.016,
+            -0.057,
+            0
+          ],
+          [
+            72,
+            -0.018,
+            -0.08,
+            0
+          ],
+          [
+            74,
+            -0.018,
+            -0.087,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "tool": "workbox_motion",
+      "input": {
+        "prompt": "A martial artist swings a long wooden staff horizontally across his front from his right side to his left in a single waist level sweeping strike. He holds the staff in two hands spaced shoulder width apart, left hand leading, right hand by his right hip. His left arm reaches across to his right side to wind up, then sweeps forward and outward to the left as he twists his torso left. Both hands stay at waist height. Wide planted stance, slightly bent knees. Ends facing forwards.",
+        "duration": 2.5,
+        "seed": 274
+      },
+      "code": 0,
+      "output": {
+        "file": "motion-169990f7-d2f8-4ec4-99c8-636125d6f841.json",
+        "frames": 75,
+        "fps": 30,
+        "seed": 274,
+        "candidates": 8,
+        "steps": 200,
+        "selected": 1,
+        "duration": 2.466666666666667,
+        "points": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "Head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "ball_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "ball_r",
+          "grip",
+          "tip"
+        ],
+        "axes": "path[i] 为相对起点的 [左,前]。points[部位][i] 为本帧相对脚下的 [左,上,前] 米。时间 i/fps。grip 和 tip 是白模单手剑的参考挂点。",
+        "height": "clearance[i] 为原片最低脚离地高度，仅供设计。实际起落由 flight 和物理控制器决定。samples 为 [帧,左,前,原离地高度]。",
+        "samples": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0.01,
+            0.012,
+            0
+          ],
+          [
+            12,
+            0.017,
+            0.025,
+            0
+          ],
+          [
+            18,
+            0.015,
+            0.046,
+            0
+          ],
+          [
+            24,
+            -0.027,
+            0.085,
+            0
+          ],
+          [
+            30,
+            -0.138,
+            0.155,
+            0
+          ],
+          [
+            36,
+            -0.345,
+            0.268,
+            0
+          ],
+          [
+            42,
+            -0.596,
+            0.397,
+            0
+          ],
+          [
+            48,
+            -0.775,
+            0.488,
+            0
+          ],
+          [
+            54,
+            -0.858,
+            0.534,
+            0
+          ],
+          [
+            60,
+            -0.871,
+            0.548,
+            0
+          ],
+          [
+            66,
+            -0.844,
+            0.546,
+            0
+          ],
+          [
+            72,
+            -0.808,
+            0.538,
+            0
+          ],
+          [
+            74,
+            -0.796,
+            0.536,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "tool": "workbox_exec",
+      "command": "grep -nE 'poise:|knock:|a1:|h1:' src/act/moves.js src/act/combat.js src/act/config.js src/act/chains.js src/act/actions.js | head -45; grep -nE 'poise|knock|lift' src/act/combat.js src/act/grit.js src/act/healthbar.js src/act/exchange.js | head -50",
+      "code": 0
+    },
+    {
+      "tool": "workbox_exec",
+      "command": "node --input-type=commonjs <<'JS'\nconst fs=require('fs');\nfor (let f of fs.readdirSync('.').filter(f=>/^motion-(169|627)/.test(f))) {\nlet m=JSON.parse(fs.readFileSync(f,'utf8'));console.log(f,m.dur, Object.keys(m));\nconst n=v=>v.toFixed(2).padStart(5), F=a=>a.map(n).join(' '); console.log('frame time    right             left                sep   axis L,U,F          yaw elev      path');\nfor(let i=0;i<m.frames;i+=3){let r=m.points.hand_r[i],l=m.points.hand_l[i],d=l.map((v,k)=>v-r[k]),s=Math.hypot(...d),a=d.map(x=>x/s);console.log(i,n(i/m.fps),F(r),'|',F(l),'|',n(s),F(a),'|',Math.round(Math.atan2(a[0],a[2])*180/Math.PI),Math.round(Math.asin(a[1])*180/Math.PI),'|',F(m.path[i]))}\n}\nJS",
+      "code": 0
+    },
+    {
+      "tool": "workbox_motion",
+      "input": {
+        "prompt": "A person raises their left fist high over their head and then swings their left arm powerfully straight down in front like a hammer blow, bending forward into a low crouch. The left fist ends extended straight forward at knee height. The right fist stays tucked in front of the stomach. They stand back up. Feet apart facing forward, one single downward strike.",
+        "duration": 2.7,
+        "seed": 3481
+      },
+      "code": 0,
+      "output": {
+        "file": "motion-70bf4ee1-834d-48c3-ba14-0e1842604350.json",
+        "frames": 81,
+        "fps": 30,
+        "seed": 3481,
+        "candidates": 8,
+        "steps": 200,
+        "selected": 6,
+        "duration": 2.6666666666666665,
+        "points": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "Head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "ball_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "ball_r",
+          "grip",
+          "tip"
+        ],
+        "axes": "path[i] 为相对起点的 [左,前]。points[部位][i] 为本帧相对脚下的 [左,上,前] 米。时间 i/fps。grip 和 tip 是白模单手剑的参考挂点。",
+        "height": "clearance[i] 为原片最低脚离地高度，仅供设计。实际起落由 flight 和物理控制器决定。samples 为 [帧,左,前,原离地高度]。",
+        "samples": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            -0.001,
+            0
+          ],
+          [
+            12,
+            0,
+            -0.002,
+            0
+          ],
+          [
+            18,
+            0,
+            -0.003,
+            0
+          ],
+          [
+            24,
+            -0.001,
+            -0.005,
+            0
+          ],
+          [
+            30,
+            -0.002,
+            -0.007,
+            0
+          ],
+          [
+            36,
+            -0.004,
+            -0.009,
+            0
+          ],
+          [
+            42,
+            -0.006,
+            -0.012,
+            0
+          ],
+          [
+            48,
+            -0.008,
+            -0.014,
+            0
+          ],
+          [
+            54,
+            -0.01,
+            -0.017,
+            0
+          ],
+          [
+            60,
+            -0.013,
+            -0.02,
+            0
+          ],
+          [
+            66,
+            -0.016,
+            -0.022,
+            0
+          ],
+          [
+            72,
+            -0.018,
+            -0.025,
+            0
+          ],
+          [
+            78,
+            -0.021,
+            -0.028,
+            0
+          ],
+          [
+            80,
+            -0.022,
+            -0.029,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "tool": "workbox_motion",
+      "input": {
+        "prompt": "A man does a single wide backhand strike with his left arm, like a left-handed frisbee throw. He draws his left hand across his belly to the right hip, turns right, then sweeps his left fist out straight ahead at chest height and across to the left. He keeps his right fist low in front of his waist. His weight shifts onto his left leg. He returns to his stance.",
+        "duration": 2.4,
+        "seed": 947
+      },
+      "code": 0,
+      "output": {
+        "file": "motion-f07491d3-5da6-4f8a-8c2e-2174b3e654a8.json",
+        "frames": 72,
+        "fps": 30,
+        "seed": 947,
+        "candidates": 8,
+        "steps": 200,
+        "selected": 6,
+        "duration": 2.3666666666666667,
+        "points": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "Head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "ball_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "ball_r",
+          "grip",
+          "tip"
+        ],
+        "axes": "path[i] 为相对起点的 [左,前]。points[部位][i] 为本帧相对脚下的 [左,上,前] 米。时间 i/fps。grip 和 tip 是白模单手剑的参考挂点。",
+        "height": "clearance[i] 为原片最低脚离地高度，仅供设计。实际起落由 flight 和物理控制器决定。samples 为 [帧,左,前,原离地高度]。",
+        "samples": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            -0.002,
+            0,
+            0
+          ],
+          [
+            12,
+            -0.003,
+            0.001,
+            0
+          ],
+          [
+            18,
+            -0.005,
+            0.001,
+            0
+          ],
+          [
+            24,
+            -0.007,
+            0.002,
+            0
+          ],
+          [
+            30,
+            -0.009,
+            0.002,
+            0
+          ],
+          [
+            36,
+            -0.011,
+            0.003,
+            0
+          ],
+          [
+            42,
+            -0.013,
+            0.003,
+            0
+          ],
+          [
+            48,
+            -0.015,
+            0.003,
+            0
+          ],
+          [
+            54,
+            -0.016,
+            0.004,
+            0
+          ],
+          [
+            60,
+            -0.016,
+            0.003,
+            0
+          ],
+          [
+            66,
+            -0.015,
+            0.003,
+            0
+          ],
+          [
+            71,
+            -0.014,
+            0.002,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "tool": "workbox_exec",
+      "command": "node --input-type=commonjs <<'JS'\nconst fs=require('fs');\nfor (let f of fs.readdirSync('.').filter(f=>/^motion-(70bf|f074)/.test(f))) {\nlet m=JSON.parse(fs.readFileSync(f,'utf8'));console.log(f,m.dur, '');\nconst n=v=>v.toFixed(2).padStart(5), F=a=>a.map(n).join(' '); console.log('frame time    right             left                sep   axis L,U,F          yaw elev      path');\nfor(let i=0;i<m.frames && i<=100;i+=3){let r=m.points.hand_r[i],l=m.points.hand_l[i],d=l.map((v,k)=>v-r[k]),s=Math.hypot(...d),a=d.map(x=>x/s);console.log(i,n(i/m.fps),F(r),'|',F(l),'|',n(s),F(a),'|',Math.round(Math.atan2(a[0],a[2])*180/Math.PI),Math.round(Math.asin(a[1])*180/Math.PI),'|',F(m.path[i]))}\n}\nJS",
+      "code": 0
+    },
+    {
+      "tool": "workbox_motion",
+      "input": {
+        "prompt": "A person raises a sledgehammer over their head with both hands and forcefully swings it down to the ground directly in front of them. Their left hand is the forward hand on the long handle, their right hand is near the waist at impact. They bend at the knees and waist and stand back up.",
+        "duration": 3.3,
+        "seed": 238
+      },
+      "code": 0,
+      "output": {
+        "file": "motion-c3f88aad-df82-4eda-b2b5-af9190dba05a.json",
+        "frames": 99,
+        "fps": 30,
+        "seed": 238,
+        "candidates": 8,
+        "steps": 200,
+        "selected": 5,
+        "duration": 3.2666666666666666,
+        "points": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "Head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "ball_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "ball_r",
+          "grip",
+          "tip"
+        ],
+        "axes": "path[i] 为相对起点的 [左,前]。points[部位][i] 为本帧相对脚下的 [左,上,前] 米。时间 i/fps。grip 和 tip 是白模单手剑的参考挂点。",
+        "height": "clearance[i] 为原片最低脚离地高度，仅供设计。实际起落由 flight 和物理控制器决定。samples 为 [帧,左,前,原离地高度]。",
+        "samples": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0.002,
+            0.015,
+            0
+          ],
+          [
+            12,
+            0.004,
+            0.03,
+            0
+          ],
+          [
+            18,
+            0.007,
+            0.046,
+            0
+          ],
+          [
+            24,
+            0.009,
+            0.063,
+            0
+          ],
+          [
+            30,
+            0.011,
+            0.08,
+            0
+          ],
+          [
+            36,
+            0.014,
+            0.093,
+            0
+          ],
+          [
+            42,
+            0.017,
+            0.1,
+            0
+          ],
+          [
+            48,
+            0.021,
+            0.096,
+            0
+          ],
+          [
+            54,
+            0.027,
+            0.081,
+            0
+          ],
+          [
+            60,
+            0.033,
+            0.06,
+            0
+          ],
+          [
+            66,
+            0.041,
+            0.036,
+            0
+          ],
+          [
+            72,
+            0.049,
+            0.016,
+            0
+          ],
+          [
+            78,
+            0.058,
+            -0.002,
+            0
+          ],
+          [
+            84,
+            0.068,
+            -0.017,
+            0
+          ],
+          [
+            90,
+            0.079,
+            -0.031,
+            0
+          ],
+          [
+            96,
+            0.09,
+            -0.044,
+            0
+          ],
+          [
+            98,
+            0.094,
+            -0.049,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "tool": "workbox_exec",
+      "command": "node --input-type=commonjs <<'JS'\nconst fs=require('fs');\nfor (let f of fs.readdirSync('.').filter(f=>/^motion-(f074)/.test(f))) {\nlet m=JSON.parse(fs.readFileSync(f,'utf8'));console.log(f,m.dur, '');\nconst n=v=>v.toFixed(2).padStart(5), F=a=>a.map(n).join(' '); console.log('frame time    right             left                sep   axis L,U,F          yaw elev      path');\nfor(let i=35;i<m.frames && i<=59;i+=1){let r=m.points.hand_r[i],l=m.points.hand_l[i],d=l.map((v,k)=>v-r[k]),s=Math.hypot(...d),a=d.map(x=>x/s);console.log(i,n(i/m.fps),F(r),'|',F(l),'|',n(s),F(a),'|',Math.round(Math.atan2(a[0],a[2])*180/Math.PI),Math.round(Math.asin(a[1])*180/Math.PI),'|',F(m.path[i]))}\n}\nJS\ngrep -nE '(a1:|h1:|dmg:|poise:)' src/act/weapons.js | head -16",
+      "code": 0
+    },
+    {
+      "tool": "workbox_exec",
+      "command": "node --input-type=commonjs <<'JS'\nconst fs=require('fs');\nfor (let f of fs.readdirSync('.').filter(f=>/^motion-(c3f8)/.test(f))) {\nlet m=JSON.parse(fs.readFileSync(f,'utf8'));console.log(f,m.dur, '');\nconst n=v=>v.toFixed(2).padStart(5), F=a=>a.map(n).join(' '); console.log('frame time    right             left                sep   axis L,U,F          yaw elev      path');\nfor(let i=0;i<m.frames && i<=100;i+=3){let r=m.points.hand_r[i],l=m.points.hand_l[i],d=l.map((v,k)=>v-r[k]),s=Math.hypot(...d),a=d.map(x=>x/s);console.log(i,n(i/m.fps),F(r),'|',F(l),'|',n(s),F(a),'|',Math.round(Math.atan2(a[0],a[2])*180/Math.PI),Math.round(Math.asin(a[1])*180/Math.PI),'|',F(m.path[i]))}\n}\nJS",
+      "code": 0
+    },
+    {
+      "tool": "workbox_motion",
+      "input": {
+        "prompt": "A person raises the left arm high above the head and throws a ball with the left hand hard down onto the ground in front of them. They bend forward as the left arm swings straight down and forward, then stand back up.",
+        "duration": 2.5,
+        "seed": 424
+      },
+      "code": 0,
+      "output": {
+        "file": "motion-ef3abff2-809a-4c5b-82a5-1ad32fddbbc6.json",
+        "frames": 75,
+        "fps": 30,
+        "seed": 424,
+        "candidates": 8,
+        "steps": 200,
+        "selected": 2,
+        "duration": 2.466666666666667,
+        "points": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "Head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "ball_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "ball_r",
+          "grip",
+          "tip"
+        ],
+        "axes": "path[i] 为相对起点的 [左,前]。points[部位][i] 为本帧相对脚下的 [左,上,前] 米。时间 i/fps。grip 和 tip 是白模单手剑的参考挂点。",
+        "height": "clearance[i] 为原片最低脚离地高度，仅供设计。实际起落由 flight 和物理控制器决定。samples 为 [帧,左,前,原离地高度]。",
+        "samples": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0.002,
+            0.004,
+            0
+          ],
+          [
+            12,
+            0.004,
+            0.008,
+            0
+          ],
+          [
+            18,
+            0.006,
+            0.011,
+            0
+          ],
+          [
+            24,
+            0.01,
+            0.014,
+            0
+          ],
+          [
+            30,
+            0.014,
+            0.014,
+            0
+          ],
+          [
+            36,
+            0.021,
+            0.01,
+            0
+          ],
+          [
+            42,
+            0.028,
+            0.005,
+            0
+          ],
+          [
+            48,
+            0.035,
+            -0.001,
+            0
+          ],
+          [
+            54,
+            0.042,
+            -0.007,
+            0
+          ],
+          [
+            60,
+            0.048,
+            -0.014,
+            0
+          ],
+          [
+            66,
+            0.054,
+            -0.021,
+            0
+          ],
+          [
+            72,
+            0.06,
+            -0.028,
+            0
+          ],
+          [
+            74,
+            0.062,
+            -0.03,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "tool": "workbox_exec",
+      "command": "node --input-type=commonjs <<'JS'\nconst fs=require('fs');\nfor (let f of fs.readdirSync('.').filter(f=>/^motion-(ef3a)/.test(f))) {\nlet m=JSON.parse(fs.readFileSync(f,'utf8'));console.log(f,m.dur, '');\nconst n=v=>v.toFixed(2).padStart(5), F=a=>a.map(n).join(' '); console.log('frame time    right             left                sep   axis L,U,F          yaw elev      path');\nfor(let i=0;i<m.frames && i<=100;i+=3){let r=m.points.hand_r[i],l=m.points.hand_l[i],d=l.map((v,k)=>v-r[k]),s=Math.hypot(...d),a=d.map(x=>x/s);console.log(i,n(i/m.fps),F(r),'|',F(l),'|',n(s),F(a),'|',Math.round(Math.atan2(a[0],a[2])*180/Math.PI),Math.round(Math.asin(a[1])*180/Math.PI),'|',F(m.path[i]))}\n}\nJS",
+      "code": 0
+    },
+    {
+      "tool": "workbox_exec",
+      "command": "node --input-type=commonjs <<'JS'\nconst fs=require('fs');\nfor (let f of fs.readdirSync('.').filter(f=>/^motion-(ef3a)/.test(f))) {\nlet m=JSON.parse(fs.readFileSync(f,'utf8'));console.log(f,m.dur, '');\nconst n=v=>v.toFixed(2).padStart(5), F=a=>a.map(n).join(' '); console.log('frame time    right             left                sep   axis L,U,F          yaw elev      path');\nfor(let i=42;i<m.frames && i<=54;i+=1){let r=m.points.hand_r[i],l=m.points.hand_l[i],d=l.map((v,k)=>v-r[k]),s=Math.hypot(...d),a=d.map(x=>x/s);console.log(i,n(i/m.fps),F(r),'|',F(l),'|',n(s),F(a),'|',Math.round(Math.atan2(a[0],a[2])*180/Math.PI),Math.round(Math.asin(a[1])*180/Math.PI),'|',m.path[i])}\n}\nJS\nnode --input-type=commonjs <<'JS'\nfor(let [p,frames] of [['f074',[36,45,48,53,60]],['ef3a',[24,36,39,44,49,54,60,66]]]){\nlet m=JSON.parse(require('fs').readFileSync(require('fs').readdirSync('.').find(f=>f.startsWith('motion-'+p)),'utf8'));console.log(p);for(let i of frames)console.log(i, m.path[i].map((x,k)=>+(x-m.path[frames[0]][k]).toFixed(4)),m.points.foot_l[i],m.points.foot_r[i])}\nJS",
+      "code": 0
+    }
+  ],
+  "results": [
+    {
+      "strikes": {
+        "a1": {
+          "name": "开潮",
+          "motion": {
+            "take": "motion-f07491d3-5da6-4f8a-8c2e-2174b3e654a8.json",
+            "from": 1.2,
+            "to": 2
+          },
+          "timing": {
+            "windup": 0.36,
+            "active": 0.32,
+            "recover": 0.28
+          },
+          "travel": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0.36,
+              -0.003,
+              0
+            ],
+            [
+              0.68,
+              -0.005,
+              0.001
+            ],
+            [
+              0.96,
+              -0.005,
+              0
+            ]
+          ],
+          "contact": {
+            "from": "grip",
+            "to": "tip",
+            "radius": 0
+          },
+          "impact": {
+            "dmg": 3,
+            "poise": 2.5,
+            "knock": 4.5,
+            "lift": 0
+          }
+        },
+        "h1": {
+          "name": "落闸",
+          "motion": {
+            "take": "motion-ef3abff2-809a-4c5b-82a5-1ad32fddbbc6.json",
+            "from": 0.8,
+            "to": 2.2
+          },
+          "timing": {
+            "windup": 0.8,
+            "active": 0.36,
+            "recover": 0.52
+          },
+          "travel": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0.48,
+              0.011,
+              -0.004
+            ],
+            [
+              0.8,
+              0.02,
+              -0.011
+            ],
+            [
+              1,
+              0.026,
+              -0.016
+            ],
+            [
+              1.16,
+              0.031,
+              -0.02
+            ],
+            [
+              1.44,
+              0.038,
+              -0.028
+            ],
+            [
+              1.68,
+              0.044,
+              -0.035
+            ]
+          ],
+          "contact": {
+            "from": "grip",
+            "to": "tip",
+            "radius": 0
+          },
+          "impact": {
+            "dmg": 7,
+            "poise": 8,
+            "knock": 3,
+            "lift": 0
+          }
+        }
+      },
+      "reason": "亲自生成并比较了八段动作，按30fps逐帧检查hand_r与hand_l，以右手指向左手的连线判断柄轴。开潮取原片1.20至2.00秒，有效段对应1.50至1.77秒，双手高度约1.15至1.26米，柄轴从正前向左扫过约72度，俯仰基本水平。落闸取另一片0.80至2.20秒，左手举至约1.90米后向前下压，有效段对应1.47至1.77秒，柄轴仰角由约39度降到8度，形成明显区别于横扫的下劈。两招保留原片的小幅重心位移，不额外制造突进；轻招偏击退，重招偏破韧，不挑飞。原片手距并非恒定0.53米，尤其重招举起时手距约1.09米，需要工坊双握求解校正。重招实际收在腰前，未强行宣称劈至地面或必然击倒。接触仅使用装备真实刃口，不采用旧剑挂点轨迹，不附加范围。尚未接入双握求解或进行实战验证。"
+    },
+    {
+      "a1": {
+        "from": "grip",
+        "to": "tip"
+      },
+      "h1": {
+        "from": "grip",
+        "to": "tip"
+      }
+    },
+    {
+      "changes": {
+        "a1": {
+          "impact": {
+            "dmg": 3,
+            "poise": 2.5,
+            "knock": 2.2,
+            "lift": 0
+          }
+        },
+        "h1": {
+          "travel": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0.48,
+              0.011,
+              0.035
+            ],
+            [
+              0.8,
+              0.02,
+              0.18
+            ],
+            [
+              1,
+              0.026,
+              0.25
+            ],
+            [
+              1.16,
+              0.031,
+              0.26
+            ],
+            [
+              1.44,
+              0.038,
+              0.26
+            ],
+            [
+              1.68,
+              0.044,
+              0.26
+            ]
+          ]
+        }
+      },
+      "reason": "开潮减轻击退，保留横扫的冲击感；落闸随蓄势向前压进26厘米，在劈落时制住前移。估算第一击后目标约在1.89米，第二击实刃最远约到1.93米，有机会自然衔接。保留真实刃口判定，不增加攻击范围或自动追踪，远处仍会落空，实际结果待工坊验证。"
+    }
+  ]
+}

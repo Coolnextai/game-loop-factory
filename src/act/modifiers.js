@@ -25,7 +25,7 @@ export function change(v, op) {
 }
 
 /** Problems with a modifier as data (unknown numbers, bad changes); empty when it is fine. */
-export function checkModifier(m) {
+export function checkModifier(m, weapons = WEAPONS) {
   const out = [];
   if (!m?.id || !m?.name) out.push('a modifier needs an id and a name');
   for (const [k, op] of Object.entries(m?.move || {})) {
@@ -34,7 +34,7 @@ export function checkModifier(m) {
   }
   for (const [k, op] of Object.entries(m?.fight || {})) {
     // a weapon is a name, not a change: what the hero holds while this is on (combat.js WEAPONS)
-    if (k === 'weapon') { if (!(op in WEAPONS)) out.push(`${m.id}: fight.weapon is one of ${Object.keys(WEAPONS).join(', ')}, not ${op}`); continue; }
+    if (k === 'weapon') { if (!Object.hasOwn(weapons, op)) out.push(`${m.id}: fight.weapon is one of ${Object.keys(weapons).join(', ')}, not ${op}`); continue; }
     if (k === 'shield') { if (!(op in SHIELDS)) out.push(`${m.id}: fight.shield is one of ${Object.keys(SHIELDS).join(', ')}, not ${op}`); continue; }
     if (!FIGHT.includes(k)) out.push(`${m.id}: fight.${k} should be one of weapon, ${FIGHT.join(', ')}`);
     try { change(1, op); } catch (e) { out.push(`${m.id}: fight.${k}: ${e.message}`); }
@@ -72,6 +72,7 @@ export function describeChanges(m) {
 }
 
 export function createModifiers({ hero, combat = null }) {
+  const weapons = combat?.weapons || WEAPONS;
   const baseMove = { ...hero.T };
   const H = combat?.hero || null;
   const baseFight = H ? { ...WAYS, dmgMul: 1, staminaMax: H.staminaMax, hpMax: H.hpMax } : null;
@@ -88,7 +89,7 @@ export function createModifiers({ hero, combat = null }) {
     const shield = fight?.shield ?? null;
     if (fight) {
       delete fight.weapon; delete fight.shield;
-      for (const [k, op] of Object.entries(WEAPONS[weapon]?.feel?.move || {})) move[k] = change(move[k], op);
+      for (const [k, op] of Object.entries(weapons[weapon]?.feel?.move || {})) move[k] = change(move[k], op);
     }
     return { move, fight, weapon, shield };
   }
@@ -113,7 +114,7 @@ export function createModifiers({ hero, combat = null }) {
     preview: values,
     /** Adds a modifier (one with the same id is replaced). */
     add(m) {
-      const bad = checkModifier(m);
+      const bad = checkModifier(m, weapons);
       if (bad.length) throw new Error(bad.join('; '));
       const i = list.findIndex((x) => x.id === m.id);
       if (i >= 0) list.splice(i, 1);

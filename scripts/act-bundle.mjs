@@ -52,6 +52,21 @@ for (const id of ['strike-generated','strike-flight']) {
   const {design,result:{strike},take} = JSON.parse(await fs.readFile(new URL('../docs/data/acceptance/'+id+'.json', import.meta.url), 'utf8'));
   sample.variants[id] = { name:design.title, strikes:{blade:{a1:{...strike, motion:{...strike.motion,take}}}} };
 }
+// The same bag lets the player swap equipment in the field, without changing
+// the camera, level geometry, inventory controls or the source animation files.
+const kit = JSON.parse(await fs.readFile(new URL('../docs/data/acceptance/strike-kit.json', import.meta.url), 'utf8'));
+const {id:held, name:label, ...armament} = kit.weapon;
+const gear = {id:held, name:label, kind:'gear', slot:'weapon', armament};
+const equipped = (weapon, spare) => ({ equip:{weapon}, bag:[{item:spare,n:1}] });
+const field = {
+  items:[...sourceLevel.items,gear], actionSets:{authored:kit.strikes},
+  start:equipped(held,'blade'), strikes:{[held]:'authored',blade:sample.variants['strike-generated'].strikes.blade}
+};
+sample.variants['strike-kit'] = { ...field, name:label };
+sample.variants['strike-same'] = {
+  ...field, name:'同套动作 · 更换装备', start:equipped('blade',held),
+  strikes:{[held]:'authored',blade:'authored'}
+};
 for (const [id, patch] of Object.entries(sample.variants)) {
   await fs.writeFile(path.join(out, 'levels', id + '.json'), JSON.stringify({ ...sourceLevel, ...sample.common, ...patch }));
 }

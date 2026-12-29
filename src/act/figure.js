@@ -277,7 +277,7 @@ export function createFigure(lib, opts = {}) {
         st.phase += dir * dt * sp / stride(LOCO, LOCO_SPEED, sp);
         loops(p, LOCO, LOCO_SPEED, sp, st.phase);
         // standing with the blade drawn and a fight on: the sword stance
-        if (f?.pose === 'ready' && opts.weapon === 'blade' && sp < 0.5) { sample(clip(ST.ready), st.keyT, a1, true); blend(p, p, a1, clamp(1 - sp / 0.5, 0, 1)); }
+        if (f?.pose === 'ready' && (opts.weapon === 'blade' || rig.grip2) && sp < 0.5) { sample(clip(ST.ready), st.keyT, a1, true); blend(p, p, a1, clamp(1 - sp / 0.5, 0, 1)); }
         return 'loco';
       }
       case 'crouch': case 'crouchWalk':
@@ -332,13 +332,17 @@ export function createFigure(lib, opts = {}) {
   /** The fight's layer on top of the base pose; returns its key ('' for none). */
   function fight(anim, p, dt) {
     const f = anim.fight; if (!f) return '';
+    if (f.solved) {
+      st.blowEnd = null;
+      copyPose(p, f.solved);
+      return f.pose === 'charge' ? 'charge' : `blow:take:${f.step}`;
+    }
     const air = ['jump', 'fall'].includes(anim.pose);
     switch (f.pose) {
       case 'swing': case 'heavy': {
         if (f.take) {
           st.blowEnd = null;
-          if (f.solved) copyPose(p,f.solved);
-          else sample(motionClip(f.take, lib.bones), f.time, p);
+          sample(motionClip(f.take, lib.bones), f.time, p);
           return `blow:take:${f.step}`;
         }
         if (f.form === 'thrust') return thrust(f, p);
@@ -863,14 +867,16 @@ export function createFigure(lib, opts = {}) {
         const u = st.fade.t / st.fade.dur;
         if (u >= 1) st.fade = null; else blend(out, st.fadeFrom, out, ease(u));
       }
-      if (!f?.take) additive(anim, out, f?.planted ? fk2 : key, dt);
-      carrying(anim, out, dt, !!fk2 || !!st.tail);
+      if (!f?.take && !f?.solved) additive(anim, out, f?.planted ? fk2 : key, dt);
+      const pair = rig.grip2 && rig.edge && rig.heldParts && anim.armed !== false &&
+        !BUSY.has(anim.pose) && f?.form !== 'throw' && !['roll','gone','down'].includes(f?.pose);
+      if (!f?.solved && !pair) carrying(anim, out, dt, !!fk2 || !!st.tail);
       copyPose(st.last, out);
       if (!f?.solved) fitLegs(anim, out, env, dt);
-      if (!f?.take) twoHands(anim, out, dt);
-      st.restGrip = env?.phys && rig.edge && anim.armed && !rig.grip2 && (!f || f.pose === 'ready')
-        ? fitRestGrip(out,lib,rig,env,dt,st.restGrip) : null;
-      opts.layer?.({ p: out, I, Wp, Wq, restW, fk, turn, twoBone, handTo, copyPose, blend }, anim, dt); // a body's own work on top (soldier.js)
+      if (!f?.take && !f?.solved && !pair) twoHands(anim, out, dt);
+      if (!f?.solved) opts.layer?.({ p: out, I, Wp, Wq, restW, fk, turn, twoBone, handTo, copyPose, blend }, anim, dt); // a body's own work on top (soldier.js)
+      st.restGrip = pair || (env?.phys && rig.edge && anim.armed && !rig.grip2 && (!f || f.pose === 'ready'))
+        ? fitRestGrip(out,lib,rig,env || {},dt,st.restGrip,!!f?.solved) : null;
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';
       // the blade in the hand or on the back (reaching back for it, still on the back)

@@ -86,7 +86,10 @@ export const moveOf = (w, id, known) => { const m = id && w?.moves?.[id]; return
 export const finisherOf = (w, n, known) => moveOf(w, 'h' + Math.max(1, n), known) || w?.moves?.h1 || null;
 
 /** The map as rows for a page: [{ tap: name, hold: name, chain, lit }], a rung each. */
-export const ladderOf = (w, known) => (w?.moves ? w.combo : []).map((m, i) => { const h = w.moves['h' + (i + 1)]; return { tap: m.name, hold: h.name, chain: h.chain || null, lit: !h.chain || known.has(h.chain) }; });
+export const ladderOf = (w, known) => (w?.moves ? w.combo : []).map((m, i) => {
+  const h = w.moves['h' + (i + 1)] || w.moves.h1;
+  return { tap: m.name, hold: h?.name || '', chain: h?.chain || null, lit: !h?.chain || known.has(h.chain) };
+});
 
 /** What the first blow is out of each thing the hero may be doing: [{ when, name, chain, lit }]. */
 export const openersOf = (w, known) => [['run', '跑着'], ['air', '跳起'], ['roll', '翻滚后'], ['guard', '挡住后'], ['open', '对方踉跄']].filter(([id]) => w?.moves?.[id])

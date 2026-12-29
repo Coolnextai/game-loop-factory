@@ -19,7 +19,7 @@ import { wardrobePanel, keepOutfit, keptOutfit } from './wardrobe-panel.js';
 import { outfitKey, OUTFITS } from './outfits.js';
 import { createPhysics } from './physics.js';
 import { createAvatar } from './avatar.js';
-import { createCombat, WEAPONS, timeScaleOf } from './combat.js';
+import { createCombat, timeScaleOf } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods, fAction, fSpot } from './mods/index.js';
 import { kindOf, roomAt, titleCard } from './ui.js';
@@ -48,7 +48,7 @@ import { trialRun, sceneOf } from './trial.js';
 import { tryOf, tryMeta } from './tries.js';
 import { resolveLevel } from './dungeon.js';
 import { createView } from './view.js';
-import { wornLooks, looksOf, lookOf, weaponLook } from './looks.js';
+import { wornLooks, lookOf, weaponLook } from './looks.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { FN } from './props.js';
@@ -264,7 +264,7 @@ function troopFrame(f){
 }
 let cam=followCamera();
 const canvas = document.getElementById('view');
-const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
+const wearLooks = cb.looks; // the looks as this game has them (SU.7)
 // What is worn, the weapon in the metal the smith has brought it to (temper.js).
 let homes = mods.find((m) => m.id === 'homes'), smithed = homes?.forge; // a new day brings new ones (bindWatch)
 const gearLooks = () => { const out = wornLooks(world.state.equip, world.items, cb.weapon, wearLooks); if (out.weapon && smithed) out.weapon = { ...out.weapon, tier: world.state.equip.weapon ? smithed.tier(world.state.equip.weapon) : 0 }; return out; };
@@ -603,8 +603,8 @@ let turning = false;
 const situation = () => ({
   hasThunder: !!powersMod?.has('thunder'), hasSlow: !!powersMod?.has('slow'), hasBag,
   otherWeapon: hasBag && !!world.equip.spareWeapon(), canUse: true, hasHook: !!hookMod,
-  handThrows: !!WEAPONS[cb.weapon]?.throw,
-  handAims: !!WEAPONS[cb.weapon]?.aim, hasShield: !!cb.hero?.shield,
+  handThrows: !!cb.hero.wpn?.throw,
+  handAims: !!cb.hero.wpn?.aim, hasShield: !!cb.hero?.shield,
   hasModes: modes.list.length > 1,
   hasOrders: !!command, hasField:!!level.field,
 });
@@ -1183,7 +1183,7 @@ function frame(now) {
   if (wheelOk && inp.hit.wheel && input.device === 'touch') { if (wheel.isOpen) { wheel.close(); wheelPinned = false; } else wheelPinned = true; } // tapped again: closed, nothing changed
   if (!wheelOk) wheelPinned=false;
   const wheelHeld = wheelOk && ((inp.down.wheel && input.device !== 'touch') || wheelPinned);
-  if (wheelHeld && !wheel.isOpen) wheel.open(wheelOf(world));
+  if (wheelHeld && !wheel.isOpen) wheel.open(wheelOf(world, cb.weapons));
   if (wheel.isOpen) {
     wheel.aim(-inp.look[0] / MOUSE_PX, inp.look[1] / MOUSE_PX);
     if (inp.zoom) wheel.cycle(Math.sign(inp.zoom));
@@ -1621,8 +1621,8 @@ function frame(now) {
     document.body.toggleAttribute('data-hauling',!!held);
     document.body.toggleAttribute('data-casting',!!field.armed);
   }
-  const bow = sit.handAims && !!WEAPONS[cb.weapon].draw;
-  const primary = fr.raised ? '投出' : !sit.handAims ? (WEAPONS[cb.weapon]?.cast?'施法':BUTTONS.attack.touch) : fr.reload>0 && !bow ? '装填' : fr.draw>0 || !bow && fr.aiming ? '松手' : bow ? '拉弓' : '瞄准';
+  const bow = sit.handAims && !!cb.hero.wpn.draw;
+  const primary = fr.raised ? '投出' : !sit.handAims ? (cb.hero.wpn?.cast?'施法':BUTTONS.attack.touch) : fr.reload>0 && !bow ? '装填' : fr.draw>0 || !bow && fr.aiming ? '松手' : bow ? '拉弓' : '瞄准';
   const keyName = (b) => input.device==='pad' ? BUTTONS[b].padShow : BUTTONS[b].show;
   if (hasBag) input.showWeapon(battle?.controlled ? (battle.info.gun?'射击':'攻击') : primary, battle?.controlled ? true : actionFor('guard','held',sit)?.id==='guard' && !sit.handAims ? actionFor('guard','held',sit).name : null);
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
@@ -1664,7 +1664,7 @@ function frame(now) {
   const status = {
     gold: hasBag || command || level.line ? world.state.wallet?.gold : null,
     // nothing in the hand says so; a gun reloading says so (SC.17: empty, it fires nothing)
-    weapon: wName && (fr.reload > 0 && !bow && !WEAPONS[cb.weapon]?.cast ? `${wName}　装填 ${fr.reload.toFixed(1)} 秒` :
+    weapon: wName && (fr.reload > 0 && !bow && !cb.hero.wpn?.cast ? `${wName}　装填 ${fr.reload.toFixed(1)} 秒` :
       input.device!=='touch' && sit.handAims && !fr.aiming ? wName+' · '+keyName('guard')+' 瞄准' : wName),
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,

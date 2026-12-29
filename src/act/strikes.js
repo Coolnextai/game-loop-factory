@@ -34,8 +34,11 @@ export function strikeSpec(spec, { motion, travel, timing, contact, flight, land
     if (!['any','air','ground','land'].includes(contact.when ?? 'any')) throw Error('无效的接触时机');
     delete next.cuts;
     if (contact.from || contact.to) {
-      if (![contact.from,contact.to].every(k => Array.isArray(take?.points?.[k]) && take.points[k].length === take.frames) ||
-        !Number.isFinite(contact.radius) || contact.radius < 0) throw Error('接触部位或半径无效');
+      const held = k => k === 'grip' || k === 'tip';
+      const ends = [contact.from,contact.to];
+      const radius = contact.radius === undefined && ends.every(held) ? 0 : contact.radius;
+      if (!take || !ends.every(k => held(k) || Array.isArray(take.points?.[k]) && take.points[k].length === take.frames) ||
+        !Number.isFinite(radius) || radius < 0) throw Error('接触部位或半径无效');
     } else {
       for (const k of ['reach', 'arc']) {
         if (!Number.isFinite(contact[k]) || contact[k] < 0) throw Error('无效的接触范围 ' + k);

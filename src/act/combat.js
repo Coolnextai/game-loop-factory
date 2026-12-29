@@ -305,6 +305,7 @@ export const deepOf = (s) => (s.dash ? 0.9 : Math.min(1, Math.max(0.45, (s.lunge
 
 import { swingPhase, strikePose, strikeImpact, strikeSpec, strikeDuration, flightDrive, resolveFlight, canContact } from './strikes.js';
 import { solveHeldMotion } from './motion-body.js';
+import { bindArmaments } from './armaments.js';
 import { motionTime, motionDelta, sweptContact } from './motion.js';
 export { swingPhase };
 
@@ -320,7 +321,8 @@ export function cutOf(a) {
 /** Has a blade going round (from a bearing off the facing, deg; u: how far through) come to someone at `rel` rad off it, so wide (rad)? */
 export const cameRound = (from, u, rel, wide, back = false) => { if (back) { from = -from; rel = -rel; } const at = ((rel - wide) / DEG - from) % 360; return (at + 360) % 360 <= 360 * Math.min(1, u * 1.12) || (at + 360) % 360 > 360 - 2 * wide / DEG; };
 
-export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes = level.strikes } = {}) {
+export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes: requested = level.strikes } = {}) {
+  const {weapons, looks, strikes} = bindArmaments({items:level.items, looks:level.looks, actionSets:level.actionSets, strikes:requested});
   const C = { ...COMBAT, ...tune };
   const S = senseOf(level); // sound and a guard's mind (sense.js)
   const fighters = [];
@@ -346,6 +348,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
   }
 
   const H = makeFighter({ id: 'hero', side: 'hero', type: 'hero', ch: hero, def: { name: '主角', hp: C.hp }, home: [...hero.feet], homeYaw: hero.yaw, n: 0 });
+  H.wpn = weapons[H.wpnId];
   (level.foes || []).forEach((s, i) => {
     const kind = foeKind(s.type, level);
     if (!kind) throw new Error(`unknown foe type ${s.type}`);
@@ -387,7 +390,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
   const onArm = () => { const free = handsOf(H.wpn) < 2; H.shield = boardId && free ? SHIELDS[boardId] : null; H.slung = !!boardId && !free; };
   let bareId = 'blade'; // what the hero holds with no weapon worn (setBare)
   const cb = {
-    C, fighters, hero: H, foes, allies: [], arrows, events, lock: null, strikables: null,
+    C, weapons, looks, fighters, hero: H, foes, allies: [], arrows, events, lock: null, strikables: null,
     respawnAt: { at: [...level.spawn], yaw: level.spawnYaw },
     alarm: false, // the alarm is up (样板关 SP.8): every guard is after the hero
     flash: 0, // s of a lightning flash left (样板关 SP.17, mods/storm.js): everything is lit
@@ -396,10 +399,18 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
     marks: [], // lightning about to strike (a boss's bolt): { at, r, t (s left), by }
     get time() { return time; },
     /** What the hero holds with no weapon worn: 'blade' (a level with nothing to wear) or 'fists' (world.js). */
-    setBare(id) { bareId = WEAPONS[id] ? id : 'blade'; },
+    setBare(id) { bareId = Object.hasOwn(weapons,id) ? id : 'blade'; },
     get bare() { return bareId; },
     /** The hero's weapon, by name in WEAPONS (the bare hand's when the name is unknown or none). */
-    setWeapon(id) { const k = WEAPONS[id] ? id : bareId; if (k !== H.wpnId) { if (H.act?.kind==='aim') H.act=null; H.wasAiming=false; H.wpnId = k; H.wpn = WEAPONS[k]; H.reloadT = 0; H.stopsArrows = !!H.wpn.stopsArrows; onArm(); emit('weapon', { to: k }); } },
+    setWeapon(id) {
+      const k = Object.hasOwn(weapons,id) ? id : bareId;
+      if (k === H.wpnId) return;
+      // The old sweep and its queued follow-up belong to the old grip.
+      if (H.act?.kind === 'aim' || H.act?.kind === 'charge' || H.act?.strike) H.act=null;
+      H.string = null; H.owed = 0; H.wasAiming = false;
+      H.wpnId = k; H.wpn = weapons[k]; H.reloadT = 0;
+      H.stopsArrows = !!H.wpn.stopsArrows; onArm(); emit('weapon', { to: k });
+    },
     /** The shield worn (SHIELDS, or null): on the arm while the weapon leaves a hand for it (H.shield), else slung (H.slung). */
     setShield(id) { boardId = SHIELDS[id] ? id : null; onArm(); },
     get weapon() { return H.wpnId; },
@@ -642,8 +653,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
   }
 
   function startSwing(f, spec, step, yaw, target) {
+    const previous = f.act?.frame;
     f.act = { kind: 'swing', spec, step, t: 0, yaw, target, hit: new Set(), heavy: !!spec.heavyBlow };
     if (f === H && spec.id && !spec.shot && strikes) f.act.strike = strikes[f.wpnId]?.[spec.id];
+    if (previous && f.act.strike?.motion?.take) f.act.frame = previous;
     f.guard = false;
     emit('swing', { by: f.id, step, heavy: f.act.heavy });
   }
@@ -1050,6 +1063,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
   function heroThink(input, dt) {
     const ch = H.ch; const mv = input.move || [0, 0]; const mag = hyp(mv[0], mv[1]);
     H.plain = !!input.plain; // someone else has the hero in hand: no scrolls spent
+    if (!input.attack || input.attackPressed) H.obstructed = false;
     if (input.attackPressed) { H.buf.attack = C.buffer; H.holdT = 0; }
     if (input.attack) H.holdT += dt;
     if (input.rollPressed) H.buf.roll = C.buffer;
@@ -1164,11 +1178,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
       if (free && H.rollT > 0 && H.stamina > 0 && knows('roll')) return { move: knows('roll') };
       // (in a string a few steps between two blows are only steps: it takes a sprint)
       if (free && hyp(ch.vel[0], ch.vel[2]) > C.dashAt && (!string.n || input.sprint) && knows('run')) return { move: knows('run') };
-      return { move: knows('a' + nextOf(string.n)) };
+      return { move: knows('a' + nextOf(string.n)) || knows('a1') };
     };
     const strike = ({ move, on = null, ...more }) => {
       H.buf.attack = 0; H.rollT = H.counterT = H.owed = 0; H.guard = false;
-      const step = move.heavyBlow ? move.step : nextOf(string.n) - 1;
+      const step = move.heavyBlow || /^a\d$/.test(move.id) ? move.step : nextOf(string.n) - 1;
       string.t = string.age = 0;
       if (!move.heavyBlow) string.n = step + 1; else if (!on) string.n = 0;
       if (on) on.act.spent = true;
@@ -1308,10 +1322,13 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
         }
       } else if (turnNow()) turn();
       else if (press) strike(press);
-      else if (!twoHands && H.owed && linked && H.stamina > 0) release(finisherOf(W, string.n, cb.chains), H.owed);
-      else if (W.moves && !twoHands && onGround && input.attack && (free ? H.holdT >= C.chargeMin : recover && light(a.spec) && H.holdT >= C.chargeAfter)) {
+      else if (!twoHands && H.owed && linked && H.stamina > 0 && finisherOf(W,string.n,cb.chains)) release(finisherOf(W, string.n, cb.chains), H.owed);
+      else if (W.moves && !twoHands && onGround && input.attack && !H.obstructed && finisherOf(W,string.n,cb.chains) && (free ? H.holdT >= C.chargeMin : recover && light(a.spec) && H.holdT >= C.chargeAfter)) {
         // kept down: the finisher of the blow just struck is wound up, and let go when the button is
-        draw(); H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw, spec: finisherOf(W, string.n, cb.chains) };
+        const spec = finisherOf(W, string.n, cb.chains);
+        draw(); H.act = { kind: 'charge', t: H.holdT, yaw: ch.yaw, spec };
+        const preparing = strikes?.[H.wpnId]?.[spec.id]?.motion;
+        if (preparing?.take) { H.act.preparing = preparing; H.act.frame = a?.frame; }
       } else if (a?.kind === 'charge') {
         a.t = H.holdT;
         // raised to be thrown (a.up): it turns to the crosshair's line as an aimed shot does
@@ -1990,12 +2007,19 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
     // blows land on the bodies where they now are
     for (const f of fighters) {
       const a = f.act;
-      if (f.gone || frozen.get(f) || a?.kind !== 'swing') continue;
-      if (a.strike?.motion?.take) {
-        const time = motionTime(a.strike.motion, a.t, strikeDuration(a.spec));
-        a.frame = solveHeldMotion(a.strike.motion.take, time, f.ch, phys, f.wpnId, a.frame, dt, fighters, f.ch.anim.fight?.pose === 'ready');
-        if (a.frame.blocked) { emit('obstructed',{by:f.id}); f.act=null; continue; }
+      if (f.gone || frozen.get(f) || !a) continue;
+      // Wind up from the preceding grip without exposing a damage window.
+      const motion = a.preparing ?? a.strike?.motion;
+      if (motion?.take) {
+        const time = a.preparing ? motion.from ?? 0 : motionTime(motion, a.t, strikeDuration(a.spec));
+        a.frame = solveHeldMotion(motion.take, time, f.ch, phys, f.wpnId, a.frame, dt, fighters, f.ch.anim.fight?.pose === 'ready',looks[f.wpnId]);
+        if (a.frame.blocked) {
+          // Don't re-arm a blocked swing as a fresh charge on the same held press.
+          f.obstructed = true; f.owed = 0; f.buf.attack = 0;
+          emit('obstructed',{by:f.id}); f.act=null; continue;
+        }
       }
+      if (a.kind !== 'swing') continue;
       if (!canContact(a, f.ch)) continue;
       const blow = cutOf(a); if (!blow) continue;
       if (blow.cut && a.cut !== blow.cut) {
@@ -2014,7 +2038,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
         const prev = a.segment;
         a.segment = segment;
         const edge = a.frame?.axis && [a.strike.contact.from,a.strike.contact.to].some(k => k === 'tip' || k === 'grip');
-        const width = edge ? Math.min(a.frame.radius, a.strike.contact.radius) : a.strike.contact.radius;
+        const width = edge ? Math.min(a.frame.radius, a.strike.contact.radius ?? a.frame.radius) : a.strike.contact.radius;
         touches = (feet, body) => sweptContact(segment, prev, width, feet, body);
       }
       // a gun's blow is its ball: it flies once, then the gun reloads
@@ -2123,7 +2147,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
       }
       case 'aim': return { pose: 'aim', form: H.wpn.combo[0].form, k: clamp(a.t / C.aimRaise, 0, 1), draw: H.wpn.draw ? clamp((a.draw || 0) / H.wpn.draw, 0, 1) : 0, pitch: (a.pitch || 0) * 180 / Math.PI };
       case 'hurl': return { pose: 'swing', form: 'throw', phase: a.t < a.dur * .3 ? 'active' : 'recover', u: a.t < a.dur * .3 ? a.t / (a.dur * .3) : (a.t / a.dur - .3) / .7, step: 0, w: [0, a.dur * .3, a.dur * .7] };
-      case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1), form: f !== H ? undefined : a.up ? 'throw' : a.spec?.form, anim: a.spec?.anim, animFrom: a.spec?.animFrom, pitch: (a.pitch || 0) * 180 / Math.PI };
+      case 'charge': return { pose: 'charge', ...(a.preparing && {solved:a.frame?.pose}), k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1), form: f !== H ? undefined : a.up ? 'throw' : a.spec?.form, anim: a.spec?.anim, animFrom: a.spec?.animFrom, pitch: (a.pitch || 0) * 180 / Math.PI };
       case 'roll': return { pose: 'roll', u: a.t / C.rollTime };
       case 'rush': return { pose: 'swing', form: 'slash', phase: a.v > 0 ? 'active' : a.v ? 'recover' : 'windup', u: clamp(a.t / a.dur, 0, 1), step: 0, w: [a.dur, a.dur, a.dur] };
       case 'shoot': {

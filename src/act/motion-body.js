@@ -1,7 +1,7 @@
 // A fixed-step pose in metres. Both the renderer and the combat queries consume
 // this result. Never interpolate a pair of independently moving blade endpoints.
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { newPose, sample } from './clips.js';
+import { blend, copyPose, newPose, sample } from './clips.js';
 import { motionClip, sweptContact } from './motion.js';
 import { weaponLook, looksOf, LOOKS } from './looks.js';
 import { bladeEnds } from './blade-track.js';
@@ -33,14 +33,14 @@ function forward(bones, pose, ch) {
     const parentQ = parent<0 ? facing : rot[parent];
     const offset = name==='pelvis' ? vec().fromArray(pose.p) : Array.isArray(t) ? vec().fromArray(t) : t.clone();
     pos[i] = offset.applyQuaternion(parentQ).add(parent<0 ? vec().fromArray(ch.feet) : pos[parent]);
-    rot[i] = parentQ.clone().multiply(quat().fromArray(pose.q,i*4));
+    rot[i] = parentQ.clone().multiply(quat().fromArray(pose.q,i*4)).normalize();
     joints[name] = pos[i];
   }
   return {pos,rot,joints};
 }
 
 // Conservative samples down the trunk and limbs, including the off hand.
-function body(j) {
+function body(j, arms=true) {
   const out=[];
   function link(a,b,r) {
     const n=Math.max(1,Math.ceil(a.distanceTo(b)/r));
@@ -53,15 +53,209 @@ function body(j) {
   for(const side of ['l','r']) {
     link(j['thigh_'+side],j['calf_'+side],.11);
     link(j['calf_'+side],j['foot_'+side],.10);
-    link(j['upperarm_'+side],j['lowerarm_'+side],.085);
+    if (arms) link(j['upperarm_'+side],j['lowerarm_'+side],.085);
+    else {
+      const heel=j['foot_'+side], ball=j['ball_'+side];
+      link(heel,ball.clone().addScaledVector(unit(heel,ball),.075),.11);
+    }
   }
-  link(j.lowerarm_l,j.hand_l,.08);
+  if (arms) link(j.lowerarm_l,j.hand_l,.08);
   return out;
 }
 
 function clear(phys, a, b, radius) {
+  if (!phys) return true; // the standalone pose viewer has no physics world
   const ray=to(a,b), length=ray.length();
   return length < 1e-5 || phys.sweepBall(a.toArray(),ray.normalize().toArray(),length,radius) >= length-1e-5;
+}
+
+// A socket's origin is the centre of the fist, offset from the wrist.
+// Weapon +Y is hand +Z. Keep the two grips fixed on the same rigid shaft
+// and adjust the whole object to stay in both arms' reach.
+const palm = (frame,i) => vec(0,GRIP.along,0).applyQuaternion(frame.rot[i]).add(frame.pos[i]);
+const across = (v,axis) => v.addScaledVector(axis,-v.dot(axis));
+const basis = (y,z) => quat().setFromRotationMatrix(new Matrix4().makeBasis(vec().crossVectors(y,z),y,z));
+const along = (a,b,p) => {
+  const d=to(a,b);
+  return a.clone().addScaledVector(d,Math.min(1,Math.max(0,to(a,p).dot(d)/(d.lengthSq()||1))));
+};
+
+function armChain(bones,frame,side,prev) {
+  const names=['upperarm','lowerarm','hand'].map(s=>s+'_'+side);
+  const [u,l,h]=names.map(name=>bones.findIndex(b=>b.name===name));
+  const [shoulder,elbow,wrist]=names.map(n=>frame.joints[n]);
+  const a=shoulder.distanceTo(elbow), b=elbow.distanceTo(wrist);
+  const pole=to(shoulder,elbow).addScaledVector(UP,-.12);
+  const last=prev?.points[names[1]];
+  if(last) pole.lerp(to(shoulder,vec(...last)),.7);
+  function target(at,axis) {
+    const y=across(to(shoulder,at),axis);
+    if(y.lengthSq()<.0001) across(y.copy(pole),axis);
+    y.normalize();
+    return {y,hand:at.clone().addScaledVector(y,-GRIP.along)};
+  }
+  // Analytic two-link IK. Keep segment lengths and the anatomical bend
+  // plane. Only write local rotations once the complete pair is feasible.
+  function solve(at,axis) {
+    const {y,hand}=target(at,axis);
+    let joint;
+    for(let pass=0;pass<3;pass++) {
+      const d=hand.distanceTo(shoulder);
+      if(d>=a+b || d<=Math.abs(a-b)+.001 || y.lengthSq()<.99) return;
+      const dir=unit(shoulder,hand), bend=across(pole.clone(),dir);
+      if(bend.lengthSq()<1e-6) across(bend.copy(axis),dir);
+      const t=(a*a-b*b+d*d)/(2*d);
+      joint=shoulder.clone().addScaledVector(dir,t).addScaledVector(bend.normalize(),Math.sqrt(Math.max(0,a*a-t*t)));
+      // Wrap the palm around the shaft with the wrist behind it. Near
+      // full extension the permissible wrist rotation becomes very small.
+      if(pass===2) break;
+      const next=across(to(joint,at),axis).normalize();
+      if(at.clone().addScaledVector(next,-GRIP.along).distanceTo(shoulder)>=a+b-.001) break;
+      y.copy(next);
+      hand.copy(at).addScaledVector(y,-GRIP.along);
+    }
+    const upper=quat().setFromUnitVectors(unit(shoulder,elbow),unit(shoulder,joint)).multiply(frame.rot[u]);
+    const forearm=unit(joint,hand);
+    if(forearm.dot(y)<.15) return;
+    // Rotate the forearm with the grip rather than leaving its old twist.
+    const lower=basis(forearm,across(axis.clone(),forearm).normalize());
+    const rotation=basis(y,axis);
+    return {shoulder,joint,hand,y,rotation,write(pose){
+      frame.rot[bones[u].parent].clone().invert().multiply(upper).toArray(pose.q,u*4);
+      upper.clone().invert().multiply(lower).toArray(pose.q,l*4);
+      lower.clone().invert().multiply(rotation).toArray(pose.q,h*4);
+    }};
+  }
+  return {shoulder,h,reach:a+b-.006,target,solve};
+}
+
+function twoGrip(frame,bones,pose,look,prev,dt,phys,targets,guide=frame) {
+  const {grip2,parts,edge,radius=.045}=look;
+  const right=armChain(bones,frame,'r',prev), left=armChain(bones,frame,'l',prev);
+  const a=palm(guide,right.h), b=palm(guide,left.h);
+  const raw=unit(a,b).multiplyScalar(Math.sign(grip2)), centre=a.clone().lerp(b,.5);
+  const acrossBody=unit(right.shoulder,left.shoulder);
+  const ahead=vec().crossVectors(acrossBody,unit(frame.joints.pelvis,frame.joints.neck_01)).normalize();
+  if (!raw.lengthSq()) raw.copy(acrossBody);
+  const self=body(frame.joints,false);
+  const old=prev?.axis, maxStep=tipSpeed*dt;
+  const rear=Math.min(0,...parts.map(p=>p.at[1]-p.size[1]/2));
+  const front=Math.max(grip2,...parts.map(p=>p.at[1]+p.size[1]/2));
+  const span=Math.max(-rear,front);
+  const angle=Math.min(angularSpeed*dt,maxStep/Math.max(span,.1));
+  const last=prev?.origin;
+  let intercepted=false;
+  function attempt(axis,origin) {
+    // Alternate projections onto each arm's reach sphere and the outside
+    // of the torso. Move both grips together, never slide a hand on the pole.
+    const second=()=>origin.clone().addScaledVector(axis,grip2);
+    for(let n=0;n<6;n++) {
+      for(const arm of [right,left]) {
+        const {hand}=arm.target(arm===right ? origin : second(),axis);
+        const d=hand.distanceTo(arm.shoulder);
+        if(d>arm.reach) origin.addScaledVector(unit(hand,arm.shoulder),d-arm.reach);
+      }
+      const start=origin.clone().addScaledVector(axis,rear), end=origin.clone().addScaledVector(axis,front);
+      let moved=false;
+      for(const [p,r] of self) {
+        const away=to(p,along(start,end,p)), d=away.length();
+        if(d>=r+.054) continue;
+        if(away.dot(ahead)<.025) across(away.copy(ahead),axis);
+        away.normalize().multiplyScalar(r+.055-d);
+        origin.add(away);
+        start.add(away); end.add(away);
+        moved=true;
+      }
+      if(!moved) break;
+    }
+    const r=right.solve(origin,axis), l=left.solve(second(),axis);
+    if(!r || !l) return;
+    const x=vec().crossVectors(r.y,axis);
+    const point=([i,j,k])=>origin.clone().addScaledVector(x,i).addScaledVector(axis,j).addScaledVector(r.y,-k);
+    const [base,tip]=edge.map(point);
+    if(prev && tip.distanceTo(vec(...prev.points.tip))>maxStep+.0001) return;
+    const segment=[base.toArray(),tip.toArray()];
+    if(targets.some(t=>sweptContact(segment,null,Math.min(radius/2,.005),t.feet,t.T))) {
+      intercepted=true;
+      return;
+    }
+    const ends=[];
+    for(const {size,at} of parts) {
+      const k=size.indexOf(Math.max(...size)), rad=Math.hypot(...size.filter((_,i)=>i!==k))*.5;
+      const end=at.slice();
+      end[k]-=size[k]/2;
+      const p=point(end);
+      end[k]+=size[k];
+      const q=point(end);
+      for(const [c,w] of self) if(along(p,q,c).distanceToSquared(c)<(rad+w)**2) return;
+      for(const arm of [r,l]) {
+        for(const v of [arm.shoulder,arm.joint,arm.shoulder.clone().lerp(arm.joint,.5),arm.joint.clone().lerp(arm.hand,.6)]) {
+          if(along(p,q,v).distanceToSquared(v)<(rad+.085)**2) return;
+        }
+      }
+      if(!clear(phys,p,q,rad) || !clear(phys,q,p,rad)) return;
+      for(const v of [p,q]) {
+        const prior=prev?.ends?.[ends.length];
+        if(prior && (prior.distanceTo(v)>maxStep+.0001 || !clear(phys,prior,v,rad))) return;
+        ends.push(v);
+      }
+    }
+    for(const arm of [r,l]) {
+      if(!clear(phys,frame.joints.spine_03,arm.shoulder,.08) || !clear(phys,arm.shoulder,arm.joint,.08) ||
+        !clear(phys,arm.joint,arm.hand,.075) || !clear(phys,arm.hand,arm.hand.clone().addScaledVector(arm.y,.15),.052)) return;
+    }
+    r.write(pose); l.write(pose);
+    return {origin,axis,base,tip,ends,radius};
+  }
+  const start=old || raw;
+  const aim=old ? old.clone().applyQuaternion(quat().rotateTowards(quat().setFromUnitVectors(old,raw),angle)) : raw;
+  const target=centre.clone().addScaledVector(aim,-grip2/2);
+  if(last) target.sub(last).clampLength(0,maxStep*.55).add(last);
+  function advance(t) {
+    const axis=start.clone().lerp(aim,t).normalize();
+    const origin=last ? last.clone().lerp(target,t) : target.clone();
+    return attempt(axis,origin);
+  }
+  let hi=1;
+  for(const t of old ? [1,.65,.35,0] : [1]) {
+    let fitted=advance(t);
+    if(!fitted) { hi=t; continue; }
+    // A thin cutting edge can move several diameters in a single step.
+    // Stop at first contact instead of snapping to the previous clear pose.
+    if(intercepted && old) {
+      let lo=t;
+      for(let k=0;k<7;k++) {
+        const mid=(lo+hi)/2, nearer=advance(mid);
+        if(nearer) { lo=mid; fitted=nearer; }
+        else hi=mid;
+      }
+    }
+    return fitted;
+  }
+  // A shaft braced against an obstacle may need to withdraw before
+  // rotating. Keep its old orientation and try a short two-hand retreat.
+  if(last && guide===frame) {
+    for(const d of [ahead,old,UP,acrossBody]) {
+      for(const shift of [-.025,.025,-.075,.075,-.14,.14]) {
+        const fitted=attempt(old,last.clone().addScaledVector(d,shift));
+        if(fitted) return fitted;
+      }
+    }
+  }
+  // Try nearby directions when the front or rear end hits scenery.
+  const tangent=across((Math.abs(start.y)<.9 ? UP : ahead).clone(),start).normalize();
+  const side=vec().crossVectors(start,tangent);
+  for(const theta of (old ? [angle*.5,angle] : [.32,.7,1.1,1.6,2.2,2.8])) {
+    for(let i=0;i<12;i++) {
+      const phi=i*Math.PI/6;
+      const axis=start.clone().multiplyScalar(Math.cos(theta)).addScaledVector(tangent,Math.sin(theta)*Math.cos(phi))
+        .addScaledVector(side,Math.sin(theta)*Math.sin(phi));
+      const origin=last ? last.clone() : centre.clone().addScaledVector(axis,-grip2/2);
+      const fitted=attempt(axis,origin) || (last && guide===frame &&
+        attempt(axis,last.clone().addScaledVector(ahead,-Math.min(.08,maxStep*.35))));
+      if(fitted) return fitted;
+    }
+  }
 }
 
 // Refit the soles AFTER limiting joint rotations. Otherwise a dropping
@@ -95,15 +289,62 @@ function armsClear(phys,j) {
   return true;
 }
 
+// The character cylinder can stop while the previous stride still projects
+// past it. Refit the soles, then retract the residual lean from nearby walls.
+function settle(bones,pose,ch,phys) {
+  const frame=forward(bones,pose,ch);
+  const feet=support(frame,bones,pose,ch,phys);
+  if(!phys) return frame;
+  const [x,y,z]=ch.feet, offset=vec();
+  function limit(p,r) {
+    const dir=vec(p.x+offset.x-x,0,p.z+offset.z-z), distance=dir.length();
+    if(distance+r<.29 || distance<1e-5) return;
+    const start=[x,Math.max(y+r+.01,p.y),z];
+    const free=phys.sweepBall(start,dir.normalize().toArray(),distance,r);
+    if(free<distance) offset.addScaledVector(dir,free-distance-.003);
+  }
+  for(const p of feet) limit(p,.012);
+  for(const [p,r] of body(frame.joints,false)) limit(p,r);
+  if(offset.lengthSq()>0) {
+    for(const p of frame.pos) p.add(offset);
+    offset.applyQuaternion(frame.rot[0].clone().invert()).add(vec(...pose.p)).toArray(pose.p);
+  }
+  return frame;
+}
+
 // Keep the weapon out of scenery while blending back to locomotion. This
 // operates on the final pose, since a resting hand has no active hit region.
-export function fitRestGrip(pose, lib, rig, {phys,pos,yaw}, dt, last) {
+export function fitRestGrip(pose, lib, rig, {phys,pos=[0,0,0],yaw=0}, dt, last, solved=false) {
   const idx=lib.index.hand_r, edge=rig.edge;
-  const frame=forward(lib.bones,pose,{feet:pos,yaw});
+  const ch={feet:pos,yaw,grounded:!!phys};
+  if (rig.grip2) {
+    const look={edge,grip2:rig.grip2,parts:rig.heldParts,radius:rig.heldRadius};
+    const prev=last?.edge===edge ? last : null;
+    if (solved) {
+      const frame=forward(lib.bones,pose,ch);
+      const origin=palm(frame,idx), axis=vec(0,0,1).applyQuaternion(frame.rot[idx]);
+      const [x,y,z]=edge[1];
+      const tip=vec(x,GRIP.along-z,y).applyQuaternion(frame.rot[idx]).add(frame.pos[idx]);
+      return {edge,origin,axis,pose:copyPose(newPose(lib.B),pose),points:{tip:tip.toArray()}};
+    }
+    const want=copyPose(newPose(lib.B),pose);
+    for(const step of prev ? [1,.5,.2,0] : [1]) {
+      if(prev) blend(pose,prev.pose,want,step);
+      const frame=settle(lib.bones,pose,ch,phys);
+      const grip=twoGrip(frame,lib.bones,pose,look,prev,dt,phys,[]);
+      if(grip) return {...grip,edge,pose:copyPose(want,pose),points:{tip:grip.tip.toArray()}};
+    }
+    // A rapid turn or an abrupt change in ground height can make even
+    // the previous pose unreachable in world space. Reacquire the grip.
+    const frame=settle(lib.bones,copyPose(pose,want),ch,phys);
+    const grip=twoGrip(frame,lib.bones,pose,look,null,dt,phys,[]);
+    return grip ? {...grip,edge,pose:copyPose(want,pose),points:{tip:grip.tip.toArray()}} : null;
+  }
+  const frame=forward(lib.bones,pose,ch);
   const hand=frame.joints.hand_r;
   const tip=vec(0,GRIP.along,edge[1][1]).applyQuaternion(frame.rot[idx]).add(hand);
   if (!last && clear(phys,hand,tip,.05)) return null;
-  const solve=prev=>constrainedGrip(frame,idx,edge,prev,dt,phys,[],rig.heldParts || LOOKS.blade.parts);
+  const solve=prev=>constrainedGrip(frame,idx,edge,prev,dt,phys,[],rig.heldParts || LOOKS.blade.parts,rig.heldRadius);
   const grip=solve(last) || (last && solve(null));
   if (!grip) return null;
   frame.rot[lib.bones[idx].parent].clone().invert().multiply(grip.rotation).toArray(pose.q,idx*4);
@@ -111,11 +352,10 @@ export function fitRestGrip(pose, lib, rig, {phys,pos,yaw}, dt, last) {
   return {axis:grip.axis,points:{tip:grip.tip.toArray()}};
 }
 
-function constrainedGrip({joints:j,rot}, idx, edge, prev, dt, phys, targets, parts) {
+function constrainedGrip({joints:j,rot}, idx, edge, prev, dt, phys, targets, parts, radius=.045) {
   const wrist=j.hand_r, arm=unit(j.lowerarm_r,wrist), self=body(j);
   const raw=vec(0,0,1).applyQuaternion(rot[idx]);
   const old=prev?.axis, last=prev?.points.tip;
-  const radius=.045;
   const allowed=angularSpeed*dt, move=tipSpeed*dt;
   const forward=vec(0,0,1);
   function poseFor(z) {
@@ -184,16 +424,24 @@ function constrainedGrip({joints:j,rot}, idx, edge, prev, dt, phys, targets, par
   return null;
 }
 
-export function solveHeldMotion(take,time,ch,phys,weapon,prev,dt,fighters=[],ready=false) {
+export function solveHeldMotion(take,time,ch,phys,weapon,prev,dt,fighters=[],ready=false,equipped) {
   const {bones,clip}=skeleton(take), pose=sample(clip,time,newPose(bones.length));
   const idx=take.bones.indexOf('hand_r');
-  const look=weaponLook(weapon,looksOf(phys.level.looks));
-  const edge=look?.socket==='hand' && bladeEnds(look.parts);
-  if (!prev && edge) {
+  const look=equipped ?? weaponLook(weapon,looksOf(phys.level.looks));
+  const edge=look?.socket==='hand' && (look.edge ?? bladeEnds(look.parts));
+  const pair=edge && look.grip2 ? {...look,edge} : null;
+  const guide=pair && forward(bones,pose,ch);
+  if (!prev && pair) {
+    const source=ready ? ENTRY.ready : ENTRY.idle;
+    const start={q:source.q.slice(),p:source.p.slice()};
+    const grip=twoGrip(forward(bones,start,ch),bones,start,pair,null,dt,phys,[]);
+    if (grip) prev={...grip,pose:start,points:{tip:grip.tip.toArray()}};
+  } else if (!prev && edge) {
     const pose=ready ? ENTRY.ready : ENTRY.idle;
     const {rot,pos}=forward(bones,pose,ch);
     const axis=vec(0,0,1).applyQuaternion(rot[idx]);
-    const tip=vec(0,GRIP.along,edge[1][1]).applyQuaternion(rot[idx]).add(pos[idx]);
+    const [x,y,z]=edge[1];
+    const tip=vec(x,GRIP.along-z,y).applyQuaternion(rot[idx]).add(pos[idx]);
     if (clear(phys,pos[idx],tip,.045)) prev={pose,axis,points:{tip:tip.toArray()}};
   }
   const targets=fighters.filter(f=>!f.gone && f.ch!==ch && f.hp>0 && f.ch.collider.isEnabled() &&
@@ -208,7 +456,7 @@ export function solveHeldMotion(take,time,ch,phys,weapon,prev,dt,fighters=[],rea
       for(let i=0;i<bones.length;i++) {
         const k=4*i, next=quat().fromArray(original,k), from=quat().fromArray(prev.pose.q,k);
         const cap=dt*(bones[i].name.startsWith('hand')?angularSpeed:14);
-        from.rotateTowards(next,Math.min(from.angleTo(next),cap)*fraction).toArray(pose.q,k);
+        from.rotateTowards(next,Math.min(from.angleTo(next),cap)*fraction).normalize().toArray(pose.q,k);
       }
     }
     frame=forward(bones,pose,ch);
@@ -219,11 +467,18 @@ export function solveHeldMotion(take,time,ch,phys,weapon,prev,dt,fighters=[],rea
       const dir=vec(p.x-x,0,p.z-z);
       return phys.ray([x,p.y,z],dir.clone().normalize().toArray(),dir.length(),ch.collider);
     })) continue;
+    if(pair) {
+      grip=twoGrip(frame,bones,pose,pair,prev,dt,phys,targets,guide);
+      if(!grip) continue;
+      frame=forward(bones,pose,ch);
+      valid=true;
+      break;
+    }
     if(!armsClear(phys,frame.joints)) continue;
     valid=true;
     if(!edge) break;
     if(!clear(phys,frame.joints.spine_03,frame.joints.hand_r,.055))continue;
-    grip=constrainedGrip(frame,idx,edge,prev,dt,phys,targets,look.parts);
+    grip=constrainedGrip(frame,idx,edge,prev,dt,phys,targets,look.parts,look.radius);
     if(grip) break;
   }
   if(!valid || edge && !grip) {
@@ -231,9 +486,10 @@ export function solveHeldMotion(take,time,ch,phys,weapon,prev,dt,fighters=[],rea
     return {pose,blocked:true,points:{}};
   }
   if(grip) {
-    frame.rot[bones[idx].parent].clone().invert().multiply(grip.rotation).toArray(pose.q,idx*4);
+    if(!pair) frame.rot[bones[idx].parent].clone().invert().multiply(grip.rotation).toArray(pose.q,idx*4);
     frame.joints.grip=grip.base;
     frame.joints.tip=grip.tip;
   }
-  return {pose,axis:grip?.axis,radius:.045,points:Object.fromEntries(Object.entries(frame.joints).map(([k,p])=>[k,p.toArray()]))};
+  return {pose,axis:grip?.axis,origin:grip?.origin,ends:grip?.ends,radius:look?.radius ?? .045,
+    points:Object.fromEntries(Object.entries(frame.joints).map(([k,p])=>[k,p.toArray()]))};
 }

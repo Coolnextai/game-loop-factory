@@ -77,7 +77,8 @@ export function itemTable(items = []) {
   const bad = items.flatMap((i) => checkItem(i, ids));
   if (ids.size !== items.length) bad.push('two items have the same id');
   if (bad.length) throw new Error(bad.join('; '));
-  return new Map(items.map((i) => [i.id, i]));
+  return new Map(items.map(i => [i.id, i.armament
+    ? {...i, fight:{...i.fight, weapon:i.id}} : i]));
 }
 
 /**

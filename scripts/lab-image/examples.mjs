@@ -10,6 +10,22 @@ const hero=createAvatar({sweepBall:(_from,_dir,distance)=>distance},{body});
 const camera=hero.follow();
 check(hero.body===body && camera.yaw===.5);
 return camera.focus;`},
+  'armaments.js#heldShape':{
+    signature:'heldShape({id,name,armament:{parts,edge,radius,grip2?,lie?}}) → 装备形体',
+    title:'自定义武器外形、握点、偏心刃口和实物碰撞',
+    limits:'在 items 添加 kind 为 gear、slot 为 weapon 的新物品，id 在本作内唯一。armament.parts 每块为 {at,size,color}，中心、尺寸用米，颜色为十六进制。右掌在本地原点，+Y 沿握持轴，正的 grip2 是左掌沿轴的固定距离，省略为单手。edge 是实体上两个局部坐标，radius 是该段接触半径。两掌、刃口须落在实物上。形体不存动作，另查 bindArmaments。',
+    code:`const armament={parts:[{at:[0,.1,0],size:[.06,.32,.06],color:'#708888'}],edge:[[0,.18,0],[0,.26,0]],radius:.03};
+const shape=heldShape({id:'tool',name:'工具',armament});
+check(!shape.grip2 && shape.edge===armament.edge);
+return shape.edge;`},
+  'armaments.js#bindArmaments':{
+    signature:'bindArmaments({items,looks?,actionSets,strikes}) → {weapons,looks,strikes}',
+    title:'武器动作解耦、双手握持、独立换装和复用连招动作集',
+    limits:'关卡 actionSets[自定名称] 存整套动作，strikes[物品编号] 填名称即可共用。标准近战可直接填原武器编号。a1 起手，a2 至 a4 连续轻击，h1 为蓄力收招。每招写 name、motion:{take,from?,to?}、timing、contact、impact，可选 travel 等见 strikeSpec。武器用 contact:{from:"grip",to:"tip"} 跟随实装 edge 与半径，填 radius 只能缩小。身体接触选实际骨骼名和半径。套用其他武器前检查双手可达、刃口扫过目标的时段与收招。start.equip.weapon 和 start.bag 沿用物品编号。换装终止上一把武器的攻击。',
+    code:`const move={motion:{take:{dur:1}},timing:{windup:.4,active:.1,recover:.5},contact:{from:'grip',to:'tip'}};
+const library=bindArmaments({actionSets:{sample:{a1:move}},strikes:{blade:'sample',cutlass:'sample'}});
+check(library.strikes.blade===library.strikes.cutlass && library.looks.blade!==library.looks.cutlass);
+return Object.keys(library.strikes);`},
   'motion.js#motionClip':{
     signature:'motionClip(take,lib.bones) → 可直接 sample 的全身动作',
     title:'workbox_motion 生成骨骼动画、自定义动作、选段与播放',

@@ -94,22 +94,26 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
     /** Puts on what is worn ({ weapon, body?, charm? }: looks from looks.js wornLooks); what did not change stays. */
     wear(worn, drawing, fit) {
       for (const slot of new Set([...Object.keys(on), ...Object.keys(worn)])) {
-        const L = worn[slot]; const key = L ? `${drawing || ''}:${L.id}:${L.grip2 || 0}:${L.sheath || ''}:${L.socket}:${L.trim || ""}:${L.tint || ""}:${L.tier ?? ""}:${JSON.stringify(L.parts)}` : null;
+        const L = worn[slot];
+        const shape = L && JSON.stringify([L.parts,L.edge,L.radius,L.lie]);
+        const key = L ? `${drawing || ''}:${L.id}:${L.grip2 || 0}:${L.sheath || ''}:${L.socket}:${L.trim || ""}:${L.tint || ""}:${L.tier ?? ""}:${shape}` : null;
         if (on[slot]?.key === key && on[slot].fit === fit) continue;
-        const sameEdge = slot === 'weapon' && L && on[slot]?.parts===JSON.stringify(L.parts) ? rig.edge : null;
+        const sameEdge = slot === 'weapon' && L && on[slot]?.shape === shape ? rig.edge : null;
         clear(slot);
-        if (slot === 'weapon') { rig.grip2 = 0; rig.edge = null; rig.heldParts = null; rig.bow = null; rig.hold = null; }
+        if (slot === 'weapon') { rig.grip2 = 0; rig.edge = null; rig.heldParts = null; rig.heldLook = null; rig.heldRadius = null; rig.bow = null; rig.hold = null; }
         if (!L) continue;
         if (slot === 'weapon') {
           // in the hand and, sheathed, on the back (or the hip): figure.js shows the one or the other
-          rig.edge = sameEdge || bladeEnds(L.parts);
+          rig.edge = sameEdge || L.edge || bladeEnds(L.parts);
           rig.heldParts = L.parts;
+          rig.heldLook = L;
+          rig.heldRadius = L.radius;
           const a = build(L, drawing), b = lay(build(L, drawing), L.lie); rig.hold = L.hold || null;
           (L.socket === 'fist' ? fist : hand).add(a);
           if (L.string) rig.bow = stringed(a, L.string);
           if (L.sheath === 'hip') hip.add(b);
           else { fit?.(b, 'back'); back.add(b); }
-          on[slot] = { key, fit, show: `${L.id}:${L.parts[0].color}`, parts: JSON.stringify(L.parts), groups: [a, b] };
+          on[slot] = { key, fit, show: `${L.id}:${L.parts[0].color}`, shape, groups: [a, b] };
           rig.grip2 = L.grip2 || 0; // two hands on it: figure.js reaches the left hand there
         } else if (slot === 'off') {
           const a = build(L, drawing), b = build(L, drawing);
