@@ -593,7 +593,12 @@ if (staged?.none) hud.notify(staged.none, 'banner');
 let wayHeard = 0; let acc = 0; let steps = 0; let last = performance.now(); const pulse = createPulse(), frames = pulseTag(pulse, { store: staged ? null : progress, shown: !staged });
 const NO_EDGE = { special:false, guard: false, jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
 let edge = { ...NO_EDGE }; let bowUp = 0;
+// The first showMode() builds the action bar synchronously, before frame one.
+// Its capability and layout inputs must already be available at that point.
 let hookMod = mods.find((m) => m.id === 'hook');
+let powersMod = mods.find((m) => m.id === 'powers');
+const neat = hasBag && !!level.waves?.watch?.clock;
+let turning = false;
 // the situation the action table reads (actions.js FLAGS): worked out each frame from the modules
 const situation = () => ({
   hasThunder: !!powersMod?.has('thunder'), hasSlow: !!powersMod?.has('slow'), hasBag,
@@ -875,7 +880,6 @@ const usedItems = usedOf([spec, campGame?.camp, ...Object.values(campGame?.dunge
 const wheel = createWheel(); let wheelPinned = false, suppressWheel = false;
 const wheelTake = () => { const word = applyChoice(wheel.close(), { world, hero: cb.hero }); wheelPinned = false; if (word) hud.notify(word); };
 // The camp's own screen: fewer things on it, each in its place (style.css, body.neat), weapons by number and by the wheel.
-const neat = hasBag && !!level.waves?.watch?.clock;
 document.body.classList.toggle('neat', neat);
 let notch = 0;
 const armsNow = () => armsOf(world, mods.find((m) => m.id === 'things')?.readout?.().flung);
@@ -897,7 +901,6 @@ const wheelView = hasBag ? createWheelView({
 }) : null;
 const MOUSE_PX = 0.0024; // input.js: radians of view per pixel of mouse
 let cardsMod = mods.find((m) => m.id === 'cards');
-let powersMod = mods.find((m) => m.id === 'powers');
 let stormMod = mods.find((m) => m.id === 'storm');
 let thingsMod = mods.find((m) => m.id === 'things');
 // the minimap, the map (M) and the next thing (样板关 SP.13): only where the level has ground to show
@@ -1048,7 +1051,7 @@ function bindWatch(ready,before=null){
 }
 let stepT = 0; let wasSwim = false;
 let nightCheckpoint=false;
-let turning = false; let roomWas = null;
+let roomWas = null;
 // a choice open (an altar's cards, what to put on a post: mods/line.js): the game waits; 1/2/3 (or a click, a tap)
 // picks, Escape walks away. A module with a choice says so with choice() (the cards with readout().choice)
 const choiceOf = (m) => (m.choice ? m.choice() : m === cardsMod ? m.readout().choice : null);

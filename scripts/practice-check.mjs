@@ -36,11 +36,26 @@ const visit=async opts=>{
   await p.goto(url.href);
   await loaded(opts.level);
 };
-const loaded=level=>p.waitForFunction(level=>window.__act?.levelName===level && __act.steps>4 && !document.querySelector('#curtain.on'),level,{timeout:100000});
+const loaded=level=>p.waitForFunction(level=>{
+  const failure=document.querySelector('#boot.err');
+  if(failure)throw Error(failure.textContent);
+  return window.__act?.levelName===level && __act.steps>4 && !document.querySelector('#curtain.on');
+},level,{timeout:100000});
 try{
-  await visit({level:'gym'});
-  await shot('gym');
-  if(mode==='demo' || mode==='narrow'){
+  const start=mode==='entry' ? url.searchParams.get('level') || 'gym' : 'gym';
+  await visit({level:start});
+  await shot(mode==='entry'?'start':'gym');
+  if(mode==='entry'){
+    // Exercise both real navigation paths, stopping at the first playable frame.
+    await tap('看联合演示');
+    await loaded('yard');
+    await shot('demo-entry');
+    await visit({level:start});
+    await tap('分项练习');
+    await tap('双栏存取');
+    await loaded('yard');
+    await shot('lesson-entry');
+  }else if(mode==='demo' || mode==='narrow'){
     await tap('看联合演示');
     await loaded('yard');
     for(const [name,word] of [['pet','派驻近石哨'],['stone','走到北路'],['wall','补一座重弩'],['stock','备好卷轴'],['ice','水洼遇冷'],['joined','接长冰面'],['melt','火融冰'],['thunder','水面导雷'],['fire','点燃油箱'],['attack','守住第一波'],['pause','第一波已守住']]){
