@@ -303,7 +303,8 @@ function rng(seed) {
 /** How deep the legs go under a thrust (figure.js lungeLegs): the further it steps, the deeper. */
 export const deepOf = (s) => (s.dash ? 0.9 : Math.min(1, Math.max(0.45, (s.lunge || 0) / 5)));
 
-import { swingPhase, strikePose, strikeImpact } from './strikes.js';
+import { swingPhase, strikePose, strikeImpact, strikeSpec, strikeDuration } from './strikes.js';
+import { motionTime, motionDelta, contactSegment, sweptContact } from './motion.js';
 export { swingPhase };
 
 /** What a swing strikes with at this moment (null: nothing): a blow of several cuts, each in its own time. */
@@ -840,10 +841,16 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
   /** Advances the fighter's act by dt; ends it when it is done. */
   function tickAct(f, dt) {
     const a = f.act; if (!a) return;
+    const before = a.t;
     a.t += dt;
     switch (a.kind) {
       case 'swing': {
         const s = a.spec;
+        // Consume even the final partial step once before releasing control.
+        if (a.strike?.travel && before < strikeDuration(s)) {
+          a.t = Math.min(a.t, strikeDuration(s));
+          return;
+        }
         // a skirmisher backs off once its combo is over
         if (a.t >= s.windup + s.active + s.recover) { f.act = null; if (f.def.retreat) f.retreat = f.def.retreat; }
         break;
@@ -873,12 +880,17 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
   }
 
   /** The body's intent while an act runs (null: the act leaves the body to the input or the brain). */
-  function actIntent(f) {
+  function actIntent(f, dt) {
     const a = f.act; const ch = f.ch;
     const still = { drive: { vel: [0, 0] } };
     if (!a) return null;
     switch (a.kind) {
       case 'swing': {
+        if (a.strike?.travel) {
+          const delta = motionDelta(a.strike, a.driven ?? 0, a.t, strikeDuration(a.spec), a.yaw);
+          a.driven = a.t;
+          return { move: [0, 0], drive: { vel: delta.map(v => dt > 0 ? v / dt : 0), yaw: a.yaw } };
+        }
         if (a.planted) return { move: [0, 0], drive: { vel: [0, 0], yaw: a.yaw } };
         const s = a.spec; const { phase, u } = swingPhase(a);
         // the lunge: the windup's last half and the blow, easing off; not into the target
@@ -1105,6 +1117,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
         ? Math.max(0, ch.vel[0] * Math.sin(wantYaw) + ch.vel[2] * Math.cos(wantYaw))
         : hyp(ch.vel[0], ch.vel[2]);
       if (spec.air) ch.yaw = H.act.yaw;
+      if (H.act.strike) H.act.spec = strikeSpec(H.act.spec, H.act.strike);
     };
     const W = H.wpn, twoHands = turning(level, W);
     // A finisher sends them off a step: the blow after it goes after them, as one inside the string does.
@@ -1355,8 +1368,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
       sprint: !!input.sprint, walk: !!input.walk,
     };
     if (H.freeze > 0) return { ...base, move: [0, 0], jumpPressed: false, drive: { vel: [0, 0] } };
-    const ai = actIntent(H);
-    if (cameraMelee && ai?.drive && H.act?.kind === 'swing' && !W.planted && !H.act.spec.air && !H.act.spec.shot && !H.act.spec.chain && mag > 0.1) {
+    const ai = actIntent(H, dt);
+    if (cameraMelee && ai?.drive && H.act?.kind === 'swing' && !H.act.strike?.travel && !W.planted && !H.act.spec.air && !H.act.spec.shot && !H.act.spec.chain && mag > 0.1) {
       const { yaw, vel } = ai.drive;
       const forward = mv[0] * Math.sin(yaw) + mv[1] * Math.cos(yaw);
       // Sidesteps and retreat keep their direction. Never convert a backwards
@@ -1983,12 +1996,21 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
       a.cut = blow.cut;
       const wp = f === H ? H.wpn : WEAPON;
       const reach = blow.reach ?? wp.reach; const arc = blow.arc ?? wp.arc;
-      const line = a.spec.form === 'thrust' ? C.thrustWidth : 0;
+      const line = !a.strike?.contact && a.spec.form === 'thrust' ? C.thrustWidth : 0;
+      let touches;
+      if (a.strike?.contact?.from) {
+        const t = motionTime(a.strike.motion, a.t, strikeDuration(a.spec));
+        const segment = contactSegment(a.strike, t, f.ch.feet, f.ch.yaw), prev = a.segment;
+        a.segment = segment;
+        touches = (feet, body) => sweptContact(segment, prev, a.strike.contact.radius, feet, body);
+      }
       // a gun's blow is its ball: it flies once, then the gun reloads
       if (a.spec.shot) { if (!a.fired) { a.fired = true; fire(f, a.spec.shot, a.target, a.aimAt); f.reloadT = (wp.reload || 0) + a.spec.recover; } continue; }
       for (const g of fighters) {
         if (friendly(g, f) || a.hit.has(g.id) || g.gone) continue;
-        if (!inReach(f, g, reach + (a.held?.has(g.id) ? .5 : 0), arc, a.spec.air ? 2.2 : 1.2, line) || !clearLine(f, g)) continue;
+        const contact = touches ? touches(g.ch.feet, g.ch.T)
+          : inReach(f, g, reach + (a.held?.has(g.id) ? .5 : 0), arc, a.spec.air ? 2.2 : 1.2, line);
+        if (!contact || !clearLine(f, g)) continue;
         if (blow.round != null && !cameRound(blow.round, blow.u, angleTo(a.yaw, yawTo(f.ch.feet, g.ch.feet)), Math.asin(Math.min(1, g.ch.T.radius / Math.max(.1, flatDist(f, g)))), blow.back)) continue;
         a.hit.add(g.id);
         if (land(f, g, blow, f.ch.feet) === 'parry') break;
@@ -1999,7 +2021,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes =
           const key = `mech:${s.id}`;
           if (a.hit.has(key)) continue;
           const q = s.point(f.ch.feet);
-          if (!reachesPoint(f, q, reach, arc, a.spec.air ? 2.2 : 1.2, line) || !clearTo(f, q, s.id)) continue;
+          const contact = touches ? touches(q) : reachesPoint(f, q, reach, arc, a.spec.air ? 2.2 : 1.2, line);
+          if (!contact || !clearTo(f, q, s.id)) continue;
           a.hit.add(key);
           f.freeze = Math.max(f.freeze, C.hitstop);
           s.hit({ heavy: a.heavy, by: f.id });

@@ -48,6 +48,11 @@ for (const dir of ['levels', 'anim', 'assets']) {
 // Publish comparison data as ordinary, independent levels. No preview mode in the runtime.
 const sample = JSON.parse(await fs.readFile(new URL('../docs/data/acceptance/strike-comparison.json', import.meta.url), 'utf8'));
 const sourceLevel = JSON.parse(await fs.readFile(path.join(SRC, 'levels', sample.source + '.json'), 'utf8'));
+const generated = JSON.parse(await fs.readFile(new URL('../docs/data/acceptance/strike-generated.json', import.meta.url), 'utf8'));
+const { strike } = generated.result;
+sample.variants['strike-generated'] = { name: generated.design.title, strikes: { blade: { a1: {
+  ...strike, motion: { ...strike.motion, take: generated.take }
+} } } };
 for (const [id, patch] of Object.entries(sample.variants)) {
   await fs.writeFile(path.join(out, 'levels', id + '.json'), JSON.stringify({ ...sourceLevel, ...sample.common, ...patch }));
 }

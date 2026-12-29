@@ -6,6 +6,7 @@ import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {generateMotion,requestFields} from './motion-service.mjs';
 
 const repo=fileURLToPath(new URL('..',import.meta.url)),imageDir=path.join(repo,'scripts/lab-image');
 const MB=1024*1024;
@@ -132,6 +133,24 @@ export async function openBox({emit,signal,base,source}){
       return {code:r.code,text};
     }
     return {execute,close,
+      async motion(args){
+        const request=requestFields(args),number=++seq,by='Codex';
+        emit('exec','workbox_motion '+JSON.stringify(request),{number,by});
+        try{
+          const {meta,take}=await generateMotion(request,signal);
+          signal.throwIfAborted();
+          const file='motion-'+randomUUID()+'.json';
+          await run(['node','-e',"const f=require('node:fs'); f.writeFileSync(process.argv[1],f.readFileSync(0),{flag:'wx'})",file],{input:JSON.stringify(take)});
+          const report={file,...meta,duration:take.dur,points:Object.keys(take.points),
+            axes:'path[i] 为相对起点的 [左,前]。points[部位][i] 为本帧相对脚下的 [左,上,前] 米。时间 i/fps。grip 和 tip 是白模单手剑的参考挂点。',
+            samples:take.path.flatMap((p,i)=>i%Math.round(meta.fps/5)===0||i===meta.frames-1?[[i,...p]]:[])};
+          await record(number);
+          emit('exit',JSON.stringify(report),{number,by,code:0});
+          return report;
+        }catch(e){
+          emit('exit',e.message,{number,by,code:1});throw e;
+        }
+      },
       async view(file){
         if(typeof file!=='string'||file.length>500||file.includes('\0'))throw Error('图片路径无效');
         let imageUrl;

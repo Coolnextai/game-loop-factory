@@ -10,6 +10,29 @@ const hero=createAvatar({sweepBall:(_from,_dir,distance)=>distance},{body});
 const camera=hero.follow();
 check(hero.body===body && camera.yaw===.5);
 return camera.focus;`},
+  'motion.js#motionClip':{
+    signature:'motionClip(take,lib.bones) → 可直接 sample 的全身动作',
+    title:'workbox_motion 生成骨骼动画、自定义动作、选段与播放',
+    limits:'隔离工具按英文描述生成 2–10 秒动作，返回可 import 的 JSON 文件。文件即 take，含 fps、dur、每帧 path 和 points，局部 +X 左、+Y 上、+Z 前，单位米。用 clips.js 的 sample 自由采样，或给人物近战 strikes[武器名][招式名].motion 传 {take,from?,to?}，起止单位为源动作秒。可选位移查 motionDelta，命中查 strikeSpec。不含物理位移或自动伤害。',
+    code:`const take={format:'act-motion-1',fps:30,frames:1,dur:0,bones:['root'],rot:'AAAAAAAA/38=',pel:'AAAAAAAA'};
+const clip=motionClip(take,[{name:'root'}]);
+check(clip.q[3]===1 && clip.p.length===3);
+return {frames:clip.frames,fps:clip.fps};`},
+  'motion.js#motionDelta':{
+    signature:'motionDelta({travel,motion?},start,end,duration,yaw) → [dx,dz]',
+    title:'根运动、动作位移曲线和物理阻挡',
+    limits:'单步世界水平米数，时间为秒，朝向为弧度。travel 用从原点开始的 [游戏秒,累计左移,累计前进] 序列或用 "root" 跟随 motion.take 的选段。近战出手直接填 travel，实际移动经原角色控制器。动画里的起跳高度只影响姿态。',
+    code:`const delta=motionDelta({travel:[[0,0,0],[1,2,4]]},.25,.75,1,0);
+check(delta[0]===1 && delta[1]===2);
+return delta;`},
+  'strikes.js#strikeSpec':{
+    signature:'strikeSpec(spec,{timing?,contact?,motion?,travel?}) → 本次出手参数',
+    title:'自定义近战出手、骨骼碰撞、判定窗口与范围',
+    limits:'关卡 strikes[武器名][招式名] 各项独立可选。timing 为 windup、active、recover 三个正秒数，影片匀速映射到总时长。contact 用 {from,to,radius} 指定 motion.take.points 中两点及半径米，或 {reach,arc} 指定米与角度。点可重合，grip 到 tip 对应白模单手剑。显式接触替代旧多段判定，active 内每目标只命中一次，仍检查遮挡和防御。命中后果查 strikeImpact。',
+    code:`const base={windup:1,active:1,recover:1};
+const next=strikeSpec(base,{contact:{reach:2,arc:90}});
+check(next.arc===90 && base.arc===undefined);
+return next;`},
   'strikes.js#strikePose':{
     signature:'strikePose({spec,t,step},motion?) → 动作姿态、阶段和进度',
     title:'人物姿势、战斗手感、出手动作和动画时序',

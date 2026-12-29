@@ -32,6 +32,7 @@ import * as THREE from 'three';
 import { createRig, GRIP } from './rig.js';
 import { createMannequin } from './mannequin.js';
 import { newPose, copyPose, sample, blend, maskOf, restPose } from './clips.js';
+import { motionClip } from './motion.js';
 import { BODIES } from './bodies.js';
 
 /**
@@ -333,6 +334,11 @@ export function createFigure(lib, opts = {}) {
     const air = ['jump', 'fall'].includes(anim.pose);
     switch (f.pose) {
       case 'swing': case 'heavy': {
+        if (f.take) {
+          st.blowEnd = null;
+          sample(motionClip(f.take, lib.bones), f.time, p);
+          return `blow:take:${f.step}`;
+        }
         if (f.form === 'thrust') return thrust(f, p);
         if (f.form === 'throw') return throwing(f, p);
         if (f.form === 'pistol') return pistolShot(f, p);
@@ -854,11 +860,11 @@ export function createFigure(lib, opts = {}) {
         const u = st.fade.t / st.fade.dur;
         if (u >= 1) st.fade = null; else blend(out, st.fadeFrom, out, ease(u));
       }
-      additive(anim, out, f?.planted ? fk2 : key, dt);
+      if (!f?.take) additive(anim, out, f?.planted ? fk2 : key, dt);
       carrying(anim, out, dt, !!fk2 || !!st.tail);
       copyPose(st.last, out);
       fitLegs(anim, out, env, dt);
-      twoHands(anim, out, dt);
+      if (!f?.take) twoHands(anim, out, dt);
       opts.layer?.({ p: out, I, Wp, Wq, restW, fk, turn, twoBone, handTo, copyPose, blend }, anim, dt); // a body's own work on top (soldier.js)
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';

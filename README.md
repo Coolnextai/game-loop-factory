@@ -4,6 +4,8 @@
 
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
+**[试玩生成动作 · 沉步挑月](https://coolnextai.github.io/game-loop-factory/act/?level=strike-generated)**　开场轻点 J，观察跨步、剑刃接触和木桩腾空。沿用原测试场与镜头。[生成过程和桌面接入](docs/31-工厂验收.md#motion-service)。
+
 **第三人称第一刀对照**　[原招横斩](https://coolnextai.github.io/game-loop-factory/act/?level=strike-base) · [只换纵劈](https://coolnextai.github.io/game-loop-factory/act/?level=strike-motion) · [只换推开](https://coolnextai.github.io/game-loop-factory/act/?level=strike-impact)。开场轻点 J 或攻击键，刷新重试。三份都在原测试场的可移动木桩前。
 
 **[试玩《猫湾捞星记》](https://coolnextai.github.io/game-loop-factory/lab/?work=star-net&play=1)**　按住画圈，松开收网。[首次构建](https://coolnextai.github.io/game-loop-factory/lab/star-net-first.html) · [提示原文](https://coolnextai.github.io/game-loop-factory/lab/?work=star-net&tab=prompt) · [执行命令](https://coolnextai.github.io/game-loop-factory/lab/?work=star-net&tab=cmd) · [源码和改动](https://coolnextai.github.io/game-loop-factory/lab/?work=star-net&tab=files) · [底座回归](docs/31-工厂验收.md#mini-check)。

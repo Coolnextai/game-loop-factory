@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {openBox} from './lab-box.mjs';
+import {motionTool} from './motion-service.mjs';
 import {authorOutput} from '../platform/lab/trace.js';
 import {desktopSession} from './codex-desktop.mjs';
 
@@ -20,8 +21,22 @@ const environment=`工程环境：workbox_exec 在断网的 /work 执行 sh 命�
 const tool=(name,description,key)=>({type:'function',name,description,
   inputSchema:{type:'object',properties:{[key]:{type:'string'}},required:[key],additionalProperties:false}});
 export const toolSpecs=[tool('workbox_exec','在本次隔离工作区中执行一条 sh 命令。返回退出码和输出。','command'),
-  tool('workbox_view','查看隔离工作区中的 PNG 或 JPEG。','file')];
+  tool('workbox_view','查看隔离工作区中的 PNG 或 JPEG。','file'),motionTool];
 const textResult=(text,success=true)=>({contentItems:[{type:'inputText',text}],success});
+
+export async function workboxCall(box,name,args){
+  if(name==='workbox_motion'){
+    try{return textResult(JSON.stringify(await box.motion(args)));}
+    catch(e){return textResult(e.message,false);}
+  }
+  if(name==='workbox_view'){
+    try{return {contentItems:[{type:'inputImage',imageUrl:await box.view(args.file)}],success:true};}
+    catch(e){return textResult(e.message,false);}
+  }
+  if(name!=='workbox_exec')throw Error('未授权的工具');
+  const {code,text}=await box.execute(args.command);
+  return textResult('exit '+code+'\n'+authorOutput(text),code===0);
+}
 
 export async function develop({wish='',source,emit,signal,boxFactory=openBox,sessionFactory=desktopSession}){
   const base=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
@@ -36,13 +51,7 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
   async function dispatch(name,args){
     if(!build)return textResult('请先完成本轮的独立构思。',false);
     if(signal.aborted)throw Error('已停止');
-    if(name==='workbox_view'){
-      try{return {contentItems:[{type:'inputImage',imageUrl:await box.view(args.file)}],success:true};}
-      catch(e){return textResult(e.message,false);}
-    }
-    if(name!=='workbox_exec')throw Error('未授权的工具');
-    const {code,text}=await box.execute(args.command);
-    return textResult('exit '+code+'\n'+authorOutput(text),code===0);
+    return workboxCall(box,name,args);
   }
   try{
     box=await boxFactory({signal,emit,base,source});

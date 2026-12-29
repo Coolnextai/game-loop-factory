@@ -10,10 +10,30 @@ import {once} from 'node:events';
 import {desktopServer} from '../scripts/desktop.mjs';
 import {changes,limits,dependencyReport} from '../scripts/lab-box.mjs';
 import {develop,labJobs,emptyBrief,revisionSource} from '../scripts/lab-task.mjs';
+import {requestFields} from '../scripts/motion-service.mjs';
 import {playDocument} from '../scripts/lab-image/player.mjs';
 import {directory,listing} from '../scripts/lab-image/find.mjs';
 import {project} from '../scripts/lab-image/project.mjs';
 import {examples} from '../scripts/lab-image/examples.mjs';
+
+test('动作生成只收描述、时长和种子，独立构思后可选，结果留在隔离副本',async()=>{
+  const args={prompt:'Turn to look behind you.',duration:2,seed:0};
+  assert.deepEqual(requestFields(args),args);
+  for(const bad of [{ssh:'guest'},{keyFile:'/tmp/file'},{endpoint:'file:'},{duration:60},{seed:-1},{prompt:''}])
+    assert.throws(()=>requestFields({...args,...bad}));
+  let n=0;
+  await develop({emit(){},signal:new AbortController().signal,
+    boxFactory:async()=>({async motion(input){n++;assert.deepEqual(input,args);return {file:'motion.json'};},async finish(){return {};},close(){}}),
+    sessionFactory:({lab})=>({close(){},async ask(){
+      assert.ok(lab.tools.some(t=>t.name==='workbox_motion'));
+      const r=await lab.call('workbox_motion',args);
+      if(!n){assert.equal(r.success,false);return '{"title":"test","design":"test"}';}
+      assert.equal(JSON.parse(r.contentItems[0].text).file,'motion.json');
+      return 'done';
+    }})
+  });
+  assert.equal(n,1);
+});
 import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin,briefLabel} from '../platform/lab/trace.js';
 import {DESKTOP} from '../src/act/desktop.js';
 
