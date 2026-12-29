@@ -4,6 +4,12 @@
     "title": "缝海人"
   },
   {
+    "key": "follow-a",
+    "title": "A · 原有入口",
+    "variantOf": "sea-stitch",
+    "finding": "作者自己改了副本里的连接函数，去掉没用的地面控制器和镜头依赖，跟拍仍用原作算法。"
+  },
+  {
     "key": "follow-b",
     "title": "B · 补充独立跟拍说明",
     "variantOf": "sea-stitch",
@@ -14,6 +20,12 @@
     "title": "C · 可单独取用平滑与转向",
     "variantOf": "sea-stitch",
     "finding": "作者取用了底座的指数平滑，镜头位置、视场角和遮挡仍由作品决定。"
+  },
+  {
+    "key": "follow-d",
+    "title": "D · 取景与遮挡分开",
+    "variantOf": "sea-stitch",
+    "finding": "第 16 条命令接入三项能力，回放出现细微差异后，第 19 条命令只保留了指数平滑。"
   },
   {
     "key": "star-net",

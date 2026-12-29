@@ -10,6 +10,17 @@ const hero=createAvatar({sweepBall:(_from,_dir,distance)=>distance},{body});
 const camera=hero.follow();
 check(hero.body===body && camera.yaw===.5);
 return camera.focus;`},
+  'avatar-binding.js#bindAvatar':{
+    signature:'bindAvatar(context,{body,makeCamera}) → {body,follow(options)}',
+    title:'把已有的身体和自定义镜头接起来，无默认控制器和镜头依赖',
+    limits:'body 提供当前 feet [x,y,z]、yaw 弧度和可选 collider。每次 follow 调用 makeCamera(context,{exclude:body.collider,...options})，以当时位置和朝向 reset 新镜头并返回。后续移动和镜头更新由调用者安排。',
+    code:`const body={feet:[0,2,3],yaw:.5};
+const rig=bindAvatar(null,{body,makeCamera:(_,options)=>({reset(start){this.start=start},options})});
+const first=rig.follow();
+body.feet=[3,2,5];
+const second=rig.follow({side:1});
+check(first.start.target[0]===0 && second.start.target[0]===3 && second.options.side===1);
+return second.start;`},
   'camera.js#createFollowCamera':{
     signature:'createFollowCamera(phys,{tune?,exclude?}) → reset({target,yaw}), update(dt,{target,look?,zoom?}) → {pos,look,tooClose}',
     title:'独立第三人称镜头，任意移动目标、平滑跟随、环绕、遮挡拉近。零朝向 +Z，需距离查询，不改目标或视场角',

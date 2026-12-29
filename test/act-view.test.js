@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { createFollowCamera, CAMERA, PART } from '../src/act/camera.js';
 import { damp, dampAngle, frameCamera } from '../src/act/camera-math.js';
+import { bindAvatar, createAvatar } from '../src/act/avatar.js';
 import { makeScene, run } from '../src/act/sim.js';
 import { createPhysics } from '../src/act/physics.js';
 import { buildLevel } from '../src/act/level.js';
@@ -14,6 +15,24 @@ import { stageOf } from '../src/act/stage.js';
 
 await R.init();
 const flat = { name: 'flat', spawn: [0, 0, 0], spawnYaw: 0, pieces: [{ kind: 'box', at: [0, -0.5, 0], size: [80, 1, 80] }] };
+
+test('a custom camera can attach to a moving body without the default controller or world', () => {
+  for (const attach of [bindAvatar, createAvatar]) {
+    const body = { feet: [2, 4, 6], yaw: .2, collider: 7 };
+    const rig = attach(null, { body, makeCamera: (world, options) => ({
+      world, options, reset(pose) { this.pose = pose; },
+    }) });
+    const left = rig.follow({ side: -1 });
+    body.feet = [1, 0, 3];
+    body.yaw = .4;
+    const right = rig.follow({ side: 1, exclude: 8 });
+    assert.equal(rig.body, body);
+    assert.deepEqual(left.pose, { target: [2, 4, 6], yaw: .2 });
+    assert.deepEqual(left.options, { side: -1, exclude: 7 });
+    assert.deepEqual(right.pose, { target: [1, 0, 3], yaw: .4 });
+    assert.deepEqual(right.options, { side: 1, exclude: 8 });
+  }
+});
 
 test('camera damping is independent of frame subdivisions and takes the short arc in either direction', () => {
   for (const [step, start, goal] of [[damp, 6, 18], [dampAngle, 3, -3], [dampAngle, -3, 3]]) {
