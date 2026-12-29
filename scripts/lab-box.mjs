@@ -77,7 +77,7 @@ export function dependencyReport(modules,calls,initial,current){
   return report;
 }
 
-export async function openBox({emit,signal,base,source,commandTimeoutMs=360000}){
+export async function openBox({emit,signal,base,source,needs,commandTimeoutMs=360000}){
   const id='glf-'+randomUUID();
   const close=()=>docker(['rm','-f',id],{timeout:15000,soft:true}).catch(()=>{});
   const run=(args,options={})=>docker(['exec','-i',id,...args],{signal,...options});
@@ -101,7 +101,7 @@ export async function openBox({emit,signal,base,source,commandTimeoutMs=360000})
     signal.addEventListener('abort',close,{once:true});
     const input=execFileSync('git',['archive',base,'src/act','LICENSE'],{cwd:repo,maxBuffer:64*MB});
     await run(['tar','-xf','-'],{input});
-    const project=await run(['node','/kit/project.mjs']);
+    const project=await run(['node','/kit/project.mjs',...(needs?['--needs']:[])],{input:JSON.stringify(needs)});
     emit('project',project.err+project.out);
     await run(['sh','-c','git init -q && git add . && git -c user.name=Studio -c user.email=studio@localhost commit -qm base']);
     const initial=await snapshot();

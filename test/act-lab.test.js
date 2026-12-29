@@ -12,7 +12,7 @@ import {changes,limits,dependencyReport} from '../scripts/lab-box.mjs';
 import {develop,labJobs,emptyBrief,revisionSource} from '../scripts/lab-task.mjs';
 import {requestFields} from '../scripts/motion-service.mjs';
 import {playDocument} from '../scripts/lab-image/player.mjs';
-import {directory,listing} from '../scripts/lab-image/find.mjs';
+import {directory,listing,search} from '../scripts/lab-image/find.mjs';
 import {project} from '../scripts/lab-image/project.mjs';
 import {examples} from '../scripts/lab-image/examples.mjs';
 import {inputs,fingerprint} from '../scripts/lab-usage.mjs';
@@ -483,4 +483,123 @@ test('还原只处理登记且校验一致的普通源码，不执行入口或�
     assert.match(restore({...files,[file]:game}).stderr,/原作文件名无效/);
   }
   assert.equal(readFileSync(path.join(cwd,'game.js'),'utf8'),game.body);
+});
+
+test('按需说明从实际导出和用例生成，只排前几项；未匹配、保留项、缺失与损坏导出不推荐',async()=>{
+  const rows=await directory(),baseline=project(rows);
+  const guide=wish=>project(rows,{wish});
+  for(const wish of ['没有指明实现细节的愿望','保留原来的背包和镜头跟随。','保持交易预检不变。']){
+    assert.deepEqual(guide(wish),baseline);
+  }
+  for(const [wish,name] of [['保存进度失败时提醒，支持读档','jsonSlot'],['跨过正负 π 时要保持角度平滑','dampAngle'],
+    ['camera smoothing','damp'],['点在任意多边形内部','pointInPolygon'],['满包时不能扣钱','createBag'],
+    ['按住要和短按分开','createPress'],['quoteTrade','quoteTrade']]){
+    const {optional,...rest}=guide(wish);
+    assert.deepEqual(rest,baseline);
+    const line=optional.find(x=>x.includes("from '#act/"+name+"'"));
+    const key=baseline.imports['#act/'+name].slice('./src/act/'.length)+'#'+name;
+    assert.ok(line.includes(examples[key].limits)&&line.includes(examples[key].saves)&&line.includes('try '+key),name);
+    assert.ok(search(rows,wish).some(hit=>hit.id===key));
+  }
+  const many=project(rows,{design:'从长按判定、平滑转向到动态定价、地形高度和射线检测'});
+  assert.equal(many.optional.length,3);
+  const wish='读档时提示，不能带出 PRIVATE_TOKEN_7123';
+  const offered=guide(wish);
+  assert.equal(offered.optional.length,1);
+  assert.doesNotMatch(JSON.stringify(offered),/PRIVATE_TOKEN/);
+  for(const edit of [{node:true},{error:'broken'},{names:[]}]){
+    const changed=rows.map(r=>r.file==='src/act/storage.js'?{...r,...edit}:r);
+    assert.equal(project(changed,{wish}).optional,undefined);
+  }
+  const detail=JSON.stringify(offered,null,2);
+  const match=projectMatches([{command:'project',detail},
+    {command:'exit',by:'Codex',number:1,detail:'a'.repeat(12000)+detail+'b'.repeat(6000)},
+    {command:'exit',by:'工坊',number:2,detail},
+    {command:'exit',by:'Codex',number:3,detail:detail.split('\n').slice(0,7).join('\n')}]);
+  assert.deepEqual(match.offers,[{line:offered.optional[0],returned:[3]}]);
+});
+
+test('追改对照中共用方案，无论是否自动提供说明，开发要求逐字相同且作者可完全跳过',async()=>{
+  const {revisionBrief}=await import('../scripts/lab-task.mjs');
+  const source={game:{title:'一份既有作品'},digest:'same'};
+  const wish='保留操作',design='处理长按',request=revisionBrief(source.game.title,wish);
+  const sharedPlan={parent:source.digest,request,reply:JSON.stringify({title:'调整操作',design})};
+  const messages=[],boxes=[];
+  const run=(guidance,plan=sharedPlan)=>develop({wish,source,guidance,sharedPlan:plan,emit(){},
+    signal:new AbortController().signal,
+    boxFactory:async options=>{boxes.push(options.needs);return {close(){},finish:async()=>({})};},
+    sessionFactory:()=>({close(){},ask:async request=>{messages.push(request[0].content);return '完成';}})});
+  await run(false);await run(true);
+  assert.deepEqual(boxes,[undefined,{wish,design}]);
+  assert.equal(messages.length,2);
+  assert.equal(messages[0],messages[1]);
+  assert.match(messages[0],/可以完全跳过/);
+  assert.ok(messages[0].includes(sharedPlan.reply));
+  assert.doesNotMatch(messages[0],/createPress|#act|可选 · /);
+  await assert.rejects(run(true,{...sharedPlan,parent:'另一份'}),/不一致/);
+  await assert.rejects(run(true,{...sharedPlan,request:'另一份'}),/不一致/);
+  assert.equal(messages.length,2);
+});
+
+test('旧作存档对照从相同输入独立实现，清单、调用、第一次通过与交付证据分开核验',async()=>{
+  const {measureCopies,revisionAt}=await import('../scripts/lab-effort.mjs');
+  const {passesProgress}=await import('../scripts/progress-controls.mjs');
+  const record=JSON.parse(readFileSync(new URL('../docs/data/acceptance/progress.json',import.meta.url)));
+  const read=key=>JSON.parse(readFileSync(new URL('../platform/lab/works/'+key+'.json',import.meta.url)));
+  const source=read(record.original.key).game;
+  assert.equal(record.original.hash,fingerprint(source.pack));
+  assert.equal(passesProgress(record.original),false);
+  assert.equal(record.original.protectedData,false);
+  const {bridge}=record;
+  assert.deepEqual(bridge.failure,{ok:false,error:'storage'});
+  assert.deepEqual(bridge.persisted,bridge.before.value);
+  assert.notDeepEqual(bridge.after.value,bridge.persisted);
+  assert.equal(bridge.recovery.ok,true);
+  assert.equal(bridge.final.revision,3);
+  const copies=measureCopies(read('index')).filter(w=>w.variantOf===record.original.key);
+  assert.equal(copies.length,2);
+  assert.equal(new Set(copies.map(w=>w.effort.input)).size,1);
+  assert.deepEqual(copies.map(w=>w.effort.offers),[0,1]);
+  for(const {key,effort:e,checkedAt} of copies){
+    const {events,game}=read(key),{first,prior,final}=record.copies[key];
+    const seen=JSON.parse(events.find(r=>r.command==='project').detail);
+    if(e.offers)assert.match(seen.optional[0],/#act\/jsonSlot/);
+    const output=n=>authorOutput(events.find(r=>r.command==='exit'&&r.number===n).detail);
+    assert.ok(output(1).includes(JSON.stringify(seen,null,2)));
+    assert.deepEqual(e.returned,e.offers?[1]:[]);
+    assert.ok(e.reads.some(r=>r.name==='jsonSlot'&&output(r.number).includes('return { read, write, commit }')));
+    assert.deepEqual(e.base,[]);
+    assert.deepEqual(e.startup,[]);
+    assert.deepEqual(final.onFailure,[]);
+    assert.deepEqual(final.onRetry,[]);
+    assert.equal(checkedAt,first.num);
+    assert.deepEqual(events.filter(r=>r.command==='diff'&&r.number<=checkedAt).map(r=>r.number),[prior.num,first.num]);
+    assert.ok(e.firstMs<e.checkedMs&&e.checkedMs<=e.lastMs&&e.lastMs<=e.readyMs);
+    assert.equal(passesProgress(prior),false);
+    assert.equal(prior.canRetry,false);
+    assert.equal(passesProgress(first),true);
+    assert.equal(passesProgress(final),true);
+    assert.equal(final.hash,fingerprint(game.pack));
+    assert.notEqual(first.hash,prior.hash);
+    assert.ok(e.perFile.some(f=>!f.included&&f.file.startsWith('tests/')));
+    const applied=revisionAt(source,events,events.findLast(r=>r.command==='diff').number,game.base);
+    const hashes=files=>Object.fromEntries(Object.entries(files).map(([k,v])=>[k,v.hash]));
+    assert.deepEqual(hashes(applied.files),hashes(game.files));
+    const bad=structuredClone(events.filter(r=>r.command==='diff'&&r.number<=checkedAt));
+    bad.at(-1).changed[0].hash='wrong';
+    assert.throws(()=>revisionAt(source,bad,checkedAt,game.base),/还原校验失败/);
+  }
+});
+
+test('跨作品计量区分继承依赖、作者改过的底座和这次新增的文件',async()=>{
+  const {effort}=await import('../scripts/lab-effort.mjs');
+  const read=key=>JSON.parse(readFileSync(new URL('../platform/lab/works/'+key+'.json',import.meta.url)));
+  const old=read('sea-stitch').game;
+  const a=effort(read('follow-a'),old),b=effort(read('follow-b'),old),c=effort(read('follow-c'),old);
+  assert.ok(a.introduced.some(m=>m.changed));
+  assert.deepEqual(a.missingOriginal,['src/act/avatar.js']);
+  assert.ok(b.base.length>0);
+  assert.deepEqual(b.introduced,[]);
+  assert.deepEqual(c.introduced.map(m=>m.file),['src/act/camera-math.js']);
+  assert.notEqual(b.input,c.input);
 });

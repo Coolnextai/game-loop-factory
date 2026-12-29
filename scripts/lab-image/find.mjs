@@ -83,6 +83,14 @@ export function listing(rows,filter=''){
   return lines;
 }
 
+// The optional hints and ordinary manual queries use the same vocabulary.
+// No match is fine. Full source search still covers entries without a guide.
+export function matchTerms(guide,parts){
+  if(!guide?.terms)return [];
+  return guide.terms.split('|').filter(t=>parts.some(p=>/^[a-z0-9 ]+$/.test(t)?
+    (' '+p.replace(/[^a-z0-9]+/g,' ')+' ').includes(' '+t+' '):p.includes(t)));
+}
+
 export function search(rows,query){
   const words=query.toLowerCase().trim().slice(0,256).split(/[\s，。！？、,]+/).filter(Boolean);
   const tokens=[...new Set(words.flatMap(word=>[...word.matchAll(/(?=([\u3400-\u9fff]{2}))/g)].map(m=>m[1])))];
@@ -94,7 +102,8 @@ export function search(rows,query){
     for(const name of r.names){
       const guide=example(r,name),title=guide?.title||'';
       const n=name.toLowerCase();
-      const rank=words.reduce((s,q)=>s+(n===q?160:n.includes(q)?80:title.includes(q)?70:0),0)
+      const rank=(matchTerms(guide,[words.join(' ')]).length?75:0)+
+        words.reduce((s,q)=>s+(n===q?160:n.includes(q)?80:title.includes(q)?70:0),0)
         +tokens.reduce((s,t)=>s+(title.includes(t)?6:0),0);
       if(rank)hits.push({id:label(r,name),title:title||r.summary,score:rank+(guide?5:0)});
     }
@@ -129,6 +138,7 @@ export async function inspectEntry(row,name,run){
   const guide=example(row,name),code=snippet(row,name);
   console.log(label(row,name),guide?.title||row.summary);
   if(guide?.signature)console.log(guide.signature);
+  if(guide?.saves)console.log(guide.saves);
   if(!name)console.log('导出',row.names.join(' ')||'无具名导出');
   const line=name&&row.source.split('\n').findIndex(s=>s.includes(name)&&/\bexport\b/.test(s));
   if(Number.isInteger(line)&&line>=0)console.log(row.file+':'+(line+1),row.source.split('\n')[line].slice(0,300));

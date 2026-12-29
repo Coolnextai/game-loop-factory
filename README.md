@@ -4,6 +4,8 @@
 
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
+**[《鲸背特快》存档追改对照](https://coolnextai.github.io/game-loop-factory/lab/?versions=whale-express)**　两份独立副本沿用同一套修改要求和方案。A 看完整清单，B 额外收到一条按需说明。可查两边实际返回的接口、命令、代码改动和时间。[故障实测与统计口径](docs/31-工厂验收.md#need-guide)
+
 **[整批匿名选稿对照](https://coolnextai.github.io/game-loop-factory/lab/review/selection/)**　同一批旧稿，只限定第三人称，两轮都选《影子木匠》。要求保留滑行手感、换玩法，两轮都选《鲸背特快》。可切到换序复验，查看每份构思的玩法差异、实发原文与回复。[方法与边界](docs/31-工厂验收.md#blind-selection)
 
 **[试玩《鲸背特快》](https://coolnextai.github.io/game-loop-factory/lab/?work=whale-express&play=1)**　借浪滑翔，向移动中的鲸背城镇送信。W 加速、A/D 转向、空格起跳、E 投递，按 M 自选下一单。三片海域共六个航班。[四个原始方案和实际要求](https://coolnextai.github.io/game-loop-factory/lab/?work=whale-express&tab=prompt) · [逐条命令](https://coolnextai.github.io/game-loop-factory/lab/?work=whale-express&tab=cmd) · [改动](https://coolnextai.github.io/game-loop-factory/lab/?work=whale-express&tab=code) · [交付源码和依赖](https://coolnextai.github.io/game-loop-factory/lab/?work=whale-express&tab=files) · [首稿查重](https://coolnextai.github.io/game-loop-factory/lab/review/?report=whale-express) · [原稿与成品](https://coolnextai.github.io/game-loop-factory/lab/review/?report=whale-express&work=whale-express) · [实测对照](docs/31-工厂验收.md#original-screen)

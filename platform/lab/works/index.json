@@ -2,7 +2,24 @@
   {
     "key": "whale-express",
     "title": "鲸背特快",
+    "comparison": "同一次存档追改，两组都查到接口，最后都自己写了恢复逻辑。B 的第一版快了约 29 秒，最终交付慢了 88 秒。这一次没看出额外说明能稳定省工。",
     "review": true
+  },
+  {
+    "key": "progress-a",
+    "title": "A · 原清单",
+    "variantOf": "whale-express",
+    "measure": "need-guide",
+    "checkedAt": 17,
+    "finding": "第 2 条命令查了存档源码，作者自己写了保存队列和重试。模拟连续两次改装都无法保存，恢复后点一次重试，重开保留两件升级和 480 海币。"
+  },
+  {
+    "key": "progress-b",
+    "title": "B · 按需说明",
+    "variantOf": "whale-express",
+    "measure": "need-guide",
+    "checkedAt": 13,
+    "finding": "第 1 条命令收到按需说明，第 3 条查了同一份源码。作者也自行实现。相同操作重开后同样保留两件升级和 480 海币。两份副本都能保护损坏的旧档。"
   },
   {
     "key": "sea-stitch",

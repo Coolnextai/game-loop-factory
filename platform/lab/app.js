@@ -192,6 +192,14 @@ function files(){
     const seen=projectMatches(rows);
     if(seen){
       const box=make('div',null,'manifest');
+      if(seen.offers){
+        box.append(make('strong','构思后按需提供的说明'));
+        for(const {line,returned} of seen.offers){
+          const row=make('p',returned.length?'说明完整返回给作者　':'未在返回给作者的文字中找到完整说明');
+          for(const number of returned)row.append(jump('cmd',number,'#'+number));
+          box.append(make('p',line),row);
+        }
+      }
       box.append(make('strong','工程清单在命令输出中的记录'),
         make('p','初始清单有 '+seen.names+' 个独立导入名和 '+seen.docs+' 条调用说明。仅核对回传文字，是否使用另看打包和实际调用。'));
       if(!seen.matches.length)box.append(make('p','未匹配到初始清单的导入名或调用说明。'));
@@ -257,6 +265,80 @@ async function update(){
     if(param.get('play')==='1')play();else files();
   }
 }
+function compareEffort(copies){
+  const measured=copies.filter(item=>item.effort);
+  if(!measured.length)return;
+  const box=make('section',null,'effort');
+  box.append(make('h2','追改工作量'));
+  const same=measured.length>1&&new Set(measured.map(r=>r.effort.input)).size===1;
+  box.append(make('p',same?'原作、底座、追改方案和开发要求相同。两组都能看完整清单，也都可以自写。':
+    '各次开发单独记录。条件不同的版本不能直接比较用时。'));
+  if(same){
+    const brief=make('details');
+    brief.append(make('summary','查看共同的修改要求'),make('p',measured[0].effort.brief));
+    box.append(brief);
+  }
+  const scroll=make('div'),table=make('table');
+  function line(label,get,first=false){
+    const tr=make('tr'),th=make('th',label);
+    th.scope=first?'col':'row';
+    tr.append(th);
+    for(const item of measured){
+      const td=make(first?'th':'td');
+      if(first)td.scope='col';
+      td.append(get(item.effort,item));tr.append(td);
+    }
+    table.append(tr);
+  }
+  const cmd=(item,number,label)=>{
+    const a=make('a',label);
+    a.href='?work='+item.key+'&tab=cmd&step='+number;
+    return a;
+  };
+  line('开发记录',(_,item)=>item.title,true);
+  line('按需说明',(e,item)=>e.returned.length?cmd(item,e.returned[0],'已返回 #'+e.returned[0]):e.offers?'未见完整返回':'未添加');
+  line('源码查阅',(e,item)=>e.reads.length?cmd(item,e.reads[0].number,e.reads[0].name+' #'+e.reads[0].number):'未确认');
+  line('进入包的底座文件',e=>e.base.length+' 个');
+  line('启动时调用底座',e=>e.startup?e.startup.length+' 处':'未采集');
+  if(measured.some(r=>r.effort.base.length)){
+    line('原作包中没有的',e=>e.introduced.length+' 个');
+    line('作者修改过的底座',e=>e.base.filter(m=>m.changed).length+' 个');
+  }
+  line('改动成品文件',e=>e.changes.length+' 个');
+  line('成品增删行',e=>'+'+e.added+' / −'+e.deleted);
+  line('作者命令',e=>e.commands+' 条');
+  const elapsed=ms=>time(Math.round(ms/1000)*1000);
+  line('首次改成品代码',(e,item)=>cmd(item,e.firstChange,elapsed(e.firstMs)));
+  if(measured.some(r=>r.effort.checkedAt)){
+    line('首个通过实测的版本',(e,item)=>e.checkedAt?cmd(item,e.checkedAt,elapsed(e.checkedMs)+' #'+e.checkedAt):'未测');
+    line('此后作者命令',e=>e.checkedAt?e.after+' 条':'未测');
+  }
+  line('最后改成品代码',(e,item)=>cmd(item,e.lastChange,elapsed(e.lastMs)));
+  line('通过启动检查',e=>elapsed(e.readyMs));
+  scroll.append(table);box.append(scroll);
+  const list=make('details');
+  list.append(make('summary','逐文件看改动和测试'));
+  for(const item of measured){
+    const a=make('a',item.title+' · 看代码差异 ↗');
+    a.href='?work='+item.key+'&tab=code';
+    list.append(a);
+    for(const f of item.effort.perFile){
+      list.append(make('p',f.file+'　+'+f.added+' / −'+f.deleted+(f.included?'':'　未进入成品包')));
+    }
+    if(item.effort.missingOriginal.length)list.append(make('p','下列底座文件的旧源码未随作品保存，只核对了修改记录和成品代码。'+item.effort.missingOriginal.join('、')));
+  }
+  box.append(list);
+  const note=make('details');
+  note.append(make('summary','统计口径和局限'),make('p','从桌面服务接受开发要求开始计时（分和秒）。首个通过实测的版本取回放通过的那次改动的写入时间。成品只计前后任一版本进入包的文件，增删行忽略空白行。作者命令含阅读和自查，一条命令可做多件事。源码查阅只记明确提到源码路径且返回了函数定义的命令。进入包与玩家操作实际调用分开看。单次时间差还受作者选择、测试和运行速度影响。'));
+  box.append(note);
+  const proof=measured[0].measure;
+  if(typeof proof==='string'&&/^[a-z0-9-]+$/.test(proof)&&measured.every(item=>item.measure===proof)){
+    const a=make('a','实测步骤和结果 ↗');
+    a.href='https://github.com/Coolnextai/game-loop-factory/blob/main/docs/31-工厂验收.md#'+proof;
+    box.append(a);
+  }
+  $('#recent').append(box);
+}
 async function start(){
   if(work||id){
     if(work){
@@ -284,7 +366,18 @@ async function start(){
     $('form').hidden=$('#local').hidden=true;
     $('#create small').textContent='原作与副本　/　'+copies.length+' 份独立修改';
     document.title=$('#create h1').textContent='《'+original.title+'》版本对照';
-    $('#create p').textContent='每份副本独立存档。点开试玩，或查看当时发出的要求、执行的命令和逐次改动。';
+    $('#create p').textContent=original.comparison||'每份副本独立存档。点开试玩，或查看当时发出的要求、执行的命令和逐次改动。';
+    if(copies.some(item=>item.effort)){
+      const links=make('div',null,'try-copies');
+      for(const item of [original,...copies]){
+        const a=make('a','▶ '+(item===original?'原作':item.title));
+        a.href='?work='+item.key+'&play=1';
+        links.append(a);
+      }
+      links.append(make('span','独立存档'));
+      $('#recent').before(links);
+    }
+    compareEffort(copies);
     for(const item of [original,...copies]){
       const row=make('article',null,'version');
       row.append(make('strong',item===original?'原作':item.title));

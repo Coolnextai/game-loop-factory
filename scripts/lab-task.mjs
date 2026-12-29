@@ -40,7 +40,13 @@ export async function workboxCall(box,name,args){
   return textResult('exit '+code+'\n'+authorOutput(text),code===0);
 }
 
-export async function develop({wish='',source,emit,signal,boxFactory=openBox,sessionFactory=desktopSession,beforeBuild,choose}){
+export function revisionBrief(title,brief){
+  return '只追改现有作品《'+title+'》，不生成新游戏。创作者的要求：'+brief+
+    '\n先独立考虑怎样改好这一次体验。第一轮不用工具，只返回 JSON 对象，title 写本次修改的简短名称，design 写你的构思。下一轮会提供原作副本。';
+}
+
+export async function develop({wish='',source,emit,signal,boxFactory=openBox,sessionFactory=desktopSession,beforeBuild,choose,
+  guidance=true,sharedPlan}){
   const base=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   if(source&&!wish.trim())throw Error('请写明要修改的内容');
   const brief=wish.trim()||emptyBrief;
@@ -56,13 +62,18 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
     return workboxCall(box,name,args);
   }
   try{
-    box=await boxFactory({signal,emit,base,source});
     session=sessionFactory({lab:{tools:toolSpecs,instructions:'只遵循本次创作要求。所有执行和文件操作只可通过提供的隔离工具完成，不能访问宿主。仅输出公开进展和结果。',
       call(name,args){const task=chain.then(()=>dispatch(name,args));chain=task.catch(()=>{});return task;}}});
-    let design=await ask(source?
-      '只追改现有作品《'+parent.title+'》，不生成新游戏。创作者的要求：'+brief+
-      '\n先独立考虑怎样改好这一次体验。第一轮不用工具，只返回 JSON 对象，title 写本次修改的简短名称，design 写你的构思。下一轮会提供原作副本。':
-      brief+'\n'+(choose?rankedBrief:designBrief));
+    const request=source?revisionBrief(parent.title,brief):brief+'\n'+(choose?rankedBrief:designBrief);
+    // Research only. Replaying one public change plan in fresh workboxes
+    // keeps the design fixed. No reviewer or previous implementation travels.
+    if(sharedPlan){
+      if(!source||choose||sharedPlan.request!==request||sharedPlan.parent!==source.digest||
+        !JSON.parse(sharedPlan.reply)?.design?.trim())throw Error('对照方案、原稿或要求不一致');
+      emit('design/request',request);
+      emit('comparison','沿用同一份追改方案，独立实现。方案原文如下。\n'+sharedPlan.reply);
+    }
+    let design=sharedPlan?sharedPlan.reply:await ask(request);
     let pick='';
     if(choose){
       const {choices}=JSON.parse(design);
@@ -76,10 +87,14 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
     try{plan=JSON.parse(design);}catch{plan={design};}
     const title=typeof plan?.title==='string'?plan.title.slice(0,80):'原创作品';
     emit('design',String(plan?.design??design),{title});
+    signal.throwIfAborted();
+    box=await boxFactory({signal,emit,base,source,needs:guidance?{wish:brief,design:String(plan?.design??design)}:undefined});
     if(beforeBuild)await beforeBuild();
     signal.throwIfAborted();
     build=true;
-    let report=await ask(pick+(source?revision:original)+'\n'+environment);
+    const inherited=sharedPlan?'只修改《'+parent.title+'》的副本。创作者要求：'+brief+
+      '\n已确定的追改方案原文：\n'+sharedPlan.reply+'\n':'';
+    let report=await ask(inherited+pick+(source?revision:original)+'\n'+environment);
     for(let attempt=0;;attempt++){
       await chain;
       if(signal.aborted)throw Error('已停止');

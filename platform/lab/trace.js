@@ -39,6 +39,7 @@ export function independentRun(rows){
 }
 export function runOrigin(rows){
   const has=key=>rows.some(e=>e.command===key);
+  if(has('original')&&has('comparison')&&has('design/request'))return '追改对照 · 同一份原作与修改方案';
   if(has('original'))return has('extension')&&has('fork/verified')?
     '续做 · 沿用原作源码和交付前的会话':'追改 · 沿用原作源码';
   if(has('design/request')&&has('comparison')&&has('fork/verified'))
@@ -61,13 +62,18 @@ export function projectMatches(rows){
   if(!pkg?.imports)return null;
   const names=Object.keys(pkg.imports).filter(key=>key.startsWith('#act/')&&!key.includes('*'));
   const api=Object.entries(pkg.api||{}).filter(([,s])=>typeof s==='string'&&s);
+  const offers=(Array.isArray(pkg.optional)?pkg.optional:[]).filter(line=>typeof line==='string'&&line)
+    .map(line=>({line,returned:[]}));
   const matches=[];
   for(const {command,detail,by,number} of rows){
     if(command!=='exit'||by!=='Codex'||!detail)continue;
     const text=authorOutput(detail);
+    for(const offer of offers){
+      if(text.includes(offer.line)||text.includes(JSON.stringify(offer.line)))offer.returned.push(number);
+    }
     const paths=names.filter(key=>text.includes(JSON.stringify(key)+':'));
     const docs=api.filter(([,line])=>text.includes(line)).map(([name])=>name);
     if(paths.length||docs.length)matches.push({number,paths,docs});
   }
-  return {names:names.length,docs:api.length,matches};
+  return {names:names.length,docs:api.length,matches,...(offers.length?{offers}:{})};
 }

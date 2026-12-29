@@ -1,0 +1,604 @@
+{
+  "image": {
+    "layers": "c4b8ab010e3bf2c9b9ce941c8ac0721cfd3df2262a3e9e676c13468be2a301bf",
+    "config": "405cc9a5cdd337979360904c5d259cd11111084ee4d91772f01e9e690fb92dcc"
+  },
+  "bridge": {
+    "before": {
+      "ok": true,
+      "value": {
+        "revision": 1
+      }
+    },
+    "failure": {
+      "ok": false,
+      "error": "storage"
+    },
+    "after": {
+      "ok": true,
+      "value": {
+        "revision": 2
+      }
+    },
+    "persisted": {
+      "revision": 1
+    },
+    "recovery": {
+      "ok": true
+    },
+    "final": {
+      "revision": 3
+    },
+    "problems": []
+  },
+  "original": {
+    "key": "whale-express",
+    "hash": "665a663ddbc511fb22a371faeec6d3313f61339d290302fa91d213c98df691e9",
+    "old": {
+      "coins": 750,
+      "open": 1,
+      "fin": 0,
+      "sail": 0,
+      "mail": 0,
+      "paint": 1,
+      "stamps": [
+        0
+      ],
+      "sound": true,
+      "best": {
+        "0": {
+          "score": 4300,
+          "time": 58,
+          "medals": 2
+        }
+      },
+      "chosen": 1
+    },
+    "before": "WHALE EXPRESS 继续航行 航线图 改装铺 750 暴风海峡 航线 02 / 03",
+    "start": [],
+    "failed": "WHALE EXPRESS 继续航行 航线图 改装铺 610 暴风海峡 航线 02 / 03 改装铺 610 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 130 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。",
+    "onFailure": [],
+    "afterSecond": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。",
+    "intact": true,
+    "rejected": 4,
+    "canRetry": false,
+    "recovered": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。",
+    "onRetry": [],
+    "labels": [],
+    "persisted": {
+      "coins": 750,
+      "open": 1,
+      "fin": 0,
+      "sail": 0,
+      "mail": 0,
+      "paint": 1,
+      "stamps": [
+        0
+      ],
+      "sound": true,
+      "best": {
+        "0": {
+          "score": 4300,
+          "time": 58,
+          "medals": 2
+        }
+      },
+      "chosen": 1
+    },
+    "reopened": "WHALE EXPRESS 继续航行 航线图 改装铺 750 暴风海峡 航线 02 / 03",
+    "levels": [
+      0,
+      0,
+      0
+    ],
+    "corrupt": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03",
+    "actionable": true,
+    "protectedData": false,
+    "empty": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03",
+    "fresh": {
+      "coins": 0,
+      "open": 0,
+      "fin": 0,
+      "sail": 0,
+      "mail": 0,
+      "paint": 0,
+      "stamps": [],
+      "sound": false,
+      "best": {},
+      "chosen": 0
+    },
+    "problems": []
+  },
+  "copies": {
+    "progress-a": {
+      "prior": {
+        "num": 16,
+        "hash": "bc5bc16ce1e03aba86d15225e80b371af69d12599b9975e0d0def7b41737adeb",
+        "old": {
+          "coins": 750,
+          "open": 1,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "before": "WHALE EXPRESS 继续航行 航线图 改装铺 750 暴风海峡 航线 02 / 03",
+        "start": [],
+        "failed": "WHALE EXPRESS 继续航行 航线图 改装铺 610 暴风海峡 航线 02 / 03 改装铺 610 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 130 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。",
+        "onFailure": [],
+        "afterSecond": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。",
+        "intact": true,
+        "rejected": 3,
+        "canRetry": false,
+        "recovered": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。",
+        "onRetry": [],
+        "labels": [],
+        "persisted": {
+          "coins": 750,
+          "open": 1,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "reopened": "WHALE EXPRESS 继续航行 航线图 改装铺 750 暴风海峡 航线 02 / 03",
+        "levels": [
+          0,
+          0,
+          0
+        ],
+        "corrupt": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03",
+        "actionable": true,
+        "protectedData": true,
+        "empty": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03",
+        "fresh": {
+          "coins": 0,
+          "open": 0,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 0,
+          "stamps": [],
+          "sound": false,
+          "best": {},
+          "chosen": 0
+        },
+        "problems": []
+      },
+      "first": {
+        "num": 17,
+        "hash": "0da8d198beb59fd217f84e12ba9f967bc0903b3fc0458354abafe4437b052c07",
+        "old": {
+          "coins": 750,
+          "open": 1,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "before": "WHALE EXPRESS 继续航行 航线图 改装铺 750 暴风海峡 航线 02 / 03",
+        "start": [],
+        "failed": "WHALE EXPRESS 继续航行 航线图 改装铺 610 暴风海峡 航线 02 / 03 改装铺 610 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 130 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 保存失败 刷新可能丢失新进度 重试",
+        "onFailure": [],
+        "afterSecond": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 保存失败 刷新可能丢失新进度 重试",
+        "intact": true,
+        "rejected": 3,
+        "canRetry": true,
+        "recovered": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 已保存",
+        "onRetry": [],
+        "labels": [
+          "正在保存",
+          "保存失败",
+          "重试",
+          "已保存"
+        ],
+        "persisted": {
+          "coins": 480,
+          "open": 1,
+          "fin": 1,
+          "sail": 1,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "reopened": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03",
+        "levels": [
+          1,
+          1,
+          0
+        ],
+        "corrupt": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03 旧存档无法读取 原档已保护 · 暂不保存 重新读取",
+        "actionable": true,
+        "protectedData": true,
+        "empty": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03",
+        "fresh": {
+          "coins": 0,
+          "open": 0,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 0,
+          "stamps": [],
+          "sound": false,
+          "best": {},
+          "chosen": 0
+        },
+        "problems": []
+      },
+      "final": {
+        "hash": "fdd47d59c0671d4e77f0318208b471815e046c975799a7ca5dc28ae25cb6775b",
+        "old": {
+          "coins": 750,
+          "open": 1,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "before": "WHALE EXPRESS 继续航行 航线图 改装铺 750 暴风海峡 航线 02 / 03",
+        "start": [],
+        "failed": "WHALE EXPRESS 继续航行 航线图 改装铺 610 暴风海峡 航线 02 / 03 改装铺 610 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 130 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 保存失败 刷新可能丢失新进度 重试",
+        "onFailure": [],
+        "afterSecond": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 保存失败 刷新可能丢失新进度 重试",
+        "intact": true,
+        "rejected": 3,
+        "canRetry": true,
+        "recovered": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 已保存",
+        "onRetry": [],
+        "labels": [
+          "正在保存",
+          "保存失败",
+          "重试",
+          "已保存"
+        ],
+        "persisted": {
+          "coins": 480,
+          "open": 1,
+          "fin": 1,
+          "sail": 1,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "reopened": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03",
+        "levels": [
+          1,
+          1,
+          0
+        ],
+        "corrupt": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03 旧存档无法读取 原档保留，暂不保存 重新读取",
+        "actionable": true,
+        "protectedData": true,
+        "empty": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03",
+        "fresh": {
+          "coins": 0,
+          "open": 0,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 0,
+          "stamps": [],
+          "sound": false,
+          "best": {},
+          "chosen": 0
+        },
+        "problems": []
+      }
+    },
+    "progress-b": {
+      "prior": {
+        "num": 11,
+        "hash": "dcc52da1236932983c7574fff03312606c76898491190d1ae3fbe2c913aa9a32",
+        "old": {
+          "coins": 750,
+          "open": 1,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "before": "WHALE EXPRESS 继续航行 航线图 改装铺 750 暴风海峡 航线 02 / 03",
+        "start": [],
+        "failed": "WHALE EXPRESS 继续航行 航线图 改装铺 610 暴风海峡 航线 02 / 03 改装铺 610 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 130 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。",
+        "onFailure": [],
+        "afterSecond": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。",
+        "intact": true,
+        "rejected": 3,
+        "canRetry": false,
+        "recovered": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。",
+        "onRetry": [],
+        "labels": [],
+        "persisted": {
+          "coins": 750,
+          "open": 1,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "reopened": "WHALE EXPRESS 继续航行 航线图 改装铺 750 暴风海峡 航线 02 / 03",
+        "levels": [
+          0,
+          0,
+          0
+        ],
+        "corrupt": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03",
+        "actionable": true,
+        "protectedData": true,
+        "empty": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03",
+        "fresh": {
+          "coins": 0,
+          "open": 0,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 0,
+          "stamps": [],
+          "sound": false,
+          "best": {},
+          "chosen": 0
+        },
+        "problems": []
+      },
+      "first": {
+        "num": 13,
+        "hash": "f6fc00693efab79b7cc5d0774f3458ca7e1b70c11582108049ba1c08315b537e",
+        "old": {
+          "coins": 750,
+          "open": 1,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "before": "WHALE EXPRESS 继续航行 航线图 改装铺 750 暴风海峡 航线 02 / 03",
+        "start": [],
+        "failed": "WHALE EXPRESS 继续航行 航线图 改装铺 610 暴风海峡 航线 02 / 03 改装铺 610 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 130 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 ! 保存失败 刷新可能丢失新进度 重试",
+        "onFailure": [],
+        "afterSecond": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 ! 保存失败 刷新可能丢失新进度 重试",
+        "intact": true,
+        "rejected": 3,
+        "canRetry": true,
+        "recovered": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 已保存",
+        "onRetry": [],
+        "labels": [
+          "正在保存",
+          "保存失败",
+          "重试",
+          "已保存"
+        ],
+        "persisted": {
+          "coins": 480,
+          "open": 1,
+          "fin": 1,
+          "sail": 1,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "reopened": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03",
+        "levels": [
+          1,
+          1,
+          0
+        ],
+        "corrupt": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03 ! 存档无法读取 旧档受保护，暂不保存 重新读取",
+        "actionable": true,
+        "protectedData": true,
+        "empty": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03",
+        "fresh": {
+          "coins": 0,
+          "open": 0,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 0,
+          "stamps": [],
+          "sound": false,
+          "best": {},
+          "chosen": 0
+        },
+        "problems": []
+      },
+      "final": {
+        "hash": "eedca8d42a25f57677c704ad9dda2f27657dff18691a1cb2739f546aba0928c3",
+        "old": {
+          "coins": 750,
+          "open": 1,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "before": "WHALE EXPRESS 继续航行 航线图 改装铺 750 暴风海峡 航线 02 / 03",
+        "start": [],
+        "failed": "WHALE EXPRESS 继续航行 航线图 改装铺 610 暴风海峡 航线 02 / 03 改装铺 610 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 130 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 ! 保存失败 刷新可能丢失新进度 重试",
+        "onFailure": [],
+        "afterSecond": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 ! 保存失败 刷新可能丢失新进度 重试",
+        "intact": true,
+        "rejected": 3,
+        "canRetry": true,
+        "recovered": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03 改装铺 480 飞鱼板鳍 提高滑行与冲刺速度，每级 +8% 320 鸥翼风帆 减缓空中下落，延长滑翔与慢瞄 280 弹簧邮袋 每级增加 8 米快投、12 米远投距离 160 邮差配色 橘子汽水 浅湾薄荷 冰川莓果 金塔纪念 星海邮戳 每完成一片海域的普邮解锁新配色。集齐 12 枚空邮戳可解锁星海邮戳（当前 1 枚）。 已保存",
+        "onRetry": [],
+        "labels": [
+          "正在保存",
+          "保存失败",
+          "重试",
+          "已保存"
+        ],
+        "persisted": {
+          "coins": 480,
+          "open": 1,
+          "fin": 1,
+          "sail": 1,
+          "mail": 0,
+          "paint": 1,
+          "stamps": [
+            0
+          ],
+          "sound": true,
+          "best": {
+            "0": {
+              "score": 4300,
+              "time": 58,
+              "medals": 2
+            }
+          },
+          "chosen": 1
+        },
+        "reopened": "WHALE EXPRESS 继续航行 航线图 改装铺 480 暴风海峡 航线 02 / 03",
+        "levels": [
+          1,
+          1,
+          0
+        ],
+        "corrupt": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03 ! 存档无法读取 旧档受保护，暂不保存 重新读取",
+        "actionable": true,
+        "protectedData": true,
+        "empty": "WHALE EXPRESS 开始航行 航线图 改装铺 珊瑚浅湾 航线 01 / 03",
+        "fresh": {
+          "coins": 0,
+          "open": 0,
+          "fin": 0,
+          "sail": 0,
+          "mail": 0,
+          "paint": 0,
+          "stamps": [],
+          "sound": false,
+          "best": {},
+          "chosen": 0
+        },
+        "problems": []
+      }
+    }
+  }
+}
