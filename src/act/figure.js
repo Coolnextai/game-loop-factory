@@ -803,6 +803,7 @@ export function createFigure(lib, opts = {}) {
   }
 
   st.time = 0;
+  st.recoverGrip = st.restGrip = null;
   const fresh = { ...st, fit: { ...st.fit } };
   function writeBones(p) {
     for (let i = 0; i < n; i++) rig.bones[i].quaternion.fromArray(p.q, i * 4);
@@ -868,15 +869,18 @@ export function createFigure(lib, opts = {}) {
         if (u >= 1) st.fade = null; else blend(out, st.fadeFrom, out, ease(u));
       }
       if (!f?.take && !f?.solved) additive(anim, out, f?.planted ? fk2 : key, dt);
-      const pair = rig.grip2 && rig.edge && rig.heldParts && anim.armed !== false &&
+      const pair = rig.grip2 && rig.edge && rig.heldParts && (rig.heldLook?.boundMoves || rig.heldLook?.edge || f?.solved) && anim.armed !== false &&
         !BUSY.has(anim.pose) && f?.form !== 'throw' && !['roll','gone','down'].includes(f?.pose);
       if (!f?.solved && !pair) carrying(anim, out, dt, !!fk2 || !!st.tail);
       copyPose(st.last, out);
       if (!f?.solved) fitLegs(anim, out, env, dt);
       if (!f?.take && !f?.solved && !pair) twoHands(anim, out, dt);
       if (!f?.solved) opts.layer?.({ p: out, I, Wp, Wq, restW, fk, turn, twoBone, handTo, copyPose, blend }, anim, dt); // a body's own work on top (soldier.js)
+      if (f?.solved) st.recoverGrip = rig.edge;
+      else if (!st.fade && !st.tail) st.recoverGrip = null;
       st.restGrip = pair || (env?.phys && rig.edge && anim.armed && !rig.grip2 && (!f || f.pose === 'ready'))
-        ? fitRestGrip(out,lib,rig,env || {},dt,st.restGrip,!!f?.solved) : null;
+        ? fitRestGrip(out,lib,rig,env || {},dt,st.restGrip,f?.solved,st.recoverGrip === rig.edge) : null;
+      if (rig.heldParts) rig.inHand.rotation.y = st.restGrip?.roll ?? 0;
       writeBones(out);
       rig.root.visible = f?.pose !== 'gone';
       // the blade in the hand or on the back (reaching back for it, still on the back)

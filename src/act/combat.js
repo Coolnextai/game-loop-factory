@@ -405,9 +405,14 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes: 
     setWeapon(id) {
       const k = Object.hasOwn(weapons,id) ? id : bareId;
       if (k === H.wpnId) return;
-      // The old sweep and its queued follow-up belong to the old grip.
-      if (H.act?.kind === 'aim' || H.act?.kind === 'charge' || H.act?.strike) H.act=null;
-      H.string = null; H.owed = 0; H.wasAiming = false;
+      // Bound moves and pending contacts belong to the old grip. Stock
+      // chains can still carry over when switching between stock weapons.
+      if (H.act?.strike || H.wpn !== WEAPONS[H.wpnId] || weapons[k] !== WEAPONS[k]) {
+        if (H.act?.kind === 'swing' || H.act?.kind === 'charge') H.act=null;
+        H.string = null; H.owed = 0; H.buf.attack = 0;
+      }
+      if (H.act?.kind === 'aim') H.act=null;
+      H.wasAiming = false;
       H.wpnId = k; H.wpn = weapons[k]; H.reloadT = 0;
       H.stopsArrows = !!H.wpn.stopsArrows; onArm(); emit('weapon', { to: k });
     },
@@ -2051,6 +2056,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes: 
         if (blow.round != null && !cameRound(blow.round, blow.u, angleTo(a.yaw, yawTo(f.ch.feet, g.ch.feet)), Math.asin(Math.min(1, g.ch.T.radius / Math.max(.1, flatDist(f, g)))), blow.back)) continue;
         a.hit.add(g.id);
         if (land(f, g, blow, f.ch.feet) === 'parry') break;
+        if (a.frame?.origin && g.act?.kind === 'stagger' && g.act.from === a)
+          a.frame.rebound = g.act.knock;
       }
       // the hero's blows land on the level too: switches, breakable walls (mechs.js)
       if (f === H && cb.strikables) {

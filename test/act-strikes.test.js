@@ -9,6 +9,8 @@ import { createFigure } from '../src/act/figure.js';
 import { dressFigure } from '../src/act/gear.js';
 import { weaponLook } from '../src/act/looks.js';
 import { bladeTrack } from '../src/act/blade-track.js';
+import { bindArmaments, heldShape } from '../src/act/armaments.js';
+import { GRIP } from '../src/act/rig.js';
 import { makeScene, run, DT } from '../src/act/sim.js';
 
 test('同一输入换动作不改命中，换命中不改动作、镜头与脚步', async () => {
@@ -72,6 +74,89 @@ function gapToTarget(base, tip, {feet, T:{height, radius}}) {
   if (closest.y > top.y) return new Line3(base,tip).closestPointToPoint(top,true,closest).distanceTo(top) - radius;
   return Math.sqrt(Math.max(0,d)) - radius;
 }
+
+test('动作引用必须存在，致伤段不能跨过实物之间的空隙', () => {
+  assert.throws(()=>bindArmaments({strikes:{blade:'missing'}}),/找不到动作集/);
+  const parts=[0,1].map(y=>({at:[0,y,0],size:[.04,.5,.04]}));
+  const item={id:'piece',armament:{parts,edge:[[0,0,0],[0,1,0]],radius:.02}};
+  assert.throws(()=>heldShape(item),/接触段/);
+  parts.push({at:[0,.5,0],size:[.04,.5,.04]});
+  assert.deepEqual(heldShape(item).edge,item.armament.edge);
+});
+
+test('同一动作集换单手和双手装备，握点、实刃、目标和收势保持一致', async () => {
+  await R.init();
+  const read=path=>JSON.parse(fs.readFileSync(new URL('../'+path,import.meta.url)));
+  const {source,common}=read('docs/data/acceptance/strike-comparison.json');
+  const {weapon:{id,name,...armament},strikes}=read('docs/data/acceptance/strike-kit.json');
+  const gym=read('src/act/levels/'+source+'.json'), lib=loadLibrary(read('src/act/anim/ual.json'));
+  const item={id,name,armament,kind:'gear',slot:'weapon'};
+  for(const weapon of [id,'blade']) for(const env of ['open','wall','ceiling']) {
+    const level={...gym,...common,items:[...gym.items,item],pieces:[...gym.pieces],
+      start:{equip:{weapon:id},bag:[{item:'blade',n:1}]},
+      actionSets:{shared:strikes},strikes:{[id]:'shared',blade:'shared'}};
+    if(env==='wall')level.pieces.push({kind:'box',id:'wall',at:[-3,0,-32.08],size:[4,3,.15]});
+    if(env==='ceiling')level.pieces.push({kind:'box',id:'roof',at:[-3,2.02,-32],size:[5,.12,5]});
+    const sc=makeScene(R,level,{combat:true}), {cb,ch,phys,world}=sc;
+    try {
+      if(weapon!==id)assert.equal(world.equip.swapWeapon(),weapon);
+      assert.equal(cb.weapon,weapon);
+      const target=cb.foes.find(f=>f.id==='dummy-2');
+      const fig=createFigure(lib,{weapon:null}), {rig}=fig;
+      const foe=createFigure(lib,{weapon:null,scale:target.def.scale||1});
+      const update=(fig,c)=>{
+        fig.root.position.fromArray(c.feet); fig.root.rotation.y=c.yaw;
+        fig.update(c.anim,DT,{pos:c.feet,yaw:c.yaw,phys}); fig.root.updateMatrixWorld(true);
+      };
+      dressFigure(rig).wear({weapon:weaponLook(weapon,cb.looks)});
+      const parts=[],hits=[],moves=new Set();
+      rig.inHand.traverse(m=>{if(m.isMesh)parts.push(m);});
+      assert.ok(parts.length && rig.edge);
+      assert.equal(!!rig.grip2,weapon===id);
+      const body=rig.bodyMeshes.filter(m=>m.parent.name!=='hand_r' && !(rig.grip2 && m.parent.name==='hand_l'));
+      const point=p=>rig.inHand.localToWorld(new Vector3(...p));
+      const palm=side=>rig.B('hand_'+side).localToWorld(new Vector3(0,GRIP.along,0));
+      for(let i=0;i<202;i++) {
+        run(sc,DT,()=>({attack:i>=12 && i<77,move:[0,0],yaw:Math.PI}));
+        update(fig,ch); update(foe,target.ch);
+        const a=cb.hero.act, where=weapon+' '+env+' 第 '+i+' 帧';
+        if(a?.strike) {
+          moves.add(a.spec.id);
+          assert.ok(a.strike===strikes[a.spec.id],where+' 未使用共享动作');
+        }
+        const hit=cb.events.some(e=>e.type==='hit' && e.to===target.id);
+        if(!rig.inHand.visible) {assert.ok(!hit && !a?.frame); continue;}
+        assert.ok(palm('r').distanceTo(point([0,0,0]))<.001,where+' 右手脱离');
+        if(rig.grip2)assert.ok(palm('l').distanceTo(point([0,rig.grip2,0]))<.001,where+' 左手脱离');
+        const [base,tip]=rig.edge.map(point);
+        if(a?.frame) {
+          assert.ok(base.distanceTo(new Vector3(...a.frame.points.grip))<.001,where+' 刃根错位');
+          assert.ok(tip.distanceTo(new Vector3(...a.frame.points.tip))<.001,where+' 刃尖错位');
+        }
+        if(hit) {
+          assert.equal(ch.anim.fight.phase,'active');
+          assert.ok(gapToTarget(base,tip,target.ch)<=a.frame.radius+.001,where+' 实刃未到');
+          hits.push(target.hp);
+        }
+        const obstacles=[...body,...foe.rig.bodyMeshes].map(bounds);
+        for(const mesh of parts) {
+          const box=bounds(mesh);
+          assert.ok(!obstacles.some(other=>box.intersectsOBB(other)),where+' 穿过身体');
+        }
+        for(const mesh of [...parts,...rig.bodyMeshes]) {
+          const box=new Box3().setFromObject(mesh,true);
+          assert.ok(box.min.y>=-.003,where+' 穿地');
+          if(env==='wall')assert.ok(box.min.z>=-32.006,where+' 穿墙');
+          if(env==='ceiling')assert.ok(box.max.y<=2.021,where+' 穿顶');
+        }
+      }
+      if(env!=='wall')assert.deepEqual([...moves],['a1','h1']);
+      assert.deepEqual(hits,weapon===id && env!=='wall' ? [17,10] : []);
+      assert.equal(target.hp,hits.at(-1) ?? 20);
+      assert.equal(world.equip.swapWeapon(),weapon===id?'blade':id);
+    } finally {cb.nav?.dispose(); phys.world.free();}
+  }
+});
 
 test('生成动作按真实剑刃判定，前进遇墙停下，攻击不穿墙', async () => {
   await R.init();
