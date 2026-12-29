@@ -77,7 +77,7 @@ export function dependencyReport(modules,calls,initial,current){
   return report;
 }
 
-export async function openBox({emit,signal,base,source}){
+export async function openBox({emit,signal,base,source,commandTimeoutMs=360000}){
   const id='glf-'+randomUUID();
   const close=()=>docker(['rm','-f',id],{timeout:15000,soft:true}).catch(()=>{});
   const run=(args,options={})=>docker(['exec','-i',id,...args],{signal,...options});
@@ -126,7 +126,9 @@ export async function openBox({emit,signal,base,source}){
         return {code:2,text:'命令为空或过长，请分段执行（每次小于 120 KB）。'};
       const number=++seq;
       emit('exec',command,{number,by});
-      const r=await run(['sh','-c',command],{soft:true,limit:256*1024});
+      // Leave time to collect the in-box timeout, partial output and file diff.
+      const r=await run(['node','/kit/command.cjs',String(commandTimeoutMs),command],
+        {soft:true,limit:256*1024,timeout:commandTimeoutMs+15000});
       const text=[r.out,r.err].filter(Boolean).join('\n');
       emit('exit',text,{number,code:r.code,by});
       await record(number);

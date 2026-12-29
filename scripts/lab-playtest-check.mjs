@@ -4,6 +4,21 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openBox} from './lab-box.mjs';
 
+test('单条命令超时会留下退出码和文件变化，同一工作区可以继续',async t=>{
+  const events=[];
+  const box=await openBox({base:'HEAD',signal:t.signal,commandTimeoutMs:1000,
+    emit:(command,detail,meta)=>events.push({command,detail,...meta})});
+  t.after(()=>box.close());
+  const stopped=await box.execute('echo started; echo saved > progress; (sleep 1.3; echo late > progress) & wait','测试');
+  assert.equal(stopped.code,124);
+  assert.match(stopped.text,/started[\s\S]*工作区保留/);
+  assert.ok(events.some(e=>e.command==='exit'&&e.number===1&&e.code===124));
+  assert.ok(events.some(e=>e.command==='diff'&&e.number===1&&e.changed.some(c=>c.file==='progress')));
+  const next=await box.execute('sleep 0.4; cat progress','测试');
+  assert.equal(next.code,0);
+  assert.equal(next.text.trim(),'saved');
+});
+
 test('隔离试玩和交付可以用 WebGL 2 画出像素',async t=>{
   const box=await openBox({base:'HEAD',emit(){},signal:t.signal});
   t.after(()=>box.close());
