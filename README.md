@@ -6,7 +6,7 @@
 
 **[试玩《鲸背特快》](https://coolnextai.github.io/game-loop-factory/lab/?work=whale-express&play=1)**　借浪滑翔，向移动中的鲸背城镇送信。W 加速、A/D 转向、空格起跳、E 投递，按 M 自选下一单。三片海域共六个航班。[四个原始方案和实际要求](https://coolnextai.github.io/game-loop-factory/lab/?work=whale-express&tab=prompt) · [逐条命令](https://coolnextai.github.io/game-loop-factory/lab/?work=whale-express&tab=cmd) · [改动](https://coolnextai.github.io/game-loop-factory/lab/?work=whale-express&tab=code) · [交付源码和依赖](https://coolnextai.github.io/game-loop-factory/lab/?work=whale-express&tab=files) · [首稿查重](https://coolnextai.github.io/game-loop-factory/lab/review/?report=whale-express) · [原稿与成品](https://coolnextai.github.io/game-loop-factory/lab/review/?report=whale-express&work=whale-express) · [实测对照](docs/31-工厂验收.md#original-screen)
 
-**[四款作品的玩法对照](https://coolnextai.github.io/game-loop-factory/lab/review/)**　哪些选择重复了，哪些到了成品里变了？点开[《缝海人》的原稿、源码和实测轨迹](https://coolnextai.github.io/game-loop-factory/lab/review/?work=sea-stitch)。本机隔离开发时可勾选「独立构思后，对照旧作和成品」。默认关闭，结果不会发回作者。可再选等待对照，核心重合或无法核实时保留构思、停止开发。[两份停稿和核对依据](docs/31-工厂验收.md#original-screen) · [检查范围和离线回放](docs/31-工厂验收.md#choice-review)
+**[四款作品的玩法对照](https://coolnextai.github.io/game-loop-factory/lab/review/)**　哪些选择重复了，哪些到了成品里变了？点开[《缝海人》的原稿、源码和实测轨迹](https://coolnextai.github.io/game-loop-factory/lab/review/?work=sea-stitch)。本机隔离开发时可勾选「独立构思后，对照旧作和成品」。默认关闭，结果不会发回作者。可再选等待对照，核心重合或无法核实时保留构思、停止开发。[三份停稿和核对依据](docs/31-工厂验收.md#original-screen) · [为何反复滑行，底座为何未被采用](docs/37-底座复用审计.md#third-person-audit) · [检查范围和离线回放](docs/31-工厂验收.md#choice-review)
 
 **[《缝海人》原作与跟拍副本](https://coolnextai.github.io/game-loop-factory/lab/?versions=sea-stitch)**　同一份原作独立修改，保留滑行和镜头手感。每版可试玩、查命令和逐次改动，存档分开。
 
