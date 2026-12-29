@@ -1,0 +1,21 @@
+{
+  "source": "gym",
+  "common": {
+    "spawn": [-3, 0, -31.35],
+    "spawnYaw": 180,
+    "ui": { "debug": false, "places": false, "help": false },
+    "start": { "equip": { "weapon": "blade" } },
+    "foeKinds": { "dummy": { "base": "dummy", "rooted": false, "still": true } }
+  },
+  "variants": {
+    "strike-base": { "name": "原招 · 横斩" },
+    "strike-motion": {
+      "name": "只换动作 · 纵劈",
+      "strikes": { "blade": { "a1": { "motion": { "anim": "Sword_Attack", "swing": "down" } } } }
+    },
+    "strike-impact": {
+      "name": "只换效果 · 推开",
+      "strikes": { "blade": { "a1": { "impact": { "dmg": 0, "knock": 32, "poise": 0 } } } }
+    }
+  }
+}

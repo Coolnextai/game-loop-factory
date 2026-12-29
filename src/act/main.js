@@ -18,7 +18,7 @@ import { attireOf, pickAttire, outfitOfGear } from './attire.js';
 import { wardrobePanel, keepOutfit, keptOutfit } from './wardrobe-panel.js';
 import { outfitKey, OUTFITS } from './outfits.js';
 import { createPhysics } from './physics.js';
-import { createCharacter } from './controller.js';
+import { createAvatar } from './avatar.js';
 import { createCombat, WEAPONS, timeScaleOf } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods, fAction, fSpot } from './mods/index.js';
@@ -47,7 +47,6 @@ import { runMap } from './campaign.js';
 import { trialRun, sceneOf } from './trial.js';
 import { tryOf, tryMeta } from './tries.js';
 import { resolveLevel } from './dungeon.js';
-import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
 import { wornLooks, looksOf, lookOf, weaponLook } from './looks.js';
 import { createInput } from './input.js';
@@ -226,7 +225,7 @@ async function startWatch(meta,prepare,restore,terrains=null,source=spec,ahead=n
     const resume=Array.isArray(trail) && trail.length===3 && trail.every(Number.isFinite)
       && Math.abs(trail[1]-(level.groundAt(trail[0],trail[2]) ?? Infinity))<9;
     // The land may have been drawn anew since. Never stand him inside a hill.
-    const ch = createCharacter(phys, { pos: resume ? [trail[0],Math.max(trail[1],level.groundAt(trail[0],trail[2])+.05),trail[2]] : level.spawn, yaw: level.spawnYaw, tune: level.move || {} });
+    const { body: ch, follow: followBody } = createAvatar(phys, { pos: resume ? [trail[0],Math.max(trail[1],level.groundAt(trail[0],trail[2])+.05),trail[2]] : level.spawn, yaw: level.spawnYaw, tune: level.move || {} });
     await ahead?.rest();
     cb = createCombat(phys, level, { hero: ch });
     cb.testing=session.state;
@@ -240,14 +239,14 @@ async function startWatch(meta,prepare,restore,terrains=null,source=spec,ahead=n
     world.attach({ combat: cb, mechs: mx, mods });
     const modes = createModeState(level, mods, cb, world);
     const plays = createPlays(level, mods, modes);
-    return {level,phys,ch,cb,world,mx,mods,modes,plays,navigation};
+    return {level,phys,ch,cb,world,mx,mods,modes,plays,navigation,followBody};
   } catch(error) {
     cb?.nav?.dispose();
     phys.world.free();
     throw error;
   }
 }
-let {level,phys,ch,cb,world,mx,mods,modes,plays,navigation}=await startWatch(meta0,prepare,saved.meta);
+let {level,phys,ch,cb,world,mx,mods,modes,plays,navigation,followBody}=await startWatch(meta0,prepare,saved.meta);
 const seamless=regroup && !level.mechs.length &&
   !level.movers.length && !home && !staged && !spec.grow?.next;
 const topView = createTopView();
@@ -257,7 +256,7 @@ const cameraMelee = direction.camera;
 const counters = new Set(level.spots.filter(p => p.counterRoom).map(p => p.counterRoom));
 const cabins = new Set(spec.presentation?.trails?.cabins || []);
 const framing=spec.line?.squad?.camera;
-const followCamera=()=>createFollowCamera(phys,{exclude:ch.collider,first:firstPerson,tune:framing});
+const followCamera=()=>followBody({first:firstPerson,tune:framing});
 function troopFrame(f){
   const heavy=f.squadRole==='battery' || f.squadRole==='mortar';
   return {dist:heavy?framing?.gunDist ?? 6.6:framing?.troopDist ?? 6.6,
@@ -554,7 +553,6 @@ const con = consoleOn({ search: location.search, hash: location.hash, build, deb
   ],
 }) : null;
 const bench = createMoveBench({ lib, bar: hud.benches, onOpen: () => { hud.fold(false); if (feel.open) feel.toggle(); } });
-cam.reset({ target: ch.feet, yaw: ch.yaw });
 const viewAt = params.get('view') || tripQ.get('view') || (tried && !saved.meta ? tried.view : null); // a try opens where its gameplay is, the first time
 if (viewAt) goTo(viewAt);
 if (params.get('moves')) bench.show(params.get('moves'), { sheet: params.get('sheet') === '1', t: params.has('t') ? Number(params.get('t')) : null });
@@ -978,7 +976,7 @@ async function enterDrill(options) {
   if(!copy || advancing)return;
   advancing=true;
   war.busy();
-  const previous={level,phys,ch,cb,world,mx,mods,modes,plays,cam,trip,saver,copy,top:{...topView}};
+  const previous={level,phys,ch,cb,world,mx,mods,modes,plays,followBody,cam,trip,saver,copy,top:{...topView}};
   let ready;
   try{
     const trial=structuredClone(copy);
@@ -1013,12 +1011,12 @@ function returnToCamp(){
 // before: the day that ends, when the new one goes on from it in place (dawn.js).
 function bindWatch(ready,before=null){
   const stays=before && carryOver(before,ready);
-  ({level,phys,ch,cb,world,mx,mods,modes,plays}=ready);
+  ({level,phys,ch,cb,world,mx,mods,modes,plays,followBody}=ready);
   cam=ready.cam || followCamera();
   if(stays){
     const {yaw,pitch,dist,cur}=before.cam;
     cam.reset({target:ch.feet,yaw,pitch,dist});cam.cur=cur;
-  }else if(!ready.cam)cam.reset({target:ch.feet,yaw:ch.yaw});
+  }
   ({hasBag,command}=management(world,mods));
   const mod=id=>mods.find(m=>m.id===id);
   hookMod=mod('hook');peopleMod=mod('people');cardsMod=mod('cards');powersMod=mod('powers');

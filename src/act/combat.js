@@ -303,13 +303,8 @@ function rng(seed) {
 /** How deep the legs go under a thrust (figure.js lungeLegs): the further it steps, the deeper. */
 export const deepOf = (s) => (s.dash ? 0.9 : Math.min(1, Math.max(0.45, (s.lunge || 0) / 5)));
 
-/** Which part of a swing it is in: 'windup', 'active' or 'recover', and how far through it (0..1). */
-export function swingPhase(a) {
-  const s = a.spec;
-  if (a.t < s.windup) return { phase: 'windup', u: a.t / s.windup };
-  if (a.t < s.windup + s.active) return { phase: 'active', u: (a.t - s.windup) / s.active };
-  return { phase: 'recover', u: Math.min(1, (a.t - s.windup - s.active) / s.recover) };
-}
+import { swingPhase, strikePose, strikeImpact } from './strikes.js';
+export { swingPhase };
 
 /** What a swing strikes with at this moment (null: nothing): a blow of several cuts, each in its own time. */
 export function cutOf(a) {
@@ -323,7 +318,7 @@ export function cutOf(a) {
 /** Has a blade going round (from a bearing off the facing, deg; u: how far through) come to someone at `rel` rad off it, so wide (rad)? */
 export const cameRound = (from, u, rel, wide, back = false) => { if (back) { from = -from; rel = -rel; } const at = ((rel - wide) / DEG - from) % 360; return (at + 360) % 360 <= 360 * Math.min(1, u * 1.12) || (at + 360) % 360 > 360 - 2 * wide / DEG; };
 
-export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
+export function createCombat(phys, level, { hero, tune = {}, seed = 7, strikes = level.strikes } = {}) {
   const C = { ...COMBAT, ...tune };
   const S = senseOf(level); // sound and a guard's mind (sense.js)
   const fighters = [];
@@ -646,6 +641,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   function startSwing(f, spec, step, yaw, target) {
     f.act = { kind: 'swing', spec, step, t: 0, yaw, target, hit: new Set(), heavy: !!spec.heavyBlow };
+    if (f === H && spec.id && !spec.shot && strikes) f.act.strike = strikes[f.wpnId]?.[spec.id];
     f.guard = false;
     emit('swing', { by: f.id, step, heavy: f.act.heavy });
   }
@@ -737,10 +733,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (!arrow) { att.freeze = def.freeze = C.hitstop; if (att.act?.kind === 'swing') att.act = { kind: 'parried', t: 0, dur: C.parriedTime * 0.5 }; }
       return 'block';
     }
+    const impact = !arrow && att === H && att.act?.strike?.impact;
+    if (impact) blow = strikeImpact(blow, impact);
     const open = da?.kind === 'parried' || da?.kind === 'stagger';
     const mine = open && da.from && da.from === att.act; // the opening this very blow made: its later cuts take no more for it
     // a takedown: a guard that has not seen the hero, struck from behind, goes down at once (not a boss)
-    const sneak = att === H && def.side === 'foe' && !def.def.boss && !arrow && !def.def.critter && (def.asleep || def.dazed > 0 || (def.watch && !def.aware
+    const sneak = att === H && impact?.dmg !== 0 && def.side === 'foe' && !def.def.boss && !arrow && !def.def.critter && (def.asleep || def.dazed > 0 || (def.watch && !def.aware
       && Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, att.ch.feet))) > C.behind * DEG));
     if (def.asleep && !sneak) { def.asleep = false; emit('woke', { to: def.id }); }
     // Something as big as a house is hurt badly by it, not felled (backstab: how badly).
@@ -2083,10 +2081,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     switch (a.kind) {
       case 'swing': {
-        const { phase, u } = swingPhase(a); const s = a.spec;
-        // drawing (0..1): the first half of the windup, where the hand goes back for the blade
-        const drawing = s.draw && phase === 'windup' && a.t < s.windup * 0.5 ? Math.max(0.001, a.t / (s.windup * 0.5)) : 0;
-        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, planted: !!a.planted, strafe: !!a.strafe, form: s.form, pitch: a.pitch != null ? a.pitch * 180 / Math.PI : s.pitch, ...(f === H && s.form === 'thrust' && !s.air ? { deep: deepOf(s) } : {}), lift: !!s.lift, aimed: !!a.aimAt, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, animAt: s.animAt, animTo: s.animTo, track: s.track, w: [s.windup, s.active, s.recover] };
+        const s = a.spec;
+        const deep = f === H && s.form === 'thrust' && !s.air ? deepOf(s) : undefined;
+        return strikePose(a, a.strike?.motion, deep);
       }
       case 'aim': return { pose: 'aim', form: H.wpn.combo[0].form, k: clamp(a.t / C.aimRaise, 0, 1), draw: H.wpn.draw ? clamp((a.draw || 0) / H.wpn.draw, 0, 1) : 0, pitch: (a.pitch || 0) * 180 / Math.PI };
       case 'hurl': return { pose: 'swing', form: 'throw', phase: a.t < a.dur * .3 ? 'active' : 'recover', u: a.t < a.dur * .3 ? a.t / (a.dur * .3) : (a.t / a.dur - .3) / .7, step: 0, w: [0, a.dur * .3, a.dur * .7] };

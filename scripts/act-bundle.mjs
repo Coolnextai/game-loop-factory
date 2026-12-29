@@ -45,6 +45,13 @@ for (const dir of ['levels', 'anim', 'assets']) {
   }
 }
 
+// Publish comparison data as ordinary, independent levels. No preview mode in the runtime.
+const sample = JSON.parse(await fs.readFile(new URL('../docs/data/acceptance/strike-comparison.json', import.meta.url), 'utf8'));
+const sourceLevel = JSON.parse(await fs.readFile(path.join(SRC, 'levels', sample.source + '.json'), 'utf8'));
+for (const [id, patch] of Object.entries(sample.variants)) {
+  await fs.writeFile(path.join(out, 'levels', id + '.json'), JSON.stringify({ ...sourceLevel, ...sample.common, ...patch }));
+}
+
 const three = path.dirname(require.resolve('three'));
 const rapier = path.dirname(require.resolve('@dimforge/rapier3d-compat'));
 const version = async (dir) => JSON.parse(await fs.readFile(path.join(dir, '..', 'package.json'), 'utf8')).version;

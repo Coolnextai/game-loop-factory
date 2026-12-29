@@ -3,7 +3,7 @@
 import { createDynamics } from './dynamics.js';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
-import { createCharacter } from './controller.js';
+import { createAvatar } from './avatar.js';
 import { createCombat } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods } from './mods/index.js';
@@ -29,7 +29,7 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   const level = buildLevel(withParts(spec), { meta, phase: ph });
   const phys = createPhysics(R, level);
   const v = view ? level.views[view] : null;
-  const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune: { ...level.move, ...tune } });
+  const { body: ch, follow } = createAvatar(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune: { ...level.move, ...tune } });
   const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
   const world = createWorld({ ...(meta ? { meta } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, forge: level.homes?.forge, place: level.name, phase: level.phase });
   const mx = level.mechs.length || level.gives.length ? createMechs(phys, level, { hero: ch, combat: cb, world }) : null;
@@ -40,7 +40,7 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   // the gameplays (plays.js, SB.5): read the modules for the win, the loss and the phase. Headless, the mode a phase
   // asks for is only noted (sc.plays.wanted): a scripted player drives the body (main.js goes there)
   const plays = createPlays(level, mods, modes);
-  return { level, phys, ch, cb, mx, mods, world, modes, plays, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, talk: false, power: false, slow: false } };
+  return { level, phys, ch, cb, mx, mods, world, modes, plays, follow, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, talk: false, power: false, slow: false } };
 }
 
 /**

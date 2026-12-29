@@ -142,6 +142,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     cycle: meta?.stats?.cycle || 0, harder: spec.harder || null, // which round of the sea this is, and what each round adds
     modes: spec.modes || null, // the ways of playing it keeps out, the one it starts in (modes.js, SB.2): { off?, start?, assist? }
     plays: spec.plays || null, // the gameplays it is (plays.js, SB.5): [id], e.g. ['td']: what it is won and lost by, its modes by phase
+    strikes: spec.strikes ?? null, // hero melee, by weapon and move id: {motion?, impact?}
     invention: spec.invention || null,
     creation: spec.creation || null, responses: spec.responses || null,
     field: spec.field || null,

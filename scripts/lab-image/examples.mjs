@@ -1,6 +1,31 @@
 // Annotations for measured behaviours, not an allow-list. All other exports
 // remain discoverable. Snippets run only when requested, in a throwaway frame.
 export const examples={
+  'avatar.js#createAvatar':{
+    signature:'createAvatar(phys,{pos,yaw,tune,body?,makeBody?,makeCamera?}) → {body,follow(options)}',
+    title:'第三人称自由视角、人物移动、跟随镜头和遮挡',
+    limits:'默认沿用物理世界与地面控制器，也能传自有 body。位置为脚底 [x,y,z]，朝向用弧度。每帧先更新身体，再用 camera.update(dt,{target:body.feet,look}) 跟随。默认镜头需要物理遮挡查询，战斗可省略。',
+    code:`const body={feet:[1,0,2],yaw:.5};
+const hero=createAvatar({sweepBall:(_from,_dir,distance)=>distance},{body});
+const camera=hero.follow();
+check(hero.body===body && camera.yaw===.5);
+return camera.focus;`},
+  'strikes.js#strikePose':{
+    signature:'strikePose({spec,t,step},motion?) → 动作姿态、阶段和进度',
+    title:'人物姿势、战斗手感、出手动作和动画时序',
+    limits:'仅输出表现，不移动角色或判定命中。时间单位秒。可换已有动画片段。关卡主角近战使用 strikes[武器名][招式名].motion。',
+    code:`const spec={windup:.2,active:.1,recover:.3,anim:'a'};
+const pose=strikePose({spec,t:.25,step:0},{anim:'b'});
+check(pose.phase==='active' && pose.anim==='b' && spec.anim==='a');
+return pose;`},
+  'strikes.js#strikeImpact':{
+    signature:'strikeImpact(blow,{dmg?,knock?,poise?,lift?}) → 命中结果参数',
+    title:'命中效果、伤害、击退、削韧和挑飞',
+    limits:'只覆盖命中参数，值为非负数。关卡主角近战用 strikes[武器名][招式名].impact。闪避、格挡在前，身体能否移动和碰撞在后。',
+    code:`const hit={dmg:2,knock:3};
+const changed=strikeImpact(hit,{dmg:0});
+check(changed.dmg===0 && changed.knock===3 && hit.dmg===2);
+return changed;`},
   'bag.js#createBag':{
     signature:'createBag({state,items:Map,size}) → {give(id,n),take(id,n),count(id),fits(changes)}',
     title:'背包、物品堆叠、库存、空间和满包检查',
