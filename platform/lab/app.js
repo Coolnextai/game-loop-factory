@@ -597,6 +597,11 @@ async function start(){
       const copy=make('a','在本机修改独立副本 ↗');
       copy.href=editURL('project:'+item.key);
       $('#recent').append(play,copy);
+      if(item.comparison){
+        const report=make('a','对照直接开发和工厂开发的时间、用量与试玩 ↗');
+        report.href='./compare/?report='+encodeURIComponent(item.comparison);
+        $('#recent').append(report);
+      }
     }
   }
   if(releases.length){

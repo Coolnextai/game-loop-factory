@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>两路开发对照 · 玩法工坊</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--muted:#abb7c9;--rule:#314054;--d:#9fc9ff;--f:#8fe6ca}
+body{background:#10141d;color:#f2f4fc;margin:0;font:16px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(880px,100%);margin:auto;padding:24px clamp(14px,3vw,32px) 60px}
+nav,header{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+nav{font-size:14px;border-bottom:1px solid var(--rule);padding-bottom:16px}
+a{color:var(--f);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#547669}
+a:hover{text-decoration-color:currentColor}
+h1{font-size:clamp(25px,4vw,36px);margin:28px 0 4px;line-height:1.3}
+h2{margin:34px 0 8px;font-size:21px}
+p,small,summary,footer{color:var(--muted)}
+p{margin:6px 0 14px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+article{--accent:var(--d);padding:16px;background:#1a2230;border-radius:12px}
+article+article{--accent:var(--f)}
+article a{color:var(--accent);display:inline-block;margin:6px 14px 0 0}
+article strong{font-size:18px}
+article .play{margin:0;display:block;background:var(--accent);border-radius:7px;padding:8px 16px;color:#122333;text-decoration:none;font-weight:700}
+.play:hover{filter:brightness(1.1)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{text-align:right;padding:8px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+th:first-child{width:38%;text-align:left;font-weight:450;color:var(--muted)}
+thead th:nth-child(2){color:var(--d)}
+thead th:nth-child(3){color:var(--f)}
+summary{cursor:pointer;padding:8px 0}
+details p{white-space:pre-wrap}
+fieldset{padding:0;border:0;margin:12px 0;display:flex;gap:12px}
+label{flex:1;min-width:0;font-size:14px}
+input{display:block;width:100%;padding:8px 10px;background:#192334;color:white;border:1px solid var(--rule);border-radius:6px;font:inherit}
+output{color:var(--f)}
+footer{margin-top:24px;border-top:1px solid var(--rule);padding-top:18px;font-size:14px}
+@media(max-width:640px){section{grid-template-columns:1fr;gap:10px}article{padding:13px}article a{margin-right:10px}table{font-size:14px}body{font-size:15px}th:first-child{width:36%}fieldset{gap:6px}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../">← 工厂与作品</a><a id="original">试玩原版 ↗</a></nav>
+<h1>两路开发对照</h1>
+<p id="intro" role="status">正在读取本次记录…</p>
+<div hidden id="record">
+<details><summary>展开两边收到的同一份修改要求</summary><p id="brief"></p></details>
+<section id="links"></section>
+<p id="play"></p>
+<h2>从发出要求到能玩</h2>
+<div id="time"></div>
+<p id="timing"></p>
+<small>最后改游戏按成品依赖和初始工程文件计算，单独改测试脚本不计。交稿后还要通过启动检查。线上时间还包括发布排队、站点更新、加载和实操。分别从各自启动计时，四舍五入到秒。提前量按原始时间相减。</small>
+<h2>保住了哪些操作</h2>
+<p id="preserved"></p>
+<div id="checks"></div>
+<p id="limits"></p>
+<h2>两边实际用了多少</h2>
+<div id="usage"></div>
+<p id="cost"></p>
+<small>桌面账号仅返回会话用量。缓存输入已经从新输入中扣除，输出含推理。总量变化不能直接换算成账号扣款。</small>
+<details><summary>用自己的单价试算</summary>
+<p>填入同一币种下每百万 token 的价格。只在本页换算，不代表实际账单。</p>
+<fieldset><label>新输入<input type="number" min="0" step="any" inputmode="decimal"></label>
+<label>缓存输入<input type="number" min="0" step="any" inputmode="decimal"></label>
+<label>输出<input type="number" min="0" step="any" inputmode="decimal"></label></fieldset>
+<output aria-live="polite"></output>
+</details>
+<footer><p id="method"></p><a id="raw">查看时间戳、逐次用量和实测数据 ↗</a></footer>
+</div>
+</main>
+<script type="module">
+const $=q=>document.querySelector(q);
+const time=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+' 分 '+String(s%60).padStart(2,'0')+' 秒'};
+const number=x=>x.toLocaleString('zh-CN',{maximumFractionDigits:4});
+const put=(parent,type,text)=>{const e=document.createElement(type);e.textContent=text;parent.append(e);return e};
+async function load(){
+ const key=new URLSearchParams(location.search).get('report');
+ if(!/^[a-z0-9-]{1,48}$/.test(key||''))throw Error();
+ const path='./'+key+'.json',res=await fetch(path);
+ if(!res.ok)throw Error();
+ const doc=await res.json(),{runs}=doc;
+ $('#original').href='../../act/?level='+encodeURIComponent(doc.level);
+ $('#raw').href=path;
+ $('h1').textContent=doc.title;
+ document.title=doc.title+' · 玩法工坊';
+ for(const id of ['intro','brief','play','timing','preserved','limits','cost','method'])$('#'+id).textContent=doc[id];
+ for(const run of runs){
+   const name=encodeURIComponent(run.key),work='../?work='+name;
+   const box=put($('#links'),'article',''),top=put(box,'header','');
+   put(top,'strong',run.label);
+   const go=put(top,'a','试玩成品 ↗');go.className='play';go.href=work+'&play=1';
+   for(const [label,href] of [['早期草稿','../?draft='+name],['全过程',work],['提示词',work+'&tab=prompt'],['命令',work+'&tab=cmd'],['代码差异',work+'&tab=code']])put(box,'a',label).href=href;
+ }
+ function table(selector,rows){
+   const t=put($(selector),'table',''),head=t.createTHead().insertRow(),body=t.createTBody();
+   for(const title of ['对照项',...runs.map(r=>r.label)])put(head,'th',title).scope='col';
+   for(const [label,value] of rows){
+     const row=body.insertRow();put(row,'th',label).scope='row';
+     for(const r of runs)put(row,'td',value(r));
+   }
+ }
+ table('#time',[
+   ['首次改动',r=>time(r.firstEdit)],['草稿检查',r=>r.preview.length+' 次'],
+   ['本机草稿就绪',r=>time(r.draft.ready)],['线上草稿实操',r=>time(r.draft.public)],
+   ['最后改游戏',r=>time(r.lastEdit)],['作者交稿',r=>time(r.turnEnd)],
+   ['末改到交稿',r=>time(r.turnEnd-r.lastEdit)],
+   ['本机成品就绪',r=>time(r.work.ready)],['线上成品实操',r=>time(r.work.public)],
+   ['线上提前试玩',r=>time(r.work.public-r.draft.public)]
+ ]);
+ table('#checks',doc.tests.map(([label,field])=>[label,r=>r.checks[field]]));
+ table('#usage',[
+   ['新输入',r=>number(r.tokens.input)],['缓存输入',r=>number(r.tokens.cached)],['输出',r=>number(r.tokens.output)],
+   ['总 token',r=>number(r.tokens.total)],['作者命令',r=>r.commands+' 条'],['改动文件',r=>r.files.length],['人工补游戏',r=>r.interventions+' 次']
+ ]);
+ const prices=[...document.querySelectorAll('input')];
+ const price=()=>{
+   const rates=prices.map(e=>e.valueAsNumber);
+   if(rates.some(n=>!Number.isFinite(n)||n<0))return $('output').textContent='请填齐三项非负单价。';
+   const [a,b]=runs.map(({tokens:t})=>(rates[0]*t.input+rates[1]*t.cached+rates[2]*t.output)/1e6);
+   $('output').textContent='直接开发 '+number(a)+'　工厂开发 '+number(b)+'　'+(a===b?'相同':'工厂'+(a>b?'少':'多')+'用 '+number(Math.abs(a-b)));
+ };
+ $('fieldset').addEventListener('input',price);price();
+ $('#record').hidden=false;
+}
+load().catch(()=>$('#intro').textContent='未能读取对照记录，请从完整工程重新进入。');
+</script>
+</body>
+</html>
