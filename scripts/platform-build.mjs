@@ -14,6 +14,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { writeDaybreak } from './daybreak.mjs';
 import { writeRebuild } from './rebuild.mjs';
+import { labAssets } from './lab-assets.mjs';
 import { writeBlueprintPair, writeInventions, writeStudioDraft } from './write-sample.mjs';
 import { spawnSync } from 'node:child_process';
 
@@ -35,6 +36,14 @@ if(developed.some(item=>item.measure)){
   await fs.writeFile(path.join(out,'lab/works/index.json'),JSON.stringify(records));
 }
 await fs.copyFile(at('scripts/lab-image/player.mjs'),path.join(out,'lab/player.mjs'));
+{
+  const file=name=>path.join(out,'lab',name);
+  const read=name=>fs.readFile(file(name),'utf8');
+  const [html,app,trace,player,style]=await Promise.all(['index.html','app.js','trace.js','player.mjs','style.css'].map(read));
+  const {page,script}=labAssets({html,app,trace,player,style});
+  await fs.writeFile(file('app.js'),script);
+  await fs.writeFile(file('index.html'),page);
+}
 const esbuild = await import('esbuild');
 // Recast (nav.js) is not bundled again: the studio and its worker load act/vendor/recast, the copy the game loads
 const recast = { name: 'recast', setup: (b) => b.onResolve({ filter: /^recast-navigation(\/generators)?$/ }, () => ({ path: './act/vendor/recast/recast.mjs', external: true })) };

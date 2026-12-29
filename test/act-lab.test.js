@@ -16,6 +16,22 @@ import {directory,listing,search} from '../scripts/lab-image/find.mjs';
 import {project} from '../scripts/lab-image/project.mjs';
 import {examples} from '../scripts/lab-image/examples.mjs';
 import {inputs,fingerprint} from '../scripts/lab-usage.mjs';
+import {labAssets} from '../scripts/lab-assets.mjs';
+
+test('对照页连续发布时，脚本、静态依赖或样式变化都会更新对应入口',()=>{
+  const read=name=>readFileSync(new URL('../platform/lab/'+name,import.meta.url),'utf8');
+  const source={html:read('index.html'),app:read('app.js'),trace:read('trace.js'),style:read('style.css'),
+    player:readFileSync(new URL('../scripts/lab-image/player.mjs',import.meta.url),'utf8')};
+  const first=labAssets(source);
+  assert.deepEqual(labAssets(source),first);
+  for(const name of ['app','trace','player','style']){
+    const result=labAssets({...source,[name]:source[name]+'\n'});
+    const entry=name==='style'?'style.css':'app.js';
+    const version=page=>page.split('./'+entry+'?v=')[1]?.split('"')[0];
+    assert.ok(version(first.page));
+    assert.notEqual(version(result.page),version(first.page));
+  }
+});
 
 test('操作对照只接受普通输入，对照包变化时可检出',()=>{
   const steps=[['button','开始'],['move',[300,150]],['click',[300,150]],['down','w'],['wait',250],['up','w'],['press','Space']];
