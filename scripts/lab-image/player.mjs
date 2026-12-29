@@ -1,6 +1,6 @@
 // The outer studio never imports or evaluates a game's code. Use an opaque,
 // scripts-only iframe and exchange only a bounded save for this one build.
-function boot(code,css,initial,module){
+function boot(code,css,initial,module,notifyInput){
   const values=new Map(Object.entries(initial));
   let seq=0;
   const pending=new Map();
@@ -40,6 +40,15 @@ function boot(code,css,initial,module){
     clear(){values.clear();save();}
   };
   Object.defineProperty(window,'localStorage',{value:storage});
+  if(notifyInput){
+    const report=e=>{
+      if(!e.isTrusted||!globalThis.__glfLoaded)return;
+      for(const kind of kinds)removeEventListener(kind,report,true);
+      parent.postMessage({type:'glf-first-input'},'*');
+    };
+    const kinds=['pointerdown','keydown','wheel','touchstart'];
+    for(const kind of kinds)addEventListener(kind,report,true);
+  }
   const read=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
   const style=document.createElement('style');style.textContent=read(css);document.head.append(style);
   const script=document.createElement('script');
@@ -60,8 +69,8 @@ export function receiveSave(e,frame,store,key){
   }catch{}
   if(Number.isSafeInteger(id))e.source.postMessage({type:'glf-saved',id,ok},'*');
 }
-export function playDocument({js,css,format},initial={},defer=false){
-  const args=JSON.stringify([js,css,initial,format==='esm']).replaceAll('<','\\u003c');
+export function playDocument({js,css,format},initial={},defer=false,notifyInput=false){
+  const args=JSON.stringify([js,css,initial,format==='esm',...(notifyInput?[true]:[])]).replaceAll('<','\\u003c');
   return `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src data: blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
 <style>html,body{margin:0;height:100%}</style></head><body><script>${defer?"addEventListener('glf-check',()=>":""}(${boot})(...${args})${defer?",{once:true})":""}</script></body></html>`;

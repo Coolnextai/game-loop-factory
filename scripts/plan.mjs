@@ -201,7 +201,7 @@ function costLines(plan, mine) {
   const all = sum(plan.items.filter((it) => it.spent));
   return [
     `花了：这一步 ${spent.length} 项共 ${spentText(here)}；全部记下的共 ${spentText(all)}`,
-    ...(left && finished.length ? [`照这个速度：剩下 ${left} 项还要约 ${spentText({ min: per.min * left, usd: per.usd * left, est: true })}（按已完成项的平均数外推，是下限：后面的项更大，返工和试玩不在里面）`] : []),
+    ...(left && finished.length && !plan.factory?.current ? [`照这个速度：剩下 ${left} 项还要约 ${spentText({ min: per.min * left, usd: per.usd * left, est: true })}（按已完成项的平均数外推，是下限：后面的项更大，返工和试玩不在里面）`] : []),
   ];
 }
 
@@ -220,7 +220,7 @@ export function minutesFromGit(id) {
 // what waits on the user, outside paused stages (a paused stage's playtests are not asked for while it is paused)
 export function waiting(plan) {
   const priority = priorities(plan);
-  return plan.items.filter((it) => it.wait && !over(it) && (!priority.length || priority.includes(it.id))
+  return plan.items.filter((it) => it.wait && !over(it) && ((!priority.length && !plan.factory?.current) || priority.includes(it.id))
     && !['paused', 'closed'].includes(plan.stages.find((s) => s.id === it.stage)?.status));
 }
 
@@ -234,7 +234,7 @@ function state(plan) {
   const priority = priorities(plan);
   const available = plan.items.filter((it) => it.status === 'todo' && it.from !== '我提的' && !paused.has(it.stage) && !blocked.has(it.id)
     && it.deps.every((d) => items.get(d)?.status === 'done' && !blocked.has(d)));
-  const ready = doing ? [] : available.filter((it) => !priority.length || priority.includes(it.id));
+  const ready = doing ? [] : available.filter((it) => (!priority.length && !plan.factory?.current) || priority.includes(it.id));
   const later = available.filter((it) => !ready.includes(it));
   return { stage, doing, ready, later, mine: plan.items.filter((it) => it.stage === stage?.id) };
 }

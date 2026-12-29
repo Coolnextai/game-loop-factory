@@ -107,6 +107,23 @@ export function measureCopies(list){
   }
   return rows;
 }
+
+// Only explicitly archived, public comparisons. A local job's draft never
+// enters the site build. Store the identical engine prefix just once.
+export function writeReplays(list,folder){
+  for(const {key,replay} of list){
+    if(!replay?.sha256)continue;
+    assert.match(key,/^[a-z0-9-]{1,48}$/);
+    const name=key+'-'+replay.number+'.json';
+    assert.ok(Number.isSafeInteger(replay.number));
+    const {game}=JSON.parse(fs.readFileSync(path.join(worksDir,key+'.json'),'utf8'));
+    const data=JSON.parse(fs.readFileSync(path.join(worksDir,'../../../docs/data/acceptance/replays',name),'utf8'));
+    const pack={...game.pack,js:game.pack.js.slice(0,data.prefix)+data.suffix,css:data.css??game.pack.css};
+    assert.equal(digest(JSON.stringify(pack)),replay.sha256,name+' 与操作检查时的运行包不符');
+    fs.mkdirSync(folder,{recursive:true});
+    fs.writeFileSync(path.join(folder,name),JSON.stringify({title:game.title,pack}));
+  }
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const list=JSON.parse(fs.readFileSync(path.join(worksDir,'index.json'),'utf8'));
   for(const item of measureCopies(list))console.log(item.key,JSON.stringify(item.effort));

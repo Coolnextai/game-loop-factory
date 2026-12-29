@@ -63,7 +63,7 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
       if((origin && origin!==DESKTOP)||!['same-origin','none',undefined].includes(req.headers['sec-fetch-site']))return send(403,{});
       res.setHeader('Cross-Origin-Resource-Policy','same-origin');
       const url=new URL(req.url,DESKTOP),route=url.pathname.slice('/lab/api/'.length);
-      const m=route.match(/^([a-f0-9-]{36})(?:\/(game|stop|review|stop-review))?$/);
+      const m=route.match(/^([a-f0-9-]{36})(?:\/(game|draft|stop|review|stop-review))?$/);
       try{
         if(req.method==='GET'){
           if(route==='list')return send(200,lab.list());
@@ -75,8 +75,8 @@ export function desktopServer(site,{reply=desktopReply,createSession=desktopSess
             return res.end(image);
           }
           if(!m||m[2]==='stop'||m[2]==='stop-review')return send(404,{});
-          if(m[2]==='review'){
-            const result=lab.review(m[1]);
+          if(m[2]==='review'||m[2]==='draft'){
+            const result=lab[m[2]](m[1]);
             return send(result?200:404,result||{});
           }
           const state=lab.get(m[1],Math.max(0,Number(url.searchParams.get('since'))||0),m[2]==='game');

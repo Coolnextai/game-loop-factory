@@ -19,6 +19,9 @@ test('a sample waiting for feedback keeps its priority. Solo trials come before 
   const plan = readPlan();
   // This fixture isolates the two original solo reviews, after their
   // separately checked whole-work and rebuild prerequisites.
+  delete plan.factory.current;
+  get(plan,'SU.65').status='todo';
+  get(plan,'SB.5c').deps.push('SU.64');
   // Each step needs a record of its own.
   for (const [step, proof] of [['whole', 'docs/31-工厂验收.md#visible-delivery'], ['rebuild', 'docs/28-玩法底座.md']]) {
     const task = get(plan, plan.factory.delivery[step]);
@@ -48,6 +51,20 @@ test('a sample waiting for feedback keeps its priority. Solo trials come before 
   get(plan, 'SB.5c').deps.push('SU.8');
   get(plan, 'SU.8').status = 'todo';
   assert.deepEqual(priorities(plan), ['SU.8', 'SB.6c']);
+});
+
+test('创作流程单独排期，结束后保留旧反馈但不自动恢复玩法扩充',()=>{
+  const plan=readPlan(), task=get(plan,'SU.65');
+  plan.factory.current=[task.id];
+  task.status='doing';
+  assert.deepEqual(priorities(plan),[task.id]);
+  assert.doesNotMatch(where(plan),/通过后可选.*SB\.5c/);
+  task.status='done';
+  assert.deepEqual(priorities(plan),[]);
+  assert.doesNotMatch(where(plan),/可以开始：SB\.5c/);
+  assert.ok(qualification(plan).reviews.some(r=>r.id==='SB.6c'));
+  plan.factory.current=['missing'];
+  assert.match(errors(plan),/当前创作主线缺少有效工作项/);
 });
 
 test('a refusal stays in history without passing or rejecting a different work or build', () => {

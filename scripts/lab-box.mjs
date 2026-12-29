@@ -135,6 +135,25 @@ export async function openBox({emit,signal,base,source,needs,commandTimeoutMs=36
       return {code:r.code,text};
     }
     return {execute,close,
+      async preview(check){
+        if(typeof check!=='string'||!check.trim()||check.length>8000)throw Error('请提供不超过 8000 字的操作检查');
+        const number=++seq,by='Codex';
+        emit('exec','workbox_preview\n'+check,{number,by});
+        try{
+          // The check uses the same offline privileges as workbox_exec.
+          const input="import {preview} from '/kit/preview.mjs'\nawait preview(async ({page,ui,frame,assert,save,waitSave,reload})=>{\n"+check+"\n})";
+          const r=await run(['node','--input-type=module','-'],{input,limit:18*MB,timeout:30000});
+          const pack=JSON.parse(r.out);
+          if(pack?.format!=='esm'||typeof pack.js!=='string'||!pack.js||typeof pack.css!=='string')
+            throw Error('草稿运行包无效');
+          if(source?.game.pack?.js===pack.js&&source.game.pack.css===pack.css)
+            throw Error('草稿与原版相同');
+          emit('exit','草稿操作通过',{number,by,code:0});
+          return {pack,number};
+        }catch(e){
+          emit('exit',e.message,{number,by,code:1});throw e;
+        }finally{await record(number);}
+      },
       async motion(args){
         const request=requestFields(args),number=++seq,by='Codex';
         emit('exec','workbox_motion '+JSON.stringify(request),{number,by});

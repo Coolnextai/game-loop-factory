@@ -463,6 +463,60 @@ test('截图按实际返回内容留在本机，改写同一路径不覆盖旧�
   assert.equal((await get('game.json')).status,404);
 });
 
+test('开发中的操作失败可重试，首个通过的草稿独立可读，不覆盖正式交付',async t=>{
+  const directory=mkdtempSync(path.join(tmpdir(),'glf-draft-'));
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  let resume,turn=0,checks=0;
+  const pending=new Promise(resolve=>{resume=resolve;});
+  const lab=labJobs({directory,run:options=>develop({...options,
+    boxFactory:async()=>({
+      async preview(check){
+        checks++;
+        if(check==='broken')throw Error('操作失败');
+        return {number:checks,pack:{js:check}};
+      },
+      async finish(){return {pack:{js:'final'}};},close(){}
+    }),
+    sessionFactory:({lab:author})=>({close(){},async ask(){
+      const offer=check=>author.call('workbox_preview',{how:'试一次修改',check});
+      if(!turn++){
+        assert.ok(author.tools.some(tool=>tool.name==='workbox_preview'));
+        assert.equal((await offer('early')).success,false);
+        return '{"title":"对照","design":"原稿"}';
+      }
+      assert.equal((await offer('broken')).success,false);
+      assert.equal(lab.draft(id),null);
+      assert.equal((await offer('first')).success,true);
+      await offer('later');
+      await pending;
+      return 'done';
+    }})
+  })});
+  const id=lab.create('改一次');
+  const server=desktopServer('/unused',{lab});
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(()=>{resume();server.close();});
+  await new Promise(resolve=>setImmediate(resolve));
+  const read=(origin=DESKTOP)=>new Promise((resolve,reject)=>{
+    http.get({host:'127.0.0.1',port:server.address().port,path:'/lab/api/'+id+'/draft',
+      headers:{origin,host:new URL(DESKTOP).host}},r=>{
+      let body='';r.on('data',d=>body+=d);r.on('end',()=>resolve([r.statusCode,JSON.parse(body)]));
+    }).on('error',reject);
+  });
+  assert.equal(lab.get(id).state,'running');
+  assert.equal(lab.get(id,0,true),null);
+  assert.equal(lab.draft('../'+id),null);
+  assert.equal((await read('https://other.example'))[0],403);
+  assert.deepEqual(await read(),[200,{title:'对照',how:'试一次修改',pack:{js:'first'},number:2}]);
+  assert.equal(checks,2);
+  resume();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(lab.get(id).state,'completed');
+  assert.equal(lab.get(id).events.filter(e=>e.command==='draft').length,1);
+  assert.equal(lab.get(id,0,true).pack.js,'final');
+  assert.equal(labJobs({directory}).draft(id).pack.js,'first');
+});
+
 test('公开记录保留原始命令与源码，剔除会话标识并校验文件',async()=>{
   const {portableLab}=await import('../scripts/package-lab.mjs');
   const {createHash}=await import('node:crypto');

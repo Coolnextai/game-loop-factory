@@ -11,8 +11,12 @@ const open = (i) => i && ['todo', 'doing'].includes(i.status);
 export function priorities(plan) {
   if (!plan.factory || !plan.qualification) return [];
   const q = plan.qualification;
-  const groups = [q.direction, q.foundation, q.solo, q.fusion, q.generation,
-    ...list(q.gameplay).map((id) => [id]), ...list(q.product).map((id) => [id])];
+  // Keep outstanding gameplay reviews and their feedback. A focused round
+  // of creator work must not automatically start one of those reviews.
+  const groups = [q.direction, q.foundation];
+  if (plan.factory.current) groups.push(plan.factory.current);
+  else groups.push(q.solo, q.fusion, q.generation,
+    ...list(q.gameplay).map((id) => [id]), ...list(q.product).map((id) => [id]));
   const items = new Map(plan.items.map((i) => [i.id, i]));
   const next = groups.map((ids) => list(ids).filter((id) => open(items.get(id)))).find((ids) => ids.length);
   if (!next) return [];
@@ -33,6 +37,8 @@ export function checkFocus(plan, localProof, blocked = new Set()) {
   if (!f || !list(f.layers).length) return ['缺少工厂主线与停手条件'];
   const next = priorities(plan);
   const items = new Map(plan.items.map((i) => [i.id, i]));
+  if (f.current !== undefined && (!list(f.current).length || f.current.some(id=>!items.has(id) || items.get(id).status==='closed')))
+    errors.push('当前创作主线缺少有效工作项');
   for (const it of plan.items) {
     if (it.stage !== items.get(plan.routeEnd)?.stage || it.status === 'closed') continue;
     if (it.status === 'done' && list(f.legacy).includes(it.id)) continue;
@@ -43,7 +49,8 @@ export function checkFocus(plan, localProof, blocked = new Set()) {
     if (!text(task?.stop)) fail('缺少停手条件');
     const follow = items.get(task?.followUp);
     if (task?.followUp && (!follow || follow.status === 'closed' || follow === it)) fail('后续验证项无效');
-    if (it.status === 'doing' && next.length && !next.includes(it.id)) fail('请先处理主线 ' + next.join('、'));
+    if (it.status === 'doing' && (next.length || f.current) && !next.includes(it.id))
+      fail(next.length ? '请先处理主线 ' + next.join('、') : '当前主线已结束，先更新下一项');
     if (it.status === 'done' && !it.acceptance && (!localProof(task?.proof) || !text(it.note))) fail('缺少完成记录或可复查的证据');
   }
   return errors;

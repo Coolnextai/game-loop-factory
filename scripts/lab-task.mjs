@@ -24,6 +24,9 @@ const tool=(name,description,key)=>({type:'function',name,description,
   inputSchema:{type:'object',properties:{[key]:{type:'string'}},required:[key],additionalProperties:false}});
 export const toolSpecs=[tool('workbox_exec','在本次隔离工作区中执行一条 sh 命令。返回退出码和输出。','command'),
   tool('workbox_view','查看隔离工作区中的 PNG 或 JPEG。','file'),motionTool];
+const previewTool={type:'function',name:'workbox_preview',
+  description:'把当前改动交给本机创作者提前试玩。how 写怎样操作和预期结果。check 写异步 Playwright 函数体，可用 page、ui（游戏 FrameLocator）、frame()、assert、save()、waitSave、reload()，详见 /kit/playtest.mjs。用真实输入操作本次改动，观察结果符合要求才返回 true。不要输出日志。失败可重试。',
+  inputSchema:{type:'object',properties:{how:{type:'string'},check:{type:'string'}},required:['how','check'],additionalProperties:false}};
 const textResult=(text,success=true)=>({contentItems:[{type:'inputText',text}],success});
 
 export async function workboxCall(box,name,args){
@@ -45,13 +48,13 @@ export function revisionBrief(title,brief){
     '\n先独立考虑怎样改好这一次体验。第一轮不用工具，只返回 JSON 对象，title 写本次修改的简短名称，design 写你的构思。下一轮会提供原作副本。';
 }
 
-export async function develop({wish='',source,emit,signal,boxFactory=openBox,sessionFactory=desktopSession,beforeBuild,choose,
+export async function develop({wish='',source,emit,signal,boxFactory=openBox,sessionFactory=desktopSession,beforeBuild,choose,onDraft,
   guidance=true,sharedPlan}){
   const base=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   if(source&&!wish.trim())throw Error('请写明要修改的内容');
   const brief=wish.trim()||emptyBrief;
   const parent=source?{title:source.game.title,digest:source.digest,base:source.game.base}:undefined;
-  let box,session,plan,build,chain=Promise.resolve();
+  let box,session,plan,title,build,sent=false,chain=Promise.resolve();
   const ask=async content=>{
     emit('prompt',content);
     return session.ask([{role:'user',content}],{signal,onTrace:({command,detail,...meta})=>emit(command,detail,meta)});
@@ -59,10 +62,22 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
   async function dispatch(name,args){
     if(!build)return textResult('请先完成本轮的独立构思。',false);
     if(signal.aborted)throw Error('已停止');
+    if(name==='workbox_preview'&&onDraft){
+      if(sent)return textResult('首份草稿已保留，请继续完成正式交付。');
+      if(typeof args?.how!=='string'||!args.how.trim()||args.how.length>240)
+        return textResult('请用 240 字以内说明怎样试这次变化。',false);
+      try{
+        const {pack,number}=await box.preview(args.check);
+        signal.throwIfAborted();
+        onDraft({title,how:args.how.trim(),pack,number});
+        sent=true;
+        return textResult('草稿已可独立试玩，请继续完成正式交付。');
+      }catch(e){return textResult(e.message,false);}
+    }
     return workboxCall(box,name,args);
   }
   try{
-    session=sessionFactory({lab:{tools:toolSpecs,instructions:'只遵循本次创作要求。所有执行和文件操作只可通过提供的隔离工具完成，不能访问宿主。仅输出公开进展和结果。',
+    session=sessionFactory({lab:{tools:onDraft?[...toolSpecs,previewTool]:toolSpecs,instructions:'只遵循本次创作要求。所有执行和文件操作只可通过提供的隔离工具完成，不能访问宿主。仅输出公开进展和结果。',
       call(name,args){const task=chain.then(()=>dispatch(name,args));chain=task.catch(()=>{});return task;}}});
     const request=source?revisionBrief(parent.title,brief):brief+'\n'+(choose?rankedBrief:designBrief);
     // Research only. Replaying one public change plan in fresh workboxes
@@ -85,7 +100,7 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
       pick='这次开发你排在第 '+(rank+1)+' 位的方案。\n';
     }
     try{plan=JSON.parse(design);}catch{plan={design};}
-    const title=typeof plan?.title==='string'?plan.title.slice(0,80):'原创作品';
+    title=typeof plan?.title==='string'?plan.title.slice(0,80):'原创作品';
     emit('design',String(plan?.design??design),{title});
     signal.throwIfAborted();
     box=await boxFactory({signal,emit,base,source,needs:guidance?{wish:brief,design:String(plan?.design??design)}:undefined});
@@ -94,7 +109,8 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
     build=true;
     const inherited=sharedPlan?'只修改《'+parent.title+'》的副本。创作者要求：'+brief+
       '\n已确定的追改方案原文：\n'+sharedPlan.reply+'\n':'';
-    let report=await ask(inherited+pick+(source?revision:original)+'\n'+environment);
+    const preview=onDraft?'\n本次要求的变化刚能实际操作时，请尽早用 workbox_preview 交一份独立草稿，然后继续开发。只保留首份通过的草稿，预览失败不妨碍最后交付。':'';
+    let report=await ask(inherited+pick+(source?revision:original)+'\n'+environment+preview);
     for(let attempt=0;;attempt++){
       await chain;
       if(signal.aborted)throw Error('已停止');
@@ -214,7 +230,12 @@ export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOrigin
       if(result.pairs.some(p=>p.level==='证据不足'))throw Error('这次无法核实创意差异，原稿已保留');
       emit('screen','已对照 '+result.pairs.length+' 份独立首稿，未发现核心重合');
     }:undefined;
-    Promise.resolve().then(()=>run({wish,source,signal:controller.signal,emit,beforeBuild,choose})).then(result=>{
+    function onDraft(draft){
+      controller.signal.throwIfAborted();
+      fs.writeFileSync(path.join(dir,'draft.json'),JSON.stringify(draft),{mode:0o600,flag:'wx'});
+      emit('draft',draft.how,{number:draft.number});
+    }
+    Promise.resolve().then(()=>run({wish,source,signal:controller.signal,emit,beforeBuild,choose,onDraft})).then(result=>{
       if(controller.signal.aborted)throw Error('已停止');
       fs.writeFileSync(path.join(dir,'game.json'),JSON.stringify(result),{mode:0o600});
       emit('completed',result.title);
@@ -252,13 +273,18 @@ export function labJobs({directory=labRoot,run=develop,reviewFactory=watchOrigin
     const events=active?.id===id?active.events:fs.readFileSync(file,'utf8').trim().split('\n').map(x=>JSON.parse(x));
     return {id,events:events.slice(since),state:active?.id===id?'running':events.at(-1)?.command==='completed'?'completed':'failed'};
   }
+  function draft(id){
+    if(!valid(id))return null;
+    const file=path.join(runDir(id),'draft.json');
+    return fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):null;
+  }
   function screen(id,name){
     if(!valid(id)||!/^[a-f0-9]{64}\.(png|jpeg)$/.test(name))return null;
     const file=path.join(runDir(id),name);
     if(!fs.existsSync(file))return null;
     return fs.readFileSync(file);
   }
-  return {create,cancel,get,list,screen,review,stopReview:id=>readers.get(id)?.stop(),close(){
+  return {create,cancel,get,draft,list,screen,review,stopReview:id=>readers.get(id)?.stop(),close(){
     active?.controller.abort();
     for(const observer of readers.values())observer.stop();
   }};

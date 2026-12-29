@@ -159,8 +159,8 @@ export function FirstGame({ games, open, first, inventions=[], developed=[] }) {
           </div>}
           {invent && <>
             <a className="lab-open" href={published('lab/')} target="_blank" rel="noopener">
-              <strong>让 Codex 独立开发完整游戏 <ArrowRight size={18}/></strong>
-              <span>在隔离环境里改底座、写代码和测试，实时查看命令与文件差异</span>
+              <strong>独立创作或接着改已有游戏 <ArrowRight size={18}/></strong>
+              <span>从副本开始改，保留原作，随时查看开发过程和代码改动</span>
             </a>
             <p>也可以只用现有部件生成作品数据。写下你的想法，或留空让 AI 独立构思。</p>
           </>}

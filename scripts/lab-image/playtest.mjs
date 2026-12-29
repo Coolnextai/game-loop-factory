@@ -47,13 +47,16 @@ async function openPlayer(run,{viewport={width:1280,height:800},touch=false}={})
   }finally{await browser.close()}
 }
 
-export async function playtest(run,{initial={},viewport,touch,timeout=5000}={}){
+export async function playtest(run,options){
+  return testPack((await bundle()).pack,run,options);
+}
+
+export async function testPack(pack,run,{initial={},viewport,touch,timeout=5000}={}){
   if(!initial||typeof initial!=='object'||Array.isArray(initial)||
     ![Object.prototype,null].includes(Object.getPrototypeOf(initial))||
     !Object.values(initial).every(v=>typeof v==='string'))throw Error('initial 需要存档键和字符串值');
   const seed=JSON.stringify(initial);
   if(seed.length>524288)throw Error('超过存档容量');
-  const {pack}=await bundle();
   return withPlayer(async ({page,problems,mount,save})=>{
     page.setDefaultTimeout(timeout);
     const check=()=>{if(problems.length)throw Error(problems.slice(0,5).join('\n'))};
@@ -74,10 +77,10 @@ export async function playtest(run,{initial={},viewport,touch,timeout=5000}={}){
       throw Error('等待外层收到指定存档超时');
     }
     await open(seed);
-    const result=await run({page,ui:page.frameLocator('iframe'),frame:()=>current,assert,
-      save,waitSave,reload:()=>open()});
-    check();
-    return result;
+    try{
+      return await run({page,ui:page.frameLocator('iframe'),frame:()=>current,assert,
+        save,waitSave,reload:()=>open()});
+    }finally{check();}
   },{viewport,touch});
 }
 

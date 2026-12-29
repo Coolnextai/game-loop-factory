@@ -1,7 +1,7 @@
 {
   "name": "game-loop-factory",
   "version": "0.1.0",
-  "description": "玩法工坊 (Game Loop Factory): gameplay fused on an action-adventure base runtime (src/act); say a game in one sentence, play it, change it in chat. The older path where a model writes rule code is kept in archive/.",
+  "description": "Game Loop Factory lets creators describe a game, try changes on a separate copy, compare versions and keep iterating. Projects can use their own code or the existing action-adventure runtime.",
   "type": "module",
   "license": "Apache-2.0",
   "bin": {

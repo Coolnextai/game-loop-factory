@@ -3,6 +3,7 @@ import {outputWarning,eventTab,authorOutput,projectMatches,runOrigin,briefLabel,
 const $=q=>document.querySelector(q),param=new URLSearchParams(location.search);
 const local=location.origin==='http://127.0.0.1:4781';
 const id=param.get('run'),work=param.get('work'),edit=param.get('edit'),rows=[];
+const draftClock='glf.firstInput.'+id;
 const editURL=ref=>(local?'':'http://127.0.0.1:4781/lab/')+'?edit='+encodeURIComponent(ref);
 let mode='all',game,packaged,state='running',started,model='';
 const make=(name,text,cls)=>{const n=document.createElement(name);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -121,6 +122,19 @@ function log(events){
   for(const e of events){
     rows.push(e);display(e);
     if(e.started)started=e.started;
+    if(e.command==='draft'&&local&&id&&!work){
+      $('#draft div div').textContent=e.detail;
+      $('#draft a').href='?run='+id+'&draft=1';
+      $('#draft').hidden=false;
+      const timing=()=>{
+        let first;
+        try{first=Number(localStorage.getItem(draftClock));}catch{}
+        $('#draft small').textContent='独立存档 · '+time(e.ms)+' 可试'+
+          (started&&first>=started+e.ms?' · 本机首次操作 '+time(first-started):'');
+      };
+      timing();
+      window.addEventListener('storage',ev=>{if(ev.key===draftClock)timing();});
+    }
     if(e.command==='thread/started'&&!rows.some(r=>r.title))$('#title').textContent=
       rows.some(r=>r.command==='original')?'正在拟定修改方案':'正在独立构思';
     if(e.title){$('#title').textContent=e.title;document.title=e.title+' · 生成记录';}
@@ -250,14 +264,19 @@ function files(){
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
 }
-function play(){
-  const key='glf.run.'+(work||id);
+function play(draft=false){
+  const key=draft?'glf.draft.'+(work?work+'.'+param.get('draft'):id):'glf.run.'+(work||id);
   let initial={};
   try{initial=JSON.parse(localStorage.getItem(key))||{};}catch{}
   const frame=make('iframe');frame.setAttribute('sandbox','allow-scripts');
-  frame.title=game.title;document.title=game.title;
+  frame.title=(draft?(work?'历史复原 · ':'草稿 · '):'')+game.title;document.title=frame.title;
   window.addEventListener('message',e=>receiveSave(e,frame,{setItem:(k,v)=>localStorage.setItem(k,v)},key));
-  frame.srcdoc=playDocument(game.pack,initial);
+  const clock=draft&&local&&!work;
+  if(clock)window.addEventListener('message',e=>{
+    if(e.source!==frame.contentWindow||e.origin!=='null'||e.data?.type!=='glf-first-input')return;
+    try{if(!localStorage.getItem(draftClock))localStorage.setItem(draftClock,String(Date.now()));}catch{}
+  });
+  frame.srcdoc=playDocument(game.pack,initial,false,clock);
   document.body.classList.add('play');document.body.append(frame);frame.focus();
 }
 async function update(){
@@ -380,6 +399,8 @@ function showRounds(original,copies,group){
     row('首改运行代码',(r,item)=>target(item.key,time(r.firstMs),'tab=code&step='+r.firstChange));
     if(versions.every(item=>item.replay))row('回放通过时间',(_,item)=>
       target(item.key,time(item.replay.ms)+' · #'+item.replay.number,'tab=code&step='+item.replay.number));
+    if(versions.every(item=>item.replay?.sha256))row('历史复原',(_,item)=>
+      target(item.key,'▶ 试当时的稿','draft='+item.replay.number));
     row('末改运行代码',(r,item)=>target(item.key,time(r.lastMs),'tab=code&step='+r.lastChange));
     if(versions.every(item=>item.run.deliveredMs!=null))row('作者交稿',r=>time(r.deliveredMs));
     row('启动检查完成',r=>time(r.readyMs));
@@ -483,8 +504,18 @@ async function start(){
   if(work||id){
     if(work){
       if(!/^[a-z0-9-]{1,48}$/.test(work))throw Error('作品编号无效');
+      if(param.has('draft')){
+        const step=param.get('draft');
+        if(!/^\d{1,8}$/.test(step))throw Error('历史版本编号无效');
+        game=await fetchData('./replays/'+work+'-'+step+'.json');
+        return play(true);
+      }
       packaged=await fetchData('./works/'+work+'.json');
     }else if(!local||!/^[a-f0-9-]{36}$/.test(id))throw Error('开发记录只能从当前本机查看。');
+    else if(param.get('draft')==='1'){
+      game=await fetchData('./api/'+id+'/draft');
+      return play(true);
+    }
     $('#run').hidden=false;
     $('#stop').onclick=()=>fetchData('./api/'+id+'/stop',{}).catch(error);
     document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>change(b.dataset.mode));

@@ -28,11 +28,12 @@ await fs.mkdir(out, { recursive: true });
 await fs.copyFile(at('platform/index.html'), path.join(out, 'index.html'));
 const developed=JSON.parse(await fs.readFile(at('platform/lab/works/index.json'),'utf8'));
 await fs.cp(at('platform/lab'),path.join(out,'lab'),{recursive:true});
-if(developed.some(item=>item.measure)){
+if(developed.some(item=>item.measure||item.replay?.sha256)){
   // Small verified records, so a version comparison needn't fetch game bundles.
-  const {measureCopies}=await import('./lab-effort.mjs');
+  const {measureCopies,writeReplays}=await import('./lab-effort.mjs');
   const records=structuredClone(developed);
   measureCopies(records);
+  writeReplays(records,path.join(out,'lab/replays'));
   await fs.writeFile(path.join(out,'lab/works/index.json'),JSON.stringify(records));
 }
 await fs.copyFile(at('scripts/lab-image/player.mjs'),path.join(out,'lab/player.mjs'));
