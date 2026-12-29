@@ -2,6 +2,8 @@
 
 让喜欢游戏、想亲手创造却不会开发的人，尽快玩到自己的第一版。有点子就说，没想好就抽卡、试示例，边玩边改。玩法由创作者自己取舍。想了解目标、来路和下一步，先看[主线](docs/00-主线.md)。设计依据见 [CORE.md](CORE.md)。
 
+**[工厂、成熟引擎和每一款游戏，各自负责什么](docs/39-工厂与引擎的边界.md)**　暂停扩充通用玩法系统。保留已有白模和自由源码两条路径。下一步建议拿同一旧作对照直接开发，看首次能玩要等多久，连改两次能保住什么，创作者还需亲自处理哪些技术问题。尚未启动对照或迁移。
+
 **当前开发仓库**　[Coolnextai/game-loop-factory](https://github.com/Coolnextai/game-loop-factory)。推到 `main` 会自动发布到下文的在线平台。最新《暮光营地》可以[在线试玩](https://coolnextai.github.io/game-loop-factory/act/?level=twilight)，也可按[本地运行步骤](#暮光营地试玩)进入。个人仓库 JunyeZzzz/game-loop-factory 不再更新。
 
 **[《鲸背特快》存档追改对照](https://coolnextai.github.io/game-loop-factory/lab/?versions=whale-express)**　两份独立副本沿用同一套修改要求和方案。A 看完整清单，B 额外收到一条按需说明。可查两边实际返回的接口、命令、代码改动和时间。[故障实测与统计口径](docs/31-工厂验收.md#need-guide)
