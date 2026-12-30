@@ -261,16 +261,17 @@ function record(e){
     case 'diff':
       detail('改动 · '+text,(e.changed||[]).map(c=>c.file+'\n'+c.patch).join('\n'),true).d.classList.add('patch');
       activity=text;break;
-    case 'view':
-      if(run&&/^[a-f0-9]{64}\.(png|jpeg)$/.test(e.screen)){
-        if(seenShots.has(e.screen))break;
-        seenShots.add(e.screen);
-        const shot=link(time+'  查看画面 · '+text.split('/').at(-1),'../api/'+run+'/screen/'+e.screen);
-        const thumb=new Image();thumb.loading='lazy';thumb.alt='';thumb.src=shot.href;
-        shot.className='inspection';shot.prepend(thumb);
-        shot.target='_blank';shot.rel='noopener';thread.append(shot);
-      }
+    case 'view':{
+      const source=run&&/^[a-f0-9]{64}\.(png|jpeg)$/.test(e.screen)?
+        '../api/'+run+'/screen/'+e.screen:still(e.screen);
+      if(!source||seenShots.has(source))break;
+      seenShots.add(source);
+      const shot=link(time+'  查看画面 · '+text.split('/').at(-1),source);
+      const thumb=new Image();thumb.loading='lazy';thumb.decoding='async';thumb.alt='';thumb.src=shot.href;
+      shot.className='inspection';shot.prepend(thumb);
+      shot.target='_blank';shot.rel='noopener';thread.append(shot);
       break;
+    }
     case 'stage':{
       const ref=run?'step:'+run+':'+e.step:'sample:'+example+':'+e.step;
       const issue=!run&&example&&typeof e.issue==='string'?e.issue:'';
