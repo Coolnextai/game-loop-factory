@@ -656,6 +656,628 @@
       ],
       "note": "疾驰时按 Q 看到人马的侧面，勒停后还会向前收两步。对照骑行实机图，第一稿中遮天的树冠已经移开，马尾和城顶都进了画面。贴着树转镜头时仍会被枝叶挡住，下一版关注狭路和村口。",
       "cover": "stage-1.jpg"
+    },
+    {
+      "ms": 359917,
+      "command": "message",
+      "detail": "V0 已保存，可以试玩了。按住 Shift＋W 后用 Q 或 E 转到侧面，能看四蹄和骑姿。接下来做 V1：下马后沿原白模的走跑逻辑行动，让马能绕障回来；村里会有可进的建筑、岔路和能跃过的围栏。"
+    },
+    {
+      "ms": 366669,
+      "command": "exec",
+      "detail": "sed -n '83,151p' src/act/controller.js; grep -n 'bodyBlocked\\|cameraBoom\\|step[(:]\\|sweepBall' src/act/physics.js ; sed -n '105,150p' src/act/camera.js; cat src/act/feng/ride.js",
+      "number": 24,
+      "by": "Codex"
+    },
+    {
+      "ms": 366801,
+      "command": "exit",
+      "detail": "    if (collider) return;\n    collider = phys.world.createCollider(R.ColliderDesc.cylinder(hhStand, T.radius).setTranslation(pos[0], pos[1] + hhStand + T.skin, pos[2]));\n    phys.addBody?.(collider);\n    kcc = phys.world.createCharacterController(T.skin);\n    kcc.enableAutostep(T.stepUp, 0.12, false);\n    kcc.enableSnapToGround(T.snap);\n    kcc.setMaxSlopeClimbAngle(T.maxSlope * DEG);\n    kcc.setMinSlopeSlideAngle(T.maxSlope * DEG);\n    kcc.setSlideEnabled(true);\n    if (sensor) collider.setSensor(true);\n    if (dormant) collider.setEnabled(false);\n    setFeet(ch.feet);\n    probeGround();\n  }\n  const filter = R.QueryFilterFlags.EXCLUDE_SENSORS;\n\n  const ch = {\n    T,\n    get hasBody() { return !!collider; },\n    get collider() { mount(); return collider; },\n    get kcc() { mount(); return kcc; },\n    feet: [...pos], vel: [0, 0, 0], yaw, mode: 'ground', crouch: false, grounded: false, powerSlide: null,\n    ground: null, below: Infinity, slope: 0, onMover: null, braced: false,\n    coyote: 0, buffer: 0, airLeft: 0, jumping: false, jumpT: 0, land: 0, landHard: false, impact: 0, peakY: pos[1], fell: 0,\n    grabCool: 0, hang: null, mantle: null, climb: null, pull: null, water: null, depth: 0,\n    lastSafe: [...pos], safeT: 0, spawn: [...pos], spawnYaw: yaw,\n    // s with the head under water; drowned: this step it ran out (onDrown: who brings it back, the\n    // fight or the mechanisms; with neither, back at the start)\n    under: 0, headUnder: false, drowned: false, onDrown: null,\n    anim: { pose: 'idle', speed: 0, dist: 0, vy: 0, t: 0, side: 0, up: 0, k: 0, turn: 0, wade: 0, acc: 0, impact: 0, jumpT: 0, below: 0 },\n  };\n\n  const hh = () => (ch.crouch ? hhCrouch : hhStand);\n  const height = () => (ch.crouch ? T.crouchHeight : T.height);\n  const setFeet = (p) => {\n    ch.feet = [p[0], p[1], p[2]];\n    collider.setTranslation({ x: p[0], y: p[1] + hh() + T.skin, z: p[2] });\n  };\n  const setCrouch = (on) => {\n    if (on === ch.crouch) return true;\n    if (!on && phys.bodyBlocked(ch.feet, T.radius, T.height, collider)) return false;\n    ch.crouch = on;\n    collider.setHalfHeight(hh());\n    setFeet(ch.feet);\n    return true;\n  };\n  const facing = () => [Math.sin(ch.yaw), 0, Math.cos(ch.yaw)];\n  const faceAway = (n) => { ch.yaw = Math.atan2(-n[0], -n[2]); };\n\n  function kccMove(d, tight = false) {\n    // one that flies (ch.overBodies, SG.1) passes over the other characters' bodies; everyone else is stopped by them\n    // In a ramp/wall corner Rapier can alternate between the two margins.\n    // Keep the solid cylinder, narrowing only the clearance for this sweep.\n    if (tight) kcc.setOffset(T.skin * 0.5);\n    try {\n      kcc.computeColliderMovement(collider, { x: d[0], y: d[1], z: d[2] }, filter, undefined, (ch.overBodies || ch.passBodies) && phys.notBody ? phys.notBody : phys.passer?.(collider));\n    } finally {\n      if (tight) kcc.setOffset(T.skin);\n    }\n    const m = kcc.computedMovement();\n    setFeet([ch.feet[0] + m.x, ch.feet[1] + m.y, ch.feet[2] + m.z]);\n    const normals = [];\n    for (let i = 0; i < kcc.numComputedCollisions(); i++) {\n      const c = kcc.computedCollision(i);\n      if (c) normals.push([c.normal1.x, c.normal1.y, c.normal1.z]);\n    }\n    return { m: [m.x, m.y, m.z], grounded: kcc.computedGrounded(), normals };\n  }\n\n59:  world.step();\n86:    step(dt) {\n95:      world.step();\n113:    sweepBall(origin, dir, max, r, exclude = null, solid = false) {\n119:    cameraBoom(origin, dir, max, r, exclude) {\n128:    bodyBlocked(p, radius, height, exclude = null, solid = false) {\n    const dir=cam.look.map((v,i)=>v-cam.pos[i]), len=Math.hypot(...dir);\n    const unit = len>1e-6 ? dir.map(v=>v/len) : forward();\n    // Start on the hero's side of any faded scenery behind the shoulder.\n    // The ray stays on the centre line. Cover ahead still stops the shot.\n    return {from:inset ? cam.pos.map((v,i)=>v+unit[i]*inset) : [...cam.pos],dir:unit};\n  };\n\n  cam.update = (dt, { target, indoors = false, counter = false, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, aimHeight = null, framePair = false, closeLock = false, aim = false, fighting = false }) => {\n    // Both views must aim from the actual eye at the same point, even\n    // on a slope or after a collision pulled the camera forward.\n    const sight = aim && lockAt && aimHeight != null ? [lockAt[0], lockAt[1]+aimHeight, lockAt[2]] : null;\n    if (cam.first) {\n      // first person: the eye turns as the player turns it (a lock turns it to the foe) and rides on the head\n      if (lockAt) cam.yaw += angleTo(cam.yaw, Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2])) * (1 - Math.exp(-C.lockTurn * dt));\n      else cam.yaw += look[0];\n      cam.pitch = Math.min(C.firstPitch, Math.max(-C.firstPitch, cam.pitch + look[1]));\n      const want = [target[0], target[1] + focusHeight, target[2]];\n      if (!cam.focus) cam.focus = want;\n      const ky = 1 - Math.exp(-(want[1] < cam.focus[1] ? C.eyeDown : C.eyeUp) * dt);\n      cam.focus = [want[0], cam.focus[1] + (want[1] - cam.focus[1]) * ky, want[2]];\n      place(false);\n      if (sight) cam.look=sight;\n      return { pos: cam.pos, look: cam.look, tooClose: true };\n    }\n    const visit = indoors && counter && !aim && !lockAt && !fighting;\n    cam.counterK = damp(cam.counterK, Number(visit), C.aimRate, dt);\n    cam.aimK = damp(cam.aimK, aim ? 1 : 0, C.aimRate, dt);\n    if (lockAt) {\n      // locked on: the view's yaw belongs to the line from the hero to the foe\n      const want = Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2]);\n      cam.yaw += angleTo(cam.yaw, want) * (1 - Math.exp(-C.lockTurn * dt));\n    } else cam.yaw += look[0];\n    if (aim || (lockAt && !framePair && !closeLock)) pairAngle = converge = 0;\n    else {\n      // Leave about one body width to the right, less when zoomed in.\n      // Beyond the camera's usual follow distance, ease back to center.\n      const d = lockAt ? Math.hypot(lockAt[0]-target[0], lockAt[2]-target[2]) : Infinity;\n      const side = Math.min(.95, cam.dist*.2, Math.max(0, C.dist-d));\n      const angle = Math.asin(Math.min(.9, side / Math.max(.01,d)));\n      pairAngle = damp(pairAngle, angle, C.lockTurn, dt);\n    }\n    // leash: the hero's sideways motion across the view turns it, once the player lets go of it\n    cam.idle = fighting || look[0] || look[1] ? 0 : cam.idle + dt;\n    if (!lockAt && cam.last && dt > 0 && cam.idle > C.leashAfter && C.leash > 0) {\n      const vx = (target[0] - cam.last[0]) / dt; const vz = (target[2] - cam.last[2]) / dt;\n      const across = vx * -Math.cos(cam.yaw) + vz * Math.sin(cam.yaw); // toward the view's right\nimport {createInput} from '../input.js'\nimport {damp,dampAngle} from '../camera-math.js'\nimport {T,V,C,group,put,box,bulb,rod,bake,gold,ink,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\nimport {courser} from './courser.js'\nimport {knight} from './knight.js'\nimport {valley} from './valley.js'\nexport {shapeValley} from './valley.js'\nimport './riding.css'\nexport function openSteppe(base){\n const {level,canvas,cam,ch,phys,DT}=base\n document.getElementById('curtain')?.remove()\n canvas.tabIndex=0;canvas.focus()\n const input=createInput(canvas,{talk:true})\n const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.072,680)\n const renderer=new T.WebGLRenderer({canvas,antialias:!!navigator.gpu,alpha:false})\n const gl=renderer.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info'),slow=dbg&&/llvmpipe|SwiftShader|software/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap\n function resize(){\n   renderer.setPixelRatio(min(devicePixelRatio,1.4,(slow?972:1780)/innerWidth))\n   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()\n }\n addEventListener('resize',resize);resize()\n scene.fog=new T.FogExp2(0xb9d2df,.00685)\n scene.add(new T.HemisphereLight(0xe6f1ff,0x998699,1.48))\n const sun=put(scene,new T.DirectionalLight(0xffd994,3.27),30,23,12)\n scene.add(sun.target);sun.castShadow=true\n Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:92})\n sun.shadow.mapSize.set(slow?512:1536,slow?512:1536);sun.shadow.bias=-.00052;sun.shadow.normalBias=.018\n const land=valley(scene,level,phys),H=land.H\n let dusts=Array.from({length:42},()=>{\n  let o=put(scene,new T.Mesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xf6d394,transparent:true,depthWrite:false})))\n  o.visible=false;return o\n }),next=0\n function dust(v,speed){\n  for(let i=0;i<3;i++){\n   const o=dusts[next++%dusts.length];o.visible=true;o.position.copy(v);o.life=.53\n   o.u=Math.random()-.5;o.size=(.094+.13*Math.random())*speed/13\n  }\n }\n const horse=courser(scene,dust),hero=knight(scene)\n const ride={speed:0,turn:0,mounted:true}\n const hud=document.createElement('div');hud.id='steppe'\n hud.innerHTML=`<div id=\"loc\"><svg width=\"40\" height=\"47\" viewBox=\"0 0 36 42\"><path fill=\"#8b211c\" stroke=\"#efd08d\" d=\"M2 2H34V29L18 40L2 29Z\"/><path fill=\"#ffde8a\" d=\"M18 5L24 16L31 10L28 18L22 22L29 19L25 25L21 26L18 35L15 26L10 24L7 19L14 22L8 17L5 10L12 16ZM18 12L14 20L18 27L22 20Z\" fill-rule=\"evenodd\"/></svg><div><b>烽 原</b><span id=\"place\">赤鬃谷</span></div></div>\n <div id=\"compass\"><div id=\"rose\"></div><small id=\"dest\"></small></div>\n <div id=\"gait\"><span id=\"mode\"></span><span id=\"meter\"></span><div id=\"rail\"><i></i></div></div>\n <div id=\"keys\"></div>`\n document.body.appendChild(hud)\n const $=id=>hud.querySelector('#'+id)\n const help='<kbd>W</kbd> 驭马　<kbd>A D</kbd> 转向　<kbd>Z</kbd> 慢步　<kbd>Shift</kbd> 疾驰　<kbd>S</kbd> 勒停　拖动环视'\n $('keys').innerHTML=help\n for(let i=0;i<32;i++){\n  let n=document.createElement('span')\n  n.textContent=i%4===0?'北　东　南　西　'[i/4]:i%2===0?'╵':'·'\n  $('rose').appendChild(n)\n }\n function hudStep(x,z){\n  let v=ride.speed\n  $('mode').textContent=v>.35?v<3?'慢 步':v<8?'快 步':v<12?'跑 步':'疾 驰':'驻 马'\n  $('meter').textContent=Math.round(v*3.6)+' km/h'\n  $('rail').firstChild.style.width=(v*100/15)+'%'\n  const angle=a=>Math.atan2(sin(a),cos(a))\n  Array.from($('rose').children).forEach((n,i)=>n.style.left=50+angle(cam.yaw+i*tau/32)*48+'%')\n  let d=angle(cam.yaw-Math.atan2(48-x,105-z))\n  $('dest').textContent=(d<-.92?'‹ ':'')+'烬石堡  '+Math.round(hypot(x-48,z-105))+' 米'+(d>.92?' ›':'')\n  $('dest').style.left=(50+clamp(d*44,-39,39))+'%'\n }\n let time=0,steps=0,hold=0,prev=performance.now(),bank=0,jumpQ=0\n Object.assign(cam.C,{dist:6.48,height:2.02,followXZ:23,leash:0,minDist:3.25,maxDist:10,minPitch:-.27})\n cam.reset({target:ch.feet,yaw:.77,pitch:.069})\n function step(i){\n  phys.step(DT)\n  let [str,go]=i.stick\n  let v=ride.speed,brake=go<0||i.crouch,goal=brake?0:go>.02?(i.walk?2.12:i.sprint?15:5.9)*min(1,go*1.41):0\n  let yaw=ch.yaw\n  ride.turn=damp(ride.turn,-str*1.18,10,DT)\n  yaw+=ride.turn*DT*(1.97-.068*v)\n  let inc=DT*(brake?20:goal<v?5.4:8.4)\n  v+=clamp(goal-v,-inc,inc)\n  const before=ch.feet\n  ch.step({move:[0,0],drive:{vel:[sin(yaw)*v,cos(yaw)*v],yaw,launch:jumpQ>0?7.6:0,gravity:20}},DT)\n  if(ch.vel[1]>1)jumpQ=0;else jumpQ-=DT\n  if(v>1&&hypot(ch.feet[0]-before[0],ch.feet[2]-before[2])<v*DT*.28)v=0\n  ride.speed=v\n  time+=DT;steps++\n }\n function frame(ms){\n  const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n  const i=input.read(dt)\n  if(i.jumpPressed)jumpQ=.17\n  bank+=dt\n  while(bank>=DT){step(i);bank-=DT}\n  let [x,y,z]=ch.feet,v=ride.speed\n  let turnKey=(i.lockHeld?1:0)-(i.down.roll?1:0)\n  i.look[0]+=turnKey*dt*2.26\n  if(i.look[0]||i.look[1])hold=3.75;else hold-=dt\n  if(hold<0&&(v>.15||abs(ride.turn)>.03))cam.yaw=dampAngle(cam.yaw,ch.yaw,4.62,dt)\n  let c=cam.update(dt,{target:ch.feet,look:i.look,zoom:i.zoom})\n  camera.position.set(...c.pos);camera.lookAt(...c.look)\n  camera.fov=damp(camera.fov,48+v*.43,4,dt);camera.updateProjectionMatrix()\n  horse.root.position.set(x,y,z);horse.root.rotation.y=ch.yaw\n  let slope=(H(x+.7*sin(ch.yaw),z+.7*cos(ch.yaw))-H(x-.7*sin(ch.yaw),z-.7*cos(ch.yaw)))/1.4\n  let jump=sat((y-H(x,z)-.06)*3)\n  let {bob,pitch}=horse.pose(dt,time,v,ride.turn,jump,slope)\n  hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\n  hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\n  hero.pose(time,v,ride.turn,horse)\n  hero.root.visible=horse.root.visible=!c.tooClose\n  for(let o of dusts)if(o.visible){\n   o.life-=dt;o.visible=o.life>0;o.scale.setScalar(o.size*(1-o.life)*1.53)\n   o.material.opacity=max(0,o.life*.62);o.position.y+=dt*.42;o.position.x+=dt*o.u\n  }\n  sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n  land.update(time,camera);hudStep(x,z)\n  renderer.render(scene,camera)\n  requestAnimationFrame(frame)\n }\n window.__act={...base,ride,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n requestAnimationFrame(frame)\n}\n",
+      "number": 24,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 372490,
+      "command": "exec",
+      "detail": "sed -n '104,143p' src/act/physics.js; grep -nA9 'showAct(' src/act/input.js|tail -10; grep -nE 'v.z|function .*|export' src/act/nav2d.js|head -42; git status --short",
+      "number": 25,
+      "by": "Codex"
+    },
+    {
+      "ms": 372576,
+      "command": "exit",
+      "detail": "      const meta = info.get(hit.collider.handle) || {};\n      return {\n        dist: d, point: [origin[0] + dir[0] * d, origin[1] + dir[1] * d, origin[2] + dir[2] * d],\n        normal: [hit.normal.x, hit.normal.y, hit.normal.z], tag: meta.tag || 'solid', id: meta.id, mover: meta.mover || null, nohook: !!meta.nohook,\n        ...(meta.surface ? { surface: meta.surface } : {}),\n      };\n    },\n\n    /** How far a ball of radius r can travel from origin along dir (unit) before touching something (solid: only what stays put, nav.js). */\n    sweepBall(origin, dir, max, r, exclude = null, solid = false) {\n      return travel(sweep(origin, dir, max, r, exclude, solid ? stays : reachOf(null, exclude)), max);\n    },\n    // The shoulder camera can pass through a prop that fades between the\n    // hero and lens. Keep the physical stop for sight and aiming. Only\n    // sweep again if that prop was the first obstacle.\n    cameraBoom(origin, dir, max, r, exclude) {\n      const hit = sweep(origin, dir, max, r, exclude, notBody);\n      const stop = travel(hit, max);\n      const free = hit && info.get(hit.collider.handle)?.cameraFade\n        ? travel(sweep(origin, dir, max, r, exclude, blocksCamera), max) : stop;\n      return { stop, free };\n    },\n\n    /** Does an upright cylinder body (feet at p) overlap anything (solid: only what stays put, nav.js)? */\n    bodyBlocked(p, radius, height, exclude = null, solid = false) {\n      let blocked = false;\n      world.intersectionsWithShape(\n        { x: p[0], y: p[1] + height / 2 + 0.03, z: p[2] }, { x: 0, y: 0, z: 0, w: 1 }, new R.Cylinder(height / 2 - 0.02, radius - 0.02),\n        () => { blocked = true; return false; }, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined,\n        solid ? stays : gates && exclude && friends.has(exclude.handle) ? (c) => !info.get(c.handle)?.gate : undefined,\n      );\n      return blocked;\n    },\n\n    /** Temporary obstacles omitted from a flier's map still have physical\n     * height. Steer the actual body up before its rim meets one. */\n    flyOver(p,r) {\n      let top=-Infinity;\n      world.intersectionsWithShape(v3(p),quatY(0),new R.Cylinder(2.2,r),c=>{\n        const h=info.get(c.handle)?.flyOver;\n227:    showAct(word, name = '') {\n228-      const b = document.querySelector('.touch-btn.talk'); if (!b) return;\n229-      if (b.hidden !== !word) b.hidden = !word;\n230-      // The target already has a nameplate. Leave only the verb on the thumb\n231-      // button when \"打开训练补给箱\" would spill into the guard button.\n232-      const verb = name && word?.length>3 && word.endsWith(name) ? word.slice(0,-name.length).trim() : word;\n233-      const action = verb || word || '互动';\n234-      if (b.textContent !== action) {\n235-        b.textContent = action;\n236-        b.classList.toggle('long',action.length>3);\n7:export function createNav2D({bounds, radius, obstacles = []}) {\n23:  function active() { if (disposed) throw Error('寻路已释放'); }\n24:  function remove(key) {\n30:  function put(key, p) {\n45:  function clear(a, b) {\n56:  function trace(from, goal) {\n65:  function safe(from, nodes) {\n70:  function path(from, to) {\n89:  function pathWithin(from, center, range) {\n116:  function dispose() {\n M levels/plain.json\n M resources.js\n M src/act/main.js\n?? src/act/feng/\n",
+      "number": 25,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 375318,
+      "command": "exec",
+      "detail": "head -121 src/act/nav2d.js",
+      "number": 26,
+      "by": "Codex"
+    },
+    {
+      "ms": 375384,
+      "command": "exit",
+      "detail": "// Flat coordinates, circular bodies and movable obstacles. Reuse the tiled\n// Recast map in nav.js without requiring a 3D world, physics or metre units.\nimport {createNav, navProfile, NAV, trianglesOf} from './nav.js';\n\nconst point = p => Number.isFinite(p?.x) && Number.isFinite(p?.y);\n\nexport function createNav2D({bounds, radius, obstacles = []}) {\n  if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(Number.isFinite) ||\n      !Number.isFinite(radius) || radius <= 0) throw Error('需要 [左, 上, 右, 下] 边界和正半径');\n  const [x0, y0, x1, y1] = bounds, w = x1 - x0, h = y1 - y0;\n  if (!Number.isFinite(w + h) || Math.min(w, h) <= 2 * radius) throw Error('边界内没有活动空间');\n\n  // Centre the mesh for float precision. Round 2.5 cells up to three for a\n  // half-cell margin. 50×50 tiles with six layers fit Detour's 14 tile bits.\n  const unit = Math.max(radius / 2.5, Math.max(w, h) / (NAV.tile * 50)) / NAV.cs;\n  const cx = x0 + w / 2, cy = y0 + h / 2;\n  const at = p => [(p.x - cx) / unit, 0, (p.y - cy) / unit];\n  const xy = ([x, , z]) => ({x: cx + x * unit, y: cy + z * unit});\n  const level = {solids: [{shape: 'box', at: [0, -.5, 0], half: [w / unit / 2, .5, h / unit / 2]}]};\n  const {size} = navProfile({radius: Math.max(NAV.cs, radius / unit), height: 1.8, stepUp: .3, maxSlope: 40});\n  const discs = new Map();\n  let mesh, disposed = false;\n  function active() { if (disposed) throw Error('寻路已释放'); }\n  function remove(key) {\n    active();\n    if (!discs.delete(key)) return false;\n    mesh?.take(key);\n    return true;\n  }\n  function put(key, p) {\n    active();\n    if (!point(p) || !Number.isFinite(p.r) || p.r < 0) throw Error('障碍需提供 {x,y,r}，半径不能为负');\n    if (!discs.has(key) && discs.size >= NAV.obstacles) throw Error('超出导航障碍数量上限');\n    remove(key);\n    discs.set(key, {x: p.x, y: p.y, r: p.r});\n    mesh?.put(key, {at: at(p), r: p.r / unit});\n  }\n  if (!Array.isArray(obstacles) && !(obstacles instanceof Map)) throw Error('障碍需为数组或 Map');\n  for (const [key, p] of obstacles.entries()) put(key, p);\n\n  const inside = p => point(p) && p.x >= x0 + radius && p.y >= y0 + radius &&\n    p.x <= x1 - radius && p.y <= y1 - radius;\n  // Tiles are approximate. Validate the actual segment, including both ends,\n  // against the original geometry before giving it to a caller.\n  function clear(a, b) {\n    active();\n    if (!inside(a) || !inside(b)) return false;\n    const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;\n    for (const p of discs.values()) {\n      const x = p.x - a.x, y = p.y - a.y;\n      const t = len2 ? Math.max(0, Math.min(1, (x * dx + y * dy) / len2)) : 0;\n      if ((x - t * dx) ** 2 + (y - t * dy) ** 2 < (p.r + radius) ** 2) return false;\n    }\n    return true;\n  }\n  function trace(from, goal) {\n    if (!mesh) {\n      // Keep sub-cell detail around discs. Longer chords in a coarse\n      // contour can cross the very margin the original geometry requires.\n      mesh = createNav(trianglesOf(level), level, {...size, maxSimplificationError: .75});\n      for (const [k, p] of discs) mesh.put(k, {at: at(p), r: p.r / unit});\n    }\n    return mesh.path(at(from), at(goal));\n  }\n  function safe(from, nodes) {\n    return nodes.every((p, i) => clear(i ? nodes[i - 1] : from, p));\n  }\n  // Excludes the start, includes the exact destination. Never return a\n  // partial path or silently substitute a point near an unreachable goal.\n  function path(from, to) {\n    if (!clear(from, from) || !clear(to, to)) return null;\n    if (from.x === to.x && from.y === to.y) return [];\n    const goal = {x: to.x, y: to.y};\n    if (clear(from, goal)) return [goal];\n    const route = trace(from, goal);\n    if (!route?.points.length) return null;\n    const nodes = route.points.slice(1, -1).map(xy).concat(goal);\n    if (route.reached && safe(from, nodes)) return nodes;\n    // The mesh can snap either end. Keep its extra corners only if both\n    // connectors pass the same continuous check, including the exact goal.\n    const joined = route.points.map(xy).concat(goal).filter((p, i, points) => {\n      const previous = i ? points[i - 1] : from;\n      return p.x !== previous.x || p.y !== previous.y;\n    });\n    return safe(from, joined) ? joined : null;\n  }\n  // The centre can be occupied. Stop within the caller's range, without\n  // removing the target or silently accepting an out-of-range partial path.\n  function pathWithin(from, center, range) {\n    active();\n    if (!Number.isFinite(range) || range < 0) throw Error('范围须是非负有限数');\n    if (range === 0) return path(from, center);\n    if (!point(center) || !clear(from, from)) return null;\n    const dx = from.x - center.x, dy = from.y - center.y, d = Math.hypot(dx, dy);\n    if (d <= range) return [];\n    if (!Number.isFinite(d) || d - range > Math.hypot(w, h)) return null;\n    const within = p => Math.hypot(p.x - center.x, p.y - center.y) <= range;\n    // Leave one cell of slack where possible. Also allow a narrow rim or\n    // exact contact. Never assume the point facing the start is accessible.\n    const aim = (x, y) => {\n      const p = {x: center.x + x, y: center.y + y};\n      return within(p) ? path(from, p) : null;\n    };\n    const inset = Math.max(0, range - NAV.cs * unit);\n    const direct = aim(dx / d * inset, dy / d * inset);\n    if (direct) return direct;\n    const nodes = trace(from, center)?.points.slice(1).map(xy);\n    if (nodes?.length && within(nodes.at(-1)) && safe(from, nodes)) return nodes;\n    // Allow for rounding on the rim. A blocked front may still be\n    // approachable from the sides or back. Try exact contact last.\n    const r = range * (1 - Math.sqrt(Number.EPSILON));\n    const x = dx / d * r, y = dy / d * r;\n    return aim(x, y) || aim(-y, x) || aim(y, -x) || aim(-x, -y) ||\n      aim(dx / d * range, dy / d * range);\n  }\n  function dispose() {\n    if (disposed) return;\n    disposed = true;\n    mesh?.dispose();\n    discs.clear();\n  }\n",
+      "number": 26,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 396194,
+      "command": "feedback",
+      "detail": "我刚从工厂的 V0 入口跑了一遍。开场的层次好很多。脚本在约 2.5 秒、时速 54、进村靠树时，横转镜头树冠占上方近三分之一，马后腿被近镜头裁掉了。V1 请一起解决，宁可遮挡的枝叶淡出，尽量别把镜头猛推到马背。披风现在侧看像几根直条，希望中间也有连续布面，下摆随风弯曲。",
+      "watching": "V0 · 烽原｜策马初原",
+      "key": "note-3"
+    },
+    {
+      "ms": 431087,
+      "command": "exec",
+      "detail": "cat > src/act/feng/road.js <<'EOF'\nimport {sin,cos,hypot,abs,max,min,PI} from './form.js'\n// One occupancy map in terrain metres, eroded for the horse's body.\n// Live bodies still walk the real terrain with the whitebox character controller.\nexport function roadMap(H,phys){\n const n=713,mid=356,len=n*n,mask=new Uint8Array(len)\n function collide(x,y,z,w,h,d,a=0){\n  let r=hypot(w,d)*.5+1,c=cos(a),s=sin(a)\n  if(y<H(x,z)+1.65)\n  for(let j=max(-mid,Math.floor((z-r)*2));j<=min(mid,(z+r)*2);j++){\n   for(let i=max(-mid,Math.floor((x-r)*2));i<=min(mid,(x+r)*2);i++){\n    let dx=i*.5-x,dz=j*.5-z\n    if(abs(dx*c-dz*s)<w/2+.63&&abs(dx*s+dz*c)<d/2+.63)mask[(j+mid)*n+i+mid]=1\n   }\n  }\n  return phys.world.createCollider(phys.R.ColliderDesc.cuboid(w*.5,h*.5,d*.5).setTranslation(x,y+h*.5,z).setRotation({x:0,y:sin(a*.5),z:0,w:cos(a*.5)}))\n }\n const prev=new Int32Array(len),todo=new Int32Array(len)\n const id=(x,z)=>(Math.round(z*2)+mid)*n+mid+Math.round(x*2)\n const pt=i=>[(i%n-mid)/2,(Math.floor(i/n)-mid)/2]\n function find([x,,z],[tx,,tz],range=1.6){\n  let src=id(x,z),near=src,best=Infinity,l=0,r=1\n  prev.fill(-1);todo[0]=src;prev[src]=src\n  while(l<r){\n   let q=todo[l++],a=(q%n-mid)/2,b=(Math.floor(q/n)-mid)/2\n   let dd=(tx-a)**2+(tz-b)**2\n   if(dd<best){near=q;best=dd;if(best<=range*range)break}\n   if(abs(a)>174||abs(b)>174)continue\n   for(let v of [q+1,q-1,q+n,q-n,q+n+1,q+n-1,q-n+1,q-n-1]){\n    if(prev[v]===-1&&(!mask[v]||q===src)){prev[v]=q;todo[r++]=v}\n   }\n  }\n  let pts=[]\n  for(let j=near;j!==src;j=prev[j])pts.push(pt(j))\n  return pts.reverse()\n }\n function clear(x,z,X,Z){\n  let n=Math.ceil(hypot(x-X,z-Z)*3)\n  for(let i=1;i<n;i++)if(mask[id(x+(X-x)*i/n,z+(Z-z)*i/n)])return false\n  return true\n }\n return {collide,clear,find}\n}\nEOF",
+      "number": 27,
+      "by": "Codex"
+    },
+    {
+      "ms": 431283,
+      "command": "exit",
+      "detail": "",
+      "number": 27,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 431375,
+      "command": "diff",
+      "detail": "新增 src/act/feng/road.js",
+      "number": 27,
+      "changed": [
+        {
+          "file": "src/act/feng/road.js",
+          "op": "新增",
+          "patch": "+import {sin,cos,hypot,abs,max,min,PI} from './form.js'\n+// One occupancy map in terrain metres, eroded for the horse's body.\n+// Live bodies still walk the real terrain with the whitebox character controller.\n+export function roadMap(H,phys){\n+ const n=713,mid=356,len=n*n,mask=new Uint8Array(len)\n+ function collide(x,y,z,w,h,d,a=0){\n+  let r=hypot(w,d)*.5+1,c=cos(a),s=sin(a)\n+  if(y<H(x,z)+1.65)\n+  for(let j=max(-mid,Math.floor((z-r)*2));j<=min(mid,(z+r)*2);j++){\n+   for(let i=max(-mid,Math.floor((x-r)*2));i<=min(mid,(x+r)*2);i++){\n+    let dx=i*.5-x,dz=j*.5-z\n+    if(abs(dx*c-dz*s)<w/2+.63&&abs(dx*s+dz*c)<d/2+.63)mask[(j+mid)*n+i+mid]=1\n+   }\n+  }\n+  return phys.world.createCollider(phys.R.ColliderDesc.cuboid(w*.5,h*.5,d*.5).setTranslation(x,y+h*.5,z).setRotation({x:0,y:sin(a*.5),z:0,w:cos(a*.5)}))\n+ }\n+ const prev=new Int32Array(len),todo=new Int32Array(len)\n+ const id=(x,z)=>(Math.round(z*2)+mid)*n+mid+Math.round(x*2)\n+ const pt=i=>[(i%n-mid)/2,(Math.floor(i/n)-mid)/2]\n+ function find([x,,z],[tx,,tz],range=1.6){\n+  let src=id(x,z),near=src,best=Infinity,l=0,r=1\n+  prev.fill(-1);todo[0]=src;prev[src]=src\n+  while(l<r){\n+   let q=todo[l++],a=(q%n-mid)/2,b=(Math.floor(q/n)-mid)/2\n+   let dd=(tx-a)**2+(tz-b)**2\n+   if(dd<best){near=q;best=dd;if(best<=range*range)break}\n+   if(abs(a)>174||abs(b)>174)continue\n+   for(let v of [q+1,q-1,q+n,q-n,q+n+1,q+n-1,q-n+1,q-n-1]){\n+    if(prev[v]===-1&&(!mask[v]||q===src)){prev[v]=q;todo[r++]=v}\n+   }\n+  }\n+  let pts=[]\n+  for(let j=near;j!==src;j=prev[j])pts.push(pt(j))\n+  return pts.reverse()\n+ }\n+ function clear(x,z,X,Z){\n+  let n=Math.ceil(hypot(x-X,z-Z)*3)\n+  for(let i=1;i<n;i++)if(mask[id(x+(X-x)*i/n,z+(Z-z)*i/n)])return false\n+  return true\n+ }\n+ return {collide,clear,find}\n+}\n+",
+          "hash": "7f7488bef1bb1f38ba55eba73598baa0321c6fa0e24d7cd8a23cbc091e696bb0"
+        }
+      ]
+    },
+    {
+      "ms": 431376,
+      "command": "feedback/sent",
+      "detail": "补充已交给本轮作者",
+      "keys": [
+        "note-3"
+      ]
+    },
+    {
+      "ms": 431378,
+      "command": "exec",
+      "detail": "cat > src/act/feng/village.js <<'EOF'\nimport {T,V,C,group,put,box,bulb,loft,rod,faces,bake,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\nimport {seededRange} from '../random.js'\nconst oak=0x633921,bar=0x8d5431,plank=0xb3743e,straw=0xd49d44,slate=0x42404a\nconst signs=[-1,1]\nexport function village(scene,H,collide,shade){\n const rng=seededRange(741)\n let geo=group(scene)\n function barrier(x,z,X,Z,stone=false){\n  const d=hypot(x-X,z-Z),n=Math.ceil(d/(stone?1.04:2.41)),a=Math.atan2(z-Z,X-x)\n  for(let i=0;i<n;i++){\n    let t=i/n,u=(i+1)/n,c=mix(x,X,t),e=mix(z,Z,t),C=mix(x,X,u),E=mix(z,Z,u),y=H(c,e),h=H(C,E),r=group(geo,(c+C)/2,(h+y)/2,(e+E)/2)\n    r.rotation.y=a;let len=d/n\n    if(stone){\n     for(let j=0;j<3;j++){\n      let ro=box(r,[0x827263,0x99816a,0xb5a084][(j+i)%3],rng(-.074,.063),j*.3+.042,0,len*rng(.97,1.17),.32+rng(.015,.111),.6-j*.049)\n      ro.rotation.set(rng(-.12,.12),rng(-.05,.06),rng(-.11,.11))\n     }\n    }else{\n     for(let j of [.363,.701])rod(geo,j<.6?bar:plank,[c,y+j,e],[C,h+j,E],.067,.061,6)\n     for(let k of i===n-1?[0,1]:[0]){\n      let q=k?C:c,w=k?E:e,b=k?h:y\n      rod(geo,oak,[q,b-.103,w],[q,b+1.025,w],.101,.077)\n      rod(geo,bar,[q,b+.91,w],[q,b+1.109,w],.104,.011)\n      for(let l of [.34,.69])rod(geo,leather,[q,b+l-.053,w],[q,b+l+.05,w],.111)\n     }\n    }\n    shade(r.position.x,r.position.z,2,1.27)\n    collide(r.position.x,min(y,h)-.13,r.position.z,len+.029,.98+abs(h-y),stone?.57:.184,a)\n  }\n }\n // clear the hurdle or take the open road to the mill\n barrier(-5,14,3.4,14);barrier(-5,14,-10,18,true)\n barrier(10,17,16,24,true);barrier(16,24,16,30,true)\n barrier(-15,30,-15,43);barrier(-15,43,-2,43)\n barrier(25,31,33,31,true);barrier(33,31,38,39,true)\n barrier(14,43,22,43);barrier(26,47,38,47);barrier(19,43,19,48)\n function wheel(p,x,y,z,r){\n  for(let i=0;i<12;i++){\n   let u=i*tau/12,v=(i+1)*tau/12\n   let a=[x,y+r*sin(u),z+r*cos(u)],b=[x,y+r*sin(v),z+r*cos(v)]\n   rod(p,oak,a,b,.066,.066,5);rod(p,plank,[x,y,z],a,.026,.026,5)\n  }\n  rod(p,bar,[x-.12,y,z],[x+.12,y,z],.112)\n }\n function cart(x,z,a){\n  let g=group(geo,x,H(x,z),z);g.rotation.y=a\n  for(let i=-2;i<3;i++)box(g,plank,i*.228,.666,0,.214,.104,1.997)\n  for(let s of signs){\n   wheel(g,s*.74,.589,0,.56)\n   box(g,oak,.482*s,.506,-.873,.117,.154,3.76,-.14)\n   for(let i=0;i<3;i++)box(g,i%2?bar:plank,s*.577,.78+i*.179,0,.086,.159,2.063)\n   for(let t of signs)box(g,oak,.636*s,.803,.907*t,.126,1.03,.094)\n   box(g,straw,s*.242,1.058,.28,.59,.64,1.01,0,.09)\n   box(g,oak,0,.929,s,.99,.44,.126)\n  }\n  collide(x,H(x,z)-.1,z,1.62,1.46,2.1,a);shade(x,z,2.4,3.1)\n }\n function firewood(x,z){\n  let y=H(x,z)\n  for(let j=0;j<4;j++)for(let i=0;i<5-j;i++){\n   let Z=z+(i-2+j*.5)*.374,Y=y+.204+j*.318,X=x+.714+rng(.011,.27)\n   rod(geo,oak,[x-.85,Y,Z],[X,Y,Z],.204,.177)\n   rod(geo,plank,[X,Y,Z],[X+.019,Y,Z],.147)\n  }\n  shade(x,z,2,2);collide(x,y,z,1.76,1.3,1.93)\n }\n function keg(p,x,y,z){\n   loft(p,bar,[[y,.334,.334,z,x],[y+.41,.399,.399,z,x],[y+.86,.325,.325,z,x]],9)\n   for(let h of [.106,.669])rod(p,slate,[x,y+h,z],[x,y+h+.07,z],.371,.371,9)\n }\n // weathered open timber shelter and through-inn: every post, wall, stall and table has a footprint.\n function hall(x,z,inn){\n  let y=H(x,z),p=group(geo,x,y,z)\n  shade(x,z,7,5.9)\n  function block(c,X,Y,Z,w,h,d){\n   box(p,c,X,Y,Z,w,h,d)\n   collide(x+X,y+Y-h*.5,z+Z,w,h,d)\n  }\n  block(oak,0,3.48,0,8.23,.211,6.39)\n  for(let s of signs){\n   for(let a of [-3.63,-1.42,1.42,3.63]){\n    block(oak,a,1.49,2.558*s,.281,3.95,.281)\n    box(p,plank,a,2.46,2.558*s,.316,.181,.316)\n   }\n   if(inn){\n    block(0xd2ad77,s*3.61,1.46,0,.23,3.79,5.045)\n    for(let side of signs){\n     block(0xe4be83,s*2.497,1.51,2.573*side,2.17,3.611,.199)\n     box(p,oak,s*2.48,1.72,side*2.59,1.139,1.088,.276)\n     box(p,0xffb34c,s*2.48,1.72,side*2.59,.814,.839,.303)\n     box(p,bar,s*2.48,1.72,side*2.59,.078,.879,.34)\n    }\n    box(p,bar,s*3.43,.214,0,.16,.31,5.1)\n    block(bar,2.42,.86,s*1.37,1.087,.16,1.46)\n    for(let side of signs)box(p,oak,2.43,.409,s*1.37+side*.541,.87,.86,.161)\n    keg(p,2.42,0,s*1.37)\n    block(bar,1.49,.35,s*1.36,.269,.55,1.23)\n   }else{\n    for(let i=0;i<3;i++){\n     block(straw,2.39,.44,.5+i*1.14,1.56,.94,1.09)\n     box(p,bar,2.39,.43,.5+i*1.14,.065,.986,1.16)\n    }\n    for(let i=0;i<4;i++)block(bar,s*3.6,.29+i*.277,0,.148,.229,5.12)\n   }\n   box(p,bar,0,3.28,s*2.58,7.959,.235,.36)\n   for(let i=0;i<3;i++)box(p,inn?0x3a4d5c:0x974026,0,4.716-i*.631,s*(.6+i*1.124),8.52,.23,1.439,s*.435)\n   faces(p,oak,[[s*3.68,3.35,-2.89],[s*3.68,5.01,0],[s*3.68,3.35,2.89]])\n  }\n  for(let i=-3;i<4;i++)box(p,bar,0,-.056,i*.806,7.31,.159,.79)\n  for(let j=0;j<3;j++)keg(p,-2.823,0,-1.7+j*.891)\n  collide(x-2.823,y,z-.795,.79,.852,2.71)\n  box(p,oak,0,5.012,0,8.825,.277,.312)\n  for(let side of signs){\n   let X=side*1.351\n   box(p,slate,X,2.701,-2.911,.461,.123,.973)\n   box(p,0xffb234,X,2.391,-3.13,.32,.498,.343)\n   box(p,oak,X,2.131,-3.13,.39,.119,.396)\n  }\n }\n hall(-9,27,false);hall(9,44,true)\n cart(-6.7,21,.63);cart(19,31,-.5);cart(24,50,.4)\n firewood(13.45,38.86);firewood(-12,33);firewood(34.3,39)\n // windmill on the fork\n const x=8.88,z=25.9,y=H(x,z)\n let m=group(geo,x,y,z)\n shade(x-1,z+1.27,5.6,6)\n rod(m,0xdab885,[0,-1,0],[0,7.413,0],2.27,1.493,10)\n for(let i=0;i<4;i++)rod(m,i<1?0x79736b:oak,[0,i*2.16-.27,0],[0,i*2.16+.179,0],2.23-i*.182,2.23-i*.182,10)\n rod(m,slate,[0,7.41,0],[0,10.05,0],2.323,.129,10)\n box(m,oak,0,1.099,-2.028,1.351,2.234,.251)\n for(let i=0;i<3;i++)box(m,bar,0,.516+i*.663,-2.168,1.311,.148,.111)\n rod(m,oak,[0,6.191,0],[0,6.191,-2.691],.271)\n const fan=group(scene,x,y+6.191,z-2.64)\n for(let i=0;i<4;i++){\n   let sail=group(fan);sail.rotation.z=PI*i*.5\n   box(sail,oak,0,2.59,0,.16,5.279,.175)\n   box(sail,0xffebc0,.441,3.386,0,.936,3.512,.056)\n   for(let j=0;j<6;j++)box(sail,bar,.433,1.633+j*.696,0,1.18,.069,.08)\n   box(sail,red,.462,4.75,0,.866,.224,.076)\n }\n rod(fan,bar,[0,0,.334],[0,0,-.354],.461)\n bake(fan);collide(x,y-.7,z,3.824,9.21,3.824)\n // red and gold waysigns\n for(let [x,z] of [[4.49,14],[-5.45,14],[-3.11,32],[23,30]]){\n  let y=H(x,z)\n  rod(geo,oak,[x,y-.243,z],[x,y+3.86,z],.101,.074)\n  rod(geo,gold,[x,y+3.83,z],[x,y+4.238,z],.15,.002,6)\n  collide(x,y,z,.16,3.888,.16)\n  let fl=group(geo,x,y+3.69,z)\n  faces(fl,red,[[0,0,0],[-1.23,-.146,.1],[-2.164,-.139,0],[-1.512,-.564,.056],[-2.024,-.81,0],[-1.146,-.746,.1],[0,-1,0]],[[0,1,6],[6,1,5],[1,2,3],[1,3,5],[5,3,4]])\n  box(fl,gold,-.539,-.447,.043,.32,.322,.052,0,0,.785)\n  for(let j of [0,1])box(fl,j?bar:plank,j?-.336:.206,-1.541-j*.377,-.145,1.65,.313,.094,0,j*.44,.04)\n }\n bake(geo)\n return t=>{fan.rotation.z=t*.58+.218}\n}\nEOF",
+      "number": 28,
+      "by": "Codex"
+    },
+    {
+      "ms": 431432,
+      "command": "exit",
+      "detail": "",
+      "number": 28,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 431518,
+      "command": "diff",
+      "detail": "新增 src/act/feng/village.js",
+      "number": 28,
+      "changed": [
+        {
+          "file": "src/act/feng/village.js",
+          "op": "新增",
+          "patch": "+import {T,V,C,group,put,box,bulb,loft,rod,faces,bake,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n+import {seededRange} from '../random.js'\n+const oak=0x633921,bar=0x8d5431,plank=0xb3743e,straw=0xd49d44,slate=0x42404a\n+const signs=[-1,1]\n+export function village(scene,H,collide,shade){\n+ const rng=seededRange(741)\n+ let geo=group(scene)\n+ function barrier(x,z,X,Z,stone=false){\n+  const d=hypot(x-X,z-Z),n=Math.ceil(d/(stone?1.04:2.41)),a=Math.atan2(z-Z,X-x)\n+  for(let i=0;i<n;i++){\n+    let t=i/n,u=(i+1)/n,c=mix(x,X,t),e=mix(z,Z,t),C=mix(x,X,u),E=mix(z,Z,u),y=H(c,e),h=H(C,E),r=group(geo,(c+C)/2,(h+y)/2,(e+E)/2)\n+    r.rotation.y=a;let len=d/n\n+    if(stone){\n+     for(let j=0;j<3;j++){\n+      let ro=box(r,[0x827263,0x99816a,0xb5a084][(j+i)%3],rng(-.074,.063),j*.3+.042,0,len*rng(.97,1.17),.32+rng(.015,.111),.6-j*.049)\n+      ro.rotation.set(rng(-.12,.12),rng(-.05,.06),rng(-.11,.11))\n+     }\n+    }else{\n+     for(let j of [.363,.701])rod(geo,j<.6?bar:plank,[c,y+j,e],[C,h+j,E],.067,.061,6)\n+     for(let k of i===n-1?[0,1]:[0]){\n+      let q=k?C:c,w=k?E:e,b=k?h:y\n+      rod(geo,oak,[q,b-.103,w],[q,b+1.025,w],.101,.077)\n+      rod(geo,bar,[q,b+.91,w],[q,b+1.109,w],.104,.011)\n+      for(let l of [.34,.69])rod(geo,leather,[q,b+l-.053,w],[q,b+l+.05,w],.111)\n+     }\n+    }\n+    shade(r.position.x,r.position.z,2,1.27)\n+    collide(r.position.x,min(y,h)-.13,r.position.z,len+.029,.98+abs(h-y),stone?.57:.184,a)\n+  }\n+ }\n+ // clear the hurdle or take the open road to the mill\n+ barrier(-5,14,3.4,14);barrier(-5,14,-10,18,true)\n+ barrier(10,17,16,24,true);barrier(16,24,16,30,true)\n+ barrier(-15,30,-15,43);barrier(-15,43,-2,43)\n+ barrier(25,31,33,31,true);barrier(33,31,38,39,true)\n+ barrier(14,43,22,43);barrier(26,47,38,47);barrier(19,43,19,48)\n+ function wheel(p,x,y,z,r){\n+  for(let i=0;i<12;i++){\n+   let u=i*tau/12,v=(i+1)*tau/12\n+   let a=[x,y+r*sin(u),z+r*cos(u)],b=[x,y+r*sin(v),z+r*cos(v)]\n+   rod(p,oak,a,b,.066,.066,5);rod(p,plank,[x,y,z],a,.026,.026,5)\n+  }\n+  rod(p,bar,[x-.12,y,z],[x+.12,y,z],.112)\n+ }\n+ function cart(x,z,a){\n+  let g=group(geo,x,H(x,z),z);g.rotation.y=a\n+  for(let i=-2;i<3;i++)box(g,plank,i*.228,.666,0,.214,.104,1.997)\n+  for(let s of signs){\n+   wheel(g,s*.74,.589,0,.56)\n+   box(g,oak,.482*s,.506,-.873,.117,.154,3.76,-.14)\n+   for(let i=0;i<3;i++)box(g,i%2?bar:plank,s*.577,.78+i*.179,0,.086,.159,2.063)\n+   for(let t of signs)box(g,oak,.636*s,.803,.907*t,.126,1.03,.094)\n+   box(g,straw,s*.242,1.058,.28,.59,.64,1.01,0,.09)\n+   box(g,oak,0,.929,s,.99,.44,.126)\n+  }\n+  collide(x,H(x,z)-.1,z,1.62,1.46,2.1,a);shade(x,z,2.4,3.1)\n+ }\n+ function firewood(x,z){\n+  let y=H(x,z)\n+  for(let j=0;j<4;j++)for(let i=0;i<5-j;i++){\n+   let Z=z+(i-2+j*.5)*.374,Y=y+.204+j*.318,X=x+.714+rng(.011,.27)\n+   rod(geo,oak,[x-.85,Y,Z],[X,Y,Z],.204,.177)\n+   rod(geo,plank,[X,Y,Z],[X+.019,Y,Z],.147)\n+  }\n+  shade(x,z,2,2);collide(x,y,z,1.76,1.3,1.93)\n+ }\n+ function keg(p,x,y,z){\n+   loft(p,bar,[[y,.334,.334,z,x],[y+.41,.399,.399,z,x],[y+.86,.325,.325,z,x]],9)\n+   for(let h of [.106,.669])rod(p,slate,[x,y+h,z],[x,y+h+.07,z],.371,.371,9)\n+ }\n+ // weathered open timber shelter and through-inn: every post, wall, stall and table has a footprint.\n+ function hall(x,z,inn){\n+  let y=H(x,z),p=group(geo,x,y,z)\n+  shade(x,z,7,5.9)\n+  function block(c,X,Y,Z,w,h,d){\n+   box(p,c,X,Y,Z,w,h,d)\n+   collide(x+X,y+Y-h*.5,z+Z,w,h,d)\n+  }\n+  block(oak,0,3.48,0,8.23,.211,6.39)\n+  for(let s of signs){\n+   for(let a of [-3.63,-1.42,1.42,3.63]){\n+    block(oak,a,1.49,2.558*s,.281,3.95,.281)\n+    box(p,plank,a,2.46,2.558*s,.316,.181,.316)\n+   }\n+   if(inn){\n+    block(0xd2ad77,s*3.61,1.46,0,.23,3.79,5.045)\n+    for(let side of signs){\n+     block(0xe4be83,s*2.497,1.51,2.573*side,2.17,3.611,.199)\n+     box(p,oak,s*2.48,1.72,side*2.59,1.139,1.088,.276)\n+     box(p,0xffb34c,s*2.48,1.72,side*2.59,.814,.839,.303)\n+     box(p,bar,s*2.48,1.72,side*2.59,.078,.879,.34)\n+    }\n+    box(p,bar,s*3.43,.214,0,.16,.31,5.1)\n+    block(bar,2.42,.86,s*1.37,1.087,.16,1.46)\n+    for(let side of signs)box(p,oak,2.43,.409,s*1.37+side*.541,.87,.86,.161)\n+    keg(p,2.42,0,s*1.37)\n+    block(bar,1.49,.35,s*1.36,.269,.55,1.23)\n+   }else{\n+    for(let i=0;i<3;i++){\n+     block(straw,2.39,.44,.5+i*1.14,1.56,.94,1.09)\n+     box(p,bar,2.39,.43,.5+i*1.14,.065,.986,1.16)\n+    }\n+    for(let i=0;i<4;i++)block(bar,s*3.6,.29+i*.277,0,.148,.229,5.12)\n+   }\n+   box(p,bar,0,3.28,s*2.58,7.959,.235,.36)\n+   for(let i=0;i<3;i++)box(p,inn?0x3a4d5c:0x974026,0,4.716-i*.631,s*(.6+i*1.124),8.52,.23,1.439,s*.435)\n+   faces(p,oak,[[s*3.68,3.35,-2.89],[s*3.68,5.01,0],[s*3.68,3.35,2.89]])\n+  }\n+  for(let i=-3;i<4;i++)box(p,bar,0,-.056,i*.806,7.31,.159,.79)\n+  for(let j=0;j<3;j++)keg(p,-2.823,0,-1.7+j*.891)\n+  collide(x-2.823,y,z-.795,.79,.852,2.71)\n+  box(p,oak,0,5.012,0,8.825,.277,.312)\n+  for(let side of signs){\n+   let X=side*1.351\n+   box(p,slate,X,2.701,-2.911,.461,.123,.973)\n+   box(p,0xffb234,X,2.391,-3.13,.32,.498,.343)\n+   box(p,oak,X,2.131,-3.13,.39,.119,.396)\n+  }\n+ }\n+ hall(-9,27,false);hall(9,44,true)\n+ cart(-6.7,21,.63);cart(19,31,-.5);cart(24,50,.4)\n+ firewood(13.45,38.86);firewood(-12,33);firewood(34.3,39)\n+ // windmill on the fork\n+ const x=8.88,z=25.9,y=H(x,z)\n+ let m=group(geo,x,y,z)\n+ shade(x-1,z+1.27,5.6,6)\n+ rod(m,0xdab885,[0,-1,0],[0,7.413,0],2.27,1.493,10)\n+ for(let i=0;i<4;i++)rod(m,i<1?0x79736b:oak,[0,i*2.16-.27,0],[0,i*2.16+.179,0],2.23-i*.182,2.23-i*.182,10)\n+ rod(m,slate,[0,7.41,0],[0,10.05,0],2.323,.129,10)\n+ box(m,oak,0,1.099,-2.028,1.351,2.234,.251)\n+ for(let i=0;i<3;i++)box(m,bar,0,.516+i*.663,-2.168,1.311,.148,.111)\n+ rod(m,oak,[0,6.191,0],[0,6.191,-2.691],.271)\n+ const fan=group(scene,x,y+6.191,z-2.64)\n+ for(let i=0;i<4;i++){\n+   let sail=group(fan);sail.rotation.z=PI*i*.5\n+   box(sail,oak,0,2.59,0,.16,5.279,.175)\n+   box(sail,0xffebc0,.441,3.386,0,.936,3.512,.056)\n+   for(let j=0;j<6;j++)box(sail,bar,.433,1.633+j*.696,0,1.18,.069,.08)\n+   box(sail,red,.462,4.75,0,.866,.224,.076)\n+ }\n+ rod(fan,bar,[0,0,.334],[0,0,-.354],.461)\n+ bake(fan);collide(x,y-.7,z,3.824,9.21,3.824)\n+ // red and gold waysigns\n+ for(let [x,z] of [[4.49,14],[-5.45,14],[-3.11,32],[23,30]]){\n+  let y=H(x,z)\n+  rod(geo,oak,[x,y-.243,z],[x,y+3.86,z],.101,.074)\n+  rod(geo,gold,[x,y+3.83,z],[x,y+4.238,z],.15,.002,6)\n+  collide(x,y,z,.16,3.888,.16)\n+  let fl=group(geo,x,y+3.69,z)\n+  faces(fl,red,[[0,0,0],[-1.23,-.146,.1],[-2.164,-.139,0],[-1.512,-.564,.056],[-2.024,-.81,0],[-1.146,-.746,.1],[0,-1,0]],[[0,1,6],[6,1,5],[1,2,3],[1,3,5],[5,3,4]])\n+  box(fl,gold,-.539,-.447,.043,.32,.322,.052,0,0,.785)\n+  for(let j of [0,1])box(fl,j?bar:plank,j?-.336:.206,-1.541-j*.377,-.145,1.65,.313,.094,0,j*.44,.04)\n+ }\n+ bake(geo)\n+ return t=>{fan.rotation.z=t*.58+.218}\n+}\n+",
+          "hash": "5203b61e6286dd1f792d3cb1ec0876419293bd6b9a7cd8b0b5e3a1eccb075c08"
+        }
+      ]
+    },
+    {
+      "ms": 437343,
+      "command": "message",
+      "detail": "收到，V1 会把树木和实体墙的镜头处理分开：近处枝叶淡出，树干仍挡人马，但不再把镜头顶到鞍背。披风也会换成连续布面，让褶皱和下摆一同弯曲。"
+    },
+    {
+      "ms": 438966,
+      "command": "exec",
+      "detail": "grep -n 'blocksCamera\\|info,\\|cameraFade' src/act/physics.js; grep -n 'const.*solid\\|cam' src/act/camera.js|grep -E '9[0-9]:'; cat src/act/feng/knight.js | tail -51",
+      "number": 29,
+      "by": "Codex"
+    },
+    {
+      "ms": 439037,
+      "command": "exit",
+      "detail": "62:  const blocksCamera = c => notBody(c) && !info.get(c.handle)?.cameraFade;\n69:    R, world, level, info, movers,\n122:      const free = hit && info.get(hit.collider.handle)?.cameraFade\n123:        ? travel(sweep(origin, dir, max, r, exclude, blocksCamera), max) : stop;\n91:    const dist = cam.dist + (C.aimDist - cam.dist) * cam.aimK;\n92:    // how far back the camera can go before touching geometry\n93:    const boom = phys.cameraBoom?.(from, back, dist, C.ballR, exclude);\n96:    if (snap || allowed < cam.cur) cam.cur = allowed;\n97:    cam.cur = Math.min(cam.cur, dist);\n98:    if (boom && boom.stop < free) inset = Math.max(0, cam.cur - Math.max(0, boom.stop - C.margin));\n99:    cam.pos = [from[0] + back[0] * cam.cur, from[1] + back[1] * cam.cur, from[2] + back[2] * cam.cur];\n192:  return cam;\n const limbs=[]\n for(let s of [-1,1]){\n  let thigh=link(root,ink,[[0,.14,.148],[.67,.112,.117],[1,.097,.091]])\n  let calf=link(root,leather,[[0,.104,.111],[.18,.097,.098],[.36,.101,.099],[.82,.067,.071],[1,.069,.07]])\n  let boot=group(root)\n  loft(boot,ink,[[0,.073,.134,.053],[.053,.081,.145,.057],[.132,.066,.086]],8)\n  box(boot,steel,0,.068,.142,.149,.061,.109,.16)\n  bake(boot)\n  let stir=group(boot)\n  box(stir,gold,0,0,.031,.201,.03,.097)\n  for(let i of [-1,1])rod(stir,steel,[.092*i,0,.04],[0,.231,.038],.015)\n  bake(stir)\n  let knee=group(root);bulb(knee,steel,0,0,0,.11,.11,.117,1);bake(knee)\n  let arm=link(chest,iron,[[0,.103,.095],[.73,.085,.082],[1,.07,.077]])\n  let fore=link(chest,steel,[[0,.089,.092],[.17,.092,.091],[.81,.061,.061],[1,.075,.075]])\n  let fist=group(chest);bulb(fist,leather,0,0,0,.081,.093,.081,1);bake(fist)\n  limbs.push({s,thigh,calf,boot,knee,stir,arm,fore,fist,belt:strap(root,0x794026,.025)})\n }\n const sword=group(limbs[0].fist)\n rod(sword,leather,[0,-.194,0],[0,.125,0],.028)\n rod(sword,gold,[-.159,.112,0],[.159,.112,0],.024)\n bulb(sword,gold,0,-.211,0,.042,.056,.048,1)\n loft(sword,edge,[[.115,.052,.017],[.744,.039,.012],[1.063,.024,.009],[1.193,.001,.001]],4)\n box(sword,steel,0,.493,.017,.011,.746,.006);bake(sword)\n const shield=group(limbs[1].fist,.124,.01,-.061)\n for(let [x,c,r] of [[0,gold,.398],[.019,ink,.371],[.026,coat,.342],[.033,blue,.289]]){\n  rod(shield,c,[x,0,0],[x+.036,0,0],r,r,12)\n }\n for(let i=0;i<12;i++)bulb(shield,gold,.054,.355*sin(i*PI/6),.355*cos(i*PI/6),.017,.016,.016)\n let emblem=group(shield,.078);emblem.rotation.y=-PI/2;crest(emblem,0,0,0,.231);bake(shield)\n function pose(t,speed,turn,horse){\n  let k=sat(speed/14)\n  chest.rotation.set(.066+k*.37+.017*sin(t*2.4),turn*.11,turn*.13)\n  head.rotation.set(-k*.238,turn*.37+.051*sin(t*1.8),0)\n  cloak.rotation.x=.54+k*.48\n  panels.forEach((p,i)=>p.rotation.x=.082*sin(t*5+i*1.25)+.13*k*sin(t*8+i*.91)+abs(i-2)*.062)\n  mark.rotation.x=panels[2].rotation.x+.064\n  for(let l of limbs){\n   let {s,arm,fore,fist,boot,stir,calf,thigh,knee,belt}=l\n   let a=[s*.162,.018,0],b=[s*.428,-.302,.296],d=[s*.465,-.777,.082]\n   aim(thigh,a,b);knee.position.set(...b);aim(calf,b,[d[0],d[1]+.084,d[2]])\n   boot.position.set(...d);aim(belt,[s*.358,-.046,-.045],[d[0],d[1]+.217,d[2]+.035])\n   let elbow=[s*.382,.286,s<0?.01:.109],hand=s<0?[-.547,.134,.246]:[.117,.271,.422]\n   aim(arm,[s*.3,.53,0],elbow);aim(fore,elbow,hand);fist.position.set(...hand)\n  }\n  shield.rotation.y=-.51;shield.position.x=.314\n  sword.rotation.set(1.15+.12*k,-.51,-.113)\n  horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\n }\n return {root,pose,sword,shield}\n}\n",
+      "number": 29,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 452163,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"valley.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {meshOf}\"))throw Error(\"import {meshOf}\");s=s.replaceAll(\"import {meshOf}\",\"import {roadMap} from './road.js'\\nimport {village} from './village.js'\\nimport {meshOf}\");\nif(!s.includes(\"{type:'flat',at:[0,0],r:32,h:3.6,edge:28}\"))throw Error(\"{type:'flat',at:[0,0],r:32,h:3.6,edge:28}\");s=s.replaceAll(\"{type:'flat',at:[0,0],r:32,h:3.6,edge:28}\",\"{type:'flat',at:[0,0],r:32,h:3.6,edge:28},\\n  {type:'flat',at:[-9,27],r:13,h:.57,edge:7},\\n  {type:'flat',at:[9,44],r:13,h:.12,edge:7}\");\nif(!s.includes(\"const collide=(x,y,z,w,h,d,a=0)=>phys.world.createCollider(phys.R.ColliderDesc.cuboid(w*.5,h*.5,d*.5).setTranslation(x,y+h*.5,z).setRotation({x:0,y:sin(a*.5),z:0,w:cos(a*.5)}))\"))throw Error(\"const collide=(x,y,z,w,h,d,a=0)=>phys.world.createCollider(phys.R.ColliderDesc.cuboid(w*.5,h*.5,d*.5).setTranslation(x,y+h*.5,z).setRotation({x:0,y:sin(a*.5),z:0,w:cos(a*.5)}))\");s=s.replaceAll(\"const collide=(x,y,z,w,h,d,a=0)=>phys.world.createCollider(phys.R.ColliderDesc.cuboid(w*.5,h*.5,d*.5).setTranslation(x,y+h*.5,z).setRotation({x:0,y:sin(a*.5),z:0,w:cos(a*.5)}))\",\"const map=roadMap(H,phys),{collide}=map\");\nif(!s.includes(\"const woods=group(scene)\"))throw Error(\"const woods=group(scene)\");s=s.replaceAll(\"const woods=group(scene)\",\"const windmill=village(scene,H,collide,shade)\\n const woods=group(scene)\");\nif(!s.includes(\"collide(x,H(x,z)-.3,z,h*.082,h*.86,h*.082)\"))throw Error(\"collide(x,H(x,z)-.3,z,h*.082,h*.86,h*.082)\");s=s.replaceAll(\"collide(x,H(x,z)-.3,z,h*.082,h*.86,h*.082)\",\"const trunk=collide(x,H(x,z)-.3,z,h*.082,h*.86,h*.082)\\n  phys.info.set(trunk.handle,{cameraFade:true,tag:'tree'})\");\nif(!s.includes(\"hypot(x,z)<22\"))throw Error(\"hypot(x,z)<22\");s=s.replaceAll(\"hypot(x,z)<22\",\"(x>-19&&x<40&&z>12&&z<48)||hypot(x,z)<22\");\nif(!s.includes(\"[-3,23,6.3]\"))throw Error(\"[-3,23,6.3]\");s=s.replaceAll(\"[-3,23,6.3]\",\"[-14,21,6.3]\");\nif(!s.includes(\"[31,37,6.73]\"))throw Error(\"[31,37,6.73]\");s=s.replaceAll(\"[31,37,6.73]\",\"[36,34,6.73]\");\nif(!s.includes(\"bake(woods,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))\"))throw Error(\"bake(woods,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))\");s=s.replaceAll(\"bake(woods,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))\",\"const canopy=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})\\n canopy.onBeforeCompile=s=>{\\n   s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\\n    float fade = smoothstep(4.7,7.5,length(vViewPosition));\\n    if(fade < fract(dot(gl_FragCoord.xy,vec2(.756,.569)))) discard;`)\\n }\\n bake(woods,canopy)\");\nif(!s.includes(\"return {H,collide,update(t,camera){\"))throw Error(\"return {H,collide,update(t,camera){\");s=s.replaceAll(\"return {H,collide,update(t,camera){\",\"return {H,collide,map,update(t,camera){windmill(t);\");\nif(!s.includes(\"const path=z=>\"))throw Error(\"const path=z=>\");s=s.replaceAll(\"const path=z=>\",\"const trail=(x,z)=>min(abs(x-path(z)),max(abs(x+7*sin(z*.04)),abs(z-26)-12),max(abs(z-34-.2*x),abs(x-12)-20))\\nconst path=z=>\");\nif(!s.includes(\"let d=abs(x-path(z));\"))throw Error(\"let d=abs(x-path(z));\");s=s.replaceAll(\"let d=abs(x-path(z));\",\"let d=trail(x,z);\");\nif(!s.includes(\"3),d=abs(x-path(z))\"))throw Error(\"3),d=abs(x-path(z))\");s=s.replaceAll(\"3),d=abs(x-path(z))\",\"3),d=trail(x,z)\");\nfs.writeFileSync(p,s);}\n {let p=\"courser.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"let end=root.worldToLocal(hand)\"))throw Error(\"let end=root.worldToLocal(hand)\");s=s.replaceAll(\"let end=root.worldToLocal(hand)\",\"let end=hand?root.worldToLocal(hand):V(.109,1.73,.319)\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"cam.reset({target:ch.feet\"))throw Error(\"cam.reset({target:ch.feet\");s=s.replaceAll(\"cam.reset({target:ch.feet\",\"cam.reset({target:ch.feet\");\nif(!s.includes(\"yaw:.77,pitch:.069\"))throw Error(\"yaw:.77,pitch:.069\");s=s.replaceAll(\"yaw:.77,pitch:.069\",\"yaw:.77,pitch:.078\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 30,
+      "by": "Codex"
+    },
+    {
+      "ms": 452262,
+      "command": "exit",
+      "detail": "",
+      "number": 30,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 452358,
+      "command": "diff",
+      "detail": "修改 src/act/feng/courser.js，修改 src/act/feng/ride.js，修改 src/act/feng/valley.js",
+      "number": 30,
+      "changed": [
+        {
+          "file": "src/act/feng/courser.js",
+          "op": "修改",
+          "patch": "@@ -101,7 +101,7 @@\n   return {bob,pitch}\n  }\n  function rein(hand,t){\n-  let end=root.worldToLocal(hand)\n+  let end=hand?root.worldToLocal(hand):V(.109,1.73,.319)\n   signs.forEach((s,i)=>{\n    let start=root.worldToLocal(head.localToWorld(V(s*.134,-.268,.407)))\n    let mid=start.clone().lerp(end,.43);mid.y-=.104+.024*sin(t*6);mid.x=s*.247\n",
+          "hash": "64869b0c0ab89dcbab26e574350756468854efff197a5f88df075b4787044550"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -65,7 +65,7 @@\n  }\n  let time=0,steps=0,hold=0,prev=performance.now(),bank=0,jumpQ=0\n  Object.assign(cam.C,{dist:6.48,height:2.02,followXZ:23,leash:0,minDist:3.25,maxDist:10,minPitch:-.27})\n- cam.reset({target:ch.feet,yaw:.77,pitch:.069})\n+ cam.reset({target:ch.feet,yaw:.77,pitch:.078})\n  function step(i){\n   phys.step(DT)\n   let [str,go]=i.stick\n",
+          "hash": "e6089bcfd2c170488554804855cd14b08a4ca433ff86239605db84642ff3c9d4"
+        },
+        {
+          "file": "src/act/feng/valley.js",
+          "op": "修改",
+          "patch": "@@ -1,8 +1,11 @@\n import {T,V,C,group,put,box,bulb,loft,rod,faces,bake,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n import {seededRange} from '../random.js'\n+import {roadMap} from './road.js'\n+import {village} from './village.js'\n import {meshOf} from '../terrain.js'\n const homes=[[16,36,-.55],[32,43,.21],[21,54,-.29],[-17,65,.5],[-26,46,-.7]]\n const hill=[48,105]\n+const trail=(x,z)=>min(abs(x-path(z)),max(abs(x+7*sin(z*.04)),abs(z-26)-12),max(abs(z-34-.2*x),abs(x-12)-20))\n const path=z=>sat(z/42)*(18+z*.132)+sin(z*.124)*2.6\n export function shapeValley(spec){\n  let floor=spec.pieces[0]\n@@ -11,7 +14,9 @@\n   {type:'plateau',at:hill,r:49,h:9,edge:31},\n   ...[[109,-60],[-90,93],[-101,15],[85,28],[30,-120],[-110,-103],[107,149]].map((at,i)=>({type:'plateau',at,r:43,h:10+i%4*2,edge:40})),\n   ...homes.map(([x,z])=>({type:'flat',at:[x,z],r:13,h:.12,edge:9})),\n-  {type:'flat',at:[0,0],r:32,h:3.6,edge:28}\n+  {type:'flat',at:[0,0],r:32,h:3.6,edge:28},\n+  {type:'flat',at:[-9,27],r:13,h:.57,edge:7},\n+  {type:'flat',at:[9,44],r:13,h:.12,edge:7}\n  ]})\n  spec.spawnGround=true\n  for(let s of [-1,1])for(let v of [true,false])spec.pieces.push({kind:'box',at:[v?176*s:0,-8,v?0:176*s],size:v?[3,42,360]:[360,42,3]})\n@@ -128,7 +133,7 @@\n  for(let i=0;i<16900;i++){\n   let x=rng(-76,76),z=rng(-52,97)\n   if(i<7390){x=rng(-22,24);z=rng(-12,35)}\n-  let d=abs(x-path(z));if(d<rng(1.26,2.49)&&rng()>.065)continue\n+  let d=trail(x,z);if(d<rng(1.26,2.49)&&rng()>.065)continue\n   let h=rng(.135,.464)*(d<2?.34:1)*(.83+.29*sin(x*.76+z*.43)),c=C([0x94a33f,0xcbb647,0xe8c35a,0x829039,0xabb943][i%5]),p=c.clone().multiplyScalar(.33)\n   for(let j=0;j<3;j++){\n     let X=x+rng(-.18,.19),Z=z+rng(-.18,.18),Y=H(X,Z)-.022,u=rng(0,tau),w=rng(.024,.061),dx=w*sin(u),dz=w*cos(u),l=h*rng(.7,1.18)\n@@ -149,7 +154,7 @@\n  let sky=skyDome(scene);range(scene,rng)\n  const terrain=new T.BufferGeometry(),data=meshOf(t),colors=[]\n  for(let i=0;i<data.vertices.length;i+=3){\n-  let [x,y,z]=data.vertices.subarray(i,i+3),d=abs(x-path(z))\n+  let [x,y,z]=data.vertices.subarray(i,i+3),d=trail(x,z)\n   let c=C(0x465d36).lerp(C(0x93a340),sat(.51+.2*cos(x*.34+z*.21)+.17*sin(z*.84)+rng(-.2,.2)))\n   c.lerp(C(0xc59660),sat(2.79-d)).multiplyScalar(rng(.9,1.1))\n   colors.push(c.r,c.g,c.b)\n@@ -158,7 +163,7 @@\n  terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3))\n  terrain.setIndex(new T.BufferAttribute(data.indices,1));terrain.computeVertexNormals()\n  put(scene,new T.Mesh(terrain,new T.MeshLambertMaterial({vertexColors:true}))).receiveShadow=true\n- const collide=(x,y,z,w,h,d,a=0)=>phys.world.createCollider(phys.R.ColliderDesc.cuboid(w*.5,h*.5,d*.5).setTranslation(x,y+h*.5,z).setRotation({x:0,y:sin(a*.5),z:0,w:cos(a*.5)}))\n+ const map=roadMap(H,phys),{collide}=map\n  function shade(x,z,w,d){\n   const attr=terrain.attributes.color\n   for(let i=0;i<attr.count;i++){\n@@ -172,22 +177,30 @@\n  }\n  let fort=group(g,48,H(...hill),105);fort.scale.setScalar(.76);castle(fort,0,0,0);collide(48,5,105,28,26,24)\n  bake(g)\n+ const windmill=village(scene,H,collide,shade)\n  const woods=group(scene)\n  function tree(x,z,h,fall){\n   shade(x-h*.17,z+h*.18,h*.47,h*.526);woodlot(woods,x,H(x,z),z,h,rng,fall)\n-  collide(x,H(x,z)-.3,z,h*.082,h*.86,h*.082)\n+  const trunk=collide(x,H(x,z)-.3,z,h*.082,h*.86,h*.082)\n+  phys.info.set(trunk.handle,{cameraFade:true,tag:'tree'})\n  }\n  for(let i=0;i<289;i++){\n    let x=rng(-169,165),z=rng(-166,166)\n-   if(hypot(x,z)<22||abs(x-path(z))<6||homes.some(([a,b])=>hypot(a-x,b-z)<9)||hypot(x-48,z-105)<30)continue\n+   if((x>-19&&x<40&&z>12&&z<48)||hypot(x,z)<22||abs(x-path(z))<6||homes.some(([a,b])=>hypot(a-x,b-z)<9)||hypot(x-48,z-105)<30)continue\n    tree(x,z,rng(4.67,13.1),rng()<.16)\n  }\n- for(let [x,z,h] of [[13,-3,8.6],[-9,13,8],[-3,23,6.3],[28,11,8.5],[-21,18,9.1],[31,37,6.73]])tree(x,z,h,true)\n+ for(let [x,z,h] of [[13,-3,8.6],[-9,13,8],[-14,21,6.3],[28,11,8.5],[-21,18,9.1],[36,34,6.73]])tree(x,z,h,true)\n  for(let i=0;i<490;i++){\n   let x=rng(-47,47),z=rng(-21,64),s=rng(.029,.138)\n   bulb(woods,i%2?0x786755:0xc4aa75,x,H(x,z),z,s*1.4,s*.49,s)\n  }\n- bake(woods,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))\n+ const canopy=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})\n+ canopy.onBeforeCompile=s=>{\n+   s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n+    float fade = smoothstep(4.7,7.5,length(vViewPosition));\n+    if(fade < fract(dot(gl_FragCoord.xy,vec2(.756,.569)))) discard;`)\n+ }\n+ bake(woods,canopy)\n  let wind=meadow(scene,H,rng)\n- return {H,collide,update(t,camera){sky.position.copy(camera.position);wind.value=t}}\n+ return {H,collide,map,update(t,camera){windmill(t);sky.position.copy(camera.position);wind.value=t}}\n }\n",
+          "hash": "a1f944e214d8a6107106f97258f7603687c2fc7542edeaf508a42bb84cc6efd6"
+        }
+      ]
+    },
+    {
+      "ms": 455064,
+      "command": "exec",
+      "detail": "grep -n 'vViewPosition' /kit/node_modules/three/src/renderers/shaders/ShaderLib/meshlambert.glsl.js; cat src/act/feng/knight.js | sed -n '43,59p'",
+      "number": 31,
+      "by": "Codex"
+    },
+    {
+      "ms": 455142,
+      "command": "exit",
+      "detail": "4:varying vec3 vViewPosition;\n43:\tvViewPosition = - mvPosition.xyz;\n const panels=[]\n for(let i=-2;i<=2;i++){\n  let p=group(cloak,i*.087)\n  const hem=-.89+.057*abs(i)\n  for(let [y,Y,w,d,c] of [[hem,-.019,.102,.057,i%2?0x881526:coat],[hem+.044,hem+.063,.104,.104,gold]]){\n    loft(p,c,[[y,w,.022,0,i*.094],[Y,d,.021,0,i*.094*(-Y/.89)]],5)\n  }\n  panels.push(bake(p))\n }\n let mark=group(cloak);crest(mark,0,-.31,-.049,.161);bake(mark)\n const limbs=[]\n for(let s of [-1,1]){\n  let thigh=link(root,ink,[[0,.14,.148],[.67,.112,.117],[1,.097,.091]])\n  let calf=link(root,leather,[[0,.104,.111],[.18,.097,.098],[.36,.101,.099],[.82,.067,.071],[1,.069,.07]])\n  let boot=group(root)\n  loft(boot,ink,[[0,.073,.134,.053],[.053,.081,.145,.057],[.132,.066,.086]],8)\n  box(boot,steel,0,.068,.142,.149,.061,.109,.16)\n",
+      "number": 31,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 472673,
+      "command": "exec",
+      "detail": "cat src/act/feng/knight.js",
+      "number": 32,
+      "by": "Codex"
+    },
+    {
+      "ms": 472749,
+      "command": "exit",
+      "detail": "import {T,V,group,box,bulb,loft,rod,link,bake,aim,strap,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau} from './form.js'\nconst iron=0x394655,blue=0x203447,edge=0xc6d5d8,coal=0x161827\nfunction crest(p,x,y,z,r){\n for(let s of [-1,1]){\n  rod(p,gold,[x,y-r,z],[x+s*r*.48,y,z],.01,.022,4)\n  rod(p,gold,[x+s*r*.48,y,z],[x,y+r,z],.022,.005,4)\n  for(let i=0;i<3;i++)rod(p,gold,[x+s*r*.37,y+r*(.3-i*.31),z],[x+s*r*(1.08-i*.12),y+r*(.98-i*.39),z],.014,.003,4)\n }\n bulb(p,ivory,x,y,z,.038,.064,.014)\n}\nexport function knight(scene,coat=red){\n let root=group(scene),chest=group(root),armor=group(chest)\n loft(armor,blue,[[-.115,.241,.171],[.1,.196,.155],[.34,.217,.141],[.52,.287,.187,.023],[.621,.246,.146],[.7,.119,.102]],10)\n for(let i=0;i<5;i++)loft(armor,i%2?iron:0x526274,[[.14+i*.073,.226+i*.015,.166+i*.009],[.25+i*.073,.201+i*.015,.148+i*.01]],10)\n loft(armor,leather,[[.085,.239,.176],[.157,.224,.172]],10);box(armor,gold,0,.122,.174,.087,.055,.025)\n for(let s of [-1,1]){\n  for(let i=0;i<3;i++){\n   let x=(.3-i*.012)*s,y=.468+i*.061\n   bulb(armor,i===0?gold:steel,x,y,0,.148,.09,.206,1)\n   bulb(armor,iron,x,y+.021,0,.152,.09,.209,1)\n   bulb(armor,gold,x,y,.202,.018,.018,.017)\n  }\n  bulb(armor,coat,.196*s,.625,-.05,.145,.097,.163,1)\n  bulb(armor,gold,.189*s,.606,.121,.039,.04,.025,1)\n }\n loft(armor,coat,[[.615,.244,.195],[.686,.224,.158],[.762,.144,.132]],11)\n bake(armor)\n let head=group(chest,0,.71,.015)\n loft(head,steel,[[.016,.144,.143],[.144,.149,.163,.008],[.244,.151,.169],[.313,.105,.134],[.352,.03,.041]],12)\n loft(head,gold,[[.211,.16,.186],[.235,.159,.182]],12)\n box(head,coal,0,.153,.134,.244,.081,.069)\n loft(head,iron,[[.014,.088,.071,.131],[.128,.146,.086,.129],[.146,.133,.064,.12]],9)\n box(head,gold,0,.175,.192,.023,.119,.027,-.23)\n for(let s of [-1,1]){\n  bulb(head,iron,s*.129,.109,.018,.04,.145,.122,1)\n  bulb(head,gold,s*.166,.184,.015,.029,.031,.018)\n  rod(head,gold,[s*.127,.147,.152],[s*.06,.005,.187],.01)\n }\n rod(head,gold,[0,.293,0],[0,.385,0],.044,.032)\n loft(head,coat,[[-.298,.021,.039,.219],[-.22,.047,.086,.309],[-.098,.061,.08,.398],[0,.052,.079,.41],[.078,.017,.032,.417]],7,true)\n bake(head)\n let cloak=group(chest,0,.625,-.135)\n const panels=[]\n for(let i=-2;i<=2;i++){\n  let p=group(cloak,i*.087)\n  const hem=-.89+.057*abs(i)\n  for(let [y,Y,w,d,c] of [[hem,-.019,.102,.057,i%2?0x881526:coat],[hem+.044,hem+.063,.104,.104,gold]]){\n    loft(p,c,[[y,w,.022,0,i*.094],[Y,d,.021,0,i*.094*(-Y/.89)]],5)\n  }\n  panels.push(bake(p))\n }\n let mark=group(cloak);crest(mark,0,-.31,-.049,.161);bake(mark)\n const limbs=[]\n for(let s of [-1,1]){\n  let thigh=link(root,ink,[[0,.14,.148],[.67,.112,.117],[1,.097,.091]])\n  let calf=link(root,leather,[[0,.104,.111],[.18,.097,.098],[.36,.101,.099],[.82,.067,.071],[1,.069,.07]])\n  let boot=group(root)\n  loft(boot,ink,[[0,.073,.134,.053],[.053,.081,.145,.057],[.132,.066,.086]],8)\n  box(boot,steel,0,.068,.142,.149,.061,.109,.16)\n  bake(boot)\n  let stir=group(boot)\n  box(stir,gold,0,0,.031,.201,.03,.097)\n  for(let i of [-1,1])rod(stir,steel,[.092*i,0,.04],[0,.231,.038],.015)\n  bake(stir)\n  let knee=group(root);bulb(knee,steel,0,0,0,.11,.11,.117,1);bake(knee)\n  let arm=link(chest,iron,[[0,.103,.095],[.73,.085,.082],[1,.07,.077]])\n  let fore=link(chest,steel,[[0,.089,.092],[.17,.092,.091],[.81,.061,.061],[1,.075,.075]])\n  let fist=group(chest);bulb(fist,leather,0,0,0,.081,.093,.081,1);bake(fist)\n  limbs.push({s,thigh,calf,boot,knee,stir,arm,fore,fist,belt:strap(root,0x794026,.025)})\n }\n const sword=group(limbs[0].fist)\n rod(sword,leather,[0,-.194,0],[0,.125,0],.028)\n rod(sword,gold,[-.159,.112,0],[.159,.112,0],.024)\n bulb(sword,gold,0,-.211,0,.042,.056,.048,1)\n loft(sword,edge,[[.115,.052,.017],[.744,.039,.012],[1.063,.024,.009],[1.193,.001,.001]],4)\n box(sword,steel,0,.493,.017,.011,.746,.006);bake(sword)\n const shield=group(limbs[1].fist,.124,.01,-.061)\n for(let [x,c,r] of [[0,gold,.398],[.019,ink,.371],[.026,coat,.342],[.033,blue,.289]]){\n  rod(shield,c,[x,0,0],[x+.036,0,0],r,r,12)\n }\n for(let i=0;i<12;i++)bulb(shield,gold,.054,.355*sin(i*PI/6),.355*cos(i*PI/6),.017,.016,.016)\n let emblem=group(shield,.078);emblem.rotation.y=-PI/2;crest(emblem,0,0,0,.231);bake(shield)\n function pose(t,speed,turn,horse){\n  let k=sat(speed/14)\n  chest.rotation.set(.066+k*.37+.017*sin(t*2.4),turn*.11,turn*.13)\n  head.rotation.set(-k*.238,turn*.37+.051*sin(t*1.8),0)\n  cloak.rotation.x=.54+k*.48\n  panels.forEach((p,i)=>p.rotation.x=.082*sin(t*5+i*1.25)+.13*k*sin(t*8+i*.91)+abs(i-2)*.062)\n  mark.rotation.x=panels[2].rotation.x+.064\n  for(let l of limbs){\n   let {s,arm,fore,fist,boot,stir,calf,thigh,knee,belt}=l\n   let a=[s*.162,.018,0],b=[s*.428,-.302,.296],d=[s*.465,-.777,.082]\n   aim(thigh,a,b);knee.position.set(...b);aim(calf,b,[d[0],d[1]+.084,d[2]])\n   boot.position.set(...d);aim(belt,[s*.358,-.046,-.045],[d[0],d[1]+.217,d[2]+.035])\n   let elbow=[s*.382,.286,s<0?.01:.109],hand=s<0?[-.547,.134,.246]:[.117,.271,.422]\n   aim(arm,[s*.3,.53,0],elbow);aim(fore,elbow,hand);fist.position.set(...hand)\n  }\n  shield.rotation.y=-.51;shield.position.x=.314\n  sword.rotation.set(1.15+.12*k,-.51,-.113)\n  horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\n }\n return {root,pose,sword,shield}\n}\n",
+      "number": 32,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 472838,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"knight.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\" const panels=[]\\n for(let i=-2;i<=2;i++){\\n  let p=group(cloak,i*.087)\\n  const hem=-.89+.057*abs(i)\\n  for(let [y,Y,w,d,c] of [[hem,-.019,.102,.057,i%2?0x881526:coat],[hem+.044,hem+.063,.104,.104,gold]]){\\n    loft(p,c,[[y,w,.022,0,i*.094],[Y,d,.021,0,i*.094*(-Y/.89)]],5)\\n  }\\n  panels.push(bake(p))\\n }\\n let mark=group(cloak);crest(mark,0,-.31,-.049,.161);bake(mark)\\n\"))throw Error(\" const panels=[]\\n for(let i=-2;i<=2;i++){\\n  let p=group(cloak,i*.087)\\n  const hem=-.89+.057*abs(i)\\n  for(let [y,Y,w,d,c] of [[hem,-.019,.102,.057,i%2?0x881526:coat],[hem+.044,hem+.063,.104,.104,gold]]){\\n    loft(p,c,[[y,w,.022,0,i*.094],[Y,d,.021,0,i*.094*(-Y/.89)]],5)\\n  }\\n  panels.push(bake(p))\\n }\\n let mark=group(cloak);crest(mark,0,-.31,-.049,.161);bake(mark)\\n\");s=s.replaceAll(\" const panels=[]\\n for(let i=-2;i<=2;i++){\\n  let p=group(cloak,i*.087)\\n  const hem=-.89+.057*abs(i)\\n  for(let [y,Y,w,d,c] of [[hem,-.019,.102,.057,i%2?0x881526:coat],[hem+.044,hem+.063,.104,.104,gold]]){\\n    loft(p,c,[[y,w,.022,0,i*.094],[Y,d,.021,0,i*.094*(-Y/.89)]],5)\\n  }\\n  panels.push(bake(p))\\n }\\n let mark=group(cloak);crest(mark,0,-.31,-.049,.161);bake(mark)\\n\",\" const cloth=new T.BufferGeometry(),cols=[],idx=[],points=[]\\n const rows=[0,.119,.22,.33,.45,.59,.71,.82,.901,.929,.97,1],width=17\\n for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\\n   let n=j*width+i\\n   points.push(0,0,0)\\n   let col=new T.Color(j===9||i===1||i===15?gold:coat)\\n   col.multiplyScalar(i%3===0?.65:1.1)\\n   cols.push(col.r,col.g,col.b)\\n   if(i&&j)idx.push(n-width-1,n-1,n,n-width-1,n,n-width)\\n }\\n const clothPos=new T.Float32BufferAttribute(points,3)\\n cloth.setAttribute('position',clothPos);cloth.setAttribute('color',new T.Float32BufferAttribute(cols,3));cloth.setIndex(idx)\\n let mantle=new T.Mesh(cloth,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,flatShading:true}))\\n cloak.add(mantle);mantle.castShadow=true;mantle.frustumCulled=false\\n let mark=group(cloak);crest(mark,0,-.31,-.055,.163);bake(mark)\\n\");\nif(!s.includes(\" function pose(t,speed,turn,horse){\\n  let k=sat(speed/14)\\n  chest.rotation.set(.066+k*.37+.017*sin(t*2.4),turn*.11,turn*.13)\\n  head.rotation.set(-k*.238,turn*.37+.051*sin(t*1.8),0)\\n  cloak.rotation.x=.54+k*.48\\n  panels.forEach((p,i)=>p.rotation.x=.082*sin(t*5+i*1.25)+.13*k*sin(t*8+i*.91)+abs(i-2)*.062)\\n  mark.rotation.x=panels[2].rotation.x+.064\\n  for(let l of limbs){\\n   let {s,arm,fore,fist,boot,stir,calf,thigh,knee,belt}=l\\n   let a=[s*.162,.018,0],b=[s*.428,-.302,.296],d=[s*.465,-.777,.082]\\n\"))throw Error(\" function pose(t,speed,turn,horse){\\n  let k=sat(speed/14)\\n  chest.rotation.set(.066+k*.37+.017*sin(t*2.4),turn*.11,turn*.13)\\n  head.rotation.set(-k*.238,turn*.37+.051*sin(t*1.8),0)\\n  cloak.rotation.x=.54+k*.48\\n  panels.forEach((p,i)=>p.rotation.x=.082*sin(t*5+i*1.25)+.13*k*sin(t*8+i*.91)+abs(i-2)*.062)\\n  mark.rotation.x=panels[2].rotation.x+.064\\n  for(let l of limbs){\\n   let {s,arm,fore,fist,boot,stir,calf,thigh,knee,belt}=l\\n   let a=[s*.162,.018,0],b=[s*.428,-.302,.296],d=[s*.465,-.777,.082]\\n\");s=s.replaceAll(\" function pose(t,speed,turn,horse){\\n  let k=sat(speed/14)\\n  chest.rotation.set(.066+k*.37+.017*sin(t*2.4),turn*.11,turn*.13)\\n  head.rotation.set(-k*.238,turn*.37+.051*sin(t*1.8),0)\\n  cloak.rotation.x=.54+k*.48\\n  panels.forEach((p,i)=>p.rotation.x=.082*sin(t*5+i*1.25)+.13*k*sin(t*8+i*.91)+abs(i-2)*.062)\\n  mark.rotation.x=panels[2].rotation.x+.064\\n  for(let l of limbs){\\n   let {s,arm,fore,fist,boot,stir,calf,thigh,knee,belt}=l\\n   let a=[s*.162,.018,0],b=[s*.428,-.302,.296],d=[s*.465,-.777,.082]\\n\",\" function pose(t,speed,turn,horse,walk=null){\\n  let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\\n  chest.rotation.set(.066+k*(foot?.24:.37)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\\n  head.rotation.set(-k*.238-duck*.39,turn*.37+.051*sin(t*1.8),0)\\n  cloak.rotation.x=(foot?.27:.55)+k*.42\\n  for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\\n   let u=i/8-1,v=rows[j],bend=v*v\\n   let wave=bend*(.076+k*.074)*sin(t*5.3+u*3.9-v*5)\\n   let x=u*(.245+.192*v)+bend*.09*sin(t*3.64-v*2)\\n   let y=-v*(1.026-.136*abs(u))+.036*bend*sin(t*6+u*3)\\n   let z=.021*cos(i*1.92)+u*u*.081+wave+.228*bend*v-.071*bend\\n   clothPos.setXYZ(j*width+i,x,y,z)\\n  }\\n  clothPos.needsUpdate=true;cloth.computeVertexNormals()\\n  for(let l of limbs){\\n   let {s,arm,fore,fist,boot,stir,calf,thigh,knee,belt}=l\\n   let a=[s*.162,.018,0],b=[s*.428,-.302,.296],d=[s*.465,-.777,.082]\\n   belt.visible=stir.visible=!foot\\n   if(foot){\\n    let lift=max(0,sin(swing)*s)*move,reach=cos(swing)*s*move*(.255+k*.298)\\n    a=[s*.117,.02,0]\\n    b=[s*.14,-.423+lift*.169+duck*.157+walk.air*.15,.104+reach*.6+duck*.16+walk.air*.16*s]\\n    d=[s*.146,-walk.h+lift*(.137+k*.219)+walk.air*(.209+s*.09),reach+walk.air*.229*s]\\n   }\\n\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 33,
+      "by": "Codex"
+    },
+    {
+      "ms": 472910,
+      "command": "exit",
+      "detail": "",
+      "number": 33,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 472995,
+      "command": "diff",
+      "detail": "修改 src/act/feng/knight.js",
+      "number": 33,
+      "changed": [
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -40,16 +40,21 @@\n  loft(head,coat,[[-.298,.021,.039,.219],[-.22,.047,.086,.309],[-.098,.061,.08,.398],[0,.052,.079,.41],[.078,.017,.032,.417]],7,true)\n  bake(head)\n  let cloak=group(chest,0,.625,-.135)\n- const panels=[]\n- for(let i=-2;i<=2;i++){\n-  let p=group(cloak,i*.087)\n-  const hem=-.89+.057*abs(i)\n-  for(let [y,Y,w,d,c] of [[hem,-.019,.102,.057,i%2?0x881526:coat],[hem+.044,hem+.063,.104,.104,gold]]){\n-    loft(p,c,[[y,w,.022,0,i*.094],[Y,d,.021,0,i*.094*(-Y/.89)]],5)\n-  }\n-  panels.push(bake(p))\n+ const cloth=new T.BufferGeometry(),cols=[],idx=[],points=[]\n+ const rows=[0,.119,.22,.33,.45,.59,.71,.82,.901,.929,.97,1],width=17\n+ for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\n+   let n=j*width+i\n+   points.push(0,0,0)\n+   let col=new T.Color(j===9||i===1||i===15?gold:coat)\n+   col.multiplyScalar(i%3===0?.65:1.1)\n+   cols.push(col.r,col.g,col.b)\n+   if(i&&j)idx.push(n-width-1,n-1,n,n-width-1,n,n-width)\n  }\n- let mark=group(cloak);crest(mark,0,-.31,-.049,.161);bake(mark)\n+ const clothPos=new T.Float32BufferAttribute(points,3)\n+ cloth.setAttribute('position',clothPos);cloth.setAttribute('color',new T.Float32BufferAttribute(cols,3));cloth.setIndex(idx)\n+ let mantle=new T.Mesh(cloth,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,flatShading:true}))\n+ cloak.add(mantle);mantle.castShadow=true;mantle.frustumCulled=false\n+ let mark=group(cloak);crest(mark,0,-.31,-.055,.163);bake(mark)\n  const limbs=[]\n  for(let s of [-1,1]){\n   let thigh=link(root,ink,[[0,.14,.148],[.67,.112,.117],[1,.097,.091]])\n@@ -80,16 +85,30 @@\n  }\n  for(let i=0;i<12;i++)bulb(shield,gold,.054,.355*sin(i*PI/6),.355*cos(i*PI/6),.017,.016,.016)\n  let emblem=group(shield,.078);emblem.rotation.y=-PI/2;crest(emblem,0,0,0,.231);bake(shield)\n- function pose(t,speed,turn,horse){\n-  let k=sat(speed/14)\n-  chest.rotation.set(.066+k*.37+.017*sin(t*2.4),turn*.11,turn*.13)\n-  head.rotation.set(-k*.238,turn*.37+.051*sin(t*1.8),0)\n-  cloak.rotation.x=.54+k*.48\n-  panels.forEach((p,i)=>p.rotation.x=.082*sin(t*5+i*1.25)+.13*k*sin(t*8+i*.91)+abs(i-2)*.062)\n-  mark.rotation.x=panels[2].rotation.x+.064\n+ function pose(t,speed,turn,horse,walk=null){\n+  let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\n+  chest.rotation.set(.066+k*(foot?.24:.37)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\n+  head.rotation.set(-k*.238-duck*.39,turn*.37+.051*sin(t*1.8),0)\n+  cloak.rotation.x=(foot?.27:.55)+k*.42\n+  for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\n+   let u=i/8-1,v=rows[j],bend=v*v\n+   let wave=bend*(.076+k*.074)*sin(t*5.3+u*3.9-v*5)\n+   let x=u*(.245+.192*v)+bend*.09*sin(t*3.64-v*2)\n+   let y=-v*(1.026-.136*abs(u))+.036*bend*sin(t*6+u*3)\n+   let z=.021*cos(i*1.92)+u*u*.081+wave+.228*bend*v-.071*bend\n+   clothPos.setXYZ(j*width+i,x,y,z)\n+  }\n+  clothPos.needsUpdate=true;cloth.computeVertexNormals()\n   for(let l of limbs){\n    let {s,arm,fore,fist,boot,stir,calf,thigh,knee,belt}=l\n    let a=[s*.162,.018,0],b=[s*.428,-.302,.296],d=[s*.465,-.777,.082]\n+   belt.visible=stir.visible=!foot\n+   if(foot){\n+    let lift=max(0,sin(swing)*s)*move,reach=cos(swing)*s*move*(.255+k*.298)\n+    a=[s*.117,.02,0]\n+    b=[s*.14,-.423+lift*.169+duck*.157+walk.air*.15,.104+reach*.6+duck*.16+walk.air*.16*s]\n+    d=[s*.146,-walk.h+lift*(.137+k*.219)+walk.air*(.209+s*.09),reach+walk.air*.229*s]\n+   }\n    aim(thigh,a,b);knee.position.set(...b);aim(calf,b,[d[0],d[1]+.084,d[2]])\n    boot.position.set(...d);aim(belt,[s*.358,-.046,-.045],[d[0],d[1]+.217,d[2]+.035])\n    let elbow=[s*.382,.286,s<0?.01:.109],hand=s<0?[-.547,.134,.246]:[.117,.271,.422]\n",
+          "hash": "ed1edfcd10f1de62c64cb1115bbe6750c21b12c5bc8571f168ed410f450eb0d3"
+        }
+      ]
+    },
+    {
+      "ms": 472998,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"knight.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"   aim(arm,\"))throw Error(\"   aim(arm,\");s=s.replaceAll(\"   aim(arm,\",\"   if(foot){\\n    let wave=s*move*cos(swing)\\n    elbow=[s*.329,.266,-.134-wave*.164]\\n    hand=[s*.369,.11+k*.18,.136-wave*.225]\\n   }\\n   aim(arm,\");\nif(!s.includes(\"shield.position.x=.314\"))throw Error(\"shield.position.x=.314\");s=s.replaceAll(\"shield.position.x=.314\",\"shield.position.x=foot?.107:.314\");\nif(!s.includes(\"sword.rotation.set(1.15+.12*k,-.51,-.113)\"))throw Error(\"sword.rotation.set(1.15+.12*k,-.51,-.113)\");s=s.replaceAll(\"sword.rotation.set(1.15+.12*k,-.51,-.113)\",\"sword.rotation.set(foot?1.79:1.15+.12*k,-.51,-.113)\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 34,
+      "by": "Codex"
+    },
+    {
+      "ms": 473068,
+      "command": "exit",
+      "detail": "",
+      "number": 34,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 473152,
+      "command": "diff",
+      "detail": "修改 src/act/feng/knight.js",
+      "number": 34,
+      "changed": [
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -112,10 +112,15 @@\n    aim(thigh,a,b);knee.position.set(...b);aim(calf,b,[d[0],d[1]+.084,d[2]])\n    boot.position.set(...d);aim(belt,[s*.358,-.046,-.045],[d[0],d[1]+.217,d[2]+.035])\n    let elbow=[s*.382,.286,s<0?.01:.109],hand=s<0?[-.547,.134,.246]:[.117,.271,.422]\n+   if(foot){\n+    let wave=s*move*cos(swing)\n+    elbow=[s*.329,.266,-.134-wave*.164]\n+    hand=[s*.369,.11+k*.18,.136-wave*.225]\n+   }\n    aim(arm,[s*.3,.53,0],elbow);aim(fore,elbow,hand);fist.position.set(...hand)\n   }\n-  shield.rotation.y=-.51;shield.position.x=.314\n-  sword.rotation.set(1.15+.12*k,-.51,-.113)\n+  shield.rotation.y=-.51;shield.position.x=foot?.107:.314\n+  sword.rotation.set(foot?1.79:1.15+.12*k,-.51,-.113)\n   horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\n  }\n  return {root,pose,sword,shield}\n",
+          "hash": "0cf63e9c735eb6190468891c7cb4651a50e414a35ebbecb41123a49490297cda"
+        }
+      ]
+    },
+    {
+      "ms": 500113,
+      "command": "exec",
+      "detail": "cat > src/act/feng/stable.js <<'EOF'\nimport {createCharacter} from '../controller.js'\nimport {damp,dampAngle} from '../camera-math.js'\nimport {V,clamp,sat,min,max,hypot,sin,cos,PI,abs} from './form.js'\nexport function stable({ch,phys,cam,DT},ride,land,sound){\n const {map,H}=land\n const mount=createCharacter(phys,{pos:ch.feet,tune:{radius:.471,height:2.08},dormant:true})\n let path=[],repath=0,prev=0\n const walk={phase:0,h:.906,crouch:0,air:0}\n Object.assign(ride,{mount,walk,hv:0,recall:false,transfer:null})\n const mountSize=b=>{ch.collider.setRadius(b?.51:.3);ch.T.radius=b?.51:.3}\n mountSize(true)\n const dist=()=>hypot(mount.feet[0]-ch.feet[0],mount.feet[2]-ch.feet[2])\n function canRide(){\n  const a=ch.feet,b=mount.feet\n  if(dist()>2.69||abs(a[1]-b[1])>1.1)return false\n  const d=dist()||1\n  return phys.sweepBall([a[0],a[1]+.641,a[2]],[(b[0]-a[0])/d,0,(b[2]-a[2])/d],d,.119,ch.collider)>=d-.05\n }\n function recall(){\n  if(ride.mounted||ride.transfer)return\n  ride.recall=true;repath=0;sound('whistle')\n }\n function interact(){\n  if(ride.transfer||!ch.grounded)return\n  if(!ride.mounted&&!canRide()){recall();return}\n  let [x,y,z]=ch.feet,heading=ch.yaw\n  if(ride.mounted){\n   let place=null\n   for(let a of [-PI/2,PI/2,PI,-PI*.77,PI*.77]){\n    let u=sin(heading+a),v=cos(heading+a),X=x+1.57*u,Z=z+1.57*v\n    if(phys.sweepBall([x,y+.774,z],[u,0,v],1.61,.371,ch.collider)>=1.61&&!phys.bodyBlocked([X,H(X,Z)+.17,Z],.34,1.76,ch.collider)){\n     place=[X,H(X,Z)+.051,Z];break\n    }\n   }\n   if(!place)return\n   ride.transfer={t:0,mounting:false,a:ch.feet,b:place,yaw:heading}\n   mountSize(false);ch.teleport(place,heading)\n   mount.collider.setEnabled(true);mount.teleport([x,y,z],heading)\n   ride.mounted=false\n  }else{\n   ride.transfer={t:0,mounting:true,a:mount.feet,b:ch.feet,yaw:mount.yaw}\n   mount.collider.setEnabled(false);mountSize(true);ch.teleport(mount.feet,mount.yaw)\n   ride.mounted=true\n  }\n  sound('gear')\n  ride.recall=false;ride.speed=ride.hv=ride.turn=0\n }\n function lead(){\n  let [x,y,z]=mount.feet,X=ch.feet[0],Z=ch.feet[2]\n  let d=dist(),a=mount.yaw,speed=0\n  if(ride.recall){\n   if(d<1.96&&canRide())ride.recall=false\n   else{\n    repath-=DT\n    if(repath<=0){path=map.find(mount.feet,ch.feet,1.31);repath=.67}\n    while(path.length&&hypot(x-path[0][0],z-path[0][1])<.61)path.shift()\n    let [u,v]=path[0]||[X,Z]\n    for(let i=1;i<min(14,path.length);i++){\n     if(map.clear(x,z,...path[i]))[u,v]=path[i];else break\n    }\n    let goal=Math.atan2(u-x,v-z)\n    a=dampAngle(a,goal,9,DT)\n    speed=min(10.5,max(1.8,(d-1.25)*2.19))*sat(.14+cos(goal-a))\n   }\n  }\n  ride.hv=damp(ride.hv,speed,ride.recall?6:17,DT)\n  mount.step({move:[0,0],drive:{yaw:a,vel:[sin(a)*ride.hv,cos(a)*ride.hv]}},DT)\n  if(ride.recall&&d<1.97&&!canRide()&&path.length===0)repath=0\n }\n function walkStep(i,move,extra={}){\n  lead()\n  ch.step({...i,move,...extra},DT)\n  let v=ch.anim.speed\n  walk.phase+=DT*min(14.4,v*2.89)\n  walk.crouch=damp(walk.crouch,ch.crouch?1:0,13,DT)\n  walk.air=damp(walk.air,ch.grounded?0:1,18,DT)\n  walk.h=.908+sin(walk.phase*2)*.034*sat(v/2)-walk.crouch*.352\n  let n=Math.floor(walk.phase/PI)\n  if(n!==prev&&ch.grounded)sound('step',.6)\n  prev=n\n }\n return {walkStep,interact,recall,dist,canRide,\n  transfer(dt){\n   if(!ride.transfer)return\n   const tr=ride.transfer;tr.t+=dt*2.02\n   if(tr.t>1)ride.transfer=null\n  }}\n}\nEOF",
+      "number": 35,
+      "by": "Codex"
+    },
+    {
+      "ms": 500247,
+      "command": "exit",
+      "detail": "",
+      "number": 35,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 500331,
+      "command": "diff",
+      "detail": "新增 src/act/feng/stable.js",
+      "number": 35,
+      "changed": [
+        {
+          "file": "src/act/feng/stable.js",
+          "op": "新增",
+          "patch": "+import {createCharacter} from '../controller.js'\n+import {damp,dampAngle} from '../camera-math.js'\n+import {V,clamp,sat,min,max,hypot,sin,cos,PI,abs} from './form.js'\n+export function stable({ch,phys,cam,DT},ride,land,sound){\n+ const {map,H}=land\n+ const mount=createCharacter(phys,{pos:ch.feet,tune:{radius:.471,height:2.08},dormant:true})\n+ let path=[],repath=0,prev=0\n+ const walk={phase:0,h:.906,crouch:0,air:0}\n+ Object.assign(ride,{mount,walk,hv:0,recall:false,transfer:null})\n+ const mountSize=b=>{ch.collider.setRadius(b?.51:.3);ch.T.radius=b?.51:.3}\n+ mountSize(true)\n+ const dist=()=>hypot(mount.feet[0]-ch.feet[0],mount.feet[2]-ch.feet[2])\n+ function canRide(){\n+  const a=ch.feet,b=mount.feet\n+  if(dist()>2.69||abs(a[1]-b[1])>1.1)return false\n+  const d=dist()||1\n+  return phys.sweepBall([a[0],a[1]+.641,a[2]],[(b[0]-a[0])/d,0,(b[2]-a[2])/d],d,.119,ch.collider)>=d-.05\n+ }\n+ function recall(){\n+  if(ride.mounted||ride.transfer)return\n+  ride.recall=true;repath=0;sound('whistle')\n+ }\n+ function interact(){\n+  if(ride.transfer||!ch.grounded)return\n+  if(!ride.mounted&&!canRide()){recall();return}\n+  let [x,y,z]=ch.feet,heading=ch.yaw\n+  if(ride.mounted){\n+   let place=null\n+   for(let a of [-PI/2,PI/2,PI,-PI*.77,PI*.77]){\n+    let u=sin(heading+a),v=cos(heading+a),X=x+1.57*u,Z=z+1.57*v\n+    if(phys.sweepBall([x,y+.774,z],[u,0,v],1.61,.371,ch.collider)>=1.61&&!phys.bodyBlocked([X,H(X,Z)+.17,Z],.34,1.76,ch.collider)){\n+     place=[X,H(X,Z)+.051,Z];break\n+    }\n+   }\n+   if(!place)return\n+   ride.transfer={t:0,mounting:false,a:ch.feet,b:place,yaw:heading}\n+   mountSize(false);ch.teleport(place,heading)\n+   mount.collider.setEnabled(true);mount.teleport([x,y,z],heading)\n+   ride.mounted=false\n+  }else{\n+   ride.transfer={t:0,mounting:true,a:mount.feet,b:ch.feet,yaw:mount.yaw}\n+   mount.collider.setEnabled(false);mountSize(true);ch.teleport(mount.feet,mount.yaw)\n+   ride.mounted=true\n+  }\n+  sound('gear')\n+  ride.recall=false;ride.speed=ride.hv=ride.turn=0\n+ }\n+ function lead(){\n+  let [x,y,z]=mount.feet,X=ch.feet[0],Z=ch.feet[2]\n+  let d=dist(),a=mount.yaw,speed=0\n+  if(ride.recall){\n+   if(d<1.96&&canRide())ride.recall=false\n+   else{\n+    repath-=DT\n+    if(repath<=0){path=map.find(mount.feet,ch.feet,1.31);repath=.67}\n+    while(path.length&&hypot(x-path[0][0],z-path[0][1])<.61)path.shift()\n+    let [u,v]=path[0]||[X,Z]\n+    for(let i=1;i<min(14,path.length);i++){\n+     if(map.clear(x,z,...path[i]))[u,v]=path[i];else break\n+    }\n+    let goal=Math.atan2(u-x,v-z)\n+    a=dampAngle(a,goal,9,DT)\n+    speed=min(10.5,max(1.8,(d-1.25)*2.19))*sat(.14+cos(goal-a))\n+   }\n+  }\n+  ride.hv=damp(ride.hv,speed,ride.recall?6:17,DT)\n+  mount.step({move:[0,0],drive:{yaw:a,vel:[sin(a)*ride.hv,cos(a)*ride.hv]}},DT)\n+  if(ride.recall&&d<1.97&&!canRide()&&path.length===0)repath=0\n+ }\n+ function walkStep(i,move,extra={}){\n+  lead()\n+  ch.step({...i,move,...extra},DT)\n+  let v=ch.anim.speed\n+  walk.phase+=DT*min(14.4,v*2.89)\n+  walk.crouch=damp(walk.crouch,ch.crouch?1:0,13,DT)\n+  walk.air=damp(walk.air,ch.grounded?0:1,18,DT)\n+  walk.h=.908+sin(walk.phase*2)*.034*sat(v/2)-walk.crouch*.352\n+  let n=Math.floor(walk.phase/PI)\n+  if(n!==prev&&ch.grounded)sound('step',.6)\n+  prev=n\n+ }\n+ return {walkStep,interact,recall,dist,canRide,\n+  transfer(dt){\n+   if(!ride.transfer)return\n+   const tr=ride.transfer;tr.t+=dt*2.02\n+   if(tr.t>1)ride.transfer=null\n+  }}\n+}\n+",
+          "hash": "bab92ebd3ed1eab0540b08fb8fc3bce98e3ee18bccdeb4093cda3ef0d481ccf7"
+        }
+      ]
+    },
+    {
+      "ms": 500334,
+      "command": "exec",
+      "detail": "cat > src/act/feng/sounds.js <<'EOF'\n// Original foley: air through a filter, leather, metal and short impact transients.\nexport function sounds(){\n let ac,noise\n function begin(){\n  if(!window.AudioContext||ac)return\n  ac=new AudioContext()\n  noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate)\n  const a=noise.getChannelData(0)\n  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1\n  let f=ac.createBiquadFilter();f.frequency.value=490\n  let g=ac.createGain();g.gain.value=.042\n  let s=ac.createBufferSource();s.buffer=noise;s.loop=true;s.connect(f);f.connect(g);g.connect(ac.destination);s.start()\n }\n for(let ev of ['pointerdown','keydown','touchstart'])addEventListener(ev,begin,{once:true})\n return function play(id,k=1){\n  if(!ac)return\n  function hit(freq,to,len,vol,noisy=false,delay=0){\n   let src=noisy?ac.createBufferSource():ac.createOscillator(),f=noisy?ac.createBiquadFilter():src\n   if(noisy){src.buffer=noise;f.type='bandpass';src.connect(f)}\n   let t=ac.currentTime+delay,g=ac.createGain()\n   f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(to,t+len)\n   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*k,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len)\n   f.connect(g);g.connect(ac.destination)\n   src.start(t);src.stop(t+len)\n  }\n  if(id==='step'||id==='hoof'){\n   hit(id==='step'?102:147,39,.158,.204)\n   hit(id==='step'?700:498+Math.random()*108,210,.169,.38,true)\n   if(id==='hoof')hit(1789,560,.078,.109,true,.026)\n  }\n  if(id==='whistle'){hit(991,1521,.28,.083);hit(1547,1263,.5,.06,false,.138)}\n  if(id==='gear'){hit(2780,1890,.32,.071,true);hit(101,74,.17,.127)}\n }\n}\nEOF",
+      "number": 36,
+      "by": "Codex"
+    },
+    {
+      "ms": 500386,
+      "command": "exit",
+      "detail": "",
+      "number": 36,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 500470,
+      "command": "diff",
+      "detail": "新增 src/act/feng/sounds.js",
+      "number": 36,
+      "changed": [
+        {
+          "file": "src/act/feng/sounds.js",
+          "op": "新增",
+          "patch": "+// Original foley: air through a filter, leather, metal and short impact transients.\n+export function sounds(){\n+ let ac,noise\n+ function begin(){\n+  if(!window.AudioContext||ac)return\n+  ac=new AudioContext()\n+  noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate)\n+  const a=noise.getChannelData(0)\n+  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1\n+  let f=ac.createBiquadFilter();f.frequency.value=490\n+  let g=ac.createGain();g.gain.value=.042\n+  let s=ac.createBufferSource();s.buffer=noise;s.loop=true;s.connect(f);f.connect(g);g.connect(ac.destination);s.start()\n+ }\n+ for(let ev of ['pointerdown','keydown','touchstart'])addEventListener(ev,begin,{once:true})\n+ return function play(id,k=1){\n+  if(!ac)return\n+  function hit(freq,to,len,vol,noisy=false,delay=0){\n+   let src=noisy?ac.createBufferSource():ac.createOscillator(),f=noisy?ac.createBiquadFilter():src\n+   if(noisy){src.buffer=noise;f.type='bandpass';src.connect(f)}\n+   let t=ac.currentTime+delay,g=ac.createGain()\n+   f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(to,t+len)\n+   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*k,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len)\n+   f.connect(g);g.connect(ac.destination)\n+   src.start(t);src.stop(t+len)\n+  }\n+  if(id==='step'||id==='hoof'){\n+   hit(id==='step'?102:147,39,.158,.204)\n+   hit(id==='step'?700:498+Math.random()*108,210,.169,.38,true)\n+   if(id==='hoof')hit(1789,560,.078,.109,true,.026)\n+  }\n+  if(id==='whistle'){hit(991,1521,.28,.083);hit(1547,1263,.5,.06,false,.138)}\n+  if(id==='gear'){hit(2780,1890,.32,.071,true);hit(101,74,.17,.127)}\n+ }\n+}\n+",
+          "hash": "846ad8c59bb2e0811becbfea3de36f8d9af5537ca5acf4f25335e75b594fa8b6"
+        }
+      ]
+    },
+    {
+      "ms": 523150,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {courser}\"))throw Error(\"import {courser}\");s=s.replaceAll(\"import {courser}\",\"import {stable} from './stable.js'\\nimport {sounds} from './sounds.js'\\nimport {courser}\");\nif(!s.includes(\"const horse=courser\"))throw Error(\"const horse=courser\");s=s.replaceAll(\"const horse=courser\",\"const sound=sounds()\\n const horse=courser\");\nif(!s.includes(\"const hud=document\"))throw Error(\"const hud=document\");s=s.replaceAll(\"const hud=document\",\"const barn=stable(base,ride,land,sound)\\n const hud=document\");\nif(!s.includes(\"function dust(v,speed){\"))throw Error(\"function dust(v,speed){\");s=s.replaceAll(\"function dust(v,speed){\",\"function dust(v,speed){\\n  sound('hoof',.78)\");\nif(!s.includes(\"<div id=\\\"keys\\\"></div>\"))throw Error(\"<div id=\\\"keys\\\"></div>\");s=s.replaceAll(\"<div id=\\\"keys\\\"></div>\",\"<div id=\\\"prompt\\\"></div><div id=\\\"keys\\\"></div>\");\nif(!s.includes(\"const help='<kbd>W</kbd> 驭马　<kbd>A D</kbd> 转向　<kbd>Z</kbd> 慢步　<kbd>Shift</kbd> 疾驰　<kbd>S</kbd> 勒停　拖动环视'\"))throw Error(\"const help='<kbd>W</kbd> 驭马　<kbd>A D</kbd> 转向　<kbd>Z</kbd> 慢步　<kbd>Shift</kbd> 疾驰　<kbd>S</kbd> 勒停　拖动环视'\");s=s.replaceAll(\"const help='<kbd>W</kbd> 驭马　<kbd>A D</kbd> 转向　<kbd>Z</kbd> 慢步　<kbd>Shift</kbd> 疾驰　<kbd>S</kbd> 勒停　拖动环视'\",\"const help='<kbd>W A D</kbd> 驭马　<kbd>Shift</kbd> 疾驰　<kbd>S</kbd> 勒停　<kbd>空格</kbd> 跃障　<kbd>F</kbd> 下马'\\n const footHelp='<kbd>WASD</kbd> 行走　<kbd>Shift</kbd> 跑　<kbd>空格</kbd> 跳　<kbd>R</kbd> 召回　<kbd>F</kbd> 上马'\");\nif(!s.includes(\"  const angle=a=>\"))throw Error(\"  const angle=a=>\");s=s.replaceAll(\"  const angle=a=>\",\"  let nearby=barn.canRide(),act=ride.mounted?'下马':nearby?'上马':'唤马'\\n  input.showAct(act)\\n  $('place').textContent=hypot(x-10,z-33)<22?'风车驿':hypot(x-48,z-105)<26?'烬石堡':'赤鬃谷'\\n  if(!ride.mounted){\\n    $('mode').textContent=ch.crouch?'潜 行':ch.anim.speed>6?'奔 跑':'步 行'\\n    $('meter').textContent='战马  '+Math.round(barn.dist())+' 米'\\n    $('rail').firstChild.style.width=(ch.anim.speed*12.5)+'%'\\n  }\\n  const h=ride.mounted?help:footHelp\\n  if($('keys').innerHTML!==h)$('keys').innerHTML=h\\n  $('prompt').textContent=ride.transfer?'':!ride.mounted?(nearby?'F  ·  上马':ride.recall?'战马正在赶来':'R  ·  呼哨召马'):x>-5.7&&x<4&&z>5&&z<14?'空格  ·  越过木栏':''\\n  const angle=a=>\");\nif(!s.includes(\"  let [str,go]=i.stick\"))throw Error(\"  let [str,go]=i.stick\");s=s.replaceAll(\"  let [str,go]=i.stick\",\"  time+=DT;steps++;barn.transfer(DT)\\n  if(!ride.mounted){\\n   barn.walkStep({...i,jumpPressed:jumpQ>0},ride.transfer?[0,0]:cam.toWorld(i.stick))\\n   jumpQ=0;i.crouchPressed=false\\n   return\\n  }\\n  let [str,go]=ride.transfer?[0,0]:i.stick\");\nif(!s.includes(\"  time+=DT;steps++\\n }\"))throw Error(\"  time+=DT;steps++\\n }\");s=s.replaceAll(\"  time+=DT;steps++\\n }\",\" }\");\nif(!s.includes(\"  if(i.jumpPressed)\"))throw Error(\"  if(i.jumpPressed)\");s=s.replaceAll(\"  if(i.jumpPressed)\",\"  if(i.talkPressed)barn.interact()\\n  if(i.pressed.has('KeyR'))barn.recall()\\n  if(i.jumpPressed)\");\nif(!s.includes(\"if(hold<0&&\"))throw Error(\"if(hold<0&&\");s=s.replaceAll(\"if(hold<0&&\",\"if(ride.mounted&&hold<0&&\");\nif(!s.includes(\"let c=cam.update(dt,{target:ch.feet,\"))throw Error(\"let c=cam.update(dt,{target:ch.feet,\");s=s.replaceAll(\"let c=cam.update(dt,{target:ch.feet,\",\"let c=cam.update(dt,{target:ch.feet,focusHeight:ride.mounted?2.02:1.28-.33*ride.walk.crouch,\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 37,
+      "by": "Codex"
+    },
+    {
+      "ms": 523384,
+      "command": "exit",
+      "detail": "",
+      "number": 37,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 523480,
+      "command": "diff",
+      "detail": "修改 src/act/feng/ride.js",
+      "number": 37,
+      "changed": [
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -1,6 +1,8 @@\n import {createInput} from '../input.js'\n import {damp,dampAngle} from '../camera-math.js'\n import {T,V,C,group,put,box,bulb,rod,bake,gold,ink,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n+import {stable} from './stable.js'\n+import {sounds} from './sounds.js'\n import {courser} from './courser.js'\n import {knight} from './knight.js'\n import {valley} from './valley.js'\n@@ -31,21 +33,25 @@\n   o.visible=false;return o\n  }),next=0\n  function dust(v,speed){\n+  sound('hoof',.78)\n   for(let i=0;i<3;i++){\n    const o=dusts[next++%dusts.length];o.visible=true;o.position.copy(v);o.life=.53\n    o.u=Math.random()-.5;o.size=(.094+.13*Math.random())*speed/13\n   }\n  }\n+ const sound=sounds()\n  const horse=courser(scene,dust),hero=knight(scene)\n  const ride={speed:0,turn:0,mounted:true}\n+ const barn=stable(base,ride,land,sound)\n  const hud=document.createElement('div');hud.id='steppe'\n  hud.innerHTML=`<div id=\"loc\"><svg width=\"40\" height=\"47\" viewBox=\"0 0 36 42\"><path fill=\"#8b211c\" stroke=\"#efd08d\" d=\"M2 2H34V29L18 40L2 29Z\"/><path fill=\"#ffde8a\" d=\"M18 5L24 16L31 10L28 18L22 22L29 19L25 25L21 26L18 35L15 26L10 24L7 19L14 22L8 17L5 10L12 16ZM18 12L14 20L18 27L22 20Z\" fill-rule=\"evenodd\"/></svg><div><b>烽 原</b><span id=\"place\">赤鬃谷</span></div></div>\n  <div id=\"compass\"><div id=\"rose\"></div><small id=\"dest\"></small></div>\n  <div id=\"gait\"><span id=\"mode\"></span><span id=\"meter\"></span><div id=\"rail\"><i></i></div></div>\n- <div id=\"keys\"></div>`\n+ <div id=\"prompt\"></div><div id=\"keys\"></div>`\n  document.body.appendChild(hud)\n  const $=id=>hud.querySelector('#'+id)\n- const help='<kbd>W</kbd> 驭马　<kbd>A D</kbd> 转向　<kbd>Z</kbd> 慢步　<kbd>Shift</kbd> 疾驰　<kbd>S</kbd> 勒停　拖动环视'\n+ const help='<kbd>W A D</kbd> 驭马　<kbd>Shift</kbd> 疾驰　<kbd>S</kbd> 勒停　<kbd>空格</kbd> 跃障　<kbd>F</kbd> 下马'\n+ const footHelp='<kbd>WASD</kbd> 行走　<kbd>Shift</kbd> 跑　<kbd>空格</kbd> 跳　<kbd>R</kbd> 召回　<kbd>F</kbd> 上马'\n  $('keys').innerHTML=help\n  for(let i=0;i<32;i++){\n   let n=document.createElement('span')\n@@ -57,6 +63,17 @@\n   $('mode').textContent=v>.35?v<3?'慢 步':v<8?'快 步':v<12?'跑 步':'疾 驰':'驻 马'\n   $('meter').textContent=Math.round(v*3.6)+' km/h'\n   $('rail').firstChild.style.width=(v*100/15)+'%'\n+  let nearby=barn.canRide(),act=ride.mounted?'下马':nearby?'上马':'唤马'\n+  input.showAct(act)\n+  $('place').textContent=hypot(x-10,z-33)<22?'风车驿':hypot(x-48,z-105)<26?'烬石堡':'赤鬃谷'\n+  if(!ride.mounted){\n+    $('mode').textContent=ch.crouch?'潜 行':ch.anim.speed>6?'奔 跑':'步 行'\n+    $('meter').textContent='战马  '+Math.round(barn.dist())+' 米'\n+    $('rail').firstChild.style.width=(ch.anim.speed*12.5)+'%'\n+  }\n+  const h=ride.mounted?help:footHelp\n+  if($('keys').innerHTML!==h)$('keys').innerHTML=h\n+  $('prompt').textContent=ride.transfer?'':!ride.mounted?(nearby?'F  ·  上马':ride.recall?'战马正在赶来':'R  ·  呼哨召马'):x>-5.7&&x<4&&z>5&&z<14?'空格  ·  越过木栏':''\n   const angle=a=>Math.atan2(sin(a),cos(a))\n   Array.from($('rose').children).forEach((n,i)=>n.style.left=50+angle(cam.yaw+i*tau/32)*48+'%')\n   let d=angle(cam.yaw-Math.atan2(48-x,105-z))\n@@ -68,7 +85,13 @@\n  cam.reset({target:ch.feet,yaw:.77,pitch:.078})\n  function step(i){\n   phys.step(DT)\n-  let [str,go]=i.stick\n+  time+=DT;steps++;barn.transfer(DT)\n+  if(!ride.mounted){\n+   barn.walkStep({...i,jumpPressed:jumpQ>0},ride.transfer?[0,0]:cam.toWorld(i.stick))\n+   jumpQ=0;i.crouchPressed=false\n+   return\n+  }\n+  let [str,go]=ride.transfer?[0,0]:i.stick\n   let v=ride.speed,brake=go<0||i.crouch,goal=brake?0:go>.02?(i.walk?2.12:i.sprint?15:5.9)*min(1,go*1.41):0\n   let yaw=ch.yaw\n   ride.turn=damp(ride.turn,-str*1.18,10,DT)\n@@ -80,11 +103,12 @@\n   if(ch.vel[1]>1)jumpQ=0;else jumpQ-=DT\n   if(v>1&&hypot(ch.feet[0]-before[0],ch.feet[2]-before[2])<v*DT*.28)v=0\n   ride.speed=v\n-  time+=DT;steps++\n  }\n  function frame(ms){\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n   const i=input.read(dt)\n+  if(i.talkPressed)barn.interact()\n+  if(i.pressed.has('KeyR'))barn.recall()\n   if(i.jumpPressed)jumpQ=.17\n   bank+=dt\n   while(bank>=DT){step(i);bank-=DT}\n@@ -92,8 +116,8 @@\n   let turnKey=(i.lockHeld?1:0)-(i.down.roll?1:0)\n   i.look[0]+=turnKey*dt*2.26\n   if(i.look[0]||i.look[1])hold=3.75;else hold-=dt\n-  if(hold<0&&(v>.15||abs(ride.turn)>.03))cam.yaw=dampAngle(cam.yaw,ch.yaw,4.62,dt)\n-  let c=cam.update(dt,{target:ch.feet,look:i.look,zoom:i.zoom})\n+  if(ride.mounted&&hold<0&&(v>.15||abs(ride.turn)>.03))cam.yaw=dampAngle(cam.yaw,ch.yaw,4.62,dt)\n+  let c=cam.update(dt,{target:ch.feet,focusHeight:ride.mounted?2.02:1.28-.33*ride.walk.crouch,look:i.look,zoom:i.zoom})\n   camera.position.set(...c.pos);camera.lookAt(...c.look)\n   camera.fov=damp(camera.fov,48+v*.43,4,dt);camera.updateProjectionMatrix()\n   horse.root.position.set(x,y,z);horse.root.rotation.y=ch.yaw\n",
+          "hash": "513e53bca0f04fb9b46c63d4de142203f03839128fd52e41a61ee540a30925d0"
+        }
+      ]
+    },
+    {
+      "ms": 523483,
+      "command": "exec",
+      "detail": "cat src/act/feng/ride.js",
+      "number": 38,
+      "by": "Codex"
+    },
+    {
+      "ms": 523537,
+      "command": "exit",
+      "detail": "import {createInput} from '../input.js'\nimport {damp,dampAngle} from '../camera-math.js'\nimport {T,V,C,group,put,box,bulb,rod,bake,gold,ink,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\nimport {stable} from './stable.js'\nimport {sounds} from './sounds.js'\nimport {courser} from './courser.js'\nimport {knight} from './knight.js'\nimport {valley} from './valley.js'\nexport {shapeValley} from './valley.js'\nimport './riding.css'\nexport function openSteppe(base){\n const {level,canvas,cam,ch,phys,DT}=base\n document.getElementById('curtain')?.remove()\n canvas.tabIndex=0;canvas.focus()\n const input=createInput(canvas,{talk:true})\n const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.072,680)\n const renderer=new T.WebGLRenderer({canvas,antialias:!!navigator.gpu,alpha:false})\n const gl=renderer.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info'),slow=dbg&&/llvmpipe|SwiftShader|software/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap\n function resize(){\n   renderer.setPixelRatio(min(devicePixelRatio,1.4,(slow?972:1780)/innerWidth))\n   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()\n }\n addEventListener('resize',resize);resize()\n scene.fog=new T.FogExp2(0xb9d2df,.00685)\n scene.add(new T.HemisphereLight(0xe6f1ff,0x998699,1.48))\n const sun=put(scene,new T.DirectionalLight(0xffd994,3.27),30,23,12)\n scene.add(sun.target);sun.castShadow=true\n Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:92})\n sun.shadow.mapSize.set(slow?512:1536,slow?512:1536);sun.shadow.bias=-.00052;sun.shadow.normalBias=.018\n const land=valley(scene,level,phys),H=land.H\n let dusts=Array.from({length:42},()=>{\n  let o=put(scene,new T.Mesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xf6d394,transparent:true,depthWrite:false})))\n  o.visible=false;return o\n }),next=0\n function dust(v,speed){\n  sound('hoof',.78)\n  for(let i=0;i<3;i++){\n   const o=dusts[next++%dusts.length];o.visible=true;o.position.copy(v);o.life=.53\n   o.u=Math.random()-.5;o.size=(.094+.13*Math.random())*speed/13\n  }\n }\n const sound=sounds()\n const horse=courser(scene,dust),hero=knight(scene)\n const ride={speed:0,turn:0,mounted:true}\n const barn=stable(base,ride,land,sound)\n const hud=document.createElement('div');hud.id='steppe'\n hud.innerHTML=`<div id=\"loc\"><svg width=\"40\" height=\"47\" viewBox=\"0 0 36 42\"><path fill=\"#8b211c\" stroke=\"#efd08d\" d=\"M2 2H34V29L18 40L2 29Z\"/><path fill=\"#ffde8a\" d=\"M18 5L24 16L31 10L28 18L22 22L29 19L25 25L21 26L18 35L15 26L10 24L7 19L14 22L8 17L5 10L12 16ZM18 12L14 20L18 27L22 20Z\" fill-rule=\"evenodd\"/></svg><div><b>烽 原</b><span id=\"place\">赤鬃谷</span></div></div>\n <div id=\"compass\"><div id=\"rose\"></div><small id=\"dest\"></small></div>\n <div id=\"gait\"><span id=\"mode\"></span><span id=\"meter\"></span><div id=\"rail\"><i></i></div></div>\n <div id=\"prompt\"></div><div id=\"keys\"></div>`\n document.body.appendChild(hud)\n const $=id=>hud.querySelector('#'+id)\n const help='<kbd>W A D</kbd> 驭马　<kbd>Shift</kbd> 疾驰　<kbd>S</kbd> 勒停　<kbd>空格</kbd> 跃障　<kbd>F</kbd> 下马'\n const footHelp='<kbd>WASD</kbd> 行走　<kbd>Shift</kbd> 跑　<kbd>空格</kbd> 跳　<kbd>R</kbd> 召回　<kbd>F</kbd> 上马'\n $('keys').innerHTML=help\n for(let i=0;i<32;i++){\n  let n=document.createElement('span')\n  n.textContent=i%4===0?'北　东　南　西　'[i/4]:i%2===0?'╵':'·'\n  $('rose').appendChild(n)\n }\n function hudStep(x,z){\n  let v=ride.speed\n  $('mode').textContent=v>.35?v<3?'慢 步':v<8?'快 步':v<12?'跑 步':'疾 驰':'驻 马'\n  $('meter').textContent=Math.round(v*3.6)+' km/h'\n  $('rail').firstChild.style.width=(v*100/15)+'%'\n  let nearby=barn.canRide(),act=ride.mounted?'下马':nearby?'上马':'唤马'\n  input.showAct(act)\n  $('place').textContent=hypot(x-10,z-33)<22?'风车驿':hypot(x-48,z-105)<26?'烬石堡':'赤鬃谷'\n  if(!ride.mounted){\n    $('mode').textContent=ch.crouch?'潜 行':ch.anim.speed>6?'奔 跑':'步 行'\n    $('meter').textContent='战马  '+Math.round(barn.dist())+' 米'\n    $('rail').firstChild.style.width=(ch.anim.speed*12.5)+'%'\n  }\n  const h=ride.mounted?help:footHelp\n  if($('keys').innerHTML!==h)$('keys').innerHTML=h\n  $('prompt').textContent=ride.transfer?'':!ride.mounted?(nearby?'F  ·  上马':ride.recall?'战马正在赶来':'R  ·  呼哨召马'):x>-5.7&&x<4&&z>5&&z<14?'空格  ·  越过木栏':''\n  const angle=a=>Math.atan2(sin(a),cos(a))\n  Array.from($('rose').children).forEach((n,i)=>n.style.left=50+angle(cam.yaw+i*tau/32)*48+'%')\n  let d=angle(cam.yaw-Math.atan2(48-x,105-z))\n  $('dest').textContent=(d<-.92?'‹ ':'')+'烬石堡  '+Math.round(hypot(x-48,z-105))+' 米'+(d>.92?' ›':'')\n  $('dest').style.left=(50+clamp(d*44,-39,39))+'%'\n }\n let time=0,steps=0,hold=0,prev=performance.now(),bank=0,jumpQ=0\n Object.assign(cam.C,{dist:6.48,height:2.02,followXZ:23,leash:0,minDist:3.25,maxDist:10,minPitch:-.27})\n cam.reset({target:ch.feet,yaw:.77,pitch:.078})\n function step(i){\n  phys.step(DT)\n  time+=DT;steps++;barn.transfer(DT)\n  if(!ride.mounted){\n   barn.walkStep({...i,jumpPressed:jumpQ>0},ride.transfer?[0,0]:cam.toWorld(i.stick))\n   jumpQ=0;i.crouchPressed=false\n   return\n  }\n  let [str,go]=ride.transfer?[0,0]:i.stick\n  let v=ride.speed,brake=go<0||i.crouch,goal=brake?0:go>.02?(i.walk?2.12:i.sprint?15:5.9)*min(1,go*1.41):0\n  let yaw=ch.yaw\n  ride.turn=damp(ride.turn,-str*1.18,10,DT)\n  yaw+=ride.turn*DT*(1.97-.068*v)\n  let inc=DT*(brake?20:goal<v?5.4:8.4)\n  v+=clamp(goal-v,-inc,inc)\n  const before=ch.feet\n  ch.step({move:[0,0],drive:{vel:[sin(yaw)*v,cos(yaw)*v],yaw,launch:jumpQ>0?7.6:0,gravity:20}},DT)\n  if(ch.vel[1]>1)jumpQ=0;else jumpQ-=DT\n  if(v>1&&hypot(ch.feet[0]-before[0],ch.feet[2]-before[2])<v*DT*.28)v=0\n  ride.speed=v\n }\n function frame(ms){\n  const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n  const i=input.read(dt)\n  if(i.talkPressed)barn.interact()\n  if(i.pressed.has('KeyR'))barn.recall()\n  if(i.jumpPressed)jumpQ=.17\n  bank+=dt\n  while(bank>=DT){step(i);bank-=DT}\n  let [x,y,z]=ch.feet,v=ride.speed\n  let turnKey=(i.lockHeld?1:0)-(i.down.roll?1:0)\n  i.look[0]+=turnKey*dt*2.26\n  if(i.look[0]||i.look[1])hold=3.75;else hold-=dt\n  if(ride.mounted&&hold<0&&(v>.15||abs(ride.turn)>.03))cam.yaw=dampAngle(cam.yaw,ch.yaw,4.62,dt)\n  let c=cam.update(dt,{target:ch.feet,focusHeight:ride.mounted?2.02:1.28-.33*ride.walk.crouch,look:i.look,zoom:i.zoom})\n  camera.position.set(...c.pos);camera.lookAt(...c.look)\n  camera.fov=damp(camera.fov,48+v*.43,4,dt);camera.updateProjectionMatrix()\n  horse.root.position.set(x,y,z);horse.root.rotation.y=ch.yaw\n  let slope=(H(x+.7*sin(ch.yaw),z+.7*cos(ch.yaw))-H(x-.7*sin(ch.yaw),z-.7*cos(ch.yaw)))/1.4\n  let jump=sat((y-H(x,z)-.06)*3)\n  let {bob,pitch}=horse.pose(dt,time,v,ride.turn,jump,slope)\n  hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\n  hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\n  hero.pose(time,v,ride.turn,horse)\n  hero.root.visible=horse.root.visible=!c.tooClose\n  for(let o of dusts)if(o.visible){\n   o.life-=dt;o.visible=o.life>0;o.scale.setScalar(o.size*(1-o.life)*1.53)\n   o.material.opacity=max(0,o.life*.62);o.position.y+=dt*.42;o.position.x+=dt*o.u\n  }\n  sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n  land.update(time,camera);hudStep(x,z)\n  renderer.render(scene,camera)\n  requestAnimationFrame(frame)\n }\n window.__act={...base,ride,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n requestAnimationFrame(frame)\n}\n",
+      "number": 38,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 523622,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  horse.root.position.set(x,y,z);horse.root.rotation.y=ch.yaw\\n  let slope=(H(x+.7*sin(ch.yaw),z+.7*cos(ch.yaw))-H(x-.7*sin(ch.yaw),z-.7*cos(ch.yaw)))/1.4\\n  let jump=sat((y-H(x,z)-.06)*3)\\n  let {bob,pitch}=horse.pose(dt,time,v,ride.turn,jump,slope)\\n  hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\\n  hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\\n  hero.pose(time,v,ride.turn,horse)\\n  hero.root.visible=horse.root.visible=!c.tooClose\\n\"))throw Error(\"  horse.root.position.set(x,y,z);horse.root.rotation.y=ch.yaw\\n  let slope=(H(x+.7*sin(ch.yaw),z+.7*cos(ch.yaw))-H(x-.7*sin(ch.yaw),z-.7*cos(ch.yaw)))/1.4\\n  let jump=sat((y-H(x,z)-.06)*3)\\n  let {bob,pitch}=horse.pose(dt,time,v,ride.turn,jump,slope)\\n  hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\\n  hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\\n  hero.pose(time,v,ride.turn,horse)\\n  hero.root.visible=horse.root.visible=!c.tooClose\\n\");s=s.replaceAll(\"  horse.root.position.set(x,y,z);horse.root.rotation.y=ch.yaw\\n  let slope=(H(x+.7*sin(ch.yaw),z+.7*cos(ch.yaw))-H(x-.7*sin(ch.yaw),z-.7*cos(ch.yaw)))/1.4\\n  let jump=sat((y-H(x,z)-.06)*3)\\n  let {bob,pitch}=horse.pose(dt,time,v,ride.turn,jump,slope)\\n  hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\\n  hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\\n  hero.pose(time,v,ride.turn,horse)\\n  hero.root.visible=horse.root.visible=!c.tooClose\\n\",\"  let mount=ride.mounted?ch:ride.mount,[hx,hy,hz]=mount.feet,dir=mount.yaw\\n  horse.root.position.set(hx,hy,hz);horse.root.rotation.y=dir\\n  let slope=(H(hx+.7*sin(dir),hz+.7*cos(dir))-H(hx-.7*sin(dir),hz-.7*cos(dir)))/1.4\\n  let jump=sat((hy-H(hx,hz)-.06)*3)\\n  let {bob,pitch}=horse.pose(dt,time,ride.mounted?v:ride.hv,ride.turn,jump,slope)\\n  const tr=ride.transfer\\n  let seated=ride.mounted\\n  if(tr){\\n   let u=tr.mounting?1-tr.t:tr.t\\n   let q=u*u*(3-2*u)\\n   seated=q<.38\\n   hero.root.position.set(...tr.a).lerp(V(...tr.b),q)\\n   hero.root.position.y+=1.699-.791*q+.34*sin(u*PI)\\n   hero.root.rotation.set(.246*sin(u*PI),tr.yaw,.19*sin(u*PI),'YXZ')\\n  }else if(ride.mounted){\\n   hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\\n   hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\\n  }else{\\n   hero.root.position.set(x,y+ride.walk.h,z);hero.root.rotation.set(0,ch.yaw,0,'YXZ')\\n  }\\n  hero.pose(time,seated?v:ch.anim.speed,ride.turn,seated?horse:null,seated?null:ride.walk)\\n  if(!seated)horse.rein(null,time)\\n  hero.root.visible=!c.tooClose\\n  let horseDist=horse.root.position.clone();horseDist.y+=1.336\\n  let off=camera.position.clone().sub(horseDist)\\n  horse.root.visible=ride.mounted?!c.tooClose:!(off.length()<1.73||(off.clone().normalize().dot(camera.getWorldDirection(V()))<-.951&&off.length()<cam.cur-.6))\\n\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 39,
+      "by": "Codex"
+    },
+    {
+      "ms": 523695,
+      "command": "exit",
+      "detail": "",
+      "number": 39,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 523783,
+      "command": "diff",
+      "detail": "修改 src/act/feng/ride.js",
+      "number": 39,
+      "changed": [
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -120,14 +120,32 @@\n   let c=cam.update(dt,{target:ch.feet,focusHeight:ride.mounted?2.02:1.28-.33*ride.walk.crouch,look:i.look,zoom:i.zoom})\n   camera.position.set(...c.pos);camera.lookAt(...c.look)\n   camera.fov=damp(camera.fov,48+v*.43,4,dt);camera.updateProjectionMatrix()\n-  horse.root.position.set(x,y,z);horse.root.rotation.y=ch.yaw\n-  let slope=(H(x+.7*sin(ch.yaw),z+.7*cos(ch.yaw))-H(x-.7*sin(ch.yaw),z-.7*cos(ch.yaw)))/1.4\n-  let jump=sat((y-H(x,z)-.06)*3)\n-  let {bob,pitch}=horse.pose(dt,time,v,ride.turn,jump,slope)\n-  hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\n-  hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\n-  hero.pose(time,v,ride.turn,horse)\n-  hero.root.visible=horse.root.visible=!c.tooClose\n+  let mount=ride.mounted?ch:ride.mount,[hx,hy,hz]=mount.feet,dir=mount.yaw\n+  horse.root.position.set(hx,hy,hz);horse.root.rotation.y=dir\n+  let slope=(H(hx+.7*sin(dir),hz+.7*cos(dir))-H(hx-.7*sin(dir),hz-.7*cos(dir)))/1.4\n+  let jump=sat((hy-H(hx,hz)-.06)*3)\n+  let {bob,pitch}=horse.pose(dt,time,ride.mounted?v:ride.hv,ride.turn,jump,slope)\n+  const tr=ride.transfer\n+  let seated=ride.mounted\n+  if(tr){\n+   let u=tr.mounting?1-tr.t:tr.t\n+   let q=u*u*(3-2*u)\n+   seated=q<.38\n+   hero.root.position.set(...tr.a).lerp(V(...tr.b),q)\n+   hero.root.position.y+=1.699-.791*q+.34*sin(u*PI)\n+   hero.root.rotation.set(.246*sin(u*PI),tr.yaw,.19*sin(u*PI),'YXZ')\n+  }else if(ride.mounted){\n+   hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\n+   hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\n+  }else{\n+   hero.root.position.set(x,y+ride.walk.h,z);hero.root.rotation.set(0,ch.yaw,0,'YXZ')\n+  }\n+  hero.pose(time,seated?v:ch.anim.speed,ride.turn,seated?horse:null,seated?null:ride.walk)\n+  if(!seated)horse.rein(null,time)\n+  hero.root.visible=!c.tooClose\n+  let horseDist=horse.root.position.clone();horseDist.y+=1.336\n+  let off=camera.position.clone().sub(horseDist)\n+  horse.root.visible=ride.mounted?!c.tooClose:!(off.length()<1.73||(off.clone().normalize().dot(camera.getWorldDirection(V()))<-.951&&off.length()<cam.cur-.6))\n   for(let o of dusts)if(o.visible){\n    o.life-=dt;o.visible=o.life>0;o.scale.setScalar(o.size*(1-o.life)*1.53)\n    o.material.opacity=max(0,o.life*.62);o.position.y+=dt*.42;o.position.x+=dt*o.u\n",
+          "hash": "d8bc5f70065bd01563a7b4af020ab08d3f614ff62c72af09b535a70791af2490"
+        }
+      ]
+    },
+    {
+      "ms": 523786,
+      "command": "exec",
+      "detail": "cat >> src/act/feng/riding.css <<'EOF'\n#prompt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);font-size:14px;letter-spacing:2px;color:#ffe7a7;background:linear-gradient(90deg,transparent,#16120ecc 30%,#16120ecc 70%,transparent);padding:6px 38px;white-space:nowrap}\n#prompt:empty{display:none}\n@media(pointer:coarse){.touch-btn{font-size:12px!important}.touch-btn.roll,.touch-btn.lock{display:none}}\nEOF",
+      "number": 40,
+      "by": "Codex"
+    },
+    {
+      "ms": 523838,
+      "command": "exit",
+      "detail": "",
+      "number": 40,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 523923,
+      "command": "diff",
+      "detail": "修改 src/act/feng/riding.css",
+      "number": 40,
+      "changed": [
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -8,3 +8,6 @@\n #keys{bottom:5%;right:3%;font-size:13px;line-height:2.35;text-align:right}#keys kbd{font:600 12px sans-serif;border:1px solid #e4d4ab91;box-shadow:0 1px 0 #e4d4ab8a;border-radius:4px;background:#15171783;padding:3px 6px}\n @media(pointer:coarse){#gait{bottom:25%}#keys,.touch-btn.attack,.touch-btn.guard{display:none}}\n @media(max-width:810px){#keys{font-size:11px;max-width:52vw}#gait{width:118px}}\n+#prompt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);font-size:14px;letter-spacing:2px;color:#ffe7a7;background:linear-gradient(90deg,transparent,#16120ecc 30%,#16120ecc 70%,transparent);padding:6px 38px;white-space:nowrap}\n+#prompt:empty{display:none}\n+@media(pointer:coarse){.touch-btn{font-size:12px!important}.touch-btn.roll,.touch-btn.lock{display:none}}\n",
+          "hash": "dbcabcff8775861a17aa1d03ee203d26f77e861c693e36551f704d735cbf1470"
+        }
+      ]
+    },
+    {
+      "ms": 523925,
+      "command": "exec",
+      "detail": "node /tmp/test.mjs @open1 f99,w,Shift @fence 100,f f44,w,d,Shift @walk 80,r f85 @recall f37,f @saddle",
+      "number": 41,
+      "by": "Codex"
+    },
+    {
+      "ms": 534932,
+      "command": "exit",
+      "detail": "[\n  55,\n  2587,\n  [ '0.0', '3.6', '0.0' ],\n  '0.00',\n  '0.77',\n  '0.0',\n  '\\n驻 马\\n0 km/h\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马',\n  315465\n]\n[\n  177,\n  4641,\n  [ '0.0', '2.7', '13.4' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '\\n驻 马\\n0 km/h\\n空格 · 越过木栏\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马',\n  315925\n]\n[\n  188,\n  4845,\n  [ '0.0', '2.7', '13.4' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '\\n驻 马\\n0 km/h\\n空格 · 越过木栏\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马',\n  315925\n]\n[\n  205,\n  5085,\n  [ '-1.6', '2.7', '13.4' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '\\nWASD 行走　Shift 跑　空格 跳　R 召回　F 上马',\n  315925\n]\n[\n  277,\n  6295,\n  [ '-5.0', '2.5', '13.5' ],\n  '-1.06',\n  '0.00',\n  '0.0',\n  '\\nR · 呼哨召马\\nWASD 行走　Shift 跑　空格 跳　R 召回　F 上马',\n  314817\n]\n[\n  289,\n  6541,\n  [ '-5.4', '2.5', '13.5' ],\n  '-1.06',\n  '0.00',\n  '0.0',\n  '\\nR · 呼哨召马\\nWASD 行走　Shift 跑　空格 跳　R 召回　F 上马',\n  314593\n]\n[\n  304,\n  6778,\n  [ '-5.4', '2.5', '13.5' ],\n  '-1.06',\n  '0.00',\n  '0.0',\n  '\\n战马正在赶来\\nWASD 行走　Shift 跑　空格 跳　R 召回　F 上马',\n  314817\n]\n[\n  397,\n  8290,\n  [ '-5.4', '2.5', '13.5' ],\n  '-1.06',\n  '0.00',\n  '0.0',\n  '\\nF · 上马\\nWASD 行走　Shift 跑　空格 跳　R 召回　F 上马',\n  315589\n]\n[\n  409,\n  8544,\n  [ '-5.4', '2.5', '13.5' ],\n  '-1.06',\n  '0.00',\n  '0.0',\n  '\\nF · 上马\\nWASD 行走　Shift 跑　空格 跳　R 召回　F 上马',\n  315589\n]\n[\n  460,\n  9368,\n  [ '-3.7', '2.7', '13.0' ],\n  '-1.60',\n  '0.00',\n  '0.0',\n  '\\n驻 马\\n0 km/h\\n空格 · 越过木栏\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马',\n  315925\n]\n[\n  472,\n  9576,\n  [ '-3.7', '2.7', '13.0' ],\n  '-1.60',\n  '0.00',\n  '0.0',\n  '\\n驻 马\\n0 km/h\\n空格 · 越过木栏\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马',\n  315925\n]\n",
+      "number": 41,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 550256,
+      "command": "exec",
+      "detail": "node /tmp/test.mjs f120,w,Shift f76,w,Shift,Space @j1 f40,s 90,f f42 @j2",
+      "number": 42,
+      "by": "Codex"
+    },
+    {
+      "ms": 560453,
+      "command": "exit",
+      "detail": "[\n  187,\n  4866,\n  [ '0.0', '2.7', '13.4' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '\\n驻 马\\n0 km/h\\n空格 · 越过木栏\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马',\n  315925\n]\n[\n  285,\n  6521,\n  [ '0.0', '1.0', '22.1' ],\n  '0.00',\n  '0.00',\n  '10.3',\n  '\\n跑 步\\n37 km/h\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马',\n  315925\n]\n[\n  296,\n  6672,\n  [ '0.0', '0.7', '23.9' ],\n  '0.00',\n  '0.00',\n  '9.4',\n  '\\n跑 步\\n34 km/h\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马',\n  315925\n]\n[\n  347,\n  7550,\n  [ '0.0', '0.5', '26.2' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '\\n驻 马\\n0 km/h\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马',\n  315465\n]\n[\n  361,\n  7756,\n  [ '-1.6', '0.6', '26.2' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '\\nWASD 行走　Shift 跑　空格 跳　R 召回　F 上马',\n  315465\n]\n[\n  405,\n  8522,\n  [ '-1.6', '0.6', '26.2' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '\\nF · 上马\\nWASD 行走　Shift 跑　空格 跳　R 召回　F 上马',\n  315129\n]\n[\n  415,\n  8661,\n  [ '-1.6', '0.6', '26.2' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '\\nF · 上马\\nWASD 行走　Shift 跑　空格 跳　R 召回　F 上马',\n  315129\n]\n",
+      "number": 42,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 566402,
+      "command": "feedback",
+      "detail": "看到了下马截图，风车、可以看到里头的房子和留在身后的马比 V0 有层次。骑战图里举刀蓄势和劈下的瞬间一眼就能读出来。到 V2 请让我真能感受到左、右挥砍差异，尤其马从人身边掠过时在正确的一侧、正确距离和时机才能击中，挥空时空过。剑现在细如铁丝，做宽一些，靠真实身体扭转和刃光、接触反馈读动作，不要被目标顶住武器。演示也请带我玩到那一刻。",
+      "watching": "V0 · 烽原｜策马初原",
+      "key": "note-4"
+    },
+    {
+      "ms": 570395,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"village.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"x=8.88,z=25.9\"))throw Error(\"x=8.88,z=25.9\");s=s.replaceAll(\"x=8.88,z=25.9\",\"x=6.62,z=28.2\");\nif(!s.includes(\"for(let j of [0,1])box(fl,j?bar:plank,j?-.336:.206,-1.541-j*.377,-.145,1.65,.313,.094,0,j*.44,.04)\"))throw Error(\"for(let j of [0,1])box(fl,j?bar:plank,j?-.336:.206,-1.541-j*.377,-.145,1.65,.313,.094,0,j*.44,.04)\");s=s.replaceAll(\"for(let j of [0,1])box(fl,j?bar:plank,j?-.336:.206,-1.541-j*.377,-.145,1.65,.313,.094,0,j*.44,.04)\",\"for(let j of [0,1]){\\n   let q=group(fl,j?-.336:.206,-1.541-j*.377,-.145)\\n   q.rotation.y=j*.44\\n   box(q,j?bar:plank,0,0,0,1.65,.313,.094)\\n   box(q,ivory,0,0,-.058,1.21,.045,.017)\\n   for(let s of signs)box(q,ivory,j?-.567:.567,.061*s,-.058,.23,.046,.017,0,0,(j?1:-1)*s*.61)\\n  }\");\nfs.writeFileSync(p,s);}\n {let p=\"valley.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"smoothstep(4.7,7.5,length(vViewPosition))\"))throw Error(\"smoothstep(4.7,7.5,length(vViewPosition))\");s=s.replaceAll(\"smoothstep(4.7,7.5,length(vViewPosition))\",\"smoothstep(6.4,8.21,length(vViewPosition))\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"yaw:.77,pitch:.078\"))throw Error(\"yaw:.77,pitch:.078\");s=s.replaceAll(\"yaw:.77,pitch:.078\",\"yaw:.701,pitch:.081\");\nif(!s.includes(\"if(i.talkPressed)barn.interact()\"))throw Error(\"if(i.talkPressed)barn.interact()\");s=s.replaceAll(\"if(i.talkPressed)barn.interact()\",\"if(i.talkPressed){barn.interact();if(!ride.mounted&&cam.pitch<.152)cam.pitch=.152}\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 43,
+      "by": "Codex"
+    },
+    {
+      "ms": 570486,
+      "command": "exit",
+      "detail": "",
+      "number": 43,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 570584,
+      "command": "diff",
+      "detail": "修改 src/act/feng/ride.js，修改 src/act/feng/valley.js，修改 src/act/feng/village.js",
+      "number": 43,
+      "changed": [
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -82,7 +82,7 @@\n  }\n  let time=0,steps=0,hold=0,prev=performance.now(),bank=0,jumpQ=0\n  Object.assign(cam.C,{dist:6.48,height:2.02,followXZ:23,leash:0,minDist:3.25,maxDist:10,minPitch:-.27})\n- cam.reset({target:ch.feet,yaw:.77,pitch:.078})\n+ cam.reset({target:ch.feet,yaw:.701,pitch:.081})\n  function step(i){\n   phys.step(DT)\n   time+=DT;steps++;barn.transfer(DT)\n@@ -107,7 +107,7 @@\n  function frame(ms){\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n   const i=input.read(dt)\n-  if(i.talkPressed)barn.interact()\n+  if(i.talkPressed){barn.interact();if(!ride.mounted&&cam.pitch<.152)cam.pitch=.152}\n   if(i.pressed.has('KeyR'))barn.recall()\n   if(i.jumpPressed)jumpQ=.17\n   bank+=dt\n",
+          "hash": "cab779dcbd4ad3284a7b7295ba4e1bdf401664af5120fb9b7bced31a53ab36ad"
+        },
+        {
+          "file": "src/act/feng/valley.js",
+          "op": "修改",
+          "patch": "@@ -197,7 +197,7 @@\n  const canopy=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})\n  canopy.onBeforeCompile=s=>{\n    s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n-    float fade = smoothstep(4.7,7.5,length(vViewPosition));\n+    float fade = smoothstep(6.4,8.21,length(vViewPosition));\n     if(fade < fract(dot(gl_FragCoord.xy,vec2(.756,.569)))) discard;`)\n  }\n  bake(woods,canopy)\n",
+          "hash": "e72df4a72e301ff041a3080cbb888b42dcc22826fa0226a5ad9d34913f9395b9"
+        },
+        {
+          "file": "src/act/feng/village.js",
+          "op": "修改",
+          "patch": "@@ -121,7 +121,7 @@\n  cart(-6.7,21,.63);cart(19,31,-.5);cart(24,50,.4)\n  firewood(13.45,38.86);firewood(-12,33);firewood(34.3,39)\n  // windmill on the fork\n- const x=8.88,z=25.9,y=H(x,z)\n+ const x=6.62,z=28.2,y=H(x,z)\n  let m=group(geo,x,y,z)\n  shade(x-1,z+1.27,5.6,6)\n  rod(m,0xdab885,[0,-1,0],[0,7.413,0],2.27,1.493,10)\n@@ -149,7 +149,13 @@\n   let fl=group(geo,x,y+3.69,z)\n   faces(fl,red,[[0,0,0],[-1.23,-.146,.1],[-2.164,-.139,0],[-1.512,-.564,.056],[-2.024,-.81,0],[-1.146,-.746,.1],[0,-1,0]],[[0,1,6],[6,1,5],[1,2,3],[1,3,5],[5,3,4]])\n   box(fl,gold,-.539,-.447,.043,.32,.322,.052,0,0,.785)\n-  for(let j of [0,1])box(fl,j?bar:plank,j?-.336:.206,-1.541-j*.377,-.145,1.65,.313,.094,0,j*.44,.04)\n+  for(let j of [0,1]){\n+   let q=group(fl,j?-.336:.206,-1.541-j*.377,-.145)\n+   q.rotation.y=j*.44\n+   box(q,j?bar:plank,0,0,0,1.65,.313,.094)\n+   box(q,ivory,0,0,-.058,1.21,.045,.017)\n+   for(let s of signs)box(q,ivory,j?-.567:.567,.061*s,-.058,.23,.046,.017,0,0,(j?1:-1)*s*.61)\n+  }\n  }\n  bake(geo)\n  return t=>{fan.rotation.z=t*.58+.218}\n",
+          "hash": "d2182609acf09bf81f5b5155964bbbbf6c36862988d4a90ba748f37928cf381a"
+        }
+      ]
+    },
+    {
+      "ms": 570584,
+      "command": "feedback/sent",
+      "detail": "补充已交给本轮作者",
+      "keys": [
+        "note-4"
+      ]
+    },
+    {
+      "ms": 574483,
+      "command": "message",
+      "detail": "明白。V2 会把蓄势、扭身、出刃和收势分开，按剑刃实际扫过的位置判定；骑马从错误一侧掠过或出手太早都会挥空。V1 已实测木栏能挡马，也能跳过，下马跑开后可召回再上鞍，现在保存。"
+    },
+    {
+      "ms": 578975,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame(); await f.waitForFunction(()=>window.__act?.ready&&__act.steps>0);await ui.locator(\"#view\").focus();const k=page.keyboard;const ms=n=>page.waitForTimeout(n);await k.down('w');await k.down('Shift');await f.waitForFunction(()=>__act.ch.feet[2]>10);await k.press('Space');await f.waitForFunction(()=>__act.ch.feet[2]>15);await k.up('w');await k.up('Shift');await k.down('s');await f.waitForFunction(()=>__act.ride.speed<.1&&__act.ch.grounded);await k.up('s');await k.press('f');await f.waitForFunction(()=>!__act.ride.mounted&&!__act.ride.transfer);await k.down('d');await f.waitForFunction(()=>__act.ch.feet[0]<-4);await k.up('d');await k.press('r');await f.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('上马'));assert(await ui.locator(\"#view\").isVisible());;return true;",
+      "number": 44,
+      "by": "Codex"
+    },
+    {
+      "ms": 589158,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 44,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 589289,
+      "command": "stage",
+      "detail": "直走到红旗下木栏，W＋空格跃过。F 下马，WASD 步行，Shift 跑，R 召马，靠近按 F 上马。风车旁的蓝顶驿舍和红顶草棚能进，路两侧有篱笆、石墙、木车和柴垛。",
+      "step": 2,
+      "title": "V1 · 风车驿｜下马入村",
+      "number": 44,
+      "hash": "7af5a3fb1029d2a443bd8c5cfa4d2fe7a35541067fb1bee967ef3252461d593d",
+      "demo": [
+        {
+          "keys": [],
+          "ms": 420
+        },
+        {
+          "keys": [
+            "KeyW",
+            "ShiftLeft"
+          ],
+          "ms": 2220
+        },
+        {
+          "keys": [
+            "KeyW",
+            "ShiftLeft",
+            "Space"
+          ],
+          "ms": 360
+        },
+        {
+          "keys": [
+            "KeyW",
+            "ShiftLeft"
+          ],
+          "ms": 960
+        },
+        {
+          "keys": [
+            "KeyS"
+          ],
+          "ms": 900
+        },
+        {
+          "keys": [
+            "KeyF"
+          ],
+          "ms": 600
+        },
+        {
+          "keys": [
+            "KeyD",
+            "ShiftLeft"
+          ],
+          "ms": 1150
+        },
+        {
+          "keys": [],
+          "ms": 350
+        },
+        {
+          "keys": [
+            "KeyR"
+          ],
+          "ms": 170
+        },
+        {
+          "keys": [],
+          "ms": 1650
+        },
+        {
+          "keys": [
+            "KeyF"
+          ],
+          "ms": 600
+        },
+        {
+          "keys": [
+            "KeyQ"
+          ],
+          "ms": 780
+        }
+      ],
+      "note": "从风车右侧进村。实测木栏截停战马，跃过后按 F 下马，在棚屋旁跑开，R 呼哨召回，再按 F 上马。对照村落街景，风车、路边的木料和院墙给了道路方向。还缺有目的地走动的人群。",
+      "cover": "stage-2.jpg"
     }
   ]
 }

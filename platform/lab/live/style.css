@@ -133,6 +133,19 @@ body.wide main{grid-template-columns:1fr}
 .featured span{margin-left:14px}.featured b{margin-right:16px;font-size:17px}
 .featured small{display:block;margin-top:3px;font-weight:400;color:#b0b7c2;font-size:12px}
 #album{width:min(850px,94vw);max-height:94dvh}
+#album.paired{width:min(1420px,96vw)}
+#photos{display:flex;gap:12px;align-items:start}
+#photos figure{flex:1;min-width:0;margin:0}
+#photos figcaption{display:none}
+#album.paired figcaption{display:block;font-size:13px;color:var(--dim);text-align:center}
+#compare{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13px;margin-left:auto}
+#versus{min-width:90px;max-width:min(45vw,250px);padding:5px 8px;border-radius:7px;background:#222630;color:var(--text);border:1px solid #434954;font:inherit}
+@media(max-width:620px){
+ #photos{display:block}
+ #album.paired #photos img{max-height:26dvh}
+ #compare{font-size:0}
+ #versus{font-size:12px}
+}
 #photos img{display:block;width:100%;max-height:49dvh;border:1px solid #2d3239;border-radius:9px;object-fit:contain;background:#111216;margin:12px 0 5px}
 #album h3{font-size:16px;margin:9px 0 4px}
 #checked{color:#bcc3cc;font-size:14px}#count{color:var(--dim);font-size:13px}

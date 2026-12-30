@@ -9,7 +9,7 @@ function near(el){
 }
 export function stageBrowser({versions,select,focusGame}){
   const album=$('#album'),root=document.body;
-  let current,looking=0;
+  let current,looking=0,against=null;
   const currentIndex=()=>versions.indexOf(current);
   function jump(v){
     if(!v?.log)return;
@@ -59,11 +59,21 @@ export function stageBrowser({versions,select,focusGame}){
     looking=idx;
     if(!album.open)album.showModal();
     const area=$('#photos');
+    const choices=versions.filter(x=>x!==v&&x.image);
+    $('#compare').hidden=!v.image||!choices.length;
+    if(against===v)against=null;
+    const picker=$('#versus');
+    picker.replaceChildren(new Option('单版', ''));
+    for(const x of choices)picker.add(new Option(x.title,x.ref,false,x===against));
+    const pair=!!(against&&v.image);
+    album.classList.toggle('paired',pair);
     area.replaceChildren();
-    if(v.image){
+    for(const version of pair?[against,v]:v.image?[v]:[]){
+      const figure=document.createElement('figure');
+      const caption=document.createElement('figcaption');caption.textContent=version.title;
       const img=new Image();
-      img.alt=v.title;img.src=v.image;img.onerror=()=>area.replaceChildren('这张图暂时没有加载出来。');
-      area.append(img);
+      img.alt=version.title;img.src=version.image;img.onerror=()=>img.replaceWith('暂时没有加载出这幅图。');
+      figure.append(img,caption);area.append(figure);
     }
     $('#checked').textContent=v.note||v.how;
     $('#shotTitle').textContent=v.title;
@@ -100,13 +110,17 @@ export function stageBrowser({versions,select,focusGame}){
   }
   $('#prev').onclick=()=>next(-1);$('#next').onclick=()=>next(1);
   $('#allStages').onclick=$('#gallery').onclick=()=>inspect(Math.max(0,currentIndex()));
+  $('#versus').onchange=e=>{
+    against=versions.find(x=>x.ref===e.target.value);
+    inspect(looking);
+  };
   $('#older').onclick=()=>inspect(looking-1);$('#newer').onclick=()=>inspect(looking+1);
   $('#jump').onclick=()=>jump(current);
   $('#gotoLog').onclick=()=>jump(versions[looking]);
   $('#pick').onclick=()=>{album.close();select(versions[looking]);focusGame();};
   $('#dismiss').onclick=()=>album.close();
   album.onkeydown=e=>{
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    if(e.target!==$('#versus')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
       e.preventDefault();inspect(looking+(e.key==='ArrowLeft'?-1:1));
     }
   };
