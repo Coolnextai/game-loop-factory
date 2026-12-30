@@ -2044,6 +2044,370 @@
       ],
       "note": "按 B 转身冲阵，停马举盾可挡下迎面一剑。另一次停在包围中，体力降到 0，损失 8 银币。按 T 满体力回到起点，银币仍少了 8。对照多人近战画面，敌人意图文字压到骑手身上，已经反馈给作者。",
       "cover": "stage-4.jpg"
+    },
+    {
+      "ms": 1393656,
+      "command": "message",
+      "detail": "V3 已保存。我实测冲阵能撞伤敌人，对方会举盾、绕到身后还击；停马再按 B 可以转向最近的敌人。现在做 V4：把招兵和补给放到村中具体的人身上，让招来的步兵、弓手实际随行参战。"
+    },
+    {
+      "ms": 1403130,
+      "command": "exec",
+      "detail": "sed -n '50,220p' src/act/feng/spar.js; tail -116 src/act/feng/skirmish.js",
+      "number": 66,
+      "by": "Codex"
+    },
+    {
+      "ms": 1403286,
+      "command": "exit",
+      "detail": "   s.visible=true;s.position.copy(p)\n   s.v=V(Math.random()-.5,Math.random()-.21,Math.random()-.5).multiplyScalar(5)\n   s.life=.147+Math.random()*.218;s.scale.set(.63,.63,Math.random()*4.57+1.056);s.lookAt(p.clone().add(s.v))\n   s.material.color.set(i%2?0xfff3d3:type==='clang'?0x9fdbff:0xffac34)\n  }\n  say(word);sound(type);shake=type==='ram'?.128:.072;deck.freeze=type==='clang'?.062:.084\n }\n function say(word){\n  nt=1.07;notice.textContent=word;notice.style.opacity=1\n }\n function soldier(x,z,color,name,style){\n  const body=createCharacter(phys,{pos:[x,H(x,z)+.12,z],yaw:PI,tune:{radius:.349}})\n  body.passBodies=true\n  let e={ch:body,spawn:[x,H(x,z),z],model:knight(scene,color,style),name,\n   walk:{phase:0,h:.91,air:0,crouch:0},act:null,block:0,guard:0,cd:.951,stun:0,ram:0,hit:0,swings:0,push:[0,0],label:node('foeTag'),trail:arc(scene,0xff6336)}\n  foes.push(e)\n  return e\n }\n let teacher=soldier(-2.46,30,0x176777,'教头 · 岩松')\n teacher.trainer=true\n const war=deck.war=skirmish(base,env,deck,{soldier,say,node})\n function start(i){\n  if(i.guard||player.stun>0||ride.transfer||player.act)return\n  if(!i.attackPressed&&!i.pressed.has('KeyH'))return\n  let s=i.pressed.has('KeyH')||i.leftCut||i.stick[0]<-.39&&i.pressed.has('Mouse0')?1:-1\n  player.act=attack(s)\n  player.act.mouse=i.pressed.has('Mouse0')\n  player.act.fromLeft=i.pressed.has('KeyH')\n }\n function read(i,dt){\n  war.input(i,dt)\n  if(war.state==='lost')return\n  if(!player.act)start(i)\n  let a=player.act\n  if(a?.mouse&&a.age<=a.wind&&abs(i.look[0])>.031)a.side=Math.sign(i.look[0])\n  if(i.talkPressed||ride.transfer)player.act=null\n  if(i.hit.guard||i.guard&&!player.hold)player.parry=.307\n  player.hold=i.guard\n }\n function options(i){\n  let face=player.act||player.block>.1?cam.yaw:undefined\n  let e=deck.marked\n  if(e&&face!=null&&dist(e.ch.feet,ch.feet)<3.2)face=angle(ch.feet,e.ch.feet)\n  return {face,speedCap:player.act||i.guard?2.58:undefined}\n }\n function strike(e,p,ram=false){\n  let a=player.act,s=a?.side\n  let blocked=!ram&&!e.dummy&&e.block>.56&&cos(e.ch.yaw-angle(e.ch.feet,ch.feet))>.24\n  if(blocked){\n   e.guard=0;e.cd=.183;player.stun=.132\n   burst(p,'clang','盾挡');return\n  }\n  let power=ram?3:a.charge>.3||ride.speed>6.7?2:1\n  let word=ram?'冲 撞':s===1?'左 斩':'右 斩'\n  if(ram){spar.charges++;ride.speed*=.68;e.ram=1.591}\n  else if(s===1)spar.cutL++;else spar.cutR++\n  if(e.dummy){\n   spar.hits++;e.stun=.482;e.force=ram?1.46:.775;e.sign=s||0\n  }else{\n   e.act=null;e.stun=ram?.83:.416;e.hit=.29\n   let a=angle(ch.feet,e.ch.feet),k=ram?11:4.16\n   e.push=[sin(a)*k,cos(a)*k];e.cd=.615;e.guard=.813\n   if(!e.trainer){war.hurt(e,power);word=e.dead?'击 溃':word+'  −'+power}\n   if(e.trainer){\n    spar.hp-=power\n    if(spar.hp<=0){\n     word='试剑胜出';spar.wins++;e.rest=4.81;e.guard=0\n    }\n   }\n  }\n  burst(p,ram?'ram':'chop',word+(e.dummy?'  ·  命中':''))\n }\n function playerStep(i){\n  let a=player.act\n  player.stun=max(0,player.stun-h);player.parry-=h\n  player.block=damp(player.block,i.guard&&!a&&player.stun<=0?1:0,21,h)\n  advance(player,h,a?.fromLeft?i.leftCut:i.attack,sound)\n  const edge=edgeAt(player,ride.mounted)\n  player.trail(h,edge)\n  if(a&&!player.act&&!a.hit.size)spar.misses++\n  for(let e of [...posts,...foes]){\n   if(e.dummy){e.stun=max(0,e.stun-h);e.ram-=h}\n   if(e.rest>0||e.dead||e.out||e.trainer&&war.state==='fight')continue\n   const p=e.ch.feet,d=dist(ch.feet,p)\n   if(d>3.6)continue\n   let hit\n   if(edge&&!a.hit.has(e)){\n    hit=contact(edge,a.last,p,e.dummy?.392:.347,.59,e.dummy?1.81:1.646)\n    if(hit){\n     let v=hit.clone().sub(V(...ch.feet).add(V(0,1.184,0))),l=v.length()\n     if(phys.sweepBall([ch.feet[0],ch.feet[1]+1.184,ch.feet[2]],v.normalize().toArray(),l,.061,ch.collider,true)>=l-.15){\n      a.hit.add(e);strike(e,hit)\n     }\n    }\n   }\n   if(!hit&&ride.mounted&&ride.speed>7&&e.ram<=0&&abs(ch.feet[1]-p[1])<1.05){\n    let u=angle(ch.feet,p)-ch.yaw\n    if(d*cos(u)>.1&&d*cos(u)<1.715&&abs(d*sin(u))<.724){\n     strike(e,V(...p).add(V(0,1.36,0)),true)\n    }\n   }\n  }\n  if(a)a.last=edge\n }\n function reply(e,pt){\n  if(!e.trainer&&war.inv>0)return\n  let parry=player.parry>0,ok=player.block>.51||parry\n  if(ok&&cos(ch.yaw-angle(ch.feet,e.ch.feet))>.012){\n    spar.blocks++\n    burst(pt,'clang',parry?'完美格挡':'格 挡')\n    if(parry){e.stun=1.13;e.act=null;e.guard=0}\n    return\n  }\n  if(!e.trainer)war.hit(e)\n  player.stun=.19;player.act=null;flash.style.opacity=.83\n  if(e.trainer){\n   spar.shields++\n   if(spar.shields>=3){\n    spar.shields=0;e.rest=3.46;e.guard=0\n    burst(pt,'chop','教头胜出');return\n   }\n  }\n  burst(pt,'chop','受 击')\n }\n function ai(e,d,yaw,active){\n  e.stun=max(0,e.stun-h);e.hit=max(0,e.hit-h);e.ram-=h;e.cd-=h;e.guard-=h\n  if(e.rest>0){\n   e.rest-=h\n   if(e.rest<=0){spar.hp=5;spar.shields=0}\n  }\n  let [x,y,z]=e.ch.feet,v=0,a=yaw,goal=yaw\n  if(!active||e.rest>0){\n    e.act=null;e.guard=0;e.cd=.571\n    a=angle(e.ch.feet,e.spawn)\n    if(dist(e.ch.feet,e.spawn)>.41){v=1.41;goal=a}\n    else goal=PI\n  }else if(e.stun<=0){\n    if(!e.act&&e.cd<=0&&d<1.985){\n     e.act=attack(e.swings++%2===0?-1:1,.638,.293,.37)\n     e.act.released=true;e.act.rider=ride.mounted;e.guard=0\n     e.cd=2.187\n    }\n    if(!e.act){\n     if(d>1.57)v=min(2.731,(d-1.371)*3)\n     if(d<1.18)v=-1.47\n     if(e.cd>.65&&e.cd<.94)e.guard=.321\n    }else{\n     if(e.act.age>e.act.wind*.78)goal=e.ch.yaw\n     if(e.act.age>e.act.wind&&e.act.age<e.act.wind+.097&&d>1.55)v=2.714\n    }\n  }\n  if(!e.trainer){\n   let m=war.plan(e,d,yaw)\n   if(!e.act){a=m.a;v=m.v;goal=m.goal}\n   if(e.act&&e.act.age<.025){e.act.wind=.516+e.idx*.089;e.cd=1.87+e.idx*.234}\n  }\n  e.block=damp(e.block,e.guard>0&&!e.act&&e.stun<=0?1:0,17,h)\n  let speedX=sin(a)*v+e.push[0],speedZ=cos(a)*v+e.push[1]\n  if(!e.trainer){let [dx,dz]=war.separate(e);speedX+=dx;speedZ+=dz}\n  e.push=e.push.map(v=>v*.892)\n  e.ch.step({move:[0,0],drive:{vel:[speedX,speedZ],yaw:dampAngle(e.ch.yaw,goal,8,h)}},h)\n  e.walk.phase+=h*min(13,abs(v)*3.19)\n  e.walk.h=.909+sin(e.walk.phase*2)*.033*sat(abs(v)/2)\n  let act=e.act\n  advance(e,h,false,sound)\n  let edge=edgeAt(e,false)\n  e.trail(h,edge)\n  if(edge&&act&&!act.hit.size){\n   const hit=contact(edge,act.last,ch.feet,ride.mounted?.476:.37,ride.mounted?1.264:.472,ride.mounted?2.56:1.65)\n   if(hit){act.hit.add(player);reply(e,hit)}\n   act.last=edge\n   if(war.state!=='roam')return\n   war.state='fight';war.t=0;war.aim=call?1.12:0\n   if(call&&ride.speed<1){\n    ch.yaw=dir(ch.feet,enemies[0].ch.feet)\n    cam.pitch=max(.184,cam.pitch)\n   }\n   sound('horn');say('鸦旗来袭')\n }\n function finish(win){\n   war.state=win?'won':'lost';war.t=0;war.aim=0\n   if(win){\n    wallet.wins++;war.reward=25+wallet.wins%5*3;wallet.coins+=war.reward;wallet.food+=3\n   }else{\n    wallet.losses++;war.reward=min(8,wallet.coins);wallet.coins-=war.reward\n    ride.speed=0;deck.player.act=null\n   }\n   save()\n }\n function hurt(e,amount){\n  if(e.dead||war.state!=='fight')return\n  e.hp=max(e.hp-amount,0)\n  if(!e.hp){\n   e.dead=true;e.act=null;e.block=e.guard=0\n   if(enemies.every(f=>f.dead))finish(true)\n  }\n }\n function hit(e){\n  if(war.inv>0||war.state!=='fight')return\n  war.inv=.619;war.hp=max(0,war.hp-(e.idx===0?22:16))\n  if(!war.hp)finish(false)\n }\n function input(i,dt){\n  war.aim-=dt\n  if(i.pressed.has('KeyB')&&war.state!=='lost'){\n   if(war.state==='won'&&war.t>1)reset()\n   if(war.state==='fight'&&ride.speed<1){\n    const e=enemies.filter(e=>!e.dead).sort((a,b)=>distance(ch.feet,a.ch.feet)-distance(ch.feet,b.ch.feet))[0]\n    if(e)cam.yaw=ch.yaw=dir(ch.feet,e.ch.feet)\n   }\n   begin(true)\n  }\n  if(war.state==='lost'&&war.t>.47&&(i.pressed.has('KeyT')||i.talkPressed)){\n   if(!ride.mounted)ride.mount.collider.setEnabled(false)\n   ride.mounted=true;ride.turn=ride.speed=0;ride.transfer=null;ride.recall=false\n   ch.T.radius=.51;ch.collider.setRadius(.51)\n   ch.teleport([0,H(0,0)+.048,0],0)\n   cam.reset({target:ch.feet,yaw:.702,pitch:.09})\n   i.talkPressed=false\n   reset()\n  }\n  if(war.aim>0&&war.state==='fight'&&!i.look[0])cam.yaw=dampAngle(cam.yaw,dir(ch.feet,enemies[0].ch.feet),8,dt)\n }\n function tick(){\n  war.t+=DT;war.inv-=DT\n  const d=min(...enemies.map(e=>distance(e.ch.feet,ch.feet)))\n  if(war.state==='roam'&&d<16.9)begin()\n  if(war.state==='won'&&war.t>8)reset()\n }\n function route(e,target,speed){\n  let p=e.ch.feet,x=p[0],z=p[2],d=distance(p,target)\n  if(map.clear(x,z,target[0],target[2]))return [dir(p,target),speed]\n  e.next-=DT\n  if(e.next<=0){\n   e.path=map.find(p,target,1.31);e.next=.63\n  }\n  while(e.path.length&&hypot(x-e.path[0][0],z-e.path[0][1])<.56)e.path.shift()\n  let point=e.path[0]\n  if(point)return [Math.atan2(point[0]-x,point[1]-z),speed]\n  return [dir(p,target),d>1?speed:0]\n }\n function plan(e,d,yaw){\n  let p=e.ch.feet,a=yaw,v=0,goal=yaw\n  if(war.state==='roam'){\n   let t=[e.spawn[0]+sin(war.t*.38)*5,0,e.spawn[2]+sin(war.t*.577)*2.75]\n   a=dir(p,t);v=min(2.06,distance(p,t)*2.6);goal=a\n  }else if(war.state==='fight'&&e.stun<=0){\n   let side=e.idx===1?1:e.idx===2?-1:0\n   let dx=ch.feet[0],dz=ch.feet[2],u=ch.yaw\n   let t=[dx+1.69*side*cos(u)+sin(u)*1.23,0,dz-1.69*side*sin(u)+cos(u)*1.23]\n   if(d>3.5){\n    ;[a,v]=route(e,t,e.idx===0?4.357:e.idx===1?5.13:4.65)\n    goal=a\n   }else if(!e.act){\n    if(d>1.66){a=yaw+side*.371;v=min(3.318,(d-1.377)*3.45)}\n    else if(d<1.32)v=-1.89\n    else if(e.guard>0){v=.87;a+=side===1?1.69:-1.69}\n   }\n   if(e.idx===2&&!e.act&&ride.speed>8&&d<5.99)e.guard=.263\n  }\n  return {a,v,goal}\n }\n function separate(e){\n   let x=0,z=0\n   for(let other of enemies){\n    if(other===e||other.dead)continue\n    const d=distance(e.ch.feet,other.ch.feet)\n    if(d<1.17){\n     let a=dir(other.ch.feet,e.ch.feet)\n     x+=sin(a)*(1.17-d)*3;z+=cos(a)*(1.17-d)*3\n    }\n   }\n   return [x,z]\n }\n function draw(t,dt){\n  let live=enemies.filter(e=>!e.dead)\n  health.innerHTML='<div><strong>体力　'+war.hp+'</strong>　 <span>银币 '+wallet.coins+'　粮 '+wallet.food+'</span></div><i style=\"width:'+war.hp+'%\"></i>'\n  let near=live.sort((a,b)=>distance(ch.feet,a.ch.feet)-distance(ch.feet,b.ch.feet))[0]\n  let d=near?distance(ch.feet,near.ch.feet):0\n  let a=near?dir(ch.feet,near.ch.feet)-cam.yaw:0\n  let arrow=cos(a)<-.65?'后方':sin(a)>.54?'左侧':sin(a)<-.54?'右侧':'前方'\n  stat.innerHTML=war.state==='roam'?'<b>鸦旗巡队</b><small>'+arrow+'  '+Math.round(d)+' 米　<kbd>B</kbd> 迎战</small>':war.state==='fight'?'<b>交战　'+live.length+' / '+enemies.length+'</b><small>'+arrow+'　'+Math.round(d)+' 米 · B 转身</small>':''\n  result.innerHTML=war.state==='won'?'<b>鸦旗溃败</b>缴获 '+war.reward+' 银币　口粮 +3　　B 再战':war.state==='lost'?'<b>战 败</b>遗失 '+war.reward+' 银币　　T 重整上鞍':''\n  hud.classList.toggle('downed',war.state==='lost')\n }\n return Object.assign(war,{input,tick,hurt,hit,plan,separate,draw,route,begin,reset})\n}\n",
+      "number": 66,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1423645,
+      "command": "feedback",
+      "detail": "V2 我同速过右靶，右斩命中、左斩落空，这个方向差异保留。V3 贴身接战的截图中「出剑在即」和几人的血条正盖在我的肩背和武器上，混战中容易认错。参考成队骑兵交战时可凭旗帜、衣色和扬尘读方向的效果，做 V4、V5 时试着让实景自己传递敌我和出手，把文字冲突解决，远处也认得出兵种和队伍。村子里找人尽量少跑空路。",
+      "watching": "V3 · 鸦旗来袭｜南坡遭遇战",
+      "key": "note-6"
+    },
+    {
+      "ms": 1436801,
+      "command": "exec",
+      "detail": "cat > src/act/feng/folk.js <<'EOF'\nimport {T,V,put,group,box,bulb,loft,rod,bake,aim,link,gold,ivory,ink,red,leather,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\nexport function townsfolk({land,scene},ch){\n const {H,collide}=land,folk=[],wood=0x744129,tan=0xc98456\n const stall=group(scene)\n function market(x,z,pitch){\n  let y=H(x,z),p=group(stall,x,y,z)\n  for(let s of [-1,1]){\n   rod(p,wood,[s*1.47,-.39,0],[s*1.47,2.84,0],.067)\n   box(p,wood,1.47*s,.43,0,.117,.93,1.22)\n  }\n  box(p,wood,0,.817,0,3,.147,1.41)\n  for(let i=-3;i<4;i++){\n   let c=i%2===0?ivory:pitch\n   box(p,c,i*.443,2.775,0,.448,.106,1.817,-.135)\n   box(p,c,i*.443,2.516,-.91,.441,.287,.085)\n  }\n  for(let i=-2;i<=2;i++){\n   if(pitch===red){\n    rod(p,leather,[i*.474,.902,0],[i*.474,1.196,0],.198,.205)\n    bulb(p,i%2?gold:0xc74d23,i*.474,1.143,0,.223,.178,.218,1)\n   }else{\n    box(p,0x926236,i*.444,.963,0,.354,.12,.833)\n    rod(p,0x8b8e86,[i*.444,1.01,.389],[i*.444,1.162,-.4],.047)\n   }\n  }\n  collide(x,y-.3,z,3.12,1.36,1.36)\n }\n market(-6.68,10.316,0x19595a);market(6.21,18.66,red)\n function local(x,z,color,job,walk=0){\n  const root=group(scene),trunk=group(root),head=group(trunk,0,1.47,0)\n  const arms=[],legs=[],goods=group(trunk)\n  loft(trunk,color,[[.644,.277,.185],[.974,.208,.157],[1.297,.282,.189],[1.447,.144,.121]])\n  loft(trunk,leather,[[.897,.243,.174],[.985,.241,.168]])\n  box(trunk,gold,0,.943,.181,.086,.061,.028)\n  if(job===1||job===4)box(trunk,0x865235,0,1.001,.179,.351,.627,.073)\n  loft(head,tan,[[-.041,.063,.11],[.071,.131,.144],[.198,.137,.15],[.249,.061,.099]],9)\n  bulb(head,0x623126,0,.169,-.047,.151,.141,.129,1)\n  bulb(head,tan,0,.097,.15,.021,.043,.036)\n  for(let s of [-1,1])box(head,ink,s*.068,.138,.125,.034,.016,.021)\n  if(job!==1)loft(head,0x543026,[[-.103,.024,.048,.127],[.014,.132,.071,.091],[.075,.127,.056,.093]])\n  rod(head,job===0?0xcc8633:color,[0,.206,0],[0,.292,0],.192,.146,9)\n  if(job===1||job===2)rod(head,ivory,[0,.174,0],[0,.201,0],.259,.268,10)\n  if(job===2){\n   box(goods,wood,0,1.071,.411,.586,.4,.447)\n   for(let i of [-1,1])box(goods,gold,0,1.071+i*.147,.411,.601,.039,.47)\n  }\n  bake(trunk)\n  let tool=group(root)\n  if(job===4){\n   rod(tool,wood,[0,-.21,0],[0,.28,0],.036)\n   box(tool,ink,0,.281,0,.147,.146,.286);bake(tool)\n  }\n  for(let s of [-1,1]){\n   let leg=group(root,s*.125,.784,0)\n   rod(leg,0x3a3140,[0,0,0],[0,-.733,0],.117,.068)\n   box(leg,leather,0,-.708,.031,.16,.145,.24);legs.push(bake(leg))\n   let sleeve=link(root,color,[[0,.098,.117],[1,.076,.081]])\n   let fore=link(root,tan,[[0,.081,.079],[1,.053,.064]])\n   let hand=group(root);bulb(hand,tan,0,0,0,.073,.096,.076)\n   arms.push({s,sleeve,fore,hand:bake(hand)})\n  }\n  let actor={x,z,root,job}\n  actor.pose=(t)=>{\n   let r=x+walk*sin(t*.49),b=H(r,z)\n   let yaw=walk?Math.sign(cos(t*.49))*PI/2:job===4?PI:Math.atan2(ch.feet[0]-r,ch.feet[2]-z)\n   root.rotation.y=yaw;root.position.set(r,b,z);root.visible=hypot(ch.feet[0]-r,ch.feet[2]-z)<59\n   if(!root.visible)return\n   trunk.position.y=.017*cos(t*3+z)\n   arms.forEach(({s,fore,sleeve,hand},i)=>{\n    let swing=walk?.431*sin(t*5)*s:.034*sin(t*2.27+z)*s\n    legs[i].rotation.x=swing\n    let upper=[.233*s,1.326,0],el=[.321*s,1.045,.078+swing*.32],end=[s*.264,.891,.296+swing*.41]\n    if(job===0&&s===1&&cos(t*1.49)>.15){el=[.473,1.399,.165];end=[.53+.144*sin(t*9),1.657,.175]}\n    if(job===2){end=[.314*s,1.038,.37]}\n    if(job===4&&s===-1){end=[-.268,1.243+.259*cos(t*5),.453];tool.position.set(...end);tool.rotation.x=1.016-.86*cos(t*5)}\n    aim(sleeve,upper,el);aim(fore,el,end);hand.position.set(...end)\n   })\n  }\n  folk.push(actor);return actor\n }\n const ranger=local(-3.45,10.39,0x196669,0),cook=local(3.32,18.539,0x973b28,1)\n local(-1,35,0x8c4925,2,5);local(-8.5,29.14,0x42556a,4)\n local(14.9,31.21,0xa9793a,3,2.31);local(23,37.56,0x3e877e,2,2.34)\n local(5.42,40,0x9c432d,1,3.16)\n const a=H(-8.25,28.52)\n box(stall,wood,-8.25,a+.328,28.52,.7,.76,.721)\n box(stall,ink,-8.25,a+.786,28.52,.806,.226,.487)\n collide(-8.25,a,28.52,.75,.89,.614)\n bake(stall)\n return {ranger,cook,draw(t){for(let f of folk)f.pose(t)}}\n}\nEOF",
+      "number": 67,
+      "by": "Codex"
+    },
+    {
+      "ms": 1436866,
+      "command": "exit",
+      "detail": "",
+      "number": 67,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1436955,
+      "command": "diff",
+      "detail": "新增 src/act/feng/folk.js",
+      "number": 67,
+      "changed": [
+        {
+          "file": "src/act/feng/folk.js",
+          "op": "新增",
+          "patch": "+import {T,V,put,group,box,bulb,loft,rod,bake,aim,link,gold,ivory,ink,red,leather,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n+export function townsfolk({land,scene},ch){\n+ const {H,collide}=land,folk=[],wood=0x744129,tan=0xc98456\n+ const stall=group(scene)\n+ function market(x,z,pitch){\n+  let y=H(x,z),p=group(stall,x,y,z)\n+  for(let s of [-1,1]){\n+   rod(p,wood,[s*1.47,-.39,0],[s*1.47,2.84,0],.067)\n+   box(p,wood,1.47*s,.43,0,.117,.93,1.22)\n+  }\n+  box(p,wood,0,.817,0,3,.147,1.41)\n+  for(let i=-3;i<4;i++){\n+   let c=i%2===0?ivory:pitch\n+   box(p,c,i*.443,2.775,0,.448,.106,1.817,-.135)\n+   box(p,c,i*.443,2.516,-.91,.441,.287,.085)\n+  }\n+  for(let i=-2;i<=2;i++){\n+   if(pitch===red){\n+    rod(p,leather,[i*.474,.902,0],[i*.474,1.196,0],.198,.205)\n+    bulb(p,i%2?gold:0xc74d23,i*.474,1.143,0,.223,.178,.218,1)\n+   }else{\n+    box(p,0x926236,i*.444,.963,0,.354,.12,.833)\n+    rod(p,0x8b8e86,[i*.444,1.01,.389],[i*.444,1.162,-.4],.047)\n+   }\n+  }\n+  collide(x,y-.3,z,3.12,1.36,1.36)\n+ }\n+ market(-6.68,10.316,0x19595a);market(6.21,18.66,red)\n+ function local(x,z,color,job,walk=0){\n+  const root=group(scene),trunk=group(root),head=group(trunk,0,1.47,0)\n+  const arms=[],legs=[],goods=group(trunk)\n+  loft(trunk,color,[[.644,.277,.185],[.974,.208,.157],[1.297,.282,.189],[1.447,.144,.121]])\n+  loft(trunk,leather,[[.897,.243,.174],[.985,.241,.168]])\n+  box(trunk,gold,0,.943,.181,.086,.061,.028)\n+  if(job===1||job===4)box(trunk,0x865235,0,1.001,.179,.351,.627,.073)\n+  loft(head,tan,[[-.041,.063,.11],[.071,.131,.144],[.198,.137,.15],[.249,.061,.099]],9)\n+  bulb(head,0x623126,0,.169,-.047,.151,.141,.129,1)\n+  bulb(head,tan,0,.097,.15,.021,.043,.036)\n+  for(let s of [-1,1])box(head,ink,s*.068,.138,.125,.034,.016,.021)\n+  if(job!==1)loft(head,0x543026,[[-.103,.024,.048,.127],[.014,.132,.071,.091],[.075,.127,.056,.093]])\n+  rod(head,job===0?0xcc8633:color,[0,.206,0],[0,.292,0],.192,.146,9)\n+  if(job===1||job===2)rod(head,ivory,[0,.174,0],[0,.201,0],.259,.268,10)\n+  if(job===2){\n+   box(goods,wood,0,1.071,.411,.586,.4,.447)\n+   for(let i of [-1,1])box(goods,gold,0,1.071+i*.147,.411,.601,.039,.47)\n+  }\n+  bake(trunk)\n+  let tool=group(root)\n+  if(job===4){\n+   rod(tool,wood,[0,-.21,0],[0,.28,0],.036)\n+   box(tool,ink,0,.281,0,.147,.146,.286);bake(tool)\n+  }\n+  for(let s of [-1,1]){\n+   let leg=group(root,s*.125,.784,0)\n+   rod(leg,0x3a3140,[0,0,0],[0,-.733,0],.117,.068)\n+   box(leg,leather,0,-.708,.031,.16,.145,.24);legs.push(bake(leg))\n+   let sleeve=link(root,color,[[0,.098,.117],[1,.076,.081]])\n+   let fore=link(root,tan,[[0,.081,.079],[1,.053,.064]])\n+   let hand=group(root);bulb(hand,tan,0,0,0,.073,.096,.076)\n+   arms.push({s,sleeve,fore,hand:bake(hand)})\n+  }\n+  let actor={x,z,root,job}\n+  actor.pose=(t)=>{\n+   let r=x+walk*sin(t*.49),b=H(r,z)\n+   let yaw=walk?Math.sign(cos(t*.49))*PI/2:job===4?PI:Math.atan2(ch.feet[0]-r,ch.feet[2]-z)\n+   root.rotation.y=yaw;root.position.set(r,b,z);root.visible=hypot(ch.feet[0]-r,ch.feet[2]-z)<59\n+   if(!root.visible)return\n+   trunk.position.y=.017*cos(t*3+z)\n+   arms.forEach(({s,fore,sleeve,hand},i)=>{\n+    let swing=walk?.431*sin(t*5)*s:.034*sin(t*2.27+z)*s\n+    legs[i].rotation.x=swing\n+    let upper=[.233*s,1.326,0],el=[.321*s,1.045,.078+swing*.32],end=[s*.264,.891,.296+swing*.41]\n+    if(job===0&&s===1&&cos(t*1.49)>.15){el=[.473,1.399,.165];end=[.53+.144*sin(t*9),1.657,.175]}\n+    if(job===2){end=[.314*s,1.038,.37]}\n+    if(job===4&&s===-1){end=[-.268,1.243+.259*cos(t*5),.453];tool.position.set(...end);tool.rotation.x=1.016-.86*cos(t*5)}\n+    aim(sleeve,upper,el);aim(fore,el,end);hand.position.set(...end)\n+   })\n+  }\n+  folk.push(actor);return actor\n+ }\n+ const ranger=local(-3.45,10.39,0x196669,0),cook=local(3.32,18.539,0x973b28,1)\n+ local(-1,35,0x8c4925,2,5);local(-8.5,29.14,0x42556a,4)\n+ local(14.9,31.21,0xa9793a,3,2.31);local(23,37.56,0x3e877e,2,2.34)\n+ local(5.42,40,0x9c432d,1,3.16)\n+ const a=H(-8.25,28.52)\n+ box(stall,wood,-8.25,a+.328,28.52,.7,.76,.721)\n+ box(stall,ink,-8.25,a+.786,28.52,.806,.226,.487)\n+ collide(-8.25,a,28.52,.75,.89,.614)\n+ bake(stall)\n+ return {ranger,cook,draw(t){for(let f of folk)f.pose(t)}}\n+}\n+",
+          "hash": "3ddca765a6b01b0fd8b45b395cbf265ec588db18047399f16fa2f1ae7ea00479"
+        }
+      ]
+    },
+    {
+      "ms": 1436955,
+      "command": "feedback/sent",
+      "detail": "补充已交给本轮作者",
+      "keys": [
+        "note-6"
+      ]
+    },
+    {
+      "ms": 1447946,
+      "command": "message",
+      "detail": "我会保留左右斩的判定。混战时撤掉头顶成排的出剑文字，用举刃、刃光和盾姿提示攻防，只在不遮住玩家的位置保留必要血量信息。招募人和补给摊放在第一道木栏两侧，直行就能找到。"
+    },
+    {
+      "ms": 1456107,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"knight.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\" const foe=\"))throw Error(\" const foe=\");s=s.replaceAll(\" const foe=\",\" const archer=style==='archer'\\n const foe=\");\nif(!s.includes(\" if(foe){\\n  loft(head\"))throw Error(\" if(foe){\\n  loft(head\");s=s.replaceAll(\" if(foe){\\n  loft(head\",\" if(archer){\\n  loft(head,0x1c614d,[[.117,.198,.178,-.022],[.294,.18,.174,-.05],[.424,.039,.062,-.157]])\\n }else if(foe){\\n  loft(head\");\nif(!s.includes(\" function pose(t,speed\"))throw Error(\" function pose(t,speed\");s=s.replaceAll(\" function pose(t,speed\",\" let bow\\n if(archer){\\n  sword.visible=shield.visible=false\\n  bow=group(limbs[1].fist)\\n  for(let s of [-1,1]){\\n   rod(bow,gold,[0,0,0],[0,s*.434,-.06],.038,.026)\\n   rod(bow,leather,[0,s*.434,-.06],[0,s*.771,-.237],.029,.02)\\n   rod(bow,ivory,[0,s*.771,-.237],[0,0,-.45],.008)\\n  }\\n  bake(bow)\\n  let q=group(chest,-.29,.45,-.227)\\n  q.rotation.z=.35\\n  rod(q,leather,[0,-.51,0],[0,.21,0],.088,.121)\\n  for(let j=-1;j<=1;j++){\\n   rod(q,ivory,[j*.067,.134,0],[j*.067,.46+j*.066,0],.016)\\n   box(q,0xb87039,j*.067,.427+j*.066,0,.051,.13,.052)\\n  }\\n  bake(q)\\n }\\n function pose(t,speed\");\nif(!s.includes(\"   aim(arm,[s*\"))throw Error(\"   aim(arm,[s*\");s=s.replaceAll(\"   aim(arm,[s*\",\"   if(archer){\\n    let t=f.draw||0\\n    hand=s>0?[.194,.295+.244*t,.35+.366*t]:[-.217,.321+.295*t,.31-.254*t]\\n    elbow=s>0?[.343,.375,.253]:[-.366,.353+t*.229,-.089-.203*t]\\n    bow.rotation.z=.69*(1-t)\\n   }\\n   aim(arm,[s*\");\nif(!s.includes(\"  sword.children[0].material.emissive.setScalar(blade?.live?.45:.084)\"))throw Error(\"  sword.children[0].material.emissive.setScalar(blade?.live?.45:.084)\");s=s.replaceAll(\"  sword.children[0].material.emissive.setScalar(blade?.live?.45:.084)\",\"  sword.children[0].material.emissive.setScalar(blade?.live?.45:.084)\\n  if(foe&&blade&&blade.p>.61&&!blade.live&&blade.q===0)sword.children[0].material.emissive.setRGB(.84,.225,.071)\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 68,
+      "by": "Codex"
+    },
+    {
+      "ms": 1456269,
+      "command": "exit",
+      "detail": "",
+      "number": 68,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1456358,
+      "command": "diff",
+      "detail": "修改 src/act/feng/knight.js",
+      "number": 68,
+      "changed": [
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -10,6 +10,7 @@\n  bulb(p,ivory,x,y,z,.038,.064,.014)\n }\n export function knight(scene,coat=red,style='rider'){\n+ const archer=style==='archer'\n  const foe=style==='raider'||style==='chief'\n  let root=group(scene),chest=group(root),armor=group(chest)\n  loft(armor,blue,[[-.115,.241,.171],[.1,.196,.155],[.34,.217,.141],[.52,.287,.187,.023],[.621,.246,.146],[.7,.119,.102]],10)\n@@ -38,7 +39,9 @@\n   bulb(head,gold,s*.166,.184,.015,.029,.031,.018)\n   rod(head,gold,[s*.127,.147,.152],[s*.06,.005,.187],.01)\n  }\n- if(foe){\n+ if(archer){\n+  loft(head,0x1c614d,[[.117,.198,.178,-.022],[.294,.18,.174,-.05],[.424,.039,.062,-.157]])\n+ }else if(foe){\n   loft(head,0x352936,[[.194,.171,.189],[.3,.118,.139],[.446,.012,.014]],9)\n   for(let s of [-1,1])rod(head,style==='chief'?gold:0x9196a0,[s*.134,.195,0],[s*.246,style==='chief'?.439:.29,-.086],.049,.004)\n  }else{\n@@ -96,6 +99,25 @@\n   for(let s of [-1,1])box(emblem,ivory,0,0,0,.053,.53,.022,0,0,.689*s)\n  }else crest(emblem,0,0,0,.231)\n  bake(shield)\n+ let bow\n+ if(archer){\n+  sword.visible=shield.visible=false\n+  bow=group(limbs[1].fist)\n+  for(let s of [-1,1]){\n+   rod(bow,gold,[0,0,0],[0,s*.434,-.06],.038,.026)\n+   rod(bow,leather,[0,s*.434,-.06],[0,s*.771,-.237],.029,.02)\n+   rod(bow,ivory,[0,s*.771,-.237],[0,0,-.45],.008)\n+  }\n+  bake(bow)\n+  let q=group(chest,-.29,.45,-.227)\n+  q.rotation.z=.35\n+  rod(q,leather,[0,-.51,0],[0,.21,0],.088,.121)\n+  for(let j=-1;j<=1;j++){\n+   rod(q,ivory,[j*.067,.134,0],[j*.067,.46+j*.066,0],.016)\n+   box(q,0xb87039,j*.067,.427+j*.066,0,.051,.13,.052)\n+  }\n+  bake(q)\n+ }\n  function pose(t,speed,turn,horse,walk=null,f=null){\n   let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\n   chest.rotation.set(.066+k*(foot?.24:.37)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\n@@ -142,6 +164,12 @@\n     hand=V(...hand).lerp(V(.112,.429,.537),block).toArray()\n     elbow=V(...elbow).lerp(V(.422,.318,.177),block).toArray()\n    }\n+   if(archer){\n+    let t=f.draw||0\n+    hand=s>0?[.194,.295+.244*t,.35+.366*t]:[-.217,.321+.295*t,.31-.254*t]\n+    elbow=s>0?[.343,.375,.253]:[-.366,.353+t*.229,-.089-.203*t]\n+    bow.rotation.z=.69*(1-t)\n+   }\n    aim(arm,[s*.3,.53,0],elbow);aim(fore,elbow,hand);fist.position.set(...hand)\n   }\n   shield.rotation.y=mix(-.51,-1.342,block);shield.position.x=mix(foot?.107:.314,.028,block);shield.position.z=mix(-.061,.106,block)\n@@ -152,6 +180,7 @@\n    sword.quaternion.slerp(goal,blade.w)\n   }else sword.rotateY(.8)\n   sword.children[0].material.emissive.setScalar(blade?.live?.45:.084)\n+  if(foe&&blade&&blade.p>.61&&!blade.live&&blade.q===0)sword.children[0].material.emissive.setRGB(.84,.225,.071)\n   horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\n  }\n  return {root,pose,sword,shield}\n",
+          "hash": "e9bf057209226033ab7e594b88ea68a7ae518d5adbb0919873b7b6f11d04c9ab"
+        }
+      ]
+    },
+    {
+      "ms": 1505866,
+      "command": "exec",
+      "detail": "cat > src/act/feng/company.js <<'EOF'\nimport {T,V,put,group,box,bulb,loft,rod,bake,aim,link,gold,ivory,ink,red,leather,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\nimport {damp,dampAngle} from '../camera-math.js'\nimport {attack,advance,edgeAt,contact} from './blade.js'\nimport {townsfolk} from './folk.js'\nconst range=(p,q)=>hypot(p[0]-q[0],p[2]-q[2])\nconst face=(p,q)=>Math.atan2(q[0]-p[0],q[2]-p[2])\nexport function company(base,env,war,deck,tools){\n const {store,ch,phys,DT:h}=base,{ride,land,scene,hud,sound}=env,{H}=land\n const folk=townsfolk(env,ch),allies=[],arrows=[],lost=[]\n const {node,say,soldier,locate}=tools,{wallet:w,enemies}=war\n const panel=node('trade'),line=node('ranks'),signs=[node('seller'),node('seller')]\n let hungry=false,near=0,last=0\n const party={allies,folk,near:0}\n function hire(kind,x,z,hp){\n  const archer=kind==='bow'\n  let e=soldier(x,z,archer?0x16704f:0xd33517,archer?'林弓':'赤盾',archer?'archer':'guard')\n  deck.foes.pop();e.label.remove()\n  e.ch.collider.setSensor(true)\n  e.kind=kind;e.max=archer?3:5;e.hp=hp??e.max;e.dead=e.hp<=0;e.fall=0;e.path=[];e.next=0;e.friendly=true\n  e.model.root.scale.setScalar(archer?.946:.98)\n  allies.push(e);return e\n }\n try{\n  let data=JSON.parse(store.getItem('feng.host')||'[]')\n  if(Array.isArray(data))data.slice(0,6).forEach(([kind,hp],i)=>hire(kind,i%2?-2.44:2.44,-1-Math.floor(i/2)*1.46,hp))\n }catch{}\n function save(){\n  war.save()\n  try{store.setItem('feng.host',JSON.stringify(allies.map(e=>[e.kind,e.hp])))}catch{}\n }\n function ready(){return allies.filter(e=>!e.dead)}\n function teleport(e,x,z){\n  e.path=[];e.next=0;e.ch.teleport([x,H(x,z)+.04,z],ch.yaw)\n }\n function deal(code){\n  let coins=0,food=0,act,label\n  if(near===1&&(code===1||code===2)){\n   if(allies.length>=6)return say('队伍已满')\n   coins=code===1?10:14;food=1\n   act=()=>hire(code===1?'foot':'bow',-3.4,8.78)\n   label=code===1?'赤盾入队':'林弓入队'\n  }else if(near===2&&code===3){\n   coins=6;food=-5;label='粮袋 +5';act=()=>{}\n  }else if(code===4){\n   if(!allies.some(e=>e.hp<e.max)&&war.hp>=100)return say('无需医治')\n   coins=5;food=1;label='全队整补'\n   act=()=>{war.hp=100;allies.forEach((e,i)=>{\n     if(e.dead)teleport(e,ch.feet[0]+(i%2?1:-1)*1.87,ch.feet[2]-1)\n     e.dead=false;e.fall=0;e.hp=e.max\n   })}\n  }\n  if(!act)return\n  if(w.coins<coins||w.food<food)return say(w.coins<coins?'银币不足':'粮食不足')\n  w.coins-=coins;w.food-=food;act();save();sound('gear');say(label)\n }\n function handle(i){\n  if(near!==0&&war.state!=='fight'&&war.state!=='lost'){\n   for(let k=1;k<=4;k++)if(i.pressed.has('Digit'+k))deal(k)\n  }\n }\n function begin(){\n   let need=Math.ceil(ready().length/2)\n   hungry=w.food<need;w.food=max(0,w.food-need)\n   save()\n }\n function settle(win){\n  for(let e of [...allies]){\n   if(e.dead&&(!win||e.fatal)){\n    allies.splice(allies.indexOf(e),1);lost.push(e);e.model.root.visible=false;e.ch.collider.setEnabled(false)\n   }\n  }\n  save()\n }\n function struck(e,by,pos){\n  if(e.block>.51&&cos(e.ch.yaw-face(e.ch.feet,by.ch.feet))>.2){sound('clang',.4);return}\n  e.hp=max(0,e.hp-(by.idx===0?2:1))\n  sound('chop',.33)\n  e.hit=.276;e.stun=.247\n  if(!e.hp){\n   e.act=null;e.dead=true;e.fatal=(w.wins+allies.indexOf(e))%3===2\n   say(e.name+(e.fatal?'战死':'重伤'))\n  }\n  save()\n }\n function hit(e,power){\n  if(e.dead||war.state!=='fight')return\n  if(e.block>.53){sound('clang',.3);return}\n  war.hurt(e,power);e.hit=.167\n  sound('chop',.27)\n }\n function shoot(e,target){\n  let o=group(scene)\n  rod(o,ivory,[0,0,-.39],[0,0,.43],.026)\n  rod(o,ink,[0,0,.39],[0,0,.54],.067,.003)\n  box(o,red,0,0,-.33,.027,.124,.18);bake(o)\n  const start=V(...e.ch.feet);start.y+=1.51\n  let end=V(...target.ch.feet),t=start.distanceTo(end)/26\n  end.y+=1.248;end.x+=target.ch.vel[0]*t*.81;end.z+=target.ch.vel[2]*t*.81\n  const v=end.sub(start).multiplyScalar(1/t);v.y+=4.91*t\n  o.position.copy(start);arrows.push({o,v,life:1.34});sound('swish',.31)\n }\n function tickArrows(){\n  for(let i=arrows.length-1;i>=0;i--){\n   const a=arrows[i],p=a.o.position,from=p.clone()\n   a.v.y-=9.82*h;p.addScaledVector(a.v,h);a.o.lookAt(p.clone().add(a.v))\n   a.life-=h\n   if(phys.sweepBall(from.toArray(),a.v.clone().normalize().toArray(),from.distanceTo(p),.035,null,true)<from.distanceTo(p)-.001)a.life=0\n   if(a.life>0)for(let e of enemies){\n    if(!e.dead&&contact({base:from,end:p},null,e.ch.feet,.421,.42,1.69)){\n     hit(e,1);a.life=0;break\n    }\n   }\n   if(a.life<=0){scene.remove(a.o);a.o.children[0].geometry.dispose();arrows.splice(i,1)}\n  }\n }\n function steer(e,n){\n  const p=e.ch.feet,home=ch.feet,bow=e.kind==='bow',u=ch.yaw\n  let row=Math.floor(n/2),side=(n%2?-1:1)*(1.86+row*.51)\n  let slot=[home[0]+side*cos(u)-(2+row)*sin(u),0,home[2]-side*sin(u)-(2+row)*cos(u)]\n  const choices=enemies.filter(v=>!v.dead).sort((a,b)=>range(a.ch.feet,p)-range(b.ch.feet,p))\n  const target=war.state==='fight'?choices[0]:null,q=target?.ch.feet\n  e.cd-=h;e.stun-=h;e.hit=max(0,e.hit-h)\n  let goal=u,a=u,v=0,d=q?range(p,q):1e3,shield=0\n  if(q&&e.stun<=0){\n   a=goal=face(p,q)\n   if(bow){\n    if(d>20){[a,v]=war.route(e,q,5.411)}\n    else{\n     if(d<5)v=-2.74\n     e.draw=sat(1-e.cd/.98)\n     if(e.cd<0){shoot(e,target);e.cd=hungry?3.11:1.897;e.draw=0}\n    }\n   }else{\n    if(d>1.598){[a,v]=war.route(e,q,clamp((d-1.317)*3.5,1.41,5.64))}\n    else if(d<1.18)v=-1.206\n    if(!e.act&&d<1.907&&e.cd<=0){\n     e.act=attack(e.swings++%2?1:-1,.48);e.cd=hungry?2.83:1.63\n    }\n    if(!e.act&&e.cd>.33&&d<2.7)shield=1\n   }\n  }else if(!q){\n   e.draw=0\n   let d=range(p,slot)\n   if(d>.81){\n    ;[a,v]=war.route(e,slot,min(10,d*2.15));goal=a\n   }\n  }\n  let dx=0,dz=0\n  for(let other of [ch,...ready().filter(f=>e!==f).map(f=>f.ch)]){\n    let q=other.feet,d=range(p,q),r=other===ch?1.51:1.012\n    if(d<r){\n     let yaw=face(q,p)+(d<.1?n:0);dx+=sin(yaw)*(r-d)*4;dz+=cos(yaw)*(r-d)*4\n    }\n  }\n  e.block=damp(e.block,shield,16,h)\n  if(e.stun>0)v=0\n  e.ch.step({move:[0,0],drive:{vel:[v*sin(a)+dx,v*cos(a)+dz],yaw:dampAngle(e.ch.yaw,goal,11,h)}},h)\n  e.walk.phase+=min(14,abs(v)*3.23)*h;e.walk.h=.91+sin(2*e.walk.phase)*.035*sat(abs(v)/2)\n  let act=e.act\n  advance(e,h,false,(id,k)=>sound(id,.36*k))\n  let edge=edgeAt(e,false)\n  e.trail(h,edge)\n  if(q&&edge&&act&&!act.hit.size){\n   if(contact(edge,act.last,q,.373,.484,1.663)){\n    act.hit.add(target);hit(target,1)\n   }\n   act.last=edge\n  }\n }\n function tick(){\n  if(war.state==='lost')return\n  let n=0\n  for(let e of allies)if(e.dead){e.fall=sat(e.fall+h*2.71);e.trail(h)}else steer(e,n++)\n  tickArrows()\n }\n const persons=[folk.ranger,folk.cook]\n function draw(t,dt){\n  folk.draw(t)\n  near=0\n  for(let [i,f] of persons.entries()){\n   const v=f.root.position.clone(),d=range(ch.feet,v.toArray()),show=d<18&&war.state!=='fight'&&war.state!=='lost'\n   if(show&&d<5.312)near=i+1\n   let tag=signs[i]\n   if(show){\n     tag.textContent=i===0?'募兵官  ·  岑铎':'粮商  ·  荷娘'\n     v.y+=2.159;locate(tag,v)\n   }else tag.style.display='none'\n  }\n  party.near=near\n  panel.innerHTML=near?'<b>'+(near===1?'风车驿 · 募兵':'风车驿 · 粮栈')+'</b>'+(near===1?'<span>1　赤盾步兵　10 银 · 1 粮</span><span>2　林地弓手　14 银 · 1 粮</span>':'<span>3　添粮五份　6 银</span>')+'<span>4　全队整补　5 银 · 1 粮</span>':''\n  let a=ready(),bow=a.filter(e=>e.kind==='bow').length\n  line.textContent=allies.length?'盾 '+(a.length-bow)+'　弓 '+bow+'　伤 '+(allies.length-a.length)+(hungry&&war.state==='fight'?'　缺粮':''):war.state==='roam'?'红旗下招兵 · 木栏后补粮':''\n  for(let e of allies){\n   let p=e.ch.feet,k=e.fall\n   e.model.root.position.set(p[0],p[1]+e.walk.h-k*.708,p[2])\n   e.model.root.rotation.set(-1.58*k-e.hit,e.ch.yaw,0,'YXZ')\n   e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\n  }\n }\n return Object.assign(party,{handle,begin,settle,struck,tick,draw,ready,teleport,save})\n}\nEOF",
+      "number": 69,
+      "by": "Codex"
+    },
+    {
+      "ms": 1506005,
+      "command": "exit",
+      "detail": "",
+      "number": 69,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1506090,
+      "command": "diff",
+      "detail": "新增 src/act/feng/company.js",
+      "number": 69,
+      "changed": [
+        {
+          "file": "src/act/feng/company.js",
+          "op": "新增",
+          "patch": "+import {T,V,put,group,box,bulb,loft,rod,bake,aim,link,gold,ivory,ink,red,leather,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n+import {damp,dampAngle} from '../camera-math.js'\n+import {attack,advance,edgeAt,contact} from './blade.js'\n+import {townsfolk} from './folk.js'\n+const range=(p,q)=>hypot(p[0]-q[0],p[2]-q[2])\n+const face=(p,q)=>Math.atan2(q[0]-p[0],q[2]-p[2])\n+export function company(base,env,war,deck,tools){\n+ const {store,ch,phys,DT:h}=base,{ride,land,scene,hud,sound}=env,{H}=land\n+ const folk=townsfolk(env,ch),allies=[],arrows=[],lost=[]\n+ const {node,say,soldier,locate}=tools,{wallet:w,enemies}=war\n+ const panel=node('trade'),line=node('ranks'),signs=[node('seller'),node('seller')]\n+ let hungry=false,near=0,last=0\n+ const party={allies,folk,near:0}\n+ function hire(kind,x,z,hp){\n+  const archer=kind==='bow'\n+  let e=soldier(x,z,archer?0x16704f:0xd33517,archer?'林弓':'赤盾',archer?'archer':'guard')\n+  deck.foes.pop();e.label.remove()\n+  e.ch.collider.setSensor(true)\n+  e.kind=kind;e.max=archer?3:5;e.hp=hp??e.max;e.dead=e.hp<=0;e.fall=0;e.path=[];e.next=0;e.friendly=true\n+  e.model.root.scale.setScalar(archer?.946:.98)\n+  allies.push(e);return e\n+ }\n+ try{\n+  let data=JSON.parse(store.getItem('feng.host')||'[]')\n+  if(Array.isArray(data))data.slice(0,6).forEach(([kind,hp],i)=>hire(kind,i%2?-2.44:2.44,-1-Math.floor(i/2)*1.46,hp))\n+ }catch{}\n+ function save(){\n+  war.save()\n+  try{store.setItem('feng.host',JSON.stringify(allies.map(e=>[e.kind,e.hp])))}catch{}\n+ }\n+ function ready(){return allies.filter(e=>!e.dead)}\n+ function teleport(e,x,z){\n+  e.path=[];e.next=0;e.ch.teleport([x,H(x,z)+.04,z],ch.yaw)\n+ }\n+ function deal(code){\n+  let coins=0,food=0,act,label\n+  if(near===1&&(code===1||code===2)){\n+   if(allies.length>=6)return say('队伍已满')\n+   coins=code===1?10:14;food=1\n+   act=()=>hire(code===1?'foot':'bow',-3.4,8.78)\n+   label=code===1?'赤盾入队':'林弓入队'\n+  }else if(near===2&&code===3){\n+   coins=6;food=-5;label='粮袋 +5';act=()=>{}\n+  }else if(code===4){\n+   if(!allies.some(e=>e.hp<e.max)&&war.hp>=100)return say('无需医治')\n+   coins=5;food=1;label='全队整补'\n+   act=()=>{war.hp=100;allies.forEach((e,i)=>{\n+     if(e.dead)teleport(e,ch.feet[0]+(i%2?1:-1)*1.87,ch.feet[2]-1)\n+     e.dead=false;e.fall=0;e.hp=e.max\n+   })}\n+  }\n+  if(!act)return\n+  if(w.coins<coins||w.food<food)return say(w.coins<coins?'银币不足':'粮食不足')\n+  w.coins-=coins;w.food-=food;act();save();sound('gear');say(label)\n+ }\n+ function handle(i){\n+  if(near!==0&&war.state!=='fight'&&war.state!=='lost'){\n+   for(let k=1;k<=4;k++)if(i.pressed.has('Digit'+k))deal(k)\n+  }\n+ }\n+ function begin(){\n+   let need=Math.ceil(ready().length/2)\n+   hungry=w.food<need;w.food=max(0,w.food-need)\n+   save()\n+ }\n+ function settle(win){\n+  for(let e of [...allies]){\n+   if(e.dead&&(!win||e.fatal)){\n+    allies.splice(allies.indexOf(e),1);lost.push(e);e.model.root.visible=false;e.ch.collider.setEnabled(false)\n+   }\n+  }\n+  save()\n+ }\n+ function struck(e,by,pos){\n+  if(e.block>.51&&cos(e.ch.yaw-face(e.ch.feet,by.ch.feet))>.2){sound('clang',.4);return}\n+  e.hp=max(0,e.hp-(by.idx===0?2:1))\n+  sound('chop',.33)\n+  e.hit=.276;e.stun=.247\n+  if(!e.hp){\n+   e.act=null;e.dead=true;e.fatal=(w.wins+allies.indexOf(e))%3===2\n+   say(e.name+(e.fatal?'战死':'重伤'))\n+  }\n+  save()\n+ }\n+ function hit(e,power){\n+  if(e.dead||war.state!=='fight')return\n+  if(e.block>.53){sound('clang',.3);return}\n+  war.hurt(e,power);e.hit=.167\n+  sound('chop',.27)\n+ }\n+ function shoot(e,target){\n+  let o=group(scene)\n+  rod(o,ivory,[0,0,-.39],[0,0,.43],.026)\n+  rod(o,ink,[0,0,.39],[0,0,.54],.067,.003)\n+  box(o,red,0,0,-.33,.027,.124,.18);bake(o)\n+  const start=V(...e.ch.feet);start.y+=1.51\n+  let end=V(...target.ch.feet),t=start.distanceTo(end)/26\n+  end.y+=1.248;end.x+=target.ch.vel[0]*t*.81;end.z+=target.ch.vel[2]*t*.81\n+  const v=end.sub(start).multiplyScalar(1/t);v.y+=4.91*t\n+  o.position.copy(start);arrows.push({o,v,life:1.34});sound('swish',.31)\n+ }\n+ function tickArrows(){\n+  for(let i=arrows.length-1;i>=0;i--){\n+   const a=arrows[i],p=a.o.position,from=p.clone()\n+   a.v.y-=9.82*h;p.addScaledVector(a.v,h);a.o.lookAt(p.clone().add(a.v))\n+   a.life-=h\n+   if(phys.sweepBall(from.toArray(),a.v.clone().normalize().toArray(),from.distanceTo(p),.035,null,true)<from.distanceTo(p)-.001)a.life=0\n+   if(a.life>0)for(let e of enemies){\n+    if(!e.dead&&contact({base:from,end:p},null,e.ch.feet,.421,.42,1.69)){\n+     hit(e,1);a.life=0;break\n+    }\n+   }\n+   if(a.life<=0){scene.remove(a.o);a.o.children[0].geometry.dispose();arrows.splice(i,1)}\n+  }\n+ }\n+ function steer(e,n){\n+  const p=e.ch.feet,home=ch.feet,bow=e.kind==='bow',u=ch.yaw\n+  let row=Math.floor(n/2),side=(n%2?-1:1)*(1.86+row*.51)\n+  let slot=[home[0]+side*cos(u)-(2+row)*sin(u),0,home[2]-side*sin(u)-(2+row)*cos(u)]\n+  const choices=enemies.filter(v=>!v.dead).sort((a,b)=>range(a.ch.feet,p)-range(b.ch.feet,p))\n+  const target=war.state==='fight'?choices[0]:null,q=target?.ch.feet\n+  e.cd-=h;e.stun-=h;e.hit=max(0,e.hit-h)\n+  let goal=u,a=u,v=0,d=q?range(p,q):1e3,shield=0\n+  if(q&&e.stun<=0){\n+   a=goal=face(p,q)\n+   if(bow){\n+    if(d>20){[a,v]=war.route(e,q,5.411)}\n+    else{\n+     if(d<5)v=-2.74\n+     e.draw=sat(1-e.cd/.98)\n+     if(e.cd<0){shoot(e,target);e.cd=hungry?3.11:1.897;e.draw=0}\n+    }\n+   }else{\n+    if(d>1.598){[a,v]=war.route(e,q,clamp((d-1.317)*3.5,1.41,5.64))}\n+    else if(d<1.18)v=-1.206\n+    if(!e.act&&d<1.907&&e.cd<=0){\n+     e.act=attack(e.swings++%2?1:-1,.48);e.cd=hungry?2.83:1.63\n+    }\n+    if(!e.act&&e.cd>.33&&d<2.7)shield=1\n+   }\n+  }else if(!q){\n+   e.draw=0\n+   let d=range(p,slot)\n+   if(d>.81){\n+    ;[a,v]=war.route(e,slot,min(10,d*2.15));goal=a\n+   }\n+  }\n+  let dx=0,dz=0\n+  for(let other of [ch,...ready().filter(f=>e!==f).map(f=>f.ch)]){\n+    let q=other.feet,d=range(p,q),r=other===ch?1.51:1.012\n+    if(d<r){\n+     let yaw=face(q,p)+(d<.1?n:0);dx+=sin(yaw)*(r-d)*4;dz+=cos(yaw)*(r-d)*4\n+    }\n+  }\n+  e.block=damp(e.block,shield,16,h)\n+  if(e.stun>0)v=0\n+  e.ch.step({move:[0,0],drive:{vel:[v*sin(a)+dx,v*cos(a)+dz],yaw:dampAngle(e.ch.yaw,goal,11,h)}},h)\n+  e.walk.phase+=min(14,abs(v)*3.23)*h;e.walk.h=.91+sin(2*e.walk.phase)*.035*sat(abs(v)/2)\n+  let act=e.act\n+  advance(e,h,false,(id,k)=>sound(id,.36*k))\n+  let edge=edgeAt(e,false)\n+  e.trail(h,edge)\n+  if(q&&edge&&act&&!act.hit.size){\n+   if(contact(edge,act.last,q,.373,.484,1.663)){\n+    act.hit.add(target);hit(target,1)\n+   }\n+   act.last=edge\n+  }\n+ }\n+ function tick(){\n+  if(war.state==='lost')return\n+  let n=0\n+  for(let e of allies)if(e.dead){e.fall=sat(e.fall+h*2.71);e.trail(h)}else steer(e,n++)\n+  tickArrows()\n+ }\n+ const persons=[folk.ranger,folk.cook]\n+ function draw(t,dt){\n+  folk.draw(t)\n+  near=0\n+  for(let [i,f] of persons.entries()){\n+   const v=f.root.position.clone(),d=range(ch.feet,v.toArray()),show=d<18&&war.state!=='fight'&&war.state!=='lost'\n+   if(show&&d<5.312)near=i+1\n+   let tag=signs[i]\n+   if(show){\n+     tag.textContent=i===0?'募兵官  ·  岑铎':'粮商  ·  荷娘'\n+     v.y+=2.159;locate(tag,v)\n+   }else tag.style.display='none'\n+  }\n+  party.near=near\n+  panel.innerHTML=near?'<b>'+(near===1?'风车驿 · 募兵':'风车驿 · 粮栈')+'</b>'+(near===1?'<span>1　赤盾步兵　10 银 · 1 粮</span><span>2　林地弓手　14 银 · 1 粮</span>':'<span>3　添粮五份　6 银</span>')+'<span>4　全队整补　5 银 · 1 粮</span>':''\n+  let a=ready(),bow=a.filter(e=>e.kind==='bow').length\n+  line.textContent=allies.length?'盾 '+(a.length-bow)+'　弓 '+bow+'　伤 '+(allies.length-a.length)+(hungry&&war.state==='fight'?'　缺粮':''):war.state==='roam'?'红旗下招兵 · 木栏后补粮':''\n+  for(let e of allies){\n+   let p=e.ch.feet,k=e.fall\n+   e.model.root.position.set(p[0],p[1]+e.walk.h-k*.708,p[2])\n+   e.model.root.rotation.set(-1.58*k-e.hit,e.ch.yaw,0,'YXZ')\n+   e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\n+  }\n+ }\n+ return Object.assign(party,{handle,begin,settle,struck,tick,draw,ready,teleport,save})\n+}\n+",
+          "hash": "a47e46e8939756696b89186222c4b43d0c72bd9ef1593aaa3f44381a50ca2054"
+        }
+      ]
+    },
+    {
+      "ms": 1532876,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"skirmish.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {V,\"))throw Error(\"import {V,\");s=s.replaceAll(\"import {V,\",\"import {company} from './company.js'\\nimport {V,\");\nif(!s.includes(\"   sound('horn');\"))throw Error(\"   sound('horn');\");s=s.replaceAll(\"   sound('horn');\",\"   war.party.begin()\\n   sound('horn');\");\nif(!s.includes(\"   save()\\n }\"))throw Error(\"   save()\\n }\");s=s.replaceAll(\"   save()\\n }\",\"   war.party.settle(win)\\n }\");\nif(!s.includes(\"  war.aim-=dt\"))throw Error(\"  war.aim-=dt\");s=s.replaceAll(\"  war.aim-=dt\",\"  war.party.handle(i)\\n  war.aim-=dt\");\nif(!s.includes(\"  war.t+=DT;\"))throw Error(\"  war.t+=DT;\");s=s.replaceAll(\"  war.t+=DT;\",\"  war.party.tick()\\n  war.t+=DT;\");\nif(!s.includes(\"let dx=ch.feet[0],dz=ch.feet[2],u=ch.yaw\"))throw Error(\"let dx=ch.feet[0],dz=ch.feet[2],u=ch.yaw\");s=s.replaceAll(\"let dx=ch.feet[0],dz=ch.feet[2],u=ch.yaw\",\"let dx=e.aim.feet[0],dz=e.aim.feet[2],u=e.aim.yaw\");\nif(!s.includes(\"let t=[dx+1.69\"))throw Error(\"let t=[dx+1.69\");s=s.replaceAll(\"let t=[dx+1.69\",\"let t=e.aim!==ch?e.aim.feet:[dx+1.69\");\nif(!s.includes(\" return Object.assign(war,{input,tick,hurt,hit,plan,separate,draw,route,begin,reset})\"))throw Error(\" return Object.assign(war,{input,tick,hurt,hit,plan,separate,draw,route,begin,reset})\");s=s.replaceAll(\" return Object.assign(war,{input,tick,hurt,hit,plan,separate,draw,route,begin,reset})\",\" Object.assign(war,{input,tick,hurt,hit,plan,separate,draw,route,begin,reset})\\n war.party=company(base,env,war,deck,tools)\\n return war\");\nfs.writeFileSync(p,s);}\n {let p=\"spar.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"deck,{soldier,say,node}\"))throw Error(\"deck,{soldier,say,node}\");s=s.replaceAll(\"deck,{soldier,say,node}\",\"deck,{soldier,say,node,locate}\");\nif(!s.includes(\"e.act.rider=ride.mounted;\"))throw Error(\"e.act.rider=ride.mounted;\");s=s.replaceAll(\"e.act.rider=ride.mounted;\",\"e.act.rider=e.aim===ch&&ride.mounted;\");\nif(!s.includes(\"   const hit=contact(edge,act.last,ch.feet,ride.mounted?.476:.37,ride.mounted?1.264:.472,ride.mounted?2.56:1.65)\\n   if(hit){act.hit.add(player);reply(e,hit)}\"))throw Error(\"   const hit=contact(edge,act.last,ch.feet,ride.mounted?.476:.37,ride.mounted?1.264:.472,ride.mounted?2.56:1.65)\\n   if(hit){act.hit.add(player);reply(e,hit)}\");s=s.replaceAll(\"   const hit=contact(edge,act.last,ch.feet,ride.mounted?.476:.37,ride.mounted?1.264:.472,ride.mounted?2.56:1.65)\\n   if(hit){act.hit.add(player);reply(e,hit)}\",\"   let q=e.aim,high=q===ch&&ride.mounted\\n   const hit=contact(edge,act.last,q.feet,high?.476:.37,high?1.264:.472,high?2.56:1.65)\\n   if(hit){act.hit.add(q);if(q===ch)reply(e,hit);else if(!e.victim.dead)war.party.struck(e.victim,e,hit)}\");\nif(!s.includes(\"   ai(e,d,angle(e.ch.feet,ch.feet),active)\"))throw Error(\"   ai(e,d,angle(e.ch.feet,ch.feet),active)\");s=s.replaceAll(\"   ai(e,d,angle(e.ch.feet,ch.feet),active)\",\"   if(!e.act||!e.aim||e.victim?.dead){\\n    e.aim=ch;e.victim=null\\n    if(!e.trainer&&active){\\n     for(let f of war.party.ready())if(dist(e.ch.feet,f.ch.feet)<dist(e.ch.feet,e.aim.feet)){\\n      e.aim=f.ch;e.victim=f\\n     }\\n    }\\n   }\\n   ai(e,dist(e.aim.feet,e.ch.feet),angle(e.ch.feet,e.aim.feet),active)\");\nif(!s.includes(\"  war.draw(t,dt)\"))throw Error(\"  war.draw(t,dt)\");s=s.replaceAll(\"  war.draw(t,dt)\",\"  war.draw(t,dt)\");\nif(!s.includes(\"  let tags=[]\"))throw Error(\"  let tags=[]\");s=s.replaceAll(\"  let tags=[]\",\"  war.party.draw(t,dt)\\n  let tags=[]\");\nif(!s.includes(\"if(!e.dead&&d<(e.trainer?10.2:15.4)\"))throw Error(\"if(!e.dead&&d<(e.trainer?10.2:15.4)\");s=s.replaceAll(\"if(!e.dead&&d<(e.trainer?10.2:15.4)\",\"if(!e.dead&&d<(e.trainer?10.2:16.4)&&(e.trainer||deck.marked===e||d>6)\");\nif(!s.includes(\"    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'出剑在即':e.block>.56?'举盾':e.name)+'</b>\"))throw Error(\"    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'出剑在即':e.block>.56?'举盾':e.name)+'</b>\");s=s.replaceAll(\"    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'出剑在即':e.block>.56?'举盾':e.name)+'</b>\",\"    e.label.innerHTML='<b>'+(e.trainer?e.rest>0?'整备中':e.name:d>7&&e.idx===0?e.name:'')+'</b>\");\nif(!s.includes(\"    e.label.classList.toggle('wind',!!wind)\"))throw Error(\"    e.label.classList.toggle('wind',!!wind)\");s=s.replaceAll(\"    e.label.classList.toggle('wind',!!wind)\",\"    e.label.classList.toggle('wind',false)\");\nif(!s.includes(\"    tags.push([around,dy]);locate(e.label,V(x,y+dy,z))\"))throw Error(\"    tags.push([around,dy]);locate(e.label,V(x,y+dy,z))\");s=s.replaceAll(\"    tags.push([around,dy]);locate(e.label,V(x,y+dy,z))\",\"    tags.push([around,dy]);locate(e.label,V(x,y+dy,z))\\n    if(abs(parseFloat(e.label.style.left)-50)<16&&parseFloat(e.label.style.top)>28)e.label.style.display='none'\");\nif(!s.includes(\"  hint.textContent=message\"))throw Error(\"  hint.textContent=message\");s=s.replaceAll(\"  hint.textContent=message\",\"  hint.textContent=war.party.near?'':message\");\nfs.writeFileSync(p,s);}\n {let p=\"riding.css\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\".foeTag.bad{color:\"))throw Error(\".foeTag.bad{color:\");s=s.replaceAll(\".foeTag.bad{color:\",\".foeTag.bad{min-width:44px;color:\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 70,
+      "by": "Codex"
+    },
+    {
+      "ms": 1533021,
+      "command": "exit",
+      "detail": "",
+      "number": 70,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1533118,
+      "command": "diff",
+      "detail": "修改 src/act/feng/riding.css，修改 src/act/feng/skirmish.js，修改 src/act/feng/spar.js",
+      "number": 70,
+      "changed": [
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -24,7 +24,7 @@\n .health,.warStatus,.verdict{position:absolute}.health{bottom:11.7%;left:3%;font-size:12px;color:#ffe2a5;width:157px;border-bottom:6px solid #241815d9}.health div{padding-bottom:4px;white-space:nowrap;display:flex;justify-content:space-between}.health strong{color:white}.health i{position:absolute;height:5px;background:#c94630;box-shadow:0 0 0 1px #e6bd8488}\n .warStatus{top:4%;right:3%;font-size:15px;letter-spacing:2px;text-align:right}\n .warStatus small{display:block;letter-spacing:1px;color:#ffe6b4}.warStatus kbd{border:1px solid #ffe3a595;padding:1px 4px;border-radius:3px}\n-.foeTag.bad{color:#ffe2dc}.foeTag.bad i{background:#ec6941}\n+.foeTag.bad{min-width:44px;color:#ffe2dc}.foeTag.bad i{background:#ec6941}\n .verdict{left:50%;top:22%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:15px serif;color:#fae9b6;background:linear-gradient(90deg,transparent,#1a181bcc 33%,#1a181bcc 67%,transparent);padding:14px 64px}.verdict b{display:block;font-size:30px;letter-spacing:8px;margin-bottom:8px}\n .verdict:empty,.downed #prompt,.downed #keys,.downed .skill,.downed .cutHint,.downed .impact,.downed .foeTag{display:none!important}\n #steppe.downed{box-shadow:0 0 235px 58px #180507c9 inset}\n",
+          "hash": "f13e056540bb4a255ddd21b5b9ddb7b903201f5f9364394f37e641e09b691f0b"
+        },
+        {
+          "file": "src/act/feng/skirmish.js",
+          "op": "修改",
+          "patch": "@@ -1,3 +1,4 @@\n+import {company} from './company.js'\n import {V,clamp,sat,min,max,hypot,sin,cos,PI,abs} from './form.js'\n import {dampAngle} from '../camera-math.js'\n const distance=(a,b)=>hypot(a[0]-b[0],a[2]-b[2])\n@@ -34,6 +35,7 @@\n     ch.yaw=dir(ch.feet,enemies[0].ch.feet)\n     cam.pitch=max(.184,cam.pitch)\n    }\n+   war.party.begin()\n    sound('horn');say('鸦旗来袭')\n  }\n  function finish(win){\n@@ -44,7 +46,7 @@\n     wallet.losses++;war.reward=min(8,wallet.coins);wallet.coins-=war.reward\n     ride.speed=0;deck.player.act=null\n    }\n-   save()\n+   war.party.settle(win)\n  }\n  function hurt(e,amount){\n   if(e.dead||war.state!=='fight')return\n@@ -60,6 +62,7 @@\n   if(!war.hp)finish(false)\n  }\n  function input(i,dt){\n+  war.party.handle(i)\n   war.aim-=dt\n   if(i.pressed.has('KeyB')&&war.state!=='lost'){\n    if(war.state==='won'&&war.t>1)reset()\n@@ -81,6 +84,7 @@\n   if(war.aim>0&&war.state==='fight'&&!i.look[0])cam.yaw=dampAngle(cam.yaw,dir(ch.feet,enemies[0].ch.feet),8,dt)\n  }\n  function tick(){\n+  war.party.tick()\n   war.t+=DT;war.inv-=DT\n   const d=min(...enemies.map(e=>distance(e.ch.feet,ch.feet)))\n   if(war.state==='roam'&&d<16.9)begin()\n@@ -105,8 +109,8 @@\n    a=dir(p,t);v=min(2.06,distance(p,t)*2.6);goal=a\n   }else if(war.state==='fight'&&e.stun<=0){\n    let side=e.idx===1?1:e.idx===2?-1:0\n-   let dx=ch.feet[0],dz=ch.feet[2],u=ch.yaw\n-   let t=[dx+1.69*side*cos(u)+sin(u)*1.23,0,dz-1.69*side*sin(u)+cos(u)*1.23]\n+   let dx=e.aim.feet[0],dz=e.aim.feet[2],u=e.aim.yaw\n+   let t=e.aim!==ch?e.aim.feet:[dx+1.69*side*cos(u)+sin(u)*1.23,0,dz-1.69*side*sin(u)+cos(u)*1.23]\n    if(d>3.5){\n     ;[a,v]=route(e,t,e.idx===0?4.357:e.idx===1?5.13:4.65)\n     goal=a\n@@ -142,5 +146,7 @@\n   result.innerHTML=war.state==='won'?'<b>鸦旗溃败</b>缴获 '+war.reward+' 银币　口粮 +3　　B 再战':war.state==='lost'?'<b>战 败</b>遗失 '+war.reward+' 银币　　T 重整上鞍':''\n   hud.classList.toggle('downed',war.state==='lost')\n  }\n- return Object.assign(war,{input,tick,hurt,hit,plan,separate,draw,route,begin,reset})\n+ Object.assign(war,{input,tick,hurt,hit,plan,separate,draw,route,begin,reset})\n+ war.party=company(base,env,war,deck,tools)\n+ return war\n }\n",
+          "hash": "7ebbb17b6afa5524e831d3969e410ffac588f24f8706e4bba49b99578a9460cf"
+        },
+        {
+          "file": "src/act/feng/spar.js",
+          "op": "修改",
+          "patch": "@@ -67,7 +67,7 @@\n  }\n  let teacher=soldier(-2.46,30,0x176777,'教头 · 岩松')\n  teacher.trainer=true\n- const war=deck.war=skirmish(base,env,deck,{soldier,say,node})\n+ const war=deck.war=skirmish(base,env,deck,{soldier,say,node,locate})\n  function start(i){\n   if(i.guard||player.stun>0||ride.transfer||player.act)return\n   if(!i.attackPressed&&!i.pressed.has('KeyH'))return\n@@ -186,7 +186,7 @@\n   }else if(e.stun<=0){\n     if(!e.act&&e.cd<=0&&d<1.985){\n      e.act=attack(e.swings++%2===0?-1:1,.638,.293,.37)\n-     e.act.released=true;e.act.rider=ride.mounted;e.guard=0\n+     e.act.released=true;e.act.rider=e.aim===ch&&ride.mounted;e.guard=0\n      e.cd=2.187\n     }\n     if(!e.act){\n@@ -215,8 +215,9 @@\n   let edge=edgeAt(e,false)\n   e.trail(h,edge)\n   if(edge&&act&&!act.hit.size){\n-   const hit=contact(edge,act.last,ch.feet,ride.mounted?.476:.37,ride.mounted?1.264:.472,ride.mounted?2.56:1.65)\n-   if(hit){act.hit.add(player);reply(e,hit)}\n+   let q=e.aim,high=q===ch&&ride.mounted\n+   const hit=contact(edge,act.last,q.feet,high?.476:.37,high?1.264:.472,high?2.56:1.65)\n+   if(hit){act.hit.add(q);if(q===ch)reply(e,hit);else if(!e.victim.dead)war.party.struck(e.victim,e,hit)}\n    act.last=edge\n   }\n  }\n@@ -230,7 +231,15 @@\n    let d=dist(ch.feet,e.ch.feet),active=e.trainer?war.state!=='fight'&&d<6.44&&dist(ch.feet,e.spawn)<10.339:war.state==='fight'\n    if(!active&&d>63&&!e.trainer)continue\n    if(active&&d<6&&(!deck.marked||d<dist(ch.feet,deck.marked.ch.feet)))deck.marked=e\n-   ai(e,d,angle(e.ch.feet,ch.feet),active)\n+   if(!e.act||!e.aim||e.victim?.dead){\n+    e.aim=ch;e.victim=null\n+    if(!e.trainer&&active){\n+     for(let f of war.party.ready())if(dist(e.ch.feet,f.ch.feet)<dist(e.ch.feet,e.aim.feet)){\n+      e.aim=f.ch;e.victim=f\n+     }\n+    }\n+   }\n+   ai(e,dist(e.aim.feet,e.ch.feet),angle(e.ch.feet,e.aim.feet),active)\n   }\n  }\n  function locate(el,v){\n@@ -253,6 +262,7 @@\n    let k=sin(e.stun*11)*e.stun*2.3\n    e.target.rotation.set(-k*(e.force||0),0,k*(e.sign||0)*.76)\n   }\n+  war.party.draw(t,dt)\n   let tags=[]\n   for(let e of foes){\n    let [x,y,z]=e.ch.feet,d=dist(ch.feet,e.ch.feet)\n@@ -263,15 +273,16 @@\n    e.model.root.position.set(x,y+e.walk.h-.708*fall,z)\n    e.model.root.rotation.set(-e.hit-1.58*fall,e.ch.yaw,fall*.38,'YXZ')\n    e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\n-   if(!e.dead&&d<(e.trainer?10.2:15.4)&&(!e.trainer||war.state!=='fight')){\n+   if(!e.dead&&d<(e.trainer?10.2:16.4)&&(e.trainer||deck.marked===e||d>6)&&(!e.trainer||war.state!=='fight')){\n     let wind=e.act&&e.act.age<e.act.wind\n-    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'出剑在即':e.block>.56?'举盾':e.name)+'</b><i style=\"width:'+sat(e.trainer?spar.hp/5:e.hp/e.max)*100+'%\"></i>'\n+    e.label.innerHTML='<b>'+(e.trainer?e.rest>0?'整备中':e.name:d>7&&e.idx===0?e.name:'')+'</b><i style=\"width:'+sat(e.trainer?spar.hp/5:e.hp/e.max)*100+'%\"></i>'\n     e.label.classList.toggle('bad',!e.trainer)\n-    e.label.classList.toggle('wind',!!wind)\n+    e.label.classList.toggle('wind',false)\n     let dy=2.31\n     let around=angle(ch.feet,e.ch.feet)\n     for(let [a,k] of tags)if(abs(degree(around,a))<.587)dy=max(dy,k+.389)\n     tags.push([around,dy]);locate(e.label,V(x,y+dy,z))\n+    if(abs(parseFloat(e.label.style.left)-50)<16&&parseFloat(e.label.style.top)>28)e.label.style.display='none'\n    }\n   }\n   if(war.state==='won'||war.state==='lost')notice.style.opacity=0\n@@ -285,7 +296,7 @@\n   else if(ride.mounted&&z<10&&z>-2&&abs(ch.feet[0])<4)message='右靶　长按 J 举剑 · 松开斩击　　H 左斩'\n   else if(ride.mounted&&z<23&&z>14&&abs(ch.feet[0])<4)message='左靶　H 左斩　　风车后方与教头对练'\n   else if(ride.mounted&&z>=23&&z<38)message='直冲木靶　Shift　　教头对练　K 格挡'\n-  hint.textContent=message\n+  hint.textContent=war.party.near?'':message\n  }\n  return Object.assign(deck,{step,draw,read,options})\n }\n",
+          "hash": "9ce78838409ccc39e18313a89ba8e62bad07c65e69878373fa5804e5690a0179"
+        }
+      ]
+    },
+    {
+      "ms": 1533121,
+      "command": "exec",
+      "detail": "cat >> src/act/feng/riding.css <<'EOF'\n.seller{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:13px;color:#fff2b9;text-align:center;text-shadow:0 2px 2px #1d160e,0 0 4px #181613}\n.seller:after{display:block;content:'◆';color:#ffd566;font-size:9px}\n.ranks{position:absolute;top:calc(4% + 61px);left:3%;font-size:12px;color:#ffe9ac}\n.trade{position:absolute;left:3%;top:35%;padding:14px 23px 15px 15px;border-left:2px solid #ebc482;background:linear-gradient(90deg,#161919ec,#171a18bd 80%,transparent);color:#ffeecd;line-height:2.07;letter-spacing:1px}\n.trade:empty{display:none}.trade b{display:block;margin-bottom:3px;color:#ffcf87;font:700 16px serif}.trade span{display:block;font-size:13px}\n\nEOF",
+      "number": 71,
+      "by": "Codex"
+    },
+    {
+      "ms": 1533173,
+      "command": "exit",
+      "detail": "",
+      "number": 71,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1533261,
+      "command": "diff",
+      "detail": "修改 src/act/feng/riding.css",
+      "number": 71,
+      "changed": [
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -30,3 +30,9 @@\n #steppe.downed{box-shadow:0 0 235px 58px #180507c9 inset}\n @media(max-height:610px){.health{bottom:16%}.cutHint{bottom:15%}}\n @media(pointer:coarse){.health{bottom:36%}}\n+.seller{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:13px;color:#fff2b9;text-align:center;text-shadow:0 2px 2px #1d160e,0 0 4px #181613}\n+.seller:after{display:block;content:'◆';color:#ffd566;font-size:9px}\n+.ranks{position:absolute;top:calc(4% + 61px);left:3%;font-size:12px;color:#ffe9ac}\n+.trade{position:absolute;left:3%;top:35%;padding:14px 23px 15px 15px;border-left:2px solid #ebc482;background:linear-gradient(90deg,#161919ec,#171a18bd 80%,transparent);color:#ffeecd;line-height:2.07;letter-spacing:1px}\n+.trade:empty{display:none}.trade b{display:block;margin-bottom:3px;color:#ffcf87;font:700 16px serif}.trade span{display:block;font-size:13px}\n+\n",
+          "hash": "df441fc8d63a6e0183f96697e2168c5c6ec39bc842da6b127c8149d26b58a004"
+        }
+      ]
+    },
+    {
+      "ms": 1533263,
+      "command": "exec",
+      "detail": "sed -i 's/battle.war.state,battle.war.hp,/battle.war.state,battle.war.hp,battle.war.party.allies.map(e=>[Math.round(e.ch.feet[0]),Math.round(e.ch.feet[2]),e.hp]),/' /tmp/war.mjs\nnode /tmp/war.mjs f109,w 600,s 200,1 200,2 260,1 @recruit 300,b 3900 @vanguard 3000 @duel",
+      "number": 72,
+      "by": "Codex"
+    },
+    {
+      "ms": 1549791,
+      "command": "exit",
+      "detail": "[\n  170,\n  4734,\n  [ '0.0', '3.3', '9.7' ],\n  '0.00',\n  '0.00',\n  '5.5',\n  '　B 迎战\\n' +\n    '体力　100\\n' +\n    '　\\n' +\n    '银币 42　粮 6\\n' +\n    '风车驿 · 募兵\\n' +\n    '1　赤盾步兵　10 银 · 1 粮\\n' +\n    '2　林地弓手　14 银 · 1 粮\\n' +\n    '4　全队整补　5 银 · 1 粮\\n' +\n    '红旗下招兵 · 木栏后',\n  'roam',\n  100,\n  [],\n  [ [ 4, -25, 4 ], [ 7, -28, 3 ], [ 1, -28, 3 ] ]\n]\n[\n  214,\n  5478,\n  [ '0.0', '3.2', '10.6' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '　B 迎战\\n' +\n    '体力　100\\n' +\n    '　\\n' +\n    '银币 42　粮 6\\n' +\n    '风车驿 · 募兵\\n' +\n    '1　赤盾步兵　10 银 · 1 粮\\n' +\n    '2　林地弓手　14 银 · 1 粮\\n' +\n    '4　全队整补　5 银 · 1 粮\\n' +\n    '红旗下招兵 · 木栏后',\n  'roam',\n  100,\n  [],\n  [ [ 5, -25, 4 ], [ 8, -28, 3 ], [ 1, -28, 3 ] ]\n]\n[\n  238,\n  5878,\n  [ '0.0', '3.2', '10.6' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '　B 迎战\\n' +\n    '体力　100\\n' +\n    '　\\n' +\n    '银币 32　粮 5\\n' +\n    '风车驿 · 募兵\\n' +\n    '1　赤盾步兵　10 银 · 1 粮\\n' +\n    '2　林地弓手　14 银 · 1 粮\\n' +\n    '4　全队整补　5 银 · 1 粮\\n' +\n    '盾 1　弓 0　伤 0',\n  'roam',\n  100,\n  [ [ -1, 9, 5 ] ],\n  [ [ 5, -26, 4 ], [ 8, -29, 3 ], [ 1, -29, 3 ] ]\n]\n[\n  259,\n  6236,\n  [ '0.0', '3.2', '10.6' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '　B 迎战\\n' +\n    '体力　100\\n' +\n    '　\\n' +\n    '银币 18　粮 4\\n' +\n    '风车驿 · 募兵\\n' +\n    '1　赤盾步兵　10 银 · 1 粮\\n' +\n    '2　林地弓手　14 银 · 1 粮\\n' +\n    '4　全队整补　5 银 · 1 粮\\n' +\n    '盾 1　弓 1　伤 0',\n  'roam',\n  100,\n  [ [ 1, 9, 5 ], [ -3, 9, 3 ] ],\n  [ [ 5, -26, 4 ], [ 8, -29, 3 ], [ 2, -29, 3 ] ]\n]\n[\n  288,\n  6736,\n  [ '0.0', '3.2', '10.6' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '　B 迎战\\n' +\n    '体力　100\\n' +\n    '　\\n' +\n    '银币 8　粮 3\\n' +\n    '风车驿 · 募兵\\n' +\n    '1　赤盾步兵　10 银 · 1 粮\\n' +\n    '2　林地弓手　14 银 · 1 粮\\n' +\n    '4　全队整补　5 银 · 1 粮\\n' +\n    '盾 2　弓 1　伤 0\\n',\n  'roam',\n  100,\n  [ [ 1, 9, 5 ], [ -2, 9, 3 ], [ -0, 8, 5 ] ],\n  [ [ 5, -27, 4 ], [ 8, -30, 3 ], [ 2, -30, 3 ] ]\n]\n[\n  306,\n  7034,\n  [ '0.0', '3.2', '10.6' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '　B 迎战\\n' +\n    '体力　100\\n' +\n    '　\\n' +\n    '银币 8　粮 3\\n' +\n    '风车驿 · 募兵\\n' +\n    '1　赤盾步兵　10 银 · 1 粮\\n' +\n    '2　林地弓手　14 银 · 1 粮\\n' +\n    '4　全队整补　5 银 · 1 粮\\n' +\n    '盾 2　弓 1　伤 0\\n',\n  'roam',\n  100,\n  [ [ 1, 9, 5 ], [ -2, 9, 3 ], [ 1, 8, 5 ] ],\n  [ [ 5, -27, 4 ], [ 8, -30, 3 ], [ 1, -30, 3 ] ]\n]\n[\n  334,\n  7482,\n  [ '0.0', '3.2', '10.6' ],\n  '3.02',\n  '2.85',\n  '0.0',\n  ' · B 转身\\n体力　100\\n　\\n银币 8　粮 1\\n盾 2　弓 1　伤 0',\n  'fight',\n  100,\n  [ [ 1, 7, 5 ], [ -2, 7, 3 ], [ 1, 6, 5 ] ],\n  [ [ 5, -26, 4 ], [ 8, -28, 3 ], [ 1, -28, 3 ] ]\n]\n[\n  573,\n  11433,\n  [ '0.0', '3.2', '10.6' ],\n  '3.02',\n  '3.01',\n  '0.0',\n  ' · B 转身\\n体力　100\\n　\\n银币 8　粮 1\\n盾 2　弓 1　伤 0',\n  'fight',\n  100,\n  [ [ 3, -11, 5 ], [ -0, -0, 3 ], [ 3, -12, 3 ] ],\n  [ [ 3, -13, 1 ], [ 5, -13, 3 ], [ 2, -14, 3 ] ]\n]\n[\n  585,\n  11638,\n  [ '0.0', '3.2', '10.6' ],\n  '3.02',\n  '3.01',\n  '0.0',\n  ' · B 转身\\n体力　100\\n　\\n银币 8　粮 1\\n盾 2　弓 1　伤 0',\n  'fight',\n  100,\n  [ [ 3, -12, 5 ], [ -0, -0, 3 ], [ 4, -12, 2 ] ],\n  [ [ 3, -13, 0 ], [ 5, -13, 3 ], [ 2, -13, 3 ] ]\n]\n[\n  765,\n  14665,\n  [ '0.0', '3.2', '10.6' ],\n  '3.02',\n  '3.01',\n  '0.0',\n  ' · B 转身\\n体力　100\\n　\\n银币 8　粮 1\\n盾 1　弓 1　伤 1',\n  'fight',\n  100,\n  [ [ 3, -12, 4 ], [ -0, -0, 3 ], [ 4, -12, 0 ] ],\n  [ [ 3, -13, 0 ], [ 4, -12, 2 ], [ 2, -13, 1 ] ]\n]\n[\n  777,\n  14870,\n  [ '0.0', '3.2', '10.6' ],\n  '3.02',\n  '3.01',\n  '0.0',\n  ' · B 转身\\n体力　100\\n　\\n银币 8　粮 1\\n盾 1　弓 1　伤 1',\n  'fight',\n  100,\n  [ [ 3, -12, 4 ], [ -0, -0, 3 ], [ 4, -12, 0 ] ],\n  [ [ 3, -13, 0 ], [ 4, -12, 2 ], [ 2, -13, 1 ] ]\n]\n",
+      "number": 72,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1571949,
+      "command": "message",
+      "detail": "V4 实测招了两名赤盾、一名林弓，银币从 42 降到 8，迎战后又消耗了两份粮。步兵冲到南坡，弓手留在后方射击，一名步兵重伤。截图里刚入队的士兵会挤到镜头前，我在调随行间距。"
+    },
+    {
+      "ms": 1574517,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"company.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"(1.86+row*.51)\"))throw Error(\"(1.86+row*.51)\");s=s.replaceAll(\"(1.86+row*.51)\",\"(2.42+row*.719)\");\nif(!s.includes(\"(2+row)\"))throw Error(\"(2+row)\");s=s.replaceAll(\"(2+row)\",\"(1.631+row*.663)\");\nif(!s.includes(\"   e.model.pose(\"))throw Error(\"   e.model.pose(\");s=s.replaceAll(\"   e.model.pose(\",\"   const view=env.camera,front=V(...p).add(V(0,1.206,0)).sub(view.position)\\n   e.model.root.visible=front.length()>.91&&!(front.length()<5.25&&front.clone().normalize().dot(view.getWorldDirection(V()))>.977)\\n   e.model.pose(\");\nif(!s.includes(\"if(show){\\n     tag\"))throw Error(\"if(show){\\n     tag\");s=s.replaceAll(\"if(show){\\n     tag\",\"if(show&&(!near||near===i+1)){\\n     tag\");\nfs.writeFileSync(p,s);}\n {let p=\"skirmish.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"体力　\"))throw Error(\"体力　\");s=s.replaceAll(\"体力　\",\"生命　\");\nfs.writeFileSync(p,s);}\n {let p=\"spar.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"    if(abs(parseFloat(e.label.style.left)-50)<16\"))throw Error(\"    if(abs(parseFloat(e.label.style.left)-50)<16\");s=s.replaceAll(\"    if(abs(parseFloat(e.label.style.left)-50)<16\",\"    if(abs(parseFloat(e.label.style.left)-50)<19\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 73,
+      "by": "Codex"
+    },
+    {
+      "ms": 1574664,
+      "command": "exit",
+      "detail": "",
+      "number": 73,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1574761,
+      "command": "diff",
+      "detail": "修改 src/act/feng/company.js，修改 src/act/feng/skirmish.js，修改 src/act/feng/spar.js",
+      "number": 73,
+      "changed": [
+        {
+          "file": "src/act/feng/company.js",
+          "op": "修改",
+          "patch": "@@ -115,8 +115,8 @@\n  }\n  function steer(e,n){\n   const p=e.ch.feet,home=ch.feet,bow=e.kind==='bow',u=ch.yaw\n-  let row=Math.floor(n/2),side=(n%2?-1:1)*(1.86+row*.51)\n-  let slot=[home[0]+side*cos(u)-(2+row)*sin(u),0,home[2]-side*sin(u)-(2+row)*cos(u)]\n+  let row=Math.floor(n/2),side=(n%2?-1:1)*(2.42+row*.719)\n+  let slot=[home[0]+side*cos(u)-(1.631+row*.663)*sin(u),0,home[2]-side*sin(u)-(1.631+row*.663)*cos(u)]\n   const choices=enemies.filter(v=>!v.dead).sort((a,b)=>range(a.ch.feet,p)-range(b.ch.feet,p))\n   const target=war.state==='fight'?choices[0]:null,q=target?.ch.feet\n   e.cd-=h;e.stun-=h;e.hit=max(0,e.hit-h)\n@@ -181,7 +181,7 @@\n    const v=f.root.position.clone(),d=range(ch.feet,v.toArray()),show=d<18&&war.state!=='fight'&&war.state!=='lost'\n    if(show&&d<5.312)near=i+1\n    let tag=signs[i]\n-   if(show){\n+   if(show&&(!near||near===i+1)){\n      tag.textContent=i===0?'募兵官  ·  岑铎':'粮商  ·  荷娘'\n      v.y+=2.159;locate(tag,v)\n    }else tag.style.display='none'\n@@ -194,6 +194,8 @@\n    let p=e.ch.feet,k=e.fall\n    e.model.root.position.set(p[0],p[1]+e.walk.h-k*.708,p[2])\n    e.model.root.rotation.set(-1.58*k-e.hit,e.ch.yaw,0,'YXZ')\n+   const view=env.camera,front=V(...p).add(V(0,1.206,0)).sub(view.position)\n+   e.model.root.visible=front.length()>.91&&!(front.length()<5.25&&front.clone().normalize().dot(view.getWorldDirection(V()))>.977)\n    e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\n   }\n  }\n",
+          "hash": "50d23092061ccca644525255a92abfe7810ef91a1672053c38973850a02cdbd5"
+        },
+        {
+          "file": "src/act/feng/skirmish.js",
+          "op": "修改",
+          "patch": "@@ -137,7 +137,7 @@\n  }\n  function draw(t,dt){\n   let live=enemies.filter(e=>!e.dead)\n-  health.innerHTML='<div><strong>体力　'+war.hp+'</strong>　 <span>银币 '+wallet.coins+'　粮 '+wallet.food+'</span></div><i style=\"width:'+war.hp+'%\"></i>'\n+  health.innerHTML='<div><strong>生命　'+war.hp+'</strong>　 <span>银币 '+wallet.coins+'　粮 '+wallet.food+'</span></div><i style=\"width:'+war.hp+'%\"></i>'\n   let near=live.sort((a,b)=>distance(ch.feet,a.ch.feet)-distance(ch.feet,b.ch.feet))[0]\n   let d=near?distance(ch.feet,near.ch.feet):0\n   let a=near?dir(ch.feet,near.ch.feet)-cam.yaw:0\n",
+          "hash": "050183c9e56e19c6718adc836c5284a5f197899a4c1ba9352f045e0a72aa3bcd"
+        },
+        {
+          "file": "src/act/feng/spar.js",
+          "op": "修改",
+          "patch": "@@ -282,7 +282,7 @@\n     let around=angle(ch.feet,e.ch.feet)\n     for(let [a,k] of tags)if(abs(degree(around,a))<.587)dy=max(dy,k+.389)\n     tags.push([around,dy]);locate(e.label,V(x,y+dy,z))\n-    if(abs(parseFloat(e.label.style.left)-50)<16&&parseFloat(e.label.style.top)>28)e.label.style.display='none'\n+    if(abs(parseFloat(e.label.style.left)-50)<19&&parseFloat(e.label.style.top)>28)e.label.style.display='none'\n    }\n   }\n   if(war.state==='won'||war.state==='lost')notice.style.opacity=0\n",
+          "hash": "695a2252919df79c605b91357efa9691fdbe6abea8899acee81c653d18a9c532"
+        }
+      ]
+    },
+    {
+      "ms": 1587925,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame(); await f.waitForFunction(()=>window.__act?.ready&&__act.steps>0);await ui.locator(\"#view\").focus();const k=page.keyboard;const ms=n=>page.waitForTimeout(n);await k.down('w');await f.waitForFunction(()=>__act.ch.feet[2]>=8.5);await k.up('w');await k.down('s');await ms(530);await k.up('s');await k.press('1');await ms(200);await k.press('2');await f.waitForFunction(()=>__act.battle.war.party.allies.length>=2);await k.press('b');await f.waitForFunction(()=>__act.battle.war.state==='fight'&&__act.battle.war.party.allies[0].ch.feet[2]<5);assert((await save())['feng.host']);return true;",
+      "number": 74,
+      "by": "Codex"
+    },
+    {
+      "ms": 1596830,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 74,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 1596962,
+      "command": "stage",
+      "detail": "起点按 W 直走到右靶就按 S，近募兵官按 1 招盾兵、2 招弓手，4 整补。越过木栏到左侧粮摊按 3 买粮。B 率队迎战，有战利、伤亡和耗粮，钱粮与名册自动保存。",
+      "step": 5,
+      "title": "V4 · 风车驿募兵｜赤盾与林弓",
+      "number": 74,
+      "hash": "69fed723455272dcced1b0a46d49922d9217dd01997ac50c33a0b1dd75ad3b86",
+      "demo": [
+        {
+          "keys": [
+            "KeyW"
+          ],
+          "ms": 2040
+        },
+        {
+          "keys": [
+            "KeyS"
+          ],
+          "ms": 540
+        },
+        {
+          "keys": [
+            "Digit1"
+          ],
+          "ms": 240
+        },
+        {
+          "keys": [],
+          "ms": 190
+        },
+        {
+          "keys": [
+            "Digit2"
+          ],
+          "ms": 220
+        },
+        {
+          "keys": [],
+          "ms": 290
+        },
+        {
+          "keys": [
+            "Digit1"
+          ],
+          "ms": 220
+        },
+        {
+          "keys": [],
+          "ms": 540
+        },
+        {
+          "keys": [
+            "KeyB"
+          ],
+          "ms": 400
+        },
+        {
+          "keys": [],
+          "ms": 2000
+        },
+        {
+          "keys": [
+            "KeyW"
+          ],
+          "ms": 2100
+        },
+        {
+          "keys": [
+            "KeyS"
+          ],
+          "ms": 610
+        },
+        {
+          "keys": [],
+          "ms": 1100
+        },
+        {
+          "keys": [
+            "KeyJ"
+          ],
+          "ms": 470
+        },
+        {
+          "keys": [],
+          "ms": 830
+        }
+      ],
+      "note": "向北骑到第一靶，找募兵官按 1、2、1。招来两盾一弓，42 银剩 8。按 B 回身迎战，弓手留在身后，盾兵跑过我在前面接敌。对照列队骑兵画面，红披风、绿斗篷能分辨队伍，还需要看得见的阵位和战旗。",
+      "cover": "stage-5.jpg"
     }
   ]
 }
