@@ -51,6 +51,9 @@ const walk=[{keys:['KeyW'],ms:1150},{keys:['KeyW','ShiftLeft'],ms:780},
 
 export function player(host,{loaded,playing,state,problem,loading}){
   let current,pending,request;
+  // The sandbox keeps its working copy. A scripted visit must never write
+  // into the player's wallet, party or checkpoint, even after a takeover.
+  const temporary={setItem(){}};
   function abort(){
     request?.abort();
     if(pending){clearTimeout(pending.timeout);pending.frame.remove();pending=null;}
@@ -62,21 +65,22 @@ export function player(host,{loaded,playing,state,problem,loading}){
     const slot=[pending,current].find(c=>c&&e.source===c.frame.contentWindow);
     if(!slot||e.origin!==(slot.version.level?location.origin:'null'))return;
     if(e.data?.type==='glf-save'){
-      receiveSave(e,slot.frame,localStorage,slot.key);return;
+      receiveSave(e,slot.frame,slot.trial?temporary:localStorage,slot.key);return;
     }
     if(slot===pending&&e.data?.type==='studio/ready'){
       clearTimeout(slot.timeout);
       current?.frame.remove();
       current=slot;pending=null;
       slot.frame.classList.remove('pending');
-      loading(false);state(false);loaded(slot.version);
+      loading(false);state(false);loaded(slot.version,slot.trial);
+      if(slot.trial&&!pending)demo(true);
     }else if(slot===current){
       if(e.data?.type==='studio/playing')playing();
       if(e.data?.type==='studio/running')state(true);
       if(e.data?.type==='studio/idle')state(false);
     }
   });
-  async function show(version){
+  async function show(version,trial=false){
     abort();
     const ctrl=request=new AbortController();
     loading(true);
@@ -85,7 +89,7 @@ export function player(host,{loaded,playing,state,problem,loading}){
       frame.title='试玩 · '+version.title;
       frame.className='pending';
       const key='glf.live.'+version.ref;
-      pending={frame,version,key,timeout:setTimeout(()=>fail('这版未按时启动，原来的版本还在。可以重新载入。'),45000)};
+      pending={frame,version,key,trial,timeout:setTimeout(()=>fail('这版未按时启动，原来的版本还在。可以重新载入。'),45000)};
       if(version.level){
         // Only the bundled, trusted whitebox may run with the studio origin.
         frame.addEventListener('load',()=>{
@@ -97,11 +101,16 @@ export function player(host,{loaded,playing,state,problem,loading}){
         },{once:true});
         frame.src='../../act/?level='+encodeURIComponent(version.level)+'&as=live-'+encodeURIComponent(version.level);
       }else{
-        const res=await fetch(version.url,{signal:ctrl.signal});
-        if(!res.ok)throw Error('没有取到这一版，请检查本机工坊。');
-        const {pack}=await res.json();if(ctrl.signal.aborted)return;
+        let pack=current?.version===version&&current.pack;
+        if(!pack){
+          const res=await fetch(version.url,{signal:ctrl.signal});
+          if(!res.ok)throw Error('没有取到这一版，请检查本机工坊。');
+          pack=(await res.json()).pack;
+          if(ctrl.signal.aborted)return;
+        }
+        pending.pack=pack;
         let initial={};
-        try{initial=JSON.parse(localStorage.getItem(key))||{};}catch{}
+        if(!trial)try{initial=JSON.parse(localStorage.getItem(key))||{};}catch{}
         frame.setAttribute('sandbox','allow-scripts allow-pointer-lock');
         const bridge='<script>('+controls.toString()+')(window)<\/script>';
         frame.srcdoc=playDocument(pack,initial).replace('</body>',()=>bridge+'</body>');

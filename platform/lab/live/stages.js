@@ -49,10 +49,11 @@ export function stageBrowser({versions,select,focusGame}){
     $('#title').textContent=v.title;
     $('#title').title=v.title;
     $('#how').textContent=v.how||'点进画面操作，或让脚本试跑。';
+    $('#how').scrollTop=0;
     $('#keys').hidden=!v.level;
     versions.forEach(x=>x.button.setAttribute('aria-pressed',String(v===x)));
     near(v.button);update();
-    if(root.classList.contains('wide'))focusGame();
+    if(root.classList.contains('wide')&&!$('dialog[open]'))focusGame();
   }
   function inspect(idx){
     const v=versions[idx];if(!v)return;
@@ -148,7 +149,7 @@ export function stageBrowser({versions,select,focusGame}){
     focusGame();
   });
   addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&root.classList.contains('wide')&&!document.fullscreenElement&&!album.open)toggleWide(false);
+    if(e.key==='Escape'&&root.classList.contains('wide')&&!document.fullscreenElement&&!$('dialog[open]'))toggleWide(false);
   });
   if(new URLSearchParams(location.search).get('game')==='1')toggleWide(true);
   return {add,loaded,inspect,update};

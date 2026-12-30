@@ -10,7 +10,7 @@ const slug=s=>/^[a-z0-9-]{1,48}$/.test(s||'');
 const example=slug(params.get('example'))?params.get('example'):'';
 const base={ref:'project:plain',title:'白模起点',level:'plain',how:'点进画面就能走。也可以让脚本试跑，按键或点一下随时接手。'};
 const versions=[],commands=new Map(),feedback=new Map();
-let selected=base,latest=base,current,requested,running=false,busy=false,driving=false,loading=false;
+let selected=base,latest=base,current,requested,running=false,busy=false,driving=false,loading=false,trial=false;
 let start=0,lastHash,activity='',cursor=0,attempt,auto=false;
 let run=local&&validId(params.get('run'))?params.get('run'):'';
 let stopReplay,commandCount=0,reviewFirst=!!example&&params.get('play')!=='1'&&!run;
@@ -52,10 +52,15 @@ function ui(){
     const a=link('打开本机 ↗',desktop+'/lab/live/'+(example?'?example='+example+'&at='+encodeURIComponent(selected.ref):''));
     a.target='_blank';a.rel='noopener noreferrer';$('#account').append(a);
   }
-  $('#signal').textContent=driving?'演示中':current?'可操作':'载入中';
+  $('#signal').textContent=driving?'演示中':trial?'临时试玩':current?'可操作':'载入中';
   $('#signal').classList.toggle('online',!!current);
   $('#demo').disabled=!current||loading;
-  $('#demo span').textContent=driving?'接手':'脚本试玩';
+  $('#resume').hidden=!trial;
+  $('#resume').disabled=loading;
+  $('#reload').hidden=trial;
+  $('#helpBtn').disabled=!current;
+  $('#demo span').textContent=driving?'接手':trial?'再演示':current&&!current.demo&&!current.level?'试走':'脚本试玩';
+  $('#demo').title=driving?'接手操作':current?.level?'用脚本在白模中试走':'从头演示，接手后也不会改动个人存档';
   $('#demo').classList.toggle('on',driving);
 }
 function banner(){
@@ -75,7 +80,8 @@ function take(){
 }
 const stages=stageBrowser({versions,select:v=>show(v),focusGame:()=>current&&game.focus()});
 const game=player($('#scene'),{
-  loaded(v){
+  loaded(v,temporary){
+    trial=temporary;
     current=selected=v;requested=null;auto=false;
     stages.loaded(v);
     ui();banner();
@@ -121,8 +127,23 @@ follow.onchange=()=>{
   else take();
 };
 $('#arrived').onclick=()=>show(latest);
-$('#demo').onclick=()=>{take();game.demo(!driving);};
-$('#reload').onclick=()=>show(current||selected,false,true);
+$('#demo').onclick=()=>{
+  take();
+  if(driving||current.level)game.demo(!driving);
+  else{requested=current;game.show(current,true);}
+};
+$('#resume').onclick=$('#reload').onclick=()=>show(current||selected,false,true);
+const manual=$('#manual');
+$('#helpBtn').onclick=()=>{
+  $('#manualTitle').textContent=current.title;
+  $('#instructions').textContent=$('#how').textContent;
+  $('#practice').textContent=current.level?'点进画面后用 WASD 行走，Shift 奔跑，空格跳跃，拖动转向。':
+    (current.demo?'脚本会从头示范这版的操作。':'这版可用试走看看移动，具体操作请自己试。')+
+    '按键或点进画面就能接手。演示和接手时使用临时进度，点「回到存档」恢复自己的游戏。';
+  manual.showModal();
+};
+$('#closeHelp').onclick=$('#backToPlay').onclick=()=>manual.close();
+manual.onclose=()=>game.focus();
 $('#fold').onclick=()=>{
   const atEnd=nearEnd();
   const folded=thread.classList.toggle('quiet');

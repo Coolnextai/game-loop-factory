@@ -154,6 +154,12 @@ body.wide main{grid-template-columns:1fr}
 #thumbnails [aria-pressed=true]{color:var(--accent);background:var(--tint)}
 #pick{background:var(--accent);color:#18132c;font-weight:650;padding:7px 18px}
 #return{display:none}
+#manual{max-height:90dvh;overflow:auto}
+#manual h2{margin:14px 0 9px;font-size:18px}
+#instructions{white-space:pre-line;line-height:1.8}
+#practice{margin:18px 0;color:var(--dim);font-size:13px;line-height:1.65}
+#backToPlay{background:var(--accent);color:#18132c;font-weight:650;margin-left:auto}
+#resume{color:var(--green);border:1px solid #396957}
 body.wide .guide,body.wide .versions,body.wide .keys{display:none}
 body.wide #return{display:flex;gap:3px;color:var(--accent)}
 body.wide #workspace{padding:0}
@@ -184,6 +190,8 @@ body.wide:has(:fullscreen) .playerbar,:fullscreen body.wide .playerbar{display:n
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:570px){
  .library{display:none}
+ .playerbar:has(#resume:not([hidden])) #gallery{display:none}
+ #resume{font-size:11px;padding:4px 6px}
  .name{overflow:hidden}
  .playerbar .tools{flex:none}
  #account{display:block;text-align:left;font-size:11px;line-height:1.35}

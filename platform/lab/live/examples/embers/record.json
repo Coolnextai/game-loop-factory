@@ -2643,6 +2643,223 @@
       "hash": "fd5df71a8ef842b04c150aa7ad99942821813bdc4e3c2a76fe26d6b5df2ede4f",
       "note": "两名盾兵和一名弓手。按 Tab 俯看，分两次点地面落旗，按 1、C 只让盾兵冲，弓手仍在原位坚守。对照队列实机图，红盾与青弓的旗色比上一版更容易从远处辨认。这一版请用键鼠亲自布阵。",
       "cover": "stage-6.jpg"
+    },
+    {
+      "ms": 1883621,
+      "command": "message",
+      "detail": "V5 已保存。我用鼠标把盾兵和弓手分别放到两个阵位，切回骑乘后能看到两色旗和实际站位。V6 会直接用脚下这片河谷的高度数据绘制地图，让行军、拦截和回到第三人称的地点对得上。"
+    },
+    {
+      "ms": 1934237,
+      "command": "exec",
+      "detail": "cat > src/act/feng/atlas.js <<'EOF'\nimport {T,V,group,box,bulb,rod,bake,faces,red,gold,ivory,ink,sat,mix,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\nimport {cottage} from './valley.js'\nimport {seededRange} from '../random.js'\nconst dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)\nexport function atlas(base,env,battle){\n const {ch,cam,canvas,store,phys}=base,{land,scene,hud,ride,sound}=env,{war}=battle,{wallet:w,party}=war,{H}=land\n const towns=[['风车驿',0,10,'兵粮集市'],['盐岬镇',-64,49,'西山盐庄'],['铜泉寨',61,-55,'矿工聚落'],['烬石堡',48,81,'鸦军要塞'],['鹿铃哨',-64,-72,'边境营地']].map(([name,x,z,desc],id)=>({name,x,z,id,desc}))\n const units=[['鸦旗巡队',-7,-30,1],['渡口游兵',-47,8,1],['青麓卫队',-18,43,0],['南路驿队',32,-52,0]].map(([name,x,z,bad],id)=>({name,x,z,bad,id,unit:true,down:0}))\n let state={active:false,clock:8,sites:towns,units,choice:towns[0],march:false,me:{x:0,z:0},remainder:0,notice:'',event:null}\n let old={}\n try{old=JSON.parse(store.getItem('feng.roads')||'{}')}catch{}\n const board=document.createElement('canvas');board.className='worldChart';document.body.append(board)\n let cx=board.getContext('2d'),paper=document.createElement('canvas'),pc=paper.getContext('2d')\n let width,height,scale,ox,oy,hover=null,dirty=false,last=0\n const world=group(scene),rng=seededRange(283)\n for(let t of [towns[1],towns[2],towns[4]]){\n   for(let i of [-1,1]){\n    let x=t.x+7*i,z=t.z+5,y=H(x,z)\n    cottage(world,x,y,z,0);land.collide(x,y-.5,z,6.15,5,4.7)\n   }\n   let p=group(world,t.x+3,H(t.x+3,t.z),t.z)\n   rod(p,0x694732,[0,0,0],[0,6.7,0],.11)\n   box(p,0x1b6863,.91,5.6,0,1.88,1.45,.047);box(p,gold,.87,5.63,0,.65,.65,.09,0,0,.785)\n }\n bake(world)\n const size=740\n paper.width=paper.height=size\n // Bake elevation, sun incidence, contours and tree engravings from the same relief as the horse.\n for(let j=0;j<size;j++)for(let i=0;i<size;i++){\n  const x=(.5-i/size)*298,z=(.5-j/size)*298,v=H(x,z),dx=H(x+1,z)-v,dz=H(x,z+1)-v\n  let tint=dx*37-dz*41+rng(-3,3)+(abs(v%2)<.089?-9:0)\n  pc.fillStyle='hsl('+(72+min(36,v*3))+',23%,'+clamp(64+tint-v*1.22,21,86)+'%)'\n  pc.fillRect(i,j,1,1)\n }\n for(let i=0;i<617;i++){\n  let x=rng()*size,y=rng()*size,r=rng(1.6,3.8)\n  if(sin(x*.042)+cos(y*.037)<.22)continue\n  for(let j=0;j<7;j++){\n   let X=x+rng(-11,11),Y=y+rng(-10,10)\n   pc.fillStyle='rgba(29,57,41,.4)';pc.beginPath();pc.moveTo(X-r,Y);pc.lineTo(X,Y-r*2.44);pc.lineTo(X+r,Y);pc.fill()\n  }\n }\n const tag=document.createElement('div');tag.className='mapKey';hud.append(tag)\n function resolve(x,z){\n   for(let r=0;r<9;r+=.825)for(let j=0;j<12;j++){\n    let X=x+sin(j*PI/6)*r,Z=z+cos(j*PI/6)*r,y=H(X,Z)\n    if(land.map.clear(X-.28,Z-.28,X+.28,Z+.28)&&!phys.bodyBlocked([X,y+.26,Z],.6,1.91,ch.collider,true))return [X,y+.045,Z]\n   }\n   return [x,H(x,z)+.06,z]\n }\n function moveTo(x,z,yaw=ch.yaw){\n   let p=resolve(x,z);ch.teleport(p,yaw)\n   ride.turn=ride.speed=0;ride.transfer=null;ride.recall=false\n   if(!ride.mounted)ride.mount.teleport(resolve(p[0]+2,p[2]),yaw)\n   party.cmd.clear()\n   party.allies.forEach((e,i)=>{let [X,,Z]=resolve(p[0]+cos(yaw)*(i%2?1:-1)*(2+i*.49)-sin(yaw)*2,p[2]+sin(yaw)*(i%2?-1:1)*(2+i*.49)-cos(yaw)*2);party.teleport(e,X,Z)})\n   cam.reset({target:p,yaw,pitch:.176})\n }\n function save(){\n  party.save()\n  let p=state.active?state.me:{x:ch.feet[0],z:ch.feet[2]}\n  let record={...p,yaw:ch.yaw,hp:war.hp,remainder:state.remainder,clock:state.clock,down:units.map(u=>u.down)}\n  try{store.setItem('feng.roads',JSON.stringify(record))}catch{}\n }\n if(Number.isFinite(old.clock)&&abs(old.x)<176&&abs(old.z)<176){\n  state.clock=old.clock;state.remainder=old.remainder||0\n  units.forEach((u,i)=>u.down=old.down?.[i]||0)\n  moveTo(old.x,old.z,old.yaw);war.hp=old.hp||100\n }\n function open(){\n  if(war.state==='fight'||war.state==='lost'){battle.say('交战中无法行军');return}\n  document.exitPointerLock?.();party.cmd.set(false)\n  state.active=true;board.style.display='block'\n  state.me={x:ch.feet[0],z:ch.feet[2]}\n  state.choice=towns.reduce((a,b)=>dist(state.me,b)<dist(state.me,a)?b:a)\n  state.notice='点选据点或行军队伍';state.march=false;dirty=false\n  canvas.focus()\n }\n function close(yaw=ch.yaw){\n  if(dirty)moveTo(state.me.x,state.me.z,yaw)\n  state.active=false;state.march=false;board.style.display='none';canvas.focus()\n  save()\n }\n function intercept(u){\n  let a=Math.atan2(u.x-state.me.x,u.z-state.me.z)\n  dirty=true;close(a);war.reset()\n  for(let [i,e] of war.enemies.entries()){\n    const d=13+i*1.153,k=i===0?0:i===1?3.046:-3.046\n    const p=resolve(ch.feet[0]+sin(a)*d+k*cos(a),ch.feet[2]+cos(a)*d-k*sin(a))\n    e.ch.teleport(p,a+PI);e.spawn=p\n  }\n  state.event=u;war.begin(false)\n }\n function time(dt){\n  state.clock+=dt*(state.active?.113:.012)\n  for(let u of units){\n   const t=state.clock-8\n   if(u.id===0){u.x=sin(t*.749)*13;u.z=-32+cos(t*.974)*5}\n   if(u.id===1){u.x=-49+sin(t*.564)*19;u.z=9+cos(t*.71)*25}\n   if(u.id===2){u.x=-21+cos(t*.65)*24;u.z=52+sin(t)*16}\n   if(u.id===3){u.x=28+sin(t*.48)*34;u.z=-57+sin(t*.85)*16}\n  }\n }\n function depart(){\n  let t=state.choice\n  if(!t||t.down>state.clock)return\n  state.march=!state.march\n  state.notice=state.march?'沿道行军 · 每 48 米耗粮一份':'行军暂停'\n }\n function march(dt){\n  let t=state.choice,p=state.me,d=dist(p,t),speed=w.food>0?21:11.5\n  let l=min(d,speed*dt)\n  if(d>.1){p.x+=(t.x-p.x)*l/d;p.z+=(t.z-p.z)*l/d}\n  state.remainder+=l;dirty=true\n  if(state.remainder>48){state.remainder-=48;w.food=max(0,w.food-1)}\n  let foe=units.find(e=>e.bad&&e.down<=state.clock&&dist(e,p)<(t===e?6.6:4.741))\n  if(foe){intercept(foe);return}\n  if(d<=l+1){\n   state.march=false\n   if(t.unit){state.notice='会合 · 补入一份口粮';w.food++;t.down=state.clock+6;save()}\n   else{\n    const yaw=[0,0,0,0,0][t.id]??0\n    close(yaw);battle.say('抵达 · '+t.name)\n   }\n  }\n }\n function px(p){return [ox-p.x*scale,oy-p.z*scale]}\n function label(s,x,y,c='#fff2c7',size=14,align='center'){\n   cx.textAlign=align;cx.font='bold '+size+'px serif';cx.fillStyle=c\n   cx.shadowColor='#151c14';cx.shadowBlur=4;cx.fillText(s,x,y);cx.shadowBlur=0\n }\n function path(pts,c,w=2,dash=[]){\n   cx.beginPath();for(let p of pts)cx.lineTo(...px(p))\n   cx.setLineDash(dash);cx.lineWidth=w;cx.strokeStyle=c;cx.stroke();cx.setLineDash([])\n }\n function draw(){\n   width=board.width=innerWidth;height=board.height=innerHeight\n   scale=min(width/210,(height-66)/204);ox=width/2;oy=height*.492\n   cx.fillStyle='#273a32';cx.fillRect(0,0,width,height)\n   cx.drawImage(paper,ox-scale*149,oy-scale*149,scale*298,scale*298)\n   const grad=cx.createRadialGradient(ox,oy,scale*51,ox,oy,max(width*.567,height*.617))\n   grad.addColorStop(0,'#e4b87906');grad.addColorStop(1,'#131c1bce');cx.fillStyle=grad;cx.fillRect(0,0,width,height)\n   for(let arr of [[0,1,4,2,0],[1,3,0],[3,2]]){\n    let list=arr.map(i=>towns[i]);path(list,'#644e32aa',5);path(list,'#e6ca91',2.8,[6,3])\n   }\n   const c=state.choice,me=state.me\n   if(c)path([me,c],'#fff6bd',2.48,[5,5])\n   for(let t of [...towns,...units]){\n    if(t.down>state.clock)continue\n    let [x,y]=px(t),bad=t.bad||!t.unit&&t.id===3\n    if(t===c||t===hover){\n     cx.strokeStyle='#ffe691';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,18,0,tau);cx.stroke()\n    }\n    cx.save();cx.translate(x,y)\n    cx.fillStyle=bad?'#812b20':'#13444a';cx.strokeStyle='#fff2c7';cx.lineWidth=1.41\n    cx.beginPath()\n    let poly=t.unit?[[-7,10],[-7,-13],[13,-10],[6,-5],[11,1],[-7,0]]:[[-13,11],[-13,-8],[-7,-8],[-7,-3],[-3,-3],[-3,-12],[3,-12],[3,-3],[7,-3],[7,-8],[13,-8],[13,11],[3,11],[3,4],[-3,4],[-3,11]]\n    for(let v of poly)cx.lineTo(...v);cx.closePath();cx.fill();cx.stroke();cx.restore()\n    let name=t.name\n    cx.fillStyle='#151f1bcd';let length=name.length*14+16\n    cx.fillRect(x-length/2,y+19,length,20);label(name,x,y+34,t.unit?bad?'#ffab7b':'#9de5d0':'#ffe6aa',13)\n   }\n   let [x,y]=px(me)\n   cx.beginPath();cx.arc(x,y,8,0,tau);cx.fillStyle='#da6323';cx.fill();cx.strokeStyle='white';cx.lineWidth=3;cx.stroke()\n   label('我',x,y-14)\n   cx.fillStyle='#14201eee';cx.fillRect(0,0,width,53);cx.fillRect(0,height-89,width,89)\n   label('烽 原　 /　行 军 图',19,33,'#ffe4a3',16,'left')\n   label('第 '+(1+Math.floor(state.clock/24))+' 日  '+(Math.floor(state.clock)%24+'').padStart(2,'0')+':'+(Math.floor(state.clock*60)%60+'').padStart(2,'0')+'　银 '+w.coins+'　粮 '+w.food+'　部众 '+party.ready().length,width-18,32,'#ffecc1',14,'right')\n   label(c.name+'　'+Math.ceil(dist(me,c))+' 米　·　'+(c.unit?c.bad?'敌军 3 人':'友军 · 可会合':c.desc),22,height-54,'#ffda91',16,'left')\n   label(state.notice+'　　M 返回　P 保存',22,height-21,'#e8dcc0',13,'left')\n   cx.fillStyle='#97532e';cx.fillRect(width-171,height-68,151,47)\n   label(state.march?'暂停行军':c.bad?'拦截  ↵':'行军  ↵',width-96,height-39,'#fff1c2',17)\n   if(width>850){\n    label('北',width-65,98,'#fff2cd',15);label('▲',width-65,117)\n    label('西',width-96,127);label('东',width-34,127)\n    label('南',width-65,150)\n   }\n }\n function select(x,y){\n   return [...units,...towns].filter(t=>!(t.down>state.clock)).map(t=>{\n    const [a,b]=px(t);return [t,min(hypot(a-x,b-y),hypot(a-x,b+26-y))]}).filter(v=>v[1]<29).sort((a,b)=>a[1]-b[1])[0]?.[0]\n }\n board.onpointermove=e=>{hover=select(e.clientX,e.clientY)}\n board.onpointerdown=e=>{\n  if(e.clientY>height-89&&e.clientX>width-185){depart();return}\n  let t=select(e.clientX,e.clientY)\n  if(t){state.choice=t;state.march=false;state.notice=t.bad?'选择拦截后进入骑战':'确认目的地后行军'}\n }\n function update(i,dt){\n   if(i.pressed.has('KeyM'))state.active?close():open()\n   if(i.pressed.has('KeyP')&&war.state!=='fight'){save();state.notice='已保存';battle.say('已保存')}\n   if(war.state!=='lost')time(dt)\n   if(state.event&&war.state!=='fight'){\n     if(war.state==='won')state.event.down=state.clock+8\n     state.event=null;save()\n   }\n   if(!state.active){\n    tag.textContent='M 行军图'\n    return false\n   }\n   for(let n=1;n<=7;n++)if(i.pressed.has('Digit'+n)){\n    state.choice=[...towns,...units][n-1];state.march=false\n   }\n   if(i.pressed.has('Enter'))depart()\n   if(state.march)march(dt)\n   if(state.active)draw()\n   return state.active\n }\n return Object.assign(state,{update,save,moveTo,intercept,resolve})\n}\nEOF",
+      "number": 82,
+      "by": "Codex"
+    },
+    {
+      "ms": 1934626,
+      "command": "exit",
+      "detail": "",
+      "number": 82,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1934898,
+      "command": "diff",
+      "detail": "新增 src/act/feng/atlas.js",
+      "number": 82,
+      "changed": [
+        {
+          "file": "src/act/feng/atlas.js",
+          "op": "新增",
+          "patch": "+import {T,V,group,box,bulb,rod,bake,faces,red,gold,ivory,ink,sat,mix,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\n+import {cottage} from './valley.js'\n+import {seededRange} from '../random.js'\n+const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)\n+export function atlas(base,env,battle){\n+ const {ch,cam,canvas,store,phys}=base,{land,scene,hud,ride,sound}=env,{war}=battle,{wallet:w,party}=war,{H}=land\n+ const towns=[['风车驿',0,10,'兵粮集市'],['盐岬镇',-64,49,'西山盐庄'],['铜泉寨',61,-55,'矿工聚落'],['烬石堡',48,81,'鸦军要塞'],['鹿铃哨',-64,-72,'边境营地']].map(([name,x,z,desc],id)=>({name,x,z,id,desc}))\n+ const units=[['鸦旗巡队',-7,-30,1],['渡口游兵',-47,8,1],['青麓卫队',-18,43,0],['南路驿队',32,-52,0]].map(([name,x,z,bad],id)=>({name,x,z,bad,id,unit:true,down:0}))\n+ let state={active:false,clock:8,sites:towns,units,choice:towns[0],march:false,me:{x:0,z:0},remainder:0,notice:'',event:null}\n+ let old={}\n+ try{old=JSON.parse(store.getItem('feng.roads')||'{}')}catch{}\n+ const board=document.createElement('canvas');board.className='worldChart';document.body.append(board)\n+ let cx=board.getContext('2d'),paper=document.createElement('canvas'),pc=paper.getContext('2d')\n+ let width,height,scale,ox,oy,hover=null,dirty=false,last=0\n+ const world=group(scene),rng=seededRange(283)\n+ for(let t of [towns[1],towns[2],towns[4]]){\n+   for(let i of [-1,1]){\n+    let x=t.x+7*i,z=t.z+5,y=H(x,z)\n+    cottage(world,x,y,z,0);land.collide(x,y-.5,z,6.15,5,4.7)\n+   }\n+   let p=group(world,t.x+3,H(t.x+3,t.z),t.z)\n+   rod(p,0x694732,[0,0,0],[0,6.7,0],.11)\n+   box(p,0x1b6863,.91,5.6,0,1.88,1.45,.047);box(p,gold,.87,5.63,0,.65,.65,.09,0,0,.785)\n+ }\n+ bake(world)\n+ const size=740\n+ paper.width=paper.height=size\n+ // Bake elevation, sun incidence, contours and tree engravings from the same relief as the horse.\n+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){\n+  const x=(.5-i/size)*298,z=(.5-j/size)*298,v=H(x,z),dx=H(x+1,z)-v,dz=H(x,z+1)-v\n+  let tint=dx*37-dz*41+rng(-3,3)+(abs(v%2)<.089?-9:0)\n+  pc.fillStyle='hsl('+(72+min(36,v*3))+',23%,'+clamp(64+tint-v*1.22,21,86)+'%)'\n+  pc.fillRect(i,j,1,1)\n+ }\n+ for(let i=0;i<617;i++){\n+  let x=rng()*size,y=rng()*size,r=rng(1.6,3.8)\n+  if(sin(x*.042)+cos(y*.037)<.22)continue\n+  for(let j=0;j<7;j++){\n+   let X=x+rng(-11,11),Y=y+rng(-10,10)\n+   pc.fillStyle='rgba(29,57,41,.4)';pc.beginPath();pc.moveTo(X-r,Y);pc.lineTo(X,Y-r*2.44);pc.lineTo(X+r,Y);pc.fill()\n+  }\n+ }\n+ const tag=document.createElement('div');tag.className='mapKey';hud.append(tag)\n+ function resolve(x,z){\n+   for(let r=0;r<9;r+=.825)for(let j=0;j<12;j++){\n+    let X=x+sin(j*PI/6)*r,Z=z+cos(j*PI/6)*r,y=H(X,Z)\n+    if(land.map.clear(X-.28,Z-.28,X+.28,Z+.28)&&!phys.bodyBlocked([X,y+.26,Z],.6,1.91,ch.collider,true))return [X,y+.045,Z]\n+   }\n+   return [x,H(x,z)+.06,z]\n+ }\n+ function moveTo(x,z,yaw=ch.yaw){\n+   let p=resolve(x,z);ch.teleport(p,yaw)\n+   ride.turn=ride.speed=0;ride.transfer=null;ride.recall=false\n+   if(!ride.mounted)ride.mount.teleport(resolve(p[0]+2,p[2]),yaw)\n+   party.cmd.clear()\n+   party.allies.forEach((e,i)=>{let [X,,Z]=resolve(p[0]+cos(yaw)*(i%2?1:-1)*(2+i*.49)-sin(yaw)*2,p[2]+sin(yaw)*(i%2?-1:1)*(2+i*.49)-cos(yaw)*2);party.teleport(e,X,Z)})\n+   cam.reset({target:p,yaw,pitch:.176})\n+ }\n+ function save(){\n+  party.save()\n+  let p=state.active?state.me:{x:ch.feet[0],z:ch.feet[2]}\n+  let record={...p,yaw:ch.yaw,hp:war.hp,remainder:state.remainder,clock:state.clock,down:units.map(u=>u.down)}\n+  try{store.setItem('feng.roads',JSON.stringify(record))}catch{}\n+ }\n+ if(Number.isFinite(old.clock)&&abs(old.x)<176&&abs(old.z)<176){\n+  state.clock=old.clock;state.remainder=old.remainder||0\n+  units.forEach((u,i)=>u.down=old.down?.[i]||0)\n+  moveTo(old.x,old.z,old.yaw);war.hp=old.hp||100\n+ }\n+ function open(){\n+  if(war.state==='fight'||war.state==='lost'){battle.say('交战中无法行军');return}\n+  document.exitPointerLock?.();party.cmd.set(false)\n+  state.active=true;board.style.display='block'\n+  state.me={x:ch.feet[0],z:ch.feet[2]}\n+  state.choice=towns.reduce((a,b)=>dist(state.me,b)<dist(state.me,a)?b:a)\n+  state.notice='点选据点或行军队伍';state.march=false;dirty=false\n+  canvas.focus()\n+ }\n+ function close(yaw=ch.yaw){\n+  if(dirty)moveTo(state.me.x,state.me.z,yaw)\n+  state.active=false;state.march=false;board.style.display='none';canvas.focus()\n+  save()\n+ }\n+ function intercept(u){\n+  let a=Math.atan2(u.x-state.me.x,u.z-state.me.z)\n+  dirty=true;close(a);war.reset()\n+  for(let [i,e] of war.enemies.entries()){\n+    const d=13+i*1.153,k=i===0?0:i===1?3.046:-3.046\n+    const p=resolve(ch.feet[0]+sin(a)*d+k*cos(a),ch.feet[2]+cos(a)*d-k*sin(a))\n+    e.ch.teleport(p,a+PI);e.spawn=p\n+  }\n+  state.event=u;war.begin(false)\n+ }\n+ function time(dt){\n+  state.clock+=dt*(state.active?.113:.012)\n+  for(let u of units){\n+   const t=state.clock-8\n+   if(u.id===0){u.x=sin(t*.749)*13;u.z=-32+cos(t*.974)*5}\n+   if(u.id===1){u.x=-49+sin(t*.564)*19;u.z=9+cos(t*.71)*25}\n+   if(u.id===2){u.x=-21+cos(t*.65)*24;u.z=52+sin(t)*16}\n+   if(u.id===3){u.x=28+sin(t*.48)*34;u.z=-57+sin(t*.85)*16}\n+  }\n+ }\n+ function depart(){\n+  let t=state.choice\n+  if(!t||t.down>state.clock)return\n+  state.march=!state.march\n+  state.notice=state.march?'沿道行军 · 每 48 米耗粮一份':'行军暂停'\n+ }\n+ function march(dt){\n+  let t=state.choice,p=state.me,d=dist(p,t),speed=w.food>0?21:11.5\n+  let l=min(d,speed*dt)\n+  if(d>.1){p.x+=(t.x-p.x)*l/d;p.z+=(t.z-p.z)*l/d}\n+  state.remainder+=l;dirty=true\n+  if(state.remainder>48){state.remainder-=48;w.food=max(0,w.food-1)}\n+  let foe=units.find(e=>e.bad&&e.down<=state.clock&&dist(e,p)<(t===e?6.6:4.741))\n+  if(foe){intercept(foe);return}\n+  if(d<=l+1){\n+   state.march=false\n+   if(t.unit){state.notice='会合 · 补入一份口粮';w.food++;t.down=state.clock+6;save()}\n+   else{\n+    const yaw=[0,0,0,0,0][t.id]??0\n+    close(yaw);battle.say('抵达 · '+t.name)\n+   }\n+  }\n+ }\n+ function px(p){return [ox-p.x*scale,oy-p.z*scale]}\n+ function label(s,x,y,c='#fff2c7',size=14,align='center'){\n+   cx.textAlign=align;cx.font='bold '+size+'px serif';cx.fillStyle=c\n+   cx.shadowColor='#151c14';cx.shadowBlur=4;cx.fillText(s,x,y);cx.shadowBlur=0\n+ }\n+ function path(pts,c,w=2,dash=[]){\n+   cx.beginPath();for(let p of pts)cx.lineTo(...px(p))\n+   cx.setLineDash(dash);cx.lineWidth=w;cx.strokeStyle=c;cx.stroke();cx.setLineDash([])\n+ }\n+ function draw(){\n+   width=board.width=innerWidth;height=board.height=innerHeight\n+   scale=min(width/210,(height-66)/204);ox=width/2;oy=height*.492\n+   cx.fillStyle='#273a32';cx.fillRect(0,0,width,height)\n+   cx.drawImage(paper,ox-scale*149,oy-scale*149,scale*298,scale*298)\n+   const grad=cx.createRadialGradient(ox,oy,scale*51,ox,oy,max(width*.567,height*.617))\n+   grad.addColorStop(0,'#e4b87906');grad.addColorStop(1,'#131c1bce');cx.fillStyle=grad;cx.fillRect(0,0,width,height)\n+   for(let arr of [[0,1,4,2,0],[1,3,0],[3,2]]){\n+    let list=arr.map(i=>towns[i]);path(list,'#644e32aa',5);path(list,'#e6ca91',2.8,[6,3])\n+   }\n+   const c=state.choice,me=state.me\n+   if(c)path([me,c],'#fff6bd',2.48,[5,5])\n+   for(let t of [...towns,...units]){\n+    if(t.down>state.clock)continue\n+    let [x,y]=px(t),bad=t.bad||!t.unit&&t.id===3\n+    if(t===c||t===hover){\n+     cx.strokeStyle='#ffe691';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,18,0,tau);cx.stroke()\n+    }\n+    cx.save();cx.translate(x,y)\n+    cx.fillStyle=bad?'#812b20':'#13444a';cx.strokeStyle='#fff2c7';cx.lineWidth=1.41\n+    cx.beginPath()\n+    let poly=t.unit?[[-7,10],[-7,-13],[13,-10],[6,-5],[11,1],[-7,0]]:[[-13,11],[-13,-8],[-7,-8],[-7,-3],[-3,-3],[-3,-12],[3,-12],[3,-3],[7,-3],[7,-8],[13,-8],[13,11],[3,11],[3,4],[-3,4],[-3,11]]\n+    for(let v of poly)cx.lineTo(...v);cx.closePath();cx.fill();cx.stroke();cx.restore()\n+    let name=t.name\n+    cx.fillStyle='#151f1bcd';let length=name.length*14+16\n+    cx.fillRect(x-length/2,y+19,length,20);label(name,x,y+34,t.unit?bad?'#ffab7b':'#9de5d0':'#ffe6aa',13)\n+   }\n+   let [x,y]=px(me)\n+   cx.beginPath();cx.arc(x,y,8,0,tau);cx.fillStyle='#da6323';cx.fill();cx.strokeStyle='white';cx.lineWidth=3;cx.stroke()\n+   label('我',x,y-14)\n+   cx.fillStyle='#14201eee';cx.fillRect(0,0,width,53);cx.fillRect(0,height-89,width,89)\n+   label('烽 原　 /　行 军 图',19,33,'#ffe4a3',16,'left')\n+   label('第 '+(1+Math.floor(state.clock/24))+' 日  '+(Math.floor(state.clock)%24+'').padStart(2,'0')+':'+(Math.floor(state.clock*60)%60+'').padStart(2,'0')+'　银 '+w.coins+'　粮 '+w.food+'　部众 '+party.ready().length,width-18,32,'#ffecc1',14,'right')\n+   label(c.name+'　'+Math.ceil(dist(me,c))+' 米　·　'+(c.unit?c.bad?'敌军 3 人':'友军 · 可会合':c.desc),22,height-54,'#ffda91',16,'left')\n+   label(state.notice+'　　M 返回　P 保存',22,height-21,'#e8dcc0',13,'left')\n+   cx.fillStyle='#97532e';cx.fillRect(width-171,height-68,151,47)\n+   label(state.march?'暂停行军':c.bad?'拦截  ↵':'行军  ↵',width-96,height-39,'#fff1c2',17)\n+   if(width>850){\n+    label('北',width-65,98,'#fff2cd',15);label('▲',width-65,117)\n+    label('西',width-96,127);label('东',width-34,127)\n+    label('南',width-65,150)\n+   }\n+ }\n+ function select(x,y){\n+   return [...units,...towns].filter(t=>!(t.down>state.clock)).map(t=>{\n+    const [a,b]=px(t);return [t,min(hypot(a-x,b-y),hypot(a-x,b+26-y))]}).filter(v=>v[1]<29).sort((a,b)=>a[1]-b[1])[0]?.[0]\n+ }\n+ board.onpointermove=e=>{hover=select(e.clientX,e.clientY)}\n+ board.onpointerdown=e=>{\n+  if(e.clientY>height-89&&e.clientX>width-185){depart();return}\n+  let t=select(e.clientX,e.clientY)\n+  if(t){state.choice=t;state.march=false;state.notice=t.bad?'选择拦截后进入骑战':'确认目的地后行军'}\n+ }\n+ function update(i,dt){\n+   if(i.pressed.has('KeyM'))state.active?close():open()\n+   if(i.pressed.has('KeyP')&&war.state!=='fight'){save();state.notice='已保存';battle.say('已保存')}\n+   if(war.state!=='lost')time(dt)\n+   if(state.event&&war.state!=='fight'){\n+     if(war.state==='won')state.event.down=state.clock+8\n+     state.event=null;save()\n+   }\n+   if(!state.active){\n+    tag.textContent='M 行军图'\n+    return false\n+   }\n+   for(let n=1;n<=7;n++)if(i.pressed.has('Digit'+n)){\n+    state.choice=[...towns,...units][n-1];state.march=false\n+   }\n+   if(i.pressed.has('Enter'))depart()\n+   if(state.march)march(dt)\n+   if(state.active)draw()\n+   return state.active\n+ }\n+ return Object.assign(state,{update,save,moveTo,intercept,resolve})\n+}\n+",
+          "hash": "8c3dc770022246f5e9c9cb2ebcdf220bd69c979ea44938e4739a8b3117cbb8cf"
+        }
+      ]
+    },
+    {
+      "ms": 1951148,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {practice}\"))throw Error(\"import {practice}\");s=s.replaceAll(\"import {practice}\",\"import {atlas} from './atlas.js'\\nimport {practice}\");\nif(!s.includes(\" function step(i){\"))throw Error(\" function step(i){\");s=s.replaceAll(\" function step(i){\",\" const map=atlas(base,{land,scene,ride,hud,sound},battle)\\n function step(i){\");\nif(!s.includes(\"  const cmd=battle\"))throw Error(\"  const cmd=battle\");s=s.replaceAll(\"  const cmd=battle\",\"  if(map.update(i,dt)){requestAnimationFrame(frame);return}\\n  const cmd=battle\");\nif(!s.includes(\"...base,ride,battle,view\"))throw Error(\"...base,ride,battle,view\");s=s.replaceAll(\"...base,ride,battle,view\",\"...base,ride,battle,map,view\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 83,
+      "by": "Codex"
+    },
+    {
+      "ms": 1951463,
+      "command": "exit",
+      "detail": "",
+      "number": 83,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1951775,
+      "command": "diff",
+      "detail": "修改 src/act/feng/ride.js",
+      "number": 83,
+      "changed": [
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -1,6 +1,7 @@\n import {createInput} from '../input.js'\n import {damp,dampAngle} from '../camera-math.js'\n import {T,V,C,group,put,box,bulb,rod,bake,gold,ink,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n+import {atlas} from './atlas.js'\n import {practice} from './spar.js'\n import {stable} from './stable.js'\n import {sounds} from './sounds.js'\n@@ -85,6 +86,7 @@\n  let time=0,steps=0,hold=0,prev=performance.now(),bank=0,jumpQ=0\n  Object.assign(cam.C,{dist:6.48,height:2.02,followXZ:23,leash:0,minDist:3.25,maxDist:10,minPitch:-.27})\n  cam.reset({target:ch.feet,yaw:.701,pitch:.081})\n+ const map=atlas(base,{land,scene,ride,hud,sound},battle)\n  function step(i){\n   phys.step(DT)\n   time+=DT;steps++;barn.transfer(DT)\n@@ -110,6 +112,7 @@\n  function frame(ms){\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n   let i=input.read(dt)\n+  if(map.update(i,dt)){requestAnimationFrame(frame);return}\n   const cmd=battle.war.party.cmd\n   const slowed=cmd.control(i,dt)\n   if(slowed)i={look:[0,0],stick:[0,0],zoom:0,down:{},hit:{},pressed:new Set()}\n@@ -183,6 +186,6 @@\n   renderer.render(scene,camera)\n   requestAnimationFrame(frame)\n  }\n- window.__act={...base,ride,battle,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n+ window.__act={...base,ride,battle,map,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n  requestAnimationFrame(frame)\n }\n",
+          "hash": "7ce7b88102ba24265da2b76fd3bdf74b78de83d8f70cf36f935834a1e568e9c5"
+        }
+      ]
+    },
+    {
+      "ms": 1951781,
+      "command": "exec",
+      "detail": "cat >> src/act/feng/riding.css <<'EOF'\n.worldChart{display:none;position:fixed;inset:0;z-index:50;cursor:crosshair;width:100%;height:100%}.mapKey{position:absolute;right:3%;top:calc(4% + 52px);font-size:13px;letter-spacing:1px;color:#ffe3a7}.ordersOn .mapKey{display:none}\nEOF",
+      "number": 84,
+      "by": "Codex"
+    },
+    {
+      "ms": 1951963,
+      "command": "exit",
+      "detail": "",
+      "number": 84,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1952243,
+      "command": "diff",
+      "detail": "修改 src/act/feng/riding.css",
+      "number": 84,
+      "changed": [
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -50,3 +50,4 @@\n \n .ordersOn .impact{left:3%;top:calc(4% + 84px);transform:none;font-size:15px;letter-spacing:2px}\n .ordersOn .verdict{top:16%}\n+.worldChart{display:none;position:fixed;inset:0;z-index:50;cursor:crosshair;width:100%;height:100%}.mapKey{position:absolute;right:3%;top:calc(4% + 52px);font-size:13px;letter-spacing:1px;color:#ffe3a7}.ordersOn .mapKey{display:none}\n",
+          "hash": "acc7bfed8968a27cd3b443c1ee886aea59a7743eaecbca46ea44dcac37d0816b"
+        }
+      ]
+    },
+    {
+      "ms": 1952250,
+      "command": "exec",
+      "detail": "node /tmp/war.mjs 240,m 120,2 @map 100,Enter 4000 @town 120,m 120,7 100,Enter 3801 @inter | tail -66",
+      "number": 85,
+      "by": "Codex"
+    },
+    {
+      "ms": 1975453,
+      "command": "exit",
+      "detail": "]\n[\n  90,\n  14087,\n  [ '0.0', '3.6', '0.0' ],\n  '0.00',\n  '0.70',\n  '0.0',\n  '　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nM 行军图',\n  'roam',\n  100,\n  [],\n  [ [ 2, -26, 4 ], [ 5, -29, 3 ], [ -1, -29, 3 ] ]\n]\n[\n  90,\n  14213,\n  [ '0.0', '3.6', '0.0' ],\n  '0.00',\n  '0.70',\n  '0.0',\n  '　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nM 行军图',\n  'roam',\n  100,\n  [],\n  [ [ 2, -26, 4 ], [ 5, -29, 3 ], [ -1, -29, 3 ] ]\n]\n[\n  90,\n  14319,\n  [ '0.0', '3.6', '0.0' ],\n  '0.00',\n  '0.70',\n  '0.0',\n  '　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nM 行军图',\n  'roam',\n  100,\n  [],\n  [ [ 2, -26, 4 ], [ 5, -29, 3 ], [ -1, -29, 3 ] ]\n]\n[\n  90,\n  18129,\n  [ '0.0', '3.6', '0.0' ],\n  '0.00',\n  '0.70',\n  '0.0',\n  '　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nM 行军图',\n  'roam',\n  100,\n  [],\n  [ [ 2, -26, 4 ], [ 5, -29, 3 ], [ -1, -29, 3 ] ]\n]\n[\n  90,\n  18451,\n  [ '0.0', '3.6', '0.0' ],\n  '0.00',\n  '0.70',\n  '0.0',\n  '　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nM 行军图',\n  'roam',\n  100,\n  [],\n  [ [ 2, -26, 4 ], [ 5, -29, 3 ], [ -1, -29, 3 ] ]\n]\n\nfile:///kit/playtest.mjs:62\n    const check=()=>{if(problems.length)throw Error(problems.slice(0,5).join('\\n'))};\n                                              ^\n\nError: tau is not defined\n    at check (file:///kit/playtest.mjs:62:47)\n    at withPlayer.viewport.viewport (file:///kit/playtest.mjs:83:14)\n    at async openPlayer (file:///kit/playtest.mjs:46:12)\n    at async withBrowserSlot (file:///kit/browser-slot.mjs:27:32)\n    at async file:///tmp/war.mjs:2:1\n\nNode.js v22.24.0\n",
+      "number": 85,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1990225,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"atlas.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"max,PI,sin\"))throw Error(\"max,PI,sin\");s=s.replaceAll(\"max,PI,sin\",\"max,PI,tau,sin\");\nif(!s.includes(\"const size=740\"))throw Error(\"const size=740\");s=s.replaceAll(\"const size=740\",\"const size=490\");\nif(!s.includes(\" for(let j=0;j<size;j++)\"))throw Error(\" for(let j=0;j<size;j++)\");s=s.replaceAll(\" for(let j=0;j<size;j++)\",\" const img=pc.createImageData(size,size)\\n for(let j=0;j<size;j++)\");\nif(!s.includes(\"  pc.fillStyle='hsl('+(72+min(36,v*3))+',23%,'+clamp(64+tint-v*1.22,21,86)+'%)'\\n  pc.fillRect(i,j,1,1)\"))throw Error(\"  pc.fillStyle='hsl('+(72+min(36,v*3))+',23%,'+clamp(64+tint-v*1.22,21,86)+'%)'\\n  pc.fillRect(i,j,1,1)\");s=s.replaceAll(\"  pc.fillStyle='hsl('+(72+min(36,v*3))+',23%,'+clamp(64+tint-v*1.22,21,86)+'%)'\\n  pc.fillRect(i,j,1,1)\",\"  let off=(i+j*size)*4,b=tint*1.81-v*3\\n  img.data.set([clamp(171+b,44,239),clamp(182+b,56,243),clamp(126+b,43,227),255],off)\");\nif(!s.includes(\" for(let i=0;i<617;i++)\"))throw Error(\" for(let i=0;i<617;i++)\");s=s.replaceAll(\" for(let i=0;i<617;i++)\",\" pc.putImageData(img,0,0)\\n for(let i=0;i<387;i++)\");\nif(!s.includes(\"if(state.active)draw()\"))throw Error(\"if(state.active)draw()\");s=s.replaceAll(\"if(state.active)draw()\",\"if(state.active)draw()\");\nif(!s.includes(\"width=board.width=innerWidth;height=board.height=innerHeight\"))throw Error(\"width=board.width=innerWidth;height=board.height=innerHeight\");s=s.replaceAll(\"width=board.width=innerWidth;height=board.height=innerHeight\",\"if(width!==innerWidth||height!==innerHeight){width=board.width=innerWidth;height=board.height=innerHeight}\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"if(map.update(i,dt)){requestAnimationFrame\"))throw Error(\"if(map.update(i,dt)){requestAnimationFrame\");s=s.replaceAll(\"if(map.update(i,dt)){requestAnimationFrame\",\"if(map.update(i,dt)){steps++;requestAnimationFrame\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 86,
+      "by": "Codex"
+    },
+    {
+      "ms": 1990328,
+      "command": "exit",
+      "detail": "",
+      "number": 86,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1990445,
+      "command": "diff",
+      "detail": "修改 src/act/feng/atlas.js，修改 src/act/feng/ride.js",
+      "number": 86,
+      "changed": [
+        {
+          "file": "src/act/feng/atlas.js",
+          "op": "修改",
+          "patch": "@@ -1,4 +1,4 @@\n-import {T,V,group,box,bulb,rod,bake,faces,red,gold,ivory,ink,sat,mix,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\n+import {T,V,group,box,bulb,rod,bake,faces,red,gold,ivory,ink,sat,mix,clamp,min,max,PI,tau,sin,cos,hypot,abs} from './form.js'\n import {cottage} from './valley.js'\n import {seededRange} from '../random.js'\n const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)\n@@ -23,16 +23,18 @@\n    box(p,0x1b6863,.91,5.6,0,1.88,1.45,.047);box(p,gold,.87,5.63,0,.65,.65,.09,0,0,.785)\n  }\n  bake(world)\n- const size=740\n+ const size=490\n  paper.width=paper.height=size\n  // Bake elevation, sun incidence, contours and tree engravings from the same relief as the horse.\n+ const img=pc.createImageData(size,size)\n  for(let j=0;j<size;j++)for(let i=0;i<size;i++){\n   const x=(.5-i/size)*298,z=(.5-j/size)*298,v=H(x,z),dx=H(x+1,z)-v,dz=H(x,z+1)-v\n   let tint=dx*37-dz*41+rng(-3,3)+(abs(v%2)<.089?-9:0)\n-  pc.fillStyle='hsl('+(72+min(36,v*3))+',23%,'+clamp(64+tint-v*1.22,21,86)+'%)'\n-  pc.fillRect(i,j,1,1)\n+  let off=(i+j*size)*4,b=tint*1.81-v*3\n+  img.data.set([clamp(171+b,44,239),clamp(182+b,56,243),clamp(126+b,43,227),255],off)\n  }\n- for(let i=0;i<617;i++){\n+ pc.putImageData(img,0,0)\n+ for(let i=0;i<387;i++){\n   let x=rng()*size,y=rng()*size,r=rng(1.6,3.8)\n   if(sin(x*.042)+cos(y*.037)<.22)continue\n   for(let j=0;j<7;j++){\n@@ -134,7 +136,7 @@\n    cx.setLineDash(dash);cx.lineWidth=w;cx.strokeStyle=c;cx.stroke();cx.setLineDash([])\n  }\n  function draw(){\n-   width=board.width=innerWidth;height=board.height=innerHeight\n+   if(width!==innerWidth||height!==innerHeight){width=board.width=innerWidth;height=board.height=innerHeight}\n    scale=min(width/210,(height-66)/204);ox=width/2;oy=height*.492\n    cx.fillStyle='#273a32';cx.fillRect(0,0,width,height)\n    cx.drawImage(paper,ox-scale*149,oy-scale*149,scale*298,scale*298)\n",
+          "hash": "93db00a25f788385e7ead14acb558735ea750d0254f8769ec419eeec4ab89286"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -112,7 +112,7 @@\n  function frame(ms){\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n   let i=input.read(dt)\n-  if(map.update(i,dt)){requestAnimationFrame(frame);return}\n+  if(map.update(i,dt)){steps++;requestAnimationFrame(frame);return}\n   const cmd=battle.war.party.cmd\n   const slowed=cmd.control(i,dt)\n   if(slowed)i={look:[0,0],stick:[0,0],zoom:0,down:{},hit:{},pressed:new Set()}\n",
+          "hash": "2cc00b7b9f065d2d68f8c3a59a951fdc52d560ddee9a867352fe119fbcdecc42"
+        }
+      ]
+    },
+    {
+      "ms": 1990448,
+      "command": "exec",
+      "detail": "node /tmp/war.mjs 220,m 110,6 @map 110,Enter 2200 @inter | tail -34",
+      "number": 87,
+      "by": "Codex"
+    },
+    {
+      "ms": 2000392,
+      "command": "exit",
+      "detail": "  '0.70',\n  '0.0',\n  '　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nM 行军图',\n  'roam',\n  100,\n  [],\n  [ [ 2, -27, 4 ], [ 5, -30, 3 ], [ -2, -30, 3 ] ]\n]\n[\n  246,\n  7130,\n  [ '1.3', '1.4', '-20.6' ],\n  '3.04',\n  '3.04',\n  '0.0',\n  ' · B 转身\\n生命　100\\n　\\n银币 42　粮 6\\nM 行军图',\n  'fight',\n  100,\n  [],\n  [ [ 2, -28, 4 ], [ -0, -28, 3 ], [ 5, -29, 3 ] ]\n]\n[\n  262,\n  7417,\n  [ '1.3', '1.4', '-20.6' ],\n  '3.04',\n  '3.04',\n  '0.0',\n  ' · B 转身\\n生命　100\\n　\\n银币 42　粮 6\\nM 行军图',\n  'fight',\n  100,\n  [],\n  [ [ 2, -27, 4 ], [ -0, -27, 3 ], [ 4, -28, 3 ] ]\n]\n",
+      "number": 87,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2024944,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"atlas.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"'拦截  ↵':'行军  ↵'\"))throw Error(\"'拦截  ↵':'行军  ↵'\");s=s.replaceAll(\"'拦截  ↵':'行军  ↵'\",\"'拦截  Enter':'行军  Enter'\");\nif(!s.includes(\"let name=t.name\"))throw Error(\"let name=t.name\");s=s.replaceAll(\"let name=t.name\",\"let name=t.name\\n    if(dist(t,me)<14)y-=63\");\nif(!s.includes(\"label('我',x,y-14)\"))throw Error(\"label('我',x,y-14)\");s=s.replaceAll(\"label('我',x,y-14)\",\"label('我',x+21,y+5)\");\nif(!s.includes(\"   cx.drawImage(paper,ox\"))throw Error(\"   cx.drawImage(paper,ox\");s=s.replaceAll(\"   cx.drawImage(paper,ox\",\"   cx.drawImage(paper,0,0,width,height)\\n   cx.fillStyle='#192622af';cx.fillRect(0,0,width,height)\\n   cx.drawImage(paper,ox\");\nif(!s.includes(\"if(t.down>state.clock)continue\"))throw Error(\"if(t.down>state.clock)continue\");s=s.replaceAll(\"if(t.down>state.clock)continue\",\"if(t.down>state.clock)continue\");\nif(!s.includes(\"if(t===c||t===hover)\"))throw Error(\"if(t===c||t===hover)\");s=s.replaceAll(\"if(t===c||t===hover)\",\"if(t===c||t===hover)\");\nif(!s.includes(\"   cx.fillStyle='#97532e'\"))throw Error(\"   cx.fillStyle='#97532e'\");s=s.replaceAll(\"   cx.fillStyle='#97532e'\",\"   cx.fillStyle='#97532e'\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 88,
+      "by": "Codex"
+    },
+    {
+      "ms": 2025150,
+      "command": "exit",
+      "detail": "",
+      "number": 88,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2025272,
+      "command": "diff",
+      "detail": "修改 src/act/feng/atlas.js",
+      "number": 88,
+      "changed": [
+        {
+          "file": "src/act/feng/atlas.js",
+          "op": "修改",
+          "patch": "@@ -139,6 +139,8 @@\n    if(width!==innerWidth||height!==innerHeight){width=board.width=innerWidth;height=board.height=innerHeight}\n    scale=min(width/210,(height-66)/204);ox=width/2;oy=height*.492\n    cx.fillStyle='#273a32';cx.fillRect(0,0,width,height)\n+   cx.drawImage(paper,0,0,width,height)\n+   cx.fillStyle='#192622af';cx.fillRect(0,0,width,height)\n    cx.drawImage(paper,ox-scale*149,oy-scale*149,scale*298,scale*298)\n    const grad=cx.createRadialGradient(ox,oy,scale*51,ox,oy,max(width*.567,height*.617))\n    grad.addColorStop(0,'#e4b87906');grad.addColorStop(1,'#131c1bce');cx.fillStyle=grad;cx.fillRect(0,0,width,height)\n@@ -159,19 +161,20 @@\n     let poly=t.unit?[[-7,10],[-7,-13],[13,-10],[6,-5],[11,1],[-7,0]]:[[-13,11],[-13,-8],[-7,-8],[-7,-3],[-3,-3],[-3,-12],[3,-12],[3,-3],[7,-3],[7,-8],[13,-8],[13,11],[3,11],[3,4],[-3,4],[-3,11]]\n     for(let v of poly)cx.lineTo(...v);cx.closePath();cx.fill();cx.stroke();cx.restore()\n     let name=t.name\n+    if(dist(t,me)<14)y-=63\n     cx.fillStyle='#151f1bcd';let length=name.length*14+16\n     cx.fillRect(x-length/2,y+19,length,20);label(name,x,y+34,t.unit?bad?'#ffab7b':'#9de5d0':'#ffe6aa',13)\n    }\n    let [x,y]=px(me)\n    cx.beginPath();cx.arc(x,y,8,0,tau);cx.fillStyle='#da6323';cx.fill();cx.strokeStyle='white';cx.lineWidth=3;cx.stroke()\n-   label('我',x,y-14)\n+   label('我',x+21,y+5)\n    cx.fillStyle='#14201eee';cx.fillRect(0,0,width,53);cx.fillRect(0,height-89,width,89)\n    label('烽 原　 /　行 军 图',19,33,'#ffe4a3',16,'left')\n    label('第 '+(1+Math.floor(state.clock/24))+' 日  '+(Math.floor(state.clock)%24+'').padStart(2,'0')+':'+(Math.floor(state.clock*60)%60+'').padStart(2,'0')+'　银 '+w.coins+'　粮 '+w.food+'　部众 '+party.ready().length,width-18,32,'#ffecc1',14,'right')\n    label(c.name+'　'+Math.ceil(dist(me,c))+' 米　·　'+(c.unit?c.bad?'敌军 3 人':'友军 · 可会合':c.desc),22,height-54,'#ffda91',16,'left')\n    label(state.notice+'　　M 返回　P 保存',22,height-21,'#e8dcc0',13,'left')\n    cx.fillStyle='#97532e';cx.fillRect(width-171,height-68,151,47)\n-   label(state.march?'暂停行军':c.bad?'拦截  ↵':'行军  ↵',width-96,height-39,'#fff1c2',17)\n+   label(state.march?'暂停行军':c.bad?'拦截  Enter':'行军  Enter',width-96,height-39,'#fff1c2',17)\n    if(width>850){\n     label('北',width-65,98,'#fff2cd',15);label('▲',width-65,117)\n     label('西',width-96,127);label('东',width-34,127)\n",
+          "hash": "82def74e4b7cc2e6846fc4a9445159751b792f9f04918bde7d4fa3f899376e8c"
+        }
+      ]
+    },
+    {
+      "ms": 2045870,
+      "command": "message",
+      "detail": "V6 的地图已实测能选中移动的鸦旗巡队，行军追上后在南坡切回骑战。地图上的“我”原先挡住风车驿名称，已错开。现在再核对存档能否从外层读回。"
+    },
+    {
+      "ms": 2049364,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame(); await f.waitForFunction(()=>window.__act?.ready&&__act.steps>0);await ui.locator(\"#view\").focus();const k=page.keyboard;const ms=n=>page.waitForTimeout(n);await k.press('m');await f.waitForFunction(()=>__act.map.active);await k.press('6');await ms(170);await k.press('Enter');await f.waitForFunction(()=>__act.battle.war.state==='fight'&&!__act.map.active);const s=await waitSave(x=>!!x['feng.roads']);const z=JSON.parse(s['feng.roads']).z;assert(z<-8);await reload();await frame().waitForFunction(()=>window.__act?.ready);assert(await frame().evaluate(z=>Math.abs(__act.ch.feet[2]-z)<2,z));return true;",
+      "number": 89,
+      "by": "Codex"
+    },
+    {
+      "ms": 2060044,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 89,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 2060233,
+      "command": "stage",
+      "detail": "M 开关行军图。点击城镇、敌旗或友军，按 Enter 行军或暂停；1～5 选据点，6/7 选敌军。追上红旗自动回到第三人称交战。P 保存，重开续行。",
+      "step": 7,
+      "title": "V6 · 烽原行军图｜追旗截击",
+      "number": 89,
+      "hash": "31041eb6217036715362c643feedc5eb9474e0171c7d5ea9bfd7eddbd7f5a338",
+      "note": "招一盾一弓按 M 打开地图，选盐岬镇行军，途中在西面遭遇敌队，直接切回第三人称。另一次在驿站按 P 保存，重开后仍在原位，带着刚招的盾兵和 5 份粮。这张小地图能看到商路和巡队，地形层次和部队规模还有限。",
+      "cover": "stage-7.jpg"
     }
   ]
 }
