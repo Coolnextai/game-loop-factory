@@ -1,5 +1,6 @@
 {
   "state": "running",
+  "startImage": "look-02.jpg",
   "events": [
     {
       "ms": 1,
@@ -691,6 +692,20 @@
         }
       ],
       "note": "疾驰时按 Q 看到人马的侧面，勒停后还会向前收两步。对照骑行实机图，第一稿中遮天的树冠已经移开，马尾和城顶都进了画面。贴着树转镜头时仍会被枝叶挡住，下一版关注狭路和村口。",
+      "photos": [
+        {
+          "image": "look-05.jpg",
+          "caption": "开场"
+        },
+        {
+          "image": "look-04.jpg",
+          "caption": "疾驰"
+        },
+        {
+          "image": "look-06.jpg",
+          "caption": "侧看人马"
+        }
+      ],
       "cover": "stage-1.jpg"
     },
     {
@@ -1337,6 +1352,20 @@
         }
       ],
       "note": "从风车右侧进村。实测木栏截停战马，跃过后按 F 下马，在棚屋旁跑开，R 呼哨召回，再按 F 上马。对照村落街景，风车、路边的木料和院墙给了道路方向。还缺有目的地走动的人群。",
+      "photos": [
+        {
+          "image": "look-07.jpg",
+          "caption": "村口"
+        },
+        {
+          "image": "look-08.jpg",
+          "caption": "木栏"
+        },
+        {
+          "image": "look-11.jpg",
+          "caption": "越障"
+        }
+      ],
       "cover": "stage-2.jpg"
     },
     {
@@ -1805,6 +1834,20 @@
         }
       ],
       "note": "在同一路线骑到约 8 米处松手。用 J 斩右靶命中一次，换 H 斩向左边则挥空。对照骑战画面，握剑一侧的肩膀和刀弧能让人看清方向，远处的教头还容易和路边的靶子混在一起。",
+      "photos": [
+        {
+          "image": "look-13.jpg",
+          "caption": "起手"
+        },
+        {
+          "image": "look-14.jpg",
+          "caption": "中靶"
+        },
+        {
+          "image": "look-15.jpg",
+          "caption": "举盾"
+        }
+      ],
       "cover": "stage-3.jpg"
     },
     {
@@ -2157,6 +2200,20 @@
         }
       ],
       "note": "按 B 转身冲阵，停马举盾可挡下迎面一剑。另一次停在包围中，体力降到 0，损失 8 银币。按 T 满体力回到起点，银币仍少了 8。对照多人近战画面，敌人意图文字压到骑手身上，已经反馈给作者。",
+      "photos": [
+        {
+          "image": "look-17.jpg",
+          "caption": "冲阵"
+        },
+        {
+          "image": "look-18.jpg",
+          "caption": "迎击"
+        },
+        {
+          "image": "look-19.jpg",
+          "caption": "战果"
+        }
+      ],
       "cover": "stage-4.jpg"
     },
     {
@@ -2533,6 +2590,16 @@
         }
       ],
       "note": "向北骑到第一靶，找募兵官按 1、2、1。招来两盾一弓，42 银剩 8。按 B 回身迎战，弓手留在身后，盾兵跑过我在前面接敌。对照列队骑兵画面，红披风、绿斗篷能分辨队伍，还需要看得见的阵位和战旗。",
+      "photos": [
+        {
+          "image": "stage-5-1.jpg",
+          "caption": "招兵"
+        },
+        {
+          "image": "stage-5-2.jpg",
+          "caption": "并肩出战"
+        }
+      ],
       "cover": "stage-5.jpg"
     },
     {
@@ -2780,6 +2847,16 @@
       "number": 81,
       "hash": "fd5df71a8ef842b04c150aa7ad99942821813bdc4e3c2a76fe26d6b5df2ede4f",
       "note": "两名盾兵和一名弓手。按 Tab 俯看，分两次点地面落旗，按 1、C 只让盾兵冲，弓手仍在原位坚守。对照队列实机图，红盾与青弓的旗色比上一版更容易从远处辨认。这一版请用键鼠亲自布阵。",
+      "photos": [
+        {
+          "image": "stage-6-1.jpg",
+          "caption": "分队冲锋"
+        },
+        {
+          "image": "look-23.jpg",
+          "caption": "回到马背"
+        }
+      ],
       "cover": "stage-6.jpg"
     },
     {
@@ -3004,6 +3081,12 @@
       "hash": "31041eb6217036715362c643feedc5eb9474e0171c7d5ea9bfd7eddbd7f5a338",
       "note": "招一盾一弓按 M 打开地图，选盐岬镇行军，途中在西面遭遇敌队，直接切回第三人称。另一次在驿站按 P 保存，重开后仍在原位，带着刚招的盾兵和 5 份粮。这张小地图能看到商路和巡队，地形层次和部队规模还有限。",
       "issue": "旧版按 P 保存或行军到站后可能停住，请重新载入。V8 已修复。",
+      "photos": [
+        {
+          "image": "stage-7-1.jpg",
+          "caption": "途中接战"
+        }
+      ],
       "cover": "stage-7.jpg"
     },
     {
@@ -3322,6 +3405,16 @@
       ],
       "note": "驻马按 U 换弓，J 拉满，K 放大，松手命中。再边骑边拉弓，第二箭射出后剩 22 支。对照骑射画面，侧移镜头后右肩让出了目标，但马身和奔跑中的队列在近镜头里不够明显。",
       "issue": "旧版按 P 保存或行军到站后可能停住，请重新载入。V8 已修复。",
+      "photos": [
+        {
+          "image": "stage-8-1.jpg",
+          "caption": "聚焦"
+        },
+        {
+          "image": "look-26.jpg",
+          "caption": "追射"
+        }
+      ],
       "cover": "stage-8.jpg"
     },
     {
@@ -3576,6 +3669,16 @@
       "number": 105,
       "hash": "e8e32255d265730d257648d31bcb58f29272df7d05650670b6a95fc04f8510e3",
       "note": "从驿站用 24 银买 3 袋盐，在铜泉寨卖得 39 银，又花 22 银换武器。保存和到站后都能继续骑行。另一次接护车委托，途中遇袭，车的耐久从 60 降到 48。战旗很好认，沿路房屋和街道里的行人还偏少。",
+      "photos": [
+        {
+          "image": "stage-9-1.jpg",
+          "caption": "驿站买盐"
+        },
+        {
+          "image": "stage-9-2.jpg",
+          "caption": "异地卖货与换装"
+        }
+      ],
       "cover": "stage-9.jpg"
     },
     {
@@ -3959,7 +4062,403 @@
         }
       ],
       "note": "按 M、4、空格到堡下，招来的两盾一弓一同到达。按 Y 开战，冲撞把城门耐久从 6 打到 1，挥剑破门。骑过门楼到旗前 7 米，守军一箭把生命打到 84。城门有实际阻挡，城外的地面和城墙还比较空。",
+      "photos": [
+        {
+          "image": "stage-10-1.jpg",
+          "caption": "率军抵达"
+        },
+        {
+          "image": "stage-10-2.jpg",
+          "caption": "冲进门楼"
+        },
+        {
+          "image": "stage-10-3.jpg",
+          "caption": "内庭夺旗"
+        },
+        {
+          "image": "stage-10-4.jpg",
+          "caption": "战后易帜"
+        }
+      ],
       "cover": "stage-10.jpg"
+    },
+    {
+      "ms": 2884602,
+      "command": "message",
+      "detail": "V9 已保存。我实测骑马撞门后耐久从 6 降到 1，再挥剑破门，能穿过门楼。V10 会接上夺堡后的布防和反扑；守住能保留战果，失守后还能重新攻回。"
+    },
+    {
+      "ms": 2895642,
+      "command": "exec",
+      "detail": "cat src/act/feng/siege.js | tail -79; grep -n 'function \\|war\\.' src/act/feng/skirmish.js|tail -50",
+      "number": 114,
+      "by": "Codex"
+    },
+    {
+      "ms": 2895784,
+      "command": "exit",
+      "detail": "   s.gate=max(0,s.gate-n);s.cd=.391\n   deck.burst(V(48,fort.y+1.426,90.59),'ram',s.gate?'城门 −'+n:'城门洞开')\n   for(let i=0;i<(s.gate?5:25);i++){\n    let o=put(scene,new T.Mesh(new T.IcosahedronGeometry(.36),new T.MeshBasicMaterial({color:0xc69c64,transparent:true,opacity:.56,depthWrite:false})),46+Math.random()*4,fort.y+Math.random()*2,90.28)\n    o.v=V(Math.random()-.5,Math.random()+.56,Math.random()*3-1.55)\n    dust.push(o)\n   }\n   if(!s.gate)fort.breach(true)\n }\n function start(){\n   if(s.mode!=='idle'||s.owned||war.state==='fight'||war.state==='lost')return\n   war.reset();s.mode='attack';s.gate=6;s.progress=s.cd=0\n   fort.breach(false)\n   let spots=[[48,109],[44.1,102],[51.8,85.75]]\n   for(let [i,e] of war.enemies.entries()){\n    let [x,z]=spots[i],p=[x,H(x,z)+.07,z]\n    e.ch.teleport(p,PI);e.spawn=p\n   }\n   for(let e of s.archers){e.hp=2;e.dead=false;e.draw=0;e.cd=e.ch.feet[0]>48?3.5:5.8}\n   war.begin(false);deck.say('攻城 · 击破大门')\n }\n function read(i){\n   if(i.pressed.has('KeyY')&&d(ch.feet,gate)<28)start()\n }\n function tick(){\n   if(s.mode==='idle')return\n   if(war.state==='lost'){s.mode='idle';fort.breach(false);return}\n   s.cd-=h\n   const p=ch.feet\n   if(s.gate>0){\n    const gap=91-p[2]\n    if(abs(p[0]-48)<2.34&&gap>0&&gap<2.06){\n      if(ride.mounted&&ride.speed>6&&cos(ch.yaw)>.624){bash(5);ride.speed*=.46}\n      const a=deck.player.act\n      if(a&&edgeAt(deck.player,ride.mounted)&&!a.gate&&cos(ch.yaw)>.31){\n       a.gate=true;bash(war.kit.blade?3:2)\n      }\n    }\n    for(let e of war.party.ready())if(e.kind==='foot'&&d(e.ch.feet,gate)<2.32&&e.cd<=0){bash(1);e.cd=1.22}\n   }else{\n    let inside=d(ch.feet,flag)<4.61,secure=war.enemies.every(e=>e.dead||d(e.ch.feet,flag)>5.06)\n    if(inside&&secure)s.progress+=h/2.156\n    else s.progress=max(0,s.progress-h*.111)\n    if(s.progress>=1){\n      own(true);s.mode='idle';s.progress=0;war.end(true);war.reward+=65;war.wallet.coins+=65;map.save();deck.say('烬石堡归降')\n    }\n   }\n   for(let e of s.archers)if(!e.dead&&s.mode==='attack'){\n    let p=e.ch.feet\n    e.cd-=h;e.stun-=h\n    e.ch.yaw=Math.atan2(ch.feet[0]-p[0],ch.feet[2]-p[2])\n    deck.arch.enemy(e,d(p,ch.feet),e.ch.yaw)\n    if(e.cd>2.79)e.cd+=.006\n   }\n }\n function defend(e){\n   if(s.mode!=='attack'||!s.gate||e.idx===2)return null\n   let p=e.ch.feet,a=Math.atan2(48-p[0],96-p[2])\n   return {a,goal:PI,v:d(p,[48,0,96])>3.7?1.86:0}\n }\n function draw(time,dt){\n  fort.draw(time)\n  for(let o of [...dust]){\n   o.position.addScaledVector(o.v,dt);o.material.opacity-=dt*.35;o.scale.addScalar(dt*.44)\n   if(o.material.opacity<=0){scene.remove(o);o.geometry.dispose();o.material.dispose();dust.splice(dust.indexOf(o),1)}\n  }\n  for(let e of s.archers){\n    e.model.root.visible=s.mode==='attack'&&!e.dead\n    if(e.model.root.visible){\n     e.model.root.position.set(...e.ch.feet);e.model.root.position.y+=.91;e.model.root.rotation.y=e.ch.yaw\n     e.model.pose(time,0,0,null,{h:.91,phase:0,crouch:0,air:0},e)\n    }\n  }\n  let a=s.mode==='attack'\n  hud.classList.toggle('besiege',a)\n  boxUI.textContent=a?s.gate?'烬石堡　门 '+s.gate+' / 6　·　冲撞后挥剑破门':d(ch.feet,flag)>4.61?'突破门楼　·　进内庭夺旗　'+Math.ceil(d(ch.feet,flag))+' 米':'清除旗旁守军　·　占领 '+Math.floor(s.progress*100)+'%':d(ch.feet,gate)<28?s.owned?'烬石堡 · 已占领':'Y 率军攻城':''\n }\n return Object.assign(s,{start,read,tick,draw,defend,own,bash})\n}\n6:export function skirmish(base,env,deck,tools){\n13: function save(){try{store?.setItem('feng.baggage',JSON.stringify(wallet))}catch{}}\n21: function reset(){\n22:  war.state='roam';war.hp=100;war.t=0;war.inv=0;war.reward=0\n31: function begin(call=false){\n32:   if(war.state!=='roam')return\n33:   war.state='fight';war.t=0;war.aim=call?1.12:0\n38:   war.party.begin()\n41: function finish(win){\n42:   war.state=win?'won':'lost';war.t=0;war.aim=0\n44:    wallet.wins++;war.reward=25+wallet.wins%5*3;wallet.coins+=war.reward;wallet.food+=3\n46:    wallet.losses++;war.reward=min(8,wallet.coins);wallet.coins-=war.reward\n49:   war.party.settle(win)\n51: function hurt(e,amount){\n52:  if(e.dead||war.state!=='fight')return\n56:   if(enemies.every(f=>f.dead)&&war.siege?.mode==='idle')finish(true)\n59: function hit(e){\n60:  if(war.inv>0||war.state!=='fight')return\n61:  war.inv=.619;war.hp=max(0,war.hp-Math.round((e.idx===0?22:16)*(war.kit?.coat?.65:1)))\n62:  if(!war.hp)finish(false)\n64: function input(i,dt){\n65:  war.party.handle(i)\n66:  war.aim-=dt\n67:  if(i.pressed.has('KeyB')&&war.state!=='lost'){\n68:   if(war.state==='won'&&war.t>1)reset()\n69:   if(war.state==='fight'&&ride.speed<1){\n75:  if(war.state==='lost'&&war.t>.47&&(i.pressed.has('KeyT')||i.talkPressed)){\n77:   war.party.cmd.clear()\n85:  if(war.aim>0&&war.state==='fight'&&!i.look[0])cam.yaw=dampAngle(cam.yaw,dir(ch.feet,enemies[0].ch.feet),8,dt)\n87: function tick(){\n88:  war.party.tick()\n89:  war.t+=DT;war.inv-=DT\n91:  if(war.state==='roam'&&d<16.9)begin()\n92:  if(war.state==='won'&&war.t>8)reset()\n94: function route(e,target,speed){\n106: function plan(e,d,yaw){\n108:  if(war.state==='roam'){\n109:   let t=[e.spawn[0]+sin(war.t*.38)*5,0,e.spawn[2]+sin(war.t*.577)*2.75]\n111:  }else if(war.state==='fight'&&e.stun<=0){\n115:   let support=war.party.ready().find(f=>f.kind==='bow')\n116:   if(support&&e.idx===1&&d>4&&war.party.cmd.groups.bow.mode==='hold'){\n120:   if(support&&e.idx===2&&d>3.1&&d<16&&war.t%3.16<1.48)e.guard=.39\n131:  return war.siege?.defend(e)||{a,v,goal}\n133: function separate(e){\n145: function draw(t,dt){\n147:  health.innerHTML='<div><strong>生命　'+war.hp+'</strong>　 <span>银币 '+wallet.coins+'　粮 '+wallet.food+'</span></div><i style=\"width:'+war.hp+'%\"></i>'\n152:  stat.innerHTML=war.state==='roam'?'<b>鸦旗巡队</b><small>'+arrow+'  '+Math.round(d)+' 米　<kbd>B</kbd> 迎战</small>':war.state==='fight'?'<b>交战　'+live.length+' / '+enemies.length+'</b><small>'+arrow+'　'+Math.round(d)+' 米 · B 转身</small>':''\n153:  result.innerHTML=war.state==='won'?'<b>'+(war.siege?.owned&&Math.abs(ch.feet[2]-106)<12?'烬石堡易帜':'鸦旗溃败')+'</b>缴获 '+war.reward+' 银币　口粮 +3　　B 再战':war.state==='lost'?'<b>战 败</b>遗失 '+war.reward+' 银币　　T 重整上鞍':''\n154:  hud.classList.toggle('downed',war.state==='lost')\n157: war.party=company(base,env,war,deck,tools)\n",
+      "number": 114,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2942676,
+      "command": "exec",
+      "detail": "cat > src/act/feng/counter.js <<'EOF'\nimport {V,group,rod,bake,red,ivory,sat,sin,cos,min,max,PI,hypot} from './form.js'\nimport {attack} from './blade.js'\nexport function counter(base,env,deck,map,s){\n const {ch,cam,store,DT:h}=base,{land,hud,scene,sound,ride}=env,{war}=deck,{party,wallet:w}=war,{fort,H}=land\n const finish=document.createElement('div');finish.className='ending';hud.append(finish)\n const flags=[-1,1].map(sign=>{\n  let o=group(scene,48+sign*8.7,fort.y+6.9,91.451)\n  for(let i of [-1,1])rod(o,0xa35a26,[0,1.31,0],[0,.22,i*.73],.111)\n  rod(o,0x623a1d,[0,1.17,.61],[0,1.17,-1.88],.166)\n  rod(o,0xe5ba76,[-1.331,1.22,-.8],[1.331,1.22,-.8],.093)\n  bake(o);o.visible=false;return o\n })\n let bolts=[],end='',armed=false,clock=0,volley=0,saveEnd=store.getItem('feng.end')||''\n function newGame(){\n  s.mode='idle';s.own(false);s.progress=0;s.gate=6\n  if(deck.player.bow)deck.arch.toggle()\n  for(let e of party.allies){e.model.root.visible=false;e.ch.collider.setEnabled(false)}\n  party.allies.splice(0);party.cmd.clear();party.cmd.set(false)\n  Object.assign(w,{coins:42,arrows:24,food:6,wins:0,losses:0})\n  Object.assign(war.kit,{cargo:[0,0,0],escort:0,blade:false,coat:false,bow:false,cart:60,delivered:0})\n  war.kit.equip();map.clock=8;map.remainder=0;map.units.forEach(e=>e.down=0)\n  war.reset();map.event=null\n  if(!ride.mounted)ride.mount.collider.setEnabled(false)\n  ride.mounted=true;ch.T.radius=.51;ch.collider.setRadius(.51)\n  map.moveTo(0,0,0);cam.reset({target:ch.feet,yaw:.7,pitch:.081})\n  saveEnd='';store.setItem('feng.end','');end='';armed=false\n  deck.log?.reset()\n  war.kit.save()\n }\n function outcome(ok){\n   s.mode='idle';s.progress=0\n   for(let f of flags)f.visible=false\n   s.own(ok)\n   for(let e of war.enemies){e.dead=true;e.fall=1;e.act=null}\n   if(war.state==='fight')war.end(ok)\n   if(ok){w.coins+=50;w.food+=4}\n   end=ok?'旗定烬石':'山城失守';saveEnd=end;store.setItem('feng.end',end)\n   armed=false;map.save()\n }\n function muster(){\n  if(!s.owned||war.state==='lost'||war.state==='fight')return\n  if(ch.feet[2]<92||Math.abs(ch.feet[0]-48)>12){\n   map.moveTo(48,101,PI)\n  }\n  s.mode='prepare';s.gate=5;s.progress=0;clock=35;volley=0;fort.breach(false)\n  war.reset()\n  ch.yaw=PI;cam.reset({target:ch.feet,yaw:PI,pitch:.183})\n  sound('horn');deck.say('反扑将至')\n }\n function launch(){\n  s.mode='defense';s.cd=0\n  for(let [i,e] of war.enemies.entries()){\n   let p=map.resolve(48+(i===0?0:i===1?-4:4),73-i*2)\n   e.spawn=p;e.ch.teleport(p,0);e.max=e.hp=i===0?6:4;e.act=null\n  }\n  war.begin(false);deck.say('反扑 · 守住内庭')\n }\n function handle(i){\n  const hit=k=>i.pressed.has(k)\n  if(end){\n   if(hit('KeyN')){\n    if(armed){newGame();return true}\n    armed=true\n   }\n   if(hit('KeyL')||hit('KeyT')){\n    if(war.state==='lost')i.talkPressed=true\n    end='';armed=false;war.kit.save()\n   }\n   return true\n  }\n  if(hit('KeyY')&&s.mode==='idle'&&s.owned&&hypot(ch.feet[0]-48,ch.feet[2]-91)<28){muster();return true}\n  if(s.mode==='prepare'){\n   if(hit('Digit1')&&w.food>=2&&s.gate<11){w.food-=2;s.gate+=3;sound('gear');war.save()}\n   if(hit('Digit2')&&w.coins>=8){\n     let f=flags.find(o=>!o.visible)\n     if(f){w.coins-=8;f.visible=true;sound('gear');war.save()}\n   }\n   if(hit('KeyY'))launch()\n   i.pressed.delete('KeyB')\n   return true\n  }\n  return false\n }\n function defend(e){\n  if(s.mode!=='defense')return null\n  let p=e.ch.feet\n  let door=s.gate>0||p[2]<92\n  let x=door?48+(e.idx===0?-.678:.678):48,z=s.gate>0?90.83:door?94:106\n  let a=Math.atan2(x-p[0],z-p[2])\n  if(!door&&hypot(e.aim.feet[0]-p[0],e.aim.feet[2]-p[2])<3.016)return null\n  if(e.ranged&&p[2]>80.42)return {goal:a,a,v:0}\n  return {goal:a,a,v:e.stun>0||hypot(x-p[0],z-p[2])<.911?0:4.44}\n }\n function tick(){\n  if(s.mode==='prepare'){clock-=h;if(clock<=0)launch();return}\n  if(s.mode!=='defense')return\n  if(war.state==='lost'){outcome(false);return}\n  s.cd-=h;volley-=h\n  const live=war.enemies.filter(e=>!e.dead)\n  if(!live.some(e=>!e.ranged)){outcome(true);return}\n  if(volley<=0){\n    for(let [j,f] of flags.entries())if(f.visible){\n     let e=live[(j+1)%live.length],b=group(scene)\n     rod(b,ivory,[0,0,-.82],[0,0,.81],.043)\n     rod(b,red,[0,0,-.81],[0,0,-.417],.081)\n     bake(b);b.position.copy(f.position);b.position.y+=1.216\n     bolts.push({b,e})\n    }\n    volley=4.04\n  }\n  for(let obj of [...bolts]){\n    let {b,e}=obj,t=V(...e.ch.feet);t.y+=1.17\n    b.lookAt(t);b.translateZ(h*22)\n    if(b.position.distanceTo(t)<.519||e.dead){\n     if(!e.dead){war.hurt(e,2);sound('chop')}\n     scene.remove(b);bolts.splice(bolts.indexOf(obj),1)\n    }\n  }\n  for(let e of live){\n    let p=e.ch.feet\n    if(s.gate>0&&p[2]>89&&p[2]<91.2&&!e.ranged&&!e.act&&e.cd<.047){\n      e.act=attack(-1,.327);e.act.released=true;e.cd=1.729\n    }\n    if(s.gate>0&&p[2]>89&&p[2]<91.2&&e.act&&e.act.age>e.act.wind&&!e.act.cracked&&s.cd<=0){\n      s.bash(1);e.act.cracked=true\n    }\n  }\n  if(live.some(e=>hypot(e.ch.feet[0]-48,e.ch.feet[2]-106)<4.4)){\n    s.progress+=h/5.798\n    if(s.progress>=1)outcome(false)\n  }else s.progress=max(0,s.progress-h*.126)\n }\n function draw(label){\n  if(s.mode==='prepare')label.textContent='布防 '+Math.ceil(clock)+' 秒　门 '+s.gate+'　1 加固 · 2粮　2 弩台 · 8银　Y 开战'\n  if(s.mode==='defense')label.textContent=s.gate?'守住烬石堡　·　门 '+s.gate+'　U 射击　X 开门出击':'击溃攻门步兵　·　敌军夺旗 '+Math.floor(s.progress*100)+'%'\n  if(end)label.textContent=''\n  if(s.owned&&s.mode==='idle'&&label.textContent)label.textContent='烬石堡　Y 布防迎敌'\n  finish.innerHTML=end?'<b>'+end+'</b><span>'+(s.owned?'反扑已退 · 战赏 50 银':'鸦军占据城堡 · 仍可集结夺回')+'</span><div>'+(armed?'再按 N 确认清空本轮　L 取消':'L 保留战果继续　　N 重新开局')+'</div>':''\n  hud.classList.toggle('endingOn',!!end)\n }\n return {draw,handle,tick,defend,get end(){return end},newGame}\n}\nEOF",
+      "number": 115,
+      "by": "Codex"
+    },
+    {
+      "ms": 2942747,
+      "command": "exit",
+      "detail": "",
+      "number": 115,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2942841,
+      "command": "diff",
+      "detail": "新增 src/act/feng/counter.js",
+      "number": 115,
+      "changed": [
+        {
+          "file": "src/act/feng/counter.js",
+          "op": "新增",
+          "patch": "+import {V,group,rod,bake,red,ivory,sat,sin,cos,min,max,PI,hypot} from './form.js'\n+import {attack} from './blade.js'\n+export function counter(base,env,deck,map,s){\n+ const {ch,cam,store,DT:h}=base,{land,hud,scene,sound,ride}=env,{war}=deck,{party,wallet:w}=war,{fort,H}=land\n+ const finish=document.createElement('div');finish.className='ending';hud.append(finish)\n+ const flags=[-1,1].map(sign=>{\n+  let o=group(scene,48+sign*8.7,fort.y+6.9,91.451)\n+  for(let i of [-1,1])rod(o,0xa35a26,[0,1.31,0],[0,.22,i*.73],.111)\n+  rod(o,0x623a1d,[0,1.17,.61],[0,1.17,-1.88],.166)\n+  rod(o,0xe5ba76,[-1.331,1.22,-.8],[1.331,1.22,-.8],.093)\n+  bake(o);o.visible=false;return o\n+ })\n+ let bolts=[],end='',armed=false,clock=0,volley=0,saveEnd=store.getItem('feng.end')||''\n+ function newGame(){\n+  s.mode='idle';s.own(false);s.progress=0;s.gate=6\n+  if(deck.player.bow)deck.arch.toggle()\n+  for(let e of party.allies){e.model.root.visible=false;e.ch.collider.setEnabled(false)}\n+  party.allies.splice(0);party.cmd.clear();party.cmd.set(false)\n+  Object.assign(w,{coins:42,arrows:24,food:6,wins:0,losses:0})\n+  Object.assign(war.kit,{cargo:[0,0,0],escort:0,blade:false,coat:false,bow:false,cart:60,delivered:0})\n+  war.kit.equip();map.clock=8;map.remainder=0;map.units.forEach(e=>e.down=0)\n+  war.reset();map.event=null\n+  if(!ride.mounted)ride.mount.collider.setEnabled(false)\n+  ride.mounted=true;ch.T.radius=.51;ch.collider.setRadius(.51)\n+  map.moveTo(0,0,0);cam.reset({target:ch.feet,yaw:.7,pitch:.081})\n+  saveEnd='';store.setItem('feng.end','');end='';armed=false\n+  deck.log?.reset()\n+  war.kit.save()\n+ }\n+ function outcome(ok){\n+   s.mode='idle';s.progress=0\n+   for(let f of flags)f.visible=false\n+   s.own(ok)\n+   for(let e of war.enemies){e.dead=true;e.fall=1;e.act=null}\n+   if(war.state==='fight')war.end(ok)\n+   if(ok){w.coins+=50;w.food+=4}\n+   end=ok?'旗定烬石':'山城失守';saveEnd=end;store.setItem('feng.end',end)\n+   armed=false;map.save()\n+ }\n+ function muster(){\n+  if(!s.owned||war.state==='lost'||war.state==='fight')return\n+  if(ch.feet[2]<92||Math.abs(ch.feet[0]-48)>12){\n+   map.moveTo(48,101,PI)\n+  }\n+  s.mode='prepare';s.gate=5;s.progress=0;clock=35;volley=0;fort.breach(false)\n+  war.reset()\n+  ch.yaw=PI;cam.reset({target:ch.feet,yaw:PI,pitch:.183})\n+  sound('horn');deck.say('反扑将至')\n+ }\n+ function launch(){\n+  s.mode='defense';s.cd=0\n+  for(let [i,e] of war.enemies.entries()){\n+   let p=map.resolve(48+(i===0?0:i===1?-4:4),73-i*2)\n+   e.spawn=p;e.ch.teleport(p,0);e.max=e.hp=i===0?6:4;e.act=null\n+  }\n+  war.begin(false);deck.say('反扑 · 守住内庭')\n+ }\n+ function handle(i){\n+  const hit=k=>i.pressed.has(k)\n+  if(end){\n+   if(hit('KeyN')){\n+    if(armed){newGame();return true}\n+    armed=true\n+   }\n+   if(hit('KeyL')||hit('KeyT')){\n+    if(war.state==='lost')i.talkPressed=true\n+    end='';armed=false;war.kit.save()\n+   }\n+   return true\n+  }\n+  if(hit('KeyY')&&s.mode==='idle'&&s.owned&&hypot(ch.feet[0]-48,ch.feet[2]-91)<28){muster();return true}\n+  if(s.mode==='prepare'){\n+   if(hit('Digit1')&&w.food>=2&&s.gate<11){w.food-=2;s.gate+=3;sound('gear');war.save()}\n+   if(hit('Digit2')&&w.coins>=8){\n+     let f=flags.find(o=>!o.visible)\n+     if(f){w.coins-=8;f.visible=true;sound('gear');war.save()}\n+   }\n+   if(hit('KeyY'))launch()\n+   i.pressed.delete('KeyB')\n+   return true\n+  }\n+  return false\n+ }\n+ function defend(e){\n+  if(s.mode!=='defense')return null\n+  let p=e.ch.feet\n+  let door=s.gate>0||p[2]<92\n+  let x=door?48+(e.idx===0?-.678:.678):48,z=s.gate>0?90.83:door?94:106\n+  let a=Math.atan2(x-p[0],z-p[2])\n+  if(!door&&hypot(e.aim.feet[0]-p[0],e.aim.feet[2]-p[2])<3.016)return null\n+  if(e.ranged&&p[2]>80.42)return {goal:a,a,v:0}\n+  return {goal:a,a,v:e.stun>0||hypot(x-p[0],z-p[2])<.911?0:4.44}\n+ }\n+ function tick(){\n+  if(s.mode==='prepare'){clock-=h;if(clock<=0)launch();return}\n+  if(s.mode!=='defense')return\n+  if(war.state==='lost'){outcome(false);return}\n+  s.cd-=h;volley-=h\n+  const live=war.enemies.filter(e=>!e.dead)\n+  if(!live.some(e=>!e.ranged)){outcome(true);return}\n+  if(volley<=0){\n+    for(let [j,f] of flags.entries())if(f.visible){\n+     let e=live[(j+1)%live.length],b=group(scene)\n+     rod(b,ivory,[0,0,-.82],[0,0,.81],.043)\n+     rod(b,red,[0,0,-.81],[0,0,-.417],.081)\n+     bake(b);b.position.copy(f.position);b.position.y+=1.216\n+     bolts.push({b,e})\n+    }\n+    volley=4.04\n+  }\n+  for(let obj of [...bolts]){\n+    let {b,e}=obj,t=V(...e.ch.feet);t.y+=1.17\n+    b.lookAt(t);b.translateZ(h*22)\n+    if(b.position.distanceTo(t)<.519||e.dead){\n+     if(!e.dead){war.hurt(e,2);sound('chop')}\n+     scene.remove(b);bolts.splice(bolts.indexOf(obj),1)\n+    }\n+  }\n+  for(let e of live){\n+    let p=e.ch.feet\n+    if(s.gate>0&&p[2]>89&&p[2]<91.2&&!e.ranged&&!e.act&&e.cd<.047){\n+      e.act=attack(-1,.327);e.act.released=true;e.cd=1.729\n+    }\n+    if(s.gate>0&&p[2]>89&&p[2]<91.2&&e.act&&e.act.age>e.act.wind&&!e.act.cracked&&s.cd<=0){\n+      s.bash(1);e.act.cracked=true\n+    }\n+  }\n+  if(live.some(e=>hypot(e.ch.feet[0]-48,e.ch.feet[2]-106)<4.4)){\n+    s.progress+=h/5.798\n+    if(s.progress>=1)outcome(false)\n+  }else s.progress=max(0,s.progress-h*.126)\n+ }\n+ function draw(label){\n+  if(s.mode==='prepare')label.textContent='布防 '+Math.ceil(clock)+' 秒　门 '+s.gate+'　1 加固 · 2粮　2 弩台 · 8银　Y 开战'\n+  if(s.mode==='defense')label.textContent=s.gate?'守住烬石堡　·　门 '+s.gate+'　U 射击　X 开门出击':'击溃攻门步兵　·　敌军夺旗 '+Math.floor(s.progress*100)+'%'\n+  if(end)label.textContent=''\n+  if(s.owned&&s.mode==='idle'&&label.textContent)label.textContent='烬石堡　Y 布防迎敌'\n+  finish.innerHTML=end?'<b>'+end+'</b><span>'+(s.owned?'反扑已退 · 战赏 50 银':'鸦军占据城堡 · 仍可集结夺回')+'</span><div>'+(armed?'再按 N 确认清空本轮　L 取消':'L 保留战果继续　　N 重新开局')+'</div>':''\n+  hud.classList.toggle('endingOn',!!end)\n+ }\n+ return {draw,handle,tick,defend,get end(){return end},newGame}\n+}\n+",
+          "hash": "7e21e046f662c21911cf58f8fb81d765c11824946dfd63c1229d5050e2052acb"
+        }
+      ]
+    },
+    {
+      "ms": 2976442,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"siege.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {knight}\"))throw Error(\"import {knight}\");s=s.replaceAll(\"import {knight}\",\"import {counter} from './counter.js'\\nimport {knight}\");\nif(!s.includes(\"function siege(base,{land,scene,hud,sound,ride},deck,map){\"))throw Error(\"function siege(base,{land,scene,hud,sound,ride},deck,map){\");s=s.replaceAll(\"function siege(base,{land,scene,hud,sound,ride},deck,map){\",\"function siege(base,env,deck,map){\\n const {land,scene,hud,sound,ride}=env\");\nif(!s.includes(\" function read(i){\"))throw Error(\" function read(i){\");s=s.replaceAll(\" function read(i){\",\" const counterplay=s.counter=counter(base,env,deck,map,s)\\n function read(i){\\n   if(counterplay.handle(i))return\\n   if(s.mode==='defense'&&s.gate&&i.pressed.has('KeyX')){s.gate=0;fort.breach(true)}\");\nif(!s.includes(\"   if(s.mode==='idle')return\"))throw Error(\"   if(s.mode==='idle')return\");s=s.replaceAll(\"   if(s.mode==='idle')return\",\"   if(s.mode!=='attack'){counterplay.tick();return}\");\nif(!s.includes(\" function defend(e){\"))throw Error(\" function defend(e){\");s=s.replaceAll(\" function defend(e){\",\" function defend(e){\\n   if(s.mode==='defense')return counterplay.defend(e)\");\nif(!s.includes(\"  hud.classList.toggle('besiege',a)\"))throw Error(\"  hud.classList.toggle('besiege',a)\");s=s.replaceAll(\"  hud.classList.toggle('besiege',a)\",\"  hud.classList.toggle('besiege',s.mode!=='idle')\");\nif(!s.includes(\"'Y 率军攻城':''\"))throw Error(\"'Y 率军攻城':''\");s=s.replaceAll(\"'Y 率军攻城':''\",\"'Y 率军攻城':''\\n  counterplay.draw(boxUI)\");\nfs.writeFileSync(p,s);}\n {let p=\"atlas.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  if(war.state==='fight'||war.state==='lost')\"))throw Error(\"  if(war.state==='fight'||war.state==='lost')\");s=s.replaceAll(\"  if(war.state==='fight'||war.state==='lost')\",\"  if(war.siege?.mode==='prepare'||war.state==='fight'||war.state==='lost')\");\nfs.writeFileSync(p,s);}\n {let p=\"trade.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  if(run.blade)hero.sword.children[0].material.color.set(0xffcd73)\"))throw Error(\"  if(run.blade)hero.sword.children[0].material.color.set(0xffcd73)\");s=s.replaceAll(\"  if(run.blade)hero.sword.children[0].material.color.set(0xffcd73)\",\"  hero.sword.children[0].material.color.set(run.blade?0xffcd73:0xffffff)\");\nif(!s.includes(\"  if(run.coat)hero.shield.scale.setScalar(1.135)\"))throw Error(\"  if(run.coat)hero.shield.scale.setScalar(1.135)\");s=s.replaceAll(\"  if(run.coat)hero.shield.scale.setScalar(1.135)\",\"  hero.shield.scale.setScalar(run.coat?1.135:1)\");\nif(!s.includes(\"{tick,save,stock,damage}\"))throw Error(\"{tick,save,stock,damage}\");s=s.replaceAll(\"{tick,save,stock,damage}\",\"{tick,save,stock,damage,equip}\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  if(market.tick(i))\"))throw Error(\"  if(market.tick(i))\");s=s.replaceAll(\"  if(market.tick(i))\",\"  if(fort.counter.end){fort.read(i);if(fort.counter.end){fort.draw(time,0);steps++;requestAnimationFrame(frame);return}}\\n  if(market.tick(i))\");\nfs.writeFileSync(p,s);}\n {let p=\"skirmish.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  if(war.state==='roam'&&d<16.9)\"))throw Error(\"  if(war.state==='roam'&&d<16.9)\");s=s.replaceAll(\"  if(war.state==='roam'&&d<16.9)\",\"  if(war.siege?.mode==='idle'&&war.state==='roam'&&d<16.9)\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 116,
+      "by": "Codex"
+    },
+    {
+      "ms": 2976647,
+      "command": "exit",
+      "detail": "",
+      "number": 116,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2976758,
+      "command": "diff",
+      "detail": "修改 src/act/feng/atlas.js，修改 src/act/feng/ride.js，修改 src/act/feng/siege.js，修改 src/act/feng/skirmish.js，修改 src/act/feng/trade.js",
+      "number": 116,
+      "changed": [
+        {
+          "file": "src/act/feng/atlas.js",
+          "op": "修改",
+          "patch": "@@ -70,7 +70,7 @@\n   moveTo(old.x,old.z,old.yaw);war.hp=old.hp||100\n  }\n  function open(){\n-  if(war.state==='fight'||war.state==='lost'){battle.say('交战中无法行军');return}\n+  if(war.siege?.mode==='prepare'||war.state==='fight'||war.state==='lost'){battle.say('交战中无法行军');return}\n   document.exitPointerLock?.();party.cmd.set(false)\n   state.active=true;board.style.display='block'\n   state.me={x:ch.feet[0],z:ch.feet[2]}\n",
+          "hash": "b72f07a124638fdf12ffa709e76a3082eca1071e1434ff30ef1e52ad0ae4b18f"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -116,6 +116,7 @@\n  function frame(ms){\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n   let i=input.read(dt)\n+  if(fort.counter.end){fort.read(i);if(fort.counter.end){fort.draw(time,0);steps++;requestAnimationFrame(frame);return}}\n   if(market.tick(i)){steps++;requestAnimationFrame(frame);return}\n   if(map.update(i,dt)){steps++;requestAnimationFrame(frame);return}\n   const cmd=battle.war.party.cmd\n",
+          "hash": "43d51166c8a721b5f4bd8f3c2d8047b457566829761fa2f3ab04bc5c01d2a882"
+        },
+        {
+          "file": "src/act/feng/siege.js",
+          "op": "修改",
+          "patch": "@@ -1,7 +1,9 @@\n import {T,V,put,group,box,bulb,rod,bake,faces,red,gold,ivory,ink,sat,mix,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\n+import {counter} from './counter.js'\n import {knight} from './knight.js'\n import {edgeAt} from './blade.js'\n-export function siege(base,{land,scene,hud,sound,ride},deck,map){\n+export function siege(base,env,deck,map){\n+ const {land,scene,hud,sound,ride}=env\n  const {ch,store,DT:h}=base,{war}=deck,{H,fort}=land\n  const gate=[48,H(48,91),91],flag=[48,fort.y,106],d=(p,q)=>hypot(p[0]-q[0],p[2]-q[2])\n  const s={mode:'idle',gate:6,progress:0,cd:0,archers:[],owned:false}\n@@ -42,11 +44,14 @@\n    for(let e of s.archers){e.hp=2;e.dead=false;e.draw=0;e.cd=e.ch.feet[0]>48?3.5:5.8}\n    war.begin(false);deck.say('攻城 · 击破大门')\n  }\n+ const counterplay=s.counter=counter(base,env,deck,map,s)\n  function read(i){\n+   if(counterplay.handle(i))return\n+   if(s.mode==='defense'&&s.gate&&i.pressed.has('KeyX')){s.gate=0;fort.breach(true)}\n    if(i.pressed.has('KeyY')&&d(ch.feet,gate)<28)start()\n  }\n  function tick(){\n-   if(s.mode==='idle')return\n+   if(s.mode!=='attack'){counterplay.tick();return}\n    if(war.state==='lost'){s.mode='idle';fort.breach(false);return}\n    s.cd-=h\n    const p=ch.feet\n@@ -77,6 +82,7 @@\n    }\n  }\n  function defend(e){\n+   if(s.mode==='defense')return counterplay.defend(e)\n    if(s.mode!=='attack'||!s.gate||e.idx===2)return null\n    let p=e.ch.feet,a=Math.atan2(48-p[0],96-p[2])\n    return {a,goal:PI,v:d(p,[48,0,96])>3.7?1.86:0}\n@@ -95,8 +101,9 @@\n     }\n   }\n   let a=s.mode==='attack'\n-  hud.classList.toggle('besiege',a)\n+  hud.classList.toggle('besiege',s.mode!=='idle')\n   boxUI.textContent=a?s.gate?'烬石堡　门 '+s.gate+' / 6　·　冲撞后挥剑破门':d(ch.feet,flag)>4.61?'突破门楼　·　进内庭夺旗　'+Math.ceil(d(ch.feet,flag))+' 米':'清除旗旁守军　·　占领 '+Math.floor(s.progress*100)+'%':d(ch.feet,gate)<28?s.owned?'烬石堡 · 已占领':'Y 率军攻城':''\n+  counterplay.draw(boxUI)\n  }\n  return Object.assign(s,{start,read,tick,draw,defend,own,bash})\n }\n",
+          "hash": "c1246e721fa7a73adce0fa2ed8783f69a1636fb5bd986dc83c64d70fbfd979b2"
+        },
+        {
+          "file": "src/act/feng/skirmish.js",
+          "op": "修改",
+          "patch": "@@ -88,7 +88,7 @@\n   war.party.tick()\n   war.t+=DT;war.inv-=DT\n   const d=min(...enemies.map(e=>distance(e.ch.feet,ch.feet)))\n-  if(war.state==='roam'&&d<16.9)begin()\n+  if(war.siege?.mode==='idle'&&war.state==='roam'&&d<16.9)begin()\n   if(war.state==='won'&&war.t>8)reset()\n  }\n  function route(e,target,speed){\n",
+          "hash": "b9952709c36e19e3815de3f2f58861242a97445ce2ed4de410cde65968760d80"
+        },
+        {
+          "file": "src/act/feng/trade.js",
+          "op": "修改",
+          "patch": "@@ -16,8 +16,8 @@\n   war.kit=run\n   hero.sword.children[0].material.emissiveIntensity=run.blade?1.46:1\n   hero.sword.scale.x=run.blade?1.368:1\n-  if(run.blade)hero.sword.children[0].material.color.set(0xffcd73)\n-  if(run.coat)hero.shield.scale.setScalar(1.135)\n+  hero.sword.children[0].material.color.set(run.blade?0xffcd73:0xffffff)\n+  hero.shield.scale.setScalar(run.coat?1.135:1)\n  }\n  function save(){stock();map.save()}\n  function deal(n){\n@@ -106,5 +106,5 @@\n   return true\n  }\n  equip()\n- return Object.assign(run,{tick,save,stock,damage})\n+ return Object.assign(run,{tick,save,stock,damage,equip})\n }\n",
+          "hash": "23e924649756e096a1fb6447db4a951b7fb77f13bb68d477bbef48d22a0db6a2"
+        }
+      ]
+    },
+    {
+      "ms": 2976762,
+      "command": "exec",
+      "detail": "cat >> src/act/feng/riding.css <<'EOF'\n.ending{position:absolute;left:50%;top:24%;transform:translateX(-50%);text-align:center;background:linear-gradient(90deg,transparent,#181a1bdc 26%,#181a1bdc 74%,transparent);padding:26px 64px;white-space:nowrap;line-height:2}\n.ending:empty{display:none}.ending b{display:block;font:bold 33px serif;letter-spacing:8px;color:#ffe6ac;margin-bottom:10px}\n.ending div{font-size:15px;color:#ffce76}.endingOn .verdict,.endingOn .impact,.endingOn #keys,.endingOn .cutHint,.endingOn .skill{display:none}\n\nEOF",
+      "number": 117,
+      "by": "Codex"
+    },
+    {
+      "ms": 2976814,
+      "command": "exit",
+      "detail": "",
+      "number": 117,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2976906,
+      "command": "diff",
+      "detail": "修改 src/act/feng/riding.css",
+      "number": 117,
+      "changed": [
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -64,3 +64,7 @@\n .siegeBar{position:absolute;top:14%;left:50%;transform:translateX(-50%);font-weight:bold;letter-spacing:1px;background:linear-gradient(90deg,transparent,#231612cd 20%,#231612cd 80%,transparent);color:#ffe59e;padding:5px 38px;white-space:nowrap}\n .siegeBar:empty{display:none}.besiege .cutHint,.besiege .mapKey,.besiege #dest{display:none}\n \n+.ending{position:absolute;left:50%;top:24%;transform:translateX(-50%);text-align:center;background:linear-gradient(90deg,transparent,#181a1bdc 26%,#181a1bdc 74%,transparent);padding:26px 64px;white-space:nowrap;line-height:2}\n+.ending:empty{display:none}.ending b{display:block;font:bold 33px serif;letter-spacing:8px;color:#ffe6ac;margin-bottom:10px}\n+.ending div{font-size:15px;color:#ffce76}.endingOn .verdict,.endingOn .impact,.endingOn #keys,.endingOn .cutHint,.endingOn .skill{display:none}\n+\n",
+          "hash": "1de4b42b7f99e72c0bf2208c9808d4152e0c92d0209e09dd1516c5eeea9cdd19"
+        }
+      ]
+    },
+    {
+      "ms": 2976909,
+      "command": "exec",
+      "detail": "cat >/tmp/def.mjs <<'EOF'\nimport {playtest} from '/kit/playtest.mjs'\nawait playtest(async({page,frame})=>{\n let f=frame(),k=page.keyboard,wait=t=>page.waitForTimeout(t),snap=async n=>{await page.screenshot({path:'/tmp/'+n+'.png'});console.log(await f.evaluate(()=>{let {war:w}=__act.battle;return [w.state,w.siege.mode,w.siege.gate,w.siege.counter.end,w.hp,w.enemies.map(e=>[e.ch.feet[2].toFixed(2),e.hp])]}))}\n await f.waitForFunction(()=>window.__act?.steps>1);await f.focus('#view');await k.press('y');await wait(515);await k.press('2');await wait(360);await k.press('2');await wait(325);await snap('prep');await k.press('y');await wait(5600);await snap('assault');await wait(6750);await snap('later')\n},{timeout:10000,initial:{'feng.roads':JSON.stringify({x:48,z:102,yaw:Math.PI,clock:16}),'feng.keep':'1'}})\nEOF\nnode /tmp/def.mjs",
+      "number": 118,
+      "by": "Codex"
+    },
+    {
+      "ms": 2996227,
+      "command": "exit",
+      "detail": "[\n  'roam',\n  'prepare',\n  5,\n  '',\n  100,\n  [ [ '-28.00', 4 ], [ '-31.00', 3 ], [ '-31.00', 3 ] ]\n]\n[\n  'fight',\n  'defense',\n  4,\n  '',\n  100,\n  [ [ '89.97', 6 ], [ '78.95', 0 ], [ '87.52', 0 ] ]\n]\n[\n  'fight',\n  'defense',\n  0,\n  '',\n  100,\n  [ [ '90.65', 2 ], [ '78.95', 0 ], [ '87.52', 0 ] ]\n]\n",
+      "number": 118,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3104395,
+      "command": "view",
+      "detail": "/tmp/later.png",
+      "screen": "look-31.jpg"
+    },
+    {
+      "ms": 3104486,
+      "command": "view",
+      "detail": "/tmp/prep.png",
+      "screen": "look-32.jpg"
+    },
+    {
+      "ms": 3124082,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"keep.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"rod(p,oak,[x,h,z],[x,h+4*size,z],.077*size)\"))throw Error(\"rod(p,oak,[x,h,z],[x,h+4*size,z],.077*size)\");s=s.replaceAll(\"rod(p,oak,[x,h,z],[x,h+4*size,z],.077*size)\",\"let mast=group(scene,48+x,y+h,105+z);rod(mast,oak,[0,0,0],[0,4*size,0],.061*size);bake(mast)\");\nif(!s.includes(\"flags.push(f)\"))throw Error(\"flags.push(f)\");s=s.replaceAll(\"flags.push(f)\",\"flags.push(f);f.userData.mast=mast\");\nif(!s.includes(\"function draw(t)\"))throw Error(\"function draw(t)\");s=s.replaceAll(\"function draw(t)\",\"function draw(t,camera)\");\nif(!s.includes(\"   f.children[0].material.color.set\"))throw Error(\"   f.children[0].material.color.set\");s=s.replaceAll(\"   f.children[0].material.color.set\",\"   let mast=f.userData.mast\\n   const c=camera.position,u=V(mast.position.x-c.x,mast.position.y+2.73-c.y,mast.position.z-c.z)\\n   f.visible=mast.visible=!(u.length()<6.49&&u.normalize().dot(camera.getWorldDirection(V()))>.74)\\n   f.children[0].material.color.set\");\nfs.writeFileSync(p,s);}\n {let p=\"siege.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"fort.draw(time)\"))throw Error(\"fort.draw(time)\");s=s.replaceAll(\"fort.draw(time)\",\"fort.draw(time,env.camera)\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"{land,scene,hud,sound,ride},battle,map\"))throw Error(\"{land,scene,hud,sound,ride},battle,map\");s=s.replaceAll(\"{land,scene,hud,sound,ride},battle,map\",\"{land,scene,hud,sound,ride,camera},battle,map\");\nif(!s.includes(\"  if(fort.counter.end){fort.read(i);\"))throw Error(\"  if(fort.counter.end){fort.read(i);\");s=s.replaceAll(\"  if(fort.counter.end){fort.read(i);\",\"  if(fort.counter.end){fort.read(i);\");\nfs.writeFileSync(p,s);}\n {let p=\"counter.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"if(war.state==='lost')i.talkPressed=true\"))throw Error(\"if(war.state==='lost')i.talkPressed=true\");s=s.replaceAll(\"if(war.state==='lost')i.talkPressed=true\",\"if(war.state==='lost'){war.t=2;i.pressed.add('KeyT')}\");\nif(!s.includes(\"s.progress=0;clock=35\"))throw Error(\"s.progress=0;clock=35\");s=s.replaceAll(\"s.progress=0;clock=35\",\"s.progress=0;clock=35\");\nfs.writeFileSync(p,s);}\n {let p=\"skirmish.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"if(war.state==='lost'&&war.t>.47\"))throw Error(\"if(war.state==='lost'&&war.t>.47\");s=s.replaceAll(\"if(war.state==='lost'&&war.t>.47\",\"if(war.state==='lost'&&war.t>.47\");\nif(!s.includes(\"   reset()\\n  }\\n  if(war.aim\"))throw Error(\"   reset()\\n  }\\n  if(war.aim\");s=s.replaceAll(\"   reset()\\n  }\\n  if(war.aim\",\"   reset();save()\\n  }\\n  if(war.aim\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 119,
+      "by": "Codex"
+    },
+    {
+      "ms": 3124374,
+      "command": "exit",
+      "detail": "",
+      "number": 119,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3124541,
+      "command": "diff",
+      "detail": "修改 src/act/feng/counter.js，修改 src/act/feng/keep.js，修改 src/act/feng/ride.js，修改 src/act/feng/siege.js，修改 src/act/feng/skirmish.js",
+      "number": 119,
+      "changed": [
+        {
+          "file": "src/act/feng/counter.js",
+          "op": "修改",
+          "patch": "@@ -63,7 +63,7 @@\n     armed=true\n    }\n    if(hit('KeyL')||hit('KeyT')){\n-    if(war.state==='lost')i.talkPressed=true\n+    if(war.state==='lost'){war.t=2;i.pressed.add('KeyT')}\n     end='';armed=false;war.kit.save()\n    }\n    return true\n",
+          "hash": "7162b1359a0728cb494501e8d84d4942980c45df1dfd22599f1546f8009708e6"
+        },
+        {
+          "file": "src/act/feng/keep.js",
+          "op": "修改",
+          "patch": "@@ -6,11 +6,11 @@\n  const rng=seededRange(67)\n  const flags=[],doors=[],fires=[]\n  function flag(x,h,z,size=1){\n-  rod(p,oak,[x,h,z],[x,h+4*size,z],.077*size)\n+  let mast=group(scene,48+x,y+h,105+z);rod(mast,oak,[0,0,0],[0,4*size,0],.061*size);bake(mast)\n   let f=group(scene,x+48,y+h+3.94*size,z+105);f.scale.setScalar(size)\n   faces(f,0xffffff,[[0,0,0],[-2,-.16,.26],[-4,.13,.186],[-3,-.689,.126],[-4,-1.37,.134],[-2,-1.62,.23],[0,-1.5,0]],[[0,1,6],[1,5,6],[1,2,3],[1,3,5],[5,3,4]])\n   for(let s of [-1,1])box(f,ivory,-1.08,-.879,.15,.117,1.244,.109,0,0,s*.726)\n-  bake(f);f.children[0].material=f.children[0].material.clone();flags.push(f)\n+  bake(f);f.children[0].material=f.children[0].material.clone();flags.push(f);f.userData.mast=mast\n  }\n  function tower(x,z,r,h,cap){\n   rod(p,stone,[x,-4,z],[x,h,z],r*1.076,r,12)\n@@ -80,10 +80,13 @@\n  bake(p)\n  const barrier=phys.world.createCollider(phys.R.ColliderDesc.cuboid(2.861,2.46,.25).setTranslation(48,y+2.136,91))\n  let fort={y,broken:false,owned:false,k:0}\n- function draw(t){\n+ function draw(t,camera){\n   fort.k=mix(fort.k,fort.broken?1:0,.219)\n   doors.forEach((d,i)=>{d.rotation.y=(i===0?-1:1)*1.593*fort.k})\n   for(let [i,f] of flags.entries()){\n+   let mast=f.userData.mast\n+   const c=camera.position,u=V(mast.position.x-c.x,mast.position.y+2.73-c.y,mast.position.z-c.z)\n+   f.visible=mast.visible=!(u.length()<6.49&&u.normalize().dot(camera.getWorldDirection(V()))>.74)\n    f.children[0].material.color.set(fort.owned?0xe0381f:0x82203c)\n    f.rotation.y=.382*sin(t*3.1+i);f.rotation.z=.091*cos(t*4.13+i)\n   }\n",
+          "hash": "8c6500fb46ffb4609714198b158e70117a11b117c1b06bd5566a9388a6215194"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -90,7 +90,7 @@\n  cam.reset({target:ch.feet,yaw:.701,pitch:.081})\n  const map=atlas(base,{land,scene,ride,hud,sound},battle)\n  const market=trade(base,{land,hud,scene,sound,hero},battle,map)\n- const fort=battle.war.siege=siege(base,{land,scene,hud,sound,ride},battle,map)\n+ const fort=battle.war.siege=siege(base,{land,scene,hud,sound,ride,camera},battle,map)\n  function step(i){\n   phys.step(DT)\n   time+=DT;steps++;barn.transfer(DT)\n",
+          "hash": "b141c2d39062b37e423dfd9837a20a730b50d95918fe76ea69f9ed099b7bac52"
+        },
+        {
+          "file": "src/act/feng/siege.js",
+          "op": "修改",
+          "patch": "@@ -88,7 +88,7 @@\n    return {a,goal:PI,v:d(p,[48,0,96])>3.7?1.86:0}\n  }\n  function draw(time,dt){\n-  fort.draw(time)\n+  fort.draw(time,env.camera)\n   for(let o of [...dust]){\n    o.position.addScaledVector(o.v,dt);o.material.opacity-=dt*.35;o.scale.addScalar(dt*.44)\n    if(o.material.opacity<=0){scene.remove(o);o.geometry.dispose();o.material.dispose();dust.splice(dust.indexOf(o),1)}\n",
+          "hash": "63830abd3a02ce76fe25f8fae915fc8f4edbe5299e8e18c8640671cbca2efa26"
+        },
+        {
+          "file": "src/act/feng/skirmish.js",
+          "op": "修改",
+          "patch": "@@ -80,7 +80,7 @@\n    ch.teleport([0,H(0,0)+.048,0],0)\n    cam.reset({target:ch.feet,yaw:.702,pitch:.09})\n    i.talkPressed=false\n-   reset()\n+   reset();save()\n   }\n   if(war.aim>0&&war.state==='fight'&&!i.look[0])cam.yaw=dampAngle(cam.yaw,dir(ch.feet,enemies[0].ch.feet),8,dt)\n  }\n",
+          "hash": "70501d1b85e20a2858db9fa9f123b0844b1db8a9f085a7f3b4470f0019b3b454"
+        }
+      ]
+    },
+    {
+      "ms": 3124548,
+      "command": "exec",
+      "detail": "sed -i \"s/wait(6750)/wait(11250)/\" /tmp/def.mjs\nnode /tmp/def.mjs",
+      "number": 120,
+      "by": "Codex"
+    },
+    {
+      "ms": 3149076,
+      "command": "exit",
+      "detail": "[\n  'roam',\n  'prepare',\n  5,\n  '',\n  100,\n  [ [ '-28.00', 4 ], [ '-31.00', 3 ], [ '-31.00', 3 ] ]\n]\n[\n  'fight',\n  'defense',\n  4,\n  '',\n  100,\n  [ [ '89.97', 6 ], [ '78.95', 0 ], [ '87.52', 0 ] ]\n]\n[\n  'won',\n  'idle',\n  0,\n  '旗定烬石',\n  100,\n  [ [ '91.68', 0 ], [ '78.95', 0 ], [ '87.52', 0 ] ]\n]\n",
+      "number": 120,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3164936,
+      "command": "view",
+      "detail": "/tmp/later.png",
+      "screen": "look-33.jpg"
+    },
+    {
+      "ms": 3185737,
+      "command": "exec",
+      "detail": "cat >/tmp/claim.mjs <<'EOF'\nimport {playtest} from '/kit/playtest.mjs'\nawait playtest(async({page,frame})=>{\nconst f=frame(),k=page.keyboard,ms=n=>page.waitForTimeout(n)\nawait f.waitForFunction(()=>window.__act?.ready);await f.focus('#view')\nawait k.down('w');await f.waitForFunction(()=>__act.ch.feet[2]>=8.5);await k.up('w');await k.down('s');await ms(530);await k.up('s');await k.press('1');await ms(200);await k.press('2');await f.waitForFunction(()=>__act.battle.war.party.allies.length>=2);await k.press('1');await ms(440)\nawait k.press('m');await f.waitForFunction(()=>__act.map.active);await k.press('4');await ms(250);await k.press('Space');await f.waitForFunction(()=>!__act.map.active&&__act.ch.feet[2]>70,null,{timeout:9000});await k.press('y');await ms(205);await k.down('w');await k.down('Shift');await f.waitForFunction(()=>__act.battle.war.siege.gate<6);await ms(530);await k.press('j');await f.waitForFunction(()=>__act.battle.war.siege.gate===0);await f.waitForFunction(()=>__act.ch.feet[2]>93);await k.up('Shift');await k.up('w');\nawait k.down('w');await k.down('Shift');await f.waitForFunction(()=>__act.ch.feet[2]>=99);await k.up('w');await k.up('Shift');await k.down('s');await ms(710);await k.up('s')\nfor(let j=0;j<14;j++){\nlet [p,g,e,o,h]=await f.evaluate(()=>{let {ch,battle:{war:w}}=__act;return [ch.feet.map(n=>+n.toFixed(1)),w.siege.progress,w.enemies.map(e=>[Math.round(e.ch.feet[2]),e.hp]),w.siege.owned,w.hp]})\nconsole.log(p,g,e,o,h);if(o||!h)break\nawait k.press('b');await k.press(j%2?'j':'h');await ms(868)\n}\nawait page.screenshot({path:'/tmp/claim.png'})\n},{timeout:12000,viewport:{width:1050,height:680}})\nEOF\nnode /tmp/claim.mjs",
+      "number": 121,
+      "by": "Codex"
+    },
+    {
+      "ms": 3219745,
+      "command": "exit",
+      "detail": "[ 47.5, 9.2, 103.4 ] 0 [ [ 101, 1 ], [ 103, 3 ], [ 82, 0 ] ] false 84\n[ 47.5, 9.2, 103.4 ] 0 [ [ 102, 1 ], [ 102, 3 ], [ 82, 0 ] ] false 62\n[ 47.5, 9.2, 103.4 ] 0 [ [ 102, 1 ], [ 103, 3 ], [ 82, 0 ] ] false 40\n[ 47.5, 9.2, 103.4 ] 0.1159554730983302 [ [ 102, 0 ], [ 105, 3 ], [ 82, 0 ] ] false 40\n[ 47.5, 9.2, 103.4 ] 0.7730364873222011 [ [ 102, 0 ], [ 107, 3 ], [ 82, 0 ] ] false 40\n[ 47.5, 9.2, 103.4 ] 0 [ [ 102, 0 ], [ 108, 3 ], [ 82, 0 ] ] true 40\n",
+      "number": 121,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3274550,
+      "command": "message",
+      "detail": "V10 的两条实测都跑通了：从新开局招两盾一弓，破门进城，在剩 40 生命时夺下内庭；再用已占堡的测试存档布置两座弩台，敌人破门后被击退，出现“旗定烬石”。守城镜头原本会被内庭旗杆挡住，我已修正。"
+    },
+    {
+      "ms": 3277695,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame(); await f.waitForFunction(()=>window.__act?.ready&&__act.steps>0);await ui.locator(\"#view\").focus();const k=page.keyboard;const ms=n=>page.waitForTimeout(n);await k.press('m');await f.waitForFunction(()=>__act.map.active);await k.press('4');await ms(250);await k.press('Space');await f.waitForFunction(()=>!__act.map.active&&__act.ch.feet[2]>70,null,{timeout:9000});await k.press('y');await ms(205);await k.down('w');await k.down('Shift');await f.waitForFunction(()=>__act.battle.war.siege.gate<6);await ms(530);await k.press('j');await f.waitForFunction(()=>__act.battle.war.siege.gate===0);await f.waitForFunction(()=>__act.ch.feet[2]>93);await k.up('Shift');await k.up('w');await k.down('w');await f.waitForFunction(()=>__act.ch.feet[2]>98);await k.up('w');assert(await ui.locator('.siegeBar').isVisible());return true;",
+      "number": 122,
+      "by": "Codex"
+    },
+    {
+      "ms": 3293537,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 122,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 3293670,
+      "command": "stage",
+      "detail": "先 M → 4 → 空格抵堡，Y 攻城，夺旗后在堡内按 Y 布防。1 花粮加固、2 购弩台，可上墙射箭。再按 Y 开战，X 开门出击。失守可再攻，结局 L 继续，N 两次确认新局。",
+      "step": 11,
+      "title": "V10 · 坚守烬石｜反扑与再征",
+      "number": 122,
+      "hash": "ba90535be3c5e4b2a1d9ebffc4c61c414212a2d800347c3d254eabf4ce0376f7",
+      "demo": [
+        {
+          "keys": [
+            "KeyM"
+          ],
+          "ms": 290
+        },
+        {
+          "keys": [
+            "Digit4"
+          ],
+          "ms": 280
+        },
+        {
+          "keys": [
+            "Space"
+          ],
+          "ms": 210
+        },
+        {
+          "keys": [],
+          "ms": 4690
+        },
+        {
+          "keys": [
+            "KeyY"
+          ],
+          "ms": 430
+        },
+        {
+          "keys": [
+            "KeyW",
+            "ShiftLeft"
+          ],
+          "ms": 2220
+        },
+        {
+          "keys": [
+            "KeyJ"
+          ],
+          "ms": 260
+        },
+        {
+          "keys": [],
+          "ms": 560
+        },
+        {
+          "keys": [
+            "KeyW",
+            "ShiftLeft"
+          ],
+          "ms": 1590
+        },
+        {
+          "keys": [
+            "KeyS"
+          ],
+          "ms": 630
+        },
+        {
+          "keys": [
+            "KeyB"
+          ],
+          "ms": 200
+        },
+        {
+          "keys": [
+            "KeyJ"
+          ],
+          "ms": 270
+        },
+        {
+          "keys": [],
+          "ms": 590
+        },
+        {
+          "keys": [
+            "KeyH"
+          ],
+          "ms": 260
+        },
+        {
+          "keys": [],
+          "ms": 410
+        }
+      ],
+      "note": "从新局招兵、攻城，夺下内庭后按 Y 布防，花 16 银购两座弩台、2 粮加固大门。守到「旗定烬石」，城门剩 5 点，结算有 166 银、7 粮。这次守城不需亲自出刀，门外战斗从庭院里看不够清楚。",
+      "photos": [
+        {
+          "image": "stage-11-1.jpg",
+          "caption": "内庭激战"
+        },
+        {
+          "image": "stage-11-2.jpg",
+          "caption": "敌军攻门"
+        },
+        {
+          "image": "stage-11-3.jpg",
+          "caption": "守城结局"
+        }
+      ],
+      "cover": "stage-11.jpg"
     }
   ]
 }

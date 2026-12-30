@@ -10,6 +10,7 @@ function near(el){
 export function stageBrowser({versions,select,focusGame}){
   const album=$('#album'),root=document.body;
   let current,looking=0,against=null;
+  const chosen=new Map();
   const currentIndex=()=>versions.indexOf(current);
   function jump(v){
     if(!v?.log)return;
@@ -72,11 +73,30 @@ export function stageBrowser({versions,select,focusGame}){
     album.classList.toggle('paired',pair);
     area.replaceChildren();
     for(const version of pair?[against,v]:v.image?[v]:[]){
+      const photo=chosen.get(version);
       const figure=document.createElement('figure');
-      const caption=document.createElement('figcaption');caption.textContent=version.title;
+      const name=version.title+(photo?' · '+photo.caption:'');
+      const caption=document.createElement('figcaption');caption.textContent=name;
       const img=new Image();
-      img.alt=version.title;img.src=version.image;img.onerror=()=>img.replaceWith('暂时没有加载出这幅图。');
+      img.alt=name;img.src=photo?.src||version.image;img.onerror=()=>img.replaceWith('暂时没有加载出这幅图。');
       figure.append(img,caption);area.append(figure);
+    }
+    const moments=$('#moments');
+    moments.replaceChildren();
+    moments.hidden=!v.photos?.length;
+    if(!moments.hidden){
+      for(const photo of [undefined,...v.photos]){
+        const b=document.createElement('button');
+        b.textContent=photo?.caption||'主画面';
+        b.setAttribute('aria-pressed',String(chosen.get(v)===photo));
+        b.onclick=()=>{
+          chosen.set(v,photo);inspect(idx);
+          const active=moments.querySelector('[aria-pressed=true]');
+          active.focus({preventScroll:true});near(active);
+        };
+        moments.append(b);
+      }
+      near(moments.querySelector('[aria-pressed=true]'));
     }
     $('#checked').textContent=[v.note||v.how,v.issue].filter(Boolean).join(' ');
     $('#shotTitle').textContent=v.title;

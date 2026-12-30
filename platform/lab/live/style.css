@@ -152,6 +152,9 @@ body.wide main{grid-template-columns:1fr}
 #thumbnails{display:flex;gap:6px;overflow:auto;scrollbar-width:thin;padding:6px 0;margin:9px 0}
 #thumbnails button{background:#22262e;font-size:12px}
 #thumbnails [aria-pressed=true]{color:var(--accent);background:var(--tint)}
+#moments{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--border);padding:4px 0 9px;margin-bottom:5px}
+#moments button{font-size:12px;color:var(--dim);flex:none}
+#moments [aria-pressed=true]{color:var(--green);background:#1b3632}
 #pick{background:var(--accent);color:#18132c;font-weight:650;padding:7px 18px}
 #return{display:none}
 #issue{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;z-index:2;align-items:center;gap:8px;width:max-content;max-width:95%;background:#251e16ee;border:1px solid #635039;color:#fce1b4;font-size:13px;border-radius:10px;padding:5px 8px 5px 14px}

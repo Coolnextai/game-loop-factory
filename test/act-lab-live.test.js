@@ -18,7 +18,10 @@ test('公开回放逐版对应原始可玩包、操作脚本和实拍，可单�
   const root=new URL('../platform/lab/live/examples/',import.meta.url);
   const load=file=>JSON.parse(readFileSync(new URL(file,root),'utf8'));
   for(const {key,cover} of load('index.json')){
-    const stages=load(key+'/record.json').events.filter(e=>e.command==='stage');
+    const {events,startImage}=load(key+'/record.json');
+    const stages=events.filter(e=>e.command==='stage');
+    const images=new Set(events.filter(e=>e.command==='view').map(e=>e.screen));
+    if(startImage)images.add(startImage);
     assert.ok(stages.length);
     if(cover)assert.equal(cover,stages.at(-1).cover);
     const seen=new Set();
@@ -37,11 +40,21 @@ test('公开回放逐版对应原始可玩包、操作脚本和实拍，可单�
       seen.add(e.hash);
       assert.deepEqual(demoOf(game.demo),e.demo,ref);
       if(e.cover){
-        assert.match(e.cover,/^[\w-]+\.jpg$/);
+        images.add(e.cover);
         assert.ok(e.note?.trim(),ref);
-        const photo=readFileSync(new URL(key+'/'+e.cover,root));
-        assert.equal(photo.readUInt16BE(),0xffd8,ref);
-        assert.equal(photo.readUInt16BE(photo.length-2),0xffd9,ref);
+        for(const p of e.photos||[]){
+          assert.ok(p.caption?.trim(),ref);
+          images.add(p.image);
+        }
+      }
+    }
+    for(const name of images){
+      assert.match(name,/^[\w-]{1,64}\.(?:jpg|png|webp)$/);
+      const photo=readFileSync(new URL(key+'/'+name,root));
+      assert.ok(photo.length>0,name);
+      if(name.endsWith('.jpg')){
+        assert.equal(photo.readUInt16BE(),0xffd8,name);
+        assert.equal(photo.readUInt16BE(photo.length-2),0xffd9,name);
       }
     }
   }

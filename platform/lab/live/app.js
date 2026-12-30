@@ -275,7 +275,9 @@ function record(e){
     case 'stage':{
       const ref=run?'step:'+run+':'+e.step:'sample:'+example+':'+e.step;
       const issue=!run&&example&&typeof e.issue==='string'?e.issue:'';
-      const v=version({ref,title:e.title,how:text,demo:e.demo,url:refUrl(ref),image:still(e.cover),note:e.note,issue});
+      const photos=(Array.isArray(e.photos)?e.photos:[]).map(p=>({src:still(p?.image),caption:p?.caption}))
+        .filter(p=>p.src&&typeof p.caption==='string');
+      const v=version({ref,title:e.title,how:text,demo:e.demo,url:refUrl(ref),image:still(e.cover),note:e.note,issue,photos});
       lastHash=e.hash;
       const b=node('button',time+'  ·  试玩 '+e.title+'  →','phase');
       v.log=b;b.onclick=()=>show(v);thread.append(b);entry(text);
@@ -394,6 +396,10 @@ $('#recent').onclick=async()=>{
 $('#close').onclick=()=>$('dialog').close();
 async function replay(){
   const data=await json('./examples/'+example+'/record.json');
+  if(still(data.startImage)){
+    base.image=still(data.startImage);
+    base.note='作者在改动前看到的白模。可以和后续任一版并排对照。';
+  }
   $('#trace').href='./examples/'+example+'/record.json';$('#trace').hidden=false;
   const info=node('div',data.state==='running'?'阶段实录 · 截至已发布版本':'开发实录 · 每一版都可以操作','entry info');
   thread.prepend(info);
