@@ -8,6 +8,7 @@ const params=new URLSearchParams(location.search),draft=new URLSearchParams(loca
 const validId=s=>/^[a-f0-9-]{36}$/.test(s);
 const slug=s=>/^[a-z0-9-]{1,48}$/.test(s||'');
 const example=slug(params.get('example'))?params.get('example'):'';
+let exampleTitle='';
 const base={ref:'project:plain',title:'白模起点',level:'plain',how:'点进画面就能走。也可以让脚本试跑，按键或点一下随时接手。'};
 const versions=[],commands=new Map(),feedback=new Map();
 let selected=base,latest=base,current,requested,running=false,busy=false,driving=false,loading=false,trial=false;
@@ -217,10 +218,12 @@ function record(e){
       parentVersion(e.from,e.source);entry(text,'user');
       break;
     case 'prompt': detail('查看发给 Codex 的原文',text);break;
-    case 'design':
-      if(e.title){
-        $('#project').textContent=e.title;
-        document.title=e.title+' · 玩法工坊';
+    case 'design':{
+      // The plan can predate later changes. Keep the published work's name stable.
+      const title=(!run&&exampleTitle)||e.title;
+      if(title){
+        $('#project').textContent=title;
+        document.title=title+' · 玩法工坊';
       }
       entry(text,'reply');
       if(e.steps?.length){
@@ -229,6 +232,7 @@ function record(e){
         thread.append(list);
       }
       break;
+    }
     case 'message':
       if(!text.trim().startsWith('{')||!text.includes('"design"'))entry(text.replaceAll('**',''),'reply');
       activity='正在开发';break;
@@ -395,7 +399,8 @@ $('#recent').onclick=async()=>{
 };
 $('#close').onclick=()=>$('#history').close();
 async function replay(){
-  const data=await json('./examples/'+example+'/record.json');
+  const [data,catalog]=await Promise.all([json('./examples/'+example+'/record.json'),samples]);
+  exampleTitle=catalog.find(s=>s.key===example)?.title||'';
   if(still(data.startImage)){
     base.image=still(data.startImage);
     base.note='作者在改动前看到的白模。可以和后续任一版并排对照。';
