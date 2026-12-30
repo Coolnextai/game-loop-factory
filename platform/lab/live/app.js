@@ -1,3 +1,4 @@
+import {stageBrowser,playTimeline} from './stages.js';
 import {player} from './play.js';
 
 const $=s=>document.querySelector(s);
@@ -12,6 +13,8 @@ const versions=[],commands=new Map(),feedback=new Map();
 let selected=base,latest=base,current,requested,running=false,busy=false,driving=false,loading=false;
 let start=0,lastHash,activity='',cursor=0,attempt,auto=false;
 let run=local&&validId(params.get('run'))?params.get('run'):'';
+let stopReplay,commandCount=0,reviewFirst=!!example&&params.get('play')!=='1'&&!run;
+const seenShots=new Set();
 let pin=params.get('at')||draft.get('from');
 if(location.hash){
   input.value=(draft.get('wish')||'').slice(0,input.maxLength);
@@ -42,6 +45,7 @@ function ui(){
   $('#anchor').textContent=(running?'补充到本轮 · 正在看「':'从这里继续 · ')+selected.title+(running?'」':'');
   $('#post span').textContent=local?running?'补充':'发送':'带到本机 ↗';
   $('#post').disabled=busy||!input.value.trim()||(!running&&loading);
+  input.placeholder=running?'试过之后，接下来想改什么？':selected===base?'说说你想做的游戏…':'想在这一版上改什么？';
   $('#account').textContent=running?'下一次工具返回或本轮收尾时交给 Codex。停止后可另选起点。':
     local?'发送后由本机 Codex 在副本上开发，使用已登录账号额度。':'线上可玩每一版。发起修改需先打开本机工坊。';
   if(!local){
@@ -56,7 +60,7 @@ function ui(){
 }
 function banner(){
   $('#arrived').hidden=!latest||latest===current||loading;
-  if(latest)$('#arrived').textContent='试最新一版 · '+latest.title+' →';
+  if(latest)$('#arrived').textContent='试最新版  →';
 }
 function remember(){
   const url=new URL(location.href);
@@ -69,13 +73,11 @@ function take(){
   if(follow.checked){follow.checked=false;remember();}
   banner();
 }
+const stages=stageBrowser({versions,select:v=>show(v),focusGame:()=>current&&game.focus()});
 const game=player($('#scene'),{
   loaded(v){
     current=selected=v;requested=null;auto=false;
-    $('#title').textContent=v.title;
-    $('#how').textContent=v.how||base.how;
-    versions.forEach(x=>x.button.setAttribute('aria-pressed',String(v===x)));
-    v.button.scrollIntoView({block:'nearest',inline:'nearest'});
+    stages.loaded(v);
     ui();banner();
     if(follow.checked&&v!==latest)show(latest,true);
   },
@@ -89,27 +91,27 @@ const game=player($('#scene'),{
   problem(text){
     requested=null;auto=false;selected=current||base;follow.checked=false;
     remember();notice(text);ui();banner();
+    if(!current&&requested!==base&&!base.tried){base.tried=true;game.show(base);}
   }
 });
 function show(v,automatic=false,force=false){
   if(automatic&&(!follow.checked||!current||loading||current===v))return;
   if(!automatic){pin='';follow.checked=false;}
   selected=v;remember();
-  if(!force&&current===v){game.cancel();requested=null;ui();banner();return;}
+  if(!force&&current===v){game.cancel();requested=null;ui();banner();game.focus();return;}
   auto=automatic;requested=v;game.show(v);
 }
 function version(v){
   const old=versions.find(x=>x.ref===v.ref);
   latest=old||v;
   if(old){banner();return old;}
-  const b=v.button=node('button');
-  b.append(node('em',String(versions.length).padStart(2,'0')),v.title);
-  b.onclick=()=>show(v);
-  b.setAttribute('aria-pressed','false');
-  versions.push(v);$('#rail').append(b);$('#total').textContent=versions.length+' 版';
-  if(v===base){requested=v;game.show(v);}
-  else if(pin===v.ref)show(v);
-  else if(!pin)show(v,true);
+  stages.add(v);
+  if(v===base){
+    if(!reviewFirst){requested=v;game.show(v);}
+  }else if(!reviewFirst){
+    if(pin===v.ref)show(v);
+    else if(!pin)show(v,true);
+  }
   banner();return v;
 }
 follow.checked=!pin;
@@ -121,14 +123,28 @@ follow.onchange=()=>{
 $('#arrived').onclick=()=>show(latest);
 $('#demo').onclick=()=>{take();game.demo(!driving);};
 $('#reload').onclick=()=>show(current||selected,false,true);
-$('#full').onclick=()=>document.body.classList.toggle('wide');
-addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('wide');});
+$('#fold').onclick=()=>{
+  const atEnd=nearEnd();
+  const folded=thread.classList.toggle('quiet');
+  $('#fold').setAttribute('aria-pressed',String(folded));
+  $('#fold').title=folded?'显示执行记录':'收起执行记录';
+  if(atEnd)bottom();
+};
 function nearEnd(){return thread.scrollHeight-thread.clientHeight-thread.scrollTop<72;}
 function bottom(){thread.scrollTop=thread.scrollHeight;$('#bottom').hidden=true;}
 $('#bottom').onclick=bottom;
 thread.onscroll=()=>{$('#bottom').hidden=nearEnd();};
 function entry(text,cls='info'){
-  const div=node('div',text,'entry '+cls);thread.append(div);return div;
+  const div=node('div',text,'entry '+cls);
+  if(text.length>260&&['user','reply'].includes(cls)){
+    const cut=node('span',text.slice(0,192)+'…'),btn=node('button','展开全文','unfold');
+    btn.onclick=()=>{
+      const expand=btn.textContent==='展开全文';
+      cut.textContent=expand?text:text.slice(0,192)+'…';btn.textContent=expand?'收起':'展开全文';
+    };
+    div.replaceChildren(cut,btn);
+  }
+  thread.append(div);return div;
 }
 function detail(label,text,log=false){
   let parent=thread;
@@ -138,6 +154,13 @@ function detail(label,text,log=false){
   }
   const d=node('details'),s=node('summary',label);
   d.append(s);parent.append(d);
+  if(log&&parent.childElementCount===5){
+    const toggle=node('button','展开之前的记录','earlier');
+    toggle.onclick=()=>{
+      toggle.textContent=parent.classList.toggle('opened')?'收起之前的记录':'展开之前的记录';
+    };
+    parent.prepend(toggle);
+  }
   const data={d,s,text};
   d.ontoggle=()=>{if(d.open&&!d.querySelector('pre'))d.append(node('pre',data.text));};
   return data;
@@ -160,18 +183,29 @@ function parentVersion(ref,source){
   entry('').append(a);
   version({ref,title:source?.title||'上轮'+(n?' · 阶段 '+n:' · 完成版'),how:source?.how,demo:source?.demo,url});
 }
+function still(name){
+  return !run&&example&&/^[a-z0-9-]{1,64}\.(?:jpg|png|webp)$/.test(name||'')?'./examples/'+example+'/'+name:'';
+}
 function record(e){
   const text=e.detail||'',n=e.number,time=clock(e.ms);
   switch(e.command){
     case 'start':
       start=e.started;activity='正在连接桌面版';
-      $('.opening')?.remove();
+      $('.opening')?.remove();$('.library-list')?.remove();
       parentVersion(e.from,e.source);entry(text,'user');
       break;
     case 'prompt': detail('查看发给 Codex 的原文',text);break;
     case 'design':
+      if(e.title){
+        $('#project').textContent=e.title;
+        document.title=e.title+' · 玩法工坊';
+      }
       entry(text,'reply');
-      if(e.steps?.length)entry('初步安排\n'+e.steps.map((s,i)=>(i+1)+'  '+s).join('\n'));
+      if(e.steps?.length){
+        const list=node('details','','plans');list.append(node('summary','创作计划 · '+e.steps.length+' 步'));
+        for(const [idx,item] of e.steps.entries())list.append(node('p',(idx+1)+'  '+item));
+        thread.append(list);
+      }
       break;
     case 'message':
       if(!text.trim().startsWith('{')||!text.includes('"design"'))entry(text.replaceAll('**',''),'reply');
@@ -186,6 +220,7 @@ function record(e){
       }
       break;
     case 'exec':{
+      commandCount++;$('#fold').hidden=false;$('#fold span').textContent='命令 '+commandCount;
       const title=time+'  #'+n+'  '+text.split('\n')[0];
       const data=detail('… '+title,text,true);data.title=title;commands.set(n,data);
       activity='执行 #'+n+' · '+text.slice(0,90);break;
@@ -202,19 +237,29 @@ function record(e){
       activity='命令 #'+n+(e.code?' 返回异常':' 已结束');break;
     }
     case 'diff':
-      detail('改动 · '+text,(e.changed||[]).map(c=>c.file+'\n'+c.patch).join('\n'),true);break;
+      detail('改动 · '+text,(e.changed||[]).map(c=>c.file+'\n'+c.patch).join('\n'),true).d.classList.add('patch');
+      activity=text;break;
     case 'view':
       if(run&&/^[a-f0-9]{64}\.(png|jpeg)$/.test(e.screen)){
-        const shot=link(time+'  查看画面 · '+text,'../api/'+run+'/screen/'+e.screen);
+        if(seenShots.has(e.screen))break;
+        seenShots.add(e.screen);
+        const shot=link(time+'  查看画面 · '+text.split('/').at(-1),'../api/'+run+'/screen/'+e.screen);
+        const thumb=new Image();thumb.loading='lazy';thumb.alt='';thumb.src=shot.href;
+        shot.className='inspection';shot.prepend(thumb);
         shot.target='_blank';shot.rel='noopener';thread.append(shot);
       }
       break;
     case 'stage':{
       const ref=run?'step:'+run+':'+e.step:'sample:'+example+':'+e.step;
-      const v=version({ref,title:e.title,how:text,demo:e.demo,url:refUrl(ref)});
+      const v=version({ref,title:e.title,how:text,demo:e.demo,url:refUrl(ref),image:still(e.cover),note:e.note});
       lastHash=e.hash;
       const b=node('button',time+'  ·  试玩 '+e.title+'  →','phase');
-      b.onclick=()=>show(v);thread.append(b);entry(text);activity='已交付阶段 '+e.step;break;
+      v.log=b;b.onclick=()=>show(v);thread.append(b);entry(text);
+      if(v.image){
+        const open=node('button','查看实拍与试玩笔记  ↗','open-shot');
+        open.onclick=()=>stages.inspect(versions.indexOf(v));thread.append(open);
+      }
+      stages.update();activity='已交付阶段 '+e.step;break;
     }
     case 'completed':
       if(run&&(!lastHash||lastHash!==e.hash)){
@@ -225,6 +270,7 @@ function record(e){
     case 'item/agentMessage/delta':activity='正在回复 · '+text;break;
     case 'turn/started':activity='Codex 正在处理';break;
     case 'thread/started':activity='已连接 Codex';break;
+    case 'thread/read':if(text.includes('仍在执行'))activity='桌面端仍在执行 · '+time;break;
     case 'docker build':case 'docker run':case 'restore':case 'dependencies':case 'ready':
       detail(time+'  '+({'docker build':'准备环境','docker run':'启动副本',restore:'还原工程',dependencies:'检查依赖',ready:'完成启动检查'})[e.command],text,true);
       activity=text;break;
@@ -235,7 +281,7 @@ function events(list){
   for(const e of list)record(e);
   if(tail)bottom();
   else $('#bottom').hidden=nearEnd();
-  $('#pulse span').textContent=activity;
+  $('#pulse span').textContent=activity;$('#pulse span').title=activity;
 }
 setInterval(()=>{
   if(running&&start)$('#pulse time').textContent=clock(Math.max(0,Date.now()-start));
@@ -261,7 +307,7 @@ async function poll(id){
   }
 }
 function openRun(id){
-  run=id;running=true;cursor=0;start=0;lastHash=null;
+  stopReplay?.();run=id;running=true;cursor=0;start=0;lastHash=null;
   feedback.clear();commands.clear();
   $('#trace').href='../?run='+id;$('#trace').hidden=false;
   $('#stop').disabled=false;
@@ -325,37 +371,40 @@ $('#close').onclick=()=>$('dialog').close();
 async function replay(){
   const data=await json('./examples/'+example+'/record.json');
   $('#trace').href='./examples/'+example+'/record.json';$('#trace').hidden=false;
-  const info=node('div','已完成的开发实录 · 可直接试玩每一版','entry info');
+  const info=node('div',data.state==='running'?'阶段实录 · 截至已发布版本':'开发实录 · 每一版都可以操作','entry info');
   thread.prepend(info);
   if(params.get('play')!=='1'||pin){
     events(data.events);
-    info.append(link('按 8 倍速回看过程 ↗','?example='+example+'&play=1'));
+    if(reviewFirst){
+      reviewFirst=false;
+      const target=versions.find(v=>v.ref===pin)||latest;
+      requested=target;game.show(target);
+    }
+    info.append(link('回放过程  ↗','?example='+example+'&play=1'));
     thread.scrollTop=0;ui();return;
   }
-  const end=link('直接看全部阶段 →','?example='+example);
-  info.append(end);
-  $('#connection').textContent='实录 · 8 倍速';
-  let index=0;
-  const begin=performance.now();
-  function advance(){
-    if(run)return;
-    const ms=(performance.now()-begin)*8,first=index;
-    while(index<data.events.length&&data.events[index].ms<=ms)index++;
-    if(index>first)events(data.events.slice(first,index));
-    if(index<data.events.length)setTimeout(advance,100);
-    else{end.remove();ui();}
-  }
-  advance();
+  stopReplay=playTimeline(data.events,events,ui);
 }
 version(base);ui();
 if(run)openRun(run);
-else if(example)replay().catch(e=>notice(e.message));
+else if(example)replay().catch(e=>{notice(e.message);if(reviewFirst){reviewFirst=false;game.show(base);}});
 else{
   samples.then(list=>{
+    if(!list.length||run)return;
+    const panel=node('div','','library-list');
+    panel.append(node('h3','从真实创作开始'));
     for(const s of list){
-      const a=link('看一次真实开发  ·  '+s.title+' →','?example='+s.key+'&play=1');
-      if(!run){a.className='phase';thread.append(a);}
+      if(!slug(s.key))continue;
+      const a=link('','?example='+s.key+(s.cover?'':'&play=1'));
+      if(s.cover&&/^[a-z0-9-]{1,64}\.(jpg|png|webp)$/.test(s.cover)){
+        const img=new Image();img.src='./examples/'+s.key+'/'+s.cover;img.alt='';img.decoding='async';
+        a.className='featured';a.append(img);
+      }
+      const caption=node('span',s.title);
+      if(s.subtitle)caption.append(node('small',s.subtitle));
+      a.append(caption,node('b','↗'));panel.append(a);
     }
+    thread.append(panel);
   });
   if(local)json('../api/live').then(list=>{
     const job=list.find(x=>x.running);

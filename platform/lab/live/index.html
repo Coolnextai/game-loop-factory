@@ -8,7 +8,12 @@
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
- <symbol id="mark" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+ <symbol id="mark" viewBox="0 0 24 24"><path d="M11 3H6L2 10v5l4 6h4m4-18h4l4 6v5l-4 7h-4M10 8l6 4-6 4z"/></symbol>
+ <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+ <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 4-4 3 3 5-6 5 6"/></symbol>
+ <symbol id="shrink" viewBox="0 0 24 24"><path d="M10 4v6H4m10-6v6h6M4 14h6v6m4 0v-6h6"/></symbol>
+ <symbol id="list" viewBox="0 0 24 24"><path d="M4 6h16M4 18h16M4 12h10"/></symbol>
  <symbol id="add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
  <symbol id="clock" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.7 8M3 4v6h6M12 7v6l4 2"/></symbol>
  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></symbol>
@@ -21,11 +26,11 @@
 </svg>
 <header>
  <a class="home" href="../../?start=first" title="返回创作台，选择示例或已有作品"><svg><use href="#mark"/></svg>玩法工坊</a>
- <div class="crumb">边玩边做</div>
+ <div class="crumb">边玩边做</div><span id="project"></span>
  <div class="tools">
    <a class="library" href="../../?start=first">示例与作品</a>
    <button id="recent"><svg><use href="#clock"/></svg>记录</button>
-   <a href="./" id="fresh"><svg><use href="#add"/></svg>新起点</a>
+   <a href="./" id="fresh"><svg><use href="#add"/></svg>新创作</a>
  </div>
 </header>
 <main>
@@ -33,14 +38,21 @@
   <div class="bar">
    <strong><svg><use href="#spark"/></svg>创作对话</strong>
    <span id="connection" class="status"></span>
+   <button id="fold" hidden aria-pressed="false" title="显示或收起执行记录"><svg><use href="#list"/></svg><span></span></button>
    <a id="trace" hidden target="_blank" rel="noopener" title="查看完整指令、回执和源码"><svg><use href="#code"/></svg>实录</a>
+  </div>
+  <div id="replay" hidden>
+    <span id="replayTime"></span>
+    <button id="pause">暂停</button><button id="speed" title="回放速度">8×</button>
+    <button id="skip">下一版</button><a id="ending">全部</a>
+    <progress id="elapsed" value="0" max="1" aria-label="实录进度"></progress>
   </div>
   <div id="thread" role="log" aria-label="创作对话与运行记录">
     <div class="opening">
      <div class="avatar"><svg><use href="#spark"/></svg></div>
      <div><h2>从这片空地开始</h2>
-       <p>先走两步，或者让脚本试跑。想改变什么，直接告诉我。</p>
-       <p>我会把每个能玩的阶段留在这里。你可以随时改主意，也可以回到任何一步继续。</p>
+       <p>右边已经能玩了。点进游戏走两步，也可以让脚本先跑一遍。</p>
+       <p>把你想做的游戏写在下面。开发时可以随时补充，也可以选一版接着改。</p>
      </div>
     </div>
   </div>
@@ -58,23 +70,35 @@
  </aside>
  <section id="workspace">
   <div class="playerbar">
+    <button id="return"><svg><use href="#left"/></svg>创作台</button>
     <div class="name"><span class="status" id="signal">载入中</span><h1 id="title">白模起点</h1></div>
     <div class="tools">
+      <button class="icon" id="gallery" hidden aria-label="查看本版截图与试玩笔记" title="截图与试玩笔记"><svg><use href="#photo"/></svg></button>
       <button id="demo" disabled><svg><use href="#play"/></svg><span>脚本试玩</span></button>
       <button class="icon" id="reload" title="重新载入当前版本" aria-label="重新载入当前版本"><svg><use href="#restart"/></svg></button>
       <button class="icon" id="full" title="放大试玩" aria-label="放大试玩"><svg><use href="#expand"/></svg></button>
     </div>
   </div>
   <div id="scene"><div id="loading">正在打开白模…</div><button id="arrived" hidden></button></div>
-  <div class="keys"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><span>拖动转动视角</span><span id="touch">左侧移动 · 右侧转向</span></div>
+  <div class="keys" id="keys"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><span>拖动转动视角</span><span id="touch">左侧移动 · 右侧转向</span></div>
+  <div class="guide"><div id="how"></div><button id="jump" hidden>定位到对话 ↑</button></div>
   <div class="versions">
-    <div class="railbar"><strong>可玩阶段</strong><span id="total"></span><label><input type="checkbox" id="follow" checked>跟随最新</label></div>
+    <div class="railbar"><strong>可玩阶段</strong><span id="total"></span><button id="allStages" hidden>浏览全部</button><button id="prev" aria-label="上一版"><svg><use href="#left"/></svg></button><button id="next" aria-label="下一版"><svg><use href="#right"/></svg></button><label><input type="checkbox" id="follow" checked>跟随最新</label></div>
     <div id="rail" role="group" aria-label="可玩阶段"></div>
-    <div id="how"></div>
+
   </div>
  </section>
 </main>
-<dialog><div class="row"><h2>创作记录</h2><button id="close">关闭</button></div><div id="records"></div><a href="../">查看全部作品与开发实录 ↗</a></dialog>
+<dialog id="history"><div class="row"><h2>创作记录</h2><button id="close">关闭</button></div><div id="records"></div><a href="../">查看全部作品与开发实录 ↗</a></dialog>
+<dialog id="album">
+ <div class="row"><h2>阶段对照</h2><button id="dismiss">关闭</button></div>
+ <div id="photos"></div>
+ <div class="row"><button id="older"><svg><use href="#left"/></svg>上一版</button><span id="count"></span><button id="newer">下一版<svg><use href="#right"/></svg></button></div>
+ <h3 id="shotTitle"></h3>
+ <p id="checked"></p>
+ <div id="thumbnails"></div>
+ <div class="row"><button id="gotoLog">看开发记录</button><button id="pick"><svg><use href="#play"/></svg>试玩这版</button></div>
+</dialog>
 <script type="module" src="./app.js"></script>
 </body>
 </html>

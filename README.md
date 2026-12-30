@@ -2,6 +2,8 @@
 
 让喜欢游戏、想亲手创造却不会开发的人，尽快玩到自己的第一版。有点子就说，没想好就抽卡、试示例，边玩边改。玩法由创作者自己取舍。想了解目标、来路和下一步，先看[主线](docs/00-主线.md)。设计依据见 [CORE.md](CORE.md)。
 
+**[直接骑马进入《烽原》](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&game=1)**　从平地白模开始做一款原创骑战游戏。[在工厂里切换阶段、看截图和开发过程](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers) · [试玩记录](docs/31-工厂验收.md#live-ride)。
+
 **[边玩边做](https://coolnextai.github.io/game-loop-factory/lab/live/)**　打开就能操作已有白模，或让脚本试跑。[看真实开发的三个阶段](https://coolnextai.github.io/game-loop-factory/lab/live/?example=slope&play=1) · [从第一版重新分出来的修改](https://coolnextai.github.io/game-loop-factory/lab/live/?example=wide)。在线版可回看和试玩。启动 `npm run desktop` 后，在[本机同一页](http://127.0.0.1:4781/lab/live/)发起开发、看操作、提补充或选旧版继续。原来的[示例与作品](https://coolnextai.github.io/game-loop-factory/?start=first)保留。见[实测和边界](docs/31-工厂验收.md#live-studio)。
 
 **[工厂、成熟引擎和每一款游戏，各自负责什么](docs/39-工厂与引擎的边界.md)**　停止按品类预造玩法，以创作者多久能玩、需要接管几次、连续修改能保住什么衡量工厂。已有白模继续可用，自由项目沿用自己的工程和工具。本机开发中可以先试操作通过的独立草稿。[试历史稿和查看验证范围](docs/31-工厂验收.md#early-preview)。[《缝海人》两路连续修改与轨迹](https://coolnextai.github.io/game-loop-factory/lab/?versions=sea-stitch&series=edits&trails=1)已交付。两轮中工厂多用 73 秒，自动还原了两个开发起点。各版可独立试玩、核对提示词、命令和逐次改动。详见[共同实测和计时口径](docs/31-工厂验收.md#same-work)。

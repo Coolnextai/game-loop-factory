@@ -1,4 +1,16 @@
 [
-  {"key":"slope","title":"从平地到弹跳板"},
-  {"key":"wide","title":"回到第一版，把坡加宽"}
+  {
+    "key": "embers",
+    "title": "烽原",
+    "subtitle": "原创骑战沙盒 · 1 个可玩版本",
+    "cover": "stage-1.jpg"
+  },
+  {
+    "key": "slope",
+    "title": "从平地到弹跳板"
+  },
+  {
+    "key": "wide",
+    "title": "回到第一版，把坡加宽"
+  }
 ]
