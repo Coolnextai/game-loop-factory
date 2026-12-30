@@ -381,7 +381,7 @@ window.onpopstate=()=>location.reload();
 const samples=json('./examples/index.json').catch(()=>[]);
 $('#recent').onclick=async()=>{
   const panel=$('#records');
-  panel.replaceChildren();$('dialog').showModal();
+  panel.replaceChildren();$('#history').showModal();
   if(local){
     try{
       for(const job of await json('../api/live')){
@@ -393,7 +393,7 @@ $('#recent').onclick=async()=>{
   }
   for(const s of await samples)panel.append(link('实录 · '+s.title,'?example='+s.key));
 };
-$('#close').onclick=()=>$('dialog').close();
+$('#close').onclick=()=>$('#history').close();
 async function replay(){
   const data=await json('./examples/'+example+'/record.json');
   if(still(data.startImage)){
@@ -403,17 +403,30 @@ async function replay(){
   $('#trace').href='./examples/'+example+'/record.json';$('#trace').hidden=false;
   const info=node('div',data.state==='running'?'阶段实录 · 截至已发布版本':'开发实录 · 每一版都可以操作','entry info');
   thread.prepend(info);
+  const starts=data.events.filter(e=>e.command==='start');
+  const playback='?example='+example+'&play=1';
   if(params.get('play')!=='1'||pin){
     events(data.events);
     if(reviewFirst){
       reviewFirst=false;
       const target=versions.find(v=>v.ref===pin)||latest;
       requested=target;game.show(target);
+      const other=versions.find(v=>v.ref===params.get('compare'));
+      if(other?.image&&target.image&&other!==target)stages.compare(target,other,params);
     }
-    info.append(link('回放过程  ↗','?example='+example+'&play=1'));
+    if(starts.length>1)info.append(link('回放最近一次追改 ↗',playback+'&round='+starts.length));
+    info.append(link(starts.length>1?'完整回放 ↗':'回放过程  ↗',playback));
     thread.scrollTop=0;ui();return;
   }
-  stopReplay=playTimeline(data.events,events,ui);
+  const round=Number(params.get('round'));
+  const origin=starts[round-1];
+  let list=data.events;
+  if(round>1&&origin){
+    list=list.slice(list.indexOf(origin)).map(e=>({...e,ms:e.ms-origin.ms}));
+    info.textContent='第 '+round+' 轮起 · 从已有工程继续修改';
+    info.append(link('完整回放 ↗',playback));
+  }
+  stopReplay=playTimeline(list,events,ui);
 }
 version(base);ui();
 if(run)openRun(run);

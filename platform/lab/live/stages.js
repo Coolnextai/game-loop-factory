@@ -174,7 +174,15 @@ export function stageBrowser({versions,select,focusGame}){
     if(e.key==='Escape'&&root.classList.contains('wide')&&!document.fullscreenElement&&!$('dialog[open]'))toggleWide(false);
   });
   if(new URLSearchParams(location.search).get('game')==='1')toggleWide(true);
-  return {add,loaded,inspect,update};
+  function compare(target,source,params){
+    against=source;
+    for(const [version,param] of [[target,'shot'],[source,'before']]){
+      const photo=version.photos?.[Number(params.get(param))-1];
+      if(photo)chosen.set(version,photo);
+    }
+    inspect(versions.indexOf(target));
+  }
+  return {add,loaded,inspect,update,compare};
 }
 
 // A recorded run can take an hour. Keep original timestamps and let the
